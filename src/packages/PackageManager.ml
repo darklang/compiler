@@ -1965,9 +1965,7 @@ let resolveNames config resolutionEnv knownTraits names =
           (fun entity ->
             match renderEntity entity with
             | Ok source -> Ok (Some source)
-            | Error message
-              when (not (StringOrder.Set.mem entity.hash needed))
-                   && Text.contains message "can't compile: " ->
+            | Error _ when not (StringOrder.Set.mem entity.hash needed) ->
                 Ok None
             | Error message -> Error message)
           entities
