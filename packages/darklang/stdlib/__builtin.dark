@@ -31,6 +31,15 @@ let stringSlugify(value: String): String =
     let trimmed = Stdlib.String.__trimEndCodepoints(Stdlib.String.__trimStartCodepoints(filtered)) in
     Builtin.__slugifySeparators(trimmed, false, [])
 
+// Bridges for upstream package code that calls these builtins directly.
+let listGetAt(list: List<'a>, index: Int64): Stdlib.Option.Option<'a> = Stdlib.List.getAt(list, index)
+
+let listDrop(list: List<'a>, count: Int64): List<'a> = Stdlib.List.drop(list, count)
+
+let listReverse(list: List<'a>): List<'a> = Stdlib.List.reverse(list)
+
+let int64ToString(value: Int64): String = Stdlib.Int64.toString(value)
+
 // Native code has no reads in flight: every value is ready where it is computed.
 let runtimeForce(value: 'a): 'a = value
 
