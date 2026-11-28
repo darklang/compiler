@@ -691,6 +691,31 @@ let rec convert conversion expression =
 let fieldName name =
   NameSyntax.formatIdentifier (NameSyntax.identifierFromText name)
 
+(* The field counts renderExpr reads for each expression case, so a case whose
+   shape changed upstream is reported as that, not as an unknown expression. *)
+let expressionFieldCounts =
+  List.map (fun name -> (name, (2, 2)))
+    [ "EBool"; "EInt8"; "EUInt8"; "EInt16"; "EUInt16"; "EInt32"; "EUInt32";
+      "EInt64"; "EUInt64"; "EInt128"; "EUInt128"; "EInt"; "EBigInt";
+      "EDecimal"; "EUnwrap"; "EChar"; "EString"; "EVariable"; "EArg";
+      "EValue"; "EList"; "EDict" ]
+  @ [ ("EUnit", (1, 1)); ("ESelf", (1, 1)); ("EFnName", (2, 4));
+      ("EFloat64", (4, 4)); ("EFloat32", (4, 4)); ("ETuple", (4, 4));
+      ("ELet", (4, 4)); ("EInfix", (4, 5)); ("EApply", (4, 4));
+      ("ELambda", (3, 3)); ("ERecord", (4, 4)); ("ERecordFieldAccess", (3, 3));
+      ("ERecordUpdate", (3, 3)); ("EEnum", (5, 5)); ("EMatch", (3, 3));
+      ("EStatement", (3, 3)); ("EPipe", (3, 3)) ]
+
+let unreadExpression name fields =
+  match List.assoc_opt name expressionFieldCounts with
+  | Some (low, high) ->
+      Error
+        (Printf.sprintf "can't compile: %s has %d fields; this compiler reads %s"
+           name (List.length fields)
+           (if low = high then string_of_int low
+            else string_of_int low ^ "–" ^ string_of_int high))
+  | None -> unsupportedFeature ("the expression " ^ name)
+
 let rec renderExpr parameters selfName element =
   let recurse = renderExpr parameters selfName in
   let renderMany = ResultList.mapResults recurse in
@@ -1060,7 +1085,7 @@ let rec renderExpr parameters selfName element =
       List.fold_left
         (fun piped element -> Result.bind piped (fun piped -> stage piped element))
         (Ok initial) (arrayItems parts)
-  | _ -> unsupportedFeature ("the expression " ^ name)
+  | _ -> unreadExpression name fields
 
 let parseLocatedEntity kind hash json =
   try

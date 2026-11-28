@@ -90,7 +90,7 @@
  (deps terminal_size_regression.py darkc_cache.py)
  (action (run python3 %{dep:terminal_size_regression.py} %{exe:../../bin/dark.exe})))
 (executables
- (names source_selection_regression source_inventory_regression compiler_annotations_regression parser_port_regression named_test_partition_regression named_test_parser_regression host_text_regression cache_regression component_regression literal_regression package_io_regression package_http_regression executable_path_compile)
+ (names source_selection_regression source_inventory_regression compiler_annotations_regression parser_port_regression named_test_partition_regression named_test_parser_regression host_text_regression cache_regression component_regression literal_regression package_decode_regression package_io_regression package_http_regression executable_path_compile)
  (libraries dark_compiler tls-lwt x509)
  (flags (:standard -w @a -warn-error @a)))
 
@@ -105,6 +105,7 @@
    (run %{exe:package_io_regression.exe})
    (run %{exe:host_text_regression.exe})
    (run %{exe:literal_regression.exe})
+   (run %{exe:package_decode_regression.exe})
    (run %{exe:cache_regression.exe})
    (run %{exe:component_regression.exe})
    (run %{exe:named_test_parser_regression.exe})
