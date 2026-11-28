@@ -135,6 +135,9 @@ let scopeContracts infer functions =
     functions
   |> FunctionIdMap.ofList
 
+let scopeInert inertScopes infer expr =
+  inertExpression infer (fun name -> F.mem name inertScopes) B.empty expr
+
 (*
    A failed recognition is semantic absence, not a compiler failure. The
    original checked expression then uses the supported persistent List path.
