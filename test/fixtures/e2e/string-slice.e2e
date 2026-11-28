@@ -1,0 +1,4 @@
+// Upstream package code calls Builtin.stringSlice directly.
+Builtin.stringSlice "héllo" 1L 3L = Stdlib.Option.Option.Some "él"
+Builtin.stringSlice "héllo" 3L 9L = Stdlib.Option.Option.None
+Builtin.stringSlice "héllo" 3L 2L = Stdlib.Option.Option.None
