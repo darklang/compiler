@@ -193,22 +193,25 @@ Function loop:
     v13 <- Call(isEven, [20])
     jump loop_body
   loop_body:
-    v8 <- Phi([(v4002, loop_entry), (v11, loop_ssa_3), (v4004, loop_ssa_4)]) : TInt64
-    v9 <- Phi([(v4003, loop_entry), (v14, loop_ssa_3), (v4005, loop_ssa_4)]) : TInt64
+    v8 <- Phi([(v4000, loop_entry), (v11, loop_ssa_3)]) : TInt64
+    v9 <- Phi([(v4001, loop_entry), (v12, loop_ssa_3)]) : TInt64
     v10 <- v8 <= 0 : TInt64
     branch v10 ? loop_ssa_1 : loop_ssa_2
   loop_ssa_1:
     ret v9
   loop_ssa_2:
     v11 <- v8 - 1 : TInt64
-    branch v13 ? loop_ssa_3 : loop_ssa_4
+    branch v13 ? loop_ssa_4 : loop_ssa_5
   loop_ssa_3:
-    v14 <- v9 + 1 : TInt64
+    v12 <- Phi([(v15, loop_ssa_4), (v16, loop_ssa_5)]) : TInt64
     jump loop_body
   loop_ssa_4:
-    v4004 <- v11 : TInt64
-    v4005 <- v9 : TInt64
-    jump loop_body
+    v14 <- v9 + 1 : TInt64
+    v15 <- v14 : TInt64
+    jump loop_ssa_3
+  loop_ssa_5:
+    v16 <- v9 : TInt64
+    jump loop_ssa_3
 
 ---NAME---
 licm_keeps_effecting_recursive_call_in_loop

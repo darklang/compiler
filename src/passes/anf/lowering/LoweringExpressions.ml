@@ -88,8 +88,16 @@ and toANFBoundAtomCore ids sums typeNames inert expr gen env registry variants
             A.Var bound,
             gen )
       in
-      match expr with
-      | CheckedAST.Match _ | CheckedAST.Let _ -> (
+      let joinable =
+        match expr with
+        | CheckedAST.Match _ | CheckedAST.Let _ -> true
+        | CheckedAST.If _ | CheckedAST.BinOp ((AST.And | AST.Or), _, _) ->
+            ExpressionLowering.destructionInert sums typeNames inert expr env
+              registry variants functions names modules
+        | _ -> false
+      in
+      if not joinable then lowerWithBranchLocalBinding ()
+      else (
           match
             LoweringTypeInference.inferTypeCore sums typeNames expr
               (R.typeEnvFromVarEnv env) registry variants functions names
@@ -135,5 +143,4 @@ and toANFBoundAtomCore ids sums typeNames inert expr gen env registry variants
                         entry ),
                     A.Var bound,
                     gen )
-              else lowerWithBranchLocalBinding ())
-      | _ -> lowerWithBranchLocalBinding ())
+              else lowerWithBranchLocalBinding ()))

@@ -6,6 +6,15 @@ val scopeContracts :
   CheckedAST.functionDef list ->
   Destruction.functionScopeContract FunctionIdMap.t
 
+(* Releasing what [expr] binds or returns cannot invoke user code. *)
+val scopeInert :
+  SpecializationIdentity.FunctionSet.t ->
+  (AST.semanticType CheckedAST.BindingIdMap.t ->
+  CheckedAST.expr ->
+  (AST.semanticType, string) result) ->
+  CheckedAST.expr ->
+  bool
+
 val tryExtract :
   SpecializationIdentity.FunctionSet.t ->
   string FunctionIdMap.t ->

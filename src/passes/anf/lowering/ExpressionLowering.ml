@@ -147,6 +147,17 @@ let displayId describe id = StructuralFormat.format (describe id)
    General function-expression application (for example record field access):
    evaluate function expression to a closure value, then invoke it.
 *)
+let destructionInert sums typeNames inert expr env registry variants functions
+    names modules =
+  let infer localTypes value =
+    let types =
+      R.BindingMap.fold R.BindingMap.add localTypes (R.typeEnvFromVarEnv env)
+    in
+    I.inferTypeCore sums typeNames value types registry variants functions names
+      modules
+  in
+  ExtractListRegions.scopeInert inert infer expr
+
 let lowerExpression (toANFCore : LoweringCallbacks.expressionLowerer)
     (toAtomCore : LoweringCallbacks.atomLowerer)
     (toANFBoundAtomCore : LoweringCallbacks.boundAtomLowerer) functionIds sums
@@ -335,7 +346,20 @@ let lowerExpression (toANFCore : LoweringCallbacks.expressionLowerer)
         match atom value gen with
         | Ok (value, bindings, gen) -> compileContinuation value bindings gen
         | Error _ ->
-            let* value, gen = anf value gen in
+            (* A branching value joins before the body, so each `let` of an
+               `if`, `&&` or `match` adds a join instead of doubling the rest
+               of the function. One whose release can run user code keeps
+               the rest of the function in each branch, so it is released
+               last, as the interpreter does. *)
+            let* value, gen =
+              if
+                destructionInert sums typeNames inert value env registry
+                  variants functions names modules
+              then
+                let* setup, joined, gen = bound value gen in
+                Ok (K.bindReturns setup (fun _ -> A.Return joined), gen)
+              else anf value gen
+            in
             let root, gen = A.freshVar gen in
             let* env, projections, gen =
               G.lowerLetPatternBindings pattern (A.Var root) valueType env []
