@@ -64,13 +64,18 @@ let __caseIgnorableLookupGroup0(codepoint: Int64): Stdlib.Option.Option<Int64> =
                     None
 
 let __lookupRangeIn(data: String, index: Int64, codepoint: Int64, recordWidth: Int64): Stdlib.Option.Option<Int64> =
-    if index >= Stdlib.String.__byteLength(data) then None
+    let count = Stdlib.String.__byteLength(data) / recordWidth in
+    if count == 0 || codepoint > Stdlib.String.__Unicode.__Data.__hex(data, (count - 1) * recordWidth + 6, 6, 0) then None
+    else Stdlib.String.__Unicode.__Data.__searchRange(data, index / recordWidth, count, codepoint, recordWidth)
+
+let __searchRange(data: String, low: Int64, high: Int64, codepoint: Int64, recordWidth: Int64): Stdlib.Option.Option<Int64> =
+    if low >= high then None
     else
-        let start_ = Stdlib.String.__Unicode.__Data.__hex(data, index, 6, 0) in
-        let end_ = Stdlib.String.__Unicode.__Data.__hex(data, index + 6, 6, 0) in
-        if codepoint < start_ then None
-        else if codepoint <= end_ then Some(Stdlib.String.__Unicode.__Data.__hex(data, index + 12, 2, 0))
-        else Stdlib.String.__Unicode.__Data.__lookupRangeIn(data, index + recordWidth, codepoint, recordWidth)
+        let middle = (low + high) / 2 in
+        let at = middle * recordWidth in
+        if codepoint < Stdlib.String.__Unicode.__Data.__hex(data, at, 6, 0) then Stdlib.String.__Unicode.__Data.__searchRange(data, low, middle, codepoint, recordWidth)
+        else if codepoint <= Stdlib.String.__Unicode.__Data.__hex(data, at + 6, 6, 0) then Some(Stdlib.String.__Unicode.__Data.__hex(data, at + 12, 2, 0))
+        else Stdlib.String.__Unicode.__Data.__searchRange(data, middle + 1, high, codepoint, recordWidth)
 
 let __uppercaseLookupGroup3(key: Int64, valueIndex: Int64): Stdlib.Option.Option<Int64> =
     match Stdlib.String.__Unicode.__Data.__lookupMappingValueIn(Stdlib.String.__Unicode.__Data.__Table02.__uppercaseChunk12(), 0, key, 6, 25, valueIndex) with

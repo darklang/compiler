@@ -24,7 +24,10 @@ let __decodeUtf8At(value: String, index: Int64): (Int64 * Int64) =
     | Error(_) -> Builtin.crash("Invalid UTF-8 string")
 
 let __copyBytesToPtr(source: String, sourceStart: Int64, destination: RawPtr, destinationStart: Int64, count: Int64): Unit =
-    if count <= 0 then ()
+    if count >= 8 then
+        let _ = __raw_write_word(destination, destinationStart, __raw_get<Int64>(__string_to_rawptr(source), sourceStart + 16)) in
+        Stdlib.String.__copyBytesToPtr(source, sourceStart + 8, destination, destinationStart + 8, count - 8)
+    else if count <= 0 then ()
     else
         let _ = __raw_write_byte(destination, destinationStart, Stdlib.String.__byteAtUnchecked(source, sourceStart)) in
         Stdlib.String.__copyBytesToPtr(source, sourceStart + 1, destination, destinationStart + 1, count - 1)
@@ -152,13 +155,58 @@ let __fromCodepoints(codepoints: List<Int64>): String =
     if Stdlib.String.__allScalars(codepoints) then Stdlib.String.__Unicode.normalizeValid(Stdlib.String.__fromCodepointsRaw(codepoints))
     else Builtin.crash("Invalid Unicode scalar")
 
+// The codepoint starting at byte `index`. String bytes are valid UTF-8.
+let __codepointAt(value: String, index: Int64): Int64 =
+    let b0 = Stdlib.String.__byteAtUnchecked(value, index) in
+    if b0 < 128 then b0
+    else
+        let b1 = Stdlib.Int64.bitwiseAnd(Stdlib.String.__byteAtUnchecked(value, index + 1), 63) in
+        if b0 < 224 then Stdlib.Int64.bitwiseOr(Stdlib.Int64.shiftLeft(Stdlib.Int64.bitwiseAnd(b0, 31), 6), b1)
+        else
+            let b2 = Stdlib.Int64.bitwiseAnd(Stdlib.String.__byteAtUnchecked(value, index + 2), 63) in
+            if b0 < 240 then
+                Stdlib.Int64.bitwiseOr(Stdlib.Int64.bitwiseOr(Stdlib.Int64.shiftLeft(Stdlib.Int64.bitwiseAnd(b0, 15), 12), Stdlib.Int64.shiftLeft(b1, 6)), b2)
+            else
+                let b3 = Stdlib.Int64.bitwiseAnd(Stdlib.String.__byteAtUnchecked(value, index + 3), 63) in
+                Stdlib.Int64.bitwiseOr(
+                    Stdlib.Int64.bitwiseOr(Stdlib.Int64.shiftLeft(Stdlib.Int64.bitwiseAnd(b0, 7), 18), Stdlib.Int64.shiftLeft(b1, 12)),
+                    Stdlib.Int64.bitwiseOr(Stdlib.Int64.shiftLeft(b2, 6), b3))
+
+let __utf8Width(leadByte: Int64): Int64 =
+    if leadByte < 128 then 1 else if leadByte < 224 then 2 else if leadByte < 240 then 3 else 4
+
+// The start of the codepoint that byte `index` belongs to.
+let __codepointStartBefore(value: String, index: Int64): Int64 =
+    let byte = Stdlib.String.__byteAtUnchecked(value, index) in
+    if index > 0 && byte >= 128 && byte <= 191 then Stdlib.String.__codepointStartBefore(value, index - 1) else index
+
+// Built from the end, so no reverse is needed.
+let __codepointsBefore(value: String, index: Int64, acc: List<Int64>): List<Int64> =
+    if index <= 0 then acc
+    else
+        let start = Stdlib.String.__codepointStartBefore(value, index - 1) in
+        Stdlib.String.__codepointsBefore(value, start, Stdlib.List.push(acc, Stdlib.String.__codepointAt(value, start)))
+
+let __codepointsUInt32Before(value: String, index: Int64, acc: List<UInt32>): List<UInt32> =
+    if index <= 0 then acc
+    else
+        let start = Stdlib.String.__codepointStartBefore(value, index - 1) in
+        Stdlib.String.__codepointsUInt32Before(value, start, Stdlib.List.push(acc, __int64_to_uint32(Stdlib.String.__codepointAt(value, start))))
+
 let __toCodepoints(value: String): List<Int64> =
-    match Stdlib.String.__Unicode.decode(value) with
-    | Ok(codepoints) -> codepoints
-    | Error(_) -> Builtin.crash("Invalid UTF-8 string")
+    Stdlib.String.__codepointsBefore(value, Stdlib.String.__byteLength(value), [])
+
+// Every byte but a continuation byte starts a codepoint.
+let __codepointCountFrom(value: String, index: Int64, length: Int64, count: Int64): Int64 =
+    if index + 8 <= length && Stdlib.Int64.bitwiseAnd(__raw_get<Int64>(__string_to_rawptr(value), index + 16), -9187201950435737472) == 0 then
+        Stdlib.String.__codepointCountFrom(value, index + 8, length, count + 8)
+    else if index >= length then count
+    else
+        let byte = Stdlib.String.__byteAtUnchecked(value, index) in
+        Stdlib.String.__codepointCountFrom(value, index + 1, length, (if byte >= 128 && byte <= 191 then count else count + 1))
 
 let __codepointLength(value: String): Int64 =
-    Stdlib.List.__length(Stdlib.String.__toCodepoints(value))
+    Stdlib.String.__codepointCountFrom(value, 0, Stdlib.String.__byteLength(value), 0)
 
 let __codepointToInt(codepoint: Int64): Int = Stdlib.Int.fromInt64(codepoint)
 
@@ -179,49 +227,84 @@ let __getByteAtInt(value: String, index: Int): Stdlib.Option.Option<UInt8> =
     | None -> None
     | Some(nativeIndex) -> Stdlib.String.__getByteAtInt64(value, nativeIndex)
 
-let __toGraphemes(value: String): List<String> =
-    Stdlib.String.__Unicode.segmentUtf8(value, 0, [], "", [])
-
-let __asciiGraphemeLengthAt(value: String, index: Int64, count: Int64, previous: Int64): Int64 =
-    if index >= Stdlib.String.__byteLength(value) then count
+// Where the cluster starting at byte `index` ends. Two ASCII bytes other than CR LF always break,
+// so they skip decoding.
+let __clusterEnd(value: String, index: Int64, length: Int64): Int64 =
+    if index + 1 >= length then length
     else
         let byte = Stdlib.String.__byteAtUnchecked(value, index) in
-        let nextCount = if byte == 10 && previous == 13 then count else count + 1 in
-        Stdlib.String.__asciiGraphemeLengthAt(value, index + 1, nextCount, byte)
-
-// The byte offset where the cluster `remaining` clusters on from `index` starts, or -1 past the
-// end. `previous` is the cluster in progress; `index` must start a cluster when it is empty. Two
-// ASCII bytes other than CR LF always break, so they skip decoding.
-let __graphemeOffsetAt(value: String, index: Int64, previous: List<Int64>, remaining: Int64): Int64 =
-    if index == Stdlib.String.__byteLength(value) then (if remaining == 0 then index else -1)
-    else
-        let byte = Stdlib.String.__byteAtUnchecked(value, index) in
-        let asciiBreak =
-            byte < 128 &&
-            (match previous with
-             | [] -> true
-             | [prior] -> prior < 128 && Stdlib.Bool.not(prior == 13 && byte == 10)
-             | _ -> false) in
-        if asciiBreak then
-            if remaining == 0 then index
-            else Stdlib.String.__graphemeOffsetAt(value, index + 1, [byte], remaining - 1)
+        let next = Stdlib.String.__byteAtUnchecked(value, index + 1) in
+        if byte < 128 && next < 128 then (if byte == 13 && next == 10 then index + 2 else index + 1)
         else
-            match Stdlib.String.__Unicode.decodeAt(value, index) with
-            | Error(_) -> Builtin.crash("Invalid UTF-8 string")
-            | Ok(decoded) ->
-                let codepoint = Stdlib.Tuple2.first(decoded) in
-                let width = Stdlib.Tuple2.second(decoded) in
-                let starts =
-                    match previous with
-                    | [] -> true
-                    | _ -> Stdlib.String.__Unicode.__shouldBreak(previous, codepoint) in
-                if starts then
-                    if remaining == 0 then index
-                    else Stdlib.String.__graphemeOffsetAt(value, index + width, [codepoint], remaining - 1)
-                else Stdlib.String.__graphemeOffsetAt(value, index + width, Stdlib.List.push(previous, codepoint), remaining)
+            Stdlib.String.__clusterEndFrom(value, index + Stdlib.String.__utf8Width(byte), length, [Stdlib.String.__codepointAt(value, index)])
+
+let __clusterEndFrom(value: String, index: Int64, length: Int64, previous: List<Int64>): Int64 =
+    if index >= length then length
+    else
+        let codepoint = Stdlib.String.__codepointAt(value, index) in
+        if Stdlib.String.__Unicode.__shouldBreak(previous, codepoint) then index
+        else
+            let width = Stdlib.String.__utf8Width(Stdlib.String.__byteAtUnchecked(value, index)) in
+            Stdlib.String.__clusterEndFrom(value, index + width, length, Stdlib.List.push(previous, codepoint))
+
+let __clustersFrom(value: String, index: Int64, length: Int64, acc: List<String>): List<String> =
+    if index >= length then Stdlib.List.reverse(acc)
+    else
+        let end_ = Stdlib.String.__clusterEnd(value, index, length) in
+        Stdlib.String.__clustersFrom(value, end_, length, Stdlib.List.push(acc, Stdlib.String.__byteSlice(value, index, end_)))
+
+let __toGraphemes(value: String): List<String> =
+    Stdlib.String.__clustersFrom(value, 0, Stdlib.String.__byteLength(value), [])
+
+let __clusterCountFrom(value: String, index: Int64, length: Int64, count: Int64): Int64 =
+    if index >= length then count
+    else Stdlib.String.__clusterCountFrom(value, Stdlib.String.__clusterEnd(value, index, length), length, count + 1)
+
+// The byte offset `count` clusters on from `index`, or -1 past the end.
+let __clusterOffset(value: String, index: Int64, length: Int64, count: Int64): Int64 =
+    if count <= 0 then index
+    else if index >= length then -1
+    else Stdlib.String.__clusterOffset(value, Stdlib.String.__clusterEnd(value, index, length), length, count - 1)
+
+// Between two ASCII bytes every position is a cluster boundary except inside
+// "\r\n". Elsewhere this cannot tell, and answers false.
+let __asciiBoundaryAt(value: String, index: Int64): Bool =
+    if index == 0 || index == Stdlib.String.__byteLength(value) then true
+    else
+        let before = Stdlib.String.__byteAtUnchecked(value, index - 1) in
+        let after = Stdlib.String.__byteAtUnchecked(value, index) in
+        before < 128 && after < 128 && (before != 13 || after != 10)
+
+// The first cluster start at or after `target`, walking from `at`, a cluster start.
+let __clusterStartFrom(value: String, at: Int64, target: Int64, length: Int64): Int64 =
+    if at >= target then at
+    else if Stdlib.String.__asciiBoundaryAt(value, target) then target
+    else Stdlib.String.__clusterStartFrom(value, Stdlib.String.__clusterEnd(value, at, length), target, length)
+
+// A cluster start at or before `index`.
+let __knownClusterStartBefore(value: String, index: Int64): Int64 =
+    if index <= 0 || Stdlib.String.__asciiBoundaryAt(value, index) then (if index < 0 then 0 else index)
+    else Stdlib.String.__knownClusterStartBefore(value, index - 1)
+
+let __isClusterStart(value: String, index: Int64): Bool =
+    let length = Stdlib.String.__byteLength(value) in
+    Stdlib.String.__clusterStartFrom(value, Stdlib.String.__knownClusterStartBefore(value, index), index, length) == index
+
+// The first byte match of `search` at or after `from` that is whole clusters, or -1. `at` is a
+// cluster start at or before `from`.
+let __clusterMatchFrom(value: String, search: String, searchLength: Int64, length: Int64, from: Int64, at: Int64): Int64 =
+    match Stdlib.String.__byteIndexOfFrom(value, search, from) with
+    | None -> -1
+    | Some(index) ->
+        let start = Stdlib.String.__clusterStartFrom(value, at, index, length) in
+        if start == index && Stdlib.String.__clusterStartFrom(value, index, index + searchLength, length) == index + searchLength then index
+        else Stdlib.String.__clusterMatchFrom(value, search, searchLength, length, index + 1, start)
+
+let __clusterIndexOf(value: String, search: String): Int64 =
+    Stdlib.String.__clusterMatchFrom(value, search, Stdlib.String.__byteLength(search), Stdlib.String.__byteLength(value), 0, 0)
+
 let __graphemeLength(value: String): Int64 =
-    if Stdlib.String.__isAscii(value) then Stdlib.String.__asciiGraphemeLengthAt(value, 0, 0, -1)
-    else Stdlib.String.__Unicode.graphemeCountUtf8(value, 0, [], 0)
+    Stdlib.String.__clusterCountFrom(value, 0, Stdlib.String.__byteLength(value), 0)
 
 let __lengthInt(value: String): Int =
     Stdlib.Int.fromInt64(Stdlib.String.__graphemeLength(value))
@@ -284,8 +367,14 @@ let __intToInt64(value: Int): Int64 =
 
 let __asChar(value: String): Char = __string_to_char_unchecked(value)
 
+let __charsFrom(value: String, index: Int64, length: Int64, acc: List<Char>): List<Char> =
+    if index >= length then Stdlib.List.reverse(acc)
+    else
+        let end_ = Stdlib.String.__clusterEnd(value, index, length) in
+        Stdlib.String.__charsFrom(value, end_, length, Stdlib.List.push(acc, __string_to_char_unchecked(Stdlib.String.__byteSlice(value, index, end_))))
+
 let toList(value: String): List<Char> =
-    Stdlib.List.map(Stdlib.String.__toGraphemes(value), Stdlib.String.__asChar)
+    Stdlib.String.__charsFrom(value, 0, Stdlib.String.__byteLength(value), [])
 
 let __charListByteLength(chars: List<Char>, total: Int64): Int64 =
     match chars with
@@ -303,7 +392,7 @@ let __copyCharList(chars: List<Char>, pointer: RawPtr, offset: Int64): Unit =
         Stdlib.String.__copyCharList(rest, pointer, offset + length)
 
 let fromList(lst: List<Char>): String =
-  join(List.map(lst, fun c -> Stdlib.display(c)), "")
+    Stdlib.String.join(Stdlib.List.map(lst, Stdlib.Char.toString), "")
 
 let __isAsciiAt(value: String, index: Int64, length: Int64): Bool =
     if index >= length then true
@@ -317,11 +406,7 @@ let __isAsciiAt(value: String, index: Int64, length: Int64): Bool =
 let __isAscii(value: String): Bool =
     Stdlib.String.__isAsciiAt(value, 0, Stdlib.String.__byteLength(value))
 
-let __normalizeAfterConcat(combined: String): String =
-    // ASCII is closed under NFC, so avoid decoding and rebuilding the entire
-    // result in the overwhelmingly common concatenation path.
-    if Stdlib.String.__isAscii(combined) then combined
-    else Stdlib.String.__Unicode.normalizeValid(combined)
+let __normalizeAfterConcat(combined: String): String = Stdlib.String.__Unicode.normalizeValid(combined)
 
 /// Return the number of bytes in the normalized UTF-8 representation.
 let byteLength(value: String): Int64 = Stdlib.String.__byteLength(value)
@@ -352,7 +437,8 @@ let byteIndexOfFrom(value: String, search: String, offset: Int64): Stdlib.Option
     else Stdlib.String.__byteIndexOfFrom(value, search, actualOffset)
 
 let __appendNormalized(left: String, right: String): String =
-    Stdlib.String.__normalizeAfterConcat(__string_concat_raw(left, right))
+    let joined = __string_concat_raw(left, right) in
+    Stdlib.String.__Unicode.normalizeJoins(joined, Stdlib.String.__Unicode.__joinWindow(joined, Stdlib.String.__byteLength(left), []))
 
 let fromChar(c: Char): String = Stdlib.display(c)
 
@@ -379,7 +465,7 @@ let __copyJoinedStrings(strings: List<String>, separator: String, separatorLengt
         let _ = Stdlib.String.__copyBytesToPtr(value, 0, pointer, valueOffset, valueLength) in
         Stdlib.String.__copyJoinedStrings(rest, separator, separatorLength, pointer, valueOffset + valueLength, false)
 
-let join(strings: List<String>, separator: String): String =
+let __joinRaw(strings: List<String>, separator: String): String =
     let separatorLength = Stdlib.String.__byteLength(separator) in
     let resultLength = Stdlib.String.__joinedByteLength(strings, separatorLength, true, 0) in
     if resultLength == 0 then ""
@@ -388,7 +474,23 @@ let join(strings: List<String>, separator: String): String =
         let _ = __raw_write_word(pointer, 0, 1) in
         let _ = __raw_write_word(pointer, 8, resultLength) in
         let _ = Stdlib.String.__copyJoinedStrings(strings, separator, separatorLength, pointer, 16, true) in
-        Stdlib.String.__normalizeAfterConcat(__rawptr_to_string(pointer))
+        __rawptr_to_string(pointer)
+
+let __joinWindows(value: String, strings: List<String>, separatorLength: Int64, offset: Int64, windows: List<(Int64 * Int64)>): List<(Int64 * Int64)> =
+    match strings with
+    | [] -> windows
+    | piece :: rest ->
+        match rest with
+        | [] -> windows
+        | _ ->
+            let pieceEnd = offset + Stdlib.String.__byteLength(piece) in
+            let afterPiece = Stdlib.String.__Unicode.__joinWindow(value, pieceEnd, windows) in
+            let afterSeparator = if separatorLength == 0 then afterPiece else Stdlib.String.__Unicode.__joinWindow(value, pieceEnd + separatorLength, afterPiece) in
+            Stdlib.String.__joinWindows(value, rest, separatorLength, pieceEnd + separatorLength, afterSeparator)
+
+let join(strings: List<String>, separator: String): String =
+    let joined = Stdlib.String.__joinRaw(strings, separator) in
+    Stdlib.String.__Unicode.normalizeJoins(joined, Stdlib.String.__joinWindows(joined, strings, Stdlib.String.__byteLength(separator), 0, []))
 
 let __repeatInt(value: String, count: Int): String =
     let zero = Stdlib.Int.fromInt64(0) in
@@ -399,9 +501,6 @@ let __repeat(value: String, remaining: Int, acc: String): String =
     if remaining <= zero then Stdlib.String.__Unicode.normalizeValid(acc)
     else Stdlib.String.__repeat(value, remaining - Stdlib.Int.fromInt64(1), acc + value)
 
-let __sliceGraphemes(graphemes: List<String>, start_: Int, end_: Int): String =
-    Stdlib.String.join(Stdlib.List.__takeInt(Stdlib.List.__dropInt(graphemes, start_), end_ - start_), "")
-
 let __sliceInt(value: String, start_: Int, end_: Int): String =
     let zero = Stdlib.Int.fromInt64(0) in
     let count = Stdlib.String.__lengthInt(value) in
@@ -410,7 +509,10 @@ let __sliceInt(value: String, start_: Int, end_: Int): String =
     let actualStart = if normalizedStart < zero then zero else if normalizedStart > count then count else normalizedStart in
     let boundedEnd = if normalizedEnd < zero then zero else if normalizedEnd > count then count else normalizedEnd in
     let actualEnd = if boundedEnd < actualStart then actualStart else boundedEnd in
-    Stdlib.String.__sliceGraphemes(Stdlib.String.__toGraphemes(value), actualStart, actualEnd)
+    let length = Stdlib.String.__byteLength(value) in
+    let startByte = Stdlib.String.__clusterOffset(value, 0, length, Stdlib.String.__intToInt64(actualStart)) in
+    let endByte = Stdlib.String.__clusterOffset(value, startByte, length, Stdlib.String.__intToInt64(actualEnd - actualStart)) in
+    Stdlib.String.__byteSlice(value, startByte, endByte)
 
 let __firstInt(string: String, characterCount: Int): String =
   if characterCount < 0z then
@@ -446,14 +548,19 @@ let __dropLastInt(string: String, characterCount: Int): String =
       0z,
       String.__lengthInt(string) - characterCount)
 
-let head(str: String): Option.Option<Char> =
-  if str == "" then
-    Option.Option.None
-  else
-    str |> String.toList |> List.head
+let __charAtByte(value: String, index: Int64): Stdlib.Option.Option<Char> =
+    let length = Stdlib.String.__byteLength(value) in
+    if index < 0 || index >= length then None
+    else Some(__string_to_char_unchecked(Stdlib.String.__byteSlice(value, index, Stdlib.String.__clusterEnd(value, index, length))))
+
+let head(str: String): Option.Option<Char> = Stdlib.String.__charAtByte(str, 0)
 
 let __charAtInt(str: String, index: Int): Option.Option<Char> =
-  str |> String.toList |> List.__getAtInt(index)
+    match Stdlib.Int.toInt64(index) with
+    | Some(nativeIndex) ->
+        if nativeIndex < 0 then None
+        else Stdlib.String.__charAtByte(str, Stdlib.String.__clusterOffset(str, 0, Stdlib.String.__byteLength(str), nativeIndex))
+    | None -> None
 
 let map(s: String, fn: Char -> Char): String =
   s |> String.toList |> List.map(fn) |> String.fromList
@@ -472,34 +579,20 @@ let __startsWithList(values: List<String>, prefix: List<String>): Bool =
         | [] -> false
         | actual :: actualRest -> actual == expected && Stdlib.String.__startsWithList(actualRest, expectedRest)
 
+// A byte match is a Char match when both of its ends start clusters.
 let startsWith(value: String, prefix: String): Bool =
-    let valueLength = Stdlib.String.__byteLength(value) in
+    let length = Stdlib.String.__byteLength(value) in
     let prefixLength = Stdlib.String.__byteLength(prefix) in
-    if Stdlib.String.__isAscii(value) && Stdlib.String.__isAscii(prefix) then
-        if prefixLength > valueLength then false
-        else
-            let boundary =
-                prefixLength == 0 || prefixLength == valueLength ||
-                Stdlib.String.__byteAtUnchecked(prefix, prefixLength - 1) != 13 ||
-                Stdlib.String.__byteAtUnchecked(value, prefixLength) != 10 in
-            boundary && Stdlib.String.__compareBytes(value, 0, prefix, 0, prefixLength)
-    else Stdlib.String.__startsWithList(Stdlib.String.__toGraphemes(value), Stdlib.String.__toGraphemes(prefix))
+    prefixLength <= length &&
+    Stdlib.String.__compareBytes(value, 0, prefix, 0, prefixLength) &&
+    Stdlib.String.__clusterStartFrom(value, 0, prefixLength, length) == prefixLength
 
 let endsWith(value: String, suffix: String): Bool =
-    let valueLength = Stdlib.String.__byteLength(value) in
-    let suffixLength = Stdlib.String.__byteLength(suffix) in
-    if Stdlib.String.__isAscii(value) && Stdlib.String.__isAscii(suffix) then
-        if suffixLength > valueLength then false
-        else
-            let start = valueLength - suffixLength in
-            let boundary =
-                suffixLength == 0 || suffixLength == valueLength ||
-                Stdlib.String.__byteAtUnchecked(value, start - 1) != 13 ||
-                Stdlib.String.__byteAtUnchecked(suffix, 0) != 10 in
-            boundary && Stdlib.String.__compareBytes(value, start, suffix, 0, suffixLength)
-    else
-        Stdlib.String.__startsWithList(Stdlib.List.reverse(Stdlib.String.__toGraphemes(value)), Stdlib.List.reverse(Stdlib.String.__toGraphemes(suffix)))
-
+    let length = Stdlib.String.__byteLength(value) in
+    let start = length - Stdlib.String.__byteLength(suffix) in
+    start >= 0 &&
+    Stdlib.String.__compareBytes(value, start, suffix, 0, length - start) &&
+    Stdlib.String.__isClusterStart(value, start)
 
 let __utf16LengthToByte(value: String, index: Int64, end_: Int64, total: Int64): Int64 =
     if index >= end_ then total
@@ -549,15 +642,6 @@ let lastIndexOfEgc(value: String, search: String): Stdlib.Option.Option<Int> =
     else Stdlib.Tuple2.second(
         Stdlib.String.__egcIndex(Stdlib.String.__toGraphemes(value), Stdlib.String.__toGraphemes(search), Stdlib.Int.fromInt64(0), None, None))
 
-// Between two ASCII bytes every position is a Char boundary except inside
-// "\r\n". Elsewhere this cannot tell, and answers false.
-let __asciiBoundaryAt(value: String, index: Int64): Bool =
-    if index == 0 || index == Stdlib.String.__byteLength(value) then true
-    else
-        let before = Stdlib.String.__byteAtUnchecked(value, index - 1) in
-        let after = Stdlib.String.__byteAtUnchecked(value, index) in
-        before < 128 && after < 128 && (before != 13 || after != 10)
-
 // A byte match is a whole-Char match when both of its ends are boundaries. The
 // first or last byte match settles the answer when its ends are ASCII; any
 // other case walks the Chars.
@@ -570,37 +654,28 @@ let __containsBytes(value: String, search: String): Bool =
     Stdlib.Option.isSome(Stdlib.String.__byteIndexOf(value, search))
 
 let contains(value: String, search: String): Bool =
-    if Stdlib.String.isEmpty(search) then true
-    else
-        match Stdlib.String.__byteIndexOf(value, search) with
-        | None -> false
-        | Some(index) ->
-            Stdlib.String.__matchesChars(value, search, index)
-            || Stdlib.Option.isSome(Stdlib.String.indexOfEgc(value, search))
+    Stdlib.String.isEmpty(search) || Stdlib.String.__clusterIndexOf(value, search) >= 0
 
-let __splitGraphemes(values: List<String>, separator: List<String>, current: List<String>, result: List<String>): List<String> =
-    match values with
-    | [] -> Stdlib.List.reverse(Stdlib.List.push(result, Stdlib.String.join(Stdlib.List.reverse(current), "")))
-    | head :: rest ->
-        if Stdlib.String.__startsWithList(values, separator) then
-            Stdlib.String.__splitGraphemes(Stdlib.List.__dropInt(values, Stdlib.List.__lengthInt(separator)), separator, [], Stdlib.List.push(result, Stdlib.String.join(Stdlib.List.reverse(current), "")))
-        else Stdlib.String.__splitGraphemes(rest, separator, Stdlib.List.push(current, head), result)
+let __splitFrom(value: String, separator: String, separatorLength: Int64, length: Int64, start: Int64, acc: List<String>): List<String> =
+    let index = Stdlib.String.__clusterMatchFrom(value, separator, separatorLength, length, start, start) in
+    if index < 0 then Stdlib.List.reverse(Stdlib.List.push(acc, Stdlib.String.__byteSlice(value, start, length)))
+    else
+        Stdlib.String.__splitFrom(value, separator, separatorLength, length, index + separatorLength, Stdlib.List.push(acc, Stdlib.String.__byteSlice(value, start, index)))
 
 let split(value: String, separator: String): List<String> =
     if Stdlib.String.isEmpty(separator) then Stdlib.String.__toGraphemes(value)
-    else Stdlib.String.__splitGraphemes(Stdlib.String.__toGraphemes(value), Stdlib.String.__toGraphemes(separator), [], [])
+    else Stdlib.String.__splitFrom(value, separator, Stdlib.String.__byteLength(separator), Stdlib.String.__byteLength(value), 0, [])
 
 let splitFirst(string: String, separator: String): Option.Option<(String * String)> =
   if separator == "" then
     Option.Option.None
   else
-    // indexOfEgc (not indexOf) because first / dropFirst / length are EGC-indexed.
-    match String.indexOfEgc(string, separator) with
-    | None -> Option.Option.None
-    | Some(i) ->
-      let before = String.__firstInt(string, i)
-      let after = String.__dropFirstInt(string, i + String.__lengthInt(separator))
-      Option.Option.Some((before, after))
+    let index = Stdlib.String.__clusterIndexOf(string, separator) in
+    if index < 0 then Option.Option.None
+    else
+      Option.Option.Some((
+        Stdlib.String.__byteSlice(string, 0, index),
+        Stdlib.String.__byteDrop(string, index + Stdlib.String.__byteLength(separator))))
 
 let __splitNInt(string: String, separator: String, n: Int): List<String> =
   if n <= 1z || separator == "" then
@@ -614,14 +689,14 @@ let __splitNInt(string: String, separator: String, n: Int): List<String> =
       let rest = String.__dropFirstInt(string, i + String.__lengthInt(separator))
       List.push(String.__splitNInt(rest, separator, n - 1z), before)
 
-let __replaceEmpty(graphemes: List<String>, replacement: String, acc: String): String =
-    match graphemes with
-    | [] -> Stdlib.String.__Unicode.normalizeValid(acc + replacement)
-    | grapheme :: rest -> Stdlib.String.__replaceEmpty(rest, replacement, acc + replacement + grapheme)
-
+// Matches the interpreter, which normalizes the whole result.
 let replaceAll(value: String, search: String, replacement: String): String =
-    if Stdlib.String.isEmpty(search) then Stdlib.String.__replaceEmpty(Stdlib.String.__toGraphemes(value), replacement, "")
-    else Stdlib.String.join(Stdlib.String.split(value, search), replacement)
+    let replaced =
+        if Stdlib.String.isEmpty(search) then
+            if Stdlib.String.isEmpty(value) then replacement
+            else __string_concat_raw(__string_concat_raw(replacement, Stdlib.String.__joinRaw(Stdlib.String.__toGraphemes(value), replacement)), replacement)
+        else Stdlib.String.__joinRaw(Stdlib.String.split(value, search), replacement) in
+    Stdlib.String.__Unicode.normalizeValid(replaced)
 
 // Whitespace is a codepoint property even when a grapheme contains CRLF or marks.
 let __trimStartCodepoints(codepoints: List<Int64>): List<Int64> =
@@ -909,7 +984,9 @@ let __charIndex(value: String, search: String, byteMatch: Stdlib.Option.Option<I
 // The Char index of the first whole-Char match of search, as the interpreter counts.
 let indexOf(value: String, search: String): Stdlib.Option.Option<Int64> =
     if Stdlib.String.isEmpty(search) then Some(0)
-    else Stdlib.String.__charIndex(value, search, Stdlib.String.__byteIndexOf(value, search), Stdlib.String.indexOfEgc)
+    else
+        let index = Stdlib.String.__clusterIndexOf(value, search) in
+        if index < 0 then None else Some(Stdlib.String.__clusterCountFrom(value, 0, index, 0))
 
 // The Char index of the last whole-Char match of search, as the interpreter counts.
 let lastIndexOf(value: String, search: String): Stdlib.Option.Option<Int64> =

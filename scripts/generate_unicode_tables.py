@@ -95,23 +95,38 @@ COMPACT_LOOKUP_SOURCE = [
     "        Stdlib.String.__Unicode.__Data.__hex data (index + 1) (remaining - 1) (acc * 16 + Stdlib.String.__Unicode.__Data.__hexDigit byte)",
     "",
     "let __lookupMappingValueIn (data: String) (index: Int64) (key: Int64) (keyWidth: Int64) (recordWidth: Int64) (valueIndex: Int64) : Stdlib.Option.Option<Int64> =",
-    "    if index >= Stdlib.String.__byteLength data then None",
+    "    let count = Stdlib.String.__byteLength data / recordWidth in",
+    "    let at =",
+    "        if count == 0 || key > Stdlib.String.__Unicode.__Data.__hex data ((count - 1) * recordWidth) keyWidth 0 then -1",
+    "        else Stdlib.String.__Unicode.__Data.__searchKey data (index / recordWidth) count key keyWidth recordWidth in",
+    "    if at < 0 then None",
     "    else",
-    "        let found = Stdlib.String.__Unicode.__Data.__hex data index keyWidth 0 in",
-    "        if found == key then",
-    "            let length = Stdlib.String.__Unicode.__Data.__hex data (index + keyWidth) 1 0 in",
-    "            if valueIndex < length then Some (Stdlib.String.__Unicode.__Data.__hex data (index + keyWidth + 1 + valueIndex * 6) 6 0) else None",
-    "        else if found > key then None",
-    "        else Stdlib.String.__Unicode.__Data.__lookupMappingValueIn data (index + recordWidth) key keyWidth recordWidth valueIndex",
+    "        let length = Stdlib.String.__Unicode.__Data.__hex data (at + keyWidth) 1 0 in",
+    "        if valueIndex < length then Some (Stdlib.String.__Unicode.__Data.__hex data (at + keyWidth + 1 + valueIndex * 6) 6 0) else None",
+    "",
+    "let __searchKey (data: String) (low: Int64) (high: Int64) (key: Int64) (keyWidth: Int64) (recordWidth: Int64) : Int64 =",
+    "    if low >= high then -1",
+    "    else",
+    "        let middle = (low + high) / 2 in",
+    "        let at = middle * recordWidth in",
+    "        let found = Stdlib.String.__Unicode.__Data.__hex data at keyWidth 0 in",
+    "        if found == key then at",
+    "        else if found > key then Stdlib.String.__Unicode.__Data.__searchKey data low middle key keyWidth recordWidth",
+    "        else Stdlib.String.__Unicode.__Data.__searchKey data (middle + 1) high key keyWidth recordWidth",
     "",
     "let __lookupRangeIn (data: String) (index: Int64) (codepoint: Int64) (recordWidth: Int64) : Stdlib.Option.Option<Int64> =",
-    "    if index >= Stdlib.String.__byteLength data then None",
+    "    let count = Stdlib.String.__byteLength data / recordWidth in",
+    "    if count == 0 || codepoint > Stdlib.String.__Unicode.__Data.__hex data ((count - 1) * recordWidth + 6) 6 0 then None",
+    "    else Stdlib.String.__Unicode.__Data.__searchRange data (index / recordWidth) count codepoint recordWidth",
+    "",
+    "let __searchRange (data: String) (low: Int64) (high: Int64) (codepoint: Int64) (recordWidth: Int64) : Stdlib.Option.Option<Int64> =",
+    "    if low >= high then None",
     "    else",
-    "        let start_ = Stdlib.String.__Unicode.__Data.__hex data index 6 0 in",
-    "        let end_ = Stdlib.String.__Unicode.__Data.__hex data (index + 6) 6 0 in",
-    "        if codepoint < start_ then None",
-    "        else if codepoint <= end_ then Some (Stdlib.String.__Unicode.__Data.__hex data (index + 12) 2 0)",
-    "        else Stdlib.String.__Unicode.__Data.__lookupRangeIn data (index + recordWidth) codepoint recordWidth",
+    "        let middle = (low + high) / 2 in",
+    "        let at = middle * recordWidth in",
+    "        if codepoint < Stdlib.String.__Unicode.__Data.__hex data at 6 0 then Stdlib.String.__Unicode.__Data.__searchRange data low middle codepoint recordWidth",
+    "        else if codepoint <= Stdlib.String.__Unicode.__Data.__hex data (at + 6) 6 0 then Some (Stdlib.String.__Unicode.__Data.__hex data (at + 12) 2 0)",
+    "        else Stdlib.String.__Unicode.__Data.__searchRange data (middle + 1) high codepoint recordWidth",
     "",
     "let __graphemeFromCode (value: Int64) : Stdlib.String.__Unicode.__Data.GraphemeBreak =",
     "    if value == 1 then Stdlib.String.__Unicode.__Data.GraphemeBreak.GBCR",
@@ -312,6 +327,26 @@ def emit_string_data(name: str, chunks: list[str]) -> list[str]:
     return result + ["    ]", ""]
 
 
+def composing_starter_source(composition, combining) -> list[str]:
+    """Class-0 codepoints that are the second of a composition (NFC_QC=Maybe), Hangul V and T
+    jamo first."""
+    def combining_class(codepoint: int) -> int:
+        for start, end, value in combining:
+            if start <= codepoint <= end:
+                return int(value)
+        return 0
+    seconds = sorted({key % 0x110000 for key in composition if combining_class(key % 0x110000) == 0})
+    terms = [f"codepoint == {codepoint}" for codepoint in seconds]
+    rows = [" || ".join(terms[index:index + 6]) for index in range(0, len(terms), 6)]
+    return [
+        "// Starters that compose with the codepoint before them (NFC_QC=Maybe with class 0).",
+        "let isComposingStarter (codepoint: Int64) : Bool =",
+        "    (codepoint >= 4449 && codepoint <= 4469) || (codepoint >= 4520 && codepoint <= 4546) ||",
+        *[f"    {row}{' ||' if index + 1 < len(rows) else ''}" for index, row in enumerate(rows)],
+        "",
+    ]
+
+
 def generate_compact_data(
     source_hashes,
     counts,
@@ -441,6 +476,7 @@ def generate_compact_data(
     )
     lines.extend(["    ]", ""])
     lines.extend(COMPACT_LOOKUP_SOURCE)
+    lines.extend(composing_starter_source(composition, combining))
 
     def emit_option_chain(calls: list[str], indent: str) -> list[str]:
         first, *rest = calls

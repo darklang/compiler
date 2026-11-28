@@ -1,0 +1,16 @@
+// Cluster operations keep a string's bytes; NFC applies only where two pieces meet.
+let raw (bytes: List<UInt8>): String = Builtin.unwrap (Stdlib.Blob.toString (Stdlib.Blob.fromList bytes)); Stdlib.String.toCodepoints (Stdlib.String.fromList (Stdlib.String.toList (raw [120uy, 101uy, 204uy, 129uy]))) = [120ul, 101ul, 769ul]
+let raw (bytes: List<UInt8>): String = Builtin.unwrap (Stdlib.Blob.toString (Stdlib.Blob.fromList bytes)); Stdlib.String.length (raw [101uy, 204uy, 129uy, 120uy]) = 2L
+let raw (bytes: List<UInt8>): String = Builtin.unwrap (Stdlib.Blob.toString (Stdlib.Blob.fromList bytes)); Stdlib.String.codepointLength (raw [101uy, 204uy, 129uy, 120uy]) = 3L
+let raw (bytes: List<UInt8>): String = Builtin.unwrap (Stdlib.Blob.toString (Stdlib.Blob.fromList bytes)); Stdlib.List.map (Stdlib.String.split (raw [97uy, 101uy, 204uy, 129uy, 101uy]) "e") Stdlib.String.toCodepoints = [[97ul, 101ul, 769ul], []]
+let raw (bytes: List<UInt8>): String = Builtin.unwrap (Stdlib.Blob.toString (Stdlib.Blob.fromList bytes)); Stdlib.String.contains (raw [97uy, 101uy, 204uy, 129uy]) "e" = false
+let raw (bytes: List<UInt8>): String = Builtin.unwrap (Stdlib.Blob.toString (Stdlib.Blob.fromList bytes)); Stdlib.String.startsWith (raw [101uy, 204uy, 129uy, 120uy]) "e" = false
+let raw (bytes: List<UInt8>): String = Builtin.unwrap (Stdlib.Blob.toString (Stdlib.Blob.fromList bytes)); Stdlib.String.endsWith (raw [101uy, 204uy, 129uy]) "́" = false
+let raw (bytes: List<UInt8>): String = Builtin.unwrap (Stdlib.Blob.toString (Stdlib.Blob.fromList bytes)); Stdlib.String.indexOf (raw [97uy, 101uy, 204uy, 129uy, 101uy]) "e" = Some 2L
+let raw (bytes: List<UInt8>): String = Builtin.unwrap (Stdlib.Blob.toString (Stdlib.Blob.fromList bytes)); Stdlib.String.dropFirst (raw [97uy, 101uy, 204uy, 129uy, 98uy]) 1L = raw [101uy, 204uy, 129uy, 98uy]
+Stdlib.String.toCodepoints ("e" + "́") = [233ul]
+Stdlib.String.toCodepoints (Stdlib.String.join ["a", "e", "́"] "") = [97ul, 233ul]
+Stdlib.String.toCodepoints (Stdlib.String.fromList ['a', 'b']) = [97ul, 98ul]
+Stdlib.String.split "a–b–c" "–" = ["a", "b", "c"]
+Stdlib.String.length "a–b\r\nc" = 5L
+Stdlib.String.toList "x\r\né" = ['x', '\r\n', 'é']
