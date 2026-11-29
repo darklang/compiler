@@ -6,12 +6,17 @@ version: 2.1
 # pinned OCaml toolchain and native dependencies. CI builds that image and runs the
 # full test suite inside it, so CI and local dev match exactly.
 
-commands:
-  # The image is cached under a hash of its build context. The month in the
-  # key picks up new base images behind the floating tags.
-  start-devcontainer:
+jobs:
+  # One job runs every check: a second job would load the image and build again,
+  # and on a cache miss build the image a second time.
+  test:
+    machine:
+      image: ubuntu-2404:current
+    resource_class: large
     steps:
       - checkout
+      # The image is cached under a hash of its build context. The month in the
+      # key picks up new base images behind the floating tags.
       - run:
           name: Hash the devcontainer image inputs
           command: |
@@ -50,41 +55,17 @@ commands:
       - run:
           name: Build (debug)
           command: docker exec dark-ci ./build --ai
-
-# The regression checks and the test suite run as two jobs at the same time.
-jobs:
-  regression-checks:
-    machine:
-      image: ubuntu-2404:current
-    resource_class: large
-    steps:
-      - start-devcontainer
+      # The checks run side by side to keep all four cores busy: the porting check,
+      # dune runtest (which prepares the stdlib its tests share), and the test suite
+      # as four shards, since it runs mostly on one core. Each log prints when it finishes.
       - run:
-          name: Check porting framework consistency (not behavior)
-          command: docker exec dark-ci bash scripts/check-porting
-      - run:
-          name: Prepare the stdlib cache
-          command: docker exec dark-ci bash -c '/workspace/_build/default/bin/dark.exe prepare --cache-dir "$HOME/.cache/darkc-tests"'
-          no_output_timeout: 15m
-      - run:
-          name: Run native regression checks
-          command: docker exec dark-ci dune runtest
-          no_output_timeout: 15m
-
-  # The test suite runs mostly on one core, so it is split into four shards.
-  # Each log prints when its shard finishes.
-  test-suite:
-    machine:
-      image: ubuntu-2404:current
-    resource_class: large
-    steps:
-      - start-devcontainer
-      - run:
-          name: Run test suite
+          name: Run the porting check, native regression checks and the test suite
           command: |
             docker exec -i dark-ci bash -s \<<'EOF'
             mkdir -p TestResults/ci
             declare -A names
+            bash scripts/check-porting > TestResults/ci/check-porting.log 2>&1 & names[$!]=check-porting
+            dune runtest > TestResults/ci/runtest.log 2>&1 & names[$!]=runtest
             for k in 1 2 3 4; do
               ./run-tests --ai --shard=$k/4 > TestResults/ci/shard-$k.log 2>&1 & names[$!]=shard-$k
             done
@@ -151,8 +132,7 @@ workflows:
   version: 2
   ci:
     jobs:
-      - regression-checks
-      - test-suite
+      - test
       - static-darkc:
           matrix:
             parameters:
