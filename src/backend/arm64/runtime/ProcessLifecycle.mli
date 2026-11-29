@@ -1,4 +1,5 @@
 val generateHeapInit : ARM64.targetConfig -> Symbolic.instr list
+val generateStartupStack : ARM64.targetConfig -> Symbolic.instr list
 
 val generateCliArgvHelper :
   ARM64CodeGenTypes.codeGenContext -> string -> Symbolic.instr list

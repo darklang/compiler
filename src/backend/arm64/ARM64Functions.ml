@@ -109,6 +109,7 @@ let convertFunction heapOverflowTrapBody (ctx : codeGenContext)
             Symbolic.MOVZ (Symbolic.X29, 0, 0);
             Symbolic.MOVZ (Symbolic.X25, 0, 0);
           ]
+          @ generateStartupStack ctx.target
         else []
       in
       Ok

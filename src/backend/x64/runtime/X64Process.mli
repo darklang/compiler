@@ -1,3 +1,4 @@
+val generateStartupStack : unit -> X86_64.instr list
 val generateCliArgvHelper : unit -> X86_64.instr list
 val generateCliEnvironmentPackedHelper : bool -> X86_64.instr list
 val generateCliGetEnvHelper : bool -> X86_64.instr list

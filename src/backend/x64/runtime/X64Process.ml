@@ -1,6 +1,119 @@
 open X64Operands
 (*  X64Process.ml - Generate x64 environment and process runtime helpers. *)
 
+(*  _start's root frame and stack. The kernel's stack is capped by ulimit -s *)
+(*  (8 MiB by default), so deep recursion runs on a reserved mapping instead: *)
+(*  [signal stack][guard][stack]. The zero-linked root frame stays on the *)
+(*  kernel stack above argc, so the frame-pointer walks to argv and envp are *)
+(*  unchanged. RBX keeps the mapping and R12 its size until the prologue *)
+(*  saves them. *)
+let generateStartupStack () =
+  let reserve = "__dark_stack_reserve" in
+  let mapped = "__dark_stack_mapped" in
+  let ready = "__dark_stack_ready" in
+  let handler = "__dark_stack_fault" in
+  let overflow = "__dark_stack_overflow" in
+  let sigreturn = "__dark_stack_sigreturn" in
+  let signalStack = ProcessStack.signalStackBytes in
+  let guard = ProcessStack.guardBytes in
+  let store offset reg =
+    X86_64.MOV_store (X86_64.RSP, Int32.of_int offset, reg)
+  in
+  [
+    X86_64.XOR_reg (X86_64.RBP, X86_64.RBP);
+    X86_64.PUSH X86_64.RBP;
+    X86_64.MOV_reg (X86_64.RBP, X86_64.RSP);
+  ]
+  @ loadImm64 X86_64.R12 ProcessStack.reserveBytes
+  @ [
+      X86_64.Label reserve;
+      X86_64.XOR_reg (X86_64.RDI, X86_64.RDI);
+      X86_64.LEA (X86_64.RSI, X86_64.R12, Int32.of_int (signalStack + guard));
+    ]
+  (*  PROT_READ|PROT_WRITE; MAP_PRIVATE|MAP_ANONYMOUS|MAP_NORESERVE|MAP_STACK *)
+  @ loadImm64 X86_64.RDX 3L
+  @ loadImm64 X86_64.R10 0x24022L
+  @ [ X86_64.MOV_imm32 (X86_64.R8, -1l); X86_64.XOR_reg (X86_64.R9, X86_64.R9) ]
+  @ loadImm64 X86_64.RAX (Int64.of_int syscalls.Platform.mmap)
+  @ [
+      X86_64.SYSCALL;
+      X86_64.CMP_imm (X86_64.RAX, 0l);
+      X86_64.Jcc (X86_64.GE, mapped);
+      X86_64.SHR_imm (X86_64.R12, 1);
+    ]
+  @ loadImm64 X86_64.RAX ProcessStack.minimumBytes
+  @ [
+      X86_64.CMP_reg (X86_64.R12, X86_64.RAX);
+      X86_64.Jcc (X86_64.AE, reserve);
+      X86_64.JMP ready;
+      X86_64.Label mapped;
+      X86_64.MOV_reg (X86_64.RBX, X86_64.RAX);
+      (*  mprotect(guard, PROT_NONE) *)
+      X86_64.LEA (X86_64.RDI, X86_64.RBX, Int32.of_int signalStack);
+      X86_64.MOV_imm32 (X86_64.RSI, Int32.of_int guard);
+      X86_64.XOR_reg (X86_64.RDX, X86_64.RDX);
+      X86_64.MOV_imm32 (X86_64.RAX, 10l);
+      X86_64.SYSCALL;
+      (*  sigaltstack({ ss_sp, ss_flags = 0, ss_size }, NULL) *)
+      X86_64.SUB_imm (X86_64.RSP, 32l);
+      store 0 X86_64.RBX;
+      X86_64.XOR_reg (X86_64.RAX, X86_64.RAX);
+      store 8 X86_64.RAX;
+      store 24 X86_64.RAX;
+      X86_64.MOV_imm32 (X86_64.RAX, Int32.of_int signalStack);
+      store 16 X86_64.RAX;
+      X86_64.MOV_reg (X86_64.RDI, X86_64.RSP);
+      X86_64.XOR_reg (X86_64.RSI, X86_64.RSI);
+      X86_64.MOV_imm32 (X86_64.RAX, 131l);
+      X86_64.SYSCALL;
+      (*  rt_sigaction(SIGSEGV, { handler, flags, restorer, mask = 0 }, NULL, 8) *)
+      X86_64.LEA_rip (X86_64.RAX, handler);
+      store 0 X86_64.RAX;
+    ]
+  (*  SA_SIGINFO|SA_ONSTACK|SA_RESTORER|SA_RESETHAND *)
+  @ loadImm64 X86_64.RAX 0x8C000004L
+  @ [
+      store 8 X86_64.RAX;
+      X86_64.LEA_rip (X86_64.RAX, sigreturn);
+      store 16 X86_64.RAX;
+      X86_64.MOV_imm32 (X86_64.RDI, 11l);
+      X86_64.MOV_reg (X86_64.RSI, X86_64.RSP);
+      X86_64.XOR_reg (X86_64.RDX, X86_64.RDX);
+      X86_64.MOV_imm32 (X86_64.R10, 8l);
+      X86_64.MOV_imm32 (X86_64.RAX, 13l);
+      X86_64.SYSCALL;
+      (*  Enter the top as if called, so the prologue's alignment holds. *)
+      X86_64.LEA (X86_64.RSP, X86_64.RBX, Int32.of_int (signalStack + guard - 8));
+      X86_64.ADD_reg (X86_64.RSP, X86_64.R12);
+      X86_64.JMP ready;
+      (*  A fault in the guard is an overflow. Any other fault returns and *)
+      (*  repeats under the default action, which SA_RESETHAND restored. *)
+      X86_64.Label handler;
+      X86_64.MOV_load (X86_64.R8, X86_64.RSI, 16l);
+      X86_64.SUB_imm (X86_64.RSP, 24l);
+      X86_64.XOR_reg (X86_64.RDI, X86_64.RDI);
+      X86_64.MOV_reg (X86_64.RSI, X86_64.RSP);
+      X86_64.MOV_imm32 (X86_64.RAX, 131l);
+      X86_64.SYSCALL;
+      X86_64.MOV_load (X86_64.R9, X86_64.RSP, 0l);
+      X86_64.ADD_load (X86_64.R9, X86_64.RSP, 16l);
+      X86_64.ADD_imm (X86_64.RSP, 24l);
+      X86_64.SUB_reg (X86_64.R8, X86_64.R9);
+      X86_64.MOV_imm32 (X86_64.R9, Int32.of_int guard);
+      X86_64.CMP_reg (X86_64.R8, X86_64.R9);
+      X86_64.Jcc (X86_64.B, overflow);
+      X86_64.RET;
+      X86_64.Label overflow;
+    ]
+  @ emitStringLiteral X86_64.R8 ProcessStack.overflowMessage
+  @ [
+      X86_64.JMP runtimeErrorHandlerLabel;
+      X86_64.Label sigreturn;
+      X86_64.MOV_imm32 (X86_64.RAX, 15l);
+      X86_64.SYSCALL;
+      X86_64.Label ready;
+    ]
+
 (*  Return argv[index + 1] as a nullable String pointer. RDI carries the zero-based *)
 (*  positional index. Native argv entries are zero-terminated, so present *)
 (*  values are copied into managed Dark strings. Following the frame-pointer *)

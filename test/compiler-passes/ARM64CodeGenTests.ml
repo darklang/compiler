@@ -15,6 +15,8 @@ let tests =
       AllocationTests.testSleepUsesNormalizedInterruptSafeNanosleep );
     ( "ARM64 CLI host operations use target kernel ABIs",
       AllocationTests.testCliHostOperationsUseTargetKernelABIs );
+    ( "ARM64 startup stack uses target kernel ABIs",
+      AllocationTests.testStartupStackUsesTargetKernelABIs );
     ( "ARM64 list retain helper clears tag with immediate mask",
       AllocationTests.testListRetainHelperClearsTagWithImmediateMask );
     ( "ARM64 dictionary retain helper clears tag with immediate mask",
