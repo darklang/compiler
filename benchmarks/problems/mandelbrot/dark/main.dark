@@ -51,5 +51,5 @@ let benchmarkArg (index: Int) : Int64 =
     | Ok value -> value
     | Error message -> Builtin.crash message
 
-let size = benchmarkArg 0 in
-Builtin.printLine (Stdlib.Int64.toString (countAll 0L size size (benchmarkArg 1) 0L))
+let size = benchmarkArg 0z in
+Builtin.printLine (Stdlib.Int64.toString (countAll 0L size size (benchmarkArg 1z) 0L))

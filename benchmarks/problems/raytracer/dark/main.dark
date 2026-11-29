@@ -105,8 +105,8 @@ let benchmarkArg (index: Int) : Int64 =
     | Ok value -> value
     | Error message -> Builtin.crash message
 
-let size = benchmarkArg 0 in
-let repetitions = benchmarkArg 1 in
+let size = benchmarkArg 0z in
+let repetitions = benchmarkArg 1z in
 if size < 2L || repetitions <= 0L then Builtin.crash "ray tracer size must be at least two and repetitions must be positive"
 else
     let spheres = [

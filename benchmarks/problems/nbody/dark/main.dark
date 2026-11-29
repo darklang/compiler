@@ -182,5 +182,5 @@ let benchmarkArg (index: Int) : Int64 =
     | Error message -> Builtin.crash message
 
 let system = offsetMomentum (initialSystem ()) in
-let finalSystem = advance system 0.01 (benchmarkArg 0) in
+let finalSystem = advance system 0.01 (benchmarkArg 0z) in
 Builtin.printLine (Stdlib.Int64.toString (Builtin.unwrap (Stdlib.Int64.fromFloat64 (energy finalSystem * 1000000.0))))

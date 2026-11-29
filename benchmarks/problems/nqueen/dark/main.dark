@@ -34,4 +34,4 @@ let benchmarkArg (index: Int) : Int64 =
     | Ok value -> value
     | Error message -> Builtin.crash message
 
-Builtin.printLine (Stdlib.Int64.toString (nqueen (benchmarkArg 0)))
+Builtin.printLine (Stdlib.Int64.toString (nqueen (benchmarkArg 0z)))

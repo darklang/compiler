@@ -45,6 +45,6 @@ let benchmarkArg (index: Int) : Int64 =
     | Ok value -> value
     | Error message -> Builtin.crash message
 
-let arr = generateList (benchmarkArg 0) (benchmarkArg 1) in
+let arr = generateList (benchmarkArg 0z) (benchmarkArg 1z) in
 let sortedArr = quicksort arr in
 Builtin.printLine (Stdlib.Int64.toString (checksum sortedArr))

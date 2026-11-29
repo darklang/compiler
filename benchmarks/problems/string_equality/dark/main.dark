@@ -38,8 +38,8 @@ let benchmarkArg (index: Int) : Int64 =
     | Ok value -> value
     | Error message -> Builtin.crash message
 
-let iterations = benchmarkArg 0 in
-let token = Stdlib.Int64.toString (benchmarkArg 1) in
+let iterations = benchmarkArg 0z in
+let token = Stdlib.Int64.toString (benchmarkArg 1z) in
 let shortLeft = "ab" + token + "cd" in
 let shortEqual = "a" + "b" + token + "cd" in
 let shortLengthMismatch = "ab" + token + "cdx" in
