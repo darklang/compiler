@@ -71,9 +71,9 @@ let benchmarkArg (index: Int) : Int64 =
     | Ok value -> value
     | Error message -> Builtin.crash message
 
-let blocks = benchmarkArg 0 in
-let insertions = benchmarkArg 1 in
-let repetitions = benchmarkArg 2 in
+let blocks = benchmarkArg 0z in
+let insertions = benchmarkArg 1z in
+let repetitions = benchmarkArg 2z in
 if blocks <= 0L || insertions <= 0L || repetitions <= 0L then Builtin.crash "Myers workload arguments must be positive"
 else
     let unit = "darklang compiler benchmark: persistent values and recursive paths.\n" in

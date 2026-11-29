@@ -33,4 +33,4 @@ let benchmarkArg (index: Int) : Int64 =
     | Ok value -> value
     | Error message -> Builtin.crash message
 
-Builtin.printLine (Stdlib.Int64.toString (Builtin.unwrap (Stdlib.Int64.fromFloat64 (pisum (benchmarkArg 0) (benchmarkArg 1) 0.0 * 1000000000000.0))))
+Builtin.printLine (Stdlib.Int64.toString (Builtin.unwrap (Stdlib.Int64.fromFloat64 (pisum (benchmarkArg 0z) (benchmarkArg 1z) 0.0 * 1000000000000.0))))

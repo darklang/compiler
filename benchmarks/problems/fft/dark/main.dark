@@ -72,8 +72,8 @@ let benchmarkArg (index: Int) : Int64 =
     | Ok value -> value
     | Error message -> Builtin.crash message
 
-let size = benchmarkArg 0 in
-let repetitions = benchmarkArg 1 in
+let size = benchmarkArg 0z in
+let repetitions = benchmarkArg 1z in
 if Stdlib.Bool.not (isPowerOfTwo size) || repetitions <= 0L then
     Builtin.crash "FFT size must be a positive power of two and repetitions must be positive"
 else

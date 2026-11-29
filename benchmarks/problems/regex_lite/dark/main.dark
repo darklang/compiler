@@ -118,8 +118,8 @@ let benchmarkArg (index: Int) : Int64 =
     | Ok value -> value
     | Error message -> Builtin.crash message
 
-let blocks = benchmarkArg 0 in
-let repetitions = benchmarkArg 1 in
+let blocks = benchmarkArg 0z in
+let repetitions = benchmarkArg 1z in
 if blocks <= 0L || repetitions <= 0L then Builtin.crash "regex workload arguments must be positive"
 else
     let pattern = "dark[a-z]*lang|compiler[0-9]+|ab[0-9]?" in

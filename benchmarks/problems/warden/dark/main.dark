@@ -145,8 +145,8 @@ let benchmarkArg (index: Int) : Int64 =
     | Ok value -> value
     | Error message -> Builtin.crash message
 
-let expressionCount = benchmarkArg 0 in
-let repetitions = benchmarkArg 1 in
+let expressionCount = benchmarkArg 0z in
+let repetitions = benchmarkArg 1z in
 if expressionCount <= 0L || repetitions <= 0L then Builtin.crash "Warden workload arguments must be positive"
 else
     let statement = "x * x + y * 3 + (x + y) * (x - y) + x / 2;\n" in

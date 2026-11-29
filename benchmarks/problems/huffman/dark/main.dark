@@ -171,9 +171,9 @@ let benchmarkArg (index: Int) : Int64 =
     | Ok value -> value
     | Error message -> Builtin.crash message
 
-let size = benchmarkArg 0 in
-let seed = benchmarkArg 1 in
-let repetitions = benchmarkArg 2 in
+let size = benchmarkArg 0z in
+let seed = benchmarkArg 1z in
+let repetitions = benchmarkArg 2z in
 if size <= 0L || repetitions <= 0L then
     Builtin.crash "Huffman size and repetitions must be positive"
 else
