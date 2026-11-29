@@ -72,9 +72,10 @@ let generateHeapInit (target : ARM64.targetConfig) =
 (*
    Linux _start's root frame and stack. The kernel's stack is capped by
    ulimit -s (8 MiB by default), so deep recursion runs on a reserved mapping
-   instead. The zero-linked root frame stays on the kernel stack below argc, so
-   the frame-pointer walks to argv and envp are unchanged. X19 keeps the size
-   and X20 the mapping until the prologue saves them.
+   instead: [signal stack][guard][stack]. The zero-linked root frame stays on
+   the kernel stack below argc, so the frame-pointer walks to argv and envp are
+   unchanged. X19 keeps the size and X20 the mapping until the prologue saves
+   them.
 *)
 let generateStartupStack (target : ARM64.targetConfig) =
   let module S = Symbolic in
@@ -88,11 +89,16 @@ let generateStartupStack (target : ARM64.targetConfig) =
   let reserve = "__dark_stack_reserve" in
   let mapped = "__dark_stack_mapped" in
   let ready = "__dark_stack_ready" in
+  let handler = "__dark_stack_fault" in
+  let overflow = "__dark_stack_overflow" in
+  let sigreturn = "__dark_stack_sigreturn" in
+  let signalStack = Int64.of_int ProcessStack.signalStackBytes in
   let guard = Int64.of_int ProcessStack.guardBytes in
+  let below = Int64.add signalStack guard in
   [ S.STP_pre (S.X29, S.X29, S.SP, -16); S.MOV_reg (S.X29, S.SP) ]
   @ loadImmediate S.X19 ProcessStack.reserveBytes
   @ [ S.Label reserve; S.MOVZ (S.X0, 0, 0) ]
-  @ loadImmediate S.X9 guard
+  @ loadImmediate S.X9 below
   @ [ S.ADD_reg (S.X1, S.X19, S.X9); S.MOVZ (S.X2, 3, 0) ]
   (* MAP_PRIVATE|MAP_ANONYMOUS|MAP_NORESERVE|MAP_STACK *)
   @ loadImmediate S.X3 0x24022L
@@ -112,15 +118,70 @@ let generateStartupStack (target : ARM64.targetConfig) =
       S.MOV_reg (S.X20, S.X0);
     ]
   (* mprotect(guard, PROT_NONE) *)
+  @ loadImmediate S.X9 signalStack
+  @ [ S.ADD_reg (S.X0, S.X20, S.X9) ]
   @ loadImmediate S.X1 guard
   @ [ S.MOVZ (S.X2, 0, 0) ]
-  @ syscall 226 @ loadImmediate S.X9 guard
+  @ syscall 226
+  (* sigaltstack({ ss_sp, ss_flags = 0, ss_size }, NULL) *)
+  @ [
+      S.SUB_imm (S.SP, S.SP, 32);
+      S.STR (S.X20, S.SP, 0);
+      S.MOVZ (S.X9, 0, 0);
+      S.STR (S.X9, S.SP, 8);
+      S.STR (S.X9, S.SP, 24);
+    ]
+  @ loadImmediate S.X9 signalStack
+  @ [ S.STR (S.X9, S.SP, 16); S.MOV_reg (S.X0, S.SP); S.MOVZ (S.X1, 0, 0) ]
+  @ syscall 132
+  (* rt_sigaction(SIGSEGV, { handler, flags, restorer, mask = 0 }, NULL, 8) *)
+  @ [ S.ADR (S.X9, S.CodeLabel handler); S.STR (S.X9, S.SP, 0) ]
+  (* SA_SIGINFO|SA_ONSTACK|SA_RESTORER|SA_RESETHAND *)
+  @ loadImmediate S.X9 0x8C000004L
+  @ [
+      S.STR (S.X9, S.SP, 8);
+      S.ADR (S.X9, S.CodeLabel sigreturn);
+      S.STR (S.X9, S.SP, 16);
+      S.MOVZ (S.X0, 11, 0);
+      S.MOV_reg (S.X1, S.SP);
+      S.MOVZ (S.X2, 0, 0);
+      S.MOVZ (S.X3, 8, 0);
+    ]
+  @ syscall 134 @ loadImmediate S.X9 below
   @ [
       S.ADD_reg (S.X9, S.X20, S.X9);
       S.ADD_reg (S.X9, S.X9, S.X19);
       S.ADD_imm (S.SP, S.X9, 0);
-      S.Label ready;
+      S.B_label ready;
+      (* A fault in the guard is an overflow. Any other fault returns and
+         repeats under the default action, which SA_RESETHAND restored. *)
+      S.Label handler;
+      S.LDR (S.X9, S.X1, 16);
+      S.SUB_imm (S.SP, S.SP, 32);
+      S.MOVZ (S.X0, 0, 0);
+      S.MOV_reg (S.X1, S.SP);
     ]
+  @ syscall 132
+  @ [
+      S.LDR (S.X10, S.SP, 0);
+      S.LDR (S.X11, S.SP, 16);
+      S.ADD_imm (S.SP, S.SP, 32);
+      S.ADD_reg (S.X10, S.X10, S.X11);
+      S.SUB_reg (S.X9, S.X9, S.X10);
+    ]
+  @ loadImmediate S.X10 guard
+  @ [
+      S.CMP_reg (S.X9, S.X10);
+      S.B_cond_label (S.LO, overflow);
+      S.RET;
+      S.Label overflow;
+    ]
+  @ HeapAllocation.loadStringLiteralPointer S.X1 ProcessStack.overflowMessage
+  @ [ S.LDR (S.X2, S.X1, 8); S.ADD_imm (S.X1, S.X1, 16); S.MOVZ (S.X0, 2, 0) ]
+  @ syscall syscalls.ARM64.numbers.Platform.write
+  @ [ S.MOVZ (S.X0, 1, 0) ]
+  @ syscall syscalls.ARM64.numbers.Platform.exit
+  @ [ S.Label sigreturn ] @ syscall 139 @ [ S.Label ready ]
 
 (*
    Linux AArch64 shell runner. Generated binaries remain libc-free, and both

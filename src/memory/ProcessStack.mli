@@ -8,3 +8,9 @@ val minimumBytes : int64
 
 val guardBytes : int
 (** Inaccessible bytes under the stack, so running off its end faults. *)
+
+val signalStackBytes : int
+(** The overflow handler's own stack, mapped just under the guard. *)
+
+val overflowMessage : string
+(** Printed when recursion reaches the guard; the interpreter's wording. *)

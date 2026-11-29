@@ -1,6 +1,10 @@
 // deep-recursion.e2e - Recursion a million calls deep fits the reserved stack.
 let countDown (n: Int64) : Int64 = if n <= 0L then 0L else 1L + countDown (n - 1L)
+let forever (n: Int64) : Int64 = 1L + forever (n + 1L)
 
 countDown 1000000L = 1000000L
 Stdlib.List.length (Stdlib.List.map (Stdlib.List.range 0L 999999L) (fun x -> x + 1L)) = 1000000L
 Stdlib.List.fold (Stdlib.List.range 1L 1000000L) 0L (fun acc x -> acc + x) = 500000500000L
+
+// Running off the end of the stack is a runtime error, as in the interpreter.
+forever 0L = exit=1 stderr="Uncaught exception: Out of stack: went too deep, recursing through builtin callbacks (List.map and the like) or comparing a deeply nested value"
