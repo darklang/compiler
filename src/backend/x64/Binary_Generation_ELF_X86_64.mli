@@ -5,3 +5,5 @@ val createExecutableWithPools :
   bool ->
   int ->
   bytes
+
+val withFunctionSymbols : bytes -> int -> (string * int) list -> bytes
