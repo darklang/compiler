@@ -9,128 +9,128 @@
     "backend": "cachegrind",
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
-  "contract_sha256": "2ead0323fc6859c952a3b8a83c56e0b0da61e1350b7ddd39ecc4a0b1da25e861",
-  "generated_at": "2026-09-29T10:09:56+00:00",
+  "contract_sha256": "4635e1340878d76e8625ddea643585651f10892e3c57fcb7c05ce159852ac545",
+  "generated_at": "2026-11-29T23:21:06+00:00",
   "compiler": {
-    "commit": "4c46c96eacff55406a5761060be8ddfafea01b9e",
-    "subject": "Document compile-time optimization investigation principles"
+    "commit": "4ab9c3abc7e34bd8b6b7e5b97344828f5e086057",
+    "subject": "Re-record the x86_64 Dark snapshot and add an x86_64 Rust reference"
   },
   "benchmarks": [
     {
       "name": "ackermann",
-      "instructions": 122786825
+      "instructions": 122786620
     },
     {
       "name": "binary_trees",
-      "instructions": 10522518
+      "instructions": 10522283
     },
     {
       "name": "collatz",
-      "instructions": 70193415
+      "instructions": 70193190
     },
     {
       "name": "edigits",
-      "instructions": 48970108
+      "instructions": 41760300
     },
     {
       "name": "factorial",
-      "instructions": 58968
+      "instructions": 58613
     },
     {
       "name": "fannkuch",
-      "instructions": 221209585
+      "instructions": 154756443
     },
     {
       "name": "fasta",
-      "instructions": 10284685
+      "instructions": 5653340
     },
     {
       "name": "fft",
-      "instructions": 1784354
+      "instructions": 1806774
     },
     {
       "name": "fib",
-      "instructions": 7630194
+      "instructions": 7630089
     },
     {
       "name": "huffman",
-      "instructions": 400353974
+      "instructions": 124585486
     },
     {
       "name": "leibniz",
-      "instructions": 17006289
+      "instructions": 17006304
     },
     {
       "name": "mandelbrot",
-      "instructions": 15142868
+      "instructions": 15142573
     },
     {
       "name": "matmul",
-      "instructions": 41471414
+      "instructions": 41471309
     },
     {
       "name": "merkletrees",
-      "instructions": 3871138
+      "instructions": 3870903
     },
     {
       "name": "myers_diff",
-      "instructions": 204588087
+      "instructions": 176952696
     },
     {
       "name": "nbody",
-      "instructions": 10805793
+      "instructions": 10805868
     },
     {
       "name": "nqueen",
-      "instructions": 6924920
+      "instructions": 6924815
     },
     {
       "name": "nsieve",
-      "instructions": 130174724
+      "instructions": 130174429
     },
     {
       "name": "pisum",
-      "instructions": 808063
+      "instructions": 807977
     },
     {
       "name": "primes",
-      "instructions": 1567031
+      "instructions": 2906568
     },
     {
       "name": "quicksort",
-      "instructions": 172560188
+      "instructions": 161283517
     },
     {
       "name": "raytracer",
-      "instructions": 43229793
+      "instructions": 46264286
     },
     {
       "name": "regex_lite",
-      "instructions": 64751641
+      "instructions": 1101621
     },
     {
       "name": "spectral_norm",
-      "instructions": 215931384
+      "instructions": 173132287
     },
     {
       "name": "string_equality",
-      "instructions": 1174023
+      "instructions": 1173578
     },
     {
       "name": "sum_to_n",
-      "instructions": 57970
+      "instructions": 57585
     },
     {
       "name": "tak",
-      "instructions": 48004622
+      "instructions": 48004067
     },
     {
       "name": "tinytemplate",
-      "instructions": 305936131
+      "instructions": 68685836
     },
     {
       "name": "warden",
-      "instructions": 44133565
+      "instructions": 669942
     }
   ]
 }
