@@ -130,6 +130,7 @@ let printHelp () =
       "  --e2e-batch-size=N  Compile up to N compatible E2E checks together \
        (default/max 8192; 1 disables)";
       "  --target=TARGET     Validate host (default) or linux-x86_64";
+      "  --shard=K/N         Run the K-th of N disjoint slices of the tests";
       "  --timings-json=PATH  Write machine-readable timing data to PATH";
       "  --results-json=PATH  Write individual E2E outcomes for ledger updates";
       "  --trial-upstream  Run pending imported tests to classify their actual \
@@ -596,7 +597,9 @@ let runTestsWithProgressReporter completedTestReporter args =
     and resultsJsonPath = get (TestRunnerArgs.parseResultsJsonArg args)
     and codegenProfileJsonPath =
       get (TestRunnerArgs.parseCodegenProfileJsonArg args)
-    and e2eBatchSize = get (TestRunnerArgs.parseE2EBatchSizeArg args) in
+    and e2eBatchSize = get (TestRunnerArgs.parseE2EBatchSizeArg args)
+    and shard = get (TestRunnerArgs.parseShardArg args) in
+    let inShard = TestRunnerArgs.inShard shard in
     let target =
       match get (TestRunnerArgs.parseTargetArg args) with
       | TestRunnerArgs.Explicit target -> target
@@ -609,6 +612,10 @@ let runTestsWithProgressReporter completedTestReporter args =
     Option.iter
       (fun pattern -> println (C.gray ^ "  Filter: " ^ pattern ^ C.reset))
       filter;
+    Option.iter
+      (fun (k, n) ->
+        println (C.gray ^ Printf.sprintf "  Shard: %d/%d" (k + 1) n ^ C.reset))
+      shard;
     println
       (C.gray ^ "  Parser/pretty corpus roundtrip: enabled (default)" ^ C.reset);
     println
@@ -639,6 +646,7 @@ let runTestsWithProgressReporter completedTestReporter args =
     let getTestFiles dir suffix =
       RepositoryTestFiles.filesUnder ("test/fixtures/" ^ dir) ("." ^ suffix)
     in
+    let firstShardOnly files = if inShard 0 then files else [||] in
     let allUpstreamDarkPaths = getTestFiles "e2e/upstream" "dark" in
     Array.sort StringOrder.compare allUpstreamDarkPaths;
     let filterUpstreamDarkPaths paths =
@@ -685,27 +693,34 @@ let runTestsWithProgressReporter completedTestReporter args =
     in
     let verificationTestFiles = getTestFiles "verification" "e2e" in
     let optTestFiles =
-      Array.concat
-        [
-          getTestFiles "optimization" "opt";
-          getTestFiles "optimization" "liropt";
-          getTestFiles "optimization" "arm64opt";
-          getTestFiles "optimization" "lir2x64";
-        ]
+      firstShardOnly
+      @@ Array.concat
+           [
+             getTestFiles "optimization" "opt";
+             getTestFiles "optimization" "liropt";
+             getTestFiles "optimization" "arm64opt";
+             getTestFiles "optimization" "lir2x64";
+           ]
     in
-    let typecheckTestFiles = getTestFiles "typecheck" "typecheck"
-    and anf2mirTestFiles = getTestFiles "passes/anf2mir" "anf2mir"
-    and mir2lirTestFiles = getTestFiles "passes/mir2lir" "mir2lir" in
+    let typecheckTestFiles =
+      firstShardOnly (getTestFiles "typecheck" "typecheck")
+    and anf2mirTestFiles =
+      firstShardOnly (getTestFiles "passes/anf2mir" "anf2mir")
+    and mir2lirTestFiles =
+      firstShardOnly (getTestFiles "passes/mir2lir" "mir2lir")
+    in
     let isArm =
       match target with
       | Platform.ARM64Backend _ -> true
       | Platform.LinuxX86_64 -> false
     in
     let lir2arm64TestFiles =
-      if isArm then getTestFiles "passes/lir2arm64" "lir2arm64" else [||]
+      if isArm then firstShardOnly (getTestFiles "passes/lir2arm64" "lir2arm64")
+      else [||]
     in
     let arm64encTestFiles =
-      if isArm then getTestFiles "passes/arm64enc" "arm64enc" else [||]
+      if isArm then firstShardOnly (getTestFiles "passes/arm64enc" "arm64enc")
+      else [||]
     in
     let x64encTestFiles =
       if isArm then [||] else getTestFiles "passes/x64enc" "x64enc"
@@ -1487,7 +1502,7 @@ let runTestsWithProgressReporter completedTestReporter args =
             if imported then Lazy.force importedStdlib else baseStdlib
           in
           runE2EFile library suiteName progressLabel tests)
-        (R.sourceFileGroups testsArray)
+        (List.filteri (fun i _ -> inShard i) (R.sourceFileGroups testsArray))
     in
 
     let runPassTestFile load run path = Result.map run (load path) in
@@ -1735,7 +1750,10 @@ let runTestsWithProgressReporter completedTestReporter args =
           List.mem suite.F.name unitStdlibSuites)
         unitTests
     in
-    let unitTestsOrdered = Array.of_list (withoutStdlib @ withStdlib) in
+    let unitTestsOrdered =
+      Array.of_list
+        (List.filteri (fun i _ -> inShard i) (withoutStdlib @ withStdlib))
+    in
     let runE2EAndVerification baseStdlib =
       let runSection suite title parseTiming suiteTiming showStdlib files =
         if Array.length files > 0 then begin
