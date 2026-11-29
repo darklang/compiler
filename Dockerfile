@@ -137,8 +137,9 @@ RUN python3 -m venv /opt/mergetrain && \
     ln -s /opt/mergetrain/bin/mergetrain /usr/local/bin/mergetrain && \
     mergetrain --version
 
+# only chown what agent doesn't own: chown -R copies every file into a new layer
 RUN mkdir -p /workspace && \
-    chown -R agent:agent /home/agent /workspace
+    find /home/agent /workspace \( ! -user agent -o ! -group agent \) -exec chown agent:agent {} +
 
 USER agent
 ENV HOME=/home/agent
@@ -192,10 +193,11 @@ RUN mkdir -p \
       /home/agent/.config/herdr \
       /home/agent/.local/state/herdr \
       /home/agent/.codex && \
-    chown -R agent:agent \
+    find \
       /home/agent/.config/herdr \
       /home/agent/.local/state/herdr \
-      /home/agent/.codex
+      /home/agent/.codex \
+      \( ! -user agent -o ! -group agent \) -exec chown agent:agent {} +
 
 USER agent
 
