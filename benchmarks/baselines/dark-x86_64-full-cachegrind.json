@@ -9,128 +9,128 @@
     "backend": "cachegrind",
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
-  "contract_sha256": "5547f5e73180619654c2f62a0ee6db7b48b8236b19fb16cb30836e856584dc87",
-  "generated_at": "2026-11-08T02:21:55+00:00",
+  "contract_sha256": "4635e1340878d76e8625ddea643585651f10892e3c57fcb7c05ce159852ac545",
+  "generated_at": "2026-11-29T23:10:45+00:00",
   "compiler": {
-    "commit": "7608be218b01c26e89f27e4decbc2af0cdd834f4",
-    "subject": "Re-record the benchmark parity hashes for seven changed Dark sources"
+    "commit": "d8813cae80c800cf4443137703038a5ab36bcd63",
+    "subject": "Refresh the Dark benchmark source hashes after the Float64 and 0z syntax changes"
   },
   "benchmarks": [
     {
       "name": "ackermann",
-      "instructions": 184178257
+      "instructions": 184177947
     },
     {
       "name": "binary_trees",
-      "instructions": 12916856
+      "instructions": 12916489
     },
     {
       "name": "collatz",
-      "instructions": 185401384
+      "instructions": 185400967
     },
     {
       "name": "edigits",
-      "instructions": 124281120
+      "instructions": 57002284
     },
     {
       "name": "factorial",
-      "instructions": 64236
+      "instructions": 63641
     },
     {
       "name": "fannkuch",
-      "instructions": 435308341
+      "instructions": 208101950
     },
     {
       "name": "fasta",
-      "instructions": 23439305
+      "instructions": 10393063
     },
     {
       "name": "fft",
-      "instructions": 2475741
+      "instructions": 2942675
     },
     {
       "name": "fib",
-      "instructions": 9856403
+      "instructions": 9856214
     },
     {
       "name": "huffman",
-      "instructions": 240159462
+      "instructions": 175010546
     },
     {
       "name": "leibniz",
-      "instructions": 43010045
+      "instructions": 43009816
     },
     {
       "name": "mandelbrot",
-      "instructions": 21677813
+      "instructions": 21677332
     },
     {
       "name": "matmul",
-      "instructions": 75290059
+      "instructions": 75289870
     },
     {
       "name": "merkletrees",
-      "instructions": 3775444
+      "instructions": 3775077
     },
     {
       "name": "myers_diff",
-      "instructions": 5558396
+      "instructions": 257586096
     },
     {
       "name": "nbody",
-      "instructions": 11878934
+      "instructions": 11878819
     },
     {
       "name": "nqueen",
-      "instructions": 10714603
+      "instructions": 10714414
     },
     {
       "name": "nsieve",
-      "instructions": 511146323
+      "instructions": 510025768
     },
     {
       "name": "pisum",
-      "instructions": 1512661
+      "instructions": 1512311
     },
     {
       "name": "primes",
-      "instructions": 4507275
+      "instructions": 5741668
     },
     {
       "name": "quicksort",
-      "instructions": 431665965
+      "instructions": 219082418
     },
     {
       "name": "raytracer",
-      "instructions": 75098125
+      "instructions": 71950303
     },
     {
       "name": "regex_lite",
-      "instructions": 1344375
+      "instructions": 1632679
     },
     {
       "name": "spectral_norm",
-      "instructions": 687899886
+      "instructions": 259495879
     },
     {
       "name": "string_equality",
-      "instructions": 1497022
+      "instructions": 1496200
     },
     {
       "name": "sum_to_n",
-      "instructions": 62145
+      "instructions": 61493
     },
     {
       "name": "tak",
-      "instructions": 56735194
+      "instructions": 56734357
     },
     {
       "name": "tinytemplate",
-      "instructions": 108091349
+      "instructions": 97874405
     },
     {
       "name": "warden",
-      "instructions": 913594
+      "instructions": 1000347
     }
   ]
 }

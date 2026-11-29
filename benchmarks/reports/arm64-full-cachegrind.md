@@ -4,7 +4,7 @@ Architecture: `arm64`. Profile: `full`.
 
 Measurement policy: `cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs`.
 
-Current workload contract: `5547f5e73180619654c2f62a0ee6db7b48b8236b19fb16cb30836e856584dc87`.
+Current workload contract: `4635e1340878d76e8625ddea643585651f10892e3c57fcb7c05ce159852ac545`.
 
 Instruction counts include runtime and startup work; they are not elapsed-time speed ratios.
 
