@@ -33,53 +33,48 @@ let __lowercaseLookupGroup2(key: Int64, valueIndex: Int64): Stdlib.Option.Option
                 | None ->
                     None
 
-let __canonicalDecompositionLookup(key: Int64, valueIndex: Int64): Stdlib.Option.Option<Int64> =
-    match Stdlib.String.__Unicode.__Data.__canonicalDecompositionLookupGroup0(key, valueIndex) with
+let __indicConjunctBreakLookupGroup0(codepoint: Int64): Stdlib.Option.Option<Int64> =
+    match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table44.__indicConjunctBreakChunk0(), 0, codepoint, 14) with
     | Some(value) -> Some(value)
     | None ->
-        match Stdlib.String.__Unicode.__Data.__canonicalDecompositionLookupGroup1(key, valueIndex) with
+        match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table45.__indicConjunctBreakChunk1(), 0, codepoint, 14) with
         | Some(value) -> Some(value)
         | None ->
-            match Stdlib.String.__Unicode.__Data.__canonicalDecompositionLookupGroup2(key, valueIndex) with
+            match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table46.__indicConjunctBreakChunk2(), 0, codepoint, 14) with
             | Some(value) -> Some(value)
             | None ->
-                match Stdlib.String.__Unicode.__Data.__canonicalDecompositionLookupGroup3(key, valueIndex) with
-                | Some(value) -> Some(value)
-                | None ->
-                    match Stdlib.String.__Unicode.__Data.__canonicalDecompositionLookupGroup4(key, valueIndex) with
-                    | Some(value) -> Some(value)
-                    | None ->
-                        None
-
-let __combiningClassLookupGroup0(codepoint: Int64): Stdlib.Option.Option<Int64> =
-    match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table25.__combiningClassChunk0(), 0, codepoint, 14) with
-    | Some(value) -> Some(value)
-    | None ->
-        match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table26.__combiningClassChunk1(), 0, codepoint, 14) with
-        | Some(value) -> Some(value)
-        | None ->
-            match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table27.__combiningClassChunk2(), 0, codepoint, 14) with
-            | Some(value) -> Some(value)
-            | None ->
-                match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table28.__combiningClassChunk3(), 0, codepoint, 14) with
+                match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table47.__indicConjunctBreakChunk3(), 0, codepoint, 14) with
                 | Some(value) -> Some(value)
                 | None ->
                     None
 
-let __uppercaseLookup(key: Int64, valueIndex: Int64): Stdlib.Option.Option<Int64> =
-    match Stdlib.String.__Unicode.__Data.__uppercaseLookupGroup0(key, valueIndex) with
+// Starters that compose with the codepoint before them (NFC_QC=Maybe with class 0).
+let isComposingStarter(codepoint: Int64): Bool =
+    (codepoint >= 4449 && codepoint <= 4469) || (codepoint >= 4520 && codepoint <= 4546) ||
+    codepoint == 2494 || codepoint == 2519 || codepoint == 2878 || codepoint == 2902 || codepoint == 2903 || codepoint == 3006 ||
+    codepoint == 3031 || codepoint == 3266 || codepoint == 3285 || codepoint == 3286 || codepoint == 3390 || codepoint == 3415 ||
+    codepoint == 3535 || codepoint == 3551 || codepoint == 4142 || codepoint == 6965 || codepoint == 69927 || codepoint == 70462 ||
+    codepoint == 70487 || codepoint == 70584 || codepoint == 70587 || codepoint == 70594 || codepoint == 70601 || codepoint == 70832 ||
+    codepoint == 70842 || codepoint == 70845 || codepoint == 71087 || codepoint == 71984 || codepoint == 90398 || codepoint == 90399 ||
+    codepoint == 90400 || codepoint == 90409 || codepoint == 93543
+
+let __generalCategoryLookupGroup6(codepoint: Int64): Stdlib.Option.Option<Int64> =
+    match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table39.__generalCategoryChunk24(), 0, codepoint, 14) with
     | Some(value) -> Some(value)
     | None ->
-        match Stdlib.String.__Unicode.__Data.__uppercaseLookupGroup1(key, valueIndex) with
+        match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table40.__generalCategoryChunk25(), 0, codepoint, 14) with
         | Some(value) -> Some(value)
         | None ->
-            match Stdlib.String.__Unicode.__Data.__uppercaseLookupGroup2(key, valueIndex) with
+            match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table41.__generalCategoryChunk26(), 0, codepoint, 14) with
             | Some(value) -> Some(value)
             | None ->
-                match Stdlib.String.__Unicode.__Data.__uppercaseLookupGroup3(key, valueIndex) with
-                | Some(value) -> Some(value)
-                | None ->
-                    None
+                None
+
+let __uppercaseLookupGroup3(key: Int64, valueIndex: Int64): Stdlib.Option.Option<Int64> =
+    match Stdlib.String.__Unicode.__Data.__lookupMappingValueIn(Stdlib.String.__Unicode.__Data.__Table02.__uppercaseChunk12(), 0, key, 6, 25, valueIndex) with
+    | Some(value) -> Some(value)
+    | None ->
+        None
 
 let __whiteSpaceLookupGroup0(codepoint: Int64): Stdlib.Option.Option<Int64> =
     match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table42.__whiteSpaceChunk0(), 0, codepoint, 14) with
@@ -87,11 +82,9 @@ let __whiteSpaceLookupGroup0(codepoint: Int64): Stdlib.Option.Option<Int64> =
     | None ->
         None
 
-let __whiteSpaceLookup(codepoint: Int64): Stdlib.Option.Option<Int64> =
-    match Stdlib.String.__Unicode.__Data.__whiteSpaceLookupGroup0(codepoint) with
-    | Some(value) -> Some(value)
-    | None ->
-        None
+let __hexDigit(byte: Int64): Int64 =
+    if byte >= 48 && byte <= 57 then byte - 48
+    else if byte >= 65 && byte <= 70 then byte - 55
+    else Builtin.crash("Invalid generated Unicode data")
 
-let lookupCombiningClass(codepoint: Int64): Int64 = Stdlib.Option.withDefault(Stdlib.String.__Unicode.__Data.__combiningClassLookup(codepoint), 0)
-type IndicConjunctBreak = InCBNone | InCBConsonant | InCBExtend | InCBLinker
+let lookupCanonicalComposition(key: Int64): Stdlib.Option.Option<Int64> = Stdlib.String.__Unicode.__Data.__canonicalCompositionLookup(key, 0)

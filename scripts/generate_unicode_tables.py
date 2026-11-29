@@ -66,69 +66,53 @@ GENERAL_CATEGORIES = [
     "Zs", "Zl", "Zp", "Cc", "Cf", "Cs", "Co", "Cn",
 ]
 INCB_CASES = {"Consonant": "Consonant", "Extend": "InCBExtend", "Linker": "Linker"}
-INT64_LITERAL = re.compile(r"(?<![A-Za-z0-9_.])(?<![eE][+-])([0-9]+)(?![A-Za-z0-9_.])")
-
-
-def suffix_dark_int64_literals(source: str) -> str:
-    """Make generated machine-index literals explicit under canonical Dark syntax."""
-    def suffix_line(line: str) -> str:
-        code, separator, comment = line.partition("//")
-        segments = code.split('"')
-        explicit_code = '"'.join(
-            segment if index % 2 == 1 else INT64_LITERAL.sub(r"\1L", segment)
-            for index, segment in enumerate(segments)
-        )
-        return explicit_code + separator + comment
-
-    return "\n".join(suffix_line(line) for line in source.split("\n"))
-
 COMPACT_LOOKUP_SOURCE = [
-    "let __hexDigit (byte: Int64) : Int64 =",
+    "let __hexDigit(byte: Int64): Int64 =",
     "    if byte >= 48 && byte <= 57 then byte - 48",
     "    else if byte >= 65 && byte <= 70 then byte - 55",
-    '    else Builtin.crash "Invalid generated Unicode data"',
+    '    else Builtin.crash("Invalid generated Unicode data")',
     "",
-    "let __hex (data: String) (index: Int64) (remaining: Int64) (acc: Int64) : Int64 =",
+    "let __hex(data: String, index: Int64, remaining: Int64, acc: Int64): Int64 =",
     "    if remaining == 0 then acc",
     "    else",
-    "        let byte = Stdlib.String.__byteAtUnchecked data index in",
-    "        Stdlib.String.__Unicode.__Data.__hex data (index + 1) (remaining - 1) (acc * 16 + Stdlib.String.__Unicode.__Data.__hexDigit byte)",
+    "        let byte = Stdlib.String.__byteAtUnchecked(data, index) in",
+    "        Stdlib.String.__Unicode.__Data.__hex(data, index + 1, remaining - 1, acc * 16 + Stdlib.String.__Unicode.__Data.__hexDigit(byte))",
     "",
-    "let __lookupMappingValueIn (data: String) (index: Int64) (key: Int64) (keyWidth: Int64) (recordWidth: Int64) (valueIndex: Int64) : Stdlib.Option.Option<Int64> =",
-    "    let count = Stdlib.String.__byteLength data / recordWidth in",
+    "let __lookupMappingValueIn(data: String, index: Int64, key: Int64, keyWidth: Int64, recordWidth: Int64, valueIndex: Int64): Stdlib.Option.Option<Int64> =",
+    "    let count = Stdlib.String.__byteLength(data) / recordWidth in",
     "    let at =",
-    "        if count == 0 || key > Stdlib.String.__Unicode.__Data.__hex data ((count - 1) * recordWidth) keyWidth 0 then -1",
-    "        else Stdlib.String.__Unicode.__Data.__searchKey data (index / recordWidth) count key keyWidth recordWidth in",
+    "        if count == 0 || key > Stdlib.String.__Unicode.__Data.__hex(data, (count - 1) * recordWidth, keyWidth, 0) then -1",
+    "        else Stdlib.String.__Unicode.__Data.__searchKey(data, index / recordWidth, count, key, keyWidth, recordWidth) in",
     "    if at < 0 then None",
     "    else",
-    "        let length = Stdlib.String.__Unicode.__Data.__hex data (at + keyWidth) 1 0 in",
-    "        if valueIndex < length then Some (Stdlib.String.__Unicode.__Data.__hex data (at + keyWidth + 1 + valueIndex * 6) 6 0) else None",
+    "        let length = Stdlib.String.__Unicode.__Data.__hex(data, at + keyWidth, 1, 0) in",
+    "        if valueIndex < length then Some(Stdlib.String.__Unicode.__Data.__hex(data, at + keyWidth + 1 + valueIndex * 6, 6, 0)) else None",
     "",
-    "let __searchKey (data: String) (low: Int64) (high: Int64) (key: Int64) (keyWidth: Int64) (recordWidth: Int64) : Int64 =",
+    "let __searchKey(data: String, low: Int64, high: Int64, key: Int64, keyWidth: Int64, recordWidth: Int64): Int64 =",
     "    if low >= high then -1",
     "    else",
     "        let middle = (low + high) / 2 in",
     "        let at = middle * recordWidth in",
-    "        let found = Stdlib.String.__Unicode.__Data.__hex data at keyWidth 0 in",
+    "        let found = Stdlib.String.__Unicode.__Data.__hex(data, at, keyWidth, 0) in",
     "        if found == key then at",
-    "        else if found > key then Stdlib.String.__Unicode.__Data.__searchKey data low middle key keyWidth recordWidth",
-    "        else Stdlib.String.__Unicode.__Data.__searchKey data (middle + 1) high key keyWidth recordWidth",
+    "        else if found > key then Stdlib.String.__Unicode.__Data.__searchKey(data, low, middle, key, keyWidth, recordWidth)",
+    "        else Stdlib.String.__Unicode.__Data.__searchKey(data, middle + 1, high, key, keyWidth, recordWidth)",
     "",
-    "let __lookupRangeIn (data: String) (index: Int64) (codepoint: Int64) (recordWidth: Int64) : Stdlib.Option.Option<Int64> =",
-    "    let count = Stdlib.String.__byteLength data / recordWidth in",
-    "    if count == 0 || codepoint > Stdlib.String.__Unicode.__Data.__hex data ((count - 1) * recordWidth + 6) 6 0 then None",
-    "    else Stdlib.String.__Unicode.__Data.__searchRange data (index / recordWidth) count codepoint recordWidth",
+    "let __lookupRangeIn(data: String, index: Int64, codepoint: Int64, recordWidth: Int64): Stdlib.Option.Option<Int64> =",
+    "    let count = Stdlib.String.__byteLength(data) / recordWidth in",
+    "    if count == 0 || codepoint > Stdlib.String.__Unicode.__Data.__hex(data, (count - 1) * recordWidth + 6, 6, 0) then None",
+    "    else Stdlib.String.__Unicode.__Data.__searchRange(data, index / recordWidth, count, codepoint, recordWidth)",
     "",
-    "let __searchRange (data: String) (low: Int64) (high: Int64) (codepoint: Int64) (recordWidth: Int64) : Stdlib.Option.Option<Int64> =",
+    "let __searchRange(data: String, low: Int64, high: Int64, codepoint: Int64, recordWidth: Int64): Stdlib.Option.Option<Int64> =",
     "    if low >= high then None",
     "    else",
     "        let middle = (low + high) / 2 in",
     "        let at = middle * recordWidth in",
-    "        if codepoint < Stdlib.String.__Unicode.__Data.__hex data at 6 0 then Stdlib.String.__Unicode.__Data.__searchRange data low middle codepoint recordWidth",
-    "        else if codepoint <= Stdlib.String.__Unicode.__Data.__hex data (at + 6) 6 0 then Some (Stdlib.String.__Unicode.__Data.__hex data (at + 12) 2 0)",
-    "        else Stdlib.String.__Unicode.__Data.__searchRange data (middle + 1) high codepoint recordWidth",
+    "        if codepoint < Stdlib.String.__Unicode.__Data.__hex(data, at, 6, 0) then Stdlib.String.__Unicode.__Data.__searchRange(data, low, middle, codepoint, recordWidth)",
+    "        else if codepoint <= Stdlib.String.__Unicode.__Data.__hex(data, at + 6, 6, 0) then Some(Stdlib.String.__Unicode.__Data.__hex(data, at + 12, 2, 0))",
+    "        else Stdlib.String.__Unicode.__Data.__searchRange(data, middle + 1, high, codepoint, recordWidth)",
     "",
-    "let __graphemeFromCode (value: Int64) : Stdlib.String.__Unicode.__Data.GraphemeBreak =",
+    "let __graphemeFromCode(value: Int64): Stdlib.String.__Unicode.__Data.GraphemeBreak =",
     "    if value == 1 then Stdlib.String.__Unicode.__Data.GraphemeBreak.GBCR",
     "    else if value == 2 then Stdlib.String.__Unicode.__Data.GraphemeBreak.GBLF",
     "    else if value == 3 then Stdlib.String.__Unicode.__Data.GraphemeBreak.GBControl",
@@ -144,13 +128,13 @@ COMPACT_LOOKUP_SOURCE = [
     "    else if value == 13 then Stdlib.String.__Unicode.__Data.GraphemeBreak.GBLVT",
     "    else Stdlib.String.__Unicode.__Data.GraphemeBreak.GBOther",
     "",
-    "let __indicFromCode (value: Int64) : Stdlib.String.__Unicode.__Data.IndicConjunctBreak =",
+    "let __indicFromCode(value: Int64): Stdlib.String.__Unicode.__Data.IndicConjunctBreak =",
     "    if value == 1 then Stdlib.String.__Unicode.__Data.IndicConjunctBreak.InCBConsonant",
     "    else if value == 2 then Stdlib.String.__Unicode.__Data.IndicConjunctBreak.InCBExtend",
     "    else if value == 3 then Stdlib.String.__Unicode.__Data.IndicConjunctBreak.InCBLinker",
     "    else Stdlib.String.__Unicode.__Data.IndicConjunctBreak.InCBNone",
     "",
-    "let __categoryFromCode (value: Int64) : Stdlib.String.__Unicode.__Data.GeneralCategory =",
+    "let __categoryFromCode(value: Int64): Stdlib.String.__Unicode.__Data.GeneralCategory =",
 ] + [
     f"    {'if' if index == 0 else 'else if'} value == {index} then Stdlib.String.__Unicode.__Data.GeneralCategory.{name}"
     for index, name in enumerate(GENERAL_CATEGORIES[:-1])
@@ -340,7 +324,7 @@ def composing_starter_source(composition, combining) -> list[str]:
     rows = [" || ".join(terms[index:index + 6]) for index in range(0, len(terms), 6)]
     return [
         "// Starters that compose with the codepoint before them (NFC_QC=Maybe with class 0).",
-        "let isComposingStarter (codepoint: Int64) : Bool =",
+        "let isComposingStarter(codepoint: Int64): Bool =",
         "    (codepoint >= 4449 && codepoint <= 4469) || (codepoint >= 4520 && codepoint <= 4546) ||",
         *[f"    {row}{' ||' if index + 1 < len(rows) else ''}" for index, row in enumerate(rows)],
         "",
@@ -409,16 +393,16 @@ def generate_compact_data(
         "type IndicConjunctBreak = InCBNone | InCBConsonant | InCBExtend | InCBLinker",
         "type GeneralCategory = " + " | ".join(GENERAL_CATEGORIES),
         "",
-        f'let unicodeVersion () : String = "{UNICODE_VERSION}"',
+        f'let unicodeVersion(): String = "{UNICODE_VERSION}"',
         "",
-        "let sourceHashes () : List<(String * String)> =",
+        "let sourceHashes(): List<(String * String)> =",
         "    [",
     ]
     lines.extend(
         f'        ("{name}", "{sha}"){"," if i + 1 < len(source_hashes) else ""}'
         for i, (name, sha) in enumerate(source_hashes)
     )
-    lines.extend(["    ]", "", "let tableCounts () : List<(String * Int64)> =", "    ["])
+    lines.extend(["    ]", "", "let tableCounts(): List<(String * Int64)> =", "    ["])
     count_items = sorted(counts.items())
     lines.extend(
         f'        ("{name}", {count}){"," if i + 1 < len(count_items) else ""}'
@@ -457,17 +441,17 @@ def generate_compact_data(
             next_shard += 1
             function_name = f"__{name}Chunk{chunk_index}"
             shard_lines[shard_index].extend([
-                f"let {function_name} () : String = \"{chunk}\"",
+                f"let {function_name}(): String = \"{chunk}\"",
                 "",
             ])
             references.append(
-                f"(Stdlib.String.__Unicode.__Data.__Table{shard_index:02d}.{function_name} ())"
+                f"Stdlib.String.__Unicode.__Data.__Table{shard_index:02d}.{function_name}()"
             )
         table_references[name] = references
     shards = ["\n".join(shard) for shard in shard_lines]
 
     lines.extend([
-        "let contextualCasing () : List<(Int64 * List<Int64> * List<Int64> * List<Int64> * String)> =",
+        "let contextualCasing(): List<(Int64 * List<Int64> * List<Int64> * List<Int64> * String)> =",
         "    [",
     ])
     lines.extend(
@@ -482,7 +466,7 @@ def generate_compact_data(
         first, *rest = calls
         result = [
             f"{indent}match {first} with",
-            f"{indent}| Some value -> Some value",
+            f"{indent}| Some(value) -> Some(value)",
             f"{indent}| None ->",
         ]
         if rest:
@@ -501,7 +485,7 @@ def generate_compact_data(
             group_name = f"__{name}LookupGroup{group_index // 4}"
             group_names.append(group_name)
             lines.extend([
-                f"let {group_name} {parameters} : Stdlib.Option.Option<Int64> =",
+                f"let {group_name}({parameters}): Stdlib.Option.Option<Int64> =",
                 *emit_option_chain(
                     [call_for_reference(reference) for reference in references[group_index:group_index + 4]],
                     "    ",
@@ -509,9 +493,9 @@ def generate_compact_data(
                 "",
             ])
         lines.extend([
-            f"let __{name}Lookup {parameters} : Stdlib.Option.Option<Int64> =",
+            f"let __{name}Lookup({parameters}): Stdlib.Option.Option<Int64> =",
             *emit_option_chain(
-                [f"Stdlib.String.__Unicode.__Data.{group_name} {arguments}" for group_name in group_names],
+                [f"Stdlib.String.__Unicode.__Data.{group_name}({arguments})" for group_name in group_names],
                 "    ",
             ),
             "",
@@ -528,9 +512,9 @@ def generate_compact_data(
             name,
             table_references[name],
             lambda reference, key_width=key_width, record_width=record_width:
-                f"Stdlib.String.__Unicode.__Data.__lookupMappingValueIn {reference} 0 key {key_width} {record_width} valueIndex",
-            "(key: Int64) (valueIndex: Int64)",
-            "key valueIndex",
+                f"Stdlib.String.__Unicode.__Data.__lookupMappingValueIn({reference}, 0, key, {key_width}, {record_width}, valueIndex)",
+            "key: Int64, valueIndex: Int64",
+            "key, valueIndex",
         )
 
     for name in [
@@ -542,28 +526,34 @@ def generate_compact_data(
             name,
             table_references[name],
             lambda reference:
-                f"Stdlib.String.__Unicode.__Data.__lookupRangeIn {reference} 0 codepoint 14",
-            "(codepoint: Int64)",
+                f"Stdlib.String.__Unicode.__Data.__lookupRangeIn({reference}, 0, codepoint, 14)",
+            "codepoint: Int64",
             "codepoint",
         )
 
     lines.extend([
-        "let lookupCanonicalDecompositionAt (codepoint: Int64) (index: Int64) : Stdlib.Option.Option<Int64> = Stdlib.String.__Unicode.__Data.__canonicalDecompositionLookup codepoint index",
-        "let lookupCanonicalComposition (key: Int64) : Stdlib.Option.Option<Int64> = Stdlib.String.__Unicode.__Data.__canonicalCompositionLookup key 0",
-        "let lookupCombiningClass (codepoint: Int64) : Int64 = Stdlib.Option.withDefault (Stdlib.String.__Unicode.__Data.__combiningClassLookup codepoint) 0",
-        "let lookupGraphemeBreak (codepoint: Int64) : Stdlib.String.__Unicode.__Data.GraphemeBreak = Stdlib.String.__Unicode.__Data.__graphemeFromCode (Stdlib.Option.withDefault (Stdlib.String.__Unicode.__Data.__graphemeBreakLookup codepoint) 0)",
-        "let isExtendedPictographic (codepoint: Int64) : Bool = Stdlib.Option.isSome (Stdlib.String.__Unicode.__Data.__extendedPictographicLookup codepoint)",
-        "let lookupIndicConjunctBreak (codepoint: Int64) : Stdlib.String.__Unicode.__Data.IndicConjunctBreak = Stdlib.String.__Unicode.__Data.__indicFromCode (Stdlib.Option.withDefault (Stdlib.String.__Unicode.__Data.__indicConjunctBreakLookup codepoint) 0)",
-        "let isCased (codepoint: Int64) : Bool = Stdlib.Option.isSome (Stdlib.String.__Unicode.__Data.__casedLookup codepoint)",
-        "let isCaseIgnorable (codepoint: Int64) : Bool = Stdlib.Option.isSome (Stdlib.String.__Unicode.__Data.__caseIgnorableLookup codepoint)",
-        "let lookupUppercaseAt (codepoint: Int64) (index: Int64) : Stdlib.Option.Option<Int64> = Stdlib.String.__Unicode.__Data.__uppercaseLookup codepoint index",
-        "let lookupLowercaseAt (codepoint: Int64) (index: Int64) : Stdlib.Option.Option<Int64> = Stdlib.String.__Unicode.__Data.__lowercaseLookup codepoint index",
-        "let lookupGeneralCategory (codepoint: Int64) : Stdlib.String.__Unicode.__Data.GeneralCategory = Stdlib.String.__Unicode.__Data.__categoryFromCode (Stdlib.Option.withDefault (Stdlib.String.__Unicode.__Data.__generalCategoryLookup codepoint) 29)",
-        "let isWhiteSpace (codepoint: Int64) : Bool = Stdlib.Option.isSome (Stdlib.String.__Unicode.__Data.__whiteSpaceLookup codepoint)",
+        "let lookupCanonicalDecompositionAt(codepoint: Int64, index: Int64): Stdlib.Option.Option<Int64> = Stdlib.String.__Unicode.__Data.__canonicalDecompositionLookup(codepoint, index)",
+        "let lookupCanonicalComposition(key: Int64): Stdlib.Option.Option<Int64> = Stdlib.String.__Unicode.__Data.__canonicalCompositionLookup(key, 0)",
+        "let lookupCombiningClass(codepoint: Int64): Int64 = Stdlib.Option.withDefault(Stdlib.String.__Unicode.__Data.__combiningClassLookup(codepoint), 0)",
+        "let lookupGraphemeBreak(codepoint: Int64): Stdlib.String.__Unicode.__Data.GraphemeBreak = Stdlib.String.__Unicode.__Data.__graphemeFromCode(Stdlib.Option.withDefault(Stdlib.String.__Unicode.__Data.__graphemeBreakLookup(codepoint), 0))",
+        "let isExtendedPictographic(codepoint: Int64): Bool = Stdlib.Option.isSome(Stdlib.String.__Unicode.__Data.__extendedPictographicLookup(codepoint))",
+        "let lookupIndicConjunctBreak(codepoint: Int64): Stdlib.String.__Unicode.__Data.IndicConjunctBreak = Stdlib.String.__Unicode.__Data.__indicFromCode(Stdlib.Option.withDefault(Stdlib.String.__Unicode.__Data.__indicConjunctBreakLookup(codepoint), 0))",
+        "let isCased(codepoint: Int64): Bool = Stdlib.Option.isSome(Stdlib.String.__Unicode.__Data.__casedLookup(codepoint))",
+        "let isCaseIgnorable(codepoint: Int64): Bool = Stdlib.Option.isSome(Stdlib.String.__Unicode.__Data.__caseIgnorableLookup(codepoint))",
+        "let lookupUppercaseAt(codepoint: Int64, index: Int64): Stdlib.Option.Option<Int64> = Stdlib.String.__Unicode.__Data.__uppercaseLookup(codepoint, index)",
+        "let lookupLowercaseAt(codepoint: Int64, index: Int64): Stdlib.Option.Option<Int64> = Stdlib.String.__Unicode.__Data.__lowercaseLookup(codepoint, index)",
+        "let lookupGeneralCategory(codepoint: Int64): Stdlib.String.__Unicode.__Data.GeneralCategory = Stdlib.String.__Unicode.__Data.__categoryFromCode(Stdlib.Option.withDefault(Stdlib.String.__Unicode.__Data.__generalCategoryLookup(codepoint), 29))",
+        "let isWhiteSpace(codepoint: Int64): Bool = Stdlib.Option.isSome(Stdlib.String.__Unicode.__Data.__whiteSpaceLookup(codepoint))",
         "",
     ])
+    def declaration_start(index: int) -> int:
+        # A comment directly above a declaration moves with it.
+        while index > 0 and lines[index - 1].startswith("//"):
+            index -= 1
+        return index
+
     declaration_starts = [
-        index for index, line in enumerate(lines)
+        declaration_start(index) for index, line in enumerate(lines)
         if line.startswith("type ") or line.startswith("let ")
     ]
     declaration_starts.append(len(lines))
@@ -684,9 +674,6 @@ def main() -> int:
 
     contents = {name: obtain(name, url) for name, url in SOURCES.items()}
     output, index_shards, shards = generate(contents)
-    output = suffix_dark_int64_literals(output)
-    index_shards = [suffix_dark_int64_literals(shard) for shard in index_shards]
-    shards = [suffix_dark_int64_literals(shard) for shard in shards]
     expected_files = {SHARD_DIR / f"__table{index:02d}.dark": shard for index, shard in enumerate(shards)}
     expected_index_files = {
         INDEX_SHARD_DIR / f"__index{index:02d}.dark": shard

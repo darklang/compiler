@@ -63,23 +63,27 @@ let __generalCategoryLookupGroup1(codepoint: Int64): Stdlib.Option.Option<Int64>
                 | None ->
                     None
 
-let __graphemeBreakLookupGroup2(codepoint: Int64): Stdlib.Option.Option<Int64> =
-    match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table37.__graphemeBreakChunk8(), 0, codepoint, 14) with
-    | Some(value) -> Some(value)
-    | None ->
-        match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table38.__graphemeBreakChunk9(), 0, codepoint, 14) with
-        | Some(value) -> Some(value)
-        | None ->
-            match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table39.__graphemeBreakChunk10(), 0, codepoint, 14) with
-            | Some(value) -> Some(value)
-            | None ->
-                None
+let __lookupMappingValueIn(data: String, index: Int64, key: Int64, keyWidth: Int64, recordWidth: Int64, valueIndex: Int64): Stdlib.Option.Option<Int64> =
+    let count = Stdlib.String.__byteLength(data) / recordWidth in
+    let at =
+        if count == 0 || key > Stdlib.String.__Unicode.__Data.__hex(data, (count - 1) * recordWidth, keyWidth, 0) then -1
+        else Stdlib.String.__Unicode.__Data.__searchKey(data, index / recordWidth, count, key, keyWidth, recordWidth) in
+    if at < 0 then None
+    else
+        let length = Stdlib.String.__Unicode.__Data.__hex(data, at + keyWidth, 1, 0) in
+        if valueIndex < length then Some(Stdlib.String.__Unicode.__Data.__hex(data, at + keyWidth + 1 + valueIndex * 6, 6, 0)) else None
+
+let __hex(data: String, index: Int64, remaining: Int64, acc: Int64): Int64 =
+    if remaining == 0 then acc
+    else
+        let byte = Stdlib.String.__byteAtUnchecked(data, index) in
+        Stdlib.String.__Unicode.__Data.__hex(data, index + 1, remaining - 1, acc * 16 + Stdlib.String.__Unicode.__Data.__hexDigit(byte))
 
 let lookupIndicConjunctBreak(codepoint: Int64): Stdlib.String.__Unicode.__Data.IndicConjunctBreak = Stdlib.String.__Unicode.__Data.__indicFromCode(Stdlib.Option.withDefault(Stdlib.String.__Unicode.__Data.__indicConjunctBreakLookup(codepoint), 0))
-let __combiningClassLookup(codepoint: Int64): Stdlib.Option.Option<Int64> =
-    match Stdlib.String.__Unicode.__Data.__combiningClassLookupGroup0(codepoint) with
+let __whiteSpaceLookup(codepoint: Int64): Stdlib.Option.Option<Int64> =
+    match Stdlib.String.__Unicode.__Data.__whiteSpaceLookupGroup0(codepoint) with
     | Some(value) -> Some(value)
     | None ->
         None
 
-type GeneralCategory = Lu | Ll | Lt | Lm | Lo | Mn | Mc | Me | Nd | Nl | No | Pc | Pd | Ps | Pe | Pi | Pf | Po | Sm | Sc | Sk | So | Zs | Zl | Zp | Cc | Cf | Cs | Co | Cn
+let isExtendedPictographic(codepoint: Int64): Bool = Stdlib.Option.isSome(Stdlib.String.__Unicode.__Data.__extendedPictographicLookup(codepoint))

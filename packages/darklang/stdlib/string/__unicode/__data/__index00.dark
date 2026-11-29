@@ -57,15 +57,24 @@ let __generalCategoryLookupGroup2(codepoint: Int64): Stdlib.Option.Option<Int64>
                 | None ->
                     None
 
-let sourceHashes(): List<(String * String)> =
+let contextualCasing(): List<(Int64 * List<Int64> * List<Int64> * List<Int64> * String)> =
     [
-        ("CompositionExclusions.txt", "2f239196ef3b5b61db5cc476e9bd80f534d15aa1b74e1be1dea5d042a344c85f"),
-        ("DerivedCoreProperties.txt", "24c7fed1195c482faaefd5c1e7eb821c5ee1fb6de07ecdbaa64b56a99da22c08"),
-        ("GraphemeBreakProperty.txt", "d6b51d1d2ae5c33b451b7ed994b48f1f4dc62b2272a5831e7fd418514a6bae89"),
-        ("PropList.txt", "130dcddcaadaf071008bdfce1e7743e04fdfbc910886f017d9f9ac931d8c64dd"),
-        ("SpecialCasing.txt", "efc25faf19de21b92c1194c111c932e03d2a5eaf18194e33f1156e96de4c9588"),
-        ("UnicodeData.txt", "2e1efc1dcb59c575eedf5ccae60f95229f706ee6d031835247d843c11d96470c"),
-        ("emoji-data.txt", "2cb2bb9455cda83e8481541ecf5b6dfda66a3bb89efa3fa7c5297eccf607b72b")
+        (931, [962], [931], [931], "Final_Sigma"),
+        (775, [775], [], [], "lt After_Soft_Dotted"),
+        (73, [105, 775], [73], [73], "lt More_Above"),
+        (74, [106, 775], [74], [74], "lt More_Above"),
+        (302, [303, 775], [302], [302], "lt More_Above"),
+        (204, [105, 775, 768], [204], [204], "lt"),
+        (205, [105, 775, 769], [205], [205], "lt"),
+        (296, [105, 775, 771], [296], [296], "lt"),
+        (304, [105], [304], [304], "tr"),
+        (304, [105], [304], [304], "az"),
+        (775, [], [775], [775], "tr After_I"),
+        (775, [], [775], [775], "az After_I"),
+        (73, [305], [73], [73], "tr Not_Before_Dot"),
+        (73, [305], [73], [73], "az Not_Before_Dot"),
+        (105, [105], [304], [304], "tr"),
+        (105, [105], [304], [304], "az")
     ]
 
 let __lowercaseLookup(key: Int64, valueIndex: Int64): Stdlib.Option.Option<Int64> =
@@ -80,16 +89,20 @@ let __lowercaseLookup(key: Int64, valueIndex: Int64): Stdlib.Option.Option<Int64
             | None ->
                 None
 
-let __indicFromCode(value: Int64): Stdlib.String.__Unicode.__Data.IndicConjunctBreak =
-    if value == 1 then Stdlib.String.__Unicode.__Data.IndicConjunctBreak.InCBConsonant
-    else if value == 2 then Stdlib.String.__Unicode.__Data.IndicConjunctBreak.InCBExtend
-    else if value == 3 then Stdlib.String.__Unicode.__Data.IndicConjunctBreak.InCBLinker
-    else Stdlib.String.__Unicode.__Data.IndicConjunctBreak.InCBNone
+let __casedLookupGroup0(codepoint: Int64): Stdlib.Option.Option<Int64> =
+    match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table48.__casedChunk0(), 0, codepoint, 14) with
+    | Some(value) -> Some(value)
+    | None ->
+        match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table49.__casedChunk1(), 0, codepoint, 14) with
+        | Some(value) -> Some(value)
+        | None ->
+            None
 
-let __hexDigit(byte: Int64): Int64 =
-    if byte >= 48 && byte <= 57 then byte - 48
-    else if byte >= 65 && byte <= 70 then byte - 55
-    else Builtin.crash("Invalid generated Unicode data")
+let __combiningClassLookup(codepoint: Int64): Stdlib.Option.Option<Int64> =
+    match Stdlib.String.__Unicode.__Data.__combiningClassLookupGroup0(codepoint) with
+    | Some(value) -> Some(value)
+    | None ->
+        None
 
-let isExtendedPictographic(codepoint: Int64): Bool = Stdlib.Option.isSome(Stdlib.String.__Unicode.__Data.__extendedPictographicLookup(codepoint))
-let unicodeVersion(): String = "17.0.0"
+let lookupUppercaseAt(codepoint: Int64, index: Int64): Stdlib.Option.Option<Int64> = Stdlib.String.__Unicode.__Data.__uppercaseLookup(codepoint, index)
+type IndicConjunctBreak = InCBNone | InCBConsonant | InCBExtend | InCBLinker

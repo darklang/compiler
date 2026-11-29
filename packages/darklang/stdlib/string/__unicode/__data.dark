@@ -50,15 +50,16 @@ let __generalCategoryLookupGroup0(codepoint: Int64): Stdlib.Option.Option<Int64>
                 | None ->
                     None
 
-let __lookupMappingValueIn(data: String, index: Int64, key: Int64, keyWidth: Int64, recordWidth: Int64, valueIndex: Int64): Stdlib.Option.Option<Int64> =
-    let count = Stdlib.String.__byteLength(data) / recordWidth in
-    let at =
-        if count == 0 || key > Stdlib.String.__Unicode.__Data.__hex(data, (count - 1) * recordWidth, keyWidth, 0) then -1
-        else Stdlib.String.__Unicode.__Data.__searchKey(data, index / recordWidth, count, key, keyWidth, recordWidth) in
-    if at < 0 then None
-    else
-        let length = Stdlib.String.__Unicode.__Data.__hex(data, at + keyWidth, 1, 0) in
-        if valueIndex < length then Some(Stdlib.String.__Unicode.__Data.__hex(data, at + keyWidth + 1 + valueIndex * 6, 6, 0)) else None
+let sourceHashes(): List<(String * String)> =
+    [
+        ("CompositionExclusions.txt", "2f239196ef3b5b61db5cc476e9bd80f534d15aa1b74e1be1dea5d042a344c85f"),
+        ("DerivedCoreProperties.txt", "24c7fed1195c482faaefd5c1e7eb821c5ee1fb6de07ecdbaa64b56a99da22c08"),
+        ("GraphemeBreakProperty.txt", "d6b51d1d2ae5c33b451b7ed994b48f1f4dc62b2272a5831e7fd418514a6bae89"),
+        ("PropList.txt", "130dcddcaadaf071008bdfce1e7743e04fdfbc910886f017d9f9ac931d8c64dd"),
+        ("SpecialCasing.txt", "efc25faf19de21b92c1194c111c932e03d2a5eaf18194e33f1156e96de4c9588"),
+        ("UnicodeData.txt", "2e1efc1dcb59c575eedf5ccae60f95229f706ee6d031835247d843c11d96470c"),
+        ("emoji-data.txt", "2cb2bb9455cda83e8481541ecf5b6dfda66a3bb89efa3fa7c5297eccf607b72b")
+    ]
 
 let __searchKey(data: String, low: Int64, high: Int64, key: Int64, keyWidth: Int64, recordWidth: Int64): Int64 =
     if low >= high then -1
@@ -70,36 +71,13 @@ let __searchKey(data: String, low: Int64, high: Int64, key: Int64, keyWidth: Int
         else if found > key then Stdlib.String.__Unicode.__Data.__searchKey(data, low, middle, key, keyWidth, recordWidth)
         else Stdlib.String.__Unicode.__Data.__searchKey(data, middle + 1, high, key, keyWidth, recordWidth)
 
-// Starters that compose with the codepoint before them (NFC_QC=Maybe with class 0).
-let isComposingStarter(codepoint: Int64): Bool =
-    (codepoint >= 4449 && codepoint <= 4469) || (codepoint >= 4520 && codepoint <= 4546) ||
-    codepoint == 2494 || codepoint == 2519 || codepoint == 2878 || codepoint == 2902 || codepoint == 2903 || codepoint == 3006 ||
-    codepoint == 3031 || codepoint == 3266 || codepoint == 3285 || codepoint == 3286 || codepoint == 3390 || codepoint == 3415 ||
-    codepoint == 3535 || codepoint == 3551 || codepoint == 4142 || codepoint == 6965 || codepoint == 69927 || codepoint == 70462 ||
-    codepoint == 70487 || codepoint == 70584 || codepoint == 70587 || codepoint == 70594 || codepoint == 70601 || codepoint == 70832 ||
-    codepoint == 70842 || codepoint == 70845 || codepoint == 71087 || codepoint == 71984 || codepoint == 90398 || codepoint == 90399 ||
-    codepoint == 90400 || codepoint == 90409 || codepoint == 93543
+let __indicFromCode(value: Int64): Stdlib.String.__Unicode.__Data.IndicConjunctBreak =
+    if value == 1 then Stdlib.String.__Unicode.__Data.IndicConjunctBreak.InCBConsonant
+    else if value == 2 then Stdlib.String.__Unicode.__Data.IndicConjunctBreak.InCBExtend
+    else if value == 3 then Stdlib.String.__Unicode.__Data.IndicConjunctBreak.InCBLinker
+    else Stdlib.String.__Unicode.__Data.IndicConjunctBreak.InCBNone
 
-let __casedLookupGroup0(codepoint: Int64): Stdlib.Option.Option<Int64> =
-    match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table48.__casedChunk0(), 0, codepoint, 14) with
-    | Some(value) -> Some(value)
-    | None ->
-        match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table49.__casedChunk1(), 0, codepoint, 14) with
-        | Some(value) -> Some(value)
-        | None ->
-            None
+let lookupGraphemeBreak(codepoint: Int64): Stdlib.String.__Unicode.__Data.GraphemeBreak = Stdlib.String.__Unicode.__Data.__graphemeFromCode(Stdlib.Option.withDefault(Stdlib.String.__Unicode.__Data.__graphemeBreakLookup(codepoint), 0))
+type GeneralCategory = Lu | Ll | Lt | Lm | Lo | Mn | Mc | Me | Nd | Nl | No | Pc | Pd | Ps | Pe | Pi | Pf | Po | Sm | Sc | Sk | So | Zs | Zl | Zp | Cc | Cf | Cs | Co | Cn
 
-let __hex(data: String, index: Int64, remaining: Int64, acc: Int64): Int64 =
-    if remaining == 0 then acc
-    else
-        let byte = Stdlib.String.__byteAtUnchecked(data, index) in
-        Stdlib.String.__Unicode.__Data.__hex(data, index + 1, remaining - 1, acc * 16 + Stdlib.String.__Unicode.__Data.__hexDigit(byte))
-
-let __indicConjunctBreakLookup(codepoint: Int64): Stdlib.Option.Option<Int64> =
-    match Stdlib.String.__Unicode.__Data.__indicConjunctBreakLookupGroup0(codepoint) with
-    | Some(value) -> Some(value)
-    | None ->
-        None
-
-let lookupLowercaseAt(codepoint: Int64, index: Int64): Stdlib.Option.Option<Int64> = Stdlib.String.__Unicode.__Data.__lowercaseLookup(codepoint, index)
 let isWhiteSpace(codepoint: Int64): Bool = Stdlib.Option.isSome(Stdlib.String.__Unicode.__Data.__whiteSpaceLookup(codepoint))

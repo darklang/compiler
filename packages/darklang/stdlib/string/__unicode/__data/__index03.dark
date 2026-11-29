@@ -48,38 +48,32 @@ let __extendedPictographicLookupGroup0(codepoint: Int64): Stdlib.Option.Option<I
                 | None ->
                     None
 
-let __graphemeBreakLookupGroup1(codepoint: Int64): Stdlib.Option.Option<Int64> =
-    match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table33.__graphemeBreakChunk4(), 0, codepoint, 14) with
+let __graphemeBreakLookupGroup0(codepoint: Int64): Stdlib.Option.Option<Int64> =
+    match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table29.__graphemeBreakChunk0(), 0, codepoint, 14) with
     | Some(value) -> Some(value)
     | None ->
-        match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table34.__graphemeBreakChunk5(), 0, codepoint, 14) with
+        match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table30.__graphemeBreakChunk1(), 0, codepoint, 14) with
         | Some(value) -> Some(value)
         | None ->
-            match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table35.__graphemeBreakChunk6(), 0, codepoint, 14) with
+            match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table31.__graphemeBreakChunk2(), 0, codepoint, 14) with
             | Some(value) -> Some(value)
             | None ->
-                match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table36.__graphemeBreakChunk7(), 0, codepoint, 14) with
+                match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table32.__graphemeBreakChunk3(), 0, codepoint, 14) with
                 | Some(value) -> Some(value)
                 | None ->
                     None
 
-let tableCounts(): List<(String * Int64)> =
-    [
-        ("canonicalCompositions", 965),
-        ("canonicalDecompositions", 2081),
-        ("caseIgnorableRanges", 464),
-        ("casedRanges", 158),
-        ("combiningClassRanges", 403),
-        ("compositionExclusions", 81),
-        ("contextualCasingMappings", 16),
-        ("extendedPictographicRanges", 451),
-        ("generalCategoryRanges", 3409),
-        ("graphemeBreakRanges", 1386),
-        ("indicConjunctRanges", 473),
-        ("lowercaseMappings", 1488),
-        ("uppercaseMappings", 1580),
-        ("whiteSpaceRanges", 11)
-    ]
+let __graphemeBreakLookupGroup2(codepoint: Int64): Stdlib.Option.Option<Int64> =
+    match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table37.__graphemeBreakChunk8(), 0, codepoint, 14) with
+    | Some(value) -> Some(value)
+    | None ->
+        match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table38.__graphemeBreakChunk9(), 0, codepoint, 14) with
+        | Some(value) -> Some(value)
+        | None ->
+            match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table39.__graphemeBreakChunk10(), 0, codepoint, 14) with
+            | Some(value) -> Some(value)
+            | None ->
+                None
 
 let __canonicalCompositionLookup(key: Int64, valueIndex: Int64): Stdlib.Option.Option<Int64> =
     match Stdlib.String.__Unicode.__Data.__canonicalCompositionLookupGroup0(key, valueIndex) with
@@ -90,10 +84,11 @@ let __canonicalCompositionLookup(key: Int64, valueIndex: Int64): Stdlib.Option.O
         | None ->
             None
 
-let __casedLookup(codepoint: Int64): Stdlib.Option.Option<Int64> =
-    match Stdlib.String.__Unicode.__Data.__casedLookupGroup0(codepoint) with
+let __indicConjunctBreakLookup(codepoint: Int64): Stdlib.Option.Option<Int64> =
+    match Stdlib.String.__Unicode.__Data.__indicConjunctBreakLookupGroup0(codepoint) with
     | Some(value) -> Some(value)
     | None ->
         None
 
-let lookupCanonicalComposition(key: Int64): Stdlib.Option.Option<Int64> = Stdlib.String.__Unicode.__Data.__canonicalCompositionLookup(key, 0)
+type GraphemeBreak = GBOther | GBCR | GBLF | GBControl | GBExtend | GBZWJ | GBRegionalIndicator | GBPrepend | GBSpacingMark | GBL | GBV | GBT | GBLV | GBLVT
+let isCaseIgnorable(codepoint: Int64): Bool = Stdlib.Option.isSome(Stdlib.String.__Unicode.__Data.__caseIgnorableLookup(codepoint))

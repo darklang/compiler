@@ -49,24 +49,37 @@ let __generalCategoryLookupGroup5(codepoint: Int64): Stdlib.Option.Option<Int64>
                 | None ->
                     None
 
-let contextualCasing(): List<(Int64 * List<Int64> * List<Int64> * List<Int64> * String)> =
+let __caseIgnorableLookupGroup0(codepoint: Int64): Stdlib.Option.Option<Int64> =
+    match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table50.__caseIgnorableChunk0(), 0, codepoint, 14) with
+    | Some(value) -> Some(value)
+    | None ->
+        match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table51.__caseIgnorableChunk1(), 0, codepoint, 14) with
+        | Some(value) -> Some(value)
+        | None ->
+            match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table52.__caseIgnorableChunk2(), 0, codepoint, 14) with
+            | Some(value) -> Some(value)
+            | None ->
+                match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table53.__caseIgnorableChunk3(), 0, codepoint, 14) with
+                | Some(value) -> Some(value)
+                | None ->
+                    None
+
+let tableCounts(): List<(String * Int64)> =
     [
-        (931, [962], [931], [931], "Final_Sigma"),
-        (775, [775], [], [], "lt After_Soft_Dotted"),
-        (73, [105, 775], [73], [73], "lt More_Above"),
-        (74, [106, 775], [74], [74], "lt More_Above"),
-        (302, [303, 775], [302], [302], "lt More_Above"),
-        (204, [105, 775, 768], [204], [204], "lt"),
-        (205, [105, 775, 769], [205], [205], "lt"),
-        (296, [105, 775, 771], [296], [296], "lt"),
-        (304, [105], [304], [304], "tr"),
-        (304, [105], [304], [304], "az"),
-        (775, [], [775], [775], "tr After_I"),
-        (775, [], [775], [775], "az After_I"),
-        (73, [305], [73], [73], "tr Not_Before_Dot"),
-        (73, [305], [73], [73], "az Not_Before_Dot"),
-        (105, [105], [304], [304], "tr"),
-        (105, [105], [304], [304], "az")
+        ("canonicalCompositions", 965),
+        ("canonicalDecompositions", 2081),
+        ("caseIgnorableRanges", 464),
+        ("casedRanges", 158),
+        ("combiningClassRanges", 403),
+        ("compositionExclusions", 81),
+        ("contextualCasingMappings", 16),
+        ("extendedPictographicRanges", 451),
+        ("generalCategoryRanges", 3409),
+        ("graphemeBreakRanges", 1386),
+        ("indicConjunctRanges", 473),
+        ("lowercaseMappings", 1488),
+        ("uppercaseMappings", 1580),
+        ("whiteSpaceRanges", 11)
     ]
 
 let __graphemeBreakLookup(codepoint: Int64): Stdlib.Option.Option<Int64> =
@@ -81,16 +94,11 @@ let __graphemeBreakLookup(codepoint: Int64): Stdlib.Option.Option<Int64> =
             | None ->
                 None
 
-let __canonicalDecompositionLookupGroup4(key: Int64, valueIndex: Int64): Stdlib.Option.Option<Int64> =
-    match Stdlib.String.__Unicode.__Data.__lookupMappingValueIn(Stdlib.String.__Unicode.__Data.__Table16.__canonicalDecompositionChunk16(), 0, key, 6, 19, valueIndex) with
+let __caseIgnorableLookup(codepoint: Int64): Stdlib.Option.Option<Int64> =
+    match Stdlib.String.__Unicode.__Data.__caseIgnorableLookupGroup0(codepoint) with
     | Some(value) -> Some(value)
     | None ->
         None
 
-let __extendedPictographicLookup(codepoint: Int64): Stdlib.Option.Option<Int64> =
-    match Stdlib.String.__Unicode.__Data.__extendedPictographicLookupGroup0(codepoint) with
-    | Some(value) -> Some(value)
-    | None ->
-        None
-
-let lookupCanonicalDecompositionAt(codepoint: Int64, index: Int64): Stdlib.Option.Option<Int64> = Stdlib.String.__Unicode.__Data.__canonicalDecompositionLookup(codepoint, index)
+let lookupLowercaseAt(codepoint: Int64, index: Int64): Stdlib.Option.Option<Int64> = Stdlib.String.__Unicode.__Data.__lowercaseLookup(codepoint, index)
+let unicodeVersion(): String = "17.0.0"
