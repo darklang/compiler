@@ -48,25 +48,20 @@ let __generalCategoryLookupGroup4(codepoint: Int64): Stdlib.Option.Option<Int64>
                 | None ->
                     None
 
-let __caseIgnorableLookupGroup0(codepoint: Int64): Stdlib.Option.Option<Int64> =
-    match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table50.__caseIgnorableChunk0(), 0, codepoint, 14) with
+let __graphemeBreakLookupGroup1(codepoint: Int64): Stdlib.Option.Option<Int64> =
+    match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table33.__graphemeBreakChunk4(), 0, codepoint, 14) with
     | Some(value) -> Some(value)
     | None ->
-        match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table51.__caseIgnorableChunk1(), 0, codepoint, 14) with
+        match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table34.__graphemeBreakChunk5(), 0, codepoint, 14) with
         | Some(value) -> Some(value)
         | None ->
-            match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table52.__caseIgnorableChunk2(), 0, codepoint, 14) with
+            match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table35.__graphemeBreakChunk6(), 0, codepoint, 14) with
             | Some(value) -> Some(value)
             | None ->
-                match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table53.__caseIgnorableChunk3(), 0, codepoint, 14) with
+                match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table36.__graphemeBreakChunk7(), 0, codepoint, 14) with
                 | Some(value) -> Some(value)
                 | None ->
                     None
-
-let __lookupRangeIn(data: String, index: Int64, codepoint: Int64, recordWidth: Int64): Stdlib.Option.Option<Int64> =
-    let count = Stdlib.String.__byteLength(data) / recordWidth in
-    if count == 0 || codepoint > Stdlib.String.__Unicode.__Data.__hex(data, (count - 1) * recordWidth + 6, 6, 0) then None
-    else Stdlib.String.__Unicode.__Data.__searchRange(data, index / recordWidth, count, codepoint, recordWidth)
 
 let __searchRange(data: String, low: Int64, high: Int64, codepoint: Int64, recordWidth: Int64): Stdlib.Option.Option<Int64> =
     if low >= high then None
@@ -77,12 +72,16 @@ let __searchRange(data: String, low: Int64, high: Int64, codepoint: Int64, recor
         else if codepoint <= Stdlib.String.__Unicode.__Data.__hex(data, at + 6, 6, 0) then Some(Stdlib.String.__Unicode.__Data.__hex(data, at + 12, 2, 0))
         else Stdlib.String.__Unicode.__Data.__searchRange(data, middle + 1, high, codepoint, recordWidth)
 
-let __uppercaseLookupGroup3(key: Int64, valueIndex: Int64): Stdlib.Option.Option<Int64> =
-    match Stdlib.String.__Unicode.__Data.__lookupMappingValueIn(Stdlib.String.__Unicode.__Data.__Table02.__uppercaseChunk12(), 0, key, 6, 25, valueIndex) with
+let __lookupRangeIn(data: String, index: Int64, codepoint: Int64, recordWidth: Int64): Stdlib.Option.Option<Int64> =
+    let count = Stdlib.String.__byteLength(data) / recordWidth in
+    if count == 0 || codepoint > Stdlib.String.__Unicode.__Data.__hex(data, (count - 1) * recordWidth + 6, 6, 0) then None
+    else Stdlib.String.__Unicode.__Data.__searchRange(data, index / recordWidth, count, codepoint, recordWidth)
+
+let __extendedPictographicLookup(codepoint: Int64): Stdlib.Option.Option<Int64> =
+    match Stdlib.String.__Unicode.__Data.__extendedPictographicLookupGroup0(codepoint) with
     | Some(value) -> Some(value)
     | None ->
         None
 
-let lookupGraphemeBreak(codepoint: Int64): Stdlib.String.__Unicode.__Data.GraphemeBreak = Stdlib.String.__Unicode.__Data.__graphemeFromCode(Stdlib.Option.withDefault(Stdlib.String.__Unicode.__Data.__graphemeBreakLookup(codepoint), 0))
-type GraphemeBreak = GBOther | GBCR | GBLF | GBControl | GBExtend | GBZWJ | GBRegionalIndicator | GBPrepend | GBSpacingMark | GBL | GBV | GBT | GBLV | GBLVT
+let lookupCanonicalDecompositionAt(codepoint: Int64, index: Int64): Stdlib.Option.Option<Int64> = Stdlib.String.__Unicode.__Data.__canonicalDecompositionLookup(codepoint, index)
 let isCased(codepoint: Int64): Bool = Stdlib.Option.isSome(Stdlib.String.__Unicode.__Data.__casedLookup(codepoint))
