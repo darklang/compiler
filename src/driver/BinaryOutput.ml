@@ -232,6 +232,21 @@ let generateBinary target verbosity (options : CompilerOptions.compilerOptions)
           resolved.X86_64_Resolve.machineCode pool LiteralPool.emptyFloatPool
           options.CompilerOptions.enableLeakCheck entry
       in
+      let (LIR.Program (functions, _, _)) = allocatedProgram in
+      let binary =
+        Binary_Generation_ELF_X86_64.withFunctionSymbols binary
+          (Bytes.length resolved.X86_64_Resolve.machineCode)
+          (List.filter_map
+             (fun name ->
+               Option.map
+                 (fun offset -> (name, offset))
+                 (StringOrder.Map.find_opt name
+                    resolved.X86_64_Resolve.labelPositions))
+             ("_start"
+             :: List.map
+                  (fun (func : LIR.functionDef) -> func.LIR.name)
+                  functions))
+      in
       let duration = elapsed () -. start in
       record "x86-64 Emit" duration;
       elapsedDetail verbosity duration;
