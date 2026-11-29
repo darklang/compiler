@@ -16,5 +16,7 @@ val parseCodegenProfileJsonArg : string array -> (string option, string) result
 val defaultE2EBatchSize : int
 val parseE2EBatchSizeArg : string array -> (int, string) result
 val matchesFilter : string option -> string -> bool
+val parseShardArg : string array -> ((int * int) option, string) result
+val inShard : (int * int) option -> int -> bool
 val hasHelpArg : string array -> bool
 val parseResultsJsonArg : string array -> (string option, string) result

@@ -121,6 +121,25 @@ let parseE2EBatchSizeArg args =
       | _ -> Error "--e2e-batch-size requires an integer from 1 through 8192")
 
 (*
+   Parse --shard=K/N. N runs with K from 1 through N split the tests between
+   them, each test running in exactly one.
+*)
+let parseShardArg args =
+  match parsePrefixedArg "--shard=" args with
+  | None -> Ok None
+  | Some value -> (
+      match String.split_on_char '/' value with
+      | [ k; n ] -> (
+          match (Text.tryParseInt32 k, Text.tryParseInt32 n) with
+          | Some k, Some n when 1l <= k && k <= n ->
+              Ok (Some (Int32.to_int k - 1, Int32.to_int n))
+          | _ -> Error "--shard requires K/N with 1 <= K <= N")
+      | _ -> Error "--shard requires K/N with 1 <= K <= N")
+
+let inShard shard index =
+  match shard with None -> true | Some (k, n) -> index mod n = k
+
+(*
    Check if a test name matches the filter (case-insensitive substring match)
 *)
 let matchesFilter filter testName =

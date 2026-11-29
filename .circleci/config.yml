@@ -6,16 +6,36 @@ version: 2.1
 # pinned OCaml toolchain and native dependencies. CI builds that image and runs the
 # full test suite inside it, so CI and local dev match exactly.
 
-jobs:
-  build-and-test:
-    machine:
-      image: ubuntu-2404:current
-    resource_class: large
+commands:
+  # The image is cached under a hash of its build context. The month in the
+  # key picks up new base images behind the floating tags.
+  start-devcontainer:
     steps:
       - checkout
       - run:
+          name: Hash the devcontainer image inputs
+          command: |
+            date +%Y-%m > /tmp/image-inputs
+            sed -n 's/^!//p' .dockerignore | grep -v '/$' | sed 's|/\*\*$||' |
+              xargs git ls-files -s -- .dockerignore >> /tmp/image-inputs
+            cat /tmp/image-inputs
+      - restore_cache:
+          keys:
+            - devcontainer-v1-{{ checksum "/tmp/image-inputs" }}
+      - run:
           name: Build devcontainer image
-          command: docker build -t dark-compiler-ci .
+          command: |
+            if [ -f /tmp/image/dark-compiler-ci.tar.zst ]; then
+              zstd -dc /tmp/image/dark-compiler-ci.tar.zst | docker load
+            else
+              docker build -t dark-compiler-ci .
+              mkdir -p /tmp/image
+              docker save dark-compiler-ci | zstd -T0 -3 -q > /tmp/image/dark-compiler-ci.tar.zst
+            fi
+      - save_cache:
+          key: devcontainer-v1-{{ checksum "/tmp/image-inputs" }}
+          paths:
+            - /tmp/image
       - run:
           name: Start container
           command: |
@@ -30,6 +50,15 @@ jobs:
       - run:
           name: Build (debug)
           command: docker exec dark-ci ./build --ai
+
+# The regression checks and the test suite run as two jobs at the same time.
+jobs:
+  regression-checks:
+    machine:
+      image: ubuntu-2404:current
+    resource_class: large
+    steps:
+      - start-devcontainer
       - run:
           name: Check porting framework consistency (not behavior)
           command: docker exec dark-ci bash scripts/check-porting
@@ -41,10 +70,34 @@ jobs:
           name: Run native regression checks
           command: docker exec dark-ci dune runtest
           no_output_timeout: 15m
+
+  # The test suite runs mostly on one core, so it is split into four shards.
+  # Each log prints when its shard finishes.
+  test-suite:
+    machine:
+      image: ubuntu-2404:current
+    resource_class: large
+    steps:
+      - start-devcontainer
       - run:
           name: Run test suite
-          command: docker exec dark-ci ./run-tests --ai
-          no_output_timeout: 15m
+          command: |
+            docker exec -i dark-ci bash -s \<<'EOF'
+            mkdir -p TestResults/ci
+            declare -A names
+            for k in 1 2 3 4; do
+              ./run-tests --ai --shard=$k/4 > TestResults/ci/shard-$k.log 2>&1 & names[$!]=shard-$k
+            done
+            status=0
+            for _ in "${!names[@]}"; do
+              wait -n -p pid; code=$?
+              [ "$code" = 0 ] || status=1
+              echo "== ${names[$pid]} (exit $code after ${SECONDS}s)"
+              cat "TestResults/ci/${names[$pid]}.log"
+            done
+            exit $status
+            EOF
+          no_output_timeout: 30m
 
   # A static musl darkc for one architecture, built by tools/static/build.
   static-darkc:
@@ -71,7 +124,8 @@ workflows:
   version: 2
   ci:
     jobs:
-      - build-and-test
+      - regression-checks
+      - test-suite
       - static-darkc:
           matrix:
             parameters:
