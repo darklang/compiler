@@ -7,6 +7,15 @@ Stdlib.Char.isLowercase 'A' = false
 Stdlib.Char.isUppercase 'A' = true
 Stdlib.Char.isUppercase 'Z' = true
 Stdlib.Char.isUppercase 'a' = false
+Stdlib.Char.isLowercase '`' = false
+Stdlib.Char.isLowercase '|' = false
+Stdlib.Char.isUppercase '@' = false
+Stdlib.Char.isUppercase '^' = false
+Stdlib.Char.isLowercase '_' = false
+Stdlib.Char.isUppercase '7' = false
+Stdlib.Char.isLowercase 'é' = true
+Stdlib.Char.isUppercase 'É' = true
+Stdlib.Char.isLowercase 'É' = false
 
 __string_hash "" = -3750763034362895579L
 __string_hash "hello" = -6615550055289275125L
