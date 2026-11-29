@@ -99,7 +99,8 @@ jobs:
             EOF
           no_output_timeout: 30m
 
-  # A static musl darkc for one architecture, built by tools/static/build.
+  # A static musl darkc for one architecture, built by tools/static/build. Its
+  # toolchain image is cached like the devcontainer's.
   static-darkc:
     parameters:
       resource_class:
@@ -110,11 +111,37 @@ jobs:
     steps:
       - checkout
       - run:
+          name: Hash the static toolchain inputs
+          command: |
+            date +%Y-%m > /tmp/static-inputs
+            git ls-files -s tools/static/Dockerfile dependencies.lock >> /tmp/static-inputs
+      - restore_cache:
+          keys:
+            - static-toolchain-v1-{{ arch }}-{{ checksum "/tmp/static-inputs" }}
+      - run:
+          name: Load the static toolchain
+          command: |
+            if [ -f /tmp/static-image/image.tar.zst ]; then
+              zstd -dc /tmp/static-image/image.tar.zst | docker load
+            fi
+      - run:
           name: Build the static darkc
           command: |
             mkdir -p release
             tools/static/build "release/darkc-linux-$(uname -m)"
           no_output_timeout: 30m
+      - run:
+          name: Save the static toolchain
+          command: |
+            if [ ! -f /tmp/static-image/image.tar.zst ]; then
+              mkdir -p /tmp/static-image
+              docker save $(docker images --format '{{.Repository}}:{{.Tag}}' darkc-static-alpine) |
+                zstd -T0 -3 -q > /tmp/static-image/image.tar.zst
+            fi
+      - save_cache:
+          key: static-toolchain-v1-{{ arch }}-{{ checksum "/tmp/static-inputs" }}
+          paths:
+            - /tmp/static-image
       - run:
           name: Check it runs on another distro
           command: |
