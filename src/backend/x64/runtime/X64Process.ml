@@ -1,6 +1,56 @@
 open X64Operands
 (*  X64Process.ml - Generate x64 environment and process runtime helpers. *)
 
+(*  _start's root frame and stack. The kernel's stack is capped by ulimit -s *)
+(*  (8 MiB by default), so deep recursion runs on a reserved mapping instead. *)
+(*  The zero-linked root frame stays on the kernel stack above argc, so the *)
+(*  frame-pointer walks to argv and envp are unchanged. RBX keeps the mapping *)
+(*  and R12 its size until the prologue saves them. *)
+let generateStartupStack () =
+  let reserve = "__dark_stack_reserve" in
+  let mapped = "__dark_stack_mapped" in
+  let ready = "__dark_stack_ready" in
+  [
+    X86_64.XOR_reg (X86_64.RBP, X86_64.RBP);
+    X86_64.PUSH X86_64.RBP;
+    X86_64.MOV_reg (X86_64.RBP, X86_64.RSP);
+  ]
+  @ loadImm64 X86_64.R12 ProcessStack.reserveBytes
+  @ [ X86_64.Label reserve; X86_64.XOR_reg (X86_64.RDI, X86_64.RDI) ]
+  @ [
+      X86_64.LEA (X86_64.RSI, X86_64.R12, Int32.of_int ProcessStack.guardBytes);
+    ]
+  (*  PROT_READ|PROT_WRITE; MAP_PRIVATE|MAP_ANONYMOUS|MAP_NORESERVE|MAP_STACK *)
+  @ loadImm64 X86_64.RDX 3L
+  @ loadImm64 X86_64.R10 0x24022L
+  @ [ X86_64.MOV_imm32 (X86_64.R8, -1l); X86_64.XOR_reg (X86_64.R9, X86_64.R9) ]
+  @ loadImm64 X86_64.RAX (Int64.of_int syscalls.Platform.mmap)
+  @ [
+      X86_64.SYSCALL;
+      X86_64.CMP_imm (X86_64.RAX, 0l);
+      X86_64.Jcc (X86_64.GE, mapped);
+      X86_64.SHR_imm (X86_64.R12, 1);
+    ]
+  @ loadImm64 X86_64.RAX ProcessStack.minimumBytes
+  @ [
+      X86_64.CMP_reg (X86_64.R12, X86_64.RAX);
+      X86_64.Jcc (X86_64.AE, reserve);
+      X86_64.JMP ready;
+      X86_64.Label mapped;
+      X86_64.MOV_reg (X86_64.RBX, X86_64.RAX);
+      (*  mprotect(guard, PROT_NONE) *)
+      X86_64.MOV_reg (X86_64.RDI, X86_64.RBX);
+      X86_64.MOV_imm32 (X86_64.RSI, Int32.of_int ProcessStack.guardBytes);
+      X86_64.XOR_reg (X86_64.RDX, X86_64.RDX);
+      X86_64.MOV_imm32 (X86_64.RAX, 10l);
+      X86_64.SYSCALL;
+      (*  Enter the top as if called, so the prologue's alignment holds. *)
+      X86_64.LEA
+        (X86_64.RSP, X86_64.RBX, Int32.of_int (ProcessStack.guardBytes - 8));
+      X86_64.ADD_reg (X86_64.RSP, X86_64.R12);
+      X86_64.Label ready;
+    ]
+
 (*  Return argv[index + 1] as a nullable String pointer. RDI carries the zero-based *)
 (*  positional index. Native argv entries are zero-terminated, so present *)
 (*  values are copied into managed Dark strings. Following the frame-pointer *)

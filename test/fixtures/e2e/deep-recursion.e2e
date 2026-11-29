@@ -1,0 +1,6 @@
+// deep-recursion.e2e - Recursion a million calls deep fits the reserved stack.
+let countDown (n: Int64) : Int64 = if n <= 0L then 0L else 1L + countDown (n - 1L)
+
+countDown 1000000L = 1000000L
+Stdlib.List.length (Stdlib.List.map (Stdlib.List.range 0L 999999L) (fun x -> x + 1L)) = 1000000L
+Stdlib.List.fold (Stdlib.List.range 1L 1000000L) 0L (fun acc x -> acc + x) = 500000500000L

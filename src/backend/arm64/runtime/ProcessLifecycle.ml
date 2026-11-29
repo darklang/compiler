@@ -70,6 +70,59 @@ let generateHeapInit (target : ARM64.targetConfig) =
     ]
 
 (*
+   Linux _start's root frame and stack. The kernel's stack is capped by
+   ulimit -s (8 MiB by default), so deep recursion runs on a reserved mapping
+   instead. The zero-linked root frame stays on the kernel stack below argc, so
+   the frame-pointer walks to argv and envp are unchanged. X19 keeps the size
+   and X20 the mapping until the prologue saves them.
+*)
+let generateStartupStack (target : ARM64.targetConfig) =
+  let module S = Symbolic in
+  let syscalls = ARM64.targetSyscalls target in
+  let syscall number =
+    [
+      S.MOVZ (syscalls.ARM64.syscallRegister, number, 0);
+      S.SVC syscalls.ARM64.svcImmediate;
+    ]
+  in
+  let reserve = "__dark_stack_reserve" in
+  let mapped = "__dark_stack_mapped" in
+  let ready = "__dark_stack_ready" in
+  let guard = Int64.of_int ProcessStack.guardBytes in
+  [ S.STP_pre (S.X29, S.X29, S.SP, -16); S.MOV_reg (S.X29, S.SP) ]
+  @ loadImmediate S.X19 ProcessStack.reserveBytes
+  @ [ S.Label reserve; S.MOVZ (S.X0, 0, 0) ]
+  @ loadImmediate S.X9 guard
+  @ [ S.ADD_reg (S.X1, S.X19, S.X9); S.MOVZ (S.X2, 3, 0) ]
+  (* MAP_PRIVATE|MAP_ANONYMOUS|MAP_NORESERVE|MAP_STACK *)
+  @ loadImmediate S.X3 0x24022L
+  @ [ S.MOVZ (S.X4, 0, 0); S.MVN (S.X4, S.X4); S.MOVZ (S.X5, 0, 0) ]
+  @ syscall syscalls.ARM64.numbers.Platform.mmap
+  @ [
+      S.CMP_imm (S.X0, 0);
+      S.B_cond_label (S.GE, mapped);
+      S.LSR_imm (S.X19, S.X19, 1);
+    ]
+  @ loadImmediate S.X9 ProcessStack.minimumBytes
+  @ [
+      S.CMP_reg (S.X19, S.X9);
+      S.B_cond_label (S.HS, reserve);
+      S.B_label ready;
+      S.Label mapped;
+      S.MOV_reg (S.X20, S.X0);
+    ]
+  (* mprotect(guard, PROT_NONE) *)
+  @ loadImmediate S.X1 guard
+  @ [ S.MOVZ (S.X2, 0, 0) ]
+  @ syscall 226 @ loadImmediate S.X9 guard
+  @ [
+      S.ADD_reg (S.X9, S.X20, S.X9);
+      S.ADD_reg (S.X9, S.X9, S.X19);
+      S.ADD_imm (S.SP, S.X9, 0);
+      S.Label ready;
+    ]
+
+(*
    Linux AArch64 shell runner. Generated binaries remain libc-free, and both
    redirected streams are made nonblocking and drained on every wait probe.
    Return argv[index + 1] as a nullable String pointer. Native argv entries are

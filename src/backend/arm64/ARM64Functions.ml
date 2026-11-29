@@ -109,6 +109,10 @@ let convertFunction heapOverflowTrapBody (ctx : codeGenContext)
             Symbolic.MOVZ (Symbolic.X29, 0, 0);
             Symbolic.MOVZ (Symbolic.X25, 0, 0);
           ]
+          @
+          if ARM64.targetOS ctx.target = Platform.Linux then
+            generateStartupStack ctx.target
+          else []
         else []
       in
       Ok

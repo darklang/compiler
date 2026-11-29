@@ -71,8 +71,7 @@ let translateFunction enableLeakCheck recordRegistry sumShapeRegistry
      CLI helpers recover process arguments from a known stack-relative
      address without reserving R13 for the lifetime of the program. *)
       let rootFrameInit =
-        if func.LIR.name = "_start" then
-          [ X86_64.XOR_reg (X86_64.RBP, X86_64.RBP) ]
+        if func.LIR.name = "_start" then X64Process.generateStartupStack ()
         else []
       in
       Ok
