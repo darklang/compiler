@@ -51,14 +51,34 @@ let __generalCategoryLookupGroup0(codepoint: Int64): Stdlib.Option.Option<Int64>
                     None
 
 let __lookupMappingValueIn(data: String, index: Int64, key: Int64, keyWidth: Int64, recordWidth: Int64, valueIndex: Int64): Stdlib.Option.Option<Int64> =
-    if index >= Stdlib.String.__byteLength(data) then None
+    let count = Stdlib.String.__byteLength(data) / recordWidth in
+    let at =
+        if count == 0 || key > Stdlib.String.__Unicode.__Data.__hex(data, (count - 1) * recordWidth, keyWidth, 0) then -1
+        else Stdlib.String.__Unicode.__Data.__searchKey(data, index / recordWidth, count, key, keyWidth, recordWidth) in
+    if at < 0 then None
     else
-        let found = Stdlib.String.__Unicode.__Data.__hex(data, index, keyWidth, 0) in
-        if found == key then
-            let length = Stdlib.String.__Unicode.__Data.__hex(data, index + keyWidth, 1, 0) in
-            if valueIndex < length then Some(Stdlib.String.__Unicode.__Data.__hex(data, index + keyWidth + 1 + valueIndex * 6, 6, 0)) else None
-        else if found > key then None
-        else Stdlib.String.__Unicode.__Data.__lookupMappingValueIn(data, index + recordWidth, key, keyWidth, recordWidth, valueIndex)
+        let length = Stdlib.String.__Unicode.__Data.__hex(data, at + keyWidth, 1, 0) in
+        if valueIndex < length then Some(Stdlib.String.__Unicode.__Data.__hex(data, at + keyWidth + 1 + valueIndex * 6, 6, 0)) else None
+
+let __searchKey(data: String, low: Int64, high: Int64, key: Int64, keyWidth: Int64, recordWidth: Int64): Int64 =
+    if low >= high then -1
+    else
+        let middle = (low + high) / 2 in
+        let at = middle * recordWidth in
+        let found = Stdlib.String.__Unicode.__Data.__hex(data, at, keyWidth, 0) in
+        if found == key then at
+        else if found > key then Stdlib.String.__Unicode.__Data.__searchKey(data, low, middle, key, keyWidth, recordWidth)
+        else Stdlib.String.__Unicode.__Data.__searchKey(data, middle + 1, high, key, keyWidth, recordWidth)
+
+// Starters that compose with the codepoint before them (NFC_QC=Maybe with class 0).
+let isComposingStarter(codepoint: Int64): Bool =
+    (codepoint >= 4449 && codepoint <= 4469) || (codepoint >= 4520 && codepoint <= 4546) ||
+    codepoint == 2494 || codepoint == 2519 || codepoint == 2878 || codepoint == 2902 || codepoint == 2903 || codepoint == 3006 ||
+    codepoint == 3031 || codepoint == 3266 || codepoint == 3285 || codepoint == 3286 || codepoint == 3390 || codepoint == 3415 ||
+    codepoint == 3535 || codepoint == 3551 || codepoint == 4142 || codepoint == 6965 || codepoint == 69927 || codepoint == 70462 ||
+    codepoint == 70487 || codepoint == 70584 || codepoint == 70587 || codepoint == 70594 || codepoint == 70601 || codepoint == 70832 ||
+    codepoint == 70842 || codepoint == 70845 || codepoint == 71087 || codepoint == 71984 || codepoint == 90398 || codepoint == 90399 ||
+    codepoint == 90400 || codepoint == 90409 || codepoint == 93543
 
 let __casedLookupGroup0(codepoint: Int64): Stdlib.Option.Option<Int64> =
     match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table48.__casedChunk0(), 0, codepoint, 14) with

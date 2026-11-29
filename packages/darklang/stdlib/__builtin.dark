@@ -36,8 +36,9 @@ let stringSlice(value: String, from: Int64, to_: Int64): Stdlib.Option.Option<St
     if from < 0 || to_ < from then Stdlib.Option.Option.None
     else
         // walks only as far as `to_`, and copies only the slice
-        let start = Stdlib.String.__graphemeOffsetAt(value, 0, [], from) in
-        let end_ = if start < 0 then -1 else Stdlib.String.__graphemeOffsetAt(value, start, [], to_ - from) in
+        let length = Stdlib.String.__byteLength(value) in
+        let start = Stdlib.String.__clusterOffset(value, 0, length, from) in
+        let end_ = if start < 0 then -1 else Stdlib.String.__clusterOffset(value, start, length, to_ - from) in
         if end_ < 0 then Stdlib.Option.Option.None
         else Stdlib.Option.Option.Some(Stdlib.String.__byteSlice(value, start, end_))
 
