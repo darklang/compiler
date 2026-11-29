@@ -30,7 +30,7 @@ RUN curl --fail --location --retry 2 \
     echo 'ae47728d0a876665ccc7b745e3a8d8c9ca5ba63c4f7a11d4db6cdbd1dbeef4bb  ocaml.tar.gz' | sha256sum --check && \
     tar --extract --gzip --file ocaml.tar.gz --strip-components=1 && \
     ./configure --prefix=/opt/ocaml && \
-    make -j1 world.opt && make install
+    make -j"$(nproc)" world.opt && make install
 
 FROM ubuntu:noble AS qemu-builder
 ARG QEMU_VERSION
@@ -137,8 +137,9 @@ RUN python3 -m venv /opt/mergetrain && \
     ln -s /opt/mergetrain/bin/mergetrain /usr/local/bin/mergetrain && \
     mergetrain --version
 
+# only chown what agent doesn't own: chown -R copies every file into a new layer
 RUN mkdir -p /workspace && \
-    chown -R agent:agent /home/agent /workspace
+    find /home/agent /workspace \( ! -user agent -o ! -group agent \) -exec chown agent:agent {} +
 
 USER agent
 ENV HOME=/home/agent
@@ -154,7 +155,7 @@ RUN opam init --bare --disable-sandboxing --yes && \
     opam switch create dark ocaml-system.5.5.1 --yes
 RUN --mount=type=bind,source=dependencies.lock,target=/tmp/native-dependencies.lock \
     sed '/^[[:space:]]*#/d; /^[[:space:]]*$/d' /tmp/native-dependencies.lock | \
-    xargs opam install --switch=dark --yes --jobs=1 --no-depexts
+    xargs opam install --switch=dark --yes --jobs="$(nproc)" --no-depexts
 
 # Verify the native compiler pin.
 RUN ocamlc -version | grep -Fx '5.5.1' && \
@@ -192,10 +193,11 @@ RUN mkdir -p \
       /home/agent/.config/herdr \
       /home/agent/.local/state/herdr \
       /home/agent/.codex && \
-    chown -R agent:agent \
+    find \
       /home/agent/.config/herdr \
       /home/agent/.local/state/herdr \
-      /home/agent/.codex
+      /home/agent/.codex \
+      \( ! -user agent -o ! -group agent \) -exec chown agent:agent {} +
 
 USER agent
 
