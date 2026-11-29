@@ -2508,7 +2508,10 @@ let runAiMode args =
       parts.Unix.tm_min parts.Unix.tm_sec
       (int_of_float ((time -. Float.floor time) *. 1000.))
   in
-  let path = Filename.concat directory ("test-run-" ^ timestamp ^ ".log") in
+  let path =
+    Filename.concat directory
+      (Printf.sprintf "test-run-%s-%d.log" timestamp (Unix.getpid ()))
+  in
   flush stdout;
   flush stderr;
   let savedOut = Unix.dup ~cloexec:true Unix.stdout
