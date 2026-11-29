@@ -34,6 +34,7 @@ val testSleepUsesNormalizedInterruptSafeNanosleep :
   unit -> (unit, string) result
 
 val testCliHostOperationsUseTargetKernelABIs : unit -> (unit, string) result
+val testStartupStackUsesTargetKernelABIs : unit -> (unit, string) result
 
 val testListRetainHelperClearsTagWithImmediateMask :
   unit -> (unit, string) result
