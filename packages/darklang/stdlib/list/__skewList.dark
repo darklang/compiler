@@ -92,8 +92,8 @@ let __isEmpty<'a>(list: List<a>): Bool =
     Stdlib.List.__isNull<a>(list)
 
 let __length<'a>(list: List<a>): Int64 =
-    if Stdlib.List.__isNull<a>(list) then 0
-    else Stdlib.List.__digitLength<a>(list)
+    if __list_is_null<a>(list) then 0
+    else __raw_get<Int64>(__list_to_rawptr<a>(list), 8)
 
 let __lengthFloat(list: List<Float>): Int64 =
     Stdlib.List.__length(list)
@@ -103,26 +103,44 @@ let __singleton<'a>(value: a): List<a> =
     Stdlib.List.__allocDigit<a>(1, 1, tree, Stdlib.List.__empty<a>())
 
 // Prepend in worst-case O(1). Equal leading weights perform one skew carry.
+// Written with the raw intrinsics: the accessor helpers above stay calls in
+// compiled stdlib code, and this is the hottest list primitive.
 let __push<'a>(list: List<a>, value: a): List<a> =
-    if Stdlib.List.__isNull<a>(list) then
-        Stdlib.List.__singleton<a>(value)
-    else
-        let firstRest = Stdlib.List.__digitRest<a>(list) in
-        if Stdlib.List.__isNull<a>(firstRest) then
-            let tree = Stdlib.List.__allocLeaf<a>(value) in
-            Stdlib.List.__allocDigit<a>(1, Stdlib.List.__digitLength<a>(list) + 1, tree, list)
+    let first = __list_to_rawptr<a>(list) in
+    let carry =
+        if __list_is_null<a>(list) then false
         else
-            let firstWeight = Stdlib.List.__digitWeight<a>(list) in
-            let secondWeight = Stdlib.List.__digitWeight<a>(firstRest) in
-            if firstWeight == secondWeight then
-                let tree = Stdlib.List.__allocNode<a>(value, Stdlib.List.__digitTree<a>(list), Stdlib.List.__digitTree<a>(firstRest)) in
-                Stdlib.List.__allocDigit<a>(firstWeight + firstWeight + 1, Stdlib.List.__digitLength<a>(list) + 1, tree, Stdlib.List.__digitRest<a>(firstRest))
-            else
-                let tree = Stdlib.List.__allocLeaf<a>(value) in
-                Stdlib.List.__allocDigit<a>(1, Stdlib.List.__digitLength<a>(list) + 1, tree, list)
+            let rest = __raw_get<List<a>>(first, 24) in
+            if __list_is_null<a>(rest) then false
+            else __raw_get<Int64>(first, 0) == __raw_get<Int64>(__list_to_rawptr<a>(rest), 0) in
+    let digit = __raw_alloc(40) in
+    let _ = __raw_write_word(digit, 32, 1) in
+    if carry then
+        let restPtr = __list_to_rawptr<a>(__raw_get<List<a>>(first, 24)) in
+        let weight = __raw_get<Int64>(first, 0) in
+        let node = __raw_alloc(32) in
+        let _ = __raw_slot_init<a>(node, 0, value) in
+        let _ = __raw_slot_init<List<a>>(node, 8, __raw_get<List<a>>(first, 16)) in
+        let _ = __raw_slot_init<List<a>>(node, 16, __raw_get<List<a>>(restPtr, 16)) in
+        let _ = __raw_write_word(node, 24, 1) in
+        let _ = __raw_write_word(digit, 0, weight + weight + 1) in
+        let _ = __raw_write_word(digit, 8, __raw_get<Int64>(first, 8) + 1) in
+        let _ = __raw_slot_init<List<a>>(digit, 16, __rawptr_to_list<a>(node, 3)) in
+        let _ = __raw_slot_init<List<a>>(digit, 24, __raw_get<List<a>>(restPtr, 24)) in
+        __rawptr_to_list<a>(digit, 1)
+    else
+        let length = if __list_is_null<a>(list) then 0 else __raw_get<Int64>(first, 8) in
+        let leaf = __raw_alloc(16) in
+        let _ = __raw_slot_init<a>(leaf, 0, value) in
+        let _ = __raw_write_word(leaf, 8, 1) in
+        let _ = __raw_write_word(digit, 0, 1) in
+        let _ = __raw_write_word(digit, 8, length + 1) in
+        let _ = __raw_slot_init<List<a>>(digit, 16, __rawptr_to_list<a>(leaf, 2)) in
+        let _ = __raw_slot_init<List<a>>(digit, 24, list) in
+        __rawptr_to_list<a>(digit, 1)
 
 let __headUnsafe<'a>(list: List<a>): a =
-    Stdlib.List.__treeValue<a>(Stdlib.List.__digitTree<a>(list))
+    __raw_get<a>(__list_to_rawptr<a>(__raw_get<List<a>>(__list_to_rawptr<a>(list), 16)), 0)
 
 let __head<'a>(list: List<a>): Stdlib.Option.Option<a> =
     if Stdlib.List.__isNull<a>(list) then None
@@ -130,35 +148,49 @@ let __head<'a>(list: List<a>): Stdlib.Option.Option<a> =
 
 // Remove the first element in worst-case O(1), splitting one complete tree.
 let __tail<'a>(list: List<a>): List<a> =
-    if Stdlib.List.__isNull<a>(list) then
-        Stdlib.List.__empty<a>()
+    if __list_is_null<a>(list) then
+        __list_empty<a>()
     else
-        let weight = Stdlib.List.__digitWeight<a>(list) in
+        let first = __list_to_rawptr<a>(list) in
+        let weight = __raw_get<Int64>(first, 0) in
         if weight == 1 then
-            Stdlib.List.__digitRest<a>(list)
+            __raw_get<List<a>>(first, 24)
         else
-            let tree = Stdlib.List.__digitTree<a>(list) in
+            let tree = __list_to_rawptr<a>(__raw_get<List<a>>(first, 16)) in
             let childWeight = (weight - 1) / 2 in
-            let newLength = Stdlib.List.__digitLength<a>(list) - (1) in
-            let rightDigit = Stdlib.List.__allocDigit<a>(childWeight, newLength - childWeight, Stdlib.List.__nodeRight<a>(tree), Stdlib.List.__digitRest<a>(list)) in
-            Stdlib.List.__allocDigit<a>(childWeight, newLength, Stdlib.List.__nodeLeft<a>(tree), rightDigit)
+            let newLength = __raw_get<Int64>(first, 8) - 1 in
+            let right = __raw_alloc(40) in
+            let _ = __raw_write_word(right, 0, childWeight) in
+            let _ = __raw_write_word(right, 8, newLength - childWeight) in
+            let _ = __raw_slot_init<List<a>>(right, 16, __raw_get<List<a>>(tree, 16)) in
+            let _ = __raw_slot_init<List<a>>(right, 24, __raw_get<List<a>>(first, 24)) in
+            let _ = __raw_write_word(right, 32, 1) in
+            let left = __raw_alloc(40) in
+            let _ = __raw_write_word(left, 0, childWeight) in
+            let _ = __raw_write_word(left, 8, newLength) in
+            let _ = __raw_slot_init<List<a>>(left, 16, __raw_get<List<a>>(tree, 8)) in
+            let _ = __raw_slot_init<List<a>>(left, 24, __rawptr_to_list<a>(right, 1)) in
+            let _ = __raw_write_word(left, 32, 1) in
+            __rawptr_to_list<a>(left, 1)
 
 let __treeGetAt<'a>(tree: List<a>, weight: Int64, index: Int64): a =
+    let node = __list_to_rawptr<a>(tree) in
     if index == 0 then
-        Stdlib.List.__treeValue<a>(tree)
+        __raw_get<a>(node, 0)
     else
         let childWeight = (weight - 1) / 2 in
         if index <= childWeight then
-            Stdlib.List.__treeGetAt<a>(Stdlib.List.__nodeLeft<a>(tree), childWeight, index - 1)
+            Stdlib.List.__treeGetAt<a>(__raw_get<List<a>>(node, 8), childWeight, index - 1)
         else
-            Stdlib.List.__treeGetAt<a>(Stdlib.List.__nodeRight<a>(tree), childWeight, index - childWeight - 1)
+            Stdlib.List.__treeGetAt<a>(__raw_get<List<a>>(node, 16), childWeight, index - childWeight - 1)
 
 let __digitsGetAt<'a>(digits: List<a>, index: Int64): a =
-    let weight = Stdlib.List.__digitWeight<a>(digits) in
+    let digit = __list_to_rawptr<a>(digits) in
+    let weight = __raw_get<Int64>(digit, 0) in
     if index < weight then
-        Stdlib.List.__treeGetAt<a>(Stdlib.List.__digitTree<a>(digits), weight, index)
+        Stdlib.List.__treeGetAt<a>(__raw_get<List<a>>(digit, 16), weight, index)
     else
-        Stdlib.List.__digitsGetAt<a>(Stdlib.List.__digitRest<a>(digits), index - weight)
+        Stdlib.List.__digitsGetAt<a>(__raw_get<List<a>>(digit, 24), index - weight)
 
 let __getAt<'a>(list: List<a>, index: Int64): Stdlib.Option.Option<a> =
     if index < 0 then None
@@ -217,9 +249,24 @@ let __map<'a, 'b>(list: List<a>, fn: a -> b): List<b> =
         let mappedRest = Stdlib.List.__map<a, b>(Stdlib.List.__digitRest<a>(list), fn) in
         Stdlib.List.__allocDigit<b>(Stdlib.List.__digitWeight<a>(list), Stdlib.List.__digitLength<a>(list), mappedTree, mappedRest)
 
+// Push a complete tree's elements onto acc in list order (value, left, right):
+// walking the trees allocates nothing beyond the pushes, where repeated tails
+// would split every tree into new digits.
+let __pushTreeInto<'a>(tree: List<a>, weight: Int64, acc: List<a>): List<a> =
+    let node = __list_to_rawptr<a>(tree) in
+    let withValue = Stdlib.List.__push<a>(acc, __raw_get<a>(node, 0)) in
+    if weight == 1 then withValue
+    else
+        let childWeight = (weight - 1) / 2 in
+        let withLeft = Stdlib.List.__pushTreeInto<a>(__raw_get<List<a>>(node, 8), childWeight, withValue) in
+        Stdlib.List.__pushTreeInto<a>(__raw_get<List<a>>(node, 16), childWeight, withLeft)
+
 let __reverseInto<'a>(source: List<a>, acc: List<a>): List<a> =
-    if Stdlib.List.__isNull<a>(source) then acc
-    else Stdlib.List.__reverseInto<a>(Stdlib.List.__tail<a>(source), Stdlib.List.__push<a>(acc, Stdlib.List.__headUnsafe<a>(source)))
+    if __list_is_null<a>(source) then acc
+    else
+        let digit = __list_to_rawptr<a>(source) in
+        let pushed = Stdlib.List.__pushTreeInto<a>(__raw_get<List<a>>(digit, 16), __raw_get<Int64>(digit, 0), acc) in
+        Stdlib.List.__reverseInto<a>(__raw_get<List<a>>(digit, 24), pushed)
 
 let __reverse<'a>(list: List<a>): List<a> =
     Stdlib.List.__reverseInto<a>(list, Stdlib.List.__empty<a>())
