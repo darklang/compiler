@@ -6,7 +6,7 @@ open Dark_compiler
 let transform ctx func =
   Result.map
     (RcSSARefCountInsertion.insertBlockLocal ctx
-       (RefCountInsertion.ownedDictionaryFrontierParams func))
+       (RefCountInsertion.ownedFrontierParams func))
     (SSAANF.convertFunctionBeforeRC
        (ANF_to_MIR.maxTempIdInFunction func)
        ctx func)

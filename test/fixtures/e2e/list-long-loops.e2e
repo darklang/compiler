@@ -1,0 +1,23 @@
+// Loops over a million-element list run in constant stack.
+let pushN (i: Int64) (acc: List<Int64>): List<Int64> = if i <= 0L then acc else pushN (i - 1L) (Stdlib.List.push acc i); Stdlib.List.length (pushN 1000000L []) = 1000000L
+Stdlib.List.length (Stdlib.List.range 0L 999999L) = 1000000L
+Stdlib.List.head (Stdlib.List.reverse (Stdlib.List.range 0L 999999L)) = Some 999999L
+Stdlib.List.fold (Stdlib.List.range 1L 1000000L) 0L (fun acc x -> acc + x) = 500000500000L
+Stdlib.List.length (Stdlib.List.map (Stdlib.List.range 0L 999999L) (fun x -> x + 1L)) = 1000000L
+Stdlib.List.length (Stdlib.List.filter (Stdlib.List.range 0L 999999L) (fun x -> x % 2L == 0L)) = 500000L
+Stdlib.List.last (Stdlib.List.append (Stdlib.List.range 0L 999999L) 7L) = Some 7L
+let countDown (xs: List<Int64>) (n: Int64): Int64 = match xs with | [] -> n | _ :: rest -> countDown rest (n + 1L); countDown (Stdlib.List.range 0L 999999L) 0L = 1000000L
+
+// A list borrowed from a tuple is retained before the loop adopts it.
+let loopSecond (r: (List<Int64> * List<Int64>)) : List<Int64> = Stdlib.Tuple2.second r
+
+let loopWalk (xs: List<Int64>) (r: (List<Int64> * List<Int64>)) (n: Int64) : Int64 =
+    if n <= 0L then Stdlib.List.length xs else loopWalk (loopSecond r) r (n - 1L)
+
+let loopKeep (acc: List<Int64>) (r: (List<Int64> * List<Int64>)) (n: Int64) : List<Int64> =
+    if n <= 0L then acc else loopKeep (loopSecond r) r (n - 1L)
+
+let loopPair (u: Unit) : (List<Int64> * List<Int64>) = ([1L], Stdlib.List.range 1L 2L)
+
+(let r = loopPair () in loopWalk [1L] r 5L + Stdlib.List.length (loopSecond r)) = 4L
+(let r = loopPair () in Stdlib.List.length (loopKeep [1L] r 5L) + Stdlib.List.length (loopSecond r)) = 4L

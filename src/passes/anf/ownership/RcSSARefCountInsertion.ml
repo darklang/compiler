@@ -109,6 +109,17 @@ let definitions ctx frontier (func : S.functionDef) =
         | _ -> false)
       operations
   in
+  (* A list accumulator pays a retain at entry; only a function whose every
+     self call is returned, and so becomes a loop, earns it back. *)
+  let everySelfCallReturned =
+    M.for_all
+      (fun id operation ->
+        match operation with
+        | A.Call (target, _) when target = func.S.id ->
+            exists (Set.mem id) (M.find_opt id returned.Ret.afterDefinition)
+        | _ -> true)
+      operations
+  in
   let atEntry =
     if returningSelf then
       Option.value ~default:Set.empty
@@ -125,6 +136,7 @@ let definitions ctx frontier (func : S.functionDef) =
                 &&
                 match param.A.typ with
                 | AST.TRecord _ -> true
+                | AST.TList _ -> everySelfCallReturned
                 | _ -> contains func.S.name "$trmo")
              && P.rcShapeNeedsOwnedScopeRelease
                   (Shape.rcShapeForType ctx param.A.typ)
@@ -440,6 +452,47 @@ let insertBlockLocal ctx frontier (func : S.functionDef) =
                       (ownerOf definitions source)
                 | _ -> Set.empty
               in
+              (* An owned list loop parameter releases its value at the next
+                 replacement, so a borrowed argument (often a projection that
+                 only became one after inlining) is retained for the call and
+                 released after it, like any fresh owned argument. *)
+              let borrowedLoopArgs =
+                match operation with
+                | A.Call (target, args) when target = func.S.id ->
+                    List.sort_uniq compare
+                      (List.filter_map
+                         (fun ((param : A.typedParam), argument) ->
+                           match argument with
+                           | A.Var source
+                             when (match param.A.typ with
+                                    | AST.TList _ -> true
+                                    | _ -> false)
+                                  && Set.mem param.A.id definitions.ownedParams
+                                  && (not (isNonRcSentinel definitions source))
+                                  && ownerOf definitions source = None ->
+                               Some source
+                           | _ -> None)
+                         (List.combine func.S.typedParams args))
+                | _ -> []
+              in
+              let loopRetains, next, types =
+                List.fold_left
+                  (fun (bindings, next, types) source ->
+                    let binding, next, (id, typ) =
+                      retain ctx definitions source next
+                    in
+                    (bindings @ [ binding ], next, M.add id typ types))
+                  ([], next, types) borrowedLoopArgs
+              in
+              let loopReleases, next, types =
+                List.fold_left
+                  (fun (bindings, next, types) source ->
+                    let binding, next, (id, typ) =
+                      release ctx definitions source next
+                    in
+                    (bindings @ [ binding ], next, M.add id typ types))
+                  ([], next, types) borrowedLoopArgs
+              in
               let frontierCandidates =
                 match operation with
                 | A.Call (target, args) when target = func.S.id ->
@@ -500,9 +553,9 @@ let insertBlockLocal ctx frontier (func : S.functionDef) =
                     (binding :: bindings, next, M.add id typ types))
                   dead ([], next, types)
               in
-              ( operations @ captureBindings @ reuseBindings
+              ( operations @ captureBindings @ reuseBindings @ loopRetains
                 @ ((id, operation) :: resultRetain)
-                @ List.rev releases,
+                @ loopReleases @ List.rev releases,
                 next,
                 types,
                 Set.union deferred deferredHere ))

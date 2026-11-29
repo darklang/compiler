@@ -169,8 +169,9 @@ let rec leadingRetainedParams paramIds = function
 (*
    Transfer the owned replacement record into the next loop iteration. RC
    insertion marks this shape by retaining the initial parameter and releasing
-   the previous parameter before the call. The post-call release belongs to the
-   ordinary recursive frame; a loop instead adopts that argument's ownership.
+   the previous parameter before the call (or passing the parameter itself).
+   The post-call release belongs to the ordinary recursive frame; a loop
+   instead adopts that argument's ownership.
 *)
 let tryTransferOwnedSelfTailArgument aliasRoots ownedParams releasedTemps
     typedParams callTempId tailCall remainingBody =
@@ -207,9 +208,16 @@ let tryTransferOwnedSelfTailArgument aliasRoots ownedParams releasedTemps
                          (canonicalTempId aliasRoots argTemp)
                          cleanupRootSet
                        && TS.mem param.id ownedParams
-                       && TS.mem
-                            (canonicalTempId aliasRoots param.id)
-                            releasedTemps ->
+                       && (TS.mem
+                             (canonicalTempId aliasRoots param.id)
+                             releasedTemps
+                          (* A list parameter passed back in its own
+                             position simply stays the loop's state. *)
+                          || (match param.typ with
+                               | AST.TList _ -> true
+                               | _ -> false)
+                             && canonicalTempId aliasRoots argTemp
+                                = canonicalTempId aliasRoots param.id) ->
                     (param.id, canonicalTempId aliasRoots argTemp) :: matches
                 | _ -> matches)
               (matchingOwnedParams paramsRest argsRest)

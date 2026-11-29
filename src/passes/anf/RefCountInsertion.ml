@@ -96,9 +96,10 @@ let verifyOwnershipContracts ctx
   verifyCalls "<main>" main
 
 (*
-   Reuse the pre-SSA proof for dictionary frontier loop state.
+   Reuse the pre-SSA proof for dictionary and list frontier loop state, so a
+   traversal that replaces its list each iteration stays a loop.
 *)
-let ownedDictionaryFrontierParams (func : A.functionDef) =
+let ownedFrontierParams (func : A.functionDef) =
   let candidates =
     List.filter_map
       (fun (index, parameter) ->
@@ -114,7 +115,9 @@ let ownedDictionaryFrontierParams (func : A.functionDef) =
     not
       (List.exists
          (fun (_, param) ->
-           match param.A.typ with AST.TDict _ -> true | _ -> false)
+           match param.A.typ with
+           | AST.TDict _ | AST.TList _ -> true
+           | _ -> false)
          candidates)
   then Set.empty
   else

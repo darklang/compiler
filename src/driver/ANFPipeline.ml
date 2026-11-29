@@ -356,7 +356,7 @@ let buildAnf verbosity (options : compilerOptions) elapsed
         | None -> frontiers
         | Some func ->
             FunctionIdMap.add id
-              (RefCountInsertion.ownedDictionaryFrontierParams func)
+              (RefCountInsertion.ownedFrontierParams func)
               frontiers)
       ids FunctionIdMap.empty
   in
