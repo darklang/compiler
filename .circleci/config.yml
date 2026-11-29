@@ -13,9 +13,32 @@ jobs:
     resource_class: large
     steps:
       - checkout
+      # The image is cached under a hash of its build context. The month in the
+      # key picks up new base images behind the floating tags.
+      - run:
+          name: Hash the devcontainer image inputs
+          command: |
+            date +%Y-%m > /tmp/image-inputs
+            sed -n 's/^!//p' .dockerignore | grep -v '/$' | sed 's|/\*\*$||' |
+              xargs git ls-files -s -- .dockerignore >> /tmp/image-inputs
+            cat /tmp/image-inputs
+      - restore_cache:
+          keys:
+            - devcontainer-v1-{{ checksum "/tmp/image-inputs" }}
       - run:
           name: Build devcontainer image
-          command: docker build -t dark-compiler-ci .
+          command: |
+            if [ -f /tmp/image/dark-compiler-ci.tar.zst ]; then
+              zstd -dc /tmp/image/dark-compiler-ci.tar.zst | docker load
+            else
+              docker build -t dark-compiler-ci .
+              mkdir -p /tmp/image
+              docker save dark-compiler-ci | zstd -T0 -3 -q > /tmp/image/dark-compiler-ci.tar.zst
+            fi
+      - save_cache:
+          key: devcontainer-v1-{{ checksum "/tmp/image-inputs" }}
+          paths:
+            - /tmp/image
       - run:
           name: Start container
           command: |
