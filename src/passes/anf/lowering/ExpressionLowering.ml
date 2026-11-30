@@ -160,6 +160,24 @@ let destructionInert sums typeNames inert expr env registry variants functions
     (ExtractListRegions.evidence registry variants typeNames sums)
     inert infer expr
 
+(* Whether the rest of a scope binds another branching value, so that copying
+   it into each branch would multiply again. *)
+let rec bindsBranchingValue = function
+  | C.Let (_, value, body) ->
+      (match value with
+        | C.If _ | C.Match _ | C.BinOp ((AST.And | AST.Or), _, _) -> true
+        | _ -> bindsBranchingValue value)
+      || bindsBranchingValue body
+  | C.Sequence (first, rest) ->
+      bindsBranchingValue first || bindsBranchingValue rest
+  | C.If (_, yes, no) -> bindsBranchingValue yes || bindsBranchingValue no
+  | C.Match (_, cases) ->
+      List.exists
+        (fun (case : C.matchCase) -> bindsBranchingValue case.C.body)
+        (NonEmptyList.toList cases)
+  | C.ReturnScope (_, _, body) -> bindsBranchingValue body
+  | _ -> false
+
 let lowerExpression (toANFCore : LoweringCallbacks.expressionLowerer)
     (toAtomCore : LoweringCallbacks.atomLowerer)
     (toANFBoundAtomCore : LoweringCallbacks.boundAtomLowerer) functionIds sums
@@ -348,15 +366,18 @@ let lowerExpression (toANFCore : LoweringCallbacks.expressionLowerer)
         match atom value gen with
         | Ok (value, bindings, gen) -> compileContinuation value bindings gen
         | Error _ ->
-            (* A branching value joins before the body, so each `let` of an
-               `if`, `&&` or `match` adds a join instead of doubling the rest
-               of the function. One whose release can run user code keeps
-               the rest of the function in each branch, so it is released
-               last, as the interpreter does. *)
+            (* A branching value joins before the body when the body binds
+               another one, so a run of `let`s of an `if`, `&&` or `match`
+               adds a join each instead of doubling the rest of the function
+               each time. A single one keeps the rest in each branch, where
+               it optimizes per branch. One whose release can run user code
+               also keeps the rest of the function in each branch, so it is
+               released last, as the interpreter does. *)
             let* value, gen =
               if
-                destructionInert sums typeNames inert value env registry
-                  variants functions names modules
+                bindsBranchingValue body
+                && destructionInert sums typeNames inert value env registry
+                     variants functions names modules
               then
                 let* setup, joined, gen = bound value gen in
                 Ok (K.bindReturns setup (fun _ -> A.Return joined), gen)
