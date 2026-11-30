@@ -22,8 +22,6 @@ end
 let foldBlocks f initial map =
   LIR.LabelMap.fold (fun key value acc -> f acc key value) map initial
 
-let defaultValue value option = Option.value option ~default:value
-
 let kindName = function
   | MemoryModel.GenericHeap -> "GenericHeap"
   | MemoryModel.TaggedList -> "TaggedList"
@@ -218,18 +216,6 @@ let translateProgram (LIR.Program (functions, variantRegistry, recordRegistry))
     | MemoryModel.RecursiveRelease _ ->
         Map.empty
   in
-  let listDecHelperLabelsInType sourceType =
-    sourceType
-    |> tryRcReleasePlanOfType recordRegistry sumShapeRegistry
-    |> Option.map listDecHelperLabelsInReleasePlan
-    |> defaultValue Set.empty
-  in
-  let plannedListDecHelpersInType sourceType =
-    sourceType
-    |> tryRcReleasePlanOfType recordRegistry sumShapeRegistry
-    |> Option.map plannedListDecHelpersInReleasePlan
-    |> defaultValue Map.empty
-  in
   let rec plannedDictDecHelpersInReleasePlan
       (releasePlan : MemoryModel.rcReleasePlan) :
       MemoryModel.rcReleasePlan StringOrder.Map.t =
@@ -275,12 +261,6 @@ let translateProgram (LIR.Program (functions, variantRegistry, recordRegistry))
     | MemoryModel.RecursiveRelease _ ->
         Map.empty
   in
-  let plannedDictDecHelpersInType sourceType =
-    sourceType
-    |> tryRcReleasePlanOfType recordRegistry sumShapeRegistry
-    |> Option.map plannedDictDecHelpersInReleasePlan
-    |> defaultValue Map.empty
-  in
   let rec dictDecHelperLabelsInReleasePlan
       (releasePlan : MemoryModel.rcReleasePlan) : StringOrder.Set.t =
     let labelsInFieldReleases fieldReleases =
@@ -311,12 +291,6 @@ let translateProgram (LIR.Program (functions, variantRegistry, recordRegistry))
     | MemoryModel.NoReleasePlan | MemoryModel.DynamicBufferRelease _
     | MemoryModel.RecursiveRelease _ ->
         Set.empty
-  in
-  let dictDecHelperLabelsInType sourceType =
-    sourceType
-    |> tryRcReleasePlanOfType recordRegistry sumShapeRegistry
-    |> Option.map dictDecHelperLabelsInReleasePlan
-    |> defaultValue Set.empty
   in
   let emptyRcHelperRequirements =
     {
@@ -434,6 +408,31 @@ let translateProgram (LIR.Program (functions, variantRegistry, recordRegistry))
         | None -> requirements)
     | _ -> requirements
   in
+  (* Decrements of one value type share their requirements; walk each
+     release plan once rather than at every decrement. *)
+  let collectOnce (seen, requirements) instr =
+    match instr with
+    | LIR.RefCountDec (_, _, kind, metadata) ->
+        let key =
+          (match kind with
+            | LIR.GenericHeap -> "generic:"
+            | LIR.StreamHeap -> "stream:"
+            | LIR.TaggedList -> "list:"
+            | LIR.DictHeap -> "dict:"
+            | LIR.ClosureHeap -> "closure:")
+          ^
+          match metadata with
+          | Some { MemoryModel.releasePlanCacheKey = Some key; _ } -> "t" ^ key
+          | Some { MemoryModel.releasePlan = Some plan; _ } ->
+              ReleasePlanFingerprint.rcReleasePlanFingerprint plan
+          | _ -> "none"
+        in
+        if Set.contains key seen then (seen, requirements)
+        else
+          ( Set.add key seen,
+            collectRcHelperRequirementsFromInstr requirements instr )
+    | _ -> (seen, collectRcHelperRequirementsFromInstr requirements instr)
+  in
   (* A recursive type's release helper expands the type's own plan, which
      can reach list, dict and other recursive types' helpers that no
      instruction names. Close over those types and collect their helpers. *)
@@ -464,10 +463,10 @@ let translateProgram (LIR.Program (functions, variantRegistry, recordRegistry))
            |> foldBlocks
                 (fun blockRequirements _ (block : LIR.basicBlock) ->
                   block.LIR.instrs
-                  |> List.fold_left collectRcHelperRequirementsFromInstr
-                       blockRequirements)
+                  |> List.fold_left collectOnce blockRequirements)
                 functionRequirements)
-         emptyRcHelperRequirements
+         (Set.empty, emptyRcHelperRequirements)
+    |> snd
     |> MemoryPlanning.SemanticTypeSet.fold
          (fun sourceType requirements ->
            collectNestedReleasePlanRequirements
@@ -475,32 +474,31 @@ let translateProgram (LIR.Program (functions, variantRegistry, recordRegistry))
              requirements)
          recursiveReleaseTypes
   in
+  (* Many closures capture the same types; derive each plan once. *)
+  let closureCapturePlans =
+    closureCaptureTypes |> Map.toList |> List.concat_map snd
+    |> MemoryPlanning.SemanticTypeSet.of_list
+    |> MemoryPlanning.SemanticTypeSet.elements
+    |> List.filter_map (tryRcReleasePlanOfType recordRegistry sumShapeRegistry)
+  in
   let closureCaptureListDecHelperLabels =
-    closureCaptureTypes |> Map.toList
-    |> List.map (fun (_, captureTypes) ->
-        captureTypes |> List.map listDecHelperLabelsInType |> unionLabelSets)
+    closureCapturePlans
+    |> List.map listDecHelperLabelsInReleasePlan
     |> unionLabelSets
   in
   let closureCapturePlannedListDecHelpers =
-    closureCaptureTypes |> Map.toList
-    |> List.map (fun (_, captureTypes) ->
-        captureTypes
-        |> List.map plannedListDecHelpersInType
-        |> unionPlannedListDecHelperMaps)
+    closureCapturePlans
+    |> List.map plannedListDecHelpersInReleasePlan
     |> unionPlannedListDecHelperMaps
   in
   let closureCapturePlannedDictDecHelpers =
-    closureCaptureTypes |> Map.toList
-    |> List.map (fun (_, captureTypes) ->
-        captureTypes
-        |> List.map plannedDictDecHelpersInType
-        |> unionPlannedDictDecHelperMaps)
+    closureCapturePlans
+    |> List.map plannedDictDecHelpersInReleasePlan
     |> unionPlannedDictDecHelperMaps
   in
   let closureCaptureDictDecHelperLabels =
-    closureCaptureTypes |> Map.toList
-    |> List.map (fun (_, captureTypes) ->
-        captureTypes |> List.map dictDecHelperLabelsInType |> unionLabelSets)
+    closureCapturePlans
+    |> List.map dictDecHelperLabelsInReleasePlan
     |> unionLabelSets
   in
   let neededListDecHelperLabels =
@@ -749,6 +747,16 @@ let translateProgram (LIR.Program (functions, variantRegistry, recordRegistry))
          (generateRecursiveNominalRefCountDecHelper enableLeakCheck
             recordRegistry sumShapeRegistry)
   in
+  let freeHelpers =
+    freeHelpersInFunctions functions
+      (if emitClosureRcDecHelper then closureCapturePlans else [])
+      (recursiveReleaseTypes |> MemoryPlanning.SemanticTypeSet.elements
+      |> List.map recursiveReleasePlan)
+    |> StringOrder.Map.bindings
+    |> List.concat_map (fun (label, (payloadSize, releasePlan)) ->
+        generateFreeHelper enableLeakCheck recordRegistry sumShapeRegistry label
+          payloadSize releasePlan)
+  in
   let rec translateFuncs acc remaining =
     match remaining with
     | [] -> Ok (List.rev acc |> List.concat)
@@ -951,7 +959,7 @@ let translateProgram (LIR.Program (functions, variantRegistry, recordRegistry))
       @ dictDecTupleStringListDictValueHelper
       @ dictDecDynamicKeyTupleStringListDictValueHelper
       @ dictDecSumStringValueHelper @ closureIncHelper @ closureDecHelper
-      @ streamDecHelper @ recursiveNominalRcDecHelpers
+      @ streamDecHelper @ recursiveNominalRcDecHelpers @ freeHelpers
       @ generateCliArgvHelper ()
       @ generateCliEnvironmentPackedHelper enableLeakCheck
       @ (if needsCliGetEnvHelper then generateCliGetEnvHelper enableLeakCheck
