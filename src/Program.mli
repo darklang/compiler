@@ -52,6 +52,7 @@ type cliOptions = {
   packageServer : string option;
   cacheDir : string option;
   readsPath : string option;
+  notePath : string option;
   entry : string option;
   allowInternal : bool;
   disableFreeList : bool;
