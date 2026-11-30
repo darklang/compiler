@@ -203,7 +203,7 @@ let generateClosureRefCountDecHelper enableLeakCheck recordRegistry
              ( MemoryModel.FixedBlockPayloadRelease _
              | MemoryModel.BoxedSumPayloadRelease _ ) ) as releasePlan) ->
         let release =
-          genRefCountDecGenericWithPlan helperCtx X.R9 payloadSize
+          genRefCountDecGenericOutlined helperCtx X.R9 payloadSize
             (Some releasePlan)
         in
         [ X.MOV_load (X.R9, X.RAX, Int32.of_int fieldOffset); X.PUSH X.RAX ]

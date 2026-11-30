@@ -217,7 +217,8 @@ let makeCase pattern body =
 (* A type merged into another of the same content is an alias of it. *)
 let rec owned (env : env) name =
   match M.find_opt name env.aliases with
-  | Some (_, (AST.TRecord (target, _) | AST.TSum (target, _))) when target <> name ->
+  | Some (_, (AST.TRecord (target, _) | AST.TSum (target, _)))
+    when target <> name ->
       owned env target
   | _ -> name
 [@@warning "-4"]
@@ -337,7 +338,8 @@ let rec typeReference (env : env) typ =
     in
     let fqNameType =
       AST.TSum
-        (owned env "Darklang.LanguageTools.RuntimeTypes.FQTypeName.FQTypeName", [])
+        ( owned env "Darklang.LanguageTools.RuntimeTypes.FQTypeName.FQTypeName",
+          [] )
     in
     let fqName =
       constructor env
@@ -404,9 +406,7 @@ let rec typeReference (env : env) typ =
   | AST.TRecord (name, args) | AST.TSum (name, args) -> custom name args
   | AST.TVar name | AST.TInferenceVar (name, _) ->
       unary "TVariable" (StringLiteral name)
-  | AST.TTuple []
-  | AST.TTuple [ _ ]
-  | AST.TInternalRawPtr | AST.TNever ->
+  | AST.TTuple [] | AST.TTuple [ _ ] | AST.TInternalRawPtr | AST.TNever ->
       unary "TVariable" (StringLiteral (CheckingDiagnostics.typeToString typ))
 
 let cantMatch (env : env) typ raw path =
@@ -523,8 +523,7 @@ let optionValue (env : env) inner caseName values =
             typeArgs = checkedTypeArgs [ inner ];
           },
           values )
-  | None ->
-      Crash.crash ("JSON constructor was not interned: Option." ^ caseName)
+  | None -> Crash.crash ("JSON constructor was not interned: Option." ^ caseName)
 
 let somePattern (env : env) valueId =
   constructorPattern env optionTypeName "Some" [ PVariable valueId ]
@@ -925,8 +924,7 @@ and serializeBody (env : env) typ value writer (state : state) =
                   resolveJsonType env (applySubstitution subst fieldType)
                 in
                 let named written writer =
-                  writerFieldName env
-                    (separated written writer)
+                  writerFieldName env (separated written writer)
                     (StringLiteral fieldName)
                 in
                 let fieldId, symbols =
@@ -990,8 +988,7 @@ and serializeBody (env : env) typ value writer (state : state) =
                             matchExpr
                               ( field,
                                 [
-                                  makeCase (nonePattern env)
-                                    (BoolLiteral false);
+                                  makeCase (nonePattern env) (BoolLiteral false);
                                   makeCase PWildcard (BoolLiteral true);
                                 ] )
                           in
@@ -1531,9 +1528,17 @@ and decodeEnumCase (env : env) typ typeName subst source path caseRaw
         Printf.sprintf "__enum_value_%d_%d" variant.Types.tag index)
       fieldTypes
   in
+  let restNames =
+    List.mapi
+      (fun index _ ->
+        Printf.sprintf "__enum_rest_%d_%d" variant.Types.tag index)
+      fieldTypes
+  in
   let extraName = Printf.sprintf "__enum_extra_%d" variant.Types.tag in
   let bindings, state =
-    freshBindings (rawNames @ valueNames @ [ extraName; "__enum_args" ]) state
+    freshBindings
+      (rawNames @ valueNames @ restNames @ [ extraName; "__enum_args" ])
+      state
   in
   let decodedItems count =
     List.take count fieldTypes
@@ -1572,41 +1577,17 @@ and decodeEnumCase (env : env) typ typeName subst source path caseRaw
           ("JSON enum constructor was not interned: " ^ typeName ^ "."
          ^ variant.Types.name)
   in
-  let* exactBody, exactState =
-    sequenceDecoded env source
-      (decodedItems (List.length fieldTypes))
-      (fun _ -> constructed)
-      state
+  let missing index =
+    error env
+      (constructor env "Darklang.Stdlib.Json.ParseError.ParseError"
+         "EnumMissingField"
+         (tuplePayload
+            [
+              typeReference env (List.nth fieldTypes index);
+              BigIntLiteral (Z.of_int index);
+              casePath;
+            ]))
   in
-  let rec missingCases count current acc =
-    if count >= List.length fieldTypes then Ok (List.rev acc, current)
-    else
-      let missing =
-        error env
-          (constructor env "Darklang.Stdlib.Json.ParseError.ParseError"
-             "EnumMissingField"
-             (tuplePayload
-                [
-                  typeReference env (List.nth fieldTypes count);
-                  BigIntLiteral (Z.of_int count);
-                  casePath;
-                ]))
-      in
-      let* body, next =
-        sequenceDecoded env source (decodedItems count)
-          (fun _ -> missing)
-          current
-      in
-      missingCases (count + 1) next
-        (makeCase
-           (PList
-              (List.map
-                 (fun name -> patternLocal name bindings)
-                 (List.take count rawNames)))
-           body
-        :: acc)
-  in
-  let* missing, missingState = missingCases 0 exactState [] in
   let extraPath =
     listPush env pathPartType casePath
       (constructor env "Darklang.Stdlib.Json.ParseError.JsonPath.Part.Part"
@@ -1620,27 +1601,48 @@ and decodeEnumCase (env : env) typ typeName subst source path caseRaw
          (tuplePayload
             [ rawSource env source (local extraName bindings); extraPath ]))
   in
-  let* extraBody, finalState =
-    sequenceDecoded env source
+  (* One pass over the arguments: decode each in order, report the first
+     missing one, then any extra one. Each argument is decoded once. *)
+  let rec chain index items rest current =
+    match items with
+    | [] ->
+        Ok
+          ( matchExpr
+              ( rest,
+                [
+                  makeCase (PList []) constructed;
+                  makeCase
+                    (PListCons ([ patternLocal extraName bindings ], PWildcard))
+                    extra;
+                ] ),
+            current )
+    | (fieldType, view, itemPath, valueId) :: remaining ->
+        let restName = List.nth restNames index in
+        let* decoded, next =
+          decodeCall env fieldType source view itemPath current
+        in
+        let errorId, next = freshBinding "__decode_error" next in
+        let* tail, final =
+          chain (index + 1) remaining (local restName bindings) next
+        in
+        Ok
+          ( matchExpr
+              ( rest,
+                [
+                  makeCase (PList []) (missing index);
+                  makeCase
+                    (PListCons
+                       ( [ patternLocal (List.nth rawNames index) bindings ],
+                         patternLocal restName bindings ))
+                    (matchExpr (decoded, resultCases env valueId tail errorId));
+                ] ),
+            final )
+  in
+  let* arrayBody, finalState =
+    chain 0
       (decodedItems (List.length fieldTypes))
-      (fun _ -> extra)
-      missingState
-  in
-  let exact =
-    makeCase
-      (PList (List.map (fun name -> patternLocal name bindings) rawNames))
-      exactBody
-  in
-  let extraPattern =
-    PListCons
-      ( List.map (fun name -> patternLocal name bindings) rawNames
-        @ [ patternLocal extraName bindings ],
-        PWildcard )
-  in
-  let arrayBody =
-    matchExpr
-      ( local "__enum_args" bindings,
-        missing @ [ exact; makeCase extraPattern extraBody ] )
+      (local "__enum_args" bindings)
+      state
   in
   let body =
     matchExpr
@@ -1771,7 +1773,7 @@ and decodeBody (env : env) typ source view path (state : state) =
                       (recordLiteral env typeName typeArgs
                          (List.rev decodedFields)),
                     current )
-            | (fieldName, fieldType) :: rest ->
+            | (fieldName, fieldType) :: rest -> (
                 let concrete =
                   resolveJsonType env (applySubstitution subst fieldType)
                 in
@@ -1837,7 +1839,8 @@ and decodeBody (env : env) typ source view path (state : state) =
                     ( matches,
                       [
                         makeCase (nonePattern env) missing;
-                        makeCase (somePattern env fieldRawId)
+                        makeCase
+                          (somePattern env fieldRawId)
                           (If
                              ( call env "Darklang.Stdlib.Json.__viewIsDuplicate"
                                  [ Local fieldRawId ],
@@ -1855,7 +1858,7 @@ and decodeBody (env : env) typ source view path (state : state) =
                         finalState
                     in
                     Ok (continue field, finalState)
-                | None -> Ok (lookup missing (continue decoded), finalState)
+                | None -> Ok (lookup missing (continue decoded), finalState))
           in
           let* decoded, nextState = build fields state [] in
           Ok
@@ -1925,8 +1928,7 @@ and decodeTaggedSum (env : env) typ typeName typeArgs source view path
   let failure = cantMatch env typ (rawSource env source view) path in
   match M.find_opt typeName env.sums with
   | None ->
-      Error
-        ("Unsupported type in JSON: " ^ CheckingDiagnostics.typeToString typ)
+      Error ("Unsupported type in JSON: " ^ CheckingDiagnostics.typeToString typ)
   | Some sumInfo ->
       let* subst = substitution sumInfo.Types.typeParams typeArgs in
       let caseNameId, state = freshBinding "__case_name" state in
@@ -1954,20 +1956,17 @@ and decodeTaggedSum (env : env) typ typeName typeArgs source view path
         error env
           (constructor env "Darklang.Stdlib.Json.ParseError.ParseError"
              "EnumInvalidCasename"
-             (tuplePayload
-                [ typeReference env typ; Local caseNameId; path ]))
+             (tuplePayload [ typeReference env typ; Local caseNameId; path ]))
       in
       let oneField =
         matchExpr
-          ( Local caseNameId,
-            caseMatches @ [ makeCase PWildcard invalidCase ] )
+          (Local caseNameId, caseMatches @ [ makeCase PWildcard invalidCase ])
       in
       let tooMany =
         error env
           (constructor env "Darklang.Stdlib.Json.ParseError.ParseError"
              "EnumTooManyCases"
-             (tuplePayload
-                [ typeReference env typ; Local caseNamesId; path ]))
+             (tuplePayload [ typeReference env typ; Local caseNamesId; path ]))
       in
       let checkedOneField = oneField in
       let objectBody =
@@ -1976,19 +1975,17 @@ and decodeTaggedSum (env : env) typ typeName typeArgs source view path
             [
               makeCase
                 (constructorPattern env
-                   "Darklang.Stdlib.Json.__InternalEnumObject"
-                   "EnumNoFields" [])
+                   "Darklang.Stdlib.Json.__InternalEnumObject" "EnumNoFields" [])
                 failure;
               makeCase
                 (constructorPattern env
-                   "Darklang.Stdlib.Json.__InternalEnumObject"
-                   "EnumOneField"
+                   "Darklang.Stdlib.Json.__InternalEnumObject" "EnumOneField"
                    [ PVariable caseNameId; PVariable caseRawId ])
                 checkedOneField;
               makeCase
                 (constructorPattern env
-                   "Darklang.Stdlib.Json.__InternalEnumObject"
-                   "EnumManyFields" [ PVariable caseNamesId ])
+                   "Darklang.Stdlib.Json.__InternalEnumObject" "EnumManyFields"
+                   [ PVariable caseNamesId ])
                 tooMany;
               makeCase PWildcard failure;
             ] )
@@ -2050,8 +2047,7 @@ and decodeOptionField (env : env) typ source view path (state : state) =
     else Ok (ok env (optionValue env inner "None" []), state)
   in
   Ok
-    ( If
-        (call env "Darklang.Stdlib.Json.__isNull" [ source; view ], null, some),
+    ( If (call env "Darklang.Stdlib.Json.__isNull" [ source; view ], null, some),
       state )
 
 let rec mapExpr rewrite symbols expr =
@@ -2222,8 +2218,8 @@ let checkedSerializeAsSerialize program =
             in
             ( Call
                 ( okId,
-                  N.singleton
-                    (TypeApp (List.assoc id pairs, typeArgs, values)) ),
+                  N.singleton (TypeApp (List.assoc id pairs, typeArgs, values))
+                ),
               current )
         | _ -> (expr, current)
       in
@@ -2579,8 +2575,8 @@ let rewriteProgramWithSession (session : planningSession option)
                         Let
                           ( LPVariable valueId,
                             value,
-                            ReturnScope
-                              (target, checkedType writerType, written) ) ),
+                            ReturnScope (target, checkedType writerType, written)
+                          ) ),
                     symbols3 )
               | _ -> Crash.crash "Json.serializeWith takes options and a value")
           | TypeApp (id, [ typ ], values) when Some id = parseId ->

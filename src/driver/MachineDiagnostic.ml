@@ -358,6 +358,10 @@ let x64Instr (value : X86_64.instr) =
   | X86_64.SUB_reg (v0, v1) -> union "Instr" "SUB_reg" [ x64Reg v0; x64Reg v1 ]
   | X86_64.SUB_load (v0, v1, v2) ->
       union "Instr" "SUB_load" [ x64Reg v0; x64Reg v1; int32 v2 ]
+  | X86_64.ADD_mem_imm (v0, v1, v2) ->
+      union "Instr" "ADD_mem_imm" [ x64Reg v0; int32 v1; int32 v2 ]
+  | X86_64.SUB_mem_imm (v0, v1, v2) ->
+      union "Instr" "SUB_mem_imm" [ x64Reg v0; int32 v1; int32 v2 ]
   | X86_64.IMUL_reg (v0, v1) ->
       union "Instr" "IMUL_reg" [ x64Reg v0; x64Reg v1 ]
   | X86_64.IMUL_imm (v0, v1, v2) ->

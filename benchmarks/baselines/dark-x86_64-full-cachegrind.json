@@ -10,127 +10,127 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "4635e1340878d76e8625ddea643585651f10892e3c57fcb7c05ce159852ac545",
-  "generated_at": "2026-11-30T01:00:12+00:00",
+  "generated_at": "2026-11-30T09:05:39+00:00",
   "compiler": {
-    "commit": "b6806394a55ae4a5a9aba91f36efb221a95f5267",
-    "subject": "Int64.fromFloat64 converts in one step"
+    "commit": "6c387d1a53332c74583f2c16a88d80f79bace1d0",
+    "subject": "JSON enum decoding reads each argument once"
   },
   "benchmarks": [
     {
       "name": "ackermann",
-      "instructions": 184177947
+      "instructions": 184177777
     },
     {
       "name": "binary_trees",
-      "instructions": 12916489
+      "instructions": 12916307
     },
     {
       "name": "collatz",
-      "instructions": 185400967
+      "instructions": 185400882
     },
     {
       "name": "edigits",
-      "instructions": 57002284
+      "instructions": 56955314
     },
     {
       "name": "factorial",
-      "instructions": 63641
+      "instructions": 63471
     },
     {
       "name": "fannkuch",
-      "instructions": 208101950
+      "instructions": 208086745
     },
     {
       "name": "fasta",
-      "instructions": 10393063
+      "instructions": 8923660
     },
     {
       "name": "fft",
-      "instructions": 2919379
+      "instructions": 2846191
     },
     {
       "name": "fib",
-      "instructions": 9856214
+      "instructions": 9856129
     },
     {
       "name": "huffman",
-      "instructions": 170827042
+      "instructions": 169706100
     },
     {
       "name": "leibniz",
-      "instructions": 43009452
+      "instructions": 43009364
     },
     {
       "name": "mandelbrot",
-      "instructions": 21677332
+      "instructions": 21677162
     },
     {
       "name": "matmul",
-      "instructions": 75289870
+      "instructions": 75169500
     },
     {
       "name": "merkletrees",
-      "instructions": 3775077
+      "instructions": 3774907
     },
     {
       "name": "myers_diff",
-      "instructions": 5557876
+      "instructions": 5535131
     },
     {
       "name": "nbody",
-      "instructions": 11878455
+      "instructions": 11698198
     },
     {
       "name": "nqueen",
-      "instructions": 10714414
+      "instructions": 10714329
     },
     {
       "name": "nsieve",
-      "instructions": 510025768
+      "instructions": 510025598
     },
     {
       "name": "pisum",
-      "instructions": 1511947
+      "instructions": 1511774
     },
     {
       "name": "primes",
-      "instructions": 3922032
+      "instructions": 3906950
     },
     {
       "name": "quicksort",
-      "instructions": 219082418
+      "instructions": 219082248
     },
     {
       "name": "raytracer",
-      "instructions": 54613711
+      "instructions": 51922134
     },
     {
       "name": "regex_lite",
-      "instructions": 1009409
+      "instructions": 1005078
     },
     {
       "name": "spectral_norm",
-      "instructions": 259495513
+      "instructions": 259495337
     },
     {
       "name": "string_equality",
-      "instructions": 1496200
+      "instructions": 1496030
     },
     {
       "name": "sum_to_n",
-      "instructions": 61493
+      "instructions": 61323
     },
     {
       "name": "tak",
-      "instructions": 56734357
+      "instructions": 56734017
     },
     {
       "name": "tinytemplate",
-      "instructions": 76389624
+      "instructions": 76192633
     },
     {
       "name": "warden",
-      "instructions": 904208
+      "instructions": 902079
     }
   ]
 }
