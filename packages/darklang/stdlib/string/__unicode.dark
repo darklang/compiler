@@ -436,6 +436,14 @@ let __hasFollowingCased(value: String, index: Int64): Bool =
             else if Stdlib.String.__Unicode.__Data.isCaseIgnorable(codepoint) then Stdlib.String.__Unicode.__hasFollowingCased(value, index + width)
             else false
 
+let __isAsciiLetter(codepoint: Int64): Bool =
+    (codepoint >= 65 && codepoint <= 90) || (codepoint >= 97 && codepoint <= 122)
+
+let __mapCaseAscii(codepoint: Int64, uppercase: Bool): Int64 =
+    if uppercase && codepoint >= 97 && codepoint <= 122 then codepoint - 32
+    else if Stdlib.Bool.not(uppercase) && codepoint >= 65 && codepoint <= 90 then codepoint + 32
+    else codepoint
+
 let __mapCaseUtf8(value: String, index: Int64, uppercase: Bool, full: Bool, previousCased: Bool, acc: List<Int64>): List<Int64> =
     if index == Stdlib.String.__byteLength(value) then Stdlib.List.reverse(acc)
     else
@@ -445,12 +453,19 @@ let __mapCaseUtf8(value: String, index: Int64, uppercase: Bool, full: Bool, prev
             let codepoint = Stdlib.Tuple2.first(decoded) in
             let width = Stdlib.Tuple2.second(decoded) in
             let mapped =
-                if Stdlib.Bool.not(uppercase) && codepoint == 931 && previousCased && Stdlib.Bool.not(Stdlib.String.__Unicode.__hasFollowingCased(value, index + width)) then [962]
+                if codepoint < 128 then [Stdlib.String.__Unicode.__mapCaseAscii(codepoint, uppercase)]
+                else if Stdlib.Bool.not(uppercase) && codepoint == 931 && previousCased && Stdlib.Bool.not(Stdlib.String.__Unicode.__hasFollowingCased(value, index + width)) then [962]
                 else if uppercase && full then Stdlib.String.__Unicode.uppercaseCodepointFull(codepoint)
                 else if uppercase then Stdlib.String.__Unicode.uppercaseCodepoint(codepoint)
                 else Stdlib.String.__Unicode.lowercaseCodepoint(codepoint) in
+            // only final sigma in lowercase reads previousCased; ASCII Case_Ignorable is ' . : ^ `
             let nextPreviousCased =
-                if Stdlib.String.__Unicode.__Data.isCased(codepoint) then true
+                if uppercase then false
+                else if codepoint < 128 then
+                    if Stdlib.String.__Unicode.__isAsciiLetter(codepoint) then true
+                    else if codepoint == 39 || codepoint == 46 || codepoint == 58 || codepoint == 94 || codepoint == 96 then previousCased
+                    else false
+                else if Stdlib.String.__Unicode.__Data.isCased(codepoint) then true
                 else if Stdlib.String.__Unicode.__Data.isCaseIgnorable(codepoint) then previousCased
                 else false in
             Stdlib.String.__Unicode.__mapCaseUtf8(value, index + width, uppercase, full, nextPreviousCased, Stdlib.List.concat(Stdlib.List.reverse(mapped), acc))
