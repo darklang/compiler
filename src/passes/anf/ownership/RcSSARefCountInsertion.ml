@@ -133,12 +133,21 @@ let definitions ?(alsoSelf = fun _ -> false) ctx frontier (func : S.functionDef)
         | _ -> found)
       operations []
   in
+  (* A value this call produced; an inlined `+` may reach the call through
+     copies and have no recorded type here. *)
+  let rec concatenated value =
+    match M.find_opt value operations with
+    | Some (A.Atom (A.Var source)) -> concatenated source
+    | Some (A.StringConcat _) -> true
+    | _ -> false
+  in
+  let fresh value = Set.mem value ownedOperations || concatenated value in
   let accumulates index =
     selfArguments <> []
     && List.for_all
          (fun args ->
            match List.nth_opt args index with
-           | Some (A.Var value) -> Set.mem value ownedOperations
+           | Some (A.Var value) -> fresh value
            | _ -> false)
          selfArguments
   in
