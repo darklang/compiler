@@ -428,11 +428,15 @@ let writeAt store p o v =
     else if p = scratch then [ X.ADD_reg (scratch, o) ]
     else [ X.MOV_reg (scratch, p); X.ADD_reg (scratch, o) ]
   in
-  if v = scratch then
+  if v <> scratch then address @ [ store (scratch, 0l, v) ]
+  else if p <> X.RCX && o <> X.RCX then
+    [ X.PUSH X.RCX; X.MOV_reg (X.RCX, scratch) ]
+    @ address
+    @ [ store (scratch, 0l, X.RCX); X.POP X.RCX ]
+  else
     [ X.PUSH X.RCX; X.PUSH scratch ]
     @ address
     @ [ X.POP X.RCX; store (scratch, 0l, X.RCX); X.POP X.RCX ]
-  else address @ [ store (scratch, 0l, v) ]
 
 let emitRawWriteWord (_ctx : funcCtx) ptr byteOffset value =
   Result.bind (resolveReg ptr) (fun p ->
