@@ -376,7 +376,7 @@ let ownedParams ctx frontier (func : S.functionDef) =
   (definitions (F.withTempTypes ctx func.S.freshValueTypes) frontier func)
     .ownedParams
 
-let insertBlockLocal ctx frontier selfTail (func : S.functionDef) =
+let insertBlockLocalOperations ctx frontier selfTail (func : S.functionDef) =
   let alsoSelf target =
     match selfTail with
     | OwningEntry borrowing -> target = borrowing
@@ -980,3 +980,44 @@ let insertBlockLocal ctx frontier selfTail (func : S.functionDef) =
       blocks
   in
   { func with S.blocks; freshValueTypes = types }
+
+(*
+   A Dict set whose input this function releases right after the call, with
+   nothing in between reading a value made before it, may update that Dict in
+   place where its count is 1 (see Stdlib.Dict.__setHelper).
+*)
+let markUniqueDictSets reg (func : S.functionDef) =
+  let isSet target =
+    named reg target (fun name ->
+        name = "Darklang.Stdlib.Dict.__setHelper"
+        || starts "Darklang.Stdlib.Dict.__setHelper_" name)
+  in
+  let rec releasedNext dict fresh = function
+    | (_, A.RefCountDec (A.Var released, _, _, _)) :: _ when released = dict -> true
+    | (id, operation) :: rest ->
+        Set.subset (ANFEffects.cexprTempUses operation) fresh
+        && releasedNext dict (Set.add id fresh) rest
+    | [] -> false
+  in
+  let rec mark = function
+    | (id, A.Call (target, args)) :: rest when isSet target -> (
+        match (args, List.rev args) with
+        | A.Var dict :: _, A.BoolLiteral false :: before
+          when releasedNext dict (Set.singleton id) rest ->
+            (id, A.Call (target, List.rev (A.BoolLiteral true :: before)))
+            :: mark rest
+        | _ -> (id, A.Call (target, args)) :: mark rest)
+    | operation :: rest -> operation :: mark rest
+    | [] -> []
+  in
+  {
+    func with
+    S.blocks =
+      S.LabelMap.map
+        (fun block -> { block with S.operations = mark block.S.operations })
+        func.S.blocks;
+  }
+
+let insertBlockLocal ctx frontier selfTail func =
+  markUniqueDictSets ctx.F.funcReg
+    (insertBlockLocalOperations ctx frontier selfTail func)
