@@ -29,7 +29,7 @@ open ARM64Operands
    X15 = 0
    X15 = -1
    Compare X0 with -1
-   Skip exit if not error (+3 instructions)
+   Skip past the exit svc if not error (+4 instructions)
    exit code = 1
    X0 now contains mmap result (valid address)
    X27 = free list heads base
@@ -58,7 +58,7 @@ let generateHeapInit (target : ARM64.targetConfig) =
       Symbolic.MOVZ (Symbolic.X15, 0, 0);
       Symbolic.MVN (Symbolic.X15, Symbolic.X15);
       Symbolic.CMP_reg (Symbolic.X0, Symbolic.X15);
-      Symbolic.B_cond (Symbolic.NE, 3);
+      Symbolic.B_cond (Symbolic.NE, 4);
       Symbolic.MOVZ (Symbolic.X0, 1, 0);
       Symbolic.MOVZ
         (syscalls.ARM64.syscallRegister, syscalls.ARM64.numbers.Platform.exit, 0);
