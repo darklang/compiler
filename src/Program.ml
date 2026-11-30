@@ -81,6 +81,7 @@ type batchReportItem = {
    Opt-in hosted package resolution. Ordinary compilation stays offline.
    Where the prepared stdlib and package answers are kept; none keeps nothing.
    Where each package server path the compile reads is appended.
+   A file whose bytes are embedded in the executable as its note.
    The hash of the package fn an executable calls.
    Compiler-owned sources may use private runtime and HAMT helpers.
    Optimization flags
@@ -102,6 +103,7 @@ type cliOptions = {
   packageServer : string option;
   cacheDir : string option;
   readsPath : string option;
+  notePath : string option;
   entry : string option;
   allowInternal : bool;
   disableFreeList : bool;
@@ -200,6 +202,7 @@ let defaultOptions : cliOptions =
     packageServer = None;
     cacheDir = None;
     readsPath = None;
+    notePath = None;
     entry = None;
     allowInternal = false;
     disableFreeList = false;
@@ -358,6 +361,11 @@ let parseArgs argv =
       else if Text.trim value = "" then Error "--reads requires a file"
       else resume rest { options with readsPath = Some value }
     in
+    let note value rest =
+      if Option.is_some options.notePath then Error "Note file specified multiple times"
+      else if Text.trim value = "" then Error "--note requires a file"
+      else resume rest { options with notePath = Some value }
+    in
     let entry value rest =
       if Option.is_some options.entry then Error "Entry specified multiple times"
       else
@@ -409,6 +417,10 @@ let parseArgs argv =
     | [ "--cache-dir" ] -> Error "Missing value for --cache-dir"
     | flag :: rest when String.starts_with ~prefix:"--cache-dir=" flag ->
         cacheDir (String.sub flag 12 (String.length flag - 12)) rest
+    | "--note" :: value :: rest -> note value rest
+    | [ "--note" ] -> Error "Missing value for --note"
+    | flag :: rest when String.starts_with ~prefix:"--note=" flag ->
+        note (String.sub flag 7 (String.length flag - 7)) rest
     | "--reads" :: value :: rest -> reads value rest
     | [ "--reads" ] -> Error "Missing value for --reads"
     | flag :: rest when String.starts_with ~prefix:"--reads=" flag ->
@@ -529,6 +541,7 @@ let validateOptions (options : cliOptions) =
     let* () = only "-e" (not options.isExpression) in
     let* () = only "--entry" (Option.is_none options.entry) in
     let* () = only "--reads" (Option.is_none options.readsPath) in
+    let* () = only "--note" (Option.is_none options.notePath) in
     let* () = only "-o" (Option.is_none options.outputFile) in
     if options.inputs = [] then
       Error "--check requires at least one package function or value name"
@@ -851,6 +864,17 @@ let compileWithStdlib stdlib source outputPath verbosity (options : cliOptions)
     Result.map_error
       (fun message -> "Compilation failed: " ^ message)
       report.CompilerOptions.result
+  in
+  let* binary =
+    match options.notePath with
+    | None -> Ok binary
+    | Some file ->
+        let* note =
+          try Ok (In_channel.with_open_bin file In_channel.input_all)
+          with Sys_error message -> Error ("Reading the note failed: " ^ message)
+        in
+        ExecutableNote.embed binary note
+        |> Result.map_error (fun message -> "Embedding the note failed: " ^ message)
   in
   let output =
     match report.CompilerOptions.target with
@@ -1362,6 +1386,8 @@ let usageLines =
     "  --cache-dir DIR        Keep the prepared stdlib and package answers in DIR";
     "                         (without it, nothing is kept between runs)";
     "  --reads FILE           Append each package server path read to FILE, one per line";
+    "  --note FILE            Embed FILE's bytes in the executable: an ELF note";
+    "                         (Darklang, type 1) or a Mach-O __TEXT,__darklang section";
     "  --target TARGET        Compile for linux-x86_64 instead of the host";
     "  -o, --output FILE      Output file (default: dark.out)";
     "  --emit-result          Print a file's final expression result when executed";
