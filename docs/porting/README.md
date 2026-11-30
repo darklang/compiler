@@ -1,15 +1,17 @@
 # Understanding the compiler port
 
 The [current status](generated/ledger.md) counts declarations and tests directly
-from the complete imported interpreter corpus in [`upstream/`](../../upstream/).
+from the complete imported interpreter corpus in `upstream/`.
 Every `.dark` file under interpreter `packages/` and
 `backend/testfiles/execution/` is included at the revision in
 [`sources.yaml`](../../porting/sources.yaml).
 
-`upstream/` is byte-identical to darklang/dark at that revision. After `./build`,
-`scripts/repin-upstream REVISION` re-pins it: it syncs the files, moves and drops
-annotation rows, blocks or xfails what no longer compiles or passes, and lists
-the items that ran before and don't now. Compiler decisions
+`upstream/` isn't committed. `./build` runs `scripts/fetch-upstream`, which puts
+darklang/dark's `packages/` at that revision there, byte for byte, from a fetch
+cache in `~/.cache/darkc/dark`. After `./build`, `scripts/repin-upstream REVISION`
+re-pins it: it moves the pin, syncs the files, moves and drops annotation rows,
+blocks or xfails what no longer compiles or passes, and lists the items that ran
+before and don't now. Compiler decisions
 live in [`upstream-annotations.tsv`](../../porting/upstream-annotations.tsv), one
 line per item: the path below `upstream/`, the item's qualified name and the
 decision, separated by tabs. Assertions and top-level expressions are named by
