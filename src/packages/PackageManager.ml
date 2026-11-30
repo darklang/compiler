@@ -3,7 +3,11 @@
    package-manager HTTP API and renders them as compiler package source units. *)
 [@@@warning "-4-30"]
 
-type config = { server : string; cachePath : string option }
+type config = {
+  server : string;
+  cachePath : string option;
+  readsPath : string option;
+}
 type resolvedSource = { name : string; source : string }
 
 type itemKind =
@@ -78,13 +82,15 @@ let parse source =
   json
 
 (* Package answers persist in [cacheDirectory]/packages.sqlite3; with no
-   directory they last only as long as the process. *)
-let config ~server ~cacheDirectory =
+   directory they last only as long as the process. [readsPath] is appended
+   every server path the compile reads, cached or not. *)
+let config ?readsPath ~server ~cacheDirectory () =
   {
     server;
     cachePath =
       Option.map (fun directory -> Filename.concat directory "packages.sqlite3")
         cacheDirectory;
+    readsPath;
   }
 
 let kindPath = function
@@ -174,7 +180,24 @@ let cacheKey config path =
   in
   String.sub server 0 (trim (String.length server)) ^ path
 
+(* A caller that keeps a build can ask the server these paths again later and
+   reuse the build only while every answer is the same. *)
+let recordRead config path =
+  match config.readsPath with
+  | None -> Ok ()
+  | Some file -> (
+      try
+        let channel =
+          open_out_gen [ Open_wronly; Open_append; Open_creat ] 0o644 file
+        in
+        Fun.protect
+          ~finally:(fun () -> close_out channel)
+          (fun () -> output_string channel (path ^ "\n"));
+        Ok ()
+      with ex -> Error ("Writing package reads to '" ^ file ^ "' failed: " ^ message ex))
+
 let fetchByHash client config path =
+  let* () = recordRead config path in
   let key = cacheKey config path in
   let* cached = cacheRead config key in
   match cached with
@@ -185,6 +208,7 @@ let fetchByHash client config path =
       result
 
 let findByName client config path =
+  let* () = recordRead config path in
   let key = cacheKey config path in
   match requestNetwork client config path with
   | Ok result ->
