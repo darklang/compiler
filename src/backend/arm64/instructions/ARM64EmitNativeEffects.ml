@@ -249,7 +249,7 @@ let emitCliNative (ctx : codeGenContext) (dest : LIR.reg)
       | LIR.PosixChmodAt | LIR.PosixChmodAt2 | LIR.PosixUtimesAt
       | LIR.PosixSetAttributesAt | LIR.PosixSymlinkAt | LIR.PosixReadlinkAt
       | LIR.PosixAccessAt | LIR.PosixFlock | LIR.PosixGetDents | LIR.PosixIoctl
-      | LIR.PosixProcInfo | LIR.PosixCopyFileRange | LIR.PosixFtruncate
+      | LIR.PosixProcInfo | LIR.PosixCopyFileRange | LIR.PosixFtruncate | LIR.PosixFsync
       | LIR.PosixFchmod | LIR.PosixFstat | LIR.PosixPread | LIR.PosixPwrite
       | LIR.PosixFclonefileat | LIR.PosixGetentropy | LIR.PosixUname
       | LIR.PosixSysctl | LIR.PosixSchedGetaffinity | LIR.PosixFcntlGetPath
@@ -386,6 +386,11 @@ let emitCliNative (ctx : codeGenContext) (dest : LIR.reg)
                   | Platform.Linux -> Some 46
                   | Platform.MacOS -> Some 153),
                   2 )
+            | LIR.PosixFsync ->
+                ( (match ARM64.targetOS ctx.target with
+                  | Platform.Linux -> Some 82
+                  | Platform.MacOS -> Some 95),
+                  1 )
             | LIR.PosixFchmod ->
                 ( (match ARM64.targetOS ctx.target with
                   | Platform.Linux -> Some 52

@@ -182,7 +182,7 @@ let emitCliNative (ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg)
       | LIR.PosixChmodAt | LIR.PosixChmodAt2 | LIR.PosixUtimesAt
       | LIR.PosixSetAttributesAt | LIR.PosixSymlinkAt | LIR.PosixReadlinkAt
       | LIR.PosixAccessAt | LIR.PosixFlock | LIR.PosixGetDents | LIR.PosixIoctl
-      | LIR.PosixProcInfo | LIR.PosixCopyFileRange | LIR.PosixFtruncate
+      | LIR.PosixProcInfo | LIR.PosixCopyFileRange | LIR.PosixFtruncate | LIR.PosixFsync
       | LIR.PosixFchmod | LIR.PosixFstat | LIR.PosixPread | LIR.PosixPwrite
       | LIR.PosixFclonefileat | LIR.PosixGetentropy | LIR.PosixUname
       | LIR.PosixSysctl | LIR.PosixSchedGetaffinity | LIR.PosixFcntlGetPath
@@ -216,6 +216,7 @@ let emitCliNative (ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg)
             | LIR.PosixProcInfo -> (None, 6)
             | LIR.PosixCopyFileRange -> (Some 326, 6)
             | LIR.PosixFtruncate -> (Some 77, 2)
+            | LIR.PosixFsync -> (Some 74, 1)
             | LIR.PosixFchmod -> (Some 91, 2)
             | LIR.PosixFstat -> (Some 5, 2)
             | LIR.PosixPread -> (Some 17, 4)

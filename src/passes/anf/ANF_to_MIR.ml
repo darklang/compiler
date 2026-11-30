@@ -295,6 +295,7 @@ let convertCliOperation (operation : ANF.cliOperation) =
   | ANF.PosixProcInfo -> MIR.PosixProcInfo
   | ANF.PosixCopyFileRange -> MIR.PosixCopyFileRange
   | ANF.PosixFtruncate -> MIR.PosixFtruncate
+  | ANF.PosixFsync -> MIR.PosixFsync
   | ANF.PosixFchmod -> MIR.PosixFchmod
   | ANF.PosixFstat -> MIR.PosixFstat
   | ANF.PosixPread -> MIR.PosixPread
@@ -896,6 +897,7 @@ let cliOperationName = function
   | ANF.PosixProcInfo -> "PosixProcInfo"
   | ANF.PosixCopyFileRange -> "PosixCopyFileRange"
   | ANF.PosixFtruncate -> "PosixFtruncate"
+  | ANF.PosixFsync -> "PosixFsync"
   | ANF.PosixFchmod -> "PosixFchmod"
   | ANF.PosixFstat -> "PosixFstat"
   | ANF.PosixPread -> "PosixPread"
