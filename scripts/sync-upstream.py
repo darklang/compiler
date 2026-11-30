@@ -30,6 +30,7 @@ def main():
     shutil.rmtree(ROOT / 'upstream', ignore_errors=True)
     with tarfile.open(fileobj=io.BytesIO(git('archive', revision, 'packages', 'LICENSE.md'))) as archive:
         archive.extractall(ROOT / 'upstream', filter='data')
+    (ROOT / 'upstream/.revision').write_text(revision + '\n')
     paths = sorted(str(p.relative_to(ROOT / 'upstream')) for p in (ROOT / 'upstream/packages').rglob('*.dark'))
     (ROOT / 'porting/upstream-sources.list').write_text(
         '# Original interpreter paths at the revision in porting/sources.yaml.\n' + ''.join(p + '\n' for p in paths))

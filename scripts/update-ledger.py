@@ -168,7 +168,8 @@ def markdown(summary):
     lines += ['', '### Remaining support by source', '',
               'A named test remains one case even when it contains several assertions.', '',
               '| Source | Tests |', '| --- | ---: |']
-    lines += [f'| [{path.removeprefix("upstream/")}](../../../{path}) | {n:,} |'
+    pin = 'https://github.com/darklang/dark/blob/' + summary['upstream']['upstream_revision'] + '/'
+    lines += [f'| [{path.removeprefix("upstream/")}]({pin}{path.removeprefix("upstream/")}) | {n:,} |'
               for path, n in summary['expected_failures'].get('missing-support', {}).get('sources', {}).items()]
     lines += ['', '| Kind | Items |', '| --- | --- |']
     lines += [f'| {kind} | {n:,} |' for kind, n in summary['kinds'].items()]
