@@ -5,7 +5,7 @@ val verifyOwnershipContracts :
   ANF.program ->
   (unit, string) result
 
-val ownedDictionaryFrontierParams :
+val ownedLoopStateParams :
   ANF.functionDef -> RcReturnAnalysis.TempSet.t
 
 val insertRCInFunction :
