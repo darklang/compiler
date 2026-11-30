@@ -10,10 +10,10 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "4635e1340878d76e8625ddea643585651f10892e3c57fcb7c05ce159852ac545",
-  "generated_at": "2026-11-29T23:10:45+00:00",
+  "generated_at": "2026-11-30T01:00:12+00:00",
   "compiler": {
-    "commit": "d8813cae80c800cf4443137703038a5ab36bcd63",
-    "subject": "Refresh the Dark benchmark source hashes after the Float64 and 0z syntax changes"
+    "commit": "b6806394a55ae4a5a9aba91f36efb221a95f5267",
+    "subject": "Int64.fromFloat64 converts in one step"
   },
   "benchmarks": [
     {
@@ -46,7 +46,7 @@
     },
     {
       "name": "fft",
-      "instructions": 2942675
+      "instructions": 2919379
     },
     {
       "name": "fib",
@@ -54,11 +54,11 @@
     },
     {
       "name": "huffman",
-      "instructions": 175010546
+      "instructions": 170827042
     },
     {
       "name": "leibniz",
-      "instructions": 43009816
+      "instructions": 43009452
     },
     {
       "name": "mandelbrot",
@@ -74,11 +74,11 @@
     },
     {
       "name": "myers_diff",
-      "instructions": 257586096
+      "instructions": 5557876
     },
     {
       "name": "nbody",
-      "instructions": 11878819
+      "instructions": 11878455
     },
     {
       "name": "nqueen",
@@ -90,11 +90,11 @@
     },
     {
       "name": "pisum",
-      "instructions": 1512311
+      "instructions": 1511947
     },
     {
       "name": "primes",
-      "instructions": 5741668
+      "instructions": 3922032
     },
     {
       "name": "quicksort",
@@ -102,15 +102,15 @@
     },
     {
       "name": "raytracer",
-      "instructions": 71950303
+      "instructions": 54613711
     },
     {
       "name": "regex_lite",
-      "instructions": 1632679
+      "instructions": 1009409
     },
     {
       "name": "spectral_norm",
-      "instructions": 259495879
+      "instructions": 259495513
     },
     {
       "name": "string_equality",
@@ -126,11 +126,11 @@
     },
     {
       "name": "tinytemplate",
-      "instructions": 97874405
+      "instructions": 76389624
     },
     {
       "name": "warden",
-      "instructions": 1000347
+      "instructions": 904208
     }
   ]
 }
