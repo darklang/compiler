@@ -169,6 +169,8 @@ type instr =
   | SUB_imm of reg * int32
   | SUB_reg of reg * reg
   | SUB_load of reg * reg * int32
+  | ADD_mem_imm of reg * int32 * int32
+  | SUB_mem_imm of reg * int32 * int32
   | IMUL_reg of reg * reg
   | IMUL_imm of reg * reg * int32
   | IDIV of reg

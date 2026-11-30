@@ -12,6 +12,28 @@ val genRefCountDecGeneric :
   MemoryModel.rcMetadata option ->
   X86_64.instr list
 
+val generateFreeHelper :
+  bool ->
+  LIR.recordRegistry ->
+  MemoryModel.rcSumShapeRegistry ->
+  string ->
+  int ->
+  MemoryModel.rcReleasePlan ->
+  X86_64.instr list
+
+val genRefCountDecGenericOutlined :
+  X64CodeGenTypes.funcCtx ->
+  X86_64.reg ->
+  int ->
+  MemoryModel.rcReleasePlan option ->
+  X86_64.instr list
+
+val freeHelpersInFunctions :
+  LIR.functionDef list ->
+  (int * MemoryModel.rcReleasePlan) list ->
+  MemoryModel.rcReleasePlan list ->
+  (int * MemoryModel.rcReleasePlan) StringOrder.Map.t
+
 val generateStreamRefCountDecHelper :
   X64CodeGenTypes.funcCtx -> X86_64.instr list
 

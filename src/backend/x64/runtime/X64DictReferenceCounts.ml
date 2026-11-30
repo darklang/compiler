@@ -168,7 +168,7 @@ let generateDictRefCountDecHelper helperLabel keyReleasePlan
   let releaseFixedBlockValueInstrs baseReg fieldOffset payloadSize releasePlan
       skipLabel =
     let release =
-      genRefCountDecGenericWithPlan helperCtx X.RAX payloadSize
+      genRefCountDecGenericOutlined helperCtx X.RAX payloadSize
         (Some releasePlan)
     in
     saves

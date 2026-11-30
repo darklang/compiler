@@ -78,7 +78,69 @@ let savedRegs =
 let pushes regs = List.map (fun reg -> X.PUSH reg) regs
 let pops regs = List.map (fun reg -> X.POP reg) (List.rev regs)
 
-let rec genFieldReleases recursiveHelperLabel preserveRegisters ctx
+let rec fieldReleaseEmitsCode = function
+  | MemoryModel.DynamicBufferRelease _ | RecursiveRelease _ -> true
+  | RootRelease (_, GenericHeap, FixedBlockPayloadRelease _)
+  | RootRelease (_, GenericHeap, BoxedSumPayloadRelease _) ->
+      true
+  | RootRelease (_, (DictHeap | ClosureHeap | StreamHeap | TaggedList), _) ->
+      true
+  | _ -> false
+
+and fieldsEmitCode fields =
+  List.exists
+    (fun (MemoryModel.FieldRelease (_, plan)) -> fieldReleaseEmitsCode plan)
+    fields
+
+(* A generic block with a large release plan is freed by one shared helper
+   per plan. Inlined, the release tree made every decrement as large as the
+   whole type of the value. Small plans stay inline, where a call costs more
+   than the code it saves. *)
+let freeHelperLabelWithKey cacheKey payloadSize releasePlan =
+  let releasesFields =
+    match releasePlan with
+    | Some
+        (MemoryModel.RootRelease
+           (_, GenericHeap, FixedBlockPayloadRelease (_, fields)))
+    | Some
+        (MemoryModel.RootRelease
+           (_, GenericHeap, BoxedSumPayloadRelease (_, fields, []))) ->
+        fieldsEmitCode fields
+    | Some
+        (MemoryModel.RootRelease
+           (_, GenericHeap, BoxedSumPayloadRelease (_, _, variants))) ->
+        List.exists
+          (fun (variant : MemoryModel.rcBoxedSumVariantRelease) ->
+            fieldsEmitCode variant.MemoryModel.fieldReleases)
+          variants
+    | _ -> false
+  in
+  match releasePlan with
+  | Some plan
+    when releasesFields
+         && ReleasePlanFingerprint.rcReleasePlanExceedsNodeCount
+              ReleasePlanFingerprint.rcReleasePlanCompactKeyNodeThreshold plan
+    ->
+      let key =
+        match cacheKey with
+        | Some typeKey -> "t" ^ typeKey
+        | None -> ReleasePlanFingerprint.rcReleasePlanFingerprint plan
+      in
+      Some ("__dark_rc_free_" ^ string_of_int payloadSize ^ "_" ^ key)
+  | _ -> None
+
+let freeHelperLabel = freeHelperLabelWithKey None
+
+(* A large plan's metadata carries its type's fingerprint, which names its
+   helper without walking the plan at every decrement. *)
+let metadataFreeHelper (metadata : MemoryModel.rcMetadata option) payloadSize
+    releasePlan =
+  freeHelperLabelWithKey
+    (Option.bind metadata (fun metadata ->
+         metadata.MemoryModel.releasePlanCacheKey))
+    payloadSize releasePlan
+
+let rec genFieldReleases freeHelper recursiveHelperLabel preserveRegisters ctx
     fieldReleases =
   List.concat_map
     (fun (MemoryModel.FieldRelease (fieldOffset, fieldReleasePlan)) ->
@@ -108,8 +170,8 @@ let rec genFieldReleases recursiveHelperLabel preserveRegisters ctx
           ( childPayloadSize,
             MemoryModel.GenericHeap,
             MemoryModel.BoxedSumPayloadRelease _ ) ->
-          genFixedBlockFieldRelease recursiveHelperLabel preserveRegisters ctx
-            fieldOffset childPayloadSize fieldReleasePlan
+          genFixedBlockFieldRelease freeHelper recursiveHelperLabel
+            preserveRegisters ctx fieldOffset childPayloadSize fieldReleasePlan
       | MemoryModel.RecursiveRelease sourceType ->
           [
             X.PUSH X.RDX;
@@ -120,11 +182,11 @@ let rec genFieldReleases recursiveHelperLabel preserveRegisters ctx
       | _ -> [])
     fieldReleases
 
-and genBoxedSumVariantFieldReleases recursiveHelperLabel preserveRegisters ctx
-    variants =
+and genBoxedSumVariantFieldReleases freeHelper recursiveHelperLabel
+    preserveRegisters ctx variants =
   let releaseVariant (variant : MemoryModel.rcBoxedSumVariantRelease) =
     let releaseInstrs =
-      genFieldReleases recursiveHelperLabel preserveRegisters ctx
+      genFieldReleases freeHelper recursiveHelperLabel preserveRegisters ctx
         variant.MemoryModel.fieldReleases
     in
     if releaseInstrs = [] then None
@@ -148,8 +210,8 @@ and genBoxedSumVariantFieldReleases recursiveHelperLabel preserveRegisters ctx
     in
     [ X.MOV_load (X.R10, X.RDX, 0l) ] @ caseInstructions @ [ X.Label doneLabel ]
 
-and genFixedBlockFieldReleases recursiveHelperLabel preserveRegisters ctx
-    releasePlan =
+and genFixedBlockFieldReleases freeHelper recursiveHelperLabel preserveRegisters
+    ctx releasePlan =
   match releasePlan with
   | Some
       (MemoryModel.RootRelease
@@ -158,46 +220,61 @@ and genFixedBlockFieldReleases recursiveHelperLabel preserveRegisters ctx
       (MemoryModel.RootRelease
          (_, _, MemoryModel.BoxedSumPayloadRelease (_, plannedFieldReleases, [])))
     ->
-      genFieldReleases recursiveHelperLabel preserveRegisters ctx
+      genFieldReleases freeHelper recursiveHelperLabel preserveRegisters ctx
         plannedFieldReleases
   | Some
       (MemoryModel.RootRelease
          (_, _, MemoryModel.BoxedSumPayloadRelease (_, _, variants))) ->
-      genBoxedSumVariantFieldReleases recursiveHelperLabel preserveRegisters ctx
-        variants
+      genBoxedSumVariantFieldReleases freeHelper recursiveHelperLabel
+        preserveRegisters ctx variants
   | _ -> []
 
-and genFixedBlockFieldRelease recursiveHelperLabel preserveRegisters ctx
-    fieldOffset childPayloadSize fieldReleasePlan =
+and genFixedBlockFieldRelease freeHelper recursiveHelperLabel preserveRegisters
+    ctx fieldOffset childPayloadSize fieldReleasePlan =
   let saveParent = if preserveRegisters then [] else [ X.PUSH X.RDX ] in
   let restoreParent = if preserveRegisters then [] else [ X.POP X.RDX ] in
   let release =
-    genRefCountDecGenericWithPlanUsing recursiveHelperLabel preserveRegisters
-      ctx X.R8 childPayloadSize (Some fieldReleasePlan)
+    genRefCountDecGenericWithPlanUsing ~outlineTop:true freeHelper
+      recursiveHelperLabel preserveRegisters ctx X.R8 childPayloadSize
+      (Some fieldReleasePlan)
   in
   saveParent
   @ [ X.MOV_load (X.R8, X.RDX, Int32.of_int fieldOffset) ]
   @ release @ restoreParent
 
 (* Generic RefCountDec: decrement refcount at [addr + payloadSize].
-   If zero, release known fields, free block to free list, and update leak accounting.
+   If zero, free the block: through its plan's shared free helper when
+   freeHelper names one, otherwise inline.
    Public lowering preserves scratch registers; recursive workers preserve only
    parent roots at nested fixed-block boundaries to keep deep release bounded. *)
-and genRefCountDecGenericWithPlanUsing recursiveHelperLabel preserveRegisters
-    ctx addrReg payloadSize releasePlan =
+and genRefCountDecGenericWithPlanUsing ~outlineTop freeHelper
+    recursiveHelperLabel preserveRegisters ctx addrReg payloadSize releasePlan =
   let skipLabel = freshLabel "rc_dec_skip" in
   let noFreeLabel = freshLabel "rc_dec_nofree" in
-  let leakDec = genLeakCounterDec ctx in
-  let fieldReleases =
-    genFixedBlockFieldReleases recursiveHelperLabel preserveRegisters ctx
-      releasePlan
+  let free =
+    match freeHelper payloadSize releasePlan with
+    | Some helperLabel when outlineTop -> [ X.CALL helperLabel ]
+    | _ ->
+        genFreeBlock freeHelper recursiveHelperLabel preserveRegisters ctx
+          payloadSize releasePlan
   in
-  let saves = if preserveRegisters then pushes savedRegs else [] in
-  let restores = if preserveRegisters then pops savedRegs else [] in
   let size = Int32.of_int payloadSize in
-  [ X.TEST_reg (addrReg, addrReg); X.Jcc (X.EQ, skipLabel) ]
-  @ saves
-  @ [
+  if preserveRegisters then
+    (* The count is decremented in memory, so registers are saved only when
+       the block is freed. *)
+    [
+      X.TEST_reg (addrReg, addrReg);
+      X.Jcc (X.EQ, skipLabel);
+      X.SUB_mem_imm (addrReg, size, 1l);
+      X.Jcc (X.NE, skipLabel);
+    ]
+    @ pushes savedRegs
+    @ [ X.MOV_reg (X.RDX, addrReg) ]
+    @ free @ pops savedRegs @ [ X.Label skipLabel ]
+  else
+    [
+      X.TEST_reg (addrReg, addrReg);
+      X.Jcc (X.EQ, skipLabel);
       X.MOV_reg (X.RDX, addrReg);
       X.MOV_load (X.RCX, X.RDX, size);
       X.SUB_imm (X.RCX, 1l);
@@ -205,7 +282,15 @@ and genRefCountDecGenericWithPlanUsing recursiveHelperLabel preserveRegisters
       X.TEST_reg (X.RCX, X.RCX);
       X.Jcc (X.NE, noFreeLabel);
     ]
-  @ fieldReleases
+    @ free
+    @ [ X.Label noFreeLabel; X.Label skipLabel ]
+
+(* Release the fields of the block in RDX, then return it to the free list. *)
+and genFreeBlock freeHelper recursiveHelperLabel preserveRegisters ctx
+    payloadSize releasePlan =
+  let size = Int32.of_int payloadSize in
+  genFixedBlockFieldReleases freeHelper recursiveHelperLabel preserveRegisters
+    ctx releasePlan
   @ (if payloadSize >= 0 && payloadSize < freeListSize then
        [
          X.MOV_load (X.RCX, freeListBase, size);
@@ -213,15 +298,112 @@ and genRefCountDecGenericWithPlanUsing recursiveHelperLabel preserveRegisters
          X.MOV_store (freeListBase, size, X.RDX);
        ]
      else [])
-  @ leakDec @ [ X.Label noFreeLabel ] @ restores @ [ X.Label skipLabel ]
+  @ genLeakCounterDec ctx
+
+let noFreeHelper _ _ = None
 
 let genRefCountDecGenericWithPlan ctx addrReg payloadSize releasePlan =
-  genRefCountDecGenericWithPlanUsing recursiveNominalRefCountDecHelperLabel true
-    ctx addrReg payloadSize releasePlan
+  genRefCountDecGenericWithPlanUsing ~outlineTop:false noFreeHelper
+    recursiveNominalRefCountDecHelperLabel true ctx addrReg payloadSize
+    releasePlan
 
 let genRefCountDecGeneric ctx addrReg payloadSize metadata =
-  genRefCountDecGenericWithPlan ctx addrReg payloadSize
+  genRefCountDecGenericWithPlanUsing ~outlineTop:true
+    (metadataFreeHelper metadata)
+    recursiveNominalRefCountDecHelperLabel true ctx addrReg payloadSize
     (rcMetadataReleasePlan metadata)
+
+let genRefCountDecGenericOutlined ctx addrReg payloadSize releasePlan =
+  genRefCountDecGenericWithPlanUsing ~outlineTop:true freeHelperLabel
+    recursiveNominalRefCountDecHelperLabel true ctx addrReg payloadSize
+    releasePlan
+
+(* Frees the block in RDX whose count reached zero; the caller saved registers. *)
+let generateFreeHelper enableLeakCheck recordRegistry sumShapeRegistry
+    helperLabel payloadSize releasePlan =
+  let ctx =
+    {
+      functionName = helperLabel;
+      stackSize = 0;
+      usedCalleeSaved = [];
+      enableLeakCheck;
+      recordRegistry;
+      sumShapeRegistry;
+      functionNames = FunctionIdMap.empty;
+    }
+  in
+  [ X.Label helperLabel ]
+  @ genFreeBlock freeHelperLabel recursiveNominalRefCountDecHelperLabel true ctx
+      payloadSize (Some releasePlan)
+  @ [ X.RET ]
+
+(* The free helpers that the fields of a block with this plan call. *)
+let nestedFreeHelpers releasePlan =
+  let fieldHelpers fields =
+    List.filter_map
+      (fun (MemoryModel.FieldRelease (_, plan)) ->
+        match plan with
+        | MemoryModel.RootRelease (size, GenericHeap, _) ->
+            freeHelperLabel size (Some plan)
+            |> Option.map (fun label -> (label, (size, plan)))
+        | _ -> None)
+      fields
+  in
+  match releasePlan with
+  | MemoryModel.RootRelease (_, _, FixedBlockPayloadRelease (_, fields)) ->
+      fieldHelpers fields
+  | RootRelease (_, _, BoxedSumPayloadRelease (_, fields, variants)) ->
+      fieldHelpers fields
+      @ List.concat_map
+          (fun (variant : MemoryModel.rcBoxedSumVariantRelease) ->
+            fieldHelpers variant.MemoryModel.fieldReleases)
+          variants
+  | _ -> []
+
+let rec closeFreeHelpers helpers pending =
+  match pending with
+  | [] -> helpers
+  | (label, (size, plan)) :: rest ->
+      if StringOrder.Map.mem label helpers then closeFreeHelpers helpers rest
+      else
+        closeFreeHelpers
+          (StringOrder.Map.add label (size, plan) helpers)
+          (nestedFreeHelpers plan @ rest)
+
+(* Every free helper reached from the program's decrements, from rootPlans
+   (released through genRefCountDecGenericOutlined) and from the release plans
+   of the recursive types. *)
+let freeHelpersInFunctions functions rootPlans recursivePlans =
+  let fromDecrements =
+    List.concat_map
+      (fun (func : LIR.functionDef) ->
+        LIR.LabelMap.fold
+          (fun _ (block : LIR.basicBlock) acc ->
+            List.filter_map
+              (fun instr ->
+                match instr with
+                | LIR.RefCountDec (_, payloadSize, LIR.GenericHeap, metadata)
+                  -> (
+                    match rcMetadataReleasePlan metadata with
+                    | Some plan ->
+                        metadataFreeHelper metadata payloadSize (Some plan)
+                        |> Option.map (fun label ->
+                            (label, (payloadSize, plan)))
+                    | None -> None)
+                | _ -> None)
+              block.LIR.instrs
+            @ acc)
+          func.LIR.cfg.LIR.blocks [])
+      functions
+  in
+  closeFreeHelpers StringOrder.Map.empty
+    (fromDecrements
+    @ List.filter_map
+        (fun (size, plan) ->
+          freeHelperLabel size (Some plan)
+          |> Option.map (fun label -> (label, (size, plan))))
+        rootPlans
+    @ List.concat_map nestedFreeHelpers recursivePlans)
 
 (* Stream roots have the generic fixed-block layout, but their close callback
    must run before the two owned callback closures are released. The lifecycle
@@ -231,7 +413,8 @@ let genRefCountDecStream ctx addrReg metadata =
   let noFreeLabel = freshLabel "stream_rc_dec_nofree" in
   let alreadyClosedLabel = freshLabel "stream_rc_dec_closed" in
   let fieldReleases =
-    genFixedBlockFieldReleases recursiveNominalRefCountDecHelperLabel true ctx
+    genFixedBlockFieldReleases noFreeHelper
+      recursiveNominalRefCountDecHelperLabel true ctx
       (rcMetadataReleasePlan metadata)
   in
   let saves = pushes savedRegs in
@@ -310,8 +493,8 @@ let generateRecursiveNominalRefCountDecHelper enableLeakCheck recordRegistry
   match releasePlan with
   | MemoryModel.RootRelease (payloadSize, MemoryModel.GenericHeap, _) ->
       let release =
-        genRefCountDecGenericWithPlanUsing workerLabel false helperCtx X.RAX
-          payloadSize (Some releasePlan)
+        genRefCountDecGenericWithPlanUsing ~outlineTop:false freeHelperLabel
+          workerLabel false helperCtx X.RAX payloadSize (Some releasePlan)
       in
       [ X.Label helperLabel ] @ saves
       @ [ X.CALL (workerLabel sourceType) ]
@@ -364,17 +547,9 @@ let recursiveReleaseTypesInFunctions functions =
 (* Generic RefCountInc: increment refcount at [addr + payloadSize]. *)
 let genRefCountIncGeneric addrReg payloadSize =
   let skipLabel = freshLabel "rc_inc_skip" in
-  let size = Int32.of_int payloadSize in
   [
     X.TEST_reg (addrReg, addrReg);
     X.Jcc (X.EQ, skipLabel);
-    X.PUSH X.RDX;
-    X.PUSH X.R10;
-    X.MOV_reg (X.R10, addrReg);
-    X.MOV_load (X.RDX, X.R10, size);
-    X.ADD_imm (X.RDX, 1l);
-    X.MOV_store (X.R10, size, X.RDX);
-    X.POP X.R10;
-    X.POP X.RDX;
+    X.ADD_mem_imm (addrReg, Int32.of_int payloadSize, 1l);
     X.Label skipLabel;
   ]

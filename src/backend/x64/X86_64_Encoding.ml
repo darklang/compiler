@@ -207,6 +207,18 @@ let encodeLeaIndex dest baseAddr index scale offset =
       displacement;
     |]
 
+(* ADD or SUB of an immediate to a 64-bit word in memory: 83 /op ib or 81 /op id. *)
+let encodeMemImm operation baseAddr offset imm =
+  if fitsInt8 imm then
+    let mem = encodeMemoryOperand [| 0x83 |] operation baseAddr offset in
+    concat
+      [|
+        rex true false false mem.baseExt; mem.blob; imm8Bytes (Int32.to_int imm);
+      |]
+  else
+    let mem = encodeMemoryOperand [| 0x81 |] operation baseAddr offset in
+    concat [| rex true false false mem.baseExt; mem.blob; imm32Bytes imm |]
+
 let encodeInstructionBytes instr =
   match instr with
   | MOV_imm (dest, imm) ->
@@ -302,6 +314,8 @@ let encodeInstructionBytes instr =
       let destEnc, destExt = regEncoding dest in
       let mem = encodeMemoryOperand [| 0x2B |] destEnc baseAddr offset in
       concat [| rex true destExt false mem.baseExt; mem.blob |]
+  | ADD_mem_imm (baseAddr, offset, imm) -> encodeMemImm 0 baseAddr offset imm
+  | SUB_mem_imm (baseAddr, offset, imm) -> encodeMemImm 5 baseAddr offset imm
   | IMUL_reg (dest, src) ->
       let destEnc, destExt = regEncoding dest in
       let srcEnc, srcExt = regEncoding src in

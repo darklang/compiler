@@ -1,5 +1,0 @@
-module Darklang.Stdlib.X509
-
-/// Extract the public key from a PEM encoded certificate and return the key in PEM format.
-let pemCertificatePublicKey(cert: String): Result<String, String> =
-  Builtin.x509PemCertificatePublicKey(cert)
