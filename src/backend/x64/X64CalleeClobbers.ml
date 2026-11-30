@@ -168,5 +168,10 @@ let pruneFunction callees (func : LIR.functionDef) =
     { block with LIR.instrs = rewrite block.LIR.instrs }
   in
   let blocks = LIR.LabelMap.map pruneBlock func.LIR.cfg.LIR.blocks in
-  if LIR.LabelMap.equal ( = ) blocks func.LIR.cfg.LIR.blocks then func
+  (* compare skips the values both sides share; = walks them all *)
+  if
+    LIR.LabelMap.equal
+      (fun a b -> compare a b = 0)
+      blocks func.LIR.cfg.LIR.blocks
+  then func
   else { func with LIR.cfg = { func.LIR.cfg with LIR.blocks } }
