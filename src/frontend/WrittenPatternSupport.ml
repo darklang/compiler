@@ -469,11 +469,10 @@ let[@warning "-4"] matchIsExhaustive globals symbols scrutineeType scrutinee
           (fun product -> C.PTuple product)
           (List.fold_left
              (fun products typ ->
+               let typeWitnesses = witnesses typ in
                List.concat_map
                  (fun product ->
-                   List.map
-                     (fun witness -> product @ [ witness ])
-                     (witnesses typ))
+                   List.map (fun witness -> product @ [ witness ]) typeWitnesses)
                  products)
              [ [] ] types)
     | _ -> [ C.PWildcard ]
@@ -557,14 +556,28 @@ let[@warning "-4"] matchIsExhaustive globals symbols scrutineeType scrutinee
                     with
                     | Error _ -> false
                     | Ok types ->
+                        let isCase id patterns =
+                          List.length patterns = List.length types
+                          && WrittenCheckingState.constructorInfo id symbols
+                             = Some (canonical, name)
+                        in
+                        (* a case whose fields are all wildcards covers every
+                           witness, so the products aren't needed *)
+                        contains (function
+                          | C.PConstructor (id, patterns) ->
+                              List.for_all patternCoversAny patterns
+                              && isCase id patterns
+                          | _ -> false)
+                        ||
                         let products =
                           List.fold_left
                             (fun products typ ->
+                              let typeWitnesses = witnesses typ in
                               List.concat_map
                                 (fun product ->
                                   List.map
                                     (fun witness -> product @ [ witness ])
-                                    (witnesses typ))
+                                    typeWitnesses)
                                 products)
                             [ [] ] types
                         in
@@ -572,10 +585,7 @@ let[@warning "-4"] matchIsExhaustive globals symbols scrutineeType scrutinee
                           (fun fields ->
                             contains (function
                               | C.PConstructor (id, patterns)
-                                when List.length patterns = List.length fields
-                                     && WrittenCheckingState.constructorInfo id
-                                          symbols
-                                        = Some (canonical, name) ->
+                                when isCase id patterns ->
                                   List.for_all2 coversWitness patterns fields
                               | _ -> false))
                           products)
