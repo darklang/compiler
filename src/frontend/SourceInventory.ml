@@ -141,10 +141,15 @@ let attach ~reasons annotations entries =
     (Ok entries) annotations
 
 let parse ?(annotations = []) ~reasons source =
-  let parsed = Parser.parse source in
+  let lexed = Lexer.tokenize source in
+  let parsed =
+    match lexed with
+    | Ok lexed -> Parser.parseLexed lexed
+    | Error _ -> Parser.parse source
+  in
   match (parsed.ParserSupport.diagnostics, parsed.ParserSupport.parsed) with
   | [], Some (W.SourceFile tree) ->
-      let* tokens, _ = Lexer.tokenize source in
+      let* tokens, _ = lexed in
       let entries = entries tokens tree in
       let items =
         List.map
@@ -152,7 +157,7 @@ let parse ?(annotations = []) ~reasons source =
             { A.position = entry.position; isTest = isTest entry.kind })
           entries
       in
-      let* inline = A.read ~reasons ~items source in
+      let* inline = A.readTokens ~reasons ~items tokens source in
       let* entries =
         attach ~reasons annotations
           (List.map

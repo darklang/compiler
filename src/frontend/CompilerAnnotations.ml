@@ -162,8 +162,7 @@ let check ~isTest disposition =
   | Run | ErrorMessage _ | Blocked _ | Excluded _ | Replace _ | Xfail _ ->
       Ok disposition
 
-let read ~reasons ~items source =
-  let* tokens, _ = Lexer.tokenize source in
+let readTokens ~reasons ~items tokens source =
   let lines = Array.of_list (String.split_on_char '\n' source) in
   let rec scan annotations = function
     | [] -> Ok (List.rev annotations)
@@ -233,6 +232,10 @@ let read ~reasons ~items source =
         comments annotations token.Lexer.leadingTrivia
   in
   scan [] tokens
+
+let read ~reasons ~items source =
+  let* tokens, _ = Lexer.tokenize source in
+  readTokens ~reasons ~items tokens source
 
 let at annotations position =
   match
