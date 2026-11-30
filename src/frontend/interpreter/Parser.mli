@@ -10,6 +10,10 @@ val parseTokensAt :
 val parseTokens : Lexer.spannedToken array -> ParserSupport.parseResult
 val parse : string -> ParserSupport.parseResult
 
+val parseLexed :
+  Lexer.spannedToken list * (Tokenizer.tokenRange * string) list ->
+  ParserSupport.parseResult
+
 val parseFor :
   ?adaptStdlib:bool ->
   Validation.mode ->

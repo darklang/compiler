@@ -114,7 +114,7 @@ let slotInitRootRetainTarget recordRegistry sumShapeRegistry valueType =
         None
     | _ ->
         Some
-          (MemoryPlanning.rcShapeOfTypeWithSums recordRegistry
+          (MemoryPlanning.rcOuterShapeOfTypeWithSums recordRegistry
              (MemoryPlanning.inferredRecordTypeParamsRegistry recordRegistry)
              sumShapeRegistry typ)
   in

@@ -12,8 +12,8 @@ end)
 
 let typeNeedsTypedAtomDceProtection (context : ANFConstants.optimizeContext) typ
     =
-  MemoryPlanning.rcShapeOfTypeWithSums context.typeReg context.recordTypeParams
-    context.sumShapeReg typ
+  MemoryPlanning.rcOuterShapeOfTypeWithSums context.typeReg
+    context.recordTypeParams context.sumShapeReg typ
   |> MemoryPlanning.rcShapeNeedsOwnedScopeRelease
 
 (*

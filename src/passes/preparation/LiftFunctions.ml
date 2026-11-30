@@ -662,6 +662,8 @@ let liftLambdasInProgram baseRegistry baseVariants baseFunctions program =
       genericFuncDefs = generic;
       typeReg = canonicalRegistry;
       variantLookup = mergedVariants;
+      sumMetadata =
+        LoweringPrimitives.sumMetadataFromVariantLookup mergedVariants;
       recursiveSelf = None;
     }
   in

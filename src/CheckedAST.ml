@@ -587,7 +587,8 @@ let includeAllocatedFunctionNames (allocated : symbols) (target : symbols) =
     List.fold_left
       (fun symbols (id, name) -> registerGeneratedFunction name id symbols)
       target
-      (allocatedFunctionNamesSince target.nextFunctionOrdinal allocated)
+      (List.rev
+         (allocatedFunctionNamesSince target.nextFunctionOrdinal allocated))
   in
   {
     included with
@@ -821,8 +822,8 @@ let composeTopLevels (sourceCatalog : symbols) (targetCatalog : symbols)
              sourceCatalog.functionOrdinals)
           targetCatalog.functionOrdinals;
       functionNames =
-        FunctionIdMap.fold mergeFunctionName targetCatalog.functionNames
-          sourceCatalog.functionNames;
+        FunctionIdMap.fold mergeFunctionName sourceCatalog.functionNames
+          targetCatalog.functionNames;
       functionIds =
         StringOrder.Map.fold mergeFunctionId sourceCatalog.functionIds
           targetCatalog.functionIds;

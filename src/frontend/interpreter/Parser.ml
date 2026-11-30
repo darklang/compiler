@@ -209,19 +209,19 @@ let zero = { start = { row = 0; column = 0 }; end_ = { row = 0; column = 0 } }
    lexical-recovery diagnostics (malformed lexemes the tokenizer recovered from)
    are surfaced alongside the parser's own diagnostics.
 *)
+let parseLexedWithRootScope rootScope (tokens, lexDiagnostics) =
+  let result = parseTokensAt 0 rootScope (Array.of_list tokens) in
+  {
+    result with
+    diagnostics =
+      List.map (fun (range, message) -> lexical range message) lexDiagnostics
+      @ result.diagnostics;
+  }
+
 let parseSyntaxWithRootScope rootScope source =
   match Lexer.tokenize source with
   | Error message -> { parsed = None; diagnostics = [ lexical zero message ] }
-  | Ok (tokens, lexDiagnostics) ->
-      let result = parseTokensAt 0 rootScope (Array.of_list tokens) in
-      {
-        result with
-        diagnostics =
-          List.map
-            (fun (range, message) -> lexical range message)
-            lexDiagnostics
-          @ result.diagnostics;
-      }
+  | Ok lexed -> parseLexedWithRootScope rootScope lexed
 
 (*
    Parse for tooling: return a recoverable tree and include mode-independent
@@ -229,8 +229,7 @@ let parseSyntaxWithRootScope rootScope source =
    Tree-wide rules have one implementation in Validation. Run them only
    after a clean syntax pass so recovery holes do not create cascaded errors.
 *)
-let parseUnchecked source =
-  let result = parseSyntaxWithRootScope ItemScope.Script source in
+let withStructure (result : parseResult) =
   let structural =
     match (result.diagnostics, result.parsed) with
     | [], Some (WT.SourceFile file) ->
@@ -280,7 +279,13 @@ let parseForUnchecked ~adaptStdlib mode source =
         ]
 
 let parse source =
-  try parseUnchecked source
+  try withStructure (parseSyntaxWithRootScope ItemScope.Script source)
+  with Stack_overflow ->
+    { parsed = None; diagnostics = [ stackExhaustionDiagnostic () ] }
+
+(* [parse] for source already tokenized with [Lexer.tokenize]. *)
+let parseLexed lexed =
+  try withStructure (parseLexedWithRootScope ItemScope.Script lexed)
   with Stack_overflow ->
     { parsed = None; diagnostics = [ stackExhaustionDiagnostic () ] }
 

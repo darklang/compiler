@@ -24,6 +24,13 @@ val read :
   string ->
   (annotation list, string) result
 
+val readTokens :
+  reasons:string list ->
+  items:item list ->
+  Lexer.spannedToken list ->
+  string ->
+  (annotation list, string) result
+
 val at : annotation list -> Tokenizer.pos -> disposition
 val parseReasons : string -> (string list, string) result
 val readReasons : string -> (string list, string) result
