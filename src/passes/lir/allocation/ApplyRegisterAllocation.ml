@@ -768,7 +768,14 @@ let applyToInstr arch mapping instr =
   | LIR.RefCountDec (addr, payloadSize, kind, sourceType) ->
       let addrReg, addrLoads = loadSpilled mapping addr LIR.X12 in
       addrLoads @ [ LIR.RefCountDec (addrReg, payloadSize, kind, sourceType) ]
-  | LIR.StringConcat (dest, first, second, remaining) ->
+  | (LIR.StringConcat (dest, first, second, remaining)
+    | LIR.StringAppendOwned (dest, first, second, remaining)) as original ->
+      let rebuild dest first second remaining =
+        match original with
+        | LIR.StringAppendOwned _ ->
+            LIR.StringAppendOwned (dest, first, second, remaining)
+        | _ -> LIR.StringConcat (dest, first, second, remaining)
+      in
       let destReg, destAlloc = applyToReg mapping dest in
       let concatInstr, operandLoads =
         match remaining with
@@ -778,7 +785,7 @@ let applyToInstr arch mapping instr =
               if isX86_64 arch then (applyToOperandNoLoad mapping second, [])
               else applyToOperand mapping second LIR.X13
             in
-            ( LIR.StringConcat (destReg, firstOp, secondOp, []),
+            ( rebuild destReg firstOp secondOp [],
               firstLoads @ secondLoads )
         | _ -> (
             let operands =
@@ -787,7 +794,7 @@ let applyToInstr arch mapping instr =
             in
             match operands with
             | firstOp :: secondOp :: remainingOps ->
-                (LIR.StringConcat (destReg, firstOp, secondOp, remainingOps), [])
+                (rebuild destReg firstOp secondOp remainingOps, [])
             | _ -> Crash.crash "StringConcat lost its required operands")
       in
       let storeInstrs =

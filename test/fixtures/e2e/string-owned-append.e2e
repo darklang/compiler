@@ -1,0 +1,22 @@
+// A loop's String or Dict accumulator may be updated in place only when nothing else references it.
+
+let ownedBuild (acc: String) (n: Int64) : String = if n == 0L then acc else ownedBuild (acc + "ab") (n - 1L)
+let ownedKeep (acc: String) (n: Int64) (seen: List<String>) : List<String> = if n == 0L then seen else ownedKeep (acc + "a") (n - 1L) (Stdlib.List.push seen acc)
+let ownedPair (acc: String) (n: Int64) : (String * String) = if n == 0L then (acc, acc) else ownedPair (acc + "x") (n - 1L)
+let ownedTwice (acc: String) (n: Int64) : String = if n == 0L then acc else ownedTwice (acc + acc) (n - 1L)
+let ownedMany (acc: String) (n: Int64) : String = if n == 0L then acc else ownedMany (acc + "a" + Stdlib.Int64.toString n + "é") (n - 1L)
+let ownedAccent (acc: String) (n: Int64) : String = if n == 0L then acc else ownedAccent (acc + "́") (n - 1L)
+let ownedSet (d: Dict<String, Int64>) (n: Int64) : Dict<String, Int64> = if n == 0L then d else ownedSet (Stdlib.Dict.set d ("k" + Stdlib.Int64.toString (n % 3L)) n) (n - 1L)
+
+ownedBuild "" 3L = "ababab"
+let s = ownedBuild "" 3L in let t = s + "!" in (s, t) = ("ababab", "ababab!")
+let s = ownedBuild "" 3L in let t = ownedBuild s 2L in (s, t) = ("ababab", "ababababab")
+let start = "q" in let t = ownedBuild start 2L in (start, t) = ("q", "qabab")
+ownedKeep "" 3L [] = ["aa", "a", ""]
+ownedPair "" 3L = ("xxx", "xxx")
+ownedTwice "ab" 3L = "abababababababab"
+ownedMany "" 3L = "a3éa2éa1é"
+ownedAccent "e" 2L = "é́"
+let s = ownedBuild "" 2000L in Stdlib.String.length s = 4000L
+let d0 = Stdlib.Dict.singleton "k0" 100L in let d1 = ownedSet d0 4L in (Stdlib.Dict.get d0 "k0", Stdlib.Dict.get d1 "k0", Stdlib.Dict.size d1) = (Some 100L, Some 3L, 3L)
+let keep = Stdlib.List.fold [1L, 2L, 3L] [""] (fun seen i -> Stdlib.List.push seen ((Stdlib.Option.withDefault (Stdlib.List.head seen) "") + "z")) in keep = ["zzz", "zz", "z", ""]

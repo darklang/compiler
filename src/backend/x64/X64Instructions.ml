@@ -127,6 +127,8 @@ let translateInstr comparisonContext (ctx : X64CodeGenTypes.funcCtx) instr =
       X64EmitBuffers.emitCanonicalBufferEq ctx kind dest left right
   | LIR.StringConcat (dest, first, second, remaining) ->
       X64EmitBuffers.emitStringConcat ctx dest first second remaining
+  | LIR.StringAppendOwned (dest, first, second, remaining) ->
+      X64EmitBuffers.emitStringAppendOwned ctx dest first second remaining
   | LIR.CoverageHit _ -> X64EmitNativeEffects.emitCoverageHit ctx
   | LIR.Lsl (dest, src, shift) -> X64EmitInteger.emitLsl ctx dest src shift
   | LIR.Lsr (dest, src, shift) -> X64EmitInteger.emitLsr ctx dest src shift

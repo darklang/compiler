@@ -115,7 +115,8 @@ let getUsedVRegs instr =
   | LIR.HeapLoad (_, addr, _) -> regToVReg addr |> Option.to_list
   | LIR.RefCountInc (addr, _, _, _) -> regToVReg addr |> Option.to_list
   | LIR.RefCountDec (addr, _, _, _) -> regToVReg addr |> Option.to_list
-  | LIR.StringConcat (_, first, second, remaining) ->
+  | LIR.StringConcat (_, first, second, remaining)
+  | LIR.StringAppendOwned (_, first, second, remaining) ->
       first :: second :: remaining
       |> List.concat_map (fun op -> Option.to_list (operandToVReg op))
   | LIR.CanonicalBufferEq (_, _, left, right) ->
@@ -230,7 +231,8 @@ let getDefinedVReg instr =
   | LIR.ClosureTailCall _ -> None
   | LIR.HeapAlloc (dest, _) -> regToVReg dest
   | LIR.HeapLoad (dest, _, _) -> regToVReg dest
-  | LIR.StringConcat (dest, _, _, _) -> regToVReg dest
+  | LIR.StringConcat (dest, _, _, _) | LIR.StringAppendOwned (dest, _, _, _) ->
+      regToVReg dest
   | LIR.CanonicalBufferEq (dest, _, _, _) -> regToVReg dest
   | LIR.StdinReadLine (_, dest) -> regToVReg dest
   | LIR.LoadFuncAddr (dest, _) -> regToVReg dest
