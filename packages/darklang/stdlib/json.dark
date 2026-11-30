@@ -38,6 +38,7 @@ let __scanStringChars(source: String, index: Int64, length: Int64): Int64 =
         let byte = Stdlib.String.__byteAtUnchecked(source, index) in
         if byte == 34 then index + 1
         else if byte < 32 then Stdlib.Json.__failAt(index)
+        else if byte < 128 && byte != 92 then Stdlib.Json.__scanStringChars(source, index + 1, length)
         else if byte != 92 then
             let decoded = Stdlib.String.__decodeUtf8At(source, index) in
             let consumed = Stdlib.Tuple2.second(decoded) in
