@@ -3,65 +3,43 @@
 
 module Darklang.Stdlib.String.__Unicode.__Data
 
-let __canonicalCompositionLookupGroup0(key: Int64, valueIndex: Int64): Stdlib.Option.Option<Int64> =
-    match Stdlib.String.__Unicode.__Data.__lookupMappingValueIn(Stdlib.String.__Unicode.__Data.__Table17.__canonicalCompositionChunk0(), 0, key, 12, 19, valueIndex) with
-    | Some(value) -> Some(value)
-    | None ->
-        match Stdlib.String.__Unicode.__Data.__lookupMappingValueIn(Stdlib.String.__Unicode.__Data.__Table18.__canonicalCompositionChunk1(), 0, key, 12, 19, valueIndex) with
-        | Some(value) -> Some(value)
-        | None ->
-            match Stdlib.String.__Unicode.__Data.__lookupMappingValueIn(Stdlib.String.__Unicode.__Data.__Table19.__canonicalCompositionChunk2(), 0, key, 12, 19, valueIndex) with
-            | Some(value) -> Some(value)
-            | None ->
-                match Stdlib.String.__Unicode.__Data.__lookupMappingValueIn(Stdlib.String.__Unicode.__Data.__Table20.__canonicalCompositionChunk3(), 0, key, 12, 19, valueIndex) with
-                | Some(value) -> Some(value)
-                | None ->
-                    None
+let __graphemeFromCode(value: Int64): Stdlib.String.__Unicode.__Data.GraphemeBreak =
+    if value == 1 then Stdlib.String.__Unicode.__Data.GraphemeBreak.GBCR
+    else if value == 2 then Stdlib.String.__Unicode.__Data.GraphemeBreak.GBLF
+    else if value == 3 then Stdlib.String.__Unicode.__Data.GraphemeBreak.GBControl
+    else if value == 4 then Stdlib.String.__Unicode.__Data.GraphemeBreak.GBExtend
+    else if value == 5 then Stdlib.String.__Unicode.__Data.GraphemeBreak.GBZWJ
+    else if value == 6 then Stdlib.String.__Unicode.__Data.GraphemeBreak.GBRegionalIndicator
+    else if value == 7 then Stdlib.String.__Unicode.__Data.GraphemeBreak.GBPrepend
+    else if value == 8 then Stdlib.String.__Unicode.__Data.GraphemeBreak.GBSpacingMark
+    else if value == 9 then Stdlib.String.__Unicode.__Data.GraphemeBreak.GBL
+    else if value == 10 then Stdlib.String.__Unicode.__Data.GraphemeBreak.GBV
+    else if value == 11 then Stdlib.String.__Unicode.__Data.GraphemeBreak.GBT
+    else if value == 12 then Stdlib.String.__Unicode.__Data.GraphemeBreak.GBLV
+    else if value == 13 then Stdlib.String.__Unicode.__Data.GraphemeBreak.GBLVT
+    else Stdlib.String.__Unicode.__Data.GraphemeBreak.GBOther
 
-let __canonicalCompositionLookupGroup1(key: Int64, valueIndex: Int64): Stdlib.Option.Option<Int64> =
-    match Stdlib.String.__Unicode.__Data.__lookupMappingValueIn(Stdlib.String.__Unicode.__Data.__Table21.__canonicalCompositionChunk4(), 0, key, 12, 19, valueIndex) with
-    | Some(value) -> Some(value)
-    | None ->
-        match Stdlib.String.__Unicode.__Data.__lookupMappingValueIn(Stdlib.String.__Unicode.__Data.__Table22.__canonicalCompositionChunk5(), 0, key, 12, 19, valueIndex) with
-        | Some(value) -> Some(value)
-        | None ->
-            match Stdlib.String.__Unicode.__Data.__lookupMappingValueIn(Stdlib.String.__Unicode.__Data.__Table23.__canonicalCompositionChunk6(), 0, key, 12, 19, valueIndex) with
-            | Some(value) -> Some(value)
-            | None ->
-                match Stdlib.String.__Unicode.__Data.__lookupMappingValueIn(Stdlib.String.__Unicode.__Data.__Table24.__canonicalCompositionChunk7(), 0, key, 12, 19, valueIndex) with
-                | Some(value) -> Some(value)
-                | None ->
-                    None
+// Starters that compose with the codepoint before them (NFC_QC=Maybe with class 0).
+let isComposingStarter(codepoint: Int64): Bool =
+    (codepoint >= 4449 && codepoint <= 4469) || (codepoint >= 4520 && codepoint <= 4546) ||
+    codepoint == 2494 || codepoint == 2519 || codepoint == 2878 || codepoint == 2902 || codepoint == 2903 || codepoint == 3006 ||
+    codepoint == 3031 || codepoint == 3266 || codepoint == 3285 || codepoint == 3286 || codepoint == 3390 || codepoint == 3415 ||
+    codepoint == 3535 || codepoint == 3551 || codepoint == 4142 || codepoint == 6965 || codepoint == 69927 || codepoint == 70462 ||
+    codepoint == 70487 || codepoint == 70584 || codepoint == 70587 || codepoint == 70594 || codepoint == 70601 || codepoint == 70832 ||
+    codepoint == 70842 || codepoint == 70845 || codepoint == 71087 || codepoint == 71984 || codepoint == 90398 || codepoint == 90399 ||
+    codepoint == 90400 || codepoint == 90409 || codepoint == 93543
 
-let __generalCategoryLookupGroup4(codepoint: Int64): Stdlib.Option.Option<Int64> =
-    match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table31.__generalCategoryChunk16(), 0, codepoint, 14) with
-    | Some(value) -> Some(value)
-    | None ->
-        match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table32.__generalCategoryChunk17(), 0, codepoint, 14) with
-        | Some(value) -> Some(value)
-        | None ->
-            match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table33.__generalCategoryChunk18(), 0, codepoint, 14) with
-            | Some(value) -> Some(value)
-            | None ->
-                match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table34.__generalCategoryChunk19(), 0, codepoint, 14) with
-                | Some(value) -> Some(value)
-                | None ->
-                    None
-
-let __graphemeBreakLookupGroup1(codepoint: Int64): Stdlib.Option.Option<Int64> =
-    match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table33.__graphemeBreakChunk4(), 0, codepoint, 14) with
-    | Some(value) -> Some(value)
-    | None ->
-        match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table34.__graphemeBreakChunk5(), 0, codepoint, 14) with
-        | Some(value) -> Some(value)
-        | None ->
-            match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table35.__graphemeBreakChunk6(), 0, codepoint, 14) with
-            | Some(value) -> Some(value)
-            | None ->
-                match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table36.__graphemeBreakChunk7(), 0, codepoint, 14) with
-                | Some(value) -> Some(value)
-                | None ->
-                    None
+let __extendedPictographicLookup(codepoint: Int64): Stdlib.Option.Option<Int64> =
+    if codepoint < 128513 then
+        if codepoint < 127538 then
+            Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table40.__extendedPictographicChunk0(), 0, codepoint, 14)
+        else
+            Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table41.__extendedPictographicChunk1(), 0, codepoint, 14)
+    else
+        if codepoint < 129408 then
+            Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table42.__extendedPictographicChunk2(), 0, codepoint, 14)
+        else
+            Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table43.__extendedPictographicChunk3(), 0, codepoint, 14)
 
 let __searchRange(data: String, low: Int64, high: Int64, codepoint: Int64, recordWidth: Int64): Stdlib.Option.Option<Int64> =
     if low >= high then None
@@ -72,16 +50,11 @@ let __searchRange(data: String, low: Int64, high: Int64, codepoint: Int64, recor
         else if codepoint <= Stdlib.String.__Unicode.__Data.__hex(data, at + 6, 6, 0) then Some(Stdlib.String.__Unicode.__Data.__hex(data, at + 12, 2, 0))
         else Stdlib.String.__Unicode.__Data.__searchRange(data, middle + 1, high, codepoint, recordWidth)
 
-let __lookupRangeIn(data: String, index: Int64, codepoint: Int64, recordWidth: Int64): Stdlib.Option.Option<Int64> =
-    let count = Stdlib.String.__byteLength(data) / recordWidth in
-    if count == 0 || codepoint < Stdlib.String.__Unicode.__Data.__hex(data, 0, 6, 0) || codepoint > Stdlib.String.__Unicode.__Data.__hex(data, (count - 1) * recordWidth + 6, 6, 0) then None
-    else Stdlib.String.__Unicode.__Data.__searchRange(data, index / recordWidth, count, codepoint, recordWidth)
+let __casedLookup(codepoint: Int64): Stdlib.Option.Option<Int64> =
+    if codepoint < 119997 then
+        Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table48.__casedChunk0(), 0, codepoint, 14)
+    else
+        Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table49.__casedChunk1(), 0, codepoint, 14)
 
-let __extendedPictographicLookup(codepoint: Int64): Stdlib.Option.Option<Int64> =
-    match Stdlib.String.__Unicode.__Data.__extendedPictographicLookupGroup0(codepoint) with
-    | Some(value) -> Some(value)
-    | None ->
-        None
-
-let lookupCanonicalDecompositionAt(codepoint: Int64, index: Int64): Stdlib.Option.Option<Int64> = Stdlib.String.__Unicode.__Data.__canonicalDecompositionLookup(codepoint, index)
-let isCased(codepoint: Int64): Bool = Stdlib.Option.isSome(Stdlib.String.__Unicode.__Data.__casedLookup(codepoint))
+let lookupCombiningClass(codepoint: Int64): Int64 = Stdlib.Option.withDefault(Stdlib.String.__Unicode.__Data.__combiningClassLookup(codepoint), 0)
+type IndicConjunctBreak = InCBNone | InCBConsonant | InCBExtend | InCBLinker
