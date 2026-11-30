@@ -152,20 +152,12 @@ let rewriteIndexCalls (context : C.optimizeContext) uses operations =
             (indexId, A.Call (from, [ native ]))
             :: rewrite
                  ((resultId, A.Call (getAt, [ value; A.Var used ])) :: rest))
-    | (indexId, A.Call (from, [ native ]))
-      :: (resultId, A.Call (getAt, [ value; A.Var used ]))
-      :: rest
-      when indexId = used
-           && M.find_opt indexId uses = Some 1
-           && hasName from "Darklang.Stdlib.Int.fromInt64"
-           && hasName getAt "Darklang.Stdlib.String.getByteAt" -> (
+    | (resultId, A.Call (getAt, [ value; index ])) :: rest
+      when hasName getAt "Darklang.Stdlib.String.getByteAt" -> (
         match resolve "Darklang.Stdlib.String.__getByteAtInt64" with
         | Some target ->
-            (resultId, A.Call (target, [ value; native ])) :: rewrite rest
-        | None ->
-            (indexId, A.Call (from, [ native ]))
-            :: rewrite
-                 ((resultId, A.Call (getAt, [ value; A.Var used ])) :: rest))
+            (resultId, A.Call (target, [ value; index ])) :: rewrite rest
+        | None -> (resultId, A.Call (getAt, [ value; index ])) :: rewrite rest)
     | head :: tail -> head :: rewrite tail
     | [] -> []
   in
