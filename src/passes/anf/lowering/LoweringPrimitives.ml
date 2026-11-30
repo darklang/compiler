@@ -400,6 +400,8 @@ let tryCliIntrinsic name args =
         | "Builtin.__childWait4" -> Some ANF.PosixWait4
         | "Builtin.__clone" -> Some ANF.PosixClone
         | "Builtin.__pipe2" -> Some ANF.PosixPipe2
+        | "Builtin.__prctl" -> Some ANF.PosixPrctl
+        | "Builtin.__getppid" -> Some ANF.PosixGetppid
         | "Builtin.__executableState" -> Some ANF.ExecutableState
         | "Darklang.Stdlib.Cli.__getenv" -> Some ANF.GetEnv
         | "Darklang.Stdlib.Cli.__environmentPacked" ->

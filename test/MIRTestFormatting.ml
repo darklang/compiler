@@ -163,6 +163,8 @@ and cliOperation (value : MIR.cliOperation) =
   | MIR.PosixKeventVnode -> union "CliOperation" "PosixKeventVnode" []
   | MIR.PosixClone -> union "CliOperation" "PosixClone" []
   | MIR.PosixPipe2 -> union "CliOperation" "PosixPipe2" []
+  | MIR.PosixPrctl -> union "CliOperation" "PosixPrctl" []
+  | MIR.PosixGetppid -> union "CliOperation" "PosixGetppid" []
   | MIR.ProcessExit -> union "CliOperation" "ProcessExit" []
 
 and label (value : MIR.label) =

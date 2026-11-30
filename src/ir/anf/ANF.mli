@@ -138,6 +138,8 @@ type cliOperation =
   | PosixKeventVnode
   | PosixClone
   | PosixPipe2
+  | PosixPrctl
+  | PosixGetppid
 
 type recordDescriptor = {
   sourceTypeName : string;

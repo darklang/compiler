@@ -197,6 +197,8 @@ type cliOperation =
   | PosixKeventVnode
   | PosixClone
   | PosixPipe2
+  | PosixPrctl
+  | PosixGetppid
 
 (*
    Basic block label (wrapper type for type safety)

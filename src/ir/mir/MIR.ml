@@ -186,6 +186,8 @@ type cliOperation =
   | PosixKeventVnode
   | PosixClone
   | PosixPipe2
+  | PosixPrctl
+  | PosixGetppid
 
 (*
    Basic block label (defined early for use in Phi nodes)

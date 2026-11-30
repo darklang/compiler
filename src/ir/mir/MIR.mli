@@ -128,6 +128,8 @@ type cliOperation =
   | PosixKeventVnode
   | PosixClone
   | PosixPipe2
+  | PosixPrctl
+  | PosixGetppid
 
 type label = Label of string
 

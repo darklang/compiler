@@ -204,6 +204,8 @@ let prettyPrintCliOperation = function
   | LIR.PosixKeventVnode -> "PosixKeventVnode"
   | LIR.PosixClone -> "PosixClone"
   | LIR.PosixPipe2 -> "PosixPipe2"
+  | LIR.PosixPrctl -> "PosixPrctl"
+  | LIR.PosixGetppid -> "PosixGetppid"
 
 (*
    Pretty-print LIR register

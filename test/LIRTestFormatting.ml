@@ -208,6 +208,8 @@ and cliOperation (value : LIR.cliOperation) =
   | LIR.PosixKeventVnode -> union "CliOperation" "PosixKeventVnode" []
   | LIR.PosixClone -> union "CliOperation" "PosixClone" []
   | LIR.PosixPipe2 -> union "CliOperation" "PosixPipe2" []
+  | LIR.PosixPrctl -> union "CliOperation" "PosixPrctl" []
+  | LIR.PosixGetppid -> union "CliOperation" "PosixGetppid" []
   | LIR.ProcessExit -> union "CliOperation" "ProcessExit" []
 
 and label (value : LIR.label) =

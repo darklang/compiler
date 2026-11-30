@@ -10,6 +10,8 @@ module Builtin
 
 let __clone(flags: Int64, stack: Int64, parent: Int64, child: Int64, tls: Int64): Int64 = -38
 let __pipe2(fds: RawPtr, flags: Int64): Int64 = -38
+let __prctl(option: Int64, value: Int64): Int64 = -38
+let __getppid(): Int64 = -38
 
 let __forkTable(): RawPtr =
     let state = Builtin.__childState() in
@@ -106,8 +108,13 @@ let runtimeForkStart(f: Unit -> String): Stdlib.Result.Result<Int64, Int64> =
     else
         let readFd = Stdlib.Int64.bitwiseAnd(both, 4294967295) in
         let writeFd = Stdlib.Int64.bitwiseAnd(both / 4294967296, 4294967295) in
+        let parent = Stdlib.Cli.__getpid() in
         let pid = Builtin.__clone(17, 0, 0, 0, 0) in
         if pid == 0 then
+            // a copy ends with the program that made it: SIGKILL when the parent goes, and
+            // at once if it went before this was set
+            let _ = Builtin.__prctl(1, 9) in
+            let _ = if Builtin.__getppid() != parent then Stdlib.Cli.__exit(0) else () in
             let _ = Stdlib.Cli.__Posix.__close(readFd) in
             let text = f() in
             // a leading byte, so an empty answer still differs from a copy that died
@@ -179,3 +186,40 @@ let runtimeForkStop(token: Int64, hard: Bool): Stdlib.Result.Result<Unit, Int64>
             match Stdlib.Cli.__kill(__raw_get<Int64>(entry, 0), if hard then 9 else 15) with
             | Ok(_) -> Ok()
             | Error(e) -> Error(e.errno)
+
+
+// Whether the process pid is still running, as /proc says: a finished one nobody has
+// waited for yet is a zombie (Z), one already waited for is gone.
+let __forkRunning(pid: Int64): Bool =
+    match Builtin.syscallOpen("/proc/" + Stdlib.Int64.toString(pid) + "/stat", 524288, 0) with
+    | Error(_) -> false
+    | Ok(fd) ->
+        let read = Builtin.syscallRead(fd, 512) in
+        let _ = Builtin.syscallClose(fd) in
+        match read with
+        | Error(_) -> false
+        | Ok(bytes) ->
+            match Stdlib.List.reverse(Stdlib.String.split(Stdlib.String.fromBlobWithReplacement(bytes), ") ")) with
+            | last :: _ -> Stdlib.Bool.not(Stdlib.String.startsWith(last, "Z"))
+            | [] -> false
+
+let __forkListFrom(token: Int64, count: Int64, acc: List<(Int64 * Bool)>): List<(Int64 * Bool)> =
+    if token > count then Stdlib.List.reverse(acc)
+    else
+        let entry = Builtin.__forkEntry(token) in
+        let running = __raw_get<Int64>(entry, 24) == 0 && Builtin.__forkRunning(__raw_get<Int64>(entry, 0)) in
+        Builtin.__forkListFrom(token + 1, count, Stdlib.List.push(acc, (token, running)))
+
+// Every copy this process knows (the ones it started, and in a copy, those started before
+// it), each with whether it is still running.
+let runtimeForkList(): Stdlib.Result.Result<List<(Int64 * Bool)>, Int64> =
+    if __raw_get<Int64>(Builtin.__childState(), 8) == 0 then Ok([])
+    else Ok(Builtin.__forkListFrom(1, __raw_get<Int64>(Builtin.__forkTable(), 8), []))
+
+// A clock for tests that moves only when something sleeps on it: what it has moved by, in
+// nanoseconds, after moving it by advanceNs. Word 2 of the child-process state holds it.
+let runtimeVirtualClock(advanceNs: Int64): Int64 =
+    let state = Builtin.__childState() in
+    let moved = __raw_get<Int64>(state, 16) + (if advanceNs > 0 then advanceNs else 0) in
+    let _ = __raw_write_word(state, 16, moved) in
+    moved

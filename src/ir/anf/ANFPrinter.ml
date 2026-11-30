@@ -170,6 +170,8 @@ let cliOperation = function
   | ANF.PosixKeventVnode -> "PosixKeventVnode"
   | ANF.PosixClone -> "PosixClone"
   | ANF.PosixPipe2 -> "PosixPipe2"
+  | ANF.PosixPrctl -> "PosixPrctl"
+  | ANF.PosixGetppid -> "PosixGetppid"
 
 (*
    Pretty-print ANF complex expression

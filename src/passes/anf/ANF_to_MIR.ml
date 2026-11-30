@@ -320,6 +320,8 @@ let convertCliOperation (operation : ANF.cliOperation) =
   | ANF.PosixKeventVnode -> MIR.PosixKeventVnode
   | ANF.PosixClone -> MIR.PosixClone
   | ANF.PosixPipe2 -> MIR.PosixPipe2
+  | ANF.PosixPrctl -> MIR.PosixPrctl
+  | ANF.PosixGetppid -> MIR.PosixGetppid
 
 (*
    Precomputed descriptions for primitive ops (avoids formatting on hot path)
@@ -923,6 +925,8 @@ let cliOperationName = function
   | ANF.PosixKeventVnode -> "PosixKeventVnode"
   | ANF.PosixClone -> "PosixClone"
   | ANF.PosixPipe2 -> "PosixPipe2"
+  | ANF.PosixPrctl -> "PosixPrctl"
+  | ANF.PosixGetppid -> "PosixGetppid"
 
 (*
    Generate description for a CExpr (for coverage mapping)

@@ -190,7 +190,7 @@ let emitCliNative (ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg)
       | LIR.PosixMachTimebaseInfo | LIR.PosixInotifyInit1
       | LIR.PosixInotifyAddWatch | LIR.PosixPpoll | LIR.PosixPollDarwin
       | LIR.PosixKqueue | LIR.PosixKeventVnode | LIR.PosixWait4 | LIR.PosixClone
-      | LIR.PosixPipe2 -> (
+      | LIR.PosixPipe2 | LIR.PosixPrctl | LIR.PosixGetppid -> (
           let number, arity =
             match operation with
             | LIR.PosixOpenAt -> (Some 257, 4)
@@ -240,6 +240,8 @@ let emitCliNative (ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg)
             | LIR.PosixKeventVnode -> (None, 6)
             | LIR.PosixClone -> (Some 56, 5)
             | LIR.PosixPipe2 -> (Some 293, 2)
+            | LIR.PosixPrctl -> (Some 157, 2)
+            | LIR.PosixGetppid -> (Some 110, 0)
             | _ -> Crash.crash "Non-POSIX operation in POSIX lowering"
           in
           if List.length args <> arity then

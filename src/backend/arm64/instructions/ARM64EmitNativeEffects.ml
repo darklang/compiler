@@ -257,7 +257,7 @@ let emitCliNative (ctx : codeGenContext) (dest : LIR.reg)
       | LIR.PosixMachTimebaseInfo | LIR.PosixInotifyInit1
       | LIR.PosixInotifyAddWatch | LIR.PosixPpoll | LIR.PosixPollDarwin
       | LIR.PosixKqueue | LIR.PosixKeventVnode | LIR.PosixWait4 | LIR.PosixClone
-      | LIR.PosixPipe2
+      | LIR.PosixPipe2 | LIR.PosixPrctl | LIR.PosixGetppid
       | LIR.ChildLaunch -> (
           let number, arity =
             match operation with
@@ -497,6 +497,16 @@ let emitCliNative (ctx : codeGenContext) (dest : LIR.reg)
                   | Platform.Linux -> Some 59
                   | Platform.MacOS -> None),
                   2 )
+            | LIR.PosixPrctl ->
+                ( (match ARM64.targetOS ctx.target with
+                  | Platform.Linux -> Some 167
+                  | Platform.MacOS -> None),
+                  2 )
+            | LIR.PosixGetppid ->
+                ( (match ARM64.targetOS ctx.target with
+                  | Platform.Linux -> Some 173
+                  | Platform.MacOS -> Some 39),
+                  0 )
             | _ -> Crash.crash "Non-POSIX operation in POSIX lowering"
           in
           if List.length args <> arity then
