@@ -18,6 +18,7 @@ type liftState = {
   genericFuncDefs : (string list * AST.semanticType) FunctionIdMap.t;
   typeReg : TypeRegistries.typeRegistry;
   variantLookup : LoweringPrimitives.variantLookup;
+  sumMetadata : LoweringPrimitives.sumMetadata;
   recursiveSelf :
     (AST.bindingId
     * AST.bindingId

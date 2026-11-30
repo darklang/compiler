@@ -11,8 +11,7 @@ module B = C.BindingIdMap
 let ( let* ) = Result.bind
 
 let inferChecked expr state =
-  LoweringTypeInference.inferTypeCore
-    (LoweringPrimitives.sumMetadataFromVariantLookup state.A.variantLookup)
+  LoweringTypeInference.inferTypeCore state.A.sumMetadata
     (R.typeNamesFromSymbols state.A.symbols)
     expr state.A.typeEnv state.A.typeReg state.A.variantLookup
     state.A.inferenceFunctions
@@ -373,6 +372,7 @@ and liftLambda argument parameters annotation body state =
       genericFuncDefs = state1.A.genericFuncDefs;
       typeReg = state1.A.typeReg;
       variantLookup = state1.A.variantLookup;
+      sumMetadata = state1.A.sumMetadata;
       recursiveSelf = state.A.recursiveSelf;
     }
   in
