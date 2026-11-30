@@ -546,7 +546,8 @@ let optimizeInstrsWithChange instrs =
     | [] -> ([], changed)
   in
   let retargeted = retargetSeparatedDeadFAdds instrs in
-  loop (instrs <> retargeted) retargeted
+  (* compare skips the values both sides share; = walks them all *)
+  loop (compare instrs retargeted <> 0) retargeted
 
 let optimizeInstrs instrs = fst (optimizeInstrsWithChange instrs)
 
