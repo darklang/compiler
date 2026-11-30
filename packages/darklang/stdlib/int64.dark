@@ -126,6 +126,10 @@ let parse(value: String): Stdlib.Result.Result<Int64, Stdlib.Int64.ParseError> =
         match Stdlib.Int.toInt64(parsed) with
         | None -> Error(Stdlib.Int64.ParseError.OutOfRange)
         | Some(result) -> Ok(result)
+let fromFloat64(a: Float): Stdlib.Result.Result<Int64, Stdlib.Math.NonFinite> =
+    if a >= -9223372036854775808.0 && a < 9223372036854775808.0 then Ok(Stdlib.Float64.__toInt64Unchecked(a))
+    else if Stdlib.Float64.isNaN(a) then Error(Stdlib.Math.NonFinite.NotANumber)
+    else Error(Stdlib.Math.NonFinite.Overflow)
 let fromInt8(value: Int8): Int64 = Stdlib.Int64.__fromIntUnchecked(Stdlib.Int.fromInt8(value))
 let fromUInt8(value: UInt8): Int64 = Stdlib.Int64.__fromIntUnchecked(Stdlib.Int.fromUInt8(value))
 let fromInt16(value: Int16): Int64 = Stdlib.Int64.__fromIntUnchecked(Stdlib.Int.fromInt16(value))

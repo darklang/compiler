@@ -33,8 +33,8 @@ dispositions:
     run: 1989
   stdlib:
     blocked: 761
-    replace: 910
-    run: 835
+    replace: 911
+    run: 834
   tests:
     blocked: 65
     run: 1767
@@ -53,7 +53,7 @@ reasons:
     upstream-dependency: 2413
   stdlib:
     compiler-contract: 114
-    compiler-implementation: 907
+    compiler-implementation: 908
     compiler-timeout: 1
     constructor-identity: 2
     container-adaptation: 490
