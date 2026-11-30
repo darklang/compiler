@@ -74,7 +74,7 @@ let __searchRange(data: String, low: Int64, high: Int64, codepoint: Int64, recor
 
 let __lookupRangeIn(data: String, index: Int64, codepoint: Int64, recordWidth: Int64): Stdlib.Option.Option<Int64> =
     let count = Stdlib.String.__byteLength(data) / recordWidth in
-    if count == 0 || codepoint > Stdlib.String.__Unicode.__Data.__hex(data, (count - 1) * recordWidth + 6, 6, 0) then None
+    if count == 0 || codepoint < Stdlib.String.__Unicode.__Data.__hex(data, 0, 6, 0) || codepoint > Stdlib.String.__Unicode.__Data.__hex(data, (count - 1) * recordWidth + 6, 6, 0) then None
     else Stdlib.String.__Unicode.__Data.__searchRange(data, index / recordWidth, count, codepoint, recordWidth)
 
 let __extendedPictographicLookup(codepoint: Int64): Stdlib.Option.Option<Int64> =
