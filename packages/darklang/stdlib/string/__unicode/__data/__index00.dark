@@ -3,106 +3,57 @@
 
 module Darklang.Stdlib.String.__Unicode.__Data
 
-let __generalCategoryLookup(codepoint: Int64): Stdlib.Option.Option<Int64> =
-    match Stdlib.String.__Unicode.__Data.__generalCategoryLookupGroup0(codepoint) with
-    | Some(value) -> Some(value)
-    | None ->
-        match Stdlib.String.__Unicode.__Data.__generalCategoryLookupGroup1(codepoint) with
-        | Some(value) -> Some(value)
-        | None ->
-            match Stdlib.String.__Unicode.__Data.__generalCategoryLookupGroup2(codepoint) with
-            | Some(value) -> Some(value)
-            | None ->
-                match Stdlib.String.__Unicode.__Data.__generalCategoryLookupGroup3(codepoint) with
-                | Some(value) -> Some(value)
-                | None ->
-                    match Stdlib.String.__Unicode.__Data.__generalCategoryLookupGroup4(codepoint) with
-                    | Some(value) -> Some(value)
-                    | None ->
-                        match Stdlib.String.__Unicode.__Data.__generalCategoryLookupGroup5(codepoint) with
-                        | Some(value) -> Some(value)
-                        | None ->
-                            match Stdlib.String.__Unicode.__Data.__generalCategoryLookupGroup6(codepoint) with
-                            | Some(value) -> Some(value)
-                            | None ->
-                                None
+let __canonicalDecompositionLookup(key: Int64, valueIndex: Int64): Stdlib.Option.Option<Int64> =
+    if key < 63769 then
+        if key < 7777 then
+            if key < 884 then
+                if key < 348 then
+                    Stdlib.String.__Unicode.__Data.__lookupMappingValueIn(Stdlib.String.__Unicode.__Data.__Table00.__canonicalDecompositionChunk0(), 0, key, 6, 19, valueIndex)
+                else
+                    Stdlib.String.__Unicode.__Data.__lookupMappingValueIn(Stdlib.String.__Unicode.__Data.__Table01.__canonicalDecompositionChunk1(), 0, key, 6, 19, valueIndex)
+            else
+                if key < 3549 then
+                    Stdlib.String.__Unicode.__Data.__lookupMappingValueIn(Stdlib.String.__Unicode.__Data.__Table02.__canonicalDecompositionChunk2(), 0, key, 6, 19, valueIndex)
+                else
+                    Stdlib.String.__Unicode.__Data.__lookupMappingValueIn(Stdlib.String.__Unicode.__Data.__Table03.__canonicalDecompositionChunk3(), 0, key, 6, 19, valueIndex)
+        else
+            if key < 8056 then
+                if key < 7910 then
+                    Stdlib.String.__Unicode.__Data.__lookupMappingValueIn(Stdlib.String.__Unicode.__Data.__Table04.__canonicalDecompositionChunk4(), 0, key, 6, 19, valueIndex)
+                else
+                    Stdlib.String.__Unicode.__Data.__lookupMappingValueIn(Stdlib.String.__Unicode.__Data.__Table05.__canonicalDecompositionChunk5(), 0, key, 6, 19, valueIndex)
+            else
+                if key < 8622 then
+                    Stdlib.String.__Unicode.__Data.__lookupMappingValueIn(Stdlib.String.__Unicode.__Data.__Table06.__canonicalDecompositionChunk6(), 0, key, 6, 19, valueIndex)
+                else
+                    Stdlib.String.__Unicode.__Data.__lookupMappingValueIn(Stdlib.String.__Unicode.__Data.__Table07.__canonicalDecompositionChunk7(), 0, key, 6, 19, valueIndex)
+    else
+        if key < 119230 then
+            if key < 64030 then
+                if key < 63897 then
+                    Stdlib.String.__Unicode.__Data.__lookupMappingValueIn(Stdlib.String.__Unicode.__Data.__Table08.__canonicalDecompositionChunk8(), 0, key, 6, 19, valueIndex)
+                else
+                    Stdlib.String.__Unicode.__Data.__lookupMappingValueIn(Stdlib.String.__Unicode.__Data.__Table09.__canonicalDecompositionChunk9(), 0, key, 6, 19, valueIndex)
+            else
+                if key < 64167 then
+                    Stdlib.String.__Unicode.__Data.__lookupMappingValueIn(Stdlib.String.__Unicode.__Data.__Table10.__canonicalDecompositionChunk10(), 0, key, 6, 19, valueIndex)
+                else
+                    Stdlib.String.__Unicode.__Data.__lookupMappingValueIn(Stdlib.String.__Unicode.__Data.__Table11.__canonicalDecompositionChunk11(), 0, key, 6, 19, valueIndex)
+        else
+            if key < 194813 then
+                if key < 194685 then
+                    Stdlib.String.__Unicode.__Data.__lookupMappingValueIn(Stdlib.String.__Unicode.__Data.__Table12.__canonicalDecompositionChunk12(), 0, key, 6, 19, valueIndex)
+                else
+                    Stdlib.String.__Unicode.__Data.__lookupMappingValueIn(Stdlib.String.__Unicode.__Data.__Table13.__canonicalDecompositionChunk13(), 0, key, 6, 19, valueIndex)
+            else
+                if key < 194941 then
+                    Stdlib.String.__Unicode.__Data.__lookupMappingValueIn(Stdlib.String.__Unicode.__Data.__Table14.__canonicalDecompositionChunk14(), 0, key, 6, 19, valueIndex)
+                else
+                    if key < 195069 then
+                        Stdlib.String.__Unicode.__Data.__lookupMappingValueIn(Stdlib.String.__Unicode.__Data.__Table15.__canonicalDecompositionChunk15(), 0, key, 6, 19, valueIndex)
+                    else
+                        Stdlib.String.__Unicode.__Data.__lookupMappingValueIn(Stdlib.String.__Unicode.__Data.__Table16.__canonicalDecompositionChunk16(), 0, key, 6, 19, valueIndex)
 
-let __lowercaseLookupGroup1(key: Int64, valueIndex: Int64): Stdlib.Option.Option<Int64> =
-    match Stdlib.String.__Unicode.__Data.__lookupMappingValueIn(Stdlib.String.__Unicode.__Data.__Table07.__lowercaseChunk4(), 0, key, 6, 19, valueIndex) with
-    | Some(value) -> Some(value)
-    | None ->
-        match Stdlib.String.__Unicode.__Data.__lookupMappingValueIn(Stdlib.String.__Unicode.__Data.__Table08.__lowercaseChunk5(), 0, key, 6, 19, valueIndex) with
-        | Some(value) -> Some(value)
-        | None ->
-            match Stdlib.String.__Unicode.__Data.__lookupMappingValueIn(Stdlib.String.__Unicode.__Data.__Table09.__lowercaseChunk6(), 0, key, 6, 19, valueIndex) with
-            | Some(value) -> Some(value)
-            | None ->
-                match Stdlib.String.__Unicode.__Data.__lookupMappingValueIn(Stdlib.String.__Unicode.__Data.__Table10.__lowercaseChunk7(), 0, key, 6, 19, valueIndex) with
-                | Some(value) -> Some(value)
-                | None ->
-                    None
+type GeneralCategory = Lu | Ll | Lt | Lm | Lo | Mn | Mc | Me | Nd | Nl | No | Pc | Pd | Ps | Pe | Pi | Pf | Po | Sm | Sc | Sk | So | Zs | Zl | Zp | Cc | Cf | Cs | Co | Cn
 
-let __generalCategoryLookupGroup2(codepoint: Int64): Stdlib.Option.Option<Int64> =
-    match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table23.__generalCategoryChunk8(), 0, codepoint, 14) with
-    | Some(value) -> Some(value)
-    | None ->
-        match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table24.__generalCategoryChunk9(), 0, codepoint, 14) with
-        | Some(value) -> Some(value)
-        | None ->
-            match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table25.__generalCategoryChunk10(), 0, codepoint, 14) with
-            | Some(value) -> Some(value)
-            | None ->
-                match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table26.__generalCategoryChunk11(), 0, codepoint, 14) with
-                | Some(value) -> Some(value)
-                | None ->
-                    None
-
-let contextualCasing(): List<(Int64 * List<Int64> * List<Int64> * List<Int64> * String)> =
-    [
-        (931, [962], [931], [931], "Final_Sigma"),
-        (775, [775], [], [], "lt After_Soft_Dotted"),
-        (73, [105, 775], [73], [73], "lt More_Above"),
-        (74, [106, 775], [74], [74], "lt More_Above"),
-        (302, [303, 775], [302], [302], "lt More_Above"),
-        (204, [105, 775, 768], [204], [204], "lt"),
-        (205, [105, 775, 769], [205], [205], "lt"),
-        (296, [105, 775, 771], [296], [296], "lt"),
-        (304, [105], [304], [304], "tr"),
-        (304, [105], [304], [304], "az"),
-        (775, [], [775], [775], "tr After_I"),
-        (775, [], [775], [775], "az After_I"),
-        (73, [305], [73], [73], "tr Not_Before_Dot"),
-        (73, [305], [73], [73], "az Not_Before_Dot"),
-        (105, [105], [304], [304], "tr"),
-        (105, [105], [304], [304], "az")
-    ]
-
-let __lowercaseLookup(key: Int64, valueIndex: Int64): Stdlib.Option.Option<Int64> =
-    match Stdlib.String.__Unicode.__Data.__lowercaseLookupGroup0(key, valueIndex) with
-    | Some(value) -> Some(value)
-    | None ->
-        match Stdlib.String.__Unicode.__Data.__lowercaseLookupGroup1(key, valueIndex) with
-        | Some(value) -> Some(value)
-        | None ->
-            match Stdlib.String.__Unicode.__Data.__lowercaseLookupGroup2(key, valueIndex) with
-            | Some(value) -> Some(value)
-            | None ->
-                None
-
-let __casedLookupGroup0(codepoint: Int64): Stdlib.Option.Option<Int64> =
-    match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table48.__casedChunk0(), 0, codepoint, 14) with
-    | Some(value) -> Some(value)
-    | None ->
-        match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table49.__casedChunk1(), 0, codepoint, 14) with
-        | Some(value) -> Some(value)
-        | None ->
-            None
-
-let __combiningClassLookup(codepoint: Int64): Stdlib.Option.Option<Int64> =
-    match Stdlib.String.__Unicode.__Data.__combiningClassLookupGroup0(codepoint) with
-    | Some(value) -> Some(value)
-    | None ->
-        None
-
-let lookupUppercaseAt(codepoint: Int64, index: Int64): Stdlib.Option.Option<Int64> = Stdlib.String.__Unicode.__Data.__uppercaseLookup(codepoint, index)
-type IndicConjunctBreak = InCBNone | InCBConsonant | InCBExtend | InCBLinker
+let isWhiteSpace(codepoint: Int64): Bool = Stdlib.Option.isSome(Stdlib.String.__Unicode.__Data.__whiteSpaceLookup(codepoint))

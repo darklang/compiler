@@ -3,81 +3,83 @@
 
 module Darklang.Stdlib.String.__Unicode.__Data
 
-let __categoryFromCode(value: Int64): Stdlib.String.__Unicode.__Data.GeneralCategory =
-    if value == 0 then Stdlib.String.__Unicode.__Data.GeneralCategory.Lu
-    else if value == 1 then Stdlib.String.__Unicode.__Data.GeneralCategory.Ll
-    else if value == 2 then Stdlib.String.__Unicode.__Data.GeneralCategory.Lt
-    else if value == 3 then Stdlib.String.__Unicode.__Data.GeneralCategory.Lm
-    else if value == 4 then Stdlib.String.__Unicode.__Data.GeneralCategory.Lo
-    else if value == 5 then Stdlib.String.__Unicode.__Data.GeneralCategory.Mn
-    else if value == 6 then Stdlib.String.__Unicode.__Data.GeneralCategory.Mc
-    else if value == 7 then Stdlib.String.__Unicode.__Data.GeneralCategory.Me
-    else if value == 8 then Stdlib.String.__Unicode.__Data.GeneralCategory.Nd
-    else if value == 9 then Stdlib.String.__Unicode.__Data.GeneralCategory.Nl
-    else if value == 10 then Stdlib.String.__Unicode.__Data.GeneralCategory.No
-    else if value == 11 then Stdlib.String.__Unicode.__Data.GeneralCategory.Pc
-    else if value == 12 then Stdlib.String.__Unicode.__Data.GeneralCategory.Pd
-    else if value == 13 then Stdlib.String.__Unicode.__Data.GeneralCategory.Ps
-    else if value == 14 then Stdlib.String.__Unicode.__Data.GeneralCategory.Pe
-    else if value == 15 then Stdlib.String.__Unicode.__Data.GeneralCategory.Pi
-    else if value == 16 then Stdlib.String.__Unicode.__Data.GeneralCategory.Pf
-    else if value == 17 then Stdlib.String.__Unicode.__Data.GeneralCategory.Po
-    else if value == 18 then Stdlib.String.__Unicode.__Data.GeneralCategory.Sm
-    else if value == 19 then Stdlib.String.__Unicode.__Data.GeneralCategory.Sc
-    else if value == 20 then Stdlib.String.__Unicode.__Data.GeneralCategory.Sk
-    else if value == 21 then Stdlib.String.__Unicode.__Data.GeneralCategory.So
-    else if value == 22 then Stdlib.String.__Unicode.__Data.GeneralCategory.Zs
-    else if value == 23 then Stdlib.String.__Unicode.__Data.GeneralCategory.Zl
-    else if value == 24 then Stdlib.String.__Unicode.__Data.GeneralCategory.Zp
-    else if value == 25 then Stdlib.String.__Unicode.__Data.GeneralCategory.Cc
-    else if value == 26 then Stdlib.String.__Unicode.__Data.GeneralCategory.Cf
-    else if value == 27 then Stdlib.String.__Unicode.__Data.GeneralCategory.Cs
-    else if value == 28 then Stdlib.String.__Unicode.__Data.GeneralCategory.Co
-    else Stdlib.String.__Unicode.__Data.GeneralCategory.Cn
-
-let __generalCategoryLookupGroup0(codepoint: Int64): Stdlib.Option.Option<Int64> =
-    match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table15.__generalCategoryChunk0(), 0, codepoint, 14) with
-    | Some(value) -> Some(value)
-    | None ->
-        match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table16.__generalCategoryChunk1(), 0, codepoint, 14) with
-        | Some(value) -> Some(value)
-        | None ->
-            match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table17.__generalCategoryChunk2(), 0, codepoint, 14) with
-            | Some(value) -> Some(value)
-            | None ->
-                match Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table18.__generalCategoryChunk3(), 0, codepoint, 14) with
-                | Some(value) -> Some(value)
-                | None ->
-                    None
-
-let sourceHashes(): List<(String * String)> =
-    [
-        ("CompositionExclusions.txt", "2f239196ef3b5b61db5cc476e9bd80f534d15aa1b74e1be1dea5d042a344c85f"),
-        ("DerivedCoreProperties.txt", "24c7fed1195c482faaefd5c1e7eb821c5ee1fb6de07ecdbaa64b56a99da22c08"),
-        ("GraphemeBreakProperty.txt", "d6b51d1d2ae5c33b451b7ed994b48f1f4dc62b2272a5831e7fd418514a6bae89"),
-        ("PropList.txt", "130dcddcaadaf071008bdfce1e7743e04fdfbc910886f017d9f9ac931d8c64dd"),
-        ("SpecialCasing.txt", "efc25faf19de21b92c1194c111c932e03d2a5eaf18194e33f1156e96de4c9588"),
-        ("UnicodeData.txt", "2e1efc1dcb59c575eedf5ccae60f95229f706ee6d031835247d843c11d96470c"),
-        ("emoji-data.txt", "2cb2bb9455cda83e8481541ecf5b6dfda66a3bb89efa3fa7c5297eccf607b72b")
-    ]
-
-let __searchKey(data: String, low: Int64, high: Int64, key: Int64, keyWidth: Int64, recordWidth: Int64): Int64 =
-    if low >= high then -1
+let __generalCategoryLookup(codepoint: Int64): Stdlib.Option.Option<Int64> =
+    if codepoint < 8659 then
+        if codepoint < 2575 then
+            if codepoint < 976 then
+                if codepoint < 325 then
+                    Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table15.__generalCategoryChunk0(), 0, codepoint, 14)
+                else
+                    if codepoint < 485 then
+                        Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table16.__generalCategoryChunk1(), 0, codepoint, 14)
+                    else
+                        Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table17.__generalCategoryChunk2(), 0, codepoint, 14)
+            else
+                if codepoint < 1218 then
+                    Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table18.__generalCategoryChunk3(), 0, codepoint, 14)
+                else
+                    if codepoint < 1523 then
+                        Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table19.__generalCategoryChunk4(), 0, codepoint, 14)
+                    else
+                        Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table20.__generalCategoryChunk5(), 0, codepoint, 14)
+        else
+            if codepoint < 6679 then
+                if codepoint < 3264 then
+                    Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table21.__generalCategoryChunk6(), 0, codepoint, 14)
+                else
+                    if codepoint < 4184 then
+                        Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table22.__generalCategoryChunk7(), 0, codepoint, 14)
+                    else
+                        Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table23.__generalCategoryChunk8(), 0, codepoint, 14)
+            else
+                if codepoint < 7840 then
+                    if codepoint < 7704 then
+                        Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table24.__generalCategoryChunk9(), 0, codepoint, 14)
+                    else
+                        Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table25.__generalCategoryChunk10(), 0, codepoint, 14)
+                else
+                    if codepoint < 8136 then
+                        Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table26.__generalCategoryChunk11(), 0, codepoint, 14)
+                    else
+                        Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table27.__generalCategoryChunk12(), 0, codepoint, 14)
     else
-        let middle = (low + high) / 2 in
-        let at = middle * recordWidth in
-        let found = Stdlib.String.__Unicode.__Data.__hex(data, at, keyWidth, 0) in
-        if found == key then at
-        else if found > key then Stdlib.String.__Unicode.__Data.__searchKey(data, low, middle, key, keyWidth, recordWidth)
-        else Stdlib.String.__Unicode.__Data.__searchKey(data, middle + 1, high, key, keyWidth, recordWidth)
-
-let __indicFromCode(value: Int64): Stdlib.String.__Unicode.__Data.IndicConjunctBreak =
-    if value == 1 then Stdlib.String.__Unicode.__Data.IndicConjunctBreak.InCBConsonant
-    else if value == 2 then Stdlib.String.__Unicode.__Data.IndicConjunctBreak.InCBExtend
-    else if value == 3 then Stdlib.String.__Unicode.__Data.IndicConjunctBreak.InCBLinker
-    else Stdlib.String.__Unicode.__Data.IndicConjunctBreak.InCBNone
-
-let lookupGraphemeBreak(codepoint: Int64): Stdlib.String.__Unicode.__Data.GraphemeBreak = Stdlib.String.__Unicode.__Data.__graphemeFromCode(Stdlib.Option.withDefault(Stdlib.String.__Unicode.__Data.__graphemeBreakLookup(codepoint), 0))
-type GeneralCategory = Lu | Ll | Lt | Lm | Lo | Mn | Mc | Me | Nd | Nl | No | Pc | Pd | Ps | Pe | Pi | Pf | Po | Sm | Sc | Sk | So | Zs | Zl | Zp | Cc | Cf | Cs | Co | Cn
-
-let isWhiteSpace(codepoint: Int64): Bool = Stdlib.Option.isSome(Stdlib.String.__Unicode.__Data.__whiteSpaceLookup(codepoint))
+        if codepoint < 65507 then
+            if codepoint < 42508 then
+                if codepoint < 11397 then
+                    Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table28.__generalCategoryChunk13(), 0, codepoint, 14)
+                else
+                    if codepoint < 11782 then
+                        Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table29.__generalCategoryChunk14(), 0, codepoint, 14)
+                    else
+                        Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table30.__generalCategoryChunk15(), 0, codepoint, 14)
+            else
+                if codepoint < 42972 then
+                    if codepoint < 42821 then
+                        Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table31.__generalCategoryChunk16(), 0, codepoint, 14)
+                    else
+                        Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table32.__generalCategoryChunk17(), 0, codepoint, 14)
+                else
+                    if codepoint < 44011 then
+                        Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table33.__generalCategoryChunk18(), 0, codepoint, 14)
+                    else
+                        Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table34.__generalCategoryChunk19(), 0, codepoint, 14)
+        else
+            if codepoint < 72000 then
+                if codepoint < 68736 then
+                    Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table35.__generalCategoryChunk20(), 0, codepoint, 14)
+                else
+                    if codepoint < 70453 then
+                        Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table36.__generalCategoryChunk21(), 0, codepoint, 14)
+                    else
+                        Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table37.__generalCategoryChunk22(), 0, codepoint, 14)
+            else
+                if codepoint < 120128 then
+                    if codepoint < 78944 then
+                        Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table38.__generalCategoryChunk23(), 0, codepoint, 14)
+                    else
+                        Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table39.__generalCategoryChunk24(), 0, codepoint, 14)
+                else
+                    if codepoint < 126523 then
+                        Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table40.__generalCategoryChunk25(), 0, codepoint, 14)
+                    else
+                        Stdlib.String.__Unicode.__Data.__lookupRangeIn(Stdlib.String.__Unicode.__Data.__Table41.__generalCategoryChunk26(), 0, codepoint, 14)

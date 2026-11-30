@@ -386,36 +386,33 @@ let __shouldBreak(previous: List<Int64>, codepoint: Int64): Bool =
             Stdlib.String.__Unicode.__regionalCount(previous, 0) % 2 == 0
         else true
 
-let __mappingFromValues(first: Stdlib.Option.Option<Int64>, second: Stdlib.Option.Option<Int64>, third: Stdlib.Option.Option<Int64>, fallback: Int64): List<Int64> =
+// The interpreter uses .NET's simple invariant mapping: mappings that expand
+// one scalar into several scalars are deliberately unchanged. The complete
+// full mappings remain generated for contract evidence. Later values are only
+// looked up when the earlier ones exist.
+let __simpleMapping(codepoint: Int64, first: Stdlib.Option.Option<Int64>, expands: Bool): List<Int64> =
     match first with
-    | None -> [fallback]
-    | Some(a) ->
-        match second with
-        | None -> [a]
-        // The interpreter uses .NET's simple invariant mapping: mappings that
-        // expand one scalar into several scalars are deliberately unchanged.
-        // The complete full mappings remain generated for contract evidence.
-        | Some(_) -> [fallback]
-
-let __fullMappingFromValues(first: Stdlib.Option.Option<Int64>, second: Stdlib.Option.Option<Int64>, third: Stdlib.Option.Option<Int64>, fallback: Int64): List<Int64> =
-    match first with
-    | None -> [fallback]
-    | Some(a) ->
-        match second with
-        | None -> [a]
-        | Some(b) ->
-            match third with
-            | None -> [a, b]
-            | Some(c) -> [a, b, c]
+    | None -> [codepoint]
+    | Some(a) -> if expands then [codepoint] else [a]
 
 let uppercaseCodepoint(codepoint: Int64): List<Int64> =
-    Stdlib.String.__Unicode.__mappingFromValues(Stdlib.String.__Unicode.__Data.lookupUppercaseAt(codepoint, 0), Stdlib.String.__Unicode.__Data.lookupUppercaseAt(codepoint, 1), Stdlib.String.__Unicode.__Data.lookupUppercaseAt(codepoint, 2), codepoint)
+    let first = Stdlib.String.__Unicode.__Data.lookupUppercaseAt(codepoint, 0) in
+    Stdlib.String.__Unicode.__simpleMapping(codepoint, first, Stdlib.Option.isSome(first) && Stdlib.Option.isSome(Stdlib.String.__Unicode.__Data.lookupUppercaseAt(codepoint, 1)))
 
 let lowercaseCodepoint(codepoint: Int64): List<Int64> =
-    Stdlib.String.__Unicode.__mappingFromValues(Stdlib.String.__Unicode.__Data.lookupLowercaseAt(codepoint, 0), Stdlib.String.__Unicode.__Data.lookupLowercaseAt(codepoint, 1), Stdlib.String.__Unicode.__Data.lookupLowercaseAt(codepoint, 2), codepoint)
+    let first = Stdlib.String.__Unicode.__Data.lookupLowercaseAt(codepoint, 0) in
+    Stdlib.String.__Unicode.__simpleMapping(codepoint, first, Stdlib.Option.isSome(first) && Stdlib.Option.isSome(Stdlib.String.__Unicode.__Data.lookupLowercaseAt(codepoint, 1)))
 
 let uppercaseCodepointFull(codepoint: Int64): List<Int64> =
-    Stdlib.String.__Unicode.__fullMappingFromValues(Stdlib.String.__Unicode.__Data.lookupUppercaseAt(codepoint, 0), Stdlib.String.__Unicode.__Data.lookupUppercaseAt(codepoint, 1), Stdlib.String.__Unicode.__Data.lookupUppercaseAt(codepoint, 2), codepoint)
+    match Stdlib.String.__Unicode.__Data.lookupUppercaseAt(codepoint, 0) with
+    | None -> [codepoint]
+    | Some(a) ->
+        match Stdlib.String.__Unicode.__Data.lookupUppercaseAt(codepoint, 1) with
+        | None -> [a]
+        | Some(b) ->
+            match Stdlib.String.__Unicode.__Data.lookupUppercaseAt(codepoint, 2) with
+            | None -> [a, b]
+            | Some(c) -> [a, b, c]
 
 let __mapCase(codepoints: List<Int64>, uppercase: Bool, acc: List<Int64>): List<Int64> =
     match codepoints with
@@ -470,11 +467,26 @@ let __mapCaseUtf8(value: String, index: Int64, uppercase: Bool, full: Bool, prev
                 else false in
             Stdlib.String.__Unicode.__mapCaseUtf8(value, index + width, uppercase, full, nextPreviousCased, Stdlib.List.concat(Stdlib.List.reverse(mapped), acc))
 
-let uppercase(value: String): String =
-    Stdlib.String.__Unicode.normalizeValid(Stdlib.String.__fromCodepointsRaw(Stdlib.String.__Unicode.__mapCaseUtf8(value, 0, true, false, false, [])))
+let __mapAsciiBytes(value: String, pointer: RawPtr, index: Int64, length: Int64, uppercase: Bool): Unit =
+    if index >= length then ()
+    else
+        let _ = __raw_write_byte(pointer, index + 16, Stdlib.String.__Unicode.__mapCaseAscii(Stdlib.String.__byteAtUnchecked(value, index), uppercase)) in
+        Stdlib.String.__Unicode.__mapAsciiBytes(value, pointer, index + 1, length, uppercase)
 
-let uppercaseFull(value: String): String =
-    Stdlib.String.__Unicode.normalizeValid(Stdlib.String.__fromCodepointsRaw(Stdlib.String.__Unicode.__mapCaseUtf8(value, 0, true, true, false, [])))
+// ASCII text maps byte for byte and is already NFC.
+let __mapCaseString(value: String, uppercase: Bool, full: Bool): String =
+    let length = Stdlib.String.__byteLength(value) in
+    if length == 0 then ""
+    else if Stdlib.String.__isAscii(value) then
+        let pointer = __raw_alloc(16 + Stdlib.String.__alignedDataSize(length)) in
+        let _ = __raw_write_word(pointer, 0, 1) in
+        let _ = __raw_write_word(pointer, 8, length) in
+        let _ = Stdlib.String.__Unicode.__mapAsciiBytes(value, pointer, 0, length, uppercase) in
+        __rawptr_to_string(pointer)
+    else Stdlib.String.__Unicode.normalizeValid(Stdlib.String.__fromCodepointsRaw(Stdlib.String.__Unicode.__mapCaseUtf8(value, 0, uppercase, full, false, [])))
 
-let lowercase(value: String): String =
-    Stdlib.String.__Unicode.normalizeValid(Stdlib.String.__fromCodepointsRaw(Stdlib.String.__Unicode.__mapCaseUtf8(value, 0, false, false, false, [])))
+let uppercase(value: String): String = Stdlib.String.__Unicode.__mapCaseString(value, true, false)
+
+let uppercaseFull(value: String): String = Stdlib.String.__Unicode.__mapCaseString(value, true, true)
+
+let lowercase(value: String): String = Stdlib.String.__Unicode.__mapCaseString(value, false, false)

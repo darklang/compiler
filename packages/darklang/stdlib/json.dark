@@ -507,34 +507,37 @@ let __isTaggedOption(source: String, view: Stdlib.Json.__InternalValueView): Boo
 
 // Encoders append fragments through a shared writer. Generated codecs only
 // choose typed values and framing operations; escaping, punctuation, and final
-// assembly stay in this shared writer implementation.
-let __writerEmpty(unitArg: Unit): String = ""
+// assembly stay in this shared writer implementation. The writer keeps the
+// fragments last first and copies them once at the end: appending to one
+// growing String copied the text so far on every write.
+let __writerEmpty(unitArg: Unit): List<String> = []
 
-let __writerWriteRaw(writer: String, value: String): String =
-    writer + value
+let __writerWriteRaw(writer: List<String>, value: String): List<String> =
+    Stdlib.List.push(writer, value)
 
-let __writerWriteString(writer: String, value: String): String =
+let __writerWriteString(writer: List<String>, value: String): List<String> =
     Stdlib.Json.__writerWriteRaw(writer, Stdlib.AltJson.__quote(value))
 
-let __writerBeginArray(writer: String): String =
+let __writerBeginArray(writer: List<String>): List<String> =
     Stdlib.Json.__writerWriteRaw(writer, "[")
 
-let __writerEndArray(writer: String): String =
+let __writerEndArray(writer: List<String>): List<String> =
     Stdlib.Json.__writerWriteRaw(writer, "]")
 
-let __writerBeginObject(writer: String): String =
+let __writerBeginObject(writer: List<String>): List<String> =
     Stdlib.Json.__writerWriteRaw(writer, "{")
 
-let __writerEndObject(writer: String): String =
+let __writerEndObject(writer: List<String>): List<String> =
     Stdlib.Json.__writerWriteRaw(writer, "}")
 
-let __writerSeparator(writer: String): String =
+let __writerSeparator(writer: List<String>): List<String> =
     Stdlib.Json.__writerWriteRaw(writer, ",")
 
-let __writerFieldName(writer: String, name: String): String =
-    Stdlib.Json.__writerWriteRaw(writer, Stdlib.AltJson.__quote(name) + ":")
+let __writerFieldName(writer: List<String>, name: String): List<String> =
+    Stdlib.Json.__writerWriteRaw(Stdlib.Json.__writerWriteRaw(writer, Stdlib.AltJson.__quote(name)), ":")
 
-let __writerFinish(writer: String): String = writer
+let __writerFinish(writer: List<String>): String =
+    Stdlib.String.__Unicode.normalizeValid(Stdlib.String.__joinRaw(Stdlib.List.reverse(writer), ""))
 
 let __padNumber(value: String, goalLength: Int64): String =
     match Stdlib.String.__padStartInt(value, "0", Stdlib.Int.fromInt64(goalLength)) with
