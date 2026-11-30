@@ -218,11 +218,11 @@ let rec applyRcShapeTypeSubstitution subst typ =
    These canonical buffers share a header; the
    dynamic-int operation also skips the zero word.
 *)
-let rcShapeOfTypeWithSums registry recordParams (sumReg : rcSumShapeRegistry)
-    typ =
+let shapeOfTypeWithSums ~shallow registry recordParams
+    (sumReg : rcSumShapeRegistry) typ =
   let rec classify expanding = function
     | TTuple types ->
-        FixedBlock (List.length types * 8, List.map (classify expanding) types)
+        FixedBlock (List.length types * 8, List.map (child expanding) types)
     | TRecord (name, args) as source -> (
         if SemanticTypeSet.mem source expanding then RecursiveNominalRef source
         else
@@ -242,8 +242,7 @@ let rcShapeOfTypeWithSums registry recordParams (sumReg : rcSumShapeRegistry)
                 ( List.length fields * 8,
                   List.map
                     (fun (_, value) ->
-                      classify expanding
-                        (applyRcShapeTypeSubstitution subst value))
+                      child expanding (applyRcShapeTypeSubstitution subst value))
                     fields )
           | None when M.mem name sumReg ->
               classify expanding (TSum (name, args))
@@ -311,7 +310,7 @@ let rcShapeOfTypeWithSums registry recordParams (sumReg : rcSumShapeRegistry)
                              (match value with
                              | None -> []
                              | Some value ->
-                                 [ (8, classify expanding (concrete value)) ]);
+                                 [ (8, child expanding (concrete value)) ]);
                          }
                           : rcBoxedSumVariantShape))
                       info.payloads
@@ -330,10 +329,9 @@ let rcShapeOfTypeWithSums registry recordParams (sumReg : rcSumShapeRegistry)
               Crash.crash
                 ("rcShapeOfTypeWithSums: Sum type '" ^ name
                ^ "' not found in sumReg"))
-    | TList value -> TaggedListShape (classify expanding value)
+    | TList value -> TaggedListShape (child expanding value)
     | TStream _ -> StreamRoot
-    | TDict (key, value) ->
-        DictRoot (classify expanding key, classify expanding value)
+    | TDict (key, value) -> DictRoot (child expanding key, child expanding value)
     | TFunction _ -> ClosureShape []
     | TString | TChar -> DynamicString
     | TInt -> DynamicInt
@@ -344,8 +342,18 @@ let rcShapeOfTypeWithSums registry recordParams (sumReg : rcSumShapeRegistry)
     | TBool | TFloat64 | TDateTime | TUnit | TNever | TVar _ | TInferenceVar _
       ->
         Immediate
+  and child expanding typ =
+    if shallow then Immediate else classify expanding typ
   in
   classify SemanticTypeSet.empty typ
+
+let rcShapeOfTypeWithSums = shapeOfTypeWithSums ~shallow:false
+
+(*
+   Only the outermost shape, with Immediate for everything inside it: enough
+   to ask how a value of the type is stored, without expanding the whole type.
+*)
+let rcOuterShapeOfTypeWithSums = shapeOfTypeWithSums ~shallow:true
 
 (*
    True when a runtime shape can own managed memory that must be released when
@@ -524,12 +532,40 @@ let rcReleasePlanOfType registry typ =
 
 (*
    Release plan for a source type using record and named-sum metadata.
+   Codegen asks for the plans of the same types at every decrement, so plans
+   are kept per type while the registries stay the same. Shared plans also
+   let their fingerprints be found without walking them.
 *)
+let releasePlans :
+    (recordRegistry
+    * rcSumShapeRegistry
+    * (semanticType, rcReleasePlan) Hashtbl.t)
+    option
+    ref =
+  ref None
+
 let rcReleasePlanOfTypeWithSums registry sums typ =
-  rcShapeReleasePlan
-    (rcShapeOfTypeWithSums registry
-       (inferredRecordTypeParamsRegistry registry)
-       sums typ)
+  let plans =
+    match !releasePlans with
+    | Some (knownRegistry, knownSums, plans)
+      when knownRegistry == registry && knownSums == sums ->
+        plans
+    | _ ->
+        let plans = Hashtbl.create 64 in
+        releasePlans := Some (registry, sums, plans);
+        plans
+  in
+  match Hashtbl.find_opt plans typ with
+  | Some plan -> plan
+  | None ->
+      let plan =
+        rcShapeReleasePlan
+          (rcShapeOfTypeWithSums registry
+             (inferredRecordTypeParamsRegistry registry)
+             sums typ)
+      in
+      Hashtbl.replace plans typ plan;
+      plan
 
 (*
    Collect the concrete recursive nominal roots referenced by a finite release plan.

@@ -26,6 +26,13 @@ val rcShapeOfTypeWithSums :
   AST.semanticType ->
   MemoryModel.rcShape
 
+val rcOuterShapeOfTypeWithSums :
+  recordRegistry ->
+  string list StringOrder.Map.t ->
+  MemoryModel.rcSumShapeRegistry ->
+  AST.semanticType ->
+  MemoryModel.rcShape
+
 val rcShapeNeedsOwnedScopeRelease : MemoryModel.rcShape -> bool
 val rcShapeIsRootManaged : MemoryModel.rcShape -> bool
 val rcShapeNeedsRecursiveRelease : MemoryModel.rcShape -> bool

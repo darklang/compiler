@@ -196,10 +196,23 @@ let rec rcReleasePlanFingerprintHash releasePlan =
   rcReleasePlanFingerprintHashFromChildren releasePlan children
 
 (*
-   Deterministic allocation-light identity for a release plan.
+   Deterministic allocation-light identity for a release plan. Codegen asks
+   for the same plan's fingerprint at every decrement, and plans are shared
+   per type, so each is hashed once. The table compares with [compare],
+   which stops at shared values.
 *)
+let fingerprints : (rcReleasePlan, string) Hashtbl.t = Hashtbl.create 256
+
 let rcReleasePlanFingerprint releasePlan =
-  rcReleasePlanFingerprintString (rcReleasePlanFingerprintHash releasePlan)
+  match Hashtbl.find_opt fingerprints releasePlan with
+  | Some fingerprint -> fingerprint
+  | None ->
+      let fingerprint =
+        rcReleasePlanFingerprintString
+          (rcReleasePlanFingerprintHash releasePlan)
+      in
+      Hashtbl.replace fingerprints releasePlan fingerprint;
+      fingerprint
 
 (*
    True once a release plan contains more than the requested number of nodes.
