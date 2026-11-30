@@ -399,12 +399,9 @@ let freeHelpersInFunctions functions rootPlans recursivePlans =
   closeFreeHelpers StringOrder.Map.empty
     (fromDecrements
     @ List.filter_map
-        (fun plan ->
-          match plan with
-          | MemoryModel.RootRelease (size, GenericHeap, _) ->
-              freeHelperLabel size (Some plan)
-              |> Option.map (fun label -> (label, (size, plan)))
-          | _ -> None)
+        (fun (size, plan) ->
+          freeHelperLabel size (Some plan)
+          |> Option.map (fun label -> (label, (size, plan))))
         rootPlans
     @ List.concat_map nestedFreeHelpers recursivePlans)
 

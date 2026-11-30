@@ -747,9 +747,26 @@ let translateProgram (LIR.Program (functions, variantRegistry, recordRegistry))
          (generateRecursiveNominalRefCountDecHelper enableLeakCheck
             recordRegistry sumShapeRegistry)
   in
+  (* Generic values that list, dict and closure helpers release. *)
+  let helperReleasedPlans =
+    (if emitClosureRcDecHelper then closureCapturePlans else [])
+    @ (neededPlannedDictDecHelpers |> Map.toList
+      |> List.concat_map (fun (_, plan) ->
+          match plan with
+          | MemoryModel.RootRelease
+              (_, _, MemoryModel.DictPayloadRelease (key, value)) ->
+              [ key; value ]
+          | _ -> []))
+    |> List.filter_map (fun plan ->
+        match plan with
+        | MemoryModel.RootRelease (size, MemoryModel.GenericHeap, _) ->
+            Some (size, plan)
+        | _ -> None)
+  in
   let freeHelpers =
     freeHelpersInFunctions functions
-      (if emitClosureRcDecHelper then closureCapturePlans else [])
+      (helperReleasedPlans
+      @ (selectedPlannedListDecHelpers |> Map.toList |> List.map snd))
       (recursiveReleaseTypes |> MemoryPlanning.SemanticTypeSet.elements
       |> List.map recursiveReleasePlan)
     |> StringOrder.Map.bindings

@@ -30,7 +30,7 @@ val genRefCountDecGenericOutlined :
 
 val freeHelpersInFunctions :
   LIR.functionDef list ->
-  MemoryModel.rcReleasePlan list ->
+  (int * MemoryModel.rcReleasePlan) list ->
   MemoryModel.rcReleasePlan list ->
   (int * MemoryModel.rcReleasePlan) StringOrder.Map.t
 

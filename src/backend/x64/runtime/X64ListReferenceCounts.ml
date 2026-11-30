@@ -224,7 +224,7 @@ let generateListRefCountDecHelperWith helperLabel enableLeakCheck recordRegistry
           X86_64.PUSH X86_64.RSI;
           X86_64.MOV_load (X86_64.R8, X86_64.RDI, 0l);
         ]
-        @ genRefCountDecGenericWithPlan helperCtx X86_64.R8 payloadSize
+        @ genRefCountDecGenericOutlined helperCtx X86_64.R8 payloadSize
             (Some releasePlan)
         @ [ X86_64.POP X86_64.RSI; X86_64.POP X86_64.RDI ]
     | RecursivePlannedLeafPayload sourceType ->
