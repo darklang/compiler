@@ -139,6 +139,7 @@ val buildRegistries :
   registries
 
 val buildOverlayRegistriesWithTrace :
+  ?base:registries ->
   (string -> float -> unit) option ->
   CheckedAST.symbols ->
   AST.moduleRegistry ->

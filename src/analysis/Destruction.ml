@@ -8,17 +8,31 @@ module S = SpecializationIdentity.FunctionSet
    not an effect/purity claim about evaluating it. Nominal payloads and opaque
    closures require layout/capture evidence unavailable from the type alone.
 *)
-let rec hasInertDestruction = function
-  | AST.TInt8 | AST.TInt16 | AST.TInt32 | AST.TInt64 | AST.TUInt8 | AST.TUInt16
-  | AST.TUInt32 | AST.TUInt64 | AST.TInt | AST.TInt128 | AST.TUInt128
-  | AST.TBool | AST.TFloat64 | AST.TString | AST.TChar | AST.TBlob | AST.TUnit
-  | AST.TDateTime | AST.TInternalRawPtr | AST.TNever ->
-      true
-  | AST.TList element -> hasInertDestruction element
-  | AST.TTuple elements -> List.for_all hasInertDestruction elements
-  | AST.TDict (key, value) ->
-      hasInertDestruction key && hasInertDestruction value
-  | _ -> false
+let hasInertDestructionWith nominalFields typ =
+  let rec inert enclosing = function
+    | AST.TInt8 | AST.TInt16 | AST.TInt32 | AST.TInt64 | AST.TUInt8
+    | AST.TUInt16 | AST.TUInt32 | AST.TUInt64 | AST.TInt | AST.TInt128
+    | AST.TUInt128 | AST.TBool | AST.TFloat64 | AST.TString | AST.TChar
+    | AST.TBlob | AST.TUnit | AST.TDateTime | AST.TInternalRawPtr | AST.TNever
+      ->
+        true
+    | AST.TList element -> inert enclosing element
+    | AST.TTuple elements -> List.for_all (inert enclosing) elements
+    | AST.TDict (key, value) -> inert enclosing key && inert enclosing value
+    | (AST.TRecord (name, args) | AST.TSum (name, args)) as typ -> (
+        (* A type met again inside itself adds no new fields. Types that grow
+           as they recurse are cut off unproven. *)
+        List.mem typ enclosing
+        || List.length enclosing < 64
+           &&
+           match nominalFields name args with
+           | Some fields -> List.for_all (inert (typ :: enclosing)) fields
+           | None -> false)
+    | _ -> false
+  in
+  inert [] typ
+
+let hasInertDestruction = hasInertDestructionWith (fun _ _ -> None)
 
 type scopeDestruction = InertScope | UnprovenScope
 

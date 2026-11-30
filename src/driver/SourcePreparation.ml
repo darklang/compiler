@@ -587,8 +587,9 @@ let buildRegistriesForProgram recorder existingFunctionOrdinal symbols
   let localRegistries =
     measure "AST -> ANF Registry: Local Construction" (fun () ->
         if baseProvidesModuleFunctionParams then
-          AST_to_ANF.buildOverlayRegistriesWithTrace phaseRecorder symbols
-            moduleRegistry typeDefs aliasReg resolvedFunctions
+          AST_to_ANF.buildOverlayRegistriesWithTrace ~base:baseRegistries
+            phaseRecorder symbols moduleRegistry typeDefs aliasReg
+            resolvedFunctions
         else
           AST_to_ANF.buildRegistriesWithTrace phaseRecorder symbols
             moduleRegistry typeDefs aliasReg resolvedFunctions)

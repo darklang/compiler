@@ -98,6 +98,8 @@ let extractWithParameters parameterTypes expression =
       M.empty
   in
   ExtractListRegions.tryExtract
+    (ExtractListRegions.evidence M.empty M.empty TypeRegistries.emptyTypeNames
+       (LoweringPrimitives.sumMetadataFromVariantLookup M.empty))
     (S.of_list
        [
          TestIds.functionIdForName "mapCallback";
