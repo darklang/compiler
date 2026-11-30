@@ -1,0 +1,14 @@
+// A self tail call that passes a freshly built value stays a jump: the
+// parameter becomes owned loop state, so the old value is released before
+// the backedge instead of the new one after the call. 50 million levels
+// would pass the 4 GB stack if each kept a frame.
+type TcoBox = | TcoB of Int64 * List<Int64> let held (n: Int64) (b: TcoBox) : Int64 = match b with | TcoB (acc, xs) -> if n == 0L then acc + Stdlib.List.length xs else held (n - 1L) (TcoBox.TcoB (acc + 1L, xs)) let result = held 50000000L (TcoBox.TcoB (0L, [1L, 2L, 3L])) in result = stdout="50000003\n" stderr=""
+type TcoBox = | TcoB of Int64 * List<Int64> let held (n: Int64) (b: TcoBox) : Int64 = match b with | TcoB (acc, xs) -> if n == 0L then acc + Stdlib.List.length xs else held (n - 1L) (TcoBox.TcoB (acc + 1L, xs)) let result = held 50L (TcoBox.TcoB (0L, [1L, 2L, 3L])) in result = stdout="53\n" stderr="" disable_opt_freelist=true
+
+// Tuple and record state that is not returned.
+let pairs (n: Int64) (state: (Int64 * String)) : Int64 = let (count, label) = state in if n == 0L then count + Stdlib.String.length label else pairs (n - 1L) ((count + 1L, label)) let result = pairs 50000000L ((0L, "ab")) in result = stdout="50000002\n" stderr=""
+type TcoCounter = { count: Int64, name: String } let counted (n: Int64) (c: TcoCounter) : Int64 = if n == 0L then c.count else counted (n - 1L) (TcoCounter { count = c.count + 1L, name = c.name }) let result = counted 50000000L (TcoCounter { count = 0L, name = "x" }) in result = stdout="50000000\n" stderr=""
+
+// One parameter passed through unchanged, the other replaced on some paths.
+type TcoBox = | TcoB of Int64 * List<Int64> let step (ctx: TcoBox) (frame: TcoBox) (n: Int64) : Int64 = match frame with | TcoB (acc, _) -> if n == 0L then (match ctx with | TcoB (base, _) -> base + acc) else if n % 2L == 0L then step ctx frame (n - 1L) else step ctx (TcoBox.TcoB (acc + 1L, [n])) (n - 1L) let result = step (TcoBox.TcoB (100L, [])) (TcoBox.TcoB (0L, [])) 50000000L in result = stdout="25000100\n" stderr=""
+type TcoBox = | TcoB of Int64 * List<Int64> let step (ctx: TcoBox) (frame: TcoBox) (n: Int64) : Int64 = match frame with | TcoB (acc, _) -> if n == 0L then (match ctx with | TcoB (base, _) -> base + acc) else if n % 2L == 0L then step ctx frame (n - 1L) else step ctx (TcoBox.TcoB (acc + 1L, [n])) (n - 1L) let result = step (TcoBox.TcoB (100L, [])) (TcoBox.TcoB (0L, [])) 9L in result = stdout="105\n" stderr="" disable_opt_freelist=true
