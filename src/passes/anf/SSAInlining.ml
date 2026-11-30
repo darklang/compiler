@@ -250,6 +250,12 @@ let terminatorUses id = function
   | S.Jump (_, args) -> ANFEffects.atomsUseTemp id args
   | S.Branch (condition, _, _) -> ANFEffects.atomsUseTemp id [ condition ]
 
+let terminatorUsesAny ids terminator =
+  let used = function A.Var id -> Set.mem id ids | _ -> false in
+  match terminator with
+  | S.Return atom | S.Branch (atom, _, _) -> used atom
+  | S.Jump (_, args) -> List.exists used args
+
 let successors = function
   | S.Return _ -> []
   | S.Jump (label, _) -> [ label ]
@@ -299,13 +305,11 @@ let regionWithin budget (func : S.functionDef) (block : S.block) result after
         && (not (Labels.mem label region))
         && (List.exists
               (fun (_, operation) ->
-                Set.exists
-                  (fun id -> ANFEffects.cexprUsesTemp id operation)
-                  definitions)
+                ANFEffects.foldCExprTempIds
+                  (fun id found -> found || Set.mem id definitions)
+                  operation false)
               body.S.operations
-           || Set.exists
-                (fun id -> terminatorUses id body.S.terminator)
-                definitions))
+           || terminatorUsesAny definitions body.S.terminator))
       func.S.blocks
   in
   let size =

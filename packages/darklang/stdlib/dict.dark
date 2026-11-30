@@ -111,22 +111,45 @@ let __renderKey(key: String): String =
 let __copyKey(key: String): String =
     Stdlib.String.__byteSlice(key, 0, Stdlib.String.__byteLength(key))
 
-let __insertEntry<'k, 'v>(entry: (k * v), sorted: List<(k * v)>): List<(k * v)> =
-    match sorted with
-    | [] -> [entry]
-    | head :: tail ->
-        let (entryKey, _) = entry in
-        let (headKey, _) = head in
-        if __compare<k>(entryKey, headKey) < 0 then Stdlib.List.push(sorted, entry)
-        else Stdlib.List.push(Stdlib.Dict.__insertEntry<k, v>(entry, tail), head)
+// Merges two key-sorted entry lists; `acc` holds the merged prefix reversed.
+let __mergeSorted<'k, 'v>(left: List<(k * v)>, right: List<(k * v)>, acc: List<(k * v)>): List<(k * v)> =
+    match left with
+    | [] -> Stdlib.List.__reverseInto<(k * v)>(acc, right)
+    | leftHead :: leftTail ->
+        match right with
+        | [] -> Stdlib.List.__reverseInto<(k * v)>(acc, left)
+        | rightHead :: rightTail ->
+            let (leftKey, _) = leftHead in
+            let (rightKey, _) = rightHead in
+            if __compare<k>(rightKey, leftKey) < 0 then
+                Stdlib.Dict.__mergeSorted<k, v>(left, rightTail, Stdlib.List.push(acc, rightHead))
+            else
+                Stdlib.Dict.__mergeSorted<k, v>(leftTail, right, Stdlib.List.push(acc, leftHead))
 
-let __sortEntries<'k, 'v>(entries: List<(k * v)>, sorted: List<(k * v)>): List<(k * v)> =
+let __mergeRunPairs<'k, 'v>(runs: List<List<(k * v)>>, merged: List<List<(k * v)>>): List<List<(k * v)>> =
+    match runs with
+    | [] -> merged
+    | [run] -> Stdlib.List.push(merged, run)
+    | first :: second :: rest ->
+        Stdlib.Dict.__mergeRunPairs<k, v>(rest, Stdlib.List.push(merged, Stdlib.Dict.__mergeSorted<k, v>(first, second, [])))
+
+let __mergeRuns<'k, 'v>(runs: List<List<(k * v)>>): List<(k * v)> =
+    match runs with
+    | [] -> []
+    | [run] -> run
+    | _ -> Stdlib.Dict.__mergeRuns<k, v>(Stdlib.Dict.__mergeRunPairs<k, v>(runs, []))
+
+let __singletonRuns<'k, 'v>(entries: List<(k * v)>, runs: List<List<(k * v)>>): List<List<(k * v)>> =
     match entries with
-    | [] -> sorted
-    | head :: tail -> Stdlib.Dict.__sortEntries<k, v>(tail, Stdlib.Dict.__insertEntry<k, v>(head, sorted))
+    | [] -> runs
+    | head :: tail -> Stdlib.Dict.__singletonRuns<k, v>(tail, Stdlib.List.push(runs, [head]))
+
+// Bottom-up merge sort by key.
+let __sortEntries<'k, 'v>(entries: List<(k * v)>): List<(k * v)> =
+    Stdlib.Dict.__mergeRuns<k, v>(Stdlib.Dict.__singletonRuns<k, v>(entries, []))
 
 let toList<'k, 'v>(dict: Dict<k, v>): List<(k * v)> =
-    Stdlib.Dict.__sortEntries(Stdlib.Dict.__entries<k, v>(dict), [])
+    Stdlib.Dict.__sortEntries(Stdlib.Dict.__entries<k, v>(dict))
 
 let __keysFromEntries<'k, 'v>(entries: List<(k * v)>): List<k> =
     match entries with

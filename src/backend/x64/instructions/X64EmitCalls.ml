@@ -89,8 +89,8 @@ let emitLoadFuncAddr ctx dest funcId =
 
 (*
    The closure register contains the function pointer
-   (LIR does HeapLoad to extract func_ptr before ClosureCall)
-   Move to R10 if in scratch (R11) to avoid conflicts
+   (LIR does HeapLoad to extract func_ptr before ClosureCall). It is the
+   scratch register R11; call it in place, since R10 holds the seventh argument.
 *)
 let emitClosureCall (_ctx : funcCtx) dest closure _args =
   match resolveReg closure with
@@ -98,16 +98,7 @@ let emitClosureCall (_ctx : funcCtx) dest closure _args =
   | Ok closureReg ->
       resolveReg dest
       |> Result.map (fun destReg ->
-          let callReg =
-            if closureReg = scratch then X86_64.R10 else closureReg
-          in
-          let setup =
-            if callReg <> closureReg then
-              [ X86_64.MOV_reg (callReg, closureReg) ]
-            else []
-          in
-          setup
-          @ [ X86_64.CALL_reg callReg ]
+          [ X86_64.CALL_reg closureReg ]
           @
           if destReg <> X86_64.RAX then [ X86_64.MOV_reg (destReg, X86_64.RAX) ]
           else [])
@@ -115,11 +106,5 @@ let emitClosureCall (_ctx : funcCtx) dest closure _args =
 let emitClosureTailCall ctx closure _args =
   resolveReg closure
   |> Result.map (fun closureReg ->
-      let callReg = if closureReg = scratch then X86_64.R10 else closureReg in
-      let setup =
-        if callReg <> closureReg then [ X86_64.MOV_reg (callReg, closureReg) ]
-        else []
-      in
-      setup
-      @ genEpilogue ctx.stackSize ctx.usedCalleeSaved
-      @ [ X86_64.JMP_reg callReg ])
+      genEpilogue ctx.stackSize ctx.usedCalleeSaved
+      @ [ X86_64.JMP_reg closureReg ])

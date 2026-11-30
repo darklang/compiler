@@ -850,11 +850,13 @@ let analyze callResults (cfg : cfg) =
   work initial
 
 let equalCFG (left : cfg) (right : cfg) =
+  (* compare skips the values both sides share; = walks them all *)
   left.entry = right.entry
   && LabelMap.equal
        (fun (left : basicBlock) (right : basicBlock) ->
-         left.label = right.label && left.instrs = right.instrs
-         && left.terminator = right.terminator)
+         left.label = right.label
+         && compare left.instrs right.instrs = 0
+         && compare left.terminator right.terminator = 0)
        left.blocks right.blocks
 
 (*

@@ -478,20 +478,12 @@ let lowerExpression (toANFCore : LoweringCallbacks.expressionLowerer)
       match nonempty with
       | [] -> Ok (sequence setups (A.Return (A.StringLiteral "")), gen)
       | [ value ] -> Ok (sequence setups (A.Return value), gen)
-      | first :: second :: rest ->
-          let raw, gen = A.freshVar gen in
-          let id, gen = A.freshVar gen in
+      | values ->
+          let concat, result, gen = O.normalizedConcat functionId values gen in
           let body =
-            A.Let
-              ( raw,
-                A.StringConcat (first, second, rest),
-                A.Let
-                  ( id,
-                    A.Call
-                      ( functionId
-                          "Darklang.Stdlib.String.__normalizeAfterConcat",
-                        [ A.Var raw ] ),
-                    A.Return (A.Var id) ) )
+            List.fold_right
+              (fun (id, value) body -> A.Let (id, value, body))
+              concat (A.Return result)
           in
           Ok (sequence setups body, gen))
   | C.BinOp (op, left, right) when Option.is_some (O.shortCircuit op left right)

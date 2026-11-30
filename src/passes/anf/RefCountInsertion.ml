@@ -96,42 +96,37 @@ let verifyOwnershipContracts ctx
   verifyCalls "<main>" main
 
 (*
-   Reuse the pre-SSA proof for dictionary frontier loop state.
+   Fixed-size managed parameters (records, sums, tuples) and dictionaries
+   that self tail calls replace with freshly owned values become owned loop
+   state: the backedge releases the old value and transfers the new one, so
+   the call stays a jump. Lists and strings stay borrowed; their traversals
+   pay more in retain and release than they save.
 *)
-let ownedDictionaryFrontierParams (func : A.functionDef) =
+let ownedLoopStateParams (func : A.functionDef) =
   let candidates =
     List.filter_map
       (fun (index, parameter) ->
         match parameter.A.typ with
-        | AST.TDict _ | AST.TTuple _ -> (
+        | AST.TDict _ | AST.TTuple _ | AST.TRecord _ | AST.TSum _ -> (
             match C.internalOwnedTailParamKind func index parameter with
             | Some C.NonEscapingLoopState -> Some (index, parameter)
             | _ -> None)
         | _ -> None)
       (List.mapi (fun index param -> (index, param)) func.A.typedParams)
   in
-  if
-    not
-      (List.exists
-         (fun (_, param) ->
-           match param.A.typ with AST.TDict _ -> true | _ -> false)
-         candidates)
-  then Set.empty
-  else
-    let rec validate ids =
-      let next =
-        Set.of_list
-          (List.filter_map
-             (fun (index, param) ->
-               if C.internalOwnedTailParamHasSafeReplacements func index ids
-               then Some (paramId param)
-               else None)
-             candidates)
-      in
-      if Set.equal next ids then ids else validate next
+  let rec validate ids =
+    let next =
+      Set.of_list
+        (List.filter_map
+           (fun (index, param) ->
+             if C.internalOwnedTailParamHasSafeReplacements func index ids then
+               Some (paramId param)
+             else None)
+           candidates)
     in
-    validate
-      (Set.of_list (List.map (fun (_, param) -> paramId param) candidates))
+    if Set.equal next ids then ids else validate next
+  in
+  validate (Set.of_list (List.map (fun (_, param) -> paramId param) candidates))
 
 (*
    Insert RC operations into a function

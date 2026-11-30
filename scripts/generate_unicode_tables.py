@@ -67,16 +67,12 @@ GENERAL_CATEGORIES = [
 ]
 INCB_CASES = {"Consonant": "Consonant", "Extend": "InCBExtend", "Linker": "Linker"}
 COMPACT_LOOKUP_SOURCE = [
-    "let __hexDigit(byte: Int64): Int64 =",
-    "    if byte >= 48 && byte <= 57 then byte - 48",
-    "    else if byte >= 65 && byte <= 70 then byte - 55",
-    '    else Builtin.crash("Invalid generated Unicode data")',
-    "",
+    "// The data holds only 0-9 and A-F: the low four bits, plus 9 for a letter.",
     "let __hex(data: String, index: Int64, remaining: Int64, acc: Int64): Int64 =",
     "    if remaining == 0 then acc",
     "    else",
-    "        let byte = Stdlib.String.__byteAtUnchecked(data, index) in",
-    "        Stdlib.String.__Unicode.__Data.__hex(data, index + 1, remaining - 1, acc * 16 + Stdlib.String.__Unicode.__Data.__hexDigit(byte))",
+    "        let byte = __raw_get_byte(__string_to_rawptr(data), index + 16) in",
+    "        Stdlib.String.__Unicode.__Data.__hex(data, index + 1, remaining - 1, acc * 16 + Stdlib.Int64.bitwiseAnd(byte, 15) + 9 * Stdlib.Int64.shiftRight(byte, 6))",
     "",
     "let __lookupMappingValueIn(data: String, index: Int64, key: Int64, keyWidth: Int64, recordWidth: Int64, valueIndex: Int64): Stdlib.Option.Option<Int64> =",
     "    let count = Stdlib.String.__byteLength(data) / recordWidth in",
@@ -434,7 +430,10 @@ def generate_compact_data(
     ]
     next_shard = 0
     table_references: dict[str, list[str]] = {}
+    table_first_keys: dict[str, list[int]] = {}
+    key_widths = {"canonicalComposition": 12}
     for name, data in data_tables:
+        table_first_keys[name] = [int(chunk[:key_widths.get(name, 6)], 16) for chunk in data]
         references: list[str] = []
         for chunk_index, chunk in enumerate(data):
             shard_index = next_shard % SHARD_COUNT
@@ -462,40 +461,32 @@ def generate_compact_data(
     lines.extend(COMPACT_LOOKUP_SOURCE)
     lines.extend(composing_starter_source(composition, combining))
 
-    def emit_option_chain(calls: list[str], indent: str) -> list[str]:
-        first, *rest = calls
-        result = [
-            f"{indent}match {first} with",
-            f"{indent}| Some(value) -> Some(value)",
-            f"{indent}| None ->",
-        ]
-        if rest:
-            return result + emit_option_chain(rest, indent + "    ")
-        return result + [f"{indent}    None"]
+    # Chunks are sorted, so comparing the key with each chunk's first key picks
+    # the only chunk that can hold it; a balanced tree keeps the nesting shallow.
+    def emit_chunk_choice(calls: list[str], first_keys: list[int], key: str, indent: str) -> list[str]:
+        if len(calls) == 1:
+            return [f"{indent}{calls[0]}"]
+        middle = len(calls) // 2
+        return (
+            [f"{indent}if {key} < {first_keys[middle]} then"]
+            + emit_chunk_choice(calls[:middle], first_keys[:middle], key, indent + "    ")
+            + [f"{indent}else"]
+            + emit_chunk_choice(calls[middle:], first_keys[middle:], key, indent + "    ")
+        )
 
     def emit_direct_lookup(
         name: str,
         references: list[str],
         call_for_reference,
         parameters: str,
-        arguments: str,
+        key: str,
     ) -> None:
-        group_names: list[str] = []
-        for group_index in range(0, len(references), 4):
-            group_name = f"__{name}LookupGroup{group_index // 4}"
-            group_names.append(group_name)
-            lines.extend([
-                f"let {group_name}({parameters}): Stdlib.Option.Option<Int64> =",
-                *emit_option_chain(
-                    [call_for_reference(reference) for reference in references[group_index:group_index + 4]],
-                    "    ",
-                ),
-                "",
-            ])
         lines.extend([
             f"let __{name}Lookup({parameters}): Stdlib.Option.Option<Int64> =",
-            *emit_option_chain(
-                [f"Stdlib.String.__Unicode.__Data.{group_name}({arguments})" for group_name in group_names],
+            *emit_chunk_choice(
+                [call_for_reference(reference) for reference in references],
+                table_first_keys[name],
+                key,
                 "    ",
             ),
             "",
@@ -514,7 +505,7 @@ def generate_compact_data(
             lambda reference, key_width=key_width, record_width=record_width:
                 f"Stdlib.String.__Unicode.__Data.__lookupMappingValueIn({reference}, 0, key, {key_width}, {record_width}, valueIndex)",
             "key: Int64, valueIndex: Int64",
-            "key, valueIndex",
+            "key",
         )
 
     for name in [

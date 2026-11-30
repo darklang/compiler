@@ -1,7 +1,11 @@
 (* PackageManager.mli - Hosted package resolution and persistent response cache. *)
 [@@@warning "-30"]
 
-type config = { server : string; cachePath : string option }
+type config = {
+  server : string;
+  cachePath : string option;
+  readsPath : string option;
+}
 type resolvedSource = { name : string; source : string }
 
 type itemKind =
@@ -20,7 +24,8 @@ type locatedEntity = {
 
 type fetchResult = Found of string | Missing
 
-val config : server:string -> cacheDirectory:string option -> config
+val config :
+  ?readsPath:string -> server:string -> cacheDirectory:string option -> unit -> config
 val kindPath : itemKind -> string
 val allKinds : itemKind list
 val cacheRead : config -> string -> (fetchResult option, string) result
