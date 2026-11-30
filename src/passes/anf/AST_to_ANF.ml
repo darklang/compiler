@@ -442,25 +442,22 @@ let buildRegistriesInternal ?overlayOf phaseRecorder symbols
   let sumMetadata = P.sumMetadataFromVariantLookup variants in
   let scopeContracts =
     measure phaseRecorder "AST -> ANF Registry: Scope Contracts" (fun () ->
-        (* An overlay's records and sums may hold the base context's types. *)
-        let evidence =
+        (* An overlay's records, sums and calls may be the base context's. *)
+        let registry, variants, sums, funcReg =
           match overlayOf with
-          | None ->
-              ExtractListRegions.evidence registry variants
-                (R.typeNamesFromSymbols symbols)
-                sumMetadata
+          | None -> (registry, variants, sumMetadata, funcReg)
           | Some (base : registries) ->
-              ExtractListRegions.evidence
-                (M.fold M.add registry base.typeReg)
-                (M.fold M.add variants base.variantLookup)
-                (R.typeNamesFromSymbols symbols)
-                (P.mergeSumMetadata base.sumMetadata sumMetadata)
+              ( M.fold M.add registry base.typeReg,
+                M.fold M.add variants base.variantLookup,
+                P.mergeSumMetadata base.sumMetadata sumMetadata,
+                FunctionIdMap.merge base.funcReg funcReg )
         in
-        ExtractListRegions.scopeContracts evidence
+        let typeNames = R.typeNamesFromSymbols symbols in
+        ExtractListRegions.scopeContracts
+          (ExtractListRegions.evidence registry variants typeNames sums)
           (fun types expr ->
-            LoweringTypeInference.inferTypeCore sumMetadata
-              (R.typeNamesFromSymbols symbols)
-              expr types registry variants funcReg functionNames modules)
+            LoweringTypeInference.inferTypeCore sums typeNames expr types
+              registry variants funcReg functionNames modules)
           functions)
   in
   let inertFunctionScopes =
