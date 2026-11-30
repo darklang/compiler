@@ -42,7 +42,11 @@ must finish all of its ownership work before jumping. Cleanup that overlaps a
 tail-call argument blocks the transformation unless a more precise ownership
 rule proves a transfer. Record-accumulator loops, for example, retain the
 initial borrowed value, release each replaced value, and transfer the new owned
-value across the backedge.
+value across the backedge. The same applies to a record, sum, tuple or
+dictionary parameter that a self tail call replaces with a freshly built
+value: it becomes owned loop state, so the old value is released before the
+backedge instead of the new one after the call. List and string parameters
+stay borrowed.
 
 ## Validation
 
