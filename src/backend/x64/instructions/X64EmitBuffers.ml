@@ -443,3 +443,217 @@ let emitStringConcat ctx dest first second remaining =
   match remaining with
   | [] -> emitStringConcatBinary ctx dest first second
   | _ -> emitStringConcatMany ctx dest first second remaining
+
+
+(*
+   StringAppendOwned is a StringConcat that also releases its first operand.
+   When that string is uniquely owned (count 1) and its block ends the heap,
+   the other operands are appended in place and the heap end moves; otherwise
+   it is an ordinary concat followed by the release. A count of 1 at the
+   release means nothing else references the string, so writing to it is as
+   safe as freeing it.
+*)
+let loadStringPointer ctx target = function
+  | LIR.Reg reg ->
+      Result.map (fun source -> [ X.MOV_reg (target, source) ]) (resolveReg reg)
+  | LIR.StackSlot stackOffset ->
+      Ok
+        [
+          X.MOV_load
+            ( target,
+              X.RBP,
+              Int32.of_int
+                (X64InstructionContext.adjustStackOffset ctx stackOffset) );
+        ]
+  | LIR.StringSymbol value -> Ok (emitStringLiteralNoRefCount target value)
+  | other ->
+      Error ("StringAppendOwned requires string operands, got: " ^ operandText other)
+
+(* Concatenate, then release the first operand, which dest may overwrite. *)
+let concatThenRelease ctx destReg dest first second remaining =
+  Result.bind (loadStringPointer ctx scratch first) (fun loadFirst ->
+      Result.map
+        (fun concat ->
+          let pointerReg, valueReg =
+            match List.filter (fun r -> r <> destReg) [ X.RCX; X.RDX; X.RSI ] with
+            | a :: b :: _ -> (a, b)
+            | _ -> Crash.crash "StringAppendOwned needs two temporaries"
+          in
+          let kept = freshLabel "append_owned_kept" in
+          loadFirst @ [ X.PUSH scratch ] @ concat
+          @ [
+              X.PUSH pointerReg;
+              X.PUSH valueReg;
+              X.MOV_load (pointerReg, X.RSP, 16l);
+              X.MOV_load (valueReg, pointerReg, 0l);
+            ]
+          @ loadImm64 scratch 0x7FFFFFFFFFFFFFFFL
+          @ [
+              X.CMP_reg (valueReg, scratch);
+              X.Jcc (X.EQ, kept);
+              X.SUB_imm (valueReg, 1l);
+              X.MOV_store (pointerReg, 0l, valueReg);
+              X.TEST_reg (valueReg, valueReg);
+              X.Jcc (X.NE, kept);
+            ]
+          @ genBufferRecycle pointerReg @ genLeakCounterDec ctx
+          @ [ X.Label kept; X.POP valueReg; X.POP pointerReg; X.ADD_imm (X.RSP, 8l) ])
+        (emitStringConcat ctx dest first second remaining))
+
+(* scratch holds the first string; jump to notTop unless it is uniquely owned
+   and ends the heap. Uses RAX. *)
+let uniqueAtHeapEnd notTop =
+  [
+    X.CMP_reg (scratch, freeListBase);
+    X.Jcc (X.LT, notTop);
+    X.CMP_reg (scratch, heapPtr);
+    X.Jcc (X.GE, notTop);
+    X.MOV_load (X.RAX, scratch, 0l);
+    X.CMP_imm (X.RAX, 1l);
+    X.Jcc (X.NE, notTop);
+    X.MOV_load (X.RAX, scratch, 8l);
+    X.ADD_imm (X.RAX, 23l);
+    X.AND_imm (X.RAX, -8l);
+    X.ADD_reg (X.RAX, scratch);
+    X.CMP_reg (X.RAX, heapPtr);
+    X.Jcc (X.NE, notTop);
+  ]
+
+let emitStringAppendOwnedMany ctx dest first second remaining =
+  let operands = first :: second :: remaining in
+  let count = List.length operands in
+  let saved = [ X.RAX; X.RDI; X.RSI; X.RCX; X.RDX; X.R10 ] in
+  (* Operand i's pointer and length, pushed after the saved registers. *)
+  let pointerSlot index = Int32.of_int (((2 * (count - (index + 1))) + 1) * 8) in
+  let lengthSlot index = Int32.of_int (2 * (count - (index + 1)) * 8) in
+  let snapshot operand =
+    Result.map
+      (fun load ->
+        load @ [ X.PUSH scratch; X.MOV_load (scratch, scratch, 8l); X.PUSH scratch ])
+      (loadStringPointer ctx scratch operand)
+  in
+  Result.bind (resolveReg dest) (fun destReg ->
+      Result.bind (ResultList.mapResults snapshot operands) (fun snapshots ->
+          Result.bind (loadStringPointer ctx scratch first) (fun loadFirst ->
+              Result.map
+                (fun fallback ->
+                  let notTop = freshLabel "append_owned_not_top" in
+                  let quickMiss = freshLabel "append_owned_quick_miss" in
+                  let copyThenRelease = freshLabel "append_owned_copy" in
+                  let full = freshLabel "append_owned_full" in
+                  let doneLabel = freshLabel "append_owned_done" in
+                  let save = List.map (fun r -> X.PUSH r) saved in
+                  let restore = List.map (fun r -> X.POP r) (List.rev saved) in
+                  let dropSnapshots = [ X.ADD_imm (X.RSP, Int32.of_int (count * 16)) ] in
+                  (* RDI = write position, RCX = new length, RDX = new heap end *)
+                  let measure =
+                    [
+                      X.MOV_load (X.RCX, X.RSP, lengthSlot 0);
+                      X.LEA (X.RDI, scratch, 16l);
+                      X.ADD_reg (X.RDI, X.RCX);
+                    ]
+                    @ List.concat_map
+                        (fun index ->
+                          [ X.MOV_load (X.RAX, X.RSP, lengthSlot index); X.ADD_reg (X.RCX, X.RAX) ])
+                        (List.init (count - 1) (fun i -> i + 1))
+                    @ [
+                        X.MOV_reg (X.RDX, X.RCX);
+                        X.ADD_imm (X.RDX, 23l);
+                        X.AND_imm (X.RDX, -8l);
+                        X.ADD_reg (X.RDX, scratch);
+                        X.MOV_reg (X.RAX, X.RDX);
+                        X.SUB_reg (X.RAX, freeListBase);
+                        X.CMP_imm (X.RAX, Int64.to_int32 heapMmapSizeBytes);
+                        X.Jcc (X.GT, full);
+                        X.MOV_reg (heapPtr, X.RDX);
+                        X.MOV_store (scratch, 8l, X.RCX);
+                      ]
+                  in
+                  let copy index =
+                    let loop = freshLabel "append_owned_byte" in
+                    let finished = freshLabel "append_owned_copied" in
+                    [
+                      X.MOV_load (X.RSI, X.RSP, pointerSlot index);
+                      X.ADD_imm (X.RSI, 16l);
+                      X.MOV_load (X.R10, X.RSP, lengthSlot index);
+                      X.Label loop;
+                      X.CMP_imm (X.R10, 0l);
+                      X.Jcc (X.LE, finished);
+                      X.MOV_load_byte (X.RAX, X.RSI, 0l);
+                      X.MOV_store_byte (X.RDI, 0l, X.RAX);
+                      X.ADD_imm (X.RSI, 1l);
+                      X.ADD_imm (X.RDI, 1l);
+                      X.SUB_imm (X.R10, 1l);
+                      X.JMP loop;
+                      X.Label finished;
+                    ]
+                  in
+                  (* Most strings are not at the heap end; reject them cheaply. *)
+                  [ X.PUSH X.RAX ] @ loadFirst @ uniqueAtHeapEnd quickMiss @ [ X.POP X.RAX ]
+                  @ save @ List.concat snapshots @ loadFirst @ uniqueAtHeapEnd notTop
+                  @ measure
+                  @ List.concat_map copy (List.init (count - 1) (fun i -> i + 1))
+                  @ dropSnapshots @ restore
+                  @ (if destReg = scratch then [] else [ X.MOV_reg (destReg, scratch) ])
+                  @ [ X.JMP doneLabel; X.Label full; X.Label notTop ]
+                  @ dropSnapshots @ restore
+                  @ [ X.JMP copyThenRelease; X.Label quickMiss; X.POP X.RAX; X.Label copyThenRelease ]
+                  @ fallback @ [ X.Label doneLabel ])
+                (concatThenRelease ctx destReg dest first second remaining))))
+
+(* One added piece, kept in a few registers. *)
+let emitStringAppendOwnedBinary ctx dest first second =
+  Result.bind (resolveReg dest) (fun destReg ->
+      Result.bind (loadStringPointer ctx scratch first) (fun loadFirst ->
+          Result.bind (loadStringPointer ctx X.RDI second) (fun loadSecond ->
+              Result.map
+                (fun fallback ->
+                  let notTop = freshLabel "append_owned_not_top" in
+                  let copy = freshLabel "append_owned_byte" in
+                  let copied = freshLabel "append_owned_copied" in
+                  let doneLabel = freshLabel "append_owned_done" in
+                  let saved = [ X.RAX; X.RDI; X.RCX; X.RDX; X.RSI ] in
+                  let restore = List.map (fun r -> X.POP r) (List.rev saved) in
+                  List.map (fun r -> X.PUSH r) saved
+                  @ loadFirst @ loadSecond @ uniqueAtHeapEnd notTop
+                  @ [
+                      (* RAX = old length, RCX = added length, RDX = new length *)
+                      X.MOV_load (X.RAX, scratch, 8l);
+                      X.MOV_load (X.RCX, X.RDI, 8l);
+                      X.MOV_reg (X.RDX, X.RAX);
+                      X.ADD_reg (X.RDX, X.RCX);
+                      X.MOV_reg (X.RSI, X.RDX);
+                      X.ADD_imm (X.RSI, 23l);
+                      X.AND_imm (X.RSI, -8l);
+                      X.ADD_reg (X.RSI, scratch);
+                      X.PUSH X.RSI;
+                      X.SUB_reg (X.RSI, freeListBase);
+                      X.CMP_imm (X.RSI, Int64.to_int32 heapMmapSizeBytes);
+                      X.POP X.RSI;
+                      X.Jcc (X.GT, notTop);
+                      X.MOV_reg (heapPtr, X.RSI);
+                      X.MOV_store (scratch, 8l, X.RDX);
+                      X.LEA (X.RSI, scratch, 16l);
+                      X.ADD_reg (X.RSI, X.RAX);
+                      X.ADD_imm (X.RDI, 16l);
+                      X.Label copy;
+                      X.CMP_imm (X.RCX, 0l);
+                      X.Jcc (X.LE, copied);
+                      X.MOV_load_byte (X.RAX, X.RDI, 0l);
+                      X.MOV_store_byte (X.RSI, 0l, X.RAX);
+                      X.ADD_imm (X.RDI, 1l);
+                      X.ADD_imm (X.RSI, 1l);
+                      X.SUB_imm (X.RCX, 1l);
+                      X.JMP copy;
+                      X.Label copied;
+                    ]
+                  @ restore
+                  @ (if destReg = scratch then [] else [ X.MOV_reg (destReg, scratch) ])
+                  @ [ X.JMP doneLabel; X.Label notTop ]
+                  @ restore @ fallback @ [ X.Label doneLabel ])
+                (concatThenRelease ctx destReg dest first second []))))
+
+let emitStringAppendOwned ctx dest first second remaining =
+  match remaining with
+  | [] -> emitStringAppendOwnedBinary ctx dest first second
+  | _ -> emitStringAppendOwnedMany ctx dest first second remaining

@@ -175,7 +175,7 @@ let rec leadingRetainedParams paramIds = function
 let tryTransferOwnedSelfTailArgument aliasRoots ownedParams releasedTemps
     typedParams callTempId tailCall remainingBody =
   let rec cleanupBindings = function
-    | Let (tid, (RefCountDec _ as cleanup), rest) ->
+    | Let (tid, ((RefCountDec _ | RefCountDecString _) as cleanup), rest) ->
         Option.map
           (fun bindings -> (tid, cleanup) :: bindings)
           (cleanupBindings rest)
@@ -188,7 +188,8 @@ let tryTransferOwnedSelfTailArgument aliasRoots ownedParams releasedTemps
         List.map
           (fun (_, cleanup) ->
             match cleanup with
-            | RefCountDec (Var tid, _, _, _) -> canonicalTempId aliasRoots tid
+            | RefCountDec (Var tid, _, _, _) | RefCountDecString (Var tid) ->
+                canonicalTempId aliasRoots tid
             | _ ->
                 Crash.crash
                   "tryTransferOwnedSelfTailArgument: unexpected cleanup kind")

@@ -865,7 +865,8 @@ let foldRegUses folder state instr =
       captures |> List.fold_left (foldOperandRegUse folder) state
   | HeapStore (addr, _, src, _) ->
       foldOperandRegUse folder (folder state addr) src
-  | StringConcat (_, first, second, remaining) ->
+  | StringConcat (_, first, second, remaining)
+  | StringAppendOwned (_, first, second, remaining) ->
       first :: second :: remaining
       |> List.fold_left (foldOperandRegUse folder) state
   | CanonicalBufferEq (_, _, left, right)
@@ -1534,11 +1535,60 @@ let optimizeFunction (func : functionDef) =
    followed by add has two language-visible rounding points, so neither target
    contracts it; ARM64 FMADD remains available for explicitly fused operations.
 *)
+(*
+   A concat whose first operand is released later in the block, with no read
+   of it in between, consumes that string: StringAppendOwned may then append in
+   place when nothing else references it. Only strings carried into the block,
+   such as a loop's accumulator, are tried: a string made earlier in the same
+   block is short-lived and rarely ends the heap.
+*)
+let formOwnedAppends cfg =
+  (* Until the release, only values made after the concat may be read: an
+     older register could alias the string being extended. *)
+  let readsOlder fresh instr =
+    foldRegUses
+      (fun found used ->
+        found || match used with Virtual id -> not (List.mem id fresh) | Physical _ -> false)
+      false instr
+  in
+  let rec consumedLater reg fresh = function
+    | RefCountDecString (Reg released) :: rest when released = reg -> Some rest
+    | instr :: rest ->
+        if readsOlder fresh instr then None
+        else
+          let fresh = Option.to_list (RegisterFacts.getDefinedVReg instr) @ fresh in
+          Option.map (fun after -> instr :: after) (consumedLater reg fresh rest)
+    | [] -> None
+  in
+  let rec rewrite defined = function
+    | (StringConcat (dest, (Reg (Virtual id as first) as firstOp), second, remaining)
+       as concat)
+      :: rest
+      when (not (List.mem id defined))
+           && not (List.mem (Reg first) (second :: remaining)) -> (
+        let defined = Option.to_list (RegisterFacts.getDefinedVReg concat) @ defined in
+        match consumedLater first (Option.to_list (RegisterFacts.getDefinedVReg concat)) rest with
+        | Some rest ->
+            StringAppendOwned (dest, firstOp, second, remaining) :: rewrite defined rest
+        | None -> concat :: rewrite defined rest)
+    | instr :: rest ->
+        instr :: rewrite (Option.to_list (RegisterFacts.getDefinedVReg instr) @ defined) rest
+    | [] -> []
+  in
+  {
+    cfg with
+    blocks =
+      LabelMap.map (fun block -> { block with instrs = rewrite [] block.instrs }) cfg.blocks;
+  }
+
 let optimizeFunctionFor arch (func : functionDef) =
   let fuseFloatMultiplyAdd =
     match arch with Platform.ARM64 | Platform.X86_64 -> false
   in
-  { func with cfg = optimizeCFGWithCosts fuseFloatMultiplyAdd func.cfg }
+  let cfg = optimizeCFGWithCosts fuseFloatMultiplyAdd func.cfg in
+  match arch with
+  | Platform.X86_64 -> { func with cfg = formOwnedAppends cfg }
+  | Platform.ARM64 -> { func with cfg }
 
 (*
    Optimize a program

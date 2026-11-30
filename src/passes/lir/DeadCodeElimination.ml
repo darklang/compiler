@@ -88,7 +88,8 @@ let addCallsFromInstr functionIds instr calls =
           | _ -> calls)
         calls variants
   | LIR.HeapStore (_, _, src, _) -> addCallFromOperand src calls
-  | LIR.StringConcat (_, first, second, remaining) ->
+  | LIR.StringConcat (_, first, second, remaining)
+  | LIR.StringAppendOwned (_, first, second, remaining) ->
       List.fold_left
         (fun calls operand -> addCallFromOperand operand calls)
         calls

@@ -486,6 +486,14 @@ and instr (value : LIR.instr) =
           operand field2;
           list (fun item -> operand item) field3;
         ]
+  | LIR.StringAppendOwned (field0, field1, field2, field3) ->
+      union "Instr" "StringAppendOwned"
+        [
+          reg field0;
+          operand field1;
+          operand field2;
+          list (fun item -> operand item) field3;
+        ]
   | LIR.CanonicalBufferEq (field0, field1, field2, field3) ->
       union "Instr" "CanonicalBufferEq"
         [
