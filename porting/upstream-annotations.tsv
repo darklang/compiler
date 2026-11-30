@@ -3229,6 +3229,7 @@ packages/darklang/stdlib/int64.dark	Darklang.Stdlib.Int64.random	replace: packag
 packages/darklang/stdlib/int64.dark	Darklang.Stdlib.Int64.sqrt	replace: packages/darklang/stdlib/int64.dark#Darklang.Stdlib.Int64.sqrt reason=compiler-implementation
 packages/darklang/stdlib/int64.dark	Darklang.Stdlib.Int64.toFloat64	replace: packages/darklang/stdlib/int64.dark#Darklang.Stdlib.Int64.toFloat64 reason=compiler-implementation
 packages/darklang/stdlib/int64.dark	Darklang.Stdlib.Int64.parse	replace: packages/darklang/stdlib/int64.dark#Darklang.Stdlib.Int64.parse reason=compiler-implementation
+packages/darklang/stdlib/int64.dark	Darklang.Stdlib.Int64.fromFloat64	replace: packages/darklang/stdlib/int64.dark#Darklang.Stdlib.Int64.fromFloat64 reason=compiler-implementation
 packages/darklang/stdlib/int64.dark	Darklang.Stdlib.Int64.fromInt8	replace: packages/darklang/stdlib/int64.dark#Darklang.Stdlib.Int64.fromInt8 reason=compiler-implementation
 packages/darklang/stdlib/int64.dark	Darklang.Stdlib.Int64.fromUInt8	replace: packages/darklang/stdlib/int64.dark#Darklang.Stdlib.Int64.fromUInt8 reason=compiler-implementation
 packages/darklang/stdlib/int64.dark	Darklang.Stdlib.Int64.fromInt16	replace: packages/darklang/stdlib/int64.dark#Darklang.Stdlib.Int64.fromInt16 reason=compiler-implementation

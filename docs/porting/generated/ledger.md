@@ -11,7 +11,7 @@ A run disposition means selected, not a passing execution receipt. Replacement c
 | Area | Source dispositions |
 | --- | --- |
 | packages | 2,478 blocked, 5 excluded, 35 replace, 1,989 run |
-| stdlib | 761 blocked, 910 replace, 835 run |
+| stdlib | 761 blocked, 911 replace, 834 run |
 | tests | 65 blocked, 1,767 run, 1,321 xfail |
 
 ## Expected test failures
@@ -214,7 +214,7 @@ Tags are defined in [the glossary](../../../porting/compiler-reasons.json).
 | packages | `test-diagnostics` | 1 |
 | packages | `upstream-dependency` | 2,413 |
 | stdlib | `compiler-contract` | 114 |
-| stdlib | `compiler-implementation` | 907 |
+| stdlib | `compiler-implementation` | 908 |
 | stdlib | `compiler-timeout` | 1 |
 | stdlib | `constructor-identity` | 2 |
 | stdlib | `container-adaptation` | 490 |

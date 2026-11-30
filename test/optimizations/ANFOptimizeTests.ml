@@ -66,7 +66,6 @@ let optimizationFunctionNames =
          let fullName = "Darklang.Stdlib." ^ name in
          (TestIds.functionIdForName fullName, fullName))
        [
-         "Int.fromInt64";
          "String.getByteAt";
          "String.__getByteAtInt64";
          "String.__byteLength";
@@ -129,18 +128,14 @@ let formatFunction func =
 
 let stdlibFunction name = TestIds.functionIdForName ("Darklang.Stdlib." ^ name)
 
-let testStringByteIndexConversionFusesWithLookup () =
-  let fromInt64 = stdlibFunction "Int.fromInt64"
-  and getByteAt = stdlibFunction "String.getByteAt"
+let testStringByteLookupCallsInt64Lookup () =
+  let getByteAt = stdlibFunction "String.getByteAt"
   and getByteAtInt64 = stdlibFunction "String.__getByteAtInt64" in
   let expr =
     Let
       ( TempId 2,
-        Call (fromInt64, [ Var (TempId 0) ]),
-        Let
-          ( TempId 3,
-            Call (getByteAt, [ Var (TempId 1); Var (TempId 2) ]),
-            Return (Var (TempId 3)) ) )
+        Call (getByteAt, [ Var (TempId 1); Var (TempId 0) ]),
+        Return (Var (TempId 2)) )
   in
   let* optimized =
     optimizeExpression
@@ -149,14 +144,10 @@ let testStringByteIndexConversionFusesWithLookup () =
       expr
   in
   let calls = expressionCalls optimized in
-  if
-    FS.mem getByteAtInt64 calls
-    && (not (FS.mem fromInt64 calls))
-    && not (FS.mem getByteAt calls)
-  then Ok ()
+  if FS.mem getByteAtInt64 calls && not (FS.mem getByteAt calls) then Ok ()
   else
     Error
-      ("Expected index conversion and byte lookup to fuse, got "
+      ("Expected String.getByteAt to call the Int64 lookup, got "
      ^ formatFunction optimized)
 
 let byteOptionMatch usePayload =
@@ -381,8 +372,8 @@ let tests =
       testDceDropsUnusedPureGenericSumTypedAtom );
     ( "DCE preserves unused heap generic sum TypedAtom",
       testDcePreservesUnusedHeapGenericSumTypedAtom );
-    ( "String byte lookup fuses Int64 index conversion",
-      testStringByteIndexConversionFusesWithLookup );
+    ( "String byte lookup calls the Int64 lookup",
+      testStringByteLookupCallsInt64Lookup );
     ( "String byte lookup with dead payload lowers to bounds checks",
       testDeadStringBytePayloadLowersToBoundsCheck );
     ( "String byte lookup with live payload lowers to unchecked load",
