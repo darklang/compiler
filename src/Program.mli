@@ -51,6 +51,7 @@ type cliOptions = {
   emitResult : bool;
   packageServer : string option;
   cacheDir : string option;
+  readsPath : string option;
   entry : string option;
   allowInternal : bool;
   disableFreeList : bool;

@@ -80,6 +80,7 @@ type batchReportItem = {
    The positional arguments: one source, or the names --check asks about.
    Opt-in hosted package resolution. Ordinary compilation stays offline.
    Where the prepared stdlib and package answers are kept; none keeps nothing.
+   Where each package server path the compile reads is appended.
    The hash of the package fn an executable calls.
    Compiler-owned sources may use private runtime and HAMT helpers.
    Optimization flags
@@ -100,6 +101,7 @@ type cliOptions = {
   emitResult : bool;
   packageServer : string option;
   cacheDir : string option;
+  readsPath : string option;
   entry : string option;
   allowInternal : bool;
   disableFreeList : bool;
@@ -197,6 +199,7 @@ let defaultOptions : cliOptions =
     emitResult = false;
     packageServer = None;
     cacheDir = None;
+    readsPath = None;
     entry = None;
     allowInternal = false;
     disableFreeList = false;
@@ -349,6 +352,12 @@ let parseArgs argv =
         let* cacheDir = parseCacheDirValue value in
         resume rest { options with cacheDir = Some cacheDir }
     in
+    let reads value rest =
+      if Option.is_some options.readsPath then
+        Error "Reads file specified multiple times"
+      else if Text.trim value = "" then Error "--reads requires a file"
+      else resume rest { options with readsPath = Some value }
+    in
     let entry value rest =
       if Option.is_some options.entry then Error "Entry specified multiple times"
       else
@@ -400,6 +409,10 @@ let parseArgs argv =
     | [ "--cache-dir" ] -> Error "Missing value for --cache-dir"
     | flag :: rest when String.starts_with ~prefix:"--cache-dir=" flag ->
         cacheDir (String.sub flag 12 (String.length flag - 12)) rest
+    | "--reads" :: value :: rest -> reads value rest
+    | [ "--reads" ] -> Error "Missing value for --reads"
+    | flag :: rest when String.starts_with ~prefix:"--reads=" flag ->
+        reads (String.sub flag 8 (String.length flag - 8)) rest
     | "--entry" :: value :: rest -> entry value rest
     | [ "--entry" ] -> Error "Missing value for --entry (a package fn hash)"
     | flag :: rest when String.starts_with ~prefix:"--entry=" flag ->
@@ -509,10 +522,13 @@ let validateOptions (options : cliOptions) =
     if allowed then Ok () else Error (flag ^ " can't be combined with --check")
   in
   if options.help || options.version then Ok options
+  else if Option.is_some options.readsPath && Option.is_none options.packageServer
+  then Error "--reads requires --package-server"
   else if options.check then
     let* () = only "--run" (not options.run) in
     let* () = only "-e" (not options.isExpression) in
     let* () = only "--entry" (Option.is_none options.entry) in
+    let* () = only "--reads" (Option.is_none options.readsPath) in
     let* () = only "-o" (Option.is_none options.outputFile) in
     if options.inputs = [] then
       Error "--check requires at least one package function or value name"
@@ -795,7 +811,9 @@ let selectedTarget = function
 
 let packageConfig (options : cliOptions) =
   Option.map
-    (fun server -> PackageManager.config ~server ~cacheDirectory:options.cacheDir)
+    (fun server ->
+      PackageManager.config ?readsPath:options.readsPath ~server
+        ~cacheDirectory:options.cacheDir ())
     options.packageServer
 
 let request stdlib source verbosity (options : cliOptions) : X.compileRequest =
@@ -1167,7 +1185,7 @@ let checkItems ?progress (options : checkCliOptions) =
             Option.map
               (fun server ->
                 PackageManager.config ~server
-                  ~cacheDirectory:options.checkCacheDir)
+                  ~cacheDirectory:options.checkCacheDir ())
               options.checkPackageServer
           in
           let output = Filename.temp_file "dark-check-" ".out" in
@@ -1343,6 +1361,7 @@ let usageLines =
     "  --package-server URL   Resolve referenced hosted packages from URL";
     "  --cache-dir DIR        Keep the prepared stdlib and package answers in DIR";
     "                         (without it, nothing is kept between runs)";
+    "  --reads FILE           Append each package server path read to FILE, one per line";
     "  --target TARGET        Compile for linux-x86_64 instead of the host";
     "  -o, --output FILE      Output file (default: dark.out)";
     "  --emit-result          Print a file's final expression result when executed";
