@@ -1,0 +1,419 @@
+#!/usr/bin/env python3
+"""Re-pin upstream/ to a darklang/dark revision and update the annotations to match.
+
+Usage: scripts/repin-upstream DARK_REV [--dark CHECKOUT] [--build-dir DIR] [--hold-unparsed] [--hold PATH]...
+
+Run it after ./build, in the toolchain environment. It
+- fetches dark at the pin and at DARK_REV into CHECKOUT (a fetch cache),
+- copies DARK_REV's packages/ into upstream/ (scripts/sync-upstream.py),
+- moves annotation rows of renamed files and of items that moved to another file,
+- drops rows of items that are gone,
+- blocks every declaration darkc can't check, with its diagnostic (a native failure in
+  the test helpers that names no item blocks the tests/ file that causes it, found by
+  bisecting),
+- runs the tests without a row with --trial-upstream and writes xfail or blocked rows
+  for the ones that fail,
+- regenerates the ledger and prints what changed. Items that ran at the old pin and
+  don't now are listed first, as regressions.
+
+A file darkc can't parse, or a failure no annotation can block, stops the re-pin:
+that needs a compiler change. To see the rest anyway, --hold-unparsed and --hold PATH
+keep files at the old pin; the result then differs from DARK_REV and can't land.
+"""
+from __future__ import annotations
+import argparse
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parent.parent
+TSV = ROOT / 'porting/upstream-annotations.tsv'
+SOURCES = ROOT / 'porting/sources.yaml'
+DARK = 'https://github.com/darklang/dark.git'
+RAN = ('run', 'replace')
+TRIAL_LIMIT = 40
+
+
+def run(*args, **kwargs):
+    return subprocess.run([str(a) for a in args], cwd=ROOT, text=True, capture_output=True, **kwargs)
+
+
+def git(checkout, *args):
+    return subprocess.check_output(['git', '-C', str(checkout), *args], text=True)
+
+
+def pin():
+    return re.search(r'^upstream_revision: (\S+)$', SOURCES.read_text(), re.M)[1]
+
+
+def fetch(checkout, revisions):
+    if not (checkout / '.git').exists():
+        subprocess.run(['git', 'init', '-q', str(checkout)], check=True)
+    subprocess.run(['git', '-C', str(checkout), 'fetch', '-q', '--depth', '1', DARK, *revisions], check=True)
+
+
+def read_rows():
+    header, rows = [], []
+    for line in TSV.read_text().splitlines():
+        if line.startswith('#') or not line.strip():
+            header.append(line)
+        else:
+            path, item, decision = line.split('\t')
+            rows.append([path, item, decision])
+    return header, rows
+
+
+def write_rows(header, rows, lines):
+    rows = sorted(rows, key=lambda r: (r[0].encode(), lines.get((r[0], r[1]), 0)))
+    TSV.write_text(''.join(line + '\n' for line in header + ['\t'.join(r) for r in rows]))
+
+
+def inventory(tsv, build_dir):
+    """{(path, item): (kind, status, line)} for upstream/, plus the files darkc can't parse."""
+    paths = [p for p in (ROOT / 'porting/upstream-sources.list').read_text().splitlines()
+             if p and not p.startswith('#')]
+    with tempfile.TemporaryDirectory() as temporary:
+        manifest, report = Path(temporary) / 'manifest.json', Path(temporary) / 'report.json'
+        manifest.write_text(json.dumps(['upstream/' + p for p in paths]))
+        subprocess.run([ROOT / build_dir / 'default/tools/ledger/parse_sources.exe', ROOT, manifest,
+                        ROOT / 'porting/compiler-reasons.json', tsv, report], check=True, cwd=ROOT)
+        sources = json.loads(report.read_text())['sources']
+    items, unparsed = {}, {}
+    for source in sources:
+        path = source['source'].removeprefix('upstream/')
+        if not source['parsed']:
+            unparsed[path] = source['diagnostics'][0].splitlines()[0]
+        for item in source['items']:
+            items[(path, item['name'])] = (item['kind'], item['compiler']['status'], item['line'])
+    return items, unparsed
+
+
+def quoted(text):
+    return json.dumps(text, ensure_ascii=False)
+
+
+def first_line(text):
+    return next((line.strip() for line in text.splitlines() if line.strip()), '')
+
+
+def blocked(diagnostic):
+    reason = ('upstream-dependency' if re.search(r'Unknown (function|type|constructor)', diagnostic) else
+              'compiler-contract' if diagnostic.startswith('Replacement contract mismatch') else 'compiler-gap')
+    return f'blocked: {reason} diagnostic={quoted(diagnostic[:400])}'
+
+
+def errors(stderr):
+    """check_sources' messages, one per item, each with its continuation lines folded in."""
+    messages = []
+    for line in stderr.splitlines():
+        if re.match(r'Native validation: |.*: \d+ms$', line) or not line.strip():
+            continue
+        if line[0].isspace() and messages:
+            messages[-1] += ' ' + line.strip()
+        else:
+            messages.append(line.strip())
+    return messages
+
+
+def block_declarations(header, rows, after, history, lines, build_dir, regressions):
+    """Block the declarations check_sources rejects until it passes."""
+    names, methods = {}, {}
+    for path, name in after:
+        names.setdefault(name, []).append(path)
+        if after[(path, name)][0] == 'trait-method':
+            trait, method = name.rsplit('.', 1)
+            methods.setdefault(trait.rsplit('.', 1)[-1], set()).add(method)
+
+    def resolve(name):
+        """The upstream item a check_sources name belongs to; impl members name their impl."""
+        if name in names:
+            return [(path, name) for path in names[name]]
+        impl = re.fullmatch(r'(.+)\.([^.]+)\.__trait_impl_\d+\.([^.]+)', name or '')
+        if not impl:
+            return []
+        module, type_, member = impl.groups()
+        found = [(path, n) for (path, n), (kind, _, _) in after.items() if kind == 'implementation'
+                 and re.fullmatch(re.escape(module) + r'\.impl (\S+) for ' + re.escape(type_) + r'(<.*)?', n)]
+        trait = lambda n: n.split('.impl ', 1)[1].split(' ', 1)[0]
+        return [k for k in found if member in methods.get(trait(k[1]), {trait(k[1])[0].lower() + trait(k[1])[1:]})]
+
+    by_key = {(r[0], r[1]): r for r in rows}
+    added = 0
+    for native in ([], ['--native']):
+        while True:
+            result = run(ROOT / build_dir / 'default/tools/ledger/check_sources.exe', *native, ROOT)
+            if result.returncode == 0:
+                break
+            stuck, progress = [], False
+            for message in errors(result.stderr):
+                contract = re.match(r'Replacement contract mismatch for (\S+?):?(?: |$)', message)
+                # "A: B: message" reports B's failure while checking A; block the innermost item
+                candidates = [contract[1]] if contract else re.match(r'(?:[^\s:]+: )*', message)[0].split(': ')[:-1]
+                key = next((keys[0] for keys in map(resolve, reversed(candidates)) if len(keys) == 1), None)
+                if key is None or by_key.get(key, [''] * 3)[2].startswith(('blocked', 'excluded')):
+                    stuck.append(message)
+                    continue
+                if history.get(key) in RAN:
+                    regressions.append((key, blocked(message)))
+                if key not in by_key:
+                    rows.append(list(key) + [''])
+                    by_key[key] = rows[-1]
+                by_key[key][2] = blocked(message)
+                added += 1
+                progress = True
+            write_rows(header, rows, lines)
+            if not progress and native and stuck and 'Native validation: test-helper library' in result.stderr:
+                culprit = helper_file(header, rows, after, lines, build_dir, stuck[0])
+                for key in culprit:
+                    if history.get(key) in RAN:
+                        regressions.append((key, blocked(stuck[0])))
+                    rows.append(list(key) + [blocked(stuck[0])])
+                    by_key[key] = rows[-1]
+                    added += 1
+                    progress = bool(culprit)
+                write_rows(header, rows, lines)
+            if not progress:
+                return added, stuck
+    return added, []
+
+
+def helper_file(header, rows, after, lines, build_dir, message):
+    """A native failure in the test helpers that names no item: find the tests/ file whose
+    declarations cause it by bisecting, and return those declarations to block."""
+    annotated = {(r[0], r[1]) for r in rows}
+    files = {}
+    for (path, name), (kind, _, _) in after.items():
+        if '/tests/' in path and kind != 'named-test' and (path, name) not in annotated:
+            files.setdefault(path, []).append((path, name))
+
+    def fails_without(paths):
+        extra = [list(key) + ['blocked: compiler-gap'] for path in paths for key in files[path]]
+        write_rows(header, rows + extra, lines)
+        result = run(ROOT / build_dir / 'default/tools/ledger/check_sources.exe', '--native', ROOT)
+        return message in result.stderr
+
+    candidates = sorted(files)
+    if fails_without(candidates):
+        return []
+    while len(candidates) > 1:
+        half = candidates[:len(candidates) // 2]
+        candidates = half if not fails_without(half) else candidates[len(half):]
+    if fails_without(candidates):
+        candidates = []
+    write_rows(header, rows, lines)
+    if not candidates:
+        return []
+    print(f'blocking the declarations of {candidates[0]}: {message[:200]}')
+    return files[candidates[0]]
+
+
+def trial_decision(receipt):
+    """An xfail row when the failure can be matched, otherwise a blocked row."""
+    output = receipt['stderr'] + '\n' + receipt['stdout']
+    line = first_line(receipt['stderr']) or first_line(receipt['stdout'])
+    code, phase = receipt['exit_code'], receipt['phase']
+    if receipt['message'].startswith('Compiled program leaked:'):
+        return f'blocked: compiler-leak diagnostic={quoted(first_line(receipt["message"])[:400])}'
+    if code >= 128 or code < 0:
+        return f'blocked: compiler-crash diagnostic={quoted((line or receipt["message"])[:400])}'
+    if line and line in output and (phase == 'runtime' or code > 0):
+        # like the existing rows, match the message without the generated test-wrapper name
+        line = re.sub(r'^(?:[^\s:]+: )+', '', line) or line
+        reason = 'upstream-dependency' if 'Unknown function or value' in line else 'compiler-gap'
+        return f'xfail {phase}: {quoted(line[:400])} class=missing-support reason={reason}'
+    return blocked(first_line(receipt['message']) or 'failed with no output')
+
+
+def test_run(build_dir, *args):
+    """Build, run the imported tests and return the stdout and each outcome by item."""
+    built = run(ROOT / 'build', '--ai')
+    if built.returncode:
+        raise SystemExit('build failed:\n' + built.stdout[-2000:])
+    with tempfile.TemporaryDirectory() as temporary:
+        results = Path(temporary) / 'results.json'
+        log = run(ROOT / 'run-tests', '--build-dir=' + str(ROOT / build_dir), *args,
+                  '--filter=upstream/packages/', '--results-json=' + str(results))
+        trial = Path(str(results) + '.jsonl')
+        outcomes = ([json.loads(line) for line in trial.read_text().splitlines()] if trial.exists()
+                    else json.loads(results.read_text())['tests'] if results.exists() else [])
+    return log.stdout, {(o['source_file'].removeprefix('upstream/'), re.sub(r'^L\d+: ', '', o['name'])): o
+                        for o in outcomes}
+
+
+def trial_tests(header, rows, items, history, build_dir, regressions):
+    """Trial every test without a row, then the annotated tests a full run fails, and write
+    a row for each one that fails."""
+    by_key = {(r[0], r[1]): r for r in rows}
+    lines = {key: line for key, (_, line) in items.items()}
+    written = 0
+
+    def decide(key, decision):
+        nonlocal written
+        by_key[key][2] = decision
+        written += 1
+        if history.get(key) == 'run':
+            regressions.append((key, decision))
+
+    def trial(pending):
+        for key in pending:
+            if key not in by_key:
+                rows.append(list(key) + [''])
+                by_key[key] = rows[-1]
+            by_key[key][2] = 'blocked: pending-validation'
+        write_rows(header, rows, lines)
+        for _ in range(TRIAL_LIMIT):
+            log, receipts = test_run(build_dir, '--trial-upstream')
+            for key in pending & set(receipts):
+                if receipts[key]['status'] == 'pass':
+                    rows.remove(by_key.pop(key))
+                else:
+                    decide(key, trial_decision(receipts[key]))
+            pending -= set(receipts)
+            write_rows(header, rows, lines)
+            started = re.findall(r'\[trial\] (\S+):\d+ (?:L\d+: )?(.+)$', log, re.M)
+            last = (started[-1][0].removeprefix('upstream/'), started[-1][1]) if started else None
+            if not pending or last not in pending:
+                break
+            # the test host stopped on the last test it started
+            pending.discard(last)
+            decide(last, 'blocked: compiler-resource diagnostic=' + quoted('the test host stopped on this test'))
+        for key in pending:
+            decide(key, 'blocked: compiler-resource diagnostic=' + quoted('no trial result'))
+        write_rows(header, rows, lines)
+
+    trial({key for key, (kind, _) in items.items() if kind == 'named-test' and key not in by_key})
+    # an annotated test whose failure changed no longer matches its row: trial it again
+    for _ in range(3):
+        _, outcomes = test_run(build_dir)
+        failing = {key for key, outcome in outcomes.items() if outcome['status'] == 'fail' and key in items}
+        if not failing:
+            break
+        trial(failing)
+    return written
+
+
+def hold(checkout, old, paths):
+    """Keep files at the old pin and record the tree that results."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('ledger', ROOT / 'scripts/update-ledger.py')
+    ledger = importlib.util.module_from_spec(spec)
+    sys.path.insert(0, str(ROOT / 'scripts'))
+    spec.loader.exec_module(ledger)
+    for path in paths:
+        target = ROOT / 'upstream' / path
+        try:
+            target.write_bytes(subprocess.check_output(['git', '-C', checkout, 'show', f'{old}:{path}']))
+        except subprocess.CalledProcessError:
+            target.unlink()
+    listed = sorted(str(p.relative_to(ROOT / 'upstream')) for p in (ROOT / 'upstream/packages').rglob('*.dark'))
+    manifest = ROOT / 'porting/upstream-sources.list'
+    manifest.write_text(manifest.read_text().splitlines(True)[0] + ''.join(p + '\n' for p in listed))
+    tree = ledger.git_tree(ROOT / 'upstream/packages').hex()
+    SOURCES.write_text(re.sub(r'^upstream_packages_tree: .*$', 'upstream_packages_tree: ' + tree,
+                              SOURCES.read_text(), flags=re.M))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('revision')
+    parser.add_argument('--dark', type=Path,
+                        default=Path(os.environ.get('XDG_CACHE_HOME', Path.home() / '.cache')) / 'darkc/dark')
+    parser.add_argument('--build-dir', type=Path, default=Path('_build'))
+    parser.add_argument('--hold-unparsed', action='store_true')
+    parser.add_argument('--hold', action='append', default=[], metavar='PATH')
+    args = parser.parse_args()
+    checkout, old = args.dark.resolve(), pin()
+    fetch(checkout, [args.revision])
+    new = git(checkout, 'rev-parse', 'FETCH_HEAD').strip()
+    fetch(checkout, [old])
+
+    before, _ = inventory(TSV, args.build_dir)
+    renames = {}
+    for line in git(checkout, 'diff', '-M', '--name-status', old, new, '--', 'packages').splitlines():
+        status, *paths = line.split('\t')
+        if status.startswith('R'):
+            renames[paths[0]] = paths[1]
+
+    subprocess.run([sys.executable, ROOT / 'scripts/sync-upstream.py', checkout, new], check=True, cwd=ROOT)
+    with tempfile.NamedTemporaryFile('w', suffix='.tsv') as empty:
+        empty.write('# none\n')
+        empty.flush()
+        after, unparsed = inventory(empty.name, args.build_dir)
+        if unparsed:
+            print('darkc cannot parse these files at ' + new[:9] + ':')
+            for path, message in sorted(unparsed.items()):
+                print(f'  {path}: {message}')
+            if not args.hold_unparsed:
+                raise SystemExit('stopped: these need compiler changes first')
+        held = sorted(set(unparsed) | set(args.hold))
+        if held:
+            hold(checkout, old, held)
+            after, _ = inventory(empty.name, args.build_dir)
+    lines = {key: line for key, (_, _, line) in after.items()}
+    names = {}
+    for path, name in after:
+        names.setdefault(name, []).append(path)
+
+    def place(path, name):
+        """Where an item of the old pin is now: same file, renamed file, or the one file that has it."""
+        target = renames.get(path, path)
+        if (target, name) in after:
+            return target
+        return names[name][0] if len(names.get(name, [])) == 1 else None
+
+    history = {}
+    for (path, name), (_, status, _) in before.items():
+        target = place(path, name)
+        if target:
+            history[(target, name)] = status
+    header, rows = read_rows()
+    moved, dropped, kept = [], [], {}
+    for path, name, decision in rows:
+        target = place(path, name)
+        if target is None or (target, name) in kept:
+            dropped.append((path, name, decision))
+            continue
+        if target != path:
+            moved.append((path, target, name, renames.get(path) == target))
+        kept[(target, name)] = [target, name, decision]
+    rows = list(kept.values())
+    write_rows(header, rows, lines)
+
+    regressions = []
+    declarations, stuck = block_declarations(header, rows, after, history, lines, args.build_dir, regressions)
+    tests = 0
+    if not stuck:
+        items = {key: (kind, line) for key, (kind, _, line) in after.items()}
+        tests = trial_tests(header, rows, items, history, args.build_dir, regressions)
+        subprocess.run([sys.executable, ROOT / 'scripts/update-ledger.py', '--build-dir', args.build_dir],
+                       check=True, cwd=ROOT)
+
+    print(f'\nre-pinned upstream/ from {old[:9]} to {new[:9]}')
+    if held:
+        print(f'held at {old[:9]}, so this re-pin cannot land: ' + ', '.join(held))
+    if stuck:
+        print('\nstopped: check_sources fails on what no annotation can block (needs a compiler change):')
+        print(''.join(f'  {m[:300]}\n' for m in stuck), end='')
+    print(f'\nregressions, ran at {old[:9]} and not now: {len(regressions)}')
+    for (path, name), decision in sorted(regressions):
+        print(f'  {path}\t{name}\t{decision}')
+    print(f'\nrows moved: {len(moved)} ({sum(1 for *_, renamed in moved if renamed)} with a renamed file)')
+    print(f'rows dropped, item gone: {len(dropped)}')
+    for path, name, decision in dropped:
+        print(f'  {path}\t{name}\t{decision.split(" diagnostic=")[0]}')
+    print(f'new items: {sum(1 for key in after if key not in history)}')
+    print(f'declarations blocked: {declarations}')
+    print(f'test rows from the trial: {tests}' if not stuck else 'tests: not tried')
+    if stuck:
+        sys.exit(1)
+    head = subprocess.check_output(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'], text=True).strip()
+    print('\nfor packages/darklang/compiler/darkc.dark once this is committed (HEAD now):')
+    print(f'val pinnedCommit = "{head}"')
+
+
+if __name__ == '__main__':
+    main()
