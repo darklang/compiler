@@ -1,0 +1,13 @@
+// A capturing lambda gets its environment as one more argument, so six and
+// seven parameters use every x64 argument register.
+let capture6 (k: Int64): Int64 = let line = fun(a, b, c, d, e, f) -> a + b + c + d + e + f + k in line(1L, 2L, 3L, 4L, 5L, 6L)
+capture6 100L = 121L
+let capture7 (k: Int64): Int64 = let line = fun(a, b, c, d, e, f, g) -> a + b + c + d + e + f + g + k in line(1L, 2L, 3L, 4L, 5L, 6L, 7L) + 1L
+capture7 100L = 129L
+Stdlib.List.map [1L, 2L] (fun x -> capture7 x) = [30L, 31L]
+let captureStrings (r: String): String = let w = r + "z" in let line = fun(k, l, l2, t, e, d) -> Stdlib.String.join([ "op", r, k, l, l2, t, e, w, d ], "-") in line("1", "2", "3", "4", "5", "6")
+captureStrings "x" = "op-x-1-2-3-4-5-xz-6"
+
+// Eight parameters plus the environment pass the eight-argument limit.
+(fun a b c d e f g h -> a + b + c + d + e + f + g + h) 1L 2L 3L 4L 5L 6L 7L 8L = 36L
+let k = 100L in let line = fun(a, b, c, d, e, f, g, h) -> a + b + c + d + e + f + g + h + k in Stdlib.List.map [1L] (fun x -> line(x, 2L, 3L, 4L, 5L, 6L, 7L, 8L)) = compileerror="has 9 integer/pointer arguments, but only 8 are supported"
