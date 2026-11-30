@@ -26,3 +26,8 @@ let add<'a> (left: a) (right: a) : a = left + right; (add "e" "́", add 2L 3L) =
 let prefix = "e" in (fun value -> prefix + value) "́" + "!" = "é!"
 // A long specialized chain must fuse without repeated subtree inference.
 let chain<'a> (left: a) (right: a) : a = left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right; chain "e" "́" = "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
+// Only the stretch around each join is renormalized; it may span a short middle piece.
+let e = "e" in let a = "́" in Stdlib.String.toCodepoints (e + a + a) = [233ul, 769ul]
+let e = "e" in let a = "́" in $"{e}{a}x{e}{a}" = "éxé"
+let e = "e" in $"{e}́!" = "é!"
+let e = "e" in let a = "́" in (e + "x" + a) = "ex́"

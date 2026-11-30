@@ -340,21 +340,9 @@ let lowerAtom (toANFCore : LoweringCallbacks.expressionLowerer)
       match values with
       | [] -> Ok (A.StringLiteral "", bindings, gen)
       | [ single ] -> Ok (single, bindings, gen)
-      | first :: second :: rest ->
-          let raw, gen = A.freshVar gen in
-          let result, gen = A.freshVar gen in
-          Ok
-            ( A.Var result,
-              bindings
-              @ [
-                  (raw, A.StringConcat (first, second, rest));
-                  ( result,
-                    A.Call
-                      ( functionId
-                          "Darklang.Stdlib.String.__normalizeAfterConcat",
-                        [ A.Var raw ] ) );
-                ],
-              gen ))
+      | values ->
+          let concat, result, gen = O.normalizedConcat functionId values gen in
+          Ok (result, bindings @ concat, gen))
   | C.BinOp (op, left, right) when Option.is_some (O.shortCircuit op left right)
     -> (
       match O.shortCircuit op left right with
