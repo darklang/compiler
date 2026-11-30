@@ -156,7 +156,9 @@ let destructionInert sums typeNames inert expr env registry variants functions
     I.inferTypeCore sums typeNames value types registry variants functions names
       modules
   in
-  ExtractListRegions.scopeInert inert infer expr
+  ExtractListRegions.scopeInert
+    (ExtractListRegions.evidence registry variants typeNames sums)
+    inert infer expr
 
 let lowerExpression (toANFCore : LoweringCallbacks.expressionLowerer)
     (toAtomCore : LoweringCallbacks.atomLowerer)

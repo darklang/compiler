@@ -26,7 +26,9 @@ let rec toANFCore ids sums typeNames inert expr gen env registry variants
       variants functions names modules
   in
   match
-    ExtractListRegions.tryExtract inert names (R.typeEnvFromVarEnv env) infer
+    ExtractListRegions.tryExtract
+      (ExtractListRegions.evidence registry variants typeNames sums)
+      inert names (R.typeEnvFromVarEnv env) infer
       (fun value ->
         ClosureAnalysis.freeVars value ClosureAnalysis.BindingSet.empty)
       expr

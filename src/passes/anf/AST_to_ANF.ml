@@ -299,8 +299,8 @@ let resolveAliasesInFunctions aliases functions =
    Retain only local entries here so small compilation units do not rebuild
    and merge the complete stdlib index.
 *)
-let buildRegistriesInternal phaseRecorder symbols includeModuleFunctionParams
-    modules types aliases functions : registries =
+let buildRegistriesInternal ?overlayOf phaseRecorder symbols
+    includeModuleFunctionParams modules types aliases functions : registries =
   let base =
     List.filter_map
       (function
@@ -442,7 +442,21 @@ let buildRegistriesInternal phaseRecorder symbols includeModuleFunctionParams
   let sumMetadata = P.sumMetadataFromVariantLookup variants in
   let scopeContracts =
     measure phaseRecorder "AST -> ANF Registry: Scope Contracts" (fun () ->
-        ExtractListRegions.scopeContracts
+        (* An overlay's records and sums may hold the base context's types. *)
+        let evidence =
+          match overlayOf with
+          | None ->
+              ExtractListRegions.evidence registry variants
+                (R.typeNamesFromSymbols symbols)
+                sumMetadata
+          | Some (base : registries) ->
+              ExtractListRegions.evidence
+                (M.fold M.add registry base.typeReg)
+                (M.fold M.add variants base.variantLookup)
+                (R.typeNamesFromSymbols symbols)
+                (P.mergeSumMetadata base.sumMetadata sumMetadata)
+        in
+        ExtractListRegions.scopeContracts evidence
           (fun types expr ->
             LoweringTypeInference.inferTypeCore sumMetadata
               (R.typeNamesFromSymbols symbols)
@@ -489,9 +503,10 @@ let buildRegistries symbols modules types aliases functions =
    module function parameters. Reconstructing that constant projection for
    every separately compiled user unit is both redundant and expensive.
 *)
-let buildOverlayRegistriesWithTrace recorder symbols modules types aliases
+let buildOverlayRegistriesWithTrace ?base recorder symbols modules types aliases
     functions =
-  buildRegistriesInternal recorder symbols false modules types aliases functions
+  buildRegistriesInternal ?overlayOf:base recorder symbols false modules types
+    aliases functions
 
 let buildOverlayRegistries symbols modules types aliases functions =
   buildOverlayRegistriesWithTrace None symbols modules types aliases functions
