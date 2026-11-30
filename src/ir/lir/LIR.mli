@@ -252,6 +252,9 @@ type instr =
   | RefCountInc of reg * int * rcKind * MemoryModel.rcMetadata option
   | RefCountDec of reg * int * rcKind * MemoryModel.rcMetadata option
   | StringConcat of reg * operand * operand * operand list
+  (* StringConcat whose first operand is released by it: when that string is
+     uniquely owned and ends the heap, the rest is appended in place. *)
+  | StringAppendOwned of reg * operand * operand * operand list
   | CanonicalBufferEq of
       reg * MemoryModel.canonicalBufferKind * operand * operand
   | PrintHeapString of reg

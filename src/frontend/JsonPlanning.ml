@@ -291,7 +291,7 @@ let pathType = AST.TList pathPartType
 let resultType okType =
   AST.TSum ("Darklang.Stdlib.Result.Result", [ okType; jsonErrorType ])
 
-let writerType = AST.TString
+let writerType = AST.TList AST.TString
 
 let writerEmpty (env : env) =
   call env "Darklang.Stdlib.Json.__writerEmpty" [ UnitLiteral ]
@@ -2575,7 +2575,7 @@ let rewriteProgramWithSession (session : planningSession option)
                         Let
                           ( LPVariable valueId,
                             value,
-                            ReturnScope (target, checkedType writerType, written)
+                            ReturnScope (target, checkedType AST.TString, written)
                           ) ),
                     symbols3 )
               | _ -> Crash.crash "Json.serializeWith takes options and a value")

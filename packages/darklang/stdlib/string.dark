@@ -408,6 +408,10 @@ let __isAscii(value: String): Bool =
 
 let __normalizeAfterConcat(combined: String): String = Stdlib.String.__Unicode.normalizeValid(combined)
 
+// The stretch around the first join of a `+` that NFC may change, if any.
+let __concatWindows(value: String, join: Int64): List<(Int64 * Int64)> =
+    Stdlib.String.__Unicode.__joinWindow(value, join, [])
+
 /// Return the number of bytes in the normalized UTF-8 representation.
 let byteLength(value: String): Int64 = Stdlib.String.__byteLength(value)
 

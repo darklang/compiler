@@ -227,24 +227,22 @@ let rec containsIndirectApply expr =
    compilation unit. Retain comparator metadata for function values nested in
    exported result types without requiring advance knowledge of their callers.
 *)
-let collectEscapingFunctionParams registry variants typ =
-  let rec collect visited current =
-    if TypeSet.mem current visited then TS.empty
+let collectEscapingFunctionParams registry variants types =
+  let rec collect ((visited, found) as state) current =
+    if TypeSet.mem current visited then state
     else
-      let visited = TypeSet.add current visited in
-      let many types =
-        List.map (collect visited) types |> List.fold_left TS.union TS.empty
-      in
+      let state = (TypeSet.add current visited, found) in
+      let many state types = List.fold_left collect state types in
       match current with
       | AST.TFunction (parameters, result) ->
-          TS.add parameters (collect visited result)
-      | AST.TList element | AST.TStream element -> collect visited element
-      | AST.TDict (key, value) ->
-          TS.union (collect visited key) (collect visited value)
-      | AST.TTuple elements -> many elements
+          let visited, found = collect state result in
+          (visited, TS.add parameters found)
+      | AST.TList element | AST.TStream element -> collect state element
+      | AST.TDict (key, value) -> many state [ key; value ]
+      | AST.TTuple elements -> many state elements
       | AST.TRecord (name, args) -> (
           match M.find_opt name registry with
-          | None -> TS.empty
+          | None -> state
           | Some (info : R.recordTypeInfo) ->
               let subst =
                 Option.value
@@ -254,7 +252,7 @@ let collectEscapingFunctionParams registry variants typ =
               List.map
                 (fun (_, typ) -> T.applySubstToType subst typ)
                 info.R.fields
-              |> many)
+              |> many state)
       | AST.TSum (name, args) ->
           M.bindings variants
           |> List.concat_map (fun (_, (owner, parameters, _, fields)) ->
@@ -267,15 +265,15 @@ let collectEscapingFunctionParams registry variants typ =
                 in
                 List.map (T.applySubstToType subst) fields)
           |> List.sort_uniq AST.compareSemanticType
-          |> many
+          |> many state
       | AST.TInt64 | AST.TInt128 | AST.TInt | AST.TInt32 | AST.TInt16
       | AST.TInt8 | AST.TUInt64 | AST.TUInt128 | AST.TUInt32 | AST.TUInt16
       | AST.TUInt8 | AST.TBool | AST.TString | AST.TBlob | AST.TChar
       | AST.TDateTime | AST.TFloat64 | AST.TUnit | AST.TNever
       | AST.TInternalRawPtr | AST.TVar _ | AST.TInferenceVar _ ->
-          TS.empty
+          state
   in
-  collect TypeSet.empty typ
+  snd (List.fold_left collect (TypeSet.empty, TS.empty) types)
 
 let sumNames variants =
   M.fold
@@ -553,7 +551,9 @@ let liftLambdasInProgram baseRegistry baseVariants baseFunctions program =
                (* The checker's tag, which accounts for case names shared
                   with every type in the program, not only this unit's. *)
                let tag =
-                 match C.tryFindConstructorId owner variant.AST.name symbols with
+                 match
+                   C.tryFindConstructorId owner variant.AST.name symbols
+                 with
                  | Some id -> AST.constructorRuntimeTag id
                  | None ->
                      Crash.crash
@@ -626,12 +626,8 @@ let liftLambdasInProgram baseRegistry baseVariants baseFunctions program =
     |> TS.of_list
   in
   let escaping =
-    List.map
-      (fun func ->
-        collectEscapingFunctionParams canonicalRegistry mergedVariants
-          (C.functionReturnType func))
-      functions
-    |> List.fold_left TS.union TS.empty
+    collectEscapingFunctionParams canonicalRegistry mergedVariants
+      (List.map C.functionReturnType functions)
   in
   let comparable = TS.union locallyCompared escaping in
   let runtimeReturns =

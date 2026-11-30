@@ -238,10 +238,11 @@ let emitRawAllocResolved ctx destReg sizeReg =
       (fun r -> r <> destReg && r <> sizeReg)
       [ X.RAX; X.RCX; X.RDX; X.RDI; X.RSI; X.R8; X.R9 ]
   in
-  let temp1, temp2, node, capacity =
+  let temp1, temp2, node, capacity, budget =
     match available with
-    | first :: second :: third :: fourth :: _ -> (first, second, third, fourth)
-    | _ -> Crash.crash "Raw allocation requires four temporary registers"
+    | first :: second :: third :: fourth :: fifth :: _ ->
+        (first, second, third, fourth, fifth)
+    | _ -> Crash.crash "Raw allocation requires five temporary registers"
   in
   (* holds &freeList[payload_class] *)
   let freeListCheck =
@@ -282,12 +283,18 @@ let emitRawAllocResolved ctx destReg sizeReg =
       X.Label largeLabel;
       X.PUSH node;
       X.PUSH capacity;
+      X.PUSH budget;
+      (* Only the first blocks are tried, so a long list of sizes that never
+         recur does not make every allocation walk all of it. *)
+      X.MOV_imm32 (budget, 32l);
       X.ADD_imm (temp1, 8l);
       X.LEA (temp2, freeListBase, Int32.of_int largeBufferHeadOffset);
       X.Label largeLoopLabel;
       X.MOV_load (node, temp2, 0l);
       X.TEST_reg (node, node);
       X.Jcc (X.EQ, largeMissLabel);
+      X.SUB_imm (budget, 1l);
+      X.Jcc (X.LT, largeMissLabel);
       X.MOV_load (capacity, node, 8l);
       X.CMP_reg (capacity, temp1);
       X.Jcc (X.EQ, largeFoundLabel);
@@ -298,12 +305,14 @@ let emitRawAllocResolved ctx destReg sizeReg =
       X.MOV_load (capacity, node, 0l);
       X.MOV_store (temp2, 0l, capacity);
       X.MOV_reg (destReg, node);
+      X.POP budget;
       X.POP capacity;
       X.POP node;
       X.POP temp2;
       X.POP temp1;
       X.JMP doneLabel;
       X.Label largeMissLabel;
+      X.POP budget;
       X.POP capacity;
       X.POP node;
       X.Label bumpLabel;
@@ -419,31 +428,24 @@ let emitRawGetByte (_ctx : funcCtx) dest ptr byteOffset =
                 ])
             (resolveReg byteOffset)))
 
+(* The address goes in scratch. A spilled offset or value arrives in scratch
+   too, so the address is formed without overwriting it, and a value in
+   scratch is parked in RCX first. *)
 let writeAt store p o v =
-  if v = scratch || o = scratch then
-    let tempReg = X.RCX in
-    if p = tempReg then
-      [
-        X.PUSH tempReg;
-        X.PUSH scratch;
-        X.MOV_load (scratch, X.RSP, 8l);
-        X.ADD_reg (scratch, o);
-        X.MOV_load (tempReg, X.RSP, 0l);
-        store (scratch, 0l, tempReg);
-        X.POP scratch;
-        X.POP tempReg;
-      ]
-    else
-      [
-        X.PUSH tempReg;
-        X.MOV_reg (tempReg, v);
-        X.MOV_reg (scratch, p);
-        X.ADD_reg (scratch, o);
-        store (scratch, 0l, tempReg);
-        X.POP tempReg;
-      ]
+  let address =
+    if o = scratch then [ X.ADD_reg (scratch, p) ]
+    else if p = scratch then [ X.ADD_reg (scratch, o) ]
+    else [ X.MOV_reg (scratch, p); X.ADD_reg (scratch, o) ]
+  in
+  if v <> scratch then address @ [ store (scratch, 0l, v) ]
+  else if p <> X.RCX && o <> X.RCX then
+    [ X.PUSH X.RCX; X.MOV_reg (X.RCX, scratch) ]
+    @ address
+    @ [ store (scratch, 0l, X.RCX); X.POP X.RCX ]
   else
-    [ X.MOV_reg (scratch, p); X.ADD_reg (scratch, o); store (scratch, 0l, v) ]
+    [ X.PUSH X.RCX; X.PUSH scratch ]
+    @ address
+    @ [ X.POP X.RCX; store (scratch, 0l, X.RCX); X.POP X.RCX ]
 
 let emitRawWriteWord (_ctx : funcCtx) ptr byteOffset value =
   Result.bind (resolveReg ptr) (fun p ->

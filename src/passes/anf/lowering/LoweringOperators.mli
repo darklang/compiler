@@ -1,6 +1,12 @@
 (* LoweringOperators.mli - Lower numeric operators and structural equality into ANF. *)
 val convertBinOp : AST.binOp -> ANF.binOp
 
+val normalizedConcat :
+  (string -> AST.functionId) ->
+  ANF.atom list ->
+  ANF.varGen ->
+  (ANF.tempId * ANF.cExpr) list * ANF.atom * ANF.varGen
+
 val shortCircuit :
   AST.binOp -> CheckedAST.expr -> CheckedAST.expr -> CheckedAST.expr option
 

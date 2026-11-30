@@ -1,0 +1,112 @@
+// A run of `let`s of a `match`, or of an `if` that builds an Option, a tuple or a record, joins
+// before the rest of the function, as does an `else if` chain whose `&&` conditions call a
+// function that matches. Copying the rest into each branch doubled it per `let` or `&&`.
+type JoinPair = { low: Int64, high: Int64 }
+
+let joinAt (xs: List<Int64>) (i: Int64) : Int64 =
+  match Stdlib.List.getAt xs i with
+  | Some c -> c
+  | None -> 0L
+
+let joinMatches (n: Int64) : Int64 =
+  let m1 = match n with | 1L -> 1L | _ -> n
+  let m2 = match n with | 2L -> 1L | _ -> n
+  let m3 = match n with | 3L -> 1L | _ -> n
+  let m4 = match n with | 4L -> 1L | _ -> n
+  let m5 = match n with | 5L -> 1L | _ -> n
+  let m6 = match n with | 6L -> 1L | _ -> n
+  let m7 = match n with | 7L -> 1L | _ -> n
+  let m8 = match n with | 8L -> 1L | _ -> n
+  let m9 = match n with | 9L -> 1L | _ -> n
+  let m10 = match n with | 10L -> 1L | _ -> n
+  let m11 = match n with | 11L -> 1L | _ -> n
+  let m12 = match n with | 12L -> 1L | _ -> n
+  let m13 = match n with | 13L -> 1L | _ -> n
+  let m14 = match n with | 14L -> 1L | _ -> n
+  let m15 = match n with | 15L -> 1L | _ -> n
+  let m16 = match n with | 16L -> 1L | _ -> n
+  m1 + m2 + m3 + m4 + m5 + m6 + m7 + m8 + m9 + m10 + m11 + m12 + m13 + m14 + m15 + m16
+
+let joinOptions (n: Int64) : Int64 =
+  let o1 = if n == 1L then Stdlib.Option.Option.Some n else Stdlib.Option.Option.None
+  let o2 = if n == 2L then Stdlib.Option.Option.Some n else Stdlib.Option.Option.None
+  let o3 = if n == 3L then Stdlib.Option.Option.Some n else Stdlib.Option.Option.None
+  let o4 = if n == 4L then Stdlib.Option.Option.Some n else Stdlib.Option.Option.None
+  let o5 = if n == 5L then Stdlib.Option.Option.Some n else Stdlib.Option.Option.None
+  let o6 = if n == 6L then Stdlib.Option.Option.Some n else Stdlib.Option.Option.None
+  let o7 = if n == 7L then Stdlib.Option.Option.Some n else Stdlib.Option.Option.None
+  let o8 = if n == 8L then Stdlib.Option.Option.Some n else Stdlib.Option.Option.None
+  let o9 = if n == 9L then Stdlib.Option.Option.Some n else Stdlib.Option.Option.None
+  let o10 = if n == 10L then Stdlib.Option.Option.Some n else Stdlib.Option.Option.None
+  let o11 = if n == 11L then Stdlib.Option.Option.Some n else Stdlib.Option.Option.None
+  let o12 = if n == 12L then Stdlib.Option.Option.Some n else Stdlib.Option.Option.None
+  let o13 = if n == 13L then Stdlib.Option.Option.Some n else Stdlib.Option.Option.None
+  let o14 = if n == 14L then Stdlib.Option.Option.Some n else Stdlib.Option.Option.None
+  let o15 = if n == 15L then Stdlib.Option.Option.Some n else Stdlib.Option.Option.None
+  let o16 = if n == 16L then Stdlib.Option.Option.Some n else Stdlib.Option.Option.None
+  Stdlib.Option.withDefault o1 0L + Stdlib.Option.withDefault o2 0L + Stdlib.Option.withDefault o3 0L + Stdlib.Option.withDefault o4 0L + Stdlib.Option.withDefault o5 0L + Stdlib.Option.withDefault o6 0L + Stdlib.Option.withDefault o7 0L + Stdlib.Option.withDefault o8 0L + Stdlib.Option.withDefault o9 0L + Stdlib.Option.withDefault o10 0L + Stdlib.Option.withDefault o11 0L + Stdlib.Option.withDefault o12 0L + Stdlib.Option.withDefault o13 0L + Stdlib.Option.withDefault o14 0L + Stdlib.Option.withDefault o15 0L + Stdlib.Option.withDefault o16 0L
+
+let joinTuples (n: Int64) : Int64 =
+  let (a1, b1) = if n == 1L then (n, 1L) else (1L, n)
+  let (a2, b2) = if n == 2L then (n, 2L) else (2L, n)
+  let (a3, b3) = if n == 3L then (n, 3L) else (3L, n)
+  let (a4, b4) = if n == 4L then (n, 4L) else (4L, n)
+  let (a5, b5) = if n == 5L then (n, 5L) else (5L, n)
+  let (a6, b6) = if n == 6L then (n, 6L) else (6L, n)
+  let (a7, b7) = if n == 7L then (n, 7L) else (7L, n)
+  let (a8, b8) = if n == 8L then (n, 8L) else (8L, n)
+  let (a9, b9) = if n == 9L then (n, 9L) else (9L, n)
+  let (a10, b10) = if n == 10L then (n, 10L) else (10L, n)
+  let (a11, b11) = if n == 11L then (n, 11L) else (11L, n)
+  let (a12, b12) = if n == 12L then (n, 12L) else (12L, n)
+  let (a13, b13) = if n == 13L then (n, 13L) else (13L, n)
+  let (a14, b14) = if n == 14L then (n, 14L) else (14L, n)
+  let (a15, b15) = if n == 15L then (n, 15L) else (15L, n)
+  let (a16, b16) = if n == 16L then (n, 16L) else (16L, n)
+  (a1 - b1) + (a2 - b2) + (a3 - b3) + (a4 - b4) + (a5 - b5) + (a6 - b6) + (a7 - b7) + (a8 - b8) + (a9 - b9) + (a10 - b10) + (a11 - b11) + (a12 - b12) + (a13 - b13) + (a14 - b14) + (a15 - b15) + (a16 - b16)
+
+let joinRecords (n: Int64) : Int64 =
+  let r1 = if n == 1L then JoinPair { low = n, high = 1L } else JoinPair { low = 1L, high = n }
+  let r2 = if n == 2L then JoinPair { low = n, high = 1L } else JoinPair { low = 1L, high = n }
+  let r3 = if n == 3L then JoinPair { low = n, high = 1L } else JoinPair { low = 1L, high = n }
+  let r4 = if n == 4L then JoinPair { low = n, high = 1L } else JoinPair { low = 1L, high = n }
+  let r5 = if n == 5L then JoinPair { low = n, high = 1L } else JoinPair { low = 1L, high = n }
+  let r6 = if n == 6L then JoinPair { low = n, high = 1L } else JoinPair { low = 1L, high = n }
+  let r7 = if n == 7L then JoinPair { low = n, high = 1L } else JoinPair { low = 1L, high = n }
+  let r8 = if n == 8L then JoinPair { low = n, high = 1L } else JoinPair { low = 1L, high = n }
+  let r9 = if n == 9L then JoinPair { low = n, high = 1L } else JoinPair { low = 1L, high = n }
+  let r10 = if n == 10L then JoinPair { low = n, high = 1L } else JoinPair { low = 1L, high = n }
+  let r11 = if n == 11L then JoinPair { low = n, high = 1L } else JoinPair { low = 1L, high = n }
+  let r12 = if n == 12L then JoinPair { low = n, high = 1L } else JoinPair { low = 1L, high = n }
+  let r13 = if n == 13L then JoinPair { low = n, high = 1L } else JoinPair { low = 1L, high = n }
+  let r14 = if n == 14L then JoinPair { low = n, high = 1L } else JoinPair { low = 1L, high = n }
+  let r15 = if n == 15L then JoinPair { low = n, high = 1L } else JoinPair { low = 1L, high = n }
+  let r16 = if n == 16L then JoinPair { low = n, high = 1L } else JoinPair { low = 1L, high = n }
+  r1.high + r2.high + r3.high + r4.high + r5.high + r6.high + r7.high + r8.high + r9.high + r10.high + r11.high + r12.high + r13.high + r14.high + r15.high + r16.high
+
+let joinPick (xs: List<Int64>) (n: Int64) : Int64 =
+  if n == 100L then 0L
+  else if joinAt xs n == 0L && joinAt xs (n + 1L) == 1L && n < 50L then 0L
+  else if joinAt xs n == 1L && joinAt xs (n + 1L) == 2L && n < 51L then 1L
+  else if joinAt xs n == 2L && joinAt xs (n + 1L) == 3L && n < 52L then 2L
+  else if joinAt xs n == 3L && joinAt xs (n + 1L) == 4L && n < 53L then 3L
+  else if joinAt xs n == 4L && joinAt xs (n + 1L) == 5L && n < 54L then 4L
+  else if joinAt xs n == 5L && joinAt xs (n + 1L) == 6L && n < 55L then 5L
+  else if joinAt xs n == 6L && joinAt xs (n + 1L) == 7L && n < 56L then 6L
+  else if joinAt xs n == 7L && joinAt xs (n + 1L) == 8L && n < 57L then 7L
+  else if joinAt xs n == 8L && joinAt xs (n + 1L) == 9L && n < 58L then 8L
+  else if joinAt xs n == 9L && joinAt xs (n + 1L) == 10L && n < 59L then 9L
+  else if joinAt xs n == 10L && joinAt xs (n + 1L) == 11L && n < 60L then 10L
+  else if joinAt xs n == 11L && joinAt xs (n + 1L) == 12L && n < 61L then 11L
+  else 99L
+
+joinMatches 0L = 0L
+joinMatches 3L = 46L
+joinOptions 0L = 0L
+joinOptions 3L = 3L
+joinTuples 0L = 136L
+joinTuples 3L = 88L
+joinRecords 0L = 0L
+joinRecords 3L = 46L
+joinPick [1L, 2L, 3L] 0L = 1L
+joinPick [1L, 2L, 3L] 5L = 99L

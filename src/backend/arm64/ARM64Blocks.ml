@@ -201,6 +201,7 @@ let lirInstructionCaseNames =
     "FloatToString";
     "CoverageHit";
     "RawFreeSized";
+    "StringAppendOwned";
   |]
 
 let readLirInstructionTag = function
@@ -307,6 +308,7 @@ let readLirInstructionTag = function
   | LIR.MappedAlloc _ -> 100
   | LIR.RawFree _ -> 101
   | LIR.RawFreeSized _ -> 120
+  | LIR.StringAppendOwned _ -> 121
   | LIR.MappedFree _ -> 102
   | LIR.RawGet _ -> 103
   | LIR.RawGetByte _ -> 104

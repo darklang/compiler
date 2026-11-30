@@ -7,6 +7,68 @@ module R = TypeRegistries
 module T = TypeSubstitution
 module M = StringOrder.Map
 
+(* `+` of NFC pieces copies them once, then renormalizes only the stretches
+   around the joins, as dark's `+` does. *)
+let normalizedConcat functionId parts gen =
+  let call name args =
+    A.Call (functionId ("Darklang.Stdlib.String." ^ name), args)
+  in
+  let bind expression (bindings, gen) =
+    let id, gen = A.freshVar gen in
+    (A.Var id, (bindings @ [ (id, expression) ], gen))
+  in
+  let length part state =
+    match part with
+    | A.StringLiteral text ->
+        (A.IntLiteral (A.Int64 (Int64.of_int (String.length text))), state)
+    | _ -> bind (call "__byteLength" [ part ]) state
+  in
+  (* NFC never changes anything across a byte below 0xCC, so a join before a
+     literal starting with one needs no check. *)
+  let startsBoundary = function
+    | A.StringLiteral text -> text <> "" && Char.code text.[0] < 0xCC
+    | _ -> false
+  in
+  let literal = function A.StringLiteral text -> Some text | _ -> None in
+  match parts with
+  | _ when List.for_all (fun part -> Option.is_some (literal part)) parts ->
+      ([], A.StringLiteral (Text.normalize (String.concat "" (List.filter_map literal parts))), gen)
+  | first :: (second :: more as rest) ->
+      let raw, state = bind (A.StringConcat (first, second, more)) ([], gen) in
+      let rec joins previous offset windows pieces state =
+        match pieces with
+        | [] -> (windows, state)
+        | piece :: rest ->
+            let previousLength, state = length previous state in
+            let join, state =
+              match offset with
+              | None -> (previousLength, state)
+              | Some offset -> bind (A.Prim (A.Add, offset, previousLength)) state
+            in
+            let windows, state =
+              if startsBoundary piece then (windows, state)
+              else
+                match windows with
+                | None ->
+                    let found, state = bind (call "__concatWindows" [ raw; join ]) state in
+                    (Some found, state)
+                | Some found ->
+                    let found, state =
+                      bind (call "__Unicode.__joinWindow" [ raw; join; found ]) state
+                    in
+                    (Some found, state)
+            in
+            joins piece (Some join) windows rest state
+      in
+      let windows, state = joins first None None rest state in
+      let result, (bindings, gen) =
+        match windows with
+        | None -> (raw, state)
+        | Some windows -> bind (call "__Unicode.normalizeJoins" [ raw; windows ]) state
+      in
+      (bindings, result, gen)
+  | _ -> Crash.crash "normalizedConcat needs two or more pieces"
+
 (* Whether evaluating an expression can neither fail nor have an effect, so
    computing it before its `&&` or `||` decides it is needed is unobservable. *)
 let rec evaluatesSafely (expr : CheckedAST.expr) =

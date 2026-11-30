@@ -533,6 +533,11 @@ let prettyPrintLIRInstr functionNames instr =
         commaSeparated prettyPrintLIROperand (first :: second :: remaining)
       in
       prettyPrintLIRReg dest ^ " <- StringConcat(" ^ operands ^ ")"
+  | LIR.StringAppendOwned (dest, first, second, remaining) ->
+      let operands =
+        commaSeparated prettyPrintLIROperand (first :: second :: remaining)
+      in
+      prettyPrintLIRReg dest ^ " <- StringAppendOwned(" ^ operands ^ ")"
   | LIR.CanonicalBufferEq (dest, kind, left, right) ->
       prettyPrintLIRReg dest ^ " <- CanonicalBufferEq["
       ^ prettyPrintCanonicalBufferKind kind

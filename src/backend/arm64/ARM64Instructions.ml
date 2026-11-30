@@ -142,6 +142,9 @@ let rec convertInstr (ctx : codeGenContext) (instr : LIR.instr) :
       ARM64EmitBuffers.emitCanonicalBufferEq ctx kind dest left right
   | LIR.StringConcat (dest, first, second, remaining) ->
       ARM64EmitBuffers.emitStringConcat ctx dest first second remaining
+  | LIR.StringAppendOwned _ ->
+      (* Formed for x86-64 only; ARM64 keeps StringConcat and the release. *)
+      Error "StringAppendOwned is not formed for ARM64"
   | LIR.PrintHeapString reg -> ARM64EmitPrinting.emitPrintHeapString ctx reg
   | LIR.LoadFuncAddr (dest, funcName) ->
       ARM64EmitCalls.emitLoadFuncAddr ctx dest funcName

@@ -50,8 +50,48 @@ let listCall = function
    Reject unsupported syntax before inference: declaration overlays
    need not contain the pattern/layout metadata of their base context.
 *)
-let inertExpression infer callIsInert =
-  let inertType = D.hasInertDestruction in
+(* What proves a record, a sum, or a pattern's bindings inert. *)
+type evidence = {
+  inertType : AST.semanticType -> bool;
+  patternBindings : C.pattern -> AST.semanticType -> AST.semanticType B.t;
+}
+
+let evidence registry variants typeNames (sums : LoweringPrimitives.sumMetadata)
+    =
+  let nominalFields name args =
+    let substitute parameters =
+      if List.length parameters = List.length args then
+        StringOrder.Map.of_list (List.combine parameters args)
+      else StringOrder.Map.empty
+    in
+    match StringOrder.Map.find_opt name registry with
+    | Some (info : TypeRegistries.recordTypeInfo) ->
+        let subst = substitute info.TypeRegistries.typeParams in
+        Some
+          (List.map
+             (fun (_, typ) -> TypeSubstitution.applySubstToType subst typ)
+             info.TypeRegistries.fields)
+    | None ->
+        Option.map
+          (fun cases ->
+            StringOrder.Map.fold
+              (fun _ (case : LoweringPrimitives.sumCase) fields ->
+                let subst = substitute case.LoweringPrimitives.typeParams in
+                List.map
+                  (TypeSubstitution.applySubstToType subst)
+                  case.LoweringPrimitives.fields
+                @ fields)
+              cases [])
+          (StringOrder.Map.find_opt name sums.LoweringPrimitives.cases)
+  in
+  {
+    inertType = D.hasInertDestructionWith nominalFields;
+    patternBindings =
+      ClosureAnalysis.matchPatternBindingTypes registry variants typeNames;
+  }
+
+let inertExpression evidence infer callIsInert =
+  let inertType = evidence.inertType in
   let rec check types expr =
     let typedInert () =
       match infer types expr with Ok typ -> inertType typ | Error _ -> false
@@ -82,6 +122,34 @@ let inertExpression infer callIsInert =
         && typedInert ()
     | C.TupleLiteral values -> List.for_all recur (C.tupleElementsToList values)
     | C.ListLiteral values -> List.for_all recur values
+    | C.Constructor (_, values) -> List.for_all recur values && typedInert ()
+    | C.RecordLiteral (_, fields) ->
+        List.for_all
+          (fun (_, value) -> recur value)
+          (C.recordFieldsInSourceOrder fields)
+        && typedInert ()
+    | C.RecordAccess (record, _) -> recur record && typedInert ()
+    | C.Match (scrutinee, cases) -> (
+        recur scrutinee
+        &&
+        match infer types scrutinee with
+        | Ok scrutineeType when inertType scrutineeType ->
+            List.for_all
+              (fun (case : C.matchCase) ->
+                let types =
+                  List.fold_left
+                    (fun types pattern ->
+                      B.union
+                        (fun _ _ bound -> Some bound)
+                        types
+                        (evidence.patternBindings pattern scrutineeType))
+                    types
+                    (NonEmptyList.toList case.C.patterns)
+                in
+                Option.fold ~none:true ~some:(check types) case.C.guard
+                && check types case.C.body)
+              (NonEmptyList.toList cases)
+        | _ -> false)
     | C.Local _ -> typedInert ()
     | C.UnitLiteral | C.Int64Literal _ | C.Int128Literal _ | C.Int8Literal _
     | C.Int16Literal _ | C.Int32Literal _ | C.UInt8Literal _ | C.UInt16Literal _
@@ -98,7 +166,7 @@ let inertExpression infer callIsInert =
    transitive proofs when a definition changes. Recursive components need no
    unrolling: the consumer rejects the backwards closure of unproven callees.
 *)
-let scopeContracts infer functions =
+let scopeContracts evidence infer functions =
   let rec calls expr =
     let many values = List.map calls values |> List.fold_left F.union F.empty in
     match expr with
@@ -122,9 +190,9 @@ let scopeContracts infer functions =
       let parameters = NonEmptyList.toList (C.functionParameterTypes func) in
       let types = B.of_seq (List.to_seq parameters) in
       let localInert =
-        D.hasInertDestruction (C.functionReturnType func)
-        && List.for_all (fun (_, typ) -> D.hasInertDestruction typ) parameters
-        && inertExpression infer (fun _ -> true) types func.C.body
+        evidence.inertType (C.functionReturnType func)
+        && List.for_all (fun (_, typ) -> evidence.inertType typ) parameters
+        && inertExpression evidence infer (fun _ -> true) types func.C.body
       in
       ( func.C.id,
         {
@@ -135,8 +203,10 @@ let scopeContracts infer functions =
     functions
   |> FunctionIdMap.ofList
 
-let scopeInert inertScopes infer expr =
-  inertExpression infer (fun name -> F.mem name inertScopes) B.empty expr
+let scopeInert evidence inertScopes infer expr =
+  inertExpression evidence infer
+    (fun name -> F.mem name inertScopes)
+    B.empty expr
 
 (*
    A failed recognition is semantic absence, not a compiler failure. The
@@ -144,10 +214,12 @@ let scopeInert inertScopes infer expr =
    A closure may not hide a region alias or an effectful destructor.
    Static code addresses, including closure comparators.
 *)
-let tryExtract inertScopes functionNames parameterTypes infer freeVariables
-    expression =
+let tryExtract evidence inertScopes functionNames parameterTypes infer
+    freeVariables expression =
   let named id name = FunctionIdMap.tryFind id functionNames = Some name in
-  let inert = inertExpression infer (fun name -> F.mem name inertScopes) in
+  let inert =
+    inertExpression evidence infer (fun name -> F.mem name inertScopes)
+  in
   let types state =
     Names.bindings state.values
     |> List.filter_map (fun (name, (value : H.value)) ->
