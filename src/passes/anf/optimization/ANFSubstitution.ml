@@ -226,6 +226,9 @@ let optimizeCExpr (context : optimizeContext) (options : optimizeOptions) env
       | Call (id, [ StringLiteral value ])
         when hasName id "Darklang.Stdlib.String.__normalizeAfterConcat" ->
           Some (Atom (StringLiteral (Text.normalize value)))
+      | Call (id, [ StringLiteral value; _ ])
+        when hasName id "Darklang.Stdlib.String.__Unicode.normalizeJoins" ->
+          Some (Atom (StringLiteral (Text.normalize value)))
       | Call (id, [ left; StringLiteral "" ])
         when hasName id "Darklang.Stdlib.String.__appendNormalized" ->
           Some (Atom left)
