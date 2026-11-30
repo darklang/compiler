@@ -29,7 +29,13 @@ type state = {
   nextLabel : int;
   processed : Set.t;
   depths : int M.t;
+  (* Operations a caller may still gain from continuations copied per
+     return. Each copy can hold calls whose returns copy it again, so without
+     a total a run of such calls grows the caller exponentially. *)
+  copyBudget : int;
 }
+
+let continuationCopyBudget = 4096
 
 let addInt left right =
   Int32.to_int (Int32.add (Int32.of_int left) (Int32.of_int right))
@@ -115,6 +121,7 @@ let initialState (func : S.functionDef) =
         1;
     processed = Set.empty;
     depths = M.empty;
+    copyBudget = continuationCopyBudget;
   }
 
 let splitAtOperation index operations =
@@ -261,7 +268,7 @@ let reachable (func : S.functionDef) excluded start =
   in
   visit Labels.empty [ start ]
 
-let continuationRegion (func : S.functionDef) (block : S.block) result after
+let regionWithin budget (func : S.functionDef) (block : S.block) result after
     returns =
   let region =
     Labels.remove block.S.label
@@ -309,9 +316,15 @@ let continuationRegion (func : S.functionDef) (block : S.block) result after
            addInt total (addInt 1 (List.length body.S.operations)))
          0 blocks)
   in
-  if returns > 1 && mulInt (addInt returns (-1)) size <= 1024 && not outside
-  then Some blocks
+  let cost = mulInt (addInt returns (-1)) size in
+  if returns > 1 && cost <= 1024 && cost <= budget && not outside then
+    Some (blocks, cost)
   else None
+
+(* Finding the region walks the whole caller, so skip it when no copy fits. *)
+let continuationRegion budget func block result after returns =
+  if returns <= 1 || budget <= 0 then None
+  else regionWithin budget func block result after returns
 
 let canShareLargeContinuation = function
   | AST.TInt8 | AST.TInt16 | AST.TInt32 | AST.TInt64 | AST.TUInt8 | AST.TUInt16
@@ -670,9 +683,10 @@ let cloneAt state (block : S.block) index result args candidate depth projection
   in
   match
     ( projection,
-      continuationRegion state.func block result after (List.length returns) )
+      continuationRegion state.copyBudget state.func block result after
+        (List.length returns) )
   with
-  | None, Some region ->
+  | None, Some (region, cost) ->
       let copied =
         List.fold_left
           (fun state returnLabel ->
@@ -781,7 +795,11 @@ let cloneAt state (block : S.block) index result args candidate depth projection
           (S.LabelMap.remove continuation copied.func.S.blocks)
           region
       in
-      { copied with func = { copied.func with S.blocks } }
+      {
+        copied with
+        func = { copied.func with S.blocks };
+        copyBudget = copied.copyBudget - cost;
+      }
   | _ -> resultState
 
 let cloneLinearAt state (block : S.block) index result args candidate depth
@@ -995,7 +1013,8 @@ let inlineFunction (config : I.inliningConfig) candidates externals
                       returns <= 1
                       || canShareLargeContinuation candidate.body.S.returnType
                       || Option.is_some
-                           (continuationRegion state.func block id after returns)
+                           (continuationRegion state.copyBudget state.func block
+                              id after returns)
                     then
                       visitNext
                         (cloneAt state block index id args candidate depth None)
