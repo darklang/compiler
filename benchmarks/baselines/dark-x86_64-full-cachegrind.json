@@ -10,10 +10,10 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "4635e1340878d76e8625ddea643585651f10892e3c57fcb7c05ce159852ac545",
-  "generated_at": "2026-11-30T08:31:49+00:00",
+  "generated_at": "2026-11-30T09:05:39+00:00",
   "compiler": {
-    "commit": "28cfc81b98a63f0befb5391c04ab88fa3625e482",
-    "subject": "Release values through one shared helper per type"
+    "commit": "6c387d1a53332c74583f2c16a88d80f79bace1d0",
+    "subject": "JSON enum decoding reads each argument once"
   },
   "benchmarks": [
     {
@@ -126,7 +126,7 @@
     },
     {
       "name": "tinytemplate",
-      "instructions": 76192419
+      "instructions": 76192633
     },
     {
       "name": "warden",

@@ -14,7 +14,7 @@ Snapshots are independent. Stale values are retained for provenance and excluded
 
 | Language             | Version / compiler commit                | Measured                         | Current rows | Audited current rows | Build flags                                              | Runtime flags |
 | -------------------- | ---------------------------------------- | -------------------------------- | ------------ | -------------------- | -------------------------------------------------------- | ------------- |
-| Darklang             | 28cfc81b98a63f0befb5391c04ab88fa3625e482 | 2026-11-30T08:31:49+00:00        | 29/29        | 29/29                | not recorded                                             | not recorded  |
+| Darklang             | 6c387d1a53332c74583f2c16a88d80f79bace1d0 | 2026-11-30T09:05:39+00:00        | 29/29        | 29/29                | not recorded                                             | not recorded  |
 | Rust                 | rustc 1.98.0 (88d9e12ae 2026-08-18)      | 2026-11-29T23:12:18.135765+00:00 | 29/29        | 29/29                | rustc -C opt-level=3; Cargo --release --locked --offline | not recorded  |
 | Haskell              | not recorded                             | not recorded                     | 0/29         | 0/0                  | not recorded                                             | not recorded  |
 | Python               | not recorded                             | not recorded                     | 0/29         | 0/0                  | not recorded                                             | not recorded  |
@@ -58,7 +58,7 @@ Output validation alone does not establish algorithm parity.
 | string_equality |   1,496,030 |   1,180,215 | not measured | not measured | not measured | not measured | not measured | not measured |         not measured |
 | sum_to_n        |      61,323 |     296,562 | not measured | not measured | not measured | not measured | not measured | not measured |         not measured |
 | tak             |  56,734,017 | 421,359,546 | not measured | not measured | not measured | not measured | not measured | not measured |         not measured |
-| tinytemplate    |  76,192,419 |     468,939 | not measured | not measured | not measured | not measured | not measured | not measured |         not measured |
+| tinytemplate    |  76,192,633 |     468,939 | not measured | not measured | not measured | not measured | not measured | not measured |         not measured |
 | warden          |     902,079 |     311,657 | not measured | not measured | not measured | not measured | not measured | not measured |         not measured |
 
 ## Instructions relative to Rust
@@ -94,7 +94,7 @@ Ratios for unaudited implementations are informational comparisons of validated 
 | string_equality |    1.268x | 1.000x | unavailable | unavailable | unavailable | unavailable | unavailable | unavailable |          unavailable |
 | sum_to_n        |    0.207x | 1.000x | unavailable | unavailable | unavailable | unavailable | unavailable | unavailable |          unavailable |
 | tak             |    0.135x | 1.000x | unavailable | unavailable | unavailable | unavailable | unavailable | unavailable |          unavailable |
-| tinytemplate    |  162.478x | 1.000x | unavailable | unavailable | unavailable | unavailable | unavailable | unavailable |          unavailable |
+| tinytemplate    |  162.479x | 1.000x | unavailable | unavailable | unavailable | unavailable | unavailable | unavailable |          unavailable |
 | warden          |    2.894x | 1.000x | unavailable | unavailable | unavailable | unavailable | unavailable | unavailable |          unavailable |
 
 ## Aggregate comparisons
@@ -124,7 +124,7 @@ Geometric means are informational unless every included row is audited.
 
 | Language             | Instructions / Rust | Total instructions | Current rows | Parity     |
 | -------------------- | ------------------: | -----------------: | -----------: | ---------- |
-| Darklang             |              4.649x |      2,192,846,154 |        29/29 | audited    |
+| Darklang             |              4.649x |      2,192,846,368 |        29/29 | audited    |
 | Rust                 |              1.000x |        760,559,007 |        29/29 | audited    |
 | Haskell              |         unavailable |        unavailable |         0/29 | incomplete |
 | Python               |         unavailable |        unavailable |         0/29 | incomplete |
