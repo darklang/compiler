@@ -184,6 +184,8 @@ type cliOperation =
   | ChildLaunch
   | PosixWait4
   | PosixKeventVnode
+  | PosixClone
+  | PosixPipe2
 
 (*
    Basic block label (defined early for use in Phi nodes)

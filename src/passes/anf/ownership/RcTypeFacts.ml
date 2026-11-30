@@ -316,7 +316,7 @@ let inferCExprType ctx expr =
       | A.PosixGettimeofday | A.PosixNanosleep | A.PosixMachTimebaseInfo
       | A.PosixInotifyInit1 | A.PosixInotifyAddWatch | A.PosixPpoll
       | A.PosixPollDarwin | A.PosixKqueue | A.ChildLaunch | A.PosixWait4
-      | A.PosixKeventVnode ->
+      | A.PosixKeventVnode | A.PosixClone | A.PosixPipe2 ->
           Some AST.TInt64)
   | A.IfValue (_, yes, _) -> atom yes
   | A.BorrowedCall (func, [ value ])

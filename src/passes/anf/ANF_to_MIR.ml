@@ -318,6 +318,8 @@ let convertCliOperation (operation : ANF.cliOperation) =
   | ANF.ChildLaunch -> MIR.ChildLaunch
   | ANF.PosixWait4 -> MIR.PosixWait4
   | ANF.PosixKeventVnode -> MIR.PosixKeventVnode
+  | ANF.PosixClone -> MIR.PosixClone
+  | ANF.PosixPipe2 -> MIR.PosixPipe2
 
 (*
    Precomputed descriptions for primitive ops (avoids formatting on hot path)
@@ -919,6 +921,8 @@ let cliOperationName = function
   | ANF.ChildLaunch -> "ChildLaunch"
   | ANF.PosixWait4 -> "PosixWait4"
   | ANF.PosixKeventVnode -> "PosixKeventVnode"
+  | ANF.PosixClone -> "PosixClone"
+  | ANF.PosixPipe2 -> "PosixPipe2"
 
 (*
    Generate description for a CExpr (for coverage mapping)

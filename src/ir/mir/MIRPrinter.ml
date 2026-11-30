@@ -166,6 +166,8 @@ let cliOperation = function
   | MIR.ChildLaunch -> "ChildLaunch"
   | MIR.PosixWait4 -> "PosixWait4"
   | MIR.PosixKeventVnode -> "PosixKeventVnode"
+  | MIR.PosixClone -> "PosixClone"
+  | MIR.PosixPipe2 -> "PosixPipe2"
 
 let prettyPrintCanonicalBufferKind = ANFPrinter.prettyPrintCanonicalBufferKind
 

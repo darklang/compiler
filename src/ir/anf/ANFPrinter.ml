@@ -168,6 +168,8 @@ let cliOperation = function
   | ANF.ChildLaunch -> "ChildLaunch"
   | ANF.PosixWait4 -> "PosixWait4"
   | ANF.PosixKeventVnode -> "PosixKeventVnode"
+  | ANF.PosixClone -> "PosixClone"
+  | ANF.PosixPipe2 -> "PosixPipe2"
 
 (*
    Pretty-print ANF complex expression

@@ -1,0 +1,13 @@
+// Copies and their answers are kept for the program's life, so the leak check does not apply.
+Builtin.runtimeForkResult 99L (-1L) = Error 9 isolated=true disable_leak_check=true
+Builtin.runtimeForkStop 99L true = Error 9 isolated=true disable_leak_check=true
+Builtin.runtimeForkReady [] 0L = Ok None isolated=true disable_leak_check=true
+// A copy answers its function's text, and asking again gives the same answer.
+(match Builtin.runtimeForkStart (fun () -> "x" + "y") with | Ok t -> (Builtin.runtimeForkResult t (-1L), Builtin.runtimeForkResult t (-1L)) | Error e -> (Error e, Error e)) = (Ok (Some "xy"), Ok (Some "xy")) isolated=true disable_leak_check=true
+// An empty answer is an answer; a copy stopped before answering is not.
+(match Builtin.runtimeForkStart (fun () -> "") with | Ok t -> Builtin.runtimeForkResult t (-1L) | Error e -> Error e) = Ok (Some "") isolated=true disable_leak_check=true
+(match Builtin.runtimeForkStart (fun () -> let _ = Builtin.syscallNanosleep 5L 0L in "late") with | Ok t -> let early = Builtin.runtimeForkResult t 10L in let _ = Builtin.runtimeForkStop t true in (early, Builtin.runtimeForkResult t (-1L)) | Error e -> (Error e, Error e)) = (Ok None, Error 10) isolated=true disable_leak_check=true
+// Ready names the copy that answered first.
+(match (Builtin.runtimeForkStart (fun () -> let _ = Builtin.syscallNanosleep 5L 0L in "slow"), Builtin.runtimeForkStart (fun () -> "quick")) with | (Ok slow, Ok quick) -> let first = Builtin.runtimeForkReady [slow, quick] (-1L) in let _ = Builtin.runtimeForkStop slow true in first == Ok (Some quick) | _ -> false) = true isolated=true disable_leak_check=true
+// A copy sees the values made before it started; an answer larger than a pipe's buffer arrives whole.
+let big = Stdlib.String.join (Stdlib.List.map (Stdlib.List.range 1L 100000L) (fun _ -> "abcd")) "" in (match Builtin.runtimeForkStart (fun () -> big + "!") with | Ok t -> (match Builtin.runtimeForkResult t (-1L) with | Ok (Some s) -> Stdlib.String.length s | _ -> 0L) | Error _ -> -1L) = 400001L isolated=true disable_leak_check=true

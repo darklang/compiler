@@ -136,6 +136,8 @@ type cliOperation =
   | ChildLaunch
   | PosixWait4
   | PosixKeventVnode
+  | PosixClone
+  | PosixPipe2
 
 type recordDescriptor = {
   sourceTypeName : string;
