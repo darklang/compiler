@@ -118,6 +118,9 @@ def main():
                     assert "Big.App.Math.nope" in result.stdout + result.stderr, result.stdout + result.stderr
                 unrelated = [r for r in requests if "Unrelated" in r]
                 assert unrelated == [], (text, len(unrelated), unrelated[:5])
+                # A fn leaf can't have a module or implementations beneath it.
+                beneath = [r for r in requests if "Big.App.Math.inc." in r or "Big.App.Math.inc&" in r]
+                assert beneath == [], (text, beneath[:5])
             # A --check over several names in one module reads each answer once.
             requests.clear()
             result = subprocess.run([compiler, *cache, "--package-server",
@@ -137,8 +140,8 @@ def main():
             by_hash = [r for r in requests if "helper-hash" in r]
             assert by_hash == ["/function/get/with-location/helper-hash"], by_hash
         server.shutdown()
-    print("Hosted names resolve from their own modules without reading unrelated ones, "
-          "an unused implementation over an unsupported type does not block them, "
+    print("Hosted names resolve from their own modules without reading unrelated ones "
+          "or anything beneath a fn, an unused implementation over an unsupported type does not block them, "
           "and a --check batch reads each package answer once")
 
 

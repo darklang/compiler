@@ -1703,7 +1703,13 @@ let resolveNames config resolutionEnv knownTraits names =
                   | Some (entities, children) -> Ok (entities, below depth children)
                   | None ->
                       let* entities = parseBrowserTraitLeaf name json in
-                      if entities = [] then
+                      (* Module names start with a capital and fn and value
+                         names don't, so nothing sits beneath a leaf with a
+                         body. *)
+                      let hasBody =
+                        Option.is_some (tryField "body" (parse json))
+                      in
+                      if entities = [] && not hasBody then
                         shadowedModules :=
                           StringOrder.Set.add name !shadowedModules;
                       let path =
@@ -1711,13 +1717,15 @@ let resolveNames config resolutionEnv knownTraits names =
                         ^ "&searchDepth=direct&entityTypes=module"
                       in
                       let* children =
-                        match findByName client config path with
-                        | Error _ | Ok Missing -> Ok []
-                        | Ok (Found json) -> (
-                            let+ inventory = parseModuleInventory name json in
-                            match inventory with
-                            | None -> []
-                            | Some (_, children) -> children)
+                        if hasBody then Ok []
+                        else
+                          match findByName client config path with
+                          | Error _ | Ok Missing -> Ok []
+                          | Ok (Found json) -> (
+                              let+ inventory = parseModuleInventory name json in
+                              match inventory with
+                              | None -> []
+                              | Some (_, children) -> children)
                       in
                       let parent =
                         String.split_on_char '.' name
