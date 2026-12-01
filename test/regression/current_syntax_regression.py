@@ -34,8 +34,8 @@ def main():
         assert run('["a\\"b"]') == '["a\\"b"]'
         # Stdlib calls have the interpreter's types and meaning, and dicts and
         # Uuids print as `dark eval` prints them.
-        assert run('Stdlib.String.slice("hello world", 2, 7)') == "llo w"
-        assert run('"hello" |> Stdlib.String.slice(1, 3)') == "el"
+        assert run('Stdlib.String.slice("hello world", 2, 7)') == 'Ok("llo w")'
+        assert run('"hello" |> Stdlib.String.slice(1, 3)') == 'Ok("el")'
         assert run("Stdlib.List.length([1, 2, 3])") == "3"
         assert run('Stdlib.String.indexOf("hello", "l")') == "Some(2)"
         assert run('Stdlib.Dict.fromList([("a", 1), ("a", 2)])') == '{ "a": 2 }'
