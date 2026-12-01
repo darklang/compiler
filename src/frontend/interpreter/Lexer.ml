@@ -40,7 +40,11 @@ type spannedToken = {
 let units = Text.scalars
 
 let substring source start length =
-  Text.ofScalars (Array.sub source start length)
+  let buffer = Buffer.create length in
+  for index = start to start + length - 1 do
+    Uutf.Buffer.add_utf_8 buffer (Uchar.of_int source.(index))
+  done;
+  Buffer.contents buffer
 
 let is source index character = source.(index) = Char.code character
 
