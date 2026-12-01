@@ -1777,11 +1777,11 @@ let resolveNames config resolutionEnv knownTraits names =
           | Some (Error error) -> Error error
           | _ -> Ok []
       in
-      let rec load pending visited browsed inventory loaded =
+      let rec load pending visited queued browsed inventory loaded =
         match pending with
         | [] -> Ok (List.rev loaded)
         | (_, hash, _) :: rest when StringOrder.Set.mem hash visited ->
-            load rest visited browsed inventory loaded
+            load rest visited queued browsed inventory loaded
         | (kind, hash, name) :: rest -> (
             let* browsed, inventory =
               match name with
@@ -1821,19 +1821,26 @@ let resolveNames config resolutionEnv knownTraits names =
                       else Some (None, hash, Some name))
                     dependencies
                 in
+                (* A trait or impl already pending stays where it is. *)
                 let discovered =
                   StringOrder.Map.bindings inventory
                   |> List.filter_map (fun (hash, entity) ->
                       if
                         (entity.kind = PackageTrait || entity.kind = PackageImpl)
-                        && not (StringOrder.Set.mem hash visited)
+                        && (not (StringOrder.Set.mem hash visited))
+                        && not (StringOrder.Set.mem hash queued)
                       then Some (Some entity.kind, hash, Some entity.location)
                       else None)
+                in
+                let queued =
+                  List.fold_left
+                    (fun queued (_, hash, _) -> StringOrder.Set.add hash queued)
+                    queued discovered
                 in
                 load
                   (next @ rest @ discovered)
                   (StringOrder.Set.add hash visited)
-                  browsed inventory (entity :: loaded))
+                  queued browsed inventory (entity :: loaded))
       in
       let candidates =
         candidatePrefixes isKnownName names
@@ -1893,7 +1900,7 @@ let resolveNames config resolutionEnv knownTraits names =
                (Some entity.kind, entity.hash, Some entity.location))
              rootEntities
           @ discovered)
-          StringOrder.Set.empty browsed inventory []
+          StringOrder.Set.empty StringOrder.Set.empty browsed inventory []
       in
       (* Trait implementations are loaded by discovery, beside whatever the
          roots need; one of them over a type this compiler lacks (an impl for
