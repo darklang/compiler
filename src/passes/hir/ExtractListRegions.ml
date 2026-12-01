@@ -84,8 +84,17 @@ let evidence registry variants typeNames (sums : LoweringPrimitives.sumMetadata)
               cases [])
           (StringOrder.Map.find_opt name sums.LoweringPrimitives.cases)
   in
+  (* Every expression asks about the same few types again. *)
+  let inert = Hashtbl.create 64 in
   {
-    inertType = D.hasInertDestructionWith nominalFields;
+    inertType =
+      (fun typ ->
+        match Hashtbl.find_opt inert typ with
+        | Some result -> result
+        | None ->
+            let result = D.hasInertDestructionWith nominalFields typ in
+            Hashtbl.replace inert typ result;
+            result);
     patternBindings =
       ClosureAnalysis.matchPatternBindingTypes registry variants typeNames;
   }
