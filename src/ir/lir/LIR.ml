@@ -415,6 +415,7 @@ let rec compareReleasePlan left right =
     | MemoryModel.RootRelease _ -> 3
   in
   match (left, right) with
+  | _ when left == right -> 0
   | MemoryModel.DynamicBufferRelease a, MemoryModel.DynamicBufferRelease b ->
       compareOperation a b
   | MemoryModel.RecursiveRelease a, MemoryModel.RecursiveRelease b ->

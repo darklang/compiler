@@ -177,12 +177,21 @@ let rec rcReleasePlanFingerprintHash releasePlan =
         | FixedBlockPayloadRelease (_, fields) | ClosurePayloadRelease fields ->
             fieldsChildren fields
         | BoxedSumPayloadRelease (_, fields, variants) ->
-            let fieldChildren = fieldsChildren fields in
             let variantChildren =
               List.concat_map
                 (fun (variant : rcBoxedSumVariantRelease) ->
                   fieldsChildren variant.fieldReleases)
                 variants
+            in
+            let fieldChildren =
+              if
+                sharesElements fields
+                  (List.concat_map
+                     (fun (variant : rcBoxedSumVariantRelease) ->
+                       variant.fieldReleases)
+                     variants)
+              then variantChildren
+              else fieldsChildren fields
             in
             fieldChildren @ variantChildren
         | TaggedListPayloadRelease element ->
