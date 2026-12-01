@@ -1,0 +1,31 @@
+// A shared type graph with cycles: each level holds the next twice and can hold the first again.
+// Release shapes spelled out per path grew as 2^levels; each cyclic type now has one helper.
+
+type TypeGraphLevel0 = | TypeGraphLeaf0 of String | TypeGraphPair0 of TypeGraphLevel1 * TypeGraphLevel1 | TypeGraphBack0 of List<TypeGraphLevel0>
+type TypeGraphLevel1 = | TypeGraphLeaf1 of String | TypeGraphPair1 of TypeGraphLevel2 * TypeGraphLevel2 | TypeGraphBack1 of List<TypeGraphLevel0>
+type TypeGraphLevel2 = | TypeGraphLeaf2 of String | TypeGraphPair2 of TypeGraphLevel3 * TypeGraphLevel3 | TypeGraphBack2 of List<TypeGraphLevel0>
+type TypeGraphLevel3 = | TypeGraphLeaf3 of String | TypeGraphPair3 of TypeGraphLevel4 * TypeGraphLevel4 | TypeGraphBack3 of List<TypeGraphLevel0>
+type TypeGraphLevel4 = | TypeGraphLeaf4 of String | TypeGraphPair4 of TypeGraphLevel5 * TypeGraphLevel5 | TypeGraphBack4 of List<TypeGraphLevel0>
+type TypeGraphLevel5 = | TypeGraphLeaf5 of String | TypeGraphPair5 of TypeGraphLevel6 * TypeGraphLevel6 | TypeGraphBack5 of List<TypeGraphLevel0>
+type TypeGraphLevel6 = | TypeGraphLeaf6 of String | TypeGraphPair6 of TypeGraphLevel7 * TypeGraphLevel7 | TypeGraphBack6 of List<TypeGraphLevel0>
+type TypeGraphLevel7 = | TypeGraphLeaf7 of String | TypeGraphPair7 of TypeGraphLevel8 * TypeGraphLevel8 | TypeGraphBack7 of List<TypeGraphLevel0>
+type TypeGraphLevel8 = | TypeGraphLeaf8 of String | TypeGraphPair8 of TypeGraphLevel9 * TypeGraphLevel9 | TypeGraphBack8 of List<TypeGraphLevel0>
+type TypeGraphLevel9 = | TypeGraphLeaf9 of String | TypeGraphPair9 of TypeGraphLevel10 * TypeGraphLevel10 | TypeGraphBack9 of List<TypeGraphLevel0>
+type TypeGraphLevel10 = | TypeGraphLeaf10 of String | TypeGraphPair10 of TypeGraphLevel11 * TypeGraphLevel11 | TypeGraphBack10 of List<TypeGraphLevel0>
+type TypeGraphLevel11 = | TypeGraphLeaf11 of String | TypeGraphPair11 of TypeGraphLevel12 * TypeGraphLevel12 | TypeGraphBack11 of List<TypeGraphLevel0>
+type TypeGraphLevel12 = | TypeGraphLeaf12 of String | TypeGraphPair12 of TypeGraphLevel13 * TypeGraphLevel13 | TypeGraphBack12 of List<TypeGraphLevel0>
+type TypeGraphLevel13 = | TypeGraphLeaf13 of String | TypeGraphPair13 of TypeGraphLevel14 * TypeGraphLevel14 | TypeGraphBack13 of List<TypeGraphLevel0>
+type TypeGraphLevel14 = | TypeGraphLeaf14 of String | TypeGraphPair14 of TypeGraphLevel15 * TypeGraphLevel15 | TypeGraphBack14 of List<TypeGraphLevel0>
+type TypeGraphLevel15 = | TypeGraphLeaf15 of String | TypeGraphPair15 of TypeGraphLevel16 * TypeGraphLevel16 | TypeGraphBack15 of List<TypeGraphLevel0>
+type TypeGraphLevel16 = | TypeGraphLeaf16 of String | TypeGraphPair16 of TypeGraphLevel17 * TypeGraphLevel17 | TypeGraphBack16 of List<TypeGraphLevel0>
+type TypeGraphLevel17 = | TypeGraphLeaf17 of String | TypeGraphPair17 of TypeGraphLevel18 * TypeGraphLevel18 | TypeGraphBack17 of List<TypeGraphLevel0>
+type TypeGraphLevel18 = | TypeGraphLeaf18 of String | TypeGraphPair18 of TypeGraphLevel19 * TypeGraphLevel19 | TypeGraphBack18 of List<TypeGraphLevel0>
+type TypeGraphLevel19 = | TypeGraphLeaf19 of String | TypeGraphPair19 of TypeGraphLevel20 * TypeGraphLevel20 | TypeGraphBack19 of List<TypeGraphLevel0>
+type TypeGraphLevel20 = | TypeGraphLeaf20 of String | TypeGraphPair20 of TypeGraphLevel21 * TypeGraphLevel21 | TypeGraphBack20 of List<TypeGraphLevel0>
+type TypeGraphLevel21 = | TypeGraphLeaf21 of String | TypeGraphPair21 of TypeGraphLevel22 * TypeGraphLevel22 | TypeGraphBack21 of List<TypeGraphLevel0>
+type TypeGraphLevel22 = | TypeGraphLeaf22 of String | TypeGraphPair22 of TypeGraphLevel23 * TypeGraphLevel23 | TypeGraphBack22 of List<TypeGraphLevel0>
+type TypeGraphLevel23 = | TypeGraphLeaf23 of String | TypeGraphPair23 of Int64 * Int64 | TypeGraphBack23 of List<TypeGraphLevel0>
+
+let typeGraphDepth (value: TypeGraphLevel0) : Int64 = match value with | TypeGraphLeaf0 _ -> 0L | TypeGraphPair0 (_, _) -> 1L | TypeGraphBack0 items -> Stdlib.List.length items
+
+typeGraphDepth (TypeGraphLevel0.TypeGraphBack0 [TypeGraphLevel0.TypeGraphLeaf0 "a", TypeGraphLevel0.TypeGraphPair0 (TypeGraphLevel1.TypeGraphLeaf1 "b", TypeGraphLevel1.TypeGraphLeaf1 "c")]) = 2L

@@ -8,29 +8,40 @@ module S = SpecializationIdentity.FunctionSet
    not an effect/purity claim about evaluating it. Nominal payloads and opaque
    closures require layout/capture evidence unavailable from the type alone.
 *)
-let hasInertDestructionWith nominalFields typ =
-  let rec inert enclosing = function
-    | AST.TInt8 | AST.TInt16 | AST.TInt32 | AST.TInt64 | AST.TUInt8
-    | AST.TUInt16 | AST.TUInt32 | AST.TUInt64 | AST.TInt | AST.TInt128
-    | AST.TUInt128 | AST.TBool | AST.TFloat64 | AST.TString | AST.TChar
-    | AST.TBlob | AST.TUnit | AST.TDateTime | AST.TInternalRawPtr | AST.TNever
-      ->
-        true
-    | AST.TList element -> inert enclosing element
-    | AST.TTuple elements -> List.for_all (inert enclosing) elements
-    | AST.TDict (key, value) -> inert enclosing key && inert enclosing value
-    | (AST.TRecord (name, args) | AST.TSum (name, args)) as typ -> (
-        (* A type met again inside itself adds no new fields. Types that grow
-           as they recurse are cut off unproven. *)
-        List.mem typ enclosing
-        || List.length enclosing < 64
-           &&
-           match nominalFields name args with
-           | Some fields -> List.for_all (inert (typ :: enclosing)) fields
-           | None -> false)
-    | _ -> false
-  in
-  inert [] typ
+let hasInertDestructionWith nominalFields =
+  let known = Hashtbl.create 64 in
+  fun typ ->
+    match Hashtbl.find_opt known typ with
+    | Some result -> result
+    | None ->
+        (* Each nominal type is unfolded once per question: one already met,
+           on this path or another, adds no new fields, and any unproven field
+           fails the whole question. Types that grow as they recurse are cut
+           off unproven. *)
+        let met = Hashtbl.create 16 in
+        let rec inert depth = function
+          | AST.TInt8 | AST.TInt16 | AST.TInt32 | AST.TInt64 | AST.TUInt8
+          | AST.TUInt16 | AST.TUInt32 | AST.TUInt64 | AST.TInt | AST.TInt128
+          | AST.TUInt128 | AST.TBool | AST.TFloat64 | AST.TString | AST.TChar
+          | AST.TBlob | AST.TUnit | AST.TDateTime | AST.TInternalRawPtr
+          | AST.TNever ->
+              true
+          | AST.TList element -> inert depth element
+          | AST.TTuple elements -> List.for_all (inert depth) elements
+          | AST.TDict (key, value) -> inert depth key && inert depth value
+          | (AST.TRecord (name, args) | AST.TSum (name, args)) as typ -> (
+              Hashtbl.mem met typ
+              || depth < 64
+                 &&
+                 (Hashtbl.replace met typ ();
+                  match nominalFields name args with
+                  | Some fields -> List.for_all (inert (depth + 1)) fields
+                  | None -> false))
+          | _ -> false
+        in
+        let result = inert 0 typ in
+        Hashtbl.replace known typ result;
+        result
 
 let hasInertDestruction = hasInertDestructionWith (fun _ _ -> None)
 
