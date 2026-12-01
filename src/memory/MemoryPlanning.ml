@@ -220,7 +220,94 @@ let rec applyRcShapeTypeSubstitution subst typ =
 *)
 let rcShapeOfTypeWithSums registry recordParams (sumReg : rcSumShapeRegistry)
     typ =
+  (* The types a value's fields hold, as written in the type graph. *)
+  let rec fieldTypes = function
+    | TRecord (name, args) -> (
+        match (M.find_opt name registry, M.find_opt name recordParams) with
+        | Some fields, Some parameters ->
+            let subst = rcShapeTypeSubstitution parameters args in
+            List.map (fun (_, value) -> applyRcShapeTypeSubstitution subst value) fields
+        | _ when M.mem name sumReg -> fieldTypes (TSum (name, args))
+        | _ -> [])
+    | TSum (name, args) -> (
+        match M.find_opt name sumReg with
+        | Some info ->
+            let subst = rcShapeTypeSubstitution info.typeParams args in
+            List.filter_map
+              (fun (_, value) -> Option.map (applyRcShapeTypeSubstitution subst) value)
+              info.payloads
+        | None when M.mem name registry -> fieldTypes (TRecord (name, args))
+        | None -> [])
+    | TTuple types -> types
+    | TList value -> [ value ]
+    | TDict (key, value) -> [ key; value ]
+    | _ -> []
+  in
+  (* Whether a nominal type can reach itself through its fields, in a type
+     graph big enough that spelling it out at each occurrence costs more than
+     a helper call: small graphs stay inline, as before. *)
+  let cyclicTypes = Hashtbl.create 16 in
+  let cyclic target =
+    match Hashtbl.find_opt cyclicTypes target with
+    | Some result -> result
+    | None ->
+        (* Types whose arguments grow as they recurse never repeat, so the
+           search stops at a fixed depth. *)
+        let seen = Hashtbl.create 64 in
+        let found = ref false in
+        let rec visit depth typ =
+          if typ = target then found := true
+          else if depth < 64 && not (Hashtbl.mem seen typ) then (
+            Hashtbl.replace seen typ ();
+            List.iter (visit (depth + 1)) (fieldTypes typ))
+        in
+        List.iter (visit 0) (fieldTypes target);
+        let result = !found && Hashtbl.length seen > 16 in
+        Hashtbl.replace cyclicTypes target result;
+        result
+  in
+  (* Whether a nominal type's own shape is a heap block (a record, or a sum
+     with payloads that is none of the special representations below). *)
+  let rec heapBlock = function
+    | TRecord (name, args) ->
+        M.mem name registry || (M.mem name sumReg && heapBlock (TSum (name, args)))
+    | TSum (name, args) as source -> (
+        match M.find_opt name sumReg with
+        | None -> M.mem name registry
+        | Some info ->
+            let subst = rcShapeTypeSubstitution info.typeParams args in
+            let concrete value = applyRcShapeTypeSubstitution subst value in
+            let transparent =
+              match info.payloads with
+              | [ (tag, Some value) ] when IntSet.mem tag info.unaryPayloadTags ->
+                  canUseTransparentSumPayload (concrete value)
+              | _ -> false
+            in
+            let spareList =
+              match sortedPayloads info with
+              | [ (_, None); (tag, Some value) ]
+                when IntSet.mem tag info.unaryPayloadTags -> (
+                  match concrete value with TList _ -> true | _ -> false)
+              | _ -> false
+            in
+            (not transparent)
+            && Option.is_none (nullablePointerSumPayloadType sumReg source)
+            && (not spareList)
+            && (not (isSpareImmediateSumType sumReg source))
+            && List.exists (fun (_, value) -> Option.is_some value) info.payloads)
+    | _ -> false
+  in
   let rec classify expanding = function
+    (* Inside another type, a type that can contain itself is released by its
+       own helper rather than spelled out again: expanding every occurrence
+       grows with the number of paths through a shared type graph. *)
+    | (TRecord _ | TSum _) as source
+      when (not (SemanticTypeSet.is_empty expanding))
+           && (not (SemanticTypeSet.mem source expanding))
+           && cyclic source && heapBlock source ->
+        RecursiveNominalRef source
+    | typ -> classifyNode expanding typ
+  and classifyNode expanding = function
     | TTuple types ->
         FixedBlock (List.length types * 8, List.map (classify expanding) types)
     | TRecord (name, args) as source -> (

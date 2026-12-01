@@ -20,6 +20,9 @@ let isScalarType = function
    type-growing recursion and closures fail closed. *)
 let hasNonObservableDestruction (typeReg : TypeRegistries.typeRegistry)
     (sumReg : MemoryModel.rcSumShapeRegistry) allowSums typ =
+  (* A type already entered in this proof, on this path or another, is
+     admitted: any field that fails fails the whole proof. *)
+  let met = Hashtbl.create 16 in
   let rec prove expandingRecords expandingSums typ =
     isScalarType typ
     ||
@@ -33,6 +36,8 @@ let hasNonObservableDestruction (typeReg : TypeRegistries.typeRegistry)
         && prove expandingRecords expandingSums value
     | AST.TRecord (name, typeArgs) -> (
         let recordType = AST.TRecord (name, typeArgs) in
+        Hashtbl.mem met recordType
+        ||
         match M.find_opt name expandingRecords with
         | Some expandingType ->
             AST.compareSemanticType expandingType recordType = 0
@@ -46,6 +51,7 @@ let hasNonObservableDestruction (typeReg : TypeRegistries.typeRegistry)
                     (List.combine info.TypeRegistries.typeParams typeArgs)
                 in
                 let expandingRecords = M.add name recordType expandingRecords in
+                Hashtbl.replace met recordType ();
                 List.for_all
                   (fun (_, fieldType) ->
                     prove expandingRecords expandingSums
@@ -56,6 +62,8 @@ let hasNonObservableDestruction (typeReg : TypeRegistries.typeRegistry)
             | _ -> false))
     | AST.TSum (name, typeArgs) when allowSums -> (
         let sumType = AST.TSum (name, typeArgs) in
+        Hashtbl.mem met sumType
+        ||
         match M.find_opt name expandingSums with
         | Some expandingType ->
             AST.compareSemanticType expandingType sumType = 0
@@ -68,6 +76,7 @@ let hasNonObservableDestruction (typeReg : TypeRegistries.typeRegistry)
                   M.of_list (List.combine info.MemoryModel.typeParams typeArgs)
                 in
                 let expandingSums = M.add name sumType expandingSums in
+                Hashtbl.replace met sumType ();
                 List.for_all
                   (fun (_, payload) ->
                     match payload with
