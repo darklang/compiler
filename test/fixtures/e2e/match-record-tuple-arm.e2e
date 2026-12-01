@@ -1,0 +1,9 @@
+// A record pattern that leaves fields out can be the first element of an untupled arm.
+
+type RecordTupleArmPerson = { name: String, age: Int64 }
+
+let recordTupleArmJo () : RecordTupleArmPerson = RecordTupleArmPerson { name = "Jo", age = 3L }
+
+(match recordTupleArmJo (), 1L with | { name }, n -> (name, n)) = ("Jo", 1L)
+(match recordTupleArmJo (), 1L, 2L with | { age }, n, m -> age + n + m) = 6L
+(match recordTupleArmJo (), 1L with | { name = who }, _ -> who) = "Jo"

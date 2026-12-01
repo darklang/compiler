@@ -1,8 +1,0 @@
-module Darklang.Stdlib.Cli.Posix.OpenFlags
-
-let rdonly(): Int64 = 0
-let wronly(): Int64 = 1
-let rdwr(): Int64 = 2
-let creat(): Int64 = Stdlib.Cli.Posix.__abiOpenCreate()
-let trunc(): Int64 = Stdlib.Cli.Posix.__abiOpenTruncate()
-let append(): Int64 = Stdlib.Cli.Posix.__abiOpenAppend()

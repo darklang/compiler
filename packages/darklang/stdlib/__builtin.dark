@@ -114,3 +114,6 @@ let dateTimeParse(value: String): Stdlib.Result.Result<DateTime, Stdlib.DateTime
             if validTime && millisecond >= 0 then instant(hour, minute, second, millisecond, minutes)
             else Error(Stdlib.DateTime.ParseError.InvalidFormat)
         | None -> Error(Stdlib.DateTime.ParseError.InvalidFormat)
+
+// The uncaught error an imported package test raises on purpose.
+let pmTestRaiseRuntimeError(message: String): Int64 = Builtin.crash(message)

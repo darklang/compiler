@@ -1710,6 +1710,14 @@ let parseCanonicalE2ETestFile path raw (inventory : SourceInventory.source) =
           let source, expectation =
             match test.W.expectedError with
             | Some (_, W.RuntimeError message) ->
+                (* a body of several lines is one expression, not module declarations *)
+                let body =
+                  if String.contains body '\n' then
+                    "("
+                    ^ String.concat "\n " (String.split_on_char '\n' body)
+                    ^ "\n )"
+                  else body
+                in
                 ( (if scope = [] then ""
                    else "module " ^ String.concat "." scope ^ "\n")
                   ^ body,

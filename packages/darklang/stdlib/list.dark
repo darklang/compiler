@@ -17,14 +17,11 @@ type IndexError =
   | IndexOutOfBounds
 
 let setAt(list: List<'a>, index: Int64, value: 'a): Result.Result<List<'a>, IndexError> =
-  let listLength = length(list)
-  let resolvedIndex = if index < 0 then listLength + index else index
-
-  if resolvedIndex < 0 || resolvedIndex >= listLength then
+  if index < 0 || index >= length(list) then
     Result.Result.Error(IndexError.IndexOutOfBounds)
   else
     Result.Result.Ok(
-      indexedMap(list, fun(i, v) -> if i == resolvedIndex then value else v))
+      indexedMap(list, fun(i, v) -> if i == index then value else v))
 
 val empty = []
 

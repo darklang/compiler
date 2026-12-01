@@ -4,7 +4,7 @@ module Builtin
 let syscallStatAt(path: String): Stdlib.Result.Result<Blob, Int64> =
     Stdlib.Cli.__Posix.__withStat(path,
         fun ptr -> Stdlib.Cli.__Posix.__bufferBytes(ptr, 0, 256, []))
-    |> Stdlib.Result.mapError(fun error -> error.errno)
+    |> Stdlib.Result.mapError(fun error -> Stdlib.Cli.__Posix.__code(error))
 
 let syscallGetdents(fd: Int, count: Int64): Stdlib.Result.Result<Blob, Int64> =
     let fd = Builtin.__posixInt32(fd) in

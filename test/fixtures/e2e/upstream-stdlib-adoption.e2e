@@ -23,9 +23,9 @@ Stdlib.Float64.clampRefusingNaN 1.0 (0.0 / 0.0) 2.0 = Error "clampRefusingNaN re
 Stdlib.String.compare "a" "b" < 0L = true
 Stdlib.String.compare "😀" "\uE000" > 0L = true
 Stdlib.String.compare "é" "é" = 0L
-Stdlib.List.setAt [1L, 2L, 3L] -1L 9L = Ok [1L, 2L, 9L]
+Stdlib.List.setAt [1L, 2L, 3L] -1L 9L = Error Stdlib.List.IndexError.IndexOutOfBounds
 Stdlib.List.setAt [1L, 2L, 3L] 0L 9L = Ok [9L, 2L, 3L]
-Stdlib.List.setAt [1L, 2L, 3L] -3L 9L = Ok [9L, 2L, 3L]
+Stdlib.List.setAt [1L, 2L, 3L] -3L 9L = Error Stdlib.List.IndexError.IndexOutOfBounds
 Stdlib.List.setAt [1L, 2L, 3L] -4L 9L = Error Stdlib.List.IndexError.IndexOutOfBounds
 Stdlib.List.setAt [] 0L 9L = Error Stdlib.List.IndexError.IndexOutOfBounds
 Stdlib.Char.isAlphanumeric '²' = false
@@ -40,7 +40,7 @@ let nan = 0.0 / 0.0 in Stdlib.List.length (Stdlib.List.dedup [nan, nan]) = 1L
 let fn = (fun x -> x + 1L) in Stdlib.List.length (Stdlib.List.dedup [fn, fn]) = compileerror="cannot be used as a Dict key"
 let first = Stdlib.String.toBlob "same" in let second = Stdlib.String.toBlob "same" in Stdlib.List.length (Stdlib.List.dedup [first, second, first]) = compileerror="cannot be used as a Dict key"
 Stdlib.List.setAt [1L, 2L, 3L] 3L 9L = Error Stdlib.List.IndexError.IndexOutOfBounds
-Stdlib.List.setAt ["a", "b", "c"] -1L "replacement" = Ok ["a", "b", "replacement"]
+Stdlib.List.setAt ["a", "b", "c"] -1L "replacement" = Error Stdlib.List.IndexError.IndexOutOfBounds
 Stdlib.Float64.isFinite (-1.0 / 0.0) = false
 Stdlib.Float64.isFinite -0.0 = true
 Stdlib.Float64.isNaN (Builtin.unwrap (Stdlib.Float64.clampRefusingNaN (0.0 / 0.0) 1.0 2.0)) = true

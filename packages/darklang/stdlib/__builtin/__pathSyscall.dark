@@ -19,7 +19,7 @@ let syscallUtimensAt(path: String, a: Int64, an: Int64, m: Int64, mn: Int64): St
                 let rc = Stdlib.Cli.__Posix.__withCString("", fun ptr -> Stdlib.Cli.__Posix.__utimesAt(heldFd, ptr, times, 4096)) in
                 if rc == -22 then Stdlib.Cli.__Posix.__withCString(held, fun ptr -> Stdlib.Cli.__Posix.__unitResult(Stdlib.Cli.__Posix.__utimesAt(Stdlib.Cli.__Posix.__cwdFd(), ptr, times, 0)))
                 else Stdlib.Cli.__Posix.__unitResult(rc)))
-        |> Stdlib.Result.mapError(fun error -> error.errno)
+        |> Stdlib.Result.mapError(fun error -> Stdlib.Cli.__Posix.__code(error))
 
 let syscallSetattrlistTimes(path: String, a: Int64, an: Int64, m: Int64, mn: Int64): Stdlib.Result.Result<Unit, Int64> =
     if Stdlib.Cli.__Posix.__mac() == false then Error(38)
@@ -34,7 +34,7 @@ let syscallSetattrlistTimes(path: String, a: Int64, an: Int64, m: Int64, mn: Int
                 let result = Stdlib.Cli.__Posix.__unitResult(Stdlib.Cli.__Posix.__setAttributesAt(fd, name, attrs, times, 32, 1)) in
                 let _ = __mapped_free(attrs) in
                 result))
-        |> Stdlib.Result.mapError(fun error -> error.errno)
+        |> Stdlib.Result.mapError(fun error -> Stdlib.Cli.__Posix.__code(error))
 
 let syscallGetcwd(count: Int64): Stdlib.Result.Result<Blob, Int64> =
     let count = Builtin.__posixWidth32(count) in
@@ -68,32 +68,32 @@ let syscallReadlinkAt(path: String, count: Int64): Stdlib.Result.Result<Blob, In
                 else Ok(Stdlib.Cli.__Posix.__bufferBytes(buffer, 0, rc, [])) in
             let _ = __mapped_free(buffer) in
             result)
-        |> Stdlib.Result.mapError(fun error -> error.errno)
+        |> Stdlib.Result.mapError(fun error -> Stdlib.Cli.__Posix.__code(error))
 
 let syscallUnlinkAt(path: String, flags: Int64): Stdlib.Result.Result<Unit, Int64> =
     Builtin.__checkedUnlinkAt(path, flags)
-    |> Stdlib.Result.mapError(fun error -> error.errno)
+    |> Stdlib.Result.mapError(fun error -> Stdlib.Cli.__Posix.__code(error))
 
 let syscallOpen(path: String, flags: Int64, mode: Int64): Stdlib.Result.Result<Int, Int64> =
     Builtin.__checkedOpen(path, flags, mode)
-    |> Stdlib.Result.mapError(fun error -> error.errno)
+    |> Stdlib.Result.mapError(fun error -> Stdlib.Cli.__Posix.__code(error))
 
 let syscallMkdir(path: String, mode: Int64): Stdlib.Result.Result<Unit, Int64> =
     Builtin.__checkedMkdir(path, mode)
-    |> Stdlib.Result.mapError(fun error -> error.errno)
+    |> Stdlib.Result.mapError(fun error -> Stdlib.Cli.__Posix.__code(error))
 
 let syscallChdir(path: String): Stdlib.Result.Result<Unit, Int64> =
     Builtin.__checkedChdir(path)
-    |> Stdlib.Result.mapError(fun error -> error.errno)
+    |> Stdlib.Result.mapError(fun error -> Stdlib.Cli.__Posix.__code(error))
 
 let syscallRename(oldpath: String, newpath: String): Stdlib.Result.Result<Unit, Int64> =
     Builtin.__checkedRename(oldpath, newpath)
-    |> Stdlib.Result.mapError(fun error -> error.errno)
+    |> Stdlib.Result.mapError(fun error -> Stdlib.Cli.__Posix.__code(error))
 
 let syscallChmod(path: String, mode: Int64): Stdlib.Result.Result<Unit, Int64> =
     Builtin.__checkedChmod(path, mode)
-    |> Stdlib.Result.mapError(fun error -> error.errno)
+    |> Stdlib.Result.mapError(fun error -> Stdlib.Cli.__Posix.__code(error))
 
 let syscallSymlink(target: String, linkpath: String): Stdlib.Result.Result<Unit, Int64> =
     Builtin.__checkedSymlink(target, linkpath)
-    |> Stdlib.Result.mapError(fun error -> error.errno)
+    |> Stdlib.Result.mapError(fun error -> Stdlib.Cli.__Posix.__code(error))

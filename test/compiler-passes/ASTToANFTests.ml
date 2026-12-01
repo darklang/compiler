@@ -107,6 +107,18 @@ let testMangledFunctionTypePreservesSyntheticTypeVariables () =
         ("Expected synthetic type variable function type to parse from "
        ^ mangled ^ ", got error: " ^ err)
 
+let testMangledTypeVariableNamedLikeTuple () =
+  let typ = AST.TTuple [ AST.TVar "tuple_element_0"; AST.TString ] in
+  let mangled = SpecializationIdentity.typeToMangledName typ in
+  match LoweringPrimitives.tryParseMangledType M.empty mangled with
+  | Ok (AST.TTuple [ AST.TVar "tuple$uelement$u0"; AST.TString ]) -> Ok ()
+  | Ok other ->
+      Error
+        ("Expected tuple-named type variable to stay TVar, got "
+        ^ StructuralFormat.semanticType other
+        ^ " from " ^ mangled)
+  | Error err -> Error ("Expected " ^ mangled ^ " to parse, got error: " ^ err)
+
 let rec findCallArgs funcName = function
   | ANF.Let (_, ANF.Call (name, args), _)
     when name = TestIds.functionIdForName funcName ->
@@ -406,6 +418,8 @@ let tests =
       testMangledTypePreservesFreshenedTypeVariables );
     ( "Mangled function type preserves synthetic type variables",
       testMangledFunctionTypePreservesSyntheticTypeVariables );
+    ( "Mangled type variable named like a tuple stays a variable",
+      testMangledTypeVariableNamedLikeTuple );
     ( "Synthetic nullary call lowers to zero args",
       testSyntheticNullaryCallLowersToZeroArgs );
     ( "Synthetic unit param lowers function to zero params",

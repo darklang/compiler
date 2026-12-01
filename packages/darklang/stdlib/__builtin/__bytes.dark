@@ -34,3 +34,7 @@ let bytesPeek(bytes: Blob, count: Int64): Stdlib.Option.Option<Blob> =
 let bytesToList(bytes: Blob): List<UInt8> = Stdlib.Blob.toList(bytes)
 
 let bytesFromList(bytes: List<UInt8>): Blob = Stdlib.Blob.fromList(bytes)
+
+let base16Encode(bytes: Blob): String = Stdlib.Blob.toHex(bytes)
+
+let base16Decode(text: String): Stdlib.Result.Result<Blob, String> = Stdlib.Blob.fromHex(text)

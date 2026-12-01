@@ -49,7 +49,7 @@ let basicAuth(username: String, password: String): Stdlib.Result.Result<(String 
 let bearerToken(token: String): (String * String) =
   ("authorization", ("bearer " + token))
 
-let __errno(code: Int64): String = (Stdlib.Cli.__Posix.__error(code)).message
+let __errno(code: Int64): String = Stdlib.display(Stdlib.Cli.__Posix.__error(code))
 
 let __timedOut(code: Int64): Bool =
   code == 11 || code == 35 || code == 36 || code == 60 || code == 110 || code == 115

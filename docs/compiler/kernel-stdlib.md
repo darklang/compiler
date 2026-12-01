@@ -1,9 +1,9 @@
 # Shared kernel StdLib
 
-The shared source reference is interpreter
-[PR #5907](https://github.com/darklang/dark/pull/5907), commit
-`26cab9978740a7f9c9d56ea643f3fade813f079e`. The 17 synchronized units include
-the final `Cli.Env.home` UID/passwd fallback using `Posix.__decimal`.
+The CLI libraries over the kernel (Posix, FileSystem, File, Dir, Path, Env, Sys,
+Process, `Cli.execute` and DateTime's clock) are upstream's own Dark under
+`upstream/`, selected like any other package. The compiler supplies only the
+Builtin adapters they call.
 
 The migrated public CLI libraries use the same Dark implementation in the
 compiler and interpreter. Existing public APIs compose private `__` helpers
@@ -17,11 +17,6 @@ Kernel failures are `Result<value, Int>` with a positive numeric errno. Shared
 Dark code supplies error messages, record decoding, retries, complete writes,
 temporary-entry naming, and file-copy algorithms. Buffers returned by adapters
 must contain only initialized bytes. No native pointer may reach public Dark code.
-
-Run `python3 scripts/sync-kernel-stdlib.py INTERPRETER_CHECKOUT --check` to check
-shared source equality. Without `--check` it synchronizes these files. Posix's
-nested modules are split into source units for embedding; their code is unchanged.
-The script intentionally does not copy native ABI adapters.
 
 File copy opens both descriptors without truncating the destination, rejects
 identical device/inode pairs, truncates, attempts cloning, then kernel copying,

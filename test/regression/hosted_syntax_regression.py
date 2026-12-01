@@ -166,14 +166,21 @@ ENTITIES["counts-hash"] = fn("Hosted.counts", [("x", INT64)], INT64,
     infix("ArithmeticPlus",
           {"EApply": [1, {"EFnName": [2, LENGTH, [], []]}, [], [{"EList": [3, [ARG0, ARG0]]}]]},
           {"EPipe": [4, {"EList": [5, [ARG0]]}, [{"EPipeFnCall": [6, LENGTH, [], [], []]}]]}))
-# A hosted String.slice call passes Int64 indexes, as the compiler's String.slice takes.
+# A hosted String.slice call passes Int64 indexes, as the compiler's String.slice takes:
+# slice "abcdef" 1 5 |> Result.withDefault "" |> slice 1 x |> Result.withDefault "".
 SLICE = dict(originalName=["Stdlib", "String", "slice"], resolved={"Ok": [dict(
     name={"Package": [{"Hash": ["slice-hash"]}]},
     location=dict(owner="Darklang", modules=["Stdlib", "String"], name="slice"))]})
+RESULT_DEFAULT = dict(originalName=["Stdlib", "Result", "withDefault"], resolved={"Ok": [dict(
+    name={"Package": [{"Hash": ["result-with-default-hash"]}]},
+    location=dict(owner="Darklang", modules=["Stdlib", "Result"], name="withDefault"))]})
+EMPTY = {"EString": [9, [{"StringText": [""]}]]}
 ENTITIES["slices-hash"] = fn("Hosted.slices", [("x", INT64)], {"TString": []},
     {"EPipe": [1, {"EApply": [2, {"EFnName": [3, SLICE, [], []]}, [],
         [{"EString": [4, [{"StringText": ["abcdef"]}]]}, {"EInt64": [5, 1]}, {"EInt64": [6, 5]}]]},
-        [{"EPipeFnCall": [7, SLICE, [], [{"EInt64": [8, 1]}, ARG0], []]}]]})
+        [{"EPipeFnCall": [10, RESULT_DEFAULT, [], [EMPTY], []]},
+         {"EPipeFnCall": [7, SLICE, [], [{"EInt64": [8, 1]}, ARG0], []]},
+         {"EPipeFnCall": [11, RESULT_DEFAULT, [], [EMPTY], []]}]]})
 # String.indexOf answers Option<Int64> here and Option<Int> in the compiler; a
 # piped DateTime.fromSeconds takes its Int64 as the piped value:
 # (indexOf "abcdef" "d" |> withDefault 0) + toSeconds (x |> fromSeconds).
