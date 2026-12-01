@@ -234,13 +234,16 @@ let isNonRcSentinel definitions id =
   in
   follow Set.empty id
 
+(* Live values often share a source, so each source is walked once. *)
 let liveOwners definitions live =
-  let rec roots visited id =
-    if Set.mem id visited then Set.empty
+  let rec roots ((visited, owners) as state) id =
+    if Set.mem id visited then state
     else
       let visited = Set.add id visited in
-      let own =
-        Option.fold ~none:Set.empty ~some:Set.singleton (ownerOf definitions id)
+      let owners =
+        Option.fold ~none:owners
+          ~some:(fun owner -> Set.add owner owners)
+          (ownerOf definitions id)
       in
       let source =
         Option.bind (M.find_opt id definitions.operations) (fun operation ->
@@ -248,9 +251,9 @@ let liveOwners definitions live =
             | Some _ as source -> source
             | None -> sourceOfAlias operation)
       in
-      Set.union own (Option.fold ~none:Set.empty ~some:(roots visited) source)
+      Option.fold ~none:(visited, owners) ~some:(roots (visited, owners)) source
   in
-  Set.fold (fun id acc -> Set.union acc (roots Set.empty id)) live Set.empty
+  snd (Set.fold (fun id state -> roots state id) live (Set.empty, Set.empty))
 
 let valueType definitions kind id =
   match M.find_opt id definitions.types with
@@ -279,18 +282,19 @@ let retain ctx definitions id next =
   ((dummy, operation), next, (dummy, AST.TUnit))
 
 let maxValueId (func : S.functionDef) =
-  let ids =
-    List.map (fun (param : A.typedParam) -> param.A.id) func.S.typedParams
+  let largest found (A.TempId id) = max found id in
+  let parameters found (params : A.typedParam list) =
+    List.fold_left (fun found (param : A.typedParam) -> largest found param.A.id)
+      found params
   in
-  let ids =
-    S.LabelMap.fold
-      (fun _ block ids ->
-        ids
-        @ List.map (fun (param : A.typedParam) -> param.A.id) block.S.parameters
-        @ List.map fst block.S.operations)
-      func.S.blocks ids
-  in
-  List.fold_left (fun largest (A.TempId id) -> max largest id) (-1) ids
+  S.LabelMap.fold
+    (fun _ block found ->
+      List.fold_left
+        (fun found (id, _) -> largest found id)
+        (parameters found block.S.parameters)
+        block.S.operations)
+    func.S.blocks
+    (parameters (-1) func.S.typedParams)
 
 let releaseSource = function
   | A.RefCountDec (A.Var id, _, _, _)
