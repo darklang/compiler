@@ -72,3 +72,5 @@ type rcMetadata = {
   releasePlan : rcReleasePlan option;
   sourceType : AST.semanticType option;
 }
+
+val sharesElements : 'a list -> 'a list -> bool

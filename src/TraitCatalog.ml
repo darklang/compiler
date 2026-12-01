@@ -38,14 +38,17 @@ let empty =
   }
 
 let mergeMap source target =
-  M.fold
-    (fun name value combined ->
-      match M.find_opt name combined with
-      | None -> M.add name value combined
-      | Some existing when existing = value -> combined
-      | Some _ ->
-          Crash.crash ("Inconsistent checked trait catalog entry '" ^ name ^ "'"))
-    source target
+  if source == target then target
+  else
+    M.fold
+      (fun name value combined ->
+        match M.find_opt name combined with
+        | None -> M.add name value combined
+        | Some existing when existing = value -> combined
+        | Some _ ->
+            Crash.crash
+              ("Inconsistent checked trait catalog entry '" ^ name ^ "'"))
+      source target
 
 let merge source target =
   {

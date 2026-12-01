@@ -584,7 +584,7 @@ let rec rcShapeReleasePlan shape =
     | StreamRoot ->
         FixedBlockPayloadRelease
           (24, fieldPlans [ Immediate; ClosureShape []; ClosureShape [] ])
-    | BoxedSum (size, fields, variants) ->
+    | BoxedSum (size, fields, shapes) ->
         let variants =
           List.map
             (fun (variant : rcBoxedSumVariantShape) ->
@@ -593,9 +593,22 @@ let rec rcShapeReleasePlan shape =
                  fieldReleases = atOffsets variant.fieldShapes;
                }
                 : rcBoxedSumVariantRelease))
-            variants
+            shapes
         in
-        BoxedSumPayloadRelease (size, atOffsets fields, variants)
+        let fields =
+          if
+            sharesElements fields
+              (List.concat_map
+                 (fun (variant : rcBoxedSumVariantShape) -> variant.fieldShapes)
+                 shapes)
+          then
+            List.concat_map
+              (fun (variant : rcBoxedSumVariantRelease) ->
+                variant.fieldReleases)
+              variants
+          else atOffsets fields
+        in
+        BoxedSumPayloadRelease (size, fields, variants)
     | TaggedListShape value ->
         TaggedListPayloadRelease (rcShapeReleasePlan value)
     | DictRoot (key, value) ->

@@ -117,3 +117,8 @@ type rcMetadata = {
   releasePlan : rcReleasePlan option;
   sourceType : AST.semanticType option;
 }
+
+(* A boxed sum's fields are its variants' fields, shared rather than copied.
+   Walk them once and reuse the result for both lists. *)
+let sharesElements left right =
+  List.compare_lengths left right = 0 && List.for_all2 ( == ) left right
