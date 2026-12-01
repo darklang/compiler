@@ -16,7 +16,7 @@ module O = CompilerOptions
 
 type testResult = (unit, string) result
 
-let errorType = AST.TRecord ("Darklang.Stdlib.Cli.Posix.Error", [])
+let errorType = AST.TRecord ("Darklang.Stdlib.Cli.ExecutionOutcome", [])
 
 let customType hash typeArguments : C.packageCustomType =
   { C.hash; typeArguments }
@@ -26,11 +26,12 @@ let location visibleInBranches owner modules name : C.catalogPackageLocation =
 
 let errorValue errno message =
   AST.RecordLiteral
-    ( AST.unresolvedRecordReference "Darklang.Stdlib.Cli.Posix.Error" [],
+    ( AST.unresolvedRecordReference "Darklang.Stdlib.Cli.ExecutionOutcome" [],
       [
-        ( AST.unresolvedRecordFieldReference "errno",
+        ( AST.unresolvedRecordFieldReference "exitCode",
           AST.Int64Literal (Int64.of_int errno) );
-        (AST.unresolvedRecordFieldReference "message", AST.StringLiteral message);
+        (AST.unresolvedRecordFieldReference "stdout", AST.StringLiteral message);
+        (AST.unresolvedRecordFieldReference "stderr", AST.StringLiteral "");
       ] )
 
 let evaluator state : C.typedPackageValueEvaluator =
@@ -146,18 +147,18 @@ let expectExecution label report =
 let paritySource =
   {|
         let target = Darklang.LanguageTools.ProgramTypes.Hash.Hash ("type-error") in
-        let all = Darklang.Stdlib.ValueSearch.findByType<Stdlib.Cli.Posix.Error> ("branch-main") ("") (target) in
-        let nested = Darklang.Stdlib.ValueSearch.findByType<Stdlib.Cli.Posix.Error> ("branch-main") ("Owner.Nested") (target) in
-        let deep = Darklang.Stdlib.ValueSearch.findByType<Stdlib.Cli.Posix.Error> ("branch-main") ("Owner.Nested.Deep") (target) in
-        let other = Darklang.Stdlib.ValueSearch.findByType<Stdlib.Cli.Posix.Error> ("branch-main") ("") (Darklang.LanguageTools.ProgramTypes.Hash.Hash ("type-other")) in
-        let branch = Darklang.Stdlib.ValueSearch.findByType<Stdlib.Cli.Posix.Error> ("branch-other") ("") (target) in
+        let all = Darklang.Stdlib.ValueSearch.findByType<Stdlib.Cli.ExecutionOutcome> ("branch-main") ("") (target) in
+        let nested = Darklang.Stdlib.ValueSearch.findByType<Stdlib.Cli.ExecutionOutcome> ("branch-main") ("Owner.Nested") (target) in
+        let deep = Darklang.Stdlib.ValueSearch.findByType<Stdlib.Cli.ExecutionOutcome> ("branch-main") ("Owner.Nested.Deep") (target) in
+        let other = Darklang.Stdlib.ValueSearch.findByType<Stdlib.Cli.ExecutionOutcome> ("branch-main") ("") (Darklang.LanguageTools.ProgramTypes.Hash.Hash ("type-other")) in
+        let branch = Darklang.Stdlib.ValueSearch.findByType<Stdlib.Cli.ExecutionOutcome> ("branch-other") ("") (target) in
         let allMatches =
             match all with
             | [first, second, multiple, alternate] ->
-                first.path == "Owner.Nested.first" && first.value.errno == 1L && first.value.message == "first" &&
-                second.path == "Owner.Nested.Deep.second" && second.value.errno == 2L && second.value.message == "second" &&
-                multiple.path == "Owner.Nested.short" && multiple.value.errno == 3L && multiple.value.message == "multiple" &&
-                alternate.path == "Owner.selected" && alternate.value.errno == 4L && alternate.value.message == "alternate"
+                first.path == "Owner.Nested.first" && first.value.exitCode == 1L && first.value.stdout == "first" &&
+                second.path == "Owner.Nested.Deep.second" && second.value.exitCode == 2L && second.value.stdout == "second" &&
+                multiple.path == "Owner.Nested.short" && multiple.value.exitCode == 3L && multiple.value.stdout == "multiple" &&
+                alternate.path == "Owner.selected" && alternate.value.exitCode == 4L && alternate.value.stdout == "alternate"
             | _ -> false in
         let nestedMatches =
             match nested with
@@ -168,15 +169,15 @@ let paritySource =
             | _ -> false in
         let deepMatches =
             match deep with
-            | [value] -> value.path == "Owner.Nested.Deep.second" && value.value.errno == 2L
+            | [value] -> value.path == "Owner.Nested.Deep.second" && value.value.exitCode == 2L
             | _ -> false in
         let otherMatches =
             match other with
-            | [value] -> value.path == "Owner.other" && value.value.errno == 20L
+            | [value] -> value.path == "Owner.other" && value.value.exitCode == 20L
             | _ -> false in
         let branchMatches =
             match branch with
-            | [value] -> value.path == "Other.Nested.branchValue" && value.value.errno == 8L
+            | [value] -> value.path == "Other.Nested.branchValue" && value.value.exitCode == 8L
             | _ -> false in
         Builtin.printLine (Stdlib.Bool.toString (allMatches && nestedMatches && deepMatches && otherMatches && branchMatches))
         |}
@@ -204,7 +205,7 @@ let testCatalogRejectsIllTypedAvailableValue stdlib () =
   in
   let source =
     "let ignored = \
-     Darklang.Stdlib.ValueSearch.findByType<Stdlib.Cli.Posix.Error> \
+     Darklang.Stdlib.ValueSearch.findByType<Stdlib.Cli.ExecutionOutcome> \
      \"branch-main\" \"\" (Darklang.LanguageTools.ProgramTypes.Hash.Hash \
      \"type-error\") in ()"
   in

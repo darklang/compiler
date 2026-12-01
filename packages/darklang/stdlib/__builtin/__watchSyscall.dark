@@ -13,7 +13,7 @@ let syscallInotifyAddWatch(fd: Int, path: String, mask: Int64): Stdlib.Result.Re
             let rc = Stdlib.Cli.__Posix.__withCString(held, fun ptr -> Stdlib.Cli.__Posix.__inotifyAddWatch(fd, ptr, mask)) in
             if rc < 0 then Error(Stdlib.Cli.__Posix.__error(0 - rc))
             else Ok(rc))
-        |> Stdlib.Result.mapError(fun error -> error.errno)
+        |> Stdlib.Result.mapError(fun error -> Stdlib.Cli.__Posix.__code(error))
 
 let __writePollDescriptors(ptr: RawPtr, offset: Int64, fds: List<(Int * Int64)>): Unit =
     match fds with

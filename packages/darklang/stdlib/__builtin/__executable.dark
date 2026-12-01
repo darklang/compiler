@@ -133,7 +133,7 @@ let __executablePathError(errno: Int64): String =
     let error = Stdlib.Cli.__Posix.__error(errno) in
     match Builtin.__cachedExecutablePath() with
     | Some(path) -> path
-    | None -> Builtin.crash("current executable path failed: " + error.message + "; no launch-path fallback available")
+    | None -> Builtin.crash("current executable path failed: " + Stdlib.display(error) + "; no launch-path fallback available")
 
 let __linuxExecutablePath(capacity: Int64): String =
     let buffer = __mapped_alloc(capacity) in

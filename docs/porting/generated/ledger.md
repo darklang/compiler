@@ -2,17 +2,17 @@
 
 [How to read and update this ledger](../README.md).
 
-Interpreter revision: `84aaabc91929ecb4bb0dd83afaecd45c9d9e0238`.
+Interpreter revision: `0277fad65669df4a3782cbafc0649074b78869ca`.
 
-The complete corpus contains 510 source files. Items are counted from the parsed sources and [their annotations](../../../porting/upstream-annotations.tsv).
+The complete corpus contains 568 source files. Items are counted from the parsed sources and [their annotations](../../../porting/upstream-annotations.tsv).
 
 A run disposition means selected, not a passing execution receipt. Replacement contracts are checked independently.
 
 | Area | Source dispositions |
 | --- | --- |
-| packages | 2,478 blocked, 5 excluded, 35 replace, 1,989 run |
-| stdlib | 761 blocked, 911 replace, 834 run |
-| tests | 65 blocked, 1,767 run, 1,321 xfail |
+| packages | 2,667 blocked, 5 excluded, 35 replace, 2,205 run |
+| stdlib | 698 blocked, 757 replace, 1,352 run |
+| tests | 20 blocked, 1,829 run, 1,712 xfail |
 
 ## Expected test failures
 
@@ -23,23 +23,22 @@ Upstream bugs record interpreter behavior or test expectations that the compiler
 
 | Class | Compile | Runtime | Total |
 | --- | ---: | ---: | ---: |
-| `aot-rejection` | 225 | 0 | 225 |
-| `missing-support` | 1,015 | 81 | 1,096 |
+| `aot-rejection` | 185 | 0 | 185 |
+| `missing-support` | 1,441 | 86 | 1,527 |
 
 | Class | Reason | Tests |
 | --- | --- | ---: |
-| `aot-rejection` | `aot-arity-error` | 12 |
-| `aot-rejection` | `aot-invalid-field` | 16 |
+| `aot-rejection` | `aot-arity-error` | 11 |
+| `aot-rejection` | `aot-invalid-field` | 5 |
 | `aot-rejection` | `aot-invalid-key` | 6 |
-| `aot-rejection` | `aot-match-error` | 26 |
-| `aot-rejection` | `aot-name-error` | 11 |
-| `aot-rejection` | `aot-type-error` | 154 |
-| `missing-support` | `compiler-contract` | 3 |
-| `missing-support` | `compiler-gap` | 142 |
+| `aot-rejection` | `aot-match-error` | 25 |
+| `aot-rejection` | `aot-name-error` | 8 |
+| `aot-rejection` | `aot-type-error` | 130 |
+| `missing-support` | `compiler-gap` | 201 |
 | `missing-support` | `compiler-resource` | 2 |
 | `missing-support` | `interpreter-fixture` | 1 |
 | `missing-support` | `test-counter` | 7 |
-| `missing-support` | `upstream-dependency` | 941 |
+| `missing-support` | `upstream-dependency` | 1,316 |
 
 ### Remaining support by source
 
@@ -47,155 +46,202 @@ A named test remains one case even when it contains several assertions.
 
 | Source | Tests |
 | --- | ---: |
-| [packages/darklang/tests/cli/bashrc.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/cli/bashrc.dark) | 2 |
-| [packages/darklang/tests/cli/builtinGroups.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/cli/builtinGroups.dark) | 4 |
-| [packages/darklang/tests/cli/commandCompletions.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/cli/commandCompletions.dark) | 9 |
-| [packages/darklang/tests/cli/commandGroups.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/cli/commandGroups.dark) | 3 |
-| [packages/darklang/tests/cli/deleteModule.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/cli/deleteModule.dark) | 7 |
-| [packages/darklang/tests/cli/docsExamples.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/cli/docsExamples.dark) | 2 |
-| [packages/darklang/tests/cli/docsForAI.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/cli/docsForAI.dark) | 7 |
-| [packages/darklang/tests/cli/edit.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/cli/edit.dark) | 7 |
-| [packages/darklang/tests/cli/evalAndRun.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/cli/evalAndRun.dark) | 21 |
-| [packages/darklang/tests/cli/file.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/cli/file.dark) | 2 |
-| [packages/darklang/tests/cli/flags.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/cli/flags.dark) | 3 |
-| [packages/darklang/tests/cli/fnSaveIssues.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/cli/fnSaveIssues.dark) | 1 |
-| [packages/darklang/tests/cli/fnSaveLines.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/cli/fnSaveLines.dark) | 2 |
-| [packages/darklang/tests/cli/format.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/cli/format.dark) | 6 |
-| [packages/darklang/tests/cli/golden.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/cli/golden.dark) | 2 |
-| [packages/darklang/tests/cli/instance-tests.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/cli/instance-tests.dark) | 5 |
-| [packages/darklang/tests/cli/interactiveTests.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/cli/interactiveTests.dark) | 4 |
-| [packages/darklang/tests/cli/isolation.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/cli/isolation.dark) | 12 |
-| [packages/darklang/tests/cli/jsonShapes.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/cli/jsonShapes.dark) | 10 |
-| [packages/darklang/tests/cli/moduleParseErrors.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/cli/moduleParseErrors.dark) | 2 |
-| [packages/darklang/tests/cli/moduleSaveLines.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/cli/moduleSaveLines.dark) | 5 |
-| [packages/darklang/tests/cli/nearbyNames.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/cli/nearbyNames.dark) | 1 |
-| [packages/darklang/tests/cli/permissionsDisplay.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/cli/permissionsDisplay.dark) | 2 |
-| [packages/darklang/tests/cli/permissionsGrammar.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/cli/permissionsGrammar.dark) | 19 |
-| [packages/darklang/tests/cli/propagate.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/cli/propagate.dark) | 1 |
-| [packages/darklang/tests/cli/scripts.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/cli/scripts.dark) | 12 |
-| [packages/darklang/tests/cli/searchExactSeveral.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/cli/searchExactSeveral.dark) | 1 |
-| [packages/darklang/tests/cli/searchLimits.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/cli/searchLimits.dark) | 2 |
-| [packages/darklang/tests/cli/searchRanking.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/cli/searchRanking.dark) | 11 |
-| [packages/darklang/tests/cli/searchShallow.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/cli/searchShallow.dark) | 2 |
-| [packages/darklang/tests/cli/signaturesSeveral.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/cli/signaturesSeveral.dark) | 4 |
-| [packages/darklang/tests/cli/signaturesTraitCalls.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/cli/signaturesTraitCalls.dark) | 2 |
-| [packages/darklang/tests/cli/stdlibTypoRefused.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/cli/stdlibTypoRefused.dark) | 2 |
-| [packages/darklang/tests/cli/telemetry.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/cli/telemetry.dark) | 1 |
-| [packages/darklang/tests/cli/testSelection.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/cli/testSelection.dark) | 2 |
-| [packages/darklang/tests/cli/tests-tui.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/cli/tests-tui.dark) | 24 |
-| [packages/darklang/tests/cli/tests-workbench.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/cli/tests-workbench.dark) | 4 |
-| [packages/darklang/tests/cli/tests.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/cli/tests.dark) | 20 |
-| [packages/darklang/tests/cli/traceVerbs.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/cli/traceVerbs.dark) | 19 |
-| [packages/darklang/tests/cli/traces.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/cli/traces.dark) | 29 |
-| [packages/darklang/tests/cli/tracesRendering.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/cli/tracesRendering.dark) | 12 |
-| [packages/darklang/tests/cli/viewRawModule.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/cli/viewRawModule.dark) | 4 |
-| [packages/darklang/tests/cli/viewSeveral.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/cli/viewSeveral.dark) | 3 |
-| [packages/darklang/tests/cli/workbenchRepl.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/cli/workbenchRepl.dark) | 1 |
-| [packages/darklang/tests/cli/zshrc.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/cli/zshrc.dark) | 2 |
-| [packages/darklang/tests/language/aliases.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/language/aliases.dark) | 2 |
-| [packages/darklang/tests/language/apply.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/language/apply.dark) | 4 |
-| [packages/darklang/tests/language/archivedSelf.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/language/archivedSelf.dark) | 1 |
-| [packages/darklang/tests/language/basic.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/language/basic.dark) | 4 |
-| [packages/darklang/tests/language/big.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/language/big.dark) | 1 |
-| [packages/darklang/tests/language/collections.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/language/collections.dark) | 5 |
-| [packages/darklang/tests/language/equality.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/language/equality.dark) | 2 |
-| [packages/darklang/tests/language/errorTypeNames.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/language/errorTypeNames.dark) | 8 |
-| [packages/darklang/tests/language/eself.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/language/eself.dark) | 2 |
-| [packages/darklang/tests/language/fastOps.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/language/fastOps.dark) | 3 |
-| [packages/darklang/tests/language/lambdas.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/language/lambdas.dark) | 5 |
-| [packages/darklang/tests/language/letBindings.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/language/letBindings.dark) | 1 |
-| [packages/darklang/tests/language/matchExpressions.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/language/matchExpressions.dark) | 6 |
-| [packages/darklang/tests/language/operators.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/language/operators.dark) | 2 |
-| [packages/darklang/tests/language/records.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/language/records.dark) | 7 |
-| [packages/darklang/tests/language/runtimeToProgramTypes.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/language/runtimeToProgramTypes.dark) | 6 |
-| [packages/darklang/tests/language/tailCalls.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/language/tailCalls.dark) | 2 |
-| [packages/darklang/tests/language/traits.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/language/traits.dark) | 9 |
-| [packages/darklang/tests/language/tupleLiterals.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/language/tupleLiterals.dark) | 2 |
-| [packages/darklang/tests/language/unwrap.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/language/unwrap.dark) | 6 |
-| [packages/darklang/tests/languageTools/atRestTypeChecker.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/languageTools/atRestTypeChecker.dark) | 201 |
-| [packages/darklang/tests/languageTools/builtinIntrospection.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/languageTools/builtinIntrospection.dark) | 4 |
-| [packages/darklang/tests/languageTools/formatter.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/languageTools/formatter.dark) | 15 |
-| [packages/darklang/tests/languageTools/live.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/languageTools/live.dark) | 9 |
-| [packages/darklang/tests/languageTools/opWalks.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/languageTools/opWalks.dark) | 4 |
-| [packages/darklang/tests/languageTools/parsedFileShape.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/languageTools/parsedFileShape.dark) | 4 |
-| [packages/darklang/tests/languageTools/parser/diagnostics.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/languageTools/parser/diagnostics.dark) | 21 |
-| [packages/darklang/tests/languageTools/parser/trees.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/languageTools/parser/trees.dark) | 22 |
-| [packages/darklang/tests/languageTools/perf.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/languageTools/perf.dark) | 7 |
-| [packages/darklang/tests/languageTools/pickLocation.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/languageTools/pickLocation.dark) | 8 |
-| [packages/darklang/tests/languageTools/roundTrip/roundTripExprs.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/languageTools/roundTrip/roundTripExprs.dark) | 29 |
-| [packages/darklang/tests/languageTools/roundTrip/roundTripFunctionDeclarations.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/languageTools/roundTrip/roundTripFunctionDeclarations.dark) | 1 |
-| [packages/darklang/tests/languageTools/roundTrip/roundTripModuleDeclarations.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/languageTools/roundTrip/roundTripModuleDeclarations.dark) | 1 |
-| [packages/darklang/tests/languageTools/roundTrip/roundTripSourceFiles.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/languageTools/roundTrip/roundTripSourceFiles.dark) | 1 |
-| [packages/darklang/tests/languageTools/roundTrip/roundTripTestDeclarations.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/languageTools/roundTrip/roundTripTestDeclarations.dark) | 1 |
-| [packages/darklang/tests/languageTools/roundTrip/roundTripTypeDeclarations.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/languageTools/roundTrip/roundTripTypeDeclarations.dark) | 2 |
-| [packages/darklang/tests/languageTools/roundTrip/roundTripTypeReferences.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/languageTools/roundTrip/roundTripTypeReferences.dark) | 3 |
-| [packages/darklang/tests/languageTools/roundTrip/roundTripValueDeclarations.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/languageTools/roundTrip/roundTripValueDeclarations.dark) | 3 |
-| [packages/darklang/tests/languageTools/semanticTokenization.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/languageTools/semanticTokenization.dark) | 9 |
-| [packages/darklang/tests/languageTools/valueSearch.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/languageTools/valueSearch.dark) | 1 |
-| [packages/darklang/tests/prettyPrinter/runtimeTypes.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/prettyPrinter/runtimeTypes.dark) | 14 |
-| [packages/darklang/tests/scm/branchIdentity.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/scm/branchIdentity.dark) | 4 |
-| [packages/darklang/tests/scm/branches.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/scm/branches.dark) | 10 |
-| [packages/darklang/tests/scm/cli/branch.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/scm/cli/branch.dark) | 7 |
-| [packages/darklang/tests/scm/cli/commit.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/scm/cli/commit.dark) | 6 |
-| [packages/darklang/tests/scm/cli/conflicts.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/scm/cli/conflicts.dark) | 9 |
-| [packages/darklang/tests/scm/cli/discard.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/scm/cli/discard.dark) | 5 |
-| [packages/darklang/tests/scm/cli/history.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/scm/cli/history.dark) | 3 |
-| [packages/darklang/tests/scm/cli/merge.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/scm/cli/merge.dark) | 7 |
-| [packages/darklang/tests/scm/cli/propagation.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/scm/cli/propagation.dark) | 7 |
-| [packages/darklang/tests/scm/cli/rebase.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/scm/cli/rebase.dark) | 6 |
-| [packages/darklang/tests/scm/conflicts.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/scm/conflicts.dark) | 21 |
-| [packages/darklang/tests/scm/draft.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/scm/draft.dark) | 6 |
-| [packages/darklang/tests/scm/lww.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/scm/lww.dark) | 6 |
-| [packages/darklang/tests/scm/propagation.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/scm/propagation.dark) | 17 |
-| [packages/darklang/tests/scm/referenceNames.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/scm/referenceNames.dark) | 2 |
-| [packages/darklang/tests/scm/removalConflicts.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/scm/removalConflicts.dark) | 5 |
-| [packages/darklang/tests/stdlib/altJson.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/stdlib/altJson.dark) | 7 |
-| [packages/darklang/tests/stdlib/base16.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/stdlib/base16.dark) | 5 |
-| [packages/darklang/tests/stdlib/bytes.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/stdlib/bytes.dark) | 11 |
-| [packages/darklang/tests/stdlib/char.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/stdlib/char.dark) | 2 |
-| [packages/darklang/tests/stdlib/cli/dir.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/stdlib/cli/dir.dark) | 1 |
-| [packages/darklang/tests/stdlib/cli/file.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/stdlib/cli/file.dark) | 5 |
-| [packages/darklang/tests/stdlib/cli/posix.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/stdlib/cli/posix.dark) | 8 |
-| [packages/darklang/tests/stdlib/cli/process.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/stdlib/cli/process.dark) | 7 |
-| [packages/darklang/tests/stdlib/cli/sgr.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/stdlib/cli/sgr.dark) | 4 |
-| [packages/darklang/tests/stdlib/cli/sys.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/stdlib/cli/sys.dark) | 2 |
-| [packages/darklang/tests/stdlib/cli/widgets.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/stdlib/cli/widgets.dark) | 6 |
-| [packages/darklang/tests/stdlib/crypto.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/stdlib/crypto.dark) | 10 |
-| [packages/darklang/tests/stdlib/dateTime.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/stdlib/dateTime.dark) | 21 |
-| [packages/darklang/tests/stdlib/decimal.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/stdlib/decimal.dark) | 6 |
-| [packages/darklang/tests/stdlib/dict.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/stdlib/dict.dark) | 33 |
-| [packages/darklang/tests/stdlib/exec.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/stdlib/exec.dark) | 3 |
-| [packages/darklang/tests/stdlib/float32.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/stdlib/float32.dark) | 5 |
-| [packages/darklang/tests/stdlib/float64.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/stdlib/float64.dark) | 11 |
-| [packages/darklang/tests/stdlib/http.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/stdlib/http.dark) | 4 |
-| [packages/darklang/tests/stdlib/httpclient.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/stdlib/httpclient.dark) | 3 |
-| [packages/darklang/tests/stdlib/httpserver.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/stdlib/httpserver.dark) | 2 |
-| [packages/darklang/tests/stdlib/ints/bigInt.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/stdlib/ints/bigInt.dark) | 5 |
-| [packages/darklang/tests/stdlib/ints/int128.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/stdlib/ints/int128.dark) | 1 |
-| [packages/darklang/tests/stdlib/ints/int64.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/stdlib/ints/int64.dark) | 2 |
-| [packages/darklang/tests/stdlib/ints/uint128.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/stdlib/ints/uint128.dark) | 1 |
-| [packages/darklang/tests/stdlib/ints/uint8.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/stdlib/ints/uint8.dark) | 1 |
-| [packages/darklang/tests/stdlib/json.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/stdlib/json.dark) | 18 |
-| [packages/darklang/tests/stdlib/list.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/stdlib/list.dark) | 19 |
-| [packages/darklang/tests/stdlib/net.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/stdlib/net.dark) | 2 |
-| [packages/darklang/tests/stdlib/regex.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/stdlib/regex.dark) | 6 |
-| [packages/darklang/tests/stdlib/result.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/stdlib/result.dark) | 1 |
-| [packages/darklang/tests/stdlib/stream.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/stdlib/stream.dark) | 2 |
-| [packages/darklang/tests/stdlib/string.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/stdlib/string.dark) | 8 |
-| [packages/darklang/tests/stdlib/test.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/stdlib/test.dark) | 4 |
-| [packages/darklang/tests/stdlib/url.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/stdlib/url.dark) | 13 |
-| [packages/darklang/tests/stdlib/utf8.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/stdlib/utf8.dark) | 1 |
-| [packages/darklang/tests/stdlib/uuid.dark](https://github.com/darklang/dark/blob/84aaabc91929ecb4bb0dd83afaecd45c9d9e0238/packages/darklang/tests/stdlib/uuid.dark) | 1 |
+| [packages/darklang/tests/cli/authoring.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/authoring.dark) | 2 |
+| [packages/darklang/tests/cli/bashrc.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/bashrc.dark) | 2 |
+| [packages/darklang/tests/cli/builtinGroups.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/builtinGroups.dark) | 4 |
+| [packages/darklang/tests/cli/commandCompletions.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/commandCompletions.dark) | 9 |
+| [packages/darklang/tests/cli/commandGroups.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/commandGroups.dark) | 3 |
+| [packages/darklang/tests/cli/commandHelp.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/commandHelp.dark) | 3 |
+| [packages/darklang/tests/cli/commandSweeps.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/commandSweeps.dark) | 9 |
+| [packages/darklang/tests/cli/config.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/config.dark) | 2 |
+| [packages/darklang/tests/cli/configList.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/configList.dark) | 2 |
+| [packages/darklang/tests/cli/dashDash.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/dashDash.dark) | 3 |
+| [packages/darklang/tests/cli/deleteModule.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/deleteModule.dark) | 13 |
+| [packages/darklang/tests/cli/deprecate.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/deprecate.dark) | 6 |
+| [packages/darklang/tests/cli/deprecateShortNames.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/deprecateShortNames.dark) | 2 |
+| [packages/darklang/tests/cli/deprecationKinds.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/deprecationKinds.dark) | 4 |
+| [packages/darklang/tests/cli/descriptionFlag.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/descriptionFlag.dark) | 5 |
+| [packages/darklang/tests/cli/didYouMean.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/didYouMean.dark) | 11 |
+| [packages/darklang/tests/cli/docs.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/docs.dark) | 2 |
+| [packages/darklang/tests/cli/docsExamples.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/docsExamples.dark) | 2 |
+| [packages/darklang/tests/cli/docsForAI.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/docsForAI.dark) | 8 |
+| [packages/darklang/tests/cli/edit.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/edit.dark) | 9 |
+| [packages/darklang/tests/cli/editCommand.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/editCommand.dark) | 4 |
+| [packages/darklang/tests/cli/effectsAtSave.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/effectsAtSave.dark) | 7 |
+| [packages/darklang/tests/cli/evalAndRun.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/evalAndRun.dark) | 25 |
+| [packages/darklang/tests/cli/exitCodes.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/exitCodes.dark) | 3 |
+| [packages/darklang/tests/cli/flags.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/flags.dark) | 3 |
+| [packages/darklang/tests/cli/fnSaveIssues.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/fnSaveIssues.dark) | 1 |
+| [packages/darklang/tests/cli/fnSaveLines.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/fnSaveLines.dark) | 3 |
+| [packages/darklang/tests/cli/format.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/format.dark) | 6 |
+| [packages/darklang/tests/cli/globalFlags.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/globalFlags.dark) | 1 |
+| [packages/darklang/tests/cli/golden.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/golden.dark) | 2 |
+| [packages/darklang/tests/cli/importParseErrors.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/importParseErrors.dark) | 11 |
+| [packages/darklang/tests/cli/importSaveLines.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/importSaveLines.dark) | 7 |
+| [packages/darklang/tests/cli/importScript.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/importScript.dark) | 5 |
+| [packages/darklang/tests/cli/instanceTests.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/instanceTests.dark) | 5 |
+| [packages/darklang/tests/cli/interactiveTests.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/interactiveTests.dark) | 4 |
+| [packages/darklang/tests/cli/isolation.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/isolation.dark) | 12 |
+| [packages/darklang/tests/cli/jsonShapes.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/jsonShapes.dark) | 15 |
+| [packages/darklang/tests/cli/listing.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/listing.dark) | 6 |
+| [packages/darklang/tests/cli/nearbyNames.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/nearbyNames.dark) | 1 |
+| [packages/darklang/tests/cli/permissionsDisplay.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/permissionsDisplay.dark) | 3 |
+| [packages/darklang/tests/cli/permissionsGrammar.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/permissionsGrammar.dark) | 27 |
+| [packages/darklang/tests/cli/plainOutput.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/plainOutput.dark) | 4 |
+| [packages/darklang/tests/cli/propagate.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/propagate.dark) | 2 |
+| [packages/darklang/tests/cli/refusals.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/refusals.dark) | 5 |
+| [packages/darklang/tests/cli/releaseAssets.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/releaseAssets.dark) | 3 |
+| [packages/darklang/tests/cli/request.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/request.dark) | 4 |
+| [packages/darklang/tests/cli/save.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/save.dark) | 9 |
+| [packages/darklang/tests/cli/saveReformatted.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/saveReformatted.dark) | 3 |
+| [packages/darklang/tests/cli/scripts.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/scripts.dark) | 16 |
+| [packages/darklang/tests/cli/search.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/search.dark) | 8 |
+| [packages/darklang/tests/cli/searchExactSeveral.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/searchExactSeveral.dark) | 1 |
+| [packages/darklang/tests/cli/searchLimits.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/searchLimits.dark) | 2 |
+| [packages/darklang/tests/cli/searchRanking.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/searchRanking.dark) | 13 |
+| [packages/darklang/tests/cli/searchShallow.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/searchShallow.dark) | 2 |
+| [packages/darklang/tests/cli/signaturesSeveral.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/signaturesSeveral.dark) | 4 |
+| [packages/darklang/tests/cli/signaturesTraitCalls.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/signaturesTraitCalls.dark) | 2 |
+| [packages/darklang/tests/cli/stdlibTypoRefused.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/stdlibTypoRefused.dark) | 2 |
+| [packages/darklang/tests/cli/streams.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/streams.dark) | 4 |
+| [packages/darklang/tests/cli/telemetry.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/telemetry.dark) | 2 |
+| [packages/darklang/tests/cli/terminalEscapes.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/terminalEscapes.dark) | 4 |
+| [packages/darklang/tests/cli/testCount.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/testCount.dark) | 5 |
+| [packages/darklang/tests/cli/testRunEnvironment.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/testRunEnvironment.dark) | 1 |
+| [packages/darklang/tests/cli/testSelection.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/testSelection.dark) | 2 |
+| [packages/darklang/tests/cli/traceVerbs.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/traceVerbs.dark) | 20 |
+| [packages/darklang/tests/cli/traces.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/traces.dark) | 32 |
+| [packages/darklang/tests/cli/tracesRendering.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/tracesRendering.dark) | 12 |
+| [packages/darklang/tests/cli/tui.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/tui.dark) | 9 |
+| [packages/darklang/tests/cli/unknownCommand.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/unknownCommand.dark) | 5 |
+| [packages/darklang/tests/cli/view.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/view.dark) | 15 |
+| [packages/darklang/tests/cli/viewRawModule.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/viewRawModule.dark) | 6 |
+| [packages/darklang/tests/cli/viewSeveral.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/viewSeveral.dark) | 3 |
+| [packages/darklang/tests/cli/workbench.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/workbench.dark) | 33 |
+| [packages/darklang/tests/cli/workbenchRepl.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/workbenchRepl.dark) | 1 |
+| [packages/darklang/tests/cli/zshrc.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/cli/zshrc.dark) | 2 |
+| [packages/darklang/tests/compiler/compile.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/compiler/compile.dark) | 31 |
+| [packages/darklang/tests/compiler/packageServer.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/compiler/packageServer.dark) | 8 |
+| [packages/darklang/tests/language/aliases.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/language/aliases.dark) | 2 |
+| [packages/darklang/tests/language/apply.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/language/apply.dark) | 7 |
+| [packages/darklang/tests/language/basic.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/language/basic.dark) | 9 |
+| [packages/darklang/tests/language/collections.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/language/collections.dark) | 5 |
+| [packages/darklang/tests/language/conditionals.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/language/conditionals.dark) | 3 |
+| [packages/darklang/tests/language/enums.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/language/enums.dark) | 2 |
+| [packages/darklang/tests/language/equality.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/language/equality.dark) | 2 |
+| [packages/darklang/tests/language/errorPropagation.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/language/errorPropagation.dark) | 7 |
+| [packages/darklang/tests/language/errorTypeNames.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/language/errorTypeNames.dark) | 11 |
+| [packages/darklang/tests/language/eself.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/language/eself.dark) | 2 |
+| [packages/darklang/tests/language/fastOps.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/language/fastOps.dark) | 3 |
+| [packages/darklang/tests/language/lambdas.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/language/lambdas.dark) | 7 |
+| [packages/darklang/tests/language/letBindings.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/language/letBindings.dark) | 1 |
+| [packages/darklang/tests/language/matchExpressions.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/language/matchExpressions.dark) | 10 |
+| [packages/darklang/tests/language/nestedFunctions.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/language/nestedFunctions.dark) | 2 |
+| [packages/darklang/tests/language/operators.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/language/operators.dark) | 2 |
+| [packages/darklang/tests/language/pipe.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/language/pipe.dark) | 1 |
+| [packages/darklang/tests/language/records.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/language/records.dark) | 14 |
+| [packages/darklang/tests/language/runtimeToProgramTypes.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/language/runtimeToProgramTypes.dark) | 6 |
+| [packages/darklang/tests/language/signatureAliases.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/language/signatureAliases.dark) | 3 |
+| [packages/darklang/tests/language/stringInterpolation.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/language/stringInterpolation.dark) | 1 |
+| [packages/darklang/tests/language/tailCalls.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/language/tailCalls.dark) | 2 |
+| [packages/darklang/tests/language/traits.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/language/traits.dark) | 9 |
+| [packages/darklang/tests/language/tupleLiterals.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/language/tupleLiterals.dark) | 8 |
+| [packages/darklang/tests/language/unwrap.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/language/unwrap.dark) | 6 |
+| [packages/darklang/tests/languageTools/atRestTypeChecker/basics.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/languageTools/atRestTypeChecker/basics.dark) | 34 |
+| [packages/darklang/tests/languageTools/atRestTypeChecker/batches.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/languageTools/atRestTypeChecker/batches.dark) | 30 |
+| [packages/darklang/tests/languageTools/atRestTypeChecker/declarations.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/languageTools/atRestTypeChecker/declarations.dark) | 14 |
+| [packages/darklang/tests/languageTools/atRestTypeChecker/dictKeys.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/languageTools/atRestTypeChecker/dictKeys.dark) | 12 |
+| [packages/darklang/tests/languageTools/atRestTypeChecker/lets.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/languageTools/atRestTypeChecker/lets.dark) | 26 |
+| [packages/darklang/tests/languageTools/atRestTypeChecker/namesAndPatterns.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/languageTools/atRestTypeChecker/namesAndPatterns.dark) | 32 |
+| [packages/darklang/tests/languageTools/atRestTypeChecker/operators.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/languageTools/atRestTypeChecker/operators.dark) | 23 |
+| [packages/darklang/tests/languageTools/atRestTypeChecker/packageTests.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/languageTools/atRestTypeChecker/packageTests.dark) | 12 |
+| [packages/darklang/tests/languageTools/atRestTypeChecker/unwrapAndTuples.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/languageTools/atRestTypeChecker/unwrapAndTuples.dark) | 27 |
+| [packages/darklang/tests/languageTools/builtinIntrospection.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/languageTools/builtinIntrospection.dark) | 4 |
+| [packages/darklang/tests/languageTools/formatter.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/languageTools/formatter.dark) | 32 |
+| [packages/darklang/tests/languageTools/live.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/languageTools/live.dark) | 9 |
+| [packages/darklang/tests/languageTools/opWalks.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/languageTools/opWalks.dark) | 4 |
+| [packages/darklang/tests/languageTools/parsedFileShape.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/languageTools/parsedFileShape.dark) | 4 |
+| [packages/darklang/tests/languageTools/parser/diagnostics.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/languageTools/parser/diagnostics.dark) | 25 |
+| [packages/darklang/tests/languageTools/parser/trees.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/languageTools/parser/trees.dark) | 22 |
+| [packages/darklang/tests/languageTools/perf.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/languageTools/perf.dark) | 7 |
+| [packages/darklang/tests/languageTools/pickLocation.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/languageTools/pickLocation.dark) | 8 |
+| [packages/darklang/tests/languageTools/roundTrip/roundTripExprs.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/languageTools/roundTrip/roundTripExprs.dark) | 31 |
+| [packages/darklang/tests/languageTools/roundTrip/roundTripFunctionDeclarations.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/languageTools/roundTrip/roundTripFunctionDeclarations.dark) | 1 |
+| [packages/darklang/tests/languageTools/roundTrip/roundTripModuleDeclarations.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/languageTools/roundTrip/roundTripModuleDeclarations.dark) | 1 |
+| [packages/darklang/tests/languageTools/roundTrip/roundTripSourceFiles.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/languageTools/roundTrip/roundTripSourceFiles.dark) | 1 |
+| [packages/darklang/tests/languageTools/roundTrip/roundTripTestDeclarations.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/languageTools/roundTrip/roundTripTestDeclarations.dark) | 1 |
+| [packages/darklang/tests/languageTools/roundTrip/roundTripTypeDeclarations.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/languageTools/roundTrip/roundTripTypeDeclarations.dark) | 2 |
+| [packages/darklang/tests/languageTools/roundTrip/roundTripTypeReferences.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/languageTools/roundTrip/roundTripTypeReferences.dark) | 3 |
+| [packages/darklang/tests/languageTools/roundTrip/roundTripValueDeclarations.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/languageTools/roundTrip/roundTripValueDeclarations.dark) | 3 |
+| [packages/darklang/tests/languageTools/semanticTokenization.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/languageTools/semanticTokenization.dark) | 9 |
+| [packages/darklang/tests/languageTools/valueSearch.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/languageTools/valueSearch.dark) | 1 |
+| [packages/darklang/tests/prettyPrinter/runtimeTypes.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/prettyPrinter/runtimeTypes.dark) | 15 |
+| [packages/darklang/tests/scm/branchIdentity.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/scm/branchIdentity.dark) | 4 |
+| [packages/darklang/tests/scm/branches.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/scm/branches.dark) | 11 |
+| [packages/darklang/tests/scm/cli/branch.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/scm/cli/branch.dark) | 20 |
+| [packages/darklang/tests/scm/cli/commit.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/scm/cli/commit.dark) | 12 |
+| [packages/darklang/tests/scm/cli/conflicts.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/scm/cli/conflicts.dark) | 13 |
+| [packages/darklang/tests/scm/cli/discard.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/scm/cli/discard.dark) | 8 |
+| [packages/darklang/tests/scm/cli/history.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/scm/cli/history.dark) | 6 |
+| [packages/darklang/tests/scm/cli/include.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/scm/cli/include.dark) | 8 |
+| [packages/darklang/tests/scm/cli/merge.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/scm/cli/merge.dark) | 13 |
+| [packages/darklang/tests/scm/cli/propagation.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/scm/cli/propagation.dark) | 13 |
+| [packages/darklang/tests/scm/cli/rebase.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/scm/cli/rebase.dark) | 7 |
+| [packages/darklang/tests/scm/cli/rename.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/scm/cli/rename.dark) | 22 |
+| [packages/darklang/tests/scm/cli/undo.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/scm/cli/undo.dark) | 9 |
+| [packages/darklang/tests/scm/conflicts.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/scm/conflicts.dark) | 21 |
+| [packages/darklang/tests/scm/draft.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/scm/draft.dark) | 6 |
+| [packages/darklang/tests/scm/lww.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/scm/lww.dark) | 6 |
+| [packages/darklang/tests/scm/propagation.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/scm/propagation.dark) | 17 |
+| [packages/darklang/tests/scm/referenceNames.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/scm/referenceNames.dark) | 2 |
+| [packages/darklang/tests/scm/removalConflicts.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/scm/removalConflicts.dark) | 5 |
+| [packages/darklang/tests/stdlib/altJson.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/altJson.dark) | 7 |
+| [packages/darklang/tests/stdlib/bytes.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/bytes.dark) | 21 |
+| [packages/darklang/tests/stdlib/char.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/char.dark) | 2 |
+| [packages/darklang/tests/stdlib/cli/dir.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/cli/dir.dark) | 1 |
+| [packages/darklang/tests/stdlib/cli/file.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/cli/file.dark) | 4 |
+| [packages/darklang/tests/stdlib/cli/posix.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/cli/posix.dark) | 1 |
+| [packages/darklang/tests/stdlib/cli/process.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/cli/process.dark) | 3 |
+| [packages/darklang/tests/stdlib/cli/sgr.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/cli/sgr.dark) | 4 |
+| [packages/darklang/tests/stdlib/cli/widgets.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/cli/widgets.dark) | 6 |
+| [packages/darklang/tests/stdlib/crypto.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/crypto.dark) | 5 |
+| [packages/darklang/tests/stdlib/dateTime.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/dateTime.dark) | 32 |
+| [packages/darklang/tests/stdlib/decimal.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/decimal.dark) | 6 |
+| [packages/darklang/tests/stdlib/dict.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/dict.dark) | 32 |
+| [packages/darklang/tests/stdlib/exec.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/exec.dark) | 6 |
+| [packages/darklang/tests/stdlib/float32.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/float32.dark) | 6 |
+| [packages/darklang/tests/stdlib/float64.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/float64.dark) | 19 |
+| [packages/darklang/tests/stdlib/http.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/http.dark) | 4 |
+| [packages/darklang/tests/stdlib/httpclient.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/httpclient.dark) | 4 |
+| [packages/darklang/tests/stdlib/httpserver.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/httpserver.dark) | 3 |
+| [packages/darklang/tests/stdlib/ints/bigInt.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/ints/bigInt.dark) | 5 |
+| [packages/darklang/tests/stdlib/ints/int128.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/ints/int128.dark) | 1 |
+| [packages/darklang/tests/stdlib/ints/int64.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/ints/int64.dark) | 2 |
+| [packages/darklang/tests/stdlib/ints/uint128.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/ints/uint128.dark) | 1 |
+| [packages/darklang/tests/stdlib/ints/uint8.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/ints/uint8.dark) | 1 |
+| [packages/darklang/tests/stdlib/json.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/json.dark) | 7 |
+| [packages/darklang/tests/stdlib/json/collections.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/json/collections.dark) | 4 |
+| [packages/darklang/tests/stdlib/json/userTypes.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/json/userTypes.dark) | 16 |
+| [packages/darklang/tests/stdlib/list.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/list.dark) | 16 |
+| [packages/darklang/tests/stdlib/math.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/math.dark) | 7 |
+| [packages/darklang/tests/stdlib/net.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/net.dark) | 2 |
+| [packages/darklang/tests/stdlib/regex.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/regex.dark) | 6 |
+| [packages/darklang/tests/stdlib/result.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/result.dark) | 1 |
+| [packages/darklang/tests/stdlib/sse.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/sse.dark) | 10 |
+| [packages/darklang/tests/stdlib/stream.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/stream.dark) | 7 |
+| [packages/darklang/tests/stdlib/string.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/string.dark) | 8 |
+| [packages/darklang/tests/stdlib/test.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/test.dark) | 6 |
+| [packages/darklang/tests/stdlib/url.dark](https://github.com/darklang/dark/blob/0277fad65669df4a3782cbafc0649074b78869ca/packages/darklang/tests/stdlib/url.dark) | 13 |
 
 | Kind | Items |
 | --- | --- |
-| function | 5,478 |
-| implementation | 261 |
-| named-test | 3,153 |
-| trait | 22 |
-| trait-method | 26 |
-| type | 875 |
-| val | 351 |
+| function | 6,002 |
+| implementation | 272 |
+| named-test | 3,561 |
+| trait | 24 |
+| trait-method | 28 |
+| type | 945 |
+| val | 448 |
 
 ## Reasons
 
@@ -205,39 +251,38 @@ Tags are defined in [the glossary](../../../porting/compiler-reasons.json).
 | --- | --- | --- |
 | packages | `aot-type-error` | 10 |
 | packages | `compiler-contract` | 15 |
-| packages | `compiler-gap` | 18 |
+| packages | `compiler-gap` | 27 |
 | packages | `compiler-implementation` | 34 |
 | packages | `constructor-identity` | 18 |
 | packages | `container-adaptation` | 3 |
 | packages | `runtime-reflection` | 5 |
 | packages | `test-counter` | 1 |
 | packages | `test-diagnostics` | 1 |
-| packages | `upstream-dependency` | 2,413 |
-| stdlib | `compiler-contract` | 114 |
-| stdlib | `compiler-implementation` | 908 |
+| packages | `upstream-dependency` | 2,593 |
+| stdlib | `compiler-contract` | 10 |
+| stdlib | `compiler-gap` | 3 |
+| stdlib | `compiler-implementation` | 755 |
 | stdlib | `compiler-timeout` | 1 |
 | stdlib | `constructor-identity` | 2 |
 | stdlib | `container-adaptation` | 490 |
-| stdlib | `interpreter-intrinsic` | 1 |
 | stdlib | `test-counter` | 2 |
 | stdlib | `test-diagnostics` | 2 |
-| stdlib | `upstream-dependency` | 152 |
-| tests | `aot-arity-error` | 12 |
-| tests | `aot-invalid-field` | 16 |
+| stdlib | `upstream-dependency` | 190 |
+| tests | `aot-arity-error` | 11 |
+| tests | `aot-invalid-field` | 5 |
 | tests | `aot-invalid-key` | 6 |
-| tests | `aot-match-error` | 26 |
-| tests | `aot-name-error` | 11 |
-| tests | `aot-type-error` | 154 |
-| tests | `compiler-contract` | 3 |
-| tests | `compiler-crash` | 2 |
-| tests | `compiler-gap` | 147 |
+| tests | `aot-match-error` | 25 |
+| tests | `aot-name-error` | 8 |
+| tests | `aot-type-error` | 130 |
+| tests | `compiler-crash` | 3 |
+| tests | `compiler-gap` | 206 |
 | tests | `compiler-leak` | 2 |
 | tests | `compiler-resource` | 2 |
 | tests | `compiler-timeout` | 2 |
 | tests | `diagnostic-difference` | 3 |
-| tests | `interpreter-fixture` | 48 |
+| tests | `interpreter-fixture` | 3 |
 | tests | `test-counter` | 7 |
-| tests | `upstream-dependency` | 948 |
+| tests | `upstream-dependency` | 1,322 |
 
 ## Separate capability assessments
 

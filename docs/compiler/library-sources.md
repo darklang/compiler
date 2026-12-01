@@ -15,9 +15,7 @@ This inventory was checked against that revision, including nested modules.
 Paths in the interpreter column are relative to the interpreter repository.
 All compiler library paths now follow the interpreter's `packages/` owner and
 directory casing. Existing split files and compiler-only helpers remain explicit;
-the move preserves their source bytes and declaration order. Env, File, Process,
-Sys, and root Cli execution under `packages/darklang/stdlib/cli/` are byte-identical
-to the porting pin in `porting/sources.yaml`. Moving files does not advance the
+the move preserves their source bytes and declaration order. Moving files does not advance the
 general historical source baseline or establish compatibility with that pin.
 Option, Result, Tuple2, Tuple3 and Fun are also byte-identical to the
 interpreter revision before the current pin, including their public
@@ -40,15 +38,11 @@ inventory records source placement and origin, not complete API parity.
 The rows follow `library-sources.list` declaration order.
 
 The kernel-library migration is described in [kernel-stdlib.md](kernel-stdlib.md).
-Its shared CLI and clock algorithms instead track interpreter PR #5907 at
-`26cab9978740a7f9c9d56ea643f3fade813f079e`; the general compatibility pin above
-still applies to other packages. Check this subset with
-`python3 scripts/sync-kernel-stdlib.py INTERPRETER_CHECKOUT --check`.
-Its native Builtin adapters under `packages/darklang/stdlib/__builtin/` are
+Its Dark libraries are upstream's own; the native Builtin adapters under
+`packages/darklang/stdlib/__builtin/` are
 `__syscall.dark`, `__runtime.dark`, `__kernelRecords.dark`, `__fileSyscall.dark`,
 `__pathSyscall.dark`, `__systemSyscall.dark`, `__clockSyscall.dark`,
-`__watchSyscall.dark`, and `__childRuntime.dark`; shared Dark
-algorithms are checked by `scripts/sync-kernel-stdlib.py`.
+`__watchSyscall.dark`, and `__childRuntime.dark`.
 
 Shared algorithms are private `__` declarations in the existing File, Process,
 Posix, Sys and DateTime modules. Syscall and runtime Builtins are called directly;
@@ -91,11 +85,6 @@ fragments use `__` even where the interpreter also has private helpers.
 | `packages/darklang/stdlib/uint64.dark` | `Darklang.Stdlib.UInt64`  | `packages/darklang/stdlib/uint64.dark` |
 | `packages/darklang/stdlib/uint128.dark` | `Darklang.Stdlib.UInt128`  | `packages/darklang/stdlib/uint128.dark` |
 | `packages/darklang/stdlib/bool.dark` | `Darklang.Stdlib.Bool`  | `packages/darklang/stdlib/bool.dark` |
-| `packages/darklang/stdlib/cli/posix/modes.dark` | `Darklang.Stdlib.Cli.Posix.Modes`  | `packages/darklang/stdlib/cli/posix.dark` |
-| `packages/darklang/stdlib/cli/posix/errno.dark` | `Darklang.Stdlib.Cli.Posix.Errno`  | `packages/darklang/stdlib/cli/posix.dark` |
-| `packages/darklang/stdlib/cli/posix/statMode.dark` | `Darklang.Stdlib.Cli.Posix.StatMode`  | `packages/darklang/stdlib/cli/posix.dark` |
-| `packages/darklang/stdlib/cli/fileSystem.dark` | `Darklang.Stdlib.Cli.FileSystem`  | `packages/darklang/stdlib/cli/fileSystem.dark` |
-| `packages/darklang/stdlib/cli/fileSystem/fileError.dark` | `Darklang.Stdlib.Cli.FileSystem.FileError`  | `packages/darklang/stdlib/cli/fileSystem.dark` |
 | `packages/darklang/stdlib/env.dark` | `Darklang.Stdlib.Env`  | `packages/darklang/stdlib/env.dark` |
 | `packages/darklang/stdlib/__builtin.dark` | `Builtin`  | Portable interpreter builtin bridges plus native adapter helpers (`backend/src/Builtins/Builtins.Pure/Libs/{UInt64,String}.fs` and `backend/src/Builtins/Builtins.Cli/Libs/{Directory,File,Environment}.fs`) |
 | `packages/darklang/stdlib/__builtin/__posix.dark` | `Builtin` | Interpreter POSIX builtin bridge (`backend/src/Builtins/Builtins.Cli/Libs/Posix.fs`) |
@@ -118,12 +107,6 @@ fragments use `__` even where the interpreter also has private helpers.
 | `packages/darklang/stdlib/fun.dark` | `Darklang.Stdlib.Fun`  | `packages/darklang/stdlib/fun.dark` |
 | `packages/darklang/stdlib/float64.dark` | `Darklang.Stdlib.Float64`  | `packages/darklang/stdlib/float64.dark` |
 | `packages/darklang/stdlib/cli/__posix.dark` | `Darklang.Stdlib.Cli.__Posix` | Private native syscall boundary for interpreter POSIX operations |
-| `packages/darklang/stdlib/cli/posix.dark` | `Darklang.Stdlib.Cli.Posix`  | `packages/darklang/stdlib/cli/posix.dark` |
-| `packages/darklang/stdlib/cli/posix/__error.dark` | `Darklang.Stdlib.Cli.Posix` | Private conversion from the existing native CLI error record |
-| `packages/darklang/stdlib/cli/posix/openFlags.dark` | `Darklang.Stdlib.Cli.Posix.OpenFlags` | `packages/darklang/stdlib/cli/posix.dark` |
-| `packages/darklang/stdlib/cli/path.dark` | `Darklang.Stdlib.Cli.Path`  | `packages/darklang/stdlib/cli/path.dark` |
-| `packages/darklang/stdlib/cli/file.dark` | `Darklang.Stdlib.Cli.File`  | `packages/darklang/stdlib/cli/file.dark` (unchanged copy at the porting pin) |
-| `packages/darklang/stdlib/cli/dir.dark` | `Darklang.Stdlib.Cli.Dir` | `packages/darklang/stdlib/cli/dir.dark` |
 | `packages/darklang/stdlib/string/__unicode/__data.dark` | `Darklang.Stdlib.String.__Unicode.__Data`  | Generated compiler Unicode lookup data |
 | `packages/darklang/stdlib/string/__unicode/__data/__index00.dark` | `Darklang.Stdlib.String.__Unicode.__Data`  | Generated compiler Unicode lookup data |
 | `packages/darklang/stdlib/string/__unicode/__data/__index01.dark` | `Darklang.Stdlib.String.__Unicode.__Data`  | Generated compiler Unicode lookup data |
@@ -339,16 +322,12 @@ fragments use `__` even where the interpreter also has private helpers.
 | `packages/darklang/stdlib/cli/ui/prompt.dark` | `Darklang.Stdlib.Cli.UI.Prompt`  | `packages/darklang/stdlib/cli/ui/prompt.dark` |
 | `packages/darklang/stdlib/cli/ui/spinner.dark` | `Darklang.Stdlib.Cli.UI.Spinner`  | `packages/darklang/stdlib/cli/ui/spinner.dark` |
 | `packages/darklang/stdlib/cli/ui/table.dark` | `Darklang.Stdlib.Cli.UI.Table`  | `packages/darklang/stdlib/cli/ui/table.dark` |
-| `packages/darklang/stdlib/cli/execution.dark` | `Darklang.Stdlib.Cli`  | `packages/darklang/stdlib/cli/execution.dark` (unchanged copy at the porting pin) |
 | `packages/darklang/stdlib/cli/os.dark` | `Darklang.Stdlib.Cli.OS`  | `packages/darklang/stdlib/cli/host.dark` |
 | `packages/darklang/stdlib/cli/architecture.dark` | `Darklang.Stdlib.Cli.Architecture`  | `packages/darklang/stdlib/cli/host.dark` |
 | `packages/darklang/stdlib/cli/shell.dark` | `Darklang.Stdlib.Cli.Shell`  | `packages/darklang/stdlib/cli/host.dark` |
 | `packages/darklang/stdlib/cli/host.dark` | `Darklang.Stdlib.Cli.Host`  | `packages/darklang/stdlib/cli/host.dark` |
-| `packages/darklang/stdlib/cli/env.dark` | `Darklang.Stdlib.Cli.Env`  | `packages/darklang/stdlib/cli/env.dark` (unchanged copy at the porting pin) |
 | `packages/darklang/stdlib/cli/__args.dark` | `Darklang.Stdlib.Cli.__Args`  | Compiler positional CLI argument helpers |
-| `packages/darklang/stdlib/cli/process.dark` | `Darklang.Stdlib.Cli.Process`  | `packages/darklang/stdlib/cli/process.dark` (unchanged copy at the porting pin) |
 | `packages/darklang/stdlib/cli/__nativeRuntime.dark` | `Darklang.Stdlib.Cli` | Private native startup/environment/kernel prototypes |
-| `packages/darklang/stdlib/cli/sys.dark` | `Darklang.Stdlib.Cli.Sys`  | `packages/darklang/stdlib/cli/sys.dark` (unchanged copy at the porting pin) |
 | `packages/darklang/stdlib/cli/stdin/key.dark` | `Darklang.Stdlib.Cli.Stdin.Key`  | `packages/darklang/stdlib/cli/stdin.dark` |
 | `packages/darklang/stdlib/cli/stdin/modifiers.dark` | `Darklang.Stdlib.Cli.Stdin.Modifiers`  | `packages/darklang/stdlib/cli/stdin.dark` |
 | `packages/darklang/stdlib/cli/stdin/keyRead.dark` | `Darklang.Stdlib.Cli.Stdin.KeyRead`  | `packages/darklang/stdlib/cli/stdin.dark` |

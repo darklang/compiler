@@ -350,88 +350,17 @@ let __daysInMonth(month: Int64, year: Int64): Int64 =
     | 12 -> 31
     | _ -> 0
 
-// Shared clock implementation.
-/// Clock record decoding, scaling and interrupted-sleep retries in shared Dark.
-
-let __timespec(bytes: Blob): Result.Result<(Int * Int), Int64> =
-  let width = if Stdlib.Cli.Posix.__abiArm32() then 4z else 8z
-  let record = Stdlib.Blob.toList(bytes)
-  Stdlib.Cli.Posix.__kernelSignedField(record, 0z, width)
-  |> Stdlib.Result.andThen(fun seconds ->
-    Stdlib.Cli.Posix.__kernelSignedField(record, width, width)
-    |> Stdlib.Result.map(fun nanos -> (seconds, nanos)))
-
-let __realtimeNanoseconds(): Result.Result<(Int * Int), Int64> =
-  if Builtin.runtimeTargetOS() == "browser" then
-    let ticks = Stdlib.Int.fromInt64(Builtin.runtimeRealtimeTicks())
-    Ok((ticks / 10000000z, (ticks % 10000000z) * 100z))
-  else if Stdlib.Cli.Posix.__abiMac() then
-    Builtin.syscallGettimeofday()
-    |> Stdlib.Result.andThen(fun bytes ->
-      let record = Stdlib.Blob.toList(bytes)
-      Stdlib.Cli.Posix.__kernelSignedField(record, 0z, 8z)
-      |> Stdlib.Result.andThen(fun seconds ->
-        Stdlib.Cli.Posix.__kernelSignedField(record, 8z, 4z)
-        |> Stdlib.Result.map(fun micros -> (seconds, micros * 1000z))))
-  else Builtin.syscallClockGettime(0) |> Stdlib.Result.andThen(__timespec)
-
-let __monotonicNanoseconds(): Result.Result<(Int * Int), Int64> =
-  if Builtin.runtimeTargetOS() == "browser" then
-    let (ticks64, frequency64) = Builtin.runtimeMonotonicCounter()
-    let ticks = Stdlib.Int.fromInt64(ticks64)
-    let frequency = Stdlib.Int.fromInt64(frequency64)
-    if frequency <= 0z then Error(5)
-    else Ok((ticks / frequency, ((ticks % frequency) * 1000000000z) / frequency))
-  else if Stdlib.Cli.Posix.__abiMac() then
-    Builtin.syscallMachAbsoluteTime()
-    |> Stdlib.Result.andThen(fun bytes ->
-      Stdlib.Cli.Posix.__kernelField(Stdlib.Blob.toList(bytes), 0z, 8z)
-      |> Stdlib.Result.andThen(fun ticks ->
-        Builtin.syscallMachTimebaseInfo()
-        |> Stdlib.Result.andThen(fun base ->
-          let record = Stdlib.Blob.toList(base)
-          Stdlib.Cli.Posix.__kernelField(record, 0z, 4z)
-          |> Stdlib.Result.andThen(fun numerator ->
-            Stdlib.Cli.Posix.__kernelField(record, 4z, 4z)
-            |> Stdlib.Result.andThen(fun denominator ->
-              if denominator == 0z then Error(5)
-              else
-                let nanos = (ticks / denominator) * numerator + ((ticks % denominator) * numerator) / denominator
-                Ok((nanos / 1000000000z, nanos % 1000000000z)))))))
-  else Builtin.syscallClockGettime(1) |> Stdlib.Result.andThen(__timespec)
-
-let __monotonicMilliseconds(): Int =
-  match __monotonicNanoseconds() with
-  | Ok((seconds, nanos)) -> seconds * 1000z + nanos / 1000000z
-  | Error(e) -> Builtin.unwrap(Error(e))
-
+// The clock itself is upstream's; these keep the compiler's DateTime representation.
 let __now(): DateTime =
   match __realtimeNanoseconds() with
-  | Ok((seconds, nanos)) -> Builtin.dateTimeFromUnixTicks(seconds * 10000000z + nanos / 100z)
-  | Error(e) -> Builtin.unwrap(Error(e))
+  | Ok((seconds, nanos)) -> Builtin.dateTimeFromUnixTicks(Stdlib.Int.fromInt64(seconds * 10000000 + nanos / 100))
+  | Error(_) -> Builtin.dateTimeFromUnixTicks(Stdlib.Int.fromInt64(Builtin.runtimeRealtimeTicks()))
 
 let __today(): DateTime =
   let seconds = Stdlib.DateTime.__toSecondsInt(__now())
   let remainder = seconds % 86400z
   let start = if remainder < 0z then seconds - remainder - 86400z else seconds - remainder
   Stdlib.DateTime.__fromSecondsInt(start)
-
-let __sleepWith(sleep: Int64 -> Int64 -> (Int64 * Blob), seconds: Int, nanos: Int): Result.Result<Unit, Int64> =
-  let (rc, remaining) = sleep(Stdlib.Int.__toInt64Unchecked(seconds), Stdlib.Int.__toInt64Unchecked(nanos))
-  if rc == 0 then Ok()
-  else if rc == -4 then
-    __timespec(remaining) |> Stdlib.Result.andThen(fun pair ->
-      let (seconds, nanos) = pair
-      __sleepWith(sleep, seconds, nanos))
-  else Error(0 - rc)
-
-let __sleepNanoseconds(seconds: Int, nanos: Int): Result.Result<Unit, Int64> =
-  __sleepWith(Builtin.syscallNanosleep, seconds, nanos)
-
-let __sleepMilliseconds(milliseconds: Float): Unit =
-  let nanos = Stdlib.Float64.toInt(milliseconds * 1000000.0)
-  if Builtin.runtimeTargetOS() == "browser" then Builtin.runtimeDelayTicks(Stdlib.Int.__toInt64Unchecked(nanos / 100z))
-  else __sleepNanoseconds(nanos / 1000000000z, nanos % 1000000000z) |> Builtin.unwrap
 
 // The interpreter's DateTime representation builtins, 100ns ticks since the Unix epoch.
 let toUnixTicks(date: DateTime): Int64 = Stdlib.DateTime.__ticks(date)

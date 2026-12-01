@@ -10,17 +10,16 @@ match Stdlib.Cli.FileSystem.readFile "README.md" with | Ok blob -> (match Stdlib
 
 Stdlib.List.length (Stdlib.Result.withDefault (Stdlib.Cli.FileSystem.listDirectory ".") []) > 0L = true isolated=true
 
-Stdlib.Cli.FileSystem.listDirectory "/definitely/missing/dark-directory" = Error Stdlib.Cli.FileSystem.FileError.NotFound
+Stdlib.Cli.FileSystem.listDirectory "/definitely/missing/dark-directory" |> Stdlib.Result.mapError Stdlib.display = Error "No such file or directory"
 
-Stdlib.Cli.FileSystem.readFile "/definitely/missing/dark-file" = Error Stdlib.Cli.FileSystem.FileError.NotFound
+Stdlib.Cli.FileSystem.readFile "/definitely/missing/dark-file" |> Stdlib.Result.mapError Stdlib.display = Error "No such file or directory"
 
-// Deleting a directory as a file deterministically exercises the access-error
-// mapping, including on root hosts and VMs without /etc/shadow.
-Stdlib.Cli.FileSystem.deleteFile "." = Error Stdlib.Cli.FileSystem.FileError.OsAccessDenied
+// Deleting a directory as a file deterministically fails with the kernel's
+// error, including on root hosts and VMs without /etc/shadow.
+Stdlib.Cli.FileSystem.deleteFile "." |> Stdlib.Result.mapError Stdlib.display = Error "Is a directory"
 
-Stdlib.Cli.FileSystem.deleteFile "/definitely/missing/dark-file" = Error Stdlib.Cli.FileSystem.FileError.NotFound
+Stdlib.Cli.FileSystem.deleteFile "/definitely/missing/dark-file" |> Stdlib.Result.mapError Stdlib.display = Error "No such file or directory"
 
-(Stdlib.Cli.FileSystem.FileError.toString Stdlib.Cli.FileSystem.FileError.NotFound, Stdlib.Cli.FileSystem.FileError.toString Stdlib.Cli.FileSystem.FileError.OsAccessDenied, Stdlib.Cli.FileSystem.FileError.toString (Stdlib.Cli.FileSystem.FileError.Other "custom")) = ("File not found", "Permission denied", "custom")
 
 let root = Stdlib.Cli.Env.getOr "TMPDIR" "." in let path = $"{root}/dark-filesystem-roundtrip-{Stdlib.Int64.toString (Stdlib.Cli.Sys.currentPid ())}" in let written = Stdlib.Cli.FileSystem.overwriteFile path (Stdlib.Blob.fromString "one") in let appended = Stdlib.Cli.FileSystem.appendToFile path "-two" in let read = Stdlib.Cli.FileSystem.readFile path in let content = match (written, appended, read) with | (Ok (()), Ok (()), Ok blob) -> Stdlib.Blob.toString blob | _ -> Error "file operation failed" in let deleted = Stdlib.Cli.FileSystem.deleteFile path in if Stdlib.Cli.FileSystem.pathExists path then Error "delete failed" else content = Ok "one-two" isolated=true
 
