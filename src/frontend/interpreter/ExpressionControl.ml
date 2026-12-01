@@ -303,6 +303,37 @@ and parseMatch grammar state index =
             in
             (None, pattern, next)
         in
+        (* `| { name }, n ->`: the record is the first element of a tuple
+           pattern; it is bound to a name its fields are read from. *)
+        let fieldSource = "match'part" in
+        let recordFields, pattern, next, fieldSource =
+          match recordFields with
+          | Some _ when tok state next = TComma ->
+              let first = WT.MPVariable (WT.mpRange pattern, fieldSource) in
+              let comma = rng state next in
+              let second, stop = PatternParser.parsePatternOr state (next + 1) in
+              let rest = RevBuffer.create () and stop = ref stop in
+              while tok state !stop = TComma do
+                let comma = rng state !stop in
+                let element, after = PatternParser.parsePatternOr state (!stop + 1) in
+                RevBuffer.add rest (comma, element);
+                stop := after
+              done;
+              let final = if RevBuffer.length rest > 0 then snd (last rest) else second in
+              let zero = zeroWidthAtEnd (WT.mpRange first) in
+              ( recordFields,
+                WT.MPTuple
+                  ( span (WT.mpRange first) (WT.mpRange final),
+                    first,
+                    comma,
+                    second,
+                    RevBuffer.toList rest,
+                    zero,
+                    zero ),
+                !stop,
+                fieldSource )
+          | _ -> (recordFields, pattern, next, scrutineeName)
+        in
         (* `| pattern as name ->` (darklang/dark@6a5beac): also bind the whole
            value. Only one `as` at the top of an arm is lowered; a chain
            (`| n as m as k ->`) is read and refused like a nested one. *)
@@ -343,12 +374,12 @@ and parseMatch grammar state index =
         in
         if bindings <> [] then needsScrutinee := true;
         let bind (range, name, field) body =
-          let whole = WT.EVariable (range, scrutineeName) in
           let value =
             match field with
-            | None -> whole
+            | None -> WT.EVariable (range, scrutineeName)
             | Some (fieldRange, field) ->
-                WT.ERecordFieldAccess (range, whole, (fieldRange, field), range)
+                WT.ERecordFieldAccess
+                  (range, WT.EVariable (range, fieldSource), (fieldRange, field), range)
           in
           let zero = zeroWidthAtEnd range in
           WT.ELet (span range (WT.exprRange body), WT.LPVariable (range, name), value, body, zero, zero)
