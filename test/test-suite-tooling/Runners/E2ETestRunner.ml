@@ -1568,9 +1568,10 @@ let packageManagerFixture =
          ("value/find/Darklang.Test.returnsInt", 404, "");
        ]
      in
+     (* the cache key leaves the server's port out *)
      List.iter
        (fun (path, status, body) ->
-         PackageIO.cacheWrite cachePath (server ^ path) status body)
+         PackageIO.cacheWrite cachePath ("http://127.0.0.1/" ^ path) status body)
        responses;
      { PackageManager.server; cachePath = Some cachePath; readsPath = None })
 
