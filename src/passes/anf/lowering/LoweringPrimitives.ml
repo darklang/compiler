@@ -569,7 +569,11 @@ let tryParseMangledTypeWithSumTypeNames sumNames mangled =
                   (parseType rest))
               (parseType rest)
         | token
-          when String.starts_with ~prefix:"tup" token && String.length token > 3
+          when String.starts_with ~prefix:"tup" token
+               && String.length token > 3
+               && Option.is_some
+                    (Text.tryParseInt32
+                       (String.sub token 3 (String.length token - 3)))
           -> (
             match
               Text.tryParseInt32 (String.sub token 3 (String.length token - 3))
