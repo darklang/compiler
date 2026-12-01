@@ -586,8 +586,11 @@ let checkItems (checkExpression : expressionChecker) baseEnvironment
           S.empty baseGlobals.implementations
       in
       let localTypes, items =
-        TypeIdentity.unify allowInternal baseGlobals.types baseImplemented
-          localTypes items
+        (* Only local declarations become aliases. *)
+        if M.is_empty localTypes then (localTypes, items)
+        else
+          TypeIdentity.unify allowInternal baseGlobals.types baseImplemented
+            localTypes items
       in
       let types = M.fold M.add localTypes baseGlobals.types in
       let items, implementations =
