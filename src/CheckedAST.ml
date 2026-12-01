@@ -795,6 +795,10 @@ let composeTopLevels (sourceCatalog : symbols) (targetCatalog : symbols)
           ^ unsigned (AST.functionIdValue id))
     | None | Some _ -> StringOrder.Map.add name id ids
   in
+  (* Checked units forked from one catalog share its function tables. *)
+  let unlessShared merge source target =
+    if source == target then target else merge source target
+  in
   let catalog : symbols =
     {
       traits = TraitCatalog.merge sourceCatalog.traits targetCatalog.traits;
@@ -815,18 +819,24 @@ let composeTopLevels (sourceCatalog : symbols) (targetCatalog : symbols)
       nextBindingOrdinal =
         min sourceCatalog.nextBindingOrdinal targetCatalog.nextBindingOrdinal;
       functionOrdinals =
-        mergeFunctionOrdinals
-          (List.filter
-             (fun id ->
-               not (FunctionIdMap.containsKey id targetCatalog.functionNames))
-             sourceCatalog.functionOrdinals)
-          targetCatalog.functionOrdinals;
+        unlessShared
+          (fun source target ->
+            mergeFunctionOrdinals
+              (List.filter
+                 (fun id ->
+                   not
+                     (FunctionIdMap.containsKey id targetCatalog.functionNames))
+                 source)
+              target)
+          sourceCatalog.functionOrdinals targetCatalog.functionOrdinals;
       functionNames =
-        FunctionIdMap.fold mergeFunctionName sourceCatalog.functionNames
-          targetCatalog.functionNames;
+        unlessShared
+          (FunctionIdMap.fold mergeFunctionName)
+          sourceCatalog.functionNames targetCatalog.functionNames;
       functionIds =
-        StringOrder.Map.fold mergeFunctionId sourceCatalog.functionIds
-          targetCatalog.functionIds;
+        unlessShared
+          (StringOrder.Map.fold mergeFunctionId)
+          sourceCatalog.functionIds targetCatalog.functionIds;
       nextFunctionOrdinal =
         unsignedMax sourceCatalog.nextFunctionOrdinal
           targetCatalog.nextFunctionOrdinal;
