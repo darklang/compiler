@@ -308,16 +308,16 @@ let __stdinAwait(state: RawPtr): Bool =
         else
             let _ = __mapped_free(mask) in Stdlib.Cli.__Stdin.__stdinAwait(state)
 
-let __stdinBurst(state: RawPtr, first: Int64, firstText: Int64, modifiers: Int64, text: List<Int64>, repeat: Int, budget: Int64, deadline: Int64): (Int64 * Int64 * List<Int64> * Int) =
+let __stdinBurst(state: RawPtr, first: Int64, firstText: Int64, modifiers: Int64, text: List<Int64>, repeat: Int64, budget: Int64, deadline: Int64): (Int64 * Int64 * List<Int64> * Int64) =
     if budget == 0 || Stdlib.Cli.__Stdin.__stdinMillis() >= deadline || Stdlib.Bool.not(Stdlib.Cli.__Stdin.__stdinReady(state, 4)) then (first, modifiers, text, repeat)
     else
         let (key, scalar, mods) = Stdlib.Cli.__Stdin.__stdinEvent(state) in
         if firstText > 0 then
             let appended = if scalar > 0 then (Stdlib.List.push(text, scalar)) else if key == 10 || key == 13 then (Stdlib.List.push(text, 10)) else if key == 9 then (Stdlib.List.push(text, 9)) else text in
-            Stdlib.Cli.__Stdin.__stdinBurst(state, (if scalar > 0 then key else first), firstText, (if scalar > 0 then mods else modifiers), appended, 1z, budget - 1, deadline)
+            Stdlib.Cli.__Stdin.__stdinBurst(state, (if scalar > 0 then key else first), firstText, (if scalar > 0 then mods else modifiers), appended, 1, budget - 1, deadline)
         else if key == first && mods == modifiers then
             let appended = if key == 10 || key == 13 then Stdlib.List.push(text, 10) else if key == 9 then Stdlib.List.push(text, 9) else text in
-            Stdlib.Cli.__Stdin.__stdinBurst(state, first, firstText, modifiers, appended, repeat + 1z, budget - 1, deadline)
+            Stdlib.Cli.__Stdin.__stdinBurst(state, first, firstText, modifiers, appended, repeat + 1, budget - 1, deadline)
         else
             let _ = __raw_write_word(state, 32, key) in
             let _ = __raw_write_word(state, 40, scalar) in
@@ -329,13 +329,13 @@ let __stdinKeyRead(state: RawPtr): Stdlib.Cli.Stdin.KeyRead.KeyRead =
     let (key, scalar, mods) = if Stdlib.Cli.__Stdin.__stdinAwait(state) then Stdlib.Cli.__Stdin.__stdinEvent(state) else (1114122, 0, 0) in
     let ready = Stdlib.Cli.__Stdin.__stdinReady(state, 0) in
     let text = if scalar > 0 then [scalar] else if ready && (key == 10 || key == 13) then [10] else if ready && key == 9 then [9] else [] in
-    let (key, mods, text, repeat) = if ready then Stdlib.Cli.__Stdin.__stdinBurst(state, key, scalar, mods, text, 1z, 4096, Stdlib.Cli.__Stdin.__stdinMillis() + 40) else (key, mods, text, 1z) in
-    let repeat = if Stdlib.List.isEmpty(text) then repeat else 1z in
+    let (key, mods, text, repeat) = if ready then Stdlib.Cli.__Stdin.__stdinBurst(state, key, scalar, mods, text, 1, 4096, Stdlib.Cli.__Stdin.__stdinMillis() + 40) else (key, mods, text, 1) in
+    let repeat = if Stdlib.List.isEmpty(text) then repeat else 1 in
     Stdlib.Cli.Stdin.KeyRead.KeyRead { key = Stdlib.Cli.__Stdin.__stdinKey(key), modifiers = Stdlib.Cli.Stdin.Modifiers.Modifiers { alt = Stdlib.Int64.bitwiseAnd(mods, 2) != 0, ctrl = Stdlib.Int64.bitwiseAnd(mods, 4) != 0, shift = Stdlib.Int64.bitwiseAnd(mods, 1) != 0 }, keyChar = Stdlib.Cli.__Stdin.__stdinText(text), repeat = repeat }
 
 let __readKey(): Stdlib.Cli.Stdin.KeyRead.KeyRead =
     if Stdlib.Bool.not(Builtin.__isTerminal(0)) then
-        Stdlib.Cli.Stdin.KeyRead.KeyRead { key = Stdlib.Cli.Stdin.Key.Key.Escape, modifiers = Stdlib.Cli.Stdin.Modifiers.Modifiers { alt = false, ctrl = false, shift = false }, keyChar = "", repeat = 1z }
+        Stdlib.Cli.Stdin.KeyRead.KeyRead { key = Stdlib.Cli.Stdin.Key.Key.Escape, modifiers = Stdlib.Cli.Stdin.Modifiers.Modifiers { alt = false, ctrl = false, shift = false }, keyChar = "", repeat = 1 }
     else
         let mac = Stdlib.Cli.__Posix.__mac() in
         let saved = __mapped_alloc(128) in
@@ -385,7 +385,7 @@ let __secretLoop(chunks: List<String>): String =
     | _ ->
         if k.keyChar == "" then Stdlib.Cli.__Stdin.__secretLoop(chunks)
         else
-            let text = if k.repeat > 1z then Stdlib.String.__repeatInt(k.keyChar, k.repeat) else k.keyChar in
+            let text = if k.repeat > 1 then Stdlib.String.__repeatInt(k.keyChar, Stdlib.Int.fromInt64(k.repeat)) else k.keyChar in
             match Stdlib.String.split(text, "\n") with
             | [whole] -> Stdlib.Cli.__Stdin.__secretLoop(Stdlib.List.push(chunks, whole))
             | beforeNewline :: _ ->

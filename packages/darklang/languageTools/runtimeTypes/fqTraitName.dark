@@ -1,0 +1,5 @@
+// RuntimeFQTraitName.dark - canonical content-addressed runtime trait name.
+
+module Darklang.LanguageTools.RuntimeTypes.FQTraitName
+
+type FQTraitName = Package of Darklang.LanguageTools.RuntimeTypes.Hash

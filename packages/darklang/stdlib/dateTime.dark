@@ -365,3 +365,6 @@ let __today(): DateTime =
 // The interpreter's DateTime representation builtins, 100ns ticks since the Unix epoch.
 let toUnixTicks(date: DateTime): Int64 = Stdlib.DateTime.__ticks(date)
 let fromUnixTicks(ticks: Int64): DateTime = Stdlib.DateTime.__fromUnixTimeTicks(ticks)
+// The interpreter's `dateTimeFromUnixTicks`: <ticks> moved by <count> units of <unit> ticks.
+let fromUnixTicksBy(ticks: Int64, count: Int64, unit: Int64): DateTime =
+  Builtin.dateTimeFromUnixTicks(Stdlib.Int.fromInt64(ticks) + Stdlib.Int.fromInt64(count) * Stdlib.Int.fromInt64(unit))

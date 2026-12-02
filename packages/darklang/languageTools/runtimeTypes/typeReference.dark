@@ -17,16 +17,17 @@ type TypeReference =
     | TUInt128
     | TBigInt
     | TFloat64
+    | TFloat32
+    | TDecimal
     | TChar
     | TString
     | TUuid
     | TDateTime
-    | TBlob
+    | TBytes
     | TStream of Darklang.LanguageTools.RuntimeTypes.TypeReference
     | TTuple of Darklang.LanguageTools.RuntimeTypes.TypeReference * Darklang.LanguageTools.RuntimeTypes.TypeReference * List<Darklang.LanguageTools.RuntimeTypes.TypeReference>
     | TList of Darklang.LanguageTools.RuntimeTypes.TypeReference
     | TDict of key: Darklang.LanguageTools.RuntimeTypes.TypeReference * value: Darklang.LanguageTools.RuntimeTypes.TypeReference
     | TCustomType of Darklang.LanguageTools.RuntimeTypes.NameResolution<Darklang.LanguageTools.RuntimeTypes.FQTypeName.FQTypeName> * typeArgs: List<Darklang.LanguageTools.RuntimeTypes.TypeReference>
     | TFn of List<Darklang.LanguageTools.RuntimeTypes.TypeReference> * Darklang.LanguageTools.RuntimeTypes.TypeReference
-    | TDB of Darklang.LanguageTools.RuntimeTypes.TypeReference
     | TVariable of String

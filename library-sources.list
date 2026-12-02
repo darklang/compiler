@@ -134,6 +134,7 @@ packages/darklang/languageTools/runtimeTypes/base.dark
 packages/darklang/languageTools/runtimeTypes/fqTypeName.dark
 packages/darklang/languageTools/runtimeTypes/fqFnName.dark
 packages/darklang/languageTools/runtimeTypes/fqValueName.dark
+packages/darklang/languageTools/runtimeTypes/fqTraitName.dark
 packages/darklang/languageTools/runtimeTypes/typeReference.dark
 packages/darklang/prettyPrinter/runtimeTypes.dark
 packages/darklang/languageTools/runtimeTypes/valueType.dark
