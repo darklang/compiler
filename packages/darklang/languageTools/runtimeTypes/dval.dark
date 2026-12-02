@@ -3,7 +3,7 @@
 module Darklang.LanguageTools.RuntimeTypes
 
 type LetPattern =
-  | LPVariable of Int32
+  | LPVariable of reg: Int32 * name: String
   | LPWildcard
   | LPUnit
   | LPTuple of LetPattern * LetPattern * List<LetPattern>
@@ -38,6 +38,8 @@ type Dval =
   | DUInt128 of UInt128
   | DBigInt of Int
   | DFloat64 of Float64
+  | DFloat32 of Float32
+  | DDecimal of Decimal
   | DChar of Char
   | DString of String
   | DDateTime of DateTime
@@ -48,7 +50,5 @@ type Dval =
   | DRecord of Darklang.LanguageTools.RuntimeTypes.FQTypeName.FQTypeName * Darklang.LanguageTools.RuntimeTypes.FQTypeName.FQTypeName * List<ValueType> * Dict<String, Dval>
   | DEnum of Darklang.LanguageTools.RuntimeTypes.FQTypeName.FQTypeName * Darklang.LanguageTools.RuntimeTypes.FQTypeName.FQTypeName * List<ValueType> * String * List<Dval>
   | DApplicable of Applicable
-  | DDB of String
-  | DBlobPersistent of String * Int
-  | DBlobEphemeral of Uuid
+  | DBytes of Bytes
   | DStreamStub of ValueType

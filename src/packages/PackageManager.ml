@@ -603,6 +603,7 @@ let builtinOperator name =
       ("base16Decode", "Stdlib.Blob.fromHex");
       ("cryptoDigest", "Stdlib.Crypto.digest");
       ("toRepr", "Stdlib.inspect");
+      ("dateTimeFromUnixTicks", "Stdlib.DateTime.fromUnixTicksBy");
     ]
     @ List.map
         (fun fn ->

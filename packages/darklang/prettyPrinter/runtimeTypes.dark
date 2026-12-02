@@ -12,6 +12,10 @@ let typeName(_branchId: Uuid, name: Darklang.LanguageTools.RuntimeTypes.FQTypeNa
 let shortTypeName(branchId: Uuid, name: Darklang.LanguageTools.RuntimeTypes.FQTypeName.FQTypeName): String =
     Darklang.PrettyPrinter.RuntimeTypes.typeName(branchId, name)
 
+let traitName(_branchId: Uuid, name: Darklang.LanguageTools.RuntimeTypes.FQTraitName.FQTraitName): String =
+    match name with
+    | Package(hash) -> Darklang.PrettyPrinter.RuntimeTypes.__runtimeHash(hash)
+
 let fnName(_branchId: Uuid, name: Darklang.LanguageTools.RuntimeTypes.FQFnName.FQFnName): String =
     match name with
     | Builtin(builtin) ->
@@ -48,11 +52,13 @@ let typeReference(branchId: Uuid, typ: Darklang.LanguageTools.RuntimeTypes.TypeR
     | TUInt128 -> "UInt128"
     | TBigInt -> "BigInt"
     | TFloat64 -> "Float64"
+    | TFloat32 -> "Float32"
+    | TDecimal -> "Decimal"
     | TChar -> "Char"
     | TString -> "String"
     | TUuid -> "Uuid"
     | TDateTime -> "DateTime"
-    | TBlob -> "Blob"
+    | TBytes -> "Bytes"
     | TStream(inner) ->
         "Stream<" + Darklang.PrettyPrinter.RuntimeTypes.typeReference(branchId, inner) + ">"
     | TTuple(first, second, rest) ->
@@ -77,8 +83,6 @@ let typeReference(branchId: Uuid, typ: Darklang.LanguageTools.RuntimeTypes.TypeR
         "(" +
         Stdlib.String.join(Darklang.PrettyPrinter.RuntimeTypes.__typeReferenceList(branchId, parameters), ", ") +
         ") -> " + Darklang.PrettyPrinter.RuntimeTypes.typeReference(branchId, result)
-    | TDB(inner) ->
-        "DB<" + Darklang.PrettyPrinter.RuntimeTypes.typeReference(branchId, inner) + ">"
 
 let valueType(branchId: Uuid, typ: Darklang.LanguageTools.RuntimeTypes.ValueType): String =
     match typ with
@@ -101,11 +105,13 @@ let knownType(branchId: Uuid, typ: Darklang.LanguageTools.RuntimeTypes.KnownType
     | KTUInt128 -> "UInt128"
     | KTBigInt -> "BigInt"
     | KTFloat64 -> "Float64"
+    | KTFloat32 -> "Float32"
+    | KTDecimal -> "Decimal"
     | KTChar -> "Char"
     | KTString -> "String"
     | KTUuid -> "Uuid"
     | KTDateTime -> "DateTime"
-    | KTBlob -> "Blob"
+    | KTBytes -> "Bytes"
     | KTStream(inner) -> "Stream<" + Darklang.PrettyPrinter.RuntimeTypes.valueType(branchId, inner) + ">"
     | KTTuple(first, second, rest) ->
         let parts = Stdlib.List.concat([first, second], rest) in
@@ -121,7 +127,6 @@ let knownType(branchId: Uuid, typ: Darklang.LanguageTools.RuntimeTypes.KnownType
         match args with
         | [] -> baseName
         | _ -> baseName + "<" + Stdlib.String.join(Stdlib.List.map(args, fun item -> Darklang.PrettyPrinter.RuntimeTypes.valueType(branchId, item)), ", ") + ">"
-    | KTDB(inner) -> "Datastore<" + Darklang.PrettyPrinter.RuntimeTypes.valueType(branchId, inner) + ">"
 
 let declaredValueType(branchId: Uuid, declared: Stdlib.Option.Option<Darklang.LanguageTools.RuntimeTypes.TypeReference>, typ: Darklang.LanguageTools.RuntimeTypes.ValueType): String =
     match typ with
@@ -179,7 +184,7 @@ let declaredKnownType(branchId: Uuid, declared: Stdlib.Option.Option<Darklang.La
 
 let letPattern(pattern: Darklang.LanguageTools.RuntimeTypes.LetPattern): String =
     match pattern with
-    | LPVariable(_) -> "[variable]"
+    | LPVariable(_, name) -> name
     | LPWildcard -> "_"
     | LPUnit -> "()"
     | LPTuple(first, second, rest) ->
@@ -203,6 +208,8 @@ module Dval =
     | DUInt128(_) -> "UInt128"
     | DBigInt(_) -> "BigInt"
     | DFloat64(_) -> "Float64"
+    | DFloat32(_) -> "Float32"
+    | DDecimal(_) -> "Decimal"
     | DChar(_) -> "Char"
     | DString(_) -> "String"
     | DDateTime(_) -> "DateTime"
@@ -225,9 +232,7 @@ module Dval =
         | _ -> rendered + "<" + Stdlib.String.join(Stdlib.List.map(args, fun item -> Darklang.PrettyPrinter.RuntimeTypes.valueType(branchId, item)), ", ") + ">"
     | DApplicable(AppNamedFn(_)) -> "Function"
     | DApplicable(AppLambda(_)) -> "Lambda"
-    | DDB(_) -> "Datastore"
-    | DBlobPersistent(_, _) -> "Blob"
-    | DBlobEphemeral(_) -> "Blob"
+    | DBytes(_) -> "Bytes"
     | DStreamStub(typ) -> "Stream<" + Darklang.PrettyPrinter.RuntimeTypes.valueType(branchId, typ) + ">"
 
 let dval(branchId: Uuid, value: Darklang.LanguageTools.RuntimeTypes.Dval): String =
@@ -246,6 +251,8 @@ let dval(branchId: Uuid, value: Darklang.LanguageTools.RuntimeTypes.Dval): Strin
     | DUInt128(item) -> Stdlib.UInt128.toString(item)
     | DBigInt(item) -> Stdlib.Int.toString(item) + "z"
     | DFloat64(item) -> Stdlib.Float64.toString(item)
+    | DFloat32(item) -> Stdlib.Float32.toString(item)
+    | DDecimal(item) -> Stdlib.Decimal.toString(item) + "dec"
     | DChar(item) -> "'" + Stdlib.Char.toString(item) + "'"
     | DString(item) -> Stdlib.AltJson.__quote(item)
     | DDateTime(item) -> "<DateTime: " + Stdlib.DateTime.toString(item) + ">"
@@ -279,7 +286,5 @@ let dval(branchId: Uuid, value: Darklang.LanguageTools.RuntimeTypes.Dval): Strin
         | _ -> prefix + "(" + Stdlib.String.join(Stdlib.List.map(fields, fun item -> Darklang.PrettyPrinter.RuntimeTypes.dval(branchId, item)), ", ") + ")"
     | DApplicable(AppNamedFn(named)) -> Darklang.PrettyPrinter.RuntimeTypes.fnName(branchId, named.name)
     | DApplicable(AppLambda(_)) -> "(lambda)"
-    | DDB(name) -> "<Datastore: " + name + ">"
-    | DBlobPersistent(hash, length) -> "<Blob: " + Stdlib.String.__firstInt(hash, 8z) + "… " + Stdlib.Int.toString(length) + " bytes>"
-    | DBlobEphemeral(_) -> "<Blob: ephemeral>"
+    | DBytes(item) -> "<Bytes: " + Stdlib.Int.toString(Stdlib.Blob.length(item)) + " bytes>"
     | DStreamStub(_) -> "<stream: stub>"

@@ -193,6 +193,7 @@ fragments use `__` even where the interpreter also has private helpers.
 | `packages/darklang/languageTools/runtimeTypes/fqTypeName.dark` | `Darklang.LanguageTools.RuntimeTypes.FQTypeName`  | `packages/darklang/languageTools/runtimeTypes.dark` |
 | `packages/darklang/languageTools/runtimeTypes/fqFnName.dark` | `Darklang.LanguageTools.RuntimeTypes.FQFnName`  | `packages/darklang/languageTools/runtimeTypes.dark` |
 | `packages/darklang/languageTools/runtimeTypes/fqValueName.dark` | `Darklang.LanguageTools.RuntimeTypes.FQValueName`  | `packages/darklang/languageTools/runtimeTypes.dark` |
+| `packages/darklang/languageTools/runtimeTypes/fqTraitName.dark` | `Darklang.LanguageTools.RuntimeTypes.FQTraitName`  | `packages/darklang/languageTools/runtimeTypes.dark` |
 | `packages/darklang/languageTools/runtimeTypes/typeReference.dark` | `Darklang.LanguageTools.RuntimeTypes`  | `packages/darklang/languageTools/runtimeTypes.dark` |
 | `packages/darklang/prettyPrinter/runtimeTypes.dark` | `Darklang.PrettyPrinter.RuntimeTypes`, `Dval`  | `packages/darklang/prettyPrinter/runtimeError.dark`, `packages/darklang/prettyPrinter/runtimeTypes.dark` |
 | `packages/darklang/languageTools/runtimeTypes/valueType.dark` | `Darklang.LanguageTools.RuntimeTypes`  | `packages/darklang/languageTools/runtimeTypes.dark` |

@@ -11,7 +11,7 @@ let jsonParityError<'a> (result: Result<a, Stdlib.Json.ParseError.ParseError>): 
     | Ok _ -> "unexpected success"
     | Error error -> Stdlib.Json.ParseError.toString Darklang.SCM.Branch.mainBranchId error
 
-Darklang.PrettyPrinter.RuntimeTypes.typeReference Darklang.SCM.Branch.mainBranchId Darklang.LanguageTools.RuntimeTypes.TypeReference.TBlob = "Blob"
+Darklang.PrettyPrinter.RuntimeTypes.typeReference Darklang.SCM.Branch.mainBranchId Darklang.LanguageTools.RuntimeTypes.TypeReference.TBytes = "Bytes"
 Stdlib.Json.serialize<Unit> (()) = "null"
 Stdlib.Json.parse<Bool> " true " = Ok true
 Stdlib.Json.serialize<String> "snowman ☃ and quote \"" = "\"snowman ☃ and quote \\\"\""

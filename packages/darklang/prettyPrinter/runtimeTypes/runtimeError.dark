@@ -4,16 +4,19 @@ module Darklang.PrettyPrinter.RuntimeTypes.RuntimeError
 
 type ErrorSegment =
   | String of String
-  | Int of Int
-  | Ordinal of Int
+  | Int64 of Int64
+  | Ordinal of Int64
   | IndefiniteArticle
-  | Count of Int * ErrorSegment * ErrorSegment
+  | Count of Int64 * ErrorSegment * ErrorSegment
   | FunctionName of Darklang.LanguageTools.RuntimeTypes.FQFnName.FQFnName
   | Description of String
   | ParamName of String
   | InlineParamName of String
   | TypeName of Darklang.LanguageTools.RuntimeTypes.FQTypeName.FQTypeName
   | ShortTypeName of Darklang.LanguageTools.RuntimeTypes.FQTypeName.FQTypeName
+  | TraitName of Darklang.LanguageTools.RuntimeTypes.FQTraitName.FQTraitName
+  | ShortTraitName of Darklang.LanguageTools.RuntimeTypes.FQTraitName.FQTraitName
+  | InspectHint of Darklang.LanguageTools.RuntimeTypes.FQTraitName.FQTraitName
   | TypeReference of Darklang.LanguageTools.RuntimeTypes.TypeReference
   | TypeOfValue of Darklang.LanguageTools.RuntimeTypes.Dval
   | ValueType of Darklang.LanguageTools.RuntimeTypes.ValueType
@@ -37,11 +40,11 @@ let segmentsToString(branchId: Uuid, segments: ErrorSegments): String =
       let rendered =
         match segment with
         | String(value) -> value
-        | Int(value) -> Stdlib.Int.toString(value)
-        | Ordinal(value) -> Stdlib.String.toOrdinal(value)
+        | Int64(value) -> Stdlib.Int64.toString(value)
+        | Ordinal(value) -> Stdlib.String.toOrdinal(Stdlib.Int.fromInt64(value))
         | Count(count, singular, plural) ->
-            let selected = if count == 1z then singular else plural in
-            Stdlib.Int.toString(count) + " " + Darklang.PrettyPrinter.RuntimeTypes.RuntimeError.segmentsToString(branchId, [selected])
+            let selected = if count == 1 then singular else plural in
+            Stdlib.Int64.toString(count) + " " + Darklang.PrettyPrinter.RuntimeTypes.RuntimeError.segmentsToString(branchId, [selected])
         | IndefiniteArticle ->
             match Stdlib.List.head(prevSegments) with
             | None -> ""
@@ -52,6 +55,9 @@ let segmentsToString(branchId: Uuid, segments: ErrorSegments): String =
         | InlineParamName(value) -> value
         | TypeName(name) -> Darklang.PrettyPrinter.RuntimeTypes.typeName(branchId, name)
         | ShortTypeName(name) -> Darklang.PrettyPrinter.RuntimeTypes.shortTypeName(branchId, name)
+        | TraitName(name) -> Darklang.PrettyPrinter.RuntimeTypes.traitName(branchId, name)
+        | ShortTraitName(name) -> Darklang.PrettyPrinter.RuntimeTypes.traitName(branchId, name)
+        | InspectHint(_) -> ""
         | TypeReference(typ) -> Darklang.PrettyPrinter.RuntimeTypes.typeReference(branchId, typ)
         | TypeOfValue(value) -> Darklang.PrettyPrinter.RuntimeTypes.Dval.valueTypeName(branchId, value)
         | ValueType(typ) -> Darklang.PrettyPrinter.RuntimeTypes.valueType(branchId, typ)

@@ -69,14 +69,14 @@ reasons:
     aot-name-error: 8
     aot-type-error: 130
     compiler-crash: 3
-    compiler-gap: 206
+    compiler-gap: 205
     compiler-leak: 2
     compiler-resource: 2
     compiler-timeout: 2
     diagnostic-difference: 3
     interpreter-fixture: 3
     test-counter: 7
-    upstream-dependency: 1322
+    upstream-dependency: 1323
 expected_failures:
   aot-rejection:
     phases:
@@ -120,11 +120,11 @@ expected_failures:
       compile: 1441
       runtime: 86
     reasons:
-      compiler-gap: 201
+      compiler-gap: 200
       compiler-resource: 2
       interpreter-fixture: 1
       test-counter: 7
-      upstream-dependency: 1316
+      upstream-dependency: 1317
     sources:
       upstream/packages/darklang/tests/cli/authoring.dark: 2
       upstream/packages/darklang/tests/cli/bashrc.dark: 2

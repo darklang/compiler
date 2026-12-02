@@ -34,11 +34,11 @@ Upstream bugs record interpreter behavior or test expectations that the compiler
 | `aot-rejection` | `aot-match-error` | 25 |
 | `aot-rejection` | `aot-name-error` | 8 |
 | `aot-rejection` | `aot-type-error` | 130 |
-| `missing-support` | `compiler-gap` | 201 |
+| `missing-support` | `compiler-gap` | 200 |
 | `missing-support` | `compiler-resource` | 2 |
 | `missing-support` | `interpreter-fixture` | 1 |
 | `missing-support` | `test-counter` | 7 |
-| `missing-support` | `upstream-dependency` | 1,316 |
+| `missing-support` | `upstream-dependency` | 1,317 |
 
 ### Remaining support by source
 
@@ -275,14 +275,14 @@ Tags are defined in [the glossary](../../../porting/compiler-reasons.json).
 | tests | `aot-name-error` | 8 |
 | tests | `aot-type-error` | 130 |
 | tests | `compiler-crash` | 3 |
-| tests | `compiler-gap` | 206 |
+| tests | `compiler-gap` | 205 |
 | tests | `compiler-leak` | 2 |
 | tests | `compiler-resource` | 2 |
 | tests | `compiler-timeout` | 2 |
 | tests | `diagnostic-difference` | 3 |
 | tests | `interpreter-fixture` | 3 |
 | tests | `test-counter` | 7 |
-| tests | `upstream-dependency` | 1,322 |
+| tests | `upstream-dependency` | 1,323 |
 
 ## Separate capability assessments
 
