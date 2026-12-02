@@ -20,12 +20,12 @@ def main():
         root = pathlib.Path(directory)
         programs = {
             'key': '''let k = Builtin.stdinReadKey () in
-let report = $"{Stdlib.Cli.Stdin.KeyRead.toString k}|{k.keyChar}|{Stdlib.Int.toString k.repeat}" in
+let report = $"{Stdlib.Cli.Stdin.KeyRead.toString k}|{k.keyChar}|{Stdlib.Int64.toString k.repeat}" in
 let _ = Stdlib.Cli.Posix.fdWrite (Stdlib.Cli.Posix.Fd { __fd = 2z }) (Stdlib.String.toBlob report) in
 0L''',
             'keys': '''let a = Stdlib.Cli.Stdin.readKey () in
 let b = Stdlib.Cli.Stdin.readKey () in
-let report = $"{Stdlib.Cli.Stdin.KeyRead.toString a}:{Stdlib.Int.toString a.repeat}|{Stdlib.Cli.Stdin.KeyRead.toString b}:{Stdlib.Int.toString b.repeat}" in
+let report = $"{Stdlib.Cli.Stdin.KeyRead.toString a}:{Stdlib.Int64.toString a.repeat}|{Stdlib.Cli.Stdin.KeyRead.toString b}:{Stdlib.Int64.toString b.repeat}" in
 let _ = Stdlib.Cli.Posix.fdWrite (Stdlib.Cli.Posix.Fd { __fd = 2z }) (Stdlib.String.toBlob report) in
 0L''',
             'secret': '''let value = Stdlib.Cli.Stdin.readSecret () in
