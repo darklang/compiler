@@ -98,6 +98,10 @@ let convertCliOperation operation =
   | MIR.ChildLaunch -> LIR.ChildLaunch
   | MIR.PosixWait4 -> LIR.PosixWait4
   | MIR.PosixKeventVnode -> LIR.PosixKeventVnode
+  | MIR.PosixClone -> LIR.PosixClone
+  | MIR.PosixPipe2 -> LIR.PosixPipe2
+  | MIR.PosixPrctl -> LIR.PosixPrctl
+  | MIR.PosixGetppid -> LIR.PosixGetppid
 
 [@@@warning "-4"]
 

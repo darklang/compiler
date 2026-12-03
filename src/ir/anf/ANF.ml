@@ -190,6 +190,10 @@ type cliOperation =
   | ChildLaunch
   | PosixWait4
   | PosixKeventVnode
+  | PosixClone
+  | PosixPipe2
+  | PosixPrctl
+  | PosixGetppid
 
 (*
    Immutable nominal metadata carried through fixed-block lowering for field

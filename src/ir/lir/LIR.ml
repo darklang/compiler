@@ -195,6 +195,10 @@ type cliOperation =
   | ChildLaunch
   | PosixWait4
   | PosixKeventVnode
+  | PosixClone
+  | PosixPipe2
+  | PosixPrctl
+  | PosixGetppid
 
 (*
    Basic block label (wrapper type for type safety)

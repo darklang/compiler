@@ -28,6 +28,7 @@ packages/darklang/stdlib/__builtin/__systemSyscall.dark
 packages/darklang/stdlib/__builtin/__clockSyscall.dark
 packages/darklang/stdlib/__builtin/__watchSyscall.dark
 packages/darklang/stdlib/__builtin/__childRuntime.dark
+packages/darklang/stdlib/__builtin/__forkRuntime.dark
 packages/darklang/stdlib/__builtin/__pathSyscall.dark
 packages/darklang/stdlib/__builtin/__terminal.dark
 packages/darklang/stdlib/__builtin/__stdin.dark

@@ -1,0 +1,225 @@
+// Copies of this program made by fork, each running one function and answering its text.
+// Values are immutable, so a copy sees everything as it was when it started and shares
+// nothing afterwards. Linux only for now: elsewhere start answers ENOSYS.
+//
+// The table and the answers in it live as long as the program, as an Exec handle's answer
+// does. The table lives in mapped memory, pointed to from word 1 of the child-process state:
+// [capacity][count], then 32 bytes per copy: pid, read fd, answer ([length][bytes], 0 until
+// read), status (0 running, 1 answered, 2 died without answering). A token is an index + 1.
+module Builtin
+
+let __clone(flags: Int64, stack: Int64, parent: Int64, child: Int64, tls: Int64): Int64 = -38
+let __pipe2(fds: RawPtr, flags: Int64): Int64 = -38
+let __prctl(option: Int64, value: Int64): Int64 = -38
+let __getppid(): Int64 = -38
+
+let __forkTable(): RawPtr =
+    let state = Builtin.__childState() in
+    let table = __raw_get<Int64>(state, 8) in
+    if table != 0 then __word_to_rawptr(table)
+    else
+        let fresh = __mapped_alloc(16 + 64 * 32) in
+        let _ = __raw_write_word(fresh, 0, 64) in
+        let _ = __raw_write_word(fresh, 8, 0) in
+        let _ = __raw_write_word(state, 8, __rawptr_to_word(fresh)) in
+        fresh
+
+let __forkCopyWords(from: RawPtr, to: RawPtr, offset: Int64, end_: Int64): Unit =
+    if offset >= end_ then ()
+    else
+        let _ = __raw_write_word(to, offset, __raw_get<Int64>(from, offset)) in
+        Builtin.__forkCopyWords(from, to, offset + 8, end_)
+
+let __forkAdd(pid: Int64, fd: Int64): Int64 =
+    let table = Builtin.__forkTable() in
+    let capacity = __raw_get<Int64>(table, 0) in
+    let count = __raw_get<Int64>(table, 8) in
+    let table =
+        if count < capacity then table
+        else
+            let grown = __mapped_alloc(16 + capacity * 64) in
+            let _ = Builtin.__forkCopyWords(table, grown, 0, 16 + count * 32) in
+            let _ = __raw_write_word(grown, 0, capacity * 2) in
+            let _ = __raw_write_word(Builtin.__childState(), 8, __rawptr_to_word(grown)) in
+            let _ = __mapped_free(table) in
+            grown in
+    let entry = __word_to_rawptr(__rawptr_to_word(table) + 16 + count * 32) in
+    let _ = __raw_write_word(entry, 0, pid) in
+    let _ = __raw_write_word(entry, 8, fd) in
+    let _ = __raw_write_word(entry, 16, 0) in
+    let _ = __raw_write_word(entry, 24, 0) in
+    let _ = __raw_write_word(table, 8, count + 1) in
+    count + 1
+
+let __forkEntry(token: Int64): RawPtr =
+    __word_to_rawptr(__rawptr_to_word(Builtin.__forkTable()) + 16 + (token - 1) * 32)
+
+let __forkKnown(token: Int64): Bool =
+    token >= 1 && __raw_get<Int64>(Builtin.__childState(), 8) != 0
+    && token <= __raw_get<Int64>(Builtin.__forkTable(), 8)
+
+let __forkWriteAll(fd: Int64, ptr: RawPtr, offset: Int64, length: Int64): Unit =
+    if offset >= length then ()
+    else
+        let rc = Stdlib.Cli.__Posix.__write(fd, __word_to_rawptr(__rawptr_to_word(ptr) + offset), length - offset) in
+        if rc == -4 then Builtin.__forkWriteAll(fd, ptr, offset, length)
+        else if rc <= 0 then ()
+        else Builtin.__forkWriteAll(fd, ptr, offset + rc, length)
+
+// The bytes still to come on fd, as [length][bytes] in one mapped block.
+let __forkReadAll(fd: Int64, buffer: RawPtr, capacity: Int64, length: Int64): RawPtr =
+    let (buffer, capacity) =
+        if capacity - length >= 65536 then (buffer, capacity)
+        else
+            let grown = __mapped_alloc(8 + capacity * 2) in
+            let _ = Builtin.__forkCopyWords(buffer, grown, 0, 8 + ((length + 7) / 8) * 8) in
+            let _ = __mapped_free(buffer) in
+            (grown, capacity * 2) in
+    let rc = Stdlib.Cli.__Posix.__read(fd, __word_to_rawptr(__rawptr_to_word(buffer) + 8 + length), 65536) in
+    if rc == -4 then Builtin.__forkReadAll(fd, buffer, capacity, length)
+    else if rc <= 0 then
+        let _ = __raw_write_word(buffer, 0, length) in
+        buffer
+    else Builtin.__forkReadAll(fd, buffer, capacity, length + rc)
+
+// Take the copy's answer once it has written it; later calls find it kept.
+let __forkCollect(token: Int64): Unit =
+    let entry = Builtin.__forkEntry(token) in
+    if __raw_get<Int64>(entry, 24) != 0 then ()
+    else
+        let fd = __raw_get<Int64>(entry, 8) in
+        let answer = Builtin.__forkReadAll(fd, __mapped_alloc(8 + 131072), 131072, 0) in
+        let _ = Stdlib.Cli.__Posix.__close(fd) in
+        let status = __mapped_alloc(8) in
+        let _ = __raw_write_word(status, 0, 0) in
+        let _ = Builtin.__childWait4(__raw_get<Int64>(entry, 0), status, 0, __word_to_rawptr(0)) in
+        let exited = Stdlib.Int64.bitwiseAnd(__raw_get<Int64>(status, 0), 65535) in
+        let _ = __mapped_free(status) in
+        let _ = __raw_write_word(entry, 16, __rawptr_to_word(answer)) in
+        __raw_write_word(entry, 24, if exited == 0 && __raw_get<Int64>(answer, 0) > 0 then 1 else 2)
+
+// Start a copy of this program running f; its token. f's text is what result answers.
+let runtimeForkStart(f: Unit -> String): Stdlib.Result.Result<Int64, Int64> =
+    let fds = __mapped_alloc(8) in
+    let piped = Builtin.__pipe2(fds, 524288) in
+    let both = __raw_get<Int64>(fds, 0) in
+    let _ = __mapped_free(fds) in
+    if piped < 0 then Error(0 - piped)
+    else
+        let readFd = Stdlib.Int64.bitwiseAnd(both, 4294967295) in
+        let writeFd = Stdlib.Int64.bitwiseAnd(both / 4294967296, 4294967295) in
+        let parent = Stdlib.Cli.__getpid() in
+        let pid = Builtin.__clone(17, 0, 0, 0, 0) in
+        if pid == 0 then
+            // a copy ends with the program that made it: SIGKILL when the parent goes, and
+            // at once if it went before this was set
+            let _ = Builtin.__prctl(1, 9) in
+            let _ = if Builtin.__getppid() != parent then Stdlib.Cli.__exit(0) else () in
+            let _ = Stdlib.Cli.__Posix.__close(readFd) in
+            let text = f() in
+            // a leading byte, so an empty answer still differs from a copy that died
+            let framed = "=" + text in
+            let _ = Builtin.__forkWriteAll(writeFd, __word_to_rawptr(__rawptr_to_word(__string_to_rawptr(framed)) + 16), 0, Stdlib.String.__byteLength(framed)) in
+            let _ = Stdlib.Cli.__exit(0) in
+            Ok(0)
+        else
+            let _ = Stdlib.Cli.__Posix.__close(writeFd) in
+            if pid < 0 then
+                let _ = Stdlib.Cli.__Posix.__close(readFd) in
+                Error(0 - pid)
+            else Ok(Builtin.__forkAdd(pid, readFd))
+
+// The copy's answer, waiting up to waitMs for it (-1: as long as it takes); None when it
+// has not answered by then. Error(10) when it died without answering, Error(9) for a token
+// nobody has.
+let runtimeForkResult(token: Int64, waitMs: Int64): Stdlib.Result.Result<Stdlib.Option.Option<String>, Int64> =
+    if Stdlib.Bool.not(Builtin.__forkKnown(token)) then Error(9)
+    else if waitMs >= 0 && Builtin.__forkPoll([ token ], waitMs) == 0 then Ok(None)
+    else
+        let _ = Builtin.__forkCollect(token) in
+        let entry = Builtin.__forkEntry(token) in
+        if __raw_get<Int64>(entry, 24) == 2 then Error(10)
+        else
+            let answer = __word_to_rawptr(__raw_get<Int64>(entry, 16)) in
+            Ok(Some(Stdlib.String.fromBlobWithReplacement(Stdlib.Blob.__fromBuffer(answer, 9, __raw_get<Int64>(answer, 0) - 1))))
+
+let __forkFinished(token: Int64): Bool =
+    __raw_get<Int64>(Builtin.__forkEntry(token), 24) != 0
+
+// The first of tokens whose copy has answered (or died), waiting up to waitMs (-1: as long as
+// it takes); 0 when none has.
+let __forkPoll(tokens: List<Int64>, waitMs: Int64): Int64 =
+    match Stdlib.List.findFirst(tokens, fun token -> Builtin.__forkFinished(token)) with
+    | Some(token) -> token
+    | None ->
+        let fds = Stdlib.List.map(tokens, fun token -> (Stdlib.Int.fromInt64(__raw_get<Int64>(Builtin.__forkEntry(token), 8)), 1)) in
+        match Builtin.syscallPpoll(fds, if waitMs < 0 then 2147483647 else waitMs) with
+        | Error(4) -> Builtin.__forkPoll(tokens, waitMs)
+        | Error(_) -> 0
+        | Ok(records) -> Builtin.__forkFirstReady(tokens, records, 0, waitMs)
+
+let __forkFirstReady(tokens: List<Int64>, records: Blob, index: Int64, waitMs: Int64): Int64 =
+    match tokens with
+    | [] -> if waitMs < 0 then -1 else 0
+    | token :: rest ->
+        if Stdlib.Blob.__getByte(records, index * 8 + 6) != 0 || Stdlib.Blob.__getByte(records, index * 8 + 7) != 0 then token
+        else Builtin.__forkFirstReady(rest, records, index + 1, waitMs)
+
+// The first of tokens whose copy has answered or died, waiting up to waitMs (-1: as long as
+// it takes); None when none has by then.
+let runtimeForkReady(tokens: List<Int64>, waitMs: Int64): Stdlib.Result.Result<Stdlib.Option.Option<Int64>, Int64> =
+    if Stdlib.List.any(tokens, fun token -> Stdlib.Bool.not(Builtin.__forkKnown(token))) then Error(9)
+    else if Stdlib.List.isEmpty(tokens) then Ok(None)
+    else
+        let token = Builtin.__forkPoll(tokens, waitMs) in
+        if token == -1 then Builtin.runtimeForkReady(tokens, waitMs)
+        else if token == 0 then Ok(None)
+        else Ok(Some(token))
+
+// Signal the copy (SIGKILL when hard, SIGTERM otherwise) unless it has answered already.
+let runtimeForkStop(token: Int64, hard: Bool): Stdlib.Result.Result<Unit, Int64> =
+    if Stdlib.Bool.not(Builtin.__forkKnown(token)) then Error(9)
+    else
+        let entry = Builtin.__forkEntry(token) in
+        if __raw_get<Int64>(entry, 24) != 0 then Ok()
+        else
+            match Stdlib.Cli.__kill(__raw_get<Int64>(entry, 0), if hard then 9 else 15) with
+            | Ok(_) -> Ok()
+            | Error(e) -> Error(e.errno)
+
+
+// Whether the process pid is still running, as /proc says: a finished one nobody has
+// waited for yet is a zombie (Z), one already waited for is gone.
+let __forkRunning(pid: Int64): Bool =
+    match Builtin.syscallOpen("/proc/" + Stdlib.Int64.toString(pid) + "/stat", 524288, 0) with
+    | Error(_) -> false
+    | Ok(fd) ->
+        let read = Builtin.syscallRead(fd, 512) in
+        let _ = Builtin.syscallClose(fd) in
+        match read with
+        | Error(_) -> false
+        | Ok(bytes) ->
+            match Stdlib.List.reverse(Stdlib.String.split(Stdlib.String.fromBlobWithReplacement(bytes), ") ")) with
+            | last :: _ -> Stdlib.Bool.not(Stdlib.String.startsWith(last, "Z"))
+            | [] -> false
+
+let __forkListFrom(token: Int64, count: Int64, acc: List<(Int64 * Bool)>): List<(Int64 * Bool)> =
+    if token > count then Stdlib.List.reverse(acc)
+    else
+        let entry = Builtin.__forkEntry(token) in
+        let running = __raw_get<Int64>(entry, 24) == 0 && Builtin.__forkRunning(__raw_get<Int64>(entry, 0)) in
+        Builtin.__forkListFrom(token + 1, count, Stdlib.List.push(acc, (token, running)))
+
+// Every copy this process knows (the ones it started, and in a copy, those started before
+// it), each with whether it is still running.
+let runtimeForkList(): Stdlib.Result.Result<List<(Int64 * Bool)>, Int64> =
+    if __raw_get<Int64>(Builtin.__childState(), 8) == 0 then Ok([])
+    else Ok(Builtin.__forkListFrom(1, __raw_get<Int64>(Builtin.__forkTable(), 8), []))
+
+// A clock for tests that moves only when something sleeps on it: what it has moved by, in
+// nanoseconds, after moving it by advanceNs. Word 2 of the child-process state holds it.
+let runtimeVirtualClock(advanceNs: Int64): Int64 =
+    let state = Builtin.__childState() in
+    let moved = __raw_get<Int64>(state, 16) + (if advanceNs > 0 then advanceNs else 0) in
+    let _ = __raw_write_word(state, 16, moved) in
+    moved
