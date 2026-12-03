@@ -478,13 +478,15 @@ let rec renderMatchPattern element =
   | "MPUInt16", [ _; value ] -> scalar "us" value
   | "MPInt32", [ _; value ] -> scalar "l" value
   | "MPUInt32", [ _; value ] -> scalar "ul" value
-  | "MPInt64", [ _; value ] -> scalar "L" value
+  | "MPInt64", [ _; value ] | "MPInt64Suffixed", [ _; value ] -> scalar "L" value
   | "MPUInt64", [ _; value ] -> scalar "UL" value
   | "MPInt128", [ _; value ] -> scalar "Q" value
   | "MPUInt128", [ _; value ] -> scalar "Z" value
   (* `z` keeps a BigInt a BigInt under either reading of a bare integer. *)
   | "MPInt", [ _; value ] | "MPBigInt", [ _; value ] -> scalar "z" value
-  | "MPFloat64", [ _; sign; whole; part ] -> floatText sign whole part
+  | "MPFloat64", [ _; sign; whole; part ]
+  | "MPFloat64Suffixed", [ _; sign; whole; part ] ->
+      floatText sign whole part
   | "MPFloat32", _ -> unsupportedFeature "a Float32 pattern"
   | "MPDecimal", _ -> unsupportedFeature "a Decimal pattern"
   | "MPAs", _ -> unsupportedFeature "an `as` pattern"
@@ -726,7 +728,7 @@ let expressionFieldCounts =
       "EValue"; "EList"; "EDict" ]
   @ [ ("EUnit", (1, 1)); ("ESelf", (1, 1)); ("EFnName", (2, 4));
       ("EFloat64", (4, 4)); ("EFloat32", (4, 4)); ("ETuple", (4, 4));
-      ("ELet", (4, 4)); ("EInfix", (4, 5)); ("EApply", (4, 4));
+      ("ELet", (4, 5)); ("EInfix", (4, 5)); ("EApply", (4, 4));
       ("ELambda", (3, 3)); ("ERecord", (4, 4)); ("ERecordFieldAccess", (3, 3));
       ("ERecordUpdate", (3, 3)); ("EEnum", (5, 5)); ("EMatch", (3, 3));
       ("EStatement", (3, 3)); ("EPipe", (3, 3)) ]
@@ -803,12 +805,14 @@ let rec renderExpr parameters selfName element =
   | "EUInt16", [ _; value ] -> scalar "us" value
   | "EInt32", [ _; value ] -> scalar "l" value
   | "EUInt32", [ _; value ] -> scalar "ul" value
-  | "EInt64", [ _; value ] -> scalar "L" value
+  | "EInt64", [ _; value ] | "EInt64Suffixed", [ _; value ] -> scalar "L" value
   | "EUInt64", [ _; value ] -> scalar "UL" value
   | "EInt128", [ _; value ] -> scalar "Q" value
   | "EUInt128", [ _; value ] -> scalar "Z" value
   | "EInt", [ _; value ] | "EBigInt", [ _; value ] -> scalar "z" value
-  | "EFloat64", [ _; sign; whole; part ] -> floatText sign whole part
+  | "EFloat64", [ _; sign; whole; part ]
+  | "EFloat64Suffixed", [ _; sign; whole; part ] ->
+      floatText sign whole part
   | "EFloat32", [ _; sign; whole; part ] ->
       let+ text = floatText sign whole part in
       "(" ^ text ^ "f32)"
@@ -875,7 +879,8 @@ let rec renderExpr parameters selfName element =
       in
       let+ entries = ResultList.mapResults entry (arrayItems entries) in
       "Dict { " ^ String.concat ", " entries ^ " }"
-  | "ELet", [ _; pattern; value; body ] ->
+  (* a let's type annotation (5 fields) checks nothing at run time *)
+  | "ELet", ([ _; pattern; value; body ] | [ _; pattern; _; value; body ]) ->
       let* pattern = renderLetPattern pattern in
       let* value = recurse value in
       let+ body = recurse body in
