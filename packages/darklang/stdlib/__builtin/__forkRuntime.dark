@@ -223,3 +223,10 @@ let runtimeVirtualClock(advanceNs: Int64): Int64 =
     let moved = __raw_get<Int64>(state, 16) + (if advanceNs > 0 then advanceNs else 0) in
     let _ = __raw_write_word(state, 16, moved) in
     moved
+
+// A count for tests, after adding add to it. Word 3 of the child-process state holds it.
+let runtimeTestCounter(add: Int64): Int64 =
+    let state = Builtin.__childState() in
+    let count = __raw_get<Int64>(state, 24) + (if add > 0 then add else 0) in
+    let _ = __raw_write_word(state, 24, count) in
+    count
