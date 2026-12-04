@@ -343,11 +343,11 @@ let lowerAtom (toANFCore : LoweringCallbacks.expressionLowerer)
       | values ->
           let concat, result, gen = O.normalizedConcat functionId values gen in
           Ok (result, bindings @ concat, gen))
-  | C.BinOp (op, left, right) when Option.is_some (O.shortCircuit op left right)
+  | C.BinOp (op, left, right) when Option.is_some (O.rewriteBinOp op left right)
     -> (
-      match O.shortCircuit op left right with
-      | Some conditional -> atom conditional gen
-      | None -> Crash.crash "Short-circuit operator lost its conditional")
+      match O.rewriteBinOp op left right with
+      | Some rewritten -> atom rewritten gen
+      | None -> Crash.crash "Rewritten operator lost its rewrite")
   | C.BinOp (op, left, right) -> (
       let* leftAtom, leftBindings, gen = atom left gen in
       let* rightAtom, rightBindings, gen = atom right gen in

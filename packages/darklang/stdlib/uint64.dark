@@ -22,7 +22,8 @@ let max(a: UInt64, b: UInt64): UInt64 = if a > b then a else b
 
 let min(a: UInt64, b: UInt64): UInt64 = if a < b then a else b
 
-let mod(a: UInt64, b: UInt64): UInt64 = if b == 0u64 then Builtin.crash("Cannot evaluate modulus against 0") else a % b
+let modulo(a: UInt64, b: UInt64): UInt64 = a % b
+let mod(a: UInt64, b: UInt64): UInt64 = a % b
 
 
 
@@ -131,7 +132,7 @@ impl Stdlib.Divide for UInt64 =
   let divide = Stdlib.UInt64.divide
 
 impl Stdlib.Modulo for UInt64 =
-  let modulo = Stdlib.UInt64.mod
+  let modulo = Stdlib.UInt64.modulo
 
 impl Stdlib.Power for UInt64 =
   let power = Stdlib.UInt64.power

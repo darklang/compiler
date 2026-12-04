@@ -1,9 +1,5 @@
 (* Select target-neutral LIR instructions and preserve typed MIR CFG edges. *)
-type integerErrorLabels = {
-  divideByZero : LIR.label;
-  moduloByZero : LIR.label;
-  moduloNegativeDivisor : LIR.label;
-}
+type integerErrorLabels = { divideByZero : LIR.label; moduloByZero : LIR.label }
 
 type tempState = { nextRegId : int; nextFRegId : int }
 
@@ -40,7 +36,6 @@ val ensureInFRegister :
   (LIR.instr list * LIR.fReg * tempState, string) result
 
 val truncateForType : LIR.reg -> AST.semanticType -> LIR.instr list
-val shouldCheckNegativeDivisor : AST.semanticType -> bool
 val isUnsignedIntegerType : AST.semanticType -> bool
 val shiftCountMask : AST.semanticType -> int64
 val usesNativeVariableShiftMask : AST.semanticType -> bool

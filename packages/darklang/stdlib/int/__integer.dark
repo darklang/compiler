@@ -306,13 +306,17 @@ let __remainder(a: Int, b: Int): Stdlib.Result.Result<Int, String> =
         let result = Stdlib.Tuple2.second(Stdlib.Int.__dividePositive(a, b)) in
         Ok(if negative then Stdlib.Int.__negate(result) else result)
 
+let __modulo(a: Int, b: Int): Int =
+    match Stdlib.Int.__remainder(a, b) with
+    | Ok(result) -> result
+    | Error(_) -> Builtin.crash("Cannot take the remainder of a division by 0")
+
+// floored: the result has the modulus's sign
 let __mod(value: Int, modulus: Int): Int =
-    if Stdlib.Int.__equals(modulus, Stdlib.Int.__zero()) then Builtin.crash("Cannot evaluate modulus against 0")
-    else if Stdlib.Int.__isNegative(modulus) then Builtin.crash("Cannot evaluate modulus against a negative number")
-    else
-        match Stdlib.Int.__remainder(value, modulus) with
-        | Error(message) -> Builtin.crash(message)
-        | Ok(result) -> if Stdlib.Int.__isNegative(result) then Stdlib.Int.__add(result, modulus) else result
+    let result = Stdlib.Int.__modulo(value, modulus) in
+    if Stdlib.Int.__equals(result, Stdlib.Int.__zero())
+       || Stdlib.Int.__isNegative(result) == Stdlib.Int.__isNegative(modulus) then result
+    else Stdlib.Int.__add(result, modulus)
 
 let __powerLoop(base: Int, exponent: Int, result: Int): Int =
     if Stdlib.Int.__equals(exponent, Stdlib.Int.__zero()) then result

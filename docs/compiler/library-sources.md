@@ -93,6 +93,7 @@ fragments use `__` even where the interpreter also has private helpers.
 | `packages/darklang/stdlib/__builtin/__clockSyscall.dark` | `Builtin` | One-shot clock/sleep kernel adapters and raw event-loop runtime inputs |
 | `packages/darklang/stdlib/__builtin/__watchSyscall.dark` | `Builtin` | Single-call event queue registration and pollfd ABI adaptation |
 | `packages/darklang/stdlib/__builtin/__childRuntime.dark` | `Builtin` | Owned argv launch, supervision and opaque child byte cells |
+| `packages/darklang/stdlib/__builtin/__forkRuntime.dark` | `Builtin` | Copies of the program by fork, each answering one function's text; no interpreter origin (the interpreter answers ENOSYS) |
 | `packages/darklang/stdlib/__builtin/__buildInfo.dark` | `Builtin` | Compiler revision substituted at build time, corresponding to interpreter `getBuildHash` (`backend/src/Builtins/Builtins.Cli/Libs/Environment.fs`) |
 | `packages/darklang/stdlib/__builtin/__executable.dark` | `Builtin` | Runtime executable path via Linux readlinkat or Darwin proc_info, with captured AT_EXECFN/argv/cwd/PATH fallbacks (`backend/src/Builtins/Builtins.Cli/Libs/Directory.fs`) |
 | `packages/darklang/stdlib/__builtin/__bytes.dark` | `Builtin` | Interpreter Bytes builtins over the native Blob (`backend/src/Builtins/Builtins.Pure/Libs/Bytes.fs`) |

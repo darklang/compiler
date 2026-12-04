@@ -86,9 +86,8 @@ let a = 2L in let b = a + 1L in let c = b + 2L in let d = c + 3L in d = 8L
 // replacing the variable with its constant value before strength reduction runs.
 
 // Modulo by power of 2 with negative dividend (tests tryLog2 boundary check)
-// For positive power-of-two divisors, Euclidean modulo matches bit masking:
-// -7 % 2 = 1 and -7 & 1 = 1.
-let mod2 (x: Int64) : Int64 = x % 2L mod2 (-7L) = 1L
+// The remainder keeps the dividend's sign, so it is not -7 & 1.
+let mod2 (x: Int64) : Int64 = x % 2L mod2 (-7L) = -1L
 
 // Division by a power of 2 must preserve signed division semantics.
 // Rewriting signed division to logical shift-right turns negative dividends

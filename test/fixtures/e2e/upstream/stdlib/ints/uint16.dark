@@ -90,7 +90,7 @@ Stdlib.UInt16.mod 1us 2us = 1us
 Stdlib.UInt16.mod 32768us 53us = 14us
 Stdlib.UInt16.mod 65535us 3us = 0us
 
-Stdlib.UInt16.mod 5us 0us = error="Cannot evaluate modulus against 0"
+Stdlib.UInt16.mod 5us 0us = error="Cannot take the remainder of a division by 0"
 (Stdlib.List.range 1L 5L)
 |> Stdlib.List.map (fun x -> Stdlib.UInt16.random 1us 2us)
 |> Stdlib.List.map (fun x ->

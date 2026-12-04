@@ -15,7 +15,7 @@ Stdlib.UInt64.mod 15UL 6UL = 3UL
 Stdlib.UInt64.mod 0UL 15UL = 0UL
 Stdlib.UInt64.mod 9999999999998UL 3UL = 2UL
 
-Stdlib.UInt64.mod 5UL 0UL = error="Cannot evaluate modulus against 0"
+Stdlib.UInt64.mod 5UL 0UL = error="Cannot take the remainder of a division by 0"
 Stdlib.UInt64.power 8UL 5UL = 32768UL
 Stdlib.UInt64.power 0UL 1UL = 0UL
 Stdlib.UInt64.power 0UL 0UL = 1UL

@@ -153,6 +153,10 @@ type cliOperation =
   | ChildLaunch
   | PosixWait4
   | PosixKeventVnode
+  | PosixClone
+  | PosixPipe2
+  | PosixPrctl
+  | PosixGetppid
 
 type label = Label of string
 

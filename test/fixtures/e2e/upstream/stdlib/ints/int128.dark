@@ -122,8 +122,9 @@ Stdlib.Int128.mod -1Q 2Q = 1Q
 Stdlib.Int128.mod -128Q 53Q = 31Q
 Stdlib.Int128.mod 127Q 3Q = 1Q
 
-Stdlib.Int128.mod 5Q 0Q = error="Cannot evaluate modulus against 0"
-Stdlib.Int128.mod 5Q -5Q = error="Cannot evaluate modulus against a negative number"
+Stdlib.Int128.mod 5Q 0Q = error="Cannot take the remainder of a division by 0"
+Stdlib.Int128.mod 5Q -3Q = -1Q
+Stdlib.Int128.mod -5Q -3Q = -2Q
 // parse OK
 Stdlib.Int128.parse "0" = Stdlib.Result.Result.Ok 0Q
 Stdlib.Int128.parse "1" = Stdlib.Result.Result.Ok 1Q

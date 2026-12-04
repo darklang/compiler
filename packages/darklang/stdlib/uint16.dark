@@ -22,7 +22,8 @@ let max(a: UInt16, b: UInt16): UInt16 = if a > b then a else b
 
 let min(a: UInt16, b: UInt16): UInt16 = if a < b then a else b
 
-let mod(a: UInt16, b: UInt16): UInt16 = if b == 0u16 then Builtin.crash("Cannot evaluate modulus against 0") else a % b
+let modulo(a: UInt16, b: UInt16): UInt16 = a % b
+let mod(a: UInt16, b: UInt16): UInt16 = a % b
 
 
 
@@ -122,7 +123,7 @@ impl Stdlib.Divide for UInt16 =
   let divide = Stdlib.UInt16.divide
 
 impl Stdlib.Modulo for UInt16 =
-  let modulo = Stdlib.UInt16.mod
+  let modulo = Stdlib.UInt16.modulo
 
 impl Stdlib.Power for UInt16 =
   let power = Stdlib.UInt16.power

@@ -90,7 +90,7 @@ Stdlib.UInt8.mod 1uy 2uy = 1uy
 Stdlib.UInt8.mod 128uy 53uy = 22uy
 Stdlib.UInt8.mod 255uy 3uy = 0uy
 
-Stdlib.UInt8.mod 5uy 0uy = error="Cannot evaluate modulus against 0"
+Stdlib.UInt8.mod 5uy 0uy = error="Cannot take the remainder of a division by 0"
 (Stdlib.List.range 1L 5L)
 |> Stdlib.List.map (fun x -> Stdlib.UInt8.random 1uy 2uy)
 |> Stdlib.List.map (fun x ->

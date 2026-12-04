@@ -270,20 +270,21 @@ Stdlib.UInt64.toString 9223372036854775808UL = "9223372036854775808"
 1000000z % 999z = 1z
 2147483647z % 10z = 7z
 
-// Modulo with negative dividend
--10z % 3z = 2z
--7z % 2z = 1z
--17z % 5z = 3z
+// Modulo with negative dividend: the remainder has the dividend's sign
+-10z % 3z = -1z
+-7z % 2z = -1z
+-17z % 5z = -2z
 
 // Modulo with negative divisor
-10z % -3z = error="Cannot evaluate modulus against a negative number"
-7z % -2z = error="Cannot evaluate modulus against a negative number"
-17z % -5z = error="Cannot evaluate modulus against a negative number"
+10z % -3z = 1z
+7z % -2z = 1z
+17z % -5z = 2z
 
 // Modulo with both negative
--10z % -3z = error="Cannot evaluate modulus against a negative number"
--7z % -2z = error="Cannot evaluate modulus against a negative number"
--17z % -5z = error="Cannot evaluate modulus against a negative number"
+-10z % -3z = -1z
+-7z % -2z = -1z
+-17z % -5z = -2z
+10z % 0z = error="Cannot take the remainder of a division by 0"
 
 // Modulo edge cases
 1z % 1z = 0z
