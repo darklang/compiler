@@ -33,12 +33,12 @@ dispositions:
     run: 2205
   stdlib:
     blocked: 698
-    replace: 757
-    run: 1352
+    replace: 764
+    run: 1345
   tests:
-    blocked: 20
-    run: 1829
-    xfail: 1712
+    blocked: 29
+    run: 1807
+    xfail: 1725
 reasons:
   packages:
     aot-type-error: 10
@@ -54,7 +54,7 @@ reasons:
   stdlib:
     compiler-contract: 10
     compiler-gap: 3
-    compiler-implementation: 755
+    compiler-implementation: 762
     compiler-timeout: 1
     constructor-identity: 2
     container-adaptation: 490
@@ -69,14 +69,15 @@ reasons:
     aot-name-error: 8
     aot-type-error: 130
     compiler-crash: 3
-    compiler-gap: 206
+    compiler-gap: 205
     compiler-leak: 2
     compiler-resource: 2
     compiler-timeout: 2
-    diagnostic-difference: 3
+    diagnostic-difference: 15
     interpreter-fixture: 3
     test-counter: 7
-    upstream-dependency: 1322
+    upstream-bug: 22
+    upstream-dependency: 1323
 expected_failures:
   aot-rejection:
     phases:
@@ -120,11 +121,11 @@ expected_failures:
       compile: 1441
       runtime: 86
     reasons:
-      compiler-gap: 201
+      compiler-gap: 200
       compiler-resource: 2
       interpreter-fixture: 1
       test-counter: 7
-      upstream-dependency: 1316
+      upstream-dependency: 1317
     sources:
       upstream/packages/darklang/tests/cli/authoring.dark: 2
       upstream/packages/darklang/tests/cli/bashrc.dark: 2
@@ -312,3 +313,17 @@ expected_failures:
       upstream/packages/darklang/tests/stdlib/string.dark: 8
       upstream/packages/darklang/tests/stdlib/test.dark: 6
       upstream/packages/darklang/tests/stdlib/url.dark: 13
+  upstream-bug:
+    phases:
+      runtime: 13
+    reasons:
+      upstream-bug: 13
+    sources:
+      upstream/packages/darklang/tests/language/operators.dark: 1
+      upstream/packages/darklang/tests/stdlib/decimal.dark: 1
+      upstream/packages/darklang/tests/stdlib/ints/bigInt.dark: 2
+      upstream/packages/darklang/tests/stdlib/ints/int128.dark: 2
+      upstream/packages/darklang/tests/stdlib/ints/int16.dark: 1
+      upstream/packages/darklang/tests/stdlib/ints/int32.dark: 2
+      upstream/packages/darklang/tests/stdlib/ints/int64.dark: 2
+      upstream/packages/darklang/tests/stdlib/ints/int8.dark: 2

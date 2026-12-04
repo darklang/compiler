@@ -11,8 +11,8 @@ A run disposition means selected, not a passing execution receipt. Replacement c
 | Area | Source dispositions |
 | --- | --- |
 | packages | 2,667 blocked, 5 excluded, 35 replace, 2,205 run |
-| stdlib | 698 blocked, 757 replace, 1,352 run |
-| tests | 20 blocked, 1,829 run, 1,712 xfail |
+| stdlib | 698 blocked, 764 replace, 1,345 run |
+| tests | 29 blocked, 1,807 run, 1,725 xfail |
 
 ## Expected test failures
 
@@ -25,6 +25,7 @@ Upstream bugs record interpreter behavior or test expectations that the compiler
 | --- | ---: | ---: | ---: |
 | `aot-rejection` | 185 | 0 | 185 |
 | `missing-support` | 1,441 | 86 | 1,527 |
+| `upstream-bug` | 0 | 13 | 13 |
 
 | Class | Reason | Tests |
 | --- | --- | ---: |
@@ -34,11 +35,12 @@ Upstream bugs record interpreter behavior or test expectations that the compiler
 | `aot-rejection` | `aot-match-error` | 25 |
 | `aot-rejection` | `aot-name-error` | 8 |
 | `aot-rejection` | `aot-type-error` | 130 |
-| `missing-support` | `compiler-gap` | 201 |
+| `missing-support` | `compiler-gap` | 200 |
 | `missing-support` | `compiler-resource` | 2 |
 | `missing-support` | `interpreter-fixture` | 1 |
 | `missing-support` | `test-counter` | 7 |
-| `missing-support` | `upstream-dependency` | 1,316 |
+| `missing-support` | `upstream-dependency` | 1,317 |
+| `upstream-bug` | `upstream-bug` | 13 |
 
 ### Remaining support by source
 
@@ -261,7 +263,7 @@ Tags are defined in [the glossary](../../../porting/compiler-reasons.json).
 | packages | `upstream-dependency` | 2,593 |
 | stdlib | `compiler-contract` | 10 |
 | stdlib | `compiler-gap` | 3 |
-| stdlib | `compiler-implementation` | 755 |
+| stdlib | `compiler-implementation` | 762 |
 | stdlib | `compiler-timeout` | 1 |
 | stdlib | `constructor-identity` | 2 |
 | stdlib | `container-adaptation` | 490 |
@@ -275,14 +277,15 @@ Tags are defined in [the glossary](../../../porting/compiler-reasons.json).
 | tests | `aot-name-error` | 8 |
 | tests | `aot-type-error` | 130 |
 | tests | `compiler-crash` | 3 |
-| tests | `compiler-gap` | 206 |
+| tests | `compiler-gap` | 205 |
 | tests | `compiler-leak` | 2 |
 | tests | `compiler-resource` | 2 |
 | tests | `compiler-timeout` | 2 |
-| tests | `diagnostic-difference` | 3 |
+| tests | `diagnostic-difference` | 15 |
 | tests | `interpreter-fixture` | 3 |
 | tests | `test-counter` | 7 |
-| tests | `upstream-dependency` | 1,322 |
+| tests | `upstream-bug` | 22 |
+| tests | `upstream-dependency` | 1,323 |
 
 ## Separate capability assessments
 
