@@ -224,6 +224,45 @@ let internalOwnedTailParamKind (func : A.functionDef) index
    state: releasing that parent at the backedge can invalidate the projection
    before the next iteration starts.
 *)
+(*
+   Whether a loop parameter is worth owning when a replacement only borrows:
+   some self tail call passes a value read out of a fresh one or out of other
+   loop state, which would be released after the call. Owning the parameter
+   retains that value and releases its source before the jump instead.
+*)
+let internalOwnedTailParamBorrowsFresh (func : A.functionDef) index owned =
+  let isBorrowedResult = function
+    | A.IfValue _ | A.TupleGet _ | A.RecordGet _ | A.RawGet _ | A.BorrowedCall _
+    | A.Atom (A.Var _)
+    | A.TypedAtom (A.Var _, _) ->
+        true
+    | _ -> false
+  in
+  let rec borrows fresh fromFresh = function
+    | A.Join (_, continuation, entry) ->
+        borrows fresh fromFresh continuation || borrows fresh fromFresh entry
+    | A.Jump _ | A.Return _ -> false
+    | A.Let (call, A.Call (target, args), A.Return (A.Var result))
+      when target = func.A.id && call = result -> (
+        match tryItem index args with
+        | Some (A.Var replacement) -> Set.mem replacement fromFresh
+        | _ -> false)
+    | A.Let (id, expr, body) ->
+        let fresh, fromFresh =
+          if isBorrowedResult expr then
+            if
+              Set.exists
+                (fun source -> Set.mem source fresh || Set.mem source fromFresh)
+                (ANFEffects.cexprTempUses expr)
+            then (fresh, Set.add id fromFresh)
+            else (fresh, fromFresh)
+          else (Set.add id fresh, fromFresh)
+        in
+        borrows fresh fromFresh body
+    | A.If (_, yes, no) -> borrows fresh fromFresh yes || borrows fresh fromFresh no
+  in
+  borrows owned Set.empty func.A.body
+
 let internalOwnedTailParamHasSafeReplacements (func : A.functionDef) index owned
     =
   let isBorrowedResult = function

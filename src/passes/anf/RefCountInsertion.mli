@@ -8,6 +8,9 @@ val verifyOwnershipContracts :
 val ownedLoopStateParams :
   ANF.functionDef -> RcReturnAnalysis.TempSet.t
 
+val owningEntryParams :
+  ANF.functionDef -> RcReturnAnalysis.TempSet.t
+
 val insertRCInFunction :
   RcTypeFacts.typeContext ->
   ANF.functionDef ->
