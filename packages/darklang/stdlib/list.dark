@@ -140,21 +140,45 @@ let __reverseByIndexHelper<'a>(list: List<a>, index: Int64, acc: List<a>): List<
 let sortByComparator(list: List<'a>, fn: 'a -> 'a -> Int): Result.Result<List<'a>, String> =
   SortByComparatorHelpers.mergeSort(list, fn)
 
-// Canonical interpreter ordering is synthesized per concrete AOT type.
+// Canonical interpreter ordering is synthesized per concrete AOT type. A stable bottom-up merge
+// sort: equal values keep their order, as the interpreter's sort keeps it.
 let sort<'a>(list: List<a>): List<a> =
-    Stdlib.List.__canonicalSortHelper(list, [])
+    match list with
+    // `sort []` may leave the element type open; this arm keeps the ordering out of it.
+    | [] -> []
+    | _ -> Stdlib.List.__mergeRuns<a>(Stdlib.List.__singletonRuns<a>(list, []))
 
-let __canonicalInsert<'a>(value: a, sorted: List<a>): List<a> =
-    match sorted with
-    | [] -> [value]
-    | head :: tail ->
-        if __sort_precedes<a>(value, head) then Stdlib.List.push<a>(sorted, value)
-        else Stdlib.List.push<a>(Stdlib.List.__canonicalInsert<a>(value, tail), head)
+// Merges two sorted runs; `acc` holds the merged prefix reversed. Left wins ties.
+let __mergeSorted<'a>(left: List<a>, right: List<a>, acc: List<a>): List<a> =
+    match left with
+    | [] -> Stdlib.List.__reverseInto(acc, right)
+    | leftHead :: leftTail ->
+        match right with
+        | [] -> Stdlib.List.__reverseInto(acc, left)
+        | rightHead :: rightTail ->
+            if __sort_precedes<a>(rightHead, leftHead) then
+                Stdlib.List.__mergeSorted<a>(left, rightTail, Stdlib.List.push(acc, rightHead))
+            else
+                Stdlib.List.__mergeSorted<a>(leftTail, right, Stdlib.List.push(acc, leftHead))
 
-let __canonicalSortHelper<'a>(remaining: List<a>, sorted: List<a>): List<a> =
+// One pass: neighbouring runs merged, in their original order.
+let __mergeRunPairs<'a>(runs: List<List<a>>, merged: List<List<a>>): List<List<a>> =
+    match runs with
+    | [] -> Stdlib.List.reverse(merged)
+    | [run] -> Stdlib.List.reverse(Stdlib.List.push(merged, run))
+    | first :: second :: rest ->
+        Stdlib.List.__mergeRunPairs<a>(rest, Stdlib.List.push(merged, Stdlib.List.__mergeSorted<a>(first, second, [])))
+
+let __mergeRuns<'a>(runs: List<List<a>>): List<a> =
+    match runs with
+    | [] -> []
+    | [run] -> run
+    | _ -> Stdlib.List.__mergeRuns<a>(Stdlib.List.__mergeRunPairs<a>(runs, []))
+
+let __singletonRuns<'a>(remaining: List<a>, runs: List<List<a>>): List<List<a>> =
     match remaining with
-    | [] -> sorted
-    | head :: tail -> Stdlib.List.__canonicalSortHelper<a>(tail, Stdlib.List.__canonicalInsert<a>(head, sorted))
+    | [] -> Stdlib.List.reverse(runs)
+    | head :: tail -> Stdlib.List.__singletonRuns<a>(tail, Stdlib.List.push(runs, [head]))
 
 let __sortByValues<'key, 'value>(pairs: List<(key * value)>): List<value> =
     match pairs with
