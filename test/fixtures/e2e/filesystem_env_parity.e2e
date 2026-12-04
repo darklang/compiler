@@ -23,9 +23,9 @@ Stdlib.Cli.FileSystem.deleteFile "/definitely/missing/dark-file" |> Stdlib.Resul
 
 let root = Stdlib.Cli.Env.getOr "TMPDIR" "." in let path = $"{root}/dark-filesystem-roundtrip-{Stdlib.Int64.toString (Stdlib.Cli.Sys.currentPid ())}" in let written = Stdlib.Cli.FileSystem.overwriteFile path (Stdlib.Blob.fromString "one") in let appended = Stdlib.Cli.FileSystem.appendToFile path "-two" in let read = Stdlib.Cli.FileSystem.readFile path in let content = match (written, appended, read) with | (Ok (()), Ok (()), Ok blob) -> Stdlib.Blob.toString blob | _ -> Error "file operation failed" in let deleted = Stdlib.Cli.FileSystem.deleteFile path in if Stdlib.Cli.FileSystem.pathExists path then Error "delete failed" else content = Ok "one-two" isolated=true
 
-let root = Stdlib.Cli.Env.getOr "TMPDIR" "." in let path = $"{root}/dark-filesystem-recursive-{Stdlib.Int64.toString (Stdlib.Cli.Sys.currentPid ())}/nested/value" in Stdlib.Cli.FileSystem.writeFile path (Stdlib.Blob.fromString "recursive") = Ok (()) isolated=true
+Stdlib.Cli.Dir.withTemp (fun root -> Stdlib.Cli.FileSystem.writeFile $"{root}/recursive/nested/value" (Stdlib.Blob.fromString "recursive") == Ok (())) = Ok true isolated=true
 
-let root = Stdlib.Cli.Env.getOr "TMPDIR" "." in let segment = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" in let path = $"{root}/dark-filesystem-long-{Stdlib.Int64.toString (Stdlib.Cli.Sys.currentPid ())}/{segment}/{segment}/{segment}/value" in Stdlib.Cli.FileSystem.writeFile path (Stdlib.Blob.fromString "long") = Ok (()) isolated=true
+Stdlib.Cli.Dir.withTemp (fun root -> let segment = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" in Stdlib.Cli.FileSystem.writeFile $"{root}/long/{segment}/{segment}/{segment}/value" (Stdlib.Blob.fromString "long") == Ok (())) = Ok true isolated=true
 
 Stdlib.Cli.FileSystem.isDirectoryAtPath "." "src" = true
 
