@@ -183,8 +183,8 @@ let generateBinary target verbosity (options : CompilerOptions.compilerOptions)
       if verbosity >= 1 then Output.println codegenLabel;
       let start = elapsed () in
       let* instructions =
-        CodeGen_X86_64.translateProgram allocatedProgram
-          options.CompilerOptions.enableLeakCheck
+        CodeGen_X86_64.translateProgram ?profile:options.CompilerOptions.profile
+          allocatedProgram options.CompilerOptions.enableLeakCheck
         |> Result.map_error (fun error ->
             "x86-64 code generation error: " ^ error)
       in
@@ -251,6 +251,9 @@ let generateBinary target verbosity (options : CompilerOptions.compilerOptions)
       record "x86-64 Emit" duration;
       elapsedDetail verbosity duration;
       Ok binary
+  | Platform.ARM64Backend _ when Option.is_some options.CompilerOptions.profile
+    ->
+      Error "--profile needs the x86-64 backend"
   | Platform.ARM64Backend armTarget ->
       (* ARM64 backend (original) *)
       let allocatedProgram, functionGroups, metadataGroups =

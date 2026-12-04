@@ -86,7 +86,10 @@ let emitHeapAlloc ctx dest sizeBytes =
       (* A free-list hit jumps to freeListPost, so place the join before
       leak accounting. Both allocation paths create one live root. *)
       @ freeListPost
-      @ genLeakCounterInc ctx)
+      @ genLeakCounterInc ctx
+      @
+      if ctx.profile then X64Profile.allocConstant (Int32.to_int totalSize)
+      else [])
     (resolveReg dest)
 
 let emitHeapStore ctx addr offset src =
@@ -186,7 +189,8 @@ let emitMappedAlloc ctx dest numBytes =
         (fun sizeReg ->
           (* Syscall-clobbered registers are protected by LIR caller saves.
      Keep the exact mapping length in a private allocation prefix. *)
-          [
+          (if ctx.profile then X64Profile.allocRegister sizeReg else [])
+          @ [
             X.CMP_imm (sizeReg, 0l);
             X.Jcc (X.LT, oomHandlerLabel);
             X.MOV_reg (X.RSI, sizeReg);
@@ -330,7 +334,8 @@ let emitRawAllocResolved ctx destReg sizeReg =
   in
   (* Recycled blocks become live allocations just like bumped
      blocks. Both paths must reach the accounting increment. *)
-  freeListCheck @ allocInstrs @ boundsCheck @ [ X.Label doneLabel ]
+  (if ctx.profile then X64Profile.allocRegister sizeReg else [])
+  @ freeListCheck @ allocInstrs @ boundsCheck @ [ X.Label doneLabel ]
   @ genLeakCounterInc ctx
 
 let emitRawAlloc ctx dest numBytes =

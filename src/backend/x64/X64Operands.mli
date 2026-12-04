@@ -33,7 +33,10 @@ val oomHandlerLabel : string
 val runtimeErrorHandlerLabel : string
 val genOomJump : unit -> X86_64.instr list
 val genOomHandler : unit -> X86_64.instr list
-val genRuntimeErrorHandler : unit -> X86_64.instr list
+
+val genRuntimeErrorHandler :
+  ?first:X86_64.instr list -> unit -> X86_64.instr list
+
 val freshLabel : string -> string
 val genBufferRecycle : X86_64.reg -> X86_64.instr list
 val genRawRecycle : X86_64.reg -> X86_64.reg -> X86_64.instr list

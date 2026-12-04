@@ -1161,6 +1161,7 @@ let buildCompilerOptions (test : e2eTest) =
     disableFunctionTreeShaking = test.disableFunctionTreeShaking;
     enableCoverage = false;
     enableLeakCheck = not test.disableLeakCheck;
+    profile = None;
     nativeLayoutProbe = CompilerOptions.NoNativeLayoutProbe;
     warnings = CompilerOptions.defaultWarningSettings;
     dumpANF = false;

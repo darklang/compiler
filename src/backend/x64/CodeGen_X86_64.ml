@@ -55,8 +55,31 @@ type rcHelperRequirements = {
 }
 
 (*  Translate a complete LIR program to x86-64 instructions *)
-let translateProgram (LIR.Program (functions, variantRegistry, recordRegistry))
+let translateProgram ?profile
+    (LIR.Program (functions, variantRegistry, recordRegistry))
     (enableLeakCheck : bool) =
+  let profiledFns =
+    match profile with
+    | None -> []
+    | Some _ ->
+        functions
+        |> List.filter (fun (func : LIR.functionDef) ->
+            X64Profile.isProfiled func.LIR.name)
+        |> List.map (fun (func : LIR.functionDef) ->
+            {
+              X64Profile.name = func.LIR.name;
+              kind = X64Profile.kindOf func.LIR.name;
+            })
+  in
+  let profileIds =
+    Option.map
+      (fun _ ->
+        profiledFns
+        |> List.mapi (fun id (fn : X64Profile.fnInfo) ->
+            (fn.X64Profile.name, id))
+        |> StringOrder.Map.of_list)
+      profile
+  in
   let sumShapeRegistry =
     rcSumShapeRegistryFromVariantRegistry variantRegistry
   in
@@ -779,8 +802,8 @@ let translateProgram (LIR.Program (functions, variantRegistry, recordRegistry))
     | [] -> Ok (List.rev acc |> List.concat)
     | func :: rest -> (
         match
-          translateFunction enableLeakCheck recordRegistry sumShapeRegistry
-            functionNames func
+          translateFunction enableLeakCheck profileIds recordRegistry
+            sumShapeRegistry functionNames func
         with
         | Error e -> Error e
         | Ok instrs -> translateFuncs (instrs :: acc) rest)
@@ -963,6 +986,8 @@ let translateProgram (LIR.Program (functions, variantRegistry, recordRegistry))
               enableLeakCheck;
               recordRegistry;
               sumShapeRegistry;
+              profile = false;
+              profiledFn = false;
               functionNames = FunctionIdMap.empty;
             }
         else []
@@ -985,4 +1010,10 @@ let translateProgram (LIR.Program (functions, variantRegistry, recordRegistry))
            generateChildLaunchHelper ()
            @ generateChildCleanupHelper enableLeakCheck
          else [])
-      @ genLargeBlockRoutines () @ genOomHandler () @ genRuntimeErrorHandler ())
+      @ genLargeBlockRoutines () @ genOomHandler ()
+      @
+      match profile with
+      | None -> genRuntimeErrorHandler ()
+      | Some directory ->
+          genRuntimeErrorHandler ~first:(X64Profile.finishHook ()) ()
+          @ X64Profile.genRuntime ~directory ~commit:BuildInfo.hash profiledFns)

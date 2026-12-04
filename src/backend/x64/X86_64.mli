@@ -66,6 +66,7 @@ type instr =
   | IMUL_imm of reg * reg * int32
   | IDIV of reg
   | DIV of reg
+  | MUL of reg
   | NEG of reg
   | NOT of reg
   | CQO
@@ -93,6 +94,7 @@ type instr =
   | Jcc of condition * string
   | RET
   | SYSCALL
+  | RDTSC
   | Label of string
   | MOVSD_load of fReg * reg * int32
   | MOVSD_store of reg * int32 * fReg

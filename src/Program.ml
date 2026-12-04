@@ -104,6 +104,7 @@ type cliOptions = {
   cacheDir : string option;
   readsPath : string option;
   notePath : string option;
+  profile : string option;
   entry : string option;
   allowInternal : bool;
   disableFreeList : bool;
@@ -203,6 +204,7 @@ let defaultOptions : cliOptions =
     cacheDir = None;
     readsPath = None;
     notePath = None;
+    profile = None;
     entry = None;
     allowInternal = false;
     disableFreeList = false;
@@ -303,6 +305,7 @@ let buildCompilerOptions (options : cliOptions) :
     disableFunctionTreeShaking = options.disableFunctionTreeShaking;
     enableCoverage = false;
     enableLeakCheck = options.leakCheck;
+    profile = options.profile;
     nativeLayoutProbe = CompilerOptions.NoNativeLayoutProbe;
     warnings = CompilerOptions.defaultWarningSettings;
     dumpANF = options.dumpANF;
@@ -366,6 +369,17 @@ let parseArgs argv =
       else if Text.trim value = "" then Error "--note requires a file"
       else resume rest { options with notePath = Some value }
     in
+    let profile value rest =
+      if Option.is_some options.profile then
+        Error "Profile directory specified multiple times"
+      else if Text.trim value = "" then Error "--profile requires a directory"
+      else
+        let directory =
+          if Filename.is_relative value then Filename.concat (Sys.getcwd ()) value
+          else value
+        in
+        resume rest { options with profile = Some directory }
+    in
     let entry value rest =
       if Option.is_some options.entry then Error "Entry specified multiple times"
       else
@@ -421,6 +435,10 @@ let parseArgs argv =
     | [ "--note" ] -> Error "Missing value for --note"
     | flag :: rest when String.starts_with ~prefix:"--note=" flag ->
         note (String.sub flag 7 (String.length flag - 7)) rest
+    | "--profile" :: value :: rest -> profile value rest
+    | [ "--profile" ] -> Error "Missing value for --profile"
+    | flag :: rest when String.starts_with ~prefix:"--profile=" flag ->
+        profile (String.sub flag 10 (String.length flag - 10)) rest
     | "--reads" :: value :: rest -> reads value rest
     | [ "--reads" ] -> Error "Missing value for --reads"
     | flag :: rest when String.starts_with ~prefix:"--reads=" flag ->
@@ -542,6 +560,7 @@ let validateOptions (options : cliOptions) =
     let* () = only "--entry" (Option.is_none options.entry) in
     let* () = only "--reads" (Option.is_none options.readsPath) in
     let* () = only "--note" (Option.is_none options.notePath) in
+    let* () = only "--profile" (Option.is_none options.profile) in
     let* () = only "-o" (Option.is_none options.outputFile) in
     if options.inputs = [] then
       Error "--check requires at least one package function or value name"
@@ -1387,6 +1406,7 @@ let usageLines =
     "                         (without it, nothing is kept between runs)";
     "  --reads FILE           Append each package server path read to FILE, one per line";
     "  --note FILE            Embed FILE's bytes in the executable: an ELF note";
+    "  --profile DIR          The executable writes a `dark profile` file to DIR (x86-64)";
     "                         (Darklang, type 1) or a Mach-O __TEXT,__darklang section";
     "  --target TARGET        Compile for linux-x86_64 instead of the host";
     "  -o, --output FILE      Output file (default: dark.out)";

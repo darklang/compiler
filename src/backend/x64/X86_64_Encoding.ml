@@ -347,6 +347,9 @@ let encodeInstructionBytes instr =
   | DIV src ->
       let srcEnc, srcExt = regEncoding src in
       concat [| rex true false false srcExt; [| 0xF7; modRM 3 6 srcEnc |] |]
+  | MUL src ->
+      let srcEnc, srcExt = regEncoding src in
+      concat [| rex true false false srcExt; [| 0xF7; modRM 3 4 srcEnc |] |]
   | NEG dest ->
       let destEnc, destExt = regEncoding dest in
       concat [| rex true false false destExt; [| 0xF7; modRM 3 3 destEnc |] |]
@@ -541,6 +544,7 @@ let encodeInstructionBytes instr =
       concat [| [| 0x0F; 0x80 + cc |]; imm32Bytes 0l |]
   | RET -> [| 0xC3 |]
   | SYSCALL -> [| 0x0F; 0x05 |]
+  | RDTSC -> [| 0x0F; 0x31 |]
   | Label _ -> [||]
   | MOVSD_load (dest, baseAddr, offset) ->
       let destEnc, destExt = fregEncoding dest in

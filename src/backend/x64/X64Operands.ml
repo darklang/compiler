@@ -391,10 +391,12 @@ let genOomHandler () =
 
 (*
    Shared non-returning writer for canonical error-string buffers in R8.
+   [first] runs before the message and must preserve R8.
 *)
-let genRuntimeErrorHandler () =
-  [
-    X86_64.Label runtimeErrorHandlerLabel;
+let genRuntimeErrorHandler ?(first = []) () =
+  [ X86_64.Label runtimeErrorHandlerLabel ]
+  @ first
+  @ [
     X86_64.MOV_load (X86_64.RDX, X86_64.R8, 8l);
     X86_64.LEA (X86_64.RSI, X86_64.R8, 16l);
     X86_64.MOV_imm32 (X86_64.RDI, 2l);

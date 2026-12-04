@@ -23,6 +23,27 @@ darkc --entry HASH --package-server URL --cache-dir DIR -q -o OUTPUT [--json]
 - darkc writes the argv and exit wiring itself; Dark sends no source text.
 - `-r` instead of `-o OUTPUT` compiles to a temporary file and runs it.
 
+## Profiling an executable
+
+```bash
+darkc ... -o OUTPUT --profile DIR
+```
+
+The executable writes the file `dark profile` writes for an interpreted run,
+`DIR/<yyyyMMdd-HHmmss>-<pid>.jsonl`, and prints `profile  <path>` on stderr
+when it exits. It has a `run` line (`"build":"compiled"`, `commit` is darkc's),
+then a `slice` line from the start to the first read of stdin, one per read
+(`readLine`, `readKey`, `readAll`), and one from the last read to the exit.
+
+- A fn's `calls`, `ns` (with callees) and allocation count in the slice where
+  it returns, as in the interpreter. The time blocked in `read(0)` is left out.
+- Names are the compiled names, so a specialized generic fn keeps its suffix
+  (`Darklang.Stdlib.List.__map_i64_i64`). Lambdas count in `frames`, without a
+  row of their own. `instructions` is 0.
+- A relative `DIR` is taken from the current directory. x86-64 only.
+- A build without `--profile` is the same build as before; the counting is
+  only compiled in with it.
+
 ## Checking whether package items compile
 
 ```bash

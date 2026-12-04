@@ -61,9 +61,13 @@ let emitCall ctx dest funcId _args =
 (*
    Restore stack frame before jumping (epilogue without RET)
 *)
+(* A profiled fn's call ends before it jumps to the next. *)
+let profileExit ctx = if ctx.profiledFn then X64Profile.exitHook else []
+
 let emitTailCall ctx funcId _args =
   Ok
-    (genEpilogue ctx.stackSize ctx.usedCalleeSaved
+    (profileExit ctx
+    @ genEpilogue ctx.stackSize ctx.usedCalleeSaved
     @ [ X86_64.JMP (functionName ctx funcId) ])
 
 let emitIndirectCall (_ctx : funcCtx) dest func _args =
@@ -80,7 +84,9 @@ let emitIndirectCall (_ctx : funcCtx) dest func _args =
 let emitIndirectTailCall ctx func _args =
   resolveReg func
   |> Result.map (fun funcReg ->
-      genEpilogue ctx.stackSize ctx.usedCalleeSaved @ [ X86_64.JMP_reg funcReg ])
+      profileExit ctx
+      @ genEpilogue ctx.stackSize ctx.usedCalleeSaved
+      @ [ X86_64.JMP_reg funcReg ])
 
 let emitLoadFuncAddr ctx dest funcId =
   resolveReg dest
@@ -106,5 +112,6 @@ let emitClosureCall (_ctx : funcCtx) dest closure _args =
 let emitClosureTailCall ctx closure _args =
   resolveReg closure
   |> Result.map (fun closureReg ->
-      genEpilogue ctx.stackSize ctx.usedCalleeSaved
+      profileExit ctx
+      @ genEpilogue ctx.stackSize ctx.usedCalleeSaved
       @ [ X86_64.JMP_reg closureReg ])

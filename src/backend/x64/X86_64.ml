@@ -104,6 +104,7 @@ type size = Byte | Word | DWord | QWord
    Signed multiply: dest = src * imm
    Signed divide: RDX:RAX / src → RAX=quot, RDX=rem
    Unsigned divide: RDX:RAX / src → RAX=quot, RDX=rem
+   Unsigned multiply: RDX:RAX = RAX * src
    Negate: dest = -dest
    Bitwise NOT: dest = ~dest
    Sign-extend RAX into RDX:RAX (before IDIV)
@@ -129,6 +130,7 @@ type size = Byte | Word | DWord | QWord
    JMP reg (indirect, for tail calls)
    Conditional jump to label
    Linux syscall
+   Read the time-stamp counter into EDX:EAX
    Pseudo-instruction: marks a label position
    Floating-point (SSE2)
    Load double from [base + offset]
@@ -175,6 +177,7 @@ type instr =
   | IMUL_imm of reg * reg * int32
   | IDIV of reg
   | DIV of reg
+  | MUL of reg
   | NEG of reg
   | NOT of reg
   | CQO
@@ -202,6 +205,7 @@ type instr =
   | Jcc of condition * string
   | RET
   | SYSCALL
+  | RDTSC
   | Label of string
   | MOVSD_load of fReg * reg * int32
   | MOVSD_store of reg * int32 * fReg

@@ -666,9 +666,11 @@ let emitUxtb (_ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg) (src : LIR.reg) =
   |> bind (fun d ->
       resolveReg src |> Result.map (fun s -> [ X.MOVZX_byte (d, s) ]))
 
-let emitExit (_ctx : X64CodeGenTypes.funcCtx) =
+let emitExit (ctx : X64CodeGenTypes.funcCtx) =
   (*  RDI should already contain the exit code *)
-  Ok genExitSyscall
+  Ok
+    ((if ctx.X64CodeGenTypes.profile then X64Profile.finishHook () else [])
+    @ genExitSyscall)
 
 let emitStdoutWrite (ctx : X64CodeGenTypes.funcCtx) (value : LIR.operand)
     (appendNewline : bool) =
@@ -1173,7 +1175,9 @@ let emitClosureAlloc (ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg)
                 ]
             | _ -> [])
       in
-      Ok (alloc @ storeRC @ storeFunc @ storeCaptures @ genLeakCounterInc ctx))
+      Ok
+        (alloc @ storeRC @ storeFunc @ storeCaptures @ genLeakCounterInc ctx
+        @ if ctx.profile then X64Profile.allocConstant totalSize else []))
 
 let emitMadd (_ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg)
     (mulLeft : LIR.reg) (mulRight : LIR.reg) (add : LIR.reg) =

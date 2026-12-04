@@ -3,6 +3,10 @@ type funcCtx = {
   stackSize : int;
   usedCalleeSaved : LIR.physReg list;
   enableLeakCheck : bool;
+  (* Built with --profile: count allocations (X64Profile). *)
+  profile : bool;
+  (* This fn's calls are counted, so a tail call ends its call first. *)
+  profiledFn : bool;
   recordRegistry : LIR.recordRegistry;
   sumShapeRegistry : MemoryModel.rcSumShapeRegistry;
   functionNames : string FunctionIdMap.t;

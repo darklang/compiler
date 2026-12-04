@@ -8,8 +8,14 @@ open X64CodeGenTypes
 open X64Blocks
 
 (* Translate a LIR function to x86-64 instructions. *)
-let translateFunction enableLeakCheck recordRegistry sumShapeRegistry
+(* [profileIds] gives each profiled fn's id when the program is built with
+   --profile (X64Profile). *)
+let translateFunction enableLeakCheck profileIds recordRegistry sumShapeRegistry
     functionNames (func : LIR.functionDef) =
+  let profile = Option.is_some profileIds in
+  let profileId =
+    Option.bind profileIds (StringOrder.Map.find_opt func.LIR.name)
+  in
   let epilogueLabel = "_epilogue_" ^ func.LIR.name in
   let prologue = genPrologue func.LIR.stackSize func.LIR.usedCalleeSaved in
   (* Float parameter setup: the register allocator inserts FMov instructions
@@ -22,6 +28,8 @@ let translateFunction enableLeakCheck recordRegistry sumShapeRegistry
         stackSize = func.LIR.stackSize;
         usedCalleeSaved = func.LIR.usedCalleeSaved;
         enableLeakCheck;
+        profile;
+        profiledFn = Option.is_some profileId;
         recordRegistry;
         sumShapeRegistry;
         functionNames;
@@ -50,7 +58,22 @@ let translateFunction enableLeakCheck recordRegistry sumShapeRegistry
   | Error e -> Error e
   | Ok blockInstrs ->
       (* Heap initialization for _start only. *)
-      let heapInit = if func.LIR.name = "_start" then genHeapInit () else [] in
+      let heapInit =
+        if func.LIR.name = "_start" then
+          genHeapInit () @ if profile then X64Profile.startHook () else []
+        else []
+      in
+      let entryHook, exitHook =
+        match profileId with
+        | None -> ([], [])
+        | Some id ->
+            ( (X64Profile.entryHook id
+              @
+              match List.assoc_opt func.LIR.name X64Profile.inputReaders with
+              | Some input -> X64Profile.inputHook input
+              | None -> []),
+              X64Profile.exitHook )
+      in
       let funcLabel = [ X86_64.Label func.LIR.name ] in
       (* Generate leak check report for _start exit. *)
       let leakReport =
@@ -60,11 +83,14 @@ let translateFunction enableLeakCheck recordRegistry sumShapeRegistry
       in
       let epilogue =
         [ X86_64.Label epilogueLabel ]
+        @ exitHook
         @ genEpilogue func.LIR.stackSize func.LIR.usedCalleeSaved
         @
         if func.LIR.name = "_start" then
           (* _start: report leaks then exit(0). *)
-          leakReport @ loadImm64 X86_64.RDI 0L @ genExitSyscall
+          leakReport @ loadImm64 X86_64.RDI 0L
+          @ (if profile then X64Profile.finishHook () else [])
+          @ genExitSyscall
         else [ X86_64.RET ]
       in
       (* The root frame terminates the normal frame-pointer chain. This lets
@@ -75,5 +101,5 @@ let translateFunction enableLeakCheck recordRegistry sumShapeRegistry
         else []
       in
       Ok
-        (funcLabel @ rootFrameInit @ prologue @ heapInit @ blockInstrs
-       @ epilogue)
+        (funcLabel @ rootFrameInit @ prologue @ heapInit @ entryHook
+       @ blockInstrs @ epilogue)
