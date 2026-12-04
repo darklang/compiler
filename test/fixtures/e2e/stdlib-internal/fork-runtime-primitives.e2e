@@ -17,3 +17,5 @@ let big = Stdlib.String.join (Stdlib.List.map (Stdlib.List.range 1L 100000L) (fu
 (match Builtin.runtimeForkStart (fun () -> match Builtin.runtimeForkStart (fun () -> let _ = Builtin.syscallNanosleep 30L 0L in "orphan") with | Ok t -> Stdlib.Int64.toString (__raw_get<Int64> (Builtin.__forkEntry t) 0L) | Error _ -> "0") with | Ok t -> (match Builtin.runtimeForkResult t (-1L) with | Ok (Some text) -> (match Stdlib.Int64.parse text with | Ok pid -> let before = Builtin.__forkRunning pid in let _ = Builtin.syscallNanosleep 0L 300000000L in (pid > 0L, Builtin.__forkRunning pid) | Error _ -> (false, true)) | _ -> (false, true)) | Error _ -> (false, true)) = (true, false) isolated=true disable_leak_check=true
 // The test clock moves only by what sleeps on it.
 (Builtin.runtimeVirtualClock 0L, Builtin.runtimeVirtualClock 5L, Builtin.runtimeVirtualClock (-3L), Builtin.runtimeVirtualClock 0L) = (0L, 5L, 5L, 5L) isolated=true
+// The test count moves only by what is added to it.
+(Builtin.runtimeTestCounter 0L, Builtin.runtimeTestCounter 1L, Builtin.runtimeTestCounter (-3L), Builtin.runtimeTestCounter 1L) = (0L, 1L, 1L, 2L) isolated=true
