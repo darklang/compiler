@@ -48,8 +48,9 @@ Stdlib.Int32.mod 0l 15l = 0l
 Stdlib.Int32.mod -1l 2l = 1l
 Stdlib.Int32.mod -754l 53l = 41l
 Stdlib.Int32.mod 222222222l 3l = 0l
-Stdlib.Int32.mod 5l 0l = error="Cannot evaluate modulus against 0"
-Stdlib.Int32.mod 5l -5l = error="Cannot evaluate modulus against a negative number"
+Stdlib.Int32.mod 5l 0l = error="Cannot take the remainder of a division by 0"
+Stdlib.Int32.mod 5l -3l = -1l
+Stdlib.Int32.mod -5l -3l = -2l
 Stdlib.Int32.power 2l 3l = 8l
 Stdlib.Int32.power 0l 1l = 0l
 Stdlib.Int32.power 1l 0l = 1l

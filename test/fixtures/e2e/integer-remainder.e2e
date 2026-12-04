@@ -1,0 +1,182 @@
+// `%` is the remainder that goes with `/`: it has the dividend's sign and raises only on 0.
+// `mod` is floored: the result has the divisor's sign. `checkedMod` returns an Error on 0.
+
+// Int8
+-7y % 3y = -1y
+7y % -3y = 1y
+-7y % -3y = -1y
+6y % -3y = 0y
+7y % 0y = error="Cannot take the remainder of a division by 0"
+-128y % -1y = 0y
+Stdlib.List.map [-7y, 7y, (-128y)] (fun v -> v % (-3y)) = [-1y, 1y, -2y]
+Stdlib.List.map [-5y, 5y] (fun v -> v % 4y) = [-1y, 1y]
+Stdlib.List.map [-1y, 1y] (fun d -> (-128y) % d) = [0y, 0y]
+Stdlib.List.map [0y] (fun d -> 7y % d) = error="Cannot take the remainder of a division by 0"
+Stdlib.Int8.mod (-7y) 3y = 2y
+Stdlib.Int8.mod 7y (-3y) = -2y
+Stdlib.Int8.mod (-7y) (-3y) = -1y
+Stdlib.Int8.mod (-6y) 3y = 0y
+Stdlib.Int8.mod (-128y) (-1y) = 0y
+Stdlib.Int8.mod 7y 0y = error="Cannot take the remainder of a division by 0"
+Stdlib.Int8.checkedMod (-7y) 3y = Ok 2y
+Stdlib.Int8.checkedMod 7y 0y = Error Stdlib.Math.ModulusError.ZeroModulus
+
+// Int16
+-7s16 % 3s16 = -1s16
+7s16 % -3s16 = 1s16
+-7s16 % -3s16 = -1s16
+6s16 % -3s16 = 0s16
+7s16 % 0s16 = error="Cannot take the remainder of a division by 0"
+(-32767s16 - 1s16) % -1s16 = 0s16
+Stdlib.List.map [-7s16, 7s16, (-32767s16 - 1s16)] (fun v -> v % (-3s16)) = [-1s16, 1s16, -2s16]
+Stdlib.List.map [-5s16, 5s16] (fun v -> v % 4s16) = [-1s16, 1s16]
+Stdlib.List.map [-1s16, 1s16] (fun d -> (-32767s16 - 1s16) % d) = [0s16, 0s16]
+Stdlib.List.map [0s16] (fun d -> 7s16 % d) = error="Cannot take the remainder of a division by 0"
+Stdlib.Int16.mod (-7s16) 3s16 = 2s16
+Stdlib.Int16.mod 7s16 (-3s16) = -2s16
+Stdlib.Int16.mod (-7s16) (-3s16) = -1s16
+Stdlib.Int16.mod (-6s16) 3s16 = 0s16
+Stdlib.Int16.mod (-32767s16 - 1s16) (-1s16) = 0s16
+Stdlib.Int16.mod 7s16 0s16 = error="Cannot take the remainder of a division by 0"
+Stdlib.Int16.checkedMod (-7s16) 3s16 = Ok 2s16
+Stdlib.Int16.checkedMod 7s16 0s16 = Error Stdlib.Math.ModulusError.ZeroModulus
+
+// Int32
+-7l % 3l = -1l
+7l % -3l = 1l
+-7l % -3l = -1l
+6l % -3l = 0l
+7l % 0l = error="Cannot take the remainder of a division by 0"
+(-2147483647l - 1l) % -1l = 0l
+Stdlib.List.map [-7l, 7l, (-2147483647l - 1l)] (fun v -> v % (-3l)) = [-1l, 1l, -2l]
+Stdlib.List.map [-5l, 5l] (fun v -> v % 4l) = [-1l, 1l]
+Stdlib.List.map [-1l, 1l] (fun d -> (-2147483647l - 1l) % d) = [0l, 0l]
+Stdlib.List.map [0l] (fun d -> 7l % d) = error="Cannot take the remainder of a division by 0"
+Stdlib.Int32.mod (-7l) 3l = 2l
+Stdlib.Int32.mod 7l (-3l) = -2l
+Stdlib.Int32.mod (-7l) (-3l) = -1l
+Stdlib.Int32.mod (-6l) 3l = 0l
+Stdlib.Int32.mod (-2147483647l - 1l) (-1l) = 0l
+Stdlib.Int32.mod 7l 0l = error="Cannot take the remainder of a division by 0"
+Stdlib.Int32.checkedMod (-7l) 3l = Ok 2l
+Stdlib.Int32.checkedMod 7l 0l = Error Stdlib.Math.ModulusError.ZeroModulus
+
+// Int64
+-7L % 3L = -1L
+7L % -3L = 1L
+-7L % -3L = -1L
+6L % -3L = 0L
+7L % 0L = error="Cannot take the remainder of a division by 0"
+-9223372036854775808L % -1L = 0L
+Stdlib.List.map [-7L, 7L, (-9223372036854775808L)] (fun v -> v % (-3L)) = [-1L, 1L, -2L]
+Stdlib.List.map [-5L, 5L] (fun v -> v % 4L) = [-1L, 1L]
+Stdlib.List.map [-1L, 1L] (fun d -> (-9223372036854775808L) % d) = [0L, 0L]
+Stdlib.List.map [0L] (fun d -> 7L % d) = error="Cannot take the remainder of a division by 0"
+Stdlib.Int64.mod (-7L) 3L = 2L
+Stdlib.Int64.mod 7L (-3L) = -2L
+Stdlib.Int64.mod (-7L) (-3L) = -1L
+Stdlib.Int64.mod (-6L) 3L = 0L
+Stdlib.Int64.mod (-9223372036854775808L) (-1L) = 0L
+Stdlib.Int64.mod 7L 0L = error="Cannot take the remainder of a division by 0"
+Stdlib.Int64.checkedMod (-7L) 3L = Ok 2L
+Stdlib.Int64.checkedMod 7L 0L = Error Stdlib.Math.ModulusError.ZeroModulus
+
+// Int128
+-7Q % 3Q = -1Q
+7Q % -3Q = 1Q
+-7Q % -3Q = -1Q
+6Q % -3Q = 0Q
+7Q % 0Q = error="Cannot take the remainder of a division by 0"
+-170141183460469231731687303715884105728Q % -1Q = 0Q
+Stdlib.List.map [-7Q, 7Q, (-170141183460469231731687303715884105728Q)] (fun v -> v % (-3Q)) = [-1Q, 1Q, -2Q]
+Stdlib.List.map [-5Q, 5Q] (fun v -> v % 4Q) = [-1Q, 1Q]
+Stdlib.List.map [-1Q, 1Q] (fun d -> (-170141183460469231731687303715884105728Q) % d) = [0Q, 0Q]
+Stdlib.List.map [0Q] (fun d -> 7Q % d) = error="Cannot take the remainder of a division by 0"
+Stdlib.Int128.mod (-7Q) 3Q = 2Q
+Stdlib.Int128.mod 7Q (-3Q) = -2Q
+Stdlib.Int128.mod (-7Q) (-3Q) = -1Q
+Stdlib.Int128.mod (-6Q) 3Q = 0Q
+Stdlib.Int128.mod (-170141183460469231731687303715884105728Q) (-1Q) = 0Q
+Stdlib.Int128.mod 7Q 0Q = error="Cannot take the remainder of a division by 0"
+Stdlib.Int128.checkedMod (-7Q) 3Q = Ok 2Q
+Stdlib.Int128.checkedMod 7Q 0Q = Error Stdlib.Math.ModulusError.ZeroModulus
+
+// UInt8
+7uy % 3uy = 1uy
+255uy % 16uy = 15uy
+7uy % 0uy = error="Cannot take the remainder of a division by 0"
+Stdlib.List.map [7uy, 255uy] (fun v -> v % 16uy) = [7uy, 15uy]
+Stdlib.List.map [0uy] (fun d -> 7uy % d) = error="Cannot take the remainder of a division by 0"
+Stdlib.UInt8.mod 255uy 7uy = 3uy
+Stdlib.UInt8.mod 7uy 0uy = error="Cannot take the remainder of a division by 0"
+Stdlib.UInt8.checkedMod 255uy 7uy = Ok 3uy
+Stdlib.UInt8.checkedMod 7uy 0uy = Error Stdlib.Math.ModulusError.ZeroModulus
+
+// UInt16
+7us % 3us = 1us
+255us % 16us = 15us
+7us % 0us = error="Cannot take the remainder of a division by 0"
+Stdlib.List.map [7us, 255us] (fun v -> v % 16us) = [7us, 15us]
+Stdlib.List.map [0us] (fun d -> 7us % d) = error="Cannot take the remainder of a division by 0"
+Stdlib.UInt16.mod 255us 7us = 3us
+Stdlib.UInt16.mod 7us 0us = error="Cannot take the remainder of a division by 0"
+Stdlib.UInt16.checkedMod 255us 7us = Ok 3us
+Stdlib.UInt16.checkedMod 7us 0us = Error Stdlib.Math.ModulusError.ZeroModulus
+
+// UInt32
+7ul % 3ul = 1ul
+255ul % 16ul = 15ul
+7ul % 0ul = error="Cannot take the remainder of a division by 0"
+Stdlib.List.map [7ul, 255ul] (fun v -> v % 16ul) = [7ul, 15ul]
+Stdlib.List.map [0ul] (fun d -> 7ul % d) = error="Cannot take the remainder of a division by 0"
+Stdlib.UInt32.mod 255ul 7ul = 3ul
+Stdlib.UInt32.mod 7ul 0ul = error="Cannot take the remainder of a division by 0"
+Stdlib.UInt32.checkedMod 255ul 7ul = Ok 3ul
+Stdlib.UInt32.checkedMod 7ul 0ul = Error Stdlib.Math.ModulusError.ZeroModulus
+
+// UInt64
+7UL % 3UL = 1UL
+255UL % 16UL = 15UL
+7UL % 0UL = error="Cannot take the remainder of a division by 0"
+Stdlib.List.map [7UL, 255UL] (fun v -> v % 16UL) = [7UL, 15UL]
+Stdlib.List.map [0UL] (fun d -> 7UL % d) = error="Cannot take the remainder of a division by 0"
+Stdlib.UInt64.mod 255UL 7UL = 3UL
+Stdlib.UInt64.mod 7UL 0UL = error="Cannot take the remainder of a division by 0"
+Stdlib.UInt64.checkedMod 255UL 7UL = Ok 3UL
+Stdlib.UInt64.checkedMod 7UL 0UL = Error Stdlib.Math.ModulusError.ZeroModulus
+
+// UInt128
+7Z % 3Z = 1Z
+255Z % 16Z = 15Z
+7Z % 0Z = error="Cannot take the remainder of a division by 0"
+Stdlib.List.map [7Z, 255Z] (fun v -> v % 16Z) = [7Z, 15Z]
+Stdlib.List.map [0Z] (fun d -> 7Z % d) = error="Cannot take the remainder of a division by 0"
+Stdlib.UInt128.mod 255Z 7Z = 3Z
+Stdlib.UInt128.mod 7Z 0Z = error="Cannot take the remainder of a division by 0"
+Stdlib.UInt128.checkedMod 255Z 7Z = Ok 3Z
+Stdlib.UInt128.checkedMod 7Z 0Z = Error Stdlib.Math.ModulusError.ZeroModulus
+
+// BigInt
+-7z % 3z = -1z
+7z % -3z = 1z
+-7z % -3z = -1z
+7z % 0z = error="Cannot take the remainder of a division by 0"
+(-(2z ** 100z)) % 7z = -2z
+Stdlib.BigInt.mod (-7z) 3z = 2z
+Stdlib.BigInt.mod 7z (-3z) = -2z
+Stdlib.BigInt.mod (-(2z ** 100z)) 7z = 5z
+Stdlib.BigInt.mod 7z 0z = error="Cannot take the remainder of a division by 0"
+Stdlib.BigInt.checkedMod (-7z) 3z = Ok 2z
+Stdlib.BigInt.checkedMod 7z 0z = Error Stdlib.Math.ModulusError.ZeroModulus
+
+// Decimal
+-7dec % 3dec = -1dec
+7dec % -3dec = 1dec
+-0.5dec % 2dec = -0.5dec
+1dec % 0dec = error="Cannot take the remainder of a division by 0"
+Stdlib.Decimal.mod (-7dec) 3dec = 2dec
+Stdlib.Decimal.mod 7dec (-3dec) = -2dec
+Stdlib.Decimal.mod (-0.5dec) 2dec = 1.5dec
+Stdlib.Decimal.mod 1dec 0dec = error="Cannot take the remainder of a division by 0"
+Stdlib.Decimal.checkedMod (-0.5dec) 2dec = Ok 1.5dec
+Stdlib.Decimal.checkedMod 1dec 0dec = Error Stdlib.Math.ModulusError.ZeroModulus

@@ -410,7 +410,7 @@ let toString(value: Float): String =
 let __powInteger(base: Float, exponent: Int64, result: Float): Float =
     if exponent == 0 then result
     else
-        let nextResult = if exponent % 2 == 1 then result * base else result in
+        let nextResult = if Stdlib.Int64.bitwiseAnd(exponent, 1) == 1 then result * base else result in
         Stdlib.Float64.__powInteger(base * base, exponent / 2, nextResult)
 
 let __logSeries(z: Float, zSquared: Float, denominator: Int64, remaining: Int64, term: Float, total: Float): Float =

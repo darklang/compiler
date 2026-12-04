@@ -79,16 +79,18 @@ Stdlib.Int64.mod -1L 2L = 1L
 Stdlib.Int64.mod -754L 53L = 41L
 Stdlib.Int64.mod 9999999999998L 3L = 2L
 
-Stdlib.Int64.mod 5L 0L = error="Cannot evaluate modulus against 0"
-Stdlib.Int64.mod 5L -5L = error="Cannot evaluate modulus against a negative number"
+Stdlib.Int64.mod 5L 0L = error="Cannot take the remainder of a division by 0"
+Stdlib.Int64.mod 5L -3L = -1L
+Stdlib.Int64.mod -5L -3L = -2L
 Stdlib.List.map (Stdlib.List.range -5L 5L) (fun v ->
  Stdlib.Int64.mod (v) 4L) = [ 3L, 0L, 1L, 2L, 3L, 0L, 1L, 2L, 3L, 0L, 1L ]
 
 15L % 5L = 0L
-5L % 0L = error="Cannot evaluate modulus against 0"
-5L % -5L = error="Cannot evaluate modulus against a negative number"
+5L % 0L = error="Cannot take the remainder of a division by 0"
+7L % -5L = 2L
+-7L % 5L = -2L
 Stdlib.List.map (Stdlib.List.range -5L 5L) (fun v -> (v) % 4L) =
-  [ 3L, 0L, 1L, 2L, 3L, 0L, 1L, 2L, 3L, 0L, 1L ]
+  [ -1L, 0L, -3L, -2L, -1L, 0L, 1L, 2L, 3L, 0L, 1L ]
 
 Stdlib.Int64.power 8L 5L = 32768L
 Stdlib.Int64.power 0L 1L = 0L

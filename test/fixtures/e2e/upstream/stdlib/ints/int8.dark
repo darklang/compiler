@@ -123,8 +123,9 @@ Stdlib.Int8.mod 0y 15y = 0y
 Stdlib.Int8.mod -1y 2y = 1y
 Stdlib.Int8.mod -128y 53y = 31y
 Stdlib.Int8.mod 127y 3y = 1y
-Stdlib.Int8.mod 5y 0y = error="Cannot evaluate modulus against 0"
-Stdlib.Int8.mod 5y -5y = error="Cannot evaluate modulus against a negative number"
+Stdlib.Int8.mod 5y 0y = error="Cannot take the remainder of a division by 0"
+Stdlib.Int8.mod 5y -3y = -1y
+Stdlib.Int8.mod -5y -3y = -2y
 (Stdlib.List.range 1L 5L)
 |> Stdlib.List.map (fun x -> Stdlib.Int8.random 1y 2y)
 |> Stdlib.List.map (fun x ->

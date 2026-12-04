@@ -218,11 +218,7 @@ let inferRecordTypeParamsFromFields fields =
        (fun (field : M.recordField) -> collectTypeVars field.M.typ)
        fields)
 
-type integerErrorLabels = {
-  divideByZero : L.label;
-  moduloByZero : L.label;
-  moduloNegativeDivisor : L.label;
-}
+type integerErrorLabels = { divideByZero : L.label; moduloByZero : L.label }
 
 type tempState = { nextRegId : int; nextFRegId : int }
 
@@ -397,10 +393,6 @@ let truncateForType reg = function
   | AST.TUInt32 -> [ L.Uxtw (reg, reg) ]
   | _ -> []
 
-let shouldCheckNegativeDivisor = function
-  | AST.TInt8 | AST.TInt16 | AST.TInt32 | AST.TInt64 -> true
-  | _ -> false
-
 let isUnsignedIntegerType = function
   | AST.TUInt8 | AST.TUInt16 | AST.TUInt32 | AST.TUInt64 -> true
   | _ -> false
@@ -456,33 +448,19 @@ let comparisonCondition typ op =
   | _ -> Crash.crash ("comparisonCondition: non-comparison op " ^ binOpName op)
 
 (*
-   The modulus contract has already established a positive
-   divisor. Convert the truncating hardware remainder to a
-   Euclidean one by adding divisor & signMask(remainder). The
-   quotient register is dead after MSUB, so reuse it as scratch.
+   The truncating remainder, a - (a / b) * b, with the sign of a. Sdiv
+   wraps MIN / -1 to MIN, so MIN % -1 is 0.
 *)
 let buildIntegerModuloParts dest left right typ state =
   let* leftInstrs, leftReg, afterLeft = ensureInRegister left state in
   let* rightInstrs, rightReg, afterRight = ensureInRegister right afterLeft in
   let quotReg, afterQuot = freshTempReg afterRight in
   let trunc = truncateForType dest typ in
-  let modulo =
-    if isUnsignedIntegerType typ then
-      [
-        L.Udiv (quotReg, leftReg, rightReg);
-        L.Msub (dest, quotReg, rightReg, leftReg);
-      ]
-      @ trunc
-    else
-      [
-        L.Sdiv (quotReg, leftReg, rightReg);
-        L.Msub (dest, quotReg, rightReg, leftReg);
-        L.Asr_imm (quotReg, dest, 63);
-        L.And (quotReg, rightReg, quotReg);
-        L.Add (dest, dest, L.Reg quotReg);
-      ]
-      @ trunc
+  let divide =
+    if isUnsignedIntegerType typ then L.Udiv (quotReg, leftReg, rightReg)
+    else L.Sdiv (quotReg, leftReg, rightReg)
   in
+  let modulo = [ divide; L.Msub (dest, quotReg, rightReg, leftReg) ] @ trunc in
   Ok (leftInstrs @ rightInstrs, rightReg, modulo, afterQuot)
 
 let buildFloatArgMoves args destRegs state =
@@ -1726,11 +1704,7 @@ let integerErrorBlock label message : L.basicBlock =
    A statically non-zero divisor needs no runtime guard. Besides
    removing a redundant branch, this preserves the constant as a
    loop invariant for later optimization passes.
-   Constant divisors that satisfy the public modulus contract do
-   not need a runtime guard.
-   The hot path uses one comparison and branch. Only
-   the cold invalid path distinguishes the canonical
-   zero and negative-divisor error messages.
+   The hot path uses one comparison and branch.
    RuntimeError exits the process. Lowering unreachable
    instructions can otherwise reject a dead print whose
    placeholder operand has no printable representation.
@@ -1779,9 +1753,7 @@ let selectBlocksWithModuloChecks arch (_functionName : string)
             loop rest (addInt counter 1) nextLabel (List.rev divInstrs)
               (checkBlock :: blocksRev) next
         | M.BinOp (_, M.Mod, _, M.Int64Const divisor, typ)
-          when typ <> AST.TFloat64
-               && ((isUnsignedIntegerType typ && divisor <> 0L)
-                  || (shouldCheckNegativeDivisor typ && divisor > 0L)) ->
+          when typ <> AST.TFloat64 && divisor <> 0L ->
             let* lirInstrs, next =
               selectInstr arch instr variants records ctx floatRegs currentState
             in
@@ -1799,10 +1771,6 @@ let selectBlocksWithModuloChecks arch (_functionName : string)
             let nextLabel =
               L.Label (baseLabel ^ "_mod_cont_" ^ string_of_int counter)
             in
-            let negative = shouldCheckNegativeDivisor typ in
-            let invalidLabel =
-              L.Label (baseLabel ^ "_mod_invalid_" ^ string_of_int counter)
-            in
             let zeroCheck : L.basicBlock =
               {
                 L.label = currentLabel;
@@ -1810,28 +1778,11 @@ let selectBlocksWithModuloChecks arch (_functionName : string)
                   List.rev currentInstrsRev @ loads
                   @ [ L.Cmp (rightReg, L.Imm 0L) ];
                 terminator =
-                  (if negative then L.CondBranch (L.LE, invalidLabel, nextLabel)
-                   else L.CondBranch (L.EQ, errorLabels.moduloByZero, nextLabel));
+                  L.CondBranch (L.EQ, errorLabels.moduloByZero, nextLabel);
               }
             in
-            let checks =
-              if negative then
-                let invalidCheck : L.basicBlock =
-                  {
-                    L.label = invalidLabel;
-                    instrs = [ L.Cmp (rightReg, L.Imm 0L) ];
-                    terminator =
-                      L.CondBranch
-                        ( L.EQ,
-                          errorLabels.moduloByZero,
-                          errorLabels.moduloNegativeDivisor );
-                  }
-                in
-                invalidCheck :: zeroCheck :: blocksRev
-              else zeroCheck :: blocksRev
-            in
-            loop rest (addInt counter 1) nextLabel (List.rev modInstrs) checks
-              next
+            loop rest (addInt counter 1) nextLabel (List.rev modInstrs)
+              (zeroCheck :: blocksRev) next
         | _ -> (
             let* lirInstrs, next =
               selectInstr arch instr variants records ctx floatRegs currentState
@@ -1911,9 +1862,8 @@ let selectCFG arch functionName (cfg : M.cfg) variants records ctx returnType
       let errors =
         [
           (errorLabels.divideByZero, "Cannot divide by 0");
-          (errorLabels.moduloByZero, "Cannot evaluate modulus against 0");
-          ( errorLabels.moduloNegativeDivisor,
-            "Cannot evaluate modulus against a negative number" );
+          ( errorLabels.moduloByZero,
+            "Cannot take the remainder of a division by 0" );
         ]
       in
       let blocks =
@@ -2097,8 +2047,6 @@ let convertFunctionsForWithTrace phaseRecorder arch functions variants records
       {
         divideByZero = L.Label ("__divide_by_zero_error_" ^ func.M.name);
         moduloByZero = L.Label ("__modulo_by_zero_error_" ^ func.M.name);
-        moduloNegativeDivisor =
-          L.Label ("__modulo_negative_divisor_error_" ^ func.M.name);
       }
     in
     let tempState = initTempState func in

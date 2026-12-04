@@ -20,6 +20,7 @@ let absoluteValue(value: Int): Int =
 let remainder(value: Int, divisor: Int): Stdlib.Result.Result<Int, String> =
     Stdlib.Int.__remainder(value, divisor)
 
+let modulo(a: Int, b: Int): Int = Stdlib.Int.__modulo(a, b)
 let mod(value: Int, modulus: Int): Int = Stdlib.Int.__mod(value, modulus)
 let power(base: Int, exponent: Int): Int = Stdlib.Int.__power(base, exponent)
 let lessThan(a: Int, b: Int): Bool = Stdlib.Int.__lessThan(a, b)
@@ -90,7 +91,7 @@ impl Stdlib.Divide for Int =
   let divide = Stdlib.Int.divide
 
 impl Stdlib.Modulo for Int =
-  let modulo = Stdlib.Int.mod
+  let modulo = Stdlib.Int.modulo
 
 impl Stdlib.Power for Int =
   let power = Stdlib.Int.power

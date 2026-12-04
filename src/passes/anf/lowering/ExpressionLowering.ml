@@ -486,11 +486,11 @@ let lowerExpression (toANFCore : LoweringCallbacks.expressionLowerer)
               concat (A.Return result)
           in
           Ok (sequence setups body, gen))
-  | C.BinOp (op, left, right) when Option.is_some (O.shortCircuit op left right)
+  | C.BinOp (op, left, right) when Option.is_some (O.rewriteBinOp op left right)
     -> (
-      match O.shortCircuit op left right with
-      | Some conditional -> anf conditional gen
-      | None -> Crash.crash "Short-circuit operator lost its conditional")
+      match O.rewriteBinOp op left right with
+      | Some rewritten -> anf rewritten gen
+      | None -> Crash.crash "Rewritten operator lost its rewrite")
   | C.BinOp (op, left, right) ->
       let* leftSetup, leftAtom, gen = bound left gen in
       let* rightSetup, rightAtom, gen = bound right gen in

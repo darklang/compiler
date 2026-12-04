@@ -25,10 +25,15 @@ let max(a: Int8, b: Int8): Int8 = if a > b then a else b
 
 let min(a: Int8, b: Int8): Int8 = if a < b then a else b
 
+let modulo(a: Int8, b: Int8): Int8 = a % b
+
+// floored: the result has b's sign
 let mod(a: Int8, b: Int8): Int8 =
-    if b == 0s8 then Builtin.crash("Cannot evaluate modulus against 0")
-    else if b < 0s8 then Builtin.crash("Cannot evaluate modulus against a negative number")
-    else a % b
+    let r = a % b in
+    if r != 0s8 && (r < 0s8) != (b < 0s8) then r + b else r
+
+let checkedMod(a: Int8, b: Int8): Stdlib.Result.Result<Int8, Stdlib.Math.ModulusError> =
+    if b == 0s8 then Error(Stdlib.Math.ModulusError.ZeroModulus) else Ok(Stdlib.Int8.mod(a, b))
 
 let remainder(a: Int8, b: Int8): Stdlib.Result.Result<Int8, String> =
     if b == 0s8 then Error("Cannot divide by 0")
@@ -143,7 +148,7 @@ impl Stdlib.Divide for Int8 =
   let divide = Stdlib.Int8.divide
 
 impl Stdlib.Modulo for Int8 =
-  let modulo = Stdlib.Int8.mod
+  let modulo = Stdlib.Int8.modulo
 
 impl Stdlib.Power for Int8 =
   let power = Stdlib.Int8.power

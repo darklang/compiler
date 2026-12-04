@@ -819,7 +819,7 @@ let pluralize(word: String): String =
     $"{word}s"
 
 let toOrdinal(n: Int): String =
-  // `%` is Euclidean here (-1 % 10 = 9), so drop the sign first
+  // `%` keeps n's sign, so drop it first
   let lastTwoDigits = (Stdlib.abs(n)) % 100z
 
   let suffix =

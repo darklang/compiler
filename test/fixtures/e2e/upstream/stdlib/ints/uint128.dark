@@ -68,7 +68,7 @@ Stdlib.UInt128.mod 15Z 6Z = 3Z
 Stdlib.UInt128.mod 0Z 15Z = 0Z
 Stdlib.UInt128.mod 127Z 3Z = 1Z
 
-Stdlib.UInt128.mod 5Z 0Z = error="Cannot evaluate modulus against 0"
+Stdlib.UInt128.mod 5Z 0Z = error="Cannot take the remainder of a division by 0"
 // parses OK
 Stdlib.UInt128.parse "0" = Stdlib.Result.Result.Ok(0Z)
 Stdlib.UInt128.parse "1" = Stdlib.Result.Result.Ok(1Z)

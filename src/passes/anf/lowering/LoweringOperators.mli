@@ -7,7 +7,7 @@ val normalizedConcat :
   ANF.varGen ->
   (ANF.tempId * ANF.cExpr) list * ANF.atom * ANF.varGen
 
-val shortCircuit :
+val rewriteBinOp :
   AST.binOp -> CheckedAST.expr -> CheckedAST.expr -> CheckedAST.expr option
 
 val integerFunctionForBinOp :

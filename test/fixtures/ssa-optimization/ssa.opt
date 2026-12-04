@@ -2,7 +2,7 @@
 # transformation's useful result, including a dominated use in another block.
 
 ---NAME---
-power loop modulo two becomes a mask
+signed modulo two stays a remainder
 ---OPTIMIZE-SSA---
 ---NO-INLINE---
 ---FUNCTION---
@@ -10,8 +10,8 @@ powerParity(t0:Int64) -> Int64
 let t1:Int64 = mod(t0,2)
 return t1
 ---EXPECT---
-ops mod = 0
-ops bitand = 1
+ops mod = 1
+ops bitand = 0
 
 ---NAME---
 tree tag load is shared with dominated branch

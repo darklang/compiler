@@ -99,13 +99,15 @@ Stdlib.Int.mod 0z 15z = 0z
 Stdlib.Int.mod -1z 2z = 1z
 Stdlib.Int.mod -754z 53z = 41z
 Stdlib.Int.mod (2z ** 100z) 7z = 2z
-Stdlib.Int.mod 5z 0z = error="Cannot evaluate modulus against 0"
-Stdlib.Int.mod 5z -5z = error="Cannot evaluate modulus against a negative number"
+Stdlib.Int.mod 5z 0z = error="Cannot take the remainder of a division by 0"
+Stdlib.Int.mod 5z -3z = -1z
+Stdlib.Int.mod -5z -3z = -2z
 
-// the % operator dispatches to mod
+// the % operator is the remainder with the dividend's sign
 15z % 5z = 0z
-5z % 0z = error="Cannot evaluate modulus against 0"
-5z % -5z = error="Cannot evaluate modulus against a negative number"
+5z % 0z = error="Cannot take the remainder of a division by 0"
+7z % -5z = 2z
+-7z % 5z = -2z
 
 // --- shiftLeft / shiftRight: count must fit Int32, else OutOfRange ---
 Stdlib.Int.shiftLeft 1z 4z = 16z

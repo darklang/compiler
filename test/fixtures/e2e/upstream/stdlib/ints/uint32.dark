@@ -89,7 +89,7 @@ Stdlib.UInt32.mod 1ul 2ul = 1ul
 Stdlib.UInt32.mod 32768ul 53ul = 14ul
 Stdlib.UInt32.mod 4294967295ul 3ul = 0ul
 
-Stdlib.UInt32.mod 5ul 0ul = error="Cannot evaluate modulus against 0"
+Stdlib.UInt32.mod 5ul 0ul = error="Cannot take the remainder of a division by 0"
 (Stdlib.List.range 1L 5L)
 |> Stdlib.List.map (fun x -> Stdlib.UInt32.random 1ul 2ul)
 |> Stdlib.List.map (fun x ->

@@ -95,14 +95,27 @@ let rec evaluatesSafely (expr : CheckedAST.expr) =
       evaluatesSafely left && evaluatesSafely right
   | _ -> false
 
+let isPowerOfTwo n = n > 0L && Int64.logand n (Int64.sub n 1L) = 0L
+
 (* `a && b` evaluates `b` only when `a` is true, and `a || b` only when `a`
-   is false: `false && 1 / 0 == 1` is false, not a division error. *)
-let shortCircuit op left right =
-  match op with
-  | AST.And when not (evaluatesSafely right) ->
+   is false: `false && 1 / 0 == 1` is false, not a division error.
+   `x % 2^k == 0` is a mask test whatever x's sign: the remainder keeps x's
+   sign, so a mask can't compute it, but it is zero exactly when the mask is. *)
+let rewriteBinOp op left right =
+  match (op, left, right) with
+  | AST.And, _, _ when not (evaluatesSafely right) ->
       Some (CheckedAST.If (left, right, CheckedAST.BoolLiteral false))
-  | AST.Or when not (evaluatesSafely right) ->
+  | AST.Or, _, _ when not (evaluatesSafely right) ->
       Some (CheckedAST.If (left, CheckedAST.BoolLiteral true, right))
+  | ( (AST.Eq | AST.Neq),
+      CheckedAST.BinOp (AST.Mod, x, CheckedAST.Int64Literal n),
+      CheckedAST.Int64Literal 0L )
+    when isPowerOfTwo n ->
+      let mask =
+        CheckedAST.BinOp
+          (AST.BitAnd, x, CheckedAST.Int64Literal (Int64.sub n 1L))
+      in
+      Some (CheckedAST.BinOp (op, mask, right))
   | _ -> None
 
 (*
@@ -161,7 +174,7 @@ let integerFunctionForBinOp resolve typ op =
     | AST.Sub -> Some "subtract"
     | AST.Mul -> Some "multiply"
     | AST.Div -> Some "divide"
-    | AST.Mod -> Some "mod"
+    | AST.Mod -> Some "modulo"
     | AST.Pow -> Some "power"
     | AST.Shl -> Some "shiftLeft"
     | AST.Shr -> Some "shiftRight"

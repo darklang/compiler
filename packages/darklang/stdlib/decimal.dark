@@ -110,24 +110,32 @@ let divide(a: Decimal, b: Decimal): Decimal =
     if ub == Stdlib.Decimal.__zero() then Builtin.crash("Cannot divide by 0")
     else Stdlib.Decimal.__divideFrom(ua, sa, ub, sb, if sa > sb then sa - sb else 0)
 
-// `a % b` wrapped so that 0 <= result < b, as the interpreter's Modulo for Decimal.
-let modulo(a: Decimal, b: Decimal): Decimal =
+// `a % b`, the remainder with a's sign, as the interpreter's Modulo for Decimal.
+let modulo(a: Decimal, b: Decimal): Decimal = Stdlib.Decimal.__remainder(a, b, false)
+
+// floored: the result has b's sign
+let mod(a: Decimal, b: Decimal): Decimal = Stdlib.Decimal.__remainder(a, b, true)
+
+let checkedMod(a: Decimal, b: Decimal): Stdlib.Result.Result<Decimal, Stdlib.Math.ModulusError> =
     let (ub, _) = Stdlib.Decimal.toParts(b) in
-    if ub == Stdlib.Decimal.__zero() then Builtin.crash("Cannot evaluate modulus against 0")
-    else if Stdlib.Int.lessThan(ub, Stdlib.Decimal.__zero()) then
-        Builtin.crash("Cannot evaluate modulus against a negative number")
+    if ub == Stdlib.Decimal.__zero() then Error(Stdlib.Math.ModulusError.ZeroModulus) else Ok(Stdlib.Decimal.mod(a, b))
+
+let __remainder(a: Decimal, b: Decimal, floored: Bool): Decimal =
+    let (ub, _) = Stdlib.Decimal.toParts(b) in
+    if ub == Stdlib.Decimal.__zero() then Builtin.crash("Cannot take the remainder of a division by 0")
     else
         let scale = Stdlib.Decimal.__commonScale(a, b) in
         let x = Stdlib.Decimal.__scaledTo(a, scale) in
         let y = Stdlib.Decimal.__scaledTo(b, scale) in
-        // .NET's remainder takes the dividend's sign; then wrap a negative one.
         let truncated =
             match Stdlib.Int.remainder(Stdlib.Int.absoluteValue(x), y) with
             | Ok(r) -> r
             | Error(message) -> Builtin.crash(message) in
         let remainder = if Stdlib.Int.lessThan(x, Stdlib.Decimal.__zero()) then Stdlib.Int.negate(truncated) else truncated in
-        let wrapped = if Stdlib.Int.lessThan(remainder, Stdlib.Decimal.__zero()) then Stdlib.Int.add(y, remainder) else remainder in
-        DECIMAL(wrapped, scale)
+        let wraps =
+            floored && remainder != Stdlib.Decimal.__zero()
+            && Stdlib.Int.lessThan(remainder, Stdlib.Decimal.__zero()) != Stdlib.Int.lessThan(y, Stdlib.Decimal.__zero()) in
+        DECIMAL(if wraps then Stdlib.Int.add(y, remainder) else remainder, scale)
 
 let negate(a: Decimal): Decimal =
     let (u, s) = Stdlib.Decimal.toParts(a) in

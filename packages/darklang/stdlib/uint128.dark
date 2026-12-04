@@ -76,8 +76,9 @@ let multiply(a: UInt128, b: UInt128): UInt128 =
 
 let divide(a: UInt128, b: UInt128): UInt128 =
     Stdlib.UInt128.__fromInt(Stdlib.Int.__divide(Stdlib.UInt128.__toInt(a), Stdlib.UInt128.__toInt(b)))
-let mod(value: UInt128, modulus: UInt128): UInt128 =
-    Stdlib.UInt128.__fromInt(Stdlib.Int.__mod(Stdlib.UInt128.__toInt(value), Stdlib.UInt128.__toInt(modulus)))
+let modulo(a: UInt128, b: UInt128): UInt128 =
+    Stdlib.UInt128.__fromInt(Stdlib.Int.__modulo(Stdlib.UInt128.__toInt(a), Stdlib.UInt128.__toInt(b)))
+let mod(a: UInt128, b: UInt128): UInt128 = Stdlib.UInt128.modulo(a, b)
 
 let lessThan(a: UInt128, b: UInt128): Bool =
     let aHigh = Stdlib.UInt128.__high(a) in
@@ -203,7 +204,7 @@ impl Stdlib.Divide for UInt128 =
   let divide = Stdlib.UInt128.divide
 
 impl Stdlib.Modulo for UInt128 =
-  let modulo = Stdlib.UInt128.mod
+  let modulo = Stdlib.UInt128.modulo
 
 let __powerLoop(base: UInt128, exponent: UInt128, result: UInt128): UInt128 =
   if exponent == 0u128 then result

@@ -28,16 +28,6 @@ let truncateOperandToType operand typ =
   | Int64Const value -> Int64Const (truncateToType value typ)
   | _ -> operand
 
-(*
-   Euclidean modulo: result has the sign of the divisor
-*)
-let euclideanMod left right =
-  let remainder = Int64.rem left right in
-  if remainder = 0L then 0L
-  else if (remainder > 0L && right < 0L) || (remainder < 0L && right > 0L) then
-    Int64.add remainder right
-  else remainder
-
 let isReflexiveEqualityType = function
   | AST.TInt8 | AST.TInt16 | AST.TInt32 | AST.TInt64 | AST.TInt128 | AST.TUInt8
   | AST.TUInt16 | AST.TUInt32 | AST.TUInt64 | AST.TUInt128 | AST.TBool
@@ -93,7 +83,7 @@ let tryFoldBinOp (op : binOp) left right typ =
       integer (Int64.div a b)
   | Mod, Int64Const a, Int64Const b when isUnsignedIntegerType typ && b <> 0L ->
       Some (Int64Const (Int64.unsigned_rem a b))
-  | Mod, Int64Const a, Int64Const b when b > 0L -> integer (euclideanMod a b)
+  | Mod, Int64Const a, Int64Const b when b <> 0L -> integer (Int64.rem a b)
   | Eq, Int64Const a, Int64Const b -> Some (BoolConst (a = b))
   | Neq, Int64Const a, Int64Const b -> Some (BoolConst (a <> b))
   | Lt, Int64Const a, Int64Const b when isUnsignedIntegerType typ ->

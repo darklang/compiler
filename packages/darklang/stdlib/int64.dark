@@ -26,10 +26,15 @@ let max(a: Int64, b: Int64): Int64 = if a > b then a else b
 
 let min(a: Int64, b: Int64): Int64 = if a < b then a else b
 
+let modulo(a: Int64, b: Int64): Int64 = a % b
+
+// floored: the result has b's sign
 let mod(a: Int64, b: Int64): Int64 =
-    if b == 0 then Builtin.crash("Cannot evaluate modulus against 0")
-    else if b < 0 then Builtin.crash("Cannot evaluate modulus against a negative number")
-    else a % b
+    let r = a % b in
+    if r != 0 && (r < 0) != (b < 0) then r + b else r
+
+let checkedMod(a: Int64, b: Int64): Stdlib.Result.Result<Int64, Stdlib.Math.ModulusError> =
+    if b == 0 then Error(Stdlib.Math.ModulusError.ZeroModulus) else Ok(Stdlib.Int64.mod(a, b))
 let remainder(a: Int64, b: Int64): Stdlib.Result.Result<Int64, String> =
     if b == 0 then Error("Cannot divide by 0")
     else if b == -1 then Ok(0)
@@ -42,7 +47,7 @@ let negate(a: Int64): Int64 = 0 - a
 let __powerLoop(base: Int64, exponent: Int64, result: Int64): Int64 =
     if exponent == 0 then result
     else
-        let next = if (exponent % 2) == 1 then result * base else result in
+        let next = if Stdlib.Int64.bitwiseAnd(exponent, 1) == 1 then result * base else result in
         Stdlib.Int64.__powerLoop(base * base, exponent / 2, next)
 let power(base: Int64, exponent: Int64): Int64 =
     if exponent < 0 then Builtin.crash("Cannot raise integer to a negative exponent")
@@ -155,7 +160,7 @@ impl Stdlib.Divide for Int64 =
   let divide = Stdlib.Int64.divide
 
 impl Stdlib.Modulo for Int64 =
-  let modulo = Stdlib.Int64.mod
+  let modulo = Stdlib.Int64.modulo
 
 impl Stdlib.Power for Int64 =
   let power = Stdlib.Int64.power

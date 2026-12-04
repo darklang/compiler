@@ -77,16 +77,6 @@ let tryLog2UInt64 n =
     in
     Some (countBits 0L n)
 
-(*
-   Euclidean modulo: result has the sign of the divisor
-*)
-let euclideanMod a b =
-  let remainder = Int64.rem a b in
-  if remainder = 0L then 0L
-  else if (remainder > 0L && b < 0L) || (remainder < 0L && b > 0L) then
-    Int64.add remainder b
-  else remainder
-
 let tryTruncateFloatToInt64 f =
   if Float.is_finite f && f >= -9223372036854775808. && f < 9223372036854775808.
   then Some (Int64.of_float (Float.trunc f))
@@ -109,8 +99,8 @@ let foldBinOp typeEnv op left right =
       Some (Atom (IntLiteral (Int64 (Int64.div a b))))
   (* Keep INT64_MIN / -1 at runtime, where fixed-width arithmetic wraps to INT64_MIN *)
   | Div, IntLiteral (Int64 _), IntLiteral (Int64 _) -> None
-  | Mod, IntLiteral (Int64 a), IntLiteral (Int64 b) when b > 0L ->
-      Some (Atom (IntLiteral (Int64 (euclideanMod a b))))
+  | Mod, IntLiteral (Int64 a), IntLiteral (Int64 b) when b <> 0L ->
+      Some (Atom (IntLiteral (Int64 (Int64.rem a b))))
   | Shl, IntLiteral (Int64 a), IntLiteral (Int64 b) when b >= 0L && b < 64L ->
       Some (Atom (IntLiteral (Int64 (Int64.shift_left a (Int64.to_int b)))))
   | Shr, IntLiteral (Int64 a), IntLiteral (Int64 b) when b >= 0L && b < 64L ->
@@ -383,8 +373,8 @@ let tryStrengthReduce typeEnv op left right =
       match tryLog2UInt64 n with
       | Some shift -> Some (Prim (Shl, x, IntLiteral (Int64 shift)))
       | None -> None)
-  | Mod, x, IntLiteral (Int64 n) when n > 0L -> (
-      (* For positive power-of-two divisors, Euclidean remainder equals x & (n - 1) *)
+  | Mod, x, IntLiteral (Int64 n) when n > 0L && isUnsignedIntegerAtom typeEnv x
+    -> (
       match tryLog2 n with
       | Some _ -> Some (Prim (BitAnd, x, IntLiteral (Int64 (Int64.sub n 1L))))
       | None -> None)
