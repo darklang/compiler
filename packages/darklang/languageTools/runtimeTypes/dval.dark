@@ -16,8 +16,7 @@ type ApplicableNamedFn =
 type ApplicableLambda =
   { exprId: UInt64,
     closedRegisters: List<(Int32 * Darklang.LanguageTools.RuntimeTypes.Dval)>,
-    typeSymbolTable: Dict<String, Darklang.LanguageTools.RuntimeTypes.TypeReference>,
-    argsSoFar: List<Darklang.LanguageTools.RuntimeTypes.Dval> }
+    typeSymbolTable: Dict<String, Darklang.LanguageTools.RuntimeTypes.TypeReference> }
 
 type Applicable =
   | AppLambda of ApplicableLambda
