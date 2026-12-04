@@ -172,8 +172,8 @@ let rec leadingRetainedParams paramIds = function
    the previous parameter before the call. The post-call release belongs to the
    ordinary recursive frame; a loop instead adopts that argument's ownership.
 *)
-let tryTransferOwnedSelfTailArgument aliasRoots ownedParams releasedTemps
-    typedParams callTempId tailCall remainingBody =
+let tryTransferOwnedSelfTailArgument aliasRoots borrowRoots ownedParams
+    releasedTemps typedParams callTempId tailCall remainingBody =
   let rec cleanupBindings = function
     | Let (tid, ((RefCountDec _ | RefCountDecString _) as cleanup), rest) ->
         Option.map
@@ -225,7 +225,25 @@ let tryTransferOwnedSelfTailArgument aliasRoots ownedParams releasedTemps
             && List.length matchedRoots = List.length cleanupRoots
             && TS.equal (TS.of_list matchedRoots) cleanupRootSet
           in
-          if everyCleanupTransferredExactlyOnce then
+          (* The next iteration releases its loop state once that state is
+             dead, which may come before another argument's last use, so no
+             other argument may point into a transferred value. *)
+          let borrowsTransferred = function
+            | Var tid ->
+                let root = canonicalTempId aliasRoots tid in
+                (not (TS.mem root cleanupRootSet))
+                && not
+                     (TS.disjoint cleanupRootSet
+                        (Option.value ~default:TS.empty
+                           (match TM.find_opt tid borrowRoots with
+                           | Some _ as sources -> sources
+                           | None -> TM.find_opt root borrowRoots)))
+            | _ -> false
+          in
+          if
+            everyCleanupTransferredExactlyOnce
+            && not (List.exists borrowsTransferred args)
+          then
             Some ([], Return (Var callTempId))
           else None
       | _ -> None)
@@ -285,7 +303,7 @@ let rec detectTailCalls currentFuncName isCurrentMember typedParams ownedParams
         let transferredBody =
           match tailCall with
           | TailCall (target, _) when isCurrentMember target ->
-              tryTransferOwnedSelfTailArgument aliasRoots ownedParams
+              tryTransferOwnedSelfTailArgument aliasRoots borrowRoots ownedParams
                 releasedTemps typedParams tempId tailCall remainingBody
           | _ -> None
         in

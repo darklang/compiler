@@ -223,6 +223,7 @@ let checkTypeDeclaration allowInternal types colliding symbols path
                   (C.internConstructor name variant.AST.name
                      (if S.mem variant.AST.name colliding then
                         AST.constructorRuntimeIdentity name variant.AST.name index
+                          (List.length variants)
                           (List.filter_map
                              (fun (other : AST.variant) ->
                                if S.mem other.AST.name colliding then

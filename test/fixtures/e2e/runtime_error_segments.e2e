@@ -16,3 +16,6 @@ Darklang.PrettyPrinter.RuntimeTypes.RuntimeError.segmentsToString Darklang.SCM.B
 // A vowel said with a "y" sound takes "a", as main words it: "a Unit", "an Int64".
 Darklang.PrettyPrinter.RuntimeTypes.RuntimeError.segmentsToString Darklang.SCM.Branch.mainBranchId [ Darklang.PrettyPrinter.RuntimeTypes.RuntimeError.ErrorSegment.IndefiniteArticle, Darklang.PrettyPrinter.RuntimeTypes.RuntimeError.ErrorSegment.String "Unit" ] = "a Unit"
 Darklang.PrettyPrinter.RuntimeTypes.RuntimeError.segmentsToString Darklang.SCM.Branch.mainBranchId [ Darklang.PrettyPrinter.RuntimeTypes.RuntimeError.ErrorSegment.IndefiniteArticle, Darklang.PrettyPrinter.RuntimeTypes.RuntimeError.ErrorSegment.String "Int64" ] = "an Int64"
+
+// A lambda value is built from dark main's three-field lambda record and prints as `(lambda)`.
+Darklang.PrettyPrinter.RuntimeTypes.dval Darklang.SCM.Branch.mainBranchId (Darklang.LanguageTools.RuntimeTypes.Dval.DApplicable (Darklang.LanguageTools.RuntimeTypes.Applicable.AppLambda (Darklang.LanguageTools.RuntimeTypes.ApplicableLambda { exprId = 7UL, closedRegisters = [], typeSymbolTable = Dict {} }))) = "(lambda)"

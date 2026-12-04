@@ -106,17 +106,14 @@ let[@warning "-4"] collidingCaseNames types =
 
 let caseTag colliding (types : typeInventory) owner caseName ordinal =
   if S.mem caseName colliding then
-    let siblings =
+    let names =
       match M.find_opt owner types with
       | Some { definition = WT.TDEnum cases; _ } ->
-          List.filter_map
-            (fun (_, (case : WT.enumCaseSyntax)) ->
-              let name = snd case.WT.name in
-              if S.mem name colliding then Some name else None)
-            cases
+          List.map (fun (_, (case : WT.enumCaseSyntax)) -> snd case.WT.name) cases
       | Some { definition = WT.TDAlias _ | WT.TDRecord _; _ } | None -> [ caseName ]
     in
-    AST.constructorRuntimeIdentity owner caseName ordinal siblings
+    AST.constructorRuntimeIdentity owner caseName ordinal (List.length names)
+      (List.filter (fun name -> S.mem name colliding) names)
   else ordinal
 
 let qualifiedFnName (name : WT.qualifiedFnIdentifier) =
