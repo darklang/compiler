@@ -546,12 +546,14 @@ let fnv1a text =
     0xffffffffL
 
 (* The tag of a case whose name another sum also uses. Option and Result keep
-   0 and 1. Otherwise the case's sum and name hash into 4094 slots past those
-   two, which fit a 12-bit immediate. When two such cases of one sum land in
-   one slot, every hashed case of that sum takes the slot its sum's name
-   picks plus its ordinal instead, which keeps them apart. [hashedSiblings]
-   is the names of the sum's hashed cases. *)
-let constructorRuntimeIdentity declaringType caseName ordinal hashedSiblings =
+   0 and 1. The sum's other cases take their ordinals, so a hashed case goes
+   past all of them: its sum and name hash into the slots from the case count
+   (at least 2) up to 4095, which fit a 12-bit immediate. When two such cases
+   of one sum land in one slot, every hashed case of that sum takes the slot
+   its sum's name picks plus its ordinal instead, which keeps them apart.
+   [hashedSiblings] is the names of the sum's hashed cases. *)
+let constructorRuntimeIdentity declaringType caseName ordinal caseCount
+    hashedSiblings =
   match (declaringType, caseName) with
   | "Darklang.Stdlib.Option.Option", "Some"
   | "Darklang.Stdlib.Result.Result", "Ok" ->
@@ -560,14 +562,20 @@ let constructorRuntimeIdentity declaringType caseName ordinal hashedSiblings =
   | "Darklang.Stdlib.Result.Result", "Error" ->
       1
   | _ ->
-      let slot name = Int64.to_int (Int64.rem (fnv1a (declaringType ^ "." ^ name)) 4094L) in
-      let slots = List.map slot hashedSiblings in
+      let base = max 2 caseCount in
+      let slots = Int64.of_int (max 1 (4096 - base)) in
+      let slot name =
+        Int64.to_int (Int64.rem (fnv1a (declaringType ^ "." ^ name)) slots)
+      in
+      let hashed = List.map slot hashedSiblings in
       let collides =
-        List.length (List.sort_uniq compare slots) < List.length slots
+        List.length (List.sort_uniq compare hashed) < List.length hashed
       in
       if collides then
-        2 + Int64.to_int (Int64.rem (Int64.add (fnv1a declaringType) (Int64.of_int ordinal)) 4094L)
-      else 2 + slot caseName
+        base
+        + Int64.to_int
+            (Int64.rem (Int64.add (fnv1a declaringType) (Int64.of_int ordinal)) slots)
+      else base + slot caseName
 
 let lambdaParameter pattern =
   { pattern; sourceAnnotation = None; inferredType = None }
