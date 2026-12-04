@@ -10,6 +10,7 @@ type syscallNumbers = {
   exit : int;
   mmap : int;
   munmap : int;
+  madvise : int;
   open_ : int;
   read : int;
   close : int;

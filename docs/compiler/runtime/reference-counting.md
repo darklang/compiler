@@ -115,8 +115,9 @@ does not always mean the memory is reusable:
   last managed reference is released, including values held
   in records, sums, lists, dictionaries and closures. Literals, tagged Ints and
   buffers outside the native arena never enter these free lists. Buffers through
-  8 KiB use indexed size classes; larger buffers use an exact-size linked list.
-  Blocks are not split or coalesced; ARM64 still lacks this recycling
+  8 KiB use indexed size classes; larger blocks are merged, split and partly
+  returned to the OS (see [x86-64 backend](../backend/x64.md)); ARM64 still
+  lacks this recycling
 - arbitrary raw pointers are not automatically reclaimed
 - `__raw_free_sized` explicitly releases an internal raw allocation using its
   original byte size. Linux x86-64 returns it to the indexed or large-buffer

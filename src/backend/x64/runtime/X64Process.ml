@@ -144,10 +144,9 @@ let generateCliArgvHelper () =
   let restores = savedRegs |> List.rev |> List.map (fun r -> X86_64.POP r) in
   let checkHeapBounds okLabel =
     [
-      X86_64.MOV_reg (X86_64.R11, heapPtr);
-      X86_64.SUB_reg (X86_64.R11, freeListBase);
-      X86_64.CMP_imm (X86_64.R11, Int64.to_int32 heapMmapSizeBytes);
-      X86_64.Jcc (X86_64.LE, okLabel);
+      loadHeapEnd X86_64.R11;
+      X86_64.CMP_reg (heapPtr, X86_64.R11);
+      X86_64.Jcc (X86_64.BE, okLabel);
       X86_64.JMP oomHandlerLabel;
       X86_64.Label okLabel;
     ]
@@ -334,10 +333,9 @@ let generateCliGetEnvHelper (enableLeakCheck : bool) =
   in
   let checkHeapBounds okLabel =
     [
-      X86_64.MOV_reg (X86_64.R11, heapPtr);
-      X86_64.SUB_reg (X86_64.R11, freeListBase);
-      X86_64.CMP_imm (X86_64.R11, Int64.to_int32 heapMmapSizeBytes);
-      X86_64.Jcc (X86_64.LE, okLabel);
+      loadHeapEnd X86_64.R11;
+      X86_64.CMP_reg (heapPtr, X86_64.R11);
+      X86_64.Jcc (X86_64.BE, okLabel);
       X86_64.JMP oomHandlerLabel;
       X86_64.Label okLabel;
     ]

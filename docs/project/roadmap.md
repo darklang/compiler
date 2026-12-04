@@ -11,7 +11,8 @@ compiler bugs follow the [reproducer guidance](../contributing/workflow.md#recor
   [Perceus-style optimization checklist](perceus-checklist.md).
 - Deepen the memory-management matrix described in the
   [x86-64 backend status](../compiler/backend/x64.md), especially recursive
-  HAMT payloads, allocator reuse, and the shared raw-memory policy.
+  HAMT payloads, ARM64 allocator reuse (x86-64 merges and splits freed
+  blocks), and the shared raw-memory policy.
 - Expand byte-level x86-64 instruction-encoding coverage and replace the
   hand-maintained coverage count with a test-derived report.
 - Finish upstream-test enablement using per-item annotations in `upstream/`

@@ -561,10 +561,9 @@ let emitStringAppendOwnedMany ctx dest first second remaining =
                         X.ADD_imm (X.RDX, 23l);
                         X.AND_imm (X.RDX, -8l);
                         X.ADD_reg (X.RDX, scratch);
-                        X.MOV_reg (X.RAX, X.RDX);
-                        X.SUB_reg (X.RAX, freeListBase);
-                        X.CMP_imm (X.RAX, Int64.to_int32 heapMmapSizeBytes);
-                        X.Jcc (X.GT, full);
+                        loadHeapEnd X.RAX;
+                        X.CMP_reg (X.RDX, X.RAX);
+                        X.Jcc (X.A, full);
                         X.MOV_reg (heapPtr, X.RDX);
                         X.MOV_store (scratch, 8l, X.RCX);
                       ]
@@ -626,11 +625,11 @@ let emitStringAppendOwnedBinary ctx dest first second =
                       X.ADD_imm (X.RSI, 23l);
                       X.AND_imm (X.RSI, -8l);
                       X.ADD_reg (X.RSI, scratch);
-                      X.PUSH X.RSI;
-                      X.SUB_reg (X.RSI, freeListBase);
-                      X.CMP_imm (X.RSI, Int64.to_int32 heapMmapSizeBytes);
-                      X.POP X.RSI;
-                      X.Jcc (X.GT, notTop);
+                      X.PUSH X.RAX;
+                      loadHeapEnd X.RAX;
+                      X.CMP_reg (X.RSI, X.RAX);
+                      X.POP X.RAX;
+                      X.Jcc (X.A, notTop);
                       X.MOV_reg (heapPtr, X.RSI);
                       X.MOV_store (scratch, 8l, X.RDX);
                       X.LEA (X.RSI, scratch, 16l);
