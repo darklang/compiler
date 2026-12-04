@@ -67,6 +67,8 @@ type compilerOptions = {
   enableCoverage : bool;
   (*  Enable leak checking (debug only) *)
   enableLeakCheck : bool;
+  (*  Write a profile to this directory when the executable runs (x86-64) *)
+  profile : string option;
   (*  Test-only observation of the source value before semantic printing. *)
   nativeLayoutProbe : nativeLayoutProbe;
   (*  Warning compatibility settings passed into type checking *)

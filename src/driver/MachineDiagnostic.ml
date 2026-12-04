@@ -368,6 +368,7 @@ let x64Instr (value : X86_64.instr) =
       union "Instr" "IMUL_imm" [ x64Reg v0; x64Reg v1; int32 v2 ]
   | X86_64.IDIV v0 -> union "Instr" "IDIV" [ x64Reg v0 ]
   | X86_64.DIV v0 -> union "Instr" "DIV" [ x64Reg v0 ]
+  | X86_64.MUL v0 -> union "Instr" "MUL" [ x64Reg v0 ]
   | X86_64.NEG v0 -> union "Instr" "NEG" [ x64Reg v0 ]
   | X86_64.NOT v0 -> union "Instr" "NOT" [ x64Reg v0 ]
   | X86_64.CQO -> union "Instr" "CQO" []
@@ -401,6 +402,7 @@ let x64Instr (value : X86_64.instr) =
       union "Instr" "Jcc" [ x64Condition v0; hostString v1 ]
   | X86_64.RET -> union "Instr" "RET" []
   | X86_64.SYSCALL -> union "Instr" "SYSCALL" []
+  | X86_64.RDTSC -> union "Instr" "RDTSC" []
   | X86_64.Label v0 -> union "Instr" "Label" [ hostString v0 ]
   | X86_64.MOVSD_load (v0, v1, v2) ->
       union "Instr" "MOVSD_load" [ x64FReg v0; x64Reg v1; int32 v2 ]

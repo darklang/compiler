@@ -15,6 +15,8 @@ let context : X64CodeGenTypes.funcCtx =
     enableLeakCheck = false;
     recordRegistry = StringOrder.Map.empty;
     sumShapeRegistry = StringOrder.Map.empty;
+    profile = false;
+    profiledFn = false;
     functionNames = FunctionIdMap.empty;
   }
 

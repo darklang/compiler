@@ -53,6 +53,7 @@ type cliOptions = {
   cacheDir : string option;
   readsPath : string option;
   notePath : string option;
+  profile : string option;
   entry : string option;
   allowInternal : bool;
   disableFreeList : bool;

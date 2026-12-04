@@ -1,5 +1,6 @@
 val translateFunction :
   bool ->
+  int StringOrder.Map.t option ->
   LIR.recordRegistry ->
   MemoryModel.rcSumShapeRegistry ->
   string FunctionIdMap.t ->

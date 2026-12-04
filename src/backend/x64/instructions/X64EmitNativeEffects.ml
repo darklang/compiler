@@ -254,11 +254,16 @@ let emitCliNative (ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg)
                   [ X.RDI; X.RSI; X.RDX; X.R10; X.R8; X.R9 ]
                   |> List.filteri (fun i _ -> i < arity)
                 in
+                let beforeRead, afterRead =
+                  if ctx.profile && operation = LIR.PosixRead then
+                    X64Profile.readHooks ()
+                  else ([], [])
+                in
                 loadSocketArgs args targets
                 |> Result.map (fun loads ->
-                    loads
+                    loads @ beforeRead
                     @ loadImm64 X.RAX (Int64.of_int number)
-                    @ [ X.SYSCALL ]
+                    @ [ X.SYSCALL ] @ afterRead
                     @
                     if destReg = X.RAX then []
                     else [ X.MOV_reg (destReg, X.RAX) ]))
@@ -551,7 +556,10 @@ let emitCliNative (ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg)
           match args with
           | [ code ] ->
               loadCliOperand X.RDI code
-              |> Result.map (fun loads -> loads @ genExitSyscall)
+              |> Result.map (fun loads ->
+                  loads
+                  @ (if ctx.profile then X64Profile.finishHook () else [])
+                  @ genExitSyscall)
           | _ -> Error "ProcessExit expects one exit code")
       | LIR.GetArgv -> (
           match args with

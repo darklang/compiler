@@ -49,6 +49,8 @@ let generateListRefCountDecHelperWith helperLabel enableLeakCheck recordRegistry
       enableLeakCheck;
       recordRegistry;
       sumShapeRegistry;
+      profile = false;
+      profiledFn = false;
       functionNames = FunctionIdMap.empty;
     }
   in

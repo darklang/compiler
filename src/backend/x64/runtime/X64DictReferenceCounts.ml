@@ -103,6 +103,8 @@ let generateDictRefCountDecHelper helperLabel keyReleasePlan
       enableLeakCheck;
       recordRegistry;
       sumShapeRegistry;
+      profile = false;
+      profiledFn = false;
       functionNames = FunctionIdMap.empty;
     }
   in

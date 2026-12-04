@@ -50,6 +50,10 @@
  (action (run python3 %{dep:executable_note_cli_regression.py} %{exe:../../bin/dark.exe})))
 (rule
  (alias runtest)
+ (deps profile_cli_regression.py darkc_cache.py)
+ (action (run python3 %{dep:profile_cli_regression.py} %{exe:../../bin/dark.exe})))
+(rule
+ (alias runtest)
  (deps current_syntax_regression.py darkc_cache.py)
  (action (run python3 %{dep:current_syntax_regression.py} %{exe:../../bin/dark.exe})))
 (rule

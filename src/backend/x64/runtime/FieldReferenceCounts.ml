@@ -329,6 +329,8 @@ let generateFreeHelper enableLeakCheck recordRegistry sumShapeRegistry
       enableLeakCheck;
       recordRegistry;
       sumShapeRegistry;
+      profile = false;
+      profiledFn = false;
       functionNames = FunctionIdMap.empty;
     }
   in
@@ -481,6 +483,8 @@ let generateRecursiveNominalRefCountDecHelper enableLeakCheck recordRegistry
       enableLeakCheck;
       recordRegistry;
       sumShapeRegistry;
+      profile = false;
+      profiledFn = false;
       functionNames = FunctionIdMap.empty;
     }
   in

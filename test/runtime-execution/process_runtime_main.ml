@@ -2148,6 +2148,8 @@ let x64CallFloatChecks () =
       enableLeakCheck = false;
       recordRegistry = StringOrder.Map.empty;
       sumShapeRegistry = StringOrder.Map.empty;
+      profile = false;
+      profiledFn = false;
       functionNames = FunctionIdMap.ofList [ (AST.functionId 1L, "callee") ];
     }
   in
@@ -2293,6 +2295,8 @@ let x64PrintingChecks () =
       enableLeakCheck = false;
       recordRegistry = StringOrder.Map.empty;
       sumShapeRegistry = StringOrder.Map.empty;
+      profile = false;
+      profiledFn = false;
       functionNames = FunctionIdMap.empty;
     }
   in
@@ -2415,6 +2419,8 @@ let x64ReleaseSelectionChecks () =
       enableLeakCheck = false;
       recordRegistry = StringOrder.Map.empty;
       sumShapeRegistry = StringOrder.Map.empty;
+      profile = false;
+      profiledFn = false;
       functionNames = FunctionIdMap.empty;
     }
   in
@@ -2504,6 +2510,8 @@ let x64FieldReferenceChecks () =
       enableLeakCheck = false;
       recordRegistry = StringOrder.Map.empty;
       sumShapeRegistry = StringOrder.Map.empty;
+      profile = false;
+      profiledFn = false;
       functionNames = FunctionIdMap.empty;
     }
   in
@@ -3315,6 +3323,8 @@ let x64RcEmissionChecks () =
       enableLeakCheck = false;
       recordRegistry = StringOrder.Map.empty;
       sumShapeRegistry = StringOrder.Map.empty;
+      profile = false;
+      profiledFn = false;
       functionNames = FunctionIdMap.empty;
     }
   in
@@ -3519,6 +3529,8 @@ let x64MemoryChecks () =
       enableLeakCheck = false;
       recordRegistry = StringOrder.Map.empty;
       sumShapeRegistry = StringOrder.Map.empty;
+      profile = false;
+      profiledFn = false;
       functionNames = FunctionIdMap.ofList [ (AST.functionId 0L, "value_fn") ];
     }
   in
@@ -3804,6 +3816,8 @@ let x64BufferChecks () =
       enableLeakCheck = false;
       recordRegistry = StringOrder.Map.empty;
       sumShapeRegistry = StringOrder.Map.empty;
+      profile = false;
+      profiledFn = false;
       functionNames = FunctionIdMap.empty;
     }
   in
@@ -4036,6 +4050,8 @@ let x64FileChecks () =
       enableLeakCheck = false;
       recordRegistry = StringOrder.Map.empty;
       sumShapeRegistry = StringOrder.Map.empty;
+      profile = false;
+      profiledFn = false;
       functionNames = FunctionIdMap.empty;
     }
   in
@@ -4204,6 +4220,8 @@ let x64IntegerChecks () =
       enableLeakCheck = false;
       recordRegistry = StringOrder.Map.empty;
       sumShapeRegistry = StringOrder.Map.empty;
+      profile = false;
+      profiledFn = false;
       functionNames = FunctionIdMap.ofList [ (AST.functionId 0L, "closure_fn") ];
     }
   in
@@ -4644,6 +4662,8 @@ let x64NativeEffectChecks () =
       enableLeakCheck = false;
       recordRegistry = StringOrder.Map.empty;
       sumShapeRegistry = StringOrder.Map.empty;
+      profile = false;
+      profiledFn = false;
       functionNames = FunctionIdMap.empty;
     }
   in
@@ -4818,6 +4838,8 @@ let x64ProcessChecks () =
       enableLeakCheck = false;
       recordRegistry = StringOrder.Map.empty;
       sumShapeRegistry = StringOrder.Map.empty;
+      profile = false;
+      profiledFn = false;
       functionNames = FunctionIdMap.empty;
     }
   in
@@ -5024,7 +5046,7 @@ let x64FunctionChecks () =
     in
     let lower f =
       checked
-        (X64Functions.translateFunction false StringOrder.Map.empty
+        (X64Functions.translateFunction false None StringOrder.Map.empty
            StringOrder.Map.empty names f)
     in
     let entry = lower start in
