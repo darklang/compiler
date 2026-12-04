@@ -173,7 +173,12 @@ let internalOwnedTailParamKind (func : A.functionDef) index
         (yv && nv, yr || nr)
   in
   let rec nonEscaping aliases = function
-    | A.Join _ | A.Jump _ -> (false, false, false)
+    | A.Join (_, continuation, entry) ->
+        let cv, cr, cp = nonEscaping aliases continuation in
+        let ev, er, ep = nonEscaping aliases entry in
+        (cv && ev, cr || er, cp || ep)
+    | A.Jump (_, A.Var id) -> (canonicalAlias aliases id <> param.A.id, false, false)
+    | A.Jump _ -> (true, false, false)
     | A.Return (A.Var id) ->
         (canonicalAlias aliases id <> param.A.id, false, false)
     | A.Return _ -> (true, false, false)
@@ -187,8 +192,6 @@ let internalOwnedTailParamKind (func : A.functionDef) index
     | A.Let (id, A.Atom (A.Var source), body)
     | A.Let (id, A.TypedAtom (A.Var source, _), body) ->
         nonEscaping (M.add id (canonicalAlias aliases source) aliases) body
-    | A.Let (_, A.Call (target, _), _) when target = func.A.id ->
-        (false, false, false)
     | A.Let (_, _, body) -> nonEscaping aliases body
     | A.If (_, yes, no) ->
         let yv, yr, yp = nonEscaping aliases yes in
@@ -233,7 +236,9 @@ let internalOwnedTailParamHasSafeReplacements (func : A.functionDef) index owned
     | _ -> false
   in
   let rec validate safe = function
-    | A.Join _ | A.Jump _ -> false
+    | A.Join (_, continuation, entry) ->
+        validate safe continuation && validate safe entry
+    | A.Jump _ -> true
     | A.Return _ -> true
     | A.Let (call, A.Call (target, args), A.Return (A.Var result))
       when target = func.A.id && call = result -> (
@@ -241,7 +246,6 @@ let internalOwnedTailParamHasSafeReplacements (func : A.functionDef) index owned
         | Some (A.Var replacement) -> Set.mem replacement safe
         | Some _ -> true
         | None -> false)
-    | A.Let (_, A.Call (target, _), _) when target = func.A.id -> false
     | A.Let (id, expr, body) ->
         let safe =
           match expr with

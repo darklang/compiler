@@ -214,6 +214,22 @@ let ownerOf definitions id =
   in
   follow Set.empty id
 
+(* The owned value [id] aliases or was projected out of. *)
+let projectionOwner definitions id =
+  let rec follow visited id =
+    if Set.mem id visited then None
+    else if Set.mem id definitions.owned then Some id
+    else
+      Option.bind (M.find_opt id definitions.operations) (fun operation ->
+          match sourceOfAlias operation with
+          | Some source -> follow (Set.add id visited) source
+          | None ->
+              Option.bind
+                (borrowedSource definitions operation)
+                (follow (Set.add id visited)))
+  in
+  follow Set.empty id
+
 let isNonRcSentinel definitions id =
   let rec follow visited id =
     if Set.mem id visited then false
@@ -483,9 +499,13 @@ let insertBlockLocal ctx frontier (func : S.functionDef) =
                       (ownerOf definitions source)
                 | _ -> Set.empty
               in
+              (* Only a self call whose result the block returns becomes a
+                 backedge; any other self call retains at entry like a
+                 caller, so this frame still releases what it passed. *)
               let frontierCandidates =
-                match operation with
-                | A.Call (target, args) when target = func.S.id ->
+                match (operation, block.S.terminator) with
+                | A.Call (target, args), S.Return (A.Var returned)
+                  when target = func.S.id && returned = id ->
                     Set.of_list
                       (List.filter_map
                          (fun ((param : A.typedParam), argument) ->
@@ -496,6 +516,25 @@ let insertBlockLocal ctx frontier (func : S.functionDef) =
                            else None)
                          (List.combine func.S.typedParams args))
                 | _ -> Set.empty
+              in
+              (* The next iteration releases its loop state once that state
+                 is dead, so no other argument may point into it. *)
+              let frontierCandidates =
+                match operation with
+                | A.Call (_, args) when not (Set.is_empty frontierCandidates) ->
+                    let others =
+                      List.filter_map
+                        (fun ((param : A.typedParam), argument) ->
+                          match argument with
+                          | A.Var source when not (Set.mem param.A.id frontier) ->
+                              projectionOwner definitions source
+                          | _ -> None)
+                        (List.combine func.S.typedParams args)
+                    in
+                    if List.exists (fun owner -> Set.mem owner frontierCandidates) others
+                    then Set.empty
+                    else frontierCandidates
+                | _ -> frontierCandidates
               in
               let used =
                 liveOwners definitions (ANFEffects.cexprTempUses operation)

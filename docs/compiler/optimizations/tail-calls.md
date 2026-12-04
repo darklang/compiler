@@ -45,8 +45,12 @@ initial borrowed value, release each replaced value, and transfer the new owned
 value across the backedge. The same applies to a record, sum, tuple or
 dictionary parameter that a self tail call replaces with a freshly built
 value: it becomes owned loop state, so the old value is released before the
-backedge instead of the new one after the call. List and string parameters
-stay borrowed.
+backedge instead of the new one after the call. Matches and self calls that
+are not tail calls don't prevent this; such a call enters at the function's
+entry and retains like any other caller. An argument read out of a value the
+backedge transfers keeps the call a call, since the next iteration may release
+that value before the argument's last use. List and string parameters stay
+borrowed.
 
 ## Validation
 
