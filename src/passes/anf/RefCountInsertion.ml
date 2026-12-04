@@ -102,7 +102,7 @@ let verifyOwnershipContracts ctx
    the call stays a jump. Lists and strings stay borrowed; their traversals
    pay more in retain and release than they save.
 *)
-let ownedLoopStateParams (func : A.functionDef) =
+let loopStateParams qualifies (func : A.functionDef) =
   let candidates =
     List.filter_map
       (fun (index, parameter) ->
@@ -119,14 +119,30 @@ let ownedLoopStateParams (func : A.functionDef) =
       Set.of_list
         (List.filter_map
            (fun (index, param) ->
-             if C.internalOwnedTailParamHasSafeReplacements func index ids then
-               Some (paramId param)
+             if qualifies func index ids then Some (paramId param)
              else None)
            candidates)
     in
     if Set.equal next ids then ids else validate next
   in
   validate (Set.of_list (List.map (fun (_, param) -> paramId param) candidates))
+
+let ownedLoopStateParams = loopStateParams C.internalOwnedTailParamHasSafeReplacements
+
+(*
+   Loop state for the owning entry: also parameters whose replacement is read
+   out of a value that dies at the backedge. Only the owning entry retains them,
+   so ordinary calls keep borrowing.
+*)
+let owningEntryParams func =
+  let owned =
+    loopStateParams
+      (fun func index ids ->
+        C.internalOwnedTailParamHasSafeReplacements func index ids
+        || C.internalOwnedTailParamBorrowsFresh func index ids)
+      func
+  in
+  if Set.subset owned (ownedLoopStateParams func) then Set.empty else owned
 
 (*
    Insert RC operations into a function

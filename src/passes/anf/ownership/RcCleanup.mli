@@ -62,6 +62,8 @@ val functionParamReturnTransfersOwnedAccumulator :
 val internalOwnedTailParamKind :
   ANF.functionDef -> int -> ANF.typedParam -> internalOwnedParamKind option
 
+val internalOwnedTailParamBorrowsFresh :
+  ANF.functionDef -> int -> RcReturnAnalysis.TempSet.t -> bool
 val internalOwnedTailParamHasSafeReplacements :
   ANF.functionDef -> int -> RcReturnAnalysis.TempSet.t -> bool
 

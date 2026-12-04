@@ -13,6 +13,11 @@ module Ret = RcSSAReturnAnalysis
 module M = F.TempMap
 module Set = R.TempSet
 
+type selfTail =
+  | Plain
+  | RedirectTo of AST.functionId * Set.t
+  | OwningEntry of AST.functionId
+
 type definitions = {
   operations : A.cExpr M.t;
   owned : Set.t;
@@ -355,7 +360,11 @@ let descending owners =
    The successor owns a retained borrowed projection.
    Its aggregate source no longer needs to survive the edge.
 *)
-let insertBlockLocal ctx frontier (func : S.functionDef) =
+let ownedParams ctx frontier (func : S.functionDef) =
+  (definitions (F.withTempTypes ctx func.S.freshValueTypes) frontier func)
+    .ownedParams
+
+let insertBlockLocal ctx frontier selfTail (func : S.functionDef) =
   let definitions =
     definitions (F.withTempTypes ctx func.S.freshValueTypes) frontier func
   in
@@ -391,7 +400,11 @@ let insertBlockLocal ctx frontier (func : S.functionDef) =
         List.exists
           (fun (_, operation) ->
             match operation with
-            | A.Call (target, _) -> target = func.S.id
+            | A.Call (target, _) -> (
+                target = func.S.id
+                || match selfTail with
+                   | OwningEntry borrowing -> target = borrowing
+                   | _ -> false)
             | _ -> false)
           block.S.operations)
       func.S.blocks
@@ -499,13 +512,138 @@ let insertBlockLocal ctx frontier (func : S.functionDef) =
                       (ownerOf definitions source)
                 | _ -> Set.empty
               in
+              let used =
+                liveOwners definitions (ANFEffects.cexprTempUses operation)
+              in
+              (* A self tail call that hands on a value read out of one dying
+                 here jumps to the owning entry instead: owned arguments move
+                 over, borrowed ones are retained and what they were read out
+                 of is released before the jump. In the owning entry the same
+                 holds for every self tail call; one that cannot jump calls
+                 the borrowing entry. *)
+              let ownedJump =
+                let candidate =
+                  match (selfTail, operation, block.S.terminator) with
+                  | ( RedirectTo (owning, loopState),
+                      A.Call (target, args),
+                      S.Return (A.Var returned) )
+                    when target = func.S.id && returned = id ->
+                      Some (owning, loopState, args, true)
+                  | ( OwningEntry borrowing,
+                      A.Call (target, args),
+                      S.Return (A.Var returned) )
+                    when target = borrowing && returned = id ->
+                      Some (func.S.id, definitions.ownedParams, args, false)
+                  | _ -> None
+                in
+                Option.bind candidate (fun (target, loopState, args, onlyNeeded) ->
+                    let pairs = List.combine func.S.typedParams args in
+                    let inState (param : A.typedParam) =
+                      Set.mem param.A.id loopState
+                    in
+                    let borrowed =
+                      List.filter_map
+                        (fun (param, argument) ->
+                          match argument with
+                          | A.Var source
+                            when inState param
+                                 && Option.is_none (ownerOf definitions source)
+                                 && (not (isNonRcSentinel definitions source))
+                                 && exists
+                                      (fun typ ->
+                                        P.rcShapeNeedsBorrowedRetain
+                                          (Shape.rcShapeForType ctx typ))
+                                      (M.find_opt source definitions.types) ->
+                              Some source
+                          | _ -> None)
+                        pairs
+                    in
+                    let moved =
+                      List.filter_map
+                        (fun (param, argument) ->
+                          match argument with
+                          | A.Var source when inState param ->
+                              ownerOf definitions source
+                          | _ -> None)
+                        pairs
+                    in
+                    let others =
+                      List.filter_map
+                        (fun (param, argument) ->
+                          match argument with
+                          | A.Var source when not (inState param) -> Some source
+                          | _ -> None)
+                        pairs
+                    in
+                    let movedSet = Set.of_list moved in
+                    let dying =
+                      Set.diff (Set.diff (Set.diff used needed) transferred)
+                        rawTransfer
+                    in
+                    let remaining = Set.diff dying movedSet in
+                    let early =
+                      Set.diff
+                        (Set.inter remaining
+                           (liveOwners definitions (Set.of_list borrowed)))
+                        (liveOwners definitions (Set.of_list others))
+                    in
+                    let worthIt =
+                      (not onlyNeeded)
+                      || List.exists
+                           (fun source ->
+                             not
+                               (Set.is_empty
+                                  (Set.inter dying
+                                     (liveOwners definitions
+                                        (Set.singleton source)))))
+                           borrowed
+                    in
+                    if
+                      worthIt
+                      && List.length moved = Set.cardinal movedSet
+                      && Set.is_empty (Set.diff remaining early)
+                      && not
+                           (List.exists
+                              (fun source ->
+                                exists
+                                  (fun owner -> Set.mem owner movedSet)
+                                  (projectionOwner definitions source))
+                              others)
+                    then Some (A.Call (target, args), borrowed, movedSet, early)
+                    else None)
+              in
+              let operation, stateBindings, next, types, jumpTransfer =
+                match ownedJump with
+                | None -> (operation, [], next, types, Set.empty)
+                | Some (operation, borrowed, moved, early) ->
+                    let bindings, next, types =
+                      List.fold_left
+                        (fun (bindings, next, types) source ->
+                          let binding, next, (id, typ) =
+                            retain ctx definitions source next
+                          in
+                          (bindings @ [ binding ], next, M.add id typ types))
+                        ([], next, types) borrowed
+                    in
+                    let bindings, next, types =
+                      Set.fold
+                        (fun owner (bindings, next, types) ->
+                          let binding, next, (id, typ) =
+                            release ctx definitions owner next
+                          in
+                          (bindings @ [ binding ], next, M.add id typ types))
+                        early (bindings, next, types)
+                    in
+                    (operation, bindings, next, types, Set.union moved early)
+              in
               (* Only a self call whose result the block returns becomes a
                  backedge; any other self call retains at entry like a
                  caller, so this frame still releases what it passed. *)
               let frontierCandidates =
                 match (operation, block.S.terminator) with
                 | A.Call (target, args), S.Return (A.Var returned)
-                  when target = func.S.id && returned = id ->
+                  when target = func.S.id && returned = id
+                       && Option.is_none ownedJump ->
                     Set.of_list
                       (List.filter_map
                          (fun ((param : A.typedParam), argument) ->
@@ -536,9 +674,6 @@ let insertBlockLocal ctx frontier (func : S.functionDef) =
                     else frontierCandidates
                 | _ -> frontierCandidates
               in
-              let used =
-                liveOwners definitions (ANFEffects.cexprTempUses operation)
-              in
               let otherDead =
                 Set.diff
                   (Set.diff
@@ -550,7 +685,8 @@ let insertBlockLocal ctx frontier (func : S.functionDef) =
                 if Set.is_empty otherDead then frontierCandidates else Set.empty
               in
               let transferred =
-                Set.union transferred (Set.union rawTransfer frontierTransfer)
+                Set.union transferred
+                  (Set.union rawTransfer (Set.union frontierTransfer jumpTransfer))
               in
               let dead = Set.diff (Set.diff used needed) transferred in
               let dead =
@@ -582,7 +718,7 @@ let insertBlockLocal ctx frontier (func : S.functionDef) =
                     (binding :: bindings, next, M.add id typ types))
                   dead ([], next, types)
               in
-              ( operations @ captureBindings @ reuseBindings
+              ( operations @ captureBindings @ reuseBindings @ stateBindings
                 @ ((id, operation) :: resultRetain)
                 @ List.rev releases,
                 next,
@@ -814,7 +950,10 @@ let insertBlockLocal ctx frontier (func : S.functionDef) =
       (fun parameter (bindings, next, types) ->
         let binding, next, (id, typ) = retain ctx definitions parameter next in
         (binding :: bindings, next, M.add id typ types))
-      definitions.ownedParams ([], next, types)
+      (match selfTail with
+      | OwningEntry _ -> Set.empty
+      | _ -> definitions.ownedParams)
+      ([], next, types)
   in
   let blocks =
     S.LabelMap.add func.S.entry

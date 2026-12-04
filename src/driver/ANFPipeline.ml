@@ -315,10 +315,6 @@ let buildAnf verbosity (options : compilerOptions) elapsed
           registry)
       convResult.AST_to_ANF.funcReg ssaAfterEscape
   in
-  let ctx =
-    RcTypeFacts.createContext
-      { convResult with AST_to_ANF.funcReg = specializedRegistry }
-  in
   let sourceId id =
     let id =
       Option.value ~default:id
@@ -335,7 +331,7 @@ let buildAnf verbosity (options : compilerOptions) elapsed
          (fun (func : ANF.functionDef) -> (func.ANF.id, func))
          preRCFunctions)
   in
-  let originalFrontiers =
+  let frontiersBy params =
     List.map
       (fun (func : SSAANF.functionDef) -> sourceId func.SSAANF.id)
       ssaAfterEscape
@@ -355,30 +351,108 @@ let buildAnf verbosity (options : compilerOptions) elapsed
         match template with
         | None -> frontiers
         | Some func ->
-            FunctionIdMap.add id
-              (RefCountInsertion.ownedLoopStateParams func)
-              frontiers)
+            FunctionIdMap.add id (params func) frontiers)
       ids FunctionIdMap.empty
+  in
+  let originalFrontiers = frontiersBy RefCountInsertion.ownedLoopStateParams in
+  let owningFrontiers = frontiersBy RefCountInsertion.owningEntryParams in
+  let paramsOf frontiers (ssa : SSAANF.functionDef) =
+    Option.value ~default:RcReturnAnalysis.TempSet.empty
+      (FunctionIdMap.tryFind (sourceId ssa.SSAANF.id) frontiers)
+    |> RcReturnAnalysis.TempSet.inter
+         (RcReturnAnalysis.TempSet.of_list
+            (List.map
+               (fun (parameter : ANF.typedParam) -> parameter.ANF.id)
+               ssa.SSAANF.typedParams))
+  in
+  let selfTailCalls target (block : SSAANF.block) =
+    match block.SSAANF.terminator with
+    | SSAANF.Return (ANF.Var returned) ->
+        List.exists
+          (fun (id, operation) ->
+            match operation with
+            | ANF.Call (callee, _) -> callee = target && id = returned
+            | _ -> false)
+          block.SSAANF.operations
+    | _ -> false
+  in
+  (* A function whose self tail call hands on a borrowed value gets a second,
+     owning entry for its loop; ordinary calls keep the borrowing one. *)
+  let owningCandidates =
+    List.filter
+      (fun (ssa : SSAANF.functionDef) ->
+        (not (RcReturnAnalysis.TempSet.is_empty (paramsOf owningFrontiers ssa)))
+        && SSAANF.LabelMap.exists
+             (fun _ block -> selfTailCalls ssa.SSAANF.id block)
+             ssa.SSAANF.blocks)
+      ssaAfterEscape
+  in
+  (* Its identity is derived from the function's own, in a range that
+     ordinals don't reach, so separately compiled units agree on it. *)
+  let owningEntries =
+    List.fold_left
+      (fun entries (ssa : SSAANF.functionDef) ->
+        let id =
+          AST.functionId
+            (Int64.logor (AST.functionIdValue ssa.SSAANF.id) 0x4000000000000000L)
+        in
+        FunctionIdMap.add ssa.SSAANF.id
+          { ssa with SSAANF.id; name = ssa.SSAANF.name ^ "__owning" }
+          entries)
+      FunctionIdMap.empty owningCandidates
+  in
+  let ctx =
+    RcTypeFacts.createContext
+      {
+        convResult with
+        AST_to_ANF.funcReg =
+          FunctionIdMap.fold
+            (fun registry _ (entry : SSAANF.functionDef) ->
+              FunctionIdMap.add entry.SSAANF.id
+                ( entry.SSAANF.name,
+                  AST.TFunction
+                    ( List.map
+                        (fun (parameter : ANF.typedParam) -> parameter.ANF.typ)
+                        entry.SSAANF.typedParams,
+                      entry.SSAANF.returnType ) )
+                registry)
+            specializedRegistry owningEntries;
+      }
   in
   if verbosity >= 1 then
     Output.println "  [anf.reference-counts] Reference Count Insertion...";
   let rcStart = elapsed () in
   let ssaAfterRC =
-    List.map
+    List.concat_map
       (fun (ssa : SSAANF.functionDef) ->
-        let sourceId = sourceId ssa.SSAANF.id in
-        let retainedParams =
-          List.map
-            (fun (parameter : ANF.typedParam) -> parameter.ANF.id)
-            ssa.SSAANF.typedParams
-          |> RcReturnAnalysis.TempSet.of_list
-        in
-        let frontierParams =
-          Option.value ~default:RcReturnAnalysis.TempSet.empty
-            (FunctionIdMap.tryFind sourceId originalFrontiers)
-          |> RcReturnAnalysis.TempSet.inter retainedParams
-        in
-        RcSSARefCountInsertion.insertBlockLocal ctx frontierParams ssa)
+        let frontierParams = paramsOf originalFrontiers ssa in
+        match FunctionIdMap.tryFind ssa.SSAANF.id owningEntries with
+        | None ->
+            [
+              RcSSARefCountInsertion.insertBlockLocal ctx frontierParams
+                RcSSARefCountInsertion.Plain ssa;
+            ]
+        | Some owning ->
+            let owningParams = paramsOf owningFrontiers ssa in
+            let borrowing =
+              RcSSARefCountInsertion.insertBlockLocal ctx frontierParams
+                (RcSSARefCountInsertion.RedirectTo
+                   ( owning.SSAANF.id,
+                     RcSSARefCountInsertion.ownedParams ctx owningParams ssa ))
+                ssa
+            in
+            if
+              SSAANF.LabelMap.exists
+                (fun _ block -> selfTailCalls owning.SSAANF.id block)
+                borrowing.SSAANF.blocks
+            then
+              [
+                borrowing;
+                RcSSARefCountInsertion.insertBlockLocal ctx owningParams
+                  (RcSSARefCountInsertion.OwningEntry ssa.SSAANF.id)
+                  owning;
+              ]
+            else [ borrowing ])
       ssaAfterEscape
   in
   let typeMap =

@@ -47,10 +47,19 @@ dictionary parameter that a self tail call replaces with a freshly built
 value: it becomes owned loop state, so the old value is released before the
 backedge instead of the new one after the call. Matches and self calls that
 are not tail calls don't prevent this; such a call enters at the function's
-entry and retains like any other caller. An argument read out of a value the
-backedge transfers keeps the call a call, since the next iteration may release
-that value before the argument's last use. List and string parameters stay
+entry and retains like any other caller. List and string parameters stay
 borrowed.
+
+A self tail call that hands on a value read out of one that dies at the call,
+like an interpreter's next code read out of a lookup result, would have to
+release that result after the call. Such a function gets a second entry,
+`<name>__owning`, that owns its loop state. The call retains the value,
+releases what it was read out of, moves its owned arguments over and jumps
+there. The owning entry retains nothing on entry, so only these jumps enter
+it, and ordinary calls keep the borrowing entry and pay nothing. In the owning
+entry, a self tail call that can't hand everything over calls the borrowing
+entry instead. Its identity is the function's own with bit 62 set, outside
+the range ordinals reach, so separately compiled units agree on it.
 
 ## Validation
 
