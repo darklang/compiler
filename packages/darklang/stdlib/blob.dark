@@ -70,10 +70,12 @@ let __hexDigit(value: Int64): String =
 let __byteToHex(byte: Int64): String =
     Stdlib.Blob.__hexDigit(byte / 16) + Stdlib.Blob.__hexDigit(byte % 16)
 
-let __hexEncode(blob: Blob, index: Int64, length: Int64, acc: String): String =
-    if index >= length then acc
+// Each byte's two digits, from the last byte back, so the list comes out in order: one join at the
+// end instead of copying the whole string per byte.
+let __hexEncode(blob: Blob, index: Int64, acc: List<String>): List<String> =
+    if index < 0 then acc
     else
-        Stdlib.Blob.__hexEncode(blob, index + 1, length, acc + Stdlib.Blob.__byteToHex(Stdlib.Blob.__getByte(blob, index)))
+        Stdlib.Blob.__hexEncode(blob, index - 1, Stdlib.List.push(acc, Stdlib.Blob.__byteToHex(Stdlib.Blob.__getByte(blob, index))))
 
 let __int64ToUInt8(value: Int64): UInt8 =
     match Stdlib.Int.toUInt8(Stdlib.Int.fromInt64(value)) with
@@ -160,7 +162,7 @@ let __equalsFrom(left: Blob, right: Blob, index: Int64, length: Int64): Bool =
     else Stdlib.Blob.__equalsFrom(left, right, index + 1, length)
 
 let toHex(blob: Blob): String =
-    Stdlib.Blob.__hexEncode(blob, 0, Stdlib.Blob.__byteLength(blob), "")
+    Stdlib.String.__joinRaw(Stdlib.Blob.__hexEncode(blob, Stdlib.Blob.__byteLength(blob) - 1, []), "")
 
 let __hexValue(byte: Int64): Int64 =
     if byte >= 48 && byte <= 57 then byte - 48
