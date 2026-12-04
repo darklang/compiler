@@ -1,0 +1,13 @@
+// Upstream Stdlib wrappers call these builtins directly.
+Builtin.stringStripPrefix "héllo" "hé" = Stdlib.Option.Option.Some "llo"
+Builtin.stringStripPrefix "héllo" "x" = Stdlib.Option.Option.None
+Builtin.stringStripPrefix "éx" "e" = Stdlib.Option.Option.None
+Builtin.stringStripSuffix "héllo" "lo" = Stdlib.Option.Option.Some "hél"
+Builtin.stringStripSuffix "héllo" "" = Stdlib.Option.Option.Some "héllo"
+Builtin.stringSplitLast "a,b,c" "," = Stdlib.Option.Option.Some (("a,b", "c"))
+Builtin.stringSplitLast "abc" "," = Stdlib.Option.Option.None
+Builtin.stringSplitLast "abc" "" = Stdlib.Option.Option.None
+Builtin.listIndexOf [1L, 2L, 3L, 2L] 2L = Stdlib.Option.Option.Some 1L
+Builtin.listIndexOf [1L, 2L] 5L = Stdlib.Option.Option.None
+Builtin.listSortWith [3L, 1L, 2L, 1L] (fun a b -> if a < b then Stdlib.Ordering.Less else if a > b then Stdlib.Ordering.Greater else Stdlib.Ordering.Equal) = [1L, 1L, 2L, 3L]
+Builtin.listSortWith [(1L, "a"), (0L, "b"), (1L, "c"), (0L, "d")] (fun x y -> if Stdlib.Tuple2.first x < Stdlib.Tuple2.first y then Stdlib.Ordering.Less else if Stdlib.Tuple2.first x > Stdlib.Tuple2.first y then Stdlib.Ordering.Greater else Stdlib.Ordering.Equal) = [(0L, "b"), (0L, "d"), (1L, "a"), (1L, "c")]

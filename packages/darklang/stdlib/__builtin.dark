@@ -42,6 +42,62 @@ let stringSlice(value: String, from: Int64, to_: Int64): Stdlib.Option.Option<St
         if end_ < 0 then Stdlib.Option.Option.None
         else Stdlib.Option.Option.Some(Stdlib.String.__byteSlice(value, start, end_))
 
+// Whole-character prefix and suffix tests, so the cut is at a character boundary.
+let stringStripPrefix(subject: String, prefix: String): Stdlib.Option.Option<String> =
+    if Stdlib.String.startsWith(subject, prefix) then
+        Stdlib.Option.Option.Some(Stdlib.String.__byteDrop(subject, Stdlib.String.__byteLength(prefix)))
+    else Stdlib.Option.Option.None
+
+let stringStripSuffix(subject: String, suffix: String): Stdlib.Option.Option<String> =
+    if Stdlib.String.endsWith(subject, suffix) then
+        let kept = Stdlib.String.__byteLength(subject) - Stdlib.String.__byteLength(suffix) in
+        Stdlib.Option.Option.Some(Stdlib.String.__byteTake(subject, kept))
+    else Stdlib.Option.Option.None
+
+// What comes before and after the last whole-character `separator`.
+let stringSplitLast(value: String, separator: String): Stdlib.Option.Option<(String * String)> =
+    if separator == "" then Stdlib.Option.Option.None
+    else
+        match Stdlib.String.lastIndexOf(value, separator) with
+        | Some(i) ->
+            let after = i + Stdlib.String.length(separator) in
+            Stdlib.Option.Option.Some((Stdlib.String.first(value, i), Stdlib.String.dropFirst(value, after)))
+        | None -> Stdlib.Option.Option.None
+
+let __listIndexOfFrom<'a>(list: List<a>, value: a, index: Int64): Stdlib.Option.Option<Int64> =
+    match list with
+    | [] -> Stdlib.Option.Option.None
+    | head :: tail ->
+        if head == value then Stdlib.Option.Option.Some(index)
+        else Builtin.__listIndexOfFrom<a>(tail, value, index + 1)
+
+let listIndexOf<'a>(list: List<a>, value: a): Stdlib.Option.Option<Int64> =
+    Builtin.__listIndexOfFrom<a>(list, value, 0)
+
+// A stable merge sort: halves at half the length, sorts the left one first, and asks
+// `fn(left, right)`, so `fn` sees the pairs the interpreter's version shows it, in order.
+let __sortWithMerge<'a>(left: List<a>, right: List<a>, acc: List<a>, fn: a -> a -> Stdlib.Ordering): List<a> =
+    match left with
+    | [] -> Stdlib.List.concat(Stdlib.List.reverse(acc), right)
+    | x :: xs ->
+        match right with
+        | [] -> Stdlib.List.concat(Stdlib.List.reverse(acc), left)
+        | y :: ys ->
+            match fn(x, y) with
+            | Greater -> Builtin.__sortWithMerge<a>(left, ys, Stdlib.List.push(acc, y), fn)
+            | _ -> Builtin.__sortWithMerge<a>(xs, right, Stdlib.List.push(acc, x), fn)
+
+let __sortWithLength<'a>(list: List<a>, length: Int64, fn: a -> a -> Stdlib.Ordering): List<a> =
+    if length <= 1 then list
+    else
+        let half = length / 2 in
+        let left = Builtin.__sortWithLength<a>(Stdlib.List.take(list, half), half, fn) in
+        let right = Builtin.__sortWithLength<a>(Stdlib.List.drop(list, half), length - half, fn) in
+        Builtin.__sortWithMerge<a>(left, right, [], fn)
+
+let listSortWith<'a>(list: List<a>, fn: a -> a -> Stdlib.Ordering): List<a> =
+    Builtin.__sortWithLength<a>(list, Stdlib.List.length(list), fn)
+
 // Bridges for upstream package code that calls these builtins directly.
 let listGetAt(list: List<'a>, index: Int64): Stdlib.Option.Option<'a> = Stdlib.List.getAt(list, index)
 
