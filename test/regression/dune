@@ -154,3 +154,7 @@
  (alias runtest)
  (deps agreement_regression.py agreement-baseline.jsonl darkc_cache.py)
  (action (run python3 %{dep:agreement_regression.py} %{exe:../../bin/dark.exe} %{dep:agreement-baseline.jsonl})))
+(rule
+ (alias runtest)
+ (deps memory_reclaim_regression.py darkc_cache.py)
+ (action (run python3 %{dep:memory_reclaim_regression.py} %{exe:../../bin/dark.exe})))

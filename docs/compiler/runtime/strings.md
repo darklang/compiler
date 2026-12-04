@@ -105,9 +105,9 @@ Both operations access the refcount directly at the value pointer.
 ## Allocation and release boundaries
 
 Last-owner release participates in native buffer recycling. The
-[x64 backend](../backend/x64.md) documents its small size classes and exact-size
-large-buffer reuse, including live-alias protection and the absence of block
-splitting/coalescing. ARM64 recycling remains separate work; do not infer
+[x64 backend](../backend/x64.md) documents its small size classes and how
+large blocks are merged, split and reused, including live-alias protection.
+ARM64 recycling remains separate work; do not infer
 allocator parity from balanced leak counters.
 
 Nested managed payloads use typed release shapes and plans. The

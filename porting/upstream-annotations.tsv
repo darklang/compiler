@@ -5531,7 +5531,6 @@ packages/darklang/tests/stdlib/bytes.dark	Darklang.Stdlib.Bytes.Tests.readFromTo
 packages/darklang/tests/stdlib/bytes.dark	Darklang.Stdlib.Bytes.Tests.readFromOneByteBufferSaysThereIsOnlyOne	xfail compile: "Unknown function or value 'Stdlib.Bytes.readUInt16'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/bytes.dark	Darklang.Stdlib.Bytes.Tests.readFromSharedSlice	xfail compile: "Unknown function or value 'Stdlib.Bytes.readUInt16'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/bytes.dark	Darklang.Stdlib.Bytes.Tests.lastIndexOfLarge	xfail runtime: "Out of heap memory" class=missing-support reason=compiler-resource
-packages/darklang/tests/stdlib/bytes.dark	Darklang.Stdlib.Bytes.Tests.replaceAllLarge	xfail runtime: "Out of heap memory" class=missing-support reason=compiler-resource
 packages/darklang/tests/stdlib/bytes.dark	Darklang.Stdlib.Bytes.Tests.sortRefusesBytes	xfail runtime: "Canonical sorting is not supported for type Blob" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/bytes.dark	Darklang.Stdlib.Bytes.Tests.sortByRefusesBytesKeys	xfail runtime: "Canonical sorting is not supported for type Blob" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/bytes.dark	Darklang.Stdlib.Bytes.Tests.sortOfValuesHoldingBytesRefusesOnATie	xfail runtime: "Canonical sorting is not supported for type Blob" class=missing-support reason=compiler-gap
@@ -5866,7 +5865,6 @@ packages/darklang/tests/stdlib/string.dark	Darklang.Stdlib.String.Tests.capitali
 packages/darklang/tests/stdlib/string.dark	Darklang.Stdlib.String.Tests.toUppercase	xfail runtime: "false" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/string.dark	Darklang.Stdlib.String.Tests.toUppercaseFullMapping	xfail runtime: "false" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/string.dark	Darklang.Stdlib.String.Tests.toLowercaseFullMapping	xfail runtime: "false" class=missing-support reason=compiler-gap
-packages/darklang/tests/stdlib/string.dark	Darklang.Stdlib.String.Tests.repeatRaisesPastInt32	xfail runtime: "Out of heap memory" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/string.dark	Darklang.Stdlib.String.Tests.slugify	xfail runtime: "false" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/string.dark	Darklang.Stdlib.String.Tests.MapEffects.invokesCallbackOncePerCharacter	xfail compile: "Unknown function or value 'Stdlib.Test.incrementCounter'" class=missing-support reason=test-counter
 packages/darklang/tests/stdlib/string.dark	Darklang.Stdlib.String.Tests.mapRejectsNonCharResult	xfail compile: "Expected TChar, got TInt64" class=aot-rejection reason=aot-type-error

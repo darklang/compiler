@@ -71,18 +71,16 @@ let emitHeapAlloc ctx dest sizeBytes =
       @ (if destReg = scratch then
            [
              X.PUSH X.RAX;
-             X.MOV_reg (X.RAX, heapPtr);
-             X.SUB_reg (X.RAX, freeListBase);
-             X.CMP_imm (X.RAX, Int64.to_int32 heapMmapSizeBytes);
+             loadHeapEnd X.RAX;
+             X.CMP_reg (heapPtr, X.RAX);
              X.POP X.RAX;
-             X.Jcc (X.LE, okLabel);
+             X.Jcc (X.BE, okLabel);
            ]
          else
            [
-             X.MOV_reg (scratch, heapPtr);
-             X.SUB_reg (scratch, freeListBase);
-             X.CMP_imm (scratch, Int64.to_int32 heapMmapSizeBytes);
-             X.Jcc (X.LE, okLabel);
+             loadHeapEnd scratch;
+             X.CMP_reg (heapPtr, scratch);
+             X.Jcc (X.BE, okLabel);
            ])
       @ genOomJump () @ [ X.Label okLabel ]
       (* A free-list hit jumps to freeListPost, so place the join before
@@ -229,20 +227,16 @@ let emitRawAllocResolved ctx destReg sizeReg =
   let bumpLabel = freshLabel "rawalloc_bump" in
   let doneLabel = freshLabel "rawalloc_done" in
   let largeLabel = freshLabel "rawalloc_large" in
-  let largeLoopLabel = freshLabel "rawalloc_large_loop" in
-  let largeFoundLabel = freshLabel "rawalloc_large_found" in
-  let largeMissLabel = freshLabel "rawalloc_large_miss" in
   (* Pick two temp registers that don't conflict with destReg or sizeReg *)
   let available =
     List.filter
       (fun r -> r <> destReg && r <> sizeReg)
       [ X.RAX; X.RCX; X.RDX; X.RDI; X.RSI; X.R8; X.R9 ]
   in
-  let temp1, temp2, node, capacity, budget =
+  let temp1, temp2 =
     match available with
-    | first :: second :: third :: fourth :: fifth :: _ ->
-        (first, second, third, fourth, fifth)
-    | _ -> Crash.crash "Raw allocation requires five temporary registers"
+    | first :: second :: _ -> (first, second)
+    | _ -> Crash.crash "Raw allocation requires two temporary registers"
   in
   (* holds &freeList[payload_class] *)
   let freeListCheck =
@@ -281,40 +275,17 @@ let emitRawAllocResolved ctx destReg sizeReg =
       X.POP temp1;
       X.JMP doneLabel;
       X.Label largeLabel;
-      X.PUSH node;
-      X.PUSH capacity;
-      X.PUSH budget;
-      (* Only the first blocks are tried, so a long list of sizes that never
-         recur does not make every allocation walk all of it. *)
-      X.MOV_imm32 (budget, 32l);
+      (* No free large block: bump inline. *)
+      X.MOV_load (temp2, freeListBase, Int32.of_int largeBufferHeadOffset);
+      X.TEST_reg (temp2, temp2);
+      X.Jcc (X.EQ, bumpLabel);
       X.ADD_imm (temp1, 8l);
-      X.LEA (temp2, freeListBase, Int32.of_int largeBufferHeadOffset);
-      X.Label largeLoopLabel;
-      X.MOV_load (node, temp2, 0l);
-      X.TEST_reg (node, node);
-      X.Jcc (X.EQ, largeMissLabel);
-      X.SUB_imm (budget, 1l);
-      X.Jcc (X.LT, largeMissLabel);
-      X.MOV_load (capacity, node, 8l);
-      X.CMP_reg (capacity, temp1);
-      X.Jcc (X.EQ, largeFoundLabel);
-      (* The previous link lives at offset zero, including the global head. *)
-      X.MOV_reg (temp2, node);
-      X.JMP largeLoopLabel;
-      X.Label largeFoundLabel;
-      X.MOV_load (capacity, node, 0l);
-      X.MOV_store (temp2, 0l, capacity);
-      X.MOV_reg (destReg, node);
-      X.POP budget;
-      X.POP capacity;
-      X.POP node;
+      X.PUSH temp1;
+      X.CALL largeAllocLabel;
+      X.POP destReg;
       X.POP temp2;
       X.POP temp1;
       X.JMP doneLabel;
-      X.Label largeMissLabel;
-      X.POP budget;
-      X.POP capacity;
-      X.POP node;
       X.Label bumpLabel;
       X.POP temp2;
       X.POP temp1;
@@ -338,25 +309,22 @@ let emitRawAllocResolved ctx destReg sizeReg =
         X.AND_imm (heapPtr, -8l);
       ]
   in
-  (* Bounds check: heapPtr - freeListBase <= heapMmapSize
-     Use RAX temp if dest or size uses scratch (R11) *)
+  (* Use RAX if dest or size uses scratch (R11) *)
   let useScratch = destReg <> scratch && sizeReg <> scratch in
   let boundsCheck =
     (if useScratch then
        [
-         X.MOV_reg (scratch, heapPtr);
-         X.SUB_reg (scratch, freeListBase);
-         X.CMP_imm (scratch, Int64.to_int32 heapMmapSizeBytes);
-         X.Jcc (X.LE, okLabel);
+         loadHeapEnd scratch;
+         X.CMP_reg (heapPtr, scratch);
+         X.Jcc (X.BE, okLabel);
        ]
      else
        [
          X.PUSH X.RAX;
-         X.MOV_reg (X.RAX, heapPtr);
-         X.SUB_reg (X.RAX, freeListBase);
-         X.CMP_imm (X.RAX, Int64.to_int32 heapMmapSizeBytes);
+         loadHeapEnd X.RAX;
+         X.CMP_reg (heapPtr, X.RAX);
          X.POP X.RAX;
-         X.Jcc (X.LE, okLabel);
+         X.Jcc (X.BE, okLabel);
        ])
     @ genOomJump () @ [ X.Label okLabel ]
   in

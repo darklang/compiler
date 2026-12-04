@@ -93,6 +93,7 @@ type syscallNumbers = {
   exit : int;
   mmap : int;
   munmap : int;
+  madvise : int;
   open_ : int;
   read : int;
   close : int;
@@ -124,6 +125,7 @@ let macOSARM64SyscallNumbers : syscallNumbers =
     exit = 1;
     mmap = 197;
     munmap = 73;
+    madvise = 75;
     open_ = 5;
     read = 3;
     close = 6;
@@ -155,6 +157,7 @@ let linuxARM64SyscallNumbers : syscallNumbers =
     exit = 93;
     mmap = 222;
     munmap = 215;
+    madvise = 233;
     open_ = 56;
     read = 63;
     close = 57;
@@ -190,6 +193,7 @@ let linuxX86_64SyscallNumbers : syscallNumbers =
     exit = 60;
     mmap = 9;
     munmap = 11;
+    madvise = 28;
     open_ = 2;
     read = 0;
     close = 3;

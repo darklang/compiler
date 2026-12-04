@@ -985,4 +985,4 @@ let translateProgram (LIR.Program (functions, variantRegistry, recordRegistry))
            generateChildLaunchHelper ()
            @ generateChildCleanupHelper enableLeakCheck
          else [])
-      @ genOomHandler () @ genRuntimeErrorHandler ())
+      @ genLargeBlockRoutines () @ genOomHandler () @ genRuntimeErrorHandler ())

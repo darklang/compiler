@@ -151,38 +151,32 @@ let genPrintInt64AndExit srcReg =
   genPrintInt64 srcReg true @ loadImm64 X.RDI 0L @ genExitSyscall
 [@@warning "-32"]
 
-(*
-   Generate heap initialization via mmap (only for _start).
-   mmap(NULL, 512MB, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0)
-   x86_64 Linux: rax=9, rdi=addr, rsi=length, rdx=prot, r10=flags, r8=fd, r9=offset
-   PROT_READ | PROT_WRITE
-   MAP_PRIVATE | MAP_ANONYMOUS
-   fd = -1
-   offset = 0
-*)
+(* Reserve the heap: mmap(NULL, size, READ|WRITE, PRIVATE|ANONYMOUS|NORESERVE),
+   halving the size while the system refuses, down to 64 MiB. *)
 let genHeapInit () =
-  let failLabel = freshLabel "mmap_fail" in
+  let retryLabel = freshLabel "mmap_retry" in
   let okLabel = freshLabel "mmap_ok" in
-  loadImm64 X.RDI 0L
-  @ loadImm64 X.RSI heapMmapSizeBytes
-  @ loadImm64 X.RDX 3L @ loadImm64 X.R10 0x22L
+  loadImm64 X.RSI heapReserveBytes
+  @ [ X.Label retryLabel ]
+  @ loadImm64 X.RDI 0L @ loadImm64 X.RDX 3L @ loadImm64 X.R10 0x4022L
   @ [ X.MOV_imm32 (X.R8, -1l) ]
   @ loadImm64 X.R9 0L
   @ loadImm64 X.RAX (Int64.of_int syscalls.Platform.mmap)
   @ [
       X.SYSCALL;
-      X.CMP_imm (X.RAX, -1l);
-      X.Jcc (X.NE, okLabel);
-      X.Label failLabel;
+      X.CMP_imm (X.RAX, -4096l);
+      X.Jcc (X.BE, okLabel);
+      X.SHR_imm (X.RSI, 1);
+      X.CMP_imm (X.RSI, 0x4000000l);
+      X.Jcc (X.AE, retryLabel);
     ]
   @ loadImm64 X.RDI 1L @ genExitSyscall
   @ [
       X.Label okLabel;
       X.MOV_reg (freeListBase, X.RAX);
-      X.LEA
-        ( heapPtr,
-          freeListBase,
-          Int32.of_int (processTableOffset + processTableSize + 512 + 8192) );
+      X.ADD_reg (X.RAX, X.RSI);
+      X.MOV_store (freeListBase, Int32.of_int heapEndOffset, X.RAX);
+      X.LEA (heapPtr, freeListBase, Int32.of_int heapStartOffset);
     ]
 
 (*

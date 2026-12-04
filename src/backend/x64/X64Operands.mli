@@ -18,7 +18,14 @@ val processTableSize : int
 val maxFreeListPayload : int
 val emitStringLiteral : X86_64.reg -> string -> X86_64.instr list
 val emitStringLiteralNoRefCount : X86_64.reg -> string -> X86_64.instr list
-val heapMmapSizeBytes : int64
+val heapReserveBytes : int64
+val maxBufferBytes : int64
+val heapEndOffset : int
+val heapStartOffset : int
+val loadHeapEnd : X86_64.reg -> X86_64.instr
+val largeAllocLabel : string
+val largeFreeLabel : string
+val genLargeBlockRoutines : unit -> X86_64.instr list
 val genWriteSyscall : X86_64.instr list
 val genPrintChars : char list -> X86_64.instr list
 val genExitSyscall : X86_64.instr list
