@@ -320,6 +320,7 @@ let __mod(value: Int, modulus: Int): Int =
 
 let __powerLoop(base: Int, exponent: Int, result: Int): Int =
     if Stdlib.Int.__equals(exponent, Stdlib.Int.__zero()) then result
+    else if Stdlib.Int.__equals(exponent, Stdlib.Int.__one()) then Stdlib.Int.__multiply(result, base)
     else
         let next = if Stdlib.Int64.bitwiseAnd(Stdlib.Int.__limb(exponent, 0), 1) == 1 then Stdlib.Int.__multiply(result, base) else result in
         Stdlib.Int.__powerLoop(Stdlib.Int.__multiply(base, base), Stdlib.Int.__shiftRightMagnitudeByInt64(exponent, 1), next)
