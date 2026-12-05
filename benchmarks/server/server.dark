@@ -1,0 +1,68 @@
+// server.dark - four request handlers for the compiled-server benchmark.
+type Item = { id: Int64, name: String, tags: List<String>, score: Float }
+
+let echoJson (body: Blob) : String =
+    match Stdlib.Json.parse<Item> (Stdlib.Result.withDefault (Stdlib.Blob.toString body) "") with
+    | Ok item -> Stdlib.Json.serialize<Item> { item with id = item.id + 1L }
+    | Error _ -> "bad json"
+
+let row (i: Int64) : Stdlib.Html.Node =
+    Stdlib.Html.htmlTagNode "tr" []
+        [ Stdlib.Html.htmlTagNode "td" [] [ Stdlib.Html.text (Stdlib.Int64.toString i) ],
+          Stdlib.Html.htmlTagNode "td" [("class", Some "name")] [ Stdlib.Html.text ("item <" + Stdlib.Int64.toString (i * 7L) + "> & co") ] ]
+
+let page (unit: Unit) : String =
+    Stdlib.Html.nodeToString
+        (Stdlib.Html.html []
+            [ Stdlib.Html.head [] [ Stdlib.Html.title [] [ Stdlib.Html.text "Inventory" ] ],
+              Stdlib.Html.body []
+                [ Stdlib.Html.h1 [] [ Stdlib.Html.text "Inventory" ],
+                  Stdlib.Html.htmlTagNode "table" [] (Stdlib.List.map (Stdlib.List.range 1L 200L) row) ] ])
+
+let csvSum (body: Blob) : String =
+    let lines = Stdlib.String.split (Stdlib.Result.withDefault (Stdlib.Blob.toString body) "") "\n" in
+    let total =
+        Stdlib.List.fold lines 0L (fun acc line ->
+            match Stdlib.String.split line "," with
+            | [_, _, n] -> (match Stdlib.Int64.parse n with | Ok v -> acc + v | Error _ -> acc)
+            | _ -> acc) in
+    Stdlib.Int64.toString (Stdlib.List.length lines) + " " + Stdlib.Int64.toString total
+
+let sortList (unit: Unit) : String =
+    let xs = Stdlib.List.map (Stdlib.List.range 1L 100000L) (fun i -> (i * 2654435761L) % 1000003L) in
+    let sorted = Stdlib.List.sort xs in
+    match Stdlib.List.head sorted, Stdlib.List.last sorted with
+    | Some a, Some b -> Stdlib.Int64.toString a + " " + Stdlib.Int64.toString b
+    | _, _ -> "empty"
+
+let answer (path: String) (body: Blob) : String =
+    if path == "/json" then echoJson body
+    else if path == "/html" then page ()
+    else if path == "/csv" then csvSum body
+    else if path == "/sort" then sortList ()
+    else if path == "/len" then Stdlib.Int64.toString (Stdlib.Blob.length body)
+    else "unknown"
+
+// c-trial: the answer is computed in a forked copy that is thrown away afterwards.
+let forked (path: String) (body: Blob) : String =
+    match Builtin.runtimeForkStart (fun () -> answer path body) with
+    | Ok t -> (match Builtin.runtimeForkResult t (-1L) with | Ok (Some s) -> s | _ -> "fork failed")
+    | Error _ -> "fork failed"
+
+let handler (mode: String) (req: Stdlib.Http.Request) : Stdlib.Http.Response =
+    let path = Stdlib.HttpServer.getPath req in
+    let text = if mode == "fork" then forked path req.body else answer path req.body in
+    Stdlib.Http.responseWithText 200L text
+
+match Stdlib.Cli.__Args.int64 0z, Stdlib.Cli.__Args.get 1z with
+| Ok port, Ok mode ->
+    let config = Stdlib.HttpServer.Config.Config {
+        address = "127.0.0.1",
+        port = Stdlib.Net.Port { __port = port },
+        maxBodyBytes = 4194304L,
+        middleware = []
+    } in
+    (match Stdlib.HttpServer.serve config (handler mode) (fun _ -> Stdlib.printLine "LISTENING") with
+     | Ok () -> Stdlib.printLine "STOPPED"
+     | Error message -> Stdlib.printLine message)
+| _, _ -> Stdlib.printLine "usage: server PORT plain|fork"
