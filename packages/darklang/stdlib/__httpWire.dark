@@ -524,6 +524,18 @@ let parseRequestWithLimit(limit: Int64, blob: Blob): Stdlib.Result.Result<Stdlib
                                         let body = Stdlib.Blob.slice(blob, Stdlib.Int.fromInt64(bodyStart), Stdlib.Int.fromInt64(size)) in
                                         Ok(Stdlib.__HttpWire.__parsedRequest(method, target, version, headers, body, blob, bodyStart + size))
 
+// bytes a request needs once its head is in: head plus Content-Length, or 0 while that's unknown
+let requestSize(blob: Blob): Int64 =
+    match Stdlib.__HttpWire.__line(blob, 0) with
+    | Error(_) -> 0
+    | Ok((_line, afterLine)) ->
+        match Stdlib.__HttpWire.__headers(blob, afterLine, 0, afterLine, []) with
+        | Error(_) -> 0
+        | Ok((headers, bodyStart)) ->
+            match Stdlib.__HttpWire.__contentLength(headers, None), Stdlib.__HttpWire.__transferEncoding(headers, false) with
+            | Ok(Some(size)), Ok(false) -> bodyStart + size
+            | _, _ -> 0
+
 let parseRequest(blob: Blob): Stdlib.Result.Result<Stdlib.__HttpWire.ParsedRequest, Stdlib.__HttpWire.ParseError> =
     Stdlib.__HttpWire.parseRequestWithLimit(104857600, blob)
 

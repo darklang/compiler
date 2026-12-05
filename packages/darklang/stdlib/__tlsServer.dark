@@ -45,7 +45,7 @@ let __step(context: Stdlib.__TlsServer.Context, owner: Stdlib.__TlsServer.Owner,
           Ok(Stdlib.__TlsServer.Step { owner = Some(Stdlib.__TlsServer.Owner.Http2(owner)), stopped = false })
         else
           let transport = Stdlib.__Tls13ServerTcp.transport(handshake.connection, context.http.signals, None, accepted) in
-          let buffer = Stdlib.__Http1Server.RequestBuffer { bytes = Stdlib.Blob.empty, continued = false } in
+          let buffer = Stdlib.__Http1Server.buffer(Stdlib.Blob.empty, false) in
           let owner = Stdlib.__Http1Server.Owner { connection = handshake.connection, transport = transport, phase = Stdlib.__Http1Server.Phase.AwaitRequest(buffer), started = now, deadline = now + 10000, requests = 0 } in
           Ok(Stdlib.__TlsServer.Step { owner = Some(Stdlib.__TlsServer.Owner.Http1(owner)), stopped = false })
       | _ -> Ok(Stdlib.__TlsServer.Step { owner = Some(Stdlib.__TlsServer.Owner.Handshake({ handshake with state = state })), stopped = false })
@@ -99,11 +99,15 @@ let __immediate(owner: Stdlib.__TlsServer.Owner): Bool =
   | Http1(owner) -> match owner.phase with | Request(_) -> true | _ -> false
   | Http2(owner) -> Stdlib.__Http2Server.immediate(owner.state)
 
-let __loop(context: Stdlib.__TlsServer.Context, listener: Stdlib.__Network.TcpListener, owners: List<Stdlib.__TlsServer.Owner>): Stdlib.Result.Result<Unit, String> =
+// the loop state is a fresh Round each turn, so the self tail calls stay jumps
+let __loop(context: Stdlib.__TlsServer.Context, listener: Stdlib.__Network.TcpListener, state: Stdlib.__TlsServer.Round): Stdlib.Result.Result<Unit, String> =
+  let owners = state.owners in
   match Stdlib.__Network.shutdownRequested(context.http.signals), Stdlib.__Network.monotonicMillis() with
   | Ok(true), _ -> let _ = Stdlib.__TlsServer.__closeAll(owners) in Ok()
   | Ok(false), Ok(now) ->
-    Stdlib.__TlsServer.__round(context, now, owners, []) |> Stdlib.Result.andThen(fun round ->
+    match Stdlib.__TlsServer.__round(context, now, owners, []) with
+    | Error(message) -> Error(message)
+    | Ok(round) ->
       if round.stopped then let _ = Stdlib.__TlsServer.__closeAll(round.owners) in Ok()
       else
         let accepting = Stdlib.List.__lengthInt(round.owners) < 64z in
@@ -111,7 +115,7 @@ let __loop(context: Stdlib.__TlsServer.Context, listener: Stdlib.__Network.TcpLi
         let interests = Stdlib.List.push(Stdlib.List.filterMap(round.owners, Stdlib.__TlsServer.__interest), listenerInterest) in
         match Stdlib.__Network.waitSockets(interests, if Stdlib.List.any(round.owners, Stdlib.__TlsServer.__immediate) then 0 else 100) with
         | Error(code) ->
-          if code == 4 then Stdlib.__TlsServer.__loop(context, listener, round.owners)
+          if code == 4 then Stdlib.__TlsServer.__loop(context, listener, round)
           else let _ = Stdlib.__TlsServer.__closeAll(round.owners) in Error("TLS HTTP readiness failed")
         | Ok(events) ->
           if Stdlib.List.any(events, fun event -> event.index == 0 && (event.failed || event.closed)) then
@@ -119,17 +123,17 @@ let __loop(context: Stdlib.__TlsServer.Context, listener: Stdlib.__Network.TcpLi
           else if accepting && Stdlib.List.any(events, fun event -> event.index == 0 && event.readable) then
             match Stdlib.__Network.acceptTcp(listener, 100) with
             | Error(code) ->
-              if code == 4 || code == 11 || code == 35 then Stdlib.__TlsServer.__loop(context, listener, round.owners)
+              if code == 4 || code == 11 || code == 35 then Stdlib.__TlsServer.__loop(context, listener, round)
               else let _ = Stdlib.__TlsServer.__closeAll(round.owners) in Error("TLS HTTP accept failed")
             | Ok(connection) ->
               match Stdlib.__Network.monotonicMillis() with
               | Error(_) -> let _ = Stdlib.__Network.closeTcp(connection) in let _ = Stdlib.__TlsServer.__closeAll(round.owners) in Error("TLS HTTP clock failed")
               | Ok(admitted) ->
                 let owner = Stdlib.__TlsServer.Handshake { connection = connection, state = Stdlib.__Tls13ServerPoll.initial(), deadline = admitted + 10000 } in
-                Stdlib.__TlsServer.__loop(context, listener, round.owners @ [Stdlib.__TlsServer.Owner.Handshake(owner)])
-          else Stdlib.__TlsServer.__loop(context, listener, round.owners))
+                Stdlib.__TlsServer.__loop(context, listener, { round with owners = round.owners @ [Stdlib.__TlsServer.Owner.Handshake(owner)] })
+          else Stdlib.__TlsServer.__loop(context, listener, round)
   | _, _ -> let _ = Stdlib.__TlsServer.__closeAll(owners) in Error("TLS HTTP clock or shutdown check failed")
 
 let serve(config: Stdlib.HttpServer.Config.Config, identity: Stdlib.TlsServerIdentity.Identity, handler: Stdlib.Http.Request -> Stdlib.Http.Response, signals: Stdlib.__Network.ShutdownSignals, listener: Stdlib.__Network.TcpListener, limit: Int64): Stdlib.Result.Result<Unit, String> =
   let http = Stdlib.__Http1Server.Context { config = config, handler = fun request -> Stdlib.HttpServer.Tls.__handler(handler, request), signals = signals, limit = limit } in
-  Stdlib.__TlsServer.__loop(Stdlib.__TlsServer.Context { http = http, identity = identity }, listener, [])
+  Stdlib.__TlsServer.__loop(Stdlib.__TlsServer.Context { http = http, identity = identity }, listener, Stdlib.__TlsServer.Round { owners = [], stopped = false })

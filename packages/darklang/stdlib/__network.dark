@@ -93,10 +93,7 @@ let __writeAddress(ptr: RawPtr, bytes: List<Int64>, offset: Int64): Unit =
         Stdlib.__Network.__writeAddress(ptr, rest, offset + 1)
 
 let __copyReceived(ptr: RawPtr, index: Int64, length: Int64, acc: List<Int64>): Blob =
-    if index >= length then Stdlib.Blob.__fromInt64List(Stdlib.List.reverse(acc))
-    else
-        Stdlib.__Network.__copyReceived(ptr, index + 1, length,
-            Stdlib.List.push(acc, __raw_get_byte(ptr, index)))
+    Stdlib.Blob.__fromBuffer(ptr, index, length - index)
 
 let __socketAddress(ipv6: Bool, address: List<Int64>, port: Int64): RawPtr =
     let ptr = __raw_alloc(if ipv6 then 32 else 16) in

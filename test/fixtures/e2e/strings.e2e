@@ -319,3 +319,10 @@ Stdlib.String.dropFirst "hello" (-1L) = "hello"
 
 Stdlib.String.slice "hello world" 0L 5L = Ok "hello"
 Stdlib.String.slice "hello world" 6L 11L = Ok "world"
+
+// String.repeat doubles, so big counts stay cheap
+Stdlib.String.length (Stdlib.String.repeat "xy" 200001L) = 400002L
+Stdlib.String.repeat "ab" 5L = "ababababab"
+Stdlib.String.repeat "é" 3L = "ééé"
+Stdlib.String.repeat "abc" 1L = "abc"
+Stdlib.String.repeat "abc" 0L = ""
