@@ -9,6 +9,7 @@
 | `/csv` | split a 1 MB CSV body into rows and sum a column |
 | `/sort` | build and sort a 100,000-element list |
 | `/len` | return the body length (isolates request reading) |
+| any other | answer `unknown` (the server loop alone) |
 
 `server PORT fork` runs each handler body in a forked copy instead
 (`Builtin.runtimeForkStart`), so every request gets a throwaway heap.
