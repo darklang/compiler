@@ -805,8 +805,13 @@ let generateClosureRefCountDecHelper
       Symbolic.CBNZ (Symbolic.X15, helperRet);
     ]
   @ releaseCaptureCases
+  @ [ Symbolic.Label capturesReleased ]
+  (* releasing a captured closure clobbers X10, so look the size up again *)
+  @ generateClosurePayloadSizeResolver ctx
+      (fun name -> label ("free_" ^ name))
+      (label "free_payload_ready")
   @ [
-      Symbolic.Label capturesReleased;
+      Symbolic.Label (label "free_payload_ready");
       Symbolic.LSR_imm (Symbolic.X13, Symbolic.X10, 13);
       Symbolic.CBNZ (Symbolic.X13, skipFreelist);
       Symbolic.ADD_reg (Symbolic.X13, Symbolic.X27, Symbolic.X10);

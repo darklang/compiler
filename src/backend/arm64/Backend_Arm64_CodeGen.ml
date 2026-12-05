@@ -56,6 +56,7 @@ type helperCacheKey = {
   cliArgvHelperLabels : string list;
   needsCliProcessLifecycleHelpers : bool;
   needsRuntimeErrorHelper : bool;
+  needsBlockRoutines : bool;
   listDecHelperLabels : string list;
   plannedListDecHelpers : (string * int) list;
   plannedGenericDecHelperLabels : string list;
@@ -211,6 +212,13 @@ and releaseFieldDescription (MemoryModel.FieldRelease (offset, plan)) =
         StructuralValue.Scalar (string_of_int offset);
         releasePlanDescription plan;
       ] )
+
+(* the block routines are only emitted when something calls them *)
+let callsBlockRoutine = function
+  | Symbolic.BL label ->
+      label = blockAllocLabel || label = blockFreeLabel
+      || label = bufferRecycleLabel
+  | _ -> false
 
 let generatePreparedARM64WithOptionsAndCache target options
     preparedSumShapeRegistry functionCache functionGroupCache
@@ -745,6 +753,12 @@ let generatePreparedARM64WithOptionsAndCache target options
         else functionChunks
       in
       let helperTimer = startPhase () in
+      let needsBlockRoutines =
+        List.exists
+          (fun chunk ->
+            List.exists (List.exists callsBlockRoutine) chunk.instructionParts)
+          functionChunks
+      in
       let generateHelperInstructions () =
         let helperMetadataTimer = startPhase () in
         let listDecHelperDependencyLabels helperLabel =
@@ -1135,13 +1149,24 @@ let generatePreparedARM64WithOptionsAndCache target options
           else []
         in
         recordPhase "ARM64 Helper CLI Generation" cliHelperTimer;
-        let helperInstructions =
+        let helpers =
           listRcHelpers @ genericRcHelpers @ dictRcHelpers @ closureRcHelpers
           @ streamRcHelpers @ recursiveNominalRcHelpers @ cliHelpers
-          @ generateBlockRoutines target
+        in
+        let needsBlockRoutines =
+          needsBlockRoutines || List.exists callsBlockRoutine helpers
+        in
+        let helperInstructions =
+          helpers
+          @ (if needsBlockRoutines then generateBlockRoutines target else [])
           @
           match options.profileDirectory with
-          | None -> generateRuntimeErrorHelper target
+          | None ->
+              if
+                programMetadata.facts.needsRuntimeErrorHelper
+                || needsBlockRoutines
+              then generateRuntimeErrorHelper target
+              else []
           | Some directory ->
               generateRuntimeErrorHelper ~first:ARM64Profile.finishHook target
               @ ARM64Profile.genRuntime ~directory ~commit:BuildInfo.hash
@@ -1174,6 +1199,7 @@ let generatePreparedARM64WithOptionsAndCache target options
             programMetadata.facts.needsCliProcessLifecycleHelpers;
           needsRuntimeErrorHelper =
             programMetadata.facts.needsRuntimeErrorHelper;
+          needsBlockRoutines;
           listDecHelperLabels =
             StringOrder.Set.elements
               rcHelperRequirements.LIR.listDecHelperLabels;
