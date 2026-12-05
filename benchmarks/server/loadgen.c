@@ -5,6 +5,7 @@
 #include <errno.h>
 #include <netinet/in.h>
 #include <netinet/tcp.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -46,6 +47,7 @@ int cmp(const void *a, const void *b) { double x = *(double *)a, y = *(double *)
 
 int main(int argc, char **argv) {
   if (argc != 6) { fprintf(stderr, "usage: loadgen PORT PATH BODYFILE|- CONNECTIONS SECONDS\n"); return 2; }
+  signal(SIGPIPE, SIG_IGN);
   int port = atoi(argv[1]), nc = atoi(argv[4]); double secs = atof(argv[5]);
   char *body = NULL; size_t blen = 0;
   if (strcmp(argv[3], "-")) {
