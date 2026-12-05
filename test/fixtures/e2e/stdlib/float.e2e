@@ -96,6 +96,21 @@ Stdlib.Float64.parse "1.8e308" = Ok (1.0 / 0.0)
 Stdlib.Float64.parse "1.00000000000000011102230246251565404236316680908203125" = Ok 1.0
 Stdlib.Float64.parse "2e-324" = Ok 0.0
 Stdlib.Float64.isNaN (Stdlib.Result.withDefault (Stdlib.Float64.parse "NaN") 0.0) = true
+Stdlib.Float64.isNaN (Stdlib.Result.withDefault (Stdlib.Float64.parse "nan") 0.0) = true
+Stdlib.Float64.isNaN (Stdlib.Result.withDefault (Stdlib.Float64.parse "-NAN") 0.0) = true
+Stdlib.Float64.parse "infinity" = Ok (1.0 / 0.0)
+Stdlib.Float64.parse "-INFINITY" = Ok (-1.0 / 0.0)
+Stdlib.Float64.parse "nana" = Error Stdlib.Float64.ParseError.BadFormat
+Stdlib.Float64.exp 0.0 = 1.0
+Stdlib.Float64.exp 1.0 = 2.718281828459045
+Stdlib.Float64.exp 1000.0 = 1.0 / 0.0
+Stdlib.Float64.log 1.0 = 0.0
+Stdlib.Float64.log 10.0 = 2.302585092994046
+Stdlib.Float64.log 1.000001 = 9.999994999180668e-7
+Stdlib.Float64.log 0.999999 = -1.000000500029089e-6
+Stdlib.Float64.log 5e-324 = -744.4400719213812
+Stdlib.Float64.log 0.0 = -1.0 / 0.0
+Stdlib.Float64.isNaN (Stdlib.Float64.log -1.0) = true
 Stdlib.Float64.parse "1.25" = stdout="Ok(1.25)\n"
 Stdlib.Float64.parse "bad" = stdout="Error(BadFormat)\n"
 

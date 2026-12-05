@@ -32,13 +32,13 @@ dispositions:
     replace: 35
     run: 2205
   stdlib:
-    blocked: 698
+    blocked: 696
     replace: 764
-    run: 1345
+    run: 1347
   tests:
     blocked: 29
-    run: 1809
-    xfail: 1723
+    run: 1810
+    xfail: 1722
 reasons:
   packages:
     aot-type-error: 10
@@ -60,7 +60,7 @@ reasons:
     container-adaptation: 490
     test-counter: 2
     test-diagnostics: 2
-    upstream-dependency: 190
+    upstream-dependency: 188
   tests:
     aot-arity-error: 11
     aot-invalid-field: 5
@@ -69,7 +69,7 @@ reasons:
     aot-name-error: 8
     aot-type-error: 130
     compiler-crash: 3
-    compiler-gap: 204
+    compiler-gap: 205
     compiler-leak: 2
     compiler-resource: 1
     compiler-timeout: 2
@@ -77,7 +77,7 @@ reasons:
     interpreter-fixture: 3
     test-counter: 7
     upstream-bug: 22
-    upstream-dependency: 1323
+    upstream-dependency: 1321
 expected_failures:
   aot-rejection:
     phases:
@@ -118,14 +118,14 @@ expected_failures:
       upstream/packages/darklang/tests/stdlib/string.dark: 3
   missing-support:
     phases:
-      compile: 1441
-      runtime: 84
+      compile: 1439
+      runtime: 85
     reasons:
-      compiler-gap: 199
+      compiler-gap: 200
       compiler-resource: 1
       interpreter-fixture: 1
       test-counter: 7
-      upstream-dependency: 1317
+      upstream-dependency: 1315
     sources:
       upstream/packages/darklang/tests/cli/authoring.dark: 2
       upstream/packages/darklang/tests/cli/bashrc.dark: 2
@@ -291,7 +291,7 @@ expected_failures:
       upstream/packages/darklang/tests/stdlib/dict.dark: 32
       upstream/packages/darklang/tests/stdlib/exec.dark: 6
       upstream/packages/darklang/tests/stdlib/float32.dark: 6
-      upstream/packages/darklang/tests/stdlib/float64.dark: 19
+      upstream/packages/darklang/tests/stdlib/float64.dark: 18
       upstream/packages/darklang/tests/stdlib/http.dark: 4
       upstream/packages/darklang/tests/stdlib/httpclient.dark: 4
       upstream/packages/darklang/tests/stdlib/httpserver.dark: 3
