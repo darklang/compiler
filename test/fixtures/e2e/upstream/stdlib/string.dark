@@ -600,22 +600,8 @@ module ToUppercase =
   Stdlib.String.toUppercase "żółw🧑🏽‍🦰🧑🏻‍🍼✋✋🏻✋🏿" = "ŻÓŁW🧑🏽‍🦰🧑🏻‍🍼✋✋🏻✋🏿"
   Stdlib.String.toUppercase "ჾ" = "Ჾ"
 
-  // TODO: There are two types of unicode case "mapping" (conversion), "simple"
-  // and "full". .NET supports simple mapping, which maps a single character to a
-  // single character. It does not support "full" mapping, which maps a single
-  // character to multiple characters.
-
-  // Discussed at https://github.com/dotnet/runtime/issues/30960, specifially
-  // https://github.com/dotnet/runtime/issues/30960#issuecomment-535274401
-
-  // A possible solution is to write our own case mapper, or reuse an existing
-  // one. A potential candidate is
-  // https://github.com/dotnet/corefxlab/tree/archive/src/System.Text.CaseFolding
-  // (packaged at
-  // https://dnceng.visualstudio.com/public/_packaging?_a=package&feed=dotnet-experimental&view=overview&package=System.Text.CaseFolding&version=0.1.2-alpha.21059.1&protocolType=NuGet)
-
-  Stdlib.String.toUppercase "ﬁﬂ" = "ﬁﬂ" // should be "FIFL"
-  Stdlib.String.toUppercase "և" = "և" // should be "ԵՒ"
+  Stdlib.String.toUppercase "ﬁﬂ" = "FIFL"
+  Stdlib.String.toUppercase "և" = "ԵՒ"
 
   Stdlib.String.toUppercase "z̤͔ͧ̑̓ä͖̭̈̇lͮ̒ͫǧ̗͚̚o̙̔ͮ̇͐̇" = "Z̤͔ͧ̑̓Ä͖̭̈̇Lͮ̒ͫǦ̗͚̚O̙̔ͮ̇͐̇"
 

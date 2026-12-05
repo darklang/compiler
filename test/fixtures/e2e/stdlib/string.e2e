@@ -99,7 +99,9 @@ Stdlib.String.toUppercase "" = ""
 Stdlib.String.toUppercase "abc123" = "ABC123"
 Stdlib.String.toUppercase "mixedCASE" = "MIXEDCASE"
 Stdlib.String.toUppercase "ab323cdef" = "AB323CDEF"
-Stdlib.String.toUppercase "straße" = "STRAßE"
+Stdlib.String.toUppercase "straße" = "STRASSE"
+Stdlib.String.toLowercase "İstanbul" = "i̇stanbul"
+Stdlib.Char.toString (Stdlib.Char.toUppercase 'ß') = "ß"
 
 // Unicode uppercase - emoji should be unchanged
 Stdlib.String.toUppercase "hello😄world" = "HELLO😄WORLD"
