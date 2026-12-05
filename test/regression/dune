@@ -88,6 +88,10 @@
  (alias runtest)
  (deps standalone_compiler_regression.py darkc_cache.py)
  (action (run python3 %{dep:standalone_compiler_regression.py} %{exe:../../bin/dark.exe})))
+(rule
+ (alias runtest)
+ (deps program_function_ids_regression.py darkc_cache.py)
+ (action (run python3 %{dep:program_function_ids_regression.py} %{exe:../../bin/dark.exe})))
 (include_subdirs no)
 (rule
  (alias runtest)

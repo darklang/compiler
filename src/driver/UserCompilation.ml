@@ -299,19 +299,32 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
           (select plan.P.stdlib.X.callGraphSummaries)
           (select plan.P.prebuiltCallGraphSummaries)
       in
-      let build registry candidates optimizations noInline funcs ownership early
-          =
-        ANFPipeline.buildAnf plan.P.verbosity plan.P.options elapsed registry
+      (* Functions made during the build (closure specializations, accumulator
+         helpers) take ids after every function that already has one: ownership
+         variants are numbered past the symbols, and the dependencies are built
+         apart from the program that calls them. *)
+      let after next id =
+        let next' = AST.nextFunctionIdOrdinal (AST.functionIdValue id) in
+        if Int64.unsigned_compare next next' >= 0 then next else next'
+      in
+      let userNext =
+        List.fold_left
+          (fun next (func : ANF.functionDef) -> after next func.ANF.id)
           (CheckedAST.nextFunctionOrdinal symbols)
-          InliningCommon.defaultConfig candidates optimizations noInline funcs
-          ownership early plan.P.passTimingRecorder
+          user.R.userFunctions
+      in
+      let build next registry candidates optimizations noInline funcs ownership
+          early =
+        ANFPipeline.buildAnf plan.P.verbosity plan.P.options elapsed registry
+          next InliningCommon.defaultConfig candidates optimizations noInline
+          funcs ownership early plan.P.passTimingRecorder
       in
       let compileDependencies () =
         (* The entry and its calls are compiled separately. Their absence here
            must not make a recursive dependency's arguments appear uniform:
            shrinking its signature would change the ABI used by those callers. *)
         let* _, ssa, typeMap =
-          build registry plan.P.externalInlineCandidates
+          build userNext registry plan.P.externalInlineCandidates
             plan.P.stdlib.X.stdlibAnfOptimizationCandidates
             user.R.nonInlineableFunctionNames dependencies
             user.R.ownershipContracts false
@@ -397,7 +410,15 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
         if reserved then Error ("Function name '" ^ entryName ^ "' is reserved")
         else
           let* functions = prepare () in
-          build registry plan.P.externalInlineCandidates
+          let programNext =
+            match dependencyResult with
+            | Ok (allocatedDependencies, _) ->
+                List.fold_left
+                  (fun next (func : LIR.functionDef) -> after next func.LIR.id)
+                  userNext allocatedDependencies
+            | Error _ -> userNext
+          in
+          build programNext registry plan.P.externalInlineCandidates
             plan.P.stdlib.X.stdlibAnfOptimizationCandidates
             user.R.nonInlineableFunctionNames (prune functions)
             user.R.ownershipContracts true
@@ -478,7 +499,7 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
         }
       in
       let* _, startSsa, startTypeMap =
-        build startRegistry FunctionIdMap.empty M.empty F.empty
+        build userNext startRegistry FunctionIdMap.empty M.empty F.empty
           [ startFunction ] FunctionIdMap.empty false
       in
       let* allocated, summaries =
