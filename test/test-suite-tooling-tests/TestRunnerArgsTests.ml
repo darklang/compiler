@@ -73,11 +73,19 @@ let testTargetParsesLinuxX86_64 () =
     (parseTargetArg [| "--target=linux-x86_64" |])
     (expectEqual (Explicit Dark_compiler.Platform.LinuxX86_64))
 
+let testTargetParsesLinuxArm64 () =
+  Result.bind
+    (parseTargetArg [| "--target=linux-arm64" |])
+    (expectEqual
+       (Explicit
+          (Dark_compiler.Platform.ARM64Backend
+             Dark_compiler.Platform.LinuxARM64)))
+
 let testTargetRejectsUnsupportedAndDuplicateValues () =
   let results =
     List.map parseTargetArg
       [
-        [| "--target=linux-arm64" |];
+        [| "--target=macos-arm64" |];
         [| "--target=host"; "--target=linux-x86_64" |];
       ]
   in
@@ -98,6 +106,7 @@ let tests =
     ("shards cover each index once", testShardsCoverEachIndexOnce);
     ("test target defaults to host", testTargetDefaultsToHost);
     ("test target parses Linux x86_64", testTargetParsesLinuxX86_64);
+    ("test target parses Linux ARM64", testTargetParsesLinuxArm64);
     ( "test target rejects unsupported and duplicate values",
       testTargetRejectsUnsupportedAndDuplicateValues );
   ]
