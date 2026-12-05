@@ -1,0 +1,21 @@
+// uppercase_locals.e2e - An unqualified uppercase name bound as a local is that local, not an enum case.
+type Ball = { R: Float64, W: Float64 }
+type Key = | R | Other
+let double(Vs: Float64): Float64 = Vs * 2.0
+let spin(b: Ball): Float64 =
+  let R = b.R
+  let W = b.W
+  R * W
+let shifted(x: Float64): Float64 =
+  let X(a: Float64): Float64 = a + x
+  X(x)
+let lambdaParam(x: Float64): Float64 = (fun A0 -> A0 + x)(x)
+let keyName(k: Key): String =
+  match k with
+  | R -> "r"
+  | Other -> "other"
+double(1.5) = 3.0
+spin(Ball { R = 1.125, W = 4.0 }) = 4.5
+shifted(1.5) = 3.0
+lambdaParam(1.5) = 3.0
+keyName(R) = "r"

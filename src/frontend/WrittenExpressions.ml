@@ -272,6 +272,16 @@ let rec checkExpression (globals : globals) locals symbols expected expression =
   | WT.EApply (range, target, typeArgs, args) ->
       WrittenApplicationSupport.indirect checkExpression checkedLiteral globals
         locals symbols expected range target typeArgs args
+  (* An unqualified uppercase name parses as an enum case, but a local of that
+     name (`let R = ...`, a parameter `Vs`, a local fn `X(...)`) is the variable,
+     as in the interpreter's name resolution. *)
+  | WT.EEnum (range, name, (nameRange, caseName), fields, _)
+    when name.WT.modules = [] && name.WT.typ.WT.name = ""
+         && M.mem caseName locals ->
+      check symbols expected
+        (match fields with
+        | [] -> WT.EVariable (nameRange, caseName)
+        | _ -> WT.EApply (range, WT.EVariable (nameRange, caseName), [], fields))
   | WT.EEnum (_, name, (_, caseName), fields, _) ->
       WrittenConstructorSupport.check checkExpression checkedLiteral globals
         locals symbols expected name caseName fields
