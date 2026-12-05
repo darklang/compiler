@@ -116,12 +116,12 @@ does not always mean the memory is reusable:
   in records, sums, lists, dictionaries and closures. Literals, tagged Ints and
   buffers outside the native arena never enter these free lists. Buffers through
   8 KiB use indexed size classes; larger blocks are merged, split and partly
-  returned to the OS (see [x86-64 backend](../backend/x64.md)); ARM64 still
-  lacks this recycling
+  returned to the OS (see [x86-64 backend](../backend/x64.md)). ARM64 does the
+  same through shared runtime routines (see [ARM64](../backend/arm64.md))
 - arbitrary raw pointers are not automatically reclaimed
 - `__raw_free_sized` explicitly releases an internal raw allocation using its
   original byte size. Linux x86-64 returns it to the indexed or large-buffer
-  free list; ARM64 reuses only its existing classes through 256 bytes. The
+  free list, as does ARM64. The
   unsized `__raw_free` remains the 8-byte cell operation. Network polling,
   receive, address and entropy buffers, and RSA scratch storage use sized release
 - `String`/`Blob`/`Dict`/`List -> RawPtr` intrinsics expose borrowed raw views;

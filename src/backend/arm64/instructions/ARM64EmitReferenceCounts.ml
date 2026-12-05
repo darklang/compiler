@@ -246,18 +246,7 @@ let emitRefCountDec (ctx : codeGenContext) (addr : LIR.reg) (payloadSize : int)
             Symbolic.instr list =
           let bufferLeakDec = generateLeakCounterDec ctx in
           let refcountUpdate =
-            if isEmpty bufferLeakDec then
-              [
-                Symbolic.SUB_imm (Symbolic.X15, Symbolic.X15, 1);
-                Symbolic.STR (Symbolic.X15, Symbolic.X12, 0);
-              ]
-            else
-              [
-                Symbolic.SUB_imm (Symbolic.X15, Symbolic.X15, 1);
-                Symbolic.STR (Symbolic.X15, Symbolic.X12, 0);
-                Symbolic.CBNZ_offset (Symbolic.X15, 6);
-              ]
-              @ bufferLeakDec
+            HeapAllocation.releaseBufferCount Symbolic.X12 Symbolic.X15 bufferLeakDec
           in
           let bcondOffset = List.length refcountUpdate + 1 in
           let taggedGuard =
@@ -396,10 +385,9 @@ let emitRefCountDec (ctx : codeGenContext) (addr : LIR.reg) (payloadSize : int)
                [ Symbolic.MOV_reg (Symbolic.X11, Symbolic.X12) ]
                @ childFieldReleaseInstrs
                @ [ Symbolic.MOV_reg (Symbolic.X12, Symbolic.X11) ])
-            @ (if childPayloadSize >= 0 && childPayloadSize < 256 then
-                 [
-                   Symbolic.ADD_imm
-                     (Symbolic.X13, Symbolic.X27, uint16 childPayloadSize);
+            @ (if childPayloadSize >= 0 && childPayloadSize < freeListSize then
+                 freeListSlot Symbolic.X13 childPayloadSize
+           @ [
                    Symbolic.LDR (Symbolic.X14, Symbolic.X13, 0);
                    Symbolic.STR (Symbolic.X14, Symbolic.X12, 0);
                    Symbolic.STR (Symbolic.X12, Symbolic.X13, 0);
@@ -523,7 +511,7 @@ let emitRefCountDec (ctx : codeGenContext) (addr : LIR.reg) (payloadSize : int)
         in
         let releaseInstrs =
           stableFieldReleaseInstrs
-          @ (if payloadSize >= 0 && payloadSize < 256 then
+          @ (if payloadSize >= 0 && payloadSize < freeListSize then
                [
                  Symbolic.LDR (Symbolic.X14, Symbolic.X27, int16 payloadSize);
                  Symbolic.STR (Symbolic.X14, addrReg, 0);
@@ -702,8 +690,7 @@ let emitRefCountIncBuffer (_ctx : codeGenContext) (skipTagged : bool)
    Heap and materialized literal buffers keep the refcount at [addr].
    X15--
    store back
-   If refcount hits 0, update leak counter (string freeing not implemented yet)
-   If not zero, skip leak counter
+   If refcount hits 0, recycle the buffer and update the leak counter
    Compare with sentinel
    If literal string, skip to end
 *)
@@ -721,21 +708,10 @@ let emitRefCountDecBuffer (ctx : codeGenContext) (skipTagged : bool)
               (Symbolic.X14, [ Symbolic.MOV_reg (Symbolic.X14, addrReg) ])
             else (addrReg, [])
           in
-          let bcondOffset = if isEmpty leakDec then 3 else 9 in
           let refcountUpdate =
-            if isEmpty leakDec then
-              [
-                Symbolic.SUB_imm (Symbolic.X15, Symbolic.X15, 1);
-                Symbolic.STR (Symbolic.X15, refAddrReg, 0);
-              ]
-            else
-              [
-                Symbolic.SUB_imm (Symbolic.X15, Symbolic.X15, 1);
-                Symbolic.STR (Symbolic.X15, refAddrReg, 0);
-                Symbolic.CBNZ_offset (Symbolic.X15, 6);
-              ]
-              @ leakDec
+            HeapAllocation.releaseBufferCount refAddrReg Symbolic.X15 leakDec
           in
+          let bcondOffset = List.length refcountUpdate + 1 in
           let refcountPath =
             [ Symbolic.LDR (Symbolic.X15, refAddrReg, 0) ]
             @ loadImmediate Symbolic.X13 Int64.max_int

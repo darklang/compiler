@@ -1092,6 +1092,10 @@ let prettyPrintARM64Instr = function
       String.concat ""
         [ "FCVTZS("; prettyPrintARM64Reg dest; ", "; prettyPrintFReg src; ")" ]
   | Symbolic.BR reg -> String.concat "" [ "BR("; prettyPrintARM64Reg reg; ")" ]
+  | Symbolic.MRS_CNTVCT reg ->
+      String.concat "" [ "MRS_CNTVCT("; prettyPrintARM64Reg reg; ")" ]
+  | Symbolic.MRS_CNTFRQ reg ->
+      String.concat "" [ "MRS_CNTFRQ("; prettyPrintARM64Reg reg; ")" ]
 
 (*
    Pretty-print ARM64 program (filtering out Label pseudo-instructions)

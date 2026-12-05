@@ -167,6 +167,8 @@ type instr =
   | NEG of reg * reg
   | RET
   | SVC of int
+  | MRS_CNTVCT of reg (* the virtual counter, CNTVCT_EL0 *)
+  | MRS_CNTFRQ of reg (* its frequency, CNTFRQ_EL0 *)
   | Label of string
   | ADRP of reg * labelRef
   | ADD_label of reg * reg * labelRef
@@ -289,6 +291,8 @@ let ofARM64 = function
   | ARM64.NEG (dest, src) -> NEG (dest, src)
   | ARM64.RET -> RET
   | ARM64.SVC imm -> SVC imm
+  | ARM64.MRS_CNTVCT reg -> MRS_CNTVCT reg
+  | ARM64.MRS_CNTFRQ reg -> MRS_CNTFRQ reg
   | ARM64.Label name -> Label name
   | ARM64.ADRP (dest, label) -> ADRP (dest, classifyLabel label)
   | ARM64.ADD_label (dest, src, label) ->

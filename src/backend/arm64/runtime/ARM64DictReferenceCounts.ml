@@ -313,18 +313,7 @@ let generateDictRefCountDecHelper (helperLabel : string)
   let releaseLeafDynamicBufferFieldInstrs (fieldOffset : int)
       (skipLabel : string) : Symbolic.instr list =
     let refcountUpdate =
-      if isEmpty leakDec then
-        [
-          Symbolic.SUB_imm (Symbolic.X15, Symbolic.X15, 1);
-          Symbolic.STR (Symbolic.X15, Symbolic.X12, 0);
-        ]
-      else
-        [
-          Symbolic.SUB_imm (Symbolic.X15, Symbolic.X15, 1);
-          Symbolic.STR (Symbolic.X15, Symbolic.X12, 0);
-          Symbolic.CBNZ (Symbolic.X15, skipLabel);
-        ]
-        @ leakDec
+      releaseBufferCount Symbolic.X12 Symbolic.X15 leakDec
     in
     [
       Symbolic.CMP_imm (Symbolic.X2, 2);
@@ -350,18 +339,7 @@ let generateDictRefCountDecHelper (helperLabel : string)
       (fieldOffset : int) (operation : MemoryModel.rcOperation)
       (skipLabel : string) : Symbolic.instr list =
     let refcountUpdate =
-      if isEmpty leakDec then
-        [
-          Symbolic.SUB_imm (Symbolic.X15, Symbolic.X15, 1);
-          Symbolic.STR (Symbolic.X15, Symbolic.X12, 0);
-        ]
-      else
-        [
-          Symbolic.SUB_imm (Symbolic.X15, Symbolic.X15, 1);
-          Symbolic.STR (Symbolic.X15, Symbolic.X12, 0);
-          Symbolic.CBNZ (Symbolic.X15, skipLabel);
-        ]
-        @ leakDec
+      releaseBufferCount Symbolic.X12 Symbolic.X15 leakDec
     in
     let taggedGuard =
       match operation with
@@ -507,9 +485,9 @@ let generateDictRefCountDecHelper (helperLabel : string)
     ]
     @ childFieldReleases
     @ [ Symbolic.LDR (Symbolic.X12, Symbolic.SP, 104) ]
-    @ (if payloadSize >= 0 && payloadSize < 256 then
-         [
-           Symbolic.ADD_imm (Symbolic.X13, Symbolic.X27, uint16 payloadSize);
+    @ (if payloadSize >= 0 && payloadSize < freeListSize then
+         freeListSlot Symbolic.X13 payloadSize
+           @ [
            Symbolic.LDR (Symbolic.X14, Symbolic.X13, 0);
            Symbolic.STR (Symbolic.X14, Symbolic.X12, 0);
            Symbolic.STR (Symbolic.X12, Symbolic.X13, 0);
@@ -740,18 +718,7 @@ let generateDictRefCountDecHelper (helperLabel : string)
       in
       let bufferLeakDec = leakDec in
       let bufferRefcountUpdate =
-        if isEmpty bufferLeakDec then
-          [
-            Symbolic.SUB_imm (Symbolic.X15, Symbolic.X15, 1);
-            Symbolic.STR (Symbolic.X15, Symbolic.X12, 0);
-          ]
-        else
-          [
-            Symbolic.SUB_imm (Symbolic.X15, Symbolic.X15, 1);
-            Symbolic.STR (Symbolic.X15, Symbolic.X12, 0);
-            Symbolic.CBNZ_offset (Symbolic.X15, 6);
-          ]
-          @ bufferLeakDec
+        releaseBufferCount Symbolic.X12 Symbolic.X15 bufferLeakDec
       in
       let tupleLeakDec = leakDec in
       [
@@ -820,18 +787,7 @@ let generateDictRefCountDecHelper (helperLabel : string)
     if releaseLeafSumStringValue then
       let bufferLeakDec = leakDec in
       let bufferRefcountUpdate =
-        if isEmpty bufferLeakDec then
-          [
-            Symbolic.SUB_imm (Symbolic.X15, Symbolic.X15, 1);
-            Symbolic.STR (Symbolic.X15, Symbolic.X12, 0);
-          ]
-        else
-          [
-            Symbolic.SUB_imm (Symbolic.X15, Symbolic.X15, 1);
-            Symbolic.STR (Symbolic.X15, Symbolic.X12, 0);
-            Symbolic.CBNZ (Symbolic.X15, sumStringBufferDone);
-          ]
-          @ bufferLeakDec
+        releaseBufferCount Symbolic.X12 Symbolic.X15 bufferLeakDec
       in
       [
         Symbolic.CMP_imm (Symbolic.X2, 2);
@@ -953,8 +909,8 @@ let generateDictRefCountDecHelper (helperLabel : string)
       Symbolic.ADD_imm (Symbolic.X6, Symbolic.X6, 1);
       Symbolic.B_label collectLoop;
       Symbolic.Label freeNode;
-      Symbolic.CMP_imm (Symbolic.X4, 256);
-      Symbolic.B_cond_label (Symbolic.GE, skipFreeList);
+      Symbolic.LSR_imm (Symbolic.X6, Symbolic.X4, 13);
+      Symbolic.CBNZ (Symbolic.X6, skipFreeList);
       Symbolic.ADD_reg (Symbolic.X6, Symbolic.X27, Symbolic.X4);
       Symbolic.LDR (Symbolic.X7, Symbolic.X6, 0);
       Symbolic.STR (Symbolic.X7, Symbolic.X3, 0);

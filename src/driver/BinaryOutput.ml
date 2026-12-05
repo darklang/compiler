@@ -251,9 +251,9 @@ let generateBinary target verbosity (options : CompilerOptions.compilerOptions)
       record "x86-64 Emit" duration;
       elapsedDetail verbosity duration;
       Ok binary
-  | Platform.ARM64Backend _ when Option.is_some options.CompilerOptions.profile
-    ->
-      Error "--profile needs the x86-64 backend"
+  | Platform.ARM64Backend Platform.MacOSARM64
+    when Option.is_some options.CompilerOptions.profile ->
+      Error "--profile needs Linux"
   | Platform.ARM64Backend armTarget ->
       (* ARM64 backend (original) *)
       let allocatedProgram, functionGroups, metadataGroups =
@@ -274,6 +274,18 @@ let generateBinary target verbosity (options : CompilerOptions.compilerOptions)
           enableCoverage = options.CompilerOptions.enableCoverage;
           coverageExprCount;
           enableLeakCheck = options.CompilerOptions.enableLeakCheck;
+          profileDirectory = options.CompilerOptions.profile;
+          profileIds =
+            (match options.CompilerOptions.profile with
+            | None -> []
+            | Some _ ->
+                let (LIR.Program (functions, _, _)) = allocatedProgram in
+                functions
+                |> List.map (fun (func : LIR.functionDef) -> func.LIR.name)
+                |> List.filter ProfiledFns.isProfiled
+                |> List.sort_uniq compare
+                |> List.mapi (fun id name -> (name, id)))
+            |> StringOrder.Map.of_list;
         }
       in
       let arm64Target = ARM64.targetConfigFor armTarget in
@@ -286,7 +298,11 @@ let generateBinary target verbosity (options : CompilerOptions.compilerOptions)
             group.G.functions)
         metadataGroups;
       let reusableSession =
-        if options.CompilerOptions.enableCoverage then None else session
+        if
+          options.CompilerOptions.enableCoverage
+          || Option.is_some options.CompilerOptions.profile
+        then None
+        else session
       in
       let functionCache =
         Option.map

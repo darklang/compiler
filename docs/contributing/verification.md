@@ -96,6 +96,9 @@ binaries through the pinned QEMU installation:
 ./run-tests --ai --target=linux-x86_64
 ```
 
+On an x86_64 host, `--target=linux-arm64` runs the ARM64 suite through
+`/opt/dcb/qemu/qemu-aarch64` the same way.
+
 Omitting `--target` validates ARM64 only. Conversely, an x86_64-target change
 must pass the x86_64 suite and its relevant x86_64 benchmark gate; a host ARM64
 run is required only when ARM64 is also declared in scope.

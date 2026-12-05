@@ -73,7 +73,21 @@ let convertFunction heapOverflowTrapBody (ctx : codeGenContext)
           func.LIR.stackSize
       in
       let heapInit =
-        if func.LIR.name = "_start" then generateHeapInit ctx.target else []
+        if func.LIR.name = "_start" then
+          generateHeapInit ctx.target
+          @ if profiling ctx then ARM64Profile.startHook else []
+        else []
+      in
+      let entryHook, exitHook =
+        match profileId funcCtx with
+        | None -> ([], [])
+        | Some id ->
+            ( (ARM64Profile.entryHook id
+              @
+              match List.assoc_opt func.LIR.name ProfiledFns.inputReaders with
+              | Some input -> ARM64Profile.inputHook input
+              | None -> []),
+              ARM64Profile.exitHook )
       in
       let heapOverflowTrap =
         if needsHeapOverflowTrap then
@@ -81,7 +95,7 @@ let convertFunction heapOverflowTrapBody (ctx : codeGenContext)
         else []
       in
       let epilogueLabelInstructions =
-        [ Symbolic.Label ("_epilogue_" ^ func.LIR.name) ]
+        [ Symbolic.Label ("_epilogue_" ^ func.LIR.name) ] @ exitHook
       in
       let epilogue =
         if func.LIR.name = "_start" then
@@ -97,6 +111,7 @@ let convertFunction heapOverflowTrapBody (ctx : codeGenContext)
              func.LIR.stackSize
           |> List.filter (function Symbolic.RET -> false | _ -> true))
           @ coverageFlush @ leakCheckReport
+          @ (if profiling ctx then ARM64Profile.finishHook else [])
           @ runtimeInstrs (PrintAndExit.generateExit ctx.target)
         else
           generateEpilogue func.LIR.usedCalleeSaved usedCalleeSavedF
@@ -113,6 +128,6 @@ let convertFunction heapOverflowTrapBody (ctx : codeGenContext)
         else []
       in
       Ok
-        (functionEntryLabel @ rootFrameInit @ prologue @ heapInit
+        (functionEntryLabel @ rootFrameInit @ prologue @ heapInit @ entryHook
        @ cfgInstructions @ epilogueLabelInstructions @ epilogue
        @ heapOverflowTrap)

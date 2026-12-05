@@ -584,6 +584,11 @@ let emitCliNative (ctx : codeGenContext) (dest : LIR.reg)
                             Symbolic.Label doneLabel;
                           ]
                     in
+                    let beforeRead, afterRead =
+                      if profiling ctx && operation = LIR.PosixRead then
+                        ARM64Profile.readHooks (doneLabel ^ "_not_stdin")
+                      else ([], [])
+                    in
                     loads
                     @ (List.rev targets
                       |> List.concat_map (fun reg ->
@@ -595,11 +600,13 @@ let emitCliNative (ctx : codeGenContext) (dest : LIR.reg)
                     @ (if operation = LIR.ChildLaunch then
                          [ Symbolic.BL "__dark_child_launch" ]
                        else
-                         [
-                           Symbolic.MOVZ
-                             (syscall.ARM64.syscallRegister, number, 0);
-                           Symbolic.SVC syscall.ARM64.svcImmediate;
-                         ])
+                         beforeRead
+                         @ [
+                             Symbolic.MOVZ
+                               (syscall.ARM64.syscallRegister, number, 0);
+                             Symbolic.SVC syscall.ARM64.svcImmediate;
+                           ]
+                         @ afterRead)
                     @ normalize
                     @ [ Symbolic.MOV_reg (destReg, Symbolic.X0) ]))
       | LIR.HostOS ->
@@ -636,10 +643,12 @@ let emitCliNative (ctx : codeGenContext) (dest : LIR.reg)
               Symbolic.ADD_imm (destReg, Symbolic.X9, 16);
             ]
       | LIR.ExecutableState ->
-          Ok [ Symbolic.ADD_imm (destReg, Symbolic.X27, 256 + 512) ]
+          Ok
+            (loadImmediate destReg (Int64.of_int executableStateOffset)
+            @ [ Symbolic.ADD_reg (destReg, Symbolic.X27, destReg) ])
       | LIR.ChildState ->
           Ok
-            (loadImmediate destReg 8960L
+            (loadImmediate destReg (Int64.of_int childStateOffset)
             @ [ Symbolic.ADD_reg (destReg, Symbolic.X27, destReg) ])
       | LIR.GetPid | LIR.GetUid ->
           let os = ARM64.targetOS ctx.target in
@@ -665,6 +674,7 @@ let emitCliNative (ctx : codeGenContext) (dest : LIR.reg)
               |> Result.map (fun loads ->
                   let syscalls = ARM64.targetSyscalls ctx.target in
                   loads
+                  @ (if profiling ctx then ARM64Profile.finishHook else [])
                   @ [
                       Symbolic.MOVZ
                         ( syscalls.ARM64.syscallRegister,
@@ -1339,10 +1349,9 @@ let emitCliNative (ctx : codeGenContext) (dest : LIR.reg)
           match args with
           | [ LIR.Imm offset ] when offset = 0L || offset = 128L ->
               Ok
-                [
-                  Symbolic.ADD_imm
-                    (destReg, Symbolic.X27, 256 + Int64.to_int offset);
-                ]
+                (loadImmediate destReg
+                   (Int64.of_int (stdinStateOffset + Int64.to_int offset))
+                @ [ Symbolic.ADD_reg (destReg, Symbolic.X27, destReg) ])
           | _ -> Error "StdinState expects a fixed state or input-buffer offset"
           )
       | LIR.GetEnvironmentPacked -> Ok (emitEnvironmentPacked ctx destReg)

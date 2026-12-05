@@ -6,68 +6,55 @@ open LeakAccounting
 open ARM64Operands
 
 (*
-   Generate heap initialization code for _start function
-   Uses mmap to allocate 512MB of heap space and initializes X27/X28
-   Memory layout:
-   X27 -> [free list heads: 256 bytes (32 entries × 8 bytes)]
-   X28 -> [heap allocation area: mapped heap after free list heads]
-   Free list heads are indexed by (totalSize / 8), where totalSize includes
-   the 8-byte ref count. Size class 0 and 1 are unused (too small).
-   Size class 2 = 16 bytes, class 3 = 24 bytes, etc.
-   X27 is the base for free list heads (constant after init)
-   X28 is the bump pointer for new allocations
-   MAP_PRIVATE | MAP_ANON
-   MAP_PRIVATE | MAP_ANONYMOUS
-   mmap(NULL, 512MB, PROT_READ|PROT_WRITE, flags, -1, 0)
-   addr = NULL
-   PROT_READ | PROT_WRITE
-   flags
-   X4 = 0
-   X4 = ~0 = -1 (fd)
-   offset = 0
-   Check for mmap failure (returns -1 on error)
-   X15 = 0
-   X15 = -1
-   Compare X0 with -1
-   Skip past the exit svc if not error (+4 instructions)
-   exit code = 1
-   X0 now contains mmap result (valid address)
-   X27 = free list heads base
-   X28 = heap start
-   No need to zero free list - MAP_ANONYMOUS provides zeroed pages
+   Reserve the heap: mmap(NULL, size, READ|WRITE, PRIVATE|ANONYMOUS|NORESERVE),
+   halving the size while the system refuses, down to 64 MiB. X27 is the
+   table base (see ARM64CodeGenTypes), X28 the bump pointer. Anonymous pages
+   start zeroed, so the free lists start empty.
 *)
 let generateHeapInit (target : ARM64.targetConfig) =
-  let freeListSize = 256 in
+  let module S = Symbolic in
   let os = ARM64.targetOS target in
   let syscalls = ARM64.targetSyscalls target in
+  let retry = "__dark_heap_reserve" in
+  let failed = "__dark_heap_refused" in
+  let mapped = "__dark_heap_mapped" in
   let mmapFlags =
-    match os with Platform.MacOS -> 0x1002 | Platform.Linux -> 0x22
+    match os with Platform.MacOS -> 0x1002L | Platform.Linux -> 0x4022L
   in
-  let heapSizeForMmap = loadImmediate Symbolic.X1 heapMmapSizeBytes in
-  [ Symbolic.MOVZ (Symbolic.X0, 0, 0) ]
-  @ heapSizeForMmap
-  @ [
-      Symbolic.MOVZ (Symbolic.X2, 3, 0);
-      Symbolic.MOVZ (Symbolic.X3, mmapFlags, 0);
-      Symbolic.MOVZ (Symbolic.X4, 0, 0);
-      Symbolic.MVN (Symbolic.X4, Symbolic.X4);
-      Symbolic.MOVZ (Symbolic.X5, 0, 0);
-      Symbolic.MOVZ
-        (syscalls.ARM64.syscallRegister, syscalls.ARM64.numbers.Platform.mmap, 0);
-      Symbolic.SVC syscalls.ARM64.svcImmediate;
-      Symbolic.MOVZ (Symbolic.X15, 0, 0);
-      Symbolic.MVN (Symbolic.X15, Symbolic.X15);
-      Symbolic.CMP_reg (Symbolic.X0, Symbolic.X15);
-      Symbolic.B_cond (Symbolic.NE, 4);
-      Symbolic.MOVZ (Symbolic.X0, 1, 0);
-      Symbolic.MOVZ
-        (syscalls.ARM64.syscallRegister, syscalls.ARM64.numbers.Platform.exit, 0);
-      Symbolic.SVC syscalls.ARM64.svcImmediate;
-      Symbolic.MOV_reg (Symbolic.X27, Symbolic.X0);
-      Symbolic.ADD_imm (Symbolic.X28, Symbolic.X27, freeListSize + 512);
-      Symbolic.MOVZ (Symbolic.X9, 8192 + 4096, 0);
-      Symbolic.ADD_reg (Symbolic.X28, Symbolic.X28, Symbolic.X9);
+  let syscall number =
+    [
+      S.MOVZ (syscalls.ARM64.syscallRegister, number, 0);
+      S.SVC syscalls.ARM64.svcImmediate;
     ]
+  in
+  let checkResult =
+    match os with
+    | Platform.MacOS -> [ S.B_cond_label (S.HS, failed); S.B_label mapped ]
+    | Platform.Linux ->
+        [
+          S.MOVN (S.X10, 4095, 0);
+          S.CMP_reg (S.X0, S.X10);
+          S.B_cond_label (S.HI, failed);
+          S.B_label mapped;
+        ]
+  in
+  loadImmediate S.X9 heapReserveBytes
+  @ [ S.Label retry; S.MOVZ (S.X0, 0, 0); S.MOV_reg (S.X1, S.X9); S.MOVZ (S.X2, 3, 0) ]
+  @ loadImmediate S.X3 mmapFlags
+  @ [ S.MOVZ (S.X4, 0, 0); S.MVN (S.X4, S.X4); S.MOVZ (S.X5, 0, 0) ]
+  @ syscall syscalls.ARM64.numbers.Platform.mmap
+  @ checkResult
+  @ [ S.Label failed; S.LSR_imm (S.X9, S.X9, 1); S.MOVZ (S.X10, 0x400, 16) ]
+  @ [ S.CMP_reg (S.X9, S.X10); S.B_cond_label (S.HS, retry); S.MOVZ (S.X0, 1, 0) ]
+  @ syscall syscalls.ARM64.numbers.Platform.exit
+  @ [
+      S.Label mapped;
+      S.MOV_reg (S.X27, S.X0);
+      S.ADD_reg (S.X9, S.X0, S.X9);
+      S.STR (S.X9, S.X27, heapEndOffset);
+    ]
+  @ loadImmediate S.X28 (Int64.of_int heapStartOffset)
+  @ [ S.ADD_reg (S.X28, S.X27, S.X28) ]
 
 (*
    _start's root frame and stack. The kernel's stack is capped (ulimit -s,
@@ -671,7 +658,7 @@ let generateChildCleanupHelper (ctx : codeGenContext) =
       S.CMP_imm (S.X19, 63);
       S.B_cond_label (S.GT, "__child_cleanup_done");
     ]
-  @ loadImmediate S.X20 8960L
+  @ loadImmediate S.X20 (Int64.of_int childStateOffset)
   @ [
       S.ADD_reg (S.X20, S.X27, S.X20);
       S.LSL_imm (S.X9, S.X19, 6);

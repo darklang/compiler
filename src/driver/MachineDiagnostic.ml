@@ -223,6 +223,8 @@ let armInstr (value : ARM64.instr) =
   | ARM64.NEG (v0, v1) -> union "Instr" "NEG" [ armReg v0; armReg v1 ]
   | ARM64.RET -> union "Instr" "RET" []
   | ARM64.SVC v0 -> union "Instr" "SVC" [ uint16 v0 ]
+  | ARM64.MRS_CNTVCT v0 -> union "Instr" "MRS_CNTVCT" [ armReg v0 ]
+  | ARM64.MRS_CNTFRQ v0 -> union "Instr" "MRS_CNTFRQ" [ armReg v0 ]
   | ARM64.Label v0 -> union "Instr" "Label" [ hostString v0 ]
   | ARM64.ADRP (v0, v1) -> union "Instr" "ADRP" [ armReg v0; hostString v1 ]
   | ARM64.ADD_label (v0, v1, v2) ->
@@ -568,6 +570,8 @@ let symInstr (value : Symbolic.instr) =
   | Symbolic.NEG (v0, v1) -> union "Instr" "NEG" [ symReg v0; symReg v1 ]
   | Symbolic.RET -> union "Instr" "RET" []
   | Symbolic.SVC v0 -> union "Instr" "SVC" [ uint16 v0 ]
+  | Symbolic.MRS_CNTVCT v0 -> union "Instr" "MRS_CNTVCT" [ symReg v0 ]
+  | Symbolic.MRS_CNTFRQ v0 -> union "Instr" "MRS_CNTFRQ" [ symReg v0 ]
   | Symbolic.Label v0 -> union "Instr" "Label" [ hostString v0 ]
   | Symbolic.ADRP (v0, v1) -> union "Instr" "ADRP" [ symReg v0; symLabelRef v1 ]
   | Symbolic.ADD_label (v0, v1, v2) ->

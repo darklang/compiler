@@ -40,7 +40,7 @@ then a `slice` line from the start to the first read of stdin, one per read
 - Names are the compiled names, so a specialized generic fn keeps its suffix
   (`Darklang.Stdlib.List.__map_i64_i64`). Lambdas count in `frames`, without a
   row of their own. `instructions` is 0.
-- A relative `DIR` is taken from the current directory. x86-64 only.
+- A relative `DIR` is taken from the current directory. Linux only.
 - A build without `--profile` is the same build as before; the counting is
   only compiled in with it.
 

@@ -167,18 +167,7 @@ let generateListRefCountDecHelperWith (helperLabel : string)
   in
   let releaseDynamicBufferPayload =
     let refcountUpdate =
-      if isEmpty leakDec then
-        [
-          Symbolic.SUB_imm (Symbolic.X14, Symbolic.X14, 1);
-          Symbolic.STR (Symbolic.X14, Symbolic.X12, 0);
-        ]
-      else
-        [
-          Symbolic.SUB_imm (Symbolic.X14, Symbolic.X14, 1);
-          Symbolic.STR (Symbolic.X14, Symbolic.X12, 0);
-          Symbolic.CBNZ (Symbolic.X14, leafPayloadDone);
-        ]
-        @ leakDec
+      releaseBufferCount Symbolic.X12 Symbolic.X14 leakDec
     in
     let taggedGuard =
       if helperLabel = listRefCountDecBlobHelperLabel then
@@ -330,18 +319,7 @@ let generateListRefCountDecHelperWith (helperLabel : string)
       label (Printf.sprintf "leaf_plan_dynamic_%s_%d_done" path fieldOffset)
     in
     let refcountUpdate =
-      if isEmpty leakDec then
-        [
-          Symbolic.SUB_imm (Symbolic.X14, Symbolic.X14, 1);
-          Symbolic.STR (Symbolic.X14, Symbolic.X12, 0);
-        ]
-      else
-        [
-          Symbolic.SUB_imm (Symbolic.X14, Symbolic.X14, 1);
-          Symbolic.STR (Symbolic.X14, Symbolic.X12, 0);
-          Symbolic.CBNZ (Symbolic.X14, fieldDone);
-        ]
-        @ leakDec
+      releaseBufferCount Symbolic.X12 Symbolic.X14 leakDec
     in
     let taggedGuard =
       match operation with
@@ -505,9 +483,9 @@ let generateListRefCountDecHelperWith (helperLabel : string)
     ]
     @ childFieldReleases
     @ [ Symbolic.LDR (Symbolic.X12, Symbolic.SP, 0) ]
-    @ (if payloadSize >= 0 && payloadSize < 256 then
-         [
-           Symbolic.ADD_imm (Symbolic.X13, Symbolic.X27, uint16 payloadSize);
+    @ (if payloadSize >= 0 && payloadSize < freeListSize then
+         freeListSlot Symbolic.X13 payloadSize
+           @ [
            Symbolic.LDR (Symbolic.X14, Symbolic.X13, 0);
            Symbolic.STR (Symbolic.X14, Symbolic.X12, 0);
            Symbolic.STR (Symbolic.X12, Symbolic.X13, 0);
@@ -596,7 +574,7 @@ let generateListRefCountDecHelperWith (helperLabel : string)
         @ releaseLeafFieldPayloads
         @ (if isEmpty releaseLeafFieldPayloads then []
            else [ Symbolic.LDR (Symbolic.X8, Symbolic.X3, 0) ])
-        @ (if payloadSize >= 0 && payloadSize < 256 then
+        @ (if payloadSize >= 0 && payloadSize < freeListSize then
              [
                Symbolic.LDR (Symbolic.X10, Symbolic.X27, int16 payloadSize);
                Symbolic.STR (Symbolic.X10, Symbolic.X8, 0);

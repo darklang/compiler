@@ -129,7 +129,7 @@ let printHelp () =
        summary";
       "  --e2e-batch-size=N  Compile up to N compatible E2E checks together \
        (default/max 8192; 1 disables)";
-      "  --target=TARGET     Validate host (default) or linux-x86_64";
+      "  --target=TARGET     Validate host (default), linux-x86_64 or linux-arm64";
       "  --shard=K/N         Run the K-th of N disjoint slices of the tests";
       "  --timings-json=PATH  Write machine-readable timing data to PATH";
       "  --results-json=PATH  Write individual E2E outcomes for ledger updates";

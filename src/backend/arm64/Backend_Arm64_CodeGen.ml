@@ -1135,15 +1135,20 @@ let generatePreparedARM64WithOptionsAndCache target options
           else []
         in
         recordPhase "ARM64 Helper CLI Generation" cliHelperTimer;
-        let runtimeErrorHelper =
-          if programMetadata.facts.needsRuntimeErrorHelper then
-            generateRuntimeErrorHelper target
-          else []
-        in
         let helperInstructions =
           listRcHelpers @ genericRcHelpers @ dictRcHelpers @ closureRcHelpers
           @ streamRcHelpers @ recursiveNominalRcHelpers @ cliHelpers
-          @ runtimeErrorHelper
+          @ generateBlockRoutines target
+          @
+          match options.profileDirectory with
+          | None -> generateRuntimeErrorHelper target
+          | Some directory ->
+              generateRuntimeErrorHelper ~first:ARM64Profile.finishHook target
+              @ ARM64Profile.genRuntime ~directory ~commit:BuildInfo.hash
+                  (StringOrder.Map.bindings options.profileIds
+                  |> List.sort (fun (_, a) (_, b) -> compare a b)
+                  |> List.map (fun (name, _) ->
+                      { ProfiledFns.name; kind = ProfiledFns.kindOf name }))
         in
         let peepholeTimer = startPhase () in
         let optimized = peepholeOptimize helperInstructions in
