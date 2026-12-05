@@ -17,12 +17,14 @@ typedef struct { int fd; size_t sent; char *in; size_t got, cap; double start; }
 
 static char *req; static size_t reqlen;
 static double *lat; static size_t nlat, caplat;
-static long errors;
+static long errors, reconnects;
 
 static double now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec + t.tv_nsec / 1e9; }
 
+static int dead;
 static int dial(int port) {
   int fd = socket(AF_INET, SOCK_STREAM | SOCK_NONBLOCK, 0), one = 1;
+  if (fd < 0) { dead = 1; return fd; }
   setsockopt(fd, IPPROTO_TCP, TCP_NODELAY, &one, sizeof one);
   struct sockaddr_in a = { .sin_family = AF_INET, .sin_port = htons(port) };
   inet_pton(AF_INET, "127.0.0.1", &a.sin_addr);
@@ -62,7 +64,7 @@ int main(int argc, char **argv) {
   }
   double t0 = now(), stop = t0 + secs, tick = t0 + 1; long persec = 0; int printed = 0;
   struct epoll_event evs[256];
-  while (now() < stop) {
+  while (now() < stop && !dead) {
     int n = epoll_wait(ep, evs, 256, 100);
     for (int k = 0; k < n; k++) {
       conn *c = &cs[evs[k].data.u32];
@@ -74,8 +76,9 @@ int main(int argc, char **argv) {
       if (evs[k].events & (EPOLLIN | EPOLLHUP | EPOLLERR)) {
         if (c->got == c->cap) { c->cap *= 2; c->in = realloc(c->in, c->cap); }
         ssize_t r = read(c->fd, c->in + c->got, c->cap - c->got);
-        if (r <= 0 && !(r < 0 && errno == EAGAIN)) {  // closed: count, reconnect
-          errors++; epoll_ctl(ep, EPOLL_CTL_DEL, c->fd, NULL); close(c->fd);
+        if (r < 0 && errno == ECONNREFUSED) { dead = 1; break; }
+        if (r <= 0 && !(r < 0 && errno == EAGAIN)) {  // closed: reconnect; mid-request it is an error
+          if (c->got || c->sent) errors++; else reconnects++; epoll_ctl(ep, EPOLL_CTL_DEL, c->fd, NULL); close(c->fd);
           c->fd = dial(port); c->sent = 0; c->got = 0; c->start = now();
           struct epoll_event e = { .events = EPOLLIN | EPOLLOUT, .data.u32 = evs[k].data.u32 };
           epoll_ctl(ep, EPOLL_CTL_ADD, c->fd, &e); continue;
@@ -89,11 +92,15 @@ int main(int argc, char **argv) {
             if (nlat == caplat) { caplat = caplat ? caplat * 2 : 1 << 16; lat = realloc(lat, caplat * sizeof *lat); }
             lat[nlat++] = t - c->start; persec++;
           }
-          if (!printed) { const char *b = memmem(c->in, len, "\r\n\r\n", 4) + 4; fprintf(stderr, "first body: %.*s\n", (int)(len - (b - c->in)) > 80 ? 80 : (int)(len - (b - c->in)), b); printed = 1; }
+          if (!printed && memmem(c->in, len, "\r\n\r\n", 4)) { const char *b = memmem(c->in, len, "\r\n\r\n", 4) + 4; fprintf(stderr, "first body: %.*s\n", (int)(len - (b - c->in)) > 80 ? 80 : (int)(len - (b - c->in)), b); printed = 1; }
+          int closing = memmem(c->in, len, "onnection: close", 16) != NULL;
           memmove(c->in, c->in + len, c->got - len); c->got -= len;
           c->sent = 0; c->start = t;
           struct epoll_event e = { .events = EPOLLIN | EPOLLOUT, .data.u32 = evs[k].data.u32 };
-          epoll_ctl(ep, EPOLL_CTL_MOD, c->fd, &e);
+          if (closing) {  // the server ends a connection after its 100th answer
+            reconnects++; epoll_ctl(ep, EPOLL_CTL_DEL, c->fd, NULL); close(c->fd);
+            c->fd = dial(port); c->got = 0; epoll_ctl(ep, EPOLL_CTL_ADD, c->fd, &e);
+          } else epoll_ctl(ep, EPOLL_CTL_MOD, c->fd, &e);
         }
       }
     }
@@ -102,6 +109,6 @@ int main(int argc, char **argv) {
   double el = now() - t0;
   qsort(lat, nlat, sizeof *lat, cmp);
   #define P(q) (nlat ? lat[(size_t)((nlat - 1) * (q))] * 1000 : 0)
-  printf("done requests=%zu errors=%ld rps=%.1f p50_ms=%.2f p99_ms=%.2f p999_ms=%.2f max_ms=%.2f\n", nlat, errors, nlat / el, P(0.5), P(0.99), P(0.999), P(1.0));
+  printf("done dead=%d elapsed=%.1f requests=%zu errors=%ld reconnects=%ld rps=%.1f p50_ms=%.2f p99_ms=%.2f p999_ms=%.2f max_ms=%.2f\n", dead, el, nlat, errors, reconnects, nlat / el, P(0.5), P(0.99), P(0.999), P(1.0));
   return 0;
 }

@@ -53,7 +53,8 @@ def main():
     subprocess.run(["cc", "-O2", "-o", str(loadgen), str(HERE / "loadgen.c")], check=True)
     body = body_for(args.path, work)
     port = free_port()
-    server = subprocess.Popen([args.server, str(port), args.mode], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    errors = open(work / "server.stderr", "wb")
+    server = subprocess.Popen([args.server, str(port), args.mode], stdout=subprocess.PIPE, stderr=errors)
     assert select.select([server.stdout], [], [], 20)[0] and server.stdout.readline().strip() == b"LISTENING"
     samples, stop = [], threading.Event()
 
@@ -72,6 +73,8 @@ def main():
         server.wait(10)
     except subprocess.TimeoutExpired:
         server.kill()
+    errors.close()
+    died = [l for l in (work / "server.stderr").read_text(errors="replace").splitlines() if not l.startswith("[HttpServer]")]
     done = [l for l in load.stdout.splitlines() if l.startswith("done")][0]
     result = dict(kv.split("=") for kv in done.split()[1:])
     result = {k: float(v) for k, v in result.items()}
@@ -80,7 +83,7 @@ def main():
     result.update(build=args.build or args.mode, mode=args.mode, path=args.path, seconds=args.seconds, connections=args.connections,
                   rss_start_mb=round(rss[0] / 1024, 1) if rss else 0, rss_peak_mb=round(max(rss or [0]) / 1024, 1),
                   rss_steady_mb=round(sum(tail) / len(tail) / 1024, 1), rss_end_mb=round(rss[-1] / 1024, 1) if rss else 0,
-                  first_body=load.stderr.strip(), rss_series=samples, load1=os.getloadavg()[0])
+                  first_body=load.stderr.strip(), server_errors=died[-3:], server_exit=server.returncode, rss_series=samples, load1=os.getloadavg()[0])
     print(json.dumps({k: v for k, v in result.items() if k != "rss_series"}))
     if args.out:
         pathlib.Path(args.out).write_text(json.dumps(result))
