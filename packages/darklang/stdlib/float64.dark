@@ -247,9 +247,11 @@ let __decimalToFloat(digits: String, decimalExponent: Int64, negative: Bool): Fl
 
 let parse(input: String): Stdlib.Result.Result<Float, Stdlib.Float64.ParseError> =
     let value = Stdlib.String.trim(input) in
-    if value == "NaN" || value == "+NaN" || value == "-NaN" then Ok(Stdlib.Float64.__nan())
-    else if value == "Infinity" || value == "+Infinity" then Ok(Stdlib.Float64.__infinity())
-    else if value == "-Infinity" then Ok(Stdlib.Float64.__negativeInfinity())
+    // NaN and Infinity in any case, as dark's parser takes them
+    let special = if Stdlib.String.__byteLength(value) <= 9 then Stdlib.String.toLowercase(value) else "" in
+    if special == "nan" || special == "+nan" || special == "-nan" then Ok(Stdlib.Float64.__nan())
+    else if special == "infinity" || special == "+infinity" then Ok(Stdlib.Float64.__infinity())
+    else if special == "-infinity" then Ok(Stdlib.Float64.__negativeInfinity())
     else if Stdlib.String.__byteLength(value) == 0 then Error(Stdlib.Float64.ParseError.BadFormat)
     else
         let first = Stdlib.String.__byteAtUnchecked(value, 0) in
@@ -413,28 +415,43 @@ let __powInteger(base: Float, exponent: Int64, result: Float): Float =
         let nextResult = if Stdlib.Int64.bitwiseAnd(exponent, 1) == 1 then result * base else result in
         Stdlib.Float64.__powInteger(base * base, exponent / 2, nextResult)
 
-let __logSeries(z: Float, zSquared: Float, denominator: Int64, remaining: Int64, term: Float, total: Float): Float =
-    if remaining == 0 then total
-    else
-        let nextTerm = term * zSquared in
-        Stdlib.Float64.__logSeries(z, zSquared, denominator + 2, remaining - 1, nextTerm, total + nextTerm / Stdlib.Int64.toFloat64(denominator + 2))
-
-let __normalizeLog(value: Float, exponent: Int64): (Float * Int64) =
-    if value >= 2.0 then Stdlib.Float64.__normalizeLog(value * 0.5, exponent + 1)
-    else if value < 1.0 then Stdlib.Float64.__normalizeLog(value * 2.0, exponent - 1)
-    else (value, exponent)
-
 let __log(value: Float): Float =
     if value < 0.0 || Stdlib.Float64.isNaN(value) then Stdlib.Float64.__nan()
     else if value == 0.0 then Stdlib.Float64.__negativeInfinity()
     else if Stdlib.Float64.__isInfinite(value) then Stdlib.Float64.__infinity()
     else
-        let normalized = Stdlib.Float64.__normalizeLog(value, 0) in
-        let mantissa = Stdlib.Tuple2.first(normalized) in
-        let exponent = Stdlib.Tuple2.second(normalized) in
-        let z = (mantissa - 1.0) / (mantissa + 1.0) in
-        let series = z + Stdlib.Float64.__logSeries(z, z * z, 1, 26, z, 0.0) in
-        Stdlib.Int64.toFloat64(exponent) * 0.6931471805599453 + 2.0 * series
+        // fdlibm e_log.c: value = 2^k * (1 + f) with sqrt(2)/2 < 1 + f < sqrt(2),
+        // so both targets round the same way as the reference algorithm.
+        let subnormal = value < 2.2250738585072014e-308 in
+        let bits = Stdlib.Float64.__toBits(if subnormal then value * 1.8014398509481984e16 else value) in
+        let fraction = Stdlib.UInt64.bitwiseAnd(bits, 4503599627370495u64) in
+        let hx = Stdlib.UInt64.shiftRight(fraction, 32u64) in
+        let halve = Stdlib.UInt64.bitwiseAnd(hx + 614244u64, 1048576u64) != 0u64 in
+        let k =
+            Stdlib.UInt64.toFloat64(Stdlib.UInt64.shiftRight(bits, 52u64)) - 1023.0
+                - (if subnormal then 54.0 else 0.0) + (if halve then 1.0 else 0.0) in
+        let mantissa = Stdlib.UInt64.toFloat64(fraction + 4503599627370496u64) * 2.220446049250313e-16 in
+        let f = (if halve then mantissa * 0.5 else mantissa) - 1.0 in
+        let ln2Hi = 0.6931471803691238 in
+        let ln2Lo = 0.00000000019082149292705877 in
+        if Stdlib.UInt64.bitwiseAnd(hx + 2u64, 1048575u64) < 3u64 then
+            if f == 0.0 then k * ln2Hi + k * ln2Lo
+            else
+                let r = f * f * (0.5 - 0.3333333333333333 * f) in
+                if k == 0.0 then f - r else k * ln2Hi - ((r - k * ln2Lo) - f)
+        else
+            let s = f / (2.0 + f) in
+            let z = s * s in
+            let w = z * z in
+            let t1 = w * (0.3999999999940942 + w * (0.22222198432149784 + w * 0.15313837699209373)) in
+            let t2 = z * (0.6666666666666735 + w * (0.2857142874366239 + w * (0.1818357216161805 + w * 0.14798198605116586))) in
+            let r = t2 + t1 in
+            if hx >= 398458u64 && hx <= 440401u64 then
+                let hfsq = 0.5 * f * f in
+                if k == 0.0 then f - (hfsq - s * (hfsq + r))
+                else k * ln2Hi - ((hfsq - (s * (hfsq + r) + k * ln2Lo)) - f)
+            else if k == 0.0 then f - s * (f - r)
+            else k * ln2Hi - ((s * (f - r) - k * ln2Lo) - f)
 
 let __exp(value: Float): Float =
     if Stdlib.Float64.isNaN(value) then value
@@ -464,7 +481,7 @@ let __exp(value: Float): Float =
                     + squared
                         * (-0.0027777777777015593
                             + squared
-                                * (0.00006613756321437364
+                                * (0.00006613756321437934
                                     + squared
                                         * (-0.0000016533902205465252
                                             + squared * 0.00000004138136797057236)))) in
