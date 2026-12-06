@@ -10,7 +10,7 @@ A run disposition means selected, not a passing execution receipt. Replacement c
 
 | Area | Source dispositions |
 | --- | --- |
-| packages | 2,667 blocked, 5 excluded, 35 replace, 2,205 run |
+| packages | 2,666 blocked, 5 excluded, 36 replace, 2,205 run |
 | stdlib | 696 blocked, 764 replace, 1,347 run |
 | tests | 28 blocked, 1,816 run, 1,717 xfail |
 
@@ -251,9 +251,9 @@ Tags are defined in [the glossary](../../../porting/compiler-reasons.json).
 | Area | Tag | Items |
 | --- | --- | --- |
 | packages | `aot-type-error` | 10 |
-| packages | `compiler-contract` | 15 |
+| packages | `compiler-contract` | 14 |
 | packages | `compiler-gap` | 27 |
-| packages | `compiler-implementation` | 34 |
+| packages | `compiler-implementation` | 35 |
 | packages | `constructor-identity` | 18 |
 | packages | `container-adaptation` | 3 |
 | packages | `runtime-reflection` | 5 |

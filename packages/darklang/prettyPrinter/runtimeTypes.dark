@@ -22,6 +22,8 @@ let fnName(_branchId: Uuid, name: Darklang.LanguageTools.RuntimeTypes.FQFnName.F
         if builtin.version == 0s32 then "Builtin." + builtin.name
         else "Builtin." + builtin.name + "_v" + Stdlib.Int32.toString(builtin.version)
     | Package(hash) -> Darklang.PrettyPrinter.RuntimeTypes.__runtimeHash(hash)
+    | TraitMethod(method) ->
+        Darklang.PrettyPrinter.RuntimeTypes.__runtimeHash(method.trait_) + "." + method.method_
 
 let valueName(_branchId: Uuid, name: Darklang.LanguageTools.RuntimeTypes.FQValueName.FQValueName): String =
     match name with

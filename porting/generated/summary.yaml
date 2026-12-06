@@ -27,9 +27,9 @@ builtins:
   unassessed: 233
 dispositions:
   packages:
-    blocked: 2667
+    blocked: 2666
     excluded: 5
-    replace: 35
+    replace: 36
     run: 2205
   stdlib:
     blocked: 696
@@ -42,9 +42,9 @@ dispositions:
 reasons:
   packages:
     aot-type-error: 10
-    compiler-contract: 15
+    compiler-contract: 14
     compiler-gap: 27
-    compiler-implementation: 34
+    compiler-implementation: 35
     constructor-identity: 18
     container-adaptation: 3
     runtime-reflection: 5

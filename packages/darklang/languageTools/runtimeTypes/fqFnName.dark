@@ -3,4 +3,7 @@
 module Darklang.LanguageTools.RuntimeTypes.FQFnName
 
 type Builtin = { name: String, version: Int32 }
-type FQFnName = Builtin of Builtin | Package of Darklang.LanguageTools.RuntimeTypes.Hash
+type FQFnName =
+  | Builtin of Builtin
+  | Package of Darklang.LanguageTools.RuntimeTypes.Hash
+  | TraitMethod of Darklang.LanguageTools.RuntimeTypes.FQFnName.TraitMethod
