@@ -55,18 +55,6 @@ let extractFromCExpr cexpr =
   | ANF.RefCountDec (atom, _, _, _) -> extractFromAtom atom
   | ANF.Print (atom, _) -> extractFromAtom atom
   | ANF.StdoutWrite (atom, _) -> extractFromAtom atom
-  | ANF.StdinReadLine -> []
-  | ANF.FileReadBlob path -> extractFromAtom path
-  | ANF.FileExists path -> extractFromAtom path
-  | ANF.FileWriteBlob (path, content) ->
-      extractFromAtom path @ extractFromAtom content
-  | ANF.FileAppendText (path, content) ->
-      extractFromAtom path @ extractFromAtom content
-  | ANF.FileDelete path -> extractFromAtom path
-  | ANF.FileCreateDirectory path -> extractFromAtom path
-  | ANF.FileSetExecutable path -> extractFromAtom path
-  | ANF.FileWriteFromPtr (path, ptr, length) ->
-      extractFromAtom path @ extractFromAtom ptr @ extractFromAtom length
   | ANF.FloatSqrt atom -> extractFromAtom atom
   | ANF.FloatAbs atom -> extractFromAtom atom
   | ANF.FloatNeg atom -> extractFromAtom atom

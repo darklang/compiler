@@ -101,7 +101,6 @@ type rcHelperRequirements = LIR.arm64RcHelperRequirements
 
 type arm64ProgramFacts = {
   closurePayloadSizesFromParams : int StringOrder.Map.t;
-  closurePayloadSizesFromAllocs : int FunctionIdMap.t;
   closureCaptureTypes : AST.semanticType list StringOrder.Map.t;
   recursiveReleaseTypes : MemoryPlanning.SemanticTypeSet.t;
   cliArgvHelperLabels : StringOrder.Set.t;

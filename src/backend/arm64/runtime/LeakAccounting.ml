@@ -28,17 +28,6 @@ let generateLeakCounterDec (ctx : codeGenContext) =
     ]
   else []
 
-let generateLeakCounterIncIfResultError (ctx : codeGenContext)
-    (resultReg : Symbolic.reg) =
-  let leakInc = generateLeakCounterInc ctx in
-  if leakInc = [] then []
-  else
-    [
-      Symbolic.LDR (Symbolic.X15, resultReg, 0);
-      Symbolic.CBZ_offset (Symbolic.X15, List.length leakInc + 1);
-    ]
-    @ leakInc
-
 let generateLeakCheckReport (ctx : codeGenContext) =
   if ctx.ARM64CodeGenTypes.options.ARM64CodeGenTypes.enableLeakCheck then
     let prefix =

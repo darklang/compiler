@@ -68,15 +68,6 @@ let mustPreserveEvaluation (context : ANFConstants.optimizeContext) cexpr =
   | RefCountDec _ -> true
   | Print _ -> true
   | StdoutWrite _ -> true
-  | StdinReadLine -> true
-  | FileReadBlob _ -> true
-  | FileExists _ -> true
-  | FileWriteBlob _ -> true
-  | FileAppendText _ -> true
-  | FileDelete _ -> true
-  | FileCreateDirectory _ -> true
-  | FileSetExecutable _ -> true
-  | FileWriteFromPtr _ -> true (* File I/O *)
   | RawAlloc _ -> true (* Allocates memory *)
   | MappedAlloc _ -> true (* Allocates memory *)
   | RawFree _ -> true (* Frees memory *)
@@ -169,18 +160,6 @@ let foldCExprTempIds add cexpr uses =
   | RefCountDec (atom, _, _, _) -> addAtomUse atom uses
   | Print (atom, _) -> addAtomUse atom uses
   | StdoutWrite (atom, _) -> addAtomUse atom uses
-  | StdinReadLine -> uses
-  | FileReadBlob path -> addAtomUse path uses
-  | FileExists path -> addAtomUse path uses
-  | FileWriteBlob (path, content) ->
-      uses |> addAtomUse path |> addAtomUse content
-  | FileAppendText (path, content) ->
-      uses |> addAtomUse path |> addAtomUse content
-  | FileDelete path -> addAtomUse path uses
-  | FileCreateDirectory path -> addAtomUse path uses
-  | FileSetExecutable path -> addAtomUse path uses
-  | FileWriteFromPtr (path, ptr, length) ->
-      uses |> addAtomUse path |> addAtomUse ptr |> addAtomUse length
   | RawAlloc numBytes -> addAtomUse numBytes uses
   | MappedAlloc numBytes -> addAtomUse numBytes uses
   | RawFree ptr -> addAtomUse ptr uses
@@ -248,11 +227,6 @@ let cexprUsesTemp tid cexpr =
   | RefCountInc (atom, _, _, _)
   | RefCountDec (atom, _, _, _)
   | Print (atom, _)
-  | FileReadBlob atom
-  | FileExists atom
-  | FileDelete atom
-  | FileCreateDirectory atom
-  | FileSetExecutable atom
   | RawAlloc atom
   | MappedAlloc atom
   | RawFree atom
@@ -287,8 +261,6 @@ let cexprUsesTemp tid cexpr =
   | Prim (_, left, right)
   | RawFreeSized (left, right)
   | CanonicalBufferEq (_, left, right)
-  | FileWriteBlob (left, right)
-  | FileAppendText (left, right)
   | RawGet (left, right, _)
   | RawTake (left, right, _)
   | RawGetByte (left, right)
@@ -296,7 +268,6 @@ let cexprUsesTemp tid cexpr =
   | RawPtrToList (left, right, _) ->
       used left || used right
   | IfValue (first, second, third)
-  | FileWriteFromPtr (first, second, third)
   | RawWriteWord (first, second, third)
   | RawWriteByte (first, second, third)
   | RawSlotInit (first, second, third, _) ->
@@ -316,5 +287,5 @@ let cexprUsesTemp tid cexpr =
   | ClosureCall (first, rest)
   | ClosureTailCall (first, rest) ->
       used first || anyUsed rest
-  | RandomInt64 | DateTimeNow | StdinReadLine | RuntimeError _ -> false
+  | RandomInt64 | DateTimeNow | RuntimeError _ -> false
   | RuntimeErrorString atom -> used atom

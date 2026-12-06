@@ -198,7 +198,7 @@ let testApply2Pattern () =
     {
       label = entryLabel;
       instrs =
-        [ ClosureCall (v3, v0, [ Reg v1; Reg v2 ]); Mov (Physical X0, Reg v3) ];
+        [ IndirectCall (v3, v0, [ Reg v1; Reg v2 ]); Mov (Physical X0, Reg v3) ];
       terminator = Ret;
     }
   in

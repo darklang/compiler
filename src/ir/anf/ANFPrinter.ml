@@ -255,27 +255,10 @@ let prettyPrintANFCExpr functionNames expression =
       "stdout_write(" ^ prettyPrintANFAtom atom ^ ", newline="
       ^ (if appendNewline then "True" else "False")
       ^ ")"
-  | ANF.StdinReadLine -> "stdin_read_line()"
   | ANF.RuntimeError message ->
       "runtime_error(\"" ^ escapeStringContent message ^ "\")"
   | ANF.RuntimeErrorString message ->
       "runtime_error_string(" ^ prettyPrintANFAtom message ^ ")"
-  | ANF.FileReadBlob path -> "FileReadBlob(" ^ prettyPrintANFAtom path ^ ")"
-  | ANF.FileExists path -> "FileExists(" ^ prettyPrintANFAtom path ^ ")"
-  | ANF.FileWriteBlob (path, content) ->
-      "FileWriteBlob(" ^ prettyPrintANFAtom path ^ ", "
-      ^ prettyPrintANFAtom content ^ ")"
-  | ANF.FileAppendText (path, content) ->
-      "FileAppendText(" ^ prettyPrintANFAtom path ^ ", "
-      ^ prettyPrintANFAtom content ^ ")"
-  | ANF.FileDelete path -> "FileDelete(" ^ prettyPrintANFAtom path ^ ")"
-  | ANF.FileCreateDirectory path ->
-      "FileCreateDirectory(" ^ prettyPrintANFAtom path ^ ")"
-  | ANF.FileSetExecutable path ->
-      "FileSetExecutable(" ^ prettyPrintANFAtom path ^ ")"
-  | ANF.FileWriteFromPtr (path, ptr, length) ->
-      "FileWriteFromPtr(" ^ prettyPrintANFAtom path ^ ", "
-      ^ prettyPrintANFAtom ptr ^ ", " ^ prettyPrintANFAtom length ^ ")"
   | ANF.RawAlloc numBytes -> "RawAlloc(" ^ prettyPrintANFAtom numBytes ^ ")"
   | ANF.MappedAlloc numBytes ->
       "MappedAlloc(" ^ prettyPrintANFAtom numBytes ^ ")"

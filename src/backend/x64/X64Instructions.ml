@@ -33,7 +33,6 @@ let translateInstr comparisonContext (ctx : X64CodeGenTypes.funcCtx) instr =
   | LIR.Sxth (dest, src) -> X64EmitInteger.emitSxth ctx dest src
   | LIR.Sxtw (dest, src) -> X64EmitInteger.emitSxtw ctx dest src
   | LIR.Uxtb (dest, src) -> X64EmitInteger.emitUxtb ctx dest src
-  | LIR.Exit -> X64EmitInteger.emitExit ctx
   | LIR.PrintChars bytes ->
       X64EmitPrinting.emitPrintChars ctx
         (List.map (fun byte -> Char.chr (byte land 255)) bytes)
@@ -51,7 +50,6 @@ let translateInstr comparisonContext (ctx : X64CodeGenTypes.funcCtx) instr =
   | LIR.PrintString str -> X64EmitPrinting.emitPrintString ctx str
   | LIR.StdoutWrite (_, value, appendNewline) ->
       X64EmitInteger.emitStdoutWrite ctx value appendNewline
-  | LIR.StdinReadLine (_, dest) -> X64EmitInteger.emitStdinReadLine ctx dest
   | LIR.RuntimeError msg -> X64EmitInteger.emitRuntimeError ctx msg
   | LIR.RuntimeErrorString messageReg ->
       X64EmitInteger.emitRuntimeErrorString ctx messageReg
@@ -105,21 +103,15 @@ let translateInstr comparisonContext (ctx : X64CodeGenTypes.funcCtx) instr =
       X64EmitFloatingPoint.emitFloatToInt64 ctx dest src
   | LIR.GpToFp (dest, src) -> X64EmitInteger.emitGpToFp ctx dest src
   | LIR.FpToGp (dest, src) -> X64EmitFloatingPoint.emitFpToGp ctx dest src
-  | LIR.FloatToBits (dest, src) ->
-      X64EmitFloatingPoint.emitFloatToBits ctx dest src
   | LIR.RefCountInc (addr, payloadSize, kind, _) ->
       X64EmitReferenceCounts.emitRefCountInc ctx addr payloadSize kind
   | LIR.RefCountDec (addr, payloadSize, kind, metadata) ->
       X64EmitReferenceCounts.emitRefCountDec ctx addr payloadSize kind metadata
   | LIR.RefCountIncString str ->
       X64EmitReferenceCounts.emitRefCountIncString ctx str
-  | LIR.RefCountIncBlob str ->
-      X64EmitReferenceCounts.emitRefCountIncString ctx str
   | LIR.RefCountIncInt value ->
       X64EmitReferenceCounts.emitRefCountIncInt ctx value
   | LIR.RefCountDecString str ->
-      X64EmitReferenceCounts.emitRefCountDecString ctx str
-  | LIR.RefCountDecBlob str ->
       X64EmitReferenceCounts.emitRefCountDecString ctx str
   | LIR.RefCountDecInt value ->
       X64EmitReferenceCounts.emitRefCountDecInt ctx value
@@ -135,12 +127,6 @@ let translateInstr comparisonContext (ctx : X64CodeGenTypes.funcCtx) instr =
   | LIR.Asr (dest, src, shift) -> X64EmitInteger.emitAsr ctx dest src shift
   | LIR.Uxth (dest, src) -> X64EmitInteger.emitUxth ctx dest src
   | LIR.Uxtw (dest, src) -> X64EmitInteger.emitUxtw ctx dest src
-  | LIR.ClosureAlloc (dest, funcName, captures) ->
-      X64EmitInteger.emitClosureAlloc ctx dest funcName captures
-  | LIR.ClosureCall (dest, closure, _args) ->
-      X64EmitCalls.emitClosureCall ctx dest closure _args
-  | LIR.ClosureTailCall (closure, _args) ->
-      X64EmitCalls.emitClosureTailCall ctx closure _args
   | LIR.MappedAlloc (dest, numBytes) ->
       X64EmitMemory.emitMappedAlloc ctx dest numBytes
   | LIR.MappedFree ptr -> X64EmitMemory.emitMappedFree ctx ptr
@@ -178,15 +164,3 @@ let translateInstr comparisonContext (ctx : X64CodeGenTypes.funcCtx) instr =
   | LIR.PrintRecord (recordPtr, _typeName, _fields) ->
       X64EmitPrinting.emitPrintRecord ctx recordPtr _typeName _fields
   | LIR.PrintBlob reg -> X64EmitPrinting.emitPrintBlob ctx reg
-  | LIR.FileReadBlob (dest, path) -> X64EmitFiles.emitFileReadBlob ctx dest path
-  | LIR.FileWriteBlob (dest, path, content)
-  | LIR.FileAppendText (dest, path, content) ->
-      X64EmitFiles.emitFileWriteBlob ctx instr dest path content
-  | LIR.FileExists (dest, path) -> X64EmitFiles.emitFileExists ctx dest path
-  | LIR.FileDelete (dest, path) -> X64EmitFiles.emitFileDelete ctx dest path
-  | LIR.FileCreateDirectory (dest, path) ->
-      X64EmitFiles.emitFileCreateDirectory ctx dest path
-  | LIR.FileSetExecutable (dest, _) ->
-      X64EmitFiles.emitFileSetExecutable ctx dest
-  | LIR.FileWriteFromPtr (dest, _, _, _) ->
-      X64EmitFiles.emitFileWriteFromPtr ctx dest

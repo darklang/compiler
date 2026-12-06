@@ -181,8 +181,6 @@ let testDynamicBufferRcInstructionCost () =
     [
       (fun operand -> L.RefCountIncString operand);
       (fun operand -> L.RefCountDecString operand);
-      (fun operand -> L.RefCountIncBlob operand);
-      (fun operand -> L.RefCountDecBlob operand);
     ]
   in
   let operands = [ (L.X0, 6); (L.X13, 7); (L.X14, 6); (L.X15, 7) ] in

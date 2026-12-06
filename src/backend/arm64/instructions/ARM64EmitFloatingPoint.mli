@@ -102,12 +102,6 @@ val emitFpToGp :
   LIR.fReg ->
   (Symbolic.instr list, string) result
 
-val emitFloatToBits :
-  ARM64CodeGenTypes.codeGenContext ->
-  LIR.reg ->
-  LIR.fReg ->
-  (Symbolic.instr list, string) result
-
 val emitFloatToString :
   ARM64CodeGenTypes.codeGenContext ->
   LIR.reg ->

@@ -324,12 +324,16 @@ let rec buildInto typed target state =
       let* registers, built = buildCaptures [] state typed.children in
       let operands = List.map (fun reg -> L.Reg (physical reg)) registers in
       let name = "rc_fixture_closure_" ^ typed.path in
+      let closure = physical target in
       let withClosure =
         append
-          [
-            L.ClosureAlloc
-              (physical target, closureId name built.functionIds, operands);
-          ]
+          (L.HeapAlloc (closure, 8 * (List.length operands + 1))
+          :: L.HeapStore
+               (closure, 0, L.FuncAddr (closureId name built.functionIds), None)
+          :: List.mapi
+               (fun index operand ->
+                 L.HeapStore (closure, 8 * (index + 1), operand, None))
+               operands)
           built
       in
       Ok

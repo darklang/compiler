@@ -293,7 +293,7 @@ let releasePrintedValueFromReg ctx reg typ =
         [ L.RefCountDecInt (L.Reg reg) ]
       else [ L.RefCountDecString (L.Reg reg) ]
   | Some MemoryModel.DynamicIntBuffer -> [ L.RefCountDecInt (L.Reg reg) ]
-  | Some MemoryModel.DynamicBlobBuffer -> [ L.RefCountDecBlob (L.Reg reg) ]
+  | Some MemoryModel.DynamicBlobBuffer -> [ L.RefCountDecString (L.Reg reg) ]
   | Some (MemoryModel.FixedSizeRoot (size, kind)) ->
       let kind =
         match kind with
@@ -821,7 +821,7 @@ let selectClosureCall dest closure args argTypes returnType state =
   in
   let loadFunc = L.HeapLoad (L.Physical L.X9, L.Physical L.X0, 0) in
   let call =
-    L.ClosureCall (lirDest, L.Physical L.X9, List.map convertOperand args)
+    L.IndirectCall (lirDest, L.Physical L.X9, List.map convertOperand args)
   in
   let before, after = directReturnMoves dest returnType in
   let+ floatMoves, next = floatMovesResult in
@@ -844,7 +844,7 @@ let selectClosureTailCall closure args argTypes state =
   in
   let loadFunc = L.HeapLoad (L.Physical L.X9, L.Physical L.X0, 0) in
   let call =
-    L.ClosureTailCall (L.Physical L.X9, List.map convertOperand args)
+    L.IndirectTailCall (L.Physical L.X9, List.map convertOperand args)
   in
   let+ floatMoves, next = floatMovesResult in
   ([ load ] @ intMoves @ floatMoves @ [ loadFunc; call ], next)
@@ -1330,32 +1330,6 @@ let selectInstr arch instr variantRegistry recordRegistry printRcContext
            (vregToLIRReg dest, kind, convertOperand left, convertOperand right))
   | M.StdoutWrite (effectId, value, newline) ->
       pure (L.StdoutWrite (effectId, convertOperand value, newline))
-  | M.StdinReadLine (M.VReg effectId as dest) ->
-      pure (L.StdinReadLine (effectId, vregToLIRReg dest))
-  | M.FileReadBlob (dest, path) ->
-      pure (L.FileReadBlob (vregToLIRReg dest, convertOperand path))
-  | M.FileExists (dest, path) ->
-      pure (L.FileExists (vregToLIRReg dest, convertOperand path))
-  | M.FileWriteBlob (dest, path, content) ->
-      pure
-        (L.FileWriteBlob
-           (vregToLIRReg dest, convertOperand path, convertOperand content))
-  | M.FileAppendText (dest, path, content) ->
-      pure
-        (L.FileAppendText
-           (vregToLIRReg dest, convertOperand path, convertOperand content))
-  | M.FileDelete (dest, path) ->
-      pure (L.FileDelete (vregToLIRReg dest, convertOperand path))
-  | M.FileCreateDirectory (dest, path) ->
-      pure (L.FileCreateDirectory (vregToLIRReg dest, convertOperand path))
-  | M.FileSetExecutable (dest, path) ->
-      pure (L.FileSetExecutable (vregToLIRReg dest, convertOperand path))
-  | M.FileWriteFromPtr (dest, path, ptr, length) ->
-      let dest = vregToLIRReg dest in
-      let path = convertOperand path in
-      integerBinary
-        (fun ptr length -> L.FileWriteFromPtr (dest, path, ptr, length))
-        ptr length
   | M.RawAlloc (dest, size) ->
       integerUnary (fun reg -> L.RawAlloc (vregToLIRReg dest, reg)) size
   | M.MappedAlloc (dest, size) ->
@@ -1439,13 +1413,13 @@ let selectInstr arch instr variantRegistry recordRegistry printRcContext
   | M.FloatToInt64 (dest, src) ->
       floatUnary (fun reg -> L.FloatToInt64 (vregToLIRReg dest, reg)) src
   | M.FloatToBits (dest, src) ->
-      floatUnary (fun reg -> L.FloatToBits (vregToLIRReg dest, reg)) src
+      floatUnary (fun reg -> L.FpToGp (vregToLIRReg dest, reg)) src
   | M.RefCountIncString value ->
       pure (L.RefCountIncString (convertOperand value))
   | M.RefCountDecString value ->
       pure (L.RefCountDecString (convertOperand value))
-  | M.RefCountIncBlob value -> pure (L.RefCountIncBlob (convertOperand value))
-  | M.RefCountDecBlob value -> pure (L.RefCountDecBlob (convertOperand value))
+  | M.RefCountIncBlob value -> pure (L.RefCountIncString (convertOperand value))
+  | M.RefCountDecBlob value -> pure (L.RefCountDecString (convertOperand value))
   | M.RefCountIncInt value -> pure (L.RefCountIncInt (convertOperand value))
   | M.RefCountDecInt value -> pure (L.RefCountDecInt (convertOperand value))
   | M.RandomInt64 dest -> pure (L.RandomInt64 (vregToLIRReg dest))
@@ -1597,23 +1571,8 @@ let maxVRegIdFromInstr instr currentMax =
       maxVRegId addr currentMax
   | MIR.Print (src, _) -> maxVRegIdFromOperand src currentMax
   | MIR.StdoutWrite (_, src, _) -> maxVRegIdFromOperand src currentMax
-  | MIR.StdinReadLine dest -> maxVRegId dest currentMax
   | MIR.RuntimeError _ -> currentMax
   | MIR.RuntimeErrorString message -> maxVRegIdFromOperand message currentMax
-  | MIR.FileReadBlob (dest, path)
-  | MIR.FileExists (dest, path)
-  | MIR.FileDelete (dest, path)
-  | MIR.FileCreateDirectory (dest, path)
-  | MIR.FileSetExecutable (dest, path) ->
-      currentMax |> maxVRegId dest |> maxVRegIdFromOperand path
-  | MIR.FileWriteBlob (dest, path, content)
-  | MIR.FileAppendText (dest, path, content) ->
-      currentMax |> maxVRegId dest |> maxVRegIdFromOperand path
-      |> maxVRegIdFromOperand content
-  | MIR.FileWriteFromPtr (dest, path, ptr, length) ->
-      currentMax |> maxVRegId dest |> maxVRegIdFromOperand path
-      |> maxVRegIdFromOperand ptr
-      |> maxVRegIdFromOperand length
   | MIR.FloatSqrt (dest, src)
   | MIR.FloatAbs (dest, src)
   | MIR.FloatNeg (dest, src)

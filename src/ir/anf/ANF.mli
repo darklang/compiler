@@ -177,17 +177,8 @@ type cExpr =
       atom * int * MemoryModel.rcKind * MemoryModel.rcMetadata option
   | Print of atom * AST.semanticType
   | StdoutWrite of atom * bool
-  | StdinReadLine
   | RuntimeError of string
   | RuntimeErrorString of atom
-  | FileReadBlob of atom
-  | FileExists of atom
-  | FileWriteBlob of atom * atom
-  | FileAppendText of atom * atom
-  | FileDelete of atom
-  | FileCreateDirectory of atom
-  | FileSetExecutable of atom
-  | FileWriteFromPtr of atom * atom * atom
   | FloatSqrt of atom
   | FloatAbs of atom
   | FloatNeg of atom

@@ -42,16 +42,3 @@ val emitLoadFuncAddr :
   LIR.reg ->
   AST.functionId ->
   (X86_64.instr list, string) result
-
-val emitClosureCall :
-  X64CodeGenTypes.funcCtx ->
-  LIR.reg ->
-  LIR.reg ->
-  LIR.operand list ->
-  (X86_64.instr list, string) result
-
-val emitClosureTailCall :
-  X64CodeGenTypes.funcCtx ->
-  LIR.reg ->
-  LIR.operand list ->
-  (X86_64.instr list, string) result

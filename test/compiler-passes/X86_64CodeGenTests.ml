@@ -176,7 +176,7 @@ let completeFixtureVariants (Program (functions, variants, records)) =
 let translate program leak =
   CodeGen_X86_64.translateProgram (completeFixtureVariants program) leak
 
-let binaryFor program leak alwaysPatch =
+let binaryFor program leak =
   let* instructions =
     Result.map_error
       (fun error -> "Codegen error: " ^ error)
@@ -189,8 +189,7 @@ let binaryFor program leak alwaysPatch =
       (X86_64_Resolve.resolveAndEncode instructions)
   in
   let* resolved =
-    if (not alwaysPatch) && resolved.X86_64_Resolve.deferredFixups = [] then
-      Ok resolved
+    if resolved.X86_64_Resolve.deferredFixups = [] then Ok resolved
     else
       let offsets =
         X86_64_Resolve.dataLabelOffsets 120
@@ -207,7 +206,7 @@ let binaryFor program leak alwaysPatch =
        0)
 
 let runLIRProgramFullWithOptionsAndArgs program leak args =
-  let* binary = binaryFor program leak false in
+  let* binary = binaryFor program leak in
   let temp = Filename.temp_file "dark-x64-" "" in
   let outcome =
     try
@@ -229,9 +228,6 @@ let runLIRProgramFullWithOptionsAndArgs program leak args =
 
 let runLIRProgramFullWithOptions program leak =
   runLIRProgramFullWithOptionsAndArgs program leak []
-
-let runLIRProgram program =
-  Result.bind (binaryFor program false true) X86_64BinaryTests.runElfBinary
 
 let generatedCallLabels program =
   Result.map
@@ -772,13 +768,19 @@ let testBranch () =
           block test
             [ Mov (Physical X2, Imm 10L); Cmp (Physical X2, Imm 5L) ]
             (CondBranch (GT, yes, no)) );
-        (yes, block yes [ Mov (Physical X1, Imm 42L); LIR.Exit ] Ret);
-        (no, block no [ Mov (Physical X1, Imm 0L); LIR.Exit ] Ret);
+        ( yes,
+          block yes [ Mov (Physical X0, Imm 42L); PrintInt64 (Physical X0) ] Ret
+        );
+        ( no,
+          block no [ Mov (Physical X0, Imm 0L); PrintInt64 (Physical X0) ] Ret
+        );
       ]
   in
-  let* exitCode = runLIRProgram (Program ([ func ], M.empty, M.empty)) in
-  require (exitCode = 42)
-    (Printf.sprintf "Expected exit code 42, got %d" exitCode)
+  let* _, stdout, _ =
+    runLIRProgramFullWithOptions (Program ([ func ], M.empty, M.empty)) false
+  in
+  let output = Text.trim stdout in
+  require (output = "42") (Printf.sprintf "Expected 42, got '%s'" output)
 
 let variant name tag payload fieldCount : variantInfo =
   { LIR.name; tag; payload; fieldCount }
@@ -1045,11 +1047,14 @@ let testTaggedListRefCountDecClosurePayloadInStdlibFunction () =
   let program =
     runInNamedFunction "Darklang.Stdlib.List.__mapHelper_i64_fn_i64_acc_fn_i64"
       [
-        ClosureAlloc
+        HeapAlloc (Physical X2, 8);
+        HeapStore
           ( Physical X2,
-            TestIds.functionIdForName
-              "Darklang.Stdlib.List.__mapHelper_i64_fn_i64_acc_fn_i64",
-            [] );
+            0,
+            FuncAddr
+              (TestIds.functionIdForName
+                 "Darklang.Stdlib.List.__mapHelper_i64_fn_i64_acc_fn_i64"),
+            None );
         HeapAlloc (Physical X3, 8);
         HeapStore (Physical X3, 0, Reg (Physical X2), Some closureType);
         Mov (Physical X4, Imm 2L);
@@ -1085,8 +1090,12 @@ let testClosureRefCountDecPreservesLiveArgumentClosures () =
   let main =
     makeSimpleProgram
       [
-        ClosureAlloc (Physical X5, first.LIR.id, [ Imm 11L ]);
-        ClosureAlloc (Physical X7, second.LIR.id, [ Imm 22L ]);
+        HeapAlloc (Physical X5, 16);
+        HeapStore (Physical X5, 0, FuncAddr first.LIR.id, None);
+        HeapStore (Physical X5, 8, Imm 11L, None);
+        HeapAlloc (Physical X7, 16);
+        HeapStore (Physical X7, 0, FuncAddr second.LIR.id, None);
+        HeapStore (Physical X7, 8, Imm 22L, None);
         RefCountDec (Physical X7, 16, ClosureHeap, Some (rcMetadata closureType));
         RefCountDec (Physical X5, 16, ClosureHeap, Some (rcMetadata closureType));
       ]
@@ -1126,10 +1135,13 @@ let testClosureRefCountDecMixedSumCaptureUsesVariantDispatch () =
   let main =
     makeSimpleProgram
       [
-        ClosureAlloc
+        HeapAlloc (Physical X4, 16);
+        HeapStore
           ( Physical X4,
-            TestIds.functionIdForName "x64_mixed_sum_capture_fn",
-            [ Reg (Physical X3) ] );
+            0,
+            FuncAddr (TestIds.functionIdForName "x64_mixed_sum_capture_fn"),
+            None );
+        HeapStore (Physical X4, 8, Reg (Physical X3), None);
         RefCountDec
           ( Physical X4,
             16,

@@ -603,7 +603,7 @@ addOffset:
     X10 <- Mov(Reg v7)
     ArgMoves(X0 <- Reg X10, X1 <- Reg v5)
     X9 <- HeapLoad(X0, 0)
-    v9 <- ClosureCall(X9, [Reg v5])
+    v9 <- IndirectCall(X9, [Reg v5])
     RestoreRegs([], [])
     v9 <- Mov(Reg X0)
     RefCountDec(v7, 0, closure)

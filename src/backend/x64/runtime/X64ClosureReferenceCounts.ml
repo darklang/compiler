@@ -10,19 +10,6 @@ module X = X86_64
 let add a b = Int32.to_int (Int32.add (Int32.of_int a) (Int32.of_int b))
 let mul a b = Int32.to_int (Int32.mul (Int32.of_int a) (Int32.of_int b))
 
-let closurePayloadSizesFromAllocs functions =
-  functions
-  |> List.concat_map (fun (func : LIR.functionDef) ->
-      LIR.LabelMap.bindings func.LIR.cfg.LIR.blocks
-      |> List.concat_map (fun (_, (block : LIR.basicBlock)) ->
-          List.filter_map
-            (function
-              | LIR.ClosureAlloc (_, funcName, captures) ->
-                  Some (funcName, mul (add (List.length captures) 1) 8)
-              | _ -> None)
-            block.LIR.instrs))
-  |> FunctionIdMap.ofList
-
 let closureCaptureTypesFromParams functions =
   functions
   |> List.filter_map (fun (func : LIR.functionDef) ->

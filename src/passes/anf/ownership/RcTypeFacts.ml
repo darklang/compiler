@@ -284,7 +284,7 @@ let inferCExprType ctx expr =
       Some AST.TFloat64
   | A.FloatToInt64 _ | A.RandomInt64 -> Some AST.TInt64
   | A.FloatToBits _ -> Some AST.TUInt64
-  | A.FloatToString _ | A.StdinReadLine -> Some AST.TString
+  | A.FloatToString _ -> Some AST.TString
   | A.DateTimeNow -> Some AST.TDateTime
   | A.Sleep _ | A.StdoutWrite _ -> Some AST.TUnit
   | A.CliNative (op, _) -> (
@@ -459,14 +459,6 @@ let inferCExprType ctx expr =
           | _ -> None)
       | _ -> None)
   | A.StringConcat _ -> Some AST.TString
-  | A.FileReadBlob _ ->
-      Some
-        (AST.TSum ("Darklang.Stdlib.Result.Result", [ AST.TBlob; AST.TString ]))
-  | A.FileExists _ | A.FileWriteFromPtr _ -> Some AST.TBool
-  | A.FileWriteBlob _ | A.FileAppendText _ | A.FileDelete _
-  | A.FileCreateDirectory _ | A.FileSetExecutable _ ->
-      Some
-        (AST.TSum ("Darklang.Stdlib.Result.Result", [ AST.TUnit; AST.TString ]))
   | A.RawAlloc _ | A.MappedAlloc _ | A.StringToRawPtr _ | A.BlobToRawPtr _
   | A.DictToRawPtr _ | A.ListToRawPtr _ | A.FixedBlockToRawPtr _ ->
       Some AST.TInternalRawPtr

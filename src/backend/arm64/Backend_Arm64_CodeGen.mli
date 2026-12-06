@@ -23,7 +23,6 @@ type metadataGroupCache =
 
 type helperCacheKey = {
   closurePayloadSizesFromParams : (string * int) list;
-  closurePayloadSizesFromAllocs : (AST.functionId * int) list;
   closureCaptureTypes : (string * AST.semanticType list) list;
   recursiveReleaseTypes : AST.semanticType list;
   cliArgvHelperLabels : string list;

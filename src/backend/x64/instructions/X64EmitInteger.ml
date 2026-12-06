@@ -7,8 +7,6 @@ open X64InstructionContext
 module X = X86_64
 
 let bind f value = Result.bind value f
-let add32 a b = Int32.to_int (Int32.add (Int32.of_int a) (Int32.of_int b))
-let mul32 a b = Int32.to_int (Int32.mul (Int32.of_int a) (Int32.of_int b))
 
 module PhysMapBase = Map.Make (struct
   type t = LIR.physReg
@@ -666,12 +664,6 @@ let emitUxtb (_ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg) (src : LIR.reg) =
   |> bind (fun d ->
       resolveReg src |> Result.map (fun s -> [ X.MOVZX_byte (d, s) ]))
 
-let emitExit (ctx : X64CodeGenTypes.funcCtx) =
-  (*  RDI should already contain the exit code *)
-  Ok
-    ((if ctx.X64CodeGenTypes.profile then X64Profile.finishHook () else [])
-    @ genExitSyscall)
-
 let emitStdoutWrite (ctx : X64CodeGenTypes.funcCtx) (value : LIR.operand)
     (appendNewline : bool) =
   let writeLoop prefix =
@@ -748,76 +740,6 @@ let emitStdoutWrite (ctx : X64CodeGenTypes.funcCtx) (value : LIR.operand)
       save @ setup
       @ [ X.MOV_imm32 (X.RDI, 1l) ]
       @ writeLoop "stdout" @ newline @ restore)
-
-let emitStdinReadLine (ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg) =
-  resolveReg dest
-  |> Result.map (fun destReg ->
-      let readLabel = freshLabel "stdin_read" in
-      let retryLabel = freshLabel "stdin_retry" in
-      let gotByteLabel = freshLabel "stdin_byte" in
-      let finishLabel = freshLabel "stdin_finish" in
-      let noCrLabel = freshLabel "stdin_no_cr" in
-      let saved =
-        [ X.RAX; X.RDI; X.RSI; X.RDX; X.RCX; X.R8; X.R9; X.R10; X.R11 ]
-      in
-      let save = saved |> List.map (fun r -> X.PUSH r) in
-      let restore = saved |> List.rev |> List.map (fun r -> X.POP r) in
-      let savedBytes = Int32.of_int ((List.length saved * 8) + 8) in
-      save
-      @ [ X.SUB_imm (X.RSP, 16l) ]
-      @ loadImm64 X.R10 0L
-      @ [
-          X.MOV_store (X.RSP, 0l, X.R10);
-          X.Label readLabel;
-          X.MOV_load (X.R10, X.RSP, 0l);
-          X.LEA (X.RSI, heapPtr, 16l);
-          X.ADD_reg (X.RSI, X.R10);
-          X.XOR_reg (X.RDI, X.RDI);
-          X.MOV_imm32 (X.RDX, 1l);
-          X.Label retryLabel;
-        ]
-      @ loadImm64 X.RAX (Int64.of_int syscalls.Platform.read)
-      @ [
-          X.SYSCALL;
-          X.CMP_imm (X.RAX, -4l);
-          X.Jcc (X.EQ, retryLabel);
-          X.CMP_imm (X.RAX, 1l);
-          X.Jcc (X.EQ, gotByteLabel);
-          X.JMP finishLabel;
-          X.Label gotByteLabel;
-          X.MOV_load_byte (X.R11, X.RSI, 0l);
-          X.CMP_imm (X.R11, 10l);
-          X.Jcc (X.EQ, finishLabel);
-          X.ADD_imm (X.R10, 1l);
-          X.MOV_store (X.RSP, 0l, X.R10);
-          X.JMP readLabel;
-          X.Label finishLabel;
-          X.MOV_load (X.R10, X.RSP, 0l);
-          X.CMP_imm (X.R10, 0l);
-          X.Jcc (X.LE, noCrLabel);
-          X.LEA (X.RSI, heapPtr, 15l);
-          X.ADD_reg (X.RSI, X.R10);
-          X.MOV_load_byte (X.R11, X.RSI, 0l);
-          X.CMP_imm (X.R11, 13l);
-          X.Jcc (X.NE, noCrLabel);
-          X.SUB_imm (X.R10, 1l);
-          X.Label noCrLabel;
-          X.MOV_imm32 (X.RAX, 1l);
-          X.MOV_store (heapPtr, 0l, X.RAX);
-          X.MOV_store (heapPtr, 8l, X.R10);
-          X.MOV_reg (X.R11, X.R10);
-          X.ADD_imm (X.R11, 7l);
-          X.AND_imm (X.R11, -8l);
-        ]
-      @ [
-          X.MOV_store (X.RSP, 8l, heapPtr);
-          X.ADD_imm (X.R11, 16l);
-          X.ADD_reg (heapPtr, X.R11);
-        ]
-      @ genLeakCounterInc ctx
-      @ [ X.ADD_imm (X.RSP, 16l) ]
-      @ restore
-      @ [ X.MOV_load (destReg, X.RSP, Int32.neg savedBytes) ])
 
 let emitRuntimeError (_ctx : X64CodeGenTypes.funcCtx) (msg : string) =
   Ok (emitStringLiteral X.R8 msg @ [ X.JMP runtimeErrorHandlerLabel ])
@@ -1120,64 +1042,6 @@ let emitUxtw (_ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg) (src : LIR.reg) =
   resolveReg dest
   |> bind (fun d ->
       resolveReg src |> Result.map (fun s -> [ X.MOV_reg32 (d, s) ]))
-
-let emitClosureAlloc (ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg)
-    (funcId : AST.functionId) (captures : LIR.operand list) =
-  let funcName =
-    functionName ctx funcId
-    (*  Allocate closure on heap: [func_ptr, cap1, cap2, ...][refcount] *)
-  in
-  resolveReg dest
-  |> bind (fun destReg ->
-      let numSlots = add32 1 (List.length captures) in
-      let sizeBytes = mul32 numSlots 8 in
-      let totalSize =
-        add32 sizeBytes 15 land -8
-        (*  + refcount, aligned *)
-      in
-      let alloc =
-        [
-          X.MOV_reg (destReg, heapPtr);
-          X.ADD_imm (heapPtr, Int32.of_int totalSize);
-        ]
-        (*  Store refcount = 1 *)
-      in
-      let storeRC =
-        loadImm64 scratch 1L
-        @ [ X.MOV_store (destReg, Int32.of_int sizeBytes, scratch) ]
-        (*  Store function address at offset 0 *)
-      in
-      let storeFunc =
-        [ X.LEA_rip (scratch, funcName); X.MOV_store (destReg, 0l, scratch) ]
-        (*  Store captures *)
-      in
-      let storeCaptures =
-        captures
-        |> List.mapi (fun i cap -> (i, cap))
-        |> List.concat_map (fun (i, cap) ->
-            let offset = mul32 (add32 i 1) 8 in
-            match cap with
-            | LIR.Imm value ->
-                loadImm64 scratch value
-                @ [ X.MOV_store (destReg, Int32.of_int offset, scratch) ]
-            | LIR.Reg reg -> (
-                match resolveReg reg with
-                | Ok srcReg ->
-                    [ X.MOV_store (destReg, Int32.of_int offset, srcReg) ]
-                | Error _ -> [])
-            | LIR.StackSlot stackOffset ->
-                let adjOff =
-                  X64InstructionContext.adjustStackOffset ctx stackOffset
-                in
-                [
-                  X.MOV_load (scratch, X.RBP, Int32.of_int adjOff);
-                  X.MOV_store (destReg, Int32.of_int offset, scratch);
-                ]
-            | _ -> [])
-      in
-      Ok
-        (alloc @ storeRC @ storeFunc @ storeCaptures @ genLeakCounterInc ctx
-        @ if ctx.profile then X64Profile.allocConstant totalSize else []))
 
 let emitMadd (_ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg)
     (mulLeft : LIR.reg) (mulRight : LIR.reg) (add : LIR.reg) =

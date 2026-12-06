@@ -300,9 +300,7 @@ let isHoistableConstInstr instr =
 *)
 let isCallInstr instr =
   match instr with
-  | Call _ | TailCall _ | IndirectCall _ | IndirectTailCall _ | ClosureCall _
-  | ClosureTailCall _ ->
-      true
+  | Call _ | TailCall _ | IndirectCall _ | IndirectTailCall _ -> true
   | _ -> false
 
 (*
@@ -450,7 +448,6 @@ let fRegUsedInInstr target instr =
   | FAbs (_, src)
   | FSqrt (_, src)
   | FloatToInt64 (_, src)
-  | FloatToBits (_, src)
   | FpToGp (_, src)
   | FloatToString (_, src) ->
       same src
@@ -613,8 +610,8 @@ let fRegWriteDest instr =
 
 let clobbersFRegs instr =
   match instr with
-  | Call _ | TailCall _ | IndirectCall _ | IndirectTailCall _ | ClosureCall _
-  | ClosureTailCall _ | RestoreRegs _ | FArgMoves _ ->
+  | Call _ | TailCall _ | IndirectCall _ | IndirectTailCall _ | RestoreRegs _
+  | FArgMoves _ ->
       true
   | _ -> false
 
@@ -776,9 +773,7 @@ let foldRegUses folder state instr =
   match instr with
   | Mov (_, src)
   | RefCountIncString src
-  | RefCountDecString src
-  | RefCountIncBlob src
-  | RefCountDecBlob src ->
+  | RefCountDecString src ->
       foldOperandRegUse folder state src
   | RefCountIncInt src | RefCountDecInt src ->
       foldOperandRegUse folder state src
@@ -824,9 +819,6 @@ let foldRegUses folder state instr =
       folder (folder state whenTrue) whenFalse
   | RawAlloc (_, numBytes) -> folder state numBytes
   | MappedAlloc (_, numBytes) -> folder state numBytes
-  | FileWriteFromPtr (_, path, ptr, length) ->
-      foldOperandRegUse folder state path |> fun acc ->
-      folder (folder acc ptr) length
   | Msub (_, mulLeft, mulRight, sub)
   | Madd (_, mulLeft, mulRight, sub)
   | RawWriteWord (mulLeft, mulRight, sub)
@@ -859,35 +851,23 @@ let foldRegUses folder state instr =
            state
   | IndirectCall (_, func, args) | IndirectTailCall (func, args) ->
       args |> List.fold_left (foldOperandRegUse folder) (folder state func)
-  | ClosureCall (_, closure, args) | ClosureTailCall (closure, args) ->
-      args |> List.fold_left (foldOperandRegUse folder) (folder state closure)
-  | ClosureAlloc (_, _, captures) ->
-      captures |> List.fold_left (foldOperandRegUse folder) state
   | HeapStore (addr, _, src, _) ->
       foldOperandRegUse folder (folder state addr) src
   | StringConcat (_, first, second, remaining)
   | StringAppendOwned (_, first, second, remaining) ->
       first :: second :: remaining
       |> List.fold_left (foldOperandRegUse folder) state
-  | CanonicalBufferEq (_, _, left, right)
-  | FileWriteBlob (_, left, right)
-  | FileAppendText (_, left, right) ->
+  | CanonicalBufferEq (_, _, left, right) ->
       foldOperandRegUse folder state left |> fun acc ->
       foldOperandRegUse folder acc right
-  | FileReadBlob (_, path)
-  | FileExists (_, path)
-  | FileDelete (_, path)
-  | FileCreateDirectory (_, path)
-  | FileSetExecutable (_, path) ->
-      foldOperandRegUse folder state path
   | StdoutWrite (_, value, _) -> foldOperandRegUse folder state value
   | CliNative (_, _, args) ->
       args |> List.fold_left (foldOperandRegUse folder) state
   | Cset _ | SaveRegs _ | RestoreRegs _ | FArgMoves _ | PrintFloat _
-  | PrintFloatNoNewline _ | PrintString _ | StdinReadLine _ | RuntimeError _
-  | RuntimeErrorString _ | PrintChars _ | LIR.Exit | FPhi _ | FMov _ | FLoad _
+  | PrintFloatNoNewline _ | PrintString _ | RuntimeError _
+  | RuntimeErrorString _ | PrintChars _ | FPhi _ | FMov _ | FLoad _
   | FSpillLoad _ | FSpillStore _ | FAdd _ | FSub _ | FMul _ | FMadd _ | FDiv _
-  | FNeg _ | FAbs _ | FSqrt _ | FCmp _ | FloatToInt64 _ | FloatToBits _
+  | FNeg _ | FAbs _ | FSqrt _ | FCmp _ | FloatToInt64 _
   | FpToGp _ | HeapAlloc _ | LoadFuncAddr _ | RandomInt64 _ | DateTimeNow _
   | Sleep _ | CoverageHit _ ->
       state

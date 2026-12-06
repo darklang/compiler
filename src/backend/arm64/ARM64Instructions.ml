@@ -74,12 +74,6 @@ let rec convertInstr (ctx : codeGenContext) (instr : LIR.instr) :
       ARM64EmitCalls.emitIndirectCall ctx dest func args
   | LIR.IndirectTailCall (func, args) ->
       ARM64EmitCalls.emitIndirectTailCall ctx func args
-  | LIR.ClosureAlloc (dest, funcName, captures) ->
-      ARM64EmitInteger.emitClosureAlloc ctx dest funcName captures
-  | LIR.ClosureCall (dest, funcPtr, args) ->
-      ARM64EmitCalls.emitClosureCall ctx dest funcPtr args
-  | LIR.ClosureTailCall (funcPtr, args) ->
-      ARM64EmitCalls.emitClosureTailCall ctx funcPtr args
   | LIR.SaveRegs (intRegs, floatRegs) ->
       ARM64EmitCalls.emitSaveRegs ctx intRegs floatRegs
   | LIR.RestoreRegs (intRegs, floatRegs) ->
@@ -89,13 +83,10 @@ let rec convertInstr (ctx : codeGenContext) (instr : LIR.instr) :
   | LIR.FArgMoves moves -> ARM64EmitFloatingPoint.emitFArgMoves ctx moves
   | LIR.PrintInt64 reg -> ARM64EmitPrinting.emitPrintInt64 ctx reg
   | LIR.PrintUInt64 reg -> ARM64EmitPrinting.emitPrintUInt64 ctx reg
-  | LIR.Exit -> ARM64EmitInteger.emitExit ctx
   | LIR.PrintFloat freg -> ARM64EmitPrinting.emitPrintFloat ctx freg
   | LIR.PrintString value -> ARM64EmitPrinting.emitPrintString ctx value
   | LIR.StdoutWrite (effectId, value, appendNewline) ->
       ARM64EmitInteger.emitStdoutWrite ctx effectId value appendNewline
-  | LIR.StdinReadLine (effectId, dest) ->
-      ARM64EmitInteger.emitStdinReadLine ctx effectId dest
   | LIR.RuntimeError message -> ARM64EmitInteger.emitRuntimeError ctx message
   | LIR.RuntimeErrorString messageReg ->
       ARM64EmitInteger.emitRuntimeErrorString ctx messageReg
@@ -125,8 +116,6 @@ let rec convertInstr (ctx : codeGenContext) (instr : LIR.instr) :
       ARM64EmitFloatingPoint.emitFloatToInt64 ctx dest src
   | LIR.GpToFp (dest, src) -> ARM64EmitInteger.emitGpToFp ctx dest src
   | LIR.FpToGp (dest, src) -> ARM64EmitFloatingPoint.emitFpToGp ctx dest src
-  | LIR.FloatToBits (dest, src) ->
-      ARM64EmitFloatingPoint.emitFloatToBits ctx dest src
   | LIR.HeapAlloc (dest, sizeBytes) ->
       ARM64EmitMemory.emitHeapAlloc ctx dest sizeBytes
   | LIR.HeapStore (addr, offset, src, valueType) ->
@@ -148,20 +137,6 @@ let rec convertInstr (ctx : codeGenContext) (instr : LIR.instr) :
   | LIR.PrintHeapString reg -> ARM64EmitPrinting.emitPrintHeapString ctx reg
   | LIR.LoadFuncAddr (dest, funcName) ->
       ARM64EmitCalls.emitLoadFuncAddr ctx dest funcName
-  | LIR.FileReadBlob (dest, path) ->
-      ARM64EmitFiles.emitFileReadBlob ctx dest path
-  | LIR.FileExists (dest, path) -> ARM64EmitFiles.emitFileExists ctx dest path
-  | LIR.FileWriteBlob (dest, path, content) ->
-      ARM64EmitFiles.emitFileWriteBlob ctx dest path content
-  | LIR.FileAppendText (dest, path, content) ->
-      ARM64EmitFiles.emitFileAppendText ctx dest path content
-  | LIR.FileDelete (dest, path) -> ARM64EmitFiles.emitFileDelete ctx dest path
-  | LIR.FileCreateDirectory (dest, path) ->
-      ARM64EmitFiles.emitFileCreateDirectory ctx dest path
-  | LIR.FileSetExecutable (dest, path) ->
-      ARM64EmitFiles.emitFileSetExecutable ctx dest path
-  | LIR.FileWriteFromPtr (dest, path, ptr, length) ->
-      ARM64EmitFiles.emitFileWriteFromPtr ctx dest path ptr length
   | LIR.MappedAlloc (dest, numBytes) ->
       ARM64EmitMemory.emitMappedAlloc ctx dest numBytes
   | LIR.MappedFree ptr -> ARM64EmitMemory.emitMappedFree ctx ptr
@@ -182,13 +157,9 @@ let rec convertInstr (ctx : codeGenContext) (instr : LIR.instr) :
       ARM64EmitMemory.emitRawWriteByte ctx ptr byteOffset value
   | LIR.RefCountIncString str ->
       ARM64EmitReferenceCounts.emitRefCountIncString ctx str
-  | LIR.RefCountIncBlob str ->
-      ARM64EmitReferenceCounts.emitRefCountIncString ctx str
   | LIR.RefCountIncInt value ->
       ARM64EmitReferenceCounts.emitRefCountIncInt ctx value
   | LIR.RefCountDecString str ->
-      ARM64EmitReferenceCounts.emitRefCountDecString ctx str
-  | LIR.RefCountDecBlob str ->
       ARM64EmitReferenceCounts.emitRefCountDecString ctx str
   | LIR.RefCountDecInt value ->
       ARM64EmitReferenceCounts.emitRefCountDecInt ctx value

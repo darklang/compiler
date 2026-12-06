@@ -161,16 +161,11 @@ val emitUxtb :
   LIR.reg ->
   (X86_64.instr list, string) result
 
-val emitExit : X64CodeGenTypes.funcCtx -> (X86_64.instr list, string) result
-
 val emitStdoutWrite :
   X64CodeGenTypes.funcCtx ->
   LIR.operand ->
   bool ->
   (X86_64.instr list, string) result
-
-val emitStdinReadLine :
-  X64CodeGenTypes.funcCtx -> LIR.reg -> (X86_64.instr list, string) result
 
 val emitRuntimeError :
   X64CodeGenTypes.funcCtx -> string -> (X86_64.instr list, string) result
@@ -234,13 +229,6 @@ val emitUxtw :
   X64CodeGenTypes.funcCtx ->
   LIR.reg ->
   LIR.reg ->
-  (X86_64.instr list, string) result
-
-val emitClosureAlloc :
-  X64CodeGenTypes.funcCtx ->
-  LIR.reg ->
-  AST.functionId ->
-  LIR.operand list ->
   (X86_64.instr list, string) result
 
 val emitMadd :

@@ -24,19 +24,6 @@ val emitIndirectTailCall :
   LIR.operand list ->
   (Symbolic.instr list, string) result
 
-val emitClosureCall :
-  ARM64CodeGenTypes.codeGenContext ->
-  LIR.reg ->
-  LIR.reg ->
-  LIR.operand list ->
-  (Symbolic.instr list, string) result
-
-val emitClosureTailCall :
-  ARM64CodeGenTypes.codeGenContext ->
-  LIR.reg ->
-  LIR.operand list ->
-  (Symbolic.instr list, string) result
-
 val emitSaveRegs :
   ARM64CodeGenTypes.codeGenContext ->
   LIR.physReg list ->

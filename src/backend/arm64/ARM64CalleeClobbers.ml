@@ -144,10 +144,8 @@ let instructionWrites calleeWrites instr =
   | LIR.Int64ToFloat (dest, _)
   | LIR.GpToFp (dest, _) ->
       writeFloat dest
-  | LIR.FloatToInt64 (dest, _)
-  | LIR.FloatToBits (dest, _)
-  | LIR.FpToGp (dest, _)
-  | LIR.HeapLoad (dest, _, _) ->
+  | LIR.FloatToInt64 (dest, _) | LIR.FpToGp (dest, _) | LIR.HeapLoad (dest, _, _)
+    ->
       writeInt dest
   | LIR.Call (_, callee, _) | LIR.TailCall (callee, _) ->
       Option.value (calleeWrites callee) ~default:all

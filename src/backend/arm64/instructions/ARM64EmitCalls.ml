@@ -63,27 +63,6 @@ let emitIndirectTailCall (ctx : codeGenContext) (func : LIR.reg)
   |> Result.map (fun funcReg -> tailEpilogue ctx @ [ Symbolic.BR funcReg ])
 
 (*
-   Call through closure - MIR_to_LIR already set up:
-   - X9: function pointer (loaded from closure[0])
-   - X0: closure
-   - X1-X7: args
-   Just do the BLR
-*)
-let emitClosureCall (_ctx : codeGenContext) (_dest : LIR.reg)
-    (funcPtr : LIR.reg) (_args : LIR.operand list) =
-  lirRegToARM64Reg funcPtr
-  |> Result.map (fun funcPtrReg -> [ Symbolic.BLR funcPtrReg ])
-
-(*
-   Closure tail call: restore stack frame, then branch to register
-*)
-let emitClosureTailCall (ctx : codeGenContext) (funcPtr : LIR.reg)
-    (_args : LIR.operand list) =
-  lirRegToARM64Reg funcPtr
-  |> Result.map (fun funcPtrReg ->
-      tailEpilogue ctx @ [ Symbolic.BR funcPtrReg ])
-
-(*
    Save only live caller-saved registers. Adjacent stack slots permit STP/LDP
    even when the physical register numbers are not adjacent.
 *)

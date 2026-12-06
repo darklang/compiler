@@ -180,7 +180,6 @@ let assignment name fields =
    Try StringConcat: "X2 <- StringConcat(str[a], str[b])"
    Try RefCountInc/RefCountDec: "RefCountDec(X2, 16, generic)"
    Try RefCountIncString/RefCountDecString: "RefCountIncString(Reg X2)"
-   Try FileReadBlob: "X0 <- FileReadBlob(str[path])"
    Try Mov: "X1 <- Mov(Imm 42)"
    Try Store: "Store(Stack -8, X11)"
    Try Add: "X3 <- Add(X1, Imm 5)"
@@ -195,7 +194,6 @@ let parseInstructionOrTerminator lineNum line =
   let line = Text.trim line in
   let prefix error = Printf.sprintf "Line %d: %s" lineNum error in
   if line = "Ret" then Ok (Terminator Ret)
-  else if line = "Exit" then Ok (Instruction Exit)
   else
     let unary name construct =
       ( arguments name [ [ any ] ],
@@ -313,11 +311,6 @@ let parseInstructionOrTerminator lineNum line =
             Ok
               (if g.(1) = "RefCountIncString" then RefCountIncString operand
                else RefCountDecString operand) );
-        ( assignment "FileReadBlob" [ [ any ] ],
-          fun g ->
-            let* dest = parseRegister g.(1) in
-            let* path = parseOperand g.(2) in
-            Ok (FileReadBlob (dest, path)) );
         ( assignment "Mov" [ [ any ] ],
           fun g ->
             let* dest = parseRegister g.(1) in

@@ -60,15 +60,6 @@ let hasSideEffects (instruction : instr) =
   | RefCountDec _ -> true
   | Print _ -> true
   | StdoutWrite _ -> true
-  | StdinReadLine _ -> true
-  | FileReadBlob _ -> true
-  | FileExists _ -> true
-  | FileWriteBlob _ -> true
-  | FileAppendText _ -> true
-  | FileDelete _ -> true
-  | FileCreateDirectory _ -> true
-  | FileSetExecutable _ -> true
-  | FileWriteFromPtr _ -> true
   | RawAlloc _ -> true
   | MappedAlloc _ -> true
   | RawFree _ -> true
@@ -369,15 +360,6 @@ let getInstrDest (instruction : instr) =
   | HeapLoad (dest, _, _, _) -> Some dest
   | StringConcat (dest, _, _, _) -> Some dest
   | CanonicalBufferEq (dest, _, _, _) -> Some dest
-  | StdinReadLine dest -> Some dest
-  | FileReadBlob (dest, _) -> Some dest
-  | FileExists (dest, _) -> Some dest
-  | FileWriteBlob (dest, _, _) -> Some dest
-  | FileAppendText (dest, _, _) -> Some dest
-  | FileDelete (dest, _) -> Some dest
-  | FileCreateDirectory (dest, _) -> Some dest
-  | FileSetExecutable (dest, _) -> Some dest
-  | FileWriteFromPtr (dest, _, _, _) -> Some dest
   | Phi (dest, _, _) -> Some dest
   | RawAlloc (dest, _) -> Some dest
   | MappedAlloc (dest, _) -> Some dest
@@ -454,8 +436,6 @@ let foldInstrUses folder state (instruction : instr) =
   | StringConcat (_, first, second, remaining) ->
       operands state (first :: second :: remaining)
   | CanonicalBufferEq (_, _, left, right)
-  | FileWriteBlob (_, left, right)
-  | FileAppendText (_, left, right)
   | RawGet (_, left, right, _)
   | RawGetByte (_, left, right)
   | RawPtrToDict (_, left, right)
@@ -463,11 +443,6 @@ let foldInstrUses folder state (instruction : instr) =
       operand (operand state left) right
   | Print (source, _)
   | StdoutWrite (_, source, _)
-  | FileReadBlob (_, source)
-  | FileExists (_, source)
-  | FileDelete (_, source)
-  | FileCreateDirectory (_, source)
-  | FileSetExecutable (_, source)
   | RawAlloc (_, source)
   | MappedAlloc (_, source)
   | RawFree source
@@ -494,7 +469,6 @@ let foldInstrUses folder state (instruction : instr) =
       operand state source
   | Sleep (_, _, delay) -> operand state delay
   | RawFreeSized (ptr, size) -> operand (operand state ptr) size
-  | FileWriteFromPtr (_, first, second, third)
   | RawWriteWord (first, second, third)
   | RawWriteByte (first, second, third)
   | RawSlotInit (first, second, third, _) ->
@@ -504,8 +478,8 @@ let foldInstrUses folder state (instruction : instr) =
         (fun state (source, _) -> operand state source)
         state sources
   | CliNative (_, _, args) -> operands state args
-  | RandomInt64 _ | DateTimeNow _ | StdinReadLine _ | RuntimeError _
-  | RuntimeErrorString _ | CoverageHit _ ->
+  | RandomInt64 _ | DateTimeNow _ | RuntimeError _ | RuntimeErrorString _
+  | CoverageHit _ ->
       state
 
 (*

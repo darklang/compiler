@@ -43,10 +43,6 @@ let addCallsFromInstr functionIds instr calls =
       addCallsFromOperands args (FS.add funcName calls)
   | LIR.IndirectCall (_, _, args) -> addCallsFromOperands args calls
   | LIR.IndirectTailCall (_, args) -> addCallsFromOperands args calls
-  | LIR.ClosureAlloc (_, funcName, captures) ->
-      addCallsFromOperands captures (FS.add funcName calls)
-  | LIR.ClosureCall (_, _, args) -> addCallsFromOperands args calls
-  | LIR.ClosureTailCall (_, args) -> addCallsFromOperands args calls
   | LIR.SaveRegs _ | LIR.RestoreRegs _ -> calls
   | LIR.ArgMoves moves | LIR.TailArgMoves moves ->
       List.fold_left
@@ -55,18 +51,17 @@ let addCallsFromInstr functionIds instr calls =
   | LIR.FArgMoves _ | LIR.PrintInt64 _ | LIR.PrintUInt64 _ | LIR.PrintBool _
   | LIR.PrintInt64NoNewline _ | LIR.PrintUInt64NoNewline _
   | LIR.PrintBoolNoNewline _ | LIR.PrintFloat _ | LIR.PrintFloatNoNewline _
-  | LIR.PrintString _ | LIR.StdoutWrite _ | LIR.StdinReadLine _
-  | LIR.RuntimeError _ | LIR.RuntimeErrorString _
-  | LIR.PrintHeapStringNoNewline _ | LIR.PrintChars _ | LIR.PrintBlob _
-  | LIR.PrintList _ | LIR.PrintRecord _ | LIR.Exit | LIR.FPhi _ | LIR.FMov _
-  | LIR.FLoad _ | LIR.FSpillLoad _ | LIR.FSpillStore _ | LIR.FAdd _ | LIR.FSub _
-  | LIR.FMul _ | LIR.FMadd _ | LIR.FDiv _ | LIR.FNeg _ | LIR.FAbs _
-  | LIR.FSqrt _ | LIR.FCmp _ | LIR.Int64ToFloat _ | LIR.FloatToInt64 _
-  | LIR.FloatToBits _ | LIR.GpToFp _ | LIR.FpToGp _ | LIR.HeapAlloc _
-  | LIR.HeapLoad _ | LIR.RefCountInc _ | LIR.RefCountDec _
-  | LIR.PrintHeapString _ | LIR.FileWriteFromPtr _ | LIR.RawAlloc _
-  | LIR.MappedAlloc _ | LIR.RawFree _ | LIR.RawFreeSized _ | LIR.MappedFree _
-  | LIR.RawGet _ | LIR.RawGetByte _ | LIR.RawWriteWord _ | LIR.RawWriteByte _
+  | LIR.PrintString _ | LIR.StdoutWrite _ | LIR.RuntimeError _
+  | LIR.RuntimeErrorString _ | LIR.PrintHeapStringNoNewline _ | LIR.PrintChars _
+  | LIR.PrintBlob _ | LIR.PrintList _ | LIR.PrintRecord _ | LIR.FPhi _
+  | LIR.FMov _ | LIR.FLoad _ | LIR.FSpillLoad _ | LIR.FSpillStore _ | LIR.FAdd _
+  | LIR.FSub _ | LIR.FMul _ | LIR.FMadd _ | LIR.FDiv _ | LIR.FNeg _ | LIR.FAbs _
+  | LIR.FSqrt _
+  | LIR.FCmp _ | LIR.Int64ToFloat _ | LIR.FloatToInt64 _ | LIR.HeapLoad _
+  | LIR.RefCountInc _ | LIR.RefCountDec _ | LIR.GpToFp _ | LIR.FpToGp _
+  | LIR.HeapAlloc _ | LIR.PrintHeapString _ | LIR.RawAlloc _ | LIR.MappedAlloc _
+  | LIR.RawFree _ | LIR.RawFreeSized _ | LIR.MappedFree _ | LIR.RawGet _
+  | LIR.RawGetByte _ | LIR.RawWriteWord _ | LIR.RawWriteByte _
   | LIR.RawSlotInit _ | LIR.RandomInt64 _ | LIR.DateTimeNow _ | LIR.Sleep _
   | LIR.FloatToString _ | LIR.CoverageHit _ ->
       calls
@@ -97,21 +92,10 @@ let addCallsFromInstr functionIds instr calls =
   | LIR.CanonicalBufferEq (_, _, left, right) ->
       addCallFromOperand right (addCallFromOperand left calls)
   | LIR.LoadFuncAddr (_, funcName) -> FS.add funcName calls
-  | LIR.FileReadBlob (_, path)
-  | LIR.FileExists (_, path)
-  | LIR.FileDelete (_, path)
-  | LIR.FileCreateDirectory (_, path)
-  | LIR.FileSetExecutable (_, path)
-  | LIR.RefCountIncString path
-  | LIR.RefCountDecString path
-  | LIR.RefCountIncBlob path
-  | LIR.RefCountDecBlob path ->
+  | LIR.RefCountIncString path | LIR.RefCountDecString path ->
       addCallFromOperand path calls
   | LIR.RefCountIncInt path | LIR.RefCountDecInt path ->
       addCallFromOperand path calls
-  | LIR.FileWriteBlob (_, path, content) | LIR.FileAppendText (_, path, content)
-    ->
-      addCallFromOperand content (addCallFromOperand path calls)
 
 (*
    Add every function-call edge in one LIR function to an existing call set.

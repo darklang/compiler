@@ -50,7 +50,6 @@ type metadataGroupCache =
 
 type helperCacheKey = {
   closurePayloadSizesFromParams : (string * int) list;
-  closurePayloadSizesFromAllocs : (AST.functionId * int) list;
   closureCaptureTypes : (string * AST.semanticType list) list;
   recursiveReleaseTypes : AST.semanticType list;
   cliArgvHelperLabels : string list;
@@ -272,7 +271,6 @@ let generatePreparedARM64WithOptionsAndCache target options
       facts =
         {
           closurePayloadSizesFromParams = StringOrder.Map.empty;
-          closurePayloadSizesFromAllocs = FunctionIdMap.empty;
           closureCaptureTypes = StringOrder.Map.empty;
           recursiveReleaseTypes = MemoryPlanning.SemanticTypeSet.empty;
           cliArgvHelperLabels = StringOrder.Set.empty;
@@ -314,7 +312,6 @@ let generatePreparedARM64WithOptionsAndCache target options
             "ARM64 codegen invariant: missing validated RC helper requirements"
     in
     Option.is_some facts.LIR.closurePayloadSizeFromParams
-    || facts.LIR.closurePayloadSizesFromAllocs <> []
     || (not
           (MemoryPlanning.SemanticTypeSet.is_empty
              facts.LIR.recursiveReleaseTypes))
@@ -370,26 +367,11 @@ let generatePreparedARM64WithOptionsAndCache target options
           }
       | None -> withClosureParams
     in
-    let withAllocSizes =
-      List.fold_left
-        (fun metadata (funcName, payloadSize) ->
-          {
-            metadata with
-            facts =
-              {
-                metadata.facts with
-                closurePayloadSizesFromAllocs =
-                  FunctionIdMap.add funcName payloadSize
-                    metadata.facts.closurePayloadSizesFromAllocs;
-              };
-          })
-        withClosureCaptures facts.LIR.closurePayloadSizesFromAllocs
-    in
     let requirements =
       match facts.LIR.arm64RcHelperRequirements with
       | Some planned ->
           mergePrecomputedRcHelperRequirements
-            withAllocSizes.rcHelperRequirements planned
+            withClosureCaptures.rcHelperRequirements planned
       | None ->
           Crash.crash
             "ARM64 codegen invariant: missing validated RC helper requirements"
@@ -411,22 +393,22 @@ let generatePreparedARM64WithOptionsAndCache target options
     {
       facts =
         {
-          withAllocSizes.facts with
+          withClosureCaptures.facts with
           recursiveReleaseTypes =
             MemoryPlanning.SemanticTypeSet.union
-              withAllocSizes.facts.recursiveReleaseTypes
+              withClosureCaptures.facts.recursiveReleaseTypes
               facts.LIR.recursiveReleaseTypes;
           cliArgvHelperLabels =
             (if facts.LIR.needsCliArgvHelper then
                StringOrder.Set.add
                  ("__dark_cli_argv_" ^ func.LIR.name)
-                 withAllocSizes.facts.cliArgvHelperLabels
-             else withAllocSizes.facts.cliArgvHelperLabels);
+                 withClosureCaptures.facts.cliArgvHelperLabels
+             else withClosureCaptures.facts.cliArgvHelperLabels);
           needsCliProcessLifecycleHelpers =
-            withAllocSizes.facts.needsCliProcessLifecycleHelpers
+            withClosureCaptures.facts.needsCliProcessLifecycleHelpers
             || facts.LIR.needsCliProcessLifecycleHelpers;
           needsRuntimeErrorHelper =
-            withAllocSizes.facts.needsRuntimeErrorHelper
+            withClosureCaptures.facts.needsRuntimeErrorHelper
             || facts.LIR.needsRuntimeErrorHelper;
         };
       rcHelperRequirements = requirements;
@@ -496,7 +478,6 @@ let generatePreparedARM64WithOptionsAndCache target options
   in
   let isEmptyMetadata metadata =
     StringOrder.Map.is_empty metadata.facts.closurePayloadSizesFromParams
-    && FunctionIdMap.isEmpty metadata.facts.closurePayloadSizesFromAllocs
     && StringOrder.Map.is_empty metadata.facts.closureCaptureTypes
     && MemoryPlanning.SemanticTypeSet.is_empty
          metadata.facts.recursiveReleaseTypes
@@ -515,9 +496,6 @@ let generatePreparedARM64WithOptionsAndCache target options
             closurePayloadSizesFromParams =
               mergeMaps left.facts.closurePayloadSizesFromParams
                 right.facts.closurePayloadSizesFromParams;
-            closurePayloadSizesFromAllocs =
-              FunctionIdMap.merge left.facts.closurePayloadSizesFromAllocs
-                right.facts.closurePayloadSizesFromAllocs;
             closureCaptureTypes =
               mergeMaps left.facts.closureCaptureTypes
                 right.facts.closureCaptureTypes;
@@ -568,22 +546,7 @@ let generatePreparedARM64WithOptionsAndCache target options
     programMetadata.facts.needsCliProcessLifecycleHelpers
   in
   let closurePayloadSizes =
-    let functionNames =
-      functions
-      |> List.map (fun (func : LIR.functionDef) -> (func.LIR.id, func.LIR.name))
-      |> FunctionIdMap.ofList
-    in
-    FunctionIdMap.fold
-      (fun acc funcId payloadSize ->
-        match FunctionIdMap.tryFind funcId functionNames with
-        | Some funcName -> StringOrder.Map.add funcName payloadSize acc
-        | None ->
-            Crash.crash
-              (Printf.sprintf
-                 "ARM64 metadata: missing closure target name for identity %Lu"
-                 (AST.functionIdValue funcId)))
-      programMetadata.facts.closurePayloadSizesFromParams
-      programMetadata.facts.closurePayloadSizesFromAllocs
+    programMetadata.facts.closurePayloadSizesFromParams
   in
   let plannedListDecHelpers = rcHelperRequirements.LIR.plannedListDecHelpers in
   let plannedGenericDecHelpers =
@@ -1185,9 +1148,6 @@ let generatePreparedARM64WithOptionsAndCache target options
           closurePayloadSizesFromParams =
             StringOrder.Map.bindings
               programMetadata.facts.closurePayloadSizesFromParams;
-          closurePayloadSizesFromAllocs =
-            FunctionIdMap.toList
-              programMetadata.facts.closurePayloadSizesFromAllocs;
           closureCaptureTypes =
             StringOrder.Map.bindings programMetadata.facts.closureCaptureTypes;
           recursiveReleaseTypes =
