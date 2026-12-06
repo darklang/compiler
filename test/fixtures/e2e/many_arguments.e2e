@@ -1,0 +1,18 @@
+// many_arguments.e2e - Functions and lambdas with more than eight integer/pointer arguments.
+let weigh(a: Int64, b: Int64, c: Int64, d: Int64, e: Int64, f: Int64, g: Int64, h: Int64, i: Int64, j: Int64, k: String): Int64 =
+  a + b * 2 + c * 3 + d * 4 + e * 5 + f * 6 + g * 7 + h * 8 + i * 9 + j * 10 + Stdlib.String.length(k) * 11
+let countDown(n: Int64, a: Int64, b: Int64, c: Int64, d: Int64, e: Int64, f: Int64, g: Int64, h: Int64, acc: List<Int64>): List<Int64> =
+  if n == 0 then acc else countDown(n - 1, b, c, d, e, f, g, h, a, Stdlib.List.push(acc, a))
+let mixed(x: Float64, a: Int64, y: Float64, b: Int64, c: Int64, d: Int64, e: Int64, f: Int64, g: Int64, h: Int64, i: String, z: Float64): String =
+  Stdlib.Float64.toString(x + y + z) + "/" + Stdlib.Int64.toString(a + b + c + d + e + f + g + h) + "/" + i
+let viaLambda(base: Int64): Int64 =
+  let adds = [ fun(a, b, c, d, e, f, g, h, i) -> base + a + b + c + d + e + f + g + h + i ]
+  adds |> Stdlib.List.map(fun add -> add(1, 2, 3, 4, 5, 6, 7, 8, 9)) |> Stdlib.List.fold(0, fun(sum, x) -> sum + x)
+weigh(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, "abc") = 418
+weigh(Stdlib.String.length("x"), 2, 3, 4, 5, 6, 7, 8, 9, 10, Stdlib.String.repeat("ab", 2)) = 429
+countDown(20000, 1, 2, 3, 4, 5, 6, 7, 8, []) |> Stdlib.List.length = 20000
+countDown(9, 1, 2, 3, 4, 5, 6, 7, 8, []) = [1, 8, 7, 6, 5, 4, 3, 2, 1]
+mixed(0.5, 1, 0.25, 2, 3, 4, 5, 6, 7, 8, "s", 0.125) = "0.875/36/s"
+viaLambda(100) = 145
+[weigh] |> Stdlib.List.map(fun f -> f(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, "abc")) = [418]
+[mixed] |> Stdlib.List.map(fun f -> f(0.5, 1, 0.25, 2, 3, 4, 5, 6, 7, 8, "s", 0.125)) = ["0.875/36/s"]

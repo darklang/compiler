@@ -1697,6 +1697,159 @@ let initTempState (func : M.functionDef) =
     nextFRegId = max 4000 (addInt maxFloat 1);
   }
 
+(*
+   Both backends pass eight integer/pointer arguments in registers. A call
+   with more passes the first seven as usual and the rest in a raw block in the
+   eighth register; the callee reads them into its parameter registers and
+   frees the block, so tail calls need nothing more. Caller and callee split
+   by the same rule over the same types: argument order, floats staying in
+   their own bank, and a closure call's closure taking the first slot.
+*)
+let integerArgumentRegisters = 8
+
+let splitArguments reserved typeOf items =
+  let ints =
+    List.length (List.filter (fun item -> typeOf item <> AST.TFloat64) items)
+  in
+  if addInt ints reserved <= integerArgumentRegisters then None
+  else
+    let keep = integerArgumentRegisters - 1 - reserved in
+    let rec go seen kept spilled = function
+      | [] -> (List.rev kept, List.rev spilled)
+      | item :: rest when typeOf item = AST.TFloat64 ->
+          go seen (item :: kept) spilled rest
+      | item :: rest when seen < keep ->
+          go (addInt seen 1) (item :: kept) spilled rest
+      | item :: rest -> go seen kept (item :: spilled) rest
+    in
+    Some (go 0 [] [] items)
+
+let packFunctionArguments (func : M.functionDef) =
+  let maxReg =
+    M.LabelMap.fold
+      (fun _ block largest ->
+        maxVRegIdFromTerminator block.M.terminator
+          (List.fold_left
+             (fun largest instr -> maxVRegIdFromInstr instr largest)
+             largest block.M.instrs))
+      func.M.cfg.M.blocks
+      (List.fold_left
+         (fun largest (param : M.typedMIRParam) ->
+           maxVRegId param.M.reg largest)
+         (M.IntSet.fold max func.M.floatRegs (-1))
+         func.M.typedParams)
+  in
+  let packed next kept spilled build =
+    let block = M.VReg next in
+    (* a literal (a string's address, a fn address) goes through a register *)
+    let next, writes =
+      List.fold_left
+        (fun (next, writes) (index, (arg, typ)) ->
+          let offset = M.Int64Const (Int64.of_int (index * 8)) in
+          match arg with
+          | M.Register _ | M.Int64Const _ ->
+              (next, writes @ [ M.RawWriteWord (M.Register block, offset, arg) ])
+          | _ ->
+              let reg = M.VReg next in
+              ( addInt next 1,
+                writes
+                @ [
+                    M.Mov (reg, arg, Some typ);
+                    M.RawWriteWord (M.Register block, offset, M.Register reg);
+                  ] ))
+        (addInt next 1, [])
+        (List.mapi (fun index arg -> (index, arg)) spilled)
+    in
+    ( M.RawAlloc (block, M.Int64Const (Int64.of_int (List.length spilled * 8)))
+      :: writes
+      @ [
+          build
+            (List.map fst kept @ [ M.Register block ])
+            (List.map snd kept @ [ AST.TInternalRawPtr ]);
+        ],
+      next )
+  in
+  let pack reserved next args types build =
+    match splitArguments reserved snd (List.combine args types) with
+    | None -> ([ build args types ], next)
+    | Some (kept, spilled) -> packed next kept spilled build
+  in
+  let packInstr next = function
+    | M.Call (dest, target, args, types, ret) ->
+        pack 0 next args types (fun args types ->
+            M.Call (dest, target, args, types, ret))
+    | M.TailCall (target, args, types, ret) ->
+        pack 0 next args types (fun args types ->
+            M.TailCall (target, args, types, ret))
+    | M.IndirectCall (dest, target, args, types, ret) ->
+        pack 0 next args types (fun args types ->
+            M.IndirectCall (dest, target, args, types, ret))
+    | M.IndirectTailCall (target, args, types, ret) ->
+        pack 0 next args types (fun args types ->
+            M.IndirectTailCall (target, args, types, ret))
+    | M.ClosureCall (dest, closure, args, types, ret) ->
+        pack 1 next args types (fun args types ->
+            M.ClosureCall (dest, closure, args, types, ret))
+    | M.ClosureTailCall (closure, args, types) ->
+        pack 1 next args types (fun args types ->
+            M.ClosureTailCall (closure, args, types))
+    | instr -> ([ instr ], next)
+  in
+  let next, blocks =
+    M.LabelMap.fold
+      (fun label (block : M.basicBlock) (next, blocks) ->
+        let next, instrs =
+          List.fold_left
+            (fun (next, reversed) instr ->
+              let instrs, next = packInstr next instr in
+              (next, List.rev_append instrs reversed))
+            (next, []) block.M.instrs
+        in
+        ( next,
+          M.LabelMap.add label { block with M.instrs = List.rev instrs } blocks
+        ))
+      func.M.cfg.M.blocks
+      (addInt maxReg 1, M.LabelMap.empty)
+  in
+  match
+    splitArguments 0
+      (fun (param : M.typedMIRParam) -> param.M.typ)
+      func.M.typedParams
+  with
+  | None -> { func with M.cfg = { func.M.cfg with M.blocks } }
+  | Some (kept, spilled) ->
+      let block = M.VReg next in
+      let (M.Label entryName) = func.M.cfg.M.entry in
+      let entry = M.Label (entryName ^ "_unpack_args") in
+      let reads =
+        List.mapi
+          (fun index (param : M.typedMIRParam) ->
+            M.RawGet
+              ( param.M.reg,
+                M.Register block,
+                M.Int64Const (Int64.of_int (index * 8)),
+                Some param.M.typ ))
+          spilled
+      in
+      let unpack =
+        {
+          M.label = entry;
+          instrs =
+            reads
+            @ [
+                M.RawFreeSized
+                  ( M.Register block,
+                    M.Int64Const (Int64.of_int (List.length spilled * 8)) );
+              ];
+          terminator = M.Jump func.M.cfg.M.entry;
+        }
+      in
+      {
+        func with
+        M.typedParams = kept @ [ { M.reg = block; typ = AST.TInternalRawPtr } ];
+        cfg = { M.entry; blocks = M.LabelMap.add entry unpack blocks };
+      }
+
 let integerErrorBlock label message : L.basicBlock =
   { L.label; instrs = [ L.RuntimeError message ]; terminator = L.Ret }
 
@@ -2034,6 +2187,7 @@ let convertFunctionsForWithTrace phaseRecorder arch functions variants records
         record name elapsed
     | _ -> ()
   in
+  let functions = List.map packFunctionArguments functions in
   let parameterTimer = startPhase () in
   let parameterCheck = checkParameterLimits functions in
   recordPhase "MIR -> LIR Parameter Limit Check" parameterTimer;
