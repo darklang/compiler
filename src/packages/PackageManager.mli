@@ -77,3 +77,9 @@ val callPath :
   root ->
   string ->
   (string * string) list option
+
+(* The `Builtin.<name>` names a package can call, given the stdlib's fn and
+   value names: the compiler's own `Builtin` module, plus each builtin that
+   compiles to an operator or to a stdlib fn in [names]. Sorted, without the
+   `Builtin.` prefix. *)
+val hostedBuiltins : string list -> string list

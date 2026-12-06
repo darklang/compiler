@@ -73,6 +73,18 @@ generic fn compiled at, or is null. `reason` is the diagnostic's
 `reason.kind` and `error` its `message`, both empty when it compiles.
 `diagnostic` is null when it compiles.
 
+## Listing the builtins
+
+```bash
+darkc --builtins [--json] [--cache-dir DIR]
+```
+
+The `Builtin.<name>` fns a package item can call, sorted, one per line and
+without the `Builtin.` prefix: the compiler's own `Builtin` module, plus each
+builtin that compiles to an operator or to a stdlib fn. With `--json`, one
+JSON array of the names. It reads the prepared stdlib, so pass the same
+`--cache-dir` as the compiles.
+
 ## Diagnostics
 
 Errors go to stderr. With `--json`, each error is one JSON object on one line:

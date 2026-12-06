@@ -45,6 +45,7 @@ type cliOptions = {
   verbosity : verbosityLevel;
   help : bool;
   version : bool;
+  builtins : bool;
   inputs : string list;
   leakCheck : bool;
   target : targetSelection;

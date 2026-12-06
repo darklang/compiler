@@ -96,6 +96,7 @@ type cliOptions = {
   verbosity : verbosityLevel;
   help : bool;
   version : bool;
+  builtins : bool;
   inputs : string list;
   leakCheck : bool;
   target : targetSelection;
@@ -196,6 +197,7 @@ let defaultOptions : cliOptions =
     verbosity = Normal;
     help = false;
     version = false;
+    builtins = false;
     inputs = [];
     leakCheck = false;
     target = HostTarget;
@@ -480,6 +482,7 @@ let parseArgs argv =
     | "--emit-result" :: rest -> resume rest { options with emitResult = true }
     | ("-h" | "--help") :: rest -> resume rest { options with help = true }
     | "--version" :: rest -> resume rest { options with version = true }
+    | "--builtins" :: rest -> resume rest { options with builtins = true }
     | ("--no-free-list" | "--disable-opt-freelist") :: rest ->
         resume rest { options with disableFreeList = true }
     | "--disable-opt-anf" :: rest ->
@@ -555,7 +558,7 @@ let validateOptions (options : cliOptions) =
   let only flag allowed =
     if allowed then Ok () else Error (flag ^ " can't be combined with --check")
   in
-  if options.help || options.version then Ok options
+  if options.help || options.version || options.builtins then Ok options
   else if Option.is_some options.readsPath && Option.is_none options.packageServer
   then Error "--reads requires --package-server"
   else if options.check then
@@ -1421,6 +1424,8 @@ let usageLines =
     "  --leak-check           Enable leak checking, including in batch mode (debug builds only)";
     "  -h, --help             Show this help message";
     "  --version              Show version information";
+    "  --builtins             List the Builtin.<name> fns a package can call, one";
+    "                         per line (a JSON array with --json)";
     "";
     "Batch flags:";
     "  --manifest FILE        Read labeled batch inputs from a JSON manifest";
@@ -1567,6 +1572,30 @@ let main argv =
     | Ok (SingleCommand options) when options.version ->
         printVersion ();
         0
+    | Ok (SingleCommand options) when options.builtins -> (
+        let listed =
+          let* target = selectedTarget options.target in
+          let* stdlib =
+            StdlibCache.buildStdlib ~directory:options.cacheDir ?progress target
+          in
+          CheckedAST.programTopLevels stdlib.CompilationContexts.typedAST
+          |> List.filter_map (function
+            | CheckedAST.FunctionDef fn -> Some fn.CheckedAST.name
+            | CheckedAST.ValueDef value -> Some value.CheckedAST.name
+            | CheckedAST.TypeDef _ | CheckedAST.Expression _ -> None)
+          |> PackageManager.hostedBuiltins |> Result.ok
+        in
+        match listed with
+        | Ok names ->
+            if options.json then
+              print_endline
+                (Yojson.Basic.to_string
+                   (`List (List.map (fun name -> `String name) names)))
+            else List.iter print_endline names;
+            0
+        | Error message ->
+            prerr_endline ("Error: " ^ message);
+            1)
     | Ok (BatchCommand options) -> compileBatch ?progress options
     | Ok (CheckCommand options) -> checkItems ?progress options
     | Ok (PrepareCommand (target, directory)) -> (

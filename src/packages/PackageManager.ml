@@ -588,52 +588,65 @@ let infixText element =
       | _ -> unsupportedFeature ("the infix operator " ^ name))
   | _ -> unsupportedFeature ("the infix " ^ name)
 
+(* Builtins whose pinned counterpart is a library fn of the same arity and
+   meaning. Both hex encoders write uppercase (.NET's ToHexString and the
+   compiler's "0123456789ABCDEF"), and both decoders report .NET's resource
+   keys. *)
+let renamedBuiltins =
+  [
+    ("dictContainsKey", "Stdlib.Dict.member");
+    ("dictFromEntries", "Stdlib.Dict.fromList");
+    ("dictToEntries", "Stdlib.Dict.toList");
+    ("bytesConcat", "Stdlib.Blob.concat");
+    ("base16Encode", "Stdlib.Blob.toHex");
+    ("base16Decode", "Stdlib.Blob.fromHex");
+    ("cryptoDigest", "Stdlib.Crypto.digest");
+    ("toRepr", "Stdlib.inspect");
+    ("dateTimeFromUnixTicks", "Stdlib.DateTime.fromUnixTicksBy");
+  ]
+  @ List.map
+      (fun fn -> ("bigInt" ^ String.capitalize_ascii fn, "Stdlib.Int." ^ fn))
+      [
+        "fromInt8"; "fromUInt8"; "fromInt16"; "fromUInt16"; "fromInt32";
+        "fromUInt32"; "fromInt64"; "fromUInt64"; "fromInt128"; "fromUInt128";
+        "toInt8"; "toUInt8"; "toInt16"; "toUInt16"; "toInt32"; "toUInt32";
+        "toInt64"; "toUInt64"; "toInt128"; "toUInt128"; "toFloat64";
+        "fromFloat64"; "sqrt"; "absoluteValue";
+      ]
+
+(* Otherwise `Builtin.<module><Fn>` is the module's `fn`, as the
+   interpreter's own wrappers spell it (`Builtin.stringTrim` is
+   `Stdlib.String.trim`); a module the compiler lacks is reported by name. *)
+let builtinModules =
+  [
+    ("string", "String"); ("char", "Char"); ("list", "List"); ("dict", "Dict");
+    ("bool", "Bool"); ("uuid", "Uuid"); ("dateTime", "DateTime");
+    ("codepoint", "Codepoint");
+    ("bytes", "Blob"); ("float32", "Float32"); ("decimal", "Decimal");
+    ("int8", "Int8"); ("uint8", "UInt8"); ("int16", "Int16");
+    ("uint16", "UInt16"); ("int32", "Int32"); ("uint32", "UInt32");
+    ("int64", "Int64"); ("uint64", "UInt64"); ("int128", "Int128");
+    ("uint128", "UInt128"); ("float64", "Float64"); ("bigInt", "Int");
+  ]
+
+(* The polymorphic operator builtins (`Builtin.add`), which the trait impls
+   over a type call for its own operator. `**` has no 128-bit lowering here,
+   so `power` calls the compiler's Power implementations, which cover every
+   integer width. *)
+let polymorphicBinary =
+  [
+    ("add", "+"); ("subtract", "-"); ("multiply", "*"); ("divide", "/");
+    ("modulo", "%"); ("lessThan", "<");
+    ("lessThanOrEqualTo", "<="); ("greaterThan", ">");
+    ("greaterThanOrEqualTo", ">="); ("bitwiseAnd", "&"); ("bitwiseOr", "|");
+    ("bitwiseXor", "^"); ("shiftLeft", "<<"); ("shiftRight", ">>");
+  ]
+
+let polymorphicUnary = [ ("negate", "-"); ("bitwiseNot", "~") ]
+
 (* How a hosted call to `Builtin.<name>` is compiled: as an operator, or as a
    call to the library fn of the same meaning. *)
 let builtinOperator name =
-  (* Builtins whose pinned counterpart is a library fn of the same arity and
-     meaning. Both hex encoders write uppercase (.NET's ToHexString and the
-     compiler's "0123456789ABCDEF"), and both decoders report .NET's resource
-     keys. *)
-  let renamed =
-    [
-      ("dictContainsKey", "Stdlib.Dict.member");
-      ("dictFromEntries", "Stdlib.Dict.fromList");
-      ("dictToEntries", "Stdlib.Dict.toList");
-      ("bytesConcat", "Stdlib.Blob.concat");
-      ("base16Encode", "Stdlib.Blob.toHex");
-      ("base16Decode", "Stdlib.Blob.fromHex");
-      ("cryptoDigest", "Stdlib.Crypto.digest");
-      ("toRepr", "Stdlib.inspect");
-      ("dateTimeFromUnixTicks", "Stdlib.DateTime.fromUnixTicksBy");
-    ]
-    @ List.map
-        (fun fn ->
-          ( "bigInt" ^ String.capitalize_ascii fn,
-            "Stdlib.Int." ^ fn ))
-        [
-          "fromInt8"; "fromUInt8"; "fromInt16"; "fromUInt16"; "fromInt32";
-          "fromUInt32"; "fromInt64"; "fromUInt64"; "fromInt128"; "fromUInt128";
-          "toInt8"; "toUInt8"; "toInt16"; "toUInt16"; "toInt32"; "toUInt32";
-          "toInt64"; "toUInt64"; "toInt128"; "toUInt128"; "toFloat64";
-          "fromFloat64"; "sqrt"; "absoluteValue";
-        ]
-  in
-  (* Otherwise `Builtin.<module><Fn>` is the module's `fn`, as the
-     interpreter's own wrappers spell it (`Builtin.stringTrim` is
-     `Stdlib.String.trim`); a module the compiler lacks is reported by name. *)
-  let modules =
-    [
-      ("string", "String"); ("char", "Char"); ("list", "List"); ("dict", "Dict");
-      ("bool", "Bool"); ("uuid", "Uuid"); ("dateTime", "DateTime");
-      ("codepoint", "Codepoint");
-      ("bytes", "Blob"); ("float32", "Float32"); ("decimal", "Decimal");
-      ("int8", "Int8"); ("uint8", "UInt8"); ("int16", "Int16");
-      ("uint16", "UInt16"); ("int32", "Int32"); ("uint32", "UInt32");
-      ("int64", "Int64"); ("uint64", "UInt64"); ("int128", "Int128");
-      ("uint128", "UInt128"); ("float64", "Float64"); ("bigInt", "Int");
-    ]
-  in
   let byModule fn =
     List.find_map
       (fun (prefix, moduleName) ->
@@ -649,30 +662,16 @@ let builtinOperator name =
                ^ String.uncapitalize_ascii
                    (String.sub fn length (String.length fn - length))))
         else None)
-      modules
+      builtinModules
   in
-  (* The polymorphic operator builtins (`Builtin.add`), which the trait impls
-     over a type call for its own operator. `**` has no 128-bit lowering here,
-     so `power` calls the compiler's Power implementations, which cover every
-     integer width. *)
-  let polymorphicBinary =
-    [
-      ("add", "+"); ("subtract", "-"); ("multiply", "*"); ("divide", "/");
-      ("modulo", "%"); ("lessThan", "<");
-      ("lessThanOrEqualTo", "<="); ("greaterThan", ">");
-      ("greaterThanOrEqualTo", ">="); ("bitwiseAnd", "&"); ("bitwiseOr", "|");
-      ("bitwiseXor", "^"); ("shiftLeft", "<<"); ("shiftRight", ">>");
-    ]
-  in
-  let polymorphicUnary = [ ("negate", "-"); ("bitwiseNot", "~") ] in
   match String.split_on_char '.' name with
   | [ "Builtin"; fn ] when List.mem_assoc fn polymorphicBinary ->
       Some (`Binary (List.assoc fn polymorphicBinary))
   | [ "Builtin"; fn ] when List.mem_assoc fn polymorphicUnary ->
       Some (`Unary (List.assoc fn polymorphicUnary))
   | [ "Builtin"; "power" ] -> Some (`Call "Stdlib.Power.power")
-  | [ "Builtin"; fn ] when List.mem_assoc fn renamed ->
-      Some (`Call (List.assoc fn renamed))
+  | [ "Builtin"; fn ] when List.mem_assoc fn renamedBuiltins ->
+      Some (`Call (List.assoc fn renamedBuiltins))
   | [ "Builtin"; fn ] -> byModule fn
   | _ -> None
 
@@ -683,6 +682,58 @@ let parserKeywords =
     "let"; "val"; "in"; "if"; "elif"; "then"; "else"; "type"; "trait"; "impl";
     "of"; "match"; "with"; "fun"; "when"; "true"; "false"; "_";
   ]
+
+let hostedBuiltins definedNames =
+  let definedNames =
+    List.map
+      (fun name ->
+        if String.starts_with ~prefix:"Darklang." name then
+          String.sub name 9 (String.length name - 9)
+        else name)
+      definedNames
+  in
+  let defined = StringOrder.Set.of_list definedNames in
+  (* `__` names are the compiler's own helpers, not builtins *)
+  let own =
+    List.filter_map
+      (fun name ->
+        match String.split_on_char '.' name with
+        | [ "Builtin"; fn ] when not (String.starts_with ~prefix:"__" fn) ->
+            Some fn
+        | _ -> None)
+      definedNames
+  in
+  let fromModules =
+    List.concat_map
+      (fun name ->
+        match String.split_on_char '.' name with
+        | [ "Stdlib"; moduleName; fn ]
+          when fn <> "" && fn.[0] >= 'a' && fn.[0] <= 'z' ->
+            List.filter_map
+              (fun (prefix, owner) ->
+                if owner = moduleName then
+                  Some (prefix ^ String.capitalize_ascii fn)
+                else None)
+              builtinModules
+        | _ -> [])
+      definedNames
+  in
+  let mapped =
+    List.map fst polymorphicBinary
+    @ List.map fst polymorphicUnary
+    @ List.map fst renamedBuiltins
+    @ [ "power"; "parserKeywords" ]
+  in
+  let compiles fn =
+    StringOrder.Set.mem ("Builtin." ^ fn) defined
+    || fn = "parserKeywords"
+    ||
+    match builtinOperator ("Builtin." ^ fn) with
+    | Some (`Binary _ | `Unary _) -> true
+    | Some (`Call target) -> StringOrder.Set.mem target defined
+    | None -> false
+  in
+  List.sort_uniq compare (List.filter compiles (own @ fromModules @ mapped))
 
 let rec convert conversion expression =
   match conversion with
