@@ -2,7 +2,8 @@
 module Darklang.Stdlib.__Http1Server
 
 type Context = { config: Stdlib.HttpServer.Config.Config, handler: Stdlib.Http.Request -> Stdlib.Http.Response, signals: Stdlib.__Network.ShutdownSignals, limit: Int64 }
-type RequestBuffer = { bytes: Blob, continued: Bool }
+// chunks (newest first) wait unjoined while fewer than wanted bytes are in
+type RequestBuffer = { bytes: Blob, chunks: List<Blob>, size: Int64, wanted: Int64, continued: Bool }
 type After = Close | Request of Blob | Continue of Blob
 type Log = { method: String, target: String, status: Int64, started: Int64 }
 type Output = { bytes: Blob, offset: Int64, after: Stdlib.__Http1Server.After, log: Stdlib.Option.Option<Stdlib.__Http1Server.Log> }
@@ -10,6 +11,11 @@ type Phase = Prelude of Blob | Request of Stdlib.__Http1Server.RequestBuffer | A
 type Owner = { connection: Stdlib.__Network.TcpConnection, transport: Stdlib.__HttpTransport.Transport, phase: Stdlib.__Http1Server.Phase, deadline: Int64, started: Int64, requests: Int64 }
 type Step = { owner: Stdlib.Option.Option<Stdlib.__Http1Server.Owner>, stopped: Bool }
 type Round = { owners: List<Stdlib.__Http1Server.Owner>, stopped: Bool }
+
+let buffer(bytes: Blob, continued: Bool): Stdlib.__Http1Server.RequestBuffer =
+  Stdlib.__Http1Server.RequestBuffer { bytes = bytes, chunks = [], size = Stdlib.Blob.__byteLength(bytes), wanted = 0, continued = continued }
+
+let __bufferSize(buffer: Stdlib.__Http1Server.RequestBuffer): Int64 = buffer.size
 
 let __close(owner: Stdlib.__Http1Server.Owner): Stdlib.__Http1Server.Step =
   let _ = Stdlib.__HttpTransport.close(owner.transport) in Stdlib.__Http1Server.Step { owner = None, stopped = false }
@@ -57,14 +63,14 @@ let prepare(context: Stdlib.__Http1Server.Context, owner: Stdlib.__Http1Server.O
       if expect && Stdlib.Bool.not(buffer.continued) then
         let output = Stdlib.__Http1Server.Output { bytes = Stdlib.String.toBlob("HTTP/1.1 100 Continue\r\n\r\n"), offset = 0, after = Stdlib.__Http1Server.After.Continue(buffer.bytes), log = None } in
         { owner with phase = Stdlib.__Http1Server.Phase.Output(output) }
-      else { owner with phase = Stdlib.__Http1Server.Phase.AwaitRequest(buffer) }
+      else { owner with phase = Stdlib.__Http1Server.Phase.AwaitRequest({ buffer with wanted = Stdlib.__HttpWire.requestSize(buffer.bytes) }) }
   | Ok(request) ->
     let response = match Stdlib.HttpServer.__request(context.config, request) with | Error(_) -> Stdlib.Http.badRequest("Invalid HTTP request") | Ok(request) -> context.handler request in
     let count = owner.requests + 1 in
     let after = if Stdlib.__Http1Server.persistent(request, response, count) then Stdlib.__Http1Server.After.Request(request.remaining) else Stdlib.__Http1Server.After.Close in
     Stdlib.__Http1Server.__output(context, { owner with requests = count }, now, request.method, request.target, response, after, false)
 
-let __read(context: Stdlib.__Http1Server.Context, owner: Stdlib.__Http1Server.Owner, now: Int64, buffer: Blob, continued: Bool, prelude: Bool): Stdlib.Result.Result<Stdlib.__Http1Server.Step, String> =
+let __read(context: Stdlib.__Http1Server.Context, owner: Stdlib.__Http1Server.Owner, now: Int64, buffer: Stdlib.__Http1Server.RequestBuffer, prelude: Bool): Stdlib.Result.Result<Stdlib.__Http1Server.Step, String> =
   match owner.transport.poll () with
   | Error(_) -> Ok(Stdlib.__Http1Server.__close(owner))
   | Ok(available) ->
@@ -72,19 +78,24 @@ let __read(context: Stdlib.__Http1Server.Context, owner: Stdlib.__Http1Server.Ow
     | None -> Ok(Stdlib.__Http1Server.__keep(owner))
     | Some(bytes) ->
       if Stdlib.Blob.__byteLength(bytes) == 0 then
-        if Stdlib.Blob.__byteLength(buffer) == 0 || prelude then Ok(Stdlib.__Http1Server.__close(owner))
+        if Stdlib.__Http1Server.__bufferSize(buffer) == 0 || prelude then Ok(Stdlib.__Http1Server.__close(owner))
         else Ok(Stdlib.__Http1Server.__keep(Stdlib.__Http1Server.__status(context, owner, now, 400z)))
       else
-        let pending = Stdlib.Blob.concat([buffer, bytes]) in
-        let owner = if Stdlib.Blob.__byteLength(buffer) == 0 then { owner with deadline = now + 10000, started = now } else owner in
-        if Stdlib.Blob.__byteLength(pending) > context.limit + 1048576 then Ok(Stdlib.__Http1Server.__keep(Stdlib.__Http1Server.__status(context, owner, now, 413z)))
-        else if prelude && Stdlib.__Http2Wire.isPrefacePrefix(pending, 0) then
-          if Stdlib.Blob.__byteLength(pending) < 24 then Ok(Stdlib.__Http1Server.__keep({ owner with phase = Stdlib.__Http1Server.Phase.Prelude(pending) }))
-          else
-            Ok(Stdlib.__Http1Server.__keep({ owner with phase = Stdlib.__Http1Server.Phase.Http2(Stdlib.__Http2Server.initial(pending)) }))
+        let held = Stdlib.__Http1Server.__bufferSize(buffer) in
+        let size = held + Stdlib.Blob.__byteLength(bytes) in
+        let owner = if held == 0 then { owner with deadline = now + 10000, started = now } else owner in
+        if size > context.limit + 1048576 then Ok(Stdlib.__Http1Server.__keep(Stdlib.__Http1Server.__status(context, owner, now, 413z)))
+        else if size < buffer.wanted then
+          Ok(Stdlib.__Http1Server.__keep({ owner with phase = Stdlib.__Http1Server.Phase.AwaitRequest({ buffer with chunks = Stdlib.List.push(buffer.chunks, bytes), size = size }) }))
         else
-          let request = Stdlib.__Http1Server.RequestBuffer { bytes = pending, continued = continued } in
-          Ok(Stdlib.__Http1Server.__keep({ owner with phase = Stdlib.__Http1Server.Phase.Request(request) }))
+          let pending = Stdlib.Blob.concat(Stdlib.List.push(Stdlib.List.reverse(Stdlib.List.push(buffer.chunks, bytes)), buffer.bytes)) in
+          if prelude && Stdlib.__Http2Wire.isPrefacePrefix(pending, 0) then
+            if Stdlib.Blob.__byteLength(pending) < 24 then Ok(Stdlib.__Http1Server.__keep({ owner with phase = Stdlib.__Http1Server.Phase.Prelude(pending) }))
+            else
+              Ok(Stdlib.__Http1Server.__keep({ owner with phase = Stdlib.__Http1Server.Phase.Http2(Stdlib.__Http2Server.initial(pending)) }))
+          else
+            let request = Stdlib.__Http1Server.buffer(pending, buffer.continued) in
+            Ok(Stdlib.__Http1Server.__keep({ owner with phase = Stdlib.__Http1Server.Phase.Request(request) }))
 
 let __written(context: Stdlib.__Http1Server.Context, owner: Stdlib.__Http1Server.Owner, now: Int64, output: Stdlib.__Http1Server.Output): Stdlib.__Http1Server.Step =
     let _ = match output.log with
@@ -93,10 +104,10 @@ let __written(context: Stdlib.__Http1Server.Context, owner: Stdlib.__Http1Server
     match output.after with
     | Close -> Stdlib.__Http1Server.__close(owner)
     | Continue(bytes) ->
-      let buffer = Stdlib.__Http1Server.RequestBuffer { bytes = bytes, continued = true } in
+      let buffer = Stdlib.__Http1Server.buffer(bytes, true) in
       Stdlib.__Http1Server.__keep({ owner with phase = Stdlib.__Http1Server.Phase.AwaitRequest(buffer), deadline = owner.started + 10000 })
     | Request(bytes) ->
-      let buffer = Stdlib.__Http1Server.RequestBuffer { bytes = bytes, continued = false } in
+      let buffer = Stdlib.__Http1Server.buffer(bytes, false) in
       let phase = if Stdlib.Blob.__byteLength(bytes) == 0 then Stdlib.__Http1Server.Phase.AwaitRequest(buffer) else Stdlib.__Http1Server.Phase.Request(buffer) in
       Stdlib.__Http1Server.__keep({ owner with phase = phase, started = now, deadline = now + (if Stdlib.Blob.__byteLength(bytes) == 0 then 30000 else 10000) })
 let __write(context: Stdlib.__Http1Server.Context, owner: Stdlib.__Http1Server.Owner, now: Int64, output: Stdlib.__Http1Server.Output): Stdlib.__Http1Server.Step =
@@ -120,12 +131,12 @@ let step(context: Stdlib.__Http1Server.Context, owner: Stdlib.__Http1Server.Owne
   | Some(_) ->
     if now >= owner.deadline then
       match owner.phase with
-      | Request(buffer) | AwaitRequest(buffer) when Stdlib.Blob.__byteLength(buffer.bytes) != 0 -> Ok(Stdlib.__Http1Server.__keep(Stdlib.__Http1Server.__status(context, owner, now, 408z)))
+      | Request(buffer) | AwaitRequest(buffer) when Stdlib.__Http1Server.__bufferSize(buffer) != 0 -> Ok(Stdlib.__Http1Server.__keep(Stdlib.__Http1Server.__status(context, owner, now, 408z)))
       | _ -> Ok(Stdlib.__Http1Server.__close(owner))
     else match owner.phase with
-      | Prelude(bytes) -> Stdlib.__Http1Server.__read(context, owner, now, bytes, false, true)
+      | Prelude(bytes) -> Stdlib.__Http1Server.__read(context, owner, now, Stdlib.__Http1Server.buffer(bytes, false), true)
       | Request(buffer) -> Ok(Stdlib.__Http1Server.__keep(Stdlib.__Http1Server.prepare(context, owner, now, buffer)))
-      | AwaitRequest(buffer) -> Stdlib.__Http1Server.__read(context, owner, now, buffer.bytes, buffer.continued, false)
+      | AwaitRequest(buffer) -> Stdlib.__Http1Server.__read(context, owner, now, buffer, false)
       | Output(output) -> Ok(Stdlib.__Http1Server.__write(context, owner, now, output))
       | Http2(previous) ->
         let http = Stdlib.__Http2Server.Context { config = context.config, limit = context.limit, handler = fun request -> Stdlib.HttpServer.__http2Handler(context.handler, request) } in
@@ -139,7 +150,7 @@ let __size(owner: Stdlib.__Http1Server.Owner): Int64 =
   match owner.phase with
   | Prelude(bytes) -> Stdlib.Blob.__byteLength(bytes)
   | Http2(state) -> Stdlib.__Http2Server.retained(state)
-  | Request(buffer) | AwaitRequest(buffer) -> Stdlib.Blob.__byteLength(buffer.bytes)
+  | Request(buffer) | AwaitRequest(buffer) -> Stdlib.__Http1Server.__bufferSize(buffer)
   | Output(output) ->
     let pending = match output.after with | Close -> 0 | Continue(bytes) | Request(bytes) -> Stdlib.Blob.__byteLength(bytes) in
     Stdlib.Blob.__byteLength(output.bytes) + pending
@@ -170,11 +181,15 @@ let __interest(owner: Stdlib.__Http1Server.Owner): Stdlib.Option.Option<Stdlib._
     let writing = match owner.phase with | Output(_) -> true | Http2(state) -> Stdlib.Option.isSome(state.current) | _ -> false in
     Stdlib.__Network.Interest { watch = watch, readable = Stdlib.Bool.not(writing), writable = writing })
 
-let __loop(context: Stdlib.__Http1Server.Context, listener: Stdlib.__Network.TcpListener, owners: List<Stdlib.__Http1Server.Owner>): Stdlib.Result.Result<Unit, String> =
+// the loop state is a fresh Round each turn, so the self tail calls stay jumps
+let __loop(context: Stdlib.__Http1Server.Context, listener: Stdlib.__Network.TcpListener, state: Stdlib.__Http1Server.Round): Stdlib.Result.Result<Unit, String> =
+  let owners = state.owners in
   match Stdlib.__Network.shutdownRequested(context.signals), Stdlib.__Network.monotonicMillis() with
   | Ok(true), _ -> let _ = Stdlib.__Http1Server.__closeAll(owners) in Ok()
   | Ok(false), Ok(now) ->
-    Stdlib.__Http1Server.__round(context, now, owners, []) |> Stdlib.Result.andThen(fun round ->
+    match Stdlib.__Http1Server.__round(context, now, owners, []) with
+    | Error(message) -> Error(message)
+    | Ok(round) ->
       if round.stopped then let _ = Stdlib.__Http1Server.__closeAll(round.owners) in Ok()
       else
         let accepting = Stdlib.List.__lengthInt(round.owners) < 64z in
@@ -183,7 +198,7 @@ let __loop(context: Stdlib.__Http1Server.Context, listener: Stdlib.__Network.Tcp
         let immediate = Stdlib.List.any(round.owners, fun owner -> match owner.phase with | Request(_) -> true | Http2(state) -> Stdlib.__Http2Server.immediate(state) | _ -> false) in
         match Stdlib.__Network.waitSockets(entries, if immediate then 0 else 100) with
         | Error(code) ->
-          if code == 4 then Stdlib.__Http1Server.__loop(context, listener, round.owners)
+          if code == 4 then Stdlib.__Http1Server.__loop(context, listener, round)
           else let _ = Stdlib.__Http1Server.__closeAll(round.owners) in Error("HTTP server readiness failed")
         | Ok(events) ->
           if Stdlib.List.any(events, fun event -> event.index == 0 && (event.failed || event.closed)) then
@@ -191,16 +206,16 @@ let __loop(context: Stdlib.__Http1Server.Context, listener: Stdlib.__Network.Tcp
           else if accepting && Stdlib.List.any(events, fun event -> event.index == 0 && event.readable) then
             match Stdlib.__Network.acceptTcp(listener, 100) with
             | Error(code) ->
-              if code == 4 || code == 11 || code == 35 then Stdlib.__Http1Server.__loop(context, listener, round.owners)
+              if code == 4 || code == 11 || code == 35 then Stdlib.__Http1Server.__loop(context, listener, round)
               else let _ = Stdlib.__Http1Server.__closeAll(round.owners) in Error("HTTP server accept failed")
             | Ok(connection) ->
               match Stdlib.__Network.monotonicMillis() with
               | Error(_) -> let _ = Stdlib.__Network.closeTcp(connection) in let _ = Stdlib.__Http1Server.__closeAll(round.owners) in Error("HTTP server clock failed")
               | Ok(admitted) ->
                 let owner = Stdlib.__Http1Server.Owner { connection = connection, transport = Stdlib.__HttpTransport.plain(connection), phase = Stdlib.__Http1Server.Phase.Prelude(Stdlib.Blob.empty), deadline = admitted + 10000, started = admitted, requests = 0 } in
-                Stdlib.__Http1Server.__loop(context, listener, round.owners @ [owner])
-          else Stdlib.__Http1Server.__loop(context, listener, round.owners))
+                Stdlib.__Http1Server.__loop(context, listener, { round with owners = round.owners @ [owner] })
+          else Stdlib.__Http1Server.__loop(context, listener, round)
   | _, _ -> let _ = Stdlib.__Http1Server.__closeAll(owners) in Error("HTTP server clock or shutdown check failed")
 
 let serve(config: Stdlib.HttpServer.Config.Config, handler: Stdlib.Http.Request -> Stdlib.Http.Response, signals: Stdlib.__Network.ShutdownSignals, listener: Stdlib.__Network.TcpListener, limit: Int64): Stdlib.Result.Result<Unit, String> =
-  Stdlib.__Http1Server.__loop(Stdlib.__Http1Server.Context { config = config, handler = handler, signals = signals, limit = limit }, listener, [])
+  Stdlib.__Http1Server.__loop(Stdlib.__Http1Server.Context { config = config, handler = handler, signals = signals, limit = limit }, listener, Stdlib.__Http1Server.Round { owners = [], stopped = false })

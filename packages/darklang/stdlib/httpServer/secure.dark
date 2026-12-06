@@ -6,7 +6,9 @@ let __advertise(port: Int64, handler: Stdlib.Http.Request -> Stdlib.Http.Respons
   if response.statusCode == 421 || Stdlib.List.any(response.headers, fun header -> let (name, _value) = header in Stdlib.String.toLowercase(name) == "alt-svc") then response
   else { response with headers = Stdlib.List.push(response.headers, ("alt-svc", "h3=\":" + Stdlib.Int64.toString(port) + "\"; ma=3600")) }
 
-let __loop(context: Stdlib.HttpServer.Quic.Context, tls: Stdlib.__TlsServer.Context, listener: Stdlib.__Network.TcpListener, quic: Stdlib.HttpServer.Quic.__Runtime, owners: List<Stdlib.__TlsServer.Owner>): Stdlib.Result.Result<Unit, String> =
+let __loop(context: Stdlib.HttpServer.Quic.Context, tls: Stdlib.__TlsServer.Context, listener: Stdlib.__Network.TcpListener, quic: Stdlib.HttpServer.Quic.__Runtime, state: Stdlib.__TlsServer.Round): Stdlib.Result.Result<Unit, String> =
+  // a fresh Round each turn keeps the self tail calls jumps
+  let owners = state.owners in
   let abort = fun message ->
     let _ = Stdlib.__TlsServer.__closeAll(owners) in
     let _ = Stdlib.HttpServer.Quic.__closeAll(quic.owners) in
@@ -43,14 +45,14 @@ let __loop(context: Stdlib.HttpServer.Quic.Context, tls: Stdlib.__TlsServer.Cont
           let interests = listeners @ Stdlib.List.filterMap(round.owners, Stdlib.__TlsServer.__interest) in
           let timeout = if Stdlib.List.any(round.owners, Stdlib.__TlsServer.__immediate) then 0 else if step.state.owners != [] then 10 else 100 in
           match Stdlib.__Network.waitSockets(interests, timeout) with
-          | Error(4) -> Stdlib.HttpServer.Secure.__loop(context, tls, listener, step.state, round.owners)
+          | Error(4) -> Stdlib.HttpServer.Secure.__loop(context, tls, listener, step.state, round)
           | Error(_) -> abort("Secure HTTP readiness wait failed")
           | Ok(events) ->
             if Stdlib.List.any(events, fun event -> event.index < 2 && (event.closed || event.failed)) then abort("Secure HTTP listener closed")
             else if accepting && Stdlib.List.any(events, fun event -> event.index == 0 && event.readable) then
               match Stdlib.__Network.acceptTcp(listener, 100) with
               | Error(code) ->
-                if code == 4 || code == 11 || code == 35 then Stdlib.HttpServer.Secure.__loop(context, tls, listener, step.state, round.owners)
+                if code == 4 || code == 11 || code == 35 then Stdlib.HttpServer.Secure.__loop(context, tls, listener, step.state, round)
                 else abort("Secure HTTP accept failed")
               | Ok(connection) ->
                 match Stdlib.__Network.monotonicMillis() with
@@ -58,8 +60,8 @@ let __loop(context: Stdlib.HttpServer.Quic.Context, tls: Stdlib.__TlsServer.Cont
                   abort("Secure HTTP clock failed")
                 | Ok(admitted) ->
                   let handshake = Stdlib.__TlsServer.Handshake { connection = connection, state = Stdlib.__Tls13ServerPoll.initial(), deadline = admitted + 10000 } in
-                  Stdlib.HttpServer.Secure.__loop(context, tls, listener, step.state, round.owners @ [Stdlib.__TlsServer.Owner.Handshake(handshake)])
-            else Stdlib.HttpServer.Secure.__loop(context, tls, listener, step.state, round.owners)
+                  Stdlib.HttpServer.Secure.__loop(context, tls, listener, step.state, { round with owners = round.owners @ [Stdlib.__TlsServer.Owner.Handshake(handshake)] })
+            else Stdlib.HttpServer.Secure.__loop(context, tls, listener, step.state, round)
   | _, _ -> abort("Secure HTTP clock or shutdown check failed")
 
 let __bind(address: List<Int64>, config: Stdlib.HttpServer.Config.Config, identity: Stdlib.TlsServerIdentity.Identity, handler: Stdlib.Http.Request -> Stdlib.Http.Response, onListening: Unit -> Unit, signals: Stdlib.__Network.ShutdownSignals, port: Int64, limit: Int64): Stdlib.Result.Result<Unit, String> =
@@ -77,7 +79,7 @@ let __bind(address: List<Int64>, config: Stdlib.HttpServer.Config.Config, identi
           let http = Stdlib.__Http1Server.Context { config = config, handler = fun request -> Stdlib.HttpServer.Tls.__handler(advertised, request), signals = signals, limit = limit } in
           let tls = Stdlib.__TlsServer.Context { http = http, identity = identity } in
           onListening()
-          let result = Stdlib.HttpServer.Secure.__loop(context, tls, listener, Stdlib.HttpServer.Quic.__initial(), []) in
+          let result = Stdlib.HttpServer.Secure.__loop(context, tls, listener, Stdlib.HttpServer.Quic.__initial(), Stdlib.__TlsServer.Round { owners = [], stopped = false }) in
           Stdlib.__Datagram.close(socket)
           result in
       let _ = Stdlib.__Network.closeListener(listener) in
