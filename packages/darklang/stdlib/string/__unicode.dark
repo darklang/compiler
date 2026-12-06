@@ -414,6 +414,17 @@ let uppercaseCodepointFull(codepoint: Int64): List<Int64> =
             | None -> [a, b]
             | Some(c) -> [a, b, c]
 
+let lowercaseCodepointFull(codepoint: Int64): List<Int64> =
+    match Stdlib.String.__Unicode.__Data.lookupLowercaseAt(codepoint, 0) with
+    | None -> [codepoint]
+    | Some(a) ->
+        match Stdlib.String.__Unicode.__Data.lookupLowercaseAt(codepoint, 1) with
+        | None -> [a]
+        | Some(b) ->
+            match Stdlib.String.__Unicode.__Data.lookupLowercaseAt(codepoint, 2) with
+            | None -> [a, b]
+            | Some(c) -> [a, b, c]
+
 let __mapCase(codepoints: List<Int64>, uppercase: Bool, acc: List<Int64>): List<Int64> =
     match codepoints with
     | [] -> Stdlib.List.reverse(acc)
@@ -454,6 +465,7 @@ let __mapCaseUtf8(value: String, index: Int64, uppercase: Bool, full: Bool, prev
                 else if Stdlib.Bool.not(uppercase) && codepoint == 931 && previousCased && Stdlib.Bool.not(Stdlib.String.__Unicode.__hasFollowingCased(value, index + width)) then [962]
                 else if uppercase && full then Stdlib.String.__Unicode.uppercaseCodepointFull(codepoint)
                 else if uppercase then Stdlib.String.__Unicode.uppercaseCodepoint(codepoint)
+                else if full then Stdlib.String.__Unicode.lowercaseCodepointFull(codepoint)
                 else Stdlib.String.__Unicode.lowercaseCodepoint(codepoint) in
             // only final sigma in lowercase reads previousCased; ASCII Case_Ignorable is ' . : ^ `
             let nextPreviousCased =
@@ -490,3 +502,5 @@ let uppercase(value: String): String = Stdlib.String.__Unicode.__mapCaseString(v
 let uppercaseFull(value: String): String = Stdlib.String.__Unicode.__mapCaseString(value, true, true)
 
 let lowercase(value: String): String = Stdlib.String.__Unicode.__mapCaseString(value, false, false)
+
+let lowercaseFull(value: String): String = Stdlib.String.__Unicode.__mapCaseString(value, false, true)

@@ -5856,10 +5856,6 @@ packages/darklang/tests/stdlib/stream.dark	Darklang.Stdlib.Stream.Tests.takeOver
 packages/darklang/tests/stdlib/string.dark	Darklang.Stdlib.String.Tests.fromListRejectsStrings	xfail compile: "Expected TChar, got TString" class=aot-rejection reason=aot-type-error
 packages/darklang/tests/stdlib/string.dark	Darklang.Stdlib.String.Tests.joinRejectsNonStrings	xfail compile: "Expected TString, got TInt64" class=aot-rejection reason=aot-type-error
 packages/darklang/tests/stdlib/string.dark	Darklang.Stdlib.String.Tests.splitOnNewline	xfail runtime: "false" class=missing-support reason=compiler-gap
-packages/darklang/tests/stdlib/string.dark	Darklang.Stdlib.String.Tests.capitalize	xfail runtime: "false" class=missing-support reason=compiler-gap
-packages/darklang/tests/stdlib/string.dark	Darklang.Stdlib.String.Tests.toUppercase	xfail runtime: "false" class=missing-support reason=compiler-gap
-packages/darklang/tests/stdlib/string.dark	Darklang.Stdlib.String.Tests.toUppercaseFullMapping	xfail runtime: "false" class=missing-support reason=compiler-gap
-packages/darklang/tests/stdlib/string.dark	Darklang.Stdlib.String.Tests.toLowercaseFullMapping	xfail runtime: "false" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/string.dark	Darklang.Stdlib.String.Tests.slugify	xfail runtime: "false" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/string.dark	Darklang.Stdlib.String.Tests.MapEffects.invokesCallbackOncePerCharacter	xfail compile: "Unknown function or value 'Stdlib.Test.incrementCounter'" class=missing-support reason=test-counter
 packages/darklang/tests/stdlib/string.dark	Darklang.Stdlib.String.Tests.mapRejectsNonCharResult	xfail compile: "Expected TChar, got TInt64" class=aot-rejection reason=aot-type-error

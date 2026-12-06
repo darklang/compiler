@@ -575,8 +575,8 @@ let map(s: String, fn: Char -> Char): String =
 let reverse(value: String): String =
     Stdlib.String.join(Stdlib.List.reverse(Stdlib.String.__toGraphemes(value)), "")
 
-let toUppercase(value: String): String = Stdlib.String.__Unicode.uppercase(value)
-let toLowercase(value: String): String = Stdlib.String.__Unicode.lowercase(value)
+let toUppercase(value: String): String = Stdlib.String.__Unicode.uppercaseFull(value)
+let toLowercase(value: String): String = Stdlib.String.__Unicode.lowercaseFull(value)
 
 let __startsWithList(values: List<String>, prefix: List<String>): Bool =
     match prefix with
