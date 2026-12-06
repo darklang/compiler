@@ -389,24 +389,11 @@ let maxTempIdInCExpr (cexpr : ANF.cExpr) =
   | ANF.RefCountDec (atom, _, _, _) -> maxTempIdInAtom atom
   | ANF.Print (atom, _) -> maxTempIdInAtom atom
   | ANF.StdoutWrite (atom, _) -> maxTempIdInAtom atom
-  | ANF.StdinReadLine -> -1
   | ANF.RuntimeError _ -> -1
   | ANF.RuntimeErrorString atom -> maxTempIdInAtom atom
   | ANF.ClosureAlloc (_, captures) -> maxTempIdInAtoms captures
   | ANF.ClosureCall (closure, args) -> maxTempIdWithAtoms closure args
   | ANF.ClosureTailCall (closure, args) -> maxTempIdWithAtoms closure args
-  | ANF.FileReadBlob path -> maxTempIdInAtom path
-  | ANF.FileExists path -> maxTempIdInAtom path
-  | ANF.FileWriteBlob (path, content) ->
-      max (maxTempIdInAtom path) (maxTempIdInAtom content)
-  | ANF.FileAppendText (path, content) ->
-      max (maxTempIdInAtom path) (maxTempIdInAtom content)
-  | ANF.FileDelete path -> maxTempIdInAtom path
-  | ANF.FileCreateDirectory path -> maxTempIdInAtom path
-  | ANF.FileSetExecutable path -> maxTempIdInAtom path
-  | ANF.FileWriteFromPtr (path, ptr, length) ->
-      max (maxTempIdInAtom path)
-        (max (maxTempIdInAtom ptr) (maxTempIdInAtom length))
   | ANF.RawAlloc numBytes -> maxTempIdInAtom numBytes
   | ANF.MappedAlloc numBytes -> maxTempIdInAtom numBytes
   | ANF.RawFree ptr -> maxTempIdInAtom ptr
@@ -962,17 +949,8 @@ let cexprDescription cexpr =
   | ANF.RefCountDec _ -> "RefCountDec"
   | ANF.Print _ -> "Print"
   | ANF.StdoutWrite _ -> "StdoutWrite"
-  | ANF.StdinReadLine -> "StdinReadLine"
   | ANF.RuntimeError _ -> "RuntimeError"
   | ANF.RuntimeErrorString _ -> "RuntimeErrorString"
-  | ANF.FileReadBlob _ -> "FileReadBlob"
-  | ANF.FileExists _ -> "FileExists"
-  | ANF.FileWriteBlob _ -> "FileWriteBlob"
-  | ANF.FileAppendText _ -> "FileAppendText"
-  | ANF.FileDelete _ -> "FileDelete"
-  | ANF.FileCreateDirectory _ -> "FileCreateDirectory"
-  | ANF.FileSetExecutable _ -> "FileSetExecutable"
-  | ANF.FileWriteFromPtr _ -> "FileWriteFromPtr"
   | ANF.FloatSqrt _ -> "FloatSqrt"
   | ANF.FloatAbs _ -> "FloatAbs"
   | ANF.FloatNeg _ -> "FloatNeg"
@@ -1364,7 +1342,6 @@ let simpleCExprInstrs builder tempId destReg destType cexpr =
         MIR.StdoutWrite (effectId, op, newline);
         MIR.Mov (destReg, MIR.Int64Const 0L, Some AST.TUnit);
       ]
-  | ANF.StdinReadLine -> Ok [ MIR.StdinReadLine destReg ]
   | ANF.RuntimeError message -> Ok [ MIR.RuntimeError message ]
   | ANF.RuntimeErrorString atom ->
       unary (fun op -> MIR.RuntimeErrorString op) atom
@@ -1375,22 +1352,6 @@ let simpleCExprInstrs builder tempId destReg destType cexpr =
       | _ -> Crash.crash "StringConcat lost its required operands")
   | ANF.CanonicalBufferEq (kind, left, right) ->
       binary (fun l r -> MIR.CanonicalBufferEq (destReg, kind, l, r)) left right
-  | ANF.FileReadBlob atom ->
-      unary (fun op -> MIR.FileReadBlob (destReg, op)) atom
-  | ANF.FileExists atom -> unary (fun op -> MIR.FileExists (destReg, op)) atom
-  | ANF.FileWriteBlob (path, content) ->
-      binary (fun p c -> MIR.FileWriteBlob (destReg, p, c)) path content
-  | ANF.FileAppendText (path, content) ->
-      binary (fun p c -> MIR.FileAppendText (destReg, p, c)) path content
-  | ANF.FileDelete atom -> unary (fun op -> MIR.FileDelete (destReg, op)) atom
-  | ANF.FileCreateDirectory atom ->
-      unary (fun op -> MIR.FileCreateDirectory (destReg, op)) atom
-  | ANF.FileSetExecutable atom ->
-      unary (fun op -> MIR.FileSetExecutable (destReg, op)) atom
-  | ANF.FileWriteFromPtr (path, ptr, length) ->
-      ternary
-        (fun p a l -> MIR.FileWriteFromPtr (destReg, p, a, l))
-        path ptr length
   | ANF.RawAlloc atom -> unary (fun op -> MIR.RawAlloc (destReg, op)) atom
   | ANF.MappedAlloc atom -> unary (fun op -> MIR.MappedAlloc (destReg, op)) atom
   | ANF.RawFree atom -> unary (fun op -> MIR.RawFree op) atom

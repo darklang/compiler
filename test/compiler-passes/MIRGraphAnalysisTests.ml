@@ -127,28 +127,6 @@ let testGetBlockUsesCoversEveryOperandPosition () =
         RefCountDec (first, 8, GenericHeap, None),
         expected [ first ] );
       ("Print", Print (register first, AST.TInt64), expected [ first ]);
-      ( "FileReadBlob",
-        FileReadBlob (destination, register first),
-        expected [ first ] );
-      ( "FileExists",
-        FileExists (destination, register first),
-        expected [ first ] );
-      ( "FileWriteBlob",
-        FileWriteBlob (destination, register first, register second),
-        expected [ first; second ] );
-      ( "FileAppendText",
-        FileAppendText (destination, register first, register second),
-        expected [ first; second ] );
-      ( "FileDelete",
-        FileDelete (destination, register first),
-        expected [ first ] );
-      ( "FileSetExecutable",
-        FileSetExecutable (destination, register first),
-        expected [ first ] );
-      ( "FileWriteFromPtr",
-        FileWriteFromPtr
-          (destination, register first, register second, register third),
-        expected [ first; second; third ] );
       ( "Phi",
         Phi
           ( destination,

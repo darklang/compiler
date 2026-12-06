@@ -202,13 +202,6 @@ val emitUxtw :
   LIR.reg ->
   (Symbolic.instr list, string) result
 
-val emitClosureAlloc :
-  ARM64CodeGenTypes.codeGenContext ->
-  LIR.reg ->
-  AST.functionId ->
-  LIR.operand list ->
-  (Symbolic.instr list, string) result
-
 val emitTailArgMoves :
   ARM64CodeGenTypes.codeGenContext ->
   (LIR.physReg * LIR.operand) list ->
@@ -219,20 +212,11 @@ val emitArgMoves :
   (LIR.physReg * LIR.operand) list ->
   (Symbolic.instr list, string) result
 
-val emitExit :
-  ARM64CodeGenTypes.codeGenContext -> (Symbolic.instr list, string) result
-
 val emitStdoutWrite :
   ARM64CodeGenTypes.codeGenContext ->
   int ->
   LIR.operand ->
   bool ->
-  (Symbolic.instr list, string) result
-
-val emitStdinReadLine :
-  ARM64CodeGenTypes.codeGenContext ->
-  int ->
-  LIR.reg ->
   (Symbolic.instr list, string) result
 
 val emitRuntimeError :

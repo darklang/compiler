@@ -528,24 +528,9 @@ and aNF_cExpr (value : ANF.cExpr) =
         [ aNF_atom field0; StructuralFormat.semanticValue field1 ]
   | ANF.StdoutWrite (field0, field1) ->
       union "CExpr" "StdoutWrite" [ aNF_atom field0; boolean field1 ]
-  | ANF.StdinReadLine -> union "CExpr" "StdinReadLine" []
   | ANF.RuntimeError field0 -> union "CExpr" "RuntimeError" [ text field0 ]
   | ANF.RuntimeErrorString field0 ->
       union "CExpr" "RuntimeErrorString" [ aNF_atom field0 ]
-  | ANF.FileReadBlob field0 -> union "CExpr" "FileReadBlob" [ aNF_atom field0 ]
-  | ANF.FileExists field0 -> union "CExpr" "FileExists" [ aNF_atom field0 ]
-  | ANF.FileWriteBlob (field0, field1) ->
-      union "CExpr" "FileWriteBlob" [ aNF_atom field0; aNF_atom field1 ]
-  | ANF.FileAppendText (field0, field1) ->
-      union "CExpr" "FileAppendText" [ aNF_atom field0; aNF_atom field1 ]
-  | ANF.FileDelete field0 -> union "CExpr" "FileDelete" [ aNF_atom field0 ]
-  | ANF.FileCreateDirectory field0 ->
-      union "CExpr" "FileCreateDirectory" [ aNF_atom field0 ]
-  | ANF.FileSetExecutable field0 ->
-      union "CExpr" "FileSetExecutable" [ aNF_atom field0 ]
-  | ANF.FileWriteFromPtr (field0, field1, field2) ->
-      union "CExpr" "FileWriteFromPtr"
-        [ aNF_atom field0; aNF_atom field1; aNF_atom field2 ]
   | ANF.FloatSqrt field0 -> union "CExpr" "FloatSqrt" [ aNF_atom field0 ]
   | ANF.FloatAbs field0 -> union "CExpr" "FloatAbs" [ aNF_atom field0 ]
   | ANF.FloatNeg field0 -> union "CExpr" "FloatNeg" [ aNF_atom field0 ]

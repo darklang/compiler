@@ -1,5 +1,3 @@
-val closurePayloadSizesFromAllocs : LIR.functionDef list -> int FunctionIdMap.t
-
 val closureCaptureTypesFromParams :
   LIR.functionDef list -> AST.semanticType list StringOrder.Map.t
 

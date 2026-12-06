@@ -92,26 +92,3 @@ let emitLoadFuncAddr ctx dest funcId =
   resolveReg dest
   |> Result.map (fun destReg ->
       [ X86_64.LEA_rip (destReg, functionName ctx funcId) ])
-
-(*
-   The closure register contains the function pointer
-   (LIR does HeapLoad to extract func_ptr before ClosureCall). It is the
-   scratch register R11; call it in place, since R10 holds the seventh argument.
-*)
-let emitClosureCall (_ctx : funcCtx) dest closure _args =
-  match resolveReg closure with
-  | Error error -> Error error
-  | Ok closureReg ->
-      resolveReg dest
-      |> Result.map (fun destReg ->
-          [ X86_64.CALL_reg closureReg ]
-          @
-          if destReg <> X86_64.RAX then [ X86_64.MOV_reg (destReg, X86_64.RAX) ]
-          else [])
-
-let emitClosureTailCall ctx closure _args =
-  resolveReg closure
-  |> Result.map (fun closureReg ->
-      profileExit ctx
-      @ genEpilogue ctx.stackSize ctx.usedCalleeSaved
-      @ [ X86_64.JMP_reg closureReg ])

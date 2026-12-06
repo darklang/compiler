@@ -9,20 +9,14 @@ Ret
 X24
 
 ---NAME---
-Reject unsupported FileReadBlob path operand
----INPUT-LIR---
-X0 <- FileReadBlob(Imm 0)
-Ret
----EXPECT-CODEGEN-ERROR---
-FileReadBlob path
-
----NAME---
 MOV and exit
 ---INPUT-LIR---
 X1 <- Mov(Imm 42)
-Exit
+PrintInt64(X1)
 Ret
 ---EXPECT-EXIT---
+0
+---EXPECT-STDOUT---
 42
 
 ---NAME---
@@ -30,9 +24,11 @@ ADD immediate
 ---INPUT-LIR---
 X1 <- Mov(Imm 40)
 X1 <- Add(X1, Imm 2)
-Exit
+PrintInt64(X1)
 Ret
 ---EXPECT-EXIT---
+0
+---EXPECT-STDOUT---
 42
 
 ---NAME---
@@ -40,9 +36,11 @@ SUB immediate
 ---INPUT-LIR---
 X1 <- Mov(Imm 50)
 X1 <- Sub(X1, Imm 8)
-Exit
+PrintInt64(X1)
 Ret
 ---EXPECT-EXIT---
+0
+---EXPECT-STDOUT---
 42
 
 ---NAME---
@@ -51,9 +49,11 @@ MUL registers
 X1 <- Mov(Imm 6)
 X2 <- Mov(Imm 7)
 X1 <- Mul(X1, Reg X2)
-Exit
+PrintInt64(X1)
 Ret
 ---EXPECT-EXIT---
+0
+---EXPECT-STDOUT---
 42
 
 ---NAME---
@@ -63,9 +63,11 @@ X1 <- Mov(Imm 42)
 X2 <- Mov(Imm 6)
 X7 <- Sdiv(X1, Reg X2)
 X1 <- Mov(Reg X7)
-Exit
+PrintInt64(X1)
 Ret
 ---EXPECT-EXIT---
+0
+---EXPECT-STDOUT---
 7
 
 ---NAME---
@@ -106,9 +108,11 @@ Heap allocation initializes refcount
 ---INPUT-LIR---
 X2 <- HeapAlloc(16)
 X1 <- HeapLoad(X2, 16)
-Exit
+PrintInt64(X1)
 Ret
 ---EXPECT-EXIT---
+0
+---EXPECT-STDOUT---
 1
 
 ---NAME---
@@ -128,9 +132,11 @@ Generic RefCountInc increments refcount
 X2 <- HeapAlloc(16)
 RefCountInc(X2, 16, generic)
 X1 <- HeapLoad(X2, 16)
-Exit
+PrintInt64(X1)
 Ret
 ---EXPECT-EXIT---
+0
+---EXPECT-STDOUT---
 2
 
 ---NAME---
@@ -331,7 +337,9 @@ RawFree(X12)
 X3 <- RawAlloc(X2)
 X4 <- RawAlloc(X2)
 X1 <- Sub(X4, Reg X3)
-Exit
+PrintInt64(X1)
 Ret
 ---EXPECT-EXIT---
+0
+---EXPECT-STDOUT---
 8

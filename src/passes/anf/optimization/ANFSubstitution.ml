@@ -90,16 +90,6 @@ let substCExprValue env cexpr =
       RefCountDec (s atom, size, kind, sourceType)
   | Print (atom, t) -> Print (s atom, t)
   | StdoutWrite (atom, appendNewline) -> StdoutWrite (s atom, appendNewline)
-  | StdinReadLine -> StdinReadLine
-  | FileReadBlob path -> FileReadBlob (s path)
-  | FileExists path -> FileExists (s path)
-  | FileWriteBlob (path, content) -> FileWriteBlob (s path, s content)
-  | FileAppendText (path, content) -> FileAppendText (s path, s content)
-  | FileDelete path -> FileDelete (s path)
-  | FileCreateDirectory path -> FileCreateDirectory (s path)
-  | FileSetExecutable path -> FileSetExecutable (s path)
-  | FileWriteFromPtr (path, ptr, length) ->
-      FileWriteFromPtr (s path, s ptr, s length)
   | RawAlloc numBytes -> RawAlloc (s numBytes)
   | MappedAlloc numBytes -> MappedAlloc (s numBytes)
   | RawFree ptr -> RawFree (s ptr)

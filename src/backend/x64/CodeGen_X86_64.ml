@@ -4,7 +4,6 @@ module Map = struct
   include StringOrder.Map
 
   let toList = bindings
-  let ofList = of_list
   let tryFind = find_opt
   let isEmpty = is_empty
 
@@ -745,25 +744,7 @@ let translateProgram ?profile
   let emitClosureRcDecHelper =
     baseNeedsClosureRcDecHelper || needsStreamRcDecHelper
   in
-  let closurePayloadSizes =
-    let allocationSizes =
-      closurePayloadSizesFromAllocs functions
-      |> FunctionIdMap.toList
-      |> List.map (fun (funcId, payloadSize) ->
-          match FunctionIdMap.tryFind funcId functionNames with
-          | Some funcName -> (funcName, payloadSize)
-          | None ->
-              Crash.crash
-                (Printf.sprintf
-                   "x64 metadata: missing closure target name for identity %Lu"
-                   (AST.functionIdValue funcId)))
-      |> Map.ofList
-    in
-    Map.fold
-      (fun acc funcName payloadSize -> Map.add funcName payloadSize acc)
-      allocationSizes
-      (closurePayloadSizesFromParams functions)
-  in
+  let closurePayloadSizes = closurePayloadSizesFromParams functions in
   let recursiveNominalRcDecHelpers =
     recursiveReleaseTypes |> MemoryPlanning.SemanticTypeSet.elements
     |> List.concat_map

@@ -76,16 +76,6 @@ let getUsedVRegs instr =
       let funcVReg = regToVReg func |> Option.to_list in
       let argsVRegs = args |> List.filter_map operandToVReg in
       funcVReg @ argsVRegs
-  | LIR.ClosureAlloc (_, _, captures) ->
-      captures |> List.filter_map operandToVReg
-  | LIR.ClosureCall (_, closure, args) ->
-      let closureVReg = regToVReg closure |> Option.to_list in
-      let argsVRegs = args |> List.filter_map operandToVReg in
-      closureVReg @ argsVRegs
-  | LIR.ClosureTailCall (closure, args) ->
-      let closureVReg = regToVReg closure |> Option.to_list in
-      let argsVRegs = args |> List.filter_map operandToVReg in
-      closureVReg @ argsVRegs
   | LIR.PrintInt64 reg
   | LIR.PrintUInt64 reg
   | LIR.PrintBool reg
@@ -101,7 +91,6 @@ let getUsedVRegs instr =
   | LIR.PrintFloatNoNewline _ -> []
   | LIR.PrintChars _ -> []
   | LIR.StdoutWrite (_, value, _) -> operandToVReg value |> Option.to_list
-  | LIR.StdinReadLine _ -> []
   | LIR.PrintBlob reg -> regToVReg reg |> Option.to_list
   | LIR.HeapAlloc (_, _) -> []
   | LIR.HeapStore (addr, _, src, valueType) ->
@@ -123,21 +112,6 @@ let getUsedVRegs instr =
       (operandToVReg left |> Option.to_list)
       @ (operandToVReg right |> Option.to_list)
   | LIR.PrintHeapString reg -> regToVReg reg |> Option.to_list
-  | LIR.FileReadBlob (_, path) -> operandToVReg path |> Option.to_list
-  | LIR.FileExists (_, path) -> operandToVReg path |> Option.to_list
-  | LIR.FileWriteBlob (_, path, content) ->
-      (operandToVReg path |> Option.to_list)
-      @ (operandToVReg content |> Option.to_list)
-  | LIR.FileAppendText (_, path, content) ->
-      (operandToVReg path |> Option.to_list)
-      @ (operandToVReg content |> Option.to_list)
-  | LIR.FileDelete (_, path) -> operandToVReg path |> Option.to_list
-  | LIR.FileCreateDirectory (_, path) -> operandToVReg path |> Option.to_list
-  | LIR.FileSetExecutable (_, path) -> operandToVReg path |> Option.to_list
-  | LIR.FileWriteFromPtr (_, path, ptr, length) ->
-      (operandToVReg path |> Option.to_list)
-      @ (regToVReg ptr |> Option.to_list)
-      @ (regToVReg length |> Option.to_list)
   | LIR.RawAlloc (_, numBytes) -> regToVReg numBytes |> Option.to_list
   | LIR.MappedAlloc (_, numBytes) -> regToVReg numBytes |> Option.to_list
   | LIR.RawFree ptr -> regToVReg ptr |> Option.to_list
@@ -165,8 +139,6 @@ let getUsedVRegs instr =
   | LIR.Int64ToFloat (_, src) -> regToVReg src |> Option.to_list
   | LIR.RefCountIncString str -> operandToVReg str |> Option.to_list
   | LIR.RefCountDecString str -> operandToVReg str |> Option.to_list
-  | LIR.RefCountIncBlob bytes -> operandToVReg bytes |> Option.to_list
-  | LIR.RefCountDecBlob bytes -> operandToVReg bytes |> Option.to_list
   | LIR.RefCountIncInt value | LIR.RefCountDecInt value ->
       operandToVReg value |> Option.to_list
   | LIR.RandomInt64 _ -> []
@@ -226,24 +198,12 @@ let getDefinedVReg instr =
   | LIR.TailCall _ -> None
   | LIR.IndirectCall (dest, _, _) -> regToVReg dest
   | LIR.IndirectTailCall _ -> None
-  | LIR.ClosureAlloc (dest, _, _) -> regToVReg dest
-  | LIR.ClosureCall (dest, _, _) -> regToVReg dest
-  | LIR.ClosureTailCall _ -> None
   | LIR.HeapAlloc (dest, _) -> regToVReg dest
   | LIR.HeapLoad (dest, _, _) -> regToVReg dest
   | LIR.StringConcat (dest, _, _, _) | LIR.StringAppendOwned (dest, _, _, _) ->
       regToVReg dest
   | LIR.CanonicalBufferEq (dest, _, _, _) -> regToVReg dest
-  | LIR.StdinReadLine (_, dest) -> regToVReg dest
   | LIR.LoadFuncAddr (dest, _) -> regToVReg dest
-  | LIR.FileReadBlob (dest, _) -> regToVReg dest
-  | LIR.FileExists (dest, _) -> regToVReg dest
-  | LIR.FileWriteBlob (dest, _, _) -> regToVReg dest
-  | LIR.FileAppendText (dest, _, _) -> regToVReg dest
-  | LIR.FileDelete (dest, _) -> regToVReg dest
-  | LIR.FileCreateDirectory (dest, _) -> regToVReg dest
-  | LIR.FileSetExecutable (dest, _) -> regToVReg dest
-  | LIR.FileWriteFromPtr (dest, _, _, _) -> regToVReg dest
   | LIR.RawAlloc (dest, _) -> regToVReg dest
   | LIR.MappedAlloc (dest, _) -> regToVReg dest
   | LIR.RawGet (dest, _, _) -> regToVReg dest
@@ -255,12 +215,9 @@ let getDefinedVReg instr =
   | LIR.RawWriteByte _ -> None
   | LIR.RawSlotInit _ -> None
   | LIR.FloatToInt64 (dest, _) -> regToVReg dest
-  | LIR.FloatToBits (dest, _) -> regToVReg dest
   | LIR.FpToGp (dest, _) -> regToVReg dest
   | LIR.RefCountIncString _ -> None
   | LIR.RefCountDecString _ -> None
-  | LIR.RefCountIncBlob _ -> None
-  | LIR.RefCountDecBlob _ -> None
   | LIR.RefCountIncInt _ -> None
   | LIR.RefCountDecInt _ -> None
   | LIR.RandomInt64 dest -> regToVReg dest
@@ -301,7 +258,6 @@ let getUsedFVRegs instr =
   | LIR.FCmp (left, right) ->
       [ fregToId left; fregToId right ] |> List.filter_map Fun.id
   | LIR.FloatToInt64 (_, src) -> fregToId src |> Option.to_list
-  | LIR.FloatToBits (_, src) -> fregToId src |> Option.to_list
   | LIR.FpToGp (_, src) -> fregToId src |> Option.to_list
   | LIR.PrintFloat freg | LIR.PrintFloatNoNewline freg ->
       fregToId freg |> Option.to_list

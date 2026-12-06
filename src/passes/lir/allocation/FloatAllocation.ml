@@ -489,8 +489,6 @@ let applyFloatAllocationToInstrs allocation instr =
       finish [ LIR.GpToFp (allocatedDest, src) ]
   | LIR.FloatToInt64 (dest, src) ->
       useOne src (fun s -> LIR.FloatToInt64 (dest, s))
-  | LIR.FloatToBits (dest, src) ->
-      useOne src (fun s -> LIR.FloatToBits (dest, s))
   | LIR.FpToGp (dest, src) -> useOne src (fun s -> LIR.FpToGp (dest, s))
   | LIR.PrintFloat src -> useOne src (fun s -> LIR.PrintFloat s)
   | LIR.PrintFloatNoNewline src ->

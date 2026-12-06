@@ -295,17 +295,6 @@ and instr (value : LIR.instr) =
   | LIR.IndirectTailCall (field0, field1) ->
       union "Instr" "IndirectTailCall"
         [ reg field0; list (fun item -> operand item) field1 ]
-  | LIR.ClosureAlloc (field0, field1, field2) ->
-      union "Instr" "ClosureAlloc"
-        [
-          reg field0; functionId field1; list (fun item -> operand item) field2;
-        ]
-  | LIR.ClosureCall (field0, field1, field2) ->
-      union "Instr" "ClosureCall"
-        [ reg field0; reg field1; list (fun item -> operand item) field2 ]
-  | LIR.ClosureTailCall (field0, field1) ->
-      union "Instr" "ClosureTailCall"
-        [ reg field0; list (fun item -> operand item) field1 ]
   | LIR.SaveRegs (field0, field1) ->
       union "Instr" "SaveRegs"
         [
@@ -361,8 +350,6 @@ and instr (value : LIR.instr) =
   | LIR.StdoutWrite (field0, field1, field2) ->
       union "Instr" "StdoutWrite"
         [ int32 field0; operand field1; boolean field2 ]
-  | LIR.StdinReadLine (field0, field1) ->
-      union "Instr" "StdinReadLine" [ int32 field0; reg field1 ]
   | LIR.RuntimeError field0 -> union "Instr" "RuntimeError" [ text field0 ]
   | LIR.RuntimeErrorString field0 ->
       union "Instr" "RuntimeErrorString" [ reg field0 ]
@@ -402,7 +389,6 @@ and instr (value : LIR.instr) =
               tuple [ text part0; StructuralFormat.semanticValue part1 ])
             field2;
         ]
-  | LIR.Exit -> union "Instr" "Exit" []
   | LIR.FPhi (field0, field1) ->
       union "Instr" "FPhi"
         [
@@ -444,8 +430,6 @@ and instr (value : LIR.instr) =
       union "Instr" "Int64ToFloat" [ fReg field0; reg field1 ]
   | LIR.FloatToInt64 (field0, field1) ->
       union "Instr" "FloatToInt64" [ reg field0; fReg field1 ]
-  | LIR.FloatToBits (field0, field1) ->
-      union "Instr" "FloatToBits" [ reg field0; fReg field1 ]
   | LIR.GpToFp (field0, field1) ->
       union "Instr" "GpToFp" [ fReg field0; reg field1 ]
   | LIR.FpToGp (field0, field1) ->
@@ -509,25 +493,6 @@ and instr (value : LIR.instr) =
   | LIR.PrintHeapString field0 -> union "Instr" "PrintHeapString" [ reg field0 ]
   | LIR.LoadFuncAddr (field0, field1) ->
       union "Instr" "LoadFuncAddr" [ reg field0; functionId field1 ]
-  | LIR.FileReadBlob (field0, field1) ->
-      union "Instr" "FileReadBlob" [ reg field0; operand field1 ]
-  | LIR.FileExists (field0, field1) ->
-      union "Instr" "FileExists" [ reg field0; operand field1 ]
-  | LIR.FileWriteBlob (field0, field1, field2) ->
-      union "Instr" "FileWriteBlob"
-        [ reg field0; operand field1; operand field2 ]
-  | LIR.FileAppendText (field0, field1, field2) ->
-      union "Instr" "FileAppendText"
-        [ reg field0; operand field1; operand field2 ]
-  | LIR.FileDelete (field0, field1) ->
-      union "Instr" "FileDelete" [ reg field0; operand field1 ]
-  | LIR.FileCreateDirectory (field0, field1) ->
-      union "Instr" "FileCreateDirectory" [ reg field0; operand field1 ]
-  | LIR.FileSetExecutable (field0, field1) ->
-      union "Instr" "FileSetExecutable" [ reg field0; operand field1 ]
-  | LIR.FileWriteFromPtr (field0, field1, field2, field3) ->
-      union "Instr" "FileWriteFromPtr"
-        [ reg field0; operand field1; reg field2; reg field3 ]
   | LIR.RawAlloc (field0, field1) ->
       union "Instr" "RawAlloc" [ reg field0; reg field1 ]
   | LIR.MappedAlloc (field0, field1) ->
@@ -556,10 +521,6 @@ and instr (value : LIR.instr) =
       union "Instr" "RefCountIncString" [ operand field0 ]
   | LIR.RefCountDecString field0 ->
       union "Instr" "RefCountDecString" [ operand field0 ]
-  | LIR.RefCountIncBlob field0 ->
-      union "Instr" "RefCountIncBlob" [ operand field0 ]
-  | LIR.RefCountDecBlob field0 ->
-      union "Instr" "RefCountDecBlob" [ operand field0 ]
   | LIR.RefCountIncInt field0 ->
       union "Instr" "RefCountIncInt" [ operand field0 ]
   | LIR.RefCountDecInt field0 ->
@@ -812,12 +773,6 @@ and functionCodegenFacts (value : LIR.functionCodegenFacts) =
           (fun item ->
             list (fun item -> StructuralFormat.semanticValue item) item)
           value.LIR.closureCaptureTypes );
-      ( "ClosurePayloadSizesFromAllocs",
-        list
-          (fun item ->
-            let part0, part1 = item in
-            tuple [ functionId part0; int32 part1 ])
-          value.LIR.closurePayloadSizesFromAllocs );
       ( "RecursiveReleaseTypes",
         Union
           ( "set",

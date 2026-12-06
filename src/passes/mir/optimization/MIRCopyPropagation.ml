@@ -196,18 +196,6 @@ let propagateCopyInstr copies (instruction : instr) =
   | Print (src, vt) -> Print (p src, vt)
   | StdoutWrite (effectId, src, appendNewline) ->
       StdoutWrite (effectId, p src, appendNewline)
-  | StdinReadLine dest -> StdinReadLine dest
-  | FileReadBlob (dest, path) -> FileReadBlob (dest, p path)
-  | FileExists (dest, path) -> FileExists (dest, p path)
-  | FileWriteBlob (dest, path, content) ->
-      FileWriteBlob (dest, p path, p content)
-  | FileAppendText (dest, path, content) ->
-      FileAppendText (dest, p path, p content)
-  | FileDelete (dest, path) -> FileDelete (dest, p path)
-  | FileCreateDirectory (dest, path) -> FileCreateDirectory (dest, p path)
-  | FileSetExecutable (dest, path) -> FileSetExecutable (dest, p path)
-  | FileWriteFromPtr (dest, path, ptr, length) ->
-      FileWriteFromPtr (dest, p path, p ptr, p length)
   | Phi (dest, sources, valueType) -> Phi (dest, sources, valueType)
   | RawAlloc (dest, numBytes) -> RawAlloc (dest, p numBytes)
   | MappedAlloc (dest, numBytes) -> MappedAlloc (dest, p numBytes)

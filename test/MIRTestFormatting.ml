@@ -311,29 +311,9 @@ and instr (value : MIR.instr) =
           operand field1;
           (fun value -> Scalar (string_of_bool value)) field2;
         ]
-  | MIR.StdinReadLine field0 -> union "Instr" "StdinReadLine" [ vReg field0 ]
   | MIR.RuntimeError field0 -> union "Instr" "RuntimeError" [ text field0 ]
   | MIR.RuntimeErrorString field0 ->
       union "Instr" "RuntimeErrorString" [ operand field0 ]
-  | MIR.FileReadBlob (field0, field1) ->
-      union "Instr" "FileReadBlob" [ vReg field0; operand field1 ]
-  | MIR.FileExists (field0, field1) ->
-      union "Instr" "FileExists" [ vReg field0; operand field1 ]
-  | MIR.FileWriteBlob (field0, field1, field2) ->
-      union "Instr" "FileWriteBlob"
-        [ vReg field0; operand field1; operand field2 ]
-  | MIR.FileAppendText (field0, field1, field2) ->
-      union "Instr" "FileAppendText"
-        [ vReg field0; operand field1; operand field2 ]
-  | MIR.FileDelete (field0, field1) ->
-      union "Instr" "FileDelete" [ vReg field0; operand field1 ]
-  | MIR.FileCreateDirectory (field0, field1) ->
-      union "Instr" "FileCreateDirectory" [ vReg field0; operand field1 ]
-  | MIR.FileSetExecutable (field0, field1) ->
-      union "Instr" "FileSetExecutable" [ vReg field0; operand field1 ]
-  | MIR.FileWriteFromPtr (field0, field1, field2, field3) ->
-      union "Instr" "FileWriteFromPtr"
-        [ vReg field0; operand field1; operand field2; operand field3 ]
   | MIR.FloatSqrt (field0, field1) ->
       union "Instr" "FloatSqrt" [ vReg field0; operand field1 ]
   | MIR.FloatAbs (field0, field1) ->

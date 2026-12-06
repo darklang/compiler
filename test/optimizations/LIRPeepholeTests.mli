@@ -23,7 +23,6 @@ val testSinkImmediateCounterUpdatePastRightShift : unit -> testResult
 val testMulAddFusionKeepsLiveTempForPrint : unit -> testResult
 val testMulSubFusionReplacesDeadTemp : unit -> testResult
 val testMulSubFusionKeepsLiveTempForPrint : unit -> testResult
-val testFloatMultiplyAddCombineAndTargetDecision : unit -> testResult
 val testScalarDiamondFormsSelect : unit -> testResult
 val testBranchZeroDiamondFormsMultipleNarrowSelects : unit -> testResult
 val testMaterializedBooleanDiamondFormsSelect : unit -> testResult

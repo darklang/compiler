@@ -206,15 +206,6 @@ let emitFpToGp (_ctx : codeGenContext) (dest : LIR.reg) (src : LIR.fReg) =
       |> Result.map (fun srcReg -> [ Symbolic.FMOV_to_gp (destReg, srcReg) ]))
 
 (*
-   Copy Float64 bits to UInt64 (uses FMOV to GP register)
-*)
-let emitFloatToBits (_ctx : codeGenContext) (dest : LIR.reg) (src : LIR.fReg) =
-  lirRegToARM64Reg dest
-  |> bind (fun destReg ->
-      lirFRegToARM64FReg src
-      |> Result.map (fun srcReg -> [ Symbolic.FMOV_to_gp (destReg, srcReg) ]))
-
-(*
    Heap operations
    Convert float in FP register to heap string
 *)

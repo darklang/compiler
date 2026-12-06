@@ -115,9 +115,6 @@ let lirInstructionCaseNames =
     "TailCall";
     "IndirectCall";
     "IndirectTailCall";
-    "ClosureAlloc";
-    "ClosureCall";
-    "ClosureTailCall";
     "SaveRegs";
     "RestoreRegs";
     "ArgMoves";
@@ -133,7 +130,6 @@ let lirInstructionCaseNames =
     "PrintFloatNoNewline";
     "PrintString";
     "StdoutWrite";
-    "StdinReadLine";
     "RuntimeError";
     "RuntimeErrorString";
     "PrintHeapStringNoNewline";
@@ -142,7 +138,6 @@ let lirInstructionCaseNames =
     "PrintList";
     "PrintSum";
     "PrintRecord";
-    "Exit";
     "FPhi";
     "FMov";
     "FLoad";
@@ -159,7 +154,6 @@ let lirInstructionCaseNames =
     "FCmp";
     "Int64ToFloat";
     "FloatToInt64";
-    "FloatToBits";
     "GpToFp";
     "FpToGp";
     "HeapAlloc";
@@ -171,14 +165,6 @@ let lirInstructionCaseNames =
     "CanonicalBufferEq";
     "PrintHeapString";
     "LoadFuncAddr";
-    "FileReadBlob";
-    "FileExists";
-    "FileWriteBlob";
-    "FileAppendText";
-    "FileDelete";
-    "FileCreateDirectory";
-    "FileSetExecutable";
-    "FileWriteFromPtr";
     "RawAlloc";
     "MappedAlloc";
     "RawFree";
@@ -190,8 +176,6 @@ let lirInstructionCaseNames =
     "RawSlotInit";
     "RefCountIncString";
     "RefCountDecString";
-    "RefCountIncBlob";
-    "RefCountDecBlob";
     "RefCountIncInt";
     "RefCountDecInt";
     "RandomInt64";
@@ -240,93 +224,77 @@ let readLirInstructionTag = function
   | LIR.TailCall _ -> 32
   | LIR.IndirectCall _ -> 33
   | LIR.IndirectTailCall _ -> 34
-  | LIR.ClosureAlloc _ -> 35
-  | LIR.ClosureCall _ -> 36
-  | LIR.ClosureTailCall _ -> 37
-  | LIR.SaveRegs _ -> 38
-  | LIR.RestoreRegs _ -> 39
-  | LIR.ArgMoves _ -> 40
-  | LIR.TailArgMoves _ -> 41
-  | LIR.FArgMoves _ -> 42
-  | LIR.PrintInt64 _ -> 43
-  | LIR.PrintUInt64 _ -> 44
-  | LIR.PrintBool _ -> 45
-  | LIR.PrintInt64NoNewline _ -> 46
-  | LIR.PrintUInt64NoNewline _ -> 47
-  | LIR.PrintBoolNoNewline _ -> 48
-  | LIR.PrintFloat _ -> 49
-  | LIR.PrintFloatNoNewline _ -> 50
-  | LIR.PrintString _ -> 51
-  | LIR.StdoutWrite _ -> 52
-  | LIR.StdinReadLine _ -> 53
-  | LIR.RuntimeError _ -> 54
-  | LIR.RuntimeErrorString _ -> 55
-  | LIR.PrintHeapStringNoNewline _ -> 56
-  | LIR.PrintChars _ -> 57
-  | LIR.PrintBlob _ -> 58
-  | LIR.PrintList _ -> 59
-  | LIR.PrintSum _ -> 60
-  | LIR.PrintRecord _ -> 61
-  | LIR.Exit -> 62
-  | LIR.FPhi _ -> 63
-  | LIR.FMov _ -> 64
-  | LIR.FLoad _ -> 65
-  | LIR.FSpillLoad _ -> 66
-  | LIR.FSpillStore _ -> 67
-  | LIR.FAdd _ -> 68
-  | LIR.FSub _ -> 69
-  | LIR.FMul _ -> 70
-  | LIR.FMadd _ -> 71
-  | LIR.FDiv _ -> 72
-  | LIR.FNeg _ -> 73
-  | LIR.FAbs _ -> 74
-  | LIR.FSqrt _ -> 75
-  | LIR.FCmp _ -> 76
-  | LIR.Int64ToFloat _ -> 77
-  | LIR.FloatToInt64 _ -> 78
-  | LIR.FloatToBits _ -> 79
-  | LIR.GpToFp _ -> 80
-  | LIR.FpToGp _ -> 81
-  | LIR.HeapAlloc _ -> 82
-  | LIR.HeapStore _ -> 83
-  | LIR.HeapLoad _ -> 84
-  | LIR.RefCountInc _ -> 85
-  | LIR.RefCountDec _ -> 86
-  | LIR.StringConcat _ -> 87
-  | LIR.CanonicalBufferEq _ -> 88
-  | LIR.PrintHeapString _ -> 89
-  | LIR.LoadFuncAddr _ -> 90
-  | LIR.FileReadBlob _ -> 91
-  | LIR.FileExists _ -> 92
-  | LIR.FileWriteBlob _ -> 93
-  | LIR.FileAppendText _ -> 94
-  | LIR.FileDelete _ -> 95
-  | LIR.FileCreateDirectory _ -> 96
-  | LIR.FileSetExecutable _ -> 97
-  | LIR.FileWriteFromPtr _ -> 98
-  | LIR.RawAlloc _ -> 99
-  | LIR.MappedAlloc _ -> 100
-  | LIR.RawFree _ -> 101
-  | LIR.RawFreeSized _ -> 120
-  | LIR.StringAppendOwned _ -> 121
-  | LIR.MappedFree _ -> 102
-  | LIR.RawGet _ -> 103
-  | LIR.RawGetByte _ -> 104
-  | LIR.RawWriteWord _ -> 105
-  | LIR.RawWriteByte _ -> 106
-  | LIR.RawSlotInit _ -> 107
-  | LIR.RefCountIncString _ -> 108
-  | LIR.RefCountDecString _ -> 109
-  | LIR.RefCountIncBlob _ -> 110
-  | LIR.RefCountDecBlob _ -> 111
-  | LIR.RefCountIncInt _ -> 112
-  | LIR.RefCountDecInt _ -> 113
-  | LIR.RandomInt64 _ -> 114
-  | LIR.DateTimeNow _ -> 115
-  | LIR.Sleep _ -> 116
-  | LIR.CliNative _ -> 117
-  | LIR.FloatToString _ -> 118
-  | LIR.CoverageHit _ -> 119
+  | LIR.SaveRegs _ -> 35
+  | LIR.RestoreRegs _ -> 36
+  | LIR.ArgMoves _ -> 37
+  | LIR.TailArgMoves _ -> 38
+  | LIR.FArgMoves _ -> 39
+  | LIR.PrintInt64 _ -> 40
+  | LIR.PrintUInt64 _ -> 41
+  | LIR.PrintBool _ -> 42
+  | LIR.PrintInt64NoNewline _ -> 43
+  | LIR.PrintUInt64NoNewline _ -> 44
+  | LIR.PrintBoolNoNewline _ -> 45
+  | LIR.PrintFloat _ -> 46
+  | LIR.PrintFloatNoNewline _ -> 47
+  | LIR.PrintString _ -> 48
+  | LIR.StdoutWrite _ -> 49
+  | LIR.RuntimeError _ -> 50
+  | LIR.RuntimeErrorString _ -> 51
+  | LIR.PrintHeapStringNoNewline _ -> 52
+  | LIR.PrintChars _ -> 53
+  | LIR.PrintBlob _ -> 54
+  | LIR.PrintList _ -> 55
+  | LIR.PrintSum _ -> 56
+  | LIR.PrintRecord _ -> 57
+  | LIR.FPhi _ -> 58
+  | LIR.FMov _ -> 59
+  | LIR.FLoad _ -> 60
+  | LIR.FSpillLoad _ -> 61
+  | LIR.FSpillStore _ -> 62
+  | LIR.FAdd _ -> 63
+  | LIR.FSub _ -> 64
+  | LIR.FMul _ -> 65
+  | LIR.FMadd _ -> 66
+  | LIR.FDiv _ -> 67
+  | LIR.FNeg _ -> 68
+  | LIR.FAbs _ -> 69
+  | LIR.FSqrt _ -> 70
+  | LIR.FCmp _ -> 71
+  | LIR.Int64ToFloat _ -> 72
+  | LIR.FloatToInt64 _ -> 73
+  | LIR.GpToFp _ -> 74
+  | LIR.FpToGp _ -> 75
+  | LIR.HeapAlloc _ -> 76
+  | LIR.HeapStore _ -> 77
+  | LIR.HeapLoad _ -> 78
+  | LIR.RefCountInc _ -> 79
+  | LIR.RefCountDec _ -> 80
+  | LIR.StringConcat _ -> 81
+  | LIR.CanonicalBufferEq _ -> 82
+  | LIR.PrintHeapString _ -> 83
+  | LIR.LoadFuncAddr _ -> 84
+  | LIR.RawAlloc _ -> 85
+  | LIR.MappedAlloc _ -> 86
+  | LIR.RawFree _ -> 87
+  | LIR.RawFreeSized _ -> 104
+  | LIR.StringAppendOwned _ -> 105
+  | LIR.MappedFree _ -> 88
+  | LIR.RawGet _ -> 89
+  | LIR.RawGetByte _ -> 90
+  | LIR.RawWriteWord _ -> 91
+  | LIR.RawWriteByte _ -> 92
+  | LIR.RawSlotInit _ -> 93
+  | LIR.RefCountIncString _ -> 94
+  | LIR.RefCountDecString _ -> 95
+  | LIR.RefCountIncInt _ -> 96
+  | LIR.RefCountDecInt _ -> 97
+  | LIR.RandomInt64 _ -> 98
+  | LIR.DateTimeNow _ -> 99
+  | LIR.Sleep _ -> 100
+  | LIR.CliNative _ -> 101
+  | LIR.FloatToString _ -> 102
+  | LIR.CoverageHit _ -> 103
 
 let lirInstructionOpcode instruction =
   let tag = readLirInstructionTag instruction in

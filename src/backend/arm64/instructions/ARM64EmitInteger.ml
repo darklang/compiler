@@ -4,7 +4,6 @@
 [@@@warning "-4"]
 
 let bind f value = Result.bind value f
-let add a b = Int32.to_int (Int32.add (Int32.of_int a) (Int32.of_int b))
 let mul a b = Int32.to_int (Int32.mul (Int32.of_int a) (Int32.of_int b))
 
 let int16 value =
@@ -13,7 +12,6 @@ let int16 value =
 
 open ARM64CodeGenTypes
 open HeapAllocation
-open LeakAccounting
 open ARM64Operands
 
 (*
@@ -403,78 +401,6 @@ let emitUxtw (_ctx : codeGenContext) (dest : LIR.reg) (src : LIR.reg) =
       |> Result.map (fun srcReg -> [ Symbolic.UXTW (destReg, srcReg) ]))
 
 (*
-   Allocate closure on heap: (func_ptr, cap1, cap2, ...)
-   Each slot is 8 bytes
-   func_ptr + captures
-   Total size includes 8 bytes for ref count, aligned to 8 bytes
-   Allocate using bump allocator
-   dest = current heap pointer
-   X15 = 1 (initial ref count)
-   store ref count after payload
-   bump pointer
-   Store function address at offset 0
-   X15 = function address
-   [dest] = func_ptr
-   Store captures at subsequent offsets
-   Avoid storing dest into itself at offset
-*)
-let emitClosureAlloc (ctx : codeGenContext) (dest : LIR.reg)
-    (funcId : AST.functionId) (captures : LIR.operand list) =
-  let funcName = functionName ctx funcId in
-  lirRegToARM64Reg dest
-  |> bind (fun destReg ->
-      let numSlots = add 1 (List.length captures) in
-      let sizeBytes = mul numSlots 8 in
-      let totalSize = add (add sizeBytes 8) 7 land lnot 7 in
-      let allocInstrs =
-        [
-          Symbolic.MOV_reg (destReg, Symbolic.X28);
-          Symbolic.MOVZ (Symbolic.X15, 1, 0);
-          Symbolic.STR (Symbolic.X15, Symbolic.X28, int16 sizeBytes);
-          Symbolic.ADD_imm (Symbolic.X28, Symbolic.X28, totalSize land 65535);
-        ]
-      in
-
-      let storeFuncAddr =
-        [
-          Symbolic.ADR (Symbolic.X15, codeLabel funcName);
-          Symbolic.STR (Symbolic.X15, destReg, 0);
-        ]
-      in
-
-      let storeCaptures =
-        captures
-        |> List.mapi (fun i cap -> (i, cap))
-        |> List.concat_map (fun (i, cap) ->
-            let offset = mul (add i 1) 8 in
-            match cap with
-            | LIR.Imm value ->
-                loadImmediate Symbolic.X15 value
-                @ [ Symbolic.STR (Symbolic.X15, destReg, int16 offset) ]
-            | LIR.Reg reg -> (
-                match lirRegToARM64Reg reg with
-                | Ok srcReg ->
-                    if srcReg = destReg then
-                      [
-                        Symbolic.MOV_reg (Symbolic.X15, srcReg);
-                        Symbolic.STR (Symbolic.X15, destReg, int16 offset);
-                      ]
-                    else [ Symbolic.STR (srcReg, destReg, int16 offset) ]
-                | Error msg ->
-                    Crash.crash ("ClosureAlloc: lirRegToARM64Reg failed: " ^ msg)
-                )
-            | LIR.FuncAddr fname ->
-                [
-                  Symbolic.ADR (Symbolic.X15, codeLabel (functionName ctx fname));
-                  Symbolic.STR (Symbolic.X15, destReg, int16 offset);
-                ]
-            | _ -> Crash.crash "ClosureAlloc: Unexpected capture operand type")
-      in
-      Ok
-        (allocInstrs @ generateLeakCounterInc ctx @ storeFuncAddr @ storeCaptures
-        @ if profiling ctx then ARM64Profile.allocConstant totalSize else []))
-
-(*
    Resolve call arguments without relying on caller-save stack offsets.
    X16 is reserved from allocation and breaks register cycles.
    Helper to get source register if operand is a physical register
@@ -520,14 +446,6 @@ let emitTailArgMoves (ctx : codeGenContext)
 let emitArgMoves (ctx : codeGenContext)
     (moves : (LIR.physReg * LIR.operand) list) =
   emitTailArgMoves ctx moves
-
-(*
-   Exit program with code 0
-*)
-let emitExit (ctx : codeGenContext) =
-  Ok
-    ((if profiling ctx then ARM64Profile.finishHook else [])
-    @ runtimeInstrs (PrintAndExit.generateExit ctx.target))
 
 let emitStdoutWrite (ctx : codeGenContext) (effectId : int)
     (value : LIR.operand) (appendNewline : bool) =
@@ -658,123 +576,6 @@ let emitStdoutWrite (ctx : codeGenContext) (effectId : int)
       save @ setup
       @ [ Symbolic.MOVZ (Symbolic.X0, 1, 0) ]
       @ writeLoop "stdout" @ newline @ restore)
-
-let emitStdinReadLine (ctx : codeGenContext) (effectId : int) (dest : LIR.reg) =
-  lirRegToARM64Reg dest
-  |> Result.map (fun destReg ->
-      let syscalls = ARM64.targetSyscalls ctx.target in
-      let label suffix =
-        Printf.sprintf "__presentation_%s_%d_%s_%s" ctx.functionName effectId
-          ctx.instructionSite suffix
-      in
-      let readLabel = label "stdin_read" in
-      let retryLabel = label "stdin_retry" in
-      let gotByteLabel = label "stdin_byte" in
-      let finishLabel = label "stdin_finish" in
-      let noCrLabel = label "stdin_no_cr" in
-      let readResultCheck =
-        match ARM64.targetOS ctx.target with
-        | Platform.MacOS ->
-            let errorLabel = label "stdin_error" in
-            [
-              Symbolic.B_cond_label (Symbolic.HS, errorLabel);
-              Symbolic.CMP_imm (Symbolic.X0, 1);
-              Symbolic.B_cond_label (Symbolic.EQ, gotByteLabel);
-              Symbolic.B_label finishLabel;
-              Symbolic.Label errorLabel;
-              Symbolic.CMP_imm (Symbolic.X0, 4);
-              Symbolic.B_cond_label (Symbolic.EQ, retryLabel);
-              Symbolic.B_label finishLabel;
-            ]
-        | Platform.Linux ->
-            loadImmediate Symbolic.X12 (-4L)
-            @ [
-                Symbolic.CMP_reg (Symbolic.X0, Symbolic.X12);
-                Symbolic.B_cond_label (Symbolic.EQ, retryLabel);
-                Symbolic.CMP_imm (Symbolic.X0, 1);
-                Symbolic.B_cond_label (Symbolic.EQ, gotByteLabel);
-                Symbolic.B_label finishLabel;
-              ]
-      in
-      let savedRegs =
-        [
-          Symbolic.X0;
-          Symbolic.X1;
-          Symbolic.X2;
-          Symbolic.X3;
-          Symbolic.X4;
-          Symbolic.X5;
-          Symbolic.X6;
-          Symbolic.X7;
-          Symbolic.X8;
-          Symbolic.X9;
-          Symbolic.X10;
-          Symbolic.X11;
-          Symbolic.X12;
-          Symbolic.X13;
-          Symbolic.X14;
-          Symbolic.X15;
-          Symbolic.X16;
-          Symbolic.X17;
-        ]
-      in
-      [ Symbolic.SUB_imm (Symbolic.SP, Symbolic.SP, 160) ]
-      @ (savedRegs
-        |> List.mapi (fun i reg ->
-            Symbolic.STR (reg, Symbolic.SP, int16 (mul i 8))))
-      @ [
-          Symbolic.MOVZ (Symbolic.X10, 0, 0);
-          Symbolic.STR (Symbolic.X10, Symbolic.SP, 144);
-          Symbolic.Label readLabel;
-          Symbolic.LDR (Symbolic.X10, Symbolic.SP, 144);
-          Symbolic.ADD_imm (Symbolic.X1, Symbolic.X28, 16);
-          Symbolic.ADD_reg (Symbolic.X1, Symbolic.X1, Symbolic.X10);
-          Symbolic.MOVZ (Symbolic.X0, 0, 0);
-          Symbolic.MOVZ (Symbolic.X2, 1, 0);
-          Symbolic.Label retryLabel;
-          Symbolic.MOVZ
-            ( syscalls.ARM64.syscallRegister,
-              syscalls.ARM64.numbers.Platform.read,
-              0 );
-          Symbolic.SVC syscalls.ARM64.svcImmediate;
-        ]
-      @ readResultCheck
-      @ [
-          Symbolic.Label gotByteLabel;
-          Symbolic.LDRB_imm (Symbolic.X11, Symbolic.X1, 0);
-          Symbolic.CMP_imm (Symbolic.X11, 10);
-          Symbolic.B_cond_label (Symbolic.EQ, finishLabel);
-          Symbolic.ADD_imm (Symbolic.X10, Symbolic.X10, 1);
-          Symbolic.STR (Symbolic.X10, Symbolic.SP, 144);
-          Symbolic.B_label readLabel;
-          Symbolic.Label finishLabel;
-          Symbolic.LDR (Symbolic.X10, Symbolic.SP, 144);
-          Symbolic.CBZ (Symbolic.X10, noCrLabel);
-          Symbolic.ADD_imm (Symbolic.X1, Symbolic.X28, 15);
-          Symbolic.ADD_reg (Symbolic.X1, Symbolic.X1, Symbolic.X10);
-          Symbolic.LDRB_imm (Symbolic.X11, Symbolic.X1, 0);
-          Symbolic.CMP_imm (Symbolic.X11, 13);
-          Symbolic.B_cond_label (Symbolic.NE, noCrLabel);
-          Symbolic.SUB_imm (Symbolic.X10, Symbolic.X10, 1);
-          Symbolic.Label noCrLabel;
-          Symbolic.MOVZ (Symbolic.X0, 1, 0);
-          Symbolic.STR (Symbolic.X0, Symbolic.X28, 0);
-          Symbolic.STR (Symbolic.X10, Symbolic.X28, 8);
-          Symbolic.ADD_imm (Symbolic.X11, Symbolic.X10, 7);
-          Symbolic.LSR_imm (Symbolic.X11, Symbolic.X11, 3);
-          Symbolic.LSL_imm (Symbolic.X11, Symbolic.X11, 3);
-          Symbolic.STR (Symbolic.X28, Symbolic.SP, 152);
-          Symbolic.ADD_imm (Symbolic.X11, Symbolic.X11, 16);
-          Symbolic.ADD_reg (Symbolic.X28, Symbolic.X28, Symbolic.X11);
-        ]
-      @ generateLeakCounterInc ctx
-      @ (savedRegs
-        |> List.mapi (fun i reg ->
-            Symbolic.LDR (reg, Symbolic.SP, int16 (mul i 8))))
-      @ [
-          Symbolic.LDR (destReg, Symbolic.SP, 152);
-          Symbolic.ADD_imm (Symbolic.SP, Symbolic.SP, 160);
-        ])
 
 let emitRuntimeError (_ctx : codeGenContext) (message : string) =
   Ok

@@ -94,12 +94,6 @@ val emitFpToGp :
   LIR.fReg ->
   (X86_64.instr list, string) result
 
-val emitFloatToBits :
-  X64CodeGenTypes.funcCtx ->
-  LIR.reg ->
-  LIR.fReg ->
-  (X86_64.instr list, string) result
-
 val emitFloatToString :
   X64CodeGenTypes.funcCtx ->
   LIR.reg ->

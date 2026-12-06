@@ -259,9 +259,6 @@ type instr =
   | TailCall of AST.functionId * operand list
   | IndirectCall of reg * reg * operand list
   | IndirectTailCall of reg * operand list
-  | ClosureAlloc of reg * AST.functionId * operand list
-  | ClosureCall of reg * reg * operand list
-  | ClosureTailCall of reg * operand list
   | SaveRegs of physReg list * physFPReg list
   | RestoreRegs of physReg list * physFPReg list
   | ArgMoves of (physReg * operand) list
@@ -277,7 +274,6 @@ type instr =
   | PrintFloatNoNewline of fReg
   | PrintString of string
   | StdoutWrite of int * operand * bool
-  | StdinReadLine of int * reg
   | RuntimeError of string
   | RuntimeErrorString of reg
   | PrintHeapStringNoNewline of reg
@@ -286,7 +282,6 @@ type instr =
   | PrintList of reg * AST.semanticType
   | PrintSum of reg * (string * int * AST.semanticType option) list * bool
   | PrintRecord of reg * string * (string * AST.semanticType) list
-  | Exit
   | FPhi of fReg * (fReg * label) list
   | FMov of fReg * fReg
   | FLoad of fReg * float
@@ -303,7 +298,6 @@ type instr =
   | FCmp of fReg * fReg
   | Int64ToFloat of fReg * reg
   | FloatToInt64 of reg * fReg
-  | FloatToBits of reg * fReg
   | GpToFp of fReg * reg
   | FpToGp of reg * fReg
   | HeapAlloc of reg * int
@@ -319,14 +313,6 @@ type instr =
       reg * MemoryModel.canonicalBufferKind * operand * operand
   | PrintHeapString of reg
   | LoadFuncAddr of reg * AST.functionId
-  | FileReadBlob of reg * operand
-  | FileExists of reg * operand
-  | FileWriteBlob of reg * operand * operand
-  | FileAppendText of reg * operand * operand
-  | FileDelete of reg * operand
-  | FileCreateDirectory of reg * operand
-  | FileSetExecutable of reg * operand
-  | FileWriteFromPtr of reg * operand * reg * reg
   | RawAlloc of reg * reg
   | MappedAlloc of reg * reg
   | RawFree of reg
@@ -339,8 +325,6 @@ type instr =
   | RawSlotInit of reg * reg * reg * AST.semanticType
   | RefCountIncString of operand
   | RefCountDecString of operand
-  | RefCountIncBlob of operand
-  | RefCountDecBlob of operand
   | RefCountIncInt of operand
   | RefCountDecInt of operand
   | RandomInt64 of reg
@@ -590,7 +574,6 @@ type functionCodegenFacts = {
   arm64UsedCalleeSavedF : physFPReg list;
   closurePayloadSizeFromParams : int option;
   closureCaptureTypes : AST.semanticType list option;
-  closurePayloadSizesFromAllocs : (AST.functionId * int) list;
   recursiveReleaseTypes : MemoryPlanning.SemanticTypeSet.t;
   refCountDecRequirements :
     MemoryModel.rcMetadata option RefCountDecRequirementMap.t;
@@ -738,8 +721,6 @@ let rcReleasePlanMemoKey (metadata : MemoryModel.rcMetadata option) =
 let wrappedMultiply a b =
   Int32.to_int (Int32.mul (Int32.of_int a) (Int32.of_int b))
 
-let wrappedAdd a b = Int32.to_int (Int32.add (Int32.of_int a) (Int32.of_int b))
-
 (*
    Derive the compact code-generation facts for a single function. Keeping
    this public also gives backend tests a slow-path oracle for carried facts.
@@ -752,7 +733,6 @@ let analyzeFunctionCodegenFacts (func : functionDef) =
           match fields with _ :: captures -> Some captures | [] -> None )
     | _ -> (None, None)
   in
-  let closurePayloadSizesFromAllocsRev = ref [] in
   let recursiveReleaseTypes = ref MemoryPlanning.SemanticTypeSet.empty in
   let refCountDecRequirements = ref RefCountDecRequirementMap.empty in
   let refCountIncRequirements = ref RcKindSet.empty in
@@ -764,10 +744,6 @@ let analyzeFunctionCodegenFacts (func : functionDef) =
     (fun _ block ->
       List.iter
         (function
-          | ClosureAlloc (_, fn, captures) ->
-              closurePayloadSizesFromAllocsRev :=
-                (fn, wrappedMultiply (wrappedAdd (List.length captures) 1) 8)
-                :: !closurePayloadSizesFromAllocsRev
           | RefCountDec (_, _, kind, metadata) ->
               refCountDecRequirements :=
                 RefCountDecRequirementMap.add
@@ -802,7 +778,6 @@ let analyzeFunctionCodegenFacts (func : functionDef) =
     arm64UsedCalleeSavedF = [];
     closurePayloadSizeFromParams;
     closureCaptureTypes;
-    closurePayloadSizesFromAllocs = List.rev !closurePayloadSizesFromAllocsRev;
     recursiveReleaseTypes = !recursiveReleaseTypes;
     refCountDecRequirements = !refCountDecRequirements;
     refCountIncRequirements = !refCountIncRequirements;

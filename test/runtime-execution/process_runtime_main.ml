@@ -87,7 +87,7 @@ let runImage bytes arguments input =
 
 let instructions = function Ok xs -> xs | Error message -> failwith message
 
-let presentationBinary literal newline reads =
+let presentationBinary text newline =
   let target = ARM64.targetConfigFor Platform.LinuxARM64 in
   let ctx =
     Native_runtime_support.ARMRuntimeFixtures.context "presentation-check"
@@ -95,121 +95,9 @@ let presentationBinary literal newline reads =
   in
   image
     (ProcessLifecycle.generateHeapInit target
-    @ (match literal with
-      | None -> []
-      | Some text ->
-          instructions
-            (ARM64EmitInteger.emitStdoutWrite ctx 0 (LIR.StringSymbol text)
-               newline))
-    @ List.concat_map
-        (fun index ->
-          instructions
-            (ARM64EmitInteger.emitStdinReadLine ctx index (LIR.Physical LIR.X19))
-          @ instructions
-              (ARM64EmitInteger.emitStdoutWrite ctx (index + 100)
-                 (LIR.Reg (LIR.Physical LIR.X19)) newline))
-        (List.init reads Fun.id)
-    @ instructions (ARM64EmitInteger.emitExit ctx))
-
-let fileBinary operation boxed printPayload =
-  let target = ARM64.targetConfigFor Platform.LinuxARM64 in
-  let ctx =
-    Native_runtime_support.ARMRuntimeFixtures.context "file-check" target false
-  in
-  image
-    (ProcessLifecycle.generateHeapInit target
-    @ operation ctx
-    @ (if boxed then [ S.LDR (S.X0, S.X19, 0) ] else [ S.MOV_reg (S.X0, S.X19) ])
-    @ S.ofARM64List (PrintValues.generatePrintInt64NoNewline target)
-    @ (if printPayload then
-         [ S.LDR (S.X20, S.X19, 8) ]
-         @ instructions
-             (ARM64EmitInteger.emitStdoutWrite ctx 0
-                (LIR.Reg (LIR.Physical LIR.X20)) false)
-       else [])
-    @ instructions (ARM64EmitInteger.emitExit ctx))
-
-let filesystemChecks () =
-  let path = Filename.temp_file "port-files-" ".bin" in
-  let directory = path ^ ".dir" in
-  let missing = path ^ ".missing" in
-  let dest = LIR.Physical LIR.X19 in
-  let execute expected boxed payload operation =
-    let actual = runImage (fileBinary operation boxed payload) [] "" in
-    if actual <> expected then
-      failwith
-        (Printf.sprintf "file execution: expected %S, got %S" expected actual)
-  in
-  let readFile () =
-    let channel = open_in_bin path in
-    let bytes = In_channel.input_all channel in
-    close_in channel;
-    bytes
-  in
-  Fun.protect
-    ~finally:(fun () ->
-      if Sys.file_exists path then Sys.remove path;
-      if Sys.file_exists directory then Unix.rmdir directory)
-    (fun () ->
-      execute "1" false false (fun ctx ->
-          instructions
-            (ARM64EmitFiles.emitFileExists ctx dest (LIR.StringSymbol path)));
-      execute "0" false false (fun ctx ->
-          instructions
-            (ARM64EmitFiles.emitFileExists ctx dest (LIR.StringSymbol missing)));
-      let contents = "hé😀\000blob" in
-      execute "0" true false (fun ctx ->
-          instructions
-            (ARM64EmitFiles.emitFileWriteBlob ctx dest (LIR.StringSymbol path)
-               (LIR.StringSymbol contents)));
-      if readFile () <> contents then failwith "FileWriteBlob contents differ";
-      execute "0" true false (fun ctx ->
-          instructions
-            (ARM64EmitFiles.emitFileAppendText ctx dest (LIR.StringSymbol path)
-               (LIR.StringSymbol "tail")));
-      if readFile () <> contents ^ "tail" then
-        failwith "FileAppendText contents differ";
-      execute
-        ("0" ^ contents ^ "tail")
-        true true
-        (fun ctx ->
-          instructions
-            (ARM64EmitFiles.emitFileReadBlob ctx dest (LIR.StringSymbol path)));
-      execute "0" true false (fun ctx ->
-          instructions
-            (ARM64EmitFiles.emitFileCreateDirectory ctx dest
-               (LIR.StringSymbol directory)));
-      if (Unix.stat directory).Unix.st_kind <> Unix.S_DIR then
-        failwith "FileCreateDirectory did not create directory";
-      execute "1" true false (fun ctx ->
-          instructions
-            (ARM64EmitFiles.emitFileCreateDirectory ctx dest
-               (LIR.StringSymbol directory)));
-      Unix.chmod path 0o600;
-      execute "0" true false (fun ctx ->
-          instructions
-            (ARM64EmitFiles.emitFileSetExecutable ctx dest
-               (LIR.StringSymbol path)));
-      if (Unix.stat path).Unix.st_perm land 0o111 = 0 then
-        failwith "FileSetExecutable did not set execution permission";
-      let raw = "raw\000hé😀" in
-      execute "1" false false (fun ctx ->
-          HeapAllocation.loadStringLiteralPointer S.X20 raw
-          @ [ S.ADD_imm (S.X20, S.X20, 16) ]
-          @ ARM64Operands.loadImmediate S.X21 (Int64.of_int (String.length raw))
-          @ instructions
-              (ARM64EmitFiles.emitFileWriteFromPtr ctx dest
-                 (LIR.StringSymbol path) (LIR.Physical LIR.X20)
-                 (LIR.Physical LIR.X21)));
-      if readFile () <> raw then failwith "FileWriteFromPtr contents differ";
-      execute "0" true false (fun ctx ->
-          instructions
-            (ARM64EmitFiles.emitFileDelete ctx dest (LIR.StringSymbol path)));
-      if Sys.file_exists path then failwith "FileDelete did not remove file";
-      execute "1" true false (fun ctx ->
-          instructions
-            (ARM64EmitFiles.emitFileReadBlob ctx dest (LIR.StringSymbol missing)));
-      11)
+    @ instructions
+        (ARM64EmitInteger.emitStdoutWrite ctx 0 (LIR.StringSymbol text) newline)
+    @ S.ofARM64List (PrintAndExit.generateExit ctx.ARM64CodeGenTypes.target))
 
 let bufferChecks () =
   let target = ARM64.targetConfigFor Platform.LinuxARM64 in
@@ -223,7 +111,8 @@ let bufferChecks () =
         (image
            (ProcessLifecycle.generateHeapInit target
            @ body
-           @ instructions (ARM64EmitInteger.emitExit ctx)))
+           @ S.ofARM64List
+               (PrintAndExit.generateExit ctx.ARM64CodeGenTypes.target)))
         [] ""
     in
     if actual <> expected then
@@ -349,7 +238,7 @@ let memoryChecks () =
     let body =
       ProcessLifecycle.generateHeapInit target
       @ generate ctx
-      @ instructions (ARM64EmitInteger.emitExit ctx)
+      @ S.ofARM64List (PrintAndExit.generateExit ctx.ARM64CodeGenTypes.target)
       @ HeapAllocation.generateHeapOverflowTrapBlock
           (HeapAllocation.preparedHeapOverflowTrapBody target)
           ctx.ARM64CodeGenTypes.heapOverflowLabel
@@ -516,7 +405,8 @@ let printingChecks () =
         (image
            (ProcessLifecycle.generateHeapInit target
            @ body
-           @ instructions (ARM64EmitInteger.emitExit ctx)))
+           @ S.ofARM64List
+               (PrintAndExit.generateExit ctx.ARM64CodeGenTypes.target)))
         [] ""
     in
     if actual <> expected then
@@ -614,7 +504,7 @@ let printingChecks () =
     @ instructions
         (ARM64EmitPrinting.emitPrintRecord ctx (LIR.Physical LIR.X19) "Point"
            [ ("x", AST.TInt64); ("name", AST.TString) ])
-    @ instructions (ARM64EmitInteger.emitExit ctx)
+    @ S.ofARM64List (PrintAndExit.generateExit ctx.ARM64CodeGenTypes.target)
     @ HeapAllocation.generateHeapOverflowTrapBlock
         (HeapAllocation.preparedHeapOverflowTrapBody target)
         ctx.ARM64CodeGenTypes.heapOverflowLabel
@@ -664,7 +554,7 @@ let nativeEffectChecks () =
       root
       @ ProcessLifecycle.generateHeapInit target
       @ body
-      @ instructions (ARM64EmitInteger.emitExit ctx)
+      @ S.ofARM64List (PrintAndExit.generateExit ctx.ARM64CodeGenTypes.target)
       @ ProcessLifecycle.generateCliArgvHelper ctx helperLabel
       @ HeapAllocation.generateHeapOverflowTrapBlock
           (HeapAllocation.preparedHeapOverflowTrapBody target)
@@ -739,7 +629,7 @@ let listReferenceChecks () =
     let program =
       ProcessLifecycle.generateHeapInit target
       @ body @ print
-      @ instructions (ARM64EmitInteger.emitExit ctx)
+      @ S.ofARM64List (PrintAndExit.generateExit ctx.ARM64CodeGenTypes.target)
       @ helpers
       @ HeapAllocation.generateHeapOverflowTrapBlock
           (HeapAllocation.preparedHeapOverflowTrapBody target)
@@ -898,7 +788,7 @@ let closureReferenceChecks () =
     let program =
       ProcessLifecycle.generateHeapInit target
       @ body @ print
-      @ instructions (ARM64EmitInteger.emitExit ctx)
+      @ S.ofARM64List (PrintAndExit.generateExit ctx.ARM64CodeGenTypes.target)
       @ helpers @ extra
       @ [
           S.Label "closure_fn";
@@ -1135,7 +1025,7 @@ let dictReferenceChecks () =
       ProcessLifecycle.generateHeapInit target
       @ body
       @ S.ofARM64List (PrintValues.generatePrintInt64NoNewline target)
-      @ instructions (ARM64EmitInteger.emitExit ctx)
+      @ S.ofARM64List (PrintAndExit.generateExit ctx.ARM64CodeGenTypes.target)
       @ helpers
       @ [ S.Label "closure_fn"; S.RET ]
       @ HeapAllocation.generateHeapOverflowTrapBlock
@@ -1482,7 +1372,7 @@ let rcEmissionChecks () =
       ProcessLifecycle.generateHeapInit target
       @ body
       @ S.ofARM64List (PrintValues.generatePrintInt64NoNewline target)
-      @ instructions (ARM64EmitInteger.emitExit ctx)
+      @ S.ofARM64List (PrintAndExit.generateExit ctx.ARM64CodeGenTypes.target)
       @ helpers @ extra
       @ [ S.Label "closure_fn"; S.RET ]
       @ HeapAllocation.generateHeapOverflowTrapBlock
@@ -2259,10 +2149,6 @@ let x64CallFloatChecks () =
           check
             (setup
             @ checked (X64EmitCalls.emitIndirectCall ctx physical source []))
-            result 42L leaf;
-          check
-            (setup
-            @ checked (X64EmitCalls.emitClosureCall ctx physical source []))
             result 42L leaf)
         [ LIR.X6; LIR.X7; LIR.X19 ])
     [ LIR.X0; LIR.X6; LIR.X7; LIR.X19 ];
@@ -4038,176 +3924,6 @@ let x64BufferChecks () =
   !total
 [@@warning "-42"]
 
-let x64FileChecks () =
-  let module X = X86_64 in
-  let module E = X64EmitFiles in
-  let total = ref 0 in
-  let ctx =
-    {
-      X64CodeGenTypes.functionName = "x64-file-execution";
-      stackSize = 0;
-      usedCalleeSaved = [];
-      enableLeakCheck = false;
-      recordRegistry = StringOrder.Map.empty;
-      sumShapeRegistry = StringOrder.Map.empty;
-      profile = false;
-      profiledFn = false;
-      functionNames = FunctionIdMap.empty;
-    }
-  in
-  let checked = function Ok value -> value | Error error -> failwith error in
-  let path = Filename.temp_file "port-x64-files-hé-" ".bin" in
-  let directory = path ^ ".dir" and missing = path ^ ".missing" in
-  let readFile () = In_channel.with_open_bin path In_channel.input_all in
-  let execute ?(scalar = 0L) physical tag payload operation =
-    let reg = X64Operands.lirRegToX86 physical in
-    let setup =
-      [
-        X.SUB_imm (X.RSP, 32768l);
-        X.MOV_reg (X.RBP, X.RSP);
-        X.MOV_reg (X.R15, X.RBP);
-        X.LEA (X.R14, X.RBP, 8192l);
-      ]
-    in
-    let output =
-      if tag = None then [ X.MOV_reg (X.RAX, reg) ]
-      else [ X.MOV_reg (X.RBX, reg); X.MOV_load (X.RAX, X.RBX, 0l) ]
-    in
-    let output =
-      output
-      @ X64Operands.loadImm64 X.RDX (Option.value ~default:scalar tag)
-      @ [ X.CMP_reg (X.RAX, X.RDX); X.Jcc (X.NE, "failed") ]
-      @ X64Operands.genPrintChars [ 'P' ]
-      @
-      match payload with
-      | None -> []
-      | Some _ ->
-          [ X.MOV_load (X.RAX, X.RBX, 8l) ]
-          @ checked
-              (X64EmitPrinting.emitPrintHeapStringNoNewline ctx
-                 (LIR.Physical LIR.X0))
-    in
-    let code =
-      [ X.Label "_start" ] @ setup @ operation @ output
-      @ [ X.ADD_imm (X.RSP, 32768l); X.MOV_imm32 (X.RDI, 0l) ]
-      @ X64Operands.genExitSyscall @ [ X.Label "failed" ]
-      @ X64Operands.genPrintChars [ 'F' ]
-      @ [ X.MOV_imm32 (X.RDI, 0l) ]
-      @ X64Operands.genExitSyscall
-    in
-    let pool = X86_64_Resolve.collectStringPool code in
-    let resolved = checked (X86_64_Resolve.resolveAndEncode code) in
-    let resolved =
-      checked
-        (X86_64_Resolve.patchDataLabels resolved
-           (X86_64_Resolve.dataLabelOffsets 120
-              (Bytes.length resolved.X86_64_Resolve.machineCode)
-              pool)
-           120)
-    in
-    let binary =
-      Binary_Generation_ELF_X86_64.createExecutableWithPools
-        resolved.X86_64_Resolve.machineCode pool LiteralPool.emptyFloatPool
-        false 0
-    in
-    let actual =
-      try runImageOn "/opt/dcb/qemu/qemu-x86_64" binary [] ""
-      with Failure e ->
-        failwith (Printf.sprintf "x64 file case %d: %s" !total e)
-    in
-    let expected = "P" ^ Option.value ~default:"" payload in
-    if actual <> expected then
-      failwith
-        (Printf.sprintf "x64 file case %d: expected %S, got %S" !total expected
-           actual);
-    incr total
-  in
-  Fun.protect
-    ~finally:(fun () ->
-      if Sys.file_exists path then Sys.remove path;
-      if Sys.file_exists directory then Unix.rmdir directory)
-    (fun () ->
-      List.iter
-        (fun physical ->
-          let dest = LIR.Physical physical in
-          Out_channel.with_open_bin path (fun ch -> output_string ch "");
-          execute physical None None
-            (checked (E.emitFileExists ctx dest (LIR.StringSymbol missing)));
-          execute ~scalar:1L physical None None
-            (checked (E.emitFileExists ctx dest (LIR.StringSymbol path)));
-          let content = "hé😀\000blob" in
-          let pathOp = LIR.StringSymbol path
-          and contentOp = LIR.StringSymbol content in
-          execute physical (Some 0L) None
-            (checked
-               (E.emitFileWriteBlob ctx
-                  (LIR.FileWriteBlob (dest, pathOp, contentOp))
-                  dest pathOp contentOp));
-          if readFile () <> content then failwith "x64 write contents differ";
-          let tail = LIR.StringSymbol "tail" in
-          execute physical (Some 0L) None
-            (checked
-               (E.emitFileWriteBlob ctx
-                  (LIR.FileAppendText (dest, pathOp, tail))
-                  dest pathOp tail));
-          if readFile () <> content ^ "tail" then
-            failwith "x64 append contents differ";
-          List.iter
-            (fun style ->
-              let setup, pathOp =
-                if style = 0 then ([], LIR.StringSymbol path)
-                else if style = 1 then
-                  ( X64Operands.emitStringLiteral X.R11 path,
-                    LIR.Reg (LIR.Physical LIR.X8) )
-                else
-                  ( X64Operands.emitStringLiteral X.RAX path
-                    @ [ X.MOV_store (X.RBP, 8l, X.RAX) ],
-                    LIR.StackSlot 8 )
-              in
-              execute physical (Some 0L)
-                (Some (content ^ "tail"))
-                (setup @ checked (E.emitFileReadBlob ctx dest pathOp)))
-            [ 0; 1; 2 ];
-          execute physical (Some 1L) (Some "File not found")
-            (checked (E.emitFileReadBlob ctx dest (LIR.StringSymbol missing)));
-          let bad = LIR.StringSymbol (missing ^ "/leaf") in
-          execute physical (Some 1L) (Some "Error")
-            (checked
-               (E.emitFileWriteBlob ctx
-                  (LIR.FileWriteBlob (dest, bad, contentOp))
-                  dest bad contentOp));
-          execute physical (Some 0L) None
-            (checked
-               (E.emitFileCreateDirectory ctx dest (LIR.StringSymbol directory)));
-          if (Unix.stat directory).Unix.st_kind <> Unix.S_DIR then
-            failwith "x64 mkdir did not create directory";
-          execute physical (Some 1L) (Some "Error")
-            (checked
-               (E.emitFileCreateDirectory ctx dest (LIR.StringSymbol directory)));
-          Unix.rmdir directory;
-          execute physical (Some 0L) None
-            (checked (E.emitFileDelete ctx dest pathOp));
-          if Sys.file_exists path then failwith "x64 delete did not remove file";
-          execute physical (Some 1L) (Some "Error")
-            (checked (E.emitFileDelete ctx dest pathOp));
-          execute physical None None
-            (checked (E.emitFileSetExecutable ctx dest));
-          execute physical None None (checked (E.emitFileWriteFromPtr ctx dest)))
-        [
-          LIR.X0;
-          LIR.X1;
-          LIR.X2;
-          LIR.X3;
-          LIR.X4;
-          LIR.X5;
-          LIR.X6;
-          LIR.X7;
-          LIR.X8;
-          LIR.X19;
-        ];
-      !total)
-[@@warning "-42"]
-
 let x64IntegerChecks () =
   let module X = X86_64 in
   let module E = X64EmitInteger in
@@ -4246,8 +3962,7 @@ let x64IntegerChecks () =
     let code =
       [ X.Label "_start" ] @ setup @ body
       @ [ X.ADD_imm (X.RSP, 32768l); X.MOV_imm32 (X.RDI, 0l) ]
-      @ checked (E.emitExit ctx)
-      @ [ X.Label "failed" ]
+      @ X64Operands.genExitSyscall @ [ X.Label "failed" ]
       @ X64Operands.genPrintChars [ 'F' ]
       @ [ X.MOV_imm32 (X.RDI, 0l) ]
       @ X64Operands.genExitSyscall
@@ -4572,36 +4287,6 @@ let x64IntegerChecks () =
         @ pass))
     [ LIR.D0; LIR.D5; LIR.D15 ];
   List.iter
-    (fun physical ->
-      let dest = LIR.Physical physical
-      and reg = X64Operands.lirRegToX86 physical in
-      let init =
-        X64Operands.loadImm64 X.RDX 99L
-        @ X64Operands.loadImm64 X.RAX (-42L)
-        @ [ X.MOV_store (X.RBP, 8l, X.RAX) ]
-      in
-      let captures =
-        [ LIR.Imm 42L; LIR.Reg (LIR.Physical LIR.X7); LIR.StackSlot 8 ]
-      in
-      let emitted =
-        checked (E.emitClosureAlloc ctx dest (AST.functionId 0L) captures)
-      in
-      let checks =
-        [
-          X.MOV_reg (X.RBX, reg);
-          X.MOV_load (X.RAX, X.RBX, 0l);
-          X.LEA_rip (X.RDX, "closure_fn");
-          X.CMP_reg (X.RAX, X.RDX);
-          X.Jcc (X.NE, "failed");
-        ]
-        @ List.concat_map
-            (fun (offset, expected) ->
-              [ X.MOV_load (X.RAX, X.RBX, offset) ] @ comparison X.RAX expected)
-            [ (8l, 42L); (16l, 99L); (24l, -42L); (32l, 1L) ]
-      in
-      check "P" (init @ emitted @ checks @ pass))
-    [ LIR.X0; LIR.X1; LIR.X2; LIR.X3; LIR.X4; LIR.X5; LIR.X6; LIR.X19 ];
-  List.iter
     (fun text ->
       List.iter
         (fun newline ->
@@ -4623,23 +4308,6 @@ let x64IntegerChecks () =
             [ 0; 1; 2 ])
         [ false; true ])
     [ ""; "hé😀"; "a\000b" ];
-  List.iter
-    (fun physical ->
-      List.iter
-        (fun (input, expected) ->
-          check ~input expected
-            (checked (E.emitStdinReadLine ctx (LIR.Physical physical))
-            @ checked
-                (E.emitStdoutWrite ctx (LIR.Reg (LIR.Physical physical)) false)
-            ))
-        [
-          ("first\nsecond", "first");
-          ("hé😀\r\n", "hé😀");
-          ("tail", "tail");
-          ("", "");
-          ("a\000b\n", "a\000b");
-        ])
-    gps;
   List.iter
     (fun text ->
       check ~exitCode:1 ~errors:text "" (checked (E.emitRuntimeError ctx text));
@@ -5265,7 +4933,7 @@ let x64ProgramChecks () =
         [
           LIR.StdoutWrite (0, LIR.StringSymbol "hé😀", false);
           LIR.FLoad (LIR.FVirtual 0, 1.5);
-          LIR.FloatToBits (reg 0, LIR.FVirtual 0);
+          LIR.FpToGp (reg 0, LIR.FVirtual 0);
           LIR.PrintInt64NoNewline (reg 0);
         ] );
       ( "42",
@@ -5337,11 +5005,12 @@ let x64ProgramChecks () =
         ] );
       ( "42",
         [
-          LIR.ClosureAlloc (reg 0, AST.functionId 1L, []);
+          LIR.HeapAlloc (reg 0, 8);
+          LIR.HeapStore (reg 0, 0, LIR.FuncAddr (AST.functionId 1L), None);
           LIR.RefCountInc (reg 0, 8, LIR.ClosureHeap, None);
           LIR.SaveRegs ([], []);
           LIR.HeapLoad (reg 2, reg 0, 0);
-          LIR.ClosureCall (reg 1, reg 2, []);
+          LIR.IndirectCall (reg 1, reg 2, []);
           LIR.RestoreRegs ([], []);
           LIR.PrintInt64NoNewline (reg 1);
           LIR.RefCountDec (reg 0, 8, LIR.ClosureHeap, None);
@@ -5431,34 +5100,18 @@ let () =
         failwith
           (Printf.sprintf "argv[%d]: expected %S, got %S" index expected actual))
     argvCases;
-  let effects =
-    [
-      (Some "hé😀", false, 0, "", "hé😀");
-      (Some "", true, 0, "", "\n");
-      (None, false, 1, "hello\nignored", "hello");
-      (None, true, 1, "hé😀\r\n", "hé😀\n");
-      (None, false, 1, "tail", "tail");
-      (None, true, 1, "", "\n");
-      (None, true, 2, "first\nsecond\n", "first\nsecond\n");
-      (None, false, 1, "a\000b\n", "a\000b");
-      (None, false, 1, "\n", "");
-      (None, false, 1, "a\rb\r\n", "a\rb");
-    ]
-  in
+  let effects = [ ("hé😀", false, "hé😀"); ("", true, "\n") ] in
   List.iter
-    (fun (literal, newline, reads, input, expected) ->
-      let actual =
-        runImage (presentationBinary literal newline reads) [] input
-      in
+    (fun (text, newline, expected) ->
+      let actual = runImage (presentationBinary text newline) [] "" in
       if actual <> expected then
         failwith
-          (Printf.sprintf "presentation input %S: expected %S, got %S" input
-             expected actual))
+          (Printf.sprintf "presentation: expected %S, got %S" expected actual))
     effects;
   let count =
-    List.length argvCases + List.length effects + filesystemChecks ()
-    + bufferChecks () + memoryChecks () + printingChecks ()
-    + nativeEffectChecks () + listReferenceChecks () + closureReferenceChecks ()
+    List.length argvCases + List.length effects + bufferChecks ()
+    + memoryChecks () + printingChecks () + nativeEffectChecks ()
+    + listReferenceChecks () + closureReferenceChecks ()
     + dictReferenceChecks () + rcEmissionChecks () + functionLoweringChecks ()
     + programPipelineChecks ()
   in
@@ -5470,7 +5123,7 @@ let () =
     + x64ClosureReferenceChecks ()
     + x64ListReferenceChecks () + x64DictReferenceChecks ()
     + x64RcEmissionChecks () + x64MemoryChecks () + x64BufferChecks ()
-    + x64FileChecks () + x64IntegerChecks () + x64NativeEffectChecks ()
-    + x64ProcessChecks () + x64FunctionChecks () + x64ProgramChecks ()
+    + x64IntegerChecks () + x64NativeEffectChecks () + x64ProcessChecks ()
+    + x64FunctionChecks () + x64ProgramChecks ()
   in
   Printf.printf "%d/%d native x64 process executions passed\n" x64Count x64Count

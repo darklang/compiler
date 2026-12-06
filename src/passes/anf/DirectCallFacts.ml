@@ -197,11 +197,6 @@ let analyzeCExpr operation analysis =
   | A.RefCountDec (atom, _, _, _)
   | A.Print (atom, _)
   | A.StdoutWrite (atom, _)
-  | A.FileReadBlob atom
-  | A.FileExists atom
-  | A.FileDelete atom
-  | A.FileCreateDirectory atom
-  | A.FileSetExecutable atom
   | A.FloatSqrt atom
   | A.FloatAbs atom
   | A.FloatNeg atom
@@ -237,8 +232,6 @@ let analyzeCExpr operation analysis =
   | A.RawFreeSized (ptr, size) -> analyzeAtoms [ ptr; size ] analysis
   | A.Prim (_, left, right)
   | A.CanonicalBufferEq (_, left, right)
-  | A.FileWriteBlob (left, right)
-  | A.FileAppendText (left, right)
   | A.RawGet (left, right, _)
   | A.RawTake (left, right, _)
   | A.RawPtrToDict (left, right, _)
@@ -266,13 +259,11 @@ let analyzeCExpr operation analysis =
       analyzeAtoms (record :: fields) analysis
   | A.TupleGet (tuple, _) | A.RecordGet (_, tuple, _) ->
       analyzeAtom tuple analysis
-  | A.FileWriteFromPtr (first, second, third)
   | A.RawWriteWord (first, second, third)
   | A.RawWriteByte (first, second, third)
   | A.RawSlotInit (first, second, third, _) ->
       analyzeAtoms [ first; second; third ] analysis
-  | A.RandomInt64 | A.DateTimeNow | A.StdinReadLine | A.RuntimeError _ ->
-      analysis
+  | A.RandomInt64 | A.DateTimeNow | A.RuntimeError _ -> analysis
 
 let scalarLiteralAtom = function
   | A.UnitLiteral -> Some UnitScalar

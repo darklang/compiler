@@ -12,12 +12,14 @@ let testParsesAndRunsExitCase () =
   match
     parseLIRExecutionFileContent "simple.lirexec"
       {fixture|---NAME---
-exit 7
+print 7
 ---INPUT-LIR---
 X1 <- Mov(Imm 7)
-Exit
+PrintInt64(X1)
 Ret
 ---EXPECT-EXIT---
+0
+---EXPECT-STDOUT---
 7
 |fixture}
   with

@@ -322,10 +322,10 @@ let closure name captureType registry =
   let program =
     makeSimpleProgramWithVariants
       [
-        L.ClosureAlloc
-          ( L.Physical L.X1,
-            TestIds.functionIdForName name,
-            [ L.Reg (L.Physical L.X2) ] );
+        L.HeapAlloc (L.Physical L.X1, 16);
+        L.HeapStore
+          (L.Physical L.X1, 0, L.FuncAddr (TestIds.functionIdForName name), None);
+        L.HeapStore (L.Physical L.X1, 8, L.Reg (L.Physical L.X2), None);
         L.RefCountDec
           ( L.Physical L.X1,
             16,

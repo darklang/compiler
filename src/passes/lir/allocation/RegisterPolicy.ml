@@ -28,7 +28,7 @@ let calleeSavedRegsFor = function
 *)
 let isNonTailCall = function
   | LIR.MappedAlloc _ | LIR.MappedFree _ | LIR.Call _ | LIR.IndirectCall _
-  | LIR.ClosureCall _ | LIR.Sleep _ | LIR.CliNative _ ->
+  | LIR.Sleep _ | LIR.CliNative _ ->
       true
   | _ -> false
 

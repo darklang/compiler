@@ -272,9 +272,11 @@ ADD immediate
 ---INPUT-LIR---
 X1 <- Mov(Imm 40)
 X1 <- Add(X1, Imm 2)
-Exit
+PrintInt64(X1)
 Ret
 ---EXPECT-EXIT---
+0
+---EXPECT-STDOUT---
 42
 ```
 

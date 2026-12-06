@@ -166,17 +166,8 @@ type instr =
   | RefCountDec of vReg * int * rcKind * MemoryModel.rcMetadata option
   | Print of operand * AST.semanticType
   | StdoutWrite of int * operand * bool
-  | StdinReadLine of vReg
   | RuntimeError of string
   | RuntimeErrorString of operand
-  | FileReadBlob of vReg * operand
-  | FileExists of vReg * operand
-  | FileWriteBlob of vReg * operand * operand
-  | FileAppendText of vReg * operand * operand
-  | FileDelete of vReg * operand
-  | FileCreateDirectory of vReg * operand
-  | FileSetExecutable of vReg * operand
-  | FileWriteFromPtr of vReg * operand * operand * operand
   | FloatSqrt of vReg * operand
   | FloatAbs of vReg * operand
   | FloatNeg of vReg * operand

@@ -224,14 +224,6 @@ let emitFpToGp (_ctx : funcCtx) dest src =
           [ X86_64.MOVQ_to_gp (destReg, lirFRegToX86 sp) ])
   | _ -> Error "FpToGp with virtual FP register"
 
-let emitFloatToBits (_ctx : funcCtx) dest src =
-  match src with
-  | LIR.FPhysical sp ->
-      resolveReg dest
-      |> Result.map (fun destReg ->
-          [ X86_64.MOVQ_to_gp (destReg, lirFRegToX86 sp) ])
-  | _ -> Error "FloatToBits with virtual FP register"
-
 (*
    Call Stdlib.Float64.toString(D0)
 *)

@@ -559,61 +559,6 @@ let applyToInstr arch mapping instr =
       let argOps = allocatedArgs |> List.map fst in
       let callInstr = LIR.IndirectTailCall (funcReg, argOps) in
       funcLoads @ argLoads @ [ callInstr ]
-  | LIR.ClosureAlloc (dest, funcName, captures) ->
-      let destReg, destAlloc = applyToReg mapping dest in
-      let allocatedCaptures =
-        captures
-        |> List.mapi (fun i cap ->
-            if isX86_64 arch then (applyToOperandNoLoad mapping cap, [])
-            else
-              let tempReg = if i = 0 then LIR.X12 else LIR.X13 in
-              applyToOperand mapping cap tempReg)
-      in
-      let capLoads = allocatedCaptures |> List.concat_map snd in
-      let capOps = allocatedCaptures |> List.map fst in
-      let allocInstr = LIR.ClosureAlloc (destReg, funcName, capOps) in
-      let storeInstrs =
-        match destAlloc with
-        | Some (StackSlot offset) ->
-            [ LIR.Store (offset, LIR.Physical LIR.X11) ]
-        | _ -> []
-      in
-      capLoads @ [ allocInstr ] @ storeInstrs
-  | LIR.ClosureCall (dest, closure, args) ->
-      let destReg, destAlloc = applyToReg mapping dest in
-      let closureReg, closureLoads = loadSpilled mapping closure LIR.X14 in
-      let allocatedArgs =
-        args
-        |> List.mapi (fun i arg ->
-            if isX86_64 arch then (applyToOperandNoLoad mapping arg, [])
-            else
-              let tempReg = if i = 0 then LIR.X12 else LIR.X13 in
-              applyToOperand mapping arg tempReg)
-      in
-      let argLoads = allocatedArgs |> List.concat_map snd in
-      let argOps = allocatedArgs |> List.map fst in
-      let callInstr = LIR.ClosureCall (destReg, closureReg, argOps) in
-      let storeInstrs =
-        match destAlloc with
-        | Some (StackSlot offset) ->
-            [ LIR.Store (offset, LIR.Physical LIR.X11) ]
-        | _ -> []
-      in
-      closureLoads @ argLoads @ [ callInstr ] @ storeInstrs
-  | LIR.ClosureTailCall (closure, args) ->
-      let closureReg, closureLoads = loadSpilled mapping closure LIR.X14 in
-      let allocatedArgs =
-        args
-        |> List.mapi (fun i arg ->
-            if isX86_64 arch then (applyToOperandNoLoad mapping arg, [])
-            else
-              let tempReg = if i = 0 then LIR.X12 else LIR.X13 in
-              applyToOperand mapping arg tempReg)
-      in
-      let argLoads = allocatedArgs |> List.concat_map snd in
-      let argOps = allocatedArgs |> List.map fst in
-      let callInstr = LIR.ClosureTailCall (closureReg, argOps) in
-      closureLoads @ argLoads @ [ callInstr ]
   | LIR.SaveRegs (intRegs, floatRegs) -> [ LIR.SaveRegs (intRegs, floatRegs) ]
   | LIR.RestoreRegs (intRegs, floatRegs) ->
       [ LIR.RestoreRegs (intRegs, floatRegs) ]
@@ -669,15 +614,6 @@ let applyToInstr arch mapping instr =
   | LIR.StdoutWrite (effectId, value, appendNewline) ->
       let valueOp, valueLoads = applyToOperand mapping value LIR.X12 in
       valueLoads @ [ LIR.StdoutWrite (effectId, valueOp, appendNewline) ]
-  | LIR.StdinReadLine (effectId, dest) ->
-      let destReg, destAlloc = applyToReg mapping dest in
-      let storeInstrs =
-        match destAlloc with
-        | Some (StackSlot offset) ->
-            [ LIR.Store (offset, LIR.Physical LIR.X11) ]
-        | _ -> []
-      in
-      [ LIR.StdinReadLine (effectId, destReg) ] @ storeInstrs
   | LIR.RuntimeError message -> [ LIR.RuntimeError message ]
   | LIR.RuntimeErrorString reg ->
       let regFinal, regLoads = loadSpilled mapping reg LIR.X12 in
@@ -717,16 +653,6 @@ let applyToInstr arch mapping instr =
   | LIR.FpToGp (dest, src) ->
       let destReg, destAlloc = applyToReg mapping dest in
       let instr = LIR.FpToGp (destReg, src) in
-      let storeInstrs =
-        match destAlloc with
-        | Some (StackSlot offset) ->
-            [ LIR.Store (offset, LIR.Physical LIR.X11) ]
-        | _ -> []
-      in
-      [ instr ] @ storeInstrs
-  | LIR.FloatToBits (dest, src) ->
-      let destReg, destAlloc = applyToReg mapping dest in
-      let instr = LIR.FloatToBits (destReg, src) in
       let storeInstrs =
         match destAlloc with
         | Some (StackSlot offset) ->
@@ -839,121 +765,6 @@ let applyToInstr arch mapping instr =
         | _ -> []
       in
       [ loadInstr ] @ storeInstrs
-  | LIR.FileReadBlob (dest, path) ->
-      let destReg, destAlloc = applyToReg mapping dest in
-      let pathOp, pathLoads = applyToOperand mapping path LIR.X12 in
-      let fileInstr = LIR.FileReadBlob (destReg, pathOp) in
-      let storeInstrs =
-        match destAlloc with
-        | Some (StackSlot offset) ->
-            [ LIR.Store (offset, LIR.Physical LIR.X11) ]
-        | _ -> []
-      in
-      pathLoads @ [ fileInstr ] @ storeInstrs
-  | LIR.FileExists (dest, path) ->
-      let destReg, destAlloc = applyToReg mapping dest in
-      let pathOp, pathLoads = applyToOperand mapping path LIR.X12 in
-      let fileInstr = LIR.FileExists (destReg, pathOp) in
-      let storeInstrs =
-        match destAlloc with
-        | Some (StackSlot offset) ->
-            [ LIR.Store (offset, LIR.Physical LIR.X11) ]
-        | _ -> []
-      in
-      pathLoads @ [ fileInstr ] @ storeInstrs
-  | LIR.FileWriteBlob (dest, path, content) ->
-      let destReg, destAlloc = applyToReg mapping dest in
-      let pathOp, pathLoads = applyToOperand mapping path LIR.X12 in
-      let contentOp, contentLoads =
-        if isX86_64 arch then (applyToOperandNoLoad mapping content, [])
-        else applyToOperand mapping content LIR.X13
-      in
-      let fileInstr = LIR.FileWriteBlob (destReg, pathOp, contentOp) in
-      let storeInstrs =
-        match destAlloc with
-        | Some (StackSlot offset) ->
-            [ LIR.Store (offset, LIR.Physical LIR.X11) ]
-        | _ -> []
-      in
-      pathLoads @ contentLoads @ [ fileInstr ] @ storeInstrs
-  | LIR.FileAppendText (dest, path, content) ->
-      let destReg, destAlloc = applyToReg mapping dest in
-      let pathOp, pathLoads = applyToOperand mapping path LIR.X12 in
-      let contentOp, contentLoads =
-        if isX86_64 arch then (applyToOperandNoLoad mapping content, [])
-        else applyToOperand mapping content LIR.X13
-      in
-      let fileInstr = LIR.FileAppendText (destReg, pathOp, contentOp) in
-      let storeInstrs =
-        match destAlloc with
-        | Some (StackSlot offset) ->
-            [ LIR.Store (offset, LIR.Physical LIR.X11) ]
-        | _ -> []
-      in
-      pathLoads @ contentLoads @ [ fileInstr ] @ storeInstrs
-  | LIR.FileDelete (dest, path) ->
-      let destReg, destAlloc = applyToReg mapping dest in
-      let pathOp, pathLoads = applyToOperand mapping path LIR.X12 in
-      let fileInstr = LIR.FileDelete (destReg, pathOp) in
-      let storeInstrs =
-        match destAlloc with
-        | Some (StackSlot offset) ->
-            [ LIR.Store (offset, LIR.Physical LIR.X11) ]
-        | _ -> []
-      in
-      pathLoads @ [ fileInstr ] @ storeInstrs
-  | LIR.FileCreateDirectory (dest, path) ->
-      let destReg, destAlloc = applyToReg mapping dest in
-      let pathOp, pathLoads = applyToOperand mapping path LIR.X12 in
-      let fileInstr = LIR.FileCreateDirectory (destReg, pathOp) in
-      let storeInstrs =
-        match destAlloc with
-        | Some (StackSlot offset) ->
-            [ LIR.Store (offset, LIR.Physical LIR.X11) ]
-        | _ -> []
-      in
-      pathLoads @ [ fileInstr ] @ storeInstrs
-  | LIR.FileSetExecutable (dest, path) ->
-      let destReg, destAlloc = applyToReg mapping dest in
-      let pathOp, pathLoads = applyToOperand mapping path LIR.X12 in
-      let fileInstr = LIR.FileSetExecutable (destReg, pathOp) in
-      let storeInstrs =
-        match destAlloc with
-        | Some (StackSlot offset) ->
-            [ LIR.Store (offset, LIR.Physical LIR.X11) ]
-        | _ -> []
-      in
-      pathLoads @ [ fileInstr ] @ storeInstrs
-  | LIR.FileWriteFromPtr (dest, path, ptr, length) ->
-      let destReg, destAlloc = applyToReg mapping dest in
-      let pathOp, pathLoads = applyToOperand mapping path LIR.X12 in
-      if isX86_64 arch then
-        let (ptrReg, ptrLoads), (lengthReg, lengthLoads) =
-          loadSpilledPair arch mapping ptr length destReg
-        in
-        let fileInstr =
-          LIR.FileWriteFromPtr (destReg, pathOp, ptrReg, lengthReg)
-        in
-        let storeInstrs =
-          match destAlloc with
-          | Some (StackSlot offset) ->
-              [ LIR.Store (offset, LIR.Physical LIR.X11) ]
-          | _ -> []
-        in
-        pathLoads @ ptrLoads @ lengthLoads @ [ fileInstr ] @ storeInstrs
-      else
-        let ptrReg, ptrLoads = loadSpilled mapping ptr LIR.X13 in
-        let lengthReg, lengthLoads = loadSpilled mapping length LIR.X14 in
-        let fileInstr =
-          LIR.FileWriteFromPtr (destReg, pathOp, ptrReg, lengthReg)
-        in
-        let storeInstrs =
-          match destAlloc with
-          | Some (StackSlot offset) ->
-              [ LIR.Store (offset, LIR.Physical LIR.X11) ]
-          | _ -> []
-        in
-        pathLoads @ ptrLoads @ lengthLoads @ [ fileInstr ] @ storeInstrs
   | LIR.RawAlloc (dest, numBytes) ->
       let destReg, destAlloc = applyToReg mapping dest in
       let numBytesReg, numBytesLoads = loadSpilled mapping numBytes LIR.X12 in
@@ -1148,12 +959,6 @@ let applyToInstr arch mapping instr =
   | LIR.RefCountDecString str ->
       let strOp, strLoads = applyToOperand mapping str LIR.X12 in
       strLoads @ [ LIR.RefCountDecString strOp ]
-  | LIR.RefCountIncBlob bytes ->
-      let bytesOp, bytesLoads = applyToOperand mapping bytes LIR.X12 in
-      bytesLoads @ [ LIR.RefCountIncBlob bytesOp ]
-  | LIR.RefCountDecBlob bytes ->
-      let bytesOp, bytesLoads = applyToOperand mapping bytes LIR.X12 in
-      bytesLoads @ [ LIR.RefCountDecBlob bytesOp ]
   | LIR.RefCountIncInt value ->
       let valueOp, valueLoads = applyToOperand mapping value LIR.X12 in
       valueLoads @ [ LIR.RefCountIncInt valueOp ]
@@ -1210,4 +1015,3 @@ let applyToInstr arch mapping instr =
       in
       [ floatToStrInstr ] @ storeInstrs
   | LIR.CoverageHit exprId -> [ LIR.CoverageHit exprId ]
-  | LIR.Exit -> [ LIR.Exit ]

@@ -367,18 +367,6 @@ let prettyPrintLIRInstr functionNames instr =
   | LIR.IndirectTailCall (func, args) ->
       let argStr = args |> commaSeparated prettyPrintLIROperand in
       "IndirectTailCall(" ^ prettyPrintLIRReg func ^ ", [" ^ argStr ^ "])"
-  | LIR.ClosureAlloc (dest, funcName, captures) ->
-      let capsStr = captures |> commaSeparated prettyPrintLIROperand in
-      prettyPrintLIRReg dest ^ " <- ClosureAlloc("
-      ^ prettyPrintFunctionName functionNames funcName
-      ^ ", [" ^ capsStr ^ "])"
-  | LIR.ClosureCall (dest, closure, args) ->
-      let argStr = args |> commaSeparated prettyPrintLIROperand in
-      prettyPrintLIRReg dest ^ " <- ClosureCall(" ^ prettyPrintLIRReg closure
-      ^ ", [" ^ argStr ^ "])"
-  | LIR.ClosureTailCall (closure, args) ->
-      let argStr = args |> commaSeparated prettyPrintLIROperand in
-      "ClosureTailCall(" ^ prettyPrintLIRReg closure ^ ", [" ^ argStr ^ "])"
   | LIR.SaveRegs (intRegs, floatRegs) ->
       let intStr =
         String.concat ", " (List.map prettyPrintLIRPhysReg intRegs)
@@ -433,8 +421,6 @@ let prettyPrintLIRInstr functionNames instr =
       ^ ", newline="
       ^ (if appendNewline then "True" else "False")
       ^ ")"
-  | LIR.StdinReadLine (_, dest) ->
-      prettyPrintLIRReg dest ^ " <- StdinReadLine()"
   | LIR.RuntimeError message ->
       "RuntimeError(\"" ^ escapeStringContent message ^ "\")"
   | LIR.RuntimeErrorString reg ->
@@ -466,7 +452,6 @@ let prettyPrintLIRInstr functionNames instr =
       "PrintRecord("
       ^ prettyPrintLIRReg recordPtr
       ^ ", " ^ typeName ^ ", " ^ formatFields fields ^ ")"
-  | LIR.Exit -> "Exit"
   | LIR.FMov (dest, src) ->
       prettyPrintLIRFReg dest ^ " <- FMov(" ^ prettyPrintLIRFReg src ^ ")"
   | LIR.FLoad (dest, value) ->
@@ -508,8 +493,6 @@ let prettyPrintLIRInstr functionNames instr =
   | LIR.FloatToInt64 (dest, src) ->
       prettyPrintLIRReg dest ^ " <- FloatToInt64(" ^ prettyPrintLIRFReg src
       ^ ")"
-  | LIR.FloatToBits (dest, src) ->
-      prettyPrintLIRReg dest ^ " <- FloatToBits(" ^ prettyPrintLIRFReg src ^ ")"
   | LIR.GpToFp (dest, src) ->
       prettyPrintLIRFReg dest ^ " <- GpToFp(" ^ prettyPrintLIRReg src ^ ")"
   | LIR.FpToGp (dest, src) ->
@@ -547,35 +530,6 @@ let prettyPrintLIRInstr functionNames instr =
   | LIR.PrintHeapString reg -> "PrintHeapString(" ^ prettyPrintLIRReg reg ^ ")"
   | LIR.LoadFuncAddr (dest, funcName) ->
       prettyPrintLIRReg dest ^ " <- LoadFuncAddr(" ^ functionId funcName ^ ")"
-  | LIR.FileReadBlob (dest, path) ->
-      prettyPrintLIRReg dest ^ " <- FileReadBlob(" ^ prettyPrintLIROperand path
-      ^ ")"
-  | LIR.FileExists (dest, path) ->
-      prettyPrintLIRReg dest ^ " <- FileExists(" ^ prettyPrintLIROperand path
-      ^ ")"
-  | LIR.FileWriteBlob (dest, path, content) ->
-      prettyPrintLIRReg dest ^ " <- FileWriteBlob(" ^ prettyPrintLIROperand path
-      ^ ", "
-      ^ prettyPrintLIROperand content
-      ^ ")"
-  | LIR.FileAppendText (dest, path, content) ->
-      prettyPrintLIRReg dest ^ " <- FileAppendText("
-      ^ prettyPrintLIROperand path ^ ", "
-      ^ prettyPrintLIROperand content
-      ^ ")"
-  | LIR.FileDelete (dest, path) ->
-      prettyPrintLIRReg dest ^ " <- FileDelete(" ^ prettyPrintLIROperand path
-      ^ ")"
-  | LIR.FileCreateDirectory (dest, path) ->
-      prettyPrintLIRReg dest ^ " <- FileCreateDirectory("
-      ^ prettyPrintLIROperand path ^ ")"
-  | LIR.FileSetExecutable (dest, path) ->
-      prettyPrintLIRReg dest ^ " <- FileSetExecutable("
-      ^ prettyPrintLIROperand path ^ ")"
-  | LIR.FileWriteFromPtr (dest, path, ptr, length) ->
-      prettyPrintLIRReg dest ^ " <- FileWriteFromPtr("
-      ^ prettyPrintLIROperand path ^ ", " ^ prettyPrintLIRReg ptr ^ ", "
-      ^ prettyPrintLIRReg length ^ ")"
   | LIR.RawAlloc (dest, numBytes) ->
       prettyPrintLIRReg dest ^ " <- RawAlloc(" ^ prettyPrintLIRReg numBytes
       ^ ")"
@@ -616,10 +570,6 @@ let prettyPrintLIRInstr functionNames instr =
       "RefCountIncInt(" ^ prettyPrintLIROperand value ^ ")"
   | LIR.RefCountDecInt value ->
       "RefCountDecInt(" ^ prettyPrintLIROperand value ^ ")"
-  | LIR.RefCountIncBlob bytes ->
-      "RefCountIncBlob(" ^ prettyPrintLIROperand bytes ^ ")"
-  | LIR.RefCountDecBlob bytes ->
-      "RefCountDecBlob(" ^ prettyPrintLIROperand bytes ^ ")"
   | LIR.RandomInt64 dest -> prettyPrintLIRReg dest ^ " <- RandomInt64()"
   | LIR.DateTimeNow dest -> prettyPrintLIRReg dest ^ " <- DateTimeNow()"
   | LIR.Sleep (effectId, delayMs) ->
