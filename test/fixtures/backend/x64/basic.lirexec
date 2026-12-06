@@ -321,3 +321,17 @@ Ret
 ---EXPECT-STDOUT---
 1
 ---EXPECT-STDERR---
+
+---NAME---
+Raw free of a pointer held in the scratch register
+---INPUT-LIR---
+X2 <- Mov(Imm 8)
+X12 <- RawAlloc(X2)
+RawFree(X12)
+X3 <- RawAlloc(X2)
+X4 <- RawAlloc(X2)
+X1 <- Sub(X4, Reg X3)
+Exit
+Ret
+---EXPECT-EXIT---
+8

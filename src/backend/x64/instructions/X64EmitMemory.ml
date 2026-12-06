@@ -347,12 +347,19 @@ let emitRawAlloc ctx dest numBytes =
 let emitRawFree ctx ptr =
   Result.map
     (fun ptrReg ->
-      [
-        X.MOV_load (scratch, freeListBase, 0l);
-        X.MOV_store (ptrReg, 0l, scratch);
-        X.MOV_store (freeListBase, 0l, ptrReg);
-      ]
-      @ genLeakCounterDec ctx)
+      (* a spilled pointer is reloaded into the scratch register, so the old
+         head goes through RAX instead *)
+      let head, save, restore =
+        if ptrReg = scratch then (X.RAX, [ X.PUSH X.RAX ], [ X.POP X.RAX ])
+        else (scratch, [], [])
+      in
+      save
+      @ [
+          X.MOV_load (head, freeListBase, 0l);
+          X.MOV_store (ptrReg, 0l, head);
+          X.MOV_store (freeListBase, 0l, ptrReg);
+        ]
+      @ restore @ genLeakCounterDec ctx)
     (resolveReg ptr)
 
 let emitRawFreeSized ctx ptr size =
