@@ -24,8 +24,10 @@ open HeapAllocation
 open ARM64Operands
 open ARM64Frames
 
+(* A profiled fn's call ends before it jumps to the next. *)
 let tailEpilogue (ctx : codeGenContext) =
-  generateEpilogue ctx.ARM64CodeGenTypes.usedCalleeSaved
+  (if Option.is_some (profileId ctx) then ARM64Profile.exitHook else [])
+  @ generateEpilogue ctx.ARM64CodeGenTypes.usedCalleeSaved
     ctx.ARM64CodeGenTypes.usedCalleeSavedF ctx.ARM64CodeGenTypes.stackSize
   |> List.filter (function Symbolic.RET -> false | _ -> true)
 

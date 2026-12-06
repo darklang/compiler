@@ -1,6 +1,6 @@
 (* X64Profile.mli - Generate the runtime of a profiled x64 executable (--profile). *)
-type fnKind = Package | Builtin | Lambda
-type fnInfo = { name : string; kind : fnKind }
+type fnKind = ProfiledFns.fnKind = Package | Builtin | Lambda
+type fnInfo = ProfiledFns.fnInfo = { name : string; kind : fnKind }
 
 (* Whether a compiled fn is counted, and how its rows are labelled. *)
 val isProfiled : string -> bool

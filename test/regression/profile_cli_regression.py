@@ -28,8 +28,8 @@ run()
 
 
 def main():
-    if platform.machine() not in ("x86_64", "AMD64"):
-        print("--profile is x86-64 only; skipped on", platform.machine())
+    if platform.system() != "Linux":
+        print("--profile is Linux only; skipped on", platform.system())
         return
     compiler = str(Path(sys.argv[1]).resolve())
     with tempfile.TemporaryDirectory(prefix="profile-") as temporary:

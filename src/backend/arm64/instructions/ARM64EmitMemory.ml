@@ -55,11 +55,15 @@ open ARM64Operands
    If empty, jump past pop path + branch to bump alloc
    B uses a current-PC-relative instruction offset, so skipping N instructions needs N + 1.
 *)
+let countAlloc ctx bytes =
+  if profiling ctx then ARM64Profile.allocConstant bytes else []
+
 let emitHeapAlloc (ctx : codeGenContext) (dest : LIR.reg) (sizeBytes : int) =
   lirRegToARM64Reg dest
   |> Result.map (fun destReg ->
       let totalSize = add (add sizeBytes 8) 7 land lnot 7 in
-      if ctx.options.disableFreeList then
+      if ctx.options.disableFreeList || sizeBytes < 0 || sizeBytes >= freeListSize
+      then
         withHeapBoundsCheck ctx.heapOverflowLabel
           [
             Symbolic.ADD_imm (Symbolic.X14, Symbolic.X28, totalSize land 65535);
@@ -71,6 +75,7 @@ let emitHeapAlloc (ctx : codeGenContext) (dest : LIR.reg) (sizeBytes : int) =
             Symbolic.ADD_imm (Symbolic.X28, Symbolic.X28, totalSize land 65535);
           ]
         @ generateLeakCounterInc ctx
+        @ countAlloc ctx totalSize
       else
         let popFreeList =
           [
@@ -99,7 +104,7 @@ let emitHeapAlloc (ctx : codeGenContext) (dest : LIR.reg) (sizeBytes : int) =
         ]
         @ popFreeList
         @ [ Symbolic.B (List.length bumpAlloc + 1) ]
-        @ bumpAlloc @ generateLeakCounterInc ctx)
+        @ bumpAlloc @ generateLeakCounterInc ctx @ countAlloc ctx totalSize)
 
 (*
    Store value at addr + offset (offset is in bytes)
@@ -238,7 +243,8 @@ let emitMappedAlloc (ctx : codeGenContext) (dest : LIR.reg) (numBytes : LIR.reg)
           let syscalls = ARM64.targetSyscalls ctx.target in
           let os = ARM64.targetOS ctx.target in
           let flags = if os = Platform.MacOS then 0x1002 else 0x22 in
-          [
+          (if profiling ctx then ARM64Profile.allocRegister sizeReg else [])
+          @ [
             Symbolic.CMP_imm (sizeReg, 0);
             Symbolic.B_cond_label (Symbolic.LT, ctx.heapOverflowLabel);
             Symbolic.ADD_imm (Symbolic.X1, sizeReg, 8);
@@ -289,25 +295,8 @@ let emitMappedFree (ctx : codeGenContext) (ptr : LIR.reg) =
       @ generateLeakCounterDec ctx)
 
 (*
-   Raw allocation: free-list reuse for small aligned size classes, else bump allocation.
-   This path is used by skew-list nodes, so freed raw blocks must be reused to avoid OOM.
-   numBytes is already in a physical register (from MIR_to_LIR)
-   X15 = numBytes + 7
-   X14 = 3 (shift amount)
-   X15 = (numBytes + 7) >> 3
-   X15 = aligned size
-   dest = free-list head block
-   X13 = next block
-   update free-list head
-   Need at least payload + refcount to have a payload class
-   skip free-list lookup for undersized allocations
-   X13 = payload size class (total size minus refcount word)
-   free-list has slots for payload classes up to 248 bytes
-   skip free-list lookup when class is out of range
-   X12 = &free_list[payload_class]
-   X14 = free-list head
-   if empty, jump to bump path
-   B uses a current-PC-relative instruction offset, so skipping N instructions needs N + 1.
+   Raw allocation: blocks of 8 bytes or more come from the block allocator
+   (size classes, then the large-block list, then the bump pointer).
 *)
 let emitRawAlloc (ctx : codeGenContext) (dest : LIR.reg) (numBytes : LIR.reg) =
   lirRegToARM64Reg dest
@@ -323,34 +312,30 @@ let emitRawAlloc (ctx : codeGenContext) (dest : LIR.reg) (numBytes : LIR.reg) =
             ]
           in
           if ctx.options.disableFreeList then
-            alignSizeInstrs
+            (if profiling ctx then ARM64Profile.allocRegister numBytesReg else [])
+            @ alignSizeInstrs
             @ checkedBumpAllocReg ctx.heapOverflowLabel destReg Symbolic.X15
             @ generateLeakCounterInc ctx
           else
-            let popFreeList =
-              [
-                Symbolic.MOV_reg (destReg, Symbolic.X14);
-                Symbolic.LDR (Symbolic.X13, Symbolic.X14, 0);
-                Symbolic.STR (Symbolic.X13, Symbolic.X12, 0);
-              ]
+            let site =
+              Printf.sprintf "__rawalloc_%s_%s" ctx.functionName
+                ctx.instructionSite
             in
-            let bumpAlloc =
-              checkedBumpAllocReg ctx.heapOverflowLabel destReg Symbolic.X15
-            in
-            alignSizeInstrs
+            (if profiling ctx then ARM64Profile.allocRegister numBytesReg else [])
+            @ alignSizeInstrs
             @ [
                 Symbolic.CMP_imm (Symbolic.X15, 8);
-                Symbolic.B_cond (Symbolic.LT, List.length popFreeList + 8);
-                Symbolic.SUB_imm (Symbolic.X13, Symbolic.X15, 8);
-                Symbolic.CMP_imm (Symbolic.X13, 248);
-                Symbolic.B_cond (Symbolic.GT, List.length popFreeList + 5);
-                Symbolic.ADD_reg (Symbolic.X12, Symbolic.X27, Symbolic.X13);
-                Symbolic.LDR (Symbolic.X14, Symbolic.X12, 0);
-                Symbolic.CBZ_offset (Symbolic.X14, List.length popFreeList + 2);
+                Symbolic.B_cond_label (Symbolic.LT, site ^ "_bump");
+                Symbolic.STP_pre (Symbolic.X30, Symbolic.X15, Symbolic.SP, -16);
+                Symbolic.BL blockAllocLabel;
+                Symbolic.LDP_post (Symbolic.X30, Symbolic.X15, Symbolic.SP, 16);
+                Symbolic.MOV_reg (destReg, Symbolic.X14);
+                Symbolic.B_label (site ^ "_done");
+                Symbolic.Label (site ^ "_bump");
               ]
-            @ popFreeList
-            @ [ Symbolic.B (List.length bumpAlloc + 1) ]
-            @ bumpAlloc @ generateLeakCounterInc ctx))
+            @ checkedBumpAllocReg ctx.heapOverflowLabel destReg Symbolic.X15
+            @ [ Symbolic.Label (site ^ "_done") ]
+            @ generateLeakCounterInc ctx))
 
 (*
    RawFree is an internal 8-byte cell operation. Stream producer-state
@@ -367,36 +352,39 @@ let emitRawFree (ctx : codeGenContext) (ptr : LIR.reg) =
       ]
       @ generateLeakCounterDec ctx)
 
-(* Sized raw release preserves accounting on ARM64. Its existing small indexed
-   classes are reusable; large-buffer recycling remains x64-specific. *)
+(* Sized raw release returns a block inside the arena to its size class or
+   the large-block list. *)
 let emitRawFreeSized (ctx : codeGenContext) (ptr : LIR.reg) (size : LIR.reg) =
   lirRegToARM64Reg ptr
   |> bind (fun pointer ->
       lirRegToARM64Reg size
       |> Result.map (fun bytes ->
-          let recycle =
-            [
-              Symbolic.ADD_imm (Symbolic.X14, Symbolic.X14, 7);
-              Symbolic.MOVZ (Symbolic.X13, 3, 0);
-              Symbolic.LSR_reg (Symbolic.X14, Symbolic.X14, Symbolic.X13);
-              Symbolic.LSL_reg (Symbolic.X14, Symbolic.X14, Symbolic.X13);
-              Symbolic.SUB_imm (Symbolic.X14, Symbolic.X14, 8);
-              Symbolic.ADD_reg (Symbolic.X15, Symbolic.X27, Symbolic.X14);
-              Symbolic.LDR (Symbolic.X14, Symbolic.X15, 0);
-              Symbolic.STR (Symbolic.X14, pointer, 0);
-              Symbolic.STR (pointer, Symbolic.X15, 0);
-            ]
+          let skip =
+            Printf.sprintf "__rawfree_%s_%s_skip" ctx.functionName
+              ctx.instructionSite
           in
           (if ctx.options.disableFreeList then []
            else
+             let maxBytes = Int64.to_int maxBufferBytes in
              [
-               Symbolic.MOV_reg (Symbolic.X14, bytes);
-               Symbolic.CMP_imm (Symbolic.X14, 1);
-               Symbolic.B_cond (Symbolic.LT, List.length recycle + 3);
-               Symbolic.CMP_imm (Symbolic.X14, 256);
-               Symbolic.B_cond (Symbolic.GT, List.length recycle + 1);
-             ]
-             @ recycle)
+               Symbolic.CMP_reg (pointer, Symbolic.X27);
+               Symbolic.B_cond_label (Symbolic.LO, skip);
+               Symbolic.CMP_reg (pointer, Symbolic.X28);
+               Symbolic.B_cond_label (Symbolic.HS, skip);
+               Symbolic.CMP_imm (bytes, 1);
+               Symbolic.B_cond_label (Symbolic.LT, skip);
+               Symbolic.MOVZ (Symbolic.X13, maxBytes land 0xFFFF, 0);
+               Symbolic.MOVK (Symbolic.X13, maxBytes lsr 16, 16);
+               Symbolic.CMP_reg (bytes, Symbolic.X13);
+               Symbolic.B_cond_label (Symbolic.GT, skip);
+               Symbolic.ADD_imm (Symbolic.X15, bytes, 7);
+               Symbolic.AND_imm (Symbolic.X15, Symbolic.X15, -8L);
+               Symbolic.STP_pre (Symbolic.X14, Symbolic.X30, Symbolic.SP, -16);
+               Symbolic.MOV_reg (Symbolic.X14, pointer);
+               Symbolic.BL blockFreeLabel;
+               Symbolic.LDP_post (Symbolic.X14, Symbolic.X30, Symbolic.SP, 16);
+               Symbolic.Label skip;
+             ])
           @ generateLeakCounterDec ctx))
 
 (*

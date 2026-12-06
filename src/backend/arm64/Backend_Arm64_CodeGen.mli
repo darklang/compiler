@@ -29,6 +29,7 @@ type helperCacheKey = {
   cliArgvHelperLabels : string list;
   needsCliProcessLifecycleHelpers : bool;
   needsRuntimeErrorHelper : bool;
+  needsBlockRoutines : bool;
   listDecHelperLabels : string list;
   plannedListDecHelpers : (string * int) list;
   plannedGenericDecHelperLabels : string list;

@@ -142,6 +142,8 @@ type instr =
   | NEG of reg * reg
   | RET
   | SVC of int
+  | MRS_CNTVCT of reg (* the virtual counter, CNTVCT_EL0 *)
+  | MRS_CNTFRQ of reg (* its frequency, CNTFRQ_EL0 *)
   | Label of string
   | ADRP of reg * string
   | ADD_label of reg * reg * string

@@ -14,6 +14,9 @@ type codeGenOptions = {
   enableCoverage : bool;
   coverageExprCount : int;
   enableLeakCheck : bool;
+  (* --profile: the directory, and each counted fn's id (ARM64Profile) *)
+  profileDirectory : string option;
+  profileIds : int StringOrder.Map.t;
 }
 
 (*
@@ -68,7 +71,14 @@ let defaultOptions =
     enableCoverage = false;
     coverageExprCount = 0;
     enableLeakCheck = false;
+    profileDirectory = None;
+    profileIds = StringOrder.Map.empty;
   }
+
+let profiling (ctx : codeGenContext) = Option.is_some ctx.options.profileDirectory
+
+let profileId (ctx : codeGenContext) =
+  StringOrder.Map.find_opt ctx.functionName ctx.options.profileIds
 
 let functionName (ctx : codeGenContext) functionId =
   match FunctionIdMap.tryFind functionId ctx.functionNames with
@@ -107,12 +117,36 @@ let rcSumShapeRegistryFromVariantRegistry variantRegistry =
 
 let leakCounterLabel = Symbolic.leakCounterLabelName
 let heapOutOfMemoryMessage = "Out of heap memory"
-let heapMmapSizeBytes = Int64.mul (Int64.mul 512L 1024L) 1024L
 
-(*
-   512MB == 0x20000000
-*)
-let heapMmapSizeMovzImm16 = 0x2000
+(* The X27 table: 1,024 eight-byte size classes through 8 KiB, the large-block
+   list head, stdin state, executable state, child state, the end of the
+   granted heap reservation and a --profile build's area. The heap starts
+   right after it. *)
+let freeListSize = 8192
+let largeBlockHeadOffset = freeListSize
+let stdinStateOffset = largeBlockHeadOffset + 8
+let executableStateOffset = stdinStateOffset + 512
+let childStateOffset = executableStateOffset + 8192
+let heapEndOffset = childStateOffset + 4096
+let profileAreaOffset = heapEndOffset + 8
+let heapStartOffset = profileAreaOffset + 8
+
+(* Address space reserved for the heap, and so its limit: a runaway program
+   stops here instead of taking the machine. Pages cost memory only once
+   touched; start-up halves the request until the system grants it. *)
+let heapReserveBytes = Int64.shift_left 1L 32
+
+(* Larger buffers are never recycled. *)
+let maxBufferBytes = 0x7FFF0000L
+
+(* dest = the free-list head slot for a fixed payload size *)
+let freeListSlot dest payloadSize =
+  if payloadSize < 4096 then [ Symbolic.ADD_imm (dest, Symbolic.X27, payloadSize) ]
+  else
+    [
+      Symbolic.MOVZ (dest, payloadSize, 0);
+      Symbolic.ADD_reg (dest, Symbolic.X27, dest);
+    ]
 let heapOverflowLabelPrefix = "__heap_oom_"
 let runtimeErrorHelperLabel = "__dark_runtime_error"
 let listRefCountIncHelperLabel = "__dark_list_refcount_inc_helper"

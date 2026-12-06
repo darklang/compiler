@@ -33,10 +33,11 @@ let parseTargetArg args =
   match values with
   | [] | [ "host" ] -> Ok Host
   | [ "linux-x86_64" ] -> Ok (Explicit Platform.LinuxX86_64)
+  | [ "linux-arm64" ] -> Ok (Explicit (Platform.ARM64Backend Platform.LinuxARM64))
   | [ value ] ->
       Error
         ("Unsupported test target '" ^ value
-       ^ "' (expected 'host' or 'linux-x86_64')")
+       ^ "' (expected 'host', 'linux-x86_64' or 'linux-arm64')")
   | _ -> Error "--target may be specified only once"
 
 let has flag args = Array.exists (( = ) flag) args

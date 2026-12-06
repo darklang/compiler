@@ -29,6 +29,7 @@ let registerLifetimeStep (target : Symbolic.reg) (instr : Symbolic.instr) =
   | Symbolic.CSEL (dest, whenTrue, whenFalse, _) ->
       classify [ whenTrue; whenFalse ] [ dest ]
   | Symbolic.MOVK (dest, _, _) -> classify [ dest ] [ dest ]
+  | Symbolic.MRS_CNTVCT dest | Symbolic.MRS_CNTFRQ dest -> classify [] [ dest ]
   | Symbolic.ADD_imm (dest, src, _)
   | Symbolic.SUB_imm (dest, src, _)
   | Symbolic.SUB_imm12 (dest, src, _)

@@ -154,6 +154,25 @@ let emitCanonicalBufferEq (ctx : codeGenContext)
               if destReg = Symbolic.X11 then []
               else [ Symbolic.MOV_reg (destReg, Symbolic.X11) ])))
 
+(* X14 = a fresh buffer for X13 bytes of text and its two-word header *)
+let allocateStringBuffer (ctx : codeGenContext) =
+  [
+    Symbolic.ADD_imm (Symbolic.X15, Symbolic.X13, 23);
+    Symbolic.AND_imm (Symbolic.X15, Symbolic.X15, -8L);
+  ]
+  @
+  if ctx.options.disableFreeList then
+    [
+      Symbolic.MOV_reg (Symbolic.X14, Symbolic.X28);
+      Symbolic.ADD_reg (Symbolic.X28, Symbolic.X28, Symbolic.X15);
+    ]
+  else
+    [
+      Symbolic.STP_pre (Symbolic.X30, Symbolic.X15, Symbolic.SP, -16);
+      Symbolic.BL blockAllocLabel;
+      Symbolic.LDP_post (Symbolic.X30, Symbolic.X15, Symbolic.SP, 16);
+    ]
+
 (*
    String concatenation:
    Dynamic and literal strings share [refcount:8][length:8][data:N].
@@ -263,26 +282,7 @@ let emitStringConcatBinary (ctx : codeGenContext) (dest : LIR.reg)
               let calcTotal =
                 [ Symbolic.ADD_reg (Symbolic.X13, Symbolic.X10, Symbolic.X12) ]
               in
-              let allocate =
-                [
-                  Symbolic.ADD_imm (Symbolic.X14, Symbolic.X13, 16);
-                  Symbolic.ADD_imm (Symbolic.X14, Symbolic.X14, 7);
-                  Symbolic.MOVZ (Symbolic.X15, 0xFFF8, 0);
-                  Symbolic.MOVK (Symbolic.X15, 0xFFFF, 16);
-                  Symbolic.MOVK (Symbolic.X15, 0xFFFF, 32);
-                  Symbolic.MOVK (Symbolic.X15, 0xFFFF, 48);
-                  Symbolic.AND_reg (Symbolic.X14, Symbolic.X14, Symbolic.X15);
-                  Symbolic.MOV_reg (Symbolic.X14, Symbolic.X28);
-                  Symbolic.ADD_imm (Symbolic.X15, Symbolic.X13, 16);
-                  Symbolic.ADD_imm (Symbolic.X15, Symbolic.X15, 7);
-                  Symbolic.MOVZ (Symbolic.X0, 0xFFF8, 0);
-                  Symbolic.MOVK (Symbolic.X0, 0xFFFF, 16);
-                  Symbolic.MOVK (Symbolic.X0, 0xFFFF, 32);
-                  Symbolic.MOVK (Symbolic.X0, 0xFFFF, 48);
-                  Symbolic.AND_reg (Symbolic.X15, Symbolic.X15, Symbolic.X0);
-                  Symbolic.ADD_reg (Symbolic.X28, Symbolic.X28, Symbolic.X15);
-                ]
-              in
+              let allocate = allocateStringBuffer ctx in
               let storeHeader =
                 [
                   Symbolic.MOVZ (Symbolic.X15, 1, 0);
@@ -373,15 +373,8 @@ let emitStringConcatMany (ctx : codeGenContext) (dest : LIR.reg)
                     ]))
           in
           let allocate =
-            [
-              Symbolic.ADD_imm (Symbolic.X15, Symbolic.X13, 23);
-              Symbolic.MOVZ (Symbolic.X17, 0xFFF8, 0);
-              Symbolic.MOVK (Symbolic.X17, 0xFFFF, 16);
-              Symbolic.MOVK (Symbolic.X17, 0xFFFF, 32);
-              Symbolic.MOVK (Symbolic.X17, 0xFFFF, 48);
-              Symbolic.AND_reg (Symbolic.X15, Symbolic.X15, Symbolic.X17);
-              Symbolic.MOV_reg (Symbolic.X14, Symbolic.X28);
-              Symbolic.ADD_reg (Symbolic.X28, Symbolic.X28, Symbolic.X15);
+            allocateStringBuffer ctx
+            @ [
               Symbolic.MOVZ (Symbolic.X15, 1, 0);
               Symbolic.STR (Symbolic.X15, Symbolic.X14, 0);
               Symbolic.STR (Symbolic.X13, Symbolic.X14, 8);

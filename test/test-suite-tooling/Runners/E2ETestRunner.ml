@@ -1192,17 +1192,16 @@ let tryExecuteBinary target arguments environment stdin binary =
           | _ -> Printexc.to_string exn))
   | Ok _ -> (
       match target with
-      | Platform.ARM64Backend arm ->
-          Error
-            ("Cross-target execution is unavailable for ARM64Backend "
-            ^
-            match arm with
-            | Platform.LinuxARM64 -> "LinuxARM64"
-            | Platform.MacOSARM64 -> "MacOSARM64")
-      | Platform.LinuxX86_64 ->
-          let qemu = "/opt/dcb/qemu/qemu-x86_64" in
+      | Platform.ARM64Backend Platform.MacOSARM64 ->
+          Error "Cross-target execution is unavailable for MacOSARM64"
+      | Platform.ARM64Backend Platform.LinuxARM64 | Platform.LinuxX86_64 ->
+          let qemu =
+            match target with
+            | Platform.LinuxX86_64 -> "/opt/dcb/qemu/qemu-x86_64"
+            | _ -> "/opt/dcb/qemu/qemu-aarch64"
+          in
           if not (FileIO.exists qemu) then
-            Error ("Pinned x86_64 QEMU is unavailable at " ^ qemu)
+            Error ("Pinned QEMU is unavailable at " ^ qemu)
           else
             let path = Filename.temp_file "dark-e2e-cross-" ".elf" in
             Fun.protect

@@ -137,14 +137,33 @@ Common syscalls:
 
 ## Heap Allocation
 
-Bump allocator in generated code:
+X27 points at a table before the heap: 1,024 eight-byte size classes through
+8 KiB, the large-block list head, stdin, executable and child state, and the
+end of the heap reservation. X28 is the bump pointer.
 
-```assembly
-// Allocate N bytes
-ADD X0, X28, #N            // X0 = new pointer
-MOV X28, X0                // Update bump pointer
-SUB X0, X0, #N             // Return original pointer
-```
+Start-up reserves 4 GiB with `MAP_NORESERVE`, halving while the system
+refuses, and only touched pages cost memory. 4 GiB is the heap limit: a
+runaway program stops with "Out of heap memory". Bounds checks compare against
+the stored end.
+
+Fixed-size blocks pop and push their size class inline. Raw allocation, string
+concatenation and sized raw release call `__dark_block_alloc` and
+`__dark_block_free`; last-owner release of a String, Blob or boxed Int buffer
+calls `__dark_buffer_recycle`. Blocks over 8 KiB live on one address-ordered
+list using their dead headers for the next link and size: freeing merges a
+block with free neighbours, returns the whole pages inside a block of 64 KiB
+or more to the OS (`madvise`), and gives a block that reaches the heap end back
+to the bump pointer. Allocation takes the first block that fits and splits off
+the rest (a remainder of 8 KiB or less joins its small class). The routines
+preserve every register but their result.
+
+## Profiled builds
+
+On Linux, `--profile` ([command-line.md](../command-line.md)) compiles in the
+same hooks and file as on x86-64 ([x64.md](x64.md)). The profile area's address
+is kept in the X27 table, and the clock is the virtual counter (`CNTVCT_EL0`),
+scaled to ns with `CNTFRQ_EL0` when a slice is written. macOS refuses
+`--profile`.
 
 ## Code Generation Examples
 

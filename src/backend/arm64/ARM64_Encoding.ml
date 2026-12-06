@@ -1067,6 +1067,8 @@ let encodeSymbolicWord instr =
   | Symbolic.SVC imm ->
       let imm16 = uint32 imm in
       0xD4000001l lor (imm16 lsl 5)
+  | Symbolic.MRS_CNTVCT dest -> 0xD53BE040l lor encodeReg dest
+  | Symbolic.MRS_CNTFRQ dest -> 0xD53BE000l lor encodeReg dest
   | Symbolic.LDR_fp (dest, addr, offset) ->
       let size = 3l lsl 30 in
       let fixedBits = 0b11110101l lsl 22 in

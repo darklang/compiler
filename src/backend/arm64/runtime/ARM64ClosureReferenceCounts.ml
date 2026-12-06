@@ -168,10 +168,12 @@ let generateRecursiveNominalRefCountDecHelper
     | MemoryModel.DynamicBufferRelease operation ->
         let doneLabel = label (Printf.sprintf "%s_dynamic_done" path) in
         let leakRelease =
+          [ Symbolic.CBNZ (Symbolic.X1, doneLabel) ]
+          @ recycleBufferCall Symbolic.X0
+          @
           if ctx.options.enableLeakCheck then
             let labelRef = dataLabel leakCounterLabel in
             [
-              Symbolic.CBNZ (Symbolic.X1, doneLabel);
               Symbolic.ADRP (Symbolic.X17, labelRef);
               Symbolic.ADD_label (Symbolic.X17, Symbolic.X17, labelRef);
               Symbolic.LDR (Symbolic.X16, Symbolic.X17, 0);
@@ -264,7 +266,7 @@ let generateRecursiveNominalRefCountDecHelper
         let doneLabel = label (Printf.sprintf "%s_done" path) in
         let payloadReleases = releasePayload path payloadPlan in
         let freeRoot =
-          if payloadSize >= 0 && payloadSize < 256 then
+          if payloadSize >= 0 && payloadSize < freeListSize then
             [
               Symbolic.LDR (Symbolic.X0, Symbolic.SP, 0);
               Symbolic.LDR (Symbolic.X2, Symbolic.X27, int16 payloadSize);
@@ -443,9 +445,9 @@ let generateClosureRefCountDecHelper
       Symbolic.CBNZ (Symbolic.X15, childDone);
     ]
     @ releaseChildFields
-    @ (if payloadSize >= 0 && payloadSize < 256 then
-         [
-           Symbolic.ADD_imm (Symbolic.X13, Symbolic.X27, uint16 payloadSize);
+    @ (if payloadSize >= 0 && payloadSize < freeListSize then
+         freeListSlot Symbolic.X13 payloadSize
+           @ [
            Symbolic.LDR (Symbolic.X14, Symbolic.X13, 0);
            Symbolic.STR (Symbolic.X14, Symbolic.X12, 0);
            Symbolic.STR (Symbolic.X12, Symbolic.X13, 0);
@@ -461,18 +463,7 @@ let generateClosureRefCountDecHelper
       label (Printf.sprintf "%s_dynamic_buffer_%d_done" doneLabel fieldOffset)
     in
     let refcountUpdate =
-      if isEmpty leakDec then
-        [
-          Symbolic.SUB_imm (Symbolic.X15, Symbolic.X15, 1);
-          Symbolic.STR (Symbolic.X15, Symbolic.X12, 0);
-        ]
-      else
-        [
-          Symbolic.SUB_imm (Symbolic.X15, Symbolic.X15, 1);
-          Symbolic.STR (Symbolic.X15, Symbolic.X12, 0);
-          Symbolic.CBNZ (Symbolic.X15, bufferDone);
-        ]
-        @ leakDec
+      releaseBufferCount Symbolic.X12 Symbolic.X15 leakDec
     in
     let taggedGuard =
       match operation with
@@ -596,18 +587,7 @@ let generateClosureRefCountDecHelper
       label (Printf.sprintf "%s_dynamic_capture_%d_done" doneLabel fieldOffset)
     in
     let refcountUpdate =
-      if isEmpty leakDec then
-        [
-          Symbolic.SUB_imm (Symbolic.X15, Symbolic.X15, 1);
-          Symbolic.STR (Symbolic.X15, Symbolic.X12, 0);
-        ]
-      else
-        [
-          Symbolic.SUB_imm (Symbolic.X15, Symbolic.X15, 1);
-          Symbolic.STR (Symbolic.X15, Symbolic.X12, 0);
-          Symbolic.CBNZ (Symbolic.X15, bufferDone);
-        ]
-        @ leakDec
+      releaseBufferCount Symbolic.X12 Symbolic.X15 leakDec
     in
     let taggedGuard =
       if skipTagged then
@@ -671,9 +651,9 @@ let generateClosureRefCountDecHelper
       Symbolic.CBNZ (Symbolic.X15, captureDone);
     ]
     @ fixedBlockFieldReleases releasePlan doneLabel
-    @ (if payloadSize >= 0 && payloadSize < 256 then
-         [
-           Symbolic.ADD_imm (Symbolic.X13, Symbolic.X27, uint16 payloadSize);
+    @ (if payloadSize >= 0 && payloadSize < freeListSize then
+         freeListSlot Symbolic.X13 payloadSize
+           @ [
            Symbolic.LDR (Symbolic.X14, Symbolic.X13, 0);
            Symbolic.STR (Symbolic.X14, Symbolic.X8, 0);
            Symbolic.STR (Symbolic.X8, Symbolic.X13, 0);
@@ -825,10 +805,15 @@ let generateClosureRefCountDecHelper
       Symbolic.CBNZ (Symbolic.X15, helperRet);
     ]
   @ releaseCaptureCases
+  @ [ Symbolic.Label capturesReleased ]
+  (* releasing a captured closure clobbers X10, so look the size up again *)
+  @ generateClosurePayloadSizeResolver ctx
+      (fun name -> label ("free_" ^ name))
+      (label "free_payload_ready")
   @ [
-      Symbolic.Label capturesReleased;
-      Symbolic.CMP_imm (Symbolic.X10, 256);
-      Symbolic.B_cond_label (Symbolic.GE, skipFreelist);
+      Symbolic.Label (label "free_payload_ready");
+      Symbolic.LSR_imm (Symbolic.X13, Symbolic.X10, 13);
+      Symbolic.CBNZ (Symbolic.X13, skipFreelist);
       Symbolic.ADD_reg (Symbolic.X13, Symbolic.X27, Symbolic.X10);
       Symbolic.LDR (Symbolic.X14, Symbolic.X13, 0);
       Symbolic.STR (Symbolic.X14, Symbolic.X0, 0);

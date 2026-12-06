@@ -471,8 +471,8 @@ let emitClosureAlloc (ctx : codeGenContext) (dest : LIR.reg)
             | _ -> Crash.crash "ClosureAlloc: Unexpected capture operand type")
       in
       Ok
-        (allocInstrs @ generateLeakCounterInc ctx @ storeFuncAddr
-       @ storeCaptures))
+        (allocInstrs @ generateLeakCounterInc ctx @ storeFuncAddr @ storeCaptures
+        @ if profiling ctx then ARM64Profile.allocConstant totalSize else []))
 
 (*
    Resolve call arguments without relying on caller-save stack offsets.
@@ -525,7 +525,9 @@ let emitArgMoves (ctx : codeGenContext)
    Exit program with code 0
 *)
 let emitExit (ctx : codeGenContext) =
-  Ok (runtimeInstrs (PrintAndExit.generateExit ctx.target))
+  Ok
+    ((if profiling ctx then ARM64Profile.finishHook else [])
+    @ runtimeInstrs (PrintAndExit.generateExit ctx.target))
 
 let emitStdoutWrite (ctx : codeGenContext) (effectId : int)
     (value : LIR.operand) (appendNewline : bool) =
