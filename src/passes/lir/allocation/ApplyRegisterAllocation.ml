@@ -1014,4 +1014,3 @@ let applyToInstr arch mapping instr =
         | _ -> []
       in
       [ floatToStrInstr ] @ storeInstrs
-  | LIR.CoverageHit exprId -> [ LIR.CoverageHit exprId ]

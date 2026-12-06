@@ -348,8 +348,8 @@ let lowerToAllocatedLirWithKnownGroups externalSummaries target verbosity
                    projectedMirRegistries registries.R.recursiveMembers
                    (not options.disableTCO) groupFunctions typeMap
                    registries.R.funcParams registries.R.variantLookup
-                   registries.R.recordFieldsReg options.enableCoverage
-                   returnTypeReg registries.R.functionNames))
+                   registries.R.recordFieldsReg returnTypeReg
+                   registries.R.functionNames))
           (Ok ([], M.empty, M.empty))
           functionGroups
         |> Result.map_error (fun error -> "MIR conversion error: " ^ error)

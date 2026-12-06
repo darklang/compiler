@@ -63,7 +63,7 @@ let addCallsFromInstr functionIds instr calls =
   | LIR.RawFree _ | LIR.RawFreeSized _ | LIR.MappedFree _ | LIR.RawGet _
   | LIR.RawGetByte _ | LIR.RawWriteWord _ | LIR.RawWriteByte _
   | LIR.RawSlotInit _ | LIR.RandomInt64 _ | LIR.DateTimeNow _ | LIR.Sleep _
-  | LIR.FloatToString _ | LIR.CoverageHit _ ->
+  | LIR.FloatToString _ ->
       calls
   | LIR.CliNative (_, _, args) -> addCallsFromOperands args calls
   | LIR.PrintSum (_, variants, _) ->

@@ -183,7 +183,6 @@ let lirInstructionCaseNames =
     "Sleep";
     "CliNative";
     "FloatToString";
-    "CoverageHit";
     "RawFreeSized";
     "StringAppendOwned";
   |]
@@ -277,8 +276,8 @@ let readLirInstructionTag = function
   | LIR.RawAlloc _ -> 85
   | LIR.MappedAlloc _ -> 86
   | LIR.RawFree _ -> 87
-  | LIR.RawFreeSized _ -> 104
-  | LIR.StringAppendOwned _ -> 105
+  | LIR.RawFreeSized _ -> 103
+  | LIR.StringAppendOwned _ -> 104
   | LIR.MappedFree _ -> 88
   | LIR.RawGet _ -> 89
   | LIR.RawGetByte _ -> 90
@@ -294,7 +293,6 @@ let readLirInstructionTag = function
   | LIR.Sleep _ -> 100
   | LIR.CliNative _ -> 101
   | LIR.FloatToString _ -> 102
-  | LIR.CoverageHit _ -> 103
 
 let lirInstructionOpcode instruction =
   let tag = readLirInstructionTag instruction in

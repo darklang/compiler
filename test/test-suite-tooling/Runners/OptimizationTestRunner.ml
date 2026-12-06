@@ -359,7 +359,7 @@ let mirPipeline stdlib recorder programType (user : AST_to_ANF.userOnlyResult) =
   let* functions, variants, records =
     ANF_to_MIR.toMIRSSAFunctionsOnlyWithTrace None None user.recursiveMembers
       true functions typeMap user.funcParams user.variantLookup
-      user.recordFieldsReg false returns names
+      user.recordFieldsReg returns names
     |> Result.map_error (fun error -> "MIR conversion error: " ^ error)
   in
   let* _ =

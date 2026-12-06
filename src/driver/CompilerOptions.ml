@@ -66,8 +66,6 @@ type compilerOptions = {
   disableLIRPeephole : bool;
   (*  Disable function tree shaking (pruning unused stdlib/user functions) *)
   disableFunctionTreeShaking : bool;
-  (*  Enable runtime expression coverage tracking *)
-  enableCoverage : bool;
   (*  Enable leak checking (debug only) *)
   enableLeakCheck : bool;
   (*  Write a profile to this directory when the executable runs (x86-64) *)
@@ -108,7 +106,6 @@ let defaultOptions : compilerOptions =
     disableLIROpt = false;
     disableLIRPeephole = false;
     disableFunctionTreeShaking = false;
-    enableCoverage = false;
     enableLeakCheck = false;
     profile = None;
     nativeLayoutProbe = NoNativeLayoutProbe;

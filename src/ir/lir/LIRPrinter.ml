@@ -582,7 +582,6 @@ let prettyPrintLIRInstr functionNames instr =
   | LIR.FloatToString (dest, value) ->
       prettyPrintLIRReg dest ^ " <- FloatToString(" ^ prettyPrintLIRFReg value
       ^ ")"
-  | LIR.CoverageHit exprId -> "CoverageHit(" ^ string_of_int exprId ^ ")"
 
 (*
    Pretty-print symbolic LIR terminator

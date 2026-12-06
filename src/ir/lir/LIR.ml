@@ -332,7 +332,6 @@ type instr =
   | Sleep of int * fReg
   | CliNative of reg * cliOperation * operand list
   | FloatToString of reg * fReg
-  | CoverageHit of int
 
 (*
    Terminators
@@ -806,17 +805,3 @@ let attachFunctionCodegenFacts (func : functionDef) =
 
 let attachCodegenFacts (Program (functions, variants, records)) =
   Program (List.map attachFunctionCodegenFacts functions, variants, records)
-
-(*
-   Count the number of CoverageHit instructions in a program
-*)
-let countCoverageHits (Program (functions, _, _)) =
-  let instructions =
-    List.concat_map
-      (fun (func : functionDef) ->
-        LabelMap.bindings func.cfg.blocks
-        |> List.concat_map (fun (_, block) -> block.instrs))
-      functions
-  in
-  List.length
-    (List.filter (function CoverageHit _ -> true | _ -> false) instructions)

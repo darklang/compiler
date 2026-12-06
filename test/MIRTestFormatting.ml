@@ -412,7 +412,6 @@ and instr (value : MIR.instr) =
             field1;
           option (fun value -> StructuralFormat.semanticValue value) field2;
         ]
-  | MIR.CoverageHit field0 -> union "Instr" "CoverageHit" [ int32 field0 ]
 
 and terminator (value : MIR.terminator) =
   match value with

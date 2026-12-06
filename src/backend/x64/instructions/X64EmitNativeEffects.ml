@@ -7,9 +7,6 @@ module X = X86_64
 
 let bind f value = Result.bind value f
 
-let emitCoverageHit (_ctx : X64CodeGenTypes.funcCtx) =
-  Ok [] (*  Coverage instrumentation not supported on x86_64 yet *)
-
 let emitRandomInt64 (_ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg) =
   (*  getrandom(buf, 8, 0) syscall *)
   resolveReg dest

@@ -17,7 +17,7 @@
    ANF function definition
    Parameter IDs with their types bundled
 *)
-(* Complete A-normal form data, frozen type tables, and coverage identities. *)
+(* Complete A-normal form data and frozen type tables. *)
 [@@@warning "-30"]
 
 (*
@@ -458,29 +458,6 @@ end
 type typedProgram = { program : program; typeMap : typeMap }
 
 (*
-   Coverage Types
-   Unique expression ID for coverage tracking
-*)
-type exprId = int
-
-(*
-   Expression ID generator (functional style, like VarGen)
-*)
-type exprIdGen = ExprIdGen of int
-
-module ExprIdMap = Map.Make (Int)
-
-(*
-   Coverage mapping: tracks expression descriptions for reporting
-   ExprId -> description string (e.g., "List.map: Call filter")
-   Total number of expressions tracked
-*)
-type coverageMapping = {
-  descriptions : string ExprIdMap.t;
-  totalExpressions : int;
-}
-
-(*
    Convert a SizedInt to the signed 64-bit payload used by MIR integer constants.
    UInt64 values above Int64.MaxValue intentionally wrap to the same 64 bits.
 *)
@@ -523,28 +500,3 @@ let freshVar (VarGen n) = (TempId n, VarGen (int32Add n 1))
    Initial variable generator
 *)
 let initialVarGen = VarGen 0
-
-(*
-   Generate a fresh expression ID
-*)
-let freshExprId (ExprIdGen n) = (n, ExprIdGen (int32Add n 1))
-
-(*
-   Initial expression ID generator
-*)
-let initialExprIdGen = ExprIdGen 0
-
-(*
-   Empty coverage mapping
-*)
-let emptyCoverageMapping =
-  { descriptions = ExprIdMap.empty; totalExpressions = 0 }
-
-(*
-   Add an expression to the coverage mapping
-*)
-let addCoverageEntry exprId description mapping =
-  {
-    descriptions = ExprIdMap.add exprId description mapping.descriptions;
-    totalExpressions = max mapping.totalExpressions (int32Add exprId 1);
-  }

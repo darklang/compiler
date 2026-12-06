@@ -171,4 +171,3 @@ let rec convertInstr (ctx : codeGenContext) (instr : LIR.instr) :
       ARM64EmitNativeEffects.emitCliNative ctx dest operation args
   | LIR.FloatToString (dest, value) ->
       ARM64EmitFloatingPoint.emitFloatToString ctx dest value
-  | LIR.CoverageHit exprId -> ARM64EmitNativeEffects.emitCoverageHit ctx exprId

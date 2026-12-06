@@ -20,8 +20,3 @@ val emitCliNative :
   LIR.cliOperation ->
   LIR.operand list ->
   (Symbolic.instr list, string) result
-
-val emitCoverageHit :
-  ARM64CodeGenTypes.codeGenContext ->
-  int ->
-  (Symbolic.instr list, string) result

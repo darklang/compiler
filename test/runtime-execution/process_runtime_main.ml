@@ -4404,10 +4404,6 @@ let x64NativeEffectChecks () =
       let dest = LIR.Physical physical
       and reg = X64Operands.lirRegToX86 physical in
       let cli op args = checked (E.emitCliNative ctx dest op args) in
-      check "P"
-        (X64Operands.loadImm64 reg 42L
-        @ checked (E.emitCoverageHit ctx)
-        @ compare reg 42L @ pass);
       let saved =
         [ X.RAX; X.RDI; X.RSI; X.RDX; X.RCX; X.R11 ]
         |> List.filter (fun r -> r <> reg)

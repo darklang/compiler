@@ -394,7 +394,6 @@ let prettyPrintMIRInstr functionNames instr =
       in
       let baseText = prettyPrintMIRVReg dest ^ " <- Phi([" ^ srcStrs ^ "])" in
       appendTypeSuffix valueType baseText
-  | MIR.CoverageHit exprId -> "CoverageHit(" ^ string_of_int exprId ^ ")"
 
 (*
    Pretty-print MIR terminator

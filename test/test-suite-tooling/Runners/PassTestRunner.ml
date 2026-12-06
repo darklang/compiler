@@ -142,7 +142,7 @@ let runANF2MIRTest input expected =
   in
   match
     ANF_to_MIR.toMIR input typeMap StringOrder.Map.empty AST.TInt64
-      StringOrder.Map.empty StringOrder.Map.empty false FunctionIdMap.empty
+      StringOrder.Map.empty StringOrder.Map.empty FunctionIdMap.empty
       functionNames
   with
   | Error err ->

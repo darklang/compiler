@@ -1,7 +1,5 @@
 type codeGenOptions = {
   disableFreeList : bool;
-  enableCoverage : bool;
-  coverageExprCount : int;
   enableLeakCheck : bool;
   (* --profile: the directory, and each counted fn's id (ARM64Profile) *)
   profileDirectory : string option;

@@ -187,7 +187,6 @@ type instr =
   | UXTH of reg * reg
   | UXTW of reg * reg
 
-val coverageDataLabelName : string
 val leakCounterLabelName : string
 val ofARM64 : ARM64.instr -> instr
 val ofARM64List : ARM64.instr list -> instr list

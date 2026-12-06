@@ -189,14 +189,11 @@ let testArm64HitWithNestedJson stdlib () =
                  session#mirRegistryProjectionHitCount
                  session#mirRegistryProjectionMissCount))
 
-let testArm64CodegenCacheSegregatesTargetOptionsAndCoverage _ () =
+let testArm64CodegenCacheSegregatesTargetOptions _ () =
   withSession (fun session ->
       let macOS = ARM64.targetConfigFor Platform.MacOSARM64 in
       let linux = ARM64.targetConfigFor Platform.LinuxARM64 in
       let changed = { A.defaultOptions with A.disableFreeList = true } in
-      let coverage =
-        { A.defaultOptions with A.enableCoverage = true; coverageExprCount = 1 }
-      in
       let context = Obj.repr (ref ()) in
       let calls = ref 0 in
       let generate () =
@@ -218,10 +215,8 @@ let testArm64CodegenCacheSegregatesTargetOptionsAndCoverage _ () =
            generate);
       ignore
         (session#codegenFunction context macOS changed fakeFunction generate);
-      ignore
-        (session#codegenFunction context macOS coverage fakeFunction generate);
       if
-        !calls = 4
+        !calls = 3
         && session#cachedArm64FunctionCount = 3
         && session#arm64CodegenHitCount = 2
         && session#arm64CodegenMissCount = 3
@@ -230,8 +225,7 @@ let testArm64CodegenCacheSegregatesTargetOptionsAndCoverage _ () =
         Error
           (Printf.sprintf
              "Expected reference and structural hits while target/options \
-              entries segregate and coverage bypasses the cache, got calls=%d, \
-              cached=%d, hits=%d, misses=%d"
+              entries segregate, got calls=%d, cached=%d, hits=%d, misses=%d"
              !calls session#cachedArm64FunctionCount
              session#arm64CodegenHitCount session#arm64CodegenMissCount))
 
@@ -675,8 +669,8 @@ let tests target stdlib =
     [
       ( "compilation session reuses ARM64 code for nested JSON",
         testArm64HitWithNestedJson stdlib );
-      ( "compilation session segregates ARM64 target options and coverage",
-        testArm64CodegenCacheSegregatesTargetOptionsAndCoverage stdlib );
+      ( "compilation session segregates ARM64 target options",
+        testArm64CodegenCacheSegregatesTargetOptions stdlib );
       ( "compilation session codegen metrics are opt-in",
         testArm64CodegenMetricsAreOptIn stdlib );
       ( "compilation session reuses structural MIR optimizations",

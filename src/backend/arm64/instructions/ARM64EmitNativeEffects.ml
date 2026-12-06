@@ -4,7 +4,6 @@
 [@@@warning "-4"]
 
 let bind f value = Result.bind value f
-let mul a b = Int32.to_int (Int32.mul (Int32.of_int a) (Int32.of_int b))
 
 open ARM64CodeGenTypes
 open HeapAllocation
@@ -1434,33 +1433,3 @@ let emitCliNative (ctx : codeGenContext) (dest : LIR.reg)
                       @ [ Symbolic.B (List.length failure + 1) ]
                       @ failure))
           | _ -> Error "CLI kill expects a pid and signal"))
-
-(*
-   Increment coverage counter at _coverage_data[exprId * 8]
-   Uses PC-relative addressing (ADRP+ADD) to get BSS buffer address
-   Uses X9 and X10 as scratch registers
-   Get address of coverage buffer using PC-relative addressing
-   Add offset for this expression's counter
-   X10 = coverage_buffer[exprId]
-   X10++
-   coverage_buffer[exprId] = X10
-*)
-let emitCoverageHit (_ctx : codeGenContext) (exprId : int) =
-  let offset = mul exprId 8 in
-  Ok
-    ([
-       Symbolic.ADRP (Symbolic.X9, dataLabel Symbolic.coverageDataLabelName);
-       Symbolic.ADD_label
-         (Symbolic.X9, Symbolic.X9, dataLabel Symbolic.coverageDataLabelName);
-     ]
-    @ (if offset = 0 then []
-       else if offset < 4096 then
-         [ Symbolic.ADD_imm (Symbolic.X9, Symbolic.X9, offset land 65535) ]
-       else
-         loadImmediate Symbolic.X10 (Int64.of_int offset)
-         @ [ Symbolic.ADD_reg (Symbolic.X9, Symbolic.X9, Symbolic.X10) ])
-    @ [
-        Symbolic.LDR (Symbolic.X10, Symbolic.X9, 0);
-        Symbolic.ADD_imm (Symbolic.X10, Symbolic.X10, 1);
-        Symbolic.STR (Symbolic.X10, Symbolic.X9, 0);
-      ])

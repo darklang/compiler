@@ -1,4 +1,4 @@
-(* Complete A-normal form data, frozen type tables, and coverage identities. *)
+(* Complete A-normal form data and frozen type tables. *)
 [@@@warning "-30"]
 
 type tempId = TempId of int
@@ -251,18 +251,3 @@ module TypeMap : sig
 end
 
 type typedProgram = { program : program; typeMap : typeMap }
-type exprId = int
-type exprIdGen = ExprIdGen of int
-
-val freshExprId : exprIdGen -> exprId * exprIdGen
-val initialExprIdGen : exprIdGen
-
-module ExprIdMap : Map.S with type key = int
-
-type coverageMapping = {
-  descriptions : string ExprIdMap.t;
-  totalExpressions : int;
-}
-
-val emptyCoverageMapping : coverageMapping
-val addCoverageEntry : exprId -> string -> coverageMapping -> coverageMapping

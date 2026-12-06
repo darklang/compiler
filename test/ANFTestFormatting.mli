@@ -48,7 +48,4 @@ val aNF_aExpr : ANF.aExpr -> StructuralValue.value
 val aNF_functionDef : ANF.functionDef -> StructuralValue.value
 val aNF_program : ANF.program -> StructuralValue.value
 val aNF_varGen : ANF.varGen -> StructuralValue.value
-val aNF_exprId : ANF.exprId -> StructuralValue.value
-val aNF_exprIdGen : ANF.exprIdGen -> StructuralValue.value
-val aNF_coverageMapping : ANF.coverageMapping -> StructuralValue.value
 val expr : ANF.aExpr -> string

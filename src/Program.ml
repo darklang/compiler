@@ -309,7 +309,6 @@ let buildCompilerOptions (options : cliOptions) :
     disableLIROpt = options.disableLIROpt;
     disableLIRPeephole = options.disableLIRPeephole;
     disableFunctionTreeShaking = options.disableFunctionTreeShaking;
-    enableCoverage = false;
     enableLeakCheck = options.leakCheck;
     profile = options.profile;
     nativeLayoutProbe = CompilerOptions.NoNativeLayoutProbe;

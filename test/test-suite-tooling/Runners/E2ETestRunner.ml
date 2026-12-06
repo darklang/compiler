@@ -1159,7 +1159,6 @@ let buildCompilerOptions (test : e2eTest) =
     disableLIROpt = test.disableLIROpt;
     disableLIRPeephole = test.disableLIRPeephole;
     disableFunctionTreeShaking = test.disableFunctionTreeShaking;
-    enableCoverage = false;
     enableLeakCheck = not test.disableLeakCheck;
     profile = None;
     nativeLayoutProbe = CompilerOptions.NoNativeLayoutProbe;

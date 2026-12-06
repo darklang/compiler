@@ -19,9 +19,6 @@ type cfgBuilder = {
   paramRegs : MIR.vReg list;
   floatRegs : MIR.IntSet.t;
   closureFuncs : AST.functionId TempMap.t;
-  enableCoverage : bool;
-  exprIdGen : ANF.exprIdGen;
-  coverageMapping : ANF.coverageMapping;
 }
 
 type exprExit = Returned of MIR.operand * MIR.label | Terminated
@@ -56,8 +53,6 @@ val atomToOperand : cfgBuilder -> ANF.atom -> (MIR.operand, string) result
 val atomType : cfgBuilder -> ANF.atom -> AST.semanticType
 val binOpType : cfgBuilder -> ANF.atom -> ANF.atom -> AST.semanticType
 val operandType : cfgBuilder -> MIR.operand -> AST.semanticType
-val cexprDescription : ANF.cExpr -> string
-val withCoverage : cfgBuilder -> ANF.cExpr -> MIR.instr list * cfgBuilder
 
 val collectSelfTailCallCleanup :
   cfgBuilder -> ANF.tempId -> ANF.aExpr -> (MIR.instr list, string) result
@@ -85,7 +80,6 @@ val convertSSAANFFunction :
   (string * AST.semanticType) list StringOrder.Map.t ->
   AST.semanticType FunctionIdMap.t ->
   string FunctionIdMap.t ->
-  bool ->
   (MIR.functionDef, string) result
 
 val convertANFFunction :
@@ -94,7 +88,6 @@ val convertANFFunction :
   (string * AST.semanticType) list StringOrder.Map.t ->
   AST.semanticType FunctionIdMap.t ->
   string FunctionIdMap.t ->
-  bool ->
   (MIR.functionDef, string) result
 
 val toMIR :
@@ -104,7 +97,6 @@ val toMIR :
   AST.semanticType ->
   LoweringPrimitives.variantLookup ->
   (string * AST.semanticType) list StringOrder.Map.t ->
-  bool ->
   (string * AST.semanticType) FunctionIdMap.t ->
   string FunctionIdMap.t ->
   (MIR.program, string) result
@@ -115,7 +107,6 @@ val toMIRFunctionsOnly :
   (string * AST.semanticType) list StringOrder.Map.t ->
   LoweringPrimitives.variantLookup ->
   (string * AST.semanticType) list StringOrder.Map.t ->
-  bool ->
   (string * AST.semanticType) FunctionIdMap.t ->
   string FunctionIdMap.t ->
   ( MIR.functionDef list * MIR.variantRegistry * MIR.recordRegistry,
@@ -132,7 +123,6 @@ val toMIRFunctionsOnlyWithTrace :
   (string * AST.semanticType) list StringOrder.Map.t ->
   LoweringPrimitives.variantLookup ->
   (string * AST.semanticType) list StringOrder.Map.t ->
-  bool ->
   AST.semanticType FunctionIdMap.t ->
   string FunctionIdMap.t ->
   ( MIR.functionDef list * MIR.variantRegistry * MIR.recordRegistry,
@@ -149,7 +139,6 @@ val toMIRSSAFunctionsOnlyWithTrace :
   (string * AST.semanticType) list StringOrder.Map.t ->
   LoweringPrimitives.variantLookup ->
   (string * AST.semanticType) list StringOrder.Map.t ->
-  bool ->
   AST.semanticType FunctionIdMap.t ->
   string FunctionIdMap.t ->
   ( MIR.functionDef list * MIR.variantRegistry * MIR.recordRegistry,

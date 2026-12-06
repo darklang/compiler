@@ -198,8 +198,7 @@ class compilationSession ?(collectCodegenMetrics = false) () =
           ( LIR.functionDef list * C.functionSummary FunctionIdMap.t,
             string )
           result) =
-      if disposed || config.C.options.CompilerOptions.enableCoverage then
-        compile ()
+      if disposed then compile ()
       else
         let entries =
           contextEntries ~hash:C.compiledDependencyConfigComparer.C.getHashCode
@@ -403,7 +402,7 @@ class compilationSession ?(collectCodegenMetrics = false) () =
         (options : ARM64CodeGenTypes.codeGenOptions) functions
         (generate :
           unit -> (Backend_Arm64_CodeGen.generatedChunk list, string) result) =
-      if disposed || options.ARM64CodeGenTypes.enableCoverage then generate ()
+      if disposed then generate ()
       else
         let entries =
           contextEntries arm64FunctionGroupsByContext contextIdentity
@@ -453,7 +452,7 @@ class compilationSession ?(collectCodegenMetrics = false) () =
         (target : ARM64.targetConfig)
         (options : ARM64CodeGenTypes.codeGenOptions) (func : LIR.functionDef)
         (generate : unit -> (Symbolic.instr list, string) result) =
-      if disposed || options.ARM64CodeGenTypes.enableCoverage then generate ()
+      if disposed then generate ()
       else
         let contextIdentity =
           if func.LIR.name = "_start" then arm64StartContextIdentity
@@ -538,7 +537,7 @@ class compilationSession ?(collectCodegenMetrics = false) () =
         (options : ARM64CodeGenTypes.codeGenOptions)
         (helperKey : Backend_Arm64_CodeGen.helperCacheKey)
         (generate : unit -> Symbolic.instr list) =
-      if disposed || options.ARM64CodeGenTypes.enableCoverage then generate ()
+      if disposed then generate ()
       else
         let contextIdentity =
           if
