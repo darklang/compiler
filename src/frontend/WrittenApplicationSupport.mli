@@ -1,4 +1,7 @@
 (* Builtin and indirect applications in the direct source checker. *)
+(* The `Builtin.<name>` fns [builtin] checks, without the prefix. *)
+val names : string list
+
 val builtin :
   WrittenLambdaSupport.expressionChecker ->
   WrittenCallSupport.literalChecker ->

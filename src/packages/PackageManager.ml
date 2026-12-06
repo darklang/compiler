@@ -636,7 +636,8 @@ let builtinModules =
 let polymorphicBinary =
   [
     ("add", "+"); ("subtract", "-"); ("multiply", "*"); ("divide", "/");
-    ("modulo", "%"); ("lessThan", "<");
+    ("modulo", "%"); ("equals", "=="); ("notEquals", "!=");
+    ("lessThan", "<");
     ("lessThanOrEqualTo", "<="); ("greaterThan", ">");
     ("greaterThanOrEqualTo", ">="); ("bitwiseAnd", "&"); ("bitwiseOr", "|");
     ("bitwiseXor", "^"); ("shiftLeft", "<<"); ("shiftRight", ">>");

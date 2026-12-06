@@ -24,6 +24,8 @@ let integers =
     AST.TUInt128;
   ]
 
+let names = [ "negate"; "boolNot"; "bitwiseNot"; "unwrap" ]
+
 let builtin checkExpression literal globals locals symbols expected name
     typeArgs args =
   let check = checkExpression globals locals in

@@ -511,11 +511,33 @@ let testHostedBuiltinsFollowTheStdlib () =
   then Ok ()
   else Error ("Unexpected builtins: " ^ String.concat ", " names)
 
+let testBuiltinsTheCompilerHandlesItself () =
+  match P.builtinSources [] with
+  | Error message -> Error message
+  | Ok sources ->
+      let names = PackageManager.hostedBuiltins sources in
+      let has name = List.mem name names in
+      let expected =
+        [
+          "printLine";
+          "unwrap";
+          "equals";
+          "power";
+          "float64Sqrt";
+          "jsonSerialize";
+          "streamMap";
+        ]
+      in
+      if List.for_all has expected && not (has "reflect") then Ok ()
+      else Error ("Unexpected builtins: " ^ String.concat ", " names)
+
 let tests =
   [
     ("prepare takes --cache-dir", testPrepareNeedsACacheDir);
     ("parse --builtins without a source", testBuiltinsTakesNoSource);
     ("list the builtins the stdlib defines", testHostedBuiltinsFollowTheStdlib);
+    ( "list the builtins the compiler handles itself",
+      testBuiltinsTheCompilerHandlesItself );
     ("parse --check after shared flags", testCheckAfterSharedFlags);
     ("reject compile flags with --check", testCheckRejectsCompileFlags);
     ("parse an entry compile", testEntryParses);
