@@ -1380,6 +1380,27 @@ let versionLines () =
 
 let printVersion () = List.iter print_endline (versionLines ())
 
+(* What `--builtins` reads, given the prepared stdlib's fn and value names:
+   those, its trait methods, the compiler's intrinsics, the builtins the checker
+   handles itself, and those the upstream library reaches only through items
+   that compile. *)
+let builtinSources definedNames =
+  let intrinsics =
+    List.concat_map
+      (fun (module_ : AST.moduleDef) ->
+        List.map
+          (fun (fn : AST.moduleFunc) -> module_.AST.name ^ "." ^ fn.AST.name)
+          module_.AST.functions)
+      DarkStdlib.allModules
+  in
+  let* methods = StdlibCompilation.traitMethods () in
+  let* upstream = StdlibCompilation.upstreamBuiltins () in
+  Ok
+    (definedNames @ methods @ intrinsics
+    @ List.map
+        (fun fn -> "Builtin." ^ fn)
+        (WrittenApplicationSupport.names @ upstream))
+
 (*
    Print usage information
 *)
@@ -1583,7 +1604,8 @@ let main argv =
             | CheckedAST.FunctionDef fn -> Some fn.CheckedAST.name
             | CheckedAST.ValueDef value -> Some value.CheckedAST.name
             | CheckedAST.TypeDef _ | CheckedAST.Expression _ -> None)
-          |> PackageManager.hostedBuiltins |> Result.ok
+          |> builtinSources
+          |> Result.map PackageManager.hostedBuiltins
         in
         match listed with
         | Ok names ->

@@ -19,6 +19,13 @@ val buildImportedTestStdlibWithTrace :
   CompilerOptions.passTimingRecorder option ->
   (CompilationContexts.stdlibResult, string) result
 
+(* The `Builtin.<name>` fns the upstream library calls only from items the
+   compiler compiles, without the prefix. *)
+val upstreamBuiltins : unit -> (string list, string) result
+
+(* The methods of the compiler's own traits, as `<trait>.<method>`. *)
+val traitMethods : unit -> (string list, string) result
+
 val buildStdlib :
   ?progress:(string -> unit) ->
   Platform.target ->

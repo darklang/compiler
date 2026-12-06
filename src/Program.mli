@@ -124,4 +124,7 @@ val run :
 val versionLines : unit -> string list
 val printVersion : unit -> unit
 val printUsage : unit -> unit
+(* What `--builtins` reads, given the prepared stdlib's fn and value names. *)
+val builtinSources : string list -> (string list, string) result
+
 val main : string array -> int

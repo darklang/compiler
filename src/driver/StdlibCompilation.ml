@@ -11,9 +11,8 @@ module Specs = SpecializationIdentity.SpecSet
 
 let ( let* ) = Result.bind
 
-(* Parse the embedded standard-library sources, including Unicode tables.
-   Returns validated interpreter source units in declaration order. *)
-let loadStdlib includeTests =
+(* Parse embedded sources, each with its per-item compiler annotations. *)
+let parseEmbedded files =
   let* reasons =
     CompilerAnnotations.parseReasons EmbeddedStdlib.compilerReasons
   in
@@ -29,12 +28,18 @@ let loadStdlib includeTests =
         "Error parsing " ^ filename ^ ": " ^ error)
     |> Result.map (fun source -> (filename, source))
   in
-  let upstream =
-    List.filter
-      (fun (path, _) -> includeTests || not (Text.contains path "/tests/"))
-      EmbeddedStdlib.upstreamSources
-  in
-  let* sources = ResultList.traverse load (upstream @ EmbeddedStdlib.sources) in
+  ResultList.traverse load files
+
+let upstreamLibrary includeTests =
+  List.filter
+    (fun (path, _) -> includeTests || not (Text.contains path "/tests/"))
+    EmbeddedStdlib.upstreamSources
+
+(* Parse the embedded standard-library sources, including Unicode tables.
+   Returns validated interpreter source units in declaration order. *)
+let loadStdlib includeTests =
+  let upstream = upstreamLibrary includeTests in
+  let* sources = parseEmbedded (upstream @ EmbeddedStdlib.sources) in
   let* selected =
     SourceSelection.select ~context:SourceContracts.emptyContext
       ~roots:(List.map fst upstream)
@@ -42,6 +47,87 @@ let loadStdlib includeTests =
       ~sources
   in
   Ok (List.map snd selected.SourceSelection.units)
+
+(* The `Builtin.<name>` fns the upstream library calls only from items the
+   compiler compiles, without the prefix: items it selects as written, whose
+   call compiles, and items it declares itself instead. A program that reaches
+   one through the library compiles. *)
+let upstreamBuiltins () =
+  let* upstream = parseEmbedded (upstreamLibrary false) in
+  let* own = parseEmbedded EmbeddedStdlib.sources in
+  let nodes sources =
+    List.concat_map
+      (fun (path, source) -> SourceSelection.nodes path source)
+      sources
+  in
+  let identity (node : SourceSelection.node) =
+    SourceSelection.kind node.SourceSelection.declaration
+    ^ ":" ^ node.SourceSelection.name
+  in
+  let declared = StringOrder.Set.of_list (List.map identity (nodes own)) in
+  let selected (node : SourceSelection.node) =
+    match node.SourceSelection.disposition with
+    | CompilerAnnotations.Run -> true
+    | CompilerAnnotations.ErrorMessage _ | CompilerAnnotations.Blocked _
+    | CompilerAnnotations.Excluded _ | CompilerAnnotations.Replace _
+    | CompilerAnnotations.Xfail _ ->
+        false
+  in
+  let bodies = function
+    | WrittenTypes.DFunction fn -> [ fn.WrittenTypes.body ]
+    | WrittenTypes.DValue value -> [ value.WrittenTypes.body ]
+    | WrittenTypes.DImpl impl ->
+        List.map
+          (function
+            | WrittenTypes.IMethod fn -> fn.WrittenTypes.body
+            | WrittenTypes.IAlias value -> value.WrittenTypes.body)
+          impl.WrittenTypes.members
+    | WrittenTypes.DModule _ | WrittenTypes.DType _ | WrittenTypes.DTrait _
+    | WrittenTypes.DExpr _ | WrittenTypes.DAssertion _ | WrittenTypes.DTest _ ->
+        []
+  in
+  let calls =
+    nodes upstream
+    |> List.concat_map (fun (node : SourceSelection.node) ->
+        List.concat_map WrittenSource.expressionNames
+          (bodies node.SourceSelection.declaration)
+        |> List.filter_map (fun name ->
+            match String.split_on_char '.' name with
+            | [ "Builtin"; fn ] -> Some (fn, node)
+            | _ -> None))
+  in
+  let callers fn =
+    List.filter_map
+      (fun (called, node) -> if called = fn then Some node else None)
+      calls
+  in
+  List.map fst calls |> List.sort_uniq compare
+  |> List.filter (fun fn ->
+      List.exists selected (callers fn)
+      || List.for_all
+           (fun node -> StringOrder.Set.mem (identity node) declared)
+           (callers fn))
+  |> Result.ok
+
+(* The methods of the compiler's own traits, as `<trait>.<method>`. *)
+let traitMethods () =
+  let* own = parseEmbedded EmbeddedStdlib.sources in
+  own
+  |> List.concat_map (fun (path, source) -> SourceSelection.nodes path source)
+  |> List.concat_map (fun (node : SourceSelection.node) ->
+      match node.SourceSelection.declaration with
+      | WrittenTypes.DTrait trait_ ->
+          List.map
+            (fun (method_ : WrittenTypes.traitMethodDecl) ->
+              node.SourceSelection.name ^ "."
+              ^ method_.WrittenTypes.name.WrittenTypes.name)
+            trait_.WrittenTypes.methods
+      | WrittenTypes.DFunction _ | WrittenTypes.DValue _
+      | WrittenTypes.DModule _ | WrittenTypes.DType _ | WrittenTypes.DImpl _
+      | WrittenTypes.DExpr _ | WrittenTypes.DAssertion _ | WrittenTypes.DTest _
+        ->
+          [])
+  |> Result.ok
 
 (* Build stdlib in isolation, returning reusable result.
    This can be called once and the result reused for multiple user program compilations. *)

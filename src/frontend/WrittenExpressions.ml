@@ -234,13 +234,9 @@ let rec checkExpression (globals : globals) locals symbols expected expression =
             WrittenApplicationSupport.builtin checkExpression checkedLiteral
               globals locals symbols expected name.WT.fn.WT.name [] [ argument ])
   | WT.EApply (_, WT.EFnName (_, name), typeArgs, args)
-    when List.mem (qualifiedFnName name)
-           [
-             [ "Builtin"; "negate" ];
-             [ "Builtin"; "boolNot" ];
-             [ "Builtin"; "bitwiseNot" ];
-             [ "Builtin"; "unwrap" ];
-           ] ->
+    when match qualifiedFnName name with
+         | [ "Builtin"; fn ] -> List.mem fn WrittenApplicationSupport.names
+         | _ -> false ->
       WrittenApplicationSupport.builtin checkExpression checkedLiteral globals
         locals symbols expected name.fn.name typeArgs args
   | WT.EApply (range, WT.EFnName (_, name), typeArgs, args)
