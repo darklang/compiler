@@ -498,12 +498,15 @@ let join(strings: List<String>, separator: String): String =
 
 let __repeatInt(value: String, count: Int): String =
     let zero = Stdlib.Int.fromInt64(0) in
-    if count <= zero then "" else Stdlib.String.__repeat(value, count, "")
+    if count <= zero then ""
+    else Stdlib.String.__Unicode.normalizeValid(Stdlib.String.__repeat(value, Stdlib.Int.__toInt64Unchecked(count)))
 
-let __repeat(value: String, remaining: Int, acc: String): String =
-    let zero = Stdlib.Int.fromInt64(0) in
-    if remaining <= zero then Stdlib.String.__Unicode.normalizeValid(acc)
-    else Stdlib.String.__repeat(value, remaining - Stdlib.Int.fromInt64(1), acc + value)
+// by doubling: appending one copy at a time copies the whole string each time
+let __repeat(value: String, count: Int64): String =
+    if count <= 1 then value
+    else
+        let half = Stdlib.String.__repeat(value, count / 2) in
+        if count % 2 == 1 then half + half + value else half + half
 
 let __sliceInt(value: String, start_: Int, end_: Int): String =
     let zero = Stdlib.Int.fromInt64(0) in

@@ -36,9 +36,9 @@ dispositions:
     replace: 764
     run: 1347
   tests:
-    blocked: 29
-    run: 1810
-    xfail: 1722
+    blocked: 28
+    run: 1812
+    xfail: 1721
 reasons:
   packages:
     aot-type-error: 10
@@ -71,8 +71,7 @@ reasons:
     compiler-crash: 3
     compiler-gap: 205
     compiler-leak: 2
-    compiler-resource: 1
-    compiler-timeout: 2
+    compiler-timeout: 1
     diagnostic-difference: 15
     interpreter-fixture: 3
     test-counter: 7
@@ -119,10 +118,9 @@ expected_failures:
   missing-support:
     phases:
       compile: 1439
-      runtime: 85
+      runtime: 84
     reasons:
       compiler-gap: 200
-      compiler-resource: 1
       interpreter-fixture: 1
       test-counter: 7
       upstream-dependency: 1315
@@ -277,7 +275,7 @@ expected_failures:
       upstream/packages/darklang/tests/scm/referenceNames.dark: 2
       upstream/packages/darklang/tests/scm/removalConflicts.dark: 5
       upstream/packages/darklang/tests/stdlib/altJson.dark: 7
-      upstream/packages/darklang/tests/stdlib/bytes.dark: 20
+      upstream/packages/darklang/tests/stdlib/bytes.dark: 19
       upstream/packages/darklang/tests/stdlib/char.dark: 2
       upstream/packages/darklang/tests/stdlib/cli/dir.dark: 1
       upstream/packages/darklang/tests/stdlib/cli/file.dark: 4

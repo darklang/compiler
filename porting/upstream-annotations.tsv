@@ -5528,7 +5528,6 @@ packages/darklang/tests/stdlib/bytes.dark	Darklang.Stdlib.Bytes.Tests.readOutOfR
 packages/darklang/tests/stdlib/bytes.dark	Darklang.Stdlib.Bytes.Tests.readFromTooShortBufferSaysHowShort	xfail compile: "Unknown function or value 'Stdlib.Bytes.readUInt32'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/bytes.dark	Darklang.Stdlib.Bytes.Tests.readFromOneByteBufferSaysThereIsOnlyOne	xfail compile: "Unknown function or value 'Stdlib.Bytes.readUInt16'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/bytes.dark	Darklang.Stdlib.Bytes.Tests.readFromSharedSlice	xfail compile: "Unknown function or value 'Stdlib.Bytes.readUInt16'" class=missing-support reason=upstream-dependency
-packages/darklang/tests/stdlib/bytes.dark	Darklang.Stdlib.Bytes.Tests.lastIndexOfLarge	xfail runtime: "Out of heap memory" class=missing-support reason=compiler-resource
 packages/darklang/tests/stdlib/bytes.dark	Darklang.Stdlib.Bytes.Tests.sortRefusesBytes	xfail runtime: "Canonical sorting is not supported for type Blob" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/bytes.dark	Darklang.Stdlib.Bytes.Tests.sortByRefusesBytesKeys	xfail runtime: "Canonical sorting is not supported for type Blob" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/bytes.dark	Darklang.Stdlib.Bytes.Tests.sortOfValuesHoldingBytesRefusesOnATie	xfail runtime: "Canonical sorting is not supported for type Blob" class=missing-support reason=compiler-gap
@@ -5712,7 +5711,6 @@ packages/darklang/tests/stdlib/ints/bigInt.dark	Darklang.Stdlib.BigInt.Tests.mod
 packages/darklang/tests/stdlib/ints/bigInt.dark	Darklang.Stdlib.BigInt.Tests.shiftLeftRejectsHugeCount	xfail runtime: "Encountered an out-of-range integer value" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/ints/bigInt.dark	Darklang.Stdlib.BigInt.Tests.shiftRightRejectsHugeCount	xfail runtime: "Encountered an out-of-range integer value" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/ints/bigInt.dark	Darklang.Stdlib.BigInt.Tests.divisionResults	xfail runtime: "false" class=upstream-bug reason=upstream-bug
-packages/darklang/tests/stdlib/ints/bigInt.dark	Darklang.Stdlib.BigInt.Tests.checkedPowerAtTheLimit	blocked: compiler-timeout diagnostic="2 ** 4194304 and the 8388608-bit shifts run for 16 minutes in the compiled test"
 packages/darklang/tests/stdlib/ints/int128.dark	Darklang.Stdlib.Int128.Tests.modulo	xfail runtime: "false" class=upstream-bug reason=upstream-bug
 packages/darklang/tests/stdlib/ints/int128.dark	Darklang.Stdlib.Int128.Tests.moduloRejectsZero	error-message runtime: "Cannot take the remainder of a division by 0" reason=diagnostic-difference
 packages/darklang/tests/stdlib/ints/int128.dark	Darklang.Stdlib.Int128.Tests.moduloRejectsNegativeDivisor	blocked: upstream-bug diagnostic="Expected compilation error but compilation succeeded"
