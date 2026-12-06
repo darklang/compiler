@@ -481,9 +481,41 @@ let testPrepareNeedsACacheDir () =
       Ok ()
   | _ -> Error "Expected prepare to need, and take, --cache-dir"
 
+let testBuiltinsTakesNoSource () =
+  match
+    P.parseCommand [| "--builtins"; "--json"; "--cache-dir"; "/tmp/c" |]
+  with
+  | Ok (P.SingleCommand options)
+    when options.P.builtins && options.P.json && options.P.inputs = [] ->
+      Ok ()
+  | _ -> Error "Expected --builtins to parse without a source"
+
+let testHostedBuiltinsFollowTheStdlib () =
+  let names =
+    PackageManager.hostedBuiltins
+      [
+        "Builtin.stringSlugify";
+        "Builtin.__helper";
+        "Darklang.Stdlib.String.trim";
+        "Stdlib.Dict.member";
+        "Stdlib.List.__walk";
+      ]
+  in
+  let has name = List.mem name names in
+  if
+    has "stringSlugify" && has "stringTrim" && has "dictContainsKey"
+    && has "add" && has "parserKeywords"
+    && (not (has "bigIntSqrt"))
+    && (not (has "list__walk"))
+    && not (has "__helper")
+  then Ok ()
+  else Error ("Unexpected builtins: " ^ String.concat ", " names)
+
 let tests =
   [
     ("prepare takes --cache-dir", testPrepareNeedsACacheDir);
+    ("parse --builtins without a source", testBuiltinsTakesNoSource);
+    ("list the builtins the stdlib defines", testHostedBuiltinsFollowTheStdlib);
     ("parse --check after shared flags", testCheckAfterSharedFlags);
     ("reject compile flags with --check", testCheckRejectsCompileFlags);
     ("parse an entry compile", testEntryParses);
