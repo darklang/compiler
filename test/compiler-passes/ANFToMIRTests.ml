@@ -82,7 +82,7 @@ let testRecordAllocationStartsFieldsAtOffsetZero () =
   match
     R.toMIR program types StringOrder.Map.empty
       (AST.TRecord ("LayoutRecord", []))
-      StringOrder.Map.empty StringOrder.Map.empty false FunctionIdMap.empty
+      StringOrder.Map.empty StringOrder.Map.empty FunctionIdMap.empty
       (FunctionIdMap.ofList [ (AST.functionId 0L, "_start") ])
   with
   | Error message -> Error ("Unexpected record lowering error: " ^ message)
@@ -158,7 +158,6 @@ let testNestedTerminalBranchesHaveNoInventedReturn () =
     R.convertANFFunction func types StringOrder.Map.empty
       (FunctionIdMap.ofList [ (identity, AST.TFloat64) ])
       (FunctionIdMap.ofList [ (identity, name) ])
-      false
   in
   let rec visit seen = function
     | [] -> Ok seen
@@ -345,7 +344,6 @@ let testPreRcSsaTypesBranchLocalDefinitions () =
       StringOrder.Map.empty
       (FunctionIdMap.ofList [ (identity, AST.TInt64) ])
       (FunctionIdMap.ofList [ (identity, name) ])
-      false
   in
   MIR_SSA_Verify.verifyFunction mir
 
@@ -559,7 +557,6 @@ let testSsaExpansionRegistersAvoidUnusedHighParameters () =
       R.convertSSAANFFunction func A.TypeMap.empty StringOrder.Map.empty
         (FunctionIdMap.ofList [ (identity, typ) ])
         (FunctionIdMap.ofList [ (identity, func.S.name) ])
-        false
     in
     let* () = MIR_SSA_Verify.verifyFunction lowered in
     match lowered.M.typedParams with
@@ -622,7 +619,6 @@ let testSsaPhiParametersPreserveEdgeValuesAndTypes () =
     R.convertSSAANFFunction func A.TypeMap.empty StringOrder.Map.empty
       (FunctionIdMap.ofList [ (identity, AST.TFloat64) ])
       (FunctionIdMap.ofList [ (identity, name) ])
-      false
   in
   let* () = MIR_SSA_Verify.verifyFunction lowered in
   let edgeCarriesValue typ (expected, predecessor) (actual, from) =

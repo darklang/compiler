@@ -94,7 +94,6 @@ uses are rewritten consistently.
 | --- | --- |
 | `HIR.ValueId` | A typed normalized value within a HIR function. HIR contracts, aliases, ownership steps, branch results, and list-region storage plans use it to describe data flow. `ListRegion.ListId` is an alias for the same identity because a list region tracks those HIR values. |
 | `ANF.TempId` | A function-local ANF value or continuation target. Explicit evaluation order, substitutions, liveness, reference counting, inlining, and specialization use it instead of source variables. Cloning passes freshen it. |
-| `ANF.exprId` | A compact coverage-instrumentation site number used to connect emitted `CoverageHit` operations to coverage descriptions. It is currently an `int` alias rather than an opaque type. |
 | `MIR.VReg` | A virtual register in the target-independent CFG. SSA and MIR optimization use it as the definition/use identity. |
 | `MIR.Label` | A basic-block identity. It is a wrapper around a generated string because labels are also rendered in dumps and carried toward symbolic code generation. |
 | `LIR.Virtual` / `LIR.FVirtual` | Integer and floating-point virtual registers immediately before register allocation. Allocation maps them to physical registers or stack slots. |

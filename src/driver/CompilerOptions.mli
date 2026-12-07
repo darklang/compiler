@@ -63,8 +63,6 @@ type compilerOptions = {
   disableLIRPeephole : bool;
   (*  Disable function tree shaking (pruning unused stdlib/user functions) *)
   disableFunctionTreeShaking : bool;
-  (*  Enable runtime expression coverage tracking *)
-  enableCoverage : bool;
   (*  Enable leak checking (debug only) *)
   enableLeakCheck : bool;
   (*  Write a profile to this directory when the executable runs (x86-64) *)

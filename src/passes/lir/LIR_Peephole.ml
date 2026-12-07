@@ -869,7 +869,7 @@ let foldRegUses folder state instr =
   | FSpillLoad _ | FSpillStore _ | FAdd _ | FSub _ | FMul _ | FMadd _ | FDiv _
   | FNeg _ | FAbs _ | FSqrt _ | FCmp _ | FloatToInt64 _
   | FpToGp _ | HeapAlloc _ | LoadFuncAddr _ | RandomInt64 _ | DateTimeNow _
-  | Sleep _ | CoverageHit _ ->
+  | Sleep _ ->
       state
 
 let foldTerminatorRegUses folder state terminator =

@@ -11,7 +11,7 @@ val testAllocatedLirFunctionCacheReusesStructuralFunctions :
 val testArm64HitWithNestedJson :
   CompilationContexts.stdlibResult -> unit -> testResult
 
-val testArm64CodegenCacheSegregatesTargetOptionsAndCoverage :
+val testArm64CodegenCacheSegregatesTargetOptions :
   CompilationContexts.stdlibResult -> unit -> testResult
 
 val testArm64CodegenMetricsAreOptIn :

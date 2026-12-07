@@ -262,17 +262,10 @@ let generateBinary target verbosity (options : CompilerOptions.compilerOptions)
       in
       if verbosity >= 1 then Output.println codegenLabel;
       let start = elapsed () in
-      let coverageExprCount =
-        if options.CompilerOptions.enableCoverage then
-          LIR.countCoverageHits allocatedProgram
-        else 0
-      in
       let codegenOptions =
         {
           ARM64CodeGenTypes.disableFreeList =
             options.CompilerOptions.disableFreeList;
-          enableCoverage = options.CompilerOptions.enableCoverage;
-          coverageExprCount;
           enableLeakCheck = options.CompilerOptions.enableLeakCheck;
           profileDirectory = options.CompilerOptions.profile;
           profileIds =
@@ -298,10 +291,7 @@ let generateBinary target verbosity (options : CompilerOptions.compilerOptions)
             group.G.functions)
         metadataGroups;
       let reusableSession =
-        if
-          options.CompilerOptions.enableCoverage
-          || Option.is_some options.CompilerOptions.profile
-        then None
+        if Option.is_some options.CompilerOptions.profile then None
         else session
       in
       let functionCache =

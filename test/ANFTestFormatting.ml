@@ -46,15 +46,6 @@ let functionId = AST.DiagnosticFormatting.func
 let integerSet values =
   Union ("set", [ list int32 (MemoryModel.IntSet.elements values) ])
 
-let coverageMap values =
-  Union
-    ( "map",
-      [
-        list
-          (fun (key, value) -> tuple [ int32 key; text value ])
-          (ANF.ExprIdMap.bindings values);
-      ] )
-
 let stringMap encode values =
   Union
     ( "map",
@@ -657,18 +648,5 @@ and aNF_program (value : ANF.program) =
 and aNF_varGen (value : ANF.varGen) =
   match value with
   | ANF.VarGen field0 -> union "VarGen" "VarGen" [ int32 field0 ]
-
-and aNF_exprId (value : ANF.exprId) = int32 value
-
-and aNF_exprIdGen (value : ANF.exprIdGen) =
-  match value with
-  | ANF.ExprIdGen field0 -> union "ExprIdGen" "ExprIdGen" [ int32 field0 ]
-
-and aNF_coverageMapping (value : ANF.coverageMapping) =
-  record "CoverageMapping"
-    [
-      ("Descriptions", coverageMap value.ANF.descriptions);
-      ("TotalExpressions", int32 value.ANF.totalExpressions);
-    ]
 
 let expr value = StructuralFormat.format (aNF_aExpr value)

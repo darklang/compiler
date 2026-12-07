@@ -203,11 +203,8 @@ type instr =
   | UXTH of reg * reg
   | UXTW of reg * reg
 
-let coverageDataLabelName = "_coverage_data"
 let leakCounterLabelName = "_leak_count"
-
-let isNamedDataLabel name =
-  name = coverageDataLabelName || name = leakCounterLabelName
+let isNamedDataLabel name = name = leakCounterLabelName
 
 (*
    Classify labels from concrete ARM64 instructions

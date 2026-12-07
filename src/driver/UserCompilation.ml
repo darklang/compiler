@@ -245,7 +245,7 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
           plan.P.session
       in
       let caches =
-        (if plan.P.options.O.enableCoverage then None else plan.P.session)
+        plan.P.session
         |> Option.map (fun (session : CompilationSession.compilationSession) ->
             {
               C.optimizeMir =

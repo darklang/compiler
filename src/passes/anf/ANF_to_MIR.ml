@@ -27,7 +27,6 @@
    Parameter VRegs for self-recursive tail call loop optimization
    VReg IDs that hold float values
    Closure temp -> function identity for return type lookup
-   Coverage support
 *)
 [@@@warning "-4"]
 
@@ -46,7 +45,6 @@ let tempText (ANF.TempId id) = "TempId " ^ string_of_int id
 let labelText (MIR.Label name) =
   "Label " ^ StructuralFormat.format (StructuralFormat.Text name)
 
-let functionText id = StructuralFormat.format (AST.DiagnosticFormatting.func id)
 let tryItem index values = if index < 0 then None else List.nth_opt values index
 
 let item index values =
@@ -324,39 +322,6 @@ let convertCliOperation (operation : ANF.cliOperation) =
   | ANF.PosixGetppid -> MIR.PosixGetppid
 
 (*
-   Precomputed descriptions for primitive ops (avoids formatting on hot path)
-*)
-let binOpDescription (op : ANF.binOp) =
-  match op with
-  | ANF.Add -> "Prim Add"
-  | ANF.Sub -> "Prim Sub"
-  | ANF.Mul -> "Prim Mul"
-  | ANF.Div -> "Prim Div"
-  | ANF.Mod -> "Prim Mod"
-  | ANF.Shl -> "Prim Shl"
-  | ANF.Shr -> "Prim Shr"
-  | ANF.BitAnd -> "Prim BitAnd"
-  | ANF.BitOr -> "Prim BitOr"
-  | ANF.BitXor -> "Prim BitXor"
-  | ANF.Eq -> "Prim Eq"
-  | ANF.Neq -> "Prim Neq"
-  | ANF.Lt -> "Prim Lt"
-  | ANF.Gt -> "Prim Gt"
-  | ANF.Lte -> "Prim Lte"
-  | ANF.Gte -> "Prim Gte"
-  | ANF.And -> "Prim And"
-  | ANF.Or -> "Prim Or"
-
-(*
-   Precomputed descriptions for unary ops (avoids formatting on hot path)
-*)
-let unaryOpDescription (op : ANF.unaryOp) =
-  match op with
-  | ANF.Neg -> "UnaryPrim Neg"
-  | ANF.Not -> "UnaryPrim Not"
-  | ANF.BitNot -> "UnaryPrim BitNot"
-
-(*
    Find the maximum TempId in a CExpr
    No atoms, so no TempIds
 *)
@@ -585,9 +550,6 @@ type cfgBuilder = {
   paramRegs : MIR.vReg list;
   floatRegs : IS.t;
   closureFuncs : AST.functionId TempMap.t;
-  enableCoverage : bool;
-  exprIdGen : ANF.exprIdGen;
-  coverageMapping : ANF.coverageMapping;
 }
 
 (*
@@ -823,187 +785,6 @@ let operandType builder = function
         | Some typ -> typ
         | None ->
             Crash.crash (Printf.sprintf "operandType: missing type for v%d" id))
-
-let cliOperationName = function
-  | ANF.HostOS -> "HostOS"
-  | ANF.HostArchitecture -> "HostArchitecture"
-  | ANF.GetEnv -> "GetEnv"
-  | ANF.GetEnvironmentPacked -> "GetEnvironmentPacked"
-  | ANF.StdinState -> "StdinState"
-  | ANF.GetArgv -> "GetArgv"
-  | ANF.Kill -> "Kill"
-  | ANF.GetPid -> "GetPid"
-  | ANF.StartupStack -> "StartupStack"
-  | ANF.ExecutableState -> "ExecutableState"
-  | ANF.GetUid -> "GetUid"
-  | ANF.ProcessExit -> "ProcessExit"
-  | ANF.SocketTcp4 -> "SocketTcp4"
-  | ANF.SocketTcp6 -> "SocketTcp6"
-  | ANF.SocketUdp4 -> "SocketUdp4"
-  | ANF.SocketUdp6 -> "SocketUdp6"
-  | ANF.SocketConnect4 -> "SocketConnect4"
-  | ANF.SocketConnect6 -> "SocketConnect6"
-  | ANF.SocketSend -> "SocketSend"
-  | ANF.SocketSendTo -> "SocketSendTo"
-  | ANF.SocketReceive -> "SocketReceive"
-  | ANF.SocketReceiveFrom -> "SocketReceiveFrom"
-  | ANF.SocketReceiveTimeout -> "SocketReceiveTimeout"
-  | ANF.SocketSendTimeout -> "SocketSendTimeout"
-  | ANF.SocketClose -> "SocketClose"
-  | ANF.SocketBind4 -> "SocketBind4"
-  | ANF.SocketBind6 -> "SocketBind6"
-  | ANF.SocketListen -> "SocketListen"
-  | ANF.SocketAccept -> "SocketAccept"
-  | ANF.SocketCloexec -> "SocketCloexec"
-  | ANF.SocketReuseAddress -> "SocketReuseAddress"
-  | ANF.SocketPoll -> "SocketPoll"
-  | ANF.SignalBlock -> "SignalBlock"
-  | ANF.SignalRestore -> "SignalRestore"
-  | ANF.SignalPending -> "SignalPending"
-  | ANF.SignalWait -> "SignalWait"
-  | ANF.MonotonicTime -> "MonotonicTime"
-  | ANF.SecureRandomFill -> "SecureRandomFill"
-  | ANF.PosixOpenAt -> "PosixOpenAt"
-  | ANF.PosixRead -> "PosixRead"
-  | ANF.PosixWrite -> "PosixWrite"
-  | ANF.PosixClose -> "PosixClose"
-  | ANF.PosixSeek -> "PosixSeek"
-  | ANF.PosixStatAt -> "PosixStatAt"
-  | ANF.PosixGetCwd -> "PosixGetCwd"
-  | ANF.PosixChdir -> "PosixChdir"
-  | ANF.PosixMkdirAt -> "PosixMkdirAt"
-  | ANF.PosixUnlinkAt -> "PosixUnlinkAt"
-  | ANF.PosixRenameAt -> "PosixRenameAt"
-  | ANF.PosixChmodAt -> "PosixChmodAt"
-  | ANF.PosixChmodAt2 -> "PosixChmodAt2"
-  | ANF.PosixUtimesAt -> "PosixUtimesAt"
-  | ANF.PosixSetAttributesAt -> "PosixSetAttributesAt"
-  | ANF.PosixSymlinkAt -> "PosixSymlinkAt"
-  | ANF.PosixReadlinkAt -> "PosixReadlinkAt"
-  | ANF.PosixAccessAt -> "PosixAccessAt"
-  | ANF.PosixFlock -> "PosixFlock"
-  | ANF.PosixGetDents -> "PosixGetDents"
-  | ANF.PosixIoctl -> "PosixIoctl"
-  | ANF.PosixProcInfo -> "PosixProcInfo"
-  | ANF.PosixCopyFileRange -> "PosixCopyFileRange"
-  | ANF.PosixFtruncate -> "PosixFtruncate"
-  | ANF.PosixFchmod -> "PosixFchmod"
-  | ANF.PosixFstat -> "PosixFstat"
-  | ANF.PosixPread -> "PosixPread"
-  | ANF.PosixPwrite -> "PosixPwrite"
-  | ANF.PosixFclonefileat -> "PosixFclonefileat"
-  | ANF.PosixGetentropy -> "PosixGetentropy"
-  | ANF.PosixUname -> "PosixUname"
-  | ANF.PosixSysctl -> "PosixSysctl"
-  | ANF.PosixSchedGetaffinity -> "PosixSchedGetaffinity"
-  | ANF.PosixFcntlGetPath -> "PosixFcntlGetPath"
-  | ANF.PosixClockGettime -> "PosixClockGettime"
-  | ANF.PosixGettimeofday -> "PosixGettimeofday"
-  | ANF.PosixNanosleep -> "PosixNanosleep"
-  | ANF.PosixMachTimebaseInfo -> "PosixMachTimebaseInfo"
-  | ANF.PosixInotifyInit1 -> "PosixInotifyInit1"
-  | ANF.PosixInotifyAddWatch -> "PosixInotifyAddWatch"
-  | ANF.PosixPpoll -> "PosixPpoll"
-  | ANF.PosixPollDarwin -> "PosixPollDarwin"
-  | ANF.PosixKqueue -> "PosixKqueue"
-  | ANF.ChildState -> "ChildState"
-  | ANF.ChildLaunch -> "ChildLaunch"
-  | ANF.PosixWait4 -> "PosixWait4"
-  | ANF.PosixKeventVnode -> "PosixKeventVnode"
-  | ANF.PosixClone -> "PosixClone"
-  | ANF.PosixPipe2 -> "PosixPipe2"
-  | ANF.PosixPrctl -> "PosixPrctl"
-  | ANF.PosixGetppid -> "PosixGetppid"
-
-(*
-   Generate description for a CExpr (for coverage mapping)
-*)
-let cexprDescription cexpr =
-  match cexpr with
-  | ANF.Atom _ -> "Atom"
-  | ANF.TypedAtom _ -> "TypedAtom"
-  | ANF.Prim (op, _, _) -> binOpDescription op
-  | ANF.UnaryPrim (op, _) -> unaryOpDescription op
-  | ANF.IfValue _ -> "IfValue"
-  | ANF.Call (name, _) -> "Call " ^ functionText name
-  | ANF.BorrowedCall (name, _) -> "BorrowedCall " ^ functionText name
-  | ANF.TailCall (name, _) -> "TailCall " ^ functionText name
-  | ANF.IndirectCall _ -> "IndirectCall"
-  | ANF.IndirectTailCall _ -> "IndirectTailCall"
-  | ANF.ClosureAlloc (name, _) -> "ClosureAlloc " ^ functionText name
-  | ANF.ClosureCall _ -> "ClosureCall"
-  | ANF.ClosureTailCall _ -> "ClosureTailCall"
-  | ANF.TupleAlloc _ -> "TupleAlloc"
-  | ANF.TupleGet _ -> "TupleGet"
-  | ANF.RecordAlloc (descriptor, _) ->
-      "RecordAlloc " ^ descriptor.ANF.runtimeTypeName
-  | ANF.RecordGet (descriptor, _, _) ->
-      "RecordGet " ^ descriptor.ANF.runtimeTypeName
-  | ANF.RecordClone (descriptor, _, _) ->
-      "RecordClone " ^ descriptor.ANF.runtimeTypeName
-  | ANF.RecordReuse (_, descriptor, _, _) ->
-      "RecordReuse " ^ descriptor.ANF.runtimeTypeName
-  | ANF.StringConcat _ -> "StringConcat"
-  | ANF.CanonicalBufferEq _ -> "CanonicalBufferEq"
-  | ANF.RefCountInc _ -> "RefCountInc"
-  | ANF.RefCountDec _ -> "RefCountDec"
-  | ANF.Print _ -> "Print"
-  | ANF.StdoutWrite _ -> "StdoutWrite"
-  | ANF.RuntimeError _ -> "RuntimeError"
-  | ANF.RuntimeErrorString _ -> "RuntimeErrorString"
-  | ANF.FloatSqrt _ -> "FloatSqrt"
-  | ANF.FloatAbs _ -> "FloatAbs"
-  | ANF.FloatNeg _ -> "FloatNeg"
-  | ANF.Int64ToFloat _ -> "Int64ToFloat"
-  | ANF.FloatToInt64 _ -> "FloatToInt64"
-  | ANF.FloatToBits _ -> "FloatToBits"
-  | ANF.RawAlloc _ -> "RawAlloc"
-  | ANF.MappedAlloc _ -> "MappedAlloc"
-  | ANF.RawFree _ -> "RawFree"
-  | ANF.RawFreeSized _ -> "RawFreeSized"
-  | ANF.MappedFree _ -> "MappedFree"
-  | ANF.RawGet _ -> "RawGet"
-  | ANF.RawTake _ -> "RawTake"
-  | ANF.RawGetByte _ -> "RawGetByte"
-  | ANF.RawWriteWord _ -> "RawWriteWord"
-  | ANF.RawWriteByte _ -> "RawWriteByte"
-  | ANF.RawSlotInit _ -> "RawSlotInit"
-  | ANF.StringToRawPtr _ -> "StringToRawPtr"
-  | ANF.RawPtrToString _ -> "RawPtrToString"
-  | ANF.BlobToRawPtr _ -> "BlobToRawPtr"
-  | ANF.RawPtrToBlob _ -> "RawPtrToBlob"
-  | ANF.RawPtrToInt128 _ -> "RawPtrToInt128"
-  | ANF.RawPtrToUInt128 _ -> "RawPtrToUInt128"
-  | ANF.DictToRawPtr _ -> "DictToRawPtr"
-  | ANF.RawPtrToDict _ -> "RawPtrToDict"
-  | ANF.ListToRawPtr _ -> "ListToRawPtr"
-  | ANF.FixedBlockToRawPtr _ -> "FixedBlockToRawPtr"
-  | ANF.RawPtrToList _ -> "RawPtrToList"
-  | ANF.RefCountIncString _ -> "RefCountIncString"
-  | ANF.RefCountDecString _ -> "RefCountDecString"
-  | ANF.RefCountIncBlob _ -> "RefCountIncBlob"
-  | ANF.RefCountDecBlob _ -> "RefCountDecBlob"
-  | ANF.RefCountIncInt _ -> "RefCountIncInt"
-  | ANF.RefCountDecInt _ -> "RefCountDecInt"
-  | ANF.RandomInt64 -> "RandomInt64"
-  | ANF.DateTimeNow -> "DateTimeNow"
-  | ANF.Sleep _ -> "Sleep"
-  | ANF.CliNative (operation, _) -> "CliNative " ^ cliOperationName operation
-  | ANF.FloatToString _ -> "FloatToString"
-
-(*
-   Generate coverage instrumentation for an expression
-   Returns: (CoverageHit instruction option, updated builder with new ExprId)
-*)
-let withCoverage builder cexpr =
-  if builder.enableCoverage then
-    let exprId, exprIdGen = ANF.freshExprId builder.exprIdGen in
-    let description = builder.funcName ^ ": " ^ cexprDescription cexpr in
-    let coverageMapping =
-      ANF.addCoverageEntry exprId description builder.coverageMapping
-    in
-    ([ MIR.CoverageHit exprId ], { builder with exprIdGen; coverageMapping })
-  else ([], builder)
 
 (*
    Collect cleanup operations that must run before a self-tailcall loop jump.
@@ -1442,8 +1223,6 @@ let simpleCExprInstrs builder tempId destReg destType cexpr =
    IfValue requires control flow blocks
    1. End current block with branch on condition
    Both predecessor operands become sources of the join's single definition.
-   Add coverage instrumentation for the IfValue expression
-   Current block ends with branch (after coverage hit)
    Determine the type of the if result (then/else should have same type)
    Simple CExpr: add instruction(s) to current block, continue
    Track if dest is float type for later builder update
@@ -1465,7 +1244,6 @@ let simpleCExprInstrs builder tempId destReg destType cexpr =
    Tuple should always be a variable in ANF
    This case is handled above; reaching here indicates a bug
    FloatToBits copies float bits to UInt64 (produces integer, not float)
-   Add coverage instrumentation if enabled
    Update FloatRegs if this dest is a float
 *)
 let rec convertExpr resultType expr currentLabel currentInstrsRev builder =
@@ -1620,7 +1398,6 @@ let rec convertExpr resultType expr currentLabel currentInstrsRev builder =
       in
       match cexpr with
       | ANF.IfValue (cond, yes, no) ->
-          let coverage, builder = withCoverage builder cexpr in
           let* condOp = atomToOperand builder cond in
           let* yesOp = atomToOperand builder yes in
           let* noOp = atomToOperand builder no in
@@ -1636,7 +1413,7 @@ let rec convertExpr resultType expr currentLabel currentInstrsRev builder =
           let currentBlock : MIR.basicBlock =
             {
               MIR.label = currentLabel;
-              instrs = List.rev (appendInstrsRev coverage currentInstrsRev);
+              instrs = List.rev currentInstrsRev;
               terminator = MIR.Branch (condOp, thenLabel, elseLabel);
             }
           in
@@ -1679,7 +1456,6 @@ let rec convertExpr resultType expr currentLabel currentInstrsRev builder =
           let* instrs =
             simpleCExprInstrs builder tempId destReg destType cexpr
           in
-          let coverage, builder = withCoverage builder cexpr in
           let builder =
             match cexpr with
             | ANF.ClosureAlloc (name, _) ->
@@ -1689,9 +1465,7 @@ let rec convertExpr resultType expr currentLabel currentInstrsRev builder =
                 }
             | _ -> builder
           in
-          let newInstrsRev =
-            appendInstrsRev (coverage @ instrs) currentInstrsRev
-          in
+          let newInstrsRev = appendInstrsRev instrs currentInstrsRev in
           let (MIR.VReg destId) = destReg in
           let builder =
             match destType with
@@ -1822,11 +1596,11 @@ let materializeFloatPhiSources regGen floatRegs blocks =
 (*
    Lower the explicit post-ANF block graph without creating mutable MIR
    register definitions at joins. CExpr expansion still uses convertExpr so
-   operation-specific layout and coverage handling stay in one place.
+   operation-specific layout stays in one place.
    LIR reserves virtual IDs below 4000 for ABI and spill scratch values.
 *)
 let convertSSAANFFunction (ssaFunc : SSAANF.functionDef) typeById typeReg
-    returnTypeReg functionNames enableCoverage =
+    returnTypeReg functionNames =
   let mirLabel (SSAANF.Label id) =
     MIR.Label
       (ssaFunc.SSAANF.name
@@ -1946,9 +1720,6 @@ let convertSSAANFFunction (ssaFunc : SSAANF.functionDef) typeById typeReg
       paramRegs = bodyParamRegs;
       floatRegs;
       closureFuncs = TempMap.empty;
-      enableCoverage;
-      exprIdGen = ANF.initialExprIdGen;
-      coverageMapping = ANF.emptyCoverageMapping;
     }
   in
   let paramIds =
@@ -2158,7 +1929,7 @@ let convertSSAANFFunction (ssaFunc : SSAANF.functionDef) typeById typeReg
     : MIR.functionDef)
 
 let convertANFFunctionWithTailCalls (anfFunc : ANF.functionDef) typeMap typeReg
-    returnTypeReg functionNames enableCoverage recursiveMembers enableTCO =
+    returnTypeReg functionNames recursiveMembers enableTCO =
   let* ssaFunc =
     SSAANF.convertFunction (maxTempIdInFunction anfFunc) typeMap anfFunc
   in
@@ -2167,12 +1938,11 @@ let convertANFFunctionWithTailCalls (anfFunc : ANF.functionDef) typeMap typeReg
     else ssaFunc
   in
   convertSSAANFFunction withTailCalls typeMap typeReg returnTypeReg
-    functionNames enableCoverage
+    functionNames
 
-let convertANFFunction anfFunc typeMap typeReg returnTypeReg functionNames
-    enableCoverage =
+let convertANFFunction anfFunc typeMap typeReg returnTypeReg functionNames =
   convertANFFunctionWithTailCalls anfFunc typeMap typeReg returnTypeReg
-    functionNames enableCoverage FunctionIdMap.empty true
+    functionNames FunctionIdMap.empty true
 
 (*
    Convert ANF program to MIR program
@@ -2188,8 +1958,7 @@ let convertANFFunction anfFunc typeMap typeReg returnTypeReg functionNames
    Build recordRegistry from typeRegForRecords (converts tuples to RecordField records)
 *)
 let toMIR (ANF.Program (functions, mainExpr)) typeMap typeReg mainExprType
-    variantLookup typeRegForRecords enableCoverage externalReturnTypes
-    functionNames =
+    variantLookup typeRegForRecords externalReturnTypes functionNames =
   let returnTypeReg = buildReturnTypeReg functions externalReturnTypes in
   let startId =
     match
@@ -2203,8 +1972,7 @@ let toMIR (ANF.Program (functions, mainExpr)) typeMap typeReg mainExprType
   let* mirFuncs =
     ResultList.mapResults
       (fun func ->
-        convertANFFunction func typeMap typeReg returnTypeReg functionNames
-          enableCoverage)
+        convertANFFunction func typeMap typeReg returnTypeReg functionNames)
       functions
   in
   let startFuncANF : ANF.functionDef =
@@ -2219,7 +1987,6 @@ let toMIR (ANF.Program (functions, mainExpr)) typeMap typeReg mainExprType
   in
   let* startFunc =
     convertANFFunction startFuncANF typeMap typeReg returnTypeReg functionNames
-      enableCoverage
   in
   let allFuncs = mirFuncs @ [ startFunc ] in
   let variantRegistry = buildVariantRegistry variantLookup in
@@ -2235,7 +2002,7 @@ let toMIR (ANF.Program (functions, mainExpr)) typeMap typeReg mainExprType
 *)
 let toMIRFunctionsOnlyInternal phaseRecorder projectedRegistries tailCallConfig
     (ANF.Program (functions, _)) typeMap typeReg variantLookup typeRegForRecords
-    enableCoverage returnTypeReg functionNames =
+    returnTypeReg functionNames =
   let startPhase () =
     Option.map
       (fun _ -> Int64.to_float (Mtime_clock.elapsed_ns ()) /. 1e6)
@@ -2272,8 +2039,7 @@ let toMIRFunctionsOnlyInternal phaseRecorder projectedRegistries tailCallConfig
   let+ mirFuncs =
     ResultList.mapResults
       (fun func ->
-        convertSSAANFFunction func typeMap typeReg returnTypeReg functionNames
-          enableCoverage)
+        convertSSAANFFunction func typeMap typeReg returnTypeReg functionNames)
       withTailCalls
   in
   recordPhase "SSA ANF -> MIR Function Conversion" conversionTimer;
@@ -2295,7 +2061,7 @@ let toMIRFunctionsOnlyInternal phaseRecorder projectedRegistries tailCallConfig
 *)
 let toMIRSSAFunctionsOnlyWithTrace phaseRecorder projectedRegistries
     recursiveMembers enableTCO functions typeMap typeReg variantLookup
-    typeRegForRecords enableCoverage returnTypeReg functionNames =
+    typeRegForRecords returnTypeReg functionNames =
   let withTailCalls =
     if enableTCO then
       List.map (SSATailCallDetection.detect recursiveMembers) functions
@@ -2304,8 +2070,7 @@ let toMIRSSAFunctionsOnlyWithTrace phaseRecorder projectedRegistries
   let+ mirFuncs =
     ResultList.mapResults
       (fun func ->
-        convertSSAANFFunction func typeMap typeReg returnTypeReg functionNames
-          enableCoverage)
+        convertSSAANFFunction func typeMap typeReg returnTypeReg functionNames)
       withTailCalls
   in
   Option.iter
@@ -2322,16 +2087,15 @@ let toMIRSSAFunctionsOnlyWithTrace phaseRecorder projectedRegistries
   (mirFuncs, variantRegistry, recordRegistry)
 
 let toMIRFunctionsOnly (ANF.Program (functions, _) as program) typeMap typeReg
-    variantLookup typeRegForRecords enableCoverage externalReturnTypes
-    functionNames =
+    variantLookup typeRegForRecords externalReturnTypes functionNames =
   let returnTypeReg = buildReturnTypeReg functions externalReturnTypes in
   toMIRFunctionsOnlyInternal None None None program typeMap typeReg
-    variantLookup typeRegForRecords enableCoverage returnTypeReg functionNames
+    variantLookup typeRegForRecords returnTypeReg functionNames
 
 let toMIRFunctionsOnlyWithTrace phaseRecorder projectedRegistries
     recursiveMembers enableTCO program typeMap typeReg variantLookup
-    typeRegForRecords enableCoverage returnTypeReg functionNames =
+    typeRegForRecords returnTypeReg functionNames =
   toMIRFunctionsOnlyInternal phaseRecorder projectedRegistries
     (Some (recursiveMembers, enableTCO))
-    program typeMap typeReg variantLookup typeRegForRecords enableCoverage
-    returnTypeReg functionNames
+    program typeMap typeReg variantLookup typeRegForRecords returnTypeReg
+    functionNames

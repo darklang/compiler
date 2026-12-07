@@ -538,7 +538,6 @@ and instr (value : LIR.instr) =
         ]
   | LIR.FloatToString (field0, field1) ->
       union "Instr" "FloatToString" [ reg field0; fReg field1 ]
-  | LIR.CoverageHit field0 -> union "Instr" "CoverageHit" [ int32 field0 ]
 
 and terminator (value : LIR.terminator) =
   match value with

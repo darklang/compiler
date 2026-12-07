@@ -15,11 +15,9 @@ open ProcessLifecycle
    Convert CFG to ARM64 instructions
    Generate prologue (save FP/LR, allocate stack)
    Generate heap initialization for _start only
-   Note: Coverage buffer is in BSS section (zero-initialized by OS)
-   No runtime initialization needed - CoverageHit uses ADRP+ADD to access it
    Shared cold path for allocation overflow in this function.
    Generate epilogue (deallocate stack, restore FP/LR, return or exit)
-   For _start, flush coverage (if enabled) then exit instead of return
+   For _start, exit instead of return
    Remove RET
    Add function entry label (for BL to branch to)
    Terminate _start's frame-pointer chain so CLI helpers can recover
@@ -99,18 +97,11 @@ let convertFunction heapOverflowTrapBody (ctx : codeGenContext)
       in
       let epilogue =
         if func.LIR.name = "_start" then
-          let coverageFlush =
-            if ctx.options.enableCoverage then
-              runtimeInstrs
-                (Coverage.generateCoverageFlush ctx.target
-                   ctx.options.coverageExprCount)
-            else []
-          in
           let leakCheckReport = generateLeakCheckReport ctx in
           (generateEpilogue func.LIR.usedCalleeSaved usedCalleeSavedF
              func.LIR.stackSize
           |> List.filter (function Symbolic.RET -> false | _ -> true))
-          @ coverageFlush @ leakCheckReport
+          @ leakCheckReport
           @ (if profiling ctx then ARM64Profile.finishHook else [])
           @ runtimeInstrs (PrintAndExit.generateExit ctx.target)
         else

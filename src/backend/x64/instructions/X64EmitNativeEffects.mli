@@ -1,6 +1,3 @@
-val emitCoverageHit :
-  X64CodeGenTypes.funcCtx -> (X86_64.instr list, string) result
-
 val emitRandomInt64 :
   X64CodeGenTypes.funcCtx -> LIR.reg -> (X86_64.instr list, string) result
 

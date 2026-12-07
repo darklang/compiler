@@ -239,7 +239,6 @@ let propagateCopyInstr copies (instruction : instr) =
   | FloatToString (dest, value) -> FloatToString (dest, p value)
   | RuntimeError message -> RuntimeError message
   | RuntimeErrorString message -> RuntimeErrorString (p message)
-  | CoverageHit exprId -> CoverageHit exprId
 
 (*
    Apply copy propagation to terminator

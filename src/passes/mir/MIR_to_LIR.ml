@@ -1450,7 +1450,6 @@ let selectInstr arch instr variantRegistry recordRegistry printRcContext
               state ))
   | M.FloatToString (dest, value) ->
       floatUnary (fun reg -> L.FloatToString (vregToLIRReg dest, reg)) value
-  | M.CoverageHit id -> pure (L.CoverageHit id)
   | M.Phi ((M.VReg destId as dest), sources, typ) ->
       let isFloat =
         match typ with
@@ -1625,7 +1624,6 @@ let maxVRegIdFromInstr instr currentMax =
         (fun largest (operand, _) -> maxVRegIdFromOperand operand largest)
         (maxVRegId dest currentMax)
         sources
-  | MIR.CoverageHit _ -> currentMax
 
 let maxVRegIdFromTerminator terminator currentMax =
   match terminator with

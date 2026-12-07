@@ -5,14 +5,10 @@
 
 (*
    Disable free list memory reuse (always bump allocate)
-   Enable coverage instrumentation
-   Number of coverage expressions (determines buffer size)
    Enable leak checking instrumentation
 *)
 type codeGenOptions = {
   disableFreeList : bool;
-  enableCoverage : bool;
-  coverageExprCount : int;
   enableLeakCheck : bool;
   (* --profile: the directory, and each counted fn's id (ARM64Profile) *)
   profileDirectory : string option;
@@ -68,8 +64,6 @@ type codeGenContext = {
 let defaultOptions =
   {
     disableFreeList = false;
-    enableCoverage = false;
-    coverageExprCount = 0;
     enableLeakCheck = false;
     profileDirectory = None;
     profileIds = StringOrder.Map.empty;

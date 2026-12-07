@@ -97,7 +97,6 @@ let hasSideEffects (instruction : instr) =
   | FloatToString _ -> false
   | RuntimeError _ -> true
   | RuntimeErrorString _ -> true
-  | CoverageHit _ -> true
 
 (*
    Find functions whose reachable call-graph components contain no MIR effects.
@@ -403,7 +402,6 @@ let getInstrDest (instruction : instr) =
   | FloatToString (dest, _) -> Some dest
   | RuntimeError _ -> None
   | RuntimeErrorString _ -> None
-  | CoverageHit _ -> None
 
 (*
    Fold over the VRegs used by an instruction without allocating an intermediate collection.
@@ -478,8 +476,7 @@ let foldInstrUses folder state (instruction : instr) =
         (fun state (source, _) -> operand state source)
         state sources
   | CliNative (_, _, args) -> operands state args
-  | RandomInt64 _ | DateTimeNow _ | RuntimeError _ | RuntimeErrorString _
-  | CoverageHit _ ->
+  | RandomInt64 _ | DateTimeNow _ | RuntimeError _ | RuntimeErrorString _ ->
       state
 
 (*

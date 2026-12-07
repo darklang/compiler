@@ -272,7 +272,6 @@ type instr =
   | Sleep of int * fReg
   | CliNative of reg * cliOperation * operand list
   | FloatToString of reg * fReg
-  | CoverageHit of int
 
 type terminator =
   | Ret
@@ -389,4 +388,3 @@ val rcReleasePlanMemoKey : MemoryModel.rcMetadata option -> rcReleasePlanMemoKey
 val analyzeFunctionCodegenFacts : functionDef -> functionCodegenFacts
 val attachFunctionCodegenFacts : functionDef -> functionDef
 val attachCodegenFacts : program -> program
-val countCoverageHits : program -> int

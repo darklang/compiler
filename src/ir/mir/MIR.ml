@@ -352,7 +352,6 @@ type instr =
   | CliNative of vReg * cliOperation * operand list
   | FloatToString of vReg * operand
   | Phi of vReg * (operand * label) list * AST.semanticType option
-  | CoverageHit of int
 
 (*
    Terminator instructions (control flow)
