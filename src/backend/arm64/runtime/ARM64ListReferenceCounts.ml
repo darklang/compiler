@@ -406,6 +406,9 @@ let generateListRefCountDecHelperWith (helperLabel : string)
     | MemoryModel.RootRelease (_, MemoryModel.ClosureHeap, _) ->
         releasePlanManagedRootFieldFrom baseReg fieldOffset path
           closureRefCountDecHelperLabel
+    | MemoryModel.RootRelease (_, MemoryModel.StreamHeap, _) ->
+        releasePlanManagedRootFieldFrom baseReg fieldOffset path
+          streamRefCountDecHelperLabel
     | MemoryModel.RootRelease
         ( payloadSize,
           MemoryModel.GenericHeap,
