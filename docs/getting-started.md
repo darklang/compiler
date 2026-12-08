@@ -39,6 +39,7 @@ current.
 ./run-tests --ai                 # Run the already-built full suite with bounded output
 ./run-tests --ai --target=linux-x86_64 # Explicit x64 suite (QEMU when cross-target)
 ./run-tests --ai --target=linux-arm64  # Explicit ARM64 suite (QEMU when cross-target)
+./run-tests --ai --target=linux-armv7  # 32-bit ARM suite (QEMU when cross-target)
 ./run-tests --quiet              # Less output
 ./run-tests --ai --filter=tuple    # Filter by case-insensitive substring
 ./run-tests --ai --filter=List.map # Filter by test name fragment
