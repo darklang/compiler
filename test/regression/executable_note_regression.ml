@@ -32,6 +32,19 @@ let checkElf image note =
     "the loaded segment is unchanged";
   embedded
 
+(* The same for an ELF32 image (linux-armv7). *)
+let checkElf32 image note =
+  let embedded = readsBack image note in
+  let loaded = 52 + (32 * u16 image 44) in
+  let segmentEnd = u32 image (52 + 16) in
+  check (Bytes.sub image 0 32 = Bytes.sub embedded 0 32) "the ELF32 header's start is unchanged";
+  check (Bytes.sub image 36 10 = Bytes.sub embedded 36 10) "the ELF32 program header fields are unchanged";
+  check
+    (Bytes.sub image loaded (segmentEnd - loaded) = Bytes.sub embedded loaded (segmentEnd - loaded))
+    "the ELF32 loaded segment is unchanged";
+  check (u16 embedded 48 = u16 image 48 + 1) "ELF32 sections are kept beside the note";
+  embedded
+
 let machOCommandsEnd image = 32 + u32 image 20
 
 let machOCodeOffset image =
@@ -88,6 +101,9 @@ let () =
     Binary_Generation_MachO.createExecutableWithPools instructions (fst pools) (snd pools) false
   in
   ignore (checkMachO machO note);
+  (match ARMv7Emit.emitBinary [ Symbolic.RET ] with
+  | Ok armv7 -> ignore (checkElf32 armv7 note)
+  | Error message -> fail message);
   (* a note bigger than __TEXT's last page grows the segment, and __LINKEDIT moves after it *)
   ignore (checkMachO machO (String.make 40000 'n'));
   print_endline "Executable notes read back, and nothing the loader reads moves"

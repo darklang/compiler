@@ -17,13 +17,17 @@ let lcSegment64 = 0x19
 
 (* LC_CODE_SIGNATURE is 16 bytes, and codesign adds it after the load commands. *)
 let codesignRoom = 16
-
 let u16 bytes offset = Bytes.get_uint16_le bytes offset
 let u32 bytes offset = Int32.to_int (Bytes.get_int32_le bytes offset)
 let u64 bytes offset = Int64.to_int (Bytes.get_int64_le bytes offset)
 let set16 bytes offset value = Bytes.set_uint16_le bytes offset value
-let set32 bytes offset value = Bytes.set_int32_le bytes offset (Int32.of_int value)
-let set64 bytes offset value = Bytes.set_int64_le bytes offset (Int64.of_int value)
+
+let set32 bytes offset value =
+  Bytes.set_int32_le bytes offset (Int32.of_int value)
+
+let set64 bytes offset value =
+  Bytes.set_int64_le bytes offset (Int64.of_int value)
+
 let align n value = (value + n - 1) land lnot (n - 1)
 
 let padded n text =
@@ -37,25 +41,72 @@ let elfNote note =
   set32 header 0 (String.length noteOwner + 1);
   set32 header 4 (String.length note);
   set32 header 8 noteType;
-  Bytes.concat Bytes.empty [ header; padded 4 (noteOwner ^ "\000"); padded 4 note ]
+  Bytes.concat Bytes.empty
+    [ header; padded 4 (noteOwner ^ "\000"); padded 4 note ]
 
-let elfSectionHeader ~name ~typ ~offset ~size ~alignment =
-  let header = Bytes.make 64 '\000' in
+(* Where ELF64 and ELF32 (e_ident class 1) keep the fields used here. *)
+type elfLayout = {
+  shoff : int;
+  shentsize : int;
+  shnum : int;
+  shstrndx : int;
+  header : int;
+  shOffset : int;
+  shSize : int;
+  shAlign : int;
+  word : bytes -> int -> int;
+  setWord : bytes -> int -> int -> unit;
+}
+
+let elf64 =
+  {
+    shoff = 40;
+    shentsize = 58;
+    shnum = 60;
+    shstrndx = 62;
+    header = 64;
+    shOffset = 24;
+    shSize = 32;
+    shAlign = 48;
+    word = u64;
+    setWord = set64;
+  }
+
+let elf32 =
+  {
+    shoff = 32;
+    shentsize = 46;
+    shnum = 48;
+    shstrndx = 50;
+    header = 40;
+    shOffset = 16;
+    shSize = 20;
+    shAlign = 32;
+    word = u32;
+    setWord = set32;
+  }
+
+let elfLayoutOf image = if Bytes.get image 4 = '\001' then elf32 else elf64
+
+let elfSectionHeader layout ~name ~typ ~offset ~size ~alignment =
+  let header = Bytes.make layout.header '\000' in
   set32 header 0 name;
   set32 header 4 typ;
-  set64 header 24 offset;
-  set64 header 32 size;
-  set64 header 48 alignment;
+  layout.setWord header layout.shOffset offset;
+  layout.setWord header layout.shSize size;
+  layout.setWord header layout.shAlign alignment;
   header
 
 (* The image's section headers and the index of their name table, if it has any. *)
-let elfSections image =
-  let shoff = u64 image 40 and shnum = u16 image 60 in
+let elfSections layout image =
+  let shoff = layout.word image layout.shoff
+  and shnum = u16 image layout.shnum in
   if shoff = 0 || shnum = 0 then None
   else
     Some
-      ( List.init shnum (fun i -> Bytes.sub image (shoff + (i * 64)) 64),
-        u16 image 62 )
+      ( List.init shnum (fun i ->
+            Bytes.sub image (shoff + (i * layout.header)) layout.header),
+        u16 image layout.shstrndx )
 
 let elfName strings header =
   let start = u32 header 0 in
@@ -64,16 +115,25 @@ let elfName strings header =
   | None -> ""
 
 let embedElf image note =
+  let layout = elfLayoutOf image in
   let headers, strtabIndex, strings =
-    match elfSections image with
+    match elfSections layout image with
     | Some (headers, index) ->
         let table = List.nth headers index in
-        (headers, index, Bytes.sub_string image (u64 table 24) (u64 table 32))
+        ( headers,
+          index,
+          Bytes.sub_string image
+            (layout.word table layout.shOffset)
+            (layout.word table layout.shSize) )
     | None ->
         (* the null section, and a name table that names itself *)
-        ([ Bytes.make 64 '\000'; elfSectionHeader ~name:1 ~typ:shtStrtab ~offset:0 ~size:0 ~alignment:1 ],
-         1,
-         "\000.shstrtab\000")
+        ( [
+            Bytes.make layout.header '\000';
+            elfSectionHeader layout ~name:1 ~typ:shtStrtab ~offset:0 ~size:0
+              ~alignment:1;
+          ],
+          1,
+          "\000.shstrtab\000" )
   in
   let noteName = String.length strings in
   let strings = strings ^ elfSectionName ^ "\000" in
@@ -86,38 +146,52 @@ let embedElf image note =
       (fun i header ->
         if i = strtabIndex then (
           let header = Bytes.copy header in
-          set64 header 24 stringsOffset;
-          set64 header 32 (String.length strings);
+          layout.setWord header layout.shOffset stringsOffset;
+          layout.setWord header layout.shSize (String.length strings);
           header)
         else header)
       headers
-    @ [ elfSectionHeader ~name:noteName ~typ:shtNote ~offset:noteOffset
-          ~size:(Bytes.length body) ~alignment:4 ]
+    @ [
+        elfSectionHeader layout ~name:noteName ~typ:shtNote ~offset:noteOffset
+          ~size:(Bytes.length body) ~alignment:4;
+      ]
   in
-  let result = Bytes.make (headersOffset + (64 * List.length headers)) '\000' in
+  let result =
+    Bytes.make (headersOffset + (layout.header * List.length headers)) '\000'
+  in
   Bytes.blit image 0 result 0 (Bytes.length image);
   Bytes.blit body 0 result noteOffset (Bytes.length body);
   Bytes.blit_string strings 0 result stringsOffset (String.length strings);
-  List.iteri (fun i header -> Bytes.blit header 0 result (headersOffset + (64 * i)) 64) headers;
-  set64 result 40 headersOffset;
-  set16 result 58 64;
-  set16 result 60 (List.length headers);
-  set16 result 62 strtabIndex;
+  List.iteri
+    (fun i header ->
+      Bytes.blit header 0 result
+        (headersOffset + (layout.header * i))
+        layout.header)
+    headers;
+  layout.setWord result layout.shoff headersOffset;
+  set16 result layout.shentsize layout.header;
+  set16 result layout.shnum (List.length headers);
+  set16 result layout.shstrndx strtabIndex;
   result
 
 let readElf image =
-  match elfSections image with
+  let layout = elfLayoutOf image in
+  match elfSections layout image with
   | None -> None
   | Some (headers, index) ->
       let table = List.nth headers index in
-      let strings = Bytes.sub image (u64 table 24) (u64 table 32) in
+      let strings =
+        Bytes.sub image
+          (layout.word table layout.shOffset)
+          (layout.word table layout.shSize)
+      in
       headers
       |> List.find_opt (fun header ->
-             u32 header 4 = shtNote && elfName strings header = elfSectionName)
+          u32 header 4 = shtNote && elfName strings header = elfSectionName)
       |> Option.map (fun header ->
-             let offset = u64 header 24 in
-             let namesz = u32 image offset and descsz = u32 image (offset + 4) in
-             Bytes.sub_string image (offset + 12 + align 4 namesz) descsz)
+          let offset = layout.word header layout.shOffset in
+          let namesz = u32 image offset and descsz = u32 image (offset + 4) in
+          Bytes.sub_string image (offset + 12 + align 4 namesz) descsz)
 
 (* The offset of each load command, in order. *)
 let loadCommands image =
@@ -142,7 +216,9 @@ let embedMachO image note =
   | Some text ->
       let sections = sectionsOf image text in
       let codeOffset =
-        List.fold_left (fun lowest s -> min lowest (u32 image (s + 48))) max_int sections
+        List.fold_left
+          (fun lowest s -> min lowest (u32 image (s + 48)))
+          max_int sections
       in
       let commandsEnd = 32 + u32 image 20 in
       if commandsEnd + 80 + codesignRoom > codeOffset then
@@ -156,19 +232,24 @@ let embedMachO image note =
         in
         let noteOffset = align 8 sectionsEnd in
         (* __TEXT ends on a 16 KiB page; it grows by pages when the note needs it *)
-        let grownSize = max textSize (align 0x4000 (noteOffset + String.length note)) in
+        let grownSize =
+          max textSize (align 0x4000 (noteOffset + String.length note))
+        in
         let growth = grownSize - textSize in
         let insertAt = text + 72 + (80 * List.length sections) in
         let result = Bytes.make (Bytes.length image + growth) '\000' in
         Bytes.blit image 0 result 0 insertAt;
         Bytes.blit image insertAt result (insertAt + 80) (commandsEnd - insertAt);
         Bytes.blit image codeOffset result codeOffset (textSize - codeOffset);
-        Bytes.blit image textSize result grownSize (Bytes.length image - textSize);
+        Bytes.blit image textSize result grownSize
+          (Bytes.length image - textSize);
         Bytes.blit_string note 0 result noteOffset (String.length note);
         let header = Bytes.make 80 '\000' in
-        Bytes.blit_string machOSectionName 0 header 0 (String.length machOSectionName);
+        Bytes.blit_string machOSectionName 0 header 0
+          (String.length machOSectionName);
         Bytes.blit_string "__TEXT" 0 header 16 6;
-        set64 header 32 (u64 image (text + 24) + noteOffset - u64 image (text + 40));
+        set64 header 32
+          (u64 image (text + 24) + noteOffset - u64 image (text + 40));
         set64 header 40 (String.length note);
         set32 header 48 noteOffset;
         set32 header 52 3;
@@ -182,8 +263,10 @@ let embedMachO image note =
         List.iter
           (fun offset ->
             let moved = if offset > text then offset + 80 else offset in
-            if moved <> text && u32 result moved = lcSegment64
-               && u64 result (moved + 40) >= textSize
+            if
+              moved <> text
+              && u32 result moved = lcSegment64
+              && u64 result (moved + 40) >= textSize
             then (
               set64 result (moved + 24) (u64 result (moved + 24) + growth);
               set64 result (moved + 40) (u64 result (moved + 40) + growth)))
@@ -197,12 +280,17 @@ let readMachO image =
   |> Option.map
        (List.find_opt (fun s ->
             Bytes.sub_string image s 16
-            = machOSectionName ^ String.make (16 - String.length machOSectionName) '\000'))
+            = machOSectionName
+              ^ String.make (16 - String.length machOSectionName) '\000'))
   |> Option.join
-  |> Option.map (fun s -> Bytes.sub_string image (u32 image (s + 48)) (u64 image (s + 40)))
+  |> Option.map (fun s ->
+      Bytes.sub_string image (u32 image (s + 48)) (u64 image (s + 40)))
 
-let isElf image = Bytes.length image >= 64 && Bytes.sub_string image 0 4 = "\127ELF"
-let isMachO image = Bytes.length image >= 32 && Bytes.get_int32_le image 0 = 0xfeedfacfl
+let isElf image =
+  Bytes.length image >= 52 && Bytes.sub_string image 0 4 = "\127ELF"
+
+let isMachO image =
+  Bytes.length image >= 32 && Bytes.get_int32_le image 0 = 0xfeedfacfl
 
 let embed image note =
   if isElf image then Ok (embedElf image note)
@@ -210,4 +298,6 @@ let embed image note =
   else Error "not an ELF or Mach-O executable"
 
 let read image =
-  if isElf image then readElf image else if isMachO image then readMachO image else None
+  if isElf image then readElf image
+  else if isMachO image then readMachO image
+  else None
