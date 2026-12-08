@@ -253,6 +253,13 @@ let generateListRefCountDecHelperWith (helperLabel : string)
               MemoryModel.DictPayloadRelease
                 (_, MemoryModel.DynamicBufferRelease _) ) ->
             plannedListDecHelperLabelForReleasePlan elementRelease
+        | MemoryModel.RootRelease
+            ( _,
+              MemoryModel.DictHeap,
+              MemoryModel.DictPayloadRelease (key, value) )
+          when key <> MemoryModel.NoReleasePlan
+               || value <> MemoryModel.NoReleasePlan ->
+            plannedListDecHelperLabelForReleasePlan elementRelease
         | MemoryModel.RootRelease (_, MemoryModel.DictHeap, _) ->
             listRefCountDecDictHelperLabel
         | MemoryModel.RootRelease (_, MemoryModel.ClosureHeap, _) ->
@@ -289,6 +296,11 @@ let generateListRefCountDecHelperWith (helperLabel : string)
           MemoryModel.DictPayloadRelease
             (_, MemoryModel.RootRelease (_, MemoryModel.DictHeap, _)) ) ->
         dictRefCountDecDictValueHelperLabel
+    | MemoryModel.RootRelease
+        (_, MemoryModel.DictHeap, MemoryModel.DictPayloadRelease (key, value))
+      when key <> MemoryModel.NoReleasePlan || value <> MemoryModel.NoReleasePlan
+      ->
+        plannedDictDecHelperLabelForReleasePlan releasePlan
     | _ -> dictRefCountDecHelperLabel
   in
   let releaseLeafDictPayloadWithHelper (dictHelperLabel : string) =

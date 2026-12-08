@@ -218,6 +218,14 @@ let rec collectPrecomputedReleasePlanSummary includeStaticRootDependencies
                   (_, MemoryModel.DynamicBufferRelease _) ) ) ->
             addPrecomputedPlannedListHelper size fingerprintString
               elementRelease summary
+        | ( true,
+            MemoryModel.RootRelease
+              ( size,
+                MemoryModel.DictHeap,
+                MemoryModel.DictPayloadRelease (keyRelease, valueRelease) ) )
+          when dictPayloadReleaseNeedsPlannedHelper keyRelease valueRelease ->
+            addPrecomputedPlannedListHelper size fingerprintString
+              elementRelease summary
         | true, MemoryModel.RecursiveRelease _ ->
             addPrecomputedPlannedListHelper 8 fingerprintString elementRelease
               summary

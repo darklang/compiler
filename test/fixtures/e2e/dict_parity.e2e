@@ -50,3 +50,6 @@ Stdlib.Dict.setOverridingDuplicates (Stdlib.Dict.singleton "b" 2L) "a" 1L == Dic
 Stdlib.Dict.fromList ([("b", 2L), ("a", 1L)]) == (Dict { "a": 1L, "b": 2L }) = true
 Dict { "b": 2L, "a": 1L } != Dict { "a": 1L, "b": 2L } = false
 Dict { "nested": Dict { "b": 2L, "a": 1L }, "not an identifier": Dict { } } = stdout="{ \"nested\": { \"a\": 1, \"b\": 2 }, \"not an identifier\": {} }\n" stderr=""
+
+// A list of dicts releases the values the dicts hold.
+Stdlib.List.length [Stdlib.Dict.set Stdlib.Dict.empty 1L (0L, 1L), Stdlib.Dict.set Stdlib.Dict.empty 2L (2L, 3L)] = 2L
