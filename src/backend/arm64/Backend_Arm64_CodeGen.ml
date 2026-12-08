@@ -416,23 +416,22 @@ let generatePreparedARM64WithOptionsAndCache target options
   in
   let finishMetadata instructionMetadata =
     let addPlanRequirements requirements releasePlan =
-          let summary, requirements =
-            releasePlanSummary true
-              (LIR.StructuralReleasePlan (Some releasePlan)) releasePlan
-              requirements
-          in
-          let withPlanRequirements =
-            addReleasePlanRequirements summary requirements
-          in
-          {
-            withPlanRequirements with
-            LIR.listDecHelperLabels =
-              StringOrder.Set.union withPlanRequirements.LIR.listDecHelperLabels
-                summary.LIR.listDecHelperLabels;
-            dictDecHelperLabels =
-              StringOrder.Set.union withPlanRequirements.LIR.dictDecHelperLabels
-                summary.LIR.dictDecHelperLabels;
-          }
+      let summary, requirements =
+        releasePlanSummary true (LIR.StructuralReleasePlan (Some releasePlan))
+          releasePlan requirements
+      in
+      let withPlanRequirements =
+        addReleasePlanRequirements summary requirements
+      in
+      {
+        withPlanRequirements with
+        LIR.listDecHelperLabels =
+          StringOrder.Set.union withPlanRequirements.LIR.listDecHelperLabels
+            summary.LIR.listDecHelperLabels;
+        dictDecHelperLabels =
+          StringOrder.Set.union withPlanRequirements.LIR.dictDecHelperLabels
+            summary.LIR.dictDecHelperLabels;
+      }
     in
     let addTypeRequirements requirements typ =
       match tryRcReleasePlanOfType recordRegistry sumShapeRegistry typ with
@@ -449,7 +448,8 @@ let generatePreparedARM64WithOptionsAndCache target options
     (* A recursive nominal dec helper calls the helpers of the recursive types
        its fields hold, so those need helpers too. *)
     let rec referencedRecursiveTypes found = function
-      | MemoryModel.RecursiveRelease typ -> MemoryPlanning.SemanticTypeSet.add typ found
+      | MemoryModel.RecursiveRelease typ ->
+          MemoryPlanning.SemanticTypeSet.add typ found
       | MemoryModel.RootRelease (_, _, payload) -> (
           let fields found fieldReleases =
             List.fold_left
@@ -465,11 +465,14 @@ let generatePreparedARM64WithOptionsAndCache target options
               List.fold_left
                 (fun found (variant : MemoryModel.rcBoxedSumVariantRelease) ->
                   fields found variant.MemoryModel.fieldReleases)
-                (fields found fieldReleases) variants
+                (fields found fieldReleases)
+                variants
           | MemoryModel.TaggedListPayloadRelease element ->
               referencedRecursiveTypes found element
           | MemoryModel.DictPayloadRelease (key, value) ->
-              referencedRecursiveTypes (referencedRecursiveTypes found key) value
+              referencedRecursiveTypes
+                (referencedRecursiveTypes found key)
+                value
           | MemoryModel.NoPayloadRelease -> found)
       | MemoryModel.NoReleasePlan | MemoryModel.DynamicBufferRelease _ -> found
     in
@@ -504,7 +507,8 @@ let generatePreparedARM64WithOptionsAndCache target options
               sumShapeRegistry typ
           with
           | MemoryModel.RootRelease
-              (_, _, MemoryModel.BoxedSumPayloadRelease (_, fields, variants)) ->
+              (_, _, MemoryModel.BoxedSumPayloadRelease (_, fields, variants))
+            ->
               fields
               @ List.concat_map
                   (fun (variant : MemoryModel.rcBoxedSumVariantRelease) ->
@@ -1167,8 +1171,8 @@ let generatePreparedARM64WithOptionsAndCache target options
           MemoryPlanning.SemanticTypeSet.elements
             programMetadata.facts.recursiveReleaseTypes
           |> List.concat_map
-               (generateRecursiveNominalRefCountDecHelper listDecHelperForReleasePlan
-                  dictDecHelperForReleasePlan ctx)
+               (generateRecursiveNominalRefCountDecHelper
+                  listDecHelperForReleasePlan dictDecHelperForReleasePlan ctx)
         in
         recordPhase "ARM64 Helper Recursive Nominal Generation"
           recursiveHelperTimer;

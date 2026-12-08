@@ -1198,7 +1198,8 @@ let tryExecuteBinary target arguments environment stdin binary =
           let qemu =
             match target with
             | Platform.LinuxX86_64 -> "/opt/dcb/qemu/qemu-x86_64"
-            | Platform.ARM64Backend Platform.LinuxARMv7 -> "/opt/dcb/qemu/qemu-arm"
+            | Platform.ARM64Backend Platform.LinuxARMv7 ->
+                "/opt/dcb/qemu/qemu-arm"
             | _ -> "/opt/dcb/qemu/qemu-aarch64"
           in
           if not (FileIO.exists qemu) then

@@ -773,8 +773,7 @@ let closureReferenceChecks () =
     let helpers =
       ARM64ClosureReferenceCounts.generateClosureRefCountIncHelper ctx
       @ ARM64ClosureReferenceCounts.generateClosureRefCountDecHelper
-          ARM64ReleaseSelection.listDecHelperForReleasePlan dictHelper
-          ctx
+          ARM64ReleaseSelection.listDecHelperForReleasePlan dictHelper ctx
       @ ARM64ClosureReferenceCounts.generateStreamRefCountDecHelper ctx
       @ ARM64ListReferenceCounts.generateListRefCountIncHelper ()
       @ ARM64ListReferenceCounts.generateNeededListRefCountDecHelpers ctx
@@ -1016,8 +1015,7 @@ let dictReferenceChecks () =
       @ baseline ARM64CodeGenTypes.dictRefCountDecHelperLabel
       @ ARM64ClosureReferenceCounts.generateClosureRefCountIncHelper ctx
       @ ARM64ClosureReferenceCounts.generateClosureRefCountDecHelper
-          ARM64ReleaseSelection.listDecHelperForReleasePlan dictHelper
-          ctx
+          ARM64ReleaseSelection.listDecHelperForReleasePlan dictHelper ctx
       @ ARM64ClosureReferenceCounts.generateStreamRefCountDecHelper ctx
       @ ARM64ListReferenceCounts.generateNeededListRefCountDecHelpers ctx
           (StringOrder.Set.singleton
@@ -1363,8 +1361,7 @@ let rcEmissionChecks () =
           false false None false false None false false false ctx
       @ ARM64ClosureReferenceCounts.generateClosureRefCountIncHelper ctx
       @ ARM64ClosureReferenceCounts.generateClosureRefCountDecHelper
-          ARM64ReleaseSelection.listDecHelperForReleasePlan dictHelper
-          ctx
+          ARM64ReleaseSelection.listDecHelperForReleasePlan dictHelper ctx
       @ ARM64ClosureReferenceCounts.generateStreamRefCountDecHelper ctx
       @ ARM64ListReferenceCounts.generateListRefCountIncHelper ()
       @ ARM64ListReferenceCounts.generateNeededListRefCountDecHelpers ctx
