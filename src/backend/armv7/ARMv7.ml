@@ -24,12 +24,9 @@ type item =
   | Branch of cond * bool * string
   | Address of int * target * part
 
-let itemSize = function
-  | Word _ | Branch _ -> 4
-  | Label _ -> 0
-  | Address _ -> 8
-
+let itemSize = function Word _ | Branch _ -> 4 | Label _ -> 0 | Address _ -> 8
 let mask32 value = value land 0xFFFFFFFF
+
 let rotl32 value amount =
   if amount = 0 then mask32 value
   else mask32 ((value lsl amount) lor (mask32 value lsr (32 - amount)))
@@ -69,7 +66,6 @@ let opMvn = 15
 let lsl_ = 0
 let lsr_ = 1
 let asr_ = 2
-
 let setsFlags op = op = opTst || op = opCmp || op = opCmn
 
 let dpImm ?(c = al) ?(s = false) op rd rn value =
@@ -80,7 +76,8 @@ let dpImm ?(c = al) ?(s = false) op rd rn value =
         lor (if s || setsFlags op then 1 lsl 20 else 0)
         lor (rn lsl 16) lor (rd lsl 12) lor encoded)
   | None ->
-      Crash.crash (Printf.sprintf "ARMv7: immediate 0x%X is not encodable" value)
+      Crash.crash
+        (Printf.sprintf "ARMv7: immediate 0x%X is not encodable" value)
 
 let dpReg ?(c = al) ?(s = false) ?(shift = lsl_) ?(amount = 0) op rd rn rm =
   Word
@@ -213,15 +210,25 @@ let vsqrt dd dm = vfp2 0xEEB10BC0 dd dm
 let vmovD dd dm = vfp2 0xEEB00B40 dd dm
 let vcmp dd dm = vfp2 0xEEB40B40 dd dm
 let vmrsApsr = Word 0xEEF1FA10
-let vmovToD dm rt rt2 = Word (0xEC400B10 lor (rt2 lsl 16) lor (rt lsl 12) lor dField dm 0 5)
-let vmovFromD rt rt2 dm = Word (0xEC500B10 lor (rt2 lsl 16) lor (rt lsl 12) lor dField dm 0 5)
+
+let vmovToD dm rt rt2 =
+  Word (0xEC400B10 lor (rt2 lsl 16) lor (rt lsl 12) lor dField dm 0 5)
+
+let vmovFromD rt rt2 dm =
+  Word (0xEC500B10 lor (rt2 lsl 16) lor (rt lsl 12) lor dField dm 0 5)
+
 let vcnt8 dd dm = vfp2 0xF3B00500 dd dm
 let vpaddlU size dd dm = vfp2 (0xF3B00280 lor (size lsl 18)) dd dm
 
 (* Single-precision register s: Vx = s lsr 1, low bit separate. *)
-let vmovToS s rt = Word (0xEE000A10 lor ((s lsr 1) lsl 16) lor (rt lsl 12) lor ((s land 1) lsl 7))
-let vcvtF64S32 dd s = Word (0xEEB80BC0 lor dField dd 12 22 lor ((s lsr 1)) lor ((s land 1) lsl 5))
-let vcvtF64U32 dd s = Word (0xEEB80B40 lor dField dd 12 22 lor ((s lsr 1)) lor ((s land 1) lsl 5))
+let vmovToS s rt =
+  Word (0xEE000A10 lor ((s lsr 1) lsl 16) lor (rt lsl 12) lor ((s land 1) lsl 7))
+
+let vcvtF64S32 dd s =
+  Word (0xEEB80BC0 lor dField dd 12 22 lor (s lsr 1) lor ((s land 1) lsl 5))
+
+let vcvtF64U32 dd s =
+  Word (0xEEB80B40 lor dField dd 12 22 lor (s lsr 1) lor ((s land 1) lsl 5))
 
 let vmem ~load dd rn offset =
   if offset < -1020 || offset > 1020 || offset land 3 <> 0 then
@@ -257,7 +264,9 @@ let assemble base dataAddress bssAddress items =
     | Bss offset -> Ok (bssAddress (base + size) offset)
   in
   let bytes = Bytes.create size in
-  let put offset word = Bytes.set_int32_le bytes offset (Int32.of_int (mask32 word)) in
+  let put offset word =
+    Bytes.set_int32_le bytes offset (Int32.of_int (mask32 word))
+  in
   let rec emit offset = function
     | [] -> Ok (bytes, base + size, labels)
     | Label _ :: rest -> emit offset rest

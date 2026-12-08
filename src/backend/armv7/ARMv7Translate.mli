@@ -12,7 +12,9 @@ val stackFaultLabel : string
 val shiftLeft : int -> int -> int -> int -> ARMv7.item list
 val shiftRight : arithmetic:bool -> int -> int -> int -> int -> ARMv7.item list
 val branchTarget : int -> string
-val compareAndBranch : Symbolic.instr -> Symbolic.condition -> string -> ARMv7.item list
+
+val compareAndBranch :
+  Symbolic.instr -> Symbolic.condition -> string -> ARMv7.item list
 
 val translate :
   data:(Symbolic.dataRef -> ARMv7.target) ->

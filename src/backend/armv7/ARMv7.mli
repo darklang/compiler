@@ -41,7 +41,15 @@ val asr_ : int
 val dpImm : ?c:cond -> ?s:bool -> int -> int -> int -> int -> item
 
 val dpReg :
-  ?c:cond -> ?s:bool -> ?shift:int -> ?amount:int -> int -> int -> int -> int -> item
+  ?c:cond ->
+  ?s:bool ->
+  ?shift:int ->
+  ?amount:int ->
+  int ->
+  int ->
+  int ->
+  int ->
+  item
 
 val dpRegShiftReg :
   ?c:cond -> ?s:bool -> int -> int -> int -> int -> int -> int -> item

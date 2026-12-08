@@ -161,11 +161,15 @@ let mul64 = [ A.umull 4 5 0 2; A.mla 5 0 3 5; A.mla 5 1 2 5 ]
    and the remaining small offset to use. *)
 let address base offset limit =
   if offset >= -limit && offset <= limit then
-    if base = S.SP then ([], spReg, offset) else (loadLow SpMode base 4, 4, offset)
+    if base = S.SP then ([], spReg, offset)
+    else (loadLow SpMode base 4, 4, offset)
   else (loadLow SpMode base 4 @ A.addConst 4 4 offset scratch, 4, 0)
 
-let load64From rd offset lo = [ A.ldr lo rd offset; A.ldr (lo + 1) rd (offset + 4) ]
-let store64To rd offset lo = [ A.str lo rd offset; A.str (lo + 1) rd (offset + 4) ]
+let load64From rd offset lo =
+  [ A.ldr lo rd offset; A.ldr (lo + 1) rd (offset + 4) ]
+
+let store64To rd offset lo =
+  [ A.str lo rd offset; A.str (lo + 1) rd (offset + 4) ]
 
 let andWord rd value =
   let value = value land 0xFFFFFFFF in
@@ -175,7 +179,6 @@ let andWord rd value =
   else if A.isImmediate (lnot value land 0xFFFFFFFF) then
     [ A.dpImm A.opBic rd rd (lnot value land 0xFFFFFFFF) ]
   else A.loadConst scratch value @ [ A.dpReg A.opAnd rd rd scratch ]
-
 
 (* Linux arm64 syscall numbers and their 32-bit ARM EABI equivalents. *)
 let eabiSyscall = function
@@ -404,7 +407,8 @@ let branchTarget index = "__armv7_w" ^ string_of_int index
 let compareAndBranch compare c label =
   let operands =
     match compare with
-    | S.CMP_imm (n, imm) -> load SpMode n 0 @ A.loadConst 2 imm @ [ A.movImm 3 0 ]
+    | S.CMP_imm (n, imm) ->
+        load SpMode n 0 @ A.loadConst 2 imm @ [ A.movImm 3 0 ]
     | S.CMP_reg (n, m) -> load ZeroMode n 0 @ load ZeroMode m 2
     | _ -> Crash.crash "ARMv7: compareAndBranch needs a compare"
   in
@@ -451,8 +455,9 @@ let translate ~data ~word ~x8 instr =
   in
   let target offset = branchTarget (word + offset) in
   let binary loadOps compute dest =
-    load ZeroMode (fst loadOps) 0 @ load ZeroMode (snd loadOps) 2 @ compute
-    @ store ZeroMode dest 0
+    load ZeroMode (fst loadOps) 0
+    @ load ZeroMode (snd loadOps) 2
+    @ compute @ store ZeroMode dest 0
   in
   let perWord op dest n m =
     binary (n, m) [ A.dpReg op 0 0 2; A.dpReg op 1 1 3 ] dest
@@ -460,7 +465,9 @@ let translate ~data ~word ~x8 instr =
   match instr with
   | S.Label name -> Ok [ A.Label name ]
   | S.MOVZ (d, imm, sh) ->
-      Ok (loadConst64 0 (Int64.shift_left (Int64.of_int imm) sh) @ store ZeroMode d 0)
+      Ok
+        (loadConst64 0 (Int64.shift_left (Int64.of_int imm) sh)
+        @ store ZeroMode d 0)
   | S.MOVN (d, imm, sh) ->
       Ok
         (loadConst64 0 (Int64.lognot (Int64.shift_left (Int64.of_int imm) sh))
@@ -487,14 +494,14 @@ let translate ~data ~word ~x8 instr =
   | S.SUB_imm (d, n, imm) | S.SUB_imm12 (d, n, imm) ->
       let imm = match instr with S.SUB_imm12 _ -> imm lsl 12 | _ -> imm in
       Ok
-        (load SpMode n 0
-        @ A.loadConst 2 imm
+        (load SpMode n 0 @ A.loadConst 2 imm
         @ [ A.dpReg ~s:true A.opSub 0 0 2; A.dpImm A.opSbc 1 1 0 ]
         @ store SpMode d 0)
   | S.SUBS_imm (d, n, imm) ->
       Ok
-        (load SpMode n 0 @ A.loadConst 2 imm @ [ A.movImm 3 0 ] @ compare64
-        @ sub64 @ store ZeroMode d 0)
+        (load SpMode n 0 @ A.loadConst 2 imm
+        @ [ A.movImm 3 0 ]
+        @ compare64 @ sub64 @ store ZeroMode d 0)
   | S.CMP_imm (n, imm) ->
       Ok (load SpMode n 0 @ A.loadConst 2 imm @ [ A.movImm 3 0 ] @ compare64)
   | S.CMP_reg (n, m) -> Ok (load ZeroMode n 0 @ load ZeroMode m 2 @ compare64)
@@ -505,9 +512,13 @@ let translate ~data ~word ~x8 instr =
   | S.SUB_shifted (d, n, m, sh) ->
       Ok (binary (n, m) (shiftLeftConst 2 sh @ sub64) d)
   | S.ADD_extended (d, n, m, ext) ->
-      Ok (load SpMode n 0 @ load ZeroMode m 2 @ extend ext 2 @ add64 @ store SpMode d 0)
+      Ok
+        (load SpMode n 0 @ load ZeroMode m 2 @ extend ext 2 @ add64
+       @ store SpMode d 0)
   | S.SUB_extended (d, n, m, ext) ->
-      Ok (load SpMode n 0 @ load ZeroMode m 2 @ extend ext 2 @ sub64 @ store SpMode d 0)
+      Ok
+        (load SpMode n 0 @ load ZeroMode m 2 @ extend ext 2 @ sub64
+       @ store SpMode d 0)
   | S.MUL (d, n, m) ->
       Ok (load ZeroMode n 0 @ load ZeroMode m 2 @ mul64 @ store ZeroMode d 4)
   | S.MADD (d, n, m, a) ->
@@ -520,13 +531,16 @@ let translate ~data ~word ~x8 instr =
         (load ZeroMode n 0 @ load ZeroMode m 2 @ mul64 @ load ZeroMode a 0
         @ [ A.dpReg ~s:true A.opSub 0 0 4; A.dpReg A.opSbc 1 1 5 ]
         @ store ZeroMode d 0)
-  | S.SDIV (d, n, m) ->
-      Ok (binary (n, m) [ A.bl sdivLabel ] d)
-  | S.UDIV (d, n, m) ->
-      Ok (binary (n, m) [ A.bl udivLabel ] d)
+  | S.SDIV (d, n, m) -> Ok (binary (n, m) [ A.bl sdivLabel ] d)
+  | S.UDIV (d, n, m) -> Ok (binary (n, m) [ A.bl udivLabel ] d)
   | S.CSET (d, c) ->
       Ok
-        ([ restoreFlags; A.movImm 0 0; A.movImm ~c:(condCode c) 0 1; A.movImm 1 0 ]
+        ([
+           restoreFlags;
+           A.movImm 0 0;
+           A.movImm ~c:(condCode c) 0 1;
+           A.movImm 1 0;
+         ]
         @ store ZeroMode d 0)
   | S.CSEL (d, t, f, c) ->
       let other = condCode c lxor 1 in
@@ -559,9 +573,15 @@ let translate ~data ~word ~x8 instr =
   | S.LSL_imm (d, n, k) ->
       Ok (load ZeroMode n 0 @ shiftLeftConst 0 k @ store ZeroMode d 0)
   | S.LSR_imm (d, n, k) ->
-      Ok (load ZeroMode n 0 @ shiftRightConst ~arithmetic:false 0 k @ store ZeroMode d 0)
+      Ok
+        (load ZeroMode n 0
+        @ shiftRightConst ~arithmetic:false 0 k
+        @ store ZeroMode d 0)
   | S.ASR_imm (d, n, k) ->
-      Ok (load ZeroMode n 0 @ shiftRightConst ~arithmetic:true 0 k @ store ZeroMode d 0)
+      Ok
+        (load ZeroMode n 0
+        @ shiftRightConst ~arithmetic:true 0 k
+        @ store ZeroMode d 0)
   | S.MVN (d, m) ->
       Ok
         (load ZeroMode m 0
@@ -575,12 +595,18 @@ let translate ~data ~word ~x8 instr =
   | S.MOV_reg (d, s) ->
       if s = S.SP then Ok (load SpMode s 0 @ store SpMode d 0)
       else Ok (load ZeroMode s 0 @ store ZeroMode d 0)
-  | S.SXTB (d, n) -> Ok (load ZeroMode n 0 @ extend ARM64.ExtendSXTB 0 @ store ZeroMode d 0)
-  | S.SXTH (d, n) -> Ok (load ZeroMode n 0 @ extend ARM64.ExtendSXTH 0 @ store ZeroMode d 0)
-  | S.SXTW (d, n) -> Ok (load ZeroMode n 0 @ extend ARM64.ExtendSXTW 0 @ store ZeroMode d 0)
-  | S.UXTB (d, n) -> Ok (load ZeroMode n 0 @ extend ARM64.ExtendUXTB 0 @ store ZeroMode d 0)
-  | S.UXTH (d, n) -> Ok (load ZeroMode n 0 @ extend ARM64.ExtendUXTH 0 @ store ZeroMode d 0)
-  | S.UXTW (d, n) -> Ok (load ZeroMode n 0 @ extend ARM64.ExtendUXTW 0 @ store ZeroMode d 0)
+  | S.SXTB (d, n) ->
+      Ok (load ZeroMode n 0 @ extend ARM64.ExtendSXTB 0 @ store ZeroMode d 0)
+  | S.SXTH (d, n) ->
+      Ok (load ZeroMode n 0 @ extend ARM64.ExtendSXTH 0 @ store ZeroMode d 0)
+  | S.SXTW (d, n) ->
+      Ok (load ZeroMode n 0 @ extend ARM64.ExtendSXTW 0 @ store ZeroMode d 0)
+  | S.UXTB (d, n) ->
+      Ok (load ZeroMode n 0 @ extend ARM64.ExtendUXTB 0 @ store ZeroMode d 0)
+  | S.UXTH (d, n) ->
+      Ok (load ZeroMode n 0 @ extend ARM64.ExtendUXTH 0 @ store ZeroMode d 0)
+  | S.UXTW (d, n) ->
+      Ok (load ZeroMode n 0 @ extend ARM64.ExtendUXTW 0 @ store ZeroMode d 0)
   | S.STRB (src, base, offset) ->
       let addr, b, offset = address base offset 4095 in
       Ok (addr @ loadLow ZeroMode src 0 @ [ A.strb 0 b offset ])
@@ -608,21 +634,20 @@ let translate ~data ~word ~x8 instr =
   | S.LDP (r1, r2, base, offset) ->
       let addr, b, offset = address base offset 4083 in
       Ok
-        (addr @ load64From b offset 0 @ load64From b (offset + 8) 2
+        (addr @ load64From b offset 0
+        @ load64From b (offset + 8) 2
         @ store ZeroMode r1 0 @ store ZeroMode r2 2)
   | S.STP_pre (r1, r2, base, offset) ->
       Ok
         (loadLow SpMode base 4
         @ A.addConst 4 4 offset scratch
         @ load ZeroMode r1 0 @ load ZeroMode r2 2 @ store64To 4 0 0
-        @ store64To 4 8 2
-        @ storeLow base 4)
+        @ store64To 4 8 2 @ storeLow base 4)
   | S.LDP_post (r1, r2, base, offset) ->
       Ok
         (loadLow SpMode base 4 @ load64From 4 0 0 @ load64From 4 8 2
         @ A.addConst 4 4 offset scratch
-        @ storeLow base 4
-        @ store ZeroMode r1 0 @ store ZeroMode r2 2)
+        @ storeLow base 4 @ store ZeroMode r1 0 @ store ZeroMode r2 2)
   | S.LDR_fp (d, base, offset) ->
       let addr, b, offset = address base offset 1020 in
       if offset land 3 <> 0 then Error "ARMv7: unaligned VFP offset"
@@ -643,14 +668,18 @@ let translate ~data ~word ~x8 instr =
   | S.B_label name -> Ok [ A.b name ]
   | S.B offset -> Ok [ A.b (target offset) ]
   | S.B_cond_label (c, name) -> Ok [ restoreFlags; A.b ~c:(condCode c) name ]
-  | S.B_cond (c, offset) -> Ok [ restoreFlags; A.b ~c:(condCode c) (target offset) ]
+  | S.B_cond (c, offset) ->
+      Ok [ restoreFlags; A.b ~c:(condCode c) (target offset) ]
   | S.CBZ (reg, name) -> Ok (testZero reg @ [ A.b ~c:A.eq name ])
   | S.CBNZ (reg, name) -> Ok (testZero reg @ [ A.b ~c:A.ne name ])
-  | S.CBZ_offset (reg, offset) -> Ok (testZero reg @ [ A.b ~c:A.eq (target offset) ])
+  | S.CBZ_offset (reg, offset) ->
+      Ok (testZero reg @ [ A.b ~c:A.eq (target offset) ])
   | S.CBNZ_offset (reg, offset) ->
       Ok (testZero reg @ [ A.b ~c:A.ne (target offset) ])
-  | S.TBZ (reg, bit, offset) -> Ok (testBit reg bit @ [ A.b ~c:A.eq (target offset) ])
-  | S.TBNZ (reg, bit, offset) -> Ok (testBit reg bit @ [ A.b ~c:A.ne (target offset) ])
+  | S.TBZ (reg, bit, offset) ->
+      Ok (testBit reg bit @ [ A.b ~c:A.eq (target offset) ])
+  | S.TBNZ (reg, bit, offset) ->
+      Ok (testBit reg bit @ [ A.b ~c:A.ne (target offset) ])
   | S.TBZ_label (reg, bit, name) -> Ok (testBit reg bit @ [ A.b ~c:A.eq name ])
   | S.TBNZ_label (reg, bit, name) -> Ok (testBit reg bit @ [ A.b ~c:A.ne name ])
   | S.SVC _ -> (
@@ -659,8 +688,14 @@ let translate ~data ~word ~x8 instr =
       | None -> Error "ARMv7: a syscall whose number is not a constant")
   | S.MRS_CNTVCT d -> Ok ([ A.bl clockLabel ] @ store ZeroMode d 0)
   | S.MRS_CNTFRQ d -> Ok (loadConst64 0 1_000_000_000L @ store ZeroMode d 0)
-  | S.ADRP (d, label) -> Ok ([ A.Address (0, dataLabel label, A.Page); A.movImm 1 0 ] @ store ZeroMode d 0)
-  | S.ADR (d, label) -> Ok ([ A.Address (0, dataLabel label, A.Full); A.movImm 1 0 ] @ store ZeroMode d 0)
+  | S.ADRP (d, label) ->
+      Ok
+        ([ A.Address (0, dataLabel label, A.Page); A.movImm 1 0 ]
+        @ store ZeroMode d 0)
+  | S.ADR (d, label) ->
+      Ok
+        ([ A.Address (0, dataLabel label, A.Full); A.movImm 1 0 ]
+        @ store ZeroMode d 0)
   | S.ADD_label (d, n, label) ->
       Ok
         (load SpMode n 0
@@ -676,12 +711,15 @@ let translate ~data ~word ~x8 instr =
       if d <> n && d <> m then
         Ok ((if d = a then [] else [ A.vmovD d a ]) @ [ A.vfma d n m ])
       else
-        let t = List.find (fun r -> r <> n && r <> m && r <> a) [ 0; 1; 2; 3 ] in
+        let t =
+          List.find (fun r -> r <> n && r <> m && r <> a) [ 0; 1; 2; 3 ]
+        in
         Ok [ A.vpushD t; A.vmovD t a; A.vfma t n m; A.vmovD d t; A.vpopD t ]
   | S.FNEG (d, n) -> Ok [ A.vneg (dreg d) (dreg n) ]
   | S.FABS (d, n) -> Ok [ A.vabs (dreg d) (dreg n) ]
   | S.FSQRT (d, n) -> Ok [ A.vsqrt (dreg d) (dreg n) ]
-  | S.FCMP (n, m) -> Ok [ A.vcmp (dreg n) (dreg m); A.vmrsApsr; A.mrsApsr flags ]
+  | S.FCMP (n, m) ->
+      Ok [ A.vcmp (dreg n) (dreg m); A.vmrsApsr; A.mrsApsr flags ]
   | S.FMOV_reg (d, n) -> Ok [ A.vmovD (dreg d) (dreg n) ]
   | S.FMOV_imm (d, value) ->
       Ok (loadConst64 0 (Int64.bits_of_float value) @ [ A.vmovToD (dreg d) 0 1 ])
@@ -691,12 +729,17 @@ let translate ~data ~word ~x8 instr =
   | S.SCVTF (d, n) ->
       Ok (load ZeroMode n 0 @ [ A.bl intToFloatLabel; A.vmovToD (dreg d) 0 1 ])
   | S.FCVTZS (d, n) ->
-      Ok ([ A.vmovFromD 0 1 (dreg n); A.bl floatToIntLabel ] @ store ZeroMode d 0)
+      Ok
+        ([ A.vmovFromD 0 1 (dreg n); A.bl floatToIntLabel ] @ store ZeroMode d 0)
   | S.CNT_8B (d, n) -> Ok [ A.vcnt8 (dreg d) (dreg n) ]
   | S.ADDV_8B (d, n) ->
-      Ok [ A.vpaddlU 0 (dreg d) (dreg n); A.vpaddlU 1 (dreg d) (dreg d); A.vpaddlU 2 (dreg d) (dreg d) ]
+      Ok
+        [
+          A.vpaddlU 0 (dreg d) (dreg n);
+          A.vpaddlU 1 (dreg d) (dreg d);
+          A.vpaddlU 2 (dreg d) (dreg d);
+        ]
   | S.UMOV_byte (d, n) ->
       Ok
         ([ A.vmovFromD 0 1 (dreg n); A.uxtb 0 0; A.movImm 1 0 ]
         @ store ZeroMode d 0)
-

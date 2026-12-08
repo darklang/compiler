@@ -78,7 +78,8 @@ let udivHelper =
       A.bx 14;
     ]
 
-let negate lo = [ A.dpImm ~s:true A.opRsb lo lo 0; A.dpImm A.opRsc (lo + 1) (lo + 1) 0 ]
+let negate lo =
+  [ A.dpImm ~s:true A.opRsb lo lo 0; A.dpImm A.opRsc (lo + 1) (lo + 1) 0 ]
 
 let sdivHelper =
   let l name = "__armv7_sdiv64_" ^ name in
@@ -128,9 +129,13 @@ let clockHelper =
    under the default action. *)
 let stackFaultHelper =
   let message = ProcessStack.overflowMessage in
-  let padded = message ^ String.make (3 - ((String.length message + 3) mod 4)) '\000' in
+  let padded =
+    message ^ String.make (3 - ((String.length message + 3) mod 4)) '\000'
+  in
   let words =
-    List.init (String.length padded / 4) (fun i ->
+    List.init
+      (String.length padded / 4)
+      (fun i ->
         A.Word
           (List.fold_left
              (fun word b -> (word lsl 8) lor Char.code padded.[(4 * i) + b])
@@ -215,9 +220,7 @@ let floatToIntHelper =
   @ [ A.b (l "sign"); A.Label (l "right"); A.dpImm A.opRsb 3 3 0 ]
   @ T.shiftRight ~arithmetic:false 4 5 3 6
   @ [
-      A.Label (l "sign");
-      A.dpImm A.opTst 0 1 0x80000000;
-      A.b ~c:A.eq (l "done");
+      A.Label (l "sign"); A.dpImm A.opTst 0 1 0x80000000; A.b ~c:A.eq (l "done");
     ]
   @ negate 4
   @ [
@@ -286,11 +289,14 @@ let startup =
 let isWordInstr = function S.Label _ -> false | _ -> true
 
 let offsetBranch = function
-  | S.B offset | S.B_cond (_, offset) | S.CBZ_offset (_, offset)
-  | S.CBNZ_offset (_, offset) | S.TBZ (_, _, offset) | S.TBNZ (_, _, offset) ->
+  | S.B offset
+  | S.B_cond (_, offset)
+  | S.CBZ_offset (_, offset)
+  | S.CBNZ_offset (_, offset)
+  | S.TBZ (_, _, offset)
+  | S.TBNZ (_, _, offset) ->
       Some offset
   | _ -> None
-
 
 (* A register-file access [ldrd/strd rt, [r11, #offset]]: (load, rt, offset). *)
 let registerFileAccess word =
@@ -307,7 +313,8 @@ let forwardStores items =
   let rec go acc = function
     | (A.Word stored as store) :: A.Word loaded :: rest -> (
         match (registerFileAccess stored, registerFileAccess loaded) with
-        | Some (false, from, slot), Some (true, into, slot') when slot = slot' ->
+        | Some (false, from, slot), Some (true, into, slot') when slot = slot'
+          ->
             let moves =
               if from = into then []
               else [ A.movReg into from; A.movReg (into + 1) (from + 1) ]
@@ -353,14 +360,18 @@ let translateProgram data instructions =
           in
           scan labels words word rest
       | instr :: rest ->
-          let words = if usesFlags instr then IntSet.add word words else words in
+          let words =
+            if usesFlags instr then IntSet.add word words else words
+          in
           scan labels words (word + 1) rest
     in
     scan StringSet.empty IntSet.empty 0 instructions
   in
   let fusible word branch rest =
     (not (IntSet.mem (word + 1) targets))
-    && (match nextInstr rest with Some next -> not (usesFlags next) | None -> true)
+    && (match nextInstr rest with
+      | Some next -> not (usesFlags next)
+      | None -> true)
     &&
     match branch with
     | S.B_cond_label (_, label) -> not (StringSet.mem label flagLabels)
@@ -382,7 +393,9 @@ let translateProgram data instructions =
           | S.B_cond (_, offset) -> T.branchTarget (word + 1 + offset)
           | _ -> Crash.crash "ARMv7: fused branch"
         in
-        go (word + 2) None ((labelAt word @ T.compareAndBranch compare c label) :: acc) rest
+        go (word + 2) None
+          ((labelAt word @ T.compareAndBranch compare c label) :: acc)
+          rest
     | instr :: rest -> (
         let label = if isWordInstr instr then labelAt word else [] in
         match T.translate ~data ~word ~x8 instr with
@@ -401,8 +414,9 @@ let translateProgram data instructions =
   go 0 None [] instructions
 
 let le16 buffer value = Buffer.add_uint16_le buffer value
-let le32 buffer value = Buffer.add_int32_le buffer (Int32.of_int (value land 0xFFFFFFFF))
 
+let le32 buffer value =
+  Buffer.add_int32_le buffer (Int32.of_int (value land 0xFFFFFFFF))
 
 (* Unloaded .text/.symtab/.strtab/.shstrtab section headers naming every
    code label, so objdump, gdb and perf can name addresses. Offsets are
@@ -438,7 +452,8 @@ let symbolSections labels codeEnd =
   Buffer.add_buffer body symtab;
   Buffer.add_buffer body strtab;
   Buffer.add_string body shstrtab;
-  Buffer.add_string body (String.make (headersOffset - Buffer.length body) '\000');
+  Buffer.add_string body
+    (String.make (headersOffset - Buffer.length body) '\000');
   let header name kind flags address offset size link info entsize =
     List.iter (le32 body)
       [ name; kind; flags; address; offset; size; link; info; 4; entsize ]
@@ -462,11 +477,16 @@ let relocateSections block position =
 
 let emitBinary instructions =
   let stringPool, floatPool = ARM64_Resolve.collectPools instructions in
-  let floatData = Backend_Arm64_Binary_Generation_ELF.createFloatData floatPool in
-  let stringData = Backend_Arm64_Binary_Generation_ELF.createStringData stringPool in
+  let floatData =
+    Backend_Arm64_Binary_Generation_ELF.createFloatData floatPool
+  in
+  let stringData =
+    Backend_Arm64_Binary_Generation_ELF.createStringData stringPool
+  in
   let stringOffsets =
     Array.fold_left
-      (fun (offsets, offset) (_, len) -> (offset :: offsets, offset + 16 + align len 8))
+      (fun (offsets, offset) (_, len) ->
+        (offset :: offsets, offset + 16 + align len 8))
       ([], 0) stringPool.LiteralPool.strings
     |> fst |> List.rev |> Array.of_list
   in
@@ -474,13 +494,16 @@ let emitBinary instructions =
   let data = function
     | S.FloatLiteral value -> (
         match
-          LiteralPool.FloatBitsMap.find_opt (Int64.bits_of_float value)
+          LiteralPool.FloatBitsMap.find_opt
+            (Int64.bits_of_float value)
             floatPool.LiteralPool.floatBitsToId
         with
         | Some id -> A.Data (8 * id)
         | None -> Crash.crash "ARMv7: float literal missing from pool")
     | S.StringLiteral value -> (
-        match StringOrder.Map.find_opt value stringPool.LiteralPool.stringToId with
+        match
+          StringOrder.Map.find_opt value stringPool.LiteralPool.stringToId
+        with
         | Some id -> A.Data (floatBytes + stringOffsets.(id))
         | None -> Crash.crash "ARMv7: string literal missing from pool")
     | S.Named _ -> A.Bss leakCounterOffset
@@ -509,7 +532,9 @@ let emitBinary instructions =
           let fileSize = fileEnd codeEnd - baseAddress in
           let symbols = symbolSections labels codeEnd in
           let sectionsOffset = align fileSize 4 in
-          let buffer = Buffer.create (sectionsOffset + Bytes.length symbols.body) in
+          let buffer =
+            Buffer.create (sectionsOffset + Bytes.length symbols.body)
+          in
           Buffer.add_string buffer "\127ELF\001\001\001";
           Buffer.add_string buffer (String.make 9 '\000');
           le16 buffer 2 (* ET_EXEC *);
@@ -527,7 +552,16 @@ let emitBinary instructions =
           le16 buffer 4;
           let segment kind offset address fileBytes memBytes flags =
             List.iter (le32 buffer)
-              [ kind; offset; address; address; fileBytes; memBytes; flags; 0x1000 ]
+              [
+                kind;
+                offset;
+                address;
+                address;
+                fileBytes;
+                memBytes;
+                flags;
+                0x1000;
+              ]
           in
           segment 1 0 baseAddress fileSize fileSize 5;
           segment 1 0 (bssStart codeEnd) 0 bssBytes 6;
@@ -536,6 +570,7 @@ let emitBinary instructions =
             (String.make (dataStart codeEnd - codeEnd) '\000');
           Buffer.add_bytes buffer floatData;
           Buffer.add_bytes buffer stringData;
-          Buffer.add_string buffer (String.make (sectionsOffset - fileSize) '\000');
+          Buffer.add_string buffer
+            (String.make (sectionsOffset - fileSize) '\000');
           Buffer.add_bytes buffer (relocateSections symbols sectionsOffset);
           Ok (Buffer.to_bytes buffer))
