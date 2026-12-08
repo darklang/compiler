@@ -23,7 +23,7 @@ let startLabel = "__armv7_start"
 let arm64EntryLabel = "__armv7_arm64_entry"
 
 (* Unsigned 64-bit division (r0:r1) / (r2:r3) -> r0:r1; zero divisors
-   give zero as on ARM64. Preserves r10 and r11. *)
+   give zero as on ARM64. Preserves r9-r11. *)
 let udivHelper =
   let l name = "__armv7_udiv64_" ^ name in
   [
@@ -40,7 +40,7 @@ let udivHelper =
     A.movImm 1 0;
     A.bx 14;
     A.Label (l "slow");
-    A.push [ 14 ];
+    A.push [ T.spReg; 14 ];
     A.movImm 4 0;
     A.movImm 5 0;
     A.movImm 6 0;
@@ -65,7 +65,7 @@ let udivHelper =
     A.b ~c:A.ne (l "loop");
     A.movReg 0 4;
     A.movReg 1 5;
-    A.pop [ 15 ];
+    A.pop [ T.spReg; 15 ];
   ]
 
 let negate lo = [ A.dpImm ~s:true A.opRsb lo lo 0; A.dpImm A.opRsc (lo + 1) (lo + 1) 0 ]
@@ -222,8 +222,7 @@ let startup =
     A.dpImm A.opAdd 6 6 1;
     A.dpReg A.opCmp 0 6 4;
     A.b ~c:A.lt (l "copy");
-    A.str 5 T.rf (T.slot S.SP);
-    A.str 9 T.rf (T.slot S.SP + 4);
+    A.movReg T.spReg 5;
     A.dpImm A.opSub 13 5 0x10000;
     A.b arm64EntryLabel;
   ]
@@ -235,6 +234,34 @@ let offsetBranch = function
   | S.CBNZ_offset (_, offset) | S.TBZ (_, _, offset) | S.TBNZ (_, _, offset) ->
       Some offset
   | _ -> None
+
+
+(* A register-file access [ldrd/strd rt, [r11, #offset]]: (load, rt, offset). *)
+let registerFileAccess word =
+  if word land 0xFF7F0000 = 0xE14B0000 && word land 0xD0 = 0xD0 then
+    Some
+      ( word land 0x20 = 0,
+        (word lsr 12) land 0xF,
+        (((word lsr 8) land 0xF) lsl 4) lor (word land 0xF) )
+  else None
+
+(* A value stored to a register slot and reloaded by the next instruction
+   is still in the registers that stored it. *)
+let forwardStores items =
+  let rec go acc = function
+    | (A.Word stored as store) :: A.Word loaded :: rest -> (
+        match (registerFileAccess stored, registerFileAccess loaded) with
+        | Some (false, from, slot), Some (true, into, slot') when slot = slot' ->
+            let moves =
+              if from = into then []
+              else [ A.movReg into from; A.movReg (into + 1) (from + 1) ]
+            in
+            go (List.rev_append moves (store :: acc)) rest
+        | _ -> go (store :: acc) (A.Word loaded :: rest))
+    | item :: rest -> go (item :: acc) rest
+    | [] -> List.rev acc
+  in
+  go [] items
 
 let translateProgram data instructions =
   let targets, _ =
@@ -253,7 +280,7 @@ let translateProgram data instructions =
         let tail =
           if IntSet.mem word targets then [ A.Label (T.branchTarget word) ] else []
         in
-        Ok (List.concat (List.rev (tail :: acc)))
+        Ok (forwardStores (List.concat (List.rev (tail :: acc))))
     | instr :: rest -> (
         let label =
           if isWordInstr instr && IntSet.mem word targets then

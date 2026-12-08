@@ -20,18 +20,30 @@ let scratch = 12
 type regMode = SpMode | ZeroMode
 
 let slot reg = 8 * Int32.to_int (ARM64_Encoding.encodeReg reg)
+
+(* SP always holds an address, so only its low word is kept, in r9. *)
+let spReg = 9
 let isZero mode reg = mode = ZeroMode && reg = S.SP
 let dreg freg = Int32.to_int (ARM64_Encoding.encodeFReg freg)
 
 (* Load register [reg] into the even/odd pair [lo]. *)
 let load mode reg lo =
   if isZero mode reg then [ A.movImm lo 0; A.movImm (lo + 1) 0 ]
+  else if reg = S.SP then [ A.movReg lo spReg; A.movImm (lo + 1) 0 ]
   else [ A.ldrd lo rf (slot reg) ]
 
 let loadLow mode reg rd =
-  if isZero mode reg then [ A.movImm rd 0 ] else [ A.ldr rd rf (slot reg) ]
+  if isZero mode reg then [ A.movImm rd 0 ]
+  else if reg = S.SP then [ A.movReg rd spReg ]
+  else [ A.ldr rd rf (slot reg) ]
 
-let store mode reg lo = if isZero mode reg then [] else [ A.strd lo rf (slot reg) ]
+let store mode reg lo =
+  if isZero mode reg then []
+  else if reg = S.SP then [ A.movReg spReg lo ]
+  else [ A.strd lo rf (slot reg) ]
+
+let storeLow reg rd =
+  if reg = S.SP then [ A.movReg spReg rd ] else [ A.str rd rf (slot reg) ]
 
 let condCode = function
   | S.EQ -> 0x0
@@ -146,9 +158,10 @@ let mul64 = [ A.umull 4 5 0 2; A.mla 5 0 3 5; A.mla 5 1 2 5 ]
 
 (* An address register [rd] holding base + offset; returns the instructions
    and the remaining small offset to use. *)
-let address mode base offset limit rd =
-  if offset >= -limit && offset <= limit then (loadLow mode base rd, offset)
-  else (loadLow mode base rd @ A.addConst rd rd offset scratch, 0)
+let address base offset limit =
+  if offset >= -limit && offset <= limit then
+    if base = S.SP then ([], spReg, offset) else (loadLow SpMode base 4, 4, offset)
+  else (loadLow SpMode base 4 @ A.addConst 4 4 offset scratch, 4, 0)
 
 let load64From rd offset lo = [ A.ldr lo rd offset; A.ldr (lo + 1) rd (offset + 4) ]
 let store64To rd offset lo = [ A.str lo rd offset; A.str (lo + 1) rd (offset + 4) ]
@@ -448,33 +461,33 @@ let translate ~data ~word ~x8 instr =
   | S.UXTH (d, n) -> Ok (load ZeroMode n 0 @ extend ARM64.ExtendUXTH 0 @ store ZeroMode d 0)
   | S.UXTW (d, n) -> Ok (load ZeroMode n 0 @ extend ARM64.ExtendUXTW 0 @ store ZeroMode d 0)
   | S.STRB (src, base, offset) ->
-      let addr, offset = address SpMode base offset 4095 4 in
-      Ok (addr @ loadLow ZeroMode src 0 @ [ A.strb 0 4 offset ])
+      let addr, b, offset = address base offset 4095 in
+      Ok (addr @ loadLow ZeroMode src 0 @ [ A.strb 0 b offset ])
   | S.STRB_reg (src, base) ->
       Ok (loadLow SpMode base 4 @ loadLow ZeroMode src 0 @ [ A.strb 0 4 0 ])
   | S.LDRB_imm (d, base, offset) ->
-      let addr, offset = address SpMode base offset 4095 4 in
-      Ok (addr @ [ A.ldrb 0 4 offset; A.movImm 1 0 ] @ store ZeroMode d 0)
+      let addr, b, offset = address base offset 4095 in
+      Ok (addr @ [ A.ldrb 0 b offset; A.movImm 1 0 ] @ store ZeroMode d 0)
   | S.LDRB (d, base, index) ->
       Ok
         (loadLow SpMode base 4 @ loadLow ZeroMode index 5
         @ [ A.dpReg A.opAdd 4 4 5; A.ldrb 0 4 0; A.movImm 1 0 ]
         @ store ZeroMode d 0)
   | S.STR (src, base, offset) | S.STUR (src, base, offset) ->
-      let addr, offset = address SpMode base offset 4091 4 in
-      Ok (addr @ load ZeroMode src 0 @ store64To 4 offset 0)
+      let addr, b, offset = address base offset 4091 in
+      Ok (addr @ load ZeroMode src 0 @ store64To b offset 0)
   | S.LDR (d, base, offset) | S.LDUR (d, base, offset) ->
-      let addr, offset = address SpMode base offset 4091 4 in
-      Ok (addr @ load64From 4 offset 0 @ store ZeroMode d 0)
+      let addr, b, offset = address base offset 4091 in
+      Ok (addr @ load64From b offset 0 @ store ZeroMode d 0)
   | S.STP (r1, r2, base, offset) ->
-      let addr, offset = address SpMode base offset 4083 4 in
+      let addr, b, offset = address base offset 4083 in
       Ok
-        (addr @ load ZeroMode r1 0 @ load ZeroMode r2 2 @ store64To 4 offset 0
-        @ store64To 4 (offset + 8) 2)
+        (addr @ load ZeroMode r1 0 @ load ZeroMode r2 2 @ store64To b offset 0
+        @ store64To b (offset + 8) 2)
   | S.LDP (r1, r2, base, offset) ->
-      let addr, offset = address SpMode base offset 4083 4 in
+      let addr, b, offset = address base offset 4083 in
       Ok
-        (addr @ load64From 4 offset 0 @ load64From 4 (offset + 8) 2
+        (addr @ load64From b offset 0 @ load64From b (offset + 8) 2
         @ store ZeroMode r1 0 @ store ZeroMode r2 2)
   | S.STP_pre (r1, r2, base, offset) ->
       Ok
@@ -482,26 +495,26 @@ let translate ~data ~word ~x8 instr =
         @ A.addConst 4 4 offset scratch
         @ load ZeroMode r1 0 @ load ZeroMode r2 2 @ store64To 4 0 0
         @ store64To 4 8 2
-        @ [ A.str 4 rf (slot base) ])
+        @ storeLow base 4)
   | S.LDP_post (r1, r2, base, offset) ->
       Ok
         (loadLow SpMode base 4 @ load64From 4 0 0 @ load64From 4 8 2
         @ A.addConst 4 4 offset scratch
-        @ [ A.str 4 rf (slot base) ]
+        @ storeLow base 4
         @ store ZeroMode r1 0 @ store ZeroMode r2 2)
   | S.LDR_fp (d, base, offset) ->
-      let addr, offset = address SpMode base offset 1020 4 in
+      let addr, b, offset = address base offset 1020 in
       if offset land 3 <> 0 then Error "ARMv7: unaligned VFP offset"
-      else Ok (addr @ [ A.vldr (dreg d) 4 offset ])
+      else Ok (addr @ [ A.vldr (dreg d) b offset ])
   | S.STR_fp (d, base, offset) ->
-      let addr, offset = address SpMode base offset 1020 4 in
-      Ok (addr @ [ A.vstr (dreg d) 4 offset ])
+      let addr, b, offset = address base offset 1020 in
+      Ok (addr @ [ A.vstr (dreg d) b offset ])
   | S.LDP_fp (d1, d2, base, offset) ->
-      let addr, offset = address SpMode base offset 1012 4 in
-      Ok (addr @ [ A.vldr (dreg d1) 4 offset; A.vldr (dreg d2) 4 (offset + 8) ])
+      let addr, b, offset = address base offset 1012 in
+      Ok (addr @ [ A.vldr (dreg d1) b offset; A.vldr (dreg d2) b (offset + 8) ])
   | S.STP_fp (d1, d2, base, offset) ->
-      let addr, offset = address SpMode base offset 1012 4 in
-      Ok (addr @ [ A.vstr (dreg d1) 4 offset; A.vstr (dreg d2) 4 (offset + 8) ])
+      let addr, b, offset = address base offset 1012 in
+      Ok (addr @ [ A.vstr (dreg d1) b offset; A.vstr (dreg d2) b (offset + 8) ])
   | S.BL name -> Ok (callTo [ A.b name ])
   | S.BLR reg -> Ok (loadLow ZeroMode reg 4 @ callTo [ A.bx 4 ])
   | S.BR reg -> Ok (loadLow ZeroMode reg 4 @ [ A.bx 4 ])

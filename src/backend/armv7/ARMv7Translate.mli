@@ -2,6 +2,7 @@
 val rf : int
 val flags : int
 val slot : Symbolic.reg -> int
+val spReg : int
 val udivLabel : string
 val sdivLabel : string
 val clockLabel : string
