@@ -174,10 +174,8 @@ let emitHeapStore (ctx : codeGenContext) (addr : LIR.reg) (offset : int)
       | LIR.FuncAddr funcName, _ ->
           let tempReg = Symbolic.X9 in
           Ok
-            [
-              Symbolic.ADR (tempReg, codeLabel (functionName ctx funcName));
-              Symbolic.STR (tempReg, addrReg, int16 offset);
-            ]
+            (loadCodeAddress tempReg (functionName ctx funcName)
+            @ [ Symbolic.STR (tempReg, addrReg, int16 offset) ])
       | LIR.StringSymbol value, _ ->
           let len = utf8Len value in
           let labelRef = stringDataLabel value in

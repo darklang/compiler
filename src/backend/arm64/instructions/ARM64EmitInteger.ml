@@ -41,7 +41,7 @@ let emitMov (ctx : codeGenContext) (dest : LIR.reg) (src : LIR.operand) =
       | LIR.FloatSymbol _ ->
           Error "Cannot MOV float reference - use FLoad instruction"
       | LIR.FuncAddr funcName ->
-          Ok [ Symbolic.ADR (destReg, codeLabel (functionName ctx funcName)) ])
+          Ok (loadCodeAddress destReg (functionName ctx funcName)))
 
 (*
    Store register to stack slot
@@ -428,7 +428,7 @@ let emitTailArgMoves (ctx : codeGenContext)
         Error "Virtual register in TailArgMoves - should have been allocated"
     | LIR.StackSlot offset -> loadStackSlot destARM64 offset
     | LIR.FuncAddr funcName ->
-        Ok [ Symbolic.ADR (destARM64, codeLabel (functionName ctx funcName)) ]
+        Ok (loadCodeAddress destARM64 (functionName ctx funcName))
     | LIR.StringSymbol value -> Ok (loadStringLiteralPointer destARM64 value)
     | LIR.FloatImm _ | LIR.FloatSymbol _ ->
         Error "Float in TailArgMoves not yet supported"

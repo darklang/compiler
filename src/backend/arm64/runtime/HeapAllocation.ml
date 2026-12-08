@@ -7,6 +7,13 @@ let dataLabel name = Symbolic.DataLabel (Symbolic.Named name)
 let stringDataLabel value = Symbolic.DataLabel (Symbolic.StringLiteral value)
 let floatDataLabel value = Symbolic.DataLabel (Symbolic.FloatLiteral value)
 let codeLabel name = Symbolic.CodeLabel name
+
+(* ADR reaches only +-1 MiB, and a program's code can be bigger. *)
+let loadCodeAddress dest name =
+  [
+    Symbolic.ADRP (dest, codeLabel name);
+    Symbolic.ADD_label (dest, dest, codeLabel name);
+  ]
 let runtimeInstrs = Symbolic.ofARM64List
 let utf8Len = String.length
 

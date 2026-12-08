@@ -1414,6 +1414,10 @@ let labelRefDescription = function
 *)
 let encodeSymbolicWithLabels instr currentOffset tryFindCodeLabel dataOffsets
     dataLabels =
+  let tryFindLabelOffset = function
+    | Symbolic.CodeLabel label -> tryFindCodeLabel label
+    | labelRef -> tryFindDataOffset labelRef dataOffsets dataLabels
+  in
   match instr with
   | Symbolic.CBZ (reg, label) -> (
       match tryFindCodeLabel label with
@@ -1521,7 +1525,7 @@ let encodeSymbolicWithLabels instr currentOffset tryFindCodeLabel dataOffsets
             (Printf.sprintf "BL: Label '%s' not found in labelMap" label))
   | Symbolic.Label _ -> Crash.crash "labels do not encode to machine-code words"
   | Symbolic.ADRP (dest, labelRef) -> (
-      match tryFindDataOffset labelRef dataOffsets dataLabels with
+      match tryFindLabelOffset labelRef with
       | Some targetOffset ->
           let pcPage = Stdlib.( land ) currentOffset (lnot 0xFFF) in
           let targetPage = Stdlib.( land ) targetOffset (lnot 0xFFF) in
@@ -1551,7 +1555,7 @@ let encodeSymbolicWithLabels instr currentOffset tryFindCodeLabel dataOffsets
           Crash.crash
             (Printf.sprintf "ADR: Label '%s' not found in labelMap" label))
   | Symbolic.ADD_label (dest, src, labelRef) -> (
-      match tryFindDataOffset labelRef dataOffsets dataLabels with
+      match tryFindLabelOffset labelRef with
       | Some targetOffset ->
           let pageOffset = Stdlib.( land ) targetOffset 0xFFF in
           let sf = 1l lsl 31 in

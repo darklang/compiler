@@ -90,8 +90,8 @@ let generateClosurePayloadSizeResolver (ctx : codeGenContext)
     |> List.filter (fun (_, payloadSize) -> payloadSize <> 8)
     |> List.mapi (fun index (funcName, payloadSize) ->
         let nextLabel = label (Printf.sprintf "payload_next_%d" index) in
-        [
-          Symbolic.ADR (Symbolic.X11, codeLabel funcName);
+        loadCodeAddress Symbolic.X11 funcName
+        @ [
           Symbolic.CMP_reg (Symbolic.X9, Symbolic.X11);
           Symbolic.B_cond_label (Symbolic.NE, nextLabel);
           Symbolic.MOVZ (Symbolic.X10, uint16 payloadSize, 0);
@@ -347,7 +347,6 @@ let generateClosureRefCountDecHelper
     Printf.sprintf "__dark_closure_rc_dec_%s" name
   in
   let ready = label "payload_ready" in
-  let helperRet = label "ret" in
   let skipFreelist = label "skip_freelist" in
   let capturesReleased = label "captures_released" in
   let leakDec =
@@ -690,8 +689,8 @@ let generateClosureRefCountDecHelper
                   | _ -> []))
           |> List.concat
         in
-        [
-          Symbolic.ADR (Symbolic.X11, codeLabel funcName);
+        loadCodeAddress Symbolic.X11 funcName
+        @ [
           Symbolic.CMP_reg (Symbolic.X9, Symbolic.X11);
           Symbolic.B_cond_label (Symbolic.NE, nextCase);
           Symbolic.Label releaseLabel;
@@ -700,9 +699,13 @@ let generateClosureRefCountDecHelper
         @ [ Symbolic.B_label capturesReleased; Symbolic.Label nextCase ])
     |> List.concat
   in
+  (* the capture cases can pass the 1 MiB reach of CBZ, so return early *)
+  let released = label "released" in
   [
     Symbolic.Label closureRefCountDecHelperLabel;
-    Symbolic.CBZ (Symbolic.X0, helperRet);
+    Symbolic.CBNZ (Symbolic.X0, label "live");
+    Symbolic.RET;
+    Symbolic.Label (label "live");
   ]
   @ generateClosurePayloadSizeResolver ctx label ready
   @ [
@@ -711,7 +714,9 @@ let generateClosureRefCountDecHelper
       Symbolic.LDR (Symbolic.X15, Symbolic.X12, 0);
       Symbolic.SUB_imm (Symbolic.X15, Symbolic.X15, 1);
       Symbolic.STR (Symbolic.X15, Symbolic.X12, 0);
-      Symbolic.CBNZ (Symbolic.X15, helperRet);
+      Symbolic.CBZ (Symbolic.X15, released);
+      Symbolic.RET;
+      Symbolic.Label released;
     ]
   @ releaseCaptureCases
   @ [ Symbolic.Label capturesReleased ]
@@ -730,7 +735,7 @@ let generateClosureRefCountDecHelper
       Symbolic.Label skipFreelist;
     ]
   @ leakDec
-  @ [ Symbolic.Label helperRet; Symbolic.RET ]
+  @ [ Symbolic.RET ]
 
 let generateStreamRefCountDecHelper (ctx : codeGenContext) : Symbolic.instr list
     =

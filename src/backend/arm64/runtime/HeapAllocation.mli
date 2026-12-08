@@ -2,6 +2,7 @@ val dataLabel : string -> Symbolic.labelRef
 val stringDataLabel : string -> Symbolic.labelRef
 val floatDataLabel : float -> Symbolic.labelRef
 val codeLabel : string -> Symbolic.labelRef
+val loadCodeAddress : Symbolic.reg -> string -> Symbolic.instr list
 val runtimeInstrs : ARM64.instr list -> Symbolic.instr list
 val utf8Len : string -> int
 val loadStringLiteralPointer : Symbolic.reg -> string -> Symbolic.instr list
