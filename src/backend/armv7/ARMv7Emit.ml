@@ -11,6 +11,7 @@ module S = Symbolic
 module A = ARMv7
 module T = ARMv7Translate
 module IntSet = Set.Make (Int)
+module StringSet = Set.Make (String)
 
 let baseAddress = 0x10000
 let headerSize = 52 + (2 * 32)
@@ -263,6 +264,16 @@ let forwardStores items =
   in
   go [] items
 
+let usesFlags = function
+  | S.B_cond_label _ | S.B_cond _ | S.CSEL _ | S.CSET _ -> true
+  | _ -> false
+
+(* The first instruction executed after skipping labels. *)
+let rec nextInstr = function
+  | S.Label _ :: rest -> nextInstr rest
+  | instr :: _ -> Some instr
+  | [] -> None
+
 let translateProgram data instructions =
   let targets, _ =
     List.fold_left
@@ -275,18 +286,50 @@ let translateProgram data instructions =
         (targets, if isWordInstr instr then word + 1 else word))
       (IntSet.empty, 0) instructions
   in
+  (* Labels and word indices whose first instruction reads the flags. *)
+  let flagLabels, flagWords, _ =
+    let rec scan labels words word = function
+      | [] -> (labels, words, word)
+      | S.Label name :: rest ->
+          let labels =
+            match nextInstr rest with
+            | Some next when usesFlags next -> StringSet.add name labels
+            | _ -> labels
+          in
+          scan labels words word rest
+      | instr :: rest ->
+          let words = if usesFlags instr then IntSet.add word words else words in
+          scan labels words (word + 1) rest
+    in
+    scan StringSet.empty IntSet.empty 0 instructions
+  in
+  let fusible word branch rest =
+    (not (IntSet.mem (word + 1) targets))
+    && (match nextInstr rest with Some next -> not (usesFlags next) | None -> true)
+    &&
+    match branch with
+    | S.B_cond_label (_, label) -> not (StringSet.mem label flagLabels)
+    | S.B_cond (_, offset) -> not (IntSet.mem (word + 1 + offset) flagWords)
+    | _ -> false
+  in
+  let labelAt word =
+    if IntSet.mem word targets then [ A.Label (T.branchTarget word) ] else []
+  in
   let rec go word x8 acc = function
-    | [] ->
-        let tail =
-          if IntSet.mem word targets then [ A.Label (T.branchTarget word) ] else []
-        in
-        Ok (forwardStores (List.concat (List.rev (tail :: acc))))
-    | instr :: rest -> (
+    | [] -> Ok (forwardStores (List.concat (List.rev (labelAt word :: acc))))
+    | ((S.CMP_imm _ | S.CMP_reg _) as compare)
+      :: ((S.B_cond_label (c, _) | S.B_cond (c, _)) as branch)
+      :: rest
+      when fusible word branch rest ->
         let label =
-          if isWordInstr instr && IntSet.mem word targets then
-            [ A.Label (T.branchTarget word) ]
-          else []
+          match branch with
+          | S.B_cond_label (_, label) -> label
+          | S.B_cond (_, offset) -> T.branchTarget (word + 1 + offset)
+          | _ -> Crash.crash "ARMv7: fused branch"
         in
+        go (word + 2) None ((labelAt word @ T.compareAndBranch compare c label) :: acc) rest
+    | instr :: rest -> (
+        let label = if isWordInstr instr then labelAt word else [] in
         match T.translate ~data ~word ~x8 instr with
         | Error e -> Error e
         | Ok items ->

@@ -303,6 +303,32 @@ let branchTarget index = "__armv7_w" ^ string_of_int index
 
 (* Translate one instruction; [word] is its ARM64 word index, [x8] the
    constant last moved into X8. *)
+(* A compare whose flags only feed the next branch: test the 64-bit operands
+   directly instead of saving NZCV. GT/LE/HI/LS swap the operands so the
+   SUBS/SBCS pair decides them. *)
+let compareAndBranch compare c label =
+  let operands =
+    match compare with
+    | S.CMP_imm (n, imm) -> load SpMode n 0 @ A.loadConst 2 imm @ [ A.movImm 3 0 ]
+    | S.CMP_reg (n, m) -> load ZeroMode n 0 @ load ZeroMode m 2
+    | _ -> Crash.crash "ARMv7: compareAndBranch needs a compare"
+  in
+  let swapped, c =
+    match c with
+    | S.GT -> (true, S.LT)
+    | S.LE -> (true, S.GE)
+    | S.HI -> (true, S.LO)
+    | S.LS -> (true, S.HS)
+    | other -> (false, other)
+  in
+  let a, b = if swapped then (2, 0) else (0, 2) in
+  let test =
+    match c with
+    | S.EQ | S.NE -> [ A.dpReg A.opCmp 0 0 2; A.dpReg ~c:A.eq A.opCmp 0 1 3 ]
+    | _ -> [ A.dpReg A.opCmp 0 a b; A.dpReg ~s:true A.opSbc 4 (a + 1) (b + 1) ]
+  in
+  operands @ test @ [ A.b ~c:(condCode c) label ]
+
 (* ARM64 calls leave the return address in X30: add r0, pc, #k points past
    the jump. *)
 let callTo jump =
