@@ -187,7 +187,10 @@ let eabiSyscall = function
   | 23 -> Some 41 (* dup *)
   | 24 -> Some 358 (* dup3 *)
   | 25 -> Some 221 (* fcntl64 *)
+  | 26 -> Some 360 (* inotify_init1 *)
+  | 27 -> Some 317 (* inotify_add_watch *)
   | 29 -> Some 54 (* ioctl *)
+  | 32 -> Some 143 (* flock *)
   | 34 -> Some 323 (* mkdirat *)
   | 35 -> Some 328 (* unlinkat *)
   | 36 -> Some 331 (* symlinkat *)
@@ -195,6 +198,8 @@ let eabiSyscall = function
   | 38 -> Some 329 (* renameat *)
   | 48 -> Some 334 (* faccessat *)
   | 49 -> Some 12 (* chdir *)
+  | 50 -> Some 133 (* fchdir *)
+  | 52 -> Some 94 (* fchmod *)
   | 53 -> Some 333 (* fchmodat *)
   | 56 -> Some 322 (* openat *)
   | 57 -> Some 6 (* close *)
@@ -204,13 +209,13 @@ let eabiSyscall = function
   | 64 -> Some 4 (* write *)
   | 73 -> Some 414 (* ppoll_time64 *)
   | 78 -> Some 332 (* readlinkat *)
-  | 79 -> Some 327 (* fstatat64 *)
-  | 80 -> Some 197 (* fstat64 *)
+  | 88 -> Some 412 (* utimensat_time64 *)
   | 93 -> Some 1 (* exit *)
   | 94 -> Some 248 (* exit_group *)
   | 98 -> Some 422 (* futex_time64 *)
   | 113 -> Some 403 (* clock_gettime64 *)
   | 115 -> Some 407 (* clock_nanosleep_time64 *)
+  | 123 -> Some 242 (* sched_getaffinity *)
   | 124 -> Some 158 (* sched_yield *)
   | 129 -> Some 37 (* kill *)
   | 135 -> Some 175 (* rt_sigprocmask *)
@@ -250,9 +255,11 @@ let eabiSyscall = function
   | 276 -> Some 382 (* renameat2 *)
   | 278 -> Some 384 (* getrandom *)
   | 281 -> Some 387 (* execveat *)
+  | 285 -> Some 391 (* copy_file_range *)
   | 291 -> Some 397 (* statx *)
   | 434 -> Some 434 (* pidfd_open *)
   | 436 -> Some 436 (* close_range *)
+  | 452 -> Some 452 (* fchmodat2 *)
   | _ -> None
 
 let storeResult = [ A.strd 0 rf 0 ]
@@ -260,6 +267,54 @@ let storeResult = [ A.strd 0 rf 0 ]
 (* Sign-extend only errno results so addresses above 2 GiB stay positive. *)
 let widenResult =
   [ A.movImm 1 0; A.dpImm A.opCmn 0 0 0x1000; A.mvnImm ~c:A.cs 1 0 ]
+
+(* struct stat64 of 32-bit ARM, rewritten in place of the ARM64 struct stat:
+   (ARM64 offset, stat64 offset), None for padding and the high words of the
+   32-bit times. *)
+let statFields =
+  [
+    (0, Some 0);
+    (4, Some 4);
+    (8, Some 96);
+    (12, Some 100);
+    (16, Some 16);
+    (20, Some 20);
+    (24, Some 24);
+    (28, Some 28);
+    (32, Some 32);
+    (36, Some 36);
+    (40, None);
+    (44, None);
+    (48, Some 48);
+    (52, Some 52);
+    (56, Some 56);
+    (60, None);
+    (64, Some 64);
+    (68, Some 68);
+    (72, Some 72);
+    (76, None);
+    (80, Some 76);
+    (84, None);
+    (88, Some 80);
+    (92, None);
+    (96, Some 84);
+    (100, None);
+    (104, Some 88);
+    (108, None);
+    (112, Some 92);
+    (116, None);
+    (120, None);
+    (124, None);
+  ]
+
+let statFromStat64 dst =
+  A.movImm 5 0
+  :: List.concat_map
+       (fun (offset, source) ->
+         match source with
+         | Some source -> [ A.ldr 4 13 source; A.str 4 dst offset ]
+         | None -> [ A.str 5 dst offset ])
+       statFields
 
 (* Rewrite a NULL-terminated array of eight-byte pointers at [base] as
    four-byte pointers, in place. *)
@@ -366,13 +421,73 @@ let syscall ~word number =
       @ narrowPointers 1 (label "argv")
       @ narrowPointers 2 (label "envp")
       @ call 11 @ widenResult @ storeResult
-  | 101 ->
-      (* nanosleep -> clock_nanosleep_time64(CLOCK_MONOTONIC, 0, req, rem),
-         which returns a positive errno. *)
-      [ A.ldr 2 rf 0; A.ldr 3 rf 8; A.movImm 0 1; A.movImm 1 0 ]
-      @ call 407
-      @ [ A.dpImm ~s:true A.opRsb 0 0 0 ]
+  | (79 | 80) as stat ->
+      (* fstatat64/fstat64 fill a stat64, converted to the ARM64 layout *)
+      let buffer = if stat = 79 then 2 else 1 in
+      args
+      @ [ A.movReg 6 buffer; A.dpImm A.opSub 13 13 104; A.movReg buffer 13 ]
+      @ call (if stat = 79 then 327 else 197)
+      @ [ A.dpImm A.opCmp 0 0 0; A.b ~c:A.ne (label "error") ]
+      @ statFromStat64 6
+      @ [ A.Label (label "error"); A.dpImm A.opAdd 13 13 104 ]
       @ widenResult @ storeResult
+  | 46 ->
+      (* ftruncate -> ftruncate64(fd, pad, length low, length high) *)
+      [ A.ldr 0 rf 0; A.ldr 2 rf 8; A.ldr 3 rf 12 ]
+      @ call 194 @ widenResult @ storeResult
+  | 62 ->
+      (* lseek -> _llseek(fd, offset high, offset low, &result, whence) *)
+      [
+        A.ldr 0 rf 0;
+        A.ldr 1 rf 12;
+        A.ldr 2 rf 8;
+        A.dpImm A.opSub 13 13 8;
+        A.movReg 3 13;
+        A.ldr 4 rf 16;
+      ]
+      @ call 140
+      @ [
+          A.dpImm A.opCmp 0 0 0;
+          A.b ~c:A.ne (label "error");
+          A.ldr 0 13 0;
+          A.ldr 1 13 4;
+          A.b (label "done");
+          A.Label (label "error");
+        ]
+      @ widenResult
+      @ [ A.Label (label "done"); A.dpImm A.opAdd 13 13 8 ]
+      @ storeResult
+  | (67 | 68) as rw ->
+      (* pread64/pwrite64(fd, buf, count, pad, offset low, offset high) *)
+      [
+        A.ldr 0 rf 0; A.ldr 1 rf 8; A.ldr 2 rf 16; A.ldr 4 rf 24; A.ldr 5 rf 28;
+      ]
+      @ call (if rw = 67 then 180 else 181)
+      @ widenResult @ storeResult
+  | 169 ->
+      (* gettimeofday: a 64-bit timeval from clock_gettime64(CLOCK_REALTIME) *)
+      [ A.dpImm A.opSub 13 13 16; A.movImm 0 0; A.movReg 1 13 ]
+      @ call 403
+      @ [ A.ldr 4 13 0; A.ldr 5 13 4; A.ldr 6 13 8 ]
+      @ A.loadConst 7 1000
+      @ [
+          A.udiv 6 6 7;
+          A.ldr 0 rf 0;
+          A.dpImm A.opCmp 0 0 0;
+          A.b ~c:A.eq (label "done");
+          A.str 4 0 0;
+          A.str 5 0 4;
+          A.str 6 0 8;
+          A.movImm 6 0;
+          A.str 6 0 12;
+          A.Label (label "done");
+          A.dpImm A.opAdd 13 13 16;
+        ]
+      @ succeed
+  | 101 ->
+      (* nanosleep -> clock_nanosleep_time64(CLOCK_MONOTONIC, 0, req, rem) *)
+      [ A.ldr 2 rf 0; A.ldr 3 rf 8; A.movImm 0 1; A.movImm 1 0 ]
+      @ call 407 @ widenResult @ storeResult
   | _ -> (
       match eabiSyscall number with
       | None -> [ A.mvnImm 0 37; A.mvnImm 1 0 ] @ storeResult (* -ENOSYS *)
