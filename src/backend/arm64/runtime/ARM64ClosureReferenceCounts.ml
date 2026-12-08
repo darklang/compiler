@@ -652,6 +652,11 @@ let generateClosureRefCountDecHelper
                     tryRcReleasePlanOfType ctx.recordRegistry
                       ctx.sumShapeRegistry captureType
                   with
+                  | Some (MemoryModel.DynamicBufferRelease operation) ->
+                      releaseDynamicCapture
+                        (operation = MemoryModel.DynamicIntBuffer)
+                        fieldOffset
+                        (Printf.sprintf "captures_%d_%d" index captureIndex)
                   | Some
                       (MemoryModel.RootRelease
                          ( _,
