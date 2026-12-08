@@ -477,26 +477,16 @@ let generateClosureRefCountDecHelper
   and releaseFieldPlanFrom (baseReg : Symbolic.reg) (fieldOffset : int)
       (fieldReleasePlan : MemoryModel.rcReleasePlan) (doneLabel : string) :
       Symbolic.instr list =
-    let dictHelperForChildPlan (fieldReleasePlan : MemoryModel.rcReleasePlan) :
-        string =
-      match fieldReleasePlan with
-      | MemoryModel.RootRelease
-          ( _,
-            MemoryModel.DictHeap,
-            MemoryModel.DictPayloadRelease
-              (_, MemoryModel.RootRelease (_, MemoryModel.TaggedList, _)) ) ->
-          dictRefCountDecListValueHelperLabel
-      | _ -> dictRefCountDecHelperLabel
-    in
     match fieldReleasePlan with
     | MemoryModel.DynamicBufferRelease operation ->
         releaseDynamicBufferChildField baseReg fieldOffset operation doneLabel
     | MemoryModel.RootRelease (_, MemoryModel.TaggedList, _) ->
         releaseManagedRootChildField baseReg fieldOffset
-          listRefCountDecHelperLabel doneLabel
+          (listHelperForReleasePlan fieldReleasePlan)
+          doneLabel
     | MemoryModel.RootRelease (_, MemoryModel.DictHeap, _) ->
         releaseManagedRootChildField baseReg fieldOffset
-          (dictHelperForChildPlan fieldReleasePlan)
+          (dictHelperForReleasePlan fieldReleasePlan)
           doneLabel
     | MemoryModel.RootRelease (_, MemoryModel.ClosureHeap, _) ->
         releaseManagedRootChildField baseReg fieldOffset
