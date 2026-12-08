@@ -463,12 +463,15 @@ let generateClosureRefCountDecHelper
     [
       Symbolic.LDR (Symbolic.X12, baseReg, int16 fieldOffset);
       Symbolic.CBZ (Symbolic.X12, childDone);
-      Symbolic.STP_pre (Symbolic.X0, Symbolic.X8, Symbolic.SP, -32);
-      Symbolic.STR (Symbolic.X30, Symbolic.SP, 16);
+      (* nested fields keep their base in X11, and closing a stream runs any code *)
+      Symbolic.STP_pre (Symbolic.X0, Symbolic.X8, Symbolic.SP, -48);
+      Symbolic.STP (Symbolic.X10, Symbolic.X11, Symbolic.SP, 16);
+      Symbolic.STR (Symbolic.X30, Symbolic.SP, 32);
       Symbolic.MOV_reg (Symbolic.X0, Symbolic.X12);
       Symbolic.BL helperLabel;
-      Symbolic.LDR (Symbolic.X30, Symbolic.SP, 16);
-      Symbolic.LDP_post (Symbolic.X0, Symbolic.X8, Symbolic.SP, 32);
+      Symbolic.LDR (Symbolic.X30, Symbolic.SP, 32);
+      Symbolic.LDP (Symbolic.X10, Symbolic.X11, Symbolic.SP, 16);
+      Symbolic.LDP_post (Symbolic.X0, Symbolic.X8, Symbolic.SP, 48);
       Symbolic.Label childDone;
     ]
   and releaseFieldPlanFrom (baseReg : Symbolic.reg) (fieldOffset : int)
