@@ -957,7 +957,15 @@ let generatePlannedDictRefCountDecHelper (helperLabel : string)
         | MemoryModel.DynamicBufferRelease _ ->
             (true, false, None, false, false, None, false, false, false)
         | MemoryModel.RootRelease (_, MemoryModel.TaggedList, _) ->
-            (false, true, None, false, false, None, false, false, false)
+            ( false,
+              false,
+              Some (listDecHelperForReleasePlan valueRelease),
+              false,
+              false,
+              None,
+              false,
+              false,
+              false )
         | MemoryModel.RootRelease (_, MemoryModel.DictHeap, _) ->
             ( false,
               false,

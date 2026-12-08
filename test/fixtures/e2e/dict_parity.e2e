@@ -53,3 +53,6 @@ Dict { "nested": Dict { "b": 2L, "a": 1L }, "not an identifier": Dict { } } = st
 
 // A list of dicts releases the values the dicts hold.
 Stdlib.List.length [Stdlib.Dict.set Stdlib.Dict.empty 1L (0L, 1L), Stdlib.Dict.set Stdlib.Dict.empty 2L (2L, 3L)] = 2L
+
+// A dict releases the elements of its list values.
+Stdlib.Dict.size (Stdlib.List.fold [(0L, Stdlib.Int64.toString 5L)] Stdlib.Dict.empty (fun acc p -> Stdlib.Dict.set acc 0L (Stdlib.List.append [] p))) = 1L
