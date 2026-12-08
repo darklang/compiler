@@ -257,13 +257,69 @@ let storeResult = [ A.strd 0 rf 0 ]
 let widenResult =
   [ A.movImm 1 0; A.dpImm A.opCmn 0 0 0x1000; A.mvnImm ~c:A.cs 1 0 ]
 
-let syscall number =
+(* Rewrite a NULL-terminated array of eight-byte pointers at [base] as
+   four-byte pointers, in place. *)
+let narrowPointers base label =
+  [
+    A.movReg 6 base;
+    A.movReg scratch base;
+    A.Label label;
+    A.ldr 8 6 0;
+    A.dpImm A.opAdd 6 6 8;
+    A.str 8 scratch 0;
+    A.dpImm A.opAdd scratch scratch 4;
+    A.dpImm A.opCmp 0 8 0;
+    A.b ~c:A.ne label;
+  ]
+
+let syscall ~word number =
   let args = List.concat (List.init 6 (fun i -> [ A.ldr i rf (8 * i) ])) in
   let call eabi = A.loadConst 7 eabi @ [ A.svc ] in
+  let label name = Printf.sprintf "__armv7_sys%d_%s" word name in
+  let succeed = [ A.movImm 0 0; A.movImm 1 0 ] @ storeResult in
   match number with
-  | 132 | 134 ->
-      (* sigaltstack/rt_sigaction: the overflow handler is ARM64-only. *)
-      [ A.movImm 0 0; A.movImm 1 0 ] @ storeResult
+  | 132 ->
+      (* sigaltstack: only the ARM64 stack-overflow handler uses it. *)
+      succeed
+  | 134 ->
+      (* rt_sigaction: SIG_DFL/SIG_IGN go to the kernel in its 32-bit layout
+         {handler, flags, restorer, mask}; the ARM64-only overflow handler is
+         not installed. *)
+      [
+        A.ldr 1 rf 8;
+        A.dpImm A.opCmp 0 1 0;
+        A.b ~c:A.eq (label "skip");
+        A.ldr 4 1 0;
+        A.dpImm A.opCmp 0 4 1;
+        A.b ~c:0x8 (label "skip");
+        A.dpImm A.opSub 13 13 24;
+        A.str 4 13 0;
+        A.ldr 5 1 8;
+        A.dpImm A.opBic 5 5 0x04000000;
+        A.str 5 13 4;
+        A.movImm 5 0;
+        A.str 5 13 8;
+        A.ldr 5 1 24;
+        A.str 5 13 12;
+        A.ldr 5 1 28;
+        A.str 5 13 16;
+        A.ldr 0 rf 0;
+        A.movReg 1 13;
+        A.movImm 2 0;
+        A.movImm 3 8;
+      ]
+      @ call 174
+      @ [ A.dpImm A.opAdd 13 13 24 ]
+      @ widenResult @ storeResult
+      @ [ A.b (label "done"); A.Label (label "skip") ]
+      @ succeed
+      @ [ A.Label (label "done") ]
+  | 221 ->
+      (* execve: argv and envp are arrays of eight-byte pointers. *)
+      args
+      @ narrowPointers 1 (label "argv")
+      @ narrowPointers 2 (label "envp")
+      @ call 11 @ widenResult @ storeResult
   | 101 ->
       (* nanosleep -> clock_nanosleep_time64(CLOCK_MONOTONIC, 0, req, rem),
          which returns a positive errno. *)
@@ -560,7 +616,7 @@ let translate ~data ~word ~x8 instr =
   | S.TBNZ_label (reg, bit, name) -> Ok (testBit reg bit @ [ A.b ~c:A.ne name ])
   | S.SVC _ -> (
       match x8 with
-      | Some number -> Ok (syscall number)
+      | Some number -> Ok (syscall ~word number)
       | None -> Error "ARMv7: a syscall whose number is not a constant")
   | S.MRS_CNTVCT d -> Ok ([ A.bl clockLabel ] @ store ZeroMode d 0)
   | S.MRS_CNTFRQ d -> Ok (loadConst64 0 1_000_000_000L @ store ZeroMode d 0)
