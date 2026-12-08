@@ -177,6 +177,7 @@ let umull rdlo rdhi rn rm =
 
 let udiv rd rn rm = Word (0xE730F010 lor (rd lsl 16) lor (rm lsl 8) lor rn)
 let bx rm = Word (0xE12FFF10 lor rm)
+let clz ?(c = al) rd rm = Word ((c lsl 28) lor 0x016F0F10 lor (rd lsl 12) lor rm)
 let svc = Word 0xEF000000
 let mrsApsr rd = Word (0xE10F0000 lor (rd lsl 12))
 let msrNzcvq rn = Word (0xE128F000 lor rn)

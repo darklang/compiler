@@ -66,6 +66,7 @@ val mla : int -> int -> int -> int -> item
 val umull : int -> int -> int -> int -> item
 val udiv : int -> int -> int -> item
 val bx : int -> item
+val clz : ?c:cond -> int -> int -> item
 val svc : item
 val mrsApsr : int -> item
 val msrNzcvq : int -> item

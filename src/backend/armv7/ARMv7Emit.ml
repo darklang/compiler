@@ -24,15 +24,24 @@ let startLabel = "__armv7_start"
 let arm64EntryLabel = "__armv7_arm64_entry"
 
 (* Unsigned 64-bit division (r0:r1) / (r2:r3) -> r0:r1; zero divisors
-   give zero as on ARM64. Preserves r9-r11. *)
+   give zero as on ARM64. Shift-subtract over only the quotient's possible
+   bits. Preserves r9-r11. *)
 let udivHelper =
   let l name = "__armv7_udiv64_" ^ name in
+  let clz64 lo dest =
+    [
+      A.dpImm A.opCmp 0 (lo + 1) 0;
+      A.clz ~c:A.ne dest (lo + 1);
+      A.clz ~c:A.eq dest lo;
+      A.dpImm ~c:A.eq A.opAdd dest dest 32;
+    ]
+  in
   [
     A.Label T.udivLabel;
     A.dpReg ~s:true A.opOrr 4 2 3;
     A.b ~c:A.eq (l "zero");
     A.dpReg ~s:true A.opOrr 4 1 3;
-    A.b ~c:A.ne (l "slow");
+    A.b ~c:A.ne (l "wide");
     A.udiv 0 0 2;
     A.movImm 1 0;
     A.bx 14;
@@ -40,34 +49,34 @@ let udivHelper =
     A.movImm 0 0;
     A.movImm 1 0;
     A.bx 14;
-    A.Label (l "slow");
-    A.push [ T.spReg; 14 ];
-    A.movImm 4 0;
-    A.movImm 5 0;
-    A.movImm 6 0;
-    A.movImm 7 0;
-    A.movImm 8 64;
-    A.Label (l "loop");
-    A.dpReg ~s:true A.opAdd 0 0 0;
-    A.dpReg ~s:true A.opAdc 1 1 1;
-    A.dpReg ~s:true A.opAdc 6 6 6;
-    A.dpReg ~s:true A.opAdc 7 7 7;
-    A.movImm ~c:A.cs 14 1;
-    A.movImm ~c:A.cc 14 0;
-    A.dpReg ~s:true A.opAdd 4 4 4;
-    A.dpReg A.opAdc 5 5 5;
-    A.dpReg ~s:true A.opSub 9 6 2;
-    A.dpReg ~s:true A.opSbc 12 7 3;
-    A.dpImm ~c:A.cc A.opCmp 0 14 1;
-    A.movReg ~c:A.cs 6 9;
-    A.movReg ~c:A.cs 7 12;
-    A.dpImm ~c:A.cs A.opOrr 4 4 1;
-    A.dpImm ~s:true A.opSub 8 8 1;
-    A.b ~c:A.ne (l "loop");
-    A.movReg 0 4;
-    A.movReg 1 5;
-    A.pop [ T.spReg; 15 ];
+    A.Label (l "wide");
+    A.dpReg A.opCmp 0 0 2;
+    A.dpReg ~s:true A.opSbc 4 1 3;
+    A.b ~c:A.cc (l "zero");
   ]
+  @ clz64 2 4 @ clz64 0 5
+  @ [ A.dpReg A.opSub 8 4 5 ]
+  @ T.shiftLeft 2 3 8 6
+  @ [
+      A.movImm 4 0;
+      A.movImm 5 0;
+      A.dpImm A.opAdd 8 8 1;
+      A.Label (l "loop");
+      A.dpReg ~s:true A.opAdd 4 4 4;
+      A.dpReg A.opAdc 5 5 5;
+      A.dpReg ~s:true A.opSub 6 0 2;
+      A.dpReg ~s:true A.opSbc 7 1 3;
+      A.movReg ~c:A.cs 0 6;
+      A.movReg ~c:A.cs 1 7;
+      A.dpImm ~c:A.cs A.opOrr 4 4 1;
+      A.dpReg ~s:true A.opMov 3 0 3 ~shift:A.lsr_ ~amount:1;
+      A.dpReg A.opMov 2 0 2 ~shift:3 ~amount:0;
+      A.dpImm ~s:true A.opSub 8 8 1;
+      A.b ~c:A.ne (l "loop");
+      A.movReg 0 4;
+      A.movReg 1 5;
+      A.bx 14;
+    ]
 
 let negate lo = [ A.dpImm ~s:true A.opRsb lo lo 0; A.dpImm A.opRsc (lo + 1) (lo + 1) 0 ]
 
