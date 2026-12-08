@@ -18,6 +18,7 @@ type item =
   | Label of string
   | Branch of cond * bool * string
   | Address of int * target * part
+  | AddressAfter of int * int  (** rd = the address past the next n items *)
 
 val isImmediate : int -> bool
 val opAnd : int

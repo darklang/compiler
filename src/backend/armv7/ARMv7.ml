@@ -23,8 +23,8 @@ type item =
   | Label of string
   | Branch of cond * bool * string
   | Address of int * target * part
+  | AddressAfter of int * int
 
-let itemSize = function Word _ | Branch _ -> 4 | Label _ -> 0 | Address _ -> 8
 let mask32 value = value land 0xFFFFFFFF
 
 let rotl32 value amount =
@@ -245,16 +245,54 @@ let vpushD d = Word (0xED2D0B02 lor dField d 12 22)
 let vpopD d = Word (0xECBD0B02 lor dField d 12 22)
 
 (* Lay out items from [base] and encode them. Data and Bss offsets are
-   placed by [dataAddress] and [bssAddress] from the end of the code. *)
+   placed by [dataAddress] and [bssAddress] from the end of the code. A branch
+   beyond B's +-32 MiB goes through ip (movw/movt, then bx or blx); sizes are
+   relaxed until no branch is out of range. *)
 let assemble base dataAddress bssAddress items =
-  let labels, size =
-    List.fold_left
-      (fun (labels, offset) item ->
-        match item with
-        | Label name -> (StringOrder.Map.add name (base + offset) labels, offset)
-        | item -> (labels, offset + itemSize item))
-      (StringOrder.Map.empty, 0) items
+  let items = Array.of_list items in
+  let count = Array.length items in
+  let long = Array.make count false in
+  let offsets = Array.make (count + 1) 0 in
+  let itemSize index =
+    match items.(index) with
+    | Label _ -> 0
+    | Word _ | AddressAfter _ -> 4
+    | Branch _ -> if long.(index) then 12 else 4
+    | Address _ -> 8
   in
+  let layout () =
+    let labels = ref StringOrder.Map.empty in
+    for index = 0 to count - 1 do
+      (match items.(index) with
+      | Label name ->
+          labels := StringOrder.Map.add name (base + offsets.(index)) !labels
+      | _ -> ());
+      offsets.(index + 1) <- offsets.(index) + itemSize index
+    done;
+    !labels
+  in
+  let inRange delta = delta >= -0x800000 && delta < 0x800000 in
+  let rec relax () =
+    let labels = layout () in
+    let grew = ref false in
+    Array.iteri
+      (fun index item ->
+        match item with
+        | Branch (_, _, name) when not long.(index) -> (
+            match StringOrder.Map.find_opt name labels with
+            | Some address
+              when not
+                     (inRange ((address - (base + offsets.(index) + 8)) asr 2))
+              ->
+                long.(index) <- true;
+                grew := true
+            | _ -> ())
+        | _ -> ())
+      items;
+    if !grew then relax () else labels
+  in
+  let labels = relax () in
+  let size = offsets.(count) in
   let resolve = function
     | Code name -> (
         match StringOrder.Map.find_opt name labels with
@@ -267,39 +305,51 @@ let assemble base dataAddress bssAddress items =
   let put offset word =
     Bytes.set_int32_le bytes offset (Int32.of_int (mask32 word))
   in
-  let rec emit offset = function
-    | [] -> Ok (bytes, base + size, labels)
-    | Label _ :: rest -> emit offset rest
-    | Word word :: rest ->
-        put offset word;
-        emit (offset + 4) rest
-    | Branch (c, link, name) :: rest -> (
-        match resolve (Code name) with
-        | Error e -> Error e
-        | Ok address ->
-            let delta = (address - (base + offset + 8)) asr 2 in
-            put offset
-              ((c lsl 28) lor 0x0A000000
-              lor (if link then 0x01000000 else 0)
-              lor (delta land 0xFFFFFF));
-            emit (offset + 4) rest)
-    | Address (rd, target, part) :: rest -> (
-        match resolve target with
-        | Error e -> Error e
-        | Ok address ->
-            let value =
-              match part with
-              | Full -> address
-              | Page -> address land lnot 0xFFF
-              | PageOff -> address land 0xFFF
-            in
-            let low, high =
-              match (movw rd (value land 0xFFFF), movt rd (value lsr 16)) with
-              | Word low, Word high -> (low, high)
-              | _ -> Crash.crash "ARMv7: movw/movt"
-            in
-            put offset low;
-            put (offset + 4) high;
-            emit (offset + 8) rest)
+  let putItem offset = function
+    | Word word -> put offset word
+    | _ -> Crash.crash "ARMv7: expected a word"
   in
-  emit 0 items
+  let rec emit index =
+    if index = count then Ok (bytes, base + size, labels)
+    else
+      let offset = offsets.(index) in
+      match items.(index) with
+      | Label _ -> emit (index + 1)
+      | Word word ->
+          put offset word;
+          emit (index + 1)
+      | AddressAfter (rd, skipped) ->
+          let target = offsets.(index + 1 + skipped) in
+          putItem offset (dpImm opAdd rd 15 (target - (offset + 8)));
+          emit (index + 1)
+      | Branch (c, link, name) -> (
+          match resolve (Code name) with
+          | Error e -> Error e
+          | Ok address ->
+              (if long.(index) then (
+                 putItem offset (movw ~c 12 (address land 0xFFFF));
+                 putItem (offset + 4) (movt ~c 12 (address lsr 16));
+                 put (offset + 8)
+                   ((c lsl 28) lor if link then 0x012FFF3C else 0x012FFF1C))
+               else
+                 let delta = (address - (base + offset + 8)) asr 2 in
+                 put offset
+                   ((c lsl 28) lor 0x0A000000
+                   lor (if link then 0x01000000 else 0)
+                   lor (delta land 0xFFFFFF)));
+              emit (index + 1))
+      | Address (rd, target, part) -> (
+          match resolve target with
+          | Error e -> Error e
+          | Ok address ->
+              let value =
+                match part with
+                | Full -> address
+                | Page -> address land lnot 0xFFF
+                | PageOff -> address land 0xFFF
+              in
+              putItem offset (movw rd (value land 0xFFFF));
+              putItem (offset + 4) (movt rd (value lsr 16));
+              emit (index + 1))
+  in
+  emit 0

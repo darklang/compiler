@@ -543,11 +543,10 @@ let compareAndBranch compare c label =
   in
   operands @ test @ [ A.b ~c:(condCode c) label ]
 
-(* ARM64 calls leave the return address in X30: add r0, pc, #k points past
-   the jump. *)
+(* ARM64 calls leave the return address in X30, the address past the jump. *)
 let callTo jump =
   [
-    A.dpImm A.opAdd 0 15 (4 + (4 * List.length jump));
+    A.AddressAfter (0, 2 + List.length jump);
     A.movImm 1 0;
     A.strd 0 rf (slot S.X30);
   ]
