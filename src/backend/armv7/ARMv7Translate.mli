@@ -1,0 +1,19 @@
+(* ARMv7Translate.mli - Lower ARM64 symbolic instructions to A32. *)
+val rf : int
+val flags : int
+val slot : Symbolic.reg -> int
+val udivLabel : string
+val sdivLabel : string
+val clockLabel : string
+val intToFloatLabel : string
+val floatToIntLabel : string
+val shiftLeft : int -> int -> int -> int -> ARMv7.item list
+val shiftRight : arithmetic:bool -> int -> int -> int -> int -> ARMv7.item list
+val branchTarget : int -> string
+
+val translate :
+  data:(Symbolic.dataRef -> ARMv7.target) ->
+  word:int ->
+  x8:int option ->
+  Symbolic.instr ->
+  (ARMv7.item list, string) result

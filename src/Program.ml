@@ -238,10 +238,11 @@ let parseTargetValue value =
   match Text.lowerInvariant (Text.trim value) with
   | "linux-x86_64" -> Ok (ExplicitTarget Platform.LinuxX86_64)
   | "linux-arm64" -> Ok (ExplicitTarget (Platform.ARM64Backend Platform.LinuxARM64))
+  | "linux-armv7" -> Ok (ExplicitTarget (Platform.ARM64Backend Platform.LinuxARMv7))
   | _ ->
       Error
         ("Invalid target '" ^ value
-       ^ "' (expected 'linux-x86_64' or 'linux-arm64')")
+       ^ "' (expected 'linux-x86_64', 'linux-arm64' or 'linux-armv7')")
 
 let parsePackageServerValue value =
   let invalid () =
@@ -423,7 +424,7 @@ let parseArgs argv =
         else resume rest { options with isExpression = true }
     | "--target" :: value :: rest -> target value rest
     | [ "--target" ] ->
-        Error "Missing value for --target (expected 'linux-x86_64' or 'linux-arm64')"
+        Error "Missing value for --target (expected 'linux-x86_64', 'linux-arm64' or 'linux-armv7')"
     | "--check" :: rest ->
         if options.check then Error "Check flag specified multiple times"
         else resume rest { options with check = true }
@@ -733,7 +734,7 @@ let parseBatchArgs argv =
         serverValue (String.sub flag 17 (String.length flag - 17)) rest
     | "--target" :: value :: rest -> targetValue value rest
     | [ "--target" ] ->
-        Error "Missing value for --target (expected 'linux-x86_64' or 'linux-arm64')"
+        Error "Missing value for --target (expected 'linux-x86_64', 'linux-arm64' or 'linux-armv7')"
     | flag :: rest when String.starts_with ~prefix:"--target=" flag ->
         targetValue (String.sub flag 9 (String.length flag - 9)) rest
     | [] -> (
@@ -905,7 +906,8 @@ let compileWithStdlib stdlib source outputPath verbosity (options : cliOptions)
     match report.CompilerOptions.target with
     | Platform.ARM64Backend Platform.MacOSARM64 ->
         Binary_Generation_MachO.writeToFile outputPath binary
-    | Platform.ARM64Backend Platform.LinuxARM64 | Platform.LinuxX86_64 ->
+    | Platform.ARM64Backend (Platform.LinuxARM64 | Platform.LinuxARMv7)
+    | Platform.LinuxX86_64 ->
         Backend_Arm64_Binary_Generation_ELF.writeToFile outputPath binary
   in
   let* () =
@@ -1435,7 +1437,7 @@ let usageLines =
     "  --note FILE            Embed FILE's bytes in the executable: an ELF note";
     "  --profile DIR          The executable writes a `dark profile` file to DIR (x86-64)";
     "                         (Darklang, type 1) or a Mach-O __TEXT,__darklang section";
-    "  --target TARGET        Compile for linux-x86_64 or linux-arm64 instead of the host";
+    "  --target TARGET        Compile for linux-x86_64, linux-arm64 or linux-armv7 instead of the host";
     "  -o, --output FILE      Output file (default: dark.out)";
     "  --emit-result          Print a file's final expression result when executed";
     "  -q, --quiet            Suppress compilation output";

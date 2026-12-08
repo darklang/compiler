@@ -2,7 +2,8 @@
 type os = MacOS | Linux
 
 type arch = ARM64 | X86_64
-type arm64Target = MacOSARM64 | LinuxARM64
+(* LinuxARMv7 generates ARM64 code for Linux and translates it to 32-bit A32. *)
+type arm64Target = MacOSARM64 | LinuxARM64 | LinuxARMv7
 type target = ARM64Backend of arm64Target | LinuxX86_64
 
 type syscallNumbers = {

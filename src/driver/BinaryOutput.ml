@@ -373,6 +373,18 @@ let generateBinary target verbosity (options : CompilerOptions.compilerOptions)
               ^ MachineDiagnostic.symbolic instr))
           (G.generatedProgramInstructions program);
         Output.println "");
+      if armTarget = Platform.LinuxARMv7 then (
+        if verbosity >= 1 then Output.println (formatLabel emitLabel "ELF32");
+        let start = elapsed () in
+        let binary =
+          ARMv7Emit.emitBinary (G.generatedProgramInstructions program)
+          |> Result.map_error (fun error -> "ARMv7 emit error: " ^ error)
+        in
+        let duration = elapsed () -. start in
+        record "ARMv7 Emit" duration;
+        elapsedDetail verbosity duration;
+        binary)
+      else
       let os = ARM64.targetOS arm64Target in
       let formatName =
         match os with Platform.MacOS -> "Mach-O" | Platform.Linux -> "ELF"

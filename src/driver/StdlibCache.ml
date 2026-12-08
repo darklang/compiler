@@ -8,6 +8,7 @@
 let targetName = function
   | Platform.LinuxX86_64 -> "linux-x86_64"
   | Platform.ARM64Backend Platform.LinuxARM64 -> "linux-arm64"
+  | Platform.ARM64Backend Platform.LinuxARMv7 -> "linux-armv7"
   | Platform.ARM64Backend Platform.MacOSARM64 -> "macos-arm64"
 
 let executableDigest () =

@@ -393,7 +393,7 @@ let targetConfigFor target =
   let os =
     match target with
     | Platform.MacOSARM64 -> Platform.MacOS
-    | Platform.LinuxARM64 -> Platform.Linux
+    | Platform.LinuxARM64 | Platform.LinuxARMv7 -> Platform.Linux
   in
   { os; syscalls = syscallConfigFor os }
 

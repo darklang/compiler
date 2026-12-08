@@ -17,7 +17,7 @@ type os = MacOS | Linux
    Supported CPU architectures
 *)
 type arch = ARM64 | X86_64
-type arm64Target = MacOSARM64 | LinuxARM64
+type arm64Target = MacOSARM64 | LinuxARM64 | LinuxARMv7
 type target = ARM64Backend of arm64Target | LinuxX86_64
 
 (*
@@ -64,7 +64,7 @@ let detectHostTarget () =
 
 let osFor = function
   | ARM64Backend MacOSARM64 -> MacOS
-  | ARM64Backend LinuxARM64 | LinuxX86_64 -> Linux
+  | ARM64Backend (LinuxARM64 | LinuxARMv7) | LinuxX86_64 -> Linux
 
 let archFor = function ARM64Backend _ -> ARM64 | LinuxX86_64 -> X86_64
 
@@ -224,7 +224,7 @@ let linuxX86_64SyscallNumbers : syscallNumbers =
 *)
 let syscallNumbersFor = function
   | ARM64Backend MacOSARM64 -> macOSARM64SyscallNumbers
-  | ARM64Backend LinuxARM64 -> linuxARM64SyscallNumbers
+  | ARM64Backend (LinuxARM64 | LinuxARMv7) -> linuxARM64SyscallNumbers
   | LinuxX86_64 -> linuxX86_64SyscallNumbers
 
 (* Mach trap numbers use the negative namespace on Darwin ARM64. *)
