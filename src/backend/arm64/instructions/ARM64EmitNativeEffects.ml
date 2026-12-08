@@ -816,15 +816,47 @@ let emitCliNative (ctx : codeGenContext) (dest : LIR.reg)
                 Symbolic.Label doneLabel;
               ]
           in
-          let rec loadArguments operands registers =
-            match (operands, registers) with
-            | [], [] -> Ok []
-            | operand :: remaining, register :: destinations ->
-                loadCliOperand register operand
-                |> bind (fun loads ->
-                    loadArguments remaining destinations
-                    |> Result.map (fun tail -> loads @ tail))
-            | _ -> Error "Invalid socket argument registers"
+          (* an operand can sit in another operand's target register, so
+             pass every value through the stack *)
+          let loadArguments operands registers =
+            if List.length operands <> List.length registers then
+              Error "Invalid socket argument registers"
+            else
+              let frame = (List.length operands + 1) / 2 * 16 in
+              let indexed = List.mapi (fun index operand -> (index, operand)) operands in
+              let saveRegisters =
+                indexed
+                |> List.filter_map (fun (index, operand) ->
+                    match operand with
+                    | LIR.Reg source ->
+                        Some
+                          (lirRegToARM64Reg source
+                          |> Result.map (fun sourceReg ->
+                              [ Symbolic.STR (sourceReg, Symbolic.SP, index * 8) ]))
+                    | _ -> None)
+              in
+              let saveOthers =
+                indexed
+                |> List.filter_map (fun (index, operand) ->
+                    match operand with
+                    | LIR.Reg _ -> None
+                    | _ ->
+                        Some
+                          (loadCliOperand Symbolic.X16 operand
+                          |> Result.map (fun loads ->
+                              loads @ [ Symbolic.STR (Symbolic.X16, Symbolic.SP, index * 8) ])))
+              in
+              List.fold_left
+                (fun acc next ->
+                  acc |> bind (fun code -> Result.map (fun more -> code @ more) next))
+                (Ok [ Symbolic.SUB_imm (Symbolic.SP, Symbolic.SP, frame) ])
+                (saveRegisters @ saveOthers)
+              |> Result.map (fun code ->
+                  code
+                  @ List.mapi
+                      (fun index register -> Symbolic.LDR (register, Symbolic.SP, index * 8))
+                      registers
+                  @ [ Symbolic.ADD_imm (Symbolic.SP, Symbolic.SP, frame) ])
           in
           match (operation, args) with
           | (LIR.SocketConnect4 | LIR.SocketConnect6), [ descriptor; address ]
