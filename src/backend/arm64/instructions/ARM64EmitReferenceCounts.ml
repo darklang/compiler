@@ -447,11 +447,7 @@ let emitRefCountDec (ctx : codeGenContext) (addr : LIR.reg) (payloadSize : int)
                  ( _,
                    MemoryModel.GenericHeap,
                    MemoryModel.BoxedSumPayloadRelease (_, _, variants) )) ->
-              if
-                List.length variants = 1
-                && not (callerOwnsSinglePayloadSum ctx.functionName)
-              then []
-              else releaseBoxedSumVariantFieldsFrom Symbolic.X11 variants
+              releaseBoxedSumVariantFieldsFrom Symbolic.X11 variants
           | _ -> []
         in
         let fieldReleaseInstrs =

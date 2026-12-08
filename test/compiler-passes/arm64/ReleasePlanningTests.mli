@@ -16,7 +16,4 @@ val testGenericReleaseHelperPreservesCachedInstructions :
 val testOutlinedGenericReleaseUsesAllocatorLiveness :
   unit -> (unit, string) result
 
-val testGenericReleaseHelpersPreserveOwnershipPolicy :
-  unit -> (unit, string) result
-
 val emitsPlannedListHelperLabel : Symbolic.instr list -> bool

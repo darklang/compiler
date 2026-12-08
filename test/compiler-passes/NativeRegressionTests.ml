@@ -79,12 +79,7 @@ let textTests =
           && (not
                 (Text.startsWith "Darklang.Std\000lib.Dict.get"
                    "Darklang.Stdlib."))
-          && (not (Text.endsWith "x\226\128\141json" "xjson"))
-          && (not
-                (ARM64CodeGenTypes.callerOwnsSinglePayloadSum
-                   "Darklang.Stdlib.String.test"))
-          && ARM64CodeGenTypes.callerOwnsSinglePayloadSum
-               "Darklang.Std\226\128\141lib.String.test")
+          && not (Text.endsWith "x\226\128\141json" "xjson"))
           "Compiler helper classification used linguistic collation" );
     ( "native Unicode dictionary diagnostic key types",
       fun () ->

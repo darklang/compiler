@@ -20,7 +20,6 @@ val addPrecomputedReleasePlanRequirements :
 val planFunctionArm64RcRequirements :
   ARM64CodeGenTypes.releasePlanSummaryCache option ->
   LIR.arm64ReleasePlanSummary LIR.ReleasePlanSummaryMap.t ->
-  string ->
   LIR.functionCodegenFacts ->
   ARM64CodeGenTypes.rcHelperRequirements
 

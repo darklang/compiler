@@ -73,8 +73,6 @@ let tests =
     );
     ( "Outlined generic release uses allocator liveness",
       ReleasePlanningTests.testOutlinedGenericReleaseUsesAllocatorLiveness );
-    ( "Generic release helpers preserve ownership policy",
-      ReleasePlanningTests.testGenericReleaseHelpersPreserveOwnershipPolicy );
     ( "List tuple3 bytes/list/dict-list uses typed dict helper",
       AllocationTests.testListTuple3BytesListDictListValueUsesTypedDictHelper );
     ( "List tuple3 string/list/dict-list uses typed dict helper",

@@ -39,7 +39,7 @@ let attachARM64CodegenFactsToFunctionsWithCache summaryCache recordRegistry
         in
         let requirementsWithMemo =
           planFunctionArm64RcRequirements summaryCache releasePlanSummaries
-            func.LIR.name plannedSlotInitFacts
+            plannedSlotInitFacts
         in
         let functionRequirements =
           {

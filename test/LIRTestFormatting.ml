@@ -665,7 +665,6 @@ and arm64PlannedGenericDecHelper (value : LIR.arm64PlannedGenericDecHelper) =
       ("PayloadSize", int32 value.LIR.payloadSize);
       ( "ReleasePlan",
         ANFTestFormatting.memoryModel_rcReleasePlan value.LIR.releasePlan );
-      ("OwnsSinglePayloadSum", boolean value.LIR.ownsSinglePayloadSum);
     ]
 
 and arm64RcHelperRequirements (value : LIR.arm64RcHelperRequirements) =

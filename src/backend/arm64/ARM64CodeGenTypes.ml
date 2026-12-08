@@ -199,10 +199,6 @@ let genericReleasePlanIsExpensive releasePlan =
   ReleasePlanFingerprint.rcReleasePlanExceedsNodeCount
     genericReleaseHelperNodeThreshold releasePlan
 
-let callerOwnsSinglePayloadSum functionName =
-  Text.startsWith functionName "Darklang.Stdlib.Dict."
-  || not (Text.startsWith functionName "Darklang.Stdlib.")
-
 let recursiveNominalRefCountDecHelperLabel sourceType =
   "__dark_recursive_nominal_rc_dec_"
   ^ ReleasePlanFingerprint.rcSourceTypeFingerprint sourceType
@@ -216,10 +212,6 @@ let plannedListDecHelperLabelForReleasePlan releasePlan =
 
 let plannedGenericDecHelperBaseLabelForFingerprint fingerprint =
   plannedGenericRefCountDecHelperLabelPrefix ^ fingerprint
-
-let specializePlannedGenericDecHelperLabel ownsSinglePayloadSum baseLabel =
-  let ownership = if ownsSinglePayloadSum then "owned" else "borrowed" in
-  baseLabel ^ "_" ^ ownership
 
 let plannedDictDecHelperLabelForFingerprint fingerprint =
   plannedDictRefCountDecHelperLabelPrefix ^ fingerprint
