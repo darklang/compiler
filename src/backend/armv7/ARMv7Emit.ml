@@ -278,6 +278,63 @@ let translateProgram data instructions =
 let le16 buffer value = Buffer.add_uint16_le buffer value
 let le32 buffer value = Buffer.add_int32_le buffer (Int32.of_int (value land 0xFFFFFFFF))
 
+
+(* Unloaded .text/.symtab/.strtab/.shstrtab section headers naming every
+   code label, so objdump, gdb and perf can name addresses. Offsets are
+   relative to the block until [relocateSections] places it. *)
+type symbolBlock = { body : bytes; headersOffset : int }
+
+let symbolSections labels codeEnd =
+  let named =
+    StringOrder.Map.bindings labels
+    |> List.filter (fun (name, _) ->
+        not (String.starts_with ~prefix:"__armv7_w" name))
+  in
+  let strtab = Buffer.create 4096 in
+  Buffer.add_char strtab '\000';
+  let symtab = Buffer.create (16 * (List.length named + 1)) in
+  Buffer.add_string symtab (String.make 16 '\000');
+  List.iter
+    (fun (name, address) ->
+      le32 symtab (Buffer.length strtab);
+      Buffer.add_string strtab name;
+      Buffer.add_char strtab '\000';
+      le32 symtab address;
+      le32 symtab 0;
+      Buffer.add_char symtab '\002' (* STB_LOCAL, STT_FUNC *);
+      Buffer.add_char symtab '\000';
+      Buffer.add_uint16_le symtab 1)
+    named;
+  let shstrtab = "\000.text\000.symtab\000.strtab\000.shstrtab\000" in
+  let strOffset = Buffer.length symtab in
+  let shstrOffset = strOffset + Buffer.length strtab in
+  let headersOffset = align (shstrOffset + String.length shstrtab) 4 in
+  let body = Buffer.create (headersOffset + (5 * 40)) in
+  Buffer.add_buffer body symtab;
+  Buffer.add_buffer body strtab;
+  Buffer.add_string body shstrtab;
+  Buffer.add_string body (String.make (headersOffset - Buffer.length body) '\000');
+  let header name kind flags address offset size link info entsize =
+    List.iter (le32 body)
+      [ name; kind; flags; address; offset; size; link; info; 4; entsize ]
+  in
+  Buffer.add_string body (String.make 40 '\000');
+  header 1 1 6 codeAddress headerSize (codeEnd - codeAddress) 0 0 0;
+  header 7 2 0 0 0 (Buffer.length symtab) 3 (List.length named + 1) 16;
+  header 15 3 0 0 strOffset (Buffer.length strtab) 0 0 0;
+  header 23 3 0 0 shstrOffset (String.length shstrtab) 0 0 0;
+  { body = Buffer.to_bytes body; headersOffset }
+
+let relocateSections block position =
+  let bytes = Bytes.copy block.body in
+  List.iter
+    (fun index ->
+      let field = block.headersOffset + (40 * index) + 16 in
+      let value = Int32.to_int (Bytes.get_int32_le bytes field) in
+      Bytes.set_int32_le bytes field (Int32.of_int (value + position)))
+    [ 2; 3; 4 ];
+  bytes
+
 let emitBinary instructions =
   let stringPool, floatPool = ARM64_Resolve.collectPools instructions in
   let floatData = Backend_Arm64_Binary_Generation_ELF.createFloatData floatPool in
@@ -323,9 +380,11 @@ let emitBinary instructions =
           items
       with
       | Error e -> Error e
-      | Ok (code, codeEnd) ->
+      | Ok (code, codeEnd, labels) ->
           let fileSize = fileEnd codeEnd - baseAddress in
-          let buffer = Buffer.create fileSize in
+          let symbols = symbolSections labels codeEnd in
+          let sectionsOffset = align fileSize 4 in
+          let buffer = Buffer.create (sectionsOffset + Bytes.length symbols.body) in
           Buffer.add_string buffer "\127ELF\001\001\001";
           Buffer.add_string buffer (String.make 9 '\000');
           le16 buffer 2 (* ET_EXEC *);
@@ -333,14 +392,14 @@ let emitBinary instructions =
           le32 buffer 1;
           le32 buffer codeAddress (* entry: startup is first *);
           le32 buffer 52;
-          le32 buffer 0;
+          le32 buffer (sectionsOffset + symbols.headersOffset);
           le32 buffer 0x05000400 (* EABI5, hard-float *);
           le16 buffer 52;
           le16 buffer 32;
           le16 buffer 2;
-          le16 buffer 0;
-          le16 buffer 0;
-          le16 buffer 0;
+          le16 buffer 40;
+          le16 buffer 5;
+          le16 buffer 4;
           let segment kind offset address fileBytes memBytes flags =
             List.iter (le32 buffer)
               [ kind; offset; address; address; fileBytes; memBytes; flags; 0x1000 ]
@@ -352,4 +411,6 @@ let emitBinary instructions =
             (String.make (dataStart codeEnd - codeEnd) '\000');
           Buffer.add_bytes buffer floatData;
           Buffer.add_bytes buffer stringData;
+          Buffer.add_string buffer (String.make (sectionsOffset - fileSize) '\000');
+          Buffer.add_bytes buffer (relocateSections symbols sectionsOffset);
           Ok (Buffer.to_bytes buffer))

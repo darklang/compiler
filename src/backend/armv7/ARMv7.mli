@@ -104,4 +104,4 @@ val assemble :
   (int -> int -> int) ->
   (int -> int -> int) ->
   item list ->
-  (bytes * int, string) result
+  (bytes * int * int StringOrder.Map.t, string) result

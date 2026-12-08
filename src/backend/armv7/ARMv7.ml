@@ -258,7 +258,7 @@ let assemble base dataAddress bssAddress items =
   let bytes = Bytes.create size in
   let put offset word = Bytes.set_int32_le bytes offset (Int32.of_int (mask32 word)) in
   let rec emit offset = function
-    | [] -> Ok (bytes, base + size)
+    | [] -> Ok (bytes, base + size, labels)
     | Label _ :: rest -> emit offset rest
     | Word word :: rest ->
         put offset word;
