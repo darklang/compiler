@@ -643,6 +643,17 @@ let allocateFunctionIdsFromOrdinal first names =
        sorted
        (first, StringOrder.Map.empty))
 
+(* A function's owning entry sets bit 62 of its identity, a range ordinals
+   don't reach. Identities allocated after owning entries (literal clones)
+   already have it, so theirs set bit 61 instead. *)
+let owningFunctionId identity =
+  let value = functionIdValue identity in
+  let bit =
+    if Int64.logand value 0x4000000000000000L = 0L then 0x4000000000000000L
+    else 0x2000000000000000L
+  in
+  functionId (Int64.logor value bit)
+
 let allocateFunctionIds existing names =
   let first =
     Seq.fold_left
