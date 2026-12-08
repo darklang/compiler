@@ -152,6 +152,7 @@ let requiredRcMetadataReleasePlan (context : string)
         (Printf.sprintf "%s: missing RC release plan metadata" context)
 
 let generateRecursiveNominalRefCountDecHelper
+    (listHelperForReleasePlan : MemoryModel.rcReleasePlan -> string)
     (_dictHelperForReleasePlan : MemoryModel.rcReleasePlan -> string)
     (ctx : codeGenContext) (sourceType : AST.semanticType) : Symbolic.instr list
     =
@@ -214,47 +215,11 @@ let generateRecursiveNominalRefCountDecHelper
         [ Symbolic.BL (recursiveNominalRefCountDecHelperLabel recursiveType) ]
     | MemoryModel.RootRelease (_, MemoryModel.DictHeap, _) ->
         [ Symbolic.BL (plannedDictDecHelperLabelForReleasePlan plan) ]
-    | MemoryModel.RootRelease
+    | (MemoryModel.RootRelease
         ( _,
           MemoryModel.TaggedList,
-          MemoryModel.TaggedListPayloadRelease elementRelease ) ->
-        let helper =
-          match elementRelease with
-          | MemoryModel.NoReleasePlan -> listRefCountDecHelperLabel
-          | MemoryModel.DynamicBufferRelease MemoryModel.DynamicStringBuffer ->
-              listRefCountDecStringHelperLabel
-          | MemoryModel.DynamicBufferRelease MemoryModel.DynamicBlobBuffer ->
-              listRefCountDecBlobHelperLabel
-          | MemoryModel.DynamicBufferRelease MemoryModel.DynamicIntBuffer ->
-              listRefCountDecBlobHelperLabel
-          | MemoryModel.DynamicBufferRelease _ ->
-              Crash.crash
-                "closure list release used a fixed-size dynamic-buffer \
-                 operation"
-          | MemoryModel.RecursiveRelease recursiveType ->
-              plannedListDecHelperLabelForReleasePlan
-                (MemoryModel.RecursiveRelease recursiveType)
-          | MemoryModel.RootRelease (_, MemoryModel.TaggedList, _) ->
-              listRefCountDecListHelperLabel
-          | MemoryModel.RootRelease
-              ( _,
-                MemoryModel.DictHeap,
-                MemoryModel.DictPayloadRelease
-                  (MemoryModel.DynamicBufferRelease _, _) )
-          | MemoryModel.RootRelease
-              ( _,
-                MemoryModel.DictHeap,
-                MemoryModel.DictPayloadRelease
-                  (_, MemoryModel.DynamicBufferRelease _) ) ->
-              plannedListDecHelperLabelForReleasePlan elementRelease
-          | MemoryModel.RootRelease (_, MemoryModel.DictHeap, _) ->
-              listRefCountDecDictHelperLabel
-          | MemoryModel.RootRelease (_, MemoryModel.ClosureHeap, _) ->
-              listRefCountDecClosureHelperLabel
-          | MemoryModel.RootRelease (_, MemoryModel.StreamHeap, _) ->
-              plannedListDecHelperLabelForReleasePlan elementRelease
-          | MemoryModel.RootRelease (_, MemoryModel.GenericHeap, _) ->
-              plannedListDecHelperLabelForReleasePlan elementRelease
+          MemoryModel.TaggedListPayloadRelease _ ) as listPlan) ->
+        let helper = listHelperForReleasePlan listPlan
         in
         [ Symbolic.BL helper ]
     | MemoryModel.RootRelease (_, MemoryModel.ClosureHeap, _) ->
@@ -375,6 +340,7 @@ let generateRecursiveNominalRefCountDecHelper
            (planText releasePlan))
 
 let generateClosureRefCountDecHelper
+    (listHelperForReleasePlan : MemoryModel.rcReleasePlan -> string)
     (dictHelperForReleasePlan : MemoryModel.rcReleasePlan -> string)
     (ctx : codeGenContext) : Symbolic.instr list =
   let label (name : string) : string =
@@ -688,65 +654,8 @@ let generateClosureRefCountDecHelper
                       (MemoryModel.RootRelease
                          ( _,
                            MemoryModel.TaggedList,
-                           MemoryModel.TaggedListPayloadRelease elementRelease
-                         )) ->
-                      let helper =
-                        match elementRelease with
-                        | MemoryModel.NoReleasePlan ->
-                            listRefCountDecHelperLabel
-                        | MemoryModel.DynamicBufferRelease
-                            MemoryModel.DynamicStringBuffer ->
-                            listRefCountDecStringHelperLabel
-                        | MemoryModel.DynamicBufferRelease
-                            MemoryModel.DynamicBlobBuffer ->
-                            listRefCountDecBlobHelperLabel
-                        | MemoryModel.DynamicBufferRelease
-                            MemoryModel.DynamicIntBuffer ->
-                            listRefCountDecBlobHelperLabel
-                        | MemoryModel.DynamicBufferRelease _ ->
-                            Crash.crash
-                              "closure list release used a fixed-size \
-                               dynamic-buffer operation"
-                        | MemoryModel.RecursiveRelease sourceType ->
-                            plannedListDecHelperLabelForReleasePlan
-                              (MemoryModel.RecursiveRelease sourceType)
-                        | MemoryModel.RootRelease (_, MemoryModel.TaggedList, _)
-                          ->
-                            listRefCountDecListHelperLabel
-                        | MemoryModel.RootRelease
-                            ( _,
-                              MemoryModel.DictHeap,
-                              MemoryModel.DictPayloadRelease
-                                (MemoryModel.DynamicBufferRelease _, _) )
-                        | MemoryModel.RootRelease
-                            ( _,
-                              MemoryModel.DictHeap,
-                              MemoryModel.DictPayloadRelease
-                                (_, MemoryModel.DynamicBufferRelease _) ) ->
-                            plannedListDecHelperLabelForReleasePlan
-                              elementRelease
-                        | MemoryModel.RootRelease
-                            ( _,
-                              MemoryModel.DictHeap,
-                              MemoryModel.DictPayloadRelease
-                                ( _,
-                                  MemoryModel.RootRelease
-                                    (_, MemoryModel.TaggedList, _) ) ) ->
-                            listRefCountDecDictListHelperLabel
-                        | MemoryModel.RootRelease (_, MemoryModel.DictHeap, _)
-                          ->
-                            listRefCountDecDictHelperLabel
-                        | MemoryModel.RootRelease (_, MemoryModel.ClosureHeap, _)
-                          ->
-                            listRefCountDecClosureHelperLabel
-                        | MemoryModel.RootRelease (_, MemoryModel.StreamHeap, _)
-                          ->
-                            plannedListDecHelperLabelForReleasePlan
-                              elementRelease
-                        | MemoryModel.RootRelease (_, MemoryModel.GenericHeap, _)
-                          ->
-                            plannedListDecHelperLabelForReleasePlan
-                              elementRelease
+                           MemoryModel.TaggedListPayloadRelease _ ) as listPlan) ->
+                      let helper = listHelperForReleasePlan listPlan
                       in
                       releaseManagedRootChildField Symbolic.X0 fieldOffset
                         helper

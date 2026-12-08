@@ -772,7 +772,8 @@ let closureReferenceChecks () =
     in
     let helpers =
       ARM64ClosureReferenceCounts.generateClosureRefCountIncHelper ctx
-      @ ARM64ClosureReferenceCounts.generateClosureRefCountDecHelper dictHelper
+      @ ARM64ClosureReferenceCounts.generateClosureRefCountDecHelper
+          ARM64ReleaseSelection.listDecHelperForReleasePlan dictHelper
           ctx
       @ ARM64ClosureReferenceCounts.generateStreamRefCountDecHelper ctx
       @ ARM64ListReferenceCounts.generateListRefCountIncHelper ()
@@ -939,6 +940,7 @@ let closureReferenceChecks () =
   in
   let recursiveHelper =
     ARM64ClosureReferenceCounts.generateRecursiveNominalRefCountDecHelper
+      ARM64ReleaseSelection.listDecHelperForReleasePlan
       ARM64CodeGenTypes.plannedDictDecHelperLabelForReleasePlan recursiveCtx
       recursiveType
   in
@@ -1013,7 +1015,8 @@ let dictReferenceChecks () =
       @ helper
       @ baseline ARM64CodeGenTypes.dictRefCountDecHelperLabel
       @ ARM64ClosureReferenceCounts.generateClosureRefCountIncHelper ctx
-      @ ARM64ClosureReferenceCounts.generateClosureRefCountDecHelper dictHelper
+      @ ARM64ClosureReferenceCounts.generateClosureRefCountDecHelper
+          ARM64ReleaseSelection.listDecHelperForReleasePlan dictHelper
           ctx
       @ ARM64ClosureReferenceCounts.generateStreamRefCountDecHelper ctx
       @ ARM64ListReferenceCounts.generateNeededListRefCountDecHelpers ctx
@@ -1359,7 +1362,8 @@ let rcEmissionChecks () =
           ARM64CodeGenTypes.dictRefCountDecHelperLabel MemoryModel.NoReleasePlan
           false false None false false None false false false ctx
       @ ARM64ClosureReferenceCounts.generateClosureRefCountIncHelper ctx
-      @ ARM64ClosureReferenceCounts.generateClosureRefCountDecHelper dictHelper
+      @ ARM64ClosureReferenceCounts.generateClosureRefCountDecHelper
+          ARM64ReleaseSelection.listDecHelperForReleasePlan dictHelper
           ctx
       @ ARM64ClosureReferenceCounts.generateStreamRefCountDecHelper ctx
       @ ARM64ListReferenceCounts.generateListRefCountIncHelper ()

@@ -15,11 +15,13 @@ val requiredRcMetadataReleasePlan :
 
 val generateRecursiveNominalRefCountDecHelper :
   (MemoryModel.rcReleasePlan -> string) ->
+  (MemoryModel.rcReleasePlan -> string) ->
   ARM64CodeGenTypes.codeGenContext ->
   AST.semanticType ->
   Symbolic.instr list
 
 val generateClosureRefCountDecHelper :
+  (MemoryModel.rcReleasePlan -> string) ->
   (MemoryModel.rcReleasePlan -> string) ->
   ARM64CodeGenTypes.codeGenContext ->
   Symbolic.instr list
