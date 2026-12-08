@@ -34,7 +34,9 @@ let targetValue = function
             | Platform.ARM64Backend Platform.LinuxARM64 ->
                 V.Union ("ARM64Backend", [ V.Union ("LinuxARM64", []) ])
             | Platform.ARM64Backend Platform.MacOSARM64 ->
-                V.Union ("ARM64Backend", [ V.Union ("MacOSARM64", []) ]));
+                V.Union ("ARM64Backend", [ V.Union ("MacOSARM64", []) ])
+            | Platform.ARM64Backend Platform.LinuxARMv7 ->
+                V.Union ("ARM64Backend", [ V.Union ("LinuxARMv7", []) ]));
           ] )
 
 let formatTarget value = V.format (targetValue value)

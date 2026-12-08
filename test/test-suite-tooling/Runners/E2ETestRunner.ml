@@ -1193,10 +1193,12 @@ let tryExecuteBinary target arguments environment stdin binary =
       match target with
       | Platform.ARM64Backend Platform.MacOSARM64 ->
           Error "Cross-target execution is unavailable for MacOSARM64"
-      | Platform.ARM64Backend Platform.LinuxARM64 | Platform.LinuxX86_64 ->
+      | Platform.ARM64Backend (Platform.LinuxARM64 | Platform.LinuxARMv7)
+      | Platform.LinuxX86_64 ->
           let qemu =
             match target with
             | Platform.LinuxX86_64 -> "/opt/dcb/qemu/qemu-x86_64"
+            | Platform.ARM64Backend Platform.LinuxARMv7 -> "/opt/dcb/qemu/qemu-arm"
             | _ -> "/opt/dcb/qemu/qemu-aarch64"
           in
           if not (FileIO.exists qemu) then

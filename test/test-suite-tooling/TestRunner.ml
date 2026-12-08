@@ -129,7 +129,7 @@ let printHelp () =
        summary";
       "  --e2e-batch-size=N  Compile up to N compatible E2E checks together \
        (default/max 8192; 1 disables)";
-      "  --target=TARGET     Validate host (default), linux-x86_64 or linux-arm64";
+      "  --target=TARGET     Validate host (default), linux-x86_64, linux-arm64 or linux-armv7";
       "  --shard=K/N         Run the K-th of N disjoint slices of the tests";
       "  --timings-json=PATH  Write machine-readable timing data to PATH";
       "  --results-json=PATH  Write individual E2E outcomes for ledger updates";
@@ -633,6 +633,7 @@ let runTestsWithProgressReporter completedTestReporter args =
       ^ (match target with
         | Platform.LinuxX86_64 -> "LinuxX86_64"
         | Platform.ARM64Backend Platform.LinuxARM64 -> "ARM64Backend LinuxARM64"
+        | Platform.ARM64Backend Platform.LinuxARMv7 -> "ARM64Backend LinuxARMv7"
         | Platform.ARM64Backend Platform.MacOSARM64 -> "ARM64Backend MacOSARM64")
       ^ C.reset);
     Option.iter
@@ -1983,6 +1984,7 @@ let runTestsWithProgressReporter completedTestReporter args =
                    (match target with
                    | Platform.LinuxX86_64 -> "linux-x64"
                    | Platform.ARM64Backend Platform.LinuxARM64 -> "linux-arm64"
+                   | Platform.ARM64Backend Platform.LinuxARMv7 -> "linux-armv7"
                    | Platform.ARM64Backend Platform.MacOSARM64 -> "macos-arm64")
                );
                ("filter", JString (Option.value ~default:"" filter));
