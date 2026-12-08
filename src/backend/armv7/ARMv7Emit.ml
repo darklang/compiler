@@ -123,6 +123,52 @@ let clockHelper =
       A.pop [ 7; 15 ];
     ]
 
+(* SIGSEGV on the signal stack: a fault in the guard above the signal stack is
+   a stack overflow, reported as on ARM64. Any other fault returns, and repeats
+   under the default action. *)
+let stackFaultHelper =
+  let message = ProcessStack.overflowMessage in
+  let padded = message ^ String.make (3 - ((String.length message + 3) mod 4)) '\000' in
+  let words =
+    List.init (String.length padded / 4) (fun i ->
+        A.Word
+          (List.fold_left
+             (fun word b -> (word lsl 8) lor Char.code padded.[(4 * i) + b])
+             0 [ 3; 2; 1; 0 ]))
+  in
+  let messageLabel = T.stackFaultLabel ^ "_message" in
+  [
+    A.Label T.stackFaultLabel;
+    A.ldr 4 1 12;
+    A.dpImm A.opSub 13 13 16;
+    A.movImm 0 0;
+    A.movReg 1 13;
+  ]
+  @ A.loadConst 7 186
+  @ [
+      A.svc;
+      A.ldr 5 13 0;
+      A.ldr 6 13 8;
+      A.dpImm A.opAdd 13 13 16;
+      A.dpReg A.opAdd 5 5 6;
+      A.dpReg A.opSub 4 4 5;
+    ]
+  @ A.loadConst 5 ProcessStack.guardBytes
+  @ [
+      A.dpReg A.opCmp 0 4 5;
+      A.b ~c:A.cc (T.stackFaultLabel ^ "_overflow");
+      A.bx 14;
+      A.Label (T.stackFaultLabel ^ "_overflow");
+      A.movImm 0 2;
+      A.Address (1, A.Code messageLabel, A.Full);
+    ]
+  @ A.loadConst 2 (String.length message)
+  @ A.loadConst 7 4
+  @ [ A.svc; A.movImm 0 1 ]
+  @ A.loadConst 7 248
+  @ [ A.svc; A.Label messageLabel ]
+  @ words
+
 (* Signed int64 (r0:r1) -> double bits (r0:r1): hi * 2^32 + lo rounds once. *)
 let intToFloatHelper =
   [
@@ -444,7 +490,7 @@ let emitBinary instructions =
   | Ok program -> (
       let items =
         startup @ udivHelper @ sdivHelper @ clockHelper @ intToFloatHelper
-        @ floatToIntHelper
+        @ floatToIntHelper @ stackFaultHelper
         @ (A.Label arm64EntryLabel :: program)
       in
       let dataStart codeEnd = align codeEnd 8 in

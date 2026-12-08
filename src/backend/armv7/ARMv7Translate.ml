@@ -63,6 +63,7 @@ let sdivLabel = "__armv7_sdiv64"
 let clockLabel = "__armv7_clock"
 let intToFloatLabel = "__armv7_int_to_float"
 let floatToIntLabel = "__armv7_float_to_int"
+let stackFaultLabel = "__armv7_stack_fault"
 
 (* Flags of the 64-bit subtraction (r0:r1) - (r2:r3), saved in r10. *)
 let compare64 =
@@ -279,19 +280,40 @@ let syscall ~word number =
   let succeed = [ A.movImm 0 0; A.movImm 1 0 ] @ storeResult in
   match number with
   | 132 ->
-      (* sigaltstack: only the ARM64 stack-overflow handler uses it. *)
-      succeed
+      (* sigaltstack: {ss_sp, ss_flags, ss_size} in its 32-bit layout. Only
+         startup sets one; nothing asks for the old one. *)
+      [
+        A.ldr 0 rf 0;
+        A.dpImm A.opCmp 0 0 0;
+        A.b ~c:A.eq (label "skip");
+        A.dpImm A.opSub 13 13 16;
+        A.ldr 4 0 0;
+        A.str 4 13 0;
+        A.ldr 4 0 8;
+        A.str 4 13 4;
+        A.ldr 4 0 16;
+        A.str 4 13 8;
+        A.movReg 0 13;
+        A.movImm 1 0;
+      ]
+      @ call 186
+      @ [ A.dpImm A.opAdd 13 13 16 ]
+      @ widenResult @ storeResult
+      @ [ A.b (label "done"); A.Label (label "skip") ]
+      @ succeed
+      @ [ A.Label (label "done") ]
   | 134 ->
-      (* rt_sigaction: SIG_DFL/SIG_IGN go to the kernel in its 32-bit layout
-         {handler, flags, restorer, mask}; the ARM64-only overflow handler is
-         not installed. *)
+      (* rt_sigaction: {handler, flags, restorer, mask} in its 32-bit layout.
+         The ARM64 stack-overflow handler is replaced by an A32 one. *)
       [
         A.ldr 1 rf 8;
         A.dpImm A.opCmp 0 1 0;
         A.b ~c:A.eq (label "skip");
         A.ldr 4 1 0;
         A.dpImm A.opCmp 0 4 1;
-        A.b ~c:0x8 (label "skip");
+        A.b ~c:0x9 (label "handler");
+        A.Address (4, A.Code stackFaultLabel, A.Full);
+        A.Label (label "handler");
         A.dpImm A.opSub 13 13 24;
         A.str 4 13 0;
         A.ldr 5 1 8;
@@ -355,12 +377,18 @@ let syscall ~word number =
           let fix =
             match number with
             | 222 ->
-                (* mmap2 takes a page offset; a length past 4 GiB fails. *)
+                (* mmap2 takes a page offset; a length past 4 GiB fails, and
+                   so does a MAP_STACK past 512 MiB, so the startup stack
+                   settles at 256 MiB and an overflow is caught before it
+                   takes all the memory. *)
                 [
                   A.dpReg A.opMov 5 0 5 ~shift:A.lsr_ ~amount:12;
                   A.ldr 6 rf 12;
                   A.dpImm A.opCmp 0 6 0;
                   A.mvnImm ~c:A.ne 1 0;
+                  A.dpImm A.opTst 0 3 0x20000;
+                  A.dpImm ~c:A.ne A.opCmp 0 1 0x20000000;
+                  A.mvnImm ~c:0x8 1 0;
                 ]
             | _ -> []
           in
