@@ -314,6 +314,27 @@ let syscall ~word number =
       @ [ A.b (label "done"); A.Label (label "skip") ]
       @ succeed
       @ [ A.Label (label "done") ]
+  | 208 ->
+      (* setsockopt: SO_RCVTIMEO/SO_SNDTIMEO take a 32-bit timeval. *)
+      args
+      @ [
+          A.dpImm A.opSub 13 13 8;
+          A.dpImm A.opCmp 0 1 1;
+          A.b ~c:A.ne (label "go");
+          A.dpImm A.opCmp 0 2 20;
+          A.dpImm ~c:A.ne A.opCmp 0 2 21;
+          A.b ~c:A.ne (label "go");
+          A.ldr 6 3 0;
+          A.str 6 13 0;
+          A.ldr 6 3 8;
+          A.str 6 13 4;
+          A.movReg 3 13;
+          A.movImm 4 8;
+          A.Label (label "go");
+        ]
+      @ call 294
+      @ [ A.dpImm A.opAdd 13 13 8 ]
+      @ widenResult @ storeResult
   | 221 ->
       (* execve: argv and envp are arrays of eight-byte pointers. *)
       args
@@ -340,16 +361,6 @@ let syscall ~word number =
                   A.ldr 6 rf 12;
                   A.dpImm A.opCmp 0 6 0;
                   A.mvnImm ~c:A.ne 1 0;
-                ]
-            | 208 ->
-                (* SO_RCVTIMEO/SO_SNDTIMEO take a 64-bit timeval as _NEW. *)
-                [
-                  A.dpImm A.opCmp 0 1 1;
-                  A.dpImm ~c:A.eq A.opCmp 0 2 20;
-                  A.movImm ~c:A.eq 2 66;
-                  A.dpImm A.opCmp 0 1 1;
-                  A.dpImm ~c:A.eq A.opCmp 0 2 21;
-                  A.movImm ~c:A.eq 2 67;
                 ]
             | _ -> []
           in
