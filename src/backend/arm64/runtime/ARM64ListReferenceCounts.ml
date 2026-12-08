@@ -490,11 +490,12 @@ let generateListRefCountDecHelperWith (helperLabel : string)
       Symbolic.SUB_imm (Symbolic.X15, Symbolic.X15, 1);
       Symbolic.STR (Symbolic.X15, Symbolic.X12, int16 payloadSize);
       Symbolic.CBNZ (Symbolic.X15, fieldDone);
+      (* X11 is the base of the enclosing fields when this field is nested *)
+      Symbolic.STP_pre (Symbolic.X11, Symbolic.X30, Symbolic.SP, -16);
       Symbolic.MOV_reg (Symbolic.X11, Symbolic.X12);
-      Symbolic.STP_pre (Symbolic.X12, Symbolic.X30, Symbolic.SP, -16);
     ]
     @ childFieldReleases
-    @ [ Symbolic.LDR (Symbolic.X12, Symbolic.SP, 0) ]
+    @ [ Symbolic.MOV_reg (Symbolic.X12, Symbolic.X11) ]
     @ (if payloadSize >= 0 && payloadSize < freeListSize then
          freeListSlot Symbolic.X13 payloadSize
            @ [
@@ -505,7 +506,7 @@ let generateListRefCountDecHelperWith (helperLabel : string)
        else [])
     @ leakDec
     @ [
-        Symbolic.LDP_post (Symbolic.X12, Symbolic.X30, Symbolic.SP, 16);
+        Symbolic.LDP_post (Symbolic.X11, Symbolic.X30, Symbolic.SP, 16);
         Symbolic.Label fieldDone;
       ]
   in
