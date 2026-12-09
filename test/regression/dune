@@ -170,3 +170,7 @@
  (alias runtest)
  (deps server_memory_regression.py darkc_cache.py)
  (action (run python3 %{dep:server_memory_regression.py} %{exe:../../bin/dark.exe})))
+(rule
+ (alias runtest)
+ (deps file_program_regression.py darkc_cache.py)
+ (action (run python3 %{dep:file_program_regression.py} %{exe:../../bin/dark.exe})))

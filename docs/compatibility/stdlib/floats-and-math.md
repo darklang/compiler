@@ -85,7 +85,8 @@ functions preserve the tested NaN, infinity, quadrant, overflow, and signed-zero
 behavior.
 
 `Float.toBits` returns UInt64 and preserves signed zero: negative zero is
-`9223372036854775808UL`. `Math.tanh(1.0)` is approximately `0.7615941559557649`.
+`9223372036854775808UL`. `Float.fromBits` reads a pattern back; a NaN comes
+back as the quiet NaN, without its payload. `Math.tanh(1.0)` is approximately `0.7615941559557649`.
 
 ## Error phase and focused probes
 

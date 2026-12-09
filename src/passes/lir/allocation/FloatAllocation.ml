@@ -168,10 +168,21 @@ let floatColoringToAllocation graph (colorResult : coloringResult) registers
 
 (*
    Move pure Float literal loads immediately before their first local use. Loads
-   used only on CFG edges retain their original dominating position.
+   used only on CFG edges retain their original dominating position. A use in a
+   call's argument setup takes the load before the call's SaveRegs: saving a
+   register that is defined after the save restores a stale value over it.
 *)
 let scheduleFloatLoadsInBlock (block : LIR.basicBlock) =
+  let instrs = Array.of_list block.LIR.instrs in
   let indexed = List.mapi (fun idx instr -> (idx, instr)) block.LIR.instrs in
+  let rec beforeCallSetup loadIdx idx =
+    if idx - 1 <= loadIdx then idx
+    else
+      match instrs.(idx - 1) with
+      | LIR.SaveRegs _ | LIR.ArgMoves _ | LIR.FArgMoves _ ->
+          beforeCallSetup loadIdx (idx - 1)
+      | _ -> idx
+  in
   let loads =
     List.filter_map
       (fun (idx, instr) ->
@@ -195,7 +206,9 @@ let scheduleFloatLoadsInBlock (block : LIR.basicBlock) =
       (fun id (loadIdx, instr) scheduled ->
         match IntMap.find_opt id firstUses with
         | Some useIdx when useIdx > loadIdx ->
-            IntMap.add loadIdx (useIdx, instr) scheduled
+            IntMap.add loadIdx
+              (beforeCallSetup loadIdx useIdx, instr)
+              scheduled
         | _ -> scheduled)
       loads IntMap.empty
   in

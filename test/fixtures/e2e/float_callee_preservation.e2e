@@ -5,3 +5,10 @@ let floatCalleePressure (n: Int64) (a: Float) (b: Float) (c: Float) (d: Float) (
 let preserveFloatViaCallee (n: Int64) (a: Float) (b: Float) (c: Float) (d: Float) (e: Float) (f: Float) (g: Float) (h: Float) : Float = if n == 0L then let extra = a * b in let calleeValue = floatCalleePressure 0L a b c d e f g h in if calleeValue then a + b + c + d + e + f + g + h + extra else 0.0 else preserveFloatViaCallee (n - 1L) a b c d e f g h
 preserveFloatsAcrossCall 0L 1.0 2.0 3.0 4.0 5.0 6.0 7.0 8.0 = 42.0
 preserveFloatViaCallee 0L 1.0 2.0 3.0 4.0 5.0 6.0 7.0 8.0 = 38.0
+
+// A Float literal first used as a call argument and live after the call keeps
+// its value: the caller's save around that call must not restore a stale one.
+let floatLiteralIdent (f: Float) (n: Int64) : Float = if n == 0L then f else floatLiteralIdent (f * 1.0) (n - 1L)
+let floatLiteralViaInt (b: UInt64) : Float = Stdlib.UInt64.toFloat64 b
+let floatLiteralSame (f: Float) : Bool = Stdlib.Float64.toBits (floatLiteralIdent f 3L) == Stdlib.Float64.toBits f
+$"{floatLiteralViaInt 1UL} {floatLiteralViaInt 2UL} {floatLiteralViaInt 3UL} {floatLiteralViaInt 4UL} {floatLiteralViaInt 5UL} {floatLiteralSame 3.5} {floatLiteralSame 3.5} {floatLiteralSame 3.5} {floatLiteralSame 3.5} {floatLiteralViaInt 6UL}" = "1.0 2.0 3.0 4.0 5.0 true true true true 6.0" isolated=true
