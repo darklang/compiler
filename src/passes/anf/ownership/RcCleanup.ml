@@ -263,6 +263,38 @@ let internalOwnedTailParamBorrowsFresh (func : A.functionDef) index owned =
   in
   borrows owned Set.empty func.A.body
 
+(*
+   Whether some self tail call passes, at `index`, a field of a value made in
+   the body, like `loop (round.owners)` with a fresh `round`.
+*)
+let internalOwnedTailParamProjectsFresh (func : A.functionDef) index =
+  let rec projects fresh fields = function
+    | A.Join (_, continuation, entry) ->
+        projects fresh fields continuation || projects fresh fields entry
+    | A.Jump _ | A.Return _ -> false
+    | A.Let (call, A.Call (target, args), A.Return (A.Var result))
+      when target = func.A.id && call = result -> (
+        match tryItem index args with
+        | Some (A.Var replacement) -> Set.mem replacement fields
+        | _ -> false)
+    | A.Let (id, expr, body) ->
+        let fresh, fields =
+          match expr with
+          | A.TupleGet (A.Var source, _) | A.RecordGet (_, A.Var source, _) ->
+              if Set.mem source fresh then (fresh, Set.add id fields)
+              else (fresh, fields)
+          | A.Atom (A.Var source) | A.TypedAtom (A.Var source, _) ->
+              if Set.mem source fields then (fresh, Set.add id fields)
+              else if Set.mem source fresh then (Set.add id fresh, fields)
+              else (fresh, fields)
+          | A.IfValue _ | A.RawGet _ | A.BorrowedCall _ -> (fresh, fields)
+          | _ -> (Set.add id fresh, fields)
+        in
+        projects fresh fields body
+    | A.If (_, yes, no) -> projects fresh fields yes || projects fresh fields no
+  in
+  projects Set.empty Set.empty func.A.body
+
 let internalOwnedTailParamHasSafeReplacements (func : A.functionDef) index owned
     =
   let isBorrowedResult = function

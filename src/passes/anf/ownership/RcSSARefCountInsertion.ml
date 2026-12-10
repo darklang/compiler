@@ -45,7 +45,9 @@ let isEmptyListCall reg = function
       named reg target (starts "Darklang.Stdlib.List.__empty")
   | _ -> false
 
-let definitions ctx frontier (func : S.functionDef) =
+(* An owning entry's self calls name the borrowing entry: `alsoSelf`. *)
+let definitions ?(alsoSelf = fun _ -> false) ctx frontier (func : S.functionDef)
+    =
   let types = func.S.freshValueTypes in
   let operations =
     S.LabelMap.fold
@@ -109,7 +111,7 @@ let definitions ctx frontier (func : S.functionDef) =
     M.exists
       (fun id operation ->
         match operation with
-        | A.Call (target, _) when target = func.S.id ->
+        | A.Call (target, _) when target = func.S.id || alsoSelf target ->
             exists (Set.mem id) (M.find_opt id returned.Ret.afterDefinition)
         | _ -> false)
       operations
@@ -126,7 +128,8 @@ let definitions ctx frontier (func : S.functionDef) =
     M.fold
       (fun _ operation found ->
         match operation with
-        | A.Call (target, args) when target = func.S.id -> args :: found
+        | A.Call (target, args) when target = func.S.id || alsoSelf target ->
+            args :: found
         | _ -> found)
       operations []
   in
@@ -365,8 +368,15 @@ let ownedParams ctx frontier (func : S.functionDef) =
     .ownedParams
 
 let insertBlockLocal ctx frontier selfTail (func : S.functionDef) =
+  let alsoSelf target =
+    match selfTail with
+    | OwningEntry borrowing -> target = borrowing
+    | _ -> false
+  in
   let definitions =
-    definitions (F.withTempTypes ctx func.S.freshValueTypes) frontier func
+    definitions ~alsoSelf
+      (F.withTempTypes ctx func.S.freshValueTypes)
+      frontier func
   in
   let liveness = L.analyze func in
   let returned = Ret.analyze func in

@@ -64,6 +64,7 @@ val internalOwnedTailParamKind :
 
 val internalOwnedTailParamBorrowsFresh :
   ANF.functionDef -> int -> RcReturnAnalysis.TempSet.t -> bool
+val internalOwnedTailParamProjectsFresh : ANF.functionDef -> int -> bool
 val internalOwnedTailParamHasSafeReplacements :
   ANF.functionDef -> int -> RcReturnAnalysis.TempSet.t -> bool
 
