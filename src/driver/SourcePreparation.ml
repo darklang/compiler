@@ -87,7 +87,7 @@ type monomorphizationMode =
 
 (* Import inherited checked values before specialization so their bodies cross
    every preparation boundary together with local declarations. *)
-let importInheritedValues recorder inheritedValues program =
+let importInheritedValuesWith seed recorder inheritedValues program =
   let symbols, topLevels = C.viewProgram program in
   let currentNames =
     List.filter_map
@@ -130,7 +130,7 @@ let importInheritedValues recorder inheritedValues program =
               (S.add name needed)
         | Some _ | None -> reachable pending needed)
   in
-  let needed = reachable direct S.empty in
+  let needed = reachable (BS.union seed direct) S.empty in
   let inheritedEntries =
     M.bindings inheritedValues
     |> List.filter (fun (name, _) -> S.mem name needed)
@@ -181,6 +181,8 @@ let importInheritedValues recorder inheritedValues program =
     "AST -> ANF Value Import: Definition Construction"
     (milliseconds definitionTicks);
   C.programFromCheckedParts (symbols, List.rev inherited @ topLevels)
+
+let importInheritedValues = importInheritedValuesWith BS.empty
 
 (* Materialize checked module values as one lexical binding per execution
    scope. This gives every reference ordinary value semantics through the
@@ -416,11 +418,51 @@ let materializeProgramValues program =
   in
   C.programFromCheckedParts (symbols, List.rev materialized @ helpers)
 
-let specializeProgram ?prepare mode inheritedValues recorder program =
+(* Inherited values the program names but doesn't define. *)
+let missingInheritedValues inheritedValues program =
+  let _, topLevels = C.viewProgram program in
+  let defined, used =
+    List.fold_left
+      (fun (defined, used) -> function
+        | C.FunctionDef func ->
+            let parameters =
+              NonEmptyList.toList func.C.params |> List.map fst |> BS.of_list
+            in
+            ( defined,
+              BS.union used (ClosureAnalysis.freeVars func.C.body parameters) )
+        | C.ValueDef value ->
+            ( BS.add value.C.id defined,
+              BS.union used (ClosureAnalysis.freeVars value.C.body BS.empty) )
+        | C.Expression expression ->
+            ( defined,
+              BS.union used (ClosureAnalysis.freeVars expression BS.empty) )
+        | C.TypeDef _ -> (defined, used))
+      (BS.empty, BS.empty) topLevels
+  in
+  BS.filter
+    (fun id ->
+      (not (BS.mem id defined))
+      && M.exists (fun name _ -> AST.topLevelValueId name = id) inheritedValues)
+    used
+
+let rec specializeProgram ?prepare ?(seed = BS.empty) mode inheritedValues
+    recorder original =
   let program =
     measure recorder "AST -> ANF Preparation: Value Import" (fun () ->
-        importInheritedValues recorder inheritedValues program)
+        importInheritedValuesWith seed recorder inheritedValues original)
   in
+  (* Specializing a stdlib generic can bring in a body naming a value nothing
+     imported yet (Dict.isEmpty's Dict.empty): import it and specialize again. *)
+  let* specialized = specializeOnce ?prepare mode recorder program in
+  let missing =
+    BS.diff (missingInheritedValues inheritedValues specialized) seed
+  in
+  if BS.is_empty missing then Ok specialized
+  else
+    specializeProgram ?prepare ~seed:(BS.union seed missing) mode
+      inheritedValues recorder original
+
+and specializeOnce ?prepare mode recorder program =
   measure recorder "AST -> ANF Preparation: Monomorphization" (fun () ->
       match mode with
       | Monomorphize None -> PrepareFunctions.monomorphize ?prepare program
@@ -1019,22 +1061,25 @@ let convertTypedProgramToUserOnlyWithMode (baseContext : X.pipelineContext) mode
         | _ -> false)
       (C.programTopLevels program)
   in
+  (* Specialized bodies can also compare values of the program's own types
+     (Dict.isEmpty at Dict<String, T>), so their equality helpers are
+     materialized on every round. *)
   let prepare program =
-    if not (pending program) then program
-    else
-      let symbols, tops =
+    let program =
+      if not (pending program) then program
+      else
         ValueRendering.rewriteDiagnosticRenderers
           typeCheckEnv.Types.indexedTypeReg typeCheckEnv.Types.indexedSumTypeReg
           program
-        |> C.viewProgram
-      in
-      let symbols, tops =
-        CheckedMaterializeHelpers.materializeEqHelpersInTopLevelsWithIndexedSums
-          symbols typeCheckEnv.Types.aliasReg typeCheckEnv.Types.indexedTypeReg
-          typeCheckEnv.Types.variantLookup typeCheckEnv.Types.indexedSumTypeReg
-          tops
-      in
-      C.programFromCheckedParts (symbols, tops)
+    in
+    let symbols, tops = C.viewProgram program in
+    let symbols, tops =
+      CheckedMaterializeHelpers.materializeEqHelpersInTopLevelsWithIndexedSums
+        symbols typeCheckEnv.Types.aliasReg typeCheckEnv.Types.indexedTypeReg
+        typeCheckEnv.Types.variantLookup typeCheckEnv.Types.indexedSumTypeReg
+        tops
+    in
+    C.programFromCheckedParts (symbols, tops)
   in
   let* liftedProgram =
     measure recorder "AST -> ANF Program Preparation" (fun () ->

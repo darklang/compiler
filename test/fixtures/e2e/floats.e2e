@@ -724,3 +724,20 @@ floatLiveAcrossBlocks 10.0 2.0 1L = 12.0
 floatLiveAcrossBlocks 10.0 2.0 2L = 20.0
 floatLiveAcrossBlocks 10.0 2.0 3L = 8.0
 floatLiveAcrossBlocks 10.0 2.0 4L = 5.0
+
+// fromBits reads an IEEE 754 binary64 pattern, toBits gives it back.
+Stdlib.Float64.fromBits 4607182418800017408UL = 1.0
+Stdlib.Float64.fromBits 13826050856027422720UL = -0.5
+Stdlib.Float64.toBits (Stdlib.Float64.fromBits 9223372036854775808UL) = 9223372036854775808UL
+Stdlib.Float64.toBits (Stdlib.Float64.fromBits 1UL) = 1UL
+Stdlib.Float64.toBits (Stdlib.Float64.fromBits 9218868437227405311UL) = 9218868437227405311UL
+Stdlib.Float64.toBits (Stdlib.Float64.fromBits 4614256656552045848UL) = 4614256656552045848UL
+Stdlib.Float64.fromBits 9218868437227405312UL = Builtin.testInfinity
+Stdlib.Float64.isNaN (Stdlib.Float64.fromBits 9218868437227405313UL) = true
+
+// A negative whole exponent whose positive power overflows still reaches the
+// smallest subnormals.
+Stdlib.Float64.toBits (2.0 ** -1074.0) = 1UL
+Stdlib.Float64.toBits (2.0 ** -1060.0) = 16384UL
+Stdlib.Float64.toBits (0.5 ** 1074.0) = 1UL
+2.0 ** -3.0 = 0.125

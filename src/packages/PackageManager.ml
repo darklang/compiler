@@ -277,6 +277,12 @@ let escapedStringContents text =
 
 let quoted text = "\"" ^ escapedStringContents text ^ "\""
 
+let charLiteral text =
+  "'"
+  ^ (text |> replace "\\" "\\\\" |> replace "'" "\\'" |> replace "\n" "\\n"
+    |> replace "\r" "\\r" |> replace "\t" "\\t")
+  ^ "'"
+
 let parseHashJson json =
   try
     let* name, fields = enumCase (parse json) in
@@ -433,7 +439,7 @@ let rec renderType element =
         ResultList.mapResults renderType (arrayItems parameters)
       in
       let+ result = renderType result in
-      String.concat " -> " (parameters @ [ result ])
+      "(" ^ String.concat " -> " (parameters @ [ result ]) ^ ")"
   | "TCustomType", [ name; typeArgs ] ->
       let* name = resolvedName name in
       let+ args = ResultList.mapResults renderType (arrayItems typeArgs) in
@@ -496,7 +502,7 @@ let rec renderMatchPattern element =
       quoted text
   | "MPChar", [ _; value ] ->
       let+ text = stringValue value in
-      "'" ^ replace "'" "\\'" text ^ "'"
+      charLiteral text
   | "MPList", [ _; values ] ->
       let+ values =
         ResultList.mapResults renderMatchPattern (arrayItems values)
@@ -877,7 +883,7 @@ let rec renderExpr parameters selfName element =
       "(" ^ value ^ ")?"
   | "EChar", [ _; value ] ->
       let+ text = stringValue value in
-      "'" ^ replace "'" "\\'" text ^ "'"
+      charLiteral text
   | "EString", [ _; segments ] ->
       let segment element =
         let* name, fields = enumCase element in
@@ -1046,8 +1052,28 @@ let rec renderExpr parameters selfName element =
                 unsupportedFeature "an `as` pattern inside an or-pattern"
               else Ok ()
             in
-            let stripped, bindings = splitAs pattern in
+            (* An `as` around the whole pattern is written as one, so the
+               match stays checkable for exhaustiveness. *)
+            let isOr element =
+              match enumCase element with
+              | Ok ("MPOr", _) -> true
+              | _ -> false
+            in
+            let outer, (stripped, bindings) =
+              match pattern with
+              | `Assoc [ ("MPAs", `List [ _; inner; name ]) ]
+                when not (isOr inner) ->
+                  (Some name, splitAs inner)
+              | _ -> (None, splitAs pattern)
+            in
             let* pattern = renderMatchPattern stripped in
+            let* pattern =
+              match outer with
+              | None -> Ok pattern
+              | Some name ->
+                  let+ name = stringValue name in
+                  "(" ^ pattern ^ ") as " ^ name
+            in
             let* bindings =
               ResultList.mapResults
                 (fun (name, inner) ->

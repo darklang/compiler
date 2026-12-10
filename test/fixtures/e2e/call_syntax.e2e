@@ -12,6 +12,11 @@ Stdlib.List.map([1L, 2L], fun x -> x + 1L) = [2L, 3L]
 callAdd(callAdd(1L, 2L), callAdd(3L, 36L)) = 42L
 callAnswer() = 42L
 
+// A record field holding a function takes its paren list the same way.
+type CallEntry = { run: (Int64, Int64) -> Int64 }
+let callEntry (e: CallEntry) (x: Int64) : Int64 = e.run(x, 2L)
+callEntry (CallEntry { run = fun a b -> a * 10L + b }) 4L = 42L
+
 // A tuple argument is written with its own parens, or with a space as before.
 callFirst((1L, 2L)) = 1L
 callFirst (1L, 2L) = 1L

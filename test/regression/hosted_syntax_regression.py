@@ -231,6 +231,29 @@ ENTITIES["as-hash"] = fn("Hosted.asPatterns", [("x", INT64)], INT64,
              infix("ArithmeticPlus", VAR("a"), VAR("b")),
              infix("ComparisonGreaterThan", VAR("b"), {"EInt64": [13, 5]})),
         case({"MPVariable": [14, "_"]}, {"EInt64": [15, 0]})]]})
+# An `as` around a whole list pattern keeps the match exhaustive:
+# match x with | [] -> 0 | (h :: _) as all -> h + List.length all
+ENTITIES["list-as-hash"] = fn("Hosted.headPlusLength", [("x", {"TList": [INT64]})], INT64,
+    {"EMatch": [1, ARG0, [
+        case({"MPList": [2, []]}, {"EInt64": [3, 0]}),
+        case({"MPAs": [4, {"MPListCons": [5, {"MPVariable": [6, "h"]}, {"MPVariable": [7, "_"]}]}, "all"]},
+             infix("ArithmeticPlus", VAR("h"),
+                   {"EApply": [8, {"EFnName": [9, LENGTH, [], []]}, [], [VAR("all")]]}))]]})
+# A function type inside a tuple type stays one element:
+# let applyPair (p: (Int64 * (Int64 -> Int64))) = let (a, f) = p in f a
+ENTITIES["fn-tuple-hash"] = fn("Hosted.applyPair",
+    [("p", {"TTuple": [INT64, {"TFn": [[INT64], INT64]}, []]})], INT64,
+    {"ELet": [1, {"LPTuple": [2, {"LPVariable": [3, "a"]}, {"LPVariable": [4, "f"]}, []]}, ARG0,
+        {"EApply": [5, VAR("f"), [], [VAR("a")]]}]})
+# Char literals with a backslash, newline or tab, in a pattern and as a value.
+CHAR = {"TChar": []}
+ENTITIES["char-kind-hash"] = fn("Hosted.charKind", [("c", CHAR)], {"TString": []},
+    {"EMatch": [1, ARG0, [
+        case({"MPChar": [2, "\\"]}, {"EString": [3, [{"StringText": ["backslash"]}]]}),
+        case({"MPChar": [4, "\n"]}, {"EString": [5, [{"StringText": ["newline"]}]]}),
+        case({"MPChar": [6, "'"]}, {"EString": [7, [{"StringText": ["quote"]}]]}),
+        case({"MPVariable": [8, "_"]}, {"EString": [9, [{"StringText": ["other"]}]]})]]})
+ENTITIES["tab-char-hash"] = fn("Hosted.tabChar", [("x", INT64)], CHAR, {"EChar": [1, "\t"]})
 # Equal type declarations share a hash: the server answers the hash with
 # Hosted.First, while this fn names it Hosted.Second.
 SECOND_NAME = dict(originalName=["Hosted", "Second"], resolved={"Ok": [dict(
@@ -421,6 +444,12 @@ def main():
             assert run("Hosted.tagged 7L\n") == 7
             assert run("Hosted.secondName 4L\n") == 4
             assert [run(f"Hosted.asPatterns {x}L\n") for x in (5, 7, 1)] == [51, 14, 0]
+            assert run("Hosted.headPlusLength [5L, 6L]\n") == 7
+            assert run("Hosted.headPlusLength []\n") == 0
+            assert run("Hosted.applyPair (20L, fun x -> x + 22L)\n") == 42
+            assert [run(f"Hosted.charKind {c}\n") for c in ("'\\\\'", "'\\n'", "'\\''", "'x'")] == \
+                ["backslash", "newline", "quote", "other"]
+            assert run("Hosted.tabChar 1L == '\\t'\n") is True
             assert run("Hosted.braces 1L\n") == "a{b}c"
             assert run("Hosted.int128Power 2Q\n") == "8s128"
             assert run("Hosted.builtinMore 7L\n") == 1
