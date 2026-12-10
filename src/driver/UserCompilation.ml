@@ -139,6 +139,7 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
       let jsonStart = elapsed () in
       let* planned =
         JsonPlanning.rewriteProgramWithSession
+          ~generics:plan.P.baseContext.X.genericFuncDefs
           (Option.map
              (fun (session : CompilationSession.compilationSession) ->
                session#jsonPlanning)

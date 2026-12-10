@@ -318,6 +318,7 @@ fragments use `__` even where the interpreter also has private helpers.
 | `packages/darklang/stdlib/cli/tui/text/__escape.dark` | `Darklang.Stdlib.Cli.Tui.Text`  | Private escape-scanning fragment of Cli.Tui.Text; package defined in `packages/darklang/stdlib/cli/tui/text.dark` |
 | `packages/darklang/stdlib/cli/tui/text/__width.dark` | `Darklang.Stdlib.Cli.Tui.Text`  | Private width fragment of Cli.Tui.Text; package defined in `packages/darklang/stdlib/cli/tui/text.dark` |
 | `packages/darklang/stdlib/cli/tui/text/__clip.dark` | `Darklang.Stdlib.Cli.Tui.Text`  | Private clipping fragment of Cli.Tui.Text; package defined in `packages/darklang/stdlib/cli/tui/text.dark` |
+| `packages/darklang/stdlib/cli/tui/text/__wrap.dark` | `Darklang.Stdlib.Cli.Tui.Text`  | Private strip and wrap fragment of Cli.Tui.Text; package defined in `packages/darklang/stdlib/cli/tui/text.dark` |
 | `packages/darklang/stdlib/cli/tui/text.dark` | `Darklang.Stdlib.Cli.Tui.Text`  | `packages/darklang/stdlib/cli/tui/text.dark` |
 | `packages/darklang/stdlib/cli/log.dark` | `Darklang.Stdlib.Cli.Log`  | `packages/darklang/stdlib/cli/log.dark` |
 | `packages/darklang/stdlib/cli/ui/progress.dark` | `Darklang.Stdlib.Cli.UI.Progress`  | `packages/darklang/stdlib/cli/ui/progress.dark` |

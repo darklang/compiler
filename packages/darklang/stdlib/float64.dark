@@ -477,6 +477,26 @@ let __log(value: Float): Float =
             else if k == 0.0 then f - s * (f - r)
             else k * ln2Hi - ((s * (f - r) - k * ln2Lo) - f)
 
+let __log10(value: Float): Float =
+    if value < 0.0 || Stdlib.Float64.isNaN(value) then Stdlib.Float64.__nan()
+    else if value == 0.0 then Stdlib.Float64.__negativeInfinity()
+    else if Stdlib.Float64.__isInfinite(value) then Stdlib.Float64.__infinity()
+    else
+        // fdlibm e_log10.c: value = 2^y * x with x in [1, 2), or [0.5, 1) when
+        // y is negative, so log10(10^n) comes out exact.
+        let subnormal = value < 2.2250738585072014e-308 in
+        let bits = Stdlib.Float64.__toBits(if subnormal then value * 1.8014398509481984e16 else value) in
+        let k =
+            Stdlib.UInt64.toFloat64(Stdlib.UInt64.shiftRight(bits, 52u64)) - 1023.0
+                - (if subnormal then 54.0 else 0.0) in
+        let mantissa =
+            Stdlib.UInt64.toFloat64(Stdlib.UInt64.bitwiseAnd(bits, 4503599627370495u64) + 4503599627370496u64)
+                * 2.220446049250313e-16 in
+        let x = if k < 0.0 then mantissa * 0.5 else mantissa in
+        let y = if k < 0.0 then k + 1.0 else k in
+        let z = y * 0.0000000000003694239077158931 + 0.4342944819032518 * Stdlib.Float64.__log(x) in
+        z + y * 0.30102999566361177
+
 let __exp(value: Float): Float =
     if Stdlib.Float64.isNaN(value) then value
     else if value > 709.782712893384 then Stdlib.Float64.__infinity()

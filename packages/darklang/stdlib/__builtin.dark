@@ -55,6 +55,10 @@ let float64Exp(value: Float): Float = Stdlib.Float64.__exp(value)
 
 let float64Log(value: Float): Float = Stdlib.Float64.__log(value)
 
+let float64Log10(value: Float): Float = Stdlib.Float64.__log10(value)
+
+let mathFusedMultiplyAdd(x: Float, y: Float, z: Float): Float = Stdlib.Math.__fma(x, y, z)
+
 // Native code has no reads in flight: every value is ready where it is computed.
 let runtimeForce(value: 'a): 'a = value
 
@@ -121,3 +125,32 @@ let dateTimeParse(value: String): Stdlib.Result.Result<DateTime, Stdlib.DateTime
 
 // The uncaught error an imported package test raises on purpose.
 let pmTestRaiseRuntimeError(message: String): Int64 = Builtin.crash(message)
+
+let __overflowed(result: Stdlib.Option.Option<Decimal>): Stdlib.Result.Result<Decimal, Stdlib.Math.Overflow> =
+    match result with
+    | Some(d) -> Ok(d)
+    | None -> Error(Stdlib.Math.Overflow.Overflow)
+
+let decimalCheckedAdd(a: Decimal, b: Decimal): Stdlib.Result.Result<Decimal, Stdlib.Math.Overflow> =
+    Builtin.__overflowed(Stdlib.Decimal.__add(a, b))
+
+let decimalCheckedSubtract(a: Decimal, b: Decimal): Stdlib.Result.Result<Decimal, Stdlib.Math.Overflow> =
+    Builtin.__overflowed(Stdlib.Decimal.__subtract(a, b))
+
+let decimalCheckedMultiply(a: Decimal, b: Decimal): Stdlib.Result.Result<Decimal, Stdlib.Math.Overflow> =
+    Builtin.__overflowed(Stdlib.Decimal.__multiply(a, b))
+
+let decimalCheckedDivide(a: Decimal, b: Decimal): Stdlib.Result.Result<Decimal, Stdlib.Math.DivisionError> =
+    if Stdlib.Decimal.__isZero(b) then Error(Stdlib.Math.DivisionError.DivisionByZero)
+    else
+        match Stdlib.Decimal.__divide(a, b) with
+        | Some(d) -> Ok(d)
+        | None -> Error(Stdlib.Math.DivisionError.Overflow)
+
+let cliTerminalStripSgr(text: String): String = Stdlib.Cli.Tui.Text.__stripSgr(text)
+
+let cliTerminalWrapAtColumn(text: String, maxWidth: Int64): List<String> =
+    Stdlib.Cli.Tui.Text.__wrapAtColumn(text, maxWidth)
+
+let cliTerminalWrapWithCursor(before: String, after: String, maxWidth: Int64): (List<String> * Int64 * Int64) =
+    Stdlib.Cli.Tui.Text.__wrapWithCursor(before, after, maxWidth)

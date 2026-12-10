@@ -264,6 +264,7 @@ packages/darklang/cli/terminal/color.dark
 packages/darklang/stdlib/cli/tui/text/__escape.dark
 packages/darklang/stdlib/cli/tui/text/__width.dark
 packages/darklang/stdlib/cli/tui/text/__clip.dark
+packages/darklang/stdlib/cli/tui/text/__wrap.dark
 packages/darklang/stdlib/cli/tui/text.dark
 packages/darklang/stdlib/cli/log.dark
 packages/darklang/stdlib/cli/ui/progress.dark

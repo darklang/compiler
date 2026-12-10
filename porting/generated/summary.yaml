@@ -27,18 +27,18 @@ builtins:
   unassessed: 233
 dispositions:
   packages:
-    blocked: 2666
+    blocked: 2658
     excluded: 5
     replace: 36
-    run: 2205
+    run: 2213
   stdlib:
-    blocked: 693
+    blocked: 674
     replace: 765
-    run: 1349
+    run: 1368
   tests:
     blocked: 28
-    run: 1819
-    xfail: 1714
+    run: 1848
+    xfail: 1685
 reasons:
   packages:
     aot-type-error: 10
@@ -50,7 +50,7 @@ reasons:
     runtime-reflection: 5
     test-counter: 1
     test-diagnostics: 1
-    upstream-dependency: 2593
+    upstream-dependency: 2585
   stdlib:
     compiler-contract: 10
     compiler-gap: 3
@@ -60,7 +60,7 @@ reasons:
     container-adaptation: 490
     test-counter: 2
     test-diagnostics: 2
-    upstream-dependency: 185
+    upstream-dependency: 166
   tests:
     aot-arity-error: 11
     aot-invalid-field: 5
@@ -69,14 +69,14 @@ reasons:
     aot-name-error: 8
     aot-type-error: 130
     compiler-crash: 3
-    compiler-gap: 199
+    compiler-gap: 192
     compiler-leak: 2
     compiler-timeout: 1
     diagnostic-difference: 15
     interpreter-fixture: 3
     test-counter: 7
     upstream-bug: 22
-    upstream-dependency: 1320
+    upstream-dependency: 1298
 expected_failures:
   aot-rejection:
     phases:
@@ -117,13 +117,13 @@ expected_failures:
       upstream/packages/darklang/tests/stdlib/string.dark: 3
   missing-support:
     phases:
-      compile: 1438
-      runtime: 78
+      compile: 1416
+      runtime: 71
     reasons:
-      compiler-gap: 194
+      compiler-gap: 187
       interpreter-fixture: 1
       test-counter: 7
-      upstream-dependency: 1314
+      upstream-dependency: 1292
     sources:
       upstream/packages/darklang/tests/cli/authoring.dark: 2
       upstream/packages/darklang/tests/cli/bashrc.dark: 2
@@ -191,7 +191,6 @@ expected_failures:
       upstream/packages/darklang/tests/cli/traceVerbs.dark: 20
       upstream/packages/darklang/tests/cli/traces.dark: 32
       upstream/packages/darklang/tests/cli/tracesRendering.dark: 12
-      upstream/packages/darklang/tests/cli/tui.dark: 9
       upstream/packages/darklang/tests/cli/unknownCommand.dark: 5
       upstream/packages/darklang/tests/cli/view.dark: 15
       upstream/packages/darklang/tests/cli/viewRawModule.dark: 6
@@ -281,17 +280,16 @@ expected_failures:
       upstream/packages/darklang/tests/stdlib/cli/file.dark: 4
       upstream/packages/darklang/tests/stdlib/cli/posix.dark: 1
       upstream/packages/darklang/tests/stdlib/cli/process.dark: 3
-      upstream/packages/darklang/tests/stdlib/cli/sgr.dark: 4
       upstream/packages/darklang/tests/stdlib/cli/widgets.dark: 6
       upstream/packages/darklang/tests/stdlib/crypto.dark: 5
       upstream/packages/darklang/tests/stdlib/dateTime.dark: 32
-      upstream/packages/darklang/tests/stdlib/decimal.dark: 6
+      upstream/packages/darklang/tests/stdlib/decimal.dark: 3
       upstream/packages/darklang/tests/stdlib/dict.dark: 32
       upstream/packages/darklang/tests/stdlib/exec.dark: 6
       upstream/packages/darklang/tests/stdlib/float32.dark: 6
-      upstream/packages/darklang/tests/stdlib/float64.dark: 15
+      upstream/packages/darklang/tests/stdlib/float64.dark: 13
       upstream/packages/darklang/tests/stdlib/http.dark: 4
-      upstream/packages/darklang/tests/stdlib/httpclient.dark: 4
+      upstream/packages/darklang/tests/stdlib/httpclient.dark: 2
       upstream/packages/darklang/tests/stdlib/httpserver.dark: 3
       upstream/packages/darklang/tests/stdlib/ints/bigInt.dark: 5
       upstream/packages/darklang/tests/stdlib/ints/int128.dark: 1
@@ -299,10 +297,10 @@ expected_failures:
       upstream/packages/darklang/tests/stdlib/ints/uint128.dark: 1
       upstream/packages/darklang/tests/stdlib/ints/uint8.dark: 1
       upstream/packages/darklang/tests/stdlib/json.dark: 7
-      upstream/packages/darklang/tests/stdlib/json/collections.dark: 4
-      upstream/packages/darklang/tests/stdlib/json/userTypes.dark: 16
+      upstream/packages/darklang/tests/stdlib/json/collections.dark: 3
+      upstream/packages/darklang/tests/stdlib/json/userTypes.dark: 12
       upstream/packages/darklang/tests/stdlib/list.dark: 16
-      upstream/packages/darklang/tests/stdlib/math.dark: 7
+      upstream/packages/darklang/tests/stdlib/math.dark: 3
       upstream/packages/darklang/tests/stdlib/net.dark: 2
       upstream/packages/darklang/tests/stdlib/regex.dark: 6
       upstream/packages/darklang/tests/stdlib/result.dark: 1

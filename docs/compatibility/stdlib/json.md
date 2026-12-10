@@ -40,7 +40,8 @@ list results. Builder fields append in call order; every optional adder omits
 ## Typed JSON wire contract
 
 `Json.serialize<a>` and `Json.parse<a>` are AOT intrinsics. Specialization
-materializes thin codecs for the concrete type; generated code does not inspect
+materializes thin codecs for the concrete type (a generic function that
+reaches them is first cloned per concrete type it is called at); generated code does not inspect
 runtime type metadata. Typed parsing lexically validates one complete root and
 passes allocation-free packed source ranges through shared scalar and container
 helpers, without constructing the private `AltJson.InternalRawJson` tree or
@@ -73,6 +74,7 @@ merged with each program's small fresh summary.
 | `Option<a>` | `null` for `None`, the value for `Some`; tagged like an enum where `a` can write `null` (`Unit`, or an `Option` that writes `null`) |
 | enum | one-field object; case name maps to an argument array |
 | alias | its resolved wire shape |
+| `AltJson.Json` | the JSON it holds; parsing takes any JSON |
 
 Integer parsing accepts decimal and exponent spellings only when their value is
 integral and in range. Every integer width and `Int` read the exact lexeme,

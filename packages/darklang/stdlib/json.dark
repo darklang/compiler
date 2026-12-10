@@ -874,3 +874,34 @@ let checkedSerializeWith<'a>(options: Stdlib.Json.Options.Options, value: a): St
 
 let __serialized(json: String): Stdlib.Result.Result<String, Stdlib.Json.SerializeError.SerializeError> =
     Ok(json)
+
+// An AltJson.Json value is any JSON: serialize writes the JSON it holds, and
+// parse takes whatever JSON is there.
+let __writeTree(writer: List<String>, tree: Stdlib.AltJson.Json): List<String> =
+    match tree with
+    | Null -> Stdlib.Json.__writerWriteRaw(writer, "null")
+    | Bool(value) -> Stdlib.Json.__writerWriteRaw(writer, if value then "true" else "false")
+    | Integer(value) -> Stdlib.Json.__writerWriteRaw(writer, Stdlib.Int64.toString(value))
+    | Float(value) -> Stdlib.Json.__writerWriteRaw(writer, Stdlib.Json.__serializeFloat(value))
+    | String(value) -> Stdlib.Json.__writerWriteString(writer, value)
+    | Array(items) ->
+        Stdlib.Json.__writerEndArray(Stdlib.Json.__writeTreeItems(Stdlib.Json.__writerBeginArray(writer), items, true))
+    | Object(fields) ->
+        Stdlib.Json.__writerEndObject(Stdlib.Json.__writeTreeFields(Stdlib.Json.__writerBeginObject(writer), fields, true))
+
+let __writeTreeItems(writer: List<String>, items: List<Stdlib.AltJson.Json>, first: Bool): List<String> =
+    match items with
+    | [] -> writer
+    | item :: rest ->
+        let writer = if first then writer else Stdlib.Json.__writerSeparator(writer) in
+        Stdlib.Json.__writeTreeItems(Stdlib.Json.__writeTree(writer, item), rest, false)
+
+let __writeTreeFields(writer: List<String>, fields: List<(String * Stdlib.AltJson.Json)>, first: Bool): List<String> =
+    match fields with
+    | [] -> writer
+    | (name, value) :: rest ->
+        let writer = if first then writer else Stdlib.Json.__writerSeparator(writer) in
+        Stdlib.Json.__writeTreeFields(Stdlib.Json.__writeTree(Stdlib.Json.__writerFieldName(writer, name), value), rest, false)
+
+let __viewTree(source: String, view: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<Stdlib.AltJson.Json> =
+    Stdlib.AltJson.parse(Stdlib.Json.__copyRaw(source, view)) |> Stdlib.Result.toOption
