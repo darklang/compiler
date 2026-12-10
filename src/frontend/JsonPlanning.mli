@@ -8,7 +8,9 @@ class planningSession : object
   method dispose : unit
 end
 
+(* [generics] are generic fns from outside the program that it may call. *)
 val rewriteProgramWithSession :
+  ?generics:SpecializationIdentity.genericFuncDefs ->
   planningSession option ->
   Types.typeCheckEnv ->
   CheckedAST.program ->

@@ -36,18 +36,23 @@ let __divideRounded(numerator: Int, denominator: Int): Int =
     if Stdlib.Int.lessThan(numerator, Stdlib.Decimal.__zero()) then Stdlib.Int.negate(magnitude)
     else magnitude
 
+let __inRange(result: Stdlib.Option.Option<Decimal>): Decimal =
+    match result with
+    | Some(d) -> d
+    | None -> Stdlib.Decimal.__outOfRange()
+
 // The exact value unscaled / 10 ** scale, at the largest scale no greater
 // than <param scale> and 28 whose rounding fits in 96 bits.
-let __fitFrom(unscaled: Int, scale: Int64, target: Int64): Decimal =
-    if target < 0 then Stdlib.Decimal.__outOfRange()
+let __fitFrom(unscaled: Int, scale: Int64, target: Int64): Stdlib.Option.Option<Decimal> =
+    if target < 0 then None
     else
         let rounded =
             if target >= scale then unscaled
             else Stdlib.Decimal.__divideRounded(unscaled, Stdlib.Float64.__pow10(scale - target)) in
-        if Stdlib.Decimal.__fits(rounded) then DECIMAL(rounded, target)
+        if Stdlib.Decimal.__fits(rounded) then Some(DECIMAL(rounded, target))
         else Stdlib.Decimal.__fitFrom(unscaled, scale, target - 1)
 
-let __fit(unscaled: Int, scale: Int64): Decimal =
+let __fit(unscaled: Int, scale: Int64): Stdlib.Option.Option<Decimal> =
     Stdlib.Decimal.__fitFrom(unscaled, scale, if scale > 28 then 28 else scale)
 
 let __scaledTo(d: Decimal, scale: Int64): Int =
@@ -59,22 +64,26 @@ let __commonScale(a: Decimal, b: Decimal): Int64 =
     let (_, sb) = Stdlib.Decimal.toParts(b) in
     if sa > sb then sa else sb
 
-let add(a: Decimal, b: Decimal): Decimal =
+let __add(a: Decimal, b: Decimal): Stdlib.Option.Option<Decimal> =
     let scale = Stdlib.Decimal.__commonScale(a, b) in
     Stdlib.Decimal.__fit(Stdlib.Int.add(Stdlib.Decimal.__scaledTo(a, scale), Stdlib.Decimal.__scaledTo(b, scale)), scale)
 
-let subtract(a: Decimal, b: Decimal): Decimal =
+let __subtract(a: Decimal, b: Decimal): Stdlib.Option.Option<Decimal> =
     let scale = Stdlib.Decimal.__commonScale(a, b) in
     Stdlib.Decimal.__fit(Stdlib.Int.subtract(Stdlib.Decimal.__scaledTo(a, scale), Stdlib.Decimal.__scaledTo(b, scale)), scale)
 
-let multiply(a: Decimal, b: Decimal): Decimal =
+let __multiply(a: Decimal, b: Decimal): Stdlib.Option.Option<Decimal> =
     let (ua, sa) = Stdlib.Decimal.toParts(a) in
     let (ub, sb) = Stdlib.Decimal.toParts(b) in
     Stdlib.Decimal.__fit(Stdlib.Int.multiply(ua, ub), sa + sb)
 
+let add(a: Decimal, b: Decimal): Decimal = Stdlib.Decimal.__inRange(Stdlib.Decimal.__add(a, b))
+let subtract(a: Decimal, b: Decimal): Decimal = Stdlib.Decimal.__inRange(Stdlib.Decimal.__subtract(a, b))
+let multiply(a: Decimal, b: Decimal): Decimal = Stdlib.Decimal.__inRange(Stdlib.Decimal.__multiply(a, b))
+
 // The quotient at the smallest scale from <param scale> that holds it exactly,
 // or else rounded at the largest scale (at most 28) that fits in 96 bits.
-let __divideFrom(ua: Int, sa: Int64, ub: Int, sb: Int64, scale: Int64): Decimal =
+let __divideFrom(ua: Int, sa: Int64, ub: Int, sb: Int64, scale: Int64): Stdlib.Option.Option<Decimal> =
     // ua / 10**sa / (ub / 10**sb) * 10**scale = ua * 10**(scale - sa + sb) / ub
     let shift = scale - sa + sb in
     let numerator = if shift >= 0 then Stdlib.Int.multiply(ua, Stdlib.Float64.__pow10(shift)) else ua in
@@ -85,13 +94,13 @@ let __divideFrom(ua: Int, sa: Int64, ub: Int, sb: Int64, scale: Int64): Decimal 
         | Ok(remainder) -> remainder == Stdlib.Decimal.__zero()
         | Error(_) -> false in
     if Stdlib.Bool.not(Stdlib.Decimal.__fits(quotient)) then
-        if scale == 0 then Stdlib.Decimal.__outOfRange()
+        if scale == 0 then None
         else Stdlib.Decimal.__roundedQuotientAt(ua, sa, ub, sb, scale - 1)
-    else if exact then DECIMAL(quotient, scale)
+    else if exact then Some(DECIMAL(quotient, scale))
     else if scale == 28 then Stdlib.Decimal.__roundedQuotientAt(ua, sa, ub, sb, 28)
     else Stdlib.Decimal.__divideFrom(ua, sa, ub, sb, scale + 1)
 
-let __roundedQuotientAt(ua: Int, sa: Int64, ub: Int, sb: Int64, scale: Int64): Decimal =
+let __roundedQuotientAt(ua: Int, sa: Int64, ub: Int, sb: Int64, scale: Int64): Stdlib.Option.Option<Decimal> =
     let shift = scale - sa + sb in
     let numerator = if shift >= 0 then Stdlib.Int.multiply(ua, Stdlib.Float64.__pow10(shift)) else ua in
     let denominator = if shift >= 0 then ub else Stdlib.Int.multiply(ub, Stdlib.Float64.__pow10(0 - shift)) in
@@ -100,15 +109,23 @@ let __roundedQuotientAt(ua: Int, sa: Int64, ub: Int, sb: Int64, scale: Int64): D
         Stdlib.Decimal.__divideRounded(
             (if negative then Stdlib.Int.negate(numerator) else numerator),
             Stdlib.Int.absoluteValue(denominator)) in
-    if Stdlib.Decimal.__fits(rounded) then DECIMAL(rounded, scale)
-    else if scale == 0 then Stdlib.Decimal.__outOfRange()
+    if Stdlib.Decimal.__fits(rounded) then Some(DECIMAL(rounded, scale))
+    else if scale == 0 then None
     else Stdlib.Decimal.__roundedQuotientAt(ua, sa, ub, sb, scale - 1)
 
-let divide(a: Decimal, b: Decimal): Decimal =
+// a / b for a nonzero b; None past the range.
+let __divide(a: Decimal, b: Decimal): Stdlib.Option.Option<Decimal> =
     let (ua, sa) = Stdlib.Decimal.toParts(a) in
     let (ub, sb) = Stdlib.Decimal.toParts(b) in
-    if ub == Stdlib.Decimal.__zero() then Builtin.crash("Cannot divide by 0")
-    else Stdlib.Decimal.__divideFrom(ua, sa, ub, sb, if sa > sb then sa - sb else 0)
+    Stdlib.Decimal.__divideFrom(ua, sa, ub, sb, if sa > sb then sa - sb else 0)
+
+let __isZero(d: Decimal): Bool =
+    let (unscaled, _) = Stdlib.Decimal.toParts(d) in
+    unscaled == Stdlib.Decimal.__zero()
+
+let divide(a: Decimal, b: Decimal): Decimal =
+    if Stdlib.Decimal.__isZero(b) then Builtin.crash("Cannot divide by 0")
+    else Stdlib.Decimal.__inRange(Stdlib.Decimal.__divide(a, b))
 
 // `a % b`, the remainder with a's sign, as the interpreter's Modulo for Decimal.
 let modulo(a: Decimal, b: Decimal): Decimal = Stdlib.Decimal.__remainder(a, b, false)
@@ -118,7 +135,9 @@ let mod(a: Decimal, b: Decimal): Decimal = Stdlib.Decimal.__remainder(a, b, true
 
 let checkedMod(a: Decimal, b: Decimal): Stdlib.Result.Result<Decimal, Stdlib.Math.ModulusError> =
     let (ub, _) = Stdlib.Decimal.toParts(b) in
-    if ub == Stdlib.Decimal.__zero() then Error(Stdlib.Math.ModulusError.ZeroModulus) else Ok(Stdlib.Decimal.mod(a, b))
+    if ub == Stdlib.Decimal.__zero() then Error(Stdlib.Math.ModulusError.ZeroModulus)
+    else if Stdlib.Int.lessThan(ub, Stdlib.Decimal.__zero()) then Error(Stdlib.Math.ModulusError.NegativeModulus)
+    else Ok(Stdlib.Decimal.mod(a, b))
 
 let __remainder(a: Decimal, b: Decimal, floored: Bool): Decimal =
     let (ub, _) = Stdlib.Decimal.toParts(b) in

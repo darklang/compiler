@@ -10,6 +10,7 @@ open CheckedAST
 module M = StringOrder.Map
 module S = StringOrder.Set
 module N = NonEmptyList
+module SI = SpecializationIdentity
 
 let ( let* ) = Result.bind
 
@@ -845,6 +846,8 @@ and serializeBody (env : env) typ value writer (state : state) =
   | AST.TFloat64 -> raw "Darklang.Stdlib.Json.__serializeFloat"
   | AST.TSum ("Float32", []) -> raw "Darklang.Stdlib.Json.__serializeFloat32"
   | AST.TSum ("Decimal", []) -> raw "Darklang.Stdlib.Decimal.toString"
+  | AST.TSum ("Darklang.Stdlib.AltJson.Json", []) ->
+      Ok (call env "Darklang.Stdlib.Json.__writeTree" [ writer; value ], state)
   | AST.TString | AST.TChar -> Ok (writerString env writer value, state)
   | AST.TSum ("Uuid", []) ->
       Ok
@@ -1686,6 +1689,8 @@ and decodeBody (env : env) typ source view path (state : state) =
   | AST.TFloat64 -> optional "Darklang.Stdlib.Json.__viewFloat"
   | AST.TSum ("Float32", []) -> optional "Darklang.Stdlib.Json.__viewFloat32"
   | AST.TSum ("Decimal", []) -> optional "Darklang.Stdlib.Json.__viewDecimal"
+  | AST.TSum ("Darklang.Stdlib.AltJson.Json", []) ->
+      optional "Darklang.Stdlib.Json.__viewTree"
   | AST.TSum ("Uuid", []) -> optional "Darklang.Stdlib.Json.__viewUuid"
   | AST.TDateTime -> optional "Darklang.Stdlib.Json.__viewDateTime"
   | AST.TList elemType ->
@@ -2238,9 +2243,134 @@ let checkedSerializeAsSerialize program =
       in
       programFromCheckedParts (symbols, topLevels)
 
-let rewriteProgramWithSession (session : planningSession option)
-    (env : Types.typeCheckEnv) program =
-  let symbols, topLevels = viewProgram (checkedSerializeAsSerialize program) in
+let concreteType typ = not (SI.containsTypeVar (semanticType typ))
+
+(* A Json call inside a generic fn names a type variable, which has no plan.
+   Each generic fn that reaches Json is cloned per concrete instantiation
+   first, so every Json call left to plan has a concrete type. *)
+let specializeJsonGenerics baseGenerics program =
+  let symbols, topLevels = viewProgram program in
+  let jsonNames =
+    S.of_list
+      [
+        "Darklang.Stdlib.Json.serialize";
+        "Darklang.Stdlib.Json.serializeWith";
+        "Darklang.Stdlib.Json.parse";
+      ]
+  in
+  let generic =
+    M.union
+      (fun _ local _ -> Some local)
+      (SI.extractGenericFuncDefs program)
+      baseGenerics
+    |> M.filter (fun name _ -> not (S.mem name jsonNames))
+  in
+  let initial =
+    List.fold_left
+      (fun specs topLevel ->
+        let found =
+          match topLevel with
+          | FunctionDef fn when fn.typeParams = [] ->
+              Monomorphization.collectTypeApps symbols fn.body
+          | ValueDef value ->
+              Monomorphization.collectTypeApps symbols (valueDefBody value)
+          | Expression expr -> Monomorphization.collectTypeApps symbols expr
+          | FunctionDef _ | TypeDef _ -> SI.SpecSet.empty
+        in
+        SI.SpecSet.union specs
+          (SI.SpecSet.filter
+             (fun (name, types) ->
+               M.mem name generic && not (List.exists SI.containsTypeVar types))
+             found))
+      SI.SpecSet.empty topLevels
+  in
+  let callees name =
+    match M.find_opt name generic with
+    | Some (artifact : SI.genericFunctionArtifact) ->
+        Monomorphization.collectTypeApps artifact.SI.symbols
+          artifact.SI.func.body
+        |> SI.SpecSet.elements |> List.map fst |> S.of_list
+    | None -> S.empty
+  in
+  (* the generic fns the program can reach, with what each calls *)
+  let rec explore graph pending =
+    match pending with
+    | [] -> graph
+    | name :: rest when M.mem name graph || not (M.mem name generic) ->
+        explore graph rest
+    | name :: rest ->
+        let called = callees name in
+        explore (M.add name called graph) (S.elements called @ rest)
+  in
+  let graph =
+    explore M.empty
+      (SI.SpecSet.elements initial |> List.map fst |> List.sort_uniq compare)
+  in
+  let rec reaching names =
+    let next =
+      M.fold
+        (fun name called current ->
+          if S.disjoint called current then current else S.add name current)
+        graph names
+    in
+    if S.equal next names then names else reaching next
+  in
+  let reached = reaching jsonNames in
+  let definitions = M.filter (fun name _ -> S.mem name reached) generic in
+  let initial =
+    SI.SpecSet.filter (fun (name, _) -> M.mem name definitions) initial
+  in
+  if SI.SpecSet.is_empty initial then Ok program
+  else
+    let* specialization =
+      Monomorphization.specializeFromSpecs symbols definitions initial
+    in
+    let symbols, functions =
+      SI.importSpecializedFunctions specialization.SI.symbols
+        specialization.SI.specializedFuncs
+    in
+    let target id types =
+      Option.bind (functionName id symbols) (fun name ->
+          Option.bind
+            (SI.SpecMap.find_opt
+               (name, semanticTypeArgs types)
+               specialization.SI.specRegistry)
+            (fun specialized -> tryFindFunctionId specialized symbols))
+    in
+    let rewrite current expr =
+      match expr with
+      | TypeApp (id, types, values) -> (
+          match target id types with
+          | Some id -> (Call (id, values), current)
+          | None -> (expr, current))
+      | GenericFuncRef (id, types, _) -> (
+          match target id types with
+          | Some id -> (FuncRef id, current)
+          | None -> (expr, current))
+      | _ -> (expr, current)
+    in
+    let topLevels, symbols =
+      mapFold
+        (fun current topLevel ->
+          match topLevel with
+          | FunctionDef fn ->
+              let body, next = mapExpr rewrite current fn.body in
+              (FunctionDef { fn with body }, next)
+          | ValueDef _ | TypeDef _ -> (topLevel, current)
+          | Expression expr ->
+              let expr, next = mapExpr rewrite current expr in
+              (Expression expr, next))
+        symbols
+        (List.map (fun fn -> FunctionDef fn) functions @ topLevels)
+    in
+    Ok (programFromCheckedParts (symbols, topLevels))
+
+let rewriteProgramWithSession ?(generics = M.empty)
+    (session : planningSession option) (env : Types.typeCheckEnv) program =
+  let* program =
+    specializeJsonGenerics generics (checkedSerializeAsSerialize program)
+  in
+  let symbols, topLevels = viewProgram program in
   let serializeId =
     tryFindFunctionId "Darklang.Stdlib.Json.serialize" symbols
   in
@@ -2255,15 +2385,17 @@ let rewriteProgramWithSession (session : planningSession option)
     let rec walk current collected =
       let collected =
         match current with
-        | TypeApp (id, [ typ ], _) when Some id = serializeId ->
+        | TypeApp (id, [ typ ], _)
+          when Some id = serializeId && concreteType typ ->
             let serializers, withNulls, parsers = collected in
             (semanticType typ :: serializers, withNulls, parsers)
-        | TypeApp (id, [ typ ], _) when Some id = serializeWithId ->
+        | TypeApp (id, [ typ ], _)
+          when Some id = serializeWithId && concreteType typ ->
             let serializers, withNulls, parsers = collected in
             ( semanticType typ :: serializers,
               semanticType typ :: withNulls,
               parsers )
-        | TypeApp (id, [ typ ], _) when Some id = parseId ->
+        | TypeApp (id, [ typ ], _) when Some id = parseId && concreteType typ ->
             let serializers, withNulls, parsers = collected in
             (serializers, withNulls, semanticType typ :: parsers)
         | _ -> collected
@@ -2406,6 +2538,7 @@ let rewriteProgramWithSession (session : planningSession option)
           "Darklang.Stdlib.Json.__viewUInt32";
           "Darklang.Stdlib.Json.__viewUInt64";
           "Darklang.Stdlib.Json.__viewUInt8";
+          "Darklang.Stdlib.Json.__viewTree";
           "Darklang.Stdlib.Json.__viewUuid";
           "Darklang.Stdlib.Json.__writerBeginArray";
           "Darklang.Stdlib.Json.__writerBeginObject";
@@ -2414,6 +2547,7 @@ let rewriteProgramWithSession (session : planningSession option)
           "Darklang.Stdlib.Json.__writerEndObject";
           "Darklang.Stdlib.Json.__writerFieldName";
           "Darklang.Stdlib.Json.__writerFinish";
+          "Darklang.Stdlib.Json.__writeTree";
           "Darklang.Stdlib.Json.__writerSeparator";
           "Darklang.Stdlib.Json.__writerWriteRaw";
           "Darklang.Stdlib.Json.__writerWriteString";
@@ -2536,9 +2670,11 @@ let rewriteProgramWithSession (session : planningSession option)
         in
         let rewrite currentSymbols expr =
           match expr with
-          | TypeApp (id, [ typ ], values) when Some id = serializeId ->
+          | TypeApp (id, [ typ ], values)
+            when Some id = serializeId && concreteType typ ->
               (serialized finalPlanningEnv typ (N.head values), currentSymbols)
-          | TypeApp (id, [ typ ], values) when Some id = serializeWithId -> (
+          | TypeApp (id, [ typ ], values)
+            when Some id = serializeWithId && concreteType typ -> (
               match N.toList values with
               | [ options; value ] ->
                   let optionsId, symbols1 =
@@ -2579,7 +2715,8 @@ let rewriteProgramWithSession (session : planningSession option)
                           ) ),
                     symbols3 )
               | _ -> Crash.crash "Json.serializeWith takes options and a value")
-          | TypeApp (id, [ typ ], values) when Some id = parseId ->
+          | TypeApp (id, [ typ ], values)
+            when Some id = parseId && concreteType typ ->
               let concrete =
                 resolveJsonType finalPlanningEnv (semanticType typ)
               in

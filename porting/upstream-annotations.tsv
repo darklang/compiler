@@ -365,8 +365,6 @@ packages/darklang/cli/packages/nav.dark	Darklang.Cli.Packages.Nav.help	blocked: 
 packages/darklang/cli/packages/navInteractive.dark	Darklang.Cli.Packages.NavInteractive.NavItem	blocked: upstream-dependency diagnostic="Darklang.Cli.Packages.NavInteractive.NavItem: Unknown type 'EntityType'"
 packages/darklang/cli/packages/navInteractive.dark	Darklang.Cli.Packages.NavInteractive.State	blocked: upstream-dependency diagnostic="Darklang.Cli.Packages.NavInteractive.State: Unknown type 'NavItem'"
 packages/darklang/cli/packages/navInteractive.dark	Darklang.Cli.Packages.NavInteractive.Session	blocked: upstream-dependency diagnostic="Darklang.Cli.Packages.NavInteractive.Session: Unknown type 'State'"
-packages/darklang/cli/packages/navInteractive.dark	Darklang.Cli.Packages.NavInteractive.packHelpRows	blocked: upstream-dependency diagnostic="Darklang.Cli.Packages.NavInteractive.packHelpRows: Unknown function or value 'Darklang.Stdlib.Cli.Tui.Text.wrapAtColumn'"
-packages/darklang/cli/packages/navInteractive.dark	Darklang.Cli.Packages.NavInteractive.helpRowsAtWidth	blocked: upstream-dependency diagnostic="Darklang.Cli.Packages.NavInteractive.helpRowsAtWidth: Unknown function or value 'packHelpRows'"
 packages/darklang/cli/packages/navInteractive.dark	Darklang.Cli.Packages.NavInteractive.leafNavItems	blocked: upstream-dependency diagnostic="Unknown type 'LanguageTools.ProgramTypes.Search.SearchResults'"
 packages/darklang/cli/packages/navInteractive.dark	Darklang.Cli.Packages.NavInteractive.buildNavItemsFromResults	blocked: upstream-dependency diagnostic="Unknown type 'LanguageTools.ProgramTypes.Search.SearchResults'"
 packages/darklang/cli/packages/navInteractive.dark	Darklang.Cli.Packages.NavInteractive.buildState	blocked: upstream-dependency diagnostic="Unknown type 'PackageLocation'"
@@ -625,7 +623,6 @@ packages/darklang/cli/permissions/command.dark	Darklang.Cli.Permissions.Command.
 packages/darklang/cli/permissions/command.dark	Darklang.Cli.Permissions.Command.complete	blocked: upstream-dependency diagnostic="Unknown type 'Cli.AppState'"
 packages/darklang/cli/permissions/command.dark	Darklang.Cli.Permissions.Command.help	blocked: upstream-dependency diagnostic="Unknown type 'Cli.AppState'"
 packages/darklang/cli/prompt.dark	Darklang.Cli.Prompt.confirmExplicit	blocked: upstream-dependency diagnostic="Darklang.Cli.Prompt.confirmExplicit: Unknown function or value 'Stdlib.Cli.UI.Prompt.canAsk'"
-packages/darklang/cli/prompt.dark	Darklang.Cli.Prompt.Display.viewAtSize	blocked: upstream-dependency diagnostic="Darklang.Cli.Prompt.Display.viewAtSize: Unknown function or value 'Stdlib.Cli.Tui.Text.wrapWithCursor'"
 packages/darklang/cli/ps.dark	Darklang.Cli.Ps.PsSnapshot	blocked: upstream-dependency diagnostic="Unknown type 'Summary'"
 packages/darklang/cli/ps.dark	Darklang.Cli.Ps.entryText	blocked: upstream-dependency diagnostic="Unknown type 'LanguageTools.ProgramTypes.Expr'"
 packages/darklang/cli/ps.dark	Darklang.Cli.Ps.parkedText	blocked: upstream-dependency diagnostic="Darklang.Cli.Ps.parkedText: Unknown function or value 'PrettyPrinter.RuntimeTypes.FQFnName.package'"
@@ -1019,8 +1016,6 @@ packages/darklang/cli/workbench/navbar.dark	Darklang.Cli.Workbench.handleNavbarK
 packages/darklang/cli/workbench/navbar.dark	Darklang.Cli.Workbench.renderNavbarRows	blocked: upstream-dependency diagnostic="Unknown type 'State'"
 packages/darklang/cli/workbench/navbar.dark	Darklang.Cli.Workbench.renderNavStrip	blocked: upstream-dependency diagnostic="Unknown type 'State'"
 packages/darklang/cli/workbench/navbar.dark	Darklang.Cli.Workbench.renderNavbarOverlay	blocked: upstream-dependency diagnostic="Unknown type 'State'"
-packages/darklang/cli/workbench/render.dark	Darklang.Cli.Workbench.wrapRow	blocked: upstream-dependency diagnostic="Darklang.Cli.Workbench.wrapRow: Unknown function or value 'Stdlib.Cli.Tui.Text.wrapAtColumn'"
-packages/darklang/cli/workbench/render.dark	Darklang.Cli.Workbench.renderScrollableLines	blocked: upstream-dependency diagnostic="Darklang.Cli.Workbench.renderScrollableLines: Unknown function or value 'wrapRow'"
 packages/darklang/cli/workbench/render.dark	Darklang.Cli.Workbench.matterSplitFor	blocked: upstream-dependency diagnostic="Unknown type 'State'"
 packages/darklang/cli/workbench/render.dark	Darklang.Cli.Workbench.previewInnerWidth	blocked: upstream-dependency diagnostic="Unknown type 'State'"
 packages/darklang/cli/workbench/render.dark	Darklang.Cli.Workbench.previewRowCount	blocked: upstream-dependency diagnostic="Unknown type 'State'"
@@ -2460,11 +2455,8 @@ packages/darklang/stdlib/cli/tui/terminalSupport.dark	Darklang.Stdlib.Cli.Tui.Te
 packages/darklang/stdlib/cli/tui/terminalSupport.dark	Darklang.Stdlib.Cli.Tui.TerminalSupport.current	replace: packages/darklang/stdlib/cli/tui/terminalSupport.dark#Darklang.Stdlib.Cli.Tui.TerminalSupport.current reason=compiler-implementation
 packages/darklang/stdlib/cli/tui/terminalSupport.dark	Darklang.Stdlib.Cli.Tui.TerminalSupport.unavailableMessage	replace: packages/darklang/stdlib/cli/tui/terminalSupport.dark#Darklang.Stdlib.Cli.Tui.TerminalSupport.unavailableMessage reason=compiler-implementation
 packages/darklang/stdlib/cli/tui/text.dark	Darklang.Stdlib.Cli.Tui.Text.styledWidth	replace: packages/darklang/stdlib/cli/tui/text.dark#Darklang.Stdlib.Cli.Tui.Text.styledWidth reason=compiler-implementation
-packages/darklang/stdlib/cli/tui/text.dark	Darklang.Stdlib.Cli.Tui.Text.stripSgr	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Cli.Tui.Text.stripSgr: Unknown function or value 'Builtin.cliTerminalStripSgr'"
 packages/darklang/stdlib/cli/tui/text.dark	Darklang.Stdlib.Cli.Tui.Text.clipToWidth	replace: packages/darklang/stdlib/cli/tui/text.dark#Darklang.Stdlib.Cli.Tui.Text.clipToWidth reason=compiler-implementation
 packages/darklang/stdlib/cli/tui/text.dark	Darklang.Stdlib.Cli.Tui.Text.clipMarked	replace: packages/darklang/stdlib/cli/tui/text.dark#Darklang.Stdlib.Cli.Tui.Text.clipMarked reason=compiler-implementation
-packages/darklang/stdlib/cli/tui/text.dark	Darklang.Stdlib.Cli.Tui.Text.wrapAtColumn	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Cli.Tui.Text.wrapAtColumn: Unknown function or value 'Builtin.cliTerminalWrapAtColumn'"
-packages/darklang/stdlib/cli/tui/text.dark	Darklang.Stdlib.Cli.Tui.Text.wrapWithCursor	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Cli.Tui.Text.wrapWithCursor: Unknown function or value 'Builtin.cliTerminalWrapWithCursor'"
 packages/darklang/stdlib/cli/ui/box.dark	Darklang.Stdlib.Cli.UI.Box.draw	blocked: compiler-timeout diagnostic="SSA inlining of 'Darklang.Stdlib.Cli.UI.Box.draw' exceeded 90s during native library validation"
 packages/darklang/stdlib/cli/ui/box.dark	Darklang.Stdlib.Cli.UI.Box.panel	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Cli.UI.Box.panel: Unknown function or value 'draw'"
 packages/darklang/stdlib/cli/ui/colors.dark	Darklang.Stdlib.Cli.UI.Colors.reset	replace: packages/darklang/stdlib/cli/ui/colors.dark#Darklang.Stdlib.Cli.UI.Colors.reset reason=compiler-implementation
@@ -2698,12 +2690,6 @@ packages/darklang/stdlib/decimal.dark	Darklang.Stdlib.Decimal.impl One for Decim
 packages/darklang/stdlib/decimal.dark	Darklang.Stdlib.Decimal.impl Display for Decimal	blocked: container-adaptation diagnostic="An implementation new at this pin; not yet checked against the compiler trait implementations"
 packages/darklang/stdlib/decimal.dark	Darklang.Stdlib.Decimal.impl Display for Decimal.display	blocked: container-adaptation diagnostic="Containing implementation Darklang.Stdlib.Decimal.impl Display for Decimal: An implementation new at this pin; not yet checked against the compiler trait implementations"
 packages/darklang/stdlib/decimal.dark	Darklang.Stdlib.Decimal.impl Modulo for Decimal	blocked: container-adaptation diagnostic="An implementation new at this pin; not yet checked against the compiler trait implementations"
-packages/darklang/stdlib/decimal.dark	Darklang.Stdlib.Decimal.checkedAdd	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Decimal.checkedAdd: Unknown function or value 'Builtin.decimalCheckedAdd'"
-packages/darklang/stdlib/decimal.dark	Darklang.Stdlib.Decimal.checkedSubtract	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Decimal.checkedSubtract: Unknown function or value 'Builtin.decimalCheckedSubtract'"
-packages/darklang/stdlib/decimal.dark	Darklang.Stdlib.Decimal.checkedMultiply	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Decimal.checkedMultiply: Unknown function or value 'Builtin.decimalCheckedMultiply'"
-packages/darklang/stdlib/decimal.dark	Darklang.Stdlib.Decimal.checkedDivide	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Decimal.checkedDivide: Unknown function or value 'Builtin.decimalCheckedDivide'"
-packages/darklang/stdlib/decimal.dark	Darklang.Stdlib.Decimal.checkedPower	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Decimal.checkedPower: Unknown function or value 'checkedDivide'"
-packages/darklang/stdlib/decimal.dark	Darklang.Stdlib.Decimal.__checkedPowerOf	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Decimal.__checkedPowerOf: Unknown function or value 'checkedMultiply'"
 packages/darklang/stdlib/decimal.dark	Darklang.Stdlib.Decimal.checkedMod	replace: packages/darklang/stdlib/decimal.dark#Darklang.Stdlib.Decimal.checkedMod reason=compiler-implementation
 packages/darklang/stdlib/decimal.dark	Darklang.Stdlib.Decimal.checkedRemainder	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Decimal.checkedRemainder: Unknown function or value 'Builtin.modulo'"
 packages/darklang/stdlib/dict.dark	Darklang.Stdlib.Dict.empty	replace: packages/darklang/stdlib/dict.dark#Darklang.Stdlib.Dict.empty reason=compiler-implementation
@@ -2749,7 +2735,6 @@ packages/darklang/stdlib/float32.dark	Darklang.Stdlib.Float32.toFloat64	blocked:
 packages/darklang/stdlib/float32.dark	Darklang.Stdlib.Float32.fromInt64	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Float32.fromInt64: Unknown function or value 'Builtin.float32FromInt64'"
 packages/darklang/stdlib/float32.dark	Darklang.Stdlib.Float32.impl Negate for Float32	blocked: container-adaptation diagnostic="An implementation new at this pin; not yet checked against the compiler trait implementations"
 packages/darklang/stdlib/float32.dark	Darklang.Stdlib.Float32.log	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Float32.log: Unknown function or value 'Float64.log'"
-packages/darklang/stdlib/float32.dark	Darklang.Stdlib.Float32.log10	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Float32.log10: Unknown function or value 'Float64.log10'"
 packages/darklang/stdlib/float32.dark	Darklang.Stdlib.Float32.exp	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Float32.exp: Unknown function or value 'Float64.exp'"
 packages/darklang/stdlib/float32.dark	Darklang.Stdlib.Float32.impl Add for Float32	blocked: container-adaptation diagnostic="An implementation new at this pin; not yet checked against the compiler trait implementations"
 packages/darklang/stdlib/float32.dark	Darklang.Stdlib.Float32.impl Subtract for Float32	blocked: container-adaptation diagnostic="An implementation new at this pin; not yet checked against the compiler trait implementations"
@@ -2775,10 +2760,8 @@ packages/darklang/stdlib/float64.dark	Darklang.Stdlib.Float64.truncate	replace: 
 packages/darklang/stdlib/float64.dark	Darklang.Stdlib.Float64.impl Negate for Float64	blocked: container-adaptation diagnostic="Already selected from packages/darklang/stdlib/float.dark; importing another declaration of Darklang.Stdlib.Float64.impl Negate for Float requires an explicit replacement contract"
 packages/darklang/stdlib/float64.dark	Darklang.Stdlib.Float64.impl Negate for Float64.negate	blocked: container-adaptation diagnostic="Containing implementation Darklang.Stdlib.Float64.impl Negate for Float: Already selected from packages/darklang/stdlib/float.dark; importing another declaration of Darklang.Stdlib.Float64.impl Negate for Float requires an explicit replacement contract"
 packages/darklang/stdlib/float64.dark	Darklang.Stdlib.Float64.sqrt	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Float64.sqrt: Unknown function or value 'Builtin.floatSqrt'"
-packages/darklang/stdlib/float64.dark	Darklang.Stdlib.Float64.log10	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Float64.log10: Unknown function or value 'Builtin.float64Log10'"
 packages/darklang/stdlib/float64.dark	Darklang.Stdlib.Float64.nextUp	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Float64.nextUp: Unknown function or value 'fromBits'"
 packages/darklang/stdlib/float64.dark	Darklang.Stdlib.Float64.nextDown	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Float64.nextDown: Unknown function or value 'fromBits'"
-packages/darklang/stdlib/float64.dark	Darklang.Stdlib.Float64.scaleByPowerOfTwo	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Float64.scaleByPowerOfTwo: Unknown function or value 'fromBits'"
 packages/darklang/stdlib/float64.dark	Darklang.Stdlib.Float64.impl Add for Float64	blocked: container-adaptation diagnostic="Already selected from packages/darklang/stdlib/float.dark; importing another declaration of Darklang.Stdlib.Float64.impl Add for Float requires an explicit replacement contract"
 packages/darklang/stdlib/float64.dark	Darklang.Stdlib.Float64.impl Add for Float64.add	blocked: container-adaptation diagnostic="Containing implementation Darklang.Stdlib.Float64.impl Add for Float: Already selected from packages/darklang/stdlib/float.dark; importing another declaration of Darklang.Stdlib.Float64.impl Add for Float requires an explicit replacement contract"
 packages/darklang/stdlib/float64.dark	Darklang.Stdlib.Float64.impl Subtract for Float64	blocked: container-adaptation diagnostic="Already selected from packages/darklang/stdlib/float.dark; importing another declaration of Darklang.Stdlib.Float64.impl Subtract for Float requires an explicit replacement contract"
@@ -3294,16 +3277,9 @@ packages/darklang/stdlib/math.dark	Darklang.Stdlib.Math.asinh	blocked: upstream-
 packages/darklang/stdlib/math.dark	Darklang.Stdlib.Math.acosh	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Math.acosh: Unknown function or value 'Float64.log'"
 packages/darklang/stdlib/math.dark	Darklang.Stdlib.Math.atanh	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Math.atanh: Unknown function or value '__logOnePlus'"
 packages/darklang/stdlib/math.dark	Darklang.Stdlib.Math.log	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Math.log: Unknown function or value 'Float64.log'"
-packages/darklang/stdlib/math.dark	Darklang.Stdlib.Math.log2	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Math.log2: Unknown function or value 'fusedMultiplyAdd'"
-packages/darklang/stdlib/math.dark	Darklang.Stdlib.Math.log10	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Math.log10: Unknown function or value 'Float64.log10'"
 packages/darklang/stdlib/math.dark	Darklang.Stdlib.Math.logOnePlus	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Math.logOnePlus: Unknown function or value 'Float64.log'"
 packages/darklang/stdlib/math.dark	Darklang.Stdlib.Math.exp	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Math.exp: Unknown function or value 'Float64.exp'"
 packages/darklang/stdlib/math.dark	Darklang.Stdlib.Math.expMinusOne	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Math.expMinusOne: Unknown function or value 'Float64.exp'"
-packages/darklang/stdlib/math.dark	Darklang.Stdlib.Math.cbrt	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Math.cbrt: Unknown function or value 'fusedMultiplyAdd'"
-packages/darklang/stdlib/math.dark	Darklang.Stdlib.Math.hypot	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Math.hypot: Unknown function or value 'fusedMultiplyAdd'"
-packages/darklang/stdlib/math.dark	Darklang.Stdlib.Math.remainder	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Math.remainder: Unknown function or value 'truncatedRemainder'"
-packages/darklang/stdlib/math.dark	Darklang.Stdlib.Math.truncatedRemainder	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Math.truncatedRemainder: Unknown function or value 'Float64.scaleByPowerOfTwo'"
-packages/darklang/stdlib/math.dark	Darklang.Stdlib.Math.fusedMultiplyAdd	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Math.fusedMultiplyAdd: Unknown function or value 'Builtin.mathFusedMultiplyAdd'"
 packages/darklang/stdlib/math.dark	Darklang.Stdlib.Math.__logOnePlus	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Math.__logOnePlus: Unknown function or value 'logOnePlus'"
 packages/darklang/stdlib/net.dark	Darklang.Stdlib.Net.impl Compare for Port	blocked: container-adaptation diagnostic="An implementation new at this pin; not yet checked against the compiler trait implementations"
 packages/darklang/stdlib/noModule.dark	Darklang.Stdlib.equals	replace: packages/darklang/stdlib/noModule.dark#Darklang.Stdlib.equals reason=compiler-implementation
@@ -3787,7 +3763,6 @@ packages/darklang/tests/cli/commandSweeps.dark	Darklang.Cli.Tests.CommandSweeps.
 packages/darklang/tests/cli/commandSweeps.dark	Darklang.Cli.Tests.CommandSweeps.registered	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.CommandSweeps.registered: Unknown function or value 'Cli.Registry.allCommands'"
 packages/darklang/tests/cli/commandSweeps.dark	Darklang.Cli.Tests.CommandSweeps.swept	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.CommandSweeps.swept: Unknown function or value 'registered'"
 packages/darklang/tests/cli/commandSweeps.dark	Darklang.Cli.Tests.CommandSweeps.sweepRun	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.CommandSweeps.sweepRun: Unknown function or value 'Instance.run'"
-packages/darklang/tests/cli/commandSweeps.dark	Darklang.Cli.Tests.CommandSweeps.firstLine	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.CommandSweeps.firstLine: Unknown function or value 'Stdlib.Cli.Tui.Text.stripSgr'"
 packages/darklang/tests/cli/commandSweeps.dark	Darklang.Cli.Tests.CommandSweeps.didNotExit	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.CommandSweeps.didNotExit: Unknown function or value 'sweepRun'"
 packages/darklang/tests/cli/commandSweeps.dark	Darklang.Cli.Tests.CommandSweeps.everyExclusionIsReal	xfail compile: "Unknown function or value 'registered'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/cli/commandSweeps.dark	Darklang.Cli.Tests.CommandSweeps.needsAWord	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.CommandSweeps.needsAWord: Unknown type 'Cli.Registry.CommandHandler'"
@@ -4262,16 +4237,6 @@ packages/darklang/tests/cli/tracesRendering.dark	Darklang.Cli.Tests.TracesRender
 packages/darklang/tests/cli/tracesRendering.dark	Darklang.Cli.Tests.TracesRendering.TheLogIsCut.capSaysHowToSeeRest	xfail compile: "Unknown function or value 'textOf'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/cli/tracesRendering.dark	Darklang.Cli.Tests.TracesRendering.TheLogIsCut.allPrintsEvery	xfail compile: "Unknown function or value 'textOf'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/cli/tracesRendering.dark	Darklang.Cli.Tests.TracesRendering.ReplayReasons.messages	xfail compile: "Unknown function or value 'Tracing.Format.replayStop'" class=missing-support reason=upstream-dependency
-packages/darklang/tests/cli/tui.dark	Darklang.Cli.Tests.Tui.canvasRow	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.Tui.canvasRow: Unknown function or value 'Stdlib.Cli.Tui.Text.stripSgr'"
-packages/darklang/tests/cli/tui.dark	Darklang.Cli.Tests.Tui.canvasPlacesSpans	xfail compile: "Unknown function or value 'canvasRow'" class=missing-support reason=upstream-dependency
-packages/darklang/tests/cli/tui.dark	Darklang.Cli.Tests.Tui.canvasLayersLaterSpans	xfail compile: "Unknown function or value 'canvasRow'" class=missing-support reason=upstream-dependency
-packages/darklang/tests/cli/tui.dark	Darklang.Cli.Tests.Tui.canvasWideGlyphOccupiesTwoColumns	xfail compile: "Unknown function or value 'canvasRow'" class=missing-support reason=upstream-dependency
-packages/darklang/tests/cli/tui.dark	Darklang.Cli.Tests.Tui.canvasStylingIsZeroWidth	xfail compile: "Unknown function or value 'canvasRow'" class=missing-support reason=upstream-dependency
-packages/darklang/tests/cli/tui.dark	Darklang.Cli.Tests.Tui.textClipsByColumnsNotCharacters	xfail compile: "Unknown function or value 'Stdlib.Cli.Tui.Text.stripSgr'" class=missing-support reason=upstream-dependency
-packages/darklang/tests/cli/tui.dark	Darklang.Cli.Tests.Tui.textWrapReappliesStyleAcrossRows	xfail compile: "Unknown function or value 'Stdlib.Cli.Tui.Text.wrapAtColumn'" class=missing-support reason=upstream-dependency
-packages/darklang/tests/cli/tui.dark	Darklang.Cli.Tests.Tui.textCursorAfterFullRowWraps	xfail compile: "Unknown function or value 'Stdlib.Cli.Tui.Text.wrapWithCursor'" class=missing-support reason=upstream-dependency
-packages/darklang/tests/cli/tui.dark	Darklang.Cli.Tests.Tui.promptCursorFollowsWordWrap	xfail compile: "Unknown function or value 'Cli.Prompt.Display.viewAtSize'" class=missing-support reason=upstream-dependency
-packages/darklang/tests/cli/tui.dark	Darklang.Cli.Tests.Tui.textFitIgnoresStylingWhenPadding	xfail compile: "Unknown function or value 'Stdlib.Cli.Tui.Text.stripSgr'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/cli/unknownCommand.dark	Darklang.Cli.Tests.UnknownCommand.refusal	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.UnknownCommand.refusal: Unknown function or value 'Cli.Accepts.check'"
 packages/darklang/tests/cli/unknownCommand.dark	Darklang.Cli.Tests.UnknownCommand.commandNamesAreUnique	xfail compile: "Unknown function or value 'Cli.Registry.allCommands'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/cli/unknownCommand.dark	Darklang.Cli.Tests.UnknownCommand.findCommandSuggestsOnAMiss	xfail compile: "Unknown function or value 'Cli.Registry.allCommands'" class=missing-support reason=upstream-dependency
@@ -4299,7 +4264,6 @@ packages/darklang/tests/cli/viewRawModule.dark	Darklang.Cli.Tests.ViewRawModule.
 packages/darklang/tests/cli/viewRawModule.dark	Darklang.Cli.Tests.ViewRawModule.helpSaysSubmodulesAreLeftOut	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/cli/viewRawModule.dark	Darklang.Cli.Tests.ViewRawModule.aModuleWithNothingDirectlyInItIsRefused	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/cli/viewRawModule.dark	Darklang.Cli.Tests.ViewRawModule.badOptionsExitWithTheReasonOnStderr	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
-packages/darklang/tests/cli/viewSeveral.dark	Darklang.Cli.Tests.ViewSeveral.plain	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.ViewSeveral.plain: Unknown function or value 'Stdlib.Cli.Tui.Text.stripSgr'"
 packages/darklang/tests/cli/viewSeveral.dark	Darklang.Cli.Tests.ViewSeveral.severalNamesAreEachShown	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/cli/viewSeveral.dark	Darklang.Cli.Tests.ViewSeveral.rawNamesAreComments	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/cli/viewSeveral.dark	Darklang.Cli.Tests.ViewSeveral.anUnknownNameIsReported	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
@@ -5548,10 +5512,6 @@ packages/darklang/tests/stdlib/cli/posix.dark	Darklang.Stdlib.Cli.Posix.Tests.pi
 packages/darklang/tests/stdlib/cli/process.dark	Darklang.Stdlib.Cli.Process.Tests.executeInDirectoryWithBytes	xfail compile: "Unknown function or value 'Stdlib.Cli.Unix.executeInDirectoryWithBytes'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/cli/process.dark	Darklang.Stdlib.Cli.Process.Tests.missingProgramsAreErrors	xfail runtime: "false" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/cli/process.dark	Darklang.Stdlib.Cli.Process.Tests.timesOut	xfail compile: "Unknown function or value 'Stdlib.Test.onRealClock'" class=missing-support reason=upstream-dependency
-packages/darklang/tests/stdlib/cli/sgr.dark	Darklang.Stdlib.Cli.Tui.Text.Tests.Sgr.stripSgr	xfail compile: "Unknown function or value 'Stdlib.Cli.Tui.Text.stripSgr'" class=missing-support reason=upstream-dependency
-packages/darklang/tests/stdlib/cli/sgr.dark	Darklang.Stdlib.Cli.Tui.Text.Tests.Sgr.clipToWidth	xfail compile: "Unknown function or value 'Stdlib.Cli.Tui.Text.stripSgr'" class=missing-support reason=upstream-dependency
-packages/darklang/tests/stdlib/cli/sgr.dark	Darklang.Stdlib.Cli.Tui.Text.Tests.Sgr.wrapAtColumn	xfail compile: "Unknown function or value 'Stdlib.Cli.Tui.Text.wrapAtColumn'" class=missing-support reason=upstream-dependency
-packages/darklang/tests/stdlib/cli/sgr.dark	Darklang.Stdlib.Cli.Tui.Text.Tests.Sgr.widthsPastInt32	xfail compile: "Unknown function or value 'Stdlib.Cli.Tui.Text.wrapAtColumn'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/cli/widgets.dark	Darklang.Stdlib.Cli.UI.Widgets.Tests.TextField.pasteIsOneChunk	xfail compile: "Unknown function or value 'Stdlib.Cli.UI.TextField.insert'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/cli/widgets.dark	Darklang.Stdlib.Cli.UI.Widgets.Tests.TextField.backspaceAtStart	xfail compile: "Unknown function or value 'Stdlib.Cli.UI.TextField.backspace'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/cli/widgets.dark	Darklang.Stdlib.Cli.UI.Widgets.Tests.TextField.windowFollowsCursor	xfail compile: "Unknown function or value 'Stdlib.Cli.UI.TextField.windowFor'" class=missing-support reason=upstream-dependency
@@ -5607,9 +5567,6 @@ packages/darklang/tests/stdlib/decimal.dark	Darklang.Stdlib.Decimal.Tests.modulo
 packages/darklang/tests/stdlib/decimal.dark	Darklang.Stdlib.Decimal.Tests.moduloByZeroRaises	error-message runtime: "Cannot take the remainder of a division by 0" reason=diagnostic-difference
 packages/darklang/tests/stdlib/decimal.dark	Darklang.Stdlib.Decimal.Tests.moduloByNegativeRaises	blocked: upstream-bug diagnostic="Expected compilation error but compilation succeeded"
 packages/darklang/tests/stdlib/decimal.dark	Darklang.Stdlib.Decimal.Tests.remainder	xfail compile: "Unknown function or value 'Stdlib.Decimal.checkedRemainder'" class=missing-support reason=upstream-dependency
-packages/darklang/tests/stdlib/decimal.dark	Darklang.Stdlib.Decimal.Tests.divisionResults	xfail compile: "Unknown function or value 'Stdlib.Decimal.checkedDivide'" class=missing-support reason=upstream-dependency
-packages/darklang/tests/stdlib/decimal.dark	Darklang.Stdlib.Decimal.Tests.checkedArithmetic	xfail compile: "Unknown function or value 'Stdlib.Decimal.checkedAdd'" class=missing-support reason=upstream-dependency
-packages/darklang/tests/stdlib/decimal.dark	Darklang.Stdlib.Decimal.Tests.checkedPower	xfail compile: "Unknown function or value 'Stdlib.Decimal.checkedPower'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/dict.dark	Darklang.Stdlib.Dict.Tests.valDictSetRejectsWrongKeyType	xfail compile: "Expected TInt64, got TString" class=aot-rejection reason=aot-type-error
 packages/darklang/tests/stdlib/dict.dark	Darklang.Stdlib.Dict.Tests.literalComputedKeyReplaces	xfail runtime: "Uncaught exception: Cannot add two dictionary entries with the same key \"a\"" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/dict.dark	Darklang.Stdlib.Dict.Tests.literalRejectsMixedValueTypes	xfail compile: "Expected TInt32, got TString" class=aot-rejection reason=aot-type-error
@@ -5677,13 +5634,11 @@ packages/darklang/tests/stdlib/float64.dark	Darklang.Stdlib.Float64.Tests.roundD
 packages/darklang/tests/stdlib/float64.dark	Darklang.Stdlib.Float64.Tests.roundRejectsInfinity	xfail runtime: "Uncaught exception: Encountered an out-of-range integer value" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/float64.dark	Darklang.Stdlib.Float64.Tests.truncateRejectsNan	xfail runtime: "Uncaught exception: Encountered an out-of-range integer value" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/float64.dark	Darklang.Stdlib.Float64.Tests.roundTowardsZeroRejectsNegativeInfinity	xfail runtime: "Uncaught exception: Encountered an out-of-range integer value" class=missing-support reason=compiler-gap
-packages/darklang/tests/stdlib/float64.dark	Darklang.Stdlib.Float64.Tests.log10	xfail compile: "Unknown function or value 'Stdlib.Float64.log10'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/float64.dark	Darklang.Stdlib.Float64.Tests.toInt64RejectsNan	xfail runtime: "Uncaught exception: Encountered an out-of-range integer value" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/float64.dark	Darklang.Stdlib.Float64.Tests.toInt64RejectsInfinity	xfail runtime: "Uncaught exception: Encountered an out-of-range integer value" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/float64.dark	Darklang.Stdlib.Float64.Tests.toInt64RejectsNegativeInfinity	xfail runtime: "Uncaught exception: Encountered an out-of-range integer value" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/float64.dark	Darklang.Stdlib.Float64.Tests.roundTowardsZeroRejectsNan	xfail runtime: "Uncaught exception: Encountered an out-of-range integer value" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/float64.dark	Darklang.Stdlib.Float64.Tests.nextUpAndDown	xfail compile: "Unknown function or value 'Stdlib.Float64.nextUp'" class=missing-support reason=upstream-dependency
-packages/darklang/tests/stdlib/float64.dark	Darklang.Stdlib.Float64.Tests.scaleByPowerOfTwo	xfail compile: "Unknown function or value 'Stdlib.Float64.scaleByPowerOfTwo'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/http.dark	Darklang.Stdlib.Http.Tests.parseQueryString	xfail compile: "Unknown function or value 'Stdlib.Dict.fromEntries'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/http.dark	Darklang.Stdlib.Http.Tests.queryParams	xfail runtime: "false" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/http.dark	Darklang.Stdlib.Http.Tests.parseHeaders	xfail compile: "Unknown function or value 'Stdlib.Dict.fromEntries'" class=missing-support reason=upstream-dependency
@@ -5691,8 +5646,6 @@ packages/darklang/tests/stdlib/http.dark	Darklang.Stdlib.Http.Tests.statusInspec
 packages/darklang/tests/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.Tests.rejectsWrongHeaderType	xfail compile: "Expected TTuple [TString; TString], got TInt64" class=aot-rejection reason=aot-type-error
 packages/darklang/tests/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.Tests.streamRejectsAKeyThatTrimsToNothing	xfail compile: "Unknown function or value 'Stdlib.HttpClient.stream'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.Tests.sneakyBannedHosts	xfail runtime: "false" class=missing-support reason=interpreter-fixture
-packages/darklang/tests/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.Tests.responseJson	xfail runtime: "Json.parse was not specialized" class=missing-support reason=compiler-gap
-packages/darklang/tests/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.Tests.jsonMiddlewareDecodesEveryResponse	xfail runtime: "Json.parse was not specialized" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/httpserver.dark	Darklang.Stdlib.HttpServer.Tests.routeRequestByMethod	xfail runtime: "false" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/httpserver.dark	Darklang.Stdlib.HttpServer.Tests.routeRequestDelete	xfail runtime: "Imported test failed" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/httpserver.dark	Darklang.Stdlib.HttpServer.Tests.getPath	xfail compile: "Unknown function or value 'Stdlib.Test.table'" class=missing-support reason=upstream-dependency
@@ -5748,7 +5701,6 @@ packages/darklang/tests/stdlib/json/collections.dark	Darklang.Stdlib.Json.Tests.
 packages/darklang/tests/stdlib/json/collections.dark	Darklang.Stdlib.Json.Tests.List.Errors.rejects1	xfail compile: "Expected TList TInt64, got TTuple [TInt64; TInt64; TString]" class=aot-rejection reason=aot-type-error
 packages/darklang/tests/stdlib/json/collections.dark	Darklang.Stdlib.Json.Tests.Tuples.serialize	xfail runtime: "false" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/json/collections.dark	Darklang.Stdlib.Json.Tests.Option.serializeFields	xfail runtime: "false" class=missing-support reason=compiler-gap
-packages/darklang/tests/stdlib/json/collections.dark	Darklang.Stdlib.Json.Tests.Option.roundTrips	xfail runtime: "Json.parse was not specialized" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/json/collections.dark	Darklang.Stdlib.Json.Tests.Dict.rejects1	error-message runtime: "Cannot serialize dictionary into JSON: keys must be String, but this dictionary has Int64 keys" reason=diagnostic-difference
 packages/darklang/tests/stdlib/json/collections.dark	Darklang.Stdlib.Json.Tests.Dict.rejectsNested	error-message runtime: "Cannot serialize dictionary into JSON: keys must be String, but this dictionary has Int64 keys" reason=diagnostic-difference
 packages/darklang/tests/stdlib/json/userTypes.dark	Darklang.Stdlib.Json.Tests.UserDefinedRecords.serialize	xfail runtime: "false" class=missing-support reason=compiler-gap
@@ -5760,14 +5712,10 @@ packages/darklang/tests/stdlib/json/userTypes.dark	Darklang.Stdlib.Json.Tests.Ra
 packages/darklang/tests/stdlib/json/userTypes.dark	Darklang.Stdlib.Json.Tests.RangedInts.rangesMatchFromInt64	xfail runtime: "false" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/json/userTypes.dark	Darklang.Stdlib.Json.Tests.RangedInts.Errors.parseErrors	xfail runtime: "false" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/json/userTypes.dark	Darklang.Stdlib.Json.Tests.Tree.toTree	xfail compile: "No implementation of trait 'Darklang.Stdlib.Display' for Darklang.Stdlib.Json.SerializeError.SerializeError" class=missing-support reason=compiler-gap
-packages/darklang/tests/stdlib/json/userTypes.dark	Darklang.Stdlib.Json.Tests.Tree.fromTree	xfail runtime: "Uncaught exception: Json.serializeWith was not specialized" class=missing-support reason=compiler-gap
-packages/darklang/tests/stdlib/json/userTypes.dark	Darklang.Stdlib.Json.Tests.Tree.editTheTree	xfail runtime: "Uncaught exception: Json.serializeWith was not specialized" class=missing-support reason=compiler-gap
-packages/darklang/tests/stdlib/json/userTypes.dark	Darklang.Stdlib.Json.Tests.Traits.serialize	xfail runtime: "Uncaught exception: Json.serializeWith was not specialized" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/json/userTypes.dark	Darklang.Stdlib.Json.Tests.Tree.editTheTree	xfail runtime: "Imported test failed" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/json/userTypes.dark	Darklang.Stdlib.Json.Tests.Traits.serialize	xfail runtime: "Imported test failed" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/json/userTypes.dark	Darklang.Stdlib.Json.Tests.Traits.parse	xfail runtime: "Imported test failed" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/json/userTypes.dark	Darklang.Stdlib.Json.Tests.Traits.parseErrors	xfail runtime: "Imported test failed" class=missing-support reason=compiler-gap
-packages/darklang/tests/stdlib/json/userTypes.dark	Darklang.Stdlib.Json.Tests.AnyJson.parseMixedValues	xfail runtime: "Imported test failed" class=missing-support reason=compiler-gap
-packages/darklang/tests/stdlib/json/userTypes.dark	Darklang.Stdlib.Json.Tests.AnyJson.aRecordFieldOfAnyShape	xfail runtime: "Imported test failed" class=missing-support reason=compiler-gap
-packages/darklang/tests/stdlib/json/userTypes.dark	Darklang.Stdlib.Json.Tests.AnyJson.serializeWritesTheJsonItHolds	xfail runtime: "Imported test failed" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.filter	xfail compile: "Non-exhaustive match expression" class=aot-rejection reason=aot-match-error
 packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.filterMap	xfail compile: "Expected TSum" class=aot-rejection reason=aot-type-error
 packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.fold	xfail compile: "got TInt64" class=aot-rejection reason=aot-type-error
@@ -5811,10 +5759,6 @@ packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.shuffleReach
 packages/darklang/tests/stdlib/math.dark	Darklang.Stdlib.Math.Tests.inverseHyperbolic	xfail compile: "Unknown function or value 'Stdlib.Math.asinh'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/math.dark	Darklang.Stdlib.Math.Tests.logarithms	xfail compile: "Unknown function or value 'Stdlib.Math.log'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/math.dark	Darklang.Stdlib.Math.Tests.exponentials	xfail compile: "Unknown function or value 'Stdlib.Math.exp'" class=missing-support reason=upstream-dependency
-packages/darklang/tests/stdlib/math.dark	Darklang.Stdlib.Math.Tests.roots	xfail compile: "Unknown function or value 'Stdlib.Math.cbrt'" class=missing-support reason=upstream-dependency
-packages/darklang/tests/stdlib/math.dark	Darklang.Stdlib.Math.Tests.remainders	xfail compile: "Unknown function or value 'Stdlib.Math.remainder'" class=missing-support reason=upstream-dependency
-packages/darklang/tests/stdlib/math.dark	Darklang.Stdlib.Math.Tests.hypotAtUnderflow	xfail compile: "Unknown function or value 'Stdlib.Math.hypot'" class=missing-support reason=upstream-dependency
-packages/darklang/tests/stdlib/math.dark	Darklang.Stdlib.Math.Tests.signAndFusedMultiplyAdd	xfail compile: "Unknown function or value 'Stdlib.Math.fusedMultiplyAdd'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/stdlib/net.dark	Darklang.Stdlib.Net.Tests.portToStringAndCompare	xfail compile: "No implementation of trait 'Darklang.Stdlib.Compare'" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/net.dark	Darklang.Stdlib.Net.Tests.portInspect	xfail runtime: "false" class=missing-support reason=compiler-gap
 packages/darklang/tests/stdlib/option.dark	Darklang.Stdlib.Option.Tests.mapWithDefault	xfail compile: "Expected TInt64, got TSum" class=aot-rejection reason=aot-type-error
