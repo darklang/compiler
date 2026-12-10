@@ -332,6 +332,8 @@ val nextFunctionIdOrdinal : int64 -> int64
 val allocateFunctionIdsFromOrdinal :
   int64 -> string Seq.t -> functionId StringOrder.Map.t
 
+val owningFunctionId : functionId -> functionId
+
 val allocateFunctionIds :
   functionId Seq.t -> string Seq.t -> functionId StringOrder.Map.t
 

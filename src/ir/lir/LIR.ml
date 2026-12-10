@@ -509,16 +509,11 @@ type arm64ReleasePlanSummary = {
   needsStreamRcDecHelper : bool;
 }
 
-(*
-   One allocator-visible helper for a complex generic release. The ownership
-   policy is semantic: ordinary functions own single-payload sum fields while
-   most Stdlib functions borrow them.
-*)
+(* One allocator-visible helper for a complex generic release. *)
 type arm64PlannedGenericDecHelper = {
   releasePlanMemoKeys : RcReleasePlanMemoKeySet.t;
   payloadSize : int;
   releasePlan : MemoryModel.rcReleasePlan;
-  ownsSinglePayloadSum : bool;
 }
 
 (*

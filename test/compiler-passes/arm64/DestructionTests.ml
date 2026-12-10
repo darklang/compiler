@@ -92,7 +92,8 @@ let testPlannedListNestedGenericReleasePreservesBlockPointer () =
       M.empty
   in
   require
-    (List.mem (S.STP_pre (S.X12, S.X30, S.SP, -16)) instrs)
+    (List.mem (S.STP_pre (S.X11, S.X30, S.SP, -16)) instrs
+    && List.mem (S.MOV_reg (S.X12, S.X11)) instrs)
     "ARM64 planned list nested generic release did not preserve the block \
      pointer across nested field releases"
 

@@ -128,6 +128,13 @@ let releasePlanDynamicOperationAt (fieldOffset : int)
       true
   | _ -> false
 
+let dictPayloadReleaseNeedsPlannedHelper
+    (keyRelease : MemoryModel.rcReleasePlan)
+    (valueRelease : MemoryModel.rcReleasePlan) : bool =
+  match (keyRelease, valueRelease) with
+  | MemoryModel.NoReleasePlan, MemoryModel.NoReleasePlan -> false
+  | _ -> true
+
 let listDecHelperForElementRelease (elementFingerprint : string)
     (elementRelease : MemoryModel.rcReleasePlan) : string =
   match elementRelease with
@@ -158,6 +165,12 @@ let listDecHelperForElementRelease (elementFingerprint : string)
   | MemoryModel.RootRelease (_, MemoryModel.DictHeap, _)
     when releasePlanIsDictWithListValue elementRelease ->
       listRefCountDecDictListHelperLabel
+  | MemoryModel.RootRelease
+      ( _,
+        MemoryModel.DictHeap,
+        MemoryModel.DictPayloadRelease (keyRelease, valueRelease) )
+    when dictPayloadReleaseNeedsPlannedHelper keyRelease valueRelease ->
+      plannedListDecHelperLabelForFingerprint elementFingerprint
   | MemoryModel.RootRelease (_, MemoryModel.DictHeap, _) ->
       listRefCountDecDictHelperLabel
   | MemoryModel.RootRelease (_, MemoryModel.ClosureHeap, _) ->
@@ -189,13 +202,6 @@ let listDecHelperForType (ctx : codeGenContext) (sourceType : AST.semanticType)
         ^ StructuralFormat.semanticType sourceType
         ^ "")
 [@@warning "-32"]
-
-let dictPayloadReleaseNeedsPlannedHelper
-    (keyRelease : MemoryModel.rcReleasePlan)
-    (valueRelease : MemoryModel.rcReleasePlan) : bool =
-  match (keyRelease, valueRelease) with
-  | MemoryModel.NoReleasePlan, MemoryModel.NoReleasePlan -> false
-  | _ -> true
 
 let dictDecHelperForReleasePlanWithFingerprint (releasePlanFingerprint : string)
     (releasePlan : MemoryModel.rcReleasePlan) : string =

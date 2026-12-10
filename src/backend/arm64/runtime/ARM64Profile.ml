@@ -238,7 +238,7 @@ let genEnter () =
   @ restore
   @ [ S.RET; S.Label overflow ]
   @ literal S.X0 "Out of stack: the profile's call stack is full\n"
-  @ [ S.MOVZ (S.X3, 0, 0); S.B_label runtimeErrorHelperLabel ]
+  @ [ S.B_label runtimeErrorHelperLabel ]
 
 (* X12 = fn id, X13 = this many calls, X10 = ticks, X11 = bytes: add them to
    the fn's counters. Clobbers X12, X14, X15. *)

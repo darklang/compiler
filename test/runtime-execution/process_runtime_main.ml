@@ -772,7 +772,8 @@ let closureReferenceChecks () =
     in
     let helpers =
       ARM64ClosureReferenceCounts.generateClosureRefCountIncHelper ctx
-      @ ARM64ClosureReferenceCounts.generateClosureRefCountDecHelper dictHelper
+      @ ARM64ClosureReferenceCounts.generateClosureRefCountDecHelper
+          ARM64ReleaseSelection.listDecHelperForReleasePlan dictHelper
           ctx
       @ ARM64ClosureReferenceCounts.generateStreamRefCountDecHelper ctx
       @ ARM64ListReferenceCounts.generateListRefCountIncHelper ()
@@ -939,6 +940,7 @@ let closureReferenceChecks () =
   in
   let recursiveHelper =
     ARM64ClosureReferenceCounts.generateRecursiveNominalRefCountDecHelper
+      ARM64ReleaseSelection.listDecHelperForReleasePlan
       ARM64CodeGenTypes.plannedDictDecHelperLabelForReleasePlan recursiveCtx
       recursiveType
   in
@@ -1013,7 +1015,8 @@ let dictReferenceChecks () =
       @ helper
       @ baseline ARM64CodeGenTypes.dictRefCountDecHelperLabel
       @ ARM64ClosureReferenceCounts.generateClosureRefCountIncHelper ctx
-      @ ARM64ClosureReferenceCounts.generateClosureRefCountDecHelper dictHelper
+      @ ARM64ClosureReferenceCounts.generateClosureRefCountDecHelper
+          ARM64ReleaseSelection.listDecHelperForReleasePlan dictHelper
           ctx
       @ ARM64ClosureReferenceCounts.generateStreamRefCountDecHelper ctx
       @ ARM64ListReferenceCounts.generateNeededListRefCountDecHelpers ctx
@@ -1359,7 +1362,8 @@ let rcEmissionChecks () =
           ARM64CodeGenTypes.dictRefCountDecHelperLabel MemoryModel.NoReleasePlan
           false false None false false None false false false ctx
       @ ARM64ClosureReferenceCounts.generateClosureRefCountIncHelper ctx
-      @ ARM64ClosureReferenceCounts.generateClosureRefCountDecHelper dictHelper
+      @ ARM64ClosureReferenceCounts.generateClosureRefCountDecHelper
+          ARM64ReleaseSelection.listDecHelperForReleasePlan dictHelper
           ctx
       @ ARM64ClosureReferenceCounts.generateStreamRefCountDecHelper ctx
       @ ARM64ListReferenceCounts.generateListRefCountIncHelper ()
@@ -1617,14 +1621,13 @@ let rcEmissionChecks () =
           (8, [ MemoryModel.FieldRelease (0, fixed) ]) )
   in
   List.iter
-    (fun (size, plan, owns, isNested, isBoxed) ->
+    (fun (size, plan, isNested, isBoxed) ->
       let label = "outlined-release" in
       let spec =
         {
           LIR.releasePlanMemoKeys = LIR.RcReleasePlanMemoKeySet.empty;
           payloadSize = size;
           releasePlan = plan;
-          ownsSinglePayloadSum = owns;
         }
       in
       let extra =
@@ -1644,14 +1647,11 @@ let rcEmissionChecks () =
       in
       check ~extra baseCtx "1"
         (body @ [ S.CMP_reg (S.X0, S.X19); S.CSET (S.X0, S.EQ) ]);
-      check ~extra baseCtx
-        (if isBoxed && not owns then "1" else "0")
-        (body @ [ S.LDR (S.X0, S.X20, 0) ]))
+      check ~extra baseCtx "0" (body @ [ S.LDR (S.X0, S.X20, 0) ]))
     [
-      (8, fixed, true, false, false);
-      (8, nestedPlan, true, true, false);
-      (16, boxed, true, false, true);
-      (16, boxed, false, false, true);
+      (8, fixed, false, false);
+      (8, nestedPlan, true, false);
+      (16, boxed, false, true);
     ];
   !total
 

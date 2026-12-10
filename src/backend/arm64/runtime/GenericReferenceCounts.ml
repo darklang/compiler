@@ -4,19 +4,13 @@ open ARM64Instructions
 
 (*
    The normal generic-release lowering remains the single source of truth.
-   Give borrowed helpers a unique Stdlib-shaped function identity so the
-   existing single-payload sum ownership rule is preserved exactly.
    The body may call nested release helpers. Preserve the root and
    our caller's link register until the complete plan has finished.
 *)
 let generatePlannedGenericRefCountDecHelper helperLabel
     (spec : LIR.arm64PlannedGenericDecHelper) (ctx : codeGenContext) =
-  let helperFunctionName =
-    if spec.LIR.ownsSinglePayloadSum then helperLabel
-    else "Darklang.Stdlib." ^ helperLabel
-  in
   let helperCtx =
-    { ctx with functionName = helperFunctionName; instructionSite = "root" }
+    { ctx with functionName = helperLabel; instructionSite = "root" }
   in
   let metadata =
     {

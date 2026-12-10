@@ -161,4 +161,4 @@ let emitLoadFuncAddr (ctx : codeGenContext) (dest : LIR.reg)
     (funcId : AST.functionId) =
   lirRegToARM64Reg dest
   |> Result.map (fun destReg ->
-      [ Symbolic.ADR (destReg, codeLabel (functionName ctx funcId)) ])
+      loadCodeAddress destReg (functionName ctx funcId))

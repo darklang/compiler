@@ -392,10 +392,7 @@ let buildAnf verbosity (options : compilerOptions) elapsed
   let owningEntries =
     List.fold_left
       (fun entries (ssa : SSAANF.functionDef) ->
-        let id =
-          AST.functionId
-            (Int64.logor (AST.functionIdValue ssa.SSAANF.id) 0x4000000000000000L)
-        in
+        let id = AST.owningFunctionId ssa.SSAANF.id in
         FunctionIdMap.add ssa.SSAANF.id
           { ssa with SSAANF.id; name = ssa.SSAANF.name ^ "__owning" }
           entries)

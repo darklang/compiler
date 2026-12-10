@@ -35,6 +35,15 @@ let testFunctionIdentitiesComposeAcrossUnits () =
   else
     Error "Threaded function allocation did not preserve and advance identities"
 
+(* identities allocated after owning entries already carry the owning bit *)
+let testOwningIdentitiesStayDistinct () =
+  let plain = AST.functionId 7L in
+  let owning = AST.owningFunctionId plain in
+  let late = AST.functionId (Int64.add (AST.functionIdValue owning) 1L) in
+  let ids = [ plain; owning; late; AST.owningFunctionId late ] in
+  if List.length (List.sort_uniq compare ids) = 4 then Ok ()
+  else Error "An owning entry shares the identity of another function"
+
 let instructions func =
   L.LabelMap.bindings func.L.cfg.L.blocks
   |> List.concat_map (fun (_, block) -> block.L.instrs)
@@ -279,6 +288,7 @@ let tests =
       testFunctionIdentitiesDoNotHashCollide );
     ( "function identities compose across units",
       testFunctionIdentitiesComposeAcrossUnits );
+    ("owning identities stay distinct", testOwningIdentitiesStayDistinct);
     ("mir → lir symbolic operands", testMirToLirSymbolicOperands);
     ( "mir → lir reports missing entry block",
       testMirToLirReportsMissingEntryBlock );

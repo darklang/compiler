@@ -40,8 +40,7 @@ let mergePrecomputedPlannedGenericHelpers left right =
       match M.find_opt label acc with
       | Some (existing : LIR.arm64PlannedGenericDecHelper)
         when existing.payloadSize <> spec.payloadSize
-             || existing.releasePlan <> spec.releasePlan
-             || existing.ownsSinglePayloadSum <> spec.ownsSinglePayloadSum ->
+             || existing.releasePlan <> spec.releasePlan ->
           Crash.crash ("planned generic RC helper label collision for " ^ label)
       | Some existing ->
           M.add label
@@ -94,25 +93,19 @@ let addPrecomputedPlannedDictHelper fingerprint plan
         plannedDictDecHelpers = M.add label plan summary.plannedDictDecHelpers;
       }
 
-let addPrecomputedPlannedGenericHelper ownsSinglePayloadSum memoKey baseLabel
-    payloadSize releasePlan (requirements : rcHelperRequirements) :
-    rcHelperRequirements =
-  let label =
-    specializePlannedGenericDecHelperLabel ownsSinglePayloadSum baseLabel
-  in
+let addPrecomputedPlannedGenericHelper memoKey label payloadSize releasePlan
+    (requirements : rcHelperRequirements) : rcHelperRequirements =
   let spec : LIR.arm64PlannedGenericDecHelper =
     {
       releasePlanMemoKeys = LIR.RcReleasePlanMemoKeySet.singleton memoKey;
       payloadSize;
       releasePlan;
-      ownsSinglePayloadSum;
     }
   in
   match M.find_opt label requirements.plannedGenericDecHelpers with
   | Some existing
     when existing.payloadSize <> spec.payloadSize
-         || existing.releasePlan <> spec.releasePlan
-         || existing.ownsSinglePayloadSum <> spec.ownsSinglePayloadSum ->
+         || existing.releasePlan <> spec.releasePlan ->
       Crash.crash ("planned generic RC helper label collision for " ^ label)
   | Some existing ->
       {
@@ -216,6 +209,14 @@ let rec collectPrecomputedReleasePlanSummary includeStaticRootDependencies
                 MemoryModel.DictHeap,
                 MemoryModel.DictPayloadRelease
                   (_, MemoryModel.DynamicBufferRelease _) ) ) ->
+            addPrecomputedPlannedListHelper size fingerprintString
+              elementRelease summary
+        | ( true,
+            MemoryModel.RootRelease
+              ( size,
+                MemoryModel.DictHeap,
+                MemoryModel.DictPayloadRelease (keyRelease, valueRelease) ) )
+          when dictPayloadReleaseNeedsPlannedHelper keyRelease valueRelease ->
             addPrecomputedPlannedListHelper size fingerprintString
               elementRelease summary
         | true, MemoryModel.RecursiveRelease _ ->
@@ -419,7 +420,7 @@ let addPrecomputedReleasePlanRequirements (summary : rcReleasePlanSummary)
         summary.plannedDictDecHelpers;
   }
 
-let collectPrecomputedRefCountDecRequirement summaryCache ownsSinglePayloadSum
+let collectPrecomputedRefCountDecRequirement summaryCache
     (requirements : rcHelperRequirements) (kind, memoKey, metadata) :
     rcHelperRequirements =
   match kind with
@@ -484,8 +485,8 @@ let collectPrecomputedRefCountDecRequirement summaryCache ownsSinglePayloadSum
           in
           match summary.expensiveGenericDecHelper with
           | Some (label, size, plan) ->
-              addPrecomputedPlannedGenericHelper ownsSinglePayloadSum memoKey
-                label size plan requirements
+              addPrecomputedPlannedGenericHelper memoKey label size plan
+                requirements
           | _ -> requirements))
   | LIR.ClosureHeap -> { requirements with needsClosureRcDecHelper = true }
   | LIR.StreamHeap -> { requirements with needsStreamRcDecHelper = true }
@@ -499,16 +500,15 @@ let collectPrecomputedRefCountIncRequirement
   | LIR.GenericHeap | LIR.StreamHeap -> requirements
 
 let planFunctionArm64RcRequirements summaryCache releasePlanSummaries
-    functionName (facts : LIR.functionCodegenFacts) =
+    (facts : LIR.functionCodegenFacts) =
   let initialRequirements =
     { precomputedEmptyRcHelperRequirements with releasePlanSummaries }
   in
   let requirements =
     LIR.RefCountDecRequirementMap.fold
       (fun (kind, memoKey) metadata requirements ->
-        collectPrecomputedRefCountDecRequirement summaryCache
-          (callerOwnsSinglePayloadSum functionName)
-          requirements (kind, memoKey, metadata))
+        collectPrecomputedRefCountDecRequirement summaryCache requirements
+          (kind, memoKey, metadata))
       facts.refCountDecRequirements initialRequirements
   in
   LIR.RcKindSet.fold

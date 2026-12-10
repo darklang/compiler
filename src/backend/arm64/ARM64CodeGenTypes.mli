@@ -80,7 +80,6 @@ val closureRefCountIncHelperLabel : string
 val closureRefCountDecHelperLabel : string
 val streamRefCountDecHelperLabel : string
 val genericReleasePlanIsExpensive : MemoryModel.rcReleasePlan -> bool
-val callerOwnsSinglePayloadSum : string -> bool
 val recursiveNominalRefCountDecHelperLabel : AST.semanticType -> string
 val plannedListDecHelperLabelForFingerprint : string -> string
 
@@ -88,7 +87,6 @@ val plannedListDecHelperLabelForReleasePlan :
   MemoryModel.rcReleasePlan -> string
 
 val plannedGenericDecHelperBaseLabelForFingerprint : string -> string
-val specializePlannedGenericDecHelperLabel : bool -> string -> string
 val plannedDictDecHelperLabelForFingerprint : string -> string
 
 val plannedDictDecHelperLabelForReleasePlan :

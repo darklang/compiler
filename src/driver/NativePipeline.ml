@@ -411,8 +411,18 @@ let lowerToAllocatedLirWithKnownGroups externalSummaries target verbosity
         List.map (fun (func : MIR.functionDef) -> func.MIR.id) mirFuncs
         |> F.of_list
       in
+      let directCalleeIds =
+        List.fold_left
+          (fun callees func ->
+            F.union callees (CallGraphSchedule.directCallees func))
+          F.empty mirFuncs
+      in
+      (* helper identities go past every function this unit defines or calls:
+         a callee from an earlier unit can be past this unit's registry *)
+      let referencedIds = F.union localIds directCalleeIds in
       let highestLocal =
-        if F.is_empty localIds then AST.functionId 0L else F.max_elt localIds
+        if F.is_empty referencedIds then AST.functionId 0L
+        else F.max_elt referencedIds
       in
       let highestReservedId =
         if FunctionIdMap.isEmpty registries.R.functionNames then highestLocal
@@ -434,12 +444,6 @@ let lowerToAllocatedLirWithKnownGroups externalSummaries target verbosity
         |> List.filter_map (fun (id, count) ->
             if count > 1 then Some id else None)
         |> F.of_list
-      in
-      let directCalleeIds =
-        List.fold_left
-          (fun callees func ->
-            F.union callees (CallGraphSchedule.directCallees func))
-          F.empty mirFuncs
       in
       (* A current body supersedes a cached fact with the same ID. Only direct external callees can affect this unit; their summaries already include transitive facts. *)
       let externalSummaries =

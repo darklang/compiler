@@ -90,8 +90,8 @@ let generateClosurePayloadSizeResolver (ctx : codeGenContext)
     |> List.filter (fun (_, payloadSize) -> payloadSize <> 8)
     |> List.mapi (fun index (funcName, payloadSize) ->
         let nextLabel = label (Printf.sprintf "payload_next_%d" index) in
-        [
-          Symbolic.ADR (Symbolic.X11, codeLabel funcName);
+        loadCodeAddress Symbolic.X11 funcName
+        @ [
           Symbolic.CMP_reg (Symbolic.X9, Symbolic.X11);
           Symbolic.B_cond_label (Symbolic.NE, nextLabel);
           Symbolic.MOVZ (Symbolic.X10, uint16 payloadSize, 0);
@@ -152,6 +152,7 @@ let requiredRcMetadataReleasePlan (context : string)
         (Printf.sprintf "%s: missing RC release plan metadata" context)
 
 let generateRecursiveNominalRefCountDecHelper
+    (listHelperForReleasePlan : MemoryModel.rcReleasePlan -> string)
     (_dictHelperForReleasePlan : MemoryModel.rcReleasePlan -> string)
     (ctx : codeGenContext) (sourceType : AST.semanticType) : Symbolic.instr list
     =
@@ -214,47 +215,11 @@ let generateRecursiveNominalRefCountDecHelper
         [ Symbolic.BL (recursiveNominalRefCountDecHelperLabel recursiveType) ]
     | MemoryModel.RootRelease (_, MemoryModel.DictHeap, _) ->
         [ Symbolic.BL (plannedDictDecHelperLabelForReleasePlan plan) ]
-    | MemoryModel.RootRelease
+    | (MemoryModel.RootRelease
         ( _,
           MemoryModel.TaggedList,
-          MemoryModel.TaggedListPayloadRelease elementRelease ) ->
-        let helper =
-          match elementRelease with
-          | MemoryModel.NoReleasePlan -> listRefCountDecHelperLabel
-          | MemoryModel.DynamicBufferRelease MemoryModel.DynamicStringBuffer ->
-              listRefCountDecStringHelperLabel
-          | MemoryModel.DynamicBufferRelease MemoryModel.DynamicBlobBuffer ->
-              listRefCountDecBlobHelperLabel
-          | MemoryModel.DynamicBufferRelease MemoryModel.DynamicIntBuffer ->
-              listRefCountDecBlobHelperLabel
-          | MemoryModel.DynamicBufferRelease _ ->
-              Crash.crash
-                "closure list release used a fixed-size dynamic-buffer \
-                 operation"
-          | MemoryModel.RecursiveRelease recursiveType ->
-              plannedListDecHelperLabelForReleasePlan
-                (MemoryModel.RecursiveRelease recursiveType)
-          | MemoryModel.RootRelease (_, MemoryModel.TaggedList, _) ->
-              listRefCountDecListHelperLabel
-          | MemoryModel.RootRelease
-              ( _,
-                MemoryModel.DictHeap,
-                MemoryModel.DictPayloadRelease
-                  (MemoryModel.DynamicBufferRelease _, _) )
-          | MemoryModel.RootRelease
-              ( _,
-                MemoryModel.DictHeap,
-                MemoryModel.DictPayloadRelease
-                  (_, MemoryModel.DynamicBufferRelease _) ) ->
-              plannedListDecHelperLabelForReleasePlan elementRelease
-          | MemoryModel.RootRelease (_, MemoryModel.DictHeap, _) ->
-              listRefCountDecDictHelperLabel
-          | MemoryModel.RootRelease (_, MemoryModel.ClosureHeap, _) ->
-              listRefCountDecClosureHelperLabel
-          | MemoryModel.RootRelease (_, MemoryModel.StreamHeap, _) ->
-              plannedListDecHelperLabelForReleasePlan elementRelease
-          | MemoryModel.RootRelease (_, MemoryModel.GenericHeap, _) ->
-              plannedListDecHelperLabelForReleasePlan elementRelease
+          MemoryModel.TaggedListPayloadRelease _ ) as listPlan) ->
+        let helper = listHelperForReleasePlan listPlan
         in
         [ Symbolic.BL helper ]
     | MemoryModel.RootRelease (_, MemoryModel.ClosureHeap, _) ->
@@ -375,13 +340,13 @@ let generateRecursiveNominalRefCountDecHelper
            (planText releasePlan))
 
 let generateClosureRefCountDecHelper
+    (listHelperForReleasePlan : MemoryModel.rcReleasePlan -> string)
     (dictHelperForReleasePlan : MemoryModel.rcReleasePlan -> string)
     (ctx : codeGenContext) : Symbolic.instr list =
   let label (name : string) : string =
     Printf.sprintf "__dark_closure_rc_dec_%s" name
   in
   let ready = label "payload_ready" in
-  let helperRet = label "ret" in
   let skipFreelist = label "skip_freelist" in
   let capturesReleased = label "captures_released" in
   let leakDec =
@@ -498,37 +463,30 @@ let generateClosureRefCountDecHelper
     [
       Symbolic.LDR (Symbolic.X12, baseReg, int16 fieldOffset);
       Symbolic.CBZ (Symbolic.X12, childDone);
-      Symbolic.STP_pre (Symbolic.X0, Symbolic.X8, Symbolic.SP, -32);
-      Symbolic.STR (Symbolic.X30, Symbolic.SP, 16);
+      (* nested fields keep their base in X11, and closing a stream runs any code *)
+      Symbolic.STP_pre (Symbolic.X0, Symbolic.X8, Symbolic.SP, -48);
+      Symbolic.STP (Symbolic.X10, Symbolic.X11, Symbolic.SP, 16);
+      Symbolic.STR (Symbolic.X30, Symbolic.SP, 32);
       Symbolic.MOV_reg (Symbolic.X0, Symbolic.X12);
       Symbolic.BL helperLabel;
-      Symbolic.LDR (Symbolic.X30, Symbolic.SP, 16);
-      Symbolic.LDP_post (Symbolic.X0, Symbolic.X8, Symbolic.SP, 32);
+      Symbolic.LDR (Symbolic.X30, Symbolic.SP, 32);
+      Symbolic.LDP (Symbolic.X10, Symbolic.X11, Symbolic.SP, 16);
+      Symbolic.LDP_post (Symbolic.X0, Symbolic.X8, Symbolic.SP, 48);
       Symbolic.Label childDone;
     ]
   and releaseFieldPlanFrom (baseReg : Symbolic.reg) (fieldOffset : int)
       (fieldReleasePlan : MemoryModel.rcReleasePlan) (doneLabel : string) :
       Symbolic.instr list =
-    let dictHelperForChildPlan (fieldReleasePlan : MemoryModel.rcReleasePlan) :
-        string =
-      match fieldReleasePlan with
-      | MemoryModel.RootRelease
-          ( _,
-            MemoryModel.DictHeap,
-            MemoryModel.DictPayloadRelease
-              (_, MemoryModel.RootRelease (_, MemoryModel.TaggedList, _)) ) ->
-          dictRefCountDecListValueHelperLabel
-      | _ -> dictRefCountDecHelperLabel
-    in
     match fieldReleasePlan with
     | MemoryModel.DynamicBufferRelease operation ->
         releaseDynamicBufferChildField baseReg fieldOffset operation doneLabel
     | MemoryModel.RootRelease (_, MemoryModel.TaggedList, _) ->
         releaseManagedRootChildField baseReg fieldOffset
-          listRefCountDecHelperLabel doneLabel
+          (listHelperForReleasePlan fieldReleasePlan)
+          doneLabel
     | MemoryModel.RootRelease (_, MemoryModel.DictHeap, _) ->
         releaseManagedRootChildField baseReg fieldOffset
-          (dictHelperForChildPlan fieldReleasePlan)
+          (dictHelperForReleasePlan fieldReleasePlan)
           doneLabel
     | MemoryModel.RootRelease (_, MemoryModel.ClosureHeap, _) ->
         releaseManagedRootChildField baseReg fieldOffset
@@ -684,69 +642,17 @@ let generateClosureRefCountDecHelper
                     tryRcReleasePlanOfType ctx.recordRegistry
                       ctx.sumShapeRegistry captureType
                   with
+                  | Some (MemoryModel.DynamicBufferRelease operation) ->
+                      releaseDynamicCapture
+                        (operation = MemoryModel.DynamicIntBuffer)
+                        fieldOffset
+                        (Printf.sprintf "captures_%d_%d" index captureIndex)
                   | Some
                       (MemoryModel.RootRelease
                          ( _,
                            MemoryModel.TaggedList,
-                           MemoryModel.TaggedListPayloadRelease elementRelease
-                         )) ->
-                      let helper =
-                        match elementRelease with
-                        | MemoryModel.NoReleasePlan ->
-                            listRefCountDecHelperLabel
-                        | MemoryModel.DynamicBufferRelease
-                            MemoryModel.DynamicStringBuffer ->
-                            listRefCountDecStringHelperLabel
-                        | MemoryModel.DynamicBufferRelease
-                            MemoryModel.DynamicBlobBuffer ->
-                            listRefCountDecBlobHelperLabel
-                        | MemoryModel.DynamicBufferRelease
-                            MemoryModel.DynamicIntBuffer ->
-                            listRefCountDecBlobHelperLabel
-                        | MemoryModel.DynamicBufferRelease _ ->
-                            Crash.crash
-                              "closure list release used a fixed-size \
-                               dynamic-buffer operation"
-                        | MemoryModel.RecursiveRelease sourceType ->
-                            plannedListDecHelperLabelForReleasePlan
-                              (MemoryModel.RecursiveRelease sourceType)
-                        | MemoryModel.RootRelease (_, MemoryModel.TaggedList, _)
-                          ->
-                            listRefCountDecListHelperLabel
-                        | MemoryModel.RootRelease
-                            ( _,
-                              MemoryModel.DictHeap,
-                              MemoryModel.DictPayloadRelease
-                                (MemoryModel.DynamicBufferRelease _, _) )
-                        | MemoryModel.RootRelease
-                            ( _,
-                              MemoryModel.DictHeap,
-                              MemoryModel.DictPayloadRelease
-                                (_, MemoryModel.DynamicBufferRelease _) ) ->
-                            plannedListDecHelperLabelForReleasePlan
-                              elementRelease
-                        | MemoryModel.RootRelease
-                            ( _,
-                              MemoryModel.DictHeap,
-                              MemoryModel.DictPayloadRelease
-                                ( _,
-                                  MemoryModel.RootRelease
-                                    (_, MemoryModel.TaggedList, _) ) ) ->
-                            listRefCountDecDictListHelperLabel
-                        | MemoryModel.RootRelease (_, MemoryModel.DictHeap, _)
-                          ->
-                            listRefCountDecDictHelperLabel
-                        | MemoryModel.RootRelease (_, MemoryModel.ClosureHeap, _)
-                          ->
-                            listRefCountDecClosureHelperLabel
-                        | MemoryModel.RootRelease (_, MemoryModel.StreamHeap, _)
-                          ->
-                            plannedListDecHelperLabelForReleasePlan
-                              elementRelease
-                        | MemoryModel.RootRelease (_, MemoryModel.GenericHeap, _)
-                          ->
-                            plannedListDecHelperLabelForReleasePlan
-                              elementRelease
+                           MemoryModel.TaggedListPayloadRelease _ ) as listPlan) ->
+                      let helper = listHelperForReleasePlan listPlan
                       in
                       releaseManagedRootChildField Symbolic.X0 fieldOffset
                         helper
@@ -781,8 +687,8 @@ let generateClosureRefCountDecHelper
                   | _ -> []))
           |> List.concat
         in
-        [
-          Symbolic.ADR (Symbolic.X11, codeLabel funcName);
+        loadCodeAddress Symbolic.X11 funcName
+        @ [
           Symbolic.CMP_reg (Symbolic.X9, Symbolic.X11);
           Symbolic.B_cond_label (Symbolic.NE, nextCase);
           Symbolic.Label releaseLabel;
@@ -791,9 +697,13 @@ let generateClosureRefCountDecHelper
         @ [ Symbolic.B_label capturesReleased; Symbolic.Label nextCase ])
     |> List.concat
   in
+  (* the capture cases can pass the 1 MiB reach of CBZ, so return early *)
+  let released = label "released" in
   [
     Symbolic.Label closureRefCountDecHelperLabel;
-    Symbolic.CBZ (Symbolic.X0, helperRet);
+    Symbolic.CBNZ (Symbolic.X0, label "live");
+    Symbolic.RET;
+    Symbolic.Label (label "live");
   ]
   @ generateClosurePayloadSizeResolver ctx label ready
   @ [
@@ -802,7 +712,9 @@ let generateClosureRefCountDecHelper
       Symbolic.LDR (Symbolic.X15, Symbolic.X12, 0);
       Symbolic.SUB_imm (Symbolic.X15, Symbolic.X15, 1);
       Symbolic.STR (Symbolic.X15, Symbolic.X12, 0);
-      Symbolic.CBNZ (Symbolic.X15, helperRet);
+      Symbolic.CBZ (Symbolic.X15, released);
+      Symbolic.RET;
+      Symbolic.Label released;
     ]
   @ releaseCaptureCases
   @ [ Symbolic.Label capturesReleased ]
@@ -821,7 +733,7 @@ let generateClosureRefCountDecHelper
       Symbolic.Label skipFreelist;
     ]
   @ leakDec
-  @ [ Symbolic.Label helperRet; Symbolic.RET ]
+  @ [ Symbolic.RET ]
 
 let generateStreamRefCountDecHelper (ctx : codeGenContext) : Symbolic.instr list
     =

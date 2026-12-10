@@ -7,6 +7,13 @@ let dataLabel name = Symbolic.DataLabel (Symbolic.Named name)
 let stringDataLabel value = Symbolic.DataLabel (Symbolic.StringLiteral value)
 let floatDataLabel value = Symbolic.DataLabel (Symbolic.FloatLiteral value)
 let codeLabel name = Symbolic.CodeLabel name
+
+(* ADR reaches only +-1 MiB, and a program's code can be bigger. *)
+let loadCodeAddress dest name =
+  [
+    Symbolic.ADRP (dest, codeLabel name);
+    Symbolic.ADD_label (dest, dest, codeLabel name);
+  ]
 let runtimeInstrs = Symbolic.ofARM64List
 let utf8Len = String.length
 
@@ -19,18 +26,11 @@ let loadStringLiteralPointer destReg value =
 
 let generateHeapOverflowTrapBody _target =
   loadStringLiteralPointer Symbolic.X0 heapOutOfMemoryMessage
-  @ [
-      Symbolic.MOVZ (Symbolic.X3, 0, 0);
-      Symbolic.B_label runtimeErrorHelperLabel;
-    ]
+  @ [ Symbolic.B_label runtimeErrorHelperLabel ]
 
-(*
-   Shared non-returning error writer. X0 is a fixed-header string buffer and X3
-   selects the newline required by dynamically constructed exception text.
-*)
+(* Shared non-returning error writer. X0 is a fixed-header string buffer. *)
 let generateRuntimeErrorHelper ?(first = []) target =
   let syscalls = ARM64.targetSyscalls target in
-  let exitLabel = runtimeErrorHelperLabel ^ "_exit" in
   [ Symbolic.Label runtimeErrorHelperLabel ]
   @ first
   @ [
@@ -40,24 +40,11 @@ let generateRuntimeErrorHelper ?(first = []) target =
     Symbolic.MOVZ
       (syscalls.ARM64.syscallRegister, syscalls.ARM64.numbers.Platform.write, 0);
     Symbolic.SVC syscalls.ARM64.svcImmediate;
-    Symbolic.CBZ (Symbolic.X3, exitLabel);
+    Symbolic.MOVZ (Symbolic.X0, 1, 0);
+    Symbolic.MOVZ
+      (syscalls.ARM64.syscallRegister, syscalls.ARM64.numbers.Platform.exit, 0);
+    Symbolic.SVC syscalls.ARM64.svcImmediate;
   ]
-  @ loadStringLiteralPointer Symbolic.X1 "\n"
-  @ [
-      Symbolic.ADD_imm (Symbolic.X1, Symbolic.X1, 16);
-      Symbolic.MOVZ (Symbolic.X0, 2, 0);
-      Symbolic.MOVZ (Symbolic.X2, 1, 0);
-      Symbolic.MOVZ
-        ( syscalls.ARM64.syscallRegister,
-          syscalls.ARM64.numbers.Platform.write,
-          0 );
-      Symbolic.SVC syscalls.ARM64.svcImmediate;
-      Symbolic.Label exitLabel;
-      Symbolic.MOVZ (Symbolic.X0, 1, 0);
-      Symbolic.MOVZ
-        (syscalls.ARM64.syscallRegister, syscalls.ARM64.numbers.Platform.exit, 0);
-      Symbolic.SVC syscalls.ARM64.svcImmediate;
-    ]
 
 (*
    These cold paths depend only on the target ABI. Building their immutable

@@ -415,39 +415,113 @@ let generatePreparedARM64WithOptionsAndCache target options
     }
   in
   let finishMetadata instructionMetadata =
+    let addPlanRequirements requirements releasePlan =
+          let summary, requirements =
+            releasePlanSummary true
+              (LIR.StructuralReleasePlan (Some releasePlan)) releasePlan
+              requirements
+          in
+          let withPlanRequirements =
+            addReleasePlanRequirements summary requirements
+          in
+          {
+            withPlanRequirements with
+            LIR.listDecHelperLabels =
+              StringOrder.Set.union withPlanRequirements.LIR.listDecHelperLabels
+                summary.LIR.listDecHelperLabels;
+            dictDecHelperLabels =
+              StringOrder.Set.union withPlanRequirements.LIR.dictDecHelperLabels
+                summary.LIR.dictDecHelperLabels;
+          }
+    in
+    let addTypeRequirements requirements typ =
+      match tryRcReleasePlanOfType recordRegistry sumShapeRegistry typ with
+      | None -> requirements
+      | Some releasePlan -> addPlanRequirements requirements releasePlan
+    in
     let rcHelperRequirements =
       StringOrder.Map.fold
         (fun _ captureTypes requirements ->
-          List.fold_left
-            (fun requirements captureType ->
-              match
-                tryRcReleasePlanOfType recordRegistry sumShapeRegistry
-                  captureType
-              with
-              | None -> requirements
-              | Some releasePlan ->
-                  let summary, requirements =
-                    releasePlanSummary true
-                      (LIR.StructuralReleasePlan (Some releasePlan)) releasePlan
-                      requirements
-                  in
-                  let withPlanRequirements =
-                    addReleasePlanRequirements summary requirements
-                  in
-                  {
-                    withPlanRequirements with
-                    LIR.listDecHelperLabels =
-                      StringOrder.Set.union
-                        withPlanRequirements.LIR.listDecHelperLabels
-                        summary.LIR.listDecHelperLabels;
-                    dictDecHelperLabels =
-                      StringOrder.Set.union
-                        withPlanRequirements.LIR.dictDecHelperLabels
-                        summary.LIR.dictDecHelperLabels;
-                  })
-            requirements captureTypes)
+          List.fold_left addTypeRequirements requirements captureTypes)
         instructionMetadata.facts.closureCaptureTypes
         instructionMetadata.rcHelperRequirements
+    in
+    (* A recursive nominal dec helper calls the helpers of the recursive types
+       its fields hold, so those need helpers too. *)
+    let rec referencedRecursiveTypes found = function
+      | MemoryModel.RecursiveRelease typ -> MemoryPlanning.SemanticTypeSet.add typ found
+      | MemoryModel.RootRelease (_, _, payload) -> (
+          let fields found fieldReleases =
+            List.fold_left
+              (fun found (MemoryModel.FieldRelease (_, plan)) ->
+                referencedRecursiveTypes found plan)
+              found fieldReleases
+          in
+          match payload with
+          | MemoryModel.FixedBlockPayloadRelease (_, fieldReleases)
+          | MemoryModel.ClosurePayloadRelease fieldReleases ->
+              fields found fieldReleases
+          | MemoryModel.BoxedSumPayloadRelease (_, fieldReleases, variants) ->
+              List.fold_left
+                (fun found (variant : MemoryModel.rcBoxedSumVariantRelease) ->
+                  fields found variant.MemoryModel.fieldReleases)
+                (fields found fieldReleases) variants
+          | MemoryModel.TaggedListPayloadRelease element ->
+              referencedRecursiveTypes found element
+          | MemoryModel.DictPayloadRelease (key, value) ->
+              referencedRecursiveTypes (referencedRecursiveTypes found key) value
+          | MemoryModel.NoPayloadRelease -> found)
+      | MemoryModel.NoReleasePlan | MemoryModel.DynamicBufferRelease _ -> found
+    in
+    let rec closeRecursiveTypes types =
+      let closed =
+        MemoryPlanning.SemanticTypeSet.fold
+          (fun typ found ->
+            referencedRecursiveTypes found
+              (MemoryPlanning.rcReleasePlanOfTypeWithSums recordRegistry
+                 sumShapeRegistry typ))
+          types types
+      in
+      if MemoryPlanning.SemanticTypeSet.equal closed types then types
+      else closeRecursiveTypes closed
+    in
+    let recursiveReleaseTypes =
+      closeRecursiveTypes instructionMetadata.facts.recursiveReleaseTypes
+    in
+    let instructionMetadata =
+      {
+        instructionMetadata with
+        facts = { instructionMetadata.facts with recursiveReleaseTypes };
+      }
+    in
+    (* Recursive nominal dec helpers release every field of every variant
+       themselves, calling the list and dict helpers for those fields. *)
+    let rcHelperRequirements =
+      MemoryPlanning.SemanticTypeSet.fold
+        (fun typ requirements ->
+          match
+            MemoryPlanning.rcReleasePlanOfTypeWithSums recordRegistry
+              sumShapeRegistry typ
+          with
+          | MemoryModel.RootRelease
+              (_, _, MemoryModel.BoxedSumPayloadRelease (_, fields, variants)) ->
+              fields
+              @ List.concat_map
+                  (fun (variant : MemoryModel.rcBoxedSumVariantRelease) ->
+                    variant.MemoryModel.fieldReleases)
+                  variants
+              |> List.fold_left
+                   (fun requirements (MemoryModel.FieldRelease (_, plan)) ->
+                     addPlanRequirements requirements plan)
+                   requirements
+          | MemoryModel.RootRelease
+              (_, _, MemoryModel.FixedBlockPayloadRelease (_, fields)) ->
+              List.fold_left
+                (fun requirements (MemoryModel.FieldRelease (_, plan)) ->
+                  addPlanRequirements requirements plan)
+                requirements fields
+          | plan -> addPlanRequirements requirements plan)
+        instructionMetadata.facts.recursiveReleaseTypes rcHelperRequirements
     in
     { instructionMetadata with rcHelperRequirements }
   in
@@ -1079,7 +1153,8 @@ let generatePreparedARM64WithOptionsAndCache target options
            else [])
           @
           if emitClosureRcDecHelper then
-            generateClosureRefCountDecHelper dictDecHelperForReleasePlan ctx
+            generateClosureRefCountDecHelper listDecHelperForReleasePlan
+              dictDecHelperForReleasePlan ctx
           else []
         in
         let streamRcHelpers =
@@ -1092,7 +1167,7 @@ let generatePreparedARM64WithOptionsAndCache target options
           MemoryPlanning.SemanticTypeSet.elements
             programMetadata.facts.recursiveReleaseTypes
           |> List.concat_map
-               (generateRecursiveNominalRefCountDecHelper
+               (generateRecursiveNominalRefCountDecHelper listDecHelperForReleasePlan
                   dictDecHelperForReleasePlan ctx)
         in
         recordPhase "ARM64 Helper Recursive Nominal Generation"

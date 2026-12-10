@@ -317,7 +317,6 @@ type arm64PlannedGenericDecHelper = {
   releasePlanMemoKeys : RcReleasePlanMemoKeySet.t;
   payloadSize : int;
   releasePlan : MemoryModel.rcReleasePlan;
-  ownsSinglePayloadSum : bool;
 }
 
 type arm64RcHelperRequirements = {
