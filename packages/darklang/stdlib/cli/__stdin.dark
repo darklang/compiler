@@ -126,6 +126,15 @@ let __stdinStart(): RawPtr =
 
 let __readLine(): String = Stdlib.Cli.__Stdin.__stdinCollect(Stdlib.Cli.__Stdin.__stdinStart(), __mapped_alloc(4096), 4096, 0, 0, 1)
 
+// None at end of input; a scalar read to see whether one is left is pushed back for the line.
+let __readLineOrEnd(): Stdlib.Option.Option<String> =
+    let state = Stdlib.Cli.__Stdin.__stdinStart() in
+    let scalar = Stdlib.Cli.__Stdin.__stdinNext(state) in
+    if scalar < 0 then Stdlib.Option.Option.None
+    else
+        let _ = __raw_write_word(state, 16, scalar + 1) in
+        Stdlib.Option.Option.Some(Stdlib.Cli.__Stdin.__readLine())
+
 let __readAll(): String = Stdlib.Cli.__Stdin.__stdinCollect(Stdlib.Cli.__Stdin.__stdinStart(), __mapped_alloc(4096), 4096, 0, 0, 0)
 
 let __readExactly(length: Int): String =

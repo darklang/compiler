@@ -7,6 +7,9 @@ let isInteractive(): Bool = Builtin.stdinIsInteractive()
 
 let readLine(): String = Builtin.stdinReadLine()
 
+/// One line without its newline; None at end of input.
+let readLineOrEnd(): Stdlib.Option.Option<String> = Stdlib.Cli.__Stdin.__readLineOrEnd()
+
 /// Read all of stdin, until EOF. Bytes that are not UTF-8 read as U+FFFD here; the
 /// interpreter returns an Error naming them.
 let readAll(): Stdlib.Result.Result<String, String> =
