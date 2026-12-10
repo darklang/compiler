@@ -1,0 +1,13 @@
+// Sorting lists whose lengths cross several merge passes keeps every element, in order.
+type Descending = { key: Int64, tag: String }
+impl Compare for Descending =
+  let lessThan (a: Descending) (b: Descending) : Bool = a.key > b.key
+  let lessThanOrEqualTo (a: Descending) (b: Descending) : Bool = a.key >= b.key
+  let greaterThan (a: Descending) (b: Descending) : Bool = a.key < b.key
+  let greaterThanOrEqualTo (a: Descending) (b: Descending) : Bool = a.key <= b.key
+Stdlib.List.sort [5L] = [5L]
+Stdlib.List.sort [2L, 1L] = [1L, 2L]
+Stdlib.List.sort (Stdlib.List.map (Stdlib.List.range 1L 33L) (fun i -> (i * 7L) % 33L)) = Stdlib.List.range 0L 32L
+Stdlib.List.sort (Stdlib.List.map (Stdlib.List.range 1L 1000L) (fun i -> 1000L - i)) = Stdlib.List.range 0L 999L
+Stdlib.List.sort (Stdlib.List.map (Stdlib.List.range 1L 11L) (fun i -> Stdlib.Int64.toString ((i * 7L) % 11L))) = ["0", "1", "10", "2", "3", "4", "5", "6", "7", "8", "9"]
+Stdlib.List.sort (Stdlib.List.map (Stdlib.List.range 1L 9L) (fun i -> Descending { key = i % 3L, tag = Stdlib.Int64.toString i })) = [Descending { key = 2L, tag = "2" }, Descending { key = 2L, tag = "5" }, Descending { key = 2L, tag = "8" }, Descending { key = 1L, tag = "1" }, Descending { key = 1L, tag = "4" }, Descending { key = 1L, tag = "7" }, Descending { key = 0L, tag = "3" }, Descending { key = 0L, tag = "6" }, Descending { key = 0L, tag = "9" }]
