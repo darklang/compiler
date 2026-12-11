@@ -165,6 +165,60 @@ let __scanObject(source: String, index: Int64, length: Int64): Int64 =
                                 if rest < 0 then rest else Stdlib.Int64.bitwiseAnd(rest, 4294967295)
                         else Stdlib.Json.__failAt(afterTrivia)
 
+// Decoders look inside text __parseRoot has already checked, so finding where a nested value
+// ends needs no checking: strings to their closing quote, containers to their closing bracket.
+// Answers what __scanValue answers there, including the one-field hint for objects.
+let __skipValue(source: String, index: Int64, length: Int64): Int64 =
+    if index >= length then Stdlib.Json.__failAt(length)
+    else
+        let byte = __raw_get_byte(__string_to_rawptr(source), index + 16) in
+        if byte == 34 then Stdlib.Json.__skipString(source, index + 1, length)
+        else if byte == 91 then Stdlib.Json.__skipContainer(source, index + 1, length, 1, false, false, false)
+        else if byte == 123 then Stdlib.Json.__skipContainer(source, index + 1, length, 1, true, false, false)
+        else Stdlib.Json.__skipScalar(source, index + 1, length)
+
+let __skipString(source: String, index: Int64, length: Int64): Int64 =
+    if index >= length then Stdlib.Json.__failAt(length)
+    else
+        let byte = __raw_get_byte(__string_to_rawptr(source), index + 16) in
+        if byte == 34 then index + 1
+        else if byte == 92 then Stdlib.Json.__skipString(source, index + 2, length)
+        else Stdlib.Json.__skipString(source, index + 1, length)
+
+let __skipScalar(source: String, index: Int64, length: Int64): Int64 =
+    if index >= length then index
+    else
+        let byte = __raw_get_byte(__string_to_rawptr(source), index + 16) in
+        if byte == 44 || byte == 93 || byte == 125 || byte == 32 || byte == 10 || byte == 13 || byte == 9 || byte == 47 then index
+        else Stdlib.Json.__skipScalar(source, index + 1, length)
+
+// `content`: something other than trivia at depth 1; `comma`: a comma at depth 1.
+let __skipContainer(source: String, index: Int64, length: Int64, depth: Int64, isObject: Bool, content: Bool, comma: Bool): Int64 =
+    if index >= length then Stdlib.Json.__failAt(length)
+    else
+        let byte = __raw_get_byte(__string_to_rawptr(source), index + 16) in
+        if byte == 32 || byte == 10 || byte == 13 || byte == 9 then
+            Stdlib.Json.__skipContainer(source, index + 1, length, depth, isObject, content, comma)
+        else if byte == 34 then
+            let after = Stdlib.Json.__skipString(source, index + 1, length) in
+            if after < 0 then after
+            else Stdlib.Json.__skipContainer(source, after, length, depth, isObject, true, comma)
+        else if byte == 93 || byte == 125 then
+            if depth == 1 then
+                if isObject && content && Stdlib.Bool.not(comma) then Stdlib.Int64.bitwiseOr(index + 1, 4611686018427387904)
+                else index + 1
+            else Stdlib.Json.__skipContainer(source, index + 1, length, depth - 1, isObject, true, comma)
+        else if byte == 91 || byte == 123 then
+            Stdlib.Json.__skipContainer(source, index + 1, length, depth + 1, isObject, true, comma)
+        else if byte == 44 then
+            Stdlib.Json.__skipContainer(source, index + 1, length, depth, isObject, content, comma || depth == 1)
+        else if byte == 47 then
+            let after = Stdlib.AltJson.__skipTrivia(source, index, length) in
+            if after < 0 then Stdlib.Json.__failAt(length)
+            else if after == index then Stdlib.Json.__failAt(index)
+            else Stdlib.Json.__skipContainer(source, after, length, depth, isObject, content, comma)
+        else Stdlib.Json.__skipContainer(source, index + 1, length, depth, isObject, true, comma)
+
 // The first byte from index at which text stops spelling word.
 let __literalFailure(source: String, index: Int64, length: Int64, word: String, offset: Int64): Int64 =
     if offset >= Stdlib.String.__byteLength(word) then -1
@@ -298,7 +352,7 @@ let __collectArrayItems(source: String, index: Int64, limit: Int64): Stdlib.Opti
         if current + 1 == limit then Stdlib.Option.Option.Some([])
         else Stdlib.Option.Option.None
     else
-        let scannedValue = Stdlib.Json.__scanValue(source, current, limit) in
+        let scannedValue = Stdlib.Json.__skipValue(source, current, limit) in
         if scannedValue < 0 then Stdlib.Option.Option.None
         else
             let afterValue = Stdlib.Int64.bitwiseAnd(scannedValue, 4294967295) in
@@ -338,7 +392,7 @@ let __arrayNext(source: String, arrayView: Stdlib.Json.__InternalValueView, next
     else if __raw_get_byte(__string_to_rawptr(source), current + 16) == 93 then
         if current + 1 == limit then -1 else -2
     else
-        let scannedValue = Stdlib.Json.__scanValue(source, current, limit) in
+        let scannedValue = Stdlib.Json.__skipValue(source, current, limit) in
         if scannedValue < 0 then -2
         else
             let plainView = Stdlib.Int64.bitwiseOr(Stdlib.Int64.shiftLeft(current, 32), Stdlib.Int64.bitwiseAnd(scannedValue, 4294967295)) in
@@ -371,7 +425,7 @@ let __collectObjectFields(source: String, index: Int64, limit: Int64): Stdlib.Op
                 Stdlib.Option.Option.None
             else
                 let valueStart = Stdlib.AltJson.__skipTrivia(source, colon + 1, limit) in
-                let scannedValue = Stdlib.Json.__scanValue(source, valueStart, limit) in
+                let scannedValue = Stdlib.Json.__skipValue(source, valueStart, limit) in
                 if scannedValue < 0 then Stdlib.Option.Option.None
                 else
                     let afterValue = Stdlib.Int64.bitwiseAnd(scannedValue, 4294967295) in
@@ -415,7 +469,7 @@ let __collectObjectFieldMap(source: String, index: Int64, limit: Int64, acc: Dic
                 Stdlib.Option.Option.None
             else
                 let valueStart = Stdlib.AltJson.__skipTrivia(source, colon + 1, limit) in
-                let scannedValue = Stdlib.Json.__scanValue(source, valueStart, limit) in
+                let scannedValue = Stdlib.Json.__skipValue(source, valueStart, limit) in
                 if scannedValue < 0 then Stdlib.Option.Option.None
                 else
                     let afterValue = Stdlib.Int64.bitwiseAnd(scannedValue, 4294967295) in
