@@ -326,3 +326,9 @@ Stdlib.String.repeat "ab" 5L = "ababababab"
 Stdlib.String.repeat "é" 3L = "ééé"
 Stdlib.String.repeat "abc" 1L = "abc"
 Stdlib.String.repeat "abc" 0L = ""
+
+// \e is ESC (27), for terminal codes; \u{H…} takes 1 to 6 hex digits
+Stdlib.String.toBytes "\e[2J" = Stdlib.String.toBytes "\u001B[2J"
+"\u{41}" = "A"
+"\u{e9}" = "é"
+"\u{1F600}" = "😀"
