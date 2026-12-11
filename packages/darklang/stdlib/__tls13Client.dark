@@ -359,18 +359,12 @@ let __readApplication(connection: Stdlib.__Network.TcpConnection, method: String
       if Stdlib.__Tls13Client.__framedComplete(method, updated, 0) then Ok(updated)
       else Stdlib.__Tls13Client.__readApplication(connection, method, next, updated)
 
-let __copyBytes(source: Blob, index: Int64, end_: Int64, bytes: List<Int64>): Blob =
-  if index == end_ then Stdlib.Blob.__fromInt64List(Stdlib.List.reverse(bytes))
-  else Stdlib.__Tls13Client.__copyBytes(source, index + 1, end_,
-         Stdlib.List.push(bytes, Stdlib.Blob.__getByte(source, index)))
-
 let __sendApplication(connection: Stdlib.__Network.TcpConnection, keys: Stdlib.__Tls13.TrafficKeys, request: Blob, offset: Int64): Stdlib.Result.Result<Stdlib.__Tls13.TrafficKeys, String> =
   let remaining = Stdlib.Blob.__byteLength(request) - offset in
   if remaining == 0 then Ok(keys)
   else
     let chunkLength = if remaining > 2048 then 2048 else remaining in
-    let chunk = Stdlib.__Tls13Client.__copyBytes(request, offset,
-                  offset + chunkLength, []) in
+    let chunk = Stdlib.Blob.__fromBuffer(__blob_to_rawptr(request), 16 + offset, chunkLength) in
     match Stdlib.__Tls13.sealRecord(keys, 23, chunk) with
     | Error(message) -> Error(message)
     | Ok(sealed) ->
