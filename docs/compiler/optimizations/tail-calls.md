@@ -56,9 +56,11 @@ release that result after the call. Such a function gets a second entry,
 `<name>__owning`, that owns its loop state. The call retains the value,
 releases what it was read out of, moves its owned arguments over and jumps
 there. The owning entry retains nothing on entry, so only these jumps enter
-it, and ordinary calls keep the borrowing entry and pay nothing. In the owning
-entry, a self tail call that can't hand everything over calls the borrowing
-entry instead. Its identity is the function's own with bit 62 set, outside
+it, and ordinary calls keep the borrowing entry and pay nothing. A list
+argument gets this only as a field of a value made in the body, like
+`loop (round.owners)` with a fresh `round`; traversals and accumulators keep
+borrowing. In the owning entry, a self tail call that can't hand everything
+over calls the borrowing entry instead. Its identity is the function's own with bit 62 set, outside
 the range ordinals reach, so separately compiled units agree on it.
 
 ## Validation

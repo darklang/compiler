@@ -102,12 +102,16 @@ let verifyOwnershipContracts ctx
    the call stays a jump. Lists and strings stay borrowed; their traversals
    pay more in retain and release than they save.
 *)
-let loopStateParams qualifies (func : A.functionDef) =
+let loopStateParams ?(lists = false) qualifies (func : A.functionDef) =
   let candidates =
     List.filter_map
       (fun (index, parameter) ->
         match parameter.A.typ with
         | AST.TDict _ | AST.TTuple _ | AST.TRecord _ | AST.TSum _ -> (
+            match C.internalOwnedTailParamKind func index parameter with
+            | Some C.NonEscapingLoopState -> Some (index, parameter)
+            | _ -> None)
+        | AST.TList _ when lists -> (
             match C.internalOwnedTailParamKind func index parameter with
             | Some C.NonEscapingLoopState -> Some (index, parameter)
             | _ -> None)
@@ -132,14 +136,23 @@ let ownedLoopStateParams = loopStateParams C.internalOwnedTailParamHasSafeReplac
 (*
    Loop state for the owning entry: also parameters whose replacement is read
    out of a value that dies at the backedge. Only the owning entry retains them,
-   so ordinary calls keep borrowing.
+   so ordinary calls keep borrowing. A list qualifies only as a field of a
+   value made in the loop body, so traversals and accumulators stay borrowed.
 *)
 let owningEntryParams func =
+  let isList index =
+    match List.nth_opt func.A.typedParams index with
+    | Some { A.typ = AST.TList _; _ } -> true
+    | _ -> false
+  in
   let owned =
-    loopStateParams
+    loopStateParams ~lists:true
       (fun func index ids ->
-        C.internalOwnedTailParamHasSafeReplacements func index ids
-        || C.internalOwnedTailParamBorrowsFresh func index ids)
+        if isList index then
+          C.internalOwnedTailParamProjectsFresh func index
+        else
+          C.internalOwnedTailParamHasSafeReplacements func index ids
+          || C.internalOwnedTailParamBorrowsFresh func index ids)
       func
   in
   if Set.subset owned (ownedLoopStateParams func) then Set.empty else owned
