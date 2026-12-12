@@ -16,3 +16,4 @@ let xs = Stdlib.List.map (Stdlib.List.range 0L 2999L) (fun i -> (i * 7919L) % 10
 Stdlib.List.uniqueBy ["apple", "avocado", "banana", "blueberry", "cherry"] (fun s -> Stdlib.String.first s 1L) = ["apple", "banana", "cherry"]
 let xs = Stdlib.List.map (Stdlib.List.range 0L 2999L) (fun i -> i) in Stdlib.List.uniqueBy xs (fun i -> (i * 31L) % 97L) == Stdlib.List.range 0L 96L = true
 Stdlib.List.unique [ Stdlib.String.toBytes "b", Stdlib.String.toBytes "a", Stdlib.String.toBytes "b", Stdlib.String.toBytes "" ] = [ Stdlib.String.toBytes "b", Stdlib.String.toBytes "a", Stdlib.String.toBytes "" ]
+let xs = Stdlib.List.map (Stdlib.List.range 0L 999L) (fun i -> ((i % 37L, Stdlib.Int64.toString (i % 5L)), i % 2L == 0L)) in Stdlib.List.unique xs == Stdlib.List.reverse (Stdlib.List.fold xs [] (fun acc x -> if Stdlib.List.contains acc x then acc else Stdlib.List.push acc x)) = true
