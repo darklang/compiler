@@ -283,6 +283,7 @@ let error (env : env) value =
 
 let jsonErrorType = AST.TSum ("Darklang.Stdlib.Json.ParseError.ParseError", [])
 let valueViewType = AST.TInt64
+let sourceType = AST.TRecord ("Darklang.Stdlib.Json.__Source", [])
 
 let pathPartType =
   AST.TSum ("Darklang.Stdlib.Json.ParseError.JsonPath.Part.Part", [])
@@ -1201,7 +1202,7 @@ and ensureDecoderWith (env : env) name decode typ (state : state) =
             checkedParams
               (args
                  [
-                   (binding "__source", AST.TString);
+                   (binding "__source", sourceType);
                    (binding "__view", valueViewType);
                    (binding "__path", pathType);
                  ]);
@@ -1289,7 +1290,7 @@ and ensureListDecoder (env : env) elemType (state : state) =
             checkedParams
               (args
                  [
-                   (binding "__source", AST.TString);
+                   (binding "__source", sourceType);
                    (binding "__array_view", valueViewType);
                    (binding "__next_index", AST.TInt64);
                    (binding "__path", pathType);
@@ -1433,7 +1434,7 @@ and ensureDictDecoder (env : env) valueType (state : state) =
             checkedParams
               (args
                  [
-                   (binding "__source", AST.TString);
+                   (binding "__source", sourceType);
                    (binding "__fields", viewFieldsType);
                    (binding "__path", pathType);
                    (binding "__dict", dictType);
@@ -2519,6 +2520,7 @@ let rewriteProgramWithSession ?(generics = M.empty)
           "Darklang.Stdlib.Json.__objectFieldMap";
           "Darklang.Stdlib.Json.__objectFields";
           "Darklang.Stdlib.Json.__parseRoot";
+          "Darklang.Stdlib.Json.__sourceOf";
           "Darklang.Stdlib.Json.__serializeFloat";
           "Darklang.Stdlib.Json.__stringValue";
           "Darklang.Stdlib.Json.__viewChar";
@@ -2757,7 +2759,13 @@ let rewriteProgramWithSession ?(generics = M.empty)
                                    "Darklang.Stdlib.Result.Result" "Ok"
                                    [ PVariable viewId ])
                                 (call finalPlanningEnv (decoderName concrete)
-                                   [ Local sourceId; Local viewId; rootPath ]);
+                                   [
+                                     call finalPlanningEnv
+                                       "Darklang.Stdlib.Json.__sourceOf"
+                                       [ Local sourceId; Local viewId ];
+                                     Local viewId;
+                                     rootPath;
+                                   ]);
                               makeCase
                                 (constructorPattern planningEnv
                                    "Darklang.Stdlib.Result.Result" "Error"
