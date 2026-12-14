@@ -51,6 +51,18 @@ let listReverse(list: List<'a>): List<'a> = Stdlib.List.reverse(list)
 
 let int64ToString(value: Int64): String = Stdlib.Int64.toString(value)
 
+let int64FromInt8(value: Int8): Int64 = __int8_to_int64(value)
+
+let int64FromUInt8(value: UInt8): Int64 = __uint8_to_int64(value)
+
+let int64FromInt16(value: Int16): Int64 = __int16_to_int64(value)
+
+let int64FromUInt16(value: UInt16): Int64 = __uint16_to_int64(value)
+
+let int64FromInt32(value: Int32): Int64 = __int32_to_int64(value)
+
+let int64FromUInt32(value: UInt32): Int64 = __uint32_to_int64(value)
+
 let float64Exp(value: Float): Float = Stdlib.Float64.__exp(value)
 
 let float64Log(value: Float): Float = Stdlib.Float64.__log(value)

@@ -838,7 +838,8 @@ let tryRawMemoryIntrinsic resolve sumNames name arguments =
       in
       Some (ANF.StringConcat (representable left, representable right, []))
   | ( ( "__int_to_word" | "__uint64_to_int64_bits" | "__uint8_to_int64"
-      | "__uint16_to_int64" | "__uint32_to_int64" ),
+      | "__uint16_to_int64" | "__uint32_to_int64" | "__int8_to_int64"
+      | "__int16_to_int64" | "__int32_to_int64" ),
       [ value ] ) ->
       Some (ANF.TypedAtom (value, AST.TInt64))
   | "__word_to_int", [ value ] -> Some (ANF.TypedAtom (value, AST.TInt))

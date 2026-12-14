@@ -330,6 +330,9 @@ let rawMemoryIntrinsics =
     fn "__uint8_to_int64" [] [ TUInt8 ] TInt64;
     fn "__uint16_to_int64" [] [ TUInt16 ] TInt64;
     fn "__uint32_to_int64" [] [ TUInt32 ] TInt64;
+    fn "__int8_to_int64" [] [ TInt8 ] TInt64;
+    fn "__int16_to_int64" [] [ TInt16 ] TInt64;
+    fn "__int32_to_int64" [] [ TInt32 ] TInt64;
     fn "__int128_to_rawptr" [] [ TInt128 ] TInternalRawPtr;
     fn "__rawptr_to_int128" [] [ TInternalRawPtr ] TInt128;
     fn "__uint128_to_rawptr" [] [ TUInt128 ] TInternalRawPtr;
