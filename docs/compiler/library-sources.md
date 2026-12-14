@@ -32,6 +32,14 @@ their upstream replacements did not pass execution/resource checks.
 The compatibility ledgers own API coverage and behavioral differences; this
 inventory records source placement and origin, not complete API parity.
 
+The compiler, like `darklang/dark`, is under the Apache License 2.0
+([LICENSE](../../LICENSE)). Files under `packages/darklang/` that come from
+`darklang/dark` are often changed from the originals, as this inventory and the
+ledgers record.
+The generated tables under `packages/darklang/stdlib/string/__unicode/` come from
+the Unicode Character Database, under the
+[Unicode License V3](../../packages/darklang/stdlib/string/__unicode/LICENSE.txt).
+
 `packages/darklang/stdlib/` contains `Darklang.Stdlib`. Other packages live under
 `packages/` with the interpreter's owner and package paths. See
 [source organization](source-organization.md#standard-library-layout).
