@@ -327,6 +327,8 @@ fragments use `__` even where the interpreter also has private helpers.
 | `packages/darklang/stdlib/cli/stdin/reader.dark` | `Darklang.Stdlib.Cli.Stdin.Reader`  | `packages/darklang/stdlib/cli/stdin.dark` |
 | `packages/darklang/stdlib/cli/__stdin.dark` | `Darklang.Stdlib.Cli.__Stdin` | Native shared stdin decoding and terminal key events (`backend/src/Builtins/Builtins.Cli/Libs/Stdin.fs`) |
 | `packages/darklang/stdlib/cli/stdin.dark` | `Darklang.Stdlib.Cli.Stdin`  | `packages/darklang/stdlib/cli/stdin.dark` |
+| `packages/darklang/stdlib/cli/__grants.dark` | `Darklang.Stdlib.Cli.__Grants`  | Compiler gates: file, process and env builtins checked against `--policy` grants |
+| `packages/darklang/stdlib/__builtin/__gated.dark` | `Builtin`  | Compiler file, process and env builtins, each through its gate |
 | `packages/darklang/stdlib/altJson.dark` | `Darklang.Stdlib.AltJson`  | `packages/darklang/stdlib/alt-json.dark` |
 | `packages/darklang/languageTools/common.dark` | `Darklang.LanguageTools`  | `packages/darklang/languageTools/common.dark` |
 | `packages/darklang/stdlib/json/parseError/jsonPath/part.dark` | `Darklang.Stdlib.Json.ParseError.JsonPath.Part`  | `packages/darklang/stdlib/json.dark` |

@@ -1,0 +1,176 @@
+// __Grants.dark - The gate in front of each builtin that reaches files, programs or the
+// environment (__gated.dark), checked against the grants `darkc --policy` bakes in below: one
+// rule a line, its fields split by tabs. Without `--policy`, everything is allowed.
+//   all | file-read ROOT | file-write ROOT | env-read NAME | process EXE | process-exact EXE ARG...
+// A denied call does nothing: it returns the error __denied names, or no value.
+module Darklang.Stdlib.Cli.__Grants
+
+let baked(): String = "all\n"
+
+// No kernel gives a negative error number; Stdlib.Cli.Posix reads this one as NotGranted.
+let __denied(): Int64 = -1
+
+let __rules(grants: String): List<List<String>> =
+    Stdlib.List.map(
+        Stdlib.List.filter(Stdlib.String.split(grants, "\n"), fun line -> line != ""),
+        fun line -> Stdlib.String.split(line, "\t"))
+
+// `/a/./b/../c` is `/a/c`. The checked path walk opens no symlink on its way, so the spelling
+// names the file the call reaches.
+let __normalize(parts: List<String>, kept: List<String>): List<String> =
+    match parts with
+    | [] -> Stdlib.List.reverse(kept)
+    | part :: rest ->
+        if part == "" || part == "." then Stdlib.Cli.__Grants.__normalize(rest, kept)
+        else if part == ".." then
+            match kept with
+            | [] -> Stdlib.Cli.__Grants.__normalize(rest, [])
+            | _ :: up -> Stdlib.Cli.__Grants.__normalize(rest, up)
+        else Stdlib.Cli.__Grants.__normalize(rest, Stdlib.List.prepend(kept, part))
+
+let __absolute(path: String): Stdlib.Option.Option<String> =
+    let full =
+        if Stdlib.String.startsWith(path, "/") then Some(path)
+        else
+            match Stdlib.Cli.__Posix.__getCurrentDirectory() with
+            | Ok(cwd) -> Some(cwd + "/" + path)
+            | Error(_) -> None in
+    match full with
+    | Some(full) ->
+        Some("/" + Stdlib.String.join(Stdlib.Cli.__Grants.__normalize(Stdlib.String.split(full, "/"), []), "/"))
+    | None -> None
+
+let __under(root: String, path: String): Bool =
+    path == root
+    || Stdlib.String.startsWith(path, if Stdlib.String.endsWith(root, "/") then root else root + "/")
+
+let __allowsFile(grants: String, kind: String, path: String): Bool =
+    match Stdlib.Cli.__Grants.__absolute(path) with
+    | None -> false
+    | Some(path) ->
+        Stdlib.List.any(Stdlib.Cli.__Grants.__rules(grants), fun rule ->
+            match rule with
+            | "all" :: [] -> true
+            | k :: root :: [] -> k == kind && Stdlib.Cli.__Grants.__under(root, path)
+            | _ -> false)
+
+// An empty path names nothing: the call fails as the kernel fails it, with nothing to check.
+let __file(grants: String, kind: String, path: String, call: Unit -> Stdlib.Result.Result<'a, Int64>): Stdlib.Result.Result<'a, Int64> =
+    if path == "" || Stdlib.Cli.__Grants.__allowsFile(grants, kind, path) then call(())
+    else Error(Stdlib.Cli.__Grants.__denied())
+
+let __read(grants: String, path: String, call: Unit -> Stdlib.Result.Result<'a, Int64>): Stdlib.Result.Result<'a, Int64> =
+    Stdlib.Cli.__Grants.__file(grants, "file-read", path, call)
+
+let __write(grants: String, path: String, call: Unit -> Stdlib.Result.Result<'a, Int64>): Stdlib.Result.Result<'a, Int64> =
+    Stdlib.Cli.__Grants.__file(grants, "file-write", path, call)
+
+// What open() does with <param flags>, as the interpreter's host reads them: (reads, writes).
+let __openAccess(flags: Int64): (Bool * Bool) =
+    let mode = Stdlib.Int64.bitwiseAnd(flags, 3) in
+    let changes =
+        if Stdlib.Cli.__Posix.__mac() then 512 + 1024 + 8 else 64 + 512 + 1024 in
+    (mode == 0 || mode == 2,
+     mode == 1 || mode == 2 || Stdlib.Int64.bitwiseAnd(flags, changes) != 0)
+
+let syscallOpen(grants: String, path: String, flags: Int64, mode: Int64): Stdlib.Result.Result<Int, Int64> =
+    let (reads, writes) = Stdlib.Cli.__Grants.__openAccess(flags) in
+    let call = fun _ -> Builtin.__ungatedSyscallOpen(path, flags, mode) in
+    if reads && writes then
+        Stdlib.Cli.__Grants.__read(grants, path, fun _ -> Stdlib.Cli.__Grants.__write(grants, path, call))
+    else if writes then Stdlib.Cli.__Grants.__write(grants, path, call)
+    else Stdlib.Cli.__Grants.__read(grants, path, call)
+
+let syscallStatAt(grants: String, path: String): Stdlib.Result.Result<Blob, Int64> =
+    Stdlib.Cli.__Grants.__read(grants, path, fun _ -> Builtin.__ungatedSyscallStatAt(path))
+
+let syscallChdir(grants: String, path: String): Stdlib.Result.Result<Unit, Int64> =
+    Stdlib.Cli.__Grants.__read(grants, path, fun _ -> Builtin.__ungatedSyscallChdir(path))
+
+let syscallReadlinkAt(grants: String, path: String, count: Int64): Stdlib.Result.Result<Blob, Int64> =
+    Stdlib.Cli.__Grants.__read(grants, path, fun _ -> Builtin.__ungatedSyscallReadlinkAt(path, count))
+
+let syscallInotifyAddWatch(grants: String, fd: Int, path: String, mask: Int64): Stdlib.Result.Result<Int64, Int64> =
+    Stdlib.Cli.__Grants.__read(grants, path, fun _ -> Builtin.__ungatedSyscallInotifyAddWatch(fd, path, mask))
+
+let syscallMkdir(grants: String, path: String, mode: Int64): Stdlib.Result.Result<Unit, Int64> =
+    Stdlib.Cli.__Grants.__write(grants, path, fun _ -> Builtin.__ungatedSyscallMkdir(path, mode))
+
+let syscallUnlinkAt(grants: String, path: String, flags: Int64): Stdlib.Result.Result<Unit, Int64> =
+    Stdlib.Cli.__Grants.__write(grants, path, fun _ -> Builtin.__ungatedSyscallUnlinkAt(path, flags))
+
+let syscallRename(grants: String, oldpath: String, newpath: String): Stdlib.Result.Result<Unit, Int64> =
+    Stdlib.Cli.__Grants.__write(grants, oldpath, fun _ ->
+        Stdlib.Cli.__Grants.__write(grants, newpath, fun _ -> Builtin.__ungatedSyscallRename(oldpath, newpath)))
+
+let syscallChmod(grants: String, path: String, mode: Int64): Stdlib.Result.Result<Unit, Int64> =
+    Stdlib.Cli.__Grants.__write(grants, path, fun _ -> Builtin.__ungatedSyscallChmod(path, mode))
+
+let syscallSymlink(grants: String, target: String, linkpath: String): Stdlib.Result.Result<Unit, Int64> =
+    Stdlib.Cli.__Grants.__write(grants, linkpath, fun _ -> Builtin.__ungatedSyscallSymlink(target, linkpath))
+
+let syscallUtimensAt(grants: String, path: String, a: Int64, an: Int64, m: Int64, mn: Int64): Stdlib.Result.Result<Unit, Int64> =
+    Stdlib.Cli.__Grants.__write(grants, path, fun _ -> Builtin.__ungatedSyscallUtimensAt(path, a, an, m, mn))
+
+let syscallSetattrlistTimes(grants: String, path: String, a: Int64, an: Int64, m: Int64, mn: Int64): Stdlib.Result.Result<Unit, Int64> =
+    Stdlib.Cli.__Grants.__write(grants, path, fun _ -> Builtin.__ungatedSyscallSetattrlistTimes(path, a, an, m, mn))
+
+let syscallFclonefileAt(grants: String, source: Int, destination: String, flags: Int64): Stdlib.Result.Result<Unit, Int64> =
+    Stdlib.Cli.__Grants.__write(grants, destination, fun _ -> Builtin.__ungatedSyscallFclonefileAt(source, destination, flags))
+
+let runtimeAuthorizeReadPath(grants: String, path: String): Stdlib.Option.Option<String> =
+    if path != "" && Stdlib.Cli.__Grants.__allowsFile(grants, "file-read", path) then
+        Builtin.__ungatedRuntimeAuthorizeReadPath(path)
+    else None
+
+let __allowsEnv(grants: String, name: String): Bool =
+    Stdlib.List.any(Stdlib.Cli.__Grants.__rules(grants), fun rule ->
+        match rule with
+        | "all" :: [] -> true
+        | "env-read" :: allowed :: [] -> allowed == name
+        | _ -> false)
+
+// A variable the grants don't name reads as unset.
+let runtimeEnvironmentGet(grants: String, name: String): Stdlib.Option.Option<String> =
+    if Stdlib.Cli.__Grants.__allowsEnv(grants, name) then Builtin.__ungatedRuntimeEnvironmentGet(name)
+    else None
+
+let runtimeEnvironmentGetAll(grants: String): Dict<String, String> =
+    Stdlib.Dict.filter(Builtin.__ungatedRuntimeEnvironmentGetAll(), fun(name, _) ->
+        Stdlib.Cli.__Grants.__allowsEnv(grants, name))
+
+let __allowsProcess(grants: String, program: String, args: List<String>): Bool =
+    Stdlib.List.any(Stdlib.Cli.__Grants.__rules(grants), fun rule ->
+        match rule with
+        | "all" :: [] -> true
+        | "process" :: allowed :: [] -> allowed == program
+        | "process-exact" :: allowed :: allowedArgs -> allowed == program && allowedArgs == args
+        | _ -> false)
+
+// The first candidate that is a file or a link, as the interpreter's host resolves a name.
+let __findProgram(candidates: List<String>): Stdlib.Option.Option<String> =
+    match candidates with
+    | [] -> None
+    | candidate :: rest ->
+        match Stdlib.Cli.__Posix.__withStat(candidate, Stdlib.Cli.__Posix.__statMode) with
+        | Ok(mode) ->
+            let kind = Stdlib.Int64.bitwiseAnd(mode, 61440) in
+            if kind == 32768 || kind == 40960 then Some(candidate)
+            else Stdlib.Cli.__Grants.__findProgram(rest)
+        | Error(_) -> Stdlib.Cli.__Grants.__findProgram(rest)
+
+// The program is checked, and started, at the absolute path PATH resolves it to.
+let runtimeChildStart(grants: String, program: String, args: List<String>, inheritTerminal: Bool): Stdlib.Result.Result<Int, Int64> =
+    let found =
+        if Stdlib.String.__containsBytes(program, "/") then Some(program)
+        else
+            let path = match Builtin.__ungatedRuntimeEnvironmentGet("PATH") with | Some(path) -> path | None -> "/bin:/usr/bin" in
+            Stdlib.Cli.__Grants.__findProgram(
+                Stdlib.List.map(Stdlib.String.split(path, ":"), fun directory ->
+                    if directory == "" then program else directory + "/" + program)) in
+    match (match found with | Some(found) -> Stdlib.Cli.__Grants.__absolute(found) | None -> None) with
+    | None -> Error(2)
+    | Some(resolved) ->
+        if Stdlib.Cli.__Grants.__allowsProcess(grants, resolved, args) then
+            Builtin.__ungatedRuntimeChildStart(resolved, args, inheritTerminal)
+        else Error(Stdlib.Cli.__Grants.__denied())

@@ -4,7 +4,7 @@ module Builtin
 let syscallInotifyInit1(flags: Int64): Stdlib.Result.Result<Int, Int64> =
     Builtin.__syscallIntResult(Stdlib.Cli.__Posix.__inotifyInit1(Builtin.__posixWidth32(flags)))
 
-let syscallInotifyAddWatch(fd: Int, path: String, mask: Int64): Stdlib.Result.Result<Int64, Int64> =
+let __ungatedSyscallInotifyAddWatch(fd: Int, path: String, mask: Int64): Stdlib.Result.Result<Int64, Int64> =
     let fd = Builtin.__posixInt32(fd) in
     let mask = Stdlib.Int64.bitwiseAnd(Builtin.__posixWidth32(mask), -33554433) in
     if Stdlib.Cli.__Posix.__mac() then Error(78)

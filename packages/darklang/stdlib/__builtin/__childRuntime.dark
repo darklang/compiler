@@ -59,7 +59,7 @@ let __childCandidates(programs: List<String>, args: List<String>, inheritTermina
         let rc = Builtin.__childStartAt(program, args, inheritTerminal, slot) in
         if rc == -2 then Builtin.__childCandidates(rest, args, inheritTerminal, slot) else rc
 
-let runtimeChildStart(program: String, args: List<String>, inheritTerminal: Bool): Stdlib.Result.Result<Int, Int64> =
+let __ungatedRuntimeChildStart(program: String, args: List<String>, inheritTerminal: Bool): Stdlib.Result.Result<Int, Int64> =
     let slot = Builtin.__childFree(1) in
     if slot == 0 || __raw_get<Int64>(Builtin.__childState(), 0) == 9223372036854775807 then Error(24)
     else if Stdlib.String.__containsBytes(program, "\0") || Stdlib.List.any(args, fun arg -> Stdlib.String.__containsBytes(arg, "\0")) then Error(22)

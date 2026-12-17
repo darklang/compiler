@@ -9,6 +9,7 @@ val buildStdlibFromSources :
 (* [progress] hears each stage's name as it starts. *)
 val buildStdlibWithTrace :
   ?progress:(string -> unit) ->
+  ?grants:string ->
   Platform.target ->
   CompilerOptions.passTimingRecorder option ->
   (CompilationContexts.stdlibResult, string) result
@@ -28,6 +29,7 @@ val traitMethods : unit -> (string list, string) result
 
 val buildStdlib :
   ?progress:(string -> unit) ->
+  ?grants:string ->
   Platform.target ->
   (CompilationContexts.stdlibResult, string) result
 

@@ -1,7 +1,7 @@
 // Raw kernel records; shared Dark libraries own all field/name decoding.
 module Builtin
 
-let syscallStatAt(path: String): Stdlib.Result.Result<Blob, Int64> =
+let __ungatedSyscallStatAt(path: String): Stdlib.Result.Result<Blob, Int64> =
     Stdlib.Cli.__Posix.__withStat(path,
         fun ptr -> Stdlib.Cli.__Posix.__bufferBytes(ptr, 0, 256, []))
     |> Stdlib.Result.mapError(fun error -> Stdlib.Cli.__Posix.__code(error))

@@ -157,7 +157,19 @@ let withLock directory report operation =
         (fun () -> if acquire lock report None then Some (operation lock) else None)
 
 (* With no directory nothing is cached: the stdlib is prepared in memory. *)
-let buildStdlib ~directory ?(progress = fun _ -> ()) target =
+(* A stdlib built with [grants] has them baked into its gates, and is kept in
+   a directory of its own, so one grant set never evicts another. *)
+let buildStdlib ~directory ?(progress = fun _ -> ()) ?grants target =
+  let directory =
+    match grants with
+    | None -> directory
+    | Some grants ->
+        Option.map
+          (fun directory ->
+            Filename.concat directory
+              ("grants-" ^ Digest.to_hex (Digest.string grants)))
+          directory
+  in
   let cached stdlib =
     progress (Ready { cached = true });
     Ok stdlib
@@ -168,7 +180,7 @@ let buildStdlib ~directory ?(progress = fun _ -> ()) target =
       Option.iter (fun lock -> announce lock percent) lock;
       progress (Stage { stage = name; percent })
     in
-    let built = StdlibCompilation.buildStdlib ~progress:stage target in
+    let built = StdlibCompilation.buildStdlib ~progress:stage ?grants target in
     (match built with
     | Ok stdlib ->
         Option.iter

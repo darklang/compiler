@@ -54,6 +54,7 @@ type cliOptions = {
   cacheDir : string option;
   readsPath : string option;
   notePath : string option;
+  policyPath : string option;
   profile : string option;
   entry : string option;
   allowInternal : bool;

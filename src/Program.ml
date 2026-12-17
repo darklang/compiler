@@ -105,6 +105,7 @@ type cliOptions = {
   cacheDir : string option;
   readsPath : string option;
   notePath : string option;
+  policyPath : string option;
   profile : string option;
   entry : string option;
   allowInternal : bool;
@@ -206,6 +207,7 @@ let defaultOptions : cliOptions =
     cacheDir = None;
     readsPath = None;
     notePath = None;
+    policyPath = None;
     profile = None;
     entry = None;
     allowInternal = false;
@@ -374,6 +376,11 @@ let parseArgs argv =
       else if Text.trim value = "" then Error "--note requires a file"
       else resume rest { options with notePath = Some value }
     in
+    let policy value rest =
+      if Option.is_some options.policyPath then Error "Policy file specified multiple times"
+      else if Text.trim value = "" then Error "--policy requires a file"
+      else resume rest { options with policyPath = Some value }
+    in
     let profile value rest =
       if Option.is_some options.profile then
         Error "Profile directory specified multiple times"
@@ -440,6 +447,8 @@ let parseArgs argv =
     | [ "--note" ] -> Error "Missing value for --note"
     | flag :: rest when String.starts_with ~prefix:"--note=" flag ->
         note (String.sub flag 7 (String.length flag - 7)) rest
+    | "--policy" :: value :: rest -> policy value rest
+    | [ "--policy" ] -> Error "Missing value for --policy"
     | "--profile" :: value :: rest -> profile value rest
     | [ "--profile" ] -> Error "Missing value for --profile"
     | flag :: rest when String.starts_with ~prefix:"--profile=" flag ->
@@ -566,6 +575,7 @@ let validateOptions (options : cliOptions) =
     let* () = only "--entry" (Option.is_none options.entry) in
     let* () = only "--reads" (Option.is_none options.readsPath) in
     let* () = only "--note" (Option.is_none options.notePath) in
+    let* () = only "--policy" (Option.is_none options.policyPath) in
     let* () = only "--profile" (Option.is_none options.profile) in
     let* () = only "-o" (Option.is_none options.outputFile) in
     if options.inputs = [] then
@@ -847,6 +857,15 @@ let selectedTarget = function
   | HostTarget -> Platform.detectHostTarget ()
   | ExplicitTarget target -> Ok target
 
+(* The grants a --policy file bakes into the program's stdlib, one rule a
+   line. Without one the stdlib's gates allow everything, as before. *)
+let policyGrants (options : cliOptions) =
+  Option.map
+    (fun file ->
+      try In_channel.with_open_bin file In_channel.input_all
+      with Sys_error message -> Crash.crash ("Reading the policy failed: " ^ message))
+    options.policyPath
+
 let packageConfig (options : cliOptions) =
   Option.map
     (fun server ->
@@ -973,7 +992,8 @@ let compile ?progress source outputPath verbosity (options : cliOptions) =
   match selectedTarget options.target with
   | Error message -> fail options None ("Target detection failed: " ^ message)
   | Ok target -> (
-      match StdlibCache.buildStdlib ~directory:options.cacheDir ?progress target with
+      match StdlibCache.buildStdlib ~directory:options.cacheDir ?progress
+        ?grants:(policyGrants options) target with
       | Error message -> fail options None ("Compilation failed: " ^ message)
       | Ok stdlib -> (
           match compileWithStdlib stdlib source outputPath verbosity options with
@@ -1333,7 +1353,8 @@ let run ?progress source verbosity (options : cliOptions) =
     match Platform.detectHostTarget () with
     | Error message -> Error (None, "Target detection failed: " ^ message)
     | Ok target -> (
-        match StdlibCache.buildStdlib ~directory:options.cacheDir ?progress target with
+        match StdlibCache.buildStdlib ~directory:options.cacheDir ?progress
+        ?grants:(policyGrants options) target with
         | Error message -> Error (None, message)
         | Ok stdlib -> (
             let compiled =
@@ -1432,6 +1453,8 @@ let usageLines =
     "  --cache-dir DIR        Keep the prepared stdlib and package answers in DIR";
     "                         (without it, nothing is kept between runs)";
     "  --reads FILE           Append each package server path read to FILE, one per line";
+    "  --policy FILE          Bake FILE's grants into the executable: package code reaches";
+    "                         only the files, programs and variables they name";
     "  --note FILE            Embed FILE's bytes in the executable: an ELF note";
     "  --profile DIR          The executable writes a `dark profile` file to DIR (x86-64)";
     "                         (Darklang, type 1) or a Mach-O __TEXT,__darklang section";

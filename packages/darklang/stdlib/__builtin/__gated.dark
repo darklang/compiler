@@ -1,0 +1,54 @@
+// __Gated.dark - The builtins that reach files, programs and the environment, each through its
+// gate in Stdlib.Cli.__Grants. The stdlib's own internal uses call the __ungated forms.
+module Builtin
+
+let syscallOpen(path: String, flags: Int64, mode: Int64): Stdlib.Result.Result<Int, Int64> =
+    Stdlib.Cli.__Grants.syscallOpen(Stdlib.Cli.__Grants.baked(), path, flags, mode)
+
+let syscallStatAt(path: String): Stdlib.Result.Result<Blob, Int64> =
+    Stdlib.Cli.__Grants.syscallStatAt(Stdlib.Cli.__Grants.baked(), path)
+
+let syscallChdir(path: String): Stdlib.Result.Result<Unit, Int64> =
+    Stdlib.Cli.__Grants.syscallChdir(Stdlib.Cli.__Grants.baked(), path)
+
+let syscallReadlinkAt(path: String, count: Int64): Stdlib.Result.Result<Blob, Int64> =
+    Stdlib.Cli.__Grants.syscallReadlinkAt(Stdlib.Cli.__Grants.baked(), path, count)
+
+let syscallInotifyAddWatch(fd: Int, path: String, mask: Int64): Stdlib.Result.Result<Int64, Int64> =
+    Stdlib.Cli.__Grants.syscallInotifyAddWatch(Stdlib.Cli.__Grants.baked(), fd, path, mask)
+
+let syscallMkdir(path: String, mode: Int64): Stdlib.Result.Result<Unit, Int64> =
+    Stdlib.Cli.__Grants.syscallMkdir(Stdlib.Cli.__Grants.baked(), path, mode)
+
+let syscallUnlinkAt(path: String, flags: Int64): Stdlib.Result.Result<Unit, Int64> =
+    Stdlib.Cli.__Grants.syscallUnlinkAt(Stdlib.Cli.__Grants.baked(), path, flags)
+
+let syscallRename(oldpath: String, newpath: String): Stdlib.Result.Result<Unit, Int64> =
+    Stdlib.Cli.__Grants.syscallRename(Stdlib.Cli.__Grants.baked(), oldpath, newpath)
+
+let syscallChmod(path: String, mode: Int64): Stdlib.Result.Result<Unit, Int64> =
+    Stdlib.Cli.__Grants.syscallChmod(Stdlib.Cli.__Grants.baked(), path, mode)
+
+let syscallSymlink(target: String, linkpath: String): Stdlib.Result.Result<Unit, Int64> =
+    Stdlib.Cli.__Grants.syscallSymlink(Stdlib.Cli.__Grants.baked(), target, linkpath)
+
+let syscallUtimensAt(path: String, a: Int64, an: Int64, m: Int64, mn: Int64): Stdlib.Result.Result<Unit, Int64> =
+    Stdlib.Cli.__Grants.syscallUtimensAt(Stdlib.Cli.__Grants.baked(), path, a, an, m, mn)
+
+let syscallSetattrlistTimes(path: String, a: Int64, an: Int64, m: Int64, mn: Int64): Stdlib.Result.Result<Unit, Int64> =
+    Stdlib.Cli.__Grants.syscallSetattrlistTimes(Stdlib.Cli.__Grants.baked(), path, a, an, m, mn)
+
+let syscallFclonefileAt(source: Int, destination: String, flags: Int64): Stdlib.Result.Result<Unit, Int64> =
+    Stdlib.Cli.__Grants.syscallFclonefileAt(Stdlib.Cli.__Grants.baked(), source, destination, flags)
+
+let runtimeAuthorizeReadPath(path: String): Stdlib.Option.Option<String> =
+    Stdlib.Cli.__Grants.runtimeAuthorizeReadPath(Stdlib.Cli.__Grants.baked(), path)
+
+let runtimeEnvironmentGet(name: String): Stdlib.Option.Option<String> =
+    Stdlib.Cli.__Grants.runtimeEnvironmentGet(Stdlib.Cli.__Grants.baked(), name)
+
+let runtimeEnvironmentGetAll(): Dict<String, String> =
+    Stdlib.Cli.__Grants.runtimeEnvironmentGetAll(Stdlib.Cli.__Grants.baked())
+
+let runtimeChildStart(program: String, args: List<String>, inheritTerminal: Bool): Stdlib.Result.Result<Int, Int64> =
+    Stdlib.Cli.__Grants.runtimeChildStart(Stdlib.Cli.__Grants.baked(), program, args, inheritTerminal)

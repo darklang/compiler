@@ -37,9 +37,45 @@ let upstreamLibrary includeTests =
 
 (* Parse the embedded standard-library sources, including Unicode tables.
    Returns validated interpreter source units in declaration order. *)
-let loadStdlib includeTests =
+(* The gates' grants, as `--policy` gives them, in place of the default that
+   allows everything. *)
+let grantsFile = "packages/darklang/stdlib/cli/__grants.dark"
+let defaultGrants = "let baked(): String = \"all\\n\""
+
+let withGrants grants sources =
+  match grants with
+  | None -> sources
+  | Some grants ->
+      let escaped =
+        String.concat ""
+          (List.map
+             (function
+               | '\\' -> "\\\\" | '"' -> "\\\"" | '\n' -> "\\n" | '\t' -> "\\t"
+               | '\r' -> "\\r" | c -> String.make 1 c)
+             (List.of_seq (String.to_seq grants)))
+      in
+      List.map
+        (fun (name, text) ->
+          if name <> grantsFile then (name, text)
+          else
+            let n = String.length defaultGrants in
+            let rec find i =
+              if i + n > String.length text then
+                Crash.crash "The grants file has no default to replace"
+              else if String.sub text i n = defaultGrants then i
+              else find (i + 1)
+            in
+            let i = find 0 in
+            ( name,
+              String.sub text 0 i ^ "let baked(): String = \"" ^ escaped ^ "\""
+              ^ String.sub text (i + n) (String.length text - i - n) ))
+        sources
+
+let loadStdlib ?grants includeTests =
   let upstream = upstreamLibrary includeTests in
-  let* sources = parseEmbedded (upstream @ EmbeddedStdlib.sources) in
+  let* sources =
+    parseEmbedded (upstream @ withGrants grants EmbeddedStdlib.sources)
+  in
   let* selected =
     SourceSelection.select ~context:SourceContracts.emptyContext
       ~roots:(List.map fst upstream)
@@ -240,14 +276,15 @@ let buildSourceStdlibWithTrace ?(progress = fun _ -> ()) loadSources target
 let buildStdlibFromSources ?recorder target sources =
   buildSourceStdlibWithTrace (fun () -> Ok sources) target recorder
 
-let buildStdlibWithTrace ?progress target recorder =
-  buildSourceStdlibWithTrace ?progress (fun () -> loadStdlib false) target
+let buildStdlibWithTrace ?progress ?grants target recorder =
+  buildSourceStdlibWithTrace ?progress (fun () -> loadStdlib ?grants false) target
     recorder
 
 let buildImportedTestStdlibWithTrace target recorder =
   buildSourceStdlibWithTrace (fun () -> loadStdlib true) target recorder
 
-let buildStdlib ?progress target = buildStdlibWithTrace ?progress target None
+let buildStdlib ?progress ?grants target =
+  buildStdlibWithTrace ?progress ?grants target None
 
 (* Build stdlib specializations for a spec set and merge them into the stdlib result. *)
 let buildStdlibSpecializations (stdlib : X.stdlibResult) specs externalTypes

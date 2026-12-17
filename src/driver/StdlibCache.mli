@@ -19,5 +19,6 @@ val printJson : unit -> progress -> unit
 val buildStdlib :
   directory:string option ->
   ?progress:(progress -> unit) ->
+  ?grants:string ->
   Platform.target ->
   (CompilationContexts.stdlibResult, string) result

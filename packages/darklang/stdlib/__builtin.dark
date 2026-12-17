@@ -64,10 +64,10 @@ let runtimeForce(value: 'a): 'a = value
 
 let runtimeWhenReady(value: 'a, fn: 'a -> 'b): 'b = fn(value)
 
-let runtimeEnvironmentGet(name: String): Stdlib.Option.Option<String> =
+let __ungatedRuntimeEnvironmentGet(name: String): Stdlib.Option.Option<String> =
     Stdlib.Cli.__getenv(name)
 
-let runtimeEnvironmentGetAll(): Dict<String, String> =
+let __ungatedRuntimeEnvironmentGetAll(): Dict<String, String> =
     Stdlib.Cli.__environmentPacked()
     |> Stdlib.Env.__decodePacked
 

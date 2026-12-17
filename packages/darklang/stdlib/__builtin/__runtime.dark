@@ -2,7 +2,7 @@
 module Builtin
 
 // Native executables do not have the interpreter's optional capability policy.
-let runtimeAuthorizeReadPath(path: String): Stdlib.Option.Option<String> =
+let __ungatedRuntimeAuthorizeReadPath(path: String): Stdlib.Option.Option<String> =
     Some(path)
 
 let runtimeTargetOS(): String =
