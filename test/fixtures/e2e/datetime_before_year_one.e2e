@@ -1,0 +1,3 @@
+// datetime_before_year_one.e2e - Years before 1 put the sign before the zero-padded year.
+let date = Stdlib.DateTime.fromMilliseconds -62184499200000L in (Stdlib.DateTime.toStringISO8601BasicDate date, Stdlib.DateTime.toString date) = ("-00010615", "-0001-06-15T00:00:00Z")
+Stdlib.DateTime.toStringISO8601BasicDateTime (Stdlib.DateTime.fromMilliseconds -62167219200000L) = "00000101T000000Z"

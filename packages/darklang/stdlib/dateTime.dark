@@ -254,7 +254,8 @@ let __padZero3(value: Int64): String =
     else Stdlib.Int64.toString(value)
 
 let __padZero4(value: Int64): String =
-    if value < 10 then "000" + Stdlib.Int64.toString(value)
+    if value < 0 then "-" + Stdlib.DateTime.__padZero4(0 - value)
+    else if value < 10 then "000" + Stdlib.Int64.toString(value)
     else if value < 100 then "00" + Stdlib.Int64.toString(value)
     else if value < 1000 then "0" + Stdlib.Int64.toString(value)
     else Stdlib.Int64.toString(value)
