@@ -27,33 +27,33 @@ builtins:
   unassessed: 233
 dispositions:
   packages:
-    blocked: 3237
+    blocked: 3234
     excluded: 5
     replace: 16
-    run: 2845
+    run: 2848
   stdlib:
-    blocked: 734
+    blocked: 729
     replace: 220
-    run: 2173
+    run: 2178
   tests:
     blocked: 20
-    run: 1962
-    xfail: 2069
+    run: 1968
+    xfail: 2063
 reasons:
   packages:
     aot-type-error: 10
     compiler-contract: 13
-    compiler-gap: 41
+    compiler-gap: 40
     compiler-implementation: 16
     constructor-identity: 16
     container-adaptation: 3
     runtime-reflection: 5
     test-counter: 1
-    upstream-dependency: 3153
+    upstream-dependency: 3151
   stdlib:
     builtin: 86
     compiler-contract: 10
-    compiler-gap: 33
+    compiler-gap: 30
     compiler-timeout: 1
     constructor-identity: 2
     container-adaptation: 490
@@ -61,7 +61,7 @@ reasons:
     representation: 19
     test-counter: 2
     test-diagnostics: 2
-    upstream-dependency: 198
+    upstream-dependency: 196
   tests:
     aot-arity-error: 11
     aot-invalid-field: 5
@@ -76,7 +76,7 @@ reasons:
     diagnostic-difference: 15
     interpreter-fixture: 3
     test-counter: 6
-    upstream-dependency: 1648
+    upstream-dependency: 1642
 expected_failures:
   aot-rejection:
     phases:
@@ -117,13 +117,13 @@ expected_failures:
       upstream/packages/darklang/tests/stdlib/string.dark: 3
   missing-support:
     phases:
-      compile: 1814
+      compile: 1808
       runtime: 70
     reasons:
       compiler-gap: 235
       interpreter-fixture: 1
       test-counter: 6
-      upstream-dependency: 1642
+      upstream-dependency: 1636
     sources:
       upstream/packages/darklang/tests/cli/aliases.dark: 13
       upstream/packages/darklang/tests/cli/authoring.dark: 8
@@ -148,7 +148,7 @@ expected_failures:
       upstream/packages/darklang/tests/cli/docsExamples.dark: 2
       upstream/packages/darklang/tests/cli/docsForAI.dark: 8
       upstream/packages/darklang/tests/cli/docsText.dark: 27
-      upstream/packages/darklang/tests/cli/edit.dark: 19
+      upstream/packages/darklang/tests/cli/edit.dark: 15
       upstream/packages/darklang/tests/cli/editCommand.dark: 4
       upstream/packages/darklang/tests/cli/effectsAtSave.dark: 8
       upstream/packages/darklang/tests/cli/effectsRaise.dark: 3
@@ -314,7 +314,7 @@ expected_failures:
       upstream/packages/darklang/tests/stdlib/dict.dark: 27
       upstream/packages/darklang/tests/stdlib/exec.dark: 7
       upstream/packages/darklang/tests/stdlib/float32.dark: 9
-      upstream/packages/darklang/tests/stdlib/float64.dark: 16
+      upstream/packages/darklang/tests/stdlib/float64.dark: 15
       upstream/packages/darklang/tests/stdlib/http.dark: 4
       upstream/packages/darklang/tests/stdlib/httpclient.dark: 2
       upstream/packages/darklang/tests/stdlib/httpserver.dark: 1
@@ -329,7 +329,7 @@ expected_failures:
       upstream/packages/darklang/tests/stdlib/json/unsignedInts.dark: 9
       upstream/packages/darklang/tests/stdlib/json/userTypes.dark: 11
       upstream/packages/darklang/tests/stdlib/list.dark: 17
-      upstream/packages/darklang/tests/stdlib/math.dark: 6
+      upstream/packages/darklang/tests/stdlib/math.dark: 5
       upstream/packages/darklang/tests/stdlib/net.dark: 2
       upstream/packages/darklang/tests/stdlib/regex.dark: 7
       upstream/packages/darklang/tests/stdlib/result.dark: 1

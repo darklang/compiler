@@ -10,9 +10,9 @@ A run disposition means selected, not a passing execution receipt. Replacement c
 
 | Area | Source dispositions |
 | --- | --- |
-| packages | 3,237 blocked, 5 excluded, 16 replace, 2,845 run |
-| stdlib | 734 blocked, 220 replace, 2,173 run |
-| tests | 20 blocked, 1,962 run, 2,069 xfail |
+| packages | 3,234 blocked, 5 excluded, 16 replace, 2,848 run |
+| stdlib | 729 blocked, 220 replace, 2,178 run |
+| tests | 20 blocked, 1,968 run, 2,063 xfail |
 
 ## Expected test failures
 
@@ -24,7 +24,7 @@ Upstream bugs record interpreter behavior or test expectations that the compiler
 | Class | Compile | Runtime | Total |
 | --- | ---: | ---: | ---: |
 | `aot-rejection` | 185 | 0 | 185 |
-| `missing-support` | 1,814 | 70 | 1,884 |
+| `missing-support` | 1,808 | 70 | 1,878 |
 
 | Class | Reason | Tests |
 | --- | --- | ---: |
@@ -37,7 +37,7 @@ Upstream bugs record interpreter behavior or test expectations that the compiler
 | `missing-support` | `compiler-gap` | 235 |
 | `missing-support` | `interpreter-fixture` | 1 |
 | `missing-support` | `test-counter` | 6 |
-| `missing-support` | `upstream-dependency` | 1,642 |
+| `missing-support` | `upstream-dependency` | 1,636 |
 
 ### Remaining support by source
 
@@ -68,7 +68,7 @@ A named test remains one case even when it contains several assertions.
 | [packages/darklang/tests/cli/docsExamples.dark](https://github.com/darklang/dark/blob/52ab43ea84dca3b17ad2b5ac465de5c9de20d796/packages/darklang/tests/cli/docsExamples.dark) | 2 |
 | [packages/darklang/tests/cli/docsForAI.dark](https://github.com/darklang/dark/blob/52ab43ea84dca3b17ad2b5ac465de5c9de20d796/packages/darklang/tests/cli/docsForAI.dark) | 8 |
 | [packages/darklang/tests/cli/docsText.dark](https://github.com/darklang/dark/blob/52ab43ea84dca3b17ad2b5ac465de5c9de20d796/packages/darklang/tests/cli/docsText.dark) | 27 |
-| [packages/darklang/tests/cli/edit.dark](https://github.com/darklang/dark/blob/52ab43ea84dca3b17ad2b5ac465de5c9de20d796/packages/darklang/tests/cli/edit.dark) | 19 |
+| [packages/darklang/tests/cli/edit.dark](https://github.com/darklang/dark/blob/52ab43ea84dca3b17ad2b5ac465de5c9de20d796/packages/darklang/tests/cli/edit.dark) | 15 |
 | [packages/darklang/tests/cli/editCommand.dark](https://github.com/darklang/dark/blob/52ab43ea84dca3b17ad2b5ac465de5c9de20d796/packages/darklang/tests/cli/editCommand.dark) | 4 |
 | [packages/darklang/tests/cli/effectsAtSave.dark](https://github.com/darklang/dark/blob/52ab43ea84dca3b17ad2b5ac465de5c9de20d796/packages/darklang/tests/cli/effectsAtSave.dark) | 8 |
 | [packages/darklang/tests/cli/effectsRaise.dark](https://github.com/darklang/dark/blob/52ab43ea84dca3b17ad2b5ac465de5c9de20d796/packages/darklang/tests/cli/effectsRaise.dark) | 3 |
@@ -234,7 +234,7 @@ A named test remains one case even when it contains several assertions.
 | [packages/darklang/tests/stdlib/dict.dark](https://github.com/darklang/dark/blob/52ab43ea84dca3b17ad2b5ac465de5c9de20d796/packages/darklang/tests/stdlib/dict.dark) | 27 |
 | [packages/darklang/tests/stdlib/exec.dark](https://github.com/darklang/dark/blob/52ab43ea84dca3b17ad2b5ac465de5c9de20d796/packages/darklang/tests/stdlib/exec.dark) | 7 |
 | [packages/darklang/tests/stdlib/float32.dark](https://github.com/darklang/dark/blob/52ab43ea84dca3b17ad2b5ac465de5c9de20d796/packages/darklang/tests/stdlib/float32.dark) | 9 |
-| [packages/darklang/tests/stdlib/float64.dark](https://github.com/darklang/dark/blob/52ab43ea84dca3b17ad2b5ac465de5c9de20d796/packages/darklang/tests/stdlib/float64.dark) | 16 |
+| [packages/darklang/tests/stdlib/float64.dark](https://github.com/darklang/dark/blob/52ab43ea84dca3b17ad2b5ac465de5c9de20d796/packages/darklang/tests/stdlib/float64.dark) | 15 |
 | [packages/darklang/tests/stdlib/http.dark](https://github.com/darklang/dark/blob/52ab43ea84dca3b17ad2b5ac465de5c9de20d796/packages/darklang/tests/stdlib/http.dark) | 4 |
 | [packages/darklang/tests/stdlib/httpclient.dark](https://github.com/darklang/dark/blob/52ab43ea84dca3b17ad2b5ac465de5c9de20d796/packages/darklang/tests/stdlib/httpclient.dark) | 2 |
 | [packages/darklang/tests/stdlib/httpserver.dark](https://github.com/darklang/dark/blob/52ab43ea84dca3b17ad2b5ac465de5c9de20d796/packages/darklang/tests/stdlib/httpserver.dark) | 1 |
@@ -249,7 +249,7 @@ A named test remains one case even when it contains several assertions.
 | [packages/darklang/tests/stdlib/json/unsignedInts.dark](https://github.com/darklang/dark/blob/52ab43ea84dca3b17ad2b5ac465de5c9de20d796/packages/darklang/tests/stdlib/json/unsignedInts.dark) | 9 |
 | [packages/darklang/tests/stdlib/json/userTypes.dark](https://github.com/darklang/dark/blob/52ab43ea84dca3b17ad2b5ac465de5c9de20d796/packages/darklang/tests/stdlib/json/userTypes.dark) | 11 |
 | [packages/darklang/tests/stdlib/list.dark](https://github.com/darklang/dark/blob/52ab43ea84dca3b17ad2b5ac465de5c9de20d796/packages/darklang/tests/stdlib/list.dark) | 17 |
-| [packages/darklang/tests/stdlib/math.dark](https://github.com/darklang/dark/blob/52ab43ea84dca3b17ad2b5ac465de5c9de20d796/packages/darklang/tests/stdlib/math.dark) | 6 |
+| [packages/darklang/tests/stdlib/math.dark](https://github.com/darklang/dark/blob/52ab43ea84dca3b17ad2b5ac465de5c9de20d796/packages/darklang/tests/stdlib/math.dark) | 5 |
 | [packages/darklang/tests/stdlib/net.dark](https://github.com/darklang/dark/blob/52ab43ea84dca3b17ad2b5ac465de5c9de20d796/packages/darklang/tests/stdlib/net.dark) | 2 |
 | [packages/darklang/tests/stdlib/regex.dark](https://github.com/darklang/dark/blob/52ab43ea84dca3b17ad2b5ac465de5c9de20d796/packages/darklang/tests/stdlib/regex.dark) | 7 |
 | [packages/darklang/tests/stdlib/result.dark](https://github.com/darklang/dark/blob/52ab43ea84dca3b17ad2b5ac465de5c9de20d796/packages/darklang/tests/stdlib/result.dark) | 1 |
@@ -277,16 +277,16 @@ Tags are defined in [the glossary](../../../porting/compiler-reasons.json).
 | --- | --- | --- |
 | packages | `aot-type-error` | 10 |
 | packages | `compiler-contract` | 13 |
-| packages | `compiler-gap` | 41 |
+| packages | `compiler-gap` | 40 |
 | packages | `compiler-implementation` | 16 |
 | packages | `constructor-identity` | 16 |
 | packages | `container-adaptation` | 3 |
 | packages | `runtime-reflection` | 5 |
 | packages | `test-counter` | 1 |
-| packages | `upstream-dependency` | 3,153 |
+| packages | `upstream-dependency` | 3,151 |
 | stdlib | `builtin` | 86 |
 | stdlib | `compiler-contract` | 10 |
-| stdlib | `compiler-gap` | 33 |
+| stdlib | `compiler-gap` | 30 |
 | stdlib | `compiler-timeout` | 1 |
 | stdlib | `constructor-identity` | 2 |
 | stdlib | `container-adaptation` | 490 |
@@ -294,7 +294,7 @@ Tags are defined in [the glossary](../../../porting/compiler-reasons.json).
 | stdlib | `representation` | 19 |
 | stdlib | `test-counter` | 2 |
 | stdlib | `test-diagnostics` | 2 |
-| stdlib | `upstream-dependency` | 198 |
+| stdlib | `upstream-dependency` | 196 |
 | tests | `aot-arity-error` | 11 |
 | tests | `aot-invalid-field` | 5 |
 | tests | `aot-invalid-key` | 6 |
@@ -308,7 +308,7 @@ Tags are defined in [the glossary](../../../porting/compiler-reasons.json).
 | tests | `diagnostic-difference` | 15 |
 | tests | `interpreter-fixture` | 3 |
 | tests | `test-counter` | 6 |
-| tests | `upstream-dependency` | 1,648 |
+| tests | `upstream-dependency` | 1,642 |
 
 ## Separate capability assessments
 
