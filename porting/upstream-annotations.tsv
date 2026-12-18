@@ -919,7 +919,6 @@ packages/darklang/cli/scm/branchMerge.dark	Darklang.Cli.Branch.executeMergeCmd	b
 packages/darklang/cli/scm/branchMerge.dark	Darklang.Cli.Branch.executeRebaseCmd	blocked: upstream-dependency diagnostic="Unknown type 'AppState'"
 packages/darklang/cli/scm/branchMerge.dark	Darklang.Cli.Branch.executeResolveCmd	blocked: upstream-dependency diagnostic="Unknown type 'AppState'"
 packages/darklang/cli/scm/changes.dark	Darklang.Cli.Changes.ofDraft	blocked: upstream-dependency diagnostic="Darklang.Cli.Changes.ofDraft: Unknown function or value 'SCM.PackageOps.committedBindingsOn'"
-packages/darklang/cli/scm/changes.dark	Darklang.Cli.Changes.render	blocked: compiler-gap diagnostic="Darklang.Cli.Changes.render: Expression is not callable"
 packages/darklang/cli/scm/changes.dark	Darklang.Cli.Changes.node	blocked: upstream-dependency diagnostic="Darklang.Cli.Changes.node: Unknown type 'Cli.UI.Node.Node'"
 packages/darklang/cli/scm/commit.dark	Darklang.Cli.Commit.previousHashesOf	blocked: upstream-dependency diagnostic="Darklang.Cli.Commit.previousHashesOf: Unknown function or value 'previousHashesOfAll'"
 packages/darklang/cli/scm/commit.dark	Darklang.Cli.Commit.previousHashesOfAll	blocked: upstream-dependency diagnostic="Darklang.Cli.Commit.previousHashesOfAll: Unknown function or value 'SCM.Propagation.everBoundHashesFor'"
@@ -1260,11 +1259,7 @@ packages/darklang/cli/workspace/experiment.dark	Darklang.Cli.Workspace.experimen
 packages/darklang/cli/workspace/experiment.dark	Darklang.Cli.Workspace.paletteArea	blocked: upstream-dependency diagnostic="Darklang.Cli.Workspace.paletteArea: Unknown type 'State'"
 packages/darklang/cli/workspace/experiment.dark	Darklang.Cli.Workspace.renderExperimentPalette	blocked: upstream-dependency diagnostic="Darklang.Cli.Workspace.renderExperimentPalette: Unknown function or value 'Cli.UI.TextField.renderInline'"
 packages/darklang/cli/workspace/form.dark	Darklang.Cli.Workspace.formOpened	blocked: upstream-dependency diagnostic="Darklang.Cli.Workspace.formOpened: Unknown function or value 'Cli.UI.TextField.fromText'"
-packages/darklang/cli/workspace/form.dark	Darklang.Cli.Workspace.formWithField	blocked: compiler-gap diagnostic="Darklang.Cli.Workspace.formWithField: Expression is not callable"
 packages/darklang/cli/workspace/form.dark	Darklang.Cli.Workspace.formCreate	blocked: upstream-dependency diagnostic="Darklang.Cli.Workspace.formCreate: Unknown type 'ReplState'"
-packages/darklang/cli/workspace/form.dark	Darklang.Cli.Workspace.formFocused	blocked: upstream-dependency diagnostic="Darklang.Cli.Workspace.formFocused: Unknown function or value 'formWithField'"
-packages/darklang/cli/workspace/form.dark	Darklang.Cli.Workspace.formStepRow	blocked: upstream-dependency diagnostic="Darklang.Cli.Workspace.formStepRow: Unknown function or value 'formWithField'"
-packages/darklang/cli/workspace/form.dark	Darklang.Cli.Workspace.formShaped	blocked: upstream-dependency diagnostic="Darklang.Cli.Workspace.formShaped: Unknown function or value 'formFocused'"
 packages/darklang/cli/workspace/form.dark	Darklang.Cli.Workspace.handleFormKey	blocked: upstream-dependency diagnostic="Darklang.Cli.Workspace.handleFormKey: Unknown function or value 'Cli.UI.TextField.fromText'"
 packages/darklang/cli/workspace/form.dark	Darklang.Cli.Workspace.clickForm	blocked: upstream-dependency diagnostic="Darklang.Cli.Workspace.clickForm: Unknown type 'ReplState'"
 packages/darklang/cli/workspace/frame-assembly.dark	Darklang.Cli.Workspace.renderFull	blocked: upstream-dependency diagnostic="Darklang.Cli.Workspace.renderFull: Unknown type 'ReplState'"
@@ -3752,7 +3747,7 @@ packages/darklang/tests/cli/builtinGroups.dark	Darklang.Cli.Tests.BuiltinGroups.
 packages/darklang/tests/cli/builtinGroups.dark	Darklang.Cli.Tests.BuiltinGroups.builtinValuesAreListedAndFiltered	xfail compile: "Unknown function or value 'Cli.Builtins.matchingValues'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/cli/builtinGroups.dark	Darklang.Cli.Tests.BuiltinGroups.operatorsAndOddOnesAreGrouped	xfail compile: "Unknown function or value 'Cli.Builtins.groups'" class=missing-support reason=upstream-dependency
 packages/darklang/tests/cli/builtinGroups.dark	Darklang.Cli.Tests.BuiltinGroups.groupSummaryNotesPurity	xfail compile: "Unknown function or value 'LanguageTools.allBuiltinFns'" class=missing-support reason=upstream-dependency
-packages/darklang/tests/cli/changeLines.dark	Darklang.Cli.Tests.ChangeLines.theTreeDrawsTheTerminalLines	xfail compile: "Unknown function or value 'Cli.Changes.render'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/changeLines.dark	Darklang.Cli.Tests.ChangeLines.theTreeDrawsTheTerminalLines	xfail compile: "Type arguments require a named function" class=missing-support reason=compiler-gap
 packages/darklang/tests/cli/changeLines.dark	Darklang.Cli.Tests.ChangeLines.thePageStylesTheMarks	xfail compile: "Type arguments require a named function" class=missing-support reason=compiler-gap
 packages/darklang/tests/cli/commandCompletions.dark	Darklang.Cli.Tests.CommandCompletions.CompletionSweep.forced	blocked: upstream-dependency diagnostic="Unknown type 'Darklang.Cli.Registry.CommandHandler'"
 packages/darklang/tests/cli/commandCompletions.dark	Darklang.Cli.Tests.CommandCompletions.CompletionSweep.sweep	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.CommandCompletions.CompletionSweep.sweep: Unknown function or value 'Darklang.Cli.Registry.allCommands'"
