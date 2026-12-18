@@ -1,0 +1,17 @@
+packages/darklang/tests/cli/aliases.dark	Darklang.Cli.Tests.Aliases.Wrapper.fn	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.Aliases.Wrapper.fn: Unknown type 'LanguageTools.ProgramTypes.TypeReference'"
+packages/darklang/tests/cli/aliases.dark	Darklang.Cli.Tests.Aliases.wrapperFitsTheFn	xfail compile: "Unknown function or value 'Cli.Aliases.wrapperFor'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/aliases.dark	Darklang.Cli.Tests.Aliases.completion	xfail compile: "Unknown function or value 'LanguageTools.LocalStore.path'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/aliases.dark	Darklang.Cli.Tests.Aliases.docsCoverAliases	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/aliases.dark	Darklang.Cli.Tests.Aliases.aliasRunsTheInstalledDark	xfail compile: "Unknown function or value 'LanguageTools.LocalStore.path'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/aliases.dark	Darklang.Cli.Tests.Aliases.define	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.Aliases.define: Unknown function or value 'Instance.ran'"
+packages/darklang/tests/cli/aliases.dark	Darklang.Cli.Tests.Aliases.aliasFollowsTheName	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/aliases.dark	Darklang.Cli.Tests.Aliases.defineWhere	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.Aliases.defineWhere: Unknown function or value 'Instance.ran'"
+packages/darklang/tests/cli/aliases.dark	Darklang.Cli.Tests.Aliases.aliasRunsMainWhateverTheBranch	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/aliases.dark	Darklang.Cli.Tests.Aliases.defineReader	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.Aliases.defineReader: Unknown function or value 'Instance.ran'"
+packages/darklang/tests/cli/aliases.dark	Darklang.Cli.Tests.Aliases.scriptAliasFollowsTheFile	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/aliases.dark	Darklang.Cli.Tests.Aliases.listingSaysWhatWontRun	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/aliases.dark	Darklang.Cli.Tests.Aliases.aliasRunsUnderTheInstancePolicy	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/aliases.dark	Darklang.Cli.Tests.Aliases.aliasRefusesAFnOnlyOnABranch	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/aliases.dark	Darklang.Cli.Tests.Aliases.aliasRefusesWhatItCannotRun	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/aliases.dark	Darklang.Cli.Tests.Aliases.aliasRemoveAll	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/aliases.dark	Darklang.Cli.Tests.Aliases.aliasLeavesOtherFilesAlone	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency

@@ -3,7 +3,7 @@
 
 Usage: sync-upstream.py DARK_CHECKOUT [REVISION]
 Records the revision and its packages tree id in porting/sources.yaml and rewrites
-porting/upstream-sources.list. Compiler decisions stay in porting/upstream-annotations.tsv;
+porting/upstream-sources.list. Compiler decisions stay in porting/annotations/;
 a build reports any annotation whose item the new revision no longer has.
 """
 from pathlib import Path

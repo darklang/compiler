@@ -1,0 +1,2 @@
+packages/darklang/tests/cli/configList.dark	Darklang.Cli.Tests.ConfigList.listShowsValueAndSource	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/configList.dark	Darklang.Cli.Tests.ConfigList.listJson	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency

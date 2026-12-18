@@ -1,0 +1,3 @@
+packages/darklang/cli/workspace/select.dark	Darklang.Cli.Workspace.selectionPane	blocked: compiler-gap diagnostic="Darklang.Cli.Workspace.selectionPane: Field access requires a record value"
+packages/darklang/cli/workspace/select.dark	Darklang.Cli.Workspace.selectionOverView	blocked: upstream-dependency diagnostic="Darklang.Cli.Workspace.selectionOverView: Unknown type 'ReplState'"
+packages/darklang/cli/workspace/select.dark	Darklang.Cli.Workspace.selectionMouse	blocked: upstream-dependency diagnostic="Darklang.Cli.Workspace.selectionMouse: Unknown type 'ReplState'"

@@ -1,0 +1,2 @@
+packages/darklang/stdlib/print.dark	Darklang.Stdlib.print	replace: packages/darklang/stdlib/__print.dark#Darklang.Stdlib.print reason=builtin
+packages/darklang/stdlib/print.dark	Darklang.Stdlib.printLine	replace: packages/darklang/stdlib/__print.dark#Darklang.Stdlib.printLine reason=builtin

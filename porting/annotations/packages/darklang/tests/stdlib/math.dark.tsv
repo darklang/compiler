@@ -1,0 +1,4 @@
+packages/darklang/tests/stdlib/math.dark	Darklang.Stdlib.Math.Tests.logarithms	xfail compile: "Unknown function or value 'Stdlib.Math.log2'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/math.dark	Darklang.Stdlib.Math.Tests.hypotAtUnderflow	xfail compile: "Expected TUInt64, got TInt64" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/math.dark	Darklang.Stdlib.Math.Tests.remainders	xfail compile: "Unknown function or value 'Stdlib.Math.remainder'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/math.dark	Darklang.Stdlib.Math.Tests.signAndFusedMultiplyAdd	xfail compile: "Unknown function or value 'Stdlib.Math.copySign'" class=missing-support reason=upstream-dependency

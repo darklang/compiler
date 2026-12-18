@@ -1,0 +1,3 @@
+packages/darklang/tests/stdlib/ints/uint64.dark	Darklang.Stdlib.UInt64.Tests.moduloRejectsZero	error-message runtime: "Cannot take the remainder of a division by 0" reason=diagnostic-difference
+packages/darklang/tests/stdlib/ints/uint64.dark	Darklang.Stdlib.UInt64.Tests.bitwiseNot	xfail compile: "Expected TInt64, got TUInt64" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/ints/uint64.dark	Darklang.Stdlib.UInt64.Tests.shiftLeft	xfail compile: "Expected TInt64, got TUInt64" class=missing-support reason=compiler-gap

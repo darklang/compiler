@@ -1,0 +1,10 @@
+packages/darklang/tests/cli/save.dark	Darklang.Cli.Tests.Save.importCommand	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/save.dark	Darklang.Cli.Tests.Save.importRejectsDuplicateNames	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/save.dark	Darklang.Cli.Tests.Save.importNamesTheFunctionsWithTypeErrors	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/save.dark	Darklang.Cli.Tests.Save.importNamesEachIdenticalFunctionWithUnresolvedTraitCalls	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/save.dark	Darklang.Cli.Tests.Save.fnAcceptsCompleteDeclaration	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/save.dark	Darklang.Cli.Tests.Save.ImportSave.save	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.Save.ImportSave.save: Unknown function or value 'Instance.run'"
+packages/darklang/tests/cli/save.dark	Darklang.Cli.Tests.Save.ImportSave.invalidNamesExitNonzeroAndSaveNothing	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/save.dark	Darklang.Cli.Tests.Save.ImportSave.unresolvedNamesExitNonzeroAndKeepDraft	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/save.dark	Darklang.Cli.Tests.Save.ImportSave.checkedSaveExitsZero	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/save.dark	Darklang.Cli.Tests.Save.ImportSave.otherIncompleteChecksExitZero	xfail compile: "Unknown function or value 'LanguageTools.AtRestTypeChecker.failureIssue'" class=missing-support reason=upstream-dependency

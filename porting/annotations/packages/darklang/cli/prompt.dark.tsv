@@ -1,0 +1,3 @@
+packages/darklang/cli/prompt.dark	Darklang.Cli.Prompt.confirmExplicit	blocked: upstream-dependency diagnostic="Darklang.Cli.Prompt.confirmExplicit: Unknown function or value 'Cli.Stdin.checkedReadLine'"
+packages/darklang/cli/prompt.dark	Darklang.Cli.Prompt.refuseWithoutTerminal	blocked: upstream-dependency diagnostic="Darklang.Cli.Prompt.refuseWithoutTerminal: Unknown function or value 'branchFlag'"
+packages/darklang/cli/prompt.dark	Darklang.Cli.Prompt.branchFlag	blocked: upstream-dependency diagnostic="Darklang.Cli.Prompt.branchFlag: Unknown function or value 'LanguageTools.LocalStore.configGet'"

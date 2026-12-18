@@ -1,0 +1,11 @@
+packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.concat	replace: packages/darklang/stdlib/list.dark#Darklang.Stdlib.List.concat reason=builtin
+packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.reverse	replace: packages/darklang/stdlib/list.dark#Darklang.Stdlib.List.reverse reason=builtin
+packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.repeat	replace: packages/darklang/stdlib/list.dark#Darklang.Stdlib.List.repeat reason=perf
+packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.length	replace: packages/darklang/stdlib/list.dark#Darklang.Stdlib.List.length reason=builtin
+packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.uniqueBy	replace: packages/darklang/stdlib/list.dark#Darklang.Stdlib.List.uniqueBy reason=perf
+packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.isEmpty	replace: packages/darklang/stdlib/list.dark#Darklang.Stdlib.List.isEmpty reason=builtin
+packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.sortWith	blocked: upstream-dependency diagnostic="Darklang.Stdlib.List.sortWith: Non-exhaustive match expression"
+packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.drop	replace: packages/darklang/stdlib/list.dark#Darklang.Stdlib.List.drop reason=builtin
+packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.map	replace: packages/darklang/stdlib/list.dark#Darklang.Stdlib.List.map reason=builtin
+packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.getAt	replace: packages/darklang/stdlib/list.dark#Darklang.Stdlib.List.getAt reason=builtin
+packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.setAt	replace: packages/darklang/stdlib/list.dark#Darklang.Stdlib.List.setAt reason=builtin

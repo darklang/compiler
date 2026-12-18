@@ -1,0 +1,8 @@
+packages/darklang/scm/propagation.dark	Darklang.SCM.Propagation.hashOn	blocked: upstream-dependency diagnostic="Darklang.SCM.Propagation.hashOn: Unknown function or value 'LanguageTools.PackageManager.Function.find'"
+packages/darklang/scm/propagation.dark	Darklang.SCM.Propagation.repointDependents	blocked: upstream-dependency diagnostic="Darklang.SCM.Propagation.repointDependents: Unknown function or value 'Builtin.pmPropagate'"
+packages/darklang/scm/propagation.dark	Darklang.SCM.Propagation.kindAt	blocked: upstream-dependency diagnostic="Darklang.SCM.Propagation.kindAt: Unknown function or value 'SCM.PackageOps.liveBindingAt'"
+packages/darklang/scm/propagation.dark	Darklang.SCM.Propagation.currentHash	blocked: upstream-dependency diagnostic="Darklang.SCM.Propagation.currentHash: Unknown function or value 'SCM.PackageOps.liveBindingAt'"
+packages/darklang/scm/propagation.dark	Darklang.SCM.Propagation.forkBaseOf	blocked: upstream-dependency diagnostic="Darklang.SCM.Propagation.forkBaseOf: Unknown function or value 'SCM.Conflicts.branchBases'"
+packages/darklang/scm/propagation.dark	Darklang.SCM.Propagation.authoringOrder	blocked: upstream-dependency diagnostic="Darklang.SCM.Propagation.authoringOrder: Unknown function or value 'SCM.Bindings.query'"
+packages/darklang/scm/propagation.dark	Darklang.SCM.Propagation.everBoundHashes	blocked: upstream-dependency diagnostic="Darklang.SCM.Propagation.everBoundHashes: Unknown function or value 'everBoundHashesFor'"
+packages/darklang/scm/propagation.dark	Darklang.SCM.Propagation.everBoundHashesFor	blocked: upstream-dependency diagnostic="Darklang.SCM.Propagation.everBoundHashesFor: Unknown function or value 'Bindings.query'"

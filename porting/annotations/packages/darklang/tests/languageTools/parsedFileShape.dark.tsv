@@ -1,0 +1,5 @@
+packages/darklang/tests/languageTools/parsedFileShape.dark	Darklang.LanguageTools.Parser.Parse.Tests.shape	blocked: upstream-dependency diagnostic="Darklang.LanguageTools.Parser.Parse.Tests.shape: Unknown function or value 'Darklang.LanguageTools.Parser.Parse.toWrittenTypes'"
+packages/darklang/tests/languageTools/parsedFileShape.dark	Darklang.LanguageTools.Parser.Parse.Tests.realDeclarations	xfail compile: "Unknown function or value 'shape'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/languageTools/parsedFileShape.dark	Darklang.LanguageTools.Parser.Parse.Tests.notDeclarations	xfail compile: "Unknown function or value 'shape'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/languageTools/parsedFileShape.dark	Darklang.LanguageTools.Parser.Parse.Tests.moduleHeadedFiles	xfail compile: "Unknown function or value 'shape'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/languageTools/parsedFileShape.dark	Darklang.LanguageTools.Parser.Parse.Tests.mixedDeclarationsAndExpressions	xfail compile: "Unknown function or value 'shape'" class=missing-support reason=upstream-dependency

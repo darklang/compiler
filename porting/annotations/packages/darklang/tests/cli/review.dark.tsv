@@ -1,0 +1,11 @@
+packages/darklang/tests/cli/review.dark	Darklang.Cli.Tests.Review.withBranch	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.Review.withBranch: Unknown function or value 'Instance.withInstance'"
+packages/darklang/tests/cli/review.dark	Darklang.Cli.Tests.Review.reviewListsWhatIsUsedFirst	xfail compile: "Unknown function or value 'withBranch'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/review.dark	Darklang.Cli.Tests.Review.reviewEndsWithTheVerdict	xfail compile: "Unknown function or value 'withBranch'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/review.dark	Darklang.Cli.Tests.Review.reviewJsonIsTheRecord	xfail compile: "Unknown function or value 'withBranch'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/review.dark	Darklang.Cli.Tests.Review.reviewWithNoBranchIsTheDraft	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/review.dark	Darklang.Cli.Tests.Review.reviewExitsOneWhenATestFails	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/review.dark	Darklang.Cli.Tests.Review.manyFollowedAreOneLine	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/review.dark	Darklang.Cli.Tests.Review.reviewShowsARenameAsOneLine	xfail compile: "Unknown function or value 'withBranch'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/review.dark	Darklang.Cli.Tests.Review.equalValsKeepTheirOwnNames	xfail compile: "Unknown function or value 'withBranch'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/review.dark	Darklang.Cli.Tests.Review.aNewFnUsingExistingReachAddsNothing	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/review.dark	Darklang.Cli.Tests.Review.docOnlyEditShows	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency

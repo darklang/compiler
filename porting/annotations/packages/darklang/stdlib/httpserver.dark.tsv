@@ -1,0 +1,2 @@
+packages/darklang/stdlib/httpserver.dark	Darklang.Stdlib.HttpServer.serve	replace: packages/darklang/stdlib/httpserver.dark#Darklang.Stdlib.HttpServer.serve reason=builtin
+packages/darklang/stdlib/httpserver.dark	Darklang.Stdlib.HttpServer.serveLive	blocked: upstream-dependency diagnostic="Darklang.Stdlib.HttpServer.serveLive: Unknown function or value 'Builtin.httpServerServeLive'"

@@ -1,0 +1,8 @@
+packages/darklang/cli/packages/grep.dark	Darklang.Cli.Packages.Grep.itemsUnder	blocked: upstream-dependency diagnostic="Darklang.Cli.Packages.Grep.itemsUnder: Unknown function or value 'SCM.PackageOps.liveReferenceSources'"
+packages/darklang/cli/packages/grep.dark	Darklang.Cli.Packages.Grep.sourceOf	blocked: compiler-gap diagnostic="Darklang.Cli.Packages.Grep.sourceOf: Non-exhaustive match expression"
+packages/darklang/cli/packages/grep.dark	Darklang.Cli.Packages.Grep.execute	blocked: upstream-dependency diagnostic="Darklang.Cli.Packages.Grep.execute: Unknown type 'AppState'"
+packages/darklang/cli/packages/grep.dark	Darklang.Cli.Packages.Grep.searchOwn	blocked: upstream-dependency diagnostic="Darklang.Cli.Packages.Grep.searchOwn: Unknown type 'AppState'"
+packages/darklang/cli/packages/grep.dark	Darklang.Cli.Packages.Grep.search	blocked: upstream-dependency diagnostic="Darklang.Cli.Packages.Grep.search: Unknown type 'AppState'"
+packages/darklang/cli/packages/grep.dark	Darklang.Cli.Packages.Grep.searchItems	blocked: upstream-dependency diagnostic="Darklang.Cli.Packages.Grep.searchItems: Unknown type 'AppState'"
+packages/darklang/cli/packages/grep.dark	Darklang.Cli.Packages.Grep.help	blocked: upstream-dependency diagnostic="Darklang.Cli.Packages.Grep.help: Unknown type 'AppState'"
+packages/darklang/cli/packages/grep.dark	Darklang.Cli.Packages.Grep.complete	blocked: upstream-dependency diagnostic="Darklang.Cli.Packages.Grep.complete: Unknown type 'AppState'"

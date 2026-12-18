@@ -1,0 +1,6 @@
+packages/darklang/cli/packages/listing.dark	Darklang.Cli.Packages.Listing.versionsOf	blocked: upstream-dependency diagnostic="Darklang.Cli.Packages.Listing.versionsOf: Unknown function or value 'SCM.Propagation.authoringOrder'"
+packages/darklang/cli/packages/listing.dark	Darklang.Cli.Packages.Listing.printVersionLines	blocked: upstream-dependency diagnostic="Darklang.Cli.Packages.Listing.printVersionLines: Unknown function or value 'versionsOf'"
+packages/darklang/cli/packages/listing.dark	Darklang.Cli.Packages.Listing.listModule	blocked: upstream-dependency diagnostic="Unknown type 'PackageLocation'"
+packages/darklang/cli/packages/listing.dark	Darklang.Cli.Packages.Listing.execute	blocked: upstream-dependency diagnostic="Unknown type 'AppState'"
+packages/darklang/cli/packages/listing.dark	Darklang.Cli.Packages.Listing.complete	blocked: upstream-dependency diagnostic="Unknown type 'AppState'"
+packages/darklang/cli/packages/listing.dark	Darklang.Cli.Packages.Listing.help	blocked: upstream-dependency diagnostic="Unknown type 'AppState'"

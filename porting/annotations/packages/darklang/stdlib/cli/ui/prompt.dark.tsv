@@ -1,0 +1,3 @@
+packages/darklang/stdlib/cli/ui/prompt.dark	Darklang.Stdlib.Cli.UI.Prompt.ask	blocked: compiler-contract diagnostic="Replacement contract mismatch: upstream String -> Darklang.Stdlib.Option.Option<String>, replacement String -> String"
+packages/darklang/stdlib/cli/ui/prompt.dark	Darklang.Stdlib.Cli.UI.Prompt.confirm	replace: packages/darklang/stdlib/cli/ui/prompt.dark#Darklang.Stdlib.Cli.UI.Prompt.confirm reason=perf
+packages/darklang/stdlib/cli/ui/prompt.dark	Darklang.Stdlib.Cli.UI.Prompt.select	blocked: compiler-contract diagnostic="Replacement contract mismatch: upstream String -> List<String> -> Darklang.Stdlib.Option.Option<String>, replacement String -> List<String> -> String"

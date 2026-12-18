@@ -1,0 +1,17 @@
+packages/darklang/tests/scm/cli/merge.dark	Darklang.SCM.Tests.Cli.aMergeLandsTheBranchOnMainAsOneCommit	xfail compile: "Unknown function or value 'scenario'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/cli/merge.dark	Darklang.SCM.Tests.Cli.aMergeIntoABranchMakesNoMergeCommit	xfail compile: "Unknown function or value 'scenario'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/cli/merge.dark	Darklang.SCM.Tests.Cli.aCallerAddedOnABranchFollowsWhatMainChangedWhenItMerges	xfail compile: "Unknown function or value 'scenario'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/cli/merge.dark	Darklang.SCM.Tests.Cli.mergeRefusesAndSaysWhy	xfail compile: "Unknown function or value 'scenario'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/cli/merge.dark	Darklang.SCM.Tests.Cli.aMergeLeavesMainsOwnDraftAlone	xfail compile: "Unknown function or value 'scenario'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/cli/merge.dark	Darklang.SCM.Tests.Cli.aMergeLandsABodyMainsDraftAlsoHolds	xfail compile: "Unknown function or value 'scenario'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/cli/merge.dark	Darklang.SCM.Tests.Cli.docsAndDeprecationsMadeOnABranchArriveWithTheMerge	xfail compile: "Unknown function or value 'scenario'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/cli/merge.dark	Darklang.SCM.Tests.Cli.aValueMadeOnABranchWorksAfterTheMerge	xfail compile: "Unknown function or value 'scenario'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/cli/merge.dark	Darklang.SCM.Tests.Cli.aMergeIntoABranchLandsThereAndNotOnMain	xfail compile: "Unknown function or value 'scenario'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/cli/merge.dark	Darklang.SCM.Tests.Cli.aMergeOnAPipeAsksFirst	xfail compile: "Unknown function or value 'scenario'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/cli/merge.dark	Darklang.SCM.Tests.Cli.aBareMergeOrRebaseMeansTheBranchYouAreOn	xfail compile: "Unknown function or value 'scenario'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/cli/merge.dark	Darklang.SCM.Tests.Cli.anUnbindOnABranchTakesTheNameOffMainWhenItMerges	xfail compile: "Unknown function or value 'scenario'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/cli/merge.dark	Darklang.SCM.Tests.Cli.aMergeCommitsWorkASiblingBranchAlsoHolds	xfail compile: "Unknown function or value 'scenario'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/cli/merge.dark	Darklang.SCM.Tests.Cli.twoTestedFunctions	blocked: upstream-dependency diagnostic="Darklang.SCM.Tests.Cli.twoTestedFunctions: Unknown function or value 'saveNumber'"
+packages/darklang/tests/scm/cli/merge.dark	Darklang.SCM.Tests.Cli.aMergeRefusesABranchWhoseTestsFail	xfail compile: "Unknown function or value 'scenario'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/cli/merge.dark	Darklang.SCM.Tests.Cli.aMergeLandsABranchWhoseTestsPass	xfail compile: "Unknown function or value 'scenario'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/cli/merge.dark	Darklang.SCM.Tests.Cli.aMergeKeepsTheBranchsEditOverMainsFollowedCopy	xfail compile: "Unknown function or value 'scenario'" class=missing-support reason=upstream-dependency

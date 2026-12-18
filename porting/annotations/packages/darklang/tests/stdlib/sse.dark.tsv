@@ -1,0 +1,13 @@
+packages/darklang/tests/stdlib/sse.dark	Darklang.Stdlib.HttpClient.Sse.Tests.parseChunks	blocked: compiler-gap diagnostic="Darklang.Stdlib.HttpClient.Sse.Tests.parseChunks: Expected TUInt8, got TBlob"
+packages/darklang/tests/stdlib/sse.dark	Darklang.Stdlib.HttpClient.Sse.Tests.parse	blocked: upstream-dependency diagnostic="Darklang.Stdlib.HttpClient.Sse.Tests.parse: Unknown function or value 'parseChunks'"
+packages/darklang/tests/stdlib/sse.dark	Darklang.Stdlib.HttpClient.Sse.Tests.singleDataEvent	xfail compile: "Expected TStream TUInt8, got TString" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/sse.dark	Darklang.Stdlib.HttpClient.Sse.Tests.emptyBody	xfail compile: "Expected TStream TUInt8, got TString" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/sse.dark	Darklang.Stdlib.HttpClient.Sse.Tests.multipleEvents	xfail compile: "Expected TStream TUInt8, got TString" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/sse.dark	Darklang.Stdlib.HttpClient.Sse.Tests.eventTypeAndId	xfail compile: "Expected TStream TUInt8, got TString" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/sse.dark	Darklang.Stdlib.HttpClient.Sse.Tests.idPersists	xfail compile: "Expected TStream TUInt8, got TString" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/sse.dark	Darklang.Stdlib.HttpClient.Sse.Tests.commentLinesIgnored	xfail compile: "Expected TStream TUInt8, got TString" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/sse.dark	Darklang.Stdlib.HttpClient.Sse.Tests.multiLineData	xfail compile: "Expected TStream TUInt8, got TString" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/sse.dark	Darklang.Stdlib.HttpClient.Sse.Tests.blocksWithoutDataSkipped	xfail compile: "Expected TStream TUInt8, got TString" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/sse.dark	Darklang.Stdlib.HttpClient.Sse.Tests.eventsSplitAcrossChunks	xfail compile: "Unknown function or value 'parseChunks'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/sse.dark	Darklang.Stdlib.HttpClient.Sse.Tests.emptyChunksIgnored	xfail compile: "Unknown function or value 'parseChunks'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/sse.dark	Darklang.Stdlib.HttpClient.Sse.Tests.aBrokenBodyEndsWithItsError	xfail compile: "Expected TUInt8, got TSum" class=missing-support reason=compiler-gap

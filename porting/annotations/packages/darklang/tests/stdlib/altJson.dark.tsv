@@ -1,0 +1,7 @@
+packages/darklang/tests/stdlib/altJson.dark	Darklang.Stdlib.AltJson.Tests.intFieldHelpers	xfail compile: "Unknown function or value 'Stdlib.AltJson.Helpers.getFloat'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/altJson.dark	Darklang.Stdlib.AltJson.Tests.nonAsciiIsWrittenAsItself	xfail runtime: "false" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/altJson.dark	Darklang.Stdlib.AltJson.Tests.escapes	xfail runtime: "false" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/altJson.dark	Darklang.Stdlib.AltJson.Tests.nonFiniteFloats	xfail runtime: "false" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/altJson.dark	Darklang.Stdlib.AltJson.Tests.floatNotation	xfail runtime: "false" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/altJson.dark	Darklang.Stdlib.AltJson.Tests.commentPlacement	xfail runtime: "false" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/altJson.dark	Darklang.Stdlib.AltJson.Tests.formatPretty	xfail compile: "Unknown function or value 'Stdlib.AltJson.formatPretty'" class=missing-support reason=upstream-dependency

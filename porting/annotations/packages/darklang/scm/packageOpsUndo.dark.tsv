@@ -1,0 +1,7 @@
+packages/darklang/scm/packageOpsUndo.dark	Darklang.SCM.PackageOps.applyReferenceNames	blocked: upstream-dependency diagnostic="Unknown type 'LanguageTools.ProgramTypes.PackageOp'"
+packages/darklang/scm/packageOpsUndo.dark	Darklang.SCM.PackageOps.storedReferenceSnapshots	blocked: upstream-dependency diagnostic="Darklang.SCM.PackageOps.storedReferenceSnapshots: Unknown function or value 'Builtin.pmStoredReferenceSnapshots'"
+packages/darklang/scm/packageOpsUndo.dark	Darklang.SCM.PackageOps.revisionTouches	blocked: upstream-dependency diagnostic="Unknown type 'LanguageTools.ProgramTypes.PackageOp'"
+packages/darklang/scm/packageOpsUndo.dark	Darklang.SCM.PackageOps.historyOps	blocked: upstream-dependency diagnostic="historyOps: Unknown type 'LanguageTools.ProgramTypes.PackageOp'"
+packages/darklang/scm/packageOpsUndo.dark	Darklang.SCM.PackageOps.readRevisionOps	blocked: upstream-dependency diagnostic="Unknown type 'LanguageTools.ProgramTypes.PackageOp'"
+packages/darklang/scm/packageOpsUndo.dark	Darklang.SCM.PackageOps.revisionOps	blocked: upstream-dependency diagnostic="Unknown type 'LanguageTools.ProgramTypes.PackageOp'"
+packages/darklang/scm/packageOpsUndo.dark	Darklang.SCM.PackageOps.previousRevision	blocked: upstream-dependency diagnostic="Darklang.SCM.PackageOps.previousRevision: Unknown function or value 'revisionOps'"

@@ -1,0 +1,1 @@
+packages/darklang/tests/stdlib/option.dark	Darklang.Stdlib.Option.Tests.mapWithDefault	xfail compile: "Expected TInt64, got TSum" class=aot-rejection reason=aot-type-error

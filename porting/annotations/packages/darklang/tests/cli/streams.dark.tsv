@@ -1,0 +1,5 @@
+packages/darklang/tests/cli/streams.dark	Darklang.Cli.Tests.Streams.plainStreams	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.Streams.plainStreams: Unknown function or value 'Instance.streams'"
+packages/darklang/tests/cli/streams.dark	Darklang.Cli.Tests.Streams.anEvalErrorAndDebugGoToStderr	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/streams.dark	Darklang.Cli.Tests.Streams.logLinesAndHintsGoToStderr	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/streams.dark	Darklang.Cli.Tests.Streams.saveWarningsDryRunNotesAndPreviewsGoToStderr	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/streams.dark	Darklang.Cli.Tests.Streams.eachCommandKeepsItsStreams	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency

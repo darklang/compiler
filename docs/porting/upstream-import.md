@@ -21,7 +21,7 @@ in F# are outside this Dark source import.
 ## Per-item compiler annotations
 
 `upstream/` holds the pinned files unchanged. Compiler dispositions are rows of
-`porting/upstream-annotations.tsv`: the path below `upstream/`, the qualified
+`porting/annotations/<path>.tsv`, one file per source: the path below `upstream/`, the qualified
 item name and the disposition, separated by tabs. There are no file-level
 annotations. No row means the item is selected normally, not that an execution
 has passed.

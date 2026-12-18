@@ -17,7 +17,7 @@ let check native root =
   in
   let* sidecar =
     CompilerAnnotations.readSidecar
-      (Filename.concat root "porting/upstream-annotations.tsv")
+      (Filename.concat root "porting/annotations")
   in
   let roots =
     lines (Filename.concat root "porting/upstream-sources.list")

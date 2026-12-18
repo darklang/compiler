@@ -1,0 +1,4 @@
+packages/darklang/cli/packages/value.dark	Darklang.Cli.Packages.Value.execute	blocked: upstream-dependency diagnostic="Unknown type 'Cli.AppState'"
+packages/darklang/cli/packages/value.dark	Darklang.Cli.Packages.Value.createValueInline	blocked: upstream-dependency diagnostic="Unknown type 'Packages.PackageLocation'"
+packages/darklang/cli/packages/value.dark	Darklang.Cli.Packages.Value.help	blocked: upstream-dependency diagnostic="Unknown type 'Cli.AppState'"
+packages/darklang/cli/packages/value.dark	Darklang.Cli.Packages.Value.complete	blocked: upstream-dependency diagnostic="Unknown type 'Cli.AppState'"

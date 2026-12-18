@@ -1,0 +1,4 @@
+packages/darklang/cli/packages/findValues.dark	Darklang.Cli.Packages.FindValues.resolveTypeHash	blocked: upstream-dependency diagnostic="Unknown type 'Packages.PackageLocation'"
+packages/darklang/cli/packages/findValues.dark	Darklang.Cli.Packages.FindValues.execute	blocked: upstream-dependency diagnostic="Unknown type 'Cli.AppState'"
+packages/darklang/cli/packages/findValues.dark	Darklang.Cli.Packages.FindValues.help	blocked: upstream-dependency diagnostic="Unknown type 'Cli.AppState'"
+packages/darklang/cli/packages/findValues.dark	Darklang.Cli.Packages.FindValues.complete	blocked: upstream-dependency diagnostic="Unknown type 'Cli.AppState'"

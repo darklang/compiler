@@ -1,0 +1,3 @@
+packages/darklang/cli/workspace/mouse.dark	Darklang.Cli.Workspace.handleMouse	blocked: upstream-dependency diagnostic="Darklang.Cli.Workspace.handleMouse: Unknown type 'State'"
+packages/darklang/cli/workspace/mouse.dark	Darklang.Cli.Workspace.mouseAtSize	blocked: upstream-dependency diagnostic="Darklang.Cli.Workspace.mouseAtSize: Unknown type 'ReplState'"
+packages/darklang/cli/workspace/mouse.dark	Darklang.Cli.Workspace.mouseInPane	blocked: upstream-dependency diagnostic="Darklang.Cli.Workspace.mouseInPane: Unknown type 'State'"

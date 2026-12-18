@@ -1,0 +1,5 @@
+packages/darklang/stdlib/cli/ui/html.dark	Darklang.Stdlib.Cli.UI.Html.className	blocked: upstream-dependency diagnostic="Unknown type 'Node.Style'"
+packages/darklang/stdlib/cli/ui/html.dark	Darklang.Stdlib.Cli.UI.Html.severityClass	blocked: upstream-dependency diagnostic="Unknown type 'Node.Severity'"
+packages/darklang/stdlib/cli/ui/html.dark	Darklang.Stdlib.Cli.UI.Html.render	blocked: upstream-dependency diagnostic="Unknown type 'Node.Node'"
+packages/darklang/stdlib/cli/ui/html.dark	Darklang.Stdlib.Cli.UI.Html.renderStatic	blocked: upstream-dependency diagnostic="Unknown type 'Node.Node'"
+packages/darklang/stdlib/cli/ui/html.dark	Darklang.Stdlib.Cli.UI.Html.page	blocked: upstream-dependency diagnostic="Unknown type 'Node.Node'"

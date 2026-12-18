@@ -1,0 +1,3 @@
+packages/darklang/cli/packages/hash.dark	Darklang.Cli.Packages.Hash.execute	blocked: upstream-dependency diagnostic="Unknown type 'Cli.AppState'"
+packages/darklang/cli/packages/hash.dark	Darklang.Cli.Packages.Hash.help	blocked: upstream-dependency diagnostic="Unknown type 'Cli.AppState'"
+packages/darklang/cli/packages/hash.dark	Darklang.Cli.Packages.Hash.complete	blocked: upstream-dependency diagnostic="Unknown type 'Cli.AppState'"

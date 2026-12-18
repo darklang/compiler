@@ -1,0 +1,11 @@
+packages/darklang/tests/stdlib/test.dark	Darklang.Stdlib.Test.Tests.table	xfail compile: "Unknown function or value 'Stdlib.Test.table'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/test.dark	Darklang.Stdlib.Test.Tests.sleepTakesNoRealTime	blocked: compiler-timeout diagnostic="compiled code has no virtual clock, so the hour's sleep is real"
+packages/darklang/tests/stdlib/test.dark	Darklang.Stdlib.Test.Tests.onRealClockTakesRealTime	xfail compile: "Unknown function or value 'Stdlib.Test.onRealClock'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/test.dark	Darklang.Stdlib.Test.Tests.tableFixture	xfail compile: "Unknown function or value 'Stdlib.Test.table'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/test.dark	Darklang.Stdlib.Test.Tests.groupedTableFixture	xfail compile: "Unknown function or value 'Stdlib.Test.table'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/test.dark	Darklang.Stdlib.Test.Tests.fixtureBody	blocked: upstream-dependency diagnostic="fixtureBody: Unknown type 'LanguageTools.ProgramTypes.Expr'"
+packages/darklang/tests/stdlib/test.dark	Darklang.Stdlib.Test.Tests.failureLines	blocked: upstream-dependency diagnostic="failureLines: Unknown type 'PrettyPrinter.ProgramTypes.Context'"
+packages/darklang/tests/stdlib/test.dark	Darklang.Stdlib.Test.Tests.group	xfail compile: "Unknown function or value 'fixtureBody'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/test.dark	Darklang.Stdlib.Test.Tests.groupedFailureLines	blocked: upstream-dependency diagnostic="groupedFailureLines: Unknown type 'PrettyPrinter.ProgramTypes.Context'"
+packages/darklang/tests/stdlib/test.dark	Darklang.Stdlib.Test.Tests.rowFailureLines	blocked: upstream-dependency diagnostic="rowFailureLines: Unknown type 'PrettyPrinter.ProgramTypes.Context'"
+packages/darklang/tests/stdlib/test.dark	Darklang.Stdlib.Test.Tests.groupedTableRows	xfail compile: "Unknown function or value 'fixtureBody'" class=missing-support reason=upstream-dependency

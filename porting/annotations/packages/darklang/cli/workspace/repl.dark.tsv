@@ -1,0 +1,3 @@
+packages/darklang/cli/workspace/repl.dark	Darklang.Cli.Workspace.evalRaw	blocked: upstream-dependency diagnostic="Darklang.Cli.Workspace.evalRaw: Unknown function or value 'Eval.evaluate'"
+packages/darklang/cli/workspace/repl.dark	Darklang.Cli.Workspace.bindSession	blocked: upstream-dependency diagnostic="Darklang.Cli.Workspace.bindSession: Unknown type 'ExecutionError.ExecutionError'"
+packages/darklang/cli/workspace/repl.dark	Darklang.Cli.Workspace.applyReplStatement	blocked: upstream-dependency diagnostic="Darklang.Cli.Workspace.applyReplStatement: Unknown type 'ExecutionError.ExecutionError'"

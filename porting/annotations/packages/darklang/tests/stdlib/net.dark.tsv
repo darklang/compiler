@@ -1,0 +1,2 @@
+packages/darklang/tests/stdlib/net.dark	Darklang.Stdlib.Net.Tests.portToStringAndCompare	xfail compile: "No implementation of trait 'Darklang.Stdlib.Compare'" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/net.dark	Darklang.Stdlib.Net.Tests.portInspect	xfail runtime: "false" class=missing-support reason=compiler-gap

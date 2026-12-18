@@ -1,0 +1,3 @@
+packages/darklang/tests/scm/referenceNames.dark	Darklang.SCM.Tests.ReferenceNames.dependentReadsKeepBranchAliasesSeparate	xfail compile: "Unknown function or value 'Authoring.authorOn'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/referenceNames.dark	Darklang.SCM.Tests.ReferenceNames.source	blocked: upstream-dependency diagnostic="Darklang.SCM.Tests.ReferenceNames.source: Unknown function or value 'LanguageTools.PackageManager.Function.find'"
+packages/darklang/tests/scm/referenceNames.dark	Darklang.SCM.Tests.ReferenceNames.dependencyReadsExcludeAParentsDraft	xfail compile: "Unknown function or value 'Authoring.branchOff'" class=missing-support reason=upstream-dependency

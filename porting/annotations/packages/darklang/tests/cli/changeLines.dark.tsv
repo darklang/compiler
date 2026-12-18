@@ -1,0 +1,2 @@
+packages/darklang/tests/cli/changeLines.dark	Darklang.Cli.Tests.ChangeLines.theTreeDrawsTheTerminalLines	xfail compile: "Unknown function or value 'Cli.Changes.render'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/changeLines.dark	Darklang.Cli.Tests.ChangeLines.thePageStylesTheMarks	xfail compile: "Type arguments require a named function" class=missing-support reason=compiler-gap

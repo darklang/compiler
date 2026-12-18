@@ -1,0 +1,3 @@
+packages/darklang/prettyPrinter/cliScript.dark	Darklang.PrettyPrinter.ProgramTypes.sourceFileAtWidth	blocked: upstream-dependency diagnostic="Unknown type 'LanguageTools.ProgramTypes.SourceFile.SourceFile'"
+packages/darklang/prettyPrinter/cliScript.dark	Darklang.PrettyPrinter.ProgramTypes.sourceFileOps	blocked: upstream-dependency diagnostic="Darklang.PrettyPrinter.ProgramTypes.sourceFileOps: Unknown type 'LanguageTools.ProgramTypes.SourceFile.Declaration'"
+packages/darklang/prettyPrinter/cliScript.dark	Darklang.PrettyPrinter.ProgramTypes.sourceFile	blocked: upstream-dependency diagnostic="Unknown type 'LanguageTools.ProgramTypes.SourceFile.SourceFile'"

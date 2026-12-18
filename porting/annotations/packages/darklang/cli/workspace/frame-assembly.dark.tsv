@@ -1,0 +1,2 @@
+packages/darklang/cli/workspace/frame-assembly.dark	Darklang.Cli.Workspace.renderFull	blocked: upstream-dependency diagnostic="Darklang.Cli.Workspace.renderFull: Unknown type 'ReplState'"
+packages/darklang/cli/workspace/frame-assembly.dark	Darklang.Cli.Workspace.viewAtSize	blocked: upstream-dependency diagnostic="Darklang.Cli.Workspace.viewAtSize: Unknown type 'State'"

@@ -1,0 +1,2 @@
+packages/darklang/cli/utils/syntaxHighlighting.dark	Darklang.Cli.SyntaxHighlighting.applyTokenColors	blocked: upstream-dependency diagnostic="Darklang.Cli.SyntaxHighlighting.applyTokenColors: Unknown function or value 'Dict.fromEntries'"
+packages/darklang/cli/utils/syntaxHighlighting.dark	Darklang.Cli.SyntaxHighlighting.highlightCode	blocked: upstream-dependency diagnostic="Darklang.Cli.SyntaxHighlighting.highlightCode: Unknown function or value 'LanguageTools.Parser.Parse.toWrittenTypes'"

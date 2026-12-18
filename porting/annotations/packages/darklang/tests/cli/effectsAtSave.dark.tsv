@@ -1,0 +1,8 @@
+packages/darklang/tests/cli/effectsAtSave.dark	Darklang.Cli.Tests.EffectsAtSave.aPureFnSaysNothing	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/effectsAtSave.dark	Darklang.Cli.Tests.EffectsAtSave.anEffectfulFnNamesThem	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/effectsAtSave.dark	Darklang.Cli.Tests.EffectsAtSave.aFnTakingAFunctionSaysItDependsOnIt	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/effectsAtSave.dark	Darklang.Cli.Tests.EffectsAtSave.aSaveSaysWhatChanged	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/effectsAtSave.dark	Darklang.Cli.Tests.EffectsAtSave.aModuleSaveNamesEachFn	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/effectsAtSave.dark	Darklang.Cli.Tests.EffectsAtSave.aReviewFlagsNewEffects	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/effectsAtSave.dark	Darklang.Cli.Tests.EffectsAtSave.aBranchDiffFlagsNewEffects	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/effectsAtSave.dark	Darklang.Cli.Tests.EffectsAtSave.aModuleSaveAgreesWithTheReload	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency

@@ -1,0 +1,3 @@
+packages/darklang/cli/workspace/serving.dark	Darklang.Cli.Workspace.servingStarted	blocked: upstream-dependency diagnostic="Darklang.Cli.Workspace.servingStarted: Unknown function or value 'SCM.PackageOps.branchName'"
+packages/darklang/cli/workspace/serving.dark	Darklang.Cli.Workspace.servingStopped	blocked: upstream-dependency diagnostic="Darklang.Cli.Workspace.servingStopped: Unknown type 'ReplState'"
+packages/darklang/cli/workspace/serving.dark	Darklang.Cli.Workspace.servingTick	blocked: upstream-dependency diagnostic="Darklang.Cli.Workspace.servingTick: Unknown type 'ReplState'"

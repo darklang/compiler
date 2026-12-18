@@ -1,0 +1,7 @@
+packages/darklang/cli/config.dark	Darklang.Cli.Config.knownKeys	blocked: upstream-dependency diagnostic="Darklang.Cli.Config.knownKeys: Unknown function or value 'Stdlib.LocalStore.configKeys'"
+packages/darklang/cli/config.dark	Darklang.Cli.Config.nearestKey	blocked: upstream-dependency diagnostic="Darklang.Cli.Config.nearestKey: Unknown function or value 'Config.knownKeys'"
+packages/darklang/cli/config.dark	Darklang.Cli.Config.current	blocked: upstream-dependency diagnostic="Darklang.Cli.Config.current: Unknown function or value 'LanguageTools.LocalStore.configGet'"
+packages/darklang/cli/config.dark	Darklang.Cli.Config.unknownKeyMessage	blocked: upstream-dependency diagnostic="Darklang.Cli.Config.unknownKeyMessage: Unknown function or value 'Config.nearestKey'"
+packages/darklang/cli/config.dark	Darklang.Cli.Config.execute	blocked: upstream-dependency diagnostic="Unknown type 'Cli.AppState'"
+packages/darklang/cli/config.dark	Darklang.Cli.Config.complete	blocked: upstream-dependency diagnostic="Unknown type 'Cli.AppState'"
+packages/darklang/cli/config.dark	Darklang.Cli.Config.help	blocked: upstream-dependency diagnostic="Unknown type 'Cli.AppState'"

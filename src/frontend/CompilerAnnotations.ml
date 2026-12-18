@@ -299,8 +299,20 @@ let parseSidecar source =
          | _ -> Error ("Expected path, item and annotation separated by tabs: " ^ line))
        (Ok StringOrder.Map.empty)
 
+(* [path] is porting/annotations: one .tsv per source file, read in path order. *)
 let readSidecar path =
-  try In_channel.with_open_bin path In_channel.input_all |> parseSidecar
+  let read file = In_channel.with_open_bin file In_channel.input_all in
+  let rec tsvs dir =
+    Sys.readdir dir |> Array.to_list
+    |> List.concat_map (fun name ->
+           let file = Filename.concat dir name in
+           if Sys.is_directory file then tsvs file
+           else if Filename.check_suffix name ".tsv" then [ file ]
+           else [])
+  in
+  try
+    tsvs path |> List.sort String.compare |> List.map read |> String.concat ""
+    |> parseSidecar
   with Sys_error message -> Error message
 
 let sidecarPaths sidecar = List.map fst (StringOrder.Map.bindings sidecar)

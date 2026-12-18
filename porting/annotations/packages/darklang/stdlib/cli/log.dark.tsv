@@ -1,0 +1,5 @@
+packages/darklang/stdlib/cli/log.dark	Darklang.Stdlib.Cli.Log.info	replace: packages/darklang/stdlib/cli/log.dark#Darklang.Stdlib.Cli.Log.info reason=perf
+packages/darklang/stdlib/cli/log.dark	Darklang.Stdlib.Cli.Log.warn	replace: packages/darklang/stdlib/cli/log.dark#Darklang.Stdlib.Cli.Log.warn reason=perf
+packages/darklang/stdlib/cli/log.dark	Darklang.Stdlib.Cli.Log.error	replace: packages/darklang/stdlib/cli/log.dark#Darklang.Stdlib.Cli.Log.error reason=perf
+packages/darklang/stdlib/cli/log.dark	Darklang.Stdlib.Cli.Log.debug	replace: packages/darklang/stdlib/cli/log.dark#Darklang.Stdlib.Cli.Log.debug reason=perf
+packages/darklang/stdlib/cli/log.dark	Darklang.Stdlib.Cli.Log.success	replace: packages/darklang/stdlib/cli/log.dark#Darklang.Stdlib.Cli.Log.success reason=perf

@@ -1,0 +1,3 @@
+packages/darklang/cli/scm/changes.dark	Darklang.Cli.Changes.ofDraft	blocked: upstream-dependency diagnostic="Darklang.Cli.Changes.ofDraft: Unknown function or value 'SCM.PackageOps.committedBindingsOn'"
+packages/darklang/cli/scm/changes.dark	Darklang.Cli.Changes.render	blocked: compiler-gap diagnostic="Darklang.Cli.Changes.render: Expression is not callable"
+packages/darklang/cli/scm/changes.dark	Darklang.Cli.Changes.node	blocked: upstream-dependency diagnostic="Darklang.Cli.Changes.node: Unknown type 'Cli.UI.Node.Node'"

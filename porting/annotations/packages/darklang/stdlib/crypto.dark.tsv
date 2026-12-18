@@ -1,0 +1,7 @@
+packages/darklang/stdlib/crypto.dark	Darklang.Stdlib.Crypto.hmac	blocked: compiler-gap diagnostic="Darklang.Stdlib.Crypto.hmac: Expected TList TUInt8, got TList TInt64"
+packages/darklang/stdlib/crypto.dark	Darklang.Stdlib.Crypto.sha256	replace: packages/darklang/stdlib/crypto.dark#Darklang.Stdlib.Crypto.sha256 reason=perf
+packages/darklang/stdlib/crypto.dark	Darklang.Stdlib.Crypto.sha384	replace: packages/darklang/stdlib/crypto.dark#Darklang.Stdlib.Crypto.sha384 reason=perf
+packages/darklang/stdlib/crypto.dark	Darklang.Stdlib.Crypto.md5	replace: packages/darklang/stdlib/crypto.dark#Darklang.Stdlib.Crypto.md5 reason=perf
+packages/darklang/stdlib/crypto.dark	Darklang.Stdlib.Crypto.sha256hmac	replace: packages/darklang/stdlib/crypto.dark#Darklang.Stdlib.Crypto.sha256hmac reason=perf
+packages/darklang/stdlib/crypto.dark	Darklang.Stdlib.Crypto.sha1hmac	replace: packages/darklang/stdlib/crypto.dark#Darklang.Stdlib.Crypto.sha1hmac reason=perf
+packages/darklang/stdlib/crypto.dark	Darklang.Stdlib.Crypto.constantTimeEquals	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Crypto.constantTimeEquals: Unknown function or value 'Builtin.cryptoConstantTimeEquals'"

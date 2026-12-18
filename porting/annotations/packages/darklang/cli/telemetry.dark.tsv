@@ -1,0 +1,7 @@
+packages/darklang/cli/telemetry.dark	Darklang.Cli.Telemetry.logDir	blocked: upstream-dependency diagnostic="Darklang.Cli.Telemetry.logDir: Unknown function or value 'LanguageTools.LocalStore.path'"
+packages/darklang/cli/telemetry.dark	Darklang.Cli.Telemetry.logFilePath	blocked: upstream-dependency diagnostic="Darklang.Cli.Telemetry.logFilePath: Unknown function or value 'Builtin.cliGetLogDir'"
+packages/darklang/cli/telemetry.dark	Darklang.Cli.Telemetry.now	blocked: upstream-dependency diagnostic="Darklang.Cli.Telemetry.now: Expected TInt64, got TInt"
+packages/darklang/cli/telemetry.dark	Darklang.Cli.Telemetry.elapsedMs	blocked: upstream-dependency diagnostic="Darklang.Cli.Telemetry.elapsedMs: Unknown function or value 'now'"
+packages/darklang/cli/telemetry.dark	Darklang.Cli.Telemetry.logWithContext	blocked: upstream-dependency diagnostic="Darklang.Cli.Telemetry.logWithContext: Unknown function or value 'elapsedMs'"
+packages/darklang/cli/telemetry.dark	Darklang.Cli.Telemetry.log	blocked: upstream-dependency diagnostic="Darklang.Cli.Telemetry.log: Unknown function or value 'logWithContext'"
+packages/darklang/cli/telemetry.dark	Darklang.Cli.Telemetry.logSessionStart	blocked: upstream-dependency diagnostic="Darklang.Cli.Telemetry.logSessionStart: Unknown function or value 'logFilePath'"

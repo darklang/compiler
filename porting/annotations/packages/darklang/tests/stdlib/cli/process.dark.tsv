@@ -1,0 +1,9 @@
+packages/darklang/tests/stdlib/cli/process.dark	Darklang.Stdlib.Cli.Process.Tests.inheritedChildExitCode	xfail compile: "Unknown function or value 'Stdlib.Cli.Process.__childInteractive'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/cli/process.dark	Darklang.Stdlib.Cli.Process.Tests.missingProgramsAreErrors	xfail runtime: "false" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/cli/process.dark	Darklang.Stdlib.Cli.Process.Tests.timesOut	xfail compile: "Unknown function or value 'Stdlib.Test.onRealClock'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/cli/process.dark	Darklang.Stdlib.Cli.Process.Tests.interactiveRoundTrip	xfail compile: "Unknown function or value 'Stdlib.Cli.Process.spawn'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/cli/process.dark	Darklang.Stdlib.Cli.Process.Tests.collectsChunkedOutput	xfail compile: "Unknown function or value 'Stdlib.Cli.Process.spawn'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/cli/process.dark	Darklang.Stdlib.Cli.Process.Tests.emptyInputDoesNotBlock	xfail compile: "Unknown function or value 'Stdlib.Cli.Process.spawn'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/cli/process.dark	Darklang.Stdlib.Cli.Process.Tests.readUntilReady	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Cli.Process.Tests.readUntilReady: Unknown function or value 'Stdlib.Cli.Process.communicate'"
+packages/darklang/tests/stdlib/cli/process.dark	Darklang.Stdlib.Cli.Process.Tests.closedStdinReturnsFailure	xfail compile: "Unknown function or value 'Stdlib.Cli.Process.spawn'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/cli/process.dark	Darklang.Stdlib.Cli.Process.Tests.waitWithoutBlocking	xfail compile: "Tuple pattern does not match the scrutinee type" class=missing-support reason=compiler-gap

@@ -1,0 +1,8 @@
+packages/darklang/tests/cli/grantSets.dark	Darklang.Cli.Tests.GrantSets.refusal	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.GrantSets.refusal: Unknown function or value 'Interactive.drive'"
+packages/darklang/tests/cli/grantSets.dark	Darklang.Cli.Tests.GrantSets.allowThenRemovePutsThePolicyBack	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/grantSets.dark	Darklang.Cli.Tests.GrantSets.tracesTurnsRecordingOnAndOff	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/grantSets.dark	Darklang.Cli.Tests.GrantSets.oneSetLeavesTheOthersOff	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/grantSets.dark	Darklang.Cli.Tests.GrantSets.aGrantForATimeListsTheTimeLeft	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/grantSets.dark	Darklang.Cli.Tests.GrantSets.setsAreNotRules	xfail compile: "Unknown function or value 'LanguageTools.Permissions.parseRuleText'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/grantSets.dark	Darklang.Cli.Tests.GrantSets.aRefusalNamesOnlyItsRule	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/grantSets.dark	Darklang.Cli.Tests.GrantSets.starterCoversOnlyTheSet	xfail compile: "Unknown function or value 'Cli.Permissions.Sets.covers'" class=missing-support reason=upstream-dependency

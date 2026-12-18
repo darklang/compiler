@@ -1,0 +1,9 @@
+packages/darklang/tests/cli/docsForAI.dark	Darklang.Cli.Tests.DocsForAI.subtopic	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.DocsForAI.subtopic: Unknown function or value 'Darklang.Cli.Docs.Command.Topics.findTopic'"
+packages/darklang/tests/cli/docsForAI.dark	Darklang.Cli.Tests.DocsForAI.movedSectionsAreOneWordAway	xfail compile: "Unknown function or value 'subtopic'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/docsForAI.dark	Darklang.Cli.Tests.DocsForAI.unknownPartIsRefused	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/docsForAI.dark	Darklang.Cli.Tests.DocsForAI.severalPartsInOneCall	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/docsForAI.dark	Darklang.Cli.Tests.DocsForAI.otherTopicsJoinInOneCall	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/docsForAI.dark	Darklang.Cli.Tests.DocsForAI.unknownPartsAreNamed	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/docsForAI.dark	Darklang.Cli.Tests.DocsForAI.displayAdviceHolds	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/docsForAI.dark	Darklang.Cli.Tests.DocsForAI.listedFunctionsExist	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/docsForAI.dark	Darklang.Cli.Tests.DocsForAI.unknownTopicSuggestsTheNearest	xfail compile: "Unknown function or value 'Cli.Docs.Command.Topics.allTopics'" class=missing-support reason=upstream-dependency

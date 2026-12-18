@@ -30,8 +30,11 @@ import subprocess
 import sys
 import tempfile
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import annotations_dir  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
-TSV = ROOT / 'porting/upstream-annotations.tsv'
+TSV = ROOT / annotations_dir.DIR
 SOURCES = ROOT / 'porting/sources.yaml'
 DARK = 'https://github.com/darklang/dark.git'
 RAN = ('run', 'replace')
@@ -58,7 +61,7 @@ def fetch(checkout, revisions):
 
 def read_rows():
     header, rows = [], []
-    for line in TSV.read_text().splitlines():
+    for line in annotations_dir.read_text(ROOT).splitlines():
         if line.startswith('#') or not line.strip():
             header.append(line)
         else:
@@ -69,7 +72,7 @@ def read_rows():
 
 def write_rows(header, rows, lines):
     rows = sorted(rows, key=lambda r: (r[0].encode(), lines.get((r[0], r[1]), 0)))
-    TSV.write_text(''.join(line + '\n' for line in header + ['\t'.join(r) for r in rows]))
+    annotations_dir.write_text(ROOT, ''.join('\t'.join(r) + '\n' for r in rows))
 
 
 def inventory(tsv, build_dir):

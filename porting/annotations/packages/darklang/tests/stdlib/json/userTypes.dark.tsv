@@ -1,0 +1,11 @@
+packages/darklang/tests/stdlib/json/userTypes.dark	Darklang.Stdlib.Json.Tests.UserDefinedAliases.serialize	xfail compile: "Expected TRecord (\"Darklang.Stdlib.Json.Tests.UserDefinedAliases.Person2\", []), got TRecord (\"Darklang.Stdlib.Json.Tests.UserDefinedAliases.Person1\", [])" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/json/userTypes.dark	Darklang.Stdlib.Json.Tests.UserDefinedAliases.rejects1	xfail compile: "Expected TSum (\"Darklang.Stdlib.Result.Result\", [TInt64; TString]), got TSum" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/stdlib/json/userTypes.dark	Darklang.Stdlib.Json.Tests.Package.parse	xfail compile: "Expected TSum" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/json/userTypes.dark	Darklang.Stdlib.Json.Tests.RangedInts.serializeAsNumbers	xfail runtime: "false" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/json/userTypes.dark	Darklang.Stdlib.Json.Tests.RangedInts.parseNumbers	xfail runtime: "false" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/json/userTypes.dark	Darklang.Stdlib.Json.Tests.RangedInts.rangesMatchFromInt64	xfail runtime: "false" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/json/userTypes.dark	Darklang.Stdlib.Json.Tests.RangedInts.Errors.parseErrors	xfail runtime: "false" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/json/userTypes.dark	Darklang.Stdlib.Json.Tests.Tree.toTree	xfail compile: "No implementation of trait 'Darklang.Stdlib.Display' for Darklang.Stdlib.Json.SerializeError.SerializeError" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/json/userTypes.dark	Darklang.Stdlib.Json.Tests.Traits.serialize	xfail runtime: "Imported test failed" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/json/userTypes.dark	Darklang.Stdlib.Json.Tests.Traits.parse	xfail runtime: "Imported test failed" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/json/userTypes.dark	Darklang.Stdlib.Json.Tests.Traits.parseErrors	xfail runtime: "Imported test failed" class=missing-support reason=compiler-gap

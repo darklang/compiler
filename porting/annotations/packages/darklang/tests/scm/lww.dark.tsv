@@ -1,0 +1,7 @@
+packages/darklang/tests/scm/lww.dark	Darklang.SCM.Tests.Lww.Wins.incomingWins	blocked: upstream-dependency diagnostic="Darklang.SCM.Tests.Lww.Wins.incomingWins: Unknown function or value 'Darklang.SCM.Conflicts.beats'"
+packages/darklang/tests/scm/lww.dark	Darklang.SCM.Tests.Lww.Wins.laterStampWins	xfail compile: "Unknown function or value 'Wins.incomingWins'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/lww.dark	Darklang.SCM.Tests.Lww.Wins.tieGoesToHigherHash	xfail compile: "Unknown function or value 'Wins.incomingWins'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/lww.dark	Darklang.SCM.Tests.Lww.Wins.unstampedLocalLoses	xfail compile: "Unknown function or value 'Wins.incomingWins'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/lww.dark	Darklang.SCM.Tests.Lww.Wins.lexicalIsChronological	xfail compile: "Unknown function or value 'Wins.incomingWins'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/lww.dark	Darklang.SCM.Tests.Lww.Wins.unstampedIncomingLoses	xfail compile: "Unknown function or value 'Wins.incomingWins'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/lww.dark	Darklang.SCM.Tests.Lww.Wins.sameBindingLoses	xfail compile: "Unknown function or value 'Wins.incomingWins'" class=missing-support reason=upstream-dependency

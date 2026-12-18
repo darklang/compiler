@@ -1,0 +1,16 @@
+packages/darklang/tests/cli/view.dark	Darklang.Cli.Tests.View.viewAst	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/view.dark	Darklang.Cli.Tests.View.viewCompilerViewsRejectNonFunctions	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/view.dark	Darklang.Cli.Tests.View.viewFlagBeforePath	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/view.dark	Darklang.Cli.Tests.View.viewUnknownFlag	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/view.dark	Darklang.Cli.Tests.View.viewRawIsUndecorated	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/view.dark	Darklang.Cli.Tests.View.viewHeadsWithTheNameYouAskedFor	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/view.dark	Darklang.Cli.Tests.View.implListingsSayWhereTheMethodsAreCalled	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/view.dark	Darklang.Cli.Tests.View.viewPrintsNoEffectRowOnAnUnannotatedTest	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/view.dark	Darklang.Cli.Tests.View.viewIncludeTestsListsTheTestsThatCallAFunction	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/view.dark	Darklang.Cli.Tests.View.depsNamesWhatAnItemUses	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/view.dark	Darklang.Cli.Tests.View.hashTakesTheNamesViewTakes	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/view.dark	Darklang.Cli.Tests.View.hashOfAModuleSaysItIsAModule	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/view.dark	Darklang.Cli.Tests.View.findValuesTakesTheNamesViewTakes	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/view.dark	Darklang.Cli.Tests.View.anEditedValueIsFoundByTypeOnce	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/view.dark	Darklang.Cli.Tests.View.viewModuleListsSignatures	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/view.dark	Darklang.Cli.Tests.View.viewOfAModuleListsTypesAtTheListingLevel	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency

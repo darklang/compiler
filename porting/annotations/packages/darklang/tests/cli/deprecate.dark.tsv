@@ -1,0 +1,6 @@
+packages/darklang/tests/cli/deprecate.dark	Darklang.Cli.Tests.Deprecate.harmfulGate	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/deprecate.dark	Darklang.Cli.Tests.Deprecate.deprecateLeavesATwinAlone	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/deprecate.dark	Darklang.Cli.Tests.Deprecate.harmfulMarksEveryTwin	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/deprecate.dark	Darklang.Cli.Tests.Deprecate.lsDropsADeletedTwin	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/deprecate.dark	Darklang.Cli.Tests.Deprecate.executionBlocksFollowTheSelectedBranch	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/deprecate.dark	Darklang.Cli.Tests.Deprecate.executionBlockOnChildLeavesMainCallable	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency

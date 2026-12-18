@@ -1,0 +1,1 @@
+packages/darklang/tests/languageTools/search.dark	Darklang.LanguageTools.PackageManager.Search.Tests.moduleSearchListsEachPathOnce	xfail compile: "Unknown function or value 'LanguageTools.PackageManager.Search.search'" class=missing-support reason=upstream-dependency

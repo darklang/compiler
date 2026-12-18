@@ -1,0 +1,4 @@
+packages/darklang/tests/cli/flags.dark	Darklang.Cli.Tests.Flags.failedExitsOne	xfail compile: "Unknown function or value 'Cli.initState'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/flags.dark	Darklang.Cli.Tests.Flags.confirm	xfail compile: "Unknown function or value 'Cli.Prompt.confirmExplicit'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/flags.dark	Darklang.Cli.Tests.Flags.Query.shown	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.Flags.Query.shown: Unknown function or value 'Darklang.Cli.Packages.Query.filterHiddenPairs'"
+packages/darklang/tests/cli/flags.dark	Darklang.Cli.Tests.Flags.Query.filterHiddenPairs	xfail compile: "Unknown function or value 'shown'" class=missing-support reason=upstream-dependency

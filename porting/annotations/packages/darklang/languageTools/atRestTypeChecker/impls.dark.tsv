@@ -1,0 +1,8 @@
+packages/darklang/languageTools/atRestTypeChecker/impls.dark	Darklang.LanguageTools.AtRestTypeChecker.Impls.refsOf	blocked: upstream-dependency diagnostic="Unknown type 'LanguageTools.ProgramTypes.Trait.Trait'"
+packages/darklang/languageTools/atRestTypeChecker/impls.dark	Darklang.LanguageTools.AtRestTypeChecker.Impls.traitOf	blocked: upstream-dependency diagnostic="Unknown type 'LanguageTools.ProgramTypes.Trait.Trait'"
+packages/darklang/languageTools/atRestTypeChecker/impls.dark	Darklang.LanguageTools.AtRestTypeChecker.Impls.variablesIn	blocked: upstream-dependency diagnostic="Unknown type 'LanguageTools.ProgramTypes.TypeReference'"
+packages/darklang/languageTools/atRestTypeChecker/impls.dark	Darklang.LanguageTools.AtRestTypeChecker.Impls.implParamsOf	blocked: upstream-dependency diagnostic="Unknown type 'LanguageTools.ProgramTypes.TraitImpl.TraitImpl'"
+packages/darklang/languageTools/atRestTypeChecker/impls.dark	Darklang.LanguageTools.AtRestTypeChecker.Impls.expectedType	blocked: upstream-dependency diagnostic="Unknown type 'LanguageTools.ProgramTypes.TraitImpl.TraitImpl'"
+packages/darklang/languageTools/atRestTypeChecker/impls.dark	Darklang.LanguageTools.AtRestTypeChecker.Impls.actualType	blocked: upstream-dependency diagnostic="Unknown type 'Solve.State'"
+packages/darklang/languageTools/atRestTypeChecker/impls.dark	Darklang.LanguageTools.AtRestTypeChecker.Impls.signatureDetail	blocked: upstream-dependency diagnostic="Unknown type 'Model.Ty'"
+packages/darklang/languageTools/atRestTypeChecker/impls.dark	Darklang.LanguageTools.AtRestTypeChecker.Impls.check	blocked: upstream-dependency diagnostic="Unknown type 'Model.Environment'"

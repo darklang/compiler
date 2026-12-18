@@ -17,7 +17,7 @@ def main():
                         "compiler-gap": "Previously inspected limitation",
                         "compiler-implementation": "Existing compiler substitute"}))
         (root / "porting/upstream-sources.list").write_text("packages/recursive.dark\n")
-        (root / "porting/upstream-annotations.tsv").write_text("")
+        (root / "porting/annotations").mkdir()
         (root / "library-sources.list").write_text("")
         (root / "upstream/packages/recursive.dark").write_text("""module Probe
 // @compiler blocked: missing-implementation

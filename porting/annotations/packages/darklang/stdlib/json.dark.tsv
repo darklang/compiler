@@ -1,0 +1,10 @@
+packages/darklang/stdlib/json.dark	Darklang.Stdlib.Json.serializeWith	replace: packages/darklang/stdlib/json.dark#Darklang.Stdlib.Json.serializeWith reason=builtin
+packages/darklang/stdlib/json.dark	Darklang.Stdlib.Json.checkedSerializeWith	replace: packages/darklang/stdlib/json.dark#Darklang.Stdlib.Json.checkedSerializeWith reason=builtin
+packages/darklang/stdlib/json.dark	Darklang.Stdlib.Json.parse	replace: packages/darklang/stdlib/json.dark#Darklang.Stdlib.Json.parse reason=builtin
+packages/darklang/stdlib/json.dark	Darklang.Stdlib.Json.ParseError.JsonPath.Part.Part	blocked: compiler-contract diagnostic="Replacement contract mismatch"
+packages/darklang/stdlib/json.dark	Darklang.Stdlib.Json.ParseError.ParseError	blocked: compiler-contract diagnostic="Replacement contract mismatch"
+packages/darklang/stdlib/json.dark	Darklang.Stdlib.Json.ParseError.toString	replace: packages/darklang/stdlib/json/parseError.dark#Darklang.Stdlib.Json.ParseError.toString reason=compiler-gap
+packages/darklang/stdlib/json.dark	Darklang.Stdlib.Json.ParseError.impl Display for ParseError	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Json.ParseError.display: Unknown function or value 'Darklang.SCM.Branches.current'"
+packages/darklang/stdlib/json.dark	Darklang.Stdlib.Json.ParseError.impl Display for ParseError.display	blocked: upstream-dependency diagnostic="Containing implementation Darklang.Stdlib.Json.ParseError.impl Display for ParseError: Darklang.Stdlib.Json.ParseError.display: Unknown function or value 'Darklang.SCM.Branches.current'"
+packages/darklang/stdlib/json.dark	Darklang.Stdlib.Json.SerializeError.impl Display for SerializeError	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Json.SerializeError.display: Unknown function or value Darklang.SCM.Branches.current"
+packages/darklang/stdlib/json.dark	Darklang.Stdlib.Json.SerializeError.impl Display for SerializeError.display	blocked: upstream-dependency diagnostic="Containing implementation Darklang.Stdlib.Json.SerializeError.impl Display for SerializeError: Darklang.Stdlib.Json.SerializeError.display: Unknown function or value Darklang.SCM.Branches.current"

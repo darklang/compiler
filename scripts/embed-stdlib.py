@@ -5,6 +5,8 @@ import re
 import subprocess
 import sys
 
+import annotations_dir
+
 
 def ocaml_string(value):
     escapes = {34: '\\"', 92: "\\\\", 10: "\\n", 13: "\\r", 9: "\\t"}
@@ -64,7 +66,7 @@ def main():
         target.write("]\n")
         reasons = (root / "porting/compiler-reasons.json").read_bytes()
         target.write(f"let compilerReasons = {ocaml_string(reasons)}\n")
-        annotations = (root / "porting/upstream-annotations.tsv").read_bytes()
+        annotations = annotations_dir.read_text(root).encode()
         target.write(f"let upstreamAnnotations = {ocaml_string(annotations)}\n")
     build_info.write_text(
         "(* BuildInfo.ml - Build-time compiler revision, shared with Builtin.getBuildHash. *)\n"

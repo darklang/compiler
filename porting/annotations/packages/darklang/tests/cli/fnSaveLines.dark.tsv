@@ -1,0 +1,4 @@
+packages/darklang/tests/cli/fnSaveLines.dark	Darklang.Cli.Tests.FnSaveLines.theShortFormCountsTheAuthorsColumns	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/fnSaveLines.dark	Darklang.Cli.Tests.FnSaveLines.theDescriptionFlagKeepsTheColumns	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/fnSaveLines.dark	Darklang.Cli.Tests.FnSaveLines.aFullDeclarationCountsItsLines	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/fnSaveLines.dark	Darklang.Cli.Tests.FnSaveLines.aFirstSaveCallingItselfByFullNameIsRecursion	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency

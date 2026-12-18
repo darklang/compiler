@@ -1,0 +1,7 @@
+packages/darklang/tests/cli/format.dark	Darklang.Cli.Tests.Format.file	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.Format.file: Unknown function or value 'Instance.ran'"
+packages/darklang/tests/cli/format.dark	Darklang.Cli.Tests.Format.keepsAValueAnnotation	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/format.dark	Darklang.Cli.Tests.Format.formatsAFileInPlace	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/format.dark	Darklang.Cli.Tests.Format.checkPassesOnAFormattedFile	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/format.dark	Darklang.Cli.Tests.Format.checkFailsOnAnUnformattedFileAndChangesNothing	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/format.dark	Darklang.Cli.Tests.Format.formatsSeveralFiles	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/format.dark	Darklang.Cli.Tests.Format.fmtDoesWhatFormatDoes	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency

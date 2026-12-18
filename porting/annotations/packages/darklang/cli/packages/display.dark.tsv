@@ -1,0 +1,2 @@
+packages/darklang/cli/packages/display.dark	Darklang.Cli.Packages.Display.getIcon	blocked: upstream-dependency diagnostic="Unknown type 'EntityType'"
+packages/darklang/cli/packages/display.dark	Darklang.Cli.Packages.Display.kindWord	blocked: upstream-dependency diagnostic="Darklang.Cli.Packages.Display.kindWord: Unknown type 'EntityType'"

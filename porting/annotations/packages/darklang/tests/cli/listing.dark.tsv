@@ -1,0 +1,7 @@
+packages/darklang/tests/cli/listing.dark	Darklang.Cli.Tests.Listing.GroupedByModule.groupedByModule	blocked: compiler-leak diagnostic="Native execution returns true but reports leaks: 5; the runner rejects leaked allocations."
+packages/darklang/tests/cli/listing.dark	Darklang.Cli.Tests.Listing.notFoundNamesThePath	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/listing.dark	Darklang.Cli.Tests.Listing.treeRefusesWhatItCannotShow	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/listing.dark	Darklang.Cli.Tests.Listing.referenceListingsAnswer	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/listing.dark	Darklang.Cli.Tests.Listing.fullNamesAfterNav	xfail compile: "Unknown function or value 'Cli.Packages.Traversal.traverse'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/listing.dark	Darklang.Cli.Tests.Listing.createdFullNamesAfterNav	xfail compile: "Unknown function or value 'Cli.Packages.Location.parseFrom'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/listing.dark	Darklang.Cli.Tests.Listing.missedPathSuggestsCodeNames	xfail compile: "Unknown function or value 'Cli.Packages.Traversal.traverse'" class=missing-support reason=upstream-dependency

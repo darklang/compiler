@@ -1,0 +1,6 @@
+packages/darklang/tests/language/tailCalls.dark	Darklang.Language.Tests.TailCalls.countWrong	blocked: aot-type-error diagnostic="Darklang.Language.Tests.TailCalls.countWrong: Expected TString, got TInt64"
+packages/darklang/tests/language/tailCalls.dark	Darklang.Language.Tests.TailCalls.countDown	blocked: aot-type-error diagnostic="Darklang.Language.Tests.TailCalls.countDown: Expected TString, got TInt64"
+packages/darklang/tests/language/tailCalls.dark	Darklang.Language.Tests.TailCalls.selfTailCalls	blocked: compiler-crash diagnostic="runtime exit code 139 (SIGSEGV)"
+packages/darklang/tests/language/tailCalls.dark	Darklang.Language.Tests.TailCalls.resultCheckedAtTheEnd	xfail compile: "Unknown function or value 'countWrong'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/language/tailCalls.dark	Darklang.Language.Tests.TailCalls.argumentCheckedPartWay	xfail compile: "Unknown function or value 'countDown'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/language/tailCalls.dark	Darklang.Language.Tests.TailCalls.callbackCheckedInATailLoop	xfail compile: "Expected TInt64, got TString" class=aot-rejection reason=aot-type-error

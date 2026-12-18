@@ -1,0 +1,4 @@
+packages/darklang/tests/cli/interactiveTests.dark	Darklang.Cli.Tests.Interactive.Tests.missingMarkerTimesOut	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/interactiveTests.dark	Darklang.Cli.Tests.Interactive.Tests.exitBeforeMarkerFails	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/interactiveTests.dark	Darklang.Cli.Tests.Interactive.Tests.literalTextAndArgumentsArePreserved	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/interactiveTests.dark	Darklang.Cli.Tests.Interactive.Tests.nonzeroExitFailsAfterMatching	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency

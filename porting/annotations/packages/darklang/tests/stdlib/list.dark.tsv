@@ -1,0 +1,40 @@
+packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.filter	xfail compile: "Non-exhaustive match expression" class=aot-rejection reason=aot-match-error
+packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.filterMap	xfail compile: "Expected TSum" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.fold	xfail compile: "got TInt64" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.map2	xfail compile: "Lambda lifting could not infer return type for lambda body: BinOp" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.partition	xfail compile: "Expected TBool, got TString" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.maxByEvaluatesKeysOnce	xfail compile: "Unknown function or value 'Stdlib.Test.incrementCounter'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.minByEvaluatesKeysOnce	xfail compile: "Unknown function or value 'Stdlib.Test.incrementCounter'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.sortWith	xfail compile: "No implementation of trait 'Darklang.Stdlib.Compare' for t$constraint_-41133_0" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.groupBy	blocked: compiler-leak diagnostic="Native execution passes its assertions but reports leaks: 10; the runner rejects leaked allocations."
+packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.rejectsMixedListElements	xfail compile: "Expected TInt32, got TFloat64" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.rejectsMixedTupleAndScalar	xfail compile: "Expected TTuple [TInt32; TInt32], got TInt32" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.rejectsTuplesWithDifferentArity	xfail compile: "Expected TTuple [TInt32; TInt32], got TTuple [TInt32; TInt32; TInt32]" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.dropWhileRejectsNonBoolCondition	xfail compile: "Expected TBool, got TInt64" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.filterRejectsOptionCondition	xfail compile: "Expected TBool, got TSum" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.filterRejectsStringCondition	xfail compile: "Expected TBool, got TString" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.flattenRejectsScalarElements	xfail compile: "got TList TInt32" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.flattenRejectsDifferentNestingDepths	xfail compile: "Expected TInt64, got TList TInt64" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.setAtRejectsWrongValueType	xfail compile: "Expected TInt64, got TString" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.interleaveRejectsMixedElementTypes	xfail compile: "Expected TString, got TInt64" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.interposeRejectsWrongSeparatorType	xfail compile: "Expected TString, got TInt64" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.allRejectsStringCondition	xfail compile: "Expected TBool, got TString" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.partitionRejectsALaterStringCondition	xfail compile: "Expected TBool, got TString" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.partitionRejectsStringCondition	xfail compile: "Expected TBool, got TString" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.partitionRejectsOptionCondition	xfail compile: "Expected TBool, got TSum" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.comparatorRejectsIntResult	xfail compile: "Unknown function or value 'Stdlib.List.sortWith'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.comparatorRejectsStringResult	xfail compile: "Unknown function or value 'Stdlib.List.sortWith'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.sortRefusesFunctions	xfail compile: "ANF conversion error: Sort ordering remained polymorphic after monomorphization" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.takeWhileRejectsNonBoolCondition	xfail compile: "Expected TBool, got TInt64" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.uniqueByRejectsMixedElementTypes	xfail compile: "Expected TInt64, got TFloat64" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.uniqueByRejectsFunctionKeys	xfail compile: "Type TFunction" class=aot-rejection reason=aot-invalid-key
+packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.uniqueByRejectsFunctionElementsAsKeys	xfail compile: "Type TFunction" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.IterEffects.invokesCallbackForEachElement	xfail compile: "Unknown function or value 'Stdlib.Test.incrementCounter'" class=missing-support reason=test-counter
+packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.IterEffects.runsConditionalEffects	xfail compile: "Unknown function or value 'Stdlib.Test.incrementCounter'" class=missing-support reason=test-counter
+packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.IterEffects.doesNotInvokeCallbackForEmptyList	xfail compile: "Unknown function or value 'Stdlib.Test.incrementCounter'" class=missing-support reason=test-counter
+packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.IterEffects.runsMultipleEffectsPerElement	xfail compile: "Unknown function or value 'Stdlib.Test.incrementCounter'" class=missing-support reason=test-counter
+packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.IterEffects.visitsLastElement	xfail compile: "Unknown function or value 'Stdlib.Test.incrementCounter'" class=missing-support reason=test-counter
+packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.comparatorRejectsWrongArity	xfail compile: "Unknown function or value 'Stdlib.List.sortWith'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.counted	blocked: upstream-dependency diagnostic="Darklang.Stdlib.List.Tests.counted: Unknown function or value 'Stdlib.Test.counterValue'"
+packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.oldUniqueBy	blocked: upstream-dependency diagnostic="Darklang.Stdlib.List.Tests.oldUniqueBy: Unknown function or value 'Stdlib.Dict.containsKey'"
+packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.uniqueByMatchesItsDarkVersion	xfail compile: "Unknown function or value 'counted'" class=missing-support reason=upstream-dependency

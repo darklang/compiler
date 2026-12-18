@@ -1,0 +1,3 @@
+packages/darklang/tests/cli/renameMember.dark	Darklang.Cli.Tests.RenameMember.aFieldRenameReachesEveryUse	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/renameMember.dark	Darklang.Cli.Tests.RenameMember.aCaseRenameReachesEveryUse	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/renameMember.dark	Darklang.Cli.Tests.RenameMember.aMemberRenameRefusesWhatItCannotDo	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency

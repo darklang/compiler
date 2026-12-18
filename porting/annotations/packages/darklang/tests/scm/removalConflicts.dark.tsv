@@ -1,0 +1,6 @@
+packages/darklang/tests/scm/removalConflicts.dark	Darklang.SCM.Tests.RemovalConflicts.Removals.detect	blocked: upstream-dependency diagnostic="Darklang.SCM.Tests.RemovalConflicts.Removals.detect: Unknown function or value 'Darklang.SCM.Conflicts.detectRemovals'"
+packages/darklang/tests/scm/removalConflicts.dark	Darklang.SCM.Tests.RemovalConflicts.theyEndedWhatIHold	xfail compile: "Unknown function or value 'Removals.detect'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/removalConflicts.dark	Darklang.SCM.Tests.RemovalConflicts.theyEndedReplacedVersion	xfail compile: "Unknown function or value 'Removals.detect'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/removalConflicts.dark	Darklang.SCM.Tests.RemovalConflicts.removalOfUnheldName	xfail compile: "Unknown function or value 'Removals.detect'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/removalConflicts.dark	Darklang.SCM.Tests.RemovalConflicts.recordedShape	xfail compile: "Unknown function or value 'Removals.detect'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/removalConflicts.dark	Darklang.SCM.Tests.RemovalConflicts.newerRemovalWins	xfail compile: "Unknown function or value 'Removals.detect'" class=missing-support reason=upstream-dependency

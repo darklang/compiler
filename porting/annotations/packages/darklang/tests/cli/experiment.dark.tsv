@@ -1,0 +1,21 @@
+packages/darklang/tests/cli/experiment.dark	Darklang.Cli.Tests.Experiment.editor	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.Experiment.editor: Unknown type 'Cli.Workspace.State'"
+packages/darklang/tests/cli/experiment.dark	Darklang.Cli.Tests.Experiment.opened	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.Experiment.opened: Unknown type 'Cli.Workspace.State'"
+packages/darklang/tests/cli/experiment.dark	Darklang.Cli.Tests.Experiment.rendered	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.Experiment.rendered: Unknown type 'Cli.Workspace.State'"
+packages/darklang/tests/cli/experiment.dark	Darklang.Cli.Tests.Experiment.promptSurvivesResizeAndPages	xfail compile: "Unknown function or value 'opened'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/experiment.dark	Darklang.Cli.Tests.Experiment.quickStartUsesVisibleRows	xfail compile: "Unknown function or value 'opened'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/experiment.dark	Darklang.Cli.Tests.Experiment.press	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.Experiment.press: Unknown type 'Cli.Workspace.State'"
+packages/darklang/tests/cli/experiment.dark	Darklang.Cli.Tests.Experiment.historyRecallsWithoutRunning	xfail compile: "Unknown function or value 'opened'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/experiment.dark	Darklang.Cli.Tests.Experiment.pastedLineUsesTheWorkspaceDispatch	xfail compile: "Unknown function or value 'press'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/experiment.dark	Darklang.Cli.Tests.Experiment.switchLayoutsPreservesDraft	xfail compile: "Unknown function or value 'opened'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/experiment.dark	Darklang.Cli.Tests.Experiment.shortCompletionMenu	xfail compile: "Unknown function or value 'opened'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/experiment.dark	Darklang.Cli.Tests.Experiment.explorerIsOnDemand	xfail compile: "Unknown function or value 'opened'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/experiment.dark	Darklang.Cli.Tests.Experiment.transcriptKeepsTraceTarget	xfail compile: "Unknown function or value 'opened'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/experiment.dark	Darklang.Cli.Tests.Experiment.centeredPickerClicks	xfail compile: "Unknown function or value 'opened'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/experiment.dark	Darklang.Cli.Tests.Experiment.clickBack	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.Experiment.clickBack: Unknown type 'Cli.Workspace.State'"
+packages/darklang/tests/cli/experiment.dark	Darklang.Cli.Tests.Experiment.homeNavigationWorksAtMinimumSize	xfail compile: "Unknown function or value 'opened'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/experiment.dark	Darklang.Cli.Tests.Experiment.consoleRoundTripPreservesResults	xfail compile: "Unknown function or value 'opened'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/experiment.dark	Darklang.Cli.Tests.Experiment.blankParameterAndCancel	xfail compile: "Unknown function or value 'press'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/experiment.dark	Darklang.Cli.Tests.Experiment.editorIsTheFirstView	xfail compile: "Unknown function or value 'editor'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/experiment.dark	Darklang.Cli.Tests.Experiment.editorKeepsMultilinePasteAndConsoleDraft	xfail compile: "Unknown function or value 'press'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/experiment.dark	Darklang.Cli.Tests.Experiment.editorResultSurvivesEditingAndScrolling	xfail compile: "Unknown function or value 'press'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/experiment.dark	Darklang.Cli.Tests.Experiment.editorMouseAndSelection	xfail compile: "Unknown function or value 'press'" class=missing-support reason=upstream-dependency

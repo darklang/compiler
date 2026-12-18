@@ -1,0 +1,2 @@
+packages/darklang/tests/language/fastOps.dark	Darklang.Language.Tests.FastOps.quickened	blocked: upstream-dependency diagnostic="Darklang.Language.Tests.FastOps.quickened: Unbound local variable 'd'"
+packages/darklang/tests/language/fastOps.dark	Darklang.Language.Tests.FastOps.insideAPackageFn	xfail compile: "Unknown function or value 'quickened'" class=missing-support reason=upstream-dependency

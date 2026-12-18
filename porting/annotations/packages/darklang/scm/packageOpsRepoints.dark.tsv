@@ -1,0 +1,2 @@
+packages/darklang/scm/packageOpsRepoints.dark	Darklang.SCM.PackageOps.dependencyReview	blocked: upstream-dependency diagnostic="Darklang.SCM.PackageOps.dependencyReview: Unknown function or value 'Deps.review'"
+packages/darklang/scm/packageOpsRepoints.dark	Darklang.SCM.PackageOps.draftRepoints	blocked: upstream-dependency diagnostic="Darklang.SCM.PackageOps.draftRepoints: Unknown function or value 'dependencyReview'"

@@ -1,0 +1,2 @@
+packages/darklang/scm/storeHealth.dark	Darklang.SCM.StoreHealth.counts	blocked: upstream-dependency diagnostic="Darklang.SCM.StoreHealth.counts: Unknown function or value 'Builtin.scmHealth'"
+packages/darklang/scm/storeHealth.dark	Darklang.SCM.StoreHealth.problems	blocked: upstream-dependency diagnostic="Darklang.SCM.StoreHealth.problems: Unknown function or value 'counts'"

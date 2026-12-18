@@ -1,0 +1,2 @@
+packages/darklang/cli/workspace/authoring.dark	Darklang.Cli.Workspace.boundBy	blocked: upstream-dependency diagnostic="Darklang.Cli.Workspace.boundBy: Unknown type 'LanguageTools.ProgramTypes.PackageOp'"
+packages/darklang/cli/workspace/authoring.dark	Darklang.Cli.Workspace.saveEditing	blocked: upstream-dependency diagnostic="Darklang.Cli.Workspace.saveEditing: Unknown function or value 'Packages.Location.parseRelativeTo'"

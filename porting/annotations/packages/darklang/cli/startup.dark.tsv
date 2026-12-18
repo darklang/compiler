@@ -1,0 +1,1 @@
+packages/darklang/cli/startup.dark	Darklang.Cli.Startup.uncaughtError	blocked: upstream-dependency diagnostic="Darklang.Cli.Startup.uncaughtError: Unknown function or value 'PrettyPrinter.RuntimeTypes.RuntimeError.toString'"

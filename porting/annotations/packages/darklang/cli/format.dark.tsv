@@ -1,0 +1,5 @@
+packages/darklang/cli/format.dark	Darklang.Cli.Format.formatFiles	blocked: upstream-dependency diagnostic="Darklang.Cli.Format.formatFiles: Unknown function or value 'Stdlib.List.parallelMap'"
+packages/darklang/cli/format.dark	Darklang.Cli.Format.execute	blocked: upstream-dependency diagnostic="execute: Unknown type 'AppState'"
+packages/darklang/cli/format.dark	Darklang.Cli.Format.formatAll	blocked: upstream-dependency diagnostic="formatAll: Unknown type 'AppState'"
+packages/darklang/cli/format.dark	Darklang.Cli.Format.complete	blocked: upstream-dependency diagnostic="complete: Unknown type 'AppState'"
+packages/darklang/cli/format.dark	Darklang.Cli.Format.help	blocked: upstream-dependency diagnostic="help: Unknown type 'AppState'"

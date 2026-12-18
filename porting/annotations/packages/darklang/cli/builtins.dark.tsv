@@ -1,0 +1,8 @@
+packages/darklang/cli/builtins.dark	Darklang.Cli.Builtins.groups	blocked: upstream-dependency diagnostic="Darklang.SCM.Branch.mainBranchName: Darklang.Cli.Builtins.groups: Unknown function or value 'Dict.toEntries'"
+packages/darklang/cli/builtins.dark	Darklang.Cli.Builtins.signatureType	blocked: upstream-dependency diagnostic="Darklang.SCM.Branch.mainBranchName: Darklang.Cli.Builtins.signatureType: Unknown function or value 'PrettyPrinter.RuntimeTypes.typeReferenceDoc'"
+packages/darklang/cli/builtins.dark	Darklang.Cli.Builtins.signatureDoc	blocked: upstream-dependency diagnostic="Darklang.SCM.Branch.mainBranchName: Darklang.Cli.Builtins.signatureDoc: Unknown function or value 'signatureType'"
+packages/darklang/cli/builtins.dark	Darklang.Cli.Builtins.signature	blocked: upstream-dependency diagnostic="Darklang.SCM.Branch.mainBranchName: Darklang.Cli.Builtins.signature: Unknown function or value 'signatureDoc'"
+packages/darklang/cli/builtins.dark	Darklang.Cli.Builtins.matchingValues	blocked: upstream-dependency diagnostic="Darklang.Cli.Builtins.matchingValues: Unknown function or value 'LanguageTools.allBuiltinValues'"
+packages/darklang/cli/builtins.dark	Darklang.Cli.Builtins.execute	blocked: upstream-dependency diagnostic="Unknown type 'AppState'"
+packages/darklang/cli/builtins.dark	Darklang.Cli.Builtins.help	blocked: upstream-dependency diagnostic="Unknown type 'AppState'"
+packages/darklang/cli/builtins.dark	Darklang.Cli.Builtins.complete	blocked: upstream-dependency diagnostic="Unknown type 'AppState'"

@@ -1,0 +1,4 @@
+packages/darklang/tests/cli/profileSummary.dark	Darklang.Cli.Tests.ProfileSummary.summaryOf	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.ProfileSummary.summaryOf: Unknown function or value 'Profile.summary'"
+packages/darklang/tests/cli/profileSummary.dark	Darklang.Cli.Tests.ProfileSummary.severalSlices	xfail compile: "Unknown function or value 'summaryOf'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/profileSummary.dark	Darklang.Cli.Tests.ProfileSummary.oneSliceHasNoMedians	xfail compile: "Unknown function or value 'summaryOf'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/profileSummary.dark	Darklang.Cli.Tests.ProfileSummary.fortySlicesAtMost	xfail compile: "Unknown function or value 'summaryOf'" class=missing-support reason=upstream-dependency

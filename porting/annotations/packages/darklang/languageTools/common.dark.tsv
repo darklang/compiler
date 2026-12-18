@@ -1,0 +1,4 @@
+packages/darklang/languageTools/common.dark	Darklang.LanguageTools.allBuiltinFns	blocked: upstream-dependency diagnostic="Darklang.LanguageTools.allBuiltinFns: Unknown function or value 'Builtin.getAllBuiltinFns'"
+packages/darklang/languageTools/common.dark	Darklang.LanguageTools.findBuiltinFn	blocked: upstream-dependency diagnostic="Darklang.LanguageTools.findBuiltinFn: Unknown function or value 'Builtin.getBuiltinFn'"
+packages/darklang/languageTools/common.dark	Darklang.LanguageTools.allBuiltinValues	blocked: upstream-dependency diagnostic="Darklang.LanguageTools.allBuiltinValues: Unknown function or value 'Builtin.getAllBuiltinValues'"
+packages/darklang/languageTools/common.dark	Darklang.LanguageTools.findBuiltinValue	blocked: upstream-dependency diagnostic="Darklang.LanguageTools.findBuiltinValue: Unknown function or value 'Builtin.getBuiltinValue'"

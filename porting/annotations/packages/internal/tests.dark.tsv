@@ -1,0 +1,4 @@
+packages/internal/tests.dark	Darklang.Internal.Test.WTTest	blocked: upstream-dependency diagnostic="Darklang.Internal.Test.WTTest: Unknown type 'LanguageTools.WrittenTypes.Expr'"
+packages/internal/tests.dark	Darklang.Internal.Test.PTTest	blocked: upstream-dependency diagnostic="Darklang.Internal.Test.PTTest: Unknown type 'LanguageTools.ProgramTypes.Expr'"
+packages/internal/tests.dark	Darklang.Internal.Test.parseTest	blocked: upstream-dependency diagnostic="Unknown type 'LanguageTools.WrittenTypes.ParsedFile'"
+packages/internal/tests.dark	Darklang.Internal.Test.parseSingleTestFromFile	blocked: upstream-dependency diagnostic="Unknown type 'PTTest'"

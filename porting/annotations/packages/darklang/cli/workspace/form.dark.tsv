@@ -1,0 +1,8 @@
+packages/darklang/cli/workspace/form.dark	Darklang.Cli.Workspace.formOpened	blocked: upstream-dependency diagnostic="Darklang.Cli.Workspace.formOpened: Unknown function or value 'Cli.UI.TextField.fromText'"
+packages/darklang/cli/workspace/form.dark	Darklang.Cli.Workspace.formWithField	blocked: compiler-gap diagnostic="Darklang.Cli.Workspace.formWithField: Expression is not callable"
+packages/darklang/cli/workspace/form.dark	Darklang.Cli.Workspace.formCreate	blocked: upstream-dependency diagnostic="Darklang.Cli.Workspace.formCreate: Unknown type 'ReplState'"
+packages/darklang/cli/workspace/form.dark	Darklang.Cli.Workspace.formFocused	blocked: upstream-dependency diagnostic="Darklang.Cli.Workspace.formFocused: Unknown function or value 'formWithField'"
+packages/darklang/cli/workspace/form.dark	Darklang.Cli.Workspace.formStepRow	blocked: upstream-dependency diagnostic="Darklang.Cli.Workspace.formStepRow: Unknown function or value 'formWithField'"
+packages/darklang/cli/workspace/form.dark	Darklang.Cli.Workspace.formShaped	blocked: upstream-dependency diagnostic="Darklang.Cli.Workspace.formShaped: Unknown function or value 'formFocused'"
+packages/darklang/cli/workspace/form.dark	Darklang.Cli.Workspace.handleFormKey	blocked: upstream-dependency diagnostic="Darklang.Cli.Workspace.handleFormKey: Unknown function or value 'Cli.UI.TextField.fromText'"
+packages/darklang/cli/workspace/form.dark	Darklang.Cli.Workspace.clickForm	blocked: upstream-dependency diagnostic="Darklang.Cli.Workspace.clickForm: Unknown type 'ReplState'"

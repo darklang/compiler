@@ -1,0 +1,2 @@
+packages/darklang/tests/languageTools/roundTrip/roundTripTypeDeclarations.dark	Darklang.LanguageTools.Parser.RoundTrip.Tests.typeDeclarationsUnit	xfail compile: "Unknown function or value 'roundTrip'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/languageTools/roundTrip/roundTripTypeDeclarations.dark	Darklang.LanguageTools.Parser.RoundTrip.Tests.typeDeclarationsEnumTypeDeclarations	xfail compile: "Unknown function or value 'roundTrip'" class=missing-support reason=upstream-dependency

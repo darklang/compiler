@@ -1,0 +1,17 @@
+packages/darklang/tests/language/operators.dark	Darklang.Language.Tests.Operators.floatModuloRaises	xfail compile: "Operator is unavailable for this type" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/language/operators.dark	Darklang.Language.Tests.Operators.int64PlusBoolRaises	xfail compile: "Expected TInt64, got TBool" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/language/operators.dark	Darklang.Language.Tests.Operators.int64PlusFloatRaises	xfail compile: "Expected TInt64, got TFloat64" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/language/operators.dark	Darklang.Language.Tests.Operators.int64DividedByFloatRaises	xfail compile: "Expected TInt64, got TFloat64" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/language/operators.dark	Darklang.Language.Tests.Operators.floatToThePowerOfInt64Raises	xfail compile: "Expected TFloat64, got TInt64" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/language/operators.dark	Darklang.Language.Tests.Operators.int32ModuloInt64Raises	xfail compile: "Expected TInt32, got TInt64" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/language/operators.dark	Darklang.Language.Tests.Operators.stringPlusInt64SaysHowToJoin	xfail compile: "Expected TString, got TInt64" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/language/operators.dark	Darklang.Language.Tests.Operators.stringSubtractRaises	xfail compile: "Operator is unavailable for this type" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/language/operators.dark	Darklang.Language.Tests.Operators.leftOperandErrorRaisesFirst	xfail compile: "ANF conversion error: Arithmetic operator requires numeric operands, got TVar \"t$constraint_-42158_0\"" class=missing-support reason=compiler-gap
+packages/darklang/tests/language/operators.dark	Darklang.Language.Tests.Operators.shifts	xfail compile: "Expected TInt64, got TInt" class=missing-support reason=compiler-gap
+packages/darklang/tests/language/operators.dark	Darklang.Language.Tests.Operators.negativeLeftShiftRaises	xfail runtime: "Encountered an out-of-range integer value" class=missing-support reason=compiler-gap
+packages/darklang/tests/language/operators.dark	Darklang.Language.Tests.Operators.negativeRightShiftRaises	xfail runtime: "Encountered an out-of-range integer value" class=missing-support reason=compiler-gap
+packages/darklang/tests/language/operators.dark	Darklang.Language.Tests.Operators.floatBitwiseAndRaises	xfail compile: "Operator is unavailable for this type" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/language/operators.dark	Darklang.Language.Tests.Operators.floatShiftLeftRaises	xfail compile: "Operator is unavailable for this type" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/language/operators.dark	Darklang.Language.Tests.Operators.floatBitwiseNotRaises	xfail compile: "Unary operator is unavailable for TFloat64" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/language/operators.dark	Darklang.Language.Tests.Operators.mixedBitwiseWidthsRaises	xfail compile: "Expected TInt64, got TInt8" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/language/operators.dark	Darklang.Language.Tests.Operators.mixedShiftWidthsRaises	xfail compile: "Expected TInt64, got TInt" class=aot-rejection reason=aot-type-error

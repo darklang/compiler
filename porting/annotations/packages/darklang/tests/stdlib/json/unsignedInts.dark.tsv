@@ -1,0 +1,9 @@
+packages/darklang/tests/stdlib/json/unsignedInts.dark	Darklang.Stdlib.Json.Tests.UInt64.Basic.parse	xfail compile: "Expected TSum" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/json/unsignedInts.dark	Darklang.Stdlib.Json.Tests.UInt64.UInt64Limits.parse	xfail compile: "Expected TSum" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/json/unsignedInts.dark	Darklang.Stdlib.Json.Tests.UInt8.Basic.parse	xfail compile: "Expected TSum" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/json/unsignedInts.dark	Darklang.Stdlib.Json.Tests.UInt8.UInt8Limits.parse	xfail compile: "Expected TSum" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/json/unsignedInts.dark	Darklang.Stdlib.Json.Tests.UInt16.Basic.parse	xfail compile: "Expected TSum" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/json/unsignedInts.dark	Darklang.Stdlib.Json.Tests.UInt16.UInt16Limits.parse	xfail compile: "Expected TSum" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/json/unsignedInts.dark	Darklang.Stdlib.Json.Tests.UInt32.Basic.parse	xfail compile: "Expected TSum" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/json/unsignedInts.dark	Darklang.Stdlib.Json.Tests.UInt32.UInt32Limits.parse	xfail compile: "Expected TSum" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/json/unsignedInts.dark	Darklang.Stdlib.Json.Tests.UInt128.Basic.parse	xfail compile: "Expected TSum" class=missing-support reason=compiler-gap

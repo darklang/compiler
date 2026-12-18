@@ -1,0 +1,11 @@
+packages/darklang/tests/stdlib/ints/bigInt.dark	Darklang.Stdlib.BigInt.Tests.int64Boundary	xfail compile: "Expected TInt64, got TInt" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/ints/bigInt.dark	Darklang.Stdlib.BigInt.Tests.largePowers	xfail compile: "Expected TInt64, got TInt" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/ints/bigInt.dark	Darklang.Stdlib.BigInt.Tests.fromFloatRejectsNaN	xfail runtime: "Encountered an out-of-range integer value" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/ints/bigInt.dark	Darklang.Stdlib.BigInt.Tests.fromFloatRejectsInfinity	xfail runtime: "Encountered an out-of-range integer value" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/ints/bigInt.dark	Darklang.Stdlib.BigInt.Tests.fromFloatRejectsNegativeInfinity	xfail runtime: "Encountered an out-of-range integer value" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/ints/bigInt.dark	Darklang.Stdlib.BigInt.Tests.moduloRejectsZero	error-message runtime: "Cannot take the remainder of a division by 0" reason=diagnostic-difference
+packages/darklang/tests/stdlib/ints/bigInt.dark	Darklang.Stdlib.BigInt.Tests.shifts	xfail compile: "Expected TInt64, got TInt" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/ints/bigInt.dark	Darklang.Stdlib.BigInt.Tests.shiftLeftRejectsHugeCount	xfail runtime: "Encountered an out-of-range integer value" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/ints/bigInt.dark	Darklang.Stdlib.BigInt.Tests.shiftRightRejectsHugeCount	xfail runtime: "Encountered an out-of-range integer value" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/ints/bigInt.dark	Darklang.Stdlib.BigInt.Tests.randomWideAndEmptyRanges	xfail compile: "Expected TInt, got TInt64" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/ints/bigInt.dark	Darklang.Stdlib.BigInt.Tests.randomFullRangeEveryWidth	xfail compile: "Expected TInt64, got TInt" class=missing-support reason=compiler-gap

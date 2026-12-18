@@ -1,0 +1,8 @@
+packages/darklang/tests/language/tupleLiterals.dark	Darklang.Language.Tests.TupleLiterals.elementAccess	xfail compile: "Field access requires a record value" class=missing-support reason=compiler-gap
+packages/darklang/tests/language/tupleLiterals.dark	Darklang.Language.Tests.TupleLiterals.indexPastEndRaises	xfail compile: "Tuple index '3' is out of bounds" class=missing-support reason=compiler-gap
+packages/darklang/tests/language/tupleLiterals.dark	Darklang.Language.Tests.TupleLiterals.indexZeroRaises	xfail compile: "Tuple index '0' is out of bounds" class=missing-support reason=compiler-gap
+packages/darklang/tests/language/tupleLiterals.dark	Darklang.Language.Tests.TupleLiterals.namedFieldRaises	xfail compile: "Tuple index 'name' is out of bounds" class=missing-support reason=compiler-gap
+packages/darklang/tests/language/tupleLiterals.dark	Darklang.Language.Tests.TupleLiterals.accessOnInt64Raises	xfail compile: "Field access requires a record value" class=missing-support reason=compiler-gap
+packages/darklang/tests/language/tupleLiterals.dark	Darklang.Language.Tests.TupleLiterals.leadingZeroIndexRaises	xfail compile: "Tuple index '01' is out of bounds" class=missing-support reason=compiler-gap
+packages/darklang/tests/language/tupleLiterals.dark	Darklang.Language.Tests.TupleLiterals.hugeIndexRaises	xfail compile: "Tuple index '9223372036854775807' is out of bounds" class=missing-support reason=compiler-gap
+packages/darklang/tests/language/tupleLiterals.dark	Darklang.Language.Tests.TupleLiterals.emptyFieldNameRaises	xfail compile: "Tuple index '' is out of bounds" class=missing-support reason=compiler-gap

@@ -1,0 +1,2 @@
+packages/darklang/scm/depsReferences.dark	Darklang.SCM.Deps.namedReferencesFor	blocked: upstream-dependency diagnostic="Darklang.SCM.Deps.namedReferencesFor: Unknown function or value 'Builtin.pmNamedReferences'"
+packages/darklang/scm/depsReferences.dark	Darklang.SCM.Deps.review	blocked: upstream-dependency diagnostic="Darklang.SCM.Deps.review: Unknown function or value 'Builtin.pmDependencyReview'"

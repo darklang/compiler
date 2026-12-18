@@ -1,0 +1,8 @@
+packages/darklang/languageTools/localStore.dark	Darklang.LanguageTools.LocalStore.path	blocked: upstream-dependency diagnostic="Darklang.Stdlib.LocalStore.path: Unknown function or value 'Builtin.localDbPath'"
+packages/darklang/languageTools/localStore.dark	Darklang.LanguageTools.LocalStore.configGet	blocked: upstream-dependency diagnostic="Darklang.Stdlib.LocalStore.configGet: Unknown function or value 'Builtin.configGet'"
+packages/darklang/languageTools/localStore.dark	Darklang.LanguageTools.LocalStore.__configWrite	blocked: upstream-dependency diagnostic="Darklang.Stdlib.LocalStore.__configWrite: Unknown function or value 'Builtin.configSet'"
+packages/darklang/languageTools/localStore.dark	Darklang.LanguageTools.LocalStore.configSet	blocked: upstream-dependency diagnostic="Darklang.Stdlib.LocalStore.configSet: Unknown function or value '__configWrite'"
+packages/darklang/languageTools/localStore.dark	Darklang.LanguageTools.LocalStore.configUnset	blocked: upstream-dependency diagnostic="Darklang.Stdlib.LocalStore.configUnset: Unknown function or value '__configWrite'"
+packages/darklang/languageTools/localStore.dark	Darklang.LanguageTools.LocalStore.configKeys	blocked: upstream-dependency diagnostic="Darklang.Stdlib.LocalStore.configKeys: Unknown function or value 'Builtin.configKeys'"
+packages/darklang/languageTools/localStore.dark	Darklang.LanguageTools.LocalStore.backups	blocked: upstream-dependency diagnostic="Darklang.Stdlib.LocalStore.backups: Unknown function or value 'Builtin.storeBackup'"
+packages/darklang/languageTools/localStore.dark	Darklang.LanguageTools.LocalStore.snapshotTo	blocked: upstream-dependency diagnostic="Darklang.Stdlib.LocalStore.snapshotTo: Unknown function or value 'backups'"

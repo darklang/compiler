@@ -1,0 +1,3 @@
+packages/darklang/tests/cli/fnSaveIssues.dark	Darklang.Cli.Tests.FnSaveIssues.theRootIssueComesFirst	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/fnSaveIssues.dark	Darklang.Cli.Tests.FnSaveIssues.aMissingMatchCaseShowsOnSave	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/fnSaveIssues.dark	Darklang.Cli.Tests.FnSaveIssues.aMissingMatchArmLeavesTheOperatorsResolved	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency

@@ -1,0 +1,10 @@
+packages/darklang/stdlib/stream.dark	Darklang.Stdlib.Stream.fromList	replace: packages/darklang/stdlib/stream.dark#Darklang.Stdlib.Stream.fromList reason=builtin
+packages/darklang/stdlib/stream.dark	Darklang.Stdlib.Stream.unfold	replace: packages/darklang/stdlib/stream.dark#Darklang.Stdlib.Stream.unfold reason=builtin
+packages/darklang/stdlib/stream.dark	Darklang.Stdlib.Stream.next	replace: packages/darklang/stdlib/stream.dark#Darklang.Stdlib.Stream.next reason=builtin
+packages/darklang/stdlib/stream.dark	Darklang.Stdlib.Stream.toList	replace: packages/darklang/stdlib/stream.dark#Darklang.Stdlib.Stream.toList reason=builtin
+packages/darklang/stdlib/stream.dark	Darklang.Stdlib.Stream.toBytes	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Stream.toBytes: Unknown function or value 'Builtin.streamToBytes'"
+packages/darklang/stdlib/stream.dark	Darklang.Stdlib.Stream.close	replace: packages/darklang/stdlib/stream.dark#Darklang.Stdlib.Stream.close reason=builtin
+packages/darklang/stdlib/stream.dark	Darklang.Stdlib.Stream.map	replace: packages/darklang/stdlib/stream.dark#Darklang.Stdlib.Stream.map reason=builtin
+packages/darklang/stdlib/stream.dark	Darklang.Stdlib.Stream.filter	replace: packages/darklang/stdlib/stream.dark#Darklang.Stdlib.Stream.filter reason=builtin
+packages/darklang/stdlib/stream.dark	Darklang.Stdlib.Stream.take	replace: packages/darklang/stdlib/stream.dark#Darklang.Stdlib.Stream.take reason=builtin
+packages/darklang/stdlib/stream.dark	Darklang.Stdlib.Stream.concat	replace: packages/darklang/stdlib/stream.dark#Darklang.Stdlib.Stream.concat reason=builtin

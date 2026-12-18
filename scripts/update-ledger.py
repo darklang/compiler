@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Count compiler dispositions of the imported Dark sources from porting/upstream-annotations.tsv."""
+"""Count compiler dispositions of the imported Dark sources from porting/annotations."""
 from __future__ import annotations
 import argparse
 import hashlib
@@ -9,10 +9,11 @@ import re
 from pathlib import Path
 import subprocess
 import tempfile
+import annotations_dir
 import ledger_sources as sources
 
 ROOT = sources.ROOT
-ANNOTATIONS = 'porting/upstream-annotations.tsv'
+ANNOTATIONS = annotations_dir.DIR
 REPORT = 'TestResults/porting/ledger.md'
 TEST_KINDS = {'named-test', 'assertion'}
 
@@ -42,7 +43,7 @@ def inventory(root, build_dir):
         manifest.write_text(json.dumps(['upstream/' + p for p in paths]))
         subprocess.run([str(adapter), str(root), str(manifest),
                         str(root / 'porting/compiler-reasons.json'),
-                        str(root / 'porting/upstream-annotations.tsv'), str(report)], check=True, cwd=root)
+                        str(root / annotations_dir.DIR), str(report)], check=True, cwd=root)
         rows = json.loads(report.read_text())['sources']
     if [r['source'] for r in rows] != ['upstream/' + p for p in paths]:
         raise ValueError('Native inventory did not account for every imported source')
@@ -108,7 +109,7 @@ def verify_tree(root):
     expected = sources.read_yaml(root / 'porting/sources.yaml')['upstream_packages_tree']
     if git_tree(root / 'upstream/packages').hex() != expected:
         raise ValueError('upstream/packages differs from the pinned packages tree; '
-                         'compiler decisions belong in porting/upstream-annotations.tsv')
+                         'compiler decisions belong in porting/annotations')
 
 
 def capabilities(root, filename):
@@ -188,7 +189,7 @@ def in_item_order(text, rows):
 def markdown(summary):
     lines = ['# Current compiler port status', '', '[How to read and update this ledger](../../docs/porting/README.md).', '',
              'Interpreter revision: `' + summary['upstream']['upstream_revision'] + '`.', '',
-             f"The complete corpus contains {summary['source_files']:,} source files. Items are counted from the parsed sources and [their annotations](../../porting/upstream-annotations.tsv).", '',
+             f"The complete corpus contains {summary['source_files']:,} source files. Items are counted from the parsed sources and [their annotations](../../porting/annotations).", '',
              'A run disposition means selected, not a passing execution receipt. Replacement contracts are checked independently.', '',
              '| Area | Source dispositions |', '| --- | --- |']
     for area, counts in summary['dispositions'].items():
@@ -238,13 +239,12 @@ def main():
     if args.upstream:
         verify_pin(ROOT, args.upstream.resolve(), rows)
     summary = summarize(ROOT, rows)
-    annotations = ROOT / ANNOTATIONS
-    text = annotations.read_text()
+    text = annotations_dir.read_text(ROOT)
     ordered = in_item_order(text, rows)
     if text != ordered:
         if args.check:
             raise ValueError(ANNOTATIONS + ' is out of item order; scripts/update-ledger.py sorts it')
-        annotations.write_text(ordered)
+        annotations_dir.write_text(ROOT, ordered)
     report = ROOT / REPORT
     report.parent.mkdir(parents=True, exist_ok=True)
     report.write_text(markdown(summary))

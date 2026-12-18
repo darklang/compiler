@@ -1,0 +1,3 @@
+packages/darklang/cli/installation/update.dark	Darklang.Cli.Installation.Update.execute	blocked: upstream-dependency diagnostic="Unknown type 'AppState'"
+packages/darklang/cli/installation/update.dark	Darklang.Cli.Installation.Update.complete	blocked: upstream-dependency diagnostic="Unknown type 'AppState'"
+packages/darklang/cli/installation/update.dark	Darklang.Cli.Installation.Update.help	blocked: upstream-dependency diagnostic="Unknown type 'AppState'"

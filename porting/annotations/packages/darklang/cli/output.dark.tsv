@@ -1,0 +1,4 @@
+packages/darklang/cli/output.dark	Darklang.Cli.Output.rows	blocked: compiler-gap diagnostic="Darklang.Cli.Output.rows: No implementation of trait 'Darklang.Stdlib.Display' for Darklang.Stdlib.Json.SerializeError.SerializeError"
+packages/darklang/cli/output.dark	Darklang.Cli.Output.answerWithRows	blocked: upstream-dependency diagnostic="Darklang.Cli.Output.answerWithRows: Unknown type 'AppState'"
+packages/darklang/cli/output.dark	Darklang.Cli.Output.answer	blocked: upstream-dependency diagnostic="Darklang.Cli.Output.answer: Unknown type 'AppState'"
+packages/darklang/cli/output.dark	Darklang.Cli.Output.capture	blocked: upstream-dependency diagnostic="Darklang.Cli.Output.capture: Unknown function or value 'Builtin.stdoutCapture'"

@@ -1,0 +1,6 @@
+packages/darklang/cli/packages/location.dark	Darklang.Cli.Packages.Location.pathRelativeTo	blocked: upstream-dependency diagnostic="Darklang.Cli.Packages.Location.pathRelativeTo: Unknown function or value 'Traversal.getCurrentModulePath'"
+packages/darklang/cli/packages/location.dark	Darklang.Cli.Packages.Location.parseRelativeTo	blocked: upstream-dependency diagnostic="Unknown type 'Packages.PackageLocation'"
+packages/darklang/cli/packages/location.dark	Darklang.Cli.Packages.Location.moduleRelativeTo	blocked: upstream-dependency diagnostic="Darklang.Cli.Packages.Location.moduleRelativeTo: Unknown function or value 'pathRelativeTo'"
+packages/darklang/cli/packages/location.dark	Darklang.Cli.Packages.Location.anchored	blocked: upstream-dependency diagnostic="Darklang.Cli.Packages.Location.anchored: Unknown function or value 'Traversal.getCurrentModulePath'"
+packages/darklang/cli/packages/location.dark	Darklang.Cli.Packages.Location.parseFrom	blocked: upstream-dependency diagnostic="Darklang.Cli.Packages.Location.parseFrom: Unknown type 'PackageLocation'"
+packages/darklang/cli/packages/location.dark	Darklang.Cli.Packages.Location.moduleFrom	blocked: upstream-dependency diagnostic="Darklang.Cli.Packages.Location.moduleFrom: Unknown function or value 'anchored'"

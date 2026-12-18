@@ -1,0 +1,3 @@
+packages/darklang/cli/docs/pages/reference/cli.dark	Darklang.Cli.Docs.Pages.Reference.Cli.jsonCommands	blocked: upstream-dependency diagnostic="Darklang.Cli.Docs.Pages.Reference.Cli.jsonCommands: Unknown function or value 'Registry.allCommands'"
+packages/darklang/cli/docs/pages/reference/cli.dark	Darklang.Cli.Docs.Pages.Reference.Cli.commandIndex	blocked: upstream-dependency diagnostic="Darklang.Cli.Docs.Pages.Reference.Cli.commandIndex: Unknown function or value 'Registry.allCommands'"
+packages/darklang/cli/docs/pages/reference/cli.dark	Darklang.Cli.Docs.Pages.Reference.Cli.page	blocked: upstream-dependency diagnostic="Darklang.SCM.Branch.mainBranchName: Darklang.Cli.Docs.Pages.Reference.Cli.page: Unknown function or value 'jsonCommands'"

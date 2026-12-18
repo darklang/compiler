@@ -1,0 +1,12 @@
+packages/darklang/tests/scm/cli/commit.dark	Darklang.SCM.Tests.Cli.aSaveIsADraftUntilItIsCommitted	xfail compile: "Unknown function or value 'scenario'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/cli/commit.dark	Darklang.SCM.Tests.Cli.aCommitOnABranchStaysOnTheBranch	xfail compile: "Unknown function or value 'scenario'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/cli/commit.dark	Darklang.SCM.Tests.Cli.savingANameTwiceCommitsOnlyTheLastVersion	xfail compile: "Unknown function or value 'scenario'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/cli/commit.dark	Darklang.SCM.Tests.Cli.commitIncludeTakesWhatTheNameNeedsAndJsonOnlyPreviews	xfail compile: "Unknown function or value 'scenario'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/cli/commit.dark	Darklang.SCM.Tests.Cli.aTypeErrorIsSavedButRefusesToCommit	xfail compile: "Unknown function or value 'scenario'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/cli/commit.dark	Darklang.SCM.Tests.Cli.aCommitFollowsTheOneBeforeIt	xfail compile: "Unknown function or value 'scenario'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/cli/commit.dark	Darklang.SCM.Tests.Cli.aCommitFollowsTheCommitMadeBeforeItWhateverItHolds	xfail compile: "Unknown function or value 'scenario'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/cli/commit.dark	Darklang.SCM.Tests.Cli.aCommitOnAPipeNeedsOnlyAMessage	xfail compile: "Unknown function or value 'scenario'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/cli/commit.dark	Darklang.SCM.Tests.Cli.aTypeErrorRefusalNamesTheItemAndAFixUnblocksIt	xfail compile: "Unknown function or value 'scenario'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/cli/commit.dark	Darklang.SCM.Tests.Cli.aCommitRefusesAReferenceThatNeverResolvesButNotAForwardOne	xfail compile: "Unknown function or value 'scenario'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/cli/commit.dark	Darklang.SCM.Tests.Cli.commitsHidesArchiveMarkersUnlessAskedForAll	xfail compile: "Unknown function or value 'scenario'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/cli/commit.dark	Darklang.SCM.Tests.Cli.aCommitKeepsTheDraftOverAnOlderMergedEdit	xfail compile: "Unknown function or value 'scenario'" class=missing-support reason=upstream-dependency

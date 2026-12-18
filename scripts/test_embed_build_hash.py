@@ -18,7 +18,7 @@ class BuildHashTests(unittest.TestCase):
             (root / "library-sources.list").write_text("packages/darklang/stdlib/__builtin/__buildInfo.dark\n")
             (root / "porting").mkdir()
             (root / "porting/compiler-reasons.json").write_text('{}')
-            (root / "porting/upstream-annotations.tsv").write_text('')
+            (root / "porting/annotations").mkdir()
             command = [sys.executable, str(Path(__file__).with_name("embed-stdlib.py")),
                        str(root), str(root / "EmbeddedStdlib.ml"), str(root / "BuildInfo.ml")]
             subprocess.run(["git", "init", "-q", str(root)], check=True)
@@ -47,7 +47,7 @@ class BuildHashTests(unittest.TestCase):
             (root / "library-sources.list").write_text("packages/darklang/stdlib/__builtin/__buildInfo.dark\n")
             (root / "porting").mkdir()
             (root / "porting/compiler-reasons.json").write_text('{}')
-            (root / "porting/upstream-annotations.tsv").write_text('')
+            (root / "porting/annotations").mkdir()
             for argument, expected in [("0123456", "0123456"), ("abcd", "abcd"),
                                        ("abcdef0", "abcdef0"), ("a" * 64, "a" * 64), ("", "dev")]:
                 result = subprocess.run([sys.executable, str(Path(__file__).with_name("embed-stdlib.py")),

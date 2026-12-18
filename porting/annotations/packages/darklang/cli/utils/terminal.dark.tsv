@@ -1,0 +1,2 @@
+packages/darklang/cli/utils/terminal.dark	Darklang.Cli.Terminal.getSize	replace: packages/darklang/cli/terminal/size.dark#Darklang.Cli.Terminal.getSize reason=compiler-implementation
+packages/darklang/cli/utils/terminal.dark	Darklang.Cli.Terminal.renderValue	blocked: upstream-dependency diagnostic="Darklang.Cli.Terminal.renderValue: Unknown function or value 'PrettyPrinter.RuntimeTypes.dvalWith'"

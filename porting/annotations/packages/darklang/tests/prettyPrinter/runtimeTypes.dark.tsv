@@ -1,0 +1,18 @@
+packages/darklang/tests/prettyPrinter/runtimeTypes.dark	Darklang.PrettyPrinter.Tests.pp	excluded: runtime-reflection
+packages/darklang/tests/prettyPrinter/runtimeTypes.dark	Darklang.PrettyPrinter.Tests.at	blocked: upstream-dependency diagnostic="Darklang.PrettyPrinter.Tests.at: Unknown function or value 'Darklang.PrettyPrinter.RuntimeTypes.dvalWith'"
+packages/darklang/tests/prettyPrinter/runtimeTypes.dark	Darklang.PrettyPrinter.Tests.scalars	xfail compile: "Unknown function or value 'pp'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/prettyPrinter/runtimeTypes.dark	Darklang.PrettyPrinter.Tests.numbersPrintWithTheirSuffix	xfail compile: "Unknown function or value 'pp'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/prettyPrinter/runtimeTypes.dark	Darklang.PrettyPrinter.Tests.floatLiterals	xfail compile: "Unknown function or value 'PrettyPrinter.processRemainder'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/prettyPrinter/runtimeTypes.dark	Darklang.PrettyPrinter.Tests.escaping	xfail compile: "Unknown function or value 'pp'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/prettyPrinter/runtimeTypes.dark	Darklang.PrettyPrinter.Tests.collections	xfail compile: "Unknown function or value 'pp'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/prettyPrinter/runtimeTypes.dark	Darklang.PrettyPrinter.Tests.records	xfail compile: "Unknown function or value 'pp'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/prettyPrinter/runtimeTypes.dark	Darklang.PrettyPrinter.Tests.enums	xfail compile: "Unknown function or value 'pp'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/prettyPrinter/runtimeTypes.dark	Darklang.PrettyPrinter.Tests.segments	blocked: upstream-dependency diagnostic="Darklang.PrettyPrinter.Tests.segments: Unknown function or value 'PrettyPrinter.ProgramTypes.referenceSegments'"
+packages/darklang/tests/prettyPrinter/runtimeTypes.dark	Darklang.PrettyPrinter.Tests.stdlibReferences	xfail compile: "Unknown function or value 'segments'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/prettyPrinter/runtimeTypes.dark	Darklang.PrettyPrinter.Tests.widths	xfail compile: "Unknown function or value 'at'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/prettyPrinter/runtimeTypes.dark	Darklang.PrettyPrinter.Tests.enumTypeNames	xfail compile: "Unknown function or value 'pp'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/prettyPrinter/runtimeTypes.dark	Darklang.PrettyPrinter.Tests.oneLineRendersPrefix	xfail compile: "Unknown function or value 'PrettyPrinter.RuntimeTypes.dvalOneLine'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/prettyPrinter/runtimeTypes.dark	Darklang.PrettyPrinter.Tests.compactDvalKeepsDepth	xfail compile: "Unknown function or value 'LanguageTools.RuntimeTypes.reflect'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/prettyPrinter/runtimeTypes.dark	Darklang.PrettyPrinter.Tests.bytesShowAPreview	xfail compile: "Unknown function or value 'pp'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/prettyPrinter/runtimeTypes.dark	Darklang.PrettyPrinter.Tests.selfCallOutsideAFunction	xfail compile: "Unknown function or value 'PrettyPrinter.ProgramTypes.expr'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/prettyPrinter/runtimeTypes.dark	Darklang.PrettyPrinter.Tests.trustedCommandRefusals	xfail compile: "Unknown function or value 'PrettyPrinter.RuntimeTypes.RuntimeError.toString'" class=missing-support reason=upstream-dependency

@@ -1,0 +1,5 @@
+packages/darklang/cli/scm/discard.dark	Darklang.Cli.Discard.help	blocked: upstream-dependency diagnostic="Unknown type 'AppState'"
+packages/darklang/cli/scm/discard.dark	Darklang.Cli.Discard.restoreCallers	blocked: upstream-dependency diagnostic="Darklang.Cli.Discard.restoreCallers: Unknown function or value 'SCM.PackageOps.liveBindingFor'"
+packages/darklang/cli/scm/discard.dark	Darklang.Cli.Discard.dropFromDraft	blocked: upstream-dependency diagnostic="Darklang.Cli.Discard.dropFromDraft: Unknown type 'SCM.PackageOps.DraftEntry'"
+packages/darklang/cli/scm/discard.dark	Darklang.Cli.Discard.execute	blocked: upstream-dependency diagnostic="Unknown type 'AppState'"
+packages/darklang/cli/scm/discard.dark	Darklang.Cli.Discard.complete	blocked: upstream-dependency diagnostic="Unknown type 'AppState'"

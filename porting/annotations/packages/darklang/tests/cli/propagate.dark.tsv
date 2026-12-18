@@ -1,0 +1,3 @@
+packages/darklang/tests/cli/propagate.dark	Darklang.Cli.Tests.Propagate.DictionarySignatures.same	blocked: upstream-dependency diagnostic="Unknown type 'Darklang.LanguageTools.ProgramTypes.TypeReference'"
+packages/darklang/tests/cli/propagate.dark	Darklang.Cli.Tests.Propagate.dictionarySignatures	xfail compile: "Unknown function or value 'DictionarySignatures.same'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/propagate.dark	Darklang.Cli.Tests.Propagate.twinCallersSavedTogetherKeepTheirOwnCallee	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency

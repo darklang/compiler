@@ -1,0 +1,3 @@
+packages/darklang/tests/cli/params.dark	Darklang.Cli.Tests.Params.reorderedParametersReachEveryCall	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/params.dark	Darklang.Cli.Tests.Params.anAddedParameterGetsItsValueAtEveryCall	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/params.dark	Darklang.Cli.Tests.Params.parameterChangesRefuseWhatTheyCannotDo	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency

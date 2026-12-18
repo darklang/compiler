@@ -1,0 +1,4 @@
+packages/darklang/tests/cli/deprecationKinds.dark	Darklang.Cli.Tests.DeprecationKinds.blockExecutionIsFunctionOnly	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/deprecationKinds.dark	Darklang.Cli.Tests.DeprecationKinds.refusesConflictingEffects	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/deprecationKinds.dark	Darklang.Cli.Tests.DeprecationKinds.oldKindFlagIsRejected	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/deprecationKinds.dark	Darklang.Cli.Tests.DeprecationKinds.replacementShowsInRunWarning	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency

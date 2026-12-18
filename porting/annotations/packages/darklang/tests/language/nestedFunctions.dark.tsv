@@ -1,0 +1,2 @@
+packages/darklang/tests/language/nestedFunctions.dark	Darklang.Language.Tests.NestedFunctions.nameCollisionRaises	xfail compile: "Nested function name 'sumDown' is ambiguous" class=missing-support reason=compiler-gap
+packages/darklang/tests/language/nestedFunctions.dark	Darklang.Language.Tests.NestedFunctions.mutualRecursionRaises	xfail compile: "Unknown function or value 'isOdd'" class=missing-support reason=upstream-dependency

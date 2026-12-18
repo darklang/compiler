@@ -1,0 +1,2 @@
+packages/darklang/stdlib/result.dark	Darklang.Stdlib.Result.and	replace: packages/darklang/stdlib/result.dark#Darklang.Stdlib.Result.and reason=perf
+packages/darklang/stdlib/result.dark	Darklang.Stdlib.Result.or	replace: packages/darklang/stdlib/result.dark#Darklang.Stdlib.Result.or reason=perf

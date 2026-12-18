@@ -1,0 +1,37 @@
+packages/darklang/tests/stdlib/dateTime.dark	Darklang.Stdlib.DateTime.Tests.p	blocked: upstream-dependency diagnostic="Darklang.Stdlib.DateTime.Tests.p: Expected TSum"
+packages/darklang/tests/stdlib/dateTime.dark	Darklang.Stdlib.DateTime.Tests.parse	xfail compile: "Unknown function or value 'p'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/dateTime.dark	Darklang.Stdlib.DateTime.Tests.parseDistinguishesInvalidDatesFromFormats	xfail compile: "Unknown function or value 'p'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/dateTime.dark	Darklang.Stdlib.DateTime.Tests.parseInBoth	xfail compile: "Unknown function or value 'p'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/dateTime.dark	Darklang.Stdlib.DateTime.Tests.parseRejectsLowercaseZ	xfail compile: "Unknown function or value 'p'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/dateTime.dark	Darklang.Stdlib.DateTime.Tests.parseOffsets	xfail compile: "Unknown function or value 'p'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/dateTime.dark	Darklang.Stdlib.DateTime.Tests.parseRejectsTimeZones	xfail compile: "Unknown function or value 'p'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/dateTime.dark	Darklang.Stdlib.DateTime.Tests.parseFailInBoth	xfail compile: "Unknown function or value 'p'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/dateTime.dark	Darklang.Stdlib.DateTime.Tests.parseDateOnly	xfail compile: "Unknown function or value 'p'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/dateTime.dark	Darklang.Stdlib.DateTime.Tests.parseRejectsSurroundingWhitespace	xfail compile: "Unknown function or value 'p'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/dateTime.dark	Darklang.Stdlib.DateTime.Tests.toStringEdges	xfail compile: "Unknown function or value 'Stdlib.DateTime.__fromTicks'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/dateTime.dark	Darklang.Stdlib.DateTime.Tests.basicFormatsBeforeYearOne	xfail compile: "Unknown function or value 'civil'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/dateTime.dark	Darklang.Stdlib.DateTime.Tests.fromSecondsPastInt64Raises	xfail runtime: "Encountered an out-of-range integer value" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/dateTime.dark	Darklang.Stdlib.DateTime.Tests.fromSecondsPastInstantRangeRaises	xfail runtime: "Encountered an out-of-range integer value" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/dateTime.dark	Darklang.Stdlib.DateTime.Tests.addSecondsPastInstantRangeRaises	xfail runtime: "Encountered an out-of-range integer value" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/dateTime.dark	Darklang.Stdlib.DateTime.Tests.fromMillisecondsPastInstantRangeRaises	xfail runtime: "Encountered an out-of-range integer value" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/dateTime.dark	Darklang.Stdlib.DateTime.Tests.fromTicksPastInstantRangeRaises	xfail compile: "Unknown function or value 'Stdlib.DateTime.__fromTicks'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/dateTime.dark	Darklang.Stdlib.DateTime.Tests.first	blocked: upstream-dependency diagnostic="Darklang.Stdlib.DateTime.Tests.first: Unknown function or value 'Stdlib.DateTime.__fromTicks'"
+packages/darklang/tests/stdlib/dateTime.dark	Darklang.Stdlib.DateTime.Tests.last	blocked: upstream-dependency diagnostic="Darklang.Stdlib.DateTime.Tests.last: Unknown function or value 'Stdlib.DateTime.__fromTicks'"
+packages/darklang/tests/stdlib/dateTime.dark	Darklang.Stdlib.DateTime.Tests.checkedInRange	xfail compile: "Unknown function or value 'Stdlib.DateTime.checkedAddSeconds'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/dateTime.dark	Darklang.Stdlib.DateTime.Tests.checkedPastTheRange	xfail compile: "Unknown function or value 'Stdlib.DateTime.checkedFromSeconds'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/dateTime.dark	Darklang.Stdlib.DateTime.Tests.daysBetweenAtMidnight	xfail compile: "Unknown function or value 'Stdlib.DateTime.__fromTicks'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/dateTime.dark	Darklang.Stdlib.DateTime.Tests.parseMilliseconds	xfail compile: "Unknown function or value 'p'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/dateTime.dark	Darklang.Stdlib.DateTime.Tests.subtractMs	xfail compile: "Unknown function or value 'Stdlib.DateTime.__fromTicks'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/dateTime.dark	Darklang.Stdlib.DateTime.Tests.civil	blocked: upstream-dependency diagnostic="Darklang.Stdlib.DateTime.Tests.civil: Unknown function or value 'Stdlib.DateTime.__fromTicks'"
+packages/darklang/tests/stdlib/dateTime.dark	Darklang.Stdlib.DateTime.Tests.formatPadsEveryField	xfail compile: "Unknown function or value 'civil'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/dateTime.dark	Darklang.Stdlib.DateTime.Tests.realSleepNotPositive	xfail compile: "Unknown function or value 'Stdlib.Test.onRealClock'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/dateTime.dark	Darklang.Stdlib.DateTime.Tests.fromPartsAtTheEndsOfTheRange	xfail compile: "Unknown function or value 'first'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/dateTime.dark	Darklang.Stdlib.DateTime.Tests.addDays	xfail compile: "Unknown function or value 'Stdlib.DateTime.addDays'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/dateTime.dark	Darklang.Stdlib.DateTime.Tests.addMonths	xfail compile: "Unknown function or value 'Stdlib.DateTime.addMonths'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/dateTime.dark	Darklang.Stdlib.DateTime.Tests.pw	blocked: upstream-dependency diagnostic="Darklang.Stdlib.DateTime.Tests.pw: Unknown function or value 'Stdlib.DateTime.parseWith'"
+packages/darklang/tests/stdlib/dateTime.dark	Darklang.Stdlib.DateTime.Tests.parseWith	xfail compile: "Unknown function or value 'pw'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/dateTime.dark	Darklang.Stdlib.DateTime.Tests.parseWithOffset	xfail compile: "Unknown function or value 'pw'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/dateTime.dark	Darklang.Stdlib.DateTime.Tests.parseWithFraction	xfail compile: "Unknown function or value 'pw'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/dateTime.dark	Darklang.Stdlib.DateTime.Tests.parseWithRoundTripsFormat	xfail compile: "Unknown function or value 'pw'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/dateTime.dark	Darklang.Stdlib.DateTime.Tests.parseWithErrors	xfail compile: "Unknown function or value 'pw'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/dateTime.dark	Darklang.Stdlib.DateTime.Tests.parseWithMismatchMessages	xfail compile: "Unknown function or value 'pw'" class=missing-support reason=upstream-dependency

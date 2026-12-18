@@ -1,0 +1,4 @@
+packages/darklang/tests/stdlib/compression.dark	Darklang.Stdlib.Compression.Tests.fixedCodes	xfail compile: "Unknown function or value 'Stdlib.Compression.zlibDecompress'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/compression.dark	Darklang.Stdlib.Compression.Tests.storedBlock	xfail compile: "Unknown function or value 'Stdlib.Compression.zlibDecompress'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/compression.dark	Darklang.Stdlib.Compression.Tests.dynamicCodes	xfail compile: "Unknown function or value 'Stdlib.Compression.zlibDecompress'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/compression.dark	Darklang.Stdlib.Compression.Tests.errors	xfail compile: "Unknown function or value 'Stdlib.Compression.zlibDecompress'" class=missing-support reason=upstream-dependency

@@ -1,0 +1,4 @@
+packages/darklang/cli/packages/trait.dark	Darklang.Cli.Packages.TraitCommand.execute	blocked: upstream-dependency diagnostic="Unknown type 'Cli.AppState'"
+packages/darklang/cli/packages/trait.dark	Darklang.Cli.Packages.TraitCommand.createTraitInline	blocked: upstream-dependency diagnostic="Unknown type 'Packages.PackageLocation'"
+packages/darklang/cli/packages/trait.dark	Darklang.Cli.Packages.TraitCommand.help	blocked: upstream-dependency diagnostic="Unknown type 'Cli.AppState'"
+packages/darklang/cli/packages/trait.dark	Darklang.Cli.Packages.TraitCommand.complete	blocked: upstream-dependency diagnostic="Unknown type 'Cli.AppState'"

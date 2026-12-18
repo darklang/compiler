@@ -1,0 +1,7 @@
+packages/darklang/tests/cli/commandHelp.dark	Darklang.Cli.Tests.CommandHelp.Help.unmentioned	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.CommandHelp.Help.unmentioned: Unknown function or value 'Cli.initState'"
+packages/darklang/tests/cli/commandHelp.dark	Darklang.Cli.Tests.CommandHelp.helpNamesEveryAcceptedFlag	xfail compile: "Unknown function or value 'Help.unmentioned'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/commandHelp.dark	Darklang.Cli.Tests.CommandHelp.descriptionsFitInEightyColumns	xfail compile: "Unknown function or value 'Cli.Registry.allCommands'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/commandHelp.dark	Darklang.Cli.Tests.CommandHelp.helpAllListsCommandsByGroup	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/commandHelp.dark	Darklang.Cli.Tests.CommandHelp.helpFitsAScreen	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/commandHelp.dark	Darklang.Cli.Tests.CommandHelp.helpGroupSaysWhatEachCommandDoes	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/commandHelp.dark	Darklang.Cli.Tests.CommandHelp.noGroupWordIsACommand	xfail compile: "Unknown function or value 'Cli.Registry.findCommand'" class=missing-support reason=upstream-dependency

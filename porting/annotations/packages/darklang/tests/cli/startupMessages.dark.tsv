@@ -1,0 +1,2 @@
+packages/darklang/tests/cli/startupMessages.dark	Darklang.Cli.Tests.StartupMessages.uncaughtErrorSaysWhatAndWhere	xfail compile: "Unknown function or value 'Startup.uncaughtError'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/startupMessages.dark	Darklang.Cli.Tests.StartupMessages.aMissingHashPointsAtAStaleStore	xfail compile: "Unknown function or value 'PrettyPrinter.RuntimeTypes.callStack'" class=missing-support reason=upstream-dependency

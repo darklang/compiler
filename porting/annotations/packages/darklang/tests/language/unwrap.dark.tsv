@@ -1,0 +1,15 @@
+packages/darklang/tests/language/unwrap.dark	Darklang.Language.Tests.Unwrap.argumentOrder	blocked: upstream-dependency diagnostic="Darklang.Language.Tests.Unwrap.argumentOrder: Operator is unavailable for this type"
+packages/darklang/tests/language/unwrap.dark	Darklang.Language.Tests.Unwrap.skipsLaterArguments	xfail compile: "Unknown function or value 'argumentOrder'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/language/unwrap.dark	Darklang.Language.Tests.Unwrap.EvaluationCounts.counted	blocked: test-counter diagnostic="Darklang.Language.Tests.Unwrap.EvaluationCounts.counted: Unknown function or value 'Stdlib.Test.incrementCounter'"
+packages/darklang/tests/language/unwrap.dark	Darklang.Language.Tests.Unwrap.EvaluationCounts.okRunsBothEffects	xfail compile: "Unknown function or value 'counted'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/language/unwrap.dark	Darklang.Language.Tests.Unwrap.EvaluationCounts.errorSkipsLaterEffect	xfail compile: "Unknown function or value 'counted'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/language/unwrap.dark	Darklang.Language.Tests.Unwrap.wrongKind	blocked: aot-type-error diagnostic="Darklang.Language.Tests.Unwrap.wrongKind: Expected TSum\n(\"Darklang.Stdlib.Option.Option\",\n [TInferenceVar (\"t$constraint_-31039_0\", \"t$constraint_-31039_0\")]), got TSum (\"Darklang.Stdlib.Result.Result\", [TInt; TString])"
+packages/darklang/tests/language/unwrap.dark	Darklang.Language.Tests.Unwrap.wrongKindOkRaises	xfail compile: "Unknown function or value 'wrongKind'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/language/unwrap.dark	Darklang.Language.Tests.Unwrap.wrongKindErrorRaises	xfail compile: "Unknown function or value 'wrongKind'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/language/unwrap.dark	Darklang.Language.Tests.Unwrap.intOperandRaises	xfail compile: "Expected TSum" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/language/unwrap.dark	Darklang.Language.Tests.Unwrap.resultInOptionLambdaRaises	xfail compile: "Expected TSum" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/language/unwrap.dark	Darklang.Language.Tests.Unwrap.okInOptionLambdaRaises	xfail compile: "Expected TSum" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/language/unwrap.dark	Darklang.Language.Tests.Unwrap.optionInResultLambdaRaises	xfail compile: "Expected TSum" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/language/unwrap.dark	Darklang.Language.Tests.Unwrap.resultInIfOptionLambdaRaises	xfail compile: "Expected TSum" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/language/unwrap.dark	Darklang.Language.Tests.Unwrap.optionInMatchResultLambdaRaises	xfail compile: "Expected TSum" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/language/unwrap.dark	Darklang.Language.Tests.Unwrap.errorThroughUnknownReturn	xfail compile: "Expected TSum" class=missing-support reason=compiler-gap

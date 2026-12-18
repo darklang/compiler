@@ -1,0 +1,2 @@
+packages/darklang/cli/accepts.dark	Darklang.Cli.Accepts.everywhere	blocked: compiler-gap diagnostic="Darklang.Cli.Accepts.everywhere: Record update requires a record value"
+packages/darklang/cli/accepts.dark	Darklang.Cli.Accepts.check	blocked: compiler-gap diagnostic="Darklang.Cli.Accepts.check: Field access requires a record value"

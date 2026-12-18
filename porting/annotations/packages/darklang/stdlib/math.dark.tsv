@@ -1,0 +1,6 @@
+packages/darklang/stdlib/math.dark	Darklang.Stdlib.Math.cos	replace: packages/darklang/stdlib/math.dark#Darklang.Stdlib.Math.cos reason=builtin
+packages/darklang/stdlib/math.dark	Darklang.Stdlib.Math.sin	replace: packages/darklang/stdlib/math.dark#Darklang.Stdlib.Math.sin reason=builtin
+packages/darklang/stdlib/math.dark	Darklang.Stdlib.Math.log2	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Math.log2: Unknown function or value 'Float64.scaleByPowerOfTwo'"
+packages/darklang/stdlib/math.dark	Darklang.Stdlib.Math.remainder	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Math.remainder: Unknown function or value 'truncatedRemainder'"
+packages/darklang/stdlib/math.dark	Darklang.Stdlib.Math.truncatedRemainder	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Math.truncatedRemainder: Unknown function or value 'Float64.__significandAndExponent'"
+packages/darklang/stdlib/math.dark	Darklang.Stdlib.Math.copySign	blocked: compiler-gap diagnostic="Darklang.Stdlib.Math.copySign: Expected TUInt64, got TInt64"

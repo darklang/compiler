@@ -1,0 +1,3 @@
+packages/darklang/cli/completionPicker.dark	Darklang.Cli.CompletionPicker.startAtSize	blocked: upstream-dependency diagnostic="Darklang.Cli.CompletionPicker.startAtSize: Unknown function or value 'Stdlib.Cli.Tui.TerminalSession.startAtSize'"
+packages/darklang/cli/completionPicker.dark	Darklang.Cli.CompletionPicker.presentAtSize	blocked: upstream-dependency diagnostic="Darklang.Cli.CompletionPicker.presentAtSize: Unknown function or value 'Stdlib.Cli.Tui.TerminalSession.presentAtSize'"
+packages/darklang/cli/completionPicker.dark	Darklang.Cli.CompletionPicker.stop	blocked: upstream-dependency diagnostic="Darklang.Cli.CompletionPicker.stop: Unknown function or value 'Stdlib.Cli.Tui.TerminalSession.stopInlineWithView'"

@@ -1,0 +1,4 @@
+packages/darklang/tests/cli/grants.dark	Darklang.Cli.Tests.Grants.Grants.aCallIsAGrant	xfail compile: "Unknown function or value 'Cli.Permissions.Command.grantCall'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/grants.dark	Darklang.Cli.Tests.Grants.Grants.ruleTextIsNotAGrant	xfail compile: "Unknown function or value 'Cli.Permissions.Command.grantCall'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/grants.dark	Darklang.Cli.Tests.Grants.Grants.defineNotes	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.Grants.Grants.defineNotes: Unknown function or value 'Instance.said'"
+packages/darklang/tests/cli/grants.dark	Darklang.Cli.Tests.Grants.Grants.aGrantThatNowAllowsMoreIsNamedWhenRefused	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency

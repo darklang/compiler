@@ -1,0 +1,23 @@
+packages/darklang/tests/language/equality.dark	Darklang.Language.Tests.Equality.EEnumInt128	blocked: constructor-identity diagnostic="Constructor identity collision 825: Darklang.Language.Tests.Equality.EEnumInt128.E2, Darklang.Stdlib.Sqlite.Value.Text"
+packages/darklang/tests/language/equality.dark	Darklang.Language.Tests.Equality.EEnum2Int128	blocked: upstream-dependency diagnostic="Darklang.Language.Tests.Equality.EEnum2Int128: Unknown type 'EEnumInt128'"
+packages/darklang/tests/language/equality.dark	Darklang.Language.Tests.Equality.lambdas	xfail compile: "Unbound local variable 'y'" class=aot-rejection reason=aot-name-error
+packages/darklang/tests/language/equality.dark	Darklang.Language.Tests.Equality.enums	xfail compile: "Unknown type 'EEnumInt128'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/language/equality.dark	Darklang.Language.Tests.Equality.enumAliases	xfail compile: "Unknown type 'EEnum2Int128'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/language/equality.dark	Darklang.Language.Tests.Equality.floatEqualsInt64Raises	xfail compile: "Expected TFloat64, got TInt64" class=missing-support reason=compiler-gap
+packages/darklang/tests/language/equality.dark	Darklang.Language.Tests.Equality.floatEqualsSameValueInt64Raises	xfail compile: "Expected TFloat64, got TInt64" class=missing-support reason=compiler-gap
+packages/darklang/tests/language/equality.dark	Darklang.Language.Tests.Equality.uint16EqualsInt16Raises	xfail compile: "Operator is unavailable for this type" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/language/equality.dark	Darklang.Language.Tests.Equality.int8EqualsInt32Raises	xfail compile: "Operator is unavailable for this type" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/language/equality.dark	Darklang.Language.Tests.Equality.int64EqualsInt32Raises	xfail compile: "Operator is unavailable for this type" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/language/equality.dark	Darklang.Language.Tests.Equality.uint16NotEqualsInt16Raises	xfail compile: "Operator is unavailable for this type" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/language/equality.dark	Darklang.Language.Tests.Equality.unitEqualsOptionRaises	xfail compile: "Expected TUnit, got TSum" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/language/equality.dark	Darklang.Language.Tests.Equality.unitEqualsBoolRaises	xfail compile: "Operator is unavailable for this type" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/language/equality.dark	Darklang.Language.Tests.Equality.unitEqualsInt32Raises	xfail compile: "Operator is unavailable for this type" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/language/equality.dark	Darklang.Language.Tests.Equality.unitEqualsFloatRaises	xfail compile: "Operator is unavailable for this type" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/language/equality.dark	Darklang.Language.Tests.Equality.optionEqualsUnitRaises	xfail compile: "Operator is unavailable for this type" class=missing-support reason=compiler-gap
+packages/darklang/tests/language/equality.dark	Darklang.Language.Tests.Equality.optionsOfDifferentTypesRaise	xfail compile: "Expected TInt64, got TString" class=missing-support reason=compiler-gap
+packages/darklang/tests/language/equality.dark	Darklang.Language.Tests.Equality.listsOfDifferentTypesRaise	xfail compile: "Operator is unavailable for this type" class=missing-support reason=compiler-gap
+packages/darklang/tests/language/equality.dark	Darklang.Language.Tests.Equality.tuplesOfDifferentTypesRaise	xfail compile: "Operator is unavailable for this type" class=missing-support reason=compiler-gap
+packages/darklang/tests/language/equality.dark	Darklang.Language.Tests.Equality.unwrapNoneRaises	xfail runtime: "Cannot unwrap None" class=missing-support reason=compiler-gap
+packages/darklang/tests/language/equality.dark	Darklang.Language.Tests.Equality.unwrapErrorRaises	xfail runtime: "Cannot unwrap Error: 5" class=missing-support reason=compiler-gap
+packages/darklang/tests/language/equality.dark	Darklang.Language.Tests.Equality.unwrapNonOptionRaises	xfail compile: "Can only unwrap Options and Results, yet got TBool" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/language/equality.dark	Darklang.Language.Tests.Equality.unwrapWrongArgCountRaises	xfail compile: "Builtin.unwrap expects 1 argument, got 2" class=aot-rejection reason=aot-arity-error

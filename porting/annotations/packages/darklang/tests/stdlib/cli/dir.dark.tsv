@@ -1,0 +1,1 @@
+packages/darklang/tests/stdlib/cli/dir.dark	Darklang.Stdlib.Cli.Dir.Tests.recursiveListingCanBeReadWithSymlinks	xfail runtime: "expected Ok(Ok((3, true))), got Ok(Ok((3, false)))" class=missing-support reason=compiler-gap

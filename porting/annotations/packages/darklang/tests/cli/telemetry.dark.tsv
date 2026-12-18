@@ -1,0 +1,6 @@
+packages/darklang/tests/cli/telemetry.dark	Darklang.Cli.Tests.Telemetry.telemetryLogsToTheRunningCLIsLogDir	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/telemetry.dark	Darklang.Cli.Tests.Telemetry.telemetryLogRotatesPast64MB	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/telemetry.dark	Darklang.Cli.Tests.Telemetry.telemetrySaysWhatSpread	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/telemetry.dark	Darklang.Cli.Tests.Telemetry.noSchedulerRunsTheSame	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/telemetry.dark	Darklang.Cli.Tests.Telemetry.hostAuditLogKeepsDenialsOnly	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/telemetry.dark	Darklang.Cli.Tests.Telemetry.hostAuditLogRotatesPast64MB	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency

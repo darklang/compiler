@@ -1,0 +1,3 @@
+packages/darklang/tests/stdlib/cli/uiStyles.dark	Darklang.Stdlib.Cli.UI.Node.Tests.changeStylesInTheTerminal	xfail compile: "Unknown function or value 'Stdlib.Cli.UI.Node.styleCode'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/cli/uiStyles.dark	Darklang.Stdlib.Cli.UI.Node.Tests.changeStylesOnAPage	xfail compile: "Type arguments require a named function" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/cli/uiStyles.dark	Darklang.Stdlib.Cli.UI.Node.Tests.aPagePrints	xfail compile: "Type arguments require a named function" class=missing-support reason=compiler-gap

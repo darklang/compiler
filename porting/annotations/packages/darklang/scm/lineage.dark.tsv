@@ -1,0 +1,2 @@
+packages/darklang/scm/lineage.dark	Darklang.SCM.Lineage.currentlyBound	blocked: upstream-dependency diagnostic="Darklang.SCM.Lineage.currentlyBound: Unknown function or value 'SCM.PackageOps.liveBindingFor'"
+packages/darklang/scm/lineage.dark	Darklang.SCM.Lineage.recordPrevious	blocked: upstream-dependency diagnostic="Unknown type 'LanguageTools.ProgramTypes.PackageOp'"

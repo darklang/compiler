@@ -1,0 +1,4 @@
+packages/darklang/tests/language/letBindings.dark	Darklang.Language.Tests.LetBindings.shadowing	xfail compile: "Non-exhaustive match expression" class=aot-rejection reason=aot-match-error
+packages/darklang/tests/language/letBindings.dark	Darklang.Language.Tests.LetBindings.wildcardCannotBeRead	xfail compile: "Unknown function or value 'LanguageTools.Parser.Parse.diagnostics'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/language/letBindings.dark	Darklang.Language.Tests.LetBindings.nonTupleDestructuringRaises	xfail compile: "Tuple pattern does not match the value type" class=aot-rejection reason=aot-match-error
+packages/darklang/tests/language/letBindings.dark	Darklang.Language.Tests.LetBindings.wrongTupleArityRaises	xfail compile: "Tuple pattern does not match the value type" class=aot-rejection reason=aot-match-error

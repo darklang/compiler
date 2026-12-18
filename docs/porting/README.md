@@ -13,7 +13,7 @@ cache in `~/.cache/darkc/dark`. After `./build`, `scripts/repin-upstream REVISIO
 re-pins it: it moves the pin, syncs the files, moves and drops annotation rows,
 blocks or xfails what no longer compiles or passes, and lists the items that ran
 before and don't now. Compiler decisions
-live in [`upstream-annotations.tsv`](../../porting/upstream-annotations.tsv), one
+live in [`porting/annotations/`](../../porting/annotations), one file per source,
 line per item: the path below `upstream/`, the item's qualified name and the
 decision, separated by tabs. Rows are ordered by path, then by the item's line;
 `update-ledger.py` puts them in that order and `--check` fails when they aren't. Assertions and top-level expressions are named by

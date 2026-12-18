@@ -1,0 +1,3 @@
+packages/darklang/tests/languageTools/roundTrip/roundTripTypeReferences.dark	Darklang.LanguageTools.Parser.RoundTrip.Tests.typeReferencesAllBuiltIns	xfail compile: "Unknown function or value 'roundTrip'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/languageTools/roundTrip/roundTripTypeReferences.dark	Darklang.LanguageTools.Parser.RoundTrip.Tests.typeReferencesStreamOfGeneric	xfail compile: "Unknown function or value 'roundTrip'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/languageTools/roundTrip/roundTripTypeReferences.dark	Darklang.LanguageTools.Parser.RoundTrip.Tests.typeReferencesGenericAlias	xfail compile: "Unknown function or value 'roundTrip'" class=missing-support reason=upstream-dependency

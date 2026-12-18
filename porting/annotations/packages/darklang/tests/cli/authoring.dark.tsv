@@ -1,0 +1,12 @@
+packages/darklang/tests/cli/authoring.dark	Darklang.Cli.Tests.Authoring.authorIn	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.Authoring.authorIn: Unknown function or value 'Instance.run'"
+packages/darklang/tests/cli/authoring.dark	Darklang.Cli.Tests.Authoring.editIn	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.Authoring.editIn: Unknown function or value 'authorIn'"
+packages/darklang/tests/cli/authoring.dark	Darklang.Cli.Tests.Authoring.newIn	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.Authoring.newIn: Unknown function or value 'authorIn'"
+packages/darklang/tests/cli/authoring.dark	Darklang.Cli.Tests.Authoring.setUp	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.Authoring.setUp: Unknown function or value 'Instance.expectExit'"
+packages/darklang/tests/cli/authoring.dark	Darklang.Cli.Tests.Authoring.refusalsNameTheProblem	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/authoring.dark	Darklang.Cli.Tests.Authoring.refusesAnImplementationOverATraitsName	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/authoring.dark	Darklang.Cli.Tests.Authoring.saysUnchangedOrSaved	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/authoring.dark	Darklang.Cli.Tests.Authoring.storeChangeReloadsTheTree	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/authoring.dark	Darklang.Cli.Tests.Authoring.docCommentDocumentsTheItemItSitsOn	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/authoring.dark	Darklang.Cli.Tests.Authoring.implementationEditLeavesExactlyOne	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/authoring.dark	Darklang.Cli.Tests.Authoring.traitEditKeepsItsImplementations	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/authoring.dark	Darklang.Cli.Tests.Authoring.functionEditCarriesItsCallers	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency

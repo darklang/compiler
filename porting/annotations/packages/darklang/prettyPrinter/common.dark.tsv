@@ -1,0 +1,3 @@
+packages/darklang/prettyPrinter/common.dark	Darklang.PrettyPrinter.reservedNames	blocked: upstream-dependency diagnostic="Darklang.PrettyPrinter.reservedNames: Unknown function or value 'LanguageTools.Parser.keywords'"
+packages/darklang/prettyPrinter/common.dark	Darklang.PrettyPrinter.formatName	blocked: upstream-dependency diagnostic="Darklang.PrettyPrinter.formatName: Unknown function or value 'Dict.containsKey'"
+packages/darklang/prettyPrinter/common.dark	Darklang.PrettyPrinter.processRemainder	blocked: upstream-dependency diagnostic="Unknown type 'LanguageTools.ProgramTypes.PackageFn.PackageFn'"

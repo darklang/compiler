@@ -1,0 +1,2 @@
+packages/darklang/cli/compileApproval.dark	Darklang.Cli.Compile.Approval.saved	blocked: upstream-dependency diagnostic="Darklang.Cli.Compile.Approval.saved: Unknown function or value 'Permissions.Command.packageAccess'"
+packages/darklang/cli/compileApproval.dark	Darklang.Cli.Compile.Approval.decide	blocked: upstream-dependency diagnostic="Darklang.Cli.Compile.Approval.decide: Unknown function or value 'saved'"

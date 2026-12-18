@@ -1,0 +1,12 @@
+packages/darklang/tests/scm/cli/undo.dark	Darklang.SCM.Tests.Cli.callsInRaw	blocked: upstream-dependency diagnostic="Darklang.SCM.Tests.Cli.callsInRaw: Unknown function or value 'says'"
+packages/darklang/tests/scm/cli/undo.dark	Darklang.SCM.Tests.Cli.onMainAndABranch	blocked: upstream-dependency diagnostic="Darklang.SCM.Tests.Cli.onMainAndABranch: Unknown function or value 'switch'"
+packages/darklang/tests/scm/cli/undo.dark	Darklang.SCM.Tests.Cli.undoStepsBackOneCommittedVersionAtATime	xfail compile: "Unknown function or value 'scenario'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/cli/undo.dark	Darklang.SCM.Tests.Cli.undoRestoresReferenceOnlyEdits	xfail compile: "Unknown function or value 'scenario'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/cli/undo.dark	Darklang.SCM.Tests.Cli.undoKeepsRepeatedRevisionsAndEditsAfterUndo	xfail compile: "Unknown function or value 'scenario'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/cli/undo.dark	Darklang.SCM.Tests.Cli.undoOnABranchUsesTheBranchBaseline	xfail compile: "Unknown function or value 'scenario'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/cli/undo.dark	Darklang.SCM.Tests.Cli.undoFollowsBodyAndAliasEditsInOneOrder	xfail compile: "Unknown function or value 'scenario'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/cli/undo.dark	Darklang.SCM.Tests.Cli.undoKeepsDraftRevisionsAcrossAForwardReferenceRefresh	xfail compile: "Unknown function or value 'scenario'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/cli/undo.dark	Darklang.SCM.Tests.Cli.undoFollowsItsRevisionWhenARefreshChangesItsId	xfail compile: "Unknown function or value 'scenario'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/cli/undo.dark	Darklang.SCM.Tests.Cli.undoContinuesAfterCommittingARestoredDraftRevision	xfail compile: "Unknown function or value 'scenario'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/cli/undo.dark	Darklang.SCM.Tests.Cli.aRefreshResolvesTheBodyUndoSelected	xfail compile: "Unknown function or value 'scenario'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/cli/undo.dark	Darklang.SCM.Tests.Cli.undoBackToTheCommittedVersionLeavesNothingChanged	xfail compile: "Unknown function or value 'scenario'" class=missing-support reason=upstream-dependency

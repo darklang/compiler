@@ -1,0 +1,3 @@
+packages/darklang/tests/cli/searchShallow.dark	Darklang.Cli.Tests.SearchShallow.scope	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.SearchShallow.scope: Unknown function or value 'Darklang.Cli.Packages.Search.shallowScope'"
+packages/darklang/tests/cli/searchShallow.dark	Darklang.Cli.Tests.SearchShallow.shallowScopeFollowsTheQuery	xfail compile: "Unknown function or value 'scope'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/searchShallow.dark	Darklang.Cli.Tests.SearchShallow.shallowSearchListsTheNamedModule	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency

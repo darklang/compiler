@@ -1,0 +1,6 @@
+packages/darklang/tests/language/collections.dark	Darklang.Language.Tests.Collections.mixedListRaises	xfail compile: "Expected TInt64, got TBool" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/language/collections.dark	Darklang.Language.Tests.Collections.dictLiteralLastDuplicateWins	xfail compile: "Duplicate dictionary key \"t\"" class=missing-support reason=compiler-gap
+packages/darklang/tests/language/collections.dark	Darklang.Language.Tests.Collections.mixedTupleListRaises	xfail compile: "Darklang.Language.Tests.Collections.<entry>: Expected TString, got TInt64" class=missing-support reason=compiler-gap
+packages/darklang/tests/language/collections.dark	Darklang.Language.Tests.Collections.mixedTypeArgListRaises	xfail compile: "Darklang.Language.Tests.Collections.<entry>: Expected TInt64, got TString" class=missing-support reason=compiler-gap
+packages/darklang/tests/language/collections.dark	Darklang.Language.Tests.Collections.appendOfAMismatchedTupleRaises	xfail compile: "Darklang.Language.Tests.Collections.<entry>: Expected TString, got TInt64" class=missing-support reason=compiler-gap
+packages/darklang/tests/language/collections.dark	Darklang.Language.Tests.Collections.prependOfAMismatchedTupleRaises	xfail compile: "Darklang.Language.Tests.Collections.<entry>: Expected TString, got TInt64" class=missing-support reason=compiler-gap

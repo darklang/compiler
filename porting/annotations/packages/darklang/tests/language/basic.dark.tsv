@@ -1,0 +1,10 @@
+packages/darklang/tests/language/basic.dark	Darklang.Language.Tests.Basic.missingVariableRaises	xfail compile: "Unbound local variable 'myvar'" class=aot-rejection reason=aot-name-error
+packages/darklang/tests/language/basic.dark	Darklang.Language.Tests.Basic.nonUnitStatementRaises	xfail compile: "Expected TUnit, got TInt64" class=missing-support reason=compiler-gap
+packages/darklang/tests/language/basic.dark	Darklang.Language.Tests.Basic.and	xfail compile: "Expected TBool, got TInt64" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/language/basic.dark	Darklang.Language.Tests.Basic.andRejectsNonBooleanRight	xfail compile: "Expected TBool, got TInt64" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/language/basic.dark	Darklang.Language.Tests.Basic.andRaisesLeftOperandErrorFirst	xfail compile: "Operator is unavailable for this type" class=missing-support reason=compiler-gap
+packages/darklang/tests/language/basic.dark	Darklang.Language.Tests.Basic.andRejectsNonBooleanLeft	xfail compile: "Expected TInt64, got TBool" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/language/basic.dark	Darklang.Language.Tests.Basic.or	xfail compile: "Expected TBool, got TInt64" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/language/basic.dark	Darklang.Language.Tests.Basic.orRejectsNonBooleanRight	xfail compile: "Expected TBool, got TInt64" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/language/basic.dark	Darklang.Language.Tests.Basic.orRejectsNonBooleanLeft	xfail compile: "Expected TInt64, got TBool" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/language/basic.dark	Darklang.Language.Tests.Basic.orRaisesLeftOperandErrorFirst	xfail compile: "Operator is unavailable for this type" class=missing-support reason=compiler-gap

@@ -1,0 +1,4 @@
+packages/darklang/languageTools/scriptTests.dark	Darklang.LanguageTools.ScriptTests.belowLet	blocked: upstream-dependency diagnostic="Darklang.LanguageTools.ScriptTests.belowLet: Unknown type 'WrittenTypes.SourceFile.SourceFile'"
+packages/darklang/languageTools/scriptTests.dark	Darklang.LanguageTools.ScriptTests.firstLet	blocked: upstream-dependency diagnostic="Darklang.LanguageTools.ScriptTests.firstLet: Unknown type 'WrittenTypes.Expr'"
+packages/darklang/languageTools/scriptTests.dark	Darklang.LanguageTools.ScriptTests.statementLocals	blocked: upstream-dependency diagnostic="Darklang.LanguageTools.ScriptTests.statementLocals: Unknown type 'WrittenTypes.Expr'"
+packages/darklang/languageTools/scriptTests.dark	Darklang.LanguageTools.ScriptTests.used	blocked: upstream-dependency diagnostic="Darklang.LanguageTools.ScriptTests.used: Unknown type 'WrittenTypes.Expr'"

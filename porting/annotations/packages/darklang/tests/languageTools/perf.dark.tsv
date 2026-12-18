@@ -1,0 +1,4 @@
+packages/darklang/tests/languageTools/perf.dark	Darklang.LanguageTools.Tests.Perf.measureReturnsTheValue	xfail compile: "Unknown function or value 'LanguageTools.Perf.measure'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/languageTools/perf.dark	Darklang.LanguageTools.Tests.Perf.measureCountsItsRuns	xfail compile: "Unknown function or value 'LanguageTools.Perf.measure'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/languageTools/perf.dark	Darklang.LanguageTools.Tests.Perf.measureRunsAtLeastOnce	xfail compile: "Unknown function or value 'LanguageTools.Perf.measure'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/languageTools/perf.dark	Darklang.LanguageTools.Tests.Perf.medianIsTheMiddle	xfail compile: "Unknown function or value 'LanguageTools.Perf.median'" class=missing-support reason=upstream-dependency

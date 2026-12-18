@@ -1,0 +1,7 @@
+packages/darklang/tests/cli/instanceTests.dark	Darklang.Cli.Tests.Instance.Tests.instanceAnswers	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/instanceTests.dark	Darklang.Cli.Tests.Instance.Tests.instancesAreIsolated	xfail compile: "Unknown function or value 'Instance.create'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/instanceTests.dark	Darklang.Cli.Tests.Instance.Tests.disposeRemovesTheStore	xfail compile: "Unknown function or value 'Instance.create'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/instanceTests.dark	Darklang.Cli.Tests.Instance.Tests.workspacePaints	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/instanceTests.dark	Darklang.Cli.Tests.Instance.Tests.aSwitchMovesTheSession	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/instanceTests.dark	Darklang.Cli.Tests.Instance.Tests.aSwitchedSessionPrintsWithTheBranchsImpl	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/instanceTests.dark	Darklang.Cli.Tests.Instance.Tests.interactiveSeesWhetherTheChildIsRunning	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency

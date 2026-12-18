@@ -1,0 +1,13 @@
+packages/darklang/stdlib/alt-json.dark	Darklang.Stdlib.AltJson.format	replace: packages/darklang/stdlib/altJson.dark#Darklang.Stdlib.AltJson.format reason=perf
+packages/darklang/stdlib/alt-json.dark	Darklang.Stdlib.AltJson.formatPretty	blocked: upstream-dependency diagnostic="Darklang.Stdlib.AltJson.formatPretty: Unknown function or value 'Format.pretty'"
+packages/darklang/stdlib/alt-json.dark	Darklang.Stdlib.AltJson.parse	replace: packages/darklang/stdlib/altJson.dark#Darklang.Stdlib.AltJson.parse reason=perf
+packages/darklang/stdlib/alt-json.dark	Darklang.Stdlib.AltJson.Format.pretty	blocked: upstream-dependency diagnostic="Darklang.Stdlib.AltJson.Format.pretty: Unknown function or value 'stringText'"
+packages/darklang/stdlib/alt-json.dark	Darklang.Stdlib.AltJson.Format.stringText	blocked: upstream-dependency diagnostic="Darklang.Stdlib.AltJson.Format.stringText: Unknown function or value 'escapeBytes'"
+packages/darklang/stdlib/alt-json.dark	Darklang.Stdlib.AltJson.Format.escapeBytes	blocked: compiler-gap diagnostic="Darklang.Stdlib.AltJson.Format.escapeBytes: Unknown function or value 'byteEscape'"
+packages/darklang/stdlib/alt-json.dark	Darklang.Stdlib.AltJson.Parse.document	blocked: upstream-dependency diagnostic="Darklang.Stdlib.AltJson.Parse.document: Unknown function or value 'value'"
+packages/darklang/stdlib/alt-json.dark	Darklang.Stdlib.AltJson.Parse.value	blocked: upstream-dependency diagnostic="Darklang.Stdlib.AltJson.Parse.value: Unknown function or value 'items'"
+packages/darklang/stdlib/alt-json.dark	Darklang.Stdlib.AltJson.Parse.number	blocked: upstream-dependency diagnostic="Darklang.Stdlib.AltJson.Parse.number: Unknown constructor 'Darklang.Stdlib.AltJson.Json.Float'"
+packages/darklang/stdlib/alt-json.dark	Darklang.Stdlib.AltJson.Parse.items	blocked: upstream-dependency diagnostic="Darklang.Stdlib.AltJson.Parse.items: Unknown function or value 'value'"
+packages/darklang/stdlib/alt-json.dark	Darklang.Stdlib.AltJson.Parse.fields	blocked: upstream-dependency diagnostic="Darklang.Stdlib.AltJson.Parse.fields: Unknown function or value 'value'"
+packages/darklang/stdlib/alt-json.dark	Darklang.Stdlib.AltJson.toFloat64	blocked: upstream-dependency diagnostic="Darklang.Stdlib.AltJson.toFloat64: Expected TSum (\"Darklang.Stdlib.Option.Option\", [TInt64]), got TSum"
+packages/darklang/stdlib/alt-json.dark	Darklang.Stdlib.AltJson.Helpers.getFloat	blocked: upstream-dependency diagnostic="Darklang.Stdlib.AltJson.Helpers.getFloat: Unknown function or value 'toFloat64'"

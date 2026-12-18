@@ -1,0 +1,15 @@
+packages/darklang/tests/stdlib/bytes.dark	Darklang.Stdlib.Bytes.Tests.readUInt8AndInt8	xfail compile: "Unknown function or value 'Stdlib.Bytes.readInt8'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/bytes.dark	Darklang.Stdlib.Bytes.Tests.read16	xfail compile: "Unknown function or value 'Stdlib.Bytes.readInt16'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/bytes.dark	Darklang.Stdlib.Bytes.Tests.read32	xfail compile: "Unknown function or value 'Stdlib.Bytes.readInt32'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/bytes.dark	Darklang.Stdlib.Bytes.Tests.read64	xfail compile: "Unknown function or value 'Stdlib.Bytes.readInt64'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/bytes.dark	Darklang.Stdlib.Bytes.Tests.readFloats	xfail compile: "Unknown function or value 'Stdlib.Bytes.readFloat64'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/bytes.dark	Darklang.Stdlib.Bytes.Tests.readFloat64KeepsTheBits	xfail compile: "Unknown function or value 'Stdlib.Bytes.readFloat64'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/bytes.dark	Darklang.Stdlib.Bytes.Tests.sortRefusesBytes	xfail runtime: "Canonical sorting is not supported for type Blob" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/bytes.dark	Darklang.Stdlib.Bytes.Tests.sortByRefusesBytesKeys	xfail runtime: "Canonical sorting is not supported for type Blob" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/bytes.dark	Darklang.Stdlib.Bytes.Tests.sortOfValuesHoldingBytesRefusesOnATie	xfail runtime: "Canonical sorting is not supported for type Blob" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/bytes.dark	Darklang.Stdlib.Bytes.Tests.reflectionUsesContents	xfail compile: "Unknown function or value 'LanguageTools.RuntimeTypes.reflect'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/bytes.dark	Darklang.Stdlib.Bytes.Tests.dictionaryKeysUseContents	xfail runtime: "Unsupported dictionary key type" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/bytes.dark	Darklang.Stdlib.Bytes.Tests.duplicateBytesKeysAreOneKey	xfail compile: "Unknown function or value 'Stdlib.Dict.fromEntriesUnique'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/bytes.dark	Darklang.Stdlib.Bytes.Tests.workerCarriesUnsavedBytes	xfail compile: "Unknown function or value 'Stdlib.Test.Process.run'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/bytes.dark	Darklang.Stdlib.Bytes.Tests.sharedSlices	xfail runtime: "Unsupported dictionary key type" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/bytes.dark	Darklang.Stdlib.Bytes.Tests.workerCarriesSharedSlice	xfail compile: "Unknown function or value 'Stdlib.Test.Process.run'" class=missing-support reason=upstream-dependency

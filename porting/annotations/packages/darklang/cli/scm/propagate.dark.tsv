@@ -1,0 +1,2 @@
+packages/darklang/cli/scm/propagate.dark	Darklang.Cli.PropagateCmd.resolve	blocked: upstream-dependency diagnostic="Unknown type 'AppState'"
+packages/darklang/cli/scm/propagate.dark	Darklang.Cli.PropagateCmd.cascadeAndForce	blocked: upstream-dependency diagnostic="Unknown type 'AppState'"

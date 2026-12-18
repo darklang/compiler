@@ -1,0 +1,2 @@
+packages/darklang/tests/cli/workspaceBorderKeys.dark	Darklang.Cli.Tests.WorkspaceBorderKeys.nudged	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.WorkspaceBorderKeys.nudged: Unknown type 'Cli.Workspace.State'"
+packages/darklang/tests/cli/workspaceBorderKeys.dark	Darklang.Cli.Tests.WorkspaceBorderKeys.borderKeys	xfail compile: "Unknown function or value 'Cli.Workspace.switchUx'" class=missing-support reason=upstream-dependency

@@ -1,0 +1,7 @@
+packages/darklang/scm/actions.dark	Darklang.SCM.Actions.commit	blocked: upstream-dependency diagnostic="Darklang.SCM.Actions.commit: Unknown function or value 'Builtin.scmCommit'"
+packages/darklang/scm/actions.dark	Darklang.SCM.Actions.branch	blocked: upstream-dependency diagnostic="Darklang.SCM.Actions.branch: Unknown function or value 'Builtin.scmBranch'"
+packages/darklang/scm/actions.dark	Darklang.SCM.Actions.merge	blocked: upstream-dependency diagnostic="Darklang.SCM.Actions.merge: Unknown function or value 'Builtin.scmMerge'"
+packages/darklang/scm/actions.dark	Darklang.SCM.Actions.discard	blocked: upstream-dependency diagnostic="Darklang.SCM.Actions.discard: Unknown function or value 'Builtin.scmDiscard'"
+packages/darklang/scm/actions.dark	Darklang.SCM.Actions.resolve	blocked: upstream-dependency diagnostic="Darklang.SCM.Actions.resolve: Unknown function or value 'Builtin.scmResolve'"
+packages/darklang/scm/actions.dark	Darklang.SCM.Actions.detect	blocked: upstream-dependency diagnostic="Darklang.SCM.Actions.detect: Unknown function or value 'Builtin.scmDetect'"
+packages/darklang/scm/actions.dark	Darklang.SCM.Actions.beats	blocked: upstream-dependency diagnostic="Darklang.SCM.Actions.beats: Unknown function or value 'Builtin.scmLwwBeats'"

@@ -1,0 +1,4 @@
+packages/darklang/tests/stdlib/crypto.dark	Darklang.Stdlib.Crypto.Tests.hmacMd5Rfc2202	xfail compile: "Unknown function or value 'Stdlib.Crypto.hmac'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/crypto.dark	Darklang.Stdlib.Crypto.Tests.hmacSha384Rfc4231	xfail compile: "Unknown function or value 'Stdlib.Crypto.hmac'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/crypto.dark	Darklang.Stdlib.Crypto.Tests.hmacKeyLengths	xfail compile: "Unknown function or value 'Stdlib.Crypto.hmac'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/crypto.dark	Darklang.Stdlib.Crypto.Tests.constantTimeEquals	xfail compile: "Unknown function or value 'Stdlib.Crypto.constantTimeEquals'" class=missing-support reason=upstream-dependency

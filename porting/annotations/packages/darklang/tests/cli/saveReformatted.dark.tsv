@@ -1,0 +1,3 @@
+packages/darklang/tests/cli/saveReformatted.dark	Darklang.Cli.Tests.SaveReformatted.fnSaveDoesNotReprint	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/saveReformatted.dark	Darklang.Cli.Tests.SaveReformatted.moduleSaveDoesNotReprint	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/saveReformatted.dark	Darklang.Cli.Tests.SaveReformatted.aPatchWithATypeErrorShowsTheDeclarationOnce	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency

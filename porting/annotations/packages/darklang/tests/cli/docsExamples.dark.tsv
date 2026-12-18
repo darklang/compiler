@@ -1,0 +1,5 @@
+packages/darklang/tests/cli/docsExamples.dark	Darklang.Cli.Tests.DocsExamples.pages	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.DocsExamples.pages: Unknown function or value 'Cli.Docs.Command.Topics.allTopics'"
+packages/darklang/tests/cli/docsExamples.dark	Darklang.Cli.Tests.DocsExamples.check	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.DocsExamples.check: Unknown function or value 'LanguageTools.Parser.Parse.parse'"
+packages/darklang/tests/cli/docsExamples.dark	Darklang.Cli.Tests.DocsExamples.failures	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.DocsExamples.failures: Unknown function or value 'check'"
+packages/darklang/tests/cli/docsExamples.dark	Darklang.Cli.Tests.DocsExamples.everyDarkExampleParses	xfail compile: "Unknown function or value 'pages'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/docsExamples.dark	Darklang.Cli.Tests.DocsExamples.theCheckFindsBrokenExamples	xfail compile: "Unknown function or value 'failures'" class=missing-support reason=upstream-dependency

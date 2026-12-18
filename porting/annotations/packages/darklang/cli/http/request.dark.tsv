@@ -1,0 +1,4 @@
+packages/darklang/cli/http/request.dark	Darklang.Cli.Http.Request.saveHint	blocked: upstream-dependency diagnostic="Darklang.Cli.Http.Request.saveHint: Unknown type 'LanguageTools.ProgramTypes.PackageFn.PackageFn'"
+packages/darklang/cli/http/request.dark	Darklang.Cli.Http.Request.execute	blocked: upstream-dependency diagnostic="Darklang.Cli.Http.Request.execute: Unknown type 'AppState'"
+packages/darklang/cli/http/request.dark	Darklang.Cli.Http.Request.help	blocked: upstream-dependency diagnostic="Darklang.Cli.Http.Request.help: Unknown type 'AppState'"
+packages/darklang/cli/http/request.dark	Darklang.Cli.Http.Request.complete	blocked: upstream-dependency diagnostic="Darklang.Cli.Http.Request.complete: Unknown type 'AppState'"

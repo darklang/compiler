@@ -1,0 +1,1 @@
+packages/darklang/languageTools/parser/core.dark	Darklang.LanguageTools.Parser.keywords	blocked: upstream-dependency diagnostic="Darklang.LanguageTools.Parser.keywords: Unknown function or value 'Builtin.parserKeywords'"

@@ -1,0 +1,4 @@
+packages/darklang/tests/stdlib/http.dark	Darklang.Stdlib.Http.Tests.parseQueryString	xfail runtime: "false" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/http.dark	Darklang.Stdlib.Http.Tests.queryParams	xfail runtime: "false" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/http.dark	Darklang.Stdlib.Http.Tests.statusInspect	xfail runtime: "false" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/http.dark	Darklang.Stdlib.Http.Tests.formParams	xfail compile: "Unknown function or value 'Stdlib.Http.Request.formParam'" class=missing-support reason=upstream-dependency

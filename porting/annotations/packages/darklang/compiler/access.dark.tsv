@@ -1,0 +1,1 @@
+packages/darklang/compiler/access.dark	Darklang.Compiler.Access.reasons	blocked: upstream-dependency diagnostic="Darklang.Compiler.Access.reasons: Unknown function or value 'LanguageTools.Permissions.effectReasons'"

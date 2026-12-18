@@ -1,0 +1,2 @@
+packages/darklang/tests/stdlib/result.dark	Darklang.Stdlib.Result.Tests.display	xfail runtime: "false" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/result.dark	Darklang.Stdlib.Result.Tests.mapWithDefault	xfail compile: "Expected TSum" class=aot-rejection reason=aot-type-error

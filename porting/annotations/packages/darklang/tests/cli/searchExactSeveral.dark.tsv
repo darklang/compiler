@@ -1,0 +1,2 @@
+packages/darklang/tests/cli/searchExactSeveral.dark	Darklang.Cli.Tests.SearchExactSeveral.severalExactNamesAreEachLookedUp	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/searchExactSeveral.dark	Darklang.Cli.Tests.SearchExactSeveral.severalDottedNamesAreEachSearched	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency

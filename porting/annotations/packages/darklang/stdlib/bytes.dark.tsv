@@ -1,0 +1,7 @@
+packages/darklang/stdlib/bytes.dark	Darklang.Stdlib.Bytes.__signed	blocked: compiler-gap diagnostic="Darklang.Stdlib.Bytes.__signed: Expected TInt64, got TInt"
+packages/darklang/stdlib/bytes.dark	Darklang.Stdlib.Bytes.readInt8	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Bytes.readInt8: Unknown function or value '__signed'"
+packages/darklang/stdlib/bytes.dark	Darklang.Stdlib.Bytes.readInt16	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Bytes.readInt16: Unknown function or value '__signed'"
+packages/darklang/stdlib/bytes.dark	Darklang.Stdlib.Bytes.readInt32	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Bytes.readInt32: Unknown function or value '__signed'"
+packages/darklang/stdlib/bytes.dark	Darklang.Stdlib.Bytes.readInt64	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Bytes.readInt64: Unknown function or value '__signed'"
+packages/darklang/stdlib/bytes.dark	Darklang.Stdlib.Bytes.__float64OfBits	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Bytes.__float64OfBits: Unknown function or value 'Builtin.bitwiseAnd'"
+packages/darklang/stdlib/bytes.dark	Darklang.Stdlib.Bytes.readFloat64	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Bytes.readFloat64: Unknown function or value '__float64OfBits'"

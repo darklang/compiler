@@ -1,0 +1,5 @@
+packages/darklang/cli/traceWatch.dark	Darklang.Cli.TraceWatch.annotate	blocked: upstream-dependency diagnostic="Darklang.Cli.TraceWatch.annotate: Unknown function or value 'Cli.TraceVerbs.whyEmpty'"
+packages/darklang/cli/traceWatch.dark	Darklang.Cli.TraceWatch.reload	blocked: upstream-dependency diagnostic="Darklang.Cli.TraceWatch.reload: Unknown function or value 'Stdlib.Live.version'"
+packages/darklang/cli/traceWatch.dark	Darklang.Cli.TraceWatch.init	blocked: upstream-dependency diagnostic="Darklang.Cli.TraceWatch.init: Unknown function or value 'SCM.PackageOps.currentBranch'"
+packages/darklang/cli/traceWatch.dark	Darklang.Cli.TraceWatch.update	blocked: upstream-dependency diagnostic="Darklang.Cli.TraceWatch.update: Unknown function or value 'Stdlib.Live.version'"
+packages/darklang/cli/traceWatch.dark	Darklang.Cli.TraceWatch.render	blocked: upstream-dependency diagnostic="Unknown type 'Stdlib.Cli.UI.Node.Node'"

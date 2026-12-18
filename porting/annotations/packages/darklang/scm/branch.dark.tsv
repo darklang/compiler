@@ -1,0 +1,7 @@
+packages/darklang/scm/branch.dark	Darklang.SCM.Branch.mainBranchId	blocked: compiler-contract diagnostic="Already selected from packages/darklang/scm/branch.dark; importing another declaration of Darklang.SCM.Branch.mainBranchId requires an explicit replacement contract"
+packages/darklang/scm/branch.dark	Darklang.SCM.Branch.list	blocked: upstream-dependency diagnostic="Darklang.SCM.Branch.list: Unknown function or value 'SCM.Branches.list'"
+packages/darklang/scm/branch.dark	Darklang.SCM.Branch.get	blocked: upstream-dependency diagnostic="Darklang.SCM.Branch.get: Unknown function or value 'list'"
+packages/darklang/scm/branch.dark	Darklang.SCM.Branch.getByName	blocked: upstream-dependency diagnostic="Darklang.SCM.Branch.getByName: Unknown function or value 'SCM.PackageOps.branchIdForName'"
+packages/darklang/scm/branch.dark	Darklang.SCM.Branch.create	blocked: upstream-dependency diagnostic="Darklang.SCM.Branch.create: Unknown function or value 'SCM.PackageOps.ensureBranch'"
+packages/darklang/scm/branch.dark	Darklang.SCM.Branch.rename	blocked: upstream-dependency diagnostic="Darklang.SCM.Branch.rename: Unknown function or value 'SCM.Actions.branch'"
+packages/darklang/scm/branch.dark	Darklang.SCM.Branch.delete	blocked: upstream-dependency diagnostic="Darklang.SCM.Branch.delete: Unknown function or value 'get'"

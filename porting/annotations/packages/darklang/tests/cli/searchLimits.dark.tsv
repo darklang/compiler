@@ -1,0 +1,2 @@
+packages/darklang/tests/cli/searchLimits.dark	Darklang.Cli.Tests.SearchLimits.batchLimits	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/searchLimits.dark	Darklang.Cli.Tests.SearchLimits.invalidLimits	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency

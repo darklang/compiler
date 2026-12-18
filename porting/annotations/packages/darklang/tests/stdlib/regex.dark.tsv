@@ -1,0 +1,2 @@
+packages/darklang/tests/stdlib/regex.dark	Darklang.Stdlib.Regex.Tests.codepointRangeIsExact	xfail runtime: "Imported test failed" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/regex.dark	Darklang.Stdlib.Regex.Tests.invalidUnicodeMatch	xfail runtime: "false" class=missing-support reason=compiler-gap

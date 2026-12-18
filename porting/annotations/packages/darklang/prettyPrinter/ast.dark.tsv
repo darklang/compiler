@@ -1,0 +1,6 @@
+packages/darklang/prettyPrinter/ast.dark	Darklang.PrettyPrinter.ProgramTypes.Ast.matchPattern	blocked: upstream-dependency diagnostic="Unknown type 'LanguageTools.ProgramTypes.MatchPattern'"
+packages/darklang/prettyPrinter/ast.dark	Darklang.PrettyPrinter.ProgramTypes.Ast.typeArgsSuffix	blocked: upstream-dependency diagnostic="Unknown type 'LanguageTools.ProgramTypes.TypeReference'"
+packages/darklang/prettyPrinter/ast.dark	Darklang.PrettyPrinter.ProgramTypes.Ast.expr	blocked: upstream-dependency diagnostic="Unknown type 'LanguageTools.ProgramTypes.Expr'"
+packages/darklang/prettyPrinter/ast.dark	Darklang.PrettyPrinter.ProgramTypes.Ast.pipeExpr	blocked: upstream-dependency diagnostic="Unknown type 'LanguageTools.ProgramTypes.PipeExpr'"
+packages/darklang/prettyPrinter/ast.dark	Darklang.PrettyPrinter.ProgramTypes.Ast.signature	blocked: upstream-dependency diagnostic="Unknown type 'LanguageTools.ProgramTypes.PackageFn.PackageFn'"
+packages/darklang/prettyPrinter/ast.dark	Darklang.PrettyPrinter.ProgramTypes.Ast.packageFn	blocked: upstream-dependency diagnostic="Unknown type 'LanguageTools.ProgramTypes.PackageFn.PackageFn'"

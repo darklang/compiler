@@ -1,0 +1,2 @@
+packages/darklang/cli/utils/completion.dark	Darklang.Cli.Completion.withIcon	blocked: upstream-dependency diagnostic="Unknown type 'Packages.EntityType'"
+packages/darklang/cli/utils/completion.dark	Darklang.Cli.Completion.commandNamesCompletion	blocked: upstream-dependency diagnostic="Unknown type 'AppState'"

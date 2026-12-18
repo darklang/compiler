@@ -1,0 +1,7 @@
+packages/darklang/tests/language/errorPropagation.dark	Darklang.Language.Tests.ErrorPropagation.Error.map2WrongArgRaises	xfail compile: "got TString" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/language/errorPropagation.dark	Darklang.Language.Tests.ErrorPropagation.earlierErrorFirst	xfail compile: "Unknown function or value 'Stdlib.List.fakeFunction'" class=aot-rejection reason=aot-name-error
+packages/darklang/tests/language/errorPropagation.dark	Darklang.Language.Tests.ErrorPropagation.ErrorPropagation.fieldAccessTarget	xfail compile: "Field access requires a record value" class=missing-support reason=compiler-gap
+packages/darklang/tests/language/errorPropagation.dark	Darklang.Language.Tests.ErrorPropagation.ErrorPropagation.listElementCall	xfail compile: "Expected Darklang.Stdlib.Option.Option, got Int64" class=missing-support reason=compiler-gap
+packages/darklang/tests/language/errorPropagation.dark	Darklang.Language.Tests.ErrorPropagation.ErrorPropagation.recordFirstFieldErrorFirst	xfail compile: "Expected Darklang.Stdlib.Option.Option, got Int64" class=missing-support reason=compiler-gap
+packages/darklang/tests/language/errorPropagation.dark	Darklang.Language.Tests.ErrorPropagation.ErrorPropagation.stringAddOperand	xfail compile: "Expected TString, got TInt64" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/language/errorPropagation.dark	Darklang.Language.Tests.ErrorPropagation.fieldAccessOnRaise	xfail compile: "Field access requires a record value" class=missing-support reason=compiler-gap

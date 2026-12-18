@@ -7,6 +7,8 @@ import subprocess
 import sys
 import tempfile
 
+import annotations_dir
+
 
 def main():
     parser, runner = (Path(arg).resolve() for arg in sys.argv[1:3])
@@ -17,7 +19,7 @@ def main():
     spec.loader.exec_module(ledger)
     paths = ['upstream/' + p for p in ledger.imported_paths(root)]
     ledger.verify_tree(root)
-    annotated = {line.split('\t')[0] for line in (root / 'porting/upstream-annotations.tsv').read_text().splitlines()
+    annotated = {line.split('\t')[0] for line in annotations_dir.read_text(root).splitlines()
                  if line and not line.startswith('#')}
     assert annotated <= set(ledger.imported_paths(root)), sorted(annotated - set(ledger.imported_paths(root)))
     with tempfile.TemporaryDirectory(prefix='imported-inventory-') as temporary:
@@ -27,7 +29,7 @@ def main():
         manifest.write_text(json.dumps(paths))
         subprocess.run([str(parser), str(root), str(manifest),
                         str(root / 'porting/compiler-reasons.json'),
-                        str(root / 'porting/upstream-annotations.tsv'), str(source_report)], check=True, cwd=root)
+                        str(root / annotations_dir.DIR), str(source_report)], check=True, cwd=root)
         subprocess.run([str(runner), str(manifest), str(test_report)], check=True, cwd=root)
         sources = json.loads(source_report.read_text())['sources']
         tests = json.loads(test_report.read_text())

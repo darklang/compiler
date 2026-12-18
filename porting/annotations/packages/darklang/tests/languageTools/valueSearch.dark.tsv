@@ -1,0 +1,1 @@
+packages/darklang/tests/languageTools/valueSearch.dark	Darklang.LanguageTools.PackageManager.Value.Tests.unknownValueTypeFindsNoValues	xfail compile: "code generation: missing function name for identity" class=missing-support reason=compiler-gap

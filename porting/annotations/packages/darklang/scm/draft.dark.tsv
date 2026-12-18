@@ -1,0 +1,5 @@
+packages/darklang/scm/draft.dark	Darklang.SCM.Draft.read	blocked: upstream-dependency diagnostic="Darklang.SCM.Draft.read: Unknown function or value 'SCM.PackageOps.draftBindings'"
+packages/darklang/scm/draft.dark	Darklang.SCM.Draft.counts	blocked: upstream-dependency diagnostic="Darklang.SCM.Draft.counts: Unknown function or value 'SCM.PackageOps.draftBindings'"
+packages/darklang/scm/draft.dark	Darklang.SCM.Draft.discardAll	blocked: upstream-dependency diagnostic="Darklang.SCM.Draft.discardAll: Unknown function or value 'SCM.PackageOps.discardOn'"
+packages/darklang/scm/draft.dark	Darklang.SCM.Draft.discardName	blocked: compiler-gap diagnostic="Darklang.SCM.Draft.discardName: Field access requires a record value"
+packages/darklang/scm/draft.dark	Darklang.SCM.Draft.collapse	blocked: upstream-dependency diagnostic="Darklang.SCM.Draft.collapse: Unknown function or value 'SCM.PackageOps.discardOn'"

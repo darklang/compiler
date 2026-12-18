@@ -1,0 +1,6 @@
+packages/darklang/tests/cli/commandGroups.dark	Darklang.Cli.Tests.CommandGroups.Groups.registered	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.CommandGroups.Groups.registered: Unknown function or value 'Darklang.Cli.Registry.allCommands'"
+packages/darklang/tests/cli/commandGroups.dark	Darklang.Cli.Tests.CommandGroups.Groups.ungrouped	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.CommandGroups.Groups.ungrouped: Unknown function or value 'registered'"
+packages/darklang/tests/cli/commandGroups.dark	Darklang.Cli.Tests.CommandGroups.Groups.phantom	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.CommandGroups.Groups.phantom: Unknown function or value 'registered'"
+packages/darklang/tests/cli/commandGroups.dark	Darklang.Cli.Tests.CommandGroups.theRegistryWasActuallyRead	xfail compile: "Unknown function or value 'Groups.registered'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/commandGroups.dark	Darklang.Cli.Tests.CommandGroups.everyRegisteredCommandIsInAGroup	xfail compile: "Unknown function or value 'Groups.ungrouped'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/commandGroups.dark	Darklang.Cli.Tests.CommandGroups.everyGroupedNameIsRegistered	xfail compile: "Unknown function or value 'Groups.phantom'" class=missing-support reason=upstream-dependency

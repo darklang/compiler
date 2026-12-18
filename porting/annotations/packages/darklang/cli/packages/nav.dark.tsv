@@ -1,0 +1,4 @@
+packages/darklang/cli/packages/nav.dark	Darklang.Cli.Packages.Nav.navTo	blocked: upstream-dependency diagnostic="Unknown type 'AppState'"
+packages/darklang/cli/packages/nav.dark	Darklang.Cli.Packages.Nav.execute	blocked: upstream-dependency diagnostic="Unknown type 'AppState'"
+packages/darklang/cli/packages/nav.dark	Darklang.Cli.Packages.Nav.complete	blocked: upstream-dependency diagnostic="Unknown type 'AppState'"
+packages/darklang/cli/packages/nav.dark	Darklang.Cli.Packages.Nav.help	blocked: upstream-dependency diagnostic="Unknown type 'AppState'"

@@ -1,0 +1,2 @@
+packages/darklang/tests/prettyPrinter/permissionDenied.dark	Darklang.PrettyPrinter.Tests.PermissionDenied.say	blocked: upstream-dependency diagnostic="Darklang.PrettyPrinter.Tests.PermissionDenied.say: Unknown function or value 'PrettyPrinter.RuntimeTypes.RuntimeError.toString'"
+packages/darklang/tests/prettyPrinter/permissionDenied.dark	Darklang.PrettyPrinter.Tests.PermissionDenied.denials	xfail compile: "Unknown function or value 'say'" class=missing-support reason=upstream-dependency

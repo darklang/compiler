@@ -1,0 +1,7 @@
+packages/darklang/cli/packages/tree.dark	Darklang.Cli.Packages.Tree.execute	blocked: upstream-dependency diagnostic="Unknown type 'AppState'"
+packages/darklang/cli/packages/tree.dark	Darklang.Cli.Packages.Tree.Entry	blocked: upstream-dependency diagnostic="Darklang.Cli.Packages.Tree.Entry: Unknown type 'EntityType'"
+packages/darklang/cli/packages/tree.dark	Darklang.Cli.Packages.Tree.walk	blocked: upstream-dependency diagnostic="Darklang.Cli.Packages.Tree.walk: Unknown type 'PackageLocation'"
+packages/darklang/cli/packages/tree.dark	Darklang.Cli.Packages.Tree.prettyLine	blocked: upstream-dependency diagnostic="Darklang.Cli.Packages.Tree.prettyLine: Unknown function or value 'Display.getIcon'"
+packages/darklang/cli/packages/tree.dark	Darklang.Cli.Packages.Tree.item	blocked: upstream-dependency diagnostic="Darklang.Cli.Packages.Tree.item: Unknown function or value 'Display.kindWord'"
+packages/darklang/cli/packages/tree.dark	Darklang.Cli.Packages.Tree.complete	blocked: upstream-dependency diagnostic="Unknown type 'AppState'"
+packages/darklang/cli/packages/tree.dark	Darklang.Cli.Packages.Tree.help	blocked: upstream-dependency diagnostic="Unknown type 'AppState'"

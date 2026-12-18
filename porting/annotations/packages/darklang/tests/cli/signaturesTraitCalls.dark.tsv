@@ -1,0 +1,5 @@
+packages/darklang/tests/cli/signaturesTraitCalls.dark	Darklang.Cli.Tests.SignaturesTraitCalls.int64ImplItems	blocked: upstream-dependency diagnostic="Unknown type 'LanguageTools.ProgramTypes.TraitImpl.TraitImpl'"
+packages/darklang/tests/cli/signaturesTraitCalls.dark	Darklang.Cli.Tests.SignaturesTraitCalls.ctx	blocked: upstream-dependency diagnostic="ctx: Unknown type 'PrettyPrinter.ProgramTypes.Context'"
+packages/darklang/tests/cli/signaturesTraitCalls.dark	Darklang.Cli.Tests.SignaturesTraitCalls.calls	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.SignaturesTraitCalls.calls: Unknown function or value 'int64ImplItems'"
+packages/darklang/tests/cli/signaturesTraitCalls.dark	Darklang.Cli.Tests.SignaturesTraitCalls.callsAreWrittenAsPeopleWriteThem	xfail compile: "Unknown function or value 'calls'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/signaturesTraitCalls.dark	Darklang.Cli.Tests.SignaturesTraitCalls.implLinesNameTheTrait	xfail compile: "Unknown function or value 'Cli.Packages.Signatures.implLines'" class=missing-support reason=upstream-dependency

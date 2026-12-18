@@ -1,0 +1,9 @@
+packages/darklang/tests/scm/cli/discard.dark	Darklang.SCM.Tests.Cli.discardThrowsAwayTheWholeDraft	xfail compile: "Unknown function or value 'scenario'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/cli/discard.dark	Darklang.SCM.Tests.Cli.discardOnABranchLeavesMainsDraftAlone	xfail compile: "Unknown function or value 'scenario'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/cli/discard.dark	Darklang.SCM.Tests.Cli.discardingAnUndoRestoresItsCaller	xfail compile: "Unknown function or value 'scenario'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/cli/discard.dark	Darklang.SCM.Tests.Cli.discardPreservesCallerEditsAndUpdatesTransitiveCallers	xfail compile: "Unknown function or value 'scenario'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/cli/discard.dark	Darklang.SCM.Tests.Cli.discardOnABranchThenArchiveLeavesMainUntouched	xfail compile: "Unknown function or value 'scenario'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/cli/discard.dark	Darklang.SCM.Tests.Cli.discardAfterAnUndoAndARenameGoesBackToTheCommittedVersion	xfail compile: "Unknown function or value 'scenario'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/cli/discard.dark	Darklang.SCM.Tests.Cli.discardWithoutAYesKeepsTheDraft	xfail compile: "Unknown function or value 'scenario'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/cli/discard.dark	Darklang.SCM.Tests.Cli.discardingANewItemTakesItsContentToo	xfail compile: "Unknown function or value 'scenario'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/cli/discard.dark	Darklang.SCM.Tests.Cli.discardOfAModuleDropsItsDraftItems	xfail compile: "Unknown function or value 'scenario'" class=missing-support reason=upstream-dependency

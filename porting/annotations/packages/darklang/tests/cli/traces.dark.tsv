@@ -1,0 +1,63 @@
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.step	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.Traces.step: Unknown function or value 'Instance.ran'"
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.recording	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.Traces.recording: Unknown function or value 'step'"
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.withTraces	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.Traces.withTraces: Unknown function or value 'Instance.withInstance'"
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.withTracesInOwnFile	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.Traces.withTracesInOwnFile: Unknown function or value 'recording'"
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.listed	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.Traces.listed: Unknown function or value 'Instance.run'"
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.latestId	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.Traces.latestId: Unknown function or value 'listed'"
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.ranTrace	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.Traces.ranTrace: Unknown function or value 'step'"
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.helpListsTheVerbs	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.aTraceSaysWhichBranchItRanOn	xfail compile: "Unknown function or value 'withTraces'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.aReplayElsewhereSaysBothBranches	xfail compile: "Unknown function or value 'withTraces'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.tailShowsTheLastEval	xfail compile: "Unknown function or value 'withTraces'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.deleteAllEmptiesTheList	xfail compile: "Unknown function or value 'withTraces'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.statsCountsRuns	xfail compile: "Unknown function or value 'withTraces'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.statsHidesTheRouteHintForEvalOnly	xfail compile: "Unknown function or value 'withTraces'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.findSearchesContentAndAnswers	xfail compile: "Unknown function or value 'withTraces'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.findTakesWildcardsLiterally	xfail compile: "Unknown function or value 'withTraces'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.deleteOneKeepsTheOthers	xfail compile: "Unknown function or value 'withTraces'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.pruneKeepsTheNewest	xfail compile: "Unknown function or value 'withTraces'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.pruneIsIdempotent	xfail compile: "Unknown function or value 'withTraces'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.deleteSaysOneOrMany	xfail compile: "Unknown function or value 'withTraces'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.deleteGivesFreedSpaceBack	xfail compile: "Unknown function or value 'withTracesInOwnFile'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.aTraceStopsAtTheByteCap	xfail compile: "Unknown function or value 'withTracesInOwnFile'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.aTraceUnderTheByteCapIsWhole	xfail compile: "Unknown function or value 'withTraces'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.aTraceStopsAtTheEventCap	xfail compile: "Unknown function or value 'withTraces'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.evalOnAReadOnlyStoreAnswersAndRecordsNothing	xfail compile: "Unknown function or value 'withTracesInOwnFile'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.pinRoundTrips	xfail compile: "Unknown function or value 'withTraces'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.rerunEvaluatesTheRecordedInputAgain	xfail compile: "Unknown function or value 'withTraces'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.argumentOrderDoesNotMatter	xfail compile: "Unknown function or value 'withTraces'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.routeFilterIgnoresCase	xfail compile: "Unknown function or value 'withTraces'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.negativeCountsAreRefused	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.emptyPatternsAreRefused	xfail compile: "Unknown function or value 'withTraces'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.unknownSubcommandsAreNamed	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.flagsWhereAnIdGoesAreRefused	xfail compile: "Unknown function or value 'withTraces'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.inspectRefusesOldAndNegativeOptions	xfail compile: "Unknown function or value 'withTraces'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.recordingIsOneKeyWithTwoDoors	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.anEmptyAnswerSaysWhyItIsEmpty	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.anImpureBuiltinWithoutEffectsIsLogged	xfail compile: "Unknown function or value 'withTraces'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.theShortNameFormWorks	xfail compile: "Unknown function or value 'withTraces'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.inspectCallsAndShowAnswerInJson	xfail compile: "Unknown function or value 'withTraces'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.aReplayTellsDriftFromARaise	xfail compile: "Unknown function or value 'withTraces'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.showDoesNotPerformAWrite	xfail compile: "Unknown function or value 'withTraces'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.showDoesNotPerformAWriteInsideMap	xfail compile: "Unknown function or value 'withTraces'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.exitCodesSayWhetherItWorked	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.aKilledRunShowsAsLost	xfail compile: "Unknown function or value 'withTraces'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.findListsARunStillGoing	xfail compile: "Unknown function or value 'withTraces'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.aSlowRunAtATerminalSaysHowToFollowIt	xfail compile: "Unknown function or value 'withTraces'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.theSlowRunNoticeStaysOutOfATerminalUI	xfail compile: "Unknown function or value 'withTraces'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.anUnrecordedRunSaysNothingAboutTraces	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.aRefusedRunSaysNothingAboutTraces	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.aFailedRunSaysHowToRecordOnce	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.aLongRunCanBeReadWhileItGoes	xfail compile: "Unknown function or value 'withTraces'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.showOfARunStillPollingStopsAtItsLog	xfail compile: "Unknown function or value 'withTraces'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.followAFinishedTracePrintsItWhole	xfail compile: "Unknown function or value 'withTraces'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.tracingLogAddsAFieldToTheTrace	xfail compile: "Unknown function or value 'withTraces'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.listPlainLeadsWithTheWholeId	xfail compile: "Unknown function or value 'withTraces'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.listPlainRowsHaveEveryColumn	xfail compile: "Unknown function or value 'withTraces'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.filteredListsPlainLeadWithTheWholeId	xfail compile: "Unknown function or value 'withTraces'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.showOfAFailedRunFollowsThePath	xfail compile: "Unknown function or value 'withTraces'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.testFromTraceWritesAPassingTest	xfail compile: "Unknown function or value 'withTraces'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.testFromTraceOfARequest	xfail compile: "Unknown function or value 'withTraces'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.testFromTraceNeedsAName	xfail compile: "Unknown function or value 'withTraces'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.testFromTraceReadsAnIdFromAPipe	xfail compile: "Unknown function or value 'withTraces'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/traces.dark	Darklang.Cli.Tests.Traces.testFromTraceRefusesARunWithEffects	xfail compile: "Unknown function or value 'withTraces'" class=missing-support reason=upstream-dependency

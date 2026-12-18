@@ -1,0 +1,2 @@
+packages/darklang/cli/docs/pages/reference/syntax.dark	Darklang.Cli.Docs.Pages.Reference.Syntax.keywordLines	blocked: upstream-dependency diagnostic="Darklang.Cli.Docs.Pages.Reference.Syntax.keywordLines: Unknown function or value 'LanguageTools.Parser.keywords'"
+packages/darklang/cli/docs/pages/reference/syntax.dark	Darklang.Cli.Docs.Pages.Reference.Syntax.page	blocked: upstream-dependency diagnostic="Darklang.SCM.Branch.mainBranchName: Darklang.Cli.Docs.Pages.Reference.Syntax.page: Unknown function or value 'keywordLines'"

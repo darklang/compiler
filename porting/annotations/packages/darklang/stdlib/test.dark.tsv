@@ -1,0 +1,7 @@
+packages/darklang/stdlib/test.dark	Darklang.Stdlib.Test.counter	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Test.counter: Unknown function or value 'Builtin.testCounter'"
+packages/darklang/stdlib/test.dark	Darklang.Stdlib.Test.incrementCounter	blocked: test-counter diagnostic="Darklang.Stdlib.Test.incrementCounter: Unknown function or value 'Builtin.testIncrementCounter'"
+packages/darklang/stdlib/test.dark	Darklang.Stdlib.Test.counterValue	blocked: test-counter diagnostic="Darklang.Stdlib.Test.counterValue: Unknown function or value 'Builtin.testCounterValue'"
+packages/darklang/stdlib/test.dark	Darklang.Stdlib.Test.onRealClock	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Test.onRealClock: Unknown function or value 'Builtin.testOnRealClock'"
+packages/darklang/stdlib/test.dark	Darklang.Stdlib.Test.equal	replace: packages/darklang/stdlib/test.dark#Darklang.Stdlib.Test.equal reason=test-diagnostics
+packages/darklang/stdlib/test.dark	Darklang.Stdlib.Test.notEqual	replace: packages/darklang/stdlib/test.dark#Darklang.Stdlib.Test.notEqual reason=test-diagnostics
+packages/darklang/stdlib/test.dark	Darklang.Stdlib.Test.table	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Test.table: Unknown function or value 'LanguageTools.Live.apply'"

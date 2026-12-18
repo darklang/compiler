@@ -1,0 +1,5 @@
+packages/darklang/stdlib/hostAwait.dark	Darklang.Stdlib.Host.Event	blocked: upstream-dependency diagnostic="Unknown type 'LanguageTools.Live.Change'"
+packages/darklang/stdlib/hostAwait.dark	Darklang.Stdlib.Host.Awaited	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Host.Awaited: Unknown type 'Event'"
+packages/darklang/stdlib/hostAwait.dark	Darklang.Stdlib.Host.begin	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Host.begin: Unknown function or value 'currentWatch'"
+packages/darklang/stdlib/hostAwait.dark	Darklang.Stdlib.Host.await	blocked: upstream-dependency diagnostic="Unknown type 'Event'"
+packages/darklang/stdlib/hostAwait.dark	Darklang.Stdlib.Host.wait	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Host.wait: Unknown type 'Event'"

@@ -1,0 +1,4 @@
+packages/darklang/tests/cli/testSelection.dark	Darklang.Cli.Tests.TestSelection.everyPath	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.TestSelection.everyPath: Unknown function or value 'Cli.Packages.Test.liveTests'"
+packages/darklang/tests/cli/testSelection.dark	Darklang.Cli.Tests.TestSelection.selectedPaths	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.TestSelection.selectedPaths: Unknown function or value 'Cli.Packages.Test.selectedTests'"
+packages/darklang/tests/cli/testSelection.dark	Darklang.Cli.Tests.TestSelection.runSelectsWhatFilteringEveryTestWould	xfail compile: "Unknown function or value 'everyPath'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/testSelection.dark	Darklang.Cli.Tests.TestSelection.countFindsWhatFilteringEveryTestWould	xfail compile: "Unknown function or value 'everyPath'" class=missing-support reason=upstream-dependency

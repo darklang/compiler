@@ -1,0 +1,7 @@
+packages/darklang/cli/workspace/types.dark	Darklang.Cli.Workspace.onBranch	blocked: upstream-dependency diagnostic="Darklang.Cli.Workspace.onBranch: Unknown function or value 'SCM.PackageOps.selectBranch'"
+packages/darklang/cli/workspace/types.dark	Darklang.Cli.Workspace.ReplState	blocked: upstream-dependency diagnostic="Darklang.Cli.Workspace.ReplState: Unknown type 'ExecutionError.ExecutionError'"
+packages/darklang/cli/workspace/types.dark	Darklang.Cli.Workspace.emptyRepl	blocked: upstream-dependency diagnostic="Darklang.Cli.Workspace.emptyRepl: Unknown type 'ExecutionError.ExecutionError'"
+packages/darklang/cli/workspace/types.dark	Darklang.Cli.Workspace.State	blocked: upstream-dependency diagnostic="Darklang.Cli.Workspace.State: Unknown type 'ReplState'"
+packages/darklang/cli/workspace/types.dark	Darklang.Cli.Workspace.Step	blocked: upstream-dependency diagnostic="Darklang.Cli.Workspace.Step: Unknown type 'State'"
+packages/darklang/cli/workspace/types.dark	Darklang.Cli.Workspace.captureOutputAnd	blocked: upstream-dependency diagnostic="Darklang.Cli.Workspace.captureOutputAnd: Unknown function or value 'Output.capture'"
+packages/darklang/cli/workspace/types.dark	Darklang.Cli.Workspace.classicState	blocked: upstream-dependency diagnostic="Darklang.Cli.Workspace.classicState: Unknown type 'AppState'"

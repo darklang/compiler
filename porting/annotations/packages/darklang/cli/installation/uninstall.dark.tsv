@@ -1,0 +1,4 @@
+packages/darklang/cli/installation/uninstall.dark	Darklang.Cli.Installation.Uninstall.runUninstall	blocked: upstream-dependency diagnostic="Darklang.Cli.Installation.Uninstall.runUninstall: Unknown function or value 'Stdlib.Cli.Unix.getHomeDirectory'"
+packages/darklang/cli/installation/uninstall.dark	Darklang.Cli.Installation.Uninstall.execute	blocked: upstream-dependency diagnostic="Unknown type 'AppState'"
+packages/darklang/cli/installation/uninstall.dark	Darklang.Cli.Installation.Uninstall.complete	blocked: upstream-dependency diagnostic="Unknown type 'AppState'"
+packages/darklang/cli/installation/uninstall.dark	Darklang.Cli.Installation.Uninstall.help	blocked: upstream-dependency diagnostic="Unknown type 'AppState'"

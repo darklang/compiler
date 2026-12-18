@@ -1,0 +1,6 @@
+packages/darklang/cli/packages/impl.dark	Darklang.Cli.Packages.ImplCommand.traitTakesTheName	blocked: upstream-dependency diagnostic="Darklang.Cli.Packages.ImplCommand.traitTakesTheName: Unknown function or value 'LanguageTools.PackageManager.Trait.find'"
+packages/darklang/cli/packages/impl.dark	Darklang.Cli.Packages.ImplCommand.execute	blocked: upstream-dependency diagnostic="Unknown type 'Cli.AppState'"
+packages/darklang/cli/packages/impl.dark	Darklang.Cli.Packages.ImplCommand.createImplInline	blocked: upstream-dependency diagnostic="Unknown type 'Packages.PackageLocation'"
+packages/darklang/cli/packages/impl.dark	Darklang.Cli.Packages.ImplCommand.saveImpl	blocked: upstream-dependency diagnostic="Darklang.Cli.Packages.ImplCommand.saveImpl: Unknown type 'AppState'"
+packages/darklang/cli/packages/impl.dark	Darklang.Cli.Packages.ImplCommand.help	blocked: upstream-dependency diagnostic="Unknown type 'Cli.AppState'"
+packages/darklang/cli/packages/impl.dark	Darklang.Cli.Packages.ImplCommand.complete	blocked: upstream-dependency diagnostic="Unknown type 'Cli.AppState'"

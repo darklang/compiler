@@ -1,0 +1,2 @@
+packages/darklang/tests/compiler/parity.dark	Darklang.Compiler.Parity.Tests.cases	blocked: upstream-dependency diagnostic="Darklang.Compiler.Parity.Tests.cases: Unknown function or value 'Cli.Packages.Test.testItemsUnder'"
+packages/darklang/tests/compiler/parity.dark	Darklang.Compiler.Parity.Tests.main	blocked: upstream-dependency diagnostic="Darklang.Compiler.Parity.Tests.main: Unknown function or value 'cases'"

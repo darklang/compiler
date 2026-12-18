@@ -1,0 +1,5 @@
+packages/darklang/tests/stdlib/ints/int128.dark	Darklang.Stdlib.Int128.Tests.add	xfail compile: "Expected TInt64, got TInt128" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/ints/int128.dark	Darklang.Stdlib.Int128.Tests.toFloat64	xfail runtime: "Imported test failed" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/ints/int128.dark	Darklang.Stdlib.Int128.Tests.moduloRejectsZero	error-message runtime: "Cannot take the remainder of a division by 0" reason=diagnostic-difference
+packages/darklang/tests/stdlib/ints/int128.dark	Darklang.Stdlib.Int128.Tests.shiftCountWraps	xfail compile: "Expected TInt64, got TInt128" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/ints/int128.dark	Darklang.Stdlib.Int128.Tests.checkedPower	xfail compile: "Unknown function or value 'Stdlib.Int128.checkedPower'" class=missing-support reason=upstream-dependency

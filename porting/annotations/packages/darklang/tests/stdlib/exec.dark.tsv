@@ -1,0 +1,7 @@
+packages/darklang/tests/stdlib/exec.dark	Darklang.Stdlib.Exec.Tests.selectAfterManyOthersFinish	xfail compile: "Unknown function or value 'Stdlib.Exec.spawn'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/exec.dark	Darklang.Stdlib.Exec.Tests.awaitTakesTheAnswer	xfail compile: "Unknown function or value 'Stdlib.Exec.spawn'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/exec.dark	Darklang.Stdlib.Exec.Tests.stopARunningProcess	xfail compile: "Unknown function or value 'Stdlib.Exec.spawn'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/exec.dark	Darklang.Stdlib.Exec.Tests.stopAnUnknownHandle	xfail compile: "Unknown function or value 'Stdlib.Exec.stop'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/exec.dark	Darklang.Stdlib.Exec.Tests.parallelMap	xfail compile: "Unknown function or value 'Stdlib.Exec.parallelMap'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/exec.dark	Darklang.Stdlib.Exec.Tests.parallelMapOutlivesProcessTable	xfail compile: "Unknown function or value 'Stdlib.Exec.parallelMap'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/exec.dark	Darklang.Stdlib.Exec.Tests.parallelMapRunsConcurrently	xfail compile: "Unknown function or value 'Stdlib.Test.onRealClock'" class=missing-support reason=upstream-dependency

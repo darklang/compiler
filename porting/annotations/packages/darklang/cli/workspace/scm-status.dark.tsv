@@ -1,0 +1,2 @@
+packages/darklang/cli/workspace/scm-status.dark	Darklang.Cli.Workspace.readScmStatus	blocked: upstream-dependency diagnostic="Darklang.Cli.Workspace.readScmStatus: Unknown function or value 'SCM.Draft.read'"
+packages/darklang/cli/workspace/scm-status.dark	Darklang.Cli.Workspace.scmStatusFrom	blocked: upstream-dependency diagnostic="Darklang.Cli.Workspace.scmStatusFrom: Unknown function or value 'SCM.PackageOps.commitsOnBranch'"

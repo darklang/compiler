@@ -1,0 +1,5 @@
+packages/darklang/cli/scm/scmjson.dark	Darklang.Cli.ScmJson.changeKind	blocked: upstream-dependency diagnostic="Darklang.Cli.ScmJson.changeKind: Unknown function or value 'LanguageTools.PackageManager.Function.get'"
+packages/darklang/cli/scm/scmjson.dark	Darklang.Cli.ScmJson.changedItem	blocked: upstream-dependency diagnostic="Darklang.Cli.ScmJson.changedItem: Unknown function or value 'changeKind'"
+packages/darklang/cli/scm/scmjson.dark	Darklang.Cli.ScmJson.changedItems	blocked: upstream-dependency diagnostic="Darklang.Cli.ScmJson.changedItems: Unknown function or value 'SCM.PackageOps.committedBindingsOn'"
+packages/darklang/cli/scm/scmjson.dark	Darklang.Cli.ScmJson.commitJson	blocked: upstream-dependency diagnostic="Darklang.Cli.ScmJson.commitJson: Type arguments require a named function"
+packages/darklang/cli/scm/scmjson.dark	Darklang.Cli.ScmJson.conflictActionJson	blocked: upstream-dependency diagnostic="Darklang.Cli.ScmJson.conflictActionJson: Type arguments require a named function"

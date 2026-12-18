@@ -1,0 +1,3 @@
+packages/darklang/cli/packages/revert.dark	Darklang.Cli.Packages.Revert.execute	blocked: upstream-dependency diagnostic="Darklang.Cli.Packages.Revert.execute: Unknown type 'AppState'"
+packages/darklang/cli/packages/revert.dark	Darklang.Cli.Packages.Revert.help	blocked: upstream-dependency diagnostic="Darklang.Cli.Packages.Revert.help: Unknown type 'AppState'"
+packages/darklang/cli/packages/revert.dark	Darklang.Cli.Packages.Revert.complete	blocked: upstream-dependency diagnostic="Darklang.Cli.Packages.Revert.complete: Unknown type 'AppState'"

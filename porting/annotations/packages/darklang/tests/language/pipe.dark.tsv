@@ -1,0 +1,2 @@
+packages/darklang/tests/language/pipe.dark	Darklang.Language.Tests.Pipe.pipeIntoTwoParameterLambdaRaises	blocked: compiler-gap diagnostic="Expected compilation error but compilation succeeded"
+packages/darklang/tests/language/pipe.dark	Darklang.Language.Tests.Pipe.nonFunctionStageRaises	xfail compile: "Expression is not callable" class=missing-support reason=compiler-gap

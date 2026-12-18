@@ -1,0 +1,2 @@
+packages/darklang/tests/stdlib/ints/uint8.dark	Darklang.Stdlib.UInt8.Tests.moduloRejectsZero	error-message runtime: "Cannot take the remainder of a division by 0" reason=diagnostic-difference
+packages/darklang/tests/stdlib/ints/uint8.dark	Darklang.Stdlib.UInt8.Tests.builtinModuloRejectsZero	xfail compile: "Unknown function or value 'Builtin.modulo'" class=missing-support reason=upstream-dependency

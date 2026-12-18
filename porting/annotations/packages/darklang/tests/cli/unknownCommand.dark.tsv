@@ -1,0 +1,7 @@
+packages/darklang/tests/cli/unknownCommand.dark	Darklang.Cli.Tests.UnknownCommand.refusal	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.UnknownCommand.refusal: Unknown function or value 'Cli.Accepts.check'"
+packages/darklang/tests/cli/unknownCommand.dark	Darklang.Cli.Tests.UnknownCommand.allowElsewhereSaysHowToGrant	xfail compile: "Unknown function or value 'refusal'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/unknownCommand.dark	Darklang.Cli.Tests.UnknownCommand.commandNamesAreUnique	xfail compile: "Unknown function or value 'Cli.Registry.allCommands'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/unknownCommand.dark	Darklang.Cli.Tests.UnknownCommand.findCommandSuggestsOnAMiss	xfail compile: "Unknown function or value 'Cli.Registry.allCommands'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/unknownCommand.dark	Darklang.Cli.Tests.UnknownCommand.unknownFlagSuggestsOne	xfail compile: "Unknown function or value 'refusal'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/unknownCommand.dark	Darklang.Cli.Tests.UnknownCommand.unknownSubcommandSuggestsOne	xfail compile: "Unknown function or value 'refusal'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/unknownCommand.dark	Darklang.Cli.Tests.UnknownCommand.unknownCommandSuggestsAndHelpIsRefused	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency

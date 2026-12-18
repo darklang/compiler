@@ -1,0 +1,7 @@
+packages/darklang/tests/scm/cli/history.dark	Darklang.SCM.Tests.Cli.historyOnMainListsCommitsNewestFirst	xfail compile: "Unknown function or value 'scenario'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/cli/history.dark	Darklang.SCM.Tests.Cli.showDiffsWhatACommitChanged	xfail compile: "Unknown function or value 'scenario'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/cli/history.dark	Darklang.SCM.Tests.Cli.onABranchLogListsCommitsAndBranchOpsListsOps	xfail compile: "Unknown function or value 'scenario'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/cli/history.dark	Darklang.SCM.Tests.Cli.diffShowsTheDraftOrWhatABranchChanges	xfail compile: "Unknown function or value 'scenario'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/cli/history.dark	Darklang.SCM.Tests.Cli.diffAndLogAnswerInJsonWithTheFlagOnEitherSide	xfail compile: "Unknown function or value 'scenario'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/cli/history.dark	Darklang.SCM.Tests.Cli.opsUndoAndDepsAnswerAboutTheBranchYouAreOn	xfail compile: "Unknown function or value 'scenario'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/cli/history.dark	Darklang.SCM.Tests.Cli.depsCountsTheCallersOnTheBranchYouAreOn	xfail compile: "Unknown function or value 'scenario'" class=missing-support reason=upstream-dependency

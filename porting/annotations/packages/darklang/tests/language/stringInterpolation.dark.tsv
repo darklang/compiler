@@ -1,0 +1,1 @@
+packages/darklang/tests/language/stringInterpolation.dark	Darklang.Language.Tests.StringInterpolation.unboundVariableRaises	xfail compile: "Unbound local variable 'one'" class=missing-support reason=compiler-gap

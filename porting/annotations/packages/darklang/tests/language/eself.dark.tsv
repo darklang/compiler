@@ -1,0 +1,4 @@
+packages/darklang/tests/language/eself.dark	Darklang.Language.Tests.ESelf.ShadowingTest.factorialWithShadowingError	blocked: compiler-gap diagnostic="Darklang.Language.Tests.ESelf.ShadowingTest.factorialWithShadowingError: Expression is not callable"
+packages/darklang/tests/language/eself.dark	Darklang.Language.Tests.ESelf.ShadowingTest.letBindingShadowing	blocked: compiler-gap diagnostic="Darklang.Language.Tests.ESelf.ShadowingTest.letBindingShadowing: Lambda requires an expected function type"
+packages/darklang/tests/language/eself.dark	Darklang.Language.Tests.ESelf.shadowedStringIsNotCallable	xfail compile: "Unknown function or value 'ShadowingTest.factorialWithShadowingError'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/language/eself.dark	Darklang.Language.Tests.ESelf.letBindingShadowing	xfail compile: "Unknown function or value 'ShadowingTest.letBindingShadowing'" class=missing-support reason=upstream-dependency

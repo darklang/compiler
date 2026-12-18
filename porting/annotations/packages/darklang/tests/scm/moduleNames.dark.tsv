@@ -1,0 +1,4 @@
+packages/darklang/tests/scm/moduleNames.dark	Darklang.SCM.Tests.ModuleNames.doc	blocked: upstream-dependency diagnostic="Darklang.SCM.Tests.ModuleNames.doc: Unknown type 'LanguageTools.ProgramTypes.PackageOp'"
+packages/darklang/tests/scm/moduleNames.dark	Darklang.SCM.Tests.ModuleNames.aModuleKeepsItsOwnDoc	xfail compile: "Unknown function or value 'Authoring.author'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/moduleNames.dark	Darklang.SCM.Tests.ModuleNames.anOwnerKeepsItsOwnDoc	xfail compile: "Unknown function or value 'SCM.PackageOps.add'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/moduleNames.dark	Darklang.SCM.Tests.ModuleNames.aModuleIsDeprecatedAndBack	xfail compile: "Unknown function or value 'Authoring.author'" class=missing-support reason=upstream-dependency

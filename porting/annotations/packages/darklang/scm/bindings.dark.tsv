@@ -1,0 +1,1 @@
+packages/darklang/scm/bindings.dark	Darklang.SCM.Bindings.query	blocked: upstream-dependency diagnostic="Darklang.SCM.Bindings.query: Unknown function or value 'Builtin.scmBindings'"

@@ -31,7 +31,7 @@ let main includePackages allBlocked root manifest output =
   in
   let sidecar =
     CompilerAnnotations.readSidecar
-      (Filename.concat root "porting/upstream-annotations.tsv")
+      (Filename.concat root "porting/annotations")
     |> require
   in
   let parse file text =

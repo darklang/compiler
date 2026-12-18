@@ -1,0 +1,10 @@
+packages/darklang/tests/cli/search.dark	Darklang.Cli.Tests.Search.searchMatchesModuleAndCamelCaseName	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/search.dark	Darklang.Cli.Tests.Search.searchMatchesModuleAndOperationName	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/search.dark	Darklang.Cli.Tests.Search.searchFindsNestedHelpersFromParentModule	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/search.dark	Darklang.Cli.Tests.Search.batchSearchKeepsQueriesIndependent	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/search.dark	Darklang.Cli.Tests.Search.searchLeavesTestsOutUnlessAsked	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/search.dark	Darklang.Cli.Tests.Search.concurrencyWordsFindWhatDarkHas	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/search.dark	Darklang.Cli.Tests.Search.dottedMissSuggestsFullNames	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/search.dark	Darklang.Cli.Tests.Search.severalThingsAtOnce	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/search.dark	Darklang.Cli.Tests.Search.toolsRankAfterStdlib	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/search.dark	Darklang.Cli.Tests.Search.exactNameOfAnotherKind	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency

@@ -1,0 +1,8 @@
+packages/darklang/cli/scm/status.dark	Darklang.Cli.Status.statusJson	blocked: upstream-dependency diagnostic="Unknown type 'AppState'"
+packages/darklang/cli/scm/status.dark	Darklang.Cli.Status.brokenNames	blocked: upstream-dependency diagnostic="Darklang.Cli.Status.brokenNames: Unknown function or value 'SCM.PackageOps.typeCheckDraft'"
+packages/darklang/cli/scm/status.dark	Darklang.Cli.Status.branchHandle	blocked: upstream-dependency diagnostic="Darklang.Cli.Status.branchHandle: Unknown type 'AppState'"
+packages/darklang/cli/scm/status.dark	Darklang.Cli.Status.printDraft	blocked: upstream-dependency diagnostic="Darklang.Cli.Status.printDraft: Unknown type 'AppState'"
+packages/darklang/cli/scm/status.dark	Darklang.Cli.Status.storeHealth	blocked: upstream-dependency diagnostic="Darklang.Cli.Status.storeHealth: Unknown function or value 'SCM.StoreHealth.problems'"
+packages/darklang/cli/scm/status.dark	Darklang.Cli.Status.execute	blocked: upstream-dependency diagnostic="Unknown type 'AppState'"
+packages/darklang/cli/scm/status.dark	Darklang.Cli.Status.help	blocked: upstream-dependency diagnostic="Unknown type 'AppState'"
+packages/darklang/cli/scm/status.dark	Darklang.Cli.Status.complete	blocked: upstream-dependency diagnostic="Unknown type 'AppState'"

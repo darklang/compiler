@@ -1,0 +1,4 @@
+packages/darklang/cli/workspace/ai.dark	Darklang.Cli.Workspace.aiAgentSetting	blocked: upstream-dependency diagnostic="Darklang.Cli.Workspace.aiAgentSetting: Unknown function or value 'LanguageTools.LocalStore.configGet'"
+packages/darklang/cli/workspace/ai.dark	Darklang.Cli.Workspace.aiAsk	blocked: upstream-dependency diagnostic="Darklang.Cli.Workspace.aiAsk: Unknown type 'ReplState'"
+packages/darklang/cli/workspace/ai.dark	Darklang.Cli.Workspace.aiStop	blocked: upstream-dependency diagnostic="Darklang.Cli.Workspace.aiStop: Unknown type 'ReplState'"
+packages/darklang/cli/workspace/ai.dark	Darklang.Cli.Workspace.aiTick	blocked: upstream-dependency diagnostic="Darklang.Cli.Workspace.aiTick: Unknown function or value 'LanguageTools.LocalStore.configGet'"

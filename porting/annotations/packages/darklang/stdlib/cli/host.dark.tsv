@@ -1,0 +1,2 @@
+packages/darklang/stdlib/cli/host.dark	Darklang.Stdlib.Cli.OS.getOS	replace: packages/darklang/stdlib/cli/os.dark#Darklang.Stdlib.Cli.OS.getOS reason=builtin
+packages/darklang/stdlib/cli/host.dark	Darklang.Stdlib.Cli.Architecture.getArchitecture	replace: packages/darklang/stdlib/cli/architecture.dark#Darklang.Stdlib.Cli.Architecture.getArchitecture reason=builtin

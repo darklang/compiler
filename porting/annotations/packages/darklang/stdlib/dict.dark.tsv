@@ -1,0 +1,16 @@
+packages/darklang/stdlib/dict.dark	Darklang.Stdlib.Dict.size	replace: packages/darklang/stdlib/dict.dark#Darklang.Stdlib.Dict.size reason=builtin
+packages/darklang/stdlib/dict.dark	Darklang.Stdlib.Dict.get	replace: packages/darklang/stdlib/dict.dark#Darklang.Stdlib.Dict.get reason=builtin
+packages/darklang/stdlib/dict.dark	Darklang.Stdlib.Dict.insert	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Dict.insert: Unknown function or value 'Stdlib.Dict.containsKey'"
+packages/darklang/stdlib/dict.dark	Darklang.Stdlib.Dict.remove	replace: packages/darklang/stdlib/dict.dark#Darklang.Stdlib.Dict.remove reason=builtin
+packages/darklang/stdlib/dict.dark	Darklang.Stdlib.Dict.merge	replace: packages/darklang/stdlib/dict.dark#Darklang.Stdlib.Dict.merge reason=builtin
+packages/darklang/stdlib/dict.dark	Darklang.Stdlib.Dict.mergeUnique	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Dict.mergeUnique: Unknown function or value 'Stdlib.Dict.containsKey'"
+packages/darklang/stdlib/dict.dark	Darklang.Stdlib.Dict.intersectKeys	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Dict.intersectKeys: Unknown function or value 'Stdlib.Dict.containsKey'"
+packages/darklang/stdlib/dict.dark	Darklang.Stdlib.Dict.differenceKeys	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Dict.differenceKeys: Unknown function or value 'Stdlib.Dict.containsKey'"
+packages/darklang/stdlib/dict.dark	Darklang.Stdlib.Dict.keys	replace: packages/darklang/stdlib/dict.dark#Darklang.Stdlib.Dict.keys reason=builtin
+packages/darklang/stdlib/dict.dark	Darklang.Stdlib.Dict.values	replace: packages/darklang/stdlib/dict.dark#Darklang.Stdlib.Dict.values reason=builtin
+packages/darklang/stdlib/dict.dark	Darklang.Stdlib.Dict.toList	replace: packages/darklang/stdlib/dict.dark#Darklang.Stdlib.Dict.toList reason=perf
+packages/darklang/stdlib/dict.dark	Darklang.Stdlib.Dict.fromList	replace: packages/darklang/stdlib/dict.dark#Darklang.Stdlib.Dict.fromList reason=perf
+packages/darklang/stdlib/dict.dark	Darklang.Stdlib.Dict.fromEntriesUnique	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Dict.fromEntriesUnique: Unknown function or value 'containsKey'"
+packages/darklang/stdlib/dict.dark	Darklang.Stdlib.Dict.containsKey	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Dict.containsKey: Unknown function or value 'Builtin.dictContainsKey'"
+packages/darklang/stdlib/dict.dark	Darklang.Stdlib.Dict.map	replace: packages/darklang/stdlib/dict.dark#Darklang.Stdlib.Dict.map reason=builtin
+packages/darklang/stdlib/dict.dark	Darklang.Stdlib.Dict.filter	replace: packages/darklang/stdlib/dict.dark#Darklang.Stdlib.Dict.filter reason=builtin

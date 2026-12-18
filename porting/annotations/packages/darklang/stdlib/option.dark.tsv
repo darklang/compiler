@@ -1,0 +1,2 @@
+packages/darklang/stdlib/option.dark	Darklang.Stdlib.Option.and	replace: packages/darklang/stdlib/option.dark#Darklang.Stdlib.Option.and reason=perf
+packages/darklang/stdlib/option.dark	Darklang.Stdlib.Option.or	replace: packages/darklang/stdlib/option.dark#Darklang.Stdlib.Option.or reason=perf

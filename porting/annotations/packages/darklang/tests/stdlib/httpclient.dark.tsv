@@ -1,0 +1,5 @@
+packages/darklang/tests/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.Tests.rejectsWrongHeaderType	xfail compile: "Expected TTuple [TString; TString], got TInt64" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.Tests.streamRejectsAKeyThatTrimsToNothing	xfail compile: "Unknown function or value 'Stdlib.HttpClient.stream'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.Tests.sneakyBannedHosts	xfail runtime: "false" class=missing-support reason=interpreter-fixture
+packages/darklang/tests/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.Tests.__gunzipStreamed	blocked: upstream-dependency diagnostic="Darklang.Stdlib.HttpClient.Tests.__gunzipStreamed: Unknown function or value 'Stdlib.HttpClient.readBody'"
+packages/darklang/tests/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.Tests.aGzipStreamDecodesOrSaysWhyNot	xfail compile: "Unknown function or value '__gunzipStreamed'" class=missing-support reason=upstream-dependency

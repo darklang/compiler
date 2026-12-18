@@ -1,0 +1,4 @@
+packages/darklang/tests/stdlib/ints/int64.dark	Darklang.Stdlib.Int64.Tests.moduloRejectsZero	error-message runtime: "Cannot take the remainder of a division by 0" reason=diagnostic-difference
+packages/darklang/tests/stdlib/ints/int64.dark	Darklang.Stdlib.Int64.Tests.multiplyByFloatRaises	xfail compile: "Expected TInt64, got TFloat64" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/stdlib/ints/int64.dark	Darklang.Stdlib.Int64.Tests.builtinDivideRejectsZero	xfail compile: "Unknown function or value 'Builtin.divide'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/ints/int64.dark	Darklang.Stdlib.Int64.Tests.builtinModuloOfNegativeDivisor	xfail compile: "Unknown function or value 'Builtin.modulo'" class=missing-support reason=upstream-dependency

@@ -1,0 +1,2 @@
+packages/darklang/cli/workspace/peek.dark	Darklang.Cli.Workspace.referenceAt	blocked: upstream-dependency diagnostic="Darklang.Cli.Workspace.referenceAt: Unknown function or value 'Packages.Query.searchExactMatch'"
+packages/darklang/cli/workspace/peek.dark	Darklang.Cli.Workspace.itemPageFor	blocked: upstream-dependency diagnostic="Darklang.Cli.Workspace.itemPageFor: Unknown type 'ReplState'"

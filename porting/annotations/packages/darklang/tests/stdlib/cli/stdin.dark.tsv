@@ -1,0 +1,8 @@
+packages/darklang/tests/stdlib/cli/stdin.dark	Darklang.Stdlib.Cli.Stdin.Tests.Input.first	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Cli.Stdin.Tests.Input.first: Unknown function or value 'Stdlib.Cli.Stdin.Input.decode'"
+packages/darklang/tests/stdlib/cli/stdin.dark	Darklang.Stdlib.Cli.Stdin.Tests.Input.keys	xfail compile: "Unknown function or value 'Stdlib.Test.table'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/cli/stdin.dark	Darklang.Stdlib.Cli.Stdin.Tests.Input.escapeSequences	xfail compile: "Unknown function or value 'Stdlib.Test.table'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/cli/stdin.dark	Darklang.Stdlib.Cli.Stdin.Tests.Input.mouseReports	xfail compile: "Unknown function or value 'Stdlib.Test.table'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/cli/stdin.dark	Darklang.Stdlib.Cli.Stdin.Tests.Input.notAReport	blocked: compiler-crash diagnostic="Value mismatch"
+packages/darklang/tests/stdlib/cli/stdin.dark	Darklang.Stdlib.Cli.Stdin.Tests.Input.splitAcrossReads	xfail compile: "Unknown function or value 'Stdlib.Cli.Stdin.Input.decode'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/cli/stdin.dark	Darklang.Stdlib.Cli.Stdin.Tests.Input.loneEscape	xfail compile: "Unknown function or value 'Stdlib.Cli.Stdin.Input.decode'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/cli/stdin.dark	Darklang.Stdlib.Cli.Stdin.Tests.Input.bursts	xfail compile: "Unknown function or value 'Stdlib.Test.table'" class=missing-support reason=upstream-dependency

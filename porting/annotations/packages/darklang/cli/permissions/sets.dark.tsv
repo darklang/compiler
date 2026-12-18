@@ -1,0 +1,8 @@
+packages/darklang/cli/permissions/sets.dark	Darklang.Cli.Permissions.Sets.isOn	blocked: upstream-dependency diagnostic="Darklang.Cli.Permissions.Sets.isOn: Unknown function or value 'Tracing.Store.storedSetting'"
+packages/darklang/cli/permissions/sets.dark	Darklang.Cli.Permissions.Sets.listLines	blocked: upstream-dependency diagnostic="Darklang.Cli.Permissions.Sets.listLines: Unknown function or value 'Command.currentPolicy'"
+packages/darklang/cli/permissions/sets.dark	Darklang.Cli.Permissions.Sets.grant	blocked: upstream-dependency diagnostic="Darklang.Cli.Permissions.Sets.grant: Unknown function or value 'Command.editInstancePolicy'"
+packages/darklang/cli/permissions/sets.dark	Darklang.Cli.Permissions.Sets.allow	blocked: upstream-dependency diagnostic="Darklang.Cli.Permissions.Sets.allow: Unknown function or value 'grant'"
+packages/darklang/cli/permissions/sets.dark	Darklang.Cli.Permissions.Sets.remove	blocked: upstream-dependency diagnostic="Darklang.Cli.Permissions.Sets.remove: Unknown function or value 'Command.editInstancePolicy'"
+packages/darklang/cli/permissions/sets.dark	Darklang.Cli.Permissions.Sets.offerAnswer	blocked: upstream-dependency diagnostic="Darklang.Cli.Permissions.Sets.offerAnswer: Unknown function or value 'LanguageTools.LocalStore.configGet'"
+packages/darklang/cli/permissions/sets.dark	Darklang.Cli.Permissions.Sets.unanswered	blocked: upstream-dependency diagnostic="Darklang.Cli.Permissions.Sets.unanswered: Unknown function or value 'offerAnswer'"
+packages/darklang/cli/permissions/sets.dark	Darklang.Cli.Permissions.Sets.covers	blocked: upstream-dependency diagnostic="Darklang.Cli.Permissions.Sets.covers: Unknown function or value 'LanguageTools.Permissions.parseRuleText'"

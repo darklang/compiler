@@ -1,0 +1,5 @@
+packages/darklang/tests/scm/branchIdentity.dark	Darklang.SCM.Tests.BranchIdentity.currentIsMain	blocked: upstream-dependency diagnostic="Darklang.SCM.Tests.BranchIdentity.currentIsMain: Unknown function or value 'Darklang.SCM.PackageOps.currentBranch'"
+packages/darklang/tests/scm/branchIdentity.dark	Darklang.SCM.Tests.BranchIdentity.mainIdIsCurrentBranch	xfail compile: "Unknown function or value 'Test.Process.run'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/branchIdentity.dark	Darklang.SCM.Tests.BranchIdentity.mainHasNoRow	xfail compile: "Unknown function or value 'SCM.Branch.get'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/branchIdentity.dark	Darklang.SCM.Tests.BranchIdentity.mainDisplaysAsMain	xfail compile: "Unknown function or value 'SCM.PackageOps.branchName'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/branchIdentity.dark	Darklang.SCM.Tests.BranchIdentity.mainResolvesByName	xfail compile: "Unknown function or value 'Cli.Branch.lookupRef'" class=missing-support reason=upstream-dependency

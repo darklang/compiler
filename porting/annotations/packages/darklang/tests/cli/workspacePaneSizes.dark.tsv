@@ -1,0 +1,2 @@
+packages/darklang/tests/cli/workspacePaneSizes.dark	Darklang.Cli.Tests.WorkspacePaneSizes.paneSizesKeptAndLoaded	xfail compile: "Unknown function or value 'Cli.Workspace.switchUx'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/workspacePaneSizes.dark	Darklang.Cli.Tests.WorkspacePaneSizes.borderKeyKept	xfail compile: "Unknown function or value 'Cli.Workspace.switchUx'" class=missing-support reason=upstream-dependency

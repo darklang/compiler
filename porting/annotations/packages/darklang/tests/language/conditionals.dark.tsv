@@ -1,0 +1,6 @@
+packages/darklang/tests/language/conditionals.dark	Darklang.Language.Tests.Conditionals.ifElse	xfail compile: "Expected TString, got TInt64" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/language/conditionals.dark	Darklang.Language.Tests.Conditionals.unitConditionRaises	xfail compile: "Expected TBool, got TUnit" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/language/conditionals.dark	Darklang.Language.Tests.Conditionals.int64ConditionRaises	xfail compile: "Expected TBool, got TInt64" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/language/conditionals.dark	Darklang.Language.Tests.Conditionals.ifWithoutElse	xfail compile: "Expected TUnit, got TInt64" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/language/conditionals.dark	Darklang.Language.Tests.Conditionals.ifWithoutElseUnitConditionRaises	xfail compile: "Expected TBool, got TUnit" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/language/conditionals.dark	Darklang.Language.Tests.Conditionals.ifWithoutElseConditionErrorRaises	xfail compile: "Expected TString, got TUnit" class=missing-support reason=compiler-gap

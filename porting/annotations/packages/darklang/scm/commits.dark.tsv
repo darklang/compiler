@@ -1,0 +1,5 @@
+packages/darklang/scm/commits.dark	Darklang.SCM.Commits.query	blocked: upstream-dependency diagnostic="Darklang.SCM.Commits.query: Unknown function or value 'Builtin.scmCommits'"
+packages/darklang/scm/commits.dark	Darklang.SCM.Commits.count	blocked: upstream-dependency diagnostic="Darklang.SCM.Commits.count: Unknown function or value 'query'"
+packages/darklang/scm/commits.dark	Darklang.SCM.Commits.recent	blocked: upstream-dependency diagnostic="Darklang.SCM.Commits.recent: Unknown function or value 'query'"
+packages/darklang/scm/commits.dark	Darklang.SCM.Commits.byHashPrefix	blocked: upstream-dependency diagnostic="Darklang.SCM.Commits.byHashPrefix: Unknown function or value 'query'"
+packages/darklang/scm/commits.dark	Darklang.SCM.Commits.children	blocked: upstream-dependency diagnostic="Darklang.SCM.Commits.children: Unknown function or value 'query'"

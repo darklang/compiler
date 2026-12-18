@@ -1,0 +1,2 @@
+packages/darklang/stdlib/cli/ui/box.dark	Darklang.Stdlib.Cli.UI.Box.draw	blocked: compiler-timeout diagnostic="SSA inlining of 'Darklang.Stdlib.Cli.UI.Box.draw' exceeded 90s during native library validation"
+packages/darklang/stdlib/cli/ui/box.dark	Darklang.Stdlib.Cli.UI.Box.panel	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Cli.UI.Box.panel: Unknown function or value 'draw'"

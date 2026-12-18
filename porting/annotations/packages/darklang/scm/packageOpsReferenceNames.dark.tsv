@@ -1,0 +1,6 @@
+packages/darklang/scm/packageOpsReferenceNames.dark	Darklang.SCM.PackageOps.referenceSnapshots	blocked: upstream-dependency diagnostic="Darklang.SCM.PackageOps.referenceSnapshots: Unknown function or value 'referenceSnapshotsAt'"
+packages/darklang/scm/packageOpsReferenceNames.dark	Darklang.SCM.PackageOps.referenceNameOverrides	blocked: upstream-dependency diagnostic="Darklang.SCM.PackageOps.referenceNameOverrides: Unknown function or value 'Builtin.pmReferenceNameOverrides'"
+packages/darklang/scm/packageOpsReferenceNames.dark	Darklang.SCM.PackageOps.referenceSnapshotsAt	blocked: upstream-dependency diagnostic="Darklang.SCM.PackageOps.referenceSnapshotsAt: Unknown function or value 'referenceSnapshotsIn'"
+packages/darklang/scm/packageOpsReferenceNames.dark	Darklang.SCM.PackageOps.referenceSnapshotsIn	blocked: upstream-dependency diagnostic="Darklang.SCM.PackageOps.referenceSnapshotsIn: Unknown function or value 'referenceNameOverrides'"
+packages/darklang/scm/packageOpsReferenceNames.dark	Darklang.SCM.PackageOps.prepareRename	blocked: upstream-dependency diagnostic="Unknown type 'LanguageTools.ProgramTypes.PackageOp'"
+packages/darklang/scm/packageOpsReferenceNames.dark	Darklang.SCM.PackageOps.restoreRevision	blocked: upstream-dependency diagnostic="Darklang.SCM.PackageOps.restoreRevision: Unknown function or value 'add'"

@@ -1,0 +1,9 @@
+packages/darklang/tests/stdlib/decimal.dark	Darklang.Stdlib.Decimal.Tests.negate	xfail compile: "Unknown function or value 'LanguageTools.PackageManager.Function.find'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/decimal.dark	Darklang.Stdlib.Decimal.Tests.matchIgnoresScale	xfail compile: "can't compile: uses a Decimal literal pattern, which this compiler does not support" class=missing-support reason=compiler-gap
+packages/darklang/tests/stdlib/decimal.dark	Darklang.Stdlib.Decimal.Tests.parse	xfail compile: "Unknown function or value 'Stdlib.Decimal.parse'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/decimal.dark	Darklang.Stdlib.Decimal.Tests.conversions	xfail compile: "Unknown function or value 'Stdlib.Decimal.fromFloat64'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/decimal.dark	Darklang.Stdlib.Decimal.Tests.moduloByZeroRaises	error-message runtime: "Cannot take the remainder of a division by 0" reason=diagnostic-difference
+packages/darklang/tests/stdlib/decimal.dark	Darklang.Stdlib.Decimal.Tests.remainder	xfail compile: "Unknown function or value 'Stdlib.Decimal.checkedRemainder'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/decimal.dark	Darklang.Stdlib.Decimal.Tests.float32Conversions	xfail compile: "Unknown function or value 'Stdlib.Decimal.fromFloat32'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/decimal.dark	Darklang.Stdlib.Decimal.Tests.floatConversionEdges	xfail compile: "Unknown function or value 'Stdlib.Decimal.fromFloat64'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/decimal.dark	Darklang.Stdlib.Decimal.Tests.toStringParseRoundTrip	xfail compile: "Unknown function or value 'Stdlib.Decimal.parse'" class=missing-support reason=upstream-dependency

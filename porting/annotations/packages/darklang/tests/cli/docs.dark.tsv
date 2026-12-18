@@ -1,0 +1,8 @@
+packages/darklang/tests/cli/docs.dark	Darklang.Cli.Tests.Docs.pageText	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.Docs.pageText: Unknown function or value 'SCM.PackageOps.currentBranch'"
+packages/darklang/tests/cli/docs.dark	Darklang.Cli.Tests.Docs.scriptsPointsToSyntax	xfail compile: "Unknown function or value 'pageText'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/docs.dark	Darklang.Cli.Tests.Docs.logsAreUnderTheStore	xfail compile: "Unknown function or value 'pageText'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/docs.dark	Darklang.Cli.Tests.Docs.logsNameEveryFile	xfail compile: "Unknown function or value 'pageText'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/docs.dark	Darklang.Cli.Tests.Docs.docsFitIn80Columns	xfail compile: "Unknown function or value 'Cli.Tests.DocsExamples.pages'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/docs.dark	Darklang.Cli.Tests.Docs.docsNameNoRepoPaths	xfail compile: "Unknown function or value 'Cli.Tests.DocsExamples.pages'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/docs.dark	Darklang.Cli.Tests.Docs.docsListsItsTopicsAndPrintsOne	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/docs.dark	Darklang.Cli.Tests.Docs.aPageAtATerminalGoesThroughThePager	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency

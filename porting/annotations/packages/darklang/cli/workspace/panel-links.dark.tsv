@@ -1,0 +1,4 @@
+packages/darklang/cli/workspace/panel-links.dark	Darklang.Cli.Workspace.pressPanelRow	blocked: upstream-dependency diagnostic="Darklang.Cli.Workspace.pressPanelRow: Unknown type 'ReplState'"
+packages/darklang/cli/workspace/panel-links.dark	Darklang.Cli.Workspace.showPrimitive	blocked: upstream-dependency diagnostic="Darklang.Cli.Workspace.showPrimitive: Unknown function or value 'Packages.Query.allDirectDescendantNames'"
+packages/darklang/cli/workspace/panel-links.dark	Darklang.Cli.Workspace.showBuiltin	blocked: upstream-dependency diagnostic="Darklang.Cli.Workspace.showBuiltin: Unknown function or value 'LanguageTools.findBuiltinFn'"
+packages/darklang/cli/workspace/panel-links.dark	Darklang.Cli.Workspace.followPanelLink	blocked: upstream-dependency diagnostic="Darklang.Cli.Workspace.followPanelLink: Unknown function or value 'showPrimitive'"

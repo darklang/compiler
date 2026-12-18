@@ -1,0 +1,8 @@
+packages/darklang/stdlib/exec.dark	Darklang.Stdlib.Exec.spawn	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Exec.spawn: Unknown function or value 'Builtin.execSpawn'"
+packages/darklang/stdlib/exec.dark	Darklang.Stdlib.Exec.await	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Exec.await: Unknown function or value 'Builtin.execAwait'"
+packages/darklang/stdlib/exec.dark	Darklang.Stdlib.Exec.awaitWithin	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Exec.awaitWithin: Unknown function or value 'Builtin.execAwaitWithin'"
+packages/darklang/stdlib/exec.dark	Darklang.Stdlib.Exec.select	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Exec.select: Unknown function or value 'Builtin.execSelect'"
+packages/darklang/stdlib/exec.dark	Darklang.Stdlib.Exec.parallelMap	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Exec.parallelMap: Unknown function or value 'spawn'"
+packages/darklang/stdlib/exec.dark	Darklang.Stdlib.Exec.stop	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Exec.stop: Unknown function or value 'Builtin.execStop'"
+packages/darklang/stdlib/exec.dark	Darklang.Stdlib.Exec.cancel	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Exec.cancel: Unknown function or value 'stop'"
+packages/darklang/stdlib/exec.dark	Darklang.Stdlib.Exec.kill	blocked: upstream-dependency diagnostic="Darklang.Stdlib.Exec.kill: Unknown function or value 'stop'"

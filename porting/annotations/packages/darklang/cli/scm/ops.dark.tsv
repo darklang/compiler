@@ -1,0 +1,7 @@
+packages/darklang/cli/scm/ops.dark	Darklang.Cli.Ops.describe	blocked: upstream-dependency diagnostic="Unknown type 'SCM.PackageOps.OpSummary'"
+packages/darklang/cli/scm/ops.dark	Darklang.Cli.Ops.summaryRow	blocked: upstream-dependency diagnostic="Unknown type 'SCM.PackageOps.OpSummary'"
+packages/darklang/cli/scm/ops.dark	Darklang.Cli.Ops.executeShow	blocked: upstream-dependency diagnostic="Unknown type 'AppState'"
+packages/darklang/cli/scm/ops.dark	Darklang.Cli.Ops.executeList	blocked: upstream-dependency diagnostic="Unknown type 'AppState'"
+packages/darklang/cli/scm/ops.dark	Darklang.Cli.Ops.help	blocked: upstream-dependency diagnostic="Unknown type 'AppState'"
+packages/darklang/cli/scm/ops.dark	Darklang.Cli.Ops.execute	blocked: upstream-dependency diagnostic="Unknown type 'AppState'"
+packages/darklang/cli/scm/ops.dark	Darklang.Cli.Ops.complete	blocked: upstream-dependency diagnostic="Unknown type 'AppState'"

@@ -1,0 +1,8 @@
+packages/darklang/scm/deps.dark	Darklang.SCM.Deps.query	blocked: upstream-dependency diagnostic="Darklang.SCM.Deps.query: Unknown function or value 'Builtin.scmDeps'"
+packages/darklang/scm/deps.dark	Darklang.SCM.Deps.dependenciesOf	blocked: upstream-dependency diagnostic="Darklang.SCM.Deps.dependenciesOf: Unknown function or value 'query'"
+packages/darklang/scm/deps.dark	Darklang.SCM.Deps.dependents	blocked: upstream-dependency diagnostic="Darklang.SCM.Deps.dependents: Unknown function or value 'Builtin.pmDependents'"
+packages/darklang/scm/deps.dark	Darklang.SCM.Deps.dependentsFor	blocked: upstream-dependency diagnostic="Darklang.SCM.Deps.dependentsFor: Unknown function or value 'Builtin.pmDependents'"
+packages/darklang/scm/deps.dark	Darklang.SCM.Deps.mainLocationOf	blocked: upstream-dependency diagnostic="Darklang.SCM.Deps.mainLocationOf: Unknown function or value 'SCM.Bindings.query'"
+packages/darklang/scm/deps.dark	Darklang.SCM.Deps.resolveLocations	blocked: upstream-dependency diagnostic="Darklang.SCM.Deps.resolveLocations: Unknown function or value 'SCM.PackageOps.currentBranch'"
+packages/darklang/scm/deps.dark	Darklang.SCM.Deps.namedReferences	blocked: upstream-dependency diagnostic="Darklang.SCM.Deps.namedReferences: Unknown function or value 'namedReferencesFor'"
+packages/darklang/scm/deps.dark	Darklang.SCM.Deps.dependencyEdges	blocked: upstream-dependency diagnostic="Darklang.SCM.Deps.dependencyEdges: Unknown function or value 'namedReferencesFor'"

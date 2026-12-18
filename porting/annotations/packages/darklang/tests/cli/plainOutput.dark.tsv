@@ -1,0 +1,6 @@
+packages/darklang/tests/cli/plainOutput.dark	Darklang.Cli.Tests.PlainOutput.authored	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.PlainOutput.authored: Unknown function or value 'Instance.ran'"
+packages/darklang/tests/cli/plainOutput.dark	Darklang.Cli.Tests.PlainOutput.everyAnswerInThreeModes	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/plainOutput.dark	Darklang.Cli.Tests.PlainOutput.lsAndTreePrintRows	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/plainOutput.dark	Darklang.Cli.Tests.PlainOutput.statusPrintsItsVerdict	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/plainOutput.dark	Darklang.Cli.Tests.PlainOutput.theFlagsGoAnywhere	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/plainOutput.dark	Darklang.Cli.Tests.PlainOutput.diffSourceReachesAPipe	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency

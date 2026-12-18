@@ -1,0 +1,3 @@
+packages/darklang/cli/scm/sourceDiff.dark	Darklang.Cli.SourceDiff.ofItem	blocked: upstream-dependency diagnostic="Darklang.Cli.SourceDiff.ofItem: Unknown function or value 'Conflicts.renderWithDoc'"
+packages/darklang/cli/scm/sourceDiff.dark	Darklang.Cli.SourceDiff.docOf	blocked: upstream-dependency diagnostic="Darklang.Cli.SourceDiff.docOf: Unknown function or value 'SCM.Docs.inView'"
+packages/darklang/cli/scm/sourceDiff.dark	Darklang.Cli.SourceDiff.ofEntry	blocked: upstream-dependency diagnostic="Darklang.Cli.SourceDiff.ofEntry: Unknown function or value 'SCM.PackageOps.branchParentOf'"

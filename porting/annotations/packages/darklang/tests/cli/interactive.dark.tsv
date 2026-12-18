@@ -1,0 +1,3 @@
+packages/darklang/tests/cli/interactive.dark	Darklang.Cli.Tests.Interactive.runScript	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.Interactive.runScript: Operator is unavailable for this type"
+packages/darklang/tests/cli/interactive.dark	Darklang.Cli.Tests.Interactive.drive	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.Interactive.drive: Unknown function or value 'runScript'"
+packages/darklang/tests/cli/interactive.dark	Darklang.Cli.Tests.Interactive.expectSteps	blocked: upstream-dependency diagnostic="Darklang.Cli.Tests.Interactive.expectSteps: Unknown function or value 'drive'"

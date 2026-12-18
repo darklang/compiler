@@ -1,0 +1,4 @@
+packages/darklang/cli/installation/download.dark	Darklang.Cli.Installation.Download.tryOnCopy	blocked: upstream-dependency diagnostic="Darklang.Cli.Installation.Download.tryOnCopy: Unknown function or value 'LanguageTools.LocalStore.snapshotTo'"
+packages/darklang/cli/installation/download.dark	Darklang.Cli.Installation.Download.replaceBinary	blocked: upstream-dependency diagnostic="Darklang.Cli.Installation.Download.replaceBinary: Unknown function or value 'tryOnCopy'"
+packages/darklang/cli/installation/download.dark	Darklang.Cli.Installation.Download.installRelease	blocked: upstream-dependency diagnostic="Darklang.Cli.Installation.Download.installRelease: Unknown function or value 'Config.getDarklangHomeDir'"
+packages/darklang/cli/installation/download.dark	Darklang.Cli.Installation.Download.revert	blocked: upstream-dependency diagnostic="Darklang.Cli.Installation.Download.revert: Unknown function or value 'tryOnCopy'"

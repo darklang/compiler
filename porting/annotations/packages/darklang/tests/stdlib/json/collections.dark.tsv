@@ -1,0 +1,3 @@
+packages/darklang/tests/stdlib/json/collections.dark	Darklang.Stdlib.Json.Tests.List.Errors.rejects1	xfail compile: "Expected TList TInt64, got TTuple [TInt64; TInt64; TString]" class=aot-rejection reason=aot-type-error
+packages/darklang/tests/stdlib/json/collections.dark	Darklang.Stdlib.Json.Tests.Dict.rejects1	error-message runtime: "Cannot serialize dictionary into JSON: keys must be String, but this dictionary has Int64 keys" reason=diagnostic-difference
+packages/darklang/tests/stdlib/json/collections.dark	Darklang.Stdlib.Json.Tests.Dict.rejectsNested	error-message runtime: "Cannot serialize dictionary into JSON: keys must be String, but this dictionary has Int64 keys" reason=diagnostic-difference

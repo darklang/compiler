@@ -1,0 +1,2 @@
+packages/darklang/tests/scm/cli/revert.dark	Darklang.SCM.Tests.Cli.revertPutsANameBackOnItsVersionAtACommit	xfail compile: "Unknown function or value 'scenario'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/scm/cli/revert.dark	Darklang.SCM.Tests.Cli.revertRefusesANameThatHeldNothingAtTheCommit	xfail compile: "Unknown function or value 'scenario'" class=missing-support reason=upstream-dependency

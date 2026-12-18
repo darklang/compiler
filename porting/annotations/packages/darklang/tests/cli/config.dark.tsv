@@ -1,0 +1,2 @@
+packages/darklang/tests/cli/config.dark	Darklang.Cli.Tests.Config.configSetIsWhatConfigGetReadsBack	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/cli/config.dark	Darklang.Cli.Tests.Config.configSetRefusesAKeyNothingReadsAndAValueTheBootCannotUse	xfail compile: "Unknown function or value 'Instance.withInstance'" class=missing-support reason=upstream-dependency

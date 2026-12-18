@@ -1,0 +1,3 @@
+packages/darklang/tests/stdlib/url.dark	Darklang.Stdlib.Url.Tests.roundTripExact	xfail compile: "Unknown function or value 'Stdlib.Test.table'" class=missing-support reason=upstream-dependency
+packages/darklang/tests/stdlib/url.dark	Darklang.Stdlib.Url.Tests.resolveAgainstEmptyPath	blocked: compiler-crash diagnostic="runtime exit code 139 (SIGSEGV)"
+packages/darklang/tests/stdlib/url.dark	Darklang.Stdlib.Url.Tests.whatwgRoundTrip	xfail compile: "Unknown function or value 'Stdlib.Test.table'" class=missing-support reason=upstream-dependency
