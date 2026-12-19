@@ -233,6 +233,7 @@ let buildSourceStdlibWithTrace ?(progress = fun _ -> ()) loadSources target
       |> M.of_list)
       allocated
   in
+  let ids, launch, launchInit = X.stdlibFunctionFacts anfMap in
   Ok
     {
       X.typedAST = typed;
@@ -241,6 +242,9 @@ let buildSourceStdlibWithTrace ?(progress = fun _ -> ()) loadSources target
       callGraphSummaries = summaries;
       stdlibCallGraph = callGraph;
       stdlibAnfFunctions = anfMap;
+      stdlibFunctionIds = ids;
+      stdlibLaunchState = launch;
+      stdlibLaunchInitializer = launchInit;
       stdlibAnfOptimizationCandidates =
         List.map
           (fun (func : ANF.functionDef) -> (func.ANF.name, func))
@@ -300,7 +304,7 @@ let buildStdlibSpecializations (stdlib : X.stdlibResult) specs externalTypes
         specialization.SpecializationIdentity.specRegistry
     in
     let existing =
-      M.to_seq stdlib.X.stdlibAnfFunctions |> Seq.map fst |> S.of_seq
+      M.to_seq stdlib.X.stdlibFunctionIds |> Seq.map fst |> S.of_seq
     in
     let newFunctions =
       List.filter
@@ -487,6 +491,7 @@ let buildStdlibSpecializations (stdlib : X.stdlibResult) specs externalTypes
       let allLir = stdlib.X.allocatedFunctions @ allocated in
       let typeMap = ANF.TypeMap.merge stdlib.X.stdlibTypeMap typeMap in
       let anfMap = M.fold M.add newMap stdlib.X.stdlibAnfFunctions in
+      let newIds, newLaunch, newInitializer = X.stdlibFunctionFacts newMap in
       let candidates =
         List.fold_left
           (fun values (func : ANF.functionDef) ->
@@ -550,6 +555,12 @@ let buildStdlibSpecializations (stdlib : X.stdlibResult) specs externalTypes
               stdlib.X.callGraphSummaries summaries;
           stdlibCallGraph = callGraph;
           stdlibAnfFunctions = anfMap;
+          stdlibFunctionIds = M.fold M.add newIds stdlib.X.stdlibFunctionIds;
+          stdlibLaunchState = F.union newLaunch stdlib.X.stdlibLaunchState;
+          stdlibLaunchInitializer =
+            (match newInitializer with
+            | Some _ -> newInitializer
+            | None -> stdlib.X.stdlibLaunchInitializer);
           stdlibAnfOptimizationCandidates = candidates;
           stdlibInlineCandidates = inline;
           stdlibAnfCallGraph = anfGraph;
