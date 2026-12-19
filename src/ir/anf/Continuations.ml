@@ -5,7 +5,7 @@ let isSupportedJoinArgumentType = function
   | AST.TInt8 | AST.TInt16 | AST.TInt32 | AST.TInt64 | AST.TUInt8 | AST.TUInt16
   | AST.TUInt32 | AST.TUInt64 | AST.TBool | AST.TDateTime | AST.TUnit
   | AST.TInternalRawPtr | AST.TString | AST.TSum _ | AST.TTuple _
-  | AST.TRecord _ ->
+  | AST.TRecord _ | AST.TList _ ->
       true
   | _ -> false
 
