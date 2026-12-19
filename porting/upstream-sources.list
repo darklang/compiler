@@ -166,12 +166,15 @@ packages/darklang/cli/workspace/peek.dark
 packages/darklang/cli/workspace/prompt.dark
 packages/darklang/cli/workspace/render.dark
 packages/darklang/cli/workspace/repl.dark
+packages/darklang/cli/workspace/review-failures.dark
 packages/darklang/cli/workspace/review.dark
 packages/darklang/cli/workspace/runs.dark
 packages/darklang/cli/workspace/scm-status.dark
 packages/darklang/cli/workspace/select.dark
 packages/darklang/cli/workspace/serving.dark
+packages/darklang/cli/workspace/settings-view.dark
 packages/darklang/cli/workspace/settings.dark
+packages/darklang/cli/workspace/splash.dark
 packages/darklang/cli/workspace/tour.dark
 packages/darklang/cli/workspace/tree.dark
 packages/darklang/cli/workspace/types.dark
