@@ -1596,12 +1596,7 @@ let main argv =
           let* stdlib =
             StdlibCache.buildStdlib ~directory:options.cacheDir ?progress target
           in
-          CheckedAST.programTopLevels stdlib.CompilationContexts.typedAST
-          |> List.filter_map (function
-            | CheckedAST.FunctionDef fn -> Some fn.CheckedAST.name
-            | CheckedAST.ValueDef value -> Some value.CheckedAST.name
-            | CheckedAST.TypeDef _ | CheckedAST.Expression _ -> None)
-          |> builtinSources
+          stdlib.CompilationContexts.stdlibDefinitionNames |> builtinSources
           |> Result.map PackageManager.hostedBuiltins
         in
         match listed with
