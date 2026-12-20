@@ -1,0 +1,5 @@
+// The package store's files are found beside the home's data.db, and only they are reachable.
+Builtin.storeFileSize("other") = Stdlib.Result.Result.Error("the store has no file other")
+Builtin.storeFileReplace("log", Stdlib.Blob.empty) = Stdlib.Result.Result.Error("the store's log can't be replaced")
+Builtin.storeFileSize("log") = Stdlib.Result.Result.Error("cannot read the store's log: errno 2") env="HOME=/tmp/no-dark-home"
+Builtin.storeFileRead("pack", 0L, 4L) = Stdlib.Result.Result.Error("cannot read the store's pack: errno 2") env="HOME=/tmp/no-dark-home"

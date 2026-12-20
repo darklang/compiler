@@ -1,0 +1,101 @@
+// __Store.dark - the package store's own files, and the store reads that go through them.
+// The interpreter reads SQLite; a native program reads the store's mirror (data-mirror/ beside
+// data.db) through the store code in Darklang.Store, which folds it.
+module Builtin
+
+// data.db -> data-mirror/<file>, beside it
+let __storeFilePath(file: String): Stdlib.Result.Result<String, String> =
+    if file != "log" && file != "pack" && file != "view" then Error("the store has no file " + file)
+    else
+        let db = Builtin.localDbPath() in
+        let stem = if Stdlib.String.endsWith(db, ".db") then Stdlib.String.dropLast(db, 3) else db in
+        Ok(stem + "-mirror/" + file)
+
+let __storeOpen(file: String): Stdlib.Result.Result<Int, String> =
+    Builtin.__storeFilePath(file)
+    |> Stdlib.Result.andThen(fun path ->
+        Builtin.syscallOpen(path, 0, 0)
+        |> Stdlib.Result.mapError(fun errno -> "cannot read the store's " + file + ": errno " + Stdlib.Int64.toString(errno)))
+
+let storeFileSize(file: String): Stdlib.Result.Result<Int64, String> =
+    Builtin.__storeOpen(file)
+    |> Stdlib.Result.andThen(fun fd ->
+        let size = Builtin.syscallLseek(fd, 0, 2) in
+        let _ = Builtin.syscallClose(fd) in
+        size |> Stdlib.Result.mapError(fun errno -> "cannot read the store's " + file + ": errno " + Stdlib.Int64.toString(errno)))
+
+let __storeReadAll(fd: Int, offset: Int64, length: Int64, acc: Blob): Stdlib.Result.Result<Blob, Int64> =
+    if length == 0 then Ok(acc)
+    else
+        match Builtin.syscallPread(fd, length, offset) with
+        | Ok(bytes) ->
+            let got = Stdlib.Blob.__byteLength(bytes) in
+            if got == 0 then Error(5)
+            else Builtin.__storeReadAll(fd, offset + got, length - got, Stdlib.Blob.concat([ acc, bytes ]))
+        | Error(errno) -> if errno == 4 then Builtin.__storeReadAll(fd, offset, length, acc) else Error(errno)
+
+let storeFileRead(file: String, offset: Int64, length: Int64): Stdlib.Result.Result<Blob, String> =
+    Builtin.__storeOpen(file)
+    |> Stdlib.Result.andThen(fun fd ->
+        let read = Builtin.__storeReadAll(fd, offset, length, Stdlib.Blob.empty) in
+        let _ = Builtin.syscallClose(fd) in
+        read |> Stdlib.Result.mapError(fun errno -> "cannot read the store's " + file + ": errno " + Stdlib.Int64.toString(errno)))
+
+let __storeWriteAll(fd: Int, bytes: Blob): Stdlib.Result.Result<Unit, Int64> =
+    let length = Stdlib.Blob.__byteLength(bytes) in
+    if length == 0 then Ok(())
+    else
+        match Builtin.syscallWrite(fd, bytes) with
+        | Ok(written) ->
+            if written <= 0 then Error(5)
+            else Builtin.__storeWriteAll(fd, Stdlib.Blob.slice(bytes, Stdlib.Int.fromInt64(written), Stdlib.Int.fromInt64(length - written)))
+        | Error(errno) -> if errno == 4 then Builtin.__storeWriteAll(fd, bytes) else Error(errno)
+
+// view, the fold Darklang.Store.View keeps beside the log: written beside it, then renamed over it
+let storeFileReplace(file: String, bytes: Blob): Stdlib.Result.Result<Unit, String> =
+    if file != "view" then Error("the store's " + file + " can't be replaced")
+    else
+        Builtin.__storeFilePath(file)
+        |> Stdlib.Result.andThen(fun path ->
+            let tmp = path + "." + Stdlib.Int64.toString(Builtin.syscallGetpid()) in
+            let flags = Stdlib.Int64.bitwiseOr(Stdlib.Cli.Posix.OpenFlags.wronly(),
+                Stdlib.Int64.bitwiseOr(Stdlib.Cli.Posix.OpenFlags.creat(), Stdlib.Cli.Posix.OpenFlags.trunc())) in
+            let failed = fun errno -> "cannot write the store's " + file + ": errno " + Stdlib.Int64.toString(errno) in
+            match Builtin.syscallOpen(tmp, flags, 420) with
+            | Error(errno) -> Error(failed(errno))
+            | Ok(fd) ->
+                let written = Builtin.__storeWriteAll(fd, bytes) in
+                let _ = Builtin.syscallClose(fd) in
+                match written with
+                | Error(errno) -> Error(failed(errno))
+                | Ok(_) -> Builtin.syscallRename(tmp, path) |> Stdlib.Result.mapError(failed))
+
+let __storeAnswer<'answer>(read: Stdlib.Result.Result<answer, String>): answer =
+    match read with
+    | Ok(answer) -> answer
+    | Error(e) -> Builtin.crash("The package store can't be read: " + e + ". Running dark once makes its mirror again.")
+
+let pmFind(branchId: Uuid, kind: Darklang.LanguageTools.ProgramTypes.ItemKind, location: Darklang.LanguageTools.ProgramTypes.ItemLocation): Stdlib.Option.Option<Darklang.LanguageTools.ProgramTypes.Hash> =
+    Builtin.__storeAnswer(Darklang.Store.View.read(fun r -> Darklang.Store.View.find(r, branchId, kind, location)))
+
+let pmLocations(branchId: Uuid, kind: Darklang.LanguageTools.ProgramTypes.ItemKind, hash: Darklang.LanguageTools.ProgramTypes.Hash): List<Darklang.LanguageTools.ProgramTypes.ItemLocation> =
+    Builtin.__storeAnswer(Darklang.Store.View.read(fun r -> Darklang.Store.View.locations(r, branchId, kind, hash)))
+
+// An item as the type the caller names for it. Each kind has one item type, and every Dark wrapper
+// of pmGet asks for that one, so the two are the same type under two names.
+let __storeItem<'item, 'a>(item: Stdlib.Option.Option<item>): Stdlib.Option.Option<a> =
+    let cell = __raw_alloc(8) in
+    let _ = __raw_slot_init<Stdlib.Option.Option<item>>(cell, 0, item) in
+    let same = __raw_take<Stdlib.Option.Option<a>>(cell, 0) in
+    let _ = __raw_free_sized(cell, 8) in
+    same
+
+let pmGet<'a>(kind: Darklang.LanguageTools.ProgramTypes.ItemKind, hash: Darklang.LanguageTools.ProgramTypes.Hash): Stdlib.Option.Option<a> =
+    match kind with
+    | Fn -> Builtin.__storeItem<Darklang.LanguageTools.ProgramTypes.PackageFn.PackageFn, a>(Builtin.__storeAnswer(Darklang.Store.View.read(fun r -> Darklang.Store.View.getFn(r, hash))))
+    | Type -> Builtin.__storeItem<Darklang.LanguageTools.ProgramTypes.PackageType.PackageType, a>(Builtin.__storeAnswer(Darklang.Store.View.read(fun r -> Darklang.Store.View.getType(r, hash))))
+    | Value -> Builtin.__storeItem<Darklang.LanguageTools.ProgramTypes.PackageValue.PackageValue, a>(Builtin.__storeAnswer(Darklang.Store.View.read(fun r -> Darklang.Store.View.getValue(r, hash))))
+    | Trait -> Builtin.__storeItem<Darklang.LanguageTools.ProgramTypes.Trait.Trait, a>(Builtin.__storeAnswer(Darklang.Store.View.read(fun r -> Darklang.Store.View.getTrait(r, hash))))
+    | TraitImpl -> Builtin.__storeItem<Darklang.LanguageTools.ProgramTypes.TraitImpl.TraitImpl, a>(Builtin.__storeAnswer(Darklang.Store.View.read(fun r -> Darklang.Store.View.getTraitImpl(r, hash))))
+    | Test -> Builtin.__storeItem<Darklang.LanguageTools.ProgramTypes.PackageTest.PackageTest, a>(Builtin.__storeAnswer(Darklang.Store.View.read(fun r -> Darklang.Store.View.getTest(r, hash))))
+    | Secret -> Builtin.__storeItem<Darklang.LanguageTools.ProgramTypes.PackageSecret.PackageSecret, a>(Builtin.__storeAnswer(Darklang.Store.View.read(fun r -> Darklang.Store.View.getSecret(r, hash))))

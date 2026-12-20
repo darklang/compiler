@@ -41,7 +41,8 @@ Its Dark libraries are upstream's own; the native Builtin adapters under
 `packages/darklang/stdlib/__builtin/` are
 `__syscall.dark`, `__runtime.dark`, `__kernelRecords.dark`, `__fileSyscall.dark`,
 `__pathSyscall.dark`, `__systemSyscall.dark`, `__clockSyscall.dark`,
-`__watchSyscall.dark`, and `__childRuntime.dark`.
+`__watchSyscall.dark`, `__childRuntime.dark`, and `__store.dark`, which reads
+dark's package store through `Darklang.Store.View`.
 
 Shared algorithms are private `__` declarations in the existing File, Process,
 Posix, Sys and DateTime modules. Syscall and runtime Builtins are called directly;
