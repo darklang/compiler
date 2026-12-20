@@ -7,6 +7,7 @@ type ClassItem =
     | Single of Int64
     | Span of Int64 * Int64
     | Shorthand of Char
+    | Property of Bool * String
 
 type Node =
     | Lit of Int64
@@ -149,6 +150,28 @@ let escape(p: Stdlib.Regex.__Engine.Parser, c: Char): Stdlib.Result.Result<(Char
         | Some(value) -> Ok((value, Stdlib.Regex.__Engine.advance(p, 2)))
         | None -> Stdlib.Regex.__Engine.invalid("unrecognized escape", p.pos + 1)
 
+let categoryNames(): List<String> =
+    ["Lu", "Ll", "Lt", "Lm", "Lo", "Mn", "Mc", "Me", "Nd", "Nl", "No", "Pc", "Pd", "Ps", "Pe", "Pi", "Pf", "Po", "Sm", "Sc", "Sk", "So", "Zs", "Zl", "Zp", "Cc", "Cf", "Cs", "Co", "Cn"]
+
+// \p{L} and \P{Lu}: a Unicode category by its one- or two-letter name.
+let property(p: Stdlib.Regex.__Engine.Parser, kind: Char): Stdlib.Result.Result<(Stdlib.Regex.__Engine.ClassItem * Stdlib.Regex.__Engine.Parser), Stdlib.Regex.RegexError> =
+    match Stdlib.List.drop(p.rest, 2) with
+    | open_ :: chars when Stdlib.List.length(chars) >= 2 ->
+        if open_ != '{' then Stdlib.Regex.__Engine.invalid("malformed \\p or \\P escape", p.pos + 3)
+        else
+            let nameChars = Stdlib.List.takeWhile(chars, fun c -> Stdlib.Char.isASCIILetter(c) || Stdlib.Char.isDigit(c) || c == '_' || c == '-') in
+            let name = Stdlib.String.fromList(nameChars) in
+            let length = Stdlib.List.length(nameChars) in
+            match Stdlib.List.drop(chars, length) with
+            | close :: _ when close == '}' ->
+                if Stdlib.String.startsWith(name, "Is") then Stdlib.Regex.__Engine.unsupported("Unicode block")
+                else if name != "" && Stdlib.List.any(Stdlib.Regex.__Engine.categoryNames(), fun known -> Stdlib.String.startsWith(known, name)) then
+                    Ok((Stdlib.Regex.__Engine.ClassItem.Property(kind == 'P', name), Stdlib.Regex.__Engine.advance(p, length + 4)))
+                else Stdlib.Regex.__Engine.invalid("unrecognized Unicode property", p.pos + length + 4)
+            | [] -> Stdlib.Regex.__Engine.invalid("invalid \\p or \\P escape", p.pos + length + 3)
+            | _ -> Stdlib.Regex.__Engine.invalid("invalid \\p or \\P escape", p.pos + length + 4)
+    | _ -> Stdlib.Regex.__Engine.invalid("invalid \\p or \\P escape", p.pos + 2)
+
 let classSingle(start: Int64, acc: List<Stdlib.Regex.__Engine.ClassItem>, result: Stdlib.Result.Result<(Char * Stdlib.Regex.__Engine.Parser), Stdlib.Regex.RegexError>): Stdlib.Result.Result<(List<Stdlib.Regex.__Engine.ClassItem> * Stdlib.Regex.__Engine.Parser), Stdlib.Regex.RegexError> =
     match result with
     | Error(e) -> Error(e)
@@ -180,6 +203,10 @@ let classItems(p: Stdlib.Regex.__Engine.Parser, start: Int64, acc: List<Stdlib.R
             match rest with
             | k :: _ when k == 'd' || k == 'w' || k == 's' || k == 'D' || k == 'W' || k == 'S' ->
                 Stdlib.Regex.__Engine.classItems(Stdlib.Regex.__Engine.advance(p, 2), start, Stdlib.List.push(acc, Stdlib.Regex.__Engine.ClassItem.Shorthand(k)), false)
+            | k :: _ when k == 'p' || k == 'P' ->
+                match Stdlib.Regex.__Engine.property(p, k) with
+                | Ok((item, after)) -> Stdlib.Regex.__Engine.classItems(after, start, Stdlib.List.push(acc, item), false)
+                | Error(e) -> Error(e)
             | k :: _ when k == 'b' ->
                 match Stdlib.Regex.__Engine.hexChar(['0', '8']) with
                 | Some(backspace) -> Stdlib.Regex.__Engine.classSingle(start, acc, Ok((backspace, Stdlib.Regex.__Engine.advance(p, 2))))
@@ -192,7 +219,7 @@ let classItems(p: Stdlib.Regex.__Engine.Parser, start: Int64, acc: List<Stdlib.R
 let classChar(p: Stdlib.Regex.__Engine.Parser): Stdlib.Result.Result<(Stdlib.Option.Option<Char> * Stdlib.Regex.__Engine.Parser), Stdlib.Regex.RegexError> =
     match p.rest with
     | '\\' :: k :: _ ->
-        if k == 'd' || k == 'w' || k == 's' || k == 'D' || k == 'W' || k == 'S' then Ok((Stdlib.Option.Option.None, p))
+        if k == 'd' || k == 'w' || k == 's' || k == 'D' || k == 'W' || k == 'S' || k == 'p' || k == 'P' then Ok((Stdlib.Option.Option.None, p))
         else
             match Stdlib.Regex.__Engine.escape(p, k) with
             | Ok((c, after)) -> Ok((Stdlib.Option.Option.Some(c), after))
@@ -337,6 +364,10 @@ let atom(p: Stdlib.Regex.__Engine.Parser): Stdlib.Result.Result<(Stdlib.Regex.__
             | k :: _ ->
                 let two = fun node -> Ok((node, Stdlib.Regex.__Engine.advance(p, 2))) in
                 if k == 'd' || k == 'w' || k == 's' || k == 'D' || k == 'W' || k == 'S' then two(shorthand(k))
+                else if k == 'p' || k == 'P' then
+                    match Stdlib.Regex.__Engine.property(p, k) with
+                    | Ok((item, after)) -> Ok((Stdlib.Regex.__Engine.Node.Class(false, [item]), after))
+                    | Error(e) -> Error(e)
                 else if k == 'b' then two(Stdlib.Regex.__Engine.Node.Boundary(true))
                 else if k == 'B' then two(Stdlib.Regex.__Engine.Node.Boundary(false))
                 else if k == 'A' then two(Stdlib.Regex.__Engine.Node.InputStart)
@@ -396,6 +427,40 @@ let category(u: Int64): Stdlib.Option.Option<Stdlib.String.__Unicode.__Data.Gene
     if Stdlib.Regex.__Engine.isSurrogate(u) then Stdlib.Option.Option.None
     else Stdlib.Option.Option.Some(Stdlib.String.__Unicode.generalCategory(u))
 
+let categoryName(u: Int64): String =
+    match Stdlib.Regex.__Engine.category(u) with
+    | None -> "Cs"
+    | Some(Lu) -> "Lu"
+    | Some(Ll) -> "Ll"
+    | Some(Lt) -> "Lt"
+    | Some(Lm) -> "Lm"
+    | Some(Lo) -> "Lo"
+    | Some(Mn) -> "Mn"
+    | Some(Mc) -> "Mc"
+    | Some(Me) -> "Me"
+    | Some(Nd) -> "Nd"
+    | Some(Nl) -> "Nl"
+    | Some(No) -> "No"
+    | Some(Pc) -> "Pc"
+    | Some(Pd) -> "Pd"
+    | Some(Ps) -> "Ps"
+    | Some(Pe) -> "Pe"
+    | Some(Pi) -> "Pi"
+    | Some(Pf) -> "Pf"
+    | Some(Po) -> "Po"
+    | Some(Sm) -> "Sm"
+    | Some(Sc) -> "Sc"
+    | Some(Sk) -> "Sk"
+    | Some(So) -> "So"
+    | Some(Zs) -> "Zs"
+    | Some(Zl) -> "Zl"
+    | Some(Zp) -> "Zp"
+    | Some(Cc) -> "Cc"
+    | Some(Cf) -> "Cf"
+    | Some(Cs) -> "Cs"
+    | Some(Co) -> "Co"
+    | Some(Cn) -> "Cn"
+
 let isDigit(u: Int64): Bool =
     if u < 128 then u >= 48 && u <= 57
     else Stdlib.Regex.__Engine.category(u) == Stdlib.Option.Option.Some(Stdlib.String.__Unicode.__Data.GeneralCategory.Nd)
@@ -434,6 +499,7 @@ let itemMatches(item: Stdlib.Regex.__Engine.ClassItem, u: Int64): Bool =
     | Single(expected) -> u == expected
     | Span(low, high) -> u >= low && u <= high
     | Shorthand(kind) -> Stdlib.Regex.__Engine.shorthandMatches(kind, u)
+    | Property(negated, name) -> Stdlib.String.startsWith(Stdlib.Regex.__Engine.categoryName(u), name) != negated
 
 let caseMapped(u: Int64, upper: Bool): Int64 =
     if u < 128 then
