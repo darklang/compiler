@@ -14,7 +14,7 @@ jobs:
       image: ubuntu-2404:current
     # xlarge (8 CPUs) and six shards: a shard peaks near 3 GB holding the prepared stdlib and
     # the imported-test library, and eight of those beside the in-memory /tmp ran out of memory.
-    resource_class: xlarge
+    resource_class: xlarge.gen2
     steps:
       - checkout
       # The image is cached under a hash of its build context. The month in the
