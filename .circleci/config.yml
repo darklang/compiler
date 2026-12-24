@@ -14,7 +14,7 @@ jobs:
       image: ubuntu-2404:current
     # xlarge (8 CPUs) and six shards: a shard peaks near 3 GB holding the prepared stdlib and
     # the imported-test library, and eight of those beside the in-memory /tmp ran out of memory.
-    resource_class: xlarge.gen2
+    resource_class: arm.xlarge.gen2
     steps:
       - checkout
       # The image is cached under a hash of its build context. The month in the
@@ -28,19 +28,21 @@ jobs:
             cat /tmp/image-inputs
       - restore_cache:
           keys:
-            - devcontainer-v1-{{ checksum "/tmp/image-inputs" }}
+            - devcontainer-comparison-v1-{{ arch }}-{{ checksum "/tmp/image-inputs" }}
       - run:
           name: Build devcontainer image
           command: |
             if [ -f /tmp/image/dark-compiler-ci.tar.zst ]; then
+              echo "ARM development image cache: hit"
               zstd -dc /tmp/image/dark-compiler-ci.tar.zst | docker load
             else
-              docker build -t dark-compiler-ci .
+              echo "ARM development image cache: miss"
+              timeout --kill-after=15s 15m docker build -t dark-compiler-ci .
               mkdir -p /tmp/image
               docker save dark-compiler-ci | zstd -T0 -3 -q > /tmp/image/dark-compiler-ci.tar.zst
             fi
       - save_cache:
-          key: devcontainer-v1-{{ checksum "/tmp/image-inputs" }}
+          key: devcontainer-comparison-v1-{{ arch }}-{{ checksum "/tmp/image-inputs" }}
           paths:
             - /tmp/image
       # /tmp in memory: the tests write and run thousands of executables there.
@@ -64,31 +66,27 @@ jobs:
       - restore_cache:
           keys:
             - upstream-tests-v1-{{ checksum "/tmp/main-sha" }}
-            - upstream-tests-v1-
       - restore_cache:
           keys:
             - porting-results-v1-{{ checksum "/tmp/main-sha" }}
-      # Before the workspace changes owner, git still works here.
       - run:
-          name: Export main's tree if its results aren't cached or the upstream pin moved
+          name: Verify the exact upstream compatibility baseline
           command: |
-            mkdir -p TestResults
-            if [ "$CIRCLE_BRANCH" != main ] && ! git diff --quiet $(cat /tmp/main-sha) HEAD -- porting/sources.yaml; then
-              touch TestResults/pin-moved
-            fi
-            if [ "$CIRCLE_BRANCH" != main ] && { [ ! -f TestResults/upstream-main/sha ] || [ -f TestResults/pin-moved ]; }; then
-              git archive -o TestResults/main.tar $(cat /tmp/main-sha)
-            fi
+            test "$(cat TestResults/upstream-main/sha)" = "$(cat /tmp/main-sha)"
+            test -f TestResults/upstream-main/upstream-tests.json
+            test -f /tmp/porting-results/declarations.tsv
       - run:
           name: Fix workspace ownership
           command: docker exec -u root dark-ci chown -R agent:agent /workspace
       - run:
           name: Build (debug)
-          command: docker exec dark-ci ./build --ai
+          command: docker exec dark-ci timeout --kill-after=10s 10m ./build --ai
+      - run:
+          name: Verify native ARM64 polling tests complete
+          command: docker exec dark-ci timeout --kill-after=10s 120s ./run-tests --ai --filter=watch-syscall-primitives
       # The checks run side by side to keep every core busy: the porting check, dune
-      # runtest (which prepares the stdlib its tests share), the test suite as eight
-      # shards, since it runs mostly on one core, and the division cases on ARM64
-      # under the pinned QEMU, where SDIV does not trap as x64 IDIV does. A line says
+      # runtest (which prepares the stdlib its tests share), six native ARM64
+      # test shards, and the x86-64 division cases under pinned QEMU. A line says
       # when each finishes, a failure shows its log's tail at once, a minute without one
       # names what is still running, and every log prints in full at the end.
       - run:
@@ -101,12 +99,12 @@ jobs:
             start() {
               local name=$1; shift
               touch "$dir/$name.running"
-              "$@" > "$dir/$name.log" 2>&1 & names[$!]=$name
+              timeout --kill-after=10s 20m "$@" > "$dir/$name.log" 2>&1 & names[$!]=$name
             }
             start check-porting bash scripts/check-porting
             start runtest dune runtest
             for k in $(seq 6); do start shard-$k ./run-tests --ai --shard=$k/6; done
-            start arm64-division ./run-tests --ai --target=linux-arm64 --filter=division-operands
+            start x64-division ./run-tests --ai --target=linux-x86_64 --filter=division-operands
             (
               while sleep 60; do
                 running=$(cd $dir && ls *.running 2> /dev/null | sed 's/\.running$//' | paste -sd, - | sed 's/,/, /g')
@@ -134,55 +132,9 @@ jobs:
             exit $status
             EOF
           no_output_timeout: 30m
-      # With no cache at all, main's tests run here (minutes), so a missing cache never
-      # lets a regression through. A cache from another main commit is used with a warning.
-      - run:
-          name: Get main's upstream test results
-          command: |
-            docker exec -i -e MAIN_SHA=$(cat /tmp/main-sha) -e BRANCH="$CIRCLE_BRANCH" dark-ci bash -s \<<'EOF'
-            set -e
-            dir=TestResults/upstream-main
-            if [ "$BRANCH" = main ]; then
-              rm -rf $dir; mkdir -p $dir
-              python3 scripts/upstream-test-gate --merged $dir/upstream-tests.json TestResults/upstream-tests-*-of-6.json
-              echo $MAIN_SHA > $dir/sha
-            elif [ ! -f $dir/sha ]; then
-              echo "No cached results for main; running main's tests at $MAIN_SHA"
-              mkdir -p $dir
-              mkdir /tmp/main-base
-              tar -xf TestResults/main.tar -C /tmp/main-base
-              cd /tmp/main-base
-              ./build --ai > /tmp/main-build.log 2>&1 || { tail -40 /tmp/main-build.log; exit 1; }
-              for k in $(seq 8); do
-                ./run-tests --ai --shard=$k/8 --results-json=/tmp/main-$k.json > /tmp/main-$k.log 2>&1 &
-              done
-              wait
-              cd /workspace
-              python3 scripts/upstream-test-gate --merged $dir/upstream-tests.json /tmp/main-*.json
-              echo $MAIN_SHA > $dir/sha
-            elif [ "$(cat $dir/sha)" != "$MAIN_SHA" ]; then
-              echo "warning: no results for main at $MAIN_SHA yet; comparing with main at $(cat $dir/sha)"
-            fi
-            EOF
-          no_output_timeout: 30m
-      # A report, never a failure: Stdlib fns that compiled code runs slower than main does.
-      - run:
-          name: Compiled Stdlib speed against main, when the upstream pin moved
-          command: |
-            [ -f TestResults/pin-moved ] || { echo "the upstream pin did not move"; exit 0; }
-            docker exec -i dark-ci bash -s \<<'EOF' || true
-            if [ ! -x /tmp/main-base/_build/default/bin/dark.exe ]; then
-              mkdir -p /tmp/main-base
-              tar -xf TestResults/main.tar -C /tmp/main-base
-              (cd /tmp/main-base && ./build --quiet)
-            fi
-            scripts/compiled-speed --base-compiler /tmp/main-base/_build/default/bin/dark.exe
-            EOF
-          no_output_timeout: 30m
-      - save_cache:
-          key: upstream-tests-v1-{{ checksum "TestResults/upstream-main/sha" }}
-          paths:
-            - TestResults/upstream-main
+      - store_artifacts:
+          path: TestResults/ci
+          destination: test-logs
       - run:
           name: Compare imported upstream tests with main
           command: |
@@ -208,15 +160,6 @@ jobs:
       - run:
           name: Imported declarations that compiled on main still compile
           command: python3 scripts/porting-regressions /tmp/porting-results
-      - when:
-          condition:
-            equal: [main, << pipeline.git.branch >>]
-          steps:
-            - run: mkdir -p /tmp/porting-results && cp TestResults/porting/*.tsv /tmp/porting-results/
-            - save_cache:
-                key: porting-results-v1-{{ checksum "/tmp/main-sha" }}
-                paths:
-                  - /tmp/porting-results
       - store_artifacts:
           path: TestResults/porting/declarations.tsv
           destination: declarations.tsv
