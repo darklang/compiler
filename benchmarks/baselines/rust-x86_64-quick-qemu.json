@@ -7,130 +7,130 @@
     "profile": "quick",
     "architecture": "x86_64",
     "backend": "qemu",
-    "measurement_policy": "qemu-tcg-plugin-guest-insns-v1:qemu-11.1.1:rustc-1.89.0"
+    "measurement_policy": "qemu-tcg-plugin-guest-insns-v1:qemu-11.2.0:rustc-1.100.1"
   },
-  "contract_sha256": "8ff76a1489130005454c01a346d8a6771889dd1a9ba52842232bcf19529e37fb",
-  "generated_at": "2026-09-15T20:39:24.365696+00:00",
+  "contract_sha256": "f964978c3f2727738d08eb354c707228e98f8c924b0b457a2bdd7cb864a12f88",
+  "generated_at": "2026-12-26T18:56:52.808746+00:00",
   "compiler": {
-    "commit": "a83739b5da5f8a013876fd478cad7b71877f8a6e",
-    "subject": "Keep benchmarks on public stdlib APIs"
+    "commit": "b08718d7c3b85b9d3ad7ee6ccff0a5d6c972ff62",
+    "subject": "Port the December Docker and compiler toolchains"
   },
   "benchmarks": [
     {
       "name": "ackermann",
-      "instructions": 1751820
+      "instructions": 1700337
     },
     {
       "name": "binary_trees",
-      "instructions": 4497789
+      "instructions": 4502028
     },
     {
       "name": "collatz",
-      "instructions": 840205
+      "instructions": 841371
     },
     {
       "name": "edigits",
-      "instructions": 318369
+      "instructions": 322725
     },
     {
       "name": "factorial",
-      "instructions": 298180
+      "instructions": 302378
     },
     {
       "name": "fannkuch",
-      "instructions": 237180
+      "instructions": 298407
     },
     {
       "name": "fasta",
-      "instructions": 319196
+      "instructions": 327089
     },
     {
       "name": "fft",
-      "instructions": 492853
+      "instructions": 492474
     },
     {
       "name": "fib",
-      "instructions": 510153
+      "instructions": 507813
     },
     {
       "name": "huffman",
-      "instructions": 390542
+      "instructions": 384223
     },
     {
       "name": "leibniz",
-      "instructions": 988845
+      "instructions": 1093560
     },
     {
       "name": "mandelbrot",
-      "instructions": 1253128
+      "instructions": 1257492
     },
     {
       "name": "matmul",
-      "instructions": 297381
+      "instructions": 299702
     },
     {
       "name": "merkletrees",
-      "instructions": 648332
+      "instructions": 653022
     },
     {
       "name": "myers_diff",
-      "instructions": 529042
+      "instructions": 521130
     },
     {
       "name": "nbody",
-      "instructions": 350109
+      "instructions": 351126
     },
     {
       "name": "nqueen",
-      "instructions": 690214
+      "instructions": 694549
     },
     {
       "name": "nsieve",
-      "instructions": 291688
+      "instructions": 296479
     },
     {
       "name": "pisum",
-      "instructions": 414545
+      "instructions": 340368
     },
     {
       "name": "primes",
-      "instructions": 382856
+      "instructions": 393526
     },
     {
       "name": "quicksort",
-      "instructions": 307853
+      "instructions": 314642
     },
     {
       "name": "raytracer",
-      "instructions": 432190
+      "instructions": 489933
     },
     {
       "name": "regex_lite",
-      "instructions": 285453
+      "instructions": 346039
     },
     {
       "name": "spectral_norm",
-      "instructions": 298183
+      "instructions": 305688
     },
     {
       "name": "string_equality",
-      "instructions": 743341
+      "instructions": 678599
     },
     {
       "name": "sum_to_n",
-      "instructions": 290038
+      "instructions": 294170
     },
     {
       "name": "tak",
-      "instructions": 42395241
+      "instructions": 42400277
     },
     {
       "name": "tinytemplate",
-      "instructions": 670683
+      "instructions": 668663
     },
     {
       "name": "warden",
-      "instructions": 301241
+      "instructions": 303070
     }
   ]
 }
