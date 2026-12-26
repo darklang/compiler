@@ -141,7 +141,7 @@ shared MIR-to-LIR pass and the ARM64/x64 backends. Focused executable evidence
 is in `test/fixtures/e2e/comparison-parity.e2e`, alongside the existing
 `equality.e2e` and `interpreter_behavior_parity.e2e` suites.
 
-The root wrappers are `packages/darklang/stdlib/noModule.dark`, loaded by
+The root `__notEquals` helper is in `packages/darklang/stdlib/__noModule.dark`, loaded by
 `src/driver/StdlibCompilation.ml`. Separate stdlib specialization merges user
 record/sum metadata before materializing structural helpers in
 `src/driver/StdlibCompilation.ml`; the indexed record view is built in

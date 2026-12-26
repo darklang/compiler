@@ -1,0 +1,19 @@
+// Compiler support for trait-based inspection, interpolation and raising.
+module Darklang.Stdlib
+
+/// <param value> for a developer: its structure, with quotes on strings, as `dark eval`
+/// prints it. Each use is specialized to the value renderer for its type.
+let __inspect<'a>(value: 'a): String =
+  Builtin.crash("Stdlib.inspect was not specialized")
+
+
+// What `$"{value}"` shows: the type's Display when it has one, otherwise inspect. Each use is
+// specialized to one or the other for its type.
+let __interpolate<'a>(value: 'a): String =
+  Builtin.crash("Interpolation was not specialized")
+
+
+// A type error the interpreter finds only as it runs raises there, at the type the code around
+// it expects.
+let __raise<'a>(message: String): 'a =
+  Builtin.crash(message)

@@ -1,9 +1,9 @@
 # Embedded Dark library sources in declaration order.
 # Layout and interpreter origins: docs/compiler/library-sources.md
 packages/darklang/stdlib/__types.dark
-packages/darklang/stdlib/noModule.dark
+packages/darklang/stdlib/__noModule.dark
 packages/darklang/stdlib/__literal.dark
-packages/darklang/stdlib/traits.dark
+packages/darklang/stdlib/__traits.dark
 packages/darklang/stdlib/int8.dark
 packages/darklang/stdlib/int16.dark
 packages/darklang/stdlib/int32.dark
@@ -138,17 +138,17 @@ packages/darklang/languageTools/runtimeTypes/valueType.dark
 packages/darklang/languageTools/runtimeTypes/dval.dark
 packages/darklang/prettyPrinter/runtimeTypes/runtimeError.dark
 packages/darklang/languageTools/runtimeTypes/__valueTypeSupport.dark
-packages/darklang/languageTools/packageManager.dark
+packages/darklang/languageTools/__packageManager.dark
 packages/darklang/languageTools/packageManager/pickContext.dark
 packages/darklang/scm/branch.dark
 packages/darklang/stdlib/valueSearch.dark
 packages/darklang/stdlib/dateTime.dark
 packages/darklang/stdlib/blob.dark
 packages/darklang/stdlib/bytes.dark
-packages/darklang/stdlib/utf8.dark
+packages/darklang/stdlib/__utf8.dark
 packages/darklang/stdlib/__builtin/__bytes.dark
 packages/darklang/stdlib/stream.dark
-packages/darklang/stdlib/html.dark
+packages/darklang/stdlib/__html.dark
 packages/darklang/stdlib/http.dark
 packages/darklang/stdlib/httpclient.dark
 packages/darklang/stdlib/__builtin/__httpClient.dark
@@ -210,11 +210,11 @@ packages/darklang/stdlib/__httpsService.dark
 packages/darklang/stdlib/__httpsDns.dark
 packages/darklang/stdlib/__prettyValue.dark
 packages/darklang/stdlib/char.dark
-packages/darklang/stdlib/codepoint.dark
+packages/darklang/stdlib/__codepoint.dark
 packages/darklang/stdlib/regex/__engine.dark
 packages/darklang/stdlib/__builtin/__regexScan.dark
 packages/darklang/stdlib/base64.dark
-packages/darklang/stdlib/x509.dark
+packages/darklang/stdlib/__x509.dark
 packages/darklang/stdlib/__x509Identity.dark
 packages/darklang/stdlib/__rsaSpki.dark
 packages/darklang/stdlib/crypto.dark
@@ -256,7 +256,7 @@ packages/darklang/stdlib/cli/tui/text/__width.dark
 packages/darklang/stdlib/cli/tui/text/__clip.dark
 packages/darklang/stdlib/cli/tui/text.dark
 packages/darklang/stdlib/cli/log.dark
-packages/darklang/stdlib/cli/ui/progress.dark
+packages/darklang/stdlib/cli/ui/__progress.dark
 packages/darklang/stdlib/cli/ui/prompt.dark
 packages/darklang/stdlib/cli/ui/spinner.dark
 packages/darklang/stdlib/cli/ui/table.dark

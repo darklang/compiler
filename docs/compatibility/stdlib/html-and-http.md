@@ -7,9 +7,9 @@ The interpreter baseline is
 `packages/darklang/stdlib/html.dark:47-455` and
 `packages/darklang/stdlib/http.dark:4-259`; executable behavior is pinned by
 `backend/testfiles/execution/stdlib/html.dark` and `http.dark` at the same
-revision. The compiler implementation is in
-`packages/darklang/stdlib/html.dark` and `Http.dark`, loaded
-after Blob by `src/driver/StdlibCompilation.ml`.
+revision. The compiler selects public Html declarations from upstream and embeds
+its local helpers from `packages/darklang/stdlib/__html.dark`. The local HTTP
+implementation is in `packages/darklang/stdlib/http.dark`.
 
 ## Compatibility matrix
 
