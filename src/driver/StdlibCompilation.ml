@@ -172,6 +172,45 @@ let selectedNames ?decisions () =
           [])
   |> Result.ok
 
+(* Keep the upstream List wrappers as one call to the native implementation.
+   The adapter is transparent only when it forwards every type and value
+   argument in order. Other bodies and calls to the adapter stay callable. *)
+let foldListBuiltinForwarders tops =
+  let module C = CheckedAST in
+  let forwards =
+    List.fold_left
+      (fun found -> function
+        | C.FunctionDef fn
+          when List.mem fn.C.name
+                 [
+                   "Builtin.listGetAt";
+                   "Builtin.listDrop";
+                   "Builtin.listReverse";
+                 ] -> (
+            match fn.C.body with
+            | C.TypeApp (target, types, args)
+              when List.map C.semanticType types
+                   = List.map (fun name -> AST.TVar name) fn.C.typeParams
+                   && NonEmptyList.toList args
+                      = List.map
+                          (fun (id, _) -> C.Local id)
+                          (NonEmptyList.toList fn.C.params) ->
+                FunctionIdMap.add fn.C.id target found
+            | _ -> found)
+        | _ -> found)
+      FunctionIdMap.empty tops
+  in
+  List.map
+    (function
+      | C.FunctionDef ({ C.body = C.TypeApp (callee, types, args); _ } as fn)
+        -> (
+          match FunctionIdMap.tryFind callee forwards with
+          | Some target ->
+              C.FunctionDef { fn with C.body = C.TypeApp (target, types, args) }
+          | None -> C.FunctionDef fn)
+      | top -> top)
+    tops
+
 (* Build stdlib in isolation, returning reusable result.
    This can be called once and the result reused for multiple user program compilations. *)
 (* Without [testParts] the result leaves out what only the test runner reads
@@ -196,6 +235,7 @@ let buildSourceStdlibWithTrace ?(progress = fun _ -> ()) ?(testParts = true)
   in
   let env = WrittenChecking.typeCheckEnvironment checked in
   let symbols, tops = CheckedAST.viewProgram checked in
+  let tops = foldListBuiltinForwarders tops in
   let symbols, tops =
     CheckedMaterializeHelpers.materializeEqHelpersInTopLevelsWithIndexedSums
       symbols env.Types.aliasReg env.Types.indexedTypeReg
