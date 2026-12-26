@@ -56,7 +56,7 @@ test "$local_commit" = "$remote_commit"
 ```
 
 Record the branch URL, pushed SHA, verification results and remaining work in
-the response. Use a topic branch and open a draft PR against `main` for review
+the response. Use a topic branch and open a PR against `main` as ready for review
 once the change is ready. If Git authentication is unavailable, the authorized
 GitHub connector can create the branch and commit the intended files. Verify
 its remote commit/tree before claiming preservation. Respect any approval

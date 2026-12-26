@@ -16,9 +16,9 @@ same branch once it has been published, and start separate work on a new branch.
 
 Commit the reviewed changes and run the [verification checks](docs/contributing/verification.md).
 When authorized to publish, push only the task branch to `darklang/compiler`
-and open a draft pull request targeting `main`. Maintainers merge through GitHub
-after review and required CI checks pass. Keep the task branch available for
-review and add follow-up commits for corrections.
+and open a pull request targeting `main` as ready for review. Maintainers merge
+through GitHub after review and required CI checks pass. Keep the task branch
+available for review and add follow-up commits for corrections.
 
 In the completion report, give the outcome, commit, pull request or local
 worktree, exact validation commands, and any failing or pending checks. Report

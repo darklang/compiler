@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify draft PR handoff and continuation with the committed native runtime."""
+"""Verify ready-for-review PR handoff and continuation with the committed native runtime."""
 from pathlib import Path
 import os
 import shutil
@@ -106,7 +106,8 @@ def git(*args):
 
 pr_url = 'https://github.com/darklang/compiler/pull/'
 if args[:2] == ['pr', 'create']:
-    assert '--draft' in args and args[args.index('--repo') + 1] == 'darklang/compiler'
+    assert '--draft' not in args and '-d' not in args, args
+    assert args[args.index('--repo') + 1] == 'darklang/compiler'
     branch = args[args.index('--head') + 1]
     base = args[args.index('--base') + 1]
     tip = git('rev-parse', 'refs/heads/' + branch)
@@ -153,7 +154,7 @@ else:
 
     def test_fix_and_pr_approvals_use_committed_runtime(self):
         result = self.run_differential_test("yes\nyes\n")
-        self.assertIn("Draft fix PR:", result.stdout, result.stdout + result.stderr)
+        self.assertIn("Fix PR:", result.stdout, result.stdout + result.stderr)
         base, branch, tip = self.prs.read_text().strip().split()
         self.assertEqual(base, "main")
         self.assertEqual(self.git("ls-remote", "origin", f"refs/heads/{branch}").split()[0], tip)
@@ -179,7 +180,7 @@ else:
         (self.repo / "two-findings").write_text("yes\n")
         self.git("push", "-q", "origin", "HEAD:refs/heads/integration")
         result = self.run_differential_test("yes\nyes\nyes\nyes\n", "--integration-ref", "origin/integration")
-        self.assertEqual(result.stdout.count("Draft fix PR:"), 2, result.stdout + result.stderr)
+        self.assertEqual(result.stdout.count("Fix PR:"), 2, result.stdout + result.stderr)
         first, second = [record.split() for record in self.prs.read_text().splitlines()]
         self.assertEqual([first[0], second[0]], ["integration", "integration"])
         self.assertNotEqual(first[2], self.git("rev-parse", "origin/integration"))
