@@ -1,14 +1,14 @@
 #!/bin/bash
 # Main entry point for running benchmarks
-# Usage: ./benchmarks/run_benchmarks.sh [--hyperfine] [--verify|--verify-parent|--verify-fresh|--verify-deployed] [--quiet|--verbose] [--skip-smoke] [--reset-dark-baseline] [--refresh-baseline=rust] [--jobs[=N]] [full|benchmark_name|all]
+# Usage: ./benchmarks/run_benchmarks.sh [--hyperfine] [--verify|--verify-parent|--verify-fresh] [--parent REVISION] [--quiet|--verbose] [--skip-smoke] [--reset-dark-baseline] [--refresh-baseline=rust] [--jobs[=N]] [full|benchmark_name|all]
 #
 # Options:
 #   --help                   Show this help message and exit
 #   --hyperfine              Use hyperfine for timing (default: cachegrind for instruction counts)
 #   --verify                 Read-only verification against the canonical snapshot
 #   --verify-parent          Read-only full verification against the branch parent
+#   --parent REVISION        Use this revision's snapshot with --verify-parent
 #   --verify-fresh           Read-only integration gate; an unrecorded improvement fails
-#   --verify-deployed        Integration gate against exact deployed-head counts
 #   --quiet                  Print only phase summaries, failures, and result locations
 #   --verbose                Print per-benchmark details (verification is quiet by default)
 #   --skip-smoke             Skip the cache-free smoke gate only when the caller has
@@ -50,8 +50,8 @@ PROCESS_FAILURES=()
 LIST_ONLY=false
 VERIFY_RESULTS=false
 VERIFY_PARENT=false
+PARENT_REVISION=""
 VERIFY_FRESH=false
-VERIFY_DEPLOYED=false
 RESET_DARK_BASELINE=false
 SNAPSHOT_OVERRIDE=""
 JOB_COUNT=""
@@ -79,14 +79,17 @@ while [[ $# -gt 0 ]]; do
             VERIFY_PARENT=true
             shift
             ;;
+        --parent)
+            if [[ -z "${2:-}" || "$2" == -* ]]; then
+                pretty_fail "--parent requires a revision"
+                exit 1
+            fi
+            PARENT_REVISION="$2"
+            shift 2
+            ;;
         --verify-fresh)
             VERIFY_RESULTS=true
             VERIFY_FRESH=true
-            shift
-            ;;
-        --verify-deployed)
-            VERIFY_RESULTS=true
-            VERIFY_DEPLOYED=true
             shift
             ;;
         --quiet)
@@ -159,8 +162,8 @@ if [ "$VERIFY_PARENT" = true ] && [ "$VERIFY_FRESH" = true ]; then
     pretty_fail "--verify-parent cannot be combined with --verify-fresh"
     exit 1
 fi
-if [ "$VERIFY_DEPLOYED" = true ] && { [ "$VERIFY_PARENT" = true ] || [ "$VERIFY_FRESH" = true ]; }; then
-    pretty_fail "--verify-deployed cannot be combined with another verification mode"
+if [ -n "$PARENT_REVISION" ] && [ "$VERIFY_PARENT" != true ]; then
+    pretty_fail "--parent requires --verify-parent"
     exit 1
 fi
 
@@ -512,13 +515,11 @@ fi
             fi
         fi
         if [ "$VERIFY_RESULTS" = true ]; then
-            if [ "$VERIFY_DEPLOYED" = true ]; then
-                if ! python3 "$SCRIPT_DIR/infrastructure/deployed_baseline.py" verify "$OUTPUT_DIR"; then
-                    PROCESS_FAILURES+=("deployed_comparison")
-                    pretty_warn "deployed-head benchmark verification failed"
-                fi
-            elif [ "$VERIFY_PARENT" = true ]; then
+            if [ "$VERIFY_PARENT" = true ]; then
                 PARENT_ARGS=()
+                if [ -n "$PARENT_REVISION" ]; then
+                    PARENT_ARGS+=(--parent "$PARENT_REVISION")
+                fi
                 if [ "$QUIET_MODE" = true ]; then
                     PARENT_ARGS+=(--quiet)
                 fi

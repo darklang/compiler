@@ -114,6 +114,10 @@ If the execution environment is unclear, ask before changing the repository.
 
 ## Git workflow
 
+- Use `darklang/compiler` for task branches and pull requests. Start from
+  `origin/main`, publish the task branch when authorized, and use the
+  [GitHub review workflow](docs/contributing/workflow.md#submit-a-pull-request)
+  for integration.
 - Distinguish investigation output from a lasting repository change. For an
   investigation, profiling run, or exploratory experiment, report findings to
   the user and keep raw measurements and temporary patches in ignored artifacts.

@@ -27,6 +27,34 @@ jobs:
     resource_class: << parameters.resource_class >>
     steps:
       - checkout
+      # Use the same PR base for imported tests and both benchmark gates.
+      - run:
+          name: Find the comparison commit and check repository inputs
+          command: |
+            if [ "$CIRCLE_BRANCH" = main ]; then
+              git rev-parse HEAD > /tmp/main-sha
+            else
+              git fetch --no-tags -q origin main
+              git merge-base HEAD FETCH_HEAD > /tmp/main-sha
+              python3 benchmarks/check_sources_unchanged.py --base "$(cat /tmp/main-sha)"
+            fi
+            python3 scripts/check_e2e_temp_paths.py
+            ./benchmarks/bench report --check
+      - run:
+          name: Prepare the benchmark parent checkout
+          command: |
+            set -euo pipefail
+            if [ "$CIRCLE_BRANCH" = main ]; then exit 0; fi
+            base=$(cat /tmp/main-sha)
+            # CircleCI's checkout can omit blobs that only exist in the base tree.
+            git init -q /tmp/benchmark-parent
+            git -C /tmp/benchmark-parent fetch -q --no-tags --depth=1 "$(git remote get-url origin)" "$base"
+            git -C /tmp/benchmark-parent checkout -q --detach FETCH_HEAD
+            parent_ocaml=$(sed -n 's/^ARG OCAML_VERSION=//p' /tmp/benchmark-parent/Dockerfile)
+            current_ocaml=$(sed -n 's/^ARG OCAML_VERSION=//p' Dockerfile)
+            if [ "$parent_ocaml" != "$current_ocaml" ] || ! git diff --quiet "$base" HEAD -- dependencies.lock; then
+              touch /tmp/benchmark-parent-needs-image
+            fi
       # The image is cached under a hash of its build context. The month in the
       # key picks up new base images behind the floating tags.
       - run:
@@ -68,12 +96,6 @@ jobs:
               tail -f /dev/null
       # Imported upstream tests may fail; a PR fails only on ones that passed on main.
       # Main's results are cached under its commit by main's own runs.
-      - run:
-          name: Find main's commit
-          command: |
-            git fetch -q origin main
-            if [ "$CIRCLE_BRANCH" = main ]; then git rev-parse HEAD; else git merge-base HEAD origin/main; fi > /tmp/main-sha
-            cat /tmp/main-sha
       - restore_cache:
           keys:
             - upstream-tests-v2-{{ checksum "/tmp/ci-architecture" }}-{{ checksum "/tmp/main-sha" }}
@@ -232,6 +254,32 @@ jobs:
       - run:
           name: Imported declarations that compiled on main still compile
           command: python3 scripts/porting-regressions /tmp/porting-results
+      - run:
+          name: Check compiled programs for leaks
+          command: docker exec dark-ci python3 scripts/check_compiled_leaks.py
+          no_output_timeout: 30m
+      - run:
+          name: Verify the full benchmark suite against the PR base
+          command: |
+            if [ "$CIRCLE_BRANCH" = main ]; then exit 0; fi
+            parent=/tmp/benchmark-parent
+            parent_image=dark-compiler-ci
+            if [ -f /tmp/benchmark-parent-needs-image ]; then
+              parent_image=dark-compiler-benchmark-parent
+              docker build -t "$parent_image" "$parent"
+            fi
+            docker run --rm -u root -v "$parent:/workspace" "$parent_image" chown -R agent:agent /workspace
+            docker run --rm -v "$parent:/workspace" -w /workspace "$parent_image" ./build --ai -- bin/dark.exe
+            # Write inside the running container so the file lands on its /tmp mount.
+            docker exec -i dark-ci sh -c 'cat > /tmp/benchmark-parent-dark && chmod +x /tmp/benchmark-parent-dark' \
+              < "$parent/_build/default/bin/dark.exe"
+            docker exec dark-ci python3 benchmarks/verify_pr_benchmarks.py \
+              --parent "$(cat /tmp/main-sha)" --parent-compiler /tmp/benchmark-parent-dark \
+              --output TestResults/ci/pr-benchmarks
+          no_output_timeout: 30m
+      - store_artifacts:
+          path: TestResults/ci/pr-benchmarks/decision.json
+          destination: pr-benchmarks.json
       - when:
           condition:
             equal: [main, << pipeline.git.branch >>]

@@ -1,25 +1,24 @@
 #!/bin/bash
-# differential-test - Find compiler discrepancies and coordinate approved, landed fixes.
+# differential-test - Find compiler discrepancies and submit reviewed fixes for integration.
 
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 cd "$SCRIPT_DIR"
-ORIGINAL_ARGS=("$@")
 
 usage() {
-    echo "Usage: ./differential-test [--seed N] [--timeout-ms N] [--depth N] [--worktree-dir PATH]"
+    echo "Usage: ./differential-test [--seed N] [--timeout-ms N] [--depth N] [--worktree-dir PATH] [--integration-ref REMOTE/BRANCH]"
     echo ""
     echo "Continuously compares generated programs with the interpreter and minimizes every finding."
-    echo "Each compiler fix and its landing require separate approval. Stop with Ctrl-C."
+    echo "Compiler fixes and pull requests require separate approval. Stop with Ctrl-C."
     echo ""
     echo "Options:"
     echo "  --seed N        Start with this signed 32-bit seed."
     echo "                  Otherwise a seed is chosen and printed."
     echo "  --timeout-ms N  Per-process timeout in milliseconds (default: 2000)."
     echo "  --depth N       Maximum generated AST depth (default: 6)."
-    echo "  --worktree-dir PATH  Parent for campaign and fix worktrees."
-    echo "                  Default: /Users/paulbiggar/projects."
+    echo "  --worktree-dir PATH  Parent for fix worktrees."
+    echo "  --integration-ref REMOTE/BRANCH  Local tracking ref for the PR base (default: origin/main)."
     echo "  --help, -h      Show this help."
 }
 
@@ -73,6 +72,7 @@ SEED_SET=false
 NEXT_SEED=0
 TIMEOUT_MS=2000
 DEPTH=6
+INTEGRATION_REF=origin/main
 if [[ -d /Users/paulbiggar/projects ]]; then
     WORKTREE_DIR=/Users/paulbiggar/projects
 else
@@ -120,6 +120,14 @@ while [[ $# -gt 0 ]]; do
             WORKTREE_DIR="$2"
             shift 2
             ;;
+        --integration-ref)
+            if [[ $# -lt 2 || "$2" != */* || "$2" == -* ]] || ! git check-ref-format "refs/remotes/$2"; then
+                echo "Error: --integration-ref requires a remote and branch such as origin/main." >&2
+                exit 2
+            fi
+            INTEGRATION_REF="$2"
+            shift 2
+            ;;
         --help|-h)
             usage
             exit 0
@@ -141,49 +149,15 @@ fi
 trap 'echo; echo "Differential testing stopped."; exit 130' INT
 
 DIFFERENTIAL_TEST_PROJECT="tools/differential-testing/main.exe"
-PENDING_FIX_SHA=""
-PENDING_FIX_BASE=""
-
-INTEGRATION_REF="$(python3 - <<'PY'
-from pathlib import Path
-import re
-
-lines = Path('.mergetrain.yaml').read_text(encoding='utf-8').splitlines()
-git_lines = []
-inside_git = False
-for raw in lines:
-    line = raw.split('#', 1)[0].rstrip()
-    if line == 'git:':
-        inside_git = True
-    elif inside_git and line and not line.startswith(' '):
-        inside_git = False
-    elif inside_git:
-        git_lines.append(line)
-
-fields = {}
-for line in git_lines:
-    match = re.fullmatch(r'\s+(remote|integration_branch):\s*(\S+)\s*', line)
-    if match:
-        fields[match.group(1)] = match.group(2)
-if 'remote' not in fields or 'integration_branch' not in fields:
-    raise SystemExit('Missing configured integration ref in .mergetrain.yaml')
-print(f"{fields['remote']}/{fields['integration_branch']}")
-PY
-)"
+GITHUB_REPOSITORY=darklang/compiler
+PENDING_FIX_PR=""
+INTEGRATION_REMOTE="${INTEGRATION_REF%%/*}"
+INTEGRATION_BRANCH="${INTEGRATION_REF#*/}"
+INTEGRATION_REF="refs/remotes/$INTEGRATION_REF"
 git rev-parse --verify --quiet "$INTEGRATION_REF^{commit}" >/dev/null || {
     echo "Error: local integration ref is unavailable: $INTEGRATION_REF" >&2
     exit 1
 }
-
-if [[ "$SCRIPT_DIR" == /Users/paulbiggar/projects/c4d-for-dcb ]]; then
-    # This checkout coordinates integration and must stay read-only.
-    campaign="$WORKTREE_DIR/c4d-differential-test-campaign-$(date -u +%Y%m%dT%H%M%S)-$$"
-    branch="differential-test/campaign-$(date -u +%Y%m%dT%H%M%S)-$$"
-    git worktree add -b "$branch" "$campaign" "$INTEGRATION_REF"
-    git -C "$campaign" branch --set-upstream-to="$INTEGRATION_REF" "$branch"
-    echo "Differential testing campaign worktree: $campaign"
-    exec "$campaign/differential-test" "${ORIGINAL_ARGS[@]}"
-fi
 
 approve() {
     local answer
@@ -195,26 +169,34 @@ approve() {
     [[ "${answer,,}" == y || "${answer,,}" == yes ]]
 }
 
+refresh_integration_ref() {
+    git fetch --no-tags "$INTEGRATION_REMOTE" "refs/heads/$INTEGRATION_BRANCH:$INTEGRATION_REF"
+}
+
 wait_for_previous_fix() {
-    if [[ -z "$PENDING_FIX_SHA" ]]; then
+    if [[ -z "$PENDING_FIX_PR" ]]; then
+        refresh_integration_ref
         return 0
     fi
-    echo "Waiting for the previous fix to reach $INTEGRATION_REF before creating another fix branch."
+    echo "Waiting for $PENDING_FIX_PR to reach $INTEGRATION_REF before creating another fix branch."
+    local review status merge_commit
     while true; do
-        if git merge-base --is-ancestor "$PENDING_FIX_SHA" "$INTEGRATION_REF"; then
-            break
+        review="$(gh pr view "$PENDING_FIX_PR" --json state,mergeCommit --jq '[.state, (.mergeCommit.oid // "")] | @tsv')"
+        IFS=$'\t' read -r status merge_commit <<< "$review"
+        if [[ "$status" == CLOSED ]]; then
+            echo "Error: $PENDING_FIX_PR closed before merging." >&2
+            return 1
         fi
-        # The train may replay a commit onto a newer parent, changing its SHA.
-        local cherry
-        cherry="$(git cherry "$INTEGRATION_REF" "$PENDING_FIX_SHA" "$PENDING_FIX_BASE")"
-        if [[ -n "$cherry" && "$cherry" != *'+ '* ]]; then
-            break
+        if [[ "$status" == MERGED && -n "$merge_commit" ]]; then
+            refresh_integration_ref
+            if git merge-base --is-ancestor "$merge_commit" "$INTEGRATION_REF" 2>/dev/null; then
+                break
+            fi
         fi
         sleep 10
     done
     echo "Previous fix is present on $INTEGRATION_REF."
-    PENDING_FIX_SHA=""
-    PENDING_FIX_BASE=""
+    PENDING_FIX_PR=""
 }
 
 run_gate() {
@@ -240,6 +222,10 @@ ask_codex_to_fix() {
         echo "Error: codex is not on PATH." >&2
         return 1
     fi
+    if ! command -v gh >/dev/null 2>&1; then
+        echo "Error: gh is required to submit a differential fix for review." >&2
+        return 1
+    fi
 
     wait_for_previous_fix
 
@@ -257,9 +243,8 @@ ask_codex_to_fix() {
         'Fix the compiler bug completely. Do not merely diagnose it.' \
         'Follow AGENTS.md, including creating the focused failing E2E test before the fix.' \
         'Use the compiler AST and darklang-interpreter as the semantic oracle.' \
-        'Run all required tests and the parent-relative benchmark gate.' \
-        'When the fix is ready, review and commit it. Do not run ./land.' \
-        'The differential testing tool controller will verify the commit and request human approval before landing.' \
+        'Run the required correctness checks. The controller measures the exact parent for the benchmark gate.' \
+        'Review and commit the fix locally. Leave publishing to the differential testing controller.' \
         'Report the exact tests, benchmark result, commit, and any unresolved risk.' \
         '' \
         'Reduced Dark case:' \
@@ -295,7 +280,12 @@ ask_codex_to_fix() {
 
     run_gate "$worktree" "$run_dir/build.log" ./build --ai
     run_gate "$worktree" "$run_dir/tests.log" ./run-tests --ai
-    run_gate "$worktree" "$run_dir/benchmarks.log" ./benchmarks/run_benchmarks.sh --verify-parent full
+    local base_worktree="$worktree-base"
+    git worktree add --detach "$base_worktree" "$base"
+    run_gate "$base_worktree" "$run_dir/benchmark-parent-build.log" ./build --ai -- bin/dark.exe
+    run_gate "$worktree" "$run_dir/benchmarks.log" python3 benchmarks/verify_pr_benchmarks.py \
+        --parent "$base" --parent-compiler "$base_worktree/_build/default/bin/dark.exe" --output "$run_dir/benchmarks"
+    git worktree remove "$base_worktree"
     run_gate "$worktree" "$run_dir/differential-test-build.log" ./build --ai -- "$DIFFERENTIAL_TEST_PROJECT"
     run_gate "$worktree" "$run_dir/publish.log" cp "$worktree/_build/default/$DIFFERENTIAL_TEST_PROJECT" "$runtime_dir/differential-test"
     if [[ ! -f "$runtime_dir/differential-test" ]]; then
@@ -310,34 +300,45 @@ ask_codex_to_fix() {
 
     echo "Fix worktree: $worktree"
     echo "Commit: $head"
-    git -C "$worktree" log -1 --format='%s'
+    local subject test_summary benchmark_summary
+    subject="$(git -C "$worktree" log -1 --format='%s' "$head")"
+    test_summary="$(rg -m 1 'success: .* passed' "$run_dir/tests.log" || true)"
+    benchmark_summary="$(rg -m 1 'Dark candidate/parent:' "$run_dir/benchmarks.log" || true)"
+    printf '%s\n' "$subject"
     git -C "$worktree" diff --stat "$base..$head"
-    rg -m 1 'success: .* passed' "$run_dir/tests.log" || true
-    rg -m 1 'current/parent geometric ratio' "$run_dir/benchmarks.log" || true
+    printf '%s\n' "$test_summary" "$benchmark_summary"
     printf 'Review full patch: git -C %q diff %q\n' "$worktree" "$base..$head"
     echo "Validation logs: $run_dir"
-    if ! approve "Land this exact fix commit and continue differential testing?"; then
-        echo "Fix retained without landing: $worktree ($head)" >&2
+    if ! approve "Push this exact fix commit and open a pull request ready for review on $GITHUB_REPOSITORY?"; then
+        echo "Fix retained locally: $worktree ($head)" >&2
         return 1
     fi
-    if ! (cd "$worktree" && ./land --task "Fix compiler discrepancy from differential testing tool campaign $CAMPAIGN") >"$run_dir/land.log" 2>&1; then
-        if rg --fixed-strings --quiet 'Landing handoff is pending' "$run_dir/land.log"; then
-            echo 'Merge train: ⏳ handoff pending' >&2
-        else
-            cat "$run_dir/land.log" >&2
-            echo "Error: landing handoff did not queue; worktree: $worktree" >&2
-        fi
+    if ! git -C "$worktree" push "https://github.com/$GITHUB_REPOSITORY.git" "$head:refs/heads/$branch" >"$run_dir/push.log" 2>&1; then
+        tail -n 18 "$run_dir/push.log" >&2
+        echo "Error: fix branch push failed; worktree: $worktree; full output: $run_dir/push.log" >&2
         return 1
     fi
-    if [[ "$(<"$run_dir/land.log")" != queued ]]; then
-        echo "Error: landing handoff returned an unexpected result; log: $run_dir/land.log" >&2
+    printf '%s\n' \
+        '## Work complete' '' \
+        "Fix a minimized compiler discrepancy from differential testing campaign $CAMPAIGN." \
+        '' '## Changes and rationale' '' \
+        "$subject" '' 'The minimized program now passes when replayed with the fixed compiler.' \
+        '' '## Committed' '' "\`$head\` — $subject" \
+        '' '## Verification' '' \
+        "- Tests — ✅ \`./run-tests --ai\`${test_summary:+ · $test_summary}" \
+        "- Benchmarks — ✅ \`python3 benchmarks/verify_pr_benchmarks.py --parent $base --parent-compiler <compiler> --output <results>\`${benchmark_summary:+ · $benchmark_summary}" \
+        "- Other validation — ✅ \`./build --ai\` and minimized \`--replay\` with a $TIMEOUT_MS ms timeout" \
+        "- CI — ⏳ \`ci/circleci: test\`" > "$run_dir/pr.md"
+    if ! PENDING_FIX_PR="$(gh pr create --repo "$GITHUB_REPOSITORY" --base "$INTEGRATION_BRANCH" --head "$branch" \
+        --title "Fix compiler discrepancy from differential testing campaign $CAMPAIGN" \
+        --body-file "$run_dir/pr.md" 2>"$run_dir/pr.log")"; then
+        tail -n 18 "$run_dir/pr.log" >&2
+        echo "Error: PR creation failed; published fix branch: $branch; full output: $run_dir/pr.log" >&2
         return 1
     fi
 
     DIFFERENTIAL_TEST_COMMAND=("$runtime_dir/differential-test")
-    PENDING_FIX_SHA="$head"
-    PENDING_FIX_BASE="$base"
-    echo "Fix queued at $head; continuing with its published compiler."
+    echo "Fix PR: $PENDING_FIX_PR. Continuing with the compiler built from $head."
 }
 
 ./build --ai -- "$DIFFERENTIAL_TEST_PROJECT"

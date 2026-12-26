@@ -123,11 +123,11 @@ Audits require human review of equivalence; hashes must not be refreshed merely
 to clear a stale status. Instruction ratios include runtime startup overhead
 and do not measure elapsed-time speed.
 
-The merge train runs `bench report --check` separately from
-`bench verify --against deployed`. The latter delegates to the unchanged
-Darklang deployed-head gate. Task readiness remains the full parent gate:
-`bench verify --against parent`. Neither gate measures reference languages or
-uses their ratios to decide a Darklang regression. See
+CircleCI runs `bench report --check` and the full parent gate separately.
+The report check validates the generated files. The PR benchmark gate builds
+both revisions and compares their full-profile instruction counts. Use
+`bench verify --against parent` for the local check against the parent's saved
+snapshot. See
 [verification policy](../docs/contributing/verification.md) for recording and
 conflict-recovery rules.
 
@@ -393,10 +393,15 @@ prints changed workload rows plus the aggregate `current/parent` ratio in
 verbose mode; quiet mode also names blocking individual losses. It does not
 modify tracked benchmark files.
 
-`compare_with_parent.py` can perform the same comparison for an already-retained
-run without rebuilding or remeasuring. An explicit `--parent=<revision>`
-overrides the merge-base after the script verifies that revision is an ancestor
-of HEAD.
+Pass `--parent REVISION` to select an ancestor of HEAD explicitly.
+`compare_with_parent.py` runs the same comparison against already-retained
+measurements.
+
+CircleCI uses `verify_pr_benchmarks.py` with the compiler built from the PR's
+merge base. It compiles both benchmark suites with the same inputs, runs both
+smoke checks, and measures each workload under Cachegrind. Byte-identical
+executables share one measurement. It applies the same thresholds and retains
+the comparison without changing the saved snapshots.
 
 ### Canonical verification (`--verify`)
 

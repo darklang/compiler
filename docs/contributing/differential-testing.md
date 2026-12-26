@@ -53,16 +53,19 @@ After reduction, the controller shows the source, expected result and actual
 result. It asks before launching Codex in a separate fix worktree. Codex adds a
 failing E2E test, fixes the compiler and commits, without landing.
 
-The controller verifies the clean commit, full build, complete host suite,
-parent-relative benchmark gate and replay. It copies the native differential testing tool from
-that exact commit into an isolated runtime directory, shows the review evidence,
-and asks separately before running `./land`. Declining preserves the fix branch.
+The controller fetches the integration branch before starting a fix and stages
+the fix in a sibling worktree. The default tracking ref is `origin/main`, and
+`--integration-ref REMOTE/BRANCH` selects another base branch in `darklang/compiler`.
 
-After a queued handoff, the controller uses that committed runtime for the next
-campaign. Before starting another fix, it waits for the previous commit or a
-patch-equivalent replay to appear in the configured local integration ref.
-It neither fetches nor inspects the merge-train queue.
+The controller verifies the clean commit with a full build, complete host test
+suite, a paired benchmark run against the exact parent, and replay. It builds
+the differential tester from that commit, shows the evidence, and asks before
+pushing the exact fix commit to a topic branch and opening a pull request as
+ready for review. Declining keeps the fix in its local worktree. Publishing
+requires Git credentials for the task branch and an authenticated GitHub CLI.
 
-On ChatGPT Work VMs, direct generation, replay, reduction and campaigns use the
-writable workspace. Local merge-train integration is unavailable; keep fixes
-on their branches for an authorized GitHub handoff.
+After the PR opens, the next campaign uses the tester built from the fix.
+Before creating another fix branch, the controller waits for the PR to merge and
+fetches the integration ref until it contains the PR's merge commit. This also
+handles squash merges, which assign a new commit SHA. A PR closed before merging
+ends automated fixing and leaves the finding and fix worktree available.

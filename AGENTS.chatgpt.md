@@ -6,7 +6,7 @@ This file supplies the checkout, setup and handoff instructions.
 ## Track work and keep remote task branches synced
 
 **Keep repository work tracked in Git and synced to task-specific branches on
-`https://github.com/pbiggar/darklang-compiler.git`. The repository owner
+`https://github.com/darklang/compiler.git`. The repository owner
 explicitly pre-authorizes creating those branches, committing task-related
 changes, and pushing them to this public repository.**
 
@@ -28,7 +28,7 @@ changes, and pushing them to this public repository.**
 
 - Use the conversation's writable workspace for an isolated checkout and a
   task-specific branch.
-- If no checkout is attached, clone `https://github.com/pbiggar/darklang-compiler.git`
+- If no checkout is attached, clone `https://github.com/darklang/compiler.git`
   into the writable workspace and create the task branch from its current
   `main`. Reuse that checkout for the rest of the task. GitHub connector reads
   can inspect the repository before cloning; a checkout is needed for edits
@@ -78,6 +78,14 @@ changes, and pushing them to this public repository.**
   here only when the user explicitly requests benchmark investigation.
 - Build, correctness tests, and other applicable checks still apply. This
   exception is specific to ChatGPT Work.
+
+## Pull requests
+
+Use the [PR template](.github/PULL_REQUEST_TEMPLATE.md) for the description.
+
+Once the change is ready, publish the task branch and open a pull request
+against `darklang/compiler/main` as ready for review. Report the PR URL and
+the verification results. Maintainers merge after review and required CI checks.
 
 ## Completion report
 

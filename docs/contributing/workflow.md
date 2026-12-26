@@ -46,6 +46,19 @@ only when the task explicitly includes it. Keep verbose artifacts under
 Compiler source is in `src/`, translated unit tests and tooling are in
 `test/`, and unchanged language/DSL fixtures remain in `test/fixtures/`.
 
+## Submit a pull request
+
+Start a topic branch from `origin/main` in `darklang/compiler`. Once implementation
+and applicable validation are complete, commit and review the changes, push the
+topic branch to `origin`, and open a pull request against `main` as ready for
+review. Use the [PR template](../../.github/PULL_REQUEST_TEMPLATE.md) for the
+outcome, rationale, reviewed commits, verification, and any outstanding checks.
+
+Maintainers merge from GitHub after approval and a passing `ci/circleci: test`
+check. The `test-x64` job must also pass when CircleCI selects it. Bring the
+branch up to date with `main` and rerun checks if the base has advanced. Add
+review fixes as commits on the existing branch.
+
 ## Record reproducible issues
 
 A compiler issue needs a minimal source reproduction, expected and actual

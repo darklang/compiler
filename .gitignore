@@ -57,9 +57,6 @@ __pycache__/
 *.pyo
 scripts/.unicode_cache/
 
-# Local merge-train state and integration worktrees
-.mergetrain/
-
 # darklang/dark at the pin, from scripts/fetch-upstream
 /upstream/
 
