@@ -1,283 +1,43 @@
 version: 2.1
+setup: true
 
-# CI for the Dark compiler.
-#
-# The devcontainer image in Dockerfile is the source of truth for the
-# pinned OCaml toolchain and native dependencies. CI builds that image and runs the
-# full test suite inside it, so CI and local dev match exactly.
+orbs:
+  continuation: circleci/continuation@2.0.2
 
 jobs:
-  # One job runs every check: a second job would load the image and build again,
-  # and on a cache miss build the image a second time.
-  test:
-    machine:
-      image: ubuntu-2404:current
-    # xlarge (8 CPUs) and six shards: a shard peaks near 3 GB holding the prepared stdlib and
-    # the imported-test library, and eight of those beside the in-memory /tmp ran out of memory.
-    resource_class: xlarge.gen2
+  select-tests:
+    docker:
+      - image: cimg/base:2026.11
+    resource_class: arm.medium.gen2
     steps:
       - checkout
-      # The image is cached under a hash of its build context. The month in the
-      # key picks up new base images behind the floating tags.
       - run:
-          name: Hash the devcontainer image inputs
+          name: Select native x64 tests from the Git diff
+          environment:
+            PREVIOUS_MAIN: "<< pipeline.git.base_revision >>"
           command: |
-            date +%Y-%m > /tmp/image-inputs
-            sed -n 's/^!//p' .dockerignore | grep -v '/$' | sed 's|/\*\*$||' |
-              xargs git ls-files -s -- .dockerignore >> /tmp/image-inputs
-            cat /tmp/image-inputs
-      - restore_cache:
-          keys:
-            - devcontainer-v1-{{ checksum "/tmp/image-inputs" }}
-      - run:
-          name: Build devcontainer image
-          command: |
-            if [ -f /tmp/image/dark-compiler-ci.tar.zst ]; then
-              zstd -dc /tmp/image/dark-compiler-ci.tar.zst | docker load
+            if [ "$CIRCLE_BRANCH" = main ]; then
+              base=${PREVIOUS_MAIN:-HEAD^1}
+              if [ "$base" = '<nil>' ]; then base=HEAD^1; fi
             else
-              docker build -t dark-compiler-ci .
-              mkdir -p /tmp/image
-              docker save dark-compiler-ci | zstd -T0 -3 -q > /tmp/image/dark-compiler-ci.tar.zst
+              git fetch --no-tags origin main
+              base=$(git merge-base HEAD FETCH_HEAD)
             fi
-      - save_cache:
-          key: devcontainer-v1-{{ checksum "/tmp/image-inputs" }}
-          paths:
-            - /tmp/image
-      # /tmp in memory: the tests write and run thousands of executables there.
-      - run:
-          name: Start container
-          command: |
-            docker run -d --name dark-ci \
-              --tmpfs /tmp:rw,exec,size=12g \
-              -v "$PWD":/workspace \
-              -w /workspace \
-              dark-compiler-ci \
-              tail -f /dev/null
-      # Imported upstream tests may fail; a PR fails only on ones that passed on main.
-      # Main's results are cached under its commit by main's own runs.
-      - run:
-          name: Find main's commit
-          command: |
-            git fetch -q origin main
-            if [ "$CIRCLE_BRANCH" = main ]; then git rev-parse HEAD; else git merge-base HEAD origin/main; fi > /tmp/main-sha
-            cat /tmp/main-sha
-      - restore_cache:
-          keys:
-            - upstream-tests-v1-{{ checksum "/tmp/main-sha" }}
-            - upstream-tests-v1-
-      - restore_cache:
-          keys:
-            - porting-results-v1-{{ checksum "/tmp/main-sha" }}
-      # Before the workspace changes owner, git still works here.
-      - run:
-          name: Export main's tree if its results aren't cached or the upstream pin moved
-          command: |
-            mkdir -p TestResults
-            if [ "$CIRCLE_BRANCH" != main ] && ! git diff --quiet $(cat /tmp/main-sha) HEAD -- porting/sources.yaml; then
-              touch TestResults/pin-moved
+            # A rename out of the backend still changes an x64 codegen file.
+            changed=$(git diff --name-only --no-renames "$base" HEAD -- src/backend/x64/)
+            run_native_x64=false
+            if [ -n "$changed" ]; then
+              printf 'Native x64 selected by changes to:\n%s\n' "$changed"
+              run_native_x64=true
+            else
+              echo 'ARM64 suite and x64 QEMU smoke selected'
             fi
-            if [ "$CIRCLE_BRANCH" != main ] && { [ ! -f TestResults/upstream-main/sha ] || [ -f TestResults/pin-moved ]; }; then
-              git archive -o TestResults/main.tar $(cat /tmp/main-sha)
-            fi
-      - run:
-          name: Fix workspace ownership
-          command: docker exec -u root dark-ci chown -R agent:agent /workspace
-      - run:
-          name: Build (debug)
-          command: docker exec dark-ci ./build --ai
-      # The checks run side by side to keep every core busy: the porting check, dune
-      # runtest (which prepares the stdlib its tests share), the test suite as eight
-      # shards, since it runs mostly on one core, and the division cases on ARM64
-      # under the pinned QEMU, where SDIV does not trap as x64 IDIV does. A line says
-      # when each finishes, a failure shows its log's tail at once, a minute without one
-      # names what is still running, and every log prints in full at the end.
-      - run:
-          name: Run the porting check, native regression checks and the test suite
-          command: |
-            docker exec -i dark-ci bash -s \<<'EOF'
-            dir=TestResults/ci
-            mkdir -p $dir
-            declare -A names
-            start() {
-              local name=$1; shift
-              touch "$dir/$name.running"
-              "$@" > "$dir/$name.log" 2>&1 & names[$!]=$name
-            }
-            start check-porting bash scripts/check-porting
-            start runtest dune runtest
-            for k in $(seq 6); do start shard-$k ./run-tests --ai --shard=$k/6; done
-            start arm64-division ./run-tests --ai --target=linux-arm64 --filter=division-operands
-            (
-              while sleep 60; do
-                running=$(cd $dir && ls *.running 2> /dev/null | sed 's/\.running$//' | paste -sd, - | sed 's/,/, /g')
-                echo "still running ($((SECONDS / 60))m): $running"
-              done
-            ) &
-            heartbeat=$!
-            status=0
-            for _ in "${!names[@]}"; do
-              wait -n -p pid; code=$?
-              name=${names[$pid]}
-              rm -f "$dir/$name.running"
-              if [ "$code" = 0 ]; then
-                echo "done: $name in ${SECONDS}s (pass)"
-              else
-                status=1
-                echo "done: $name in ${SECONDS}s (FAIL, exit $code); its last lines:"
-                tail -n 40 "$dir/$name.log"
-              fi
-            done
-            kill $heartbeat
-            for name in $(printf "%s\n" "${names[@]}" | sort -V); do
-              echo; echo "== $name"; cat "$dir/$name.log"
-            done
-            exit $status
-            EOF
-          no_output_timeout: 30m
-      # With no cache at all, main's tests run here (minutes), so a missing cache never
-      # lets a regression through. A cache from another main commit is used with a warning.
-      - run:
-          name: Get main's upstream test results
-          command: |
-            docker exec -i -e MAIN_SHA=$(cat /tmp/main-sha) -e BRANCH="$CIRCLE_BRANCH" dark-ci bash -s \<<'EOF'
-            set -e
-            dir=TestResults/upstream-main
-            if [ "$BRANCH" = main ]; then
-              rm -rf $dir; mkdir -p $dir
-              python3 scripts/upstream-test-gate --merged $dir/upstream-tests.json TestResults/upstream-tests-*-of-6.json
-              echo $MAIN_SHA > $dir/sha
-            elif [ ! -f $dir/sha ]; then
-              echo "No cached results for main; running main's tests at $MAIN_SHA"
-              mkdir -p $dir
-              mkdir /tmp/main-base
-              tar -xf TestResults/main.tar -C /tmp/main-base
-              cd /tmp/main-base
-              ./build --ai > /tmp/main-build.log 2>&1 || { tail -40 /tmp/main-build.log; exit 1; }
-              for k in $(seq 8); do
-                ./run-tests --ai --shard=$k/8 --results-json=/tmp/main-$k.json > /tmp/main-$k.log 2>&1 &
-              done
-              wait
-              cd /workspace
-              python3 scripts/upstream-test-gate --merged $dir/upstream-tests.json /tmp/main-*.json
-              echo $MAIN_SHA > $dir/sha
-            elif [ "$(cat $dir/sha)" != "$MAIN_SHA" ]; then
-              echo "warning: no results for main at $MAIN_SHA yet; comparing with main at $(cat $dir/sha)"
-            fi
-            EOF
-          no_output_timeout: 30m
-      # A report, never a failure: Stdlib fns that compiled code runs slower than main does.
-      - run:
-          name: Compiled Stdlib speed against main, when the upstream pin moved
-          command: |
-            [ -f TestResults/pin-moved ] || { echo "the upstream pin did not move"; exit 0; }
-            docker exec -i dark-ci bash -s \<<'EOF' || true
-            if [ ! -x /tmp/main-base/_build/default/bin/dark.exe ]; then
-              mkdir -p /tmp/main-base
-              tar -xf TestResults/main.tar -C /tmp/main-base
-              (cd /tmp/main-base && ./build --quiet)
-            fi
-            scripts/compiled-speed --base-compiler /tmp/main-base/_build/default/bin/dark.exe
-            EOF
-          no_output_timeout: 30m
-      - save_cache:
-          key: upstream-tests-v1-{{ checksum "TestResults/upstream-main/sha" }}
-          paths:
-            - TestResults/upstream-main
-      - run:
-          name: Compare imported upstream tests with main
-          command: |
-            docker exec -e BRANCH="$CIRCLE_BRANCH" dark-ci bash -c '
-              base=TestResults/upstream-main
-              compare=(--base $base/upstream-tests.json --base-label "main at $(head -c 9 $base/sha)")
-              [ "$BRANCH" = main ] && compare=()
-              python3 scripts/upstream-test-gate "${compare[@]}" --merged TestResults/upstream-tests.json \
-                --report TestResults/upstream-tests.txt TestResults/upstream-tests-*-of-6.json ||
-                touch TestResults/upstream-tests.regressed'
-      - store_artifacts:
-          path: TestResults/upstream-tests.json
-          destination: upstream-tests.json
-      - store_artifacts:
-          path: TestResults/upstream-tests.txt
-          destination: upstream-tests.txt
-      - store_artifacts:
-          path: TestResults/porting/ledger.md
-          destination: ledger.md
-      - run:
-          name: Fail on imported upstream tests that passed on main
-          command: test ! -f TestResults/upstream-tests.regressed
-      - run:
-          name: Imported declarations that compiled on main still compile
-          command: python3 scripts/porting-regressions /tmp/porting-results
-      - when:
-          condition:
-            equal: [main, << pipeline.git.branch >>]
-          steps:
-            - run: mkdir -p /tmp/porting-results && cp TestResults/porting/*.tsv /tmp/porting-results/
-            - save_cache:
-                key: porting-results-v1-{{ checksum "/tmp/main-sha" }}
-                paths:
-                  - /tmp/porting-results
-      - store_artifacts:
-          path: TestResults/porting/declarations.tsv
-          destination: declarations.tsv
-
-  # A static musl darkc for one architecture, built by tools/static/build. Its
-  # toolchain image is cached like the devcontainer's.
-  static-darkc:
-    parameters:
-      resource_class:
-        type: string
-    machine:
-      image: ubuntu-2404:current
-    resource_class: << parameters.resource_class >>
-    steps:
-      - checkout
-      - run:
-          name: Hash the static toolchain inputs
-          command: |
-            date +%Y-%m > /tmp/static-inputs
-            git ls-files -s tools/static/Dockerfile dependencies.lock >> /tmp/static-inputs
-      - restore_cache:
-          keys:
-            - static-toolchain-v1-{{ arch }}-{{ checksum "/tmp/static-inputs" }}
-      - run:
-          name: Load the static toolchain
-          command: |
-            if [ -f /tmp/static-image/image.tar.zst ]; then
-              zstd -dc /tmp/static-image/image.tar.zst | docker load
-            fi
-      - run:
-          name: Build the static darkc
-          command: |
-            mkdir -p release
-            tools/static/build "release/darkc-linux-$(uname -m)"
-          no_output_timeout: 30m
-      - run:
-          name: Save the static toolchain
-          command: |
-            if [ ! -f /tmp/static-image/image.tar.zst ]; then
-              mkdir -p /tmp/static-image
-              docker save $(docker images --format '{{.Repository}}:{{.Tag}}' darkc-static-alpine) |
-                zstd -T0 -3 -q > /tmp/static-image/image.tar.zst
-            fi
-      - save_cache:
-          key: static-toolchain-v1-{{ arch }}-{{ checksum "/tmp/static-inputs" }}
-          paths:
-            - /tmp/static-image
-      - run:
-          name: Check it runs on another distro
-          command: |
-            docker run --rm -v "$PWD/release:/r:ro" debian:12 /r/darkc-linux-$(uname -m) --version
+            printf '{"run-native-x64":%s}\n' "$run_native_x64" > /tmp/ci-parameters.json
+      - continuation/continue:
+          configuration_path: .circleci/test.yml
+          parameters: /tmp/ci-parameters.json
 
 workflows:
-  version: 2
-  ci:
+  setup:
     jobs:
-      - test
-      - static-darkc:
-          matrix:
-            parameters:
-              resource_class: [large, arm.large]
-          filters:
-            branches:
-              only: main
+      - select-tests
