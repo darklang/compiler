@@ -243,7 +243,7 @@ ask_codex_to_fix() {
         'Fix the compiler bug completely. Do not merely diagnose it.' \
         'Follow AGENTS.md, including creating the focused failing E2E test before the fix.' \
         'Use the compiler AST and darklang-interpreter as the semantic oracle.' \
-        'Run all required tests and the parent-relative benchmark gate.' \
+        'Run the required correctness checks. The controller measures the exact parent for the benchmark gate.' \
         'Review and commit the fix locally. Leave publishing to the differential testing controller.' \
         'Report the exact tests, benchmark result, commit, and any unresolved risk.' \
         '' \
@@ -280,7 +280,12 @@ ask_codex_to_fix() {
 
     run_gate "$worktree" "$run_dir/build.log" ./build --ai
     run_gate "$worktree" "$run_dir/tests.log" ./run-tests --ai
-    run_gate "$worktree" "$run_dir/benchmarks.log" ./benchmarks/run_benchmarks.sh --verify-parent --parent "$base" full
+    local base_worktree="$worktree-base"
+    git worktree add --detach "$base_worktree" "$base"
+    run_gate "$base_worktree" "$run_dir/benchmark-parent-build.log" ./build --ai -- bin/dark.exe
+    run_gate "$worktree" "$run_dir/benchmarks.log" python3 benchmarks/verify_pr_benchmarks.py \
+        --parent "$base" --parent-compiler "$base_worktree/_build/default/bin/dark.exe" --output "$run_dir/benchmarks"
+    git worktree remove "$base_worktree"
     run_gate "$worktree" "$run_dir/differential-test-build.log" ./build --ai -- "$DIFFERENTIAL_TEST_PROJECT"
     run_gate "$worktree" "$run_dir/publish.log" cp "$worktree/_build/default/$DIFFERENTIAL_TEST_PROJECT" "$runtime_dir/differential-test"
     if [[ ! -f "$runtime_dir/differential-test" ]]; then
@@ -298,7 +303,7 @@ ask_codex_to_fix() {
     git -C "$worktree" log -1 --format='%s'
     git -C "$worktree" diff --stat "$base..$head"
     rg -m 1 'success: .* passed' "$run_dir/tests.log" || true
-    rg -m 1 'current/parent geometric ratio' "$run_dir/benchmarks.log" || true
+    rg -m 1 'Dark candidate/parent:' "$run_dir/benchmarks.log" || true
     printf 'Review full patch: git -C %q diff %q\n' "$worktree" "$base..$head"
     echo "Validation logs: $run_dir"
     if ! approve "Publish this exact fix commit as a draft pull request on $GITHUB_REPOSITORY?"; then

@@ -59,9 +59,14 @@ stored by the task branch's upstream merge-base and reports the aggregate
 `current/parent` ratio. Its default parent is
 `git merge-base HEAD @{upstream}`. For a branch tracking its published topic
 branch, pass `--parent "$(git merge-base HEAD origin/main)"` explicitly.
-CircleCI uses that merge base for both the benchmark-source and full benchmark
-checks on pull requests. A changed workload contract fails validation. Record
-verified improvements according to the benchmark snapshot rules below.
+This local check validates the snapshot's workload contract. Record verified
+improvements according to the benchmark snapshot rules below.
+
+CircleCI builds both the PR and its merge base with `main` and measures the
+canonical full profile on the same worker. Both versions must pass the smoke
+gate. For byte-identical workload executables, one measurement provides the
+count for both. The same aggregate and individual thresholds apply to the paired
+counts. The PR job publishes its decision as `pr-benchmarks.json`.
 
 `./benchmarks/run_benchmarks.sh --verify full` instead compares with the
 best-known compatible canonical snapshot. It is not the task-readiness gate and

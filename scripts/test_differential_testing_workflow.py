@@ -27,9 +27,26 @@ class WorkflowTests(unittest.TestCase):
         self.git("config", "user.email", "differential-testing@example.invalid")
         shutil.copy2(DIFFERENTIAL_TEST, self.repo / "differential-test")
         (self.repo / ".gitignore").write_text("_build/\ndifferential-test-results/\n*-calls.txt\n")
-        self.executable(self.repo / "build", '#!/bin/sh\nmkdir -p _build/default/tools/differential-testing\ncp worker.py _build/default/tools/differential-testing/main.exe\nchmod +x _build/default/tools/differential-testing/main.exe\n')
+        self.executable(self.repo / "build", '''#!/bin/sh
+set -e
+mkdir -p _build/default/tools/differential-testing _build/default/bin
+cp worker.py _build/default/tools/differential-testing/main.exe
+cp worker.py _build/default/bin/dark.exe
+chmod +x _build/default/tools/differential-testing/main.exe _build/default/bin/dark.exe
+''')
         self.executable(self.repo / "run-tests", "#!/bin/sh\nexit 0\n")
-        self.executable(self.repo / "benchmarks/run_benchmarks.sh", "#!/bin/sh\nexit 0\n")
+        self.executable(self.repo / "benchmarks/verify_pr_benchmarks.py", '''#!/usr/bin/env python3
+from pathlib import Path
+import subprocess
+import sys
+
+args = sys.argv[1:]
+compiler = Path(args[args.index('--parent-compiler') + 1])
+parent = args[args.index('--parent') + 1]
+assert compiler.is_file()
+build = subprocess.check_output(['git', '-C', str(compiler.parents[3]), 'rev-parse', 'HEAD'], text=True).strip()
+assert build == parent
+''')
         self.executable(self.bin / "darklang-interpreter", "#!/bin/sh\necho 1\n")
         self.executable(self.repo / "worker.py", f'''#!/usr/bin/env python3
 from pathlib import Path

@@ -58,9 +58,9 @@ the fix in a sibling worktree. The default tracking ref is `origin/main`, and
 `--integration-ref REMOTE/BRANCH` selects another base branch in `darklang/compiler`.
 
 The controller verifies the clean commit with a full build, complete host test
-suite, parent-relative benchmark gate, and replay. It builds the differential
-tester from that commit, shows the evidence, and asks before pushing the exact
-fix commit to a topic branch and opening a draft pull request. Declining keeps
+suite, a paired benchmark run against the exact parent, and replay. It builds
+the differential tester from that commit, shows the evidence, and asks before
+pushing the exact fix commit to a topic branch and opening a draft pull request. Declining keeps
 the fix in its local worktree. Publishing requires Git credentials for the task
 branch and an authenticated GitHub CLI.
 

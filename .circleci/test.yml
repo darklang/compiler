@@ -40,6 +40,18 @@ jobs:
             fi
             python3 scripts/check_e2e_temp_paths.py
             ./benchmarks/bench report --check
+      - run:
+          name: Prepare the benchmark parent checkout
+          command: |
+            if [ "$CIRCLE_BRANCH" = main ]; then exit 0; fi
+            base=$(cat /tmp/main-sha)
+            git clone -q --no-checkout . /tmp/benchmark-parent
+            git -C /tmp/benchmark-parent checkout -q --detach "$base"
+            parent_ocaml=$(sed -n 's/^ARG OCAML_VERSION=//p' /tmp/benchmark-parent/Dockerfile)
+            current_ocaml=$(sed -n 's/^ARG OCAML_VERSION=//p' Dockerfile)
+            if [ "$parent_ocaml" != "$current_ocaml" ] || ! git diff --quiet "$base" HEAD -- dependencies.lock; then
+              touch /tmp/benchmark-parent-needs-image
+            fi
       # The image is cached under a hash of its build context. The month in the
       # key picks up new base images behind the floating tags.
       - run:
@@ -246,10 +258,23 @@ jobs:
       - run:
           name: Verify the full benchmark suite against the PR base
           command: |
-            if [ "$CIRCLE_BRANCH" != main ]; then
-              docker exec dark-ci ./benchmarks/run_benchmarks.sh --verify-parent --parent "$(cat /tmp/main-sha)" full
+            if [ "$CIRCLE_BRANCH" = main ]; then exit 0; fi
+            parent=/tmp/benchmark-parent
+            parent_image=dark-compiler-ci
+            if [ -f /tmp/benchmark-parent-needs-image ]; then
+              parent_image=dark-compiler-benchmark-parent
+              docker build -t "$parent_image" "$parent"
             fi
+            docker run --rm -u root -v "$parent:/workspace" "$parent_image" chown -R agent:agent /workspace
+            docker run --rm -v "$parent:/workspace" -w /workspace "$parent_image" ./build --ai -- bin/dark.exe
+            docker cp "$parent/_build/default/bin/dark.exe" dark-ci:/tmp/benchmark-parent-dark
+            docker exec dark-ci python3 benchmarks/verify_pr_benchmarks.py \
+              --parent "$(cat /tmp/main-sha)" --parent-compiler /tmp/benchmark-parent-dark \
+              --output TestResults/ci/pr-benchmarks
           no_output_timeout: 30m
+      - store_artifacts:
+          path: TestResults/ci/pr-benchmarks/decision.json
+          destination: pr-benchmarks.json
       - when:
           condition:
             equal: [main, << pipeline.git.branch >>]
