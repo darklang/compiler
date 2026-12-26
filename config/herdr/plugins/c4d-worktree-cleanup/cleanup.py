@@ -12,7 +12,6 @@ import tomllib
 from pathlib import Path
 
 
-PRIMARY = Path('/Users/paulbiggar/projects/c4d')
 COMPILER_REMOTE = re.compile(
     r'(?:https://github\.com/|ssh://git@github\.com/|git@github\.com:)'
     r'(?:darklang/compiler|pbiggar/darklang-compiler)(?:\.git)?/?',
@@ -61,7 +60,7 @@ def worktrees(repo):
         record = dict(line.partition(' ')[::2] for line in entry.split('\0'))
         path = Path(record['worktree'])
         marker = path / '.git'
-        if (path in (repo, PRIMARY) or not marker.is_file() or marker.is_symlink()
+        if (path == repo or not marker.is_file() or marker.is_symlink()
                 or path.resolve() != path):
             continue
         result[path] = record
@@ -70,7 +69,7 @@ def worktrees(repo):
 
 def linked_checkout(path):
     marker = path / '.git'
-    if path == PRIMARY or not marker.is_file() or marker.is_symlink():
+    if not marker.is_file() or marker.is_symlink():
         return None
     top, git_dir, common = (Path(value) for value in git(
         path, 'rev-parse', '--show-toplevel', '--absolute-git-dir',
@@ -87,17 +86,11 @@ def checkout_for(path):
 
 
 def merge_remotes(repo, repo_scope):
+    remotes = git(repo, 'remote').splitlines()
     if repo_scope is not None:
-        return git(repo, 'remote').splitlines() if repo == repo_scope else []
-    try:
-        config = git(repo, 'config', '--local', '--get-regexp', r'^remote\..*\.url$')
-    except subprocess.CalledProcessError:
-        return []
-    return [
-        key.removeprefix('remote.').removesuffix('.url')
-        for key, url in (line.split(None, 1) for line in config.splitlines())
-        if COMPILER_REMOTE.fullmatch(url)
-    ]
+        return remotes if repo == repo_scope else []
+    return [remote for remote in remotes
+            if COMPILER_REMOTE.fullmatch(git(repo, 'remote', 'get-url', remote).strip())]
 
 
 def workspace_paths(data):
