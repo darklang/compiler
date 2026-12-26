@@ -120,9 +120,9 @@ export LIBRARY_PATH="$sysroot/usr/lib/x86_64-linux-gnu"
 export LD_LIBRARY_PATH="$sysroot/usr/lib/x86_64-linux-gnu${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export PKG_CONFIG_LIBDIR="$sysroot/usr/lib/x86_64-linux-gnu/pkgconfig:$sysroot/usr/share/pkgconfig"
 export PKG_CONFIG_SYSROOT_DIR="$sysroot"
-progress 'opam 2.6.0'
-fetch opam a59184447f881005dae70b2ae455c3a7e9549834a41c635c49a5a28235eca758 \
-    https://github.com/ocaml/opam/releases/download/2.6.0/opam-2.6.0-x86_64-linux
+progress 'opam 2.6.1'
+fetch opam b533d393a6967150d6ef41cb3d71e147e93ecbabeb59e921aa412c0ae79ebe3d \
+    https://github.com/ocaml/opam/releases/download/2.6.1/opam-2.6.1-x86_64-linux
 chmod +x "$root/downloads/opam"
 export OPAMROOT="$root/opam"
 opam="$root/downloads/opam"
@@ -144,8 +144,13 @@ while IFS= read -r package; do
     case "$package" in ''|'#'*) ;; *) packages+=("$package");; esac
 done < "$repo/dependencies.lock"
 log="$root/opam-dependencies.log"
+# Opam's job limit does not control Topkg's internal ocamlbuild jobs.
+serial_ocamlbuild="$root/serial-ocamlbuild"
+printf '#!/bin/sh\nexec ocamlbuild "$@" -j 1\n' > "$serial_ocamlbuild"
+chmod 0755 "$serial_ocamlbuild"
 # Retain build directories because restricted VMs can reject opam cleanup.
-"$opam" install --switch=dark --yes --jobs=1 --no-depexts --keep-build-dir "${packages[@]}" > "$log" 2>&1
+HOST_OS_OCAMLBUILD="$serial_ocamlbuild" "$opam" install --switch=dark --yes --jobs=1 \
+    --no-depexts --keep-build-dir "${packages[@]}" > "$log" 2>&1
 progress 'Activation and environment checks'
 python3 - "$root" "$prefix" <<'PY'
 from pathlib import Path

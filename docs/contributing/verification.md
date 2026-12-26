@@ -48,11 +48,12 @@ tooling checks, including the differential testing workflow. Full-suite timing
 remains diagnostic because other work on the host can affect elapsed time.
 
 CircleCI runs the full host suite on native ARM64 and the x86-64 division
-smoke tests under pinned QEMU. The pipeline adds a full native x86-64 suite
-only when the diff changes a file under `src/backend/x64/`. For a task branch,
-the diff starts at its merge base with `main`. For a push to `main`, it starts
-at the previous branch revision or the first parent when the push base is
-unavailable. The main-branch static release builds still cover both targets.
+smoke tests under pinned QEMU. It also runs the native x86-64 suite when the
+diff touches `src/backend/x64/`, `Dockerfile`, or `dependencies.lock`. For a task
+branch, the diff starts at its merge base with `main`. For a push to `main`, it
+starts at the previous branch revision or the first parent when the push base is
+unavailable. Static release builds cover both targets on `main` and on branches
+that change `tools/static/` or `dependencies.lock`.
 
 The benchmark command compares the retained measurements with the snapshot
 stored by the task branch's upstream merge-base and reports the aggregate

@@ -4,6 +4,9 @@ parameters:
   run-native-x64:
     type: boolean
     default: false
+  run-static-checks:
+    type: boolean
+    default: false
 
 # CI for the Dark compiler.
 #
@@ -354,6 +357,4 @@ workflows:
           matrix:
             parameters:
               resource_class: [large, arm.large]
-          filters:
-            branches:
-              only: main
+          filters: pipeline.git.branch == "main" or pipeline.parameters.run-static-checks
