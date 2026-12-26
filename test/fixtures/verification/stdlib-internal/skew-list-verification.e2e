@@ -30,8 +30,8 @@ let verifyIndices (tree: List<Int64>) (idx: Int64) (count: Int64) (correct: Int6
 let sumTree (tree: List<Int64>) (idx: Int64) (count: Int64) (acc: Int64): Int64 =
     if idx >= count then acc
     else
-        let val = Stdlib.Option.withDefault (Builtin.listGetAt tree idx) 0L in
-        sumTree tree (idx + 1L) count (acc + val)
+        let value = Stdlib.Option.withDefault (Builtin.listGetAt tree idx) 0L in
+        sumTree tree (idx + 1L) count (acc + value)
 
 // Build tree with mixed push/pushBack
 let buildMixed (n: Int64) (count: Int64) (tree: List<Int64>): List<Int64> =
