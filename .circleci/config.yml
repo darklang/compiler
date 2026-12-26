@@ -12,7 +12,7 @@ jobs:
     steps:
       - checkout
       - run:
-          name: Select native x64 tests from the Git diff
+          name: Select architecture and toolchain checks from the Git diff
           environment:
             PREVIOUS_MAIN: "<< pipeline.git.base_revision >>"
           command: |
@@ -23,8 +23,9 @@ jobs:
               git fetch --no-tags origin main
               base=$(git merge-base HEAD FETCH_HEAD)
             fi
-            # A rename out of the backend still changes an x64 codegen file.
-            changed=$(git diff --name-only --no-renames "$base" HEAD -- src/backend/x64/)
+            # A rename out of the backend or build context still changes it.
+            changed=$(git diff --name-only --no-renames "$base" HEAD -- \
+              src/backend/x64/ Dockerfile dependencies.lock)
             run_native_x64=false
             if [ -n "$changed" ]; then
               printf 'Native x64 selected by changes to:\n%s\n' "$changed"
@@ -32,7 +33,12 @@ jobs:
             else
               echo 'ARM64 suite and x64 QEMU smoke selected'
             fi
-            printf '{"run-native-x64":%s}\n' "$run_native_x64" > /tmp/ci-parameters.json
+            run_static_checks=false
+            if ! git diff --quiet "$base" HEAD -- tools/static/ dependencies.lock; then
+              run_static_checks=true
+            fi
+            printf '{"run-native-x64":%s,"run-static-checks":%s}\n' \
+              "$run_native_x64" "$run_static_checks" > /tmp/ci-parameters.json
       - continuation/continue:
           configuration_path: .circleci/test.yml
           parameters: /tmp/ci-parameters.json
