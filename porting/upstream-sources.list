@@ -95,6 +95,7 @@ packages/darklang/cli/packages/revert.dark
 packages/darklang/cli/packages/search.dark
 packages/darklang/cli/packages/signatures.dark
 packages/darklang/cli/packages/test.dark
+packages/darklang/cli/packages/testFromTrace.dark
 packages/darklang/cli/packages/trait.dark
 packages/darklang/cli/packages/traversal.dark
 packages/darklang/cli/packages/tree.dark
@@ -149,6 +150,7 @@ packages/darklang/cli/workspace/app.dark
 packages/darklang/cli/workspace/authoring.dark
 packages/darklang/cli/workspace/branches.dark
 packages/darklang/cli/workspace/browser.dark
+packages/darklang/cli/workspace/commit-view.dark
 packages/darklang/cli/workspace/dividers.dark
 packages/darklang/cli/workspace/edit.dark
 packages/darklang/cli/workspace/experiment-editor.dark
@@ -162,6 +164,7 @@ packages/darklang/cli/workspace/loaders.dark
 packages/darklang/cli/workspace/mouse.dark
 packages/darklang/cli/workspace/next.dark
 packages/darklang/cli/workspace/palette.dark
+packages/darklang/cli/workspace/panel-find.dark
 packages/darklang/cli/workspace/panel-links.dark
 packages/darklang/cli/workspace/peek.dark
 packages/darklang/cli/workspace/prompt.dark
@@ -169,6 +172,7 @@ packages/darklang/cli/workspace/render.dark
 packages/darklang/cli/workspace/repl.dark
 packages/darklang/cli/workspace/review-failures.dark
 packages/darklang/cli/workspace/review.dark
+packages/darklang/cli/workspace/right-pane.dark
 packages/darklang/cli/workspace/runs.dark
 packages/darklang/cli/workspace/scm-status.dark
 packages/darklang/cli/workspace/select.dark
@@ -177,6 +181,7 @@ packages/darklang/cli/workspace/settings-view.dark
 packages/darklang/cli/workspace/settings.dark
 packages/darklang/cli/workspace/splash.dark
 packages/darklang/cli/workspace/tour.dark
+packages/darklang/cli/workspace/trace-tests.dark
 packages/darklang/cli/workspace/tree.dark
 packages/darklang/cli/workspace/types.dark
 packages/darklang/cli/workspace/workspace.dark
@@ -395,6 +400,7 @@ packages/darklang/tests/cli/docsForAI.dark
 packages/darklang/tests/cli/docsText.dark
 packages/darklang/tests/cli/edit.dark
 packages/darklang/tests/cli/editCommand.dark
+packages/darklang/tests/cli/editsMeet.dark
 packages/darklang/tests/cli/effectsAtSave.dark
 packages/darklang/tests/cli/effectsRaise.dark
 packages/darklang/tests/cli/evalAndRun.dark
@@ -455,6 +461,7 @@ packages/darklang/tests/cli/streams.dark
 packages/darklang/tests/cli/telemetry.dark
 packages/darklang/tests/cli/terminalEscapes.dark
 packages/darklang/tests/cli/testCount.dark
+packages/darklang/tests/cli/testFromTrace.dark
 packages/darklang/tests/cli/testRunEnvironment.dark
 packages/darklang/tests/cli/testSelection.dark
 packages/darklang/tests/cli/testSummary.dark
@@ -471,6 +478,7 @@ packages/darklang/tests/cli/viewSeveral.dark
 packages/darklang/tests/cli/workspace.dark
 packages/darklang/tests/cli/workspaceBorderKeys.dark
 packages/darklang/tests/cli/workspacePaneSizes.dark
+packages/darklang/tests/cli/workspaceTraceTests.dark
 packages/darklang/tests/cli/zshrc.dark
 packages/darklang/tests/compiler/compile.dark
 packages/darklang/tests/compiler/packageServer.dark
