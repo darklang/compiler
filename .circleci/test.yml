@@ -270,7 +270,9 @@ jobs:
             fi
             docker run --rm -u root -v "$parent:/workspace" "$parent_image" chown -R agent:agent /workspace
             docker run --rm -v "$parent:/workspace" -w /workspace "$parent_image" ./build --ai -- bin/dark.exe
-            docker cp "$parent/_build/default/bin/dark.exe" dark-ci:/tmp/benchmark-parent-dark
+            # Write inside the running container so the file lands on its /tmp mount.
+            docker exec -i dark-ci sh -c 'cat > /tmp/benchmark-parent-dark && chmod +x /tmp/benchmark-parent-dark' \
+              < "$parent/_build/default/bin/dark.exe"
             docker exec dark-ci python3 benchmarks/verify_pr_benchmarks.py \
               --parent "$(cat /tmp/main-sha)" --parent-compiler /tmp/benchmark-parent-dark \
               --output TestResults/ci/pr-benchmarks
