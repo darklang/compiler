@@ -52,6 +52,13 @@ Both CI and the merge train also run `dune runtest` for native regression and
 tooling checks, including copied-executable, package transport, cache, differential testing tool
 and mutation workflows. These checks complement the full host suite.
 
+CircleCI runs the full host suite on native ARM64 and the x86-64 division
+smoke tests under pinned QEMU. The pipeline adds a full native x86-64 suite
+only when the diff changes a file under `src/backend/x64/`. For a task branch,
+the diff starts at its merge base with `main`. For a push to `main`, it starts
+at the previous branch revision or the first parent when the push base is
+unavailable. The main-branch static release builds still cover both targets.
+
 The benchmark command compares the retained measurements with the snapshot
 stored by the task branch's upstream merge-base and reports the aggregate
 `current/parent` ratio. Its default parent is
@@ -102,7 +109,7 @@ binaries through the pinned QEMU installation:
 On an x86_64 host, `--target=linux-arm64` runs the ARM64 suite through
 `/opt/dcb/qemu/qemu-aarch64` the same way.
 
-Omitting `--target` validates ARM64 only. Conversely, an x86_64-target change
+Omitting `--target` validates the worker’s native architecture. Conversely, an x86_64-target change
 must pass the x86_64 suite and its relevant x86_64 benchmark gate; a host ARM64
 run is required only when ARM64 is also declared in scope.
 
