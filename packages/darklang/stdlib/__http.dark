@@ -1,0 +1,20 @@
+// __http.dark - Response constructors used by the compiler's HTTP servers.
+
+module Darklang.Stdlib.Http
+
+
+// The compiler's own servers answer through these, body first and an Int status.
+let __responseInt(body: Blob, statusCode: Int): Stdlib.Http.Response =
+    Stdlib.Http.Response { statusCode = Builtin.unwrap(Stdlib.Int.toInt64(statusCode)), headers = [], body = body }
+
+let __responseWithHeadersInt(body: Blob, headers: List<(String * String)>, statusCode: Int): Stdlib.Http.Response =
+    Stdlib.Http.Response { statusCode = Builtin.unwrap(Stdlib.Int.toInt64(statusCode)), headers = headers, body = body }
+
+let __responseWithHtmlInt(body: String, statusCode: Int): Stdlib.Http.Response =
+    Stdlib.Http.__responseWithHeadersInt(Stdlib.String.toBlob(body), [("Content-Type", "text/html; charset=utf-8")], statusCode)
+
+let __responseWithTextInt(text: String, statusCode: Int): Stdlib.Http.Response =
+    Stdlib.Http.__responseWithHeadersInt(Stdlib.String.toBlob(text), [("Content-Type", "text/plain; charset=utf-8")], statusCode)
+
+let __responseWithJsonInt(json: String, statusCode: Int): Stdlib.Http.Response =
+    Stdlib.Http.__responseWithHeadersInt(Stdlib.String.toBlob(json), [("Content-Type", "application/json")], statusCode)
