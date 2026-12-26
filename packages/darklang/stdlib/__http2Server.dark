@@ -355,7 +355,7 @@ let reject(state: Stdlib.__Http2Server.State, failure: Stdlib.__Http2Server.Fail
 let __reply(context: Stdlib.__Http2Server.Context, state: Stdlib.__Http2Server.State, stream: Stdlib.__Http2Server.Active, method: String, response: Stdlib.Http.Response, now: Int64): Stdlib.Result.Result<Stdlib.__Http2Server.State, Stdlib.__Http2Server.Failure> =
   let reply = match Stdlib.__Http2Server.__response(context.config, method, response) with
     | Ok(reply) -> Ok(reply)
-    | Error(_) -> Stdlib.__Http2Server.__response(context.config, method, Stdlib.Http.__responseWithTextInt("500 Internal Server Error", 500z)) in
+    | Error(_) -> Stdlib.__Http2Server.__response(context.config, method, Stdlib.Http.responseWithText(500L, "500 Internal Server Error")) in
   reply |> Stdlib.Result.mapError(fun message -> Stdlib.__Http2Server.__connection(2, message)) |> Stdlib.Result.andThen(fun reply ->
     let total = state.total - Stdlib.__Http2Server.__messageSize(stream.message) + Stdlib.Blob.__byteLength(reply.body) in
     if total > 104857600 then Error(Stdlib.__Http2Server.__connection(11, "HTTP/2 retained body budget exhausted"))
@@ -387,7 +387,7 @@ let applyHeaders(context: Stdlib.__Http2Server.Context, state: Stdlib.__Http2Ser
           let stream = Stdlib.__Http2Server.Active { id = head.id, window = state.wire.initialWindow, receiveWindow = 65535, ended = head.ended, deadline = now + 10000, message = Stdlib.__Http2Server.Message.Receiving(input) } in
           let next = { state with streams = state.streams @ [stream], accepted = head.id } in
           let oversized = match expected with | None -> false | Some(expected) -> expected > context.limit in
-          if oversized then Stdlib.__Http2Server.__reply(context, next, stream, request.method, Stdlib.Http.__responseWithTextInt("413 Payload Too Large", 413z), now)
+          if oversized then Stdlib.__Http2Server.__reply(context, next, stream, request.method, Stdlib.Http.responseWithText(413L, "413 Payload Too Large"), now)
           else Stdlib.__Http2Server.dispatch(context, next, head.id, now)))
   else match Stdlib.__Http2Server.__find(state, head.id) with
     | None -> Ok(state)
@@ -411,7 +411,7 @@ let __body(context: Stdlib.__Http2Server.Context, state: Stdlib.__Http2Server.St
     | Receiving(input) ->
       let size = Stdlib.Blob.__byteLength(bytes) in
       let total = input.total + size in
-      if total > context.limit then Stdlib.__Http2Server.__reply(context, state, { stream with ended = ended }, input.head.method, Stdlib.Http.__responseWithTextInt("413 Payload Too Large", 413z), now)
+      if total > context.limit then Stdlib.__Http2Server.__reply(context, state, { stream with ended = ended }, input.head.method, Stdlib.Http.responseWithText(413L, "413 Payload Too Large"), now)
       else if state.total + size > 104857600 then Error(Stdlib.__Http2Server.__connection(11, "HTTP/2 retained body budget exhausted"))
       else
         let valid = match input.expected with | None -> true | Some(expected) -> total <= expected in
@@ -467,7 +467,7 @@ let __expire(context: Stdlib.__Http2Server.Context, state: Stdlib.__Http2Server.
     let updated =
       if now < stream.deadline then Ok(state)
       else match stream.message with
-        | Receiving(input) -> Stdlib.__Http2Server.__reply(context, state, stream, input.head.method, Stdlib.Http.__responseWithTextInt("408 Request Timeout", 408z), now)
+        | Receiving(input) -> Stdlib.__Http2Server.__reply(context, state, stream, input.head.method, Stdlib.Http.responseWithText(408L, "408 Request Timeout"), now)
         | Responding(_) ->
           let writing = match state.current with | None -> false | Some(output) -> output.stream == stream.id in
           if writing then Error(Stdlib.__Http2Server.__connection(2, "HTTP/2 partial response write timed out"))
