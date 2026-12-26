@@ -43,10 +43,13 @@ jobs:
       - run:
           name: Prepare the benchmark parent checkout
           command: |
+            set -euo pipefail
             if [ "$CIRCLE_BRANCH" = main ]; then exit 0; fi
             base=$(cat /tmp/main-sha)
-            git clone -q --no-checkout . /tmp/benchmark-parent
-            git -C /tmp/benchmark-parent checkout -q --detach "$base"
+            # CircleCI's checkout can omit blobs that only exist in the base tree.
+            git init -q /tmp/benchmark-parent
+            git -C /tmp/benchmark-parent fetch -q --no-tags --depth=1 "$(git remote get-url origin)" "$base"
+            git -C /tmp/benchmark-parent checkout -q --detach FETCH_HEAD
             parent_ocaml=$(sed -n 's/^ARG OCAML_VERSION=//p' /tmp/benchmark-parent/Dockerfile)
             current_ocaml=$(sed -n 's/^ARG OCAML_VERSION=//p' Dockerfile)
             if [ "$parent_ocaml" != "$current_ocaml" ] || ! git diff --quiet "$base" HEAD -- dependencies.lock; then
