@@ -168,9 +168,14 @@ let fromInt16(value: Int16): Int64 = __int16_to_int64(value)
 let fromUInt16(value: UInt16): Int64 = __uint16_to_int64(value)
 let fromInt32(value: Int32): Int64 = __int32_to_int64(value)
 let fromUInt32(value: UInt32): Int64 = __uint32_to_int64(value)
-let fromUInt64(value: UInt64): Stdlib.Option.Option<Int64> = Stdlib.Int.toInt64(Stdlib.Int.fromUInt64(value))
-let fromInt128(value: Int128): Stdlib.Option.Option<Int64> = Stdlib.Int.toInt64(Stdlib.Int.fromInt128(value))
-let fromUInt128(value: UInt128): Stdlib.Option.Option<Int64> = Stdlib.Int.toInt64(Stdlib.Int.fromUInt128(value))
+let fromUInt64(value: UInt64): Stdlib.Option.Option<Int64> =
+    if value <= 9223372036854775807u64 then Some(__uint64_to_int64_bits(value)) else None
+let fromInt128(value: Int128): Stdlib.Option.Option<Int64> =
+    let low = __uint64_to_int64_bits(Stdlib.Int128.__low(value)) in
+    let signExtension = if low < 0L then 18446744073709551615u64 else 0u64 in
+    if Stdlib.Int128.__high(value) == signExtension then Some(low) else None
+let fromUInt128(value: UInt128): Stdlib.Option.Option<Int64> =
+    if Stdlib.UInt128.__high(value) == 0u64 then Stdlib.Int64.fromUInt64(Stdlib.UInt128.__low(value)) else None
 
 // Trait implementations reuse the compiler's existing native operations.
 
