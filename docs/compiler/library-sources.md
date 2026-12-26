@@ -82,7 +82,7 @@ read or construct their two fixed-width limbs.
 | `packages/darklang/stdlib/int64.dark` | `Darklang.Stdlib.Int64`  | `packages/darklang/stdlib/int64.dark` |
 | `packages/darklang/stdlib/int/__integer.dark` | `Darklang.Stdlib.Int`  | Compiler arbitrary-precision integer representation; package defined in `packages/darklang/stdlib/int.dark` |
 | `packages/darklang/stdlib/int.dark` | `Darklang.Stdlib.Int`  | `packages/darklang/stdlib/int.dark` |
-| `packages/darklang/stdlib/bigInt.dark` | `Darklang.Stdlib.BigInt` | `packages/darklang/stdlib/bigInt.dark`: builtin-backed conversions forwarding to the compiler's arbitrary-precision Int |
+| `packages/darklang/stdlib/__bigInt.dark` | `Darklang.Stdlib.BigInt` | Private helpers for the compiler's arbitrary-precision representation. Public definitions including `mod` come from the interpreter's `packages/darklang/stdlib/bigInt.dark`. |
 | `packages/darklang/stdlib/int128.dark` | `Darklang.Stdlib.Int128`  | `packages/darklang/stdlib/int128.dark` |
 | `packages/darklang/stdlib/uint8.dark` | `Darklang.Stdlib.UInt8`  | `packages/darklang/stdlib/uint8.dark` |
 | `packages/darklang/stdlib/uint16.dark` | `Darklang.Stdlib.UInt16`  | `packages/darklang/stdlib/uint16.dark` |
@@ -186,7 +186,7 @@ read or construct their two fixed-width limbs.
 | `packages/darklang/stdlib/string/__unicode.dark` | `Darklang.Stdlib.String.__Unicode`  | Compiler Unicode normalization, casing and segmentation |
 | `packages/darklang/stdlib/string.dark` | `Darklang.Stdlib.String`  | `packages/darklang/stdlib/string.dark` |
 | `packages/darklang/stdlib/__hash.dark` | (root declarations) | Compiler hashing helpers |
-| `packages/darklang/stdlib/dict.dark` | `Darklang.Stdlib.Dict`  | `packages/darklang/stdlib/dict.dark` |
+| `packages/darklang/stdlib/dict.dark` | `Darklang.Stdlib.Dict`  | Native dictionary support. `fromList`, `map` and `filter` come from the interpreter's `packages/darklang/stdlib/dict.dark`. |
 | `packages/darklang/stdlib/sqlite.dark` | `Darklang.Stdlib.Sqlite` | `packages/darklang/stdlib/sqlite.dark`: Value and six pure accessors only; database operations remain unsupported |
 | `packages/darklang/stdlib/dict/__hamt.dark` | `Darklang.Stdlib.Dict`  | Compiler dictionary representation; package defined in `packages/darklang/stdlib/dict.dark` |
 | `packages/darklang/stdlib/uuid.dark` | `Darklang.Stdlib.Uuid`  | `packages/darklang/stdlib/uuid.dark` |
@@ -202,7 +202,6 @@ read or construct their two fixed-width limbs.
 | `packages/darklang/stdlib/__utf8.dark` | `Darklang.Stdlib.Utf8` | Compiler helpers for UTF-8 encoding, decoding and error locations. Upstream package in `packages/darklang/stdlib/utf8.dark` |
 | `packages/darklang/stdlib/stream.dark` | `Darklang.Stdlib.Stream`  | `packages/darklang/stdlib/stream.dark` |
 | `packages/darklang/stdlib/__html.dark` | `Darklang.Stdlib.Html`  | Compiler helpers for HTML rendering and construction. Upstream package in `packages/darklang/stdlib/html.dark` |
-| `packages/darklang/stdlib/http.dark` | `Darklang.Stdlib.Http`  | `packages/darklang/stdlib/http.dark` |
 | `packages/darklang/stdlib/httpclient.dark` | `Darklang.Stdlib.HttpClient`  | `packages/darklang/stdlib/httpclient.dark` |
 | `packages/darklang/stdlib/httpserver.dark` | `Darklang.Stdlib.HttpServer`  | `packages/darklang/stdlib/httpserver.dark` |
 | `packages/darklang/stdlib/__http1Server.dark` | `Darklang.Stdlib.__Http1Server` | Compiler support: bounded persistent HTTP/1.1 server owners and fair plaintext I/O |
@@ -321,8 +320,7 @@ read or construct their two fixed-width limbs.
 | `packages/darklang/stdlib/cli/__stdin.dark` | `Darklang.Stdlib.Cli.__Stdin` | Native shared stdin decoding and terminal key events (`backend/src/Builtins/Builtins.Cli/Libs/Stdin.fs`) |
 | `packages/darklang/stdlib/cli/stdin.dark` | `Darklang.Stdlib.Cli.Stdin`  | `packages/darklang/stdlib/cli/stdin.dark` |
 | `packages/darklang/stdlib/altJson.dark` | `Darklang.Stdlib.AltJson`  | `packages/darklang/stdlib/alt-json.dark` |
-| `packages/darklang/stdlib/json/parseError/jsonPath/part.dark` | `Darklang.Stdlib.Json.ParseError.JsonPath.Part`  | `packages/darklang/stdlib/json.dark` |
-| `packages/darklang/stdlib/json/parseError.dark` | `Darklang.Stdlib.Json.ParseError`  | `packages/darklang/stdlib/json.dark` |
+| `packages/darklang/stdlib/json/__parseError.dark` | `Darklang.Stdlib.Json.ParseError` | Path helpers for compiler-generated decoders. The interpreter supplies the error types and formatters in `packages/darklang/stdlib/json.dark`. |
 | `packages/darklang/stdlib/json.dark` | `Darklang.Stdlib.Json`  | `packages/darklang/stdlib/json.dark` |
 | `packages/darklang/stdlib/test.dark` | `Darklang.Stdlib.Test` | Native runtime-error and equality assertions with statically generated value diagnostics; original Result, pass, fail, expect and all come from the imported source |
 | `packages/darklang/stdlib/__builtin/__stdlib.dark` | `Builtin` | Builtins behind upstream Stdlib wrappers, bound to the private `__` implementations in the Stdlib files |

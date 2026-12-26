@@ -1,4 +1,4 @@
-// bigInt.dark - The interpreter's Stdlib.BigInt over the compiler's arbitrary-precision Int.
+// __bigInt.dark - Private BigInt helpers backed by the compiler's arbitrary-precision Int.
 //
 // Main renamed Int to BigInt (darklang/dark@2d1526d); `BigInt` names the same
 // type as Int here. Its builtin-backed functions forward to Stdlib.Int.
@@ -9,7 +9,6 @@ let __toFloat64(value: BigInt): Float = Stdlib.Int.toFloat64(value)
 let __fromFloat64(value: Float): BigInt = Stdlib.Int.fromFloat64(value)
 // the interpreter's random calls this with the lower bound and the span above it
 let __random(lower: BigInt, span: BigInt): BigInt = lower + Stdlib.Int.random(0, span)
-let mod(a: BigInt, b: BigInt): BigInt = Stdlib.Int.mod(a, b)
 let __parse(value: String): Stdlib.Result.Result<BigInt, Stdlib.BigInt.ParseError> =
     match Stdlib.Int.parse(value) with
     | Ok(parsed) -> Ok(parsed)

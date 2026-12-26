@@ -236,8 +236,8 @@ let __handleHttp1Transport(config: Stdlib.HttpServer.Config.Config, handler: Std
                 match parsed with
                 | Error(Status(details)) ->
                     let (status, _) = details in
-                    if status == 413z then Stdlib.Http.__responseWithTextInt("413 Payload Too Large", 413z)
-                    else Stdlib.Http.__responseWithTextInt("Invalid HTTP request", status)
+                    let text = if status == 413z then "413 Payload Too Large" else "Invalid HTTP request" in
+                    Stdlib.Http.responseWithText(Builtin.unwrap(Stdlib.Int.toInt64(status)), text)
                 | Ok(request) ->
                     match Stdlib.HttpServer.__request(config, request) with
                     | Error(_) -> Stdlib.Http.badRequest("Invalid HTTP request")

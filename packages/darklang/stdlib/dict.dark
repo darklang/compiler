@@ -169,10 +169,6 @@ let __fromListRejecting<'k, 'v>(entries: List<(k * v)>, dict: Dict<k, v>): Stdli
         else
             Stdlib.Dict.__fromListRejecting<k, v>(tail, Stdlib.Dict.__setOverwriting(dict, key, value))
 
-// The last entry of a repeated key wins, as in the interpreter.
-let fromList<'k, 'v>(entries: List<(k * v)>): Dict<k, v> =
-    Stdlib.Dict.__fromListOverwritingPublic<k, v>(entries, Stdlib.Dict.__empty<k, v>())
-
 let member<'k, 'v>(dict: Dict<k, v>, key: k): Bool =
     Stdlib.Dict.__contains<k, v>(dict, __dict_check_key(key))
 
@@ -185,39 +181,12 @@ let __mergeEntries<'k, 'v>(entries: List<(k * v)>, result: Dict<k, v>): Dict<k, 
 let merge<'k, 'v>(left: Dict<k, v>, right: Dict<k, v>): Dict<k, v> =
     Stdlib.Dict.__mergeEntries<k, v>(Stdlib.Dict.toList<k, v>(right), left)
 
-let __mapEntries<'k, 'a, 'b>(entries: List<(k * a)>, fn: k -> a -> b, result: Dict<k, b>): Dict<k, b> =
-    match entries with
-    | [] -> result
-    | (key, value) :: tail ->
-        Stdlib.Dict.__mapEntries<k, a, b>(tail, fn, Stdlib.Dict.__setOverwriting(result, key, fn(key, value)))
-
-let map(dict: Dict<'k, 'v>, fn: 'k -> 'v -> 'b): Dict<'k, 'b> =
-  dict
-  |> Stdlib.Dict.toList
-  |> List.map(fun (k, v) -> (k, fn(k, v)))
-  |> Dict.fromListOverwritingDuplicates
-
 let __iterEntries<'k, 'a>(entries: List<(k * a)>, fn: k -> a -> Unit): Unit =
     match entries with
     | [] -> ()
     | (key, value) :: tail ->
         let _ = fn(key, value) in
         Stdlib.Dict.__iterEntries<k, a>(tail, fn)
-
-let __filterEntries<'k, 'a>(entries: List<(k * a)>, fn: k -> a -> Bool, result: Dict<k, a>): Dict<k, a> =
-    match entries with
-    | [] -> result
-    | (key, value) :: tail ->
-        let next =
-            if fn(key, value) then Stdlib.Dict.__setOverwriting(result, key, value)
-            else result in
-        Stdlib.Dict.__filterEntries<k, a>(tail, fn, next)
-
-let filter(dict: Dict<'k, 'v>, fn: 'k -> 'v -> Bool): Dict<'k, 'v> =
-  dict
-  |> Stdlib.Dict.toList
-  |> List.filter(fun (k, v) -> fn(k, v))
-  |> Dict.fromListOverwritingDuplicates
 
 let __filterMapEntries<'k, 'a, 'b>(entries: List<(k * a)>, fn: k -> a -> Stdlib.Option.Option<b>, result: Dict<k, b>): Dict<k, b> =
     match entries with
