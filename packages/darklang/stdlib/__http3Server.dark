@@ -58,7 +58,7 @@ let __failure(state: Stdlib.__Http3Server.State, id: Int64, failure: Stdlib.__Ht
   else let _ = Stdlib.__QuicConnection.reject(state.wire.connection, failure.code) in Error(failure.message)
 
 let respond(context: Stdlib.__Http3Server.Context, state: Stdlib.__Http3Server.State, active: Stdlib.__Http3Server.Active, method: String, response: Stdlib.Http.Response, now: Int64): Stdlib.Result.Result<Stdlib.__Http3Server.State, String> =
-  let prepared = match Stdlib.__Http2Server.__response(context.config, method, response) with | Ok(reply) -> Ok(reply) | Error(_) -> Stdlib.__Http2Server.__response(context.config, method, Stdlib.Http.__responseWithTextInt("Internal server error", 500z)) in
+  let prepared = match Stdlib.__Http2Server.__response(context.config, method, response) with | Ok(reply) -> Ok(reply) | Error(_) -> Stdlib.__Http2Server.__response(context.config, method, Stdlib.Http.responseWithText(500L, "Internal server error")) in
   prepared |> Stdlib.Result.andThen(fun prepared ->
     let reply = Stdlib.__Http3Server.Reply { fields = prepared.fields, body = prepared.body, bytes = Stdlib.Blob.empty, offset = 0, position = 0, encoded = false } in
     let next = Stdlib.__Http3Server.__replace(state, { active with message = Stdlib.__Http3Server.Message.ResponseOutput(reply), deadline = now + 30000 }) in
@@ -69,7 +69,7 @@ let __dispatch(context: Stdlib.__Http3Server.Context, state: Stdlib.__Http3Serve
   | None -> if finished then Stdlib.__Http3Server.cancel(state, active.id, 270) else Ok(state)
   | Some(head) ->
     if request.oversized then
-      Stdlib.__Http3Server.__stopUpload(state, active.id, 268) |> Stdlib.Result.andThen(fun state -> Stdlib.__Http3Server.respond(context, state, active, head.method, Stdlib.Http.__responseWithTextInt("Request body too large", 413z), now))
+      Stdlib.__Http3Server.__stopUpload(state, active.id, 268) |> Stdlib.Result.andThen(fun state -> Stdlib.__Http3Server.respond(context, state, active, head.method, Stdlib.Http.responseWithText(413L, "Request body too large"), now))
     else if Stdlib.Bool.not(finished) then Ok(state)
     else
       let response = if Stdlib.Bool.not(Stdlib.String.startsWith(head.url, "https://")) then Stdlib.Http.badRequest("HTTP/3 requires an HTTPS URL") else context.handler (Stdlib.Http.Request { method = head.method, url = head.url, headers = Stdlib.List.push(head.headers, ("x-http-method", head.method)), body = Stdlib.Blob.concat(Stdlib.List.reverse(request.chunks)) }) in
@@ -169,7 +169,7 @@ let step(context: Stdlib.__Http3Server.Context, state: Stdlib.__Http3Server.Stat
         | ResponseOutput(_) -> Stdlib.__Http3Server.cancel(state, active.id, 268)
         | RequestInput(request) -> match request.head with
           | None -> Stdlib.__Http3Server.cancel(state, active.id, 270)
-          | Some(head) -> Stdlib.__Http3Server.__stopUpload(state, active.id, 268) |> Stdlib.Result.andThen(fun state -> Stdlib.__Http3Server.respond(context, state, active, head.method, Stdlib.Http.__responseWithTextInt("408 Request Timeout", 408z), now))
+          | Some(head) -> Stdlib.__Http3Server.__stopUpload(state, active.id, 268) |> Stdlib.Result.andThen(fun state -> Stdlib.__Http3Server.respond(context, state, active, head.method, Stdlib.Http.responseWithText(408L, "408 Request Timeout"), now))
       else Stdlib.__Http3Server.__read(context, state, active, now))) |> Stdlib.Result.andThen(fun state ->
       if Stdlib.List.__lengthInt(Stdlib.List.filter(state.streams, fun active -> match active.message with | ResponseOutput(_) -> false | RequestInput(request) -> Stdlib.Option.isSome(request.message.waiting))) > 1z then Error("Peer exceeded advertised QPACK blocked stream limit")
       else Stdlib.List.fold(state.streams, Ok(state), fun(result, active) -> result |> Stdlib.Result.andThen(fun state ->
