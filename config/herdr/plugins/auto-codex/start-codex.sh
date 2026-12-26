@@ -8,7 +8,7 @@ workspace_id="${HERDR_WORKSPACE_ID:-}"
 
 if [[ -z "$workspace_id" ]]; then
   workspace_id="$(
-    printf '%s' "${HERDR_PLUGIN_EVENT_JSON:-{}}" |
+    printf '%s' "${HERDR_PLUGIN_EVENT_JSON:-}" |
       jq -r '.data.workspace.workspace_id // empty'
   )"
 fi
@@ -47,4 +47,5 @@ agent_name="$(
 "$herdr_bin" agent start "$agent_name" \
   --kind codex \
   --pane "$pane_id" \
-  --timeout 60000
+  --timeout 60000 \
+  -- --dangerously-bypass-approvals-and-sandbox
