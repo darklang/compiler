@@ -25,13 +25,15 @@ published task branch and use a separate branch for a new task.
 
 ## Pull requests
 
-Commit the reviewed changes and run the [verification checks](docs/contributing/verification.md).
-When authorized to publish, push only the task branch to `darklang/compiler`
-and open a pull request targeting `main` as ready for review. Maintainers merge
-through GitHub after review and required CI checks pass. Keep the task branch
-available for review and add follow-up commits for corrections.
-Use the [PR template](.github/PULL_REQUEST_TEMPLATE.md) for the description.
+For every completed task with lasting repository changes, open a pull request
+as ready for review unless the user requests a local-only handoff. Review and
+commit the changes, run the applicable [verification checks](docs/contributing/verification.md),
+then push the task branch to `darklang/compiler` and target `main` in the pull
+request. Use the [PR template](.github/PULL_REQUEST_TEMPLATE.md) for the description.
+If the task already has a pull request, push follow-up commits to its existing
+branch. Maintainers merge through GitHub after review and required CI checks pass.
 
-In the completion report, give the outcome, commit, pull request or local
-worktree, exact validation commands, and any failing or pending checks. Report
-benchmark results against the task parent when applicable.
+In the completion report, give the outcome, commit, pull request URL, exact
+validation commands, and any failing or pending checks. If publication is
+blocked, give the reason and the local worktree path. Report benchmark results
+against the task parent when applicable.
