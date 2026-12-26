@@ -4,3 +4,6 @@ Builtin.listGetAt [1L, 2L] 2L = Stdlib.Option.Option.None
 Builtin.listDrop [1L, 2L, 3L] 2L = [3L]
 Builtin.listReverse [1L, 2L, 3L] = [3L, 2L, 1L]
 Builtin.int64ToString -42L = "-42"
+Builtin.dictToEntries (Dict { "z": 1L, "a": 2L }) = [("a", 2L), ("z", 1L)]
+Stdlib.Bytes.lastIndexOfFrom (Stdlib.Blob.fromList [97u8, 98u8, 97u8, 98u8, 97u8]) 97u8 3L = Some 2L
+Builtin.bytesLastIndexOf (Stdlib.Blob.fromList [97u8]) 97u8 1L = None

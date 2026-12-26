@@ -199,7 +199,6 @@ read or construct their two fixed-width limbs.
 | `packages/darklang/stdlib/valueSearch.dark` | `Darklang.Stdlib.ValueSearch`  | `packages/darklang/stdlib/valueSearch.dark` |
 | `packages/darklang/stdlib/dateTime.dark` | `Darklang.Stdlib.DateTime`  | `packages/darklang/stdlib/dateTime.dark` |
 | `packages/darklang/stdlib/blob.dark` | `Darklang.Stdlib.Blob`  | `packages/darklang/stdlib/blob.dark` |
-| `packages/darklang/stdlib/bytes.dark` | `Darklang.Stdlib.Bytes`  | `packages/darklang/stdlib/bytes.dark` |
 | `packages/darklang/stdlib/__utf8.dark` | `Darklang.Stdlib.Utf8` | Compiler helpers for UTF-8 encoding, decoding and error locations. Upstream package in `packages/darklang/stdlib/utf8.dark` |
 | `packages/darklang/stdlib/stream.dark` | `Darklang.Stdlib.Stream`  | `packages/darklang/stdlib/stream.dark` |
 | `packages/darklang/stdlib/__html.dark` | `Darklang.Stdlib.Html`  | Compiler helpers for HTML rendering and construction. Upstream package in `packages/darklang/stdlib/html.dark` |

@@ -376,7 +376,7 @@ let x509PemCertificatePublicKey(pemCertificate: String): Stdlib.Result.Result<St
 
 
 let dictToEntries<'k, 'v>(dict: Dict<k, v>): List<(k * v)> =
-    Darklang.Stdlib.Dict.toList(dict)
+    Darklang.Stdlib.Dict.__sortedEntries(dict)
 
 
 let dictFromEntries<'k, 'v>(entries: List<(k * v)>): Dict<k, v> =

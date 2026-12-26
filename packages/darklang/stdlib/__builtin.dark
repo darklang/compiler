@@ -42,12 +42,12 @@ let stringSlice(value: String, from: Int64, to_: Int64): Stdlib.Option.Option<St
         if end_ < 0 then Stdlib.Option.Option.None
         else Stdlib.Option.Option.Some(Stdlib.String.__byteSlice(value, start, end_))
 
-// Bridges for upstream package code that calls these builtins directly.
-let listGetAt(list: List<'a>, index: Int64): Stdlib.Option.Option<'a> = Stdlib.List.getAt(list, index)
+// These adapters back the upstream List wrappers.
+let listGetAt(list: List<'a>, index: Int64): Stdlib.Option.Option<'a> = Stdlib.List.__getAt(list, index)
 
-let listDrop(list: List<'a>, count: Int64): List<'a> = Stdlib.List.drop(list, count)
+let listDrop(list: List<'a>, count: Int64): List<'a> = Stdlib.List.__drop(list, count)
 
-let listReverse(list: List<'a>): List<'a> = Stdlib.List.reverse(list)
+let listReverse(list: List<'a>): List<'a> = Stdlib.List.__reverse(list)
 
 let int64ToString(value: Int64): String = Stdlib.Int64.toString(value)
 

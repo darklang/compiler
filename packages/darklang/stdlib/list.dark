@@ -116,10 +116,6 @@ let pushBack<'a>(list: List<a>, value: a): List<a> =
 let concat<'a>(list1: List<a>, list2: List<a>): List<a> =
     Stdlib.List.__concat<a>(list1, list2)
 
-// Reverse a list - O(n)
-let reverse<'a>(list: List<a>): List<a> =
-    Stdlib.List.__reverse<a>(list)
-
 let __reverseHelper<'a>(list: List<a>, acc: List<a>): List<a> =
     Stdlib.List.__reverseInto<a>(list, acc)
 
@@ -440,10 +436,6 @@ let __getAtFloat(list: List<Float>, idx: Int64): Stdlib.Option.Option<Float> =
     Stdlib.List.__getAt(list, idx)
 
 
-// Get element at an index (0-based) - O(log n)
-let getAt<'a>(list: List<a>, index: Int64): Stdlib.Option.Option<a> =
-    Stdlib.List.__getAt<a>(list, index)
-
 // Find first element satisfying a predicate - O(n)
 let __findFirst<'a>(list: List<a>, fn: (a) -> Bool): Stdlib.Option.Option<a> =
     if Stdlib.List.__isEmpty<a>(list) then None
@@ -467,10 +459,6 @@ let __takeHelper<'a>(list: List<a>, n: Int64, acc: List<a>): List<a> =
         | Some(h) ->
             let newAcc = Stdlib.List.__push<a>(acc, h) in
             Stdlib.List.__takeHelper<a>(Stdlib.List.__tail<a>(list), n - 1, newAcc)
-
-// Drop first n elements - O(log n)
-let drop(list: List<'a>, count: Int64): List<'a> =
-  Stdlib.List.__drop(list, count)
 
 // Check if any element satisfies a predicate - O(n)
 let __any<'a>(list: List<a>, fn: (a) -> Bool): Bool =
