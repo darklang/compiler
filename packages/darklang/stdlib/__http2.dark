@@ -467,13 +467,13 @@ let serve(transport: Stdlib.__HttpTransport.Transport, pending: Blob, config: St
         | Error(_) -> Stdlib.__Http2.__sendResponse(transport, head.state, config, request.method, Stdlib.Http.badRequest("Invalid Content-Length"))
         | Ok(expected) ->
           let oversized = match expected with | None -> false | Some(size) -> size > limit in
-          if oversized then Stdlib.__Http2.__sendResponse(transport, head.state, config, request.method, Stdlib.Http.__responseWithTextInt("413 Payload Too Large", 413z))
+          if oversized then Stdlib.__Http2.__sendResponse(transport, head.state, config, request.method, Stdlib.Http.responseWithText(413L, "413 Payload Too Large"))
           else
             match Stdlib.__Http2.__bufferBody(transport, head.state, head.ended, limit, 0, []) with
             | Error(message) ->
               if message == "HTTP server shutting down" then Error(message)
               else
-                let response = if message == "HTTP body too large" then Stdlib.Http.__responseWithTextInt("413 Payload Too Large", 413z)
+                let response = if message == "HTTP body too large" then Stdlib.Http.responseWithText(413L, "413 Payload Too Large")
                                else Stdlib.Http.badRequest("Invalid HTTP request body") in
                 Stdlib.__Http2.__sendResponse(transport, head.state, config, request.method, response)
             | Ok(body) ->
