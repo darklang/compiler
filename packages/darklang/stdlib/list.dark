@@ -64,10 +64,10 @@ let __flatten<'a>(lists: List<List<a>>): List<a> =
     | last :: earlier -> Stdlib.List.fold<List<a>, List<a>>(earlier, last, fun acc l -> Stdlib.List.concat<a>(l, acc))
 
 let __flattenHelper<'a>(lists: List<List<a>>, acc: List<a>): List<a> =
-    if Stdlib.List.__isEmpty<List<a>>(lists) then Stdlib.List.__reverse<a>(acc)
+    if Stdlib.List.__isEmpty<List<a>>(lists) then Builtin.listReverse(acc)
     else
         match Stdlib.List.__head<List<a>>(lists) with
-        | None -> Stdlib.List.__reverse<a>(acc)
+        | None -> Builtin.listReverse(acc)
         | Some(h) ->
             let newAcc = Stdlib.List.__flattenOneToReverse<a>(h, acc) in
             Stdlib.List.__flattenHelper<a>(Stdlib.List.__tail<List<a>>(lists), newAcc)
@@ -84,7 +84,7 @@ let __filter<'a>(list: List<a>, fn: (a) -> Bool): List<a> =
     if length > 32 then
         let buffer = Stdlib.List.__ownedBuffer<a>(list, length) in
         Stdlib.List.__keptVector<a>(buffer, length, Stdlib.List.__keepWords<a>(buffer, fn, 0, length * 8, 0))
-    else Stdlib.List.__reverse<a>(Stdlib.List.__filterToReverse<a>(list, fn, Stdlib.List.__empty<a>()))
+    else Builtin.listReverse(Stdlib.List.__filterToReverse<a>(list, fn, Stdlib.List.__empty<a>()))
 
 let __filterToReverse<'a>(list: List<a>, fn: (a) -> Bool, acc: List<a>): List<a> =
     if Stdlib.List.__isEmpty<a>(list) then acc
@@ -102,7 +102,7 @@ let __filterByIndexHelper<'a>(list: List<a>, fn: (a) -> Bool, index: Int64, len:
     if index >= len then
         Stdlib.List.reverse<a>(accRev)
     else
-        match Stdlib.List.__getAt<a>(list, index) with
+        match Builtin.listGetAt(list, index) with
         | None -> Stdlib.List.reverse<a>(accRev)
         | Some(v) ->
             let nextAccRev = if fn(v) then Stdlib.List.push<a>(accRev, v) else accRev in
@@ -116,17 +116,13 @@ let pushBack<'a>(list: List<a>, value: a): List<a> =
 let concat<'a>(list1: List<a>, list2: List<a>): List<a> =
     Stdlib.List.__concat<a>(list1, list2)
 
-// Reverse a list - O(n)
-let reverse<'a>(list: List<a>): List<a> =
-    Stdlib.List.__reverse<a>(list)
-
 let __reverseHelper<'a>(list: List<a>, acc: List<a>): List<a> =
     Stdlib.List.__reverseInto<a>(list, acc)
 
 let __reverseByIndexHelper<'a>(list: List<a>, index: Int64, acc: List<a>): List<a> =
     if index < 0 then acc
     else
-        match Stdlib.List.__getAt<a>(list, index) with
+        match Builtin.listGetAt(list, index) with
         | None -> acc
         | Some(v) ->
             Stdlib.List.__reverseByIndexHelper<a>(list, index - 1, Stdlib.List.__pushBack<a>(acc, v))
@@ -434,15 +430,11 @@ let __headUnsafeFloat(list: List<Float>): Float =
 
 // Internal: get element at index (forces monomorphization for pattern matching)
 let __getAtInt64(list: List<Int64>, idx: Int64): Stdlib.Option.Option<Int64> =
-    Stdlib.List.__getAt(list, idx)
+    Builtin.listGetAt(list, idx)
 
 let __getAtFloat(list: List<Float>, idx: Int64): Stdlib.Option.Option<Float> =
-    Stdlib.List.__getAt(list, idx)
+    Builtin.listGetAt(list, idx)
 
-
-// Get element at an index (0-based) - O(log n)
-let getAt<'a>(list: List<a>, index: Int64): Stdlib.Option.Option<a> =
-    Stdlib.List.__getAt<a>(list, index)
 
 // Find first element satisfying a predicate - O(n)
 let __findFirst<'a>(list: List<a>, fn: (a) -> Bool): Stdlib.Option.Option<a> =
@@ -459,18 +451,14 @@ let __take<'a>(list: List<a>, n: Int64): List<a> =
     Stdlib.List.__takeHelper<a>(list, n, Stdlib.List.__empty<a>())
 
 let __takeHelper<'a>(list: List<a>, n: Int64, acc: List<a>): List<a> =
-    if n <= 0 then Stdlib.List.__reverse<a>(acc)
-    else if Stdlib.List.__isEmpty<a>(list) then Stdlib.List.__reverse<a>(acc)
+    if n <= 0 then Builtin.listReverse(acc)
+    else if Stdlib.List.__isEmpty<a>(list) then Builtin.listReverse(acc)
     else
         match Stdlib.List.__head<a>(list) with
-        | None -> Stdlib.List.__reverse<a>(acc)
+        | None -> Builtin.listReverse(acc)
         | Some(h) ->
             let newAcc = Stdlib.List.__push<a>(acc, h) in
             Stdlib.List.__takeHelper<a>(Stdlib.List.__tail<a>(list), n - 1, newAcc)
-
-// Drop first n elements - O(log n)
-let drop(list: List<'a>, count: Int64): List<'a> =
-  Stdlib.List.__drop(list, count)
 
 // Check if any element satisfies a predicate - O(n)
 let __any<'a>(list: List<a>, fn: (a) -> Bool): Bool =
@@ -502,7 +490,7 @@ let __rangeFill(buffer: RawPtr, offset: Int64, end_: Int64, value: Int64): Unit 
         Stdlib.List.__rangeFill(buffer, offset + 8, end_, value + 1)
 
 let __rangeHelper(current: Int64, end_: Int64, acc: List<Int64>): List<Int64> =
-    if current > end_ then Stdlib.List.__reverse(acc)
+    if current > end_ then Builtin.listReverse(acc)
     else Stdlib.List.__rangeHelper(current + 1, end_, Stdlib.List.__push(acc, current))
 
 // A list of `times` copies of a value, counted as an Int. The list-array
@@ -532,10 +520,10 @@ let __indexedMap<'a, 'b>(list: List<a>, fn: Int64 -> a -> b): List<b> =
     Stdlib.List.__indexedMapHelper<a, b>(list, fn, 0, Stdlib.List.__empty<b>())
 
 let __indexedMapHelper<'a, 'b>(list: List<a>, fn: Int64 -> a -> b, index: Int64, acc: List<b>): List<b> =
-    if Stdlib.List.__isEmpty<a>(list) then Stdlib.List.__reverse<b>(acc)
+    if Stdlib.List.__isEmpty<a>(list) then Builtin.listReverse(acc)
     else
         match Stdlib.List.__head<a>(list) with
-        | None -> Stdlib.List.__reverse<b>(acc)
+        | None -> Builtin.listReverse(acc)
         | Some(h) ->
             let newAcc = Stdlib.List.__push<b>(acc, fn(index, h)) in
             Stdlib.List.__indexedMapHelper<a, b>(Stdlib.List.__tail<a>(list), fn, index + 1, newAcc)
@@ -650,10 +638,10 @@ let chunkBySizeHelper(currentList: List<'a>, size: Int64, accum: List<List<'a>>)
 
 // Helper to build string list from Int64 list
 let __int64sToStrings(list: List<Int64>, acc: List<String>): List<String> =
-    if Stdlib.List.__isEmpty(list) then Stdlib.List.__reverse(acc)
+    if Stdlib.List.__isEmpty(list) then Builtin.listReverse(acc)
     else
         match Stdlib.List.__head(list) with
-        | None -> Stdlib.List.__reverse(acc)
+        | None -> Builtin.listReverse(acc)
         | Some(h) ->
             let s = Stdlib.Int64.toString(h) in
             let newAcc = Stdlib.List.__push(acc, s) in
@@ -664,10 +652,10 @@ let __toDisplayString_i64(list: List<Int64>): String =
     "[" + Stdlib.String.join(strs, ", ") + "]"
 
 let __intsToStrings(list: List<Int>, acc: List<String>): List<String> =
-    if Stdlib.List.__isEmpty(list) then Stdlib.List.__reverse(acc)
+    if Stdlib.List.__isEmpty(list) then Builtin.listReverse(acc)
     else
         match Stdlib.List.__head(list) with
-        | None -> Stdlib.List.__reverse(acc)
+        | None -> Builtin.listReverse(acc)
         | Some(h) ->
             let next = Stdlib.List.__push(acc, Stdlib.Int.toString(h)) in
             Stdlib.List.__intsToStrings(Stdlib.List.__tail(list), next)
@@ -677,10 +665,10 @@ let __toDisplayString_int(list: List<Int>): String =
     "[" + Stdlib.String.join(strs, ", ") + "]"
 
 let __i64ListsToStrings(list: List<List<Int64>>, acc: List<String>): List<String> =
-    if Stdlib.List.__isEmpty(list) then Stdlib.List.__reverse(acc)
+    if Stdlib.List.__isEmpty(list) then Builtin.listReverse(acc)
     else
         match Stdlib.List.__head(list) with
-        | None -> Stdlib.List.__reverse(acc)
+        | None -> Builtin.listReverse(acc)
         | Some(h) ->
             let s = Stdlib.List.__toDisplayString_i64(h) in
             let newAcc = Stdlib.List.__push(acc, s) in
@@ -692,10 +680,10 @@ let __toDisplayString_list_i64(list: List<List<Int64>>): String =
 
 // Helper to build string list from String list (with double quotes for display)
 let __stringsToStrings(list: List<String>, acc: List<String>): List<String> =
-    if Stdlib.List.__isEmpty(list) then Stdlib.List.__reverse(acc)
+    if Stdlib.List.__isEmpty(list) then Builtin.listReverse(acc)
     else
         match Stdlib.List.__head(list) with
-        | None -> Stdlib.List.__reverse(acc)
+        | None -> Builtin.listReverse(acc)
         | Some(h) ->
             let quoted = "\"" + h + "\"" in
             let newAcc = Stdlib.List.__push(acc, quoted) in
@@ -732,10 +720,10 @@ let __toDisplayString_char(list: List<Char>): String =
 
 // Helper to build string list from Bool list
 let __boolsToStrings(list: List<Bool>, acc: List<String>): List<String> =
-    if Stdlib.List.__isEmpty(list) then Stdlib.List.__reverse(acc)
+    if Stdlib.List.__isEmpty(list) then Builtin.listReverse(acc)
     else
         match Stdlib.List.__head(list) with
-        | None -> Stdlib.List.__reverse(acc)
+        | None -> Builtin.listReverse(acc)
         | Some(h) ->
             let s = Stdlib.Bool.toString(h) in
             let newAcc = Stdlib.List.__push(acc, s) in
@@ -767,16 +755,16 @@ let __lengthInt<'t>(list: List<t>): Int =
 let __getAtInt<'a>(list: List<a>, index: Int): Stdlib.Option.Option<a> =
     match Stdlib.Int.toInt64(index) with
     | None -> None
-    | Some(machineIndex) -> Stdlib.List.__getAt<a>(list, machineIndex)
+    | Some(machineIndex) -> Builtin.listGetAt(list, machineIndex)
 
 let __takeInt<'a>(list: List<a>, n: Int): List<a> =
     Stdlib.List.__takeIntHelper<a>(list, n, Stdlib.List.__empty<a>())
 
 let __takeIntHelper<'a>(list: List<a>, n: Int, acc: List<a>): List<a> =
-    if n <= 0z then Stdlib.List.__reverse<a>(acc)
+    if n <= 0z then Builtin.listReverse(acc)
     else
         match Stdlib.List.__head<a>(list) with
-        | None -> Stdlib.List.__reverse<a>(acc)
+        | None -> Builtin.listReverse(acc)
         | Some(h) -> Stdlib.List.__takeIntHelper<a>(Stdlib.List.__tail<a>(list), n - 1z, Stdlib.List.__push<a>(acc, h))
 
 let __dropInt(list: List<'a>, count: Int): List<'a> =
@@ -791,7 +779,7 @@ let __rangeInt(start: Int, end_: Int): List<Int> =
     Stdlib.List.__rangeIntHelper(start, end_, Stdlib.List.__empty())
 
 let __rangeIntHelper(current: Int, end_: Int, acc: List<Int>): List<Int> =
-    if current > end_ then Stdlib.List.__reverse(acc)
+    if current > end_ then Builtin.listReverse(acc)
     else Stdlib.List.__rangeIntHelper(current + 1z, end_, Stdlib.List.__push(acc, current))
 
 let __indexedMapInt<'a, 'b>(list: List<a>, fn: Int -> a -> b): List<b> =
@@ -799,6 +787,6 @@ let __indexedMapInt<'a, 'b>(list: List<a>, fn: Int -> a -> b): List<b> =
 
 let __indexedMapIntHelper<'a, 'b>(list: List<a>, fn: Int -> a -> b, index: Int, acc: List<b>): List<b> =
     match Stdlib.List.__head<a>(list) with
-    | None -> Stdlib.List.__reverse<b>(acc)
+    | None -> Builtin.listReverse(acc)
     | Some(h) ->
         Stdlib.List.__indexedMapIntHelper<a, b>(Stdlib.List.__tail<a>(list), fn, index + 1z, Stdlib.List.__push<b>(acc, fn(index, h)))

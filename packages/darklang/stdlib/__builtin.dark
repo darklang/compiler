@@ -42,12 +42,32 @@ let stringSlice(value: String, from: Int64, to_: Int64): Stdlib.Option.Option<St
         if end_ < 0 then Stdlib.Option.Option.None
         else Stdlib.Option.Option.Some(Stdlib.String.__byteSlice(value, start, end_))
 
-// Bridges for upstream package code that calls these builtins directly.
-let listGetAt(list: List<'a>, index: Int64): Stdlib.Option.Option<'a> = Stdlib.List.getAt(list, index)
+// List implementations for the compiler's native representation.
+let listGetAt<'a>(list: List<a>, index: Int64): Stdlib.Option.Option<a> =
+    if index < 0 then None
+    else if index >= Stdlib.List.__length<a>(list) then None
+    else Some(Stdlib.List.__digitsGetAt<a>(list, index))
 
-let listDrop(list: List<'a>, count: Int64): List<'a> = Stdlib.List.drop(list, count)
+// Drop whole digits before descending into the boundary tree.
+let listDrop<'a>(list: List<a>, count: Int64): List<a> =
+    if count <= 0 || Stdlib.List.__isNull<a>(list) then list
+    else if __list_get_tag<a>(list) == 4 then Stdlib.List.__vectorDrop<a>(list, count)
+    else
+        let weight = Stdlib.List.__digitWeight<a>(list) in
+        if count >= weight then Builtin.listDrop(Stdlib.List.__digitRest<a>(list), count - weight)
+        else Stdlib.List.__dropTree<a>(Stdlib.List.__digitTree<a>(list), weight, count, Stdlib.List.__digitRest<a>(list))
 
-let listReverse(list: List<'a>): List<'a> = Stdlib.List.reverse(list)
+let listReverse<'a>(list: List<a>): List<a> =
+    let length = Stdlib.List.__length<a>(list) in
+    if length <= 32 then Stdlib.List.__reverseInto<a>(list, Stdlib.List.__empty<a>())
+    else
+        let bytes = length * 8 in
+        let buffer = __raw_alloc(bytes) in
+        let _ = Stdlib.List.__fillOwnedWords<a>(list, buffer, 0) in
+        let _ = Stdlib.List.__reverseWords(buffer, 0, bytes - 8) in
+        let result = Stdlib.List.__vectorFromOwnedBuffer<a>(buffer, length) in
+        let _ = __raw_free_sized(buffer, bytes) in
+        result
 
 let int64ToString(value: Int64): String = Stdlib.Int64.toString(value)
 

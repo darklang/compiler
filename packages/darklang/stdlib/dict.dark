@@ -132,8 +132,8 @@ let __singletonRuns<'k, 'v>(entries: List<(k * v)>, runs: List<List<(k * v)>>): 
 let __sortEntries<'k, 'v>(entries: List<(k * v)>): List<(k * v)> =
     Stdlib.Dict.__mergeRuns<k, v>(Stdlib.Dict.__singletonRuns<k, v>(entries, []))
 
-let toList<'k, 'v>(dict: Dict<k, v>): List<(k * v)> =
-    Stdlib.Dict.__sortEntries(Stdlib.Dict.__entries<k, v>(dict))
+let __sortedEntries<'k, 'v>(dict: Dict<k, v>): List<(k * v)> =
+    Stdlib.Dict.__sortEntries(Stdlib.Dict.__entries(dict))
 
 let __keysFromEntries<'k, 'v>(entries: List<(k * v)>): List<k> =
     match entries with

@@ -11,13 +11,13 @@ Stdlib.List.__isEmpty (Stdlib.List.__empty ()) = true
 Stdlib.List.__length (Stdlib.List.__singleton 42L) = 1L
 
 // Eight pushes exercise both skew carries and a multi-digit spine.
-let xs = skewBuildFront 1L 8L (Stdlib.List.__empty ()) in let h = Stdlib.List.__headUnsafe xs in let middle = Stdlib.Option.withDefault (Stdlib.List.__getAt xs 4L) (-1L) in let last = Stdlib.Option.withDefault (Stdlib.List.__getAt xs 7L) (-1L) in h * 100L + middle * 10L + last = 841L
+let xs = skewBuildFront 1L 8L (Stdlib.List.__empty ()) in let h = Stdlib.List.__headUnsafe xs in let middle = Stdlib.Option.withDefault (Builtin.listGetAt xs 4L) (-1L) in let last = Stdlib.Option.withDefault (Builtin.listGetAt xs 7L) (-1L) in h * 100L + middle * 10L + last = 841L
 
 // Splitting the leading complete tree leaves the historical version intact.
 let original = skewBuildFront 1L 15L (Stdlib.List.__empty ()) in let once = Stdlib.List.__tail original in let twice = Stdlib.List.__tail once in let oldHead = Stdlib.List.__headUnsafe original in let onceHead = Stdlib.List.__headUnsafe once in let twiceHead = Stdlib.List.__headUnsafe twice in oldHead * 100L + onceHead * 10L + twiceHead = 1653L
 
 // Path-copying indexed update preserves both the old tree and adjacent values.
-let original = skewBuildFront 1L 31L (Stdlib.List.__empty ()) in let changed = Stdlib.List.__setAt original 16L 999L in let oldValue = Stdlib.Option.withDefault (Stdlib.List.__getAt original 16L) (-1L) in let newValue = Stdlib.Option.withDefault (Stdlib.List.__getAt changed 16L) (-1L) in let neighbor = Stdlib.Option.withDefault (Stdlib.List.__getAt changed 17L) (-1L) in oldValue * 100000L + newValue * 100L + neighbor = 1599914L
+let original = skewBuildFront 1L 31L (Stdlib.List.__empty ()) in let changed = Stdlib.List.__setAt original 16L 999L in let oldValue = Stdlib.Option.withDefault (Builtin.listGetAt original 16L) (-1L) in let newValue = Stdlib.Option.withDefault (Builtin.listGetAt changed 16L) (-1L) in let neighbor = Stdlib.Option.withDefault (Builtin.listGetAt changed 17L) (-1L) in oldValue * 100000L + newValue * 100L + neighbor = 1599914L
 
 // Managed payloads retained by shared paths are released without leaks.
 let skewDynamicString (value: String) : String = value + "!"
