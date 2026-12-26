@@ -161,10 +161,21 @@ let parse(value: String): Stdlib.Result.Result<UInt128, Stdlib.UInt128.ParseErro
                 if first != 45 || Stdlib.UInt128.__equalsWords(result, 0u64, 0u64) then Ok(result)
                 else Error(Stdlib.UInt128.ParseError.OutOfRange)
 
-let fromUInt8(value: UInt8): UInt128 = Stdlib.UInt128.__fromInt(Stdlib.Int.__fromUInt8(value))
-let fromUInt16(value: UInt16): UInt128 = Stdlib.UInt128.__fromInt(Stdlib.Int.__fromUInt16(value))
-let fromUInt32(value: UInt32): UInt128 = Stdlib.UInt128.__fromInt(Stdlib.Int.__fromUInt32(value))
+let fromInt64(value: Int64): Stdlib.Option.Option<UInt128> =
+    if value >= 0L then Some(Stdlib.UInt128.__fromWords(__int64_to_uint64_bits(value), 0u64)) else None
+
 let fromUInt64(value: UInt64): UInt128 = Stdlib.UInt128.__fromWords(value, 0u64)
+let fromInt8(value: Int8): Stdlib.Option.Option<UInt128> = Stdlib.UInt128.fromInt64(__int8_to_int64(value))
+let fromUInt8(value: UInt8): UInt128 = Stdlib.UInt128.fromUInt64(__int64_to_uint64_bits(__uint8_to_int64(value)))
+let fromInt16(value: Int16): Stdlib.Option.Option<UInt128> = Stdlib.UInt128.fromInt64(__int16_to_int64(value))
+let fromUInt16(value: UInt16): UInt128 = Stdlib.UInt128.fromUInt64(__int64_to_uint64_bits(__uint16_to_int64(value)))
+let fromInt32(value: Int32): Stdlib.Option.Option<UInt128> = Stdlib.UInt128.fromInt64(__int32_to_int64(value))
+let fromUInt32(value: UInt32): UInt128 = Stdlib.UInt128.fromUInt64(__int64_to_uint64_bits(__uint32_to_int64(value)))
+
+let fromInt128(value: Int128): Stdlib.Option.Option<UInt128> =
+    let high = Stdlib.Int128.__high(value) in
+    if high <= 9223372036854775807u64 then Some(Stdlib.UInt128.__fromWords(Stdlib.Int128.__low(value), high)) else None
+
 let bitwiseAnd(a: UInt128, b: UInt128): UInt128 = Stdlib.UInt128.__fromWords(Stdlib.UInt64.bitwiseAnd(Stdlib.UInt128.__low(a), Stdlib.UInt128.__low(b)), Stdlib.UInt64.bitwiseAnd(Stdlib.UInt128.__high(a), Stdlib.UInt128.__high(b)))
 let bitwiseOr(a: UInt128, b: UInt128): UInt128 = Stdlib.UInt128.__fromWords(Stdlib.UInt64.bitwiseOr(Stdlib.UInt128.__low(a), Stdlib.UInt128.__low(b)), Stdlib.UInt64.bitwiseOr(Stdlib.UInt128.__high(a), Stdlib.UInt128.__high(b)))
 let bitwiseXor(a: UInt128, b: UInt128): UInt128 = Stdlib.UInt128.__fromWords(Stdlib.UInt64.bitwiseXor(Stdlib.UInt128.__low(a), Stdlib.UInt128.__low(b)), Stdlib.UInt64.bitwiseXor(Stdlib.UInt128.__high(a), Stdlib.UInt128.__high(b)))

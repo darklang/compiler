@@ -65,6 +65,11 @@ Public fragments such as `cli/os.dark` and
 nested modules exist in the pinned interpreter. Private terminal-text
 fragments use `__` even where the interpreter also has private helpers.
 
+The fixed-width integer modules supply native replacements for the pinned
+interpreter's cross-width and signedness conversions. Conversions through 64
+bits reuse the compiler's word casts. Conversions involving 128-bit values
+read or construct their two fixed-width limbs.
+
 | Compiler file | Declared package | Interpreter source or compiler role |
 |---|---|---|
 | `packages/darklang/stdlib/__types.dark` | (root declarations) | Compiler representation of the interpreter’s root Uuid type (`backend/src/LibExecution/RuntimeTypes.fs`) |

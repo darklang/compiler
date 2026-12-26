@@ -90,15 +90,27 @@ let parse(value: String): Stdlib.Result.Result<UInt8, Stdlib.UInt8.ParseError> =
         match Stdlib.Int.toUInt8(parsed) with
         | None -> Error(Stdlib.UInt8.ParseError.OutOfRange)
         | Some(result) -> Ok(result)
-let fromInt8(value: Int8): Stdlib.Option.Option<UInt8> = Stdlib.Int.toUInt8(Stdlib.Int.fromInt8(value))
-let fromInt16(value: Int16): Stdlib.Option.Option<UInt8> = Stdlib.Int.toUInt8(Stdlib.Int.fromInt16(value))
-let fromUInt16(value: UInt16): Stdlib.Option.Option<UInt8> = Stdlib.Int.toUInt8(Stdlib.Int.fromUInt16(value))
-let fromInt32(value: Int32): Stdlib.Option.Option<UInt8> = Stdlib.Int.toUInt8(Stdlib.Int.fromInt32(value))
-let fromUInt32(value: UInt32): Stdlib.Option.Option<UInt8> = Stdlib.Int.toUInt8(Stdlib.Int.fromUInt32(value))
+let fromInt8(value: Int8): Stdlib.Option.Option<UInt8> =
+    if value >= 0s8 then Some(__int64_to_uint8(__int8_to_int64(value))) else None
+let fromInt16(value: Int16): Stdlib.Option.Option<UInt8> =
+    if value >= 0s16 && value <= 255s16 then Some(__int64_to_uint8(__int16_to_int64(value))) else None
+let fromUInt16(value: UInt16): Stdlib.Option.Option<UInt8> =
+    if value <= 255u16 then Some(__int64_to_uint8(__uint16_to_int64(value))) else None
+let fromInt32(value: Int32): Stdlib.Option.Option<UInt8> =
+    if value >= 0s32 && value <= 255s32 then Some(__int64_to_uint8(__int32_to_int64(value))) else None
+let fromUInt32(value: UInt32): Stdlib.Option.Option<UInt8> =
+    if value <= 255u32 then Some(__int64_to_uint8(__uint32_to_int64(value))) else None
 let fromInt64(value: Int64): Stdlib.Option.Option<UInt8> = if value >= 0 && value <= 255 then Some(__int64_to_uint8(value)) else None
-let fromUInt64(value: UInt64): Stdlib.Option.Option<UInt8> = Stdlib.Int.toUInt8(Stdlib.Int.fromUInt64(value))
-let fromInt128(value: Int128): Stdlib.Option.Option<UInt8> = Stdlib.Int.toUInt8(Stdlib.Int.fromInt128(value))
-let fromUInt128(value: UInt128): Stdlib.Option.Option<UInt8> = Stdlib.Int.toUInt8(Stdlib.Int.fromUInt128(value))
+let fromUInt64(value: UInt64): Stdlib.Option.Option<UInt8> =
+    if value <= 255u64 then Some(__int64_to_uint8(__uint64_to_int64_bits(value))) else None
+let fromInt128(value: Int128): Stdlib.Option.Option<UInt8> =
+    match Stdlib.UInt64.fromInt128(value) with
+    | Some(word) -> Stdlib.UInt8.fromUInt64(word)
+    | None -> None
+let fromUInt128(value: UInt128): Stdlib.Option.Option<UInt8> =
+    match Stdlib.UInt64.fromUInt128(value) with
+    | Some(word) -> Stdlib.UInt8.fromUInt64(word)
+    | None -> None
 
 // Trait implementations reuse the compiler's existing native operations.
 

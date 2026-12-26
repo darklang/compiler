@@ -101,15 +101,24 @@ let parse(value: String): Stdlib.Result.Result<UInt64, Stdlib.UInt64.ParseError>
         match Stdlib.Int.toUInt64(parsed) with
         | None -> Error(Stdlib.UInt64.ParseError.OutOfRange)
         | Some(result) -> Ok(result)
-let fromInt8(value: Int8): Stdlib.Option.Option<UInt64> = Stdlib.Int.toUInt64(Stdlib.Int.fromInt8(value))
-let fromUInt8(value: UInt8): UInt64 = Stdlib.UInt64.__fromIntUnchecked(Stdlib.Int.fromUInt8(value))
-let fromInt16(value: Int16): Stdlib.Option.Option<UInt64> = Stdlib.Int.toUInt64(Stdlib.Int.fromInt16(value))
-let fromUInt16(value: UInt16): UInt64 = Stdlib.UInt64.__fromIntUnchecked(Stdlib.Int.fromUInt16(value))
-let fromInt32(value: Int32): Stdlib.Option.Option<UInt64> = Stdlib.Int.toUInt64(Stdlib.Int.fromInt32(value))
-let fromUInt32(value: UInt32): UInt64 = Stdlib.UInt64.__fromIntUnchecked(Stdlib.Int.fromUInt32(value))
-let fromInt64(value: Int64): Stdlib.Option.Option<UInt64> = Stdlib.Int.toUInt64(Stdlib.Int.fromInt64(value))
-let fromInt128(value: Int128): Stdlib.Option.Option<UInt64> = Stdlib.Int.toUInt64(Stdlib.Int.fromInt128(value))
-let fromUInt128(value: UInt128): Stdlib.Option.Option<UInt64> = Stdlib.Int.toUInt64(Stdlib.Int.fromUInt128(value))
+let fromInt8(value: Int8): Stdlib.Option.Option<UInt64> =
+    if value >= 0s8 then Some(__int64_to_uint64_bits(__int8_to_int64(value))) else None
+let fromUInt8(value: UInt8): UInt64 =
+    __int64_to_uint64_bits(__uint8_to_int64(value))
+let fromInt16(value: Int16): Stdlib.Option.Option<UInt64> =
+    if value >= 0s16 then Some(__int64_to_uint64_bits(__int16_to_int64(value))) else None
+let fromUInt16(value: UInt16): UInt64 =
+    __int64_to_uint64_bits(__uint16_to_int64(value))
+let fromInt32(value: Int32): Stdlib.Option.Option<UInt64> =
+    if value >= 0s32 then Some(__int64_to_uint64_bits(__int32_to_int64(value))) else None
+let fromUInt32(value: UInt32): UInt64 =
+    __int64_to_uint64_bits(__uint32_to_int64(value))
+let fromInt64(value: Int64): Stdlib.Option.Option<UInt64> =
+    if value >= 0L then Some(__int64_to_uint64_bits(value)) else None
+let fromInt128(value: Int128): Stdlib.Option.Option<UInt64> =
+    if Stdlib.Int128.__high(value) == 0u64 then Some(Stdlib.Int128.__low(value)) else None
+let fromUInt128(value: UInt128): Stdlib.Option.Option<UInt64> =
+    if Stdlib.UInt128.__high(value) == 0u64 then Some(Stdlib.UInt128.__low(value)) else None
 
 // Trait implementations reuse the compiler's existing native operations.
 
