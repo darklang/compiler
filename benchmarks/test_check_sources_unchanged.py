@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Focused tests for the merge-train benchmark-source integrity gate."""
+"""Focused tests for the benchmark-source integrity gate."""
 
 from __future__ import annotations
 
@@ -141,17 +141,10 @@ class BenchmarkSourceGateTests(unittest.TestCase):
         self.assertEqual(changed_benchmark_sources(self.repo, self.base),
                          ("benchmarks/problems/example/dark/data/input.txt",))
 
-    def test_merge_train_runs_the_source_gate_before_building(self) -> None:
-        config = (GATE.parent.parent / ".mergetrain.yaml").read_text(encoding="utf-8")
-
-        source_gate = (
-            "  - name: benchmark-sources\n"
-            "    run: python3 ${repo}/scripts/mergetrain_exception.py --repo ${repo} "
-            "gate benchmark-sources -- python3 benchmarks/check_sources_unchanged.py "
-            "--base ${integration_ref}\n"
-        )
-        self.assertIn(source_gate, config)
-        self.assertLess(config.index(source_gate), config.index("  - name: build\n"))
+    def test_circleci_checks_pr_sources_before_building(self) -> None:
+        config = (GATE.parent.parent / ".circleci/test.yml").read_text(encoding="utf-8")
+        source_gate = 'python3 benchmarks/check_sources_unchanged.py --base "$(cat /tmp/main-sha)"'
+        self.assertLess(config.index(source_gate), config.index("docker build -t dark-compiler-ci"))
 
 
 if __name__ == "__main__":

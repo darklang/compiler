@@ -272,7 +272,8 @@ def main() -> int:
     status_parser.add_argument("--profile", choices=("full", "quick"), default="full")
     commands.add_parser("import-legacy", help="import historical reference files without measuring")
     verify_parser = commands.add_parser("verify", help="run the existing Darklang regression gate")
-    verify_parser.add_argument("--against", choices=("parent", "deployed"), required=True)
+    verify_parser.add_argument("--against", choices=("parent",), required=True)
+    verify_parser.add_argument("--parent", help="compare with the snapshot at this revision")
     verify_parser.add_argument("--profile", choices=("full",), default="full")
     args = parser.parse_args()
     root = Path(__file__).resolve().parent.parent
@@ -300,8 +301,10 @@ def main() -> int:
             import_legacy(root)
             generate_reports(root)
         elif args.command == "verify":
-            return subprocess.run([str(root / "run_benchmarks.sh"), f"--verify-{args.against}", args.profile],
-                                  cwd=root.parent).returncode
+            command = [str(root / "run_benchmarks.sh"), "--verify-parent"]
+            if args.parent is not None:
+                command.extend(("--parent", args.parent))
+            return subprocess.run([*command, args.profile], cwd=root.parent).returncode
         return 0
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         detail = error.stderr[-2000:] if isinstance(error, subprocess.CalledProcessError) and error.stderr else str(error)

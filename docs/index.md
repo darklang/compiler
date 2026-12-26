@@ -17,7 +17,6 @@ grouped by purpose; each subject has one canonical source.
 - [Differential compiler testing](contributing/differential-testing.md)
 - [Verification and performance gates](contributing/verification.md)
 - [Finding compiler slowdowns](contributing/compile-time-optimization.md)
-- [Merge-train integrator recovery](contributing/mergetrain-integrator.md)
 - [Agent operating rules](../AGENTS.md)
 - [ChatGPT app VM setup and recovery](../scripts/vm/README.md)
 

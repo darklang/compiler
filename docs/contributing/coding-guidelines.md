@@ -9,7 +9,7 @@ the Work VM bootstrap. On another host, install it with
 `opam install ocamlformat.0.29.0`. Run `python3 scripts/format-ocaml.py` to format
 maintained compiler, test and tool sources, and
 `python3 scripts/format-ocaml.py --check` to check without editing. The post-port
-formatting pass is a one-time cleanup; formatting is not a build or merge-train
+formatting pass is a one-time cleanup. Formatting is outside the build and CI
 gate.
 
 ## Interfaces and state

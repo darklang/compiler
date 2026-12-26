@@ -16,8 +16,8 @@ For a **new task**:
 workspace=/absolute/writable/workspace
 branch=chatgpt/your-task
 cd "$workspace"
-git clone https://github.com/pbiggar/darklang-compiler.git
-cd darklang-compiler
+git clone https://github.com/darklang/compiler.git
+cd compiler
 git switch -c "$branch" origin/main
 ```
 
@@ -27,8 +27,8 @@ After a **VM reset**, recover the branch reported in the previous turn:
 workspace=/absolute/writable/workspace
 branch=chatgpt/your-existing-task
 cd "$workspace"
-git clone --branch "$branch" https://github.com/pbiggar/darklang-compiler.git
-cd darklang-compiler
+git clone --branch "$branch" https://github.com/darklang/compiler.git
+cd compiler
 git status --short
 git log -5 --oneline
 git diff --stat origin/main...HEAD
@@ -48,7 +48,7 @@ Do not include credentials, toolchains, downloads or generated results.
 ```bash
 git add AGENTS.chatgpt.md scripts/vm/README.md # Replace with the intended changed paths.
 git commit -m 'Checkpoint: describe progress and remaining work'
-git push -u origin HEAD
+git push origin HEAD
 branch=$(git branch --show-current)
 local_commit=$(git rev-parse HEAD)
 remote_commit=$(git ls-remote origin "refs/heads/$branch" | cut -f1)
@@ -56,8 +56,8 @@ test "$local_commit" = "$remote_commit"
 ```
 
 Record the branch URL, pushed SHA, verification results and remaining work in
-the response. Do not force-push or push `main`. A branch push preserves work;
-it does not merge it. If Git authentication is unavailable, the authorized
+the response. Use a topic branch and open a draft PR against `main` for review
+once the change is ready. If Git authentication is unavailable, the authorized
 GitHub connector can create the branch and commit the intended files. Verify
 its remote commit/tree before claiming preservation. Respect any approval
 rejection; do not switch transports to bypass one. Report a blocked push

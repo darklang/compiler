@@ -7,12 +7,11 @@ Verification means both, for the active development target:
 - All tests pass.
 - The full benchmark suite passes its aggregate and individual regression gates.
 
-The merge train rejects candidates that change anything under
-`benchmarks/problems/*/dark/` unless a human approves an exact `benchmark-sources`
-gate exception. Darklang implementations and their workload inputs are protected
-against benchmark shortcuts. Reference-language implementations may be added,
-changed, or removed without this exception, as may benchmark infrastructure,
-profiles, and generated results.
+CircleCI compares `benchmarks/problems/*/dark/` with the PR base before
+building. An intentional change to a canonical Darklang workload or its inputs
+requires explicit maintainer review of the exact change. Reference implementations,
+benchmark infrastructure, profiles, and generated results can change through
+ordinary review.
 
 The active target is the host unless the work explicitly declares another
 target. For ordinary host-target compiler changes, the default verification
@@ -36,21 +35,17 @@ instrumentation and runs their quick and full workloads, and does the same for
 each program in `test/fixtures/leak-gate/` (expected stdout in its `.out`):
 bugs that need a whole file compiled together, such as stdlib code inlined
 into it, show there and not in E2E tests. It requires the expected stdout, a
-zero exit code, and empty stderr for each run. The merge
-train blocks a failing `leaks` gate unless a human approves an exception for
-the exact candidate.
+zero exit code, and empty stderr for each run.
 
 When validating a separate Dune build directory, select its compiler explicitly
 with `python3 scripts/check_compiled_leaks.py --compiler /path/to/build/default/bin/dark.exe`.
 The default uses the checkout's `dark` wrapper.
 
-The merge train runs `./run-tests --ai` to check the complete already-built
-host suite. Full-suite timing remains useful for diagnosis, but it is not a
-blocking merge-train gate because contention can invalidate a comparison.
-
-Both CI and the merge train also run `dune runtest` for native regression and
-tooling checks, including copied-executable, package transport, cache, differential testing tool
-and mutation workflows. These checks complement the full host suite.
+The CircleCI `test` job checks temporary-path hygiene and generated benchmark
+reports, builds the compiler, runs all host test shards, and checks compiled
+programs for leaks. It also runs `dune runtest` for native regression and
+tooling checks, including the differential testing workflow. Full-suite timing
+remains diagnostic because other work on the host can affect elapsed time.
 
 CircleCI runs the full host suite on native ARM64 and the x86-64 division
 smoke tests under pinned QEMU. The pipeline adds a full native x86-64 suite
@@ -62,10 +57,11 @@ unavailable. The main-branch static release builds still cover both targets.
 The benchmark command compares the retained measurements with the snapshot
 stored by the task branch's upstream merge-base and reports the aggregate
 `current/parent` ratio. Its default parent is
-`git merge-base HEAD @{upstream}`. The snapshot is the parent's canonical
-performance state, which integration keeps current by rejecting blocking
-regressions and unrecorded improvements. If the workload contract changed, the
-command fails instead of comparing incompatible measurements.
+`git merge-base HEAD @{upstream}`. For a branch tracking its published topic
+branch, pass `--parent "$(git merge-base HEAD origin/main)"` explicitly.
+CircleCI uses that merge base for both the benchmark-source and full benchmark
+checks on pull requests. A changed workload contract fails validation. Record
+verified improvements according to the benchmark snapshot rules below.
 
 `./benchmarks/run_benchmarks.sh --verify full` instead compares with the
 best-known compatible canonical snapshot. It is not the task-readiness gate and
@@ -128,16 +124,6 @@ Dark snapshot and generated `benchmarks/RESULTS.md`; commit all reports changed 
 independent reference JSON; `BASELINES.md` is now a generated reference index. Recording advances
 only on aggregate improvement without a blocking individual regression and
 leaves the stronger snapshot/results on regression.
-Integration measures every queued candidate once with `--verify-deployed`.
-The gate compares its 29 exact instruction counts with the last deployed head's
-counts stored in the shared Git directory. A new regression fails unless the
-exact candidate has a human-approved exception. Deployment promotes those
-measured counts for the next candidate, including an approved regression. The
-canonical best-known snapshot remains separate. A missing or incompatible
-deployed baseline stops the gate; seed it from a complete measurement of the
-actual deployed head with `deployed_baseline.py seed RESULTS_DIR`. Audited Rust
-refreshes remain separate via `--refresh-baseline=rust`.
-
 Generated reports (`RESULTS.md`, `BASELINES.md`, and `reports/*.md`) are
 presentation artifacts. After resolving source and snapshot conflicts, run
 `./benchmarks/bench report` and stage the regenerated files. Never hand-merge
@@ -151,16 +137,11 @@ Reference upgrades use `./benchmarks/bench refresh LANGUAGE`. They update only
 that language's validated snapshot and regenerate the reports. Output failures
 preserve its old snapshot; missing implementations are explicit coverage gaps.
 Reference versions and stale measurements do not affect Darklang regression
-checks. Changes under `benchmarks/problems/*/dark/` still require a `benchmark-sources`
-exception; new or updated reference implementations do not. Algorithm parity audits
-are reviewed separately and are never approved by a measurement refresh.
+checks. Review algorithm parity when changing a reference implementation or a
+canonical workload.
 
-The train runs `./benchmarks/bench report --check` as the `benchmark-reports`
-gate. This checks deterministic report consistency without writing files or
-running benchmarks. The `benchmarks` gate uses
-`./benchmarks/bench verify --against deployed`, which delegates to the existing
-`--verify-deployed full` runner with its same thresholds and baseline promotion
-rules. The status display reads structured snapshots rather than Markdown.
+`./benchmarks/bench report --check` checks deterministic report consistency
+without writing files or running benchmarks.
 
 When reporting verification, include the exact commands run, whether they
 passed or failed, and any residual risk. Report the task-parent comparison's
