@@ -104,11 +104,11 @@ root-to-leaf (`root.items[2].name`). Public structured failures are:
   and path;
 - `EnumExtraField`, `EnumMissingField`, `EnumInvalidCasename`, and
   `EnumTooManyCases`;
-- `RecordDuplicateField` and `RecordMissingField`;
-- `NotJson`.
+- `RecordDuplicateField` and `RecordMissingField`
+- `NotJson`, `OutOfRange`, `Rejected`, and `UnsupportedType`
 
-`Part.toString`, `JsonPath.toString`, and `ParseError.toString` preserve the
-pinned interpreter wording. Concrete primitive, tuple, list, Dict, function,
+The compiler uses the interpreter's error types and formatters. Path indices
+and missing-argument indices are `Int64`. Concrete primitive, tuple, list, Dict, function,
 record, enum, and instantiated-generic context is represented by the public
 `Darklang.LanguageTools.RuntimeTypes.TypeReference` tree. Custom names are
 resolved from AOT metadata; the public branch-id argument remains accepted but

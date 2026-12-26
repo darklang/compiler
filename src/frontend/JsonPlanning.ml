@@ -416,8 +416,7 @@ let pathExpr (env : env) path =
   let part = function
     | PathIndex index ->
         constructor env "Darklang.Stdlib.Json.ParseError.JsonPath.Part.Part"
-          "Index"
-          (Some (call env "Darklang.Stdlib.Int.fromInt64" [ index ]))
+          "Index" (Some index)
     | PathField name ->
         constructor env "Darklang.Stdlib.Json.ParseError.JsonPath.Part.Part"
           "Field" (Some name)
@@ -1647,7 +1646,7 @@ and decodeEnumCase (env : env) typ typeName subst source path caseRaw
          (tuplePayload
             [
               typeReference env (List.nth fieldTypes index);
-              BigIntLiteral (Z.of_int index);
+              Int64Literal (Int64.of_int index);
               pathExpr env casePath;
             ]))
   in
@@ -2623,7 +2622,6 @@ let rewriteProgramWithSession ?(generics = M.empty)
           "Darklang.Stdlib.AltJson.format";
           "Darklang.Stdlib.AltJson.parse";
           "Darklang.Stdlib.DateTime.toString";
-          "Darklang.Stdlib.Int.fromInt64";
           "Darklang.Stdlib.Int.toString";
           "Darklang.Stdlib.Int128.toString";
           "Darklang.Stdlib.Int16.toString";
