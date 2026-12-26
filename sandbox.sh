@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # sandbox.sh - Build a development template or run an agent using one.
 # Usage: ./sandbox.sh build [codex|claude|shell] or ./sandbox.sh [codex|claude|shell]
+# New sandboxes default to a 500 GB root disk. Override with DOCKER_SANDBOXES_ROOT_SIZE.
 
 set -euo pipefail
 
@@ -54,7 +55,8 @@ else
   configure_agent "${1:-codex}"
   existing_sandboxes="$(sbx ls --quiet)"
   if ! grep --fixed-strings --line-regexp --quiet -- "$sandbox" <<< "$existing_sandboxes"; then
-    sbx create --name "$sandbox" --template "$template" codex "$repo_root"
+    DOCKER_SANDBOXES_ROOT_SIZE="${DOCKER_SANDBOXES_ROOT_SIZE:-500g}" \
+      sbx create --name "$sandbox" --template "$template" codex "$repo_root"
   fi
 
   case "$agent" in
