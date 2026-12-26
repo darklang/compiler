@@ -68,10 +68,13 @@ def nested_adds(count):
     return body
 
 
-def builtin(name, *args):
-    callee = {"EFnName": [1, dict(originalName=["Builtin", name], resolved={"Ok": [dict(
+def builtin_ref(name):
+    return {"EFnName": [1, dict(originalName=["Builtin", name], resolved={"Ok": [dict(
         name={"Builtin": [dict(name=name, version=0)]}, location=None)]}), []]}
-    return {"EApply": [2, callee, [], list(args)]}
+
+
+def builtin(name, *args):
+    return {"EApply": [2, builtin_ref(name), [], list(args)]}
 
 
 # BigInt's impls call the shared operator builtins, as the integers' do.
@@ -281,6 +284,54 @@ ENTITIES["record-key-hash"] = fn("Hosted.recordKey", [("x", INT64)], INT64,
 # Builtin.bytesLength answers an Int64; the compiler's Blob.length an Int.
 ENTITIES["bytes-length-hash"] = fn("Hosted.bytesLen", [("b", {"TBytes": []})], INT64,
     builtin("bytesLength", ARG0))
+# A saved builtin must keep its own result, even if the public wrapper
+# returns a different type.
+SEARCH_A = {"EString": [3, [{"StringText": ["a"]}]]}
+ENTITIES["builtin-string-search-hash"] = fn(
+    "Hosted.builtinStringSearch", [("s", {"TString": []})], {"TList": [INT64]},
+    {"EList": [4, [
+        builtin("stringIndexOf", ARG0, SEARCH_A),
+        builtin("stringLastIndexOf", ARG0, SEARCH_A),
+    ]]})
+
+ENTITIES["builtin-string-slice-hash"] = fn(
+    "Hosted.builtinStringSlice", [("s", {"TString": []}), ("end", INT64)], {"TString": []},
+    {"EMatch": [3, builtin("stringSlice", ARG0, {"EInt64": [4, 1]}, {"EArg": [5, 1]}), [
+        dict(pat={"MPEnum": [6, "Some", [{"MPVariable": [7, "slice"]}]]}, whenCondition=None,
+             rhs={"EVariable": [8, "slice"]}),
+        dict(pat={"MPEnum": [9, "None", []]}, whenCondition=None,
+             rhs={"EString": [10, [{"StringText": ["out of bounds"]}]]}),
+    ]]})
+
+ENTITIES["builtin-list-set-at-hash"] = fn(
+    "Hosted.builtinListSetAt", [("index", INT64)], {"TList": [INT64]},
+    builtin("listSetAt", {"EList": [3, [{"EInt64": [4, 7]}, {"EInt64": [5, 8]}]]},
+            ARG0, {"EInt64": [6, 9]}))
+
+# Store both byte operations as functions so their argument and result types
+# cannot be changed by conversions at the original call sites.
+ENTITIES["builtin-byte-slice-length-hash"] = fn(
+    "Hosted.builtinByteSliceLength", [("bytes", {"TBytes": []}), ("start", INT64)], INT64,
+    {"ELet": [3, {"LPVariable": [4, "length"]}, builtin_ref("bytesLength"),
+        {"ELet": [5, {"LPVariable": [6, "slice"]}, builtin_ref("bytesSlice"),
+            {"EApply": [7, {"EVariable": [8, "length"]}, [], [
+                {"EApply": [9, {"EVariable": [10, "slice"]}, [], [
+                    ARG0, {"EArg": [11, 1]}, {"EInt64": [12, 2]},
+                ]]},
+            ]]},
+        ]},
+    ]})
+
+ENTITIES["builtin-last-byte-hash"] = fn(
+    "Hosted.builtinLastByte", [("bytes", {"TBytes": []}), ("start", INT64)], INT64,
+    builtin("unwrap", builtin("bytesLastIndexOf", ARG0, {"EUInt8": [3, 97]}, {"EArg": [4, 1]})))
+
+ENTITIES["builtin-map-shortest-hash"] = fn(
+    "Hosted.builtinMapShortest", [("xs", {"TList": [INT64]})], {"TList": [INT64]},
+    builtin("listMap2shortest", ARG0, {"EList": [3, [{"EInt64": [4, 10]}]]},
+            {"ELambda": [5, [{"LPVariable": [6, "left"]}, {"LPVariable": [7, "right"]}],
+                infix("ArithmeticPlus", {"EVariable": [8, "left"]}, {"EVariable": [9, "right"]})]}))
+
 # An uncalled builtin, as in `val empty = Builtin.bytesEmpty`, is the same
 # library item as a call: Builtin.bytesLength(Builtin.bytesEmpty).
 BYTES_EMPTY = {"EValue": [1, dict(originalName=["Builtin", "bytesEmpty"], resolved={"Ok": [dict(
@@ -439,6 +490,18 @@ def main():
                 except json.JSONDecodeError:
                     return printed
 
+            assert run('Hosted.builtinStringSearch("aba")\n') == [0, 2]
+            assert run('Hosted.builtinStringSearch("xyz")\n') == [-1, -1]
+            assert run('Hosted.builtinStringSlice("abc", 3L)\n') == "bc"
+            assert run('Hosted.builtinStringSlice("abc", 4L)\n') == "out of bounds"
+            assert run("Hosted.builtinListSetAt(1L)\n") == [7, 9]
+            assert run("Hosted.builtinListSetAt(2L)\n") == [7, 8]
+            assert run('Hosted.builtinByteSliceLength(Stdlib.Blob.fromString("abc"), 0L)\n') == 2
+            assert run('Hosted.builtinByteSliceLength(Stdlib.Blob.fromString("abc"), 2L)\n') == 1
+            assert run('Hosted.builtinLastByte(Stdlib.Blob.fromString("aba"), 2L)\n') == 2
+            assert run('Hosted.builtinLastByte(Stdlib.Blob.fromString("aba"), 1L)\n') == 0
+            assert run("Hosted.builtinMapShortest([1L, 2L])\n") == [11]
+            assert run("Stdlib.List.length(Hosted.builtinMapShortest([]))\n") == 0
             assert run("Hosted.operators 10L\n") == 1036
             assert run("Hosted.pipePlus 41L\n") == 42
             assert run("Hosted.deepAdds 1L\n") == 181

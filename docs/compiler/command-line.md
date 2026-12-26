@@ -85,6 +85,11 @@ builtin that compiles to an operator or to a stdlib fn. With `--json`, one
 JSON array of the names. It reads the selected standard-library declarations,
 including trait methods, and reuses the selection cache when given `--cache-dir`.
 
+Saved calls to the string search and slicing, byte search, slicing and length, and
+list update and pair-mapping builtins use the compiler's bindings for the
+interpreter signatures. For example, `Builtin.stringIndexOf` returns `-1` for
+a missing match, while the public `String.indexOf` returns `None`.
+
 ## Diagnostics
 
 Errors go to stderr. With `--json`, each error is one JSON object on one line:

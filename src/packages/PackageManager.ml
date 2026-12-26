@@ -653,6 +653,14 @@ let builtinOperator name =
   | [ "Builtin"; fn ] when List.mem_assoc fn polymorphicUnary ->
       Some (`Unary (List.assoc fn polymorphicUnary))
   | [ "Builtin"; "power" ] -> Some (`Call "Stdlib.Power.power")
+  (* Keep these compiler bindings. The public wrappers have different names or
+     signatures. *)
+  | [
+   "Builtin";
+   ( "bytesLastIndexOf" | "bytesLength" | "bytesSlice" | "listMap2shortest"
+   | "listSetAt" | "stringIndexOf" | "stringLastIndexOf" | "stringSlice" );
+  ] ->
+      None
   | [ "Builtin"; fn ] when List.mem_assoc fn renamedBuiltins ->
       Some (`Call (List.assoc fn renamedBuiltins))
   | [ "Builtin"; fn ] -> byModule fn
