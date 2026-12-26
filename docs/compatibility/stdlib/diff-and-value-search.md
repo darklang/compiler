@@ -64,8 +64,8 @@ Namespace and location behavior follows the interpreter source exactly:
   alternate location is not reconsidered after the selected location fails
   the namespace filter.
 
-The Dark implementations are in
-`packages/darklang/languageTools/packageManager.dark:3-34` and
+The local package-manager helpers and value search implementation are in
+`packages/darklang/languageTools/__packageManager.dark` and
 `packages/darklang/stdlib/valueSearch.dark`. Helper probes are in
 `test/fixtures/e2e/interpreter/value_search_helpers.e2e:3-13`; prefix scoring,
 shortest-path selection, and stable location ties are covered at

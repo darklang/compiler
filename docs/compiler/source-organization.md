@@ -59,7 +59,7 @@ language names.
 | Repository path | Contents |
 |---|---|
 | `packages/darklang/stdlib/` | Darklang.Stdlib packages and their implementation helpers |
-| `packages/darklang/stdlib/noModule.dark`, `packages/darklang/stdlib/__print.dark` | Functions directly in Darklang.Stdlib |
+| `packages/darklang/stdlib/__noModule.dark`, `packages/darklang/stdlib/__print.dark` | Functions directly in Darklang.Stdlib |
 | `packages/darklang/stdlib/__types.dark`, `packages/darklang/stdlib/__hash.dark` | Compiler root type representation and hashing helpers |
 | `packages/darklang/languageTools/` | Program types, runtime types and package-manager APIs |
 | `packages/darklang/prettyPrinter/` | Runtime type and error rendering |

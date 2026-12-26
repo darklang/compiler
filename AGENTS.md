@@ -48,10 +48,6 @@ If the execution environment is unclear, ask before changing the repository.
 ## Change rules
 
 - Create a failing, focused E2E test before fixing a compiler behavior.
-- Put compiler CLI regressions, including `darkc --builtins` catalog checks,
-  in the existing OCaml suite in
-  [`test/compiler-passes/ProgramCliTests.ml`](test/compiler-passes/ProgramCliTests.ml).
-  Keep one-off Python probes in ignored `TestResults/` artifacts.
 - Preserve match validation as an ahead-of-time boundary: exhaustiveness,
   pattern and guard validity, binding consistency, and arm result types must
   fail during compilation when invalid. Never defer these failures to runtime.

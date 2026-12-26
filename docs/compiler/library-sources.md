@@ -68,7 +68,7 @@ fragments use `__` even where the interpreter also has private helpers.
 | Compiler file | Declared package | Interpreter source or compiler role |
 |---|---|---|
 | `packages/darklang/stdlib/__types.dark` | (root declarations) | Compiler representation of the interpreter’s root Uuid type (`backend/src/LibExecution/RuntimeTypes.fs`) |
-| `packages/darklang/stdlib/noModule.dark` | `Darklang.Stdlib`  | `packages/darklang/stdlib/noModule.dark` |
+| `packages/darklang/stdlib/__noModule.dark` | `Darklang.Stdlib`  | Compiler root inequality helper. Upstream package in `packages/darklang/stdlib/noModule.dark` |
 | `packages/darklang/stdlib/__literal.dark` | `Darklang.Stdlib.__Literal`  | Compiler support: builds large constant values from the data the compiler emits for them |
 | `packages/darklang/stdlib/__traits.dark` | `Darklang.Stdlib` | Compiler helpers for inspection, interpolation and raising |
 | `packages/darklang/stdlib/int8.dark` | `Darklang.Stdlib.Int8`  | `packages/darklang/stdlib/int8.dark` |
@@ -188,15 +188,16 @@ fragments use `__` even where the interpreter also has private helpers.
 | `packages/darklang/stdlib/diff.dark` | `Darklang.Stdlib.Diff`  | `packages/darklang/stdlib/diff.dark` |
 | `packages/darklang/prettyPrinter/runtimeTypes.dark` | `Darklang.PrettyPrinter.RuntimeTypes`, `Dval`  | `packages/darklang/prettyPrinter/runtimeError.dark`, `packages/darklang/prettyPrinter/runtimeTypes.dark` |
 | `packages/darklang/prettyPrinter/runtimeTypes/runtimeError.dark` | `Darklang.PrettyPrinter.RuntimeTypes.RuntimeError`  | `packages/darklang/prettyPrinter/runtimeError.dark` |
-| `packages/darklang/languageTools/packageManager.dark` | `Darklang.LanguageTools.PackageManager`  | `packages/darklang/languageTools/packageManager.dark` |
+| `packages/darklang/languageTools/__packageManager.dark` | `Darklang.LanguageTools.PackageManager`  | Compiler helpers for package location selection. Upstream package in `packages/darklang/languageTools/packageManager.dark` |
 | `packages/darklang/languageTools/packageManager/pickContext.dark` | `Darklang.LanguageTools.PackageManager.PickContext`  | `packages/darklang/languageTools/packageManager.dark` |
 | `packages/darklang/scm/branch.dark` | `Darklang.SCM.Branch`  | `packages/darklang/scm/branch.dark` |
 | `packages/darklang/stdlib/valueSearch.dark` | `Darklang.Stdlib.ValueSearch`  | `packages/darklang/stdlib/valueSearch.dark` |
 | `packages/darklang/stdlib/dateTime.dark` | `Darklang.Stdlib.DateTime`  | `packages/darklang/stdlib/dateTime.dark` |
 | `packages/darklang/stdlib/blob.dark` | `Darklang.Stdlib.Blob`  | `packages/darklang/stdlib/blob.dark` |
 | `packages/darklang/stdlib/bytes.dark` | `Darklang.Stdlib.Bytes`  | `packages/darklang/stdlib/bytes.dark` |
+| `packages/darklang/stdlib/__utf8.dark` | `Darklang.Stdlib.Utf8` | Compiler helpers for UTF-8 encoding, decoding and error locations. Upstream package in `packages/darklang/stdlib/utf8.dark` |
 | `packages/darklang/stdlib/stream.dark` | `Darklang.Stdlib.Stream`  | `packages/darklang/stdlib/stream.dark` |
-| `packages/darklang/stdlib/html.dark` | `Darklang.Stdlib.Html`  | `packages/darklang/stdlib/html.dark` |
+| `packages/darklang/stdlib/__html.dark` | `Darklang.Stdlib.Html`  | Compiler helpers for HTML rendering and construction. Upstream package in `packages/darklang/stdlib/html.dark` |
 | `packages/darklang/stdlib/http.dark` | `Darklang.Stdlib.Http`  | `packages/darklang/stdlib/http.dark` |
 | `packages/darklang/stdlib/httpclient.dark` | `Darklang.Stdlib.HttpClient`  | `packages/darklang/stdlib/httpclient.dark` |
 | `packages/darklang/stdlib/httpserver.dark` | `Darklang.Stdlib.HttpServer`  | `packages/darklang/stdlib/httpserver.dark` |
@@ -257,9 +258,9 @@ fragments use `__` even where the interpreter also has private helpers.
 | `packages/darklang/stdlib/__httpsDns.dark` | `Darklang.Stdlib.__HttpsDns` | Compiler support: HTTP/2, HTTP/3, QUIC, or TLS protocol implementation |
 | `packages/darklang/stdlib/__prettyValue.dark` | `Darklang.Stdlib.Pretty` | Compiler support: the value groups the value printer lays out with the imported Pretty |
 | `packages/darklang/stdlib/char.dark` | `Darklang.Stdlib.Char`  | `packages/darklang/stdlib/char.dark` |
-| `packages/darklang/stdlib/codepoint.dark` | `Darklang.Stdlib.Codepoint`  | `packages/darklang/stdlib/codepoint.dark` |
+| `packages/darklang/stdlib/__codepoint.dark` | `Darklang.Stdlib.Codepoint`  | Compiler Unicode classification helpers. Upstream package in `packages/darklang/stdlib/codepoint.dark` |
 | `packages/darklang/stdlib/base64.dark` | `Darklang.Stdlib.Base64`  | `packages/darklang/stdlib/base64.dark` |
-| `packages/darklang/stdlib/x509.dark` | `Darklang.Stdlib.X509`  | `packages/darklang/stdlib/x509.dark` |
+| `packages/darklang/stdlib/__x509.dark` | `Darklang.Stdlib.X509`  | Compiler helper fragment for certificate public-key extraction. Upstream package in `packages/darklang/stdlib/x509.dark` |
 | `packages/darklang/stdlib/__x509Identity.dark` | `Darklang.Stdlib.__X509Identity`  | Compiler support: bounded DER leaf identity and DNS hostname checks |
 | `packages/darklang/stdlib/__rsaSpki.dark` | `Darklang.Stdlib.__RsaSpki`  | Compiler support: strict DER rsaEncryption SubjectPublicKeyInfo parsing |
 | `packages/darklang/stdlib/crypto.dark` | `Darklang.Stdlib.Crypto`  | `packages/darklang/stdlib/crypto.dark` |
@@ -302,7 +303,7 @@ fragments use `__` even where the interpreter also has private helpers.
 | `packages/darklang/stdlib/cli/tui/text/__wrap.dark` | `Darklang.Stdlib.Cli.Tui.Text`  | Private strip and wrap fragment of Cli.Tui.Text; package defined in `packages/darklang/stdlib/cli/tui/text.dark` |
 | `packages/darklang/stdlib/cli/tui/text.dark` | `Darklang.Stdlib.Cli.Tui.Text`  | `packages/darklang/stdlib/cli/tui/text.dark` |
 | `packages/darklang/stdlib/cli/log.dark` | `Darklang.Stdlib.Cli.Log`  | `packages/darklang/stdlib/cli/log.dark` |
-| `packages/darklang/stdlib/cli/ui/progress.dark` | `Darklang.Stdlib.Cli.UI.Progress`  | `packages/darklang/stdlib/cli/ui/progress.dark` |
+| `packages/darklang/stdlib/cli/ui/__progress.dark` | `Darklang.Stdlib.Cli.UI.Progress`  | Compiler progress rendering helper. Upstream package in `packages/darklang/stdlib/cli/ui/progress.dark` |
 | `packages/darklang/stdlib/cli/ui/prompt.dark` | `Darklang.Stdlib.Cli.UI.Prompt`  | `packages/darklang/stdlib/cli/ui/prompt.dark` |
 | `packages/darklang/stdlib/cli/ui/spinner.dark` | `Darklang.Stdlib.Cli.UI.Spinner`  | `packages/darklang/stdlib/cli/ui/spinner.dark` |
 | `packages/darklang/stdlib/cli/ui/table.dark` | `Darklang.Stdlib.Cli.UI.Table`  | `packages/darklang/stdlib/cli/ui/table.dark` |
