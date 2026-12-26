@@ -48,12 +48,12 @@ Compiler source is in `src/`, translated unit tests and tooling are in
 
 ## Submit a pull request
 
-Start a topic branch from `origin/main` in `darklang/compiler`. After committing
-and reviewing the changes, push the topic branch to `origin` and open a draft
-pull request against `main`. Include the change, validation commands and results,
-and any outstanding failures or checks so reviewers can assess the branch.
+Start a topic branch from `origin/main` in `darklang/compiler`. Once implementation
+and applicable validation are complete, commit and review the changes, push the
+topic branch to `origin`, and open a pull request against `main` as ready for
+review. Include the change, validation commands and results, and any outstanding
+failures or checks so reviewers can assess the branch.
 
-Mark the PR ready when implementation and applicable validation are complete.
 Maintainers merge from GitHub after approval and a passing `ci/circleci: test`
 check. The `test-x64` job must also pass when CircleCI selects it. Bring the
 branch up to date with `main` and rerun checks if the base has advanced. Add

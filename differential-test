@@ -10,7 +10,7 @@ usage() {
     echo "Usage: ./differential-test [--seed N] [--timeout-ms N] [--depth N] [--worktree-dir PATH] [--integration-ref REMOTE/BRANCH]"
     echo ""
     echo "Continuously compares generated programs with the interpreter and minimizes every finding."
-    echo "Each compiler fix and draft pull request require separate approval. Stop with Ctrl-C."
+    echo "Compiler fixes and pull requests require separate approval. Stop with Ctrl-C."
     echo ""
     echo "Options:"
     echo "  --seed N        Start with this signed 32-bit seed."
@@ -306,7 +306,7 @@ ask_codex_to_fix() {
     rg -m 1 'Dark candidate/parent:' "$run_dir/benchmarks.log" || true
     printf 'Review full patch: git -C %q diff %q\n' "$worktree" "$base..$head"
     echo "Validation logs: $run_dir"
-    if ! approve "Publish this exact fix commit as a draft pull request on $GITHUB_REPOSITORY?"; then
+    if ! approve "Push this exact fix commit and open a pull request ready for review on $GITHUB_REPOSITORY?"; then
         echo "Fix retained locally: $worktree ($head)" >&2
         return 1
     fi
@@ -318,7 +318,7 @@ ask_codex_to_fix() {
     printf '%s\n\n%s\n' \
         "Fix a minimized compiler discrepancy from differential testing campaign $CAMPAIGN." \
         "Verified commit $head with the full host suite, parent benchmark gate and minimized replay." > "$run_dir/pr.md"
-    if ! PENDING_FIX_PR="$(gh pr create --repo "$GITHUB_REPOSITORY" --draft --base "$INTEGRATION_BRANCH" --head "$branch" \
+    if ! PENDING_FIX_PR="$(gh pr create --repo "$GITHUB_REPOSITORY" --base "$INTEGRATION_BRANCH" --head "$branch" \
         --title "Fix compiler discrepancy from differential testing campaign $CAMPAIGN" \
         --body-file "$run_dir/pr.md" 2>"$run_dir/pr.log")"; then
         tail -n 18 "$run_dir/pr.log" >&2
@@ -327,7 +327,7 @@ ask_codex_to_fix() {
     fi
 
     DIFFERENTIAL_TEST_COMMAND=("$runtime_dir/differential-test")
-    echo "Draft fix PR: $PENDING_FIX_PR. Continuing with the compiler built from $head."
+    echo "Fix PR: $PENDING_FIX_PR. Continuing with the compiler built from $head."
 }
 
 ./build --ai -- "$DIFFERENTIAL_TEST_PROJECT"

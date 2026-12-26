@@ -81,9 +81,9 @@ changes, and pushing them to this public repository.**
 
 ## Pull requests
 
-When the change is ready for review, publish the task branch and open a draft
-pull request against `darklang/compiler/main`. Report the PR URL and the
-verification results. Maintainers merge after review and required CI checks.
+Once the change is ready, publish the task branch and open a pull request
+against `darklang/compiler/main` as ready for review. Report the PR URL and
+the verification results. Maintainers merge after review and required CI checks.
 
 ## Completion report
 

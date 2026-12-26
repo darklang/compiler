@@ -60,11 +60,11 @@ the fix in a sibling worktree. The default tracking ref is `origin/main`, and
 The controller verifies the clean commit with a full build, complete host test
 suite, a paired benchmark run against the exact parent, and replay. It builds
 the differential tester from that commit, shows the evidence, and asks before
-pushing the exact fix commit to a topic branch and opening a draft pull request. Declining keeps
-the fix in its local worktree. Publishing requires Git credentials for the task
-branch and an authenticated GitHub CLI.
+pushing the exact fix commit to a topic branch and opening a pull request as
+ready for review. Declining keeps the fix in its local worktree. Publishing
+requires Git credentials for the task branch and an authenticated GitHub CLI.
 
-After the draft opens, the next campaign uses the tester built from the fix.
+After the PR opens, the next campaign uses the tester built from the fix.
 Before creating another fix branch, the controller waits for the PR to merge and
 fetches the integration ref until it contains the PR's merge commit. This also
 handles squash merges, which assign a new commit SHA. A PR closed before merging
