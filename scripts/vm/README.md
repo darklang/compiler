@@ -124,16 +124,12 @@ Activation supplies compiler/package and native header/library paths. Retained
 opam build directories avoid recursive-cleanup failures on restricted Work
 filesystems. Keep the VM adapter out of compiler configure/build commands.
 Automated repository failure logs live under `TestResults/ai/`; see the
-[verification policy](../../docs/contributing/verification.md) for applicable
-correctness and leak checks.
+[verification policy](../../docs/contributing/verification.md) for the required
+tests, leak checks, and task-parent benchmarks.
 
 The compiler embeds its library and Unicode tables. Adding or moving a source
 requires updating `library-sources.list` and rebuilding, without a separate
 source installation. See [source organization](../../docs/compiler/source-organization.md).
-
-The performance gate is not applicable in ChatGPT Work; the
-[Work instructions](../../AGENTS.chatgpt.md#benchmark-gate-exception-for-chatgpt-work)
-own that exception. Do not provision benchmark tools for ordinary Work tasks.
 
 ## Troubleshooting
 
