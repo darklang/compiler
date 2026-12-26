@@ -15,3 +15,7 @@
 !config/herdr/plugins/
 !config/herdr/plugins/auto-codex/
 !config/herdr/plugins/auto-codex/**
+!config/herdr/plugins/c4d-worktree-cleanup/
+!config/herdr/plugins/c4d-worktree-cleanup/cleanup.py
+!config/herdr/plugins/c4d-worktree-cleanup/config.toml
+!config/herdr/plugins/c4d-worktree-cleanup/herdr-plugin.toml

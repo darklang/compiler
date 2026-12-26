@@ -1,0 +1,2 @@
+# Enable cleanup when this plugin is provisioned in the sandbox template.
+apply = true

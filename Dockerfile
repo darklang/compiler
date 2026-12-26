@@ -191,6 +191,11 @@ RUN --mount=type=bind,source=scripts/install-herdr.sh,target=/tmp/install-herdr.
 
 COPY --chown=agent:agent config/herdr/config.toml /home/agent/.config/herdr/config.toml
 COPY --chown=agent:agent config/herdr/plugins/auto-codex /home/agent/.local/share/herdr-plugins/auto-codex
+COPY --chown=agent:agent config/herdr/plugins/c4d-worktree-cleanup/cleanup.py \
+      config/herdr/plugins/c4d-worktree-cleanup/herdr-plugin.toml \
+      /home/agent/.local/share/herdr-plugins/c4d-worktree-cleanup/
+COPY --chown=agent:agent config/herdr/plugins/c4d-worktree-cleanup/config.toml \
+      /home/agent/.config/herdr/plugins/config/local.c4d-worktree-cleanup/config.toml
 RUN herdr plugin install szrenwei/herdr-agent-metrics \
       --ref 61fbcc0bddf399728191822458f07e719c506873 --yes && \
     herdr plugin install ryanlewis/herdr-workspace-renamer \
@@ -200,6 +205,7 @@ RUN herdr plugin install szrenwei/herdr-agent-metrics \
     herdr plugin install speardragon/herdr-plugin-manager \
       --ref 8ed222ab7efe735b3ef5e037e7ee81d6d7650e4e --yes && \
     herdr plugin link /home/agent/.local/share/herdr-plugins/auto-codex --enabled && \
+    herdr plugin link /home/agent/.local/share/herdr-plugins/c4d-worktree-cleanup --enabled && \
     herdr integration install codex
 
 RUN git config --global alias.ci commit && \

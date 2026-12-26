@@ -1,0 +1,39 @@
+# Observe c4d worktree use and check for reclaimable files on workspace close.
+
+id = "local.c4d-worktree-cleanup"
+name = "c4d Worktree Cleanup"
+version = "0.1.0"
+min_herdr_version = "0.9.0"
+platforms = ["linux"]
+
+[[startup]]
+command = ["python3", "cleanup.py", "observe"]
+
+[[actions]]
+id = "observe"
+title = "Record current c4d worktree usage"
+command = ["python3", "cleanup.py", "observe"]
+
+[[events]]
+on = "pane.created"
+command = ["python3", "cleanup.py", "observe"]
+
+[[events]]
+on = "pane.focused"
+command = ["python3", "cleanup.py", "observe"]
+
+[[events]]
+on = "pane.moved"
+command = ["python3", "cleanup.py", "observe"]
+
+[[events]]
+on = "workspace.focused"
+command = ["python3", "cleanup.py", "observe"]
+
+[[events]]
+on = "workspace.updated"
+command = ["python3", "cleanup.py", "observe"]
+
+[[events]]
+on = "workspace.closed"
+command = ["python3", "cleanup.py", "closed"]
