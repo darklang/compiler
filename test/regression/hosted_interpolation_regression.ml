@@ -38,7 +38,10 @@ let interpolated callee =
     ]
 
 let expect callee expected =
-  match PackageManager.renderExpr [] "interpolation" (interpolated callee) with
+  match
+    PackageManager.renderExpr ~resolutionEnv:NameResolution.empty []
+      "interpolation" (interpolated callee)
+  with
   | Ok source when source = expected -> ()
   | Ok source -> Crash.crash ("Rendered as " ^ source ^ ", expected " ^ expected)
   | Error error -> Crash.crash ("Not rendered: " ^ error)

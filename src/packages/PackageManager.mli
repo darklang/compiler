@@ -49,13 +49,16 @@ val renderMatchPattern : Yojson.Raw.t -> (string, string) result
 val infixText : Yojson.Raw.t -> (string, string) result
 
 val renderExpr :
-  string list -> string -> Yojson.Raw.t -> (string, string) result
+  resolutionEnv:NameResolution.resolutionEnvironment ->
+  string list ->
+  string ->
+  Yojson.Raw.t ->
+  (string, string) result
 
 val parseLocatedEntity :
   itemKind -> string -> string -> (locatedEntity, string) result
 
 val dependencyRefs : string -> ((string * string) list, string) result
-val renderEntity : locatedEntity -> (resolvedSource, string) result
 val candidatePrefixes : (string -> bool) -> string list -> string list
 
 val resolveWritten :

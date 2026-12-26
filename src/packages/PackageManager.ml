@@ -774,8 +774,15 @@ let unreadExpression name fields =
             else string_of_int low ^ "–" ^ string_of_int high))
   | None -> unsupportedFeature ("the expression " ^ name)
 
-let rec renderExpr ~resolveBuiltin parameters selfName element =
-  let recurse = renderExpr ~resolveBuiltin parameters selfName in
+let rec renderExpr ~resolutionEnv parameters selfName element =
+  let recurse = renderExpr ~resolutionEnv parameters selfName in
+  let resolveBuiltin name =
+    let hasBuiltin name =
+      Result.is_ok
+        (NameResolution.resolve NameResolution.Callable name resolutionEnv)
+    in
+    builtinOperator ~hasBuiltin name
+  in
   let renderMany = ResultList.mapResults recurse in
   let rec application ?(offset = 0) name typeArgs args =
     let* args = renderMany (arrayItems args) in
@@ -1244,7 +1251,7 @@ let renderTraitCeiling method_ =
           "{" ^ String.concat ", " effects ^ "} "
       | _ -> Error "Invalid package trait method ceiling")
 
-let renderEntity ~resolveBuiltin entity =
+let renderEntity ~resolutionEnv entity =
   try
     let root = parse entity.json in
     match tryField "entity" root with
@@ -1366,7 +1373,7 @@ let renderEntity ~resolveBuiltin entity =
                     in
                     let* result = renderType returnType in
                     let+ body =
-                      renderExpr ~resolveBuiltin (List.map fst parameters)
+                      renderExpr ~resolutionEnv (List.map fst parameters)
                         entity.location body
                     in
                     prefix
@@ -1378,7 +1385,7 @@ let renderEntity ~resolveBuiltin entity =
                 match tryField "body" value with
                 | Some body ->
                     let+ body =
-                      renderExpr ~resolveBuiltin [] entity.location body
+                      renderExpr ~resolutionEnv [] entity.location body
                     in
                     prefix ("val " ^ leaf ^ " = " ^ body)
                 | None -> Error ("Invalid package value " ^ entity.location))
@@ -1627,11 +1634,6 @@ let resolveNames config resolutionEnv knownTraits names =
   Fun.protect
     ~finally:(fun () -> PackageIO.dispose client)
     (fun () ->
-      let hasBuiltin name =
-        Result.is_ok
-          (NameResolution.resolve NameResolution.Callable name resolutionEnv)
-      in
-      let resolveBuiltin = builtinOperator ~hasBuiltin in
       let isKnownName name =
         List.mem name knownTraits
         || List.exists
@@ -2001,7 +2003,7 @@ let resolveNames config resolutionEnv knownTraits names =
       let* rendered =
         ResultList.mapResults
           (fun entity ->
-            match renderEntity ~resolveBuiltin entity with
+            match renderEntity ~resolutionEnv entity with
             | Ok source -> Ok (Some source)
             | Error _ when not (StringOrder.Set.mem entity.hash needed) ->
                 Ok None
@@ -2047,7 +2049,7 @@ let resolveNames config resolutionEnv knownTraits names =
               String.concat "." (List.rev (List.tl (List.rev parts)))
             in
             if target.kind = PackageFunction then
-              renderEntity ~resolveBuiltin { target with location = name }
+              renderEntity ~resolutionEnv { target with location = name }
             else if target.kind = PackageValue then
               Ok
                 {

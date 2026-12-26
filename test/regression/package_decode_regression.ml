@@ -2,7 +2,10 @@
 open Dark_compiler
 
 let expect element expected =
-  match PackageManager.renderExpr [] "decode" element with
+  match
+    PackageManager.renderExpr ~resolutionEnv:NameResolution.empty [] "decode"
+      element
+  with
   | Error error when error = expected -> ()
   | Error error -> Crash.crash ("Package decoding error changed: " ^ error)
   | Ok source -> Crash.crash ("Package decoding accepted: " ^ source)
