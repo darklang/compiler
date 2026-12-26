@@ -203,7 +203,6 @@ read or construct their two fixed-width limbs.
 | `packages/darklang/stdlib/__utf8.dark` | `Darklang.Stdlib.Utf8` | Compiler helpers for UTF-8 encoding, decoding and error locations. Upstream package in `packages/darklang/stdlib/utf8.dark` |
 | `packages/darklang/stdlib/stream.dark` | `Darklang.Stdlib.Stream`  | `packages/darklang/stdlib/stream.dark` |
 | `packages/darklang/stdlib/__html.dark` | `Darklang.Stdlib.Html`  | Compiler helpers for HTML rendering and construction. Upstream package in `packages/darklang/stdlib/html.dark` |
-| `packages/darklang/stdlib/__http.dark` | `Darklang.Stdlib.Http`  | Private compiler response helpers. `parseHeaders` and `urlDecode` come from the interpreter's `packages/darklang/stdlib/http.dark`. |
 | `packages/darklang/stdlib/httpclient.dark` | `Darklang.Stdlib.HttpClient`  | `packages/darklang/stdlib/httpclient.dark` |
 | `packages/darklang/stdlib/httpserver.dark` | `Darklang.Stdlib.HttpServer`  | `packages/darklang/stdlib/httpserver.dark` |
 | `packages/darklang/stdlib/__http1Server.dark` | `Darklang.Stdlib.__Http1Server` | Compiler support: bounded persistent HTTP/1.1 server owners and fair plaintext I/O |

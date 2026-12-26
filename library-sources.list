@@ -149,7 +149,6 @@ packages/darklang/stdlib/__utf8.dark
 packages/darklang/stdlib/__builtin/__bytes.dark
 packages/darklang/stdlib/stream.dark
 packages/darklang/stdlib/__html.dark
-packages/darklang/stdlib/__http.dark
 packages/darklang/stdlib/httpclient.dark
 packages/darklang/stdlib/__builtin/__httpClient.dark
 packages/darklang/stdlib/httpserver.dark

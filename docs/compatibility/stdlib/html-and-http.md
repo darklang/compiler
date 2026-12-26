@@ -7,9 +7,9 @@ The interpreter baseline is
 `packages/darklang/stdlib/html.dark:47-455` and
 `packages/darklang/stdlib/http.dark:4-259`; executable behavior is pinned by
 `backend/testfiles/execution/stdlib/html.dark` and `http.dark` at the same
-revision. The compiler selects public Html declarations and the two HTTP
-functions `parseHeaders` and `urlDecode` from the interpreter. Compiler helpers
-live in `packages/darklang/stdlib/__html.dark` and `packages/darklang/stdlib/__http.dark`.
+revision. The compiler selects public Html declarations, HTTP response constructors,
+`parseHeaders` and `urlDecode` from the interpreter. The compiler's HTML helpers
+live in `packages/darklang/stdlib/__html.dark`.
 
 ## Compatibility matrix
 
