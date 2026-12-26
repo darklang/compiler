@@ -241,11 +241,8 @@ let listMap2shortest<'a, 'b, 'c>(listA: List<a>, listB: List<b>, fn: a -> b -> c
     Darklang.Stdlib.List.__map2Shortest(listA, listB, fn)
 
 
-// The builtin returns the original list when the index is out of bounds.
 let listSetAt(list: List<'a>, index: Int64, value: 'a): List<'a> =
-    match Stdlib.List.setAt(list, index, value) with
-    | Ok(updated) -> updated
-    | Error(_) -> list
+    Darklang.Stdlib.List.__setAt(list, index, value)
 
 
 let mathTan(value: Float): Float =
@@ -335,9 +332,17 @@ let stringIndexOf(value: String, search: String): Int64 =
 
 
 let stringLastIndexOf(value: String, search: String): Int64 =
-    match Darklang.Stdlib.String.lastIndexOf(value, search) with
-    | Some(index) -> index
-    | None -> -1
+    if Stdlib.String.isEmpty(search) then Stdlib.String.length(value)
+    else
+        match Stdlib.String.__byteLastIndexOf(value, search) with
+        | None -> -1
+        | Some(index) ->
+            if Stdlib.String.__matchesChars(value, search, index) then
+                Stdlib.String.__graphemeLength(Stdlib.String.__byteSlice(value, 0, index))
+            else
+                match Stdlib.String.lastIndexOfEgc(value, search) with
+                | Some(index) -> Builtin.unwrap(Stdlib.Int.toInt64(index))
+                | None -> -1
 
 
 let stringDropFirst(value: String, characterCount: Int64): String =

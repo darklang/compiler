@@ -956,26 +956,12 @@ let __dropFirst(value: String, characterCount: Int64): String =
     Stdlib.String.__dropFirstInt(value, Stdlib.Int.fromInt64(characterCount))
 
 
-let __charIndex(value: String, search: String, byteMatch: Stdlib.Option.Option<Int64>, fallback: String -> String -> Stdlib.Option.Option<Int>): Stdlib.Option.Option<Int64> =
-    match byteMatch with
-    | None -> None
-    | Some(index) ->
-        if Stdlib.String.__matchesChars(value, search, index) then
-            Some(Stdlib.String.__graphemeLength(Stdlib.String.__byteSlice(value, 0, index)))
-        else Stdlib.Option.map(fallback(value, search), fun found -> Builtin.unwrap(Stdlib.Int.toInt64(found)))
-
 // The Char index of the first whole-Char match of search, as the interpreter counts.
 let indexOf(value: String, search: String): Stdlib.Option.Option<Int64> =
     if Stdlib.String.isEmpty(search) then Some(0)
     else
         let index = Stdlib.String.__clusterIndexOf(value, search) in
         if index < 0 then None else Some(Stdlib.String.__clusterCountFrom(value, 0, index, 0))
-
-// The Char index of the last whole-Char match of search, as the interpreter counts.
-let lastIndexOf(value: String, search: String): Stdlib.Option.Option<Int64> =
-    if Stdlib.String.isEmpty(search) then Some(Stdlib.String.length(value))
-    else Stdlib.String.__charIndex(value, search, Stdlib.String.__byteLastIndexOf(value, search), Stdlib.String.lastIndexOfEgc)
-
 
 impl Stdlib.Display for String =
   let display(value: String): String = value

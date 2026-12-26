@@ -25,6 +25,8 @@ HTTP, HTML, Diff, and JSON modules also track that pin; engine-specific adapters
 remain native. Sqlite contains only the shared cell type and pure accessors,
 not a database adapter. Nested public fragments retain upstream module nesting
 and declaration text. The declaration ledger records exact per-item identity.
+The upstream `List.setAt` and `String.lastIndexOf` wrappers call the compiler's
+native list update and grapheme search builtins in `__builtin/__stdlib.dark`.
 The native implementations of `List.uniqueBy`, `List.dedup`,
 `List.groupByWithKey`, and `String.endsWith` remain in place;
 their upstream replacements did not pass execution/resource checks.
