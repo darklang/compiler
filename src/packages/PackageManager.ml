@@ -653,8 +653,6 @@ let builtinOperator name =
   | [ "Builtin"; fn ] when List.mem_assoc fn polymorphicUnary ->
       Some (`Unary (List.assoc fn polymorphicUnary))
   | [ "Builtin"; "power" ] -> Some (`Call "Stdlib.Power.power")
-  (* Keep the inclusive-start search bound to its three-argument adapter. *)
-  | [ "Builtin"; "bytesLastIndexOf" ] -> None
   | [ "Builtin"; fn ] when List.mem_assoc fn renamedBuiltins ->
       Some (`Call (List.assoc fn renamedBuiltins))
   | [ "Builtin"; fn ] -> byModule fn

@@ -9,7 +9,7 @@
 
 // Build [1, 2, 3, ..., n] with O(1) prepend, then reverse once.
 let buildTree (n: Int64) (count: Int64) (tree: List<Int64>): List<Int64> =
-    if n > count then Stdlib.List.__reverse tree
+    if n > count then Builtin.listReverse tree
     else buildTree (n + 1L) count (Stdlib.List.__push tree n)
 
 // Build tree with push (front): [n, n-1, ..., 2, 1]
@@ -22,7 +22,7 @@ let verifyIndices (tree: List<Int64>) (idx: Int64) (count: Int64) (correct: Int6
     if idx >= count then correct
     else
         let expected = idx + 1L in
-        let actual = Stdlib.Option.withDefault (Stdlib.List.__getAt tree idx) (-1L) in
+        let actual = Stdlib.Option.withDefault (Builtin.listGetAt tree idx) (-1L) in
         let newCorrect = if actual == expected then correct + 1L else correct in
         verifyIndices tree (idx + 1L) count newCorrect
 
@@ -30,7 +30,7 @@ let verifyIndices (tree: List<Int64>) (idx: Int64) (count: Int64) (correct: Int6
 let sumTree (tree: List<Int64>) (idx: Int64) (count: Int64) (acc: Int64): Int64 =
     if idx >= count then acc
     else
-        let val = Stdlib.Option.withDefault (Stdlib.List.__getAt tree idx) 0L in
+        let val = Stdlib.Option.withDefault (Builtin.listGetAt tree idx) 0L in
         sumTree tree (idx + 1L) count (acc + val)
 
 // Build tree with mixed push/pushBack
@@ -103,9 +103,9 @@ Stdlib.Option.withDefault (Stdlib.List.__last (buildTreeFront 1L 100L (Stdlib.Li
 let testSetAt (): Int64 =
     let t1 = buildTree 1L 100L (Stdlib.List.__empty ()) in
     let t2 = Stdlib.List.__setAt t1 50L 999L in
-    let v49 = Stdlib.Option.withDefault (Stdlib.List.__getAt t2 49L) (-1L) in
-    let v50 = Stdlib.Option.withDefault (Stdlib.List.__getAt t2 50L) (-1L) in
-    let v51 = Stdlib.Option.withDefault (Stdlib.List.__getAt t2 51L) (-1L) in
+    let v49 = Stdlib.Option.withDefault (Builtin.listGetAt t2 49L) (-1L) in
+    let v50 = Stdlib.Option.withDefault (Builtin.listGetAt t2 50L) (-1L) in
+    let v51 = Stdlib.Option.withDefault (Builtin.listGetAt t2 51L) (-1L) in
     v49 * 10000L + v50 * 100L + v51
 
 testSetAt () = 599952L
@@ -150,10 +150,10 @@ let t = buildTree 1L 10L (Stdlib.List.__empty ()) in Stdlib.List.__length (Stdli
 // ===================================================================
 
 // head equals getAt(0)
-let t = buildTree 1L 100L (Stdlib.List.__empty ()) in let h = Stdlib.Option.withDefault (Stdlib.List.__head t) (-1L) in let g = Stdlib.Option.withDefault (Stdlib.List.__getAt t 0L) (-2L) in h == g = true
+let t = buildTree 1L 100L (Stdlib.List.__empty ()) in let h = Stdlib.Option.withDefault (Stdlib.List.__head t) (-1L) in let g = Stdlib.Option.withDefault (Builtin.listGetAt t 0L) (-2L) in h == g = true
 
 // last equals getAt(length-1)
-let t = buildTree 1L 100L (Stdlib.List.__empty ()) in let l = Stdlib.Option.withDefault (Stdlib.List.__last t) (-1L) in let len = Stdlib.List.__length t in let g = Stdlib.Option.withDefault (Stdlib.List.__getAt t (len - 1L)) (-2L) in l == g = true
+let t = buildTree 1L 100L (Stdlib.List.__empty ()) in let l = Stdlib.Option.withDefault (Stdlib.List.__last t) (-1L) in let len = Stdlib.List.__length t in let g = Stdlib.Option.withDefault (Builtin.listGetAt t (len - 1L)) (-2L) in l == g = true
 
 // ===================================================================
 // Property: pushBack-last and push-head
@@ -182,7 +182,7 @@ Stdlib.Option.isNone (Stdlib.List.__head (Stdlib.List.__empty ())) = true
 Stdlib.Option.isNone (Stdlib.List.__last (Stdlib.List.__empty ())) = true
 
 // getAt on empty returns None
-Stdlib.Option.isNone (Stdlib.List.__getAt (Stdlib.List.__empty ()) 0L) = true
+Stdlib.Option.isNone (Builtin.listGetAt (Stdlib.List.__empty ()) 0L) = true
 
 // ===================================================================
 // Mixed Operations
@@ -221,4 +221,4 @@ Stdlib.Option.withDefault (Stdlib.List.__head (buildTree 1L 10000L (Stdlib.List.
 Stdlib.Option.withDefault (Stdlib.List.__last (buildTree 1L 10000L (Stdlib.List.__empty ()))) (-1L) = 10000L
 
 // 10000 elements: verify middle element
-Stdlib.Option.withDefault (Stdlib.List.__getAt (buildTree 1L 10000L (Stdlib.List.__empty ())) 4999L) (-1L) = 5000L
+Stdlib.Option.withDefault (Builtin.listGetAt (buildTree 1L 10000L (Stdlib.List.__empty ())) 4999L) (-1L) = 5000L

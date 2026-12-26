@@ -316,8 +316,9 @@ let sourceOfAlias = R.tryOwnershipPreservingAliasSource
 *)
 let borrowedSource definitions = function
   | A.Call (target, A.Var source :: _)
-    when named definitions.funcReg target
-           (starts "Darklang.Stdlib.List.__getAt") ->
+    when named definitions.funcReg target (fun name ->
+             starts "Darklang.Stdlib.List.__getAt" name
+             || starts "Builtin.listGetAt" name) ->
       Some source
   | A.Prim ((A.BitAnd | A.BitOr), A.Var source, _)
   | A.TupleGet (A.Var source, _)

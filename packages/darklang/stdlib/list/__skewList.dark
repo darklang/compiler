@@ -197,11 +197,6 @@ let __digitsGetAt<'a>(digits: List<a>, index: Int64): a =
         else
             Stdlib.List.__digitsGetAt<a>(__raw_get<List<a>>(digit, 24), index - weight)
 
-let __getAt<'a>(list: List<a>, index: Int64): Stdlib.Option.Option<a> =
-    if index < 0 then None
-    else if index >= Stdlib.List.__length<a>(list) then None
-    else Some(Stdlib.List.__digitsGetAt<a>(list, index))
-
 let __getAtOrDefault<'a>(list: List<a>, index: Int64, default_: a): a =
     if index < 0 then default_
     else if index >= Stdlib.List.__length<a>(list) then default_
@@ -327,18 +322,6 @@ let __reverseInto<'a>(source: List<a>, acc: List<a>): List<a> =
         let pushed = Stdlib.List.__pushTreeInto<a>(__raw_get<List<a>>(digit, 16), __raw_get<Int64>(digit, 0), acc) in
         Stdlib.List.__reverseInto<a>(__raw_get<List<a>>(digit, 24), pushed)
 
-let __reverse<'a>(list: List<a>): List<a> =
-    let length = Stdlib.List.__length<a>(list) in
-    if length <= 32 then Stdlib.List.__reverseInto<a>(list, Stdlib.List.__empty<a>())
-    else
-        let bytes = length * 8 in
-        let buffer = __raw_alloc(bytes) in
-        let _ = Stdlib.List.__fillOwnedWords<a>(list, buffer, 0) in
-        let _ = Stdlib.List.__reverseWords(buffer, 0, bytes - 8) in
-        let result = Stdlib.List.__vectorFromOwnedBuffer<a>(buffer, length) in
-        let _ = __raw_free_sized(buffer, bytes) in
-        result
-
 let __reverseWords(buffer: RawPtr, low: Int64, high: Int64): Unit =
     if low >= high then ()
     else
@@ -363,7 +346,7 @@ let __concat<'a>(left: List<a>, right: List<a>): List<a> =
     let rightLength = Stdlib.List.__length<a>(right) in
     let length = leftLength + rightLength in
     if leftLength == 0 then right
-    else if length <= 32 || rightLength > leftLength then Stdlib.List.__prependReversed<a>(Stdlib.List.__reverse<a>(left), right)
+    else if length <= 32 || rightLength > leftLength then Stdlib.List.__prependReversed<a>(Builtin.listReverse(left), right)
     else
         let bytes = length * 8 in
         let buffer = __raw_alloc(bytes) in
@@ -374,7 +357,7 @@ let __concat<'a>(left: List<a>, right: List<a>): List<a> =
         result
 
 let __last<'a>(list: List<a>): Stdlib.Option.Option<a> =
-    Stdlib.List.__getAt<a>(list, Stdlib.List.__length<a>(list) - (1))
+    Builtin.listGetAt(list, Stdlib.List.__length<a>(list) - (1))
 
 // `tree` (of `weight`) as a digit before `rest`, without its first `count` elements
 // (count < weight): whole subtrees are skipped, so this is O(log n).
@@ -390,18 +373,9 @@ let __dropTree<'a>(tree: List<a>, weight: Int64, count: Int64, rest: List<a>): L
             let right = Stdlib.List.__allocDigit<a>(childWeight, childWeight + restLength, Stdlib.List.__nodeRight<a>(tree), rest) in
             Stdlib.List.__dropTree<a>(Stdlib.List.__nodeLeft<a>(tree), childWeight, count - 1, right)
 
-// Drop the first `count` elements: whole digits, then part of one tree.
-let __drop<'a>(list: List<a>, count: Int64): List<a> =
-    if count <= 0 || Stdlib.List.__isNull<a>(list) then list
-    else if __list_get_tag<a>(list) == 4 then Stdlib.List.__vectorDrop<a>(list, count)
-    else
-        let weight = Stdlib.List.__digitWeight<a>(list) in
-        if count >= weight then Stdlib.List.__drop<a>(Stdlib.List.__digitRest<a>(list), count - weight)
-        else Stdlib.List.__dropTree<a>(Stdlib.List.__digitTree<a>(list), weight, count, Stdlib.List.__digitRest<a>(list))
-
 let __init<'a>(list: List<a>): List<a> =
     if Stdlib.List.__isNull<a>(list) then Stdlib.List.__empty<a>()
-    else Stdlib.List.__reverse<a>(Stdlib.List.__tail<a>(Stdlib.List.__reverse<a>(list)))
+    else Builtin.listReverse(Stdlib.List.__tail<a>(Builtin.listReverse(list)))
 
 // Vectors: lists built whole and then mostly read. A root (tag 4) is
 // [start][length][tree][shift][rc]: length sits where a digit keeps it, so

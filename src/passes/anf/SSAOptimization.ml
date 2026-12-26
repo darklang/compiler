@@ -140,7 +140,7 @@ let rewriteIndexCalls (context : C.optimizeContext) uses operations =
               if name = prefix || String.starts_with ~prefix:(prefix ^ "_") name
               then
                 resolve
-                  ("Darklang.Stdlib.List.__getAt"
+                  ("Builtin.listGetAt"
                   ^ String.sub name (String.length prefix)
                       (String.length name - String.length prefix))
               else None)

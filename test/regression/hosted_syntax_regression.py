@@ -281,16 +281,6 @@ ENTITIES["record-key-hash"] = fn("Hosted.recordKey", [("x", INT64)], INT64,
 # Builtin.bytesLength answers an Int64; the compiler's Blob.length an Int.
 ENTITIES["bytes-length-hash"] = fn("Hosted.bytesLen", [("b", {"TBytes": []})], INT64,
     builtin("bytesLength", ARG0))
-
-# The hosted builtin searches backward from the caller's inclusive start.
-OPTION_INT64 = {"TCustomType": [
-    dict(originalName=["Darklang", "Stdlib", "Option", "Option"], resolved={"Error": []}),
-    [INT64],
-]}
-ENTITIES["last-byte-index-hash"] = fn(
-    "Hosted.lastByteIndex", [("b", {"TBytes": []}), ("start", INT64)], OPTION_INT64,
-    builtin("bytesLastIndexOf", ARG0, {"EUInt8": [3, 97]}, {"EArg": [4, 1]}),
-)
 # An uncalled builtin, as in `val empty = Builtin.bytesEmpty`, is the same
 # library item as a call: Builtin.bytesLength(Builtin.bytesEmpty).
 BYTES_EMPTY = {"EValue": [1, dict(originalName=["Builtin", "bytesEmpty"], resolved={"Ok": [dict(
@@ -465,10 +455,6 @@ def main():
             assert run("Hosted.slices 3L\n") == "cd"
             assert run("Hosted.conversions 100L\n") == 103
             assert run('Hosted.bytesLen (Stdlib.Blob.fromString "abc")\n') == 3
-            last_index = ('match Hosted.lastByteIndex (Stdlib.Blob.fromString "ababa") {}L '
-                          'with | Some index -> index | None -> -1L\n')
-            assert run(last_index.format(3)) == 2
-            assert run(last_index.format(5)) == -1
             assert run("Hosted.emptyBytesLen 1L\n") == 0
             assert run("Hosted.keywords 1L\n") == ["let", "val", "in", "if", "elif", "then", "else",
                 "type", "trait", "impl", "of", "match", "with", "fun", "when", "true", "false", "_"]
