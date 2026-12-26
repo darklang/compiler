@@ -282,14 +282,12 @@ the ordinary public data-structure APIs, and binary trees retains depth 15 and
 the same recursive allocation/traversal shape as Rust. TinyTemplate uses four
 rows so both conditional outcomes, both category variants, and all four batch
 variants remain present. Full-size quicksort and spectral norm are retained
-because reducing cheaper workloads is unnecessary once the suite target is met. A
-completed full Cachegrind run records its measurements in
-the architecture-specific canonical JSON snapshot and `HISTORY.md`; targeted
-runs and `all` are diagnostic and do not update canonical files. `RESULTS.md` is
-presentation regenerated from that full snapshot plus independent JSON
-audited Rust references. Recording accepts an optional `--machine` ID from
-the registry in `HISTORY.md`; omitted machine metadata is left blank rather than
-guessing the runner's identity. Verification does not update history.
+because reducing cheaper workloads is unnecessary once the suite target is met.
+Complete full runs retain their measurements and recording decisions in the run
+directory. Targeted runs and `all` are diagnostic. A qualifying improvement or
+an explicit reset updates the architecture-specific snapshot and regenerates
+the reports from that snapshot and the independent Rust references. Historical
+checkpoints and approved resets are documented in [benchmark history](HISTORY.md).
 
 Verification is concise by default: it prints the aggregate decision and result
 locations, while retaining per-workload build and measurement logs plus the full
@@ -414,15 +412,11 @@ snapshot, `RESULTS.md`, `BASELINES.md`, and `HISTORY.md` unchanged.
 That verification result is a canonical maintenance gate, not task-readiness
 evidence or a measurement of the task branch's effect.
 
-Normal full recording appends every valid Dark run to `HISTORY.md` with a
-unique timestamp/run identity and decision. An improvement atomically advances
-the snapshot and regenerates the combined comparison reports; equality changes only
-history; a blocking individual loss also changes only history and returns
-failure. Thus snapshots are the best-known compatible complete run, not
-necessarily the newest compiler commit. `--verify-fresh` is the integration
-variant: unlike ordinary read-only
-verification, it fails on an improvement because that better run must first be
-recorded.
+Normal full recording writes a decision to the run directory. An improvement
+atomically advances the snapshot and regenerates the comparison reports.
+Equality preserves the snapshot. A blocking individual loss preserves the
+snapshot and returns failure. `--verify-fresh` also fails when the measured
+improvement still needs to be recorded.
 
 `--refresh-baseline=rust` is separate from Dark reset/advancement. It refreshes
 only the independent Rust reference after a complete successful
