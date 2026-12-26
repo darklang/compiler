@@ -661,3 +661,5 @@ let genBufferRecycleRoutine () =
 
 let genRawRecycle pointer size =
   genSizedRecycle pointer (fun count _ -> [ X86_64.MOV_reg (count, size) ])
+
+(* CircleCI x64 routing probe. *)
