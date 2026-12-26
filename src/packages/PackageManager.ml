@@ -627,9 +627,9 @@ let polymorphicBinary =
 
 let polymorphicUnary = [ ("negate", "-"); ("bitwiseNot", "~") ]
 
-(* How a hosted call to `Builtin.<name>` is compiled: as an operator, or as a
-   call to the library fn of the same meaning. *)
-let builtinOperator name =
+(* Explicit lowerings take precedence. Infer a public Stdlib name only when
+   the compiler has no callable with the original builtin name. *)
+let builtinOperator ~hasBuiltin name =
   let byModule fn =
     List.find_map
       (fun (prefix, moduleName) ->
@@ -653,17 +653,9 @@ let builtinOperator name =
   | [ "Builtin"; fn ] when List.mem_assoc fn polymorphicUnary ->
       Some (`Unary (List.assoc fn polymorphicUnary))
   | [ "Builtin"; "power" ] -> Some (`Call "Stdlib.Power.power")
-  (* Keep these compiler bindings. The public wrappers have different names or
-     signatures. *)
-  | [
-   "Builtin";
-   ( "bytesLastIndexOf" | "bytesLength" | "bytesSlice" | "listMap2shortest"
-   | "listSetAt" | "stringIndexOf" | "stringLastIndexOf" | "stringSlice" );
-  ] ->
-      None
   | [ "Builtin"; fn ] when List.mem_assoc fn renamedBuiltins ->
       Some (`Call (List.assoc fn renamedBuiltins))
-  | [ "Builtin"; fn ] -> byModule fn
+  | [ "Builtin"; fn ] when not (hasBuiltin name) -> byModule fn
   | _ -> None
 
 (* The interpreter's reserved words, as its lexer lists them, which it serves
@@ -684,6 +676,7 @@ let hostedBuiltins definedNames =
       definedNames
   in
   let defined = StringOrder.Set.of_list definedNames in
+  let hasName name = StringOrder.Set.mem name defined in
   (* `__` names are the compiler's own helpers, not builtins *)
   let own =
     List.filter_map
@@ -716,12 +709,12 @@ let hostedBuiltins definedNames =
     @ [ "power"; "parserKeywords" ]
   in
   let compiles fn =
-    StringOrder.Set.mem ("Builtin." ^ fn) defined
+    hasName ("Builtin." ^ fn)
     || fn = "parserKeywords"
     ||
-    match builtinOperator ("Builtin." ^ fn) with
+    match builtinOperator ~hasBuiltin:hasName ("Builtin." ^ fn) with
     | Some (`Binary _ | `Unary _) -> true
-    | Some (`Call target) -> StringOrder.Set.mem target defined
+    | Some (`Call target) -> hasName target
     | None -> false
   in
   List.sort_uniq compare (List.filter compiles (own @ fromModules @ mapped))
@@ -781,8 +774,8 @@ let unreadExpression name fields =
             else string_of_int low ^ "–" ^ string_of_int high))
   | None -> unsupportedFeature ("the expression " ^ name)
 
-let rec renderExpr parameters selfName element =
-  let recurse = renderExpr parameters selfName in
+let rec renderExpr ~resolveBuiltin parameters selfName element =
+  let recurse = renderExpr ~resolveBuiltin parameters selfName in
   let renderMany = ResultList.mapResults recurse in
   let rec application ?(offset = 0) name typeArgs args =
     let* args = renderMany (arrayItems args) in
@@ -807,7 +800,7 @@ let rec renderExpr parameters selfName element =
     (* An uncalled builtin, as `val empty = Builtin.bytesEmpty` holds one,
        names the same library item a call to it would. *)
     let* name = resolvedName name in
-    match (name, builtinOperator name) with
+    match (name, resolveBuiltin name) with
     | "Builtin.parserKeywords", _ ->
         Ok
           ("["
@@ -954,7 +947,7 @@ let rec renderExpr parameters selfName element =
       match (name, fields) with
       | "EFnName", [ _; name ] | "EFnName", [ _; name; _ ] | "EFnName", [ _; name; _; _ ] -> (
           let* name = resolvedName name in
-          match (builtinOperator name, arrayItems args) with
+          match (resolveBuiltin name, arrayItems args) with
           | Some (`Binary op), [ left; right ] ->
               let* left = recurse left in
               let+ right = recurse right in
@@ -1251,7 +1244,7 @@ let renderTraitCeiling method_ =
           "{" ^ String.concat ", " effects ^ "} "
       | _ -> Error "Invalid package trait method ceiling")
 
-let renderEntity entity =
+let renderEntity ~resolveBuiltin entity =
   try
     let root = parse entity.json in
     match tryField "entity" root with
@@ -1373,7 +1366,8 @@ let renderEntity entity =
                     in
                     let* result = renderType returnType in
                     let+ body =
-                      renderExpr (List.map fst parameters) entity.location body
+                      renderExpr ~resolveBuiltin (List.map fst parameters)
+                        entity.location body
                     in
                     prefix
                       ("let " ^ leaf ^ types ^ " "
@@ -1383,7 +1377,9 @@ let renderEntity entity =
             | PackageValue -> (
                 match tryField "body" value with
                 | Some body ->
-                    let+ body = renderExpr [] entity.location body in
+                    let+ body =
+                      renderExpr ~resolveBuiltin [] entity.location body
+                    in
                     prefix ("val " ^ leaf ^ " = " ^ body)
                 | None -> Error ("Invalid package value " ^ entity.location))
             | PackageType -> (
@@ -1631,6 +1627,11 @@ let resolveNames config resolutionEnv knownTraits names =
   Fun.protect
     ~finally:(fun () -> PackageIO.dispose client)
     (fun () ->
+      let hasBuiltin name =
+        Result.is_ok
+          (NameResolution.resolve NameResolution.Callable name resolutionEnv)
+      in
+      let resolveBuiltin = builtinOperator ~hasBuiltin in
       let isKnownName name =
         List.mem name knownTraits
         || List.exists
@@ -2000,7 +2001,7 @@ let resolveNames config resolutionEnv knownTraits names =
       let* rendered =
         ResultList.mapResults
           (fun entity ->
-            match renderEntity entity with
+            match renderEntity ~resolveBuiltin entity with
             | Ok source -> Ok (Some source)
             | Error _ when not (StringOrder.Set.mem entity.hash needed) ->
                 Ok None
@@ -2046,7 +2047,7 @@ let resolveNames config resolutionEnv knownTraits names =
               String.concat "." (List.rev (List.tl (List.rev parts)))
             in
             if target.kind = PackageFunction then
-              renderEntity { target with location = name }
+              renderEntity ~resolveBuiltin { target with location = name }
             else if target.kind = PackageValue then
               Ok
                 {
