@@ -81,6 +81,8 @@ changes, and pushing them to this public repository.**
 
 ## Pull requests
 
+Use the [PR template](.github/PULL_REQUEST_TEMPLATE.md) for the description.
+
 Once the change is ready, publish the task branch and open a pull request
 against `darklang/compiler/main` as ready for review. Report the PR URL and
 the verification results. Maintainers merge after review and required CI checks.

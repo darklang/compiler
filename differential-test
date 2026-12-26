@@ -300,10 +300,13 @@ ask_codex_to_fix() {
 
     echo "Fix worktree: $worktree"
     echo "Commit: $head"
-    git -C "$worktree" log -1 --format='%s'
+    local subject test_summary benchmark_summary
+    subject="$(git -C "$worktree" log -1 --format='%s' "$head")"
+    test_summary="$(rg -m 1 'success: .* passed' "$run_dir/tests.log" || true)"
+    benchmark_summary="$(rg -m 1 'Dark candidate/parent:' "$run_dir/benchmarks.log" || true)"
+    printf '%s\n' "$subject"
     git -C "$worktree" diff --stat "$base..$head"
-    rg -m 1 'success: .* passed' "$run_dir/tests.log" || true
-    rg -m 1 'Dark candidate/parent:' "$run_dir/benchmarks.log" || true
+    printf '%s\n' "$test_summary" "$benchmark_summary"
     printf 'Review full patch: git -C %q diff %q\n' "$worktree" "$base..$head"
     echo "Validation logs: $run_dir"
     if ! approve "Push this exact fix commit and open a pull request ready for review on $GITHUB_REPOSITORY?"; then
@@ -315,9 +318,17 @@ ask_codex_to_fix() {
         echo "Error: fix branch push failed; worktree: $worktree; full output: $run_dir/push.log" >&2
         return 1
     fi
-    printf '%s\n\n%s\n' \
+    printf '%s\n' \
+        '## Work complete' '' \
         "Fix a minimized compiler discrepancy from differential testing campaign $CAMPAIGN." \
-        "Verified commit $head with the full host suite, parent benchmark gate and minimized replay." > "$run_dir/pr.md"
+        '' '## Changes and rationale' '' \
+        "$subject" '' 'The minimized program now passes when replayed with the fixed compiler.' \
+        '' '## Committed' '' "\`$head\` — $subject" \
+        '' '## Verification' '' \
+        "- Tests — ✅ \`./run-tests --ai\`${test_summary:+ · $test_summary}" \
+        "- Benchmarks — ✅ \`python3 benchmarks/verify_pr_benchmarks.py --parent $base --parent-compiler <compiler> --output <results>\`${benchmark_summary:+ · $benchmark_summary}" \
+        "- Other validation — ✅ \`./build --ai\` and minimized \`--replay\` with a $TIMEOUT_MS ms timeout" \
+        "- CI — ⏳ \`ci/circleci: test\`" > "$run_dir/pr.md"
     if ! PENDING_FIX_PR="$(gh pr create --repo "$GITHUB_REPOSITORY" --base "$INTEGRATION_BRANCH" --head "$branch" \
         --title "Fix compiler discrepancy from differential testing campaign $CAMPAIGN" \
         --body-file "$run_dir/pr.md" 2>"$run_dir/pr.log")"; then

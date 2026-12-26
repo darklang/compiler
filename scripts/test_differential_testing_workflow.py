@@ -34,7 +34,7 @@ cp worker.py _build/default/tools/differential-testing/main.exe
 cp worker.py _build/default/bin/dark.exe
 chmod +x _build/default/tools/differential-testing/main.exe _build/default/bin/dark.exe
 ''')
-        self.executable(self.repo / "run-tests", "#!/bin/sh\nexit 0\n")
+        self.executable(self.repo / "run-tests", "#!/bin/sh\nprintf 'success: 1/1 passed in 0s\\n'\n")
         self.executable(self.repo / "benchmarks/verify_pr_benchmarks.py", '''#!/usr/bin/env python3
 from pathlib import Path
 import subprocess
@@ -46,6 +46,7 @@ parent = args[args.index('--parent') + 1]
 assert compiler.is_file()
 build = subprocess.check_output(['git', '-C', str(compiler.parents[3]), 'rev-parse', 'HEAD'], text=True).strip()
 assert build == parent
+print('Dark candidate/parent: equal; current/baseline geometric ratio 1.000000')
 ''')
         self.executable(self.bin / "darklang-interpreter", "#!/bin/sh\necho 1\n")
         self.executable(self.repo / "worker.py", f'''#!/usr/bin/env python3
@@ -111,7 +112,12 @@ if args[:2] == ['pr', 'create']:
     branch = args[args.index('--head') + 1]
     base = args[args.index('--base') + 1]
     tip = git('rev-parse', 'refs/heads/' + branch)
-    assert tip in Path(args[args.index('--body-file') + 1]).read_text()
+    body = Path(args[args.index('--body-file') + 1]).read_text()
+    assert all(f'## {{section}}' in body for section in (
+        'Work complete', 'Changes and rationale', 'Committed', 'Verification'
+    )), body
+    assert tip in body and '`./run-tests --ai`' in body and '1/1 passed' in body, body
+    assert 'current/baseline geometric ratio 1.000000' in body, body
     number = len(records.read_text().splitlines()) + 1 if records.exists() else 1
     with records.open('a') as output:
         print(base, branch, tip, file=output)

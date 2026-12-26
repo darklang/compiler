@@ -19,6 +19,7 @@ When authorized to publish, push only the task branch to `darklang/compiler`
 and open a pull request targeting `main` as ready for review. Maintainers merge
 through GitHub after review and required CI checks pass. Keep the task branch
 available for review and add follow-up commits for corrections.
+Use the [PR template](.github/PULL_REQUEST_TEMPLATE.md) for the description.
 
 In the completion report, give the outcome, commit, pull request or local
 worktree, exact validation commands, and any failing or pending checks. Report
