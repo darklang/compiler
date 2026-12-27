@@ -83,6 +83,13 @@ ARM64 has the most complete memory support today:
   shapes, including primitive-only nested fixed-block child roots and returned
   closures with record string/Blob/list/dict-list captures
 
+ARM64 lists and dictionaries decrement a large fixed-layout payload inline.
+At zero they call the destruction entry selected by the release plan's
+fingerprint. Dictionary leaves and collision entries use the same body, as
+do lists and ordinary releases of that plan. Helper planning uses the
+release plan to collect the nested list, dictionary, closure and stream
+dependencies of that body.
+
 x64 has active root RC support and focused unit coverage for:
 
 - fixed-block refcount initialization

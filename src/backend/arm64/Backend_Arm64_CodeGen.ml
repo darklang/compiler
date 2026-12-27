@@ -805,6 +805,52 @@ let generatePreparedARM64WithOptionsAndCache target options
       in
       let generateHelperInstructions () =
         let helperMetadataTimer = startPhase () in
+        (* Shared collection bodies use the dependencies of ordinary generic
+           releases. Dict helpers can introduce list dependencies. Plan those
+           before selecting the list helpers whose elements need outlining. *)
+        let addCollectionHelper size plan helpers =
+          match collectionGenericDecHelper size plan with
+          | None -> helpers
+          | Some label -> (
+              match StringOrder.Map.find_opt label helpers with
+              | Some (existingSize, existingPlan, _)
+                when existingSize <> size || existingPlan <> plan ->
+                  Crash.crash
+                    ("planned collection RC helper label collision for " ^ label)
+              | Some _ -> helpers
+              | None ->
+                  let summary = summarizeReleasePlan false plan in
+                  StringOrder.Map.add label (size, plan, summary) helpers)
+        in
+        let dictCollectionHelpers =
+          StringOrder.Map.fold
+            (fun _ plan helpers ->
+              match plan with
+              | MemoryModel.RootRelease
+                  ( _,
+                    MemoryModel.DictHeap,
+                    MemoryModel.DictPayloadRelease
+                      ( _,
+                        (MemoryModel.RootRelease
+                           (size, MemoryModel.GenericHeap, _) as value) ) ) ->
+                  addCollectionHelper size value helpers
+              | _ -> helpers)
+            plannedDictDecHelpers StringOrder.Map.empty
+        in
+        let collectionSummaries helpers =
+          StringOrder.Map.bindings helpers
+          |> List.map (fun (_, (_, _, summary)) -> summary)
+        in
+        let dictCollectionSummaries =
+          collectionSummaries dictCollectionHelpers
+        in
+        let dictCollectionListLabels =
+          List.map
+            (fun (summary : rcReleasePlanSummary) ->
+              summary.LIR.listDecHelperLabels)
+            dictCollectionSummaries
+          |> unionLabelSets
+        in
         let listDecHelperDependencyLabels helperLabel =
           match StringOrder.Map.find_opt helperLabel plannedListDecHelpers with
           | Some (_, releasePlan) ->
@@ -825,7 +871,10 @@ let generatePreparedARM64WithOptionsAndCache target options
                 (rest @ StringOrder.Set.elements dependencies)
         in
         let neededListRcDecHelperLabels =
-          let calledLabels = rcHelperRequirements.LIR.listDecHelperLabels in
+          let calledLabels =
+            StringOrder.Set.union rcHelperRequirements.LIR.listDecHelperLabels
+              dictCollectionListLabels
+          in
           if StringOrder.Set.is_empty calledLabels then StringOrder.Set.empty
           else
             let rootLabels =
@@ -833,6 +882,22 @@ let generatePreparedARM64WithOptionsAndCache target options
             in
             expandListDecHelperDependencies rootLabels
               (StringOrder.Set.elements rootLabels)
+        in
+        let collectionHelpers =
+          StringOrder.Set.fold
+            (fun label helpers ->
+              match StringOrder.Map.find_opt label plannedListDecHelpers with
+              | Some (size, plan) -> addCollectionHelper size plan helpers
+              | None -> helpers)
+            neededListRcDecHelperLabels dictCollectionHelpers
+        in
+        let collectionSummaries = collectionSummaries collectionHelpers in
+        let collectionDictLabels =
+          List.map
+            (fun (summary : rcReleasePlanSummary) ->
+              summary.LIR.dictDecHelperLabels)
+            collectionSummaries
+          |> unionLabelSets
         in
         let rec rcReleasePlanContains predicate releasePlan =
           if predicate releasePlan then true
@@ -935,7 +1000,9 @@ let generatePreparedARM64WithOptionsAndCache target options
           in
           let directLabels =
             StringOrder.Set.union listHelperDictLabels
-              rcHelperRequirements.LIR.dictDecHelperLabels
+              (StringOrder.Set.union
+                 rcHelperRequirements.LIR.dictDecHelperLabels
+                 collectionDictLabels)
           in
           let rec expandDependencies selectedLabels = function
             | [] -> selectedLabels
@@ -1033,10 +1100,17 @@ let generatePreparedARM64WithOptionsAndCache target options
         let needsClosureRcDecHelper =
           rcHelperRequirements.LIR.needsClosureRcDecHelper
         in
+        let collectionHelpersNeedClosureDecHelper =
+          List.exists
+            (fun (summary : rcReleasePlanSummary) ->
+              summary.LIR.needsClosureRcDecHelper)
+            collectionSummaries
+        in
         let selectedClosureHelpersNeedStreamDecHelper =
           if
             needsClosureRcDecHelper || selectedListHelpersNeedClosureDecHelper
             || plannedDictHelpersNeedClosureDecHelper
+            || collectionHelpersNeedClosureDecHelper
           then
             StringOrder.Map.exists
               (fun _ captureTypes ->
@@ -1054,13 +1128,18 @@ let generatePreparedARM64WithOptionsAndCache target options
         in
         let needsStreamRcDecHelper =
           rcHelperRequirements.LIR.needsStreamRcDecHelper
+          || List.exists
+               (fun (summary : rcReleasePlanSummary) ->
+                 summary.LIR.needsStreamRcDecHelper)
+               collectionSummaries
           || selectedListHelpersNeedStreamDecHelper
           || plannedDictHelpersNeedStreamDecHelper
           || selectedClosureHelpersNeedStreamDecHelper
         in
         let emitClosureRcDecHelper =
           needsClosureRcDecHelper || selectedListHelpersNeedClosureDecHelper
-          || plannedDictHelpersNeedClosureDecHelper || needsStreamRcDecHelper
+          || plannedDictHelpersNeedClosureDecHelper
+          || collectionHelpersNeedClosureDecHelper || needsStreamRcDecHelper
         in
         recordPhase "ARM64 Helper Selection" helperSelectionTimer;
         let listHelperTimer = startPhase () in
@@ -1096,6 +1175,21 @@ let generatePreparedARM64WithOptionsAndCache target options
                   Crash.crash
                     ("ARM64 cached generic release helper generation failed \
                       for " ^ helperLabel ^ ": " ^ error))
+        in
+        let genericRcHelpers =
+          genericRcHelpers
+          @ (StringOrder.Map.bindings collectionHelpers
+            |> List.concat_map (fun (label, (size, plan, _)) ->
+                match
+                  StringOrder.Map.find_opt label plannedGenericDecHelpers
+                with
+                | Some spec
+                  when spec.LIR.payloadSize <> size
+                       || spec.LIR.releasePlan <> plan ->
+                    Crash.crash
+                      ("planned generic RC helper label collision for " ^ label)
+                | Some _ -> []
+                | None -> generateGenericDestroyHelper label size plan ctx))
         in
         recordPhase "ARM64 Helper Generic Release Generation" genericHelperTimer;
         let dictHelperTimer = startPhase () in

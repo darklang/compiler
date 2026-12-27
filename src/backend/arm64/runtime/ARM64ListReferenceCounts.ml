@@ -553,11 +553,6 @@ let generateListRefCountDecHelperWith (helperLabel : string)
         releasePlanBoxedSumVariantFieldsFrom Symbolic.X8 "root" variants
     | _ -> []
   in
-  let releaseLeafFieldPayloads =
-    match leafGenericReleasePlan with
-    | Some releasePlan -> releaseManagedLeafFieldsFromPlan releasePlan
-    | None -> []
-  in
   let releaseLeafPayload =
     match
       ( leafGenericPayloadSize,
@@ -594,6 +589,39 @@ let generateListRefCountDecHelperWith (helperLabel : string)
         releaseLeafDictPayloadWithHelper helperLabel
     | None, false, false, false, true -> releaseClosurePayload
     | Some payloadSize, _, _, _, _ ->
+        let releaseValue =
+          match
+            Option.bind leafGenericReleasePlan
+              (collectionGenericDecHelper payloadSize)
+          with
+          | Some helperLabel ->
+              ARM64EmitReferenceCounts.decrementCollectionPayload
+                ~doneLabel:leafPayloadDone ~helperLabel ~addr:Symbolic.X8
+                ~count:Symbolic.X9 payloadSize
+          | None ->
+              let releaseLeafFieldPayloads =
+                Option.fold ~none:[] ~some:releaseManagedLeafFieldsFromPlan
+                  leafGenericReleasePlan
+              in
+              [
+                Symbolic.LDR (Symbolic.X9, Symbolic.X8, int16 payloadSize);
+                Symbolic.SUB_imm (Symbolic.X9, Symbolic.X9, 1);
+                Symbolic.STR (Symbolic.X9, Symbolic.X8, int16 payloadSize);
+                Symbolic.CBNZ (Symbolic.X9, leafPayloadDone);
+              ]
+              @ releaseLeafFieldPayloads
+              @ (if isEmpty releaseLeafFieldPayloads then []
+                 else [ Symbolic.LDR (Symbolic.X8, Symbolic.X3, 0) ])
+              @ (if payloadSize >= 0 && payloadSize < freeListSize then
+                   [
+                     Symbolic.LDR (Symbolic.X10, Symbolic.X27, int16 payloadSize);
+                     Symbolic.STR (Symbolic.X10, Symbolic.X8, 0);
+                     Symbolic.STR (Symbolic.X8, Symbolic.X27, int16 payloadSize);
+                   ]
+                 else [])
+              @ leakDec
+              @ [ Symbolic.Label leafPayloadDone ]
+        in
         [
           Symbolic.LDR (Symbolic.X8, Symbolic.X3, 0);
           Symbolic.CBZ (Symbolic.X8, leafPayloadDone);
@@ -603,23 +631,8 @@ let generateListRefCountDecHelperWith (helperLabel : string)
           Symbolic.B_cond_label (Symbolic.LT, leafPayloadDone);
           Symbolic.CMP_reg (Symbolic.X8, Symbolic.X28);
           Symbolic.B_cond_label (Symbolic.GT, leafPayloadDone);
-          Symbolic.LDR (Symbolic.X9, Symbolic.X8, int16 payloadSize);
-          Symbolic.SUB_imm (Symbolic.X9, Symbolic.X9, 1);
-          Symbolic.STR (Symbolic.X9, Symbolic.X8, int16 payloadSize);
-          Symbolic.CBNZ (Symbolic.X9, leafPayloadDone);
         ]
-        @ releaseLeafFieldPayloads
-        @ (if isEmpty releaseLeafFieldPayloads then []
-           else [ Symbolic.LDR (Symbolic.X8, Symbolic.X3, 0) ])
-        @ (if payloadSize >= 0 && payloadSize < freeListSize then
-             [
-               Symbolic.LDR (Symbolic.X10, Symbolic.X27, int16 payloadSize);
-               Symbolic.STR (Symbolic.X10, Symbolic.X8, 0);
-               Symbolic.STR (Symbolic.X8, Symbolic.X27, int16 payloadSize);
-             ]
-           else [])
-        @ leakDec
-        @ [ Symbolic.Label leafPayloadDone ]
+        @ releaseValue
   in
   let preserveForPayloadRelease instructions =
     if isEmpty releaseLeafPayload then [] else instructions
