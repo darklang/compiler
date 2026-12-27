@@ -35,8 +35,9 @@ build_template() {
     fi
   done
 
+  # Bash 3.2 treats an empty array as unset under set -u.
   docker build \
-    "${build_args[@]}" \
+    ${build_args[@]+"${build_args[@]}"} \
     --tag "$template" \
     "$repo_root"
   docker run --rm "$template" codex --version
