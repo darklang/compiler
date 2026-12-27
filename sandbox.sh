@@ -17,7 +17,7 @@ success() { printf '%s✓%s %s\n' "$green" "$reset" "$*" >&2; }
 trap 'printf "%s✗%s Sandbox setup failed at line %s.\n" "$red" "$reset" "$LINENO" >&2' ERR
 
 configure_network() {
-  status "Configuring network access for GitHub, npm, Herdr, opam, and F#/.NET"
+  status "Configuring sandbox network access"
   # Herdr releases, plugins and opam sources follow GitHub redirects.
   sbx policy allow network --sandbox "$sandbox" \
     github.com,api.github.com,github.com:22,raw.githubusercontent.com,codeload.github.com,release-assets.githubusercontent.com
@@ -28,6 +28,9 @@ configure_network() {
     dot.net,dotnet.microsoft.com,aka.ms,builds.dotnet.microsoft.com,ci.dot.net,dotnetcli.blob.core.windows.net,packages.microsoft.com
   sbx policy allow network --sandbox "$sandbox" \
     nuget.org,www.nuget.org,api.nuget.org,globalcdn.nuget.org,azuresearch-usnc.nuget.org,azuresearch-ussc.nuget.org
+  sbx policy allow network --sandbox "$sandbox" \
+    app.circleci.com:443,circleci.com:443,output.circle-artifacts.com:443
+  sbx policy allow network --sandbox "$sandbox" api.z.ai:443
 }
 
 configure_github() {
