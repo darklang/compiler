@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # sandbox.sh - Build a development template or run an agent using one.
-# Usage: ./sandbox.sh build [codex|claude|shell] or ./sandbox.sh [codex|claude|shell]
+# Usage: ./sandbox.sh build [codex|claude|herdr|shell] or ./sandbox.sh [codex|claude|herdr|shell]
 # New sandboxes default to a 500 GB root disk. Override with DOCKER_SANDBOXES_ROOT_SIZE.
 
 set -Eeuo pipefail
@@ -55,9 +55,9 @@ update_codex() {
 configure_agent() {
   agent="${1:-codex}"
   case "$agent" in
-    claude | codex | shell) ;;
+    claude | codex | herdr | shell) ;;
     *)
-      echo "Unsupported agent: $agent (expected claude, codex, or shell)" >&2
+      echo "Unsupported agent: $agent (expected claude, codex, herdr, or shell)" >&2
       return 1
       ;;
   esac
@@ -89,9 +89,9 @@ build_template() {
   success "Template built"
   status "Checking template tools"
   docker run --rm "$template" codex --version
-  if [[ "$agent" == claude ]]; then
-    docker run --rm "$template" claude --version
-  fi
+  case "$agent" in
+    claude | herdr) docker run --rm "$template" "$agent" --version ;;
+  esac
   docker run --rm "$template" bash --version
   status "Exporting and loading template"
   docker image save "$template" --output "$archive"
@@ -117,13 +117,14 @@ else
 
   configure_network
   configure_github
-  if [[ "$agent" == codex ]]; then
+  if [[ "$agent" == codex || "$agent" == herdr ]]; then
     update_codex
   fi
   success "Starting $agent in $sandbox"
   case "$agent" in
     claude) exec sbx exec --interactive --tty "$sandbox" claude ;;
     codex) exec sbx run --name "$sandbox" ;;
+    herdr) exec sbx exec --interactive --tty "$sandbox" herdr ;;
     shell) exec sbx exec --interactive --tty "$sandbox" bash ;;
   esac
 fi
