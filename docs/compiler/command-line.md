@@ -79,21 +79,20 @@ generic fn compiled at, or is null. `reason` is the diagnostic's
 darkc --builtins [--json] [--cache-dir DIR]
 ```
 
-Lists the public `Builtin.<name>` declarations in the selected standard library
-and the compiler's builtin intrinsics and operators. Names are sorted and omit
-the `Builtin.` prefix. With `--json`, the result is one JSON array. Use
-`--cache-dir` to reuse the library selection cache.
+Use `--builtins` to look up builtin names recognized by the installed compiler.
+The command runs without a source file or package server. It prints
+sorted names to stdout, one per line, with the `Builtin.` prefix omitted.
 
-Hosted calls use these same declarations. For example, `Builtin.bytesLength`
-returns `Int64` both when called directly and when passed as a function value.
-The compiler's `Stdlib.Blob.length` has its own `Int` result, while the
-interpreter's `Stdlib.Bytes.length` returns `Int64`.
+To look up `Builtin.stringLength`, match the bare name.
 
-Builtins expose explicit type arguments only where the interpreter's signature
-declares them. For example, `Builtin.listLength([1, 2])` infers the element type,
-and `Builtin.listLength<Int64>([1, 2])` is a compile error. `Builtin.power` operates
-on primitive numeric types. The `**` operator and `Stdlib.Power.power` also accept
-user-defined implementations of `Power`.
+```bash
+darkc --builtins | grep -Fx stringLength
+```
+
+Use `--json` to read the names as a single JSON array and `--cache-dir DIR` to
+reuse the standard-library selection cache. To check whether a package item
+compiles with its actual calls and dependencies, use
+[`--check`](#checking-whether-package-items-compile).
 
 ## Diagnostics
 
