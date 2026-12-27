@@ -1,6 +1,19 @@
 // __Stdlib.dark - Builtins behind upstream Stdlib wrappers, bound to the compiler's implementations.
 module Builtin
 
+// Vocabulary exported by the interpreter's lexer.
+val parserKeywords =
+    ["let", "val", "in", "if", "elif", "then", "else", "type", "trait", "impl",
+     "of", "match", "with", "fun", "when", "true", "false", "_"]
+
+let power<'a: Stdlib.Power>(base: a, exponent: a): a =
+    Stdlib.Power.power(base, exponent)
+
+
+let base64Encode(bytes: Blob): String =
+    Stdlib.Base64.encode(bytes)
+
+
 let base64Decode(s: String): Stdlib.Result.Result<Blob, String> =
     Darklang.Stdlib.Base64.__decode(s)
 
@@ -101,6 +114,26 @@ let bigIntRandom(start: BigInt, end_: BigInt): BigInt =
     Stdlib.Int.random(start, end_)
 
 
+let bigIntToString(value: BigInt): String =
+    Stdlib.Int.toString(value)
+
+
+let bigIntSqrt(value: BigInt): Float =
+    Stdlib.Int.sqrt(value)
+
+
+let bigIntAbsoluteValue(value: BigInt): BigInt =
+    Stdlib.Int.absoluteValue(value)
+
+
+let charToString(value: Char): String =
+    Stdlib.Char.toString(value)
+
+
+let charFromCodepoint(value: UInt32): Stdlib.Option.Option<Char> =
+    Stdlib.Char.fromCodepoint(value)
+
+
 let charToUppercase(char: Char): Char =
     Darklang.Stdlib.Char.__toUppercase(char)
 
@@ -149,8 +182,78 @@ let cryptoDigest(algorithm: Stdlib.Crypto.DigestAlgorithm, data: Blob): Blob =
     Darklang.Stdlib.Crypto.__digest(algorithm, data)
 
 
+let decimalToParts(value: Decimal): (BigInt * Int64) =
+    Stdlib.Decimal.toParts(value)
+
+
+let decimalFromParts(unscaled: BigInt, scale: Int64): Stdlib.Option.Option<Decimal> =
+    Stdlib.Decimal.fromParts(unscaled, scale)
+
+
+let dictSize<'k, 'v>(dict: Dict<k, v>): Int64 =
+    Stdlib.Dict.size(dict)
+
+
+let dictKeys<'k, 'v>(dict: Dict<k, v>): List<k> =
+    Stdlib.Dict.keys(dict)
+
+
+let dictValues<'k, 'v>(dict: Dict<k, v>): List<v> =
+    Stdlib.Dict.values(dict)
+
+
+let dictGet<'k, 'v>(dict: Dict<k, v>, key: k): Stdlib.Option.Option<v> =
+    Stdlib.Dict.get(dict, key)
+
+
+let dictMerge<'k, 'v>(left: Dict<k, v>, right: Dict<k, v>): Dict<k, v> =
+    Stdlib.Dict.merge(left, right)
+
+
+let dictRemove<'k, 'v>(dict: Dict<k, v>, key: k): Dict<k, v> =
+    Stdlib.Dict.remove(dict, key)
+
+
+let float32FromFloat64(value: Float): Float32 =
+    Stdlib.Float32.fromFloat64(value)
+
+
+let float32ToFloat64(value: Float32): Float =
+    Stdlib.Float32.toFloat64(value)
+
+
+let float32FromInt64(value: Int64): Float32 =
+    Stdlib.Float32.fromInt64(value)
+
+
+let float32ToString(value: Float32): String =
+    Stdlib.Float32.toString(value)
+
+
+let float32Parse(value: String): Stdlib.Option.Option<Float32> =
+    match Stdlib.Float32.parse(value) with
+    | Ok(parsed) -> Some(parsed)
+    | Error(_) -> None
+
+
+let float32ToBits(value: Float32): UInt32 =
+    Stdlib.Float32.toBits(value)
+
+
+let float32FromBits(bits: UInt32): Float32 =
+    Stdlib.Float32.fromBits(bits)
+
+
 let dictSet<'k, 'v>(dict: Dict<k, v>, key: k, value: v): Dict<k, v> =
     Darklang.Stdlib.Dict.__setOverwriting(dict, __dict_check_key(key), value)
+
+
+let dictContainsKey<'k, 'v>(dict: Dict<k, v>, key: k): Bool =
+    Stdlib.Dict.member(dict, key)
+
+
+let float64Sqrt(value: Float): Float =
+    Stdlib.Float64.sqrt(value)
 
 
 let float64Ceiling(value: Float): Int64 =
@@ -175,6 +278,64 @@ let float64Parse(input: String): Stdlib.Result.Result<Float, Stdlib.Float64.Pars
 
 let float64FromBits(bits: UInt64): Float =
     Darklang.Stdlib.Float64.__fromBits(bits)
+
+
+let float64ToString(value: Float): String =
+    Stdlib.Float64.toString(value)
+
+
+let float64ToBits(value: Float): UInt64 =
+    Stdlib.Float64.toBits(value)
+
+
+let int64FromInt8(value: Int8): Int64 =
+    Stdlib.Int64.fromInt8(value)
+
+
+let int64FromUInt8(value: UInt8): Int64 =
+    Stdlib.Int64.fromUInt8(value)
+
+
+let int64FromInt16(value: Int16): Int64 =
+    Stdlib.Int64.fromInt16(value)
+
+
+let int64FromUInt16(value: UInt16): Int64 =
+    Stdlib.Int64.fromUInt16(value)
+
+
+let int64FromInt32(value: Int32): Int64 =
+    Stdlib.Int64.fromInt32(value)
+
+
+let int64FromUInt32(value: UInt32): Int64 =
+    Stdlib.Int64.fromUInt32(value)
+
+
+let int64ToFloat64(value: Int64): Float =
+    Stdlib.Int64.toFloat64(value)
+
+
+let listLength<'a>(list: List<a>): Int64 =
+    Stdlib.List.length(list)
+
+
+let listMap<'a, 'b>(list: List<a>, fn: a -> b): List<b> =
+    Stdlib.List.map(list, fn)
+
+
+let listSetAt<'a>(list: List<a>, index: Int64, value: a): List<a> =
+    match Stdlib.List.setAt(list, index, value) with
+    | Ok(updated) -> updated
+    | Error(_) -> list
+
+
+let listConcat<'a>(left: List<a>, right: List<a>): List<a> =
+    Stdlib.List.concat(left, right)
+
+
+let listUniqueBy<'a, 'b>(list: List<a>, fn: a -> b): List<a> =
+    Stdlib.List.uniqueBy(list, fn)
 
 
 let listPrepend<'t>(list: List<t>, value: t): List<t> =
@@ -281,6 +442,32 @@ let toRepr<'a>(value: 'a): String =
     Darklang.Stdlib.__inspect(value)
 
 
+let stringCodepointLength(value: String): Int64 =
+    Stdlib.String.codepointLength(value)
+
+
+let stringCompare(left: String, right: String): Int64 =
+    Stdlib.String.compare(left, right)
+
+
+let stringFromList(values: List<Char>): String =
+    Stdlib.String.fromList(values)
+
+
+let stringLastIndexOf(value: String, search: String): Int64 =
+    match Stdlib.String.lastIndexOf(value, search) with
+    | Some(index) -> index
+    | None -> -1
+
+
+let stringRepeat(value: String, count: Int64): String =
+    Stdlib.String.repeat(value, count)
+
+
+let stringToCodepoints(value: String): List<UInt32> =
+    Stdlib.String.toCodepoints(value)
+
+
 let stringToList(value: String): List<Char> =
     Darklang.Stdlib.String.__toList(value)
 
@@ -331,6 +518,10 @@ let stringDropFirst(value: String, characterCount: Int64): String =
     Darklang.Stdlib.String.__dropFirst(value, characterCount)
 
 
+let stringTrim(value: String): String =
+    Stdlib.String.trim(value)
+
+
 let stringTrimStart(value: String): String =
     Darklang.Stdlib.String.__trimStart(value)
 
@@ -367,6 +558,10 @@ let uuidGenerateV7(): Uuid =
     Darklang.Stdlib.Uuid.__generateV7()
 
 
+let uuidToString(value: Uuid): String =
+    Stdlib.Uuid.toString(value)
+
+
 let uuidParse(value: String): Stdlib.Result.Result<Uuid, Stdlib.Uuid.ParseError> =
     Darklang.Stdlib.Uuid.__parse(value)
 
@@ -381,3 +576,35 @@ let dictToEntries<'k, 'v>(dict: Dict<k, v>): List<(k * v)> =
 
 let dictFromEntries<'k, 'v>(entries: List<(k * v)>): Dict<k, v> =
     Darklang.Stdlib.Dict.fromListOverwritingDuplicates(entries)
+
+
+let mathCos(value: Float): Float =
+    Stdlib.Math.cos(value)
+
+
+let mathSin(value: Float): Float =
+    Stdlib.Math.sin(value)
+
+
+let jsonSerialize<'a>(options: Stdlib.Json.Options.Options, value: a): String =
+    Stdlib.Json.serializeWith(options, value)
+
+
+let jsonParse<'a>(text: String): Stdlib.Result.Result<a, Stdlib.Json.ParseError.ParseError> =
+    Stdlib.Json.parse(text)
+
+
+let streamMap<'a, 'b>(stream: Stream<a>, fn: a -> b): Stream<b> =
+    Stdlib.Stream.map(stream, fn)
+
+
+let streamNext<'a>(stream: Stream<a>): Stdlib.Option.Option<(a * Stream<a>)> =
+    Stdlib.Stream.next(stream)
+
+
+let streamClose<'a>(stream: Stream<a>): Unit =
+    Stdlib.Stream.close(stream)
+
+
+let streamUnfold<'state, 'a>(initial: state, step: state -> Stdlib.Option.Option<(a * state)>, release: state -> Unit): Stream<a> =
+    Stdlib.Stream.unfoldWithRelease(initial, step, release)

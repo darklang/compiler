@@ -242,7 +242,7 @@ let withStructure (result : parseResult) =
    Parse for execution: syntax, structural, and file-purpose validation run
    once, and only a validated source file can be returned on success.
 *)
-let parseForUnchecked ~adaptStdlib mode source =
+let parseForUnchecked mode source =
   let scope =
     match mode with
     | Validation.Package -> ItemScope.Module
@@ -251,13 +251,6 @@ let parseForUnchecked ~adaptStdlib mode source =
   let result = parseSyntaxWithRootScope scope source in
   match (result.diagnostics, result.parsed) with
   | [], Some (WT.SourceFile file) -> (
-      (* A script in the interpreter's syntax calls the interpreter's stdlib.
-         Rendered package units already convert their own calls. *)
-      let file =
-        if adaptStdlib && mode <> Validation.Package then
-          WrittenStdlibAdaptation.sourceFile file
-        else file
-      in
       match Validation.validate mode file with
       | Ok value -> Ok value
       | Error issues ->
@@ -289,8 +282,8 @@ let parseLexed lexed =
   with Stack_overflow ->
     { parsed = None; diagnostics = [ stackExhaustionDiagnostic () ] }
 
-let parseFor ?(adaptStdlib = false) mode source =
-  try parseForUnchecked ~adaptStdlib mode source
+let parseFor mode source =
+  try parseForUnchecked mode source
   with Stack_overflow -> Error [ stackExhaustionDiagnostic () ]
 
 (*

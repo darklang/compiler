@@ -16,6 +16,9 @@ val materialize :
   WrittenSource.item list
   * (string list * string list * WrittenTypes.implDecl) list
 
+val hasImplementation :
+  WrittenTypeSupport.globals -> string list -> WrittenTypes.implDecl -> bool
+
 val validate :
   WrittenTypeSupport.globals ->
   (string list * string list * WrittenTypes.implDecl) list ->

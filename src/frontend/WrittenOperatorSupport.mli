@@ -1,4 +1,5 @@
 (* Source operator checking from WrittenOperatorSupport.mli, including structural equality. *)
+val builtinNames : string list
 val builtinInfix : string -> WrittenTypes.infix option
 
 val check :

@@ -79,11 +79,15 @@ generic fn compiled at, or is null. `reason` is the diagnostic's
 darkc --builtins [--json] [--cache-dir DIR]
 ```
 
-The `Builtin.<name>` fns a package item can call, sorted, one per line and
-without the `Builtin.` prefix: the compiler's own `Builtin` module, plus each
-builtin that compiles to an operator or to a stdlib fn. With `--json`, one
-JSON array of the names. It reads the selected standard-library declarations,
-including trait methods, and reuses the selection cache when given `--cache-dir`.
+Lists the public `Builtin.<name>` declarations in the selected standard library
+and the compiler's builtin intrinsics and operators. Names are sorted and omit
+the `Builtin.` prefix. With `--json`, the result is one JSON array. Use
+`--cache-dir` to reuse the library selection cache.
+
+Hosted calls use these same declarations. For example, `Builtin.bytesLength`
+returns `Int64` both when called directly and when passed as a function value.
+The compiler's `Stdlib.Blob.length` has its own `Int` result, while the
+interpreter's `Stdlib.Bytes.length` returns `Int64`.
 
 ## Diagnostics
 

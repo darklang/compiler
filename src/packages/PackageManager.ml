@@ -26,7 +26,6 @@ type locatedEntity = {
 
 type fetchResult = Found of string | Missing
 
-open StdlibConversions
 
 let ( let* ) = Result.bind
 let ( let+ ) result f = Result.map f result
@@ -398,16 +397,10 @@ let rec renderType element =
       if String.starts_with ~prefix:"'" name then name else "'" ^ name
   | ( ( "TUnit" | "TBool" | "TInt8" | "TUInt8" | "TInt16" | "TUInt16" | "TInt32"
       | "TUInt32" | "TInt64" | "TUInt64" | "TInt128" | "TUInt128" | "TInt"
-      | "TChar" | "TString" | "TDateTime" | "TUuid" | "TBlob" ),
+      | "TChar" | "TString" | "TDateTime" | "TUuid" | "TBlob"
+      | "TBigInt" | "TBytes" | "TFloat64" | "TFloat32" | "TDecimal" ),
       [] ) ->
       Ok (String.sub name 1 (String.length name - 1))
-  (* The interpreter renamed Int to BigInt and Blob to Bytes after the pinned
-     revision; the compiler's written syntax keeps the pinned spellings. *)
-  | "TBigInt", [] -> Ok "Int"
-  | "TBytes", [] -> Ok "Blob"
-  | "TFloat64", [] -> Ok "Float"
-  | "TFloat32", [] -> Ok "Float32"
-  | "TDecimal", [] -> Ok "Decimal"
   | "TStream", _ -> unary "Stream"
   | "TList", _ -> unary "List"
   | "TDB", _ -> unary "DB"
@@ -571,183 +564,6 @@ let infixText element =
       | _ -> unsupportedFeature ("the infix operator " ^ name))
   | _ -> unsupportedFeature ("the infix " ^ name)
 
-(* Builtins whose pinned counterpart is a library fn of the same arity and
-   meaning. Both hex encoders write uppercase (.NET's ToHexString and the
-   compiler's "0123456789ABCDEF"), and both decoders report .NET's resource
-   keys. *)
-let renamedBuiltins =
-  [
-    ("dictContainsKey", "Stdlib.Dict.member");
-    ("dictFromEntries", "Stdlib.Dict.fromList");
-    ("dictToEntries", "Stdlib.Dict.toList");
-    ("bytesConcat", "Stdlib.Blob.concat");
-    ("base16Encode", "Stdlib.Blob.toHex");
-    ("base16Decode", "Stdlib.Blob.fromHex");
-    ("cryptoDigest", "Stdlib.Crypto.digest");
-    ("toRepr", "Stdlib.inspect");
-  ]
-  @ List.map
-      (fun fn -> ("bigInt" ^ String.capitalize_ascii fn, "Stdlib.Int." ^ fn))
-      [
-        "fromInt8"; "fromUInt8"; "fromInt16"; "fromUInt16"; "fromInt32";
-        "fromUInt32"; "fromInt64"; "fromUInt64"; "fromInt128"; "fromUInt128";
-        "toInt8"; "toUInt8"; "toInt16"; "toUInt16"; "toInt32"; "toUInt32";
-        "toInt64"; "toUInt64"; "toInt128"; "toUInt128"; "toFloat64";
-        "fromFloat64"; "sqrt"; "absoluteValue";
-      ]
-
-(* Otherwise `Builtin.<module><Fn>` is the module's `fn`, as the
-   interpreter's own wrappers spell it (`Builtin.stringTrim` is
-   `Stdlib.String.trim`); a module the compiler lacks is reported by name. *)
-let builtinModules =
-  [
-    ("string", "String"); ("char", "Char"); ("list", "List"); ("dict", "Dict");
-    ("bool", "Bool"); ("uuid", "Uuid"); ("dateTime", "DateTime");
-    ("codepoint", "Codepoint");
-    ("bytes", "Blob"); ("float32", "Float32"); ("decimal", "Decimal");
-    ("int8", "Int8"); ("uint8", "UInt8"); ("int16", "Int16");
-    ("uint16", "UInt16"); ("int32", "Int32"); ("uint32", "UInt32");
-    ("int64", "Int64"); ("uint64", "UInt64"); ("int128", "Int128");
-    ("uint128", "UInt128"); ("float64", "Float64"); ("bigInt", "Int");
-  ]
-
-(* The polymorphic operator builtins (`Builtin.add`), which the trait impls
-   over a type call for its own operator. `**` has no 128-bit lowering here,
-   so `power` calls the compiler's Power implementations, which cover every
-   integer width. *)
-let polymorphicBinary =
-  [
-    ("add", "+"); ("subtract", "-"); ("multiply", "*"); ("divide", "/");
-    ("modulo", "%"); ("equals", "=="); ("notEquals", "!=");
-    ("lessThan", "<");
-    ("lessThanOrEqualTo", "<="); ("greaterThan", ">");
-    ("greaterThanOrEqualTo", ">="); ("bitwiseAnd", "&"); ("bitwiseOr", "|");
-    ("bitwiseXor", "^"); ("shiftLeft", "<<"); ("shiftRight", ">>");
-  ]
-
-let polymorphicUnary = [ ("negate", "-"); ("bitwiseNot", "~") ]
-
-(* How a hosted call to `Builtin.<name>` is compiled: as an operator, or as a
-   call to the library fn of the same meaning. *)
-let builtinOperator name =
-  let byModule fn =
-    List.find_map
-      (fun (prefix, moduleName) ->
-        let length = String.length prefix in
-        if
-          String.starts_with ~prefix fn
-          && String.length fn > length
-          && Char.uppercase_ascii fn.[length] = fn.[length]
-        then
-          Some
-            (`Call
-               ("Stdlib." ^ moduleName ^ "."
-               ^ String.uncapitalize_ascii
-                   (String.sub fn length (String.length fn - length))))
-        else None)
-      builtinModules
-  in
-  match String.split_on_char '.' name with
-  | [ "Builtin"; fn ] when List.mem_assoc fn polymorphicBinary ->
-      Some (`Binary (List.assoc fn polymorphicBinary))
-  | [ "Builtin"; fn ] when List.mem_assoc fn polymorphicUnary ->
-      Some (`Unary (List.assoc fn polymorphicUnary))
-  | [ "Builtin"; "power" ] -> Some (`Call "Stdlib.Power.power")
-  | [ "Builtin"; fn ] when List.mem_assoc fn renamedBuiltins ->
-      Some (`Call (List.assoc fn renamedBuiltins))
-  | [ "Builtin"; fn ] -> byModule fn
-  | _ -> None
-
-(* The interpreter's reserved words, as its lexer lists them, which it serves
-   as `Builtin.parserKeywords`. *)
-let parserKeywords =
-  [
-    "let"; "val"; "in"; "if"; "elif"; "then"; "else"; "type"; "trait"; "impl";
-    "of"; "match"; "with"; "fun"; "when"; "true"; "false"; "_";
-  ]
-
-let hostedBuiltins definedNames =
-  let definedNames =
-    List.map
-      (fun name ->
-        if String.starts_with ~prefix:"Darklang." name then
-          String.sub name 9 (String.length name - 9)
-        else name)
-      definedNames
-  in
-  let defined = StringOrder.Set.of_list definedNames in
-  (* `__` names are the compiler's own helpers, not builtins *)
-  let own =
-    List.filter_map
-      (fun name ->
-        match String.split_on_char '.' name with
-        | [ "Builtin"; fn ] when not (String.starts_with ~prefix:"__" fn) ->
-            Some fn
-        | _ -> None)
-      definedNames
-  in
-  let fromModules =
-    List.concat_map
-      (fun name ->
-        match String.split_on_char '.' name with
-        | [ "Stdlib"; moduleName; fn ]
-          when fn <> "" && fn.[0] >= 'a' && fn.[0] <= 'z' ->
-            List.filter_map
-              (fun (prefix, owner) ->
-                if owner = moduleName then
-                  Some (prefix ^ String.capitalize_ascii fn)
-                else None)
-              builtinModules
-        | _ -> [])
-      definedNames
-  in
-  let mapped =
-    List.map fst polymorphicBinary
-    @ List.map fst polymorphicUnary
-    @ List.map fst renamedBuiltins
-    @ [ "power"; "parserKeywords" ]
-  in
-  let compiles fn =
-    StringOrder.Set.mem ("Builtin." ^ fn) defined
-    || fn = "parserKeywords"
-    ||
-    match builtinOperator ("Builtin." ^ fn) with
-    | Some (`Binary _ | `Unary _) -> true
-    | Some (`Call target) -> StringOrder.Set.mem target defined
-    | None -> false
-  in
-  List.sort_uniq compare (List.filter compiles (own @ fromModules @ mapped))
-
-let rec convert conversion expression =
-  match conversion with
-  | Widen typ -> "(Stdlib.Int.from" ^ typ ^ " (" ^ expression ^ "))"
-  | Narrow typ ->
-      "(match Stdlib.Int.to" ^ typ ^ " (" ^ expression
-      ^ ") with | Some n' -> n' | None -> Builtin.crash \"Int is out of range for "
-      ^ typ ^ "\")"
-  | OptionOf inner ->
-      "(Stdlib.Option.map (" ^ expression ^ ") (fun v' -> "
-      ^ convert inner "v'" ^ "))"
-  | ResultOf inner ->
-      "(Stdlib.Result.map (" ^ expression ^ ") (fun v' -> "
-      ^ convert inner "v'" ^ "))"
-  | ErrorOf inner ->
-      "(Stdlib.Result.mapError (" ^ expression ^ ") (fun v' -> "
-      ^ convert inner "v'" ^ "))"
-  | Both (first, second) -> convert second (convert first expression)
-  | ListOf inner ->
-      "(Stdlib.List.map (" ^ expression ^ ") (fun v' -> "
-      ^ convert inner "v'" ^ "))"
-  | TupleOf parts ->
-      let names = List.mapi (fun index _ -> "t" ^ string_of_int index ^ "'") parts in
-      "(let (" ^ String.concat ", " names ^ ") = " ^ expression ^ " in ("
-      ^ String.concat ", "
-          (List.map2
-             (fun name part ->
-               match part with Some inner -> convert inner name | None -> name)
-             names parts)
-      ^ "))"
-
 (* The field counts renderExpr reads for each expression case, so a case whose
    shape changed upstream is reported as that, not as an unknown expression. *)
 let expressionFieldCounts =
@@ -776,52 +592,14 @@ let unreadExpression name fields =
 let rec renderExpr parameters selfName element =
   let recurse = renderExpr parameters selfName in
   let renderMany = ResultList.mapResults recurse in
-  let rec application ?(offset = 0) name typeArgs args =
-    let* args = renderMany (arrayItems args) in
-    renderedApplication ~offset name typeArgs args
-  and renderedApplication ?(offset = 0) name typeArgs args =
+  let typedName name typeArgs =
     let+ types = ResultList.mapResults renderType (arrayItems typeArgs) in
-    let conversions = argumentConversions name in
-    let args =
-      List.mapi
-        (fun index arg ->
-          match List.assoc_opt (index + offset) conversions with
-          | Some conversion -> convert conversion arg
-          | None -> arg)
-        args
-    in
-    let applied =
-      if types = [] then name else name ^ "<" ^ String.concat ", " types ^ ">"
-    in
-    applied ^ " (" ^ String.concat ") (" args ^ ")"
+    if types = [] then name else name ^ "<" ^ String.concat ", " types ^ ">"
   in
-  let uncalled name =
-    (* An uncalled builtin, as `val empty = Builtin.bytesEmpty` holds one,
-       names the same library item a call to it would. *)
-    let* name = resolvedName name in
-    match (name, builtinOperator name) with
-    | "Builtin.parserKeywords", _ ->
-        Ok
-          ("["
-          ^ String.concat ", " (List.map (fun word -> "\"" ^ word ^ "\"") parserKeywords)
-          ^ "]")
-    | _, Some (`Call fn) -> Ok fn
-    (* One whose arguments convert, passed as a value
-       (`__sleepWith(Builtin.syscallNanosleep, ...)`), is wrapped in a
-       lambda that converts them as a call would. *)
-    | _ when argumentConversions name <> [] ->
-        let arity =
-          1 + List.fold_left (fun top (index, _) -> max top index) 0 (argumentConversions name)
-        in
-        let names = List.init arity (fun index -> "a" ^ string_of_int index ^ "'") in
-        let+ call = renderedApplication name (`List []) names in
-        let call =
-          match resultConversion name with
-          | Some conversion -> convert conversion call
-          | None -> call
-        in
-        "(fun " ^ String.concat " " names ^ " -> " ^ call ^ ")"
-    | _ -> Ok name
+  let application name typeArgs args =
+    let* name = typedName name typeArgs in
+    let+ args = renderMany (arrayItems args) in
+    name ^ " (" ^ String.concat ") (" args ^ ")"
   in
   let* name, fields = enumCase element in
   match (name, fields) with
@@ -881,17 +659,11 @@ let rec renderExpr parameters selfName element =
           else Error ("Invalid package argument index " ^ string_of_int index)
       | None -> Error "Invalid package argument index")
   | "ESelf", [ _ ] -> Ok selfName
-  | "EFnName", [ _; name ] | "EFnName", [ _; name; _ ] | "EValue", [ _; name ]
-    ->
-      uncalled name
-  (* Since darklang/dark@b928144 an uncalled fn may carry type arguments,
-     `Stdlib.List.map<Int64, Int64>`: the fn as a specialised value. *)
-  | "EFnName", [ _; name; _; typeArgs ] when arrayItems typeArgs = [] ->
-      uncalled name
+  | "EFnName", [ _; name ] | "EFnName", [ _; name; _ ] | "EValue", [ _; name ] ->
+      resolvedName name
   | "EFnName", [ _; name; _; typeArgs ] ->
       let* name = resolvedName name in
-      let+ types = ResultList.mapResults renderType (arrayItems typeArgs) in
-      if types = [] then name else name ^ "<" ^ String.concat ", " types ^ ">"
+      typedName name typeArgs
   | "EList", [ _; values ] ->
       let+ values = renderMany (arrayItems values) in
       "[" ^ String.concat ", " values ^ "]"
@@ -941,32 +713,15 @@ let rec renderExpr parameters selfName element =
       let* left = recurse left in
       let+ right = recurse right in
       "(" ^ left ^ " " ^ op ^ " " ^ right ^ ")"
-  | "EApply", [ _; fn; typeArgs; args ] -> (
+  | "EApply", [ _; fn; typeArgs; args ] ->
       let* name, fields = enumCase fn in
-      match (name, fields) with
-      | "EFnName", [ _; name ] | "EFnName", [ _; name; _ ] | "EFnName", [ _; name; _; _ ] -> (
-          let* name = resolvedName name in
-          match (builtinOperator name, arrayItems args) with
-          | Some (`Binary op), [ left; right ] ->
-              let* left = recurse left in
-              let+ right = recurse right in
-              "(" ^ left ^ " " ^ op ^ " " ^ right ^ ")"
-          | Some (`Unary op), [ value ] ->
-              let+ value = recurse value in
-              "(" ^ op ^ "(" ^ value ^ "))"
-          | Some (`Call fn), _ -> (
-              match resultConversion fn with
-              | Some conversion ->
-                  Result.map (convert conversion) (application fn typeArgs args)
-              | None -> application fn typeArgs args)
-          | _ -> (
-              match resultConversion name with
-              | Some conversion ->
-                  Result.map (convert conversion) (application name typeArgs args)
-              | None -> application name typeArgs args))
-      | _ ->
-          let* fn = recurse fn in
-          application ("(" ^ fn ^ ")") typeArgs args)
+      let* callee =
+        match (name, fields) with
+        | "EFnName", ([ _; name ] | [ _; name; _ ] | [ _; name; _; _ ]) ->
+            resolvedName name
+        | _ -> Result.map (fun fn -> "(" ^ fn ^ ")") (recurse fn)
+      in
+      application callee typeArgs args
   | "ELambda", [ _; patterns; body ] ->
       let* patterns =
         ResultList.mapResults renderLetPattern (arrayItems patterns)
@@ -1063,13 +818,8 @@ let rec renderExpr parameters selfName element =
         | "EPipeFnCall", [ _; name; typeArgs; args ]
         | "EPipeFnCall", [ _; name; typeArgs; args; _ ] ->
             let* name = resolvedName name in
-            if arrayItems args <> [] then application ~offset:1 name typeArgs args
-            else
-              let+ types =
-                ResultList.mapResults renderType (arrayItems typeArgs)
-              in
-              name
-              ^ if types = [] then "" else "<" ^ String.concat ", " types ^ ">"
+            if arrayItems args = [] then typedName name typeArgs
+            else application name typeArgs args
         | "EPipeEnum", [ _; name; caseName; values ] ->
             let* name = resolvedName name in
             let* leaf = stringValue caseName in
@@ -1079,40 +829,12 @@ let rec renderExpr parameters selfName element =
             if values = [] then "" else " (" ^ String.concat ") (" values ^ ")"
         | _ -> unsupportedFeature ("the pipe part " ^ name)
       in
-      (* A call whose types differ between the two stdlibs takes the piped
-         value as argument 0, bound to `piped'`, and converts both ways. *)
-      let stage piped element =
-        let converted =
-          match enumCase element with
-          | Ok
-              ( ("EPipeFnCall" as _kind),
-                ( [ _; name; typeArgs; args ] | [ _; name; typeArgs; args; _ ] ) )
-            -> (
-              match resolvedName name with
-              | Ok name
-                when argumentConversions name <> []
-                     || Option.is_some (resultConversion name) ->
-                  Some (name, typeArgs, args)
-              | _ -> None)
-          | _ -> None
-        in
-        match converted with
-        | Some (name, typeArgs, args) ->
-            let* args = renderMany (arrayItems args) in
-            let+ call = renderedApplication name typeArgs ("piped'" :: args) in
-            let call =
-              match resultConversion name with
-              | Some conversion -> convert conversion call
-              | None -> call
-            in
-            "(let piped' = " ^ piped ^ " in " ^ call ^ ")"
-        | None ->
-            let+ part = part element in
-            "(" ^ piped ^ " |> " ^ part ^ ")"
-      in
       let* initial = recurse initial in
       List.fold_left
-        (fun piped element -> Result.bind piped (fun piped -> stage piped element))
+        (fun piped element ->
+          let* piped = piped in
+          let+ part = part element in
+          "(" ^ piped ^ " |> " ^ part ^ ")")
         (Ok initial) (arrayItems parts)
   | _ -> unreadExpression name fields
 
@@ -1605,7 +1327,7 @@ let packageModule location =
   let parts = String.split_on_char '.' location in
   String.concat "." (List.take (max 1 (List.length parts - 1)) parts)
 
-let resolveNames config resolutionEnv knownTraits names =
+let resolveNames config resolutionEnv knownTraits base names =
   (* NameResolution reads `Stdlib.X` as `Darklang.Stdlib.X`, as the
      interpreter does; look the owner-qualified name up too, so a Stdlib item
      the compiler does not embed is fetched under its package location. *)
@@ -1928,12 +1650,8 @@ let resolveNames config resolutionEnv knownTraits names =
         reach StringOrder.Set.empty
           (List.map (fun entity -> entity.hash) rootEntities)
       in
-      (* A discovered implementation of a trait the compiler already has, for
-         a type it already has, duplicates the compiler's own: the
-         interpreter's `Int64.Display` beside the embedded one makes every
-         Display call on Int64 ambiguous. Those are left out. *)
-      (* Checking `Decimal.Add.add` makes the impl around it a root too; it
-         still duplicates the compiler's, and its methods compile as fns. *)
+      (* A discovered implementation can repeat an embedded one. Its methods
+         can still be imported individually as ordinary functions. *)
       let referenced =
         reach StringOrder.Set.empty
           (List.filter_map
@@ -1942,30 +1660,19 @@ let resolveNames config resolutionEnv knownTraits names =
              rootEntities)
       in
       let duplicatesEmbedded entity =
-        (* A trait the compiler declares under the same name (the
-           interpreter's own Darklang.Stdlib.BitwiseXor, listed beside a
-           Darklang.Stdlib fn) is the compiler's: a second declaration
-           would clash, and calls name it either way. *)
         (entity.kind = PackageTrait && isKnownName entity.location)
         || entity.kind = PackageImpl
         && (not (StringOrder.Set.mem entity.hash referenced))
-        &&
-        match tryField "entity" (parse entity.json) with
-        | None -> false
-        | Some value -> (
-            match (tryField "trait_" value, tryField "self" value) with
-            | Some trait_, Some self -> (
-                match (resolvedName trait_, renderType self) with
-                | Ok trait_, Ok self ->
-                    let base =
-                      match String.index_opt self '<' with
-                      | Some index -> String.sub self 0 index
-                      | None -> self
-                    in
-                    isKnownName trait_
-                    && (not (String.contains base '.') || isKnownName base)
-                | _ -> false)
-            | _ -> false)
+        && (match base with
+            | None -> false
+            | Some environment ->
+                let implementation =
+                  let* source = renderEntity entity in
+                  WrittenParsing.parse Validation.Script source.source
+                in
+                match implementation with
+                | Error _ -> false
+                | Ok parsed -> WrittenChecking.hasImplementation environment parsed)
       in
       let entities =
         List.filter (fun entity -> not (duplicatesEmbedded entity)) entities
@@ -2070,9 +1777,9 @@ let resolveNames config resolutionEnv knownTraits names =
       in
       Ok (List.filter_map Fun.id rendered @ aliasSources))
 
-let resolveWritten ?(knownTraits = []) config resolutionEnv units =
+let resolveWritten ~knownTraits ~base config resolutionEnv units =
   let* names = WrittenSource.qualifiedNames units in
-  resolveNames config resolutionEnv knownTraits names
+  resolveNames config resolutionEnv knownTraits base names
 
 let withClient f =
   let client = PackageIO.create () in

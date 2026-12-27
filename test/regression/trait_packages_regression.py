@@ -53,6 +53,28 @@ def main():
         parameters=[dict(name="value", typ=variable)], returnType={"TString": []},
         body={"EApply": [1, {"EFnName": [2, dict(originalName=["Darklang", "Stdlib", "Display", "display"],
             resolved={"Error": ["unresolved"]}), []]}, [], [{"EArg": [3, 0]}]]}))
+    # The trait and Bool are embedded, but their pairing is new.
+    bool_type = {"TBool": []}
+    negate = reference("Darklang.Stdlib.Negate", "stdlib-negate-hash")
+    negate_method = reference("Hosted.negateBool", "negate-bool-hash")
+    entities[("impl", "negate-bool-impl-hash")] = ("Hosted.Bool.Negate", dict(
+        trait_=negate, traitTypeArgs=[], self=bool_type, typeParams=[], bounds=[],
+        methods=[["negate", negate_method]]))
+    entities[("function", "negate-bool-hash")] = ("Hosted.negateBool", dict(
+        typeParams=[], bounds=[], parameters=[dict(name="value", typ=bool_type)],
+        returnType=bool_type, body={"EBool": [1, True]}))
+    entities[("function", "negate-via-trait-hash")] = ("Hosted.negateViaTrait", dict(
+        typeParams=[], bounds=[], parameters=[dict(name="value", typ=bool_type)],
+        returnType=bool_type, body={"EApply": [1, {"EFnName": [2, dict(
+            originalName=["Darklang", "Stdlib", "Negate", "negate"],
+            resolved={"Error": ["unresolved"]}), []]}, [], [{"EArg": [3, 0]}]]}))
+    int_type = {"TInt64": []}
+    entities[("impl", "embedded-negate-impl-hash")] = ("Hosted.Signed.Negate", dict(
+        trait_=negate, traitTypeArgs=[], self=int_type, typeParams=[], bounds=[],
+        methods=[["negate", reference("Hosted.duplicateNegate", "embedded-negate-method-hash")]]))
+    entities[("function", "embedded-negate-method-hash")] = ("Hosted.duplicateNegate", dict(
+        typeParams=[], bounds=[], parameters=[dict(name="value", typ=int_type)],
+        returnType=int_type, body={"EInt64": [1, 0]}))
     # Ceilings affect content identity even though trait ceiling checking is deferred.
     ceiling_signature = dict(signature, permissionCeiling=[])
     entities[("trait", "ceiling-trait-hash")] = ("Hosted.CeilingText", dict(
@@ -126,6 +148,12 @@ def main():
             assert output == "hosted|hosted|42\n", output
             assert "/Hosted" in requests and "/Hosted.Int64" in requests, requests
             assert not any("stdlib-trait-hash" in request for request in requests), requests
+            source.write_text("(Hosted.negateViaTrait false, Stdlib.Negate.negate 2L)\n")
+            result = subprocess.run([compiler, *cache, "-q", "--emit-result", "--package-server",
+                f"http://127.0.0.1:{server.server_port}", str(source), "-o", str(program)],
+                env=env, capture_output=True, text=True, timeout=120)
+            assert result.returncode == 0, result.stdout + result.stderr + repr(requests)
+            assert subprocess.check_output([str(program)], text=True, timeout=10) == "(true, -2)\n"
             source.write_text('Hosted.CeilingText.toText 42L\n')
             ceiling = subprocess.run([compiler, *cache, "-q", "--emit-result", "--package-server",
                 f"http://127.0.0.1:{server.server_port}", str(source), "-o", str(program)],

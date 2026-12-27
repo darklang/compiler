@@ -24,6 +24,12 @@ type expressionChecker =
 let includeAllocatedFunctions allocated (Environment (globals, symbols)) =
   Environment (globals, C.includeAllocatedFunctionNames allocated symbols)
 
+let[@warning "-4"] hasImplementation (Environment (globals, _)) source =
+  match WS.items source with
+  | Ok [ WS.Impl (path, declaration) ] ->
+      WrittenTraitSupport.hasImplementation globals path declaration
+  | _ -> false
+
 (* The standard library is checked as compiler source; this records which of
    its `__` names came from dark's own sources rather than darkc's. *)
 let declareDarkInternals names (Environment (globals, symbols)) =

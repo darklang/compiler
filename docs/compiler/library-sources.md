@@ -323,4 +323,4 @@ read or construct their two fixed-width limbs.
 | `packages/darklang/stdlib/json/__parseError.dark` | `Darklang.Stdlib.Json.ParseError` | Path helpers for compiler-generated decoders. The interpreter supplies the error types and formatters in `packages/darklang/stdlib/json.dark`. |
 | `packages/darklang/stdlib/json.dark` | `Darklang.Stdlib.Json`  | `packages/darklang/stdlib/json.dark` |
 | `packages/darklang/stdlib/test.dark` | `Darklang.Stdlib.Test` | Native runtime-error and equality assertions with statically generated value diagnostics; original Result, pass, fail, expect and all come from the imported source |
-| `packages/darklang/stdlib/__builtin/__stdlib.dark` | `Builtin` | Builtins behind upstream Stdlib wrappers, bound to the private `__` implementations in the Stdlib files |
+| `packages/darklang/stdlib/__builtin/__stdlib.dark` | `Builtin` | Explicit interpreter builtin signatures over the compiler's library. Hosted and embedded sources resolve these names normally. Where signatures differ, the declaration chooses the result shape (for example `listSetAt` returns a list and `float32Parse` returns an option). |

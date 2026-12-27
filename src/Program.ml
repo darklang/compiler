@@ -1377,9 +1377,9 @@ let versionLines () =
 
 let printVersion () = List.iter print_endline (versionLines ())
 
-(* Builtin discovery uses the selected library's callable names, compiler
-   intrinsics, checker-handled builtins and supported upstream builtin calls. *)
-let builtinSources ?decisions () =
+(* Builtin discovery uses the same declarations, intrinsics and checker-handled
+   builtins as source compilation. *)
+let builtinNames ?decisions () =
   let* definedNames = StdlibCompilation.selectedNames ?decisions () in
   let intrinsics =
     List.concat_map
@@ -1389,12 +1389,19 @@ let builtinSources ?decisions () =
           module_.AST.functions)
       DarkStdlib.allModules
   in
-  let* upstream = StdlibCompilation.upstreamBuiltins ?decisions () in
+  let declared =
+    List.filter_map
+      (fun name ->
+        match String.split_on_char '.' name with
+        | [ "Builtin"; fn ] when not (String.starts_with ~prefix:"__" fn) ->
+            Some fn
+        | _ -> None)
+      (definedNames @ intrinsics)
+  in
   Ok
-    (definedNames @ intrinsics
-    @ List.map
-        (fun fn -> "Builtin." ^ fn)
-        (WrittenApplicationSupport.names @ upstream))
+    (List.sort_uniq String.compare
+       (declared @ WrittenApplicationSupport.names
+       @ WrittenOperatorSupport.builtinNames))
 
 (*
    Print usage information
@@ -1591,8 +1598,7 @@ let main argv =
     | Ok (SingleCommand options) when options.builtins -> (
         let listed =
           let* decisions = StdlibCache.selection ~directory:options.cacheDir in
-          builtinSources ~decisions ()
-          |> Result.map PackageManager.hostedBuiltins
+          builtinNames ~decisions ()
         in
         match listed with
         | Ok names ->

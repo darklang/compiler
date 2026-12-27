@@ -281,6 +281,13 @@ ENTITIES["record-key-hash"] = fn("Hosted.recordKey", [("x", INT64)], INT64,
 # Builtin.bytesLength answers an Int64; the compiler's Blob.length an Int.
 ENTITIES["bytes-length-hash"] = fn("Hosted.bytesLen", [("b", {"TBytes": []})], INT64,
     builtin("bytesLength", ARG0))
+# Both uses of the same builtin retain its declared signature.
+BYTES_LENGTH = builtin("bytesLength", ARG0)["EApply"][1]
+ENTITIES["bytes-length-value-hash"] = fn("Hosted.bytesLenThroughValue", [("b", {"TBytes": []})],
+    INT64, {"ELet": [1, {"LPVariable": [2, "length"]}, BYTES_LENGTH,
+                    {"EApply": [3, {"EVariable": [4, "length"]}, [], [ARG0]]}]})
+ENTITIES["bytes-length-pipe-hash"] = fn("Hosted.bytesLenThroughPipe", [("b", {"TBytes": []})],
+    INT64, {"EPipe": [1, ARG0, [{"EPipeFnCall": [2, BYTES_LENGTH["EFnName"][1], [], [], []]}]]})
 # An uncalled builtin, as in `val empty = Builtin.bytesEmpty`, is the same
 # library item as a call: Builtin.bytesLength(Builtin.bytesEmpty).
 BYTES_EMPTY = {"EValue": [1, dict(originalName=["Builtin", "bytesEmpty"], resolved={"Ok": [dict(
@@ -455,6 +462,8 @@ def main():
             assert run("Hosted.slices 3L\n") == "cd"
             assert run("Hosted.conversions 100L\n") == 103
             assert run('Hosted.bytesLen (Stdlib.Blob.fromString "abc")\n') == 3
+            assert run('Hosted.bytesLenThroughValue (Stdlib.Blob.fromString "abc")\n') == 3
+            assert run('Hosted.bytesLenThroughPipe Stdlib.Blob.empty\n') == 0
             assert run("Hosted.emptyBytesLen 1L\n") == 0
             assert run("Hosted.keywords 1L\n") == ["let", "val", "in", "if", "elif", "then", "else",
                 "type", "trait", "impl", "of", "match", "with", "fun", "when", "true", "false", "_"]

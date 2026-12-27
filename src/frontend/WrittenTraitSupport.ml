@@ -169,6 +169,11 @@ let[@warning "-4"] implementationPath path (declaration : WT.implDecl) ordinal =
   in
   typePath @ [ "__trait_impl_" ^ string_of_int ordinal ]
 
+let implementationParameters (declaration : WT.implDecl) =
+  let explicit = List.map fst declaration.WT.typeParams in
+  List.fold_left collectWrittenTypeParams explicit
+    (declaration.WT.forType :: declaration.WT.trait_.WT.typeArgs)
+
 let materialize offset items =
   let rec loop ordinal reversed implementations = function
     | [] -> (List.rev reversed, List.rev implementations)
@@ -177,10 +182,7 @@ let materialize offset items =
            variables implicitly. Explicit parameters retain their order and
            bounds; methods share the resulting implementation parameters. *)
         let explicitParams = List.map fst declaration.WT.typeParams in
-        let allParams =
-          List.fold_left collectWrittenTypeParams explicitParams
-            (declaration.WT.forType :: declaration.WT.trait_.WT.typeArgs)
-        in
+        let allParams = implementationParameters declaration in
         let implicitParams =
           List.filter (fun name -> not (List.mem name explicitParams)) allParams
           |> List.map (fun name -> (name, declaration.WT.range))
@@ -238,6 +240,56 @@ let resolveBounds (globals : globals) path params bounds =
                   Error ("Trait '" ^ name ^ "' type argument count mismatch")
                 else Ok (name, args)))
     bounds
+
+(* Compare implementation signatures with type variables numbered in order of
+   first occurrence. An implementation for List<Int64> is distinct from one
+   for List<'a>, even if its trait and outer type are both embedded. *)
+let implementationSignature args bounds =
+  let substitution =
+    List.fold_left (fun vars typ -> Types.collectTypeVarsInType typ vars) [] args
+    |> List.mapi (fun index name -> (name, AST.TVar ("#" ^ string_of_int index)))
+    |> M.of_list
+  in
+  let normalize = List.map (Types.applyTypeArguments substitution) in
+  ( normalize args,
+    List.map (fun (trait_, args) -> (trait_, normalize args)) bounds
+    |> List.sort_uniq Stdlib.compare )
+
+let hasImplementation (globals : globals) path (declaration : WT.implDecl) =
+  let ( let* ) = Result.bind in
+  let spelling = WS.qualifiedType declaration.WT.trait_ in
+  match resolveTrait globals path spelling with
+  | None -> false
+  | Some (traitName, trait_) ->
+      let header =
+        let params = implementationParameters declaration in
+        let* args =
+          ResultList.traverse
+            (resolveWrittenType globals.internalAccess globals.types path
+               (S.of_list params))
+            (declaration.WT.forType :: declaration.WT.trait_.WT.typeArgs)
+        in
+        let* bounds =
+          resolveBounds globals path params declaration.WT.bounds
+        in
+        if List.length args <> List.length trait_.traitParams then
+          Error "Trait implementation type argument count mismatch"
+        else
+          let substitution = M.of_list (List.combine trait_.traitParams args) in
+          Ok
+            (args, bounds @ List.map (TraitResolution.substitute substitution)
+               trait_.requirements)
+      in
+      match header with
+      | Error _ -> false
+      | Ok (args, bounds) ->
+          let signature = implementationSignature args bounds in
+          List.exists
+            (fun implementation ->
+              implementation.traitName = traitName
+              && implementationSignature implementation.traitArgs implementation.bounds
+                 = signature)
+            globals.implementations
 
 let validate (globals : globals) implementations =
   foldNamed
