@@ -80,7 +80,7 @@ def main():
     entities[("function", "embedded-negate-method-hash")] = ("Hosted.duplicateNegate", dict(
         typeParams=[], bounds=[], parameters=[dict(name="value", typ=int_type)],
         returnType=int_type, body={"EInt64": [1, 0]}))
-    # The native BigInt power adapter occupies the package's canonical location.
+    # The pinned BigInt Power implementation occupies the canonical package location.
     big_int = {"TBigInt": []}
     power = reference("Darklang.Stdlib.Power", "stdlib-power-hash")
     entities[("impl", "embedded-power-impl-hash")] = ("Darklang.Stdlib.BigInt.Power", dict(

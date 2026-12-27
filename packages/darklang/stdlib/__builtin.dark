@@ -92,7 +92,7 @@ let runtimeEnvironmentGetAll(): Dict<String, String> =
     |> Stdlib.Env.__decodePacked
 
 // Compiled programs keep no traces: a field added to one goes nowhere, and no run is recorded.
-let tracingLog(field: String, value: 'a): Unit = ()
+let tracingLog<'a>(field: String, value: a): Unit = ()
 
 let tracesRecording(): Bool = false
 
