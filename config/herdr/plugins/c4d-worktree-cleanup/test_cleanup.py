@@ -1,5 +1,9 @@
-"""Exercise Herdr cleanup safeguards with disposable Git checkouts."""
+"""Exercise worktree cleanup and workspace recovery with disposable Git checkouts."""
 
+import json
+import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -41,7 +45,86 @@ class CleanupTests(unittest.TestCase):
         with patch.object(cleanup, 'active_panes', return_value=active), \
                 patch.object(cleanup, 'process_using', return_value=process):
             return cleanup.cleanup(self.repo, self.root / 'unused.sock', self.checkout,
-                                   cleanup.identity(self.checkout), apply, self.repo)
+                                   cleanup.identity(self.checkout), apply, self.repo).message
+
+    def close_workspace(self, *, label='Task'):
+        endpoint = self.root / 'herdr.sock'
+        endpoint.touch()
+        socket_id = '-'.join(map(str, cleanup.identity(endpoint)))
+        (self.root / f'{socket_id}-worktrees.json').write_text(json.dumps({
+            'w1': {str(self.checkout): {
+                'repo': str(self.repo), 'identity': cleanup.identity(self.checkout),
+            }},
+        }))
+        (self.root / 'config.toml').write_text('apply = true\n')
+        env = {
+            'HERDR_SOCKET_PATH': str(endpoint),
+            'HERDR_PLUGIN_STATE_DIR': str(self.root),
+            'HERDR_PLUGIN_CONFIG_DIR': str(self.root),
+            'HERDR_PLUGIN_EVENT_JSON': json.dumps({
+                'data': {'workspace': {'workspace_id': 'w1', 'label': label}},
+            }),
+        }
+        empty_session = {'workspaces': [], 'panes': []}
+        with patch.dict(os.environ, env), \
+                patch.object(sys, 'argv', ['cleanup.py', 'closed', '--repo', str(self.repo)]), \
+                patch.object(cleanup, 'snapshot', return_value=empty_session), \
+                patch.object(cleanup, 'active_panes', return_value=()), \
+                patch.object(cleanup, 'process_using', return_value=None), \
+                patch.object(cleanup, 'herdr', return_value={'result': {}}) as herdr:
+            cleanup.main()
+        return [call.args for call in herdr.call_args_list]
+
+    def assert_reopened(self, calls, reason):
+        self.assertIn(('workspace', 'create', '--cwd', str(self.checkout),
+                       '--label', 'Cleanup: Task', '--focus'), calls)
+        notifications = [args for args in calls if args[:2] == ('notification', 'show')]
+        self.assertEqual(len(notifications), 1)
+        self.assertIn(reason, notifications[0][notifications[0].index('--body') + 1])
+
+    def test_reopens_unmerged_worktree_after_reclaiming_build_output(self):
+        self.commit(self.checkout)
+        self.assert_reopened(self.close_workspace(), 'remote main')
+        self.assertTrue(self.checkout.is_dir())
+        self.assertFalse((self.checkout / '_build').exists())
+
+    def test_reopens_worktree_with_local_files(self):
+        pending = self.checkout / 'local change.txt'
+        pending.write_text('keep')
+        self.assert_reopened(self.close_workspace(), 'Local changes or files')
+        self.assertTrue(pending.is_file())
+
+    def test_reopens_after_worktree_removal_error(self):
+        real_git = cleanup.git
+
+        def git(path, *args, **kwargs):
+            if args[:2] == ('worktree', 'remove'):
+                raise subprocess.CalledProcessError(1, args, stderr='fatal: checkout is busy')
+            return real_git(path, *args, **kwargs)
+
+        with patch.object(cleanup, 'git', side_effect=git):
+            self.assert_reopened(self.close_workspace(), 'fatal: checkout is busy')
+        self.assertTrue(self.checkout.is_dir())
+
+    def test_reopens_after_git_timeout_with_stderr(self):
+        real_git = cleanup.git
+
+        def git(path, *args, **kwargs):
+            if args[0] == 'status':
+                raise subprocess.TimeoutExpired(args, 10, stderr=b'checkout status timed out')
+            return real_git(path, *args, **kwargs)
+
+        with patch.object(cleanup, 'git', side_effect=git):
+            self.assert_reopened(self.close_workspace(), 'checkout status timed out')
+
+    def test_second_close_dismisses_reopened_workspace(self):
+        self.commit(self.checkout)
+        self.assertEqual(self.close_workspace(label='Cleanup: Task'), [])
+        self.assertTrue(self.checkout.is_dir())
+
+    def test_successful_close_does_not_reopen_workspace(self):
+        self.assertEqual(self.close_workspace(), [])
+        self.assertFalse(self.checkout.exists())
 
     def test_discovery_uses_compiler_remotes_and_skips_primary_and_standalone(self):
         other = self.create_repo('standalone')
