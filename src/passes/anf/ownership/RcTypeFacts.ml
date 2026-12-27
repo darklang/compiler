@@ -338,7 +338,8 @@ let inferCExprType ctx expr =
       match (displayName, args) with
       | Some name, [ value; _ ]
         when starts "Darklang.Stdlib.List.getAt" name
-             || starts "Darklang.Stdlib.List.__getAt" name -> (
+             || starts "Darklang.Stdlib.List.__getAt" name
+             || starts "Builtin.listGetAt" name -> (
           match ret func with
           | Some typ -> Some typ
           | None -> fallbackList value)
