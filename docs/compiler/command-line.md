@@ -79,11 +79,20 @@ generic fn compiled at, or is null. `reason` is the diagnostic's
 darkc --builtins [--json] [--cache-dir DIR]
 ```
 
-The `Builtin.<name>` fns a package item can call, sorted, one per line and
-without the `Builtin.` prefix: the compiler's own `Builtin` module, plus each
-builtin that compiles to an operator or to a stdlib fn. With `--json`, one
-JSON array of the names. It reads the selected standard-library declarations,
-including trait methods, and reuses the selection cache when given `--cache-dir`.
+Use `--builtins` to look up builtin names recognized by the installed compiler.
+The command runs without a source file or package server. It prints
+sorted names to stdout, one per line, with the `Builtin.` prefix omitted.
+
+To look up `Builtin.stringLength`, match the bare name.
+
+```bash
+darkc --builtins | grep -Fx stringLength
+```
+
+Use `--json` to read the names as a single JSON array and `--cache-dir DIR` to
+reuse the standard-library selection cache. To check whether a package item
+compiles with its actual calls and dependencies, use
+[`--check`](#checking-whether-package-items-compile).
 
 ## Diagnostics
 

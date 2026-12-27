@@ -23,7 +23,7 @@ Stdlib.List.fold (Stdlib.List.range 1L ROUNDS) 0L (fun total _ -> total + shrink
 let size (i: Int64) : Int64 = 5000L + (i * 7919L) % 60000L
 Stdlib.List.fold (Stdlib.List.range 1L (ROUNDS * 100L)) 0L (fun total i ->
   let text = filler "xy" (size i) in
-  total + Stdlib.Blob.length (Stdlib.Blob.fromString (text + "z")))
+  total + Stdlib.Bytes.length (Stdlib.Blob.fromString (text + "z")))
 ''', lambda rounds: sum(2 * (5000 + (i * 7919) % 60000) + 1 for i in range(1, rounds * 100 + 1))),
     "dicts, lists and closures": ('''let filler (piece: String) (n: Int64) : String =
   Stdlib.String.join (Stdlib.List.map (Stdlib.List.range 1L n) (fun _ -> piece)) ""

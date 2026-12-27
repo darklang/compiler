@@ -197,15 +197,9 @@ files:
   Builtins.Pure/Libs/BigInt.fs:
     bigIntFromFloat64_v0: unassessed
     bigIntFromInt128_v0: unassessed
-    bigIntFromInt16_v0: unassessed
-    bigIntFromInt32_v0: unassessed
     bigIntFromInt64_v0: unassessed
-    bigIntFromInt8_v0: unassessed
     bigIntFromUInt128_v0: unassessed
-    bigIntFromUInt16_v0: unassessed
-    bigIntFromUInt32_v0: unassessed
     bigIntFromUInt64_v0: unassessed
-    bigIntFromUInt8_v0: unassessed
     bigIntParse_v0: unassessed
     bigIntToFloat64_v0: unassessed
     bigIntToInt128_v0: unassessed
@@ -234,10 +228,6 @@ files:
     bytesToList_v0: present
   Builtins.Pure/Libs/Char.fs:
     charFromCodepoint_v0: unassessed
-    charIsGreaterThanOrEqualTo_v0: unassessed
-    charIsGreaterThan_v0: unassessed
-    charIsLessThanOrEqualTo_v0: unassessed
-    charIsLessThan_v0: unassessed
     charToLowercase_v0: unassessed
     charToString_v0: unassessed
     charToUppercase_v0: unassessed
@@ -258,7 +248,6 @@ files:
     decimalFromParts_v0: unassessed
     decimalToParts_v0: unassessed
   Builtins.Pure/Libs/Dict.fs:
-    dictContainsKey_v0: unassessed
     dictFilter_v0: unassessed
     dictFromEntries_v0: unassessed
     dictGet_v0: unassessed
@@ -286,7 +275,6 @@ files:
     float64Sqrt_v0: unassessed
     float64ToBits_v0: unassessed
     float64ToString_v0: unassessed
-    float64Truncate_v0: unassessed
   Builtins.Pure/Libs/Int128.fs:
     int128ToFloat64_v0: unassessed
     int128ToString_v0: unassessed
@@ -307,8 +295,6 @@ files:
     jsonParse_v0: unassessed
     jsonSerialize_v0: unassessed
   Builtins.Pure/Libs/List.fs:
-    listAny_v0: unassessed
-    listAppend_v0: unassessed
     listConcat_v0: unassessed
     listContains_v0: unassessed
     listDrop_v0: unassessed
@@ -394,7 +380,6 @@ files:
     stringLength_v0: unassessed
     stringRepeat_v0: unassessed
     stringReplaceAll_v0: unassessed
-    stringReverse_v0: unassessed
     stringSlice_v0: unassessed
     stringSplit_v0: unassessed
     stringStartsWith_v0: unassessed
@@ -404,7 +389,6 @@ files:
     stringToUppercase_v0: unassessed
     stringTrimEnd_v0: unassessed
     stringTrimStart_v0: unassessed
-    stringTrim_v0: unassessed
   Builtins.Pure/Libs/UInt128.fs:
     uint128ToFloat64_v0: unassessed
     uint128ToString_v0: unassessed
@@ -429,11 +413,6 @@ files:
     uuidToString_v0: unassessed
   Builtins.Pure/Libs/X509.fs:
     x509PemCertificatePublicKey_v0: unassessed
-  Builtins.Random/Libs/Random.fs:
-    bigIntRandom_v0: unassessed
-  Builtins.Random/Libs/Uuid.fs:
-    uuidGenerateV7_v0: unassessed
-    uuidGenerate_v0: unassessed
 bindings:
   builtins:backend/src/Builtins/Builtins.Pure/Libs/Bool.fs#fn/boolNot/v0:
   - src/frontend/WrittenApplicationSupport.ml

@@ -35,28 +35,33 @@ let traitMethod = function
         method_
 
 (* `Builtin.add(a, b)` and the like are the operators under another name. *)
-let builtinInfix = function
-  | "add" -> Some (WT.InfixFnCall WT.ArithmeticPlus)
-  | "subtract" -> Some (WT.InfixFnCall WT.ArithmeticMinus)
-  | "multiply" -> Some (WT.InfixFnCall WT.ArithmeticMultiply)
-  | "divide" -> Some (WT.InfixFnCall WT.ArithmeticDivide)
-  | "modulo" -> Some (WT.InfixFnCall WT.ArithmeticModulo)
-  | "equals" -> Some (WT.InfixFnCall WT.ComparisonEquals)
-  | "notEquals" -> Some (WT.InfixFnCall WT.ComparisonNotEquals)
-  | "lessThan" -> Some (WT.InfixFnCall WT.ComparisonLessThan)
-  | "lessThanOrEqualTo" -> Some (WT.InfixFnCall WT.ComparisonLessThanOrEqual)
-  | "greaterThan" -> Some (WT.InfixFnCall WT.ComparisonGreaterThan)
-  | "greaterThanOrEqualTo" ->
-      Some (WT.InfixFnCall WT.ComparisonGreaterThanOrEqual)
-  | "bitwiseAnd" -> Some (WT.InfixFnCall WT.BitwiseAnd)
-  | "bitwiseOr" -> Some (WT.InfixFnCall WT.BitwiseOr)
-  | "bitwiseXor" -> Some (WT.InfixFnCall WT.BitwiseXor)
-  | "shiftLeft" -> Some (WT.InfixFnCall WT.ShiftLeft)
-  | "shiftRight" -> Some (WT.InfixFnCall WT.ShiftRight)
-  | _ -> None
+let builtinOperators =
+  [
+    ("add", WT.ArithmeticPlus);
+    ("subtract", WT.ArithmeticMinus);
+    ("multiply", WT.ArithmeticMultiply);
+    ("divide", WT.ArithmeticDivide);
+    ("modulo", WT.ArithmeticModulo);
+    ("equals", WT.ComparisonEquals);
+    ("notEquals", WT.ComparisonNotEquals);
+    ("lessThan", WT.ComparisonLessThan);
+    ("lessThanOrEqualTo", WT.ComparisonLessThanOrEqual);
+    ("greaterThan", WT.ComparisonGreaterThan);
+    ("greaterThanOrEqualTo", WT.ComparisonGreaterThanOrEqual);
+    ("bitwiseAnd", WT.BitwiseAnd);
+    ("bitwiseOr", WT.BitwiseOr);
+    ("bitwiseXor", WT.BitwiseXor);
+    ("shiftLeft", WT.ShiftLeft);
+    ("shiftRight", WT.ShiftRight);
+  ]
 
-let[@warning "-4"] checkOperator checkExpression checkedLiteral globals locals
-    symbols expected infix left right =
+let builtinNames = List.map fst builtinOperators
+
+let builtinInfix name =
+  List.assoc_opt name builtinOperators |> Option.map (fun op -> WT.InfixFnCall op)
+
+let[@warning "-4"] checkOperator ~primitivePower checkExpression checkedLiteral
+    globals locals symbols expected infix left right =
   let check = checkExpression globals locals in
   let bare = function
     | WT.EInt64 (_, _, suffix) -> isBare suffix
@@ -170,7 +175,10 @@ let[@warning "-4"] checkOperator checkExpression checkedLiteral globals locals
                 | WT.ArithmeticMultiply -> (AST.Mul, numeric, leftType)
                 | WT.ArithmeticDivide -> (AST.Div, numeric, leftType)
                 | WT.ArithmeticModulo -> (AST.Mod, numeric, leftType)
-                | WT.ArithmeticPower -> (AST.Pow, numeric, leftType)
+                | WT.ArithmeticPower ->
+                    ( AST.Pow,
+                      numeric || (primitivePower && leftType = float32),
+                      leftType )
                 | WT.BitwiseAnd -> (AST.BitAnd, integer || unresolved, leftType)
                 | WT.BitwiseOr -> (AST.BitOr, integer || unresolved, leftType)
                 | WT.BitwiseXor -> (AST.BitXor, integer || unresolved, leftType)
@@ -193,9 +201,9 @@ let[@warning "-4"] checkOperator checkExpression checkedLiteral globals locals
                     (AST.Gte, numeric, AST.TBool))
           in
           let dispatch =
-            match traitMethod infix with
-            | None -> None
-            | Some (traitName, methodName) ->
+            match (primitivePower, traitMethod infix) with
+            | true, _ | _, None -> None
+            | false, Some (traitName, methodName) ->
                 let fast =
                   integer
                   || leftType = AST.TFloat64
@@ -230,7 +238,8 @@ let[@warning "-4"] checkOperator checkExpression checkedLiteral globals locals
           let dispatch =
             match (dispatch, selection) with
             | None, (AST.Pow, _, _)
-              when leftType = AST.TInt128 || leftType = AST.TUInt128 ->
+              when (not primitivePower)
+                   && (leftType = AST.TInt128 || leftType = AST.TUInt128) ->
                 Some ("Darklang.Stdlib.Power", "power")
             | _ -> dispatch
           in
@@ -253,9 +262,9 @@ let[@warning "-4"] checkOperator checkExpression checkedLiteral globals locals
               | _ when rightType = AST.TNever ->
                   checkedLiteral expected finalSymbols AST.TNever
                     (C.Sequence (checkedLeft, checkedRight))
-              | AST.Pow, _, _ when leftType = AST.TInt128 ->
+              | AST.Pow, _, _ when not primitivePower && leftType = AST.TInt128 ->
                   Error "Cannot perform numeric operation on Int128 and Int128"
-              | AST.Pow, _, _ when leftType = AST.TUInt128 ->
+              | AST.Pow, _, _ when not primitivePower && leftType = AST.TUInt128 ->
                   Error
                     "Cannot perform numeric operation on UInt128 and UInt128"
               | ((AST.Eq | AST.Neq) as op), true, resultType
@@ -336,5 +345,10 @@ let[@warning "-4"] check checkExpression checkedLiteral globals locals symbols
                 checkedLiteral expected symbols AST.TBool
                   (C.BinOp (operator, left, right))))
   | _ ->
-      checkOperator checkExpression checkedLiteral globals locals symbols
-        expected infix left right
+      checkOperator ~primitivePower:false checkExpression checkedLiteral globals
+        locals symbols expected infix left right
+
+let checkNumericPower checkExpression checkedLiteral globals locals symbols
+    expected left right =
+  checkOperator ~primitivePower:true checkExpression checkedLiteral globals
+    locals symbols expected (WT.InfixFnCall WT.ArithmeticPower) left right

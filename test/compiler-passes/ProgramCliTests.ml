@@ -490,32 +490,10 @@ let testBuiltinsTakesNoSource () =
       Ok ()
   | _ -> Error "Expected --builtins to parse without a source"
 
-let testHostedBuiltinsFollowTheStdlib () =
-  let names =
-    PackageManager.hostedBuiltins
-      [
-        "Builtin.stringSlugify";
-        "Builtin.__helper";
-        "Darklang.Stdlib.String.trim";
-        "Stdlib.Dict.member";
-        "Stdlib.List.__walk";
-      ]
-  in
-  let has name = List.mem name names in
-  if
-    has "stringSlugify" && has "stringTrim" && has "dictContainsKey"
-    && has "add" && has "parserKeywords"
-    && (not (has "bigIntSqrt"))
-    && (not (has "list__walk"))
-    && not (has "__helper")
-  then Ok ()
-  else Error ("Unexpected builtins: " ^ String.concat ", " names)
-
-let testBuiltinsTheCompilerHandlesItself () =
-  match P.builtinSources () with
+let testBuiltinsTheCompilerHandles () =
+  match P.builtinNames () with
   | Error message -> Error message
-  | Ok sources ->
-      let names = PackageManager.hostedBuiltins sources in
+  | Ok names ->
       let has name = List.mem name names in
       let expected =
         [
@@ -526,18 +504,23 @@ let testBuiltinsTheCompilerHandlesItself () =
           "float64Sqrt";
           "jsonSerialize";
           "streamMap";
+          "stringTrimStart";
+          "dictGet";
+          "parserKeywords";
         ]
       in
-      if List.for_all has expected && not (has "reflect") then Ok ()
+      if List.for_all has expected
+         && not (List.exists has [ "reflect"; "list__walk"; "listPartition"; "bigIntSqrt";
+                "bigIntAbsoluteValue"; "dictContainsKey"; "stringTrim" ])
+      then Ok ()
       else Error ("Unexpected builtins: " ^ String.concat ", " names)
 
 let tests =
   [
     ("prepare takes --cache-dir", testPrepareNeedsACacheDir);
     ("parse --builtins without a source", testBuiltinsTakesNoSource);
-    ("list the builtins the stdlib defines", testHostedBuiltinsFollowTheStdlib);
     ( "list the builtins the compiler handles itself",
-      testBuiltinsTheCompilerHandlesItself );
+      testBuiltinsTheCompilerHandles );
     ("parse --check after shared flags", testCheckAfterSharedFlags);
     ("reject compile flags with --check", testCheckRejectsCompileFlags);
     ("parse an entry compile", testEntryParses);

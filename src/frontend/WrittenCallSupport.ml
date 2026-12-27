@@ -169,6 +169,9 @@ let[@warning "-4"] checkNamed ?(receiverValue = false) checkExpression
       Error
         ("Unknown function '" ^ String.concat "." (qualifiedFnName name) ^ "'")
   | Some signature
+    when typeArgs <> [] && not signature.allowsExplicitTypeArgs ->
+      Error ("Function '" ^ name.WT.fn.WT.name ^ "' expects 0 type arguments")
+  | Some signature
     when args = [] && typeArgs <> [] && signature.parameters <> [] ->
       bind
         (ResultList.traverse

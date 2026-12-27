@@ -587,9 +587,6 @@ let __charAtInt(str: String, index: Int): Option.Option<Char> =
     | None -> None
 
 
-let __reverse(value: String): String =
-    Stdlib.String.join(Stdlib.List.reverse(Stdlib.String.__toGraphemes(value)), "")
-
 let __toUppercase(value: String): String = Stdlib.String.__Unicode.uppercaseFull(value)
 let __toLowercase(value: String): String = Stdlib.String.__Unicode.lowercaseFull(value)
 
@@ -975,19 +972,3 @@ let indexOf(value: String, search: String): Stdlib.Option.Option<Int64> =
 let lastIndexOf(value: String, search: String): Stdlib.Option.Option<Int64> =
     if Stdlib.String.isEmpty(search) then Some(Stdlib.String.length(value))
     else Stdlib.String.__charIndex(value, search, Stdlib.String.__byteLastIndexOf(value, search), Stdlib.String.lastIndexOfEgc)
-
-
-impl Stdlib.Display for String =
-  let display(value: String): String = value
-
-impl Stdlib.Add for String =
-  let add = Stdlib.String.append
-
-impl Stdlib.Zero for String =
-  let zero(): String = ""
-
-impl Stdlib.Compare for String =
-  let lessThan(a: String, b: String): Bool = Stdlib.String.compare(a, b) < 0
-  let lessThanOrEqualTo(a: String, b: String): Bool = Stdlib.String.compare(a, b) <= 0
-  let greaterThan(a: String, b: String): Bool = Stdlib.String.compare(a, b) > 0
-  let greaterThanOrEqualTo(a: String, b: String): Bool = Stdlib.String.compare(a, b) >= 0

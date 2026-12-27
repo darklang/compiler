@@ -69,9 +69,7 @@ let validateOperator operation = function
         | AST.Add -> integer || typ = AST.TFloat64 || typ = AST.TString
         | AST.Mod -> integer
         | AST.Shl | AST.Shr | AST.BitAnd | AST.BitOr | AST.BitXor -> integer
-        | AST.Pow ->
-            (integer || typ = AST.TFloat64)
-            && typ <> AST.TInt128 && typ <> AST.TUInt128
+        | AST.Pow -> integer || typ = AST.TFloat64 || typ = AST.TSum ("Float32", [])
         | _ -> integer || typ = AST.TFloat64
       in
       if valid then Ok () else Error "Operator is unavailable for this type"

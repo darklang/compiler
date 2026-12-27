@@ -1,4 +1,4 @@
-// __bigInt.dark - Private BigInt helpers backed by the compiler's arbitrary-precision Int.
+// __bigInt.dark - BigInt adapters backed by the compiler's arbitrary-precision Int.
 //
 // Main renamed Int to BigInt (darklang/dark@2d1526d); `BigInt` names the same
 // type as Int here. Its builtin-backed functions forward to Stdlib.Int.
@@ -14,12 +14,6 @@ let __parse(value: String): Stdlib.Result.Result<BigInt, Stdlib.BigInt.ParseErro
     | Ok(parsed) -> Ok(parsed)
     | Error(_) -> Error(Stdlib.BigInt.ParseError.BadFormat)
 
-let __fromInt8(value: Int8): BigInt = Stdlib.Int.fromInt8(value)
-let __fromUInt8(value: UInt8): BigInt = Stdlib.Int.fromUInt8(value)
-let __fromInt16(value: Int16): BigInt = Stdlib.Int.fromInt16(value)
-let __fromUInt16(value: UInt16): BigInt = Stdlib.Int.fromUInt16(value)
-let __fromInt32(value: Int32): BigInt = Stdlib.Int.fromInt32(value)
-let __fromUInt32(value: UInt32): BigInt = Stdlib.Int.fromUInt32(value)
 let __fromInt64(value: Int64): BigInt = Stdlib.Int.fromInt64(value)
 let __fromUInt64(value: UInt64): BigInt = Stdlib.Int.fromUInt64(value)
 let __fromInt128(value: Int128): BigInt = Stdlib.Int.fromInt128(value)

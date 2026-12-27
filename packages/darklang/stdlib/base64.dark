@@ -58,10 +58,6 @@ let __encode(bytes: Blob, urlSafe: Bool): String =
         let _ = Stdlib.Base64.__encodeInto(bytes, ptr, 0, len, 16, urlSafe) in
         __rawptr_to_string(ptr)
 
-// Encode bytes to standard base64 string
-let encode(bytes: Blob): String = Stdlib.Base64.__encode(bytes, false)
-
-
 // Writes the bytes of each 4-character group at `out`; answers the end, or -1 if a group is not
 // base64. Padding only ends the text.
 let __decodeInto(s: String, ptr: RawPtr, index: Int64, len: Int64, out: Int64): Int64 =

@@ -632,35 +632,5 @@ let power(base: Float, exponent: Float): Float =
 
 // Trait implementations reuse the compiler's existing native operations.
 
-impl Stdlib.Add for Float =
-  let add = Stdlib.Float64.add
-
-impl Stdlib.Subtract for Float =
-  let subtract = Stdlib.Float64.subtract
-
-impl Stdlib.Multiply for Float =
-  let multiply = Stdlib.Float64.multiply
-
-impl Stdlib.Divide for Float =
-  let divide = Stdlib.Float64.divide
-
-impl Stdlib.Power for Float =
-  let power = Stdlib.Float64.power
-
 impl Stdlib.Negate for Float =
   let negate = Stdlib.Float64.negate
-
-impl Stdlib.Display for Float =
-  let display = Stdlib.Float64.toString
-
-impl Stdlib.Compare for Float =
-  let lessThan = Stdlib.Float64.lessThan
-  let lessThanOrEqualTo = Stdlib.Float64.lessThanOrEqualTo
-  let greaterThan = Stdlib.Float64.greaterThan
-  let greaterThanOrEqualTo = Stdlib.Float64.greaterThanOrEqualTo
-
-impl Stdlib.Zero for Float =
-  let zero(): Float = 0.0
-
-impl Stdlib.One for Float =
-  let one(): Float = 1.0

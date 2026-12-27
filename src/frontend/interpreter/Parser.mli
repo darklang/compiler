@@ -15,7 +15,6 @@ val parseLexed :
   ParserSupport.parseResult
 
 val parseFor :
-  ?adaptStdlib:bool ->
   Validation.mode ->
   string ->
   (Validation.validatedSourceFile, ParserSupport.diagnostic list) result

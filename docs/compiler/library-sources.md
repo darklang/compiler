@@ -50,10 +50,12 @@ shared while each engine retains its own DateTime representation implementation.
 
 Trait declarations come from the pinned interpreter's `traits.dark`. Compiler
 helpers for inspection, interpolation and raising live in `__traits.dark`.
-Trait implementations live beside each type's existing functions. Their methods
-alias native compiler operations rather than duplicate the interpreter's F#
-builtin adapters. See [trait compatibility](../compatibility/language/traits.md)
-for static selection and hosted-package limitations.
+Trait implementations use the same pinned source selection as functions and
+types. For example, the shared `Negate for Int64` calls `Builtin.negate`, which
+the compiler lowers to native negation. Compiler implementations that still
+depend on native adapters live beside their type's functions. See
+[trait compatibility](../compatibility/language/traits.md) for static selection
+and hosted-package limitations.
 
 A `__` filename marks compiler support or a private implementation fragment.
 It does not rename the declared module or enforce language visibility: that
@@ -82,7 +84,7 @@ read or construct their two fixed-width limbs.
 | `packages/darklang/stdlib/int64.dark` | `Darklang.Stdlib.Int64`  | `packages/darklang/stdlib/int64.dark` |
 | `packages/darklang/stdlib/int/__integer.dark` | `Darklang.Stdlib.Int`  | Compiler arbitrary-precision integer representation; package defined in `packages/darklang/stdlib/int.dark` |
 | `packages/darklang/stdlib/int.dark` | `Darklang.Stdlib.Int`  | `packages/darklang/stdlib/int.dark` |
-| `packages/darklang/stdlib/__bigInt.dark` | `Darklang.Stdlib.BigInt` | Private helpers for the compiler's arbitrary-precision representation. Public definitions including `mod` come from the interpreter's `packages/darklang/stdlib/bigInt.dark`. |
+| `packages/darklang/stdlib/__bigInt.dark` | `Darklang.Stdlib.BigInt` | Private adapters for the compiler's arbitrary-precision representation. Public functions including `mod` come from the interpreter's `packages/darklang/stdlib/bigInt.dark`. |
 | `packages/darklang/stdlib/int128.dark` | `Darklang.Stdlib.Int128`  | `packages/darklang/stdlib/int128.dark` |
 | `packages/darklang/stdlib/uint8.dark` | `Darklang.Stdlib.UInt8`  | `packages/darklang/stdlib/uint8.dark` |
 | `packages/darklang/stdlib/uint16.dark` | `Darklang.Stdlib.UInt16`  | `packages/darklang/stdlib/uint16.dark` |
@@ -107,9 +109,10 @@ read or construct their two fixed-width limbs.
 | `packages/darklang/stdlib/result.dark` | `Darklang.Stdlib.Result`  | `packages/darklang/stdlib/result.dark` |
 | `packages/darklang/stdlib/option.dark` | `Darklang.Stdlib.Option`  | `packages/darklang/stdlib/option.dark` |
 | `packages/darklang/stdlib/list/sortByComparatorHelpers.dark` | `Darklang.Stdlib.List.SortByComparatorHelpers`  | `packages/darklang/stdlib/list.dark` |
-| `packages/darklang/stdlib/list.dark` | `Darklang.Stdlib.List`  | `packages/darklang/stdlib/list.dark` |
+| `packages/darklang/stdlib/list.dark` | `Darklang.Stdlib.List`  | `packages/darklang/stdlib/list.dark`. The pinned `List.setAt` is selected directly and calls native `Builtin.listSetAt`. |
 | `packages/darklang/stdlib/__print.dark` | `Darklang.Stdlib`  | `packages/darklang/stdlib/print.dark` |
 | `packages/darklang/stdlib/float64.dark` | `Darklang.Stdlib.Float64`  | `packages/darklang/stdlib/float64.dark` |
+| `packages/darklang/stdlib/float32.dark` | `Darklang.Stdlib.Float32` | `packages/darklang/stdlib/float32.dark`. The pinned `Float32.parse` returns a `Result` using the option returned by native `Builtin.float32Parse`. |
 | `packages/darklang/stdlib/cli/__posix.dark` | `Darklang.Stdlib.Cli.__Posix` | Private native syscall boundary for interpreter POSIX operations |
 | `packages/darklang/stdlib/string/__unicode/__data.dark` | `Darklang.Stdlib.String.__Unicode.__Data`  | Generated compiler Unicode lookup data |
 | `packages/darklang/stdlib/string/__unicode/__data/__index00.dark` | `Darklang.Stdlib.String.__Unicode.__Data`  | Generated compiler Unicode lookup data |
@@ -262,7 +265,7 @@ read or construct their two fixed-width limbs.
 | `packages/darklang/stdlib/__prettyValue.dark` | `Darklang.Stdlib.Pretty` | Compiler support: the value groups the value printer lays out with the imported Pretty |
 | `packages/darklang/stdlib/char.dark` | `Darklang.Stdlib.Char`  | `packages/darklang/stdlib/char.dark` |
 | `packages/darklang/stdlib/__codepoint.dark` | `Darklang.Stdlib.Codepoint`  | Compiler Unicode classification helpers. Upstream package in `packages/darklang/stdlib/codepoint.dark` |
-| `packages/darklang/stdlib/base64.dark` | `Darklang.Stdlib.Base64`  | `packages/darklang/stdlib/base64.dark` |
+| `packages/darklang/stdlib/base64.dark` | `Darklang.Stdlib.Base64` | Native helpers for the shared Base64 API in `packages/darklang/stdlib/base64.dark`. |
 | `packages/darklang/stdlib/__x509.dark` | `Darklang.Stdlib.X509`  | Compiler helper fragment for certificate public-key extraction. Upstream package in `packages/darklang/stdlib/x509.dark` |
 | `packages/darklang/stdlib/__x509Identity.dark` | `Darklang.Stdlib.__X509Identity`  | Compiler support: bounded DER leaf identity and DNS hostname checks |
 | `packages/darklang/stdlib/__rsaSpki.dark` | `Darklang.Stdlib.__RsaSpki`  | Compiler support: strict DER rsaEncryption SubjectPublicKeyInfo parsing |
@@ -323,4 +326,4 @@ read or construct their two fixed-width limbs.
 | `packages/darklang/stdlib/json/__parseError.dark` | `Darklang.Stdlib.Json.ParseError` | Path helpers for compiler-generated decoders. The interpreter supplies the error types and formatters in `packages/darklang/stdlib/json.dark`. |
 | `packages/darklang/stdlib/json.dark` | `Darklang.Stdlib.Json`  | `packages/darklang/stdlib/json.dark` |
 | `packages/darklang/stdlib/test.dark` | `Darklang.Stdlib.Test` | Native runtime-error and equality assertions with statically generated value diagnostics; original Result, pass, fail, expect and all come from the imported source |
-| `packages/darklang/stdlib/__builtin/__stdlib.dark` | `Builtin` | Builtins behind upstream Stdlib wrappers, bound to the private `__` implementations in the Stdlib files |
+| `packages/darklang/stdlib/__builtin/__stdlib.dark` | `Builtin` | Interpreter builtin declarations backed by compiler implementations. Pinned public functions such as `List.setAt` and `Float32.parse` use the builtin results to provide their own public APIs. |

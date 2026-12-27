@@ -1,12 +1,13 @@
 // Slugify preserves the interpreter's ASCII filtering and Unicode separator rules.
 
-Builtin.stringSlugify "  Hello_World!  " = "hello-world"
-Builtin.stringSlugify "a\u000bb" = "ab"
-Builtin.stringSlugify "\t\r\na\u0085b\u00a0c\u2028d\u2029e\u3000\t" = "a-b-c-d-e"
-Builtin.stringSlugify "  --Hello__World--  " = "-hello-world-"
-Builtin.stringSlugify "a! _\t-?b" = "a-b"
-Builtin.stringSlugify "\u200bA\u200bB\u200b" = "ab"
-Builtin.stringSlugify "z\u0307\u0324" = ""
-Builtin.stringSlugify "l\u030a" = "l"
-let value = "Hello" + "_WORLD!" in (Builtin.stringSlugify value, value) = ("hello-world", "Hello_WORLD!")
-Builtin.stringSlugify (Stdlib.String.repeat "ABC_!" 100L) = Stdlib.String.repeat "abc-" 100L
+Builtin.stringSlugify "Hello" = compileerror="Unknown function or value 'Builtin.stringSlugify'"
+Stdlib.String.slugify "  Hello_World!  " = "hello-world"
+Stdlib.String.slugify "a\u000bb" = "ab"
+Stdlib.String.slugify "\t\r\na\u0085b\u00a0c\u2028d\u2029e\u3000\t" = "a-b-c-d-e"
+Stdlib.String.slugify "  --Hello__World--  " = "-hello-world-"
+Stdlib.String.slugify "a! _\t-?b" = "a-b"
+Stdlib.String.slugify "\u200bA\u200bB\u200b" = "ab"
+Stdlib.String.slugify "z\u0307\u0324" = ""
+Stdlib.String.slugify "l\u030a" = "l"
+let value = "Hello" + "_WORLD!" in (Stdlib.String.slugify value, value) = ("hello-world", "Hello_WORLD!")
+Stdlib.String.slugify (Stdlib.String.repeat "ABC_!" 100L) = Stdlib.String.repeat "abc-" 100L

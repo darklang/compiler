@@ -12,3 +12,6 @@ Builtin.lessThan(1L, 2L) = true
 Builtin.greaterThanOrEqualTo(1.0, 2.0) = false
 Builtin.bitwiseXor(6L, 3L) = 5L
 Builtin.shiftLeft(1L, 4L) = 16L
+Builtin.power(2Q, 3Q) = 8Q
+Builtin.power(2L, 0L) = 1L
+let pow = Builtin.power in pow 3L 4L = 81L

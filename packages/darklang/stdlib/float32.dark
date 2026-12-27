@@ -89,22 +89,24 @@ let __decimalToFloat32(digits: String, decimalExponent: Int64, negative: Bool): 
                 Stdlib.Float32.__ratioToFloat32(numerator, denominator) in
         if negative then 0.0 - magnitude else magnitude
 
-/// The Float32 nearest the number in <param s>, rounded once from the decimal.
-let parse(s: String): Stdlib.Result.Result<Float32, Stdlib.Float32.ParseError> =
+// Parse binary32 directly from the decimal, as required by Builtin.float32Parse.
+let __parse(s: String): Stdlib.Option.Option<Float32> =
     let value = Stdlib.String.trim(s) in
-    if value == "NaN" || value == "+NaN" || value == "-NaN" then Ok(FLOAT32(Stdlib.Float64.__nan()))
-    else if value == "Infinity" || value == "+Infinity" then Ok(FLOAT32(Stdlib.Float64.__infinity()))
-    else if value == "-Infinity" then Ok(FLOAT32(Stdlib.Float64.__negativeInfinity()))
-    else if Stdlib.String.__byteLength(value) == 0 then Error(Stdlib.Float32.ParseError.BadFormat)
+    if Stdlib.String.__byteLength(value) == 0 then None
     else
         let first = Stdlib.String.__byteAtUnchecked(value, 0) in
         let negative = first == 45 in
         let hasSign = negative || first == 43 in
         let start = if hasSign then 1 else 0 in
         match Stdlib.Float64.__scanMantissa(value, start, "", 0, false, false) with
-        | Error(_) -> Error(Stdlib.Float32.ParseError.BadFormat)
         | Ok((digits, fractionalDigits, exponent)) ->
-            Ok(FLOAT32(Stdlib.Float32.__decimalToFloat32(digits, exponent - fractionalDigits, negative)))
+            Some(FLOAT32(Stdlib.Float32.__decimalToFloat32(digits, exponent - fractionalDigits, negative)))
+        | Error(_) ->
+            match Stdlib.String.toLowercase(value) with
+            | "nan" | "+nan" | "-nan" -> Some(FLOAT32(Stdlib.Float64.__nan()))
+            | "infinity" | "+infinity" -> Some(FLOAT32(Stdlib.Float64.__infinity()))
+            | "-infinity" -> Some(FLOAT32(Stdlib.Float64.__negativeInfinity()))
+            | _ -> None
 
 let __shortest(value: Float, exactText: String, scale: Int64, negative: Bool, precision: Int64): String =
     let exactLength = Stdlib.String.__byteLength(exactText) in
@@ -228,23 +230,8 @@ impl Stdlib.Multiply for Float32 =
 impl Stdlib.Divide for Float32 =
   let divide = Stdlib.Float32.divide
 
-impl Stdlib.Power for Float32 =
-  let power = Stdlib.Float32.power
-
-impl Stdlib.Negate for Float32 =
-  let negate = Stdlib.Float32.negate
-
-impl Stdlib.Display for Float32 =
-  let display = Stdlib.Float32.toString
-
 impl Stdlib.Compare for Float32 =
   let lessThan = Stdlib.Float32.lessThan
   let lessThanOrEqualTo = Stdlib.Float32.lessThanOrEqualTo
   let greaterThan = Stdlib.Float32.greaterThan
   let greaterThanOrEqualTo = Stdlib.Float32.greaterThanOrEqualTo
-
-impl Stdlib.Zero for Float32 =
-  let zero(): Float32 = FLOAT32(0.0)
-
-impl Stdlib.One for Float32 =
-  let one(): Float32 = FLOAT32(1.0)
