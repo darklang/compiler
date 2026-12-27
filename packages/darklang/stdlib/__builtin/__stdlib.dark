@@ -255,7 +255,7 @@ let int64ToFloat64(value: Int64): Float =
 
 
 let listLength(list: List<'a>): Int64 =
-    Stdlib.List.__length(list)
+    Stdlib.List.length(list)
 
 
 let listMap(list: List<'a>, fn: 'a -> 'b): List<'b> =

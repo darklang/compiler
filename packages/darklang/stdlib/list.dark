@@ -12,6 +12,11 @@ module Darklang.Stdlib.List
 let isEmpty<'t>(list: List<t>): Bool =
     Stdlib.List.__isEmpty<t>(list)
 
+// Get the length of a list - O(1)
+let length<'t>(list: List<t>): Int64 =
+    Stdlib.List.__length<t>(list)
+
+
 // Prepend an element to a list - O(1) worst case
 let push<'t>(list: List<t>, value: t): List<t> =
     Stdlib.List.__push<t>(list, value)
