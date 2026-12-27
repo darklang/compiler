@@ -86,9 +86,8 @@ from `upstream/`, it stays callable from user code as it is in the interpreter.
 Fragments of a public package keep that package's declaration name.
 Keep interpreter packages and public fragments unprefixed,
 including nested modules extracted from an upstream file. The
-[complete source inventory](library-sources.md) lists all embedded files, their
-modules, and interpreter origins or compiler roles against the pinned revision.
-Update it when adding, moving, or reclassifying sources.
+[source inventory](library-sources.md) links to the build manifests and records
+module and origin mappings that are hard to infer from paths.
 
 Directory placement does not imply source or behavior equivalence. Existing
 split modules and compiler implementations keep their contents; matching the

@@ -26,7 +26,7 @@ grouped by purpose; each subject has one canonical source.
 - [Compiler pipeline](compiler/pipeline.md)
 - [darkc command line for `dark compile`](compiler/command-line.md)
 - [Compiler source organization](compiler/source-organization.md)
-- [Complete embedded library source inventory](compiler/library-sources.md)
+- [Embedded library sources](compiler/library-sources.md)
 - [Compiler identities](compiler/identities.md)
 - [Intermediate representations](compiler/intermediate-representations.md)
 - [Design decisions](compiler/design-decisions.md)
