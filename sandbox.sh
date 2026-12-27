@@ -7,6 +7,18 @@ set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 
+configure_github() {
+  command -v gh >/dev/null || { echo "gh is required for GitHub authentication" >&2; return 1; }
+  if ! github_token="$(gh auth token --hostname github.com)" || [[ -z "$github_token" ]]; then
+    echo "No GitHub token found. Run gh auth login on the host, then retry." >&2
+    return 1
+  fi
+  GH_TOKEN="$github_token" gh api user --silent
+  sbx secret set github --sandbox "$sandbox" -t "$github_token"
+  unset github_token
+  sbx exec "$sandbox" gh api user --silent
+}
+
 configure_agent() {
   agent="${1:-codex}"
   case "$agent" in
@@ -62,6 +74,8 @@ else
       sbx create --name "$sandbox" --template "$template" codex "$repo_root"
   fi
 
+  sbx policy allow network --sandbox "$sandbox" github.com,api.github.com,github.com:22,registry.npmjs.org
+  configure_github
   case "$agent" in
     claude) exec sbx exec --interactive --tty "$sandbox" claude ;;
     codex) exec sbx run --name "$sandbox" ;;
