@@ -204,25 +204,10 @@ COPY --chown=agent:agent config/herdr/plugins/c4d-worktree-cleanup/cleanup.py \
       /home/agent/.local/share/herdr-plugins/c4d-worktree-cleanup/
 COPY --chown=agent:agent config/herdr/plugins/c4d-worktree-cleanup/config.toml \
       /home/agent/.config/herdr/plugins/config/local.c4d-worktree-cleanup/config.toml
-
-# Build the pinned renamer with a pane-title fallback for shared Codex sessions.
-RUN --mount=type=bind,source=config/herdr/workspace-renamer-codex-title.patch,target=/tmp/workspace-renamer-codex-title.patch \
-    --mount=type=cache,target=/usr/local/cargo/registry,uid=1000,gid=1000,sharing=locked \
-    renamer_dir=/home/agent/.local/share/herdr-plugins/workspace-renamer && \
-    git init --quiet "$renamer_dir" && \
-    git -C "$renamer_dir" fetch --quiet --depth 1 https://github.com/ryanlewis/herdr-workspace-renamer.git \
-      06e255cc82300fad9ac045a5e146f65c8a0b59ec && \
-    git -C "$renamer_dir" checkout --quiet --detach FETCH_HEAD && \
-    git -C "$renamer_dir" apply /tmp/workspace-renamer-codex-title.patch && \
-    cargo build --manifest-path "$renamer_dir/Cargo.toml" --locked --release \
-      --target-dir /tmp/herdr-workspace-renamer-target && \
-    install -D -m 0755 /tmp/herdr-workspace-renamer-target/release/herdr-workspace-renamer \
-      "$renamer_dir/target/release/herdr-workspace-renamer" && \
-    rm -rf /tmp/herdr-workspace-renamer-target && \
-    herdr plugin link "$renamer_dir" --enabled
-
 RUN herdr plugin install szrenwei/herdr-agent-metrics \
       --ref 61fbcc0bddf399728191822458f07e719c506873 --yes && \
+    herdr plugin install pauiglesias7/herdr-agent-workspace-names \
+      --ref 80797497f4df50c2c316220da13d4bb597fdb9f6 --yes && \
     herdr plugin install persiyanov/herdr-reviewr \
       --ref bb71050caa5d3a0b1a414527783eb7a772447f9f --yes && \
     herdr plugin install speardragon/herdr-plugin-manager \
