@@ -42,6 +42,7 @@ jobs:
             fi
             python3 scripts/check_e2e_temp_paths.py
             ./benchmarks/bench report --check
+            python3 benchmarks/test_compare_with_parent.py
             python3 benchmarks/test_verify_pr_benchmarks.py
       # The image is cached under a hash of its build context. The month in the
       # key picks up new base images behind the floating tags.

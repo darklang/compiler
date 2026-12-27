@@ -389,8 +389,9 @@ benchmark gate. It runs the complete suite, compares the measurements with the
 architecture-specific snapshot stored by the branch's upstream merge-base, and
 fails on an aggregate regression or any individual loss of 0.1% or more. It
 prints changed workload rows plus the aggregate `current/parent` ratio in
-verbose mode; quiet mode also names blocking individual losses. It does not
-modify tracked benchmark files.
+verbose mode. Quiet mode prints the ratio and highlights individual losses,
+including those below the blocking threshold. The check leaves tracked
+benchmark files untouched.
 
 Pass `--parent REVISION` to select an ancestor of HEAD explicitly.
 `compare_with_parent.py` runs the same comparison against already-retained

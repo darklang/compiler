@@ -121,6 +121,23 @@ class CompareWithParentTests(unittest.TestCase):
         self.assertIn("Dark candidate/parent: regressed", output)
         self.assertIn(first["name"], output)
 
+    def test_quiet_output_names_a_slowdown_even_when_gate_passes(self) -> None:
+        slower, faster = self.snapshot["benchmarks"][:2]
+        for row, count in (
+            (slower, slower["instructions"] + 1),
+            (faster, faster["instructions"] // 2),
+        ):
+            path = self.results / f"{row['name']}_cachegrind.json"
+            document = json.loads(path.read_text())
+            document["results"][0]["instructions"] = count
+            path.write_text(json.dumps(document))
+
+        result, output = self.compare()
+
+        self.assertEqual(result, 0)
+        self.assertIn(f"slowdown: {slower['name']}", output)
+        self.assertNotIn(faster["name"], output)
+
 
 if __name__ == "__main__":
     unittest.main()
