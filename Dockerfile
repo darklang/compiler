@@ -221,6 +221,9 @@ USER root
 COPY config/codex/config.toml /etc/codex/config.toml
 COPY --chmod=0755 scripts/start-herdr-server.sh /usr/local/bin/start-herdr-server
 
+# OverlayFS can reject renames of stale Codex helpers inherited from a lower layer.
+RUN rm -rf /home/agent/.codex/tmp/arg0-linux
+
 RUN mkdir -p \
       /home/agent/.config/herdr \
       /home/agent/.local/state/herdr \
