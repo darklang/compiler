@@ -3,6 +3,9 @@ Builtin.listLength([1L, 2L]) = 2L
 Builtin.listLength<Int64>([1L, 2L]) = compileerror="expects 0 type arguments"
 ([1L, 2L] |> Builtin.listLength<Int64>) = compileerror="expects 0 type arguments"
 (let length = Builtin.listLength<Int64> in length [1L]) = compileerror="expects 0 type arguments"
+Builtin.listGetAt<Int64>([1L], 0L) = compileerror="expects 0 type arguments"
+Builtin.listDrop<Int64>([1L], 1L) = compileerror="expects 0 type arguments"
+Builtin.listReverse<Int64>([1L]) = compileerror="expects 0 type arguments"
 Builtin.dictSize<String, Int64>(Stdlib.Dict.set(Stdlib.Dict.empty, "x", 1L)) = compileerror="expects 0 type arguments"
 Builtin.tracingLog<Int64>("field", 1L) = ()
 

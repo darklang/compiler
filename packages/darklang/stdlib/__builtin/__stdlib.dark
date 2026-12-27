@@ -30,30 +30,6 @@ let bigIntParse(value: String): Stdlib.Result.Result<BigInt, Stdlib.BigInt.Parse
     Darklang.Stdlib.BigInt.__parse(value)
 
 
-let bigIntFromInt8(value: Int8): BigInt =
-    Darklang.Stdlib.BigInt.__fromInt8(value)
-
-
-let bigIntFromUInt8(value: UInt8): BigInt =
-    Darklang.Stdlib.BigInt.__fromUInt8(value)
-
-
-let bigIntFromInt16(value: Int16): BigInt =
-    Darklang.Stdlib.BigInt.__fromInt16(value)
-
-
-let bigIntFromUInt16(value: UInt16): BigInt =
-    Darklang.Stdlib.BigInt.__fromUInt16(value)
-
-
-let bigIntFromInt32(value: Int32): BigInt =
-    Darklang.Stdlib.BigInt.__fromInt32(value)
-
-
-let bigIntFromUInt32(value: UInt32): BigInt =
-    Darklang.Stdlib.BigInt.__fromUInt32(value)
-
-
 let bigIntFromInt64(value: Int64): BigInt =
     Darklang.Stdlib.BigInt.__fromInt64(value)
 
@@ -110,10 +86,6 @@ let bigIntToUInt128(value: BigInt): Stdlib.Option.Option<UInt128> =
     Darklang.Stdlib.BigInt.__toUInt128(value)
 
 
-let bigIntRandom(start: BigInt, end_: BigInt): BigInt =
-    Stdlib.Int.random(start, end_)
-
-
 let bigIntToString(value: BigInt): String =
     Stdlib.Int.toString(value)
 
@@ -132,22 +104,6 @@ let charToUppercase(char: Char): Char =
 
 let charToLowercase(char: Char): Char =
     Darklang.Stdlib.Char.__toLowercase(char)
-
-
-let charIsLessThan(left: Char, right: Char): Bool =
-    Darklang.Stdlib.Char.__isLessThan(left, right)
-
-
-let charIsLessThanOrEqualTo(left: Char, right: Char): Bool =
-    Darklang.Stdlib.Char.__isLessThanOrEqualTo(left, right)
-
-
-let charIsGreaterThan(left: Char, right: Char): Bool =
-    Darklang.Stdlib.Char.__isGreaterThan(left, right)
-
-
-let charIsGreaterThanOrEqualTo(left: Char, right: Char): Bool =
-    Darklang.Stdlib.Char.__isGreaterThanOrEqualTo(left, right)
 
 
 let cliTerminalStyledWidth(text: String): Int64 =
@@ -223,9 +179,7 @@ let float32ToString(value: Float32): String =
 
 
 let float32Parse(value: String): Stdlib.Option.Option<Float32> =
-    match Stdlib.Float32.parse(value) with
-    | Ok(parsed) -> Some(parsed)
-    | Error(_) -> None
+    Stdlib.Float32.__parse(value)
 
 
 let float32ToBits(value: Float32): UInt32 =
@@ -254,10 +208,6 @@ let float64Floor(value: Float): Int64 =
 
 let float64Round(value: Float): Int64 =
     Darklang.Stdlib.Float64.__round(value)
-
-
-let float64Truncate(value: Float): Int64 =
-    Darklang.Stdlib.Float64.__truncate(value)
 
 
 let float64Parse(input: String): Stdlib.Result.Result<Float, Stdlib.Float64.ParseError> =
@@ -305,11 +255,11 @@ let int64ToFloat64(value: Int64): Float =
 
 
 let listLength(list: List<'a>): Int64 =
-    Stdlib.List.length(list)
+    Stdlib.List.__length(list)
 
 
 let listMap(list: List<'a>, fn: 'a -> 'b): List<'b> =
-    Stdlib.List.map(list, fn)
+    Stdlib.List.__map(list, fn)
 
 
 let listSetAt(list: List<'a>, index: Int64, value: 'a): List<'a> =
@@ -326,10 +276,6 @@ let listUniqueBy(list: List<'a>, fn: 'a -> 'b): List<'a> =
 
 let listPrepend(list: List<'t>, value: 't): List<'t> =
     Darklang.Stdlib.List.__prepend(list, value)
-
-
-let listAppend<'t>(list: List<t>, value: t): List<t> =
-    Darklang.Stdlib.List.__append(list, value)
 
 
 let listFindFirst(list: List<'a>, fn: ('a) -> Bool): Stdlib.Option.Option<'a> =
@@ -362,10 +308,6 @@ let listSort(list: List<'a>): List<'a> =
 
 let listSortBy(list: List<'a>, fn: 'a -> 'b): List<'a> =
     Darklang.Stdlib.List.__sortBy(list, fn)
-
-
-let listAny<'a>(list: List<a>, fn: (a) -> Bool): Bool =
-    Darklang.Stdlib.List.__any(list, fn)
 
 
 let listFilter(list: List<'a>, fn: ('a) -> Bool): List<'a> =
@@ -482,10 +424,6 @@ let stringAppend(left: String, right: String): String =
     Darklang.Stdlib.String.__append(left, right)
 
 
-let stringReverse(value: String): String =
-    Darklang.Stdlib.String.__reverse(value)
-
-
 let stringSplit(value: String, separator: String): List<String> =
     Darklang.Stdlib.String.__split(value, separator)
 
@@ -530,14 +468,6 @@ let utf8Decode(bytes: Blob): Stdlib.Result.Result<String, String> =
 
 let utf8DecodeWithReplacement(bytes: Blob): String =
     Darklang.Stdlib.Utf8.__decodeWithReplacement(bytes)
-
-
-let uuidGenerate(): Uuid =
-    Darklang.Stdlib.Uuid.__generate()
-
-
-let uuidGenerateV7(): Uuid =
-    Darklang.Stdlib.Uuid.__generateV7()
 
 
 let uuidToString(value: Uuid): String =

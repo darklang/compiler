@@ -587,9 +587,6 @@ let __charAtInt(str: String, index: Int): Option.Option<Char> =
     | None -> None
 
 
-let __reverse(value: String): String =
-    Stdlib.String.join(Stdlib.List.reverse(Stdlib.String.__toGraphemes(value)), "")
-
 let __toUppercase(value: String): String = Stdlib.String.__Unicode.uppercaseFull(value)
 let __toLowercase(value: String): String = Stdlib.String.__Unicode.lowercaseFull(value)
 

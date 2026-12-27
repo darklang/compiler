@@ -2,35 +2,6 @@
 
 module Builtin
 
-// The interpreter's slugify regex filters codepoints, not whole grapheme clusters.
-// Vertical tab is deliberately discarded even though it is Unicode whitespace.
-let __slugifyFilter(codepoints: List<Int64>, reversed: List<Int64>): List<Int64> =
-    match codepoints with
-    | [] -> Stdlib.List.reverse(reversed)
-    | codepoint :: rest ->
-        let keep =
-            (codepoint >= 97 && codepoint <= 122) ||
-            (codepoint >= 48 && codepoint <= 57) ||
-            codepoint == 45 || codepoint == 95 ||
-            (codepoint != 11 && Stdlib.String.__Unicode.isWhitespace(codepoint)) in
-        Builtin.__slugifyFilter(rest, if keep then Stdlib.List.push(reversed, codepoint) else reversed)
-
-let __slugifySeparators(codepoints: List<Int64>, previousSeparator: Bool, reversed: List<Int64>): String =
-    match codepoints with
-    | [] -> Stdlib.String.__fromCodepoints(Stdlib.List.reverse(reversed))
-    | codepoint :: rest ->
-        let separator = codepoint == 45 || codepoint == 95 || Stdlib.String.__Unicode.isWhitespace(codepoint) in
-        let next =
-            if separator then
-                if previousSeparator then reversed else Stdlib.List.push(reversed, 45)
-            else Stdlib.List.push(reversed, codepoint) in
-        Builtin.__slugifySeparators(rest, separator, next)
-
-let stringSlugify(value: String): String =
-    let filtered = Builtin.__slugifyFilter(Stdlib.String.__toCodepoints(Stdlib.String.toLowercase(value)), []) in
-    let trimmed = Stdlib.String.__trimEndCodepoints(Stdlib.String.__trimStartCodepoints(filtered)) in
-    Builtin.__slugifySeparators(trimmed, false, [])
-
 // The characters from `from` up to `to_`, or None unless 0 <= from <= to_ <= length.
 let stringSlice(value: String, from: Int64, to_: Int64): Stdlib.Option.Option<String> =
     if from < 0 || to_ < from then Stdlib.Option.Option.None
@@ -43,29 +14,29 @@ let stringSlice(value: String, from: Int64, to_: Int64): Stdlib.Option.Option<St
         else Stdlib.Option.Option.Some(Stdlib.String.__byteSlice(value, start, end_))
 
 // List implementations for the compiler's native representation.
-let listGetAt<'a>(list: List<a>, index: Int64): Stdlib.Option.Option<a> =
+let listGetAt(list: List<'a>, index: Int64): Stdlib.Option.Option<'a> =
     if index < 0 then None
-    else if index >= Stdlib.List.__length<a>(list) then None
-    else Some(Stdlib.List.__digitsGetAt<a>(list, index))
+    else if index >= Stdlib.List.__length(list) then None
+    else Some(Stdlib.List.__digitsGetAt(list, index))
 
 // Drop whole digits before descending into the boundary tree.
-let listDrop<'a>(list: List<a>, count: Int64): List<a> =
-    if count <= 0 || Stdlib.List.__isNull<a>(list) then list
-    else if __list_get_tag<a>(list) == 4 then Stdlib.List.__vectorDrop<a>(list, count)
+let listDrop(list: List<'a>, count: Int64): List<'a> =
+    if count <= 0 || Stdlib.List.__isNull(list) then list
+    else if __list_get_tag(list) == 4 then Stdlib.List.__vectorDrop(list, count)
     else
-        let weight = Stdlib.List.__digitWeight<a>(list) in
-        if count >= weight then Builtin.listDrop(Stdlib.List.__digitRest<a>(list), count - weight)
-        else Stdlib.List.__dropTree<a>(Stdlib.List.__digitTree<a>(list), weight, count, Stdlib.List.__digitRest<a>(list))
+        let weight = Stdlib.List.__digitWeight(list) in
+        if count >= weight then Builtin.listDrop(Stdlib.List.__digitRest(list), count - weight)
+        else Stdlib.List.__dropTree(Stdlib.List.__digitTree(list), weight, count, Stdlib.List.__digitRest(list))
 
-let listReverse<'a>(list: List<a>): List<a> =
-    let length = Stdlib.List.__length<a>(list) in
-    if length <= 32 then Stdlib.List.__reverseInto<a>(list, Stdlib.List.__empty<a>())
+let listReverse(list: List<'a>): List<'a> =
+    let length = Stdlib.List.__length(list) in
+    if length <= 32 then Stdlib.List.__reverseInto(list, Stdlib.List.__empty())
     else
         let bytes = length * 8 in
         let buffer = __raw_alloc(bytes) in
-        let _ = Stdlib.List.__fillOwnedWords<a>(list, buffer, 0) in
+        let _ = Stdlib.List.__fillOwnedWords(list, buffer, 0) in
         let _ = Stdlib.List.__reverseWords(buffer, 0, bytes - 8) in
-        let result = Stdlib.List.__vectorFromOwnedBuffer<a>(buffer, length) in
+        let result = Stdlib.List.__vectorFromOwnedBuffer(buffer, length) in
         let _ = __raw_free_sized(buffer, bytes) in
         result
 

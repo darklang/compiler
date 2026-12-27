@@ -35,14 +35,6 @@ let __toAsciiCodeInt(char: Char): Stdlib.Option.Option<Int> =
     | _ -> None
 
 
-let __compare(left: Char, right: Char): Int64 =
-    Stdlib.String.compare(Stdlib.Char.toString(left), Stdlib.Char.toString(right))
-
-let __isLessThan(left: Char, right: Char): Bool = Stdlib.Char.__compare(left, right) < 0
-let __isLessThanOrEqualTo(left: Char, right: Char): Bool = Stdlib.Char.__compare(left, right) <= 0
-let __isGreaterThan(left: Char, right: Char): Bool = Stdlib.Char.__compare(left, right) > 0
-let __isGreaterThanOrEqualTo(left: Char, right: Char): Bool = Stdlib.Char.__compare(left, right) >= 0
-
 let fromCodepoint(codepoint: UInt32): Stdlib.Option.Option<Char> =
     let value = Builtin.unwrap(Stdlib.Int.toInt64(Stdlib.Int.fromUInt32(codepoint))) in
     if Stdlib.String.__Unicode.isScalar(value) then Some(Stdlib.Char.__asChar(Stdlib.String.__fromCodepoints([value])))

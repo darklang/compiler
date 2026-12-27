@@ -9,8 +9,13 @@ Stdlib.Bytes.lastIndexOfFrom (Stdlib.Blob.fromList [97u8, 98u8, 97u8, 98u8, 97u8
 Builtin.bytesLastIndexOf (Stdlib.Blob.fromList [97u8]) 97u8 1L = None
 Builtin.listSetAt [1L, 2L] 1L 4L = [1L, 4L]
 Builtin.listSetAt [1L, 2L] 2L 4L = [1L, 2L]
+Builtin.listAppend [1L] 2L = compileerror="Unknown function or value 'Builtin.listAppend'"
+Stdlib.List.append [1L] 2L = [1L, 2L]
 Builtin.float32Parse "invalid" = Stdlib.Option.Option.None
 Builtin.float32Parse "1.5" = Stdlib.Option.Option.Some 1.5f32
+Builtin.float32Parse "+infinity" = Some Stdlib.Float32.infinity
+Stdlib.Float32.parse "invalid" = Error Stdlib.Float32.ParseError.BadFormat
+Stdlib.Float32.parse "-1e-50" |> Stdlib.Result.map Builtin.float32ToBits = Ok 2147483648u32
 Builtin.stringLastIndexOf "ababa" "ba" = 3L
 Builtin.stringLastIndexOf "ababa" "z" = -1L
 Builtin.jsonSerialize (Stdlib.Json.Options.defaults ()) [1L, 2L] = "[1,2]"

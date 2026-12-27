@@ -109,9 +109,10 @@ read or construct their two fixed-width limbs.
 | `packages/darklang/stdlib/result.dark` | `Darklang.Stdlib.Result`  | `packages/darklang/stdlib/result.dark` |
 | `packages/darklang/stdlib/option.dark` | `Darklang.Stdlib.Option`  | `packages/darklang/stdlib/option.dark` |
 | `packages/darklang/stdlib/list/sortByComparatorHelpers.dark` | `Darklang.Stdlib.List.SortByComparatorHelpers`  | `packages/darklang/stdlib/list.dark` |
-| `packages/darklang/stdlib/list.dark` | `Darklang.Stdlib.List`  | `packages/darklang/stdlib/list.dark`. The pinned `List.setAt` is selected directly and calls native `Builtin.listSetAt`. |
+| `packages/darklang/stdlib/list.dark` | `Darklang.Stdlib.List`  | `packages/darklang/stdlib/list.dark`. The pinned `length`, `map`, and `setAt` call corresponding builtins backed by native list operations. |
 | `packages/darklang/stdlib/__print.dark` | `Darklang.Stdlib`  | `packages/darklang/stdlib/print.dark` |
 | `packages/darklang/stdlib/float64.dark` | `Darklang.Stdlib.Float64`  | `packages/darklang/stdlib/float64.dark` |
+| `packages/darklang/stdlib/float32.dark` | `Darklang.Stdlib.Float32` | `packages/darklang/stdlib/float32.dark`. The pinned `Float32.parse` returns a `Result` using the option returned by native `Builtin.float32Parse`. |
 | `packages/darklang/stdlib/cli/__posix.dark` | `Darklang.Stdlib.Cli.__Posix` | Private native syscall boundary for interpreter POSIX operations |
 | `packages/darklang/stdlib/string/__unicode/__data.dark` | `Darklang.Stdlib.String.__Unicode.__Data`  | Generated compiler Unicode lookup data |
 | `packages/darklang/stdlib/string/__unicode/__data/__index00.dark` | `Darklang.Stdlib.String.__Unicode.__Data`  | Generated compiler Unicode lookup data |
@@ -325,4 +326,4 @@ read or construct their two fixed-width limbs.
 | `packages/darklang/stdlib/json/__parseError.dark` | `Darklang.Stdlib.Json.ParseError` | Path helpers for compiler-generated decoders. The interpreter supplies the error types and formatters in `packages/darklang/stdlib/json.dark`. |
 | `packages/darklang/stdlib/json.dark` | `Darklang.Stdlib.Json`  | `packages/darklang/stdlib/json.dark` |
 | `packages/darklang/stdlib/test.dark` | `Darklang.Stdlib.Test` | Native runtime-error and equality assertions with statically generated value diagnostics; original Result, pass, fail, expect and all come from the imported source |
-| `packages/darklang/stdlib/__builtin/__stdlib.dark` | `Builtin` | Explicit interpreter builtin signatures over the compiler's library. Hosted and embedded sources resolve these names normally. Where signatures differ, the declaration chooses the result shape (for example `listSetAt` returns a list and `float32Parse` returns an option). |
+| `packages/darklang/stdlib/__builtin/__stdlib.dark` | `Builtin` | Interpreter builtin declarations backed by compiler implementations. Pinned public functions such as `List.setAt` and `Float32.parse` use the builtin results to provide their own public APIs. |
