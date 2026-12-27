@@ -44,8 +44,9 @@ agent_name="$(
     tr -cd 'a-z0-9_-'
 )"
 
+# Keep the session hook in the pane process so it inherits Herdr's pane ID.
 "$herdr_bin" agent start "$agent_name" \
   --kind codex \
   --pane "$pane_id" \
   --timeout 60000 \
-  -- --dangerously-bypass-approvals-and-sandbox
+  -- --no-daemon --dangerously-bypass-approvals-and-sandbox
