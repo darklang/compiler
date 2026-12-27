@@ -160,7 +160,11 @@ let emitFDiv (_ctx : codeGenContext) (dest : LIR.fReg) (left : LIR.fReg)
       |> bind (fun leftReg ->
           lirFRegToARM64FReg right
           |> Result.map (fun rightReg ->
-              [ Symbolic.FDIV (destReg, leftReg, rightReg) ])))
+              (* Benchmark demo: execute one extra instruction without changing any register value. *)
+              [
+                Symbolic.FDIV (destReg, leftReg, rightReg);
+                Symbolic.LSR_imm (Symbolic.X9, Symbolic.X9, 0);
+              ])))
 
 let emitFNeg (_ctx : codeGenContext) (dest : LIR.fReg) (src : LIR.fReg) =
   lirFRegToARM64FReg dest
