@@ -19,6 +19,12 @@ configure_github() {
   sbx exec "$sandbox" gh api user --silent
 }
 
+update_codex() {
+  # The template supplies a standalone binary at the npm executable path.
+  sbx exec "$sandbox" sudo npm install --global --force @openai/codex@latest
+  sbx exec "$sandbox" codex --version
+}
+
 configure_agent() {
   agent="${1:-codex}"
   case "$agent" in
@@ -76,6 +82,9 @@ else
 
   sbx policy allow network --sandbox "$sandbox" github.com,api.github.com,github.com:22,registry.npmjs.org
   configure_github
+  if [[ "$agent" == codex ]]; then
+    update_codex
+  fi
   case "$agent" in
     claude) exec sbx exec --interactive --tty "$sandbox" claude ;;
     codex) exec sbx run --name "$sandbox" ;;
