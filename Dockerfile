@@ -90,6 +90,8 @@ USER root
 
 # Install the native compiler and reference benchmark toolchains.
 COPY --from=ocaml-builder /opt/ocaml /opt/ocaml
+# COPY merges directories. Stale nested dependencies can shadow npm's bundled versions.
+RUN rm -rf /usr/local/lib/node_modules/npm
 COPY --from=node /usr/local /usr/local
 COPY --from=rust /usr/local/cargo /usr/local/cargo
 COPY --from=rust /usr/local/rustup /usr/local/rustup
@@ -185,6 +187,12 @@ RUN ocamlc -version | grep -Fx "$OCAML_VERSION" && \
     node --version | grep -Fx "v${NODE_VERSION}" && \
     rustc --version | cut -d ' ' -f 2 | grep -Fx "$RUST_VERSION" && \
     npm --version && cargo --version && dune --version && ocamlformat --version
+
+# Loading the install command exercises dependencies skipped by npm --version.
+RUN probe="$(mktemp -d)" && \
+    echo '{"name":"sandbox-probe","version":"1.0.0"}' > "$probe/package.json" && \
+    npm install --offline --global --prefix "$probe/prefix" "$probe" && \
+    rm -rf "$probe"
 
 RUN --mount=type=bind,source=scripts/install-herdr.sh,target=/tmp/install-herdr.sh \
     bash /tmp/install-herdr.sh "$TARGETARCH" "$HERDR_VERSION"
