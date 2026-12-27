@@ -614,6 +614,19 @@ let generateDictRefCountDecHelper (helperLabel : string)
           Symbolic.Label skipCollisionRootPayloadRelease;
         ]
   in
+  let releaseCollectionValue baseReg offset payloadSize plan path =
+    match collectionGenericDecHelper payloadSize plan with
+    | None ->
+        releaseGenericValueAtBaseInstrs baseReg offset payloadSize plan path
+    | Some helperLabel ->
+        let doneLabel = label (path ^ "_outlined_done") in
+        [
+          Symbolic.LDR (Symbolic.X12, baseReg, offset);
+          Symbolic.CBZ (Symbolic.X12, doneLabel);
+        ]
+        @ ARM64EmitReferenceCounts.decrementCollectionPayload ~doneLabel
+            ~helperLabel ~addr:Symbolic.X12 ~count:Symbolic.X15 payloadSize
+  in
   let releaseLeafGenericValueInstrs =
     match leafFixedBlockValueRelease with
     | Some (_, MemoryModel.RecursiveRelease sourceType) ->
@@ -630,7 +643,7 @@ let generateDictRefCountDecHelper (helperLabel : string)
           Symbolic.CMP_imm (Symbolic.X2, 2);
           Symbolic.B_cond_label (Symbolic.NE, skipLeafFixedBlockValueRelease);
         ]
-        @ releaseGenericValueAtBaseInstrs Symbolic.X3 8 payloadSize releasePlan
+        @ releaseCollectionValue Symbolic.X3 8 payloadSize releasePlan
             "leaf_value"
         @ [ Symbolic.Label skipLeafFixedBlockValueRelease ]
     | None -> []
@@ -672,7 +685,7 @@ let generateDictRefCountDecHelper (helperLabel : string)
           Symbolic.ADD_imm (Symbolic.X11, Symbolic.X11, 8);
           Symbolic.ADD_reg (Symbolic.X11, Symbolic.X3, Symbolic.X11);
         ]
-        @ releaseGenericValueAtBaseInstrs Symbolic.X11 8 payloadSize releasePlan
+        @ releaseCollectionValue Symbolic.X11 8 payloadSize releasePlan
             "collision_value"
         @ [
             Symbolic.ADD_imm (Symbolic.X6, Symbolic.X6, 1);

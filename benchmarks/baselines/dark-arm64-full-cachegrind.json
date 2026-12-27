@@ -10,10 +10,10 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "4635e1340878d76e8625ddea643585651f10892e3c57fcb7c05ce159852ac545",
-  "generated_at": "2026-12-26T20:45:44+00:00",
+  "generated_at": "2026-12-27T19:51:02+00:00",
   "compiler": {
-    "commit": "127962113a5ff23d82a92c67cacc8c5347a981b2",
-    "subject": "Merge pull request #218 from darklang/task/port-fork-workflows"
+    "commit": "f5b99a892dcf449fbb667bc5106dfebb9630846f",
+    "subject": "Verify ARM64 generic release cache reuse"
   },
   "benchmarks": [
     {
@@ -54,7 +54,7 @@
     },
     {
       "name": "huffman",
-      "instructions": 111218401
+      "instructions": 111153692
     },
     {
       "name": "leibniz",
@@ -126,7 +126,7 @@
     },
     {
       "name": "tinytemplate",
-      "instructions": 48727597
+      "instructions": 48716590
     },
     {
       "name": "warden",

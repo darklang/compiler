@@ -1,3 +1,11 @@
+val decrementCollectionPayload :
+  doneLabel:string ->
+  helperLabel:string ->
+  addr:Symbolic.reg ->
+  count:Symbolic.reg ->
+  int ->
+  Symbolic.instr list
+
 val emitRefCountInc :
   ARM64CodeGenTypes.codeGenContext ->
   LIR.reg ->
@@ -11,6 +19,12 @@ val emitRefCountDec :
   int ->
   LIR.rcKind ->
   MemoryModel.rcMetadata option ->
+  (Symbolic.instr list, string) result
+
+val emitGenericDestroy :
+  ARM64CodeGenTypes.codeGenContext ->
+  int ->
+  MemoryModel.rcReleasePlan ->
   (Symbolic.instr list, string) result
 
 val emitRefCountIncString :

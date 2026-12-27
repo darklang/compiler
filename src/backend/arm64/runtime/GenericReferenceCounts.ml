@@ -1,35 +1,21 @@
 (* GenericReferenceCounts.ml - Outline reusable fixed-layout destruction helpers. *)
 open ARM64CodeGenTypes
-open ARM64Instructions
 
-(*
-   The normal generic-release lowering remains the single source of truth.
-   The body may call nested release helpers. Preserve the root and
-   our caller's link register until the complete plan has finished.
-*)
-let generatePlannedGenericRefCountDecHelper helperLabel
-    (spec : LIR.arm64PlannedGenericDecHelper) (ctx : codeGenContext) =
+(* The ordinary helper and the collection caller share a last-owner entry.
+   Preserve the root and our caller's link register across field destruction. *)
+let generateGenericDestroyHelper helperLabel payloadSize releasePlan
+    (ctx : codeGenContext) =
+  let destroyLabel = genericDestroyHelperLabel helperLabel in
   let helperCtx =
-    { ctx with functionName = helperLabel; instructionSite = "root" }
-  in
-  let metadata =
-    {
-      MemoryModel.releasePlanCacheKey = None;
-      releasePlan = Some spec.LIR.releasePlan;
-      sourceType = None;
-    }
+    { ctx with functionName = destroyLabel; instructionSite = "root" }
   in
   match
-    convertInstr helperCtx
-      (LIR.RefCountDec
-         ( LIR.Physical LIR.X0,
-           spec.LIR.payloadSize,
-           LIR.GenericHeap,
-           Some metadata ))
+    ARM64EmitReferenceCounts.emitGenericDestroy helperCtx payloadSize
+      releasePlan
   with
   | Ok body ->
       [
-        Symbolic.Label helperLabel;
+        Symbolic.Label destroyLabel;
         Symbolic.STP_pre (Symbolic.X0, Symbolic.X30, Symbolic.SP, -16);
       ]
       @ body
@@ -39,8 +25,29 @@ let generatePlannedGenericRefCountDecHelper helperLabel
         ]
   | Error error ->
       Crash.crash
-        ("ARM64 generic release helper generation failed for " ^ helperLabel
+        ("ARM64 generic destruction helper generation failed for " ^ helperLabel
        ^ ": " ^ error)
+
+let generatePlannedGenericRefCountDecHelper helperLabel
+    (spec : LIR.arm64PlannedGenericDecHelper) ctx =
+  let open Symbolic in
+  let payloadSize = spec.LIR.payloadSize in
+  let countOffset = payloadSize land 65535 in
+  let countOffset =
+    if countOffset >= 32768 then countOffset - 65536 else countOffset
+  in
+  let doneLabel = helperLabel ^ "_done" in
+  [
+    Label helperLabel;
+    CBZ (X0, doneLabel);
+    LDR (X15, X0, countOffset);
+    SUB_imm (X15, X15, 1);
+    STR (X15, X0, countOffset);
+    CBNZ (X15, doneLabel);
+  ]
+  @ generateGenericDestroyHelper helperLabel payloadSize spec.LIR.releasePlan
+      ctx
+  @ [ Label doneLabel; RET ]
 
 (*
    The compilation-session function cache also stores immutable generic

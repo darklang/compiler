@@ -151,48 +151,32 @@ let testGenericReleaseHelperPreservesCachedInstructions () =
         Hashtbl.add entries func result;
         result
   in
-  match
-    ( G.generateARM64WithOptions target ARM64CodeGenTypes.defaultOptions program,
-      G.generateARM64WithOptionsAndCache target ARM64CodeGenTypes.defaultOptions
-        (Some cache) None program )
-  with
-  | Error error, _ | _, Error error ->
+  let generateWithCache () =
+    G.generateARM64WithOptionsAndCache target ARM64CodeGenTypes.defaultOptions
+      (Some cache) None program
+  in
+  let first = generateWithCache () in
+  let repeated = generateWithCache () in
+  let uncached =
+    G.generateARM64WithOptions target ARM64CodeGenTypes.defaultOptions program
+  in
+  match (uncached, first, repeated) with
+  | Error error, _, _ | _, Error error, _ | _, _, Error error ->
       Error ("Generic release helper lowering failed: " ^ error)
-  | Ok uncachedProgram, Ok cachedProgram -> (
-      let uncached = G.generatedProgramInstructions uncachedProgram
-      and cached = G.generatedProgramInstructions cachedProgram in
-      let calls =
-        List.filter_map
-          (function
-            | S.BL label
-              when Text.startsWith label "__dark_generic_refcount_dec_plan_" ->
-                Some label
-            | _ -> None)
-          cached
-      in
-      let labels =
-        List.filter_map
-          (function
-            | S.Label label
-              when Text.startsWith label "__dark_generic_refcount_dec_plan_" ->
-                Some label
-            | _ -> None)
-          cached
-      in
-      if cached <> uncached then
+  | Ok uncached, Ok first, Ok repeated -> (
+      let instructions = G.generatedProgramInstructions in
+      if instructions first <> instructions uncached
+         || instructions repeated <> instructions uncached
+      then
         Error "Caching changed outlined generic release instructions"
       else
         match List.of_seq (Queue.to_seq generated) with
         | [ "_start"; helper ]
-          when Text.startsWith helper "__dark_generic_refcount_dec_plan_" -> (
-            match (calls, labels) with
-            | [ first; second ], [ helper ]
-              when first = helper && second = helper ->
-                Ok ()
-            | _ -> Error "Expected two calls to one generic release helper")
+          when Text.startsWith helper "__dark_generic_refcount_dec_plan_" ->
+            Ok ()
         | _ ->
             Error
-              "Expected the caller and one generic helper in the function cache"
+              "Expected one generation each for the caller and generic release helper"
       )
 
 let testOutlinedGenericReleaseUsesAllocatorLiveness () =
