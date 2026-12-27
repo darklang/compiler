@@ -12,12 +12,19 @@
 
 ## Verification
 
-<!-- Give exact commands and results. Name the benchmark comparison base and ratio when applicable. Use ✅ passed, ⏳ pending, ⏭️ skipped with a reason, or ❌ failed. Remove lines that do not apply. -->
+<!-- Give exact commands and results. Use ✅ passed, ⏳ pending, ⏭️ skipped with a reason, or ❌ failed. Remove lines that do not apply. -->
 
 - Tests —
-- Benchmarks —
 - Other validation —
 - CI —
+
+## Benchmarks
+
+<!-- Run ./benchmarks/run_benchmarks.sh --verify-parent --parent "$(git merge-base HEAD origin/main)" full. Include the target, base SHA, and current/parent instruction ratio. List any workloads that used more instructions, including those below 0.1%, and explain the cause when known. Link benchmark-comparison.md from the CircleCI test job's Artifacts tab when available. -->
+
+- Local command and result —
+- Workload changes —
+- CircleCI comparison —
 
 ## Notes
 

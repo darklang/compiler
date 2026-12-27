@@ -124,8 +124,9 @@ to clear a stale status. Instruction ratios include runtime startup overhead
 and do not measure elapsed-time speed.
 
 CircleCI runs `bench report --check` and the full parent gate separately.
-The report check validates the generated files. The PR benchmark gate builds
-both revisions and compares their full-profile instruction counts. Use
+The report check validates the generated files. The CI benchmark gate builds
+both revisions and publishes the full-profile instruction comparison as
+`benchmark-comparison.md` in the job's Artifacts tab. Use
 `bench verify --against parent` for the local check against the parent's saved
 snapshot. See
 [verification policy](../docs/contributing/verification.md) for recording and
@@ -396,10 +397,11 @@ Pass `--parent REVISION` to select an ancestor of HEAD explicitly.
 measurements.
 
 CircleCI uses `verify_pr_benchmarks.py` with the compiler built from the PR's
-merge base. It compiles both benchmark suites with the same inputs, runs both
-smoke checks, and measures each workload under Cachegrind. Byte-identical
-executables share one measurement. It applies the same thresholds and retains
-the comparison without changing the saved snapshots.
+merge base or the first parent on `main`. It compiles both benchmark suites with
+the same inputs, runs both smoke checks, and measures each workload under
+Cachegrind. Byte-identical executables share one measurement. It applies the
+same thresholds and writes `report.md` with changed workloads in
+slowdown-first order and `decision.json` with every measured count.
 
 ### Canonical verification (`--verify`)
 

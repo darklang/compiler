@@ -46,7 +46,9 @@ parent = args[args.index('--parent') + 1]
 assert compiler.is_file()
 build = subprocess.check_output(['git', '-C', str(compiler.parents[3]), 'rev-parse', 'HEAD'], text=True).strip()
 assert build == parent
-print('Dark candidate/parent: equal; current/baseline geometric ratio 1.000000')
+output = Path(args[args.index('--output') + 1])
+output.mkdir()
+(output / 'report.md').write_text('Geometric mean current/parent instruction ratio **1.000000**.\\n')
 ''')
         self.executable(self.bin / "darklang-interpreter", "#!/bin/sh\necho 1\n")
         self.executable(self.repo / "worker.py", f'''#!/usr/bin/env python3
@@ -114,10 +116,10 @@ if args[:2] == ['pr', 'create']:
     tip = git('rev-parse', 'refs/heads/' + branch)
     body = Path(args[args.index('--body-file') + 1]).read_text()
     assert all(f'## {{section}}' in body for section in (
-        'Work complete', 'Changes and rationale', 'Committed', 'Verification'
+        'Work complete', 'Changes and rationale', 'Committed', 'Verification', 'Benchmarks'
     )), body
     assert tip in body and '`./run-tests --ai`' in body and '1/1 passed' in body, body
-    assert 'current/baseline geometric ratio 1.000000' in body, body
+    assert 'Geometric mean current/parent instruction ratio **1.000000**.' in body, body
     number = len(records.read_text().splitlines()) + 1 if records.exists() else 1
     with records.open('a') as output:
         print(base, branch, tip, file=output)

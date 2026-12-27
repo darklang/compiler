@@ -52,12 +52,18 @@ Start a topic branch from `origin/main` in `darklang/compiler`. Once implementat
 and applicable validation are complete, commit and review the changes, push the
 topic branch to `origin`, and open a pull request against `main` as ready for
 review. Use the [PR template](../../.github/PULL_REQUEST_TEMPLATE.md) for the
-outcome, rationale, reviewed commits, verification, and any outstanding checks.
+outcome, rationale, reviewed commits, verification, and benchmark results.
+Record the local benchmark base SHA and instruction ratio, and explain any
+workloads that took more instructions. For an optimization, name the affected
+workload and give its measured before-and-after counts.
 
 Maintainers merge from GitHub after approval and a passing `ci/circleci: test`
-check. The `test-x64` job must also pass when CircleCI selects it. Bring the
-branch up to date with `main` and rerun checks if the base has advanced. Add
-review fixes as commits on the existing branch.
+check. The `test-x64` job must also pass when CircleCI selects it. Review
+`benchmark-comparison.md` in the job's Artifacts tab for the aggregate result
+and individual slowdowns, including those below the blocking threshold. Link
+the report from the PR's Benchmarks section. Bring the branch up to date with
+`main` and rerun checks if the base has advanced. Add review fixes as commits
+on the existing branch.
 
 ## Record reproducible issues
 
