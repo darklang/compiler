@@ -813,9 +813,14 @@ let testCanonicalNamedResultReporter () =
                   (Text.contains test.source "Stdlib.Test.pass ()\n  )")
                   "Named test body lost its closing parenthesis"
               in
+              let* () =
+                require
+                  (Text.contains test.source "Imported test failed")
+                  "Named test reporter lost the failure diagnostic"
+              in
               require
-                (Text.contains test.source "Imported test failed")
-                "Named test reporter lost the failure diagnostic"
+                (Option.is_some (tryPrepareBatchTest test))
+                "A named imported test could not share a compilation"
           | Ok _ -> Error "Expected exactly one canonical named test"))
 
 let tests =

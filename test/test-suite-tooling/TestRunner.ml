@@ -606,6 +606,9 @@ let runTestsWithProgressReporter completedTestReporter args =
       get (TestRunnerArgs.parseCodegenProfileJsonArg args)
     and e2eBatchSize = get (TestRunnerArgs.parseE2EBatchSizeArg args)
     and shard = get (TestRunnerArgs.parseShardArg args) in
+    (* Repinning needs a start receipt before compiling each pending test,
+       even if that compilation terminates the host. *)
+    let e2eBatchSize = if trialUpstream then 1 else e2eBatchSize in
     let inShard = TestRunnerArgs.inShard shard in
     let target =
       match get (TestRunnerArgs.parseTargetArg args) with
@@ -842,6 +845,10 @@ let runTestsWithProgressReporter completedTestReporter args =
         { F.name = "Process Capture Tests"; tests = TestProcessTests.tests };
         { F.name = "Stdlib Source Tests"; tests = StdlibSourceTests.tests };
         { F.name = "Test Runner Args Tests"; tests = TestRunnerArgsTests.tests };
+        {
+          F.name = "Upstream Failure List";
+          tests = UpstreamFailuresTests.tests;
+        };
         { F.name = "E2E Discovery Tests"; tests = E2EDiscoveryTests.tests };
         {
           F.name = "Type Checking Test Runner Tests";
@@ -963,7 +970,28 @@ let runTestsWithProgressReporter completedTestReporter args =
     let runState = F.createStateWithProgressReporter completedTestReporter in
     let e2eOutcomes = Queue.create () in
     let upstreamResults = Queue.create () in
+    let upstreamFailures =
+      UpstreamTestList.load
+        (RepositoryTestFiles.scriptPath "porting/upstream-test-failures.list")
+    in
+    let upstreamIsolated =
+      UpstreamTestList.load
+        (RepositoryTestFiles.scriptPath "porting/upstream-test-isolated.list")
+    in
+    let applyIsolation test =
+      match test.E.upstreamTestName with
+      | Some name
+        when UpstreamTestList.contains upstreamFailures name
+             || UpstreamTestList.contains upstreamIsolated name ->
+          { test with E.isolated = true }
+      | _ -> test
+    in
+    let passingUpstream = Queue.create () in
     let recordUpstream (test : E.e2eTest) status reason =
+      if status = "pass" then
+        Option.iter
+          (fun name -> Queue.add name passingUpstream)
+          test.E.upstreamTestName;
       Queue.add
         ( RepositoryTestFiles.relativePath test.E.sourceFile,
           test.E.name,
@@ -1840,7 +1868,8 @@ let runTestsWithProgressReporter completedTestReporter args =
           let start = now () in
           println (C.cyan ^ title ^ C.reset);
           let parseStart = now () in
-          let allTests, parseErrors = loadE2ETests files in
+          let discovered, parseErrors = loadE2ETests files in
+          let allTests = Array.map applyIsolation discovered in
           let allTests =
             if trialUpstream then
               Array.map
@@ -2108,6 +2137,9 @@ let runTestsWithProgressReporter completedTestReporter args =
                         ])
                     rows) );
            ]);
+      if not trialUpstream then
+        UpstreamTestList.removePassing upstreamFailures
+          (queueList passingUpstream);
       println
         ("  " ^ C.gray
         ^ Printf.sprintf

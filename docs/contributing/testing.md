@@ -91,6 +91,25 @@ passing assertions. A failing imported upstream test doesn't fail the suite:
 its result goes to `TestResults/upstream-tests.json`, and CI fails a PR only
 for imported tests that passed on main.
 
+The E2E runner compiles compatible named upstream tests together. Each
+invocation runs one typed test function in a fresh process, so tests keep
+their own runtime state and output. Use `--e2e-batch-size=1` to compare with
+individual compilation.
+
+[`porting/upstream-test-failures.list`](../../porting/upstream-test-failures.list)
+lists qualified test names to compile individually. The runner still checks
+each listed test and reports its actual result. A passing test automatically
+leaves the list, including on filtered and sharded runs. Commit the removal
+with the fix. Skipped and unselected tests keep their entries. The list
+controls batching only. CI compares results with main independently.
+
+Use [`porting/upstream-test-isolated.list`](../../porting/upstream-test-isolated.list)
+for the equivalent of `isolated=true` on an imported test. These entries stay
+until removed manually. For example, `Darklang.Stdlib.Url.Tests.resolve`
+passes alone but reports four leaked allocations when compiled with the
+other 19 tests in its group on Linux ARM64. Keep it separate until that
+group passes with leak checking enabled.
+
 ## Syntax fixtures
 
 Place `.syntax` files under `test/fixtures/syntax/`. A file can contain multiple

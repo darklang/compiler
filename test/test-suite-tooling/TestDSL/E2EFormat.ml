@@ -147,6 +147,7 @@ type errorExpectation = AnyError | CompileError
 
 type e2eTest = {
   name : string;
+  upstreamTestName : string option;
   sourceLine : int;
   source : string;
   modulePath : string list;
@@ -921,6 +922,7 @@ let parseTestLineWithPreamble line lineNumber filePath preamble funcLineMap =
           Ok
             {
               name = "L" ^ string_of_int lineNumber ^ ": " ^ display;
+              upstreamTestName = None;
               sourceLine = lineNumber;
               source;
               modulePath = [];
@@ -1750,7 +1752,9 @@ let parseCanonicalE2ETestFile path raw (inventory : SourceInventory.source) =
                   "true" )
           in
           make node test.W.keywordTest.T.start source expectation []
-          |> Result.map Option.some
+          |> Result.map (fun entry ->
+              Some
+                { entry with upstreamTestName = Some node.SourceSelection.name })
       | W.DFunction _ | W.DValue _ | W.DType _ | W.DTrait _ | W.DImpl _
       | W.DExpr _ | W.DModule _ ->
           Ok None)

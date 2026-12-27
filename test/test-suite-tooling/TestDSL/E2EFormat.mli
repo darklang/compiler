@@ -7,6 +7,7 @@ type errorExpectation = AnyError | CompileError
 
 type e2eTest = {
   name : string;
+  upstreamTestName : string option;
   sourceLine : int;
   source : string;
   modulePath : string list;
