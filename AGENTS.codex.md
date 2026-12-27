@@ -2,6 +2,15 @@
 
 Follow the [shared repository rules](AGENTS.md) and the [pull request workflow](docs/contributing/workflow.md).
 
+## Sandbox Git access
+
+Use HTTPS when checking out this repository in a sandbox:
+`git clone https://github.com/darklang/compiler.git`. The sandbox proxy supplies
+GitHub credentials for HTTPS; SSH remotes require separate network, host-key,
+and authentication setup. For an existing checkout, switch before fetching:
+`git remote set-url origin https://github.com/darklang/compiler.git`.
+Use HTTPS for fork remotes as well.
+
 ## Task worktrees
 
 At the start of every Codex session, including one that resumes an existing
