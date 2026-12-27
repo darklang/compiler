@@ -16,6 +16,20 @@ status() { printf '%s›%s %s\n' "$blue" "$reset" "$*" >&2; }
 success() { printf '%s✓%s %s\n' "$green" "$reset" "$*" >&2; }
 trap 'printf "%s✗%s Sandbox setup failed at line %s.\n" "$red" "$reset" "$LINENO" >&2' ERR
 
+configure_network() {
+  status "Configuring network access for GitHub, npm, Herdr, opam, and F#/.NET"
+  # Herdr releases, plugins and opam sources follow GitHub redirects.
+  sbx policy allow network --sandbox "$sandbox" \
+    github.com,api.github.com,github.com:22,raw.githubusercontent.com,codeload.github.com,release-assets.githubusercontent.com
+  sbx policy allow network --sandbox "$sandbox" registry.npmjs.org,herdr.dev
+  sbx policy allow network --sandbox "$sandbox" opam.ocaml.org,erratique.ch,gitlab.inria.fr
+  # The SDK installer resolves aka.ms links before F# restores packages from NuGet.
+  sbx policy allow network --sandbox "$sandbox" \
+    dot.net,dotnet.microsoft.com,aka.ms,builds.dotnet.microsoft.com,ci.dot.net,dotnetcli.blob.core.windows.net,packages.microsoft.com
+  sbx policy allow network --sandbox "$sandbox" \
+    nuget.org,www.nuget.org,api.nuget.org,globalcdn.nuget.org,azuresearch-usnc.nuget.org,azuresearch-ussc.nuget.org
+}
+
 configure_github() {
   command -v gh >/dev/null || { echo "gh is required for GitHub authentication" >&2; return 1; }
   status "Checking GitHub token"
@@ -32,7 +46,7 @@ configure_github() {
 
 update_codex() {
   status "Installing the latest Codex CLI"
-  sbx policy allow network --sandbox "$sandbox" chatgpt.com,releases.openai.com,release-assets.githubusercontent.com
+  sbx policy allow network --sandbox "$sandbox" chatgpt.com,releases.openai.com
   sbx exec "$sandbox" codex update
   sbx exec "$sandbox" codex --version
   success "Codex ready"
@@ -101,8 +115,7 @@ else
     success "Reusing $sandbox"
   fi
 
-  status "Configuring GitHub HTTPS, GitHub SSH, and npm network access"
-  sbx policy allow network --sandbox "$sandbox" github.com,api.github.com,github.com:22,registry.npmjs.org
+  configure_network
   configure_github
   if [[ "$agent" == codex ]]; then
     update_codex
