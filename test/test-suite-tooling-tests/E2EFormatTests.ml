@@ -764,6 +764,23 @@ let testSourceFileGroupsPreserveAssertions () =
         (sourceFileGroups [| test |] = [ [| test |] ])
         "Singleton suite changed")
 
+let testImportedBatchOrder () =
+  one "1L = 1L" "Expected a template assertion" (fun test ->
+      let make name isolated =
+        { test with name; upstreamTestName = Some name; isolated }
+      in
+      let a = make "a" false and b = make "b" true in
+      let c = make "c" false and d = make "d" true in
+      let input = [| a; b; c; d |] in
+      let* () =
+        require
+          (orderImportedFile ~batchSize:2 input = [| a; c; b; d |])
+          "Isolated imports interrupted a batch or changed relative order"
+      in
+      require
+        (orderImportedFile ~batchSize:1 input = [| a; b; c; d |])
+        "Individual upstream trials changed discovery order")
+
 let testPreservesLegacyModuleScopes () =
   two
     "module First =\n\
@@ -847,6 +864,7 @@ let tests =
        ( "passing negative tests cannot satisfy xfail",
          testExpectedLanguageErrorIsNotAnXfail );
        ("preserves legacy module scopes", testPreservesLegacyModuleScopes);
+       ("isolated imports run after batch candidates", testImportedBatchOrder);
        ( "file context groups preserve every assertion",
          testSourceFileGroupsPreserveAssertions );
        ( "parses multiline expectation on next line",

@@ -328,6 +328,17 @@ let sourceFileGroups tests =
   in
   collect 0 []
 
+(* Keep isolated names from interrupting otherwise compatible batches.
+   Individual runs (including repinning trials) retain discovery order. *)
+let orderImportedFile ~batchSize tests =
+  if batchSize = 1 || not (Array.exists (fun test -> test.isolated) tests) then
+    tests
+  else
+    let candidates, isolated =
+      List.partition (fun test -> not test.isolated) (Array.to_list tests)
+    in
+    Array.of_list (candidates @ isolated)
+
 let comparePreambleContextKey (a, b) (c, d) =
   let n = StringOrder.compare a c in
   if n = 0 then StringOrder.compare b d else n

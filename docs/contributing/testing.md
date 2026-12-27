@@ -91,7 +91,10 @@ passing assertions. A failing imported upstream test doesn't fail the suite:
 its result goes to `TestResults/upstream-tests.json`, and CI fails a PR only
 for imported tests that passed on main.
 
-The E2E runner compiles compatible named upstream tests together. Each
+The E2E runner compiles compatible named upstream tests together. Within
+each imported file, isolated tests run last so they don't break up batches.
+Both groups keep their relative order. Individual runs, including repinning
+trials, keep the original order of the entire file. Each
 invocation runs one typed test function in a fresh process, so tests keep
 their own runtime state and output. Use `--e2e-batch-size=1` to compare with
 individual compilation.

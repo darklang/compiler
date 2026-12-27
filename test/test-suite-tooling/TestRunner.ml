@@ -1606,8 +1606,11 @@ let runTestsWithProgressReporter completedTestReporter args =
            before loading the other: holding both is a shard's peak. *)
         Lazy.force unitsDone;
         Gc.compact ();
+        let stdlib = Lazy.force importedStdlib in
         List.iter
-          (runE2EFile (Lazy.force importedStdlib) suiteName progressLabel)
+          (fun tests ->
+            runE2EFile stdlib suiteName progressLabel
+              (R.orderImportedFile ~batchSize:e2eBatchSize tests))
           imported
       end
     in
