@@ -486,7 +486,7 @@ let buildFloatArgMoves args destRegs state =
     let+ loads, pairs, next = loop args destRegs state [] [] in
     (loads @ [ L.FArgMoves pairs ], next)
 
-let selectBinOp dest op left right typ state =
+let selectBinOp arch dest op left right typ state =
   let lirDest = vregToLIRReg dest in
   let lirFDest = vregToLIRFReg dest in
   let rightOp = convertOperand right in
@@ -547,12 +547,15 @@ let selectBinOp dest op left right typ state =
       | M.Mul -> twoRegisters (fun l r -> L.Mul (lirDest, l, r)) true
       | M.Div -> (
           match right with
-          (* x / 2^k rounds toward zero: add 2^k - 1 to a negative x, then
-             shift. *)
+          (* On ARM64 the constant fits a single MOVZ and SDIV rounds toward
+             zero directly. Keep the four-instruction bias and shift on x64,
+             where division also constrains the dividend and result registers. *)
           | M.Int64Const n
-            when typ = AST.TInt64 && n > 1L && Int64.logand n (Int64.sub n 1L) = 0L
-            ->
-              let rec log2 n = if n = 1L then 0 else 1 + log2 (Int64.shift_right n 1) in
+            when arch = Platform.X86_64 && typ = AST.TInt64 && n > 1L
+                 && Int64.logand n (Int64.sub n 1L) = 0L ->
+              let rec log2 n =
+                if n = 1L then 0 else 1 + log2 (Int64.shift_right n 1)
+              in
               let shift = log2 n in
               let* li, lr, after = ensureInRegister left state in
               let sign, after = freshTempReg after in
@@ -1267,7 +1270,7 @@ let selectInstr arch instr variantRegistry recordRegistry printRcContext
         | _ -> Error "Internal error: non-float operand in float Mov"
       else pure (L.Mov (vregToLIRReg dest, convertOperand src))
   | M.BinOp (dest, op, left, right, typ) ->
-      selectBinOp dest op left right typ state
+      selectBinOp arch dest op left right typ state
   | M.UnaryOp (dest, op, src) -> selectUnaryOp dest op src state
   | M.Call (dest, name, args, argTypes, ret) ->
       selectDirectCall dest name args argTypes ret state
@@ -1356,12 +1359,10 @@ let selectInstr arch instr variantRegistry recordRegistry printRcContext
            (vregToLIRReg dest, kind, convertOperand left, convertOperand right))
   | M.StdoutWrite (effectId, value, newline) ->
       pure (L.StdoutWrite (effectId, convertOperand value, newline))
-  (* On x64 a constant-size raw block takes the heap allocator's path for
-     its size class: the same free list, with the class known at compile
-     time. That path also writes 1 to the block's last word. *)
+  (* Raw and managed blocks share size classes. The managed path writes
+     the last word of the otherwise uninitialized block. *)
   | M.RawAlloc (dest, M.Int64Const size)
-    when arch = Platform.X86_64 && size >= 16L && size <= 8192L
-         && Int64.rem size 8L = 0L ->
+    when size >= 16L && size <= 8192L && Int64.rem size 8L = 0L ->
       pure (L.HeapAlloc (vregToLIRReg dest, Int64.to_int size - 8))
   | M.RawAlloc (dest, size) ->
       integerUnary (fun reg -> L.RawAlloc (vregToLIRReg dest, reg)) size
