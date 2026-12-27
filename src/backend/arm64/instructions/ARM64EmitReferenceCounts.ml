@@ -57,9 +57,13 @@ let emitRefCountInc (_ctx : codeGenContext) (addr : LIR.reg) (payloadSize : int)
           Symbolic.STR (Symbolic.X15, addrReg, int16 payloadSize);
         ]
       in
+      let retainTaggedRoot helperLabel =
+        let call = callTaggedRetain helperLabel addrReg in
+        Symbolic.CBZ_offset (addrReg, List.length call + 1) :: call
+      in
       match kind with
-      | LIR.TaggedList -> callTaggedRetain listRefCountIncHelperLabel addrReg
-      | LIR.DictHeap -> callTaggedRetain dictRefCountIncHelperLabel addrReg
+      | LIR.TaggedList -> retainTaggedRoot listRefCountIncHelperLabel
+      | LIR.DictHeap -> retainTaggedRoot dictRefCountIncHelperLabel
       | LIR.ClosureHeap ->
           let closureIncCall =
             [
