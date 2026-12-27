@@ -2,3 +2,7 @@
 
 sandbox_mode = "danger-full-access"
 approval_policy = "never"
+
+# Herdr uses the pane title as the workspace label.
+[tui]
+terminal_title = ["activity", "thread-name"]
