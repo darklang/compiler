@@ -41,7 +41,9 @@ build_template() {
     --tag "$template" \
     "$repo_root"
   docker run --rm "$template" codex --version
-  docker run --rm "$template" claude --version
+  if [[ "$agent" == claude ]]; then
+    docker run --rm "$template" claude --version
+  fi
   docker run --rm "$template" bash --version
   docker image save "$template" --output "$archive"
   sbx template load "$archive"
