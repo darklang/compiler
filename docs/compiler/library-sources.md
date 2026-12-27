@@ -107,7 +107,7 @@ read or construct their two fixed-width limbs.
 | `packages/darklang/stdlib/result.dark` | `Darklang.Stdlib.Result`  | `packages/darklang/stdlib/result.dark` |
 | `packages/darklang/stdlib/option.dark` | `Darklang.Stdlib.Option`  | `packages/darklang/stdlib/option.dark` |
 | `packages/darklang/stdlib/list/sortByComparatorHelpers.dark` | `Darklang.Stdlib.List.SortByComparatorHelpers`  | `packages/darklang/stdlib/list.dark` |
-| `packages/darklang/stdlib/list.dark` | `Darklang.Stdlib.List`  | `packages/darklang/stdlib/list.dark` |
+| `packages/darklang/stdlib/list.dark` | `Darklang.Stdlib.List`  | `packages/darklang/stdlib/list.dark`. The pinned `List.setAt` is selected directly and calls native `Builtin.listSetAt`. |
 | `packages/darklang/stdlib/__print.dark` | `Darklang.Stdlib`  | `packages/darklang/stdlib/print.dark` |
 | `packages/darklang/stdlib/float64.dark` | `Darklang.Stdlib.Float64`  | `packages/darklang/stdlib/float64.dark` |
 | `packages/darklang/stdlib/cli/__posix.dark` | `Darklang.Stdlib.Cli.__Posix` | Private native syscall boundary for interpreter POSIX operations |

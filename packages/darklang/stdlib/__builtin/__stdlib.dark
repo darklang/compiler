@@ -325,9 +325,7 @@ let listMap<'a, 'b>(list: List<a>, fn: a -> b): List<b> =
 
 
 let listSetAt<'a>(list: List<a>, index: Int64, value: a): List<a> =
-    match Stdlib.List.setAt(list, index, value) with
-    | Ok(updated) -> updated
-    | Error(_) -> list
+    Stdlib.List.__setAt(list, index, value)
 
 
 let listConcat<'a>(left: List<a>, right: List<a>): List<a> =

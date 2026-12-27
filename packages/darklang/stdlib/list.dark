@@ -8,13 +8,6 @@ module Darklang.Stdlib.List
 // Lists are direct-payload skew-binary random-access lists internally.
 
 
-let setAt(list: List<'a>, index: Int64, value: 'a): Result.Result<List<'a>, IndexError> =
-  if index < 0 || index >= length(list) then
-    Result.Result.Error(IndexError.IndexOutOfBounds)
-  else
-    Result.Result.Ok(Stdlib.List.__setAtHelper(list, index, value, false))
-
-
 // Check if list is empty - O(1)
 let isEmpty<'t>(list: List<t>): Bool =
     Stdlib.List.__isEmpty<t>(list)
