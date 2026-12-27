@@ -30,7 +30,6 @@ jobs:
     resource_class: << parameters.resource_class >>
     steps:
       - checkout
-      # Use the same PR base for imported tests and both benchmark gates.
       - run:
           name: Find the comparison commit and check repository inputs
           command: |
@@ -43,21 +42,8 @@ jobs:
             fi
             python3 scripts/check_e2e_temp_paths.py
             ./benchmarks/bench report --check
-      - run:
-          name: Prepare the benchmark parent checkout
-          command: |
-            set -euo pipefail
-            if [ "$CIRCLE_BRANCH" = main ]; then exit 0; fi
-            base=$(cat /tmp/main-sha)
-            # CircleCI's checkout can omit blobs that only exist in the base tree.
-            git init -q /tmp/benchmark-parent
-            git -C /tmp/benchmark-parent fetch -q --no-tags --depth=1 "$(git remote get-url origin)" "$base"
-            git -C /tmp/benchmark-parent checkout -q --detach FETCH_HEAD
-            parent_ocaml=$(sed -n 's/^ARG OCAML_VERSION=//p' /tmp/benchmark-parent/Dockerfile)
-            current_ocaml=$(sed -n 's/^ARG OCAML_VERSION=//p' Dockerfile)
-            if [ "$parent_ocaml" != "$current_ocaml" ] || ! git diff --quiet "$base" HEAD -- dependencies.lock; then
-              touch /tmp/benchmark-parent-needs-image
-            fi
+            python3 benchmarks/test_compare_with_parent.py
+            python3 benchmarks/test_verify_pr_benchmarks.py
       # The image is cached under a hash of its build context. The month in the
       # key picks up new base images behind the floating tags.
       - run:
@@ -125,7 +111,7 @@ jobs:
           command: docker exec -u root dark-ci chown -R agent:agent /workspace
       - run:
           name: Build (debug)
-          command: docker exec dark-ci ./build --ai
+          command: docker exec dark-ci ./build --ai && touch /tmp/ci-build-passed
       # The checks run side by side to keep every core busy: the porting check, dune
       # runtest (which prepares the stdlib its tests share), six native test
       # shards, and division cases on the other architecture under pinned QEMU. A line says
@@ -262,12 +248,31 @@ jobs:
           command: docker exec dark-ci python3 scripts/check_compiled_leaks.py
           no_output_timeout: 30m
       - run:
-          name: Verify the full benchmark suite against the PR base
+          name: Compare full benchmark instruction counts with the parent
+          when: always
           command: |
-            if [ "$CIRCLE_BRANCH" = main ]; then exit 0; fi
+            set -euo pipefail
+            if [ ! -f /tmp/ci-build-passed ]; then
+              echo "Benchmark comparison requires a successful compiler build."
+              exit 0
+            fi
+            # The container now owns the mounted workspace.
+            repo_git=(git -c safe.directory="$PWD")
+            if [ "$CIRCLE_BRANCH" = main ]; then
+              base=$("${repo_git[@]}" rev-parse HEAD^1)
+            else
+              base=$(cat /tmp/main-sha)
+            fi
             parent=/tmp/benchmark-parent
+            # Fetch the complete base tree, including blobs absent from the job checkout.
+            git init -q "$parent"
+            git -C "$parent" fetch -q --no-tags --depth=1 "$("${repo_git[@]}" remote get-url origin)" "$base"
+            git -C "$parent" checkout -q --detach FETCH_HEAD
+            echo "Building benchmark parent $base"
             parent_image=dark-compiler-ci
-            if [ -f /tmp/benchmark-parent-needs-image ]; then
+            parent_ocaml=$(sed -n 's/^ARG OCAML_VERSION=//p' "$parent/Dockerfile")
+            current_ocaml=$(sed -n 's/^ARG OCAML_VERSION=//p' Dockerfile)
+            if [ "$parent_ocaml" != "$current_ocaml" ] || ! "${repo_git[@]}" diff --quiet "$base" HEAD -- dependencies.lock; then
               parent_image=dark-compiler-benchmark-parent
               docker build -t "$parent_image" "$parent"
             fi
@@ -277,9 +282,12 @@ jobs:
             docker exec -i dark-ci sh -c 'cat > /tmp/benchmark-parent-dark && chmod +x /tmp/benchmark-parent-dark' \
               < "$parent/_build/default/bin/dark.exe"
             docker exec dark-ci python3 benchmarks/verify_pr_benchmarks.py \
-              --parent "$(cat /tmp/main-sha)" --parent-compiler /tmp/benchmark-parent-dark \
+              --parent "$base" --parent-compiler /tmp/benchmark-parent-dark \
               --output TestResults/ci/pr-benchmarks
           no_output_timeout: 30m
+      - store_artifacts:
+          path: TestResults/ci/pr-benchmarks/report.md
+          destination: benchmark-comparison.md
       - store_artifacts:
           path: TestResults/ci/pr-benchmarks/decision.json
           destination: pr-benchmarks.json

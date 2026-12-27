@@ -124,8 +124,9 @@ to clear a stale status. Instruction ratios include runtime startup overhead
 and do not measure elapsed-time speed.
 
 CircleCI runs `bench report --check` and the full parent gate separately.
-The report check validates the generated files. The PR benchmark gate builds
-both revisions and compares their full-profile instruction counts. Use
+The report check validates the generated files. The CI benchmark gate builds
+both revisions and publishes the full-profile instruction comparison as
+`benchmark-comparison.md` in the job's Artifacts tab. Use
 `bench verify --against parent` for the local check against the parent's saved
 snapshot. See
 [verification policy](../docs/contributing/verification.md) for recording and
@@ -388,18 +389,20 @@ benchmark gate. It runs the complete suite, compares the measurements with the
 architecture-specific snapshot stored by the branch's upstream merge-base, and
 fails on an aggregate regression or any individual loss of 0.1% or more. It
 prints changed workload rows plus the aggregate `current/parent` ratio in
-verbose mode; quiet mode also names blocking individual losses. It does not
-modify tracked benchmark files.
+verbose mode. Quiet mode prints the ratio and highlights individual losses,
+including those below the blocking threshold. The check leaves tracked
+benchmark files untouched.
 
 Pass `--parent REVISION` to select an ancestor of HEAD explicitly.
 `compare_with_parent.py` runs the same comparison against already-retained
 measurements.
 
 CircleCI uses `verify_pr_benchmarks.py` with the compiler built from the PR's
-merge base. It compiles both benchmark suites with the same inputs, runs both
-smoke checks, and measures each workload under Cachegrind. Byte-identical
-executables share one measurement. It applies the same thresholds and retains
-the comparison without changing the saved snapshots.
+merge base or the first parent on `main`. It compiles both benchmark suites with
+the same inputs, runs both smoke checks, and measures each workload under
+Cachegrind. Byte-identical executables share one measurement. It applies the
+same thresholds and writes `report.md` with changed workloads in
+slowdown-first order and `decision.json` with every measured count.
 
 ### Canonical verification (`--verify`)
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Measure the PR and its exact merge base under one benchmark contract."""
+"""Compare two compiler revisions under one benchmark contract and report workload changes."""
 
 import argparse
 import filecmp
@@ -11,16 +11,18 @@ from pathlib import Path
 
 from compare_with_parent import git, resolve_parent
 from benchmark_baseline import (
+    TRACKS,
     BaselineError,
     CompilerAttribution,
-    TRACKS,
+    Snapshot,
+    SuiteComparison,
     atomic_write_json,
+    blocking_regressions,
     compare_dark_performance,
     comparison_dict,
     create_snapshot,
     load_dark_counts,
     machine_architecture,
-    print_comparison,
 )
 from benchmark_profiles import load_profile
 
@@ -52,7 +54,52 @@ def measure(name: str, binary: Path, executable: Path, output: Path) -> None:
                             "comparable", "false", executable, "full"],
                            cwd=PROJECT, stdout=stream, stderr=subprocess.STDOUT, check=True)
     except subprocess.CalledProcessError as error:
-        raise BaselineError(f"{name} measurement failed. Full log: {log}") from error
+        raise BaselineError(f"{output.name} {name} measurement failed. Full log: {log}") from error
+
+
+def render_report(
+    comparison: SuiteComparison,
+    baseline: Snapshot,
+    head: str,
+    shared_count: int,
+) -> str:
+    changed = sorted(
+        (row for row in comparison.rows if row.absolute_delta != 0),
+        key=lambda row: (-row.percentage_delta, row.name),
+    )
+    blocking = {row.name for row in blocking_regressions(comparison)}
+    workload_count = len(comparison.rows)
+    verdict = "FAIL" if comparison.decision == "regressed" else "PASS"
+    lines = [
+        f"**{verdict}** · `{baseline.track.id}` · {comparison.decision}",
+        "",
+        f"Candidate `{head}` compared with parent `{baseline.compiler.commit}`.",
+        "",
+        f"Geometric mean current/parent instruction ratio **{comparison.ratio:.6f}** "
+        f"({(comparison.ratio - 1) * 100:+.6f}%). "
+        f"{len(changed)}/{workload_count} workloads changed. "
+        f"{shared_count}/{workload_count} shared a measurement for byte-identical executables.",
+        "",
+    ]
+    if not changed:
+        lines.append("All workload instruction counts matched.")
+    else:
+        lines.extend([
+            "| Workload | Parent instructions | Candidate instructions | Change | Status |",
+            "| --- | ---: | ---: | ---: | --- |",
+        ])
+        for row in changed:
+            if row.name in blocking:
+                status = "**Blocking regression**"
+            elif row.absolute_delta > 0:
+                status = "**Slowdown**"
+            else:
+                status = "Improvement"
+            lines.append(
+                f"| `{row.name}` | {row.baseline:,} | {row.current:,} | "
+                f"{row.absolute_delta:+,} ({row.percentage_delta:+.6f}%) | {status} |"
+            )
+    return "\n".join(lines) + "\n"
 
 
 def verify(parent: str, parent_compiler: Path, output: Path) -> int:
@@ -88,10 +135,12 @@ def verify(parent: str, parent_compiler: Path, output: Path) -> int:
                                datetime.now(timezone.utc).isoformat(), compiler)
     comparison = compare_dark_performance(load_dark_counts(candidate, names), parent_counts)
     decision = comparison_dict(comparison, "full", snapshot, "live-parent")
+    decision["candidate_commit"] = head
     decision["shared_executables"] = shared
     atomic_write_json(output / "decision.json", decision)
-    print(f"PR base: {parent}. Shared measurement for {len(shared)}/{len(names)} byte-identical executables.")
-    print_comparison(comparison, snapshot, summary_name="candidate/parent", details=False)
+    report = render_report(comparison, snapshot, head, len(shared))
+    (output / "report.md").write_text(report, encoding="utf-8")
+    print(report, end="")
     return 1 if comparison.decision == "regressed" else 0
 
 
@@ -105,7 +154,7 @@ def main() -> int:
         parent = resolve_parent(PROJECT, args.parent)
         return verify(parent, args.parent_compiler.resolve(), args.output.resolve())
     except (OSError, ValueError, subprocess.SubprocessError) as error:
-        print(f"PR benchmark verification failed: {error}")
+        print(f"Benchmark verification failed: {error}", file=sys.stderr)
         return 1
 
 
