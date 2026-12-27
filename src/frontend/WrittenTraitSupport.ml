@@ -109,6 +109,7 @@ let predeclare internalAccess types (base : globals) items symbols =
                                                  Some (name, methodName);
                                                bounds = [];
                                                typeParams;
+                                               allowsExplicitTypeArgs = true;
                                                parameters;
                                                parameterNames = [];
                                                return;
@@ -169,6 +170,50 @@ let[@warning "-4"] implementationPath path (declaration : WT.implDecl) ordinal =
   in
   typePath @ [ "__trait_impl_" ^ string_of_int ordinal ]
 
+(* The package manager names an implementation <module>[.<Type>].<Trait>.
+   Keep that location separately from the compiler's internal method path,
+   which also supports multiple local implementations in one module. *)
+let packageLocation path (declaration : WT.implDecl) =
+  let typeName =
+    match declaration.WT.forType with
+    | WT.TUnit _ -> "Unit"
+    | WT.TBool _ -> "Bool"
+    | WT.TInt _ -> "BigInt"
+    | WT.TInt8 _ -> "Int8"
+    | WT.TUInt8 _ -> "UInt8"
+    | WT.TInt16 _ -> "Int16"
+    | WT.TUInt16 _ -> "UInt16"
+    | WT.TInt32 _ -> "Int32"
+    | WT.TUInt32 _ -> "UInt32"
+    | WT.TInt64 _ -> "Int64"
+    | WT.TUInt64 _ -> "UInt64"
+    | WT.TInt128 _ -> "Int128"
+    | WT.TUInt128 _ -> "UInt128"
+    | WT.TFloat _ -> "Float64"
+    | WT.TChar _ -> "Char"
+    | WT.TString _ -> "String"
+    | WT.TDateTime _ -> "DateTime"
+    | WT.TUuid _ -> "Uuid"
+    | WT.TBlob _ -> "Bytes"
+    | WT.TList _ -> "List"
+    | WT.TDict _ -> "Dict"
+    | WT.TTuple _ -> "Tuple"
+    | WT.TFn _ -> "Fn"
+    | WT.TCustom { WT.typ = { WT.name; _ }; _ } -> name
+    | WT.TVariable (_, _, (_, name)) -> name
+  in
+  let path =
+    match List.rev path with
+    | last :: _ when last = typeName -> path
+    | _ -> path @ [ typeName ]
+  in
+  String.concat "." (path @ [ declaration.WT.trait_.WT.typ.WT.name ])
+
+let implementationParameters (declaration : WT.implDecl) =
+  let explicit = List.map fst declaration.WT.typeParams in
+  List.fold_left collectWrittenTypeParams explicit
+    (declaration.WT.forType :: declaration.WT.trait_.WT.typeArgs)
+
 let materialize offset items =
   let rec loop ordinal reversed implementations = function
     | [] -> (List.rev reversed, List.rev implementations)
@@ -177,10 +222,7 @@ let materialize offset items =
            variables implicitly. Explicit parameters retain their order and
            bounds; methods share the resulting implementation parameters. *)
         let explicitParams = List.map fst declaration.WT.typeParams in
-        let allParams =
-          List.fold_left collectWrittenTypeParams explicitParams
-            (declaration.WT.forType :: declaration.WT.trait_.WT.typeArgs)
-        in
+        let allParams = implementationParameters declaration in
         let implicitParams =
           List.filter (fun name -> not (List.mem name explicitParams)) allParams
           |> List.map (fun name -> (name, declaration.WT.range))
@@ -495,6 +537,8 @@ let validate (globals : globals) implementations =
                                                     identity =
                                                       String.concat "."
                                                         methodPath;
+                                                    packageLocation =
+                                                      packageLocation path declaration;
                                                     traitName;
                                                     selfType;
                                                     traitArgs;
@@ -539,33 +583,38 @@ let functions (globals : globals) =
   in
   let aliases =
     List.fold_left
-      (fun aliases implementation ->
-        match selfName implementation.selfType with
-        | None -> aliases
-        | Some self ->
-            let path =
-              List.rev
-                (List.tl
-                   (List.rev (String.split_on_char '.' implementation.identity)))
-            in
-            let path =
-              if
+      (fun aliases (implementation : traitImplementation) ->
+        let alternateLocation =
+          Option.map
+            (fun self ->
+              let path =
+                List.rev
+                  (List.tl
+                     (List.rev (String.split_on_char '.' implementation.identity)))
+              in
+              let path =
                 match List.rev path with
-                | name :: _ -> name = self
-                | [] -> false
-              then path
-              else path @ [ self ]
-            in
-            let path = path @ [ leaf implementation.traitName ] in
-            M.fold
-              (fun methodName signature aliases ->
-                let name = String.concat "." (path @ [ methodName ]) in
-                M.update name
+                | name :: _ when name = self -> path
+                | _ -> path @ [ self ]
+              in
+              String.concat "." (path @ [ leaf implementation.traitName ]))
+            (selfName implementation.selfType)
+        in
+        let locations =
+          List.sort_uniq String.compare
+            (implementation.packageLocation :: Option.to_list alternateLocation)
+        in
+        M.fold
+          (fun methodName signature aliases ->
+            List.fold_left
+              (fun aliases location ->
+                M.update (location ^ "." ^ methodName)
                   (function
                     | None -> Some [ signature ]
                     | Some values -> Some (signature :: values))
                   aliases)
-              implementation.methodFunctions aliases)
+              aliases locations)
+          implementation.methodFunctions aliases)
       M.empty globals.implementations
   in
   let functions =

@@ -42,20 +42,24 @@ IMPL = dict(hash={"Hash": ["xor-impl-hash"]}, trait_=dict(originalName=["Stdlib"
 
 def inventory(module):
     stdlib = module == "Darklang.Stdlib"
-    return dict(submodules=[], types=[], values=[],
+    int64 = module == "Darklang.Stdlib.Int64"
+    return dict(submodules=[["Darklang", "Stdlib", "Int64"]] if stdlib else [],
+                types=[], values=[],
                 fns=[dict(entity=FN, location=LOCATION)] if stdlib else [],
                 traits=[dict(entity=TRAIT, location=dict(owner="Darklang", modules=["Stdlib"],
                                                          name="BitwiseXor"))] if stdlib else [],
-                impls=[dict(entity=IMPL, location=dict(owner="Darklang", modules=["Stdlib"],
-                                                       name="Int64BitwiseXor"))] if stdlib else [],
+                impls=[dict(entity=IMPL, location=dict(owner="Darklang", modules=["Stdlib", "Int64"],
+                                                       name="BitwiseXor"))] if int64 else [],
                 tests=[])
 
 
 def main():
     compiler = str(Path(sys.argv[1]).resolve())
+    requests = []
 
     class Handler(http.server.BaseHTTPRequestHandler):
         def do_GET(self):
+            requests.append(self.path)
             url = urllib.parse.urlparse(self.path)
             parts = url.path.strip("/").split("/")
             if url.path == "/search":
@@ -90,6 +94,8 @@ def main():
                 env=env, capture_output=True, text=True, timeout=300)
             assert result.stdout.strip() == "Darklang.Stdlib.incXor: compiles", \
                 result.stdout + result.stderr
+            assert "/Darklang.Stdlib.Int64" in requests, requests
+            assert not any("xor-method-hash" in request for request in requests), requests
         server.shutdown()
     print("A hosted trait or impl the compiler already declares is left to the compiler, "
           "and the impl's method fns go with it")

@@ -10,6 +10,7 @@ type expressionChecker =
   (AST.semanticType * CheckedAST.expr * CheckedAST.symbols, string) result
 
 val includeAllocatedFunctions : CheckedAST.symbols -> environment -> environment
+val packageLocations : environment -> StringOrder.Set.t
 val declareDarkInternals : StringOrder.Set.t -> environment -> environment
 
 val predeclareTypes :

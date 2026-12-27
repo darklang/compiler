@@ -8,13 +8,6 @@ module Darklang.Stdlib.List
 // Lists are direct-payload skew-binary random-access lists internally.
 
 
-let setAt(list: List<'a>, index: Int64, value: 'a): Result.Result<List<'a>, IndexError> =
-  if index < 0 || index >= length(list) then
-    Result.Result.Error(IndexError.IndexOutOfBounds)
-  else
-    Result.Result.Ok(Stdlib.List.__setAtHelper(list, index, value, false))
-
-
 // Check if list is empty - O(1)
 let isEmpty<'t>(list: List<t>): Bool =
     Stdlib.List.__isEmpty<t>(list)
@@ -459,17 +452,6 @@ let __takeHelper<'a>(list: List<a>, n: Int64, acc: List<a>): List<a> =
         | Some(h) ->
             let newAcc = Stdlib.List.__push<a>(acc, h) in
             Stdlib.List.__takeHelper<a>(Stdlib.List.__tail<a>(list), n - 1, newAcc)
-
-// Check if any element satisfies a predicate - O(n)
-let __any<'a>(list: List<a>, fn: (a) -> Bool): Bool =
-    if Stdlib.List.__isEmpty<a>(list) then false
-    else
-        match Stdlib.List.__head<a>(list) with
-        | None -> false
-        | Some(h) ->
-            if fn(h) then true
-            else Stdlib.List.__any<a>(Stdlib.List.__tail<a>(list), fn)
-
 
 // Generate every Int64 from the lower through the upper bound, inclusively.
 let __range(start: Int64, end_: Int64): List<Int64> =

@@ -215,9 +215,3 @@ impl Stdlib.Compare for Decimal =
   let lessThanOrEqualTo = Stdlib.Decimal.lessThanOrEqualTo
   let greaterThan = Stdlib.Decimal.greaterThan
   let greaterThanOrEqualTo = Stdlib.Decimal.greaterThanOrEqualTo
-
-impl Stdlib.Zero for Decimal =
-  let zero(): Decimal = DECIMAL(Stdlib.Int.fromInt64(0), 0)
-
-impl Stdlib.One for Decimal =
-  let one(): Decimal = DECIMAL(Stdlib.Int.fromInt64(1), 0)

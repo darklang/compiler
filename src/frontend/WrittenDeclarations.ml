@@ -24,6 +24,14 @@ type expressionChecker =
 let includeAllocatedFunctions allocated (Environment (globals, symbols)) =
   Environment (globals, C.includeAllocatedFunctionNames allocated symbols)
 
+let packageLocations (Environment (globals, _)) =
+  let names =
+    M.fold (fun name _ names -> S.add name names) globals.traits S.empty
+  in
+  List.fold_left
+    (fun names implementation -> S.add implementation.packageLocation names)
+    names globals.implementations
+
 (* The standard library is checked as compiler source; this records which of
    its `__` names came from dark's own sources rather than darkc's. *)
 let declareDarkInternals names (Environment (globals, symbols)) =
@@ -290,6 +298,7 @@ let[@warning "-4"] predeclareFunctions internalAccess types items symbols =
               traitMethod = None;
               bounds = [];
               typeParams = [];
+              allowsExplicitTypeArgs = true;
               parameters = [ AST.TString ];
               parameterNames = [];
               return = AST.TNever;
@@ -308,6 +317,7 @@ let[@warning "-4"] predeclareFunctions internalAccess types items symbols =
               traitMethod = None;
               bounds = [];
               typeParams = entry.AST.typeParams;
+              allowsExplicitTypeArgs = true;
               parameters = entry.AST.paramTypes;
               parameterNames = [];
               return = entry.AST.returnType;
@@ -361,6 +371,8 @@ let[@warning "-4"] predeclareFunctions internalAccess types items symbols =
                                 traitMethod = None;
                                 bounds = [];
                                 typeParams = allParams;
+                                allowsExplicitTypeArgs =
+                                  path <> [ "Builtin" ] || explicitParams <> [];
                                 parameters;
                                 parameterNames =
                                   List.map

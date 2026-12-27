@@ -7,3 +7,16 @@ Builtin.int64ToString -42L = "-42"
 Builtin.dictToEntries (Dict { "z": 1L, "a": 2L }) = [("a", 2L), ("z", 1L)]
 Stdlib.Bytes.lastIndexOfFrom (Stdlib.Blob.fromList [97u8, 98u8, 97u8, 98u8, 97u8]) 97u8 3L = Some 2L
 Builtin.bytesLastIndexOf (Stdlib.Blob.fromList [97u8]) 97u8 1L = None
+Builtin.listSetAt [1L, 2L] 1L 4L = [1L, 4L]
+Builtin.listSetAt [1L, 2L] 2L 4L = [1L, 2L]
+Builtin.listAppend [1L] 2L = compileerror="Unknown function or value 'Builtin.listAppend'"
+Stdlib.List.append [1L] 2L = [1L, 2L]
+Builtin.float32Parse "invalid" = Stdlib.Option.Option.None
+Builtin.float32Parse "1.5" = Stdlib.Option.Option.Some 1.5f32
+Builtin.float32Parse "+infinity" = Some Stdlib.Float32.infinity
+Stdlib.Float32.parse "invalid" = Error Stdlib.Float32.ParseError.BadFormat
+Stdlib.Float32.parse "-1e-50" |> Stdlib.Result.map Builtin.float32ToBits = Ok 2147483648u32
+Builtin.stringLastIndexOf "ababa" "ba" = 3L
+Builtin.stringLastIndexOf "ababa" "z" = -1L
+Builtin.jsonSerialize (Stdlib.Json.Options.defaults ()) [1L, 2L] = "[1,2]"
+Builtin.streamNext (Builtin.streamMap (Stdlib.Stream.fromList [1L, 2L]) (fun x -> x + 1L)) |> Stdlib.Option.map (fun (item, _) -> item) = Some 2L

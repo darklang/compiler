@@ -24,11 +24,6 @@ val buildImportedTestStdlibWithTrace :
   CompilerOptions.passTimingRecorder option ->
   (CompilationContexts.stdlibResult, string) result
 
-(* The `Builtin.<name>` fns the upstream library calls only from items the
-   compiler compiles, without the prefix. *)
-val upstreamBuiltins :
-  ?decisions:UpstreamSelection.decisions -> unit -> (string list, string) result
-
 (* Which imported declarations darkc compiles (UpstreamSelection), worked out
    once per process. Without [decisions], the functions here use this. *)
 val selection : unit -> (UpstreamSelection.decisions, string) result

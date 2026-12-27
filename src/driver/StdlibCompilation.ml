@@ -84,67 +84,6 @@ let loadStdlib ?decisions includeTests =
   in
   Ok (List.map snd selected.SourceSelection.units, darkInternals)
 
-(* The `Builtin.<name>` fns the upstream library calls only from items the
-   compiler compiles, without the prefix: items it selects as written, whose
-   call compiles, and items it declares itself instead. A program that reaches
-   one through the library compiles. *)
-let upstreamBuiltins ?decisions () =
-  let* upstream = parseSelected decisions (upstreamLibrary false) in
-  let* own = parseEmbedded EmbeddedStdlib.sources in
-  let nodes sources =
-    List.concat_map
-      (fun (path, source) -> SourceSelection.nodes path source)
-      sources
-  in
-  let identity (node : SourceSelection.node) =
-    SourceSelection.kind node.SourceSelection.declaration
-    ^ ":" ^ node.SourceSelection.name
-  in
-  let declared = StringOrder.Set.of_list (List.map identity (nodes own)) in
-  let selected (node : SourceSelection.node) =
-    match node.SourceSelection.disposition with
-    | CompilerAnnotations.Run -> true
-    | CompilerAnnotations.ErrorMessage _ | CompilerAnnotations.Blocked _
-    | CompilerAnnotations.Excluded _ | CompilerAnnotations.Replace _
-    | CompilerAnnotations.Xfail _ ->
-        false
-  in
-  let bodies = function
-    | WrittenTypes.DFunction fn -> [ fn.WrittenTypes.body ]
-    | WrittenTypes.DValue value -> [ value.WrittenTypes.body ]
-    | WrittenTypes.DImpl impl ->
-        List.map
-          (function
-            | WrittenTypes.IMethod fn -> fn.WrittenTypes.body
-            | WrittenTypes.IAlias value -> value.WrittenTypes.body)
-          impl.WrittenTypes.members
-    | WrittenTypes.DModule _ | WrittenTypes.DType _ | WrittenTypes.DTrait _
-    | WrittenTypes.DExpr _ | WrittenTypes.DAssertion _ | WrittenTypes.DTest _ ->
-        []
-  in
-  let calls =
-    nodes upstream
-    |> List.concat_map (fun (node : SourceSelection.node) ->
-        List.concat_map WrittenSource.expressionNames
-          (bodies node.SourceSelection.declaration)
-        |> List.filter_map (fun name ->
-            match String.split_on_char '.' name with
-            | [ "Builtin"; fn ] -> Some (fn, node)
-            | _ -> None))
-  in
-  let callers fn =
-    List.filter_map
-      (fun (called, node) -> if called = fn then Some node else None)
-      calls
-  in
-  List.map fst calls |> List.sort_uniq compare
-  |> List.filter (fun fn ->
-      List.exists selected (callers fn)
-      || List.for_all
-           (fun node -> StringOrder.Set.mem (identity node) declared)
-           (callers fn))
-  |> Result.ok
-
 (* The callable names of the selected library, without building it. *)
 let selectedNames ?decisions () =
   let upstream = upstreamLibrary false in

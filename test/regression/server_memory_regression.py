@@ -13,7 +13,7 @@ import darkc_cache
 
 PROGRAM = """
 let handler (req: Stdlib.Http.Request) : Stdlib.Http.Response =
-  Stdlib.Http.responseWithText 200L (Stdlib.Int64.toString (Stdlib.Blob.length req.body))
+  Stdlib.Http.responseWithText 200L (Stdlib.Int64.toString (Stdlib.Bytes.length req.body))
 
 match Stdlib.Cli.__Args.int64 0z with
 | Ok port ->

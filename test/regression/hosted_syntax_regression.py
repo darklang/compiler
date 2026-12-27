@@ -114,15 +114,10 @@ ENTITIES["trait-call-hash"] = fn("Hosted.describeNumber", [("x", INT64)], {"TStr
     {"EApply": [2, TO_STRING, [], [ARG0]]})
 
 
-# Builtins that are a pinned library fn under another name.
-ENTITIES["builtin-renamed-hash"] = fn("Hosted.renamedBuiltins", [("x", INT64)], {"TBool": []},
-    builtin("dictContainsKey", {"EDict": [1, [[{"EString": [2, [{"StringText": ["a"]}]]}, ARG0]]]},
-            {"EString": [3, [{"StringText": ["a"]}]]}))
-
-
-# `Builtin.<module><Fn>` is the module's fn: stringTrim, stringToUppercase.
+# Use the actual pinned string builtins when testing hosted calls.
 ENTITIES["module-builtins-hash"] = fn("Hosted.moduleBuiltins", [("x", INT64)], {"TString": []},
-    builtin("stringToUppercase", builtin("stringTrim", {"EString": [1, [{"StringText": ["  ab "]}]]})))
+    builtin("stringToUppercase", builtin("stringTrimStart", builtin("stringTrimEnd",
+        {"EString": [1, [{"StringText": ["  ab "]}]]}))))
 
 
 # A hosted fn calling the interpreter's own `__` helper, which `__` names in
@@ -204,6 +199,11 @@ ENTITIES["conversions-hash"] = fn("Hosted.conversions", [("x", INT64)], INT64,
 # Dict.size (Dict.fromList [(1, x); (1, x)]) is 1.
 FROM_LIST = stdlib(["Dict"], "fromList", "from-list-hash")
 DICT_SIZE = stdlib(["Dict"], "size", "dict-size-hash")
+CONTAINS_KEY = stdlib(["Dict"], "containsKey", "contains-key-hash")
+ENTITIES["contains-key-test-hash"] = fn("Hosted.containsKey", [("x", INT64)], {"TBool": []},
+    {"EApply": [1, {"EFnName": [2, CONTAINS_KEY, [], []]}, [], [
+        {"EDict": [3, [[{"EString": [4, [{"StringText": ["a"]}]]}, ARG0]]]},
+        {"EString": [5, [{"StringText": ["a"]}]]}]]})
 ENTITIES["dict-last-hash"] = fn("Hosted.dictLast", [("x", INT64)], INT64,
     {"EApply": [1, {"EFnName": [2, DICT_SIZE, [], []]}, [], [
         {"EApply": [3, {"EFnName": [4, FROM_LIST, [], []]}, [], [{"EList": [5, [
@@ -281,6 +281,13 @@ ENTITIES["record-key-hash"] = fn("Hosted.recordKey", [("x", INT64)], INT64,
 # Builtin.bytesLength answers an Int64; the compiler's Blob.length an Int.
 ENTITIES["bytes-length-hash"] = fn("Hosted.bytesLen", [("b", {"TBytes": []})], INT64,
     builtin("bytesLength", ARG0))
+# Both uses of the same builtin retain its declared signature.
+BYTES_LENGTH = builtin("bytesLength", ARG0)["EApply"][1]
+ENTITIES["bytes-length-value-hash"] = fn("Hosted.bytesLenThroughValue", [("b", {"TBytes": []})],
+    INT64, {"ELet": [1, {"LPVariable": [2, "length"]}, BYTES_LENGTH,
+                    {"EApply": [3, {"EVariable": [4, "length"]}, [], [ARG0]]}]})
+ENTITIES["bytes-length-pipe-hash"] = fn("Hosted.bytesLenThroughPipe", [("b", {"TBytes": []})],
+    INT64, {"EPipe": [1, ARG0, [{"EPipeFnCall": [2, BYTES_LENGTH["EFnName"][1], [], [], []]}]]})
 # An uncalled builtin, as in `val empty = Builtin.bytesEmpty`, is the same
 # library item as a call: Builtin.bytesLength(Builtin.bytesEmpty).
 BYTES_EMPTY = {"EValue": [1, dict(originalName=["Builtin", "bytesEmpty"], resolved={"Ok": [dict(
@@ -446,8 +453,8 @@ def main():
             assert run("Hosted.builtinOps 50z\n") is True
             assert run("Hosted.overflowName ()\n") == "overflow"
             assert run("Hosted.describeNumber 42L\n") == 42
-            assert run("Hosted.renamedBuiltins 1L\n") is True
             assert run("Hosted.moduleBuiltins 1L\n") == "AB"
+            assert run("Hosted.containsKey 1L\n") is True
             assert run("Hosted.usesHelper 41L\n") == 42
             assert run("Hosted.mapWithValue 1L\n") == [10, 20]
             assert run("Hosted.counts 7L\n") == 3
@@ -455,6 +462,8 @@ def main():
             assert run("Hosted.slices 3L\n") == "cd"
             assert run("Hosted.conversions 100L\n") == 103
             assert run('Hosted.bytesLen (Stdlib.Blob.fromString "abc")\n') == 3
+            assert run('Hosted.bytesLenThroughValue (Stdlib.Blob.fromString "abc")\n') == 3
+            assert run('Hosted.bytesLenThroughPipe Stdlib.Blob.empty\n') == 0
             assert run("Hosted.emptyBytesLen 1L\n") == 0
             assert run("Hosted.keywords 1L\n") == ["let", "val", "in", "if", "elif", "then", "else",
                 "type", "trait", "impl", "of", "match", "with", "fun", "when", "true", "false", "_"]
@@ -490,7 +499,7 @@ def main():
             assert run("Hosted.doubleBig 12345678901234567890z\n") == "24691357802469135780z"
             assert run("Hosted.isHalf 0.5\n") is True
             assert run("Hosted.isHalf 0.25\n") is False
-            assert str(run('Stdlib.Blob.length (Hosted.sameBytes (Stdlib.Blob.fromString "abc"))\n')) == "3"
+            assert run('Stdlib.Blob.length (Hosted.sameBytes (Stdlib.Blob.fromString "abc"))\n') == "3z"
             assert run("Hosted.recordPattern 5L\n") == 1
             assert run("Hosted.recordPattern 7L\n") == 7
             for text, feature in (("Hosted.unknownPattern 1L\n", "uses the match pattern MPFuture"),):

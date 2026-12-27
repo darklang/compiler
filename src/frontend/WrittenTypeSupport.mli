@@ -9,6 +9,7 @@ type functionSignature = {
   traitMethod : (string * string) option;
   bounds : TraitCatalog.obligation list;
   typeParams : string list;
+  allowsExplicitTypeArgs : bool;
   parameters : AST.semanticType list;
   (* [] where the declaration names none, as for builtins *)
   parameterNames : string list;
@@ -41,6 +42,7 @@ type traitSignature = {
 
 type traitImplementation = {
   identity : string;
+  packageLocation : string;
   traitName : string;
   selfType : AST.semanticType;
   typeParams : string list;

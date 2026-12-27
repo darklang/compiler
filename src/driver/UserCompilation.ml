@@ -55,7 +55,11 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
             | None -> Ok parsed
             | Some config -> (
                 let* packages =
-                  PackageManager.resolveWritten config
+                  PackageManager.resolveWritten
+                    ~packageLocations:
+                      (Option.fold ~none:S.empty
+                         ~some:WrittenChecking.packageLocations
+                         plan.P.baseContext.X.writtenEnvironment)
                     ~knownTraits:
                       ( CheckedAST.traitCatalog plan.P.baseContext.X.symbols
                       |> fun catalog ->
@@ -66,7 +70,8 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
                                  (List.tl
                                     (List.rev (String.split_on_char '.' name)))))
                         |> List.sort_uniq String.compare )
-                    plan.P.baseContext.X.typeCheckEnv.Types.resolutionEnv parsed
+                    config plan.P.baseContext.X.typeCheckEnv.Types.resolutionEnv
+                    parsed
                 in
                 (* -vv shows each rendered package unit, whose line and
                    column a diagnostic names. *)
