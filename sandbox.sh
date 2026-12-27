@@ -3,12 +3,22 @@
 # Usage: ./sandbox.sh build [codex|claude|shell] or ./sandbox.sh [codex|claude|shell]
 # New sandboxes default to a 500 GB root disk. Override with DOCKER_SANDBOXES_ROOT_SIZE.
 
-set -euo pipefail
+set -Eeuo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 
+blue='' green='' red='' reset=''
+if [[ -t 2 && -z "${NO_COLOR:-}" ]]; then
+  blue=$'\033[1;34m' green=$'\033[1;32m' red=$'\033[1;31m' reset=$'\033[0m'
+fi
+
+status() { printf '%s›%s %s\n' "$blue" "$reset" "$*" >&2; }
+success() { printf '%s✓%s %s\n' "$green" "$reset" "$*" >&2; }
+trap 'printf "%s✗%s Sandbox setup failed at line %s.\n" "$red" "$reset" "$LINENO" >&2' ERR
+
 configure_github() {
   command -v gh >/dev/null || { echo "gh is required for GitHub authentication" >&2; return 1; }
+  status "Checking GitHub token"
   if ! github_token="$(gh auth token --hostname github.com)" || [[ -z "$github_token" ]]; then
     echo "No GitHub token found. Run gh auth login on the host, then retry." >&2
     return 1
@@ -17,12 +27,15 @@ configure_github() {
   sbx secret set github --sandbox "$sandbox" -t "$github_token"
   unset github_token
   sbx exec "$sandbox" gh api user --silent
+  success "GitHub authentication ready"
 }
 
 update_codex() {
+  status "Installing the latest Codex CLI"
   # The template supplies a standalone binary at the npm executable path.
   sbx exec "$sandbox" sudo npm install --global --force @openai/codex@latest
   sbx exec "$sandbox" codex --version
+  success "Codex ready"
 }
 
 configure_agent() {
@@ -54,17 +67,22 @@ build_template() {
   done
 
   # Bash 3.2 treats an empty array as unset under set -u.
+  status "Building $template"
   docker build \
     ${build_args[@]+"${build_args[@]}"} \
     --tag "$template" \
     "$repo_root"
+  success "Template built"
+  status "Checking template tools"
   docker run --rm "$template" codex --version
   if [[ "$agent" == claude ]]; then
     docker run --rm "$template" claude --version
   fi
   docker run --rm "$template" bash --version
+  status "Exporting and loading template"
   docker image save "$template" --output "$archive"
   sbx template load "$archive"
+  success "Template ready"
 }
 
 command -v sbx >/dev/null || { echo "sbx is required" >&2; exit 1; }
@@ -76,15 +94,20 @@ else
   configure_agent "${1:-codex}"
   existing_sandboxes="$(sbx ls --quiet)"
   if ! grep --fixed-strings --line-regexp --quiet -- "$sandbox" <<< "$existing_sandboxes"; then
+    status "Creating $sandbox (${DOCKER_SANDBOXES_ROOT_SIZE:-500g} disk)"
     DOCKER_SANDBOXES_ROOT_SIZE="${DOCKER_SANDBOXES_ROOT_SIZE:-500g}" \
       sbx create --name "$sandbox" --template "$template" codex "$repo_root"
+  else
+    success "Reusing $sandbox"
   fi
 
+  status "Configuring GitHub HTTPS, GitHub SSH, and npm network access"
   sbx policy allow network --sandbox "$sandbox" github.com,api.github.com,github.com:22,registry.npmjs.org
   configure_github
   if [[ "$agent" == codex ]]; then
     update_codex
   fi
+  success "Starting $agent in $sandbox"
   case "$agent" in
     claude) exec sbx exec --interactive --tty "$sandbox" claude ;;
     codex) exec sbx run --name "$sandbox" ;;
