@@ -36,6 +36,12 @@ let decrementCollectionPayload ~doneLabel ~helperLabel ~addr ~count payloadSize
     Label doneLabel;
   ]
 
+(* These leaf helpers take X9 and use only reserved scratch registers. *)
+let callTaggedRetain helperLabel addrReg =
+  let open Symbolic in
+  if addrReg = X9 then [ BL helperLabel ]
+  else [ MOV_reg (X9, addrReg); BL helperLabel ]
+
 (*
    Generic RC increment for heap values.
    RcKind controls list-helper dispatch explicitly (no payload-size heuristics).
@@ -52,42 +58,8 @@ let emitRefCountInc (_ctx : codeGenContext) (addr : LIR.reg) (payloadSize : int)
         ]
       in
       match kind with
-      | LIR.TaggedList ->
-          let listIncCall =
-            [
-              Symbolic.STP_pre (Symbolic.X0, Symbolic.X1, Symbolic.SP, -64);
-              Symbolic.STP (Symbolic.X2, Symbolic.X3, Symbolic.SP, 16);
-              Symbolic.STP (Symbolic.X4, Symbolic.X5, Symbolic.SP, 32);
-              Symbolic.STP (Symbolic.X6, Symbolic.X7, Symbolic.SP, 48);
-              Symbolic.MOV_reg (Symbolic.X0, addrReg);
-              Symbolic.BL listRefCountIncHelperLabel;
-              Symbolic.LDP (Symbolic.X6, Symbolic.X7, Symbolic.SP, 48);
-              Symbolic.LDP (Symbolic.X4, Symbolic.X5, Symbolic.SP, 32);
-              Symbolic.LDP (Symbolic.X2, Symbolic.X3, Symbolic.SP, 16);
-              Symbolic.LDP_post (Symbolic.X0, Symbolic.X1, Symbolic.SP, 64);
-            ]
-          in
-          let listCallLen = List.length listIncCall in
-          [ Symbolic.CBZ_offset (addrReg, listCallLen + 1) ] @ listIncCall
-      | LIR.DictHeap ->
-          let dictIncCall =
-            [
-              Symbolic.STP_pre (Symbolic.X0, Symbolic.X1, Symbolic.SP, -80);
-              Symbolic.STP (Symbolic.X2, Symbolic.X3, Symbolic.SP, 16);
-              Symbolic.STP (Symbolic.X4, Symbolic.X5, Symbolic.SP, 32);
-              Symbolic.STP (Symbolic.X6, Symbolic.X7, Symbolic.SP, 48);
-              Symbolic.STP (Symbolic.X8, Symbolic.X9, Symbolic.SP, 64);
-              Symbolic.MOV_reg (Symbolic.X0, addrReg);
-              Symbolic.BL dictRefCountIncHelperLabel;
-              Symbolic.LDP (Symbolic.X8, Symbolic.X9, Symbolic.SP, 64);
-              Symbolic.LDP (Symbolic.X6, Symbolic.X7, Symbolic.SP, 48);
-              Symbolic.LDP (Symbolic.X4, Symbolic.X5, Symbolic.SP, 32);
-              Symbolic.LDP (Symbolic.X2, Symbolic.X3, Symbolic.SP, 16);
-              Symbolic.LDP_post (Symbolic.X0, Symbolic.X1, Symbolic.SP, 80);
-            ]
-          in
-          [ Symbolic.CBZ_offset (addrReg, List.length dictIncCall + 1) ]
-          @ dictIncCall
+      | LIR.TaggedList -> callTaggedRetain listRefCountIncHelperLabel addrReg
+      | LIR.DictHeap -> callTaggedRetain dictRefCountIncHelperLabel addrReg
       | LIR.ClosureHeap ->
           let closureIncCall =
             [
@@ -264,7 +236,8 @@ let emitRefCountDecWithMode destroyOnly (ctx : codeGenContext) (addr : LIR.reg)
             Symbolic.instr list =
           let bufferLeakDec = generateLeakCounterDec ctx in
           let refcountUpdate =
-            HeapAllocation.releaseBufferCount Symbolic.X12 Symbolic.X15 bufferLeakDec
+            HeapAllocation.releaseBufferCount Symbolic.X12 Symbolic.X15
+              bufferLeakDec
           in
           let bcondOffset = List.length refcountUpdate + 1 in
           let taggedGuard =
@@ -407,11 +380,11 @@ let emitRefCountDecWithMode destroyOnly (ctx : codeGenContext) (addr : LIR.reg)
                @ [ Symbolic.MOV_reg (Symbolic.X12, Symbolic.X11) ])
             @ (if childPayloadSize >= 0 && childPayloadSize < freeListSize then
                  freeListSlot Symbolic.X13 childPayloadSize
-           @ [
-                   Symbolic.LDR (Symbolic.X14, Symbolic.X13, 0);
-                   Symbolic.STR (Symbolic.X14, Symbolic.X12, 0);
-                   Symbolic.STR (Symbolic.X12, Symbolic.X13, 0);
-                 ]
+                 @ [
+                     Symbolic.LDR (Symbolic.X14, Symbolic.X13, 0);
+                     Symbolic.STR (Symbolic.X14, Symbolic.X12, 0);
+                     Symbolic.STR (Symbolic.X12, Symbolic.X13, 0);
+                   ]
                else [])
             @ childLeakDec
           in

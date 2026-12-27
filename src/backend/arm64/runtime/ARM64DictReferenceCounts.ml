@@ -83,9 +83,8 @@ open HeapAllocation
 open ARM64ReleaseSelection
 
 (*
-   X0 = tagged HAMT root. Tags: 1 internal, 2 leaf, 3 collision.
-   This contiguous all-ones mask is an encodable AArch64 logical immediate.
-   bitmap
+   X9 = tagged HAMT root. Tags: 1 internal, 2 leaf, 3 collision.
+   Clobber only reserved integer and SIMD scratch registers.
    D16 is reserved scratch: count the bitmap bytes, horizontally add
    them, and zero-extend the resulting byte into the child count.
 *)
@@ -100,42 +99,42 @@ let generateDictRefCountIncHelper () : Symbolic.instr list =
   let helperRet = label "ret" in
   [
     Symbolic.Label dictRefCountIncHelperLabel;
-    Symbolic.CBZ (Symbolic.X0, helperRet);
-    Symbolic.AND_imm (Symbolic.X1, Symbolic.X0, 3L);
-    Symbolic.CBZ (Symbolic.X1, helperRet);
-    Symbolic.CMP_imm (Symbolic.X1, 3);
+    Symbolic.CBZ (Symbolic.X9, helperRet);
+    Symbolic.AND_imm (Symbolic.X10, Symbolic.X9, 3L);
+    Symbolic.CBZ (Symbolic.X10, helperRet);
+    Symbolic.CMP_imm (Symbolic.X10, 3);
     Symbolic.B_cond_label (Symbolic.GT, helperRet);
-    Symbolic.AND_imm (Symbolic.X2, Symbolic.X0, 0xFFFFFFFFFFFFFFF8L);
-    Symbolic.CMP_reg (Symbolic.X2, Symbolic.X27);
+    Symbolic.AND_imm (Symbolic.X11, Symbolic.X9, 0xFFFFFFFFFFFFFFF8L);
+    Symbolic.CMP_reg (Symbolic.X11, Symbolic.X27);
     Symbolic.B_cond_label (Symbolic.LT, helperRet);
-    Symbolic.CMP_reg (Symbolic.X2, Symbolic.X28);
+    Symbolic.CMP_reg (Symbolic.X11, Symbolic.X28);
     Symbolic.B_cond_label (Symbolic.GE, helperRet);
-    Symbolic.CMP_imm (Symbolic.X1, 1);
+    Symbolic.CMP_imm (Symbolic.X10, 1);
     Symbolic.B_cond_label (Symbolic.EQ, internalTag);
-    Symbolic.CMP_imm (Symbolic.X1, 2);
+    Symbolic.CMP_imm (Symbolic.X10, 2);
     Symbolic.B_cond_label (Symbolic.EQ, leafTag);
     Symbolic.B_label collisionTag;
     Symbolic.Label leafTag;
-    Symbolic.MOVZ (Symbolic.X3, 16, 0);
+    Symbolic.MOVZ (Symbolic.X12, 16, 0);
     Symbolic.B_label haveOffset;
     Symbolic.Label collisionTag;
-    Symbolic.LDR (Symbolic.X3, Symbolic.X2, 0);
-    Symbolic.LSL_imm (Symbolic.X3, Symbolic.X3, 4);
-    Symbolic.ADD_imm (Symbolic.X3, Symbolic.X3, 8);
+    Symbolic.LDR (Symbolic.X12, Symbolic.X11, 0);
+    Symbolic.LSL_imm (Symbolic.X12, Symbolic.X12, 4);
+    Symbolic.ADD_imm (Symbolic.X12, Symbolic.X12, 8);
     Symbolic.B_label haveOffset;
     Symbolic.Label internalTag;
-    Symbolic.LDR (Symbolic.X4, Symbolic.X2, 0);
-    Symbolic.FMOV_from_gp (Symbolic.D16, Symbolic.X4);
+    Symbolic.LDR (Symbolic.X13, Symbolic.X11, 0);
+    Symbolic.FMOV_from_gp (Symbolic.D16, Symbolic.X13);
     Symbolic.CNT_8B (Symbolic.D16, Symbolic.D16);
     Symbolic.ADDV_8B (Symbolic.D16, Symbolic.D16);
-    Symbolic.UMOV_byte (Symbolic.X3, Symbolic.D16);
-    Symbolic.LSL_imm (Symbolic.X3, Symbolic.X3, 3);
-    Symbolic.ADD_imm (Symbolic.X3, Symbolic.X3, 8);
+    Symbolic.UMOV_byte (Symbolic.X12, Symbolic.D16);
+    Symbolic.LSL_imm (Symbolic.X12, Symbolic.X12, 3);
+    Symbolic.ADD_imm (Symbolic.X12, Symbolic.X12, 8);
     Symbolic.Label haveOffset;
-    Symbolic.ADD_reg (Symbolic.X4, Symbolic.X2, Symbolic.X3);
-    Symbolic.LDR (Symbolic.X5, Symbolic.X4, 0);
-    Symbolic.ADD_imm (Symbolic.X5, Symbolic.X5, 1);
-    Symbolic.STR (Symbolic.X5, Symbolic.X4, 0);
+    Symbolic.ADD_reg (Symbolic.X13, Symbolic.X11, Symbolic.X12);
+    Symbolic.LDR (Symbolic.X14, Symbolic.X13, 0);
+    Symbolic.ADD_imm (Symbolic.X14, Symbolic.X14, 1);
+    Symbolic.STR (Symbolic.X14, Symbolic.X13, 0);
     Symbolic.Label helperRet;
     Symbolic.RET;
   ]
@@ -312,9 +311,7 @@ let generateDictRefCountDecHelper (helperLabel : string)
   in
   let releaseLeafDynamicBufferFieldInstrs (fieldOffset : int)
       (skipLabel : string) : Symbolic.instr list =
-    let refcountUpdate =
-      releaseBufferCount Symbolic.X12 Symbolic.X15 leakDec
-    in
+    let refcountUpdate = releaseBufferCount Symbolic.X12 Symbolic.X15 leakDec in
     [
       Symbolic.CMP_imm (Symbolic.X2, 2);
       Symbolic.B_cond_label (Symbolic.NE, skipLabel);
@@ -338,9 +335,7 @@ let generateDictRefCountDecHelper (helperLabel : string)
   let releaseDynamicBufferFieldAtBaseInstrs (baseReg : Symbolic.reg)
       (fieldOffset : int) (operation : MemoryModel.rcOperation)
       (skipLabel : string) : Symbolic.instr list =
-    let refcountUpdate =
-      releaseBufferCount Symbolic.X12 Symbolic.X15 leakDec
-    in
+    let refcountUpdate = releaseBufferCount Symbolic.X12 Symbolic.X15 leakDec in
     let taggedGuard =
       match operation with
       | MemoryModel.DynamicIntBuffer ->
@@ -487,11 +482,11 @@ let generateDictRefCountDecHelper (helperLabel : string)
     @ [ Symbolic.LDR (Symbolic.X12, Symbolic.SP, 104) ]
     @ (if payloadSize >= 0 && payloadSize < freeListSize then
          freeListSlot Symbolic.X13 payloadSize
-           @ [
-           Symbolic.LDR (Symbolic.X14, Symbolic.X13, 0);
-           Symbolic.STR (Symbolic.X14, Symbolic.X12, 0);
-           Symbolic.STR (Symbolic.X12, Symbolic.X13, 0);
-         ]
+         @ [
+             Symbolic.LDR (Symbolic.X14, Symbolic.X13, 0);
+             Symbolic.STR (Symbolic.X14, Symbolic.X12, 0);
+             Symbolic.STR (Symbolic.X12, Symbolic.X13, 0);
+           ]
        else [])
     @ leakDec
     @ [

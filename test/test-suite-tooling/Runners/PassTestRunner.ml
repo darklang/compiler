@@ -270,6 +270,7 @@ let prettyPrintLabelRef = function
    Floating-point instructions
 *)
 let prettyPrintARM64Instr = function
+  | Symbolic.ClosurePayloadSize bytes -> Printf.sprintf "ClosurePayloadSize(%d)" bytes
   | Symbolic.MOVZ (dest, imm, shift) ->
       String.concat ""
         [
@@ -894,6 +895,17 @@ let prettyPrintARM64Instr = function
           string_of_int offset;
           ")";
         ]
+  | Symbolic.LDUR32 (dest, addr, offset) ->
+      String.concat ""
+        [
+          "LDUR32(";
+          prettyPrintARM64Reg dest;
+          ", ";
+          prettyPrintARM64Reg addr;
+          ", ";
+          string_of_int offset;
+          ")";
+        ]
   | Symbolic.BL label -> String.concat "" [ "BL("; label; ")" ]
   | Symbolic.BLR reg ->
       String.concat "" [ "BLR("; prettyPrintARM64Reg reg; ")" ]
@@ -1097,12 +1109,14 @@ let prettyPrintARM64Instr = function
   | Symbolic.MRS_CNTFRQ reg ->
       String.concat "" [ "MRS_CNTFRQ("; prettyPrintARM64Reg reg; ")" ]
 
-(*
-   Pretty-print ARM64 program (filtering out Label pseudo-instructions)
-*)
+(* Compare executable instructions independently of labels and entry metadata. *)
+let arm64Instructions =
+  List.filter (function
+    | Symbolic.Label _ | Symbolic.ClosurePayloadSize _ -> false
+    | _ -> true)
+
 let prettyPrintARM64 instrs =
-  List.filter (function Symbolic.Label _ -> false | _ -> true) instrs
-  |> List.map prettyPrintARM64Instr
+  arm64Instructions instrs |> List.map prettyPrintARM64Instr
   |> String.concat "\n"
 
 (*
@@ -1114,10 +1128,7 @@ let loadLIR2ARM64Test path =
     (loadPair path "INPUT-LIR" LIRParser.parseLIR "OUTPUT-ARM64"
        ARM64SymbolicParser.parseARM64Symbolic)
 
-(*
-   Run LIR→ARM64 test
-   Filter out Label pseudo-instructions for comparison
-*)
+(* Run LIR→ARM64 instruction selection checks. *)
 let runLIR2ARM64Test input expected =
   let target = ARM64.targetConfigFor Platform.LinuxARM64 in
   let prepared = ARM64PrepareFunctions.prepareARM64Program input in
@@ -1131,10 +1142,7 @@ let runLIR2ARM64Test input expected =
       let actualRaw =
         Backend_Arm64_CodeGen.generatedProgramInstructions program
       in
-      let filter =
-        List.filter (function Symbolic.Label _ -> false | _ -> true)
-      in
-      if filter actualRaw = filter expected then success
+      if arm64Instructions actualRaw = arm64Instructions expected then success
       else
         failure "Output mismatch"
           (prettyPrintARM64 expected)

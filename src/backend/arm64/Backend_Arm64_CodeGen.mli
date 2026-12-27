@@ -22,7 +22,6 @@ type metadataGroupCache =
   ARM64CodeGenTypes.arm64ProgramMetadata
 
 type helperCacheKey = {
-  closurePayloadSizesFromParams : (string * int) list;
   closureCaptureTypes : (string * AST.semanticType list) list;
   recursiveReleaseTypes : AST.semanticType list;
   cliArgvHelperLabels : string list;

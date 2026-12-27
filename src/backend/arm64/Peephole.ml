@@ -81,7 +81,8 @@ let registerLifetimeStep (target : Symbolic.reg) (instr : Symbolic.instr) =
   | Symbolic.LDRB (dest, addr, index) -> classify [ addr; index ] [ dest ]
   | Symbolic.LDRB_imm (dest, addr, _)
   | Symbolic.LDR (dest, addr, _)
-  | Symbolic.LDUR (dest, addr, _) ->
+  | Symbolic.LDUR (dest, addr, _)
+  | Symbolic.LDUR32 (dest, addr, _) ->
       classify [ addr ] [ dest ]
   | Symbolic.STP (reg1, reg2, addr, _) -> classify [ reg1; reg2; addr ] []
   | Symbolic.STP_pre (reg1, reg2, addr, _) ->
@@ -106,7 +107,7 @@ let registerLifetimeStep (target : Symbolic.reg) (instr : Symbolic.instr) =
   | Symbolic.CBZ_offset _ | Symbolic.CBNZ_offset _ | Symbolic.TBZ _
   | Symbolic.TBNZ _ | Symbolic.TBZ_label _ | Symbolic.TBNZ_label _
   | Symbolic.B _ | Symbolic.B_cond _ | Symbolic.RET | Symbolic.SVC _
-  | Symbolic.Label _ ->
+  | Symbolic.Label _ | Symbolic.ClosurePayloadSize _ ->
       ReadOrControlFlow
 
 let overwrittenBeforeReadOrEnd (target : Symbolic.reg)

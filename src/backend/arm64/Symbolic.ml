@@ -102,6 +102,7 @@ type labelRef = CodeLabel of string | DataLabel of dataRef
    ARM64 instruction types (symbolic label refs for data)
 *)
 type instr =
+  | ClosurePayloadSize of int
   | MOVZ of reg * int * int
   | MOVN of reg * int * int
   | MOVK of reg * int * int
@@ -149,6 +150,7 @@ type instr =
   | LDR of reg * reg * int
   | STUR of reg * reg * int
   | LDUR of reg * reg * int
+  | LDUR32 of reg * reg * int
   | BL of string
   | BLR of reg
   | BR of reg

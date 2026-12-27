@@ -57,7 +57,6 @@ let convertRawAlloc dest numBytes =
       sumShapeRegistry = M.empty;
       recordRegistry = M.empty;
       rawSlotInitRetainTargets = None;
-      closurePayloadSizes = M.empty;
       closureCaptureTypes = M.empty;
       functionNames = FunctionIdMap.empty;
       functionName = "test";
@@ -247,13 +246,13 @@ let clearTag instruction dest source error =
 let testListRetainHelperClearsTagWithImmediateMask () =
   clearTag
     (L.RefCountInc (L.Physical L.X1, 8, L.TaggedList, None))
-    S.X2 S.X0
+    S.X11 S.X9
     "ARM64 list retain helper did not clear tag bits with one immediate mask"
 
 let testDictRetainHelperClearsTagWithImmediateMask () =
   clearTag
     (L.RefCountInc (L.Physical L.X1, 8, L.DictHeap, None))
-    S.X2 S.X0
+    S.X11 S.X9
     "ARM64 dictionary retain helper did not clear tag bits with one immediate \
      mask"
 
@@ -300,7 +299,7 @@ let testDictHelpersUseConstantTimeBitmapPopcount () =
       (windows 4 instrs)
   in
   let* () =
-    require (pop S.X4 S.X3)
+    require (pop S.X13 S.X12)
       "ARM64 dictionary retain helper omitted constant-time bitmap popcount"
   in
   require (pop S.X6 S.X5)

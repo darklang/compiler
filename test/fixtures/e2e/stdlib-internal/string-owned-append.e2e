@@ -1,0 +1,5 @@
+// The first append copies the literal. The second grows that allocation at the heap end.
+let appendOwnedRaw (acc: String) (n: Int64) : String = if n == 0L then acc else appendOwnedRaw (__string_concat_raw acc "abcdefgh") (n - 1L)
+
+let before = __raw_alloc 8L in let grown = appendOwnedRaw "abc" 2L in let after = __raw_alloc 8L in let bytes = __rawptr_to_word after - __rawptr_to_word before in let _ = __raw_free after in let _ = __raw_free before in (bytes, grown) = (48L, "abcabcdefghabcdefgh") isolated=true disable_opt_inline=true
+let original = appendOwnedRaw "abc" 1L in let grown = appendOwnedRaw original 2L in (original, grown) = ("abcabcdefgh", "abcabcdefghabcdefghabcdefgh") isolated=true disable_opt_inline=true

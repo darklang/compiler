@@ -89,7 +89,6 @@ let context name stackSize usedCalleeSaved : ARM64CodeGenTypes.codeGenContext =
     sumShapeRegistry = M.empty;
     recordRegistry = M.empty;
     rawSlotInitRetainTargets = None;
-    closurePayloadSizes = M.empty;
     closureCaptureTypes = M.empty;
     functionNames = FunctionIdMap.empty;
     functionName = name;

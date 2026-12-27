@@ -321,6 +321,49 @@ let emitStringConcatBinary (ctx : codeGenContext) (dest : LIR.reg)
               leftInstrs @ rightInstrs @ calcTotal @ allocate @ storeHeader
               @ copyLeft @ copyRight @ moveResult @ generateLeakCounterInc ctx)))
 
+let loadConcatOperand (operand : LIR.operand) =
+  match operand with
+  | LIR.StringSymbol value ->
+      let labelRef = stringDataLabel value in
+      Ok
+        ([
+           Symbolic.ADRP (Symbolic.X9, labelRef);
+           Symbolic.ADD_label (Symbolic.X9, Symbolic.X9, labelRef);
+           Symbolic.ADD_imm (Symbolic.X9, Symbolic.X9, 16);
+         ]
+        @ loadImmediate Symbolic.X10 (Int64.of_int (utf8Len value)))
+  | LIR.Reg reg ->
+      lirRegToARM64Reg reg
+      |> Result.map (fun source ->
+          [
+            Symbolic.LDR (Symbolic.X10, source, 8);
+            Symbolic.ADD_imm (Symbolic.X9, source, 16);
+          ])
+  | LIR.StackSlot offset ->
+      loadStackSlot Symbolic.X9 offset
+      |> Result.map (fun loads ->
+          loads
+          @ [
+              Symbolic.LDR (Symbolic.X10, Symbolic.X9, 8);
+              Symbolic.ADD_imm (Symbolic.X9, Symbolic.X9, 16);
+            ])
+  | other ->
+      Error ("StringConcat requires string operands, got: " ^ operandText other)
+
+let copyConcatOperand loads =
+  loads
+  @ [
+      Symbolic.MOV_reg (Symbolic.X15, Symbolic.X9);
+      Symbolic.MOV_reg (Symbolic.X13, Symbolic.X10);
+      Symbolic.CBZ_offset (Symbolic.X13, 7);
+      Symbolic.LDRB_imm (Symbolic.X8, Symbolic.X15, 0);
+      Symbolic.STRB_reg (Symbolic.X8, Symbolic.X16);
+      Symbolic.ADD_imm (Symbolic.X15, Symbolic.X15, 1);
+      Symbolic.ADD_imm (Symbolic.X16, Symbolic.X16, 1);
+      Symbolic.SUB_imm (Symbolic.X13, Symbolic.X13, 1);
+      Symbolic.B (-6);
+    ]
+
 (*
    Lower a concat tree as one length pass, one allocation, and one ordered copy pass.
 *)
@@ -328,40 +371,10 @@ let emitStringConcatMany (ctx : codeGenContext) (dest : LIR.reg)
     (first : LIR.operand) (second : LIR.operand) (remaining : LIR.operand list)
     =
   let operands = first :: second :: remaining in
-  let loadOperandInfo (operand : LIR.operand) =
-    match operand with
-    | LIR.StringSymbol value ->
-        let labelRef = stringDataLabel value in
-        Ok
-          ([
-             Symbolic.ADRP (Symbolic.X9, labelRef);
-             Symbolic.ADD_label (Symbolic.X9, Symbolic.X9, labelRef);
-             Symbolic.ADD_imm (Symbolic.X9, Symbolic.X9, 16);
-           ]
-          @ loadImmediate Symbolic.X10 (Int64.of_int (utf8Len value)))
-    | LIR.Reg reg ->
-        lirRegToARM64Reg reg
-        |> Result.map (fun source ->
-            [
-              Symbolic.LDR (Symbolic.X10, source, 8);
-              Symbolic.ADD_imm (Symbolic.X9, source, 16);
-            ])
-    | LIR.StackSlot offset ->
-        loadStackSlot Symbolic.X9 offset
-        |> Result.map (fun loads ->
-            loads
-            @ [
-                Symbolic.LDR (Symbolic.X10, Symbolic.X9, 8);
-                Symbolic.ADD_imm (Symbolic.X9, Symbolic.X9, 16);
-              ])
-    | other ->
-        Error
-          ("StringConcat requires string operands, got: " ^ operandText other)
-  in
   lirRegToARM64Reg dest
   |> bind (fun destReg ->
       operands
-      |> ResultList.mapResults loadOperandInfo
+      |> ResultList.mapResults loadConcatOperand
       |> Result.map (fun operandLoads ->
           let measure =
             [ Symbolic.MOVZ (Symbolic.X13, 0, 0) ]
@@ -375,28 +388,14 @@ let emitStringConcatMany (ctx : codeGenContext) (dest : LIR.reg)
           let allocate =
             allocateStringBuffer ctx
             @ [
-              Symbolic.MOVZ (Symbolic.X15, 1, 0);
-              Symbolic.STR (Symbolic.X15, Symbolic.X14, 0);
-              Symbolic.STR (Symbolic.X13, Symbolic.X14, 8);
-              Symbolic.ADD_imm (Symbolic.X16, Symbolic.X14, 16);
-            ]
-          in
-          let copyOne loads =
-            loads
-            @ [
-                Symbolic.MOV_reg (Symbolic.X15, Symbolic.X9);
-                Symbolic.MOV_reg (Symbolic.X13, Symbolic.X10);
-                Symbolic.CBZ_offset (Symbolic.X13, 7);
-                Symbolic.LDRB_imm (Symbolic.X8, Symbolic.X15, 0);
-                Symbolic.STRB_reg (Symbolic.X8, Symbolic.X16);
-                Symbolic.ADD_imm (Symbolic.X15, Symbolic.X15, 1);
-                Symbolic.ADD_imm (Symbolic.X16, Symbolic.X16, 1);
-                Symbolic.SUB_imm (Symbolic.X13, Symbolic.X13, 1);
-                Symbolic.B (-6);
+                Symbolic.MOVZ (Symbolic.X15, 1, 0);
+                Symbolic.STR (Symbolic.X15, Symbolic.X14, 0);
+                Symbolic.STR (Symbolic.X13, Symbolic.X14, 8);
+                Symbolic.ADD_imm (Symbolic.X16, Symbolic.X14, 16);
               ]
           in
           measure @ allocate
-          @ (operandLoads |> List.concat_map copyOne)
+          @ (operandLoads |> List.concat_map copyConcatOperand)
           @ [ Symbolic.MOV_reg (destReg, Symbolic.X14) ]
           @ generateLeakCounterInc ctx))
 
@@ -404,3 +403,86 @@ let emitStringConcat ctx dest first second remaining =
   match remaining with
   | [] -> emitStringConcatBinary ctx dest first second
   | _ -> emitStringConcatMany ctx dest first second remaining
+
+(* Use the allocator's current top and the old logical length to prove the
+   buffer can grow without moving. Keep the old header intact until every
+   operand has been copied, including any operand that aliases the first. *)
+let emitStringAppendOwned ctx dest first second remaining =
+  let open Symbolic in
+  let site suffix =
+    Printf.sprintf "__owned_append_%s_%s_%s" ctx.functionName
+      ctx.instructionSite suffix
+  in
+  let allocateLabel = site "allocate" in
+  let copySuffixLabel = site "copy_suffix" in
+  let doneLabel = site "done" in
+  let prepare =
+    let ( let* ) = Result.bind in
+    let* dest = lirRegToARM64Reg dest in
+    let* firstLoads = loadConcatOperand first in
+    let* suffixLoads =
+      ResultList.mapResults loadConcatOperand (second :: remaining)
+    in
+    let* release =
+      ARM64EmitReferenceCounts.emitRefCountDecString ctx
+        (LIR.Reg (LIR.Physical LIR.X12))
+    in
+    Ok (dest, firstLoads, suffixLoads, release)
+  in
+  Result.map
+    (fun (dest, firstLoads, suffixLoads, release) ->
+      let measure =
+        firstLoads
+        @ [ SUB_imm (X12, X9, 16); MOV_reg (X13, X10) ]
+        @ List.concat_map
+            (fun loads -> loads @ [ ADD_reg (X13, X13, X10) ])
+            suffixLoads
+      in
+      let tryExtend =
+        [
+          CMP_reg (X12, X27);
+          B_cond_label (LO, allocateLabel);
+          CMP_reg (X12, X28);
+          B_cond_label (HS, allocateLabel);
+          LDR (X15, X12, 0);
+          CMP_imm (X15, 1);
+          B_cond_label (NE, allocateLabel);
+          LDR (X10, X12, 8);
+          ADD_imm (X15, X10, 23);
+          AND_imm (X15, X15, -8L);
+          ADD_reg (X15, X12, X15);
+          CMP_reg (X15, X28);
+          B_cond_label (NE, allocateLabel);
+          ADD_imm (X15, X13, 23);
+          AND_imm (X15, X15, -8L);
+          ADD_reg (X15, X12, X15);
+          LDR (X11, X27, heapEndOffset);
+          CMP_reg (X15, X11);
+          B_cond_label (HI, allocateLabel);
+          MOV_reg (X28, X15);
+          MOV_reg (X14, X12);
+          MOV_reg (X11, X13);
+          ADD_imm (X16, X14, 16);
+          ADD_reg (X16, X16, X10);
+          B_label copySuffixLabel;
+        ]
+      in
+      let copyFirst =
+        [ Label allocateLabel ] @ allocateStringBuffer ctx
+        @ generateLeakCounterInc ctx
+        @ [
+            MOVZ (X15, 1, 0);
+            STR (X15, X14, 0);
+            MOV_reg (X11, X13);
+            ADD_imm (X16, X14, 16);
+            ADD_imm (X9, X12, 16);
+            LDR (X10, X12, 8);
+          ]
+        @ copyConcatOperand []
+      in
+      measure @ tryExtend @ copyFirst @ [ Label copySuffixLabel ]
+      @ List.concat_map copyConcatOperand suffixLoads
+      @ [ STR (X11, X14, 8); CMP_reg (X12, X14); B_cond_label (EQ, doneLabel) ]
+      @ release
+      @ [ Label doneLabel; MOV_reg (dest, X14) ])
+    prepare

@@ -13,3 +13,11 @@ val emitStringConcat :
   LIR.operand ->
   LIR.operand list ->
   (Symbolic.instr list, string) result
+
+val emitStringAppendOwned :
+  ARM64CodeGenTypes.codeGenContext ->
+  LIR.reg ->
+  LIR.operand ->
+  LIR.operand ->
+  LIR.operand list ->
+  (Symbolic.instr list, string) result

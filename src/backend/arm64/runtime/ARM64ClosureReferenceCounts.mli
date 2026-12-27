@@ -1,5 +1,4 @@
-val generateClosureRefCountIncHelper :
-  ARM64CodeGenTypes.codeGenContext -> Symbolic.instr list
+val generateClosureRefCountIncHelper : unit -> Symbolic.instr list
 
 val tryRcReleasePlanOfType :
   LIR.recordRegistry ->

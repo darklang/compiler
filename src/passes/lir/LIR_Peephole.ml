@@ -1566,9 +1566,7 @@ let optimizeFunctionFor arch (func : functionDef) =
     match arch with Platform.ARM64 | Platform.X86_64 -> false
   in
   let cfg = optimizeCFGWithCosts fuseFloatMultiplyAdd func.cfg in
-  match arch with
-  | Platform.X86_64 -> { func with cfg = formOwnedAppends cfg }
-  | Platform.ARM64 -> { func with cfg }
+  { func with cfg = formOwnedAppends cfg }
 
 (*
    Optimize a program
