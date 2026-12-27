@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reclaim build output from idle c4d worktrees when Herdr closes a workspace."""
+"""Reclaim idle Herdr worktrees and surface cleanup problems in the workspace."""
 
 import argparse
 import fcntl
@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 import tomllib
+from dataclasses import dataclass
 from pathlib import Path
 
 
@@ -20,6 +21,13 @@ COMPILER_REMOTE = re.compile(
 CWD_FIELDS = ('cwd', 'foreground_cwd')
 PROCESS_PATH_FIELDS = {'PATH', 'PWD', 'TMPDIR', 'OPAMROOT', 'OPAM_SWITCH_PREFIX',
                        'CAML_LD_LIBRARY_PATH', 'DUNE_BUILD_DIR'}
+CLEANUP_LABEL = 'Cleanup: '
+
+
+@dataclass(frozen=True)
+class CleanupResult:
+    message: str
+    attention: str | None = None
 
 
 def command(*args, env=None, timeout=10):
@@ -198,19 +206,19 @@ def verified_merge(repo, head, remotes):
 def cleanup(repo, endpoint, path, earlier_identity, apply, repo_scope):
     remotes = merge_remotes(repo, repo_scope)
     if not remotes:
-        return 'kept: checkout repository is outside the configured scope'
+        return CleanupResult('kept: checkout repository is outside the configured scope')
     record = worktrees(repo).get(path)
     if not record or {'locked', 'prunable', 'bare'} & record.keys():
-        return 'kept: checkout is unavailable, locked, or protected'
+        return CleanupResult('kept: checkout is unavailable, locked, or protected')
     if identity(path) != earlier_identity:
-        return 'kept: checkout identity changed'
+        return CleanupResult('kept: checkout identity changed')
     linked = linked_checkout(path)
     if linked is None or linked[0] != repo:
-        return 'kept: Git does not identify this as a linked c4d worktree'
+        return CleanupResult('kept: Git does not identify this as a linked c4d worktree')
     _, git_dir = linked
     if any((git_dir / name).exists() for name in ('MERGE_HEAD', 'CHERRY_PICK_HEAD',
            'REVERT_HEAD', 'rebase-apply', 'rebase-merge', 'BISECT_LOG', 'sequencer')):
-        return 'kept: a Git operation is in progress'
+        return CleanupResult('kept: a Git operation is in progress', 'A Git operation is in progress.')
 
     build = path / '_build'
     build_ok = (build.is_dir() and not build.is_symlink() and not has_mount(build)
@@ -220,33 +228,54 @@ def cleanup(repo, endpoint, path, earlier_identity, apply, repo_scope):
     status = git(path, 'status', '--porcelain=v1', '--untracked-files=normal',
                  '--ignored=matching').splitlines()
     # Only the Dune build directory is disposable. Keep logs and other ignored data.
-    full = ((not status or build_ok and status == ['!! _build/'])
-            and not has_mount(path) and not has_nested_repo(path, allow_root_git=True)
-            and verified_merge(repo, record['HEAD'], remotes))
+    clean = not status or (build_ok and status == ['!! _build/'])
+    removable = clean and not has_mount(path) and not has_nested_repo(path, allow_root_git=True)
+    full = removable and verified_merge(repo, record['HEAD'], remotes)
+    attention = None
+    if not clean:
+        attention = 'Local changes or files are still present.'
+    elif removable and not full:
+        attention = 'The worktree commit could not be verified on remote main.'
     if not full and not build_ok:
-        return 'kept: no disposable build output or verified clean merge'
+        return CleanupResult('kept: no disposable build output or verified clean merge', attention)
 
     if any(Path(location).resolve().is_relative_to(path) for location in active_panes(endpoint)):
-        return 'kept: another Herdr workspace still uses it'
+        return CleanupResult('kept: another Herdr workspace still uses it', attention)
     if user := process_using(path):
-        return f'kept: checkout may still be in use ({user})'
+        return CleanupResult(f'kept: checkout may still be in use ({user})', attention)
     if identity(path) != earlier_identity or linked_checkout(path) != linked:
-        return 'kept: checkout identity changed'
+        return CleanupResult('kept: checkout identity changed')
 
     if full:
         if apply:
             if git(path, 'rev-parse', 'HEAD').strip() != record['HEAD']:
-                return 'kept: checkout commit changed during the check'
+                return CleanupResult('kept: checkout commit changed during the check',
+                                     'The checked-out commit changed during cleanup.')
             if status != git(path, 'status', '--porcelain=v1', '--untracked-files=normal',
                              '--ignored=matching').splitlines():
-                return 'kept: checkout files changed during the check'
+                return CleanupResult('kept: checkout files changed during the check',
+                                     'Local changes or files appeared during cleanup.')
             git(repo, 'worktree', 'remove', '--', str(path), timeout=None)
-            return 'removed merged worktree'
-        return 'would remove merged worktree'
+            return CleanupResult('removed merged worktree')
+        return CleanupResult('would remove merged worktree')
     if apply:
         shutil.rmtree(build)
-        return 'removed _build'
-    return 'would remove _build'
+        return CleanupResult('removed _build', attention)
+    return CleanupResult('would remove _build', attention)
+
+
+def report_attention(endpoint, path, checkout, label, reason):
+    try:
+        if (path.exists() and identity(path) == checkout['identity']
+                and (linked := linked_checkout(path)) and linked[0] == Path(checkout['repo'])
+                and not any(Path(location).resolve().is_relative_to(path)
+                            for location in active_panes(endpoint))):
+            herdr('workspace', 'create', '--cwd', str(path), '--label',
+                  CLEANUP_LABEL + (label or path.name), '--focus', endpoint=endpoint)
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
+        print(f'{path}: could not reopen workspace: {error}', flush=True)
+    herdr('notification', 'show', 'Worktree cleanup needs attention', '--body',
+          f'{path.name}: {reason}', endpoint=endpoint)
 
 
 def main():
@@ -264,6 +293,7 @@ def main():
     state_file = state_dir / f'{socket_id}-worktrees.json'
     settings = Path(os.environ['HERDR_PLUGIN_CONFIG_DIR']) / 'config.toml'
     apply = settings.is_file() and tomllib.loads(settings.read_text()).get('apply') is True
+    attention = []
 
     with (state_dir / 'cleanup.lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
@@ -275,19 +305,30 @@ def main():
             event = json.loads(os.environ['HERDR_PLUGIN_EVENT_JSON'])['data']
             workspace = event.get('workspace') or {}
             workspace_id = event.get('workspace_id') or workspace['workspace_id']
+            label = workspace.get('label', '')
             if all(item['workspace_id'] != workspace_id for item in current['workspaces']):
                 paths = state.pop(workspace_id, {})
                 for path, checkout in paths.items():
+                    path = Path(path)
                     try:
-                        result = cleanup(Path(checkout['repo']), endpoint, Path(path),
+                        result = cleanup(Path(checkout['repo']), endpoint, path,
                                          checkout['identity'], apply, repo_scope)
                     except (OSError, ValueError, subprocess.SubprocessError) as error:
-                        result = f'kept or incomplete: {type(error).__name__}'
-                    print(f'{path}: {result}', flush=True)
+                        details = getattr(error, 'stderr', None) or str(error)
+                        if isinstance(details, bytes):
+                            details = details.decode(errors='replace')
+                        reason = ' '.join(details.split())[:300] or type(error).__name__
+                        result = CleanupResult(f'kept or incomplete: {reason}', reason)
+                    print(f'{path}: {result.message}', flush=True)
+                    if apply and result.attention and not label.startswith(CLEANUP_LABEL):
+                        attention.append((path, checkout, label, result.attention))
 
         temporary = state_file.with_suffix('.tmp')
         temporary.write_text(json.dumps(state), encoding='utf-8')
         temporary.replace(state_file)
+
+    for path, checkout, label, reason in attention:
+        report_attention(endpoint, path, checkout, label, reason)
 
 
 if __name__ == '__main__':
