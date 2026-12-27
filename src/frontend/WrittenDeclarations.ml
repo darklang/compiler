@@ -298,6 +298,7 @@ let[@warning "-4"] predeclareFunctions internalAccess types items symbols =
               traitMethod = None;
               bounds = [];
               typeParams = [];
+              allowsExplicitTypeArgs = true;
               parameters = [ AST.TString ];
               parameterNames = [];
               return = AST.TNever;
@@ -316,6 +317,7 @@ let[@warning "-4"] predeclareFunctions internalAccess types items symbols =
               traitMethod = None;
               bounds = [];
               typeParams = entry.AST.typeParams;
+              allowsExplicitTypeArgs = true;
               parameters = entry.AST.paramTypes;
               parameterNames = [];
               return = entry.AST.returnType;
@@ -369,6 +371,8 @@ let[@warning "-4"] predeclareFunctions internalAccess types items symbols =
                                 traitMethod = None;
                                 bounds = [];
                                 typeParams = allParams;
+                                allowsExplicitTypeArgs =
+                                  path <> [ "Builtin" ] || explicitParams <> [];
                                 parameters;
                                 parameterNames =
                                   List.map

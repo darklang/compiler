@@ -140,8 +140,5 @@ let fromUInt128(value: UInt128): Stdlib.Option.Option<Int8> =
 
 // Trait implementations reuse the compiler's existing native operations.
 
-impl Stdlib.Power for Int8 =
-  let power = Stdlib.Int8.power
-
 impl Stdlib.Display for Int8 =
   let display = Stdlib.Int8.toString

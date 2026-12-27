@@ -114,15 +114,10 @@ ENTITIES["trait-call-hash"] = fn("Hosted.describeNumber", [("x", INT64)], {"TStr
     {"EApply": [2, TO_STRING, [], [ARG0]]})
 
 
-# Builtins that are a pinned library fn under another name.
-ENTITIES["builtin-renamed-hash"] = fn("Hosted.renamedBuiltins", [("x", INT64)], {"TBool": []},
-    builtin("dictContainsKey", {"EDict": [1, [[{"EString": [2, [{"StringText": ["a"]}]]}, ARG0]]]},
-            {"EString": [3, [{"StringText": ["a"]}]]}))
-
-
-# `Builtin.<module><Fn>` is the module's fn: stringTrim, stringToUppercase.
+# Use the actual pinned string builtins when testing hosted calls.
 ENTITIES["module-builtins-hash"] = fn("Hosted.moduleBuiltins", [("x", INT64)], {"TString": []},
-    builtin("stringToUppercase", builtin("stringTrim", {"EString": [1, [{"StringText": ["  ab "]}]]})))
+    builtin("stringToUppercase", builtin("stringTrimStart", builtin("stringTrimEnd",
+        {"EString": [1, [{"StringText": ["  ab "]}]]}))))
 
 
 # A hosted fn calling the interpreter's own `__` helper, which `__` names in
@@ -204,6 +199,11 @@ ENTITIES["conversions-hash"] = fn("Hosted.conversions", [("x", INT64)], INT64,
 # Dict.size (Dict.fromList [(1, x); (1, x)]) is 1.
 FROM_LIST = stdlib(["Dict"], "fromList", "from-list-hash")
 DICT_SIZE = stdlib(["Dict"], "size", "dict-size-hash")
+CONTAINS_KEY = stdlib(["Dict"], "containsKey", "contains-key-hash")
+ENTITIES["contains-key-test-hash"] = fn("Hosted.containsKey", [("x", INT64)], {"TBool": []},
+    {"EApply": [1, {"EFnName": [2, CONTAINS_KEY, [], []]}, [], [
+        {"EDict": [3, [[{"EString": [4, [{"StringText": ["a"]}]]}, ARG0]]]},
+        {"EString": [5, [{"StringText": ["a"]}]]}]]})
 ENTITIES["dict-last-hash"] = fn("Hosted.dictLast", [("x", INT64)], INT64,
     {"EApply": [1, {"EFnName": [2, DICT_SIZE, [], []]}, [], [
         {"EApply": [3, {"EFnName": [4, FROM_LIST, [], []]}, [], [{"EList": [5, [
@@ -453,8 +453,8 @@ def main():
             assert run("Hosted.builtinOps 50z\n") is True
             assert run("Hosted.overflowName ()\n") == "overflow"
             assert run("Hosted.describeNumber 42L\n") == 42
-            assert run("Hosted.renamedBuiltins 1L\n") is True
             assert run("Hosted.moduleBuiltins 1L\n") == "AB"
+            assert run("Hosted.containsKey 1L\n") is True
             assert run("Hosted.usesHelper 41L\n") == 42
             assert run("Hosted.mapWithValue 1L\n") == [10, 20]
             assert run("Hosted.counts 7L\n") == 3

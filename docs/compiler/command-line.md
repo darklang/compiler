@@ -89,6 +89,12 @@ returns `Int64` both when called directly and when passed as a function value.
 The compiler's `Stdlib.Blob.length` has its own `Int` result, while the
 interpreter's `Stdlib.Bytes.length` returns `Int64`.
 
+Builtins expose explicit type arguments only where the interpreter's signature
+declares them. For example, `Builtin.listLength([1, 2])` infers the element type,
+and `Builtin.listLength<Int64>([1, 2])` is a compile error. `Builtin.power` operates
+on primitive numeric types. The `**` operator and `Stdlib.Power.power` also accept
+user-defined implementations of `Power`.
+
 ## Diagnostics
 
 Errors go to stderr. With `--json`, each error is one JSON object on one line:

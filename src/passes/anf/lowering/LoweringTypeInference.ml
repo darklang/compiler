@@ -322,6 +322,7 @@ let rec inferTypeCore sums names expr environment registry variants functions
           let* operand = same () in
           match operand with
           | AST.TString when op = AST.Add -> Ok AST.TString
+          | AST.TSum ("Float32", []) when op = AST.Pow -> Ok operand
           | AST.TInt8 | AST.TInt16 | AST.TInt32 | AST.TInt64 | AST.TInt128
           | AST.TInt | AST.TUInt8 | AST.TUInt16 | AST.TUInt32 | AST.TUInt64
           | AST.TUInt128 | AST.TFloat64 ->

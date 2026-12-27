@@ -504,13 +504,14 @@ let testBuiltinsTheCompilerHandles () =
           "float64Sqrt";
           "jsonSerialize";
           "streamMap";
-          "stringTrim";
-          "dictContainsKey";
+          "stringTrimStart";
+          "dictGet";
           "parserKeywords";
         ]
       in
       if List.for_all has expected
-         && not (List.exists has [ "reflect"; "list__walk"; "listPartition" ])
+         && not (List.exists has [ "reflect"; "list__walk"; "listPartition"; "bigIntSqrt";
+                "bigIntAbsoluteValue"; "dictContainsKey"; "stringTrim" ])
       then Ok ()
       else Error ("Unexpected builtins: " ^ String.concat ", " names)
 

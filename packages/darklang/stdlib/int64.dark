@@ -171,8 +171,3 @@ let fromInt128(value: Int128): Stdlib.Option.Option<Int64> =
     if Stdlib.Int128.__high(value) == signExtension then Some(low) else None
 let fromUInt128(value: UInt128): Stdlib.Option.Option<Int64> =
     if Stdlib.UInt128.__high(value) == 0u64 then Stdlib.Int64.fromUInt64(Stdlib.UInt128.__low(value)) else None
-
-// Trait implementations reuse the compiler's existing native operations.
-
-impl Stdlib.Power for Int64 =
-  let power = Stdlib.Int64.power

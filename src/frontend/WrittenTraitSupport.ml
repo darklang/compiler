@@ -109,6 +109,7 @@ let predeclare internalAccess types (base : globals) items symbols =
                                                  Some (name, methodName);
                                                bounds = [];
                                                typeParams;
+                                               allowsExplicitTypeArgs = true;
                                                parameters;
                                                parameterNames = [];
                                                return;

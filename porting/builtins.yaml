@@ -258,7 +258,6 @@ files:
     decimalFromParts_v0: unassessed
     decimalToParts_v0: unassessed
   Builtins.Pure/Libs/Dict.fs:
-    dictContainsKey_v0: unassessed
     dictFilter_v0: unassessed
     dictFromEntries_v0: unassessed
     dictGet_v0: unassessed
@@ -404,7 +403,6 @@ files:
     stringToUppercase_v0: unassessed
     stringTrimEnd_v0: unassessed
     stringTrimStart_v0: unassessed
-    stringTrim_v0: unassessed
   Builtins.Pure/Libs/UInt128.fs:
     uint128ToFloat64_v0: unassessed
     uint128ToString_v0: unassessed

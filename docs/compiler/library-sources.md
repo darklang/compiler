@@ -84,7 +84,7 @@ read or construct their two fixed-width limbs.
 | `packages/darklang/stdlib/int64.dark` | `Darklang.Stdlib.Int64`  | `packages/darklang/stdlib/int64.dark` |
 | `packages/darklang/stdlib/int/__integer.dark` | `Darklang.Stdlib.Int`  | Compiler arbitrary-precision integer representation; package defined in `packages/darklang/stdlib/int.dark` |
 | `packages/darklang/stdlib/int.dark` | `Darklang.Stdlib.Int`  | `packages/darklang/stdlib/int.dark` |
-| `packages/darklang/stdlib/__bigInt.dark` | `Darklang.Stdlib.BigInt` | Adapters for the compiler's arbitrary-precision representation, including the native `Power` implementation. Public functions including `mod` come from the interpreter's `packages/darklang/stdlib/bigInt.dark`. |
+| `packages/darklang/stdlib/__bigInt.dark` | `Darklang.Stdlib.BigInt` | Private adapters for the compiler's arbitrary-precision representation. Public functions including `mod` come from the interpreter's `packages/darklang/stdlib/bigInt.dark`. |
 | `packages/darklang/stdlib/int128.dark` | `Darklang.Stdlib.Int128`  | `packages/darklang/stdlib/int128.dark` |
 | `packages/darklang/stdlib/uint8.dark` | `Darklang.Stdlib.UInt8`  | `packages/darklang/stdlib/uint8.dark` |
 | `packages/darklang/stdlib/uint16.dark` | `Darklang.Stdlib.UInt16`  | `packages/darklang/stdlib/uint16.dark` |
@@ -264,7 +264,7 @@ read or construct their two fixed-width limbs.
 | `packages/darklang/stdlib/__prettyValue.dark` | `Darklang.Stdlib.Pretty` | Compiler support: the value groups the value printer lays out with the imported Pretty |
 | `packages/darklang/stdlib/char.dark` | `Darklang.Stdlib.Char`  | `packages/darklang/stdlib/char.dark` |
 | `packages/darklang/stdlib/__codepoint.dark` | `Darklang.Stdlib.Codepoint`  | Compiler Unicode classification helpers. Upstream package in `packages/darklang/stdlib/codepoint.dark` |
-| `packages/darklang/stdlib/base64.dark` | `Darklang.Stdlib.Base64`  | `packages/darklang/stdlib/base64.dark` |
+| `packages/darklang/stdlib/base64.dark` | `Darklang.Stdlib.Base64` | Native helpers for the shared Base64 API in `packages/darklang/stdlib/base64.dark`. |
 | `packages/darklang/stdlib/__x509.dark` | `Darklang.Stdlib.X509`  | Compiler helper fragment for certificate public-key extraction. Upstream package in `packages/darklang/stdlib/x509.dark` |
 | `packages/darklang/stdlib/__x509Identity.dark` | `Darklang.Stdlib.__X509Identity`  | Compiler support: bounded DER leaf identity and DNS hostname checks |
 | `packages/darklang/stdlib/__rsaSpki.dark` | `Darklang.Stdlib.__RsaSpki`  | Compiler support: strict DER rsaEncryption SubjectPublicKeyInfo parsing |

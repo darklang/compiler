@@ -13,3 +13,14 @@ val check :
   WrittenTypes.expr ->
   WrittenTypes.expr ->
   (WrittenTypeSupport.checkedExpression, string) result
+
+val checkNumericPower :
+  WrittenLambdaSupport.expressionChecker ->
+  WrittenCallSupport.literalChecker ->
+  WrittenTypeSupport.globals ->
+  WrittenTypeSupport.locals ->
+  WrittenCheckingState.t ->
+  AST.semanticType option ->
+  WrittenTypes.expr ->
+  WrittenTypes.expr ->
+  (WrittenTypeSupport.checkedExpression, string) result

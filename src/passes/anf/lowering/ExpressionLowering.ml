@@ -637,7 +637,8 @@ let lowerExpression (toANFCore : LoweringCallbacks.expressionLowerer)
             in
             (* Generic operator requirements must also hold after specialization. *)
             let* () =
-              if op = AST.Mod then WrittenCheckingState.validateOperator op typ
+              if op = AST.Mod || op = AST.Pow then
+                WrittenCheckingState.validateOperator op typ
               else Ok ()
             in
             let id, gen = A.freshVar gen in

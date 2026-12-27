@@ -409,13 +409,16 @@ let lowerAtom (toANFCore : LoweringCallbacks.expressionLowerer)
       | AST.Shr | AST.BitAnd | AST.BitOr | AST.BitXor | AST.Lt | AST.Gt
       | AST.Lte | AST.Gte | AST.And | AST.Or ->
           let id, gen = A.freshVar gen in
-          let expression =
-            match infer left with
-            | Ok typ -> (
-                match O.integerFunctionForBinOp functionId typ op with
-                | Some id -> A.Call (id, [ leftAtom; rightAtom ])
-                | None -> A.Prim (O.convertBinOp op, leftAtom, rightAtom))
-            | _ -> A.Prim (O.convertBinOp op, leftAtom, rightAtom)
+          let numericTarget =
+            Option.bind (Result.to_option (infer left)) (fun typ ->
+                O.integerFunctionForBinOp functionId typ op)
+          in
+          let* expression =
+            match numericTarget with
+            | Some id -> Ok (A.Call (id, [ leftAtom; rightAtom ]))
+            | None when op = AST.Pow ->
+                Error "Power requires primitive numeric operands"
+            | None -> Ok (A.Prim (O.convertBinOp op, leftAtom, rightAtom))
           in
           Ok (A.Var id, leftBindings @ rightBindings @ [ (id, expression) ], gen)
       )

@@ -632,8 +632,5 @@ let power(base: Float, exponent: Float): Float =
 
 // Trait implementations reuse the compiler's existing native operations.
 
-impl Stdlib.Power for Float =
-  let power = Stdlib.Float64.power
-
 impl Stdlib.Negate for Float =
   let negate = Stdlib.Float64.negate

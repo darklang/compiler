@@ -205,9 +205,8 @@ let __powerLoop(base: UInt128, exponent: UInt128, result: UInt128): UInt128 =
     let next = if Stdlib.UInt128.mod(exponent, 2u128) == 1u128 then Stdlib.UInt128.multiply(result, base) else result
     Stdlib.UInt128.__powerLoop(Stdlib.UInt128.multiply(base, base), Stdlib.UInt128.divide(exponent, 2u128), next)
 
-impl Stdlib.Power for UInt128 =
-  let power(base: UInt128, exponent: UInt128): UInt128 =
-    Stdlib.UInt128.__powerLoop(base, exponent, 1u128)
+let __power(base: UInt128, exponent: UInt128): UInt128 =
+  Stdlib.UInt128.__powerLoop(base, exponent, 1u128)
 
 impl Stdlib.Display for UInt128 =
   let display = Stdlib.UInt128.toString

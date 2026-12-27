@@ -228,9 +228,6 @@ impl Stdlib.Multiply for Float32 =
 impl Stdlib.Divide for Float32 =
   let divide = Stdlib.Float32.divide
 
-impl Stdlib.Power for Float32 =
-  let power = Stdlib.Float32.power
-
 impl Stdlib.Compare for Float32 =
   let lessThan = Stdlib.Float32.lessThan
   let lessThanOrEqualTo = Stdlib.Float32.lessThanOrEqualTo

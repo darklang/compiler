@@ -161,10 +161,9 @@ let __powerLoop(base: Int128, exponent: Int128, result: Int128): Int128 =
     let next = if Stdlib.Int128.mod(exponent, 2s128) == 1s128 then Stdlib.Int128.multiply(result, base) else result
     Stdlib.Int128.__powerLoop(Stdlib.Int128.multiply(base, base), Stdlib.Int128.divide(exponent, 2s128), next)
 
-impl Stdlib.Power for Int128 =
-  let power(base: Int128, exponent: Int128): Int128 =
-    if exponent < 0s128 then Builtin.crash("Cannot raise integer to a negative exponent")
-    else Stdlib.Int128.__powerLoop(base, exponent, 1s128)
+let __power(base: Int128, exponent: Int128): Int128 =
+  if exponent < 0s128 then Builtin.crash("Cannot raise integer to a negative exponent")
+  else Stdlib.Int128.__powerLoop(base, exponent, 1s128)
 
 impl Stdlib.Display for Int128 =
   let display = Stdlib.Int128.toString
