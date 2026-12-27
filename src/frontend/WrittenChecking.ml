@@ -24,7 +24,7 @@
 type environment = WrittenDeclarations.environment
 
 let includeAllocatedFunctions = WrittenDeclarations.includeAllocatedFunctions
-let hasImplementation = WrittenDeclarations.hasImplementation
+let packageLocations = WrittenDeclarations.packageLocations
 let declareDarkInternals = WrittenDeclarations.declareDarkInternals
 
 let checkExpression globals locals symbols expected expression =

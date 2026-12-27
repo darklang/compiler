@@ -2,8 +2,8 @@
 type environment
 
 val includeAllocatedFunctions : CheckedAST.symbols -> environment -> environment
+val packageLocations : environment -> StringOrder.Set.t
 
-val hasImplementation : environment -> Validation.validatedSourceFile -> bool
 (* Mark these `__` names of a compiler-source environment as dark's own, so
    user code checked against it may reference them. *)
 val declareDarkInternals : StringOrder.Set.t -> environment -> environment

@@ -231,20 +231,8 @@ impl Stdlib.Divide for Float32 =
 impl Stdlib.Power for Float32 =
   let power = Stdlib.Float32.power
 
-impl Stdlib.Negate for Float32 =
-  let negate = Stdlib.Float32.negate
-
-impl Stdlib.Display for Float32 =
-  let display = Stdlib.Float32.toString
-
 impl Stdlib.Compare for Float32 =
   let lessThan = Stdlib.Float32.lessThan
   let lessThanOrEqualTo = Stdlib.Float32.lessThanOrEqualTo
   let greaterThan = Stdlib.Float32.greaterThan
   let greaterThanOrEqualTo = Stdlib.Float32.greaterThanOrEqualTo
-
-impl Stdlib.Zero for Float32 =
-  let zero(): Float32 = FLOAT32(0.0)
-
-impl Stdlib.One for Float32 =
-  let one(): Float32 = FLOAT32(1.0)

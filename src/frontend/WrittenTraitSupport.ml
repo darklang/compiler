@@ -169,6 +169,45 @@ let[@warning "-4"] implementationPath path (declaration : WT.implDecl) ordinal =
   in
   typePath @ [ "__trait_impl_" ^ string_of_int ordinal ]
 
+(* The package manager names an implementation <module>[.<Type>].<Trait>.
+   Keep that location separately from the compiler's internal method path,
+   which also supports multiple local implementations in one module. *)
+let packageLocation path (declaration : WT.implDecl) =
+  let typeName =
+    match declaration.WT.forType with
+    | WT.TUnit _ -> "Unit"
+    | WT.TBool _ -> "Bool"
+    | WT.TInt _ -> "BigInt"
+    | WT.TInt8 _ -> "Int8"
+    | WT.TUInt8 _ -> "UInt8"
+    | WT.TInt16 _ -> "Int16"
+    | WT.TUInt16 _ -> "UInt16"
+    | WT.TInt32 _ -> "Int32"
+    | WT.TUInt32 _ -> "UInt32"
+    | WT.TInt64 _ -> "Int64"
+    | WT.TUInt64 _ -> "UInt64"
+    | WT.TInt128 _ -> "Int128"
+    | WT.TUInt128 _ -> "UInt128"
+    | WT.TFloat _ -> "Float64"
+    | WT.TChar _ -> "Char"
+    | WT.TString _ -> "String"
+    | WT.TDateTime _ -> "DateTime"
+    | WT.TUuid _ -> "Uuid"
+    | WT.TBlob _ -> "Bytes"
+    | WT.TList _ -> "List"
+    | WT.TDict _ -> "Dict"
+    | WT.TTuple _ -> "Tuple"
+    | WT.TFn _ -> "Fn"
+    | WT.TCustom { WT.typ = { WT.name; _ }; _ } -> name
+    | WT.TVariable (_, _, (_, name)) -> name
+  in
+  let path =
+    match List.rev path with
+    | last :: _ when last = typeName -> path
+    | _ -> path @ [ typeName ]
+  in
+  String.concat "." (path @ [ declaration.WT.trait_.WT.typ.WT.name ])
+
 let implementationParameters (declaration : WT.implDecl) =
   let explicit = List.map fst declaration.WT.typeParams in
   List.fold_left collectWrittenTypeParams explicit
@@ -240,56 +279,6 @@ let resolveBounds (globals : globals) path params bounds =
                   Error ("Trait '" ^ name ^ "' type argument count mismatch")
                 else Ok (name, args)))
     bounds
-
-(* Compare implementation signatures with type variables numbered in order of
-   first occurrence. An implementation for List<Int64> is distinct from one
-   for List<'a>, even if its trait and outer type are both embedded. *)
-let implementationSignature args bounds =
-  let substitution =
-    List.fold_left (fun vars typ -> Types.collectTypeVarsInType typ vars) [] args
-    |> List.mapi (fun index name -> (name, AST.TVar ("#" ^ string_of_int index)))
-    |> M.of_list
-  in
-  let normalize = List.map (Types.applyTypeArguments substitution) in
-  ( normalize args,
-    List.map (fun (trait_, args) -> (trait_, normalize args)) bounds
-    |> List.sort_uniq Stdlib.compare )
-
-let hasImplementation (globals : globals) path (declaration : WT.implDecl) =
-  let ( let* ) = Result.bind in
-  let spelling = WS.qualifiedType declaration.WT.trait_ in
-  match resolveTrait globals path spelling with
-  | None -> false
-  | Some (traitName, trait_) ->
-      let header =
-        let params = implementationParameters declaration in
-        let* args =
-          ResultList.traverse
-            (resolveWrittenType globals.internalAccess globals.types path
-               (S.of_list params))
-            (declaration.WT.forType :: declaration.WT.trait_.WT.typeArgs)
-        in
-        let* bounds =
-          resolveBounds globals path params declaration.WT.bounds
-        in
-        if List.length args <> List.length trait_.traitParams then
-          Error "Trait implementation type argument count mismatch"
-        else
-          let substitution = M.of_list (List.combine trait_.traitParams args) in
-          Ok
-            (args, bounds @ List.map (TraitResolution.substitute substitution)
-               trait_.requirements)
-      in
-      match header with
-      | Error _ -> false
-      | Ok (args, bounds) ->
-          let signature = implementationSignature args bounds in
-          List.exists
-            (fun implementation ->
-              implementation.traitName = traitName
-              && implementationSignature implementation.traitArgs implementation.bounds
-                 = signature)
-            globals.implementations
 
 let validate (globals : globals) implementations =
   foldNamed
@@ -547,6 +536,8 @@ let validate (globals : globals) implementations =
                                                     identity =
                                                       String.concat "."
                                                         methodPath;
+                                                    packageLocation =
+                                                      packageLocation path declaration;
                                                     traitName;
                                                     selfType;
                                                     traitArgs;
@@ -591,33 +582,38 @@ let functions (globals : globals) =
   in
   let aliases =
     List.fold_left
-      (fun aliases implementation ->
-        match selfName implementation.selfType with
-        | None -> aliases
-        | Some self ->
-            let path =
-              List.rev
-                (List.tl
-                   (List.rev (String.split_on_char '.' implementation.identity)))
-            in
-            let path =
-              if
+      (fun aliases (implementation : traitImplementation) ->
+        let alternateLocation =
+          Option.map
+            (fun self ->
+              let path =
+                List.rev
+                  (List.tl
+                     (List.rev (String.split_on_char '.' implementation.identity)))
+              in
+              let path =
                 match List.rev path with
-                | name :: _ -> name = self
-                | [] -> false
-              then path
-              else path @ [ self ]
-            in
-            let path = path @ [ leaf implementation.traitName ] in
-            M.fold
-              (fun methodName signature aliases ->
-                let name = String.concat "." (path @ [ methodName ]) in
-                M.update name
+                | name :: _ when name = self -> path
+                | _ -> path @ [ self ]
+              in
+              String.concat "." (path @ [ leaf implementation.traitName ]))
+            (selfName implementation.selfType)
+        in
+        let locations =
+          List.sort_uniq String.compare
+            (implementation.packageLocation :: Option.to_list alternateLocation)
+        in
+        M.fold
+          (fun methodName signature aliases ->
+            List.fold_left
+              (fun aliases location ->
+                M.update (location ^ "." ^ methodName)
                   (function
                     | None -> Some [ signature ]
                     | Some values -> Some (signature :: values))
                   aliases)
-              implementation.methodFunctions aliases)
+              aliases locations)
+          implementation.methodFunctions aliases)
       M.empty globals.implementations
   in
   let functions =

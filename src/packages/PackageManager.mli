@@ -60,7 +60,7 @@ val candidatePrefixes : (string -> bool) -> string list -> string list
 
 val resolveWritten :
   knownTraits:string list ->
-  base:WrittenChecking.environment option ->
+  packageLocations:StringOrder.Set.t ->
   config ->
   NameResolution.resolutionEnvironment ->
   Validation.validatedSourceFile list ->

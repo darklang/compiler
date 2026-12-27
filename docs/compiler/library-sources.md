@@ -50,10 +50,12 @@ shared while each engine retains its own DateTime representation implementation.
 
 Trait declarations come from the pinned interpreter's `traits.dark`. Compiler
 helpers for inspection, interpolation and raising live in `__traits.dark`.
-Trait implementations live beside each type's existing functions. Their methods
-alias native compiler operations rather than duplicate the interpreter's F#
-builtin adapters. See [trait compatibility](../compatibility/language/traits.md)
-for static selection and hosted-package limitations.
+Trait implementations use the same pinned source selection as functions and
+types. For example, the shared `Negate for Int64` calls `Builtin.negate`, which
+the compiler lowers to native negation. Compiler implementations that still
+depend on native adapters live beside their type's functions. See
+[trait compatibility](../compatibility/language/traits.md) for static selection
+and hosted-package limitations.
 
 A `__` filename marks compiler support or a private implementation fragment.
 It does not rename the declared module or enforce language visibility: that
@@ -82,7 +84,7 @@ read or construct their two fixed-width limbs.
 | `packages/darklang/stdlib/int64.dark` | `Darklang.Stdlib.Int64`  | `packages/darklang/stdlib/int64.dark` |
 | `packages/darklang/stdlib/int/__integer.dark` | `Darklang.Stdlib.Int`  | Compiler arbitrary-precision integer representation; package defined in `packages/darklang/stdlib/int.dark` |
 | `packages/darklang/stdlib/int.dark` | `Darklang.Stdlib.Int`  | `packages/darklang/stdlib/int.dark` |
-| `packages/darklang/stdlib/__bigInt.dark` | `Darklang.Stdlib.BigInt` | Private helpers for the compiler's arbitrary-precision representation. Public definitions including `mod` come from the interpreter's `packages/darklang/stdlib/bigInt.dark`. |
+| `packages/darklang/stdlib/__bigInt.dark` | `Darklang.Stdlib.BigInt` | Adapters for the compiler's arbitrary-precision representation, including the native `Power` implementation. Public functions including `mod` come from the interpreter's `packages/darklang/stdlib/bigInt.dark`. |
 | `packages/darklang/stdlib/int128.dark` | `Darklang.Stdlib.Int128`  | `packages/darklang/stdlib/int128.dark` |
 | `packages/darklang/stdlib/uint8.dark` | `Darklang.Stdlib.UInt8`  | `packages/darklang/stdlib/uint8.dark` |
 | `packages/darklang/stdlib/uint16.dark` | `Darklang.Stdlib.UInt16`  | `packages/darklang/stdlib/uint16.dark` |

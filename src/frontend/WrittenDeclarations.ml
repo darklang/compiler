@@ -24,11 +24,13 @@ type expressionChecker =
 let includeAllocatedFunctions allocated (Environment (globals, symbols)) =
   Environment (globals, C.includeAllocatedFunctionNames allocated symbols)
 
-let[@warning "-4"] hasImplementation (Environment (globals, _)) source =
-  match WS.items source with
-  | Ok [ WS.Impl (path, declaration) ] ->
-      WrittenTraitSupport.hasImplementation globals path declaration
-  | _ -> false
+let packageLocations (Environment (globals, _)) =
+  let names =
+    M.fold (fun name _ names -> S.add name names) globals.traits S.empty
+  in
+  List.fold_left
+    (fun names implementation -> S.add implementation.packageLocation names)
+    names globals.implementations
 
 (* The standard library is checked as compiler source; this records which of
    its `__` names came from dark's own sources rather than darkc's. *)

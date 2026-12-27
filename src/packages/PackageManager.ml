@@ -1327,7 +1327,7 @@ let packageModule location =
   let parts = String.split_on_char '.' location in
   String.concat "." (List.take (max 1 (List.length parts - 1)) parts)
 
-let resolveNames config resolutionEnv knownTraits base names =
+let resolveNames config resolutionEnv knownTraits packageLocations names =
   (* NameResolution reads `Stdlib.X` as `Darklang.Stdlib.X`, as the
      interpreter does; look the owner-qualified name up too, so a Stdlib item
      the compiler does not embed is fetched under its package location. *)
@@ -1346,7 +1346,7 @@ let resolveNames config resolutionEnv knownTraits base names =
     ~finally:(fun () -> PackageIO.dispose client)
     (fun () ->
       let isKnownName name =
-        List.mem name knownTraits
+        StringOrder.Set.mem name packageLocations
         || List.exists
              (fun context ->
                Result.is_ok (NameResolution.resolve context name resolutionEnv))
@@ -1355,6 +1355,10 @@ let resolveNames config resolutionEnv knownTraits base names =
                NameResolution.Callable;
                NameResolution.Value;
              ]
+      in
+      let discoverable entity =
+        (entity.kind = PackageTrait || entity.kind = PackageImpl)
+        && not (isKnownName entity.location)
       in
       let fetchLocated kind hash =
         let path =
@@ -1546,7 +1550,7 @@ let resolveNames config resolutionEnv knownTraits base names =
                   StringOrder.Map.bindings inventory
                   |> List.filter_map (fun (hash, entity) ->
                       if
-                        (entity.kind = PackageTrait || entity.kind = PackageImpl)
+                        discoverable entity
                         && (not (StringOrder.Set.mem hash visited))
                         && not (StringOrder.Set.mem hash queued)
                       then Some (Some entity.kind, hash, Some entity.location)
@@ -1609,7 +1613,7 @@ let resolveNames config resolutionEnv knownTraits base names =
       let discovered =
         StringOrder.Map.bindings inventory
         |> List.filter_map (fun (hash, entity) ->
-            if entity.kind = PackageTrait || entity.kind = PackageImpl then
+            if discoverable entity then
               Some (Some entity.kind, hash, Some entity.location)
             else None)
       in
@@ -1649,52 +1653,6 @@ let resolveNames config resolutionEnv knownTraits base names =
       let needed =
         reach StringOrder.Set.empty
           (List.map (fun entity -> entity.hash) rootEntities)
-      in
-      (* A discovered implementation can repeat an embedded one. Its methods
-         can still be imported individually as ordinary functions. *)
-      let referenced =
-        reach StringOrder.Set.empty
-          (List.filter_map
-             (fun entity ->
-               if entity.kind = PackageImpl then None else Some entity.hash)
-             rootEntities)
-      in
-      let duplicatesEmbedded entity =
-        (entity.kind = PackageTrait && isKnownName entity.location)
-        || entity.kind = PackageImpl
-        && (not (StringOrder.Set.mem entity.hash referenced))
-        && (match base with
-            | None -> false
-            | Some environment ->
-                let implementation =
-                  let* source = renderEntity entity in
-                  WrittenParsing.parse Validation.Script source.source
-                in
-                match implementation with
-                | Error _ -> false
-                | Ok parsed -> WrittenChecking.hasImplementation environment parsed)
-      in
-      let entities =
-        List.filter (fun entity -> not (duplicatesEmbedded entity)) entities
-      in
-      (* The method fns of an implementation left out above went with it:
-         a fn stays only when the roots or a kept trait or impl reach it. *)
-      let reachable =
-        reach StringOrder.Set.empty
-          (List.map (fun entity -> entity.hash) rootEntities
-          @ List.filter_map
-              (fun entity ->
-                if entity.kind = PackageImpl || entity.kind = PackageTrait then
-                  Some entity.hash
-                else None)
-              entities)
-      in
-      let entities =
-        List.filter
-          (fun entity ->
-            entity.kind <> PackageFunction
-            || StringOrder.Set.mem entity.hash reachable)
-          entities
       in
       let* rendered =
         ResultList.mapResults
@@ -1777,9 +1735,9 @@ let resolveNames config resolutionEnv knownTraits base names =
       in
       Ok (List.filter_map Fun.id rendered @ aliasSources))
 
-let resolveWritten ~knownTraits ~base config resolutionEnv units =
+let resolveWritten ~knownTraits ~packageLocations config resolutionEnv units =
   let* names = WrittenSource.qualifiedNames units in
-  resolveNames config resolutionEnv knownTraits base names
+  resolveNames config resolutionEnv knownTraits packageLocations names
 
 let withClient f =
   let client = PackageIO.create () in

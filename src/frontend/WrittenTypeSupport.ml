@@ -47,6 +47,7 @@ type traitSignature = {
 
 type traitImplementation = {
   identity : string;
+  packageLocation : string;
   traitName : string;
   selfType : AST.semanticType;
   typeParams : string list;

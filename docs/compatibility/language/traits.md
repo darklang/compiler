@@ -22,7 +22,7 @@ The [source ledger](../../porting/README.md) owns current imported dispositions.
 | Bounds on generic types | Check construction, signatures and declaration field types | `traits-type-bounds.e2e` |
 | Generic/conditional implementations | Directional argument matching, recursive obligations, blanket fallback and static specialization | `traits-conditional.e2e`, `traits-concrete-arguments.e2e`, `traits-generic-alias.e2e`, `traits-patterns.e2e`, `traits-shared-alias.e2e` |
 | Receivers and operators | Static receiver calls, record-field precedence, custom and bounded-generic operators; primitive fast paths preserved | `traits-receivers.e2e`, `traits-receiver-parameters.e2e`, `traits-receiver-ambiguity.e2e`, `traits-operators.e2e` |
-| Upstream stdlib traits and hosted packages | Unchanged trait declarations/utilities; native primitive aliases; hosted trait/impl/bound rendering and dependency closure | `traits-stdlib.e2e`, `traits-stdlib-identities.e2e`, `trait_packages_regression.py`; package discovery limitations below |
+| Upstream stdlib traits and hosted packages | Pinned trait declarations and implementations, native primitive adapters, hosted imports by package location | `traits-stdlib.e2e`, `traits-stdlib-identities.e2e`, `trait_packages_regression.py`; package discovery limitations below |
 
 ## Static selection and identity
 
@@ -76,9 +76,14 @@ Alias-only impls have no method child module; discovery probes
 `<module>[.<Type>].<Trait>` for known traits. Legacy services retain name/hash
 lookup. Required missing dependencies are errors.
 
-Already-loaded stdlib traits are supplied by the checked catalog rather than
-fetched again. Caller type metadata composes into helper specialization without
-importing caller implementation catalogs. Hosted regressions cover local HTTP
+Hosted lookups reuse declarations at package locations the compiler already
+provides. For example, discovery of `Darklang.Stdlib.Int64.Negate` reuses the
+implementation from the pinned stdlib. An implementation at
+`Other.Package.Int64.Negate` still participates in checking and selection.
+A wrong method signature is a compile error. If both implementations are valid
+and equally applicable, an Int64 call to `Negate.negate` is ambiguous.
+Caller type metadata composes into helper specialization without importing
+caller implementation catalogs. Hosted regressions cover local HTTP
 discovery, pipelines, stdlib bounds, method aliases, ambiguity/missing impls,
 identity metadata and offline inventory reuse. These are controlled-service
 checks, not a claim about a deployed remote service.

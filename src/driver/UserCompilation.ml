@@ -56,7 +56,10 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
             | Some config -> (
                 let* packages =
                   PackageManager.resolveWritten
-                    ~base:plan.P.baseContext.X.writtenEnvironment
+                    ~packageLocations:
+                      (Option.fold ~none:S.empty
+                         ~some:WrittenChecking.packageLocations
+                         plan.P.baseContext.X.writtenEnvironment)
                     ~knownTraits:
                       ( CheckedAST.traitCatalog plan.P.baseContext.X.symbols
                       |> fun catalog ->

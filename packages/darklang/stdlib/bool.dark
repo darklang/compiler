@@ -8,6 +8,3 @@ module Darklang.Stdlib.Bool
 
 
 let toString(b: Bool): String = if b then "true" else "false"
-
-impl Stdlib.Display for Bool =
-  let display = Stdlib.Bool.toString
