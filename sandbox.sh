@@ -24,7 +24,7 @@ configure_github() {
     return 1
   fi
   GH_TOKEN="$github_token" gh api user --silent
-  sbx secret set github --sandbox "$sandbox" -t "$github_token"
+  sbx secret set github -f --sandbox "$sandbox" -t "$github_token"
   unset github_token
   sbx exec "$sandbox" gh api user --silent
   success "GitHub authentication ready"
@@ -32,8 +32,8 @@ configure_github() {
 
 update_codex() {
   status "Installing the latest Codex CLI"
-  # The template supplies a standalone binary at the npm executable path.
-  sbx exec "$sandbox" sudo npm install --global --force @openai/codex@latest
+  sbx policy allow network --sandbox "$sandbox" chatgpt.com,releases.openai.com,release-assets.githubusercontent.com
+  sbx exec "$sandbox" codex update
   sbx exec "$sandbox" codex --version
   success "Codex ready"
 }
