@@ -89,6 +89,11 @@ val plannedListDecHelperLabelForReleasePlan :
   MemoryModel.rcReleasePlan -> string
 
 val plannedGenericDecHelperBaseLabelForFingerprint : string -> string
+val genericDestroyHelperLabel : string -> string
+
+val collectionGenericDecHelper :
+  int -> MemoryModel.rcReleasePlan -> string option
+
 val plannedDictDecHelperLabelForFingerprint : string -> string
 
 val plannedDictDecHelperLabelForReleasePlan :

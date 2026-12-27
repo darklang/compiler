@@ -220,6 +220,20 @@ let plannedListDecHelperLabelForReleasePlan releasePlan =
 let plannedGenericDecHelperBaseLabelForFingerprint fingerprint =
   plannedGenericRefCountDecHelperLabelPrefix ^ fingerprint
 
+let genericDestroyHelperLabel label = label ^ "_destroy"
+
+(* Collection values share the same body as allocator-visible generic releases.
+   Fixed layouts agree on the payload size in all collection paths. *)
+let collectionGenericDecHelper payloadSize plan =
+  match plan with
+  | MemoryModel.RootRelease
+      (size, MemoryModel.GenericHeap, MemoryModel.FixedBlockPayloadRelease _)
+    when size = payloadSize && genericReleasePlanIsExpensive plan ->
+      Some
+        (plannedGenericDecHelperBaseLabelForFingerprint
+           (ReleasePlanFingerprint.rcReleasePlanFingerprint plan))
+  | _ -> None
+
 let plannedDictDecHelperLabelForFingerprint fingerprint =
   plannedDictRefCountDecHelperLabelPrefix ^ fingerprint
 

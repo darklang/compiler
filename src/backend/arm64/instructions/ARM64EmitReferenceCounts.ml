@@ -19,6 +19,23 @@ open ARM64ReleaseSelection
 open LeakAccounting
 open ARM64Operands
 
+(* Collection traversal keeps its decrement inline. The shared destruction
+   body preserves X1-X9, including the traversal's live registers. *)
+let decrementCollectionPayload ~doneLabel ~helperLabel ~addr ~count payloadSize
+    =
+  let open Symbolic in
+  [
+    LDR (count, addr, int16 payloadSize);
+    SUB_imm (count, count, 1);
+    STR (count, addr, int16 payloadSize);
+    CBNZ (count, doneLabel);
+    STP_pre (X0, X30, SP, -16);
+    MOV_reg (X0, addr);
+    BL (genericDestroyHelperLabel helperLabel);
+    LDP_post (X0, X30, SP, 16);
+    Label doneLabel;
+  ]
+
 (*
    Generic RC increment for heap values.
    RcKind controls list-helper dispatch explicitly (no payload-size heuristics).
@@ -122,8 +139,9 @@ let emitRefCountInc (_ctx : codeGenContext) (addr : LIR.reg) (payloadSize : int)
    Sources in X0-X9 remain directly addressable, which avoids an
    unnecessary move and preserves the established instruction shape.
 *)
-let emitRefCountDec (ctx : codeGenContext) (addr : LIR.reg) (payloadSize : int)
-    (kind : LIR.rcKind) (metadata : MemoryModel.rcMetadata option) :
+let emitRefCountDecWithMode destroyOnly (ctx : codeGenContext) (addr : LIR.reg)
+    (payloadSize : int) (kind : LIR.rcKind)
+    (metadata : MemoryModel.rcMetadata option) :
     (Symbolic.instr list, string) result =
   lirRegToARM64Reg addr
   |> Result.map (fun addrReg ->
@@ -278,15 +296,17 @@ let emitRefCountDec (ctx : codeGenContext) (addr : LIR.reg) (payloadSize : int)
               ]
             @ refcountUpdate
           in
-          [
-            Symbolic.STP_pre (Symbolic.X12, Symbolic.X13, Symbolic.SP, -32);
-            Symbolic.STP (Symbolic.X14, Symbolic.X15, Symbolic.SP, 16);
-          ]
-          @ body
-          @ [
-              Symbolic.LDP (Symbolic.X14, Symbolic.X15, Symbolic.SP, 16);
-              Symbolic.LDP_post (Symbolic.X12, Symbolic.X13, Symbolic.SP, 32);
+          if destroyOnly then body
+          else
+            [
+              Symbolic.STP_pre (Symbolic.X12, Symbolic.X13, Symbolic.SP, -32);
+              Symbolic.STP (Symbolic.X14, Symbolic.X15, Symbolic.SP, 16);
             ]
+            @ body
+            @ [
+                Symbolic.LDP (Symbolic.X14, Symbolic.X15, Symbolic.SP, 16);
+                Symbolic.LDP_post (Symbolic.X12, Symbolic.X13, Symbolic.SP, 32);
+              ]
         in
         let rec releaseFieldPlanFrom (baseReg : Symbolic.reg)
             (fieldOffset : int) (fieldReleasePlan : MemoryModel.rcReleasePlan) :
@@ -516,16 +536,20 @@ let emitRefCountDec (ctx : codeGenContext) (addr : LIR.reg) (payloadSize : int)
              else [])
           @ leakDec
         in
-        [
-          Symbolic.LDR (Symbolic.X15, addrReg, int16 payloadSize);
-          Symbolic.SUB_imm (Symbolic.X15, Symbolic.X15, 1);
-          Symbolic.STR (Symbolic.X15, addrReg, int16 payloadSize);
-        ]
-        @
-        if isEmpty releaseInstrs then []
+        if destroyOnly then releaseInstrs
         else
-          [ Symbolic.CBNZ_offset (Symbolic.X15, List.length releaseInstrs + 1) ]
-          @ releaseInstrs
+          [
+            Symbolic.LDR (Symbolic.X15, addrReg, int16 payloadSize);
+            Symbolic.SUB_imm (Symbolic.X15, Symbolic.X15, 1);
+            Symbolic.STR (Symbolic.X15, addrReg, int16 payloadSize);
+          ]
+          @
+          if isEmpty releaseInstrs then []
+          else
+            [
+              Symbolic.CBNZ_offset (Symbolic.X15, List.length releaseInstrs + 1);
+            ]
+            @ releaseInstrs
       in
       match kind with
       | LIR.TaggedList ->
@@ -631,8 +655,25 @@ let emitRefCountDec (ctx : codeGenContext) (addr : LIR.reg) (payloadSize : int)
           @ streamDecCall
       | LIR.GenericHeap ->
           let inlineDecPath = tupleDecPath () in
-          let cbzOffset = List.length inlineDecPath + 1 in
-          [ Symbolic.CBZ_offset (addrReg, cbzOffset) ] @ inlineDecPath)
+          if destroyOnly then inlineDecPath
+          else
+            let cbzOffset = List.length inlineDecPath + 1 in
+            [ Symbolic.CBZ_offset (addrReg, cbzOffset) ] @ inlineDecPath)
+
+let emitRefCountDec = emitRefCountDecWithMode false
+
+(* This entry receives a nonnull generic block whose count is already zero.
+   X0 is a stable base, so dynamic-field release can use X12-X15 directly. *)
+let emitGenericDestroy ctx payloadSize releasePlan =
+  let metadata : MemoryModel.rcMetadata =
+    {
+      MemoryModel.releasePlanCacheKey = None;
+      releasePlan = Some releasePlan;
+      sourceType = None;
+    }
+  in
+  emitRefCountDecWithMode true ctx (LIR.Physical LIR.X0) payloadSize
+    LIR.GenericHeap (Some metadata)
 
 (*
    Increment the leading refcount for a dynamic buffer.
