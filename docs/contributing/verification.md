@@ -63,11 +63,20 @@ branch, pass `--parent "$(git merge-base HEAD origin/main)"` explicitly.
 This local check validates the snapshot's workload contract. Record verified
 improvements according to the benchmark snapshot rules below.
 
-CircleCI builds both the PR and its merge base with `main` and measures the
-canonical full profile on the same worker. Both versions must pass the smoke
-gate. For byte-identical workload executables, one measurement provides the
-count for both. The same aggregate and individual thresholds apply to the paired
-counts. The PR job publishes its decision as `pr-benchmarks.json`.
+CircleCI builds both revisions and measures the canonical full profile on the
+same worker. PRs compare with their merge base with `main`. Runs on `main`
+compare with the commit's first parent. Both versions must pass the smoke gate.
+For byte-identical workload executables, one measurement provides the count for
+both. The same aggregate and individual thresholds apply to the paired counts.
+
+The benchmark step runs after a successful compiler build even if a later
+test step failed. Open the `test` job's Artifacts tab for
+`benchmark-comparison.md` and the machine-readable `pr-benchmarks.json`.
+The report also appears in the benchmark step's log and is available from
+`test-x64` when selected. Rows with more instructions appear first. For example,
+a workload rising from 1,000 to 1,001 instructions is marked **Blocking
+regression** even if the suite improved overall. A rise from 2,000 to 2,001
+is marked **Slowdown** and can pass when the aggregate is equal or improved.
 
 `./benchmarks/run_benchmarks.sh --verify full` instead compares with the
 best-known compatible canonical snapshot. It is not the task-readiness gate and

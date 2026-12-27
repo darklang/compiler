@@ -82,10 +82,17 @@ def compare_with_parent(
         f"Dark candidate/parent: {comparison.decision}; current/parent geometric "
         f"ratio {comparison.ratio:.6f}"
     )
-    for row in blocking_regressions(comparison):
+    blocking = {row.name for row in blocking_regressions(comparison)}
+    for row in sorted(comparison.rows, key=lambda row: (-row.percentage_delta, row.name)):
+        if row.name in blocking:
+            status = "blocking regression"
+        elif quiet and row.absolute_delta > 0:
+            status = "slowdown"
+        else:
+            continue
         print(
-            f"  blocking regression: {row.name}, current {row.current:,}, "
-            f"parent {row.baseline:,} ({row.percentage_delta:+.3f}%)"
+            f"  {status}: {row.name}, current {row.current:,}, "
+            f"parent {row.baseline:,} ({row.percentage_delta:+.6f}%)"
         )
     return 1 if comparison.decision == "regressed" else 0
 
@@ -98,7 +105,7 @@ def main() -> int:
         help="parent revision (default: merge-base of HEAD and the branch upstream)",
     )
     parser.add_argument(
-        "--quiet", action="store_true", help="print summary and blocking losses"
+        "--quiet", action="store_true", help="print summary and individual losses"
     )
     args = parser.parse_args()
 
