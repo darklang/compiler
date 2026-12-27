@@ -259,7 +259,7 @@ let listLength(list: List<'a>): Int64 =
 
 
 let listMap(list: List<'a>, fn: 'a -> 'b): List<'b> =
-    Stdlib.List.__map(list, fn)
+    Stdlib.List.map(list, fn)
 
 
 let listSetAt(list: List<'a>, index: Int64, value: 'a): List<'a> =

@@ -109,7 +109,7 @@ read or construct their two fixed-width limbs.
 | `packages/darklang/stdlib/result.dark` | `Darklang.Stdlib.Result`  | `packages/darklang/stdlib/result.dark` |
 | `packages/darklang/stdlib/option.dark` | `Darklang.Stdlib.Option`  | `packages/darklang/stdlib/option.dark` |
 | `packages/darklang/stdlib/list/sortByComparatorHelpers.dark` | `Darklang.Stdlib.List.SortByComparatorHelpers`  | `packages/darklang/stdlib/list.dark` |
-| `packages/darklang/stdlib/list.dark` | `Darklang.Stdlib.List`  | `packages/darklang/stdlib/list.dark`. The pinned `length`, `map`, and `setAt` call corresponding builtins backed by native list operations. |
+| `packages/darklang/stdlib/list.dark` | `Darklang.Stdlib.List`  | `packages/darklang/stdlib/list.dark`. The pinned `List.length` and `List.setAt` call builtins backed by native list operations. |
 | `packages/darklang/stdlib/__print.dark` | `Darklang.Stdlib`  | `packages/darklang/stdlib/print.dark` |
 | `packages/darklang/stdlib/float64.dark` | `Darklang.Stdlib.Float64`  | `packages/darklang/stdlib/float64.dark` |
 | `packages/darklang/stdlib/float32.dark` | `Darklang.Stdlib.Float32` | `packages/darklang/stdlib/float32.dark`. The pinned `Float32.parse` returns a `Result` using the option returned by native `Builtin.float32Parse`. |

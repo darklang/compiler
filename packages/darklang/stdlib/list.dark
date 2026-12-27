@@ -31,6 +31,10 @@ let append<'t>(list: List<t>, value: t): List<t> =
 let __pushInt64(list: List<Int64>, value: Int64): List<Int64> =
     Stdlib.List.__push(list, value)
 
+// Apply a function to each element of a list - O(n)
+let map<'a, 'b>(list: List<a>, fn: a -> b): List<b> =
+    Stdlib.List.__map<a, b>(list, fn)
+
 let __mapHelper<'a, 'b>(list: List<a>, fn: a -> b, acc: List<b>): List<b> =
     if Stdlib.List.__isEmpty<a>(list) then acc
     else
