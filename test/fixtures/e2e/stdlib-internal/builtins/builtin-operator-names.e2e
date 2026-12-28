@@ -43,3 +43,9 @@ Builtin.lessThan(1.0dec, 2.0dec) = true
 Builtin.lessThanOrEqualTo(2.0dec, 2.00dec) = true
 Builtin.greaterThan(2.0dec, 1.0dec) = true
 Builtin.greaterThanOrEqualTo(1.0dec, 2.0dec) = false
+
+// Qualified trait methods also execute the shared implementations.
+Stdlib.Add.add(2.0f32, 0.5f32) = 2.5f32
+Stdlib.Compare.lessThan(1.0f32, 2.0f32) = true
+Stdlib.Decimal.toParts(Stdlib.Add.add(1.10dec, 2.0dec)) = (310z, 2L)
+Stdlib.Compare.lessThan(1.0dec, 2.0dec) = true
