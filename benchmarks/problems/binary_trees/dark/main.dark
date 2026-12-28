@@ -3,20 +3,20 @@
 type Tree<'a> = Leaf of a | Node of (Tree<a> * Tree<a>)
 
 let makeTree (depth: Int64) : Tree<Int64> =
-    if depth <= 0L then Leaf(1L)
-    else Node ((makeTree (depth - 1L), makeTree (depth - 1L)))
+    if depth <= 0s64 then Leaf(1s64)
+    else Node ((makeTree (depth - 1s64), makeTree (depth - 1s64)))
 
 let countTree (tree: Tree<Int64>) : Int64 =
     match tree with
-    | Leaf _ -> 1L
-    | Node ((left, right)) -> 1L + countTree(left) + countTree(right)
+    | Leaf _ -> 1s64
+    | Node ((left, right)) -> 1s64 + countTree(left) + countTree(right)
 
 let stressTest (depth: Int64) (iterations: Int64) (acc: Int64) : Int64 =
-    if iterations <= 0L then acc
+    if iterations <= 0s64 then acc
     else
         let tree = makeTree(depth) in
         let count = countTree(tree) in
-        stressTest(depth, (iterations - 1L), (acc + count))
+        stressTest(depth, (iterations - 1s64), (acc + count))
 
 // Construct and traverse 100 trees of depth 15.
 // Each complete binary tree of depth 15 has 2^16 - 1 = 65535 nodes
@@ -25,4 +25,4 @@ let benchmarkArg (index: Int64) : Int64 =
     | Ok value -> value
     | Error message -> Builtin.crash(message)
 
-Builtin.printLine (Stdlib.Int64.toString (stressTest((benchmarkArg(0L)), (benchmarkArg(1L)), 0L)))
+Builtin.printLine (Stdlib.Int64.toString (stressTest((benchmarkArg(0s64)), (benchmarkArg(1s64)), 0s64)))

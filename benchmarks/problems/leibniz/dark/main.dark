@@ -4,11 +4,11 @@
 let leibnizLoop (i: Int64) (n: Int64) (sum: Float) (sign: Float) : Float =
     if i >= n then sum * 4.0
     else
-        let term = sign / Stdlib.Int64.toFloat64 (2L * i + 1L) in
-        leibnizLoop((i + 1L), n, (sum + term), (Stdlib.Float64.negate(sign)))
+        let term = sign / Stdlib.Int64.toFloat64 (2s64 * i + 1s64) in
+        leibnizLoop((i + 1s64), n, (sum + term), (Stdlib.Float64.negate(sign)))
 
 let leibnizPi (n: Int64) : Float =
-    leibnizLoop(0L, n, 0.0, 1.0)
+    leibnizLoop(0s64, n, 0.0, 1.0)
 
 // Use 100 million iterations for timing
 // Output as integer (multiply by large factor for precision)
@@ -17,4 +17,4 @@ let benchmarkArg (index: Int64) : Int64 =
     | Ok value -> value
     | Error message -> Builtin.crash(message)
 
-Builtin.printLine (Stdlib.Int64.toString (Builtin.unwrap (Stdlib.Int64.fromFloat64 (leibnizPi (benchmarkArg(0L)) * 100000000.0))))
+Builtin.printLine (Stdlib.Int64.toString (Builtin.unwrap (Stdlib.Int64.fromFloat64 (leibnizPi (benchmarkArg(0s64)) * 100000000.0))))

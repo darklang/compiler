@@ -71,10 +71,10 @@ let advanceStep (system: System) (dt: Float) : System =
     }
 
 let advance (system: System) (dt: Float) (n: Int64) : System =
-    if n <= 0L then
+    if n <= 0s64 then
         system
     else
-        advance((advanceStep(system, dt)), dt, (n - 1L))
+        advance((advanceStep(system, dt)), dt, (n - 1s64))
 
 let kinetic (body: Body) : Float =
     0.5 * body.mass * (body.vx * body.vx + body.vy * body.vy + body.vz * body.vz)
@@ -182,5 +182,5 @@ let benchmarkArg (index: Int64) : Int64 =
     | Error message -> Builtin.crash(message)
 
 let system = offsetMomentum (initialSystem ()) in
-let finalSystem = advance(system, 0.01, (benchmarkArg(0L))) in
+let finalSystem = advance(system, 0.01, (benchmarkArg(0s64))) in
 Builtin.printLine (Stdlib.Int64.toString (Builtin.unwrap (Stdlib.Int64.fromFloat64 (energy(finalSystem) * 1000000.0))))

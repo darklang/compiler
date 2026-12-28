@@ -14,27 +14,27 @@ let sieveLoop (i: Int64) (n: Int64) (composites: Dict<String, Bool>) : Dict<Stri
             if Stdlib.Dict.member(composites, (Stdlib.Int64.toString(i))) then composites
             else markMultiples((i + i), i, n, composites)
         in
-        sieveLoop((i + 1L), n, newComposites)
+        sieveLoop((i + 1s64), n, newComposites)
 
 // Count primes (numbers not in composites set)
 let countPrimes (i: Int64) (n: Int64) (composites: Dict<String, Bool>) (count: Int64) : Int64 =
     if i > n then count
     else
-        let newCount = if Stdlib.Dict.member(composites, (Stdlib.Int64.toString(i))) then count else count + 1L in
-        countPrimes((i + 1L), n, composites, newCount)
+        let newCount = if Stdlib.Dict.member(composites, (Stdlib.Int64.toString(i))) then count else count + 1s64 in
+        countPrimes((i + 1s64), n, composites, newCount)
 
 let nsieve (n: Int64) : Int64 =
-    let composites = sieveLoop(2L, n, Stdlib.Dict.empty) in
-    countPrimes(2L, n, composites, 0L)
+    let composites = sieveLoop(2s64, n, Stdlib.Dict.empty) in
+    countPrimes(2s64, n, composites, 0s64)
 
 // The full profile runs one full-size sieve in both Dark and Rust.
 let repeat (remaining: Int64) (n: Int64) (result: Int64) : Int64 =
-    if remaining <= 0L then result
-    else repeat((remaining - 1L), n, (nsieve(n)))
+    if remaining <= 0s64 then result
+    else repeat((remaining - 1s64), n, (nsieve(n)))
 
 let benchmarkArg (index: Int64) : Int64 =
     match Stdlib.Cli.__Args.int64(index) with
     | Ok value -> value
     | Error message -> Builtin.crash(message)
 
-Builtin.printLine (Stdlib.Int64.toString (repeat((benchmarkArg(1L)), (benchmarkArg(0L)), 0L)))
+Builtin.printLine (Stdlib.Int64.toString (repeat((benchmarkArg(1s64)), (benchmarkArg(0s64)), 0s64)))

@@ -7,39 +7,39 @@ let apiEquals (left: String) (right: String) : Bool =
     left == right
 
 let contribution (matches: Bool) (weight: Int64) : Int64 =
-    if matches then weight else 0L
+    if matches then weight else 0s64
 
 let runOperator (remaining: Int64) (left: String) (equal: String) (lengthMismatch: String) (firstMismatch: String) (lastMismatch: String) (checksum: Int64) : Int64 =
-    if remaining <= 0L then checksum
+    if remaining <= 0s64 then checksum
     else
         let next =
             checksum
-            + contribution((operatorEquals(left, left)), 1L)
-            + contribution((operatorEquals(left, equal)), 2L)
-            + contribution((operatorEquals(left, lengthMismatch)), 4L)
-            + contribution((operatorEquals(left, firstMismatch)), 8L)
-            + contribution((operatorEquals(left, lastMismatch)), 16L) in
-        runOperator((remaining - 1L), left, equal, lengthMismatch, firstMismatch, lastMismatch, next)
+            + contribution((operatorEquals(left, left)), 1s64)
+            + contribution((operatorEquals(left, equal)), 2s64)
+            + contribution((operatorEquals(left, lengthMismatch)), 4s64)
+            + contribution((operatorEquals(left, firstMismatch)), 8s64)
+            + contribution((operatorEquals(left, lastMismatch)), 16s64) in
+        runOperator((remaining - 1s64), left, equal, lengthMismatch, firstMismatch, lastMismatch, next)
 
 let runApi (remaining: Int64) (left: String) (equal: String) (lengthMismatch: String) (firstMismatch: String) (lastMismatch: String) (checksum: Int64) : Int64 =
-    if remaining <= 0L then checksum
+    if remaining <= 0s64 then checksum
     else
         let next =
             checksum
-            + contribution((apiEquals(left, left)), 32L)
-            + contribution((apiEquals(left, equal)), 64L)
-            + contribution((apiEquals(left, lengthMismatch)), 128L)
-            + contribution((apiEquals(left, firstMismatch)), 256L)
-            + contribution((apiEquals(left, lastMismatch)), 512L) in
-        runApi((remaining - 1L), left, equal, lengthMismatch, firstMismatch, lastMismatch, next)
+            + contribution((apiEquals(left, left)), 32s64)
+            + contribution((apiEquals(left, equal)), 64s64)
+            + contribution((apiEquals(left, lengthMismatch)), 128s64)
+            + contribution((apiEquals(left, firstMismatch)), 256s64)
+            + contribution((apiEquals(left, lastMismatch)), 512s64) in
+        runApi((remaining - 1s64), left, equal, lengthMismatch, firstMismatch, lastMismatch, next)
 
 let benchmarkArg (index: Int64) : Int64 =
     match Stdlib.Cli.__Args.int64(index) with
     | Ok value -> value
     | Error message -> Builtin.crash(message)
 
-let iterations = benchmarkArg(0L) in
-let token = Stdlib.Int64.toString (benchmarkArg(1L)) in
+let iterations = benchmarkArg(0s64) in
+let token = Stdlib.Int64.toString (benchmarkArg(1s64)) in
 let shortLeft = "ab" + token + "cd" in
 let shortEqual = "a" + "b" + token + "cd" in
 let shortLengthMismatch = "ab" + token + "cdx" in
@@ -55,4 +55,4 @@ let longFirstMismatch = "xrefix:" + token + ":" + longMiddle + ":suffix" in
 let longLastMismatch = "prefix:" + token + ":" + longMiddle + ":suffiy" in
 Builtin.printLine (
     Stdlib.Int64.toString (
-        runApi(iterations, longLeft, longEqual, longLengthMismatch, longFirstMismatch, longLastMismatch, (runOperator(iterations, shortLeft, shortEqual, shortLengthMismatch, shortFirstMismatch, shortLastMismatch, 0L)))))
+        runApi(iterations, longLeft, longEqual, longLengthMismatch, longFirstMismatch, longLastMismatch, (runOperator(iterations, shortLeft, shortEqual, shortLengthMismatch, shortFirstMismatch, shortLastMismatch, 0s64)))))

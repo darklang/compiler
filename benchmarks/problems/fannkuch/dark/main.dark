@@ -5,7 +5,7 @@
 let getAt (list: List<Int64>) (index: Int64) : Int64 =
     match Stdlib.List.getAt(list, index) with
     | Some v -> v
-    | None -> 0L
+    | None -> 0s64
 
 // Prepend values held in reverse order without constructing an intermediate.
 let prependReversed (source: List<Int64>) (suffix: List<Int64>) : List<Int64> =
@@ -15,11 +15,11 @@ let prependReversed (source: List<Int64>) (suffix: List<Int64>) : List<Int64> =
 
 // Reverse the first k+1 values in one source traversal.
 let reversePrefixCollect (source: List<Int64>) (remaining: Int64) (reversed: List<Int64>) : List<Int64> =
-    if remaining < 0L then Stdlib.List.concat(reversed, source)
+    if remaining < 0s64 then Stdlib.List.concat(reversed, source)
     else
         match source with
         | [] -> reversed
-        | h :: t -> reversePrefixCollect(t, (remaining - 1L), (Stdlib.List.push(reversed, h)))
+        | h :: t -> reversePrefixCollect(t, (remaining - 1s64), (Stdlib.List.push(reversed, h)))
 
 let reversePrefix (list: List<Int64>) (k: Int64) : List<Int64> =
     reversePrefixCollect(list, k, [])
@@ -29,16 +29,16 @@ let countFlips (perm: List<Int64>) (flips: Int64) : Int64 =
     match perm with
     | [] -> flips
     | first :: _ ->
-        if first == 0L then flips
-        else countFlips((reversePrefix(perm, first)), (flips + 1L))
+        if first == 0s64 then flips
+        else countFlips((reversePrefix(perm, first)), (flips + 1s64))
 
 // Rotate first i+1 elements left by 1: [a,b,c,d,...] -> [b,c,d,a,...]
 let rotateLeftCollect (source: List<Int64>) (remaining: Int64) (reversed: List<Int64>) (first: Int64) : List<Int64> =
-    if remaining <= 0L then prependReversed(reversed, (Stdlib.List.push(source, first)))
+    if remaining <= 0s64 then prependReversed(reversed, (Stdlib.List.push(source, first)))
     else
         match source with
         | [] -> prependReversed(reversed, ([first]))
-        | h :: t -> rotateLeftCollect(t, (remaining - 1L), (Stdlib.List.push(reversed, h)), first)
+        | h :: t -> rotateLeftCollect(t, (remaining - 1s64), (Stdlib.List.push(reversed, h)), first)
 
 let rotateLeft (list: List<Int64>) (i: Int64) : List<Int64> =
     match list with
@@ -50,8 +50,8 @@ let setAt (list: List<Int64>) (index: Int64) (value: Int64) : List<Int64> =
     match list with
     | [] -> []
     | head :: tail ->
-        if index == 0L then Stdlib.List.push(tail, value)
-        else Stdlib.List.push((setAt(tail, (index - 1L), value)), head)
+        if index == 0s64 then Stdlib.List.push(tail, value)
+        else Stdlib.List.push((setAt(tail, (index - 1s64), value)), head)
 
 // Generate next permutation, returns (newPerm, newCount, done)
 let nextPerm (perm: List<Int64>) (count: List<Int64>) (i: Int64) (n: Int64) : (List<Int64> * List<Int64> * Bool) =
@@ -59,20 +59,20 @@ let nextPerm (perm: List<Int64>) (count: List<Int64>) (i: Int64) (n: Int64) : (L
     else
         let newPerm = rotateLeft(perm, i) in
         let ci = getAt(count, i) in
-        if ci > 1L then
-            (newPerm, setAt(count, i, (ci - 1L)), false)
+        if ci > 1s64 then
+            (newPerm, setAt(count, i, (ci - 1s64)), false)
         else
-            let newCount = setAt(count, i, (i + 1L)) in
-            nextPerm(newPerm, newCount, (i + 1L), n)
+            let newCount = setAt(count, i, (i + 1s64)) in
+            nextPerm(newPerm, newCount, (i + 1s64), n)
 
 // Main loop: process all permutations
 let fannkuchLoop (perm: List<Int64>) (count: List<Int64>) (n: Int64) (maxFlips: Int64) : Int64 =
     let flips =
         match perm with
-        | [] -> 0L
-        | first :: _ -> if first == 0L then 0L else countFlips(perm, 0L) in
+        | [] -> 0s64
+        | first :: _ -> if first == 0s64 then 0s64 else countFlips(perm, 0s64) in
     let newMax = if flips > maxFlips then flips else maxFlips in
-    let result = nextPerm(perm, count, 1L, n) in
+    let result = nextPerm(perm, count, 1s64, n) in
     let newPerm = Stdlib.Tuple3.first(result) in
     let newCount = Stdlib.Tuple3.second(result) in
     let done = Stdlib.Tuple3.third(result) in
@@ -81,12 +81,12 @@ let fannkuchLoop (perm: List<Int64>) (count: List<Int64>) (n: Int64) (maxFlips: 
 
 // Create initial list [0, 1, 2, ..., n-1]
 let createRange (n: Int64) : List<Int64> =
-    Stdlib.List.range(0L, (n - 1L))
+    Stdlib.List.range(0s64, (n - 1s64))
 
 let fannkuch (n: Int64) : Int64 =
     let perm = createRange(n) in
-    let count = Stdlib.List.range(1L, n) in
-    fannkuchLoop(perm, count, n, 0L)
+    let count = Stdlib.List.range(1s64, n) in
+    fannkuchLoop(perm, count, n, 0s64)
 
 // The full profile runs the complete n=9 traversal in both Dark and Rust.
 let benchmarkArg (index: Int64) : Int64 =
@@ -94,4 +94,4 @@ let benchmarkArg (index: Int64) : Int64 =
     | Ok value -> value
     | Error message -> Builtin.crash(message)
 
-Builtin.printLine (Stdlib.Int64.toString (fannkuch (benchmarkArg(0L))))
+Builtin.printLine (Stdlib.Int64.toString (fannkuch (benchmarkArg(0s64))))

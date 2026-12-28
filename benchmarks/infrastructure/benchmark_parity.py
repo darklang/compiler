@@ -11,7 +11,11 @@ from benchmark_profiles import load_invocation, load_profile
 
 ALLOWED_STATUSES = {"comparable", "incomparable", "reduced", "dark-only"}
 ALLOWED_QUICK_STATUSES = {"comparable", "incomparable"}
-DARK_EQUIVALENT_SOURCE_HASHES = ("dark_int64_argv_sha256", "dark_parenthesized_calls_sha256")
+DARK_EQUIVALENT_SOURCE_HASHES = (
+    "dark_int64_argv_sha256",
+    "dark_parenthesized_calls_sha256",
+    "dark_explicit_integer_widths_sha256",
+)
 
 
 def source_hash(path: Path) -> str:

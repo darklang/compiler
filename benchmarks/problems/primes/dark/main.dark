@@ -5,21 +5,21 @@
 
 let isDivisible (n: Int64) (d: Int64) (limit: Int64) : Bool =
     if d > limit then false
-    else if n % d == 0L then true
-    else isDivisible(n, (d + 1L), limit)
+    else if n % d == 0s64 then true
+    else isDivisible(n, (d + 1s64), limit)
 
 let isPrime (n: Int64) : Bool =
-    if n < 2L then false
-    else if n == 2L then true
-    else if n % 2L == 0L then false
+    if n < 2s64 then false
+    else if n == 2s64 then true
+    else if n % 2s64 == 0s64 then false
     else
         let limit = Builtin.unwrap (Stdlib.Int64.fromFloat64 (Stdlib.Float64.sqrt (Stdlib.Int64.toFloat64(n)))) in
-        if isDivisible(n, 3L, limit) then false else true
+        if isDivisible(n, 3s64, limit) then false else true
 
 let countPrimes (n: Int64) (count: Int64) : Int64 =
-    if n <= 1L then count
-    else if isPrime(n) then countPrimes((n - 1L), (count + 1L))
-    else countPrimes((n - 1L), count)
+    if n <= 1s64 then count
+    else if isPrime(n) then countPrimes((n - 1s64), (count + 1s64))
+    else countPrimes((n - 1s64), count)
 
 // Count primes up to 10000
 // Expected: 1229 primes
@@ -28,4 +28,4 @@ let benchmarkArg (index: Int64) : Int64 =
     | Ok value -> value
     | Error message -> Builtin.crash(message)
 
-Builtin.printLine (Stdlib.Int64.toString (countPrimes((benchmarkArg(0L)), 0L)))
+Builtin.printLine (Stdlib.Int64.toString (countPrimes((benchmarkArg(0s64)), 0s64)))

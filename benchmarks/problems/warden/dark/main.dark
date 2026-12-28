@@ -8,16 +8,16 @@ let byteAt (value: String) (index: Int64) : Int64 =
 
 let stringLengthFrom (value: String) (index: Int64) : Int64 =
     match Stdlib.String.getByteAt(value, index) with
-    | Some _ -> stringLengthFrom(value, (index + 1L))
+    | Some _ -> stringLengthFrom(value, (index + 1s64))
     | None -> index
 
-let stringLength (value: String) : Int64 = stringLengthFrom(value, 0L)
+let stringLength (value: String) : Int64 = stringLengthFrom(value, 0s64)
 
 let sliceFrom (value: String) (index: Int64) (end_: Int64) (reversed: List<Char>) : String =
     if index >= end_ then Stdlib.String.fromList (Stdlib.List.reverse(reversed))
     else
         match Stdlib.Char.fromCodepoint (Builtin.unwrap (Stdlib.UInt32.fromInt64 (byteAt(value, index)))) with
-        | Some char -> sliceFrom(value, (index + 1L), end_, (Stdlib.List.push(reversed, char)))
+        | Some char -> sliceFrom(value, (index + 1s64), end_, (Stdlib.List.push(reversed, char)))
         | None -> Builtin.crash("Warden source is not ASCII")
 
 let slice (value: String) (start_: Int64) (end_: Int64) : String =
@@ -37,71 +37,71 @@ let tokenAt (tokens: Dict<String, Int64>) (index: Int64) : Int64 =
 let scanNumber (source: String) (index: Int64) (length: Int64) (value: Int64) : (Int64 * Int64) =
     if index < length then
         let byte = byteAt(source, index) in
-        if byte >= 48L && byte <= 57L then scanNumber(source, (index + 1L), length, (value * 10L + byte - 48L))
+        if byte >= 48s64 && byte <= 57s64 then scanNumber(source, (index + 1s64), length, (value * 10s64 + byte - 48s64))
         else (value, index)
     else (value, index)
 
 let scanWord (source: String) (index: Int64) (length: Int64) : Int64 =
     if index < length then
         let byte = byteAt(source, index) in
-        if (byte >= 97L && byte <= 122L) || (byte >= 65L && byte <= 90L) then scanWord(source, (index + 1L), length)
+        if (byte >= 97s64 && byte <= 122s64) || (byte >= 65s64 && byte <= 90s64) then scanWord(source, (index + 1s64), length)
         else index
     else index
 
 let wordToken (word: String) : Int64 =
     match word with
-    | "x" -> 10L
-    | "y" -> 11L
+    | "x" -> 10s64
+    | "y" -> 11s64
     | _ -> Builtin.crash("unknown identifier in Warden program")
 
 let lex (source: String) (index: Int64) (length: Int64) (tokenIndex: Int64) (tokens: Dict<String, Int64>) : Lexed =
     if index >= length then Lexed { tokens = tokens, count = tokenIndex }
     else
         let byte = byteAt(source, index) in
-        if byte == 32L || byte == 10L || byte == 13L || byte == 9L then lex(source, (index + 1L), length, tokenIndex, tokens)
-        else if byte >= 48L && byte <= 57L then
-            let (number, nextIndex) = scanNumber(source, index, length, 0L) in
-            let next = Stdlib.Dict.setOverridingDuplicates(tokens, (tokenKey(tokenIndex)), (1000L + number)) in
-            lex(source, nextIndex, length, (tokenIndex + 1L), next)
-        else if (byte >= 97L && byte <= 122L) || (byte >= 65L && byte <= 90L) then
+        if byte == 32s64 || byte == 10s64 || byte == 13s64 || byte == 9s64 then lex(source, (index + 1s64), length, tokenIndex, tokens)
+        else if byte >= 48s64 && byte <= 57s64 then
+            let (number, nextIndex) = scanNumber(source, index, length, 0s64) in
+            let next = Stdlib.Dict.setOverridingDuplicates(tokens, (tokenKey(tokenIndex)), (1000s64 + number)) in
+            lex(source, nextIndex, length, (tokenIndex + 1s64), next)
+        else if (byte >= 97s64 && byte <= 122s64) || (byte >= 65s64 && byte <= 90s64) then
             let afterWord = scanWord(source, index, length) in
             let token = wordToken (slice(source, index, afterWord)) in
             let next = Stdlib.Dict.setOverridingDuplicates(tokens, (tokenKey(tokenIndex)), token) in
-            lex(source, afterWord, length, (tokenIndex + 1L), next)
+            lex(source, afterWord, length, (tokenIndex + 1s64), next)
         else
             let token =
                 match byte with
-                | 43L -> 2L
-                | 45L -> 3L
-                | 42L -> 4L
-                | 47L -> 5L
-                | 60L -> 6L
-                | 40L -> 7L
-                | 41L -> 8L
-                | 59L -> 9L
+                | 43s64 -> 2s64
+                | 45s64 -> 3s64
+                | 42s64 -> 4s64
+                | 47s64 -> 5s64
+                | 60s64 -> 6s64
+                | 40s64 -> 7s64
+                | 41s64 -> 8s64
+                | 59s64 -> 9s64
                 | _ -> Builtin.crash("unknown character in Warden program") in
             let next = Stdlib.Dict.setOverridingDuplicates(tokens, (tokenKey(tokenIndex)), token) in
-            lex(source, (index + 1L), length, (tokenIndex + 1L), next)
+            lex(source, (index + 1s64), length, (tokenIndex + 1s64), next)
 
 let infix (token: Int64) : Stdlib.Option.Option<(Int64 * Int64)> =
     match token with
-    | 6L -> Some ((4L, 1L))
-    | 2L -> Some ((0L, 2L))
-    | 3L -> Some ((1L, 2L))
-    | 4L -> Some ((2L, 3L))
-    | 5L -> Some ((3L, 3L))
+    | 6s64 -> Some ((4s64, 1s64))
+    | 2s64 -> Some ((0s64, 2s64))
+    | 3s64 -> Some ((1s64, 2s64))
+    | 4s64 -> Some ((2s64, 3s64))
+    | 5s64 -> Some ((3s64, 3s64))
     | _ -> None
 
 let parsePrimary (tokens: Dict<String, Int64>) (count: Int64) (index: Int64) (x: Int64) (y: Int64) : (Int64 * Int64) =
     if index >= count then Builtin.crash("expected expression in Warden program")
     else
         let token = tokenAt(tokens, index) in
-        if token >= 1000L then (token - 1000L, index + 1L)
-        else if token == 10L then (x, index + 1L)
-        else if token == 11L then (y, index + 1L)
-        else if token == 7L then
-            let (value, nextIndex) = parseExpression(tokens, count, (index + 1L), 0L, x, y) in
-            if nextIndex < count && tokenAt(tokens, nextIndex) == 8L then (value, nextIndex + 1L)
+        if token >= 1000s64 then (token - 1000s64, index + 1s64)
+        else if token == 10s64 then (x, index + 1s64)
+        else if token == 11s64 then (y, index + 1s64)
+        else if token == 7s64 then
+            let (value, nextIndex) = parseExpression(tokens, count, (index + 1s64), 0s64, x, y) in
+            if nextIndex < count && tokenAt(tokens, nextIndex) == 8s64 then (value, nextIndex + 1s64)
             else Builtin.crash("expected ')' in Warden program")
         else Builtin.crash("expected expression in Warden program")
 
@@ -110,7 +110,7 @@ let parseInfix (tokens: Dict<String, Int64>) (count: Int64) (left: Int64) (index
     else
         match infix (tokenAt(tokens, index)) with
         | Some ((operator, precedence)) when precedence >= minimumPrecedence ->
-            let (right, nextIndex) = parseExpression(tokens, count, (index + 1L), (precedence + 1L), x, y) in
+            let (right, nextIndex) = parseExpression(tokens, count, (index + 1s64), (precedence + 1s64), x, y) in
             parseInfix(tokens, count, (applyOperator(operator, left, right)), nextIndex, minimumPrecedence, x, y)
         | _ -> (left, index)
 
@@ -120,36 +120,36 @@ let parseExpression (tokens: Dict<String, Int64>) (count: Int64) (index: Int64) 
 
 let applyOperator (operator: Int64) (leftValue: Int64) (rightValue: Int64) : Int64 =
     match operator with
-    | 0L -> leftValue + rightValue
-    | 1L -> leftValue - rightValue
-    | 2L -> leftValue * rightValue
-    | 3L -> leftValue / rightValue
-    | 4L -> if leftValue < rightValue then 1L else 0L
+    | 0s64 -> leftValue + rightValue
+    | 1s64 -> leftValue - rightValue
+    | 2s64 -> leftValue * rightValue
+    | 3s64 -> leftValue / rightValue
+    | 4s64 -> if leftValue < rightValue then 1s64 else 0s64
     | _ -> Builtin.crash("unknown Warden operator")
 
 let parseAndEvaluate (tokens: Dict<String, Int64>) (count: Int64) (index: Int64) (iteration: Int64) (expressionIndex: Int64) (result: Int64) : Int64 =
     if index >= count then result
     else
-        let x = (iteration * 17L + expressionIndex * 13L) % 97L + 3L in
-        let y = (iteration * 29L + expressionIndex * 7L) % 89L + 5L in
-        let (value, nextIndex) = parseExpression(tokens, count, index, 0L, x, y) in
-        if nextIndex >= count || tokenAt(tokens, nextIndex) != 9L then Builtin.crash("expected ';' after Warden expression")
-        else parseAndEvaluate(tokens, count, (nextIndex + 1L), iteration, (expressionIndex + 1L), ((result + value * (expressionIndex + 1L)) % 1000000007L))
+        let x = (iteration * 17s64 + expressionIndex * 13s64) % 97s64 + 3s64 in
+        let y = (iteration * 29s64 + expressionIndex * 7s64) % 89s64 + 5s64 in
+        let (value, nextIndex) = parseExpression(tokens, count, index, 0s64, x, y) in
+        if nextIndex >= count || tokenAt(tokens, nextIndex) != 9s64 then Builtin.crash("expected ';' after Warden expression")
+        else parseAndEvaluate(tokens, count, (nextIndex + 1s64), iteration, (expressionIndex + 1s64), ((result + value * (expressionIndex + 1s64)) % 1000000007s64))
 
 let run (remaining: Int64) (iteration: Int64) (tokens: Dict<String, Int64>) (count: Int64) (result: Int64) : Int64 =
-    if remaining <= 0L then result
-    else run((remaining - 1L), (iteration + 1L), tokens, count, ((result + parseAndEvaluate(tokens, count, 0L, iteration, 0L, 0L)) % 1000000007L))
+    if remaining <= 0s64 then result
+    else run((remaining - 1s64), (iteration + 1s64), tokens, count, ((result + parseAndEvaluate(tokens, count, 0s64, iteration, 0s64, 0s64)) % 1000000007s64))
 
 let benchmarkArg (index: Int64) : Int64 =
     match Stdlib.Cli.__Args.int64(index) with
     | Ok value -> value
     | Error message -> Builtin.crash(message)
 
-let expressionCount = benchmarkArg(0L) in
-let repetitions = benchmarkArg(1L) in
-if expressionCount <= 0L || repetitions <= 0L then Builtin.crash("Warden workload arguments must be positive")
+let expressionCount = benchmarkArg(0s64) in
+let repetitions = benchmarkArg(1s64) in
+if expressionCount <= 0s64 || repetitions <= 0s64 then Builtin.crash("Warden workload arguments must be positive")
 else
     let statement = "x * x + y * 3 + (x + y) * (x - y) + x / 2;\n" in
     let source = Stdlib.String.repeat(statement, expressionCount) in
-    let lexed = lex(source, 0L, (stringLength(source)), 0L, Stdlib.Dict.empty) in
-    Builtin.printLine (Stdlib.Int64.toString (run(repetitions, 0L, lexed.tokens, lexed.count, 0L)))
+    let lexed = lex(source, 0s64, (stringLength(source)), 0s64, Stdlib.Dict.empty) in
+    Builtin.printLine (Stdlib.Int64.toString (run(repetitions, 0s64, lexed.tokens, lexed.count, 0s64)))
