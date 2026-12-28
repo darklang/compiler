@@ -149,13 +149,13 @@ let emitFDiv (_ctx : funcCtx) dest left right =
   | LIR.FPhysical dp, LIR.FPhysical lp, LIR.FPhysical rp ->
       let d = lirFRegToX86 dp and l = lirFRegToX86 lp and r = lirFRegToX86 rp in
       if d = r && d <> l then
+        (* Keep the aliased divisor in the red zone until DIVSD reads it. *)
         Ok
-          (withPreservedFloatScratch [ d; l; r ] (fun temp ->
-               [
-                 X86_64.MOVSD_reg (temp, l);
-                 X86_64.DIVSD (temp, r);
-                 X86_64.MOVSD_reg (d, temp);
-               ]))
+          [
+            X86_64.MOVSD_store (X86_64.RSP, -8l, r);
+            X86_64.MOVSD_reg (d, l);
+            X86_64.DIVSD_load (d, X86_64.RSP, -8l);
+          ]
       else
         let setup = if d <> l then [ X86_64.MOVSD_reg (d, l) ] else [] in
         Ok (setup @ [ X86_64.DIVSD (d, r) ])
@@ -165,14 +165,13 @@ let emitFNeg (_ctx : funcCtx) dest src =
   match (dest, src) with
   | LIR.FPhysical dp, LIR.FPhysical sp ->
       let d = lirFRegToX86 dp and s = lirFRegToX86 sp in
+      (* Toggle the IEEE 754 sign bit, preserving signed zeros and NaN bits. *)
       Ok
-        (withPreservedFloatScratch [ d; s ] (fun temp ->
-             loadImm64 scratch Int64.min_int
-             @ [
-                 X86_64.MOVQ_from_gp (temp, scratch);
-                 X86_64.MOVSD_reg (d, s);
-                 X86_64.XORPD (d, temp);
-               ]))
+        [
+          X86_64.MOVQ_to_gp (scratch, s);
+          X86_64.BTC_imm (scratch, 63);
+          X86_64.MOVQ_from_gp (d, scratch);
+        ]
   | _ -> Error "FNeg with virtual FP register"
 
 (*
