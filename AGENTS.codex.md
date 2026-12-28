@@ -21,13 +21,29 @@ If the fetch fails, stop and report the failure.
 
 If the current worktree is on `main` or belongs to another task, create a
 dedicated task branch from the fetched `origin/main` in a separate worktree
-beside the checkout. When reusing the current task worktree, fast-forward its
-branch when possible. If it has diverged from `origin/main`, rebase unpublished
-commits or merge `origin/main` into a published branch to preserve its history.
-Preserve uncommitted changes. If they block the update, or if the update
-conflicts, abort any merge or rebase started for the update and ask for
-direction. Before starting work, confirm the task branch contains `origin/main`
-with `git merge-base --is-ancestor origin/main HEAD`.
+beside the checkout.
+
+Whenever syncing a task branch, including during review, skip the update
+if it already contains `origin/main`. Fast-forward with
+`git merge --ff-only origin/main` when possible. If the histories diverge,
+use `git rebase origin/main` even after opening a pull request.
+
+Before rebasing a published task branch, stop and ask for direction if the
+branch is shared or history rewrites are prohibited. Otherwise, fetch the
+task branch and save its tip for the push. Stop if the fetch fails or the
+remote has commits missing locally.
+
+```bash
+branch=$(git branch --show-current) &&
+git fetch origin "refs/heads/$branch" &&
+expected=$(git rev-parse FETCH_HEAD) &&
+git merge-base --is-ancestor "$expected" HEAD
+```
+
+Preserve uncommitted changes. If they block the update or the rebase conflicts,
+abort any rebase started for the update and ask for direction. Do not create
+a merge commit as an automatic fallback. Before starting work, confirm that
+`git merge-base --is-ancestor origin/main HEAD` succeeds.
 
 Reuse the same worktree across turns on the task. Keep review updates on the
 published task branch and use a separate branch for a new task.
@@ -40,7 +56,16 @@ commit the changes, run the applicable [verification checks](docs/contributing/v
 then push the task branch to `darklang/compiler` and target `main` in the pull
 request. Use the [PR template](.github/PULL_REQUEST_TEMPLATE.md) for the description.
 If the task already has a pull request, push follow-up commits to its existing
-branch. Maintainers merge through GitHub after review and required CI checks pass.
+branch. Push normally unless a rebase rewrote published task commits. In that
+case, use the remote SHA recorded before rebasing.
+
+```bash
+git push --force-with-lease="refs/heads/$branch:$expected" origin "HEAD:refs/heads/$branch"
+```
+
+If the lease fails, stop and inspect the remote changes. Never use `--force`
+or refresh the lease just to retry. Maintainers merge through GitHub after
+review and required CI checks pass.
 
 In the completion report, give the outcome, commit, pull request URL, exact
 validation commands, and any failing or pending checks. If publication is
