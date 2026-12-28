@@ -245,6 +245,7 @@ ask_codex_to_fix() {
         'Use the compiler AST and darklang-interpreter as the semantic oracle.' \
         'Run the required correctness checks. The controller measures the exact parent for the benchmark gate.' \
         'Review and commit the fix locally. Leave publishing to the differential testing controller.' \
+        'Use the commit subject to summarize the solution and the commit body to explain the implementation details reviewers need.' \
         'Report the exact tests, benchmark result, commit, and any unresolved risk.' \
         '' \
         'Reduced Dark case:' \
@@ -300,8 +301,9 @@ ask_codex_to_fix() {
 
     echo "Fix worktree: $worktree"
     echo "Commit: $head"
-    local subject test_summary benchmark_report
+    local subject implementation test_summary benchmark_report
     subject="$(git -C "$worktree" log -1 --format='%s' "$head")"
+    implementation="$(git -C "$worktree" log -1 --format='%b' "$head")"
     test_summary="$(rg -m 1 'success: .* passed' "$run_dir/tests.log" || true)"
     benchmark_report="$run_dir/benchmarks/report.md"
     if [[ ! -f "$benchmark_report" ]]; then
@@ -325,10 +327,15 @@ ask_codex_to_fix() {
         return 1
     fi
     printf '%s\n' \
-        '## Work complete' '' \
-        "Fix a minimized compiler discrepancy from differential testing campaign $CAMPAIGN." \
-        '' '## Changes and rationale' '' \
-        "$subject" '' 'The minimized program now passes when replayed with the fixed compiler.' \
+        '## Problem' '' \
+        "Differential testing campaign $CAMPAIGN found a program for which the compiler and interpreter disagree." \
+        '' 'Reduced Dark program' '' "$(sed 's/^/    /' <<< "$source")" \
+        '' 'Expected result from the interpreter' '' "$(sed 's/^/    /' <<< "$expected")" \
+        '' 'Actual result from the compiler' '' "$(sed 's/^/    /' <<< "$actual")" \
+        '' '## Solution' '' \
+        "$subject" '' 'The fixed compiler agrees with the interpreter on the reduced program.' \
+        '' '## Implementation details' '' \
+        "${implementation:-The fix includes a focused end-to-end regression test for the reduced case.}" \
         '' '## Committed' '' "\`$head\` — $subject" \
         '' '## Verification' '' \
         "- Tests — ✅ \`./run-tests --ai\`${test_summary:+ · $test_summary}" \

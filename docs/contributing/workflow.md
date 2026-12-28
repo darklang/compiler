@@ -51,8 +51,16 @@ Compiler source is in `src/`, translated unit tests and tooling are in
 Start a topic branch from `origin/main` in `darklang/compiler`. Once implementation
 and applicable validation are complete, commit and review the changes, push the
 topic branch to `origin`, and open a pull request against `main` as ready for
-review. Use the [PR template](../../.github/PULL_REQUEST_TEMPLATE.md) for the
-outcome, rationale, reviewed commits, verification, and benchmark results.
+review. Use the [PR template](../../.github/PULL_REQUEST_TEMPLATE.md) and start
+the description with these three sections in order.
+
+1. **Problem.** Explain what prompted the work and why it matters. For a bug,
+   show what happened and what should have happened.
+2. **Solution.** Explain the approach and how it addresses the problem.
+3. **Implementation details.** Describe the choices and edge cases reviewers
+   need to understand.
+
+Then record the reviewed commits, verification, and benchmark results.
 Record the local benchmark base SHA and instruction ratio, and explain any
 workloads that took more instructions. For an optimization, name the affected
 workload and give its measured before-and-after counts.
