@@ -116,9 +116,9 @@ jobs:
           command: docker exec dark-ci ./build --ai && touch /tmp/ci-build-passed
       # The checks run side by side to keep every core busy: the porting check, dune
       # runtest (which prepares the stdlib its tests share), six native test
-      # shards, and division cases on the other architecture under pinned QEMU. A line says
-      # when each finishes, a failure shows its log's tail at once, a minute without one
-      # names what is still running, and every log prints in full at the end.
+      # shards, and division and syscall cases on the other architecture under pinned
+      # QEMU. A line says when each finishes, a failure shows its log's tail at once,
+      # a minute without one names what is still running, and every log prints in full.
       - run:
           name: Run the porting check, native regression checks and the test suite
           command: |
@@ -140,6 +140,7 @@ jobs:
             start runtest dune runtest
             for k in $(seq 6); do start shard-$k ./run-tests --ai --shard=$k/6; done
             start cross-division ./run-tests --ai --target="$cross_target" --filter=division-operands
+            start cross-syscalls ./run-tests --ai --target="$cross_target" --filter=syscall-smoke
             (
               while sleep 60; do
                 running=$(cd $dir && ls *.running 2> /dev/null | sed 's/\.running$//' | paste -sd, - | sed 's/,/, /g')
@@ -314,8 +315,9 @@ jobs:
                   set -euo pipefail
                   docker exec dark-ci mkdir -p TestResults/ci/macos-smoke
                   for target in macos-arm64 macos-x86_64; do
-                    docker exec dark-ci _build/default/bin/dark.exe --allow-internal --target "$target" \
-                      .circleci/macos-smoke.dark -o "TestResults/ci/macos-smoke/$target"
+                    docker exec dark-ci _build/default/test/export_e2e.exe "$target" \
+                      TestResults/stdlib-cache test/fixtures/e2e/stdlib-internal/syscall-smoke.e2e \
+                      "TestResults/ci/macos-smoke/$target"
                   done
             - persist_to_workspace:
                 root: TestResults/ci
@@ -337,31 +339,40 @@ jobs:
             if ! arch -x86_64 /usr/bin/true; then
               sudo softwareupdate --install-rosetta --agree-to-license
             fi
-            scratch=$(mktemp -d)
-            trap 'rm -rf "$scratch"' EXIT
-            status=0
-            for cpu in arm64 x86_64; do
-              smoke="/tmp/dark-macos-smoke/macos-smoke/macos-$cpu"
-              test "$(lipo -archs "$smoke")" = "$cpu"
-              chmod u+x "$smoke"
-              codesign --sign - "$smoke"
-              codesign --verify --strict "$smoke"
-              mkdir "$scratch/$cpu"
-              smoke_arch=$cpu
-              if [ "$cpu" = x86_64 ]; then smoke_arch=x64; fi
-              if output=$(cd "$scratch/$cpu" && DARK_MACOS_SMOKE_ARCH="$smoke_arch" arch "-$cpu" "$smoke" syscall-smoke); then
-                :
-              else
-                code=$?
-                printf '%s smoke exited with status %d\n' "$cpu" "$code"
-                status=1
-              fi
-              printf '%s: %s\n' "$cpu" "$output"
-              if [ "$output" != 'Darklang macOS smoke OK' ]; then
-                status=1
-              fi
-            done
-            exit "$status"
+            python3 - \<<'PY'
+            import json
+            import os
+            from pathlib import Path
+            import subprocess
+
+            passed = True
+            for cpu in ("arm64", "x86_64"):
+                smoke = Path("/tmp/dark-macos-smoke/macos-smoke") / f"macos-{cpu}"
+                target = subprocess.check_output(["lipo", "-archs", smoke], text=True).strip()
+                if target != cpu:
+                    raise SystemExit(f"{smoke} contains {target}, expected {cpu}")
+                smoke.chmod(0o700)
+                subprocess.run(["codesign", "--sign", "-", smoke], check=True)
+                subprocess.run(["codesign", "--verify", "--strict", smoke], check=True)
+                case = json.loads(smoke.with_suffix(".json").read_text())
+                result = subprocess.run(
+                    ["arch", f"-{cpu}", smoke, *case["arguments"]],
+                    env=os.environ | case["environment"],
+                    input=(case["stdin"] or "").encode(),
+                    capture_output=True,
+                    timeout=60,
+                )
+                code = result.returncode if result.returncode >= 0 else 128 - result.returncode
+                print(f"{cpu} exited {code} (expected {case['exit']})")
+                passed &= code == case["exit"]
+                for stream in ("stdout", "stderr"):
+                    actual = getattr(result, stream)
+                    expected = case[stream].encode()
+                    if actual != expected:
+                        print(f"{cpu} {stream} was {actual!r}, expected {expected!r}")
+                        passed = False
+            raise SystemExit(0 if passed else 1)
+            PY
 
   # A static musl darkc for one architecture, built by tools/static/build. Its
   # toolchain image is cached like the devcontainer's.

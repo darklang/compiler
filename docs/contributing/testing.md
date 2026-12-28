@@ -49,6 +49,14 @@ Value-equality E2E checks normally share a generated executable. Add
 `isolated=true` to a check that must own its process or bounded heap state; the
 runner then compiles and executes that check separately.
 
+Run the shared native syscall fixture with
+`./run-tests --ai --filter=syscall-smoke`. Linux can also select
+`--target=linux-x86_64` or `--target=linux-arm64` to run it with pinned QEMU
+when the target differs from the host. The macOS CI job runs Mach-O executables
+exported from the same fixture and uses its declared process expectations.
+The exporter takes `TARGET CACHE_DIR FIXTURE OUTPUT` and reuses the E2E
+prepared stdlib cache for that target.
+
 ## Native memory-layout fixtures
 
 Place `.memlayout` fixtures in `test/fixtures/runtime-layout/`. Each `NAME`,
