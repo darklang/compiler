@@ -248,6 +248,7 @@ type instr =
   | Asr_imm of reg * reg * int
   | Neg of reg * reg
   | Mvn of reg * reg
+  | PopCount64 of reg * reg
   | Sxtb of reg * reg
   | Sxth of reg * reg
   | Sxtw of reg * reg

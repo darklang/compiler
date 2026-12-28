@@ -34,7 +34,7 @@ let addCallsFromInstr functionIds instr calls =
   | LIR.Mul _ | LIR.Sdiv _ | LIR.Udiv _ | LIR.Msub _ | LIR.Madd _ | LIR.Cset _
   | LIR.Select _ | LIR.And _ | LIR.And_imm _ | LIR.Orr _ | LIR.Eor _ | LIR.Lsl _
   | LIR.Lsr _ | LIR.Asr _ | LIR.Lsl_imm _ | LIR.Lsr_imm _ | LIR.Asr_imm _
-  | LIR.Neg _ | LIR.Mvn _ | LIR.Sxtb _ | LIR.Sxth _ | LIR.Sxtw _ | LIR.Uxtb _
+  | LIR.Neg _ | LIR.Mvn _ | LIR.PopCount64 _ | LIR.Sxtb _ | LIR.Sxth _ | LIR.Sxtw _ | LIR.Uxtb _
   | LIR.Uxth _ | LIR.Uxtw _ ->
       calls
   | LIR.Call (_, funcName, args) ->

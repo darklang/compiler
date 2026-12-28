@@ -349,6 +349,20 @@ let emitAsr_imm (_ctx : codeGenContext) (dest : LIR.reg) (src : LIR.reg)
       |> Result.map (fun srcReg ->
           [ Symbolic.ASR_imm (destReg, srcReg, shift) ]))
 
+(* D16 is outside the allocator's register set. The lane sum fits in a byte. *)
+let popCount64 dest src =
+  [
+    Symbolic.FMOV_from_gp (Symbolic.D16, src);
+    Symbolic.CNT_8B (Symbolic.D16, Symbolic.D16);
+    Symbolic.ADDV_8B (Symbolic.D16, Symbolic.D16);
+    Symbolic.UMOV_byte (dest, Symbolic.D16);
+  ]
+
+let emitPopCount64 dest src =
+  lirRegToARM64Reg dest
+  |> bind (fun destReg ->
+      lirRegToARM64Reg src |> Result.map (popCount64 destReg))
+
 let emitNeg (_ctx : codeGenContext) (dest : LIR.reg) (src : LIR.reg) =
   lirRegToARM64Reg dest
   |> bind (fun destReg ->
