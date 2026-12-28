@@ -14,6 +14,7 @@ type mode = Script | Package | Test
 
 type issueCode =
   | DuplicateBinder
+  | UppercaseLocal
   | OrBindingMismatch
   | EmptyOrPattern
   | RecoveryHole
@@ -30,6 +31,7 @@ type issueCode =
 module IssueCode = struct
   let toString = function
     | DuplicateBinder -> "VALIDATION-DUPLICATE-BINDER"
+    | UppercaseLocal -> "VALIDATION-UPPERCASE-LOCAL"
     | OrBindingMismatch -> "VALIDATION-OR-BINDINGS"
     | EmptyOrPattern -> "VALIDATION-OR-PATTERN"
     | RecoveryHole -> "VALIDATION-RECOVERY-HOLE"
@@ -131,11 +133,23 @@ let duplicateIssues bindings =
             duplicates
       | [] | [ _ ] -> [])
 
-let rec duplicatePatternIssues pattern =
+let bindingIssues bindings =
+  duplicateIssues bindings
+  @ List.filter_map
+      (fun (name, range) ->
+        match Text.first name with
+        | Some first when Text.isUpper (Uchar.to_int first) ->
+            Some
+              (issue range UppercaseLocal
+                 ("local names start with a lowercase letter: " ^ name))
+        | _ -> None)
+      bindings
+
+let rec patternBindingIssues pattern =
   match pattern with
   | WT.MPOr (_, alternatives) ->
-      List.concat_map duplicatePatternIssues alternatives
-  | other -> duplicateIssues (matchBindings other)
+      List.concat_map patternBindingIssues alternatives
+  | other -> bindingIssues (matchBindings other)
 [@@warning "-4"]
 
 let rec structuralPatternIssues = function
@@ -190,7 +204,7 @@ let rec structuralPatternIssues = function
       []
 
 let patternIssues pattern =
-  duplicatePatternIssues pattern @ structuralPatternIssues pattern
+  patternBindingIssues pattern @ structuralPatternIssues pattern
 
 let rec exprIssues insideFunction expression =
   let recurse = exprIssues insideFunction in
@@ -204,10 +218,10 @@ let rec exprIssues insideFunction expression =
       [ issue range RecoveryHole "A recovered expression cannot be lowered" ]
   | WT.ELambda (range, patterns, body, _, _) ->
       lambdaRequired range patterns
-      @ duplicateIssues (List.concat_map letBindings patterns)
+      @ bindingIssues (List.concat_map letBindings patterns)
       @ exprIssues true body
   | WT.ELet (_, pattern, value, body, _, _) ->
-      duplicateIssues (letBindings pattern) @ recurse value @ recurse body
+      bindingIssues (letBindings pattern) @ recurse value @ recurse body
   | WT.EMatch (range, value, cases, _, _) ->
       (if cases = [] then
          [ issue range EmptyMatch "A match must have at least one case" ]
@@ -271,7 +285,7 @@ let rec exprIssues insideFunction expression =
       let pipeIssues = function
         | WT.EPipeLambda (range, patterns, body, _, _) ->
             lambdaRequired range patterns
-            @ duplicateIssues (List.concat_map letBindings patterns)
+            @ bindingIssues (List.concat_map letBindings patterns)
             @ exprIssues true body
         | WT.EPipeInfix (_, _, value) -> recurse value
         | WT.EPipeFnCall (_, _, _, args) -> List.concat_map recurse args
@@ -288,7 +302,7 @@ let rec exprIssues insideFunction expression =
 let rec declarationStructureIssues = function
   | WT.DTest test -> exprIssues false test.body
   | WT.DFunction fn ->
-      duplicateIssues
+      bindingIssues
         (List.filter_map
            (function
              | WT.FPNormal (_, name, _, _, _, _, _) ->

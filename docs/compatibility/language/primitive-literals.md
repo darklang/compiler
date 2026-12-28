@@ -14,6 +14,11 @@ LibExecution/RuntimeTypes.fs:941-966 (scalar Dval forms).
 A bare integer literal defaults to `Int64` when there is no expected integer
 type. The `z` suffix selects arbitrary precision, so `9223372036854775808z`
 is a valid `BigInt` even though it exceeds the maximum `Int`.
+Hexadecimal and binary literals use `0x` and `0b`, with uppercase prefixes
+also accepted. They use the same integer types and contextual typing as
+decimal literals. For example, `0x10 + 0b11` evaluates to `19`,
+`0xffu8` has type `UInt8`, and `-0x80s8` is the minimum `Int8`.
+The lexer rejects invalid digits such as those in `0b102`.
 
 String, Char, and interpolated literal text use the same scalar decoder.
 Use `\xHH` for ASCII, `\uHHHH` for BMP scalars, and `\u{H…}` for any

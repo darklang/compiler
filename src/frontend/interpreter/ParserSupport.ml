@@ -321,12 +321,10 @@ let splitTrailingRange state index trailingLength =
 (* a bare number has an empty suffix: it takes its type from where it stands *)
 let int64Ranges state index =
   let whole = rng state index and text = txt state index in
-  let last = if text = "" then '_' else text.[String.length text - 1] in
-  if String.ends_with ~suffix:"s64" (String.lowercase_ascii text) then
-    splitTrailingRange state index 3
-  else if last >= '0' && last <= '9' then
-    (whole, { start = whole.end_; end_ = whole.end_ })
-  else splitTrailingRange state index 1
+  if String.ends_with ~suffix:"s64" text then splitTrailingRange state index 3
+  else if String.ends_with ~suffix:"s" text || String.ends_with ~suffix:"L" text
+  then splitTrailingRange state index 1
+  else (whole, zeroWidthAtEnd whole)
 
 let literalTextRanges state index delimiter =
   let whole = rng state index and text = txt state index in

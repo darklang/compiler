@@ -24,7 +24,7 @@ resolver; `NameSyntax.QualifiedName` remains segment-aware until that boundary.
 | `let`, `val`, `in`, `if`, `elif`, `then`, `else`, `type`, `of`, `match`, `with`, `fun`, `when`, `true`, `false`, `_` | Same exact reserved set | dedicated keyword token | all-reserved quoted-name case | none |
 | `def`, `rec`, `private`, `internal` | Same ordinary identifiers | `OrdinaryIdentifier` | contextual-name function case | none |
 | `module` | Same contextual declaration word | identifier in expressions; typed path at item start | contextual and nested-module probes | modules flatten before type checking |
-| value references and let/lambda binders | Same lexical acceptance | lowercase/blank value or binder; uppercase expression is constructor-shaped | `bindings.syntax`, `names.syntax` | lookup remains resolver-owned |
+| value references and local binders | Structural validation rejects a binder beginning with an uppercase letter | uppercase expressions remain constructor-shaped | `radix-and-local-validation.e2e` | lookup remains resolver-owned |
 | function names and parameters | Same unqualified identifier grammar; reserved names require quotes | declaration and parameter identifiers | public declaration and reserved-name cases | AOT declarations require type annotations |
 | type declaration names | Same lexical acceptance | unqualified identifier | module/parser probes | identity validation is semantic |
 | type references | Same: uppercase custom type, lowercase variable | custom-type path or `TVar` | generic and ADT probes | runtime type inventory is semantic |
