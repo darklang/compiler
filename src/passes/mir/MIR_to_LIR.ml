@@ -450,17 +450,28 @@ let comparisonCondition typ op =
    The truncating remainder, a - (a / b) * b, with the sign of a. Sdiv
    wraps MIN / -1 to MIN, so MIN % -1 is 0.
 *)
-let buildIntegerModuloParts dest left right typ state =
+let buildIntegerModuloParts arch dest left right typ state =
   let* leftInstrs, leftReg, afterLeft = ensureInRegister left state in
   let* rightInstrs, rightReg, afterRight = ensureInRegister right afterLeft in
-  let quotReg, afterQuot = freshTempReg afterRight in
-  let trunc = truncateForType dest typ in
-  let divide =
-    if isUnsignedIntegerType typ then L.Udiv (quotReg, leftReg, rightReg)
-    else L.Sdiv (quotReg, leftReg, rightReg)
+  let signedness = if isUnsignedIntegerType typ then L.Unsigned else L.Signed in
+  let remainder, next =
+    match arch with
+    | Platform.X86_64 ->
+        ([ L.X64Rem (signedness, dest, leftReg, rightReg) ], afterRight)
+    | Platform.ARM64 ->
+        let quotReg, afterQuot = freshTempReg afterRight in
+        let divide =
+          match signedness with
+          | L.Unsigned -> L.Udiv (quotReg, leftReg, rightReg)
+          | L.Signed -> L.Sdiv (quotReg, leftReg, rightReg)
+        in
+        ([ divide; L.Msub (dest, quotReg, rightReg, leftReg) ], afterQuot)
   in
-  let modulo = [ divide; L.Msub (dest, quotReg, rightReg, leftReg) ] @ trunc in
-  Ok (leftInstrs @ rightInstrs, rightReg, modulo, afterQuot)
+  Ok
+    ( leftInstrs @ rightInstrs,
+      rightReg,
+      remainder @ truncateForType dest typ,
+      next )
 
 let buildFloatArgMoves args destRegs state =
   if args = [] then Ok ([], state)
@@ -578,7 +589,7 @@ let selectBinOp arch dest op left right typ state =
                 true)
       | M.Mod ->
           let+ loads, _, modulo, next =
-            buildIntegerModuloParts lirDest left right typ state
+            buildIntegerModuloParts arch lirDest left right typ state
           in
           (loads @ modulo, next)
       | M.Eq | M.Neq ->
@@ -1926,7 +1937,7 @@ let selectBlocksWithModuloChecks arch (_functionName : string)
             loop rest counter currentLabel reversed blocksRev next
         | M.BinOp (dest, M.Mod, left, right, typ) when typ <> AST.TFloat64 ->
             let* loads, rightReg, modInstrs, next =
-              buildIntegerModuloParts (vregToLIRReg dest) left right typ
+              buildIntegerModuloParts arch (vregToLIRReg dest) left right typ
                 currentState
             in
             let nextLabel =

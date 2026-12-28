@@ -46,6 +46,13 @@ val emitUdiv :
   LIR.reg ->
   (X86_64.instr list, string) result
 
+val emitRemainder :
+  LIR.integerSignedness ->
+  LIR.reg ->
+  LIR.reg ->
+  LIR.reg ->
+  (X86_64.instr list, string) result
+
 val emitMsub :
   X64CodeGenTypes.funcCtx ->
   LIR.reg ->

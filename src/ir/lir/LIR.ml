@@ -222,6 +222,8 @@ end)
    Destination registers are stored in ABI argument order.
    Concatenate at least two strings with one allocation and ordered copies.
 *)
+type integerSignedness = Signed | Unsigned
+
 type instr =
   | Mov of reg * operand
   | Phi of reg * (operand * label) list * AST.semanticType option
@@ -231,6 +233,7 @@ type instr =
   | Mul of reg * reg * reg
   | Sdiv of reg * reg * reg
   | Udiv of reg * reg * reg
+  | X64Rem of integerSignedness * reg * reg * reg
   | Msub of reg * reg * reg * reg
   | Madd of reg * reg * reg * reg
   | Cmp of reg * operand

@@ -241,6 +241,9 @@ and instr (value : LIR.instr) =
       union "Instr" "Sdiv" [ reg field0; reg field1; reg field2 ]
   | LIR.Udiv (field0, field1, field2) ->
       union "Instr" "Udiv" [ reg field0; reg field1; reg field2 ]
+  | LIR.X64Rem (signedness, dest, left, right) ->
+      let op = match signedness with LIR.Signed -> "Srem" | LIR.Unsigned -> "Urem" in
+      union "Instr" op [ reg dest; reg left; reg right ]
   | LIR.Msub (field0, field1, field2, field3) ->
       union "Instr" "Msub" [ reg field0; reg field1; reg field2; reg field3 ]
   | LIR.Madd (field0, field1, field2, field3) ->

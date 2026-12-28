@@ -9,6 +9,8 @@ let translateInstr os comparisonContext (ctx : X64CodeGenTypes.funcCtx) instr =
   | LIR.Mul (dest, left, right) -> X64EmitInteger.emitMul ctx dest left right
   | LIR.Sdiv (dest, left, right) -> X64EmitInteger.emitSdiv ctx dest left right
   | LIR.Udiv (dest, left, right) -> X64EmitInteger.emitUdiv ctx dest left right
+  | LIR.X64Rem (signedness, dest, left, right) ->
+      X64EmitInteger.emitRemainder signedness dest left right
   | LIR.Msub (dest, mulLeft, mulRight, sub) ->
       X64EmitInteger.emitMsub ctx dest mulLeft mulRight sub
   | LIR.Cmp (left, right) -> X64EmitInteger.emitCmp ctx left right

@@ -101,6 +101,7 @@ let instructionWrites calleeWrites instr =
   | LIR.Mul (dest, _, _)
   | LIR.Sdiv (dest, _, _)
   | LIR.Udiv (dest, _, _)
+  | LIR.X64Rem (_, dest, _, _)
   | LIR.Msub (dest, _, _, _)
   | LIR.Madd (dest, _, _, _)
   | LIR.Cset (dest, _)

@@ -46,6 +46,18 @@ open SpillOperands
    No registers to allocate
 *)
 let applyOne arch mapping instr =
+  let applyDivision dest left right build =
+    let destReg, destAlloc = applyToReg mapping dest in
+    let (leftReg, leftLoads), (rightReg, rightLoads) =
+      loadSpilledPair arch mapping left right destReg
+    in
+    let storeInstrs =
+      match destAlloc with
+      | Some (StackSlot offset) -> [ LIR.Store (offset, LIR.Physical LIR.X11) ]
+      | _ -> []
+    in
+    leftLoads @ rightLoads @ [ build destReg leftReg rightReg ] @ storeInstrs
+  in
   match instr with
   | LIR.Phi _ -> []
   | LIR.FPhi _ -> []
@@ -108,31 +120,11 @@ let applyOne arch mapping instr =
       in
       leftLoads @ rightLoads @ [ mulInstr ] @ storeInstrs
   | LIR.Sdiv (dest, left, right) ->
-      let destReg, destAlloc = applyToReg mapping dest in
-      let (leftReg, leftLoads), (rightReg, rightLoads) =
-        loadSpilledPair arch mapping left right destReg
-      in
-      let divInstr = LIR.Sdiv (destReg, leftReg, rightReg) in
-      let storeInstrs =
-        match destAlloc with
-        | Some (StackSlot offset) ->
-            [ LIR.Store (offset, LIR.Physical LIR.X11) ]
-        | _ -> []
-      in
-      leftLoads @ rightLoads @ [ divInstr ] @ storeInstrs
+      applyDivision dest left right (fun d l r -> LIR.Sdiv (d, l, r))
   | LIR.Udiv (dest, left, right) ->
-      let destReg, destAlloc = applyToReg mapping dest in
-      let (leftReg, leftLoads), (rightReg, rightLoads) =
-        loadSpilledPair arch mapping left right destReg
-      in
-      let divInstr = LIR.Udiv (destReg, leftReg, rightReg) in
-      let storeInstrs =
-        match destAlloc with
-        | Some (StackSlot offset) ->
-            [ LIR.Store (offset, LIR.Physical LIR.X11) ]
-        | _ -> []
-      in
-      leftLoads @ rightLoads @ [ divInstr ] @ storeInstrs
+      applyDivision dest left right (fun d l r -> LIR.Udiv (d, l, r))
+  | LIR.X64Rem (signedness, dest, left, right) ->
+      applyDivision dest left right (fun d l r -> LIR.X64Rem (signedness, d, l, r))
   | LIR.Msub (dest, mulLeft, mulRight, sub) ->
       let destReg, destAlloc = applyToReg mapping dest in
       if isX86_64 arch then
