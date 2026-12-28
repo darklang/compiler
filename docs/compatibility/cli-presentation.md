@@ -105,7 +105,8 @@ closed-or-bytes stdin model and exact-byte output mode defined in
 enabled at `test/test-suite-tooling/TestRunner.ml:493`.
 
 The redirected prompt cases check exact return output and empty stderr.
-`test/regression/cli_prompt_regression.py` exercises terminal prompts with
-stdout redirected, compares stderr bytes before sending input, and checks CI
-suppression, blank input, EOF, invalid UTF-8, and selection retries. The
+`test/regression/native/Terminal.ml` compiles the three prompt programs in
+the terminal test batch. It checks stdin and stderr redirection independently,
+checks CI suppression, and waits for each prompt on stderr before sending input.
+Interactive cases cover blank input, EOF, invalid UTF-8 and selection retries. The
 interrupted-spinner probe checks native SIGINT termination with no `done` output.

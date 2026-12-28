@@ -1,15 +1,25 @@
-; Native equivalence and allocation regression checks. A new *_regression.py (run with
-; dark.exe) or *_regression.ml needs no edit here: regressions.py finds them by name.
+; Standalone compiler regressions and repository tooling checks.
 (include_subdirs no)
 
-(rule
- (alias runtest)
- (deps (glob_files *_regression.py) regressions.py darkc_cache.py)
- (action (run python3 %{dep:regressions.py} %{exe:../../bin/dark.exe})))
-
-(rule
- (deps (glob_files *_regression.ml) regressions.py)
- (action (with-stdout-to regressions.inc (run python3 %{dep:regressions.py} --dune))))
+(tests
+ (names
+  busy_executable_regression
+  cache_regression
+  compiler_annotations_regression
+  component_regression
+  executable_note_regression
+  host_text_regression
+  hosted_interpolation_regression
+  literal_regression
+  named_test_parser_regression
+  named_test_partition_regression
+  package_decode_regression
+  package_io_regression
+  parser_port_regression
+  source_inventory_regression
+  source_selection_regression)
+ (libraries dark_compiler threads.posix)
+ (flags (:standard -w @a -warn-error @a)))
 
 ; check-porting already checks the selected library. Compare the inventory
 ; with the tests discovered by the runner independently of type checking.
