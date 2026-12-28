@@ -93,9 +93,9 @@ let emitBinary program os enableLeakCheck prepareCachedChunk
         Binary_Generation_MachO.createExecutableWithPools machineCode stringPool
           floatPool enableLeakCheck
     | Platform.Linux ->
-        Backend_Arm64_Binary_Generation_ELF.createExecutableWithPools
+        ELF.createExecutable
           ~functionSymbols:(functionSymbols program preparedChunks)
-          machineCode stringPool floatPool enableLeakCheck
+          (ELF.ARM64 machineCode) stringPool floatPool ~enableLeakCheck
   in
   recordPhase "ARM64 Emit Binary Assembly" binaryTimer;
   { machineCode; binary }

@@ -12,3 +12,6 @@ val emptyStringPool : stringPool
 val emptyFloatPool : floatPool
 val createStringPool : string Seq.t -> stringPool
 val createFloatPool : float Seq.t -> floatPool
+val floatPoolSize : floatPool -> int
+val stringEntrySize : int -> int
+val stringPoolSize : stringPool -> int

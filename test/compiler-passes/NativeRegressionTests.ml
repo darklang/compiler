@@ -188,9 +188,11 @@ let checkOutput expected body =
       @ X64Operands.genExitSyscall)
   in
   let image =
-    Binary_Generation_ELF_X86_64.createExecutableWithPools
-      resolved.X86_64_Resolve.machineCode LiteralPool.emptyStringPool
-      LiteralPool.emptyFloatPool false 0
+    ELF.createExecutable
+      (ELF.X86_64
+         { bytes = resolved.X86_64_Resolve.machineCode; entryOffset = 0 })
+      LiteralPool.emptyStringPool LiteralPool.emptyFloatPool
+      ~enableLeakCheck:false
   in
   let path = Filename.temp_file "native-printing-" ".elf" in
   Fun.protect

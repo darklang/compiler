@@ -31,13 +31,15 @@ let exitProgram exitCode =
 let testGenerateElf () =
   let machineCode = exitProgram 42 in
   let binary =
-    Binary_Generation_ELF_X86_64.createExecutableWithPools machineCode
-      LiteralPool.emptyStringPool LiteralPool.emptyFloatPool false 0
+    ELF.createExecutable
+      (ELF.X86_64 { bytes = machineCode; entryOffset = 0 })
+      LiteralPool.emptyStringPool LiteralPool.emptyFloatPool
+      ~enableLeakCheck:false
   in
-  if Bytes.sub_string binary 0 4 <> "\127ELF" then
-    Error "Missing ELF magic bytes"
-  else if Bytes.get binary 4 <> '\002' then Error "Not ELF64"
-  else if Bytes.get binary 5 <> '\001' then Error "Not little-endian"
+  if
+    Bytes.sub_string binary 0 16
+    <> "\127ELF\002\001\001\000\000\000\000\000\000\000\000\000"
+  then Error "Expected an ELF64 little-endian executable identifier"
   else if Bytes.get binary 18 <> '\062' || Bytes.get binary 19 <> '\000' then
     Error
       (Printf.sprintf
@@ -45,24 +47,6 @@ let testGenerateElf () =
          (Char.code (Bytes.get binary 18))
          (Char.code (Bytes.get binary 19)))
   else Ok ()
-
-let testElfIdentHelper () =
-  let ident = ELF.createIdent () in
-  let expected =
-    Bytes.init 16 (fun n ->
-        match n with
-        | 0 -> ELF.ei_MAG0
-        | 1 -> ELF.ei_MAG1
-        | 2 -> ELF.ei_MAG2
-        | 3 -> ELF.ei_MAG3
-        | 4 -> ELF.elfclass64
-        | 5 -> ELF.elfdata2lsb
-        | 6 -> ELF.ev_CURRENT
-        | 7 -> ELF.elfosabi_NONE
-        | _ -> '\000')
-  in
-  if ident = expected then Ok ()
-  else Error "ELF ident helper produced unexpected bytes"
 
 let testCombinedInstructionEncodings () =
   let cases =
@@ -141,7 +125,8 @@ let runElfBinary binary =
       let process =
         try
           ProgramFile.starting (fun () ->
-              Unix.create_process command args Unix.stdin stdoutWrite stderrWrite)
+              Unix.create_process command args Unix.stdin stdoutWrite
+                stderrWrite)
         with ex ->
           List.iter Unix.close
             [ stdoutRead; stdoutWrite; stderrRead; stderrWrite ];
@@ -192,10 +177,15 @@ let runElfBinary binary =
    Test that the generated binary executes correctly
 *)
 let testExecuteElf () =
-  let machineCode = exitProgram 42 in
+  let beforeEntry = exitProgram 99 in
+  let entryOffset = Bytes.length beforeEntry in
+  let bytes = Bytes.cat beforeEntry (exitProgram 42) in
   let binary =
-    Binary_Generation_ELF_X86_64.createExecutableWithPools machineCode
-      LiteralPool.emptyStringPool LiteralPool.emptyFloatPool false 0
+    ELF.createExecutable
+      ~functionSymbols:[ ("before_entry", 0); ("_start", entryOffset) ]
+      (ELF.X86_64 { bytes; entryOffset })
+      LiteralPool.emptyStringPool LiteralPool.emptyFloatPool
+      ~enableLeakCheck:false
   in
   match runElfBinary binary with
   | Error err -> Error err
@@ -206,7 +196,6 @@ let testExecuteElf () =
 let tests =
   NativeRegressionTests.printingTests
   @ [
-      ("ELF ident helper", testElfIdentHelper);
       ("x64 combined instruction encodings", testCombinedInstructionEncodings);
       ("Generate x86-64 ELF", testGenerateElf);
       ("Execute x86-64 ELF", testExecuteElf);

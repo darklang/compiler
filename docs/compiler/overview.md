@@ -109,8 +109,7 @@ Why ref counting?
 - ARM64 and x86_64 on macOS and Linux.
 - Direct binary generation — no external assembler or linker:
   - `src/backend/arm64/Binary_Generation_MachO.ml` — macOS ARM64 and x86-64
-  - `src/backend/arm64/Backend_Arm64_Binary_Generation_ELF.ml`   — ARM64 Linux
-  - `src/backend/x64/Binary_Generation_ELF_X86_64.ml`     — x86_64 Linux
+  - `src/backend/binary/ELF.ml` — Linux ARM64 and x86-64
 - The host OS/architecture pair is validated once as a `Platform.Target`
   before stdlib construction. Register allocation, backend selection, runtime
   generation, and binary emission receive that target explicitly.

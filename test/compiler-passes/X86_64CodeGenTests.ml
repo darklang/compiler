@@ -189,21 +189,15 @@ let binaryFor program leak =
       (X86_64_Resolve.resolveAndEncode instructions)
   in
   let* resolved =
-    if resolved.X86_64_Resolve.deferredFixups = [] then Ok resolved
-    else
-      let offsets =
-        X86_64_Resolve.dataLabelOffsets 120
-          (Bytes.length resolved.X86_64_Resolve.machineCode)
-          pool
-      in
-      Result.map_error
-        (fun error -> "Data label error: " ^ error)
-        (X86_64_Resolve.patchDataLabels resolved offsets 120)
+    Result.map_error
+      (fun error -> "Data label error: " ^ error)
+      (X86_64_Resolve.patchDataLabels resolved pool)
   in
   Ok
-    (Binary_Generation_ELF_X86_64.createExecutableWithPools
-       resolved.X86_64_Resolve.machineCode pool LiteralPool.emptyFloatPool leak
-       0)
+    (ELF.createExecutable
+       (ELF.X86_64
+          { bytes = resolved.X86_64_Resolve.machineCode; entryOffset = 0 })
+       pool LiteralPool.emptyFloatPool ~enableLeakCheck:leak)
 
 let runLIRProgramFullWithOptionsAndArgs program leak args =
   let* binary = binaryFor program leak in

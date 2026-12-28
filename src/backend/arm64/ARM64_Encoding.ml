@@ -1048,7 +1048,7 @@ let encodeSymbolicWord instr =
       let rn = encodeReg addr lsl 5 in
       let rt = encodeReg src in
       size lor fixedBits lor imm9 lor rn lor rt
-  | (Symbolic.LDUR (dest, addr, offset) | Symbolic.LDUR32 (dest, addr, offset)) ->
+  | Symbolic.LDUR (dest, addr, offset) | Symbolic.LDUR32 (dest, addr, offset) ->
       let size =
         (match instr with Symbolic.LDUR32 _ -> 2l | _ -> 3l) lsl 30
       in
@@ -1780,75 +1780,29 @@ let getCodeSize instructions =
    Pool arrays retain first-use layout order.
    Each double is 8 bytes
 *)
-let computeFloatLiteralOffsets codeFileOffset codeSize
-    (floatPool : LiteralPool.floatPool) =
-  if Array.length floatPool.LiteralPool.floats = 0 then
-    LiteralPool.FloatBitsMap.empty
-  else
-    let startOffset = add codeFileOffset codeSize in
-    let alignedStart = Stdlib.( land ) (add startOffset 7) (lnot 7) in
-    snd
-      (Array.fold_left
-         (fun (offset, offsetMap) floatValue ->
-           let bits = Int64.bits_of_float floatValue in
-           let newMap = LiteralPool.FloatBitsMap.add bits offset offsetMap in
-           (add offset 8, newMap))
-         (alignedStart, LiteralPool.FloatBitsMap.empty)
-         floatPool.LiteralPool.floats)
+let computeFloatLiteralOffsets dataStart (floatPool : LiteralPool.floatPool) =
+  snd
+    (Array.fold_left
+       (fun (offset, offsets) value ->
+         let bits = Int64.bits_of_float value in
+         (add offset 8, LiteralPool.FloatBitsMap.add bits offset offsets))
+       (dataStart, LiteralPool.FloatBitsMap.empty)
+       floatPool.LiteralPool.floats)
 
-(*
-   Compute string literal positions given code file offset, code size, and string pool.
-   codeFileOffset: where code starts in the file/segment
-   Compute the size of the float pool in bytes
-   Each double is 8 bytes
-*)
-let getFloatPoolSize (floatPool : LiteralPool.floatPool) =
-  mul (Array.length floatPool.LiteralPool.floats) 8
-
-(*
-   Strings start after headers + code + floats
-   Float pool is 8-byte aligned, so account for alignment
-   Each string has format: [refcount:8][length:8][data:N][padding:P]
-   Pool arrays retain first-use layout order.
-*)
-let computeStringLiteralOffsets codeFileOffset codeSize floatPoolSize
+(* Strings follow the float pool in first-use order. *)
+let computeStringLiteralOffsets stringStart
     (stringPool : LiteralPool.stringPool) =
-  if Array.length stringPool.LiteralPool.strings = 0 then StringOrder.Map.empty
-  else
-    let floatStart =
-      Stdlib.( land ) (add (add codeFileOffset codeSize) 7) (lnot 7)
-    in
-    let startOffset = add floatStart floatPoolSize in
-    snd
-      (Array.fold_left
-         (fun (offset, offsetMap) (str, len) ->
-           let newMap = StringOrder.Map.add str offset offsetMap in
-           let alignedLen = mul (add len 7 / 8) 8 in
-           (add (add (add offset 8) alignedLen) 8, newMap))
-         (startOffset, StringOrder.Map.empty)
-         stringPool.LiteralPool.strings)
-
-(*
-   Compute the size of the string pool in bytes
-   Each string has format: [refcount:8][length:8][data:N][padding:P]
-*)
-let getStringPoolSize (stringPool : LiteralPool.stringPool) =
   Array.fold_left
-    (fun size (_, len) ->
-      let alignedLen = mul (add len 7 / 8) 8 in
-      add (add (add size 8) alignedLen) 8)
-    0 stringPool.LiteralPool.strings
+    (fun (offset, offsets) (value, length) ->
+      ( add offset (LiteralPool.stringEntrySize length),
+        StringOrder.Map.add value offset offsets ))
+    (stringStart, StringOrder.Map.empty)
+    stringPool.LiteralPool.strings
 
-(*
-   Compute the platform-specific code file offset for encoding
-   ELF: header (64) + 1 program header (56) = 120
-   Mach-O: header (32) + load commands + padding
-   Must match Binary_Generation_MachO.ml calculation
-*)
 let computeCodeFileOffset os (stringPool : LiteralPool.stringPool)
     (floatPool : LiteralPool.floatPool) enableLeakCheck =
   match os with
-  | Platform.Linux -> 64 + 56
+  | Platform.Linux -> ELF.codeFileOffset
   | Platform.MacOS ->
       let hasData =
         Array.length stringPool.LiteralPool.strings <> 0
@@ -1862,13 +1816,7 @@ let computeCodeFileOffset os (stringPool : LiteralPool.stringPool)
    ELF counters occupy a separate page from executable code; Mach-O retains
    its existing word-aligned placement. Binary emission uses the same rule.
 *)
-let computeLeakCounterLabel os codeFileOffset codeSize floatPoolSize
-    stringPoolSize =
-  let floatStart =
-    Stdlib.( land ) (add (add codeFileOffset codeSize) 7) (lnot 7)
-  in
-  let stringStart = add floatStart floatPoolSize in
-  let dataEnd = add stringStart stringPoolSize in
+let computeLeakCounterLabel os dataEnd =
   let leakStart =
     match os with
     | Platform.Linux -> RuntimeDataLayout.elfCounterOffset dataEnd
@@ -1903,22 +1851,21 @@ let encodePreparedChunksWithPools chunks stringPool floatPool os enableLeakCheck
         chunk.codeLabels;
       codeSize := add !codeSize (mul (Array.length chunk.machineCodeTemplate) 4))
     chunks;
-  let floatOffsets =
-    computeFloatLiteralOffsets codeFileOffset !codeSize floatPool
+  let floatStart =
+    match os with
+    | Platform.Linux -> ELF.dataStart !codeSize
+    | Platform.MacOS ->
+        Stdlib.( land ) (add (add codeFileOffset !codeSize) 7) (lnot 7)
   in
-  let floatPoolSize = getFloatPoolSize floatPool in
-  let stringOffsets =
-    computeStringLiteralOffsets codeFileOffset !codeSize floatPoolSize
-      stringPool
+  let floatOffsets = computeFloatLiteralOffsets floatStart floatPool in
+  let stringStart = add floatStart (LiteralPool.floatPoolSize floatPool) in
+  let dataEnd, stringOffsets =
+    computeStringLiteralOffsets stringStart stringPool
   in
-  let stringPoolSize = getStringPoolSize stringPool in
-  let leakLabels =
-    if enableLeakCheck then
-      computeLeakCounterLabel os codeFileOffset !codeSize floatPoolSize
-        stringPoolSize
+  let dataLabels =
+    if enableLeakCheck then computeLeakCounterLabel os dataEnd
     else StringOrder.Map.empty
   in
-  let dataLabels = leakLabels in
   let dataOffsets = LiteralOffsets (stringOffsets, floatOffsets) in
   let tryFindCodeLabel label = Hashtbl.find_opt codeLabelMap label in
   let encoded = Array.make (!codeSize / 4) 0l in

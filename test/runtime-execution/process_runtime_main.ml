@@ -8,8 +8,12 @@ let image instructions =
     ARM64_Encoding.encodeSymbolicWithPools instructions sp fp Platform.Linux
       false
   in
-  Backend_Arm64_Binary_Generation_ELF.createExecutableWithPools words sp fp
-    false
+  ELF.createExecutable (ELF.ARM64 words) sp fp ~enableLeakCheck:false
+
+let x64Image (resolved : X86_64_Resolve.resolveResult) stringPool =
+  ELF.createExecutable
+    (ELF.X86_64 { bytes = resolved.X86_64_Resolve.machineCode; entryOffset = 0 })
+    stringPool LiteralPool.emptyFloatPool ~enableLeakCheck:false
 
 let binary index =
   let target = ARM64.targetConfigFor Platform.LinuxARM64 in
@@ -2053,11 +2057,7 @@ let x64CallFloatChecks () =
     in
     let resolved = checked (X86_64_Resolve.resolveAndEncode code) in
     let binary =
-      Binary_Generation_ELF_X86_64.createExecutableWithPools
-        resolved.X86_64_Resolve.machineCode
-        (LiteralPool.createStringPool Seq.empty)
-        (LiteralPool.createFloatPool Seq.empty)
-        false 0
+      x64Image resolved LiteralPool.emptyStringPool
     in
     let actual = runImageOn "/opt/dcb/qemu/qemu-x86_64" binary [] "" in
     if actual <> "P" then
@@ -2186,9 +2186,7 @@ let x64PrintingChecks () =
     in
     let resolved = checked (X86_64_Resolve.resolveAndEncode code) in
     let binary =
-      Binary_Generation_ELF_X86_64.createExecutableWithPools
-        resolved.X86_64_Resolve.machineCode LiteralPool.emptyStringPool
-        LiteralPool.emptyFloatPool false 0
+      x64Image resolved LiteralPool.emptyStringPool
     in
     let actual = runImageOn "/opt/dcb/qemu/qemu-x86_64" binary [] "" in
     if actual <> expected then
@@ -2314,9 +2312,7 @@ let x64ReleaseSelectionChecks () =
     in
     let resolved = checked (X86_64_Resolve.resolveAndEncode code) in
     let binary =
-      Binary_Generation_ELF_X86_64.createExecutableWithPools
-        resolved.X86_64_Resolve.machineCode LiteralPool.emptyStringPool
-        LiteralPool.emptyFloatPool false 0
+      x64Image resolved LiteralPool.emptyStringPool
     in
     let actual = runImageOn "/opt/dcb/qemu/qemu-x86_64" binary [] "" in
     if actual <> "P" then
@@ -2405,9 +2401,7 @@ let x64FieldReferenceChecks () =
     in
     let resolved = checked (X86_64_Resolve.resolveAndEncode code) in
     let binary =
-      Binary_Generation_ELF_X86_64.createExecutableWithPools
-        resolved.X86_64_Resolve.machineCode LiteralPool.emptyStringPool
-        LiteralPool.emptyFloatPool false 0
+      x64Image resolved LiteralPool.emptyStringPool
     in
     let actual = runImageOn "/opt/dcb/qemu/qemu-x86_64" binary [] "" in
     if actual <> "P" then
@@ -2581,9 +2575,7 @@ let x64ClosureReferenceChecks () =
     in
     let resolved = checked (X86_64_Resolve.resolveAndEncode code) in
     let binary =
-      Binary_Generation_ELF_X86_64.createExecutableWithPools
-        resolved.X86_64_Resolve.machineCode LiteralPool.emptyStringPool
-        LiteralPool.emptyFloatPool false 0
+      x64Image resolved LiteralPool.emptyStringPool
     in
     let actual = runImageOn "/opt/dcb/qemu/qemu-x86_64" binary [] "" in
     if actual <> "P" then
@@ -2751,9 +2743,7 @@ let x64ListReferenceChecks () =
     in
     let resolved = checked (X86_64_Resolve.resolveAndEncode code) in
     let binary =
-      Binary_Generation_ELF_X86_64.createExecutableWithPools
-        resolved.X86_64_Resolve.machineCode LiteralPool.emptyStringPool
-        LiteralPool.emptyFloatPool false 0
+      x64Image resolved LiteralPool.emptyStringPool
     in
     let actual = runImageOn "/opt/dcb/qemu/qemu-x86_64" binary [] "" in
     if actual <> "P" then
@@ -2967,9 +2957,7 @@ let x64DictReferenceChecks () =
     in
     let resolved = checked (X86_64_Resolve.resolveAndEncode code) in
     let binary =
-      Binary_Generation_ELF_X86_64.createExecutableWithPools
-        resolved.X86_64_Resolve.machineCode LiteralPool.emptyStringPool
-        LiteralPool.emptyFloatPool false 0
+      x64Image resolved LiteralPool.emptyStringPool
     in
     let actual = runImageOn "/opt/dcb/qemu/qemu-x86_64" binary [] "" in
     if actual <> "P" then
@@ -3217,9 +3205,7 @@ let x64RcEmissionChecks () =
     in
     let resolved = checked (X86_64_Resolve.resolveAndEncode code) in
     let binary =
-      Binary_Generation_ELF_X86_64.createExecutableWithPools
-        resolved.X86_64_Resolve.machineCode LiteralPool.emptyStringPool
-        LiteralPool.emptyFloatPool false 0
+      x64Image resolved LiteralPool.emptyStringPool
     in
     let actual = runImageOn "/opt/dcb/qemu/qemu-x86_64" binary [] "" in
     if actual <> "P" then
@@ -3442,18 +3428,9 @@ let x64MemoryChecks () =
       LiteralPool.createStringPool
         (List.to_seq [ "hé😀"; "Out of heap memory\n" ])
     in
-    let resolved =
-      checked
-        (X86_64_Resolve.patchDataLabels resolved
-           (X86_64_Resolve.dataLabelOffsets 120
-              (Bytes.length resolved.X86_64_Resolve.machineCode)
-              pool)
-           120)
-    in
+    let resolved = checked (X86_64_Resolve.patchDataLabels resolved pool) in
     let binary =
-      Binary_Generation_ELF_X86_64.createExecutableWithPools
-        resolved.X86_64_Resolve.machineCode pool LiteralPool.emptyFloatPool
-        false 0
+      x64Image resolved pool
     in
     let actual =
       try runImageOn "/opt/dcb/qemu/qemu-x86_64" binary [] ""
@@ -3715,18 +3692,9 @@ let x64BufferChecks () =
     in
     let pool = X86_64_Resolve.collectStringPool code in
     let resolved = checked (X86_64_Resolve.resolveAndEncode code) in
-    let resolved =
-      checked
-        (X86_64_Resolve.patchDataLabels resolved
-           (X86_64_Resolve.dataLabelOffsets 120
-              (Bytes.length resolved.X86_64_Resolve.machineCode)
-              pool)
-           120)
-    in
+    let resolved = checked (X86_64_Resolve.patchDataLabels resolved pool) in
     let binary =
-      Binary_Generation_ELF_X86_64.createExecutableWithPools
-        resolved.X86_64_Resolve.machineCode pool LiteralPool.emptyFloatPool
-        false 0
+      x64Image resolved pool
     in
     let actual =
       try runImageOn "/opt/dcb/qemu/qemu-x86_64" binary [] ""
@@ -3957,18 +3925,9 @@ let x64IntegerChecks () =
     in
     let pool = X86_64_Resolve.collectStringPool code in
     let resolved = checked (X86_64_Resolve.resolveAndEncode code) in
-    let resolved =
-      checked
-        (X86_64_Resolve.patchDataLabels resolved
-           (X86_64_Resolve.dataLabelOffsets 120
-              (Bytes.length resolved.X86_64_Resolve.machineCode)
-              pool)
-           120)
-    in
+    let resolved = checked (X86_64_Resolve.patchDataLabels resolved pool) in
     let binary =
-      Binary_Generation_ELF_X86_64.createExecutableWithPools
-        resolved.X86_64_Resolve.machineCode pool LiteralPool.emptyFloatPool
-        false 0
+      x64Image resolved pool
     in
     let actual =
       try
@@ -4347,18 +4306,9 @@ let x64NativeEffectChecks () =
     in
     let pool = X86_64_Resolve.collectStringPool code in
     let resolved = checked (X86_64_Resolve.resolveAndEncode code) in
-    let resolved =
-      checked
-        (X86_64_Resolve.patchDataLabels resolved
-           (X86_64_Resolve.dataLabelOffsets 120
-              (Bytes.length resolved.X86_64_Resolve.machineCode)
-              pool)
-           120)
-    in
+    let resolved = checked (X86_64_Resolve.patchDataLabels resolved pool) in
     let binary =
-      Binary_Generation_ELF_X86_64.createExecutableWithPools
-        resolved.X86_64_Resolve.machineCode pool LiteralPool.emptyFloatPool
-        false 0
+      x64Image resolved pool
     in
     let actual =
       try runImageOn "/opt/dcb/qemu/qemu-x86_64" binary [] ""
@@ -4531,17 +4481,9 @@ let x64ProcessChecks () =
     in
     let pool = X86_64_Resolve.collectStringPool code in
     let r = checked (X86_64_Resolve.resolveAndEncode code) in
-    let r =
-      checked
-        (X86_64_Resolve.patchDataLabels r
-           (X86_64_Resolve.dataLabelOffsets 120
-              (Bytes.length r.X86_64_Resolve.machineCode)
-              pool)
-           120)
-    in
+    let r = checked (X86_64_Resolve.patchDataLabels r pool) in
     let bytes =
-      Binary_Generation_ELF_X86_64.createExecutableWithPools
-        r.X86_64_Resolve.machineCode pool LiteralPool.emptyFloatPool false 0
+      x64Image r pool
     in
     let actual =
       try runImageOn "/opt/dcb/qemu/qemu-x86_64" bytes args ""
@@ -4708,18 +4650,9 @@ let x64FunctionChecks () =
     in
     let pool = X86_64_Resolve.collectStringPool code in
     let resolved = checked (X86_64_Resolve.resolveAndEncode code) in
-    let resolved =
-      checked
-        (X86_64_Resolve.patchDataLabels resolved
-           (X86_64_Resolve.dataLabelOffsets 120
-              (Bytes.length resolved.X86_64_Resolve.machineCode)
-              pool)
-           120)
-    in
+    let resolved = checked (X86_64_Resolve.patchDataLabels resolved pool) in
     let image =
-      Binary_Generation_ELF_X86_64.createExecutableWithPools
-        resolved.X86_64_Resolve.machineCode pool LiteralPool.emptyFloatPool
-        false 0
+      x64Image resolved pool
     in
     let actual =
       try runImageOn "/opt/dcb/qemu/qemu-x86_64" image args ""
@@ -5036,17 +4969,9 @@ let x64ProgramChecks () =
       in
       let pool = X86_64_Resolve.collectStringPool code in
       let r = checked (X86_64_Resolve.resolveAndEncode code) in
-      let r =
-        checked
-          (X86_64_Resolve.patchDataLabels r
-             (X86_64_Resolve.dataLabelOffsets 120
-                (Bytes.length r.X86_64_Resolve.machineCode)
-                pool)
-             120)
-      in
+      let r = checked (X86_64_Resolve.patchDataLabels r pool) in
       let image =
-        Binary_Generation_ELF_X86_64.createExecutableWithPools
-          r.X86_64_Resolve.machineCode pool LiteralPool.emptyFloatPool false 0
+        x64Image r pool
       in
       let actual =
         try runImageOn "/opt/dcb/qemu/qemu-x86_64" image [ "argument" ] ""

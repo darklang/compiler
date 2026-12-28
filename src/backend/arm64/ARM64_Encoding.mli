@@ -28,11 +28,7 @@ val encodeWithLabels :
 val prepareSymbolicChunk : Symbolic.instr list -> preparedChunk
 val combinePreparedChunks : preparedChunk list -> preparedChunk
 val getCodeSize : ARM64.instr list -> int
-val getFloatPoolSize : LiteralPool.floatPool -> int
-val getStringPoolSize : LiteralPool.stringPool -> int
-
-val computeLeakCounterLabel :
-  Platform.os -> int -> int -> int -> int -> int StringOrder.Map.t
+val computeLeakCounterLabel : Platform.os -> int -> int StringOrder.Map.t
 
 val encodePreparedChunksWithPools :
   preparedChunk list ->

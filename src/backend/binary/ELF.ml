@@ -1,136 +1,41 @@
-(*
-   ELF.ml - ELF Binary Format Types and Function Symbol Serialization
-   Defines data structures for the ELF (Executable and Linkable Format)
-   used by Linux and other Unix-like systems.
-   ELF is the standard executable format for Linux. This module defines
-   the types needed to represent ELF headers, program headers, and segments.
-   Structure of an ELF executable:
-   - ELF Header: Identifies the file type, architecture, and entry point
-   - Program Headers: Describe segments to load into memory
-   - Data: The actual code and data
-   Our minimal executable has:
-   - ELF64 header for the selected Linux architecture
-   - One PT_LOAD program header (executable code segment)
-   - The machine code and optional literal data
-   ELF magic number (0x7F 'E' 'L' 'F')
-   ELF class (32 or 64 bit)
-   ELF data encoding (endianness)
-   Little-endian
-   ELF version
-   OS/ABI identification
-   System V
-   Object file type
-   Executable file
-   Machine architecture
-   ARM 64-bit
-   AMD x86-64
-   Program header type
-   Loadable segment
-   Program header flags
-   Execute
-   Write
-   Read
-*)
-(* ELF.ml - Native executable container data structures. *)
-[@@@warning "-30"]
+(* Assemble Linux ELF64 executables and their function symbols. *)
 
-let ei_MAG0 = Char.chr 0x7F
-let ei_MAG1 = 'E'
-let ei_MAG2 = 'L'
-let ei_MAG3 = 'F'
-let elfclass64 = Char.chr 2
-let elfdata2lsb = Char.chr 1
-let ev_CURRENT = Char.chr 1
-let elfosabi_NONE = Char.chr 0
-let et_EXEC = 2
-let em_AARCH64 = 183
-let em_X86_64 = 62
-let pt_LOAD = 1l
-let pf_X = 1l
-let pf_W = 2l
-let pf_R = 4l
+type machineCode =
+  | ARM64 of int32 array
+  | X86_64 of { bytes : bytes; entryOffset : int }
 
-(*
-   ELF identification bytes shared by all ELF64 backends.
-*)
-let createIdent () =
-  Bytes.init 16 (function
-    | 0 -> ei_MAG0
-    | 1 -> ei_MAG1
-    | 2 -> ei_MAG2
-    | 3 -> ei_MAG3
-    | 4 -> elfclass64
-    | 5 -> elfdata2lsb
-    | 6 -> ev_CURRENT
-    | 7 -> elfosabi_NONE
-    | _ -> '\000')
+let elfHeaderSize = 64
+let programHeaderSize = 56
+let codeFileOffset = elfHeaderSize + programHeaderSize
+let baseAddress = 0x400000L
+let codeVAddr = Int64.add baseAddress (Int64.of_int codeFileOffset)
+let align8 size = (size + 7) land lnot 7
+let dataStart codeSize = align8 (codeFileOffset + codeSize)
 
-(*
-   ELF64 Header (64 bytes)
-   16 bytes: ELF identification
-   Object file type (ET_EXEC)
-   Architecture (for example, EM_AARCH64 or EM_X86_64)
-   ELF version
-   Entry point virtual address
-   Program header table file offset
-   Section header table file offset (0 = none)
-   Processor-specific flags
-   ELF header size
-   Program header entry size
-   Number of program header entries
-   Section header entry size
-   Number of section header entries
-   Section header string table index
-*)
-type elf64Header = {
-  ident : bytes;
-  typ : int;
-  machine : int;
-  version : int32;
-  entry : int64;
-  phOff : int64;
-  shOff : int64;
-  flags : int32;
-  ehSize : int;
-  phEntSize : int;
-  phNum : int;
-  shEntSize : int;
-  shNum : int;
-  shStrNdx : int;
-}
-
-(*
-   ELF64 Program Header (56 bytes)
-   Segment type (PT_LOAD)
-   Segment flags (PF_R | PF_X)
-   Segment file offset
-   Segment virtual address
-   Segment physical address (same as VAddr)
-   Segment size in file
-   Segment size in memory
-   Segment alignment
-*)
-type elf64ProgramHeader = {
-  typ : int32;
-  flags : int32;
-  offset : int64;
-  vAddr : int64;
-  pAddr : int64;
-  fileSize : int64;
-  memSize : int64;
-  align : int64;
-}
-
-(*
-   Complete ELF binary structure
-   Constant string data (placed after code)
-*)
-type elfBinary = {
-  header : elf64Header;
-  programHeaders : elf64ProgramHeader list;
-  machineCode : bytes;
-  stringData : bytes;
-}
+(* Write the ELF header and the single PT_LOAD header. The zero-filled image
+   already contains the reserved fields and the empty section table fields. *)
+let writeHeaders image ~machine ~entryOffset ~imageSize ~enableLeakCheck =
+  Bytes.blit_string "\127ELF\002\001\001" 0 image 0 7;
+  Bytes.set_uint16_le image 16 2;
+  (* ET_EXEC *)
+  Bytes.set_uint16_le image 18 machine;
+  Bytes.set_int32_le image 20 1l;
+  (* EV_CURRENT *)
+  Bytes.set_int64_le image 24 (Int64.add codeVAddr (Int64.of_int entryOffset));
+  Bytes.set_int64_le image 32 (Int64.of_int elfHeaderSize);
+  Bytes.set_uint16_le image 52 elfHeaderSize;
+  Bytes.set_uint16_le image 54 programHeaderSize;
+  Bytes.set_uint16_le image 56 1;
+  let segment = elfHeaderSize in
+  Bytes.set_int32_le image segment 1l;
+  (* PT_LOAD *)
+  Bytes.set_int32_le image (segment + 4) (if enableLeakCheck then 7l else 5l);
+  (* PF_R | PF_X, plus PF_W for the counter *)
+  Bytes.set_int64_le image (segment + 16) baseAddress;
+  Bytes.set_int64_le image (segment + 24) baseAddress;
+  Bytes.set_int64_le image (segment + 32) (Int64.of_int imageSize);
+  Bytes.set_int64_le image (segment + 40) (Int64.of_int imageSize);
+  Bytes.set_int64_le image (segment + 48) 0x1000L
 
 (*
    Append a symbol table naming each function, with the section headers that
@@ -141,8 +46,6 @@ type elfBinary = {
 *)
 let createWithFunctionSymbols ~codeAlignment ~imageSize ~codeSize functions
     writeLoadedImage =
-  let codeFileOffset = 64 + 56 in
-  let codeVAddr = Int64.add 0x400000L (Int64.of_int codeFileOffset) in
   let sorted =
     List.sort (fun (a, x) (b, y) -> compare (x, a) (y, b)) functions
   in
@@ -170,7 +73,6 @@ let createWithFunctionSymbols ~codeAlignment ~imageSize ~codeSize functions
       Buffer.add_int64_le symtab (Int64.of_int size))
     symbols;
   let shstrtab = "\000.text\000.symtab\000.strtab\000.shstrtab\000" in
-  let align8 value = (value + 7) land lnot 7 in
   let symtabOffset = align8 imageSize in
   let strtabOffset = symtabOffset + Buffer.length symtab in
   let shstrtabOffset = strtabOffset + Buffer.length strtab in
@@ -208,3 +110,89 @@ let createWithFunctionSymbols ~codeAlignment ~imageSize ~codeSize functions
   Bytes.set_uint16_le result 60 5;
   Bytes.set_uint16_le result 62 4;
   result
+
+let createExecutable ?functionSymbols machineCode
+    (stringPool : LiteralPool.stringPool) (floatPool : LiteralPool.floatPool)
+    ~enableLeakCheck =
+  let machine, codeAlignment, codeSize, entryOffset, writeCode =
+    match machineCode with
+    | ARM64 words ->
+        ( 183,
+          4,
+          Array.length words * 4,
+          0,
+          fun image ->
+            Array.iteri
+              (fun index word ->
+                Bytes.set_int32_le image (codeFileOffset + (index * 4)) word)
+              words )
+    | X86_64 { bytes; entryOffset } ->
+        let codeSize = Bytes.length bytes in
+        ( 62,
+          1,
+          codeSize,
+          entryOffset,
+          fun image -> Bytes.blit bytes 0 image codeFileOffset codeSize )
+  in
+  let floatStart = dataStart codeSize in
+  let stringStart = floatStart + LiteralPool.floatPoolSize floatPool in
+  let dataEnd = stringStart + LiteralPool.stringPoolSize stringPool in
+  let imageSize =
+    if enableLeakCheck then RuntimeDataLayout.elfCounterOffset dataEnd + 8
+    else dataEnd
+  in
+  let writeLoadedImage image =
+    writeHeaders image ~machine ~entryOffset ~imageSize ~enableLeakCheck;
+    writeCode image;
+    Array.iteri
+      (fun index value ->
+        Bytes.set_int64_le image
+          (floatStart + (index * 8))
+          (Int64.bits_of_float value))
+      floatPool.LiteralPool.floats;
+    let _ =
+      Array.fold_left
+        (fun offset (value, length) ->
+          Bytes.set_int64_le image offset Int64.max_int;
+          Bytes.set_int64_le image (offset + 8) (Int64.of_int length);
+          Bytes.blit_string value 0 image (offset + 16) length;
+          offset + LiteralPool.stringEntrySize length)
+        stringStart stringPool.LiteralPool.strings
+    in
+    ()
+  in
+  match functionSymbols with
+  | Some symbols ->
+      createWithFunctionSymbols ~codeAlignment ~imageSize ~codeSize symbols
+        writeLoadedImage
+  | None ->
+      let image = Bytes.make imageSize '\000' in
+      writeLoadedImage image;
+      image
+
+let tryWriteAllBytes path bytes =
+  Result.map_error
+    (fun message ->
+      "Failed to write ELF executable to " ^ path ^ ": " ^ message)
+    (try
+       Out_channel.with_open_bin path (fun channel ->
+           Out_channel.output_bytes channel bytes);
+       Ok ()
+     with exn -> Error (Printexc.to_string exn))
+
+let tryAddUserExecute path =
+  try
+    let permissions = (Unix.stat path).Unix.st_perm in
+    Unix.chmod path (permissions lor 0o100);
+    Ok ()
+  with exn ->
+    Error
+      ("Failed to make ELF executable " ^ path ^ ": " ^ Printexc.to_string exn)
+
+(*
+   Write bytes to file (Linux - no code signing needed)
+*)
+let writeToFile path bytes =
+  match tryWriteAllBytes path bytes with
+  | Error err -> Error err
+  | Ok () -> tryAddUserExecute path

@@ -17,7 +17,6 @@ OPERATORS = re.compile(r"[!$%&*+\-./:<=>?@^|~]+")
 CHARACTER = re.compile(r"'(?:\\(?:[0-9]{3}|x[0-9a-fA-F]{2}|o[0-7]{3}|u\{[0-9a-fA-F]+\}|[^\n])|[^'\\\n])'")
 QUOTED_STRING = re.compile(r"\{([a-z_]*)\|")
 EXCLUDED = {"IRPrinting.ml", "Binary.ml", "ELF.ml", "Binary_Generation_MachO.ml",
-            "Backend_Arm64_Binary_Generation_ELF.ml", "Binary_Generation_ELF_X86_64.ml",
             "Output.ml", "Platform.ml"}
 
 

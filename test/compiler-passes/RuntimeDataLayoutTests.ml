@@ -23,12 +23,12 @@ let checkArm64 stringLength () =
   let code = [| 0xd65f03c0l |] in
   (* RET; only data layout is under test. *)
   let labels =
-    ARM64_Encoding.computeLeakCounterLabel Platform.Linux 120 4 0
-      (ARM64_Encoding.getStringPoolSize strings)
+    ARM64_Encoding.computeLeakCounterLabel Platform.Linux
+      (ELF.dataStart 4 + LiteralPool.stringPoolSize strings)
   in
   let image =
-    Backend_Arm64_Binary_Generation_ELF.createExecutableWithPools code strings
-      LiteralPool.emptyFloatPool true
+    ELF.createExecutable (ELF.ARM64 code) strings LiteralPool.emptyFloatPool
+      ~enableLeakCheck:true
   in
   match StringOrder.Map.find_opt Symbolic.leakCounterLabelName labels with
   | Some offset -> checkCounter image offset
@@ -40,12 +40,11 @@ let checkX86 stringLength () =
   in
   let code = Bytes.of_string "\195" in
   (* RET; only data layout is under test. *)
-  let labels =
-    X86_64_Resolve.dataLabelOffsets 120 (Bytes.length code) strings
-  in
+  let labels = X86_64_Resolve.dataLabelOffsets (Bytes.length code) strings in
   let image =
-    Binary_Generation_ELF_X86_64.createExecutableWithPools code strings
-      LiteralPool.emptyFloatPool true 0
+    ELF.createExecutable
+      (ELF.X86_64 { bytes = code; entryOffset = 0 })
+      strings LiteralPool.emptyFloatPool ~enableLeakCheck:true
   in
   match StringOrder.Map.find_opt "_leak_count" labels with
   | Some offset -> checkCounter image offset

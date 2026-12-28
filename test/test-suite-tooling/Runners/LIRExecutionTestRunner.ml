@@ -54,15 +54,6 @@ let executableProgram (LIR.Program (functions, variants, records)) =
            "Executable LIR fixture requires one _start function, got %d"
            (List.length entries))
 
-let patchDeferredLabels stringPool (resolved : X86_64_Resolve.resolveResult) =
-  if resolved.X86_64_Resolve.deferredFixups = [] then Ok resolved
-  else
-    let codeFileOffset = 64 + 56 in
-    let codeSize = Bytes.length resolved.X86_64_Resolve.machineCode in
-    X86_64_Resolve.patchDataLabels resolved
-      (X86_64_Resolve.dataLabelOffsets codeFileOffset codeSize stringPool)
-      codeFileOffset
-
 let writeAndRun target binary =
   let path = ProgramFile.create "dark-" "" binary in
   Fun.protect
@@ -99,11 +90,12 @@ let executeX64Program program leakCheck =
       (fun msg -> "Resolve error: " ^ msg)
       (X86_64_Resolve.resolveAndEncode instructions)
   in
-  let* resolved = patchDeferredLabels stringPool resolved in
+  let* resolved = X86_64_Resolve.patchDataLabels resolved stringPool in
   writeAndRun Platform.LinuxX86_64
-    (Binary_Generation_ELF_X86_64.createExecutableWithPools
-       resolved.X86_64_Resolve.machineCode stringPool LiteralPool.emptyFloatPool
-       enableLeakCheck 0)
+    (ELF.createExecutable
+       (ELF.X86_64
+          { bytes = resolved.X86_64_Resolve.machineCode; entryOffset = 0 })
+       stringPool LiteralPool.emptyFloatPool ~enableLeakCheck)
 
 let executeARM64Program armTarget program leakCheck =
   let enableLeakCheck = leakCheck = LeakCheckEnabled in
