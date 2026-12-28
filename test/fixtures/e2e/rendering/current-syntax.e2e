@@ -1,0 +1,94 @@
+// Check current syntax and the exact printed results of dark eval.
+
+// Bare integers are Int64. Explicit integer suffixes still work.
+Stdlib.Int64.add(20, 22) = stdout="42\n" stderr="" exact_bytes=true
+Stdlib.List.map([1, 2], fun(x) -> x * 2) = stdout="[2, 4]\n" stderr="" exact_bytes=true
+Stdlib.Int64.add(20L, 22L) = stdout="42\n" stderr="" exact_bytes=true
+
+// Nested values keep their type suffixes and string quoting.
+12345678901234567890z * 2z = stdout="24691357802469135780z\n" stderr="" exact_bytes=true
+[Stdlib.Option.Option.Some(1), Stdlib.Option.Option.None] = stdout="[Some(1), None]\n" stderr="" exact_bytes=true
+Stdlib.Result.Result.Ok((5u8, 3s16)) = stdout="Ok((5u8, 3s16))\n" stderr="" exact_bytes=true
+"a\"b" = stdout="a\"b\n" stderr="" exact_bytes=true
+["a\"b"] = stdout="[\"a\\\"b\"]\n" stderr="" exact_bytes=true
+
+// Stdlib results include nested dictionaries and UUIDs.
+Stdlib.String.slice("hello world", 2, 7) = stdout="Ok(\"llo w\")\n" stderr="" exact_bytes=true
+"hello" |> Stdlib.String.slice(1, 3) = stdout="Ok(\"el\")\n" stderr="" exact_bytes=true
+Stdlib.List.length([1, 2, 3]) = stdout="3\n" stderr="" exact_bytes=true
+Stdlib.Blob.length(Stdlib.Blob.empty) == 0L = stdout="true\n" stderr="" exact_bytes=true
+Stdlib.Bytes.length(Stdlib.Bytes.empty) == 0L = stdout="true\n" stderr="" exact_bytes=true
+Stdlib.String.indexOf("hello", "l") = stdout="Some(2)\n" stderr="" exact_bytes=true
+Stdlib.Dict.fromList([("a", 1), ("a", 2)]) = stdout="{ \"a\": 2 }\n" stderr="" exact_bytes=true
+Stdlib.Dict.fromList([("a", Stdlib.Dict.fromList([(1, 2)]))]) = stdout="{ \"a\": { 1: 2 } }\n" stderr="" exact_bytes=true
+Stdlib.Uuid.parse("6fad2a6c-a7b6-4b9e-bf01-5cb6ac1ebe62") = stdout="Ok(<Uuid: 6fad2a6c-a7b6-4b9e-bf01-5cb6ac1ebe62>)\n" stderr="" exact_bytes=true
+
+// List operations, powers, interpolation and character padding.
+Stdlib.List.append([1, 2], 3) = stdout="[1, 2, 3]\n" stderr="" exact_bytes=true
+Stdlib.List.prepend([1, 2], 3) = stdout="[3, 1, 2]\n" stderr="" exact_bytes=true
+Stdlib.List.indexedMap([5, 6], fun(i, x) -> i * x) = stdout="[0, 6]\n" stderr="" exact_bytes=true
+2s128 ** 10s128 = stdout="1024s128\n" stderr="" exact_bytes=true
+2u128 ** 100u128 = stdout="1267650600228229401496703205376u128\n" stderr="" exact_bytes=true
+$"a{1 + 1}b{1.5}{"c"}" = stdout="a2b1.5c\n" stderr="" exact_bytes=true
+Stdlib.List.concat([1], [2, 3]) = stdout="[1, 2, 3]\n" stderr="" exact_bytes=true
+Stdlib.List.zip([1, 2], ["a", "b"]) = stdout="Ok([(1, \"a\"), (2, \"b\")])\n" stderr="" exact_bytes=true
+Stdlib.List.zip([1, 2], [3]) = stdout="Error(Stdlib.List.LengthMismatch { left: 2, right: 1 })\n" stderr="" exact_bytes=true
+Stdlib.List.map2Shortest([1, 2, 3], [10, 20], fun(a, b) -> a + b) = stdout="[11, 22]\n" stderr="" exact_bytes=true
+Stdlib.List.repeat(3, "a") = stdout="[\"a\", \"a\", \"a\"]\n" stderr="" exact_bytes=true
+Stdlib.String.padStart("7", '0', 3) = stdout="007\n" stderr="" exact_bytes=true
+Stdlib.String.padEnd("7", '.', 3) = stdout="7..\n" stderr="" exact_bytes=true
+
+// String searches count and match whole grapheme clusters.
+Stdlib.String.indexOf("🇵🇷🇺🇸", "🇷🇺") = stdout="None\n" stderr="" exact_bytes=true
+Stdlib.String.indexOf("a🧑🏼‍💻b", "b") = stdout="Some(2)\n" stderr="" exact_bytes=true
+Stdlib.String.lastIndexOf("🧑🏼‍💻🧑🏼‍💻", "🧑") = stdout="None\n" stderr="" exact_bytes=true
+Stdlib.String.lastIndexOf("🧑🏼‍💻🧑🏼‍💻", "🧑🏼‍💻") = stdout="Some(1)\n" stderr="" exact_bytes=true
+Stdlib.String.contains("👍🏽", "👍") = stdout="false\n" stderr="" exact_bytes=true
+Stdlib.String.contains("a\r\nb", "\n") = stdout="false\n" stderr="" exact_bytes=true
+Stdlib.String.contains("hello", "ell") = stdout="true\n" stderr="" exact_bytes=true
+
+// Generic types show _ for a parameter that no field mentions.
+(
+type MyOpt<'a> =
+  | Nothing
+  | Just(a)
+type Pair<'a, 'b> = { first: a, second: b }
+(MyOpt.Nothing, MyOpt.Just(1), Pair { first = 1, second = "a" })
+) = stdout="(\n  MyOpt<_>.Nothing,\n  MyOpt<Int64>.Just(1),\n  Pair<Int64, String> { first: 1, second: \"a\" }\n)\n" stderr="" exact_bytes=true
+
+// Cases shared by structurally identical types print without a type name.
+(
+type A = | Same
+type B = | Same
+type C = | Other(Int64)
+(A.Same, B.Same, C.Other(1), Stdlib.Int64.parse("x"))
+) = stdout="(Same, Same, C.Other(1), Error(BadFormat))\n" stderr="" exact_bytes=true
+
+// DateTime values print in angle brackets.
+Stdlib.DateTime.parse("2019-07-28T22:42:36Z") = stdout="Ok(<DateTime: 2019-07-28T22:42:36Z>)\n" stderr="" exact_bytes=true
+
+// Groups wider than 80 columns break with two spaces of indentation.
+Stdlib.Option.Option.Some(("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb")) = stdout="Some(\n  (\n    \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n    \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"\n  )\n)\n" stderr="" exact_bytes=true
+[[1, 2, 3], [4, 5, 6], [7, 8, 9], [10, 11, 12], [13, 14, 15], [16, 17, 18], [19, 20, 21]] = stdout="[\n  [1, 2, 3],\n  [4, 5, 6],\n  [7, 8, 9],\n  [10, 11, 12],\n  [13, 14, 15],\n  [16, 17, 18],\n  [19, 20, 21]\n]\n" stderr="" exact_bytes=true
+Stdlib.Dict.fromList([("k", Stdlib.Dict.fromList([])), ("j", Stdlib.Dict.fromList([("x", "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb")]))]) = stdout="{\n  \"j\": {\n    \"x\": \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"\n  },\n  \"k\": {}\n}\n" stderr="" exact_bytes=true
+
+// Rendering and releasing a recursive record reaches its nested list of match cases.
+(
+type RcPattern =
+  | RcPVariable(Int64, String)
+type RcCase =
+  { pat: RcPattern
+    whenCondition: Stdlib.Option.Option<RcExpr>
+    rhs: RcExpr }
+type RcExpr =
+  | RcIf(Int64, RcExpr, RcExpr, Stdlib.Option.Option<RcExpr>)
+  | RcMatch(Int64, RcExpr, List<RcCase>)
+type RcValue = { name: String, body: RcExpr }
+type RcClosure = { items: Dict<String, RcValue> }
+RcClosure { items = Stdlib.Dict.empty }
+) = stdout="RcClosure { items: {} }\n" stderr="" exact_bytes=true
+
+// Unsaved Bytes show the size and up to 16 bytes in hex.
+Stdlib.Blob.fromList([171u8]) = stdout="<Bytes: 1 byte ab>\n" stderr="" exact_bytes=true
+(Stdlib.Blob.fromList([]), 1) = stdout="(<Bytes: 0 bytes>, 1)\n" stderr="" exact_bytes=true
+Stdlib.Blob.fromList([0u8, 1u8, 2u8, 3u8, 4u8, 5u8, 6u8, 7u8, 8u8, 9u8, 10u8, 11u8, 12u8, 13u8, 14u8, 15u8, 16u8]) = stdout="<Bytes: 17 bytes 00 01 02 03 04 05 06 07 08 09 0a 0b 0c 0d 0e 0f ...>\n" stderr="" exact_bytes=true

@@ -882,8 +882,14 @@ let request stdlib source verbosity (options : cliOptions) : X.compileRequest =
     session = None;
   }
 
-let compileWithStdlib stdlib source outputPath verbosity (options : cliOptions)
-    =
+let readNote = function
+  | None -> Ok None
+  | Some file -> (
+      try Ok (Some (In_channel.with_open_bin file In_channel.input_all))
+      with Sys_error message -> Error ("Reading the note failed: " ^ message))
+
+let compileWithStdlib ?note stdlib source outputPath verbosity
+    (options : cliOptions) =
   if shouldShowNormal verbosity then
     print_endline ("Compiling: " ^ sourceDescription options);
   let* report =
@@ -896,13 +902,9 @@ let compileWithStdlib stdlib source outputPath verbosity (options : cliOptions)
       report.CompilerOptions.result
   in
   let* binary =
-    match options.notePath with
+    match note with
     | None -> Ok binary
-    | Some file ->
-        let* note =
-          try Ok (In_channel.with_open_bin file In_channel.input_all)
-          with Sys_error message -> Error ("Reading the note failed: " ^ message)
-        in
+    | Some note ->
         ExecutableNote.embed binary note
         |> Result.map_error (fun message -> "Embedding the note failed: " ^ message)
   in
@@ -979,13 +981,23 @@ let fail (options : cliOptions) stdlib message =
    Compile source expression to executable
 *)
 let compile ?progress source outputPath verbosity (options : cliOptions) =
-  match selectedTarget options.target with
-  | Error message -> fail options None ("Target detection failed: " ^ message)
-  | Ok target -> (
+  let inputs =
+    let* target =
+      selectedTarget options.target
+      |> Result.map_error (fun message -> "Target detection failed: " ^ message)
+    in
+    let* note = readNote options.notePath in
+    Ok (target, note)
+  in
+  match inputs with
+  | Error message -> fail options None message
+  | Ok (target, note) -> (
       match StdlibCache.buildStdlib ~directory:options.cacheDir ?progress target with
       | Error message -> fail options None ("Compilation failed: " ^ message)
       | Ok stdlib -> (
-          match compileWithStdlib stdlib source outputPath verbosity options with
+          match
+            compileWithStdlib ?note stdlib source outputPath verbosity options
+          with
           | Ok () -> 0
           | Error message -> fail options (Some stdlib) message))
 

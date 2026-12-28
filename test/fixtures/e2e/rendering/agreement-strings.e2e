@@ -1,0 +1,56 @@
+// Check the exact output of dark eval. Trailing comments identify the original interpreter cases.
+
+Darklang.Stdlib.Base64.encode(Darklang.Stdlib.Utf8.encode("abcdef")) = stdout="YWJjZGVm\n" stderr="" exact_bytes=true // stdlib/base64.dark:Darklang.Stdlib.Base64.Tests.encode#1
+Darklang.Stdlib.Base64.decode("aGVsbG8=")
+|> Darklang.Stdlib.Result.andThen(Darklang.Stdlib.Utf8.decode) = stdout="Ok(\"hello\")\n" stderr="" exact_bytes=true // stdlib/base64.dark:Darklang.Stdlib.Base64.Tests.roundTrip#1
+Darklang.Stdlib.Base64.encodeText("+") = stdout="Kw==\n" stderr="" exact_bytes=true // stdlib/base64.dark:Darklang.Stdlib.Base64.Tests.encodeText#1
+
+Darklang.Stdlib.Char.toLowercase('A') = stdout="'a'\n" stderr="" exact_bytes=true // stdlib/char.dark:Darklang.Stdlib.Char.Tests.toLowercase#1
+Darklang.Stdlib.Char.isUppercase('a') = stdout="false\n" stderr="" exact_bytes=true // stdlib/char.dark:Darklang.Stdlib.Char.Tests.isUppercase#1
+Darklang.Stdlib.Char.isASCII('a') = stdout="true\n" stderr="" exact_bytes=true // stdlib/char.dark:Darklang.Stdlib.Char.Tests.isASCII#1
+Darklang.Stdlib.Char.isGreaterThan('a', 'b') = stdout="false\n" stderr="" exact_bytes=true // stdlib/char.dark:Darklang.Stdlib.Char.Tests.isGreaterThan#1
+Darklang.Stdlib.Char.fromCodepoint(1114111u32)
+|> Darklang.Stdlib.Option.map(Darklang.Stdlib.Char.toCodepoint) = stdout="Some(Some(1114111u32))\n" stderr="" exact_bytes=true // stdlib/char.dark:Darklang.Stdlib.Char.Tests.fromCodepoint#14
+Darklang.Stdlib.Char.isWhitespace(' ') = stdout="true\n" stderr="" exact_bytes=true // stdlib/char.dark:Darklang.Stdlib.Char.Tests.isWhitespace#1
+
+Darklang.Stdlib.Codepoint.isValidScalar(Darklang.Stdlib.Codepoint.max()) = stdout="true\n" stderr="" exact_bytes=true // stdlib/codepoint.dark:Darklang.Stdlib.Codepoint.Tests.scalarBoundaries#8
+Darklang.Stdlib.Codepoint.isLetter(233u32) = stdout="true\n" stderr="" exact_bytes=true // stdlib/codepoint.dark:Darklang.Stdlib.Codepoint.Tests.properties#1
+Darklang.Stdlib.Codepoint.isWhitespace(8195u32) = stdout="true\n" stderr="" exact_bytes=true // stdlib/codepoint.dark:Darklang.Stdlib.Codepoint.Tests.properties#3
+
+Darklang.Stdlib.English.pluralize("instance") = stdout="instances\n" stderr="" exact_bytes=true // stdlib/english.dark:Darklang.Stdlib.English.Tests.pluralize#1
+
+Darklang.Stdlib.Regex.findAll("hello world", "o") = stdout="Ok([\"o\", \"o\"])\n" stderr="" exact_bytes=true // stdlib/regex.dark:Darklang.Stdlib.Regex.Tests.findAll#1
+Darklang.Stdlib.Regex.replaceAll("hello world", "o", "0") = stdout="Ok(\"hell0 w0rld\")\n" stderr="" exact_bytes=true // stdlib/regex.dark:Darklang.Stdlib.Regex.Tests.replaceAll#1
+Darklang.Stdlib.Regex.isMatch("1+1=2", Darklang.Stdlib.Regex.escape("1+1")) = stdout="Ok(true)\n" stderr="" exact_bytes=true // stdlib/regex.dark:Darklang.Stdlib.Regex.Tests.escape#3
+
+(Darklang.Stdlib.String.toList("ab1")) |> Darklang.Stdlib.String.fromList = stdout="ab1\n" stderr="" exact_bytes=true // stdlib/string.dark:Darklang.Stdlib.String.Tests.toList#9
+Darklang.Stdlib.String.join([ "a", "b", "c", "d" ], "|") = stdout="a|b|c|d\n" stderr="" exact_bytes=true // stdlib/string.dark:Darklang.Stdlib.String.Tests.join#1
+(Darklang.Stdlib.String.random(5)) == (Darklang.Stdlib.String.random(5)) = stdout="false\n" stderr="" exact_bytes=true // stdlib/string.dark:Darklang.Stdlib.String.Tests.randomPairIsDifferent#1
+Darklang.Stdlib.String.length(Darklang.Stdlib.String.repeat("ab👍🏽c\r\n", 100)) = stdout="500\n" stderr="" exact_bytes=true // stdlib/string.dark:Darklang.Stdlib.String.Tests.lengthCountsClusters#8
+Darklang.Stdlib.String.split("hello world", "notfound") = stdout="[\"hello world\"]\n" stderr="" exact_bytes=true // stdlib/string.dark:Darklang.Stdlib.String.Tests.split#1
+Darklang.Stdlib.String.filter("a1b2c3", fun c -> Darklang.Stdlib.Bool.not(Darklang.Stdlib.Char.isDigit(c))) = stdout="abc\n" stderr="" exact_bytes=true // stdlib/string.dark:Darklang.Stdlib.String.Tests.filter#2
+Darklang.Stdlib.String.filterMap("", fun c -> Some(c)) = stdout="\n" stderr="" exact_bytes=true // stdlib/string.dark:Darklang.Stdlib.String.Tests.filterMap#2
+Darklang.Stdlib.String.flatMap("a b", fun c -> if c == ' ' then "" else "x") = stdout="xx\n" stderr="" exact_bytes=true // stdlib/string.dark:Darklang.Stdlib.String.Tests.flatMap#3
+Darklang.Stdlib.String.stripSuffix("notes.txt", ".txt") = stdout="Some(\"notes\")\n" stderr="" exact_bytes=true // stdlib/string.dark:Darklang.Stdlib.String.Tests.stripSuffix#1
+Darklang.Stdlib.String.replaceAll("abcABCcbaCBA", "b", "x") = stdout="axcABCcxaCBA\n" stderr="" exact_bytes=true // stdlib/string.dark:Darklang.Stdlib.String.Tests.replaceAll#1
+Darklang.Stdlib.String.toUppercase("") = stdout="\n" stderr="" exact_bytes=true // stdlib/string.dark:Darklang.Stdlib.String.Tests.toUppercase#1
+Darklang.Stdlib.String.length(Darklang.Stdlib.String.toLowercase("İ")) = stdout="1\n" stderr="" exact_bytes=true // stdlib/string.dark:Darklang.Stdlib.String.Tests.toLowercaseFullMapping#3
+Darklang.Stdlib.String.trim("      ") = stdout="\n" stderr="" exact_bytes=true // stdlib/string.dark:Darklang.Stdlib.String.Tests.trim#1
+Darklang.Stdlib.String.dropLast("abcd", -3) = stdout="abcd\n" stderr="" exact_bytes=true // stdlib/string.dark:Darklang.Stdlib.String.Tests.dropLast#1
+Darklang.Stdlib.String.contains("﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽", "2223") = stdout="false\n" stderr="" exact_bytes=true // stdlib/string.dark:Darklang.Stdlib.String.Tests.contains#1
+Darklang.Stdlib.String.padStart("123", '0', 3) = stdout="123\n" stderr="" exact_bytes=true // stdlib/string.dark:Darklang.Stdlib.String.Tests.padStart#1
+Darklang.Stdlib.String.lastIndexOf("hello world hello", "hello") = stdout="Some(12)\n" stderr="" exact_bytes=true // stdlib/string.dark:Darklang.Stdlib.String.Tests.lastIndexOf#1
+Darklang.Stdlib.String.charAt("", 0) = stdout="None\n" stderr="" exact_bytes=true // stdlib/string.dark:Darklang.Stdlib.String.Tests.charAt#1
+Darklang.Stdlib.String.checkedRepeat("ab", 3) = stdout="Ok(\"ababab\")\n" stderr="" exact_bytes=true // stdlib/string.dark:Darklang.Stdlib.String.Tests.checkedRepeat#1
+Darklang.Stdlib.String.getByteAt("abc", 0) = stdout="Some(97u8)\n" stderr="" exact_bytes=true // stdlib/string.dark:Darklang.Stdlib.String.Tests.getByteAt#1
+
+Darklang.Stdlib.Text.padStartToWidth("", 0) = stdout="\n" stderr="" exact_bytes=true // stdlib/text.dark:Darklang.Stdlib.Text.Tests.padToWidth#10
+
+Darklang.Stdlib.Base64.decode("ww==")
+|> Darklang.Stdlib.Result.map(fun b -> Darklang.Stdlib.Result.isError(Darklang.Stdlib.Utf8.decode(b))) = stdout="Ok(true)\n" stderr="" exact_bytes=true // stdlib/utf8.dark:Darklang.Stdlib.Utf8.Tests.decode#3
+
+Darklang.Stdlib.Regex.ofPattern("") = stdout="Stdlib.Regex.Regex {\n  pattern: \"\",\n  options: Stdlib.Regex.Options { caseInsensitive: false, multiline: false }\n}\n" stderr="" exact_bytes=true // gen:Darklang.Stdlib.Regex.ofPattern#1
+
+Darklang.Stdlib.Regex.findAll("hello world", "x") = stdout="Ok(List<_> [])\n" stderr="" exact_bytes=true // stdlib/regex.dark:Darklang.Stdlib.Regex.Tests.findAll#2
+
+Darklang.Stdlib.String.splitOnNewline("") = stdout="List<_> []\n" stderr="" exact_bytes=true // stdlib/string.dark:Darklang.Stdlib.String.Tests.splitOnNewline#1

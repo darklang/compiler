@@ -44,10 +44,16 @@ def main():
         for program in (plain, noted):
             ran = subprocess.run([str(program)], capture_output=True, text=True, timeout=10)
             assert (ran.returncode, ran.stdout.strip()) == (0, "42"), (program, ran)
-        missing = subprocess.run([compiler, "--note", str(directory / "absent"), "-e", "1L",
-                                  "-o", str(directory / "x")], capture_output=True, text=True, timeout=300)
-        assert missing.returncode != 0 and "Reading the note failed" in missing.stdout + missing.stderr, \
-            missing.stdout + missing.stderr
+        # A missing input should fail before stdlib preparation or source compilation.
+        output = directory / "missing-note"
+        missing = subprocess.run(
+            [compiler, *cache, "--verbose=json", "--note", str(directory / "absent"),
+             "-e", "1L +", "-o", str(output)],
+            capture_output=True, text=True, timeout=300)
+        assert missing.returncode != 0, missing
+        assert "Reading the note failed" in missing.stdout + missing.stderr, missing
+        assert "prepare-stdlib" not in missing.stderr, missing
+        assert not output.exists()
     print("--note embeds its file as an ELF note, and the executable runs as before")
 
 
