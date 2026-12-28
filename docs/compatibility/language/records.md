@@ -19,14 +19,14 @@ The [source ledger](../../porting/README.md) owns current support and test dispo
 Generic aliases preserve their declared arguments while resolving the nominal
 record or sum owner. Field access and constructors therefore work through
 record, tuple, list, and sum aliases, including nested aliases imported from
-sibling modules. The pinned aliases corpus is enabled except for seven
-individually catalogued diagnostic and unrelated string-codegen cases.
+sibling modules. The pinned interpreter tests in
+`upstream/packages/darklang/tests/language/{aliases,records}.dark` cover
+alias resolution, field access and updates.
 
-Focused imported evidence is in
-`test/fixtures/e2e/upstream/language/custom-data/records.dark` and
-`record-field-acess.dark`. Their supported success, evaluation-order, and
-update lines are selected directly by the test runner; compiler regressions in
-`records.e2e` and `syntax/records.syntax` make AOT diagnostic phases explicit.
+The local `test/fixtures/e2e/upstream/language/custom-data/` fixtures retain
+compiler-specific cases, including missing fields in `record-field-acess.dark`
+and duplicate fields in `records.dark`. The regressions in `records.e2e` and
+`syntax/records.syntax` make AOT diagnostic phases explicit.
 
 ## Surviving compiler-only behavior
 

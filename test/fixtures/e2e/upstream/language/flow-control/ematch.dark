@@ -4,288 +4,66 @@
 // error checking in the interpreter tests is at the pattern side, not the dval side)
 
 module Int64 =
-  (match 6s64 with
-   | 5s64 -> "fail"
-   | -6s64 -> "fail"
-   | 6s64 -> "pass"
-   | var -> "fail") = "pass"
-
-  (match 6s64 with
-   | 6s64 -> "pass"
-   | 5s64 -> "fail"
-   | var -> "fail") = "pass"
-
-  (match 6s64 with
-   | var -> "pass"
-   | 6s64 -> "fail"
-   | 5s64 -> "fail") = "pass"
-
   (match 999999999999999s64 with
    | 0s64 -> "fail"
    | 999999999999999s64 -> "pass"
    | _ -> "unmatched") = "pass"
 
-
 module UInt64 =
-  (match 6u64 with
-   | 5u64 -> "fail"
-   | 6u64 -> "pass"
-   | var -> "fail") = "pass"
-
-  (match 6u64 with
-   | 6u64 -> "pass"
-   | 5u64 -> "fail"
-   | var -> "fail") = "pass"
-
-  (match 6u64 with
-   | var -> "pass"
-   | 6u64 -> "fail"
-   | 5u64 -> "fail") = "pass"
-
   (match 18446744073709551615u64 with
    | 0u64 -> "fail"
    | 18446744073709551615u64 -> "pass"
    | _ -> "unmatched") = "pass"
 
-
 module Int8 =
-  (match 6s8 with
-   | 5s8 -> "fail"
-   | -6s8 -> "fail"
-   | 6s8 -> "pass"
-   | var -> "fail") = "pass"
-
-  (match 6s8 with
-   | 6s8 -> "pass"
-   | 5s8 -> "fail"
-   | var -> "fail") = "pass"
-
-  (match 6s8 with
-   | var -> "pass"
-   | 6s8 -> "fail"
-   | 5s8 -> "fail") = "pass"
-
   (match 127s8 with
    | 0s8 -> "fail"
    | 127s8 -> "pass"
    | _ -> "unmatched") = "pass"
 
-
 module UInt8 =
-  (match 6u8 with
-   | 5u8 -> "fail"
-   | 6u8 -> "pass"
-   | var -> "fail") = "pass"
-
-  (match 6u8 with
-   | 6u8 -> "pass"
-   | 5u8 -> "fail"
-   | var -> "fail") = "pass"
-
-  (match 6u8 with
-   | var -> "pass"
-   | 6u8 -> "fail"
-   | 5u8 -> "fail") = "pass"
-
   (match 255u8 with
    | 0u8 -> "fail"
    | 255u8 -> "pass"
    | _ -> "unmatched") = "pass"
 
-
 module Int16 =
-  (match 6s with
-   | 5s -> "fail"
-   | -6s -> "fail"
-   | 6s -> "pass"
-   | var -> "fail") = "pass"
-
-  (match 6s with
-   | 6s -> "pass"
-   | 5s -> "fail"
-   | var -> "fail") = "pass"
-
-  (match 6s with
-   | var -> "pass"
-   | 6s -> "fail"
-   | 5s -> "fail") = "pass"
-
   (match 32767s with
    | 0s -> "fail"
    | 32767s -> "pass"
    | _ -> "unmatched") = "pass"
 
-
 module UInt16 =
-  (match 6u16 with
-   | 5u16 -> "fail"
-   | 6u16 -> "pass"
-   | var -> "fail") = "pass"
-
-  (match 6u16 with
-   | 6u16 -> "pass"
-   | 5u16 -> "fail"
-   | var -> "fail") = "pass"
-
-  (match 6u16 with
-   | var -> "pass"
-   | 6u16 -> "fail"
-   | 5u16 -> "fail") = "pass"
-
   (match 65535u16 with
    | 0u16 -> "fail"
    | 65535u16 -> "pass"
    | _ -> "unmatched") = "pass"
 
-
 module Int32 =
-  (match 6s32 with
-   | 5s32 -> "fail"
-   | -6s32 -> "fail"
-   | 6s32 -> "pass"
-   | var -> "fail") = "pass"
-
-  (match 6s32 with
-   | 6s32 -> "pass"
-   | 5s32 -> "fail"
-   | var -> "fail") = "pass"
-
-  (match 6s32 with
-   | var -> "pass"
-   | 6s32 -> "fail"
-   | 5s32 -> "fail") = "pass"
-
   (match 2147483647s32 with
    | 0s32 -> "fail"
    | 2147483647s32 -> "pass"
    | _ -> "unmatched") = "pass"
 
-
 module UInt32 =
-  (match 6u32 with
-   | 5u32 -> "fail"
-   | 6u32 -> "pass"
-   | var -> "fail") = "pass"
-
-  (match 6u32 with
-   | 6u32 -> "pass"
-   | 5u32 -> "fail"
-   | var -> "fail") = "pass"
-
-  (match 6u32 with
-   | var -> "pass"
-   | 6u32 -> "fail"
-   | 5u32 -> "fail") = "pass"
-
   (match 4294967295u32 with
    | 0u32 -> "fail"
    | 4294967295u32 -> "pass"
    | _ -> "unmatched") = "pass"
 
-
 module Int128 =
-  (match 6s128 with
-   | 5s128 -> "fail"
-   | -6s128 -> "fail"
-   | 6s128 -> "pass"
-   | var -> "fail") = "pass"
-
-  (match 6s128 with
-   | 6s128 -> "pass"
-   | 5s128 -> "fail"
-   | var -> "fail") = "pass"
-
-  (match 6s128 with
-   | var -> "pass"
-   | 6s128 -> "fail"
-   | 5s128 -> "fail") = "pass"
-
   (match 170141183460469231731687303715884105727s128 with
    | 0s128 -> "fail"
    | 170141183460469231731687303715884105727s128 -> "pass"
    | _ -> "unmatched") = "pass"
 
-
 module UInt128 =
-  (match 6u128 with
-   | 5u128 -> "fail"
-   | 6u128 -> "pass"
-   | var -> "fail") = "pass"
-
-  (match 6u128 with
-   | 6u128 -> "pass"
-   | 5u128 -> "fail"
-   | var -> "fail") = "pass"
-
-  (match 6u128 with
-   | var -> "pass"
-   | 6u128 -> "fail"
-   | 5u128 -> "fail") = "pass"
-
   (match 340282366920938463463374607431768211455u128 with
    | 0u128 -> "fail"
    | 340282366920938463463374607431768211455u128 -> "pass"
    | _ -> "unmatched") = "pass"
 
-
-module String =
-  (match "x" with
-   | "y" -> "fail"
-   | "" -> "pass"
-   | "xx" -> "pass"
-   | "x" -> "pass"
-   | var -> "fail") = "pass"
-
-  (match "x" with
-   | "x" -> "pass"
-   | "y" -> "fail"
-   | var -> "fail") = "pass"
-
-  (match "x" with
-   | var -> $"pass: {var}"
-   | "x" -> "fail"
-   | "y" -> "fail") = "pass: x"
-
-
-module Bool =
-  (match true with
-   | false -> "fail"
-   | true -> "pass"
-   | var -> "fail") = "pass"
-
-  (match true with
-   | true -> "pass"
-   | false -> "fail"
-   | var -> "fail") = "pass"
-
-  (match true with
-   | var -> if var then "pass" else "fail"
-   | true -> "fail"
-   | false -> "fail") = "pass"
-
-  (match false with
-   | true -> "fail"
-   | false -> "pass"
-   | var -> "fail") = "pass"
-
-  (match false with
-   | var -> if var then "fail" else "pass"
-   | false -> "fail"
-   | true -> "fail") = "pass"
-
-
 module Float =
-  (match 6.5 with
-   | 5.5 -> "fail"
-   | -6.5 -> "fail"
-   | 6.5 -> "pass"
-   | var -> "fail") = "pass"
-
-  (match 6.5 with
-   | 6.5 -> "pass"
-   | 5.5 -> "fail"
-   | var -> "fail") = "pass"
-
   (match 6.5 with
    | var -> $"pass: {Stdlib.Float64.toString(var)}"
    | 6.5 -> "fail"
@@ -298,64 +76,22 @@ module Float =
   //  | var -> "fail2") = "pass"
 
   (match -4.7 with
-   | 4.7 -> "fail"
-   | -4.7 -> "pass"
-   | var -> "fail") = "pass"
-
-  (match -4.7 with
    | var -> $"pass: {Stdlib.Float64.toString(var)}"
    | -4.7 -> "fail"
    | 4.7 -> "fail") = "pass: -4.7"
 
-
-module Unit =
-  (match () with
-   | () -> "pass"
-   | var -> "fail") = "pass"
-
-  (match () with
-   | var -> "pass"
-   | () -> "fail") = "pass"
-
-
 module Char =
-  (match 'a' with
-   | 'b' -> "fail"
-   | 'a' -> "pass"
-   | var -> "fail") = "pass"
-
-  (match 'a' with
-   | 'a' -> "pass"
-   | 'b' -> "fail"
-   | var -> "fail") = "pass"
-
   (match 'a' with
    | var -> $"pass: {Stdlib.Char.toString(var)}"
    | 'a' -> "fail"
    | 'b' -> "fail") = "pass: a"
 
   (match 'c' with
-   | 'd' -> "fail"
-   | 'c' -> "pass"
-   | var -> "fail") = "pass"
-
-  (match 'c' with
    | var -> $"pass"
    | 'c' -> "fail"
    | 'd' -> "fail") = "pass"
 
-
 module List =
-  (match [ 1s64, 2s64, 3s64 ] with
-   | [] -> "fail"
-   | [ 1s64, 2s64, 3s64 ] -> "pass"
-   | var -> "fail") = "pass"
-
-  (match [ 1s64, 2s64, 3s64 ] with
-   | [ 1s64, 2s64, 3s64 ] -> "pass"
-   | [] -> "fail"
-   | var -> "fail") = "pass"
-
   (match [ 1s64, 2s64, 3s64 ] with
    | var ->
      let length = (Stdlib.List.length(var)) |> Stdlib.Int64.toString
@@ -364,55 +100,14 @@ module List =
    | [ 1s64, 2s64, 3s64 ] -> "fail"
    | [] -> "fail") = "pass with length: 3"
 
-  (match [] with
-   | [] -> "pass"
-   | [ 1s64, 2s64, 3s64 ] -> "fail"
-   | var -> "fail") = "pass"
-
-  (match [ 1s64, 2s64, 3s64 ] with
-   | [ 1s64, 2s64 ] -> "fail"
-   | [ 1s64, 2s64, 3s64, 4s64 ] -> "fail"
-   | [ 1s64, 2s64, 3s64 ] -> "pass"
-   | var -> "fail") = "pass"
-
   (match [ 1s64, 2s64, 3s64 ] with
    | head :: tail -> $"pass"
    | [] -> "fail") = "pass"
 
-  (match [] with
-   | head :: tail -> "fail"
-   | [] -> "pass") = "pass"
-
   module NestedList =
-    (match [ [ 1s64, 2s64 ], [ 3s64, 4s64 ] ] with
-     | [] -> "fail"
-     | [ [ 1s64, 2s64 ], [ 3s64, 4s64 ] ] -> "pass"
-     | var -> "fail") = "pass"
-
-    (match [ [ 1s64, 2s64 ], [ 3s64, 4s64 ] ] with
-     | [ [ 1s64, 2s64 ], [ 3s64, 4s64 ] ] -> "pass"
-     | [] -> "fail"
-     | var -> "fail") = "pass"
-
     (match [ [ 1s64, 2s64 ], [ 3s64, 4s64 ] ] with
      | [ a, b ] -> $"pass"
      | [] -> "fail") = "pass"
-
-    (match [ [ 1s64, 2s64 ], [] ] with
-     | [ [], _ ] -> "fail"
-     | [ [ 1s64, 2s64 ], _ ] -> "pass"
-     | _ -> "fail") = "pass"
-
-    (match [ [ 1s64, 2s64 ], [ 3s64, 4s64, 5s64 ] ] with
-     | [ [ 1s64, 2s64 ], [ _ ] ] -> "fail"
-     | [ [ 1s64, 2s64 ], [ _, _ ] ] -> "fail"
-     | [ [ 1s64, 2s64 ], [ _, _, _ ] ] -> "pass") = "pass"
-
-    (match [ [ 1s64, 2s64 ], [ 3s64, 4s64 ] ] with
-     | [ [ 1s64, 2s64, 3s64 ], [ 4s64, 5s64, 6s64 ] ] -> "fail"
-     | [ _, [ 3s64, _ ] ] -> "pass"
-     | _ -> "fail") = "pass"
-
 
   module ListCons =
     (match [ 1s64, 2s64, 3s64 ] with
@@ -438,47 +133,9 @@ module List =
      | head :: rest -> head + (rest |> Stdlib.List.head |> Builtin.unwrap)
      | [] -> 0s64) = 3s64
 
-
-    // head tail
-    let headTail (list: List<Int64>) : (Int64 * List<Int64>) =
-      match list with
-      | head :: tail -> (head, tail)
-      | [] -> (0s64, [])
-
-    (headTail([])) = (0s64, [])
-    (headTail([ 1s64 ])) = (1s64, [])
-    (headTail([ 1s64, 2s64 ])) = (1s64, [ 2s64 ])
-    (headTail([ 1s64, 2s64, 3s64 ])) = (1s64, [ 2s64, 3s64 ])
-
     (match [ "dd", "aa", "fff", "gg" ] with
      | head :: tail -> (head, tail)
      | [] -> ("", [])) = ("dd", [ "aa", "fff", "gg" ])
-
-    // heads tail
-    let sequence (list: List<Int64>) : Int64 =
-      match list with
-      | a :: b :: c :: rest -> a + b + c
-      | a :: b :: rest -> a + b - 1s64
-      | [] -> 0s64
-      | _ -> -1s64
-
-    (sequence([])) = 0s64
-    (sequence([ 1s64 ])) = -1s64
-    (sequence([ 1s64, 2s64 ])) = 2s64
-    (sequence([ 1s64, 2s64, 3s64 ])) = 6s64
-    (sequence([ 1s64, 2s64, 3s64, 0s64 ])) = 6s64
-
-    // nested
-    let complexSum (list: List<List<Int64>>) : Int64 =
-      match list with
-      | (a1 :: a2 :: ar) :: (b1 :: b2 :: br) :: (c1 :: cr) :: rest ->
-        a1 + a2 + b1 + b2 + c1
-      | (a :: ar) :: (b :: brest) :: rest -> a + b
-      | _ -> 0s64
-
-    (complexSum([])) = 0s64
-    (complexSum([ [ 1s64, 2s64 ], [ 3s64, 4s64 ] ])) = 4s64
-    (complexSum([ [ 1s64, 2s64, 3s64 ], [ 3s64, 4s64, 5s64 ], [ 4s64, 5s64, 6s64 ] ])) = 14s64
 
     // wildcard
     (match [ 1s64, 2s64, 3s64, 4s64 ] with
@@ -500,9 +157,7 @@ module List =
      | 1s64 :: a :: rest -> a * 2s64
      | _ -> 0s64) = 4s64
 
-
 module Tuple =
-
   (match (1s64, 'a') with
    | (2s64, 'b') -> "fail"
    | (1s64, 'a') -> "pass"
@@ -531,123 +186,12 @@ module Tuple =
    | (false, _) -> "fail"
    | (true, [ 1s64, 2s64 ]) -> "pass") = "pass"
 
-  module NestedTuple =
-
-    (match ((1s64, 'a'), (true, 2.0)) with
-     | ((2s64, 'b'), (false, 3.0)) -> "fail"
-     | ((1s64, 'a'), (true, 2.0)) -> "pass"
-     | var -> "fail") = "pass"
-
-    (match ((1s64, 'a'), (true, 2.0)) with
-     | ((1s64, 'a'), _) -> "pass"
-     | ((2s64, 'b'), _) -> "fail"
-     | _ -> "fail") = "pass"
-
-    (match ((1s64, 'a'), (true, 2.0)) with
-     | (_, (true, _)) -> "pass"
-     | _ -> "fail") = "pass"
-
-    (match ((1s64, 'a'), (true, 2.0)) with
-     | ((_, 'a'), (true, _)) -> "pass"
-     | _ -> "fail") = "pass"
-
-    (match ((1s64, 'a'), (true, 2.0)) with
-     | ((1s64, _), (_, 3.0)) -> "fail"
-     | ((1s64, _), (_, 2.0)) -> "pass"
-     | _ -> "fail") = "pass"
-
-
-    (match ((1s64, 'a'), (true, 2.0)) with
-     | ((_, _), (_, _)) -> "pass"
-     | _ -> "fail") = "pass"
-
-    (match ((1s64, 'a'), (true, 2.0)) with
-     | ((_, _), _) -> "pass"
-     | _ -> "fail") = "pass"
-
-
 module Result =
-
-  (match Stdlib.Result.Result.Ok(5s64) with
-   | Ok 6s64 -> "fail"
-   | Error _ -> "fail"
-   | Ok 5s64 -> "pass"
-   | var -> "fail") = "pass"
-
-  (match Stdlib.Result.Result.Ok(5s64) with
-   | Ok 5s64 -> "pass"
-   | Error _ -> "fail"
-   | var -> "fail") = "pass"
-
   (match Stdlib.Result.Result.Error("failure") with
    | Ok _ -> "fail"
    | Error "success" -> "fail"
    | Error "failure" -> "pass"
    | _ -> "unmatched") = "pass"
-
-  (match Stdlib.Result.Result.Error("failure") with
-   | Ok var -> $"unexpected: {var}"
-   | Error msg -> $"pass: {msg}") = "pass: failure"
-
-  (match Stdlib.Result.Result.Ok([ 1s64, 2s64, 3s64 ]) with
-   | Ok [ 1s64, 2s64, 3s64, 4s64 ] -> "fail"
-   | Error _ -> "fail"
-   | Ok [ 1s64, 2s64, 3s64 ] -> "pass"
-   | _ -> "fail") = "pass"
-
-  (match Stdlib.Result.Result.Ok((1s64, 'a')) with
-   | Ok((2s64, 'b')) -> "fail"
-   | Ok((1s64, 'a')) -> "pass"
-   | _ -> "fail") = "pass"
-
-  (match Stdlib.Result.Result.Ok(5.0) with
-   | Ok 6.0 -> "fail"
-   | Error _ -> "fail"
-   | Ok 5.0 -> "pass"
-   | _ -> "fail") = "pass"
-
-
-
-module Option =
-
-  (match Stdlib.Option.Option.Some(5s64) with
-   | Some 6s64 -> "fail"
-   | None -> "fail"
-   | Some 5s64 -> "pass"
-   | var -> "fail") = "pass"
-
-  (match Stdlib.Option.Option.Some(5s64) with
-   | Some 5s64 -> "pass"
-   | None -> "fail"
-   | var -> "fail") = "pass"
-
-  (match Stdlib.Option.Option.None with
-   | Some _ -> "fail"
-   | None -> "pass") = "pass"
-
-  (match Stdlib.Option.Option.Some("hello") with
-   | Some "world" -> "fail"
-   | None -> "fail"
-   | Some msg -> $"pass: {msg}") = "pass: hello"
-
-  (match Stdlib.Option.Option.Some([ 1s64, 2s64, 3s64 ]) with
-   | Some [ 1s64, 2s64, 3s64, 4s64 ] -> "fail"
-   | None -> "fail"
-   | Some [ 1s64, 2s64, 3s64 ] -> "pass"
-   | _ -> "fail") = "pass"
-
-  (match Stdlib.Option.Option.Some((1s64, 'a')) with
-   | Some((2s64, 'b')) -> "fail"
-   | Some((1s64, 'a')) -> "pass"
-   | _ -> "fail") = "pass"
-
-
-  (match Stdlib.Option.Option.Some(5.0) with
-   | Some 6.0 -> "fail"
-   | None -> "fail"
-   | Some 5.0 -> "pass"
-   | _ -> "fail") = "pass"
-
 
 module Errors =
   // @compiler error-message runtime: "No matching case found for \"nothing matches\". Add a case for it, or `| _ -> ...` to catch every other value" reason=diagnostic-difference
@@ -690,7 +234,6 @@ module Errors =
    | 1s64 -> Builtin.testRuntimeError("a")
    | var -> "pass") = "pass"
 
-
 module TypeErrors =
   type TestType =
     | NoArgs
@@ -709,7 +252,6 @@ module TypeErrors =
   // // enum with a single wildcard
   // (match TestType.TwoArgs(1L, 2L) with
   //  | TwoArgs _ -> "wildcards allowed") = "wildcards allowed"
-
 
 module GuardClause =
   (match 5s64 with
@@ -753,14 +295,6 @@ module GuardClause =
   (match -5s64 with
    | x when y > 0s64 -> true
    | _ -> false) = error="There is no variable named: y"
-  (match 5s64 with
-   | 5s64 -> false
-   | x when y > 0s64 -> true) = false
-
-  (match 5s64 with
-   | x when (x + 1s64) == 6s64 -> true
-   | 5s64 -> false) =
-    true
 
   #compileerror="Tuple pattern does not match the scrutinee type"
   (match 5s64 with
@@ -779,7 +313,6 @@ module GuardClause =
     | Error _ -> true
     | _ -> false
   guardedError (Stdlib.Result.Result.Error(5s64)) = true
-
 
 module PatternGrouping =
   (match (1s64,2s64) with

@@ -288,26 +288,7 @@ module Equality =
     (1z == "a")
     => raises "Cannot perform equality check on BigInt and String"
 
-  // Containers compare element by element, structurally, and agree with the
-  // elements.
-  test containerEquality =
-    Stdlib.Test.all(
-      [ ([ Equality.User { id = 1s64, name = "a" } ]
-         == [ Equality.User { id = 1s64, name = "a" } ])
-        |> Stdlib.Test.equal(true)
-        ([ Equality.User { id = 1s64, name = "a" } ]
-         == [ Equality.User { id = 1s64, name = "b" } ])
-        |> Stdlib.Test.equal(false)
-        ([ Equality.User { id = 1s64, name = "a" } ]
-         != [ Equality.User { id = 1s64, name = "b" } ])
-        |> Stdlib.Test.equal(true) ])
-
-  // lengths first
-  test lengthsFirst =
-    ([ Equality.User { id = 1s64, name = "a" } ] == []) |> Stdlib.Test.equal(false)
-
-  // the same one level down: a tuple slot, a dict value, an Option payload, a record
-  // field
+  // Check structural equality in tuples, dicts, Options, and record fields.
   test nestedEquality =
     Stdlib.Test.all(
       [ ((1s64, Equality.User { id = 1s64, name = "a" })
@@ -334,13 +315,6 @@ module Equality =
          == Equality.Holder { user = Equality.User { id = 1s64, name = "b" } })
         |> Stdlib.Test.equal(false) ])
 
-  // a list of builtin values, unchanged throughout
-  test builtinListEquality =
-    Stdlib.Test.all(
-      [ ([ 1s64, 2s64 ] == [ 1s64, 2s64 ]) |> Stdlib.Test.equal(true)
-        ([ 1s64, 2s64 ] == [ 1s64, 3s64 ]) |> Stdlib.Test.equal(false)
-        ([] == []) |> Stdlib.Test.equal(true) ])
-
 module Identities =
   // `Zero`/`One` dispatch from an explicit type arg or a caller's bound: there is
   // no argument to read the type from.
@@ -354,13 +328,6 @@ module Identities =
     Stdlib.Zero.zero ()
     => raises
       "Zero.zero has no argument to read a type from, so it cannot tell which type you mean. Name it: `Zero.zero<Int64> ...`"
-
-  let zeroOf<'a: Stdlib.Zero + Stdlib.Add> (x: 'a) : 'a = Stdlib.Zero.zero () + x
-
-  test boundedZero =
-    Stdlib.Test.all(
-      [ Identities.zeroOf(5s64) |> Stdlib.Test.equal(5s64)
-        Identities.zeroOf(2.5) |> Stdlib.Test.equal(2.5) ])
 
   // `sum` and `product` take a seed, so `[]` never has to ask
   test seededSumAndProduct =

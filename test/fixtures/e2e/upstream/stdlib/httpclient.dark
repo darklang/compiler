@@ -1,28 +1,6 @@
 // Most of the httpclient tests are in testfiles/httpclient
 // , but we test a few more explicit cases here.
 
-
-// Tests that don't use the internet
-module NoInternet =
-  Stdlib.HttpClient.ContentType.form = ("content-type", "application/x-www-form-urlencoded")
-  Stdlib.HttpClient.ContentType.json = ("content-type", "application/json")
-  Stdlib.HttpClient.ContentType.plainText = ("content-type", "text/plain; charset=utf-8")
-  Stdlib.HttpClient.ContentType.html = ("content-type", "text/html; charset=utf-8")
-
-  Stdlib.HttpClient.bearerToken("YWxhZGRpbjpvcGVuc2VzYW1l") = (("authorization", "bearer YWxhZGRpbjpvcGVuc2VzYW1l"))
-
-  Stdlib.HttpClient.basicAuth("username", "password") = Stdlib.Result.Result.Ok(("authorization", "basic dXNlcm5hbWU6cGFzc3dvcmQ="))
-  Stdlib.HttpClient.basicAuth("", "") = Stdlib.Result.Result.Ok(("authorization", "basic Og=="))
-  Stdlib.HttpClient.basicAuth("", "-") = Stdlib.Result.Result.Ok(("authorization", "basic Oi0="))
-  Stdlib.HttpClient.basicAuth(":", "") = Stdlib.Result.Result.Ok(("authorization", "basic Ojo="))
-  Stdlib.HttpClient.basicAuth("", ":") = Stdlib.Result.Result.Ok(("authorization", "basic Ojo="))
-  Stdlib.HttpClient.basicAuth("hello>", "world") = Stdlib.Result.Result.Ok(("authorization", "basic aGVsbG8+Ondvcmxk"))
-  Stdlib.HttpClient.basicAuth("hello", "world?") = Stdlib.Result.Result.Ok(("authorization", "basic aGVsbG86d29ybGQ/"))
-
-  Stdlib.HttpClient.basicAuth("-", "") = Stdlib.Result.Result.Error("Username cannot contain a hyphen")
-
-
-
 // Tests that try to make requests to the internet
 
 // ... but first, some helpers
@@ -34,7 +12,6 @@ val errInvalidUri = Stdlib.Result.Result.Error(Stdlib.HttpClient.RequestError.Ba
 val errLoopback = Stdlib.Result.Result.Error(Stdlib.HttpClient.RequestError.BadUrl(Stdlib.HttpClient.BadUrlDetails.Loopback))
 val errPrivateNetwork = Stdlib.Result.Result.Error(Stdlib.HttpClient.RequestError.BadUrl(Stdlib.HttpClient.BadUrlDetails.PrivateNetwork))
 val errInvalidRequest = Stdlib.Result.Result.Error(Stdlib.HttpClient.RequestError.BadUrl(Stdlib.HttpClient.BadUrlDetails.InvalidRequest))
-
 
 val errBadHeaderEmptyKey = Stdlib.Result.Result.Error(Stdlib.HttpClient.RequestError.BadHeader(Stdlib.HttpClient.BadHeader.EmptyKey))
 val errBadMethod = Stdlib.Result.Result.Error(Stdlib.HttpClient.RequestError.BadMethod)
@@ -53,7 +30,6 @@ val errUnsupportedProtocol = Stdlib.Result.Result.Error(Stdlib.HttpClient.Reques
 
 (get("https://darklang.com", [ ("", "") ])) = errBadHeaderEmptyKey
 
-
 // type errors for bad `method` are OK
 Stdlib.HttpClient.request("", "https://darklang.com", [], Stdlib.Blob.empty) = errBadMethod
 Stdlib.HttpClient.request(" get ", "https://darklang.com", [], Stdlib.Blob.empty) = errBadMethod
@@ -71,7 +47,6 @@ Stdlib.HttpClient.request("post", "{ ] nonsense ^#( :", [], Stdlib.Blob.empty) =
 // URLs we can't actually communicate with
 // @compiler blocked: compiler-gap
 Stdlib.HttpClient.request("get", "http://google.com:79", [], Stdlib.Blob.empty) = Stdlib.Result.Result.Error(Stdlib.HttpClient.RequestError.Timeout)
-
 
 // Check for banned urls in the host name
 // SSRF guard tests for the strict HTTP client config
@@ -149,7 +124,5 @@ module NetworkFailures =
    | Error (NetworkError _) -> true
    | Error Timeout -> true
    | _ -> false) = true
-
-
 
 // TODO: http2, http3

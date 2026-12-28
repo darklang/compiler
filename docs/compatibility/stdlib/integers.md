@@ -59,8 +59,9 @@ the available evaluator expression `5s8`. Materialization generates the typed
 in `test/compiler-passes/ValueSearchCatalogTests.ml` calls that generated evaluator and supplies its
 returned `5s8` to `Stdlib.Int8.add(value, 5s8)`, asserting the same numeric result.
 
-The executable parity corpus is the eleven files under
-`test/fixtures/e2e/upstream/stdlib/ints`, plus `integer-family.e2e`. Fixed-width integer
-power and closure modulus probes use the declared named functions, and two
-aggregate expectations express equality explicitly so the native runner
-evaluates the same lists inside the compiled program.
+The executable parity corpus includes the pinned suites in
+`upstream/packages/darklang/tests/stdlib/ints/`, local fixtures in
+`test/fixtures/e2e/upstream/stdlib/ints/`, and `integer-family.e2e`.
+Fixed-width integer power and closure modulus probes use the declared named
+functions. Two aggregate expectations express equality explicitly so the
+native runner evaluates the same lists inside the compiled program.

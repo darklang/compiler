@@ -3,26 +3,8 @@ type Cols2 = { col1: Int64, col2: Int64 }
 
 type AnEnum = | A | B | C
 
-Cols2 { col1 = 1s64, col2 = 3s64 } = Cols2 { col1 = 1s64, col2 = 3s64 }
-
 // @compiler blocked: compiler-gap
 Cols2 { col1 = 2s64, col2 = Builtin.testRuntimeError("test") } = error="Uncaught exception: test"
-
-
-module WithTypeArgs =
-  type Owner<'a> = { item: 'a }
-  type CoOwner<'a> = Owner<'a>
-
-  Owner { item = 5s64 } = CoOwner { item = 5s64 }
-
-  type C<'c> = { v: 'c }
-  type B<'b> = { c: C<'b> }
-  type A<'a> = { b: B<'a> }
-
-  let getC (a: A<Int64>) : Int64 = a.b.c.v
-
-  getC (A { b = B { c = C { v = 5s64 } } }) = 5s64
-
 
 module InvalidCols =
   #compileerror="Duplicate record field 'col1'"
@@ -43,7 +25,6 @@ module InvalidCols =
   #compileerror="Expected TInt64, got TString"
   Cols1 { col1 = "" } = error="Failed to create record. Expected Int64 for field `col1`, but got \"\" (a String)"
 
-
 module InvalidType =
   #compileerror="Unknown type 'MyNonExistantType'"
   (MyNonExistantType { col1 = 2s64 }) = error="MyNonExistantType not found"
@@ -51,49 +32,14 @@ module InvalidType =
   #compileerror="Expected a record type"
   AnEnum { col1 = 2s64 } = error="Expected a record, but AnEnum is not one"
 
-module Polymorphism =
-  type MyRecord<'a> = { col1: 'a, col2: Int64 }
-  (MyRecord { col1 = (), col2 = 1s64 }).col2 = 1s64
-
-  (MyRecord
-    { col1 = Stdlib.Option.Option.Some(Stdlib.Result.Result.Ok(1s64))
-      col2 = 1s64 })
-    .col1 = Stdlib.Option.Option.Some(Stdlib.Result.Result.Ok(1s64))
-
-
-module Nested =
-  type NestedRecordA = { col1: Int64 }
-  type NestedRecordB = { col1: NestedRecordA }
-  (NestedRecordB { col1 = NestedRecordA { col1 = 1s64 } }).col1.col1 = 1s64
-
-
 module Update =
   type RecordForUpdate = { x: Int64, y: Int64 }
   type RecordForUpdateMultiple = { x: Int64, y: Int64, z: Int64 }
-
-  ({ RecordForUpdate { x = 4s64, y = 1s64 } with y = 2s64 }) =
-    RecordForUpdate { x = 4s64, y = 2s64 }
-
-  (let myRec = RecordForUpdate { x = 4s64, y = 1s64 }
-   { myRec with y = 2s64 }) =
-    RecordForUpdate { x = 4s64, y = 2s64 }
 
   #compileerror="Duplicate record field 'y'"
   (let myRec = RecordForUpdate { x = 4s64, y = 1s64 }
    { myRec with y = 22s64, y = 42s64 }) =
     RecordForUpdate { x = 4s64, y = 42s64 }
-
-  (let myRec = RecordForUpdateMultiple { x = 4s64, y = 1s64, z = 0s64 }
-   { myRec with y = 2s64, z = 42s64 }) =
-    (RecordForUpdateMultiple { x = 4s64, y = 2s64, z = 42s64 })
-
-  (let myRec = RecordForUpdateMultiple { x = 4s64, y = 1s64, z = 0s64 }
-   { myRec with z = 3s64, x = 42s64 }) =
-    (RecordForUpdateMultiple { x = 42s64, y = 1s64, z = 3s64 })
-
-  (let myRec = RecordForUpdateMultiple { x = 4s64, y = 1s64, z = 0s64 }
-   { myRec with z = 3s64, x = 42s64, y = 11s64 }) =
-    (RecordForUpdateMultiple { x = 42s64, y = 11s64, z = 3s64 })
 
   module Invalid =
     #compileerror="Unknown field 'p' on Update.RecordForUpdateMultiple"

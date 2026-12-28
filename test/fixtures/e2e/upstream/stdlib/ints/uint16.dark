@@ -13,7 +13,6 @@ Stdlib.UInt16.clamp(100u16, 0u16, 0u16) = 0u16
 Stdlib.UInt16.clamp(100u16, 0u16, 1u16) = 1u16
 Stdlib.UInt16.clamp(100u16, 1u16, 0u16) = 1u16
 
-
 Stdlib.UInt16.add(10u16, 9u16) = 19u16
 Stdlib.UInt16.add(88u16, 9u16) = 97u16
 Stdlib.UInt16.add(1u16, 0u16) = 1u16
@@ -76,15 +75,7 @@ Stdlib.UInt16.toString(1u16) = "1"
 Stdlib.UInt16.toString(0u16) = "0" // UInt16 lower limit
 Stdlib.UInt16.toString(65535u16) = "65535" // UInt16 upper limit
 
-Stdlib.UInt16.toFloat64(2u16) = 2.0
-Stdlib.UInt16.toFloat64(0u16) = 0.0
-
-Stdlib.UInt16.sqrt(4u16) = 2.0
-Stdlib.UInt16.sqrt(100u16) = 10.0
-Stdlib.UInt16.sqrt(86u16) = 9.273618495495704
-
 Stdlib.UInt16.mod(15u16, 5u16) = 0u16
-Stdlib.UInt16.mod(15u16, 6u16) = 3u16
 Stdlib.UInt16.mod(0u16, 15u16) = 0u16
 Stdlib.UInt16.mod(1u16, 2u16) = 1u16
 Stdlib.UInt16.mod(32768u16, 53u16) = 14u16
@@ -126,74 +117,9 @@ Stdlib.UInt16.mod(5u16, 0u16) = error="Cannot take the remainder of a division b
 Stdlib.UInt16.sum([ 1u16, 2u16 ]) = 3u16
 
 Stdlib.UInt16.sum([ 1u16, 65535u16 ]) = 0u16 // wraps on overflow
-Stdlib.UInt16.parse("-129") = Stdlib.Result.Result.Error(Stdlib.UInt16.ParseError.OutOfRange)
-Stdlib.UInt16.parse("65536") = Stdlib.Result.Result.Error(Stdlib.UInt16.ParseError.OutOfRange)
 
 // bad format
 Stdlib.UInt16.parse("65536us") = Stdlib.Result.Result.Error(Stdlib.UInt16.ParseError.BadFormat)
-Stdlib.UInt16.parse("1 2 3") = Stdlib.Result.Result.Error(Stdlib.UInt16.ParseError.BadFormat)
-Stdlib.UInt16.parse("+ 1") = Stdlib.Result.Result.Error(Stdlib.UInt16.ParseError.BadFormat)
-Stdlib.UInt16.parse("- 1") = Stdlib.Result.Result.Error(Stdlib.UInt16.ParseError.BadFormat)
-Stdlib.UInt16.parse("0xA") = Stdlib.Result.Result.Error(Stdlib.UInt16.ParseError.BadFormat)
-Stdlib.UInt16.parse("0x123") = Stdlib.Result.Result.Error(Stdlib.UInt16.ParseError.BadFormat)
-Stdlib.UInt16.parse("0b0100") = Stdlib.Result.Result.Error(Stdlib.UInt16.ParseError.BadFormat)
-Stdlib.UInt16.parse("pi") = Stdlib.Result.Result.Error(Stdlib.UInt16.ParseError.BadFormat)
-Stdlib.UInt16.parse("Darklang.Stdlib.Math.pi") = Stdlib.Result.Result.Error(Stdlib.UInt16.ParseError.BadFormat)
-Stdlib.UInt16.parse("1.23E+04") = Stdlib.Result.Result.Error(Stdlib.UInt16.ParseError.BadFormat)
-Stdlib.UInt16.parse("") = Stdlib.Result.Result.Error(Stdlib.UInt16.ParseError.BadFormat)
-Stdlib.UInt16.parse("1I") = Stdlib.Result.Result.Error(Stdlib.UInt16.ParseError.BadFormat)
-Stdlib.UInt16.parse("one") = Stdlib.Result.Result.Error(Stdlib.UInt16.ParseError.BadFormat)
-Stdlib.UInt16.parse("XIV") = Stdlib.Result.Result.Error(Stdlib.UInt16.ParseError.BadFormat)
-
-
-Stdlib.UInt16.fromInt8(0s8) = Stdlib.Option.Option.Some(0u16)
-Stdlib.UInt16.fromInt8(1s8) = Stdlib.Option.Option.Some(1u16)
-Stdlib.UInt16.fromInt8(127s8) = Stdlib.Option.Option.Some(127u16)
-Stdlib.UInt16.fromInt8 (-1s8) = Stdlib.Option.Option.None
-Stdlib.UInt16.fromInt8 (-128s8) = Stdlib.Option.Option.None
-
-Stdlib.UInt16.fromUInt8(0u8) = 0u16
-Stdlib.UInt16.fromUInt8(1u8) = 1u16
-Stdlib.UInt16.fromUInt8(255u8) = 255u16
-
-Stdlib.UInt16.fromInt16(0s16) = Stdlib.Option.Option.Some(0u16)
-Stdlib.UInt16.fromInt16(1s16) = Stdlib.Option.Option.Some(1u16)
-Stdlib.UInt16.fromInt16(32767s16) = Stdlib.Option.Option.Some(32767u16)
-Stdlib.UInt16.fromInt16 (-1s16) = Stdlib.Option.Option.None
-Stdlib.UInt16.fromInt16 (-32768s16) = Stdlib.Option.Option.None
-
-Stdlib.UInt16.fromInt32(0s32) = Stdlib.Option.Option.Some(0u16)
-Stdlib.UInt16.fromInt32(1s32) = Stdlib.Option.Option.Some(1u16)
-Stdlib.UInt16.fromInt32(65535s32) = Stdlib.Option.Option.Some(65535u16)
-Stdlib.UInt16.fromInt32(65536s32) = Stdlib.Option.Option.None
-Stdlib.UInt16.fromInt32 (-1s32) = Stdlib.Option.Option.None
-
-Stdlib.UInt16.fromUInt32(0u32) = Stdlib.Option.Option.Some(0u16)
-Stdlib.UInt16.fromUInt32(1u32) = Stdlib.Option.Option.Some(1u16)
-Stdlib.UInt16.fromUInt32(65535u32) = Stdlib.Option.Option.Some(65535u16)
-Stdlib.UInt16.fromUInt32(65536u32) = Stdlib.Option.Option.None
-
-Stdlib.UInt16.fromInt64(0s64) = Stdlib.Option.Option.Some(0u16)
-Stdlib.UInt16.fromInt64(1s64) = Stdlib.Option.Option.Some(1u16)
-Stdlib.UInt16.fromInt64(65535s64) = Stdlib.Option.Option.Some(65535u16)
-Stdlib.UInt16.fromInt64(65536s64) = Stdlib.Option.Option.None
-Stdlib.UInt16.fromInt64 (-1s64) = Stdlib.Option.Option.None
-
-Stdlib.UInt16.fromUInt64(0u64) = Stdlib.Option.Option.Some(0u16)
-Stdlib.UInt16.fromUInt64(1u64) = Stdlib.Option.Option.Some(1u16)
-Stdlib.UInt16.fromUInt64(65535u64) = Stdlib.Option.Option.Some(65535u16)
-Stdlib.UInt16.fromUInt64(65536u64) = Stdlib.Option.Option.None
-
-Stdlib.UInt16.fromInt128(0s128) = Stdlib.Option.Option.Some(0u16)
-Stdlib.UInt16.fromInt128(1s128) = Stdlib.Option.Option.Some(1u16)
-Stdlib.UInt16.fromInt128(65535s128) = Stdlib.Option.Option.Some(65535u16)
-Stdlib.UInt16.fromInt128(65536s128) = Stdlib.Option.Option.None
-Stdlib.UInt16.fromInt128 (-1s128) = Stdlib.Option.Option.None
-
-Stdlib.UInt16.fromUInt128(0u128) = Stdlib.Option.Option.Some(0u16)
-Stdlib.UInt16.fromUInt128(1u128) = Stdlib.Option.Option.Some(1u16)
-Stdlib.UInt16.fromUInt128(65535u128) = Stdlib.Option.Option.Some(65535u16)
-Stdlib.UInt16.fromUInt128(65536u128) = Stdlib.Option.Option.None
 
 Stdlib.UInt16.bitwiseAnd(12u16, 10u16) = 8u16
 Stdlib.UInt16.bitwiseAnd(0u16, 0u16) = 0u16

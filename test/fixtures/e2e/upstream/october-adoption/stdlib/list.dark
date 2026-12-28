@@ -1,9 +1,0 @@
-module Darklang.Stdlib.List.Tests
-
-// Selected unchanged declarations from interpreter e76430be5.
-
-test contains =
-  Stdlib.Test.all(
-    [ Stdlib.List.contains([ 1s64, 2s64, 3s64 ], 2s64) |> Stdlib.Test.equal(true)
-      Stdlib.List.contains([ 1s64, 2s64, 3s64 ], 4s64) |> Stdlib.Test.equal(false)
-      Stdlib.List.contains([], 1s64) |> Stdlib.Test.equal(false) ])

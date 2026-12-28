@@ -53,9 +53,9 @@ String-keyed by definition and rejects other Dict key types at compile time.
 
 ## Evidence
 
-The imported `test/fixtures/e2e/upstream/stdlib/dict.dark` file is enabled
-except for individually catalogued diagnostic, unavailable-builtin, invalid-key,
-and numeric-edge cases. Its enabled cases cover primitive widths, tuple, list,
-option, record, enum, nested Dict, and recursively nested keys. The formerly
-disabled `language/collections/edict.dark` smoke file is also enabled in full.
+The pinned `upstream/packages/darklang/tests/stdlib/dict.dark` suite and the
+local `test/fixtures/e2e/upstream/stdlib/dict.dark` fixture cover primitive
+widths, tuple, list, option, record, enum, nested Dict and recursively nested
+keys. The local fixture also checks compile-time rejection of invalid keys.
+The `language/collections/edict.dark` smoke file is also enabled in full.
 Syntax roundtrips cover two-argument Dict types and expression-key literals.

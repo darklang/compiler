@@ -84,6 +84,6 @@ insertion, and both native backends. Public implementations are
 `packages/darklang/stdlib/blob.dark`, `Base64.dark`, `Crypto.dark`, and `X509.dark`.
 
 The focused executable probes live in `test/fixtures/e2e/blob.e2e`, `x509.e2e`,
-the migrated local suites, and the imported pinned
-`test/fixtures/e2e/upstream/stdlib/{bytes,base64,crypto,x509}.dark` sources.
+the local `test/fixtures/e2e/upstream/stdlib/{bytes,base64,crypto}.dark` fixtures,
+and the pinned `upstream/packages/darklang/tests/stdlib/x509.dark` suite.
 Current selection is recorded beside imported source items.

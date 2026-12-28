@@ -73,24 +73,17 @@ Stdlib.Int64.remainder(5s64, 0s64) = Stdlib.Result.Result.Error("Cannot divide b
         Stdlib.Result.Result.Ok(1s64) ]
 
 Stdlib.Int64.mod(15s64, 5s64) = 0s64
-Stdlib.Int64.mod(15s64, 6s64) = 3s64
 Stdlib.Int64.mod(0s64, 15s64) = 0s64
 Stdlib.Int64.mod(-1s64, 2s64) = 1s64
 Stdlib.Int64.mod(-754s64, 53s64) = 41s64
 Stdlib.Int64.mod(9999999999998s64, 3s64) = 2s64
 
 Stdlib.Int64.mod(5s64, 0s64) = error="Cannot take the remainder of a division by 0"
-Stdlib.Int64.mod(5s64, -3s64) = -1s64
-Stdlib.Int64.mod(-5s64, -3s64) = -2s64
 Stdlib.List.map((Stdlib.List.range(-5s64, 5s64)), (fun v ->
  Stdlib.Int64.mod((v), 4s64))) = [ 3s64, 0s64, 1s64, 2s64, 3s64, 0s64, 1s64, 2s64, 3s64, 0s64, 1s64 ]
 
-15s64 % 5s64 = 0s64
 5s64 % 0s64 = error="Cannot take the remainder of a division by 0"
-7s64 % -5s64 = 2s64
 -7s64 % 5s64 = -2s64
-Stdlib.List.map((Stdlib.List.range(-5s64, 5s64)), (fun v -> (v) % 4s64)) =
-  [ -1s64, 0s64, -3s64, -2s64, -1s64, 0s64, 1s64, 2s64, 3s64, 0s64, 1s64 ]
 
 Stdlib.Int64.power(8s64, 5s64) = 32768s64
 Stdlib.Int64.power(0s64, 1s64) = 0s64
@@ -107,20 +100,8 @@ Stdlib.Int64.power(-1s64, 2147483649s64) = -1s64
 Stdlib.Int64.power(2s64, 2147483649s64) = 0s64
 Stdlib.Int64.power(2s64, 64s64) = 0s64
 Stdlib.Int64.power(2s64, -3s64) = error="Cannot raise integer to a negative exponent"
-5s64 ** 2s64 = 25s64
--8s64 ** 5s64 = -32768s64
-50s64 ** 2s64 = 2500s64
 
 Stdlib.Int64.greaterThan(20s64, 1s64) = true
-20s64 > 1s64 = true
-
-0s64 >= 1s64 = false
-1s64 >= 0s64 = true
-6s64 >= 1s64 = true
-6s64 >= 8s64 = false
--5s64 >= -20s64 = true
--20s64 >= -1s64 = false
--20s64 >= -20s64 = true
 
 Stdlib.Int64.greaterThanOrEqualTo(0s64, 1s64) = false
 Stdlib.Int64.greaterThanOrEqualTo(1s64, 0s64) = true
@@ -129,14 +110,6 @@ Stdlib.Int64.greaterThanOrEqualTo(6s64, 8s64) = false
 Stdlib.Int64.greaterThanOrEqualTo(-5s64, -20s64) = true
 Stdlib.Int64.greaterThanOrEqualTo(-20s64, -1s64) = false
 Stdlib.Int64.greaterThanOrEqualTo(-20s64, -20s64) = true
-
-6s64 <= 8s64 = true
-10s64 <= 1s64 = false
-0s64 <= 1s64 = true
-1s64 <= 0s64 = false
--100s64 <= 22544s64 = true
--999s64 <= -9999s64 = false
--8888s64 <= -8888s64 = true
 
 Stdlib.Int64.lessThanOrEqualTo(6s64, 8s64) = true
 Stdlib.Int64.lessThanOrEqualTo(10s64, 1s64) = false
@@ -153,21 +126,6 @@ Stdlib.Int64.lessThan(1s64, 0s64) = false
 Stdlib.Int64.lessThan(-100s64, 22544s64) = true
 Stdlib.Int64.lessThan(-999s64, -9999s64) = false
 Stdlib.Int64.lessThan(-8888s64, -8888s64) = false
-6s64 < 8s64 = true
-10s64 < 1s64 = false
-0s64 < 1s64 = true
-1s64 < 0s64 = false
--100s64 < 22544s64 = true
--999s64 < -9999s64 = false
--8888s64 < -8888s64 = false
-
-Stdlib.Int64.sqrt(4s64) = 2.0
-Stdlib.Int64.sqrt(100s64) = 10.0
-Stdlib.Int64.sqrt(86s64) = 9.273618495495704
-
-Stdlib.Int64.toFloat64(2s64) = 2.0
-Stdlib.Int64.toFloat64(955656s64) = 955656.0
-Stdlib.Int64.toFloat64(-10s64) = -10.0
 
 Stdlib.Int64.add(10s64, 9s64) = 19s64
 Stdlib.Int64.add(88s64, 9s64) = 97s64
@@ -181,17 +139,11 @@ Stdlib.Int64.add(9223372036854775807s64, 1s64) = -9223372036854775808s64
 Stdlib.Int64.add(55s64, 9223372036854775807s64) = -9223372036854775754s64
 Stdlib.Int64.add((-9223372036854775808s64), (-1s64)) = 9223372036854775807s64
 
--2000s64 + 1950s64 = -50s64
--1993s64 + 2000s64 = 7s64
-
 Stdlib.Int64.subtract(10s64, 9s64) = 1s64
 Stdlib.Int64.subtract(88s64, 9s64) = 79s64
 Stdlib.Int64.subtract(0s64, 1s64) = -1s64
 Stdlib.Int64.subtract(1s64, 0s64) = 1s64
 Stdlib.Int64.subtract(-55s64, -55s64) = 0s64
-
-2000s64 - 1950s64 = 50s64
--1993s64 - -2000s64 = 7s64
 
 Stdlib.Int64.multiply(8s64, 8s64) = 64s64
 Stdlib.Int64.multiply(5145s64, 5145s64) = 26471025s64
@@ -202,7 +154,6 @@ Stdlib.Int64.multiply(5145s64, 5145s64) = 26471025s64
 // Expected: (b: Int64)
 // Actual: a Float: 1.0"
 
-8s64 * 8s64 = 64s64
 Stdlib.Int64.divide(10s64, 5s64) = 2s64
 Stdlib.Int64.divide(17s64, 3s64) = 5s64
 Stdlib.Int64.divide(-8s64, 5s64) = -1s64
@@ -236,45 +187,6 @@ Stdlib.Int64.divide((-9223372036854775808s64), -1s64) = -9223372036854775808s64
 
 Stdlib.Int64.sum([ 1s64, 2s64 ]) = 3s64
 
-
-// parses ok
-Stdlib.Int64.parse("0") = Stdlib.Result.Result.Ok(0s64)
-Stdlib.Int64.parse("1") = Stdlib.Result.Result.Ok(1s64)
-Stdlib.Int64.parse(" 1") = Stdlib.Result.Result.Ok(1s64)
-Stdlib.Int64.parse("1 ") = Stdlib.Result.Result.Ok(1s64)
-Stdlib.Int64.parse("+1") = Stdlib.Result.Result.Ok(1s64)
-Stdlib.Int64.parse(" +1 ") = Stdlib.Result.Result.Ok(1s64)
-Stdlib.Int64.parse("-1") = Stdlib.Result.Result.Ok(-1s64)
-Stdlib.Int64.parse("078") = Stdlib.Result.Result.Ok(78s64) // "octal" format ignored
-Stdlib.Int64.parse("-00001") = Stdlib.Result.Result.Ok(-1s64)
-Stdlib.Int64.parse("-10001") = Stdlib.Result.Result.Ok(-10001s64)
-
-// testing upper and lower bounds
-Stdlib.Int64.parse("-4611686018427387904") = Stdlib.Result.Result.Ok(-4611686018427387904s64) // int63 lower limit
-Stdlib.Int64.parse("-4611686018427387905") = Stdlib.Result.Result.Ok(-4611686018427387905s64) // past the int63 upper limit
-Stdlib.Int64.parse("-9223372036854775808") = Stdlib.Result.Result.Ok(-9223372036854775808s64) // .NET lower limit
-Stdlib.Int64.parse("-9223372036854775809") = Stdlib.Result.Result.Error(Stdlib.Int64.ParseError.OutOfRange)
-Stdlib.Int64.parse("4611686018427387903") = Stdlib.Result.Result.Ok(4611686018427387903s64) // int63 upper limit
-Stdlib.Int64.parse("4611686018427387904") = Stdlib.Result.Result.Ok(4611686018427387904s64) // past the int63 upper limit
-Stdlib.Int64.parse("9223372036854775807") = Stdlib.Result.Result.Ok(9223372036854775807s64) // .NET upper limit
-Stdlib.Int64.parse("9223372036854775808") = Stdlib.Result.Result.Error(Stdlib.Int64.ParseError.OutOfRange)
-
-// bad format
-Stdlib.Int64.parse("1 2 3") = Stdlib.Result.Result.Error(Stdlib.Int64.ParseError.BadFormat)
-Stdlib.Int64.parse("+ 1") = Stdlib.Result.Result.Error(Stdlib.Int64.ParseError.BadFormat)
-Stdlib.Int64.parse("- 1") = Stdlib.Result.Result.Error(Stdlib.Int64.ParseError.BadFormat)
-Stdlib.Int64.parse("0xA") = Stdlib.Result.Result.Error(Stdlib.Int64.ParseError.BadFormat)
-Stdlib.Int64.parse("0x123") = Stdlib.Result.Result.Error(Stdlib.Int64.ParseError.BadFormat)
-Stdlib.Int64.parse("0b0100") = Stdlib.Result.Result.Error(Stdlib.Int64.ParseError.BadFormat)
-Stdlib.Int64.parse("pi") = Stdlib.Result.Result.Error(Stdlib.Int64.ParseError.BadFormat)
-Stdlib.Int64.parse("Darklang.Stdlib.Math.pi") = Stdlib.Result.Result.Error(Stdlib.Int64.ParseError.BadFormat)
-Stdlib.Int64.parse("1.23E+04") = Stdlib.Result.Result.Error(Stdlib.Int64.ParseError.BadFormat)
-Stdlib.Int64.parse("") = Stdlib.Result.Result.Error(Stdlib.Int64.ParseError.BadFormat)
-Stdlib.Int64.parse("1I") = Stdlib.Result.Result.Error(Stdlib.Int64.ParseError.BadFormat)
-Stdlib.Int64.parse("one") = Stdlib.Result.Result.Error(Stdlib.Int64.ParseError.BadFormat)
-Stdlib.Int64.parse("XIV") = Stdlib.Result.Result.Error(Stdlib.Int64.ParseError.BadFormat)
-
-
 Stdlib.Int64.toString(0s64) = "0"
 Stdlib.Int64.toString(1s64) = "1"
 Stdlib.Int64.toString(-1s64) = "-1"
@@ -284,50 +196,6 @@ Stdlib.Int64.toString(-9223372036854775808s64) = "-9223372036854775808" // .NET 
 Stdlib.Int64.toString(4611686018427387903s64) = "4611686018427387903" // int63 upper limit
 Stdlib.Int64.toString(4611686018427387904s64) = "4611686018427387904" // past the int63 upper limit
 Stdlib.Int64.toString(9223372036854775807s64) = "9223372036854775807" // .NET upper limit
-
-Stdlib.Int64.fromInt8(0s8) = 0s64
-Stdlib.Int64.fromInt8(1s8) = 1s64
-Stdlib.Int64.fromInt8(127s8) = 127s64
-Stdlib.Int64.fromInt8(-128s8) = -128s64
-
-Stdlib.Int64.fromUInt8(0u8) = 0s64
-Stdlib.Int64.fromUInt8(1u8) = 1s64
-Stdlib.Int64.fromUInt8(255u8) = 255s64
-
-Stdlib.Int64.fromInt16(0s16) = 0s64
-Stdlib.Int64.fromInt16(1s16) = 1s64
-Stdlib.Int64.fromInt16(32767s16) = 32767s64
-Stdlib.Int64.fromInt16(-32768s16) = -32768s64
-
-Stdlib.Int64.fromUInt16(0u16) = 0s64
-Stdlib.Int64.fromUInt16(1u16) = 1s64
-Stdlib.Int64.fromUInt16(65535u16) = 65535s64
-
-Stdlib.Int64.fromInt32(0s32) = 0s64
-Stdlib.Int64.fromInt32(1s32) = 1s64
-Stdlib.Int64.fromInt32(2147483647s32) = 2147483647s64
-Stdlib.Int64.fromInt32(-2147483648s32) = -2147483648s64
-
-Stdlib.Int64.fromUInt32(0u32) = 0s64
-Stdlib.Int64.fromUInt32(1u32) = 1s64
-Stdlib.Int64.fromUInt32(4294967295u32) = 4294967295s64
-
-Stdlib.Int64.fromUInt64(0u64) = Stdlib.Option.Option.Some(0s64)
-Stdlib.Int64.fromUInt64(1u64) = Stdlib.Option.Option.Some(1s64)
-Stdlib.Int64.fromUInt64(9223372036854775807u64) = Stdlib.Option.Option.Some(9223372036854775807s64)
-Stdlib.Int64.fromUInt64(18446744073709551615u64) = Stdlib.Option.Option.None
-
-Stdlib.Int64.fromInt128(0s128) = Stdlib.Option.Option.Some(0s64)
-Stdlib.Int64.fromInt128(1s128) = Stdlib.Option.Option.Some(1s64)
-Stdlib.Int64.fromInt128(9223372036854775807s128) = Stdlib.Option.Option.Some(9223372036854775807s64)
-Stdlib.Int64.fromInt128(-9223372036854775808s128) = Stdlib.Option.Option.Some(-9223372036854775808s64)
-Stdlib.Int64.fromInt128(9223372036854775808s128) = Stdlib.Option.Option.None
-Stdlib.Int64.fromInt128(-9223372036854775809s128) = Stdlib.Option.Option.None
-
-Stdlib.Int64.fromUInt128(0u128) = Stdlib.Option.Option.Some(0s64)
-Stdlib.Int64.fromUInt128(1u128) = Stdlib.Option.Option.Some(1s64)
-Stdlib.Int64.fromUInt128(9223372036854775807u128) = Stdlib.Option.Option.Some(9223372036854775807s64)
-Stdlib.Int64.fromUInt128(18446744073709551615u128) = Stdlib.Option.Option.None
 
 Stdlib.Int64.bitwiseAnd(12s64, 10s64) = 8s64
 Stdlib.Int64.bitwiseAnd(0s64, 0s64) = 0s64

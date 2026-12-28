@@ -1,8 +1,4 @@
-Stdlib.Option.Option.None = Stdlib.Option.Option.None
-
 ((Stdlib.List.head([])) == Stdlib.Option.Option.None) = true
-
-(Stdlib.List.head([])) = Stdlib.Option.Option.None
 
 // @compiler blocked: compiler-gap
 Stdlib.Result.Result.Ok(Builtin.testRuntimeError("err")) = error="Uncaught exception: err"
@@ -36,26 +32,7 @@ module Errors =
 module Simple =
   type AorB = | A | B
 
-  (let a = AorB.A
-   let b = AorB.B
-   a == b) = false
-
-  (let a1 = AorB.A
-   let a2 = AorB.A
-   a1 == a2) = true
-
-  (AorB.A == AorB.A) = true
-  (AorB.A == AorB.B) = false
-
   Stdlib.List.unique([ AorB.A, AorB.B, AorB.A, AorB.A, AorB.B ]) = [ AorB.A, AorB.B ]
-
-  module EnumReference =
-    type CorD =
-      | C of Int64
-      | D of AorB
-
-    (CorD.C(5s64) != CorD.D(AorB.B)) = true
-    (CorD.D(AorB.A) == CorD.D(AorB.A)) = true
 
 module MixedCases =
   type EnumOfMixedCases =
@@ -63,9 +40,6 @@ module MixedCases =
     | X of String
     | Y of i: Int64
     | Z of c: String * i: Int64
-
-  (EnumOfMixedCases.W == (EnumOfMixedCases.Y(1s64))) = false
-  (EnumOfMixedCases.Y(1s64) == EnumOfMixedCases.Y(1s64)) = true
 
   EnumOfMixedCases.X(1s64) = compileerror="Expected TString, got TInt64"
 
@@ -98,14 +72,10 @@ module MixedCases =
     | Y y -> "Y " + (Stdlib.Int64.toString(y))
     | W -> "a simple W")) = [ "a simple W", "X testX", "Y 5", "Z testZ" ]
 
-
 module TuplesVsNonTuples =
   type Tuples =
     | NotTuple of String * Int64
     | Tuple of (String * Int64)
-
-  (match Tuples.NotTuple("printer broke", 7s64) with
-   | NotTuple(reason, 7s64) -> reason) = "printer broke"
 
   #compileerror="Constructor 'TuplesVsNonTuples.Tuples.NotTuple' expects 2 fields"
   (Tuples.NotTuple(("printer broke", 7s64))) = error="Expected 2 fields in TuplesVsNonTuples.Tuples.`NotTuple`, but got 1"
@@ -116,16 +86,6 @@ module TuplesVsNonTuples =
 
   #compileerror="Constructor 'TuplesVsNonTuples.Tuples.Tuple' expects 1 fields"
   Tuples.Tuple("printer broke", 7s64) = error="Expected 1 fields in TuplesVsNonTuples.Tuples.`Tuple`, but got 2"
-
-
-module Recursive =
-  type Tree =
-    | Leaf
-    | Node of Tree * Tree
-
-  Tree.Node(Tree.Leaf, Tree.Leaf) = Tree.Node(Tree.Leaf, Tree.Leaf)
-
-  (Tree.Node(Tree.Leaf, Tree.Leaf) == Tree.Node(Tree.Leaf, Tree.Node(Tree.Leaf, Tree.Leaf))) = false
 
 module Polymorphism =
   // Define a red-black tree
@@ -166,7 +126,6 @@ module Polymorphism =
       toList'(left, (Stdlib.List.push((toList'(right, acc)), value)))
 
   let toList (tree: RBTree<'a>) : List<'a> = toList'(tree, [])
-
 
   (let intCmp =
     fun (x, y) ->

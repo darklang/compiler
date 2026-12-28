@@ -7,10 +7,6 @@ Stdlib.Result.andThen((Stdlib.Result.Result.Error("test")), (fun x ->
 Stdlib.Result.andThen((Stdlib.Result.Result.Ok(5s64)), (fun x ->
   Stdlib.Result.Result.Error("test"))) = Stdlib.Result.Result.Error("test")
 
-Stdlib.Result.andThen((Stdlib.Result.Result.Ok(5s64)), (fun x ->
-  Stdlib.Result.Result.Ok(1s64 + x))) = Stdlib.Result.Result.Ok(6s64)
-
-
 Stdlib.Result.collect(
   [ Stdlib.Result.Result.Ok(5s64)
     Stdlib.Result.Result.Ok(6s64)
@@ -25,34 +21,6 @@ Stdlib.Result.collect(
   [ Stdlib.Result.Result.Ok(5s64)
     Stdlib.Result.Result.Error("test")
     Stdlib.Result.Result.Error("test2") ]) = Stdlib.Result.Result.Error("test")
-
-Stdlib.Result.collect(
-  [ Stdlib.Result.Result.Error("test"), Stdlib.Result.Result.Error("test2") ]) = Stdlib.Result.Result.Error(
-  "test")
-
-Stdlib.Result.collect([]) = Stdlib.Result.Result.Ok([])
-
-
-
-Stdlib.Result.fromOption((Stdlib.Option.Option.Some(6s64)), "test") = Stdlib.Result.Result.Ok(
-  6s64)
-
-Stdlib.Result.fromOption(Stdlib.Option.Option.None, "test") = Stdlib.Result.Result.Error(
-  "test")
-
-Stdlib.Result.fromOption(
-  (Stdlib.Option.Option.Some(Stdlib.Result.Result.Error("test"))),
-  "test") = Stdlib.Result.Result.Ok(Stdlib.Result.Result.Error("test"))
-
-Stdlib.Result.fromOption(Stdlib.Option.Option.None, (1s64, 2s64, 3s64)) = Stdlib
-  .Result
-  .Result
-  .Error((1s64, 2s64, 3s64))
-
-Stdlib.Result.fromOption(Stdlib.Option.Option.None, Stdlib.Option.Option.None) = Stdlib.Result.Result.Error(
-  Stdlib.Option.Option.None)
-
-
 
 Stdlib.Result.map2(
   (Stdlib.Result.Result.Error("error1")),
@@ -73,8 +41,6 @@ Stdlib.Result.map2(
   (Stdlib.Result.Result.Ok(10s64)),
   (Stdlib.Result.Result.Ok(1s64)),
   (fun a b -> a - b)) = Stdlib.Result.Result.Ok(9s64)
-
-
 
 Stdlib.Result.map3(
   (Stdlib.Result.Result.Error("error1")),
@@ -106,7 +72,6 @@ Stdlib.Result.map3(
   (Stdlib.Result.Result.Ok(1s64)),
   (fun a b c -> a - b - c)) = Stdlib.Result.Result.Ok(8s64)
 
-
 Stdlib.Result.map4(
   (Stdlib.Result.Result.Error("error1")),
   (Stdlib.Result.Result.Error("error2")),
@@ -134,7 +99,6 @@ Stdlib.Result.map4(
   (Stdlib.Result.Result.Ok(1s64)),
   (Stdlib.Result.Result.Ok(2s64)),
   (fun a b c d -> a - b - c - d)) = Stdlib.Result.Result.Ok(6s64)
-
 
 Stdlib.Result.map5(
   (Stdlib.Result.Result.Error("error1")),
@@ -168,106 +132,19 @@ Stdlib.Result.map5(
   (Stdlib.Result.Result.Ok(3s64)),
   (fun a b c d e -> a - b - c - d - e)) = Stdlib.Result.Result.Ok(3s64)
 
-
-
-Stdlib.Result.mapWithDefault((Stdlib.Result.Result.Error("test")), 5s64, (fun x ->
-  x + 1s64)) = 5s64
-
-Stdlib.Result.mapWithDefault((Stdlib.Result.Result.Ok(6s64)), 5s64, (fun x -> x + 1s64)) = 7s64
-
 Stdlib.Result.mapWithDefault(
   (Stdlib.Result.Result.Error("test1")),
   (Stdlib.Result.Result.Error("test2")),
   (fun x -> x + 1s64)) = Stdlib.Result.Result.Error("test2")
 
-
-
-Stdlib.Result.mapError((Stdlib.Result.Result.Error("test")), (fun x ->
-  Stdlib.String.append(x, "-appended"))) = Stdlib.Result.Result.Error("test-appended")
-
 Stdlib.Result.mapError((Stdlib.Result.Result.Ok(4s64)), (fun x ->
   Stdlib.Int64.divide(x, 2s64))) = Stdlib.Result.Result.Ok(4s64)
-
 
 Stdlib.Result.map((Stdlib.Result.Result.Error("test")), (fun x ->
   Stdlib.Int64.divide(x, 2s64))) = Stdlib.Result.Result.Error("test")
 
 Stdlib.Result.map((Stdlib.Result.Result.Ok(4s64)), (fun x -> Stdlib.Int64.divide(x, 2s64))) = Stdlib.Result.Result.Ok(
   2s64)
-
-
-
-Stdlib.Result.toOption (Stdlib.Result.Result.Ok("test")) = Stdlib.Option.Option.Some(
-  "test")
-
-Stdlib.Result.toOption (Stdlib.Result.Result.Error("test")) = Stdlib.Option.Option.None
-
-
-
-Stdlib.Result.withDefault((Stdlib.Result.Result.Error("test")), 5s64) = 5s64
-
-Stdlib.Result.withDefault((Stdlib.Result.Result.Ok(6s64)), 5s64) = 6s64
-
-
-
-Stdlib.Result.isOk (Stdlib.Result.Result.Ok("test")) = true
-
-Stdlib.Result.isOk (Stdlib.Result.Result.Error("test")) = false
-
-
-Stdlib.Result.isError (Stdlib.Result.Result.Ok("test")) = false
-
-Stdlib.Result.isError (Stdlib.Result.Result.Error("test")) = true
-
-
-Stdlib.Result.and(
-  (Stdlib.Result.Result.Ok("test1")),
-  (Stdlib.Result.Result.Ok("test2"))) = Stdlib.Result.Result.Ok("test2")
-
-Stdlib.Result.and(
-  (Stdlib.Result.Result.Ok("test1")),
-  (Stdlib.Result.Result.Error("test2"))) = Stdlib.Result.Result.Error("test2")
-
-Stdlib.Result.and(
-  (Stdlib.Result.Result.Error("test1")),
-  (Stdlib.Result.Result.Ok("test2"))) = Stdlib.Result.Result.Error("test1")
-
-Stdlib.Result.and(
-  (Stdlib.Result.Result.Error("test1")),
-  (Stdlib.Result.Result.Error("test2"))) = Stdlib.Result.Result.Error("test1")
-
-
-Stdlib.Result.or(
-  (Stdlib.Result.Result.Ok("test1")),
-  (Stdlib.Result.Result.Ok("test2"))) = Stdlib.Result.Result.Ok("test1")
-
-Stdlib.Result.or(
-  (Stdlib.Result.Result.Ok("test1")),
-  (Stdlib.Result.Result.Error("test2"))) = Stdlib.Result.Result.Ok("test1")
-
-Stdlib.Result.or(
-  (Stdlib.Result.Result.Error("test1")),
-  (Stdlib.Result.Result.Ok("test2"))) = Stdlib.Result.Result.Ok("test2")
-
-Stdlib.Result.or(
-  (Stdlib.Result.Result.Error("test1")),
-  (Stdlib.Result.Result.Error("test2"))) = Stdlib.Result.Result.Error("test2")
-
-
-Stdlib.Result.toList (Stdlib.Result.Result.Ok("test")) = [ "test" ]
-
-Stdlib.Result.toList (Stdlib.Result.Result.Error("test")) = []
-
-
-Stdlib.Result.join (Stdlib.Result.Result.Ok(Stdlib.Result.Result.Ok("test"))) = Stdlib.Result.Result.Ok(
-  "test")
-
-Stdlib.Result.join (Stdlib.Result.Result.Ok(Stdlib.Result.Result.Error("test"))) = Stdlib.Result.Result.Error(
-  "test")
-
-Stdlib.Result.join (Stdlib.Result.Result.Error("test")) = Stdlib.Result.Result.Error(
-  "test")
-
 
 Stdlib.Result.combine(
   [ Stdlib.Result.Result.Ok(1s64)
@@ -279,13 +156,6 @@ Stdlib.Result.combine(
     Stdlib.Result.Result.Error("test")
     Stdlib.Result.Result.Ok(3s64) ]) = Stdlib.Result.Result.Error("test")
 
-Stdlib.Result.combine(
-  [ Stdlib.Result.Result.Error("test1"), Stdlib.Result.Result.Error("test2") ]) = Stdlib.Result.Result.Error(
-  "test1")
-
-Stdlib.Result.combine([]) = Stdlib.Result.Result.Ok([])
-
-
 Stdlib.Result.values(
   [ Stdlib.Result.Result.Ok(1s64)
     Stdlib.Result.Result.Ok(2s64)
@@ -295,9 +165,3 @@ Stdlib.Result.values(
   [ Stdlib.Result.Result.Ok(1s64)
     Stdlib.Result.Result.Error("test")
     Stdlib.Result.Result.Ok(3s64) ]) = Stdlib.Result.Result.Ok([ 1s64, 3s64 ])
-
-Stdlib.Result.values(
-  [ Stdlib.Result.Result.Error("test1"), Stdlib.Result.Result.Error("test2") ]) = Stdlib.Result.Result.Ok(
-  [])
-
-Stdlib.Result.values([]) = Stdlib.Result.Result.Ok([])

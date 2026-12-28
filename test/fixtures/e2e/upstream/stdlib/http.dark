@@ -17,7 +17,6 @@
 //   Stdlib.Http.setCookie "myCookie" "myVal" {``Max-Age`` = 3600; SameSite = "allthesecures" } = Builtin.Test.runtimeError "Expected `SameSite` to be `Strict`, `Lax`, or `None`, but it was `\"allthesecures\"`"
 //   Stdlib.Http.setCookie "myCookie" "myVal" { Fake = "fake"} = Builtin.Test.runtimeError "Keys must be `Expires`, `Max-Age`, `Domain`, `Path`, `Secure`, `HttpOnly`, and/or `SameSite`, but one of the keys was Fake"
 
-
 // @compiler blocked: compiler-gap
 Stdlib.Http.badRequest("Your request resulted in an error") =
   Stdlib.Http.Response
@@ -85,17 +84,10 @@ Stdlib.Http.responseWithJson(200s64, "test") =
 (Stdlib.Http.redirectTo("/relativeUrl")) =
   Stdlib.Http.responseWithHeaders(302s64, [ ("Location", "/relativeUrl") ], Stdlib.Blob.empty)
 
-
 // parseQueryString: ports the old _middleware.dark fixture.
 module ParseQueryString =
   Stdlib.Http.parseQueryString("https://darklang.com?x=6&x=7&myString=todo") =
     Stdlib.Dict.fromListOverwritingDuplicates([ ("x", "7"), ("myString", "todo") ])
-
-  // No query string → empty dict.
-  Stdlib.Http.parseQueryString("https://darklang.com") = Stdlib.Dict.empty
-
-  // Empty query string → empty dict.
-  Stdlib.Http.parseQueryString("https://darklang.com?") = Stdlib.Dict.empty
 
   // Bare keys (no `=`) get empty-string values.
   Stdlib.Http.parseQueryString("https://darklang.com?flag") =
@@ -109,7 +101,6 @@ module ParseQueryString =
   // @compiler blocked: compiler-gap
   Stdlib.Http.parseQueryString("https://x?q=List+map&n=A%2FB") =
     Stdlib.Dict.fromListOverwritingDuplicates([ ("q", "List map"), ("n", "A/B") ])
-
 
 module UrlDecode =
   // What an HTML form sends for a space in a GET.
@@ -153,7 +144,6 @@ module UrlDecode =
   // @compiler blocked: compiler-gap
   Stdlib.Http.urlDecode("") = ""
 
-
 module QueryParams =
   // @compiler blocked: compiler-gap
   (Stdlib.Http.Request.queryParams (
@@ -189,7 +179,6 @@ module QueryParams =
       { method = "GET", url = "/s?q=a%3Db", headers = [], body = Stdlib.Blob.empty }),
     "q")) = Stdlib.Option.Option.Some("a=b")
 
-
 module RequestHeader =
   // Case-insensitive, as HTTP requires: one stored casing, three asked-for casings.
   (Stdlib.Http.Request.header(
@@ -216,7 +205,6 @@ module RequestHeader =
         body = Stdlib.Blob.empty }),
     "Accept")) = Stdlib.Option.Option.Some("one")
 
-
 module ParseHeaders =
   Stdlib.Http.parseHeaders("x: y") = Stdlib.Dict.fromListOverwritingDuplicates([ ("x", "y") ])
 
@@ -232,6 +220,3 @@ module ParseHeaders =
   // Blank lines + whitespace tolerance.
   Stdlib.Http.parseHeaders("\n  Foo:  bar  \n\n") =
     Stdlib.Dict.fromListOverwritingDuplicates([ ("Foo", "bar") ])
-
-  // Empty input → empty dict.
-  Stdlib.Http.parseHeaders("") = Stdlib.Dict.empty

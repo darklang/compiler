@@ -2,50 +2,18 @@
 (let x = Builtin.testRuntimeError("a") in 5s64) = error="Uncaught exception: a"
 // @compiler blocked: compiler-gap
 (let x = Builtin.testRuntimeError("a") in Builtin.testRuntimeError("b")) = error="Uncaught exception: a"
-module Variables =
-  (let x = 5s64 in x) = 5s64
 
 module Unit =
   (let () = Stdlib.Tuple2.first(((), 5s64)) in 5s64) = 5s64
 
 module Tuples =
-  (let (a, b) = (1s64, 2s64) in 2s64) = 2s64
-  (let (a, b) = (1s64, 2s64) in b) = 2s64
-  (let (a, b) = (1s64, 2s64) in (b, a)) = (2s64, 1s64)
-  (let (_, _) = (1s64, 2s64) in 2s64) = 2s64
-
-  (let (a, b, c) = (1s64, 2s64, 3s64) in b) = 2s64
-  (let (a, b, c) = (1s64, 2s64, 3s64) in (b, a)) = (2s64, 1s64)
-  (let (_, _, _) = (1s64, 2s64, 3s64) in 2s64) = 2s64
-
   // @compiler blocked: compiler-gap
   (let (_, _, _) = (1s64, 2s64, Builtin.testRuntimeError("test")) in 2s64) = error="Uncaught exception: test"
   // @compiler blocked: compiler-gap
   (let (_, _, _) = (Builtin.testRuntimeError("test1"), 2s64, Builtin.testRuntimeError("test2"))
    2s64) = error="Uncaught exception: test1"
-  // With multiple levels of nested destructuring
-  (let ((a, ((b, (c, d)), e)), f) = ((1s64, ((2s64, (3s64, 4s64)), 5s64)), 6s64) in c) = 3s64
-  (let ((a, ((b, cd), e)), f) = ((1s64, ((2s64, (3s64, 4s64)), 5s64)), 6s64) in cd) = (3s64, 4s64)
-
-
-module Nesting =
-  (let x =
-    let y = 1s64
-    let z = 2s64
-    y + z
-
-   x) = 3s64
-
 
 module Shadowing =
-  (let x = 5s64
-   let x = 6s64
-   x) = 6s64
-
-  (let x = 35s64
-   match 6s64 with
-   | x -> x) = 6s64
-
   // @compiler blocked: compiler-gap
   (let x = 35s64
    match Stdlib.Result.Result.Ok(6s64) with
@@ -82,37 +50,14 @@ module Shadowing =
      | Ok(Ok x) -> let x = 9s64 in x + 2s64
      | _ -> Builtin.testRuntimeError("unexpected Result.Error"))))) = [ 11s64, 11s64, 11s64, 11s64 ]
 
-
 module Wildcard =
-  // Simple wildcard - should match any value without binding it
-  (let _ = 5s64 in 10s64) = 10s64
-
   // Wildcard with side effects - the value should still be evaluated
   // @compiler blocked: compiler-gap
   (let _ = Builtin.testRuntimeError("test") in 10s64) = error="Uncaught exception: test"
 
-  // Wildcard in tuple destructuring
-  (let (x, _) = (1s64, 2s64) in x) = 1s64
-  (let (_, y) = (1s64, 2s64) in y) = 2s64
-  (let (_, _) = (1s64, 2s64) in 5s64) = 5s64
-
-  // Multiple wildcards in tuple
-  (let (_, _, _) = (1s64, 2s64, 3s64) in 10s64) = 10s64
-  (let (x, _, _) = (1s64, 2s64, 3s64) in x) = 1s64
-  (let (_, y, _) = (1s64, 2s64, 3s64) in y) = 2s64
-  (let (_, _, z) = (1s64, 2s64, 3s64) in z) = 3s64
-
-  // Nested wildcards in tuples
-  (let ((_, x), _) = ((1s64, 2s64), 3s64) in x) = 2s64
-  (let (_, (_, y)) = (1s64, (2s64, 3s64)) in y) = 3s64
-
   // Wildcard should not bind variable
   // This should fail because _ is not a variable
   // (let _ = 5L in _) should give a variable not found error
-
-  // Wildcard with complex values
-  (let _ = [ 1s64, 2s64, 3s64 ] in "done") = "done"
-
 
 module Errors =
 #compileerror="Tuple pattern does not match the value type"

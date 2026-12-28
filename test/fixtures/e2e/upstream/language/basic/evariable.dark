@@ -1,3 +1,1 @@
-(let x = 5s64 in x) = 5s64
-
 myvar = error="There is no variable named `myvar`"

@@ -1,62 +1,9 @@
-Stdlib.List.empty = []
-
-Stdlib.List.singleton(1s64) = [ 1s64 ]
-
-Stdlib.List.length([ 1s64, 2s64, 3s64 ]) = 3s64
-Stdlib.List.length([]) = 0s64
-
-Stdlib.List.isEmpty([ 1s64 ]) = false
-Stdlib.List.isEmpty([]) = true
-
-
-Stdlib.List.map([ 1s64, 2s64 ], (fun x -> x + 1s64)) = [ 2s64, 3s64 ]
-
-
-Stdlib.List.concat([ 1s64, 2s64, 3s64 ], [ 4s64, 5s64, 6s64 ]) = [ 1s64, 2s64, 3s64, 4s64, 5s64, 6s64 ]
-Stdlib.List.concat([ 3s64, 4s64 ], [ 5s64, 6s64 ]) = [ 3s64, 4s64, 5s64, 6s64 ]
-Stdlib.List.concat([ 1s64 ], [ 2s64 ]) = [ 1s64, 2s64 ]
-Stdlib.List.concat([], []) = []
-
-
 // Mixed-type lists are rejected during compilation.
 [1s32, 2.3] = compileerror="Expected TInt32, got TFloat64"
 [(1s32,10s32), 10s32, (3s32,30s32)] = compileerror="Expected TTuple [TInt32; TInt32], got TInt32"
 [(1s32,10s32), (2s32,20s32), (3s32,30s32,40s32)] = compileerror="Expected TTuple [TInt32; TInt32], got TTuple [TInt32; TInt32; TInt32]"
-Stdlib.List.all([], (fun item -> item < 3s64)) = true
-Stdlib.List.all([ 2s64 ], (fun item -> item < 3s64)) = true
-Stdlib.List.all([ 1s64, 2s64 ], (fun item -> item < 3s64)) = true
-Stdlib.List.all([ 4s64 ], (fun item -> item < 3s64)) = false
-Stdlib.List.all([ 1s64, 4s64 ], (fun item -> item < 3s64)) = false
-
-Stdlib.List.any([], (fun item -> item < 3s64)) = false
-Stdlib.List.any([ 2s64 ], (fun item -> item < 3s64)) = true
-Stdlib.List.any([ 4s64 ], (fun item -> item < 3s64)) = false
-Stdlib.List.any([ 1s64, 2s64 ], (fun item -> item < 3s64)) = true
-Stdlib.List.any([ 4s64, 5s64 ], (fun item -> item < 3s64)) = false
-Stdlib.List.any([ 4s64, 1s64 ], (fun item -> item < 3s64)) = true
-
-
-Stdlib.List.drop([ "a", "b", "c", "d" ], -3s64) = [ "a", "b", "c", "d" ]
-Stdlib.List.drop([ "a", "b", "c", "d" ], 3s64) = [ "d" ]
-Stdlib.List.drop([ 1s64, 2s64, 3s64, 4s64 ], -1s64) = [ 1s64, 2s64, 3s64, 4s64 ]
-Stdlib.List.drop([ 1s64, 2s64, 3s64, 4s64 ], 0s64) = [ 1s64, 2s64, 3s64, 4s64 ]
-Stdlib.List.drop([ 1s64, 2s64, 3s64, 4s64 ], 440737095s64) = []
-Stdlib.List.drop([ 1s64, 2s64, 3s64, 4s64 ], 1184467440737095s64) = []
-Stdlib.List.drop([ 1s64, 2s64, 3s64, 4s64 ], 2s64) = [ 3s64, 4s64 ]
-Stdlib.List.drop([ 1s64, 2s64, 3s64, 4s64 ], 4s64) = []
-Stdlib.List.drop([ 1s64, 2s64, 3s64, 4s64 ], 5s64) = []
-Stdlib.List.drop([ 3s64, 3s64, 3s64 ], 0s64) = [ 3s64, 3s64, 3s64 ]
-Stdlib.List.drop([ 5s64, 4s64, 3s64, 2s64, 1s64 ], 5s64) = []
-Stdlib.List.drop([ 5s64 ], 4s64) = []
-Stdlib.List.drop([], 4s64) = []
 
 Stdlib.List.dropWhile([ 1s64, 2s64, 3s64, 4s64 ], (fun item -> 0s64 - 1s64)) = error="Darklang.Stdlib.List.dropWhile's 2nd parameter `fn` returned Int64 (-1), but should return Bool"
-Stdlib.List.dropWhile([ 1s64, 2s64, 3s64, 4s64 ], (fun item -> item < 3s64)) = [ 3s64, 4s64 ]
-Stdlib.List.dropWhile([ 1s64, 2s64, 3s64, 4s64 ], (fun item -> item >= 1s64)) = []
-Stdlib.List.dropWhile([ 1s64, 5s64, 2s64, 2s64 ], (fun item -> item < 3s64)) = [ 5s64, 2s64, 2s64 ]
-Stdlib.List.dropWhile([], (fun item -> item < 3s64)) = []
-
-
 
 // @compiler blocked: compiler-gap
 (Stdlib.List.iter([ 1s64, 2s64, 3s64 ], (fun x -> Builtin.testIncrementSideEffectCounter ()))
@@ -88,80 +35,33 @@ Stdlib.List.dropWhile([], (fun item -> item < 3s64)) = []
     Builtin.testIncrementSideEffectCounter ()))
  Builtin.testSideEffectCount ()) = 1s64
 
-
 Stdlib.List.filter([ 1s64, 2s64, 3s64 ], (fun item ->
   match item with
   | 1s64 -> Stdlib.Option.Option.None
   | 2s64 -> false
   | 3s64 -> true)) = compileerror="Expected TBool, got TSum\n(\"Darklang.Stdlib.Option.Option\","
 Stdlib.List.filter([ true, false, true ], (fun item -> "a")) = error="Darklang.Stdlib.List.filter's 2nd parameter `f` returned String (\"a\"), but should return Bool"
-Stdlib.List.filter([ 1s64, 2s64, 3s64 ], (fun item ->
-  match item with
-  | 1s64 -> true
-  | 2s64 -> false
-  | 3s64 -> true)) = [ 1s64, 3s64 ]
 
-Stdlib.List.filter([], (fun item -> true)) = []
-Stdlib.List.filter([ -20s64, 5s64, 9s64 ], (fun x -> x > 20s64)) = []
 Stdlib.List.filter([], (fun item -> "a")) = []
-
-Stdlib.List.filterMap([ 1s64, 2s64, 3s64 ], (fun item ->
-  if item == 2s64 then
-    Stdlib.Option.Option.None
-  else
-    (Stdlib.Option.Option.Some(item * 2s64)))) = [ 2s64, 6s64 ]
 
 Stdlib.List.filterMap([], (fun item -> 0s64)) = []
 
-Stdlib.List.findFirst([ 1s64, 2s64, 3s64 ], (fun x -> x > 5s64)) = Stdlib.Option.Option.None
-Stdlib.List.findFirst([], (fun x -> x)) = Stdlib.Option.Option.None
-
-Stdlib.List.findFirst([ 1s64, 2s64, 3s64, 1s64, 4s64 ], (fun x -> x > 1s64)) = Stdlib.Option.Option.Some(2s64)
-Stdlib.List.findFirst([ 0s64, 5s64, -6s64, -10s64 ], (fun x -> x < 0s64)) = Stdlib.Option.Option.Some(-6s64)
-Stdlib.List.findFirst([ 1s64, -33s64, 3s64, -2s64, 12s64 ], (fun x -> (x < 0s64 && x % 2s64 == 0s64))) = Stdlib.Option.Option.Some(-2s64)
-
 module FindFirstIndex =
-  Stdlib.List.findFirstIndex([1s64, 2s64, 3s64], (fun x -> x == 2s64)) = Stdlib.Option.Option.Some(1s64)
-  Stdlib.List.findFirstIndex([1s64, 2s64, 3s64], (fun x -> x > 5s64)) = Stdlib.Option.Option.None
   Stdlib.List.findFirstIndex([], (fun _x -> true)) = Stdlib.Option.Option.None
-  Stdlib.List.findFirstIndex([10s64, 20s64, 30s64, 20s64], (fun x -> x == 20s64)) = Stdlib.Option.Option.Some(1s64)
-  Stdlib.List.findFirstIndex(["a", "b", "c"], (fun x -> x == "c")) = Stdlib.Option.Option.Some(2s64)
-  Stdlib.List.findFirstIndex([1s64, 2s64, 3s64], (fun x -> x == 1s64)) = Stdlib.Option.Option.Some(0s64)
 
 module Flatten =
-  Stdlib.List.flatten([ [ 1s64 ], [ 2s64 ], [ 3s64 ] ]) = [ 1s64, 2s64, 3s64 ]
-
   Stdlib.List.flatten([ 1s32, 2s32, 3s32 ]) = compileerror="Expected TList"
   Stdlib.List.flatten([ [ 1s64 ], [ [ 2s64, 3s64 ] ] ]) = compileerror="Expected TInt64, got TList TInt64"
-  Stdlib.List.flatten([ [ [] ] ]) = [ [] ]
-  Stdlib.List.flatten([ [] ]) = []
-  Stdlib.List.flatten([]) = []
 
 module Fold =
   Stdlib.List.fold([], [], (fun accum curr -> 5s64)) = []
 
-  Stdlib.List.fold([ "a", "b", "c", "d" ], "x", (fun accum curr -> accum + curr)) = "xabcd"
-
   Stdlib.List.fold([ 1s64, 2s64, 3s64, 4s64, 5s64 ], [], (fun accum curr ->
     Stdlib.List.pushBack(accum, (curr + 1s64)))) = [ 2s64, 3s64, 4s64, 5s64, 6s64 ]
 
-module GetAt =
-  Stdlib.List.getAt([ "a", "b", "c", "d" ], -1s64) = Stdlib.Option.Option.None
-  Stdlib.List.getAt([ 0s64 ], 1s64) = Stdlib.Option.Option.None
-  Stdlib.List.getAt([], 1s64) = Stdlib.Option.Option.None
-  Stdlib.List.getAt([ 1s64, 2s64, 3s64, 4s64 ], 6018427387902s64) = Stdlib.Option.Option.None
-
-  Stdlib.List.getAt([ 1s64, 2s64, 3s64, 4s64 ], 0s64) = Stdlib.Option.Option.Some(1s64)
-
-  Stdlib.List.getAt([ 3s64, 3s64, 3s64 ], -5s64) = Stdlib.Option.Option.None
-  Stdlib.List.getAt([ 3s64, 3s64, 3s64 ], 2147483648s64) = Stdlib.Option.Option.None
-
 module Head =
-  Stdlib.List.head([ 1s64, 2s64, 3s64 ]) = Stdlib.Option.Option.Some(1s64)
-
   // @compiler blocked: compiler-gap
   Stdlib.List.head([ Builtin.testRuntimeError("test") ]) = error="Uncaught exception: test"
-  Stdlib.List.head([]) = Stdlib.Option.Option.None
 
 module IndexedMap =
   Stdlib.List.indexedMap([ 3s64, 2s64, 1s64 ], (fun i v -> v - (i))) = [ 3s64, 1s64, -1s64 ]
@@ -169,63 +69,24 @@ module IndexedMap =
   Stdlib.List.indexedMap([ 3s64, 2s64, 1s64 ], (fun i v -> i)) = [ 0s64, 1s64, 2s64 ]
 
 module Interleave =
-  Stdlib.List.interleave([ 1s64, 2s64, 3s64 ], [ 4s64, 5s64, 6s64 ]) = [ 1s64, 4s64, 2s64, 5s64, 3s64, 6s64 ]
-
-  Stdlib.List.interleave([ 1s64, 2s64, 3s64 ], [ 4s64 ]) = [ 1s64, 4s64, 2s64, 3s64 ]
-  Stdlib.List.interleave([ 1s64, 2s64, 3s64 ], []) = [ 1s64, 2s64, 3s64 ]
-  Stdlib.List.interleave([ 1s64 ], [ 4s64, 5s64, 6s64 ]) = [ 1s64, 4s64, 5s64, 6s64 ]
-  Stdlib.List.interleave([], [ 4s64, 5s64, 6s64 ]) = [ 4s64, 5s64, 6s64 ]
-  Stdlib.List.interleave([], []) = []
-
   Stdlib.List.interleave([ "a", "b", "c" ], [ 0s64 ]) = compileerror="Expected TString, got TInt64"
 module Interpose =
-  Stdlib.List.interpose([ 1s64, 2s64, 3s64 ], 5s64) = [ 1s64, 5s64, 2s64, 5s64, 3s64 ]
-  Stdlib.List.interpose([ 1s64 ], 5s64) = [ 1s64 ]
-  Stdlib.List.interpose([], 5s64) = []
-
   Stdlib.List.interpose([ "a", "b", "c" ], 0s64) = compileerror="Expected TString, got TInt64"
 module Last =
-  Stdlib.List.last([ 1s64, 2s64, 3s64 ]) = Stdlib.Option.Option.Some(3s64)
-
   // @compiler blocked: compiler-gap
   Stdlib.List.last([ Builtin.testRuntimeError("test") ]) = error="Uncaught exception: test"
-  Stdlib.List.last([]) = Stdlib.Option.Option.None
 
 module Map =
-  Stdlib.List.map((Stdlib.List.range(1s64, 5s64)), (fun x -> x + 1s64)) = [ 2s64, 3s64, 4s64, 5s64, 6s64 ]
-
   Stdlib.List.map([ 1s64, 2s64, 3s64 ], (fun x ->
     Stdlib.Bool.and(
       (Stdlib.Int64.greaterThanOrEqualTo(x, 0s64)),
       (Stdlib.Int64.lessThanOrEqualTo(x, 4s64))))) = [ true, true, true ]
 
-  Stdlib.List.map([ 1s64, 2s64 ], (fun x -> x + 1s64)) = [ 2s64, 3s64 ]
-  Stdlib.List.map([], (fun x -> x + 1s64)) = []
-
-
-Stdlib.List.map2([ 10s64, 20s64, 30s64 ], [ 1s64, 2s64, 3s64 ], (fun a b -> a - b)) = Stdlib.Result.Result.Ok([ 9s64, 18s64, 27s64 ])
-Stdlib.List.map2([ 10s64, 20s64 ], [ 1s64, 2s64, 3s64 ], (fun a b -> a - b)) = Stdlib.Result.Result.Error (Stdlib.List.LengthMismatch { left = 2s64, right = 3s64 })
 Stdlib.List.map2<Int64, Int64, Int64>([], [], (fun a b -> a - b)) = Stdlib.Result.Result.Ok([])
 
-Stdlib.List.map2Shortest([ 10s64, 20s64, 30s64 ], [ 1s64, 2s64, 3s64 ], (fun a b -> a - b)) = [ 9s64, 18s64, 27s64 ]
-Stdlib.List.map2Shortest([ 10s64, 20s64 ], [ 1s64, 2s64, 3s64 ], (fun a b -> a - b)) = [ 9s64, 18s64 ]
-Stdlib.List.map2Shortest([], [ 1s64, 2s64, 3s64 ], (fun a b -> a - b)) = []
-Stdlib.List.map2Shortest([ 1s64, 2s64, 3s64 ], [], (fun a b -> a - b)) = []
-
-Stdlib.List.contains([ 1s64, 2s64, 3s64 ], 2s64) = true
-Stdlib.List.contains([ 1s64, 2s64, 3s64 ], 4s64) = false
-Stdlib.List.contains([], 1s64) = false
-
 module Partition =
-  Stdlib.List.partition([ -20s64, 5s64, 9s64 ], (fun x -> x > 0s64)) = ([ 5s64, 9s64 ], [ -20s64 ])
-
   Stdlib.List.partition([], (fun item -> true)) = ([], [])
   Stdlib.List.partition([], (fun item -> "a")) = ([], [])
-
-  Stdlib.List.partition([ 1s64, 2s64, 3s64 ], (fun item ->
-    match item with
-    | 1s64 | 3s64 -> true
-    | 2s64 -> false)) = ([ 1s64, 3s64 ], [ 2s64 ])
 
   Stdlib.List.partition([ true, false, true ], (fun item -> "a")) = error="Darklang.Stdlib.List.partition's 2nd parameter `f` returned String (\"a\"), but should return Bool"
   Stdlib.List.partition([ 1s64, 2s64, 3s64 ], (fun item ->
@@ -239,34 +100,8 @@ Stdlib.List.pushBack([], 1s64) = [ 1s64 ]
 Stdlib.List.push([ 2s64, 3s64 ], 1s64) = [ 1s64, 2s64, 3s64 ]
 Stdlib.List.push([], 1s64) = [ 1s64 ]
 
-Stdlib.List.randomElement([ 1s64 ]) = Stdlib.Option.Option.Some(1s64)
-Stdlib.List.randomElement([]) = Stdlib.Option.Option.None
-
 // @compiler blocked: compiler-gap
 Stdlib.List.randomElement([ Builtin.testRuntimeError("test") ]) = error="Uncaught exception: test"
-Stdlib.List.range(-1s64, 0s64) = [ -1s64, 0s64 ]
-Stdlib.List.range(-5s64, 5s64) = [ -5s64, -4s64, -3s64, -2s64, -1s64, 0s64, 1s64, 2s64, 3s64, 4s64, 5s64 ]
-Stdlib.List.range(5s64, 0s64) = []
-Stdlib.List.repeat(0s64, 1s64) = []
-Stdlib.List.repeat(1s64, "a") = [ "a" ]
-Stdlib.List.repeat(1s64, 1s64) = [ 1s64 ]
-Stdlib.List.repeat(3s64, 1s64) = [ 1s64, 1s64, 1s64 ]
-Stdlib.List.repeat(3s64, 3s64) = [ 3s64, 3s64, 3s64 ]
-Stdlib.List.repeat(5s64, "a") = [ "a", "a", "a", "a", "a" ]
-Stdlib.List.repeat(-4s64, "a") = []
-Stdlib.List.repeat(3s64, [ 1s64, 2s64, 3s64 ]) = [ [ 1s64, 2s64, 3s64 ], [ 1s64, 2s64, 3s64 ], [ 1s64, 2s64, 3s64 ] ]
-Stdlib.List.repeat(3s64, []) = [ [], [], [] ]
-
-Stdlib.List.reverse([ "a", "b", "c", "d" ]) = [ "d", "c", "b", "a" ]
-Stdlib.List.reverse([ 5s64, 4s64, 3s64, 2s64, 1s64 ]) = [ 1s64, 2s64, 3s64, 4s64, 5s64 ]
-Stdlib.List.reverse([]) = []
-
-Stdlib.List.sortBy([ 6s64, 2s64, 8s64, 3s64 ], (fun x -> 0s64 - x)) = [ 8s64, 6s64, 3s64, 2s64 ]
-Stdlib.List.sortBy([], (fun x -> 0s64 - x)) = []
-
-Stdlib.List.sort([ "6", "2", "8", "3" ]) = [ "2", "3", "6", "8" ]
-Stdlib.List.sort([ 6s64, 2s64, 8s64, 3s64 ]) = [ 2s64, 3s64, 6s64, 8s64 ]
-Stdlib.List.sort([]) = []
 
 // CLEANUP: it should be a type error on the function not returning an Int64
 Stdlib.List.sortByComparator([ 3s64, 1s64, 2s64 ], (fun a b -> 0.1)) = error="Darklang.Stdlib.List.sortByComparator's 2nd parameter `fn` returned Float64 (0.1), but should return BigInt"
@@ -295,35 +130,14 @@ Stdlib.List.sortByComparator(
 // Stdlib.List.sortByComparator [ 6.0, 2.0 ] (fun x -> x) = error=
 //   "Expected 1 arguments, got 2"
 
-Stdlib.List.tail([ 10s64, 20s64, 30s64, 40s64 ]) = Stdlib.Option.Option.Some([ 20s64, 30s64, 40s64 ])
 Stdlib.List.tail<Int64>([]) = Stdlib.Option.Option.None
-
-Stdlib.List.take([ "a", "b", "c", "d" ], -1s64) = []
-Stdlib.List.take([ "a", "b", "c", "d" ], 2147483648s64) = [ "a", "b", "c", "d" ]
-Stdlib.List.take([ "a", "b", "c", "d" ], 3s64) = [ "a", "b", "c" ]
-Stdlib.List.take([ 3s64, 3s64, 3s64 ], 0s64) = []
-Stdlib.List.take([ 5s64, 4s64, 3s64, 2s64, 1s64 ], 5s64) = [ 5s64, 4s64, 3s64, 2s64, 1s64 ]
-Stdlib.List.take([ 5s64 ], 4s64) = [ 5s64 ]
-Stdlib.List.take([], 4s64) = []
 
 // Invalid predicates are rejected during compilation.
 Stdlib.List.takeWhile([ 1s64, 2s64, 3s64, 4s64 ], (fun item -> 0s64 - 1s64)) = error="Darklang.Stdlib.List.takeWhile's 2nd parameter `fn` returned Int64 (-1), but should return Bool"
-Stdlib.List.takeWhile([ 1s64, 2s64, 3s64, 4s64 ], (fun item -> item < 1s64)) = []
-Stdlib.List.takeWhile([ 1s64, 2s64, 3s64, 4s64 ], (fun item -> item < 3s64)) = [ 1s64, 2s64 ]
-Stdlib.List.takeWhile([ 1s64, 5s64, 2s64, 2s64 ], (fun item -> item < 3s64)) = [ 1s64 ]
-Stdlib.List.takeWhile([], (fun item -> item < 3s64)) = []
 
 // it isn't specified which is the right value to keep when there are duplicates
 Stdlib.List.uniqueBy([ 1s64, 2s64, 3s64, 4s64 ], (fun x -> Stdlib.Int64.divide(x, 2s64))) = [ 1s64, 2s64, 4s64 ]
-Stdlib.List.uniqueBy([ 1s64, 2s64, 3s64, 4s64 ], (fun x -> x)) = [ 1s64, 2s64, 3s64, 4s64 ]
-Stdlib.List.uniqueBy([ 1s64, 1s64, 1s64, 1s64 ], (fun x -> x)) = [ 1s64 ]
-Stdlib.List.uniqueBy([ 7s64, 42s64, 7s64, 2s64, 10s64 ], (fun x -> x)) = [ 7s64, 42s64, 2s64, 10s64 ]
-Stdlib.List.uniqueBy([], (fun x -> x)) = []
 Stdlib.List.uniqueBy([ 6s64, 2.0 ], (fun x -> x)) = compileerror="Expected TInt64, got TFloat64"
-Stdlib.List.unique([ 1s64, 2s64, 3s64, 4s64 ]) = [ 1s64, 2s64, 3s64, 4s64 ]
-Stdlib.List.unique([ 1s64, 1s64, 1s64, 1s64 ]) = [ 1s64 ]
-Stdlib.List.unique([ 7s64, 42s64, 7s64, 2s64, 10s64 ]) = [ 7s64, 42s64, 2s64, 10s64 ]
-Stdlib.List.unique([]) = []
 
 // `dedup` keeps the FIRST occurrence where it was. Compare the `unique` cases just above:
 // same input, sorted output. That difference is the whole reason it exists.
@@ -334,29 +148,9 @@ Stdlib.List.dedup([]) = []
 Stdlib.List.dedup([ "b", "a", "b", "a" ]) = [ "b", "a" ]
 
 module Zipping =
-  // TODO: more tests, with values of more complex types
-  Stdlib.List.unzip([ (1s64, 10s64), (2s64, 20s64), (3s64, 30s64) ]) = ([ 1s64, 2s64, 3s64 ], [ 10s64, 20s64, 30s64 ])
-  Stdlib.List.unzip([ (10s64, 6s64) ]) = ([ 10s64 ], [ 6s64 ])
-
-  Stdlib.List.zipShortest([ 10s64, 20s64, 30s64 ], [ 1s64, 2s64, 3s64 ]) = [ (10s64, 1s64), (20s64, 2s64), (30s64, 3s64) ]
-  Stdlib.List.zipShortest([ 10s64, 20s64, 30s64 ], [ "a", "bc", "d" ]) = [ (10s64, "a"), (20s64, "bc"), (30s64, "d") ]
-  Stdlib.List.zipShortest([ 10s64, 20s64 ], [ 1s64, 2s64, 3s64 ]) = [ (10s64, 1s64), (20s64, 2s64) ]
-  Stdlib.List.zipShortest([ 1s64, 2s64, 3s64 ], [ 10s64, 20s64 ]) = [ (1s64, 10s64), (2s64, 20s64) ]
-  Stdlib.List.zipShortest([ 10s64, 20s64 ], [ "a", "bc", "d" ]) = [ (10s64, "a"), (20s64, "bc") ]
-  Stdlib.List.zipShortest([ "a", "bc", "d" ], [ 10s64, 20s64 ]) = [ ("a", 10s64), ("bc", 20s64) ]
-  Stdlib.List.zipShortest([ "b", "v", "z" ], []) = []
-  Stdlib.List.zipShortest([], [ "b", "v", "z" ]) = []
-
-
-  Stdlib.List.zip([ 10s64, 20s64, 30s64 ], [ 1s64, 2s64, 3s64 ]) = Stdlib.Result.Result.Ok([ (10s64, 1s64), (20s64, 2s64), (30s64, 3s64) ])
-  Stdlib.List.zip([ 10s64, 20s64 ], [ 1s64, 2s64, 3s64 ]) = Stdlib.Result.Result.Error (Stdlib.List.LengthMismatch { left = 2s64, right = 3s64 })
-  Stdlib.List.zip([], []) = Stdlib.Result.Result.Ok([])
   // @compiler blocked: compiler-gap
   Stdlib.List.zip([ Builtin.testRuntimeError("msg") ], [ Some("") ]) = error="Uncaught exception: msg"
 module GroupByWithKey =
-  Stdlib.List.groupByWithKey([ 1s64, 2s64, 3s64, 4s64, 5s64 ], (fun x ->
-    Stdlib.Int64.mod(x, 2s64))) = [ (1s64, [ 1s64, 3s64, 5s64 ]), (0s64, [ 2s64, 4s64 ]) ]
-
   Stdlib.List.groupByWithKey([ 1s64, 2s64, 3s64, 4s64, 5s64 ], (fun x ->
     Stdlib.Int64.mod(x, 2s64))) = [ (1s64, [ 1s64, 3s64, 5s64 ]), (0s64, [ 2s64, 4s64 ]) ]
 
@@ -377,20 +171,4 @@ module GroupByWithKey =
 
   Stdlib.List.groupByWithKey([], (fun x -> x)) = []
 
-
-Stdlib.List.dropLast([ 1s64, 2s64, 3s64, 4s64, 5s64 ]) = [ 1s64, 2s64, 3s64, 4s64 ]
-Stdlib.List.dropLast([ 1s64 ]) = []
-Stdlib.List.dropLast([]) = []
-
-Stdlib.List.chunkBySize([ 1s64, 2s64, 3s64, 4s64, 5s64 ], 2s64) = Stdlib.Result.Result.Ok([ [ 1s64, 2s64 ], [ 3s64, 4s64 ], [ 5s64 ] ])
-Stdlib.List.chunkBySize([ 1s64, 2s64, 3s64, 4s64, 5s64, 6s64 ], 3s64) = Stdlib.Result.Result.Ok([ [ 1s64, 2s64, 3s64 ], [ 4s64, 5s64, 6s64 ] ])
-Stdlib.List.chunkBySize([ 1s64, 2s64, 3s64 ], 1s64) = Stdlib.Result.Result.Ok([ [ 1s64 ], [ 2s64 ], [ 3s64 ] ])
-Stdlib.List.chunkBySize([ 1s64, 2s64 ], 3s64) = Stdlib.Result.Result.Ok([ [ 1s64, 2s64 ] ])
-Stdlib.List.chunkBySize([], 4s64) = Stdlib.Result.Result.Ok([])
-Stdlib.List.chunkBySize([ 1s64, 2s64, 3s64, 4s64 ], 0s64) = Stdlib.Result.Result.Error(Stdlib.List.ChunkBySizeError.SizeMustBeGreaterThanZero)
-Stdlib.List.chunkBySize([ 1s64, 2s64, 3s64, 4s64 ], -1s64) = Stdlib.Result.Result.Error(Stdlib.List.ChunkBySizeError.SizeMustBeGreaterThanZero)
-
 Stdlib.List.splitLast<Int64>([]) = Stdlib.Option.Option.None
-Stdlib.List.splitLast([ 1s64 ]) = Stdlib.Option.Option.Some(([], 1s64))
-Stdlib.List.splitLast([ 1s64, 2s64 ]) = Stdlib.Option.Option.Some(([ 1s64 ], 2s64))
-Stdlib.List.splitLast([ 1s64, 2s64, 3s64 ]) = Stdlib.Option.Option.Some(([ 1s64, 2s64 ], 3s64))

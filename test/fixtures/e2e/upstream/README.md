@@ -1,7 +1,13 @@
 # Upstream Dark end-to-end test files
 
-The files in these directories are imported end-to-end tests for the Dark
-language and standard libraries. A typical test is a single line, such as:
+The runner reads the current interpreter tests from
+`upstream/packages/darklang/tests/` at the revision in `porting/sources.yaml`.
+This directory keeps local cases from older imports, including compiler
+diagnostics and checks of older APIs. Before copying a test here, check the
+pinned suite for the same input and expected result, including assertions
+grouped inside `Stdlib.Test.all`.
+
+A typical test is a single line, such as:
 
 `String.length("abcdef") = 6`
 
