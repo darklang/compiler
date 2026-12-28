@@ -20,18 +20,13 @@ order `Same String`, `Added String`, `Removed String`. `lines` splits both
 inputs on `"\n"`; consequently an empty input is one empty line and leading or
 trailing newlines produce empty line values.
 
-`buildTable` constructs the interpreter's longest-common-subsequence table.
-When the upper and left cells are equal it chooses the upper cell. `trace`
-walks from the final cell recursively and appends classifications while
-unwinding, so output remains in source order. On a trace tie it follows the
-upper cell as `Added`; because the walk is backwards, a one-line replacement
-is rendered as `Removed old` followed by `Added new`. `tableGet` and trace's
-line reads retain the interpreter's zero or empty-string defaults for invalid
-indices. Public table indices and cells remain `BigInt`; canonical `List.getAt`
-performs the checked internal conversion and returns `None` when it cannot fit
-the skew-list's machine-sized index.
+The pinned interpreter's implementation builds a longest-common-subsequence
+table with private `Int64` indexes and cell values. When the upper and left
+cells are equal it chooses the upper cell. The trace walks backward from the
+final cell and emits classifications in source order. On a trace tie it
+follows the upper cell as `Added`, so a one-line replacement is rendered as
+`Removed old` followed by `Added new`.
 
-The copied implementation is in `packages/darklang/stdlib/diff.dark`.
 Exact ordered probes for identical text, additions, removals, replacements,
 repeated-line ties, empty strings, boundary empty lines, and mixed edits are in
 `test/fixtures/e2e/interpreter/diff.e2e:4-13`.

@@ -128,10 +128,9 @@ let __readLine(): String = Stdlib.Cli.__Stdin.__stdinCollect(Stdlib.Cli.__Stdin.
 
 let __readAll(): String = Stdlib.Cli.__Stdin.__stdinCollect(Stdlib.Cli.__Stdin.__stdinStart(), __mapped_alloc(4096), 4096, 0, 0, 0)
 
-let __readExactly(length: BigInt): String =
-    let count = Builtin.__posixInt32(length) in
-    if count < 0 then Builtin.crash("Encountered an out-of-range integer value")
-    else Stdlib.Cli.__Stdin.__stdinCollect(Stdlib.Cli.__Stdin.__stdinStart(), __mapped_alloc(4096), 4096, 0, count, 2)
+let __readExactly(length: Int64): String =
+    if length < 0 || length > 2147483647 then Builtin.crash("Encountered an out-of-range integer value")
+    else Stdlib.Cli.__Stdin.__stdinCollect(Stdlib.Cli.__Stdin.__stdinStart(), __mapped_alloc(4096), 4096, 0, length, 2)
 
 let __stdinReady(state: RawPtr, milliseconds: Int64): Bool =
     if Stdlib.Cli.__Stdin.__stdinWord(state, 0) > 0 || Stdlib.Cli.__Stdin.__stdinWord(state, 16) > 0 || Stdlib.Cli.__Stdin.__stdinWord(state, 64) < Stdlib.Cli.__Stdin.__stdinWord(state, 72) then true

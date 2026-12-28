@@ -27,7 +27,7 @@ alternate screen, cursor cleanup, or terminal-width calculation.
 | `Stdlib.printLines(List<String>): Unit` | invokes `Stdlib.printLine` once per element, head to tail | one LF per element | empty list has no effect; `Unit` | Shared |
 | `Builtin.stdinReadLine(Unit): String` | reads fd 0; accepts LF, CRLF or CR and omits the terminator | none added | preserves unread bytes, returns a partial final line, and returns `""` at immediate EOF | Shared |
 | `Builtin.stdinReadAll(Unit): String` | shared stdin reader, UTF-8 decoding | preserves all newlines | reads to EOF, preserving buffered input | Shared |
-| `Builtin.stdinReadExactly(Int): String` | shared reader, UTF-16 unit count | preserves newlines | short result at EOF; invalid counts fail; split surrogates render as replacement | Shared |
+| `Builtin.stdinReadExactly(Int64): String` | shared reader, UTF-16 unit count | preserves newlines | short result at EOF; invalid counts fail; split surrogates render as replacement | Shared |
 | `Builtin.stdinReadKey(Unit): KeyRead` | native terminal events; direct syscalls | no input echo | redirected input yields Escape; terminal state is restored | Shared |
 | `Builtin.stdinReadInput(Int64): Blob` | raw terminal bytes, one read; direct syscalls | no input echo | redirected input yields Escape when unbounded, empty when bounded; terminal state is restored | Shared |
 | `Builtin.syscallPoll(List<(Int * Int64)>, Int64): Result<Blob, Int64>` | waits for one of the descriptors' poll events; the pollfd records, revents at byte 6 | none | revents all zero on timeout; an unbounded wait on a raw terminal ends with errno 4 on resize | Shared |
