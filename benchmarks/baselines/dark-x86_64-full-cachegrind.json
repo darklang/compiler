@@ -10,10 +10,10 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "4635e1340878d76e8625ddea643585651f10892e3c57fcb7c05ce159852ac545",
-  "generated_at": "2026-12-28T18:20:21+00:00",
+  "generated_at": "2026-12-28T21:25:47+00:00",
   "compiler": {
-    "commit": "efc13706ab5fd8a92697b76e435e6d875d88dd03",
-    "subject": "Merge pull request #252 from darklang/perf/collection-runtime-performance"
+    "commit": "241030a90ba0eaec1d55a5104444ec67051f3de0",
+    "subject": "Trim x64 dictionary retain and release helpers"
   },
   "benchmarks": [
     {
@@ -30,7 +30,7 @@
     },
     {
       "name": "edigits",
-      "instructions": 34280619
+      "instructions": 29926124
     },
     {
       "name": "factorial",
@@ -38,15 +38,15 @@
     },
     {
       "name": "fannkuch",
-      "instructions": 180313725
+      "instructions": 147925794
     },
     {
       "name": "fasta",
-      "instructions": 6777385
+      "instructions": 6769110
     },
     {
       "name": "fft",
-      "instructions": 2639085
+      "instructions": 2490034
     },
     {
       "name": "fib",
@@ -54,7 +54,7 @@
     },
     {
       "name": "huffman",
-      "instructions": 118078534
+      "instructions": 102056632
     },
     {
       "name": "leibniz",
@@ -66,7 +66,7 @@
     },
     {
       "name": "matmul",
-      "instructions": 46106039
+      "instructions": 44574644
     },
     {
       "name": "merkletrees",
@@ -74,7 +74,7 @@
     },
     {
       "name": "myers_diff",
-      "instructions": 3249648
+      "instructions": 3158373
     },
     {
       "name": "nbody",
@@ -86,7 +86,7 @@
     },
     {
       "name": "nsieve",
-      "instructions": 50393776
+      "instructions": 44935809
     },
     {
       "name": "pisum",
@@ -98,23 +98,23 @@
     },
     {
       "name": "quicksort",
-      "instructions": 68767700
+      "instructions": 59977581
     },
     {
       "name": "raytracer",
-      "instructions": 46090480
+      "instructions": 43498375
     },
     {
       "name": "regex_lite",
-      "instructions": 730212
+      "instructions": 649444
     },
     {
       "name": "spectral_norm",
-      "instructions": 202793556
+      "instructions": 175802972
     },
     {
       "name": "string_equality",
-      "instructions": 1487703
+      "instructions": 1487688
     },
     {
       "name": "sum_to_n",
@@ -126,11 +126,11 @@
     },
     {
       "name": "tinytemplate",
-      "instructions": 56041675
+      "instructions": 51684263
     },
     {
       "name": "warden",
-      "instructions": 570049
+      "instructions": 515031
     }
   ]
 }
