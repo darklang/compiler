@@ -7,7 +7,7 @@
    A library unit's generic function instantiates a stdlib generic only once it
    is itself specialized by the executable unit. In TestExpression mode the
    stdlib specialization was never requested ('Missing specialization for
-   Stdlib.List.flatten(<str>').
+   Stdlib.List.flatten<str>').
 *)
 [@@@warning "-4-42"]
 
@@ -148,7 +148,7 @@ let testLibraryGenericReachesStdlibSpecialization stdlib () =
              "type Located<'a> = { entity: 'a, modules: List<String> }";
              "";
              "let fullPathOf<'a> (item: Located<'a>): String =";
-             "  [[\"root\"], item.modules] |> Stdlib.List.flatten( |> \
+             "  [[\"root\"], item.modules] |> Stdlib.List.flatten |> \
               Stdlib.String.join(\".\")";
            ]);
       source "entry.dark" P.Executable
