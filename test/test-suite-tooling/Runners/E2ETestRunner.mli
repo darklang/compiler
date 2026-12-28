@@ -86,6 +86,12 @@ val buildSuiteContexts :
 val executeBinaryForTarget :
   Platform.target -> bytes -> (CompilerOptions.executionOutput, string) result
 
+val exportE2ETest :
+  CompilationContexts.stdlibResult ->
+  CompilationContexts.preambleContext ->
+  e2eTest ->
+  (bytes, string) result
+
 val canBatchTogether : preparedE2EBatchTest -> preparedE2EBatchTest -> bool
 
 val runE2ETestBatchWithPreambleContext :

@@ -58,13 +58,33 @@ let __macClockGettime(clock: Int64): Stdlib.Result.Result<Blob, Int64> =
     let _ = __mapped_free(buffer) in
     result
 
+let __darwinSleepRemaining(seconds: Int64, nanos: Int64, startSeconds: Int64, startNanos: Int64, remaining: RawPtr): Blob =
+    let clockResult = Stdlib.__Network.__monotonic(remaining) in
+    if clockResult != 0 then Builtin.__timespecBytes(seconds, nanos)
+    else
+        let nanosLeft = nanos + startNanos - __raw_get<Int64>(remaining, 8) in
+        let carry = if nanosLeft < 0 then -1 else if nanosLeft >= 1000000000 then 1 else 0 in
+        let secondsLeft = seconds - (__raw_get<Int64>(remaining, 0) - startSeconds) + carry in
+        if secondsLeft < 0 then Builtin.__timespecBytes(0, 0)
+        else Builtin.__timespecBytes(secondsLeft, nanosLeft - carry * 1000000000)
+
 let syscallNanosleep(seconds: Int64, nanos: Int64): (Int64 * Blob) =
     let request = __mapped_alloc(16) in
     let remaining = __mapped_alloc(16) in
     let _ = __raw_write_word(request, 0, seconds) in
     let _ = __raw_write_word(request, 8, nanos) in
+    // Darwin pselect accepts a timespec but does not write the time left.
+    let mac = Stdlib.Cli.__Posix.__mac() in
+    let startResult = if mac then Stdlib.__Network.__monotonic(remaining) else 0 in
+    let startSeconds = __raw_get<Int64>(remaining, 0) in
+    let startNanos = __raw_get<Int64>(remaining, 8) in
     let rc = Stdlib.Cli.__Posix.__nanosleep(request, remaining) in
-    let result = (rc, Stdlib.Cli.__Posix.__bufferBytes(remaining, 0, 16, [])) in
+    let leftover =
+        if mac then
+            if rc != -4 then Builtin.__timespecBytes(0, 0)
+            else if startResult != 0 then Builtin.__timespecBytes(seconds, nanos)
+            else Builtin.__darwinSleepRemaining(seconds, nanos, startSeconds, startNanos, remaining)
+        else Stdlib.Cli.__Posix.__bufferBytes(remaining, 0, 16, []) in
     let _ = __mapped_free(remaining) in
     let _ = __mapped_free(request) in
-    result
+    (rc, leftover)

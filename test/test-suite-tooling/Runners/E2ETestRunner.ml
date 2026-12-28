@@ -1267,17 +1267,21 @@ let runBinary target arguments environment stdin binary compileTime =
           output.CompilerOptions.runtimeTime )
   | Error error -> Ran (-1, "", "Execution failed: " ^ error, compileTime, 0L)
 
+let runCompilation arguments environment stdin
+    (report : CompilerOptions.compileReport) =
+  match report.CompilerOptions.result with
+  | Error error -> CompileFailed (1, error, report.CompilerOptions.compileTime)
+  | Ok binary ->
+      runBinary report.CompilerOptions.target arguments environment stdin binary
+        report.CompilerOptions.compileTime
+
 let compileAndRun ?writtenSources arguments environment stdin request =
   let report =
     match writtenSources with
     | None -> CompilerLibrary.compile request
     | Some sources -> CompilerLibrary.compileWritten request sources
   in
-  match report.CompilerOptions.result with
-  | Error error -> CompileFailed (1, error, report.CompilerOptions.compileTime)
-  | Ok binary ->
-      runBinary report.CompilerOptions.target arguments environment stdin binary
-        report.CompilerOptions.compileTime
+  runCompilation arguments environment stdin report
 
 let named test = Option.is_some test.test.upstreamTestName
 
@@ -1740,11 +1744,8 @@ let tryBuildReducedPreambleForTest allowInternal preamble testSource =
       Some (reducePreambleSource required preamble preambleProgram)
   | _ -> None
 
-let runE2ETestSourceWithPreambleContext stdlib preambleCtx session
+let compileE2ETestSourceWithPreambleContext stdlib preambleCtx session
     (test : e2eTest) program passTimingRecorder =
-  let source = test.source in
-  let allowInternal = isInternalTestFile test.sourceFile in
-  let options = buildCompilerOptions test in
   let request =
     {
       CC.context = CC.StdlibWithPreamble (stdlib, preambleCtx);
@@ -1754,21 +1755,32 @@ let runE2ETestSourceWithPreambleContext stdlib preambleCtx session
           {
             CC.name = test.sourceFile;
             purpose = NameSyntax.SourceUnitPurpose.Executable;
-            source;
+            source = test.source;
           };
-      allowInternal;
+      allowInternal = isInternalTestFile test.sourceFile;
       verbosity = 0;
-      options;
+      options = buildCompilerOptions test;
       packageValues = CC.emptyPackageValueCatalog;
       packageManager = packageManagerForFile test.sourceFile;
       passTimingRecorder;
       session;
     }
   in
+  CompilerLibrary.compileWritten request
+    [ programInModule test.modulePath program ]
+
+let exportE2ETest stdlib preambleCtx (test : e2eTest) =
+  let* program = sourceToExecute (isInternalTestFile test.sourceFile) test in
+  (compileE2ETestSourceWithPreambleContext stdlib preambleCtx None test program
+     None)
+    .CompilerOptions.result
+
+let runE2ETestSourceWithPreambleContext stdlib preambleCtx session
+    (test : e2eTest) program passTimingRecorder =
   let run =
-    compileAndRun
-      ~writtenSources:[ programInModule test.modulePath program ]
-      test.arguments test.environment test.stdin request
+    compileE2ETestSourceWithPreambleContext stdlib preambleCtx session test
+      program passTimingRecorder
+    |> runCompilation test.arguments test.environment test.stdin
   in
   let primary = evaluateExpectations test run in
   let fallback =
@@ -1784,6 +1796,7 @@ let runE2ETestSourceWithPreambleContext stdlib preambleCtx session
   in
   if not fallback then primary
   else
+    let allowInternal = isInternalTestFile test.sourceFile in
     let fallbackPreamble =
       Option.value ~default:test.preamble
         (tryBuildReducedPreambleForTest allowInternal test.preamble
@@ -1804,12 +1817,12 @@ let runE2ETestSourceWithPreambleContext stdlib preambleCtx session
               {
                 CC.name = test.sourceFile;
                 purpose = NameSyntax.SourceUnitPurpose.Executable;
-                source;
+                source = test.source;
               };
             ];
         allowInternal;
         verbosity = 0;
-        options;
+        options = buildCompilerOptions test;
         packageValues = CC.emptyPackageValueCatalog;
         packageManager = packageManagerForFile test.sourceFile;
         passTimingRecorder;

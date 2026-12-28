@@ -211,6 +211,17 @@ let emitDateTimeNow (ctx : codeGenContext) (dest : LIR.reg) =
   |> Result.map (fun destReg ->
       runtimeInstrs (ClockAndRandom.generateDateTimeNow ctx.target destReg))
 
+(* pselect with empty descriptor sets takes a relative timespec on Darwin. *)
+let darwinSleepArguments =
+  [
+    Symbolic.MOV_reg (Symbolic.X4, Symbolic.X0);
+    Symbolic.MOVZ (Symbolic.X0, 0, 0);
+    Symbolic.MOVZ (Symbolic.X1, 0, 0);
+    Symbolic.MOVZ (Symbolic.X2, 0, 0);
+    Symbolic.MOVZ (Symbolic.X3, 0, 0);
+    Symbolic.MOVZ (Symbolic.X5, 0, 0);
+  ]
+
 let emitSleep (ctx : codeGenContext) (effectId : int) (delayMs : LIR.fReg) =
   lirFRegToARM64FReg delayMs
   |> Result.map (fun delayReg ->
@@ -239,14 +250,22 @@ let emitSleep (ctx : codeGenContext) (effectId : int) (delayMs : LIR.fReg) =
               Symbolic.B_label releaseLabel;
             ]
       in
-      let interruptCheck =
+      let syscallArguments, syscallNumber, remaining =
         match ARM64.targetOS ctx.target with
-        | Platform.Linux -> []
+        | Platform.Linux ->
+            ( [ Symbolic.ADD_imm (Symbolic.X1, Symbolic.SP, 16) ],
+              Platform.linuxNanosleepNumber Platform.ARM64,
+              [
+                Symbolic.LDP (Symbolic.X10, Symbolic.X11, Symbolic.SP, 16);
+                Symbolic.STP (Symbolic.X10, Symbolic.X11, Symbolic.SP, 0);
+              ] )
         | Platform.MacOS ->
-            [
-              Symbolic.CMP_imm (Symbolic.X0, 4);
-              Symbolic.B_cond_label (Symbolic.NE, releaseLabel);
-            ]
+            ( darwinSleepArguments,
+              Platform.macOSPselectNumber,
+              [
+                Symbolic.CMP_imm (Symbolic.X0, 4);
+                Symbolic.B_cond_label (Symbolic.NE, releaseLabel);
+              ] )
       in
       [
         Symbolic.ADRP (Symbolic.X9, millionLabel);
@@ -267,19 +286,16 @@ let emitSleep (ctx : codeGenContext) (effectId : int) (delayMs : LIR.fReg) =
           Symbolic.STP (Symbolic.X12, Symbolic.X12, Symbolic.SP, 16);
           Symbolic.Label retryLabel;
           Symbolic.MOV_reg (Symbolic.X0, Symbolic.SP);
-          Symbolic.ADD_imm (Symbolic.X1, Symbolic.SP, 16);
-          Symbolic.MOVZ
-            ( syscalls.ARM64.syscallRegister,
-              syscalls.ARM64.numbers.Platform.nanosleep,
-              0 );
+        ]
+      @ syscallArguments
+      @ [
+          Symbolic.MOVZ (syscalls.ARM64.syscallRegister, syscallNumber, 0);
           Symbolic.SVC syscalls.ARM64.svcImmediate;
         ]
       @ resultCheck
       @ [ Symbolic.Label interruptedLabel ]
-      @ interruptCheck
+      @ remaining
       @ [
-          Symbolic.LDP (Symbolic.X10, Symbolic.X11, Symbolic.SP, 16);
-          Symbolic.STP (Symbolic.X10, Symbolic.X11, Symbolic.SP, 0);
           Symbolic.B_label retryLabel;
           Symbolic.Label releaseLabel;
           Symbolic.ADD_imm (Symbolic.SP, Symbolic.SP, 32);
@@ -303,9 +319,9 @@ let emitCliNative (ctx : codeGenContext) (dest : LIR.reg)
       | LIR.PosixUname | LIR.PosixSysctl | LIR.PosixSchedGetaffinity
       | LIR.PosixFcntlGetPath | LIR.PosixClockGettime | LIR.PosixGettimeofday
       | LIR.PosixNanosleep | LIR.PosixMachTimebaseInfo | LIR.PosixInotifyInit1
-      | LIR.PosixInotifyAddWatch | LIR.PosixKqueue | LIR.PosixKeventVnode | LIR.PosixWait4 | LIR.PosixClone
-      | LIR.PosixPipe2 | LIR.PosixPrctl | LIR.PosixGetppid | LIR.ChildLaunch
-        -> (
+      | LIR.PosixInotifyAddWatch | LIR.PosixKqueue | LIR.PosixKeventVnode
+      | LIR.PosixWait4 | LIR.PosixClone | LIR.PosixPipe2 | LIR.PosixPrctl
+      | LIR.PosixGetppid | LIR.ChildLaunch -> (
           let number, arity =
             match operation with
             | LIR.ChildLaunch -> (Some 0, 4)
@@ -432,7 +448,7 @@ let emitCliNative (ctx : codeGenContext) (dest : LIR.reg)
             | LIR.PosixFtruncate ->
                 ( (match ARM64.targetOS ctx.target with
                   | Platform.Linux -> Some 46
-                  | Platform.MacOS -> Some 153),
+                  | Platform.MacOS -> Some 201),
                   2 )
             | LIR.PosixFsync ->
                 ( (match ARM64.targetOS ctx.target with
@@ -442,22 +458,22 @@ let emitCliNative (ctx : codeGenContext) (dest : LIR.reg)
             | LIR.PosixFchmod ->
                 ( (match ARM64.targetOS ctx.target with
                   | Platform.Linux -> Some 52
-                  | Platform.MacOS -> Some 94),
+                  | Platform.MacOS -> Some 124),
                   2 )
             | LIR.PosixFstat ->
-                ( (match ARM64.targetOS ctx.target with
-                  | Platform.Linux -> Some 80
-                  | Platform.MacOS -> Some 189),
+                ( Some
+                    (ARM64.targetSyscalls ctx.target).ARM64.numbers
+                      .Platform.fstat,
                   2 )
             | LIR.PosixPread ->
                 ( (match ARM64.targetOS ctx.target with
                   | Platform.Linux -> Some 67
-                  | Platform.MacOS -> Some 197),
+                  | Platform.MacOS -> Some 153),
                   4 )
             | LIR.PosixPwrite ->
                 ( (match ARM64.targetOS ctx.target with
                   | Platform.Linux -> Some 68
-                  | Platform.MacOS -> Some 198),
+                  | Platform.MacOS -> Some 154),
                   4 )
             | LIR.PosixFclonefileat ->
                 ( (match ARM64.targetOS ctx.target with
@@ -465,9 +481,9 @@ let emitCliNative (ctx : codeGenContext) (dest : LIR.reg)
                   | Platform.MacOS -> Some 517),
                   4 )
             | LIR.PosixGetentropy ->
-                ( (match ARM64.targetOS ctx.target with
-                  | Platform.Linux -> Some 278
-                  | Platform.MacOS -> Some 500),
+                ( Some
+                    (ARM64.targetSyscalls ctx.target).ARM64.numbers
+                      .Platform.getrandom,
                   3 )
             | LIR.PosixUname ->
                 ( (match ARM64.targetOS ctx.target with
@@ -501,8 +517,9 @@ let emitCliNative (ctx : codeGenContext) (dest : LIR.reg)
                   3 )
             | LIR.PosixNanosleep ->
                 ( (match ARM64.targetOS ctx.target with
-                  | Platform.Linux -> Some 101
-                  | Platform.MacOS -> Some 240),
+                  | Platform.Linux ->
+                      Some (Platform.linuxNanosleepNumber Platform.ARM64)
+                  | Platform.MacOS -> Some Platform.macOSPselectNumber),
                   2 )
             | LIR.PosixMachTimebaseInfo ->
                 ( (match ARM64.targetOS ctx.target with
@@ -611,13 +628,19 @@ let emitCliNative (ctx : codeGenContext) (dest : LIR.reg)
                       |> List.filteri (fun i _ -> i < arity)
                     in
                     let syscall = ARM64.targetSyscalls ctx.target in
+                    let syscallArguments =
+                      match (operation, ARM64.targetOS ctx.target) with
+                      | LIR.PosixNanosleep, Platform.MacOS ->
+                          darwinSleepArguments
+                      | _ -> []
+                    in
                     let doneLabel =
                       Printf.sprintf "__posix_%s_%s_done" ctx.functionName
                         ctx.instructionSite
                     in
                     let normalize =
                       match (operation, ARM64.targetOS ctx.target) with
-                      | LIR.ChildLaunch, _ -> []
+                      | (LIR.ChildLaunch | LIR.PosixMachTimebaseInfo), _ -> []
                       | _, Platform.Linux -> []
                       | _, Platform.MacOS ->
                           [
@@ -642,12 +665,10 @@ let emitCliNative (ctx : codeGenContext) (dest : LIR.reg)
                     @ (if operation = LIR.ChildLaunch then
                          [ Symbolic.BL "__dark_child_launch" ]
                        else
-                         beforeRead
-                         @ [
-                             Symbolic.MOVZ
-                               (syscall.ARM64.syscallRegister, number, 0);
-                             Symbolic.SVC syscall.ARM64.svcImmediate;
-                           ]
+                         beforeRead @ syscallArguments
+                         @ loadImmediate syscall.ARM64.syscallRegister
+                             (Int64.of_int number)
+                         @ [ Symbolic.SVC syscall.ARM64.svcImmediate ]
                          @ afterRead)
                     @ normalize
                     @ [ Symbolic.MOV_reg (destReg, Symbolic.X0) ]))
@@ -660,13 +681,7 @@ let emitCliNative (ctx : codeGenContext) (dest : LIR.reg)
                   0 );
             ]
       | LIR.HostArchitecture ->
-          Ok
-            [
-              Symbolic.MOVZ
-                ( destReg,
-                  (if ARM64.targetOS ctx.target = Platform.MacOS then 3 else 2),
-                  0 );
-            ]
+          Ok [ Symbolic.MOVZ (destReg, 2, 0) ]
       | LIR.StartupStack ->
           let loop =
             Printf.sprintf "__startup_stack_%s_%s" ctx.functionName
@@ -729,44 +744,43 @@ let emitCliNative (ctx : codeGenContext) (dest : LIR.reg)
       | LIR.SecureRandomFill -> (
           match args with
           | [ buffer; length ] ->
-              loadCliOperand Symbolic.X0 buffer
-              |> bind (fun bufferLoads ->
-                  loadCliOperand Symbolic.X1 length
-                  |> Result.map (fun lengthLoads ->
-                      let syscalls = ARM64.targetSyscalls ctx.target in
-                      let result =
-                        match ARM64.targetOS ctx.target with
-                        | Platform.Linux -> []
-                        | Platform.MacOS ->
-                            let success =
-                              Printf.sprintf "__entropy_%s_%s_success"
-                                ctx.functionName ctx.instructionSite
-                            in
-                            let done_ =
-                              Printf.sprintf "__entropy_%s_%s_done"
-                                ctx.functionName ctx.instructionSite
-                            in
-                            [
-                              Symbolic.B_cond_label (Symbolic.LO, success);
-                              Symbolic.NEG (Symbolic.X0, Symbolic.X0);
-                              Symbolic.B_label done_;
-                              Symbolic.Label success;
-                              Symbolic.MOV_reg (Symbolic.X0, Symbolic.X4);
-                              Symbolic.Label done_;
-                            ]
-                      in
-                      bufferLoads @ lengthLoads
-                      @ [
-                          Symbolic.MOV_reg (Symbolic.X4, Symbolic.X1);
-                          Symbolic.MOVZ (Symbolic.X2, 0, 0);
-                          Symbolic.MOVZ
-                            ( syscalls.ARM64.syscallRegister,
-                              syscalls.ARM64.numbers.Platform.getrandom,
-                              0 );
-                          Symbolic.SVC syscalls.ARM64.svcImmediate;
+              loadSyscallArguments [ buffer; length ]
+                [ Symbolic.X0; Symbolic.X1 ]
+              |> Result.map (fun loads ->
+                  let syscalls = ARM64.targetSyscalls ctx.target in
+                  let result =
+                    match ARM64.targetOS ctx.target with
+                    | Platform.Linux -> []
+                    | Platform.MacOS ->
+                        let success =
+                          Printf.sprintf "__entropy_%s_%s_success"
+                            ctx.functionName ctx.instructionSite
+                        in
+                        let done_ =
+                          Printf.sprintf "__entropy_%s_%s_done" ctx.functionName
+                            ctx.instructionSite
+                        in
+                        [
+                          Symbolic.B_cond_label (Symbolic.LO, success);
+                          Symbolic.NEG (Symbolic.X0, Symbolic.X0);
+                          Symbolic.B_label done_;
+                          Symbolic.Label success;
+                          Symbolic.MOV_reg (Symbolic.X0, Symbolic.X4);
+                          Symbolic.Label done_;
                         ]
-                      @ result
-                      @ [ Symbolic.MOV_reg (destReg, Symbolic.X0) ]))
+                  in
+                  loads
+                  @ [
+                      Symbolic.MOV_reg (Symbolic.X4, Symbolic.X1);
+                      Symbolic.MOVZ (Symbolic.X2, 0, 0);
+                      Symbolic.MOVZ
+                        ( syscalls.ARM64.syscallRegister,
+                          syscalls.ARM64.numbers.Platform.getrandom,
+                          0 );
+                      Symbolic.SVC syscalls.ARM64.svcImmediate;
+                    ]
+                  @ result
+                  @ [ Symbolic.MOV_reg (destReg, Symbolic.X0) ])
           | _ -> Error "SecureRandomFill expects buffer and length")
       | LIR.SocketTcp4 | LIR.SocketTcp6 | LIR.SocketUdp4 | LIR.SocketUdp6 ->
           let syscalls = ARM64.targetSyscalls ctx.target in
@@ -1170,15 +1184,19 @@ let emitCliNative (ctx : codeGenContext) (dest : LIR.reg)
                   @ loadImmediate Symbolic.X11 1000L
                   @ [ Symbolic.MUL (Symbolic.X9, Symbolic.X9, Symbolic.X11) ]
                   @ loadImmediate Symbolic.X11 999999L
-                  @ [ Symbolic.ADD_reg (Symbolic.X10, Symbolic.X10, Symbolic.X11) ]
+                  @ [
+                      Symbolic.ADD_reg (Symbolic.X10, Symbolic.X10, Symbolic.X11);
+                    ]
                   @ loadImmediate Symbolic.X11 1000000L
                   @ [
                       Symbolic.UDIV (Symbolic.X10, Symbolic.X10, Symbolic.X11);
                       Symbolic.ADD_reg (Symbolic.X2, Symbolic.X9, Symbolic.X10);
                     ]
               in
-              emit operands [ Symbolic.X0; Symbolic.X1; Symbolic.X2 ]
-                (timeoutSetup @ loadImmediate Symbolic.X3 0L
+              emit operands
+                [ Symbolic.X0; Symbolic.X1; Symbolic.X2 ]
+                (timeoutSetup
+                @ loadImmediate Symbolic.X3 0L
                 @ loadImmediate Symbolic.X4 8L)
                 syscall.ARM64.numbers.Platform.poll
           | LIR.SignalBlock, [ mask; previous ] ->
@@ -1364,8 +1382,7 @@ let emitCliNative (ctx : codeGenContext) (dest : LIR.reg)
           | _ ->
               Error
                 "StdinState expects a fixed state, input-buffer or terminal \
-                 offset"
-          )
+                 offset")
       | LIR.GetEnvironmentPacked -> Ok (emitEnvironmentPacked ctx destReg)
       | LIR.Kill -> (
           match args with

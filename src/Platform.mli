@@ -23,7 +23,6 @@ type syscallNumbers = {
   chmod : int;
   getrandom : int;
   gettimeofday : int;
-  nanosleep : int;
   socket : int;
   connect : int;
   setSockOpt : int;
@@ -64,6 +63,8 @@ val macOSARM64SyscallNumbers : syscallNumbers
 val linuxARM64SyscallNumbers : syscallNumbers
 val linuxX86_64SyscallNumbers : syscallNumbers
 val syscallNumbersFor : target -> syscallNumbers
+val linuxNanosleepNumber : arch -> int
+val macOSPselectNumber : int
 val macOSMachTimebaseInfoTrap : int64
 val socketConstantsFor : os -> socketConstants
 val requiresCodeSigning : os -> bool

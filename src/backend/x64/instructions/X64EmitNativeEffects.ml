@@ -20,6 +20,17 @@ let darwinPollTimeout =
     X.LEA_index (X.RDX, X.RCX, X.RAX, 1, 0l);
   ]
 
+(* pselect with empty descriptor sets takes a relative timespec on Darwin. *)
+let darwinSleepArguments =
+  [
+    X.MOV_reg (X.R8, X.RDI);
+    X.XOR_reg (X.RDI, X.RDI);
+    X.XOR_reg (X.RSI, X.RSI);
+    X.XOR_reg (X.RDX, X.RDX);
+    X.XOR_reg (X.R10, X.R10);
+    X.XOR_reg (X.R9, X.R9);
+  ]
+
 let darwinMonotonicTime dest =
   let timebaseError = freshLabel "timebase_error" in
   let doneLabel = freshLabel "monotonic_done" in
@@ -167,14 +178,10 @@ let emitSleep os (ctx : X64CodeGenTypes.funcCtx) (effectId : int)
             X.LEA (X.RSI, X.RSP, 16l);
           ]
         @ (match os with
-          | Platform.Linux -> genSyscall os syscalls.Platform.nanosleep
+          | Platform.Linux ->
+              genSyscall os (Platform.linuxNanosleepNumber Platform.X86_64)
           | Platform.MacOS ->
-              [
-                X.MOV_reg (X.RDX, X.RDI);
-                X.XOR_reg (X.RDI, X.RDI);
-                X.XOR_reg (X.RSI, X.RSI);
-              ]
-              @ darwinPollTimeout @ genSyscall os 230)
+              darwinSleepArguments @ genSyscall os Platform.macOSPselectNumber)
         @ [
             X.CMP_imm (X.RAX, -4l);
             X.Jcc (X.EQ, interruptedLabel);
@@ -263,19 +270,10 @@ let emitCliNative os (ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg)
       in
       match operation with
       | LIR.PosixNanosleep when os = Platform.MacOS ->
-          loadSocketArgs args [ X.R8; X.R9 ]
+          loadSocketArgs args [ X.RDI; X.RSI ]
           |> Result.map (fun loads ->
-              loads
-              @ [
-                  X.MOV_load (X.RAX, X.R8, 0l);
-                  X.MOV_store (X.R9, 0l, X.RAX);
-                  X.MOV_load (X.RAX, X.R8, 8l);
-                  X.MOV_store (X.R9, 8l, X.RAX);
-                  X.MOV_reg (X.RDX, X.R8);
-                  X.XOR_reg (X.RDI, X.RDI);
-                  X.XOR_reg (X.RSI, X.RSI);
-                ]
-              @ darwinPollTimeout @ genSyscall os 230
+              loads @ darwinSleepArguments
+              @ genSyscall os Platform.macOSPselectNumber
               @ if destReg = X.RAX then [] else [ X.MOV_reg (destReg, X.RAX) ])
       | LIR.PosixOpenAt | LIR.PosixRead | LIR.PosixWrite | LIR.PosixClose
       | LIR.PosixSeek | LIR.PosixStatAt | LIR.PosixGetCwd | LIR.PosixChdir
@@ -319,8 +317,11 @@ let emitCliNative os (ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg)
             | LIR.PosixCopyFileRange -> (Some 326, None, 6)
             | LIR.PosixFtruncate -> (Some 77, Some 201, 2)
             | LIR.PosixFsync -> (Some 74, Some 95, 1)
-            | LIR.PosixFchmod -> (Some 91, Some 94, 2)
-            | LIR.PosixFstat -> (Some 5, Some 339, 2)
+            | LIR.PosixFchmod -> (Some 91, Some 124, 2)
+            | LIR.PosixFstat ->
+                ( Some Platform.linuxX86_64SyscallNumbers.Platform.fstat,
+                  Some Platform.macOSARM64SyscallNumbers.Platform.fstat,
+                  2 )
             | LIR.PosixPread -> (Some 17, Some 153, 4)
             | LIR.PosixPwrite -> (Some 18, Some 154, 4)
             | LIR.PosixFclonefileat -> (None, Some 517, 4)
@@ -331,7 +332,8 @@ let emitCliNative os (ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg)
             | LIR.PosixFcntlGetPath -> (None, Some 92, 3)
             | LIR.PosixClockGettime -> (Some 228, None, 2)
             | LIR.PosixGettimeofday -> (Some 96, Some 116, 3)
-            | LIR.PosixNanosleep -> (Some 35, None, 2)
+            | LIR.PosixNanosleep ->
+                (Some (Platform.linuxNanosleepNumber Platform.X86_64), None, 2)
             | LIR.PosixMachTimebaseInfo -> (None, Some (-89), 1)
             | LIR.PosixInotifyInit1 -> (Some 294, None, 1)
             | LIR.PosixInotifyAddWatch -> (Some 254, None, 3)
@@ -419,11 +421,22 @@ let emitCliNative os (ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg)
           | [ buffer; length ] ->
               loadSocketArgs [ buffer; length ] [ X.RDI; X.RSI ]
               |> Result.map (fun loads ->
-                  loads @ loadImm64 X.RDX 0L
-                  @ genSyscall os
-                      (match os with
-                      | Platform.Linux -> syscalls.Platform.getrandom
-                      | Platform.MacOS -> 500)
+                  let fill =
+                    match os with
+                    | Platform.Linux ->
+                        loadImm64 X.RDX 0L
+                        @ genSyscall os syscalls.Platform.getrandom
+                    | Platform.MacOS ->
+                        (* getentropy returns zero on success, while the
+                           caller expects the number of bytes filled. *)
+                        [ X.MOV_reg (X.RDX, X.RSI) ]
+                        @ genSyscall os syscalls.Platform.getrandom
+                        @ [
+                            X.TEST_reg (X.RAX, X.RAX);
+                            X.CMOVcc (X.EQ, X.RAX, X.RDX);
+                          ]
+                  in
+                  loads @ fill
                   @
                   if destReg = X.RAX then [] else [ X.MOV_reg (destReg, X.RAX) ])
           | _ -> Error "SecureRandomFill expects buffer and length")

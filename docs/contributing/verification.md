@@ -47,17 +47,18 @@ programs for leaks. It also runs `dune runtest` for native regression and
 tooling checks, including the differential testing workflow. Full-suite timing
 remains diagnostic because other work on the host can affect elapsed time.
 
-CircleCI runs the full host suite on native ARM64 and the x86-64 division
-smoke tests under pinned QEMU. It also runs the native x86-64 suite when the
+CircleCI runs the full host suite on native ARM64 and the x86-64 division and
+syscall smoke tests under pinned QEMU. It also runs the native x86-64 suite when the
 diff touches `src/backend/x64/`, `Dockerfile`, or `dependencies.lock`. For a task
 branch, the diff starts at its merge base with `main`. For a push to `main`, it
 starts at the previous branch revision or the first parent when the push base is
 unavailable. Static release builds cover both targets on `main` and on branches
 that change `tools/static/` or `dependencies.lock`.
 
-The Linux ARM64 job cross-compiles Mach-O executables with `--target macos-arm64`
-and `--target macos-x86_64`. The `smoke-macos` job signs both on an Apple Silicon
-runner and checks their exit status and stdout. Rosetta runs the x86-64 executable.
+The Linux ARM64 job exports the syscall E2E case for `macos-arm64` and
+`macos-x86_64`. The `smoke-macos` job signs both executables on an Apple Silicon
+runner and checks the exit status, stdout and stderr declared in the fixture.
+Rosetta runs the x86-64 executable.
 
 The benchmark command compares the retained measurements with the snapshot
 stored by the task branch's upstream merge-base and reports the aggregate
