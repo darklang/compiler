@@ -221,8 +221,8 @@ val typeName : AST.typeId -> symbols -> string option
 val typeNames : symbols -> string TypeIdMap.t
 val tryFindTypeId : string -> symbols -> AST.typeId option
 val typeCatalog : symbols -> typeCatalog
-val constructorInfo : AST.constructorId -> symbols -> (string * string) option
 val constructorTag : AST.constructorId -> symbols -> int option
+val declaredConstructorTag : string -> string -> symbols -> int
 
 val tryFindConstructorId :
   string -> string -> symbols -> AST.constructorId option

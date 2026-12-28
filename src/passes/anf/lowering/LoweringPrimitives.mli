@@ -90,7 +90,6 @@ val constructorReferenceMatches :
   string ->
   CheckedAST.constructorReference ->
   CheckedAST.semanticMetadata ->
-  variantLookup ->
   bool
 
 val int128ToCanonicalString : Z.t -> string

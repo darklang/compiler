@@ -156,3 +156,38 @@ let () =
     ("let flag (x: Bool) : Bool = x\n"
    ^ "val answer = isEmpty (choose (flag true) [])\n"
    ^ "answer && isEmpty (choose (flag false) [])")
+
+(* A second enum with a case of the same spelling changes the runtime layout
+   of this program. Checked references must still identify the same case. *)
+let () =
+  let get = function Ok x -> x | Error message -> failwith message in
+  let check extra =
+    let source = "type Rule = Allow | Deny\n" ^ extra ^ "Rule.Allow" in
+    let ast = get (WrittenParsing.parse Validation.Script source) in
+    let _, program =
+      get (WrittenChecking.checkSourceUnits false true [ ast ])
+    in
+    C.programSymbols program
+  in
+  let case owner symbols =
+    match C.tryFindConstructorId owner "Allow" symbols with
+    | None -> failwith ("Missing case " ^ owner ^ ".Allow")
+    | Some id -> id
+  in
+  let left = check "" and right = check "type Other = Allow | Reject\n" in
+  let a = case "Rule" left and b = case "Rule" right in
+  require (a <> case "Other" right) "Two owners share a constructor ID";
+  let tag id symbols =
+    match C.constructorTag id symbols with
+    | Some tag -> tag
+    | None -> failwith "Missing constructor layout"
+  in
+  require
+    (tag a left <> tag b right)
+    "The example did not exercise different layouts";
+  require (a = b) "The runtime tag changed the checked constructor ID";
+  let intoRight, _ = C.composeTopLevels left right [] in
+  let intoLeft, _ = C.composeTopLevels right left [] in
+  require
+    (tag a intoRight = tag b right && tag b intoLeft = tag a left)
+    "An imported checked case did not use the destination layout"

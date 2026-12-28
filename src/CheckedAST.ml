@@ -223,8 +223,7 @@ type globalCatalog = {
   typeNames : string TypeIdMap.t;
   typeIds : AST.typeId StringOrder.Map.t;
   baseTypes : typeCatalog;
-  constructorNames : (string * string) ConstructorIdMap.t;
-  constructorIds : AST.constructorId NamePairMap.t;
+  constructorTags : int ConstructorIdMap.t;
   constructorLookups :
     (string * string list * int * AST.semanticType list) StringOrder.Map.t list;
   fieldNames : (string * string) FieldIdMap.t;
@@ -433,8 +432,7 @@ let emptySymbolsWithCatalogs (baseTypes : typeCatalog)
     typeNames = TypeIdMap.empty;
     typeIds = StringOrder.Map.empty;
     baseTypes;
-    constructorNames = ConstructorIdMap.empty;
-    constructorIds = NamePairMap.empty;
+    constructorTags = ConstructorIdMap.empty;
     constructorLookups = [];
     fieldNames = FieldIdMap.empty;
     fieldIds = NamePairMap.empty;
@@ -557,24 +555,15 @@ let internType name (symbols : symbols) =
         } )
 
 let internConstructor typeName name tag (symbols : symbols) =
-  let _, symbols = internType typeName symbols in
-  match NamePairMap.find_opt (typeName, name) symbols.constructorIds with
-  | Some id -> (id, symbols)
-  | None ->
-      let owner =
-        match StringOrder.Map.find_opt typeName symbols.typeIds with
-        | Some id -> id
-        | None -> Crash.crash ("Constructor owner '" ^ typeName ^ "' is absent")
-      in
-      let id = AST.constructorId owner name tag in
-      ( id,
-        {
-          symbols with
-          constructorIds =
-            NamePairMap.add (typeName, name) id symbols.constructorIds;
-          constructorNames =
-            ConstructorIdMap.add id (typeName, name) symbols.constructorNames;
-        } )
+  let owner, symbols = internType typeName symbols in
+  let id = AST.constructorId owner name in
+  if ConstructorIdMap.mem id symbols.constructorTags then (id, symbols)
+  else
+    ( id,
+      {
+        symbols with
+        constructorTags = ConstructorIdMap.add id tag symbols.constructorTags;
+      } )
 
 let internField typeName name index (symbols : symbols) =
   let _, symbols = internType typeName symbols in
@@ -631,26 +620,34 @@ let typeCatalog (symbols : symbols) : typeCatalog =
         symbols.baseTypes.ids;
   }
 
-let constructorInfo id (symbols : symbols) =
-  ConstructorIdMap.find_opt id symbols.constructorNames
-
-let constructorTag id (_symbols : symbols) = Some (AST.constructorRuntimeTag id)
-
-let tryFindConstructorId typeName name (symbols : symbols) =
-  match NamePairMap.find_opt (typeName, name) symbols.constructorIds with
-  | Some id -> Some id
+(* A case has one semantic identity across programs. Its runtime tag belongs
+   to the checked program whose variant layout will be used for lowering. *)
+let constructorTag id (symbols : symbols) =
+  match ConstructorIdMap.find_opt id symbols.constructorTags with
+  | Some _ as tag -> tag
   | None ->
+      let key = AST.qualifiedConstructorName id in
       List.find_map
         (fun lookup ->
-          Option.bind
-            (StringOrder.Map.find_opt (typeName ^ "." ^ name) lookup)
-            (fun (owner, _, tag, _) ->
-              if owner = typeName then
-                Option.map
-                  (fun ownerId -> AST.constructorId ownerId name tag)
-                  (tryFindTypeId owner symbols)
-              else None))
+          match StringOrder.Map.find_opt key lookup with
+          | Some (owner, _, tag, _)
+            when AST.typeId owner = AST.constructorIdOwner id ->
+              Some tag
+          | None | Some _ -> None)
         symbols.constructorLookups
+
+let declaredConstructorTag owner name symbols =
+  let id = AST.constructorId (AST.typeId owner) name in
+  match constructorTag id symbols with
+  | Some tag -> tag
+  | None ->
+      Crash.crash
+        ("Missing runtime tag for '" ^ AST.qualifiedConstructorName id ^ "'")
+
+let tryFindConstructorId typeName name (symbols : symbols) =
+  Option.bind (tryFindTypeId typeName symbols) (fun owner ->
+      let id = AST.constructorId owner name in
+      Option.map (fun _ -> id) (constructorTag id symbols))
 
 let fieldInfo id (symbols : symbols) = FieldIdMap.find_opt id symbols.fieldNames
 let fieldIndex id (_symbols : symbols) = Some (AST.fieldRuntimeIndex id)
@@ -764,22 +761,16 @@ let composeTopLevels (sourceCatalog : symbols) (targetCatalog : symbols)
         StringOrder.Map.fold mergeTypeId sourceCatalog.typeIds
           targetCatalog.typeIds;
       baseTypes = targetCatalog.baseTypes;
-      constructorNames =
+      (* Checked cases imported from another unit use the target layout
+         whenever the target has already declared the same case. *)
+      constructorTags =
         ConstructorIdMap.fold
-          (fun key value combined ->
-            match ConstructorIdMap.find_opt key combined with
-            | Some existing when existing = value -> combined
-            | None | Some _ -> ConstructorIdMap.add key value combined)
-          sourceCatalog.constructorNames targetCatalog.constructorNames;
-      constructorIds =
-        NamePairMap.fold
-          (fun key value combined ->
-            match NamePairMap.find_opt key combined with
-            | Some existing when existing = value -> combined
-            | None | Some _ -> NamePairMap.add key value combined)
-          sourceCatalog.constructorIds targetCatalog.constructorIds;
+          (fun id tag tags ->
+            if Option.is_some (constructorTag id targetCatalog) then tags
+            else ConstructorIdMap.add id tag tags)
+          sourceCatalog.constructorTags targetCatalog.constructorTags;
       constructorLookups =
-        sourceCatalog.constructorLookups @ targetCatalog.constructorLookups;
+        targetCatalog.constructorLookups @ sourceCatalog.constructorLookups;
       fieldNames =
         FieldIdMap.fold
           (fun key value combined ->
@@ -805,8 +796,7 @@ let includeTypeMetadata (source : symbols) (target : symbols) =
       target with
       typeNames = source.typeNames;
       typeIds = source.typeIds;
-      constructorNames = source.constructorNames;
-      constructorIds = source.constructorIds;
+      constructorTags = source.constructorTags;
       fieldNames = source.fieldNames;
       fieldIds = source.fieldIds;
       constructorLookups = source.constructorLookups;
@@ -890,20 +880,16 @@ let composeDeclaredTopLevels (sourceCatalog : symbols) (targetCatalog : symbols)
             | AST.SumTypeDef (_, _, variants) ->
                 List.fold_left
                   (fun (symbols : symbols) (variant : AST.variant) ->
+                    let case = AST.constructorId id variant.AST.name in
                     match
-                      NamePairMap.find_opt (name, variant.AST.name)
-                        sourceCatalog.constructorIds
+                      ConstructorIdMap.find_opt case sourceCatalog.constructorTags
                     with
                     | None -> symbols
-                    | Some constructorId ->
+                    | Some tag ->
                         {
                           symbols with
-                          constructorNames =
-                            ConstructorIdMap.add constructorId
-                              (name, variant.AST.name) symbols.constructorNames;
-                          constructorIds =
-                            NamePairMap.add (name, variant.AST.name)
-                              constructorId symbols.constructorIds;
+                          constructorTags =
+                            ConstructorIdMap.add case tag symbols.constructorTags;
                         })
                   symbols variants
             | AST.TypeAlias _ -> symbols)

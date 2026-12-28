@@ -334,10 +334,10 @@ val owningFunctionId : functionId -> functionId
 val compareFunctionId : functionId -> functionId -> int
 val functionIdString : functionId -> string
 val typeId : string -> typeId
-val constructorId : typeId -> string -> int -> constructorId
+val constructorId : typeId -> string -> constructorId
 val constructorIdOwner : constructorId -> typeId
 val constructorIdValue : constructorId -> string
-val constructorRuntimeTag : constructorId -> int
+val qualifiedConstructorName : constructorId -> string
 val fieldId : typeId -> int -> fieldId
 val fieldIdOwner : fieldId -> typeId
 val fieldRuntimeIndex : fieldId -> int

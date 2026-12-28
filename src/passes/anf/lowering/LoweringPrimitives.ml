@@ -238,8 +238,8 @@ let tryFindVariantByTag owner tag sums =
         (List.find_opt (fun (_, case) -> case.tag = tag) (M.bindings cases)))
 
 (*
-   Checked constructors already identify their owner, case, and runtime tag.
-   Use that identity directly instead of scanning every registered variant.
+   Resolve the checked owner and case in the layout for this program.
+   An imported unit can assign a different tag to the same declaration.
 *)
 let tryFindVariantByConstructorId expected owner constructor variants =
   if AST.compareTypeId (AST.constructorIdOwner constructor) expected <> 0 then
@@ -252,9 +252,7 @@ let tryFindVariantByConstructorId expected owner constructor variants =
       | None -> M.find_opt name variants
     in
     match found with
-    | Some (declared, _, tag, _)
-      when declared = owner && tag = AST.constructorRuntimeTag constructor ->
-        found
+    | Some (declared, _, _, _) when declared = owner -> found
     | _ -> None
 
 let tryFindVariantForTypeById constructor source names variants =
@@ -266,17 +264,9 @@ let tryFindVariantForTypeById constructor source names variants =
   | _ -> None
 
 let constructorReferenceMatches owner name (reference : C.constructorReference)
-    names variants =
-  match M.find_opt name variants with
-  | Some (declared, _, tag, _) ->
-      declared = owner
-      && AST.compareTypeId
-           (AST.constructorIdOwner reference.C.constructorId)
-           reference.C.typeId
-         = 0
-      && tryFindSumTypeNameById reference.C.typeId names = Some owner
-      && AST.constructorRuntimeTag reference.C.constructorId = tag
-  | None -> false
+    names =
+  tryFindSumTypeNameById reference.C.typeId names = Some owner
+  && reference.C.constructorId = AST.constructorId reference.C.typeId name
 
 let int128ToCanonicalString = Z.to_string
 let uint128ToCanonicalString = Z.to_string

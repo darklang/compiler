@@ -296,7 +296,7 @@ type bindingId =
 (* The biased int64 keeps unsigned order in structural comparisons. *)
 type functionId = FunctionId of int64 [@@unboxed]
 type typeId = TypeId of string
-type constructorId = ConstructorId of typeId * string * int
+type constructorId = ConstructorId of typeId * string
 type fieldId = FieldId of typeId * int
 type scopeBoundaryId = ScopeBoundaryId of int
 type recursiveGroupId = RecursiveGroupId of int
@@ -656,10 +656,12 @@ let owningFunctionId id =
   functionId (Int64.logor Int64.min_int value)
 
 let typeId name = TypeId name
-let constructorId owner name tag = ConstructorId (owner, name, tag)
-let constructorIdOwner (ConstructorId (owner, _, _)) = owner
-let constructorIdValue (ConstructorId (_, name, _)) = name
-let constructorRuntimeTag (ConstructorId (_, _, tag)) = tag
+let constructorId owner name = ConstructorId (owner, name)
+let constructorIdOwner (ConstructorId (owner, _)) = owner
+let constructorIdValue (ConstructorId (_, name)) = name
+let qualifiedConstructorName (ConstructorId (TypeId owner, name)) =
+  owner ^ "." ^ name
+
 let fieldId owner index = FieldId (owner, index)
 let fieldIdOwner (FieldId (owner, _)) = owner
 let fieldRuntimeIndex (FieldId (_, index)) = index
@@ -801,13 +803,10 @@ let compareBindingId left right =
   | TopLevelValueId left, TopLevelValueId right ->
       StringOrder.compare left right
 
-let compareConstructorId (ConstructorId (owner, name, tag))
-    (ConstructorId (otherOwner, otherName, otherTag)) =
+let compareConstructorId (ConstructorId (owner, name))
+    (ConstructorId (otherOwner, otherName)) =
   let ownerOrder = compareTypeId owner otherOwner in
-  if ownerOrder <> 0 then ownerOrder
-  else
-    let nameOrder = StringOrder.compare name otherName in
-    if nameOrder <> 0 then nameOrder else Int.compare tag otherTag
+  if ownerOrder <> 0 then ownerOrder else StringOrder.compare name otherName
 
 let compareFieldId (FieldId (owner, index)) (FieldId (otherOwner, otherIndex)) =
   let ownerOrder = compareTypeId owner otherOwner in
@@ -906,8 +905,8 @@ module DiagnosticFormatting = struct
 
   let typ (TypeId name) = Union ("TypeId", [ Text name ])
 
-  let constructor (ConstructorId (owner, name, tag)) =
-    Union ("ConstructorId", [ typ owner; Text name; integer tag ])
+  let constructor (ConstructorId (owner, name)) =
+    Union ("ConstructorId", [ typ owner; Text name ])
 
   let field (FieldId (owner, index)) =
     Union ("FieldId", [ typ owner; integer index ])

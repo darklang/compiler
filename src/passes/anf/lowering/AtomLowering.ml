@@ -128,13 +128,6 @@ let lowerAtom (toANFCore : LoweringCallbacks.expressionLowerer)
     | None ->
         Crash.crash "Checked field identity is absent from layout metadata"
   in
-  let constructorTag id =
-    match R.tryFindConstructorTag id typeNames with
-    | Some tag -> tag
-    | None ->
-        Crash.crash
-          "Checked constructor identity is absent from layout metadata"
-  in
   let functionId name =
     match M.find_opt name functionIds with
     | Some id -> id
@@ -659,12 +652,14 @@ let lowerAtom (toANFCore : LoweringCallbacks.expressionLowerer)
             "Resolved constructor type identity is absent from the lowering \
              registry"
       | Some constructorType -> (
-          let tag = constructorTag reference.C.constructorId in
           match
             P.tryFindVariantByConstructorId reference.C.typeId constructorType
               reference.C.constructorId variants
           with
-          | None -> Error ("Unknown constructor tag: " ^ string_of_int tag)
+          | None ->
+              Error
+                ("Unknown constructor: "
+                ^ AST.qualifiedConstructorName reference.C.constructorId)
           | Some (name, params, tag, variantFields) -> (
               let args = C.semanticTypeArgs reference.C.typeArgs in
               let nullable =

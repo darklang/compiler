@@ -24,7 +24,6 @@ type typeNameRegistry = CheckedAST.semanticMetadata
 
 val emptyTypeNames : typeNameRegistry
 val typeNamesFromSymbols : CheckedAST.symbols -> typeNameRegistry
-val tryFindConstructorTag : AST.constructorId -> typeNameRegistry -> int option
 val tryFindFieldIndex : AST.fieldId -> typeNameRegistry -> int option
 
 val listHeadUnsafeExpr :

@@ -27,7 +27,7 @@ for diagnostics, generated symbols, and boundaries that still consume names.
 | `BindingId` | One lexical binder: a parameter, `let`/pattern binder, recursive local, or top-level value | Equal spelling does not imply equal binding. Shadowing, free-variable analysis, closure capture, substitution, and lowering must follow the selected declaration. | Assigned around the parsed/checked boundary and consumed when checked locals become HIR values or ANF temporaries. |
 | `FunctionId` | One canonical direct function target | Calls, function references, closures, call graphs, optimization registries, reachability, MIR/LIR calls, and backend symbol lookup must agree on the target without re-resolving its spelling. | Carried from `CheckedAST` through HIR/ANF, MIR, LIR, and code generation. |
 | `TypeId` | One nominal record, sum, or alias declaration | A checked constructor or record reference needs a declaration identity distinct from the spelling originally used, especially through aliases and imports. | Stored on checked type definitions, record references, and constructor references; current lowering translates it back through type metadata before ANF. |
-| `ConstructorId` | One case of one sum type | Case names are not globally unique. The ID prevents `A.Error` and `B.Error` from being confused and carries the already-validated runtime tag. | Stored in checked constructor expressions and patterns; lowered to the runtime tag and layout. |
+| `ConstructorId` | One case of one sum type | Case names are not globally unique. The declaring type distinguishes `A.Error` from `B.Error` even if their runtime tags coincide. | Stored in checked constructor expressions and patterns; lowered to the runtime tag and layout. |
 | `FieldId` | One field of one record type | Field names such as `name` or `value` are not globally unique. The ID records the declaring field selected by type checking and carries its physical field index. | Stored in checked record construction, update, and access; lowered to the layout index. |
 | `ScopeBoundaryId` | A lexical boundary containing recursive candidates | Same-named recursive candidates in nested scopes must not be grouped together merely because their spelling matches. | Assigned after parsing and used while resolving recursive declarations. |
 | `RecursiveMemberId` | One declaration eligible for recursive treatment | A member needs stable identity before the compiler knows whether it is ordinary, self-recursive, mutually recursive, or already completed. It also gives a singleton local-recursion group a collision-free seed. | Assigned after parsing and carried in parsed, resolved, typed, and lowered recursion evidence. |
@@ -66,10 +66,12 @@ ID alone cannot establish that two bodies or compilation options agree.
 
 `TypeId` stores the full canonical nominal name. Catalogs still track which
 declarations are in scope. `ConstructorId` combines its `TypeId` owner and
-case name with the already-validated runtime tag. `FieldId` combines the same kind of owner with
-the physical field index. Field names remain in the declaration catalog.
-Lowering reads layout directly from the ID instead of consulting a global
-tag/index map. These distinct ID types are not interchangeable raw integers.
+case name. The checker records the runtime tag in the program's layout.
+For example, adding `Other.Allow` can change the tag of `Rule.Allow` while
+its identity stays fixed. Lowering uses the destination variant registry.
+A compiled body that embeds a tag is specific to that layout. `FieldId`
+pairs its owner with the physical field index. Field names remain in the
+declaration catalog.
 
 Reusable checked units pair their syntax with a small declaration catalog.
 Composition merges those catalogs structurally and reuses the original syntax;
@@ -79,7 +81,7 @@ creates a new body.
 
 Constructor IDs needed by a checked unit are obtained from its validated
 variant lookup on demand. The immutable lookup is shared with the unit instead
-of copying every stdlib constructor into two catalog indexes for each small
+of copying every stdlib constructor into a separate index for each small
 program or generated helper. Checked top-level value references likewise keep
 their canonical binding IDs through import; materialization does not resolve
 their names again.

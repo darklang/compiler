@@ -43,4 +43,3 @@ val internType : string -> t -> AST.typeId * t
 val internField : string -> string -> int -> t -> AST.fieldId * t
 val internConstructor : string -> string -> int -> t -> AST.constructorId * t
 val nextBindingOrdinal : t -> int
-val constructorInfo : AST.constructorId -> t -> (string * string) option

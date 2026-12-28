@@ -558,14 +558,7 @@ let liftLambdasInProgram baseRegistry baseVariants baseFunctions program =
                (* The checker's tag, which accounts for case names shared
                   with every type in the program, not only this unit's. *)
                let tag =
-                 match
-                   C.tryFindConstructorId owner variant.AST.name symbols
-                 with
-                 | Some id -> AST.constructorRuntimeTag id
-                 | None ->
-                     Crash.crash
-                       ("Missing constructor identity for '" ^ owner ^ "."
-                      ^ variant.AST.name ^ "'")
+                 C.declaredConstructorTag owner variant.AST.name symbols
                in
                let info = (owner, parameters, tag, variant.AST.fields) in
                let lookup =

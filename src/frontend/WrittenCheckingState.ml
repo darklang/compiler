@@ -349,4 +349,3 @@ let internConstructor owner name tag =
   update (CheckedAST.internConstructor owner name tag)
 
 let nextBindingOrdinal state = CheckedAST.nextBindingOrdinal state.symbols
-let constructorInfo id state = CheckedAST.constructorInfo id state.symbols
