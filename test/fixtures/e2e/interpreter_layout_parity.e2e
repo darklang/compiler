@@ -6,37 +6,37 @@
 // A let's body is the next line at or left of the `let`, even after an
 // application that could have taken more arguments.
 let layoutLetBody (xs: List<Int64>): BigInt =
-  let doubled = Stdlib.List.map(xs, (fun x -> x * 2L))
+  let doubled = Stdlib.List.map(xs, (fun x -> x * 2s64))
   Stdlib.BigInt.fromInt64 (Stdlib.List.length(doubled))
-layoutLetBody([1L, 2L, 3L]) = 3z
+layoutLetBody([1s64, 2s64, 3s64]) = 3z
 
 let layoutLetChain (xs: List<Int64>): Int64 =
   let a = Stdlib.List.concat(xs, xs)
   let b = Stdlib.List.concat(a, a)
   Stdlib.List.length(b)
-layoutLetChain([1L]) = 4L
+layoutLetChain([1s64]) = 4s64
 
 let layoutLetValueBelow (xs: List<Int64>): Int64 =
   let a =
     Stdlib.List.concat(xs, xs)
   let (b, c) = (a, a)
   Stdlib.List.length(b)
-layoutLetValueBelow([1L, 2L]) = 4L
+layoutLetValueBelow([1s64, 2s64]) = 4s64
 
 let layoutOperatorInline (a: Int64) (b: Int64): Int64 =
   let total = a + b
-  total * 2L
-layoutOperatorInline(1L, 2L) = 6L
+  total * 2s64
+layoutOperatorInline(1s64, 2s64) = 6s64
 
 // Closing a multiline record literal leaves the next expression in the same body.
 type LayoutPoint = { x: Int64, y: Int64 }
 let layoutClosingBrace (): Int64 =
   let p = LayoutPoint {
-    x = 1L,
-    y = 2L
+    x = 1s64,
+    y = 2s64
   }
   p.x + p.y
-layoutClosingBrace () = 3L
+layoutClosingBrace () = 3s64
 
 // Two statements at the indent of their block are a sequence.
 let layoutStatements (label: String): String =
@@ -56,24 +56,24 @@ let layoutStatementsInArm (o: Option<Int64>): Int64 =
   match o with
   | Some v ->
     Stdlib.printLine("some")
-    v + 1L
-  | None -> 0L
-layoutStatementsInArm (Some(1L)) = stdout="some\n2\n"
+    v + 1s64
+  | None -> 0s64
+layoutStatementsInArm (Some(1s64)) = stdout="some\n2\n"
 
 let layoutStatementsInLambda (xs: List<Int64>): Unit =
   xs |> Stdlib.List.iter (fun x ->
-    let doubled = x * 2L
+    let doubled = x * 2s64
     Stdlib.printLine (Stdlib.Int64.toString(doubled))
     Stdlib.printLine("-"))
-layoutStatementsInLambda([1L, 2L]) = stdout="2\n-\n4\n-\n"
+layoutStatementsInLambda([1s64, 2s64]) = stdout="2\n-\n4\n-\n"
 
 // Explicit `in` keeps working, mid-line and on a continuation line.
 let layoutExplicitIn (a: Int64): Int64 =
-  let b = a + 1L in let c = b + 1L in
+  let b = a + 1s64 in let c = b + 1s64 in
   let d =
-    c + 1L in
+    c + 1s64 in
   d
-layoutExplicitIn(1L) = 4L
+layoutExplicitIn(1s64) = 4s64
 
 // A top-level function whose parameters start on the next line is a function,
 // not a value let.
@@ -82,7 +82,7 @@ let layoutMultiLineHeader
   (b: Int64)
   : Int64 =
   a + b
-layoutMultiLineHeader(1L, 2L) = 3L
+layoutMultiLineHeader(1s64, 2s64) = 3s64
 
 // A `let` inside a string literal declares nothing.
 let layoutLetInString (name: String): String =
@@ -98,7 +98,7 @@ let layoutSelfCall (a: List<String>) (b: List<String>): BigInt =
 layoutSelfCall(["a", "b", "c"], ["a", "b", "x"]) = 2z
 
 // An unsuffixed BigInt literal where a type variable is expected.
-Stdlib.List.fold([1L], 9z, (fun acc x -> acc)) = 9z
+Stdlib.List.fold([1s64], 9z, (fun acc x -> acc)) = 9z
 Stdlib.Option.withDefault(None, 9z) = 9z
 
 // An interpolated string is an argument like any other literal.
@@ -109,8 +109,8 @@ Stdlib.printLine (Stdlib.String.toLowercase($"  c: `d`")) = stdout="  c: `d`\n"
 $"{{ a {"b"} }}" = "{ a b }"
 
 // A constructor with adjacent parenthesized fields is one argument.
-Stdlib.Option.map(Some(1L), (fun x -> x + 1L)) = Some(2L)
-Stdlib.List.length([Some(1L), None]) = 2L
+Stdlib.Option.map(Some(1s64), (fun x -> x + 1s64)) = Some(2s64)
+Stdlib.List.length([Some(1s64), None]) = 2s64
 
 // A constructor with adjacent empty parentheses carries a unit payload.
 Ok() == Ok () = true
@@ -120,15 +120,15 @@ Stdlib.printLine (match Ok() with | Ok () -> "ok" | Error _ -> "error") = stdout
 // scrutinee's: `String` here is AltJson.Json's, whatever else has a `String` case.
 let nestedVariantArm (o: Option<Stdlib.AltJson.Json>) : Int64 =
   match o with
-  | Some(String _) -> 1L
-  | None -> 2L
-  | Some(_) -> 3L
-[nestedVariantArm (Some(Stdlib.AltJson.Json.String("x"))), nestedVariantArm(None), nestedVariantArm (Some(Stdlib.AltJson.Json.Float(1.0)))] = [1L, 2L, 3L]
+  | Some(String _) -> 1s64
+  | None -> 2s64
+  | Some(_) -> 3s64
+[nestedVariantArm (Some(Stdlib.AltJson.Json.String("x"))), nestedVariantArm(None), nestedVariantArm (Some(Stdlib.AltJson.Json.Float(1.0)))] = [1s64, 2s64, 3s64]
 
 // Stdlib.Result.mapError takes the result first, as every other Result and
 // Option combinator does; it took the function first.
 (Error("e")) |> Stdlib.Result.mapError (fun err -> err + "!") = Error("e!")
-Stdlib.Result.mapError((Ok(4L)), (fun x -> Stdlib.Int64.divide(x, 2L))) = Ok(4L)
+Stdlib.Result.mapError((Ok(4s64)), (fun x -> Stdlib.Int64.divide(x, 2s64))) = Ok(4s64)
 
 // An arm's body holds a match after a let: the outer match's later arms are
 // still the outer match's (the body is parenthesized wherever the nested
@@ -138,16 +138,16 @@ let armBodyWithLaterMatch (json: Stdlib.AltJson.Json): Int64 =
   | Object(fields) ->
     let name =
       match Stdlib.List.findFirst(fields, (fun (key, _) -> key == "name")) with
-      | Some((_, String(name))) -> 1L
-      | _ -> 2L
+      | Some((_, String(name))) -> 1s64
+      | _ -> 2s64
     match name with
-    | 1L -> 10L
-    | _ -> 20L
-  | _ -> 3L
-[armBodyWithLaterMatch (Stdlib.AltJson.Json.Object([("name", Stdlib.AltJson.Json.String("x"))])), armBodyWithLaterMatch (Stdlib.AltJson.Json.Object([])), armBodyWithLaterMatch(Stdlib.AltJson.Json.Null)] = [10L, 20L, 3L]
+    | 1s64 -> 10s64
+    | _ -> 20s64
+  | _ -> 3s64
+[armBodyWithLaterMatch (Stdlib.AltJson.Json.Object([("name", Stdlib.AltJson.Json.String("x"))])), armBodyWithLaterMatch (Stdlib.AltJson.Json.Object([])), armBodyWithLaterMatch(Stdlib.AltJson.Json.Null)] = [10s64, 20s64, 3s64]
 
 // `f x - 1` is subtraction; `f -1` still passes a negative literal.
 let spacedMinus (parts: List<String>) : Int64 =
-  Stdlib.List.length(parts) - 1L
-[spacedMinus(["a", "b"]), spacedMinus([])] = [1L, -1L]
-Stdlib.Int64.add(1L, -1L) = 0L
+  Stdlib.List.length(parts) - 1s64
+[spacedMinus(["a", "b"]), spacedMinus([])] = [1s64, -1s64]
+Stdlib.Int64.add(1s64, -1s64) = 0s64

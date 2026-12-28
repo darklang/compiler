@@ -1,17 +1,17 @@
 // Dicts keyed by lists: every key is found, and many keys stay fast.
 
 let listKeyFill (n: Int64) (i: Int64) (d: Dict<List<Int64>, Int64>) : Dict<List<Int64>, Int64> =
-  if i >= n then d else listKeyFill(n, (i + 1L), (Stdlib.Dict.set(d, [i % 97L, i / 97L, 5L], i)))
+  if i >= n then d else listKeyFill(n, (i + 1s64), (Stdlib.Dict.set(d, [i % 97s64, i / 97s64, 5s64], i)))
 
 let listKeyFound (d: Dict<List<Int64>, Int64>) (n: Int64) (i: Int64) (acc: Int64) : Int64 =
   if i >= n then acc
-  else listKeyFound(d, n, (i + 1L), (acc + Stdlib.Option.withDefault((Stdlib.Dict.get(d, [i % 97L, i / 97L, 5L])), (-1000000L))))
+  else listKeyFound(d, n, (i + 1s64), (acc + Stdlib.Option.withDefault((Stdlib.Dict.get(d, [i % 97s64, i / 97s64, 5s64])), (-1000000s64))))
 
-Stdlib.Dict.size (listKeyFill(50000L, 0L, (Dict {}))) = 50000L
-listKeyFound((listKeyFill(3000L, 0L, (Dict {}))), 3000L, 0L, 0L) = 4498500L
-Stdlib.Dict.get((listKeyFill(3000L, 0L, (Dict {}))), [4L, 30L, 5L]) = Stdlib.Option.Option.Some(2914L)
-Stdlib.Dict.get((listKeyFill(3000L, 0L, (Dict {}))), [4L, 31L]) = Stdlib.Option.Option.None
-Stdlib.Dict.size (Stdlib.Dict.remove((listKeyFill(3000L, 0L, (Dict {}))), [0L, 0L, 5L])) = 2999L
-Stdlib.Dict.get((Stdlib.Dict.fromList([([[1L], [2L, 3L]], "a"), ([[1L, 2L], [3L]], "b"), ([], "c")])), [[1L, 2L], [3L]]) = Stdlib.Option.Option.Some("b")
-Stdlib.Dict.get((Stdlib.Dict.fromList([([(1L, "x")], 1L), ([(1L, "y")], 2L)])), [(1L, "y")]) = Stdlib.Option.Option.Some(2L)
-Stdlib.List.unique([[3L, 1L], [1L, 3L], [3L, 1L], [], [1L, 3L]]) = [[3L, 1L], [1L, 3L], []]
+Stdlib.Dict.size (listKeyFill(50000s64, 0s64, (Dict {}))) = 50000s64
+listKeyFound((listKeyFill(3000s64, 0s64, (Dict {}))), 3000s64, 0s64, 0s64) = 4498500s64
+Stdlib.Dict.get((listKeyFill(3000s64, 0s64, (Dict {}))), [4s64, 30s64, 5s64]) = Stdlib.Option.Option.Some(2914s64)
+Stdlib.Dict.get((listKeyFill(3000s64, 0s64, (Dict {}))), [4s64, 31s64]) = Stdlib.Option.Option.None
+Stdlib.Dict.size (Stdlib.Dict.remove((listKeyFill(3000s64, 0s64, (Dict {}))), [0s64, 0s64, 5s64])) = 2999s64
+Stdlib.Dict.get((Stdlib.Dict.fromList([([[1s64], [2s64, 3s64]], "a"), ([[1s64, 2s64], [3s64]], "b"), ([], "c")])), [[1s64, 2s64], [3s64]]) = Stdlib.Option.Option.Some("b")
+Stdlib.Dict.get((Stdlib.Dict.fromList([([(1s64, "x")], 1s64), ([(1s64, "y")], 2s64)])), [(1s64, "y")]) = Stdlib.Option.Option.Some(2s64)
+Stdlib.List.unique([[3s64, 1s64], [1s64, 3s64], [3s64, 1s64], [], [1s64, 3s64]]) = [[3s64, 1s64], [1s64, 3s64], []]

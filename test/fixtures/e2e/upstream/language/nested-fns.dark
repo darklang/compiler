@@ -4,20 +4,20 @@
 // the `selfRegister` mechanism in ProgramTypesToRuntimeTypes + Interpreter.
 
 // non-recursive nested fn with type annotations
-(let double (x: Int64) : Int64 = x * 2L
- double(5L)) = 10L
+(let double (x: Int64) : Int64 = x * 2s64
+ double(5s64)) = 10s64
 
 // self-recursive nested fn
 (let fact (n: Int64) : Int64 =
-   if n <= 1L then 1L else n * (fact (n - 1L))
- fact(5L)) = 120L
+   if n <= 1s64 then 1s64 else n * (fact (n - 1s64))
+ fact(5s64)) = 120s64
 
 // the reverse/reverseHelper example, with the helper nested inside
 (let reverseHelper (list: List<Int64>) (acc: List<Int64>) : List<Int64> =
    match list with
    | [] -> acc
    | head :: tail -> reverseHelper(tail, (Stdlib.List.push(acc, head)))
- reverseHelper([ 1L, 2L, 3L ], [])) = [ 3L, 2L, 1L ]
+ reverseHelper([ 1s64, 2s64, 3s64 ], [])) = [ 3s64, 2s64, 1s64 ]
 
 // generic type params in annotations are accepted (dropped at runtime)
 (let rev (list: List<'a>) (acc: List<'a>) : List<'a> =
@@ -27,52 +27,52 @@
  rev([ "a", "b", "c" ], [])) = [ "c", "b", "a" ]
 
 // nested fn closes over an outer let binding AND recurses
-(let limit = 10L
+(let limit = 10s64
  let sumUpTo (i: Int64) : Int64 =
-   if i > limit then 0L else i + (sumUpTo (i + 1L))
- sumUpTo(1L)) = 55L
+   if i > limit then 0s64 else i + (sumUpTo (i + 1s64))
+ sumUpTo(1s64)) = 55s64
 
 // nested fn that closes over an outer binding without recursing
-(let multiplier = 3L
+(let multiplier = 3s64
  let scale (x: Int64) : Int64 = x * multiplier
- scale(4L)) = 12L
+ scale(4s64)) = 12s64
 
 // rebinding a name to a lambda that references the OUTER binding captures the
 // outer value - it is not self-recursion
-(let f = 1L
+(let f = 1s64
  let f = (fun x -> f + x)
- f(5L)) = 6L
+ f(5s64)) = 6s64
 
 // a lambda param that shadows the binding name is the param, not recursion
-(let x = (fun x -> x * 2L)
- x(3L)) = 6L
+(let x = (fun x -> x * 2s64)
+ x(3s64)) = 6s64
 
 // a nested fn whose name collides with a fn in scope is rejected - the
 // reference inside the body is ambiguous (recursion vs. the outer fn), so
 // it's an error rather than silently picking one
-let sumDown (x: Int64) : Int64 = x + 100L
+let sumDown (x: Int64) : Int64 = x + 100s64
 
 // @compiler blocked: compiler-gap
 (let sumDown (n: Int64) : Int64 =
-   if n <= 0L then 0L else n + (sumDown (n - 1L))
- sumDown(3L)) = error="Nested function name `sumDown` (a function or value with this name already exists in scope) is not a valid name"
+   if n <= 0s64 then 0s64 else n + (sumDown (n - 1s64))
+ sumDown(3s64)) = error="Nested function name `sumDown` (a function or value with this name already exists in scope) is not a valid name"
 
 // mutually recursive nested fns aren't supported - clear error, not "variable not found"
 // @compiler blocked: compiler-gap
 (let isEven (n: Int64) : Bool =
-   if n == 0L then true else isOdd (n - 1L)
+   if n == 0s64 then true else isOdd (n - 1s64)
  let isOdd (n: Int64) : Bool =
-   if n == 0L then false else isEven (n - 1L)
- isEven(4L)) = error="`isOdd` (forward calls between nested functions aren't supported; use top-level functions instead) not found"
+   if n == 0s64 then false else isEven (n - 1s64)
+ isEven(4s64)) = error="`isOdd` (forward calls between nested functions aren't supported; use top-level functions instead) not found"
 
 // but a nested fn CAN call one defined before it (plain closure capture)
-(let double (x: Int64) : Int64 = x * 2L
+(let double (x: Int64) : Int64 = x * 2s64
  let quadruple (x: Int64) : Int64 = double (double(x))
- quadruple(3L)) = 12L
+ quadruple(3s64)) = 12s64
 
 // an inner binding that shadows a later nested fn's name is fine - not mutual recursion
 (let f (n: Int64) : Int64 =
-   let foo = 5L
+   let foo = 5s64
    foo + n
  let foo (x: Int64) : Int64 = x
- f(1L)) = 6L
+ f(1s64)) = 6s64

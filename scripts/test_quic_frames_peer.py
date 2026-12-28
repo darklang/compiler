@@ -41,7 +41,7 @@ let checkFrames () : Unit =
   | Ok mode, Ok data ->
     if mode == "ack" then
       let result =
-        match Stdlib.__QuicWire.parseInteger(data, 0L) with
+        match Stdlib.__QuicWire.parseInteger(data, 0s64) with
         | Error _ -> Error("Invalid number")
         | Ok number -> Stdlib.__QuicFrames.acknowledge(number.value) in
       match result with | Error message -> Stdlib.printLine ("ERROR " + message) | Ok ack -> Stdlib.printLine (Stdlib.Blob.toHex(ack))
@@ -52,7 +52,7 @@ let checkFrames () : Unit =
       | Ok frames ->
         if mode == "decode" then printFrames(frames)
         else
-          let assembled = Stdlib.__QuicReassembly.create(4096L) |> Stdlib.Result.andThen (fun state -> assemble(state, frames, [])) in
+          let assembled = Stdlib.__QuicReassembly.create(4096s64) |> Stdlib.Result.andThen (fun state -> assemble(state, frames, [])) in
           match assembled with | Error message -> Stdlib.printLine ("ERROR " + message) | Ok bytes -> Stdlib.printLine (Stdlib.Blob.toHex(bytes))
   | _ -> Stdlib.printLine("Bad arguments")
 checkFrames ()

@@ -1,26 +1,26 @@
 // Module-relative values, sibling modules, and lexical precedence.
 module Values =
-  val number = 40L
-  val next = number + 1L
+  val number = 40s64
+  val next = number + 1s64
   let get (): Int64 = next
-  let local (): Int64 = let number = 7L in number
+  let local (): Int64 = let number = 7s64 in number
   let parameter (number: Int64): Int64 = number
   module Inner =
-    val number = 2L
+    val number = 2s64
     val own = Inner.number
     val parent = next
     val explicitParent = Values.number
 module Sibling =
-  val number = 9L
+  val number = 9s64
   val other = Values.Inner.number
-Values.number = 40L
-Values.next = 41L
-Values.get () = 41L
-Values.local () = 7L
-Values.parameter(8L) = 8L
-Values.Inner.number = 2L
-Values.Inner.own = 2L
-Values.Inner.parent = 41L
-Values.Inner.explicitParent = 40L
-Sibling.number = 9L
-Sibling.other = 2L
+Values.number = 40s64
+Values.next = 41s64
+Values.get () = 41s64
+Values.local () = 7s64
+Values.parameter(8s64) = 8s64
+Values.Inner.number = 2s64
+Values.Inner.own = 2s64
+Values.Inner.parent = 41s64
+Values.Inner.explicitParent = 40s64
+Sibling.number = 9s64
+Sibling.other = 2s64

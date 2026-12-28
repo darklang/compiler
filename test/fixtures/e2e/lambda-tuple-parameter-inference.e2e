@@ -4,4 +4,4 @@
 let tupleParameterNames (groups: List<(List<(String * Int64)> * Int64)>) : List<String> =
   let names = fun pairs -> Stdlib.List.map(pairs, (fun (name, _) -> name)) in
   Stdlib.List.flatten (Stdlib.List.map(groups, (fun (pairs, _) -> names(pairs))))
-tupleParameterNames([([("a", 1L), ("b", 2L)], 3L), ([("c", 4L)], 5L)]) = ["a", "b", "c"]
+tupleParameterNames([([("a", 1s64), ("b", 2s64)], 3s64), ([("c", 4s64)], 5s64)]) = ["a", "b", "c"]

@@ -2,27 +2,27 @@
 // known failures must match their phase and diagnostic.
 
 // @compiler blocked: test-counter
-Stdlib.Test.incrementCounter(1L) = 1L
+Stdlib.Test.incrementCounter(1s64) = 1s64
 
 // @compiler excluded: runtime-reflection
-RuntimeReflection.lookup("anything") = 1L
+RuntimeReflection.lookup("anything") = 1s64
 
 // @compiler xfail compile: "Unknown function or value" class=missing-support reason=test-counter
-Stdlib.Test.incrementCounter(1L) = 1L
+Stdlib.Test.incrementCounter(1s64) = 1s64
 
 // @compiler xfail runtime: "annotation runtime probe" class=missing-support reason=annotation-probe
-Builtin.crash("annotation runtime probe") = 1L
+Builtin.crash("annotation runtime probe") = 1s64
 
-40L + 2L = 42L
+40s64 + 2s64 = 42s64
 
 // @compiler xfail compile: "Expected TInt64, got TBool" class=aot-rejection reason=aot-type-error
-5L + true = error="Cannot perform numeric operation on Int64 and Bool"
+5s64 + true = error="Cannot perform numeric operation on Int64 and Bool"
 
 // @compiler xfail runtime: "upstream annotation probe" class=upstream-bug reason=annotation-probe
-Builtin.crash("upstream annotation probe") = 1L
+Builtin.crash("upstream annotation probe") = 1s64
 
 // @compiler error-message runtime: "compiler runtime diagnostic" reason=annotation-probe
 Builtin.crash("compiler runtime diagnostic") = error="upstream runtime diagnostic"
 
 // @compiler error-message compile: "Expected TInt64, got TBool" reason=annotation-probe
-5L + true = error="upstream type diagnostic"
+5s64 + true = error="upstream type diagnostic"

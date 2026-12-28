@@ -7,7 +7,7 @@ let clock (chars: List<Char>) : String =
 let afterKey (tokens: List<String>) : Int64 =
   match tokens with
   | _ :: "=" :: _ :: rest -> Stdlib.List.length(rest)
-  | _ -> -1L
+  | _ -> -1s64
 let secondTrue (flags: List<Bool>) : Bool =
   match flags with
   | _ :: true :: _ -> true
@@ -15,7 +15,7 @@ let secondTrue (flags: List<Bool>) : Bool =
 clock(['1', '2', ':', '3', '4']) = "123"
 clock(['1', '2', '-', '3']) = "none"
 clock(['1', '2']) = "none"
-afterKey(["a", "=", "b", "c"]) = 1L
-afterKey(["a", "b", "c"]) = -1L
+afterKey(["a", "=", "b", "c"]) = 1s64
+afterKey(["a", "b", "c"]) = -1s64
 secondTrue([false, true, false]) = true
 secondTrue([true, false]) = false

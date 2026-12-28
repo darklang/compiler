@@ -3,7 +3,7 @@
 (let key = Stdlib.Blob.fromHex("000102030405060708090A0B0C0D0E0F101112131415161718191A1B1C1D1E1F")
  let nonce = Stdlib.Blob.fromHex("000000090000004A00000000")
  match (key, nonce) with
- | (Ok k, Ok n) -> Stdlib.__Chacha20Poly1305.block(k, n, 1L) |> Stdlib.Result.map(Stdlib.Blob.toHex)
+ | (Ok k, Ok n) -> Stdlib.__Chacha20Poly1305.block(k, n, 1s64) |> Stdlib.Result.map(Stdlib.Blob.toHex)
  | _ -> Error("fixture"))
   = Ok("10F1E7E4D13B5915500FDD1FA32071C4C7D1F4C733C068030422AA9AC3D46C4ED2826446079FAA0914C2D705D98B02A2B5129CD1DE164EB9CBD083E8A2503C4E")
 
@@ -46,7 +46,7 @@
  | Error _ -> Error (Stdlib.__Tls13.RecordError.Invalid("fixture"))
  | Ok bytes -> Stdlib.__Tls13.parseServerHello(bytes)
                |> Stdlib.Result.map (fun hello -> hello.cipherSuite))
-  = Ok(4867L)
+  = Ok(4867s64)
 
 (let secret = Stdlib.Blob.fromHex("0000000000000000000000000000000000000000000000000000000000000000")
  match secret with
@@ -55,7 +55,7 @@
    match Stdlib.__Tls13.trafficKeysChaCha(s) with
    | Error message -> Error(message)
    | Ok keys ->
-     match Stdlib.__Tls13.sealRecord(keys, 23L, (Stdlib.String.toBlob("chacha record"))) with
+     match Stdlib.__Tls13.sealRecord(keys, 23s64, (Stdlib.String.toBlob("chacha record"))) with
      | Error message -> Error(message)
      | Ok sealed ->
        match Stdlib.__Tls13.parseRecord(sealed.bytes) with
@@ -65,7 +65,7 @@
          |> Stdlib.Result.map (fun opened ->
               (Stdlib.Blob.toHex(opened.content), opened.nextKeys.sequence,
                opened.nextKeys.cipherSuite)))
-  = Ok (("636861636861207265636F7264", 1L, 4867L))
+  = Ok (("636861636861207265636F7264", 1s64, 4867s64))
 
 (let secret = Stdlib.Blob.fromHex("0000000000000000000000000000000000000000000000000000000000000000")
  match secret with
@@ -74,7 +74,7 @@
    match Stdlib.__Tls13.trafficKeysChaCha(s) with
    | Error message -> Error(message)
    | Ok keys ->
-     match Stdlib.__Tls13.sealRecord(keys, 23L, (Stdlib.String.toBlob("chacha record"))) with
+     match Stdlib.__Tls13.sealRecord(keys, 23s64, (Stdlib.String.toBlob("chacha record"))) with
      | Error message -> Error(message)
      | Ok sealed ->
        match Stdlib.__Tls13.parseRecord(sealed.bytes) with
@@ -82,9 +82,9 @@
        | Ok record ->
          let changed = Stdlib.__Tls13.Record {
            contentType = record.contentType,
-           payload = Stdlib.Blob.concat([Stdlib.Blob.slice(record.payload, 0L, 1L),
+           payload = Stdlib.Blob.concat([Stdlib.Blob.slice(record.payload, 0s64, 1s64),
                      Stdlib.String.toBlob("x"),
-                     Stdlib.Blob.slice(record.payload, 2L, (Stdlib.Blob.length(record.payload) - 2L))]),
+                     Stdlib.Blob.slice(record.payload, 2s64, (Stdlib.Blob.length(record.payload) - 2s64))]),
            remaining = record.remaining } in
          Stdlib.__Tls13.openRecord(keys, changed)
          |> Stdlib.Result.map (fun opened -> Stdlib.Blob.toHex(opened.content)))

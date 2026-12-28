@@ -11,13 +11,13 @@ impl Stdlib.BitwiseAnd for OperatorCount =
 impl Stdlib.Negate for OperatorCount =
   let negate (a: OperatorCount) : OperatorCount = OperatorCount { value = -a.value }
 let genericCountAdd<'a: Stdlib.Add> (a: 'a) (b: 'a) : 'a = a + b
-(OperatorCount { value = 20L }) + (OperatorCount { value = 22L }) = OperatorCount { value = 42L }
-genericCountAdd((OperatorCount { value = 20L }), (OperatorCount { value = 22L })) = OperatorCount { value = 42L }
-(OperatorCount { value = 20L }) < (OperatorCount { value = 22L }) = true
-(OperatorCount { value = 7L }) & (OperatorCount { value = 3L }) = OperatorCount { value = 3L }
--(OperatorCount { value = 42L }) = OperatorCount { value = -42L }
-(OperatorCount { value = 42L }) == (OperatorCount { value = 42L }) = true
-1L + 2L = 3L
+(OperatorCount { value = 20s64 }) + (OperatorCount { value = 22s64 }) = OperatorCount { value = 42s64 }
+genericCountAdd((OperatorCount { value = 20s64 }), (OperatorCount { value = 22s64 })) = OperatorCount { value = 42s64 }
+(OperatorCount { value = 20s64 }) < (OperatorCount { value = 22s64 }) = true
+(OperatorCount { value = 7s64 }) & (OperatorCount { value = 3s64 }) = OperatorCount { value = 3s64 }
+-(OperatorCount { value = 42s64 }) = OperatorCount { value = -42s64 }
+(OperatorCount { value = 42s64 }) == (OperatorCount { value = 42s64 }) = true
+1s64 + 2s64 = 3s64
 
 impl Stdlib.Subtract for OperatorCount =
   let subtract (a: OperatorCount) (b: OperatorCount) : OperatorCount = OperatorCount { value = a.value - b.value }
@@ -43,16 +43,16 @@ impl Stdlib.Display for OperatorCount =
   let display (a: OperatorCount) : String = Stdlib.Int64.toString(a.value)
 let genericCountNegate<'a: Stdlib.Negate> (a: 'a) : 'a = -a
 let renderAnyCount<'a: Display> (a: 'a) : String = a.display
-(OperatorCount { value = 20L }) - (OperatorCount { value = 8L }) = OperatorCount { value = 12L }
-(OperatorCount { value = 6L }) * (OperatorCount { value = 7L }) = OperatorCount { value = 42L }
-(OperatorCount { value = 42L }) / (OperatorCount { value = 7L }) = OperatorCount { value = 6L }
-(OperatorCount { value = 7L }) % (OperatorCount { value = 3L }) = OperatorCount { value = 1L }
-(OperatorCount { value = 2L }) ** (OperatorCount { value = 3L }) = OperatorCount { value = 8L }
-(OperatorCount { value = 4L }) | (OperatorCount { value = 3L }) = OperatorCount { value = 7L }
-(OperatorCount { value = 7L }) ^ (OperatorCount { value = 3L }) = OperatorCount { value = 4L }
-(OperatorCount { value = 3L }) << (OperatorCount { value = 2L }) = OperatorCount { value = 12L }
-(OperatorCount { value = 12L }) >> (OperatorCount { value = 2L }) = OperatorCount { value = 3L }
-~(OperatorCount { value = 0L }) = OperatorCount { value = -1L }
-genericCountNegate (OperatorCount { value = 42L }) = OperatorCount { value = -42L }
-renderAnyCount (OperatorCount { value = 42L }) = "42"
-(OperatorCount { value = 20L }) |> (+) (OperatorCount { value = 22L }) = OperatorCount { value = 42L }
+(OperatorCount { value = 20s64 }) - (OperatorCount { value = 8s64 }) = OperatorCount { value = 12s64 }
+(OperatorCount { value = 6s64 }) * (OperatorCount { value = 7s64 }) = OperatorCount { value = 42s64 }
+(OperatorCount { value = 42s64 }) / (OperatorCount { value = 7s64 }) = OperatorCount { value = 6s64 }
+(OperatorCount { value = 7s64 }) % (OperatorCount { value = 3s64 }) = OperatorCount { value = 1s64 }
+(OperatorCount { value = 2s64 }) ** (OperatorCount { value = 3s64 }) = OperatorCount { value = 8s64 }
+(OperatorCount { value = 4s64 }) | (OperatorCount { value = 3s64 }) = OperatorCount { value = 7s64 }
+(OperatorCount { value = 7s64 }) ^ (OperatorCount { value = 3s64 }) = OperatorCount { value = 4s64 }
+(OperatorCount { value = 3s64 }) << (OperatorCount { value = 2s64 }) = OperatorCount { value = 12s64 }
+(OperatorCount { value = 12s64 }) >> (OperatorCount { value = 2s64 }) = OperatorCount { value = 3s64 }
+~(OperatorCount { value = 0s64 }) = OperatorCount { value = -1s64 }
+genericCountNegate (OperatorCount { value = 42s64 }) = OperatorCount { value = -42s64 }
+renderAnyCount (OperatorCount { value = 42s64 }) = "42"
+(OperatorCount { value = 20s64 }) |> (+) (OperatorCount { value = 22s64 }) = OperatorCount { value = 42s64 }

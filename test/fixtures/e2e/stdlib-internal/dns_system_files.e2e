@@ -1,4 +1,4 @@
 // dns_system_files.e2e - Resolver configuration uses readable native file contents.
 
 Stdlib.Cli.File.readText("/etc/hosts") |> Stdlib.Result.map (fun contents -> contents != "") = Ok(true)
-Stdlib.__DnsWire.resolve("localhost", 1L) |> Stdlib.Result.map (fun addresses -> Stdlib.List.length(addresses) > 0L) = Ok(true)
+Stdlib.__DnsWire.resolve("localhost", 1s64) |> Stdlib.Result.map (fun addresses -> Stdlib.List.length(addresses) > 0s64) = Ok(true)

@@ -5,8 +5,8 @@
 // @compiler blocked: compiler-gap
 (true && Builtin.testRuntimeError("msg")) = error="Uncaught exception: msg"
 // @compiler error-message runtime: "`&&` only works on Bools, but its right side is an Int64" reason=diagnostic-difference
-(true && 5L) = error="&& only supports Booleans"
-(false && 5L) = false
+(true && 5s64) = error="&& only supports Booleans"
+(false && 5s64) = false
 //TODO bring back short-circuiting
 //(false && Builtin.testRuntimeError "msg") = false
 

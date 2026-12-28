@@ -12,13 +12,13 @@
 // Test that negation and not are folded correctly
 
 // Negation through variables (can't be folded at parse time)
-let x = 5L in -x = -5L
-let x = -10L in -x = 10L
-let x = 0L in -x = 0L
+let x = 5s64 in -x = -5s64
+let x = -10s64 in -x = 10s64
+let x = 0s64 in -x = 0s64
 
 // Negation of expressions
-let x = 3L in let y = 2L in -(x + y) = -5L
-let x = 10L in let y = 3L in -(x - y) = -7L
+let x = 3s64 in let y = 2s64 in -(x + y) = -5s64
+let x = 10s64 in let y = 3s64 in -(x - y) = -7s64
 
 // Boolean not through variables
 let b = true in Stdlib.Bool.not(b) = false
@@ -34,13 +34,13 @@ let b = false in Stdlib.Bool.not (Stdlib.Bool.not(b)) = false
 // Verify constants propagate through multiple let bindings
 
 // Simple propagation
-let x = 10L in x = 10L
-let x = 10L in let y = x in y = 10L
-let x = 10L in let y = x in let z = y in z = 10L
+let x = 10s64 in x = 10s64
+let x = 10s64 in let y = x in y = 10s64
+let x = 10s64 in let y = x in let z = y in z = 10s64
 
 // Propagation with arithmetic
-let x = 5L in let y = x + 3L in y = 8L
-let x = 10L in let y = x * 2L in let z = y + 1L in z = 21L
+let x = 5s64 in let y = x + 3s64 in y = 8s64
+let x = 10s64 in let y = x * 2s64 in let z = y + 1s64 in z = 21s64
 
 // ===================================================================
 // Combined Optimizations
@@ -48,14 +48,14 @@ let x = 10L in let y = x * 2L in let z = y + 1L in z = 21L
 // Test that multiple optimizations work together
 
 // Const fold + DCE
-let unused = 1L + 2L in let x = 5L in x + 1L = 6L
+let unused = 1s64 + 2s64 in let x = 5s64 in x + 1s64 = 6s64
 
 // Const prop + const fold
-let a = 3L in let b = 4L in a * b = 12L
-let a = 10L in let b = a + 5L in let c = b * 2L in c = 30L
+let a = 3s64 in let b = 4s64 in a * b = 12s64
+let a = 10s64 in let b = a + 5s64 in let c = b * 2s64 in c = 30s64
 
 // Negation + const prop + const fold
-let x = 5L in let y = -x in let z = y + 10L in z = 5L
+let x = 5s64 in let y = -x in let z = y + 10s64 in z = 5s64
 
 // ===================================================================
 // Multi-pass Optimization (requires multiple optimizer iterations)
@@ -68,7 +68,7 @@ let x = 5L in let y = -x in let z = y + 10L in z = 5L
 // Pass 2: propagate b=3 into c=b+2, fold to c=5
 // Pass 3: propagate c=5 into d=c+3, fold to d=8
 // Pass 4: propagate d=8 into result
-let a = 2L in let b = a + 1L in let c = b + 2L in let d = c + 3L in d = 8L
+let a = 2s64 in let b = a + 1s64 in let c = b + 2s64 in let d = c + 3s64 in d = 8s64
 
 // ===================================================================
 // Strength Reduction (power-of-2 optimizations)
@@ -87,15 +87,15 @@ let a = 2L in let b = a + 1L in let c = b + 2L in let d = c + 3L in d = 8L
 
 // Modulo by power of 2 with negative dividend (tests tryLog2 boundary check)
 // The remainder keeps the dividend's sign, so it is not -7 & 1.
-let mod2 (x: Int64) : Int64 = x % 2L mod2 (-7L) = -1L
+let mod2 (x: Int64) : Int64 = x % 2s64 mod2 (-7s64) = -1s64
 
 // Division by a power of 2 must preserve signed division semantics.
 // Rewriting signed division to logical shift-right turns negative dividends
 // into huge positive results.
-let signedDiv2 (x: Int64) : Int64 = x / 2L
-signedDiv2 (-8L) = -4L
-let signedDiv4 (x: Int64) : Int64 = x / 4L
-signedDiv4 (-7L) = -1L
+let signedDiv2 (x: Int64) : Int64 = x / 2s64
+signedDiv2 (-8s64) = -4s64
+let signedDiv4 (x: Int64) : Int64 = x / 4s64
+signedDiv4 (-7s64) = -1s64
 
 // ===================================================================
 // Return Statement Constant Propagation
@@ -105,19 +105,19 @@ signedDiv4 (-7L) = -1L
 
 // Simple return with propagated constant
 // The optimizer should propagate x=42 into the Return(x) -> Return(42)
-let x = 42L in x = 42L
+let x = 42s64 in x = 42s64
 
 // Return propagation through if-else branches (tests changed flag propagation)
 // Both branches have Return statements that need constant propagation
 let branchReturn (cond: Bool) : Int64 =
-  let x = 100L in
-    if cond then x else x + 1L
-branchReturn(true) = 100L
-branchReturn(false) = 101L
+  let x = 100s64 in
+    if cond then x else x + 1s64
+branchReturn(true) = 100s64
+branchReturn(false) = 101s64
 
 // Chain of propagations where final return uses propagated value
 // Tests that multiple optimization passes work correctly
-let a = 1L in let b = a + 1L in let c = b + 1L in let d = c + 1L in let e = d + 1L in e = 5L
+let a = 1s64 in let b = a + 1s64 in let c = b + 1s64 in let d = c + 1s64 in let e = d + 1s64 in e = 5s64
 
 // ===================================================================
 // If Statement Condition Optimization
@@ -127,33 +127,33 @@ let a = 1L in let b = a + 1L in let c = b + 1L in let d = c + 1L in let e = d + 
 
 // If with aliased condition that gets substituted to a literal
 // The condition alias gets substituted with true, which then folds the if
-let flag = true in let alias = flag in if alias then 42L else 0L = 42L
-let flag = false in let alias = flag in if alias then 0L else 99L = 99L
+let flag = true in let alias = flag in if alias then 42s64 else 0s64 = 42s64
+let flag = false in let alias = flag in if alias then 0s64 else 99s64 = 99s64
 
 // Nested if with aliased conditions
 // Tests change tracking propagation through nested if statements
-let outer = true in let inner = outer in if outer then (if inner then 1L else 2L) else 3L = 1L
+let outer = true in let inner = outer in if outer then (if inner then 1s64 else 2s64) else 3s64 = 1s64
 
 // If with aliased condition and complex branch values
 // Tests that branch optimization is tracked correctly alongside condition substitution
-let cond = true in let alias = cond in if alias then (let x = 5L in x + 1L) else (let y = 10L in y + 2L) = 6L
+let cond = true in let alias = cond in if alias then (let x = 5s64 in x + 1s64) else (let y = 10s64 in y + 2s64) = 6s64
 
 // Multiple levels of aliasing before if condition
 // Each alias adds to the substitution environment
-let a = true in let b = a in let c = b in if c then 100L else 200L = 100L
+let a = true in let b = a in let c = b in if c then 100s64 else 200s64 = 100s64
 
 // If condition aliased from function parameter
 // Tests aliasing with runtime values (not compile-time constants)
-let testCondAlias (flag: Bool) : Int64 = let alias = flag in if alias then 10L else 20L
-testCondAlias(true) = 10L
-testCondAlias(false) = 20L
+let testCondAlias (flag: Bool) : Int64 = let alias = flag in if alias then 10s64 else 20s64
+testCondAlias(true) = 10s64
+testCondAlias(false) = 20s64
 
 // Nested if with different aliased conditions from parameters
-let testNestedCondAlias (outer: Bool) (inner: Bool) : Int64 = let outerAlias = outer in let innerAlias = inner in if outerAlias then (if innerAlias then 1L else 2L) else 3L
-testNestedCondAlias(true, true) = 1L
-testNestedCondAlias(true, false) = 2L
-testNestedCondAlias(false, true) = 3L
-testNestedCondAlias(false, false) = 3L
+let testNestedCondAlias (outer: Bool) (inner: Bool) : Int64 = let outerAlias = outer in let innerAlias = inner in if outerAlias then (if innerAlias then 1s64 else 2s64) else 3s64
+testNestedCondAlias(true, true) = 1s64
+testNestedCondAlias(true, false) = 2s64
+testNestedCondAlias(false, true) = 3s64
+testNestedCondAlias(false, false) = 3s64
 
 // ===================================================================
 // Let Change Flag Propagation
@@ -173,27 +173,27 @@ testNestedCondAlias(false, false) = 3L
 // Mutation (|| -> &&): would return (Let(a, x+y, a+3), false) - wrong!
 let testLetChangeFlag (x: Int64) (y: Int64) : Int64 =
   let a = x + y in
-  let b = 1L + 2L in
+  let b = 1s64 + 2s64 in
   a + b
-testLetChangeFlag(10L, 20L) = 33L
+testLetChangeFlag(10s64, 20s64) = 33s64
 
 // Chain where outer binding can't fold but inner bindings fold
 // This tests change flag propagation through nested Let nodes
 let testNestedLetChangeFlag (x: Int64) : Int64 =
-  let a = x * 2L in      // Can't fold (x is param), but result is used
-  let b = 3L + 4L in      // Folds to 7, beta-reduced
-  let c = b + 5L in      // After b→7, becomes 7+5=12, beta-reduced
+  let a = x * 2s64 in      // Can't fold (x is param), but result is used
+  let b = 3s64 + 4s64 in      // Folds to 7, beta-reduced
+  let c = b + 5s64 in      // After b→7, becomes 7+5=12, beta-reduced
   a + c
-testNestedLetChangeFlag(5L) = 22L
+testNestedLetChangeFlag(5s64) = 22s64
 
 // Multiple non-foldable bindings with foldable ones interleaved
 let testInterleavedChangeFlags (x: Int64) (y: Int64) : Int64 =
-  let a = x + 1L in      // Can't fully fold (x is param), a = x + 1
-  let b = 2L + 3L in      // Folds to 5, beta-reduced
+  let a = x + 1s64 in      // Can't fully fold (x is param), a = x + 1
+  let b = 2s64 + 3s64 in      // Folds to 5, beta-reduced
   let c = y + a in      // Can't fold (y, a are runtime), uses a
-  let d = 4L + 5L in      // Folds to 9, beta-reduced
+  let d = 4s64 + 5s64 in      // Folds to 9, beta-reduced
   c + d                 // c + 9
-testInterleavedChangeFlags(10L, 20L) = 40L
+testInterleavedChangeFlags(10s64, 20s64) = 40s64
 
 // ===================================================================
 // If Change Flag Propagation (|| vs &&)
@@ -216,25 +216,25 @@ testInterleavedChangeFlags(10L, 20L) = 40L
 // With &&: changed = false && true && false = false (WRONG - stops optimization early)
 let testIfChangeFlagThenOnly (flag: Bool) : Int64 =
   if flag then
-    let x = 1L + 2L in
-    let y = x + 3L in
+    let x = 1s64 + 2s64 in
+    let y = x + 3s64 in
     y
   else
-    100L
-testIfChangeFlagThenOnly(true) = 6L
-testIfChangeFlagThenOnly(false) = 100L
+    100s64
+testIfChangeFlagThenOnly(true) = 6s64
+testIfChangeFlagThenOnly(false) = 100s64
 
 // Test where only elseBranch has changes
 // Same principle but changes are in the else branch
 let testIfChangeFlagElseOnly (flag: Bool) : Int64 =
   if flag then
-    200L
+    200s64
   else
-    let x = 5L + 5L in
-    let y = x + 10L in
+    let x = 5s64 + 5s64 in
+    let y = x + 10s64 in
     y
-testIfChangeFlagElseOnly(true) = 200L
-testIfChangeFlagElseOnly(false) = 20L
+testIfChangeFlagElseOnly(true) = 200s64
+testIfChangeFlagElseOnly(false) = 20s64
 
 // Multi-pass optimization through If with single-branch changes
 // This tests that the change flag correctly triggers additional passes
@@ -256,13 +256,13 @@ testIfChangeFlagElseOnly(false) = 20L
 // This test verifies correct behavior when nested inside Let.
 let testIfMultiPassSingleBranch (flag: Bool) : Int64 =
   if flag then
-    let a = 2L + 3L in
-    let b = a + 1L in
+    let a = 2s64 + 3s64 in
+    let b = a + 1s64 in
     b
   else
-    99L
-testIfMultiPassSingleBranch(true) = 6L
-testIfMultiPassSingleBranch(false) = 99L
+    99s64
+testIfMultiPassSingleBranch(true) = 6s64
+testIfMultiPassSingleBranch(false) = 99s64
 
 // Nested If where outer depends on inner change flag
 // The inner If has changes only in one branch
@@ -270,15 +270,15 @@ testIfMultiPassSingleBranch(false) = 99L
 // Tests that change propagates: inner If → outer Let → function → more passes
 let testNestedIfChangeFlag (outer: Bool) (inner: Bool) : Int64 =
   let x = (if inner then
-             let a = 3L + 4L in  // folds to 7, beta-reduced
+             let a = 3s64 + 4s64 in  // folds to 7, beta-reduced
              a
            else
-             50L) in
-  if outer then x + 1L else x + 2L
-testNestedIfChangeFlag(true, true) = 8L
-testNestedIfChangeFlag(true, false) = 51L
-testNestedIfChangeFlag(false, true) = 9L
-testNestedIfChangeFlag(false, false) = 52L
+             50s64) in
+  if outer then x + 1s64 else x + 2s64
+testNestedIfChangeFlag(true, true) = 8s64
+testNestedIfChangeFlag(true, false) = 51s64
+testNestedIfChangeFlag(false, true) = 9s64
+testNestedIfChangeFlag(false, false) = 52s64
 
 // ===================================================================
 // Comparison Constant Folding (MIR Level)
@@ -289,15 +289,15 @@ testNestedIfChangeFlag(false, false) = 52L
 
 // Less-than-or-equal comparison with propagated constants
 // The key is using values where <= and >= produce different results
-let a = 2L in let b = 3L in (a <= b) = true
-let a = 3L in let b = 2L in (a <= b) = false
+let a = 2s64 in let b = 3s64 in (a <= b) = true
+let a = 3s64 in let b = 2s64 in (a <= b) = false
 
 // Boundary case: equal values (both <= and >= would be true)
-let a = 5L in let b = 5L in (a <= b) = true
+let a = 5s64 in let b = 5s64 in (a <= b) = true
 
 // More complex: comparison result used in further computation
-let x = 1L in let y = 2L in if x <= y then 100L else 200L = 100L
-let x = 3L in let y = 2L in if x <= y then 100L else 200L = 200L
+let x = 1s64 in let y = 2s64 in if x <= y then 100s64 else 200s64 = 100s64
+let x = 3s64 in let y = 2s64 in if x <= y then 100s64 else 200s64 = 200s64
 
 // ===================================================================
 // LICM Copy Propagation (MIR Level)
@@ -310,37 +310,37 @@ let x = 3L in let y = 2L in if x <= y then 100L else 200L = 200L
 // Test with copy before loop-invariant computation in recursive function
 // The copy 'alias = x' creates a Mov, and 'alias * alias' is loop-invariant
 let licmCopy (x: Int64) (n: Int64) (acc: Int64) : Int64 =
-  if n <= 0L then acc
+  if n <= 0s64 then acc
   else
     let alias = x in
     let sq = alias * alias in
-    licmCopy(x, (n - 1L), (acc + sq))
+    licmCopy(x, (n - 1s64), (acc + sq))
 
-licmCopy(3L, 5L, 0L) = 45L
-licmCopy(4L, 3L, 0L) = 48L
+licmCopy(3s64, 5s64, 0s64) = 45s64
+licmCopy(4s64, 3s64, 0s64) = 48s64
 
 // Chain of copies that LICM needs to resolve
 let licmCopyChain (x: Int64) (n: Int64) (acc: Int64) : Int64 =
-  if n <= 0L then acc
+  if n <= 0s64 then acc
   else
     let a = x in
     let b = a in
     let c = b in
     let product = c * c in
-    licmCopyChain(x, (n - 1L), (acc + product))
+    licmCopyChain(x, (n - 1s64), (acc + product))
 
-licmCopyChain(2L, 4L, 0L) = 16L
-licmCopyChain(5L, 3L, 0L) = 75L
+licmCopyChain(2s64, 4s64, 0s64) = 16s64
+licmCopyChain(5s64, 3s64, 0s64) = 75s64
 
 // Copy used in comparison (loop condition optimization)
 let licmCopyCmp (x: Int64) (limit: Int64) (n: Int64) : Int64 =
-  if n <= 0L then 0L
+  if n <= 0s64 then 0s64
   else
     let xCopy = x in
-    if xCopy > limit then n else licmCopyCmp(x, limit, (n - 1L))
+    if xCopy > limit then n else licmCopyCmp(x, limit, (n - 1s64))
 
-licmCopyCmp(10L, 5L, 3L) = 3L
-licmCopyCmp(3L, 5L, 3L) = 0L
+licmCopyCmp(10s64, 5s64, 3s64) = 3s64
+licmCopyCmp(3s64, 5s64, 3s64) = 0s64
 
 // ===================================================================
 // General Copy Propagation (MIR Level - buildCopyMap)
@@ -356,10 +356,10 @@ licmCopyCmp(3L, 5L, 3L) = 0L
 let copyPropBasic (x: Int64) : Int64 =
   let y = x in
   let z = y in
-  z + 1L
+  z + 1s64
 
-copyPropBasic(10L) = 11L
-copyPropBasic (-5L) = -4L
+copyPropBasic(10s64) = 11s64
+copyPropBasic (-5s64) = -4s64
 
 // Chain of copies that main copy propagation resolves
 // Creates: a = param, b = a, c = b, result = c + 1
@@ -370,8 +370,8 @@ let copyPropChain (input: Int64) : Int64 =
   let c = b in
   c + c
 
-copyPropChain(7L) = 14L
-copyPropChain(100L) = 200L
+copyPropChain(7s64) = 14s64
+copyPropChain(100s64) = 200s64
 
 // Copy propagation across arithmetic operations
 // The copy must be propagated correctly through expressions
@@ -380,8 +380,8 @@ let copyPropArith (x: Int64) (y: Int64) : Int64 =
   let yCopy = y in
   (xCopy * yCopy) + (xCopy - yCopy)
 
-copyPropArith(5L, 3L) = 17L
-copyPropArith(10L, 2L) = 28L
+copyPropArith(5s64, 3s64) = 17s64
+copyPropArith(10s64, 2s64) = 28s64
 
 // High register pressure with copies
 // Creates many live values through copies, testing that copy propagation
@@ -400,8 +400,8 @@ let copyPropPressure (x: Int64) : Int64 =
   // Use all the copies to ensure they're not dead-code eliminated
   a + b + c + d + e + f + g + h + i + j
 
-copyPropPressure(1L) = 10L
-copyPropPressure(5L) = 50L
+copyPropPressure(1s64) = 10s64
+copyPropPressure(5s64) = 50s64
 
 // ===================================================================
 // Copy Propagation enabling CSE (mutation #149 test)
@@ -431,9 +431,9 @@ let copyPropEnablesCSE (x: Int64) (z: Int64) : Int64 =
   let temp2 = x + z in
   temp1 + temp2
 
-copyPropEnablesCSE(10L, 5L) = 30L
-copyPropEnablesCSE(7L, 3L) = 20L
-copyPropEnablesCSE((-5L), 2L) = -6L
+copyPropEnablesCSE(10s64, 5s64) = 30s64
+copyPropEnablesCSE(7s64, 3s64) = 20s64
+copyPropEnablesCSE((-5s64), 2s64) = -6s64
 
 // More complex copy propagation + CSE interaction
 let copyPropCSEComplex (a: Int64) (b: Int64) : Int64 =
@@ -444,8 +444,8 @@ let copyPropCSEComplex (a: Int64) (b: Int64) : Int64 =
   let sum3 = aCopy + b in
   sum1 + sum2 + sum3
 
-copyPropCSEComplex(10L, 20L) = 90L
-copyPropCSEComplex(5L, 5L) = 30L
+copyPropCSEComplex(10s64, 20s64) = 90s64
+copyPropCSEComplex(5s64, 5s64) = 30s64
 
 // ===================================================================
 // Partial redundancy across a conditional join
@@ -457,9 +457,9 @@ let partialRedundantSum (chooseSum: Bool) (left: Int64) (right: Int64) : Int64 =
   let selected = if chooseSum then left + right else left - right in
   selected + (left + right)
 
-partialRedundantSum(true, 10L, 3L) = 26L
-partialRedundantSum(false, 10L, 3L) = 20L
-partialRedundantSum(true, 9223372036854775807L, 1L) = 0L
+partialRedundantSum(true, 10s64, 3s64) = 26s64
+partialRedundantSum(false, 10s64, 3s64) = 20s64
+partialRedundantSum(true, 9223372036854775807s64, 1s64) = 0s64
 
 // ===================================================================
 // Phi Node Copy Propagation (mutation #150 test)
@@ -482,30 +482,30 @@ let phiCopyProp (flag: Bool) (x: Int64) : Int64 =
   let y = if flag then x else x in
   y + y
 
-phiCopyProp(true, 10L) = 20L
-phiCopyProp(false, 7L) = 14L
+phiCopyProp(true, 10s64) = 20s64
+phiCopyProp(false, 7s64) = 14s64
 
 // Phi copy propagation enabling further optimization
 // After phi propagation, uses of 'result' become uses of 'input'
 let phiCopyPropChain (flag: Bool) (input: Int64) : Int64 =
   let a = input in
   let result = if flag then a else a in
-  result * 2L + input
+  result * 2s64 + input
 
-phiCopyPropChain(true, 5L) = 15L
-phiCopyPropChain(false, 8L) = 24L
+phiCopyPropChain(true, 5s64) = 15s64
+phiCopyPropChain(false, 8s64) = 24s64
 
 // Nested branches creating phi with same sources
 // The inner if-else creates a phi, then outer expression uses it
 let phiCopyPropNested (outer: Bool) (inner: Bool) (x: Int64) : Int64 =
-  let value = x + 1L in
+  let value = x + 1s64 in
   let y = if inner then value else value in
   if outer then y + value else y - value
 
-phiCopyPropNested(true, true, 10L) = 22L
-phiCopyPropNested(true, false, 10L) = 22L
-phiCopyPropNested(false, true, 10L) = 0L
-phiCopyPropNested(false, false, 10L) = 0L
+phiCopyPropNested(true, true, 10s64) = 22s64
+phiCopyPropNested(true, false, 10s64) = 22s64
+phiCopyPropNested(false, true, 10s64) = 0s64
+phiCopyPropNested(false, false, 10s64) = 0s64
 
 // ===================================================================
 // Int64Const Copy Propagation with existing map entries (mutation #152)
@@ -527,37 +527,37 @@ phiCopyPropNested(false, false, 10L) = 0L
 
 // Multiple constant assignments that should all propagate correctly
 let multiConstProp (x: Int64) : Int64 =
-  let a = 10L in
-  let b = 20L in
+  let a = 10s64 in
+  let b = 20s64 in
   let c = a + b in  // c = 30 after constant folding
   x + c
 
-multiConstProp(5L) = 35L
-multiConstProp(0L) = 30L
-multiConstProp (-10L) = 20L
+multiConstProp(5s64) = 35s64
+multiConstProp(0s64) = 30s64
+multiConstProp (-10s64) = 20s64
 
 // Chain of constant propagation with conditionals
 // Tests that Int64Const propagation works correctly through branches
 let constPropThroughBranch (flag: Bool) (x: Int64) : Int64 =
-  let base = 100L in
+  let base = 100s64 in
   let result = (if flag then (let adjusted = base + x in adjusted) else (let adjusted = base - x in adjusted)) in
   result + base  // result + 100
 
-constPropThroughBranch(true, 5L) = 205L
-constPropThroughBranch(false, 5L) = 195L
-constPropThroughBranch(true, 0L) = 200L
-constPropThroughBranch(false, 0L) = 200L
+constPropThroughBranch(true, 5s64) = 205s64
+constPropThroughBranch(false, 5s64) = 195s64
+constPropThroughBranch(true, 0s64) = 200s64
+constPropThroughBranch(false, 0s64) = 200s64
 
 // Test that constant propagation respects phi destinations
 // When a variable is assigned in multiple branches, it becomes a phi dest
 // and should NOT be propagated to avoid incorrect optimizations
 let constPropWithPhi (flag: Bool) : Int64 =
-  let x = if flag then 42L else 99L in
-  let y = x + 1L in  // x is phi dest, y should use x (not constant)
+  let x = if flag then 42s64 else 99s64 in
+  let y = x + 1s64 in  // x is phi dest, y should use x (not constant)
   y
 
-constPropWithPhi(true) = 43L
-constPropWithPhi(false) = 100L
+constPropWithPhi(true) = 43s64
+constPropWithPhi(false) = 100s64
 
 // ===================================================================
 // Domination Check in Loop Detection (mutation #153 test)
@@ -578,37 +578,37 @@ constPropWithPhi(false) = 100L
 // The invariant 'base * base' should produce correct results
 // whether or not it gets hoisted by LICM
 let dominationLoop (base: Int64) (n: Int64) (acc: Int64) : Int64 =
-  if n <= 0L then acc
+  if n <= 0s64 then acc
   else
     let invariant = base * base in
-    dominationLoop(base, (n - 1L), (acc + invariant))
+    dominationLoop(base, (n - 1s64), (acc + invariant))
 
-dominationLoop(3L, 4L, 0L) = 36L
-dominationLoop(5L, 3L, 0L) = 75L
-dominationLoop(2L, 10L, 0L) = 40L
+dominationLoop(3s64, 4s64, 0s64) = 36s64
+dominationLoop(5s64, 3s64, 0s64) = 75s64
+dominationLoop(2s64, 10s64, 0s64) = 40s64
 
 // Nested invariant computations that rely on domination
 // The optimizer should correctly handle invariants at different levels
 let nestedDominationLoop (a: Int64) (b: Int64) (n: Int64) (acc: Int64) : Int64 =
-  if n <= 0L then acc
+  if n <= 0s64 then acc
   else
     let outerInvariant = a + b in
-    let innerInvariant = outerInvariant * 2L in
-    nestedDominationLoop(a, b, (n - 1L), (acc + innerInvariant))
+    let innerInvariant = outerInvariant * 2s64 in
+    nestedDominationLoop(a, b, (n - 1s64), (acc + innerInvariant))
 
-nestedDominationLoop(3L, 4L, 5L, 0L) = 70L
-nestedDominationLoop(10L, 5L, 3L, 0L) = 90L
+nestedDominationLoop(3s64, 4s64, 5s64, 0s64) = 70s64
+nestedDominationLoop(10s64, 5s64, 3s64, 0s64) = 90s64
 
 // Test where domination affects which blocks are in the loop body
 // This creates a control flow where entry domination matters
 let conditionalDominationLoop (x: Int64) (flag: Bool) (n: Int64) : Int64 =
-  if n <= 0L then 0L
+  if n <= 0s64 then 0s64
   else
     let value = if flag then x * x else x + x in
-    value + conditionalDominationLoop(x, flag, (n - 1L))
+    value + conditionalDominationLoop(x, flag, (n - 1s64))
 
-conditionalDominationLoop(3L, true, 4L) = 36L
-conditionalDominationLoop(3L, false, 4L) = 24L
+conditionalDominationLoop(3s64, true, 4s64) = 36s64
+conditionalDominationLoop(3s64, false, 4s64) = 24s64
 
 // ===================================================================
 // LICM buildCopyMapForLicm Phi Destination Check (mutation #154)
@@ -634,7 +634,7 @@ conditionalDominationLoop(3L, false, 4L) = 24L
 // The copy 'copy = selected' creates a Mov
 // LICM should correctly handle this without treating selected as a simple copy
 let licmPhiDestCheck (x: Int64) (y: Int64) (flag: Bool) (n: Int64) (acc: Int64) : Int64 =
-  if n <= 0L then acc
+  if n <= 0s64 then acc
   else
     // 'selected' is a phi destination (comes from different branches)
     let selected = if flag then x else y in
@@ -642,20 +642,20 @@ let licmPhiDestCheck (x: Int64) (y: Int64) (flag: Bool) (n: Int64) (acc: Int64) 
     let copy = selected in
     // Use the copy in a computation that LICM might analyze
     let result = copy * copy in
-    licmPhiDestCheck(x, y, flag, (n - 1L), (acc + result))
+    licmPhiDestCheck(x, y, flag, (n - 1s64), (acc + result))
 
 // When flag is true: selected = x = 3, result = 9, sum over 5 iterations = 45
-licmPhiDestCheck(3L, 7L, true, 5L, 0L) = 45L
+licmPhiDestCheck(3s64, 7s64, true, 5s64, 0s64) = 45s64
 // When flag is false: selected = y = 7, result = 49, sum over 5 iterations = 245
-licmPhiDestCheck(3L, 7L, false, 5L, 0L) = 245L
+licmPhiDestCheck(3s64, 7s64, false, 5s64, 0s64) = 245s64
 // Mixed values to ensure correct behavior
-licmPhiDestCheck(2L, 5L, true, 4L, 0L) = 16L
-licmPhiDestCheck(2L, 5L, false, 4L, 0L) = 100L
+licmPhiDestCheck(2s64, 5s64, true, 4s64, 0s64) = 16s64
+licmPhiDestCheck(2s64, 5s64, false, 4s64, 0s64) = 100s64
 
 // More complex: nested conditionals with multiple phi nodes
 // This creates multiple phi destinations that copy propagation must respect
 let licmNestedPhiDest (a: Int64) (b: Int64) (c: Int64) (f1: Bool) (f2: Bool) (n: Int64) : Int64 =
-  if n <= 0L then 0L
+  if n <= 0s64 then 0s64
   else
     // First phi: p1 = phi(a, b)
     let p1 = if f1 then a else b in
@@ -666,16 +666,16 @@ let licmNestedPhiDest (a: Int64) (b: Int64) (c: Int64) (f1: Bool) (f2: Bool) (n:
     let copy2 = p2 in
     // Computation using both
     let sum = copy1 + copy2 in
-    sum + licmNestedPhiDest(a, b, c, f1, f2, (n - 1L))
+    sum + licmNestedPhiDest(a, b, c, f1, f2, (n - 1s64))
 
 // f1=true: p1=a=1, f2=true: p2=c=3, sum=1+3=4, 3 iters = 12
-licmNestedPhiDest(1L, 2L, 3L, true, true, 3L) = 12L
+licmNestedPhiDest(1s64, 2s64, 3s64, true, true, 3s64) = 12s64
 // f1=true: p1=a=1, f2=false: p2=p1=1, sum=1+1=2, 3 iters = 6
-licmNestedPhiDest(1L, 2L, 3L, true, false, 3L) = 6L
+licmNestedPhiDest(1s64, 2s64, 3s64, true, false, 3s64) = 6s64
 // f1=false: p1=b=2, f2=true: p2=c=3, sum=2+3=5, 3 iters = 15
-licmNestedPhiDest(1L, 2L, 3L, false, true, 3L) = 15L
+licmNestedPhiDest(1s64, 2s64, 3s64, false, true, 3s64) = 15s64
 // f1=false: p1=b=2, f2=false: p2=p1=2, sum=2+2=4, 3 iters = 12
-licmNestedPhiDest(1L, 2L, 3L, false, false, 3L) = 12L
+licmNestedPhiDest(1s64, 2s64, 3s64, false, false, 3s64) = 12s64
 
 // ===================================================================
 // LICM Phi Invariant Detection - Outside Source Check (mutation #155)
@@ -709,53 +709,53 @@ licmNestedPhiDest(1L, 2L, 3L, false, false, 3L) = 12L
 let licmPhiOutsideSource (x: Int64) (flag: Bool) (n: Int64) (acc: Int64) : Int64 =
   // precomputed is defined BEFORE the loop (recursive calls)
   let precomputed = x * x in
-  if n <= 0L then acc
+  if n <= 0s64 then acc
   else
     // This conditional creates a phi: value = phi(precomputed, precomputed)
     // The sources from outside the loop come from precomputed
     // With correct ||: precomputed IS invariant (not in loopDefs)
     // With && mutation: precomputed wrongly fails (not in acc' on first pass)
     let value = if flag then precomputed else precomputed in
-    licmPhiOutsideSource(x, flag, (n - 1L), (acc + value))
+    licmPhiOutsideSource(x, flag, (n - 1s64), (acc + value))
 
 // x=3: precomputed = 9, each iteration adds 9, 5 iterations = 45
-licmPhiOutsideSource(3L, true, 5L, 0L) = 45L
-licmPhiOutsideSource(3L, false, 5L, 0L) = 45L
+licmPhiOutsideSource(3s64, true, 5s64, 0s64) = 45s64
+licmPhiOutsideSource(3s64, false, 5s64, 0s64) = 45s64
 
 // x=4: precomputed = 16, 4 iterations = 64
-licmPhiOutsideSource(4L, true, 4L, 0L) = 64L
-licmPhiOutsideSource(4L, false, 4L, 0L) = 64L
+licmPhiOutsideSource(4s64, true, 4s64, 0s64) = 64s64
+licmPhiOutsideSource(4s64, false, 4s64, 0s64) = 64s64
 
 // More complex: multiple precomputed values used in phi
 // Tests that LICM correctly handles multiple outside sources
 let licmPhiMultiOutside (a: Int64) (b: Int64) (flag: Bool) (n: Int64) : Int64 =
   let pre1 = a * a in
   let pre2 = b * b in
-  if n <= 0L then 0L
+  if n <= 0s64 then 0s64
   else
     // value depends on flag, but both branches use precomputed values
     let value = if flag then pre1 else pre2 in
-    value + licmPhiMultiOutside(a, b, flag, (n - 1L))
+    value + licmPhiMultiOutside(a, b, flag, (n - 1s64))
 
 // flag=true: uses pre1 = 2*2 = 4, 3 iterations = 12
-licmPhiMultiOutside(2L, 3L, true, 3L) = 12L
+licmPhiMultiOutside(2s64, 3s64, true, 3s64) = 12s64
 // flag=false: uses pre2 = 3*3 = 9, 3 iterations = 27
-licmPhiMultiOutside(2L, 3L, false, 3L) = 27L
+licmPhiMultiOutside(2s64, 3s64, false, 3s64) = 27s64
 
 // Chain of precomputed values where LICM must resolve correctly
 let licmPhiChainedOutside (x: Int64) (flag: Bool) (n: Int64) : Int64 =
-  let step1 = x + 1L in
-  let step2 = step1 * 2L in
-  let step3 = step2 + 3L in
-  if n <= 0L then 0L
+  let step1 = x + 1s64 in
+  let step2 = step1 * 2s64 in
+  let step3 = step2 + 3s64 in
+  if n <= 0s64 then 0s64
   else
     // phi with chained precomputed source
     let value = if flag then step3 else step3 in
-    value + licmPhiChainedOutside(x, flag, (n - 1L))
+    value + licmPhiChainedOutside(x, flag, (n - 1s64))
 
 // x=5: step1=6, step2=12, step3=15, 4 iterations = 60
-licmPhiChainedOutside(5L, true, 4L) = 60L
-licmPhiChainedOutside(5L, false, 4L) = 60L
+licmPhiChainedOutside(5s64, true, 4s64) = 60s64
+licmPhiChainedOutside(5s64, false, 4s64) = 60s64
 
 // ===================================================================
 // LICM Hoistable Instruction Uses Check (mutation #156)
@@ -788,51 +788,51 @@ licmPhiChainedOutside(5L, false, 4L) = 60L
 // With correct ||: base is invariant (not in loopDefs), so sq is hoistable
 // With && mutation: base wrongly fails (not in invs on first pass)
 let licmHoistableUses (base: Int64) (n: Int64) (acc: Int64) : Int64 =
-  if n <= 0L then acc
+  if n <= 0s64 then acc
   else
     // This computation uses only 'base' which is defined outside the loop
     // LICM should detect this as hoistable since base is loop-invariant
     let sq = base * base in
-    licmHoistableUses(base, (n - 1L), (acc + sq))
+    licmHoistableUses(base, (n - 1s64), (acc + sq))
 
 // base=4: sq = 16, each iteration adds 16, 5 iterations = 80
-licmHoistableUses(4L, 5L, 0L) = 80L
+licmHoistableUses(4s64, 5s64, 0s64) = 80s64
 // base=3: sq = 9, 6 iterations = 54
-licmHoistableUses(3L, 6L, 0L) = 54L
+licmHoistableUses(3s64, 6s64, 0s64) = 54s64
 
 // More complex: multiple invariant uses in one instruction
 // Tests that all operands of a binary operation are checked
 let licmHoistableMultiUses (a: Int64) (b: Int64) (n: Int64) (acc: Int64) : Int64 =
-  if n <= 0L then acc
+  if n <= 0s64 then acc
   else
     // Both 'a' and 'b' are loop-invariant (defined outside)
     // The instruction 'prod = a * b' should be hoistable
     let prod = a * b in
-    licmHoistableMultiUses(a, b, (n - 1L), (acc + prod))
+    licmHoistableMultiUses(a, b, (n - 1s64), (acc + prod))
 
 // a=3, b=4: prod = 12, 5 iterations = 60
-licmHoistableMultiUses(3L, 4L, 5L, 0L) = 60L
+licmHoistableMultiUses(3s64, 4s64, 5s64, 0s64) = 60s64
 // a=5, b=7: prod = 35, 3 iterations = 105
-licmHoistableMultiUses(5L, 7L, 3L, 0L) = 105L
+licmHoistableMultiUses(5s64, 7s64, 3s64, 0s64) = 105s64
 
 // Chain of hoistable instructions where each depends on previous
 // Tests that LICM correctly propagates invariant status through invs
 let licmHoistableChain (x: Int64) (n: Int64) (acc: Int64) : Int64 =
-  if n <= 0L then acc
+  if n <= 0s64 then acc
   else
     // step1 uses only x (invariant), so step1 is hoistable
     // step2 uses step1 (becomes invariant after hoisting step1)
     // step3 uses step2 (becomes invariant after hoisting step2)
     // All three should be hoisted with iterative LICM
-    let step1 = x + 1L in
-    let step2 = step1 * 2L in
-    let step3 = step2 + 5L in
-    licmHoistableChain(x, (n - 1L), (acc + step3))
+    let step1 = x + 1s64 in
+    let step2 = step1 * 2s64 in
+    let step3 = step2 + 5s64 in
+    licmHoistableChain(x, (n - 1s64), (acc + step3))
 
 // x=2: step1=3, step2=6, step3=11, 4 iterations = 44
-licmHoistableChain(2L, 4L, 0L) = 44L
+licmHoistableChain(2s64, 4s64, 0s64) = 44s64
 // x=10: step1=11, step2=22, step3=27, 3 iterations = 81
-licmHoistableChain(10L, 3L, 0L) = 81L
+licmHoistableChain(10s64, 3s64, 0s64) = 81s64
 
 // ===================================================================
 // LICM Change Flag Aggregation Across Blocks (mutation #157)
@@ -864,31 +864,31 @@ licmHoistableChain(10L, 3L, 0L) = 81L
 // The conditional creates multiple basic blocks in the CFG
 // The then-branch has hoistable code, the else-branch has runtime-dependent code
 let licmBlockChangeProp (x: Int64) (flag: Bool) (n: Int64) (acc: Int64) : Int64 =
-  if n <= 0L then acc
+  if n <= 0s64 then acc
   else
     // The true branch computes a loop-invariant square; the false branch depends on n.
-    let result = (if flag then (let sq = x * x in sq) else n * 2L) in
-    licmBlockChangeProp(x, flag, (n - 1L), (acc + result))
+    let result = (if flag then (let sq = x * x in sq) else n * 2s64) in
+    licmBlockChangeProp(x, flag, (n - 1s64), (acc + result))
 
 // flag=true: uses sq = x*x = 9, each of 4 iterations adds 9 = 36
-licmBlockChangeProp(3L, true, 4L, 0L) = 36L
+licmBlockChangeProp(3s64, true, 4s64, 0s64) = 36s64
 // flag=false: uses n*2 for n=4,3,2,1 = 8+6+4+2 = 20
-licmBlockChangeProp(3L, false, 4L, 0L) = 20L
+licmBlockChangeProp(3s64, false, 4s64, 0s64) = 20s64
 
 // More complex: chain across blocks where hoisting in one enables another
 let licmBlockChainHoist (a: Int64) (b: Int64) (flag: Bool) (n: Int64) : Int64 =
-  if n <= 0L then 0L
+  if n <= 0s64 then 0s64
   else
     // First block: hoistable computation
     let pre = a + b in
     // The true branch computes from the loop-invariant pre value.
-    let result = (if flag then (let doubled = pre * 2L in doubled) else pre) in
-    result + licmBlockChainHoist(a, b, flag, (n - 1L))
+    let result = (if flag then (let doubled = pre * 2s64 in doubled) else pre) in
+    result + licmBlockChainHoist(a, b, flag, (n - 1s64))
 
 // flag=true: pre=3+4=7, doubled=14, 3 iterations = 42
-licmBlockChainHoist(3L, 4L, true, 3L) = 42L
+licmBlockChainHoist(3s64, 4s64, true, 3s64) = 42s64
 // flag=false: pre=3+4=7, 3 iterations = 21
-licmBlockChainHoist(3L, 4L, false, 3L) = 21L
+licmBlockChainHoist(3s64, 4s64, false, 3s64) = 21s64
 
 // ===================================================================
 // DCE Change Flag Aggregation Across Blocks (mutation #158)
@@ -929,15 +929,15 @@ licmBlockChainHoist(3L, 4L, false, 3L) = 21L
 let dceMultiBlock (flag: Bool) (x: Int64) : Int64 =
   if flag then
     let unused = x * x in  // dead code - unused
-    let result = x + 1L in
+    let result = x + 1s64 in
     result
   else
-    x + 2L
+    x + 2s64
 
-dceMultiBlock(true, 5L) = 6L
-dceMultiBlock(false, 5L) = 7L
-dceMultiBlock(true, 10L) = 11L
-dceMultiBlock(false, 10L) = 12L
+dceMultiBlock(true, 5s64) = 6s64
+dceMultiBlock(false, 5s64) = 7s64
+dceMultiBlock(true, 10s64) = 11s64
+dceMultiBlock(false, 10s64) = 12s64
 
 // More complex: chain of dead code removal enabling constant propagation
 // Pass 1: DCE removes 'dead1' (unused)
@@ -946,52 +946,52 @@ dceMultiBlock(false, 10L) = 12L
 let dceChainOptimization (flag: Bool) (x: Int64) : Int64 =
   if flag then
     let dead1 = x * x * x in  // unused - dead code
-    let dead2 = dead1 + 1L in  // depends on dead1, also becomes dead
-    let live = x + 10L in
+    let dead2 = dead1 + 1s64 in  // depends on dead1, also becomes dead
+    let live = x + 10s64 in
     live
   else
-    let alsoLive = x + 20L in
+    let alsoLive = x + 20s64 in
     alsoLive
 
-dceChainOptimization(true, 3L) = 13L
-dceChainOptimization(false, 3L) = 23L
-dceChainOptimization(true, 7L) = 17L
-dceChainOptimization(false, 7L) = 27L
+dceChainOptimization(true, 3s64) = 13s64
+dceChainOptimization(false, 3s64) = 23s64
+dceChainOptimization(true, 7s64) = 17s64
+dceChainOptimization(false, 7s64) = 27s64
 
 // Test where DCE in multiple blocks should all report changes
 // Every branch has dead code, but with && mutation this would still fail
 // because ch starts as false and && with anything keeps it false
 let dceAllBlocksHaveDead (choice: Int64) : Int64 =
-  if choice == 1L then
-    let dead = 100L in  // unused
-    1L
-  else if choice == 2L then
-    let dead = 200L in  // unused
-    2L
+  if choice == 1s64 then
+    let dead = 100s64 in  // unused
+    1s64
+  else if choice == 2s64 then
+    let dead = 200s64 in  // unused
+    2s64
   else
-    let dead = 300L in  // unused
-    3L
+    let dead = 300s64 in  // unused
+    3s64
 
-dceAllBlocksHaveDead(1L) = 1L
-dceAllBlocksHaveDead(2L) = 2L
-dceAllBlocksHaveDead(3L) = 3L
-dceAllBlocksHaveDead(0L) = 3L
+dceAllBlocksHaveDead(1s64) = 1s64
+dceAllBlocksHaveDead(2s64) = 2s64
+dceAllBlocksHaveDead(3s64) = 3s64
+dceAllBlocksHaveDead(0s64) = 3s64
 
 // Recursive function where DCE iterates
 // Each recursive call creates dead code patterns
 // The optimizer should iterate until no more dead code exists
 let dceRecursive (n: Int64) (acc: Int64) : Int64 =
-  if n <= 0L then acc
+  if n <= 0s64 then acc
   else
     let dead = n * n in  // unused - dead code
-    let next = n - 1L in
+    let next = n - 1s64 in
     dceRecursive(next, (acc + n))
 
 // Sum of 1..5 = 15
-dceRecursive(5L, 0L) = 15L
-dceRecursive(10L, 0L) = 55L
-dceRecursive(1L, 0L) = 1L
-dceRecursive(0L, 0L) = 0L
+dceRecursive(5s64, 0s64) = 15s64
+dceRecursive(10s64, 0s64) = 55s64
+dceRecursive(1s64, 0s64) = 1s64
+dceRecursive(0s64, 0s64) = 0s64
 
 // ===================================================================
 // Phi Destination in Copy Map (mutation #159 test)
@@ -1031,19 +1031,19 @@ let phiDestCopyMap (flag: Bool) (a: Int64) (b: Int64) : Int64 =
   selected + alias
 
 // When flag=true: selected=a=10, alias=selected=10, result = 10+10 = 20
-phiDestCopyMap(true, 10L, 5L) = 20L
+phiDestCopyMap(true, 10s64, 5s64) = 20s64
 // When flag=false: selected=b=5, alias=selected=5, result = 5+5 = 10
-phiDestCopyMap(false, 10L, 5L) = 10L
+phiDestCopyMap(false, 10s64, 5s64) = 10s64
 
 // More complex: phi dest used in arithmetic before copy
 let phiDestCopyArith (flag: Bool) (x: Int64) (y: Int64) : Int64 =
-  let chosen = if flag then x * 2L else y * 3L in
+  let chosen = if flag then x * 2s64 else y * 3s64 in
   let copy = chosen in
   chosen - copy  // Should always be 0
 
 // Both branches should give 0
-phiDestCopyArith(true, 5L, 10L) = 0L
-phiDestCopyArith(false, 5L, 10L) = 0L
+phiDestCopyArith(true, 5s64, 10s64) = 0s64
+phiDestCopyArith(false, 5s64, 10s64) = 0s64
 
 // Nested conditionals creating multiple phi destinations
 // Tests that all phi destinations are correctly excluded from copy map
@@ -1055,13 +1055,13 @@ let nestedPhiDestCopy (f1: Bool) (f2: Bool) (a: Int64) (b: Int64) (c: Int64) : I
   (p1 + copy1) + (p2 + copy2)
 
 // f1=true: p1=a=1, f2=true: p2=p1=1, result = (1+1) + (1+1) = 4
-nestedPhiDestCopy(true, true, 1L, 2L, 3L) = 4L
+nestedPhiDestCopy(true, true, 1s64, 2s64, 3s64) = 4s64
 // f1=true: p1=a=1, f2=false: p2=c=3, result = (1+1) + (3+3) = 8
-nestedPhiDestCopy(true, false, 1L, 2L, 3L) = 8L
+nestedPhiDestCopy(true, false, 1s64, 2s64, 3s64) = 8s64
 // f1=false: p1=b=2, f2=true: p2=p1=2, result = (2+2) + (2+2) = 8
-nestedPhiDestCopy(false, true, 1L, 2L, 3L) = 8L
+nestedPhiDestCopy(false, true, 1s64, 2s64, 3s64) = 8s64
 // f1=false: p1=b=2, f2=false: p2=c=3, result = (2+2) + (3+3) = 10
-nestedPhiDestCopy(false, false, 1L, 2L, 3L) = 10L
+nestedPhiDestCopy(false, false, 1s64, 2s64, 3s64) = 10s64
 
 // ===================================================================
 // SCCP simplifies a constant branch even when neighboring branches remain dynamic.
@@ -1075,33 +1075,33 @@ nestedPhiDestCopy(false, false, 1L, 2L, 3L) = 10L
 let constantBranchMultiBlock (flag: Bool) (x: Int64) : Int64 =
   if flag then
     // This block has a constant branch: 'if true then 10 else 20' -> 10
-    let inner = if true then 10L else 20L in
+    let inner = if true then 10s64 else 20s64 in
     x + inner
   else
     // This block has a runtime condition - no constant branch to simplify
-    x * 2L
+    x * 2s64
 
 // flag=true: inner = 10, result = x + 10 = 15
-constantBranchMultiBlock(true, 5L) = 15L
+constantBranchMultiBlock(true, 5s64) = 15s64
 // flag=false: result = x * 2 = 10
-constantBranchMultiBlock(false, 5L) = 10L
+constantBranchMultiBlock(false, 5s64) = 10s64
 
 // More complex: chain of constant branches that require multiple passes
 // First pass simplifies outer constant, second pass can see more patterns
 let constantBranchChain (flag: Bool) : Int64 =
   if flag then
     // Multiple constant conditions in sequence
-    let a = if true then 1L else 99L in
-    let b = if false then 99L else 2L in
+    let a = if true then 1s64 else 99s64 in
+    let b = if false then 99s64 else 2s64 in
     a + b
   else
     // Runtime path - no constant branches
-    42L
+    42s64
 
 // flag=true: a=1, b=2, result=3
-constantBranchChain(true) = 3L
+constantBranchChain(true) = 3s64
 // flag=false: result=42
-constantBranchChain(false) = 42L
+constantBranchChain(false) = 42s64
 
 // Test that relies on constant branch enabling dead code elimination
 // The constant branch simplifies 'if true then x else y' to just x
@@ -1109,16 +1109,16 @@ constantBranchChain(false) = 42L
 let constantBranchEnablesDCE (flag: Bool) (x: Int64) (y: Int64) : Int64 =
   if flag then
     // Constant branch chooses x, making the computation for y unused
-    let result = if true then x * 2L else y * 3L in
+    let result = if true then x * 2s64 else y * 3s64 in
     result
   else
     // Both are used here, so DCE cannot remove either
     x + y
 
 // flag=true: uses x*2 = 20, the y*3 computation can be DCE'd
-constantBranchEnablesDCE(true, 10L, 5L) = 20L
+constantBranchEnablesDCE(true, 10s64, 5s64) = 20s64
 // flag=false: uses x+y = 15
-constantBranchEnablesDCE(false, 10L, 5L) = 15L
+constantBranchEnablesDCE(false, 10s64, 5s64) = 15s64
 
 // Nested constant branches in different blocks
 // Each level has a constant condition that simplifies
@@ -1127,16 +1127,16 @@ let nestedConstantBranches (flag: Bool) : Int64 =
     // Outer constant branch
     if true then
       // Inner constant branch
-      if false then 100L else 200L
+      if false then 100s64 else 200s64
     else
-      300L
+      300s64
   else
     // Runtime path
-    400L
+    400s64
 
 // flag=true: outer true -> inner (false branch) -> 200
-nestedConstantBranches(true) = 200L
-nestedConstantBranches(false) = 400L
+nestedConstantBranches(true) = 200s64
+nestedConstantBranches(false) = 400s64
 
 // ===================================================================
 // When SCCP removes a branch, every phi at the affected join must discard
@@ -1147,14 +1147,14 @@ nestedConstantBranches(false) = 400L
 // Multiple variables are assigned in both branches, creating multiple phis
 // When the unreachable branch is eliminated, all phis have sources trimmed
 let multiPhiMerge (flag: Bool) (x: Int64) : Int64 =
-  let choice = if true then 1L else 2L in
+  let choice = if true then 1s64 else 2s64 in
   let result = if flag then choice + x else choice - x in
   result
 
 // flag=true: choice=1, result = 1 + 5 = 6
-multiPhiMerge(true, 5L) = 6L
+multiPhiMerge(true, 5s64) = 6s64
 // flag=false: choice=1, result = 1 - 5 = -4
-multiPhiMerge(false, 5L) = -4L
+multiPhiMerge(false, 5s64) = -4s64
 
 // More complex: nested conditionals creating multiple merge points with phis
 // Each merge point may have multiple phi nodes that need source trimming
@@ -1165,20 +1165,20 @@ let nestedPhiMerge (flag: Bool) (x: Int64) (y: Int64) : Int64 =
   result
 
 // flag=true: a=x, b=y, result = x + y = 3 + 7 = 10
-nestedPhiMerge(true, 3L, 7L) = 10L
+nestedPhiMerge(true, 3s64, 7s64) = 10s64
 // flag=false: a=x, b=y, result = x - y = 3 - 7 = -4
-nestedPhiMerge(false, 3L, 7L) = -4L
+nestedPhiMerge(false, 3s64, 7s64) = -4s64
 
 // Test where constant branch in one path affects phi in sibling path
 // This creates a more complex CFG structure for elimination
 let siblingPhiElimination (outer: Bool) (x: Int64) : Int64 =
   if outer then
     // This branch has a constant condition
-    let inner = if true then x * 2L else x * 3L in
+    let inner = if true then x * 2s64 else x * 3s64 in
     inner
   else
     // This branch is purely runtime
-    x + 1L
+    x + 1s64
 
-siblingPhiElimination(true, 5L) = 10L
-siblingPhiElimination(false, 5L) = 6L
+siblingPhiElimination(true, 5s64) = 10s64
+siblingPhiElimination(false, 5s64) = 6s64

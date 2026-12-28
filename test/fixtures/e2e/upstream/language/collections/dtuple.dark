@@ -1,13 +1,13 @@
-(1L, 2L) = (1L, 2L)
-(1L, 2L, 3L) = (1L, 2L, 3L)
-(1L, 2L + 3L, 4L) = (1L, 5L, 4L)
+(1s64, 2s64) = (1s64, 2s64)
+(1s64, 2s64, 3s64) = (1s64, 2s64, 3s64)
+(1s64, 2s64 + 3s64, 4s64) = (1s64, 5s64, 4s64)
 
 // note: there is no upper limit set on Tuple size
-(1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L, 9L) =
-  (1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L, 9L)
+(1s64, 2s64, 3s64, 4s64, 5s64, 6s64, 7s64, 8s64, 9s64) =
+  (1s64, 2s64, 3s64, 4s64, 5s64, 6s64, 7s64, 8s64, 9s64)
 
 // @compiler blocked: compiler-gap
-(1L, Builtin.testRuntimeError("test"), 3L) = error="Uncaught exception: test"
+(1s64, Builtin.testRuntimeError("test"), 3s64) = error="Uncaught exception: test"
 
 // @compiler blocked: compiler-gap
-(1L, Builtin.testRuntimeError("error1"), Builtin.testRuntimeError("error2")) = error="Uncaught exception: error1"
+(1s64, Builtin.testRuntimeError("error1"), Builtin.testRuntimeError("error2")) = error="Uncaught exception: error1"

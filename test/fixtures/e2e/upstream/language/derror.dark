@@ -1,29 +1,29 @@
 module Error =
   (Stdlib.Option.map2(
-    (Stdlib.Option.Option.Some(10L)),
+    (Stdlib.Option.Option.Some(10s64)),
     "not an option",
     (fun (a, b) -> "1"))
    ) = compileerror="Expected TSum"
 
 
 // Check we get previous errors before later ones
-(Stdlib.List.map([ 1L, 2L, 3L, 4L, 5L ], (fun x -> Builtin.testRuntimeError("X"))))
+(Stdlib.List.map([ 1s64, 2s64, 3s64, 4s64, 5s64 ], (fun x -> Builtin.testRuntimeError("X"))))
 |> Stdlib.List.fakeFunction = compileerror="Unknown function or value 'Stdlib.List.fakeFunction'"
 module ErrorPropagation =
   // @compiler blocked: compiler-gap
   Stdlib.List.head (Builtin.testRuntimeError("test")) = error="Uncaught exception: test"
   // @compiler blocked: compiler-gap
-  (if Builtin.testRuntimeError("test") then 5L else 6L) = error="Uncaught exception: test"
+  (if Builtin.testRuntimeError("test") then 5s64 else 6s64) = error="Uncaught exception: test"
   // @compiler blocked: compiler-gap
   (Stdlib.List.head (Builtin.testRuntimeError("test"))).field = compileerror="Field access requires a record value"
   // @compiler blocked: compiler-gap
-  [ 5L, 6L, Stdlib.List.head (Builtin.testRuntimeError("test")) ] = error="Uncaught exception: test"
+  [ 5s64, 6s64, Stdlib.List.head (Builtin.testRuntimeError("test")) ] = error="Uncaught exception: test"
   // @compiler blocked: compiler-gap
-  [ 5L, 6L, Builtin.testRuntimeError("test") ] = error="Uncaught exception: test"
+  [ 5s64, 6s64, Builtin.testRuntimeError("test") ] = error="Uncaught exception: test"
   // @compiler blocked: compiler-gap
-  5L |> (+) (Builtin.testRuntimeError("test")) |> (+) 3564L = error="Uncaught exception: test"
+  5s64 |> (+) (Builtin.testRuntimeError("test")) |> (+) 3564s64 = error="Uncaught exception: test"
   // @compiler blocked: compiler-gap
-  5L |> (+) (Builtin.testRuntimeError("test")) = error="Uncaught exception: test"
+  5s64 |> (+) (Builtin.testRuntimeError("test")) = error="Uncaught exception: test"
   // @compiler blocked: compiler-gap
   ("test" |> Builtin.testRuntimeError) = error="Uncaught exception: test"
   // @compiler blocked: compiler-gap
@@ -44,6 +44,6 @@ module ErrorPropagation =
   // @compiler blocked: compiler-gap
   EPRec
     { i = Builtin.testRuntimeError("1")
-      m = 5L
+      m = 5s64
       j = Stdlib.List.head (Builtin.testRuntimeError("2"))
-      n = 6L } = error="Uncaught exception: 1"
+      n = 6s64 } = error="Uncaught exception: 1"

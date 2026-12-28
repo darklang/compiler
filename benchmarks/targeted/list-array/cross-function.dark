@@ -1,15 +1,15 @@
 // cross-function.dark - Ownership-authorized list-array fusion through a helper.
 let mapReverse (xs: List<Int64>) : List<Int64> =
-    let ys = Stdlib.List.map(xs, (fun x -> x + 1L)) in
+    let ys = Stdlib.List.map(xs, (fun x -> x + 1s64)) in
     Stdlib.List.reverse(ys)
 
 let pipeline (seed: Int64) : Int64 =
-    let xs = [seed, seed + 1L, seed + 2L] in
+    let xs = [seed, seed + 1s64, seed + 2s64] in
     let ys = mapReverse(xs) in
-    Stdlib.List.fold(ys, 0L, (fun acc x -> acc * 10L + x))
+    Stdlib.List.fold(ys, 0s64, (fun acc x -> acc * 10s64 + x))
 
 let loop (n: Int64) (acc: Int64) : Int64 =
-    if n == 0L then acc
-    else loop((n - 1L), (acc + pipeline (n % 10L)))
+    if n == 0s64 then acc
+    else loop((n - 1s64), (acc + pipeline (n % 10s64)))
 
-loop(10000L, 0L)
+loop(10000s64, 0s64)

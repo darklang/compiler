@@ -12,7 +12,7 @@ Darklang.SCM.Constraints.offersResolution(Darklang.SCM.Constraints.Kind.KindChan
 module ImportedValueChecks =
   val prefix = "selected"
   val message = Stdlib.String.toUppercase(prefix)
-  val names = Stdlib.List.map([1L, 2L], (fun n -> Stdlib.Int64.toString(n)))
+  val names = Stdlib.List.map([1s64, 2s64], (fun n -> Stdlib.Int64.toString(n)))
 
 ImportedValueChecks.message = "SELECTED"
 ImportedValueChecks.names = ["1", "2"]

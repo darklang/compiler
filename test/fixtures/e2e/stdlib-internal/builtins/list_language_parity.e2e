@@ -1,30 +1,30 @@
 // list_language_parity.e2e - Canonical interpreter-compatible list syntax and behavior.
 
 // Literal separators and trailing layout normalize to ordinary list literals.
-[1L, 2L, 3L] = [1L, 2L, 3L]
+[1s64, 2s64, 3s64] = [1s64, 2s64, 3s64]
 // Spreads and rest patterns, since darklang/dark@0781818.
-[1L, ...[2L]] = [1L, 2L]
-match [1L] with | [head, ...tail] -> head | _ -> 0L = 1L
+[1s64, ...[2s64]] = [1s64, 2s64]
+match [1s64] with | [head, ...tail] -> head | _ -> 0s64 = 1s64
 
 // Append is right-associative and retains homogeneous list typing.
-[1L] @ [2L] @ [3L] = [1L, 2L, 3L]
-[1L, "two"] = compileerror="Expected TInt64, got TString"
+[1s64] @ [2s64] @ [3s64] = [1s64, 2s64, 3s64]
+[1s64, "two"] = compileerror="Expected TInt64, got TString"
 
 // Canonical cons patterns preserve binding order and support nesting.
-match [1L, 2L, 3L] with | head :: second :: tail -> (head, second, tail) | [] -> (0L, 0L, []) | _ -> (0L, 0L, []) = (1L, 2L, [3L])
-match [[1L, 2L], [3L]] with | [(first :: firstTail), [only]] -> (first, firstTail, only) | _ -> (0L, [], 0L) = (1L, [2L], 3L)
-match [1L] with | head :: [] -> head | _ -> 0L = 1L
-match [1L, 2L] with | head :: [last] -> head + last | _ -> 0L = 3L
-match [[1L, 2L]] with | (head :: innerTail) :: [] -> (head, innerTail) | _ -> (0L, []) = (1L, [2L])
+match [1s64, 2s64, 3s64] with | head :: second :: tail -> (head, second, tail) | [] -> (0s64, 0s64, []) | _ -> (0s64, 0s64, []) = (1s64, 2s64, [3s64])
+match [[1s64, 2s64], [3s64]] with | [(first :: firstTail), [only]] -> (first, firstTail, only) | _ -> (0s64, [], 0s64) = (1s64, [2s64], 3s64)
+match [1s64] with | head :: [] -> head | _ -> 0s64 = 1s64
+match [1s64, 2s64] with | head :: [last] -> head + last | _ -> 0s64 = 3s64
+match [[1s64, 2s64]] with | (head :: innerTail) :: [] -> (head, innerTail) | _ -> (0s64, []) = (1s64, [2s64])
 
 // Literal and append operands are evaluated once, from left to right.
 let literalFailure (message: String) : Int64 = Builtin.crash(message); [literalFailure("literal-first"), literalFailure("literal-second")] = error="literal-first"
 let appendFailure (message: String) : Int64 = Builtin.crash(message); [appendFailure("append-left")] @ [appendFailure("append-right")] = error="append-left"
 
 // Partition evaluates the tail first and invokes the predicate once per item.
-let partitionTrace (value: Int64) : Bool = let _ = Builtin.print (Stdlib.Int64.toString(value)) in value % 2L == 1L let _ = Stdlib.List.partition(([1L, 2L, 3L]), partitionTrace) in 0L = stdout="3210\n" stderr="" exact_bytes=true
+let partitionTrace (value: Int64) : Bool = let _ = Builtin.print (Stdlib.Int64.toString(value)) in value % 2s64 == 1s64 let _ = Stdlib.List.partition(([1s64, 2s64, 3s64]), partitionTrace) in 0s64 = stdout="3210\n" stderr="" exact_bytes=true
 
 // Exact zip rejects unequal lengths while zipShortest truncates.
-Stdlib.List.zip(([1L, 2L]), (["a", "b"])) = Stdlib.Result.Result.Ok ([(1L, "a"), (2L, "b")])
-Stdlib.List.zip(([1L]), (["a", "b"])) = Stdlib.Result.Result.Error (Stdlib.List.LengthMismatch { left = 1L, right = 2L })
-Stdlib.List.zipShortest(([1L]), (["a", "b"])) = [(1L, "a")]
+Stdlib.List.zip(([1s64, 2s64]), (["a", "b"])) = Stdlib.Result.Result.Ok ([(1s64, "a"), (2s64, "b")])
+Stdlib.List.zip(([1s64]), (["a", "b"])) = Stdlib.Result.Result.Error (Stdlib.List.LengthMismatch { left = 1s64, right = 2s64 })
+Stdlib.List.zipShortest(([1s64]), (["a", "b"])) = [(1s64, "a")]

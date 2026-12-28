@@ -22,15 +22,15 @@ PROBE = '''// probe.dark - Authenticated post-handshake traffic state and respon
 type Report = { current: Stdlib.__Tls13KeyUpdate.Processed, replies: List<Blob> }
 let arg (index: Int64) : Blob = Stdlib.Cli.__Args.get(index) |> Stdlib.Result.andThen(Stdlib.Blob.fromHex) |> Stdlib.Result.withDefault(Stdlib.Blob.empty)
 let run () : Stdlib.Result.Result<Unit, String> =
-  let suite = Stdlib.Cli.__Args.get(0) |> Stdlib.Result.withDefault("4865") |> Stdlib.Int64.parse |> Stdlib.Result.withDefault(4865L) in
-  let traffic = if suite == 4866L then Stdlib.__Tls13.trafficKeys384 else if suite == 4867L then Stdlib.__Tls13.trafficKeysChaCha else Stdlib.__Tls13.trafficKeys in
+  let suite = Stdlib.Cli.__Args.get(0) |> Stdlib.Result.withDefault("4865") |> Stdlib.Int64.parse |> Stdlib.Result.withDefault(4865s64) in
+  let traffic = if suite == 4866s64 then Stdlib.__Tls13.trafficKeys384 else if suite == 4867s64 then Stdlib.__Tls13.trafficKeysChaCha else Stdlib.__Tls13.trafficKeys in
   match traffic (arg(2)), traffic (arg(3)) with
   | Ok receive, Ok send ->
     let fromServer = (Stdlib.Cli.__Args.get(1) |> Stdlib.Result.withDefault("server")) == "client" in
-    let state = Stdlib.__Tls13KeyUpdate.create((arg(2)), (arg(3)), { send with sequence = 3L }, fromServer) in
+    let state = Stdlib.__Tls13KeyUpdate.create((arg(2)), (arg(3)), { send with sequence = 3s64 }, fromServer) in
     let initial = Report { current = Stdlib.__Tls13KeyUpdate.Processed { state = state, receive = receive, data = None, closed = false, reply = None }, replies = [] } in
     Stdlib.List.fold([arg(4), arg(5), arg(6)], (Ok(initial)), (fun result bytes ->
-      if Stdlib.Blob.__byteLength(bytes) == 0L then result
+      if Stdlib.Blob.__byteLength(bytes) == 0s64 then result
       else result |> Stdlib.Result.andThen (fun report ->
         Stdlib.__Tls13.parseRecord(bytes) |> Stdlib.Result.mapError (fun _error -> "record") |> Stdlib.Result.andThen (fun record ->
           Stdlib.__Tls13KeyUpdate.process(report.current.state, report.current.receive, record) |> Stdlib.Result.map (fun current ->
@@ -52,25 +52,25 @@ FAULT = '''// fault.dark - Failed server replies and client EOF cannot reuse an 
 let arg (index: Int64) : Blob = Stdlib.Cli.__Args.get(index) |> Stdlib.Result.andThen(Stdlib.Blob.fromHex) |> Stdlib.Result.withDefault(Stdlib.Blob.empty)
 let write (lifecycle: Stream<Unit>) (cell: RawPtr) (fail: Bool) (bytes: Blob) : Stdlib.Result.Result<Unit, Int64> =
   match Stdlib.Stream.next(lifecycle) with
-  | None -> Error(9L)
+  | None -> Error(9s64)
   | Some () ->
     let count = Stdlib.Stream.__cellGet<Int64>(cell) in
-    let _ = Stdlib.Stream.__cellSet(cell, (count + 1L)) in
+    let _ = Stdlib.Stream.__cellSet(cell, (count + 1s64)) in
     Stdlib.printLine ("WRITE " + Stdlib.Blob.toHex(bytes))
-    if fail && count == 0L then Error(5L) else Ok ()
+    if fail && count == 0s64 then Error(5s64) else Ok ()
 let run () : Unit =
   let fail = (Stdlib.Cli.__Args.get(0) |> Stdlib.Result.withDefault("")) == "serverfail" in
   match Stdlib.__Tls13.trafficKeys (arg(1)), Stdlib.__Tls13.trafficKeys (arg(2)), Stdlib.__Network.shutdownSignals () with
   | Ok receive, Ok send, Ok signals ->
-    let counter = Stdlib.Stream.__cellNew(0L) in
+    let counter = Stdlib.Stream.__cellNew(0s64) in
     let lifecycle = Stdlib.Stream.__new((fun _unit -> Some ()), (fun _unit -> Stdlib.Stream.__cellDispose<Int64>(counter))) in
-    let connection = Stdlib.__Network.TcpConnection { lifecycle = lifecycle, watch = None, read = fun _size -> Error(11L), write = fun bytes -> write(lifecycle, counter, fail, bytes) } in
-    let send = { send with sequence = 3L } in
+    let connection = Stdlib.__Network.TcpConnection { lifecycle = lifecycle, watch = None, read = fun _size -> Error(11s64), write = fun bytes -> write(lifecycle, counter, fail, bytes) } in
+    let send = { send with sequence = 3s64 } in
     let transport =
       if fail then Stdlib.__Tls13ServerTcp.transport(connection, signals, None, (Stdlib.__Tls13ServerTcp.Accepted { pending = arg(3), ready = Stdlib.__Tls13ServerHandshake.Ready { receive = receive, send = send, protocol = "http/1.1", receiveSecret = arg(1), sendSecret = arg(2) } }))
       else Stdlib.__HttpTransport.secure(connection, (Stdlib.__Tls13Client.SecureKeys { client = send, server = receive, clientSecret = arg(2), serverSecret = arg(1), pending = arg(3) })) in
     let read = transport.read () in
-    Stdlib.printLine (match read with | Error _ -> "READ ERROR" | Ok bytes -> if Stdlib.Blob.__byteLength(bytes) == 0L then "READ EMPTY" else "READ DATA")
+    Stdlib.printLine (match read with | Error _ -> "READ ERROR" | Ok bytes -> if Stdlib.Blob.__byteLength(bytes) == 0s64 then "READ EMPTY" else "READ DATA")
     Stdlib.__HttpTransport.close(transport)
     Stdlib.__HttpTransport.close(transport)
     Stdlib.printLine (match transport.write (Stdlib.String.toBlob("unused")) with | Error _ -> "WRITE CLOSED" | Ok () -> "WRITE OPEN")

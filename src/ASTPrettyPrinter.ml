@@ -41,7 +41,7 @@ let formatIdentifierSegment name =
   NameSyntax.formatIdentifier (NameSyntax.identifierFromText name)
 
 let formatIdentifierPath name =
-  match NameSyntax.tryParseLegacySpelling name with
+  match NameSyntax.tryParseQualifiedSpelling name with
   | Some parsed -> NameSyntax.formatQualifiedName parsed
   | None -> formatIdentifierSegment name
 
@@ -197,17 +197,17 @@ let rec formatPattern = function
       formatIdentifierPath name ^ wrap (join ", " formatPattern fields)
   | POr alternatives ->
       join " | " formatPattern (AST.NonEmptyList.toList alternatives)
-  | PInt64 n -> Int64.to_string n ^ "L"
-  | PBigInt n -> Z.to_string n ^ "I"
-  | PInt128Literal n -> Z.to_string n ^ "Q"
-  | PInt8Literal n -> string_of_int n ^ "y"
-  | PInt16Literal n -> string_of_int n ^ "s"
-  | PInt32Literal n -> Int32.to_string n ^ "l"
-  | PUInt8Literal n -> string_of_int n ^ "uy"
-  | PUInt16Literal n -> string_of_int n ^ "us"
-  | PUInt32Literal n -> Int64.to_string n ^ "ul"
-  | PUInt64Literal n -> Printf.sprintf "%LuUL" n
-  | PUInt128Literal n -> Z.to_string n ^ "Z"
+  | PInt64 n -> Int64.to_string n ^ "s64"
+  | PBigInt n -> Z.to_string n ^ "z"
+  | PInt128Literal n -> Z.to_string n ^ "s128"
+  | PInt8Literal n -> string_of_int n ^ "s8"
+  | PInt16Literal n -> string_of_int n ^ "s16"
+  | PInt32Literal n -> Int32.to_string n ^ "s32"
+  | PUInt8Literal n -> string_of_int n ^ "u8"
+  | PUInt16Literal n -> string_of_int n ^ "u16"
+  | PUInt32Literal n -> Int64.to_string n ^ "u32"
+  | PUInt64Literal n -> Printf.sprintf "%Luu64" n
+  | PUInt128Literal n -> Z.to_string n ^ "u128"
   | PBool b -> string_of_bool b
   | PString s -> quoted s
   | PChar s -> character s
@@ -257,17 +257,17 @@ let rec formatExpr (expr : expr) =
   | BoundaryRender (_, value) -> formatExpr value
   | RuntimeError message -> "Builtin.crash" ^ wrap (quoted message)
   | UnitLiteral -> "()"
-  | Int64Literal n -> Int64.to_string n ^ "L"
-  | Int128Literal n -> Z.to_string n ^ "Q"
-  | BigIntLiteral n -> Z.to_string n
-  | Int8Literal n -> string_of_int n ^ "y"
-  | Int16Literal n -> string_of_int n ^ "s"
-  | Int32Literal n -> Int32.to_string n ^ "l"
-  | UInt8Literal n -> string_of_int n ^ "uy"
-  | UInt16Literal n -> string_of_int n ^ "us"
-  | UInt32Literal n -> Int64.to_string n ^ "ul"
-  | UInt64Literal n -> Printf.sprintf "%LuUL" n
-  | UInt128Literal n -> Z.to_string n ^ "Z"
+  | Int64Literal n -> Int64.to_string n ^ "s64"
+  | Int128Literal n -> Z.to_string n ^ "s128"
+  | BigIntLiteral n -> Z.to_string n ^ "z"
+  | Int8Literal n -> string_of_int n ^ "s8"
+  | Int16Literal n -> string_of_int n ^ "s16"
+  | Int32Literal n -> Int32.to_string n ^ "s32"
+  | UInt8Literal n -> string_of_int n ^ "u8"
+  | UInt16Literal n -> string_of_int n ^ "u16"
+  | UInt32Literal n -> Int64.to_string n ^ "u32"
+  | UInt64Literal n -> Printf.sprintf "%Luu64" n
+  | UInt128Literal n -> Z.to_string n ^ "u128"
   | BoolLiteral b -> string_of_bool b
   | StringLiteral s -> quoted s
   | CharLiteral c -> character c
@@ -555,7 +555,7 @@ let tryRestoreModuleDeclaration topLevel =
       (fun (moduleName, declarationName) ->
         (moduleName, NameSyntax.identifierText declarationName))
       (Option.bind
-         (NameSyntax.tryParseLegacySpelling name)
+         (NameSyntax.tryParseQualifiedSpelling name)
          NameSyntax.trySplitLast)
   in
   match topLevel with

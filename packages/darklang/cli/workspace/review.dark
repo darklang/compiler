@@ -12,7 +12,7 @@ let reviewMarked(state: State, mode: ReviewMode): State =
     let pending(candidate: ReviewChange): Bool =
       reviewIncluded(mode.filter, candidate) && Stdlib.Bool.not(reviewIsReviewed(marked, candidate))
 
-    let start = mode.at + 1L
+    let start = mode.at + 1s64
     let next =
       match Stdlib.List.findFirstIndex(Stdlib.List.drop(mode.changes, start), pending) with
       | Some(index) -> start + index
@@ -29,6 +29,6 @@ let reviewMarked(state: State, mode: ReviewMode): State =
           otherLines = []
           commit = None
           find = None
-          scroll = 0L
+          scroll = 0s64
           failureView = ReviewFailureView.Closed
           confirming = ReviewAsk.Nothing })

@@ -7,19 +7,19 @@ module Darklang.Stdlib.UInt128.Tests
 // extremes.
 
 test max =
-  Stdlib.max(10Z, 1Z) |> Stdlib.Test.equal(10Z)
+  Stdlib.max(10u128, 1u128) |> Stdlib.Test.equal(10u128)
 
 test min =
-  Stdlib.min(340282366920938463463374607431768211455Z, 0Z) |> Stdlib.Test.equal(0Z)
+  Stdlib.min(340282366920938463463374607431768211455u128, 0u128) |> Stdlib.Test.equal(0u128)
 
 test clamp =
-  Stdlib.clamp(100Z, 0Z, 0Z) |> Stdlib.Test.equal(0Z)
+  Stdlib.clamp(100u128, 0u128, 0u128) |> Stdlib.Test.equal(0u128)
 
 /// Wraps on overflow.
 test toString =
   Stdlib.Test.all(
-    [ Stdlib.display(0Z) |> Stdlib.Test.equal("0")
-      Stdlib.display(1Z) |> Stdlib.Test.equal("1")
-      Stdlib.display(340282366920938463463374607431768211455Z)
+    [ Stdlib.display(0u128) |> Stdlib.Test.equal("0")
+      Stdlib.display(1u128) |> Stdlib.Test.equal("1")
+      Stdlib.display(340282366920938463463374607431768211455u128)
       |> Stdlib.Test.equal("340282366920938463463374607431768211455") ])
 

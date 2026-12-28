@@ -9,7 +9,7 @@ let ( let* ) = Result.bind
 
 let testNonJsonProgramIsUnchanged (stdlib : CompilationContexts.stdlibResult) ()
     =
-  let* program = WrittenParsing.parse Validation.Script "1L + 2L" in
+  let* program = WrittenParsing.parse Validation.Script "1s64 + 2s64" in
   let* _, typedProgram, _ =
     WrittenChecking.checkSourceUnitsWithBase
       stdlib.CompilationContexts.context.CompilationContexts.writtenEnvironment

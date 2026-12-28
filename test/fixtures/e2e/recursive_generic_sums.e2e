@@ -5,28 +5,28 @@ type Tree<'a> = Empty | Node of Tree<'a> * 'a * Tree<'a>
 let singleton (value: 'a) : Tree<'a> = Tree.Node(Tree.Empty, value, Tree.Empty)
 let prepend (tree: Tree<'a>) (value: 'a) : Tree<'a> = Tree.Node(tree, value, Tree.Empty)
 let ofList (values: List<'a>) : Tree<'a> = Stdlib.List.fold(values, Tree.Empty, (fun tree value -> prepend(tree, value)))
-let count (tree: Tree<'a>) : Int64 = match tree with | Empty -> 0L | Node(left, _, right) -> 1L + count(left) + count(right)
-let total (tree: Tree<Int64>) : Int64 = match tree with | Empty -> 0L | Node(left, value, right) -> total(left) + value + total(right)
+let count (tree: Tree<'a>) : Int64 = match tree with | Empty -> 0s64 | Node(left, _, right) -> 1s64 + count(left) + count(right)
+let total (tree: Tree<Int64>) : Int64 = match tree with | Empty -> 0s64 | Node(left, value, right) -> total(left) + value + total(right)
 let words (tree: Tree<String>) : String = match tree with | Empty -> "" | Node(left, value, right) -> words(left) + value + words(right)
 
-count (ofList([1L, 2L, 3L])) = 3L
-count (ofList(["one", "two"])) = 2L
-count (prepend((singleton(1L)), 2L)) = 2L
-total (ofList([1L, 2L, 3L])) = 6L
+count (ofList([1s64, 2s64, 3s64])) = 3s64
+count (ofList(["one", "two"])) = 2s64
+count (prepend((singleton(1s64)), 2s64)) = 2s64
+total (ofList([1s64, 2s64, 3s64])) = 6s64
 words (ofList(["one", "two"])) = "onetwo"
-total (ofList([])) = 0L
+total (ofList([])) = 0s64
 
 // Nongeneric recursive sums use the same accumulator inference rule.
 type Spine = End | Link of Spine
-let spineLength (spine: Spine) : Int64 = match spine with | End -> 0L | Link rest -> 1L + spineLength(rest)
-spineLength (Stdlib.List.fold([1L, 2L, 3L], Spine.End, (fun spine _ -> Spine.Link(spine)))) = 3L
+let spineLength (spine: Spine) : Int64 = match spine with | End -> 0s64 | Link rest -> 1s64 + spineLength(rest)
+spineLength (Stdlib.List.fold([1s64, 2s64, 3s64], Spine.End, (fun spine _ -> Spine.Link(spine)))) = 3s64
 
 // An unresolved accumulator also accepts an empty nonrecursive generic sum.
-Stdlib.List.fold([1L, 2L], Stdlib.Option.Option.None, (fun _ value -> Stdlib.Option.Option.Some(value))) = Stdlib.Option.Option.Some(2L)
+Stdlib.List.fold([1s64, 2s64], Stdlib.Option.Option.None, (fun _ value -> Stdlib.Option.Option.Some(value))) = Stdlib.Option.Option.Some(2s64)
 
 // Inference must retain nominal identity and concrete type arguments.
-let requireOption (value: Stdlib.Option.Option<Int64>) : Int64 = 0L
-let requireIntTree (value: Tree<Int64>) : Int64 = 0L
+let requireOption (value: Stdlib.Option.Option<Int64>) : Int64 = 0s64
+let requireIntTree (value: Tree<Int64>) : Int64 = 0s64
 requireOption(Tree.Empty) = compileerror="Expected TSum (\"Darklang.Stdlib.Option.Option\", [TInt64]), got TSum"
 requireIntTree (Tree.Node(Tree.Empty, "one", Tree.Empty)) = compileerror="Expected TInt64, got TString"
 

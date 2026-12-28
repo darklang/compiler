@@ -127,7 +127,7 @@ if args[:2] == ['pr', 'create']:
         '## Committed', '## Verification', '## Benchmarks',
     ], body
     assert body.startswith('## Problem\\n'), body
-    assert '    1L\\n' in body and '    1\\n' in body and '    native executable printed 2\\n' in body, body
+    assert '    1s64\\n' in body and '    1\\n' in body and '    native executable printed 2\\n' in body, body
     assert 'Preserve the literal value in lowering.' in body, body
     assert tip in body and '`./run-tests --ai`' in body and '1/1 passed' in body, body
     assert 'Geometric mean current/parent instruction ratio **1.000000**.' in body, body

@@ -2,19 +2,19 @@
 // text, so nothing folds at compile time. scripts/compiled-speed counts the instructions.
 
 let loop(n: Int64, acc: Int64, f: Unit -> Int64): Int64 =
-  if n == 0L then acc else loop(n - 1L, acc + f(), f)
+  if n == 0s64 then acc else loop(n - 1s64, acc + f(), f)
 
-let b(v: Bool): Int64 = if v then 1L else 0L
+let b(v: Bool): Int64 = if v then 1s64 else 0s64
 
 let some(v: Stdlib.Option.Option<Int64>): Int64 =
   match v with
   | Some(x) -> x
-  | None -> 0L
+  | None -> 0s64
 
 let case(c: String, s: String): Unit -> Int64 =
   let k = Stdlib.String.length(s)
-  let xs = Stdlib.List.range(1L, 20L + k - k)
-  let big = Stdlib.List.range(1L, 1000L + k - k)
+  let xs = Stdlib.List.range(1s64, 20s64 + k - k)
+  let big = Stdlib.List.range(1s64, 1000s64 + k - k)
   let words = Stdlib.String.split(s, " ")
   let chars = Stdlib.String.toList(s)
   let d = Stdlib.Dict.fromList(Stdlib.List.map(xs, fun i -> (Stdlib.Int64.toString(i), i)))
@@ -29,9 +29,9 @@ let case(c: String, s: String): Unit -> Int64 =
   | "String.contains" -> fun () -> b(Stdlib.String.contains(s, "lazy"))
   | "String.getByteAt" ->
     fun () ->
-      match Stdlib.String.getByteAt(s, 5L) with
+      match Stdlib.String.getByteAt(s, 5s64) with
       | Some(x) -> Stdlib.UInt8.toInt64(x)
-      | None -> 0L
+      | None -> 0s64
   | "String.reverse" -> fun () -> Stdlib.String.length(Stdlib.String.reverse(s))
   | "String.length" -> fun () -> Stdlib.String.length(s)
   | "String.split" -> fun () -> Stdlib.List.length(Stdlib.String.split(s, " "))
@@ -44,27 +44,27 @@ let case(c: String, s: String): Unit -> Int64 =
   | "String.fromList" -> fun () -> Stdlib.String.length(Stdlib.String.fromList(chars))
   | "List.append" -> fun () -> Stdlib.List.length(Stdlib.List.append(big, k))
   | "List.isEmpty" -> fun () -> b(Stdlib.List.isEmpty(xs))
-  | "List.any" -> fun () -> b(Stdlib.List.any(xs, fun i -> i > 15L))
+  | "List.any" -> fun () -> b(Stdlib.List.any(xs, fun i -> i > 15s64))
   | "List.zipShortest" -> fun () -> Stdlib.List.length(Stdlib.List.zipShortest(xs, words))
-  | "List.map" -> fun () -> Stdlib.List.length(Stdlib.List.map(xs, fun i -> i + 1L))
-  | "List.filter" -> fun () -> Stdlib.List.length(Stdlib.List.filter(xs, fun i -> i > 10L))
-  | "List.fold" -> fun () -> Stdlib.List.fold(xs, 0L, fun acc i -> acc + i)
+  | "List.map" -> fun () -> Stdlib.List.length(Stdlib.List.map(xs, fun i -> i + 1s64))
+  | "List.filter" -> fun () -> Stdlib.List.length(Stdlib.List.filter(xs, fun i -> i > 10s64))
+  | "List.fold" -> fun () -> Stdlib.List.fold(xs, 0s64, fun acc i -> acc + i)
   | "List.sort" -> fun () -> Stdlib.List.length(Stdlib.List.sort(Stdlib.List.reverse(xs)))
-  | "List.getAt" -> fun () -> some(Stdlib.List.getAt(big, 500L))
+  | "List.getAt" -> fun () -> some(Stdlib.List.getAt(big, 500s64))
   | "List.reverse" -> fun () -> Stdlib.List.length(Stdlib.List.reverse(xs))
   | "List.concat" -> fun () -> Stdlib.List.length(Stdlib.List.concat(xs, xs))
-  | "List.range" -> fun () -> Stdlib.List.length(Stdlib.List.range(1L, 20L + k - k))
-  | "Dict.map" -> fun () -> Stdlib.Dict.size(Stdlib.Dict.map(d, fun _k v -> v + 1L))
-  | "Dict.filter" -> fun () -> Stdlib.Dict.size(Stdlib.Dict.filter(d, fun _k v -> v > 10L))
+  | "List.range" -> fun () -> Stdlib.List.length(Stdlib.List.range(1s64, 20s64 + k - k))
+  | "Dict.map" -> fun () -> Stdlib.Dict.size(Stdlib.Dict.map(d, fun _k v -> v + 1s64))
+  | "Dict.filter" -> fun () -> Stdlib.Dict.size(Stdlib.Dict.filter(d, fun _k v -> v > 10s64))
   | "Dict.get" -> fun () -> some(Stdlib.Dict.get(d, "7"))
   | "Dict.set" -> fun () -> Stdlib.Dict.size(Stdlib.Dict.set(d, "x", k))
   | "Bytes.lastIndexOf" -> fun () -> some(Stdlib.Bytes.lastIndexOf(bytes, 10u8))
   | "Bytes.indexOf" -> fun () -> some(Stdlib.Bytes.indexOf(bytes, 122u8))
   | "Bytes.getAt" ->
     fun () ->
-      match Stdlib.Bytes.getAt(bytes, 7L) with
+      match Stdlib.Bytes.getAt(bytes, 7s64) with
       | Ok(x) -> Stdlib.UInt8.toInt64(x)
-      | Error(_) -> 0L
+      | Error(_) -> 0s64
   | "Utf8.encode" -> fun () -> Stdlib.Bytes.length(Stdlib.Utf8.encode(s))
   | "Float64.truncate" -> fun () -> Stdlib.Float64.truncate(f)
   | "Float64.floor" -> fun () -> Stdlib.Float64.floor(f)
@@ -73,27 +73,27 @@ let case(c: String, s: String): Unit -> Int64 =
   | "Int8.toFloat64" ->
     match Stdlib.Int8.fromInt64(k) with
     | Some(v) -> fun () -> b(Stdlib.Int8.toFloat64(v) > 1.5)
-    | None -> fun () -> 0L
+    | None -> fun () -> 0s64
   | "UInt64.toFloat64" ->
-    match Stdlib.UInt64.fromInt64(k * 1234567L) with
+    match Stdlib.UInt64.fromInt64(k * 1234567s64) with
     | Some(v) -> fun () -> b(Stdlib.UInt64.toFloat64(v) > 1.5)
-    | None -> fun () -> 0L
+    | None -> fun () -> 0s64
   | "Int128.toFloat64" ->
-    let v = Stdlib.Int128.fromInt64(k * 1234567L)
+    let v = Stdlib.Int128.fromInt64(k * 1234567s64)
     fun () -> b(Stdlib.Int128.toFloat64(v) > 1.5)
-  | "Int64.toString" -> fun () -> Stdlib.String.length(Stdlib.Int64.toString(k * 1234567L))
+  | "Int64.toString" -> fun () -> Stdlib.String.length(Stdlib.Int64.toString(k * 1234567s64))
   | "Int64.parse" ->
     fun () ->
       match Stdlib.Int64.parse("1234567") with
       | Ok(v) -> v
-      | Error(_) -> 0L
+      | Error(_) -> 0s64
   | "BigInt.fromInt64" -> fun () -> b(Stdlib.BigInt.fromInt64(k) == Stdlib.BigInt.fromInt64(k))
   | "Char.isLessThan" -> fun () -> b(Stdlib.Char.isLessThan(c1, 'z'))
-  | _ -> fun () -> 0L
+  | _ -> fun () -> 0s64
 
 let c = Stdlib.Cli.Stdin.readLine ()
 let n = match Stdlib.Int64.parse(Stdlib.Cli.Stdin.readLine ()) with
         | Ok(v) -> v
-        | Error(_) -> 0L
+        | Error(_) -> 0s64
 let s = Stdlib.Cli.Stdin.readLine ()
-Stdlib.printLine(Stdlib.Int64.toString(loop(n, 0L, case(c, s))))
+Stdlib.printLine(Stdlib.Int64.toString(loop(n, 0s64, case(c, s))))

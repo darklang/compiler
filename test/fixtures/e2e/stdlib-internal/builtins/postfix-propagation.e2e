@@ -1,41 +1,41 @@
 // Postfix ? extracts success and returns failure from its nearest function.
 let next (v: Stdlib.Option.Option<Int64>) : Stdlib.Option.Option<Int64> =
-  Some (v? + 1L)
-next (Some(4L)) = Some(5L)
+  Some (v? + 1s64)
+next (Some(4s64)) = Some(5s64)
 next(None) = None
 let stringify (v: Stdlib.Result.Result<Int64, String>) : Stdlib.Result.Result<String, String> =
   Ok (Stdlib.display(v?))
-stringify (Ok(4L)) = Ok("4")
+stringify (Ok(4s64)) = Ok("4")
 stringify (Error("stop")) = Error("stop")
-Stdlib.List.map([Some(1L), None, Some(3L)], (fun v -> Some (v? + 1L))) = [Some(2L), None, Some(4L)]
+Stdlib.List.map([Some(1s64), None, Some(3s64)], (fun v -> Some (v? + 1s64))) = [Some(2s64), None, Some(4s64)]
 let inner (v: Stdlib.Option.Option<Int64>) : Int64 =
-  let f = fun () -> Some (v? + 1L) in match f () with | None -> 99L | Some n -> n
-inner(None) = 99L
+  let f = fun () -> Some (v? + 1s64) in match f () with | None -> 99s64 | Some n -> n
+inner(None) = 99s64
 let skip (v: Stdlib.Option.Option<Int64>) : Stdlib.Option.Option<List<Int64>> =
   Some([v?, Builtin.unwrap(None)])
 skip(None) = None
 let nested (v: Stdlib.Result.Result<Stdlib.Result.Result<Int64, String>, String>) : Stdlib.Result.Result<Int64, String> =
-  Ok (v?? + 1L)
-nested (Ok (Ok(4L))) = Ok(5L)
+  Ok (v?? + 1s64)
+nested (Ok (Ok(4s64))) = Ok(5s64)
 nested (Ok (Error("inside"))) = Error("inside")
 nested (Error("outside")) = Error("outside")
 let branch (choose: Bool) (v: Stdlib.Option.Option<Int64>) : Stdlib.Option.Option<Int64> =
-  Some (if choose then v? else 12L)
-branch(false, None) = Some(12L)
+  Some (if choose then v? else 12s64)
+branch(false, None) = Some(12s64)
 branch(true, None) = None
-branch(true, (Some(3L))) = Some(3L)
+branch(true, (Some(3s64))) = Some(3s64)
 let guard (v: Stdlib.Option.Option<Bool>) : Stdlib.Option.Option<Int64> =
-  match 1L with | 1L when v? -> Some(1L) | _ -> Some(2L)
+  match 1s64 with | 1s64 when v? -> Some(1s64) | _ -> Some(2s64)
 guard(None) = None
-guard (Some(false)) = Some(2L)
-guard (Some(true)) = Some(1L)
+guard (Some(false)) = Some(2s64)
+guard (Some(true)) = Some(1s64)
 let two (a: Stdlib.Option.Option<Int64>) (b: Stdlib.Option.Option<Int64>) : Stdlib.Option.Option<Int64> =
   Some (a? + b?)
-let p = fun b -> two((Some(1L)), b) in (p (Some(2L)), p(None)) = (Some(3L), None)
+let p = fun b -> two((Some(1s64)), b) in (p (Some(2s64)), p(None)) = (Some(3s64), None)
 let callable (v: Stdlib.Option.Option<Int64 -> Int64>) : Stdlib.Option.Option<Int64> =
-  Some (v?(4L))
+  Some (v?(4s64))
 callable(None) = None
-callable (Some (fun n -> n + 1L)) = Some(5L)
+callable (Some (fun n -> n + 1s64)) = Some(5s64)
 let tupleOrder (v: Stdlib.Option.Option<Int64>) : Stdlib.Option.Option<(Int64 * Int64)> =
   Some ((v?, Builtin.unwrap(None)))
 tupleOrder(None) = None
@@ -44,45 +44,45 @@ let text (v: Stdlib.Option.Option<String>) : Stdlib.Option.Option<String> =
 text(None) = None
 text (Some("hello")) = Some("value: hello")
 let recurse (n: Int64) (v: Stdlib.Option.Option<Int64>) : Stdlib.Option.Option<Int64> =
-  if n == 0L then Some(v?) else Some ((recurse((n - 1L), v))? + 1L)
-recurse(5L, None) = None
-recurse(5L, (Some(0L))) = Some(5L)
+  if n == 0s64 then Some(v?) else Some ((recurse((n - 1s64), v))? + 1s64)
+recurse(5s64, None) = None
+recurse(5s64, (Some(0s64))) = Some(5s64)
 let discarded (v: Stdlib.Option.Option<Int64>) : Stdlib.Option.Option<Int64> =
-  let f = fun () -> Some (v? + 1L) in let _ = f () in Some(7L)
-discarded(None) = Some(7L)
+  let f = fun () -> Some (v? + 1s64) in let _ = f () in Some(7s64)
+discarded(None) = Some(7s64)
 let pipeline (v: Stdlib.Option.Option<Int64>) : Int64 =
-  let r = v |> fun x -> Some (x? + 1L) in match r with | None -> 99L | Some n -> n
-pipeline(None) = 99L
-pipeline (Some(3L)) = 4L
+  let r = v |> fun x -> Some (x? + 1s64) in match r with | None -> 99s64 | Some n -> n
+pipeline(None) = 99s64
+pipeline (Some(3s64)) = 4s64
 let cond (v: Stdlib.Option.Option<Bool>) : Stdlib.Option.Option<Int64> =
-  if v? then Some(1L) else Some(0L)
+  if v? then Some(1s64) else Some(0s64)
 cond(None) = None
-cond (Some(true)) = Some(1L)
+cond (Some(true)) = Some(1s64)
 let stmt (v: Stdlib.Option.Option<Unit>) : Stdlib.Option.Option<Int64> =
-  v?; Some(1L)
+  v?; Some(1s64)
 stmt(None) = None
-stmt (Some ()) = Some(1L)
+stmt (Some ()) = Some(1s64)
 let generic<'a, 'b, 'e> (v: Stdlib.Result.Result<'a, 'e>) (f: 'a -> 'b) : Stdlib.Result.Result<'b, 'e> =
   Ok (f(v?))
-generic((Ok(4L)), (fun n -> Stdlib.display(n))) = Ok("4")
-generic((Error("stop")), (fun n -> Stdlib.display (n + 1L))) = Error("stop")
-(fun x -> Some (x? + 1L))(None) = None
-(fun x -> let n = x? in Some (n + 1L)) (Some(3L)) = Some(4L)
-(fun x -> if true then Some(x?) else None) (Some(3L)) = Some(3L)
-Stdlib.List.map([Ok(1L), Error("e")], (fun v -> Ok (v? + 1L))) = [Ok(2L), Error("e")]
-Stdlib.List.filterMap([Some(1L), None, Some(3L)], (fun v -> Some (v? * 10L))) = [10L, 30L]
-Stdlib.List.fold([Some(1L), None, Some(2L)], (Some(0L)), (fun acc v -> Some (acc? + v?))) = None
+generic((Ok(4s64)), (fun n -> Stdlib.display(n))) = Ok("4")
+generic((Error("stop")), (fun n -> Stdlib.display (n + 1s64))) = Error("stop")
+(fun x -> Some (x? + 1s64))(None) = None
+(fun x -> let n = x? in Some (n + 1s64)) (Some(3s64)) = Some(4s64)
+(fun x -> if true then Some(x?) else None) (Some(3s64)) = Some(3s64)
+Stdlib.List.map([Ok(1s64), Error("e")], (fun v -> Ok (v? + 1s64))) = [Ok(2s64), Error("e")]
+Stdlib.List.filterMap([Some(1s64), None, Some(3s64)], (fun v -> Some (v? * 10s64))) = [10s64, 30s64]
+Stdlib.List.fold([Some(1s64), None, Some(2s64)], (Some(0s64)), (fun acc v -> Some (acc? + v?))) = None
 type Alias<'a> = Stdlib.Result.Result<'a, String>
 let alias (v: Alias<Int64>) : Alias<String> =
   Ok (Stdlib.display(v?))
-alias (Ok(4L)) = Ok("4")
+alias (Ok(4s64)) = Ok("4")
 alias (Error("stop")) = Error("stop")
 type Container = { item: Stdlib.Option.Option<Int64> }
 let fields (v: Stdlib.Option.Option<Container>) : Stdlib.Option.Option<Int64> =
   Some(v?.item?)
 fields(None) = None
 fields (Some (Container { item = None })) = None
-fields (Some (Container { item = Some(4L) })) = Some(4L)
+fields (Some (Container { item = Some(4s64) })) = Some(4s64)
 type Row = { a: String, b: String }
 let update (row: Row) (v: Stdlib.Option.Option<String>) : Stdlib.Option.Option<Row> =
   Some({ row with b = v? })
@@ -97,31 +97,31 @@ let traced (v: Stdlib.Result.Result<Int64, String>) : Stdlib.Result.Result<Int64
 let once (v: Stdlib.Result.Result<Int64, String>) : Bool =
   let f = fun () -> let n = (traced(v))? in let _ = Builtin.print("after") in Ok(n) in f () == v
 once (Error("stop")) = stdout="operandtrue\n" stderr="" exact_bytes=true
-once (Ok(7L)) = stdout="operandaftertrue\n" stderr="" exact_bytes=true
-[stringify (Error ("bad" + Stdlib.Int64.toString(4L))), Ok("other")] = [Error("bad4"), Ok("other")]
+once (Ok(7s64)) = stdout="operandaftertrue\n" stderr="" exact_bytes=true
+[stringify (Error ("bad" + Stdlib.Int64.toString(4s64))), Ok("other")] = [Error("bad4"), Ok("other")]
 let keep (v: Stdlib.Option.Option<String>) : Stdlib.Option.Option<String> =
-  let prefix = "prefix" + Stdlib.Int64.toString(4L) in Some (prefix + v?)
+  let prefix = "prefix" + Stdlib.Int64.toString(4s64) in Some (prefix + v?)
 keep(None) = None
-keep (Some ("value" + Stdlib.Int64.toString(5L))) = Some("prefix4value5")
+keep (Some ("value" + Stdlib.Int64.toString(5s64))) = Some("prefix4value5")
 let viaLocal (v: Stdlib.Option.Option<Int64>) : Stdlib.Option.Option<Int64> =
-  let f = fun x -> x + 1L in Some (f(v?))
+  let f = fun x -> x + 1s64 in Some (f(v?))
 viaLocal(None) = None
-viaLocal (Some(3L)) = Some(4L)
+viaLocal (Some(3s64)) = Some(4s64)
 let builtin (v: Stdlib.Option.Option<Stdlib.Option.Option<Int64>>) : Stdlib.Option.Option<Int64> =
   Some (Builtin.unwrap(v?))
 builtin(None) = None
-builtin (Some (Some(4L))) = Some(4L)
+builtin (Some (Some(4s64))) = Some(4s64)
 let optionText (v: Stdlib.Option.Option<Int64>) : Stdlib.Option.Option<String> =
   Some (Stdlib.Int64.toString(v?))
 optionText(None) = None
-optionText (Some(4L)) = Some("4")
+optionText (Some(4s64)) = Some("4")
 // An if whose then branch uses ? and whose type is only known from its else
 // branch, bound to a value the function returns later.
-let branchLetPair (x: Int64) : Stdlib.Result.Result<(Int64 * String), String> = if x > 0L then Ok((x, "p")) else Error("neg")
+let branchLetPair (x: Int64) : Stdlib.Result.Result<(Int64 * String), String> = if x > 0s64 then Ok((x, "p")) else Error("neg")
 let branchLetValue (x: Int64) (flag: Bool) : Stdlib.Result.Result<Int64, String> =
-  let r = (if flag then (let (n, _) = (branchLetPair(x))? in Ok(n)) else Ok(0L)) in
+  let r = (if flag then (let (n, _) = (branchLetPair(x))? in Ok(n)) else Ok(0s64)) in
   let v = r? in
-  Ok (v + 1L)
-branchLetValue(3L, true) = Ok(4L)
-branchLetValue((-3L), true) = Error("neg")
-branchLetValue(3L, false) = Ok(1L)
+  Ok (v + 1s64)
+branchLetValue(3s64, true) = Ok(4s64)
+branchLetValue((-3s64), true) = Error("neg")
+branchLetValue(3s64, false) = Ok(1s64)

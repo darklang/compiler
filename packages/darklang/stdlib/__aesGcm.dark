@@ -214,7 +214,7 @@ let __crypt(key: List<Int64>, nonce: Blob, data: Blob, offset: Int64, counter: I
 let __tag(key: List<Int64>, nonce: Blob, aad: Blob, ciphertext: Blob): Blob =
   let hashKey = Stdlib.__AesGcm.__bits(
                   Stdlib.__AesGcm.__encryptBlock(key,
-                    Stdlib.Blob.__fromInt64List(Stdlib.List.repeat(16L, 0)))) in
+                    Stdlib.Blob.__fromInt64List(Stdlib.List.repeat(16s64, 0)))) in
   let hash = Stdlib.__AesGcm.__ghash(hashKey, aad, ciphertext) in
   let encryptedCounter = Stdlib.__AesGcm.__bits(
                            Stdlib.__AesGcm.__encryptBlock(key,
@@ -250,8 +250,8 @@ let decrypt(key: Blob, nonce: Blob, aad: Blob, sealed: Blob): Stdlib.Result.Resu
   else
     let keyWords = keyLength / 4 in
     let expanded = Stdlib.__AesGcm.__expandKey(Stdlib.Blob.__toInt64List(key), keyWords, keyWords, 1) in
-    let ciphertext = Stdlib.Blob.slice(sealed, 0L, length - 16) in
-    let actual = Stdlib.Blob.slice(sealed, length - 16, 16L) in
+    let ciphertext = Stdlib.Blob.slice(sealed, 0s64, length - 16) in
+    let actual = Stdlib.Blob.slice(sealed, length - 16, 16s64) in
     let expected = Stdlib.__AesGcm.__tag(expanded, nonce, aad, ciphertext) in
     if Stdlib.Bool.not(Stdlib.__AesGcm.__sameTag(expected, actual, 0, 0)) then
       Error("AES-GCM authentication failed")

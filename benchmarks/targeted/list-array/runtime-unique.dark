@@ -1,11 +1,11 @@
 // runtime-unique.dark - Runtime-sized construction with consuming loop kernels.
 let pipeline (count: Int64) (value: Int64) : Int64 =
     let xs = Stdlib.List.repeat(count, value) in
-    let ys = Stdlib.List.map(xs, (fun x -> x + 1L)) in
-    Stdlib.List.fold((Stdlib.List.reverse(ys)), 0L, (fun acc x -> acc + x))
+    let ys = Stdlib.List.map(xs, (fun x -> x + 1s64)) in
+    Stdlib.List.fold((Stdlib.List.reverse(ys)), 0s64, (fun acc x -> acc + x))
 
 let loop (n: Int64) (acc: Int64) : Int64 =
-    if n == 0L then acc
-    else loop((n - 1L), (acc + pipeline((256L + n % 2L), 2L)))
+    if n == 0s64 then acc
+    else loop((n - 1s64), (acc + pipeline((256s64 + n % 2s64), 2s64)))
 
-loop(1000L, 0L)
+loop(1000s64, 0s64)

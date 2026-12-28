@@ -6,42 +6,42 @@ type MShape = | MCircle(Int64) | MDot
 type MFlag = | MOn | MOff
 type MBox = { flag: MFlag, point: MPoint, label: String }
 
-match Stdlib.Option.Option.Some(41L) with | Some(n) as whole -> (n, whole) | None -> (0L, Stdlib.Option.Option.None) = (41L, Stdlib.Option.Option.Some(41L))
-match [1L, 2L] with | [first, ...] as all -> (first, all) | [] -> (0L, []) = (1L, [1L, 2L])
-match MShape.MCircle(3L) with | MCircle(r) as s when r > 2L -> s | _ -> MShape.MDot = MShape.MCircle(3L)
-match 2L with | 1L | 2L as n -> n | _ -> 0L = 2L
-match Stdlib.Option.Option.Some(1L) with | Some(x as y) -> x + y | None -> 0L = 2L
-match (Stdlib.Option.Option.Some(5L), 6L) with | ((Some(x) as o), n) -> (o, x + n) | _ -> (Stdlib.Option.Option.None, 0L) = (Stdlib.Option.Option.Some(5L), 11L)
-match [7L, 8L] with | [a as b, c] -> a + b + c | _ -> 0L = 22L
-match 3L with | n as m as k when n + m == 6L -> k | _ -> 0L = 3L
-match 4L with | 3L as n -> n | _ -> 0L = 0L
-match Stdlib.Result.Result.Error(4L) with | (Ok(x) as r) | (Error(x) as r) -> (x, r) = (4L, Stdlib.Result.Result.Error(4L))
+match Stdlib.Option.Option.Some(41s64) with | Some(n) as whole -> (n, whole) | None -> (0s64, Stdlib.Option.Option.None) = (41s64, Stdlib.Option.Option.Some(41s64))
+match [1s64, 2s64] with | [first, ...] as all -> (first, all) | [] -> (0s64, []) = (1s64, [1s64, 2s64])
+match MShape.MCircle(3s64) with | MCircle(r) as s when r > 2s64 -> s | _ -> MShape.MDot = MShape.MCircle(3s64)
+match 2s64 with | 1s64 | 2s64 as n -> n | _ -> 0s64 = 2s64
+match Stdlib.Option.Option.Some(1s64) with | Some(x as y) -> x + y | None -> 0s64 = 2s64
+match (Stdlib.Option.Option.Some(5s64), 6s64) with | ((Some(x) as o), n) -> (o, x + n) | _ -> (Stdlib.Option.Option.None, 0s64) = (Stdlib.Option.Option.Some(5s64), 11s64)
+match [7s64, 8s64] with | [a as b, c] -> a + b + c | _ -> 0s64 = 22s64
+match 3s64 with | n as m as k when n + m == 6s64 -> k | _ -> 0s64 = 3s64
+match 4s64 with | 3s64 as n -> n | _ -> 0s64 = 0s64
+match Stdlib.Result.Result.Error(4s64) with | (Ok(x) as r) | (Error(x) as r) -> (x, r) = (4s64, Stdlib.Result.Result.Error(4s64))
 // A refutable pattern under `as` still decides the arm, and is covered as written.
 match Stdlib.Option.Option.Some(MShape.MDot) with | Some(MCircle(_) as c) -> c | Some(MDot as d) -> d | None -> MShape.MDot = MShape.MDot
 match Stdlib.Option.Option.Some(MShape.MDot) with | Some(MCircle(_) as c) -> c | None -> MShape.MDot = error="No matching case found for Some(MShape.MDot). Add a case for it, or `| _ -> ...` to catch every other value"
 
-match MPoint { x = 1L, y = 2L, z = 3L } with | { x, z } -> x + z = 4L
-match MPoint { x = 1L, y = 2L, z = 3L } with | { y = second } -> second = 2L
-match MPoint { x = 5L, y = 2L, z = 3L } with | { x } when x > 4L -> x | { y } -> y = 5L
-match MPoint { x = 1L, y = 2L, z = 3L } with | { x = 1L } -> 10L | _ -> 0L = 10L
-match MPoint { x = 1L, y = 2L, z = 3L } with | { x = 2L } -> 10L | { z = 3L, x = n } -> n | _ -> 0L = 1L
-match Stdlib.Option.Option.Some (MPoint { x = 1L, y = 2L, z = 3L }) with | Some({ x }) -> x | None -> 0L = 1L
-match [MPoint { x = 1L, y = 2L, z = 3L }, MPoint { x = 4L, y = 5L, z = 6L }] with | [_, { y }] -> y | _ -> 0L = 5L
-match MBox { flag = MFlag.MOff, point = MPoint { x = 1L, y = 2L, z = 3L }, label = "b" } with | { flag = MOn, point = { x } } -> x | { flag = MOff, label } -> 0L = 0L
-match MBox { flag = MFlag.MOn, point = MPoint { x = 1L, y = 2L, z = 3L }, label = "b" } with | { flag = MOn | MOff as f, point = { z } } -> (f, z) = (MFlag.MOn, 3L)
-match MBox { flag = MFlag.MOn, point = MPoint { x = 7L, y = 2L, z = 3L }, label = "b" } with | { point = { x = 1L } } | { flag = MOff } -> 0L | { point } -> point.x = 7L
+match MPoint { x = 1s64, y = 2s64, z = 3s64 } with | { x, z } -> x + z = 4s64
+match MPoint { x = 1s64, y = 2s64, z = 3s64 } with | { y = second } -> second = 2s64
+match MPoint { x = 5s64, y = 2s64, z = 3s64 } with | { x } when x > 4s64 -> x | { y } -> y = 5s64
+match MPoint { x = 1s64, y = 2s64, z = 3s64 } with | { x = 1s64 } -> 10s64 | _ -> 0s64 = 10s64
+match MPoint { x = 1s64, y = 2s64, z = 3s64 } with | { x = 2s64 } -> 10s64 | { z = 3s64, x = n } -> n | _ -> 0s64 = 1s64
+match Stdlib.Option.Option.Some (MPoint { x = 1s64, y = 2s64, z = 3s64 }) with | Some({ x }) -> x | None -> 0s64 = 1s64
+match [MPoint { x = 1s64, y = 2s64, z = 3s64 }, MPoint { x = 4s64, y = 5s64, z = 6s64 }] with | [_, { y }] -> y | _ -> 0s64 = 5s64
+match MBox { flag = MFlag.MOff, point = MPoint { x = 1s64, y = 2s64, z = 3s64 }, label = "b" } with | { flag = MOn, point = { x } } -> x | { flag = MOff, label } -> 0s64 = 0s64
+match MBox { flag = MFlag.MOn, point = MPoint { x = 1s64, y = 2s64, z = 3s64 }, label = "b" } with | { flag = MOn | MOff as f, point = { z } } -> (f, z) = (MFlag.MOn, 3s64)
+match MBox { flag = MFlag.MOn, point = MPoint { x = 7s64, y = 2s64, z = 3s64 }, label = "b" } with | { point = { x = 1s64 } } | { flag = MOff } -> 0s64 | { point } -> point.x = 7s64
 // Exhaustiveness reads record fields like tuple elements.
-match MBox { flag = MFlag.MOn, point = MPoint { x = 1L, y = 2L, z = 3L }, label = "b" } with | { flag = MOn } -> 1L = 1L
-match MPoint { x = 1L, y = 2L, z = 3L } with | { x = 1L } -> 0L = 0L
-match MPoint { x = 1L, y = 2L, z = 3L } with | { w } -> w = compileerror="Unknown field 'w' on MPoint"
+match MBox { flag = MFlag.MOn, point = MPoint { x = 1s64, y = 2s64, z = 3s64 }, label = "b" } with | { flag = MOn } -> 1s64 = 1s64
+match MPoint { x = 1s64, y = 2s64, z = 3s64 } with | { x = 1s64 } -> 0s64 = 0s64
+match MPoint { x = 1s64, y = 2s64, z = 3s64 } with | { w } -> w = compileerror="Unknown field 'w' on MPoint"
 
-match 1.5f32 with | 1.5f32 -> 1L | _ -> 0L = 1L
-match -2.0f32 with | 1.5f32 -> 1L | -2.0f32 -> 2L | _ -> 0L = 2L
-match 1.5000001f32 with | 1.5f32 -> 1L | _ -> 0L = 0L
-match 1.5f32 with | 1.5f32 -> 1L = 1L
+match 1.5f32 with | 1.5f32 -> 1s64 | _ -> 0s64 = 1s64
+match -2.0f32 with | 1.5f32 -> 1s64 | -2.0f32 -> 2s64 | _ -> 0s64 = 2s64
+match 1.5000001f32 with | 1.5f32 -> 1s64 | _ -> 0s64 = 0s64
+match 1.5f32 with | 1.5f32 -> 1s64 = 1s64
 match 1.10dec with | 1.1dec -> "matched" | _ -> "no" = "matched"
-match -0.5dec with | 0.5dec -> 1L | -0.50dec -> 2L | _ -> 0L = 2L
-match Stdlib.Option.Option.Some(2dec) with | Some(1dec) -> 1L | Some(2.000dec) -> 2L | _ -> 0L = 2L
-match 1dec with | 1dec -> 1L = 1L
+match -0.5dec with | 0.5dec -> 1s64 | -0.50dec -> 2s64 | _ -> 0s64 = 2s64
+match Stdlib.Option.Option.Some(2dec) with | Some(1dec) -> 1s64 | Some(2.000dec) -> 2s64 | _ -> 0s64 = 2s64
+match 1dec with | 1dec -> 1s64 = 1s64
 
-match Stdlib.Option.Option.Some(1L) with | Stdlib.Option.Option.Some(x) -> x | _ -> 0L = compileerror="can't compile: uses a qualified enum case pattern"
+match Stdlib.Option.Option.Some(1s64) with | Stdlib.Option.Option.Some(x) -> x | _ -> 0s64 = compileerror="can't compile: uses a qualified enum case pattern"

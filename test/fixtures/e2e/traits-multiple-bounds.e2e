@@ -7,4 +7,4 @@ impl BoundShow for Int64 =
 impl BoundNumber for Int64 =
   let number (value: Int64) : Int64 = value
 let useBothBounds<'a: BoundShow + BoundNumber> (value: 'a) : (String * Int64) = (BoundShow.show(value), BoundNumber.number(value))
-useBothBounds(42L) = ("integer", 42L)
+useBothBounds(42s64) = ("integer", 42s64)

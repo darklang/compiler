@@ -1,11 +1,11 @@
-Stdlib.display(42L) = "42"
-42L.display = "42"
-Stdlib.max(3L, 5L) = 5L
-Stdlib.min(3L, 5L) = 3L
-Stdlib.abs(-42L) = 42L
-Stdlib.clamp(42L, 1L, 10L) = 10L
-Stdlib.sum(0L, [1L, 2L, 3L]) = 6L
-Stdlib.product(1L, [2L, 3L, 4L]) = 24L
+Stdlib.display(42s64) = "42"
+42s64.display = "42"
+Stdlib.max(3s64, 5s64) = 5s64
+Stdlib.min(3s64, 5s64) = 3s64
+Stdlib.abs(-42s64) = 42s64
+Stdlib.clamp(42s64, 1s64, 10s64) = 10s64
+Stdlib.sum(0s64, [1s64, 2s64, 3s64]) = 6s64
+Stdlib.product(1s64, [2s64, 3s64, 4s64]) = 24s64
 Stdlib.Display.display(true) = "true"
 Stdlib.Display.display("text") = "text"
 
@@ -15,4 +15,4 @@ impl Stdlib.Compare for StdlibTraitCount =
   let lessThanOrEqualTo (a: StdlibTraitCount) (b: StdlibTraitCount) : Bool = a.value <= b.value
   let greaterThan (a: StdlibTraitCount) (b: StdlibTraitCount) : Bool = a.value > b.value
   let greaterThanOrEqualTo (a: StdlibTraitCount) (b: StdlibTraitCount) : Bool = a.value >= b.value
-Stdlib.max((StdlibTraitCount { value = 3L }), (StdlibTraitCount { value = 5L })) = StdlibTraitCount { value = 5L }
+Stdlib.max((StdlibTraitCount { value = 3s64 }), (StdlibTraitCount { value = 5s64 })) = StdlibTraitCount { value = 5s64 }

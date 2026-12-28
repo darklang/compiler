@@ -15,16 +15,16 @@
 // Simple let binding
 
 // Let binding with arithmetic
-let x = 10L in x + 5L = 15L
-let x = 20L in x - 7L = 13L
-let x = 6L in x * 3L = 18L
-let x = 15L in x / 3L = 5L
+let x = 10s64 in x + 5s64 = 15s64
+let x = 20s64 in x - 7s64 = 13s64
+let x = 6s64 in x * 3s64 = 18s64
+let x = 15s64 in x / 3s64 = 5s64
 
 // Let binding used multiple times
-let x = 4L in x + x = 8L
-let x = 3L in x * x = 9L
-let x = 10L in x - x = 0L
-let x = 5L in x / x = 1L
+let x = 4s64 in x + x = 8s64
+let x = 3s64 in x * x = 9s64
+let x = 10s64 in x - x = 0s64
+let x = 5s64 in x / x = 1s64
 
 
 // ===================================================================
@@ -32,15 +32,15 @@ let x = 5L in x / x = 1L
 // ===================================================================
 
 // Sequential let bindings
-let x = 2L in let y = 3L in x + y = 5L
-let x = 10L in let y = 4L in x - y = 6L
-let x = 5L in let y = 7L in x * y = 35L
-let x = 20L in let y = 4L in x / y = 5L
+let x = 2s64 in let y = 3s64 in x + y = 5s64
+let x = 10s64 in let y = 4s64 in x - y = 6s64
+let x = 5s64 in let y = 7s64 in x * y = 35s64
+let x = 20s64 in let y = 4s64 in x / y = 5s64
 
 // Multiple variables in expressions
-let x = 1L in let y = 2L in let z = 3L in x + y + z = 6L
-let a = 10L in let b = 5L in let c = 2L in a - b - c = 3L
-let x = 2L in let y = 3L in let z = 4L in x * y * z = 24L
+let x = 1s64 in let y = 2s64 in let z = 3s64 in x + y + z = 6s64
+let a = 10s64 in let b = 5s64 in let c = 2s64 in a - b - c = 3s64
+let x = 2s64 in let y = 3s64 in let z = 4s64 in x * y * z = 24s64
 
 
 // ===================================================================
@@ -48,18 +48,18 @@ let x = 2L in let y = 3L in let z = 4L in x * y * z = 24L
 // ===================================================================
 
 // Simple shadowing
-let x = 5L in let x = 10L in x = 10L
-let x = 1L in let x = 2L in let x = 3L in x = 3L
+let x = 5s64 in let x = 10s64 in x = 10s64
+let x = 1s64 in let x = 2s64 in let x = 3s64 in x = 3s64
 
 // Shadowing with arithmetic
-let x = 5L in let x = x + 1L in x = 6L
-let x = 10L in let x = x * 2L in x = 20L
-let x = 8L in let x = x - 3L in x = 5L
-let x = 12L in let x = x / 2L in x = 6L
+let x = 5s64 in let x = x + 1s64 in x = 6s64
+let x = 10s64 in let x = x * 2s64 in x = 20s64
+let x = 8s64 in let x = x - 3s64 in x = 5s64
+let x = 12s64 in let x = x / 2s64 in x = 6s64
 
 // Multiple shadowing
-let x = 1L in let x = x + 1L in let x = x + 1L in x = 3L
-let x = 2L in let x = x * 2L in let x = x * 2L in x = 8L
+let x = 1s64 in let x = x + 1s64 in let x = x + 1s64 in x = 3s64
+let x = 2s64 in let x = x * 2s64 in let x = x * 2s64 in x = 8s64
 
 
 // ===================================================================
@@ -67,26 +67,26 @@ let x = 2L in let x = x * 2L in let x = x * 2L in x = 8L
 // ===================================================================
 
 // Let binding in left operand
-(let x = 5L in x) + 3L = 8L
-(let x = 10L in x) - 4L = 6L
-(let x = 6L in x) * 2L = 12L
-(let x = 20L in x) / 4L = 5L
+(let x = 5s64 in x) + 3s64 = 8s64
+(let x = 10s64 in x) - 4s64 = 6s64
+(let x = 6s64 in x) * 2s64 = 12s64
+(let x = 20s64 in x) / 4s64 = 5s64
 
 // Let binding in right operand
-3L + (let x = 5L in x) = 8L
-10L - (let x = 4L in x) = 6L
-2L * (let x = 6L in x) = 12L
-20L / (let x = 4L in x) = 5L
+3s64 + (let x = 5s64 in x) = 8s64
+10s64 - (let x = 4s64 in x) = 6s64
+2s64 * (let x = 6s64 in x) = 12s64
+20s64 / (let x = 4s64 in x) = 5s64
 
 // Let bindings in both operands
-(let x = 3L in x) + (let y = 4L in y) = 7L
-(let x = 10L in x) - (let y = 3L in y) = 7L
-(let x = 5L in x) * (let y = 4L in y) = 20L
-(let x = 24L in x) / (let y = 6L in y) = 4L
+(let x = 3s64 in x) + (let y = 4s64 in y) = 7s64
+(let x = 10s64 in x) - (let y = 3s64 in y) = 7s64
+(let x = 5s64 in x) * (let y = 4s64 in y) = 20s64
+(let x = 24s64 in x) / (let y = 6s64 in y) = 4s64
 
 // Nested let bindings with multiple variables
-(let x = 2L in let y = 3L in x + y) + 1L = 6L
-(let x = 10L in let y = 5L in x - y) * 2L = 10L
+(let x = 2s64 in let y = 3s64 in x + y) + 1s64 = 6s64
+(let x = 10s64 in let y = 5s64 in x - y) * 2s64 = 10s64
 
 
 // ===================================================================
@@ -94,22 +94,22 @@ let x = 2L in let x = x * 2L in let x = x * 2L in x = 8L
 // ===================================================================
 
 // Let binding with complex value expression
-let x = 2L + 3L in x = 5L
-let x = 10L - 4L in x = 6L
-let x = 3L * 4L in x = 12L
-let x = 20L / 5L in x = 4L
-let x = 2L + (3L * 4L) in x = 14L
-let x = (2L + 3L) * 4L in x = 20L
+let x = 2s64 + 3s64 in x = 5s64
+let x = 10s64 - 4s64 in x = 6s64
+let x = 3s64 * 4s64 in x = 12s64
+let x = 20s64 / 5s64 in x = 4s64
+let x = 2s64 + (3s64 * 4s64) in x = 14s64
+let x = (2s64 + 3s64) * 4s64 in x = 20s64
 
 // Let binding with complex body expression
-let x = 5L in x + (2L * 3L) = 11L
-let x = 10L in (x + 2L) * 3L = 36L
-let x = 4L in (x * x) + x = 20L
+let x = 5s64 in x + (2s64 * 3s64) = 11s64
+let x = 10s64 in (x + 2s64) * 3s64 = 36s64
+let x = 4s64 in (x * x) + x = 20s64
 
 // Multiple variables with complex expressions
-let x = 2L + 3L in let y = 4L * 5L in x + y = 25L
-let x = 10L - 2L in let y = 3L + 1L in x * y = 32L
-let x = (2L + 3L) * 2L in let y = 20L / 4L in x + y = 15L
+let x = 2s64 + 3s64 in let y = 4s64 * 5s64 in x + y = 25s64
+let x = 10s64 - 2s64 in let y = 3s64 + 1s64 in x * y = 32s64
+let x = (2s64 + 3s64) * 2s64 in let y = 20s64 / 4s64 in x + y = 15s64
 
 
 // ===================================================================
@@ -117,22 +117,22 @@ let x = (2L + 3L) * 2L in let y = 20L / 4L in x + y = 15L
 // ===================================================================
 
 // Zero values
-let x = 0L in x = 0L
-let x = 0L in x + 5L = 5L
-let x = 0L in 5L + x = 5L
-let x = 5L in let y = 0L in x + y = 5L
+let x = 0s64 in x = 0s64
+let x = 0s64 in x + 5s64 = 5s64
+let x = 0s64 in 5s64 + x = 5s64
+let x = 5s64 in let y = 0s64 in x + y = 5s64
 
 // Negative values
-let x = -5L in x = -5L
-let x = -10L in x + 15L = 5L
-let x = 10L in x + -5L = 5L
-let x = -3L in let y = -4L in x + y = -7L
+let x = -5s64 in x = -5s64
+let x = -10s64 in x + 15s64 = 5s64
+let x = 10s64 in x + -5s64 = 5s64
+let x = -3s64 in let y = -4s64 in x + y = -7s64
 
 // Large values
-let x = 1000000L in x = 1000000L
-let x = 9223372036854775807L in x = 9223372036854775807L
+let x = 1000000s64 in x = 1000000s64
+let x = 9223372036854775807s64 in x = 9223372036854775807s64
 let x = -9223372036854775808 in x = -9223372036854775808
 
 // Long variable names
-let variable_name_with_underscores = 42L in variable_name_with_underscores = 42L
-let x123 = 456L in x123 = 456L
+let variable_name_with_underscores = 42s64 in variable_name_with_underscores = 42s64
+let x123 = 456s64 in x123 = 456s64

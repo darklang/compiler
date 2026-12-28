@@ -3,15 +3,15 @@ module Darklang.Cli.Terminal
 
 /// The first size stdout, stdin or stderr reports; else the environment's.
 let getSize(): (Int64 * Int64) =
-  let (_, outSize, _) = Builtin.cliTerminalSize(1L) in
+  let (_, outSize, _) = Builtin.cliTerminalSize(1s64) in
   match outSize with
   | Some(size) -> size
   | None ->
-    let (_, inSize, _) = Builtin.cliTerminalSize(0L) in
+    let (_, inSize, _) = Builtin.cliTerminalSize(0s64) in
     match inSize with
     | Some(size) -> size
     | None ->
-      let (_, errSize, fallback) = Builtin.cliTerminalSize(2L) in
+      let (_, errSize, fallback) = Builtin.cliTerminalSize(2s64) in
       match errSize with
       | Some(size) -> size
       | None -> fallback

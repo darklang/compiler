@@ -34,7 +34,7 @@
      Stdlib.__Tls13Handshake.parseHandshakeFrame(bytes)
      |> Stdlib.Result.map (fun frame ->
           (frame.kind, Stdlib.Blob.toHex(frame.body), Stdlib.Blob.toHex(frame.remaining))))
-  = Ok ((8L, "0000", "14000020"))
+  = Ok ((8s64, "0000", "14000020"))
 
 (let shared = Stdlib.Blob.fromHex("000102030405060708090A0B0C0D0E0F101112131415161718191A1B1C1D1E1F")
  let client = Stdlib.Blob.fromHex("01000000")
@@ -72,15 +72,15 @@
                  initial.serverHandshakeSecret, transcript) with
          | Error message -> Error(message)
          | Ok verify ->
-             let prefix = Stdlib.Blob.fromList([20uy, 0uy, 0uy, 32uy]) in
+             let prefix = Stdlib.Blob.fromList([20u8, 0u8, 0u8, 32u8]) in
              let finished = Stdlib.Blob.concat([prefix, verify]) in
              let plaintext = Stdlib.Blob.concat([ee, cert, cv, finished]) in
-             let fragment = Stdlib.Blob.slice(plaintext, 0L, 3L) in
-             let rest = Stdlib.Blob.slice(plaintext, 3L, (Stdlib.Blob.length(plaintext) - 3L)) in
-             match Stdlib.__Tls13.sealRecord(initial.serverKeys, 22L, fragment) with
+             let fragment = Stdlib.Blob.slice(plaintext, 0s64, 3s64) in
+             let rest = Stdlib.Blob.slice(plaintext, 3s64, (Stdlib.Blob.length(plaintext) - 3s64)) in
+             match Stdlib.__Tls13.sealRecord(initial.serverKeys, 22s64, fragment) with
              | Error message -> Error(message)
              | Ok firstSealed ->
-                 match Stdlib.__Tls13.sealRecord(firstSealed.nextKeys, 22L, rest) with
+                 match Stdlib.__Tls13.sealRecord(firstSealed.nextKeys, 22s64, rest) with
                  | Error message -> Error(message)
                  | Ok secondSealed ->
                      match (Stdlib.__Tls13.parseRecord(firstSealed.bytes),
@@ -96,7 +96,7 @@
                                    Stdlib.Blob.toHex(flight.transcript)))
                      | _ -> Error("Record parsing failed")
  | _ -> Error("Invalid fixture"))
-  = Ok ((true, 2L, "01000000020000000800000200000B00000A000000060000013000000F00000508040001FF14000020BDBCC6C452262B3772DCC29148D9CC7C81C30BA3E6AE58086D0B7F06BA1DF565"))
+  = Ok ((true, 2s64, "01000000020000000800000200000B00000A000000060000013000000F00000508040001FF14000020BDBCC6C452262B3772DCC29148D9CC7C81C30BA3E6AE58086D0B7F06BA1DF565"))
 
 (let shared = Stdlib.Blob.fromHex("000102030405060708090A0B0C0D0E0F101112131415161718191A1B1C1D1E1F")
  let client = Stdlib.Blob.fromHex("01000000")
@@ -107,7 +107,7 @@
      match Stdlib.__Tls13Handshake.startServerFlight(secret, ch, sh) with
      | Error message -> Error(message)
      | Ok initial ->
-         match Stdlib.__Tls13.sealRecord(initial.serverKeys, 22L, messages) with
+         match Stdlib.__Tls13.sealRecord(initial.serverKeys, 22s64, messages) with
          | Error message -> Error(message)
          | Ok sealed ->
              match Stdlib.__Tls13.parseRecord(sealed.bytes) with

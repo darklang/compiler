@@ -53,9 +53,9 @@ let check (transport: Stdlib.__HttpTransport.Transport) (state: Stdlib.__Http2Co
     let valid = match batch.responses with
     | [first, second] ->
       match first.response, second.response with
-      | Ok first, Ok second -> mode != "reset" && mode != "goaway" && Stdlib.Blob.__byteLength(first.body) == 70000L && Stdlib.Blob.__byteLength(second.body) == 70000L
-      | Error _error, Ok second -> mode == "reset" && Stdlib.Blob.__byteLength(second.body) == 70000L
-      | Ok first, Error _error -> mode == "goaway" && Stdlib.Blob.__byteLength(first.body) == 70000L
+      | Ok first, Ok second -> mode != "reset" && mode != "goaway" && Stdlib.Blob.__byteLength(first.body) == 70000s64 && Stdlib.Blob.__byteLength(second.body) == 70000s64
+      | Error _error, Ok second -> mode == "reset" && Stdlib.Blob.__byteLength(second.body) == 70000s64
+      | Ok first, Error _error -> mode == "goaway" && Stdlib.Blob.__byteLength(first.body) == 70000s64
       | _, _ -> false
     | _ -> false in
     Stdlib.__Http2Connection.requestMany(transport, batch.state, [request("/after", false)]) |> Stdlib.Result.map (fun after ->
@@ -64,7 +64,7 @@ let check (transport: Stdlib.__HttpTransport.Transport) (state: Stdlib.__Http2Co
       | _ -> false in
       valid && followup))
 let run (port: Int64) (roots: List<Blob>) (mode: String) : Stdlib.Result.Result<Bool, String> =
-  Stdlib.__Network.connectTcp4([127L, 0L, 0L, 1L], port, 10000L) |> Stdlib.Result.mapError (fun _error -> "Connect failed") |> Stdlib.Result.andThen (fun connection ->
+  Stdlib.__Network.connectTcp4([127s64, 0s64, 0s64, 1s64], port, 10000s64) |> Stdlib.Result.mapError (fun _error -> "Connect failed") |> Stdlib.Result.andThen (fun connection ->
     let result = Stdlib.__Tls13Client.handshakeWithProtocols(connection, "localhost", roots, ["h2"]) |> Stdlib.Result.andThen (fun negotiated ->
       let transport = Stdlib.__HttpTransport.secure(connection, negotiated.keys) in
       let result = Stdlib.__Http2Connection.open(transport) |> Stdlib.Result.andThen (fun state -> check(transport, state, mode)) in
@@ -89,9 +89,9 @@ let check (session: Stdlib.HttpClientSession.Session) (url: String) (mode: Strin
   | Ok outcomes ->
     let valid = match outcomes with
     | [first, second] ->
-      first.index == 0L && second.index == 1L && (match first.response, second.response with
-      | Ok first, Ok second -> mode != "reset" && Stdlib.Blob.__byteLength(first.body) == 70000L && Stdlib.Blob.__byteLength(second.body) == 70000L
-      | Error _, Ok second -> mode == "reset" && Stdlib.Blob.__byteLength(second.body) == 70000L
+      first.index == 0s64 && second.index == 1s64 && (match first.response, second.response with
+      | Ok first, Ok second -> mode != "reset" && Stdlib.Blob.__byteLength(first.body) == 70000s64 && Stdlib.Blob.__byteLength(second.body) == 70000s64
+      | Error _, Ok second -> mode == "reset" && Stdlib.Blob.__byteLength(second.body) == 70000s64
       | _, _ -> false)
     | _ -> false in
     let after = session.request("GET", (url + "/after"), [], Stdlib.Blob.empty) in
@@ -235,7 +235,7 @@ def main():
         source, binary = directory / "session.dark", directory / "session"
         program = SOURCE
         if args.stream:
-            program = program.replace("session.request", "exchange session").replace('Stdlib.Blob.toHex(first.body) == "2F61" && Stdlib.Blob.toHex(second.body) == "2F62"', 'Stdlib.Blob.__byteLength(first.body) == 70000L && Stdlib.Blob.__byteLength(second.body) == 70000L')
+            program = program.replace("session.request", "exchange session").replace('Stdlib.Blob.toHex(first.body) == "2F61" && Stdlib.Blob.toHex(second.body) == "2F62"', 'Stdlib.Blob.__byteLength(first.body) == 70000s64 && Stdlib.Blob.__byteLength(second.body) == 70000L')
             program = '''// lazy-h2.dark - Fully consumed lazy responses return the HTTP/2 owner.
 let exchange (session: Stdlib.HttpClientSession.Session) (method: String) (url: String) (headers: List<(String * String)>) (body: Blob)
   : Stdlib.Result.Result<Stdlib.HttpClient.Response, Stdlib.HttpClient.RequestError> =

@@ -1,28 +1,28 @@
 // Conditional and sequential evaluation parity
 
 let paritySequenceHead (): Unit = ()
-let paritySequenceTail (): Int64 = 43L
+let paritySequenceTail (): Int64 = 43s64
 
 // Canonical conditional syntax, nesting, and branch selection
-if false then 1L elif true then 2L else 3L = 2L
-if true then (if false then 1L else 2L) else 3L = 2L
+if false then 1s64 elif true then 2s64 else 3s64 = 2s64
+if true then (if false then 1s64 else 2s64) else 3s64 = 2s64
 
 // A non-Bool condition raises when it runs; branches must have one type
-if 5L then "yes" else "no" = error="A condition must be a Bool, but got an Int64 (5)"
-if true then "yes" else 0L = compileerror="Expected TString, got TInt64"
-if false then [] else [1L] = [1L]
-if true then (if false then [] else [1L]) else [2L] = [1L]
+if 5s64 then "yes" else "no" = error="A condition must be a Bool, but got an Int64 (5)"
+if true then "yes" else 0s64 = compileerror="Expected TString, got TInt64"
+if false then [] else [1s64] = [1s64]
+if true then (if false then [] else [1s64]) else [2s64] = [1s64]
 if false then () = ()
 
 // Untaken branches remain lazy, including primitive work in atom position
-(if true then 5L else 1L / 0L) + 1L = 6L
-if false then Builtin.crash("skipped") else 7L = 7L
-if true then Builtin.crash("selected") else 7L = exit=1 stderr="selected"
+(if true then 5s64 else 1s64 / 0s64) + 1s64 = 6s64
+if false then Builtin.crash("skipped") else 7s64 = 7s64
+if true then Builtin.crash("selected") else 7s64 = exit=1 stderr="selected"
 
 // A parenthesized statement sequence evaluates strictly to its final expression
-(() ; 42L) = 42L
-let _ = paritySequenceHead () in paritySequenceTail () = 43L
+(() ; 42s64) = 42s64
+let _ = paritySequenceHead () in paritySequenceTail () = 43s64
 (let _ = () in let _ = () in "done") = "done"
-if true then (let _ = () in 7L) else (let _ = () in 9L) = 7L
-(1L ; "done") = compileerror="Expected TUnit, got TInt64"
+if true then (let _ = () in 7s64) else (let _ = () in 9s64) = 7s64
+(1s64 ; "done") = compileerror="Expected TUnit, got TInt64"
 (Builtin.crash("first"); Builtin.crash("second")) = exit=1 stderr="first"

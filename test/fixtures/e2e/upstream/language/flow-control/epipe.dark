@@ -1,104 +1,104 @@
 // function
-let userFn () : Int64 = 6L
-(() |> userFn) = 6L
-([] |> Stdlib.List.push(2L)) = [ 2L ]
+let userFn () : Int64 = 6s64
+(() |> userFn) = 6s64
+([] |> Stdlib.List.push(2s64)) = [ 2s64 ]
 
 // nested function
-([] |> Stdlib.List.push (Stdlib.Int64.add(1L, (Stdlib.Int64.add(1L, 3L))))) = [ 5L ]
+([] |> Stdlib.List.push (Stdlib.Int64.add(1s64, (Stdlib.Int64.add(1s64, 3s64))))) = [ 5s64 ]
 
-([] |> Stdlib.List.push (Stdlib.Int64.add(1L, ((+)(1L, 3L))))) = [ 5L ]
+([] |> Stdlib.List.push (Stdlib.Int64.add(1s64, ((+)(1s64, 3s64))))) = [ 5s64 ]
 
 // @compiler blocked: compiler-gap
 ([] |> Stdlib.List.push (Builtin.testRuntimeError("err"))) = error="Uncaught exception: err"
 
 // general
-(4L |> (-) 3L) = 1L
+(4s64 |> (-) 3s64) = 1s64
 
-([ 5L ]
+([ 5s64 ]
  |> Stdlib.List.head
  |> Builtin.unwrap
- |> Stdlib.Int64.add(1L)
- |> (+) 3L
- |> (fun x -> if (x + 4L) > 1L then x else (1L + x))) = 9L
+ |> Stdlib.Int64.add(1s64)
+ |> (+) 3s64
+ |> (fun x -> if (x + 4s64) > 1s64 then x else (1s64 + x))) = 9s64
 
 // lambda in variable
-(let x = fun a -> a + 1L in (5L |> x |> x |> (+) 3L)) = 10L
+(let x = fun a -> a + 1s64 in (5s64 |> x |> x |> (+) 3s64)) = 10s64
 
-(let partial = (let x = fun a b -> a + 1L in (7L |> x))
- (partial(999L))) = error="Lambda expects 2 arguments, but got 1 argument; a tuple is one argument, taken apart with `fun((a, b)) -> ...`"
+(let partial = (let x = fun a b -> a + 1s64 in (7s64 |> x))
+ (partial(999s64))) = error="Lambda expects 2 arguments, but got 1 argument; a tuple is one argument, taken apart with `fun((a, b)) -> ...`"
 
 // only lambda might be placed into the variable used in the middle of the pipe
 #compileerror="Expression is not callable"
-(let x = 1L in (5L |> x |> (+) 3L)) = error="Expected something we could apply to, such as a lambda or function, but got an Int64 (1)"
+(let x = 1s64 in (5s64 |> x |> (+) 3s64)) = error="Expected something we could apply to, such as a lambda or function, but got an Int64 (1)"
 
 // dict
 type Z = { a: List<Int64> }
 type Y = { z: Z }
 type X = { y: Y }
 
-(let x = X { y = Y { z = Z { a = [ 1L, 2L, 3L, 4L, 5L ] } } }
- (x.y.z.a |> Stdlib.List.length)) = 5L
+(let x = X { y = Y { z = Z { a = [ 1s64, 2s64, 3s64, 4s64, 5s64 ] } } }
+ (x.y.z.a |> Stdlib.List.length)) = 5s64
 
 type MyEnum = A of Int64 * Int64 * Int64
-(33L |> MyEnum.A(21L, 42L)) = MyEnum.A(33L, 21L, 42L)
-(33L |> MyEnum.A(21L, 42L)) = MyEnum.A(33L, 21L, 42L)
+(33s64 |> MyEnum.A(21s64, 42s64)) = MyEnum.A(33s64, 21s64, 42s64)
+(33s64 |> MyEnum.A(21s64, 42s64)) = MyEnum.A(33s64, 21s64, 42s64)
 
-(3L |> Stdlib.Result.Result.Ok) = Stdlib.Result.Result.Ok(3L)
+(3s64 |> Stdlib.Result.Result.Ok) = Stdlib.Result.Result.Ok(3s64)
 
-(4L |> (+) 3L |> Stdlib.Option.Option.Some) = Stdlib.Option.Option.Some(7L)
+(4s64 |> (+) 3s64 |> Stdlib.Option.Option.Some) = Stdlib.Option.Option.Some(7s64)
 
 (Stdlib.Option.Option.None |> Stdlib.Option.Option.Some) = Stdlib.Option.Option.Some(
   Stdlib.Option.Option.None)
 
 
-(let x = Stdlib.Option.Option.Some(3L)
+(let x = Stdlib.Option.Option.Some(3s64)
 
- x |> Stdlib.Option.map (fun a -> a) |> Stdlib.Option.map (fun a -> a + 1L)) =
-  Stdlib.Option.Option.Some(4L)
+ x |> Stdlib.Option.map (fun a -> a) |> Stdlib.Option.map (fun a -> a + 1s64)) =
+  Stdlib.Option.Option.Some(4s64)
 
 (let x = fun x -> Stdlib.Option.map(x, (fun a -> a))
- (Stdlib.Option.Option.Some(3L)) |> x |> Stdlib.Option.map (fun a -> a + 1L)) =
-  Stdlib.Option.Option.Some(4L)
+ (Stdlib.Option.Option.Some(3s64)) |> x |> Stdlib.Option.map (fun a -> a + 1s64)) =
+  Stdlib.Option.Option.Some(4s64)
 
-((Stdlib.Option.Option.Some(3L))
- |> Stdlib.Option.withDefault(0L)
- |> (+) 3L) = 6L
+((Stdlib.Option.Option.Some(3s64))
+ |> Stdlib.Option.withDefault(0s64)
+ |> (+) 3s64) = 6s64
 
-((Stdlib.Result.Result.Ok(3L)) |> Stdlib.Result.withDefault(0L) |> (+) 3L) = 6L
+((Stdlib.Result.Result.Ok(3s64)) |> Stdlib.Result.withDefault(0s64) |> (+) 3s64) = 6s64
 
-((Stdlib.Result.Result.Error("err")) |> Stdlib.Result.withDefault(0L) |> (+) 3L) = 3L
+((Stdlib.Result.Result.Error("err")) |> Stdlib.Result.withDefault(0s64) |> (+) 3s64) = 3s64
 
-(let x = fun a -> Stdlib.Result.withDefault(a, 1L)
- (Stdlib.Result.Result.Error("err")) |> x |> (+) 3L) = 4L
+(let x = fun a -> Stdlib.Result.withDefault(a, 1s64)
+ (Stdlib.Result.Result.Error("err")) |> x |> (+) 3s64) = 4s64
 
 (let x =
   fun x ->
     Stdlib.Option.andThen((Stdlib.Option.Option.Some(x)), (fun x ->
-      Stdlib.Option.Option.Some(1L + x)))
+      Stdlib.Option.Option.Some(1s64 + x)))
 
- 3L |> x) = Stdlib.Option.Option.Some(4L)
+ 3s64 |> x) = Stdlib.Option.Option.Some(4s64)
 
 (let x =
-  fun x -> Stdlib.Option.andThen(x, (fun x -> Stdlib.Option.Option.Some(1L + x)))
+  fun x -> Stdlib.Option.andThen(x, (fun x -> Stdlib.Option.Option.Some(1s64 + x)))
 
- 3L |> Stdlib.Option.Option.Some |> x) = Stdlib.Option.Option.Some(4L)
+ 3s64 |> Stdlib.Option.Option.Some |> x) = Stdlib.Option.Option.Some(4s64)
 
-(3L |> Stdlib.Option.Option.Some |> Stdlib.Result.fromOption("test")) = Stdlib.Result.Result.Ok(
-  3L)
+(3s64 |> Stdlib.Option.Option.Some |> Stdlib.Result.fromOption("test")) = Stdlib.Result.Result.Ok(
+  3s64)
 
 (Stdlib.Option.Option.None |> Stdlib.Result.fromOption("test")) = Stdlib.Result.Result.Error(
   "test")
 
 
 module FnName =
-  (let fn = (fun x -> x + 1L)
-   6L |> fn) = 7L
+  (let fn = (fun x -> x + 1s64)
+   6s64 |> fn) = 7s64
 
   (let fn = Stdlib.Int64.add
-   3L |> fn(4L)) = 7L
+   3s64 |> fn(4s64)) = 7s64
 
   (let fn = Stdlib.Int64.subtract
-   11L |> fn(4L)) = 7L
+   11s64 |> fn(4s64)) = 7s64
 
   (let fn = Stdlib.Int64.max
-   3L |> fn(7L)) = 7L
+   3s64 |> fn(7s64)) = 7s64

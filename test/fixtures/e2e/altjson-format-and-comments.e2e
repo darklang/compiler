@@ -14,7 +14,7 @@ Stdlib.AltJson.format (Stdlib.AltJson.Json.Float (1.0 / 0.0)) = "\"Infinity\""
 Stdlib.AltJson.format (Stdlib.AltJson.Json.Float (-1.0 / 0.0)) = "\"-Infinity\""
 // Comments go wherever whitespace does, except between a key and its colon,
 // and a line comment may not hold a line or paragraph separator.
-Stdlib.AltJson.parse("{\"a\":/* c */1 // c\n}") = Ok(Stdlib.AltJson.Json.Object([("a", Stdlib.AltJson.Json.Integer(1L))]))
-Stdlib.AltJson.parse("{\"a\"\n:1}") = Ok(Stdlib.AltJson.Json.Object([("a", Stdlib.AltJson.Json.Integer(1L))]))
+Stdlib.AltJson.parse("{\"a\":/* c */1 // c\n}") = Ok(Stdlib.AltJson.Json.Object([("a", Stdlib.AltJson.Json.Integer(1s64))]))
+Stdlib.AltJson.parse("{\"a\"\n:1}") = Ok(Stdlib.AltJson.Json.Object([("a", Stdlib.AltJson.Json.Integer(1s64))]))
 Stdlib.AltJson.parse("{\"a\" /* c */:1}") = Error(Stdlib.AltJson.ParseError.ParseError.NotJson)
 Stdlib.AltJson.parse("// a \n1") = Error(Stdlib.AltJson.ParseError.ParseError.NotJson)

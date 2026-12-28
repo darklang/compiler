@@ -1,11 +1,11 @@
 // Concrete Dict literals compiled in a preamble keep the later of two equal keys.
 let computedKey<'a> (value: a) : a = value
 let duplicateStringKey () : Dict<String, String> = Dict { (computedKey("key")): "before", "key": "after" }
-let duplicateIntKey () : Dict<Int64, String> = Dict { (computedKey(7L)): "before", 7L: "after" }
+let duplicateIntKey () : Dict<Int64, String> = Dict { (computedKey(7s64)): "before", 7s64: "after" }
 type RenderedKey = { keyText: String }
 let duplicateRecordKey () : Dict<RenderedKey, String> = Dict { (computedKey (RenderedKey { keyText = "x" })): "before", RenderedKey { keyText = "x" }: "after" }
-let duplicateDictKey () : Dict<Dict<String, Int64>, String> = Dict { (computedKey (Dict { "nested": 7L })): "before", Dict { "nested": 7L }: "after" }
+let duplicateDictKey () : Dict<Dict<String, Int64>, String> = Dict { (computedKey (Dict { "nested": 7s64 })): "before", Dict { "nested": 7s64 }: "after" }
 duplicateStringKey () = Dict { "key": "after" }
-duplicateIntKey () = Dict { 7L: "after" }
+duplicateIntKey () = Dict { 7s64: "after" }
 Stdlib.Dict.values (duplicateRecordKey ()) = ["after"]
 Stdlib.Dict.values (duplicateDictKey ()) = ["after"]

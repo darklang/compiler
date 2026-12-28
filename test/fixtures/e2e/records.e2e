@@ -1,30 +1,30 @@
 // Record tests for Phase 7 Milestone 2
 
 // Basic record type definition and access
-type Point = { x: Int64, y: Int64 } let p = Point { x = 10L, y = 20L } in p.x = 10L
+type Point = { x: Int64, y: Int64 } let p = Point { x = 10s64, y = 20s64 } in p.x = 10s64
 
-type Point = { x: Int64, y: Int64 } let p = Point { x = 10L, y = 20L } in p.y = 20L
+type Point = { x: Int64, y: Int64 } let p = Point { x = 10s64, y = 20s64 } in p.y = 20s64
 
 // Records remain matchable through a variable followed by field access.
-type Point = { x: Int64, y: Int64 } let p = Point { x = 10L, y = 20L } in match p with | value -> if value.y == 20L && value.x == 10L then 1L else 0L = 1L
+type Point = { x: Int64, y: Int64 } let p = Point { x = 10s64, y = 20s64 } in match p with | value -> if value.y == 20s64 && value.x == 10s64 then 1s64 else 0s64 = 1s64
 
 // Record with arithmetic on fields
-type Point = { x: Int64, y: Int64 } let p = Point { x = 5L, y = 3L } in p.x + p.y = 8L
+type Point = { x: Int64, y: Int64 } let p = Point { x = 5s64, y = 3s64 } in p.x + p.y = 8s64
 
 // Record with three fields
-type Vec3 = { x: Int64, y: Int64, z: Int64 } let v = Vec3 { x = 1L, y = 2L, z = 3L } in v.x + v.y + v.z = 6L
+type Vec3 = { x: Int64, y: Int64, z: Int64 } let v = Vec3 { x = 1s64, y = 2s64, z = 3s64 } in v.x + v.y + v.z = 6s64
 
 // Nested let with record
-type Point = { x: Int64, y: Int64 } let a = Point { x = 100L, y = 200L } in let b = a.x in b = 100L
+type Point = { x: Int64, y: Int64 } let a = Point { x = 100s64, y = 200s64 } in let b = a.x in b = 100s64
 
 // Multiple records
-type Point = { x: Int64, y: Int64 } let a = Point { x = 1L, y = 2L } in let b = Point { x = 3L, y = 4L } in a.x + b.y = 5L
+type Point = { x: Int64, y: Int64 } let a = Point { x = 1s64, y = 2s64 } in let b = Point { x = 3s64, y = 4s64 } in a.x + b.y = 5s64
 
 // Record with negative values
-type Point = { x: Int64, y: Int64 } let p = Point { x = -5L, y = 10L } in p.x + p.y = 5L
+type Point = { x: Int64, y: Int64 } let p = Point { x = -5s64, y = 10s64 } in p.x + p.y = 5s64
 
 // Record with zero
-type Point = { x: Int64, y: Int64 } let p = Point { x = 0L, y = 42L } in p.y = 42L
+type Point = { x: Int64, y: Int64 } let p = Point { x = 0s64, y = 42s64 } in p.y = 42s64
 
 // ===================================================================
 // Records with String Fields
@@ -32,8 +32,8 @@ type Point = { x: Int64, y: Int64 } let p = Point { x = 0L, y = 42L } in p.y = 4
 
 // Record with string field
 type Person = { name: String, age: Int64 }
-let p = Person { name = "Alice", age = 30L } in p.name = "Alice"
-let p = Person { name = "Bob", age = 25L } in p.age = 25L
+let p = Person { name = "Alice", age = 30s64 } in p.name = "Alice"
+let p = Person { name = "Bob", age = 25s64 } in p.age = 25s64
 
 // Record with only string fields
 type Names = { first: String, last: String }
@@ -46,8 +46,8 @@ let n = Names { first = "John", last = "Doe" } in n.last = "Doe"
 
 // Record with float field
 type Circle = { radius: Float, x: Int64, y: Int64 }
-let c = Circle { radius = 3.14, x = 0L, y = 0L } in c.radius = 3.14
-let c = Circle { radius = 2.5, x = 10L, y = 20L } in c.x = 10L
+let c = Circle { radius = 3.14, x = 0s64, y = 0s64 } in c.radius = 3.14
+let c = Circle { radius = 2.5, x = 10s64, y = 20s64 } in c.x = 10s64
 
 // Generic record printing substitutes concrete field types
 type GenericDisplayBox<'t> = { value: t } GenericDisplayBox { value = "hi" } = stdout="GenericDisplayBox<String> { value: \"hi\" }\n" stderr=""
@@ -64,9 +64,9 @@ let v = Vec2f { x = 1.5, y = 2.5 } in v.x + v.y = 4.0
 
 // Record with bool field
 type Config = { enabled: Bool, value: Int64 }
-let c = Config { enabled = true, value = 42L } in c.enabled = true
-let c = Config { enabled = false, value = 0L } in c.enabled = false
-let c = Config { enabled = true, value = 42L } in c.value = 42L
+let c = Config { enabled = true, value = 42s64 } in c.enabled = true
+let c = Config { enabled = false, value = 0s64 } in c.enabled = false
+let c = Config { enabled = true, value = 42s64 } in c.value = 42s64
 
 // ===================================================================
 // Records with Many Fields
@@ -74,12 +74,12 @@ let c = Config { enabled = true, value = 42L } in c.value = 42L
 
 // Record with 5 fields
 type BigRecord = { a: Int64, b: Int64, c: Int64, d: Int64, e: Int64 }
-let r = BigRecord { a = 1L, b = 2L, c = 3L, d = 4L, e = 5L } in r.a + r.b + r.c + r.d + r.e = 15L
-let r = BigRecord { a = 10L, b = 20L, c = 30L, d = 40L, e = 50L } in r.e = 50L
+let r = BigRecord { a = 1s64, b = 2s64, c = 3s64, d = 4s64, e = 5s64 } in r.a + r.b + r.c + r.d + r.e = 15s64
+let r = BigRecord { a = 10s64, b = 20s64, c = 30s64, d = 40s64, e = 50s64 } in r.e = 50s64
 
 // Record with 6 fields
 type SixFields = { f1: Int64, f2: Int64, f3: Int64, f4: Int64, f5: Int64, f6: Int64 }
-let r = SixFields { f1 = 1L, f2 = 2L, f3 = 3L, f4 = 4L, f5 = 5L, f6 = 6L } in r.f6 = 6L
+let r = SixFields { f1 = 1s64, f2 = 2s64, f3 = 3s64, f4 = 4s64, f5 = 5s64, f6 = 6s64 } in r.f6 = 6s64
 
 // ===================================================================
 // Mixed Type Records
@@ -87,9 +87,9 @@ let r = SixFields { f1 = 1L, f2 = 2L, f3 = 3L, f4 = 4L, f5 = 5L, f6 = 6L } in r.
 
 // Record with string, int, bool
 type User = { name: String, age: Int64, active: Bool }
-let u = User { name = "Alice", age = 30L, active = true } in u.name = "Alice"
-let u = User { name = "Alice", age = 30L, active = true } in u.age = 30L
-let u = User { name = "Alice", age = 30L, active = true } in u.active = true
+let u = User { name = "Alice", age = 30s64, active = true } in u.name = "Alice"
+let u = User { name = "Alice", age = 30s64, active = true } in u.age = 30s64
+let u = User { name = "Alice", age = 30s64, active = true } in u.active = true
 
 // Record with float and string (using 19.75 which is exactly representable in binary)
 type Product = { name: String, price: Float }
@@ -105,15 +105,15 @@ let p = Product { name = "Widget", price = 19.75 } in p.price = 19.75
 
 // Record with float in second field - verify float arithmetic works
 type Pair = { first: Int64, second: Float }
-let p = Pair { first = 1L, second = 2.5 } in p.second * 2.0 = 5.0
+let p = Pair { first = 1s64, second = 2.5 } in p.second * 2.0 = 5.0
 
 // Record with float in third field - verify correct type at index 2
 type Triple = { a: Int64, b: Int64, c: Float }
-let t = Triple { a = 1L, b = 2L, c = 3.5 } in t.c + 1.5 = 5.0
+let t = Triple { a = 1s64, b = 2s64, c = 3.5 } in t.c + 1.5 = 5.0
 
 // Record with float in middle position
 type Middle = { x: Int64, y: Float, z: Int64 }
-let m = Middle { x = 10L, y = 1.5, z = 20L } in m.y * 4.0 = 6.0
+let m = Middle { x = 10s64, y = 1.5, z = 20s64 } in m.y * 4.0 = 6.0
 
 // Record with all floats - verify all field positions get float type
 type AllFloats = { a: Float, b: Float, c: Float }
@@ -129,24 +129,24 @@ let r = AllFloats { a = 1.0, b = 2.0, c = 3.0 } in r.a + r.b + r.c = 6.0
 
 // Record update where variable only appears in the record part
 type PointRecordPart = { x: Int64, y: Int64 }
-let p = PointRecordPart { x = 10L, y = 20L } in { p with x = 5L }.y = 20L
+let p = PointRecordPart { x = 10s64, y = 20s64 } in { p with x = 5s64 }.y = 20s64
 
 // Record update where a later field is replaced and earlier fields are preserved
 type PointRecordUpdate = { x: Int64, y: Int64 }
-let p = PointRecordUpdate { x = 10L, y = 20L } in { p with y = 5L }.x = 10L
-let p = PointRecordUpdate { x = 10L, y = 20L } in { p with y = 5L }.y = 5L
+let p = PointRecordUpdate { x = 10s64, y = 20s64 } in { p with y = 5s64 }.x = 10s64
+let p = PointRecordUpdate { x = 10s64, y = 20s64 } in { p with y = 5s64 }.y = 5s64
 
 // Record update on a three-field record preserves all untouched fields
 type Vec3 = { x: Int64, y: Int64, z: Int64 }
-let v = Vec3 { x = 10L, y = 20L, z = 30L } in { v with z = 5L }.x + { v with z = 5L }.y + { v with z = 5L }.z = 35L
+let v = Vec3 { x = 10s64, y = 20s64, z = 30s64 } in { v with z = 5s64 }.x + { v with z = 5s64 }.y + { v with z = 5s64 }.z = 35s64
 
 // Record update where variable only appears in the update part
 type PointUpdatePart = { x: Int64, y: Int64 }
-let ``val`` = 100L in { PointUpdatePart { x = 1L, y = 2L } with x = ``val`` }.x = 100L
+let `val` = 100s64 in { PointUpdatePart { x = 1s64, y = 2s64 } with x = `val` }.x = 100s64
 
 // Canonical validation, generic identity, nesting, ordering, and rendering.
 type PhantomRecord<'unused> = { value: Int64 }
-PhantomRecord<String> { value = 7L } = stdout="PhantomRecord<_> { value: 7 }\n" stderr=""
+PhantomRecord<String> { value = 7s64 } = stdout="PhantomRecord<_> { value: 7 }\n" stderr=""
 
 type MixedPhantomRecord<'unused, 'value> = { value: 'value }
 MixedPhantomRecord<Int64, String> { value = "managed" } = stdout="MixedPhantomRecord<_, String> { value: \"managed\" }\n" stderr=""
@@ -164,71 +164,71 @@ type AliasRecordView<'a> = AliasRecord<'a>
 AliasRecordView<String> { value = "alias" } == AliasRecord<String> { value = "alias" } = true
 
 type OrderedPresentation = { z: Int64, a: String }
-OrderedPresentation { z = 2L, a = "first" } = stdout="OrderedPresentation { z: 2, a: \"first\" }\n" stderr=""
+OrderedPresentation { z = 2s64, a = "first" } = stdout="OrderedPresentation { z: 2, a: \"first\" }\n" stderr=""
 
 type DuplicateConstruction = { value: Int64 }
-DuplicateConstruction { value = 1L, value = 2L } = compileerror="Duplicate record field 'value'"
+DuplicateConstruction { value = 1s64, value = 2s64 } = compileerror="Duplicate record field 'value'"
 
 type MissingConstruction = { first: Int64, second: Int64 }
-MissingConstruction { first = 1L } = compileerror="record literal does not contain exactly the declared field slots"
+MissingConstruction { first = 1s64 } = compileerror="record literal does not contain exactly the declared field slots"
 
 type UnknownConstruction = { value: Int64 }
-UnknownConstruction { value = 1L, other = 2L } = compileerror="Unknown field 'other' on UnknownConstruction"
+UnknownConstruction { value = 1s64, other = 2s64 } = compileerror="Unknown field 'other' on UnknownConstruction"
 
 type EmptyConstructionKey = { value: Int64 }
-EmptyConstructionKey { ___ = 1L } = compileerror="Unknown field '' on EmptyConstructionKey"
+EmptyConstructionKey { ___ = 1s64 } = compileerror="Unknown field '' on EmptyConstructionKey"
 
 type ExplicitArity<'a> = { value: a }
-ExplicitArity<Int64, String> { value = 1L } = compileerror="Type 'ExplicitArity' expects 1 arguments, got 2"
+ExplicitArity<Int64, String> { value = 1s64 } = compileerror="Type 'ExplicitArity' expects 1 arguments, got 2"
 
 type UpdateLastWins = { value: Int64, untouched: String }
-let original = UpdateLastWins { value = 1L, untouched = "kept" } in let updated = { original with value = 2L, value = 3L } in updated.value = compileerror="Duplicate record field 'value'"
+let original = UpdateLastWins { value = 1s64, untouched = "kept" } in let updated = { original with value = 2s64, value = 3s64 } in updated.value = compileerror="Duplicate record field 'value'"
 
 type InvalidUpdateField = { value: Int64 }
-let original = InvalidUpdateField { value = 1L } in { original with other = 2L } = compileerror="Unknown field 'other' on InvalidUpdateField"
+let original = InvalidUpdateField { value = 1s64 } in { original with other = 2s64 } = compileerror="Unknown field 'other' on InvalidUpdateField"
 
 type InvalidUpdateKey = { value: Int64 }
-let original = InvalidUpdateKey { value = 1L } in { original with ___ = 2L } = compileerror="Unknown field '' on InvalidUpdateKey"
+let original = InvalidUpdateKey { value = 1s64 } in { original with ___ = 2s64 } = compileerror="Unknown field '' on InvalidUpdateKey"
 
 type EmptyAccessDiagnostic = { value: Int64 }
-let record = EmptyAccessDiagnostic { value = 1L } in record.___ = compileerror="Unknown field '' on EmptyAccessDiagnostic"
+let record = EmptyAccessDiagnostic { value = 1s64 } in record.___ = compileerror="Unknown field '' on EmptyAccessDiagnostic"
 
 type MissingAccessDiagnostic = { value: Int64 }
-let record = MissingAccessDiagnostic { value = 1L } in record.other = compileerror="Unknown field 'other' on MissingAccessDiagnostic"
+let record = MissingAccessDiagnostic { value = 1s64 } in record.other = compileerror="Unknown field 'other' on MissingAccessDiagnostic"
 
-let nonRecord = 1L in nonRecord.value = compileerror="Field access requires a record value"
+let nonRecord = 1s64 in nonRecord.value = compileerror="Field access requires a record value"
 
 // Projection-only scalar update chains remain correct when their intermediate
 // record allocations are removed before reference-count insertion.
 type ScalarEscapePoint = { x: Int64, y: Int64 }
-let start = ScalarEscapePoint { x = 10L, y = 20L } in let moved = { start with x = start.x + 5L } in moved.x + moved.y = 35L
+let start = ScalarEscapePoint { x = 10s64, y = 20s64 } in let moved = { start with x = start.x + 5s64 } in moved.x + moved.y = 35s64
 
 // Branch-local projections of one scalar record retain their values after
 // escape analysis crosses the SSA boundary.
-let scalarEscapeBranch (chooseX: Bool) : Int64 = let point = ScalarEscapePoint { x = 10L, y = 20L } in let alias = point in if chooseX then alias.x else point.y
-scalarEscapeBranch (true) = 10L
-scalarEscapeBranch (false) = 20L
+let scalarEscapeBranch (chooseX: Bool) : Int64 = let point = ScalarEscapePoint { x = 10s64, y = 20s64 } in let alias = point in if chooseX then alias.x else point.y
+scalarEscapeBranch (true) = 10s64
+scalarEscapeBranch (false) = 20s64
 
 // A unique record update may reuse its fixed block while retaining the new
 // managed child and releasing the displaced child exactly once.
 type ManagedReuseRecord = { label: String, count: Int64 }
-let oldLabel = Stdlib.String.append("ol", "d") in let newLabel = Stdlib.String.append("ne", "w") in let original = ManagedReuseRecord { label = oldLabel, count = 1L } in let counted = { original with count = 2L } in let updated = { counted with label = newLabel, count = 3L } in oldLabel == "old" && updated.label == "new" && updated.count == 3L = true
+let oldLabel = Stdlib.String.append("ol", "d") in let newLabel = Stdlib.String.append("ne", "w") in let original = ManagedReuseRecord { label = oldLabel, count = 1s64 } in let counted = { original with count = 2s64 } in let updated = { counted with label = newLabel, count = 3s64 } in oldLabel == "old" && updated.label == "new" && updated.count == 3s64 = true
 
 // Composite fields with non-observable destruction retain the same ownership
 // ordering when their containing record block is reused.
 type CompositeReuseRecord = { items: List<Int64>, count: Int64 }
-let items = [1L, 2L, 3L] in let original = CompositeReuseRecord { items = items, count = 1L } in let counted = { original with count = 2L } in let updated = { counted with items = [4L, 5L], count = 3L } in items == [1L, 2L, 3L] && updated.items == [4L, 5L] && updated.count == 3L = true
+let items = [1s64, 2s64, 3s64] in let original = CompositeReuseRecord { items = items, count = 1s64 } in let counted = { original with count = 2s64 } in let updated = { counted with items = [4s64, 5s64], count = 3s64 } in items == [1s64, 2s64, 3s64] && updated.items == [4s64, 5s64] && updated.count == 3s64 = true
 
 // Nested records composed from safe fields can be displaced while a separate
 // alias keeps the old inner record alive.
 type NestedReuseInner = { items: List<Int64> }
 type NestedReuseOuter = { inner: NestedReuseInner, count: Int64 }
-let inner = NestedReuseInner { items = [1L, 2L, 3L] } in let original = NestedReuseOuter { inner = inner, count = 1L } in let counted = { original with count = 2L } in let updated = { counted with inner = NestedReuseInner { items = [4L, 5L] }, count = 3L } in inner.items == [1L, 2L, 3L] && updated.inner.items == [4L, 5L] && updated.count == 3L = true
+let inner = NestedReuseInner { items = [1s64, 2s64, 3s64] } in let original = NestedReuseOuter { inner = inner, count = 1s64 } in let counted = { original with count = 2s64 } in let updated = { counted with inner = NestedReuseInner { items = [4s64, 5s64] }, count = 3s64 } in inner.items == [1s64, 2s64, 3s64] && updated.inner.items == [4s64, 5s64] && updated.count == 3s64 = true
 
 // Regular recursive records can reuse their unique outer block while an alias
 // keeps the displaced recursive child list alive.
 type RecursiveReuseNode = { value: Int64, children: List<RecursiveReuseNode> }
-let leaf = RecursiveReuseNode { value = 1L, children = [] } in let children = [leaf] in let original = RecursiveReuseNode { value = 2L, children = children } in let counted = { original with value = 3L } in let updated = { counted with children = [], value = 4L } in Stdlib.List.length(children) == 1L && Stdlib.List.length(updated.children) == 0L && updated.value == 4L = true
+let leaf = RecursiveReuseNode { value = 1s64, children = [] } in let children = [leaf] in let original = RecursiveReuseNode { value = 2s64, children = children } in let counted = { original with value = 3s64 } in let updated = { counted with children = [], value = 4s64 } in Stdlib.List.length(children) == 1s64 && Stdlib.List.length(updated.children) == 0s64 && updated.value == 4s64 = true
 
 type LongRenderedRecord = { alpha: String, beta: String }
 LongRenderedRecord { alpha = "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz", beta = "abcdefghijklmnopqrstuvwxyz" } = stdout="LongRenderedRecord {\n  alpha: \"abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz\",\n  beta: \"abcdefghijklmnopqrstuvwxyz\"\n}\n" stderr=""

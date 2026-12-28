@@ -4,5 +4,5 @@ Stdlib.Display.display(42) = "42"
 Stdlib.Display.display(2.5) = "2.5"
 Stdlib.min("apple", "banana") = "apple"
 Stdlib.max('a', 'z') = 'z'
-Stdlib.Zero.zero<Int64> () = 0L
+Stdlib.Zero.zero<Int64> () = 0s64
 Stdlib.One.one<Float> () = 1.0

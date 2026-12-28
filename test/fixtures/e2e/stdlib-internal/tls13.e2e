@@ -12,7 +12,7 @@
  let info = Stdlib.Blob.fromHex("F0F1F2F3F4F5F6F7F8F9")
  match (salt, ikm, info) with
  | (Ok s, Ok k, Ok i) ->
-     Stdlib.__Tls13.hkdfExpand((Stdlib.__Tls13.hkdfExtract(s, k)), i, 42L)
+     Stdlib.__Tls13.hkdfExpand((Stdlib.__Tls13.hkdfExtract(s, k)), i, 42s64)
      |> Stdlib.Result.map(Stdlib.Blob.toHex)
  | _ -> Error("Invalid vector"))
   = Ok("3CB25F25FAACD57A90434F64D0362F2A2D2D0A90CF1A5A4C5DB02D56ECC4C5BF34007208D5B887185865")
@@ -23,7 +23,7 @@
       |> Stdlib.Result.map (fun record ->
            (record.contentType, Stdlib.Blob.toHex(record.payload),
             Stdlib.Blob.toHex(record.remaining)))))
-  = Ok (Ok ((22L, "616263", "4E455854")))
+  = Ok (Ok ((22s64, "616263", "4E455854")))
 
 (Stdlib.Blob.fromHex("16030300036162")
  |> Stdlib.Result.map(Stdlib.__Tls13.parseRecord))
@@ -36,12 +36,12 @@
 (match Stdlib.Blob.fromHex("0000000000000000000000000000000000000000000000000000000000000000") with
  | Error _ -> "invalid fixture"
  | Ok secret ->
-     match Stdlib.__Tls13.hkdfExpandLabel(secret, "key", Stdlib.Blob.empty, 16L) with
+     match Stdlib.__Tls13.hkdfExpandLabel(secret, "key", Stdlib.Blob.empty, 16s64) with
      | Error message -> message
      | Ok value -> Stdlib.Blob.toHex(value))
   = "CBEE7571C611039CA327A2E879DFCD45"
 
-(Stdlib.__Tls13.serializePlaintext(22L, (Stdlib.String.toBlob("abc")))
+(Stdlib.__Tls13.serializePlaintext(22s64, (Stdlib.String.toBlob("abc")))
  |> Stdlib.Result.map(Stdlib.Blob.toHex))
   = Ok("1603030003616263")
 
@@ -72,7 +72,7 @@
 
 (Stdlib.Blob.fromHex("020000560303000102030405060708090A0B0C0D0E0F101112131415161718191A1B1C1D1E1F00130100002E002B0002030400330024001D0020202122232425262728292A2B2C2D2E2F303132333435363738393A3B3C3D3E3F")
  |> Stdlib.Result.map (fun data ->
-      Stdlib.__Tls13.parseServerHello (Stdlib.Blob.slice(data, 0L, 40L))))
+      Stdlib.__Tls13.parseServerHello (Stdlib.Blob.slice(data, 0s64, 40s64))))
   = Ok (Error(Stdlib.__Tls13.RecordError.Incomplete))
 
 (Stdlib.Blob.fromHex("020000560303CF21AD74E59A6111BE1D8C021E65B891C2A211167ABB8C5E079E09E2C8A8339C00130100002E002B0002030400330024001D0020202122232425262728292A2B2C2D2E2F303132333435363738393A3B3C3D3E3F")

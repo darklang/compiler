@@ -73,7 +73,7 @@ def probe_source(item: PackageItem) -> str:
             type_name += "<" + ", ".join(variables) + ">"
         type_parameters = "<" + ", ".join(variables) + ">" if variables else ""
         return f"let packageProbe{type_parameters} (value: {type_name}) : {type_name} = value\n\n0L\n"
-    return f"let packageProbe = {item.name} in 0L\n"
+    return f"let packageProbe = {item.name} in 0s64\n"
 
 
 def write_manifest(items: list[PackageItem], directory: Path) -> Path:

@@ -58,7 +58,7 @@ expected an expression
 local function annotations remain accepted
 ---SOURCE---
 let add (x: Int64) (y: Int64) : Int64 = x + y
-add(2L, 3L)
+add(2s64, 3s64)
 ---ROUNDTRIP---
 
 ---NAME---
@@ -71,7 +71,7 @@ Duplicate binding 'x' in the same pattern
 ---NAME---
 duplicate Int64 let binders are rejected
 ---SOURCE---
-let (x, x) = (1L, 2L) in x
+let (x, x) = (1s64, 2s64) in x
 ---EXPECT-ERROR---
 Duplicate binding 'x' in the same pattern
 

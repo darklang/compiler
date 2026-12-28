@@ -84,7 +84,7 @@ let l = [1.5, 2.5] in match l with | [x, y] -> x + y | _ -> 0.0 = 4.0
 let sum4Floats (a: Float) (b: Float) (c: Float) (d: Float) : Float = a + b + c + d; sum4Floats(1.0, 2.0, 3.0, 4.0) = 10.0
 
 // Mixed float and int parameters
-let mixedParams (sign: Float) (i: Int64) : Float = let divisor = Stdlib.Int64.toFloat64 (2L * i + 1L) in sign / divisor; mixedParams(1.0, 1L) = 0.333333333333
+let mixedParams (sign: Float) (i: Int64) : Float = let divisor = Stdlib.Int64.toFloat64 (2s64 * i + 1s64) in sign / divisor; mixedParams(1.0, 1s64) = 0.333333333333
 
 // Float param with stdlib call
 let floatWithStdlib (c: Float) : BigInt = Stdlib.Float64.toInt(c); floatWithStdlib(3.7) = 3z
@@ -113,14 +113,14 @@ let floatGte (a: Float) (b: Float) : Bool = a >= b; floatGte(2.0, 2.0) = true
 let floatGte (a: Float) (b: Float) : Bool = a >= b; floatGte(1.0, 2.0) = false
 
 // Float in if-then-else with parameters
-let floatIfThen (a: Int64) (b: Int64) (c: Float) : Float = if a >= b then c else 0.0 floatIfThen(1L, 1L, 5.0) = 5.0
-let floatIfElse (a: Int64) (b: Int64) (c: Float) : Float = if a >= b then c else 0.0 floatIfElse(0L, 1L, 5.0) = 0.0
+let floatIfThen (a: Int64) (b: Int64) (c: Float) : Float = if a >= b then c else 0.0 floatIfThen(1s64, 1s64, 5.0) = 5.0
+let floatIfElse (a: Int64) (b: Int64) (c: Float) : Float = if a >= b then c else 0.0 floatIfElse(0s64, 1s64, 5.0) = 0.0
 
 // Recursive function with float accumulator
-let floatSumLoop (i: Int64) (n: Int64) (acc: Float) : Float = if i >= n then acc else floatSumLoop((i + 1L), n, (acc + 1.0)); floatSumLoop(0L, 5L, 0.0) = 5.0
+let floatSumLoop (i: Int64) (n: Int64) (acc: Float) : Float = if i >= n then acc else floatSumLoop((i + 1s64), n, (acc + 1.0)); floatSumLoop(0s64, 5s64, 0.0) = 5.0
 
 // Leibniz pi approximation (uses float in recursive control flow)
-let leibnizLoop (i: Int64) (n: Int64) (sum: Float) (sign: Float) : Float = if i >= n then sum * 4.0 else let term = sign / Stdlib.Int64.toFloat64 (2L * i + 1L) in leibnizLoop((i + 1L), n, (sum + term), (Stdlib.Float64.negate(sign))) let leibnizPi (n: Int64) : Float = leibnizLoop(0L, n, 0.0, 1.0); leibnizPi(10L) = 3.04183961892
+let leibnizLoop (i: Int64) (n: Int64) (sum: Float) (sign: Float) : Float = if i >= n then sum * 4.0 else let term = sign / Stdlib.Int64.toFloat64 (2s64 * i + 1s64) in leibnizLoop((i + 1s64), n, (sum + term), (Stdlib.Float64.negate(sign))) let leibnizPi (n: Int64) : Float = leibnizLoop(0s64, n, 0.0, 1.0); leibnizPi(10s64) = 3.04183961892
 
 // =====================================================
 // Return type inference via temporary variables
@@ -130,10 +130,10 @@ let leibnizLoop (i: Int64) (n: Int64) (sum: Float) (sign: Float) : Float = if i 
 // =====================================================
 
 // Float computed from two int-to-float conversions stored in a temp
-let floatViaTemp (a: Int64) (b: Int64) : Float = let x = Stdlib.Int64.toFloat64(a) in let y = Stdlib.Int64.toFloat64(b) in let result = x + y in result; floatViaTemp(3L, 4L) = 7.0
+let floatViaTemp (a: Int64) (b: Int64) : Float = let x = Stdlib.Int64.toFloat64(a) in let y = Stdlib.Int64.toFloat64(b) in let result = x + y in result; floatViaTemp(3s64, 4s64) = 7.0
 
 // Float computed through nested let-bindings
-let nestedFloatLets (n: Int64) : Float = let a = Stdlib.Int64.toFloat64(n) in let b = a * 2.0 in let c = b + 1.0 in c; nestedFloatLets(5L) = 11.0
+let nestedFloatLets (n: Int64) : Float = let a = Stdlib.Int64.toFloat64(n) in let b = a * 2.0 in let c = b + 1.0 in c; nestedFloatLets(5s64) = 11.0
 
 // Successive immutable record updates may reuse a uniquely owned Float record.
 type EscapeAnalysisFloatPoint = { x: Float, y: Float }
@@ -141,7 +141,7 @@ let updateEscapeAnalysisFloatPoint () : Float = let p0 = EscapeAnalysisFloatPoin
 updateEscapeAnalysisFloatPoint () = 6.0
 
 // Float returned from deeply nested computation
-let deepNestedFloat (x: Int64) : Float = let f1 = Stdlib.Int64.toFloat64(x) in let f2 = f1 + f1 in let f3 = f2 * f2 in let f4 = f3 / 2.0 in f4; deepNestedFloat(3L) = 18.0
+let deepNestedFloat (x: Int64) : Float = let f1 = Stdlib.Int64.toFloat64(x) in let f2 = f1 + f1 in let f3 = f2 * f2 in let f4 = f3 / 2.0 in f4; deepNestedFloat(3s64) = 18.0
 
 // =====================================================
 // Nested if-then-else with float results
@@ -270,18 +270,18 @@ floatPhiMultipleParams(1.0, 2.0, 3.0, 4.0, false) = 20.0
 
 // Float phi with sequential params - ensures params 1,2,3 are used (not just param 0)
 // The formula 2 + id distinguishes between params; 2 - id would map param 2 to D0
-let floatPhiSequentialParams (w: Float) (x: Float) (y: Float) (z: Float) (pick: Int64) : Float = if pick == 1L then w else if pick == 2L then x else if pick == 3L then y else z
-floatPhiSequentialParams(10.0, 20.0, 30.0, 40.0, 1L) = 10.0
-floatPhiSequentialParams(10.0, 20.0, 30.0, 40.0, 2L) = 20.0
-floatPhiSequentialParams(10.0, 20.0, 30.0, 40.0, 3L) = 30.0
-floatPhiSequentialParams(10.0, 20.0, 30.0, 40.0, 4L) = 40.0
+let floatPhiSequentialParams (w: Float) (x: Float) (y: Float) (z: Float) (pick: Int64) : Float = if pick == 1s64 then w else if pick == 2s64 then x else if pick == 3s64 then y else z
+floatPhiSequentialParams(10.0, 20.0, 30.0, 40.0, 1s64) = 10.0
+floatPhiSequentialParams(10.0, 20.0, 30.0, 40.0, 2s64) = 20.0
+floatPhiSequentialParams(10.0, 20.0, 30.0, 40.0, 3s64) = 30.0
+floatPhiSequentialParams(10.0, 20.0, 30.0, 40.0, 4s64) = 40.0
 
 // Complex phi with float params used in all branches - stresses register allocation
-let floatPhiAllBranches (a: Float) (b: Float) (c: Float) (selector: Int64) : Float = if selector == 0L then a + b + c else if selector == 1L then a * b + c else if selector == 2L then a + b * c else a * b * c
-floatPhiAllBranches(2.0, 3.0, 4.0, 0L) = 9.0
-floatPhiAllBranches(2.0, 3.0, 4.0, 1L) = 10.0
-floatPhiAllBranches(2.0, 3.0, 4.0, 2L) = 14.0
-floatPhiAllBranches(2.0, 3.0, 4.0, 3L) = 24.0
+let floatPhiAllBranches (a: Float) (b: Float) (c: Float) (selector: Int64) : Float = if selector == 0s64 then a + b + c else if selector == 1s64 then a * b + c else if selector == 2s64 then a + b * c else a * b * c
+floatPhiAllBranches(2.0, 3.0, 4.0, 0s64) = 9.0
+floatPhiAllBranches(2.0, 3.0, 4.0, 1s64) = 10.0
+floatPhiAllBranches(2.0, 3.0, 4.0, 2s64) = 14.0
+floatPhiAllBranches(2.0, 3.0, 4.0, 3s64) = 24.0
 
 // =====================================================
 // Float MIR Intermediate Fallback Mapping (Mutation #198)
@@ -305,11 +305,11 @@ floatDeepPhiChain(10.0, true) = floatDeepPhiChain(10.0, true)
 floatDeepPhiChain(10.0, false) = 11.0
 
 // Multiple branches with float intermediates - exercises parallel move resolution with fallback
-let floatMultiBranchIntermediates (a: Float) (b: Float) (selector: Int64) : Float = let sum = a + b in let diff = a - b in let prod = a * b in let quot = a / b in if selector == 1L then sum else if selector == 2L then diff else if selector == 3L then prod else quot
-floatMultiBranchIntermediates(10.0, 2.0, 1L) = 12.0
-floatMultiBranchIntermediates(10.0, 2.0, 2L) = 8.0
-floatMultiBranchIntermediates(10.0, 2.0, 3L) = 20.0
-floatMultiBranchIntermediates(10.0, 2.0, 4L) = 5.0
+let floatMultiBranchIntermediates (a: Float) (b: Float) (selector: Int64) : Float = let sum = a + b in let diff = a - b in let prod = a * b in let quot = a / b in if selector == 1s64 then sum else if selector == 2s64 then diff else if selector == 3s64 then prod else quot
+floatMultiBranchIntermediates(10.0, 2.0, 1s64) = 12.0
+floatMultiBranchIntermediates(10.0, 2.0, 2s64) = 8.0
+floatMultiBranchIntermediates(10.0, 2.0, 3s64) = 20.0
+floatMultiBranchIntermediates(10.0, 2.0, 4s64) = 5.0
 
 // =====================================================
 // Float Interference Graph Building (Mutation #203)
@@ -448,12 +448,12 @@ float15PhiSimple(1.0, true) = 36.0
 float15PhiSimple(1.0, false) = 84.0
 
 // Many float bindings - exercises extensive float allocation across phi boundaries
-let float15BindingsWithPhi (x: Float) (sel: Int64) : Float = let a = x * 1.0 in let b = x * 2.0 in let c = x * 3.0 in let d = x * 4.0 in let e = x * 5.0 in let f = x * 6.0 in let g = x * 7.0 in let h = x * 8.0 in let i = x * 9.0 in let j = x * 10.0 in let k = x * 11.0 in let l = x * 12.0 in let m = x * 13.0 in let n = x * 14.0 in let o = x * 15.0 in if sel == 1L then a + b + c else if sel == 2L then d + e + f else if sel == 3L then g + h + i else if sel == 4L then j + k + l else m + n + o
-float15BindingsWithPhi(1.0, 1L) = 6.0
-float15BindingsWithPhi(1.0, 2L) = 15.0
-float15BindingsWithPhi(1.0, 3L) = 24.0
-float15BindingsWithPhi(1.0, 4L) = 33.0
-float15BindingsWithPhi(1.0, 5L) = 42.0
+let float15BindingsWithPhi (x: Float) (sel: Int64) : Float = let a = x * 1.0 in let b = x * 2.0 in let c = x * 3.0 in let d = x * 4.0 in let e = x * 5.0 in let f = x * 6.0 in let g = x * 7.0 in let h = x * 8.0 in let i = x * 9.0 in let j = x * 10.0 in let k = x * 11.0 in let l = x * 12.0 in let m = x * 13.0 in let n = x * 14.0 in let o = x * 15.0 in if sel == 1s64 then a + b + c else if sel == 2s64 then d + e + f else if sel == 3s64 then g + h + i else if sel == 4s64 then j + k + l else m + n + o
+float15BindingsWithPhi(1.0, 1s64) = 6.0
+float15BindingsWithPhi(1.0, 2s64) = 15.0
+float15BindingsWithPhi(1.0, 3s64) = 24.0
+float15BindingsWithPhi(1.0, 4s64) = 33.0
+float15BindingsWithPhi(1.0, 5s64) = 42.0
 
 // Many float intermediates with sequential computation - stresses VReg allocation
 let floatManySequentialIntermediates (x: Float) (cond: Bool) : Float = let t1 = x * 1.1 in let t2 = t1 * 1.1 in let t3 = t2 * 1.1 in let t4 = t3 * 1.1 in let t5 = t4 * 1.1 in let t6 = t5 * 1.1 in let t7 = t6 * 1.1 in let t8 = t7 * 1.1 in let t9 = t8 * 1.1 in let t10 = t9 * 1.1 in if cond then t10 else t5
@@ -480,11 +480,11 @@ floatDeepChain(1.0) = 316.875
 
 // Complex phi with many float intermediates from different branches
 // Tests register mapping consistency across phi resolution for MIR temps
-let floatComplexPhi (x: Float) (sel: Int64) : Float = let base = x * 10.0 in if sel == 1L then let a = base + 1.0 in let b = a * 1.1 in let c = b + 2.0 in c else if sel == 2L then let d = base - 1.0 in let e = d * 0.9 in let f = e - 2.0 in f else if sel == 3L then let g = base * 2.0 in let h = g / 1.5 in let i = h + 5.0 in i else let j = base / 2.0 in let k = j * 3.0 in let l = k - 1.0 in l
-floatComplexPhi(1.0, 1L) = floatComplexPhi(1.0, 1L)
-floatComplexPhi(1.0, 2L) = floatComplexPhi(1.0, 2L)
-floatComplexPhi(1.0, 3L) = floatComplexPhi(1.0, 3L)
-floatComplexPhi(1.0, 4L) = 14.0
+let floatComplexPhi (x: Float) (sel: Int64) : Float = let base = x * 10.0 in if sel == 1s64 then let a = base + 1.0 in let b = a * 1.1 in let c = b + 2.0 in c else if sel == 2s64 then let d = base - 1.0 in let e = d * 0.9 in let f = e - 2.0 in f else if sel == 3s64 then let g = base * 2.0 in let h = g / 1.5 in let i = h + 5.0 in i else let j = base / 2.0 in let k = j * 3.0 in let l = k - 1.0 in l
+floatComplexPhi(1.0, 1s64) = floatComplexPhi(1.0, 1s64)
+floatComplexPhi(1.0, 2s64) = floatComplexPhi(1.0, 2s64)
+floatComplexPhi(1.0, 3s64) = floatComplexPhi(1.0, 3s64)
+floatComplexPhi(1.0, 4s64) = 14.0
 
 // Multiple computation chains that must be resolved at phi nodes
 // Each chain creates distinct MIR VRegs that are combined via phi
@@ -520,14 +520,14 @@ floatMirIntermediateMapping(100.0) = 191.0
 // MIR intermediates with phi resolution - tests parallel move with MIR temps
 // Creates intermediates that must be correctly mapped for phi moves
 // Note: variable 'f' renamed to 'ff' to avoid conflict with function name in nested scope
-let floatMirPhiMapping (x: Float) (sel: Int64) : Float = let a = x * 1.1 in let b = a * 1.2 in let c = b * 1.3 in let d = c * 1.4 in let e = d * 1.5 in let g = e * 1.6 in let h = g * 1.7 in let ii = h * 1.8 in let j = ii * 1.9 in let k = j * 2.0 in let l = k * 2.1 in let m = l * 2.2 in let n = m * 2.3 in let o = n * 2.4 in if sel == 1L then a + b else if sel == 2L then c + d else if sel == 3L then e + g else if sel == 4L then h + ii else if sel == 5L then j + k else if sel == 6L then l + m else n + o
-Stdlib.Float64.toInt (floatMirPhiMapping(1.0, 1L) * 100000000000.0) = 242000000000z
-floatMirPhiMapping(1.0, 2L) = 4.1184
-floatMirPhiMapping(1.0, 3L) = 9.36936
-Stdlib.Float64.toInt (floatMirPhiMapping(1.0, 4L) * 100000000000.0) = 2744501760000z
-Stdlib.Float64.toInt (floatMirPhiMapping(1.0, 5L) * 100000000000.0) = 10056638591999z
-Stdlib.Float64.toInt (floatMirPhiMapping(1.0, 6L) * 10000000000.0) = 4505374089216z
-Stdlib.Float64.toInt (floatMirPhiMapping(1.0, 7L) * 100000000000.0) = 242220174471475z
+let floatMirPhiMapping (x: Float) (sel: Int64) : Float = let a = x * 1.1 in let b = a * 1.2 in let c = b * 1.3 in let d = c * 1.4 in let e = d * 1.5 in let g = e * 1.6 in let h = g * 1.7 in let ii = h * 1.8 in let j = ii * 1.9 in let k = j * 2.0 in let l = k * 2.1 in let m = l * 2.2 in let n = m * 2.3 in let o = n * 2.4 in if sel == 1s64 then a + b else if sel == 2s64 then c + d else if sel == 3s64 then e + g else if sel == 4s64 then h + ii else if sel == 5s64 then j + k else if sel == 6s64 then l + m else n + o
+Stdlib.Float64.toInt (floatMirPhiMapping(1.0, 1s64) * 100000000000.0) = 242000000000z
+floatMirPhiMapping(1.0, 2s64) = 4.1184
+floatMirPhiMapping(1.0, 3s64) = 9.36936
+Stdlib.Float64.toInt (floatMirPhiMapping(1.0, 4s64) * 100000000000.0) = 2744501760000z
+Stdlib.Float64.toInt (floatMirPhiMapping(1.0, 5s64) * 100000000000.0) = 10056638591999z
+Stdlib.Float64.toInt (floatMirPhiMapping(1.0, 6s64) * 10000000000.0) = 4505374089216z
+Stdlib.Float64.toInt (floatMirPhiMapping(1.0, 7s64) * 100000000000.0) = 242220174471475z
 // Test with parallel computation chains creating many MIR intermediates
 // Forces many VRegs to be allocated and resolved at phi nodes
 let floatMirParallelChains (x: Float) (y: Float) (cond: Bool) : Float = let ax = x * 1.1 in let bx = ax + 0.1 in let cx = bx * 1.2 in let dx = cx + 0.2 in let ex = dx * 1.3 in let fx = ex + 0.3 in let gx = fx * 1.4 in let ay = y * 2.1 in let by = ay - 0.1 in let cy = by * 2.2 in let dy = cy - 0.2 in let ey = dy * 2.3 in let fy = ey - 0.3 in let gy = fy * 2.4 in if cond then gx + gy else gx * gy
@@ -563,10 +563,10 @@ floatAnfVReg12Bindings(true) = 23.1
 Stdlib.Float64.toInt (floatAnfVReg12Bindings(false) * 100000000000.0) = 5973000000000z
 // More than 13 bindings to exercise the modulo wraparound in the register pool
 // The pool has 13 registers, so binding 14+ wraps around
-let floatAnfVReg15Bindings (selector: Int64) : Float = let v0 = 1.0 in let v1 = 2.0 in let v2 = 3.0 in let v3 = 4.0 in let v4 = 5.0 in let v5 = 6.0 in let v6 = 7.0 in let v7 = 8.0 in let v8 = 9.0 in let v9 = 10.0 in let v10 = 11.0 in let v11 = 12.0 in let v12 = 13.0 in let v13 = 14.0 in let v14 = 15.0 in if selector == 1L then v0 + v8 + v14 else if selector == 2L then v1 + v9 + v13 else v7 + v12 + v14
-floatAnfVReg15Bindings(1L) = 25.0
-floatAnfVReg15Bindings(2L) = 26.0
-floatAnfVReg15Bindings(3L) = 36.0
+let floatAnfVReg15Bindings (selector: Int64) : Float = let v0 = 1.0 in let v1 = 2.0 in let v2 = 3.0 in let v3 = 4.0 in let v4 = 5.0 in let v5 = 6.0 in let v6 = 7.0 in let v7 = 8.0 in let v8 = 9.0 in let v9 = 10.0 in let v10 = 11.0 in let v11 = 12.0 in let v12 = 13.0 in let v13 = 14.0 in let v14 = 15.0 in if selector == 1s64 then v0 + v8 + v14 else if selector == 2s64 then v1 + v9 + v13 else v7 + v12 + v14
+floatAnfVReg15Bindings(1s64) = 25.0
+floatAnfVReg15Bindings(2s64) = 26.0
+floatAnfVReg15Bindings(3s64) = 36.0
 
 // =====================================================
 // Float Parameter VReg 0-6 Mapping Tests (Mutation #237)
@@ -635,10 +635,10 @@ floatParam23Phi(0.0, 0.0, 5.0, 7.0, true) = 10.0
 floatParam23Phi(0.0, 0.0, 5.0, 7.0, false) = 21.0
 
 // Param 1 used across multiple branches - complex phi with second param
-let floatParam1MultiBranch (unused: Float) (b: Float) (selector: Int64) : Float = if selector == 1L then b + 10.0 else if selector == 2L then b * 10.0 else b - 10.0
-floatParam1MultiBranch(0.0, 5.0, 1L) = 15.0
-floatParam1MultiBranch(0.0, 5.0, 2L) = 50.0
-floatParam1MultiBranch(0.0, 5.0, 3L) = -5.0
+let floatParam1MultiBranch (unused: Float) (b: Float) (selector: Int64) : Float = if selector == 1s64 then b + 10.0 else if selector == 2s64 then b * 10.0 else b - 10.0
+floatParam1MultiBranch(0.0, 5.0, 1s64) = 15.0
+floatParam1MultiBranch(0.0, 5.0, 2s64) = 50.0
+floatParam1MultiBranch(0.0, 5.0, 3s64) = -5.0
 
 // All params 1-6 (VRegs 1-6) used in computation - bypasses param 0
 // If >= becomes <=, only param 0 would work; all others would get wrong registers
@@ -714,41 +714,41 @@ floatMultiLivenessChain(100.0, 10.0, 1.0, 0.0, 0.0) = 1.0
 
 // Recursive function with float accumulator - liveness must propagate through call graph
 // The float 'extra' is carried through but only used in the terminal case
-let floatRecLiveness (n: Int64) (acc: Float) (extra: Float) : Float = if n <= 0L then acc + extra else floatRecLiveness((n - 1L), (acc + 1.0), extra)
-floatRecLiveness(5L, 0.0, 100.0) = 105.0
+let floatRecLiveness (n: Int64) (acc: Float) (extra: Float) : Float = if n <= 0s64 then acc + extra else floatRecLiveness((n - 1s64), (acc + 1.0), extra)
+floatRecLiveness(5s64, 0.0, 100.0) = 105.0
 
 // Float liveness across multiple basic blocks with phi nodes
 // The floats must remain live across all conditional branches
-let floatLiveAcrossBlocks (x: Float) (y: Float) (selector: Int64) : Float = if selector == 1L then x + y else if selector == 2L then x * y else if selector == 3L then x - y else x / y
-floatLiveAcrossBlocks(10.0, 2.0, 1L) = 12.0
-floatLiveAcrossBlocks(10.0, 2.0, 2L) = 20.0
-floatLiveAcrossBlocks(10.0, 2.0, 3L) = 8.0
-floatLiveAcrossBlocks(10.0, 2.0, 4L) = 5.0
+let floatLiveAcrossBlocks (x: Float) (y: Float) (selector: Int64) : Float = if selector == 1s64 then x + y else if selector == 2s64 then x * y else if selector == 3s64 then x - y else x / y
+floatLiveAcrossBlocks(10.0, 2.0, 1s64) = 12.0
+floatLiveAcrossBlocks(10.0, 2.0, 2s64) = 20.0
+floatLiveAcrossBlocks(10.0, 2.0, 3s64) = 8.0
+floatLiveAcrossBlocks(10.0, 2.0, 4s64) = 5.0
 
 // fromBits reads an IEEE 754 binary64 pattern, toBits gives it back.
-Stdlib.Float64.fromBits(4607182418800017408UL) = 1.0
-Stdlib.Float64.fromBits(13826050856027422720UL) = -0.5
-Stdlib.Float64.toBits (Stdlib.Float64.fromBits(9223372036854775808UL)) = 9223372036854775808UL
-Stdlib.Float64.toBits (Stdlib.Float64.fromBits(1UL)) = 1UL
-Stdlib.Float64.toBits (Stdlib.Float64.fromBits(9218868437227405311UL)) = 9218868437227405311UL
-Stdlib.Float64.toBits (Stdlib.Float64.fromBits(4614256656552045848UL)) = 4614256656552045848UL
-Stdlib.Float64.fromBits(9218868437227405312UL) = Builtin.testInfinity
-Stdlib.Float64.isNaN (Stdlib.Float64.fromBits(9218868437227405313UL)) = true
-Stdlib.Float64.toBits (Stdlib.Float64.fromBits(9218868437227405313UL)) = 9218868437227405313UL
-Stdlib.Float64.toBits (Stdlib.Float64.fromBits(18444492273895866369UL)) = 18444492273895866369UL
+Stdlib.Float64.fromBits(4607182418800017408u64) = 1.0
+Stdlib.Float64.fromBits(13826050856027422720u64) = -0.5
+Stdlib.Float64.toBits (Stdlib.Float64.fromBits(9223372036854775808u64)) = 9223372036854775808u64
+Stdlib.Float64.toBits (Stdlib.Float64.fromBits(1u64)) = 1u64
+Stdlib.Float64.toBits (Stdlib.Float64.fromBits(9218868437227405311u64)) = 9218868437227405311u64
+Stdlib.Float64.toBits (Stdlib.Float64.fromBits(4614256656552045848u64)) = 4614256656552045848u64
+Stdlib.Float64.fromBits(9218868437227405312u64) = Builtin.testInfinity
+Stdlib.Float64.isNaN (Stdlib.Float64.fromBits(9218868437227405313u64)) = true
+Stdlib.Float64.toBits (Stdlib.Float64.fromBits(9218868437227405313u64)) = 9218868437227405313u64
+Stdlib.Float64.toBits (Stdlib.Float64.fromBits(18444492273895866369u64)) = 18444492273895866369u64
 
 // A Float32 NaN keeps its sign and payload, as under dark run.
-Stdlib.Float32.toBits (Stdlib.Float32.fromBits(2143289345ul)) = 2143289345ul
-Stdlib.Float32.toBits (Stdlib.Float32.fromBits(4290772992ul)) = 4290772992ul
-Stdlib.Float32.toBits (Stdlib.Float32.fromBits(2139095041ul)) = 2139095041ul
-Stdlib.Float32.toBits (Stdlib.Float32.fromBits(4294967295ul)) = 4294967295ul
-Stdlib.Float32.isNaN (Stdlib.Float32.fromBits(2143289345ul)) = true
+Stdlib.Float32.toBits (Stdlib.Float32.fromBits(2143289345u32)) = 2143289345u32
+Stdlib.Float32.toBits (Stdlib.Float32.fromBits(4290772992u32)) = 4290772992u32
+Stdlib.Float32.toBits (Stdlib.Float32.fromBits(2139095041u32)) = 2139095041u32
+Stdlib.Float32.toBits (Stdlib.Float32.fromBits(4294967295u32)) = 4294967295u32
+Stdlib.Float32.isNaN (Stdlib.Float32.fromBits(2143289345u32)) = true
 // Arithmetic-generated quiet NaNs may differ in sign and payload.
-Stdlib.UInt32.bitwiseAnd((Stdlib.Float32.toBits (0.0f32 / 0.0f32)), 2143289344ul) = 2143289344ul
+Stdlib.UInt32.bitwiseAnd((Stdlib.Float32.toBits (0.0f32 / 0.0f32)), 2143289344u32) = 2143289344u32
 
 // A negative whole exponent whose positive power overflows still reaches the
 // smallest subnormals.
-Stdlib.Float64.toBits (2.0 ** -1074.0) = 1UL
-Stdlib.Float64.toBits (2.0 ** -1060.0) = 16384UL
-Stdlib.Float64.toBits (0.5 ** 1074.0) = 1UL
+Stdlib.Float64.toBits (2.0 ** -1074.0) = 1u64
+Stdlib.Float64.toBits (2.0 ** -1060.0) = 16384u64
+Stdlib.Float64.toBits (0.5 ** 1074.0) = 1u64
 2.0 ** -3.0 = 0.125

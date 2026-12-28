@@ -6,9 +6,9 @@ Stdlib.Cli.File.exists("/definitely/missing/dark-file") = false
 
 Stdlib.Cli.Dir.exists(".") = true
 
-match Stdlib.Cli.File.readBytes("README.md") with | Ok blob -> (match Stdlib.Blob.toString(blob) with | Ok text -> Stdlib.String.length(text) > 0L | Error _ -> false) | Error _ -> false = stdout="true\n" stderr="" isolated=true
+match Stdlib.Cli.File.readBytes("README.md") with | Ok blob -> (match Stdlib.Blob.toString(blob) with | Ok text -> Stdlib.String.length(text) > 0s64 | Error _ -> false) | Error _ -> false = stdout="true\n" stderr="" isolated=true
 
-Stdlib.List.length (Stdlib.Result.withDefault((Stdlib.Cli.Dir.list(".")), [])) > 0L = true isolated=true
+Stdlib.List.length (Stdlib.Result.withDefault((Stdlib.Cli.Dir.list(".")), [])) > 0s64 = true isolated=true
 
 Stdlib.Cli.Dir.list("/definitely/missing/dark-directory") |> Stdlib.Result.mapError(Stdlib.display) = Error("No such file or directory")
 

@@ -2,13 +2,13 @@ Stdlib.Bool.and(false, false) = false
 Stdlib.Bool.and(false, true) = false
 Stdlib.Bool.and(true, false) = false
 Stdlib.Bool.and(true, true) = true
-Stdlib.Bool.and((8L >= 5L), (6L <= 8L)) = true
+Stdlib.Bool.and((8s64 >= 5s64), (6s64 <= 8s64)) = true
 
 (false && false) = false
 (false && true) = false
 (true && false) = false
 (true && true) = true
-((8L >= 5L) && (6L <= 8L)) = true
+((8s64 >= 5s64) && (6s64 <= 8s64)) = true
 
 Stdlib.Bool.not(false) = true
 Stdlib.Bool.not(true) = false

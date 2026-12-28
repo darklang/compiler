@@ -1,13 +1,13 @@
 // Blob parity tests: immutable binary values and interpreter-compatible codecs.
 
-Stdlib.Blob.length(Stdlib.Blob.empty) = 0L
-Stdlib.Blob.toHex (Stdlib.Blob.fromList ([0uy, 15uy, 255uy])) = "000FFF"
-Stdlib.Blob.length (Stdlib.Blob.slice((Stdlib.Blob.fromString("abcdef")), (-2L), 99L)) = 6L
-Stdlib.Blob.length (Stdlib.Blob.slice((Stdlib.Blob.fromString("abcdef")), 99L, 3L)) = 0L
+Stdlib.Blob.length(Stdlib.Blob.empty) = 0s64
+Stdlib.Blob.toHex (Stdlib.Blob.fromList ([0u8, 15u8, 255u8])) = "000FFF"
+Stdlib.Blob.length (Stdlib.Blob.slice((Stdlib.Blob.fromString("abcdef")), (-2s64), 99s64)) = 6s64
+Stdlib.Blob.length (Stdlib.Blob.slice((Stdlib.Blob.fromString("abcdef")), 99s64, 3s64)) = 0s64
 Stdlib.Blob.fromString("same") == Stdlib.Blob.fromString("same") = true
 Stdlib.Blob.fromString("same") != Stdlib.Blob.fromString("sane") = true
-[Stdlib.Blob.fromString("hi")] == [Stdlib.Blob.fromList([104uy, 105uy])] = true
-(Stdlib.Blob.fromString(""), 1L) == (Stdlib.Blob.empty, 1L) = true
+[Stdlib.Blob.fromString("hi")] == [Stdlib.Blob.fromList([104u8, 105u8])] = true
+(Stdlib.Blob.fromString(""), 1s64) == (Stdlib.Blob.empty, 1s64) = true
 
 let b = Stdlib.Blob.fromString("same") in b == b = true
 
@@ -35,13 +35,13 @@ Stdlib.Blob.fromBase64("Z g") = Error("Invalid base64 string: The input is not a
 
 Stdlib.Blob.fromBase64("Z===") = Error("Invalid base64 string: The input is not a valid Base-64 string as it contains a non-base 64 character, more than two padding characters, or an illegal character among the padding characters.")
 
-Stdlib.Blob.toString (Stdlib.Blob.fromList ([192uy, 128uy])) = Error("Invalid UTF-8: Unable to translate bytes [C0] at index 0 from specified code page to Unicode.")
+Stdlib.Blob.toString (Stdlib.Blob.fromList ([192u8, 128u8])) = Error("Invalid UTF-8: Unable to translate bytes [C0] at index 0 from specified code page to Unicode.")
 
-Stdlib.Blob.toString (Stdlib.Blob.fromList ([226uy])) = Error("Invalid UTF-8: Unable to translate bytes [E2] at index 0 from specified code page to Unicode.")
+Stdlib.Blob.toString (Stdlib.Blob.fromList ([226u8])) = Error("Invalid UTF-8: Unable to translate bytes [E2] at index 0 from specified code page to Unicode.")
 
-Stdlib.Blob.toString (Stdlib.Blob.fromList ([237uy, 160uy, 128uy])) = Error("Invalid UTF-8: Unable to translate bytes [ED] at index 0 from specified code page to Unicode.")
+Stdlib.Blob.toString (Stdlib.Blob.fromList ([237u8, 160u8, 128u8])) = Error("Invalid UTF-8: Unable to translate bytes [ED] at index 0 from specified code page to Unicode.")
 
-Stdlib.Blob.toString (Stdlib.Blob.fromList ([244uy, 144uy, 128uy, 128uy])) = Error("Invalid UTF-8: Unable to translate bytes [F4] at index 0 from specified code page to Unicode.")
+Stdlib.Blob.toString (Stdlib.Blob.fromList ([244u8, 144u8, 128u8, 128u8])) = Error("Invalid UTF-8: Unable to translate bytes [F4] at index 0 from specified code page to Unicode.")
 // .NET checks the length in UTF-16 code units before the characters.
 Stdlib.Blob.fromHex("é") = Error("Invalid hex string: 'é' is not a hex digit (0-9, a-f, A-F)")
 Stdlib.Blob.fromHex("aé") = Error("Invalid hex string: 'é' is not a hex digit (0-9, a-f, A-F)")
@@ -53,27 +53,27 @@ Stdlib.Base64.encode (Stdlib.Blob.fromString("f")) = "Zg=="
 Stdlib.Base64.encode (Stdlib.Blob.fromString("fo")) = "Zm8="
 Stdlib.Base64.encode (Stdlib.Blob.fromString("foo")) = "Zm9v"
 Stdlib.Base64.encode (Stdlib.Blob.fromString("foobar!")) = "Zm9vYmFyIQ=="
-Stdlib.Base64.encode (Stdlib.Blob.fromList([251uy, 255uy, 191uy])) = "+/+/"
-Stdlib.Base64.urlEncode (Stdlib.Blob.fromList([251uy, 255uy, 191uy])) = "-_-_"
+Stdlib.Base64.encode (Stdlib.Blob.fromList([251u8, 255u8, 191u8])) = "+/+/"
+Stdlib.Base64.urlEncode (Stdlib.Blob.fromList([251u8, 255u8, 191u8])) = "-_-_"
 (match Stdlib.Base64.decode("-_-_") with | Ok b -> Stdlib.Blob.toHex(b) | Error e -> e) = "FBFFBF"
 (match Stdlib.Base64.decode("Zm9vYmFyIQ==") with | Ok b -> Stdlib.Blob.toHex(b) | Error e -> e) = "666F6F62617221"
 (match Stdlib.Base64.decode("Zm8") with | Ok b -> Stdlib.Blob.toHex(b) | Error e -> e) = "666F"
 Stdlib.Base64.decode("Zm=v") = Error("Not a valid base64 string")
 Stdlib.Base64.decode("Zg==Zg==") = Error("Not a valid base64 string")
 Stdlib.Base64.decode("Z") = Error("Not a valid base64 string")
-let b = Stdlib.Blob.fromList (Stdlib.List.map((Stdlib.List.range(0L, 4999L)), (fun i -> Stdlib.Option.withDefault((Stdlib.UInt8.fromInt64 (i % 256L)), 0uy)))) in Stdlib.Base64.decode (Stdlib.Base64.encode(b)) == Ok(b) = true
+let b = Stdlib.Blob.fromList (Stdlib.List.map((Stdlib.List.range(0s64, 4999s64)), (fun i -> Stdlib.Option.withDefault((Stdlib.UInt8.fromInt64 (i % 256s64)), 0u8)))) in Stdlib.Base64.decode (Stdlib.Base64.encode(b)) == Ok(b) = true
 
 // fromList writes the bytes straight into the blob
-Stdlib.Blob.length (Stdlib.Blob.fromList([])) = 0L
-Stdlib.Blob.toList (Stdlib.Blob.fromList([7uy])) = [7uy]
-Stdlib.Blob.toList (Stdlib.Blob.fromList([1uy, 2uy, 3uy, 4uy, 5uy, 6uy, 7uy, 8uy, 9uy])) = [1uy, 2uy, 3uy, 4uy, 5uy, 6uy, 7uy, 8uy, 9uy]
-Stdlib.Blob.fromList([0uy, 128uy, 255uy]) == Stdlib.Blob.fromList([0uy, 128uy, 255uy]) = true
-let xs = Stdlib.List.map((Stdlib.List.range(0L, 9999L)), (fun i -> Stdlib.Option.withDefault((Stdlib.UInt8.fromInt64 (i % 251L)), 0uy))) in Stdlib.Blob.toList (Stdlib.Blob.fromList(xs)) == xs = true
+Stdlib.Blob.length (Stdlib.Blob.fromList([])) = 0s64
+Stdlib.Blob.toList (Stdlib.Blob.fromList([7u8])) = [7u8]
+Stdlib.Blob.toList (Stdlib.Blob.fromList([1u8, 2u8, 3u8, 4u8, 5u8, 6u8, 7u8, 8u8, 9u8])) = [1u8, 2u8, 3u8, 4u8, 5u8, 6u8, 7u8, 8u8, 9u8]
+Stdlib.Blob.fromList([0u8, 128u8, 255u8]) == Stdlib.Blob.fromList([0u8, 128u8, 255u8]) = true
+let xs = Stdlib.List.map((Stdlib.List.range(0s64, 9999s64)), (fun i -> Stdlib.Option.withDefault((Stdlib.UInt8.fromInt64 (i % 251s64)), 0u8))) in Stdlib.Blob.toList (Stdlib.Blob.fromList(xs)) == xs = true
 
 // byte reads cover the whole 0-255 range
-Stdlib.Blob.getAt((Stdlib.Blob.fromList([0uy, 128uy, 255uy])), 0L) = Some(0uy)
-Stdlib.Blob.getAt((Stdlib.Blob.fromList([0uy, 128uy, 255uy])), 1L) = Some(128uy)
-Stdlib.Blob.getAt((Stdlib.Blob.fromList([0uy, 128uy, 255uy])), 2L) = Some(255uy)
-Stdlib.Blob.getAt((Stdlib.Blob.fromList([0uy, 128uy, 255uy])), 3L) = None
-Stdlib.Blob.getAt((Stdlib.Blob.fromList([0uy, 128uy, 255uy])), (-1L)) = None
-Stdlib.Blob.toList (Stdlib.Blob.fromList([255uy, 0uy, 1uy, 254uy])) = [255uy, 0uy, 1uy, 254uy]
+Stdlib.Blob.getAt((Stdlib.Blob.fromList([0u8, 128u8, 255u8])), 0s64) = Some(0u8)
+Stdlib.Blob.getAt((Stdlib.Blob.fromList([0u8, 128u8, 255u8])), 1s64) = Some(128u8)
+Stdlib.Blob.getAt((Stdlib.Blob.fromList([0u8, 128u8, 255u8])), 2s64) = Some(255u8)
+Stdlib.Blob.getAt((Stdlib.Blob.fromList([0u8, 128u8, 255u8])), 3s64) = None
+Stdlib.Blob.getAt((Stdlib.Blob.fromList([0u8, 128u8, 255u8])), (-1s64)) = None
+Stdlib.Blob.toList (Stdlib.Blob.fromList([255u8, 0u8, 1u8, 254u8])) = [255u8, 0u8, 1u8, 254u8]

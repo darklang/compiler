@@ -1,9 +1,9 @@
 // Builtin.unwrap - unwrap Option/Result success payloads
 
-Some(42L) |> Builtin.unwrap = 42L
+Some(42s64) |> Builtin.unwrap = 42s64
 Ok(true) |> Builtin.unwrap = true
 None |> Builtin.unwrap = exit=1 stderr="Cannot unwrap None" stdout=""
-Error(5L) |> Builtin.unwrap = exit=1 stderr="Cannot unwrap Error: 5" stdout=""
-if true then 5L else None |> Builtin.unwrap = 5L
+Error(5s64) |> Builtin.unwrap = exit=1 stderr="Cannot unwrap Error: 5" stdout=""
+if true then 5s64 else None |> Builtin.unwrap = 5s64
 true |> Builtin.unwrap = error="Can only unwrap Options and Results"
-Builtin.unwrap(1L, 2L) = compileerror="Builtin.unwrap expects 1 argument, got 2"
+Builtin.unwrap(1s64, 2s64) = compileerror="Builtin.unwrap expects 1 argument, got 2"

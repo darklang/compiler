@@ -1,7 +1,7 @@
 // Sum equality compares constructor payloads by value, including nested sums.
 
-Some(7L) == Some(7L) = true
-Some(7L) != Some(8L) = true
-Some((1L, 2L)) == Some((1L, 2L)) = true
-Some(Some(7L)) == Some(Some(7L)) = true
+Some(7s64) == Some(7s64) = true
+Some(7s64) != Some(8s64) = true
+Some((1s64, 2s64)) == Some((1s64, 2s64)) = true
+Some(Some(7s64)) == Some(Some(7s64)) = true
 Error("missing") == Error("missing") = true

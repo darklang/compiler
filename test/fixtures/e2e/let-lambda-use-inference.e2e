@@ -9,6 +9,6 @@ let letUseFind (points: List<LetUsePoint>) (target: Int64) : Int64 =
   let holds = fun p -> p.x == target in
   match Stdlib.List.findFirstIndex(points, holds) with
   | Some i -> i
-  | None -> -1L
-letUseSum([LetUsePoint { x = 1L, y = 2L }, LetUsePoint { x = 3L, y = 4L }]) = [3L, 7L]
-letUseFind([LetUsePoint { x = 1L, y = 2L }, LetUsePoint { x = 3L, y = 4L }], 3L) = 1L
+  | None -> -1s64
+letUseSum([LetUsePoint { x = 1s64, y = 2s64 }, LetUsePoint { x = 3s64, y = 4s64 }]) = [3s64, 7s64]
+letUseFind([LetUsePoint { x = 1s64, y = 2s64 }, LetUsePoint { x = 3s64, y = 4s64 }], 3s64) = 1s64

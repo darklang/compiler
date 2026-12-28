@@ -2,6 +2,6 @@
 (
 trait ConstraintOnly<'a> =
   let show (value: 'a) : String
-let countConstraintValues (values: List<ConstraintOnly>) : Int64 = 0L
+let countConstraintValues (values: List<ConstraintOnly>) : Int64 = 0s64
 countConstraintValues([])
 ) = compileerror="Unknown type 'ConstraintOnly'"

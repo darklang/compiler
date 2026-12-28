@@ -470,17 +470,17 @@ let rec renderMatchPattern element =
   | "MPBool", [ _; value ] ->
       let+ value = booleanValue value in
       string_of_bool value
-  | "MPInt8", [ _; value ] -> scalar "y" value
-  | "MPUInt8", [ _; value ] -> scalar "uy" value
+  | "MPInt8", [ _; value ] -> scalar "s8" value
+  | "MPUInt8", [ _; value ] -> scalar "u8" value
   | "MPInt16", [ _; value ] -> scalar "s16" value
-  | "MPUInt16", [ _; value ] -> scalar "us" value
-  | "MPInt32", [ _; value ] -> scalar "l" value
-  | "MPUInt32", [ _; value ] -> scalar "ul" value
+  | "MPUInt16", [ _; value ] -> scalar "u16" value
+  | "MPInt32", [ _; value ] -> scalar "s32" value
+  | "MPUInt32", [ _; value ] -> scalar "u32" value
   | "MPInt64", [ _; value ] | "MPInt64Suffixed", [ _; value ] ->
-      scalar "L" value
-  | "MPUInt64", [ _; value ] -> scalar "UL" value
-  | "MPInt128", [ _; value ] -> scalar "Q" value
-  | "MPUInt128", [ _; value ] -> scalar "Z" value
+      scalar "s64" value
+  | "MPUInt64", [ _; value ] -> scalar "u64" value
+  | "MPInt128", [ _; value ] -> scalar "s128" value
+  | "MPUInt128", [ _; value ] -> scalar "u128" value
   (* `z` keeps a BigInt a BigInt under either reading of a bare integer. *)
   | "MPInt", [ _; value ] | "MPBigInt", [ _; value ] -> scalar "z" value
   | "MPFloat64", [ _; sign; whole; part ]
@@ -651,16 +651,17 @@ let rec renderExpr parameters selfName element =
   | "EBool", [ _; value ] ->
       let+ value = booleanValue value in
       string_of_bool value
-  | "EInt8", [ _; value ] -> scalar "y" value
-  | "EUInt8", [ _; value ] -> scalar "uy" value
+  | "EInt8", [ _; value ] -> scalar "s8" value
+  | "EUInt8", [ _; value ] -> scalar "u8" value
   | "EInt16", [ _; value ] -> scalar "s16" value
-  | "EUInt16", [ _; value ] -> scalar "us" value
-  | "EInt32", [ _; value ] -> scalar "l" value
-  | "EUInt32", [ _; value ] -> scalar "ul" value
-  | "EInt64", [ _; value ] | "EInt64Suffixed", [ _; value ] -> scalar "L" value
-  | "EUInt64", [ _; value ] -> scalar "UL" value
-  | "EInt128", [ _; value ] -> scalar "Q" value
-  | "EUInt128", [ _; value ] -> scalar "Z" value
+  | "EUInt16", [ _; value ] -> scalar "u16" value
+  | "EInt32", [ _; value ] -> scalar "s32" value
+  | "EUInt32", [ _; value ] -> scalar "u32" value
+  | "EInt64", [ _; value ] | "EInt64Suffixed", [ _; value ] ->
+      scalar "s64" value
+  | "EUInt64", [ _; value ] -> scalar "u64" value
+  | "EInt128", [ _; value ] -> scalar "s128" value
+  | "EUInt128", [ _; value ] -> scalar "u128" value
   | "EBigInt", [ _; value ] -> scalar "z" value
   | "EFloat64", [ _; sign; whole; part ]
   | "EFloat64Suffixed", [ _; sign; whole; part ] ->

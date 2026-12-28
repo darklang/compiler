@@ -1,43 +1,43 @@
 Stdlib.Float64.add(1.2, 1.3) = 2.5
 
-Stdlib.Float64.ceiling(1.3) = 2L
-Stdlib.Float64.ceiling(1.0000001) = 2L
-Stdlib.Float64.ceiling(-2147483647.8) = -2147483647L
-Stdlib.Float64.ceiling(2147483647.0) = 2147483647L
-Stdlib.Float64.ceiling(0000000.1) = 1L
-Stdlib.Float64.ceiling(0.0) = 0L
-Stdlib.Float64.ceiling(17.55042081) = 18L
+Stdlib.Float64.ceiling(1.3) = 2s64
+Stdlib.Float64.ceiling(1.0000001) = 2s64
+Stdlib.Float64.ceiling(-2147483647.8) = -2147483647s64
+Stdlib.Float64.ceiling(2147483647.0) = 2147483647s64
+Stdlib.Float64.ceiling(0000000.1) = 1s64
+Stdlib.Float64.ceiling(0.0) = 0s64
+Stdlib.Float64.ceiling(17.55042081) = 18s64
 
-Stdlib.Float64.roundUp(1.3) = 2L
-Stdlib.Float64.roundUp(1.0000001) = 2L
-Stdlib.Float64.roundUp(-2147483647.8) = -2147483647L
-Stdlib.Float64.roundUp(2147483647.0) = 2147483647L
-Stdlib.Float64.roundUp(0000000.1) = 1L
-Stdlib.Float64.roundUp(0.0) = 0L
+Stdlib.Float64.roundUp(1.3) = 2s64
+Stdlib.Float64.roundUp(1.0000001) = 2s64
+Stdlib.Float64.roundUp(-2147483647.8) = -2147483647s64
+Stdlib.Float64.roundUp(2147483647.0) = 2147483647s64
+Stdlib.Float64.roundUp(0000000.1) = 1s64
+Stdlib.Float64.roundUp(0.0) = 0s64
 
-Stdlib.Float64.floor(1.8) = 1L
-Stdlib.Float64.floor(-1.0000001) = -2L
-Stdlib.Float64.floor(-2147483647.8) = -2147483648L
-Stdlib.Float64.floor(2147483647.0) = 2147483647L
-Stdlib.Float64.floor(0000000.1) = 0L
-Stdlib.Float64.floor(0.0) = 0L
+Stdlib.Float64.floor(1.8) = 1s64
+Stdlib.Float64.floor(-1.0000001) = -2s64
+Stdlib.Float64.floor(-2147483647.8) = -2147483648s64
+Stdlib.Float64.floor(2147483647.0) = 2147483647s64
+Stdlib.Float64.floor(0000000.1) = 0s64
+Stdlib.Float64.floor(0.0) = 0s64
 
-Stdlib.Float64.roundDown(1.8) = 1L
-Stdlib.Float64.roundDown(-1.0000001) = -2L
-Stdlib.Float64.roundDown(-2147483647.8) = -2147483648L
-Stdlib.Float64.roundDown(2147483647.0) = 2147483647L
-Stdlib.Float64.roundDown(0000000.1) = 0L
-Stdlib.Float64.roundDown(0.0) = 0L
+Stdlib.Float64.roundDown(1.8) = 1s64
+Stdlib.Float64.roundDown(-1.0000001) = -2s64
+Stdlib.Float64.roundDown(-2147483647.8) = -2147483648s64
+Stdlib.Float64.roundDown(2147483647.0) = 2147483647s64
+Stdlib.Float64.roundDown(0000000.1) = 0s64
+Stdlib.Float64.roundDown(0.0) = 0s64
 
-Stdlib.Float64.round(-2147483647.8) = -2147483648L
-Stdlib.Float64.round(0000000.1) = 0L
-Stdlib.Float64.round(2147483647.000009) = 2147483647L
+Stdlib.Float64.round(-2147483647.8) = -2147483648s64
+Stdlib.Float64.round(0000000.1) = 0s64
+Stdlib.Float64.round(2147483647.000009) = 2147483647s64
 
-Stdlib.Float64.truncate(-2367.9267) = -2367L
-Stdlib.Float64.truncate(000000.9) = 0L
-Stdlib.Float64.truncate(-000000.9) = 0L
-Stdlib.Float64.truncate(0.0) = 0L
-Stdlib.Float64.truncate(2147483647.000009) = 2147483647L
+Stdlib.Float64.truncate(-2367.9267) = -2367s64
+Stdlib.Float64.truncate(000000.9) = 0s64
+Stdlib.Float64.truncate(-000000.9) = 0s64
+Stdlib.Float64.truncate(0.0) = 0s64
+Stdlib.Float64.truncate(2147483647.000009) = 2147483647s64
 
 // NaN / Infinity have no BigInt representation -> Dark error, not a host crash
 Stdlib.Float64.ceiling(Builtin.testNan) =
@@ -201,11 +201,11 @@ Stdlib.Float64.parse("1.8E+308") = Stdlib.Result.Result.Ok(Builtin.testInfinity)
 Stdlib.Float64.power(4.0, -0.5) = 0.5
 Stdlib.Float64.power(4.0, 0.5) = 2.0
 
-Stdlib.Float64.roundTowardsZero(-2367.9267) = -2367L
-Stdlib.Float64.roundTowardsZero(000000.9) = 0L
-Stdlib.Float64.roundTowardsZero(-000000.9) = 0L
-Stdlib.Float64.roundTowardsZero(0.0) = 0L
-Stdlib.Float64.roundTowardsZero(2147483647.000009) = 2147483647L
+Stdlib.Float64.roundTowardsZero(-2367.9267) = -2367s64
+Stdlib.Float64.roundTowardsZero(000000.9) = 0s64
+Stdlib.Float64.roundTowardsZero(-000000.9) = 0s64
+Stdlib.Float64.roundTowardsZero(0.0) = 0s64
+Stdlib.Float64.roundTowardsZero(2147483647.000009) = 2147483647s64
 
 Stdlib.Float64.sqrt(25.0) = 5.0
 Stdlib.Float64.sqrt(0.0) = 0.0
@@ -255,7 +255,7 @@ Stdlib.Float64.toInt(2.5) = Stdlib.BigInt.fromInt64 (Stdlib.Float64.roundTowards
 Stdlib.Float64.toInt(-2.5) = Stdlib.BigInt.fromInt64 (Stdlib.Float64.roundTowardsZero(-2.5))
 // Truncation and floor differ for negative values.
 Stdlib.Float64.toInt(-1.5) = -1z
-Stdlib.Float64.floor(-1.5) = -2L
+Stdlib.Float64.floor(-1.5) = -2s64
 // NaN and infinities cannot become Ints.
 Stdlib.Float64.toInt(Builtin.testNan) =
   error="Encountered an out-of-range integer value"
@@ -267,13 +267,13 @@ Stdlib.Float64.toInt(Builtin.testNegativeInfinity) =
 
 
 // IEEE 754 binary64 representations.
-Stdlib.Float64.toBits(0.0) = 0UL
-Stdlib.Float64.toBits(0.5) = 4602678819172646912UL
-Stdlib.Float64.toBits(1.0) = 4607182418800017408UL
-Stdlib.Float64.toBits(2.0) = 4611686018427387904UL
-Stdlib.Float64.toBits(Builtin.testInfinity) = 9218868437227405312UL
+Stdlib.Float64.toBits(0.0) = 0u64
+Stdlib.Float64.toBits(0.5) = 4602678819172646912u64
+Stdlib.Float64.toBits(1.0) = 4607182418800017408u64
+Stdlib.Float64.toBits(2.0) = 4611686018427387904u64
+Stdlib.Float64.toBits(Builtin.testInfinity) = 9218868437227405312u64
 // Bit equality distinguishes signed zero and is reflexive for a fixed NaN.
-Stdlib.Float64.toBits(-0.0) = 9223372036854775808UL
+Stdlib.Float64.toBits(-0.0) = 9223372036854775808u64
 (Stdlib.Float64.toBits(-0.0) == Stdlib.Float64.toBits(0.0)) = false
 (-0.0 == 0.0) = true
 (Stdlib.Float64.toBits (Builtin.testNan)

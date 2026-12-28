@@ -15,7 +15,7 @@ let initial(): Stdlib.__Tls13ServerPoll.State =
 // a later round parses them without blocking to finish the record.
 let __receive(pending: Blob, initial: Bool, read: Unit -> Stdlib.Result.Result<Stdlib.Option.Option<Blob>, String>): Stdlib.Result.Result<Stdlib.__Tls13ServerPoll.Received, String> =
   let pending = if initial && Stdlib.Blob.__byteLength(pending) >= 5 && Stdlib.Blob.__getByte(pending, 0) == 22 && Stdlib.__Tls13.__read16(pending, 1) == 769 then
-                  Stdlib.Blob.concat([Stdlib.Blob.slice(pending, 0L, 1L), Stdlib.Blob.__fromInt64List([3, 3]), Stdlib.__Http2Wire.__slice(pending, 3, Stdlib.Blob.__byteLength(pending) - 3)])
+                  Stdlib.Blob.concat([Stdlib.Blob.slice(pending, 0s64, 1s64), Stdlib.Blob.__fromInt64List([3, 3]), Stdlib.__Http2Wire.__slice(pending, 3, Stdlib.Blob.__byteLength(pending) - 3)])
                 else pending in
   match Stdlib.__Tls13.parseRecord(pending) with
   | Error(Invalid(message)) -> Error(message)

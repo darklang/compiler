@@ -16,16 +16,16 @@ ROOT = Path(__file__).resolve().parents[1]
 HUFFMAN = '''// huffman.dark - Encode arbitrary octets without UTF-8 interpretation.
 let emit (bytes: Blob) (offset: Int64) : Unit =
   let remaining = Stdlib.Blob.__byteLength(bytes) - offset in
-  if remaining == 0L then ()
+  if remaining == 0s64 then ()
   else
-    let size = if remaining > 256L then 256L else remaining in
+    let size = if remaining > 256s64 then 256s64 else remaining in
     Stdlib.__Http2Wire.__slice(bytes, offset, size) |> Stdlib.Blob.toHex |> Stdlib.printLine
     emit(bytes, (offset + size))
 match Stdlib.Cli.__Args.get(0) with
 | Error message -> Stdlib.printLine(message)
 | Ok hex -> match Stdlib.Blob.fromHex(hex) with
   | Error message -> Stdlib.printLine(message)
-  | Ok bytes -> emit((Stdlib.__Hpack.__encodeHuffman(bytes, 0L, 0L, 0L, [])), 0L)
+  | Ok bytes -> emit((Stdlib.__Hpack.__encodeHuffman(bytes, 0s64, 0s64, 0s64, [])), 0s64)
 '''
 
 HEADERS = '''// headers.dark - Static references, Huffman names/values and never-indexed credentials.
@@ -50,11 +50,11 @@ let step (state: Stdlib.__Hpack.Encoder) (updates: List<Int64>) (fields: List<(S
     encoded.state
 let state = step((Stdlib.__Hpack.encoder ()), [], [(":method", "GET"), ("x-name", "café ☃"), ("x-name", "café ☃")]) in
 let state = step(state, [], [("x-name", "café ☃"), ("x-name", "changed"), ("authorization", "secret"), ("cookie", "a=1")]) in
-let state = step(state, [34L], [("x", "y"), ("a", "b"), ("x", "y")]) in
-let state = step(state, [0L, 4096L], [("x-name", "restored"), ("set-cookie", "a=1")]) in
+let state = step(state, [34s64], [("x", "y"), ("a", "b"), ("x", "y")]) in
+let state = step(state, [0s64, 4096s64], [("x-name", "restored"), ("set-cookie", "a=1")]) in
 let state = step(state, [], [("x-name", "restored"), ("set-cookie", "a=1")]) in
-let state = step(state, [0L], [("x", "y")]) in
-let _ = step(state, [128L], [("x", "y"), ("x", "z"), ("x", "y")]) in
+let state = step(state, [0s64], [("x", "y")]) in
+let _ = step(state, [128s64], [("x", "y"), ("x", "z"), ("x", "y")]) in
 ()
 '''
 

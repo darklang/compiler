@@ -1,4 +1,4 @@
 // Managed values adopted from raw allocations must keep their initial ownership unit.
-Stdlib.BigInt.shiftRight((Stdlib.BigInt.fromInt64(4503599627370496L)), (Stdlib.BigInt.fromInt64(1L))) = stdout="2251799813685248z\n" stderr=""
-match [42L] with | [value] -> value | _ -> 0L = 42L
-match [(1L, 2L), (3L, 4L)] with | [(first, _), (_, second)] -> first + second | _ -> 0L = 5L
+Stdlib.BigInt.shiftRight((Stdlib.BigInt.fromInt64(4503599627370496s64)), (Stdlib.BigInt.fromInt64(1s64))) = stdout="2251799813685248z\n" stderr=""
+match [42s64] with | [value] -> value | _ -> 0s64 = 42s64
+match [(1s64, 2s64), (3s64, 4s64)] with | [(first, _), (_, second)] -> first + second | _ -> 0s64 = 5s64

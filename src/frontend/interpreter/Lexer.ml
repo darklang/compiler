@@ -419,8 +419,8 @@ let letterOrDigit value = letter value || digit value
    `{{` / `}}` are escaped literal braces, not an interpolation
    Tolerate compiler-syntax `=>` by lexing `=` then `>`. The parser rejects
    it later, but tokenization can continue.
-   backtick identifiers: ``name``
-   unterminated ``…`` — best-effort ident to end of line
+   backtick identifiers: `name`
+   unterminated `… — best-effort ident to end of line
    identifiers / keywords
    numbers
    A number token must end at a non-identifier boundary. Glued suffix text
@@ -578,17 +578,25 @@ let tokenize text =
     pendingTrivia := [];
     (spanned, stop, endPosition)
   in
-  (* Match longer suffixes before "s" and "u". Legacy suffixes are still
-     accepted on decimal literals used by existing compiler sources. *)
-  let widths =
-    [ "s128"; "u128"; "s16"; "u16"; "s32"; "u32"; "s64"; "u64"; "s8"; "u8" ]
+  (* Match explicit widths before the short `s` and `u` suffixes. *)
+  let suffixes =
+    [
+      "s128";
+      "u128";
+      "s16";
+      "u16";
+      "s32";
+      "u32";
+      "s64";
+      "u64";
+      "s8";
+      "u8";
+      "s";
+      "u";
+      "z";
+    ]
   in
-  let suffixes = widths @ [ "s"; "u"; "z" ] in
-  let decimalSuffixes =
-    widths @ [ "uy"; "us"; "ul"; "UL"; "L"; "Q"; "Z"; "y"; "l"; "s"; "u"; "z" ]
-  in
-  let suffixAt radix index =
-    let suffixes = if radix = 10 then decimalSuffixes else suffixes in
+  let suffixAt index =
     List.find_opt (fun suffix -> matchesAt suffix index) suffixes
   in
   let intToken radix digits written suffix =
@@ -635,23 +643,6 @@ let tokenize text =
     | "u128" -> parse 128 false (fun value -> TUInt128 value) "UInt128"
     | "z" ->
         if ascii then Ok (TInt (Z.of_string_base radix digits)) else invalid
-    | "uy" -> parse 8 false (fun value -> TUInt8 (Z.to_int value)) "UInt8"
-    | "us" -> parse 16 false (fun value -> TUInt16 (Z.to_int value)) "UInt16"
-    | "ul" -> parse 32 false (fun value -> TUInt32 (Z.to_int64 value)) "UInt32"
-    | "UL" ->
-        parse 64 false
-          (fun value ->
-            TUInt64
-              (Z.to_int64
-                 (if Z.testbit value 63 then Z.sub value (Z.shift_left Z.one 64)
-                  else value)))
-          "UInt64"
-    | "L" -> parse 64 true (fun value -> TInt64 (Z.to_int64 value)) "Int64"
-    | "Q" -> parse 128 true (fun value -> TInt128 value) "Int128"
-    | "Z" -> parse 128 false (fun value -> TUInt128 value) "UInt128"
-    | "y" -> parse 8 true (fun value -> TInt8 (Z.to_int value)) "Int8"
-    | "s" -> parse 64 true (fun value -> TInt64 (Z.to_int64 value)) "Int64"
-    | "l" -> parse 32 true (fun value -> TInt32 (Z.to_int32 value)) "Int32"
     | _ -> parse 64 true (fun value -> TInt64 (Z.to_int64 value)) "Int64"
   in
   let rec scanString index closing =
@@ -705,24 +696,6 @@ let tokenize text =
       let eof, _, _ = emit TEOF index index position in
       Ok (List.rev (eof :: tokens))
     else if matchesAt "=>" index then push TEquals (index + 1) None
-    else if matchesAt "``" index then
-      let close =
-        scanWhile
-          (fun scan ->
-            scan + 1 < length
-            && (not (matchesAt "``" scan))
-            && not (is source scan '\n'))
-          (index + 2)
-      in
-      if matchesAt "``" close then
-        push
-          (TIdent (substring source (index + 2) (close - index - 2)))
-          (close + 2) None
-      else
-        let stop = lineEnd (index + 2) in
-        push
-          (TIdent (substring source (index + 2) (stop - index - 2)))
-          stop (Some "unterminated backtick identifier")
     else if is source index '`' then
       let close =
         scanWhile
@@ -732,10 +705,34 @@ let tokenize text =
             && not (is source scan '\n'))
           (index + 1)
       in
+      let isWhitespace scalar =
+        Uucp.White.is_white_space (Uchar.of_int scalar)
+      in
       if close < length && is source close '`' then
-        push
-          (TIdent (substring source (index + 1) (close - index - 1)))
-          (close + 1) None
+        let name = substring source (index + 1) (close - index - 1) in
+        let next = close + 1 in
+        let legacyEnd =
+          if name = "" then
+            let stop =
+              scanWhile
+                (fun scan ->
+                  not (is source scan '`' || isWhitespace source.(scan)))
+                next
+            in
+            if matchesAt "``" stop then Some (stop + 2) else None
+          else None
+        in
+        match legacyEnd with
+        | Some stop ->
+            push (TIdent "") stop
+              (Some "double-backtick identifiers are no longer accepted")
+        | None ->
+            let diagnostic =
+              if Array.exists isWhitespace (units name) then
+                Some "a name can't hold spaces"
+              else None
+            in
+            push (TIdent name) next diagnostic
       else
         push
           (TIdent (substring source (index + 1) (close - index - 1)))
@@ -833,7 +830,7 @@ let tokenize text =
         match if radix = 10 then suffixed written digitEnd else None with
         | Some token -> push token (digitEnd + 3) None
         | None -> (
-            let suffix = Option.value ~default:"" (suffixAt radix digitEnd) in
+            let suffix = Option.value ~default:"" (suffixAt digitEnd) in
             let stop = digitEnd + String.length suffix in
             if continue stop then
               let stop = scanWhile continue stop in

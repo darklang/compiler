@@ -1,19 +1,19 @@
 // large-block-reuse.e2e - Freed blocks over 8 KiB are merged, split and reused; live values keep their bytes.
 let filler (piece: String) (n: Int64) : String =
-  Stdlib.String.join((Stdlib.List.map((Stdlib.List.range(1L, n)), (fun _ -> piece))), "")
+  Stdlib.String.join((Stdlib.List.map((Stdlib.List.range(1s64, n)), (fun _ -> piece))), "")
 
-let block (i: Int64) : String = filler((Stdlib.Int64.toString (i % 10L)), (8200L + i * 16L))
+let block (i: Int64) : String = filler((Stdlib.Int64.toString (i % 10s64)), (8200s64 + i * 16s64))
 
 let churn (rounds: Int64) : Int64 =
-  Stdlib.List.fold((Stdlib.List.range(1L, rounds)), 0L, (fun total i ->
-    let a = filler("ab", (4100L + (i * 37L) % 9000L)) in
-    let b = filler("c", (9000L + (i * 53L) % 70000L)) in
+  Stdlib.List.fold((Stdlib.List.range(1s64, rounds)), 0s64, (fun total i ->
+    let a = filler("ab", (4100s64 + (i * 37s64) % 9000s64)) in
+    let b = filler("c", (9000s64 + (i * 53s64) % 70000s64)) in
     total + Stdlib.String.byteLength (a + b)))
 
-let kept = Stdlib.List.map((Stdlib.List.range(1L, 5L)), block) in let _ = churn(5L) in kept == Stdlib.List.map((Stdlib.List.range(1L, 5L)), block) = stdout="true\n" stderr="" isolated=true
+let kept = Stdlib.List.map((Stdlib.List.range(1s64, 5s64)), block) in let _ = churn(5s64) in kept == Stdlib.List.map((Stdlib.List.range(1s64, 5s64)), block) = stdout="true\n" stderr="" isolated=true
 
-let kept = [filler("k", 20000L), filler("m", 9000L), filler("n", 70000L)] in let total = churn(800L) in (total, kept == [filler("k", 20000L), filler("m", 9000L), filler("n", 70000L)]) = stdout="(37494800, true)\n" stderr="" isolated=true
+let kept = [filler("k", 20000s64), filler("m", 9000s64), filler("n", 70000s64)] in let total = churn(800s64) in (total, kept == [filler("k", 20000s64), filler("m", 9000s64), filler("n", 70000s64)]) = stdout="(37494800, true)\n" stderr="" isolated=true
 
-let blocks = Stdlib.List.map((Stdlib.List.range(1L, 200L)), block) in let odd = Stdlib.List.filter(blocks, (fun s -> Stdlib.String.byteLength(s) % 32L == 8L)) in let _ = churn(200L) in let refill = Stdlib.List.map((Stdlib.List.range(1L, 300L)), (fun i -> filler("z", (8300L + i * 24L)))) in (Stdlib.List.length(odd), odd == Stdlib.List.filter((Stdlib.List.map((Stdlib.List.range(1L, 200L)), block)), (fun s -> Stdlib.String.byteLength(s) % 32L == 8L)), Stdlib.List.fold(refill, 0L, (fun t s -> t + Stdlib.String.byteLength(s)))) = stdout="(100, true, 3573600)\n" stderr="" isolated=true
+let blocks = Stdlib.List.map((Stdlib.List.range(1s64, 200s64)), block) in let odd = Stdlib.List.filter(blocks, (fun s -> Stdlib.String.byteLength(s) % 32s64 == 8s64)) in let _ = churn(200s64) in let refill = Stdlib.List.map((Stdlib.List.range(1s64, 300s64)), (fun i -> filler("z", (8300s64 + i * 24s64)))) in (Stdlib.List.length(odd), odd == Stdlib.List.filter((Stdlib.List.map((Stdlib.List.range(1s64, 200s64)), block)), (fun s -> Stdlib.String.byteLength(s) % 32s64 == 8s64)), Stdlib.List.fold(refill, 0s64, (fun t s -> t + Stdlib.String.byteLength(s)))) = stdout="(100, true, 3573600)\n" stderr="" isolated=true
 
-let bytes = Stdlib.List.map((Stdlib.List.range(1L, 300L)), (fun i -> Stdlib.Blob.fromString (filler("b", (9000L + (i * 7919L) % 50000L))))) in let _ = churn(200L) in Stdlib.List.fold(bytes, 0L, (fun t b -> t + Stdlib.Blob.length(b))) = stdout="10142850\n" stderr="" isolated=true
+let bytes = Stdlib.List.map((Stdlib.List.range(1s64, 300s64)), (fun i -> Stdlib.Blob.fromString (filler("b", (9000s64 + (i * 7919s64) % 50000s64))))) in let _ = churn(200s64) in Stdlib.List.fold(bytes, 0s64, (fun t b -> t + Stdlib.Blob.length(b))) = stdout="10142850\n" stderr="" isolated=true

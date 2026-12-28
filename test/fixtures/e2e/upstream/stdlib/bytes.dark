@@ -12,9 +12,9 @@
 
 
 // length
-((Stdlib.Blob.fromString("hi")) |> Stdlib.Blob.length) = 2L
-((Stdlib.Blob.fromString("")) |> Stdlib.Blob.length) = 0L
-(Stdlib.Blob.empty |> Stdlib.Blob.length) = 0L
+((Stdlib.Blob.fromString("hi")) |> Stdlib.Blob.length) = 2s64
+((Stdlib.Blob.fromString("")) |> Stdlib.Blob.length) = 0s64
+(Stdlib.Blob.empty |> Stdlib.Blob.length) = 0s64
 
 // fromString / toString roundtrip
 (match (Stdlib.Blob.fromString("hello")) |> Stdlib.Blob.toString with
@@ -25,8 +25,8 @@
 // fromHex returns Result<Blob,String>; length of decoded deadbeef = 4 bytes
 (match Stdlib.Blob.fromHex("deadbeef") with
  | Ok b -> Stdlib.Blob.length(b)
- | Error _ -> -1L)
-  = 4L
+ | Error _ -> -1s64)
+  = 4s64
 
 // hex roundtrip via wrapper
 (match Stdlib.Blob.fromHex("48656c6c6f") with
@@ -63,15 +63,15 @@
   = "foo-bar"
 
 // slice (middle three bytes of "abcdef" = "cde")
-(match (Stdlib.Blob.slice((Stdlib.Blob.fromString("abcdef")), 2L, 3L))
+(match (Stdlib.Blob.slice((Stdlib.Blob.fromString("abcdef")), 2s64, 3s64))
        |> Stdlib.Blob.toString with
  | Ok s -> s
  | Error _ -> "err")
   = "cde"
 
 // toList/fromList escape hatches
-((Stdlib.Blob.fromString("abc")) |> Stdlib.Blob.toList) = [ 97uy, 98uy, 99uy ]
-((Stdlib.Blob.fromList([ 97uy, 98uy, 99uy ])) |> Stdlib.Blob.length) = 3L
+((Stdlib.Blob.fromString("abc")) |> Stdlib.Blob.toList) = [ 97u8, 98u8, 99u8 ]
+((Stdlib.Blob.fromList([ 97u8, 98u8, 99u8 ])) |> Stdlib.Blob.length) = 3s64
 
 // Blob equality is identity-based: same hash (Persistent) or same
 // UUID (Ephemeral). Two freshly-built ephemerals with the same bytes

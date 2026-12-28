@@ -5,8 +5,8 @@ impl NestedShow for Int64 =
 impl<'a: NestedShow> NestedShow for List<'a> =
   let show (values: List<'a>) : String = match values with | [value] -> NestedShow.show(value) | _ -> "many"
 let renderNested<'a: NestedShow> (value: 'a) : String = NestedShow.show(value)
-renderNested([42L]) = "integer"
-renderNested([[42L]]) = "integer"
+renderNested([42s64]) = "integer"
+renderNested([[42s64]]) = "integer"
 
 (
 trait MissingNestedShow<'a> =
@@ -17,4 +17,4 @@ MissingNestedShow.missingShow(["missing"])
 ) = compileerror="No implementation of trait 'MissingNestedShow'"
 
 let wrapListConditional<'a: NestedShow> (value: 'a) : String = NestedShow.show([value])
-wrapListConditional(42L) = "integer"
+wrapListConditional(42s64) = "integer"

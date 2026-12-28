@@ -1,0 +1,13 @@
+// The pinned interpreter only accepts current integer and identifier spellings.
+1L = compileerror="invalid number literal: 1L"
+1y = compileerror="invalid number literal: 1y"
+1uy = compileerror="invalid number literal: 1uy"
+1us = compileerror="invalid number literal: 1us"
+1l = compileerror="invalid number literal: 1l"
+1ul = compileerror="invalid number literal: 1ul"
+1UL = compileerror="invalid number literal: 1UL"
+1Q = compileerror="invalid number literal: 1Q"
+1Z = compileerror="invalid number literal: 1Z"
+(let ``let`` = 1 in ``let``) = compileerror="double-backtick identifiers"
+(let `two words` = 1 in `two words`) = compileerror="a name can't hold spaces"
+(let `let` = 1s64 in `let`) = 1s64

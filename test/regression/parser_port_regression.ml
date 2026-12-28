@@ -282,7 +282,7 @@ let () =
       | [ WT.DAssertion { WT.expected = WT.TEExpr _; _ } ] -> ()
       | _ -> failwith "Retired SQL marker remains special syntax");
   run "malformed selector avoids duplicate error" (fun () ->
-      let result = Parser.parse "t.300y" in
+      let result = Parser.parse "t.300s8" in
       require
         (List.length result.ParserSupport.diagnostics = 1)
         "Expected only the lexer error");

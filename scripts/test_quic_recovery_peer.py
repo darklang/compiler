@@ -17,11 +17,11 @@ let sendPackets (state: Stdlib.__QuicRecovery.State) (number: Int64) (count: Int
   : Stdlib.Result.Result<Stdlib.__QuicRecovery.State, String> =
   if number == count then Ok(state)
   else Stdlib.__QuicRecovery.sent(state, (Stdlib.__QuicRecovery.Packet {
-    number = number, at = 100L + number, size = 1200L, token = number, payload = Stdlib.String.toBlob("x") }), true, false)
-    |> Stdlib.Result.andThen (fun next -> sendPackets(next, (number + 1L), count))
+    number = number, at = 100s64 + number, size = 1200s64, token = number, payload = Stdlib.String.toBlob("x") }), true, false)
+    |> Stdlib.Result.andThen (fun next -> sendPackets(next, (number + 1s64), count))
 let check (count: Int64) (ack: Stdlib.__QuicFrames.Ack) (now: Int64) : Unit =
-  let result = Stdlib.__QuicRecovery.create(1200L) |> Stdlib.Result.andThen (fun state -> sendPackets(state, 0L, count))
-    |> Stdlib.Result.andThen (fun state -> Stdlib.__QuicRecovery.acknowledge(state, ack, now, 0L, 25L)) in
+  let result = Stdlib.__QuicRecovery.create(1200s64) |> Stdlib.Result.andThen (fun state -> sendPackets(state, 0s64, count))
+    |> Stdlib.Result.andThen (fun state -> Stdlib.__QuicRecovery.acknowledge(state, ack, now, 0s64, 25s64)) in
   match result with
   | Error message -> Stdlib.printLine ("ERROR " + message)
   | Ok update ->
@@ -59,9 +59,9 @@ def main():
         expected.append(f"{recovery.congestion_window} {recovery.bytes_in_flight} "
                         f"{round(recovery._rtt_latest * 1000)} {round(recovery._rtt_smoothed * 1000)} "
                         f"{round(recovery._rtt_variance * 1000)} " + ",".join(map(str, losses)))
-        dark_ranges = ",".join(f"Stdlib.__QuicFrames.Range {{ smallest = {r.start}L, largest = {r.stop - 1}L }}"
+        dark_ranges = ",".join(f"Stdlib.__QuicFrames.Range {{ smallest = {r.start}s64, largest = {r.stop - 1}s64 }}"
                                for r in reversed(list(ranges)))
-        program += f"  let _ = check({count}L, (Stdlib.__QuicFrames.Ack {{ delay = 0L, ecn = None, ranges = [{dark_ranges}] }}), {round(now * 1000)}L) in\n"
+        program += f"  let _ = check({count}s64, (Stdlib.__QuicFrames.Ack {{ delay = 0s64, ecn = None, ranges = [{dark_ranges}] }}), {round(now * 1000)}s64) in\n"
     program += "  ()\nrunChecks ()\n"
     with tempfile.TemporaryDirectory(prefix="dark-quic-recovery-") as temporary:
         source, binary = Path(temporary) / "recovery.dark", Path(temporary) / "recovery"

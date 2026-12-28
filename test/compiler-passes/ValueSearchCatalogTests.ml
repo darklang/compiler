@@ -155,10 +155,10 @@ let paritySource =
         let allMatches =
             match all with
             | [first, second, multiple, alternate] ->
-                first.path == "Owner.Nested.first" && first.value.exitCode == 1uy && first.value.stdout == "first" &&
-                second.path == "Owner.Nested.Deep.second" && second.value.exitCode == 2uy && second.value.stdout == "second" &&
-                multiple.path == "Owner.Nested.short" && multiple.value.exitCode == 3uy && multiple.value.stdout == "multiple" &&
-                alternate.path == "Owner.selected" && alternate.value.exitCode == 4uy && alternate.value.stdout == "alternate"
+                first.path == "Owner.Nested.first" && first.value.exitCode == 1u8 && first.value.stdout == "first" &&
+                second.path == "Owner.Nested.Deep.second" && second.value.exitCode == 2u8 && second.value.stdout == "second" &&
+                multiple.path == "Owner.Nested.short" && multiple.value.exitCode == 3u8 && multiple.value.stdout == "multiple" &&
+                alternate.path == "Owner.selected" && alternate.value.exitCode == 4u8 && alternate.value.stdout == "alternate"
             | _ -> false in
         let nestedMatches =
             match nested with
@@ -169,15 +169,15 @@ let paritySource =
             | _ -> false in
         let deepMatches =
             match deep with
-            | [value] -> value.path == "Owner.Nested.Deep.second" && value.value.exitCode == 2uy
+            | [value] -> value.path == "Owner.Nested.Deep.second" && value.value.exitCode == 2u8
             | _ -> false in
         let otherMatches =
             match other with
-            | [value] -> value.path == "Owner.other" && value.value.exitCode == 20uy
+            | [value] -> value.path == "Owner.other" && value.value.exitCode == 20u8
             | _ -> false in
         let branchMatches =
             match branch with
-            | [value] -> value.path == "Other.Nested.branchValue" && value.value.exitCode == 8uy
+            | [value] -> value.path == "Other.Nested.branchValue" && value.value.exitCode == 8u8
             | _ -> false in
         Stdlib.printLine (Stdlib.Bool.toString (allMatches && nestedMatches && deepMatches && otherMatches && branchMatches))
         |}
@@ -185,7 +185,7 @@ let paritySource =
 let int8Source =
   {|
         match Builtin.pmEvaluateValue<Int8> (Darklang.LanguageTools.ProgramTypes.Hash.Hash("darklang-test-values-int8Value")) with
-        | Some value -> Stdlib.printLine (Stdlib.Bool.toString (Stdlib.Int8.add(value, 5y) == 10y))
+        | Some value -> Stdlib.printLine (Stdlib.Bool.toString (Stdlib.Int8.add(value, 5s8) == 10s8))
         | None -> Stdlib.printLine("false")
         |}
 

@@ -2,8 +2,8 @@
 
 type RecordTupleArmPerson = { name: String, age: Int64 }
 
-let recordTupleArmJo () : RecordTupleArmPerson = RecordTupleArmPerson { name = "Jo", age = 3L }
+let recordTupleArmJo () : RecordTupleArmPerson = RecordTupleArmPerson { name = "Jo", age = 3s64 }
 
-(match recordTupleArmJo (), 1L with | { name }, n -> (name, n)) = ("Jo", 1L)
-(match recordTupleArmJo (), 1L, 2L with | { age }, n, m -> age + n + m) = 6L
-(match recordTupleArmJo (), 1L with | { name = who }, _ -> who) = "Jo"
+(match recordTupleArmJo (), 1s64 with | { name }, n -> (name, n)) = ("Jo", 1s64)
+(match recordTupleArmJo (), 1s64, 2s64 with | { age }, n, m -> age + n + m) = 6s64
+(match recordTupleArmJo (), 1s64 with | { name = who }, _ -> who) = "Jo"

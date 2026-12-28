@@ -124,27 +124,27 @@ module BigInt =
 
 module Int64 =
   module Basic =
-    Stdlib.Json.serialize<Int64>(0L) = "0"
-    Stdlib.Json.serialize<Int64>(12345L) = "12345"
-    Stdlib.Json.serialize<Int64>(-12345L) = "-12345"
-    Stdlib.Json.parse<Int64>("0") = Result.Ok(0L)
-    Stdlib.Json.parse<Int64>("0.0") = Result.Ok(0L)
-    Stdlib.Json.parse<Int64>("-0.0") = Result.Ok(0L)
-    Stdlib.Json.parse<Int64>("-1.0") = Result.Ok(-1L)
-    Stdlib.Json.parse<Int64>("1.2E2") = Result.Ok(120L)
-    Stdlib.Json.parse<Int64>("1.2E+2") = Result.Ok(120L)
-    Stdlib.Json.parse<Int64>("1200E-1") = Result.Ok(120L)
+    Stdlib.Json.serialize<Int64>(0s64) = "0"
+    Stdlib.Json.serialize<Int64>(12345s64) = "12345"
+    Stdlib.Json.serialize<Int64>(-12345s64) = "-12345"
+    Stdlib.Json.parse<Int64>("0") = Result.Ok(0s64)
+    Stdlib.Json.parse<Int64>("0.0") = Result.Ok(0s64)
+    Stdlib.Json.parse<Int64>("-0.0") = Result.Ok(0s64)
+    Stdlib.Json.parse<Int64>("-1.0") = Result.Ok(-1s64)
+    Stdlib.Json.parse<Int64>("1.2E2") = Result.Ok(120s64)
+    Stdlib.Json.parse<Int64>("1.2E+2") = Result.Ok(120s64)
+    Stdlib.Json.parse<Int64>("1200E-1") = Result.Ok(120s64)
 
   module Int32Limits =
     // test the limits of int32 (-2147483648 to 2147483647)
-    Stdlib.Json.serialize<Int64>(-2147483648L) = "-2147483648"
-    Stdlib.Json.serialize<Int64>(2147483647L) = "2147483647"
-    Stdlib.Json.parse<Int64>("-2147483648") = Result.Ok(-2147483648L)
-    Stdlib.Json.parse<Int64>("2147483647") = Result.Ok(2147483647L)
-    Stdlib.Json.serialize<Int64>(-2147483649L) = "-2147483649"
-    Stdlib.Json.serialize<Int64>(2147483648L) = "2147483648"
-    Stdlib.Json.parse<Int64>("-2147483649") = Result.Ok(-2147483649L)
-    Stdlib.Json.parse<Int64>("2147483648") = Result.Ok(2147483648L)
+    Stdlib.Json.serialize<Int64>(-2147483648s64) = "-2147483648"
+    Stdlib.Json.serialize<Int64>(2147483647s64) = "2147483647"
+    Stdlib.Json.parse<Int64>("-2147483648") = Result.Ok(-2147483648s64)
+    Stdlib.Json.parse<Int64>("2147483647") = Result.Ok(2147483647s64)
+    Stdlib.Json.serialize<Int64>(-2147483649s64) = "-2147483649"
+    Stdlib.Json.serialize<Int64>(2147483648s64) = "2147483648"
+    Stdlib.Json.parse<Int64>("-2147483649") = Result.Ok(-2147483649s64)
+    Stdlib.Json.parse<Int64>("2147483648") = Result.Ok(2147483648s64)
 
   module Int64Limits =
     // test the limits of int64 (-9223372036854775808 to 9223372036854775807)
@@ -158,23 +158,23 @@ module Int64 =
 
     // This is a float that is a valid int64
     Stdlib.Json.parse<Int64>("9.2E18") =
-      Result.Ok(9200000000000000000L)
+      Result.Ok(9200000000000000000s64)
 
     // This is a float that is slightly above the int64 max
     (Stdlib.Json.parse<Int64>("9.3E18")) |> err =
       Result.Error("Can't parse JSON `9.3E18` as type `Int64` at path: `root`")
 
-    Stdlib.Json.serialize<Int64>(9223372036854775807L) =
+    Stdlib.Json.serialize<Int64>(9223372036854775807s64) =
       "9223372036854775807"
 
     Stdlib.Json.parse<Int64>("9223372036854775807") =
-      Result.Ok(9223372036854775807L)
+      Result.Ok(9223372036854775807s64)
 
-    Stdlib.Json.serialize<Int64>(-9223372036854775808L) =
+    Stdlib.Json.serialize<Int64>(-9223372036854775808s64) =
       "-9223372036854775808"
 
     Stdlib.Json.parse<Int64>("-9223372036854775808") =
-      Result.Ok(-9223372036854775808L)
+      Result.Ok(-9223372036854775808s64)
 
 
   module Errors =
@@ -212,21 +212,21 @@ module Int64 =
 
 module UInt64 =
   module Basic =
-    Stdlib.Json.serialize<UInt64>(0UL) = "0"
-    Stdlib.Json.serialize<UInt64>(12345UL) = "12345"
-    Stdlib.Json.parse<UInt64>("0") = Result.Ok(0UL)
-    Stdlib.Json.parse<UInt64>("0.0") = Result.Ok(0UL)
-    Stdlib.Json.parse<UInt64>("1.2E2") = Result.Ok(120UL)
-    Stdlib.Json.parse<UInt64>("1.2E+2") = Result.Ok(120UL)
-    Stdlib.Json.parse<UInt64>("1200E-1") = Result.Ok(120UL)
+    Stdlib.Json.serialize<UInt64>(0u64) = "0"
+    Stdlib.Json.serialize<UInt64>(12345u64) = "12345"
+    Stdlib.Json.parse<UInt64>("0") = Result.Ok(0u64)
+    Stdlib.Json.parse<UInt64>("0.0") = Result.Ok(0u64)
+    Stdlib.Json.parse<UInt64>("1.2E2") = Result.Ok(120u64)
+    Stdlib.Json.parse<UInt64>("1.2E+2") = Result.Ok(120u64)
+    Stdlib.Json.parse<UInt64>("1200E-1") = Result.Ok(120u64)
 
   module UInt64Limits =
     // test the limits of uint64 (0 to 18446744073709551615)
-    Stdlib.Json.serialize<UInt64>(0UL) = "0"
-    Stdlib.Json.serialize<UInt64>(18446744073709551615UL) = "18446744073709551615"
-    Stdlib.Json.parse<UInt64>("0") = Result.Ok(0UL)
+    Stdlib.Json.serialize<UInt64>(0u64) = "0"
+    Stdlib.Json.serialize<UInt64>(18446744073709551615u64) = "18446744073709551615"
+    Stdlib.Json.parse<UInt64>("0") = Result.Ok(0u64)
 
-    Stdlib.Json.parse<UInt64>("18446744073709551615") = Result.Ok(18446744073709551615UL)
+    Stdlib.Json.parse<UInt64>("18446744073709551615") = Result.Ok(18446744073709551615u64)
 
     // First number that doesn't fit in an int64
     // TODO : The two commented tests below are failing due to a bug in the conversion from a double to a uint64 in dotnet runtime.
@@ -273,24 +273,24 @@ module UInt64 =
 
 module Int8 =
   module Basic =
-    Stdlib.Json.serialize<Int8>(0y) = "0"
-    Stdlib.Json.serialize<Int8>(123y) = "123"
-    Stdlib.Json.serialize<Int8>(-123y) = "-123"
+    Stdlib.Json.serialize<Int8>(0s8) = "0"
+    Stdlib.Json.serialize<Int8>(123s8) = "123"
+    Stdlib.Json.serialize<Int8>(-123s8) = "-123"
 
-    Stdlib.Json.parse<Int8>("0") = Result.Ok(0y)
-    Stdlib.Json.parse<Int8>("0.0") = Result.Ok(0y)
-    Stdlib.Json.parse<Int8>("-0.0") = Result.Ok(0y)
-    Stdlib.Json.parse<Int8>("-1.0") = Result.Ok(-1y)
-    Stdlib.Json.parse<Int8>("1.2E2") = Result.Ok(120y)
-    Stdlib.Json.parse<Int8>("1.2E+2") = Result.Ok(120y)
-    Stdlib.Json.parse<Int8>("1200E-1") = Result.Ok(120y)
+    Stdlib.Json.parse<Int8>("0") = Result.Ok(0s8)
+    Stdlib.Json.parse<Int8>("0.0") = Result.Ok(0s8)
+    Stdlib.Json.parse<Int8>("-0.0") = Result.Ok(0s8)
+    Stdlib.Json.parse<Int8>("-1.0") = Result.Ok(-1s8)
+    Stdlib.Json.parse<Int8>("1.2E2") = Result.Ok(120s8)
+    Stdlib.Json.parse<Int8>("1.2E+2") = Result.Ok(120s8)
+    Stdlib.Json.parse<Int8>("1200E-1") = Result.Ok(120s8)
 
   module Int8Limits =
-    Stdlib.Json.serialize<Int8>(-128y) = "-128"
-    Stdlib.Json.serialize<Int8>(127y) = "127"
+    Stdlib.Json.serialize<Int8>(-128s8) = "-128"
+    Stdlib.Json.serialize<Int8>(127s8) = "127"
 
-    Stdlib.Json.parse<Int8>("-128") = Result.Ok(-128y)
-    Stdlib.Json.parse<Int8>("127") = Result.Ok(127y)
+    Stdlib.Json.parse<Int8>("-128") = Result.Ok(-128s8)
+    Stdlib.Json.parse<Int8>("127") = Result.Ok(127s8)
     (Stdlib.Json.parse<Int8>("-129")) |> err = Result.Error("Can't parse JSON `-129` as type `Int8` at path: `root`")
     (Stdlib.Json.parse<Int8>("128")) |> err = Result.Error("Can't parse JSON `128` as type `Int8` at path: `root`")
 
@@ -310,23 +310,23 @@ module Int8 =
 
 module UInt8 =
   module Basic =
-    Stdlib.Json.serialize<UInt8>(1uy) = "1"
-    Stdlib.Json.serialize<UInt8>(123uy) = "123"
-    Stdlib.Json.serialize<UInt8>(254uy) = "254"
+    Stdlib.Json.serialize<UInt8>(1u8) = "1"
+    Stdlib.Json.serialize<UInt8>(123u8) = "123"
+    Stdlib.Json.serialize<UInt8>(254u8) = "254"
 
-    Stdlib.Json.parse<UInt8>("0") = Result.Ok(0uy)
-    Stdlib.Json.parse<UInt8>("0.0") = Result.Ok(0uy)
-    Stdlib.Json.parse<UInt8>("-0.0") = Result.Ok(0uy) // CLEANUP is this OK?
-    Stdlib.Json.parse<UInt8>("1.2E2") = Result.Ok(120uy)
-    Stdlib.Json.parse<UInt8>("1.2E+2") = Result.Ok(120uy)
-    Stdlib.Json.parse<UInt8>("1200E-1") = Result.Ok(120uy)
+    Stdlib.Json.parse<UInt8>("0") = Result.Ok(0u8)
+    Stdlib.Json.parse<UInt8>("0.0") = Result.Ok(0u8)
+    Stdlib.Json.parse<UInt8>("-0.0") = Result.Ok(0u8) // CLEANUP is this OK?
+    Stdlib.Json.parse<UInt8>("1.2E2") = Result.Ok(120u8)
+    Stdlib.Json.parse<UInt8>("1.2E+2") = Result.Ok(120u8)
+    Stdlib.Json.parse<UInt8>("1200E-1") = Result.Ok(120u8)
 
 
   module UInt8Limits =
-    Stdlib.Json.serialize<UInt8>(0uy) = "0"
-    Stdlib.Json.serialize<UInt8>(255uy) = "255"
-    Stdlib.Json.parse<UInt8>("0") = Result.Ok(0uy)
-    Stdlib.Json.parse<UInt8>("255") = Result.Ok(255uy)
+    Stdlib.Json.serialize<UInt8>(0u8) = "0"
+    Stdlib.Json.serialize<UInt8>(255u8) = "255"
+    Stdlib.Json.parse<UInt8>("0") = Result.Ok(0u8)
+    Stdlib.Json.parse<UInt8>("255") = Result.Ok(255u8)
     (Stdlib.Json.parse<UInt8>("-1")) |> err = Result.Error("Can't parse JSON `-1` as type `UInt8` at path: `root`")
     (Stdlib.Json.parse<UInt8>("256")) |> err = Result.Error("Can't parse JSON `256` as type `UInt8` at path: `root`")
 
@@ -406,26 +406,26 @@ module Int16 =
 
 module UInt16 =
   module Basic =
-    Stdlib.Json.serialize<UInt16>(0us) = "0"
-    Stdlib.Json.serialize<UInt16>(123us) = "123"
+    Stdlib.Json.serialize<UInt16>(0u16) = "0"
+    Stdlib.Json.serialize<UInt16>(123u16) = "123"
 
-    Stdlib.Json.parse<UInt16>("0") = Result.Ok(0us)
+    Stdlib.Json.parse<UInt16>("0") = Result.Ok(0u16)
 
-    Stdlib.Json.parse<UInt16>("0.0") = Result.Ok(0us)
+    Stdlib.Json.parse<UInt16>("0.0") = Result.Ok(0u16)
 
-    Stdlib.Json.parse<UInt16>("1.2E2") = Result.Ok(120us)
+    Stdlib.Json.parse<UInt16>("1.2E2") = Result.Ok(120u16)
 
-    Stdlib.Json.parse<UInt16>("1.2E+2") = Result.Ok(120us)
+    Stdlib.Json.parse<UInt16>("1.2E+2") = Result.Ok(120u16)
 
-    Stdlib.Json.parse<UInt16>("1200E-1") = Result.Ok(120us)
+    Stdlib.Json.parse<UInt16>("1200E-1") = Result.Ok(120u16)
 
   module UInt16Limits =
-    Stdlib.Json.serialize<UInt16>(0us) = "0"
-    Stdlib.Json.serialize<UInt16>(65535us) = "65535"
+    Stdlib.Json.serialize<UInt16>(0u16) = "0"
+    Stdlib.Json.serialize<UInt16>(65535u16) = "65535"
 
-    Stdlib.Json.parse<UInt16>("0") = Result.Ok(0us)
+    Stdlib.Json.parse<UInt16>("0") = Result.Ok(0u16)
 
-    Stdlib.Json.parse<UInt16>("65535") = Result.Ok(65535us)
+    Stdlib.Json.parse<UInt16>("65535") = Result.Ok(65535u16)
 
     (Stdlib.Json.parse<UInt16>("-1")) |> err = Result.Error(
       "Can't parse JSON `-1` as type `UInt16` at path: `root`")
@@ -449,24 +449,24 @@ module UInt16 =
 
 module Int32 =
   module Basic =
-    Stdlib.Json.serialize<Int32>(0l) = "0"
-    Stdlib.Json.serialize<Int32>(123l) = "123"
-    Stdlib.Json.serialize<Int32>(-123l) = "-123"
+    Stdlib.Json.serialize<Int32>(0s32) = "0"
+    Stdlib.Json.serialize<Int32>(123s32) = "123"
+    Stdlib.Json.serialize<Int32>(-123s32) = "-123"
 
-    Stdlib.Json.parse<Int32>("0") = Result.Ok(0l)
-    Stdlib.Json.parse<Int32>("0.0") = Result.Ok(0l)
-    Stdlib.Json.parse<Int32>("-0.0") = Result.Ok(0l)
-    Stdlib.Json.parse<Int32>("-1.0") = Result.Ok(-1l)
-    Stdlib.Json.parse<Int32>("1.2E2") = Result.Ok(120l)
-    Stdlib.Json.parse<Int32>("1.2E+2") = Result.Ok(120l)
-    Stdlib.Json.parse<Int32>("1200E-1") = Result.Ok(120l)
+    Stdlib.Json.parse<Int32>("0") = Result.Ok(0s32)
+    Stdlib.Json.parse<Int32>("0.0") = Result.Ok(0s32)
+    Stdlib.Json.parse<Int32>("-0.0") = Result.Ok(0s32)
+    Stdlib.Json.parse<Int32>("-1.0") = Result.Ok(-1s32)
+    Stdlib.Json.parse<Int32>("1.2E2") = Result.Ok(120s32)
+    Stdlib.Json.parse<Int32>("1.2E+2") = Result.Ok(120s32)
+    Stdlib.Json.parse<Int32>("1200E-1") = Result.Ok(120s32)
 
   module Int32Limits =
-    Stdlib.Json.serialize<Int32>(-2147483648l) = "-2147483648"
-    Stdlib.Json.serialize<Int32>(2147483647l) = "2147483647"
+    Stdlib.Json.serialize<Int32>(-2147483648s32) = "-2147483648"
+    Stdlib.Json.serialize<Int32>(2147483647s32) = "2147483647"
 
-    Stdlib.Json.parse<Int32>("-2147483648") = Result.Ok(-2147483648l)
-    Stdlib.Json.parse<Int32>("2147483647") = Result.Ok(2147483647l)
+    Stdlib.Json.parse<Int32>("-2147483648") = Result.Ok(-2147483648s32)
+    Stdlib.Json.parse<Int32>("2147483647") = Result.Ok(2147483647s32)
 
     (Stdlib.Json.parse<Int32>("-2147483649")) |> err = Result.Error("Can't parse JSON `-2147483649` as type `Int32` at path: `root`")
     (Stdlib.Json.parse<Int32>("2147483648")) |> err = Result.Error("Can't parse JSON `2147483648` as type `Int32` at path: `root`")
@@ -488,22 +488,22 @@ module Int32 =
 
 module UInt32 =
   module Basic =
-    Stdlib.Json.serialize<UInt32>(0ul) = "0"
-    Stdlib.Json.serialize<UInt32>(123ul) = "123"
+    Stdlib.Json.serialize<UInt32>(0u32) = "0"
+    Stdlib.Json.serialize<UInt32>(123u32) = "123"
 
-    Stdlib.Json.parse<UInt32>("0") = Result.Ok(0ul)
-    Stdlib.Json.parse<UInt32>("0.0") = Result.Ok(0ul)
-    Stdlib.Json.parse<UInt32>("-0.0") = Result.Ok(0ul)
-    Stdlib.Json.parse<UInt32>("1.2E2") = Result.Ok(120ul)
-    Stdlib.Json.parse<UInt32>("1.2E+2") = Result.Ok(120ul)
-    Stdlib.Json.parse<UInt32>("1200E-1") = Result.Ok(120ul)
+    Stdlib.Json.parse<UInt32>("0") = Result.Ok(0u32)
+    Stdlib.Json.parse<UInt32>("0.0") = Result.Ok(0u32)
+    Stdlib.Json.parse<UInt32>("-0.0") = Result.Ok(0u32)
+    Stdlib.Json.parse<UInt32>("1.2E2") = Result.Ok(120u32)
+    Stdlib.Json.parse<UInt32>("1.2E+2") = Result.Ok(120u32)
+    Stdlib.Json.parse<UInt32>("1200E-1") = Result.Ok(120u32)
 
   module UInt32Limits =
-    Stdlib.Json.serialize<UInt32>(0ul) = "0"
-    Stdlib.Json.serialize<UInt32>(4294967295ul) = "4294967295"
+    Stdlib.Json.serialize<UInt32>(0u32) = "0"
+    Stdlib.Json.serialize<UInt32>(4294967295u32) = "4294967295"
 
-    Stdlib.Json.parse<UInt32>("0") = Result.Ok(0ul)
-    Stdlib.Json.parse<UInt32>("4294967295") = Result.Ok(4294967295ul)
+    Stdlib.Json.parse<UInt32>("0") = Result.Ok(0u32)
+    Stdlib.Json.parse<UInt32>("4294967295") = Result.Ok(4294967295u32)
 
     (Stdlib.Json.parse<UInt32>("-1")) |> err = Result.Error(
       "Can't parse JSON `-1` as type `UInt32` at path: `root`")
@@ -542,26 +542,26 @@ module UInt32 =
 
 module Int128 =
   module Basic =
-    Stdlib.Json.serialize<Int128>(0Q) = "0"
-    Stdlib.Json.serialize<Int128>(12345Q) = "12345"
-    Stdlib.Json.serialize<Int128>(-12345Q) = "-12345"
-    Stdlib.Json.parse<Int128>("0") = Result.Ok(0Q)
-    Stdlib.Json.parse<Int128>("0.0") = Result.Ok(0Q)
-    Stdlib.Json.parse<Int128>("-0.0") = Result.Ok(0Q)
-    Stdlib.Json.parse<Int128>("-1.0") = Result.Ok(-1Q)
-    Stdlib.Json.parse<Int128>("1.2E2") = Result.Ok(120Q)
-    Stdlib.Json.parse<Int128>("1.2E+2") = Result.Ok(120Q)
-    Stdlib.Json.parse<Int128>("1200E-1") = Result.Ok(120Q)
+    Stdlib.Json.serialize<Int128>(0s128) = "0"
+    Stdlib.Json.serialize<Int128>(12345s128) = "12345"
+    Stdlib.Json.serialize<Int128>(-12345s128) = "-12345"
+    Stdlib.Json.parse<Int128>("0") = Result.Ok(0s128)
+    Stdlib.Json.parse<Int128>("0.0") = Result.Ok(0s128)
+    Stdlib.Json.parse<Int128>("-0.0") = Result.Ok(0s128)
+    Stdlib.Json.parse<Int128>("-1.0") = Result.Ok(-1s128)
+    Stdlib.Json.parse<Int128>("1.2E2") = Result.Ok(120s128)
+    Stdlib.Json.parse<Int128>("1.2E+2") = Result.Ok(120s128)
+    Stdlib.Json.parse<Int128>("1200E-1") = Result.Ok(120s128)
 
   module Int128Limits =
-    Stdlib.Json.serialize<Int128>(-170141183460469231731687303715884105728Q) = "-170141183460469231731687303715884105728"
-    Stdlib.Json.serialize<Int128>(170141183460469231731687303715884105727Q) = "170141183460469231731687303715884105727"
+    Stdlib.Json.serialize<Int128>(-170141183460469231731687303715884105728s128) = "-170141183460469231731687303715884105728"
+    Stdlib.Json.serialize<Int128>(170141183460469231731687303715884105727s128) = "170141183460469231731687303715884105727"
 
     Stdlib.Json.parse<Int128>("-170141183460469231731687303715884105728") = Result.Ok(
-      -170141183460469231731687303715884105728Q)
+      -170141183460469231731687303715884105728s128)
 
     Stdlib.Json.parse<Int128>("170141183460469231731687303715884105727") = Result.Ok(
-      170141183460469231731687303715884105727Q)
+      170141183460469231731687303715884105727s128)
 
 
     // First number that doesn't fit in an Int128
@@ -570,7 +570,7 @@ module Int128 =
 
     // Float form, read exactly rather than through a double
     Stdlib.Json.parse<Int128>("1.7E38") = Result.Ok(
-      170000000000000000000000000000000000000Q)
+      170000000000000000000000000000000000000s128)
 
     // This is a float that is slightly above the Int128 max
     (Stdlib.Json.parse<Int128>("1.8E38")) |> err = Result.Error(
@@ -578,7 +578,7 @@ module Int128 =
 
     // A large negative number that is within Int128 range
     Stdlib.Json.parse<Int128>("-1.7E38") = Result.Ok(
-      -170000000000000000000000000000000000000Q)
+      -170000000000000000000000000000000000000s128)
 
     // A negative number that is too small for Int128
     (Stdlib.Json.parse<Int128>("-1.8E38")) |> err = Result.Error(
@@ -622,20 +622,20 @@ module Int128 =
 
 module UInt128 =
   module Basic =
-    Stdlib.Json.serialize<UInt128>(0Z) = "0"
-    Stdlib.Json.serialize<UInt128>(12345Z) = "12345"
-    Stdlib.Json.parse<UInt128>("0") = Result.Ok(0Z)
-    Stdlib.Json.parse<UInt128>("0.0") = Result.Ok(0Z)
-    Stdlib.Json.parse<UInt128>("-0.0") = Result.Ok(0Z)
-    Stdlib.Json.parse<UInt128>("1.2E2") = Result.Ok(120Z)
-    Stdlib.Json.parse<UInt128>("1.2E+2") = Result.Ok(120Z)
-    Stdlib.Json.parse<UInt128>("1200E-1") = Result.Ok(120Z)
+    Stdlib.Json.serialize<UInt128>(0u128) = "0"
+    Stdlib.Json.serialize<UInt128>(12345u128) = "12345"
+    Stdlib.Json.parse<UInt128>("0") = Result.Ok(0u128)
+    Stdlib.Json.parse<UInt128>("0.0") = Result.Ok(0u128)
+    Stdlib.Json.parse<UInt128>("-0.0") = Result.Ok(0u128)
+    Stdlib.Json.parse<UInt128>("1.2E2") = Result.Ok(120u128)
+    Stdlib.Json.parse<UInt128>("1.2E+2") = Result.Ok(120u128)
+    Stdlib.Json.parse<UInt128>("1200E-1") = Result.Ok(120u128)
 
   module UInt128Limits =
-    Stdlib.Json.serialize<UInt128>(0Z) = "0"
+    Stdlib.Json.serialize<UInt128>(0u128) = "0"
 
     Stdlib.Json.parse<UInt128>("340282366920938463463374607431768211455") = Result.Ok(
-      340282366920938463463374607431768211455Z)
+      340282366920938463463374607431768211455u128)
 
     // First number that doesn't fit in a UInt128
     (Stdlib.Json.parse<UInt128>("340282366920938463463374607431768211456")) |> err = Result.Error(
@@ -643,7 +643,7 @@ module UInt128 =
 
     // This is a large number that is a valid UInt128
     Stdlib.Json.parse<UInt128>("3.4E38") = Result.Ok(
-      340000000000000000000000000000000000000Z)
+      340000000000000000000000000000000000000u128)
 
     // This is a number that is slightly above the UInt128 max
     (Stdlib.Json.parse<UInt128>("3.5E38")) |> err = Result.Error(
@@ -854,11 +854,11 @@ module String =
     "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed non risus. Suspendisse lectus tortor, dignissim sit amet, adipiscing nec, ultricies sed, dolor.")
 
 
-  Stdlib.Json.serialize<String> (Stdlib.String.repeat("a", 100L)) = "\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\""
+  Stdlib.Json.serialize<String> (Stdlib.String.repeat("a", 100s64)) = "\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\""
 
   Stdlib.Json.parse<String>(
     "\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"") = Result
-    .Ok(Stdlib.String.repeat("a", 100L))
+    .Ok(Stdlib.String.repeat("a", 100s64))
 
 
 module DateTime =
@@ -945,17 +945,17 @@ module List =
   Stdlib.Json.serialize<List<Int64>>([]) = "[]"
   Stdlib.Json.parse<List<Int64>>("[]") = Result.Ok([])
 
-  Stdlib.Json.serialize<List<Int64>>([ 1L, 2L, 3L ]) = "[1,2,3]"
+  Stdlib.Json.serialize<List<Int64>>([ 1s64, 2s64, 3s64 ]) = "[1,2,3]"
 
-  Stdlib.Json.parse<List<Int64>>("[1,2,3]") = Result.Ok([ 1L, 2L, 3L ])
+  Stdlib.Json.parse<List<Int64>>("[1,2,3]") = Result.Ok([ 1s64, 2s64, 3s64 ])
 
   (Stdlib.Json.parse<List<Int64>>("[1,2,3,]")) |> err = Result.Error("Not JSON at line 1, column 8")
 
   Stdlib.Json.serialize<List<List<List<Int64>>>>(
-    [ [ [ 1L, 2L, 3L ], [ 4L, 5L, 6L ] ], [ [ 7L, 8L ], [ 9L, 0L ] ] ]) = "[[[1,2,3],[4,5,6]],[[7,8],[9,0]]]"
+    [ [ [ 1s64, 2s64, 3s64 ], [ 4s64, 5s64, 6s64 ] ], [ [ 7s64, 8s64 ], [ 9s64, 0s64 ] ] ]) = "[[[1,2,3],[4,5,6]],[[7,8],[9,0]]]"
 
   Stdlib.Json.parse<List<List<List<Int64>>>>("[[[1,2,3],[4,5,6]],[[7,8],[9,0]]]") = Result.Ok(
-    [ [ [ 1L, 2L, 3L ], [ 4L, 5L, 6L ] ], [ [ 7L, 8L ], [ 9L, 0L ] ] ])
+    [ [ [ 1s64, 2s64, 3s64 ], [ 4s64, 5s64, 6s64 ] ], [ [ 7s64, 8s64 ], [ 9s64, 0s64 ] ] ])
 
   Stdlib.Json.parse<List<Dict<String, String>>>(
     """[{"name": "Alice", "role": "admin"}, {"name": "Bob", "role": "user"}, {"name": "Charlie", "role": "user"}]""") = Result.Ok(
@@ -970,14 +970,14 @@ module List =
 
   Stdlib.Json.parse<List<Person>>(
     """[{"Name": "Alice", "Age": 42}, {"Name": "Bob", "Age": 27}, {"Name": "Charlie", "Age": 99}]""") = Result.Ok(
-    [ Person { Name = "Alice", Age = 42L }
-      Person { Name = "Bob", Age = 27L }
-      Person { Name = "Charlie", Age = 99L } ])
+    [ Person { Name = "Alice", Age = 42s64 }
+      Person { Name = "Bob", Age = 27s64 }
+      Person { Name = "Charlie", Age = 99s64 } ])
 
   Stdlib.Json.serialize<List<Person>>(
-    [ Person { Name = "Alice", Age = 42L }
-      Person { Name = "Bob", Age = 27L }
-      Person { Name = "Charlie", Age = 99L } ]) = """[{"Name":"Alice","Age":42},{"Name":"Bob","Age":27},{"Name":"Charlie","Age":99}]"""
+    [ Person { Name = "Alice", Age = 42s64 }
+      Person { Name = "Bob", Age = 27s64 }
+      Person { Name = "Charlie", Age = 99s64 } ]) = """[{"Name":"Alice","Age":42},{"Name":"Bob","Age":27},{"Name":"Charlie","Age":99}]"""
 
   Stdlib.Json.parse<List<Dict<String, MyString>>>(
     """[{"name": "Alice", "role": "admin"}, {"name": "Bob", "role": "user"}, {"name": "Charlie", "role": "user"}]""") = Result.Ok(
@@ -987,7 +987,7 @@ module List =
 
   module Errors =
     #compileerror="Expected TList TInt64, got TTuple [TInt64; TInt64; TString]"
-    Stdlib.Json.serialize<List<Int64>>((1L, 2L, "three")) = error="Darklang.Stdlib.Json.serialize's 1st parameter `value` expects List<Int64>, but got (Int64 * Int64 * String) ((1, 2, \"three\"))"
+    Stdlib.Json.serialize<List<Int64>>((1s64, 2s64, "three")) = error="Darklang.Stdlib.Json.serialize's 1st parameter `value` expects List<Int64>, but got (Int64 * Int64 * String) ((1, 2, \"three\"))"
     (Stdlib.Json.parse<List<Int64>>("[1, 2, \"three\"]")) |> err =
       Result.Error("Can't parse JSON `\"three\"` as type `Int64` at path: `root[2]`")
 
@@ -1004,10 +1004,10 @@ module List =
 
 
 module Tuples =
-  Stdlib.Json.serialize<Int64 * String * Int64>((1L, "two", 3L)) = "[1,\"two\",3]"
+  Stdlib.Json.serialize<Int64 * String * Int64>((1s64, "two", 3s64)) = "[1,\"two\",3]"
 
   Stdlib.Json.parse<Int64 * String * Int64>("[1,\"two\",3]") = Result.Ok(
-    (1L, "two", 3L)
+    (1s64, "two", 3s64)
   )
 
   (Stdlib.Json.parse<Int64 * String * Int64>("[1,3]")) |> err = Result.Error(
@@ -1015,60 +1015,60 @@ module Tuples =
 
 
   Stdlib.Json.serialize<List<Int64> * List<Person>>((
-    [ 1L, 2L, 3L ],
-    [ Person { Name = "Alice", Age = 42L } ]
+    [ 1s64, 2s64, 3s64 ],
+    [ Person { Name = "Alice", Age = 42s64 } ]
   )) = "[[1,2,3],[{\"Name\":\"Alice\",\"Age\":42}]]"
 
   Stdlib.Json.parse<List<Int64> * List<Person>>(
     "[[1,2,3],[{\"Name\":\"Alice\",\"Age\":42}]]") = Result.Ok(
-    ([ 1L, 2L, 3L ], [ Person { Name = "Alice", Age = 42L } ])
+    ([ 1s64, 2s64, 3s64 ], [ Person { Name = "Alice", Age = 42s64 } ])
   )
 
 
   Stdlib.Json.serialize<(Int64 * String) * (Person * Dict<String, String>)>((
-    (1L, "two"),
-    (Person { Name = "Alice", Age = 42L }, Stdlib.Dict.singleton("a", "b"))
+    (1s64, "two"),
+    (Person { Name = "Alice", Age = 42s64 }, Stdlib.Dict.singleton("a", "b"))
   )) = "[[1,\"two\"],[{\"Name\":\"Alice\",\"Age\":42},{\"a\":\"b\"}]]"
 
   Stdlib.Json.parse<(Int64 * String) * (Person * Dict<String, String>)>(
     "[[1,\"two\"],[{\"Name\":\"Alice\",\"Age\":42},{\"a\":\"b\"}]]") = Result.Ok(
-    ((1L, "two"),
-     (Person { Name = "Alice", Age = 42L }, Stdlib.Dict.singleton("a", "b")))
+    ((1s64, "two"),
+     (Person { Name = "Alice", Age = 42s64 }, Stdlib.Dict.singleton("a", "b")))
   )
 
 
   Stdlib.Json.serialize<(List<Int64 * String> * List<UInt8>) *
   (Person * Dict<String, String>)>((
-    ([ (1L, "two"), (3L, "four") ], []),
-    (Person { Name = "Alice", Age = 42L }, Stdlib.Dict.singleton("a", "b"))
+    ([ (1s64, "two"), (3s64, "four") ], []),
+    (Person { Name = "Alice", Age = 42s64 }, Stdlib.Dict.singleton("a", "b"))
   )) = "[[[[1,\"two\"],[3,\"four\"]],[]],[{\"Name\":\"Alice\",\"Age\":42},{\"a\":\"b\"}]]"
 
   Stdlib.Json.parse<(List<Int64 * String> * List<UInt8>) * (Person * Dict<String, String>)>(
     "[[[[1,\"two\"],[3,\"four\"]],[]],[{\"Name\":\"Alice\",\"Age\":42},{\"a\":\"b\"}]]") = Result
     .Ok(
-      (([ (1L, "two"), (3L, "four") ], []),
-       (Person { Name = "Alice", Age = 42L }, Stdlib.Dict.singleton("a", "b")))
+      (([ (1s64, "two"), (3s64, "four") ], []),
+       (Person { Name = "Alice", Age = 42s64 }, Stdlib.Dict.singleton("a", "b")))
     )
 
 
   Stdlib.Json.serialize<Person * Option<Int64>>((
-    Person { Name = "Alice", Age = 42L },
-    Option.Some(1L)
+    Person { Name = "Alice", Age = 42s64 },
+    Option.Some(1s64)
   )) = "[{\"Name\":\"Alice\",\"Age\":42},1]"
 
   Stdlib.Json.parse<Person * Option<Int64>>(
     "[{\"Name\":\"Alice\",\"Age\":42},{\"Some\":[1]}]") = Result.Ok(
-    (Person { Name = "Alice", Age = 42L }, Option.Some(1L))
+    (Person { Name = "Alice", Age = 42s64 }, Option.Some(1s64))
   )
 
 
   Stdlib.Json.serialize<Option<Int64> * Result<Int64, String>>((
-    Option.Some(1L),
-    Result.Ok(2L)
+    Option.Some(1s64),
+    Result.Ok(2s64)
   )) = "[1,{\"Ok\":[2]}]"
 
   Stdlib.Json.parse<Option<Int64> * Result<Int64, String>>(
-    "[{\"Some\":[1]},{\"Ok\":[2]}]") = Result.Ok((Option.Some(1L), Result.Ok(2L)))
+    "[{\"Some\":[1]},{\"Ok\":[2]}]") = Result.Ok((Option.Some(1s64), Result.Ok(2s64)))
 
 
   Stdlib.Json.serialize<Char * Bool>(('a', true)) = "[\"a\",true]"
@@ -1119,11 +1119,11 @@ module Option =
   // TODO: more...
   Stdlib.Json.serialize<Option<Int64>>(Option.None) = "null"
   Stdlib.Json.parse<Option<Int64>>("{\"None\":[]}") = Result.Ok(Option.None)
-  Stdlib.Json.serialize<Option<Int64>> (Option.Some(1L)) = "1"
-  Stdlib.Json.parse<Option<Int64>>("{\"Some\":[1]}") = Result.Ok(Option.Some(1L))
+  Stdlib.Json.serialize<Option<Int64>> (Option.Some(1s64)) = "1"
+  Stdlib.Json.parse<Option<Int64>>("{\"Some\":[1]}") = Result.Ok(Option.Some(1s64))
 
   Stdlib.Json.parse<Option<Int64>>("null") = Result.Ok(Option.None)
-  Stdlib.Json.parse<Option<Int64>>("1") = Result.Ok(Option.Some(1L))
+  Stdlib.Json.parse<Option<Int64>>("1") = Result.Ok(Option.Some(1s64))
 
   module Errors =
     (Stdlib.Json.parse<Option<List<String>>>("[1,2,3]")) |> err = Result.Error(
@@ -1135,9 +1135,9 @@ module Option =
 
 
 module Result =
-  Stdlib.Json.serialize<Result<Int64, String>> (Result.Ok(1L)) = "{\"Ok\":[1]}"
+  Stdlib.Json.serialize<Result<Int64, String>> (Result.Ok(1s64)) = "{\"Ok\":[1]}"
 
-  Stdlib.Json.parse<Result<Int64, String>>("{\"Ok\":[1]}") = Result.Ok(Result.Ok(1L))
+  Stdlib.Json.parse<Result<Int64, String>>("{\"Ok\":[1]}") = Result.Ok(Result.Ok(1s64))
 
   Stdlib.Json.serialize<Result<Int64, String>> (Result.Error("err message")) = "{\"Error\":[\"err message\"]}"
 
@@ -1146,15 +1146,15 @@ module Result =
 
   Stdlib.Json.serialize<Result<List<Dict<String, String> * Option<Int64>>, String>> (
     Result.Ok(
-      [ (Stdlib.Dict.singleton("a", "b"), Option.Some(1L))
+      [ (Stdlib.Dict.singleton("a", "b"), Option.Some(1s64))
         (Stdlib.Dict.singleton("c", "d"), Option.None) ])
   ) = "{\"Ok\":[[[{\"a\":\"b\"},1],[{\"c\":\"d\"},null]]]}"
 
   Stdlib.Json.parse<Result<List<Dict<String, String> * Option<Int64>>, String>>("{\"Ok\":[[[{\"a\":\"b\"},{\"Some\":[1]}],[{\"c\":\"d\"},{\"None\":[]}]]]}") =
-    Result.Ok(Result.Ok([ (Stdlib.Dict.singleton("a", "b"), Option.Some(1L)), (Stdlib.Dict.singleton("c", "d"), Option.None) ]))
+    Result.Ok(Result.Ok([ (Stdlib.Dict.singleton("a", "b"), Option.Some(1s64)), (Stdlib.Dict.singleton("c", "d"), Option.None) ]))
 
   Stdlib.Json.serialize<Result<Result<Int64, String>, String>> (
-    Result.Ok(Result.Ok(1L))
+    Result.Ok(Result.Ok(1s64))
   ) = "{\"Ok\":[{\"Ok\":[1]}]}"
 
   Stdlib.Json.serialize<Result<Result<Int64, String>, String>> (
@@ -1162,18 +1162,18 @@ module Result =
   ) = "{\"Ok\":[{\"Error\":[\"err message\"]}]}"
 
   Stdlib.Json.parse<Result<Result<Int64, String>, String>>("{\"Ok\":[{\"Ok\":[1]}]}") =
-    Result.Ok(Result.Ok(Result.Ok(1L)))
+    Result.Ok(Result.Ok(Result.Ok(1s64)))
 
   Stdlib.Json.parse<Result<Result<Int64, String>, String>>("{\"Ok\":[{\"Error\":[\"err message\"]}]}") =
     Result.Ok(Result.Ok(Result.Error("err message")))
 
   Stdlib.Json.serialize<Result<Result<Option<Result<Int64, String>>, String>, String>> (
-    Result.Ok(Result.Ok(Option.Some(Result.Ok(1L))))
+    Result.Ok(Result.Ok(Option.Some(Result.Ok(1s64))))
   ) = "{\"Ok\":[{\"Ok\":[{\"Ok\":[1]}]}]}"
 
   Stdlib.Json.parse<Result<Result<Option<Result<Int64, String>>, String>, String>>(
     "{\"Ok\":[{\"Ok\":[{\"Some\":[{\"Ok\":[1]}]}]}]}") = Result.Ok(
-    Result.Ok(Result.Ok(Option.Some(Result.Ok(1L))))
+    Result.Ok(Result.Ok(Option.Some(Result.Ok(1s64))))
   )
 
 module Dict =
@@ -1184,7 +1184,7 @@ module Dict =
   Stdlib.Json.parse<Dict<String, String>>("""{"a":"b","c":"d"}""") = Result.Ok(Dict { "a": "b", "c": "d" })
 
   // @compiler error-message runtime: "Cannot serialize dictionary into JSON: keys must be String, but this dictionary has Int64 keys" reason=diagnostic-difference
-  Stdlib.Json.serialize<Dict<Int64, String>> (Dict { 1L: "a" }) = error="Cannot serialize { 1: \"a\" } into JSON"
+  Stdlib.Json.serialize<Dict<Int64, String>> (Dict { 1s64: "a" }) = error="Cannot serialize { 1: \"a\" } into JSON"
 
   // @compiler blocked: compiler-gap
   Stdlib.Json.serialize<Dict<Int64, String>> (Dict { }) = "{}"
@@ -1208,10 +1208,10 @@ module UserDefinedEnums =
 
   Stdlib.Json.parse<PrettyLikely>("{\"Yeah\":[]}") = Result.Ok(PrettyLikely.Yeah)
 
-  Stdlib.Json.serialize<PrettyLikely> (PrettyLikely.Enh("printer broke", 7L)) = "{\"Enh\":[\"printer broke\",7]}"
+  Stdlib.Json.serialize<PrettyLikely> (PrettyLikely.Enh("printer broke", 7s64)) = "{\"Enh\":[\"printer broke\",7]}"
 
   Stdlib.Json.parse<PrettyLikely>("{\"Enh\":[\"printer broke\",7]}") = Result.Ok(
-    PrettyLikely.Enh("printer broke", 7L)
+    PrettyLikely.Enh("printer broke", 7s64)
   )
 
   Stdlib.Json.serialize<PrettyLikely2> (PrettyLikely2.PrettyLikely(PrettyLikely.Yeah)) = "{\"PrettyLikely\":[{\"Yeah\":[]}]}"
@@ -1221,12 +1221,12 @@ module UserDefinedEnums =
   )
 
   Stdlib.Json.serialize<PrettyLikely2> (
-    PrettyLikely2.PrettyLikely(PrettyLikely.Enh("printer broke", 7L))
+    PrettyLikely2.PrettyLikely(PrettyLikely.Enh("printer broke", 7s64))
   ) = "{\"PrettyLikely\":[{\"Enh\":[\"printer broke\",7]}]}"
 
   Stdlib.Json.parse<PrettyLikely2>(
     "{\"PrettyLikely\":[{\"Enh\":[\"printer broke\",7]}]}") = Result.Ok(
-    PrettyLikely2.PrettyLikely(PrettyLikely.Enh("printer broke", 7L))
+    PrettyLikely2.PrettyLikely(PrettyLikely.Enh("printer broke", 7s64))
   )
 
   module Errors =
@@ -1269,22 +1269,22 @@ module UserDefinedEnums =
 
 module UserDefinedRecords =
 
-  Stdlib.Json.serialize<Person> (Person { Name = "Bob", Age = 42L }) = """{"Name":"Bob","Age":42}"""
+  Stdlib.Json.serialize<Person> (Person { Name = "Bob", Age = 42s64 }) = """{"Name":"Bob","Age":42}"""
 
   Stdlib.Json.parse<Person>("""{ "Name": "Bob", "Age": 42 }""") = Result.Ok(
-    Person { Name = "Bob", Age = 42L }
+    Person { Name = "Bob", Age = 42s64 }
   )
 
   // can parse even if the JSON has _extra_ fields
   Stdlib.Json.parse<Person>("""{ "Name": "Bob", "Age": 42, "Height": "6z ft" }""") = Result
-    .Ok(Person { Name = "Bob", Age = 42L })
+    .Ok(Person { Name = "Bob", Age = 42s64 })
 
   // @compiler blocked: compiler-gap
   (let personMaybe = Stdlib.Json.parse<Person>("""{ "Name": "Bob", "Age": 42 }""")
 
    match personMaybe with
    | Ok person -> person.Age
-   | Error _ -> 0z) = 42L
+   | Error _ -> 0z) = 42s64
 
 
   type People =
@@ -1295,8 +1295,8 @@ module UserDefinedRecords =
     People
       { GroupName = "Two Georges"
         People =
-          [ Person { Name = "George A", Age = 27L }
-            Person { Name = "George B", Age = 42L } ] }
+          [ Person { Name = "George A", Age = 27s64 }
+            Person { Name = "George B", Age = 42s64 } ] }
   ) = """{"GroupName":"Two Georges","People":[{"Name":"George A","Age":27},{"Name":"George B","Age":42}]}"""
 
   Stdlib.Json.parse<People>(
@@ -1305,8 +1305,8 @@ module UserDefinedRecords =
       People
         { GroupName = "Two Georges"
           People =
-            [ Person { Name = "George A", Age = 27L }
-              Person { Name = "George B", Age = 42L } ] }
+            [ Person { Name = "George A", Age = 27s64 }
+              Person { Name = "George B", Age = 42s64 } ] }
     )
 
 
@@ -1314,59 +1314,59 @@ module UserDefinedRecords =
 
   Stdlib.Json.serialize<Combo<Person, Combo<People, Int64>>> (
     Combo
-      { e1 = Person { Name = "Bob", Age = 42L }
+      { e1 = Person { Name = "Bob", Age = 42s64 }
         e2 =
           Combo
             { e1 =
                 People
                   { GroupName = "Two Georges"
                     People =
-                      [ Person { Name = "George A", Age = 27L }
-                        Person { Name = "George B", Age = 42L } ] }
-              e2 = 5L } }
+                      [ Person { Name = "George A", Age = 27s64 }
+                        Person { Name = "George B", Age = 42s64 } ] }
+              e2 = 5s64 } }
   ) = """{"e1":{"Name":"Bob","Age":42},"e2":{"e1":{"GroupName":"Two Georges","People":[{"Name":"George A","Age":27},{"Name":"George B","Age":42}]},"e2":5}}"""
 
   Stdlib.Json.parse<Combo<Person, Combo<People, Int64>>>(
     """{"e1":{"Name":"Bob","Age":42},"e2":{"e1":{"GroupName":"Two Georges","People":[{"Name":"George A","Age":27},{"Name":"George B","Age":42}]},"e2":5}}""") = Result
     .Ok(
       Combo
-        { e1 = Person { Name = "Bob", Age = 42L }
+        { e1 = Person { Name = "Bob", Age = 42s64 }
           e2 =
             Combo
               { e1 =
                   People
                     { GroupName = "Two Georges"
                       People =
-                        [ Person { Name = "George A", Age = 27L }
-                          Person { Name = "George B", Age = 42L } ] }
-                e2 = 5L } }
+                        [ Person { Name = "George A", Age = 27s64 }
+                          Person { Name = "George B", Age = 42s64 } ] }
+                e2 = 5s64 } }
     )
 
   // @compiler blocked: compiler-gap
   (Combo
-    { e1 = Person { Name = "Bob", Age = 42L }
+    { e1 = Person { Name = "Bob", Age = 42s64 }
       e2 =
         Combo
           { e1 =
               People
                 { GroupName = "Two Georges"
                   People =
-                    [ Person { Name = "George A", Age = 27L }
-                      Person { Name = "George B", Age = 42L } ] }
-            e2 = 5L } })
+                    [ Person { Name = "George A", Age = 27s64 }
+                      Person { Name = "George B", Age = 42s64 } ] }
+            e2 = 5s64 } })
   |> Stdlib.Json.serialize<Combo<Person, Combo<People, Int64>>>
   |> Stdlib.Json.parse<Combo<Person, Combo<People, Int64>>>
   |> Builtin.unwrap = (Combo
-    { e1 = Person { Name = "Bob", Age = 42L }
+    { e1 = Person { Name = "Bob", Age = 42s64 }
       e2 =
         Combo
           { e1 =
               People
                 { GroupName = "Two Georges"
                   People =
-                    [ Person { Name = "George A", Age = 27L }
-                      Person { Name = "George B", Age = 42L } ] }
-            e2 = 5L } })
+                    [ Person { Name = "George A", Age = 27s64 }
+                      Person { Name = "George B", Age = 42s64 } ] }
+            e2 = 5s64 } })
 
   module Errors =
     // Person shares its content hash with UserDefinedAliases.Person2 (identical structure),
@@ -1388,27 +1388,27 @@ module UserDefinedAliases =
 
   type MyInt = Int64
 
-  Stdlib.Json.serialize<MyInt>(42L) = "42"
-  Stdlib.Json.parse<MyInt>("42") = Result.Ok(42L)
+  Stdlib.Json.serialize<MyInt>(42s64) = "42"
+  Stdlib.Json.parse<MyInt>("42") = Result.Ok(42s64)
 
   type MyPerson = Person
 
-  Stdlib.Json.serialize<MyPerson> (Person { Name = "Bob", Age = 42L }) = """{"Name":"Bob","Age":42}"""
+  Stdlib.Json.serialize<MyPerson> (Person { Name = "Bob", Age = 42s64 }) = """{"Name":"Bob","Age":42}"""
 
   Stdlib.Json.parse<MyPerson>("""{ "Name": "Bob", "Age": 42 }""") = Result.Ok(
-    Person { Name = "Bob", Age = 42L }
+    Person { Name = "Bob", Age = 42s64 }
   )
 
   type MyPrettyLikely = UserDefinedEnums.PrettyLikely
 
   // @compiler blocked: compiler-gap
   Stdlib.Json.serialize<MyPrettyLikely> (
-    UserDefinedEnums.PrettyLikely.Enh("printer broke", 7L)
+    UserDefinedEnums.PrettyLikely.Enh("printer broke", 7s64)
   ) = "{\"Enh\":[\"printer broke\",7]}"
 
   // @compiler blocked: compiler-gap
   Stdlib.Json.parse<MyPrettyLikely>("{\"Enh\":[\"printer broke\",7]}") = Result.Ok(
-    UserDefinedEnums.PrettyLikely.Enh("printer broke", 7L)
+    UserDefinedEnums.PrettyLikely.Enh("printer broke", 7s64)
   )
 
 
@@ -1418,35 +1418,35 @@ module UserDefinedAliases =
   // With content-addressed hashing, Person1 and Person2 are structurally
   // identical and share the same Hash, so they're the same type.
   // @compiler blocked: compiler-gap
-  Stdlib.Json.serialize<Person2> (Person1 { Name = "Bob", Age = 42L }) = """{"Name":"Bob","Age":42}"""
+  Stdlib.Json.serialize<Person2> (Person1 { Name = "Bob", Age = 42s64 }) = """{"Name":"Bob","Age":42}"""
 
   type StringResult<'a> = Result<'a, String>
 
   // @compiler blocked: compiler-gap
-  Stdlib.Json.serialize<StringResult<Int64>> (Result.Ok(1L)) = "{\"Ok\":[1]}"
+  Stdlib.Json.serialize<StringResult<Int64>> (Result.Ok(1s64)) = "{\"Ok\":[1]}"
 
   // @compiler blocked: compiler-gap
   Stdlib.Json.serialize<StringResult<Int64>> (Result.Error("err")) = "{\"Error\":[\"err\"]}"
 
   // This test currently slips by the typechecker, and so we get an internal exception
   // @compiler blocked: compiler-gap
-  Stdlib.Json.serialize<StringResult<Int64>> (Result.Error(1L)) = error="Darklang.Stdlib.Json.serialize's 1st parameter `value` expects Darklang.Stdlib.Result.Result<Int64, String>, but got Darklang.Stdlib.Result.Result<_, Int64> (Error(1))"
+  Stdlib.Json.serialize<StringResult<Int64>> (Result.Error(1s64)) = error="Darklang.Stdlib.Json.serialize's 1st parameter `value` expects Darklang.Stdlib.Result.Result<Int64, String>, but got Darklang.Stdlib.Result.Result<_, Int64> (Error(1))"
 module Package =
   Stdlib.Json.serialize<Option<Int64>>(Option.None) = "null"
 
   Stdlib.Json.parse<Option<Int64>>("{\"None\":[]}") = Result.Ok(Option.None)
 
-  Stdlib.Json.serialize<Result<Int64, String>> (Result.Ok(1L)) = "{\"Ok\":[1]}"
+  Stdlib.Json.serialize<Result<Int64, String>> (Result.Ok(1s64)) = "{\"Ok\":[1]}"
 
   Stdlib.Json.serialize<Result<Int64, String>> (Result.Error("err message")) = "{\"Error\":[\"err message\"]}"
 
-  Stdlib.Json.parse<Result<Int64, String>>("{\"Ok\":[1]}") = Result.Ok(Result.Ok(1L))
+  Stdlib.Json.parse<Result<Int64, String>>("{\"Ok\":[1]}") = Result.Ok(Result.Ok(1s64))
 
   Stdlib.Json.parse<Result<Int64, String>>("{\"Error\":[\"err message\"]}") = Result
     .Ok(Result.Error("err message"))
 
-  Stdlib.Json.serialize<Darklang.LanguageTools.ID>(42UL) = "42"
-  Stdlib.Json.parse<Darklang.LanguageTools.ID>("42") = Result.Ok(42UL)
+  Stdlib.Json.serialize<Darklang.LanguageTools.ID>(42u64) = "42"
+  Stdlib.Json.parse<Darklang.LanguageTools.ID>("42") = Result.Ok(42u64)
 
   Stdlib.Json.serialize<Darklang.LanguageTools.Sign>(
     Darklang.LanguageTools.Sign.Positive) = "{\"Positive\":[]}"

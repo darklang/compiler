@@ -11,7 +11,7 @@ let divideByN (digits: List<Int64>) (n: Int64) (carry: Int64) (reversed: List<In
     match digits with
     | [] -> Stdlib.List.reverse(reversed)
     | digit :: tail ->
-        let current = carry * 10L + digit in
+        let current = carry * 10s64 + digit in
         divideByN(tail, n, (current % n), (Stdlib.List.push(reversed, (current / n))))
 
 // Add the current factorial term right-to-left, matching Rust's reverse loop.
@@ -19,28 +19,28 @@ let addReversed (e: List<Int64>) (term: List<Int64>) (carry: Int64) (result: Lis
     match (e, term) with
     | (eDigit :: eTail, termDigit :: termTail) ->
         let total = eDigit + termDigit + carry in
-        addReversed(eTail, termTail, (total / 10L), (Stdlib.List.push(result, (total % 10L))))
+        addReversed(eTail, termTail, (total / 10s64), (Stdlib.List.push(result, (total % 10s64))))
     | _ -> result
 
 let addWithCarry (e: List<Int64>) (term: List<Int64>) : List<Int64> =
-    addReversed((Stdlib.List.reverse(e)), (Stdlib.List.reverse(term)), 0L, [])
+    addReversed((Stdlib.List.reverse(e)), (Stdlib.List.reverse(term)), 0s64, [])
 
 let addFactorialTerms (e: List<Int64>) (term: List<Int64>) (n: Int64) : List<Int64> =
-    if n > 50L then e
+    if n > 50s64 then e
     else
-        let newTerm = divideByN(term, n, 0L, []) in
+        let newTerm = divideByN(term, n, 0s64, []) in
         let newE = addWithCarry(e, newTerm) in
-        addFactorialTerms(newE, newTerm, (n + 1L))
+        addFactorialTerms(newE, newTerm, (n + 1s64))
 
 let initDigits (len: Int64) : List<Int64> =
-    Stdlib.List.push((repeat(0L, (len - 1L))), 1L)
+    Stdlib.List.push((repeat(0s64, (len - 1s64))), 1s64)
 
 let computeEDigits (numDigits: Int64) : List<Int64> =
     // Rust uses indices 0..=precision, hence numDigits + 11 elements.
-    let len = numDigits + 11L in
+    let len = numDigits + 11s64 in
     let e = initDigits(len) in
     let term = initDigits(len) in
-    addFactorialTerms(e, term, 1L)
+    addFactorialTerms(e, term, 1s64)
 
 let computeChecksum (digits: List<Int64>) (idx: Int64) (acc: Int64) (numDigits: Int64) : Int64 =
     if idx >= numDigits then acc
@@ -48,14 +48,14 @@ let computeChecksum (digits: List<Int64>) (idx: Int64) (acc: Int64) (numDigits: 
         match digits with
         | [] -> acc
         | digit :: tail ->
-            let newAcc = (acc + digit * (idx + 1L)) % 1000000007L in
-            computeChecksum(tail, (idx + 1L), newAcc, numDigits)
+            let newAcc = (acc + digit * (idx + 1s64)) % 1000000007s64 in
+            computeChecksum(tail, (idx + 1s64), newAcc, numDigits)
 
 let runIterations (remaining: Int64) (numDigits: Int64) : Int64 =
-    if remaining <= 0L then 0L
+    if remaining <= 0s64 then 0s64
     else
         let digits = computeEDigits(numDigits) in
-        let checksum = computeChecksum(digits, 0L, 0L, numDigits) in
-        if remaining == 1L then checksum else runIterations((remaining - 1L), numDigits)
+        let checksum = computeChecksum(digits, 0s64, 0s64, numDigits) in
+        if remaining == 1s64 then checksum else runIterations((remaining - 1s64), numDigits)
 
-runIterations(1L, 5L) = stdout="61\n" stderr="" disable_leak_check=true
+runIterations(1s64, 5s64) = stdout="61\n" stderr="" disable_leak_check=true

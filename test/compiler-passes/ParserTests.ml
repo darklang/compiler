@@ -57,7 +57,7 @@ let multipleArgs () =
 let subtraction () =
   Result.bind
     (parseSource
-       "let dropLast (value: String) : Int64 = (Stdlib.String.__byteLength(value)) - 1L") (fun parsed ->
+       "let dropLast (value: String) : Int64 = (Stdlib.String.__byteLength(value)) - 1s64") (fun parsed ->
       match parsed.WT.declarations with
       | [
        WT.DFunction
@@ -76,7 +76,7 @@ let subtraction () =
 
 let topExpression () =
   Result.bind
-    (parseSource "let identity (value: Int64) : Int64 = value\n\nidentity(1L)")
+    (parseSource "let identity (value: Int64) : Int64 = value\n\nidentity(1s64)")
     (fun parsed ->
       match (parsed.WT.declarations, parsed.WT.exprsToEval) with
       | [ WT.DFunction _ ], [ WT.EApply _ ] -> Ok ()
@@ -90,7 +90,7 @@ let topExpression () =
 let moduleScope () =
   Result.bind
     (WrittenParsing.parse Validation.Script
-       "module Darklang.Example.Nested\n\n1L") (fun source ->
+       "module Darklang.Example.Nested\n\n1s64") (fun source ->
       Result.bind (WrittenSource.items source) (function
         | [
             WrittenSource.Expression

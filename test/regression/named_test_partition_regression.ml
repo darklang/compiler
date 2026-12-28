@@ -29,14 +29,14 @@ let () =
   let source =
     package
       "module Example\n\
-       val seed = 3L\n\
+       val seed = 3s64\n\
        let helper (value: Int64) : Int64 = value\n\
        /// Preserved documentation.\n\
        test same = helper(seed)\n\
        module Nested =\n\
-      \  val nestedSeed = 4L\n\
+      \  val nestedSeed = 4s64\n\
       \  test same = nestedSeed => raises \"boom\"\n\
-       test last = 5L\n"
+       test last = 5s64\n"
   in
   let original = Validation.ValidatedSourceFile.toWrittenTypes source in
   let result = partition source in
@@ -138,9 +138,9 @@ let () =
   let independent =
     package
       "module Example\n\
-       val seed = 3L\n\
+       val seed = 3s64\n\
        test selected = seed\n\
-       val later = 4L\n\
+       val later = 4s64\n\
        test broken = missingFunction ()\n"
   in
   (match NPT.executable independent "Example.selected" with

@@ -5,105 +5,105 @@
 // =====================================================
 
 // Test 1: Simple constant
-42L = 42L
+42s64 = 42s64
 
 // Test 2: Arithmetic
-10L + 32L = 42L
+10s64 + 32s64 = 42s64
 
 // Test 3: Let binding
-let x = 10L in let y = 32L in x + y = 42L
+let x = 10s64 in let y = 32s64 in x + y = 42s64
 
 // Test 4: Negation
--42L = -42L
+-42s64 = -42s64
 
 // Test 5: If expression (true branch)
-if 5L > 3L then 42L else 0L = 42L
+if 5s64 > 3s64 then 42s64 else 0s64 = 42s64
 
 // Test 6: If expression (false branch)
-if 1L > 10L then 0L else 42L = 42L
+if 1s64 > 10s64 then 0s64 else 42s64 = 42s64
 
 // Test 7: Multiplication
-let a = 6L in let b = 7L in a * b = 42L
+let a = 6s64 in let b = 7s64 in a * b = 42s64
 
 // Test 8: Comparison returning int
-if 10L == 10L then 1L else 0L = 1L
+if 10s64 == 10s64 then 1s64 else 0s64 = 1s64
 
 // Test 9: Boolean and
-if true && false then 0L else 42L = 42L
+if true && false then 0s64 else 42s64 = 42s64
 
 // Test 10: Nested if
-if true then if false then 0L else 42L else 0L = 42L
+if true then if false then 0s64 else 42s64 else 0s64 = 42s64
 
 // =====================================================
 // Function Calls
 // =====================================================
 
 // Test 11: Simple function call - double
-let double (x: Int64) : Int64 = x + x; double(21L) = 42L
+let double (x: Int64) : Int64 = x + x; double(21s64) = 42s64
 
 // Test 11b: Unit-argument call sugar
-let unitIdentity (u: Unit) : Int64 = 42L unitIdentity () = 42L
+let unitIdentity (u: Unit) : Int64 = 42s64 unitIdentity () = 42s64
 
 // Test 12: Function with two parameters
-let add (a: Int64) (b: Int64) : Int64 = a + b; add(20L, 22L) = 42L
+let add (a: Int64) (b: Int64) : Int64 = a + b; add(20s64, 22s64) = 42s64
 
 // Test 13: Function with three parameters
-let sum3 (a: Int64) (b: Int64) (c: Int64) : Int64 = a + b + c; sum3(10L, 12L, 20L) = 42L
+let sum3 (a: Int64) (b: Int64) (c: Int64) : Int64 = a + b + c; sum3(10s64, 12s64, 20s64) = 42s64
 
 // Test 14: Function with let binding in body
-let compute (x: Int64) (y: Int64) : Int64 = let sum = x + y in sum * 2L compute(10L, 11L) = 42L
+let compute (x: Int64) (y: Int64) : Int64 = let sum = x + y in sum * 2s64 compute(10s64, 11s64) = 42s64
 
 // Test 15: Function with if expression
-let max (a: Int64) (b: Int64) : Int64 = if a > b then a else b; max(42L, 10L) = 42L
+let max (a: Int64) (b: Int64) : Int64 = if a > b then a else b; max(42s64, 10s64) = 42s64
 
 // Test 16: Multiple function calls in expression
-let inc (x: Int64) : Int64 = x + 1L; inc (inc(40L)) = 42L
+let inc (x: Int64) : Int64 = x + 1s64; inc (inc(40s64)) = 42s64
 
 // Test 17: Function with complex body
-let calculate (x: Int64) (y: Int64) (z: Int64) : Int64 = let sum = x + y in let product = sum * z in product - (1L) calculate(2L, 3L, 9L) = 44L
+let calculate (x: Int64) (y: Int64) (z: Int64) : Int64 = let sum = x + y in let product = sum * z in product - (1s64) calculate(2s64, 3s64, 9s64) = 44s64
 
 // Test 18: Function returning comparison result as int
-let isPositive (x: Int64) : Int64 = if x > 0L then 1L else 0L isPositive(42L) = 1L
+let isPositive (x: Int64) : Int64 = if x > 0s64 then 1s64 else 0s64 isPositive(42s64) = 1s64
 
 // Test 19: Calling function multiple times
-let triple (x: Int64) : Int64 = x * 3L triple(7L) + triple(7L) = 42L
+let triple (x: Int64) : Int64 = x * 3s64 triple(7s64) + triple(7s64) = 42s64
 
 // Test 20: Four parameter function
-let sum4 (a: Int64) (b: Int64) (c: Int64) (d: Int64) : Int64 = a + b + c + d; sum4(10L, 11L, 12L, 9L) = 42L
+let sum4 (a: Int64) (b: Int64) (c: Int64) (d: Int64) : Int64 = a + b + c + d; sum4(10s64, 11s64, 12s64, 9s64) = 42s64
 
 // =====================================================
 // Recursive Functions
 // =====================================================
 
 // Test 21: Factorial - classic recursion
-let factorial (n: Int64) : Int64 = if n <= 1L then 1L else n * factorial (n - 1L); factorial(5L) = 120L
+let factorial (n: Int64) : Int64 = if n <= 1s64 then 1s64 else n * factorial (n - 1s64); factorial(5s64) = 120s64
 
 // Test 22: Fibonacci - double recursion
-let fib (n: Int64) : Int64 = if n <= 1L then n else fib (n - 1L) + fib (n - 2L); fib(10L) = 55L
+let fib (n: Int64) : Int64 = if n <= 1s64 then n else fib (n - 1s64) + fib (n - 2s64); fib(10s64) = 55s64
 
 // Test 23: GCD - two parameter recursion
-let gcd (a: Int64) (b: Int64) : Int64 = if b == 0L then a else gcd(b, (a - (a / b) * b)); gcd(48L, 18L) = 6L
+let gcd (a: Int64) (b: Int64) : Int64 = if b == 0s64 then a else gcd(b, (a - (a / b) * b)); gcd(48s64, 18s64) = 6s64
 
 // Test 24: Sum from 1 to N
-let sumTo (n: Int64) : Int64 = if n <= 0L then 0L else n + sumTo (n - 1L); sumTo(10L) = 55L
+let sumTo (n: Int64) : Int64 = if n <= 0s64 then 0s64 else n + sumTo (n - 1s64); sumTo(10s64) = 55s64
 
 // Test 25: Power function (x^n)
-let power (x: Int64) (n: Int64) : Int64 = if n == 0L then 1L else x * power(x, (n - 1L)); power(2L, 6L) = 64L
+let power (x: Int64) (n: Int64) : Int64 = if n == 0s64 then 1s64 else x * power(x, (n - 1s64)); power(2s64, 6s64) = 64s64
 
 // Test 26: Countdown (tests deep recursion with simple function)
-let countdown (n: Int64) : Int64 = if n <= 0L then 0L else countdown (n - 1L); countdown(100L) = 0L
+let countdown (n: Int64) : Int64 = if n <= 0s64 then 0s64 else countdown (n - 1s64); countdown(100s64) = 0s64
 
 // Test 27: Even check via recursion
-let isEven (n: Int64) : Int64 = if n == 0L then 1L else if n == 1L then 0L else isEven (n - 2L); isEven(42L) = 1L
+let isEven (n: Int64) : Int64 = if n == 0s64 then 1s64 else if n == 1s64 then 0s64 else isEven (n - 2s64); isEven(42s64) = 1s64
 
 // Test 28: Factorial of 6
-let fact (n: Int64) : Int64 = if n <= 1L then 1L else n * fact (n - 1L); fact(6L) = 720L
+let fact (n: Int64) : Int64 = if n <= 1s64 then 1s64 else n * fact (n - 1s64); fact(6s64) = 720s64
 
 // Test 29: Recursive with let binding
-let recWithLet (n: Int64) : Int64 = if n <= 0L then 0L else let prev = recWithLet (n - 1L) in n + prev; recWithLet(5L) = 15L
+let recWithLet (n: Int64) : Int64 = if n <= 0s64 then 0s64 else let prev = recWithLet (n - 1s64) in n + prev; recWithLet(5s64) = 15s64
 
 // Test 30: Ackermann-like (simplified)
-let ack (m: Int64) (n: Int64) : Int64 = if m == 0L then n + 1L else if n == 0L then ack((m - 1L), 1L) else ack((m - 1L), (ack(m, (n - 1L)))); ack(2L, 3L) = 9L
+let ack (m: Int64) (n: Int64) : Int64 = if m == 0s64 then n + 1s64 else if n == 0s64 then ack((m - 1s64), 1s64) else ack((m - 1s64), (ack(m, (n - 1s64)))); ack(2s64, 3s64) = 9s64
 
 // =====================================================
 // Multiple Function Calls in Single Expression
@@ -113,19 +113,19 @@ let ack (m: Int64) (n: Int64) : Int64 = if m == 0L then n + 1L else if n == 0L t
 // SaveRegs/RestoreRegs stack offset corruption.
 
 // Test 31: Three function calls - direct sum
-let f (x: Int64) : Int64 = x * 2L f(1L) + f(2L) + f(3L) = 12L
+let f (x: Int64) : Int64 = x * 2s64 f(1s64) + f(2s64) + f(3s64) = 12s64
 
 // Test 32: Four function calls
-let g (x: Int64) : Int64 = x + 1L g(1L) + g(2L) + g(3L) + g(4L) = 14L
+let g (x: Int64) : Int64 = x + 1s64 g(1s64) + g(2s64) + g(3s64) + g(4s64) = 14s64
 
 // Test 33: Tribonacci - triple recursive call
-let trib (n: Int64) : Int64 = if n <= 0L then 0L else if n == 1L then 1L else if n == 2L then 1L else trib (n - 1L) + trib (n - 2L) + trib (n - 3L); trib(7L) = 24L
+let trib (n: Int64) : Int64 = if n <= 0s64 then 0s64 else if n == 1s64 then 1s64 else if n == 2s64 then 1s64 else trib (n - 1s64) + trib (n - 2s64) + trib (n - 3s64); trib(7s64) = 24s64
 
 // Test 34: Three calls with different functions
-let add1 (x: Int64) : Int64 = x + 1L let add2 (x: Int64) : Int64 = x + 2L let add3 (x: Int64) : Int64 = x + 3L add1(10L) + add2(10L) + add3(10L) = 36L
+let add1 (x: Int64) : Int64 = x + 1s64 let add2 (x: Int64) : Int64 = x + 2s64 let add3 (x: Int64) : Int64 = x + 3s64 add1(10s64) + add2(10s64) + add3(10s64) = 36s64
 
 // Test 35: Three calls using let bindings
-let h (x: Int64) : Int64 = x * 2L let a = h(1L) in let b = h(2L) in let c = h(3L) in a + b + c = 12L
+let h (x: Int64) : Int64 = x * 2s64 let a = h(1s64) in let b = h(2s64) in let c = h(3s64) in a + b + c = 12s64
 
 // =====================================================
 // Mutual Recursion
@@ -134,42 +134,42 @@ let h (x: Int64) : Int64 = x * 2L let a = h(1L) in let b = h(2L) in let c = h(3L
 
 // Test 36-38: Classic isEven/isOdd mutual recursion
 let isEven (n: Int64): Int64 =
-    if n == 0L then 1L
-    else isOdd (n - 1L)
+    if n == 0s64 then 1s64
+    else isOdd (n - 1s64)
 
 let isOdd (n: Int64): Int64 =
-    if n == 0L then 0L
-    else isEven (n - 1L)
+    if n == 0s64 then 0s64
+    else isEven (n - 1s64)
 
-isEven(4L) = 1L  // isEven(4) should be true
-isOdd(5L) = 1L   // isOdd returns true (1) for odd numbers
-isEven(3L) = 0L  // isEven returns false (0) for odd numbers
+isEven(4s64) = 1s64  // isEven(4) should be true
+isOdd(5s64) = 1s64   // isOdd returns true (1) for odd numbers
+isEven(3s64) = 0s64  // isEven returns false (0) for odd numbers
 
 // Test 39-40: Three-way mutual recursion
 let funcA (n: Int64): Int64 =
-    if n <= 0L then 1L
-    else funcB (n - 1L)
+    if n <= 0s64 then 1s64
+    else funcB (n - 1s64)
 
 let funcB (n: Int64): Int64 =
-    if n <= 0L then 2L
-    else funcC (n - 1L)
+    if n <= 0s64 then 2s64
+    else funcC (n - 1s64)
 
 let funcC (n: Int64): Int64 =
-    if n <= 0L then 3L
-    else funcA (n - 1L)
+    if n <= 0s64 then 3s64
+    else funcA (n - 1s64)
 
-funcA(3L) = 1L  // Three-way mutual recursion
-funcB(2L) = 1L  // Start from funcB
+funcA(3s64) = 1s64  // Three-way mutual recursion
+funcB(2s64) = 1s64  // Start from funcB
 
 // Test 41: Forward reference - funcX calls funcY defined after it
 let funcX (n: Int64): Int64 =
-    if n <= 0L then 100L
-    else funcY (n - 1L) + 1L
+    if n <= 0s64 then 100s64
+    else funcY (n - 1s64) + 1s64
 
 let funcY (n: Int64): Int64 =
-    n * 2L
+    n * 2s64
 
-funcX(5L) = 9L
+funcX(5s64) = 9s64
 
 // =====================================================
 // Return Type Fixpoint Computation (mutation #162)
@@ -186,28 +186,28 @@ funcX(5L) = 9L
 // Each function's return type depends on the callee's return type being computed first.
 
 let chain4 (n: Int64): Int64 =
-    if n <= 0L then 1000L else n + chain4 (n - 1L)
+    if n <= 0s64 then 1000s64 else n + chain4 (n - 1s64)
 
 let chain3 (n: Int64): Int64 =
-    if n <= 0L then chain4(5L) else n + chain3 (n - 1L)
+    if n <= 0s64 then chain4(5s64) else n + chain3 (n - 1s64)
 
 let chain2 (n: Int64): Int64 =
-    if n <= 0L then chain3(5L) else n + chain2 (n - 1L)
+    if n <= 0s64 then chain3(5s64) else n + chain2 (n - 1s64)
 
 let chain1 (n: Int64): Int64 =
-    if n <= 0L then chain2(5L) else n + chain1 (n - 1L)
+    if n <= 0s64 then chain2(5s64) else n + chain1 (n - 1s64)
 
 // chain4(5) = 5+4+3+2+1+1000 = 1015
-chain4(5L) = 1015L
+chain4(5s64) = 1015s64
 // chain3(0) = chain4(5) = 1015
 // chain3(5) = 5+4+3+2+1+chain4(5) = 15+1015 = 1030
-chain3(5L) = 1030L
+chain3(5s64) = 1030s64
 // chain2(0) = chain3(5) = 1030
 // chain2(5) = 5+4+3+2+1+chain3(5) = 15+1030 = 1045
-chain2(5L) = 1045L
+chain2(5s64) = 1045s64
 // chain1(0) = chain2(5) = 1045
 // chain1(5) = 5+4+3+2+1+chain2(5) = 15+1045 = 1060
-chain1(5L) = 1060L
+chain1(5s64) = 1060s64
 
 // Captured boolean closures must retain the enclosing parameter.
-let capturedBool (seed: Int64) : Bool = let fence = fun value -> if seed == 0L then value else false in fence(true); capturedBool(0L) = true
+let capturedBool (seed: Int64) : Bool = let fence = fun value -> if seed == 0s64 then value else false in fence(true); capturedBool(0s64) = true

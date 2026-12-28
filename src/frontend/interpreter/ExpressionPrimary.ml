@@ -41,65 +41,65 @@ let parsePrimary grammar state index =
   | TInt value ->
       (WT.EInt (rng state index, (rng state index, value)), index + 1)
   | TInt64 value ->
-      let digits, suffix = int64Ranges state index in
+      let digits, suffix = integerRanges state index in
       (WT.EInt64 (rng state index, (digits, value), suffix), index + 1)
   | TInt32 value ->
-      let digits, suffix = splitTrailingRange state index 1 in
+      let digits, suffix = integerRanges state index in
       (WT.EInt32 (rng state index, (digits, value), suffix), index + 1)
   | TInt8 value ->
-      let digits, suffix = splitTrailingRange state index 1 in
+      let digits, suffix = integerRanges state index in
       (WT.EInt8 (rng state index, (digits, value), suffix), index + 1)
   | TUInt8 value ->
-      let digits, suffix = splitTrailingRange state index 2 in
+      let digits, suffix = integerRanges state index in
       (WT.EUInt8 (rng state index, (digits, value), suffix), index + 1)
   | TInt16 value ->
-      let digits, suffix = splitTrailingRange state index 1 in
+      let digits, suffix = integerRanges state index in
       (WT.EInt16 (rng state index, (digits, value), suffix), index + 1)
   | TUInt16 value ->
-      let digits, suffix = splitTrailingRange state index 2 in
+      let digits, suffix = integerRanges state index in
       (WT.EUInt16 (rng state index, (digits, value), suffix), index + 1)
   | TUInt32 value ->
-      let digits, suffix = splitTrailingRange state index 2 in
+      let digits, suffix = integerRanges state index in
       (WT.EUInt32 (rng state index, (digits, value), suffix), index + 1)
   | TUInt64 value ->
-      let digits, suffix = splitTrailingRange state index 2 in
+      let digits, suffix = integerRanges state index in
       (WT.EUInt64 (rng state index, (digits, value), suffix), index + 1)
   | TInt128 value ->
-      let digits, suffix = splitTrailingRange state index 1 in
+      let digits, suffix = integerRanges state index in
       (WT.EInt128 (rng state index, (digits, value), suffix), index + 1)
   | TUInt128 value ->
-      let digits, suffix = splitTrailingRange state index 1 in
+      let digits, suffix = integerRanges state index in
       (WT.EUInt128 (rng state index, (digits, value), suffix), index + 1)
   | TMinus -> (
       let range = span (rng state index) (rng state (index + 1)) in
       match tok state (index + 1) with
       | TInt value -> (WT.EInt (range, (range, Z.neg value)), index + 2)
       | TInt64 value ->
-          let digits, suffix = int64Ranges state (index + 1) in
+          let digits, suffix = integerRanges state (index + 1) in
           ( WT.EInt64
               (range, (span (rng state index) digits, Int64.neg value), suffix),
             index + 2 )
       | TInt32 value ->
-          let digits, suffix = splitTrailingRange state (index + 1) 1 in
+          let digits, suffix = integerRanges state (index + 1) in
           ( WT.EInt32
               (range, (span (rng state index) digits, Int32.neg value), suffix),
             index + 2 )
       | TInt8 value ->
-          let digits, suffix = splitTrailingRange state (index + 1) 1 in
+          let digits, suffix = integerRanges state (index + 1) in
           ( WT.EInt8
               ( range,
                 (span (rng state index) digits, FixedInteger.negateInt8 value),
                 suffix ),
             index + 2 )
       | TInt16 value ->
-          let digits, suffix = splitTrailingRange state (index + 1) 1 in
+          let digits, suffix = integerRanges state (index + 1) in
           ( WT.EInt16
               ( range,
                 (span (rng state index) digits, FixedInteger.negateInt16 value),
                 suffix ),
             index + 2 )
       | TInt128 value ->
-          let digits, suffix = splitTrailingRange state (index + 1) 1 in
+          let digits, suffix = integerRanges state (index + 1) in
           ( WT.EInt128
               ( range,
                 (span (rng state index) digits, FixedInteger.negateInt128 value),

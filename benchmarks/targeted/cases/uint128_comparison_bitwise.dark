@@ -1,7 +1,7 @@
 // uint128_comparison_bitwise.dark - Targeted compiler workload.
 let benchmark (remaining: Int64) (value: UInt128) (checksum: Int64) : Int64 =
-    if remaining <= 0L then checksum
+    if remaining <= 0s64 then checksum
     else
-        let next = Stdlib.UInt128.bitwiseXor((value), (340282366920938463463374607431768211455Z)) in
-        benchmark((remaining - 1L), (next), (checksum + (if Stdlib.UInt128.greaterThan((next), (value)) then 1L else 2L)))
-benchmark((__ITERATIONS__L), (0Z), (0L))
+        let next = Stdlib.UInt128.bitwiseXor((value), (340282366920938463463374607431768211455u128)) in
+        benchmark((remaining - 1s64), (next), (checksum + (if Stdlib.UInt128.greaterThan((next), (value)) then 1s64 else 2s64)))
+benchmark((__ITERATIONS__L), (0u128), (0s64))

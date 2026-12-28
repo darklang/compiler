@@ -29,7 +29,7 @@ let run (session: Stdlib.HttpClientSession.Session) (url: String) (path: String)
   match first, second, third, session.request("GET", url, [], Stdlib.Blob.empty) with
   | Ok first, Ok second, Ok third, Error _ ->
     if id(first) == "" || id(second) == "" || (id(first) == id(second)) != same then Error ("Connection reuse failed: " + id(first) + ", " + id(second))
-    else if id(third) == id(second) || Stdlib.Blob.__byteLength(third.body) != 70000L then Error("Clear or body framing failed")
+    else if id(third) == id(second) || Stdlib.Blob.__byteLength(third.body) != 70000s64 then Error("Clear or body framing failed")
     else Ok ()
   | _, _, _, _ -> Error("Session request or lifecycle failed")
 let dropped (session: Stdlib.HttpClientSession.Session) (url: String) : Stdlib.Result.Result<Unit, String> =

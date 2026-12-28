@@ -13,17 +13,17 @@ module Literals =
 
   // Int64
   // @compiler blocked: compiler-gap
-  Stachu.DarklangParser.parse("42L") = Stachu.Parser.ParseResult.Success(Stachu.DarklangParser.Expr.EInt64(42L), "")
+  Stachu.DarklangParser.parse("42L") = Stachu.Parser.ParseResult.Success(Stachu.DarklangParser.Expr.EInt64(42s64), "")
   // @compiler blocked: compiler-gap
-  Stachu.DarklangParser.parse("-123L") = Stachu.Parser.ParseResult.Success(Stachu.DarklangParser.Expr.EInt64 (-123L), "")
+  Stachu.DarklangParser.parse("-123L") = Stachu.Parser.ParseResult.Success(Stachu.DarklangParser.Expr.EInt64 (-123s64), "")
 
   // Int8
   // @compiler blocked: compiler-gap
-  Stachu.DarklangParser.parse("42y") = Stachu.Parser.ParseResult.Success(Stachu.DarklangParser.Expr.EInt8(42y), "")
+  Stachu.DarklangParser.parse("42y") = Stachu.Parser.ParseResult.Success(Stachu.DarklangParser.Expr.EInt8(42s8), "")
 
   // UInt8
   // @compiler blocked: compiler-gap
-  Stachu.DarklangParser.parse("255uy") = Stachu.Parser.ParseResult.Success(Stachu.DarklangParser.Expr.EUInt8(255uy), "")
+  Stachu.DarklangParser.parse("255uy") = Stachu.Parser.ParseResult.Success(Stachu.DarklangParser.Expr.EUInt8(255u8), "")
 
   // Float
   // @compiler blocked: compiler-gap
@@ -59,7 +59,7 @@ module Enums =
 
   // Enum with argument
   // @compiler blocked: compiler-gap
-  Stachu.DarklangParser.parse("Option.Some(42L)") = Stachu.Parser.ParseResult.Success(Stachu.DarklangParser.Expr.EEnum(Stachu.DarklangParser.QualifiedName { modules = [], name = "Option" }, "Some", [Stachu.DarklangParser.Expr.EInt64(42L)]), "")
+  Stachu.DarklangParser.parse("Option.Some(42L)") = Stachu.Parser.ParseResult.Success(Stachu.DarklangParser.Expr.EEnum(Stachu.DarklangParser.QualifiedName { modules = [], name = "Option" }, "Some", [Stachu.DarklangParser.Expr.EInt64(42s64)]), "")
 
 
 module Lists =
@@ -69,29 +69,29 @@ module Lists =
 
   // List with elements
   // @compiler blocked: compiler-gap
-  Stachu.DarklangParser.parse("[1L, 2L, 3L]") = Stachu.Parser.ParseResult.Success(Stachu.DarklangParser.Expr.EList([Stachu.DarklangParser.Expr.EInt64(1L), Stachu.DarklangParser.Expr.EInt64(2L), Stachu.DarklangParser.Expr.EInt64(3L)]), "")
+  Stachu.DarklangParser.parse("[1L, 2L, 3L]") = Stachu.Parser.ParseResult.Success(Stachu.DarklangParser.Expr.EList([Stachu.DarklangParser.Expr.EInt64(1s64), Stachu.DarklangParser.Expr.EInt64(2s64), Stachu.DarklangParser.Expr.EInt64(3s64)]), "")
 
 
 module Tuples =
   // Simple tuple
   // @compiler blocked: compiler-gap
-  Stachu.DarklangParser.parse("(1L, 2L)") = Stachu.Parser.ParseResult.Success(Stachu.DarklangParser.Expr.ETuple(Stachu.DarklangParser.Expr.EInt64(1L), Stachu.DarklangParser.Expr.EInt64(2L), []), "")
+  Stachu.DarklangParser.parse("(1L, 2L)") = Stachu.Parser.ParseResult.Success(Stachu.DarklangParser.Expr.ETuple(Stachu.DarklangParser.Expr.EInt64(1s64), Stachu.DarklangParser.Expr.EInt64(2s64), []), "")
 
   // Triple
   // @compiler blocked: compiler-gap
-  Stachu.DarklangParser.parse("(1L, 2L, 3L)") = Stachu.Parser.ParseResult.Success(Stachu.DarklangParser.Expr.ETuple(Stachu.DarklangParser.Expr.EInt64(1L), Stachu.DarklangParser.Expr.EInt64(2L), [Stachu.DarklangParser.Expr.EInt64(3L)]), "")
+  Stachu.DarklangParser.parse("(1L, 2L, 3L)") = Stachu.Parser.ParseResult.Success(Stachu.DarklangParser.Expr.ETuple(Stachu.DarklangParser.Expr.EInt64(1s64), Stachu.DarklangParser.Expr.EInt64(2s64), [Stachu.DarklangParser.Expr.EInt64(3s64)]), "")
 
 
 module Dicts =
   // Dict literal
   // @compiler blocked: compiler-gap
-  Stachu.DarklangParser.parse("Dict { \"x\": 1L }") = Stachu.Parser.ParseResult.Success(Stachu.DarklangParser.Expr.EDict([(Stachu.DarklangParser.Expr.EString([ Stachu.DarklangParser.StringSegment.StringText("x") ]), Stachu.DarklangParser.Expr.EInt64(1L))]), "")
+  Stachu.DarklangParser.parse("Dict { \"x\": 1L }") = Stachu.Parser.ParseResult.Success(Stachu.DarklangParser.Expr.EDict([(Stachu.DarklangParser.Expr.EString([ Stachu.DarklangParser.StringSegment.StringText("x") ]), Stachu.DarklangParser.Expr.EInt64(1s64))]), "")
 
 
 module InfixOperators =
   // Addition
   // @compiler blocked: compiler-gap
-  Stachu.DarklangParser.parse("1L + 2L") = Stachu.Parser.ParseResult.Success(Stachu.DarklangParser.Expr.EInfix(Stachu.DarklangParser.InfixOp.ArithmeticPlus, Stachu.DarklangParser.Expr.EInt64(1L), Stachu.DarklangParser.Expr.EInt64(2L)), "")
+  Stachu.DarklangParser.parse("1L + 2L") = Stachu.Parser.ParseResult.Success(Stachu.DarklangParser.Expr.EInfix(Stachu.DarklangParser.InfixOp.ArithmeticPlus, Stachu.DarklangParser.Expr.EInt64(1s64), Stachu.DarklangParser.Expr.EInt64(2s64)), "")
 
   // Comparison
   // @compiler blocked: compiler-gap
@@ -105,13 +105,13 @@ module InfixOperators =
 module LetExpressions =
   // Simple let
   // @compiler blocked: compiler-gap
-  Stachu.DarklangParser.parse("let x = 5L x") = Stachu.Parser.ParseResult.Success(Stachu.DarklangParser.Expr.ELet(Stachu.DarklangParser.LetPattern.LPVariable("x"), Stachu.DarklangParser.Expr.EInt64(5L), Stachu.DarklangParser.Expr.EVariable("x")), "")
+  Stachu.DarklangParser.parse("let x = 5L x") = Stachu.Parser.ParseResult.Success(Stachu.DarklangParser.Expr.ELet(Stachu.DarklangParser.LetPattern.LPVariable("x"), Stachu.DarklangParser.Expr.EInt64(5s64), Stachu.DarklangParser.Expr.EVariable("x")), "")
 
 
 module IfExpressions =
   // If-then-else
   // @compiler blocked: compiler-gap
-  Stachu.DarklangParser.parse("if true then 1L else 2L") = Stachu.Parser.ParseResult.Success(Stachu.DarklangParser.Expr.EIf(Stachu.DarklangParser.Expr.EBool(true), Stachu.DarklangParser.Expr.EInt64(1L), Stdlib.Option.Option.Some(Stachu.DarklangParser.Expr.EInt64(2L))), "")
+  Stachu.DarklangParser.parse("if true then 1L else 2L") = Stachu.Parser.ParseResult.Success(Stachu.DarklangParser.Expr.EIf(Stachu.DarklangParser.Expr.EBool(true), Stachu.DarklangParser.Expr.EInt64(1s64), Stdlib.Option.Option.Some(Stachu.DarklangParser.Expr.EInt64(2s64))), "")
 
 
 module LambdaExpressions =
@@ -123,7 +123,7 @@ module LambdaExpressions =
 module MatchExpressions =
   // Match with two cases
   // @compiler blocked: compiler-gap
-  Stachu.DarklangParser.parse("match x with | true -> 1L | false -> 0L") = Stachu.Parser.ParseResult.Success(Stachu.DarklangParser.Expr.EMatch(Stachu.DarklangParser.Expr.EVariable("x"), [Stachu.DarklangParser.MatchCase { pattern = Stachu.DarklangParser.MatchPattern.MPBool(true), whenCondition = Stdlib.Option.Option.None, rhs = Stachu.DarklangParser.Expr.EInt64(1L) }, Stachu.DarklangParser.MatchCase { pattern = Stachu.DarklangParser.MatchPattern.MPBool(false), whenCondition = Stdlib.Option.Option.None, rhs = Stachu.DarklangParser.Expr.EInt64(0L) }]), "")
+  Stachu.DarklangParser.parse("match x with | true -> 1L | false -> 0L") = Stachu.Parser.ParseResult.Success(Stachu.DarklangParser.Expr.EMatch(Stachu.DarklangParser.Expr.EVariable("x"), [Stachu.DarklangParser.MatchCase { pattern = Stachu.DarklangParser.MatchPattern.MPBool(true), whenCondition = Stdlib.Option.Option.None, rhs = Stachu.DarklangParser.Expr.EInt64(1s64) }, Stachu.DarklangParser.MatchCase { pattern = Stachu.DarklangParser.MatchPattern.MPBool(false), whenCondition = Stdlib.Option.Option.None, rhs = Stachu.DarklangParser.Expr.EInt64(0s64) }]), "")
 
 
 module PipeExpressions =

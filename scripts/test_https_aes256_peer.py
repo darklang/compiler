@@ -86,7 +86,7 @@ def main() -> None:
       else Stdlib.printLine("Unexpected HTTP response")
 '''
         else:
-            operation = f'''    match Stdlib.__Network.connectTcp4([127L, 0L, 0L, 1L], {port}L, 2000L) with
+            operation = f'''    match Stdlib.__Network.connectTcp4([127s64, 0s64, 0s64, 1s64], {port}s64, 2000s64) with
     | Error _ -> Stdlib.printLine("TCP connect failed")
     | Ok connection ->
       let request = Stdlib.String.toBlob("GET / HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n") in

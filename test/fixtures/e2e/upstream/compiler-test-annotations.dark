@@ -3,22 +3,22 @@ module CompilerAnnotationProbes
 
 // @compiler blocked: test-counter
 test blockedCounter =
-  Stdlib.Test.incrementCounter(1L) |> Stdlib.Test.equal(1L)
+  Stdlib.Test.incrementCounter(1s64) |> Stdlib.Test.equal(1s64)
 
 // @compiler excluded: runtime-reflection
 test excludedReflection =
-  RuntimeReflection.lookup("anything") |> Stdlib.Test.equal(1L)
+  RuntimeReflection.lookup("anything") |> Stdlib.Test.equal(1s64)
 
 // @compiler xfail compile: "Unknown function or value" class=missing-support reason=test-counter
 test missingCounter =
-  Stdlib.Test.incrementCounter(1L) |> Stdlib.Test.equal(1L)
+  Stdlib.Test.incrementCounter(1s64) |> Stdlib.Test.equal(1s64)
 
 // @compiler xfail runtime: "named annotation probe" class=missing-support reason=annotation-probe
 test runtimeFailure =
-  Builtin.crash("named annotation probe") |> Stdlib.Test.equal(1L)
+  Builtin.crash("named annotation probe") |> Stdlib.Test.equal(1s64)
 
 test ordinaryPass =
-  42L |> Stdlib.Test.equal(42L)
+  42s64 |> Stdlib.Test.equal(42s64)
 
 #compileerror="Unknown function or value"
 // @compiler excluded: runtime-reflection
@@ -28,11 +28,11 @@ test overrideAndAnnotation =
 
 // @compiler xfail compile: "Expected TInt64, got TBool" class=aot-rejection reason=aot-type-error
 test staticallyInvalidAddition =
-  (5L + true) |> Stdlib.Test.equal(6L)
+  (5s64 + true) |> Stdlib.Test.equal(6s64)
 
 // @compiler xfail runtime: "named upstream annotation probe" class=upstream-bug reason=annotation-probe
 test upstreamBug =
-  Builtin.crash("named upstream annotation probe") |> Stdlib.Test.equal(1L)
+  Builtin.crash("named upstream annotation probe") |> Stdlib.Test.equal(1s64)
 
 // @compiler error-message runtime: "named compiler diagnostic" reason=annotation-probe
 test runtimeDiagnosticDifference =
@@ -41,5 +41,5 @@ test runtimeDiagnosticDifference =
 
 // @compiler error-message compile: "Expected TInt64, got TBool" reason=annotation-probe
 test compileDiagnosticDifference =
-  5L + true
+  5s64 + true
   => raises "named upstream type diagnostic"

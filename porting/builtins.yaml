@@ -259,6 +259,27 @@ files:
     dictSize_v0: unassessed
     dictToEntries_v0: unassessed
     dictValues_v0: unassessed
+  Builtins.Pure/Libs/FixedWidthInt.fs:
+    int128FromWords_v0: present
+    int128High_v0: present
+    int128Low_v0: present
+    int16ToInt64_v0: present
+    int32ToInt64_v0: present
+    int64ToInt16_v0: present
+    int64ToInt32_v0: present
+    int64ToInt8_v0: present
+    int64ToUInt16_v0: present
+    int64ToUInt32_v0: present
+    int64ToUInt64Bits_v0: present
+    int64ToUInt8_v0: present
+    int8ToInt64_v0: present
+    uint128FromWords_v0: present
+    uint128High_v0: present
+    uint128Low_v0: present
+    uint16ToInt64_v0: present
+    uint32ToInt64_v0: present
+    uint64ToInt64Bits_v0: present
+    uint8ToInt64_v0: present
   Builtins.Pure/Libs/Float32.fs:
     float32FromBits_v0: unassessed
     float32FromFloat64_v0: unassessed

@@ -73,7 +73,7 @@ let reads compiler paths =
                "--reads";
                "reads";
                "-e";
-               "Big.App.Math.twice(41L)";
+               "Big.App.Math.twice(41s64)";
                "-o";
                "twice";
              ]);
@@ -91,7 +91,7 @@ let reads compiler paths =
         && not (S.equal warm cold))
         ("--reads must include cached answers: " ^ read "reads");
       let out, err =
-        invoke ~code:1 [ "-q"; "-e"; "Big.App.Math.nope(41L)"; "-o"; "nope" ]
+        invoke ~code:1 [ "-q"; "-e"; "Big.App.Math.nope(41s64)"; "-o"; "nope" ]
       in
       require (contains (out ^ err) "Big.App.Math.nope") (out ^ err);
       require
@@ -153,9 +153,9 @@ let reports compiler paths =
       J.to_file "manifest.json"
         (`List
            [
-             item "bad" "Hosted.unknownPattern(1L)";
-             item "missing" {|Stdlib.Dict.noSuchFunction(Dict { a: 1L }, "a")|};
-             item "good" "Hosted.pipePlus(2L)";
+             item "bad" "Hosted.unknownPattern(1s64)";
+             item "missing" {|Stdlib.Dict.noSuchFunction(Dict { a: 1s64 }, "a")|};
+             item "good" "Hosted.pipePlus(2s64)";
            ]);
       let _, err =
         dark ~code:1 compiler
@@ -190,7 +190,7 @@ let reports compiler paths =
         "Batch failed to continue after a bad expression")
 
 let traits compiler rows =
-  let expression = "Hosted.ToText.toText(42L)" in
+  let expression = "Hosted.ToText.toText(42s64)" in
   let compile ?code server source =
     dark ?code compiler
       [ "-q"; "--package-server"; server; "-e"; source; "-o"; "describe" ]
@@ -229,7 +229,7 @@ let traits compiler rows =
   in
   serve full (fun server ->
       ignore
-        (compile server {|Hosted.describe(42L) + Hosted.stdlibDescribe(42L)|});
+        (compile server {|Hosted.describe(42s64) + Hosted.stdlibDescribe(42s64)|});
       require
         (List.mem "/Hosted.Int64" (requested ())
         && not (contains (read "requests") "stdlib-trait-hash"))

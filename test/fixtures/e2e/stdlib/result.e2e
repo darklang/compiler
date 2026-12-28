@@ -11,16 +11,16 @@
 // ===================================================================
 
 // Unresolved type variables are preserved during monomorphization
-Stdlib.Result.isOk (Ok(5L)) = true
-Stdlib.Result.isOk (Error(99L)) = false
+Stdlib.Result.isOk (Ok(5s64)) = true
+Stdlib.Result.isOk (Error(99s64)) = false
 
 // ===================================================================
 // Stdlib.Result.isError - Returns true if the result is Error
 // ===================================================================
 
 // Unresolved type variables are preserved during monomorphization
-Stdlib.Result.isError (Ok(5L)) = false
-Stdlib.Result.isError (Error(99L)) = true
+Stdlib.Result.isError (Ok(5s64)) = false
+Stdlib.Result.isError (Error(99s64)) = true
 
 // ===================================================================
 // Stdlib.Result.toList - Convert Ok to a singleton list and Error to an empty list
@@ -33,7 +33,7 @@ Stdlib.Result.toList (Error("test")) = []
 // Stdlib.Result.fromOption - Convert Some to Ok and None to Error
 // ===================================================================
 
-Stdlib.Result.fromOption((Some(6L)), "missing") = Ok(6L)
+Stdlib.Result.fromOption((Some(6s64)), "missing") = Ok(6s64)
 Stdlib.Result.fromOption(None, "missing") = Error("missing")
 
 // ===================================================================
@@ -41,16 +41,16 @@ Stdlib.Result.fromOption(None, "missing") = Error("missing")
 // ===================================================================
 
 // Type inference from default value and constructor works
-Stdlib.Result.withDefault((Ok(5L)), 0L) = 5L
-Stdlib.Result.withDefault((Error(99L)), 42L) = 42L
+Stdlib.Result.withDefault((Ok(5s64)), 0s64) = 5s64
+Stdlib.Result.withDefault((Error(99s64)), 42s64) = 42s64
 
 // ===================================================================
 // Stdlib.Result.map - Apply a function to the Ok value
 // ===================================================================
 
 // Unresolved type variables are preserved during monomorphization
-Stdlib.Result.withDefault((Stdlib.Result.map((Ok(5L)), (fun x -> x + 1L))), 0L) = 6L
-Stdlib.Result.isError (Stdlib.Result.map((Error(99L)), (fun x -> x + 1L))) = true
+Stdlib.Result.withDefault((Stdlib.Result.map((Ok(5s64)), (fun x -> x + 1s64))), 0s64) = 6s64
+Stdlib.Result.isError (Stdlib.Result.map((Error(99s64)), (fun x -> x + 1s64))) = true
 
 // ===================================================================
 // Stdlib.Result.mapError - Apply a function to the Error value
@@ -65,28 +65,28 @@ Stdlib.Result.isError (Stdlib.Result.map((Error(99L)), (fun x -> x + 1L))) = tru
 // ===================================================================
 
 // Unresolved type variables are preserved during monomorphization
-Stdlib.Result.withDefault((Stdlib.Result.andThen((Ok(5L)), (fun x -> Ok (x * 2L)))), 0L) = 10L
-Stdlib.Result.isError (Stdlib.Result.andThen((Error(99L)), (fun x -> Ok (x * 2L)))) = true
+Stdlib.Result.withDefault((Stdlib.Result.andThen((Ok(5s64)), (fun x -> Ok (x * 2s64)))), 0s64) = 10s64
+Stdlib.Result.isError (Stdlib.Result.andThen((Error(99s64)), (fun x -> Ok (x * 2s64)))) = true
 // When lambda returns Error, unresolved ok type is preserved
-Stdlib.Result.isError (Stdlib.Result.andThen((Ok(5L)), (fun x -> Error(99L)))) = true
+Stdlib.Result.isError (Stdlib.Result.andThen((Ok(5s64)), (fun x -> Error(99s64)))) = true
 
 // ===================================================================
 // Pipe operator with Result functions
 // ===================================================================
 
 // Unresolved type variables are preserved during monomorphization
-Ok(42L) |> Stdlib.Result.isOk = true
-Ok(10L) |> Stdlib.Result.map (fun x -> x * 2L) |> Stdlib.Result.withDefault(0L) = 20L
+Ok(42s64) |> Stdlib.Result.isOk = true
+Ok(10s64) |> Stdlib.Result.map (fun x -> x * 2s64) |> Stdlib.Result.withDefault(0s64) = 20s64
 
 // ===================================================================
 // Unresolved type variable resolved later by context
 // ===================================================================
 
 // Type is inferred from withDefault's second argument
-let x = Error(99L) in Stdlib.Result.withDefault(x, 42L) = 42L
+let x = Error(99s64) in Stdlib.Result.withDefault(x, 42s64) = 42s64
 
 // Large collections follow the interpreter's stack-safe fold implementation.
-let results = Stdlib.List.repeat(100000L, (Ok(1L))) in match Stdlib.Result.collect(results) with | Ok values -> Stdlib.List.length(values) | Error _ -> 0L = 100000L isolated=true
+let results = Stdlib.List.repeat(100000s64, (Ok(1s64))) in match Stdlib.Result.collect(results) with | Ok values -> Stdlib.List.length(values) | Error _ -> 0s64 = 100000s64 isolated=true
 
 // Large value extraction follows the interpreter's fold/reverse implementation.
-let results = Stdlib.List.repeat(100000L, (Ok(1L))) in match Stdlib.Result.values(results) with | Ok values -> Stdlib.List.length(values) | Error _ -> 0L = 100000L isolated=true
+let results = Stdlib.List.repeat(100000s64, (Ok(1s64))) in match Stdlib.Result.values(results) with | Ok values -> Stdlib.List.length(values) | Error _ -> 0s64 = 100000s64 isolated=true

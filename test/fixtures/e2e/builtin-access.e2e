@@ -1,15 +1,15 @@
 // Only the implementation may name builtins. Operators still dispatch normally.
-Builtin.power(2L, 3L) = compileerror="Internal identifier not allowed in user code: Builtin.power"
-(2L |> Builtin.power(3L)) = compileerror="Internal identifier not allowed in user code: Builtin.power"
-(let pow = Builtin.power in pow(2L, 3L)) = compileerror="Internal identifier not allowed in user code: Builtin.power"
-Builtin.listLength([1L]) = compileerror="Internal identifier not allowed in user code: Builtin.listLength"
-Builtin.negate(2L) = compileerror="Internal identifier not allowed in user code: Builtin.negate"
-2L ** 3L = 8L
-let x = 2L in -x = -2L
-Stdlib.List.length([1L]) = 1L
-Builtin.listLength<Int64>([1L]) = compileerror="Internal identifier not allowed in user code: Builtin.listLength"
+Builtin.power(2s64, 3s64) = compileerror="Internal identifier not allowed in user code: Builtin.power"
+(2s64 |> Builtin.power(3s64)) = compileerror="Internal identifier not allowed in user code: Builtin.power"
+(let pow = Builtin.power in pow(2s64, 3s64)) = compileerror="Internal identifier not allowed in user code: Builtin.power"
+Builtin.listLength([1s64]) = compileerror="Internal identifier not allowed in user code: Builtin.listLength"
+Builtin.negate(2s64) = compileerror="Internal identifier not allowed in user code: Builtin.negate"
+2s64 ** 3s64 = 8s64
+let x = 2s64 in -x = -2s64
+Stdlib.List.length([1s64]) = 1s64
+Builtin.listLength<Int64>([1s64]) = compileerror="Internal identifier not allowed in user code: Builtin.listLength"
 Builtin.testNan_v0 = compileerror="Internal identifier not allowed in user code: Builtin.testNan_v0"
-$"{Builtin.power(2L, 3L)}" = compileerror="Internal identifier not allowed in user code: Builtin.power"
+$"{Builtin.power(2s64, 3s64)}" = compileerror="Internal identifier not allowed in user code: Builtin.power"
 "Builtin.power" = "Builtin.power"
 !false = true
 
@@ -18,5 +18,5 @@ impl Stdlib.Power for CustomPower =
   let power(a: CustomPower, b: CustomPower): CustomPower =
     CustomPower { value = a.value + b.value }
 
-(CustomPower { value = 2L }) ** (CustomPower { value = 3L }) = CustomPower { value = 5L }
-Builtin.power(CustomPower { value = 2L }, CustomPower { value = 3L }) = compileerror="Internal identifier not allowed in user code: Builtin.power"
+(CustomPower { value = 2s64 }) ** (CustomPower { value = 3s64 }) = CustomPower { value = 5s64 }
+Builtin.power(CustomPower { value = 2s64 }, CustomPower { value = 3s64 }) = compileerror="Internal identifier not allowed in user code: Builtin.power"

@@ -13,7 +13,7 @@ from test_http3_server_peer import ROOT, SERVER, exchange, start, stop
 from test_http2_server_tls_peer import connect, h2_exchange
 from test_quic_tls_peer import certificates
 
-LOOPBACK = "[0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 1L]"
+LOOPBACK = "[0s64, 0s64, 0s64, 0s64, 0s64, 0s64, 0s64, 0s64, 0s64, 0s64, 0s64, 0s64, 0s64, 0s64, 0s64, 1s64]"
 
 
 def main():

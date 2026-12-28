@@ -1,18 +1,18 @@
-Stdlib.Add.add(127y, 1y) = -128y
-Stdlib.Add.add(255uy, 1uy) = 0uy
-Stdlib.Power.power((-2Q), 127Q) = -170141183460469231731687303715884105728Q
-Stdlib.Power.power(2Z, 128Z) = 0Z
-Stdlib.Power.power(2Q, 1000000Q) = 0Q
-Stdlib.Power.power(2Z, 1000000Z) = 0Z
-Stdlib.Power.power(2Q, 18446744073709551616Q) = 0Q
-Stdlib.Power.power(2Z, 340282366920938463463374607431768211455Z) = 0Z
-Stdlib.Power.power(0Z, 0Z) = 1Z
-Stdlib.Power.power(2Q, -1Q) = error="Cannot raise integer to a negative exponent"
-Stdlib.BitwiseXor.bitwiseXor(7L, 3L) = 4L
-Stdlib.ShiftLeft.shiftLeft(1L, 5L) = 32L
-Stdlib.Display.display(340282366920938463463374607431768211455Z) = "340282366920938463463374607431768211455"
+Stdlib.Add.add(127s8, 1s8) = -128s8
+Stdlib.Add.add(255u8, 1u8) = 0u8
+Stdlib.Power.power((-2s128), 127s128) = -170141183460469231731687303715884105728s128
+Stdlib.Power.power(2u128, 128u128) = 0u128
+Stdlib.Power.power(2s128, 1000000s128) = 0s128
+Stdlib.Power.power(2u128, 1000000u128) = 0u128
+Stdlib.Power.power(2s128, 18446744073709551616s128) = 0s128
+Stdlib.Power.power(2u128, 340282366920938463463374607431768211455u128) = 0u128
+Stdlib.Power.power(0u128, 0u128) = 1u128
+Stdlib.Power.power(2s128, -1s128) = error="Cannot raise integer to a negative exponent"
+Stdlib.BitwiseXor.bitwiseXor(7s64, 3s64) = 4s64
+Stdlib.ShiftLeft.shiftLeft(1s64, 5s64) = 32s64
+Stdlib.Display.display(340282366920938463463374607431768211455u128) = "340282366920938463463374607431768211455"
 Stdlib.max(32767s, -32768s) = 32767s
-Stdlib.max(65535us, 0us) = 65535us
-Stdlib.max(2147483647l, -2147483648l) = 2147483647l
-Stdlib.max(4294967295ul, 0ul) = 4294967295ul
-Stdlib.max(18446744073709551615UL, 0UL) = 18446744073709551615UL
+Stdlib.max(65535u16, 0u16) = 65535u16
+Stdlib.max(2147483647s32, -2147483648s32) = 2147483647s32
+Stdlib.max(4294967295u32, 0u32) = 4294967295u32
+Stdlib.max(18446744073709551615u64, 0u64) = 18446744073709551615u64

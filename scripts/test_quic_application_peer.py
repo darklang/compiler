@@ -52,7 +52,7 @@ let runCheck () : Unit =
     | Error message -> Stdlib.printLine ("ERROR " + message)
     | Ok frames ->
       if mode == "assemble" then
-        match Stdlib.__QuicStreams.receiver(4096L) |> Stdlib.Result.andThen (fun state -> assemble(state, frames, [])) with
+        match Stdlib.__QuicStreams.receiver(4096s64) |> Stdlib.Result.andThen (fun state -> assemble(state, frames, [])) with
         | Error message -> Stdlib.printLine ("ERROR " + message)
         | Ok value -> Stdlib.printLine(value)
       else if mode == "encode" then

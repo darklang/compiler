@@ -14,7 +14,7 @@ let withFixture contents operation =
 
 let testPerTestMetadata () =
   withFixture
-    "// @compiler blocked: test-counter\nUnknown.fn () = 1L\n2L = 2L\n"
+    "// @compiler blocked: test-counter\nUnknown.fn () = 1s64\n2s64 = 2s64\n"
     (fun path ->
       let tests, errors = E2EDiscovery.loadE2ETests [| path |] in
       require
@@ -34,15 +34,15 @@ let testLiteralMetadata () =
         "Literal contents suppressed a fixture")
 
 let testUnknownTag () =
-  withFixture "// @compiler blocked: unknown-tag\n1L = 1L\n" (fun path ->
+  withFixture "// @compiler blocked: unknown-tag\n1s64 = 1s64\n" (fun path ->
       let tests, errors = E2EDiscovery.loadE2ETests [| path |] in
       require
         (Array.length tests = 0 && List.length errors = 1)
         "Unknown metadata was silently ignored")
 
 let testIndependentFiles () =
-  withFixture "// @compiler blocked: unknown-tag\n1L = 1L\n" (fun invalid ->
-      withFixture "2L = 2L\n" (fun valid ->
+  withFixture "// @compiler blocked: unknown-tag\n1s64 = 1s64\n" (fun invalid ->
+      withFixture "2s64 = 2s64\n" (fun valid ->
           let tests, errors = E2EDiscovery.loadE2ETests [| invalid; valid |] in
           require
             (Array.length tests = 1

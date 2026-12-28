@@ -319,12 +319,16 @@ let splitTrailingRange state index trailingLength =
     { start = boundary; end_ = whole.end_ } )
 
 (* a bare number has an empty suffix: it takes its type from where it stands *)
-let int64Ranges state index =
+let integerRanges state index =
   let whole = rng state index and text = txt state index in
-  if String.ends_with ~suffix:"s64" text then splitTrailingRange state index 3
-  else if String.ends_with ~suffix:"s" text || String.ends_with ~suffix:"L" text
-  then splitTrailingRange state index 1
-  else (whole, zeroWidthAtEnd whole)
+  let suffix =
+    match String.index_opt text 's' with
+    | Some _ as suffix -> suffix
+    | None -> String.index_opt text 'u'
+  in
+  match suffix with
+  | Some start -> splitTrailingRange state index (String.length text - start)
+  | None -> (whole, zeroWidthAtEnd whole)
 
 let literalTextRanges state index delimiter =
   let whole = rng state index and text = txt state index in

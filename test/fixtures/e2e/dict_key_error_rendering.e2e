@@ -1,4 +1,4 @@
 // Dict literals keep the later of two equal keys, whatever the key type.
-let key = 1L in Dict { key: "a", 1L: "b" } = Dict { 1L: "b" }
+let key = 1s64 in Dict { key: "a", 1s64: "b" } = Dict { 1s64: "b" }
 type ErrorKey = { value: Int64 }
-let key = ErrorKey { value = 1L } in Stdlib.Dict.values (Dict { key: "a", ErrorKey { value = 1L }: "b" }) = ["b"]
+let key = ErrorKey { value = 1s64 } in Stdlib.Dict.values (Dict { key: "a", ErrorKey { value = 1s64 }: "b" }) = ["b"]

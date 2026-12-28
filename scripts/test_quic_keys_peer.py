@@ -13,12 +13,12 @@ SECRET = b"01234567890123456789012345678901"
 DARK = """// keys.dark - Check peer-generated key updates, delayed old packets and authenticated violations.
 let opened (state: Stdlib.__QuicKeys.State) (bytes: Blob) (now: Int64) (confirmed: Bool)
   : Stdlib.Result.Result<Stdlib.__QuicKeys.State, String> =
-  Stdlib.__QuicKeys.openPacket(state, bytes, 1L, now, 100L, confirmed) |> Stdlib.Result.map (fun opened -> opened.state)
+  Stdlib.__QuicKeys.openPacket(state, bytes, 1s64, now, 100s64, confirmed) |> Stdlib.Result.map (fun opened -> opened.state)
 let report (result: Stdlib.Result.Result<Stdlib.__QuicKeys.State, String>) : Unit =
   match result with
   | Error message -> Stdlib.printLine ("ERROR " + message)
   | Ok state ->
-    let (boundary, oldLargest) = match state.previous with | None -> (-1L, -1L) | Some previous -> (previous.boundary, previous.largest) in
+    let (boundary, oldLargest) = match state.previous with | None -> (-1s64, -1s64) | Some previous -> (previous.boundary, previous.largest) in
     Stdlib.printLine ((if state.current.phase then "1" else "0") + "," + Stdlib.Int64.toString(state.count) + "," +
       Stdlib.Int64.toString(state.first) + "," + Stdlib.Int64.toString(state.largest) + "," +
       Stdlib.Int64.toString(boundary) + "," + Stdlib.Int64.toString(oldLargest) + "," +
@@ -48,7 +48,7 @@ def main():
 
     def receive(expression, generation, number, now=0, confirmed=True, reserved=False):
         data = packet(generation, number, reserved)
-        return f'{expression} |> Stdlib.Result.andThen (fun state -> Stdlib.Blob.fromHex("{data.hex()}") |> Stdlib.Result.andThen (fun bytes -> opened(state, bytes, {now}L, {str(confirmed).lower()})))'
+        return f'{expression} |> Stdlib.Result.andThen (fun state -> Stdlib.Blob.fromHex("{data.hex()}") |> Stdlib.Result.andThen (fun bytes -> opened(state, bytes, {now}s64, {str(confirmed).lower()})))'
 
     updated = receive(initial, 1, 3)
     checks = [

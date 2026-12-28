@@ -12,16 +12,16 @@ let foldedUpdate(ops: List<FoldUpdate>): Int64 =
       let previous = Stdlib.Dict.get(acc, "entry")
       match previous, op with
       | Some((_, KeepBeforeUpdate(saved))), ReplaceUpdate(next) when saved == next -> acc
-      | _ -> Stdlib.Dict.set(acc, "entry", (0L, op)))
+      | _ -> Stdlib.Dict.set(acc, "entry", (0s64, op)))
 
   match Stdlib.Dict.get(entries, "entry") with
   | Some((_, KeepBeforeUpdate(value))) -> value
   | Some((_, ReplaceUpdate(value))) -> -value
-  | None -> 0L
+  | None -> 0s64
 
-foldedUpdate([KeepBeforeUpdate(42L), ReplaceUpdate(42L)]) = 42L
-foldedUpdate([KeepBeforeUpdate(42L), ReplaceUpdate(7L)]) = -7L
-foldedUpdate([]) = 0L
+foldedUpdate([KeepBeforeUpdate(42s64), ReplaceUpdate(42s64)]) = 42s64
+foldedUpdate([KeepBeforeUpdate(42s64), ReplaceUpdate(7s64)]) = -7s64
+foldedUpdate([]) = 0s64
 
 // A tuple arm cannot change the type of an unsuffixed integer scrutinee.
 (match 5 with | x, y when x > 0 -> true | _ -> false) = false

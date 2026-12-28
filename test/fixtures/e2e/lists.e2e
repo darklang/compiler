@@ -3,15 +3,15 @@
 // === Empty List ===
 
 // Empty list should not default to Int64 element type
-Stdlib.List.length (if true then [] else [true]) = 0L
+Stdlib.List.length (if true then [] else [true]) = 0s64
 // Top-level char lists use the recursive interpreter value renderer.
 ['a', 'b'] = stdout="['a', 'b']\n"
 
 // Empty list is Nil (represented as 0)
-match [] with | [] -> 1L | _ -> 0L = 1L
+match [] with | [] -> 1s64 | _ -> 0s64 = 1s64
 
 // Empty list fallback
-match [] with | [x] -> x | [] -> 99L = 99L
+match [] with | [x] -> x | [] -> 99s64 = 99s64
 
 // Empty list should not default to Int64 element type
 match [] with | [] -> true | [x] -> x | _ -> false = true
@@ -20,234 +20,234 @@ match [] with | [] -> true | [x] -> x | _ -> false = true
 let xs = [] in let ys = [("hi", "there")] @ xs in match ys with | [(a, b)] -> a + b | [] -> "" = "hithere"
 
 // Nested Int64 list display should format inner lists, not read inner list pointers as integers.
-[[1L, 2L], [3L, 4L]] = stdout="[[1, 2], [3, 4]]\n" stderr=""
+[[1s64, 2s64], [3s64, 4s64]] = stdout="[[1, 2], [3, 4]]\n" stderr=""
 
 // === Single Element List ===
 
 // Single element list
-match [42L] with | [x] -> x | _ -> 0L = 42L
+match [42s64] with | [x] -> x | _ -> 0s64 = 42s64
 
 // Single element list with arithmetic
-match [10L] with | [x] -> x * 2L | _ -> 0L = 20L
+match [10s64] with | [x] -> x * 2s64 | _ -> 0s64 = 20s64
 
 // Single element wildcard
-match [100L] with | [_] -> 1L | _ -> 0L = 1L
+match [100s64] with | [_] -> 1s64 | _ -> 0s64 = 1s64
 
 // === Two Element List ===
 
 // Two element list - sum
-match [1L, 2L] with | [a, b] -> a + b | _ -> 0L = 3L
+match [1s64, 2s64] with | [a, b] -> a + b | _ -> 0s64 = 3s64
 
 // Two element list - product
-match [3L, 4L] with | [a, b] -> a * b | _ -> 0L = 12L
+match [3s64, 4s64] with | [a, b] -> a * b | _ -> 0s64 = 12s64
 
 // Two element list - first element
-match [10L, 20L] with | [a, _] -> a | _ -> 0L = 10L
+match [10s64, 20s64] with | [a, _] -> a | _ -> 0s64 = 10s64
 
 // Two element list - second element
-match [10L, 20L] with | [_, b] -> b | _ -> 0L = 20L
+match [10s64, 20s64] with | [_, b] -> b | _ -> 0s64 = 20s64
 
 // Two element list - subtraction to verify element index increment (kills mutation #70)
 // This ensures extractElements increments idx correctly when processing 2+ element DEEP lists
-match [10L, 3L] with | [a, b] -> a - b | _ -> 999L = 7L
+match [10s64, 3s64] with | [a, b] -> a - b | _ -> 999s64 = 7s64
 
 // === Three Element List ===
 
 // Three element list - sum
-match [10L, 20L, 30L] with | [a, b, c] -> a + b + c | _ -> 0L = 60L
+match [10s64, 20s64, 30s64] with | [a, b, c] -> a + b + c | _ -> 0s64 = 60s64
 
 // Three element list - middle element
-match [1L, 2L, 3L] with | [_, x, _] -> x | _ -> 0L = 2L
+match [1s64, 2s64, 3s64] with | [_, x, _] -> x | _ -> 0s64 = 2s64
 
 // Three element list - product
-match [2L, 3L, 4L] with | [a, b, c] -> a * b * c | _ -> 0L = 24L
+match [2s64, 3s64, 4s64] with | [a, b, c] -> a * b * c | _ -> 0s64 = 24s64
 
 // === Four Element List ===
 
 // Four element list
-match [1L, 2L, 3L, 4L] with | [a, b, c, d] -> a + b + c + d | _ -> 0L = 10L
+match [1s64, 2s64, 3s64, 4s64] with | [a, b, c, d] -> a + b + c + d | _ -> 0s64 = 10s64
 
 // === Five Element List ===
 
 // Five element list
-match [1L, 2L, 3L, 4L, 5L] with | [a, b, c, d, e] -> a + b + c + d + e | _ -> 0L = 15L
+match [1s64, 2s64, 3s64, 4s64, 5s64] with | [a, b, c, d, e] -> a + b + c + d + e | _ -> 0s64 = 15s64
 
 // === Wildcard Patterns ===
 
 // All wildcards in list pattern
-match [1L, 2L, 3L] with | [_, _, _] -> 42L | _ -> 0L = 42L
+match [1s64, 2s64, 3s64] with | [_, _, _] -> 42s64 | _ -> 0s64 = 42s64
 
 // Mix of binding and wildcard (3 elements)
-match [5L, 10L, 15L] with | [a, _, c] -> a + c | _ -> 0L = 20L
+match [5s64, 10s64, 15s64] with | [a, _, c] -> a + c | _ -> 0s64 = 20s64
 
 // === Non-Matching Cases ===
 
 // Empty list doesn't match single element pattern
 
 // Shorter list falls through to fallback
-match [1L] with | [x] -> x | _ -> 99L = 1L
+match [1s64] with | [x] -> x | _ -> 99s64 = 1s64
 
 // === List in Variable ===
 
 // Store list in variable
-let xs = [5L, 10L] in match xs with | [a, b] -> a * b | _ -> 0L = 50L
+let xs = [5s64, 10s64] in match xs with | [a, b] -> a * b | _ -> 0s64 = 50s64
 
 // Store empty list in variable
-let xs = [] in match xs with | [] -> 42L | _ -> 0L = 42L
+let xs = [] in match xs with | [] -> 42s64 | _ -> 0s64 = 42s64
 
 // Store longer list in variable
-let xs = [1L, 2L, 3L, 4L] in match xs with | [a, b, c, d] -> a + b + c + d | _ -> 0L = 10L
+let xs = [1s64, 2s64, 3s64, 4s64] in match xs with | [a, b, c, d] -> a + b + c + d | _ -> 0s64 = 10s64
 
 // === Computed List Elements ===
 
 // List with computed elements
-let x = 5L in match [x, x + 1L, x + 2L] with | [a, b, c] -> a + b + c | _ -> 0L = 18L
+let x = 5s64 in match [x, x + 1s64, x + 2s64] with | [a, b, c] -> a + b + c | _ -> 0s64 = 18s64
 
 // List with arithmetic expressions (2 elements to avoid register pressure)
-match [2L + 3L, 4L * 5L] with | [a, b] -> a + b | _ -> 0L = 25L
+match [2s64 + 3s64, 4s64 * 5s64] with | [a, b] -> a + b | _ -> 0s64 = 25s64
 
 // === Nested Match ===
 
 // Match result is a list, then match that
-match [1L] with | [x] -> (match [x, x + 1L] with | [a, b] -> a + b | _ -> 0L) | _ -> 0L = 3L
+match [1s64] with | [x] -> (match [x, x + 1s64] with | [a, b] -> a + b | _ -> 0s64) | _ -> 0s64 = 3s64
 
 // Chain of list matches
-match [2L] with | [x] -> (let y = x * 3L in match [y] with | [z] -> z | _ -> 0L) | _ -> 0L = 6L
+match [2s64] with | [x] -> (let y = x * 3s64 in match [y] with | [z] -> z | _ -> 0s64) | _ -> 0s64 = 6s64
 
 // === List in Let Body ===
 
 // Use match result in computation
-match [5L, 10L] with | [a, b] -> (a + b) * 2L | _ -> 0L = 30L
+match [5s64, 10s64] with | [a, b] -> (a + b) * 2s64 | _ -> 0s64 = 30s64
 
 // Multiple bindings then use
-match [1L, 2L] with | [x, y] -> (match [3L, 4L] with | [a, b] -> x + y + a + b | _ -> 0L) | _ -> 0L = 10L
+match [1s64, 2s64] with | [x, y] -> (match [3s64, 4s64] with | [a, b] -> x + y + a + b | _ -> 0s64) | _ -> 0s64 = 10s64
 
 // === Edge Cases ===
 
 // Single element list equals empty fallback
-match [0L] with | [] -> 1L | [x] -> x | _ -> 99L = 0L
+match [0s64] with | [] -> 1s64 | [x] -> x | _ -> 99s64 = 0s64
 
 // Large numbers in list
-match [1000000L, 2000000L] with | [a, b] -> a + b | _ -> 0L = 3000000L
+match [1000000s64, 2000000s64] with | [a, b] -> a + b | _ -> 0s64 = 3000000s64
 
 // Zero in list
-match [0L, 0L, 0L] with | [a, b, c] -> a + b + c | _ -> 99L = 0L
+match [0s64, 0s64, 0s64] with | [a, b, c] -> a + b + c | _ -> 99s64 = 0s64
 
 // Negative numbers in list (via subtraction)
-match [0L - 5L, 0L - 10L] with | [a, b] -> a + b | _ -> 0L = -15L
+match [0s64 - 5s64, 0s64 - 10s64] with | [a, b] -> a + b | _ -> 0s64 = -15s64
 
 // === Pattern Order ===
 
 // More specific pattern first
-match [1L] with | [] -> 0L | [x] -> x | _ -> 99L = 1L
+match [1s64] with | [] -> 0s64 | [x] -> x | _ -> 99s64 = 1s64
 
 // Catch-all at end (use 2 elements to avoid pattern length mismatch issues)
-match [1L, 2L] with | [] -> 0L | _ -> 99L = 99L
+match [1s64, 2s64] with | [] -> 0s64 | _ -> 99s64 = 99s64
 
 // === Complex Bodies ===
 
 // Conditional in body
-match [5L, 10L] with | [a, b] -> if a < b then b else a | _ -> 0L = 10L
+match [5s64, 10s64] with | [a, b] -> if a < b then b else a | _ -> 0s64 = 10s64
 
 // Let in body
-match [3L, 4L] with | [a, b] -> let c = a * b in c + 1L | _ -> 0L = 13L
+match [3s64, 4s64] with | [a, b] -> let c = a * b in c + 1s64 | _ -> 0s64 = 13s64
 
 // Nested let in body
-match [2L, 3L] with | [a, b] -> let x = a + b in let y = x * 2L in y | _ -> 0L = 10L
+match [2s64, 3s64] with | [a, b] -> let x = a + b in let y = x * 2s64 in y | _ -> 0s64 = 10s64
 
 // === Length Mismatch Tests ===
 // These test proper length validation - patterns should fall through when list is too short
 
 // Match [a, b] against [1] - should fall through to wildcard
-match [1L] with | [a, b] -> a + b | _ -> 99L = 99L
+match [1s64] with | [a, b] -> a + b | _ -> 99s64 = 99s64
 
 // Match [a, b, c] against [1, 2] - should fall through
-match [1L, 2L] with | [a, b, c] -> a + b + c | _ -> 99L = 99L
+match [1s64, 2s64] with | [a, b, c] -> a + b + c | _ -> 99s64 = 99s64
 
 // Match [a] against [] - should fall through
-match [] with | [a] -> a | _ -> 99L = 99L
+match [] with | [a] -> a | _ -> 99s64 = 99s64
 
 // Multiple length patterns - choose correct one
-match [1L] with | [a, b] -> 1L | [a] -> 2L | [] -> 3L | _ -> 99L = 2L
+match [1s64] with | [a, b] -> 1s64 | [a] -> 2s64 | [] -> 3s64 | _ -> 99s64 = 2s64
 
 // Empty list with multiple length patterns
-match [] with | [a, b] -> 1L | [a] -> 2L | [] -> 3L = 3L
+match [] with | [a, b] -> 1s64 | [a] -> 2s64 | [] -> 3s64 = 3s64
 
 // Two-element list with various length patterns
-match [1L, 2L] with | [a, b, c] -> 1L | [a, b] -> 2L | [a] -> 3L | _ -> 99L = 2L
+match [1s64, 2s64] with | [a, b, c] -> 1s64 | [a, b] -> 2s64 | [a] -> 3s64 | _ -> 99s64 = 2s64
 
 // Pattern too long - 4 elements expected, 3 provided
-match [1L, 2L, 3L] with | [a, b, c, d] -> a + b + c + d | _ -> 99L = 99L
+match [1s64, 2s64, 3s64] with | [a, b, c, d] -> a + b + c + d | _ -> 99s64 = 99s64
 
 // Pattern too long - 5 elements expected, 2 provided
-match [1L, 2L] with | [a, b, c, d, e] -> a | _ -> 99L = 99L
+match [1s64, 2s64] with | [a, b, c, d, e] -> a | _ -> 99s64 = 99s64
 
 // === Exact-length matching (fixed) ===
 // Pattern [a, b] now correctly matches only lists with exactly 2 elements
 // VReg conflict issue fixed by initializing RegGen past max TempId
-match [1L, 2L, 3L] with | [a, b] -> a + b | _ -> 99L = 99L
-match [1L, 2L, 3L, 4L] with | [a, b, c] -> a + b + c | _ -> 99L = 99L
+match [1s64, 2s64, 3s64] with | [a, b] -> a + b | _ -> 99s64 = 99s64
+match [1s64, 2s64, 3s64, 4s64] with | [a, b, c] -> a + b + c | _ -> 99s64 = 99s64
 
 // Verify exact matching works correctly
-match [1L, 2L] with | [a, b] -> a + b | _ -> 99L = 3L
-match [1L, 2L, 3L] with | [a, b, c] -> a + b + c | _ -> 99L = 6L
+match [1s64, 2s64] with | [a, b] -> a + b | _ -> 99s64 = 3s64
+match [1s64, 2s64, 3s64] with | [a, b, c] -> a + b + c | _ -> 99s64 = 6s64
 
 // =====================================================
 // Polymorphic List Tests (List<t>)
 // =====================================================
 
 // Bool list - single element
-let bs = [true] in match bs with | [x] -> if x then 1L else 0L | _ -> 99L = 1L
+let bs = [true] in match bs with | [x] -> if x then 1s64 else 0s64 | _ -> 99s64 = 1s64
 
 // Bool list - two elements
-let bs = [true, false] in match bs with | [a, b] -> if a then 1L else 0L | _ -> 99L = 1L
+let bs = [true, false] in match bs with | [a, b] -> if a then 1s64 else 0s64 | _ -> 99s64 = 1s64
 
 // Bool list - check second element
-let bs = [false, true] in match bs with | [a, b] -> if b then 1L else 0L | _ -> 99L = 1L
+let bs = [false, true] in match bs with | [a, b] -> if b then 1s64 else 0s64 | _ -> 99s64 = 1s64
 
 // Bool list - logical operations from extracted values
-let bs = [true, true] in match bs with | [a, b] -> if a && b then 42L else 0L | _ -> 99L = 42L
+let bs = [true, true] in match bs with | [a, b] -> if a && b then 42s64 else 0s64 | _ -> 99s64 = 42s64
 
 // Bool list - three elements
-let bs = [true, false, true] in match bs with | [a, b, c] -> if a && c then 1L else 0L | _ -> 99L = 1L
+let bs = [true, false, true] in match bs with | [a, b, c] -> if a && c then 1s64 else 0s64 | _ -> 99s64 = 1s64
 
 // BigInt lists still work as before
-let xs = [10L, 20L, 30L] in match xs with | [a, b, c] -> a + b + c | _ -> 0L = 60L
+let xs = [10s64, 20s64, 30s64] in match xs with | [a, b, c] -> a + b + c | _ -> 0s64 = 60s64
 
 // =====================================================
 // Cons Pattern Tests h :: t
 // =====================================================
 
 // Basic cons pattern - extract head
-match [1L, 2L, 3L] with | h :: t -> h | [] -> 0L = 1L
+match [1s64, 2s64, 3s64] with | h :: t -> h | [] -> 0s64 = 1s64
 
 // Cons pattern - tail is a list
-match [1L, 2L, 3L] with | h :: t -> (match t with | [a, b] -> a + b | _ -> 0L) | [] -> 0L = 5L
+match [1s64, 2s64, 3s64] with | h :: t -> (match t with | [a, b] -> a + b | _ -> 0s64) | [] -> 0s64 = 5s64
 
 // Empty list doesn't match h :: t
-match [] with | h :: t -> 1L | [] -> 0L = 0L
+match [] with | h :: t -> 1s64 | [] -> 0s64 = 0s64
 
 // Single element - tail is empty
-match [42L] with | h :: t -> (match t with | [] -> h | _ -> 0L) | [] -> 0L = 42L
+match [42s64] with | h :: t -> (match t with | [] -> h | _ -> 0s64) | [] -> 0s64 = 42s64
 
 // Multiple head elements before rest
-match [1L, 2L, 3L, 4L] with | a :: b :: t -> a + b | [] -> 0L | _ -> 0L = 3L
+match [1s64, 2s64, 3s64, 4s64] with | a :: b :: t -> a + b | [] -> 0s64 | _ -> 0s64 = 3s64
 
 // Wildcard in head position
-match [1L, 2L, 3L] with | _ :: t -> (match t with | [a, b] -> a + b | _ -> 0L) | [] -> 0L = 5L
+match [1s64, 2s64, 3s64] with | _ :: t -> (match t with | [a, b] -> a + b | _ -> 0s64) | [] -> 0s64 = 5s64
 
 // Wildcard as tail
-match [1L, 2L, 3L] with | h :: _ -> h | [] -> 0L = 1L
+match [1s64, 2s64, 3s64] with | h :: _ -> h | [] -> 0s64 = 1s64
 
 // A variable pattern matches any list, including empty.
-match [] with | t -> 1L = 1L
-match [1L] with | t -> 1L = 1L
+match [] with | t -> 1s64 = 1s64
+match [1s64] with | t -> 1s64 = 1s64
 
 // Recursive length using cons pattern
-let length (xs: List<Int64>) : Int64 = match xs with | [] -> 0L | _ :: t -> 1L + length(t); length ([1L, 2L, 3L, 4L, 5L]) = 5L
+let length (xs: List<Int64>) : Int64 = match xs with | [] -> 0s64 | _ :: t -> 1s64 + length(t); length ([1s64, 2s64, 3s64, 4s64, 5s64]) = 5s64
 
 // Recursive sum using cons pattern
-let sum (xs: List<Int64>) : Int64 = match xs with | [] -> 0L | h :: t -> h + sum(t); sum ([1L, 2L, 3L, 4L, 5L]) = 15L
+let sum (xs: List<Int64>) : Int64 = match xs with | [] -> 0s64 | h :: t -> h + sum(t); sum ([1s64, 2s64, 3s64, 4s64, 5s64]) = 15s64
 
 // =====================================================
 // Stdlib.List Function Tests
@@ -255,72 +255,72 @@ let sum (xs: List<Int64>) : Int64 = match xs with | [] -> 0L | h :: t -> h + sum
 
 // Stdlib.List.isEmpty
 Stdlib.List.isEmpty ([]) = true
-Stdlib.List.isEmpty ([1L]) = false
-Stdlib.List.isEmpty ([1L, 2L, 3L]) = false
+Stdlib.List.isEmpty ([1s64]) = false
+Stdlib.List.isEmpty ([1s64, 2s64, 3s64]) = false
 
 // Stdlib.List.length
-Stdlib.List.length ([]) = 0L
-Stdlib.List.length ([1L]) = 1L
-Stdlib.List.length ([1L, 2L]) = 2L
-Stdlib.List.length ([1L, 2L, 3L]) = 3L
-Stdlib.List.length ([1L, 2L, 3L, 4L, 5L]) = 5L
+Stdlib.List.length ([]) = 0s64
+Stdlib.List.length ([1s64]) = 1s64
+Stdlib.List.length ([1s64, 2s64]) = 2s64
+Stdlib.List.length ([1s64, 2s64, 3s64]) = 3s64
+Stdlib.List.length ([1s64, 2s64, 3s64, 4s64, 5s64]) = 5s64
 // Stdlib.List.length with different types
-Stdlib.List.length ([true, false, true]) = 3L
+Stdlib.List.length ([true, false, true]) = 3s64
 // =====================================================
 // Large List Literal Tests (6-50 elements)
 // =====================================================
 
 // BigInt lists (6+)
-match [1L, 2L, 3L, 4L, 5L, 6L] with | [a, b, c, d, e, f] -> a + f | _ -> 0L = 7L
-match [10L, 11L, 12L, 13L, 14L, 15L, 16L] with | [a, b, c, d, e, f, g] -> g - a | _ -> 0L = 6L
-Stdlib.Option.withDefault((Stdlib.List.getAt(([1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L]), 7L)), 0L) = 8L
-match [1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L, 9L, 10L, 11L, 12L] with | [a, b, c, d, e, f, g, h, i, j, k, l] -> k + l | _ -> 0L = 23L
-Stdlib.Option.withDefault((Stdlib.List.getAt(([1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L, 9L, 10L, 11L, 12L, 13L, 14L, 15L, 16L]), 10L)), 0L) = 11L
-Stdlib.Option.withDefault((Stdlib.List.getAt(([1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L, 9L, 10L, 11L, 12L, 13L, 14L, 15L, 16L, 17L, 18L, 19L, 20L]), 18L)), 0L) = 19L
-Stdlib.Option.withDefault((Stdlib.List.getAt(([1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L, 9L, 10L, 11L, 12L, 13L, 14L, 15L, 16L, 17L, 18L, 19L, 20L, 21L, 22L, 23L, 24L, 25L, 26L, 27L, 28L, 29L, 30L]), 25L)), 0L) = 26L
-Stdlib.Option.withDefault((Stdlib.List.getAt(([1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L, 9L, 10L, 11L, 12L, 13L, 14L, 15L, 16L, 17L, 18L, 19L, 20L, 21L, 22L, 23L, 24L, 25L, 26L, 27L, 28L, 29L, 30L, 31L, 32L, 33L, 34L, 35L, 36L, 37L, 38L, 39L, 40L, 41L, 42L, 43L, 44L, 45L, 46L, 47L, 48L, 49L, 50L]), 49L)), 0L) = 50L
+match [1s64, 2s64, 3s64, 4s64, 5s64, 6s64] with | [a, b, c, d, e, f] -> a + f | _ -> 0s64 = 7s64
+match [10s64, 11s64, 12s64, 13s64, 14s64, 15s64, 16s64] with | [a, b, c, d, e, f, g] -> g - a | _ -> 0s64 = 6s64
+Stdlib.Option.withDefault((Stdlib.List.getAt(([1s64, 2s64, 3s64, 4s64, 5s64, 6s64, 7s64, 8s64]), 7s64)), 0s64) = 8s64
+match [1s64, 2s64, 3s64, 4s64, 5s64, 6s64, 7s64, 8s64, 9s64, 10s64, 11s64, 12s64] with | [a, b, c, d, e, f, g, h, i, j, k, l] -> k + l | _ -> 0s64 = 23s64
+Stdlib.Option.withDefault((Stdlib.List.getAt(([1s64, 2s64, 3s64, 4s64, 5s64, 6s64, 7s64, 8s64, 9s64, 10s64, 11s64, 12s64, 13s64, 14s64, 15s64, 16s64]), 10s64)), 0s64) = 11s64
+Stdlib.Option.withDefault((Stdlib.List.getAt(([1s64, 2s64, 3s64, 4s64, 5s64, 6s64, 7s64, 8s64, 9s64, 10s64, 11s64, 12s64, 13s64, 14s64, 15s64, 16s64, 17s64, 18s64, 19s64, 20s64]), 18s64)), 0s64) = 19s64
+Stdlib.Option.withDefault((Stdlib.List.getAt(([1s64, 2s64, 3s64, 4s64, 5s64, 6s64, 7s64, 8s64, 9s64, 10s64, 11s64, 12s64, 13s64, 14s64, 15s64, 16s64, 17s64, 18s64, 19s64, 20s64, 21s64, 22s64, 23s64, 24s64, 25s64, 26s64, 27s64, 28s64, 29s64, 30s64]), 25s64)), 0s64) = 26s64
+Stdlib.Option.withDefault((Stdlib.List.getAt(([1s64, 2s64, 3s64, 4s64, 5s64, 6s64, 7s64, 8s64, 9s64, 10s64, 11s64, 12s64, 13s64, 14s64, 15s64, 16s64, 17s64, 18s64, 19s64, 20s64, 21s64, 22s64, 23s64, 24s64, 25s64, 26s64, 27s64, 28s64, 29s64, 30s64, 31s64, 32s64, 33s64, 34s64, 35s64, 36s64, 37s64, 38s64, 39s64, 40s64, 41s64, 42s64, 43s64, 44s64, 45s64, 46s64, 47s64, 48s64, 49s64, 50s64]), 49s64)), 0s64) = 50s64
 
 // Bool lists (6+)
-match [true, false, true, false, true, false] with | [a, b, c, d, e, f] -> if f then 1L else 0L | _ -> -1L = 0L
-match [false, false, false, false, true, true, true, true] with | [a, b, c, d, e, f, g, h] -> if e && h then 1L else 0L | _ -> -1L = 1L
-Stdlib.Option.withDefault((Stdlib.List.getAt(([true, false, true, false, true, false, true, false, true, false, true, false]), 10L)), false) = true
-Stdlib.List.length ([true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false]) = 16L
+match [true, false, true, false, true, false] with | [a, b, c, d, e, f] -> if f then 1s64 else 0s64 | _ -> -1s64 = 0s64
+match [false, false, false, false, true, true, true, true] with | [a, b, c, d, e, f, g, h] -> if e && h then 1s64 else 0s64 | _ -> -1s64 = 1s64
+Stdlib.Option.withDefault((Stdlib.List.getAt(([true, false, true, false, true, false, true, false, true, false, true, false]), 10s64)), false) = true
+Stdlib.List.length ([true, false, true, false, true, false, true, false, true, false, true, false, true, false, true, false]) = 16s64
 // String lists (6+)
 match ["a", "b", "c", "d", "e", "f"] with | [a, b, c, d, e, f] -> a + f | _ -> "" = "af"
-Stdlib.Option.withDefault((Stdlib.List.getAt((["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9", "s10"]), 9L)), "") = "s10"
-Stdlib.Option.withDefault((Stdlib.List.getAt((["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9", "s10", "s11", "s12"]), 11L)), "") = "s12"
-Stdlib.Option.withDefault((Stdlib.List.getAt((["t1", "t2", "t3", "t4", "t5", "t6", "t7", "t8", "t9", "t10", "t11", "t12", "t13", "t14", "t15", "t16", "t17", "t18", "t19", "t20"]), 15L)), "") = "t16"
+Stdlib.Option.withDefault((Stdlib.List.getAt((["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9", "s10"]), 9s64)), "") = "s10"
+Stdlib.Option.withDefault((Stdlib.List.getAt((["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9", "s10", "s11", "s12"]), 11s64)), "") = "s12"
+Stdlib.Option.withDefault((Stdlib.List.getAt((["t1", "t2", "t3", "t4", "t5", "t6", "t7", "t8", "t9", "t10", "t11", "t12", "t13", "t14", "t15", "t16", "t17", "t18", "t19", "t20"]), 15s64)), "") = "t16"
 
 // Record lists (6+)
-type Item = { id: Int64, name: String } match [Item { id = 1L, name = "one" }, Item { id = 2L, name = "two" }, Item { id = 3L, name = "three" }, Item { id = 4L, name = "four" }, Item { id = 5L, name = "five" }, Item { id = 6L, name = "six" }] with | [a, b, c, d, e, f] -> f.name | _ -> "" = "six"
-type Item = { id: Int64, name: String } match [Item { id = 1L, name = "one" }, Item { id = 2L, name = "two" }, Item { id = 3L, name = "three" }, Item { id = 4L, name = "four" }, Item { id = 5L, name = "five" }, Item { id = 6L, name = "six" }, Item { id = 7L, name = "seven" }, Item { id = 8L, name = "eight" }] with | [a, b, c, d, e, f, g, h] -> a.id + h.id | _ -> 0L = 9L
-type Item = { id: Int64, name: String } match [Item { id = 1L, name = "one" }, Item { id = 2L, name = "two" }, Item { id = 3L, name = "three" }, Item { id = 4L, name = "four" }, Item { id = 5L, name = "five" }, Item { id = 6L, name = "six" }, Item { id = 7L, name = "seven" }, Item { id = 8L, name = "eight" }, Item { id = 9L, name = "nine" }, Item { id = 10L, name = "ten" }] with | [a, b, c, d, e, f, g, h, i, j] -> j.name | _ -> "" = "ten"
+type Item = { id: Int64, name: String } match [Item { id = 1s64, name = "one" }, Item { id = 2s64, name = "two" }, Item { id = 3s64, name = "three" }, Item { id = 4s64, name = "four" }, Item { id = 5s64, name = "five" }, Item { id = 6s64, name = "six" }] with | [a, b, c, d, e, f] -> f.name | _ -> "" = "six"
+type Item = { id: Int64, name: String } match [Item { id = 1s64, name = "one" }, Item { id = 2s64, name = "two" }, Item { id = 3s64, name = "three" }, Item { id = 4s64, name = "four" }, Item { id = 5s64, name = "five" }, Item { id = 6s64, name = "six" }, Item { id = 7s64, name = "seven" }, Item { id = 8s64, name = "eight" }] with | [a, b, c, d, e, f, g, h] -> a.id + h.id | _ -> 0s64 = 9s64
+type Item = { id: Int64, name: String } match [Item { id = 1s64, name = "one" }, Item { id = 2s64, name = "two" }, Item { id = 3s64, name = "three" }, Item { id = 4s64, name = "four" }, Item { id = 5s64, name = "five" }, Item { id = 6s64, name = "six" }, Item { id = 7s64, name = "seven" }, Item { id = 8s64, name = "eight" }, Item { id = 9s64, name = "nine" }, Item { id = 10s64, name = "ten" }] with | [a, b, c, d, e, f, g, h, i, j] -> j.name | _ -> "" = "ten"
 
 // =====================================================
 // List Append Construction Tests
 // =====================================================
 
 // Basic spread construction - prepend single element
-let x = [2L, 3L] in Stdlib.List.length ([1L] @ x) = 3L
+let x = [2s64, 3s64] in Stdlib.List.length ([1s64] @ x) = 3s64
 // Prepend multiple elements
-let x = [3L, 4L] in Stdlib.List.length ([1L, 2L] @ x) = 4L
+let x = [3s64, 4s64] in Stdlib.List.length ([1s64, 2s64] @ x) = 4s64
 // Empty spread - just return tail
-let x = [1L, 2L, 3L] in Stdlib.List.length(x) = 3L
+let x = [1s64, 2s64, 3s64] in Stdlib.List.length(x) = 3s64
 // Spread with empty tail (use function to get typed empty list)
-let emptyList () : List<Int64> = []; Stdlib.List.length ([1L, 2L] @ emptyList ()) = 2L
+let emptyList () : List<Int64> = []; Stdlib.List.length ([1s64, 2s64] @ emptyList ()) = 2s64
 // Verify element values with pattern matching
-let x = [2L, 3L] in match [1L] @ x with | [a, b, c] -> a + b + c | _ -> 0L = 6L
+let x = [2s64, 3s64] in match [1s64] @ x with | [a, b, c] -> a + b + c | _ -> 0s64 = 6s64
 
 // Prepend computed value
-let x = [2L, 3L] in match [10L + 1L] @ x with | [a, b, c] -> a | _ -> 0L = 11L
+let x = [2s64, 3s64] in match [10s64 + 1s64] @ x with | [a, b, c] -> a | _ -> 0s64 = 11s64
 
 // Use in match case body
-match [1L, 2L, 3L] with | h :: rest -> Stdlib.List.length ([h] @ rest) | [] -> 0L = 3L
+match [1s64, 2s64, 3s64] with | h :: rest -> Stdlib.List.length ([h] @ rest) | [] -> 0s64 = 3s64
 // Rebuild list with modified head
-match [1L, 2L, 3L] with | h :: rest -> (match [h + 10L] @ rest with | [a, b, c] -> a + b + c | _ -> 0L) | [] -> 0L = 16L
+match [1s64, 2s64, 3s64] with | h :: rest -> (match [h + 10s64] @ rest with | [a, b, c] -> a + b + c | _ -> 0s64) | [] -> 0s64 = 16s64
 
 // Chain of spreads
-let a = [3L] in let b = [2L] @ a in Stdlib.List.length ([1L] @ b) = 3L
+let a = [3s64] in let b = [2s64] @ a in Stdlib.List.length ([1s64] @ b) = 3s64
 // =====================================================
 // Lists of Floats
 // =====================================================
@@ -339,39 +339,39 @@ let fs = [1.0, 2.0] in match fs with | [a, b] -> a + b | _ -> 0.0 = 3.0
 // =====================================================
 
 // List of 2-tuples
-match [(1L, 2L), (3L, 4L)] with | [(a, _), (_, b)] -> a + b | _ -> 0L = 5L
+match [(1s64, 2s64), (3s64, 4s64)] with | [(a, _), (_, b)] -> a + b | _ -> 0s64 = 5s64
 
 // List of 2-tuples - product
-match [(2L, 3L), (4L, 5L)] with | [(a, b), (c, d)] -> a * b + c * d | _ -> 0L = 26L
+match [(2s64, 3s64), (4s64, 5s64)] with | [(a, b), (c, d)] -> a * b + c * d | _ -> 0s64 = 26s64
 
 // Single tuple in list
-match [(10L, 20L)] with | [(a, b)] -> a + b | _ -> 0L = 30L
+match [(10s64, 20s64)] with | [(a, b)] -> a + b | _ -> 0s64 = 30s64
 
 // Recursive list construction with tuple elements
 let makePairs (n: Int64) : List<(Int64 * Int64)> =
-    if n <= 0L then
+    if n <= 0s64 then
         []
     else
-        Stdlib.List.push((makePairs (n - 1L)), ((n, n + 1L)))
+        Stdlib.List.push((makePairs (n - 1s64)), ((n, n + 1s64)))
 
-let pairs = makePairs(1L) in match pairs with | [(a, b)] -> a + b | _ -> 999L = 3L
+let pairs = makePairs(1s64) in match pairs with | [(a, b)] -> a + b | _ -> 999s64 = 3s64
 
 // Tuple pattern destructuring in list with non-commutative operation
 // This test ensures tuple element indices are extracted correctly (kills mutation #61)
-match [(10L, 3L)] with | [(a, b)] -> a - b | _ -> 0L = 7L
+match [(10s64, 3s64)] with | [(a, b)] -> a - b | _ -> 0s64 = 7s64
 
 // Three-element tuple in list with subtraction to verify correct index ordering
-match [(100L, 40L, 7L)] with | [(a, b, c)] -> a - b - c | _ -> 0L = 53L
+match [(100s64, 40s64, 7s64)] with | [(a, b, c)] -> a - b - c | _ -> 0s64 = 53s64
 
 // Tuple arity mismatch under a guard should not bind missing elements as Int64 defaults.
 // This pattern cannot match a 2-tuple list element and must fall through.
-match [(1L, 2L)] with | [(a, b, c)] when true -> 1L = compileerror="Tuple pattern does not match the scrutinee type"
+match [(1s64, 2s64)] with | [(a, b, c)] when true -> 1s64 = compileerror="Tuple pattern does not match the scrutinee type"
 
 // List of float tuples
 match [(1.0, 2.5), (3.5, 4.0)] with | [(a, b), (c, d)] -> a + b + c + d | _ -> 0.0 = 11.0
 
 // Float tuple comparison inside list
-match [("a", 0.5)] with | [(_, second)] -> if second < 0.6 then 1L else 0L | _ -> 0L = 1L
+match [("a", 0.5)] with | [(_, second)] -> if second < 0.6 then 1s64 else 0s64 | _ -> 0s64 = 1s64
 
 // Cumulative float tuple selection in list
 let makeCumulative (table: List<(Int64 * Float)>) (running: Float) : List<(Int64 * Float)> =
@@ -387,15 +387,15 @@ let makeCumulative (table: List<(Int64 * Float)>) (running: Float) : List<(Int64
 
 let selectRandom (table: List<(Int64 * Float)>) (r: Float) (idx: Int64) : Int64 =
     match Stdlib.List.getAt(table, idx) with
-    | None -> 0L
+    | None -> 0s64
     | Some item ->
         let c = Stdlib.Tuple2.first(item) in
         let p = Stdlib.Tuple2.second(item) in
         if r < p then c
-        else if idx + 1L >= Stdlib.List.length(table) then c
-        else selectRandom(table, r, (idx + 1L))
+        else if idx + 1s64 >= Stdlib.List.length(table) then c
+        else selectRandom(table, r, (idx + 1s64))
 
-let table = [(97L, 0.27), (99L, 0.12), (103L, 0.12), (116L, 0.27)] in let cumulative = makeCumulative(table, 0.0) in let newSeed = (1L * 3877L + 29573L) % 139968L in let r = Stdlib.Int64.toFloat64(newSeed) / 139968.0 in selectRandom(cumulative, r, 0L) = stdout="97\n" stderr=""
+let table = [(97s64, 0.27), (99s64, 0.12), (103s64, 0.12), (116s64, 0.27)] in let cumulative = makeCumulative(table, 0.0) in let newSeed = (1s64 * 3877s64 + 29573s64) % 139968s64 in let r = Stdlib.Int64.toFloat64(newSeed) / 139968.0 in selectRandom(cumulative, r, 0s64) = stdout="97\n" stderr=""
 // =====================================================
 // Lists of Strings
 // =====================================================
@@ -414,10 +414,10 @@ match ["a", "b", "c"] with | [x, y, z] -> x + y + z | _ -> "" = "abc"
 // =====================================================
 
 // List of bools - all true
-match [true, true, true] with | [a, b, c] -> if a && b && c then 1L else 0L | _ -> -1L = 1L
+match [true, true, true] with | [a, b, c] -> if a && b && c then 1s64 else 0s64 | _ -> -1s64 = 1s64
 
 // List of bools - mixed
-match [true, false] with | [a, b] -> if a && b then 1L else 0L | _ -> -1L = 0L
+match [true, false] with | [a, b] -> if a && b then 1s64 else 0s64 | _ -> -1s64 = 0s64
 
 // =====================================================
 // Recursive Functions on Complex Element Types
@@ -438,10 +438,10 @@ concatStrings (["a", "b", "c"]) = "abc"
 // calculated for navigating to middle elements.
 
 // Access element at index 2 (first element in middle NODE2)
-Stdlib.Option.withDefault((Stdlib.List.getAt(([1L, 2L, 3L, 4L, 5L, 6L]), 2L)), 0L) = 3L
+Stdlib.Option.withDefault((Stdlib.List.getAt(([1s64, 2s64, 3s64, 4s64, 5s64, 6s64]), 2s64)), 0s64) = 3s64
 
 // Access element at index 3 (second element in middle NODE2)
-Stdlib.Option.withDefault((Stdlib.List.getAt(([1L, 2L, 3L, 4L, 5L, 6L]), 3L)), 0L) = 4L
+Stdlib.Option.withDefault((Stdlib.List.getAt(([1s64, 2s64, 3s64, 4s64, 5s64, 6s64]), 3s64)), 0s64) = 4s64
 
 // =====================================================
 // DEEP node element extraction offset tests (kills mutation #69)
@@ -453,13 +453,13 @@ Stdlib.Option.withDefault((Stdlib.List.getAt(([1L, 2L, 3L, 4L, 5L, 6L]), 3L)), 0
 // 4-element list - verify third element (idx=2) is correct using subtraction
 // idx=0: offset 16 (p0), idx=1: offset 64 (s0), idx=2: offset 72 (s1), idx=3: offset 80 (s2)
 // With mutation: idx=2 would read from 56 (wrong), idx=3 would read from 48 (wrong)
-match [100L, 200L, 300L, 400L] with | [a, b, c, d] -> c - d | _ -> 999L = -100L
+match [100s64, 200s64, 300s64, 400s64] with | [a, b, c, d] -> c - d | _ -> 999s64 = -100s64
 
 // 5-element list - verify fourth element (idx=3) is correct
-match [10L, 20L, 30L, 40L, 50L] with | [a, b, c, d, e] -> d - e | _ -> 999L = -10L
+match [10s64, 20s64, 30s64, 40s64, 50s64] with | [a, b, c, d, e] -> d - e | _ -> 999s64 = -10s64
 
 // Alternative: verify element ordering with non-commutative expression
-match [1000L, 100L, 10L, 1L] with | [a, b, c, d] -> a - b - c - d | _ -> 999L = 889L
+match [1000s64, 100s64, 10s64, 1s64] with | [a, b, c, d] -> a - b - c - d | _ -> 999s64 = 889s64
 
 // =====================================================
 // Wildcard index increment test (kills mutation #71)
@@ -468,7 +468,7 @@ match [1000L, 100L, 10L, 1L] with | [a, b, c, d] -> a - b - c - d | _ -> 999L = 
 // when extracting subsequent elements from DEEP lists.
 // If idx + 1 were changed to idx - 1 in the wildcard case,
 // element 'c' would be extracted from wrong offset.
-match [100L, 200L, 300L, 400L] with | [_, _, c, d] -> c - d | _ -> 999L = -100L
+match [100s64, 200s64, 300s64, 400s64] with | [_, _, c, d] -> c - d | _ -> 999s64 = -100s64
 
 // =====================================================
 // Tuple destructuring index increment test (kills mutation #72)
@@ -477,7 +477,7 @@ match [100L, 200L, 300L, 400L] with | [_, _, c, d] -> c - d | _ -> 999L = -100L
 // when extracting subsequent elements from DEEP lists containing tuples.
 // If idx + 1 were changed to idx - 1 in the PTuple case,
 // element (c, d) would be extracted from the wrong offset.
-match [(10L, 1L), (20L, 2L), (30L, 3L), (40L, 4L)] with | [(a, b), (c, d), (e, f), (g, h)] -> g - h | _ -> 999L = 36L
+match [(10s64, 1s64), (20s64, 2s64), (30s64, 3s64), (40s64, 4s64)] with | [(a, b), (c, d), (e, f), (g, h)] -> g - h | _ -> 999s64 = 36s64
 
 // =====================================================
 // Wildcard inside tuple inside list pattern (kills mutation #76)
@@ -486,13 +486,13 @@ match [(10L, 1L), (20L, 2L), (30L, 3L), (40L, 4L)] with | [(a, b), (c, d), (e, f
 // when extracting subsequent elements within collectTupleBindings.
 // If idx + 1 were changed to idx - 1 in the PWildcard case inside collectTupleBindings,
 // the element 'b' would be extracted from wrong tuple index.
-match [(100L, 37L)] with | [(_, b)] -> b | _ -> 999L = 37L
+match [(100s64, 37s64)] with | [(_, b)] -> b | _ -> 999s64 = 37s64
 
 // Three-element tuple with wildcard at start
-match [(50L, 25L, 10L)] with | [(_, b, c)] -> b - c | _ -> 999L = 15L
+match [(50s64, 25s64, 10s64)] with | [(_, b, c)] -> b - c | _ -> 999s64 = 15s64
 
 // Wildcard in middle of tuple inside list
-match [(1L, 2L, 3L)] with | [(a, _, c)] -> a + c | _ -> 999L = 4L
+match [(1s64, 2s64, 3s64)] with | [(a, _, c)] -> a + c | _ -> 999s64 = 4s64
 
 // =====================================================
 // Tuple binding index increment test (kills mutation #77)
@@ -501,10 +501,10 @@ match [(1L, 2L, 3L)] with | [(a, _, c)] -> a + c | _ -> 999L = 4L
 // when extracting subsequent elements in collectTupleBindings.
 // If idx + 1 were changed to idx - 1 in the PVar case inside collectTupleBindings,
 // the elements would be extracted from wrong tuple indices after the first.
-match [(100L, 10L, 7L)] with | [(a, b, c)] -> a - b - c | _ -> 999L = 83L
+match [(100s64, 10s64, 7s64)] with | [(a, b, c)] -> a - b - c | _ -> 999s64 = 83s64
 
 // Four-element tuple - verify third and fourth element indices are correct
-match [(1000L, 100L, 10L, 1L)] with | [(a, b, c, d)] -> a - b - c - d | _ -> 999L = 889L
+match [(1000s64, 100s64, 10s64, 1s64)] with | [(a, b, c, d)] -> a - b - c - d | _ -> 999s64 = 889s64
 
 // =====================================================
 // Wildcard inside tuple inside list cons pattern (kills mutation #78)
@@ -515,10 +515,10 @@ match [(1000L, 100L, 10L, 1L)] with | [(a, b, c, d)] -> a - b - c - d | _ -> 999
 // element is a tuple containing wildcards.
 // If idx + 1 were changed to idx - 1 in the PWildcard case inside the nested collectTupleBindings
 // (within collectListConsBindings), the element after the wildcard would be extracted from wrong index.
-match [(100L, 50L, 7L), (1L, 2L, 3L)] with | (a, _, c) :: rest -> a - c | [] -> 999L = 93L
+match [(100s64, 50s64, 7s64), (1s64, 2s64, 3s64)] with | (a, _, c) :: rest -> a - c | [] -> 999s64 = 93s64
 
 // Verify with more elements after the wildcard in tuple inside cons pattern
-match [(1000L, 500L, 100L, 10L), (1L, 2L, 3L, 4L)] with | (a, _, c, d) :: rest -> a - c - d | [] -> 999L = 890L
+match [(1000s64, 500s64, 100s64, 10s64), (1s64, 2s64, 3s64, 4s64)] with | (a, _, c, d) :: rest -> a - c - d | [] -> 999s64 = 890s64
 
 // =====================================================
 // Tuple destructuring in multi-element list patterns (kills mutation #87)
@@ -532,13 +532,13 @@ match [(1000L, 500L, 100L, 10L), (1L, 2L, 3L, 4L)] with | (a, _, c, d) :: rest -
 // 2-element list of 2-tuples - verify correct tuple element indexing
 // b should be 37 (index 1), d should be 13 (index 1)
 // With mutation: b would read from index -1 or 0, getting wrong value
-match [(100L, 37L), (50L, 13L)] with | [(a, b), (c, d)] -> b - d | _ -> 999L = 24L
+match [(100s64, 37s64), (50s64, 13s64)] with | [(a, b), (c, d)] -> b - d | _ -> 999s64 = 24s64
 
 // 3-element list of 2-tuples - verify index increment across multiple tuple elements
-match [(100L, 10L), (200L, 20L), (300L, 30L)] with | [(a, b), (c, d), (e, f)] -> b - d - f | _ -> 999L = -40L
+match [(100s64, 10s64), (200s64, 20s64), (300s64, 30s64)] with | [(a, b), (c, d), (e, f)] -> b - d - f | _ -> 999s64 = -40s64
 
 // 2-element list of 3-tuples - verify third element uses correct index
-match [(1000L, 100L, 10L), (500L, 50L, 5L)] with | [(a, b, c), (d, e, f)] -> c - f | _ -> 999L = 5L
+match [(1000s64, 100s64, 10s64), (500s64, 50s64, 5s64)] with | [(a, b, c), (d, e, f)] -> c - f | _ -> 999s64 = 5s64
 
 // =====================================================
 // Wildcard in tuple within multi-element list patterns (kills mutation #88)
@@ -553,16 +553,16 @@ match [(1000L, 100L, 10L), (500L, 50L, 5L)] with | [(a, b, c), (d, e, f)] -> c -
 // 2-element list of 2-tuples with wildcard in first tuple
 // b should be 37 (tuple index 1 of first list element)
 // With mutation: b would read from index -1 or 0, getting wrong value
-match [(100L, 37L), (50L, 13L)] with | [(_, b), (c, d)] -> b - d | _ -> 999L = 24L
+match [(100s64, 37s64), (50s64, 13s64)] with | [(_, b), (c, d)] -> b - d | _ -> 999s64 = 24s64
 
 // 2-element list of 3-tuples with wildcard, then extraction
 // c should be 10 (tuple index 2), f should be 5 (tuple index 2)
 // With mutation: c would read from wrong index after the wildcard
-match [(1000L, 100L, 10L), (500L, 50L, 5L)] with | [(_, b, c), (d, e, f)] -> c - f | _ -> 999L = 5L
+match [(1000s64, 100s64, 10s64), (500s64, 50s64, 5s64)] with | [(_, b, c), (d, e, f)] -> c - f | _ -> 999s64 = 5s64
 
 // Multiple wildcards in tuples within multi-element list
 // Verifies index increments correctly through multiple wildcards
-match [(1000L, 100L, 10L, 1L), (500L, 50L, 5L, 0L)] with | [(_, _, c, d), (_, _, g, h)] -> c - g + d - h | _ -> 999L = 6L
+match [(1000s64, 100s64, 10s64, 1s64), (500s64, 50s64, 5s64, 0s64)] with | [(_, _, c, d), (_, _, g, h)] -> c - g + d - h | _ -> 999s64 = 6s64
 
 // =====================================================
 // groupSizes nodeCount % 3 == 1 test (kills mutation #90)
@@ -574,7 +574,7 @@ match [(1000L, 100L, 10L, 1L), (500L, 50L, 5L, 0L)] with | [(_, _, c, d), (_, _,
 // If - 4 were changed to + 4, groupSizes would return [2, 2, 3, 3]
 // expecting 10 nodes but only having 4, causing incorrect tree construction.
 // The 8th element (at index 7) would not be accessible if tree is malformed.
-Stdlib.Option.withDefault((Stdlib.List.getAt(([10L, 20L, 30L, 40L, 50L, 60L, 70L, 80L]), 7L)), 0L) = 80L
+Stdlib.Option.withDefault((Stdlib.List.getAt(([10s64, 20s64, 30s64, 40s64, 50s64, 60s64, 70s64, 80s64]), 7s64)), 0s64) = 80s64
 
 // =====================================================
 // groupSizes nodeCount % 3 == 2 test (kills mutation #91)
@@ -586,7 +586,7 @@ Stdlib.Option.withDefault((Stdlib.List.getAt(([10L, 20L, 30L, 40L, 50L, 60L, 70L
 // If - 2 were changed to + 2, groupSizes would return [2, 3, 3]
 // expecting 8 nodes but only having 5, causing incorrect tree construction.
 // The 9th element (at index 8) would not be accessible if tree is malformed.
-Stdlib.Option.withDefault((Stdlib.List.getAt(([10L, 20L, 30L, 40L, 50L, 60L, 70L, 80L, 90L]), 8L)), 0L) = 90L
+Stdlib.Option.withDefault((Stdlib.List.getAt(([10s64, 20s64, 30s64, 40s64, 50s64, 60s64, 70s64, 80s64, 90s64]), 8s64)), 0s64) = 90s64
 
 // =====================================================
 // Nested list pattern element extraction test (kills mutation #92)
@@ -598,7 +598,7 @@ Stdlib.Option.withDefault((Stdlib.List.getAt(([10L, 20L, 30L, 40L, 50L, 60L, 70L
 // If idx - 1 were changed to idx + 1, the second element onwards would
 // be extracted from wrong offsets (e.g., idx=1 would read s2 instead of s0).
 type WrappedList = NoList | WrapList of List<Int64>
-match WrapList ([100L, 200L, 300L, 400L]) with | WrapList ([a, b, c, d]) -> c - d | NoList -> 999L | _ -> 999L = -100L
+match WrapList ([100s64, 200s64, 300s64, 400s64]) with | WrapList ([a, b, c, d]) -> c - d | NoList -> 999s64 | _ -> 999s64 = -100s64
 
 // =====================================================
 // Nested list offset multiplication test (kills mutation #105)
@@ -616,7 +616,7 @@ match WrapList ([100L, 200L, 300L, 400L]) with | WrapList ([a, b, c, d]) -> c - 
 // Sum of c+d+e with correct offsets: 30+40+50 = 120
 // Sum of c+d+e with / mutation: 20+20+20 = 60 (all read from s0)
 type WrappedList5 = NoList5 | WrapList5 of List<Int64>
-match WrapList5 ([10L, 20L, 30L, 40L, 50L]) with | WrapList5 ([a, b, c, d, e]) -> c + d + e | NoList5 -> 999L | _ -> 999L = 120L
+match WrapList5 ([10s64, 20s64, 30s64, 40s64, 50s64]) with | WrapList5 ([a, b, c, d, e]) -> c + d + e | NoList5 -> 999s64 | _ -> 999s64 = 120s64
 
 // =====================================================
 // groupSizes nodeCount % 3 == 0 test (kills mutation #108)
@@ -628,7 +628,7 @@ match WrapList5 ([10L, 20L, 30L, 40L, 50L]) with | WrapList5 ([a, b, c, d, e]) -
 // If / were changed to *, groupSizes would return [3, 3, 3, 3, 3, 3, 3, 3, 3]
 // expecting 27 nodes but only having 3, causing incorrect tree construction.
 // The 7th element (at index 6) would not be accessible if tree is malformed.
-Stdlib.Option.withDefault((Stdlib.List.getAt(([10L, 20L, 30L, 40L, 50L, 60L, 70L]), 6L)), 0L) = 70L
+Stdlib.Option.withDefault((Stdlib.List.getAt(([10s64, 20s64, 30s64, 40s64, 50s64, 60s64, 70s64]), 6s64)), 0s64) = 70s64
 
 // =====================================================
 // groupSizes nodeCount % 3 == 0 in toAtom (kills mutation #109)
@@ -639,7 +639,7 @@ Stdlib.Option.withDefault((Stdlib.List.getAt(([10L, 20L, 30L, 40L, 50L, 60L, 70L
 // If / were changed to *, the list construction would fail trying to
 // create 9 groups of 3 from only 3 middle nodes.
 // Uses a variable to ensure the list is compiled via toAtom as an argument.
-let xs = [10L, 20L, 30L, 40L, 50L, 60L, 70L] in Stdlib.Option.withDefault((Stdlib.List.getAt(xs, 6L)), 0L) = 70L
+let xs = [10s64, 20s64, 30s64, 40s64, 50s64, 60s64, 70s64] in Stdlib.Option.withDefault((Stdlib.List.getAt(xs, 6s64)), 0s64) = 70s64
 
 // =====================================================
 // Single-element list cons pattern empty check (kills mutation #119)
@@ -654,17 +654,17 @@ let xs = [10L, 20L, 30L, 40L, 50L, 60L, 70L] in Stdlib.Option.withDefault((Stdli
 // not fall through to the empty list case.
 let checkSingle119 (xs: List<Int64>) : Int64 =
     match xs with
-    | [] -> 0L
-    | h :: t -> h + 1000L
+    | [] -> 0s64
+    | h :: t -> h + 1000s64
 
 // Single-element list should match h :: t, returning head + 1000
-checkSingle119 ([42L]) = 1042L
+checkSingle119 ([42s64]) = 1042s64
 
 // Empty list should match [], returning 0
-checkSingle119 ([]) = 0L
+checkSingle119 ([]) = 0s64
 
 // Multi-element list should also match h :: t
-checkSingle119 ([10L, 20L, 30L]) = 1010L
+checkSingle119 ([10s64, 20s64, 30s64]) = 1010s64
 
 // =====================================================
 // List cons pattern guard check (kills mutation #120)
@@ -684,28 +684,28 @@ checkSingle119 ([10L, 20L, 30L]) = 1010L
 // This ensures the guard check is properly evaluated
 let checkGuard120 (xs: List<Int64>) : Int64 =
     match xs with
-    | [] -> 100L
-    | h :: t -> h + 200L
+    | [] -> 100s64
+    | h :: t -> h + 200s64
 
 // Non-empty list should match cons pattern, returning head + 200
-checkGuard120 ([50L]) = 250L
-checkGuard120 ([1L, 2L, 3L]) = 201L
+checkGuard120 ([50s64]) = 250s64
+checkGuard120 ([1s64, 2s64, 3s64]) = 201s64
 
 // Empty list should match [], returning 100
-checkGuard120 ([]) = 100L
+checkGuard120 ([]) = 100s64
 
 // Test with cons pattern as first alternative to exercise guard check path
 let checkGuardFirst120 (xs: List<Int64>) : Int64 =
     match xs with
-    | h :: t -> h + 300L
-    | [] -> 400L
+    | h :: t -> h + 300s64
+    | [] -> 400s64
 
 // Non-empty list should match cons pattern
-checkGuardFirst120 ([99L]) = 399L
-checkGuardFirst120 ([5L, 10L, 15L]) = 305L
+checkGuardFirst120 ([99s64]) = 399s64
+checkGuardFirst120 ([5s64, 10s64, 15s64]) = 305s64
 
 // Empty list should fall through to [] pattern
-checkGuardFirst120 ([]) = 400L
+checkGuardFirst120 ([]) = 400s64
 
 // =====================================================
 // Variable used only in list cons tail (kills mutation #141)
@@ -720,7 +720,7 @@ checkGuardFirst120 ([]) = 400L
 // This test uses a variable only in the tail of the list cons 1 :: xs.
 // The variable xs must be recognized as used; otherwise the compiler would
 // eliminate the let binding and produce incorrect code.
-let xs = [42L] in match [1L] @ xs with | [a, b] -> a + b | _ -> 0L = 43L
+let xs = [42s64] in match [1s64] @ xs with | [a, b] -> a + b | _ -> 0s64 = 43s64
 
 // List<Float> cons destructuring must preserve the floating-point representation
 // for heads extracted from both singleton and multi-element skew lists.
@@ -749,8 +749,8 @@ match WrappedFloatList ([1.5]) with | WrappedFloatList ([value]) -> Stdlib.Float
 // This test creates a List<Int64> via a function and accesses the head.
 // If the head is incorrectly typed as Float64, the integer bit pattern
 // would be interpreted as a float, giving a wrong result.
-let makeIntList167 () : List<Int64> = [42L, 84L, 126L]
-match makeIntList167 () with | h :: t -> h + 100L | [] -> 999L = 142L
+let makeIntList167 () : List<Int64> = [42s64, 84s64, 126s64]
+match makeIntList167 () with | h :: t -> h + 100s64 | [] -> 999s64 = 142s64
 
 // =====================================================
 // List head type tracking via TFunction test (kills mutation #168)
@@ -767,20 +767,20 @@ match makeIntList167 () with | h :: t -> h + 100L | [] -> 999L = 142L
 // This test creates a function that returns List<Int64>, stores it as a
 // first-class function value, calls it, and accesses the head. This exercises
 // the TFunction path in TypeMap lookup.
-let makeList168 (n: Int64) : List<Int64> = [55L + n, 110L, 165L] let f = makeList168 in match f(0L) with | h :: t -> h + 200L | [] -> 999L = stdout="255\n"
+let makeList168 (n: Int64) : List<Int64> = [55s64 + n, 110s64, 165s64] let f = makeList168 in match f(0s64) with | h :: t -> h + 200s64 | [] -> 999s64 = stdout="255\n"
 
 // Integer list heads extracted inside a branch retain their integer register
 // representation; the payload position alone does not imply a Float element.
 let testListInBranch169 (flag: Bool) : Int64 =
     if flag then
-        let xs = [55L, 110L, 165L] in match xs with | h :: t -> h | [] -> 0L
+        let xs = [55s64, 110s64, 165s64] in match xs with | h :: t -> h | [] -> 0s64
     else
-        999L
-testListInBranch169(true) = 55L
+        999s64
+testListInBranch169(true) = 55s64
 
 // The same element-type distinction holds for lists returned by a first-class
 // function and immediately pattern matched inside a branch.
-let makeList170 (n: Int64) : List<Int64> = [77L + n, 154L, 231L] let testBranch170 (flag: Bool) : Int64 = if flag then let f = makeList170 in match f(0L) with | h :: t -> h | [] -> 0L else 999L testBranch170(true) = 77L
+let makeList170 (n: Int64) : List<Int64> = [77s64 + n, 154s64, 231s64] let testBranch170 (flag: Bool) : Int64 = if flag then let f = makeList170 in match f(0s64) with | h :: t -> h | [] -> 0s64 else 999s64 testBranch170(true) = 77s64
 
 // Compound list elements use the same recursive value renderer.
-[(1L, 2L)] = stdout="[(1, 2)]\n"
+[(1s64, 2s64)] = stdout="[(1, 2)]\n"

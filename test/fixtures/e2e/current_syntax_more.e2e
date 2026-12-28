@@ -5,7 +5,7 @@
 let moreApply(f: (Int64, Int64) -> Int64, a: Int64, b: Int64): Int64 = f(a, b)
 type MorePair = | MoreTuple(String * Int64) | MoreNone
 
-moreApply(fun(a, b) -> a * b, 6L, 7L) = 42L
-let twice(x: Int64, y: Int64): Int64 = (x + y) * 2L in twice(10L, 11L) = 42L
-match [1L, 2L, 3L] with | [first, ...] -> first | [] -> 0L = 1L
-match MorePair.MoreTuple(("a", 42L)) with | MoreTuple((_, n)) -> n | MoreNone -> 0L = 42L
+moreApply(fun(a, b) -> a * b, 6s64, 7s64) = 42s64
+let twice(x: Int64, y: Int64): Int64 = (x + y) * 2s64 in twice(10s64, 11s64) = 42s64
+match [1s64, 2s64, 3s64] with | [first, ...] -> first | [] -> 0s64 = 1s64
+match MorePair.MoreTuple(("a", 42s64)) with | MoreTuple((_, n)) -> n | MoreNone -> 0s64 = 42s64

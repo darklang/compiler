@@ -15,8 +15,8 @@ let run () : Unit =
   match Stdlib.Cli.__Args.get(0) |> Stdlib.Result.andThen (fun text -> Stdlib.Int64.parse(text) |> Stdlib.Result.mapError (fun _error -> "port")) with
   | Error message -> Stdlib.printLine(message)
   | Ok port ->
-    let peer = Stdlib.__Datagram.Endpoint { address = [127L,0L,0L,1L], port = port } in
-    match Stdlib.__HttpsDns.lookup(peer, "example.com", 443L, 500L) with
+    let peer = Stdlib.__Datagram.Endpoint { address = [127s64,0s64,0s64,1s64], port = port } in
+    match Stdlib.__HttpsDns.lookup(peer, "example.com", 443s64, 500s64) with
     | Error message -> Stdlib.printLine ("ERROR " + message)
     | Ok answer -> Stdlib.printLine ("SERVICES " + Stdlib.BigInt.toString (Stdlib.List.length(answer.services)) + " TTL " + Stdlib.Int64.toString(answer.ttl))
 run ()

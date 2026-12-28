@@ -1,13 +1,13 @@
 [] = []
 
-[ 1L ] = [ 1L ]
+[ 1s64 ] = [ 1s64 ]
 
-[ 1L, 2L ] = [ 1L, 2L ]
+[ 1s64, 2s64 ] = [ 1s64, 2s64 ]
 
-[ 5L, Stdlib.Int64.add(1L, 5L), 0L ] = [ 5L, 6L, 0L ]
+[ 5s64, Stdlib.Int64.add(1s64, 5s64), 0s64 ] = [ 5s64, 6s64, 0s64 ]
 
 // @compiler blocked: compiler-gap
-[ 5L, Builtin.testRuntimeError("test"), 0L ] = error="Uncaught exception: test"
+[ 5s64, Builtin.testRuntimeError("test"), 0s64 ] = error="Uncaught exception: test"
 // @compiler blocked: compiler-gap
-[ 5L, Builtin.testRuntimeError("1"), Builtin.testRuntimeError("2") ] = error="Uncaught exception: 1"
+[ 5s64, Builtin.testRuntimeError("1"), Builtin.testRuntimeError("2") ] = error="Uncaught exception: 1"
 // TODO mixed data attempts

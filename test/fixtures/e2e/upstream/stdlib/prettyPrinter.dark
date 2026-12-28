@@ -137,9 +137,9 @@ module Collections =
   // @compiler blocked: compiler-gap
   pp (Stdlib.Dict.fromListOverwritingDuplicates([ ("type", 1) ])) = "{ \"type\": 1 }"
   // @compiler blocked: compiler-gap
-  pp (Dict { 1L: "one", 2L: "two" }) = "{ 1: \"one\", 2: \"two\" }"
+  pp (Dict { 1s64: "one", 2s64: "two" }) = "{ 1: \"one\", 2: \"two\" }"
   // @compiler blocked: compiler-gap
-  pp (Dict { (1L, "a"): true }) = "{ (1, \"a\"): true }"
+  pp (Dict { (1s64, "a"): true }) = "{ (1, \"a\"): true }"
 
 
 // ========================================

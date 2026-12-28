@@ -13,13 +13,13 @@
 // ===================================================================
 
 // Simple tuple
-let (a, b) = (1L, 2L) in a + b = 3L
+let (a, b) = (1s64, 2s64) in a + b = 3s64
 
 // Tuple destructuring
-let (a, b) = (10L, 20L) in a + b = 30L
+let (a, b) = (10s64, 20s64) in a + b = 30s64
 
 // Multiple tuples
-let (a, _) = (1L, 2L) in let (_, b) = (3L, 4L) in a + b = 5L
+let (a, _) = (1s64, 2s64) in let (_, b) = (3s64, 4s64) in a + b = 5s64
 
 // ===================================================================
 // Tests for correct RefCountDec placement
@@ -27,78 +27,78 @@ let (a, _) = (1L, 2L) in let (_, b) = (3L, 4L) in a + b = 5L
 // ===================================================================
 
 // Tuple used then destructured - Dec happens after use
-let t = (1L, 2L) in let (a, b) = t in a + b = 3L
+let t = (1s64, 2s64) in let (a, b) = t in a + b = 3s64
 
 // Tuple aliased - alias is borrowed, original gets Dec
-let outer = (1L, 2L) in let (a, b) = outer in a + b = 3L
+let outer = (1s64, 2s64) in let (a, b) = outer in a + b = 3s64
 
 // ===================================================================
 // Memory reuse tests - free list reclaims and reuses memory
 // ===================================================================
 
 // Allocate two tuples of same size - second reuses freed memory
-let t1 = (1L, 2L) in let (first, _) = t1 in let _ = first in let (a, b) = (3L, 4L) in a + b = 7L
+let t1 = (1s64, 2s64) in let (first, _) = t1 in let _ = first in let (a, b) = (3s64, 4s64) in a + b = 7s64
 
 // Allocate many tuples - tests free list under pressure
-let a = (1L, 1L) in let b = (2L, 2L) in let c = (3L, 3L) in let d = (4L, 4L) in let (a0, _) = a in let (b0, _) = b in let (c0, _) = c in let (d0, _) = d in a0 + b0 + c0 + d0 = 10L
+let a = (1s64, 1s64) in let b = (2s64, 2s64) in let c = (3s64, 3s64) in let d = (4s64, 4s64) in let (a0, _) = a in let (b0, _) = b in let (c0, _) = c in let (d0, _) = d in a0 + b0 + c0 + d0 = 10s64
 
 // 24-byte non-list payloads should use generic RC, not list-specific helper paths
-let (a, b, c) = (1L, 2L, 3L) in a + b + c = stdout="6\n" stderr=""
-type Point3 = { x: Int64, y: Int64, z: Int64 } let p = Point3 { x = 1L, y = 2L, z = 3L } in p.x + p.y + p.z = stdout="6\n" stderr=""
+let (a, b, c) = (1s64, 2s64, 3s64) in a + b + c = stdout="6\n" stderr=""
+type Point3 = { x: Int64, y: Int64, z: Int64 } let p = Point3 { x = 1s64, y = 2s64, z = 3s64 } in p.x + p.y + p.z = stdout="6\n" stderr=""
 
 // Displaying managed final values should release the printed value after output
-type DisplayRecordLeak = { name: String, age: Int64 } DisplayRecordLeak { name = "record", age = 42L } = stdout="DisplayRecordLeak { name: \"record\", age: 42 }\n" stderr=""
-type DisplaySumLeak = SumList of List<Int64> | SumString of String let items = [1L, 2L, 3L] in SumList(items) = stdout="DisplaySumLeak.SumList([1, 2, 3])\n" stderr=""
-Stdlib.Blob.fromList ([65uy, 66uy, 67uy]) = stdout="<Bytes: 3 bytes 41 42 43>\n" stderr=""
+type DisplayRecordLeak = { name: String, age: Int64 } DisplayRecordLeak { name = "record", age = 42s64 } = stdout="DisplayRecordLeak { name: \"record\", age: 42 }\n" stderr=""
+type DisplaySumLeak = SumList of List<Int64> | SumString of String let items = [1s64, 2s64, 3s64] in SumList(items) = stdout="DisplaySumLeak.SumList([1, 2, 3])\n" stderr=""
+Stdlib.Blob.fromList ([65u8, 66u8, 67u8]) = stdout="<Bytes: 3 bytes 41 42 43>\n" stderr=""
 
 // ===================================================================
 // Function calls with heap values
 // ===================================================================
 
 // Tuple passed to function and returned - ownership transfer
-let identity (t: Int64) : Int64 = t; identity(42L) = 42L
+let identity (t: Int64) : Int64 = t; identity(42s64) = 42s64
 
 // Tuple created in function and returned
-let make_value () : Int64 = 42L make_value () = 42L
+let make_value () : Int64 = 42s64 make_value () = 42s64
 
 // Multiple function calls
-let add1 (x: Int64) : Int64 = x + 1L let a = add1(1L) in let b = add1(10L) in a + b = 13L
+let add1 (x: Int64) : Int64 = x + 1s64 let a = add1(1s64) in let b = add1(10s64) in a + b = 13s64
 
 // ===================================================================
 // Records (also heap-allocated)
 // ===================================================================
 
 // Basic record
-type Point = { x: Int64, y: Int64 } let p = Point { x = 10L, y = 20L } in p.x + p.y = 30L
+type Point = { x: Int64, y: Int64 } let p = Point { x = 10s64, y = 20s64 } in p.x + p.y = 30s64
 
 // Record with aliasing
-type Point = { x: Int64, y: Int64 } let p = Point { x = 5L, y = 7L } in let q = p in q.x + q.y = 12L
+type Point = { x: Int64, y: Int64 } let p = Point { x = 5s64, y = 7s64 } in let q = p in q.x + q.y = 12s64
 
 // ===================================================================
 // Nested heap values
 // ===================================================================
 
 // Tuple containing tuples - outer tuple owns nested refs
-let outer = ((1L, 2L), (3L, 4L)) in let ((a, _), (_, b)) = outer in a + b = 5L
+let outer = ((1s64, 2s64), (3s64, 4s64)) in let ((a, _), (_, b)) = outer in a + b = 5s64
 
 // Deeply nested tuple access (must use intermediate let bindings)
-let t = ((10L, 20L), (30L, 40L)) in let ((a, _), (_, b)) = t in a + b = 50L
+let t = ((10s64, 20s64), (30s64, 40s64)) in let ((a, _), (_, b)) = t in a + b = 50s64
 
 // ===================================================================
 // Lists (also heap-allocated)
 // ===================================================================
 
 // Simple list operations
-match [1L, 2L, 3L] with | [x, _, _] -> x | _ -> 0L = 1L
+match [1s64, 2s64, 3s64] with | [x, _, _] -> x | _ -> 0s64 = 1s64
 
 // List with element extraction
-match [10L, 20L, 30L] with | [x, y, z] -> x | _ -> 0L = 10L
+match [10s64, 20s64, 30s64] with | [x, y, z] -> x | _ -> 0s64 = 10s64
 
 // Empty list
-match [] with | [] -> 42L | _ -> 0L = 42L
+match [] with | [] -> 42s64 | _ -> 0s64 = 42s64
 
 // List allocation then match
-let xs = [1L, 2L] in match xs with | [a, b] -> a + b | _ -> 0L = 3L
+let xs = [1s64, 2s64] in match xs with | [a, b] -> a + b | _ -> 0s64 = 3s64
 
 // ===================================================================
 // Memory reuse stress test
@@ -106,8 +106,8 @@ let xs = [1L, 2L] in match xs with | [a, b] -> a + b | _ -> 0L = 3L
 
 // 5000 allocations of 24-byte tuples = 120KB, but heap is 64KB
 // This succeeds only when released tuple storage is reused.
-let allocOne () : Int64 = let (a, b) = (1L, 1L) in a + b
+let allocOne () : Int64 = let (a, b) = (1s64, 1s64) in a + b
 
-let reuseLoop (n: Int64) (acc: Int64) : Int64 = if n < 1L then acc else reuseLoop((n - 1L), (acc + allocOne ()))
+let reuseLoop (n: Int64) (acc: Int64) : Int64 = if n < 1s64 then acc else reuseLoop((n - 1s64), (acc + allocOne ()))
 
-reuseLoop(5000L, 0L) = 10000L
+reuseLoop(5000s64, 0s64) = 10000s64

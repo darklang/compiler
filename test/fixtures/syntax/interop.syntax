@@ -19,22 +19,22 @@ Builtin.unwrap(Stdlib.List.head(xs))
 ---NAME---
 explicit Int64 syntax remains explicit
 ---SOURCE---
-let x = 5L in Stdlib.Int64.add(x, 1L)
+let x = 5s64 in Stdlib.Int64.add(x, 1s64)
 ---EXPECTED---
-let x = 5L in Stdlib.Int64.add(x, 1L)
+let x = 5s64 in Stdlib.Int64.add(x, 1s64)
 ---ROUNDTRIP---
 
 ---NAME---
 constructor application survives pretty-printing
 ---SOURCE---
-3L |> Ok
+3s64 |> Ok
 ---ROUNDTRIP---
 
 ---NAME---
 formatter escapes keyword field names
 ---SOURCE---
-type Sample = { ``true``: Bool, ``false``: Bool }
-Sample { ``true`` = true, ``false`` = false }
+type Sample = { `true`: Bool, `false`: Bool }
+Sample { `true` = true, `false` = false }
 ---ROUNDTRIP---
 
 ---NAME---
@@ -46,7 +46,7 @@ $"literal \{ brace \}"
 ---NAME---
 parser rejects fat-arrow lambda syntax
 ---SOURCE---
-let inc = (x: Int64) => x + 1 in inc(4L)
+let inc = (x: Int64) => x + 1 in inc(4s64)
 ---EXPECT-ERROR---
 expected an expression
 
@@ -93,8 +93,8 @@ let v =
 ---NAME---
 nested function after let binding parses
 ---SOURCE---
-let limit = 10L
+let limit = 10s64
 let sumUpTo (i: Int64) : Int64 =
-  if i > limit then 0L else i + (sumUpTo (i + 1L))
-sumUpTo(1L)
+  if i > limit then 0s64 else i + (sumUpTo (i + 1s64))
+sumUpTo(1s64)
 ---ROUNDTRIP---

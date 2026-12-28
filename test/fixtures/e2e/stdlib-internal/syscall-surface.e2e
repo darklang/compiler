@@ -7,9 +7,9 @@ Builtin.syscallFlock((-1z), 2) = Error(9)
 Builtin.syscallFsync (-1z) = Error(9)
 Builtin.syscallGetpid () > 0 = true
 Builtin.syscallGetuid () >= 0 = true
-Stdlib.Cli.Posix.__decimal(0L) = "0"
-Stdlib.Cli.Posix.__decimal (-1L) = "-1"
-Stdlib.Cli.Posix.Errno.message (Stdlib.Cli.Posix.Errno { os = Stdlib.Cli.Posix.Os.Darwin, code = 999L }) = "Unknown error: 999"
+Stdlib.Cli.Posix.__decimal(0s64) = "0"
+Stdlib.Cli.Posix.__decimal (-1s64) = "-1"
+Stdlib.Cli.Posix.Errno.message (Stdlib.Cli.Posix.Errno { os = Stdlib.Cli.Posix.Os.Darwin, code = 999s64 }) = "Unknown error: 999"
 Builtin.syscallUnlinkAt("/dark-syscall-missing-entry", 0) = Error(2)
 Builtin.syscallUnlinkAt("/dark-syscall-missing-entry", 64) = Error(22)
 Stdlib.Cli.Dir.withTemp (fun dir -> let path = dir + "/child" in let created = Stdlib.Cli.Posix.mkdir(path, Stdlib.Cli.Posix.Modes.ownerOnlyDir) in let removed = Builtin.syscallUnlinkAt(path, (Stdlib.Cli.Posix.__abiRemoveDirectory ())) in (created, removed, Stdlib.Cli.File.exists(path)) == (Ok (), Ok (), false)) = Ok(true) isolated=true

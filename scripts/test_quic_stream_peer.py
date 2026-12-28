@@ -29,25 +29,25 @@ let emit (bytes: Blob) (offset: Int64) : Unit =
   else
     let part = Stdlib.Blob.slice bytes offset 512 in
     let _ = Stdlib.printLine (Stdlib.Blob.toHex part) in
-    emit bytes (offset + 512L)
+    emit bytes (offset + 512s64)
 let initialize (ready: Stdlib.__QuicClient.Ready) : Stdlib.Result.Result<Stdlib.__QuicConnection.State, String> =
   Stdlib.__QuicConnection.fromClient ready |> Stdlib.Result.mapError Stdlib.__QuicConnection.__reportFailure |> Stdlib.Result.andThen (fun state ->
-    Stdlib.__QuicConnection.openStream state 2L |> Stdlib.Result.andThen (fun state ->
-    Stdlib.__QuicConnection.openStream state 6L |> Stdlib.Result.andThen (fun state ->
-    Stdlib.__QuicConnection.openStream state 10L |> Stdlib.Result.andThen (fun state ->
-    Stdlib.__QuicConnection.openStream state 0L |> Stdlib.Result.andThen (fun state ->
-      match Stdlib.__Http3Wire.serialize 4L (Stdlib.__Http3Wire.settings ()),
-        Stdlib.__Qpack.encode [(":method", "GET"), (":scheme", "https"), (":authority", "localhost"), (":path", "/streams")] |> Stdlib.Result.andThen (Stdlib.__Http3Wire.serialize 1L) with
+    Stdlib.__QuicConnection.openStream state 2s64 |> Stdlib.Result.andThen (fun state ->
+    Stdlib.__QuicConnection.openStream state 6s64 |> Stdlib.Result.andThen (fun state ->
+    Stdlib.__QuicConnection.openStream state 10s64 |> Stdlib.Result.andThen (fun state ->
+    Stdlib.__QuicConnection.openStream state 0s64 |> Stdlib.Result.andThen (fun state ->
+      match Stdlib.__Http3Wire.serialize 4s64 (Stdlib.__Http3Wire.settings ()),
+        Stdlib.__Qpack.encode [(":method", "GET"), (":scheme", "https"), (":authority", "localhost"), (":path", "/streams")] |> Stdlib.Result.andThen (Stdlib.__Http3Wire.serialize 1s64) with
       | Ok settings, Ok request ->
-        Stdlib.__QuicConnection.write state 2L (Stdlib.Blob.concat [Stdlib.String.toBlob "\\0", settings]) false |> Stdlib.Result.andThen (fun state ->
-        Stdlib.Blob.fromHex "02" |> Stdlib.Result.andThen (fun marker -> Stdlib.__QuicConnection.write state 6L marker false) |> Stdlib.Result.andThen (fun state ->
-        Stdlib.Blob.fromHex "03" |> Stdlib.Result.andThen (fun marker -> Stdlib.__QuicConnection.write state 10L marker false) |> Stdlib.Result.andThen (fun state ->
-        Stdlib.__QuicConnection.write state 0L request true)))
+        Stdlib.__QuicConnection.write state 2s64 (Stdlib.Blob.concat [Stdlib.String.toBlob "\\0", settings]) false |> Stdlib.Result.andThen (fun state ->
+        Stdlib.Blob.fromHex "02" |> Stdlib.Result.andThen (fun marker -> Stdlib.__QuicConnection.write state 6s64 marker false) |> Stdlib.Result.andThen (fun state ->
+        Stdlib.Blob.fromHex "03" |> Stdlib.Result.andThen (fun marker -> Stdlib.__QuicConnection.write state 10s64 marker false) |> Stdlib.Result.andThen (fun state ->
+        Stdlib.__QuicConnection.write state 0s64 request true)))
       | _, _ -> Error "HTTP/3 encoding failed")))))
 let controls (state: Stdlib.__QuicConnection.State) (uni: Stdlib.__Http3Uni.State)
   : Stdlib.Result.Result<(Stdlib.__QuicConnection.State * Stdlib.__Http3Uni.State), String> =
   Stdlib.List.fold state.flow.channels (Ok ((state, uni))) (fun result channel ->
-    if channel.id % 4L != 3L then result
+    if channel.id % 4s64 != 3s64 then result
     else result |> Stdlib.Result.andThen (fun pair ->
       let (connection, streams) = pair in
       Stdlib.__QuicConnection.read connection channel.id |> Stdlib.Result.andThen (fun read ->
@@ -59,8 +59,8 @@ let receive (state: Stdlib.__QuicConnection.State) (deadline: Int64)
   : Stdlib.Result.Result<Unit, String> =
   controls state uni |> Stdlib.Result.andThen (fun pair ->
   let (connection, streams) = pair in
-  Stdlib.__QuicConnection.read connection 0L |> Stdlib.Result.andThen (fun read ->
-    let _ = emit read.bytes 0L in
+  Stdlib.__QuicConnection.read connection 0s64 |> Stdlib.Result.andThen (fun read ->
+    let _ = emit read.bytes 0s64 in
     if Stdlib.Option.isSome read.reset then Error "Response reset"
     else Stdlib.__Http3Message.feed message read.bytes |> Stdlib.Result.mapError (fun error -> error.message) |> Stdlib.Result.andThen (fun received ->
       if read.finished then
@@ -69,17 +69,17 @@ let receive (state: Stdlib.__QuicConnection.State) (deadline: Int64)
       else match Stdlib.__Network.monotonicMillis () with
       | Error _ -> Error "Clock failed"
       | Ok now -> if now >= deadline then Error "Response timed out"
-                  else Stdlib.__QuicConnection.poll read.state 10L |> Stdlib.Result.andThen (fun next ->
+                  else Stdlib.__QuicConnection.poll read.state 10s64 |> Stdlib.Result.andThen (fun next ->
                     receive next deadline received.state streams))))
 let run () : Unit =
   match Stdlib.Blob.fromHex "@ROOT@", Stdlib.Cli.__Args.get 0 |> Stdlib.Result.andThen (fun value -> Stdlib.Int64.parse value |> Stdlib.Result.mapError (fun _error -> "port")) with
   | Ok root, Ok port ->
-    match Stdlib.__QuicClient.connect (Stdlib.__Datagram.Endpoint { address = [127L,0L,0L,1L], port = port }) "localhost" [root] 8000L with
+    match Stdlib.__QuicClient.connect (Stdlib.__Datagram.Endpoint { address = [127s64,0s64,0s64,1s64], port = port }) "localhost" [root] 8000s64 with
     | Error message -> Stdlib.printLine ("ERROR " + message)
     | Ok ready ->
       let result = initialize ready |> Stdlib.Result.andThen (fun state ->
         match Stdlib.__Network.monotonicMillis () with | Error _ -> Error "Clock failed" | Ok now ->
-          receive state (now + 10000L) (Stdlib.__Http3Message.create (Response false)) (Stdlib.__Http3Uni.create true)) in
+          receive state (now + 10000s64) (Stdlib.__Http3Message.create (Response false)) (Stdlib.__Http3Uni.create true)) in
       let _ = Stdlib.__QuicClient.close ready in
       match result with | Error message -> Stdlib.printLine ("ERROR " + message) | Ok () -> Stdlib.printLine "DONE"
   | _ -> Stdlib.printLine "Bad arguments"
@@ -94,29 +94,29 @@ let output (kind: Int64) (bytes: Blob) : Unit =
   | Ok wire -> Stdlib.printLine (Stdlib.Blob.toHex(wire))
 let consume (body: Stream<UInt8>) (bytes: List<UInt8>) (count: Int64) : Unit =
   if count == 512 then
-    let _ = output(0L, (Stdlib.Blob.fromList (Stdlib.List.reverse(bytes)))) in
+    let _ = output(0s64, (Stdlib.Blob.fromList (Stdlib.List.reverse(bytes)))) in
     consume(body, [], 0)
   else match Stdlib.Stream.next(body) with
   | Some byte -> consume(body, (Stdlib.List.push(bytes, byte)), (count + 1))
-  | None -> if count == 0 then () else output(0L, (Stdlib.Blob.fromList (Stdlib.List.reverse(bytes))))
+  | None -> if count == 0 then () else output(0s64, (Stdlib.Blob.fromList (Stdlib.List.reverse(bytes))))
 let emitBlob (body: Blob) (position: Int64) : Unit =
   if position >= Stdlib.Blob.length(body) then ()
   else
-    let _ = output(0L, (Stdlib.Blob.slice(body, position, 512))) in
+    let _ = output(0s64, (Stdlib.Blob.slice(body, position, 512))) in
     emitBlob(body, (position + 512))
 let run () : Unit =
   match Stdlib.Blob.fromHex("@ROOT@"), Stdlib.__HttpWire.parseUrl("https://localhost/streams"), Stdlib.Blob.fromHex("@BODY@"),
     Stdlib.Cli.__Args.get(0) |> Stdlib.Result.andThen (fun value -> Stdlib.Int64.parse(value) |> Stdlib.Result.mapError (fun _error -> "port")) with
   | Ok root, Ok url, Ok upload, Ok port ->
-    match Stdlib.__QuicClient.connect((Stdlib.__Datagram.Endpoint { address = [127L,0L,0L,1L], port = port }), "localhost", [root], 8000L) with
+    match Stdlib.__QuicClient.connect((Stdlib.__Datagram.Endpoint { address = [127s64,0s64,0s64,1s64], port = port }), "localhost", [root], 8000s64) with
     | Error message -> Stdlib.printLine ("ERROR " + message)
     | Ok ready ->
-      match Stdlib.__Http3Client.stream(ready, (if Stdlib.Blob.length(upload) == 0 then "GET" else "POST"), url, [], upload, 10000L) with
+      match Stdlib.__Http3Client.stream(ready, (if Stdlib.Blob.length(upload) == 0 then "GET" else "POST"), url, [], upload, 10000s64) with
       | Error message -> Stdlib.printLine ("ERROR " + message)
       | Ok response ->
         let _ = match Stdlib.__Qpack.encode ([(":status", Stdlib.BigInt.toString(response.statusCode))] @ response.headers) with
           | Error message -> Stdlib.printLine ("ERROR " + message)
-          | Ok wire -> output(1L, wire) in
+          | Ok wire -> output(1s64, wire) in
         let _ = consume(response.body, [], 0) in
         let _ = Stdlib.Stream.close(response.body) in
         Stdlib.printLine("DONE")
@@ -137,10 +137,10 @@ let frame (kind: Int64) (bytes: Blob) : Unit =
 let fields (values: List<(String * String)>) : Unit =
   match Stdlib.__Qpack.encode(values) with
   | Error message -> Stdlib.printLine ("ERROR " + message)
-  | Ok bytes -> frame(1L, bytes)
+  | Ok bytes -> frame(1s64, bytes)
 let event (value: Stdlib.__Http3Message.Event) : Unit =
   match value with
-  | BodyChunk bytes -> frame(0L, bytes)
+  | BodyChunk bytes -> frame(0s64, bytes)
   | ResponseHead head -> fields ([(":status", Stdlib.Int64.toString(head.status))] @ head.headers)
   | TrailerFields trailers -> fields(trailers)
   | RequestHead _ -> Stdlib.printLine("ERROR request event")
@@ -151,12 +151,12 @@ let receive (state: Stdlib.__Http3.State) : Stdlib.Result.Result<Unit, String> =
 let run () : Unit =
   match Stdlib.Blob.fromHex("@ROOT@"), Stdlib.Cli.__Args.get(0) |> Stdlib.Result.andThen (fun value -> Stdlib.Int64.parse(value) |> Stdlib.Result.mapError (fun _error -> "port")) with
   | Ok root, Ok port ->
-    match Stdlib.__QuicClient.connect((Stdlib.__Datagram.Endpoint { address = [127L,0L,0L,1L], port = port }), "localhost", [root], 8000L) with
+    match Stdlib.__QuicClient.connect((Stdlib.__Datagram.Endpoint { address = [127s64,0s64,0s64,1s64], port = port }), "localhost", [root], 8000s64) with
     | Error message -> Stdlib.printLine ("ERROR " + message)
     | Ok ready ->
-      let result = Stdlib.__Http3.initialize(ready, false, 10000L) |> Stdlib.Result.andThen (fun state ->
+      let result = Stdlib.__Http3.initialize(ready, false, 10000s64) |> Stdlib.Result.andThen (fun state ->
         Stdlib.__Qpack.encode([(":method", "GET"), (":scheme", "https"), (":authority", "localhost"), (":path", "/streams")])
-          |> Stdlib.Result.andThen (Stdlib.__Http3Wire.serialize(1L))
+          |> Stdlib.Result.andThen (Stdlib.__Http3Wire.serialize(1s64))
           |> Stdlib.Result.andThen (fun request -> Stdlib.__Http3.write(state, request, true))
           |> Stdlib.Result.andThen(receive)) in
       let _ = Stdlib.__QuicClient.close(ready) in
@@ -200,7 +200,7 @@ def main():
       | _ -> Error("Invalid advertisement"))
 '''
             program = program.replace("let run () : Unit =", helper + "let run () : Unit =")
-            program = program.replace('Stdlib.__QuicClient.connect((Stdlib.__Datagram.Endpoint { address = [127L,0L,0L,1L], port = port }), "localhost", [root], 8000L)', "advertised root port")
+            program = program.replace('Stdlib.__QuicClient.connect((Stdlib.__Datagram.Endpoint { address = [127s64,0s64,0s64,1s64], port = port }), "localhost", [root], 8000s64)', "advertised root port")
         if options.buffered:
             program = program.replace("Stdlib.__Http3Client.stream", "Stdlib.__Http3Client.request").replace("consume response.body [] 0", "emitBlob response.body 0").replace("Stdlib.Stream.close(response.body)", "()")
         elif options.close_early:

@@ -2,14 +2,14 @@ module Darklang.Stdlib.Result
 
 
 /// Returns <param result2> if <param result1> is {{Ok <var value>}}. Otherwise, returns <param result1>.
-let ``and``(result1: Stdlib.Result.Result<'t, 'e>, result2: Stdlib.Result.Result<'t, 'e>): Stdlib.Result.Result<'t, 'e> =
+let `and`(result1: Stdlib.Result.Result<'t, 'e>, result2: Stdlib.Result.Result<'t, 'e>): Stdlib.Result.Result<'t, 'e> =
   match result1 with
   | Ok(_) -> result2
   | Error(_) -> result1
 
 
 /// Returns <param result1> if it is {{Ok _}}. Otherwise, returns <param result2>.
-let ``or``(result1: Stdlib.Result.Result<'t, 'e>, result2: Stdlib.Result.Result<'t, 'e>): Stdlib.Result.Result<'t, 'e> =
+let `or`(result1: Stdlib.Result.Result<'t, 'e>, result2: Stdlib.Result.Result<'t, 'e>): Stdlib.Result.Result<'t, 'e> =
   match result1 with
   | Ok(_) -> result1
   | Error(_) -> result2

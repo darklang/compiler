@@ -37,7 +37,7 @@ let hkdfExpand(pseudoRandomKey: Blob, info: Blob, length: Int64): Stdlib.Result.
     let blocks = (length + 31) / 32 in
     let expanded = Stdlib.__Tls13.__expandNext(pseudoRandomKey, info, blocks,
                      Stdlib.Blob.empty, [], 1) in
-    Ok(Stdlib.Blob.slice(expanded, 0L, length))
+    Ok(Stdlib.Blob.slice(expanded, 0s64, length))
 
 let __expandNext384(key: Blob, info: Blob, blocksRemaining: Int64, previous: Blob, blocks: List<Blob>, counter: Int64): Blob =
   if blocksRemaining == 0 then Stdlib.Blob.concat(Stdlib.List.reverse(blocks))
@@ -55,7 +55,7 @@ let hkdfExpand384(pseudoRandomKey: Blob, info: Blob, length: Int64): Stdlib.Resu
     let blocks = (length + 47) / 48 in
     let expanded = Stdlib.__Tls13.__expandNext384(pseudoRandomKey, info, blocks,
                      Stdlib.Blob.empty, [], 1) in
-    Ok(Stdlib.Blob.slice(expanded, 0L, length))
+    Ok(Stdlib.Blob.slice(expanded, 0s64, length))
 
 let hkdfExpandLabel(secret: Blob, label: String, context: Blob, length: Int64): Stdlib.Result.Result<Blob, String> =
   let fullLabel = "tls13 " + label in
@@ -419,5 +419,5 @@ let openRecord(keys: Stdlib.__Tls13.TrafficKeys, record: Stdlib.__Tls13.Record):
             Error("Invalid TLS inner content type")
           else Ok(Stdlib.__Tls13.OpenedRecord {
             contentType = contentType,
-            content = Stdlib.Blob.slice(inner, 0L, index),
+            content = Stdlib.Blob.slice(inner, 0s64, index),
             nextKeys = Stdlib.__Tls13.__nextKeys(keys) })

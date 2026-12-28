@@ -15,109 +15,109 @@ let getOrDefault (d: Dict<Int64, Int64>) (k: Int64) (default: Int64): Int64 = St
 
 // Build a dict with entries 1->10, 2->20, ..., n->n*10
 let buildDict (n: Int64) (d: Dict<Int64, Int64>): Dict<Int64, Int64> =
-    if n <= 0L then d else buildDict((n - 1L), (set(d, n, (n * 10L))))
+    if n <= 0s64 then d else buildDict((n - 1s64), (set(d, n, (n * 10s64))))
 
 // Verify all keys 1..n have correct values (returns number of correct entries)
 let verifyDict (n: Int64) (d: Dict<Int64, Int64>) (count: Int64): Int64 =
-    if n <= 0L then count
+    if n <= 0s64 then count
     else
-        let expected = n * 10L in
-        let actual = getOrDefault(d, n, (-1L)) in
-        let newCount = if actual == expected then count + 1L else count in
-        verifyDict((n - 1L), d, newCount)
+        let expected = n * 10s64 in
+        let actual = getOrDefault(d, n, (-1s64)) in
+        let newCount = if actual == expected then count + 1s64 else count in
+        verifyDict((n - 1s64), d, newCount)
 
 // Build dict and remove odd keys
 let buildAndRemoveOdds (n: Int64) (d: Dict<Int64, Int64>): Dict<Int64, Int64> =
-    if n <= 0L then d
+    if n <= 0s64 then d
     else
-        let d2 = set(d, n, (n * 10L)) in
-        let d3 = if n % 2L == 1L then remove(d2, n) else d2 in
-        buildAndRemoveOdds((n - 1L), d3)
+        let d2 = set(d, n, (n * 10s64)) in
+        let d3 = if n % 2s64 == 1s64 then remove(d2, n) else d2 in
+        buildAndRemoveOdds((n - 1s64), d3)
 
 // Count even keys that have correct values
 let verifyEvenKeys (n: Int64) (d: Dict<Int64, Int64>) (count: Int64): Int64 =
-    if n <= 0L then count
+    if n <= 0s64 then count
     else
-        if n % 2L == 0L then
-            let expected = n * 10L in
-            let actual = getOrDefault(d, n, (-1L)) in
-            let newCount = if actual == expected then count + 1L else count in
-            verifyEvenKeys((n - 2L), d, newCount)
+        if n % 2s64 == 0s64 then
+            let expected = n * 10s64 in
+            let actual = getOrDefault(d, n, (-1s64)) in
+            let newCount = if actual == expected then count + 1s64 else count in
+            verifyEvenKeys((n - 2s64), d, newCount)
         else
-            verifyEvenKeys((n - 1L), d, count)
+            verifyEvenKeys((n - 1s64), d, count)
 
 // Verify odd keys are removed (returns count of correctly removed)
 let verifyOddsRemoved (n: Int64) (d: Dict<Int64, Int64>) (count: Int64): Int64 =
-    if n <= 0L then count
+    if n <= 0s64 then count
     else
-        if n % 2L == 1L then
+        if n % 2s64 == 1s64 then
             let isRemoved = Stdlib.Option.isNone (get(d, n)) in
-            let newCount = if isRemoved then count + 1L else count in
-            verifyOddsRemoved((n - 2L), d, newCount)
+            let newCount = if isRemoved then count + 1s64 else count in
+            verifyOddsRemoved((n - 2s64), d, newCount)
         else
-            verifyOddsRemoved((n - 1L), d, count)
+            verifyOddsRemoved((n - 1s64), d, count)
 
 // ===================================================================
 // Scale Tests - Large Dict Construction
 // ===================================================================
 
 // Build 100 entries
-Stdlib.Dict.__size (buildDict(100L, (emptyDict ()))) = 100L
+Stdlib.Dict.__size (buildDict(100s64, (emptyDict ()))) = 100s64
 
 // Build 500 entries
-Stdlib.Dict.__size (buildDict(500L, (emptyDict ()))) = 500L
+Stdlib.Dict.__size (buildDict(500s64, (emptyDict ()))) = 500s64
 
 // Build 1000 entries
-Stdlib.Dict.__size (buildDict(1000L, (emptyDict ()))) = 1000L
+Stdlib.Dict.__size (buildDict(1000s64, (emptyDict ()))) = 1000s64
 
 // ===================================================================
 // Round-trip Verification - Insert then retrieve all
 // ===================================================================
 
 // 100 entries: verify all values correct
-verifyDict(100L, (buildDict(100L, (emptyDict ()))), 0L) = 100L
+verifyDict(100s64, (buildDict(100s64, (emptyDict ()))), 0s64) = 100s64
 
 // 500 entries: verify all values correct
-verifyDict(500L, (buildDict(500L, (emptyDict ()))), 0L) = 500L
+verifyDict(500s64, (buildDict(500s64, (emptyDict ()))), 0s64) = 500s64
 
 // 1000 entries: verify all values correct
-verifyDict(1000L, (buildDict(1000L, (emptyDict ()))), 0L) = 1000L
+verifyDict(1000s64, (buildDict(1000s64, (emptyDict ()))), 0s64) = 1000s64
 
 // ===================================================================
 // Remove Operations on Large Dicts
 // ===================================================================
 
 // Build 100, remove odds: 50 evens remain
-Stdlib.Dict.__size (buildAndRemoveOdds(100L, (emptyDict ()))) = 50L
+Stdlib.Dict.__size (buildAndRemoveOdds(100s64, (emptyDict ()))) = 50s64
 
 // Verify even values correct after removing odds (50 evens in 1..100)
-verifyEvenKeys(100L, (buildAndRemoveOdds(100L, (emptyDict ()))), 0L) = 50L
+verifyEvenKeys(100s64, (buildAndRemoveOdds(100s64, (emptyDict ()))), 0s64) = 50s64
 
 // Verify odd keys are actually removed (50 odds in 1..100)
-verifyOddsRemoved(99L, (buildAndRemoveOdds(100L, (emptyDict ()))), 0L) = 50L
+verifyOddsRemoved(99s64, (buildAndRemoveOdds(100s64, (emptyDict ()))), 0s64) = 50s64
 
 // ===================================================================
 // Enumeration Correctness
 // ===================================================================
 
 // keys() count matches size()
-let d = buildDict(100L, (emptyDict ())) in Stdlib.List.length (Stdlib.Dict.__keys(d)) = 100
+let d = buildDict(100s64, (emptyDict ())) in Stdlib.List.length (Stdlib.Dict.__keys(d)) = 100
 
 // values() count matches size()
-let d = buildDict(100L, (emptyDict ())) in Stdlib.List.length (Stdlib.Dict.__values(d)) = 100
+let d = buildDict(100s64, (emptyDict ())) in Stdlib.List.length (Stdlib.Dict.__values(d)) = 100
 
 // entries() count matches size()
-let d = buildDict(100L, (emptyDict ())) in Stdlib.List.length (Stdlib.Dict.__entries(d)) = 100
+let d = buildDict(100s64, (emptyDict ())) in Stdlib.List.length (Stdlib.Dict.__entries(d)) = 100
 
 // ===================================================================
 // Immutability Verification
 // ===================================================================
 
 // Original dict unchanged after set
-let d1 = buildDict(10L, (emptyDict ())) in let d2 = set(d1, 100L, 1000L) in Stdlib.Dict.__size(d1) = 10L
+let d1 = buildDict(10s64, (emptyDict ())) in let d2 = set(d1, 100s64, 1000s64) in Stdlib.Dict.__size(d1) = 10s64
 
 // Original dict unchanged after remove
-let d1 = buildDict(10L, (emptyDict ())) in let d2 = remove(d1, 5L) in getOrDefault(d1, 5L, (-1L)) = 50L
+let d1 = buildDict(10s64, (emptyDict ())) in let d2 = remove(d1, 5s64) in getOrDefault(d1, 5s64, (-1s64)) = 50s64
 
 // ===================================================================
 // Hash Collision Path Testing
@@ -125,79 +125,79 @@ let d1 = buildDict(10L, (emptyDict ())) in let d2 = remove(d1, 5L) in getOrDefau
 // ===================================================================
 
 // Two keys with same level-0 chunk
-let d = set((set((emptyDict ()), 0L, 100L)), 64L, 200L) in getOrDefault(d, 0L, (-1L)) * 10L + getOrDefault(d, 64L, (-1L)) / 20L = 1010L
+let d = set((set((emptyDict ()), 0s64, 100s64)), 64s64, 200s64) in getOrDefault(d, 0s64, (-1s64)) * 10s64 + getOrDefault(d, 64s64, (-1s64)) / 20s64 = 1010s64
 
 // Three keys with same level-0 chunk
-let d = set((set((set((emptyDict ()), 0L, 100L)), 64L, 200L)), 128L, 300L) in Stdlib.Dict.__size(d) = 3L
+let d = set((set((set((emptyDict ()), 0s64, 100s64)), 64s64, 200s64)), 128s64, 300s64) in Stdlib.Dict.__size(d) = 3s64
 
 // Four keys with same level-0 chunk
-let d = set((set((set((set((emptyDict ()), 0L, 100L)), 64L, 200L)), 128L, 300L)), 192L, 400L) in Stdlib.Dict.__size(d) = 4L
+let d = set((set((set((set((emptyDict ()), 0s64, 100s64)), 64s64, 200s64)), 128s64, 300s64)), 192s64, 400s64) in Stdlib.Dict.__size(d) = 4s64
 
 // Verify all four values correct
-let d = set((set((set((set((emptyDict ()), 0L, 100L)), 64L, 200L)), 128L, 300L)), 192L, 400L) in getOrDefault(d, 0L, (-1L)) + getOrDefault(d, 64L, (-1L)) + getOrDefault(d, 128L, (-1L)) + getOrDefault(d, 192L, (-1L)) = 1000L
+let d = set((set((set((set((emptyDict ()), 0s64, 100s64)), 64s64, 200s64)), 128s64, 300s64)), 192s64, 400s64) in getOrDefault(d, 0s64, (-1s64)) + getOrDefault(d, 64s64, (-1s64)) + getOrDefault(d, 128s64, (-1s64)) + getOrDefault(d, 192s64, (-1s64)) = 1000s64
 
 // ===================================================================
 // Property: Insert-Get Roundtrip
 // ===================================================================
 
 // Single insert-get
-getOrDefault((set((emptyDict ()), 42L, 999L)), 42L, (-1L)) = 999L
+getOrDefault((set((emptyDict ()), 42s64, 999s64)), 42s64, (-1s64)) = 999s64
 
 // Multiple inserts maintain earlier values
-let d = set((set((set((emptyDict ()), 1L, 10L)), 2L, 20L)), 3L, 30L) in getOrDefault(d, 1L, (-1L)) + getOrDefault(d, 2L, (-1L)) + getOrDefault(d, 3L, (-1L)) = 60L
+let d = set((set((set((emptyDict ()), 1s64, 10s64)), 2s64, 20s64)), 3s64, 30s64) in getOrDefault(d, 1s64, (-1s64)) + getOrDefault(d, 2s64, (-1s64)) + getOrDefault(d, 3s64, (-1s64)) = 60s64
 
 // Overwrite returns new value
-getOrDefault((set((set((emptyDict ()), 1L, 100L)), 1L, 999L)), 1L, (-1L)) = 999L
+getOrDefault((set((set((emptyDict ()), 1s64, 100s64)), 1s64, 999s64)), 1s64, (-1s64)) = 999s64
 
 // ===================================================================
 // Property: Size Correctness
 // ===================================================================
 
 // Size after sequential inserts
-let d = set((set((set((emptyDict ()), 1L, 10L)), 2L, 20L)), 3L, 30L) in Stdlib.Dict.__size(d) = 3L
+let d = set((set((set((emptyDict ()), 1s64, 10s64)), 2s64, 20s64)), 3s64, 30s64) in Stdlib.Dict.__size(d) = 3s64
 
 // Size unchanged on overwrite
-let d = set((set((emptyDict ()), 1L, 10L)), 1L, 20L) in Stdlib.Dict.__size(d) = 1L
+let d = set((set((emptyDict ()), 1s64, 10s64)), 1s64, 20s64) in Stdlib.Dict.__size(d) = 1s64
 
 // Size decreases on remove
-let d = remove((set((set((emptyDict ()), 1L, 10L)), 2L, 20L)), 1L) in Stdlib.Dict.__size(d) = 1L
+let d = remove((set((set((emptyDict ()), 1s64, 10s64)), 2s64, 20s64)), 1s64) in Stdlib.Dict.__size(d) = 1s64
 
 // ===================================================================
 // Property: Remove-Get Returns None
 // ===================================================================
 
 // Remove then get returns None
-Stdlib.Option.isNone (get((remove((set((emptyDict ()), 1L, 100L)), 1L)), 1L)) = true
+Stdlib.Option.isNone (get((remove((set((emptyDict ()), 1s64, 100s64)), 1s64)), 1s64)) = true
 
 // Remove non-existent key, original still there
-getOrDefault((remove((set((emptyDict ()), 1L, 100L)), 999L)), 1L, (-1L)) = 100L
+getOrDefault((remove((set((emptyDict ()), 1s64, 100s64)), 999s64)), 1s64, (-1s64)) = 100s64
 
 // ===================================================================
 // Edge Cases
 // ===================================================================
 
 // Zero as key
-getOrDefault((set((emptyDict ()), 0L, 42L)), 0L, (-1L)) = 42L
+getOrDefault((set((emptyDict ()), 0s64, 42s64)), 0s64, (-1s64)) = 42s64
 
 // Negative keys
-getOrDefault((set((emptyDict ()), (-1L), 100L)), (-1L), (-1L)) = 100L
-getOrDefault((set((emptyDict ()), (-999999L), 42L)), (-999999L), (-1L)) = 42L
+getOrDefault((set((emptyDict ()), (-1s64), 100s64)), (-1s64), (-1s64)) = 100s64
+getOrDefault((set((emptyDict ()), (-999999s64), 42s64)), (-999999s64), (-1s64)) = 42s64
 
 // Large keys
-getOrDefault((set((emptyDict ()), 9223372036854775807L, 42L)), 9223372036854775807L, (-1L)) = 42L
+getOrDefault((set((emptyDict ()), 9223372036854775807s64, 42s64)), 9223372036854775807s64, (-1s64)) = 42s64
 
 // ===================================================================
 // Fold Tests
 // ===================================================================
 
 // Sum values of 10-entry dict
-let d = buildDict(10L, (emptyDict ())) in Stdlib.Dict.__fold(d, 0L, (fun acc k v -> acc + v)) = 550L
+let d = buildDict(10s64, (emptyDict ())) in Stdlib.Dict.__fold(d, 0s64, (fun acc k v -> acc + v)) = 550s64
 
 // Sum keys of 10-entry dict
-let d = buildDict(10L, (emptyDict ())) in Stdlib.Dict.__fold(d, 0L, (fun acc k v -> acc + k)) = 55L
+let d = buildDict(10s64, (emptyDict ())) in Stdlib.Dict.__fold(d, 0s64, (fun acc k v -> acc + k)) = 55s64
 
 // Count entries via fold
-let d = buildDict(50L, (emptyDict ())) in Stdlib.Dict.__fold(d, 0L, (fun acc k v -> acc + 1L)) = 50L
+let d = buildDict(50s64, (emptyDict ())) in Stdlib.Dict.__fold(d, 0s64, (fun acc k v -> acc + 1s64)) = 50s64
 
 // ===================================================================
 // Contains Tests at Scale
@@ -205,14 +205,14 @@ let d = buildDict(50L, (emptyDict ())) in Stdlib.Dict.__fold(d, 0L, (fun acc k v
 
 // All inserted keys contained
 let checkContains (n: Int64) (d: Dict<Int64, Int64>) (count: Int64): Int64 =
-    if n <= 0L then count
+    if n <= 0s64 then count
     else
         let contained = Stdlib.Dict.__contains(d, n) in
-        let newCount = if contained then count + 1L else count in
-        checkContains((n - 1L), d, newCount)
+        let newCount = if contained then count + 1s64 else count in
+        checkContains((n - 1s64), d, newCount)
 
-checkContains(100L, (buildDict(100L, (emptyDict ()))), 0L) = 100L
+checkContains(100s64, (buildDict(100s64, (emptyDict ()))), 0s64) = 100s64
 
 // Non-inserted keys not contained
-Stdlib.Dict.__contains((buildDict(100L, (emptyDict ()))), 101L) = false
-Stdlib.Dict.__contains((buildDict(100L, (emptyDict ()))), 999L) = false
+Stdlib.Dict.__contains((buildDict(100s64, (emptyDict ()))), 101s64) = false
+Stdlib.Dict.__contains((buildDict(100s64, (emptyDict ()))), 999s64) = false

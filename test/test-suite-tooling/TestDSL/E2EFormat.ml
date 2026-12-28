@@ -1498,7 +1498,7 @@ let parseNamedE2ETestFile path raw =
                 ^ String.concat "\n" body
             in
             match
-              parseTestLineWithPreamble ("0L = " ^ expectation) number path ""
+              parseTestLineWithPreamble ("0s64 = " ^ expectation) number path ""
                 StringMap.empty
             with
             | Error error -> errors := error :: !errors
@@ -1644,7 +1644,7 @@ let parseCanonicalE2ETestFile path raw (inventory : SourceInventory.source) =
   let make (node : SourceSelection.node) position source expectation modulePath
       =
     let* test =
-      parseTestLineWithPreamble ("0L = " ^ expectation) (position.T.row + 1)
+      parseTestLineWithPreamble ("0s64 = " ^ expectation) (position.T.row + 1)
         path preamble StringMap.empty
     in
     Ok

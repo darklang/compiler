@@ -2,18 +2,18 @@
 //
 // Double-underscore names darkc supplies should not be callable from user code.
 
-__raw_alloc(8L) = compileerror="Internal identifier not allowed in user code: __raw_alloc"
+__raw_alloc(8s64) = compileerror="Internal identifier not allowed in user code: __raw_alloc"
 Stdlib.Dict.__getTag (Dict { }) = compileerror="Internal identifier not allowed in user code: Stdlib.Dict.__getTag"
 Stdlib.List.__empty () = compileerror="Internal identifier not allowed in user code: Stdlib.List.__empty"
-Stdlib.List.__arrayCopy(0L, 0L, 0L, 0L) = compileerror="Internal identifier not allowed in user code: Stdlib.List.__arrayCopy"
+Stdlib.List.__arrayCopy(0s64, 0s64, 0s64, 0s64) = compileerror="Internal identifier not allowed in user code: Stdlib.List.__arrayCopy"
 Stdlib.List.__arrayOwnershipBoundary_i64([]) = compileerror="Internal identifier not allowed in user code: Stdlib.List.__arrayOwnershipBoundary_i64"
 Stdlib.Internal.SkewList.empty () = compileerror="Unknown function or value 'Stdlib.Internal.SkewList.empty'"
-Stdlib.Internal.ListArray.copy(0L, 0L, 0L, 0L) = compileerror="Unknown function or value 'Stdlib.Internal.ListArray.copy'"
+Stdlib.Internal.ListArray.copy(0s64, 0s64, 0s64, 0s64) = compileerror="Unknown function or value 'Stdlib.Internal.ListArray.copy'"
 Stdlib.Cli.Syscall.getpid () = compileerror="Unknown function"
 Stdlib.Cli.Runtime.targetOS () = compileerror="Unknown function"
 
 // Double-underscore names dark's own library declares are callable like any other.
 Stdlib.Cli.File.__globMatches("*.txt", "notes.txt", false) = true
 Stdlib.Cli.File.__globMatches("*.txt", "notes.md", false) = false
-Stdlib.DateTime.__monotonicMilliseconds () > 0L = true
-let __twice (x: Int64) : Int64 = x * 2L in __twice(4L) = 8L
+Stdlib.DateTime.__monotonicMilliseconds () > 0s64 = true
+let __twice (x: Int64) : Int64 = x * 2s64 in __twice(4s64) = 8s64

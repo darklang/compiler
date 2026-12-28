@@ -228,28 +228,84 @@ let float64ToBits(value: Float): UInt64 =
     Stdlib.Float64.toBits(value)
 
 
-let int64FromInt8(value: Int8): Int64 =
+let int8ToInt64(value: Int8): Int64 =
     Stdlib.Int64.fromInt8(value)
 
 
-let int64FromUInt8(value: UInt8): Int64 =
+let uint8ToInt64(value: UInt8): Int64 =
     Stdlib.Int64.fromUInt8(value)
 
 
-let int64FromInt16(value: Int16): Int64 =
+let int16ToInt64(value: Int16): Int64 =
     Stdlib.Int64.fromInt16(value)
 
 
-let int64FromUInt16(value: UInt16): Int64 =
+let uint16ToInt64(value: UInt16): Int64 =
     Stdlib.Int64.fromUInt16(value)
 
 
-let int64FromInt32(value: Int32): Int64 =
+let int32ToInt64(value: Int32): Int64 =
     Stdlib.Int64.fromInt32(value)
 
 
-let int64FromUInt32(value: UInt32): Int64 =
+let uint32ToInt64(value: UInt32): Int64 =
     Stdlib.Int64.fromUInt32(value)
+
+
+let int64ToInt8(value: Int64): Int8 =
+    __int64_to_int8(value)
+
+
+let int64ToUInt8(value: Int64): UInt8 =
+    __int64_to_uint8(value)
+
+
+let int64ToInt16(value: Int64): Int16 =
+    __int64_to_int16(value)
+
+
+let int64ToUInt16(value: Int64): UInt16 =
+    __int64_to_uint16(value)
+
+
+let int64ToInt32(value: Int64): Int32 =
+    __int64_to_int32(value)
+
+
+let int64ToUInt32(value: Int64): UInt32 =
+    __int64_to_uint32(value)
+
+
+let int64ToUInt64Bits(value: Int64): UInt64 =
+    __int64_to_uint64_bits(value)
+
+
+let uint64ToInt64Bits(value: UInt64): Int64 =
+    __uint64_to_int64_bits(value)
+
+
+let int128Low(value: Int128): UInt64 =
+    Stdlib.Int128.__low(value)
+
+
+let int128High(value: Int128): UInt64 =
+    Stdlib.Int128.__high(value)
+
+
+let int128FromWords(low: UInt64, high: UInt64): Int128 =
+    Stdlib.Int128.__fromWords(low, high)
+
+
+let uint128Low(value: UInt128): UInt64 =
+    Stdlib.UInt128.__low(value)
+
+
+let uint128High(value: UInt128): UInt64 =
+    Stdlib.UInt128.__high(value)
+
+
+let uint128FromWords(low: UInt64, high: UInt64): UInt128 =
+    Stdlib.UInt128.__fromWords(low, high)
 
 
 let int64ToFloat64(value: Int64): Float =

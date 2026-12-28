@@ -1,46 +1,46 @@
 // Binding evaluation, atomic destructuring, scope, and capture parity.
 
 // Optional `in`, layout continuations, and nested destructuring.
-(let x = 5L
- x + 1L) = 6L
-(let ((a, _), (b, ())) = ((1L, 2L), (3L, ()))
- a + b) = 4L
+(let x = 5s64
+ x + 1s64) = 6s64
+(let ((a, _), (b, ())) = ((1s64, 2s64), (3s64, ()))
+ a + b) = 4s64
 
 // A value is evaluated before any names in its pattern become visible.
-(let x = 10L
- let x = x + 1L
- x) = 11L
-(let x = x + 1L in x) = error="There is no variable named `x`"
+(let x = 10s64
+ let x = x + 1s64
+ x) = 11s64
+(let x = x + 1s64 in x) = error="There is no variable named `x`"
 
 // Values run left-to-right and failure prevents the continuation.
 (let (_, _) = (Builtin.crash("first"), Builtin.crash("second"))
- 0L) = error="first"
-(let (a, b) = (1L, 2L, 3L)
+ 0s64) = error="first"
+(let (a, b) = (1s64, 2s64, 3s64)
  Builtin.crash("continuation")) = compileerror="Tuple pattern does not match the value type"
 
 // Wildcards may repeat and nested binders shadow outer bindings.
-(let (_, _) = (1L, 2L) in 3L) = 3L
-(let x = 1L
- let f = fun x -> x + 10L
- f(2L) + x) = 13L
+(let (_, _) = (1s64, 2s64) in 3s64) = 3s64
+(let x = 1s64
+ let f = fun x -> x + 10s64
+ f(2s64) + x) = 13s64
 
 // Closures capture the identity visible at definition time; rebinding RHSs see
 // the old identity and the new identity is confined to the continuation.
-(let x = 1L
+(let x = 1s64
  let f = fun _ -> x
- let x = 2L
- f ()) = 1L
-(let x = 4L
- let x = x + 1L
- x) = 5L
-(let x = 100L
- match (1L, 2L) with
+ let x = 2s64
+ f ()) = 1s64
+(let x = 4s64
+ let x = x + 1s64
+ x) = 5s64
+(let x = 100s64
+ match (1s64, 2s64) with
  | (x, y) ->
    let f = fun _ -> x + y
-   f ()) = 3L
+   f ()) = 3s64
 
 // Bindings in child expressions never escape their expression region.
-(let _ = (if (let c = true in c) then (let arm = 1L in arm) else 0L) in arm) = error="There is no variable named `arm`"
-(let _ = (match (let subject = 1L in subject) with | caseValue -> caseValue) in caseValue) = error="There is no variable named `caseValue`"
-(let _ = (fun lambdaValue -> lambdaValue)(1L) in lambdaValue) = error="There is no variable named `lambdaValue`"
-(let _ = (let operand = 1L in operand) + 1L in operand) = error="There is no variable named `operand`"
+(let _ = (if (let c = true in c) then (let arm = 1s64 in arm) else 0s64) in arm) = error="There is no variable named `arm`"
+(let _ = (match (let subject = 1s64 in subject) with | caseValue -> caseValue) in caseValue) = error="There is no variable named `caseValue`"
+(let _ = (fun lambdaValue -> lambdaValue)(1s64) in lambdaValue) = error="There is no variable named `lambdaValue`"
+(let _ = (let operand = 1s64 in operand) + 1s64 in operand) = error="There is no variable named `operand`"

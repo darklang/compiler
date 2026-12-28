@@ -9,7 +9,7 @@
 
 (let prk = Stdlib.Blob.fromHex("9EC1ACCF6E69AF659370F3FDE47A6CCE33177DB448D4788EBF7A0AD44A171B6664DD69D9359E260653EF7099A93ECA74") in
  match prk with
- | Ok key -> Stdlib.__Tls13.hkdfExpand384(key, (Stdlib.String.toBlob("dark tls sha384")), 42L)
+ | Ok key -> Stdlib.__Tls13.hkdfExpand384(key, (Stdlib.String.toBlob("dark tls sha384")), 42s64)
              |> Stdlib.Result.map(Stdlib.Blob.toHex)
  | Error _ -> Error("bad fixture"))
   = Ok("1000115B73C016818B74A92B2E28468249557DFD7B6D0638FC7C425046DC0277026EDA588E357766F0B4")
@@ -21,7 +21,7 @@
    match Stdlib.__Tls13.trafficKeys384(s) with
    | Error message -> Error(message)
    | Ok keys ->
-     match Stdlib.__Tls13.sealRecord(keys, 23L, (Stdlib.String.toBlob("sha384 record"))) with
+     match Stdlib.__Tls13.sealRecord(keys, 23s64, (Stdlib.String.toBlob("sha384 record"))) with
      | Error message -> Error(message)
      | Ok sealed ->
        match Stdlib.__Tls13.parseRecord(sealed.bytes) with
@@ -37,7 +37,7 @@
    match Stdlib.__Tls13.parseServerHello(bytes) with
    | Error error -> Error(error)
    | Ok hello -> Ok(hello.cipherSuite))
-  = Ok(4866L)
+  = Ok(4866s64)
 
 (let shared = Stdlib.Blob.fromHex("000102030405060708090A0B0C0D0E0F101112131415161718191A1B1C1D1E1F")
  let client = Stdlib.Blob.fromHex("01000000")
@@ -61,7 +61,7 @@
  | Error _ -> "fixture"
  | Ok bytes ->
    let input = Stdlib.__Tls13Certificate.certificateVerifyInput384(bytes) in
-   let hash = Stdlib.Blob.slice(input, 98L, 48L) in
+   let hash = Stdlib.Blob.slice(input, 98s64, 48s64) in
    Stdlib.Blob.toHex(hash))
   = "7210AF19145EC2A8E250A7FE8E9EEEAC1301E524DAAB82366C36BE614DC35402A289101E48CAD61C45337F2F32C14FDC"
 
@@ -70,19 +70,19 @@
  let server = Stdlib.Blob.fromHex("02000000")
  match (shared, client, server) with
  | (Ok secret, Ok ch, Ok sh) ->
-   match Stdlib.__Tls13Handshake.startServerFlightForSuite(secret, ch, sh, 4866L) with
+   match Stdlib.__Tls13Handshake.startServerFlightForSuite(secret, ch, sh, 4866s64) with
    | Error message -> Error(message)
    | Ok flight -> Ok ((flight.cipherSuite, Stdlib.Blob.length(flight.serverKeys.key),
                        Stdlib.Blob.length(flight.serverHandshakeSecret)))
  | _ -> Error("Invalid fixture"))
-  = Ok ((4866L, 32L, 48L))
+  = Ok ((4866s64, 32s64, 48s64))
 
 (let shared = Stdlib.Blob.fromHex("000102030405060708090A0B0C0D0E0F101112131415161718191A1B1C1D1E1F")
  let client = Stdlib.Blob.fromHex("01000000")
  let server = Stdlib.Blob.fromHex("02000000")
  match (shared, client, server) with
  | (Ok secret, Ok ch, Ok sh) ->
-   match Stdlib.__Tls13Handshake.startServerFlightForSuite(secret, ch, sh, 4868L) with
+   match Stdlib.__Tls13Handshake.startServerFlightForSuite(secret, ch, sh, 4868s64) with
    | Error message -> Error(message)
    | Ok _ -> Error("Unexpected cipher accepted")
  | _ -> Error("Invalid fixture"))

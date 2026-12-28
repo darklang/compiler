@@ -1,6 +1,6 @@
 match Builtin.syscallKqueue () with | Error e -> e == 38 | Ok fd -> let _ = Builtin.syscallClose(fd) in Stdlib.Cli.Posix.__abiMac () = true
 Builtin.syscallKeventVnode((-1z), [], (-1), 0) = Error(22)
-Stdlib.Cli.File.__watchVnodeEvents((Stdlib.Blob.fromList([])), 0L, false, false) = Ok ((false, false))
-Stdlib.Cli.File.__watchVnodeEvents((Stdlib.Blob.fromList([0uy])), 0L, false, false) = Error(Stdlib.Cli.Posix.Error.BadKernelReply)
-Stdlib.Cli.File.__watchVnodeEvents((Stdlib.Blob.fromList (Stdlib.List.concat([1uy,0uy,0uy,0uy,0uy,0uy,0uy,0uy,252uy,255uy,0uy,0uy,2uy,0uy,0uy,0uy], (Stdlib.List.repeat(16L, 0uy))))), 0L, false, false) = Ok ((true, false))
-Stdlib.Cli.File.__watchVnodeEvents((Stdlib.Blob.fromList (Stdlib.List.concat([1uy,0uy,0uy,0uy,0uy,0uy,0uy,0uy,252uy,255uy,0uy,0uy,32uy,0uy,0uy,0uy], (Stdlib.List.repeat(16L, 0uy))))), 0L, false, false) = Ok ((true, true))
+Stdlib.Cli.File.__watchVnodeEvents((Stdlib.Blob.fromList([])), 0s64, false, false) = Ok ((false, false))
+Stdlib.Cli.File.__watchVnodeEvents((Stdlib.Blob.fromList([0u8])), 0s64, false, false) = Error(Stdlib.Cli.Posix.Error.BadKernelReply)
+Stdlib.Cli.File.__watchVnodeEvents((Stdlib.Blob.fromList (Stdlib.List.concat([1u8,0u8,0u8,0u8,0u8,0u8,0u8,0u8,252u8,255u8,0u8,0u8,2u8,0u8,0u8,0u8], (Stdlib.List.repeat(16s64, 0u8))))), 0s64, false, false) = Ok ((true, false))
+Stdlib.Cli.File.__watchVnodeEvents((Stdlib.Blob.fromList (Stdlib.List.concat([1u8,0u8,0u8,0u8,0u8,0u8,0u8,0u8,252u8,255u8,0u8,0u8,32u8,0u8,0u8,0u8], (Stdlib.List.repeat(16s64, 0u8))))), 0s64, false, false) = Ok ((true, true))

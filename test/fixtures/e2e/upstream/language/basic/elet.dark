@@ -1,117 +1,117 @@
 // @compiler blocked: compiler-gap
-(let x = Builtin.testRuntimeError("a") in 5L) = error="Uncaught exception: a"
+(let x = Builtin.testRuntimeError("a") in 5s64) = error="Uncaught exception: a"
 // @compiler blocked: compiler-gap
 (let x = Builtin.testRuntimeError("a") in Builtin.testRuntimeError("b")) = error="Uncaught exception: a"
 module Variables =
-  (let x = 5L in x) = 5L
+  (let x = 5s64 in x) = 5s64
 
 module Unit =
-  (let () = Stdlib.Tuple2.first(((), 5L)) in 5L) = 5L
+  (let () = Stdlib.Tuple2.first(((), 5s64)) in 5s64) = 5s64
 
 module Tuples =
-  (let (a, b) = (1L, 2L) in 2L) = 2L
-  (let (a, b) = (1L, 2L) in b) = 2L
-  (let (a, b) = (1L, 2L) in (b, a)) = (2L, 1L)
-  (let (_, _) = (1L, 2L) in 2L) = 2L
+  (let (a, b) = (1s64, 2s64) in 2s64) = 2s64
+  (let (a, b) = (1s64, 2s64) in b) = 2s64
+  (let (a, b) = (1s64, 2s64) in (b, a)) = (2s64, 1s64)
+  (let (_, _) = (1s64, 2s64) in 2s64) = 2s64
 
-  (let (a, b, c) = (1L, 2L, 3L) in b) = 2L
-  (let (a, b, c) = (1L, 2L, 3L) in (b, a)) = (2L, 1L)
-  (let (_, _, _) = (1L, 2L, 3L) in 2L) = 2L
+  (let (a, b, c) = (1s64, 2s64, 3s64) in b) = 2s64
+  (let (a, b, c) = (1s64, 2s64, 3s64) in (b, a)) = (2s64, 1s64)
+  (let (_, _, _) = (1s64, 2s64, 3s64) in 2s64) = 2s64
 
   // @compiler blocked: compiler-gap
-  (let (_, _, _) = (1L, 2L, Builtin.testRuntimeError("test")) in 2L) = error="Uncaught exception: test"
+  (let (_, _, _) = (1s64, 2s64, Builtin.testRuntimeError("test")) in 2s64) = error="Uncaught exception: test"
   // @compiler blocked: compiler-gap
-  (let (_, _, _) = (Builtin.testRuntimeError("test1"), 2L, Builtin.testRuntimeError("test2"))
-   2L) = error="Uncaught exception: test1"
+  (let (_, _, _) = (Builtin.testRuntimeError("test1"), 2s64, Builtin.testRuntimeError("test2"))
+   2s64) = error="Uncaught exception: test1"
   // With multiple levels of nested destructuring
-  (let ((a, ((b, (c, d)), e)), f) = ((1L, ((2L, (3L, 4L)), 5L)), 6L) in c) = 3L
-  (let ((a, ((b, cd), e)), f) = ((1L, ((2L, (3L, 4L)), 5L)), 6L) in cd) = (3L, 4L)
+  (let ((a, ((b, (c, d)), e)), f) = ((1s64, ((2s64, (3s64, 4s64)), 5s64)), 6s64) in c) = 3s64
+  (let ((a, ((b, cd), e)), f) = ((1s64, ((2s64, (3s64, 4s64)), 5s64)), 6s64) in cd) = (3s64, 4s64)
 
 
 module Nesting =
   (let x =
-    let y = 1L
-    let z = 2L
+    let y = 1s64
+    let z = 2s64
     y + z
 
-   x) = 3L
+   x) = 3s64
 
 
 module Shadowing =
-  (let x = 5L
-   let x = 6L
-   x) = 6L
+  (let x = 5s64
+   let x = 6s64
+   x) = 6s64
 
-  (let x = 35L
-   match 6L with
-   | x -> x) = 6L
+  (let x = 35s64
+   match 6s64 with
+   | x -> x) = 6s64
 
   // @compiler blocked: compiler-gap
-  (let x = 35L
-   match Stdlib.Result.Result.Ok(6L) with
+  (let x = 35s64
+   match Stdlib.Result.Result.Ok(6s64) with
    | Ok x -> x
-   | _ -> Builtin.testRuntimeError("unexpected Result.Error")) = 6L
+   | _ -> Builtin.testRuntimeError("unexpected Result.Error")) = 6s64
 
-  (let x = 35L
-  Stdlib.List.map([ 1L, 2L, 3L, 4L ], (fun x -> x + 2L))) =
-    [ 3L, 4L, 5L, 6L ]
+  (let x = 35s64
+  Stdlib.List.map([ 1s64, 2s64, 3s64, 4s64 ], (fun x -> x + 2s64))) =
+    [ 3s64, 4s64, 5s64, 6s64 ]
 
   // @compiler blocked: compiler-gap
-  (let x = 35L
-   match Stdlib.Result.Result.Ok(6L) with
-   | Ok x -> (Stdlib.List.map([ 1L, 2L, 3L, 4L ], (fun x -> x + 2L)))
+  (let x = 35s64
+   match Stdlib.Result.Result.Ok(6s64) with
+   | Ok x -> (Stdlib.List.map([ 1s64, 2s64, 3s64, 4s64 ], (fun x -> x + 2s64)))
    | _ -> Builtin.testRuntimeError("unexpected Result.Error")) =
-     [ 3L, 4L, 5L, 6L ]
+     [ 3s64, 4s64, 5s64, 6s64 ]
 
   // @compiler blocked: compiler-gap
-  (Stdlib.List.map([ 1L, 2L, 3L, 4L ], (fun x ->
-    (let x = 35L
-     match Stdlib.Result.Result.Ok(6L) with
-     | Ok x -> x + 2L
-     | _ -> Builtin.testRuntimeError("unexpected Result.Error"))))) = [ 8L, 8L, 8L, 8L ]
+  (Stdlib.List.map([ 1s64, 2s64, 3s64, 4s64 ], (fun x ->
+    (let x = 35s64
+     match Stdlib.Result.Result.Ok(6s64) with
+     | Ok x -> x + 2s64
+     | _ -> Builtin.testRuntimeError("unexpected Result.Error"))))) = [ 8s64, 8s64, 8s64, 8s64 ]
 
   // @compiler blocked: compiler-gap
-  (Stdlib.List.map([ 1L, 2L, 3L, 4L ], (fun x ->
-    match Stdlib.Result.Result.Ok(6L) with
-    | Ok x -> let x = 9L in x + 2L
-    | _ -> Builtin.testRuntimeError("unexpected Result.Error")))) = [ 11L, 11L, 11L, 11L ]
+  (Stdlib.List.map([ 1s64, 2s64, 3s64, 4s64 ], (fun x ->
+    match Stdlib.Result.Result.Ok(6s64) with
+    | Ok x -> let x = 9s64 in x + 2s64
+    | _ -> Builtin.testRuntimeError("unexpected Result.Error")))) = [ 11s64, 11s64, 11s64, 11s64 ]
 
   // @compiler blocked: compiler-gap
-  (Stdlib.List.map([ 1L, 2L, 3L, 4L ], (fun x ->
-    (match Stdlib.Result.Result.Ok(Stdlib.Result.Result.Ok(6L)) with
-     | Ok(Ok x) -> let x = 9L in x + 2L
-     | _ -> Builtin.testRuntimeError("unexpected Result.Error"))))) = [ 11L, 11L, 11L, 11L ]
+  (Stdlib.List.map([ 1s64, 2s64, 3s64, 4s64 ], (fun x ->
+    (match Stdlib.Result.Result.Ok(Stdlib.Result.Result.Ok(6s64)) with
+     | Ok(Ok x) -> let x = 9s64 in x + 2s64
+     | _ -> Builtin.testRuntimeError("unexpected Result.Error"))))) = [ 11s64, 11s64, 11s64, 11s64 ]
 
 
 module Wildcard =
   // Simple wildcard - should match any value without binding it
-  (let _ = 5L in 10L) = 10L
+  (let _ = 5s64 in 10s64) = 10s64
 
   // Wildcard with side effects - the value should still be evaluated
   // @compiler blocked: compiler-gap
-  (let _ = Builtin.testRuntimeError("test") in 10L) = error="Uncaught exception: test"
+  (let _ = Builtin.testRuntimeError("test") in 10s64) = error="Uncaught exception: test"
 
   // Wildcard in tuple destructuring
-  (let (x, _) = (1L, 2L) in x) = 1L
-  (let (_, y) = (1L, 2L) in y) = 2L
-  (let (_, _) = (1L, 2L) in 5L) = 5L
+  (let (x, _) = (1s64, 2s64) in x) = 1s64
+  (let (_, y) = (1s64, 2s64) in y) = 2s64
+  (let (_, _) = (1s64, 2s64) in 5s64) = 5s64
 
   // Multiple wildcards in tuple
-  (let (_, _, _) = (1L, 2L, 3L) in 10L) = 10L
-  (let (x, _, _) = (1L, 2L, 3L) in x) = 1L
-  (let (_, y, _) = (1L, 2L, 3L) in y) = 2L
-  (let (_, _, z) = (1L, 2L, 3L) in z) = 3L
+  (let (_, _, _) = (1s64, 2s64, 3s64) in 10s64) = 10s64
+  (let (x, _, _) = (1s64, 2s64, 3s64) in x) = 1s64
+  (let (_, y, _) = (1s64, 2s64, 3s64) in y) = 2s64
+  (let (_, _, z) = (1s64, 2s64, 3s64) in z) = 3s64
 
   // Nested wildcards in tuples
-  (let ((_, x), _) = ((1L, 2L), 3L) in x) = 2L
-  (let (_, (_, y)) = (1L, (2L, 3L)) in y) = 3L
+  (let ((_, x), _) = ((1s64, 2s64), 3s64) in x) = 2s64
+  (let (_, (_, y)) = (1s64, (2s64, 3s64)) in y) = 3s64
 
   // Wildcard should not bind variable
   // This should fail because _ is not a variable
   // (let _ = 5L in _) should give a variable not found error
 
   // Wildcard with complex values
-  (let _ = [ 1L, 2L, 3L ] in "done") = "done"
+  (let _ = [ 1s64, 2s64, 3s64 ] in "done") = "done"
 
 
 module Errors =

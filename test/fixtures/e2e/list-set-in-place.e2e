@@ -1,29 +1,29 @@
 // List.setAt writes in place where nothing else holds the list, and copies where something does.
 
-let setEach (xs: List<Int64>) (i: Int64) (n: Int64) (m: Int64) : List<Int64> = if i >= n then xs else setEach((match Stdlib.List.setAt(xs, ((i * 7L) % m), i) with | Ok ys -> ys | Error _ -> xs), (i + 1L), n, m)
-let setSome (xs: List<Int64>) (i: Int64) (n: Int64) : List<Int64> = if i >= n then xs else if i % 1000L == 0L then setSome((Stdlib.Result.withDefault((Stdlib.List.setAt(xs, (i / 1000L), i)), xs)), (i + 1L), n) else setSome(xs, (i + 1L), n)
-let setKeep (xs: List<Int64>) (i: Int64) (kept: List<List<Int64>>) : List<List<Int64>> = if i >= 3L then Stdlib.List.push(kept, xs) else setKeep((Stdlib.Result.withDefault((Stdlib.List.setAt(xs, 1L, (i + 10L))), xs)), (i + 1L), (Stdlib.List.push(kept, xs)))
-let setNames (xs: List<String>) (i: Int64) (n: Int64) : List<String> = if i >= n then xs else setNames((Stdlib.Result.withDefault((Stdlib.List.setAt(xs, (i % 5L), ("name" + Stdlib.Int64.toString(i)))), xs)), (i + 1L), n)
-let sum (xs: List<Int64>) : Int64 = Stdlib.List.fold(xs, 0L, (fun a b -> a + b))
+let setEach (xs: List<Int64>) (i: Int64) (n: Int64) (m: Int64) : List<Int64> = if i >= n then xs else setEach((match Stdlib.List.setAt(xs, ((i * 7s64) % m), i) with | Ok ys -> ys | Error _ -> xs), (i + 1s64), n, m)
+let setSome (xs: List<Int64>) (i: Int64) (n: Int64) : List<Int64> = if i >= n then xs else if i % 1000s64 == 0s64 then setSome((Stdlib.Result.withDefault((Stdlib.List.setAt(xs, (i / 1000s64), i)), xs)), (i + 1s64), n) else setSome(xs, (i + 1s64), n)
+let setKeep (xs: List<Int64>) (i: Int64) (kept: List<List<Int64>>) : List<List<Int64>> = if i >= 3s64 then Stdlib.List.push(kept, xs) else setKeep((Stdlib.Result.withDefault((Stdlib.List.setAt(xs, 1s64, (i + 10s64))), xs)), (i + 1s64), (Stdlib.List.push(kept, xs)))
+let setNames (xs: List<String>) (i: Int64) (n: Int64) : List<String> = if i >= n then xs else setNames((Stdlib.Result.withDefault((Stdlib.List.setAt(xs, (i % 5s64), ("name" + Stdlib.Int64.toString(i)))), xs)), (i + 1s64), n)
+let sum (xs: List<Int64>) : Int64 = Stdlib.List.fold(xs, 0s64, (fun a b -> a + b))
 
 // unique: a copy each time would need 300,000 copies of 100,000 elements
-let xs = setEach((Stdlib.List.repeat(100000L, 0L)), 0L, 300000L, 100000L) in (Stdlib.List.length(xs), Stdlib.List.getAt(xs, 7L), Stdlib.List.getAt(xs, 99999L)) = (100000L, Some(200001L), Some(242857L))
-let xs = setEach((Stdlib.List.range(0L, 9L)), 0L, 4L, 10L) in xs = [0L, 3L, 2L, 3L, 2L, 5L, 6L, 1L, 8L, 9L]
+let xs = setEach((Stdlib.List.repeat(100000s64, 0s64)), 0s64, 300000s64, 100000s64) in (Stdlib.List.length(xs), Stdlib.List.getAt(xs, 7s64), Stdlib.List.getAt(xs, 99999s64)) = (100000s64, Some(200001s64), Some(242857s64))
+let xs = setEach((Stdlib.List.range(0s64, 9s64)), 0s64, 4s64, 10s64) in xs = [0s64, 3s64, 2s64, 3s64, 2s64, 5s64, 6s64, 1s64, 8s64, 9s64]
 
 // shared: the caller still holds the list
-let a = Stdlib.List.range(0L, 9L) in let b = setEach(a, 0L, 4L, 10L) in (a, b) = ([0L, 1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L, 9L], [0L, 3L, 2L, 3L, 2L, 5L, 6L, 1L, 8L, 9L])
-let a = Stdlib.List.range(0L, 99L) in let b = setEach((Stdlib.List.push(a, 7L)), 0L, 50L, 101L) in (sum(a), Stdlib.List.length(b), Stdlib.List.getAt(a, 6L), Stdlib.List.getAt(b, 7L)) = (4950L, 101L, Some(6L), Some(1L))
-setKeep([1L, 2L, 3L], 0L, []) = [[1L, 12L, 3L], [1L, 11L, 3L], [1L, 10L, 3L], [1L, 2L, 3L]]
-let a = [1L, 2L, 3L] in let kept = setKeep(a, 0L, []) in (a, Stdlib.List.length(kept)) = ([1L, 2L, 3L], 4L)
+let a = Stdlib.List.range(0s64, 9s64) in let b = setEach(a, 0s64, 4s64, 10s64) in (a, b) = ([0s64, 1s64, 2s64, 3s64, 4s64, 5s64, 6s64, 7s64, 8s64, 9s64], [0s64, 3s64, 2s64, 3s64, 2s64, 5s64, 6s64, 1s64, 8s64, 9s64])
+let a = Stdlib.List.range(0s64, 99s64) in let b = setEach((Stdlib.List.push(a, 7s64)), 0s64, 50s64, 101s64) in (sum(a), Stdlib.List.length(b), Stdlib.List.getAt(a, 6s64), Stdlib.List.getAt(b, 7s64)) = (4950s64, 101s64, Some(6s64), Some(1s64))
+setKeep([1s64, 2s64, 3s64], 0s64, []) = [[1s64, 12s64, 3s64], [1s64, 11s64, 3s64], [1s64, 10s64, 3s64], [1s64, 2s64, 3s64]]
+let a = [1s64, 2s64, 3s64] in let kept = setKeep(a, 0s64, []) in (a, Stdlib.List.length(kept)) = ([1s64, 2s64, 3s64], 4s64)
 
 // a loop that mostly hands the list on unchanged stays a loop
-let xs = setSome((Stdlib.List.repeat(1000L, 0L)), 0L, 1000000L) in (sum(xs), Stdlib.List.getAt(xs, 999L)) = (499500000L, Some(999000L))
+let xs = setSome((Stdlib.List.repeat(1000s64, 0s64)), 0s64, 1000000s64) in (sum(xs), Stdlib.List.getAt(xs, 999s64)) = (499500000s64, Some(999000s64))
 
 // replaced managed elements are released
-setNames(["a", "b", "c", "d", "e"], 0L, 1000L) = ["name995", "name996", "name997", "name998", "name999"]
-let names = ["a", "b", "c", "d", "e"] in let renamed = setNames(names, 0L, 7L) in (names, renamed) = (["a", "b", "c", "d", "e"], ["name5", "name6", "name2", "name3", "name4"])
+setNames(["a", "b", "c", "d", "e"], 0s64, 1000s64) = ["name995", "name996", "name997", "name998", "name999"]
+let names = ["a", "b", "c", "d", "e"] in let renamed = setNames(names, 0s64, 7s64) in (names, renamed) = (["a", "b", "c", "d", "e"], ["name5", "name6", "name2", "name3", "name4"])
 
 // fold accumulators and bounds
-let xs = Stdlib.List.fold((Stdlib.List.range(0L, 1999L)), (Stdlib.List.repeat(100000L, 3L)), (fun cs i -> Stdlib.Result.withDefault((Stdlib.List.setAt(cs, (i * 7L), 1L)), cs))) in sum(xs) = 296000L
-let a = [1L, 2L] in (Stdlib.List.setAt(a, 2L, 9L), Stdlib.List.setAt(a, (-1L), 9L), a) = (Error(Stdlib.List.IndexError.IndexOutOfBounds), Error(Stdlib.List.IndexError.IndexOutOfBounds), [1L, 2L])
-let xs = setEach([], 0L, 3L, 1L) in xs = []
+let xs = Stdlib.List.fold((Stdlib.List.range(0s64, 1999s64)), (Stdlib.List.repeat(100000s64, 3s64)), (fun cs i -> Stdlib.Result.withDefault((Stdlib.List.setAt(cs, (i * 7s64), 1s64)), cs))) in sum(xs) = 296000s64
+let a = [1s64, 2s64] in (Stdlib.List.setAt(a, 2s64, 9s64), Stdlib.List.setAt(a, (-1s64), 9s64), a) = (Error(Stdlib.List.IndexError.IndexOutOfBounds), Error(Stdlib.List.IndexError.IndexOutOfBounds), [1s64, 2s64])
+let xs = setEach([], 0s64, 3s64, 1s64) in xs = []

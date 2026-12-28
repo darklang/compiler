@@ -1,9 +1,9 @@
 // Window-size fallbacks when E2E descriptors are redirected.
-Builtin.cliTerminalSize (1L) = (false, Stdlib.Option.Option.None, (132L, 43L)) env="COLUMNS=132" env="LINES=43"
-Builtin.cliTerminalSize (1L) = (false, Stdlib.Option.Option.None, (80L, 24L)) env="COLUMNS=0" env="LINES=-1"
-Builtin.cliTerminalSize (1L) = (false, Stdlib.Option.Option.None, (80L, 24L)) env="COLUMNS=invalid" env="LINES=2147483648"
-Builtin.cliTerminalSize (1L) = (false, Stdlib.Option.Option.None, (81L, 25L)) env="COLUMNS=+81" env="LINES=25"
-Darklang.Cli.Terminal.getSize () = (91L, 32L) env="COLUMNS=91" env="LINES=32"
-Builtin.cliTerminalSize (7L) = (false, Stdlib.Option.Option.None, (80L, 24L)) // only 0, 1 and 2 can be the terminal
-Darklang.Cli.Terminal.getSize () = (2147483647L, 24L) env="COLUMNS=2147483647" env="LINES="
-Darklang.Cli.Terminal.getSize () = (81L, 25L) env="COLUMNS= +81 " env="LINES=25"
+Builtin.cliTerminalSize (1s64) = (false, Stdlib.Option.Option.None, (132s64, 43s64)) env="COLUMNS=132" env="LINES=43"
+Builtin.cliTerminalSize (1s64) = (false, Stdlib.Option.Option.None, (80s64, 24s64)) env="COLUMNS=0" env="LINES=-1"
+Builtin.cliTerminalSize (1s64) = (false, Stdlib.Option.Option.None, (80s64, 24s64)) env="COLUMNS=invalid" env="LINES=2147483648"
+Builtin.cliTerminalSize (1s64) = (false, Stdlib.Option.Option.None, (81s64, 25s64)) env="COLUMNS=+81" env="LINES=25"
+Darklang.Cli.Terminal.getSize () = (91s64, 32s64) env="COLUMNS=91" env="LINES=32"
+Builtin.cliTerminalSize (7s64) = (false, Stdlib.Option.Option.None, (80s64, 24s64)) // only 0, 1 and 2 can be the terminal
+Darklang.Cli.Terminal.getSize () = (2147483647s64, 24s64) env="COLUMNS=2147483647" env="LINES="
+Darklang.Cli.Terminal.getSize () = (81s64, 25s64) env="COLUMNS= +81 " env="LINES=25"

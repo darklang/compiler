@@ -3,7 +3,7 @@
 // Bare integers are Int64. Explicit integer suffixes still work.
 Stdlib.Int64.add(20, 22) = stdout="42\n" stderr="" exact_bytes=true
 Stdlib.List.map([1, 2], fun(x) -> x * 2) = stdout="[2, 4]\n" stderr="" exact_bytes=true
-Stdlib.Int64.add(20L, 22L) = stdout="42\n" stderr="" exact_bytes=true
+Stdlib.Int64.add(20s64, 22s64) = stdout="42\n" stderr="" exact_bytes=true
 
 // Nested values keep their type suffixes and string quoting.
 12345678901234567890z * 2z = stdout="24691357802469135780z\n" stderr="" exact_bytes=true
@@ -16,8 +16,8 @@ Stdlib.Result.Result.Ok((5u8, 3s16)) = stdout="Ok((5u8, 3s16))\n" stderr="" exac
 Stdlib.String.slice("hello world", 2, 7) = stdout="Ok(\"llo w\")\n" stderr="" exact_bytes=true
 "hello" |> Stdlib.String.slice(1, 3) = stdout="Ok(\"el\")\n" stderr="" exact_bytes=true
 Stdlib.List.length([1, 2, 3]) = stdout="3\n" stderr="" exact_bytes=true
-Stdlib.Blob.length(Stdlib.Blob.empty) == 0L = stdout="true\n" stderr="" exact_bytes=true
-Stdlib.Bytes.length(Stdlib.Bytes.empty) == 0L = stdout="true\n" stderr="" exact_bytes=true
+Stdlib.Blob.length(Stdlib.Blob.empty) == 0s64 = stdout="true\n" stderr="" exact_bytes=true
+Stdlib.Bytes.length(Stdlib.Bytes.empty) == 0s64 = stdout="true\n" stderr="" exact_bytes=true
 Stdlib.String.indexOf("hello", "l") = stdout="Some(2)\n" stderr="" exact_bytes=true
 Stdlib.Dict.fromList([("a", 1), ("a", 2)]) = stdout="{ \"a\": 2 }\n" stderr="" exact_bytes=true
 Stdlib.Dict.fromList([("a", Stdlib.Dict.fromList([(1, 2)]))]) = stdout="{ \"a\": { 1: 2 } }\n" stderr="" exact_bytes=true

@@ -37,17 +37,17 @@ module Join =
   Stdlib.String.join([ "🧑🏽‍🦰‍", "🧑🏼‍💻‍‍" ], "") = "🧑🏽‍🦰‍🧑🏼‍💻‍‍"
 
 module ToBytes =
-  Stdlib.List.length (Stdlib.String.toBytes("🧑🏽‍🦰🧑🏼‍💻🧑🏻‍🍼✋✋🏻✋🏿")) = 62L
-  Stdlib.List.length (Stdlib.String.toBytes("😄APPLE🍏")) = 13L
-  Stdlib.List.length (Stdlib.String.toBytes("Είναι προικισμένοι με λογική")) = 53L
-  Stdlib.List.length (Stdlib.String.toBytes("")) = 0L
-  Stdlib.List.length (Stdlib.String.toBytes("🧑🏽‍🦰🧑🏼‍💻🧑🏻‍🍼✋✋🏻✋🏿")) = 62L
-  Stdlib.List.length (Stdlib.String.toBytes("﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽")) = 48L
-  Stdlib.List.length (Stdlib.String.toBytes("👱👱🏻👱🏼👱🏽👱🏾👱🏿")) = 44L
-  Stdlib.List.length (Stdlib.String.toBytes("🧟‍♀️🧟‍♂️")) = 26L
-  Stdlib.List.length (Stdlib.String.toBytes("👨‍❤️‍💋‍👨👩‍👩‍👧‍👦🏳️‍⚧️‍️🇵🇷")) = 82L
-  Stdlib.List.length (Stdlib.String.toBytes("Z̤͔ͧ̑̓ä͖̭̈̇lͮ̒ͫǧ̗͚̚o̙̔ͮ̇͐̇")) = 49L
-  Stdlib.List.length (Stdlib.String.toBytes("")) = 0L
+  Stdlib.List.length (Stdlib.String.toBytes("🧑🏽‍🦰🧑🏼‍💻🧑🏻‍🍼✋✋🏻✋🏿")) = 62s64
+  Stdlib.List.length (Stdlib.String.toBytes("😄APPLE🍏")) = 13s64
+  Stdlib.List.length (Stdlib.String.toBytes("Είναι προικισμένοι με λογική")) = 53s64
+  Stdlib.List.length (Stdlib.String.toBytes("")) = 0s64
+  Stdlib.List.length (Stdlib.String.toBytes("🧑🏽‍🦰🧑🏼‍💻🧑🏻‍🍼✋✋🏻✋🏿")) = 62s64
+  Stdlib.List.length (Stdlib.String.toBytes("﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽")) = 48s64
+  Stdlib.List.length (Stdlib.String.toBytes("👱👱🏻👱🏼👱🏽👱🏾👱🏿")) = 44s64
+  Stdlib.List.length (Stdlib.String.toBytes("🧟‍♀️🧟‍♂️")) = 26s64
+  Stdlib.List.length (Stdlib.String.toBytes("👨‍❤️‍💋‍👨👩‍👩‍👧‍👦🏳️‍⚧️‍️🇵🇷")) = 82s64
+  Stdlib.List.length (Stdlib.String.toBytes("Z̤͔ͧ̑̓ä͖̭̈̇lͮ̒ͫǧ̗͚̚o̙̔ͮ̇͐̇")) = 49s64
+  Stdlib.List.length (Stdlib.String.toBytes("")) = 0s64
 
 
 // `Stdlib.String.{fromBytes, fromBytesWithReplacement, toBytes}` still
@@ -181,7 +181,7 @@ module Map =
     Stdlib.String.map("a string", (fun x ->
       let _ = Builtin.testIncrementSideEffectCounter(false) in 'c'))
 
-   (v, Builtin.testSideEffectCount ())) = ("cccccccc", 8L)
+   (v, Builtin.testSideEffectCount ())) = ("cccccccc", 8s64)
 
 
 module FromChar =
@@ -288,13 +288,13 @@ module Digest =
 
 
 module Random =
-  (Stdlib.String.random(5L)) == (Stdlib.String.random(5L)) = false
+  (Stdlib.String.random(5s64)) == (Stdlib.String.random(5s64)) = false
 
-  Stdlib.String.length (Stdlib.String.random(10L)) = 10L
-  Stdlib.String.length (Stdlib.String.random(5L)) = 5L
-  Stdlib.String.random(0L) = ""
+  Stdlib.String.length (Stdlib.String.random(10s64)) = 10s64
+  Stdlib.String.length (Stdlib.String.random(5s64)) = 5s64
+  Stdlib.String.random(0s64) = ""
 
-  Stdlib.String.random(-1L) = ""
+  Stdlib.String.random(-1s64) = ""
 
 
 module HtmlEscape =
@@ -332,15 +332,15 @@ module NewLine =
 
 
 module Length =
-  Stdlib.String.length("😄") = 1L
-  Stdlib.String.length("") = 0L
-  Stdlib.String.length("abcdef") = 6L
-  Stdlib.String.length("🧑🏽‍🦰🧑🏼‍💻🧑🏻‍🍼✋✋🏻✋🏿") = 6L
-  Stdlib.String.length("Z̤͔ͧ̑̓ä͖̭̈̇lͮ̒ͫǧ̗͚̚o̙̔ͮ̇͐̇") = 5L
-  Stdlib.String.length("﷽﷽﷽﷽﷽") = 5L
-  Stdlib.String.length("👱👱🏻👱🏼👱🏽👱🏾👱🏿") = 6L
-  Stdlib.String.length("🧟‍♀️🧟‍♂️") = 2L
-  Stdlib.String.length("👨‍❤️‍💋‍👨👩‍👩‍👧‍👦🏳️‍⚧️‍️🇵🇷") = 4L
+  Stdlib.String.length("😄") = 1s64
+  Stdlib.String.length("") = 0s64
+  Stdlib.String.length("abcdef") = 6s64
+  Stdlib.String.length("🧑🏽‍🦰🧑🏼‍💻🧑🏻‍🍼✋✋🏻✋🏿") = 6s64
+  Stdlib.String.length("Z̤͔ͧ̑̓ä͖̭̈̇lͮ̒ͫǧ̗͚̚o̙̔ͮ̇͐̇") = 5s64
+  Stdlib.String.length("﷽﷽﷽﷽﷽") = 5s64
+  Stdlib.String.length("👱👱🏻👱🏼👱🏽👱🏾👱🏿") = 6s64
+  Stdlib.String.length("🧟‍♀️🧟‍♂️") = 2s64
+  Stdlib.String.length("👨‍❤️‍💋‍👨👩‍👩‍👧‍👦🏳️‍⚧️‍️🇵🇷") = 4s64
 
 
 module Prepend =
@@ -529,35 +529,35 @@ module SplitFirst =
 
 
 module SplitN =
-  Stdlib.String.splitN("a|b|c|d", "|", 2L) = [ "a", "b|c|d" ]
-  Stdlib.String.splitN("a|b|c|d", "|", 3L) = [ "a", "b", "c|d" ]
-  Stdlib.String.splitN("a|b|c|d", "|", 4L) = [ "a", "b", "c", "d" ]
-  Stdlib.String.splitN("a|b|c|d", "|", 99L) = [ "a", "b", "c", "d" ]
+  Stdlib.String.splitN("a|b|c|d", "|", 2s64) = [ "a", "b|c|d" ]
+  Stdlib.String.splitN("a|b|c|d", "|", 3s64) = [ "a", "b", "c|d" ]
+  Stdlib.String.splitN("a|b|c|d", "|", 4s64) = [ "a", "b", "c", "d" ]
+  Stdlib.String.splitN("a|b|c|d", "|", 99s64) = [ "a", "b", "c", "d" ]
 
-  Stdlib.String.splitN("a|b|c|d", "|", 1L) = [ "a|b|c|d" ]
-  Stdlib.String.splitN("a|b|c|d", "|", 0L) = [ "a|b|c|d" ]
-  Stdlib.String.splitN("a|b|c|d", "|", -1L) = [ "a|b|c|d" ]
+  Stdlib.String.splitN("a|b|c|d", "|", 1s64) = [ "a|b|c|d" ]
+  Stdlib.String.splitN("a|b|c|d", "|", 0s64) = [ "a|b|c|d" ]
+  Stdlib.String.splitN("a|b|c|d", "|", -1s64) = [ "a|b|c|d" ]
 
-  Stdlib.String.splitN("abc", "|", 3L) = [ "abc" ]
-  Stdlib.String.splitN("", "|", 3L) = [ "" ]
+  Stdlib.String.splitN("abc", "|", 3s64) = [ "abc" ]
+  Stdlib.String.splitN("", "|", 3s64) = [ "" ]
 
-  Stdlib.String.splitN("abc", "", 3L) = [ "abc" ]
-  Stdlib.String.splitN("a|b", "", 2L) = [ "a|b" ]
+  Stdlib.String.splitN("abc", "", 3s64) = [ "abc" ]
+  Stdlib.String.splitN("a|b", "", 2s64) = [ "a|b" ]
 
-  Stdlib.String.splitN("hello😄world😄sun", "😄", 2L) = [ "hello", "world😄sun" ]
-  Stdlib.String.splitN("a==b==c==d", "==", 3L) = [ "a", "b", "c==d" ]
+  Stdlib.String.splitN("hello😄world😄sun", "😄", 2s64) = [ "hello", "world😄sun" ]
+  Stdlib.String.splitN("a==b==c==d", "==", 3s64) = [ "a", "b", "c==d" ]
 
   // ZWJ-bearing prefixes count as one grapheme cluster each.
-  Stdlib.String.splitN("🧑🏽‍🦰|🧑🏼‍💻|🧑🏻‍🍼", "|", 2L) = [ "🧑🏽‍🦰", "🧑🏼‍💻|🧑🏻‍🍼" ]
-  Stdlib.String.splitN("🧑🏽‍🦰|🧑🏼‍💻|🧑🏻‍🍼", "|", 3L) = [ "🧑🏽‍🦰", "🧑🏼‍💻", "🧑🏻‍🍼" ]
+  Stdlib.String.splitN("🧑🏽‍🦰|🧑🏼‍💻|🧑🏻‍🍼", "|", 2s64) = [ "🧑🏽‍🦰", "🧑🏼‍💻|🧑🏻‍🍼" ]
+  Stdlib.String.splitN("🧑🏽‍🦰|🧑🏼‍💻|🧑🏻‍🍼", "|", 3s64) = [ "🧑🏽‍🦰", "🧑🏼‍💻", "🧑🏻‍🍼" ]
 
   // ZWJ separator with mixed-width content on both sides.
-  Stdlib.String.splitN("a🧑🏼‍💻b🧑🏼‍💻c", "🧑🏼‍💻", 2L) = [ "a", "b🧑🏼‍💻c" ]
-  Stdlib.String.splitN("a🧑🏼‍💻b🧑🏼‍💻c", "🧑🏼‍💻", 3L) = [ "a", "b", "c" ]
-  Stdlib.String.splitN("żółw🧑🏼‍💻x🧑🏼‍💻y", "🧑🏼‍💻", 2L) = [ "żółw", "x🧑🏼‍💻y" ]
+  Stdlib.String.splitN("a🧑🏼‍💻b🧑🏼‍💻c", "🧑🏼‍💻", 2s64) = [ "a", "b🧑🏼‍💻c" ]
+  Stdlib.String.splitN("a🧑🏼‍💻b🧑🏼‍💻c", "🧑🏼‍💻", 3s64) = [ "a", "b", "c" ]
+  Stdlib.String.splitN("żółw🧑🏼‍💻x🧑🏼‍💻y", "🧑🏼‍💻", 2s64) = [ "żółw", "x🧑🏼‍💻y" ]
 
   // Adjacent separators yield empty pieces, with a ZWJ separator.
-  Stdlib.String.splitN("🧑🏼‍💻🧑🏼‍💻x", "🧑🏼‍💻", 3L) = [ "", "", "x" ]
+  Stdlib.String.splitN("🧑🏼‍💻🧑🏼‍💻x", "🧑🏼‍💻", 3s64) = [ "", "", "x" ]
 
 
 module ToLowercase =
@@ -689,56 +689,56 @@ module Reverse =
 
 
 module DropFirst =
-  Stdlib.String.dropFirst("abcd", -3L) = "abcd"
-  Stdlib.String.dropFirst("abcd", 0L) = "abcd"
-  Stdlib.String.dropFirst("abcd", 3L) = "d"
-  Stdlib.String.dropFirst("", 3L) = ""
-  Stdlib.String.dropFirst("abcd", 3L) = "d"
-  Stdlib.String.dropFirst("🍏🍒🍒", 1L) = "🍒🍒"
-  Stdlib.String.dropFirst("🍏🍒🍍", 2L) = "🍍"
-  Stdlib.String.dropFirst("🍏a🍒b🍍c", 2L) = "🍒b🍍c"
-  Stdlib.String.dropFirst("żółw🧑🏽‍🦰🧑🏻‍🍼✋✋🏻✋🏿", 5L) = "🧑🏻‍🍼✋✋🏻✋🏿"
-  Stdlib.String.dropFirst("Z̤͔ͧ̑̓ä͖̭̈̇lͮ̒ͫǧ̗͚̚o̙̔ͮ̇͐̇", 1L) = "ä͖̭̈̇lͮ̒ͫǧ̗͚̚o̙̔ͮ̇͐̇"
-  Stdlib.String.dropFirst("Z̤͔ͧ̑̓ä͖̭̈̇lͮ̒ͫǧ̗͚̚o̙̔ͮ̇͐̇", 2L) = "lͮ̒ͫǧ̗͚̚o̙̔ͮ̇͐̇"
-  Stdlib.String.dropFirst("Z̤͔ͧ̑̓ä͖̭̈̇lͮ̒ͫǧ̗͚̚o̙̔ͮ̇͐̇", 3L) = "ǧ̗͚̚o̙̔ͮ̇͐̇"
-  Stdlib.String.dropFirst("﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽", 1L) = "﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽"
-  Stdlib.String.dropFirst("👱👱🏻👱🏼👱🏽👱🏾👱🏿", 1L) = "👱🏻👱🏼👱🏽👱🏾👱🏿"
-  Stdlib.String.dropFirst("🧟‍♀️🧟‍♂️", 20L) = ""
-  Stdlib.String.dropFirst("👨‍❤️‍💋‍👨👩‍👩‍👧‍👦🏳️‍⚧️‍️🇵🇷", 3L) = "🇵🇷"
+  Stdlib.String.dropFirst("abcd", -3s64) = "abcd"
+  Stdlib.String.dropFirst("abcd", 0s64) = "abcd"
+  Stdlib.String.dropFirst("abcd", 3s64) = "d"
+  Stdlib.String.dropFirst("", 3s64) = ""
+  Stdlib.String.dropFirst("abcd", 3s64) = "d"
+  Stdlib.String.dropFirst("🍏🍒🍒", 1s64) = "🍒🍒"
+  Stdlib.String.dropFirst("🍏🍒🍍", 2s64) = "🍍"
+  Stdlib.String.dropFirst("🍏a🍒b🍍c", 2s64) = "🍒b🍍c"
+  Stdlib.String.dropFirst("żółw🧑🏽‍🦰🧑🏻‍🍼✋✋🏻✋🏿", 5s64) = "🧑🏻‍🍼✋✋🏻✋🏿"
+  Stdlib.String.dropFirst("Z̤͔ͧ̑̓ä͖̭̈̇lͮ̒ͫǧ̗͚̚o̙̔ͮ̇͐̇", 1s64) = "ä͖̭̈̇lͮ̒ͫǧ̗͚̚o̙̔ͮ̇͐̇"
+  Stdlib.String.dropFirst("Z̤͔ͧ̑̓ä͖̭̈̇lͮ̒ͫǧ̗͚̚o̙̔ͮ̇͐̇", 2s64) = "lͮ̒ͫǧ̗͚̚o̙̔ͮ̇͐̇"
+  Stdlib.String.dropFirst("Z̤͔ͧ̑̓ä͖̭̈̇lͮ̒ͫǧ̗͚̚o̙̔ͮ̇͐̇", 3s64) = "ǧ̗͚̚o̙̔ͮ̇͐̇"
+  Stdlib.String.dropFirst("﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽", 1s64) = "﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽"
+  Stdlib.String.dropFirst("👱👱🏻👱🏼👱🏽👱🏾👱🏿", 1s64) = "👱🏻👱🏼👱🏽👱🏾👱🏿"
+  Stdlib.String.dropFirst("🧟‍♀️🧟‍♂️", 20s64) = ""
+  Stdlib.String.dropFirst("👨‍❤️‍💋‍👨👩‍👩‍👧‍👦🏳️‍⚧️‍️🇵🇷", 3s64) = "🇵🇷"
 
 
 module DropLast =
-  Stdlib.String.dropLast("abcd", -3L) = "abcd"
-  Stdlib.String.dropLast("abcd", 0L) = "abcd"
-  Stdlib.String.dropLast("abcd", 3L) = "a"
-  Stdlib.String.dropLast("", 3L) = ""
-  Stdlib.String.dropLast("🍏🍒🍒", 1L) = "🍏🍒"
-  Stdlib.String.dropLast("🍏🍒🍍", 2L) = "🍏"
-  Stdlib.String.dropLast("🍏a🍒b🍍c", 2L) = "🍏a🍒b"
-  Stdlib.String.dropLast("Z̤͔ͧ̑̓ä͖̭̈̇lͮ̒ͫǧ̗͚̚o̙̔ͮ̇͐̇", 2L) = "Z̤͔ͧ̑̓ä͖̭̈̇lͮ̒ͫ"
-  Stdlib.String.dropLast("﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽", 10L) = "﷽﷽﷽﷽﷽﷽"
-  Stdlib.String.dropLast("👱👱🏻👱🏼👱🏽👱🏾👱🏿", 3L) = "👱👱🏻👱🏼"
-  Stdlib.String.dropLast("🧟‍♀️🧟‍♂️", 20L) = ""
-  Stdlib.String.dropLast("👨‍❤️‍💋‍👨👩‍👩‍👧‍👦🏳️‍⚧️‍️🇵🇷", 2L) = "👨‍❤️‍💋‍👨👩‍👩‍👧‍👦"
-  Stdlib.String.dropLast("żółw🧑🏽‍🦰🧑🏻‍🍼✋✋🏻✋🏿", 4L) = "żółw🧑🏽‍🦰"
+  Stdlib.String.dropLast("abcd", -3s64) = "abcd"
+  Stdlib.String.dropLast("abcd", 0s64) = "abcd"
+  Stdlib.String.dropLast("abcd", 3s64) = "a"
+  Stdlib.String.dropLast("", 3s64) = ""
+  Stdlib.String.dropLast("🍏🍒🍒", 1s64) = "🍏🍒"
+  Stdlib.String.dropLast("🍏🍒🍍", 2s64) = "🍏"
+  Stdlib.String.dropLast("🍏a🍒b🍍c", 2s64) = "🍏a🍒b"
+  Stdlib.String.dropLast("Z̤͔ͧ̑̓ä͖̭̈̇lͮ̒ͫǧ̗͚̚o̙̔ͮ̇͐̇", 2s64) = "Z̤͔ͧ̑̓ä͖̭̈̇lͮ̒ͫ"
+  Stdlib.String.dropLast("﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽", 10s64) = "﷽﷽﷽﷽﷽﷽"
+  Stdlib.String.dropLast("👱👱🏻👱🏼👱🏽👱🏾👱🏿", 3s64) = "👱👱🏻👱🏼"
+  Stdlib.String.dropLast("🧟‍♀️🧟‍♂️", 20s64) = ""
+  Stdlib.String.dropLast("👨‍❤️‍💋‍👨👩‍👩‍👧‍👦🏳️‍⚧️‍️🇵🇷", 2s64) = "👨‍❤️‍💋‍👨👩‍👩‍👧‍👦"
+  Stdlib.String.dropLast("żółw🧑🏽‍🦰🧑🏻‍🍼✋✋🏻✋🏿", 4s64) = "żółw🧑🏽‍🦰"
 
 
 module Last =
-  Stdlib.String.last("żółw🧑🏽‍🦰🧑🏻‍🍼✋✋🏻✋🏿", 4L) = "🧑🏻‍🍼✋✋🏻✋🏿"
-  Stdlib.String.last("abcd", -3L) = ""
-  Stdlib.String.last("abcd", 0L) = ""
-  Stdlib.String.last("", 7L) = ""
-  Stdlib.String.last("abcd", 1L) = "d"
-  Stdlib.String.last("abcd", 2L) = "cd"
-  Stdlib.String.last("abcd", 3L) = "bcd"
-  Stdlib.String.last("🍍🍍🍏", 1L) = "🍏"
-  Stdlib.String.last("🍊🍍🍏", 2L) = "🍍🍏"
-  Stdlib.String.last("🧑🏽‍🦰🧑🏻‍🍼✋✋🏻✋🏿🧑🏻‍🍼", 1L) = "🧑🏻‍🍼"
-  Stdlib.String.last("Z̤͔ͧ̑̓ä͖̭̈̇lͮ̒ͫǧ̗͚̚o̙̔ͮ̇͐̇", 2L) = "ǧ̗͚̚o̙̔ͮ̇͐̇"
-  Stdlib.String.last("﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽", 2L) = "﷽﷽"
-  Stdlib.String.last("👱👱🏻👱🏼👱🏽👱🏾👱🏿", 3L) = "👱🏽👱🏾👱🏿"
-  Stdlib.String.last("🧟‍♀️🧟‍♂️", 1L) = "🧟‍♂️"
-  Stdlib.String.last("👨‍❤️‍💋‍👨👩‍👩‍👧‍👦🏳️‍⚧️‍️🇵🇷", 1L) = "🇵🇷"
+  Stdlib.String.last("żółw🧑🏽‍🦰🧑🏻‍🍼✋✋🏻✋🏿", 4s64) = "🧑🏻‍🍼✋✋🏻✋🏿"
+  Stdlib.String.last("abcd", -3s64) = ""
+  Stdlib.String.last("abcd", 0s64) = ""
+  Stdlib.String.last("", 7s64) = ""
+  Stdlib.String.last("abcd", 1s64) = "d"
+  Stdlib.String.last("abcd", 2s64) = "cd"
+  Stdlib.String.last("abcd", 3s64) = "bcd"
+  Stdlib.String.last("🍍🍍🍏", 1s64) = "🍏"
+  Stdlib.String.last("🍊🍍🍏", 2s64) = "🍍🍏"
+  Stdlib.String.last("🧑🏽‍🦰🧑🏻‍🍼✋✋🏻✋🏿🧑🏻‍🍼", 1s64) = "🧑🏻‍🍼"
+  Stdlib.String.last("Z̤͔ͧ̑̓ä͖̭̈̇lͮ̒ͫǧ̗͚̚o̙̔ͮ̇͐̇", 2s64) = "ǧ̗͚̚o̙̔ͮ̇͐̇"
+  Stdlib.String.last("﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽", 2s64) = "﷽﷽"
+  Stdlib.String.last("👱👱🏻👱🏼👱🏽👱🏾👱🏿", 3s64) = "👱🏽👱🏾👱🏿"
+  Stdlib.String.last("🧟‍♀️🧟‍♂️", 1s64) = "🧟‍♂️"
+  Stdlib.String.last("👨‍❤️‍💋‍👨👩‍👩‍👧‍👦🏳️‍⚧️‍️🇵🇷", 1s64) = "🇵🇷"
 
 
 module Contains =
@@ -754,107 +754,107 @@ module Contains =
 
 
 module Slice =
-  Stdlib.String.slice("abcd", -2L, 4L) = Error(Stdlib.String.IndexError.IndexOutOfBounds)
-  Stdlib.String.slice("abcd", -5L, -6L) = Error(Stdlib.String.IndexError.IndexOutOfBounds)
-  Stdlib.String.slice("abcd", -5L, 1L) = Error(Stdlib.String.IndexError.IndexOutOfBounds)
-  Stdlib.String.slice("abcd", 0L, -1L) = Error(Stdlib.String.IndexError.IndexOutOfBounds)
-  Stdlib.String.slice("abcd", 2L, 3L) = Ok("c")
-  Stdlib.String.slice("abcd", 2L, 6L) = Error(Stdlib.String.IndexError.IndexOutOfBounds)
-  Stdlib.String.slice("abcd", 3L, 2L) = Error(Stdlib.String.IndexError.IndexOutOfBounds)
-  Stdlib.String.slice("abcd", 5L, 6L) = Error(Stdlib.String.IndexError.IndexOutOfBounds)
-  Stdlib.String.slice("🧑🏽‍🦰🧑🏻‍🍼✋✋🏻✋🏿", 2L, 10L) = Error(Stdlib.String.IndexError.IndexOutOfBounds)
-  Stdlib.String.slice("Z̤͔ͧ̑̓ä͖̭̈̇lͮ̒ͫǧ̗͚̚o̙̔ͮ̇͐̇", 1L, 3L) = Ok("ä͖̭̈̇lͮ̒ͫ")
-  Stdlib.String.slice("﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽", 2L, 6L) = Ok("﷽﷽﷽﷽")
-  Stdlib.String.slice("👱👱🏻👱🏼👱🏽👱🏾👱🏿", 2L, 6L) = Ok("👱🏼👱🏽👱🏾👱🏿")
-  Stdlib.String.slice("🧟‍♀️🧟‍♂️", 2L, 4L) = Error(Stdlib.String.IndexError.IndexOutOfBounds)
-  Stdlib.String.slice("👨‍❤️‍💋‍👨👩‍👩‍👧‍👦🏳️‍⚧️‍️🇵🇷", 2L, 10L) = Error(Stdlib.String.IndexError.IndexOutOfBounds)
-  Stdlib.String.slice("abc", 0L, 4503599627370498L) = Error(Stdlib.String.IndexError.IndexOutOfBounds)
+  Stdlib.String.slice("abcd", -2s64, 4s64) = Error(Stdlib.String.IndexError.IndexOutOfBounds)
+  Stdlib.String.slice("abcd", -5s64, -6s64) = Error(Stdlib.String.IndexError.IndexOutOfBounds)
+  Stdlib.String.slice("abcd", -5s64, 1s64) = Error(Stdlib.String.IndexError.IndexOutOfBounds)
+  Stdlib.String.slice("abcd", 0s64, -1s64) = Error(Stdlib.String.IndexError.IndexOutOfBounds)
+  Stdlib.String.slice("abcd", 2s64, 3s64) = Ok("c")
+  Stdlib.String.slice("abcd", 2s64, 6s64) = Error(Stdlib.String.IndexError.IndexOutOfBounds)
+  Stdlib.String.slice("abcd", 3s64, 2s64) = Error(Stdlib.String.IndexError.IndexOutOfBounds)
+  Stdlib.String.slice("abcd", 5s64, 6s64) = Error(Stdlib.String.IndexError.IndexOutOfBounds)
+  Stdlib.String.slice("🧑🏽‍🦰🧑🏻‍🍼✋✋🏻✋🏿", 2s64, 10s64) = Error(Stdlib.String.IndexError.IndexOutOfBounds)
+  Stdlib.String.slice("Z̤͔ͧ̑̓ä͖̭̈̇lͮ̒ͫǧ̗͚̚o̙̔ͮ̇͐̇", 1s64, 3s64) = Ok("ä͖̭̈̇lͮ̒ͫ")
+  Stdlib.String.slice("﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽", 2s64, 6s64) = Ok("﷽﷽﷽﷽")
+  Stdlib.String.slice("👱👱🏻👱🏼👱🏽👱🏾👱🏿", 2s64, 6s64) = Ok("👱🏼👱🏽👱🏾👱🏿")
+  Stdlib.String.slice("🧟‍♀️🧟‍♂️", 2s64, 4s64) = Error(Stdlib.String.IndexError.IndexOutOfBounds)
+  Stdlib.String.slice("👨‍❤️‍💋‍👨👩‍👩‍👧‍👦🏳️‍⚧️‍️🇵🇷", 2s64, 10s64) = Error(Stdlib.String.IndexError.IndexOutOfBounds)
+  Stdlib.String.slice("abc", 0s64, 4503599627370498s64) = Error(Stdlib.String.IndexError.IndexOutOfBounds)
 
 
 module First =
-  Stdlib.String.first("abcd", -3L) = ""
-  Stdlib.String.first("abcd", 0L) = ""
-  Stdlib.String.first("abcd", 1L) = "a"
-  Stdlib.String.first("abcd", 2L) = "ab"
-  Stdlib.String.first("abcd", 3L) = "abc"
-  Stdlib.String.first("abcd", 3000000000000000L) = "abcd"
-  Stdlib.String.first("", 7L) = ""
-  Stdlib.String.first("🍊🍍🍏", 1L) = "🍊"
-  Stdlib.String.first("🍊🍍🍏", 2L) = "🍊🍍"
-  Stdlib.String.first("🍊🍍🍏", 3L) = "🍊🍍🍏"
-  Stdlib.String.first("🧑🏽‍🦰🧑🏻‍🍼✋✋🏻✋🏿", 1L) = "🧑🏽‍🦰"
-  Stdlib.String.first("Z̤͔ͧ̑̓ä͖̭̈̇lͮ̒ͫǧ̗͚̚o̙̔ͮ̇͐̇", 10L) = "Z̤͔ͧ̑̓ä͖̭̈̇lͮ̒ͫǧ̗͚̚o̙̔ͮ̇͐̇"
-  Stdlib.String.first("Z̤͔ͧ̑̓ä͖̭̈̇lͮ̒ͫǧ̗͚̚o̙̔ͮ̇͐̇", 2L) = "Z̤͔ͧ̑̓ä͖̭̈̇"
-  Stdlib.String.first("Z̤͔ͧ̑̓ä͖̭̈̇lͮ̒ͫǧ̗͚̚o̙̔ͮ̇͐̇", 3L) = "Z̤͔ͧ̑̓ä͖̭̈̇lͮ̒ͫ"
-  Stdlib.String.first("Z̤͔ͧ̑̓ä͖̭̈̇lͮ̒ͫǧ̗͚̚o̙̔ͮ̇͐̇", 4L) = "Z̤͔ͧ̑̓ä͖̭̈̇lͮ̒ͫǧ̗͚̚"
-  Stdlib.String.first("﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽", 1L) = "﷽"
-  Stdlib.String.first("👱👱🏻👱🏼👱🏽👱🏾👱🏿", 2L) = "👱👱🏻"
-  Stdlib.String.first("🧟‍♀️🧟‍♂️", 1L) = "🧟‍♀️"
-  Stdlib.String.first("👨‍❤️‍💋‍👨👩‍👩‍👧‍👦🏳️‍⚧️‍️🇵🇷", 3L) = "👨‍❤️‍💋‍👨👩‍👩‍👧‍👦🏳️‍⚧️‍️"
+  Stdlib.String.first("abcd", -3s64) = ""
+  Stdlib.String.first("abcd", 0s64) = ""
+  Stdlib.String.first("abcd", 1s64) = "a"
+  Stdlib.String.first("abcd", 2s64) = "ab"
+  Stdlib.String.first("abcd", 3s64) = "abc"
+  Stdlib.String.first("abcd", 3000000000000000s64) = "abcd"
+  Stdlib.String.first("", 7s64) = ""
+  Stdlib.String.first("🍊🍍🍏", 1s64) = "🍊"
+  Stdlib.String.first("🍊🍍🍏", 2s64) = "🍊🍍"
+  Stdlib.String.first("🍊🍍🍏", 3s64) = "🍊🍍🍏"
+  Stdlib.String.first("🧑🏽‍🦰🧑🏻‍🍼✋✋🏻✋🏿", 1s64) = "🧑🏽‍🦰"
+  Stdlib.String.first("Z̤͔ͧ̑̓ä͖̭̈̇lͮ̒ͫǧ̗͚̚o̙̔ͮ̇͐̇", 10s64) = "Z̤͔ͧ̑̓ä͖̭̈̇lͮ̒ͫǧ̗͚̚o̙̔ͮ̇͐̇"
+  Stdlib.String.first("Z̤͔ͧ̑̓ä͖̭̈̇lͮ̒ͫǧ̗͚̚o̙̔ͮ̇͐̇", 2s64) = "Z̤͔ͧ̑̓ä͖̭̈̇"
+  Stdlib.String.first("Z̤͔ͧ̑̓ä͖̭̈̇lͮ̒ͫǧ̗͚̚o̙̔ͮ̇͐̇", 3s64) = "Z̤͔ͧ̑̓ä͖̭̈̇lͮ̒ͫ"
+  Stdlib.String.first("Z̤͔ͧ̑̓ä͖̭̈̇lͮ̒ͫǧ̗͚̚o̙̔ͮ̇͐̇", 4s64) = "Z̤͔ͧ̑̓ä͖̭̈̇lͮ̒ͫǧ̗͚̚"
+  Stdlib.String.first("﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽", 1s64) = "﷽"
+  Stdlib.String.first("👱👱🏻👱🏼👱🏽👱🏾👱🏿", 2s64) = "👱👱🏻"
+  Stdlib.String.first("🧟‍♀️🧟‍♂️", 1s64) = "🧟‍♀️"
+  Stdlib.String.first("👨‍❤️‍💋‍👨👩‍👩‍👧‍👦🏳️‍⚧️‍️🇵🇷", 3s64) = "👨‍❤️‍💋‍👨👩‍👩‍👧‍👦🏳️‍⚧️‍️"
 
 
 module PadStart =
-  Stdlib.String.padStart("123", '0', 3L) = "123"
-  Stdlib.String.padStart("123", '0', -3L) = "123"
-  Stdlib.String.padStart("123", '0', 6L) = "000123"
-  Stdlib.String.padStart("", '0', 0L) = ""
-  Stdlib.String.padStart("123🍊🍊", '0', 3L) = "123🍊🍊"
-  Stdlib.String.padStart("🍍🍍🍊🍊", '0', 7L) = "000🍍🍍🍊🍊"
-  Stdlib.String.padStart("żółw🧑🏽‍🦰🧑🏻‍🍼✋✋🏻✋🏿", '0', 10L) = "0żółw🧑🏽‍🦰🧑🏻‍🍼✋✋🏻✋🏿"
-  Stdlib.String.padStart("Z̤͔ͧ̑̓ä͖̭̈̇lͮ̒ͫǧ̗͚̚o̙̔ͮ̇͐̇", '0', 10L) = "00000Z̤͔ͧ̑̓ä͖̭̈̇lͮ̒ͫǧ̗͚̚o̙̔ͮ̇͐̇"
-  Stdlib.String.padStart("﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽", '0', 20L) = "0000﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽"
-  Stdlib.String.padStart("👱👱🏻👱🏼👱🏽👱🏾👱🏿", '0', 10L) = "0000👱👱🏻👱🏼👱🏽👱🏾👱🏿"
-  Stdlib.String.padStart("🧟‍♀️🧟‍♂️", '0', 5L) = "000🧟‍♀️🧟‍♂️"
-  Stdlib.String.padStart("👨‍❤️‍💋‍👨👩‍👩‍👧‍👦🏳️‍⚧️🇵🇷", '0', 10L) = "000000👨‍❤️‍💋‍👨👩‍👩‍👧‍👦🏳️‍⚧️🇵🇷"
-  Stdlib.String.padStart("鷝", '觌', 0L) = "鷝"
+  Stdlib.String.padStart("123", '0', 3s64) = "123"
+  Stdlib.String.padStart("123", '0', -3s64) = "123"
+  Stdlib.String.padStart("123", '0', 6s64) = "000123"
+  Stdlib.String.padStart("", '0', 0s64) = ""
+  Stdlib.String.padStart("123🍊🍊", '0', 3s64) = "123🍊🍊"
+  Stdlib.String.padStart("🍍🍍🍊🍊", '0', 7s64) = "000🍍🍍🍊🍊"
+  Stdlib.String.padStart("żółw🧑🏽‍🦰🧑🏻‍🍼✋✋🏻✋🏿", '0', 10s64) = "0żółw🧑🏽‍🦰🧑🏻‍🍼✋✋🏻✋🏿"
+  Stdlib.String.padStart("Z̤͔ͧ̑̓ä͖̭̈̇lͮ̒ͫǧ̗͚̚o̙̔ͮ̇͐̇", '0', 10s64) = "00000Z̤͔ͧ̑̓ä͖̭̈̇lͮ̒ͫǧ̗͚̚o̙̔ͮ̇͐̇"
+  Stdlib.String.padStart("﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽", '0', 20s64) = "0000﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽"
+  Stdlib.String.padStart("👱👱🏻👱🏼👱🏽👱🏾👱🏿", '0', 10s64) = "0000👱👱🏻👱🏼👱🏽👱🏾👱🏿"
+  Stdlib.String.padStart("🧟‍♀️🧟‍♂️", '0', 5s64) = "000🧟‍♀️🧟‍♂️"
+  Stdlib.String.padStart("👨‍❤️‍💋‍👨👩‍👩‍👧‍👦🏳️‍⚧️🇵🇷", '0', 10s64) = "000000👨‍❤️‍💋‍👨👩‍👩‍👧‍👦🏳️‍⚧️🇵🇷"
+  Stdlib.String.padStart("鷝", '觌', 0s64) = "鷝"
 
 
 module PadEnd =
-  Stdlib.String.padEnd("", '0', 0L) = ""
-  Stdlib.String.padEnd("123", '0', 3L) = "123"
-  Stdlib.String.padEnd("123", '0', 6L) = "123000"
-  Stdlib.String.padEnd("123", '0', -3L) = "123"
-  Stdlib.String.padEnd("123🍊🍊", '0', 8L) = "123🍊🍊000"
-  Stdlib.String.padEnd("żółw🧑🏽‍🦰🧑🏻‍🍼✋✋🏻✋🏿", '0', 10L) = "żółw🧑🏽‍🦰🧑🏻‍🍼✋✋🏻✋🏿0"
-  Stdlib.String.padEnd("Z̤͔ͧ̑̓ä͖̭̈̇lͮ̒ͫǧ̗͚̚o̙̔ͮ̇͐̇", '0', 10L) = "Z̤͔ͧ̑̓ä͖̭̈̇lͮ̒ͫǧ̗͚̚o̙̔ͮ̇͐̇00000"
-  Stdlib.String.padEnd("﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽", '0', 20L) = "﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽0000"
-  Stdlib.String.padEnd("👱👱🏻👱🏼👱🏽👱🏾👱🏿", '0', 10L) = "👱👱🏻👱🏼👱🏽👱🏾👱🏿0000"
-  Stdlib.String.padEnd("🧟‍♀️🧟‍♂️", '0', 5L) = "🧟‍♀️🧟‍♂️000"
-  Stdlib.String.padEnd("👨‍❤️‍💋‍👨👩‍👩‍👧‍👦🏳️‍⚧️🇵🇷", '0', 10L) = "👨‍❤️‍💋‍👨👩‍👩‍👧‍👦🏳️‍⚧️🇵🇷000000"
-  Stdlib.String.padEnd("鷝", '觌', 0L) = "鷝"
+  Stdlib.String.padEnd("", '0', 0s64) = ""
+  Stdlib.String.padEnd("123", '0', 3s64) = "123"
+  Stdlib.String.padEnd("123", '0', 6s64) = "123000"
+  Stdlib.String.padEnd("123", '0', -3s64) = "123"
+  Stdlib.String.padEnd("123🍊🍊", '0', 8s64) = "123🍊🍊000"
+  Stdlib.String.padEnd("żółw🧑🏽‍🦰🧑🏻‍🍼✋✋🏻✋🏿", '0', 10s64) = "żółw🧑🏽‍🦰🧑🏻‍🍼✋✋🏻✋🏿0"
+  Stdlib.String.padEnd("Z̤͔ͧ̑̓ä͖̭̈̇lͮ̒ͫǧ̗͚̚o̙̔ͮ̇͐̇", '0', 10s64) = "Z̤͔ͧ̑̓ä͖̭̈̇lͮ̒ͫǧ̗͚̚o̙̔ͮ̇͐̇00000"
+  Stdlib.String.padEnd("﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽", '0', 20s64) = "﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽0000"
+  Stdlib.String.padEnd("👱👱🏻👱🏼👱🏽👱🏾👱🏿", '0', 10s64) = "👱👱🏻👱🏼👱🏽👱🏾👱🏿0000"
+  Stdlib.String.padEnd("🧟‍♀️🧟‍♂️", '0', 5s64) = "🧟‍♀️🧟‍♂️000"
+  Stdlib.String.padEnd("👨‍❤️‍💋‍👨👩‍👩‍👧‍👦🏳️‍⚧️🇵🇷", '0', 10s64) = "👨‍❤️‍💋‍👨👩‍👩‍👧‍👦🏳️‍⚧️🇵🇷000000"
+  Stdlib.String.padEnd("鷝", '觌', 0s64) = "鷝"
 
 
 // Columns, not characters. Contrast `PadEnd` above: `padEnd "界界界" "0" 6` adds three zeroes to
 // something already six columns wide.
 module PadToWidth =
-  Stdlib.Text.padEndToWidth("", 0L) = ""
-  Stdlib.Text.padEndToWidth("abc", 3L) = "abc"
-  Stdlib.Text.padEndToWidth("abc", 6L) = "abc   "
-  Stdlib.Text.padEndToWidth("abc", -3L) = "abc"
-  Stdlib.Text.padEndToWidth("abcdef", 3L) = "abcdef"
-  Stdlib.Text.padEndToWidth("界", 4L) = "界  "
-  Stdlib.Text.padEndToWidth("界界界", 6L) = "界界界"
-  Stdlib.Text.padEndToWidth("🙂", 4L) = "🙂  "
-  Stdlib.Text.padEndToWidth("e\u0301", 3L) = "e\u0301  "
+  Stdlib.Text.padEndToWidth("", 0s64) = ""
+  Stdlib.Text.padEndToWidth("abc", 3s64) = "abc"
+  Stdlib.Text.padEndToWidth("abc", 6s64) = "abc   "
+  Stdlib.Text.padEndToWidth("abc", -3s64) = "abc"
+  Stdlib.Text.padEndToWidth("abcdef", 3s64) = "abcdef"
+  Stdlib.Text.padEndToWidth("界", 4s64) = "界  "
+  Stdlib.Text.padEndToWidth("界界界", 6s64) = "界界界"
+  Stdlib.Text.padEndToWidth("🙂", 4s64) = "🙂  "
+  Stdlib.Text.padEndToWidth("e\u0301", 3s64) = "e\u0301  "
 
-  Stdlib.Text.padStartToWidth("", 0L) = ""
-  Stdlib.Text.padStartToWidth("abc", 6L) = "   abc"
-  Stdlib.Text.padStartToWidth("abc", 3L) = "abc"
-  Stdlib.Text.padStartToWidth("abcdef", 3L) = "abcdef"
-  Stdlib.Text.padStartToWidth("界", 4L) = "  界"
-  Stdlib.Text.padStartToWidth("界界界", 6L) = "界界界"
+  Stdlib.Text.padStartToWidth("", 0s64) = ""
+  Stdlib.Text.padStartToWidth("abc", 6s64) = "   abc"
+  Stdlib.Text.padStartToWidth("abc", 3s64) = "abc"
+  Stdlib.Text.padStartToWidth("abcdef", 3s64) = "abcdef"
+  Stdlib.Text.padStartToWidth("界", 4s64) = "  界"
+  Stdlib.Text.padStartToWidth("界界界", 6s64) = "界界界"
 
 
 module IndexOf =
-  Stdlib.String.indexOf("hello world", "world") = Stdlib.Option.Option.Some(6L)
+  Stdlib.String.indexOf("hello world", "world") = Stdlib.Option.Option.Some(6s64)
   Stdlib.String.indexOf("hello world", "earth") = Stdlib.Option.Option.None
-  Stdlib.String.indexOf("", "") = Stdlib.Option.Option.Some(0L)
-  Stdlib.String.indexOf("hello", "") = Stdlib.Option.Option.Some(0L)
+  Stdlib.String.indexOf("", "") = Stdlib.Option.Option.Some(0s64)
+  Stdlib.String.indexOf("hello", "") = Stdlib.Option.Option.Some(0s64)
   Stdlib.String.indexOf("", "hello") = Stdlib.Option.Option.None
-  Stdlib.String.indexOf("👱👱🏻👱🏼👱🏽👱🏾👱🏿", "👱🏼👱🏽") = Stdlib.Option.Option.Some(2L)
+  Stdlib.String.indexOf("👱👱🏻👱🏼👱🏽👱🏾👱🏿", "👱🏼👱🏽") = Stdlib.Option.Option.Some(2s64)
   Stdlib.String.indexOf("👱👱🏻👱🏼👱🏽👱🏾👱🏿", "👱🏼👱🏿") = Stdlib.Option.Option.None
-  Stdlib.String.indexOf("👨‍❤️‍💋‍👨👩‍👩‍👧‍👦🏳️‍⚧️‍️🇵🇷", "👩‍👩‍👧‍👦") = Stdlib.Option.Option.Some(1L)
-  Stdlib.String.indexOf("żółw🧑🏽‍🦰🧑🏻‍🍼✋✋🏻✋🏿", "🧑🏽‍🦰") = Stdlib.Option.Option.Some(4L)
+  Stdlib.String.indexOf("👨‍❤️‍💋‍👨👩‍👩‍👧‍👦🏳️‍⚧️‍️🇵🇷", "👩‍👩‍👧‍👦") = Stdlib.Option.Option.Some(1s64)
+  Stdlib.String.indexOf("żółw🧑🏽‍🦰🧑🏻‍🍼✋✋🏻✋🏿", "🧑🏽‍🦰") = Stdlib.Option.Option.Some(4s64)
   Stdlib.String.indexOf("żółw🧑🏽‍🦰🧑🏻‍🍼✋✋🏻✋🏿", "👱🏽") = Stdlib.Option.Option.None
   Stdlib.String.indexOf("👨‍❤️‍💋‍👨👩‍👩‍👧‍👦🏳️‍⚧️‍️🇵🇷", "🧑🏻‍🍼") = Stdlib.Option.Option.None
 
@@ -862,59 +862,59 @@ module IndexOf =
 module IndexOfEgc =
   // Mirror of the IndexOf module above, but in EGC units. Pair with first /
   // dropFirst / slice / length for correct emoji-safe slicing.
-  Stdlib.String.indexOf("hello world", "world") = Stdlib.Option.Option.Some(6L)
+  Stdlib.String.indexOf("hello world", "world") = Stdlib.Option.Option.Some(6s64)
   Stdlib.String.indexOf("hello world", "earth") = Stdlib.Option.Option.None
-  Stdlib.String.indexOf("", "") = Stdlib.Option.Option.Some(0L)
-  Stdlib.String.indexOf("hello", "") = Stdlib.Option.Option.Some(0L)
+  Stdlib.String.indexOf("", "") = Stdlib.Option.Option.Some(0s64)
+  Stdlib.String.indexOf("hello", "") = Stdlib.Option.Option.Some(0s64)
   Stdlib.String.indexOf("", "hello") = Stdlib.Option.Option.None
 
   // "👱👱🏻" is 2 EGCs, "👨‍❤️‍💋‍👨" is 1 EGC, "żółw" is 4 EGCs.
-  Stdlib.String.indexOf("👱👱🏻👱🏼👱🏽👱🏾👱🏿", "👱🏼👱🏽") = Stdlib.Option.Option.Some(2L)
+  Stdlib.String.indexOf("👱👱🏻👱🏼👱🏽👱🏾👱🏿", "👱🏼👱🏽") = Stdlib.Option.Option.Some(2s64)
   Stdlib.String.indexOf("👱👱🏻👱🏼👱🏽👱🏾👱🏿", "👱🏼👱🏿") = Stdlib.Option.Option.None
-  Stdlib.String.indexOf("👨‍❤️‍💋‍👨👩‍👩‍👧‍👦🏳️‍⚧️‍️🇵🇷", "👩‍👩‍👧‍👦") = Stdlib.Option.Option.Some(1L)
-  Stdlib.String.indexOf("żółw🧑🏽‍🦰🧑🏻‍🍼✋✋🏻✋🏿", "🧑🏽‍🦰") = Stdlib.Option.Option.Some(4L)
+  Stdlib.String.indexOf("👨‍❤️‍💋‍👨👩‍👩‍👧‍👦🏳️‍⚧️‍️🇵🇷", "👩‍👩‍👧‍👦") = Stdlib.Option.Option.Some(1s64)
+  Stdlib.String.indexOf("żółw🧑🏽‍🦰🧑🏻‍🍼✋✋🏻✋🏿", "🧑🏽‍🦰") = Stdlib.Option.Option.Some(4s64)
 
   // Matches must align to EGC boundaries on both sides. Searching for a partial
   // grapheme inside a full one returns None: 🧑 is not a complete EGC of 🧑🏼‍💻.
   Stdlib.String.indexOf("🧑🏼‍💻", "🧑") = Stdlib.Option.Option.None
   // Standalone 🧑 at EGC index 0 is matchable when it stands on its own.
-  Stdlib.String.indexOf("🧑🧑🏼‍💻", "🧑") = Stdlib.Option.Option.Some(0L)
+  Stdlib.String.indexOf("🧑🧑🏼‍💻", "🧑") = Stdlib.Option.Option.Some(0s64)
 
 
 module LastIndexOfEgc =
   // Basic ASCII: last occurrence wins.
-  Stdlib.String.lastIndexOf("hello world hello", "hello") = Stdlib.Option.Option.Some(12L)
+  Stdlib.String.lastIndexOf("hello world hello", "hello") = Stdlib.Option.Option.Some(12s64)
   Stdlib.String.lastIndexOf("hello world", "earth") = Stdlib.Option.Option.None
   Stdlib.String.lastIndexOf("", "hello") = Stdlib.Option.Option.None
 
   // Empty-string searches return string length in EGCs.
-  Stdlib.String.lastIndexOf("", "") = Stdlib.Option.Option.Some(0L)
-  Stdlib.String.lastIndexOf("hello", "") = Stdlib.Option.Option.Some(5L)
+  Stdlib.String.lastIndexOf("", "") = Stdlib.Option.Option.Some(0s64)
+  Stdlib.String.lastIndexOf("hello", "") = Stdlib.Option.Option.Some(5s64)
   // "👱👱🏻" is 2 EGCs even though it's 4 UTF-16 code units.
-  Stdlib.String.lastIndexOf("👱👱🏻", "") = Stdlib.Option.Option.Some(2L)
+  Stdlib.String.lastIndexOf("👱👱🏻", "") = Stdlib.Option.Option.Some(2s64)
 
   // EGC offsets across multi-codepoint graphemes.
-  Stdlib.String.lastIndexOf("👱👱🏻👱🏼👱🏽👱🏾👱🏿", "👱🏼") = Stdlib.Option.Option.Some(2L)
-  Stdlib.String.lastIndexOf("a🧑🏼‍💻b🧑🏼‍💻c", "🧑🏼‍💻") = Stdlib.Option.Option.Some(3L)
-  Stdlib.String.lastIndexOf("żółw🧑🏽‍🦰🧑🏻‍🍼", "🧑🏻‍🍼") = Stdlib.Option.Option.Some(5L)
+  Stdlib.String.lastIndexOf("👱👱🏻👱🏼👱🏽👱🏾👱🏿", "👱🏼") = Stdlib.Option.Option.Some(2s64)
+  Stdlib.String.lastIndexOf("a🧑🏼‍💻b🧑🏼‍💻c", "🧑🏼‍💻") = Stdlib.Option.Option.Some(3s64)
+  Stdlib.String.lastIndexOf("żółw🧑🏽‍🦰🧑🏻‍🍼", "🧑🏻‍🍼") = Stdlib.Option.Option.Some(5s64)
 
   // Partial-grapheme search returns None on both sides (start and end must
   // align to EGC boundaries).
   Stdlib.String.lastIndexOf("🧑🏼‍💻🧑🏼‍💻", "🧑") = Stdlib.Option.Option.None
   // Standalone 🧑 at the end is matchable when it stands on its own.
-  Stdlib.String.lastIndexOf("🧑🏼‍💻🧑", "🧑") = Stdlib.Option.Option.Some(1L)
+  Stdlib.String.lastIndexOf("🧑🏼‍💻🧑", "🧑") = Stdlib.Option.Option.Some(1s64)
 
 
 module Ellipsis =
-  Stdlib.Text.ellipsis("hello world", 5L) = "he..."
-  Stdlib.Text.ellipsis("hello world", 9L) = "hello ..."
-  Stdlib.Text.ellipsis("hello world", 11L) = "hello world"
-  Stdlib.Text.ellipsis("hello world", 12L) = "hello world"
-  Stdlib.Text.ellipsis("👱👱🏻👱🏼👱🏽👱🏾👱🏿", 5L) = "👱..."
-  Stdlib.Text.ellipsis("Z̤͔ͧ̑̓ä͖̭̈̇lͮ̒ͫǧ̗͚̚o̙̔ͮ̇͐̇", 3L) = "..."
-  Stdlib.Text.ellipsis("👩‍👩‍👧‍👦", 2L) = "👩‍👩‍👧‍👦"
+  Stdlib.Text.ellipsis("hello world", 5s64) = "he..."
+  Stdlib.Text.ellipsis("hello world", 9s64) = "hello ..."
+  Stdlib.Text.ellipsis("hello world", 11s64) = "hello world"
+  Stdlib.Text.ellipsis("hello world", 12s64) = "hello world"
+  Stdlib.Text.ellipsis("👱👱🏻👱🏼👱🏽👱🏾👱🏿", 5s64) = "👱..."
+  Stdlib.Text.ellipsis("Z̤͔ͧ̑̓ä͖̭̈̇lͮ̒ͫǧ̗͚̚o̙̔ͮ̇͐̇", 3s64) = "..."
+  Stdlib.Text.ellipsis("👩‍👩‍👧‍👦", 2s64) = "👩‍👩‍👧‍👦"
 
-  Stdlib.Text.ellipsis("👨‍❤️‍💋‍👨👩‍👩‍👧‍👦🏳️‍⚧️‍️🇵🇷✋✋🏻✋🏿", 4L) = "..."
+  Stdlib.Text.ellipsis("👨‍❤️‍💋‍👨👩‍👩‍👧‍👦🏳️‍⚧️‍️🇵🇷✋✋🏻✋🏿", 4s64) = "..."
 
 module Head =
   Stdlib.String.head("hello world") = Stdlib.Option.Option.Some('h')
@@ -935,15 +935,15 @@ module ArticleFor =
   Stdlib.String.articleFor("") = ""
 
 module Repeat =
-  Stdlib.String.repeat("ab", 3L) = "ababab"
-  Stdlib.String.repeat("x", 1L) = "x"
-  Stdlib.String.repeat("", 5L) = ""
-  Stdlib.String.repeat("ab", 0L) = ""
-  Stdlib.String.repeat("ab", (0L - 1L)) = ""
+  Stdlib.String.repeat("ab", 3s64) = "ababab"
+  Stdlib.String.repeat("x", 1s64) = "x"
+  Stdlib.String.repeat("", 5s64) = ""
+  Stdlib.String.repeat("ab", 0s64) = ""
+  Stdlib.String.repeat("ab", (0s64 - 1s64)) = ""
   // Grapheme clusters survive: repeat works on the string, not its code units.
-  Stdlib.String.repeat("é", 2L) = "éé"
-  Stdlib.String.repeat("👨‍👩‍👧‍👦", 2L) = "👨‍👩‍👧‍👦👨‍👩‍👧‍👦"
-  Stdlib.String.length (Stdlib.String.repeat("─", 80L)) = 80L
+  Stdlib.String.repeat("é", 2s64) = "éé"
+  Stdlib.String.repeat("👨‍👩‍👧‍👦", 2s64) = "👨‍👩‍👧‍👦👨‍👩‍👧‍👦"
+  Stdlib.String.length (Stdlib.String.repeat("─", 80s64)) = 80s64
 
 
 module ToCodepoints =
@@ -955,31 +955,31 @@ module ToCodepoints =
 
 
 module CodepointLength =
-  Stdlib.String.codepointLength("") = 0L
-  Stdlib.String.codepointLength("abcdef") = 6L
+  Stdlib.String.codepointLength("") = 0s64
+  Stdlib.String.codepointLength("abcdef") = 6s64
   // A non-BMP scalar is one codepoint and one grapheme cluster.
-  Stdlib.String.codepointLength("😄") = 1L
-  Stdlib.String.length("😄") = 1L
+  Stdlib.String.codepointLength("😄") = 1s64
+  Stdlib.String.length("😄") = 1s64
   // Multi-scalar clusters increase only the codepoint count.
-  Stdlib.String.codepointLength("👩‍👧") = 3L
-  Stdlib.String.length("👩‍👧") = 1L
-  Stdlib.String.codepointLength("🧑🏽‍🦰🧑🏼‍💻🧑🏻‍🍼✋✋🏻✋🏿") = 17L
-  Stdlib.String.length("🧑🏽‍🦰🧑🏼‍💻🧑🏻‍🍼✋✋🏻✋🏿") = 6L
+  Stdlib.String.codepointLength("👩‍👧") = 3s64
+  Stdlib.String.length("👩‍👧") = 1s64
+  Stdlib.String.codepointLength("🧑🏽‍🦰🧑🏼‍💻🧑🏻‍🍼✋✋🏻✋🏿") = 17s64
+  Stdlib.String.length("🧑🏽‍🦰🧑🏼‍💻🧑🏻‍🍼✋✋🏻✋🏿") = 6s64
 
 
 module GetByteAt =
-  Stdlib.String.getByteAt("abc", 0L) = Stdlib.Option.Option.Some(97uy)
-  Stdlib.String.getByteAt("abc", 1L) = Stdlib.Option.Option.Some(98uy)
-  Stdlib.String.getByteAt("abc", 2L) = Stdlib.Option.Option.Some(99uy)
+  Stdlib.String.getByteAt("abc", 0s64) = Stdlib.Option.Option.Some(97u8)
+  Stdlib.String.getByteAt("abc", 1s64) = Stdlib.Option.Option.Some(98u8)
+  Stdlib.String.getByteAt("abc", 2s64) = Stdlib.Option.Option.Some(99u8)
   // UTF-8 encodes é as C3 A9.
-  Stdlib.String.getByteAt("é", 0L) = Stdlib.Option.Option.Some(195uy)
-  Stdlib.String.getByteAt("é", 1L) = Stdlib.Option.Option.Some(169uy)
-  Stdlib.String.getByteAt("é", 2L) = Stdlib.Option.Option.None
-  Stdlib.String.getByteAt("abc", 3L) = Stdlib.Option.Option.None
-  Stdlib.String.getByteAt("", 0L) = Stdlib.Option.Option.None
-  Stdlib.String.getByteAt("abc", -1L) = Stdlib.Option.Option.None
+  Stdlib.String.getByteAt("é", 0s64) = Stdlib.Option.Option.Some(195u8)
+  Stdlib.String.getByteAt("é", 1s64) = Stdlib.Option.Option.Some(169u8)
+  Stdlib.String.getByteAt("é", 2s64) = Stdlib.Option.Option.None
+  Stdlib.String.getByteAt("abc", 3s64) = Stdlib.Option.Option.None
+  Stdlib.String.getByteAt("", 0s64) = Stdlib.Option.Option.None
+  Stdlib.String.getByteAt("abc", -1s64) = Stdlib.Option.Option.None
   // Oversized indices return None.
-  Stdlib.String.getByteAt("abc", 4503599627370498L) = Stdlib.Option.Option.None
+  Stdlib.String.getByteAt("abc", 4503599627370498s64) = Stdlib.Option.Option.None
   // Match the full UTF-8 encoding.
-  Stdlib.String.getByteAt("héllo", 2L) =
-    Stdlib.List.getAt((Stdlib.String.toBytes("héllo")), 2L)
+  Stdlib.String.getByteAt("héllo", 2s64) =
+    Stdlib.List.getAt((Stdlib.String.toBytes("héllo")), 2s64)

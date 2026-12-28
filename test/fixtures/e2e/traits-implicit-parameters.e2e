@@ -17,15 +17,15 @@ trait ImplicitConvert<'self, 'result> =
   let convert (value: 'self) (other: 'result) : 'result
 impl ImplicitConvert<'result> for List<'a> =
   let convert (value: List<'a>) (other: 'result) : 'result = other
-ImplicitConvert.convert([42L], "text") = "text"
-ImplicitConvert.convert(["text"], 42L) = 42L
+ImplicitConvert.convert([42s64], "text") = "text"
+ImplicitConvert.convert(["text"], 42s64) = 42s64
 
 trait ImplicitAlias<'self> =
   let identity (value: 'self) : 'self
 let implicitIdentity (value: List<'a>) : List<'a> = value
 impl ImplicitAlias for List<'a> =
   let identity = implicitIdentity
-ImplicitAlias.identity([42L]) = [42L]
+ImplicitAlias.identity([42s64]) = [42s64]
 ImplicitAlias.identity(["text"]) = ["text"]
 
 trait ImplicitBound<'a> =
@@ -37,14 +37,14 @@ trait ImplicitMixed<'self> =
 impl<'a: ImplicitBound> ImplicitMixed for ('a * 'b) =
   let describe (value: ('a * 'b)) : String =
     let (first, second) = value in ImplicitBound.describe(first)
-ImplicitMixed.describe((42L, "text")) = "integer"
+ImplicitMixed.describe((42s64, "text")) = "integer"
 
 (
 trait ImplicitRigid<'self> =
   let value (input: 'self) : 'self
 impl ImplicitRigid for List<'a> =
   let value (input: List<Int64>) : List<Int64> = input
-0L
+0s64
 ) = compileerror="Trait method signature mismatch"
 
 (
@@ -52,7 +52,7 @@ trait ImplicitRepeated<'self> =
   let repeated (value: 'self) : Bool
 impl ImplicitRepeated for ('a * 'a) =
   let repeated (value: ('a * 'a)) : Bool = true
-ImplicitRepeated.repeated((42L, "text"))
+ImplicitRepeated.repeated((42s64, "text"))
 ) = compileerror="No implementation of trait 'ImplicitRepeated'"
 
-ImplicitMixed.describe(("missing bound", 42L)) = compileerror="No implementation of trait 'ImplicitMixed'"
+ImplicitMixed.describe(("missing bound", 42s64)) = compileerror="No implementation of trait 'ImplicitMixed'"

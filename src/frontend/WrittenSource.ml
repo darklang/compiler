@@ -19,7 +19,7 @@ type item =
   | Expression of string list * WT.expr
 
 let moduleSegments name =
-  match NameSyntax.tryParseLegacySpelling name with
+  match NameSyntax.tryParseQualifiedSpelling name with
   | Some qualified ->
       Ok (List.map NameSyntax.identifierText (NameSyntax.segments qualified))
   | None -> Error ("Invalid parsed module name '" ^ name ^ "'")

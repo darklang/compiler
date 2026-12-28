@@ -15,7 +15,7 @@ module Child =
 Local.describe () = "local"
 let value = ScopeCase(true) in match value with | ScopeCase flag -> flag = true
 Child.parent () = false
-match Imported.Remote.ScopeCase(5L) with | ScopeCase n -> n = 5L
+match Imported.Remote.ScopeCase(5s64) with | ScopeCase n -> n = 5s64
 
 // Two owners in the same scope still require an expected type.
-type AmbiguousFirst = ScopeDuplicate of Int64 type AmbiguousSecond = ScopeDuplicate of String ScopeDuplicate(1L) = compileerror="requires an expected enum type"
+type AmbiguousFirst = ScopeDuplicate of Int64 type AmbiguousSecond = ScopeDuplicate of String ScopeDuplicate(1s64) = compileerror="requires an expected enum type"

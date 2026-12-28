@@ -1,2 +1,2 @@
 // The hosted copy of the embedded BitwiseXor implementation has an ill-typed method.
-Darklang.Stdlib.incXor(5L) = 6L
+Darklang.Stdlib.incXor(5s64) = 6s64

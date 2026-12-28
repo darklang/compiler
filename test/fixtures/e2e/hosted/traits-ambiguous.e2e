@@ -1,2 +1,2 @@
 // A competing hosted Int64 implementation.
-(Hosted.negateViaTrait(false), Darklang.Stdlib.Int64.hostedNegate(2L)) = compileerror="Ambiguous implementation of trait 'Darklang.Stdlib.Negate'"
+(Hosted.negateViaTrait(false), Darklang.Stdlib.Int64.hostedNegate(2s64)) = compileerror="Ambiguous implementation of trait 'Darklang.Stdlib.Negate'"

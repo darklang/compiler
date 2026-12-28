@@ -51,7 +51,7 @@ let testMissingVariantPayloadTypeErrors () =
           else Error ("Unexpected error message: " ^ msg))
 
 let testNeedsLambdaLoweringIgnoresShadowedFunc () =
-  let* program = checkedProgram "let f = 1L in f" in
+  let* program = checkedProgram "let f = 1s64 in f" in
   if
     Monomorphization.programNeedsLambdaLowering
       (StringOrder.Set.of_list [ "f" ])
@@ -71,7 +71,7 @@ let testNeedsLambdaLoweringDetectsFuncValue () =
 let testNeedsLambdaLoweringDetectsLambda () =
   let* program =
     checkedProgram
-      "let apply (f: Int64 -> Int64) : Int64 = f(1L)\napply (fun x -> x)"
+      "let apply (f: Int64 -> Int64) : Int64 = f(1s64)\napply (fun x -> x)"
   in
   if Monomorphization.programNeedsLambdaLowering StringOrder.Set.empty program
   then Ok ()

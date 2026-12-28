@@ -46,7 +46,7 @@ let () =
   let integer = "170141183460469231731687303715884105727" in
   let package = `Assoc [ ("EInt128", `List [ `Null; `Intlit integer ]) ] in
   (match PackageManager.renderExpr [] "literal" package with
-  | Ok source when source = integer ^ "Q" -> ()
+  | Ok source when source = integer ^ "s128" -> ()
   | Ok source -> Crash.crash ("Package integer spelling changed: " ^ source)
   | Error error -> Crash.crash ("Package integer decoding failed: " ^ error));
   print_endline "Exact float source and package integer regressions passed"

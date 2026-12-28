@@ -10,4 +10,4 @@ Stdlib.String.slugify("\u200bA\u200bB\u200b") = "ab"
 Stdlib.String.slugify("z\u0307\u0324") = ""
 Stdlib.String.slugify("l\u030a") = "l"
 let value = "Hello" + "_WORLD!" in (Stdlib.String.slugify(value), value) = ("hello-world", "Hello_WORLD!")
-Stdlib.String.slugify (Stdlib.String.repeat("ABC_!", 100L)) = Stdlib.String.repeat("abc-", 100L)
+Stdlib.String.slugify (Stdlib.String.repeat("ABC_!", 100s64)) = Stdlib.String.repeat("abc-", 100s64)

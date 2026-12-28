@@ -4,7 +4,7 @@ impl Stdlib.Compare for TraitSortDesc =
   let lessThanOrEqualTo (a: TraitSortDesc) (b: TraitSortDesc) : Bool = a.key >= b.key
   let greaterThan (a: TraitSortDesc) (b: TraitSortDesc) : Bool = a.key < b.key
   let greaterThanOrEqualTo (a: TraitSortDesc) (b: TraitSortDesc) : Bool = a.key <= b.key
-Stdlib.List.sort([TraitSortDesc { key = 1L, tag = "b" }, TraitSortDesc { key = 2L, tag = "x" }, TraitSortDesc { key = 1L, tag = "a" }]) = [TraitSortDesc { key = 2L, tag = "x" }, TraitSortDesc { key = 1L, tag = "b" }, TraitSortDesc { key = 1L, tag = "a" }]
+Stdlib.List.sort([TraitSortDesc { key = 1s64, tag = "b" }, TraitSortDesc { key = 2s64, tag = "x" }, TraitSortDesc { key = 1s64, tag = "a" }]) = [TraitSortDesc { key = 2s64, tag = "x" }, TraitSortDesc { key = 1s64, tag = "b" }, TraitSortDesc { key = 1s64, tag = "a" }]
 type TraitSortPlain = { key: Int64 }
-Stdlib.List.sort([TraitSortPlain { key = 2L }, TraitSortPlain { key = 1L }]) = [TraitSortPlain { key = 1L }, TraitSortPlain { key = 2L }]
-Stdlib.List.sort([3L, 1L, 2L]) = [1L, 2L, 3L]
+Stdlib.List.sort([TraitSortPlain { key = 2s64 }, TraitSortPlain { key = 1s64 }]) = [TraitSortPlain { key = 1s64 }, TraitSortPlain { key = 2s64 }]
+Stdlib.List.sort([3s64, 1s64, 2s64]) = [1s64, 2s64, 3s64]

@@ -7,22 +7,22 @@ module Darklang.Stdlib.UInt64.Tests
 // extremes.
 
 test max =
-  Stdlib.max(10UL, 1UL) |> Stdlib.Test.equal(10UL)
+  Stdlib.max(10u64, 1u64) |> Stdlib.Test.equal(10u64)
 
 test min =
-  Stdlib.min(18446744073709551615UL, 0UL) |> Stdlib.Test.equal(0UL)
+  Stdlib.min(18446744073709551615u64, 0u64) |> Stdlib.Test.equal(0u64)
 
 test clamp =
-  Stdlib.clamp(100UL, 0UL, 0UL) |> Stdlib.Test.equal(0UL)
+  Stdlib.clamp(100u64, 0u64, 0u64) |> Stdlib.Test.equal(0u64)
 
 /// `%` wraps into [0, b), and raises when b <= 0.
 test sum =
-  Stdlib.sum(0UL, [ 1UL, 2UL ]) |> Stdlib.Test.equal(3UL)
+  Stdlib.sum(0u64, [ 1u64, 2u64 ]) |> Stdlib.Test.equal(3u64)
 
 test toString =
   Stdlib.Test.all(
-    [ Stdlib.display(0UL) |> Stdlib.Test.equal("0")
-      Stdlib.display(1UL) |> Stdlib.Test.equal("1")
-      Stdlib.display(18446744073709551615UL)
+    [ Stdlib.display(0u64) |> Stdlib.Test.equal("0")
+      Stdlib.display(1u64) |> Stdlib.Test.equal("1")
+      Stdlib.display(18446744073709551615u64)
       |> Stdlib.Test.equal("18446744073709551615") ])
 

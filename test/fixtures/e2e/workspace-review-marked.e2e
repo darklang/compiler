@@ -24,14 +24,14 @@ module Darklang.WorkspaceReviewRegression =
         testResults = Stdlib.Dict.empty
         failureView = Cli.Workspace.ReviewFailureView.Closed
         collapsed = []
-        at = 0L
+        at = 0s64
         conflicts = []
         commits = []
-        other = Some(Cli.Workspace.ReviewOther.OnCommit(0L))
+        other = Some(Cli.Workspace.ReviewOther.OnCommit(0s64))
         otherLines = ["stale details"]
         commit = None
         find = None
-        scroll = 8L
+        scroll = 8s64
         confirming = Cli.Workspace.ReviewAsk.DiscardIt
         message = None
         pausedMessage = None
@@ -49,15 +49,15 @@ module Darklang.WorkspaceReviewRegression =
         scmStatus = Cli.Workspace.ScmStatus
           { branchName = "main"
             wipNames = []
-            changed = 0L
-            authored = 0L
-            followed = 0L
-            needsYou = 0L
+            changed = 0s64
+            authored = 0s64
+            followed = 0s64
+            needsYou = 0s64
             conflicts = []
             unsetSecrets = []
-            commits = 0L
+            commits = 0s64
             lastCommit = ""
-            ops = 0L
+            ops = 0s64
             loaded = false }
         repl = Cli.Workspace.emptyRepl()
         ux = Cli.Workspace.Ux.Workspace
@@ -79,13 +79,13 @@ module Darklang.WorkspaceReviewRegression =
       match marked.workspace.review with
       | Some(moved) ->
         let reset =
-          moved.other == None && moved.otherLines == [] && moved.scroll == 0L
+          moved.other == None && moved.otherLines == [] && moved.scroll == 0s64
           && moved.confirming == Cli.Workspace.ReviewAsk.Nothing
         (moved.at, reset)
-      | None -> (-1L, false)
+      | None -> (-1s64, false)
     (Cli.Workspace.reviewIsReviewed(marked, first),
      Cli.Workspace.reviewIsReviewed(marked, second), position.1, position.2)
 
-Darklang.WorkspaceReviewRegression.outcome(0L) = (true, false, 1L, true)
-Darklang.WorkspaceReviewRegression.outcome(1L) = (false, true, 0L, true)
-Darklang.WorkspaceReviewRegression.outcome(2L) = (false, false, -1L, false)
+Darklang.WorkspaceReviewRegression.outcome(0s64) = (true, false, 1s64, true)
+Darklang.WorkspaceReviewRegression.outcome(1s64) = (false, true, 0s64, true)
+Darklang.WorkspaceReviewRegression.outcome(2s64) = (false, false, -1s64, false)

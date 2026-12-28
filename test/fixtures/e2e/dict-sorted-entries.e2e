@@ -1,8 +1,8 @@
 // toList, keys and values come out in key order, whatever the insertion order.
-Stdlib.Dict.toList (Stdlib.Dict.fromList([(3L, "c"), (1L, "a"), (2L, "b")])) = [(1L, "a"), (2L, "b"), (3L, "c")]
-Stdlib.Dict.keys (Stdlib.Dict.fromList([("b", 1L), ("a", 2L), ("c", 3L), ("", 4L)])) = ["", "a", "b", "c"]
-Stdlib.Dict.values (Stdlib.Dict.fromList([("b", 1L), ("a", 2L), ("c", 3L)])) = [2L, 1L, 3L]
+Stdlib.Dict.toList (Stdlib.Dict.fromList([(3s64, "c"), (1s64, "a"), (2s64, "b")])) = [(1s64, "a"), (2s64, "b"), (3s64, "c")]
+Stdlib.Dict.keys (Stdlib.Dict.fromList([("b", 1s64), ("a", 2s64), ("c", 3s64), ("", 4s64)])) = ["", "a", "b", "c"]
+Stdlib.Dict.values (Stdlib.Dict.fromList([("b", 1s64), ("a", 2s64), ("c", 3s64)])) = [2s64, 1s64, 3s64]
 
 // 20,000 entries inserted in descending key order.
-Stdlib.Dict.keys (Stdlib.Dict.fromList (Stdlib.List.map((Stdlib.List.range(1L, 20000L)), (fun i -> (20001L - i, i))))) = Stdlib.List.range(1L, 20000L)
-Stdlib.Dict.values (Stdlib.Dict.fromList (Stdlib.List.map((Stdlib.List.range(1L, 20000L)), (fun i -> (20001L - i, i))))) = Stdlib.List.reverse (Stdlib.List.range(1L, 20000L))
+Stdlib.Dict.keys (Stdlib.Dict.fromList (Stdlib.List.map((Stdlib.List.range(1s64, 20000s64)), (fun i -> (20001s64 - i, i))))) = Stdlib.List.range(1s64, 20000s64)
+Stdlib.Dict.values (Stdlib.Dict.fromList (Stdlib.List.map((Stdlib.List.range(1s64, 20000s64)), (fun i -> (20001s64 - i, i))))) = Stdlib.List.reverse (Stdlib.List.range(1s64, 20000s64))

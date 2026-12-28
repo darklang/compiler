@@ -50,7 +50,7 @@ let __deriveHandshakeSecretsTranscript(sharedSecret: Blob, transcript: Blob): St
   else if Stdlib.Blob.__byteLength(transcript) == 0 || Stdlib.Blob.__byteLength(transcript) > 66560 then
     Error("Invalid TLS handshake transcript size")
   else
-    let zero = Stdlib.Blob.__fromInt64List(Stdlib.List.repeat(32L, 0)) in
+    let zero = Stdlib.Blob.__fromInt64List(Stdlib.List.repeat(32s64, 0)) in
     let emptyHash = Stdlib.Crypto.sha256(Stdlib.Blob.empty) in
     let early = Stdlib.__Tls13.hkdfExtract(zero, zero) in
     match Stdlib.__Tls13.hkdfExpandLabel(early, "derived", emptyHash, 32) with
@@ -82,7 +82,7 @@ let deriveHandshakeSecrets384(sharedSecret: Blob, clientHello: Blob, serverHello
           Stdlib.Bool.not(Stdlib.__Tls13Handshake.__wholeHandshake(serverHello, 2)) then
     Error("TLS handshake transcript requires complete ClientHello and ServerHello")
   else
-    let zero = Stdlib.Blob.__fromInt64List(Stdlib.List.repeat(48L, 0)) in
+    let zero = Stdlib.Blob.__fromInt64List(Stdlib.List.repeat(48s64, 0)) in
     let emptyHash = Stdlib.Crypto.sha384(Stdlib.Blob.empty) in
     let early = Stdlib.__Tls13.hkdfExtract384(zero, zero) in
     match Stdlib.__Tls13.hkdfExpandLabel384(early, "derived", emptyHash, 48) with
@@ -136,8 +136,8 @@ let parseHandshakeFrame(data: Blob): Stdlib.Result.Result<Stdlib.__Tls13Handshak
     else
       Ok(Stdlib.__Tls13Handshake.HandshakeFrame {
         kind = Stdlib.Blob.__getByte(data, 0),
-        body = Stdlib.Blob.slice(data, 4L, bodyLength),
-        raw = Stdlib.Blob.slice(data, 0L, bodyLength + 4),
+        body = Stdlib.Blob.slice(data, 4s64, bodyLength),
+        raw = Stdlib.Blob.slice(data, 0s64, bodyLength + 4),
         remaining = Stdlib.Blob.slice(data, bodyLength + 4,
                       length - bodyLength - 4) })
 

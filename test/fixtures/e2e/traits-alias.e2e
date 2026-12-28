@@ -3,4 +3,4 @@ trait AliasShow<'a> =
 let renderWorkInt (value: Int64) : String = Stdlib.Int64.toString(value)
 impl AliasShow for Int64 =
   let show = renderWorkInt
-AliasShow.show(42L) = "42"
+AliasShow.show(42s64) = "42"

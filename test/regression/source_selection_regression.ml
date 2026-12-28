@@ -28,7 +28,7 @@ type Count = Int64
 // @compiler replace: compiler.dark#Box reason=interpreter-intrinsic
 type Box<'a> = { value: 'a }
 // @compiler replace: compiler.dark#seed reason=interpreter-intrinsic
-val seed = 1L
+val seed = 1s64
 // @compiler replace: compiler.dark#decode reason=interpreter-intrinsic
 let decode (input: Count) : Int64 = Missing.interpreterIntrinsic(input)
 // @compiler excluded: runtime-reflection
@@ -39,7 +39,7 @@ test retained = Missing.testBody ()
 let replacement =
   {|module Example
 type Box<'b> = { value: 'b }
-val seed = 2L
+val seed = 2s64
 let __increment (input: Int64) : Int64 = input + seed
 let decode (input: Int64) : Int64 = __increment(input)
 |}
@@ -60,7 +60,7 @@ let () =
              ( "order-compiler.dark",
                source
                  "module Ready\n\
-                  val constant = 42L\n\
+                  val constant = 42s64\n\
                   let read () : Int64 = constant" );
            ])
   in
@@ -76,7 +76,7 @@ let () =
                  (replacement
                 ^ "\n\
                    let compilerOnly () : Int64 = decode(seed)\n\
-                   let reflect () : Int64 = 42L") );
+                   let reflect () : Int64 = 42s64") );
            ])
   in
   let useSupplement =
@@ -117,7 +117,7 @@ let () =
     (select
        "module Example\n\
         // @compiler replace: compiler.dark#f reason=interpreter-intrinsic\n\
-        let f (x: Int64) : Int64 = 1L"
+        let f (x: Int64) : Int64 = 1s64"
        "module Example\nlet f (x: Int64) : Bool = true");
   error "contract mismatch"
     (select
@@ -129,7 +129,7 @@ let () =
     (select
        "module Example\n\
         // @compiler replace: compiler.dark#seed reason=interpreter-intrinsic\n\
-        val seed = 1L"
+        val seed = 1s64"
        "module Example\nval seed = true");
   error "Cannot establish upstream val contract"
     (select
@@ -141,13 +141,13 @@ let () =
     (select
        "module Example\n\
         // @compiler replace: compiler.dark#missing reason=interpreter-intrinsic\n\
-        let decode () : Int64 = 1L"
+        let decode () : Int64 = 1s64"
        replacement);
   error "preserve public identity"
     (select
        "module Other\n\
         // @compiler replace: compiler.dark#decode reason=interpreter-intrinsic\n\
-        let decode (x: Int64) : Int64 = 1L"
+        let decode (x: Int64) : Int64 = 1s64"
        replacement);
   error "concrete unannotated"
     (select
@@ -164,7 +164,7 @@ let () =
           trait Inspect<'a> =\n\
          \  // @compiler excluded: runtime-reflection\n\
          \  let inspect (value: 'a) : String\n\
-          let ordinary () : Int64 = 1L"
+          let ordinary () : Int64 = 1s64"
          "")
   in
   error "runtime-reflection" (Selection.require blocked "Example.Inspect");
@@ -177,7 +177,7 @@ let () =
   let entry =
     require
       (WrittenParsing.parse Validation.Script
-         "if Example.decode(5L) == 7L && Ready.read () == 42L then 42L else \
+         "if Example.decode(5s64) == 7s64 && Ready.read () == 42s64 then 42s64 else \
           Builtin.crash(\"Wrong replacement\")")
   in
   let entryTree = Validation.ValidatedSourceFile.toWrittenTypes entry in

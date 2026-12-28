@@ -10,5 +10,5 @@ let emptyArgumentsWalk (text: String) : List<String> =
     | c :: rest -> walk(rest, (Stdlib.List.prepend(current, c)), soFar)
   in
   walk((Stdlib.String.toList(text)), [], [])
-emptyAccumulators(["ab", "c"]) = (["c", "ab"], [1L, 2L])
+emptyAccumulators(["ab", "c"]) = (["c", "ab"], [1s64, 2s64])
 emptyArgumentsWalk("ab") = []

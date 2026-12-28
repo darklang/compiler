@@ -1,10 +1,10 @@
 // Space padding measures display cells and preserves text when no padding is needed.
 
-Stdlib.Text.padStartToWidth("abc", -3L) = "abc"
-Stdlib.Text.padStartToWidth("", 3L) = "   "
-Stdlib.Text.padEndToWidth("", 3L) = "   "
-Stdlib.Text.padStartToWidth("👩‍👩‍👧‍👦", 4L) = "  👩‍👩‍👧‍👦"
-Stdlib.Text.padEndToWidth("👩‍👩‍👧‍👦", 4L) = "👩‍👩‍👧‍👦  "
-Stdlib.Text.padStartToWidth("e\u0301", 3L) = "  e\u0301"
-let value = "界" + "abc" in (Stdlib.Text.padEndToWidth(value, 2L), value) = ("界abc", "界abc")
-Stdlib.Text.padEndToWidth("abc", -9223372036854775808L) = "abc"
+Stdlib.Text.padStartToWidth("abc", -3s64) = "abc"
+Stdlib.Text.padStartToWidth("", 3s64) = "   "
+Stdlib.Text.padEndToWidth("", 3s64) = "   "
+Stdlib.Text.padStartToWidth("👩‍👩‍👧‍👦", 4s64) = "  👩‍👩‍👧‍👦"
+Stdlib.Text.padEndToWidth("👩‍👩‍👧‍👦", 4s64) = "👩‍👩‍👧‍👦  "
+Stdlib.Text.padStartToWidth("e\u0301", 3s64) = "  e\u0301"
+let value = "界" + "abc" in (Stdlib.Text.padEndToWidth(value, 2s64), value) = ("界abc", "界abc")
+Stdlib.Text.padEndToWidth("abc", -9223372036854775808s64) = "abc"

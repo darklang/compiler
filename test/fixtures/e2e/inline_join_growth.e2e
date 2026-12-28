@@ -23,22 +23,22 @@ let inlineJoinSample (x: Int64) : InlineJoinRecord =
   InlineJoinRecord
     { a = Some(x)
       b = None
-      c = Some(3L)
+      c = Some(3s64)
       d = None
       e = Some("e")
-      f = Some(6L)
+      f = Some(6s64)
       g = None
       h = None
-      i = Some(9L)
-      j = Some(10L)
+      i = Some(9s64)
+      j = Some(10s64)
       k = Some("k")
       l = None
-      m = Some(13L)
+      m = Some(13s64)
       n = None }
 
-inlineJoinSample(1L) == inlineJoinSample(1L) = true
-inlineJoinSample(1L) == inlineJoinSample(2L) = false
-[inlineJoinSample(1L), inlineJoinSample(2L)] == [inlineJoinSample(1L), inlineJoinSample(2L)] = true
+inlineJoinSample(1s64) == inlineJoinSample(1s64) = true
+inlineJoinSample(1s64) == inlineJoinSample(2s64) = false
+[inlineJoinSample(1s64), inlineJoinSample(2s64)] == [inlineJoinSample(1s64), inlineJoinSample(2s64)] = true
 
 // A lambda whose arms differ only in what a literal leaves open infers: `[]`
 // is a List<t> next to a List<Int64> arm (90 fns in darklang/dark had a
@@ -46,7 +46,7 @@ inlineJoinSample(1L) == inlineJoinSample(2L) = false
 let lambdaEmptyListArm (xs: List<Int64>) : List<Int64> =
   let g = (fun ys -> if Stdlib.List.isEmpty(ys) then [] else Stdlib.List.reverse(ys))
   g(xs)
-lambdaEmptyListArm([1L, 2L]) = [2L, 1L]
+lambdaEmptyListArm([1s64, 2s64]) = [2s64, 1s64]
 lambdaEmptyListArm([]) = []
 
 let lambdaEmptyListMatch (xs: List<String>) : List<String> =
@@ -59,7 +59,7 @@ lambdaEmptyListMatch([]) = []
 // list and the element is fixed by the other arguments.
 let foldFromEmpty (ids: List<Int64>): List<Int64> =
   Stdlib.List.fold(ids, [], (fun acc id -> Stdlib.List.concat(acc, [id])))
-foldFromEmpty([1L, 2L]) = [1L, 2L]
+foldFromEmpty([1s64, 2s64]) = [1s64, 2s64]
 foldFromEmpty([]) = []
 
 // A callee with several returns whose result is not a Bool is not inlined
@@ -77,7 +77,7 @@ type InlineJsonRecord =
     h: Option<String>
     i: Option<Int64>
     j: Option<String> }
-Stdlib.Json.serialize<InlineJsonRecord> (InlineJsonRecord { a = Some("a"), b = None, c = Some(3L), d = None, e = None, f = Some("f"), g = None, h = None, i = Some(9L), j = None }) = "{\"a\":\"a\",\"c\":3,\"f\":\"f\",\"i\":9}"
+Stdlib.Json.serialize<InlineJsonRecord> (InlineJsonRecord { a = Some("a"), b = None, c = Some(3s64), d = None, e = None, f = Some("f"), g = None, h = None, i = Some(9s64), j = None }) = "{\"a\":\"a\",\"c\":3,\"f\":\"f\",\"i\":9}"
 
 // A lambda whose body is `a != b`: the parser spells it Not (a == b), and
 // inference had no case for a unary operator (32 fns of darklang/dark's
