@@ -206,7 +206,7 @@ let buildSourceStdlibWithTrace ?(progress = fun _ -> ()) ?(testParts = true)
   progress "lower";
   let* allocated, summaries =
     NativePipeline.lowerToAllocatedLirWithKnown FunctionIdMap.empty target 0
-      options elapsed recorder None None "stdlib" ssa typeMap registries None
+      options elapsed recorder None "stdlib" ssa typeMap registries None
       returns
   in
   let callGraph =
@@ -237,14 +237,10 @@ let buildSourceStdlibWithTrace ?(progress = fun _ -> ()) ?(testParts = true)
 let buildStdlibFromSources ?recorder target sources =
   buildSourceStdlibWithTrace (fun () -> Ok (sources, S.empty)) target recorder
 
-let buildStdlibWithTrace ?progress ?testParts ?decisions target recorder =
+let buildStdlibWithTrace ?progress ?testParts ?decisions ?(withTests = false) target recorder =
   buildSourceStdlibWithTrace ?progress ?testParts (fun () ->
-      loadStdlib ?decisions false)
+      loadStdlib ?decisions withTests)
     target recorder
-
-let buildImportedTestStdlibWithTrace ?testParts target recorder =
-  buildSourceStdlibWithTrace ?testParts (fun () -> loadStdlib true) target
-    recorder
 
 let buildStdlib ?progress ?decisions target =
   buildStdlibWithTrace ?progress ?decisions target None
@@ -467,7 +463,7 @@ let buildStdlibSpecializations (stdlib : X.stdlibResult) specs externalTypes
       let returns = X.mergeReturnTypes base.X.returnTypes localReturns in
       let* allocated, summaries =
         NativePipeline.lowerToAllocatedLirWithKnown stdlib.X.callGraphSummaries
-          base.X.target 0 options elapsed recorder None None
+          base.X.target 0 options elapsed recorder None
           "stdlib_specializations" ssa typeMap registries None returns
       in
       let allLir = stdlib.X.allocatedFunctions @ allocated in

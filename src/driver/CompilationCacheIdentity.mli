@@ -20,7 +20,6 @@ val functionVersion :
   functionVersion
 
 val functionVersionEquals : functionVersion -> functionVersion -> bool
-val functionVersionHashCode : functionVersion -> int
 
 type functionSummary = {
   version : functionVersion option;
@@ -46,20 +45,15 @@ val mergeFunctionSummaries :
   functionSummary FunctionIdMap.t ->
   functionSummary FunctionIdMap.t
 
-val lirFunctionReferenceComparer : LIR.functionDef comparer
+type anfDependencyKey
 
-type allocatedLirFunctionKey = { arch : Platform.arch; func : LIR.functionDef }
+val anfDependencyKey :
+  CheckedAST.functionDef list ->
+  AST_to_ANF.registries ->
+  SpecializationIdentity.FunctionSet.t ->
+  anfDependencyKey
 
-val allocatedLirFunctionKeyNameHashComparer : allocatedLirFunctionKey comparer
-val objectReferenceComparer : Obj.t comparer
-
-type anfDependencyKey = {
-  functions : CheckedAST.functionDef list;
-  localRegistries : AST_to_ANF.registries;
-  nonInlineableFunctionNames : SpecializationIdentity.FunctionSet.t;
-}
-
-val anfDependencyKeyNameHashComparer : anfDependencyKey comparer
+val anfDependencyKeyComparer : anfDependencyKey comparer
 
 type compiledDependencyConfig = {
   target : Platform.target;
@@ -69,29 +63,6 @@ type compiledDependencyConfig = {
 }
 
 val compiledDependencyConfigComparer : compiledDependencyConfig comparer
-
-type mirOptimizationKey = {
-  func : MIR.functionDef;
-  options : MIROptimizationFacts.optimizeOptions;
-  effectFreeCalls : SpecializationIdentity.FunctionSet.t;
-}
-
-val mirOptimizationKeyNameHashComparer : mirOptimizationKey comparer
-
-type mirOptimizationCache =
-  mirOptimizationKey -> (unit -> MIR.functionDef) -> MIR.functionDef
-
-type allocatedLirFunctionCache =
-  Platform.arch ->
-  LIR.functionDef ->
-  (unit -> LIR.functionDef) ->
-  LIR.functionDef
-
-type callAwareLirFunctionCache =
-  LIR.functionDef ->
-  ARM64CalleeClobbers.writes FunctionIdMap.t ->
-  (unit -> LIR.functionDef) ->
-  LIR.functionDef
 
 type callAwareLirFunctionKey = {
   base : LIR.functionDef;
@@ -106,17 +77,6 @@ type finalizedArm64LirFunctionKey = {
 }
 
 val finalizedArm64LirFunctionKeyComparer : finalizedArm64LirFunctionKey comparer
-
-type functionCompilationCaches = {
-  optimizeMir : mirOptimizationCache;
-  allocateLir : allocatedLirFunctionCache;
-  allocateCallAwareLir : callAwareLirFunctionCache;
-}
-
-val arm64InstructionChunkReferenceComparer : Symbolic.instr list comparer
-
-val arm64InstructionChunkGroupReferenceComparer :
-  Symbolic.instr list list comparer
 
 type arm64MetadataGroupKey = { functions : LIR.functionDef list }
 

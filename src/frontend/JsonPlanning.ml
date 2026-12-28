@@ -26,44 +26,6 @@ let mapFold action initial values =
 
 let matchExpr (value, cases) = Match (value, N.fromList cases)
 
-(* Bounded, caller-owned cache of generated typed JSON codec declarations.
-   Entries are keyed by direction plus the complete reachable shape of the
-   resolved root type, so unrelated declarations do not prevent reuse while
-   same-named local declarations with different shapes remain isolated. *)
-class planningSession =
-  object
-    val artifacts : (string, CheckedAST.functionDef list) Hashtbl.t =
-      Hashtbl.create 127
-
-    val mutable disposed = false
-    val mutable hits = 0
-    val mutable misses = 0
-
-    method tryFind key =
-      if disposed then None
-      else
-        match Hashtbl.find_opt artifacts key with
-        | Some functions ->
-            hits <- hits + 1;
-            Some functions
-        | None ->
-            misses <- misses + 1;
-            None
-
-    method store key functions =
-      if not disposed then Hashtbl.replace artifacts key functions
-
-    method count = if disposed then 0 else Hashtbl.length artifacts
-    method hitCount = hits
-    method missCount = misses
-
-    method dispose =
-      Hashtbl.clear artifacts;
-      disposed <- true
-  end
-
-[@@@warning "-30"]
-
 type sumVariant = Types.sumVariantInfo
 type sumInfo = Types.sumTypeInfo
 
@@ -562,79 +524,6 @@ let somePattern (env : env) valueId =
   constructorPattern env optionTypeName "Some" [ PVariable valueId ]
 
 let nonePattern (env : env) = constructorPattern env optionTypeName "None" []
-
-let canonicalCodecTypeKey (env : env) rootType =
-  (* Include only declarations reachable from the requested type. This is
-    deliberately narrower than fingerprinting the complete type-checking
-    environment: most E2E files add unrelated declarations, and those must
-    not defeat reuse of primitive and standard-library codecs. *)
-  let rec encode visiting typ =
-    let typ = resolveJsonType env typ in
-    match typ with
-    | AST.TList typ -> "list(" ^ encode visiting typ ^ ")"
-    | AST.TDict (key, value) ->
-        "dict(" ^ encode visiting key ^ "," ^ encode visiting value ^ ")"
-    | AST.TTuple types ->
-        "tuple(" ^ String.concat "," (List.map (encode visiting) types) ^ ")"
-    | AST.TFunction (parameters, result) ->
-        let parameters =
-          String.concat "," (List.map (encode visiting) parameters)
-        in
-        "fn(" ^ parameters ^ ")->" ^ encode visiting result
-    | AST.TRecord (name, typeArgs) -> (
-        let identity = "record:" ^ structuralTypeKey typ in
-        if S.mem identity visiting then "ref(" ^ identity ^ ")"
-        else
-          let visiting = S.add identity visiting in
-          let args = String.concat "," (List.map (encode visiting) typeArgs) in
-          match M.find_opt name env.records with
-          | None -> identity ^ "<" ^ args ^ ">"
-          | Some info -> (
-              match substitution info.Types.typeParams typeArgs with
-              | Error _ -> identity ^ "<" ^ args ^ ">:invalid-arity"
-              | Ok subst ->
-                  let fields =
-                    List.map
-                      (fun (name, typ) ->
-                        let concrete = applySubstitution subst typ in
-                        name ^ ":" ^ encode visiting concrete)
-                      info.Types.fields
-                    |> String.concat ","
-                  in
-                  identity ^ "<" ^ args ^ ">{" ^ fields ^ "}"))
-    | AST.TSum (name, typeArgs) -> (
-        let identity = "sum:" ^ structuralTypeKey typ in
-        if S.mem identity visiting then "ref(" ^ identity ^ ")"
-        else
-          let visiting = S.add identity visiting in
-          let args = String.concat "," (List.map (encode visiting) typeArgs) in
-          match M.find_opt name env.sums with
-          | None -> identity ^ "<" ^ args ^ ">"
-          | Some info -> (
-              match substitution info.Types.typeParams typeArgs with
-              | Error _ -> identity ^ "<" ^ args ^ ">:invalid-arity"
-              | Ok subst ->
-                  let variants =
-                    List.stable_sort
-                      (fun (a : sumVariant) b ->
-                        compare a.Types.tag b.Types.tag)
-                      info.Types.variants
-                    |> List.map (fun (variant : sumVariant) ->
-                        let fields =
-                          List.map
-                            (fun typ ->
-                              encode visiting (applySubstitution subst typ))
-                            variant.Types.fields
-                          |> String.concat ","
-                        in
-                        Printf.sprintf "%d:%s:[%s]" variant.Types.tag
-                          variant.Types.name fields)
-                    |> String.concat ","
-                  in
-                  identity ^ "<" ^ args ^ ">[" ^ variants ^ "]"))
-    | other -> structuralTypeKey other
-  in
-  encode S.empty rootType
 
 (* The stdlib's range-checked integers, as dark has them: a record of one
    Int64 field, written and read as the bare number through the type's toInt64
@@ -2486,8 +2375,7 @@ let specializeJsonGenerics baseGenerics program =
     in
     Ok (programFromCheckedParts (symbols, topLevels))
 
-let rewriteProgramWithSession ?(generics = M.empty)
-    (session : planningSession option) (env : Types.typeCheckEnv) program =
+let rewriteProgram ?(generics = M.empty) (env : Types.typeCheckEnv) program =
   let* program =
     specializeJsonGenerics generics (checkedSerializeAsSerialize program)
   in
@@ -2729,77 +2617,24 @@ let rewriteProgramWithSession ?(generics = M.empty)
     }
   in
   let nullsEnv = { planningEnv with noneAsNull = true } in
-  let _mergeArtifact (state : state) functions =
-    List.fold_left
-      (fun result (fn : CheckedAST.functionDef) ->
-        let* current = result in
-        match M.find_opt fn.name current.functions with
-        | Some existing when existing <> fn ->
-            Error
-              ("JSON codec name collision for canonical plan '" ^ fn.name ^ "'")
-        | Some _ -> Ok current
-        | None ->
-            Ok { current with functions = M.add fn.name fn current.functions })
-      (Ok state) functions
-  in
-  let planCached direction ensure (planningEnv : env) typ state =
-    let concrete = resolveJsonType planningEnv typ in
-    let key = direction ^ "|" ^ canonicalCodecTypeKey planningEnv concrete in
-    match Option.bind session (fun current -> current#tryFind key) with
-    | Some _ -> Result.map snd (ensure planningEnv concrete state)
-    | None ->
-        let existingNames =
-          M.to_seq state.functions |> Seq.map fst |> S.of_seq
-        in
-        let* _, artifactState = ensure planningEnv concrete state in
-        let functions =
-          M.bindings artifactState.functions
-          |> List.filter_map (fun (name, fn) ->
-              if S.mem name existingNames then None else Some fn)
-        in
-        Option.iter (fun current -> current#store key functions) session;
-        Ok artifactState
-  in
   let planned =
-    match session with
-    | None ->
-        (* A one-shot caller can share dependencies directly in one state
-     without paying for cache keys or artifact merging. *)
-        let plan env types initial =
-          List.fold_left
-            (fun result typ ->
-              let* state = result in
-              Result.map snd (ensureSerializer env typ state))
-            initial types
-        in
-        let serializersPlanned =
-          plan planningEnv serializerTypes
-            (Ok { functions = M.empty; symbols = planningSymbols })
-          |> plan nullsEnv withNullsTypes
-        in
-        List.fold_left
-          (fun result typ ->
-            let* state = result in
-            Result.map snd (ensureDecoder planningEnv typ state))
-          serializersPlanned parserTypes
-    | Some _ ->
-        let plan direction env types initial =
-          List.fold_left
-            (fun result typ ->
-              let* state = result in
-              planCached direction ensureSerializer env typ state)
-            initial types
-        in
-        let serializersPlanned =
-          plan "serialize" planningEnv serializerTypes
-            (Ok { functions = M.empty; symbols = planningSymbols })
-          |> plan "serialize-nulls" nullsEnv withNullsTypes
-        in
-        List.fold_left
-          (fun result typ ->
-            let* state = result in
-            planCached "parse" ensureDecoder planningEnv typ state)
-          serializersPlanned parserTypes
+    let plan env types initial =
+      List.fold_left
+        (fun result typ ->
+          let* state = result in
+          Result.map snd (ensureSerializer env typ state))
+        initial types
+    in
+    let serializersPlanned =
+      plan planningEnv serializerTypes
+        (Ok { functions = M.empty; symbols = planningSymbols })
+      |> plan nullsEnv withNullsTypes
+    in
+    List.fold_left
+      (fun result typ ->
+        let* state = result in
+        Result.map snd (ensureDecoder planningEnv typ state))
+      serializersPlanned parserTypes
   in
   if not hasJsonCalls then Ok (programFromCheckedParts (symbols, topLevels))
   else
@@ -2929,6 +2764,3 @@ let rewriteProgramWithSession ?(generics = M.empty)
           List.map (fun (_, fn) -> FunctionDef fn) (M.bindings state.functions)
         in
         Ok (programFromCheckedParts (finalSymbols, generated @ rewritten))
-
-let rewriteProgram (env : Types.typeCheckEnv) program =
-  rewriteProgramWithSession None env program

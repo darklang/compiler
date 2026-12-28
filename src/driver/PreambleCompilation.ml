@@ -76,8 +76,8 @@ let buildCheckedContext (stdlib : X.stdlibResult)
   let context = X.includeCompiledFunctions functions context in
   let* allocated, summaries =
     NativePipeline.lowerToAllocatedLirWithKnown stdlib.X.callGraphSummaries
-      stdlib.X.context.X.target 0 options elapsed recorder None None "preamble"
-      ssa typeMap registries None returns
+      stdlib.X.context.X.target 0 options elapsed recorder None "preamble" ssa
+      typeMap registries None returns
     |> Result.map_error (fun error -> "Preamble " ^ error)
   in
   let stdlibNames =
@@ -226,8 +226,8 @@ let buildPreambleContextFromAnalysis (stdlib : X.stdlibResult)
   let context = X.includeCompiledFunctions functions context in
   let* allocated, summaries =
     NativePipeline.lowerToAllocatedLirWithKnown stdlib.X.callGraphSummaries
-      stdlib.X.context.X.target 0 options elapsed recorder None None "preamble"
-      ssa typeMap registries None returns
+      stdlib.X.context.X.target 0 options elapsed recorder None "preamble" ssa
+      typeMap registries None returns
     |> Result.map_error (fun error -> "Preamble " ^ error)
   in
   let stdlibNames =

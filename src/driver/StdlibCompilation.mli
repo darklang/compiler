@@ -13,13 +13,7 @@ val buildStdlibWithTrace :
   ?progress:(string -> unit) ->
   ?testParts:bool ->
   ?decisions:UpstreamSelection.decisions ->
-  Platform.target ->
-  CompilerOptions.passTimingRecorder option ->
-  (CompilationContexts.stdlibResult, string) result
-
-(* Imported test helpers are checked together without entering application scope. *)
-val buildImportedTestStdlibWithTrace :
-  ?testParts:bool ->
+  ?withTests:bool ->
   Platform.target ->
   CompilerOptions.passTimingRecorder option ->
   (CompilationContexts.stdlibResult, string) result

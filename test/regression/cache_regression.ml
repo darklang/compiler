@@ -1,103 +1,51 @@
-(* cache_regression.ml - Preserve cache segregation while bounding lookup allocation. *)
+(* cache_regression.ml - Check typed memo lookup costs, collisions and lifetime. *)
 [@@@warning "-42"]
 
 open Dark_compiler
+module Memo = CompilationMemo
 module C = CompilationCacheIdentity
 
 let require condition message = if not condition then failwith message
 
-let functionFor i =
-  let blocks =
-    List.init 32 (fun index ->
-        let label = MIR.Label ("block_" ^ string_of_int index) in
-        ( label,
-          { MIR.label; instrs = []; terminator = MIR.Ret (MIR.Int64Const 0L) }
-        ))
-    |> MIR.LabelMap.of_list
-  in
-  {
-    MIR.id = AST.functionId (Int64.of_int i);
-    name = "cache_probe_" ^ string_of_int i;
-    typedParams = [];
-    returnType = AST.TUnit;
-    cfg = { MIR.entry = MIR.Label "block_0"; blocks };
-    floatRegs = MIR.IntSet.empty;
-  }
-
-let key (func : MIR.functionDef) : C.mirOptimizationKey =
-  {
-    C.func;
-    options = MIROptimizationFacts.defaultOptimizeOptions;
-    effectFreeCalls = SpecializationIdentity.FunctionSet.empty;
-  }
-
 let () =
-  let session = new CompilationSession.compilationSession () in
-  Fun.protect
-    ~finally:(fun () -> session#dispose)
-    (fun () ->
-      let keys = List.init 256 (fun i -> key (functionFor i)) in
-      let generated = ref 0 in
-      Gc.full_major ();
-      let before = (Gc.quick_stat ()).Gc.minor_words in
-      List.iter
-        (fun key ->
-          ignore
-            (session#optimizeMirFunction key (fun () ->
-                 incr generated;
-                 key.C.func)))
-        keys;
-      List.iter
-        (fun (key : C.mirOptimizationKey) ->
-          (* Rebuild maps with another insertion order: equality is semantic, not
-         the balancing history or object identity of persistent containers. *)
-          let func = key.C.func in
-          let blocks =
-            MIR.LabelMap.bindings func.MIR.cfg.MIR.blocks
-            |> List.rev |> MIR.LabelMap.of_list
-          in
-          let equivalent =
-            {
-              key with
-              C.func = { func with MIR.cfg = { func.MIR.cfg with MIR.blocks } };
-            }
-          in
-          ignore
-            (session#optimizeMirFunction equivalent (fun () ->
-                 failwith "Equivalent cache key missed")))
-        keys;
-      let allocated = ((Gc.quick_stat ()).Gc.minor_words -. before) *. 8. in
-      require
-        (!generated = 256
-        && session#cachedMirOptimizationCount = 256
-        && session#mirOptimizationHitCount = 256)
-        "Cache counts differ";
-      require (allocated < 100e6) "Cache lookups allocate quadratically";
-      let first = key (functionFor 0) in
-      let changed =
-        {
-          first with
-          C.options =
-            { first.C.options with MIROptimizationFacts.enableSCCP = false };
-        }
-      in
-      ignore
-        (session#optimizeMirFunction changed (fun () ->
-             incr generated;
-             changed.C.func));
-      let collision =
-        {
-          first with
-          C.func = { first.C.func with MIR.id = AST.functionId 999L };
-        }
-      in
-      ignore
-        (session#optimizeMirFunction collision (fun () ->
-             incr generated;
-             collision.C.func));
-      require (!generated = 258)
-        "Hash collision or option change incorrectly reused an entry";
-      Printf.printf
-        "Cache equality, collisions, options and allocation regressions passed \
-         (%.2f MB)\n"
-        (allocated /. 1e6))
+  let table = Memo.create ~hash:(fun (id, _) -> id mod 128) ~equal:( = ) in
+  let generated = ref 0 in
+  let get id option =
+    Memo.getOrCompute table (id, option) (fun () ->
+        incr generated;
+        if option then -id else id)
+  in
+  Gc.full_major ();
+  let before = Gc.allocated_bytes () in
+  for _ = 1 to 2 do
+    for i = 1 to 4096 do
+      require (get i false = i) "Hash collision changed the result"
+    done
+  done;
+  let allocated = Gc.allocated_bytes () -. before in
+  require (allocated < 10e6) "Memo lookup allocated quadratically";
+  require
+    (!generated = 4096
+    && Memo.count table = 4096
+    && Memo.hits table = 4096
+    && Memo.misses table = 4096)
+    "Incorrect reuse counts";
+  require (get 1 true = -1) "Option change reused an incompatible value";
+  Memo.dispose table;
+  ignore (get 1 true);
+  ignore (get 1 true);
+  require
+    (!generated = 4099 && Memo.count table = 0)
+    "Disposed table retained values";
+  let summary f =
+    {
+      C.unknownSummary with
+      C.constantReturn = Some (AST.TFloat64, MIR.FloatSymbol f);
+    }
+  in
+  require
+    (not (C.functionSummaryEquals (summary 0.) (summary (-0.))))
+    "Constant-return facts conflated the two floating-point zeros";
+  require
+    (C.functionSummaryEquals (summary nan) (summary nan))
+    "Constant-return facts failed to recognize identical NaN bits"

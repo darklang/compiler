@@ -257,13 +257,11 @@ let buildStdlib ~directory ?(progress = fun _ -> ()) ?(withTests = false)
       progress (Stage { stage = name; percent })
     in
     let built =
-      if withTests then
-        StdlibCompilation.buildImportedTestStdlibWithTrace ~testParts target
-          recorder
-      else
-        Result.bind (selection ~directory) (fun decisions ->
-            StdlibCompilation.buildStdlibWithTrace ~progress:stage ~testParts
-              ~decisions target recorder)
+      (* Both libraries select from the same embedded sources. Another
+         shard may have done that work while building the plain library. *)
+      Result.bind (selection ~directory) (fun decisions ->
+          StdlibCompilation.buildStdlibWithTrace ~progress:stage ~testParts
+            ~decisions ~withTests target recorder)
     in
     (match built with
     | Ok stdlib ->

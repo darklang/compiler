@@ -44,7 +44,7 @@ let elapsedDetail verbosity duration =
 *)
 let compileMirToLir arch knownEffectFree knownRemovable knownTypedConstants
     verbosity (options : compilerOptions) elapsed passTimingRecorder
-    functionCaches (registries : R.registries) stageSuffix
+    (registries : R.registries) stageSuffix
     (MIR.Program (functions, variants, records)) =
   let suffix = if stageSuffix = "" then "" else " (" ^ stageSuffix ^ ")" in
   let rewriteCall = function
@@ -114,22 +114,8 @@ let compileMirToLir arch knownEffectFree knownRemovable knownTypedConstants
       addTicks "MIR Effect Analysis"
         (Int64.sub (Mtime_clock.elapsed_ns ()) start);
       let optimizeFunction func =
-        let optimize () =
-          MIR_Optimize.optimizeFunctionWithEffectFreeCallsAndTickTrace
-            tickRecorder effectFree mirOptions func
-        in
-        let key =
-          {
-            C.func;
-            options = mirOptions;
-            effectFreeCalls =
-              MIROptimizationFacts.effectFreeCallsForFunction effectFree func;
-          }
-        in
-        match functionCaches with
-        | Some (caches : C.functionCompilationCaches) ->
-            caches.C.optimizeMir key optimize
-        | None -> optimize ()
+        MIR_Optimize.optimizeFunctionWithEffectFreeCallsAndTickTrace
+          tickRecorder effectFree mirOptions func
       in
       let (MIR.Program (functions, variants, records)) = ssaProgram in
       let optimized =
@@ -301,7 +287,7 @@ let functionIdString id =
    different compilation units) preserve distinct bodies in original order.
 *)
 let lowerToAllocatedLirWithKnownGroups externalSummaries target verbosity
-    (options : compilerOptions) elapsed passTimingRecorder functionCaches
+    (options : compilerOptions) elapsed passTimingRecorder
     releasePlanSummaryCache stageSuffix functionGroups
     (registries : R.registries) projectedMirRegistries externalReturnTypes =
   let suffix = if stageSuffix = "" then "" else " (" ^ stageSuffix ^ ")" in
@@ -499,7 +485,7 @@ let lowerToAllocatedLirWithKnownGroups externalSummaries target verbosity
         let* lirFuncs, typedConstants =
           compileMirToLir arch knownEffectFree knownRemovable
             knownTypedConstants verbosity options elapsed passTimingRecorder
-            functionCaches registries stageSuffix
+            registries stageSuffix
             (MIR.Program
                ( group.CallGraphSchedule.functions,
                  variantRegistry,
@@ -521,15 +507,6 @@ let lowerToAllocatedLirWithKnownGroups externalSummaries target verbosity
         if verbosity >= 1 then
           Output.println "  [lir.allocate-registers] Register Allocation...";
         let allocStart = elapsed () in
-        let allocateFunction func =
-          let allocate () =
-            allocateRegistersForFunction arch passTimingRecorder func
-          in
-          match functionCaches with
-          | Some (caches : C.functionCompilationCaches) ->
-              caches.C.allocateLir arch func allocate
-          | None -> allocate ()
-        in
         let callAwareStart = elapsed () in
         let callWritesForSaves =
           match arch with
@@ -671,17 +648,11 @@ let lowerToAllocatedLirWithKnownGroups externalSummaries target verbosity
               in
               let allocated =
                 if hasPreservedCallerReg then
-                  let allocate () =
-                    RegisterAllocation.allocateRegistersWithCallSummaries arch
-                      relevantCallees prepared
-                    |> LIR_Peephole.removeSelfMovesFromFunction
-                  in
-                  match functionCaches with
-                  | Some (caches : C.functionCompilationCaches) ->
-                      caches.C.allocateCallAwareLir prepared relevantCallees
-                        allocate
-                  | None -> allocate ()
-                else allocateFunction prepared
+                  RegisterAllocation.allocateRegistersWithCallSummaries arch
+                    relevantCallees prepared
+                  |> LIR_Peephole.removeSelfMovesFromFunction
+                else
+                  allocateRegistersForFunction arch passTimingRecorder prepared
               in
               match arch with
               | Platform.ARM64 -> allocated
@@ -1020,9 +991,9 @@ let lowerToAllocatedLirWithKnownGroups externalSummaries target verbosity
   Ok (rebuildOrder functionOrder queues [], summaries)
 
 let lowerToAllocatedLirWithKnown externalSummaries target verbosity options
-    elapsed recorder caches releaseCache suffix functions typeMap registries
-    projected returnTypes =
+    elapsed recorder releaseCache suffix functions typeMap registries projected
+    returnTypes =
   lowerToAllocatedLirWithKnownGroups externalSummaries target verbosity options
-    elapsed recorder caches releaseCache suffix
+    elapsed recorder releaseCache suffix
     [ (functions, typeMap) ]
     registries projected returnTypes

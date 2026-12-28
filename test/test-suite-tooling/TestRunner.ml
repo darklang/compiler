@@ -133,6 +133,7 @@ let printHelp () =
        parser/pretty corpus roundtrip";
       "  --all-test-timings  Print timing for every test in final timing \
        summary";
+      "  --no-e2e-cache     Compile E2E programs without session caches";
       "  --e2e-batch-size=N  Compile up to N compatible E2E checks together \
        (default/max 8192; 1 disables)";
       "  --target=TARGET     Validate host (default), linux-x86_64 or \
@@ -264,23 +265,16 @@ type codegenProfileSummary = {
   cache_misses : int;
   release_plan_summary_cache_hits : int;
   release_plan_summary_cache_misses : int;
-  json_plan_cache_hits : int;
-  json_plan_cache_misses : int;
   anf_dependency_cache_hits : int;
   anf_dependency_cache_misses : int;
   compiled_dependency_cache_hits : int;
   compiled_dependency_cache_misses : int;
-  mir_optimization_cache_hits : int;
-  mir_optimization_cache_misses : int;
-  allocated_lir_function_cache_hits : int;
-  allocated_lir_function_cache_misses : int;
-  stdlib_reachability_cache_hits : int;
-  stdlib_reachability_cache_misses : int;
   metadata_group_cache_hits : int;
   metadata_group_cache_misses : int;
+  function_group_cache_hits : int;
+  function_group_cache_misses : int;
   helper_cache_hits : int;
   helper_cache_misses : int;
-  start_codegen_cache_hits : int;
 }
 
 type codegenProfilePayload = {
@@ -499,8 +493,6 @@ let json_codegenProfileSummary (value : codegenProfileSummary) =
          Some
            ( "release_plan_summary_cache_misses",
              JInt value.release_plan_summary_cache_misses );
-         Some ("json_plan_cache_hits", JInt value.json_plan_cache_hits);
-         Some ("json_plan_cache_misses", JInt value.json_plan_cache_misses);
          Some ("anf_dependency_cache_hits", JInt value.anf_dependency_cache_hits);
          Some
            ( "anf_dependency_cache_misses",
@@ -511,31 +503,16 @@ let json_codegenProfileSummary (value : codegenProfileSummary) =
          Some
            ( "compiled_dependency_cache_misses",
              JInt value.compiled_dependency_cache_misses );
-         Some
-           ( "mir_optimization_cache_hits",
-             JInt value.mir_optimization_cache_hits );
-         Some
-           ( "mir_optimization_cache_misses",
-             JInt value.mir_optimization_cache_misses );
-         Some
-           ( "allocated_lir_function_cache_hits",
-             JInt value.allocated_lir_function_cache_hits );
-         Some
-           ( "allocated_lir_function_cache_misses",
-             JInt value.allocated_lir_function_cache_misses );
-         Some
-           ( "stdlib_reachability_cache_hits",
-             JInt value.stdlib_reachability_cache_hits );
-         Some
-           ( "stdlib_reachability_cache_misses",
-             JInt value.stdlib_reachability_cache_misses );
          Some ("metadata_group_cache_hits", JInt value.metadata_group_cache_hits);
          Some
            ( "metadata_group_cache_misses",
              JInt value.metadata_group_cache_misses );
+         Some ("function_group_cache_hits", JInt value.function_group_cache_hits);
+         Some
+           ( "function_group_cache_misses",
+             JInt value.function_group_cache_misses );
          Some ("helper_cache_hits", JInt value.helper_cache_hits);
          Some ("helper_cache_misses", JInt value.helper_cache_misses);
-         Some ("start_codegen_cache_hits", JInt value.start_codegen_cache_hits);
        ])
 
 let json_codegenProfilePayload (value : codegenProfilePayload) =
@@ -1115,15 +1092,14 @@ let runTestsWithProgressReporter completedTestReporter args =
       lazy
         (match
            StdlibCache.buildStdlib ~directory:stdlibCache ~withTests:true
-             ~testParts:true
-             ~recorder:recordPassTiming target
+             ~testParts:true ~recorder:recordPassTiming target
          with
         | Ok value -> value
         | Error message ->
             Crash.crash ("Imported test library did not build: " ^ message))
-        |> fun library ->
-        Gc.compact ();
-        library
+      |> fun library ->
+      Gc.compact ();
+      library
     in
     let allUnitTests = Array.append (buildUnitTests stdlib) [||] in
     let unitSuiteSupportsTarget name =
@@ -1169,14 +1145,17 @@ let runTestsWithProgressReporter completedTestReporter args =
         errors
     in
 
-    let runE2EFile baseStdlib suiteName progressLabel testsArray =
+    let cacheE2E = not (Array.mem "--no-e2e-cache" args) in
+    let runE2EFile library baseStdlib suiteName progressLabel testsArray =
       let numTests = Array.length testsArray in
       if numTests > 0 then begin
         let session =
           new CompilationSession.compilationSession
+            ~library
             ~collectCodegenMetrics:(Option.is_some codegenProfileJsonPath)
             ()
         in
+        let activeSession = if cacheE2E then Some session else None in
         Fun.protect
           ~finally:(fun () -> session#dispose)
           (fun () ->
@@ -1410,10 +1389,10 @@ let runTestsWithProgressReporter completedTestReporter args =
                             match prepared with
                             | None ->
                                 R.runE2ETestWithPreambleContext stdlib ctx
-                                  (Some session) test (Some recordPassTiming)
+                                  activeSession test (Some recordPassTiming)
                             | Some prepared ->
                                 R.runPreparedE2ETestWithPreambleContext stdlib
-                                  ctx (Some session) prepared
+                                  ctx activeSession prepared
                                   (Some recordPassTiming)
                           in
                           (result, Int64.sub (passTimingTotal ()) before)
@@ -1445,7 +1424,7 @@ let runTestsWithProgressReporter completedTestReporter args =
                                   let before = passTimingTotal () in
                                   let result =
                                     R.runPreparedE2ETestWithPreambleContext
-                                      stdlib ctx (Some session) prepared
+                                      stdlib ctx activeSession prepared
                                       (Some recordPassTiming)
                                   in
                                   recordPhysicalTiming (fromResult result)
@@ -1470,7 +1449,7 @@ let runTestsWithProgressReporter completedTestReporter args =
                                   and before = passTimingTotal () in
                                   let execution =
                                     R.runE2ETestBatchWithPreambleContext stdlib
-                                      ctx (Some session)
+                                      ctx activeSession
                                       (List.map snd indexedBatch)
                                       (Some recordPassTiming)
                                   in
@@ -1559,33 +1538,22 @@ let runTestsWithProgressReporter completedTestReporter args =
                     session#arm64ReleasePlanSummaryHitCount );
                   ( "release_plan_summary_cache_misses",
                     session#arm64ReleasePlanSummaryMissCount );
-                  ("json_plan_cache_hits", session#jsonPlanHitCount);
-                  ("json_plan_cache_misses", session#jsonPlanMissCount);
                   ("anf_dependency_cache_hits", session#anfDependencyHitCount);
                   ("anf_dependency_cache_misses", session#anfDependencyMissCount);
                   ( "compiled_dependency_cache_hits",
                     session#compiledDependencyHitCount );
                   ( "compiled_dependency_cache_misses",
                     session#compiledDependencyMissCount );
-                  ( "mir_optimization_cache_hits",
-                    session#mirOptimizationHitCount );
-                  ( "mir_optimization_cache_misses",
-                    session#mirOptimizationMissCount );
-                  ( "allocated_lir_function_cache_hits",
-                    session#allocatedLirFunctionHitCount );
-                  ( "allocated_lir_function_cache_misses",
-                    session#allocatedLirFunctionMissCount );
-                  ( "stdlib_reachability_cache_hits",
-                    session#stdlibReachabilityHitCount );
-                  ( "stdlib_reachability_cache_misses",
-                    session#stdlibReachabilityMissCount );
                   ( "metadata_group_cache_hits",
                     session#arm64MetadataGroupHitCount );
                   ( "metadata_group_cache_misses",
                     session#arm64MetadataGroupMissCount );
+                  ( "function_group_cache_hits",
+                    session#arm64FunctionGroupHitCount );
+                  ( "function_group_cache_misses",
+                    session#arm64FunctionGroupMissCount );
                   ("helper_cache_hits", session#arm64HelperHitCount);
                   ("helper_cache_misses", session#arm64HelperMissCount);
-                  ("start_codegen_cache_hits", session#arm64StartCodegenHitCount);
                 ]
             end)
       end
@@ -1599,7 +1567,17 @@ let runTestsWithProgressReporter completedTestReporter args =
         List.filteri (fun i _ -> inShard i) (R.sourceFileGroups testsArray)
         |> List.partition (Array.exists isImportedTest)
       in
-      List.iter (runE2EFile baseStdlib suiteName progressLabel) plain;
+      let runFiles (stdlib : CompilationContexts.stdlibResult) order files =
+        let library =
+          CompilationSession.library
+            stdlib.CompilationContexts.callGraphSummaries
+        in
+        List.iter
+          (fun tests ->
+            runE2EFile library stdlib suiteName progressLabel (order tests))
+          files
+      in
+      runFiles baseStdlib Fun.id plain;
       if imported <> [] then begin
         (* imported tests use only the library with upstream's tests. once the
            unit tests are done nothing holds the plain one, so I free it
@@ -1607,11 +1585,7 @@ let runTestsWithProgressReporter completedTestReporter args =
         Lazy.force unitsDone;
         Gc.compact ();
         let stdlib = Lazy.force importedStdlib in
-        List.iter
-          (fun tests ->
-            runE2EFile stdlib suiteName progressLabel
-              (R.orderImportedFile ~batchSize:e2eBatchSize tests))
-          imported
+        runFiles stdlib (R.orderImportedFile ~batchSize:e2eBatchSize) imported
       end
     in
 
@@ -2170,16 +2144,24 @@ let runTestsWithProgressReporter completedTestReporter args =
         else "other"
       in
       let groupBy key values =
-        let add groups value =
-          let selected = key value in
-          let rec update = function
-            | [] -> [ (selected, [ value ]) ]
-            | (k, xs) :: rest when k = selected -> (k, xs @ [ value ]) :: rest
-            | first :: rest -> first :: update rest
-          in
-          update groups
+        (* Preserve first-seen group and sample order without rebuilding the
+           list of all previously observed function names for every sample. *)
+        let table = Hashtbl.create 128 in
+        let groups =
+          List.fold_left
+            (fun groups value ->
+              let selected = key value in
+              match Hashtbl.find_opt table selected with
+              | Some samples ->
+                  samples := value :: !samples;
+                  groups
+              | None ->
+                  let samples = ref [ value ] in
+                  Hashtbl.add table selected samples;
+                  (selected, samples) :: groups)
+            [] values
         in
-        List.fold_left add [] values
+        List.rev_map (fun (key, samples) -> (key, List.rev !samples)) groups
       in
       let sumInt select values =
         List.fold_left (fun total value -> total + select value) 0 values
@@ -2365,29 +2347,18 @@ let runTestsWithProgressReporter completedTestReporter args =
             count "release_plan_summary_cache_hits";
           release_plan_summary_cache_misses =
             count "release_plan_summary_cache_misses";
-          json_plan_cache_hits = count "json_plan_cache_hits";
-          json_plan_cache_misses = count "json_plan_cache_misses";
           anf_dependency_cache_hits = count "anf_dependency_cache_hits";
           anf_dependency_cache_misses = count "anf_dependency_cache_misses";
           compiled_dependency_cache_hits =
             count "compiled_dependency_cache_hits";
           compiled_dependency_cache_misses =
             count "compiled_dependency_cache_misses";
-          mir_optimization_cache_hits = count "mir_optimization_cache_hits";
-          mir_optimization_cache_misses = count "mir_optimization_cache_misses";
-          allocated_lir_function_cache_hits =
-            count "allocated_lir_function_cache_hits";
-          allocated_lir_function_cache_misses =
-            count "allocated_lir_function_cache_misses";
-          stdlib_reachability_cache_hits =
-            count "stdlib_reachability_cache_hits";
-          stdlib_reachability_cache_misses =
-            count "stdlib_reachability_cache_misses";
           metadata_group_cache_hits = count "metadata_group_cache_hits";
           metadata_group_cache_misses = count "metadata_group_cache_misses";
+          function_group_cache_hits = count "function_group_cache_hits";
+          function_group_cache_misses = count "function_group_cache_misses";
           helper_cache_hits = count "helper_cache_hits";
           helper_cache_misses = count "helper_cache_misses";
-          start_codegen_cache_hits = count "start_codegen_cache_hits";
         }
       in
       writeJson true path

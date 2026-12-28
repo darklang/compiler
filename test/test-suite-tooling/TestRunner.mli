@@ -1,4 +1,4 @@
-(* Complete test entrypoint and original timing/profile JSON schemas. *)
+(* Complete test entrypoint and timing/profile JSON schemas. *)
 [@@@warning "-30"]
 
 type timingJsonSummary = {
@@ -82,23 +82,16 @@ type codegenProfileSummary = {
   cache_misses : int;
   release_plan_summary_cache_hits : int;
   release_plan_summary_cache_misses : int;
-  json_plan_cache_hits : int;
-  json_plan_cache_misses : int;
   anf_dependency_cache_hits : int;
   anf_dependency_cache_misses : int;
   compiled_dependency_cache_hits : int;
   compiled_dependency_cache_misses : int;
-  mir_optimization_cache_hits : int;
-  mir_optimization_cache_misses : int;
-  allocated_lir_function_cache_hits : int;
-  allocated_lir_function_cache_misses : int;
-  stdlib_reachability_cache_hits : int;
-  stdlib_reachability_cache_misses : int;
   metadata_group_cache_hits : int;
   metadata_group_cache_misses : int;
+  function_group_cache_hits : int;
+  function_group_cache_misses : int;
   helper_cache_hits : int;
   helper_cache_misses : int;
-  start_codegen_cache_hits : int;
 }
 
 type codegenProfilePayload = {

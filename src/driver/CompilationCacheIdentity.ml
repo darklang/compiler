@@ -3,28 +3,6 @@
 
 type 'a comparer = { equals : 'a -> 'a -> bool; getHashCode : 'a -> int }
 
-(* Object identity hashes stay stable while the object lives. Weak keys avoid
-   extending a compilation session's lifetime. Hashes are runtime-local, as
-   are RuntimeHelpers.GetHashCode and the source's salted string hashes. *)
-module Identities = Ephemeron.K1.Make (struct
-  type t = Obj.t
-
-  let equal left right = left == right
-  let hash _ = 0
-end)
-
-let identities = Identities.create 127
-let nextIdentity = ref 0
-
-let identityHash value =
-  let key = Obj.repr value in
-  match Identities.find_opt identities key with
-  | Some hash -> hash
-  | None ->
-      incr nextIdentity;
-      Identities.add identities key !nextIdentity;
-      !nextIdentity
-
 let wrap32 value = Int32.to_int value
 
 let addHash hash value =
@@ -144,18 +122,6 @@ let canonicalLirFunction (func : LIR.functionDef) =
 let lirFunctionEquals left right =
   canonicalLirFunction left = canonicalLirFunction right
 
-let canonicalMirFunction (func : MIR.functionDef) =
-  {
-    func with
-    MIR.cfg =
-      {
-        func.MIR.cfg with
-        MIR.blocks =
-          MIR.LabelMap.of_seq (MIR.LabelMap.to_seq func.MIR.cfg.MIR.blocks);
-      };
-    floatRegs = MIR.IntSet.of_seq (MIR.IntSet.to_seq func.MIR.floatRegs);
-  }
-
 let canonicalRegistries (value : AST_to_ANF.registries) =
   {
     AST_to_ANF.scopeContracts =
@@ -234,12 +200,6 @@ let functionVersionEquals left right =
   && left.options = right.options
   && left.body == right.body
 
-let functionVersionHashCode version =
-  addHash
-    (Hashtbl.hash
-       (version.unitName, version.functionId, version.target, version.options))
-    (identityHash version.body)
-
 (* The catalog indexes by canonical ID for direct-call lookup, while Version
    retains the exact producer identity. None marks a collision or ambiguity. *)
 type functionSummary = {
@@ -284,9 +244,24 @@ let unknownSummary : functionSummary =
     x64Writes = None;
   }
 
+let equalConstant (leftType, left) (rightType, right) =
+  leftType = rightType
+  &&
+  match (left, right) with
+  | MIR.FloatSymbol a, MIR.FloatSymbol b ->
+      Int64.bits_of_float a = Int64.bits_of_float b
+  | _ -> left = right
+[@@warning "-4"]
+
+let equalFacts (left : functionSummaryFacts) (right : functionSummaryFacts) =
+  left.purity = right.purity
+  && optionEqual equalConstant left.constantReturn right.constantReturn
+  && left.arm64Writes = right.arm64Writes
+  && left.x64Writes = right.x64Writes
+
 let functionSummaryEquals (left : functionSummary) (right : functionSummary) =
   optionEqual functionVersionEquals left.version right.version
-  && summaryFacts left = summaryFacts right
+  && equalFacts (summaryFacts left) (summaryFacts right)
 
 let mergeFunctionSummaries left right =
   FunctionIdMap.fold
@@ -300,45 +275,34 @@ let mergeFunctionSummaries left right =
       | Some _ -> FunctionIdMap.add id unknownSummary summaries)
     left right
 
-let lirFunctionReferenceComparer : LIR.functionDef comparer =
-  { equals = ( == ); getHashCode = identityHash }
-
-type allocatedLirFunctionKey = { arch : Platform.arch; func : LIR.functionDef }
-
-let allocatedLirFunctionKeyNameHashComparer : allocatedLirFunctionKey comparer =
-  {
-    equals =
-      (fun left right ->
-        left.arch = right.arch && lirFunctionEquals left.func right.func);
-    getHashCode = (fun key -> stringHash key.func.LIR.name);
-  }
-
-let objectReferenceComparer : Obj.t comparer =
-  { equals = ( == ); getHashCode = identityHash }
-
 type anfDependencyKey = {
-  functions : CheckedAST.functionDef list;
+  definitions : string;
   localRegistries : AST_to_ANF.registries;
   nonInlineableFunctionNames : Functions.t;
 }
 
-let anfDependencyKeyNameHashComparer : anfDependencyKey comparer =
+(* OCaml structural equality equates the two floating-point zeros.
+   Checked definitions are acyclic data. Their exact bytes preserve all
+   literal bits, including those in patterns, independently of sharing. *)
+let anfDependencyKey functions localRegistries nonInlineableFunctionNames =
+  {
+    definitions = Marshal.to_string functions [ Marshal.No_sharing ];
+    localRegistries;
+    nonInlineableFunctionNames;
+  }
+
+let anfDependencyKeyComparer : anfDependencyKey comparer =
   {
     equals =
       (fun left right ->
-        left.functions = right.functions
+        String.equal left.definitions right.definitions
         && canonicalRegistries left.localRegistries
            = canonicalRegistries right.localRegistries
         && Functions.equal left.nonInlineableFunctionNames
              right.nonInlineableFunctionNames);
     getHashCode =
       (fun key ->
-        let hash =
-          List.fold_left
-            (fun hash (func : CheckedAST.functionDef) ->
-              addHash hash (idHash func.CheckedAST.id))
-            17 key.functions
-        in
+        let hash = stringHash key.definitions in
         Functions.fold
           (fun id hash -> addHash hash (idHash id))
           key.nonInlineableFunctionNames hash);
@@ -359,8 +323,13 @@ let compiledDependencyConfigComparer : compiledDependencyConfig comparer =
         && left.options = right.options
         && Functions.equal left.nonInlineableFunctionNames
              right.nonInlineableFunctionNames
-        && FunctionIdMap.toList left.knownSummaries
-           = FunctionIdMap.toList right.knownSummaries);
+        && FunctionIdMap.count left.knownSummaries
+           = FunctionIdMap.count right.knownSummaries
+        && FunctionIdMap.forall
+             (fun id facts ->
+               Option.fold ~none:false ~some:(equalFacts facts)
+                 (FunctionIdMap.tryFind id right.knownSummaries))
+             left.knownSummaries);
     getHashCode =
       (fun key ->
         Hashtbl.hash
@@ -369,37 +338,6 @@ let compiledDependencyConfigComparer : compiledDependencyConfig comparer =
             Functions.elements key.nonInlineableFunctionNames,
             FunctionIdMap.toList key.knownSummaries ));
   }
-
-type mirOptimizationKey = {
-  func : MIR.functionDef;
-  options : MIROptimizationFacts.optimizeOptions;
-  effectFreeCalls : Functions.t;
-}
-
-let mirOptimizationKeyNameHashComparer : mirOptimizationKey comparer =
-  {
-    equals =
-      (fun left right ->
-        canonicalMirFunction left.func = canonicalMirFunction right.func
-        && left.options = right.options
-        && Functions.equal left.effectFreeCalls right.effectFreeCalls);
-    getHashCode = (fun key -> stringHash key.func.MIR.name);
-  }
-
-type mirOptimizationCache =
-  mirOptimizationKey -> (unit -> MIR.functionDef) -> MIR.functionDef
-
-type allocatedLirFunctionCache =
-  Platform.arch ->
-  LIR.functionDef ->
-  (unit -> LIR.functionDef) ->
-  LIR.functionDef
-
-type callAwareLirFunctionCache =
-  LIR.functionDef ->
-  ARM64CalleeClobbers.writes FunctionIdMap.t ->
-  (unit -> LIR.functionDef) ->
-  LIR.functionDef
 
 type callAwareLirFunctionKey = {
   base : LIR.functionDef;
@@ -415,7 +353,8 @@ let callAwareLirFunctionKeyComparer : callAwareLirFunctionKey comparer =
            = FunctionIdMap.toList right.callees);
     getHashCode =
       (fun key ->
-        addHash (identityHash key.base)
+        addHash
+          (stringHash key.base.LIR.name)
           (Hashtbl.hash (FunctionIdMap.toList key.callees)));
   }
 
@@ -424,8 +363,8 @@ type finalizedArm64LirFunctionKey = {
   helperIds : AST.functionId StringOrder.Map.t;
 }
 
-let finalizedArm64LirFunctionKeyComparer :
-    finalizedArm64LirFunctionKey comparer =
+let finalizedArm64LirFunctionKeyComparer : finalizedArm64LirFunctionKey comparer
+    =
   {
     equals =
       (fun left right ->
@@ -434,22 +373,11 @@ let finalizedArm64LirFunctionKeyComparer :
     getHashCode =
       (fun key ->
         StringOrder.Map.fold
-          (fun label id hash -> addHash (addHash hash (stringHash label)) (idHash id))
-          key.helperIds (stringHash key.base.LIR.name));
+          (fun label id hash ->
+            addHash (addHash hash (stringHash label)) (idHash id))
+          key.helperIds
+          (stringHash key.base.LIR.name));
   }
-
-type functionCompilationCaches = {
-  optimizeMir : mirOptimizationCache;
-  allocateLir : allocatedLirFunctionCache;
-  allocateCallAwareLir : callAwareLirFunctionCache;
-}
-
-let arm64InstructionChunkReferenceComparer : Symbolic.instr list comparer =
-  { equals = ( == ); getHashCode = identityHash }
-
-let arm64InstructionChunkGroupReferenceComparer :
-    Symbolic.instr list list comparer =
-  { equals = ( == ); getHashCode = identityHash }
 
 type arm64MetadataGroupKey = { functions : LIR.functionDef list }
 
@@ -458,7 +386,8 @@ let sameFunctionObjects left right =
 
 let functionObjectsHash functions =
   List.fold_left
-    (fun hash func -> addHash hash (identityHash func))
+    (fun hash (func : LIR.functionDef) ->
+      addHash hash (stringHash func.LIR.name))
     17 functions
 
 let arm64MetadataGroupKeyComparer : arm64MetadataGroupKey comparer =

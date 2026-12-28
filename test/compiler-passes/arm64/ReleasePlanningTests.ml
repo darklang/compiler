@@ -141,43 +141,36 @@ let testGenericReleaseHelperPreservesCachedInstructions () =
     |> ARM64PrepareFunctions.prepareARM64Program
   in
   let target = ARM64.targetConfigFor Platform.LinuxARM64 in
-  let generated = Queue.create () and entries = Hashtbl.create 4 in
-  let cache (func : L.functionDef) generate =
-    match Hashtbl.find_opt entries func with
-    | Some result -> result
-    | None ->
-        let result = generate () in
-        Queue.add func.L.name generated;
-        Hashtbl.add entries func result;
-        result
-  in
+  let options = ARM64CodeGenTypes.defaultOptions in
+  let session = new CompilationSession.compilationSession () in
+  let context = Obj.repr program in
   let generateWithCache () =
-    G.generateARM64WithOptionsAndCache target ARM64CodeGenTypes.defaultOptions
-      (Some cache) None program
+    G.generateARM64WithOptionsAndCaches target options None None
+      (Some (session#codegenFunction context target options))
+      (Some session#refineArm64LirFunction)
+      None [] None
+      (Some (session#arm64Helpers context target options))
+      [] None None program
   in
-  let first = generateWithCache () in
-  let repeated = generateWithCache () in
-  let uncached =
-    G.generateARM64WithOptions target ARM64CodeGenTypes.defaultOptions program
-  in
-  match (uncached, first, repeated) with
-  | Error error, _, _ | _, Error error, _ | _, _, Error error ->
-      Error ("Generic release helper lowering failed: " ^ error)
-  | Ok uncached, Ok first, Ok repeated -> (
+  Fun.protect
+    ~finally:(fun () -> session#dispose)
+    (fun () ->
+      let ( let* ) = Result.bind in
+      let* uncached = G.generateARM64WithOptions target options program in
+      let* first = generateWithCache () in
+      let* repeated = generateWithCache () in
       let instructions = G.generatedProgramInstructions in
-      if instructions first <> instructions uncached
-         || instructions repeated <> instructions uncached
-      then
-        Error "Caching changed outlined generic release instructions"
-      else
-        match List.of_seq (Queue.to_seq generated) with
-        | [ "_start"; helper ]
-          when Text.startsWith helper "__dark_generic_refcount_dec_plan_" ->
-            Ok ()
-        | _ ->
-            Error
-              "Expected one generation each for the caller and generic release helper"
-      )
+      if
+        instructions first <> instructions uncached
+        || instructions repeated <> instructions uncached
+      then Error "Caching changed outlined generic release instructions"
+      else if
+        session#arm64CodegenMissCount = 1
+        && session#arm64CodegenHitCount = 1
+        && session#arm64HelperMissCount = 1
+        && session#arm64HelperHitCount = 1
+      then Ok ()
+      else Error "Expected the caller and its release helpers to be reused")
 
 let testOutlinedGenericReleaseUsesAllocatorLiveness () =
   let valueType = AST.TTuple (List.init 32 (fun _ -> AST.TString)) in

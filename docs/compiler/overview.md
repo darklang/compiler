@@ -125,7 +125,7 @@ supporting APIs have explicit owners under `driver/`:
 
 - `StdlibCompilation`: stdlib prebuilding and concrete specializations.
 - `PreambleAnalysis` and `PreambleCompilation`: reusable source environments.
-- `CompilationSession`: bounded dependency, lowering, and backend caches.
+- `CompilationSession`: scoped dependency and backend caches.
 - `CompilerExecution`: running generated binaries with target and timing.
 - `CompilerReachability`: stdlib function inventory and reachability queries.
 
@@ -136,24 +136,24 @@ native syscall/ABI boundary only in the selected backend. See
 
 ## Compiler Cache
 
-The compiler has no process-global compile cache. Callers may instead provide
-a bounded `CompilationSession` when compiling a related group of programs.
-Within that explicit lifetime the compiler reuses generated-declaration ANF,
-fully lowered compiler-generated dependencies, target-specific function
-chunks, prepared emission chunks, and composable code-generation metadata.
-Disposing the session releases all of those entries. One-shot CLI compilation
-uses no session and therefore retains no compilation state.
+A caller can give related programs a `CompilationSession`. The session reuses
+checked declarations converted to ANF, complete lowered dependencies, and
+backend artifacts. Disposing it drops the local entries. One-shot compilation
+works without a session. Use `./run-tests --ai --no-e2e-cache` to exercise that
+path for E2E programs. Both modes use the same prepared library and preambles.
 
-ARM64 function chunks are reusable only inside the registry context that
-produced them. LIR alone does not encode every record/sum layout consulted by
-code generation, so structurally equal LIR from different contexts must not
-share cached machine code. The source-independent `_start` trampoline is the
-intentional exception.
+Each E2E file owns its session. Files using the same loaded library can also
+share ARM64 instructions and prepared emission chunks for that library’s exact
+immutable function bodies. The ordinary and imported libraries have separate
+owners. An ordinal locates a candidate in the library’s function summaries.
+The body must be the same object, all required layout decisions must already
+be available, and the target and code generation options must match. A local
+specialization or a function rewritten with different helper IDs stays local.
 
-The process entry point is a fixed `_start` trampoline which calls
-`__dark_compiler_program_entry`. The changing source expression lives in the
-latter function, allowing a session to reuse `_start` without giving tests a
-different compiler path from production callers.
+The `_start` trampoline calls `__dark_compiler_program_entry`. Each program
+produces fresh functions for both. Two expressions such as `0.0` and `-0.0`
+must retain distinct bits even when their generated functions have the same
+name and compare equal using OCaml numeric equality.
 
 ## Key Invariants
 

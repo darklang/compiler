@@ -37,11 +37,6 @@ val analyzePureFunctionsWithKnown :
   MIR.functionDef list ->
   SpecializationIdentity.FunctionSet.t
 
-val effectFreeCallsForFunction :
-  SpecializationIdentity.FunctionSet.t ->
-  MIR.functionDef ->
-  SpecializationIdentity.FunctionSet.t
-
 val getInstrDest : MIR.instr -> MIR.vReg option
 
 val foldInstrUses :

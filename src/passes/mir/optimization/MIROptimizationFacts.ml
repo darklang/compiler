@@ -331,13 +331,6 @@ let analyzePureFunctionsWithKnown known functions =
   |> Functions.of_list
 
 (*
-   Only direct callees can affect optimization of this function. Restricting
-   the whole-program result to those names gives a compositional cache key.
-*)
-let effectFreeCallsForFunction effectFree func =
-  Functions.filter (fun id -> Functions.mem id effectFree) (directCallees func)
-
-(*
    Get the destination VReg of an instruction (if any)
    Tail calls don't return here
    Indirect tail calls don't return here

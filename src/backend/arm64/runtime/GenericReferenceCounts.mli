@@ -1,3 +1,4 @@
+(* GenericReferenceCounts.mli - Fixed-layout destruction helpers. *)
 val generateGenericDestroyHelper :
   string ->
   int ->
@@ -10,8 +11,3 @@ val generatePlannedGenericRefCountDecHelper :
   LIR.arm64PlannedGenericDecHelper ->
   ARM64CodeGenTypes.codeGenContext ->
   Symbolic.instr list
-
-val plannedGenericRefCountDecHelperCacheKey :
-  AST.functionId -> string -> LIR.functionDef
-
-val isPlannedGenericRefCountDecHelperCacheKey : LIR.functionDef -> bool

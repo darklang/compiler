@@ -1130,26 +1130,7 @@ let generatePreparedARM64WithOptionsAndCache target options
         let genericRcHelpers =
           StringOrder.Map.bindings plannedGenericDecHelpers
           |> List.concat_map (fun (helperLabel, spec) ->
-              let generate () =
-                Ok
-                  (generatePlannedGenericRefCountDecHelper helperLabel spec ctx)
-              in
-              let generated =
-                match functionCache with
-                | Some cache ->
-                    cache
-                      (plannedGenericRefCountDecHelperCacheKey
-                         (StringOrder.Map.find helperLabel helperIds)
-                         helperLabel)
-                      generate
-                | None -> generate ()
-              in
-              match generated with
-              | Ok instructions -> instructions
-              | Error error ->
-                  Crash.crash
-                    ("ARM64 cached generic release helper generation failed \
-                      for " ^ helperLabel ^ ": " ^ error))
+              generatePlannedGenericRefCountDecHelper helperLabel spec ctx)
         in
         let genericRcHelpers =
           genericRcHelpers
