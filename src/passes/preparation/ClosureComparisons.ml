@@ -299,6 +299,7 @@ let rec rewriteRecursiveSelfReferences self closure expr =
              | C.StringText _ as part -> part
              | C.StringExpr value -> C.StringExpr (recurse value))
            parts)
+  | C.PendingIntegerLiteral _
   | C.UnitLiteral | C.Int64Literal _ | C.Int128Literal _ | C.BigIntLiteral _
   | C.Int8Literal _ | C.Int16Literal _ | C.Int32Literal _ | C.UInt8Literal _
   | C.UInt16Literal _ | C.UInt32Literal _ | C.UInt64Literal _
@@ -381,6 +382,7 @@ let rec rewriteLiftedSelfCalls lifted closure captures expr =
              | C.StringText _ as part -> part
              | C.StringExpr value -> C.StringExpr (recurse value))
            parts)
+  | C.PendingIntegerLiteral _
   | C.UnitLiteral | C.Int64Literal _ | C.Int128Literal _ | C.BigIntLiteral _
   | C.Int8Literal _ | C.Int16Literal _ | C.Int32Literal _ | C.UInt8Literal _
   | C.UInt16Literal _ | C.UInt32Literal _ | C.UInt64Literal _

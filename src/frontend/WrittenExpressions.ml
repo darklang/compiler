@@ -79,24 +79,10 @@ let rec checkExpression (globals : globals) locals symbols expected expression =
   | WT.EBool (_, value) -> literal AST.TBool (C.BoolLiteral value)
   | WT.EInt (_, (_, value)) -> literal AST.TInt (C.BigIntLiteral value)
   | WT.EInt64 (_, (_, value), suffix) when WrittenTypeSupport.isBare suffix ->
-      let wanted =
-        Option.map (WrittenCheckingState.resolve symbols) expected
-      in
-      bind (WrittenTypeSupport.bareIntegerType wanted value) (fun typ ->
-          let big = Z.of_int64 value and small = Int64.to_int value in
-          literal typ
-            (match typ with
-            | AST.TInt8 -> C.Int8Literal small
-            | AST.TUInt8 -> C.UInt8Literal small
-            | AST.TInt16 -> C.Int16Literal small
-            | AST.TUInt16 -> C.UInt16Literal small
-            | AST.TInt32 -> C.Int32Literal (Int64.to_int32 value)
-            | AST.TUInt32 -> C.UInt32Literal value
-            | AST.TUInt64 -> C.UInt64Literal value
-            | AST.TInt128 -> C.Int128Literal big
-            | AST.TUInt128 -> C.UInt128Literal big
-            | AST.TInt -> C.BigIntLiteral big
-            | _ -> C.Int64Literal value))
+      bind (WrittenCheckingState.checkInteger expected value symbols)
+        (fun (typ, symbols) ->
+          checkedLiteral expected symbols typ
+            (WrittenIntegerLiteral.expression typ value))
   | WT.EInt64 (_, (_, value), _) -> literal AST.TInt64 (C.Int64Literal value)
   | WT.EInt8 (_, (_, value), _) -> literal AST.TInt8 (C.Int8Literal value)
   | WT.EUInt8 (_, (_, value), _) -> literal AST.TUInt8 (C.UInt8Literal value)
@@ -152,6 +138,7 @@ let rec checkExpression (globals : globals) locals symbols expected expression =
                         in
                         if
                           (not isTypeParameter)
+                          && not (WrittenCheckingState.hasPendingInteger symbols typ)
                           && Option.is_some
                                (Unification.reconcileTypes None AST.TString typ)
                         then Ok (C.StringExpr expr :: reversed, symbols)
@@ -359,10 +346,15 @@ let rec checkExpression (globals : globals) locals symbols expected expression =
       | Ok (typ, value, symbols) -> checkedLiteral expected symbols typ value
       | Error original ->
           bind (check symbols None record) (fun (typ, _, checkedSymbols) ->
+              let receiverType =
+                if WrittenCheckingState.hasPendingInteger checkedSymbols typ then
+                  AST.TInt64
+                else typ
+              in
               bind
                 (WrittenTraitSupport.receiverMethod globals
                    (WrittenCheckingState.symbols checkedSymbols)
-                   typ name)
+                   receiverType name)
                 (function
                   | None -> Error original
                   | Some traitName ->
@@ -381,9 +373,9 @@ let rec checkExpression (globals : globals) locals symbols expected expression =
       WrittenCollectionSupport.tuple checkExpression checkedLiteral globals
         locals symbols expected
         (first :: second :: List.map snd rest)
-  | WT.EList (range, contents, _, _) ->
+  | WT.EList (_, contents, _, _) ->
       WrittenCollectionSupport.list checkExpression checkedLiteral globals
-        locals symbols expected range contents
+        locals symbols expected contents
   | WT.EDict (_, entries, _, _, _) ->
       WrittenCollectionSupport.dict checkExpression checkedLiteral globals
         locals symbols expected entries

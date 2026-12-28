@@ -31,7 +31,11 @@ let builtin checkExpression literal globals locals symbols expected name
   match (name, typeArgs, args) with
   | "negate", [], [ argument ] ->
       bind (check symbols expected argument) (fun (typ, argument, symbols) ->
-          if
+          if WrittenCheckingState.hasPendingInteger symbols typ then
+            literal expected
+              (WrittenCheckingState.requireSignedInteger typ symbols)
+              typ (C.UnaryOp (AST.Neg, argument))
+          else if
             List.mem typ
               [
                 AST.TInt;
@@ -50,7 +54,11 @@ let builtin checkExpression literal globals locals symbols expected name
           if typ = AST.TNever then literal expected symbols AST.TNever argument
           else if name = "boolNot" && typ = AST.TBool then
             literal expected symbols AST.TBool (C.UnaryOp (AST.Not, argument))
-          else if name = "bitwiseNot" && List.mem typ integers then
+          else if
+            name = "bitwiseNot"
+            && (List.mem typ integers
+               || WrittenCheckingState.hasPendingInteger symbols typ)
+          then
             literal expected symbols typ (C.UnaryOp (AST.BitNot, argument))
           else Error ("Unary operator is unavailable for " ^ format typ))
   | ("boolNot" | "bitwiseNot"), _, _ ->

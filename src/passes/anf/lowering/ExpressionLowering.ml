@@ -341,6 +341,8 @@ let lowerExpression (toANFCore : LoweringCallbacks.expressionLowerer)
       let id, gen = A.freshVar gen in
       Ok (A.Let (id, A.RuntimeError message, A.Return A.UnitLiteral), gen)
   | C.UnitLiteral -> Ok (A.Return A.UnitLiteral, gen)
+  | C.PendingIntegerLiteral _ ->
+      Crash.crash "An unresolved integer literal reached ANF lowering"
   | C.Int64Literal n -> Ok (A.Return (int n), gen)
   | C.Int128Literal n -> Ok (finish gen (P.int128Construction functionId n))
   | C.BigIntLiteral n ->

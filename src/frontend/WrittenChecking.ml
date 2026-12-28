@@ -49,7 +49,11 @@ let checkExpression globals locals symbols expected expression =
     (fun (typ, expression, state) ->
       Result.map
         (fun state -> (typ, expression, state))
-        (WrittenCheckingState.defaultOperands state))
+        (Result.bind
+           (Result.bind
+              (WrittenCheckingState.defaultIntegers state)
+              WrittenCheckingState.defaultOperands)
+           WrittenCheckingState.validateTraits))
   |> Result.map (fun (typ, expression, state) ->
       let expression =
         match globals.WrittenTypeSupport.returnBoundary with

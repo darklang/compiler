@@ -421,9 +421,10 @@ let check checkExpression (globals : globals) locals symbols expected
              (M.add name (provisional, binding) locals)
              withBinding expected body)
         |> Option.map (fun (_, _, afterBody) ->
-            WrittenCheckingState.freshenType globals.typeParams
-              (WrittenCheckingState.resolve afterBody provisional)
-              symbols)
+            let used = WrittenCheckingState.resolve afterBody provisional in
+            if WrittenCheckingState.hasPendingIntegerInType afterBody used then
+              (used, afterBody)
+            else WrittenCheckingState.freshenType globals.typeParams used symbols)
     | _ -> None
   in
   match (pattern, value) with

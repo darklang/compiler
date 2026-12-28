@@ -122,6 +122,8 @@ let rec inferTypeCore sums names expr environment registry variants functions
   | C.ReturnScope (_, typ, _) -> Ok (C.semanticType typ)
   | C.EarlyReturn _ | C.RuntimeError _ -> Ok AST.TNever
   | C.UnitLiteral -> Ok AST.TUnit
+  | C.PendingIntegerLiteral _ ->
+      Crash.crash "An unresolved integer literal reached ANF lowering"
   | C.Int64Literal _ -> Ok AST.TInt64
   | C.Int128Literal _ -> Ok AST.TInt128
   | C.BigIntLiteral _ -> Ok AST.TInt
@@ -360,7 +362,8 @@ let rec inferTypeCore sums names expr environment registry variants functions
       match op with
       | AST.Neg -> (
           match operand with
-          | AST.TInt8 | AST.TInt16 | AST.TInt32 | AST.TInt64 | AST.TInt
+          | AST.TInt8 | AST.TInt16 | AST.TInt32 | AST.TInt64 | AST.TInt128
+          | AST.TInt
           | AST.TUInt8 | AST.TUInt16 | AST.TUInt32 | AST.TUInt64 | AST.TFloat64
             ->
               Ok operand
@@ -373,7 +376,9 @@ let rec inferTypeCore sums names expr environment registry variants functions
             Error ("Logical not requires Bool operand, got " ^ display operand)
       | AST.BitNot -> (
           match operand with
-          | AST.TInt8 | AST.TInt16 | AST.TInt32 | AST.TInt64 | AST.TInt ->
+          | AST.TInt8 | AST.TInt16 | AST.TInt32 | AST.TInt64 | AST.TInt128
+          | AST.TInt | AST.TUInt8 | AST.TUInt16 | AST.TUInt32 | AST.TUInt64
+          | AST.TUInt128 ->
               Ok operand
           | _ ->
               Error

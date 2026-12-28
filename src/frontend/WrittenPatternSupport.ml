@@ -69,7 +69,8 @@ let rec checkLetPattern pattern typ symbols =
          gives it one, with an unknown per element. *)
       let typ, symbols =
         match WrittenCheckingState.resolve symbols typ with
-        | (AST.TVar _ | AST.TInferenceVar _) as unknown -> (
+        | (AST.TVar _ | AST.TInferenceVar _) as unknown
+          when not (WrittenCheckingState.hasPendingInteger symbols unknown) -> (
             let elements, fresh =
               WrittenCheckingState.freshenType S.empty
                 (AST.TTuple
@@ -130,8 +131,14 @@ let mergePatternBindings left right =
 
 let[@warning "-4"] rec checkMatchPattern ?(coverage = false) globals symbols
     prebound expected pattern =
+  let expected = WrittenCheckingState.resolve symbols expected in
   let literal typ result =
-    map (fun () -> (result, M.empty, symbols)) (requireType (Some typ) expected)
+    bind (requireType (Some typ) expected) (fun () ->
+        if WrittenCheckingState.hasPendingInteger symbols expected then
+          map
+            (fun symbols -> (result, M.empty, symbols))
+            (WrittenCheckingState.constrain expected typ symbols)
+        else Ok (result, M.empty, symbols))
   in
   let rec children symbols bindings reversed remaining =
     match remaining with

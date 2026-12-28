@@ -141,7 +141,6 @@ let rec matchTypes pattern actual =
    has typed yet. Spelled like a freshened
    parameter so that inference may bind it; a declared `'t` must stay rigid.
 *)
-let emptyListElementVar = "t$empty"
 
 (*
    A variable inference may bind: a callee's freshened parameter, the open

@@ -47,8 +47,7 @@ let tuple checkExpression literal globals locals symbols expected elements =
             (C.TupleLiteral { C.first; second; rest = List.map snd rest })
       | _ -> Error "Tuple syntax must contain at least two expressions")
 
-let list checkExpression literal globals locals symbols expected
-    (range : WrittenTypes.range) contents =
+let list checkExpression literal globals locals symbols expected contents =
   let check = checkExpression globals locals in
   let elementExpected =
     match expected with Some (AST.TList typ) -> Some typ | _ -> None
@@ -84,16 +83,13 @@ let list checkExpression literal globals locals symbols expected
     (fun (elements, inferred, symbols) ->
       match orElse inferred elementExpected with
       | None ->
-          (* Each `[]` has its own unknown element type, so `([], [])` or
-             `f([], [])` does not make two lists one type. *)
-          let element =
-            Unification.emptyListElementVar ^ "_"
-            ^ string_of_int range.Tokenizer.start.Tokenizer.row
-            ^ "_"
-            ^ string_of_int range.Tokenizer.start.Tokenizer.column
+          (* Give each empty list its own flexible element type. A sibling
+             containing an unresolved integer can constrain it later. *)
+          let element, symbols =
+            WrittenCheckingState.freshenType StringOrder.Set.empty
+              (AST.TVar "emptyListElement") symbols
           in
-          literal expected symbols (AST.TList (AST.TVar element))
-            (C.ListLiteral [])
+          literal expected symbols (AST.TList element) (C.ListLiteral [])
       | Some typ ->
           literal expected symbols (AST.TList typ) (C.ListLiteral elements))
 
@@ -643,8 +639,9 @@ let matchExpression checkExpression literal globals locals symbols expected
                       checkExpression globals (armLocals bindings) afterPattern
                         None arm.WT.rhs
                     with
-                    | Ok (typ, _, _) -> Some typ
-                    | Error _ -> None))
+                    | Ok (typ, _, _) when not (Unification.containsTVar typ) ->
+                        Some typ
+                    | Ok _ | Error _ -> None))
               cases
       in
       let rec checkCasesIn globals symbols resultType reversed = function
@@ -711,7 +708,10 @@ let matchExpression checkExpression literal globals locals symbols expected
                 (if
                    WrittenPatternSupport.matchIsExhaustive globals symbols
                      (WrittenCheckingState.resolve symbols scrutineeType)
-                     checkedScrutinee covering
+                     (if Unification.containsTVar scrutineeType then
+                        WrittenCheckingState.resolveExpression symbols checkedScrutinee
+                      else checkedScrutinee)
+                     covering
                  then Ok (cases, symbols)
                  else
                    map

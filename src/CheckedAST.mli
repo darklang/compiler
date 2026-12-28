@@ -63,6 +63,7 @@ type stringPart = StringText of string | StringExpr of expr
 and expr =
   | UnitLiteral
   | Int64Literal of int64
+  | PendingIntegerLiteral of int64 * checkedType
   | Int128Literal of Z.t
   | Int8Literal of int
   | Int16Literal of int

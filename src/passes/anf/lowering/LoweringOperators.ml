@@ -73,6 +73,7 @@ let normalizedConcat functionId parts gen =
    computing it before its `&&` or `||` decides it is needed is unobservable. *)
 let rec evaluatesSafely (expr : CheckedAST.expr) =
   match expr with
+  | CheckedAST.PendingIntegerLiteral _
   | CheckedAST.UnitLiteral | CheckedAST.Int64Literal _
   | CheckedAST.Int128Literal _ | CheckedAST.Int8Literal _
   | CheckedAST.Int16Literal _ | CheckedAST.Int32Literal _

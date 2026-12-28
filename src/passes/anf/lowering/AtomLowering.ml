@@ -208,6 +208,8 @@ let lowerAtom (toANFCore : LoweringCallbacks.expressionLowerer)
   | C.RuntimeError _ ->
       Error "Compiler-generated RuntimeError must be lowered through toANF"
   | C.UnitLiteral -> Ok (A.UnitLiteral, [], gen)
+  | C.PendingIntegerLiteral _ ->
+      Crash.crash "An unresolved integer literal reached ANF lowering"
   | C.Int64Literal n -> Ok (A.IntLiteral (A.Int64 n), [], gen)
   | C.Int128Literal n ->
       let id, gen = A.freshVar gen in

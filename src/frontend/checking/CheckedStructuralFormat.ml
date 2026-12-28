@@ -354,6 +354,12 @@ and privateStringPart (value : stringPart) =
 and privateExpr (value : expr) =
   match value with
   | UnitLiteral -> observationUnion "Expr" "UnitLiteral" []
+  | PendingIntegerLiteral (value, typ) ->
+      observationUnion "Expr" "PendingIntegerLiteral"
+        [
+          observationScalar "int64" (Int64.to_string value);
+          privateCheckedType typ;
+        ]
   | Int64Literal field0 ->
       observationUnion "Expr" "Int64Literal"
         [ observationScalar "int64" (Int64.to_string field0) ]
@@ -780,6 +786,12 @@ and observationStringPart (value : stringPart) =
 and observationExpr (value : expr) =
   match value with
   | UnitLiteral -> observationUnion "Expr" "UnitLiteral" []
+  | PendingIntegerLiteral (value, typ) ->
+      observationUnion "Expr" "PendingIntegerLiteral"
+        [
+          observationScalar "int64" (Int64.to_string value);
+          observationCheckedType typ;
+        ]
   | Int64Literal field0 ->
       observationUnion "Expr" "Int64Literal"
         [ observationScalar "int64" (Int64.to_string field0) ]

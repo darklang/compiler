@@ -262,8 +262,11 @@ forward checking state. Both operands and the result share a type; later
 evidence resolves that type without a preliminary lambda-body scan. Concrete
 types must support the recorded operator. For example, `(a - b) - c` can begin
 with unknown `a` and `b` and resolve both to Int64 when `c` is Int64.
-Unconstrained numeric operands default to Int64, same as unsuffixed literals;
-this only happens when no value of that type can exist at runtime.
+Bare integer literals share this constraint state. For example, in
+`let n = 40 in Stdlib.Int64.fromUInt16(n)`, the call fixes the representation
+of `n` to `UInt16`. The checker checks that each literal fits after solving
+the constraints and defaults any unconstrained integer literal to `Int64`.
+A suffix such as `40s64` fixes the literal's type immediately.
 
 Specialization removes provably unused callbacks in calls with known value
 arguments before closure conversion. An unresolved operation that remains

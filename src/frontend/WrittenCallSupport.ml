@@ -434,13 +434,14 @@ let[@warning "-4"] checkNamed ?(receiverValue = false) checkExpression
                           in
                           bind
                             (if remainingParameters <> [] then
-                               checkPartialBounds globals symbols signature
-                                 inferredTypeArgs
+                               Result.map
+                                 (fun () -> symbols)
+                                 (checkPartialBounds globals symbols signature
+                                    inferredTypeArgs)
                              else
                                WrittenTraitSupport.checkSignatureBounds globals
-                                 (WrittenCheckingState.symbols symbols)
-                                 signature inferredTypeArgs)
-                            (fun () ->
+                                 symbols signature inferredTypeArgs)
+                            (fun symbols ->
                               let substitution =
                                 M.of_list
                                   (List.combine signature.typeParams
@@ -522,7 +523,10 @@ let[@warning "-4"] checkNamed ?(receiverValue = false) checkExpression
                                       let target =
                                         match signature.traitMethod with
                                         | None ->
-                                            Ok (signature.id, inferredTypeArgs)
+                                            Ok
+                                              ( signature.id,
+                                                inferredTypeArgs,
+                                                symbols )
                                         | Some (traitName, methodName) -> (
                                             match
                                               M.find_opt traitName
@@ -543,31 +547,36 @@ let[@warning "-4"] checkNamed ?(receiverValue = false) checkExpression
                                                 then
                                                   Ok
                                                     ( signature.id,
-                                                      inferredTypeArgs )
+                                                      inferredTypeArgs,
+                                                      symbols )
                                                 else if
                                                   List.exists
                                                     Unification.containsTVar
                                                     traitArgs
                                                 then
-                                                  bind
-                                                    (TraitResolution.check
-                                                       (C.traitCatalog
-                                                          (WrittenCheckingState
-                                                           .symbols symbols))
-                                                       globals.bounds
-                                                       (traitName, traitArgs))
-                                                    (fun () ->
-                                                      Ok
-                                                        ( signature.id,
-                                                          inferredTypeArgs ))
-                                                else
-                                                  WrittenTraitSupport.selectCall
+                                                  map
+                                                    (fun symbols ->
+                                                      ( signature.id,
+                                                        inferredTypeArgs,
+                                                        symbols ))
                                                     (WrittenCheckingState
-                                                     .symbols symbols)
-                                                    traitName methodName
-                                                    inferredTypeArgs)
+                                                     .requireTrait
+                                                       globals.bounds
+                                                       (traitName, traitArgs)
+                                                       symbols)
+                                                else
+                                                  map
+                                                    (fun (id, args) ->
+                                                      (id, args, symbols))
+                                                    (WrittenTraitSupport
+                                                     .selectCall
+                                                       (WrittenCheckingState
+                                                        .symbols symbols)
+                                                       traitName methodName
+                                                       inferredTypeArgs))
                                       in
-                                      bind target (fun (id, typeArgs) ->
+                                      bind target
+                                        (fun (id, typeArgs, symbols) ->
                                           let call, symbols =
                                             match remainingParameters with
                                             | [] ->

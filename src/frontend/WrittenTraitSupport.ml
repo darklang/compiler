@@ -881,15 +881,19 @@ let catalog (globals : globals) symbols =
            () (M.bindings globals.functions))
         (fun () -> Ok catalog))
 
-let checkSignatureBounds (globals : globals) symbols
+let checkSignatureBounds (globals : globals) state
     (signature : functionSignature) types =
-  if signature.bounds = [] then Ok ()
+  if signature.bounds = [] then Ok state
   else if List.length signature.typeParams <> List.length types then
     Error "Trait-bound type argument count mismatch"
   else
-    TraitResolution.checkBounds (C.traitCatalog symbols) globals.bounds
-      (M.of_list (List.combine signature.typeParams types))
-      signature.bounds
+    let substitution = M.of_list (List.combine signature.typeParams types) in
+    List.fold_left
+      (fun result obligation ->
+        bind result
+          (WrittenCheckingState.requireTrait globals.bounds
+             (TraitResolution.substitute substitution obligation)))
+      (Ok state) signature.bounds
 
 let selectCall symbols traitName methodName types =
   match

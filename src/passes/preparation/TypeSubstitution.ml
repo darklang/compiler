@@ -208,6 +208,11 @@ let rec applySubstToExprWithCalls subst rewrite rewriteReference expr =
       (List.map (applySubstToType subst) (C.semanticTypeArgs values))
   in
   match expr with
+  | C.PendingIntegerLiteral (value, typ) -> (
+      let typ = applySubstToType subst (C.semanticType typ) in
+      match WrittenIntegerLiteral.validate typ value with
+      | Ok () -> WrittenIntegerLiteral.expression typ value
+      | Error _ -> C.PendingIntegerLiteral (value, C.checkedType typ))
   | C.GenericFuncRef (id, args, typ) ->
       rewriteReference id (types args) (checked typ)
   | C.UnitLiteral | C.Int64Literal _ | C.Int128Literal _ | C.BigIntLiteral _

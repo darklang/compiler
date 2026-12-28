@@ -73,7 +73,7 @@ let record check literal globals locals symbols expected
               && not (Unification.containsTVar typ)
           | _ -> false
         in
-        if concrete || entry.params = [] then Ok None
+        if concrete || entry.params = [] then Ok (None, symbols)
         else
           bind (declarationFieldsForInference globals entry) (fun declared ->
               let byName = M.of_list declared in
@@ -98,12 +98,14 @@ let record check literal globals locals symbols expected
                   (Ok ([], [], symbols))
                   fields
               in
-              bind inference (fun (patterns, actuals, _) ->
+              (* The inferred field types can contain fresh variables. Carry
+                 their constraints into the pass that checks the actual fields. *)
+              bind inference (fun (patterns, actuals, symbols) ->
                   let freshParams, renaming =
                     CheckingDiagnostics.freshenTypeParams (Some canonical)
                       entry.params
                   in
-                  map Option.some
+                  map (fun args -> (Some args, symbols))
                     (Unification.inferTypeArgs freshParams
                        (List.map
                           (CheckingDiagnostics.applyTypeVarRenaming renaming)
@@ -111,8 +113,8 @@ let record check literal globals locals symbols expected
                        (List.rev actuals) None None))))
   in
   bind
-    (if name.typeArgs = [] then infer () else Ok None)
-    (fun inferred ->
+    (if name.typeArgs = [] then infer () else Ok (None, symbols))
+    (fun (inferred, symbols) ->
       bind (resolveNamedType globals expected name inferred)
         (fun (canonical, entry, args) ->
           bind (recordFields globals.internalAccess globals.types entry args)
