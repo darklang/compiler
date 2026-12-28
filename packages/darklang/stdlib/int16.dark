@@ -137,8 +137,3 @@ let fromUInt128(value: UInt128): Stdlib.Option.Option<Int16> =
     match Stdlib.UInt64.fromUInt128(value) with
     | Some(word) -> Stdlib.Int16.fromUInt64(word)
     | None -> None
-
-// Trait implementations reuse the compiler's existing native operations.
-
-impl Stdlib.Display for Int16 =
-  let display = Stdlib.Int16.toString
