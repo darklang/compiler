@@ -15,14 +15,16 @@ parameters:
 # full test suite inside it, so CI and local dev match exactly.
 
 jobs:
-  # One job runs every check: a second job would load the image and build again,
-  # and on a cache miss build the image a second time.
+  # Keep the Linux checks together so they share the image and compiler build.
   test:
     parameters:
       resource_class:
         type: enum
         enum: [arm.xlarge.gen2, xlarge.gen2]
         default: arm.xlarge.gen2
+      build-macos-smoke:
+        type: boolean
+        default: false
     machine:
       image: ubuntu-2404:current
     # xlarge (8 CPUs) and six shards: a shard peaks near 3 GB holding the prepared stdlib and
@@ -303,6 +305,39 @@ jobs:
       - store_artifacts:
           path: TestResults/porting/declarations.tsv
           destination: declarations.tsv
+      - when:
+          condition: << parameters.build-macos-smoke >>
+          steps:
+            - run:
+                name: Generate the macOS ARM64 smoke executable
+                command: |
+                  docker exec dark-ci _build/default/test/regression/compile_macos_smoke.exe /tmp/macos-smoke
+                  docker cp dark-ci:/tmp/macos-smoke /tmp/macos-smoke
+            - persist_to_workspace:
+                root: /tmp
+                paths:
+                  - macos-smoke
+
+  smoke-macos-arm64:
+    macos:
+      xcode: "26.4.1"
+    resource_class: m4pro.medium
+    steps:
+      - attach_workspace:
+          at: /tmp/dark-macos-smoke
+      - run:
+          name: Sign and run the ARM64 Mach-O
+          command: |
+            set -euo pipefail
+            smoke=/tmp/dark-macos-smoke/macos-smoke
+            test "$(uname -m)" = arm64
+            test "$(lipo -archs "$smoke")" = arm64
+            chmod u+x "$smoke"
+            codesign --sign - "$smoke"
+            codesign --verify --strict "$smoke"
+            output=$("$smoke")
+            printf '%s\n' "$output"
+            test "$output" = 'Darklang macOS smoke OK'
 
   # A static musl darkc for one architecture, built by tools/static/build. Its
   # toolchain image is cached like the devcontainer's.
@@ -356,7 +391,11 @@ workflows:
   version: 2
   ci:
     jobs:
-      - test
+      - test:
+          build-macos-smoke: true
+      - smoke-macos-arm64:
+          requires:
+            - test
       - test:
           name: test-x64
           resource_class: xlarge.gen2

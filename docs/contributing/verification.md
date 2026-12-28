@@ -55,6 +55,10 @@ starts at the previous branch revision or the first parent when the push base is
 unavailable. Static release builds cover both targets on `main` and on branches
 that change `tools/static/` or `dependencies.lock`.
 
+After the Linux ARM64 checks, `smoke-macos-arm64` runs a compiler-generated
+Mach-O on an Apple Silicon runner. The Linux job produces the executable, and
+the macOS job signs it and checks its exit status and stdout.
+
 The benchmark command compares the retained measurements with the snapshot
 stored by the task branch's upstream merge-base and reports the aggregate
 `current/parent` ratio. Its default parent is
