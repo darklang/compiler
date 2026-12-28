@@ -314,7 +314,7 @@ jobs:
                   set -euo pipefail
                   docker exec dark-ci mkdir -p TestResults/ci/macos-smoke
                   for target in macos-arm64 macos-x86_64; do
-                    docker exec dark-ci _build/default/bin/dark.exe --target "$target" \
+                    docker exec dark-ci _build/default/bin/dark.exe --allow-internal --target "$target" \
                       .circleci/macos-smoke.dark -o "TestResults/ci/macos-smoke/$target"
                   done
             - persist_to_workspace:
@@ -337,16 +337,25 @@ jobs:
             if ! arch -x86_64 /usr/bin/true; then
               sudo softwareupdate --install-rosetta --agree-to-license
             fi
+            scratch=$(mktemp -d)
+            trap 'rm -rf "$scratch"' EXIT
+            status=0
             for cpu in arm64 x86_64; do
               smoke="/tmp/dark-macos-smoke/macos-smoke/macos-$cpu"
               test "$(lipo -archs "$smoke")" = "$cpu"
               chmod u+x "$smoke"
               codesign --sign - "$smoke"
               codesign --verify --strict "$smoke"
-              output=$(arch "-$cpu" "$smoke")
+              mkdir "$scratch/$cpu"
+              if ! output=$(cd "$scratch/$cpu" && arch "-$cpu" "$smoke"); then
+                status=1
+              fi
               printf '%s: %s\n' "$cpu" "$output"
-              test "$output" = 'Darklang macOS smoke OK'
+              if [ "$output" != 'Darklang macOS smoke OK' ]; then
+                status=1
+              fi
             done
+            exit "$status"
 
   # A static musl darkc for one architecture, built by tools/static/build. Its
   # toolchain image is cached like the devcontainer's.
