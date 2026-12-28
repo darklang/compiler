@@ -497,6 +497,11 @@ let buildFloatArgMoves args destRegs state =
     let+ loads, pairs, next = loop args destRegs state [] [] in
     (loads @ [ L.FArgMoves pairs ], next)
 
+let positivePowerOfTwo n = n > 1L && Int64.logand n (Int64.pred n) = 0L
+
+let rec powerOfTwoShift n =
+  if n = 1L then 0 else 1 + powerOfTwoShift (Int64.shift_right n 1)
+
 let selectBinOp arch dest op left right typ state =
   let lirDest = vregToLIRReg dest in
   let lirFDest = vregToLIRFReg dest in
@@ -562,12 +567,9 @@ let selectBinOp arch dest op left right typ state =
              zero directly. Keep the four-instruction bias and shift on x64,
              where division also constrains the dividend and result registers. *)
           | M.Int64Const n
-            when arch = Platform.X86_64 && typ = AST.TInt64 && n > 1L
-                 && Int64.logand n (Int64.sub n 1L) = 0L ->
-              let rec log2 n =
-                if n = 1L then 0 else 1 + log2 (Int64.shift_right n 1)
-              in
-              let shift = log2 n in
+            when arch = Platform.X86_64 && typ = AST.TInt64
+                 && positivePowerOfTwo n ->
+              let shift = powerOfTwoShift n in
               let* li, lr, after = ensureInRegister left state in
               let sign, after = freshTempReg after in
               let bias, after = freshTempReg after in
@@ -1984,6 +1986,69 @@ let selectBlocksWithModuloChecks arch (_functionName : string)
   in
   (List.rev (final :: blocksRev), currentLabel, next)
 
+(* A zero mask test proves divisibility on its zero edge. A single incoming
+   edge is required so a path that skips the test cannot enter the block. *)
+let exactSignedDivisions (cfg : M.cfg) predecessors (block : M.basicBlock) =
+  let isCandidate = function
+    | M.BinOp (_, M.Div, M.Register _, M.Int64Const divisor, AST.TInt64) ->
+        positivePowerOfTwo divisor
+    | _ -> false
+  in
+  if block.M.label = cfg.M.entry || not (List.exists isCandidate block.M.instrs)
+  then block
+  else
+    let fact =
+      let ( let* ) = Option.bind in
+      match M.LabelMap.find_opt block.M.label (Lazy.force predecessors) with
+      | Some [ pred ] -> (
+          let* predBlock = M.LabelMap.find_opt pred cfg.M.blocks in
+          match predBlock.M.terminator with
+          | M.Branch (M.Register condition, yes, no) ->
+              let* masked =
+                List.find_map
+                  (function
+                    | M.BinOp (dest, op, M.Register reg, M.Int64Const 0L, _)
+                      when dest = condition
+                           && ((op = M.Eq && yes = block.M.label)
+                              || (op = M.Neq && no = block.M.label)) ->
+                        Some reg
+                    | _ -> None)
+                  predBlock.M.instrs
+              in
+              List.find_map
+                (function
+                  | M.BinOp
+                      ( dest,
+                        M.BitAnd,
+                        M.Register dividend,
+                        M.Int64Const mask,
+                        AST.TInt64 )
+                    when dest = masked ->
+                      Some (dividend, mask)
+                  | _ -> None)
+                predBlock.M.instrs
+          | _ -> None)
+      | _ -> None
+    in
+    match fact with
+    | None -> block
+    | Some (dividend, mask) ->
+        let rewrite = function
+          | M.BinOp
+              (dest, M.Div, M.Register src, M.Int64Const divisor, AST.TInt64)
+            when src = dividend && positivePowerOfTwo divisor
+                 && Int64.logand mask (Int64.pred divisor) = Int64.pred divisor
+            ->
+              M.BinOp
+                ( dest,
+                  M.Shr,
+                  M.Register src,
+                  M.Int64Const (Int64.of_int (powerOfTwoShift divisor)),
+                  AST.TInt64 )
+          | instr -> instr
+        in
+        { block with M.instrs = List.map rewrite block.M.instrs }
+
 (*
    Convert MIR CFG to LIR CFG
 *)
@@ -1998,6 +2063,7 @@ let selectCFG arch functionName (cfg : M.cfg) variants records ctx returnType
         ^ StructuralFormat.format
             (StructuralValue.Union ("Label", [ StructuralValue.Text label ])))
   | Some _ ->
+      let predecessors = lazy (MIRGraphAnalysis.buildPredecessors cfg) in
       let rec build remaining currentState blocksAcc labelsAcc =
         match remaining with
         | [] ->
@@ -2006,6 +2072,11 @@ let selectCFG arch functionName (cfg : M.cfg) variants records ctx returnType
                 L.LabelMap.of_list labelsAcc,
                 currentState )
         | (_, block) :: rest ->
+            let block =
+              match arch with
+              | Platform.X86_64 -> exactSignedDivisions cfg predecessors block
+              | Platform.ARM64 -> block
+            in
             let* blocks, finalLabel, next =
               selectBlocksWithModuloChecks arch functionName block variants
                 records ctx returnType floatRegs errorLabels currentState
