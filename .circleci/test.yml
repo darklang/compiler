@@ -347,7 +347,9 @@ jobs:
               codesign --sign - "$smoke"
               codesign --verify --strict "$smoke"
               mkdir "$scratch/$cpu"
-              if output=$(cd "$scratch/$cpu" && DARK_MACOS_SMOKE=ok arch "-$cpu" "$smoke" syscall-smoke "$cpu"); then
+              smoke_arch=$cpu
+              if [ "$cpu" = x86_64 ]; then smoke_arch=x64; fi
+              if output=$(cd "$scratch/$cpu" && DARK_MACOS_SMOKE_ARCH="$smoke_arch" arch "-$cpu" "$smoke" syscall-smoke); then
                 :
               else
                 code=$?
