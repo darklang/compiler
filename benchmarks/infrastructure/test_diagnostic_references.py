@@ -17,14 +17,14 @@ from benchmark_profiles import load_invocation, load_profile
 class DiagnosticReferenceTests(unittest.TestCase):
     def test_interpreter_arguments_replace_each_cli_lookup(self) -> None:
         source = (
-            "match (Stdlib.Cli.__Args.int64(0), "
+            "match (Stdlib.Cli.__Args.int64(0s64), "
             "Stdlib.Cli.__Args.int64(1)) with\n"
             "| (Ok first, Ok second) -> first + second\n"
         )
 
         transformed = inject_interpreter_arguments(source, ("4", "7"))
 
-        self.assertIn("match (Ok(4L), Ok(7L)) with", transformed)
+        self.assertIn("match (Ok(4s64), Ok(7s64)) with", transformed)
         self.assertNotIn("Stdlib.Cli.__Args.int64", transformed)
 
     def test_interpreter_argument_injection_rejects_an_unknown_index(self) -> None:
@@ -39,7 +39,7 @@ class DiagnosticReferenceTests(unittest.TestCase):
             ("4", "7"),
         )
 
-        self.assertIn("match index with | 0 -> Ok(4L) | 1 -> Ok(7L)", transformed)
+        self.assertIn("match index with | 0 -> Ok(4s64) | 1 -> Ok(7s64)", transformed)
 
     def test_instruction_count_requires_one_positive_cachegrind_summary(self) -> None:
         self.assertEqual(parse_instruction_count("==1== I refs: 12,345\n"), 12345)

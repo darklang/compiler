@@ -29,7 +29,7 @@ from reference_snapshots import measured_reference, save_reference
 
 LANGUAGES = ("darklang-interpreter", "node", "ocaml", "python")
 ARGUMENT_PATTERN = re.compile(
-    r"Stdlib\.Cli\.(?:__)?Args\.int64\s*\(\s*([0-9]+|index)(?:L|s64)?\s*\)"
+    r"Stdlib\.Cli\.(?:__)?Args\.int64\s*\(\s*([0-9]+|index)(?:s64)?\s*\)"
 )
 INSTRUCTION_PATTERN = re.compile(r"I refs:\s*([0-9][0-9,]*)")
 TUPLE_PROJECTION_PATTERN = re.compile(r"\b([A-Za-z_][A-Za-z0-9_]*)\.([012])\b")
@@ -45,7 +45,7 @@ def inject_interpreter_arguments(source: str, arguments: tuple[str, ...]) -> str
     def replacement(match: re.Match[str]) -> str:
         if match.group(1) == "index":
             cases = " ".join(
-                f"| {index} -> Ok({value}L)"
+                f"| {index} -> Ok({value}s64)"
                 for index, value in enumerate(arguments)
             )
             return f'(match index with {cases} | _ -> Error("missing benchmark argument"))'
@@ -55,7 +55,7 @@ def inject_interpreter_arguments(source: str, arguments: tuple[str, ...]) -> str
         value = arguments[index]
         if not re.fullmatch(r"-?[0-9]+", value):
             raise ValueError(f"interpreter argument {index} is not an Int64")
-        return f"Ok({value}L)"
+        return f"Ok({value}s64)"
 
     transformed, replacements = ARGUMENT_PATTERN.subn(replacement, source)
     if replacements == 0:
@@ -146,10 +146,6 @@ def adapt_interpreter_source(source: str, arguments: tuple[str, ...]) -> str:
             adapted.append(part)
         adapted_lines.append("".join(adapted))
     transformed = "\n".join(adapted_lines) + ("\n" if transformed.endswith("\n") else "")
-    transformed = transformed.replace(
-        "checksum(data, 0L, 0L).1",
-        "Stdlib.Tuple2.second(checksum(data, 0L, 0L))",
-    )
     transformed = transformed.replace("Stdlib.String.equals(left, right)", "left == right")
     if "Stdlib.Int64.fromFloat64" in transformed:
         transformed = transformed.replace("Stdlib.Int64.fromFloat64", "interpreterInt64FromFloat")

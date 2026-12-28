@@ -271,6 +271,8 @@ jobs:
             git init -q "$parent"
             git -C "$parent" fetch -q --no-tags --depth=1 "$("${repo_git[@]}" remote get-url origin)" "$base"
             git -C "$parent" checkout -q --detach FETCH_HEAD
+            # Workload blobs may be absent from the candidate's partial clone.
+            git -C "$parent" archive "$base" benchmarks/problems > /tmp/benchmark-parent-sources.tar
             echo "Building benchmark parent $base"
             parent_image=dark-compiler-ci
             parent_ocaml=$(sed -n 's/^ARG OCAML_VERSION=//p' "$parent/Dockerfile")
@@ -284,10 +286,8 @@ jobs:
             # Write inside the running container so the file lands on its /tmp mount.
             docker exec -i dark-ci sh -c 'cat > /tmp/benchmark-parent-dark && chmod +x /tmp/benchmark-parent-dark' \
               < "$parent/_build/default/bin/dark.exe"
-            # The candidate checkout is a partial clone. Use the complete
-            # parent checkout for workload blobs absent from that clone.
-            git -C "$parent" archive "$base" benchmarks/problems |
-              docker exec -i dark-ci sh -c 'mkdir -p /tmp/benchmark-parent-sources && tar -x -C /tmp/benchmark-parent-sources'
+            docker exec -i dark-ci sh -c 'mkdir -p /tmp/benchmark-parent-sources && tar -x -C /tmp/benchmark-parent-sources' \
+              < /tmp/benchmark-parent-sources.tar
             docker exec dark-ci python3 benchmarks/verify_pr_benchmarks.py \
               --parent "$base" --parent-compiler /tmp/benchmark-parent-dark \
               --parent-sources /tmp/benchmark-parent-sources/benchmarks/problems \
