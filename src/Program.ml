@@ -917,7 +917,7 @@ let compileWithStdlib ?note stdlib source outputPath verbosity
     | Platform.MacOS, (Ok Platform.Linux | Error _) ->
         Binary_Generation_MachO.writeUnsignedToFile outputPath binary
     | Platform.Linux, _ ->
-        Backend_Arm64_Binary_Generation_ELF.writeToFile outputPath binary
+        ELF.writeToFile outputPath binary
   in
   let* () =
     Result.map_error

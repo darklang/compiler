@@ -48,8 +48,10 @@ tooling checks, including the differential testing workflow. Full-suite timing
 remains diagnostic because other work on the host can affect elapsed time.
 
 CircleCI runs the full host suite on native ARM64 and the x86-64 division and
-syscall smoke tests under pinned QEMU. It also runs the native x86-64 suite when the
-diff touches `src/backend/x64/`, `Dockerfile`, or `dependencies.lock`. For a task
+syscall smoke tests under pinned QEMU. It also runs the native x86-64 suite
+when the diff touches `src/backend/x64/`, `src/backend/binary/`,
+`src/memory/RuntimeDataLayout.ml` or its interface, `Dockerfile`, or
+`dependencies.lock`. For a task
 branch, the diff starts at its merge base with `main`. For a push to `main`, it
 starts at the previous branch revision or the first parent when the push base is
 unavailable. Static release builds cover both targets on `main` and on branches

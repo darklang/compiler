@@ -515,10 +515,13 @@ the allocator is aware of this via `isX86_64 arch` checks.
 
 ### Per-backend files
 
-| Backend | Encoding                               | Resolve                               | Binary                                                             |
-|---------|----------------------------------------|---------------------------------------|--------------------------------------------------------------------|
-| arm64   | `src/backend/arm64/ARM64_Encoding.ml`           | `src/backend/arm64/ARM64_Resolve.ml`           | `src/backend/arm64/Binary_Generation_MachO.ml` and `src/backend/arm64/Backend_Arm64_Binary_Generation_ELF.ml` via `src/backend/arm64/Emit.ml` |
-| x64     | `src/backend/x64/X86_64_Encoding.ml`             | `src/backend/x64/X86_64_Resolve.ml`             | `src/backend/x64/Binary_Generation_ELF_X86_64.ml`                            |
+| Backend | Encoding | Resolve |
+|---------|----------|---------|
+| arm64 | `src/backend/arm64/ARM64_Encoding.ml` | `src/backend/arm64/ARM64_Resolve.ml` |
+| x64 | `src/backend/x64/X86_64_Encoding.ml` | `src/backend/x64/X86_64_Resolve.ml` |
+
+Both backends pass encoded instructions to the shared Mach-O and ELF writers
+described in [binary generation](backend/binary-generation.md).
 
 ---
 

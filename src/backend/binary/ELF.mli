@@ -1,62 +1,21 @@
-(* ELF.mli - Native executable container data structures. *)
-[@@@warning "-30"]
+(* Build Linux ELF64 executables from encoded instructions. *)
 
-val ei_MAG0 : char
-val ei_MAG1 : char
-val ei_MAG2 : char
-val ei_MAG3 : char
-val elfclass64 : char
-val elfdata2lsb : char
-val ev_CURRENT : char
-val elfosabi_NONE : char
-val et_EXEC : int
-val em_AARCH64 : int
-val em_X86_64 : int
-val pt_LOAD : int32
-val pf_X : int32
-val pf_W : int32
-val pf_R : int32
-val createIdent : unit -> bytes
+type machineCode =
+  | ARM64 of int32 array
+  | X86_64 of { bytes : bytes; entryOffset : int }
 
-type elf64Header = {
-  ident : bytes;
-  typ : int;
-  machine : int;
-  version : int32;
-  entry : int64;
-  phOff : int64;
-  shOff : int64;
-  flags : int32;
-  ehSize : int;
-  phEntSize : int;
-  phNum : int;
-  shEntSize : int;
-  shNum : int;
-  shStrNdx : int;
-}
+val codeFileOffset : int
 
-type elf64ProgramHeader = {
-  typ : int32;
-  flags : int32;
-  offset : int64;
-  vAddr : int64;
-  pAddr : int64;
-  fileSize : int64;
-  memSize : int64;
-  align : int64;
-}
+(* Start of the literal pools given the size of the encoded instructions. *)
+val dataStart : int -> int
 
-type elfBinary = {
-  header : elf64Header;
-  programHeaders : elf64ProgramHeader list;
-  machineCode : bytes;
-  stringData : bytes;
-}
-
-val createWithFunctionSymbols :
-  codeAlignment:int ->
-  imageSize:int ->
-  codeSize:int ->
-  (string * int) list ->
-  (bytes -> unit) ->
+(* Each function symbol's offset is relative to the beginning of machine code. *)
+val createExecutable :
+  ?functionSymbols:(string * int) list ->
+  machineCode ->
+  LiteralPool.stringPool ->
+  LiteralPool.floatPool ->
+  enableLeakCheck:bool ->
   bytes
+
+val writeToFile : string -> bytes -> (unit, string) result

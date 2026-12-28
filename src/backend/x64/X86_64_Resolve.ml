@@ -63,22 +63,25 @@ let collectStringPool instructions =
             | _ -> None)
           (List.to_seq instructions)))
 
-let stringEntrySize length = add 16 (add length 7 land lnot 7)
+let codeFileOffset = function
+  | Platform.Linux -> ELF.codeFileOffset
+  | Platform.MacOS -> Binary_Generation_MachO.codeFileOffset ~hasData:true
 
-(*
-   Resolve symbolic literal/runtime labels against the data segment layout used
-   by Binary_Generation_ELF_X86_64.
-*)
-let dataLabelOffsets ?(os = Platform.Linux) codeFileOffset codeSize
+(* Resolve literal and runtime labels to file offsets. *)
+let dataLabelOffsets ?(os = Platform.Linux) codeSize
     (stringPool : LiteralPool.stringPool) =
-  let dataStart = add (add codeFileOffset codeSize) 7 land lnot 7 in
+  let dataStart =
+    match os with
+    | Platform.Linux -> ELF.dataStart codeSize
+    | Platform.MacOS -> (codeFileOffset os + codeSize + 7) land lnot 7
+  in
   let dataEnd, literalLabels =
     Array.fold_left
       (fun (offset, labels) (value, length) ->
         let labels =
           StringOrder.Map.add (X86_64.stringLiteralLabel value) offset labels
         in
-        (add offset (stringEntrySize length), labels))
+        (add offset (LiteralPool.stringEntrySize length), labels))
       (dataStart, StringOrder.Map.empty)
       stringPool.LiteralPool.strings
   in
@@ -235,15 +238,18 @@ let patchDataLabel dataLabels codeFileOffset machineCode (state : patchState)
       patchRel32 machineCode fixup.patchOffset rel;
       state
 
-(*
-   Patch deferred fixups with data label positions.
-   dataLabels maps label names to file offsets. codeFileOffset is where code starts in the file.
-*)
-let patchDataLabels (result : resolveResult) dataLabels codeFileOffset =
-  let patchState =
-    List.fold_left
-      (patchDataLabel dataLabels codeFileOffset result.machineCode)
-      { errors = [] } result.deferredFixups
-  in
-  if patchState.errors = [] then Ok { result with deferredFixups = [] }
-  else Error (String.concat "\n" (List.rev patchState.errors))
+(* The resolver and the executable writer use the same code and data offsets. *)
+let patchDataLabels ?(os = Platform.Linux) (result : resolveResult) stringPool =
+  match result.deferredFixups with
+  | [] -> Ok result
+  | fixups ->
+      let labels =
+        dataLabelOffsets ~os (Bytes.length result.machineCode) stringPool
+      in
+      let patchState =
+        List.fold_left
+          (patchDataLabel labels (codeFileOffset os) result.machineCode)
+          { errors = [] } fixups
+      in
+      if patchState.errors = [] then Ok { result with deferredFixups = [] }
+      else Error (String.concat "\n" (List.rev patchState.errors))

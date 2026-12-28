@@ -73,15 +73,16 @@ let () =
   let instructions = [| 0xd503201fl; 0xd65f03c0l |] in
   let pools = (LiteralPool.emptyStringPool, LiteralPool.emptyFloatPool) in
   let arm64Elf =
-    Backend_Arm64_Binary_Generation_ELF.createExecutableWithPools instructions (fst pools)
-      (snd pools) false
+    ELF.createExecutable (ELF.ARM64 instructions) (fst pools)
+      (snd pools) ~enableLeakCheck:false
   in
   ignore (checkElf arm64Elf note);
   let code = Bytes.of_string "\x90\x90\xc3" in
-  let x64 =
-    Binary_Generation_ELF_X86_64.createExecutableWithPools code (fst pools) (snd pools) false 0
+  let withSymbols =
+    ELF.createExecutable ~functionSymbols:[ ("_start", 0) ]
+      (ELF.X86_64 { bytes = code; entryOffset = 0 })
+      (fst pools) (snd pools) ~enableLeakCheck:false
   in
-  let withSymbols = Binary_Generation_ELF_X86_64.withFunctionSymbols x64 3 [ ("_start", 0) ] in
   let embedded = checkElf withSymbols note in
   check (u16 embedded 60 = u16 withSymbols 60 + 1) "existing sections are kept beside the note";
   let machO =

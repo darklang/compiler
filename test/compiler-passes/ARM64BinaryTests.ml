@@ -158,9 +158,7 @@ let missingPath prefix =
 
 let testElfWriteToFileReturnsErrorForInvalidPath () =
   match
-    Backend_Arm64_Binary_Generation_ELF.writeToFile
-      (missingPath "dark-elf-missing-")
-      (Bytes.make 1 '\000')
+    ELF.writeToFile (missingPath "dark-elf-missing-") (Bytes.make 1 '\000')
   with
   | Ok () -> Error "Expected invalid output path to return Error"
   | Error "" -> Error "Expected writeToFile error message to describe failure"
@@ -412,8 +410,8 @@ let testExecuteLinuxElf () =
     |> Array.of_list
   in
   let binary =
-    Backend_Arm64_Binary_Generation_ELF.createExecutableWithPools machineCode
-      LiteralPool.emptyStringPool LiteralPool.emptyFloatPool false
+    ELF.createExecutable (ELF.ARM64 machineCode) LiteralPool.emptyStringPool
+      LiteralPool.emptyFloatPool ~enableLeakCheck:false
   in
   let tempPath = ProgramFile.create "dark-" "" binary in
   let outcome =
@@ -485,12 +483,19 @@ let testLiteralFirstUseLayout () =
   let expectedFloats =
     Bytes.concat Bytes.empty (List.map uint64ToBytes floatBits)
   in
+  let elf =
+    ELF.createExecutable (ELF.ARM64 [||]) strings floats ~enableLeakCheck:false
+  in
+  let elfFloats =
+    Bytes.sub elf ELF.codeFileOffset (Bytes.length expectedFloats)
+  in
+  let elfStrings =
+    Bytes.sub elf
+      (ELF.codeFileOffset + Bytes.length expectedFloats)
+      (Bytes.length expectedStrings)
+  in
   let machoStrings, labels = createStringData strings in
-  if
-    Backend_Arm64_Binary_Generation_ELF.createStringData strings
-    <> expectedStrings
-    || machoStrings <> expectedStrings
-  then
+  if elfStrings <> expectedStrings || machoStrings <> expectedStrings then
     Error
       "Literal string layout lost first-use order, UTF-8 length, \
        deduplication, or alignment"
@@ -501,8 +506,7 @@ let testLiteralFirstUseLayout () =
             (List.to_seq [ ("str_0", 0); ("str_1", 24); ("str_2", 40) ])))
   then Error "Mach-O string labels disagree with literal IDs"
   else if
-    Backend_Arm64_Binary_Generation_ELF.createFloatData floats <> expectedFloats
-    || createFloatData floats <> expectedFloats
+    elfFloats <> expectedFloats || createFloatData floats <> expectedFloats
   then
     Error
       "Literal float layout lost signed zero, NaN payloads, or deduplication"

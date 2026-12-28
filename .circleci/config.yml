@@ -25,7 +25,9 @@ jobs:
             fi
             # A rename out of the backend or build context still changes it.
             changed=$(git diff --name-only --no-renames "$base" HEAD -- \
-              src/backend/x64/ Dockerfile dependencies.lock)
+              src/backend/x64/ src/backend/binary/ \
+              src/memory/RuntimeDataLayout.ml src/memory/RuntimeDataLayout.mli \
+              Dockerfile dependencies.lock)
             run_native_x64=false
             if [ -n "$changed" ]; then
               printf 'Native x64 selected by changes to:\n%s\n' "$changed"

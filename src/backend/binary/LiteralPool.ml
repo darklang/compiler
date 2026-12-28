@@ -47,3 +47,11 @@ let createFloatPool values =
       values
   in
   { floats = Array.of_list (List.rev entries); floatBitsToId = ids }
+
+let floatPoolSize pool = 8 * Array.length pool.floats
+let stringEntrySize length = 16 + ((length + 7) land lnot 7)
+
+let stringPoolSize pool =
+  Array.fold_left
+    (fun size (_, length) -> size + stringEntrySize length)
+    0 pool.strings

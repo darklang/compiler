@@ -244,17 +244,7 @@ let generateBinary target verbosity (options : CompilerOptions.compilerOptions)
       in
       (* Patch data labels (e.g., leak counter) if there are deferred fixups. *)
       let* resolved =
-        (if resolved.X86_64_Resolve.deferredFixups = [] then Ok resolved
-         else
-           let offset =
-             match os with
-             | Platform.Linux -> 64 + 56
-             | Platform.MacOS ->
-                 Binary_Generation_MachO.codeFileOffset ~hasData:true
-           in
-           let size = Bytes.length resolved.X86_64_Resolve.machineCode in
-           let labels = X86_64_Resolve.dataLabelOffsets ~os offset size pool in
-           X86_64_Resolve.patchDataLabels resolved labels offset)
+        X86_64_Resolve.patchDataLabels ~os resolved pool
         |> Result.map_error (fun error -> "x86-64 data label error: " ^ error)
       in
       let* entry =
@@ -269,12 +259,6 @@ let generateBinary target verbosity (options : CompilerOptions.compilerOptions)
               entry resolved.X86_64_Resolve.machineCode pool
               LiteralPool.emptyFloatPool options.CompilerOptions.enableLeakCheck
         | Platform.Linux ->
-            let binary =
-              Binary_Generation_ELF_X86_64.createExecutableWithPools
-                resolved.X86_64_Resolve.machineCode pool
-                LiteralPool.emptyFloatPool
-                options.CompilerOptions.enableLeakCheck entry
-            in
             let (LIR.Program (functions, _, _)) = allocatedProgram in
             let labelPositions = resolved.X86_64_Resolve.labelPositions in
             let functionSymbols =
@@ -288,10 +272,18 @@ let generateBinary target verbosity (options : CompilerOptions.compilerOptions)
                      (fun (func : LIR.functionDef) -> func.LIR.name)
                      functions)
             in
-            Binary_Generation_ELF_X86_64.withFunctionSymbols binary
-              (Bytes.length resolved.X86_64_Resolve.machineCode)
-              (functionSymbols
-              @ helperSymbols instructions labelPositions functionSymbols)
+            let functionSymbols =
+              functionSymbols
+              @ helperSymbols instructions labelPositions functionSymbols
+            in
+            ELF.createExecutable ~functionSymbols
+              (ELF.X86_64
+                 {
+                   bytes = resolved.X86_64_Resolve.machineCode;
+                   entryOffset = entry;
+                 })
+              pool LiteralPool.emptyFloatPool
+              ~enableLeakCheck:options.CompilerOptions.enableLeakCheck
       in
       let duration = elapsed () -. start in
       record "x86-64 Emit" duration;

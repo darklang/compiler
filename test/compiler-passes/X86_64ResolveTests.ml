@@ -41,9 +41,11 @@ let testCallAndExecute () =
   | Error error -> Error ("Resolution failed: " ^ error)
   | Ok result -> (
       let binary =
-        Binary_Generation_ELF_X86_64.createExecutableWithPools
-          result.X86_64_Resolve.machineCode LiteralPool.emptyStringPool
-          LiteralPool.emptyFloatPool false 0
+        ELF.createExecutable
+          (ELF.X86_64
+             { bytes = result.X86_64_Resolve.machineCode; entryOffset = 0 })
+          LiteralPool.emptyStringPool LiteralPool.emptyFloatPool
+          ~enableLeakCheck:false
       in
       match X86_64BinaryTests.runElfBinary binary with
       | Error error -> Error error
@@ -76,12 +78,7 @@ let testCachedEncodingRelocations () =
         Result.bind (X86_64_Resolve.resolveAndEncodeWith encode instructions)
           (fun resolved ->
             let pool = X86_64_Resolve.collectStringPool instructions in
-            let labels =
-              X86_64_Resolve.dataLabelOffsets 120
-                (Bytes.length resolved.X86_64_Resolve.machineCode)
-                pool
-            in
-            X86_64_Resolve.patchDataLabels resolved labels 120)
+            X86_64_Resolve.patchDataLabels resolved pool)
       in
       match resolve encode first with
       | Error error -> Error error

@@ -82,8 +82,9 @@ unsigned Mach-O. Sign it on macOS with `codesign --sign - PROGRAM` before runnin
 
 ## ELF Format (Linux)
 
-Implemented for ARM64 in `src/backend/arm64/Backend_Arm64_Binary_Generation_ELF.ml`
-and for x86-64 in `src/backend/x64/Binary_Generation_ELF_X86_64.ml`.
+Both targets use `src/backend/binary/ELF.ml` for executable layout and
+serialization. Each backend supplies encoded instructions and function symbol
+offsets. The x86-64 backend also supplies the resolved `_start` offset.
 
 ### File Structure
 
@@ -155,10 +156,8 @@ Code generation handles these differences at the MIR/CodeGen level.
 | File | Purpose |
 |------|---------|
 | `src/backend/arm64/Binary_Generation_MachO.ml` | ARM64 and x86-64 Mach-O generation |
-| `src/backend/arm64/Backend_Arm64_Binary_Generation_ELF.ml` | ARM64 ELF generation |
-| `src/backend/x64/Binary_Generation_ELF_X86_64.ml` | x86-64 ELF generation |
 | `src/backend/binary/Binary.ml` | Common types for binary structures |
-| `src/backend/binary/ELF.ml` | ELF-specific type definitions |
+| `src/backend/binary/ELF.ml` | ARM64 and x86-64 ELF generation |
 
 ## How It Works
 
