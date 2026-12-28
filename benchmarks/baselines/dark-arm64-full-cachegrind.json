@@ -10,10 +10,10 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "4635e1340878d76e8625ddea643585651f10892e3c57fcb7c05ce159852ac545",
-  "generated_at": "2026-12-28T18:33:53+00:00",
+  "generated_at": "2026-12-28T20:47:25+00:00",
   "compiler": {
-    "commit": "aee25476b366c202ab9d73e157bc131f1df5ab96",
-    "subject": "Trim ARM64 list retain and release helpers"
+    "commit": "8d0daa6730236cd6b5767a7bb0042a31375d7049",
+    "subject": "Trim ARM64 dictionary retain and release helpers"
   },
   "benchmarks": [
     {
@@ -54,7 +54,7 @@
     },
     {
       "name": "huffman",
-      "instructions": 82387359
+      "instructions": 76512816
     },
     {
       "name": "leibniz",
@@ -66,7 +66,7 @@
     },
     {
       "name": "matmul",
-      "instructions": 28490144
+      "instructions": 27577397
     },
     {
       "name": "merkletrees",
@@ -74,7 +74,7 @@
     },
     {
       "name": "myers_diff",
-      "instructions": 2272618
+      "instructions": 2205239
     },
     {
       "name": "nbody",
@@ -86,7 +86,7 @@
     },
     {
       "name": "nsieve",
-      "instructions": 35018026
+      "instructions": 31713965
     },
     {
       "name": "pisum",
@@ -126,11 +126,11 @@
     },
     {
       "name": "tinytemplate",
-      "instructions": 38754055
+      "instructions": 38753984
     },
     {
       "name": "warden",
-      "instructions": 403595
+      "instructions": 371814
     }
   ]
 }
