@@ -168,15 +168,12 @@ Stdlib.UInt16.sum ([100u16]) = 100u16
 Stdlib.UInt16.sum ([1u16, 1u16, 2u16, 2u16]) = 6u16
 Stdlib.UInt16.sum ([10u16, 20u16, 30u16]) = 60u16
 
+// The largest square in UInt16 has its high bit set.
+Stdlib.UInt16.sqrt(65025u16) = 255.0
+
 // ===================================================================
 // NOTE: Candidate functions not covered in this module
 // ===================================================================
-
-// Stdlib.UInt16.sqrt - not implemented
-// Stdlib.UInt16.sqrt(4) = 2.0
-
-// Stdlib.UInt16.toFloat64 - not implemented
-// Stdlib.UInt16.toFloat64(2) = 2.0
 
 // Stdlib.UInt16.parse - needs Result type (blocked by type checker bug)
 // Stdlib.UInt16.parse("1") = Ok(1)

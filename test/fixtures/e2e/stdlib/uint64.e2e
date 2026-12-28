@@ -162,15 +162,12 @@ Stdlib.UInt64.sum ([100u64]) = 100u64
 Stdlib.UInt64.sum ([1u64, 1u64, 2u64, 2u64]) = 6u64
 Stdlib.UInt64.sum ([10u64, 20u64, 30u64]) = 60u64
 
+// The operand exceeds Int64 and its square root exceeds Int32.
+Stdlib.UInt64.sqrt(16000000000000000000u64) = 4000000000.0
+
 // ===================================================================
 // NOTE: Candidate functions not covered in this module
 // ===================================================================
-
-// Stdlib.UInt64.sqrt - not implemented
-// Stdlib.UInt64.sqrt(4) = 2.0
-
-// Stdlib.UInt64.toFloat64 - not implemented
-// Stdlib.UInt64.toFloat64(2) = 2.0
 
 // Stdlib.UInt64.parse - needs Result type (blocked by type checker bug)
 // Stdlib.UInt64.parse("1") = Ok(1)

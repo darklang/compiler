@@ -146,15 +146,13 @@ Stdlib.Int8.sum ([100s8]) = 100s8
 Stdlib.Int8.sum ([1s8, -1s8, 2s8, -2s8]) = 0s8
 Stdlib.Int8.sum ([10s8, 20s8, 30s8]) = 60s8
 
+// The largest square in Int8 and a negative input exercise both signs.
+Stdlib.Int8.sqrt(121s8) = 11.0
+Stdlib.Int8.toFloat64(-127s8) = -127.0
+
 // ===================================================================
 // NOTE: Candidate functions not covered in this module
 // ===================================================================
-
-// Stdlib.Int8.sqrt - not implemented
-// Stdlib.Int8.sqrt(4) = 2.0
-
-// Stdlib.Int8.toFloat64 - not implemented
-// Stdlib.Int8.toFloat64(2) = 2.0
 
 // Stdlib.Int8.parse - needs Result type (blocked by type checker bug)
 // Stdlib.Int8.parse("1") = Ok(1)

@@ -168,17 +168,12 @@ Stdlib.Int64.sum ([100s64]) = 100s64
 Stdlib.Int64.sum ([1s64, -1s64, 2s64, -2s64]) = 0s64
 Stdlib.Int64.sum ([10s64, 20s64, 30s64]) = 60s64
 
+// The root of 2^62 exceeds the signed 32-bit range.
+Stdlib.Int64.sqrt(4611686018427387904s64) = 2147483648.0
+
 // ===================================================================
 // NOTE: Candidate functions not covered in this module
 // ===================================================================
-
-// Stdlib.Int64.sqrt - not implemented
-// Stdlib.Int64.sqrt(4) = 2.0
-// Stdlib.Int64.sqrt(100) = 10.0
-
-// Stdlib.Int64.toFloat64 - implemented and covered in float.e2e
-// Stdlib.Int64.toFloat64(2) = 2.0
-// Stdlib.Int64.toFloat64(-5) = -5.0
 
 // Stdlib.Int64.parse - needs Result type (blocked by type checker bug)
 // Stdlib.Int64.parse("1") = Ok(1)

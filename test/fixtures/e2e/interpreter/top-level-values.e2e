@@ -3,6 +3,8 @@
 val parityAnswer = 41s64
 val parityWords = ["compiler", "interpreter"]
 val parityWordCount = Stdlib.List.length(parityWords)
+// The s suffix selects Int64, even for a value one above the Int16 limit.
+val signedBoundary = 32768s
 val initializedOnce = Stdlib.Int64.random((-9223372036854775808s64), 9223372036854775807s64)
 val parityOffset = 40s64
 val scopedRandom = Stdlib.Int64.random((-9223372036854775808s64), 9223372036854775807s64)
@@ -12,6 +14,7 @@ let observesOneScopedValue (ignored: Unit): Bool = scopedRandom == scopedRandom
 
 parityAnswer + 1s64 = 42s64
 parityWordCount = 2s64
+(match signedBoundary with | 32768s -> signedBoundary | _ -> 0s64) = 32768s64
 initializedOnce == initializedOnce = true
 addParityOffset(2s64) = 42s64
 parityIdentity<Int64>(parityAnswer) = 41s64
