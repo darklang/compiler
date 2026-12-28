@@ -434,6 +434,8 @@ and instr (value : LIR.instr) =
       union "Instr" "Int64ToFloat" [ fReg field0; reg field1 ]
   | LIR.FloatToInt64 (field0, field1) ->
       union "Instr" "FloatToInt64" [ reg field0; fReg field1 ]
+  | LIR.X64FloatHeapLoad (dest, addr, offset) ->
+      union "Instr" "X64FloatHeapLoad" [ fReg dest; reg addr; int32 offset ]
   | LIR.GpToFp (field0, field1) ->
       union "Instr" "GpToFp" [ fReg field0; reg field1 ]
   | LIR.FpToGp (field0, field1) ->

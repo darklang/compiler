@@ -495,6 +495,11 @@ let applyFloatAllocationToInstrs allocation instr =
         destination allocation allocation.spillScratchLeft dest
       in
       finish [ LIR.Int64ToFloat (allocatedDest, src) ]
+  | LIR.X64FloatHeapLoad (dest, addr, offset) ->
+      let allocatedDest, finish =
+        destination allocation allocation.spillScratchLeft dest
+      in
+      finish [ LIR.X64FloatHeapLoad (allocatedDest, addr, offset) ]
   | LIR.GpToFp (dest, src) ->
       let allocatedDest, finish =
         destination allocation allocation.spillScratchLeft dest

@@ -187,6 +187,15 @@ let emitHeapLoad (_ctx : funcCtx) dest addr offset =
         (fun addrReg -> [ X.MOV_load (destReg, addrReg, Int32.of_int offset) ])
         (resolveReg addr))
 
+let emitFloatHeapLoad dest addr offset =
+  match dest with
+  | LIR.FPhysical destPhys ->
+      Result.map
+        (fun addrReg ->
+          [ X.MOVSD_load (lirFRegToX86 destPhys, addrReg, Int32.of_int offset) ])
+        (resolveReg addr)
+  | _ -> Error "Float heap load with virtual FP register"
+
 (* --- Floating-point operations --- *)
 let emitMappedAlloc os ctx dest numBytes =
   Result.bind (resolveReg dest) (fun destReg ->

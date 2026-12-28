@@ -10,10 +10,10 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "4635e1340878d76e8625ddea643585651f10892e3c57fcb7c05ce159852ac545",
-  "generated_at": "2026-12-28T22:07:21+00:00",
+  "generated_at": "2026-12-28T22:43:15+00:00",
   "compiler": {
-    "commit": "b9d608588f87d7be7f2b275a744047e75e0b9924",
-    "subject": "Use x64 hardware remainder for fixed-width integers"
+    "commit": "73c98527bffb57d2d17a56828d1ba5a7bb0bf98c",
+    "subject": "Load typed x64 Float heap fields directly into XMM registers"
   },
   "benchmarks": [
     {
@@ -26,7 +26,7 @@
     },
     {
       "name": "collatz",
-      "instructions": 134972614
+      "instructions": 99027874
     },
     {
       "name": "edigits",
@@ -42,11 +42,11 @@
     },
     {
       "name": "fasta",
-      "instructions": 6493098
+      "instructions": 6442436
     },
     {
       "name": "fft",
-      "instructions": 2480286
+      "instructions": 2364862
     },
     {
       "name": "fib",
@@ -78,7 +78,7 @@
     },
     {
       "name": "nbody",
-      "instructions": 11473558
+      "instructions": 11123420
     },
     {
       "name": "nqueen",
@@ -102,7 +102,7 @@
     },
     {
       "name": "raytracer",
-      "instructions": 43233023
+      "instructions": 41095029
     },
     {
       "name": "regex_lite",

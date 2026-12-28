@@ -187,6 +187,7 @@ let lirInstructionCaseNames =
     "StringAppendOwned";
     "PopCount64";
     "X64Rem";
+    "X64FloatHeapLoad";
   |]
 
 let readLirInstructionTag = function
@@ -282,6 +283,7 @@ let readLirInstructionTag = function
   | LIR.StringAppendOwned _ -> 104
   | LIR.PopCount64 _ -> 105
   | LIR.X64Rem _ -> 106
+  | LIR.X64FloatHeapLoad _ -> 107
   | LIR.MappedFree _ -> 88
   | LIR.RawGet _ -> 89
   | LIR.RawGetByte _ -> 90
