@@ -204,28 +204,12 @@ let rec rcReleasePlanFingerprintHash releasePlan =
   in
   rcReleasePlanFingerprintHashFromChildren releasePlan children
 
-(*
-   Deterministic allocation-light identity for a release plan. Codegen asks
-   for the same plan's fingerprint at every decrement, and plans are shared
-   per type, so each is hashed once. The table compares with [compare],
-   which stops at shared values.
-*)
-let fingerprints : (rcReleasePlan, string) Hashtbl.t = Hashtbl.create 256
-
 let rcReleasePlanFingerprint releasePlan =
-  match Hashtbl.find_opt fingerprints releasePlan with
-  | Some fingerprint -> fingerprint
-  | None ->
-      let fingerprint =
-        rcReleasePlanFingerprintString
-          (rcReleasePlanFingerprintHash releasePlan)
-      in
-      Hashtbl.replace fingerprints releasePlan fingerprint;
-      fingerprint
+  rcReleasePlanFingerprintString (rcReleasePlanFingerprintHash releasePlan)
 
 (*
    True once a release plan contains more than the requested number of nodes.
-   Traversal stops at the limit so callers can cheaply choose a compact memo
+   Traversal stops at the limit so callers can cheaply choose a compact helper
    key without fully walking an already-large plan.
 *)
 let rcReleasePlanExceedsNodeCount nodeLimit releasePlan =
@@ -268,7 +252,7 @@ let rcReleasePlanCompactKeyNodeThreshold = 24
    Compact key only for plans large enough that structural map comparisons are
    measurably more expensive than hashing their canonical source type.
 *)
-let rcReleasePlanCacheKey sourceType releasePlan =
+let rcReleasePlanTypeKey sourceType releasePlan =
   if
     rcReleasePlanExceedsNodeCount rcReleasePlanCompactKeyNodeThreshold
       releasePlan

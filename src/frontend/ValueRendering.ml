@@ -9,11 +9,10 @@ module M = StringOrder.Map
 module C = CheckedAST
 module N = AST.NonEmptyList
 
-(* Declaration metadata stays lazy at primitive rendering boundaries. *)
 type renderEnv = {
-  records : Types.recordTypeInfo M.t Lazy.t;
-  sums : Types.sumTypeInfo M.t Lazy.t;
-  sharedShapes : StringOrder.Set.t Lazy.t;
+  records : Types.recordTypeInfo M.t;
+  sums : Types.sumTypeInfo M.t;
+  sharedShapes : StringOrder.Set.t;
 }
 
 type renderState = { functions : C.functionDef M.t; symbols : C.symbols }
@@ -64,7 +63,8 @@ let rec evalTypeArgText typ =
   | TVar _ | TInferenceVar _ -> "_"
   | TInt -> "BigInt"
   | TBlob -> "Bytes"
-  | TTuple elems -> "(" ^ String.concat " * " (List.map evalTypeArgText elems) ^ ")"
+  | TTuple elems ->
+      "(" ^ String.concat " * " (List.map evalTypeArgText elems) ^ ")"
   | TList elem -> "List<" ^ evalTypeArgText elem ^ ">"
   | TStream elem -> "Stream<" ^ evalTypeArgText elem ^ ">"
   | TDict (key, value) ->
@@ -75,8 +75,9 @@ let rec evalTypeArgText typ =
       in
       let result = grouped (evalTypeArgText result) in
       (match params with
-      | [ only ] -> grouped (evalTypeArgText only)
-      | params -> "(" ^ String.concat ", " (List.map evalTypeArgText params) ^ ")")
+        | [ only ] -> grouped (evalTypeArgText only)
+        | params ->
+            "(" ^ String.concat ", " (List.map evalTypeArgText params) ^ ")")
       ^ " -> " ^ result
   | TRecord (name, []) | TSum (name, []) -> name
   | TRecord (name, args) | TSum (name, args) ->
@@ -111,11 +112,11 @@ let evalTypeArgs typeParams typeArgs fieldTypes =
 let displayTypeText typ =
   let text = CheckingDiagnostics.typeToString typ in
   match typ with
-    | TRecord (name, _) | TSum (name, _) -> (
-        match name with
-        | "Darklang.Stdlib.Option.Option" | "Darklang.Stdlib.Result.Result" -> ""
-        | _ -> evalTypeName name)
-    | _ -> text
+  | TRecord (name, _) | TSum (name, _) -> (
+      match name with
+      | "Darklang.Stdlib.Option.Option" | "Darklang.Stdlib.Result.Result" -> ""
+      | _ -> evalTypeName name)
+  | _ -> text
 
 (* The interpreter's package types are content-addressed: declarations with
    the same type parameters and shape are one type under several names, and
@@ -215,9 +216,7 @@ let sharedShapeNames records sums =
    case alone. *)
 let caseTypeText env typ =
   match typ with
-  | TSum (name, _) when StringOrder.Set.mem name (Lazy.force env.sharedShapes)
-    ->
-      ""
+  | TSum (name, _) when StringOrder.Set.mem name env.sharedShapes -> ""
   | _ -> displayTypeText typ
 
 let casePrefix typeText = if typeText = "" then "" else typeText ^ "."
@@ -331,7 +330,7 @@ let makeCase pattern body =
 let rec canonicalRenderType env typ =
   let canonical = canonicalRenderType env in
   match typ with
-  | TRecord (name, args) when M.mem name (Lazy.force env.sums) ->
+  | TRecord (name, args) when M.mem name env.sums ->
       TSum (name, List.map canonical args)
   | TRecord (name, args) -> TRecord (name, List.map canonical args)
   | TSum (name, args) -> TSum (name, List.map canonical args)
@@ -566,25 +565,34 @@ and renderBody env typ value state =
   | TBool ->
       (call state.symbols "Darklang.Stdlib.Bool.toString" [ value ], state)
   | TInt8 -> (suffixed state "Darklang.Stdlib.Int8.toString" "s8" value, state)
-  | TInt16 -> (suffixed state "Darklang.Stdlib.Int16.toString" "s16" value, state)
-  | TInt32 -> (suffixed state "Darklang.Stdlib.Int32.toString" "s32" value, state)
+  | TInt16 ->
+      (suffixed state "Darklang.Stdlib.Int16.toString" "s16" value, state)
+  | TInt32 ->
+      (suffixed state "Darklang.Stdlib.Int32.toString" "s32" value, state)
   | TInt64 ->
       (call state.symbols "Darklang.Stdlib.Int64.toString" [ value ], state)
   | TInt -> (suffixed state "Darklang.Stdlib.BigInt.toString" "z" value, state)
   | TUInt8 -> (suffixed state "Darklang.Stdlib.UInt8.toString" "u8" value, state)
-  | TUInt16 -> (suffixed state "Darklang.Stdlib.UInt16.toString" "u16" value, state)
-  | TUInt32 -> (suffixed state "Darklang.Stdlib.UInt32.toString" "u32" value, state)
-  | TUInt64 -> (suffixed state "Darklang.Stdlib.UInt64.toString" "u64" value, state)
+  | TUInt16 ->
+      (suffixed state "Darklang.Stdlib.UInt16.toString" "u16" value, state)
+  | TUInt32 ->
+      (suffixed state "Darklang.Stdlib.UInt32.toString" "u32" value, state)
+  | TUInt64 ->
+      (suffixed state "Darklang.Stdlib.UInt64.toString" "u64" value, state)
   (* Fixed-block 128-bit values cross the textual boundary through their
     limb-based decimal formatters. *)
-  | TInt128 -> (suffixed state "Darklang.Stdlib.Int128.toString" "s128" value, state)
-  | TUInt128 -> (suffixed state "Darklang.Stdlib.UInt128.toString" "u128" value, state)
+  | TInt128 ->
+      (suffixed state "Darklang.Stdlib.Int128.toString" "s128" value, state)
+  | TUInt128 ->
+      (suffixed state "Darklang.Stdlib.UInt128.toString" "u128" value, state)
   | TFloat64 ->
       (call state.symbols "Darklang.Stdlib.Float64.toString" [ value ], state)
   | TString -> (escapedString state.symbols "\"" value, state)
   | TChar -> (escapedString state.symbols "'" value, state)
   | TDateTime ->
-      let text = call state.symbols "Darklang.Stdlib.DateTime.toString" [ value ] in
+      let text =
+        call state.symbols "Darklang.Stdlib.DateTime.toString" [ value ]
+      in
       ( concat state.symbols
           [ C.StringLiteral "<DateTime: "; text; C.StringLiteral ">" ],
         state )
@@ -622,8 +630,7 @@ and renderBody env typ value state =
                      ]);
               ] ),
         next )
-  | TStream _ ->
-      (C.StringLiteral "<stream: stub>", state)
+  | TStream _ -> (C.StringLiteral "<stream: stub>", state)
   (* An unconstrained Dict value can only be the polymorphic empty literal;
     no value renderer is needed because there are no entries to inspect. *)
   | TDict ((TVar _ | TInferenceVar _), (TVar _ | TInferenceVar _)) ->
@@ -644,8 +651,7 @@ and renderBody env typ value state =
               ( C.Local entriesId,
                 args
                   [
-                    makeCase (C.PList [])
-                      (C.StringLiteral "{}");
+                    makeCase (C.PList []) (C.StringLiteral "{}");
                     makeCase C.PWildcard
                       (concat next.symbols
                          [
@@ -656,7 +662,7 @@ and renderBody env typ value state =
                   ] ) ),
         next )
   | TRecord (typeName, typeArgs) -> (
-      match M.find_opt typeName (Lazy.force env.records) with
+      match M.find_opt typeName env.records with
       | None ->
           Crash.crash ("Missing record metadata for value renderer: " ^ typeName)
       | Some recordInfo ->
@@ -755,7 +761,7 @@ and renderBody env typ value state =
   | TSum ("Decimal", []) ->
       (call state.symbols "Darklang.Stdlib.Decimal.__display" [ value ], state)
   | TSum (typeName, typeArgs) -> (
-      match M.find_opt typeName (Lazy.force env.sums) with
+      match M.find_opt typeName env.sums with
       | None ->
           Crash.crash ("Missing sum metadata for value renderer: " ^ typeName)
       | Some sumInfo ->
@@ -778,7 +784,8 @@ and renderBody env typ value state =
                     let case =
                       makeCase
                         (constructorPattern typeName variant current.symbols [])
-                        (C.StringLiteral (casePrefix variant ^ variant.Types.name))
+                        (C.StringLiteral
+                           (casePrefix variant ^ variant.Types.name))
                     in
                     buildCases rest current (case :: acc)
                 | fieldTypes ->
@@ -995,7 +1002,9 @@ and docBody env typ value state =
   | TTuple elems ->
       let parts, next =
         docList env
-          (List.mapi (fun index typ -> (typ, C.TupleAccess (value, index))) elems)
+          (List.mapi
+             (fun index typ -> (typ, C.TupleAccess (value, index)))
+             elems)
           state
       in
       (docBracketed next.symbols "(" ")" parts, next)
@@ -1039,7 +1048,7 @@ and docBody env typ value state =
                   ] ) ),
         next )
   | TRecord (typeName, typeArgs) -> (
-      match M.find_opt typeName (Lazy.force env.records) with
+      match M.find_opt typeName env.records with
       | None -> leaf ()
       | Some recordInfo ->
           let rec collect = function
@@ -1056,7 +1065,9 @@ and docBody env typ value state =
             if recordInfo.Types.typeParams <> [] then
               recordInfo.Types.typeParams
             else
-              List.concat_map (fun (_, typ) -> collect typ) recordInfo.Types.fields
+              List.concat_map
+                (fun (_, typ) -> collect typ)
+                recordInfo.Types.fields
               |> List.fold_left
                    (fun names name ->
                      if List.mem name names then names else names @ [ name ])
@@ -1071,7 +1082,8 @@ and docBody env typ value state =
                   C.internField typeName name index current.symbols
                 in
                 let doc, next =
-                  docCall env (applySubstitution subst typ)
+                  docCall env
+                    (applySubstitution subst typ)
                     (C.RecordAccess (value, fieldId))
                     { current with symbols }
                 in
@@ -1094,7 +1106,7 @@ and docBody env typ value state =
             next ))
   | TSum (("Uuid" | "Float32" | "Decimal"), []) -> leaf ()
   | TSum (typeName, typeArgs) -> (
-      match M.find_opt typeName (Lazy.force env.sums) with
+      match M.find_opt typeName env.sums with
       | None -> leaf ()
       | Some sumInfo ->
           let subst = typeSubstitution sumInfo.Types.typeParams typeArgs in
@@ -1141,7 +1153,8 @@ and docBody env typ value state =
                     let parts, next =
                       docList env
                         (List.map2
-                           (fun typ id -> (applySubstitution subst typ, C.Local id))
+                           (fun typ id ->
+                             (applySubstitution subst typ, C.Local id))
                            fieldTypes fieldIds)
                         current
                     in
@@ -1182,15 +1195,14 @@ let starts name prefix = Text.startsWith name prefix
 let renderEnv symbols recordMetadata sumMetadata =
   let sameTypes = (C.traitCatalog symbols).TraitCatalog.sameTypes in
   {
-    records = lazy recordMetadata;
-    sums = lazy sumMetadata;
+    records = recordMetadata;
+    sums = sumMetadata;
     sharedShapes =
-      lazy
-        (M.fold
-           (fun name canonical shared ->
-             StringOrder.Set.add name (StringOrder.Set.add canonical shared))
-           sameTypes
-           (sharedShapeNames recordMetadata sumMetadata));
+      M.fold
+        (fun name canonical shared ->
+          StringOrder.Set.add name (StringOrder.Set.add canonical shared))
+        sameTypes
+        (sharedShapeNames recordMetadata sumMetadata);
   }
 
 let includeRuntimeFunctions symbols =
@@ -1211,8 +1223,6 @@ let existingRenderers topLevels =
 let rewriteProgram recordMetadata sumMetadata programType program =
   let symbols, topLevels = C.viewProgram program in
   let symbols = includeRuntimeFunctions symbols in
-  (* Type checking already built and overlaid these immutable indexes. Keep
-    them lazy so primitive renderers do not inspect declaration metadata. *)
   let env = renderEnv symbols recordMetadata sumMetadata in
   let existing = existingRenderers topLevels in
   let renderName, state =
@@ -1335,8 +1345,7 @@ let rewriteProgram recordMetadata sumMetadata programType program =
 let inspection env valueType value state =
   match traitCall state "Darklang.Stdlib.Inspect.inspect" valueType value with
   | Some call -> (call, state)
-  | None ->
-      renderCall env valueType value state
+  | None -> renderCall env valueType value state
 
 (* `$"{value}"` shows a String as it is, a value whose type has a Display
    impl through that impl, and any other value as Stdlib.inspect does. *)

@@ -42,8 +42,8 @@ def build_base(revision, scratch):
     return tree / '_build/default/bin/dark.exe'
 
 
-def compile_cases(compiler, output, cache):
-    done = subprocess.run([compiler, '-q', CASES, '-o', output, '--cache-dir', cache], capture_output=True, text=True)
+def compile_cases(compiler, output):
+    done = subprocess.run([compiler, '-q', CASES, '-o', output], capture_output=True, text=True)
     if done.returncode:
         sys.exit(f'{compiler} could not compile {CASES.name} (status {done.returncode}):\n'
                  f'{done.stdout}{done.stderr}')
@@ -81,7 +81,7 @@ def main():
         counts = {}
         for label, compiler in (('base', base), ('now', args.compiler)):
             exe = Path(scratch) / f'{label}.exe'
-            compile_cases(compiler.resolve(), exe, Path(scratch) / f'{label}-cache')
+            compile_cases(compiler.resolve(), exe)
             counts[label] = per_call(exe, cases)
     if args.json:
         args.json.write_text(json.dumps(counts, indent=1) + '\n')

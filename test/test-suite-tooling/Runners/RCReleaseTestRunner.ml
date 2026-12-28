@@ -441,8 +441,8 @@ let buildProgram test =
   in
   let metadata : MemoryModel.rcMetadata =
     {
-      MemoryModel.releasePlanCacheKey =
-        ReleasePlanFingerprint.rcReleasePlanCacheKey typed.typ plan;
+      MemoryModel.releasePlanTypeKey =
+        ReleasePlanFingerprint.rcReleasePlanTypeKey typed.typ plan;
       releasePlan = Some plan;
       sourceType = Some typed.typ;
     }

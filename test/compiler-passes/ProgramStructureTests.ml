@@ -32,7 +32,7 @@ let compile stdlib mode sources =
       packageValues = C.emptyPackageValueCatalog;
       packageManager = None;
       passTimingRecorder = None;
-      session = None;
+      codegenProfile = None;
     }
 
 let execute (report : O.compileReport) binary =

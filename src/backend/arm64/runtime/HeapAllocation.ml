@@ -50,7 +50,7 @@ let generateRuntimeErrorHelper ?(first = []) target =
 (*
    These cold paths depend only on the target ABI. Building their immutable
    instruction lists once avoids reconstructing the same message and syscall
-   sequence for every executable in a compilation session.
+   sequence for every executable in a program.
 *)
 let macOSHeapOverflowTrapBody =
   generateHeapOverflowTrapBody (ARM64.targetConfigFor Platform.MacOSARM64)

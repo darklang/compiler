@@ -21,7 +21,7 @@ let launchSpec (test : e2eTest) stdout stderr : Yojson.Safe.t =
       ("exit", `Int test.expectedExitCode);
     ]
 
-let export target cache fixture output =
+let export target fixture output =
   let* tests = E2EFormat.parseE2ETestFile fixture in
   let* test, stdout, stderr =
     match tests with
@@ -40,9 +40,7 @@ let export target cache fixture output =
         Ok (test, stdout, stderr)
     | _ -> Error "Expected one runnable E2E case with exact stdout and stderr"
   in
-  let* stdlib =
-    StdlibCache.buildStdlib ~directory:(Some cache) ~testParts:true target
-  in
+  let* stdlib = StdlibCompilation.buildStdlib target in
   let* suite = E2ETestRunner.buildSuiteContexts stdlib [| test |] None in
   let key = E2ETestRunner.preambleContextKeyForTest test in
   let* stdlib, preamble =
@@ -66,16 +64,16 @@ let export target cache fixture output =
 let () =
   let result =
     match Sys.argv with
-    | [| _; name; cache; fixture; output |] -> (
+    | [| _; name; fixture; output |] -> (
         match
           List.find_opt
             (fun target -> Platform.targetName target = name)
             Platform.targets
         with
         | Some target when Platform.osFor target = Platform.MacOS ->
-            export target cache fixture output
+            export target fixture output
         | _ -> Error ("Expected a macOS export target, received " ^ name))
-    | _ -> Error "Usage: export_e2e TARGET CACHE_DIR FIXTURE OUTPUT"
+    | _ -> Error "Usage: export_e2e TARGET FIXTURE OUTPUT"
   in
   match result with
   | Ok () -> ()

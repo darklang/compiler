@@ -133,11 +133,13 @@ let printHelp () =
        parser/pretty corpus roundtrip";
       "  --all-test-timings  Print timing for every test in final timing \
        summary";
-      "  --no-e2e-cache     Compile E2E programs without session caches";
       "  --e2e-batch-size=N  Compile up to N compatible E2E checks together \
        (default/max 8192; 1 disables)";
       "  --target=TARGET     Validate host (default), linux-x86_64 or \
        linux-arm64";
+      "  --prepare-test-libraries=DIR   Build both host test libraries in DIR \
+       and exit";
+      "  --test-libraries=DIR           Require the prepared libraries from DIR";
       "  --shard=K/N         Run the K-th of N disjoint slices of the tests";
       "  --timings-json=PATH  Write machine-readable timing data to PATH";
       "  --results-json=PATH  Write individual E2E outcomes for ledger updates";
@@ -261,20 +263,6 @@ type codegenProfileSummary = {
   codegen_ms : float;
   attributed_function_ms : float;
   program_overhead_ms : float;
-  cache_hits : int;
-  cache_misses : int;
-  release_plan_summary_cache_hits : int;
-  release_plan_summary_cache_misses : int;
-  anf_dependency_cache_hits : int;
-  anf_dependency_cache_misses : int;
-  compiled_dependency_cache_hits : int;
-  compiled_dependency_cache_misses : int;
-  metadata_group_cache_hits : int;
-  metadata_group_cache_misses : int;
-  function_group_cache_hits : int;
-  function_group_cache_misses : int;
-  helper_cache_hits : int;
-  helper_cache_misses : int;
 }
 
 type codegenProfilePayload = {
@@ -485,34 +473,6 @@ let json_codegenProfileSummary (value : codegenProfileSummary) =
          Some ("codegen_ms", JFloat value.codegen_ms);
          Some ("attributed_function_ms", JFloat value.attributed_function_ms);
          Some ("program_overhead_ms", JFloat value.program_overhead_ms);
-         Some ("cache_hits", JInt value.cache_hits);
-         Some ("cache_misses", JInt value.cache_misses);
-         Some
-           ( "release_plan_summary_cache_hits",
-             JInt value.release_plan_summary_cache_hits );
-         Some
-           ( "release_plan_summary_cache_misses",
-             JInt value.release_plan_summary_cache_misses );
-         Some ("anf_dependency_cache_hits", JInt value.anf_dependency_cache_hits);
-         Some
-           ( "anf_dependency_cache_misses",
-             JInt value.anf_dependency_cache_misses );
-         Some
-           ( "compiled_dependency_cache_hits",
-             JInt value.compiled_dependency_cache_hits );
-         Some
-           ( "compiled_dependency_cache_misses",
-             JInt value.compiled_dependency_cache_misses );
-         Some ("metadata_group_cache_hits", JInt value.metadata_group_cache_hits);
-         Some
-           ( "metadata_group_cache_misses",
-             JInt value.metadata_group_cache_misses );
-         Some ("function_group_cache_hits", JInt value.function_group_cache_hits);
-         Some
-           ( "function_group_cache_misses",
-             JInt value.function_group_cache_misses );
-         Some ("helper_cache_hits", JInt value.helper_cache_hits);
-         Some ("helper_cache_misses", JInt value.helper_cache_misses);
        ])
 
 let json_codegenProfilePayload (value : codegenProfilePayload) =
@@ -742,10 +702,6 @@ let runTestsWithProgressReporter completedTestReporter args =
         {
           F.name = "Stdlib Optimization Tests";
           tests = StdlibOptimizationTests.tests stdlib;
-        };
-        {
-          F.name = "Compilation Session Tests";
-          tests = CompilationSessionTests.tests target stdlib;
         };
         {
           F.name = "JSON Planning Tests";
@@ -994,13 +950,7 @@ let runTestsWithProgressReporter completedTestReporter args =
       (fun path -> Out_channel.with_open_bin path (fun _ -> ()))
       trialReceiptsPath;
 
-    let codegenMetrics = ref []
-    and codegenLirOpMetrics = ref []
-    and cacheCounts = ref M.empty in
-    let count name = Option.value ~default:0 (M.find_opt name !cacheCounts) in
-    let addCount name n =
-      cacheCounts := M.add name (count name + n) !cacheCounts
-    in
+    let codegenMetrics = ref [] and codegenLirOpMetrics = ref [] in
     let stats =
       {
         logicalTests = 0;
@@ -1077,39 +1027,24 @@ let runTestsWithProgressReporter completedTestReporter args =
       run ();
       recordPhaseOverhead name (elapsed start) before (passTimingTotal ())
     in
-    (* shards share one prepared stdlib: the first prepares it while the
-       others wait, and each loads it without the build's garbage. *)
-    let stdlibCache =
-      Some
-        (Filename.concat RepositoryTestFiles.repoRoot "TestResults/stdlib-cache")
+    let directory = get (TestRunnerArgs.parsePath "--test-libraries" args) in
+    let decisions =
+      match directory with
+      | Some _ -> None
+      | None -> Some (get (StdlibCompilation.selection ()))
     in
-    let loadStdlib () =
-      match
-        StdlibCache.buildStdlib ~directory:stdlibCache ~testParts:true
-          ~recorder:recordPassTiming target
-      with
-      | Ok value -> value
-      | Error err -> Crash.crash ("Stdlib did not build with error: " ^ err)
+    let loadStdlib kind name =
+      let input = Option.map (fun dir -> Filename.concat dir name) directory in
+      get
+        (PreparedLibrary.compile ?decisions ~recorder:recordPassTiming kind
+           target input)
     in
     let before = passTimingTotal () and start = now () in
-    let stdlib = loadStdlib () in
+    let stdlib = loadStdlib PreparedLibrary.HostTests "host.bin" in
     Gc.compact ();
     let stdlibElapsed = elapsed start in
     recordPhaseOverhead "Stdlib Build Overhead" stdlibElapsed before
       (passTimingTotal ());
-    let importedStdlib =
-      lazy
-        (match
-           StdlibCache.buildStdlib ~directory:stdlibCache ~withTests:true
-             ~testParts:true ~recorder:recordPassTiming target
-         with
-        | Ok value -> value
-        | Error message ->
-            Crash.crash ("Imported test library did not build: " ^ message))
-      |> fun library ->
-      Gc.compact ();
-      library
-    in
     let allUnitTests = Array.append (buildUnitTests stdlib) [||] in
     let unitSuiteSupportsTarget name =
       let arm64 =
@@ -1154,436 +1089,385 @@ let runTestsWithProgressReporter completedTestReporter args =
         errors
     in
 
-    let cacheE2E = not (Array.mem "--no-e2e-cache" args) in
-    let runE2EFile library baseStdlib suiteName progressLabel testsArray =
+    let runE2EFile baseStdlib suiteName progressLabel testsArray =
       let numTests = Array.length testsArray in
       if numTests > 0 then begin
-        let session =
-          new CompilationSession.compilationSession
-            ~library
-            ~collectCodegenMetrics:(Option.is_some codegenProfileJsonPath)
-            ()
+        let codegenProfile =
+          Option.map (fun _ -> CodegenProfile.create ()) codegenProfileJsonPath
         in
-        let activeSession = if cacheE2E then Some session else None in
-        Fun.protect
-          ~finally:(fun () -> session#dispose)
-          (fun () ->
-            let before = passTimingTotal () and start = now () in
-            let contexts =
-              R.buildSuiteContexts baseStdlib testsArray (Some recordPassTiming)
-            in
-            recordPhaseOverhead
-              (suiteName ^ " Suite Context Overhead")
-              (elapsed start) before (passTimingTotal ());
-            let results = Array.make numTests None in
-            let progress = ProgressBar.create progressLabel numTests in
-            ProgressBar.update progress;
-            let unpack = function
-              | R.CompileFailed (code, error, compile) ->
-                  (code, "", error, compile, 0L)
-              | R.Ran (code, out, err, compile, runtime) ->
-                  (code, out, err, compile, runtime)
-            in
-            let fromResult = function
-              | Ok run -> run
-              | Error failure -> failure.R.run
-            in
-            let preambleFailure test message =
-              match test.E.compilerDisposition with
-              | CompilerAnnotations.Xfail _ ->
-                  R.evaluateExpectations test (R.CompileFailed (1, message, 0L))
-              | CompilerAnnotations.Run | CompilerAnnotations.ErrorMessage _
-              | CompilerAnnotations.Blocked _ | CompilerAnnotations.Excluded _
-              | CompilerAnnotations.Replace _ ->
-                  Error { R.run = R.CompileFailed (1, message, 0L); message }
-            in
-            let collectExitCodeDetails (test : E.e2eTest) run =
-              let code, _, _, _, _ = unpack run in
-              if code <> test.E.expectedExitCode then
-                [
-                  Printf.sprintf "Expected exit code: %d, Actual: %d"
-                    test.E.expectedExitCode code;
-                ]
-              else []
-            in
-            let printE2EFailure (test : E.e2eTest) (failure : R.e2eFailure) =
-              let _, stdout, stderr, compile, runtime = unpack failure.R.run in
-              let cleanName = replace test.E.name "Darklang.Stdlib." "" in
-              println
-                ("  "
-                ^ truncateName 60 57 cleanName
-                ^ "... " ^ C.red ^ "✗ FAIL" ^ C.reset ^ " " ^ C.gray
-                ^ "(compile: " ^ F.formatTime compile ^ ", run: "
-                ^ F.formatTime runtime ^ ")" ^ C.reset);
-              println ("    " ^ failure.R.message);
-              let details = collectExitCodeDetails test failure.R.run in
-              List.iter (fun detail -> println ("    " ^ detail)) details;
-              List.iter
-                (fun (channel, expected, actual) ->
-                  match expected with
-                  | Some text when Text.trim actual <> Text.trim text ->
-                      println
-                        ("    Expected " ^ channel ^ ": "
-                       ^ replace text "\n" "\\n");
-                      println
-                        ("    Actual " ^ channel ^ ": "
-                       ^ replace actual "\n" "\\n")
-                  | _ -> ())
-                [
-                  ("stdout", test.E.expectedStdout, stdout);
-                  ("stderr", test.E.expectedStderr, stderr);
-                ];
-              details
-            in
-            let preparedTests = Array.map R.tryPrepareBatchTest testsArray in
-            let rec collectBatch first next remaining acc =
-              if next >= numTests || remaining = 0 then List.rev acc
-              else
-                match preparedTests.(next) with
-                | Some prepared when R.canBatchTogether first prepared ->
-                    collectBatch first (next + 1) (remaining - 1)
-                      ((next, prepared) :: acc)
-                | _ -> List.rev acc
-            in
-            let rec build index acc =
-              if index >= numTests then List.rev acc
-              else
-                match preparedTests.(index) with
-                | None ->
-                    build (index + 1)
-                      (Single (index, testsArray.(index), None) :: acc)
-                | Some first when e2eBatchSize = 1 ->
+        let before = passTimingTotal () and start = now () in
+        let contexts =
+          R.buildSuiteContexts baseStdlib testsArray (Some recordPassTiming)
+        in
+        recordPhaseOverhead
+          (suiteName ^ " Suite Context Overhead")
+          (elapsed start) before (passTimingTotal ());
+        let results = Array.make numTests None in
+        let progress = ProgressBar.create progressLabel numTests in
+        ProgressBar.update progress;
+        let unpack = function
+          | R.CompileFailed (code, error, compile) ->
+              (code, "", error, compile, 0L)
+          | R.Ran (code, out, err, compile, runtime) ->
+              (code, out, err, compile, runtime)
+        in
+        let fromResult = function
+          | Ok run -> run
+          | Error failure -> failure.R.run
+        in
+        let preambleFailure test message =
+          match test.E.compilerDisposition with
+          | CompilerAnnotations.Xfail _ ->
+              R.evaluateExpectations test (R.CompileFailed (1, message, 0L))
+          | CompilerAnnotations.Run | CompilerAnnotations.ErrorMessage _
+          | CompilerAnnotations.Blocked _ | CompilerAnnotations.Excluded _
+          | CompilerAnnotations.Replace _ ->
+              Error { R.run = R.CompileFailed (1, message, 0L); message }
+        in
+        let collectExitCodeDetails (test : E.e2eTest) run =
+          let code, _, _, _, _ = unpack run in
+          if code <> test.E.expectedExitCode then
+            [
+              Printf.sprintf "Expected exit code: %d, Actual: %d"
+                test.E.expectedExitCode code;
+            ]
+          else []
+        in
+        let printE2EFailure (test : E.e2eTest) (failure : R.e2eFailure) =
+          let _, stdout, stderr, compile, runtime = unpack failure.R.run in
+          let cleanName = replace test.E.name "Darklang.Stdlib." "" in
+          println
+            ("  "
+            ^ truncateName 60 57 cleanName
+            ^ "... " ^ C.red ^ "✗ FAIL" ^ C.reset ^ " " ^ C.gray ^ "(compile: "
+            ^ F.formatTime compile ^ ", run: " ^ F.formatTime runtime ^ ")"
+            ^ C.reset);
+          println ("    " ^ failure.R.message);
+          let details = collectExitCodeDetails test failure.R.run in
+          List.iter (fun detail -> println ("    " ^ detail)) details;
+          List.iter
+            (fun (channel, expected, actual) ->
+              match expected with
+              | Some text when Text.trim actual <> Text.trim text ->
+                  println
+                    ("    Expected " ^ channel ^ ": " ^ replace text "\n" "\\n");
+                  println
+                    ("    Actual " ^ channel ^ ": " ^ replace actual "\n" "\\n")
+              | _ -> ())
+            [
+              ("stdout", test.E.expectedStdout, stdout);
+              ("stderr", test.E.expectedStderr, stderr);
+            ];
+          details
+        in
+        let preparedTests = Array.map R.tryPrepareBatchTest testsArray in
+        let rec collectBatch first next remaining acc =
+          if next >= numTests || remaining = 0 then List.rev acc
+          else
+            match preparedTests.(next) with
+            | Some prepared when R.canBatchTogether first prepared ->
+                collectBatch first (next + 1) (remaining - 1)
+                  ((next, prepared) :: acc)
+            | _ -> List.rev acc
+        in
+        let rec build index acc =
+          if index >= numTests then List.rev acc
+          else
+            match preparedTests.(index) with
+            | None ->
+                build (index + 1)
+                  (Single (index, testsArray.(index), None) :: acc)
+            | Some first when e2eBatchSize = 1 ->
+                build (index + 1)
+                  (Single (index, first.R.test, Some first) :: acc)
+            | Some first -> (
+                let batch =
+                  collectBatch first (index + 1) (e2eBatchSize - 1)
+                    [ (index, first) ]
+                in
+                match batch with
+                | [ _ ] ->
                     build (index + 1)
                       (Single (index, first.R.test, Some first) :: acc)
-                | Some first -> (
-                    let batch =
-                      collectBatch first (index + 1) (e2eBatchSize - 1)
-                        [ (index, first) ]
-                    in
-                    match batch with
-                    | [ _ ] ->
-                        build (index + 1)
-                          (Single (index, first.R.test, Some first) :: acc)
-                    | _ -> build (index + List.length batch) (Batch batch :: acc)
-                    )
-            in
-            let executionUnits = build 0 [] in
-            stats.logicalTests <- stats.logicalTests + numTests;
-            stats.eligibleTests <-
-              stats.eligibleTests
-              + Array.fold_left
-                  (fun n x -> if Option.is_some x then n + 1 else n)
-                  0 preparedTests;
-            let recordPhysicalTiming run delta =
-              let _, _, _, compile, runtime = unpack run in
-              recordNonPassTiming "Compile Overhead" (Int64.sub compile delta);
-              recordNonPassTiming F.testRuntimeTimingName runtime
-            in
-            let recordLogicalResult index (test : E.e2eTest) result =
-              let run = fromResult result in
-              let exitCode, stdout, stderr, compile, runtime = unpack run in
-              results.(index) <- Some (test, result);
-              (if isImportedTest test then
-                 match result with
-                 | Ok _ -> recordUpstream test "pass" ""
-                 | Error failure -> recordUpstream test "fail" failure.R.message);
-              let outcome =
-                ( RepositoryTestFiles.relativePath test.E.sourceFile,
-                  test.E.name,
-                  let status, message =
-                    match result with
-                    | Ok _ -> ("pass", "")
-                    | Error failure -> ("fail", failure.R.message)
-                  in
-                  [
-                    ("status", JString status);
-                    ("message", JString message);
-                    ("source_line", JInt test.E.sourceLine);
-                    ( "expected_failure_class",
-                      match test.E.compilerDisposition with
-                      | CompilerAnnotations.Xfail { classification; _ } ->
-                          JString
-                            (match classification with
-                            | CompilerAnnotations.AotRejection ->
-                                "aot-rejection"
-                            | CompilerAnnotations.MissingSupport ->
-                                "missing-support"
-                            | CompilerAnnotations.UpstreamBug -> "upstream-bug")
-                      | CompilerAnnotations.Run
-                      | CompilerAnnotations.ErrorMessage _
-                      | CompilerAnnotations.Blocked _
-                      | CompilerAnnotations.Excluded _
-                      | CompilerAnnotations.Replace _ ->
-                          JString "none" );
-                    ( "phase",
-                      JString
-                        (match run with
-                        | R.CompileFailed _ -> "compile"
-                        | R.Ran _ -> "runtime") );
-                    ("exit_code", JInt exitCode);
-                    ("stdout", JString stdout);
-                    ("stderr", JString stderr);
-                  ] )
+                | _ -> build (index + List.length batch) (Batch batch :: acc))
+        in
+        let executionUnits = build 0 [] in
+        stats.logicalTests <- stats.logicalTests + numTests;
+        stats.eligibleTests <-
+          stats.eligibleTests
+          + Array.fold_left
+              (fun n x -> if Option.is_some x then n + 1 else n)
+              0 preparedTests;
+        let recordPhysicalTiming run delta =
+          let _, _, _, compile, runtime = unpack run in
+          recordNonPassTiming "Compile Overhead" (Int64.sub compile delta);
+          recordNonPassTiming F.testRuntimeTimingName runtime
+        in
+        let recordLogicalResult index (test : E.e2eTest) result =
+          let run = fromResult result in
+          let exitCode, stdout, stderr, compile, runtime = unpack run in
+          results.(index) <- Some (test, result);
+          (if isImportedTest test then
+             match result with
+             | Ok _ -> recordUpstream test "pass" ""
+             | Error failure -> recordUpstream test "fail" failure.R.message);
+          let outcome =
+            ( RepositoryTestFiles.relativePath test.E.sourceFile,
+              test.E.name,
+              let status, message =
+                match result with
+                | Ok _ -> ("pass", "")
+                | Error failure -> ("fail", failure.R.message)
               in
-              if Option.is_some resultsJsonPath then
-                Queue.add outcome e2eOutcomes;
-              Option.iter
-                (fun path ->
-                  let file, name, outcome = outcome in
-                  let channel =
-                    open_out_gen
-                      [ Open_wronly; Open_append; Open_binary ]
-                      0o600 path
-                  in
-                  Fun.protect
-                    ~finally:(fun () -> close_out channel)
-                    (fun () ->
-                      output_string channel
-                        (serializeJson false 0
-                           (JObject
-                              ([
-                                 ("source_file", JString file);
-                                 ("name", JString name);
-                               ]
-                              @ outcome))
-                        ^ "\n")))
-                trialReceiptsPath;
-              recordTiming
-                {
-                  F.name = suiteName ^ ": " ^ test.E.name;
-                  totalTime = Int64.add compile runtime;
-                  compileTime = Some compile;
-                  runtimeTime = Some runtime;
-                };
-              ProgressBar.increment progress (Result.is_ok result);
-              match result with
-              | Error failure when verbose ->
-                  ProgressBar.finish progress;
-                  ignore (printE2EFailure test failure);
-                  ProgressBar.update progress
-              | _ -> ()
-            in
-            let tryPreambleContext (test : E.e2eTest) =
-              match contexts with
-              | Error err -> Error ("Preamble build failed: " ^ err)
-              | Ok current -> (
-                  match
-                    R.PreambleContextMap.find_opt
-                      (R.preambleContextKeyForTest test)
-                      current.R.preambleContexts
-                  with
-                  | Some context -> Ok context
-                  | None ->
-                      Error
-                        ("Missing built preamble context for "
-                       ^ test.E.sourceFile))
-            in
-            List.iter
-              (function
-                | Single (index, test, prepared) ->
-                    if trialUpstream then
-                      println
-                        ("[trial] "
-                        ^ RepositoryTestFiles.relativePath test.E.sourceFile
-                        ^ ":"
-                        ^ string_of_int test.E.sourceLine
-                        ^ " " ^ test.E.name);
-                    let result, delta =
-                      match tryPreambleContext test with
-                      | Error message -> (preambleFailure test message, 0L)
-                      | Ok (stdlib, ctx) ->
-                          stats.executions <- stats.executions + 1;
-                          let before = passTimingTotal () in
-                          let result =
-                            match prepared with
-                            | None ->
-                                R.runE2ETestWithPreambleContext stdlib ctx
-                                  activeSession test (Some recordPassTiming)
-                            | Some prepared ->
-                                R.runPreparedE2ETestWithPreambleContext stdlib
-                                  ctx activeSession prepared
-                                  (Some recordPassTiming)
-                          in
-                          (result, Int64.sub (passTimingTotal ()) before)
-                    in
-                    recordPhysicalTiming (fromResult result) delta;
-                    recordLogicalResult index test result
-                | Batch indexedBatch -> (
-                    match indexedBatch with
-                    | [] -> Crash.crash "Missing first prepared batch test"
-                    | (_, first) :: _ -> (
-                        let firstTest = first.R.test in
-                        let batchCount = List.length indexedBatch in
-                        match tryPreambleContext firstTest with
-                        | Error message ->
-                            let result = preambleFailure firstTest message in
-                            recordPhysicalTiming (fromResult result) 0L;
-                            List.iter
-                              (fun (index, prepared) ->
-                                recordLogicalResult index prepared.R.test result)
-                              indexedBatch
-                        | Ok (stdlib, ctx) ->
-                            (* A batch that fails to compile or run is split in
+              [
+                ("status", JString status);
+                ("message", JString message);
+                ("source_line", JInt test.E.sourceLine);
+                ( "expected_failure_class",
+                  match test.E.compilerDisposition with
+                  | CompilerAnnotations.Xfail { classification; _ } ->
+                      JString
+                        (match classification with
+                        | CompilerAnnotations.AotRejection -> "aot-rejection"
+                        | CompilerAnnotations.MissingSupport ->
+                            "missing-support"
+                        | CompilerAnnotations.UpstreamBug -> "upstream-bug")
+                  | CompilerAnnotations.Run | CompilerAnnotations.ErrorMessage _
+                  | CompilerAnnotations.Blocked _
+                  | CompilerAnnotations.Excluded _
+                  | CompilerAnnotations.Replace _ ->
+                      JString "none" );
+                ( "phase",
+                  JString
+                    (match run with
+                    | R.CompileFailed _ -> "compile"
+                    | R.Ran _ -> "runtime") );
+                ("exit_code", JInt exitCode);
+                ("stdout", JString stdout);
+                ("stderr", JString stderr);
+              ] )
+          in
+          if Option.is_some resultsJsonPath then Queue.add outcome e2eOutcomes;
+          Option.iter
+            (fun path ->
+              let file, name, outcome = outcome in
+              let channel =
+                open_out_gen
+                  [ Open_wronly; Open_append; Open_binary ]
+                  0o600 path
+              in
+              Fun.protect
+                ~finally:(fun () -> close_out channel)
+                (fun () ->
+                  output_string channel
+                    (serializeJson false 0
+                       (JObject
+                          ([
+                             ("source_file", JString file);
+                             ("name", JString name);
+                           ]
+                          @ outcome))
+                    ^ "\n")))
+            trialReceiptsPath;
+          recordTiming
+            {
+              F.name = suiteName ^ ": " ^ test.E.name;
+              totalTime = Int64.add compile runtime;
+              compileTime = Some compile;
+              runtimeTime = Some runtime;
+            };
+          ProgressBar.increment progress (Result.is_ok result);
+          match result with
+          | Error failure when verbose ->
+              ProgressBar.finish progress;
+              ignore (printE2EFailure test failure);
+              ProgressBar.update progress
+          | _ -> ()
+        in
+        let tryPreambleContext (test : E.e2eTest) =
+          match contexts with
+          | Error err -> Error ("Preamble build failed: " ^ err)
+          | Ok current -> (
+              match
+                R.PreambleContextMap.find_opt
+                  (R.preambleContextKeyForTest test)
+                  current.R.preambleContexts
+              with
+              | Some context -> Ok context
+              | None ->
+                  Error
+                    ("Missing built preamble context for " ^ test.E.sourceFile))
+        in
+        List.iter
+          (function
+            | Single (index, test, prepared) ->
+                if trialUpstream then
+                  println
+                    ("[trial] "
+                    ^ RepositoryTestFiles.relativePath test.E.sourceFile
+                    ^ ":"
+                    ^ string_of_int test.E.sourceLine
+                    ^ " " ^ test.E.name);
+                let result, delta =
+                  match tryPreambleContext test with
+                  | Error message -> (preambleFailure test message, 0L)
+                  | Ok (stdlib, ctx) ->
+                      stats.executions <- stats.executions + 1;
+                      let before = passTimingTotal () in
+                      let result =
+                        match prepared with
+                        | None ->
+                            R.runE2ETestWithPreambleContext stdlib ctx
+                              codegenProfile test (Some recordPassTiming)
+                        | Some prepared ->
+                            R.runPreparedE2ETestWithPreambleContext stdlib ctx
+                              codegenProfile prepared (Some recordPassTiming)
+                      in
+                      (result, Int64.sub (passTimingTotal ()) before)
+                in
+                recordPhysicalTiming (fromResult result) delta;
+                recordLogicalResult index test result
+            | Batch indexedBatch -> (
+                match indexedBatch with
+                | [] -> Crash.crash "Missing first prepared batch test"
+                | (_, first) :: _ -> (
+                    let firstTest = first.R.test in
+                    let batchCount = List.length indexedBatch in
+                    match tryPreambleContext firstTest with
+                    | Error message ->
+                        let result = preambleFailure firstTest message in
+                        recordPhysicalTiming (fromResult result) 0L;
+                        List.iter
+                          (fun (index, prepared) ->
+                            recordLogicalResult index prepared.R.test result)
+                          indexedBatch
+                    | Ok (stdlib, ctx) ->
+                        (* A batch that fails to compile or run is split in
                                halves until the failing tests stand alone, so
                                one failing test doesn't fail its neighbours. *)
-                            let rec runUnit = function
-                              | [] -> ()
-                              | [ (index, prepared) ] ->
-                                  stats.executions <- stats.executions + 1;
-                                  let before = passTimingTotal () in
-                                  let result =
-                                    R.runPreparedE2ETestWithPreambleContext
-                                      stdlib ctx activeSession prepared
-                                      (Some recordPassTiming)
-                                  in
-                                  recordPhysicalTiming (fromResult result)
-                                    (Int64.sub (passTimingTotal ()) before);
-                                  recordLogicalResult index prepared.R.test
-                                    result
-                              | indexedBatch -> (
-                                  let batchCount = List.length indexedBatch in
-                                  stats.executions <- stats.executions + 1;
-                                  stats.batchExecutions <-
-                                    stats.batchExecutions + 1;
-                                  stats.largestBatch <-
-                                    max stats.largestBatch batchCount;
-                                  if verbose then (
-                                    ProgressBar.finish progress;
-                                    println
-                                      (Printf.sprintf "  batch %d: %s:%s"
-                                         batchCount firstTest.E.sourceFile
-                                         firstTest.E.name);
-                                    ProgressBar.update progress);
-                                  let start = now ()
-                                  and before = passTimingTotal () in
-                                  let execution =
-                                    R.runE2ETestBatchWithPreambleContext stdlib
-                                      ctx activeSession
-                                      (List.map snd indexedBatch)
-                                      (Some recordPassTiming)
-                                  in
-                                  let after = passTimingTotal ()
-                                  and duration = elapsed start in
-                                  if verbose then (
-                                    ProgressBar.finish progress;
-                                    println
-                                      ("  batch completed in "
-                                     ^ F.formatTime duration);
-                                    ProgressBar.update progress);
-                                  recordPhysicalTiming execution.R.aggregateRun
-                                    (Int64.sub after before);
-                                  match execution.R.aggregateRun with
-                                  | R.Ran (0, _, _, _, _) ->
-                                      List.iter2
-                                        (fun (index, _) (test, result) ->
-                                          recordLogicalResult index test result)
-                                        indexedBatch execution.R.results
-                                  | R.Ran _ | R.CompileFailed _ ->
-                                      let half = batchCount / 2 in
-                                      runUnit
-                                        (List.filteri
-                                           (fun i _ -> i < half)
-                                           indexedBatch);
-                                      runUnit
-                                        (List.filteri
-                                           (fun i _ -> i >= half)
-                                           indexedBatch))
-                            in
-                            stats.batchedTests <-
-                              stats.batchedTests + batchCount;
-                            runUnit indexedBatch)))
-              executionUnits;
-            ProgressBar.finish progress;
-            let upstreamFailed = ref 0 in
-            let passed, failed, failures =
-              Array.fold_left
-                (fun (passed, failed, failures) -> function
-                  | None -> (passed, failed, failures)
-                  | Some (_, Ok _) -> (passed + 1, failed, failures)
-                  | Some (test, Error _) when isImportedTest test ->
-                      upstreamFailed := !upstreamFailed + 1;
-                      (passed, failed, failures)
-                  | Some (test, Error failure) ->
-                      let details =
-                        if verbose then
-                          collectExitCodeDetails test failure.R.run
-                        else printE2EFailure test failure
-                      in
-                      ( passed,
-                        failed + 1,
-                        {
-                          F.file = test.E.sourceFile;
-                          name = suiteName ^ ": " ^ test.E.name;
-                          message = failure.R.message;
-                          details;
-                        }
-                        :: failures ))
-                (0, 0, []) results
-            in
-            recordResults passed failed (List.rev failures);
-            println
-              ("  " ^ C.green
-              ^ Printf.sprintf "✓ %d passed" passed
-              ^ C.reset
-              ^ (if failed = 0 then ""
-                 else
-                   ", " ^ C.red ^ Printf.sprintf "✗ %d failed" failed ^ C.reset)
-              ^
-              if !upstreamFailed = 0 then ""
-              else
-                ", " ^ C.gray
-                ^ Printf.sprintf "%d imported upstream failing" !upstreamFailed
-                ^ C.reset);
-            if Option.is_some codegenProfileJsonPath then begin
-              codegenMetrics := !codegenMetrics @ session#arm64CodegenMetrics;
-              codegenLirOpMetrics :=
-                !codegenLirOpMetrics @ session#arm64LirOpMetrics;
-              List.iter
-                (fun (name, n) -> addCount name n)
-                [
-                  ("cache_hits", session#arm64CodegenHitCount);
-                  ("cache_misses", session#arm64CodegenMissCount);
-                  ( "release_plan_summary_cache_hits",
-                    session#arm64ReleasePlanSummaryHitCount );
-                  ( "release_plan_summary_cache_misses",
-                    session#arm64ReleasePlanSummaryMissCount );
-                  ("anf_dependency_cache_hits", session#ssaDependencyHitCount);
-                  ("anf_dependency_cache_misses", session#ssaDependencyMissCount);
-                  ( "compiled_dependency_cache_hits",
-                    session#compiledDependencyHitCount );
-                  ( "compiled_dependency_cache_misses",
-                    session#compiledDependencyMissCount );
-                  ( "metadata_group_cache_hits",
-                    session#arm64MetadataGroupHitCount );
-                  ( "metadata_group_cache_misses",
-                    session#arm64MetadataGroupMissCount );
-                  ( "function_group_cache_hits",
-                    session#arm64FunctionGroupHitCount );
-                  ( "function_group_cache_misses",
-                    session#arm64FunctionGroupMissCount );
-                  ("helper_cache_hits", session#arm64HelperHitCount);
-                  ("helper_cache_misses", session#arm64HelperMissCount);
-                ]
-            end)
+                        let rec runUnit = function
+                          | [] -> ()
+                          | [ (index, prepared) ] ->
+                              stats.executions <- stats.executions + 1;
+                              let before = passTimingTotal () in
+                              let result =
+                                R.runPreparedE2ETestWithPreambleContext stdlib
+                                  ctx codegenProfile prepared
+                                  (Some recordPassTiming)
+                              in
+                              recordPhysicalTiming (fromResult result)
+                                (Int64.sub (passTimingTotal ()) before);
+                              recordLogicalResult index prepared.R.test result
+                          | indexedBatch -> (
+                              let batchCount = List.length indexedBatch in
+                              stats.executions <- stats.executions + 1;
+                              stats.batchExecutions <- stats.batchExecutions + 1;
+                              stats.largestBatch <-
+                                max stats.largestBatch batchCount;
+                              if verbose then (
+                                ProgressBar.finish progress;
+                                println
+                                  (Printf.sprintf "  batch %d: %s:%s" batchCount
+                                     firstTest.E.sourceFile firstTest.E.name);
+                                ProgressBar.update progress);
+                              let start = now ()
+                              and before = passTimingTotal () in
+                              let execution =
+                                R.runE2ETestBatchWithPreambleContext stdlib ctx
+                                  codegenProfile
+                                  (List.map snd indexedBatch)
+                                  (Some recordPassTiming)
+                              in
+                              let after = passTimingTotal ()
+                              and duration = elapsed start in
+                              if verbose then (
+                                ProgressBar.finish progress;
+                                println
+                                  ("  batch completed in "
+                                 ^ F.formatTime duration);
+                                ProgressBar.update progress);
+                              recordPhysicalTiming execution.R.aggregateRun
+                                (Int64.sub after before);
+                              match execution.R.aggregateRun with
+                              | R.Ran (0, _, _, _, _) ->
+                                  List.iter2
+                                    (fun (index, _) (test, result) ->
+                                      recordLogicalResult index test result)
+                                    indexedBatch execution.R.results
+                              | R.Ran _ | R.CompileFailed _ ->
+                                  let half = batchCount / 2 in
+                                  runUnit
+                                    (List.filteri
+                                       (fun i _ -> i < half)
+                                       indexedBatch);
+                                  runUnit
+                                    (List.filteri
+                                       (fun i _ -> i >= half)
+                                       indexedBatch))
+                        in
+                        stats.batchedTests <- stats.batchedTests + batchCount;
+                        runUnit indexedBatch)))
+          executionUnits;
+        ProgressBar.finish progress;
+        let upstreamFailed = ref 0 in
+        let passed, failed, failures =
+          Array.fold_left
+            (fun (passed, failed, failures) -> function
+              | None -> (passed, failed, failures)
+              | Some (_, Ok _) -> (passed + 1, failed, failures)
+              | Some (test, Error _) when isImportedTest test ->
+                  upstreamFailed := !upstreamFailed + 1;
+                  (passed, failed, failures)
+              | Some (test, Error failure) ->
+                  let details =
+                    if verbose then collectExitCodeDetails test failure.R.run
+                    else printE2EFailure test failure
+                  in
+                  ( passed,
+                    failed + 1,
+                    {
+                      F.file = test.E.sourceFile;
+                      name = suiteName ^ ": " ^ test.E.name;
+                      message = failure.R.message;
+                      details;
+                    }
+                    :: failures ))
+            (0, 0, []) results
+        in
+        recordResults passed failed (List.rev failures);
+        println
+          ("  " ^ C.green
+          ^ Printf.sprintf "✓ %d passed" passed
+          ^ C.reset
+          ^ (if failed = 0 then ""
+             else ", " ^ C.red ^ Printf.sprintf "✗ %d failed" failed ^ C.reset)
+          ^
+          if !upstreamFailed = 0 then ""
+          else
+            ", " ^ C.gray
+            ^ Printf.sprintf "%d imported upstream failing" !upstreamFailed
+            ^ C.reset);
+        Option.iter
+          (fun profile ->
+            codegenMetrics :=
+              List.rev_append (CodegenProfile.functions profile) !codegenMetrics;
+            codegenLirOpMetrics :=
+              List.rev_append
+                (CodegenProfile.operations profile)
+                !codegenLirOpMetrics)
+          codegenProfile
       end
     in
 
     let runE2ESuite unitsDone baseStdlib suiteName progressLabel testsArray =
-      (* Contexts and the compilation session are file-scoped. Retaining every
-         specialized preamble for the complete suite costs gigabytes before the
-         first assertion runs, and keeps unrelated codegen caches alive. *)
+      (* Build preambles one file at a time to bound retained memory. *)
       let imported, plain =
         List.filteri (fun i _ -> inShard i) (R.sourceFileGroups testsArray)
         |> List.partition (Array.exists isImportedTest)
       in
       let runFiles (stdlib : CompilationContexts.stdlibResult) order files =
-        let library =
-          CompilationSession.library
-            stdlib.CompilationContexts.callGraphSummaries
-        in
         List.iter
-          (fun tests ->
-            runE2EFile library stdlib suiteName progressLabel (order tests))
+          (fun tests -> runE2EFile stdlib suiteName progressLabel (order tests))
           files
       in
       runFiles baseStdlib Fun.id plain;
@@ -1593,7 +1477,8 @@ let runTestsWithProgressReporter completedTestReporter args =
            before loading the other: holding both is a shard's peak. *)
         Lazy.force unitsDone;
         Gc.compact ();
-        let stdlib = Lazy.force importedStdlib in
+        let stdlib = loadStdlib PreparedLibrary.ImportedTests "imported.bin" in
+        Gc.compact ();
         runFiles stdlib (R.orderImportedFile ~batchSize:e2eBatchSize) imported
       end
     in
@@ -1930,11 +1815,12 @@ let runTestsWithProgressReporter completedTestReporter args =
       runSection baseStdlib "E2E" "🚀 E2E Tests" "E2E Test Parse"
         "E2E Suite Execution" true e2eTestFiles;
       if verificationEnabled then
-        runSection (loadStdlib ()) "Verification" "🔬 Verification Tests"
+        runSection baseStdlib "Verification" "🔬 Verification Tests"
           "Verification Test Parse" "Verification Suite Execution" false
           verificationTestFiles
     in
     println (C.gray ^ "  Unit and E2E suites: running in parallel" ^ C.reset);
+    let coverageLibrary = if showCoverage then Some stdlib else None in
     let unitResult = ref None in
     let unitThread =
       Thread.create
@@ -1965,41 +1851,42 @@ let runTestsWithProgressReporter completedTestReporter args =
     in
     mergeRunState runState unitState;
     let coveragePercent =
-      if (not showCoverage) || Array.length e2eTestFiles = 0 then None
-      else
-        let stdlib = loadStdlib () in
-        let all =
-          CompilerReachability.getAllStdlibFunctionNamesFromStdlib stdlib
-        in
-        let covered = ref StringOrder.Set.empty in
-        Array.iter
-          (fun path ->
-            match E.parseE2ETestFile path with
-            | Error _ -> ()
-            | Ok tests ->
-                List.iter
-                  (fun (test : E.e2eTest) ->
-                    if Option.is_none test.E.skipReason then
-                      match
-                        CompilerReachability
-                        .getReachableStdlibFunctionsFromStdlib stdlib
-                          test.E.source
-                      with
-                      | Error _ -> ()
-                      | Ok reachable ->
-                          StringOrder.Set.iter
-                            (fun name ->
-                              if StringOrder.Set.mem name all then
-                                covered := StringOrder.Set.add name !covered)
-                            reachable)
-                  tests)
-          e2eTestFiles;
-        let total = StringOrder.Set.cardinal all in
-        if total > 0 then
-          Some
-            (float_of_int (StringOrder.Set.cardinal !covered)
-            /. float_of_int total *. 100.)
-        else None
+      match coverageLibrary with
+      | None -> None
+      | Some _ when Array.length e2eTestFiles = 0 -> None
+      | Some stdlib ->
+          let all =
+            CompilerReachability.getAllStdlibFunctionNamesFromStdlib stdlib
+          in
+          let covered = ref StringOrder.Set.empty in
+          Array.iter
+            (fun path ->
+              match E.parseE2ETestFile path with
+              | Error _ -> ()
+              | Ok tests ->
+                  List.iter
+                    (fun (test : E.e2eTest) ->
+                      if Option.is_none test.E.skipReason then
+                        match
+                          CompilerReachability
+                          .getReachableStdlibFunctionsFromStdlib stdlib
+                            test.E.source
+                        with
+                        | Error _ -> ()
+                        | Ok reachable ->
+                            StringOrder.Set.iter
+                              (fun name ->
+                                if StringOrder.Set.mem name all then
+                                  covered := StringOrder.Set.add name !covered)
+                              reachable)
+                    tests)
+            e2eTestFiles;
+          let total = StringOrder.Set.cardinal all in
+          if total > 0 then
+            Some
+              (float_of_int (StringOrder.Set.cardinal !covered)
+              /. float_of_int total *. 100.)
+          else None
     in
     let totalTime = elapsed totalStart in
     let unaccountedBreakdown =
@@ -2351,24 +2238,6 @@ let runTestsWithProgressReporter completedTestReporter args =
           attributed_function_ms = roundedMilliseconds attributedMs;
           program_overhead_ms =
             roundedMilliseconds (max 0. (codegenMs -. attributedMs));
-          cache_hits = count "cache_hits";
-          cache_misses = count "cache_misses";
-          release_plan_summary_cache_hits =
-            count "release_plan_summary_cache_hits";
-          release_plan_summary_cache_misses =
-            count "release_plan_summary_cache_misses";
-          anf_dependency_cache_hits = count "anf_dependency_cache_hits";
-          anf_dependency_cache_misses = count "anf_dependency_cache_misses";
-          compiled_dependency_cache_hits =
-            count "compiled_dependency_cache_hits";
-          compiled_dependency_cache_misses =
-            count "compiled_dependency_cache_misses";
-          metadata_group_cache_hits = count "metadata_group_cache_hits";
-          metadata_group_cache_misses = count "metadata_group_cache_misses";
-          function_group_cache_hits = count "function_group_cache_hits";
-          function_group_cache_misses = count "function_group_cache_misses";
-          helper_cache_hits = count "helper_cache_hits";
-          helper_cache_misses = count "helper_cache_misses";
         }
       in
       writeJson true path
@@ -2732,11 +2601,34 @@ let runAiMode args =
   end;
   result.exitCode
 
+let prepareTestLibraries directory =
+  let ( let* ) = Result.bind in
+  let* target = Platform.detectHostTarget () in
+  let* decisions = StdlibCompilation.selection () in
+  let* () =
+    PreparedLibrary.prepare ~decisions PreparedLibrary.HostTests target
+      (Filename.concat directory "host.bin")
+  in
+  Gc.compact ();
+  PreparedLibrary.prepare ~decisions PreparedLibrary.ImportedTests target
+    (Filename.concat directory "imported.bin")
+
 let main args =
-  if TestRunnerArgs.hasHelpArg args then (
-    printHelp ();
-    0)
-  else if TestRunnerArgs.hasQuietArg args then
-    printQuietResult (captureOutput (fun () -> runTests args))
-  else if TestRunnerArgs.hasAiArg args then runAiMode args
-  else (runTests args).exitCode
+  match TestRunnerArgs.parsePath "--prepare-test-libraries" args with
+  | Error message ->
+      prerr_endline message;
+      1
+  | Ok (Some directory) -> (
+      match prepareTestLibraries directory with
+      | Ok () -> 0
+      | Error message ->
+          prerr_endline message;
+          1)
+  | Ok None ->
+      if TestRunnerArgs.hasHelpArg args then (
+        printHelp ();
+        0)
+      else if TestRunnerArgs.hasQuietArg args then
+        printQuietResult (captureOutput (fun () -> runTests args))
+      else if TestRunnerArgs.hasAiArg args then runAiMode args
+      else (runTests args).exitCode

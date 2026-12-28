@@ -4,7 +4,7 @@
 (tests
  (names
   busy_executable_regression
-  cache_regression
+  function_summary_regression
   compiler_annotations_regression
   component_regression
   executable_note_regression

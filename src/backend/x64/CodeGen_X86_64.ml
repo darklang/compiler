@@ -331,7 +331,7 @@ let translateProgram ?profile ?(os = Platform.Linux)
             | LIR.ClosureHeap -> "closure:")
           ^
           match metadata with
-          | Some { MemoryModel.releasePlanCacheKey = Some key; _ } -> "t" ^ key
+          | Some { MemoryModel.releasePlanTypeKey = Some key; _ } -> "t" ^ key
           | Some { MemoryModel.releasePlan = Some plan; _ } ->
               ReleasePlanFingerprint.rcReleasePlanFingerprint plan
           | _ -> "none"

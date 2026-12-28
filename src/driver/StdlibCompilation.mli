@@ -18,8 +18,8 @@ val buildStdlibWithTrace :
   CompilerOptions.passTimingRecorder option ->
   (CompilationContexts.stdlibResult, string) result
 
-(* Which imported declarations darkc compiles (UpstreamSelection), worked out
-   once per process. Without [decisions], the functions here use this. *)
+(* Which imported declarations darkc compiles (UpstreamSelection), shared by
+   the two test library builds when passed as [decisions]. *)
 val selection : unit -> (UpstreamSelection.decisions, string) result
 
 (* The selected library's functions, values and trait methods, by name. *)

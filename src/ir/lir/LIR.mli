@@ -298,15 +298,15 @@ type basicBlock = {
 
 type cfg = { entry : label; blocks : basicBlock LabelMap.t }
 
-type rcReleasePlanMemoKey =
+type rcReleasePlanIdentity =
   | FingerprintedReleasePlan of string
   | StructuralReleasePlan of MemoryModel.rcReleasePlan option
 
-module RcReleasePlanMemoKeySet : Set.S with type elt = rcReleasePlanMemoKey
-module ReleasePlanSummaryMap : Map.S with type key = bool * rcReleasePlanMemoKey
+module RcReleasePlanIdentitySet : Set.S with type elt = rcReleasePlanIdentity
+module ReleasePlanLabelMap : Map.S with type key = rcReleasePlanIdentity
 
 module RefCountDecRequirementMap :
-  Map.S with type key = rcKind * rcReleasePlanMemoKey
+  Map.S with type key = rcKind * rcReleasePlanIdentity
 
 module RcKindSet : Set.S with type elt = rcKind
 module SemanticTypeMap : Map.S with type key = AST.semanticType
@@ -322,7 +322,7 @@ type arm64ReleasePlanSummary = {
 }
 
 type arm64PlannedGenericDecHelper = {
-  releasePlanMemoKeys : RcReleasePlanMemoKeySet.t;
+  releasePlanIdentities : RcReleasePlanIdentitySet.t;
   payloadSize : int;
   releasePlan : MemoryModel.rcReleasePlan;
 }
@@ -338,7 +338,6 @@ type arm64RcHelperRequirements = {
   needsClosureRcIncHelper : bool;
   needsClosureRcDecHelper : bool;
   needsStreamRcDecHelper : bool;
-  releasePlanSummaries : arm64ReleasePlanSummary ReleasePlanSummaryMap.t;
 }
 
 type arm64SlotInitRootRetainTarget =
@@ -391,7 +390,7 @@ type variantRegistry = typeVariants StringOrder.Map.t
 type program = Program of functionDef list * variantRegistry * recordRegistry
 
 val layoutBlocks : cfg -> (basicBlock list, string) result
-val rcReleasePlanMemoKey : MemoryModel.rcMetadata option -> rcReleasePlanMemoKey
+val rcReleasePlanIdentity : MemoryModel.rcMetadata option -> rcReleasePlanIdentity
 val analyzeFunctionCodegenFacts : functionDef -> functionCodegenFacts
 val attachFunctionCodegenFacts : functionDef -> functionDef
 val attachCodegenFacts : program -> program

@@ -247,13 +247,12 @@ let rec mapCalls rewrite expr =
              | C.StringText _ as part -> part
              | C.StringExpr value -> C.StringExpr (recurse value))
            parts)
-  | C.PendingIntegerLiteral _
-  | C.UnitLiteral | C.Int64Literal _ | C.Int128Literal _ | C.BigIntLiteral _
-  | C.Int8Literal _ | C.Int16Literal _ | C.Int32Literal _ | C.UInt8Literal _
-  | C.UInt16Literal _ | C.UInt32Literal _ | C.UInt64Literal _
-  | C.UInt128Literal _ | C.BoolLiteral _ | C.StringLiteral _ | C.BlobLiteral _
-  | C.CharLiteral _ | C.FloatLiteral _ | C.RuntimeError _ | C.Local _
-  | C.FuncRef _ | C.GenericFuncRef _ ->
+  | C.PendingIntegerLiteral _ | C.UnitLiteral | C.Int64Literal _
+  | C.Int128Literal _ | C.BigIntLiteral _ | C.Int8Literal _ | C.Int16Literal _
+  | C.Int32Literal _ | C.UInt8Literal _ | C.UInt16Literal _ | C.UInt32Literal _
+  | C.UInt64Literal _ | C.UInt128Literal _ | C.BoolLiteral _ | C.StringLiteral _
+  | C.BlobLiteral _ | C.CharLiteral _ | C.FloatLiteral _ | C.RuntimeError _
+  | C.Local _ | C.FuncRef _ | C.GenericFuncRef _ ->
       expr
 
 let rec calledFunctions expr found =
@@ -301,13 +300,12 @@ let rec calledFunctions expr found =
              | C.StringText _ -> None | C.StringExpr value -> Some value)
            parts)
         found
-  | C.PendingIntegerLiteral _
-  | C.UnitLiteral | C.Int64Literal _ | C.Int128Literal _ | C.BigIntLiteral _
-  | C.Int8Literal _ | C.Int16Literal _ | C.Int32Literal _ | C.UInt8Literal _
-  | C.UInt16Literal _ | C.UInt32Literal _ | C.UInt64Literal _
-  | C.UInt128Literal _ | C.BoolLiteral _ | C.StringLiteral _ | C.BlobLiteral _
-  | C.CharLiteral _ | C.FloatLiteral _ | C.RuntimeError _ | C.Local _
-  | C.FuncRef _ | C.GenericFuncRef _ ->
+  | C.PendingIntegerLiteral _ | C.UnitLiteral | C.Int64Literal _
+  | C.Int128Literal _ | C.BigIntLiteral _ | C.Int8Literal _ | C.Int16Literal _
+  | C.Int32Literal _ | C.UInt8Literal _ | C.UInt16Literal _ | C.UInt32Literal _
+  | C.UInt64Literal _ | C.UInt128Literal _ | C.BoolLiteral _ | C.StringLiteral _
+  | C.BlobLiteral _ | C.CharLiteral _ | C.FloatLiteral _ | C.RuntimeError _
+  | C.Local _ | C.FuncRef _ | C.GenericFuncRef _ ->
       found
 
 (* Materialize checked module values as one lexical binding per execution
@@ -347,13 +345,12 @@ let materializeProgramValues program =
     List.filter_map
       (fun (_, id, body) ->
         match body with
-        | C.PendingIntegerLiteral _
-        | C.UnitLiteral | C.Int64Literal _ | C.Int128Literal _ | C.Int8Literal _
-        | C.Int16Literal _ | C.Int32Literal _ | C.UInt8Literal _
-        | C.UInt16Literal _ | C.UInt32Literal _ | C.UInt64Literal _
-        | C.UInt128Literal _ | C.BigIntLiteral _ | C.BoolLiteral _
-        | C.StringLiteral _ | C.BlobLiteral _ | C.CharLiteral _
-        | C.FloatLiteral _ | C.Local _
+        | C.PendingIntegerLiteral _ | C.UnitLiteral | C.Int64Literal _
+        | C.Int128Literal _ | C.Int8Literal _ | C.Int16Literal _
+        | C.Int32Literal _ | C.UInt8Literal _ | C.UInt16Literal _
+        | C.UInt32Literal _ | C.UInt64Literal _ | C.UInt128Literal _
+        | C.BigIntLiteral _ | C.BoolLiteral _ | C.StringLiteral _
+        | C.BlobLiteral _ | C.CharLiteral _ | C.FloatLiteral _ | C.Local _
         | C.ListLiteral []
         | C.DictLiteral (_, _, [])
         | C.Constructor (_, []) ->
@@ -1090,7 +1087,7 @@ let convertTypedDeclarations baseContext mode env program =
   convertTypedDeclarationsWithTrace None baseContext mode env program
 
 let convertTypedProgramToUserOnlyWithMode (baseContext : X.pipelineContext) mode
-    (typeCheckEnv : Types.typeCheckEnv) session recorder typedProgram =
+    (typeCheckEnv : Types.typeCheckEnv) recorder typedProgram =
   let sourceSymbols = C.programSymbols typedProgram in
   let symbols, topLevels =
     measure recorder "AST -> SSA Symbol Import" (fun () ->
@@ -1332,31 +1329,17 @@ let convertTypedProgramToUserOnlyWithMode (baseContext : X.pipelineContext) mode
             extractReturnTypes localRegistries.AST_to_ANF.funcReg,
             expr ))
   in
-  let convert () =
-    measure recorder "AST -> SSA Dependency Conversion" (fun () ->
+  let* converted =
+    measure recorder "AST -> ANF Dependency Conversion" (fun () ->
         let ownershipTiming name elapsed =
           PipelineDiagnostics.recordPassTiming recorder name elapsed
         in
         AST_to_ANF.convertFunctionsWithOwnershipWithTrace (Some ownershipTiming)
           symbols registries (ANF.VarGen 0) resolvedFunctions)
   in
-  let* converted, dependencyIdentity =
-    measure recorder "AST -> SSA Dependency Lookup" (fun () ->
-        match session with
-        | Some (current : CompilationSession.compilationSession) ->
-            let key =
-              CompilationCacheIdentity.ssaDependencyKey resolvedFunctions
-                localRegistries nonInlineableFunctionNames
-            in
-            current#lowerSsaDependencies (Obj.repr baseContext) key convert
-        | None ->
-            Result.map
-              (fun converted -> (converted, Obj.repr (ref ())))
-              (convert ()))
-  in
-  let* mainExpr =
-    measure recorder "AST -> SSA Expression Conversion" (fun () ->
-        AST_to_ANF.lowerMainExpression registries converted.AST_to_ANF.varGen expr)
+  let* anfExpr, _ =
+    measure recorder "AST -> ANF Expression Conversion" (fun () ->
+        AST_to_ANF.convertExprToAnf registries converted.AST_to_ANF.varGen expr)
   in
   let convertedFuncReg =
     SSAANF.extendRegistry converted.AST_to_ANF.functions registries.AST_to_ANF.funcReg
@@ -1375,44 +1358,41 @@ let convertTypedProgramToUserOnlyWithMode (baseContext : X.pipelineContext) mode
       |> List.of_seq |> F.of_list)
   in
   Ok
-    ( {
-        AST_to_ANF.symbols;
-        userFunctions = converted.AST_to_ANF.functions;
-        ownershipContracts = converted.AST_to_ANF.ownershipContracts;
-        scopeContracts = registries.AST_to_ANF.scopeContracts;
-        inertFunctionScopes = registries.AST_to_ANF.inertFunctionScopes;
-        nonInlineableFunctionNames;
-        mainExpr;
-        typeReg = registries.AST_to_ANF.typeReg;
-        typeNames = registries.AST_to_ANF.typeNames;
-        recordFieldsReg = registries.AST_to_ANF.recordFieldsReg;
-        recordTypeParamsReg = registries.AST_to_ANF.recordTypeParamsReg;
-        variantLookup = registries.AST_to_ANF.variantLookup;
-        sumMetadata = registries.AST_to_ANF.sumMetadata;
-        localRecordFieldsReg = localRegistries.AST_to_ANF.recordFieldsReg;
-        localVariantLookup = localRegistries.AST_to_ANF.variantLookup;
-        rcSumShapeReg = registries.AST_to_ANF.rcSumShapeReg;
-        funcReg = convertedFuncReg;
-        functionIds = registries.AST_to_ANF.functionIds;
-        functionNames = registries.AST_to_ANF.functionNames;
-        localReturnTypes = convertedReturnTypes;
-        funcParams = registries.AST_to_ANF.funcParams;
-        moduleRegistry = registries.AST_to_ANF.moduleRegistry;
-        recursiveMembers = registries.AST_to_ANF.recursiveMembers;
-      },
-      dependencyIdentity )
+    {
+      AST_to_ANF.symbols;
+      userFunctions = converted.AST_to_ANF.functions;
+      ownershipContracts = converted.AST_to_ANF.ownershipContracts;
+      scopeContracts = registries.AST_to_ANF.scopeContracts;
+      inertFunctionScopes = registries.AST_to_ANF.inertFunctionScopes;
+      nonInlineableFunctionNames;
+      mainExpr = anfExpr;
+      typeReg = registries.AST_to_ANF.typeReg;
+      typeNames = registries.AST_to_ANF.typeNames;
+      recordFieldsReg = registries.AST_to_ANF.recordFieldsReg;
+      recordTypeParamsReg = registries.AST_to_ANF.recordTypeParamsReg;
+      variantLookup = registries.AST_to_ANF.variantLookup;
+      sumMetadata = registries.AST_to_ANF.sumMetadata;
+      localRecordFieldsReg = localRegistries.AST_to_ANF.recordFieldsReg;
+      localVariantLookup = localRegistries.AST_to_ANF.variantLookup;
+      rcSumShapeReg = registries.AST_to_ANF.rcSumShapeReg;
+      funcReg = convertedFuncReg;
+      functionIds = registries.AST_to_ANF.functionIds;
+      functionNames = registries.AST_to_ANF.functionNames;
+      localReturnTypes = convertedReturnTypes;
+      funcParams = registries.AST_to_ANF.funcParams;
+      moduleRegistry = registries.AST_to_ANF.moduleRegistry;
+      recursiveMembers = registries.AST_to_ANF.recursiveMembers;
+    }
 
 let convertTypedProgramToUserOnly context program =
-  Result.map fst
-    (convertTypedProgramToUserOnlyWithMode context
-       (Monomorphize (Some context.X.genericFuncDefs)) context.X.typeCheckEnv
-       None None program)
+  convertTypedProgramToUserOnlyWithMode context
+    (Monomorphize (Some context.X.genericFuncDefs)) context.X.typeCheckEnv None
+    program
 
 let convertTypedProgramToUserOnlyWithTrace context recorder program =
-  Result.map fst
-    (convertTypedProgramToUserOnlyWithMode context
-       (Monomorphize (Some context.X.genericFuncDefs)) context.X.typeCheckEnv
-       None recorder program)
+  convertTypedProgramToUserOnlyWithMode context
+    (Monomorphize (Some context.X.genericFuncDefs)) context.X.typeCheckEnv
+    recorder program
 
 (* Try to delete a file, ignoring any errors. *)
 let tryDeleteFile path = try Sys.remove path with _ -> ()

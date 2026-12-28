@@ -88,7 +88,7 @@ generic fn compiled at, or is null. `reason` is the diagnostic's
 ## Listing the builtins
 
 ```bash
-darkc --builtins [--json] [--cache-dir DIR]
+darkc --builtins [--json]
 ```
 
 Use `--builtins` to look up builtin names recognized by the installed compiler.
@@ -101,8 +101,7 @@ To look up `Builtin.stringLength`, match the bare name.
 darkc --builtins | grep -Fx stringLength
 ```
 
-Use `--json` to read the names as a single JSON array and `--cache-dir DIR` to
-reuse the standard-library selection cache. To check whether a package item
+Use `--json` to read the names as a single JSON array. To check whether a package item
 compiles with its actual calls and dependencies, use
 [`--check`](#checking-whether-package-items-compile).
 
@@ -139,26 +138,25 @@ Errors go to stderr. With `--json`, each error is one JSON object on one line:
 
 Without `--json`, darkc prints `message` (or `Error: …` for a bad command line).
 
-## Caching
+## Hosted package responses
 
-`--cache-dir DIR` is where darkc keeps the prepared stdlib
-(`stdlib-<target>-<darkc digest>.bin`, about 150 MB) and the package answers
-(`packages.sqlite3`). A relative `DIR` is taken from the current directory.
-One process at a time prepares into a directory (`stdlib.lock`); the others
-wait for its result. A preparation that was killed leaves a
-`stdlib-*.partial`, which the next one removes. Without `--cache-dir`, darkc
-keeps nothing between runs and prepares the stdlib
-in memory each time (about 80 s).
+`--cache-dir DIR` keeps package responses in `packages.sqlite3` for offline
+use. Relative paths start at the current directory.
 
 ## Preparing the stdlib ahead of time
 
 ```bash
-darkc prepare --cache-dir DIR [--target linux-x86_64]
+darkc prepare -o library.bin
+darkc --prepared-stdlib library.bin prog.dark -o prog
 ```
 
-Prepares the stdlib into `DIR` and exits: 0 on success, 1 with the error on
-stderr. It prints nothing else. A compile that finds the prepared stdlib in
-the same `--cache-dir` starts in seconds.
+By default each invocation compiles the embedded library in memory.
+`prepare` always builds and writes the named output. Pass that file to
+single, batch or check commands with `--prepared-stdlib FILE`. Use the same
+`--target` for both commands. Missing, damaged or incompatible inputs fail
+the command. Use only trusted files produced by this exact executable.
+The file contains OCaml Marshal data and the checksum detects accidental
+damage only.
 
 With `--verbose=json`, any command reports the stages of a preparation as JSON
 lines on stderr; [progress.md](progress.md) has the format.

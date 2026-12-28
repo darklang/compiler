@@ -107,8 +107,6 @@ let names =
     "borrowChild";
     "branchLocalTypeContext";
     "bufferEquality";
-    "cached_function";
-    "cached_mir_function";
     "call_barrier_cse";
     "callee";
     "caller";

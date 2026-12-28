@@ -80,18 +80,10 @@ let analyzeWithTrace recordTiming context functions =
     Option.iter (fun record -> record name elapsed) recordTiming;
     result
   in
-  let managedTypes = Hashtbl.create 32 in
   let isManaged (value : H.value) =
-    match Hashtbl.find_opt managedTypes value.H.typ with
-    | Some managed -> managed
-    | None ->
-        let managed =
-          MemoryPlanning.rcShapeOfTypeWithSums context.recordFieldsReg
-            context.recordTypeParamsReg context.rcSumShapeReg value.H.typ
-          |> MemoryPlanning.rcShapeNeedsOwnedScopeRelease
-        in
-        Hashtbl.replace managedTypes value.H.typ managed;
-        managed
+    MemoryPlanning.rcOuterShapeOfTypeWithSums context.recordFieldsReg
+      context.recordTypeParamsReg context.rcSumShapeReg value.H.typ
+    |> MemoryPlanning.rcShapeNeedsOwnedScopeRelease
   in
   let infer types expression =
     LoweringTypeInference.inferTypeCore context.sumMetadata context.typeNames

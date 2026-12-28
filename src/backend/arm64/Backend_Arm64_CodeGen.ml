@@ -13,117 +13,18 @@ open ARM64Functions
 open Peephole
 open ReleasePlanSummary
 
-(*
-   Convert LIR program to ARM64 instructions with options
-   Caller-owned conversion cache. Program-wide helper and layout generation is
-   intentionally outside this hook and is performed for every executable.
-*)
-type functionCodegenCache =
-  LIR.functionDef ->
-  (unit -> (Symbolic.instr list, string) result) ->
-  (Symbolic.instr list, string) result
-
-(*
-   Caller-owned cache for summaries of reusable function groups. Group
-   summaries form a monoid, so an executable can merge cached dependency and
-   stdlib facts with the small fresh program fragment.
-*)
-type metadataGroup = {
-  contextIdentity : Obj.t;
-  functions : LIR.functionDef list;
-}
-
-(*
-   Must uniquely identify this exact ordered function sequence when reusable.
-*)
-type functionGroup = {
-  contextIdentity : Obj.t;
-  reusableAcrossCompilations : bool;
-  functions : LIR.functionDef list;
-}
-
-type metadataGroupCache =
-  Obj.t ->
-  LIR.functionDef list ->
-  (unit -> arm64ProgramMetadata) ->
-  arm64ProgramMetadata
-
-type helperCacheKey = {
-  closureCaptureTypes : (string * AST.semanticType list) list;
-  recursiveReleaseTypes : AST.semanticType list;
-  cliArgvHelperLabels : string list;
-  needsCliProcessLifecycleHelpers : bool;
-  needsRuntimeErrorHelper : bool;
-  needsBlockRoutines : bool;
-  listDecHelperLabels : string list;
-  plannedListDecHelpers : (string * int) list;
-  plannedGenericDecHelperLabels : string list;
-  plannedDictDecHelperLabels : string list;
-  dictDecHelperLabels : string list;
-  needsListRcIncHelper : bool;
-  needsDictRcIncHelper : bool;
-  needsClosureRcIncHelper : bool;
-  needsClosureRcDecHelper : bool;
-  needsStreamRcDecHelper : bool;
-}
-
-type helperCodegenCache =
-  helperCacheKey -> (unit -> Symbolic.instr list) -> Symbolic.instr list
-
-type generatedChunk = {
-  instructionParts : Symbolic.instr list list;
-  reusableAcrossCompilations : bool;
-}
-
-type functionGroupCodegenCache =
-  Obj.t ->
-  LIR.functionDef list ->
-  (unit -> (generatedChunk list, string) result) ->
-  (generatedChunk list, string) result
-
 type generatedProgram = {
-  chunks : generatedChunk list;
+  chunks : Symbolic.instr list list;
   functionNames : StringOrder.Set.t;
 }
 
 let generatedProgramChunks program = program.chunks
+
 let generatedProgramFunctionNames (program : generatedProgram) =
   program.functionNames
 
-let generatedProgramInstructions program =
-  List.concat_map
-    (fun chunk -> List.concat chunk.instructionParts)
-    program.chunks
+let generatedProgramInstructions program = List.concat program.chunks
 
-(*
-   Ensure _start is first (entry point)
-   No _start, keep original order
-   Retain source function order: map entries intentionally preserve the
-   original last-writer-wins behavior for compiler-generated labels.
-   Functions with no contribution are the identity element. Leaving
-   them out makes cache keys reflect metadata semantics rather than
-   incidental reachability, so overlapping stdlib subsets reuse the
-   same immutable summary.
-   StackSize and UsedCalleeSaved are set per-function in convertFunction.
-   Recursive nominal dec helpers can call nested list and dict dec helpers.
-   Their source plans are not present among the direct LIR instruction plans.
-   Function chunks are closed by their epilogue (or _start exit), so
-   peephole patterns cannot span into the next function's entry label.
-   The compiler's fixed _start trampoline is reusable too: the changing
-   user expression lives behind its __dark_compiler_program_entry call.
-   Cache each finalized chunk and never rescan it per executable.
-   Compilation assembly already knows the exact stdlib/program/dependency
-   boundaries. Consume those ordered groups directly instead of rescanning
-   every function to rediscover them during codegen.
-   Retain the cached function instruction lists as separate
-   preparation parts. Emission can compose their already-
-   encoded templates once per reusable group without
-   re-encoding every fixed instruction in each group shape.
-   The helper cache key below completely describes helper planning
-   as well as the emitted helper instructions. Keep the dependency
-   closure inside the cache miss path so repeated executables do
-   not rediscover an already-generated plan.
-*)
 let releaseKindDescription kind =
   StructuralValue.Union
     ( (match kind with
@@ -225,11 +126,9 @@ let callsBlockRoutine = function
       || label = bufferRecycleLabel
   | _ -> false
 
-let generatePreparedARM64WithOptionsAndCache target options
-    preparedSumShapeRegistry functionCache functionGroupCache
-    (functionGroups : functionGroup list) metadataGroupCache helperCache
-    (metadataGroups : metadataGroup list) lirOpExpansionRecorder phaseRecorder
-    (LIR.Program (functions, variantRegistry, recordRegistry)) =
+let generatePrepared target options preparedSumShapeRegistry profile
+    phaseRecorder (LIR.Program (functions, variantRegistry, recordRegistry)) =
+  let lirOpExpansionRecorder = Option.map CodegenProfile.recordOp profile in
   let startPhase () =
     Option.map
       (fun _ -> Int64.to_float (Mtime_clock.elapsed_ns ()) /. 1e6)
@@ -297,9 +196,6 @@ let generatePreparedARM64WithOptionsAndCache target options
     || requirements.LIR.needsClosureRcIncHelper
     || requirements.LIR.needsClosureRcDecHelper
     || requirements.LIR.needsStreamRcDecHelper
-    || not
-         (LIR.ReleasePlanSummaryMap.is_empty
-            requirements.LIR.releasePlanSummaries)
   in
   let contributesProgramMetadata (func : LIR.functionDef) =
     let facts =
@@ -325,7 +221,6 @@ let generatePreparedARM64WithOptionsAndCache target options
     || facts.LIR.needsCliArgvHelper || facts.LIR.needsCliProcessLifecycleHelpers
     || facts.LIR.needsRuntimeErrorHelper || contributesRcHelpers
   in
-  let releasePlanSummary = precomputedReleasePlanSummary in
   let addReleasePlanRequirements = addPrecomputedReleasePlanRequirements in
   let collectRawSlotInitRequirement (requirements : rcHelperRequirements) =
     function
@@ -406,23 +301,19 @@ let generatePreparedARM64WithOptionsAndCache target options
   in
   let finishMetadata instructionMetadata =
     let addPlanRequirements requirements releasePlan =
-          let summary, requirements =
-            releasePlanSummary true
-              (LIR.StructuralReleasePlan (Some releasePlan)) releasePlan
-              requirements
-          in
-          let withPlanRequirements =
-            addReleasePlanRequirements summary requirements
-          in
-          {
-            withPlanRequirements with
-            LIR.listDecHelperLabels =
-              StringOrder.Set.union withPlanRequirements.LIR.listDecHelperLabels
-                summary.LIR.listDecHelperLabels;
-            dictDecHelperLabels =
-              StringOrder.Set.union withPlanRequirements.LIR.dictDecHelperLabels
-                summary.LIR.dictDecHelperLabels;
-          }
+      let summary = summarizeReleasePlan true releasePlan in
+      let withPlanRequirements =
+        addReleasePlanRequirements summary requirements
+      in
+      {
+        withPlanRequirements with
+        LIR.listDecHelperLabels =
+          StringOrder.Set.union withPlanRequirements.LIR.listDecHelperLabels
+            summary.LIR.listDecHelperLabels;
+        dictDecHelperLabels =
+          StringOrder.Set.union withPlanRequirements.LIR.dictDecHelperLabels
+            summary.LIR.dictDecHelperLabels;
+      }
     in
     let addTypeRequirements requirements typ =
       match tryRcReleasePlanOfType recordRegistry sumShapeRegistry typ with
@@ -439,7 +330,8 @@ let generatePreparedARM64WithOptionsAndCache target options
     (* A recursive nominal dec helper calls the helpers of the recursive types
        its fields hold, so those need helpers too. *)
     let rec referencedRecursiveTypes found = function
-      | MemoryModel.RecursiveRelease typ -> MemoryPlanning.SemanticTypeSet.add typ found
+      | MemoryModel.RecursiveRelease typ ->
+          MemoryPlanning.SemanticTypeSet.add typ found
       | MemoryModel.RootRelease (_, _, payload) -> (
           let fields found fieldReleases =
             List.fold_left
@@ -455,11 +347,14 @@ let generatePreparedARM64WithOptionsAndCache target options
               List.fold_left
                 (fun found (variant : MemoryModel.rcBoxedSumVariantRelease) ->
                   fields found variant.MemoryModel.fieldReleases)
-                (fields found fieldReleases) variants
+                (fields found fieldReleases)
+                variants
           | MemoryModel.TaggedListPayloadRelease element ->
               referencedRecursiveTypes found element
           | MemoryModel.DictPayloadRelease (key, value) ->
-              referencedRecursiveTypes (referencedRecursiveTypes found key) value
+              referencedRecursiveTypes
+                (referencedRecursiveTypes found key)
+                value
           | MemoryModel.NoPayloadRelease -> found)
       | MemoryModel.NoReleasePlan | MemoryModel.DynamicBufferRelease _ -> found
     in
@@ -494,7 +389,8 @@ let generatePreparedARM64WithOptionsAndCache target options
               sumShapeRegistry typ
           with
           | MemoryModel.RootRelease
-              (_, _, MemoryModel.BoxedSumPayloadRelease (_, fields, variants)) ->
+              (_, _, MemoryModel.BoxedSumPayloadRelease (_, fields, variants))
+            ->
               fields
               @ List.concat_map
                   (fun (variant : MemoryModel.rcBoxedSumVariantRelease) ->
@@ -537,70 +433,9 @@ let generatePreparedARM64WithOptionsAndCache target options
     recordPhase "ARM64 Metadata Group Summarization" summaryTimer;
     summary
   in
-  let mergeMaps left right =
-    StringOrder.Map.fold StringOrder.Map.add right left
-  in
-  let isEmptyMetadata metadata =
-    StringOrder.Map.is_empty metadata.facts.closureCaptureTypes
-    && MemoryPlanning.SemanticTypeSet.is_empty
-         metadata.facts.recursiveReleaseTypes
-    && StringOrder.Set.is_empty metadata.facts.cliArgvHelperLabels
-    && (not metadata.facts.needsCliProcessLifecycleHelpers)
-    && (not metadata.facts.needsRuntimeErrorHelper)
-    && not (hasRcHelperRequirements metadata.rcHelperRequirements)
-  in
-  let mergeMetadata left right =
-    if isEmptyMetadata left then right
-    else if isEmptyMetadata right then left
-    else
-      {
-        facts =
-          {
-            closureCaptureTypes =
-              mergeMaps left.facts.closureCaptureTypes
-                right.facts.closureCaptureTypes;
-            recursiveReleaseTypes =
-              MemoryPlanning.SemanticTypeSet.union
-                left.facts.recursiveReleaseTypes
-                right.facts.recursiveReleaseTypes;
-            cliArgvHelperLabels =
-              StringOrder.Set.union left.facts.cliArgvHelperLabels
-                right.facts.cliArgvHelperLabels;
-            needsCliProcessLifecycleHelpers =
-              left.facts.needsCliProcessLifecycleHelpers
-              || right.facts.needsCliProcessLifecycleHelpers;
-            needsRuntimeErrorHelper =
-              left.facts.needsRuntimeErrorHelper
-              || right.facts.needsRuntimeErrorHelper;
-          };
-        rcHelperRequirements =
-          mergePrecomputedRcHelperRequirements left.rcHelperRequirements
-            right.rcHelperRequirements;
-      }
-  in
-  let groupCompositionTimer = startPhase () in
-  let groups =
-    match metadataGroups with
-    | [] -> [ { contextIdentity = Obj.repr (ref ()); functions } ]
-    | groups -> groups
-  in
   let programMetadata =
-    List.fold_left
-      (fun metadata (group : metadataGroup) ->
-        let contributingFunctions =
-          List.filter contributesProgramMetadata group.functions
-        in
-        let groupMetadata =
-          match metadataGroupCache with
-          | Some cache ->
-              cache group.contextIdentity contributingFunctions (fun () ->
-                  summarizeGroup contributingFunctions)
-          | None -> summarizeGroup contributingFunctions
-        in
-        mergeMetadata metadata groupMetadata)
-      emptyProgramMetadata groups
+    List.filter contributesProgramMetadata functions |> summarizeGroup
   in
-  recordPhase "ARM64 Metadata Group Composition" groupCompositionTimer;
   let rcHelperRequirements = programMetadata.rcHelperRequirements in
   let needsCliProcessLifecycleHelpers =
     programMetadata.facts.needsCliProcessLifecycleHelpers
@@ -680,66 +515,23 @@ let generatePreparedARM64WithOptionsAndCache target options
       plannedDictDecHelpers recursiveReleaseSummaries
   in
   recordPhase "ARM64 Codegen Metadata" metadataTimer;
-  let convertCached (func : LIR.functionDef) =
-    let generate () =
+  let convert (func : LIR.functionDef) =
+    let run () =
       convertFunction heapOverflowTrapBody ctx func
       |> Result.map peepholeOptimize
     in
-    let reusableAcrossCompilations = Option.is_some functionCache in
-    let converted =
-      match functionCache with
-      | Some cache when reusableAcrossCompilations -> cache func generate
-      | _ -> generate ()
-    in
-    converted
-    |> Result.map (fun instructions ->
-        { instructionParts = [ instructions ]; reusableAcrossCompilations })
+    match profile with
+    | None -> run ()
+    | Some profile ->
+        let started = Mtime_clock.elapsed_ns () in
+        let result = run () in
+        let elapsed = Int64.sub (Mtime_clock.elapsed_ns ()) started in
+        CodegenProfile.recordFunction profile func elapsed
+          (Result.fold ~ok:List.length ~error:(fun _ -> 0) result);
+        result
   in
   let functionTimer = startPhase () in
-  let functionRuns =
-    match functionGroups with
-    | [] -> [ (None, sortedFunctions) ]
-    | groups ->
-        let groupedFunctions =
-          List.concat_map
-            (fun (group : functionGroup) -> group.functions)
-            groups
-        in
-        let orderMatches =
-          List.length groupedFunctions = List.length sortedFunctions
-          && List.for_all2 ( == ) groupedFunctions sortedFunctions
-        in
-        if not orderMatches then
-          Crash.crash
-            "ARM64 codegen invariant: function groups do not match program \
-             order";
-        List.map
-          (fun (group : functionGroup) -> (Some group, group.functions))
-          groups
-  in
-  let convertRun ((group : functionGroup option), runFunctions) =
-    let generate () =
-      ResultList.mapResults convertCached runFunctions
-      |> Result.map (fun chunks ->
-          match (group, functionGroupCache, chunks) with
-          | Some group, Some _, _ :: _ when group.reusableAcrossCompilations ->
-              [
-                {
-                  instructionParts =
-                    List.concat_map (fun chunk -> chunk.instructionParts) chunks;
-                  reusableAcrossCompilations = true;
-                };
-              ]
-          | _ -> chunks)
-    in
-    match (group, functionGroupCache) with
-    | Some group, Some cache when group.reusableAcrossCompilations ->
-        cache group.contextIdentity runFunctions generate
-    | _ -> generate ()
-  in
-  let convertedFunctionChunks =
-    ResultList.mapResults convertRun functionRuns |> Result.map List.concat
-  in
+  let convertedFunctionChunks = ResultList.mapResults convert sortedFunctions in
   recordPhase "ARM64 Codegen Functions" functionTimer;
   convertedFunctionChunks
   |> Result.map (fun functionChunks ->
@@ -747,36 +539,22 @@ let generatePreparedARM64WithOptionsAndCache target options
         if needsCliProcessLifecycleHelpers then
           List.map
             (fun chunk ->
-              let containsStartEpilogue =
-                List.exists
-                  (List.mem (Symbolic.Label "_epilogue__start"))
-                  chunk.instructionParts
-              in
-              if containsStartEpilogue then
-                {
-                  instructionParts =
-                    List.map
-                      (List.concat_map (fun instruction ->
-                           if instruction = Symbolic.Label "_epilogue__start"
-                           then
-                             [
-                               instruction;
-                               Symbolic.BL "__dark_cli_cleanup_processes";
-                             ]
-                           else [ instruction ]))
-                      chunk.instructionParts;
-                  reusableAcrossCompilations = false;
-                }
+              if List.mem (Symbolic.Label "_epilogue__start") chunk then
+                List.concat_map
+                  (fun instruction ->
+                    if instruction = Symbolic.Label "_epilogue__start" then
+                      [
+                        instruction; Symbolic.BL "__dark_cli_cleanup_processes";
+                      ]
+                    else [ instruction ])
+                  chunk
               else chunk)
             functionChunks
         else functionChunks
       in
       let helperTimer = startPhase () in
       let needsBlockRoutines =
-        List.exists
-          (fun chunk ->
-            List.exists (List.exists callsBlockRoutine) chunk.instructionParts)
-          functionChunks
+        List.exists (List.exists callsBlockRoutine) functionChunks
       in
       let generateHelperInstructions () =
         let helperMetadataTimer = startPhase () in
@@ -1204,8 +982,8 @@ let generatePreparedARM64WithOptionsAndCache target options
           MemoryPlanning.SemanticTypeSet.elements
             programMetadata.facts.recursiveReleaseTypes
           |> List.concat_map
-               (generateRecursiveNominalRefCountDecHelper listDecHelperForReleasePlan
-                  dictDecHelperForReleasePlan ctx)
+               (generateRecursiveNominalRefCountDecHelper
+                  listDecHelperForReleasePlan dictDecHelperForReleasePlan ctx)
         in
         recordPhase "ARM64 Helper Recursive Nominal Generation"
           recursiveHelperTimer;
@@ -1255,66 +1033,12 @@ let generatePreparedARM64WithOptionsAndCache target options
         recordPhase "ARM64 Codegen Peephole" peepholeTimer;
         optimized
       in
-      let helperCacheKey =
-        {
-          closureCaptureTypes =
-            StringOrder.Map.bindings programMetadata.facts.closureCaptureTypes;
-          recursiveReleaseTypes =
-            MemoryPlanning.SemanticTypeSet.elements
-              programMetadata.facts.recursiveReleaseTypes;
-          cliArgvHelperLabels =
-            StringOrder.Set.elements programMetadata.facts.cliArgvHelperLabels;
-          needsCliProcessLifecycleHelpers =
-            programMetadata.facts.needsCliProcessLifecycleHelpers;
-          needsRuntimeErrorHelper =
-            programMetadata.facts.needsRuntimeErrorHelper;
-          needsBlockRoutines;
-          listDecHelperLabels =
-            StringOrder.Set.elements
-              rcHelperRequirements.LIR.listDecHelperLabels;
-          plannedListDecHelpers =
-            StringOrder.Map.bindings
-              rcHelperRequirements.LIR.plannedListDecHelpers
-            |> List.map (fun (label, (payloadSize, _releasePlan)) ->
-                (label, payloadSize));
-          plannedGenericDecHelperLabels =
-            StringOrder.Map.bindings
-              rcHelperRequirements.LIR.plannedGenericDecHelpers
-            |> List.map fst;
-          plannedDictDecHelperLabels =
-            StringOrder.Map.bindings
-              rcHelperRequirements.LIR.plannedDictDecHelpers
-            |> List.map fst;
-          dictDecHelperLabels =
-            StringOrder.Set.elements
-              rcHelperRequirements.LIR.dictDecHelperLabels;
-          needsListRcIncHelper = rcHelperRequirements.LIR.needsListRcIncHelper;
-          needsDictRcIncHelper = rcHelperRequirements.LIR.needsDictRcIncHelper;
-          needsClosureRcIncHelper =
-            rcHelperRequirements.LIR.needsClosureRcIncHelper;
-          needsClosureRcDecHelper =
-            rcHelperRequirements.LIR.needsClosureRcDecHelper;
-          needsStreamRcDecHelper =
-            rcHelperRequirements.LIR.needsStreamRcDecHelper;
-        }
-      in
-      let optimizedHelperInstructions =
-        match helperCache with
-        | Some cache -> cache helperCacheKey generateHelperInstructions
-        | None -> generateHelperInstructions ()
-      in
+      let optimizedHelperInstructions = generateHelperInstructions () in
       recordPhase "ARM64 Codegen Helpers" helperTimer;
       let assemblyTimer = startPhase () in
       let generated =
         {
-          chunks =
-            functionChunks
-            @ [
-                {
-                  instructionParts = [ optimizedHelperInstructions ];
-                  reusableAcrossCompilations = Option.is_some helperCache;
-                };
-              ];
+          chunks = functionChunks @ [ optimizedHelperInstructions ];
           functionNames =
             sortedFunctions
             |> List.map (fun (func : LIR.functionDef) -> func.LIR.name)
@@ -1324,56 +1048,12 @@ let generatePreparedARM64WithOptionsAndCache target options
       recordPhase "ARM64 Codegen Assembly" assemblyTimer;
       generated)
 
-(*
-   Group order may differ from program order because _start is emitted first.
-   IDs can also recur across separately compiled units, so match the exact
-   original node within each ID bucket when retaining cache boundaries.
-*)
-let generateARM64WithOptionsAndCaches target options preparedSumShapeRegistry
-    knownCalleeWrites functionCache refinementCache functionGroupCache
-    (functionGroups : functionGroup list) metadataGroupCache helperCache
-    metadataGroups lirOpExpansionRecorder phaseRecorder
-    (LIR.Program (functions, variants, records)) =
+let generateWithPlan target options preparedSumShapeRegistry knownCalleeWrites
+    profile phaseRecorder (LIR.Program (functions, variants, records)) =
   let refinedFunctions =
-    ARM64CalleeClobbers.refineWithCache refinementCache knownCalleeWrites
-      functions
+    ARM64CalleeClobbers.refineWithKnown knownCalleeWrites functions
   in
   let refinedProgram = LIR.Program (refinedFunctions, variants, records) in
-  let byId =
-    List.fold_left
-      (fun table ((original : LIR.functionDef), refined) ->
-        let bucket =
-          FunctionIdMap.tryFind original.LIR.id table
-          |> Option.value ~default:[]
-        in
-        FunctionIdMap.add original.LIR.id
-          (bucket @ [ (original, refined) ])
-          table)
-      FunctionIdMap.empty
-      (List.combine functions refinedFunctions)
-  in
-  let refinedGroups =
-    List.map
-      (fun (group : functionGroup) ->
-        let groupFunctions =
-          List.map
-            (fun (func : LIR.functionDef) ->
-              let found =
-                Option.bind
-                  (FunctionIdMap.tryFind func.LIR.id byId)
-                  (List.find_map (fun (original, refined) ->
-                       if original == func then Some refined else None))
-              in
-              match found with
-              | Some refined -> refined
-              | None ->
-                  Crash.crash
-                    ("ARM64 callee summaries: missing function " ^ func.LIR.name))
-            group.functions
-        in
-        { group with functions = groupFunctions })
-      functionGroups
-  in
   let missingFacts =
     List.find_map
       (fun (func : LIR.functionDef) ->
@@ -1392,18 +1072,11 @@ let generateARM64WithOptionsAndCaches target options preparedSumShapeRegistry
   match missingFacts with
   | Some error -> Error error
   | None ->
-      generatePreparedARM64WithOptionsAndCache target options
-        preparedSumShapeRegistry functionCache functionGroupCache refinedGroups
-        metadataGroupCache helperCache metadataGroups lirOpExpansionRecorder
+      generatePrepared target options preparedSumShapeRegistry profile
         phaseRecorder refinedProgram
 
-let generateARM64WithOptionsAndCache target options functionCache phaseRecorder
-    program =
-  generateARM64WithOptionsAndCaches target options None None functionCache None
-    None [] None None [] None phaseRecorder program
-
 let generateARM64WithOptions target options program =
-  generateARM64WithOptionsAndCache target options None None program
+  generateWithPlan target options None None None None program
 
 (*
    Convert LIR program to ARM64 instructions (uses default options)

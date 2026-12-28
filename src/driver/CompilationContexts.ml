@@ -257,7 +257,7 @@ type preambleContext = {
   context : pipelineContext;
   typeMap : ANF.typeMap;
   symbolicFunctions : LIR.functionDef list;
-  callGraphSummaries : CompilationCacheIdentity.functionSummary FunctionIdMap.t;
+  callGraphSummaries : FunctionSummary.functionSummary FunctionIdMap.t;
   symbolicCallGraph : F.t FunctionIdMap.t;
 }
 
@@ -292,7 +292,7 @@ type stdlibResult = {
   typedAST : CheckedAST.program;
   context : pipelineContext;
   allocatedFunctions : LIR.functionDef list;
-  callGraphSummaries : CompilationCacheIdentity.functionSummary FunctionIdMap.t;
+  callGraphSummaries : FunctionSummary.functionSummary FunctionIdMap.t;
   stdlibCallGraph : F.t FunctionIdMap.t;
   stdlibSsaFunctions : SSAANF.functionDef M.t;
   stdlibFunctionIds : AST.functionId M.t;
@@ -377,5 +377,5 @@ type compileRequest = {
   packageValues : packageValueCatalog;
   packageManager : PackageManager.config option;
   passTimingRecorder : CompilerOptions.passTimingRecorder option;
-  session : CompilationSession.compilationSession option;
+  codegenProfile : CodegenProfile.t option;
 }

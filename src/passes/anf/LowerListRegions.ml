@@ -17,7 +17,7 @@ let bindReturns = K.bindReturns
 let metadata length : MemoryModel.rcMetadata option =
   Some
     {
-      MemoryModel.releasePlanCacheKey = None;
+      MemoryModel.releasePlanTypeKey = None;
       sourceType = None;
       releasePlan =
         Some

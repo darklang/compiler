@@ -6,13 +6,6 @@ type codeGenOptions = {
   profileIds : int StringOrder.Map.t;
 }
 
-type releasePlanSummaryCache =
-  bool ->
-  string ->
-  MemoryModel.rcReleasePlan ->
-  (unit -> LIR.arm64ReleasePlanSummary) ->
-  LIR.arm64ReleasePlanSummary
-
 type lirOpExpansionRecorder = string -> string -> string -> int -> int64 -> unit
 
 type codeGenContext = {

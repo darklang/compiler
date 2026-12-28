@@ -291,20 +291,12 @@ let pruneBlock callees (block : LIR.basicBlock) =
   if rewritten = block.LIR.instrs then block
   else { block with LIR.instrs = rewritten }
 
-module IdSet = Set.Make (struct
-  type t = AST.functionId
-
-  let compare left right =
-    Int64.unsigned_compare (AST.functionIdValue left)
-      (AST.functionIdValue right)
-end)
-
 (*
    Reused stdlib variants can appear in the final binary without
    a unique saved summary. Analyze just those bodies, using the
    finalized summaries for every other callee.
 *)
-let refineWithCache cache knownWrites functions =
+let refineWithKnown knownWrites functions =
   let callees =
     match knownWrites with
     | None -> summaries functions
@@ -332,25 +324,8 @@ let refineWithCache cache knownWrites functions =
       in
       if not hasSaves then func
       else
-        let directIds =
-          LIR.LabelMap.bindings func.LIR.cfg.LIR.blocks
-          |> List.concat_map (fun (_, block) ->
-              List.filter_map
-                (function LIR.Call (_, id, _) -> Some id | _ -> None)
-                block.LIR.instrs)
-          |> IdSet.of_list
-        in
-        let relevant =
-          IdSet.fold
-            (fun id writes ->
-              match FunctionIdMap.tryFind id callees with
-              | Some value -> FunctionIdMap.add id value writes
-              | None -> writes)
-            directIds FunctionIdMap.empty
-        in
-        let generate () =
           let blocks =
-            LIR.LabelMap.map (pruneBlock relevant) func.LIR.cfg.LIR.blocks
+            LIR.LabelMap.map (pruneBlock callees) func.LIR.cfg.LIR.blocks
           in
           (* compare skips shared instruction values in unchanged blocks. *)
           if
@@ -358,11 +333,7 @@ let refineWithCache cache knownWrites functions =
               (fun left right -> compare left right = 0)
               blocks func.LIR.cfg.LIR.blocks
           then func
-          else { func with LIR.cfg = { func.LIR.cfg with LIR.blocks } }
-        in
-        match cache with
-        | Some reuse -> reuse func relevant generate
-        | None -> generate ())
+          else { func with LIR.cfg = { func.LIR.cfg with LIR.blocks } })
     functions
 
-let refine functions = refineWithCache None None functions
+let refine functions = refineWithKnown None functions

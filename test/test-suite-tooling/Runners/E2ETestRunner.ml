@@ -1638,7 +1638,7 @@ let runNamedBatch tests target binary compileTime =
   in
   { aggregateRun = Ran (0, "", "", compileTime, !runtime); results }
 
-let runE2ETestBatchWithPreambleContext stdlib preambleCtx session tests
+let runE2ETestBatchWithPreambleContext stdlib preambleCtx codegenProfile tests
     passTimingRecorder =
   match tests with
   | [] ->
@@ -1665,7 +1665,7 @@ let runE2ETestBatchWithPreambleContext stdlib preambleCtx session tests
           packageValues = CC.emptyPackageValueCatalog;
           packageManager = packageManagerForFile first.test.sourceFile;
           passTimingRecorder;
-          session;
+          codegenProfile;
         }
       in
       match buildBatchProgram source tests with
@@ -1702,7 +1702,7 @@ let tryBuildReducedPreambleForTest allowInternal preamble testSource =
       Some (reducePreambleSource required preamble preambleProgram)
   | _ -> None
 
-let compileE2ETestSourceWithPreambleContext stdlib preambleCtx session
+let compileE2ETestSourceWithPreambleContext stdlib preambleCtx codegenProfile
     (test : e2eTest) program passTimingRecorder =
   let request =
     {
@@ -1721,7 +1721,7 @@ let compileE2ETestSourceWithPreambleContext stdlib preambleCtx session
       packageValues = CC.emptyPackageValueCatalog;
       packageManager = packageManagerForFile test.sourceFile;
       passTimingRecorder;
-      session;
+      codegenProfile;
     }
   in
   CompilerLibrary.compileWritten request
@@ -1733,10 +1733,10 @@ let exportE2ETest stdlib preambleCtx (test : e2eTest) =
      None)
     .CompilerOptions.result
 
-let runE2ETestSourceWithPreambleContext stdlib preambleCtx session
+let runE2ETestSourceWithPreambleContext stdlib preambleCtx codegenProfile
     (test : e2eTest) program passTimingRecorder =
   let run =
-    compileE2ETestSourceWithPreambleContext stdlib preambleCtx session test
+    compileE2ETestSourceWithPreambleContext stdlib preambleCtx codegenProfile test
       program passTimingRecorder
     |> runCompilation test.arguments test.environment test.stdin
   in
@@ -1784,7 +1784,7 @@ let runE2ETestSourceWithPreambleContext stdlib preambleCtx session
         packageValues = CC.emptyPackageValueCatalog;
         packageManager = packageManagerForFile test.sourceFile;
         passTimingRecorder;
-        session;
+        codegenProfile;
       }
     in
     let run =
@@ -1800,18 +1800,18 @@ let runE2ETestSourceWithPreambleContext stdlib preambleCtx session
     | Ok _ as success -> success
     | Error _ -> primary
 
-let runE2ETestWithPreambleContext stdlib preambleCtx session (test : e2eTest)
-    passTimingRecorder =
+let runE2ETestWithPreambleContext stdlib preambleCtx codegenProfile
+    (test : e2eTest) passTimingRecorder =
   let allowInternal = isInternalTestFile test.sourceFile in
   match sourceToExecute allowInternal test with
   | Error message ->
       let run = CompileFailed (1, message, 0L) in
       evaluateExpectations test run
   | Ok source ->
-      runE2ETestSourceWithPreambleContext stdlib preambleCtx session test source
-        passTimingRecorder
+      runE2ETestSourceWithPreambleContext stdlib preambleCtx codegenProfile test
+        source passTimingRecorder
 
-let runPreparedE2ETestWithPreambleContext stdlib preambleCtx session prepared
-    passTimingRecorder =
-  runE2ETestSourceWithPreambleContext stdlib preambleCtx session prepared.test
-    prepared.equalityProgram passTimingRecorder
+let runPreparedE2ETestWithPreambleContext stdlib preambleCtx codegenProfile
+    prepared passTimingRecorder =
+  runE2ETestSourceWithPreambleContext stdlib preambleCtx codegenProfile
+    prepared.test prepared.equalityProgram passTimingRecorder

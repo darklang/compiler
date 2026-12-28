@@ -5,7 +5,7 @@ type emitResult = { machineCode : ARM64.machineCode array; binary : bytes }
 
 (* Include every emitted copy of a function and direct-call runtime helper.
    Prepared chunks retain byte offsets and call targets even when the calls
-   have already been resolved inside a cached chunk or function group. *)
+   have already been resolved inside a prepared chunk or function group. *)
 let functionSymbols program chunks =
   let names =
     List.fold_left
@@ -32,8 +32,7 @@ let functionSymbols program chunks =
   symbols
 
 (* Resolve label refs, encode machine code, and generate a binary for the target OS *)
-let emitBinary program os enableLeakCheck prepareCachedChunk
-    prepareCachedChunkGroup phaseRecorder =
+let emitBinary program os enableLeakCheck phaseRecorder =
   let startPhase () =
     Option.map
       (fun _ -> Int64.to_float (Mtime_clock.elapsed_ns ()) /. 1e6)
@@ -49,27 +48,7 @@ let emitBinary program os enableLeakCheck prepareCachedChunk
   let prepareTimer = startPhase () in
   let preparedChunks =
     Backend_Arm64_CodeGen.generatedProgramChunks program
-    |> List.map (fun (chunk : Backend_Arm64_CodeGen.generatedChunk) ->
-        let preparePart instructions =
-          let prepare () = ARM64_Encoding.prepareSymbolicChunk instructions in
-          match prepareCachedChunk with
-          | Some cache
-            when chunk.Backend_Arm64_CodeGen.reusableAcrossCompilations ->
-              cache instructions prepare
-          | _ -> prepare ()
-        in
-        match chunk.Backend_Arm64_CodeGen.instructionParts with
-        | [ instructions ] -> preparePart instructions
-        | instructionParts -> (
-            let prepareGroup () =
-              List.map preparePart instructionParts
-              |> ARM64_Encoding.combinePreparedChunks
-            in
-            match prepareCachedChunkGroup with
-            | Some cache
-              when chunk.Backend_Arm64_CodeGen.reusableAcrossCompilations ->
-                cache instructionParts prepareGroup
-            | _ -> prepareGroup ()))
+    |> List.map ARM64_Encoding.prepareSymbolicChunk
   in
   recordPhase "ARM64 Emit Chunk Preparation" prepareTimer;
   let poolTimer = startPhase () in

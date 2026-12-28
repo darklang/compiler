@@ -363,10 +363,10 @@ type basicBlock = {
 type cfg = { entry : label; blocks : basicBlock LabelMap.t }
 
 (*
-   Ordered memo key for RC planning. Small plans remain structural because
+   Ordered helper identity for RC planning. Small plans remain structural because
    comparing them is cheaper than hashing; large plans carry a compact key.
 *)
-type rcReleasePlanMemoKey =
+type rcReleasePlanIdentity =
   | FingerprintedReleasePlan of string
   | StructuralReleasePlan of MemoryModel.rcReleasePlan option
 
@@ -461,7 +461,7 @@ and compareVariant (left : MemoryModel.rcBoxedSumVariantRelease)
       compareList compareField left.MemoryModel.fieldReleases
         right.MemoryModel.fieldReleases)
 
-let compareMemoKey left right =
+let compareIdentity left right =
   match (left, right) with
   | FingerprintedReleasePlan a, FingerprintedReleasePlan b ->
       StringOrder.compare a b
@@ -470,24 +470,22 @@ let compareMemoKey left right =
   | FingerprintedReleasePlan _, StructuralReleasePlan _ -> -1
   | StructuralReleasePlan _, FingerprintedReleasePlan _ -> 1
 
-module RcReleasePlanMemoKeySet = Set.Make (struct
-  type t = rcReleasePlanMemoKey
+module RcReleasePlanIdentitySet = Set.Make (struct
+  type t = rcReleasePlanIdentity
 
-  let compare = compareMemoKey
+  let compare = compareIdentity
 end)
 
-module ReleasePlanSummaryMap = Map.Make (struct
-  type t = bool * rcReleasePlanMemoKey
-
-  let compare (a, b) (a', b') =
-    thenCompare (Bool.compare a a') (fun () -> compareMemoKey b b')
+module ReleasePlanLabelMap = Map.Make (struct
+  type t = rcReleasePlanIdentity
+  let compare = compareIdentity
 end)
 
 module RefCountDecRequirementMap = Map.Make (struct
-  type t = rcKind * rcReleasePlanMemoKey
+  type t = rcKind * rcReleasePlanIdentity
 
   let compare (a, b) (a', b') =
-    thenCompare (Stdlib.compare a a') (fun () -> compareMemoKey b b')
+    thenCompare (Stdlib.compare a a') (fun () -> compareIdentity b b')
 end)
 
 module RcKindSet = Set.Make (struct
@@ -517,17 +515,13 @@ type arm64ReleasePlanSummary = {
 
 (* One allocator-visible helper for a complex generic release. *)
 type arm64PlannedGenericDecHelper = {
-  releasePlanMemoKeys : RcReleasePlanMemoKeySet.t;
+  releasePlanIdentities : RcReleasePlanIdentitySet.t;
   payloadSize : int;
   releasePlan : MemoryModel.rcReleasePlan;
 }
 
 (*
-   ARM64 helper requirements already planned for one function. The summary
-   memo is retained so registry-dependent closure captures can reuse it after
-   reachable functions are combined.
-   Memoized by the release plan's stable fingerprint. Using the expanded
-   recursive plan as the key makes every lookup repeat a deep comparison.
+   ARM64 helper requirements already planned for one function.
 *)
 type arm64RcHelperRequirements = {
   listDecHelperLabels : StringOrder.Set.t;
@@ -540,7 +534,6 @@ type arm64RcHelperRequirements = {
   needsClosureRcIncHelper : bool;
   needsClosureRcDecHelper : bool;
   needsStreamRcDecHelper : bool;
-  releasePlanSummaries : arm64ReleasePlanSummary ReleasePlanSummaryMap.t;
 }
 
 (*
@@ -709,9 +702,9 @@ let layoutBlocks (cfg : cfg) =
             (Ok initial) (ordinary @ deferred)
           |> Result.map (fun (_, reversed) -> List.rev reversed))
 
-let rcReleasePlanMemoKey (metadata : MemoryModel.rcMetadata option) =
+let rcReleasePlanIdentity (metadata : MemoryModel.rcMetadata option) =
   match
-    Option.bind metadata (fun value -> value.MemoryModel.releasePlanCacheKey)
+    Option.bind metadata (fun value -> value.MemoryModel.releasePlanTypeKey)
   with
   | Some key -> FingerprintedReleasePlan key
   | None ->
@@ -747,7 +740,7 @@ let analyzeFunctionCodegenFacts (func : functionDef) =
           | RefCountDec (_, _, kind, metadata) ->
               refCountDecRequirements :=
                 RefCountDecRequirementMap.add
-                  (kind, rcReleasePlanMemoKey metadata)
+                  (kind, rcReleasePlanIdentity metadata)
                   metadata !refCountDecRequirements;
               recursiveReleaseTypes :=
                 MemoryPlanning.SemanticTypeSet.union !recursiveReleaseTypes

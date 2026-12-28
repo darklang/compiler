@@ -490,12 +490,12 @@ let testDiagnosticReadsPackageUnitPosition () =
         ("Unexpected location: "
         ^ Yojson.Basic.to_string (Diagnostic.toJson diagnostic))
 
-let testPrepareNeedsACacheDir () =
-  match (P.parseCommand [| "prepare" |], P.parseCommand [| "prepare"; "--cache-dir"; "/tmp/c" |]) with
+let testPrepareNeedsOutput () =
+  match (P.parseCommand [| "prepare" |], P.parseCommand [| "prepare"; "-o"; "/tmp/c" |]) with
   | Error error, Ok (P.PrepareCommand (P.HostTarget, "/tmp/c"))
-    when Text.contains error "--cache-dir" ->
+    when Text.contains error "-o" ->
       Ok ()
-  | _ -> Error "Expected prepare to need, and take, --cache-dir"
+  | _ -> Error "Expected prepare to need, and take, -o"
 
 let testBuiltinsTakesNoSource () =
   match
@@ -533,7 +533,7 @@ let testBuiltinsTheCompilerHandles () =
 
 let tests =
   [
-    ("prepare takes --cache-dir", testPrepareNeedsACacheDir);
+    ("prepare takes -o", testPrepareNeedsOutput);
     ("parse --builtins without a source", testBuiltinsTakesNoSource);
     ( "list the builtins the compiler handles itself",
       testBuiltinsTheCompilerHandles );

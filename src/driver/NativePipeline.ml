@@ -6,7 +6,7 @@ open PipelineDiagnostics
 module F = SpecializationIdentity.FunctionSet
 module M = StringOrder.Map
 module S = StringOrder.Set
-module C = CompilationCacheIdentity
+module C = FunctionSummary
 module R = AST_to_ANF
 module I = Set.Make (Int)
 
@@ -188,37 +188,36 @@ let compileMirToLir arch knownEffectFree knownRemovable knownTypedConstants
   in
   let duration = elapsed () -. lirStart in
   recordPassTiming passTimingRecorder "MIR -> LIR" duration;
-  let lirProgramForDump =
-    lazy
-      (let variants =
-         M.map
-           (fun (info : MIR.typeVariants) ->
-             {
-               LIR.typeParams = info.MIR.typeParams;
-               variants =
-                 List.map
-                   (fun (variant : MIR.variantInfo) ->
-                     {
-                       LIR.name = variant.MIR.name;
-                       tag = variant.MIR.tag;
-                       payload = variant.MIR.payload;
-                       fieldCount = variant.MIR.fieldCount;
-                     })
-                   info.MIR.variants;
-             })
-           mirVariants
-       in
-       let records =
-         M.map
-           (List.map (fun (field : MIR.recordField) ->
-                (field.MIR.name, field.MIR.typ)))
-           mirRecords
-       in
-       LIR.Program (lirFuncs, variants, records))
+  let lirProgramForDump () =
+    let variants =
+      M.map
+        (fun (info : MIR.typeVariants) ->
+          {
+            LIR.typeParams = info.MIR.typeParams;
+            variants =
+              List.map
+                (fun (variant : MIR.variantInfo) ->
+                  {
+                    LIR.name = variant.MIR.name;
+                    tag = variant.MIR.tag;
+                    payload = variant.MIR.payload;
+                    fieldCount = variant.MIR.fieldCount;
+                  })
+                info.MIR.variants;
+          })
+        mirVariants
+    in
+    let records =
+      M.map
+        (List.map (fun (field : MIR.recordField) ->
+             (field.MIR.name, field.MIR.typ)))
+        mirRecords
+    in
+    LIR.Program (lirFuncs, variants, records)
   in
   if shouldDumpIR verbosity options.dumpLIR then
     printLIRProgram options "=== LIR (Low-level IR with CFG) ==="
-      (Lazy.force lirProgramForDump);
+      (lirProgramForDump ());
   elapsedDetail verbosity duration;
   let lirPassLabel =
     formatPassGroup "LIR Peephole"
@@ -287,9 +286,9 @@ let functionIdString id =
    different compilation units) preserve distinct bodies in original order.
 *)
 let lowerToAllocatedLirWithKnownGroups ?afterTailCalls externalSummaries target
-    verbosity (options : compilerOptions) elapsed passTimingRecorder
-    releasePlanSummaryCache stageSuffix functionGroups
-    (registries : R.registries) projectedMirRegistries externalReturnTypes =
+    verbosity (options : compilerOptions) elapsed passTimingRecorder stageSuffix
+    functionGroups (registries : R.registries) projectedMirRegistries
+    externalReturnTypes =
   let suffix = if stageSuffix = "" then "" else " (" ^ stageSuffix ^ ")" in
   let functions = List.concat_map fst functionGroups in
   let functionOrder =
@@ -431,7 +430,7 @@ let lowerToAllocatedLirWithKnownGroups ?afterTailCalls externalSummaries target
             if count > 1 then Some id else None)
         |> F.of_list
       in
-      (* A current body supersedes a cached fact with the same ID. Only direct external callees can affect this unit; their summaries already include transitive facts. *)
+      (* A current body supersedes a supplied fact with the same ID. Only direct external callees can affect this unit; their summaries already include transitive facts. *)
       let externalSummaries =
         F.fold
           (fun id summaries ->
@@ -495,8 +494,7 @@ let lowerToAllocatedLirWithKnownGroups ?afterTailCalls externalSummaries target
         let prepared, helperIds =
           match arch with
           | Platform.ARM64 ->
-              ARM64PrepareFunctions.prepareARM64FunctionsForAllocationWithCache
-                releasePlanSummaryCache
+              ARM64PrepareFunctions.prepareForAllocation
                 (timingRecorder passTimingRecorder)
                 registries.R.recordFieldsReg registries.R.rcSumShapeReg
                 highestReservedId helperIds lirFuncs
@@ -991,9 +989,8 @@ let lowerToAllocatedLirWithKnownGroups ?afterTailCalls externalSummaries target
   Ok (rebuildOrder functionOrder queues [], summaries)
 
 let lowerToAllocatedLirWithKnown externalSummaries target verbosity options
-    elapsed recorder releaseCache suffix functions typeMap registries projected
-    returnTypes =
+    elapsed recorder suffix functions typeMap registries projected returnTypes =
   lowerToAllocatedLirWithKnownGroups externalSummaries target verbosity options
-    elapsed recorder releaseCache suffix
+    elapsed recorder suffix
     [ (functions, typeMap) ]
     registries projected returnTypes

@@ -138,7 +138,9 @@ jobs:
             }
             start check-porting bash scripts/check-porting
             start runtest dune runtest
-            for k in $(seq 6); do start shard-$k ./run-tests --ai --shard=$k/6; done
+            libraries=$(mktemp -d)
+            ./run-tests --prepare-test-libraries="$libraries"
+            for k in $(seq 6); do start shard-$k ./run-tests --test-libraries="$libraries" --ai --shard=$k/6; done
             start cross-division ./run-tests --ai --target="$cross_target" --filter=division-operands
             start cross-syscalls ./run-tests --ai --target="$cross_target" --filter=syscall-smoke
             (
@@ -187,9 +189,15 @@ jobs:
               tar -xf TestResults/main.tar -C /tmp/main-base
               cd /tmp/main-base
               ./build --ai > /tmp/main-build.log 2>&1 || { tail -40 /tmp/main-build.log; exit 1; }
+              library_args=()
+              if ./run-tests --help | grep -q -- --prepare-test-libraries; then
+                libraries=$(mktemp -d)
+                ./run-tests --prepare-test-libraries="$libraries"
+                library_args=(--test-libraries="$libraries")
+              fi
               pids=()
               for k in $(seq 6); do
-                timeout --kill-after=10s 20m ./run-tests --ai --shard=$k/6 --results-json=/tmp/main-$k.json > /tmp/main-$k.log 2>&1 &
+                timeout --kill-after=10s 20m ./run-tests "${library_args[@]}" --ai --shard=$k/6 --results-json=/tmp/main-$k.json > /tmp/main-$k.log 2>&1 &
                 pids+=("$!")
               done
               for k in "${!pids[@]}"; do
@@ -321,7 +329,7 @@ jobs:
                   docker exec dark-ci mkdir -p TestResults/ci/macos-smoke
                   for target in macos-arm64 macos-x86_64; do
                     docker exec dark-ci _build/default/test/export_e2e.exe "$target" \
-                      TestResults/stdlib-cache test/fixtures/e2e/stdlib-internal/syscall-smoke.e2e \
+                      test/fixtures/e2e/stdlib-internal/syscall-smoke.e2e \
                       "TestResults/ci/macos-smoke/$target"
                   done
             - persist_to_workspace:

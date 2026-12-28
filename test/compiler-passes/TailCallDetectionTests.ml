@@ -37,7 +37,7 @@ let tupleType = AST.TTuple [ AST.TInt64; AST.TInt64 ]
 let metadata typ =
   let plan = MemoryPlanning.rcReleasePlanOfType StringOrder.Map.empty typ in
   {
-    releasePlanCacheKey = ReleasePlanFingerprint.rcReleasePlanCacheKey typ plan;
+    releasePlanTypeKey = ReleasePlanFingerprint.rcReleasePlanTypeKey typ plan;
     releasePlan = Some plan;
     sourceType = Some typ;
   }

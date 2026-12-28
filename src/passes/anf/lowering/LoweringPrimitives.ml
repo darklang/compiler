@@ -721,7 +721,7 @@ let releaseRuntimeSmall pointer =
   let metadata =
     Some
       {
-        MemoryModel.releasePlanCacheKey = None;
+        MemoryModel.releasePlanTypeKey = None;
         sourceType = None;
         releasePlan =
           Some

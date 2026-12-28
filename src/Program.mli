@@ -20,6 +20,7 @@ type batchCliOptions = {
   allowInternal : bool;
   packageServer : string option;
   cacheDir : string option;
+  preparedStdlib : string option;
   input : batchInput;
   keepGoing : bool;
   reportPath : string option;
@@ -52,6 +53,7 @@ type cliOptions = {
   emitResult : bool;
   packageServer : string option;
   cacheDir : string option;
+  preparedStdlib : string option;
   readsPath : string option;
   notePath : string option;
   profile : string option;
@@ -91,6 +93,7 @@ type checkCliOptions = {
   checkTarget : targetSelection;
   checkPackageServer : string option;
   checkCacheDir : string option;
+  checkPreparedStdlib : string option;
   checkJson : bool;
   checkNames : string list;
 }
@@ -110,16 +113,16 @@ val validateOptions : cliOptions -> (cliOptions, string) result
 val parseBatchArgs : string array -> (batchCliOptions, string) result
 val parseCommand : string array -> (cliCommand, string) result
 val compile :
-  ?progress:(StdlibCache.progress -> unit) ->
+  ?progress:(PreparedLibrary.progress -> unit) ->
   string -> string -> verbosityLevel -> cliOptions -> int
 val compileBatch :
-  ?progress:(StdlibCache.progress -> unit) ->
+  ?progress:(PreparedLibrary.progress -> unit) ->
   batchCliOptions -> int
 val checkItems :
-  ?progress:(StdlibCache.progress -> unit) ->
+  ?progress:(PreparedLibrary.progress -> unit) ->
   checkCliOptions -> int
 val run :
-  ?progress:(StdlibCache.progress -> unit) ->
+  ?progress:(PreparedLibrary.progress -> unit) ->
   string -> verbosityLevel -> cliOptions -> int
 val versionLines : unit -> string list
 val printVersion : unit -> unit

@@ -35,11 +35,9 @@ let upstreamLibrary includeTests =
     (fun (path, _) -> includeTests || not (Text.contains path "/tests/"))
     EmbeddedStdlib.upstreamSources
 
-(* Which imported declarations darkc compiles, worked out once per process
-   over the library and its test helpers. *)
-let computed =
-  lazy
-    (let upstream = upstreamLibrary true in
+(* Select over both the library and its test helpers. *)
+let selection () =
+  let upstream = upstreamLibrary true in
      let* sources = parseEmbedded (upstream @ EmbeddedStdlib.sources) in
      UpstreamSelection.compute
        ~check:(fun ?only units ->
@@ -47,9 +45,7 @@ let computed =
            (WrittenChecking.checkSourceUnitsWithBase ?only None true false units))
        ~roots:(List.map fst upstream)
        ~supplements:(List.map fst EmbeddedStdlib.sources)
-       sources)
-
-let selection () = Lazy.force computed
+       sources
 
 let parseSelected decisions files =
   let* decisions =
@@ -236,7 +232,7 @@ let buildSourceStdlibWithTrace ?(progress = fun _ -> ()) ?(testParts = true)
   progress "lower";
   let* allocated, summaries =
     NativePipeline.lowerToAllocatedLirWithKnown FunctionIdMap.empty target 0
-      options elapsed recorder None "stdlib" ssa typeMap registries None
+      options elapsed recorder "stdlib" ssa typeMap registries None
       returns
   in
   let callGraph =
@@ -494,7 +490,7 @@ let buildStdlibSpecializations (stdlib : X.stdlibResult) specs externalTypes
       let returns = X.mergeReturnTypes base.X.returnTypes localReturns in
       let* allocated, summaries =
         NativePipeline.lowerToAllocatedLirWithKnown stdlib.X.callGraphSummaries
-          base.X.target 0 options elapsed recorder None
+          base.X.target 0 options elapsed recorder
           "stdlib_specializations" ssa typeMap registries None returns
       in
       let allLir = stdlib.X.allocatedFunctions @ allocated in
@@ -555,7 +551,7 @@ let buildStdlibSpecializations (stdlib : X.stdlibResult) specs externalTypes
           X.context;
           allocatedFunctions = allLir;
           callGraphSummaries =
-            CompilationCacheIdentity.mergeFunctionSummaries
+            FunctionSummary.mergeFunctionSummaries
               stdlib.X.callGraphSummaries summaries;
           stdlibCallGraph = callGraph;
           stdlibSsaFunctions = ssaMap;

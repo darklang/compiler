@@ -134,8 +134,7 @@ let executeARM64Program armTarget program leakCheck =
     | None -> Ok ()
   in
   let emitted =
-    Emit.emitBinary generated (ARM64.targetOS target) enableLeakCheck None None
-      None
+    Emit.emitBinary generated (ARM64.targetOS target) enableLeakCheck None
   in
   writeAndRun (Platform.ARM64Backend armTarget) emitted.Emit.binary
 

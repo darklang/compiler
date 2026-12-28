@@ -5,8 +5,7 @@ module X = CompilationContexts
 module P = PackageCatalog
 module O = CompilerOptions
 module R = AST_to_ANF
-module C = CompilationCacheIdentity
-module G = Backend_Arm64_CodeGen
+module C = FunctionSummary
 module M = StringOrder.Map
 module S = StringOrder.Set
 module F = SpecializationIdentity.FunctionSet
@@ -20,7 +19,8 @@ let log verbosity level text = if verbosity >= level then Output.println text
 let reachableStdlib (stdlib : X.stdlibResult) userGraph userFunctions =
   let roots =
     DeadCodeElimination.directCallsFromFunctions userGraph userFunctions
-    |> F.filter (fun id -> FunctionIdMap.containsKey id stdlib.X.stdlibCallGraph)
+    |> F.filter (fun id ->
+        FunctionIdMap.containsKey id stdlib.X.stdlibCallGraph)
   in
   let reachable =
     DeadCodeElimination.findReachable stdlib.X.stdlibCallGraph roots
@@ -31,7 +31,8 @@ let reachableStdlib (stdlib : X.stdlibResult) userGraph userFunctions =
         match FunctionIdMap.tryFind id stdlib.X.callGraphSummaries with
         | Some { C.version = Some version; _ } ->
             resolve (version.C.body :: found) rest
-        | None when not (FunctionIdMap.containsKey id stdlib.X.stdlibCallGraph) ->
+        | None when not (FunctionIdMap.containsKey id stdlib.X.stdlibCallGraph)
+          ->
             resolve found rest
         | Some { C.version = None; _ } | None ->
             List.filter
@@ -105,8 +106,8 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
                   List.iter
                     (fun (package : PackageManager.resolvedSource) ->
                       prerr_endline
-                        ("--- package unit " ^ package.PackageManager.name ^ "\n"
-                       ^ package.PackageManager.source))
+                        ("--- package unit " ^ package.PackageManager.name
+                       ^ "\n" ^ package.PackageManager.source))
                     packages;
                 let packages =
                   List.map
@@ -172,8 +173,7 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
       let jsonStart = elapsed () in
       let* planned =
         JsonPlanning.rewriteProgram
-          ~generics:plan.P.baseContext.X.genericFuncDefs
-          env typed
+          ~generics:plan.P.baseContext.X.genericFuncDefs env typed
       in
       record "JSON Planning" (elapsed () -. jsonStart);
       let renderStart = Int64.to_float (Mtime_clock.elapsed_ns ()) /. 1e6 in
@@ -204,13 +204,13 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
       let converted =
         Result.bind materialized
           (SourcePreparation.convertTypedProgramToUserOnlyWithMode
-             plan.P.baseContext plan.P.monomorphization env plan.P.session
+             plan.P.baseContext plan.P.monomorphization env
              plan.P.passTimingRecorder)
       in
       let anfTime = elapsed () -. parseTime -. typeTime in
       record "AST -> SSA" anfTime;
       detail plan.P.verbosity anfTime;
-      let* user, dependencyIdentity =
+      let* user =
         Result.map_error
           (fun error -> "SSA lowering error: " ^ error)
           converted
@@ -267,17 +267,9 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
         X.mergeReturnTypes plan.P.baseContext.X.returnTypes
           user.R.localReturnTypes
       in
-      let releaseCache =
-        Option.map
-          (fun (session : CompilationSession.compilationSession) includeStatic
-               key release generate ->
-            session#arm64ReleasePlanSummary includeStatic key release generate)
-          plan.P.session
-      in
       let projectionStart = Int64.to_float (Mtime_clock.elapsed_ns ()) /. 1e6 in
       let projected =
-        C.projectMirRegistryOverlay
-          plan.P.baseContext.X.projectedMirRegistries
+        C.projectMirRegistryOverlay plan.P.baseContext.X.projectedMirRegistries
           user.R.localVariantLookup user.R.localRecordFieldsReg
       in
       record "MIR Registry Projection Preparation"
@@ -346,33 +338,17 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
            shrinking its signature would change the ABI used by those callers. *)
         let* _, ssa, typeMap, () =
           build userNext registry plan.P.externalInlineCandidates
-            plan.P.stdlib.X.stdlibFunctionIds
-            user.R.nonInlineableFunctionNames dependencies
-            user.R.ownershipContracts false
+            plan.P.stdlib.X.stdlibFunctionIds user.R.nonInlineableFunctionNames
+            dependencies user.R.ownershipContracts false
         in
         NativePipeline.lowerToAllocatedLirWithKnown known
           plan.P.baseContext.X.target plan.P.verbosity plan.P.options elapsed
-          plan.P.passTimingRecorder releaseCache
-          plan.P.labels.P.stageSuffix ssa typeMap registry (Some projected)
-          returns
+          plan.P.passTimingRecorder plan.P.labels.P.stageSuffix ssa typeMap
+          registry (Some projected) returns
       in
       let dependencyResult =
         if dependencies = [] then Ok ([], FunctionIdMap.empty)
-        else
-          match plan.P.session with
-          | None -> compileDependencies ()
-          | Some session ->
-              session#compileDependencies dependencyIdentity
-                {
-                  C.target = plan.P.baseContext.X.target;
-                  options = plan.P.options;
-                  nonInlineableFunctionNames = user.R.nonInlineableFunctionNames;
-                  knownSummaries =
-                    FunctionIdMap.map
-                      (fun _ summary -> C.summaryFacts summary)
-                      known;
-                }
-                compileDependencies
+        else compileDependencies ()
       in
       let* entry =
         R.synthesizeEntryFunction registry entryId entryName boundary user.R.mainExpr
@@ -531,8 +507,7 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
       let* allocated, summaries =
         NativePipeline.lowerToAllocatedLirWithKnownGroups ~afterTailCalls through
           plan.P.baseContext.X.target plan.P.verbosity plan.P.options elapsed
-          plan.P.passTimingRecorder releaseCache
-          plan.P.labels.P.stageSuffix
+          plan.P.passTimingRecorder plan.P.labels.P.stageSuffix
           [ (ssa, programTypeMap); ([ startSsa ], startTypeMap) ]
           startRegistry (Some projected)
           (FunctionIdMap.add entryId (entryName, boundary) returns)
@@ -635,8 +610,7 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
           plan.P.stdlib.X.allocatedFunctions
         else
           let before = elapsed () in
-          let funcs = reachableStdlib plan.P.stdlib callGraph finalUser
-          in
+          let funcs = reachableStdlib plan.P.stdlib callGraph finalUser in
           record "Function Tree Shaking" (elapsed () -. before);
           funcs
       in
@@ -647,7 +621,8 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
          name, including its specialization suffix, does not depend on what
          else the library holds. *)
       let byName =
-        List.stable_sort (fun (left : LIR.functionDef) (right : LIR.functionDef) ->
+        List.stable_sort
+          (fun (left : LIR.functionDef) (right : LIR.functionDef) ->
             StringOrder.compare left.LIR.name right.LIR.name)
       in
       let stdlib = byName stdlib in
@@ -678,34 +653,12 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
         in
         List.rev retained
       in
-      (* x64 emits one ELF symbol per function name, so discard duplicate specializations there.
+      (* x64 emits one symbol per function name, so discard duplicate specializations there.
      ARM64 emission has historically retained the user copies; preserving that selection also preserves specialization. *)
-      let all, retained =
+      let all =
         match plan.P.baseContext.X.target with
-        | Platform.LinuxX86_64 | Platform.MacOSX86_64 ->
-            ( deduplicate (stdlib @ finalUser),
-              List.filter
-                (fun (func : LIR.functionDef) ->
-                  not (S.mem func.LIR.name prebuilt))
-                finalUser )
-        | Platform.ARM64Backend _ -> (stdlib @ finalUser, finalUser)
-      in
-      let dependencyDisplay =
-        F.elements dependencyNames
-        |> List.filter_map (fun id ->
-            FunctionIdMap.tryFind id registry.R.functionNames)
-        |> S.of_list
-      in
-      let lowered =
-        List.map
-          (fun (func : LIR.functionDef) -> func.LIR.name)
-          allocatedDependencies
-        |> S.of_list |> S.union dependencyDisplay
-      in
-      let reachableDependencies, reachablePrograms =
-        List.partition
-          (fun (func : LIR.functionDef) -> S.mem func.LIR.name lowered)
-          retained
+        | Platform.LinuxX86_64 | Platform.MacOSX86_64 -> deduplicate (stdlib @ finalUser)
+        | Platform.ARM64Backend _ -> stdlib @ finalUser
       in
       let variants =
         M.map
@@ -738,76 +691,17 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
             Option.map (fun writes -> (id, writes)) summary.C.arm64Writes)
         |> FunctionIdMap.ofList
       in
-      let fresh = Obj.repr programs in
-      let starts, others =
-        List.partition
-          (fun (func : LIR.functionDef) -> func.LIR.name = "_start")
-          retained
-      in
-      let runs =
-        List.fold_left
-          (fun runs (func : LIR.functionDef) ->
-            let dep = S.mem func.LIR.name dependencyDisplay in
-            match runs with
-            | (same, funcs) :: rest when dep = same ->
-                (same, func :: funcs) :: rest
-            | _ -> (dep, [ func ]) :: runs)
-          [] others
-        |> List.rev
-        |> List.map (fun (dep, funcs) ->
-            {
-              G.contextIdentity = (if dep then dependencyIdentity else fresh);
-              reusableAcrossCompilations = false;
-              functions = List.rev funcs;
-            })
-      in
-      let groups =
-        [
-          {
-            G.contextIdentity = fresh;
-            reusableAcrossCompilations = false;
-            functions = starts;
-          };
-          {
-            G.contextIdentity = Obj.repr plan.P.stdlib;
-            reusableAcrossCompilations = true;
-            functions = stdlib;
-          };
-        ]
-        @ runs
-        |> List.filter (fun (group : G.functionGroup) ->
-            group.G.functions <> [])
-      in
       if
         PipelineDiagnostics.shouldDumpIR plan.P.verbosity
           plan.P.options.O.dumpLIR
       then
         PipelineDiagnostics.printLIRProgram plan.P.options
           "=== LIR (After Register Allocation) ===" allocatedProgram;
-      let metadata =
-        [
-          {
-            G.contextIdentity = Obj.repr plan.P.baseContext;
-            functions = stdlib;
-          };
-          {
-            G.contextIdentity = dependencyIdentity;
-            functions = reachablePrograms;
-          };
-          {
-            G.contextIdentity = dependencyIdentity;
-            functions = reachableDependencies;
-          };
-        ]
-        |> List.filter (fun (group : G.metadataGroup) ->
-            group.G.functions <> [])
-      in
       BinaryOutput.generateBinary plan.P.baseContext.X.target plan.P.verbosity
         plan.P.options elapsed plan.P.passTimingRecorder
         "  [backend.codegen] Code Generation..."
-        "  [backend.emit] ARM64 Emit ({format})..." false false plan.P.session
-        dependencyIdentity groups metadata registry.R.rcSumShapeReg writes
-        allocatedProgram
+        "  [backend.emit] ARM64 Emit ({format})..." false false
+        plan.P.codegenProfile registry.R.rcSumShapeReg writes allocatedProgram
     with
     | Failure message | Invalid_argument message ->
         Error ("Compilation failed: " ^ message)

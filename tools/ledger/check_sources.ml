@@ -111,7 +111,7 @@ let check native root =
           packageValues = X.emptyPackageValueCatalog;
           packageManager = None;
           passTimingRecorder = None;
-          session = None;
+          codegenProfile = None;
         }
       in
       let report = CompilerLibrary.compile request in

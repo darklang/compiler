@@ -2023,8 +2023,7 @@ let lowerMatch (toANFCore : LoweringCallbacks.expressionLowerer)
           K.return (A.Var id) ),
       gen )
   in
-  let resultType =
-    lazy
+  let resultType () =
       (match
          LoweringTypeInference.inferTypeCore sums typeNames
            (C.Match (scrutinee, NonEmptyList.fromList cases))
@@ -2180,7 +2179,7 @@ let lowerMatch (toANFCore : LoweringCallbacks.expressionLowerer)
     let* arm, gen = compile (K.jump (placeholder, A.UnitLiteral)) gen in
     match
       if K.jumpsTo placeholder arm < 2 || K.isSmall 8 elseExpr then None
-      else Lazy.force resultType
+      else resultType ()
     with
     | None -> Ok (K.replaceJumps placeholder elseExpr arm, gen)
     | Some typ ->

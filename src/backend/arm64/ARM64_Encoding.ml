@@ -1703,7 +1703,7 @@ let prepareSymbolicChunk instructions =
 
 (*
    Compose prepared function chunks into one position-independent group.
-   Fixed words are copied from their cached templates, while calls and branches
+   Fixed words are copied from the prepared templates, while calls and branches
    whose targets are inside the group are resolved once for every later use of
    that exact group shape.
 *)
@@ -1827,7 +1827,7 @@ let computeLeakCounterLabel os dataEnd =
 (*
    Encode symbolic instructions with string and float pool support
    Resolves label refs on the fly to avoid allocating a concrete instruction list
-   Step 1: Compose cached relative chunk layouts into one program layout.
+   Step 1: Compose relative chunk layouts into one program layout.
    This index is transient and receives every code label in every emitted
    executable. A mutable ordinal dictionary avoids allocating a new tree
    path for each insertion and gives relocations constant-time lookup.

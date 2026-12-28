@@ -7,23 +7,10 @@ module M = StringOrder.Map
 module TempMap = InliningCommon.TempMap
 
 (*
-   Immutable registry projections and memoized type plans shared by every
-   function processed in one RC insertion pass. TypeContext itself is copied
-   as local TempId information changes, so keep the reusable planning state in
-   a reference object carried by those copies.
-*)
-type rcTypePlanningContext = {
-  mutable recordRegistries :
-    ((string * AST.semanticType) list M.t * string list M.t) option;
-  shapes : (AST.semanticType, MemoryModel.rcShape) Hashtbl.t;
-  metadata : (AST.semanticType, MemoryModel.rcMetadata) Hashtbl.t;
-}
-
-(*
    Type context for inferring types during RC insertion
    Maps TempId -> Type for values we've seen
    Maps TempId -> function name for closures (to resolve closure call return types)
-   Registry projections and canonical ownership plans shared across local
+   Registry projections shared across local
    TypeContext copies for this pass.
 *)
 type typeContext = {
@@ -34,17 +21,12 @@ type typeContext = {
   funcParams : (string * AST.semanticType) list M.t;
   tempTypes : AST.semanticType TempMap.t;
   closureFuncs : AST.functionId TempMap.t;
-  typePlanning : rcTypePlanningContext;
+  recordFields : (string * AST.semanticType) list StringOrder.Map.t;
+  recordParams : string list StringOrder.Map.t;
 }
 
-let createRcTypePlanningContext () =
-  {
-    recordRegistries = None;
-    shapes = Hashtbl.create 32;
-    metadata = Hashtbl.create 32;
-  }
-
-let create typeReg variantLookup sumShapeReg funcReg funcParams =
+let create typeReg variantLookup sumShapeReg funcReg funcParams recordFields
+    recordParams =
   {
     typeReg;
     variantLookup;
@@ -53,8 +35,25 @@ let create typeReg variantLookup sumShapeReg funcReg funcParams =
     funcParams;
     tempTypes = TempMap.empty;
     closureFuncs = TempMap.empty;
-    typePlanning = createRcTypePlanningContext ();
+    recordFields;
+    recordParams;
   }
+
+let createContext (result : AST_to_ANF.conversionResult) =
+  let (A.Program (functions, _)) = result.AST_to_ANF.program in
+  let funcReg =
+    AST_to_ANF.extendFunctionRegistryWithConverted result.AST_to_ANF.funcReg
+      functions
+  in
+  create result.AST_to_ANF.typeReg result.AST_to_ANF.variantLookup
+    result.AST_to_ANF.rcSumShapeReg funcReg result.AST_to_ANF.funcParams
+    result.AST_to_ANF.recordFieldsReg result.AST_to_ANF.recordTypeParamsReg
+
+let createContextForRegistries (registries : AST_to_ANF.registries) =
+  create registries.AST_to_ANF.typeReg registries.AST_to_ANF.variantLookup
+    registries.AST_to_ANF.rcSumShapeReg registries.AST_to_ANF.funcReg
+    registries.AST_to_ANF.funcParams
+    registries.AST_to_ANF.recordFieldsReg registries.AST_to_ANF.recordTypeParamsReg
 
 let withTempTypes ctx types = { ctx with tempTypes = types }
 
@@ -308,9 +307,9 @@ let inferCExprType ctx expr =
       | A.PosixFclonefileat | A.PosixGetentropy | A.PosixUname | A.PosixSysctl
       | A.PosixSchedGetaffinity | A.PosixFcntlGetPath | A.PosixClockGettime
       | A.PosixGettimeofday | A.PosixNanosleep | A.PosixMachTimebaseInfo
-      | A.PosixInotifyInit1 | A.PosixInotifyAddWatch | A.PosixKqueue | A.ChildLaunch | A.PosixWait4
-      | A.PosixKeventVnode | A.PosixClone | A.PosixPipe2 | A.PosixPrctl
-      | A.PosixGetppid ->
+      | A.PosixInotifyInit1 | A.PosixInotifyAddWatch | A.PosixKqueue
+      | A.ChildLaunch | A.PosixWait4 | A.PosixKeventVnode | A.PosixClone
+      | A.PosixPipe2 | A.PosixPrctl | A.PosixGetppid ->
           Some AST.TInt64)
   | A.IfValue (_, yes, _) -> atom yes
   | A.BorrowedCall (func, [ value ])

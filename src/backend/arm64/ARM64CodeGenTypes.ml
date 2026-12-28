@@ -16,17 +16,6 @@ type codeGenOptions = {
 }
 
 (*
-   Caller-owned reuse for expensive, immutable release-plan summaries.
-   The cache validates complete release-plan shapes before returning a value.
-*)
-type releasePlanSummaryCache =
-  bool ->
-  string ->
-  MemoryModel.rcReleasePlan ->
-  (unit -> LIR.arm64ReleasePlanSummary) ->
-  LIR.arm64ReleasePlanSummary
-
-(*
    Opt-in attribution for one freshly generated LIR instruction. The elapsed
    value uses Stopwatch timestamp ticks, and the instruction count is measured
    before the function-level ARM64 peephole pass.
@@ -194,7 +183,7 @@ let closureRefCountDecHelperLabel = "__dark_closure_refcount_dec_helper"
 let streamRefCountDecHelperLabel = "__dark_stream_refcount_dec_helper"
 
 (*
-   Small fixed blocks are cheaper to build directly than to name and cache.
+   Small fixed blocks are cheaper to build directly than to outline.
    Stop counting as soon as repeated recursive expansion becomes the dominant
    cost and an outlined helper is worthwhile.
 *)

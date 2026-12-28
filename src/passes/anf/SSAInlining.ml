@@ -894,7 +894,7 @@ let callSitesInBlock processed (block : S.block) =
   |> List.rev
 
 (*
-   Cache each block's reverse-ordered pending sites. Declined calls consume the
+   Queue each block's reverse-ordered pending sites. Declined calls consume the
    worklist directly; only replaced/new blocks need operand discovery again.
 *)
 let refreshCallSites state previous =

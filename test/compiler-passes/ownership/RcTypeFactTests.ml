@@ -16,7 +16,8 @@ let context funcs : F.typeContext =
     funcParams = StringOrder.Map.empty;
     tempTypes = F.TempMap.empty;
     closureFuncs = F.TempMap.empty;
-    typePlanning = F.createRcTypePlanningContext ();
+    recordFields = StringOrder.Map.empty;
+    recordParams = StringOrder.Map.empty;
   }
 
 let testInferCallReturnsFunctionReturnType () =

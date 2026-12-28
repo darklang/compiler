@@ -14,7 +14,7 @@ let main () =
   and limit = ref None in
   let artifacts = ref "differential-test-results"
   and interpreter = ref "darklang-interpreter"
-  and cacheDir = ref None in
+  and input = ref None and output = ref None in
   let replay = ref None and minimize = ref None and generate = ref None in
   let positive flag assign value =
     if value < 1 then raise (Arg.Bad (flag ^ " must be positive"))
@@ -48,9 +48,8 @@ let main () =
       ( "--interpreter",
         Arg.Set_string interpreter,
         "PATH Semantic oracle executable" );
-      ( "--cache-dir",
-        Arg.String (fun value -> cacheDir := Some value),
-        "DIR Keep the prepared stdlib in DIR between runs" );
+      ("--prepared-stdlib", Arg.String (fun value -> input := Some value), "FILE Use a prepared stdlib");
+      ("--prepare-stdlib", Arg.String (fun value -> output := Some value), "FILE Build a stdlib and exit");
       ("--replay", Arg.String (setAction replay), "FILE Replay a source file");
       ( "--minimize",
         Arg.String (setAction minimize),
@@ -61,6 +60,12 @@ let main () =
     ]
     (fun argument -> raise (Arg.Bad ("Unexpected argument: " ^ argument)))
     "Native Darklang differential testing";
+  match !output with
+  | Some path ->
+      let target = match Platform.detectHostTarget () with Ok t -> t | Error msg -> failwith msg in
+      (match PreparedLibrary.prepare PreparedLibrary.Compiler target path with
+       | Ok () -> 0 | Error msg -> failwith msg)
+  | None ->
   let seed =
     match !seed with
     | Some seed -> seed
@@ -104,7 +109,7 @@ let main () =
         | Error message -> failwith message
       in
       let stdlib =
-        match StdlibCache.buildStdlib ~directory:!cacheDir target with
+        match PreparedLibrary.compile PreparedLibrary.Compiler target !input with
         | Ok stdlib -> stdlib
         | Error message -> failwith message
       in

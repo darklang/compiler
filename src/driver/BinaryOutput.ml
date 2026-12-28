@@ -4,18 +4,10 @@
 module G = Backend_Arm64_CodeGen
 module M = StringOrder.Map
 
-module PhysicalFunctions = Hashtbl.Make (struct
-  type t = LIR.functionDef
-
-  let equal = ( == )
-  let hash = Hashtbl.hash
-end)
-
 let ( let* ) = Result.bind
 let unsigned value = Printf.sprintf "%Lu" value
 
-let finalizeArm64GenericHelperIds ?session
-    (LIR.Program (functions, variants, records)) functionGroups metadataGroups =
+let finalizeArm64GenericHelperIds (LIR.Program (functions, variants, records)) =
   let sourceNames =
     List.fold_left
       (fun names (func : LIR.functionDef) ->
@@ -51,96 +43,52 @@ let finalizeArm64GenericHelperIds ?session
     match func.LIR.codegenFacts with
     | None -> func
     | Some facts when M.is_empty facts.LIR.arm64GenericHelperIds -> func
-    | Some facts -> (
+    | Some facts ->
         let localIds = facts.LIR.arm64GenericHelperIds in
         let helperIds = M.mapi (fun label _ -> finalizedId label) localIds in
-        (* Group caches reuse immutable function objects. Keep the original
-           when there is no remapping, and reuse the rewritten object for the
-           same function and final helper identities in later compilations. *)
         if M.equal ( = ) localIds helperIds then func
         else
-          let finalize () =
-            let replacements =
-              M.fold
-                (fun label oldId ids ->
-                  let newId = finalizedId label in
-                  match FunctionIdMap.tryFind oldId ids with
-                  | Some existing when existing <> newId ->
-                      Crash.crash
-                        ("ARM64 helper identity "
-                        ^ unsigned (AST.functionIdValue oldId)
-                        ^ " names two helpers in '" ^ func.LIR.name ^ "'")
-                  | _ -> FunctionIdMap.add oldId newId ids)
-                localIds FunctionIdMap.empty
-            in
-            let rewrite = function
-              | LIR.Call (dest, id, args) ->
-                  LIR.Call
-                    ( dest,
-                      Option.value ~default:id
-                        (FunctionIdMap.tryFind id replacements),
-                      args )
-              | LIR.TailCall (id, args) ->
-                  LIR.TailCall
-                    ( Option.value ~default:id
-                        (FunctionIdMap.tryFind id replacements),
-                      args )
-              | instr -> instr
-            in
-            let blocks =
-              LIR.LabelMap.map
-                (fun (block : LIR.basicBlock) ->
-                  { block with LIR.instrs = List.map rewrite block.LIR.instrs })
-                func.LIR.cfg.LIR.blocks
-            in
-            {
-              func with
-              LIR.cfg = { func.LIR.cfg with LIR.blocks };
-              codegenFacts =
-                Some { facts with LIR.arm64GenericHelperIds = helperIds };
-            }
+          let replacements =
+            M.fold
+              (fun label oldId ids ->
+                let newId = finalizedId label in
+                match FunctionIdMap.tryFind oldId ids with
+                | Some existing when existing <> newId ->
+                    Crash.crash
+                      ("ARM64 helper identity "
+                      ^ unsigned (AST.functionIdValue oldId)
+                      ^ " names two helpers in '" ^ func.LIR.name ^ "'")
+                | _ -> FunctionIdMap.add oldId newId ids)
+              localIds FunctionIdMap.empty
           in
-          match session with
-          | Some (current : CompilationSession.compilationSession) ->
-              current#finalizeArm64LirFunction func helperIds finalize
-          | None -> finalize ())
+          let rewrite = function
+            | LIR.Call (dest, id, args) ->
+                LIR.Call
+                  ( dest,
+                    Option.value ~default:id
+                      (FunctionIdMap.tryFind id replacements),
+                    args )
+            | LIR.TailCall (id, args) ->
+                LIR.TailCall
+                  ( Option.value ~default:id
+                      (FunctionIdMap.tryFind id replacements),
+                    args )
+            | instr -> instr
+          in
+          let blocks =
+            LIR.LabelMap.map
+              (fun (block : LIR.basicBlock) ->
+                { block with LIR.instrs = List.map rewrite block.LIR.instrs })
+              func.LIR.cfg.LIR.blocks
+          in
+          {
+            func with
+            LIR.cfg = { func.LIR.cfg with LIR.blocks };
+            codegenFacts =
+              Some { facts with LIR.arm64GenericHelperIds = helperIds };
+          }
   in
-  let finalized = List.map finalizeFunction functions in
-  let byId =
-    List.fold_left
-      (fun groups ((original : LIR.functionDef), finalized) ->
-        FunctionIdMap.change original.LIR.id
-          (fun values ->
-            Some (Option.value ~default:[] values @ [ (original, finalized) ]))
-          groups)
-      FunctionIdMap.empty
-      (List.combine functions finalized)
-  in
-  let remap (func : LIR.functionDef) =
-    match
-      Option.bind
-        (FunctionIdMap.tryFind func.LIR.id byId)
-        (List.find_map (fun (original, finalized) ->
-             if original == func then Some finalized else None))
-    with
-    | Some value -> value
-    | None ->
-        Crash.crash
-          ("Executable group contains unknown function '" ^ func.LIR.name ^ "'")
-  in
-  let functionGroups =
-    List.map
-      (fun (group : G.functionGroup) ->
-        { group with G.functions = List.map remap group.G.functions })
-      functionGroups
-  in
-  let metadataGroups =
-    List.map
-      (fun (group : G.metadataGroup) ->
-        { group with G.functions = List.map remap group.G.functions })
-      metadataGroups
-  in
-  (LIR.Program (finalized, variants, records), functionGroups, metadataGroups)
+  LIR.Program (List.map finalizeFunction functions, variants, records)
 
 let formatLabel text name =
   let token = "{format}" in
@@ -193,9 +141,8 @@ let helperSymbols instructions labelPositions functionSymbols =
 
 (* Run codegen, encoding, and binary generation. *)
 let generateBinary target verbosity (options : CompilerOptions.compilerOptions)
-    elapsed recorder codegenLabel emitLabel dumpAsm dumpMachineCode session
-    programContextIdentity functionGroups metadataGroups sumShapes knownWrites
-    allocatedProgram =
+    elapsed recorder codegenLabel emitLabel dumpAsm dumpMachineCode
+    codegenProfile sumShapes knownWrites allocatedProgram =
   let record name duration =
     PipelineDiagnostics.recordPassTiming recorder name duration
   in
@@ -232,14 +179,8 @@ let generateBinary target verbosity (options : CompilerOptions.compilerOptions)
       if verbosity >= 1 then Output.println (formatLabel emitLabel format);
       let start = elapsed () in
       let pool = X86_64_Resolve.collectStringPool instructions in
-      let encode =
-        match session with
-        | Some (current : CompilationSession.compilationSession) ->
-            current#encodeX64Instruction
-        | None -> X86_64_Encoding.encodeInstruction
-      in
       let* resolved =
-        X86_64_Resolve.resolveAndEncodeWith ~os encode instructions
+        X86_64_Resolve.resolveAndEncode ~os instructions
         |> Result.map_error (fun error -> "x86-64 resolve error: " ^ error)
       in
       (* Patch data labels (e.g., leak counter) if there are deferred fixups. *)
@@ -291,10 +232,7 @@ let generateBinary target verbosity (options : CompilerOptions.compilerOptions)
       Ok binary
   | Platform.ARM64Backend armTarget ->
       (* ARM64 backend (original) *)
-      let allocatedProgram, functionGroups, metadataGroups =
-        finalizeArm64GenericHelperIds ?session allocatedProgram functionGroups
-          metadataGroups
-      in
+      let allocatedProgram = finalizeArm64GenericHelperIds allocatedProgram in
       if verbosity >= 1 then Output.println codegenLabel;
       let start = elapsed () in
       let codegenOptions =
@@ -317,57 +255,6 @@ let generateBinary target verbosity (options : CompilerOptions.compilerOptions)
         }
       in
       let arm64Target = ARM64.targetConfigFor armTarget in
-      let contexts = PhysicalFunctions.create 16 in
-      List.iter
-        (fun (group : G.metadataGroup) ->
-          List.iter
-            (fun func ->
-              PhysicalFunctions.replace contexts func group.G.contextIdentity)
-            group.G.functions)
-        metadataGroups;
-      let reusableSession =
-        if Option.is_some options.CompilerOptions.profile then None else session
-      in
-      let functionCache =
-        Option.map
-          (fun (current : CompilationSession.compilationSession) func generate
-             ->
-            let context =
-              Option.value ~default:programContextIdentity
-                (PhysicalFunctions.find_opt contexts func)
-            in
-            current#codegenFunction context arm64Target codegenOptions func
-              generate)
-          reusableSession
-      in
-      let metadataGroupCache =
-        Option.map
-          (fun (current : CompilationSession.compilationSession) identity
-               functions summarize ->
-            current#arm64MetadataGroup identity functions summarize)
-          session
-      in
-      let functionGroupCache =
-        Option.map
-          (fun (current : CompilationSession.compilationSession) identity
-               functions generate ->
-            current#codegenFunctionGroup identity arm64Target codegenOptions
-              functions generate)
-          reusableSession
-      in
-      let refinementCache =
-        Option.map
-          (fun (current : CompilationSession.compilationSession) func callees
-               refine -> current#refineArm64LirFunction func callees refine)
-          reusableSession
-      in
-      let helperCache =
-        Option.map
-          (fun (current : CompilationSession.compilationSession) key generate ->
-            current#arm64Helpers programContextIdentity arm64Target
-              codegenOptions key generate)
-          reusableSession
-      in
       let phaseRecorder =
         Option.map
           (fun record name elapsed ->
@@ -378,16 +265,9 @@ let generateBinary target verbosity (options : CompilerOptions.compilerOptions)
               })
           recorder
       in
-      let opRecorder =
-        Option.bind session
-          (fun (current : CompilationSession.compilationSession) ->
-            current#arm64LirOpExpansionRecorder)
-      in
       let* program =
-        G.generateARM64WithOptionsAndCaches arm64Target codegenOptions
-          (Some sumShapes) (Some knownWrites) functionCache refinementCache
-          functionGroupCache functionGroups metadataGroupCache helperCache
-          metadataGroups opRecorder phaseRecorder allocatedProgram
+        G.generateWithPlan arm64Target codegenOptions (Some sumShapes)
+          (Some knownWrites) codegenProfile phaseRecorder allocatedProgram
         |> Result.map_error (fun error -> "Code generation error: " ^ error)
       in
       let duration = elapsed () -. start in
@@ -408,21 +288,9 @@ let generateBinary target verbosity (options : CompilerOptions.compilerOptions)
       in
       if verbosity >= 1 then Output.println (formatLabel emitLabel formatName);
       let start = elapsed () in
-      let prepare =
-        Option.map
-          (fun (current : CompilationSession.compilationSession) chunk generate
-             -> current#prepareArm64EmissionChunk chunk generate)
-          session
-      in
-      let prepareGroup =
-        Option.map
-          (fun (current : CompilationSession.compilationSession) chunks generate
-             -> current#prepareArm64EmissionChunkGroup chunks generate)
-          session
-      in
       let emitted =
         Emit.emitBinary program os options.CompilerOptions.enableLeakCheck
-          prepare prepareGroup phaseRecorder
+          phaseRecorder
       in
       let duration = elapsed () -. start in
       record "ARM64 Emit" duration;

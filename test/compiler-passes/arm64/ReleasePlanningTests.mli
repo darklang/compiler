@@ -10,9 +10,6 @@ val testCompactRecordFieldsStartAtOffsetZero : unit -> (unit, string) result
 val testSmallGenericReleasePlanRemainsInline : unit -> (unit, string) result
 val testExpensiveGenericReleaseIsPreparedAsCall : unit -> (unit, string) result
 
-val testGenericReleaseHelperPreservesCachedInstructions :
-  unit -> (unit, string) result
-
 val testOutlinedGenericReleaseUsesAllocatorLiveness :
   unit -> (unit, string) result
 

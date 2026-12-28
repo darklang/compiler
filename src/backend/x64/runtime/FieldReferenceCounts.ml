@@ -96,7 +96,7 @@ and fieldsEmitCode fields =
    per plan. Inlined, the release tree made every decrement as large as the
    whole type of the value. Small plans stay inline, where a call costs more
    than the code it saves. *)
-let freeHelperLabelWithKey cacheKey payloadSize releasePlan =
+let freeHelperLabelWithKey typeKey payloadSize releasePlan =
   let releasesFields =
     match releasePlan with
     | Some
@@ -122,7 +122,7 @@ let freeHelperLabelWithKey cacheKey payloadSize releasePlan =
               ReleasePlanFingerprint.rcReleasePlanCompactKeyNodeThreshold plan
     ->
       let key =
-        match cacheKey with
+        match typeKey with
         | Some typeKey -> "t" ^ typeKey
         | None -> ReleasePlanFingerprint.rcReleasePlanFingerprint plan
       in
@@ -137,7 +137,7 @@ let metadataFreeHelper (metadata : MemoryModel.rcMetadata option) payloadSize
     releasePlan =
   freeHelperLabelWithKey
     (Option.bind metadata (fun metadata ->
-         metadata.MemoryModel.releasePlanCacheKey))
+         metadata.MemoryModel.releasePlanTypeKey))
     payloadSize releasePlan
 
 let recycleFixedBlock ctx addr temp payloadSize =
@@ -481,8 +481,8 @@ let generateStreamRefCountDecHelper ctx =
   in
   let metadata =
     {
-      MemoryModel.releasePlanCacheKey =
-        ReleasePlanFingerprint.rcReleasePlanCacheKey sourceType releasePlan;
+      MemoryModel.releasePlanTypeKey =
+        ReleasePlanFingerprint.rcReleasePlanTypeKey sourceType releasePlan;
       MemoryModel.releasePlan = Some releasePlan;
       MemoryModel.sourceType = Some sourceType;
     }

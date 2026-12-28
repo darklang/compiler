@@ -13,14 +13,6 @@ type iteration = {
   generatedGroups : int;
 }
 
-type ('leaf, 'id) cacheDescriptor = {
-  identity : SelectOwnershipVariants.candidateIdentity;
-  sources : ('leaf, 'id) OwnedIR.functionDef list;
-  boundaries : (string * OwnedIR.callSignature) list;
-  internalDependencies : SpecializationIdentity.FunctionSet.t;
-  externalTargets : SpecializationIdentity.FunctionSet.t;
-}
-
 type ('leaf, 'id) plan
 
 val materialization :
@@ -34,7 +26,6 @@ val hirContracts :
   'leaf VerifyOwnedHIR.hirContracts
 
 val iterations : ('leaf, 'id) plan -> iteration list
-val cacheDescriptors : ('leaf, 'id) plan -> ('leaf, 'id) cacheDescriptor list
 
 module Make (Identity : OwnedIR.Identity) : sig
   module Ownership : module type of OwnedIR.Make (Identity)

@@ -63,7 +63,8 @@ selected target unless the change explicitly includes another architecture.
 ./dark -r -e "2 + 3"
 
 # Compile a file to dark.out, keeping the prepared stdlib between runs
-./dark --cache-dir ~/.cache/darkc prog.dark
+./dark prepare -o library.bin
+./dark --prepared-stdlib library.bin prog.dark
 
 # Compile to a specific output path
 ./dark prog.dark -o output
@@ -94,8 +95,8 @@ launching the produced executable.
 - `-e EXPR` / `--expression` — compile an inline expression
 - `-o PATH` / `--output`     — output path (default `dark.out`)
 - `--package-server URL`     — resolve referenced hosted packages from an HTTP server
-- `--cache-dir DIR`          — keep the prepared stdlib and package answers in `DIR`;
-  without it nothing is kept, and every run prepares the stdlib again (about 80 s)
+- `--cache-dir DIR`          — keep hosted package responses for offline use
+- `--prepared-stdlib FILE`  — use a trusted library built by this executable
 - `--entry HASH`             — compile the package fn with this hash as an executable
 - `--json`                   — errors (and `--check` results) as JSON lines
 - `-q` / `--quiet`           — suppress progress output

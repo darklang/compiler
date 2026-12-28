@@ -6,10 +6,8 @@ module H = HIR
 module S = SelectOwnershipVariants
 module G = InferOwnedFunctionGroups
 module M = MaterializeOwnershipVariants
-module R = InferRecursiveOwnership
 module F = FunctionIdMap
 module FS = SpecializationIdentity.FunctionSet
-module Names = StringOrder.Map
 
 let ( let* ) = Result.bind
 
@@ -28,30 +26,15 @@ type iteration = {
   generatedGroups : int;
 }
 
-(*
-   A cache consumer needs the exact source bodies as well as their canonical
-   ownership identity and dependencies. Keeping this structural avoids a
-   process-local or formatting-dependent hash in the compiler pipeline.
-*)
-type ('leaf, 'id) cacheDescriptor = {
-  identity : S.candidateIdentity;
-  sources : ('leaf, 'id) O.functionDef list;
-  boundaries : (string * O.callSignature) list;
-  internalDependencies : FS.t;
-  externalTargets : FS.t;
-}
-
 type ('leaf, 'id) plan = {
   materialization : ('leaf, 'id) M.plan;
   iterations : iteration list;
-  cache : ('leaf, 'id) cacheDescriptor list;
 }
 
 let materialization plan = plan.materialization
 let functions plan = M.functions plan.materialization
 let hirContracts plan source = M.hirContracts plan.materialization source
 let iterations plan = plan.iterations
-let cacheDescriptors plan = plan.cache
 
 let rec calls (block : ('leaf, 'id) O.block) =
   List.concat_map
@@ -97,37 +80,6 @@ let originalCalls definitions =
            (calls definition.O.definition.H.body))
        definitions)
 
-type demandKey = {
-  target : AST.functionId;
-  established : O.callSignature;
-  uniqueArguments : O.IntSet.t;
-}
-
-module Demands = Map.Make (struct
-  type t = demandKey
-
-  let compare first second =
-    let target = compareFunction first.target second.target in
-    if target <> 0 then target
-    else
-      let signature = Stdlib.compare first.established second.established in
-      if signature <> 0 then signature
-      else
-        Stdlib.compare
-          (O.IntSet.elements first.uniqueArguments)
-          (O.IntSet.elements second.uniqueArguments)
-end)
-
-type 'id demandResolution = { selection : 'id S.selection }
-
-module Visits = Set.Make (struct
-  type t = AST.functionId * int
-
-  let compare (first, version) (second, otherVersion) =
-    let result = compareFunction first second in
-    if result <> 0 then result else Int.compare version otherVersion
-end)
-
 let refinableUniqueArguments (established : O.callSignature) uniqueArguments =
   List.mapi
     (fun index ownership ->
@@ -163,46 +115,6 @@ module Make (Identity : O.Identity) = struct
 
   let ownershipSemantics plan source =
     Materialize.ownershipSemantics plan.materialization source
-
-  let candidateIdentity candidate =
-    List.map
-      (fun (boundary : Identity.t R.functionBoundary) ->
-        match Verify.callSignatureOfFunction boundary.R.ownership with
-        | Ok signature -> (boundary.R.name, signature)
-        | Error _ ->
-            Crash.crash "Inferred ownership candidate has an invalid boundary")
-      (G.candidateBoundaries candidate)
-    |> List.sort (fun (first, _) (second, _) ->
-        StringOrder.compare first second)
-
-  let cacheDescriptor definitionsByName groups identity =
-    List.find_map
-      (fun group ->
-        List.find_map
-          (fun candidate ->
-            let boundaries = candidateIdentity candidate in
-            if boundaries = S.identityBoundaries identity then
-              let sources =
-                List.map
-                  (fun (name, _) ->
-                    match Names.find_opt name definitionsByName with
-                    | Some definition -> definition
-                    | None ->
-                        Crash.crash
-                          "Inferred ownership candidate lost its source body")
-                  boundaries
-              in
-              Some
-                {
-                  identity;
-                  sources;
-                  boundaries;
-                  internalDependencies = G.internalDependencies group;
-                  externalTargets = G.externalTargets group;
-                }
-            else None)
-          (G.candidates group))
-      groups
 
   let validateLimits limits =
     if
@@ -274,72 +186,47 @@ module Make (Identity : O.Identity) = struct
              (definition.O.definition.H.id, definition))
            definitions)
     in
-    let definitionsByName =
-      Names.of_list
-        (List.map
-           (fun (definition : ('leaf, Identity.t) O.functionDef) ->
-             (definition.O.definition.H.name, definition))
-           definitions)
-    in
     let sourceCalls = originalCalls definitions in
-    let resolveDemand (fact : O.callSiteFacts) demandCache inferredGroups =
+    let resolveDemand (fact : O.callSiteFacts) =
       let uniqueArguments =
         refinableUniqueArguments fact.O.established fact.O.uniqueArguments
       in
-      let key =
-        {
-          target = fact.O.call.H.target;
-          established = fact.O.established;
-          uniqueArguments;
-        }
+      let target =
+        match F.tryFind fact.O.call.H.target definitionsById with
+        | Some definition -> definition.O.definition.H.name
+        | None -> Crash.crash "Filtered original call target has no definition"
       in
-      match Demands.find_opt key demandCache with
-      | Some resolution -> Ok (resolution, demandCache, inferredGroups)
-      | None -> (
-          let target =
-            match F.tryFind fact.O.call.H.target definitionsById with
-            | Some definition -> definition.O.definition.H.name
-            | None ->
-                Crash.crash "Filtered original call target has no definition"
+      let* group =
+        Inference.inferDemandWithTrace recordTiming programSemantics program
+          fact.O.call.H.target uniqueArguments
+        |> Result.map_error (fun error -> InferenceFailed error)
+      in
+      match group with
+      | None -> Ok None
+      | Some group -> (
+          let* catalog =
+            measure "Ownership detail: Candidate catalog construction"
+              (fun () -> S.create [ group ])
+            |> Result.map_error (fun error -> CatalogFailed error)
           in
-          let* group =
-            Inference.inferDemandWithTrace recordTiming programSemantics program
-              fact.O.call.H.target uniqueArguments
-            |> Result.map_error (fun error -> InferenceFailed error)
+          let* selection =
+            Selector.select catalog
+              {
+                S.target;
+                established = fact.O.established;
+                uniqueArguments = fact.O.uniqueArguments;
+              }
+            |> Result.map_error (fun error ->
+                SelectionFailed (O.callSiteIdentity fact, error))
           in
-          match group with
-          | None -> Ok (None, Demands.add key None demandCache, inferredGroups)
-          | Some group -> (
-              let* catalog =
-                measure "Ownership detail: Candidate catalog construction"
-                  (fun () -> S.create [ group ])
-                |> Result.map_error (fun error -> CatalogFailed error)
-              in
-              let* selection =
-                Selector.select catalog
-                  {
-                    S.target;
-                    established = fact.O.established;
-                    uniqueArguments = fact.O.uniqueArguments;
-                  }
-                |> Result.map_error (fun error ->
-                    SelectionFailed (O.callSiteIdentity fact, error))
-              in
-              match selection with
-              | S.EstablishedBoundary _ ->
-                  Ok (None, Demands.add key None demandCache, inferredGroups)
-              | S.InferredVariant selected
-                when S.selectedCallSignature selected = fact.O.established ->
-                  Ok (None, Demands.add key None demandCache, inferredGroups)
-              | S.InferredVariant _ ->
-                  let resolution = { selection } in
-                  Ok
-                    ( Some resolution,
-                      Demands.add key (Some resolution) demandCache,
-                      group :: inferredGroups )))
+          match selection with
+          | S.EstablishedBoundary _ -> Ok None
+          | S.InferredVariant selected
+            when S.selectedCallSignature selected = fact.O.established ->
+              Ok None
+          | S.InferredVariant _ -> Ok (Some selection))
     in
-    let rec loop number requests history demandCache inferredGroups cachedFacts
-        changedCallers versions analyzedVersions =
+    let rec loop number requests history changedCallers =
       if number > limits.maxIterations then
         Error (IterationLimitExceeded limits.maxIterations)
       else
@@ -358,7 +245,8 @@ module Make (Identity : O.Identity) = struct
         else if rewriteCount > limits.maxRewrittenCalls then
           Error (RewrittenCallLimitExceeded limits.maxRewrittenCalls)
         else
-          let* factsByCaller, analyzedVersions =
+          (* Only callers rewritten in the previous round can expose new sites. *)
+          let* facts =
             measure "Ownership detail: Scheduling program analysis round"
               (fun () ->
                 let currentSemantics =
@@ -367,41 +255,19 @@ module Make (Identity : O.Identity) = struct
                 List.fold_left
                   (fun result (definition : ('leaf, Identity.t) O.functionDef)
                      ->
-                    let* cache, visits = result in
-                    let id = definition.O.definition.H.id in
-                    if FS.mem id changedCallers then
-                      let version =
-                        Option.value (F.tryFind id versions) ~default:0
+                    let* acc = result in
+                    if FS.mem definition.O.definition.H.id changedCallers then
+                      let* facts =
+                        Verify.analyzeFunction currentSemantics definition
+                        |> Result.map_error (fun error ->
+                            AnalysisFailed
+                              (Verification.OwnershipVerificationFailed error))
                       in
-                      let visit = (id, version) in
-                      if Visits.mem visit visits then
-                        Crash.crash
-                          "Ownership caller was analyzed twice at one body \
-                           version"
-                      else
-                        let* facts =
-                          Verify.analyzeFunction currentSemantics definition
-                          |> Result.map_error (fun error ->
-                              AnalysisFailed
-                                (Verification.OwnershipVerificationFailed error))
-                        in
-                        Ok (F.add id facts cache, Visits.add visit visits)
-                    else if F.containsKey id cache then Ok (cache, visits)
-                    else
-                      Crash.crash
-                        "Unchanged ownership caller has no cached facts")
-                  (Ok (cachedFacts, analyzedVersions))
-                  (M.originals materialized))
+                      Ok (List.rev_append facts acc)
+                    else Ok acc)
+                  (Ok []) (M.originals materialized))
           in
-          let facts =
-            List.concat_map
-              (fun (definition : ('leaf, Identity.t) O.functionDef) ->
-                match F.tryFind definition.O.definition.H.id factsByCaller with
-                | Some facts -> facts
-                | None -> Crash.crash "Ownership caller facts were lost")
-              (M.originals materialized)
-          in
-          let* additions, demandCache, inferredGroups =
+          let* additions =
             measure "Ownership detail: Scheduling call selection round"
               (fun () ->
                 let selectedFacts =
@@ -420,13 +286,11 @@ module Make (Identity : O.Identity) = struct
                 in
                 List.fold_left
                   (fun result (fact : O.callSiteFacts) ->
-                    let* additions, demandCache, inferredGroups = result in
-                    let* resolution, demandCache, inferredGroups =
-                      resolveDemand fact demandCache inferredGroups
-                    in
+                    let* additions = result in
+                    let* resolution = resolveDemand fact in
                     match resolution with
-                    | None -> Ok (additions, demandCache, inferredGroups)
-                    | Some resolution -> (
+                    | None -> Ok additions
+                    | Some selection -> (
                         let site = O.callSiteIdentity fact in
                         match Sites.find_opt site sourceCalls with
                         | None -> Error (MissingOriginalCall site)
@@ -435,34 +299,15 @@ module Make (Identity : O.Identity) = struct
                               {
                                 M.caller = fact.O.caller;
                                 call = original;
-                                selection = resolution.selection;
+                                selection;
                               }
                             in
-                            Ok
-                              (request :: additions, demandCache, inferredGroups)
-                        ))
-                  (Ok ([], demandCache, inferredGroups))
-                  selectedFacts)
+                            Ok (request :: additions)))
+                  (Ok []) selectedFacts)
           in
           let additions = List.rev additions in
           if additions = [] then
-            let identities =
-              List.map (fun group -> group.M.identity) (M.groups materialized)
-            in
-            let cache =
-              measure
-                "Ownership detail: Scheduling cache descriptor construction"
-                (fun () ->
-                  List.filter_map
-                    (cacheDescriptor definitionsByName inferredGroups)
-                    identities)
-            in
-            Ok
-              {
-                materialization = materialized;
-                iterations = List.rev history;
-                cache;
-              }
+            Ok { materialization = materialized; iterations = List.rev history }
           else
             let next =
               List.fold_left
@@ -489,27 +334,13 @@ module Make (Identity : O.Identity) = struct
                 generatedGroups = groupCount;
               }
             in
-            let nextVersions =
-              List.fold_left
-                (fun versions (request : Identity.t M.request) ->
-                  let prior =
-                    Option.value
-                      (F.tryFind request.M.caller versions)
-                      ~default:0
-                  in
-                  F.add request.M.caller (prior + 1) versions)
-                versions additions
-            in
-            loop (number + 1) next (iteration :: history) demandCache
-              inferredGroups factsByCaller
+            loop (number + 1) next (iteration :: history)
               (FS.of_list
                  (List.map
                     (fun (request : Identity.t M.request) -> request.M.caller)
                     additions))
-              nextVersions analyzedVersions
     in
-    loop 1 Sites.empty [] Demands.empty [] F.empty originalIds F.empty
-      Visits.empty
+    loop 1 Sites.empty [] originalIds
 
   let schedule limits hir semantics reservedSymbols definitions =
     scheduleWithTrace None limits hir semantics reservedSymbols definitions

@@ -28,7 +28,8 @@ let context funcReg : RcTypeFacts.typeContext =
     funcParams = M.empty;
     tempTypes = T.empty;
     closureFuncs = T.empty;
-    typePlanning = RcTypeFacts.createRcTypePlanningContext ();
+    recordFields = StringOrder.Map.empty;
+    recordParams = StringOrder.Map.empty;
   }
 
 let functionWith name typedParams returnType body : ANF.functionDef =
@@ -691,6 +692,12 @@ let elaborateSingleFieldRecordReuseWithTypes additionalTypes typeName fieldName
             ]))
       with
       RcTypeFacts.typeReg = M.of_list ((typeName, info) :: additionalTypes);
+      recordFields =
+        TypeRegistries.recordFieldsRegistry
+          (M.of_list ((typeName, info) :: additionalTypes));
+      recordParams =
+        TypeRegistries.recordTypeParamsRegistry
+          (M.of_list ((typeName, info) :: additionalTypes));
     }
   in
   let body =

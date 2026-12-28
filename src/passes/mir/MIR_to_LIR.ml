@@ -275,8 +275,8 @@ let rcMetadataForPrintType ctx typ =
       typ
   in
   {
-    MemoryModel.releasePlanCacheKey =
-      ReleasePlanFingerprint.rcReleasePlanCacheKey typ releasePlan;
+    MemoryModel.releasePlanTypeKey =
+      ReleasePlanFingerprint.rcReleasePlanTypeKey typ releasePlan;
     releasePlan = Some releasePlan;
     sourceType = Some typ;
   }

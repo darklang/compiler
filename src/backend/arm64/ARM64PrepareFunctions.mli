@@ -1,6 +1,5 @@
 (* ARM64PrepareFunctions.mli - Attach target planning facts and outline expensive release operations. *)
-val attachARM64CodegenFactsToFunctionsWithCache :
-  ARM64CodeGenTypes.releasePlanSummaryCache option ->
+val planCodegenFacts :
   LIR.recordRegistry ->
   MemoryModel.rcSumShapeRegistry ->
   LIR.functionDef list ->
@@ -9,8 +8,7 @@ val attachARM64CodegenFactsToFunctionsWithCache :
 val attachARM64CodegenFactsToFunctions :
   LIR.functionDef list -> LIR.functionDef list
 
-val prepareARM64FunctionsForAllocationWithCache :
-  ARM64CodeGenTypes.releasePlanSummaryCache option ->
+val prepareForAllocation :
   (string -> float -> unit) option ->
   LIR.recordRegistry ->
   MemoryModel.rcSumShapeRegistry ->

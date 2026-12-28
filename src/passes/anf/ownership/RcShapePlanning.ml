@@ -30,43 +30,19 @@ let canonicalRcTypeForShape = canonicalRcType
 let canonicalRcSourceType = canonicalRcType
 
 let rcShapeForType ctx typ =
-  match Hashtbl.find_opt ctx.F.typePlanning.F.shapes typ with
-  | Some shape -> shape
-  | None ->
-      let records, params =
-        match ctx.F.typePlanning.F.recordRegistries with
-        | Some registries -> registries
-        | None ->
-            let registries =
-              ( TypeRegistries.recordFieldsRegistry ctx.F.typeReg,
-                TypeRegistries.recordTypeParamsRegistry ctx.F.typeReg )
-            in
-            ctx.F.typePlanning.F.recordRegistries <- Some registries;
-            registries
-      in
-      let shape =
-        MemoryPlanning.rcShapeOfTypeWithSums records params ctx.F.sumShapeReg
-          (canonicalRcTypeForShape ctx typ)
-      in
-      Hashtbl.replace ctx.F.typePlanning.F.shapes typ shape;
-      shape
+  MemoryPlanning.rcShapeOfTypeWithSums ctx.F.recordFields ctx.F.recordParams
+    ctx.F.sumShapeReg
+    (canonicalRcTypeForShape ctx typ)
 
 let rcMetadataForTypeAndShape ctx typ shape =
   let typ = canonicalRcSourceType ctx typ in
-  match Hashtbl.find_opt ctx.F.typePlanning.F.metadata typ with
-  | Some metadata -> metadata
-  | None ->
-      let releasePlan = MemoryPlanning.rcShapeReleasePlan shape in
-      let metadata =
-        {
-          MemoryModel.releasePlanCacheKey =
-            ReleasePlanFingerprint.rcReleasePlanCacheKey typ releasePlan;
-          releasePlan = Some releasePlan;
-          sourceType = Some typ;
-        }
-      in
-      Hashtbl.replace ctx.F.typePlanning.F.metadata typ metadata;
-      metadata
+  let releasePlan = MemoryPlanning.rcShapeReleasePlan shape in
+  {
+    MemoryModel.releasePlanTypeKey =
+      ReleasePlanFingerprint.rcReleasePlanTypeKey typ releasePlan;
+    releasePlan = Some releasePlan;
+    sourceType = Some typ;
+  }
 
 let shapeNeedsManagedAliasRootPreservation ctx typ =
   MemoryPlanning.rcShapeNeedsManagedAliasRootPreservation

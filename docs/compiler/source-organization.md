@@ -22,14 +22,14 @@ matching `.ml` implementation and `.mli` interface. The Dune graph groups module
 | `src/backend/arm64/` | ARM64 selection, encoding, runtime and ELF/Mach-O output |
 | `src/backend/x64/` | Linux x64 selection, encoding and runtime |
 | `src/backend/binary/` | Shared binary structures and literal pools |
-| `src/driver/` | Compilation contexts, caches, sessions and pipeline orchestration |
+| `src/driver/` | Compilation contexts, library preparation and pipeline orchestration |
 | `packages/` | Compiler replacements and supplemental library implementations embedded at build time |
 | `upstream/` | Complete pinned interpreter package and execution-test sources, with per-test compiler annotations |
 | `tools/differential-testing/` | Typed generation, oracle comparison and syntax reduction |
 | `tools/process/` | Captured process execution shared by tests and differential testing |
 | `test/` | Production unit checks, DSL tooling and suite runner |
 | `test/fixtures/` | Language and DSL input fixtures |
-| `test/regression/` | Native allocation, cache, graph and bitset regression checks |
+| `test/regression/` | Native allocation, identity, graph and bitset regression checks |
 | `test/runtime-execution/` | Explicit native backend execution checks |
 | `test/runtime-support/` | Private test-only backend helpers |
 

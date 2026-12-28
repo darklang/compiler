@@ -108,12 +108,12 @@ and rcBoxedSumVariantRelease = {
    selection. SourceType is retained as contextual metadata for diagnostics and
    focused compiler-pass tests; backend cleanup must not reconstruct release
    behavior from it.
-   Stable memo key derived from the canonical source type when available.
+   Stable helper key derived from the canonical source type when available.
    Backends use it to avoid comparing expanded release plans. Helper names
    remain plan-derived so equivalent shapes continue to share code.
 *)
 type rcMetadata = {
-  releasePlanCacheKey : string option;
+  releasePlanTypeKey : string option;
   releasePlan : rcReleasePlan option;
   sourceType : AST.semanticType option;
 }

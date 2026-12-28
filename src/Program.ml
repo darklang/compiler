@@ -57,6 +57,7 @@ type batchCliOptions = {
   allowInternal : bool;
   packageServer : string option;
   cacheDir : string option;
+  preparedStdlib : string option;
   input : batchInput;
   keepGoing : bool;
   reportPath : string option;
@@ -103,6 +104,7 @@ type cliOptions = {
   emitResult : bool;
   packageServer : string option;
   cacheDir : string option;
+  preparedStdlib : string option;
   readsPath : string option;
   notePath : string option;
   profile : string option;
@@ -142,6 +144,7 @@ type checkCliOptions = {
   checkTarget : targetSelection;
   checkPackageServer : string option;
   checkCacheDir : string option;
+  checkPreparedStdlib : string option;
   checkJson : bool;
   checkNames : string list;
 }
@@ -204,6 +207,7 @@ let defaultOptions : cliOptions =
     emitResult = false;
     packageServer = None;
     cacheDir = None;
+    preparedStdlib = None;
     readsPath = None;
     notePath = None;
     profile = None;
@@ -279,6 +283,11 @@ let parseCacheDirValue value =
   else if Filename.is_relative value then
     Ok (Filename.concat (Sys.getcwd ()) value)
   else Ok value
+
+let parseLibraryPath previous value =
+  if Option.is_some previous then Error "Prepared stdlib specified multiple times"
+  else if Text.trim value = "" then Error "Expected a non-empty prepared stdlib path"
+  else Ok (Some value)
 
 (* A package hash as the package server names it: hex digits only. *)
 let parseEntryValue value =
@@ -437,6 +446,10 @@ let parseArgs argv =
     | [ "--package-server" ] -> Error "Missing value for --package-server"
     | flag :: rest when String.starts_with ~prefix:"--package-server=" flag ->
         server (String.sub flag 17 (String.length flag - 17)) rest
+    | "--prepared-stdlib" :: value :: rest ->
+        let* preparedStdlib = parseLibraryPath options.preparedStdlib value in
+        resume rest {options with preparedStdlib}
+    | [ "--prepared-stdlib" ] -> Error "Missing value for --prepared-stdlib"
     | "--cache-dir" :: value :: rest -> cacheDir value rest
     | [ "--cache-dir" ] -> Error "Missing value for --cache-dir"
     | flag :: rest when String.starts_with ~prefix:"--cache-dir=" flag ->
@@ -640,10 +653,10 @@ let parseBatchArgs argv =
     in
     loop [] args
   in
-  let rec flags target verbosity allowInternal packageServer cacheDir
+  let rec flags target verbosity allowInternal packageServer cacheDir preparedStdlib
       manifestPath keepGoing reportPath args =
     let resume target packageServer manifestPath keepGoing reportPath rest =
-      flags target verbosity allowInternal packageServer cacheDir manifestPath
+      flags target verbosity allowInternal packageServer cacheDir preparedStdlib manifestPath
         keepGoing reportPath rest
     in
     let cacheDirValue value rest =
@@ -651,7 +664,7 @@ let parseBatchArgs argv =
         Error "Cache directory specified multiple times"
       else
         let* directory = parseCacheDirValue value in
-        flags target verbosity allowInternal packageServer (Some directory)
+        flags target verbosity allowInternal packageServer (Some directory) preparedStdlib
           manifestPath keepGoing reportPath rest
     in
     let targetValue value rest =
@@ -697,6 +710,7 @@ let parseBatchArgs argv =
           allowInternal;
           packageServer;
           cacheDir;
+          preparedStdlib;
           input;
           keepGoing;
           reportPath;
@@ -712,11 +726,16 @@ let parseBatchArgs argv =
           let* first, rest = items rest in
           finish (CommandLineItems (first, rest))
     | ("-q" | "--quiet") :: rest ->
-        flags target Quiet allowInternal packageServer cacheDir manifestPath
+        flags target Quiet allowInternal packageServer cacheDir preparedStdlib manifestPath
           keepGoing reportPath rest
     | "--allow-internal" :: rest ->
-        flags target verbosity true packageServer cacheDir manifestPath
+        flags target verbosity true packageServer cacheDir preparedStdlib manifestPath
           keepGoing reportPath rest
+    | "--prepared-stdlib" :: value :: rest ->
+        let* preparedStdlib = parseLibraryPath preparedStdlib value in
+        flags target verbosity allowInternal packageServer cacheDir preparedStdlib
+          manifestPath keepGoing reportPath rest
+    | [ "--prepared-stdlib" ] -> Error "Missing value for --prepared-stdlib"
     | "--cache-dir" :: value :: rest -> cacheDirValue value rest
     | [ "--cache-dir" ] -> Error "Missing value for --cache-dir"
     | flag :: rest when String.starts_with ~prefix:"--cache-dir=" flag ->
@@ -750,24 +769,22 @@ let parseBatchArgs argv =
         | Some path -> finish (ManifestFile path))
     | flag :: _ -> Error ("Unknown batch flag: " ^ flag)
   in
-  flags HostTarget Normal false None None None false None args
+  flags HostTarget Normal false None None None None false None args
 
-(* `prepare --cache-dir DIR [--target T]`: only the stdlib, into DIR. *)
 let parsePrepareArgs args =
-  let rec flags target cacheDir = function
+  let rec flags target output = function
     | [] -> (
-        match cacheDir with
-        | Some directory -> Ok (PrepareCommand (target, directory))
-        | None -> Error "prepare requires --cache-dir")
-    | "--cache-dir" :: value :: rest ->
-        let* directory = parseCacheDirValue value in
-        flags target (Some directory) rest
-    | flag :: rest when String.starts_with ~prefix:"--cache-dir=" flag ->
-        flags target cacheDir
-          ("--cache-dir" :: String.sub flag 12 (String.length flag - 12) :: rest)
+        match output with
+        | Some path -> Ok (PrepareCommand (target, path))
+        | None -> Error "prepare requires -o FILE")
+    | "-o" :: value :: rest ->
+        let* output = parseLibraryPath output value in
+        flags target output rest
+    | "--target" :: _ when target <> HostTarget ->
+        Error "Target specified multiple times"
     | "--target" :: value :: rest ->
         let* target = parseTargetValue value in
-        flags target cacheDir rest
+        flags target output rest
     | argument :: _ -> Error ("Unexpected prepare argument: " ^ argument)
   in
   flags HostTarget None args
@@ -789,6 +806,7 @@ let parseCommand argv =
                checkTarget = options.target;
                checkPackageServer = options.packageServer;
                checkCacheDir = options.cacheDir;
+               checkPreparedStdlib = options.preparedStdlib;
                checkJson = options.json;
                checkNames = options.inputs;
              })
@@ -879,7 +897,7 @@ let request stdlib source verbosity (options : cliOptions) : X.compileRequest =
     packageValues = X.emptyPackageValueCatalog;
     packageManager = packageConfig options;
     passTimingRecorder = None;
-    session = None;
+    codegenProfile = None;
   }
 
 let readNote = function
@@ -992,7 +1010,7 @@ let compile ?progress source outputPath verbosity (options : cliOptions) =
   match inputs with
   | Error message -> fail options None message
   | Ok (target, note) -> (
-      match StdlibCache.buildStdlib ~directory:options.cacheDir ?progress target with
+      match PreparedLibrary.compile ?progress PreparedLibrary.Compiler target options.preparedStdlib with
       | Error message -> fail options None ("Compilation failed: " ^ message)
       | Ok stdlib -> (
           match
@@ -1124,7 +1142,7 @@ let compileBatch ?progress (options : batchCliOptions) =
       prerr_endline message;
       1
   | Ok target, Ok sources -> (
-      match StdlibCache.buildStdlib ~directory:options.cacheDir ?progress target with
+      match PreparedLibrary.compile ?progress PreparedLibrary.Compiler target options.preparedStdlib with
       | Error message ->
           prerr_endline ("Compilation failed: " ^ message);
           1
@@ -1145,6 +1163,7 @@ let compileBatch ?progress (options : batchCliOptions) =
                     allowInternal = options.allowInternal;
                     packageServer = options.packageServer;
                     cacheDir = options.cacheDir;
+                    preparedStdlib = options.preparedStdlib;
                   }
                 in
                 let compiled =
@@ -1244,7 +1263,7 @@ let checkItems ?progress (options : checkCliOptions) =
       prerr_endline ("Target detection failed: " ^ message);
       1
   | Ok target -> (
-      match StdlibCache.buildStdlib ~directory:options.checkCacheDir ?progress target with
+      match PreparedLibrary.compile ?progress PreparedLibrary.Compiler target options.checkPreparedStdlib with
       | Error message ->
           prerr_endline ("Compilation failed: " ^ message);
           1
@@ -1275,6 +1294,7 @@ let checkItems ?progress (options : checkCliOptions) =
                       target = options.checkTarget;
                       packageServer = options.checkPackageServer;
                       cacheDir = options.checkCacheDir;
+                    preparedStdlib = options.checkPreparedStdlib;
                     }
                   in
                   let attempt probe =
@@ -1352,7 +1372,7 @@ let run ?progress source verbosity (options : cliOptions) =
     match Platform.detectHostTarget () with
     | Error message -> Error (None, "Target detection failed: " ^ message)
     | Ok target -> (
-        match StdlibCache.buildStdlib ~directory:options.cacheDir ?progress target with
+        match PreparedLibrary.compile ?progress PreparedLibrary.Compiler target options.preparedStdlib with
         | Error message -> Error (None, message)
         | Ok stdlib -> (
             let compiled =
@@ -1440,7 +1460,7 @@ let usageLines =
     "                                       Compile and run";
     "  darkc --check [--json] --package-server URL NAME...";
     "                                       Report whether each package fn or value compiles, and why not";
-    "  darkc prepare --cache-dir DIR        Prepare the stdlib in DIR and nothing else";
+    "  darkc prepare -o FILE               Compile the stdlib into FILE";
     "  darkc --batch [OPTIONS] -- SOURCE OUTPUT [SOURCE OUTPUT ...]";
     "  darkc --batch [OPTIONS] --manifest FILE";
     "";
@@ -1453,8 +1473,8 @@ let usageLines =
     "  --check                Report whether each NAME compiles, and why not";
     "  --json                 Errors on stderr, and --check results, as JSON lines";
     "  --package-server URL   Resolve referenced hosted packages from URL";
-    "  --cache-dir DIR        Keep the prepared stdlib and package answers in DIR";
-    "                         (without it, nothing is kept between runs)";
+    "  --cache-dir DIR        Keep hosted package responses in DIR";
+  "  --prepared-stdlib FILE  Read a trusted output of darkc prepare";
     "  --reads FILE           Append each package server path read to FILE, one per line";
     "  --note FILE            Embed FILE's bytes in the executable: an ELF note";
     "  --profile DIR          The executable writes a `dark profile` file to DIR (x86-64)";
@@ -1597,7 +1617,7 @@ let progressFirst argv =
     | [] -> (json, List.rev reversed)
   in
   let json, args = split false [] (Array.to_list argv) in
-  ((if json then Some (StdlibCache.printJson ()) else None), Array.of_list args)
+  ((if json then Some (PreparedLibrary.printJson ()) else None), Array.of_list args)
 
 let main argv =
   let progress, argv = progressFirst argv in
@@ -1617,10 +1637,7 @@ let main argv =
         printVersion ();
         0
     | Ok (SingleCommand options) when options.builtins -> (
-        let listed =
-          let* decisions = StdlibCache.selection ~directory:options.cacheDir in
-          builtinNames ~decisions ()
-        in
+        let listed = builtinNames () in
         match listed with
         | Ok names ->
             if options.json then
@@ -1634,10 +1651,10 @@ let main argv =
             1)
     | Ok (BatchCommand options) -> compileBatch ?progress options
     | Ok (CheckCommand options) -> checkItems ?progress options
-    | Ok (PrepareCommand (target, directory)) -> (
+    | Ok (PrepareCommand (target, path)) -> (
         let prepared =
           let* target = selectedTarget target in
-          StdlibCache.buildStdlib ~directory:(Some directory) ?progress target
+          PreparedLibrary.prepare ?progress PreparedLibrary.Compiler target path
         in
         match prepared with
         | Ok _ -> 0
