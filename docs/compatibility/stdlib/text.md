@@ -25,11 +25,10 @@ U+FFFD and then normalize.
 String traversal (`length`, `slice`, `first`, `last`, `dropFirst`, `dropLast`,
 `head`, `charAt`, `map`, `toList`, `reverse`, `padStart`, `padEnd`, and EGC search) counts
 EGCs. Negative slice indexes are relative to the EGC count and are clamped.
-`indexOf`, `lastIndexOf` and `contains` match whole EGCs, as the interpreter
-does: a match counts only when both of its ends lie on EGC boundaries, and the
-indexes count EGCs, so `"👍"` is not found in `"👍🏽"`. `indexOfEgc` and
-`lastIndexOfEgc` answer the same indexes as Ints. String comparison and
-replacement are ordinal.
+`indexOf`, `lastIndexOf` and `contains` match whole EGCs. A match counts only
+when both ends lie on EGC boundaries, so `"👍"` is not found in `"👍🏽"`.
+The searches return EGC indexes as `Option<Int64>`. String comparison
+and replacement are ordinal.
 
 Padding has argument order `(value, padWith, goalLength)` and returns
 `Result<String, String>`. A pad value other than one EGC returns exactly
@@ -92,10 +91,10 @@ clusters contribute two, regional-indicator pairs form one two-cell flag, and
 VS16 promotes a narrow text glyph to emoji width. Pretty rendering uses this
 cell count when deciding whether a group fits.
 
-`String.padStartToWidth` and `padEndToWidth` take `(value: String, width: Int)`
-and return a String padded with leading or trailing spaces to the requested
-display width. Text already at least that wide is returned unchanged, including
-for negative targets. For example, `padEndToWidth "界" 4` returns `"界  "`.
+`Text.padStartToWidth` and `Text.padEndToWidth` take a string and an `Int64`
+display width. They add leading or trailing spaces if the string is narrower
+than the requested width. `Text.padEndToWidth "界" 4L` returns `"界  "`,
+and `Text.padEndToWidth "界" -1L` returns `"界"`.
 
 `Stdlib.Cli.Tui.Text.styledWidth`, `clipToWidth`, and `clipMarked` copy the
 terminal-row behavior pinned at darklang/dark revision
