@@ -253,27 +253,27 @@ let uint32ToInt64(value: UInt32): Int64 =
 
 
 let int64ToInt8(value: Int64): Int8 =
-    __int64_to_int8(value)
+    __int64_to_int8(((value & 255s64) ^ 128s64) - 128s64)
 
 
 let int64ToUInt8(value: Int64): UInt8 =
-    __int64_to_uint8(value)
+    __int64_to_uint8(value & 255s64)
 
 
 let int64ToInt16(value: Int64): Int16 =
-    __int64_to_int16(value)
+    __int64_to_int16(((value & 65535s64) ^ 32768s64) - 32768s64)
 
 
 let int64ToUInt16(value: Int64): UInt16 =
-    __int64_to_uint16(value)
+    __int64_to_uint16(value & 65535s64)
 
 
 let int64ToInt32(value: Int64): Int32 =
-    __int64_to_int32(value)
+    __int64_to_int32(((value & 4294967295s64) ^ 2147483648s64) - 2147483648s64)
 
 
 let int64ToUInt32(value: Int64): UInt32 =
-    __int64_to_uint32(value)
+    __int64_to_uint32(value & 4294967295s64)
 
 
 let int64ToUInt64Bits(value: Int64): UInt64 =

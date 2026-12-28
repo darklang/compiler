@@ -9,6 +9,7 @@ from pathlib import Path
 from verify_pr_benchmarks import materialize_parent_sources, render_report
 from benchmark_baseline import (
     TRACKS,
+    BaselineError,
     BenchmarkCount,
     CompilerAttribution,
     Snapshot,
@@ -52,6 +53,12 @@ class BenchmarkReportTests(unittest.TestCase):
             materialize_parent_sources(repo, "HEAD", parent_problems, ["example"])
             self.assertEqual((parent_problems / "example/dark/main.dark").read_bytes(), before)
             self.assertEqual(source.read_bytes(), after)
+            verified = repo / "verified" / "problems"
+            materialize_parent_sources(repo, "HEAD", verified, ["example"], parent_problems)
+            self.assertEqual((verified / "example/dark/main.dark").read_bytes(), before)
+            (parent_problems / "example/dark/main.dark").write_bytes(after)
+            with self.assertRaisesRegex(BaselineError, "Exported source does not match"):
+                materialize_parent_sources(repo, "HEAD", verified, ["example"], parent_problems)
 
     def test_exact_threshold_blocks_even_with_suite_improvement(self) -> None:
         report = self.report(

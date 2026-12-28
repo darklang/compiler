@@ -38,9 +38,9 @@ and declaring-type-qualified references:
 ```dark
 Red
 Color.Red
-Option.Some 42L
-Pair.Pair 1L "one"
-OneTuple.OneTuple (1L, "one")
+Option.Some(42s64)
+Pair.Pair(1s64, "one")
+OneTuple.OneTuple((1s64, "one"))
 ```
 
 ## Declaration and resolution model

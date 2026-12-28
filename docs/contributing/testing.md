@@ -16,7 +16,7 @@ through the production passes before pinning the complete optimized IR in
 ---NAME---
 constant integer addition
 ---INPUT---
-1L + 2L
+1s64 + 2s64
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():

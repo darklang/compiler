@@ -93,8 +93,8 @@ cell count when deciding whether a group fits.
 
 `Text.padStartToWidth` and `Text.padEndToWidth` take a string and an `Int64`
 display width. They add leading or trailing spaces if the string is narrower
-than the requested width. `Text.padEndToWidth "界" 4L` returns `"界  "`,
-and `Text.padEndToWidth "界" -1L` returns `"界"`.
+than the requested width. `Text.padEndToWidth("界", 4s64)` returns `"界  "`,
+and `Text.padEndToWidth("界", -1s64)` returns `"界"`.
 
 `Stdlib.Cli.Tui.Text.styledWidth`, `clipToWidth`, and `clipMarked` copy the
 terminal-row behavior pinned at darklang/dark revision

@@ -75,7 +75,7 @@ if '--artifacts' in args:
     if VERSION > 0 and not ((root / 'two-findings').exists() and VERSION == 1):
         sys.exit(0)
     artifact = Path(args[args.index('--artifacts') + 1])
-    (artifact / 'seed-1-case-0.dark').write_text('// finding version ' + str(VERSION) + '\\n1L\\n')
+    (artifact / 'seed-1-case-0.dark').write_text('// finding version ' + str(VERSION) + '\\n1s64\\n')
     sys.exit(1)
 sys.exit(2)
 ''')

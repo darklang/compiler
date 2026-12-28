@@ -6,7 +6,7 @@ counted_loop_unroll_by_two_mir
 ---INPUT---
 let loop (i: Int64) (limit: Int64) (sum: Float) (sign: Float) : Float =
     if i >= limit then sum
-    else loop((i + 1L), (limit), (sum + sign), (Stdlib.Float64.negate (sign)))
+    else loop((i + 1s64), (limit), (sum + sign), (Stdlib.Float64.negate (sign)))
 ---EXPECTED---
 Function loop:
   loop_entry:
@@ -42,8 +42,8 @@ Function loop:
 tail_recursion_modulo_addition_forms_loop
 ---INPUT---
 let fib (n: Int64) : Int64 =
-    if n <= 1L then n else fib (n - 1L) + fib (n - 2L)
-fib (10L)
+    if n <= 1s64 then n else fib (n - 1s64) + fib (n - 2s64)
+fib (10s64)
 ---EXPECTED---
 Function _start:
   _start_body:
@@ -78,8 +78,8 @@ Function fib$trmo:
 tail_recursion_modulo_multiplication_forms_loop
 ---INPUT---
 let factorial (n: Int64) : Int64 =
-    if n <= 1L then 1L else n * factorial (n - 1L)
-factorial (10L)
+    if n <= 1s64 then 1s64 else n * factorial (n - 1s64)
+factorial (10s64)
 ---EXPECTED---
 Function _start:
   _start_body:
@@ -111,12 +111,12 @@ Function factorial$trmo:
 licm_hoists_recursive_effect_free_scalar_call
 ---INPUT---
 let factorial (n: Int64) : Int64 =
-    if n <= 1L then 1L
-    else n * factorial (n - 1L)
+    if n <= 1s64 then 1s64
+    else n * factorial (n - 1s64)
 
 let repeat (n: Int64) (acc: Int64) : Int64 =
-    if n <= 0L then acc
-    else repeat((n - 1L), (factorial (20L)))
+    if n <= 0s64 then acc
+    else repeat((n - 1s64), (factorial (20s64)))
 ---EXPECTED---
 Function factorial:
   factorial_entry:
@@ -157,14 +157,14 @@ Function repeat:
 licm_hoists_mutually_recursive_effect_free_scalar_call
 ---INPUT---
 let isEven (n: Int64) : Bool =
-    if n <= 0L then true else isOdd (n - 1L)
+    if n <= 0s64 then true else isOdd (n - 1s64)
 
 let isOdd (n: Int64) : Bool =
-    if n <= 0L then false else isEven (n - 1L)
+    if n <= 0s64 then false else isEven (n - 1s64)
 
 let loop (n: Int64) (acc: Int64) : Int64 =
-    if n <= 0L then acc
-    else loop((n - 1L), (if isEven (20L) then acc + 1L else acc))
+    if n <= 0s64 then acc
+    else loop((n - 1s64), (if isEven (20s64) then acc + 1s64 else acc))
 ---EXPECTED---
 Function isEven:
   isEven_entry:
@@ -217,12 +217,12 @@ Function loop:
 licm_keeps_effecting_recursive_call_in_loop
 ---INPUT---
 let readRandom (n: Int64) : Int64 =
-    if n <= 0L then Stdlib.BigInt.__randomInt64Word ()
-    else readRandom (n - 1L)
+    if n <= 0s64 then Stdlib.BigInt.__randomInt64Word ()
+    else readRandom (n - 1s64)
 
 let loop (n: Int64) (acc: Int64) : Int64 =
-    if n <= 0L then acc
-    else loop((n - 1L), (readRandom (1L)))
+    if n <= 0s64 then acc
+    else loop((n - 1s64), (readRandom (1s64)))
 ---EXPECTED---
 Function readRandom:
   readRandom_entry:
@@ -257,10 +257,10 @@ Function loop:
 licm_keeps_side_effecting_call_in_loop
 ---INPUT---
 let loop (n: Int64) (acc: Int64) : Int64 =
-    if n < 1L then acc
+    if n < 1s64 then acc
     else
         let h = __hash<String> ("hello") in
-        loop((n - 1L), (acc + h))
+        loop((n - 1s64), (acc + h))
 ---EXPECTED---
 Function loop:
   loop_entry:
@@ -282,8 +282,8 @@ Function loop:
 licm_skip_constant_move
 ---INPUT---
 let loop (n: Int64) : Int64 =
-    if n < 1L then 0L
-    else loop (1L)
+    if n < 1s64 then 0s64
+    else loop (1s64)
 ---EXPECTED---
 Function loop:
   loop_entry:
@@ -301,8 +301,8 @@ Function loop:
 const_branch_elimination_bitand
 ---INPUT---
 let pick (n: Int64) : Int64 =
-    let masked = Stdlib.Int64.bitwiseAnd(n, 0L) in
-    if masked == 0L then 1L else 2L
+    let masked = Stdlib.Int64.bitwiseAnd(n, 0s64) in
+    if masked == 0s64 then 1s64 else 2s64
 ---EXPECTED---
 Function pick:
   pick_entry:
@@ -312,7 +312,7 @@ Function pick:
 redundant_successor_branch_elimination
 ---INPUT---
 let choose (cond: Bool) : Int64 =
-    if cond then (if cond then 1L else 2L) else 3L
+    if cond then (if cond then 1s64 else 2s64) else 3s64
 ---EXPECTED---
 Function choose:
   choose_entry:
@@ -326,7 +326,7 @@ Function choose:
 sccp_repeated_condition_on_false_edge
 ---INPUT---
 let repeatFalse (condition: Bool) : Int64 =
-    if condition then 3L else if condition then 99L else 2L
+    if condition then 3s64 else if condition then 99s64 else 2s64
 ---EXPECTED---
 Function repeatFalse:
   repeatFalse_entry:
@@ -341,9 +341,9 @@ sccp_repeated_predicate_after_join
 ---INPUT---
 let knownAfterJoin (condition: Bool) (choose: Bool) : Int64 =
     if condition then
-        let value = if choose then 20L else 22L in
-        if condition then value else 99L
-    else 0L
+        let value = if choose then 20s64 else 22s64 in
+        if condition then value else 99s64
+    else 0s64
 ---EXPECTED---
 Function knownAfterJoin:
   knownAfterJoin_entry:
@@ -361,10 +361,10 @@ Function knownAfterJoin:
 sccp_range_after_join
 ---INPUT---
 let boundedAfterJoin (value: Int64) (choose: Bool) : Int64 =
-    if value < 10L then
-        let selected = if choose then 1L else 2L in
-        if value >= 10L then 99L else selected
-    else 3L
+    if value < 10s64 then
+        let selected = if choose then 1s64 else 2s64 in
+        if value >= 10s64 then 99s64 else selected
+    else 3s64
 ---EXPECTED---
 Function boundedAfterJoin:
   boundedAfterJoin_entry:
@@ -383,8 +383,8 @@ Function boundedAfterJoin:
 sccp_range_false_edge
 ---INPUT---
 let rangeFalseEdge (value: Int64) : Int64 =
-    if value < 10L then 1L
-    else if value < 10L then 99L else 2L
+    if value < 10s64 then 1s64
+    else if value < 10s64 then 99s64 else 2s64
 ---EXPECTED---
 Function rangeFalseEdge:
   rangeFalseEdge_entry:
@@ -399,9 +399,9 @@ Function rangeFalseEdge:
 sccp_unsigned_range_edge
 ---INPUT---
 let unsignedBound (value: UInt8) : Int64 =
-    if value < 10uy then
-        if value >= 10uy then 99L else 1L
-    else 2L
+    if value < 10u8 then
+        if value >= 10u8 then 99s64 else 1s64
+    else 2s64
 ---EXPECTED---
 Function unsignedBound:
   unsignedBound_entry:
@@ -416,8 +416,8 @@ Function unsignedBound:
 sccp_join_weakens_boolean_fact
 ---INPUT---
 let preserveBoolean (condition: Bool) : Int64 =
-    let selected = if condition then 20L else 22L in
-    if condition then selected else selected + 1L
+    let selected = if condition then 20s64 else 22s64 in
+    if condition then selected else selected + 1s64
 ---EXPECTED---
 Function preserveBoolean:
   preserveBoolean_entry:
@@ -439,8 +439,8 @@ Function preserveBoolean:
 sccp_join_weakens_range_fact
 ---INPUT---
 let preserveRange (value: Int64) : Int64 =
-    let selected = if value < 10L then 20L else 22L in
-    if value < 10L then selected else selected + 1L
+    let selected = if value < 10s64 then 20s64 else 22s64 in
+    if value < 10s64 then selected else selected + 1s64
 ---EXPECTED---
 Function preserveRange:
   preserveRange_entry:
@@ -464,9 +464,9 @@ sccp_and_true_edge_facts
 ---INPUT---
 let andTrueFacts (first: Bool) (second: Bool) (choose: Bool) : Int64 =
     if first && second then
-        let selected = if choose then 1L else 2L in
-        if first then if second then selected else 99L else 98L
-    else 3L
+        let selected = if choose then 1s64 else 2s64 in
+        if first then if second then selected else 99s64 else 98s64
+    else 3s64
 ---EXPECTED---
 Function andTrueFacts:
   andTrueFacts_entry:
@@ -485,10 +485,10 @@ Function andTrueFacts:
 sccp_or_false_edge_facts
 ---INPUT---
 let orFalseFacts (first: Bool) (second: Bool) (choose: Bool) : Int64 =
-    if first || second then 3L
+    if first || second then 3s64
     else
-        let selected = if choose then 1L else 2L in
-        if first then 99L else if second then 98L else selected
+        let selected = if choose then 1s64 else 2s64 in
+        if first then 99s64 else if second then 98s64 else selected
 ---EXPECTED---
 Function orFalseFacts:
   orFalseFacts_entry:
@@ -508,9 +508,9 @@ sccp_and_false_edge_known_operand
 ---INPUT---
 let andFalseKnown (first: Bool) (second: Bool) : Int64 =
     if first then
-        if first && second then 3L
-        else if second then 99L else 1L
-    else 2L
+        if first && second then 3s64
+        else if second then 99s64 else 1s64
+    else 2s64
 ---EXPECTED---
 Function andFalseKnown:
   andFalseKnown_entry:
@@ -529,8 +529,8 @@ Function andFalseKnown:
 sccp_or_true_edge_known_operand
 ---INPUT---
 let orTrueKnown (first: Bool) (second: Bool) : Int64 =
-    if first then 2L
-    else if first || second then if second then 1L else 99L else 3L
+    if first then 2s64
+    else if first || second then if second then 1s64 else 99s64 else 3s64
 ---EXPECTED---
 Function orTrueKnown:
   orTrueKnown_entry:
@@ -549,8 +549,8 @@ Function orTrueKnown:
 sccp_derived_boolean_join_weakens_fact
 ---INPUT---
 let derivedJoin (first: Bool) (second: Bool) : Int64 =
-    let selected = if first && second then 10L else 20L in
-    if first then selected else selected + 1L
+    let selected = if first && second then 10s64 else 20s64 in
+    if first then selected else selected + 1s64
 ---EXPECTED---
 Function derivedJoin:
   derivedJoin_entry:
@@ -573,7 +573,7 @@ Function derivedJoin:
 sccp_or_true_keeps_ambiguous_operand
 ---INPUT---
 let orAmbiguous (first: Bool) (second: Bool) : Int64 =
-    if first || second then if first then 1L else 2L else 3L
+    if first || second then if first then 1s64 else 2s64 else 3s64
 ---EXPECTED---
 Function orAmbiguous:
   orAmbiguous_entry:
@@ -592,7 +592,7 @@ Function orAmbiguous:
 const_branch_elimination_self_eq
 ---INPUT---
 let pick (n: Int64) : Int64 =
-    if n == n then 1L else 2L
+    if n == n then 1s64 else 2s64
 ---EXPECTED---
 Function pick:
   pick_entry:
@@ -602,7 +602,7 @@ Function pick:
 const_branch_elimination_self_neq
 ---INPUT---
 let pick (n: Int64) : Int64 =
-    if n != n then 1L else 2L
+    if n != n then 1s64 else 2s64
 ---EXPECTED---
 Function pick:
   pick_entry:
@@ -612,7 +612,7 @@ Function pick:
 const_branch_elimination_self_lt
 ---INPUT---
 let pick (n: Int64) : Int64 =
-    if n < n then 1L else 2L
+    if n < n then 1s64 else 2s64
 ---EXPECTED---
 Function pick:
   pick_entry:
@@ -622,7 +622,7 @@ Function pick:
 const_branch_elimination_self_gt
 ---INPUT---
 let pick (n: Int64) : Int64 =
-    if n > n then 1L else 2L
+    if n > n then 1s64 else 2s64
 ---EXPECTED---
 Function pick:
   pick_entry:
@@ -632,7 +632,7 @@ Function pick:
 const_branch_elimination_self_lte
 ---INPUT---
 let pick (n: Int64) : Int64 =
-    if n <= n then 1L else 2L
+    if n <= n then 1s64 else 2s64
 ---EXPECTED---
 Function pick:
   pick_entry:
@@ -642,7 +642,7 @@ Function pick:
 const_branch_elimination_self_gte
 ---INPUT---
 let pick (n: Int64) : Int64 =
-    if n >= n then 1L else 2L
+    if n >= n then 1s64 else 2s64
 ---EXPECTED---
 Function pick:
   pick_entry:
@@ -652,7 +652,7 @@ Function pick:
 self_eq_float_not_folded
 ---INPUT---
 let pick (n: Float) : Int64 =
-    if n == n then 1L else 2L
+    if n == n then 1s64 else 2s64
 ---EXPECTED---
 Function pick:
   pick_entry:
@@ -668,8 +668,8 @@ self_eq_shadowed_vars_not_folded
 ---INPUT---
 let pick (n: Int64) : Int64 =
     let x = n in
-    let x = n + 1L in
-    if x == n then 1L else 2L
+    let x = n + 1s64 in
+    if x == n then 1s64 else 2s64
 ---EXPECTED---
 Function pick:
   pick_entry:
@@ -696,10 +696,10 @@ Function divideSelf:
 licm_hoist_tuple_load
 ---INPUT---
 let loop (n: Int64) (acc: Int64) (t: (Int64 * Int64)) : Int64 =
-    if n < 1L then acc
+    if n < 1s64 then acc
     else
         let (v, _) = t in
-        loop((n - 1L), (acc + v), (t))
+        loop((n - 1s64), (acc + v), (t))
 ---EXPECTED---
 Function loop:
   loop_entry:
@@ -725,8 +725,8 @@ derived_induction_affine_shift
 let loop (i: Int64) (n: Int64) (total: Int64) : Int64 =
     if i >= n then total
     else
-        let odd = 2L * i + 1L in
-        loop((i + 1L), (n), (total + odd))
+        let odd = 2s64 * i + 1s64 in
+        loop((i + 1s64), (n), (total + odd))
 ---EXPECTED---
 Function loop:
   loop_entry:
@@ -766,8 +766,8 @@ derived_induction_affine_invariant_coefficient_positive
 let loop (i: Int64) (n: Int64) (a: Int64) (total: Int64) : Int64 =
     if i >= n then total
     else
-        let value = a * i + 3L in
-        loop((i + 1L), (n), (a), (total + value))
+        let value = a * i + 3s64 in
+        loop((i + 1s64), (n), (a), (total + value))
 ---EXPECTED---
 Function loop:
   loop_entry:
@@ -809,8 +809,8 @@ derived_induction_affine_invariant_coefficient_negative
 let loop (i: Int64) (n: Int64) (a: Int64) (total: Int64) : Int64 =
     if i >= n then total
     else
-        let value = i * a + -7L in
-        loop((i + 1L), (n), (a), (total + value))
+        let value = i * a + -7s64 in
+        loop((i + 1s64), (n), (a), (total + value))
 ---EXPECTED---
 Function loop:
   loop_entry:
@@ -852,8 +852,8 @@ derived_induction_affine_invariant_coefficient_overflow
 let loop (i: Int64) (n: Int64) (a: Int64) (total: Int64) : Int64 =
     if i >= n then total
     else
-        let value = a * i + 1L in
-        loop((i + 1L), (n), (a), (total + value))
+        let value = a * i + 1s64 in
+        loop((i + 1s64), (n), (a), (total + value))
 ---EXPECTED---
 Function loop:
   loop_entry:
@@ -895,8 +895,8 @@ derived_induction_affine_reused_value
 let loop (i: Int64) (n: Int64) (a: Int64) (total: Int64) : Int64 =
     if i >= n then total
     else
-        let value = a * i + 1L in
-        loop((i + 1L), (n), (a), (total + value + value))
+        let value = a * i + 1s64 in
+        loop((i + 1s64), (n), (a), (total + value + value))
 ---EXPECTED---
 Function loop:
   loop_entry:
@@ -940,8 +940,8 @@ derived_induction_affine_noncanonical_step
 let loop (i: Int64) (n: Int64) (a: Int64) (total: Int64) : Int64 =
     if i >= n then total
     else
-        let value = a * i + 1L in
-        loop((i + 2L), (n), (a), (total + value))
+        let value = a * i + 1s64 in
+        loop((i + 2s64), (n), (a), (total + value))
 ---EXPECTED---
 Function loop:
   loop_entry:
@@ -972,8 +972,8 @@ derived_induction_affine_int8
 let loop (i: Int8) (n: Int8) (a: Int8) (total: Int8) : Int8 =
     if i >= n then total
     else
-        let value = a * i + 3y in
-        loop((i + 1y), (n), (a), (total + value))
+        let value = a * i + 3s8 in
+        loop((i + 1s8), (n), (a), (total + value))
 ---EXPECTED---
 Function loop:
   loop_entry:
@@ -1007,8 +1007,8 @@ derived_induction_affine_uint8
 let loop (i: UInt8) (n: UInt8) (a: UInt8) (total: UInt8) : UInt8 =
     if i >= n then total
     else
-        let value = a * i + 3uy in
-        loop((i + 1uy), (n), (a), (total + value))
+        let value = a * i + 3u8 in
+        loop((i + 1u8), (n), (a), (total + value))
 ---EXPECTED---
 Function loop:
   loop_entry:
@@ -1040,7 +1040,7 @@ Function loop:
 closure_devirtualization_capture_free_local
 ---INPUT---
 let applyOnce (value: Int64) : Int64 =
-  let increment = fun x -> x + 1L in
+  let increment = fun x -> x + 1s64 in
   increment (value)
 ---EXPECTED---
 Function __closure_7:
@@ -1079,7 +1079,7 @@ Function addOffset:
 closure_devirtualization_preserves_escaping_closure
 ---INPUT---
 let makeIncrement () : (Int64) -> Int64 =
-  let increment = fun x -> x + 1L in
+  let increment = fun x -> x + 1s64 in
   increment
 ---EXPECTED---
 Function __closure_7:
@@ -1102,7 +1102,7 @@ Function makeIncrement:
 closure_devirtualization_reuses_local_closure
 ---INPUT---
 let applyTwice (value: Int64) : Int64 =
-  let increment = fun x -> x + 1L in
+  let increment = fun x -> x + 1s64 in
   let once = increment (value) in
   increment (once)
 ---EXPECTED---
