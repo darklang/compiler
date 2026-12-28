@@ -344,6 +344,7 @@ jobs:
             import os
             from pathlib import Path
             import subprocess
+            from tempfile import TemporaryDirectory
 
             passed = True
             for cpu in ("arm64", "x86_64"):
@@ -355,13 +356,16 @@ jobs:
                 subprocess.run(["codesign", "--sign", "-", smoke], check=True)
                 subprocess.run(["codesign", "--verify", "--strict", smoke], check=True)
                 case = json.loads(smoke.with_suffix(".json").read_text())
-                result = subprocess.run(
-                    ["arch", f"-{cpu}", smoke, *case["arguments"]],
-                    env=os.environ | case["environment"],
-                    input=(case["stdin"] or "").encode(),
-                    capture_output=True,
-                    timeout=60,
-                )
+                with TemporaryDirectory() as scratch:
+                    # Dark's path walker rejects symlinked path components.
+                    environment = os.environ | {"TMPDIR": str(Path(scratch).resolve())}
+                    result = subprocess.run(
+                        ["arch", f"-{cpu}", smoke, *case["arguments"]],
+                        env=environment | case["environment"],
+                        input=(case["stdin"] or "").encode(),
+                        capture_output=True,
+                        timeout=60,
+                    )
                 code = result.returncode if result.returncode >= 0 else 128 - result.returncode
                 print(f"{cpu} exited {code} (expected {case['exit']})")
                 passed &= code == case["exit"]
