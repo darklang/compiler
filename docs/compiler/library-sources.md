@@ -57,6 +57,10 @@ depend on native adapters live beside their type's functions. See
 [trait compatibility](../compatibility/language/traits.md) for static selection
 and hosted-package limitations.
 
+The pinned `Display` implementations for `Int8`, `Int16`, `Int32`, `UInt8`,
+`UInt16`, and `UInt32` widen to `Int64` and use the compiler's `Builtin.int64ToString`.
+The pinned `Cli.File.readRaw` and `Cli.Posix.openFile` use native syscall adapters.
+
 A `__` filename marks compiler support or a private implementation fragment.
 It does not rename the declared module or enforce language visibility: that
 is controlled by declaration names and the frontend's internal-mode checks.
@@ -311,8 +315,6 @@ read or construct their two fixed-width limbs.
 | `packages/darklang/stdlib/cli/ui/prompt.dark` | `Darklang.Stdlib.Cli.UI.Prompt`  | `packages/darklang/stdlib/cli/ui/prompt.dark` |
 | `packages/darklang/stdlib/cli/ui/spinner.dark` | `Darklang.Stdlib.Cli.UI.Spinner`  | `packages/darklang/stdlib/cli/ui/spinner.dark` |
 | `packages/darklang/stdlib/cli/ui/table.dark` | `Darklang.Stdlib.Cli.UI.Table`  | `packages/darklang/stdlib/cli/ui/table.dark` |
-| `packages/darklang/stdlib/cli/posix.dark` | `Darklang.Stdlib.Cli.Posix`  | `packages/darklang/stdlib/cli/posix.dark` (newer body until the next re-pin) |
-| `packages/darklang/stdlib/cli/file.dark` | `Darklang.Stdlib.Cli.File`  | `packages/darklang/stdlib/cli/file.dark` (readRaw until the next re-pin) |
 | `packages/darklang/stdlib/cli/os.dark` | `Darklang.Stdlib.Cli.OS`  | `packages/darklang/stdlib/cli/host.dark` |
 | `packages/darklang/stdlib/cli/architecture.dark` | `Darklang.Stdlib.Cli.Architecture`  | `packages/darklang/stdlib/cli/host.dark` |
 | `packages/darklang/stdlib/cli/__args.dark` | `Darklang.Stdlib.Cli.__Args`  | Compiler positional CLI argument helpers |
