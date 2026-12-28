@@ -94,16 +94,21 @@ let generateDictRefCountIncHelper () : Symbolic.instr list =
   in
   let internalTag = label "internal" in
   let leafTag = label "leaf" in
-  let collisionTag = label "collision" in
-  let haveOffset = label "have_offset" in
+  let haveAddress = label "have_address" in
   let helperRet = label "ret" in
+  let incrementAt address offset =
+    [
+      Symbolic.LDR (Symbolic.X14, address, offset);
+      Symbolic.ADD_imm (Symbolic.X14, Symbolic.X14, 1);
+      Symbolic.STR (Symbolic.X14, address, offset);
+      Symbolic.RET;
+    ]
+  in
   [
     Symbolic.Label dictRefCountIncHelperLabel;
     Symbolic.CBZ (Symbolic.X9, helperRet);
     Symbolic.AND_imm (Symbolic.X10, Symbolic.X9, 3L);
     Symbolic.CBZ (Symbolic.X10, helperRet);
-    Symbolic.CMP_imm (Symbolic.X10, 3);
-    Symbolic.B_cond_label (Symbolic.GT, helperRet);
     Symbolic.AND_imm (Symbolic.X11, Symbolic.X9, 0xFFFFFFFFFFFFFFF8L);
     Symbolic.CMP_reg (Symbolic.X11, Symbolic.X27);
     Symbolic.B_cond_label (Symbolic.LT, helperRet);
@@ -113,30 +118,22 @@ let generateDictRefCountIncHelper () : Symbolic.instr list =
     Symbolic.B_cond_label (Symbolic.EQ, internalTag);
     Symbolic.CMP_imm (Symbolic.X10, 2);
     Symbolic.B_cond_label (Symbolic.EQ, leafTag);
-    Symbolic.B_label collisionTag;
-    Symbolic.Label leafTag;
-    Symbolic.MOVZ (Symbolic.X12, 16, 0);
-    Symbolic.B_label haveOffset;
-    Symbolic.Label collisionTag;
     Symbolic.LDR (Symbolic.X12, Symbolic.X11, 0);
-    Symbolic.LSL_imm (Symbolic.X12, Symbolic.X12, 4);
-    Symbolic.ADD_imm (Symbolic.X12, Symbolic.X12, 8);
-    Symbolic.B_label haveOffset;
+    Symbolic.ADD_imm (Symbolic.X13, Symbolic.X11, 8);
+    Symbolic.ADD_shifted (Symbolic.X13, Symbolic.X13, Symbolic.X12, 4);
+    Symbolic.B_label haveAddress;
     Symbolic.Label internalTag;
     Symbolic.LDR (Symbolic.X13, Symbolic.X11, 0);
   ]
   @ ARM64EmitInteger.popCount64 Symbolic.X12 Symbolic.X13
   @ [
-    Symbolic.LSL_imm (Symbolic.X12, Symbolic.X12, 3);
-    Symbolic.ADD_imm (Symbolic.X12, Symbolic.X12, 8);
-    Symbolic.Label haveOffset;
-    Symbolic.ADD_reg (Symbolic.X13, Symbolic.X11, Symbolic.X12);
-    Symbolic.LDR (Symbolic.X14, Symbolic.X13, 0);
-    Symbolic.ADD_imm (Symbolic.X14, Symbolic.X14, 1);
-    Symbolic.STR (Symbolic.X14, Symbolic.X13, 0);
-    Symbolic.Label helperRet;
-    Symbolic.RET;
-  ]
+      Symbolic.ADD_imm (Symbolic.X13, Symbolic.X11, 8);
+      Symbolic.ADD_shifted (Symbolic.X13, Symbolic.X13, Symbolic.X12, 3);
+      Symbolic.Label haveAddress;
+    ]
+  @ incrementAt Symbolic.X13 0 @ [ Symbolic.Label leafTag ]
+  @ incrementAt Symbolic.X11 16
+  @ [ Symbolic.Label helperRet; Symbolic.RET ]
 
 (*
    This contiguous all-ones mask is an encodable AArch64 logical immediate.
@@ -145,6 +142,8 @@ let generateDictRefCountIncHelper () : Symbolic.instr list =
    D16 is reserved scratch: count the bitmap bytes, horizontally add
    them, and zero-extend the resulting byte into the child count.
    Internal nodes select their first child before reaching freeNode.
+   The traversal checks each selected node's tag and heap address before
+   reading its header or refcount.
    Leaves and collisions have no child, so clear the released root.
 *)
 let generateDictRefCountDecHelper (helperLabel : string)
@@ -172,39 +171,16 @@ let generateDictRefCountDecHelper (helperLabel : string)
       ]
     else []
   in
-  let addChild (suffix : string) : Symbolic.instr list =
-    let doneLabel = label (Printf.sprintf "child_done_%s" suffix) in
-    let pushLabel = label (Printf.sprintf "child_push_%s" suffix) in
-    [
-      Symbolic.CBZ (Symbolic.X8, doneLabel);
-      Symbolic.AND_imm (Symbolic.X9, Symbolic.X8, 3L);
-      Symbolic.CBZ (Symbolic.X9, doneLabel);
-      Symbolic.CMP_imm (Symbolic.X9, 3);
-      Symbolic.B_cond_label (Symbolic.GT, doneLabel);
-      Symbolic.AND_imm (Symbolic.X10, Symbolic.X8, 0xFFFFFFFFFFFFFFF8L);
-      Symbolic.CMP_reg (Symbolic.X10, Symbolic.X27);
-      Symbolic.B_cond_label (Symbolic.LT, doneLabel);
-      Symbolic.CMP_reg (Symbolic.X10, Symbolic.X28);
-      Symbolic.B_cond_label (Symbolic.GE, doneLabel);
-      Symbolic.CBNZ (Symbolic.X0, pushLabel);
-      Symbolic.MOV_reg (Symbolic.X0, Symbolic.X8);
-      Symbolic.B_label doneLabel;
-      Symbolic.Label pushLabel;
-      Symbolic.SUB_imm (Symbolic.SP, Symbolic.SP, 16);
-      Symbolic.STR (Symbolic.X8, Symbolic.SP, 0);
-      Symbolic.ADD_imm (Symbolic.X1, Symbolic.X1, 1);
-      Symbolic.Label doneLabel;
-    ]
-  in
   let loopCheck = label "loop_check" in
   let popOrRet = label "pop_or_ret" in
   let helperRet = label "ret" in
   let internalTag = label "internal" in
   let leafTag = label "leaf" in
-  let collisionTag = label "collision" in
   let haveOffset = label "have_offset" in
   let collectInternal = label "collect_internal" in
   let collectLoop = label "collect_loop" in
+  let pushChild = label "push_child" in
+  let nextChild = label "next_child" in
   let freeNode = label "free_node" in
   let nextNode = label "next_node" in
   let skipFreeList = label "skip_freelist" in
@@ -847,13 +823,10 @@ let generateDictRefCountDecHelper (helperLabel : string)
   [
     Symbolic.Label helperLabel;
     Symbolic.MOVZ (Symbolic.X1, 0, 0);
-    Symbolic.B_label loopCheck;
     Symbolic.Label loopCheck;
     Symbolic.CBZ (Symbolic.X0, popOrRet);
     Symbolic.AND_imm (Symbolic.X2, Symbolic.X0, 3L);
     Symbolic.CBZ (Symbolic.X2, popOrRet);
-    Symbolic.CMP_imm (Symbolic.X2, 3);
-    Symbolic.B_cond_label (Symbolic.GT, popOrRet);
     Symbolic.AND_imm (Symbolic.X3, Symbolic.X0, 0xFFFFFFFFFFFFFFF8L);
     Symbolic.CMP_reg (Symbolic.X3, Symbolic.X27);
     Symbolic.B_cond_label (Symbolic.LT, popOrRet);
@@ -863,15 +836,13 @@ let generateDictRefCountDecHelper (helperLabel : string)
     Symbolic.B_cond_label (Symbolic.EQ, internalTag);
     Symbolic.CMP_imm (Symbolic.X2, 2);
     Symbolic.B_cond_label (Symbolic.EQ, leafTag);
-    Symbolic.B_label collisionTag;
-    Symbolic.Label leafTag;
-    Symbolic.MOVZ (Symbolic.X4, 16, 0);
-    Symbolic.MOVZ (Symbolic.X5, 0, 0);
-    Symbolic.B_label haveOffset;
-    Symbolic.Label collisionTag;
     Symbolic.LDR (Symbolic.X4, Symbolic.X3, 0);
     Symbolic.LSL_imm (Symbolic.X4, Symbolic.X4, 4);
     Symbolic.ADD_imm (Symbolic.X4, Symbolic.X4, 8);
+    Symbolic.MOVZ (Symbolic.X5, 0, 0);
+    Symbolic.B_label haveOffset;
+    Symbolic.Label leafTag;
+    Symbolic.MOVZ (Symbolic.X4, 16, 0);
     Symbolic.MOVZ (Symbolic.X5, 0, 0);
     Symbolic.B_label haveOffset;
     Symbolic.Label internalTag;
@@ -879,15 +850,15 @@ let generateDictRefCountDecHelper (helperLabel : string)
   ]
   @ ARM64EmitInteger.popCount64 Symbolic.X5 Symbolic.X6
   @ [
-    Symbolic.LSL_imm (Symbolic.X4, Symbolic.X5, 3);
-    Symbolic.ADD_imm (Symbolic.X4, Symbolic.X4, 8);
-    Symbolic.Label haveOffset;
-    Symbolic.ADD_reg (Symbolic.X6, Symbolic.X3, Symbolic.X4);
-    Symbolic.LDR (Symbolic.X7, Symbolic.X6, 0);
-    Symbolic.SUB_imm (Symbolic.X7, Symbolic.X7, 1);
-    Symbolic.STR (Symbolic.X7, Symbolic.X6, 0);
-    Symbolic.CBNZ (Symbolic.X7, popOrRet);
-  ]
+      Symbolic.LSL_imm (Symbolic.X4, Symbolic.X5, 3);
+      Symbolic.ADD_imm (Symbolic.X4, Symbolic.X4, 8);
+      Symbolic.Label haveOffset;
+      Symbolic.ADD_reg (Symbolic.X6, Symbolic.X3, Symbolic.X4);
+      Symbolic.LDR (Symbolic.X7, Symbolic.X6, 0);
+      Symbolic.SUB_imm (Symbolic.X7, Symbolic.X7, 1);
+      Symbolic.STR (Symbolic.X7, Symbolic.X6, 0);
+      Symbolic.CBNZ (Symbolic.X7, popOrRet);
+    ]
   @ releaseLeafKeyInstrs @ releaseLeafDynamicValueInstrs
   @ releaseCollisionDynamicPayloadInstrs @ releaseCollisionKeyInstrs
   @ releaseCollisionManagedRootValueInstrs @ releaseCollisionGenericValueInstrs
@@ -901,18 +872,21 @@ let generateDictRefCountDecHelper (helperLabel : string)
       Symbolic.B_label freeNode;
       Symbolic.Label collectInternal;
       Symbolic.MOVZ (Symbolic.X0, 0, 0);
-      Symbolic.MOVZ (Symbolic.X6, 0, 0);
+      Symbolic.ADD_imm (Symbolic.X7, Symbolic.X3, 8);
       Symbolic.Label collectLoop;
-      Symbolic.CMP_reg (Symbolic.X6, Symbolic.X5);
-      Symbolic.B_cond_label (Symbolic.GE, freeNode);
-      Symbolic.LSL_imm (Symbolic.X7, Symbolic.X6, 3);
-      Symbolic.ADD_imm (Symbolic.X7, Symbolic.X7, 8);
-      Symbolic.ADD_reg (Symbolic.X7, Symbolic.X3, Symbolic.X7);
+      Symbolic.CBZ (Symbolic.X5, freeNode);
       Symbolic.LDR (Symbolic.X8, Symbolic.X7, 0);
-    ]
-  @ addChild "internal"
-  @ [
-      Symbolic.ADD_imm (Symbolic.X6, Symbolic.X6, 1);
+      Symbolic.CBZ (Symbolic.X8, nextChild);
+      Symbolic.CBNZ (Symbolic.X0, pushChild);
+      Symbolic.MOV_reg (Symbolic.X0, Symbolic.X8);
+      Symbolic.B_label nextChild;
+      Symbolic.Label pushChild;
+      Symbolic.SUB_imm (Symbolic.SP, Symbolic.SP, 16);
+      Symbolic.STR (Symbolic.X8, Symbolic.SP, 0);
+      Symbolic.ADD_imm (Symbolic.X1, Symbolic.X1, 1);
+      Symbolic.Label nextChild;
+      Symbolic.ADD_imm (Symbolic.X7, Symbolic.X7, 8);
+      Symbolic.SUB_imm (Symbolic.X5, Symbolic.X5, 1);
       Symbolic.B_label collectLoop;
       Symbolic.Label freeNode;
       Symbolic.LSR_imm (Symbolic.X6, Symbolic.X4, 13);

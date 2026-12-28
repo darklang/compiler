@@ -23,8 +23,6 @@ let tests =
       AllocationTests.testDictRetainHelperClearsTagWithImmediateMask );
     ( "ARM64 dictionary release helper clears tag with immediate mask",
       AllocationTests.testDictReleaseHelperClearsTagWithImmediateMask );
-    ( "ARM64 dictionary release helper clears child tag with immediate mask",
-      AllocationTests.testDictReleaseHelperClearsChildTagWithImmediateMask );
     ( "ARM64 dictionary helpers use constant-time bitmap popcount",
       AllocationTests.testDictHelpersUseConstantTimeBitmapPopcount );
     ( "ARM64 list release helper clears tag with immediate mask",
