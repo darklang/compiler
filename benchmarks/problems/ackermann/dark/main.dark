@@ -6,14 +6,14 @@
 
 let ackermann (m: Int64) (n: Int64) : Int64 =
     if m == 0L then n + 1L
-    else if n == 0L then ackermann (m - 1L) 1L
-    else ackermann (m - 1L) (ackermann m (n - 1L))
+    else if n == 0L then ackermann((m - 1L), 1L)
+    else ackermann((m - 1L), (ackermann(m, (n - 1L))))
 
 // A(3, 12) = 32765
 // This creates millions of recursive calls
 let benchmarkArg (index: Int64) : Int64 =
-    match Stdlib.Cli.__Args.int64 index with
+    match Stdlib.Cli.__Args.int64(index) with
     | Ok value -> value
-    | Error message -> Builtin.crash message
+    | Error message -> Builtin.crash(message)
 
-Builtin.printLine (Stdlib.Int64.toString (ackermann (benchmarkArg 0L) (benchmarkArg 1L)))
+Builtin.printLine (Stdlib.Int64.toString (ackermann((benchmarkArg(0L)), (benchmarkArg(1L)))))

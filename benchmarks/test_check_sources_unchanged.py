@@ -3,12 +3,14 @@
 
 from __future__ import annotations
 
+import hashlib
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
-from benchmarks.check_sources_unchanged import changed_benchmark_sources
+from benchmarks.check_sources_unchanged import DARK_WORKLOAD_PATHSPEC, changed_benchmark_sources
 
 GATE = Path(__file__).resolve().parent / "check_sources_unchanged.py"
 
@@ -162,6 +164,28 @@ class BenchmarkSourceGateTests(unittest.TestCase):
                           encoding="utf-8")
         self.commit("change the selected input")
         self.assertEqual(changed_benchmark_sources(self.repo, base), (relative,))
+
+    def test_only_allows_the_reviewed_call_syntax_migration(self) -> None:
+        relative = "benchmarks/problems/example/dark/main.dark"
+        source = self.repo / relative
+        source.write_text("f 1\n", encoding="utf-8")
+        self.commit("store the old call")
+        base = subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=self.repo, text=True
+        ).strip()
+        source.write_text("f(1)\n", encoding="utf-8")
+        self.commit("migrate the call")
+        raw_diff = subprocess.check_output(
+            ["git", "diff", "--raw", "--no-abbrev", "--no-renames", "-z",
+             f"{base}..HEAD", "--", DARK_WORKLOAD_PATHSPEC],
+            cwd=self.repo,
+        )
+        digest = hashlib.sha256(raw_diff).hexdigest()
+        with patch("benchmarks.check_sources_unchanged.REVIEWED_CALL_SYNTAX_DIFF", digest):
+            self.assertEqual(changed_benchmark_sources(self.repo, base), ())
+            source.write_text("f(2)\n", encoding="utf-8")
+            self.commit("change a workload argument")
+            self.assertEqual(changed_benchmark_sources(self.repo, base), (relative,))
 
     def test_circleci_checks_pr_sources_before_building(self) -> None:
         config = (GATE.parent.parent / ".circleci/test.yml").read_text(encoding="utf-8")

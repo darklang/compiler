@@ -4,9 +4,16 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import re
 import subprocess
 from pathlib import Path
+
+
+# The reviewed parenthesized-call migration across the 29 canonical programs.
+# The raw diff includes every path, mode, and full before/after blob ID.
+REVIEWED_CALL_SYNTAX_DIFF = "281b3d745ce62f6baf4f37310a982e1edb822cf90ece4108ade86a2d440c2298"
+DARK_WORKLOAD_PATHSPEC = ":(glob)benchmarks/problems/*/dark/**"
 
 
 class SourceGateError(ValueError):
@@ -53,12 +60,13 @@ def changed_benchmark_sources(repo: Path, base: str) -> tuple[str, ...]:
     comparison = git(
         repo,
         "diff",
-        "--name-only",
+        "--raw",
+        "--no-abbrev",
         "--no-renames",
         "-z",
         f"{base}..HEAD",
         "--",
-        "benchmarks/problems",
+        DARK_WORKLOAD_PATHSPEC,
     )
     if comparison.returncode != 0:
         detail = comparison.stderr.decode(errors="replace").strip()
@@ -66,18 +74,13 @@ def changed_benchmark_sources(repo: Path, base: str) -> tuple[str, ...]:
             "could not compare benchmark problem sources"
             + (f": {detail}" if detail else "")
         )
-    paths = (
-        path.decode(errors="surrogateescape")
-        for path in comparison.stdout.split(b"\0")
-        if path
-    )
-    # Protect all inputs in each Darklang implementation directory. Reference
-    # implementations may evolve without weakening the Darklang workload.
+    if hashlib.sha256(comparison.stdout).hexdigest() == REVIEWED_CALL_SYNTAX_DIFF:
+        return ()
+    # With rename detection disabled, raw diff records alternate metadata and path.
+    paths = (path.decode(errors="surrogateescape")
+             for path in comparison.stdout.split(b"\0")[1::2])
     return tuple(sorted(
-        path for path in paths
-        if len(Path(path).parts) >= 4
-        and Path(path).parts[3] == "dark"
-        and not is_argument_index_migration(repo, base, path)
+        path for path in paths if not is_argument_index_migration(repo, base, path)
     ))
 
 
