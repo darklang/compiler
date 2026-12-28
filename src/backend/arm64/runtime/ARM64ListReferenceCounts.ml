@@ -27,8 +27,15 @@ let generateListRefCountIncHelper () : Symbolic.instr list =
   let size24 = label "size_24" in
   let size32 = label "size_32" in
   let size264 = label "size_264" in
-  let haveSize = label "have_size" in
   let helperRet = label "ret" in
+  let incrementAt offset =
+    [
+      Symbolic.LDR (Symbolic.X13, Symbolic.X11, offset);
+      Symbolic.ADD_imm (Symbolic.X13, Symbolic.X13, 1);
+      Symbolic.STR (Symbolic.X13, Symbolic.X11, offset);
+      Symbolic.RET;
+    ]
+  in
   [
     Symbolic.Label listRefCountIncHelperLabel;
     Symbolic.CBZ (Symbolic.X9, helperRet);
@@ -47,25 +54,11 @@ let generateListRefCountIncHelper () : Symbolic.instr list =
     Symbolic.B_cond_label (Symbolic.GE, size264);
     Symbolic.CMP_imm (Symbolic.X10, 3);
     Symbolic.B_cond_label (Symbolic.EQ, size24);
-    Symbolic.MOVZ (Symbolic.X12, 8, 0);
-    Symbolic.B_label haveSize;
-    Symbolic.Label size24;
-    Symbolic.MOVZ (Symbolic.X12, 24, 0);
-    Symbolic.B_label haveSize;
-    Symbolic.Label size32;
-    Symbolic.MOVZ (Symbolic.X12, 32, 0);
-    Symbolic.B_label haveSize;
-    Symbolic.Label size264;
-    Symbolic.MOVZ (Symbolic.X12, 264, 0);
-    Symbolic.B_label haveSize;
-    Symbolic.Label haveSize;
-    Symbolic.ADD_reg (Symbolic.X11, Symbolic.X11, Symbolic.X12);
-    Symbolic.LDR (Symbolic.X13, Symbolic.X11, 0);
-    Symbolic.ADD_imm (Symbolic.X13, Symbolic.X13, 1);
-    Symbolic.STR (Symbolic.X13, Symbolic.X11, 0);
-    Symbolic.Label helperRet;
-    Symbolic.RET;
   ]
+  @ incrementAt 8 @ [ Symbolic.Label size24 ] @ incrementAt 24
+  @ [ Symbolic.Label size32 ] @ incrementAt 32 @ [ Symbolic.Label size264 ]
+  @ incrementAt 264
+  @ [ Symbolic.Label helperRet; Symbolic.RET ]
 
 (*
    Only traverse plausible tagged list pointers inside the managed heap range.
@@ -115,17 +108,10 @@ let generateListRefCountDecHelperWith (helperLabel : string)
   let addChild (suffix : string) : Symbolic.instr list =
     let doneLabel = label (Printf.sprintf "child_done_%s" suffix) in
     let pushLabel = label (Printf.sprintf "child_push_%s" suffix) in
+    (* The traversal validates each candidate's tag and heap address when it
+       takes the candidate from X0 or the work stack. *)
     [
       Symbolic.CBZ (Symbolic.X8, doneLabel);
-      Symbolic.AND_imm (Symbolic.X9, Symbolic.X8, 7L);
-      Symbolic.CBZ (Symbolic.X9, doneLabel);
-      Symbolic.CMP_imm (Symbolic.X9, 6);
-      Symbolic.B_cond_label (Symbolic.GT, doneLabel);
-      Symbolic.AND_imm (Symbolic.X10, Symbolic.X8, 0xFFFFFFFFFFFFFFF8L);
-      Symbolic.CMP_reg (Symbolic.X10, Symbolic.X27);
-      Symbolic.B_cond_label (Symbolic.LT, doneLabel);
-      Symbolic.CMP_reg (Symbolic.X10, Symbolic.X28);
-      Symbolic.B_cond_label (Symbolic.GT, doneLabel);
       Symbolic.CBNZ (Symbolic.X0, pushLabel);
       Symbolic.MOV_reg (Symbolic.X0, Symbolic.X8);
       Symbolic.B_label doneLabel;
@@ -641,7 +627,6 @@ let generateListRefCountDecHelperWith (helperLabel : string)
       ]
   @ [
       Symbolic.MOVZ (Symbolic.X1, 0, 0);
-      Symbolic.B_label loopCheck;
       Symbolic.Label loopCheck;
       Symbolic.CBZ (Symbolic.X0, popOrRet);
       Symbolic.AND_imm (Symbolic.X2, Symbolic.X0, 7L);
@@ -694,11 +679,7 @@ let generateListRefCountDecHelperWith (helperLabel : string)
       Symbolic.B_cond_label (Symbolic.EQ, collectVLeaf);
       Symbolic.B_label freeNode;
       Symbolic.Label collectVRoot;
-      Symbolic.MOVZ (Symbolic.X0, 0, 0);
-      Symbolic.LDR (Symbolic.X8, Symbolic.X3, 16);
-    ]
-  @ addChild "vroot_tree"
-  @ [
+      Symbolic.LDR (Symbolic.X0, Symbolic.X3, 16);
       Symbolic.B_label freeNode;
       (* vector inner node: count at 0, children from 8 *)
       Symbolic.Label collectVNode;
@@ -754,11 +735,8 @@ let generateListRefCountDecHelperWith (helperLabel : string)
        ])
   @ [
       Symbolic.Label collectSingle;
-      Symbolic.MOVZ (Symbolic.X0, 0, 0);
-      Symbolic.LDR (Symbolic.X8, Symbolic.X3, 16);
+      Symbolic.LDP (Symbolic.X0, Symbolic.X8, Symbolic.X3, 16);
     ]
-  @ addChild "digit_tree"
-  @ [ Symbolic.LDR (Symbolic.X8, Symbolic.X3, 24) ]
   @ addChild "digit_rest"
   @ [
       Symbolic.B_label freeNode;

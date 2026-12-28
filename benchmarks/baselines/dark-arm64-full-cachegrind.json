@@ -10,10 +10,10 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "4635e1340878d76e8625ddea643585651f10892e3c57fcb7c05ce159852ac545",
-  "generated_at": "2026-12-28T16:20:43+00:00",
+  "generated_at": "2026-12-28T18:33:53+00:00",
   "compiler": {
-    "commit": "7b46a560a2af5b9c1f973fb3799376b603dcfb18",
-    "subject": "Specialize list pattern tails and reuse unique vector windows"
+    "commit": "aee25476b366c202ab9d73e157bc131f1df5ab96",
+    "subject": "Trim ARM64 list retain and release helpers"
   },
   "benchmarks": [
     {
@@ -30,7 +30,7 @@
     },
     {
       "name": "edigits",
-      "instructions": 25361601
+      "instructions": 23274262
     },
     {
       "name": "factorial",
@@ -38,15 +38,15 @@
     },
     {
       "name": "fannkuch",
-      "instructions": 133869381
+      "instructions": 117375150
     },
     {
       "name": "fasta",
-      "instructions": 4931817
+      "instructions": 4927497
     },
     {
       "name": "fft",
-      "instructions": 1649608
+      "instructions": 1577760
     },
     {
       "name": "fib",
@@ -54,7 +54,7 @@
     },
     {
       "name": "huffman",
-      "instructions": 85608835
+      "instructions": 82387359
     },
     {
       "name": "leibniz",
@@ -98,19 +98,19 @@
     },
     {
       "name": "quicksort",
-      "instructions": 50082047
+      "instructions": 45767211
     },
     {
       "name": "raytracer",
-      "instructions": 30762507
+      "instructions": 29538450
     },
     {
       "name": "regex_lite",
-      "instructions": 499111
+      "instructions": 460489
     },
     {
       "name": "spectral_norm",
-      "instructions": 150139104
+      "instructions": 136354338
     },
     {
       "name": "string_equality",
@@ -126,11 +126,11 @@
     },
     {
       "name": "tinytemplate",
-      "instructions": 40856674
+      "instructions": 38754055
     },
     {
       "name": "warden",
-      "instructions": 405803
+      "instructions": 403595
     }
   ]
 }
