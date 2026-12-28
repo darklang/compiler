@@ -63,7 +63,7 @@ or native implementations are retained. Type variables below are polymorphic.
 | --- | --- |
 | Values and construction | `empty : List<a>` is a non-callable value; `singleton`, `prepend`, `append` (one value at the end), `concat`, `push`, and `pushBack` retain order. `head`, `tail`, `last`, and `splitLast` return `Option` on empty input. |
 | Size and lookup | `length : List<a> -> Int64`; `getAt : List<a> * Int64 -> Option<a>` returns `None` for negative or out-of-range indices; counts and indexes are Int64 throughout, as in the interpreter; `isEmpty`, `contains`, and `findFirst` match interpreter edge cases. |
-| Traversal | `fold`, `map`, `indexedMap`, `filter`, `filterMap`, `flatten`, `reverse`, `interpose`, `interleave`, `drop`, `dropWhile`, `dropLast`, `take`, and `takeWhile` preserve interpreter results and callback order. Counts and indices are public `Int`. |
+| Traversal | `fold`, `map`, `indexedMap`, `filter`, `filterMap`, `flatten`, `reverse`, `interpose`, `interleave`, `drop`, `dropWhile`, `dropLast`, `take`, and `takeWhile` preserve interpreter results and callback order. Public counts and indexes use `Int64`. |
 | Predicates | `all` and `any` invoke callbacks left to right, once per visited element, and stop at the first decisive result. `findFirst` and `findFirstIndex` stop at the first match. |
 | Pairwise | `map2Shortest` and `zipShortest` truncate; `map2` and `zip` return `Error (LengthMismatch { left, right })` on unequal lengths and `Ok` on equal lengths; `unzip` preserves order. |
 | Range and repetition | `range(start, end)` is inclusive and descending bounds return `[]`. `repeat(times, value)` takes an `Int64` count and returns an empty list for a nonpositive count. |
