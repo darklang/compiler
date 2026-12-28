@@ -1,4 +1,4 @@
-(* Export a process E2E case for execution on a different native host. *)
+(* Export a process E2E case for both macOS architectures. *)
 open Dark_compiler
 open E2EFormat
 
@@ -21,7 +21,28 @@ let launchSpec (test : e2eTest) stdout stderr : Yojson.Safe.t =
       ("exit", `Int test.expectedExitCode);
     ]
 
-let export target fixture output =
+let writeCase stdlib (test : e2eTest) stdout stderr output =
+  let* suite = E2ETestRunner.buildSuiteContexts stdlib [| test |] None in
+  let key = E2ETestRunner.preambleContextKeyForTest test in
+  let* stdlib, preamble =
+    match
+      E2ETestRunner.PreambleContextMap.find_opt key
+        suite.E2ETestRunner.preambleContexts
+    with
+    | Some context -> Ok context
+    | None -> Error ("Missing compiled preamble for " ^ test.sourceFile)
+  in
+  (* dyld requires read-execute text. Leak instrumentation stores its
+     writable counter in the Mach-O text segment. *)
+  let* binary =
+    E2ETestRunner.exportE2ETest stdlib preamble
+      { test with disableLeakCheck = true }
+  in
+  let* () = Binary_Generation_MachO.writeUnsignedToFile output binary in
+  Yojson.Safe.to_file (output ^ ".json") (launchSpec test stdout stderr);
+  Ok ()
+
+let export fixture directory =
   let* tests = E2EFormat.parseE2ETestFile fixture in
   let* test, stdout, stderr =
     match tests with
@@ -40,40 +61,22 @@ let export target fixture output =
         Ok (test, stdout, stderr)
     | _ -> Error "Expected one runnable E2E case with exact stdout and stderr"
   in
-  let* stdlib = StdlibCompilation.buildStdlib target in
-  let* suite = E2ETestRunner.buildSuiteContexts stdlib [| test |] None in
-  let key = E2ETestRunner.preambleContextKeyForTest test in
-  let* stdlib, preamble =
-    match
-      E2ETestRunner.PreambleContextMap.find_opt key
-        suite.E2ETestRunner.preambleContexts
-    with
-    | Some context -> Ok context
-    | None -> Error ("Missing compiled preamble for " ^ fixture)
+  (* The fixture and optimized library SSA are common to both exports.
+     Only target lowering and the executable depend on the architecture. *)
+  let* lower = StdlibCompilation.prepareStdlib ~testParts:true None in
+  let write target =
+    let* stdlib = lower target in
+    let output = Filename.concat directory (Platform.targetName target) in
+    writeCase stdlib test stdout stderr output
   in
-  (* dyld requires read-execute text. Leak instrumentation stores its
-     writable counter in the Mach-O text segment. *)
-  let* binary =
-    E2ETestRunner.exportE2ETest stdlib preamble
-      { test with disableLeakCheck = true }
-  in
-  let* () = Binary_Generation_MachO.writeUnsignedToFile output binary in
-  Yojson.Safe.to_file (output ^ ".json") (launchSpec test stdout stderr);
-  Ok ()
+  let* () = write (Platform.ARM64Backend Platform.MacOSARM64) in
+  write Platform.MacOSX86_64
 
 let () =
   let result =
     match Sys.argv with
-    | [| _; name; fixture; output |] -> (
-        match
-          List.find_opt
-            (fun target -> Platform.targetName target = name)
-            Platform.targets
-        with
-        | Some target when Platform.osFor target = Platform.MacOS ->
-            export target fixture output
-        | _ -> Error ("Expected a macOS export target, received " ^ name))
-    | _ -> Error "Usage: export_e2e TARGET FIXTURE OUTPUT"
+    | [| _; fixture; directory |] -> export fixture directory
+    | _ -> Error "Usage: export_e2e FIXTURE OUTPUT_DIRECTORY"
   in
   match result with
   | Ok () -> ()

@@ -332,11 +332,9 @@ jobs:
                 command: |
                   set -euo pipefail
                   docker exec dark-ci mkdir -p TestResults/ci/macos-smoke
-                  for target in macos-arm64 macos-x86_64; do
-                    docker exec dark-ci _build/default/test/export_e2e.exe "$target" \
-                      test/fixtures/e2e/stdlib-internal/syscall-smoke.e2e \
-                      "TestResults/ci/macos-smoke/$target"
-                  done
+                  docker exec dark-ci _build/default/test/export_e2e.exe \
+                    test/fixtures/e2e/stdlib-internal/syscall-smoke.e2e \
+                    TestResults/ci/macos-smoke
             - persist_to_workspace:
                 root: TestResults/ci
                 paths:
