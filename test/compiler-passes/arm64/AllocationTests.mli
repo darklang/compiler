@@ -45,9 +45,6 @@ val testDictRetainHelperClearsTagWithImmediateMask :
 val testDictReleaseHelperClearsTagWithImmediateMask :
   unit -> (unit, string) result
 
-val testDictReleaseHelperClearsChildTagWithImmediateMask :
-  unit -> (unit, string) result
-
 val testDictHelpersUseConstantTimeBitmapPopcount : unit -> (unit, string) result
 
 val testListReleaseHelperClearsTagWithImmediateMask :

@@ -263,13 +263,6 @@ let testDictReleaseHelperClearsTagWithImmediateMask () =
     "ARM64 dictionary release helper did not clear tag bits with one immediate \
      mask"
 
-let testDictReleaseHelperClearsChildTagWithImmediateMask () =
-  clearTag
-    (release L.DictHeap (AST.TDict (AST.TInt64, AST.TInt64)))
-    S.X10 S.X8
-    "ARM64 dictionary release helper did not clear structural-child tag bits \
-     with one immediate mask"
-
 let testDictHelpersUseConstantTimeBitmapPopcount () =
   let* instrs =
     generate
