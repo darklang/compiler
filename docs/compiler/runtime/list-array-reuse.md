@@ -14,7 +14,7 @@ AST-to-ANF lowering destroys collection semantics. Supported operations are
 `List.repeat(count: Int64, value: Int64)`. Literal lengths are no
 longer restricted to the small allocator's 28-element limit. Scalar bindings
 and region results have type `Int64` or `Bool`; the repeat count is a
-constructor-specific managed `Int` operand, not a general managed region value.
+constructor-specific managed `BigInt` operand, not a general managed region value.
 Regions can contain nested `if` expressions with immediate scalar conditions
 and `Int64`/`Bool` results, including scalar bindings used after a join. Each
 branch may construct and consume local lists, or use lists from its enclosing

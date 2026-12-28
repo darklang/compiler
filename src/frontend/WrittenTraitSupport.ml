@@ -559,7 +559,7 @@ let functions (globals : globals) =
     | AST.TInt32 -> Some "Int32"
     | AST.TInt64 -> Some "Int64"
     | AST.TInt128 -> Some "Int128"
-    | AST.TInt -> Some "Int"
+    | AST.TInt -> Some "BigInt"
     | AST.TUInt8 -> Some "UInt8"
     | AST.TUInt16 -> Some "UInt16"
     | AST.TUInt32 -> Some "UInt32"

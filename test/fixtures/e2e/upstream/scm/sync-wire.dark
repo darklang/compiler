@@ -228,7 +228,7 @@ module BothWritersAgreeOnOps =
       let d = Stdlib.List.map viaDark BothWritersAgreeOnOps.fields
 
       if stored != 3 then
-        $"stored {Stdlib.Int.toString stored}, not 3"
+        $"stored {Stdlib.BigInt.toString stored}, not 3"
       else if (Stdlib.List.length n) != 3 then
         $"native served {Stdlib.Int64.toString (Stdlib.List.length n)} of ours"
       else if (Stdlib.List.length d) != 3 then

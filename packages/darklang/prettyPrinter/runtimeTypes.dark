@@ -255,7 +255,7 @@ let dval(branchId: Uuid, value: Darklang.LanguageTools.RuntimeTypes.Dval): Strin
     | DUInt64(item) -> Stdlib.UInt64.toString(item)
     | DInt128(item) -> Stdlib.Int128.toString(item)
     | DUInt128(item) -> Stdlib.UInt128.toString(item)
-    | DBigInt(item) -> Stdlib.Int.toString(item) + "z"
+    | DBigInt(item) -> Stdlib.BigInt.toString(item) + "z"
     | DFloat64(item) -> Stdlib.Float64.toString(item)
     | DFloat32(item) -> Stdlib.Float32.toString(item)
     | DDecimal(item) -> Stdlib.Decimal.toString(item) + "dec"

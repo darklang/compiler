@@ -21,7 +21,7 @@ functions such as Float arithmetic, `absoluteValue`, `negate`, `sqrt`,
 `toString`, and Math `pi`, `tau`, `degrees`, `turns`, and `radians` remain.
 
 No runtime type dispatch is introduced. The parity rounding functions return
-arbitrary-precision `Int`; compiler implementation helpers are private.
+arbitrary-precision `BigInt`; compiler implementation helpers are private.
 
 ## Rounding, classification, and clamp
 

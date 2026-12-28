@@ -16,7 +16,7 @@ module Helpers =
         headers = []
         body = Stdlib.String.toBlob "" }
 
-  let status (url: String) (h: Darklang.Matter.HttpRequest -> Darklang.Matter.HttpResponse) : Int =
+  let status (url: String) (h: Darklang.Matter.HttpRequest -> Darklang.Matter.HttpResponse) : BigInt =
     (h (req url)).statusCode
 
   let body (url: String) (h: Darklang.Matter.HttpRequest -> Darklang.Matter.HttpResponse) : String =

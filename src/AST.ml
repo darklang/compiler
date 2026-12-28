@@ -30,7 +30,7 @@
    32-bit unsigned: 42ul
    64-bit unsigned: 42UL
    42Z
-   Arbitrary-precision unsuffixed Int
+   Arbitrary-precision unsuffixed BigInt
    Single Extended Grapheme Cluster stored as UTF-8 string
    $"Hello {name}!"
    Atomic non-recursive binding
@@ -89,7 +89,7 @@ type warningSettings = WarningSettings
    Opaque UTC instant stored as signed 100ns Unix ticks
    Semantic bottom: expressions which do not return
    parameter types * return type
-   tuple type: (Int, Bool, String)
+   tuple type: (BigInt, Bool, String)
    record type by name with type args: Point<T>, Pair<A, B>, etc.
    sum type by name with type args: Result<Int64, String>
    List<T> - polymorphic list type
@@ -215,7 +215,7 @@ type unaryOp = Neg | Not | BitNot
    x (binds value to variable)
    Red, Some(x), Pair(a, b)
    42 (Int64 literal)
-   42 (Int literal)
+   42 (BigInt literal)
    42Q
    1y
    1s

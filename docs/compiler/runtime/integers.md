@@ -1,14 +1,14 @@
 # Arbitrary-Precision and 128-bit Integers
 
-The `Int` type is a signed integer with no fixed-width overflow boundary.
-Unsuffixed integer literals select it, so `9223372036854775808` is an `Int`.
+The `BigInt` type is a signed integer with no fixed-width overflow boundary.
+Unsuffixed integer literals select it, so `9223372036854775808` is an `BigInt`.
 The `L` suffix selects `Int64`.
 
-`Int` supports arithmetic, truncating division, nonnegative-exponent power,
+`BigInt` supports arithmetic, truncating division, nonnegative-exponent power,
 comparison, remainder and modulus, shifts, and infinite two's-complement
-bitwise operations. `Stdlib.Int` also supplies parsing, formatting, square
+bitwise operations. `Stdlib.BigInt` also supplies parsing, formatting, square
 root, Float conversion, and checked conversions to every fixed-width integer
-type. NaN and infinities cannot convert to `Int` and produce an out-of-range
+type. NaN and infinities cannot convert to `BigInt` and produce an out-of-range
 runtime error.
 
 ## Representation
@@ -26,12 +26,12 @@ capacity needed to release or recycle the allocation safely.
 
 The compiler tracks this representation as `DynamicInt`, separately from
 strings and blobs. Dedicated retain/release instructions skip tagged values and
-manage only limb buffers, including when an `Int` is captured or stored in a
+manage only limb buffers, including when an `BigInt` is captured or stored in a
 list, tuple, record, sum, or dictionary.
 
 Arithmetic, shifts, infinite two's-complement bitwise operations, decimal
 parsing/formatting, and fixed-width conversions are implemented in the internal
-target-neutral `packages/darklang/stdlib/int/__integer.dark` layer. Both native
+target-neutral `packages/darklang/stdlib/bigInt/__integer.dark` layer. Both native
 backends therefore share semantics. Decimal strings are allocated only at text
 boundaries; arithmetic does not parse or rebuild decimal text.
 

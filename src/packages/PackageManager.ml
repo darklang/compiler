@@ -396,7 +396,7 @@ let rec renderType element =
       let+ name = stringValue value in
       if String.starts_with ~prefix:"'" name then name else "'" ^ name
   | ( ( "TUnit" | "TBool" | "TInt8" | "TUInt8" | "TInt16" | "TUInt16" | "TInt32"
-      | "TUInt32" | "TInt64" | "TUInt64" | "TInt128" | "TUInt128" | "TInt"
+      | "TUInt32" | "TInt64" | "TUInt64" | "TInt128" | "TUInt128"
       | "TChar" | "TString" | "TDateTime" | "TUuid" | "TBlob"
       | "TBigInt" | "TBytes" | "TFloat64" | "TFloat32" | "TDecimal" ),
       [] ) ->
@@ -569,7 +569,7 @@ let infixText element =
 let expressionFieldCounts =
   List.map (fun name -> (name, (2, 2)))
     [ "EBool"; "EInt8"; "EUInt8"; "EInt16"; "EUInt16"; "EInt32"; "EUInt32";
-      "EInt64"; "EUInt64"; "EInt128"; "EUInt128"; "EInt"; "EBigInt";
+      "EInt64"; "EUInt64"; "EInt128"; "EUInt128"; "EBigInt";
       "EDecimal"; "EUnwrap"; "EChar"; "EString"; "EVariable"; "EArg";
       "EValue"; "EList"; "EDict" ]
   @ [ ("EUnit", (1, 1)); ("ESelf", (1, 1)); ("EFnName", (2, 4));
@@ -617,7 +617,7 @@ let rec renderExpr parameters selfName element =
   | "EUInt64", [ _; value ] -> scalar "UL" value
   | "EInt128", [ _; value ] -> scalar "Q" value
   | "EUInt128", [ _; value ] -> scalar "Z" value
-  | "EInt", [ _; value ] | "EBigInt", [ _; value ] -> scalar "z" value
+  | "EBigInt", [ _; value ] -> scalar "z" value
   | "EFloat64", [ _; sign; whole; part ]
   | "EFloat64Suffixed", [ _; sign; whole; part ] ->
       floatText sign whole part

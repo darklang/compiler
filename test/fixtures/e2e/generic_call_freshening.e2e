@@ -9,8 +9,8 @@ let freshEmpty<'a> (): List<'a> = []
 let freshConcatAll<'a> (xss: List<List<'a>>): List<'a> =
   Stdlib.List.fold xss (freshEmpty ()) (fun acc xs -> Stdlib.List.concat acc xs)
 
-let freshRunConcat (): Int =
-  Stdlib.Int.fromInt64 (Stdlib.List.length (freshConcatAll [[1L, 2L], [3L]]))
+let freshRunConcat (): BigInt =
+  Stdlib.BigInt.fromInt64 (Stdlib.List.length (freshConcatAll [[1L, 2L], [3L]]))
 freshRunConcat () = 3z
 
 let freshPairUp<'a, 'b> (xs: List<'a>) (ys: List<'b>): List<('a * 'b)> =
@@ -24,10 +24,10 @@ let freshRunFirsts (): Int64 =
 freshRunFirsts () = 3L
 
 // A fold seeded with a tuple holding an empty list: the seed binds the
-// result to (List<t>, Int) with t open, the lambda's arms give (List<a>, Int),
+// result to (List<t>, BigInt) with t open, the lambda's arms give (List<a>, BigInt),
 // and the first binding used to win, so the result did not meet the declared
 // return type (Cli.Listing.cut in darklang/dark).
-let freshTakeWithin<'a> (items: List<'a>) (limit: Int) (cost: 'a -> Int): (List<'a> * Int) =
+let freshTakeWithin<'a> (items: List<'a>) (limit: BigInt) (cost: 'a -> BigInt): (List<'a> * BigInt) =
   let (shown, spent) =
     Stdlib.List.fold items ([], 0z) (fun acc item ->
       let (taken, spent) = acc
@@ -35,9 +35,9 @@ let freshTakeWithin<'a> (items: List<'a>) (limit: Int) (cost: 'a -> Int): (List<
       if next <= limit then (Stdlib.List.concat taken [item], next) else (taken, spent))
   (shown, spent)
 
-let freshRunTakeWithin (): Int =
+let freshRunTakeWithin (): BigInt =
   let (shown, spent) = freshTakeWithin [1L, 2L, 3L] 3z (fun x -> 1z)
-  Stdlib.Int.fromInt64 (Stdlib.List.length shown) + spent
+  Stdlib.BigInt.fromInt64 (Stdlib.List.length shown) + spent
 freshRunTakeWithin () = 6z
 
 // An untyped lambda passed before the argument that fixes its parameter: the

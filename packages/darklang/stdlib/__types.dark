@@ -10,4 +10,4 @@ type Uuid = UUID of UInt128
 type Float32 = FLOAT32 of Float
 
 // Decimal is .NET decimal: a 96-bit unscaled integer and a scale; see Stdlib.Decimal.
-type Decimal = DECIMAL of Int * Int64
+type Decimal = DECIMAL of BigInt * Int64

@@ -37,14 +37,14 @@ match Stdlib.Cli.__Args.get 0, Stdlib.Cli.__Args.get 1, Stdlib.Cli.__Args.get 2 
       if mode == "buffered" || mode == "early-buffered" then
         match Stdlib.HttpClient.__requestTrustedWithRoots roots method url [] requestBody with
         | Error _ -> Stdlib.printLine "REQUEST ERROR"
-        | Ok response -> Stdlib.printLine (Stdlib.Int.toString response.statusCode + "|" + Stdlib.Int64.toString (Stdlib.Blob.length response.body) + "|" + Stdlib.Int.toString (Stdlib.List.length response.headers))
+        | Ok response -> Stdlib.printLine (Stdlib.BigInt.toString response.statusCode + "|" + Stdlib.Int64.toString (Stdlib.Blob.length response.body) + "|" + Stdlib.BigInt.toString (Stdlib.List.length response.headers))
       else
         match Stdlib.HttpClient.__streamTrustedWithRoots roots method url [] requestBody with
         | Error _ -> Stdlib.printLine "REQUEST ERROR"
         | Ok response ->
           let bytes = if mode == "abandon" then Stdlib.Blob.empty else Stdlib.Stream.toBlob response.body in
           let _ = Stdlib.Stream.close response.body in
-          Stdlib.printLine (Stdlib.Int.toString response.statusCode + "|" + Stdlib.Int64.toString (Stdlib.Blob.length bytes) + "|" + Stdlib.Int.toString (Stdlib.List.length response.headers))
+          Stdlib.printLine (Stdlib.BigInt.toString response.statusCode + "|" + Stdlib.Int64.toString (Stdlib.Blob.length bytes) + "|" + Stdlib.BigInt.toString (Stdlib.List.length response.headers))
 | _, _, _ -> Stdlib.printLine "Invalid arguments"
 '''
 

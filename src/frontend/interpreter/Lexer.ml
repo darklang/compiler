@@ -413,7 +413,7 @@ let letterOrDigit value = letter value || digit value
    identifier, for example `(def: Type)`.
    `___` is the blank-name placeholder: an identifier with an empty name.
    integer suffix → token; returns (token, charsConsumedAfterDigits)
-   bare literal (no suffix) → arbitrary-precision `Int` (the default).
+   bare literal (no suffix) → arbitrary-precision `BigInt` (the default).
    Recovery for unterminated lexemes: scan to the current line end or EOF so a
    half-typed string/char does not swallow the rest of the document.
    Scan `$"text {expr} text"` or `$"""…"""`. The token carries no payload; the
@@ -434,7 +434,7 @@ let letterOrDigit value = letter value || digit value
    Float glued to identifier chars (`1.5abc`): consume the run and
    diagnose it as one malformed literal.
    Emit a placeholder so malformed floats still highlight as numbers.
-   Int glued to identifier chars: consume the run and diagnose it as
+   An integer glued to identifier chars: consume the run and diagnose it as
    one malformed literal.
    Consume a recognized suffix even on range failure so it cannot
    reappear as a separate identifier in the recovery tree.

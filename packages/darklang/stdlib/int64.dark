@@ -140,17 +140,17 @@ let __writeSmallDigits(ptr: RawPtr, n: Int64, at: Int64): Int64 =
 let sum(list: List<Int64>): Int64 =
     Stdlib.List.fold(list, 0, fun(acc, x) -> acc + x)
 
-let __fromIntUnchecked(value: Int): Int64 =
-    match Stdlib.Int.toInt64(value) with
+let __fromIntUnchecked(value: BigInt): Int64 =
+    match Stdlib.BigInt.toInt64(value) with
     | Some(result) -> result
     | None -> Builtin.crash("Internal Int64 conversion invariant failed")
-let random(start: Int64, finish: Int64): Int64 = Stdlib.Int64.__fromIntUnchecked(Stdlib.Int.random(Stdlib.Int.fromInt64(start), Stdlib.Int.fromInt64(finish)))
-let toFloat64(value: Int64): Float = Stdlib.Int.toFloat64(Stdlib.Int.fromInt64(value))
+let random(start: Int64, finish: Int64): Int64 = Stdlib.Int64.__fromIntUnchecked(Stdlib.BigInt.random(Stdlib.BigInt.fromInt64(start), Stdlib.BigInt.fromInt64(finish)))
+let toFloat64(value: Int64): Float = Stdlib.BigInt.toFloat64(Stdlib.BigInt.fromInt64(value))
 let parse(value: String): Stdlib.Result.Result<Int64, Stdlib.Int64.ParseError> =
-    match Stdlib.Int.parse(value) with
+    match Stdlib.BigInt.parse(value) with
     | Error(_) -> Error(Stdlib.Int64.ParseError.BadFormat)
     | Ok(parsed) ->
-        match Stdlib.Int.toInt64(parsed) with
+        match Stdlib.BigInt.toInt64(parsed) with
         | None -> Error(Stdlib.Int64.ParseError.OutOfRange)
         | Some(result) -> Ok(result)
 let fromFloat64(a: Float): Stdlib.Result.Result<Int64, Stdlib.Math.NonFinite> =

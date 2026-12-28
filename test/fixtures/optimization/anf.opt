@@ -2567,10 +2567,10 @@ hoist_identical_leading_branch_binding_preserves_effects
 ---INPUT---
 let f (x: Int64) : Int64 =
   if x > 0L then
-    let value = Stdlib.Int.__randomInt64Word () in
+    let value = Stdlib.BigInt.__randomInt64Word () in
     value + 1L
   else
-    let value = Stdlib.Int.__randomInt64Word () in
+    let value = Stdlib.BigInt.__randomInt64Word () in
     value - 1L
 ---EXPECTED---
 Function f(t0: TInt64): TInt64 [entry block0]

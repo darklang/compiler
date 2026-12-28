@@ -81,7 +81,7 @@ adapted sources are `packages/darklang/stdlib/cli/ui/Color.dark`, `packages/dark
 `Progress.dark`, `Prompt.dark`, `Spinner.dark`, and `Table.dark` files in
 `packages/darklang/stdlib/cli/ui/`. EGC measurement is
 routed through `packages/darklang/stdlib/string.dark`; signed selection parsing is aligned at
-`packages/darklang/stdlib/int.dark`. Unit suppression is in
+`packages/darklang/stdlib/bigInt.dark`. Unit suppression is in
 `src/passes/anf/PrintInsertion.ml`, and CLI execution is coordinated by
 `src/driver/CompilerExecution.ml` and `src/Program.ml`.
 

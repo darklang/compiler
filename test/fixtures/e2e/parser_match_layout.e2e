@@ -1,6 +1,6 @@
 // Nested multiline matches must retain their dedented outer fallback arm.
 
-let nestedFunctionListMatch<'a> (list: List<a -> a -> Int>) : Int =
+let nestedFunctionListMatch<'a> (list: List<a -> a -> BigInt>) : BigInt =
     match list with
     | [comparator] ->
         match list with
@@ -8,4 +8,4 @@ let nestedFunctionListMatch<'a> (list: List<a -> a -> Int>) : Int =
         | _ -> 2z
     | _ -> 0z
 
-nestedFunctionListMatch<Int> ([]) = 0z
+nestedFunctionListMatch<BigInt> ([]) = 0z

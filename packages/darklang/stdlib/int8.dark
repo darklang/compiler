@@ -42,8 +42,8 @@ let power(base: Int8, exponent: Int8): Int8 =
     if exponent < 0s8 then Builtin.crash("Cannot raise integer to a negative exponent")
     else
         let result =
-            Stdlib.Int.__wrapSigned(Stdlib.Int.__power(Stdlib.Int.__fromInt8(base), Stdlib.Int.__fromInt8(exponent)), 8) in
-        match Stdlib.Int.__toInt8(result) with
+            Stdlib.BigInt.__wrapSigned(Stdlib.BigInt.__power(Stdlib.BigInt.__fromInt8(base), Stdlib.BigInt.__fromInt8(exponent)), 8) in
+        match Stdlib.BigInt.__toInt8(result) with
         | Some(value) -> value
         | None -> Builtin.crash("Internal Int8 power normalization invariant failed")
 
@@ -100,19 +100,19 @@ let toString(n: Int8): String =
 let sum(list: List<Int8>): Int8 =
     Stdlib.List.fold(list, 0s8, fun(acc, x) -> acc + x)
 
-let __fromIntUnchecked(value: Int): Int8 =
-    match Stdlib.Int.toInt8(value) with
+let __fromIntUnchecked(value: BigInt): Int8 =
+    match Stdlib.BigInt.toInt8(value) with
     | Some(result) -> result
     | None -> Builtin.crash("Internal Int8 conversion invariant failed")
 
 let random(start: Int8, finish: Int8): Int8 =
-    Stdlib.Int8.__fromIntUnchecked(Stdlib.Int.random(Stdlib.Int.fromInt8(start), Stdlib.Int.fromInt8(finish)))
-let __toFloat64(value: Int8): Float = Stdlib.Int.toFloat64(Stdlib.Int.fromInt8(value))
+    Stdlib.Int8.__fromIntUnchecked(Stdlib.BigInt.random(Stdlib.BigInt.fromInt8(start), Stdlib.BigInt.fromInt8(finish)))
+let __toFloat64(value: Int8): Float = Stdlib.BigInt.toFloat64(Stdlib.BigInt.fromInt8(value))
 let parse(value: String): Stdlib.Result.Result<Int8, Stdlib.Int8.ParseError> =
-    match Stdlib.Int.parse(value) with
+    match Stdlib.BigInt.parse(value) with
     | Error(_) -> Error(Stdlib.Int8.ParseError.BadFormat)
     | Ok(parsed) ->
-        match Stdlib.Int.toInt8(parsed) with
+        match Stdlib.BigInt.toInt8(parsed) with
         | None -> Error(Stdlib.Int8.ParseError.OutOfRange)
         | Some(result) -> Ok(result)
 

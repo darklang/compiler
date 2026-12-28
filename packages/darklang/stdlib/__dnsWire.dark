@@ -224,7 +224,7 @@ let __splitGroups(value: String): Stdlib.Option.Option<List<Int64>> =
     if value == "" then Some([])
     else Stdlib.__DnsWire.__ipv6Groups(Stdlib.String.split(value, ":"), [])
 
-let __zeros(count: Int, acc: List<Int64>): List<Int64> =
+let __zeros(count: BigInt, acc: List<Int64>): List<Int64> =
     if count <= 0z then acc
     else Stdlib.__DnsWire.__zeros(count - 1z, Stdlib.List.push(acc, 0))
 

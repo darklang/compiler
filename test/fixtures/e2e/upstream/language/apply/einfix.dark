@@ -90,11 +90,11 @@ Stdlib.Int64.add 5L 3L = 8L
 1z << 100z = 1267650600228229401496703205376z
 (1z << 100z) >> 99z = 2z
 
-// fixed-width shifts wrap; `Int` grows instead
+// fixed-width shifts wrap; `BigInt` grows instead
 1L << 64L = 1L
 1uy << 8uy = 1uy
 
-// `Int` has no width to mask a count against, so an unusable one raises
+// `BigInt` has no width to mask a count against, so an unusable one raises
 1z << -1z = error="Encountered an out-of-range integer value"
 1z >> -1z = error="Encountered an out-of-range integer value"
 
@@ -118,7 +118,7 @@ Stdlib.Int64.add 5L 3L = 8L
 #compileerror="Expected TInt64, got TInt8"
 1L & 2y = error="Cannot perform numeric operation on Int64 and Int8"
 #compileerror="Expected TInt64, got TInt"
-1L << 2z = error="Cannot perform numeric operation on Int64 and Int"
+1L << 2z = error="Cannot perform numeric operation on Int64 and BigInt"
 
 // precedence: bitwise binds TIGHTER than the comparisons (Python's order, not
 // C's), and looser than the arithmetic operators

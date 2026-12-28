@@ -87,7 +87,7 @@ let sum4Floats (a: Float) (b: Float) (c: Float) (d: Float) : Float = a + b + c +
 let mixedParams (sign: Float) (i: Int64) : Float = let divisor = Stdlib.Int64.toFloat64 (2L * i + 1L) in sign / divisor; mixedParams 1.0 1L = 0.333333333333
 
 // Float param with stdlib call
-let floatWithStdlib (c: Float) : Int = Stdlib.Float64.toInt c; floatWithStdlib 3.7 = 3z
+let floatWithStdlib (c: Float) : BigInt = Stdlib.Float64.toInt c; floatWithStdlib 3.7 = 3z
 
 // Float param with multiple operations
 let floatChainedOps (x: Float) : Float = (x + 1.0) * 2.0 floatChainedOps 2.0 = 6.0

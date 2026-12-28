@@ -23,20 +23,20 @@ expected ',' between record-update fields, found ';'
 ---NAME---
 record type semicolon is rejected
 ---SOURCE---
-type Point = { x: Int; y: Int }
+type Point = { x: BigInt; y: BigInt }
 ---EXPECT-ERROR---
 expected ',' between record-type fields, found ';'
 
 ---NAME---
 commas and newlines remain accepted
 ---SOURCE---
-type Point = { x: Int, y: Int }
+type Point = { x: BigInt, y: BigInt }
 Point { x = 1, y = 2 }
 ---ROUNDTRIP---
 
 ---NAME---
 removed database attribute is rejected
 ---SOURCE---
-[<DB>] type Counter = Int
+[<DB>] type Counter = BigInt
 ---EXPECT-ERROR---
 expected an expression, found '<'

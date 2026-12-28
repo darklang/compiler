@@ -463,7 +463,7 @@ let testDoesNotBatchIsolatedTests () =
 
 let testBatchesEqualityInsideExplicitResultBinding () =
   oneNamed "ordinary.e2e"
-    "let identityInt (value: Int) : Int = value\n\
+    "let identityInt (value: BigInt) : BigInt = value\n\
      identityInt 9223372036854775808z = 9223372036854775808z\n"
     "Expected local-declaration fixture to parse" (fun test ->
       require

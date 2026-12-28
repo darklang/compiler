@@ -54,7 +54,7 @@ let rec formatType = function
   | TInt32 -> "Int32"
   | TInt64 -> "Int64"
   | TInt128 -> "Int128"
-  | TInt -> "Int"
+  | TInt -> "BigInt"
   | TUInt8 -> "UInt8"
   | TUInt16 -> "UInt16"
   | TUInt32 -> "UInt32"

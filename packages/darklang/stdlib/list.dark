@@ -124,7 +124,7 @@ let __reverseByIndexHelper<'a>(list: List<a>, index: Int64, acc: List<a>): List<
 // split into even and odd positions and the same comparisons in the same order, so a comparator
 // that is inconsistent, or that fails partway, gives the same answer. The buffer holds the
 // elements, then two work areas of `length` words; its words borrow from `list`.
-let sortByComparator(list: List<'a>, fn: 'a -> 'a -> Int): Result.Result<List<'a>, String> =
+let sortByComparator(list: List<'a>, fn: 'a -> 'a -> BigInt): Result.Result<List<'a>, String> =
     match list with
     | [] -> Ok([])
     | _ ->
@@ -143,7 +143,7 @@ let sortByComparator(list: List<'a>, fn: 'a -> 'a -> Int): Result.Result<List<'a
 
 // Sorts the `count` elements at byte `source`, `stride` apart, into `out`, using `scratch` (both
 // `count` words). Answers what the comparator returned when it was not -1, 0 or 1.
-let __comparatorSort<'a>(buffer: RawPtr, fn: 'a -> 'a -> Int, source: Int64, stride: Int64, count: Int64, out: Int64, scratch: Int64): Stdlib.Option.Option<Int> =
+let __comparatorSort<'a>(buffer: RawPtr, fn: 'a -> 'a -> BigInt, source: Int64, stride: Int64, count: Int64, out: Int64, scratch: Int64): Stdlib.Option.Option<BigInt> =
     if count == 1 then
         let _ = __raw_write_word(buffer, out, __raw_get<Int64>(buffer, source)) in
         None
@@ -158,7 +158,7 @@ let __comparatorSort<'a>(buffer: RawPtr, fn: 'a -> 'a -> Int, source: Int64, str
             | None -> Stdlib.List.__comparatorMerge<a>(buffer, fn, scratch, right, right, scratch + count * 8, out)
 
 // Merges the byte ranges [left, leftEnd) and [right, rightEnd) to `out`; 0 takes the left one.
-let __comparatorMerge<'a>(buffer: RawPtr, fn: 'a -> 'a -> Int, left: Int64, leftEnd: Int64, right: Int64, rightEnd: Int64, out: Int64): Stdlib.Option.Option<Int> =
+let __comparatorMerge<'a>(buffer: RawPtr, fn: 'a -> 'a -> BigInt, left: Int64, leftEnd: Int64, right: Int64, rightEnd: Int64, out: Int64): Stdlib.Option.Option<BigInt> =
     if left >= leftEnd then
         let _ = Stdlib.List.__sortCopy(buffer, right, rightEnd, out) in
         None
@@ -621,16 +621,16 @@ let __toDisplayString_i64(list: List<Int64>): String =
     let strs = Stdlib.List.__int64sToStrings(list, Stdlib.List.__empty()) in
     "[" + Stdlib.String.join(strs, ", ") + "]"
 
-let __intsToStrings(list: List<Int>, acc: List<String>): List<String> =
+let __intsToStrings(list: List<BigInt>, acc: List<String>): List<String> =
     if Stdlib.List.__isEmpty(list) then Builtin.listReverse(acc)
     else
         match Stdlib.List.__head(list) with
         | None -> Builtin.listReverse(acc)
         | Some(h) ->
-            let next = Stdlib.List.__push(acc, Stdlib.Int.toString(h)) in
+            let next = Stdlib.List.__push(acc, Stdlib.BigInt.toString(h)) in
             Stdlib.List.__intsToStrings(Stdlib.List.__tail(list), next)
 
-let __toDisplayString_int(list: List<Int>): String =
+let __toDisplayString_int(list: List<BigInt>): String =
     let strs = Stdlib.List.__intsToStrings(list, Stdlib.List.__empty()) in
     "[" + Stdlib.String.join(strs, ", ") + "]"
 
@@ -719,25 +719,25 @@ let __toDisplayString_f64(list: List<Float>): String =
 
 // The compiler's own library code counts and indexes lists with Ints. These
 // keep that code's arithmetic as it was, beside the public Int64 forms.
-let __lengthInt<'t>(list: List<t>): Int =
-    Stdlib.Int.fromInt64(Stdlib.List.__length<t>(list))
+let __lengthInt<'t>(list: List<t>): BigInt =
+    Stdlib.BigInt.fromInt64(Stdlib.List.__length<t>(list))
 
-let __getAtInt<'a>(list: List<a>, index: Int): Stdlib.Option.Option<a> =
-    match Stdlib.Int.toInt64(index) with
+let __getAtInt<'a>(list: List<a>, index: BigInt): Stdlib.Option.Option<a> =
+    match Stdlib.BigInt.toInt64(index) with
     | None -> None
     | Some(machineIndex) -> Builtin.listGetAt(list, machineIndex)
 
-let __takeInt<'a>(list: List<a>, n: Int): List<a> =
+let __takeInt<'a>(list: List<a>, n: BigInt): List<a> =
     Stdlib.List.__takeIntHelper<a>(list, n, Stdlib.List.__empty<a>())
 
-let __takeIntHelper<'a>(list: List<a>, n: Int, acc: List<a>): List<a> =
+let __takeIntHelper<'a>(list: List<a>, n: BigInt, acc: List<a>): List<a> =
     if n <= 0z then Builtin.listReverse(acc)
     else
         match Stdlib.List.__head<a>(list) with
         | None -> Builtin.listReverse(acc)
         | Some(h) -> Stdlib.List.__takeIntHelper<a>(Stdlib.List.__tail<a>(list), n - 1z, Stdlib.List.__push<a>(acc, h))
 
-let __dropInt(list: List<'a>, count: Int): List<'a> =
+let __dropInt(list: List<'a>, count: BigInt): List<'a> =
   if count <= 0z then
     list
   else
@@ -745,17 +745,17 @@ let __dropInt(list: List<'a>, count: Int): List<'a> =
     | [] -> []
     | _ :: tail -> Stdlib.List.__dropInt(tail, count - 1z)
 
-let __rangeInt(start: Int, end_: Int): List<Int> =
+let __rangeInt(start: BigInt, end_: BigInt): List<BigInt> =
     Stdlib.List.__rangeIntHelper(start, end_, Stdlib.List.__empty())
 
-let __rangeIntHelper(current: Int, end_: Int, acc: List<Int>): List<Int> =
+let __rangeIntHelper(current: BigInt, end_: BigInt, acc: List<BigInt>): List<BigInt> =
     if current > end_ then Builtin.listReverse(acc)
     else Stdlib.List.__rangeIntHelper(current + 1z, end_, Stdlib.List.__push(acc, current))
 
-let __indexedMapInt<'a, 'b>(list: List<a>, fn: Int -> a -> b): List<b> =
+let __indexedMapInt<'a, 'b>(list: List<a>, fn: BigInt -> a -> b): List<b> =
     Stdlib.List.__indexedMapIntHelper<a, b>(list, fn, 0z, Stdlib.List.__empty<b>())
 
-let __indexedMapIntHelper<'a, 'b>(list: List<a>, fn: Int -> a -> b, index: Int, acc: List<b>): List<b> =
+let __indexedMapIntHelper<'a, 'b>(list: List<a>, fn: BigInt -> a -> b, index: BigInt, acc: List<b>): List<b> =
     match Stdlib.List.__head<a>(list) with
     | None -> Builtin.listReverse(acc)
     | Some(h) ->

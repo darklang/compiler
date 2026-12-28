@@ -38,7 +38,7 @@ groups:
   Builtin types:
     Unit: supported
     Bool: supported
-    Int: supported
+    BigInt: supported
     Int8: supported
     UInt8: supported
     Int16: supported

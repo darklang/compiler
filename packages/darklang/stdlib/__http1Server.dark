@@ -45,9 +45,9 @@ let __output(context: Stdlib.__Http1Server.Context, owner: Stdlib.__Http1Server.
   let log = if serverWritten then Some(Stdlib.__Http1Server.Log { method = method, target = target, status = status, started = owner.started }) else None in
   { owner with phase = Stdlib.__Http1Server.Phase.Output(Stdlib.__Http1Server.Output { bytes = bytes, offset = 0, after = after, log = log }), deadline = now + 30000 }
 
-let __status(context: Stdlib.__Http1Server.Context, owner: Stdlib.__Http1Server.Owner, now: Int64, status: Int): Stdlib.__Http1Server.Owner =
+let __status(context: Stdlib.__Http1Server.Context, owner: Stdlib.__Http1Server.Owner, now: Int64, status: BigInt): Stdlib.__Http1Server.Owner =
   let text = if status == 413z then "413 Payload Too Large" else "Invalid HTTP request" in
-  let response = Stdlib.Http.responseWithText(Builtin.unwrap(Stdlib.Int.toInt64(status)), text) in
+  let response = Stdlib.Http.responseWithText(Builtin.unwrap(Stdlib.BigInt.toInt64(status)), text) in
   let buffer = match owner.phase with | Prelude(bytes) -> bytes | Request(buffer) | AwaitRequest(buffer) -> buffer.bytes | Output(_) | Http2(_) -> Stdlib.Blob.empty in
   let method = match Stdlib.HttpServer.__statusError(status, buffer) with
     | Status((_status, method)) -> Stdlib.Option.withDefault(method, "(unknown)")

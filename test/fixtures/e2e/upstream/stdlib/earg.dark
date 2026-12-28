@@ -1,32 +1,32 @@
 module Test =
-  let addTwo (earg1: Int) (earg2: Int): Int =
-    Stdlib.Int.add earg1 earg2
+  let addTwo (earg1: BigInt) (earg2: BigInt): BigInt =
+    Stdlib.BigInt.add earg1 earg2
 
-  let shadowTest (shadowedEarg: Int): Int =
+  let shadowTest (shadowedEarg: BigInt): BigInt =
     let shadowedEarg = 42
     shadowedEarg  // This should be EVariable, not EArg after shadowing
 
-  let argAndLocalVar (mixedEarg: Int): Int =
+  let argAndLocalVar (mixedEarg: BigInt): BigInt =
     let localVarNotEarg = 10
-    Stdlib.Int.add mixedEarg localVarNotEarg  // mixedEarg=EArg(0), localVarNotEarg=EVariable("localVarNotEarg")
+    Stdlib.BigInt.add mixedEarg localVarNotEarg  // mixedEarg=EArg(0), localVarNotEarg=EVariable("localVarNotEarg")
 
-  let nestedShadowing (eargOne: Int) (eargTwo: Int): Int =
+  let nestedShadowing (eargOne: BigInt) (eargTwo: BigInt): BigInt =
     let a =
       let eargOne = 100
-      Stdlib.Int.add eargOne eargTwo
-    Stdlib.Int.add a eargOne
+      Stdlib.BigInt.add eargOne eargTwo
+    Stdlib.BigInt.add a eargOne
 
-  let lambdaTest (eargX: Int) : Int =
-    let addX = (fun eargX -> Stdlib.Int.add eargX 1)
+  let lambdaTest (eargX: BigInt) : BigInt =
+    let addX = (fun eargX -> Stdlib.BigInt.add eargX 1)
     let result = eargX + (addX eargX)
     result
 
-  let matchArgName (value: Int) : Int =
+  let matchArgName (value: BigInt) : BigInt =
     match value with
     | 0 -> 100
     | value -> value * 2
 
-  let matchWithNestedShadowing (x: Int) (y: Int) : Int =
+  let matchWithNestedShadowing (x: BigInt) (y: BigInt) : BigInt =
     match x with
     | 0 -> y
     | x -> // This 'x' shadows the parameter
@@ -35,17 +35,17 @@ module Test =
       | 6 -> 600
       | y -> y + 10  // This 'y' shadows both parameter and let binding
 
-  let matchWithNestedShadowing2 (x: Int) (y: Int) : Int =
+  let matchWithNestedShadowing2 (x: BigInt) (y: BigInt) : BigInt =
     match y with
     | 0 -> y
     | x -> x * 3  // This 'x' shadows the first parameter
 
 
-  let tupleMatchWithArgShadowing (data: (Int * String)) : String =
+  let tupleMatchWithArgShadowing (data: (BigInt * String)) : String =
     match data with
     | (0, result) -> result
     | (1, data) -> data + "_modified"  // 'data' shadows the parameter
-    | (data, text) -> Stdlib.Int.toString data + "_" + text  // 'data' shadows parameter
+    | (data, text) -> Stdlib.BigInt.toString data + "_" + text  // 'data' shadows parameter
 
 
 // @compiler blocked: compiler-gap

@@ -9,7 +9,7 @@ type tokenRange = { start : pos; end_ : pos }
 
 (*
    Token types for the lexer.
-   Default integer — arbitrary-precision `Int` (bare `1`)
+   Default integer — arbitrary-precision `BigInt` (bare `1`)
    64-bit signed: 1L
    128-bit signed: 1Q
    8-bit signed: 1y
