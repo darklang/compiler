@@ -134,10 +134,12 @@ registries are still commonly keyed by nominal type name. `TypeId` protects
 checked nominal references, but it is not yet carried by every occurrence
 inside the compiler's type representation.
 
-The checked-program construction boundary erases any still-open inference
-identity to its stable display variable while it converts the typed AST. Thus
-separate call sites stay distinct during checking, but alpha-equivalent open
-specializations can share downstream compiled work.
+An inferred variable can remain open when its element type is irrelevant,
+as in a generic emptiness check over an empty list. Its name can then appear
+in a specialization. The checker numbers fresh variables within each body
+and qualifies the counter with the enclosing function ID, canonical value
+name, or program entry. Adding a helper before the caller leaves the same
+specialization name and function ID in both libraries.
 
 Declared type-parameter names remain locally bound variables used by
 substitution. Only a fresh instance made for a generic call has the opaque

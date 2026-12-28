@@ -111,3 +111,48 @@ let () =
   match (ids [ positive; negative ], ids [ negative; positive ]) with
   | [ a; b ], [ c; d ] when a <> b && a = d && b = c -> ()
   | _ -> failwith "A literal clone's ID changed when its call frequency changed"
+
+(* An unconstrained element type survives into both generic calls. Checking
+   another function first must not change either specialization's identity. *)
+let emptyListInstances prefix body =
+  let get = function Ok x -> x | Error message -> failwith message in
+  let source =
+    prefix
+    ^ "let choose (flag: Bool) (xs: List<'a>) : List<'a> = if flag then xs \
+       else []\n"
+    ^ "let isEmpty (xs: List<'a>) : Bool = match xs with | [] -> true | _ -> \
+       false\n" ^ body
+  in
+  let ast = get (WrittenParsing.parse Validation.Script source) in
+  let _, program = get (WrittenChecking.checkSourceUnits false true [ ast ]) in
+  let definitions = SpecializationIdentity.extractGenericFuncDefs program in
+  let specialized =
+    get (Monomorphization.monomorphizeWithGenericFuncDefs definitions program)
+  in
+  C.programTopLevels specialized
+  |> List.filter_map (function
+    | C.FunctionDef f
+      when String.starts_with ~prefix:"choose_" f.C.name
+           || String.starts_with ~prefix:"isEmpty_" f.C.name ->
+        Some f.C.id
+    | C.FunctionDef _ | C.TypeDef _ | C.ValueDef _ | C.Expression _ -> None)
+  |> List.sort AST.compareFunctionId
+
+let () =
+  let check expected body =
+    let ordinary = emptyListInstances "" body in
+    let imported =
+      emptyListInstances "let helper (x: Int64) : Int64 = x\n" body
+    in
+    require
+      (List.length (List.sort_uniq AST.compareFunctionId ordinary) = expected)
+      "Missing or aliased open generic instances";
+    require (ordinary = imported)
+      "An unrelated binding changed the IDs of open generic instances"
+  in
+  check 2
+    "let caller (flag: Bool) : Bool = isEmpty (choose flag [])\ncaller true";
+  check 4
+    ("let flag (x: Bool) : Bool = x\n"
+   ^ "val answer = isEmpty (choose (flag true) [])\n"
+   ^ "answer && isEmpty (choose (flag false) [])")

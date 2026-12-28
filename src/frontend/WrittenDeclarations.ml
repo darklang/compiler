@@ -14,6 +14,7 @@ let map = Result.map
 type environment = Environment of globals * C.symbols
 
 type expressionChecker =
+  WrittenCheckingState.owner ->
   WrittenTypeSupport.globals ->
   WrittenTypeSupport.locals ->
   CheckedAST.symbols ->
@@ -461,7 +462,7 @@ let checkFunction (checkExpression : expressionChecker) globals symbols path
                        }
                         : C.functionDef),
                       symbols ))
-                  (checkExpression
+                  (checkExpression (WrittenCheckingState.Function signature.id)
                      {
                        globals with
                        returnBoundary = Some (returnTarget, signature.return);
@@ -835,7 +836,7 @@ let checkItems ?only ?(savedMethods = []) ?(savedBounds = [])
                                             symbols,
                                             C.ValueDef definition :: reversed,
                                             entryType ))
-                                        (checkExpression
+                                        (checkExpression (WrittenCheckingState.Value name)
                                            { globals with modulePath = path }
                                            M.empty symbols declared
                                            value.WT.body)))
@@ -850,7 +851,7 @@ let checkItems ?only ?(savedMethods = []) ?(savedBounds = [])
                                             symbols,
                                             C.Expression body :: reversed,
                                             Some typ ))
-                                        (checkExpression
+                                        (checkExpression WrittenCheckingState.Entry
                                            { globals with modulePath = path }
                                            M.empty symbols None expr))
                               | WS.Trait _ | WS.Impl _ ->

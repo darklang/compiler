@@ -27,7 +27,7 @@ let includeAllocatedFunctions = WrittenDeclarations.includeAllocatedFunctions
 let packageLocations = WrittenDeclarations.packageLocations
 let declareDarkInternals = WrittenDeclarations.declareDarkInternals
 
-let checkExpression globals locals symbols expected expression =
+let checkExpression owner globals locals symbols expected expression =
   let globals =
     {
       globals with
@@ -44,7 +44,7 @@ let checkExpression globals locals symbols expected expression =
   in
   Result.bind
     (WrittenExpressions.checkExpression globals locals
-       (WrittenCheckingState.create symbols)
+       (WrittenCheckingState.create owner symbols)
        expected expression)
     (fun (typ, expression, state) ->
       Result.map
@@ -75,7 +75,8 @@ let checkClosedProgram validated =
             ( typ,
               CheckedAST.programFromCheckedParts
                 (symbols, [ CheckedAST.Expression expression ]) ))
-          (checkExpression WrittenTypeSupport.emptyGlobals StringOrder.Map.empty
+          (checkExpression WrittenCheckingState.Entry
+             WrittenTypeSupport.emptyGlobals StringOrder.Map.empty
              (CheckedAST.emptySymbols ())
              None expression)
     | _ -> Error "Closed checking requires a single unscoped entry expression")

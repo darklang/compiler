@@ -1023,8 +1023,8 @@ let evaluateNormalExpectations (test : e2eTest) run =
             ^ visibleOutput (stderrFromRun run)
             ^ "'")
 
-(* Generated declaration IDs depend on the complete embedded library. Alpha-rename
-   them for compile xfails, preserving parameter indices and declaration sharing. *)
+(* Older compile expectations used binding ordinals where the checker now
+   prints function IDs. Preserve parameter indices and declaration sharing. *)
 let normalizeConstraintIds text =
   let prefix = "t$constraint_" in
   let prefixLength = String.length prefix in

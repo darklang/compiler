@@ -2,6 +2,7 @@
 type environment
 
 type expressionChecker =
+  WrittenCheckingState.owner ->
   WrittenTypeSupport.globals ->
   WrittenTypeSupport.locals ->
   CheckedAST.symbols ->
