@@ -10,10 +10,11 @@ own the implemented architecture.
 
 ## Remaining migration
 
-- Complete ownership-aware reference counting across managed joins and loops,
-  beyond the block-local insertion path. Define each edge argument as an owned
-  transfer or a verified borrow. Verify each predecessor independently; a
-  borrow's owner must survive through the successor's last use. Preserve
+- Complete the ownership contract for managed joins and loops. Reference-count
+  insertion already uses edge liveness to transfer managed values and retain
+  borrowed projections. Represent each edge argument as an owned transfer or a
+  verified borrow. Verify each predecessor independently and ensure a borrow's
+  owner survives through the successor's last use. Preserve
   path-local releases, returned accumulators, record reuse, closure captures,
   raw slots and consuming terminal output.
 - Move remaining structured-ANF reachability and accumulator helper work to
