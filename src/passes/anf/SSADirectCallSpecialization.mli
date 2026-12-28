@@ -4,6 +4,8 @@ type specialization = {
   cloneOrigins : AST.functionId FunctionIdMap.t;
 }
 
+val analyzeProgram : SSAANF.functionDef list -> DirectCallFacts.programAnalysis
+
 val removeUnusedRematerializedValues :
   string FunctionIdMap.t -> SSAANF.functionDef -> SSAANF.functionDef
 

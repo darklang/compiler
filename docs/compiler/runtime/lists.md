@@ -72,6 +72,23 @@ skew digit whose rest is the vector, so a list is a skew prefix of pushed
 values over at most one vector. `tail` and `drop` of a vector share its tree
 and move `start`; `setAt` copies the path to the element.
 
+## List patterns
+
+After the nonempty check, a pattern such as `head :: tail` can read the head
+directly from the first digit's tree. A vector uses the indexed read at zero,
+which accounts for the slice's start offset. For example, after dropping 32
+elements of a 65-element vector, the head is in slot 32 of the underlying tree.
+
+The compiler can omit the vector check when all callers supply lists made
+entirely of skew digits. This property holds for list literals and survives
+taking a tail, including in recursive calls. A single pushed digit gives no
+such guarantee about the rest of the list.
+
+A head read through the erased word accessor borrows the element from the
+matched list. Reading a record field can therefore keep the list alive without
+retaining the record separately. Returning the record or capturing it in a
+closure still requires an ownership edge.
+
 ## Complexity
 
 | Operation | Complexity |

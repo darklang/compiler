@@ -1,0 +1,34 @@
+// List patterns must preserve borrowed payloads across recursive calls, joins,
+// and the transition from pushed digits to a sliced vector.
+type PatternItem = { label: String, value: Int64 }
+
+let patternItem (n: Int64) : PatternItem =
+  PatternItem { label = "item-" + Stdlib.Int64.toString n, value = n }
+
+let patternTotal (xs: List<PatternItem>) (acc: Int64) : Int64 =
+  match xs with
+  | [] -> acc
+  | h :: t -> patternTotal t (acc + h.value)
+
+let patternChoose (xs: List<PatternItem>) (takeFirst: Bool) : PatternItem =
+  match xs with
+  | first :: second :: _ -> if takeFirst then first else second
+  | [only] -> only
+  | [] -> patternItem 0L
+
+let patternSlice () : List<PatternItem> =
+  Stdlib.List.drop (Stdlib.List.map (Stdlib.List.range 1L 65L) patternItem) 31L
+
+patternTotal [patternItem 1L, patternItem 2L, patternItem 3L, patternItem 4L] 0L = 10L
+patternTotal (Stdlib.List.push (patternSlice ()) (patternItem 100L)) 0L = 1749L
+let a = patternChoose (patternSlice ()) false in let b = patternChoose [patternItem 8L] true in (a.label, b.label) = ("item-33", "item-8")
+let xs = patternSlice () in let f = match xs with | h :: _ -> (fun () -> h.label) | [] -> (fun () -> "") in f () = "item-32"
+let xs = patternSlice () in let h = patternChoose xs true in let ys = Stdlib.Result.withDefault (Stdlib.List.setAt xs 0L (patternItem 9L)) [] in (h.label, (patternChoose ys true).label) = ("item-32", "item-9")
+
+// A sliced vector of floats uses the same start offset as a word vector.
+let patternFloat (xs: List<Float>) : Float =
+  match xs with
+  | h :: _ -> h
+  | [] -> 0.0
+
+let xs = Stdlib.List.map (Stdlib.List.range 1L 65L) Stdlib.Int64.toFloat64 in patternFloat (Stdlib.List.drop xs 32L) = 33.0

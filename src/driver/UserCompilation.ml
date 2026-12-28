@@ -320,14 +320,14 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
           (CheckedAST.nextFunctionOrdinal symbols)
           user.R.userFunctions
       in
+      let compiledApart id =
+        FunctionIdMap.containsKey id plan.P.stdlib.X.callGraphSummaries
+        || FunctionIdMap.containsKey id plan.P.prebuiltCallGraphSummaries
+      in
       let build next registry candidates optimizations noInline funcs ownership
           early =
         (* The stdlib's prebuilt copies of instantiated functions keep their
            signatures; the program must call them the same way. *)
-        let compiledApart id =
-          FunctionIdMap.containsKey id plan.P.stdlib.X.callGraphSummaries
-          || FunctionIdMap.containsKey id plan.P.prebuiltCallGraphSummaries
-        in
         ANFPipeline.buildAnf ~compiledApart plan.P.verbosity plan.P.options
           elapsed registry
           next InliningCommon.defaultConfig candidates optimizations noInline
@@ -447,6 +447,13 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
       in
       let ssa =
         SSADirectCallSpecialization.reachableFrom (F.singleton entryId) ssa
+      in
+      (* Only reachable callers constrain a list parameter's representation. *)
+      let ssa =
+        if plan.P.options.O.disableInlining then ssa
+        else
+          SSAListPatterns.optimize ~compiledApart registry.R.functionIds
+            registry.R.funcReg ssa
       in
       let resultId = ANF.TempId 0 in
       let launchFunctions = (entry :: programFunctions) @ dependencies in
