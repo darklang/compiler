@@ -103,6 +103,7 @@ type instr =
   | MOVSD_reg of fReg * fReg
   | ADDSD of fReg * fReg
   | SUBSD of fReg * fReg
+  | SUBSD_load of fReg * reg * int32
   | MULSD of fReg * fReg
   | DIVSD of fReg * fReg
   | DIVSD_load of fReg * reg * int32

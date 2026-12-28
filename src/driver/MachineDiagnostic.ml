@@ -417,6 +417,8 @@ let x64Instr (value : X86_64.instr) =
       union "Instr" "MOVSD_reg" [ x64FReg v0; x64FReg v1 ]
   | X86_64.ADDSD (v0, v1) -> union "Instr" "ADDSD" [ x64FReg v0; x64FReg v1 ]
   | X86_64.SUBSD (v0, v1) -> union "Instr" "SUBSD" [ x64FReg v0; x64FReg v1 ]
+  | X86_64.SUBSD_load (v0, v1, v2) ->
+      union "Instr" "SUBSD_load" [ x64FReg v0; x64Reg v1; int32 v2 ]
   | X86_64.MULSD (v0, v1) -> union "Instr" "MULSD" [ x64FReg v0; x64FReg v1 ]
   | X86_64.DIVSD (v0, v1) -> union "Instr" "DIVSD" [ x64FReg v0; x64FReg v1 ]
   | X86_64.DIVSD_load (v0, v1, v2) ->

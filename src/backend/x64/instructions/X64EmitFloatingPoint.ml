@@ -114,18 +114,22 @@ let emitFAdd (_ctx : funcCtx) dest left right =
         Ok (setup @ [ X86_64.ADDSD (d, r) ])
   | _ -> Error "FAdd with virtual FP register"
 
+(* Preserve an aliased right operand in the red zone for the memory form. *)
+let emitWithAliasedRight dest left right instruction =
+  [
+    X86_64.MOVSD_store (X86_64.RSP, -8l, right);
+    X86_64.MOVSD_reg (dest, left);
+    instruction dest X86_64.RSP (-8l);
+  ]
+
 let emitFSub (_ctx : funcCtx) dest left right =
   match (dest, left, right) with
   | LIR.FPhysical dp, LIR.FPhysical lp, LIR.FPhysical rp ->
       let d = lirFRegToX86 dp and l = lirFRegToX86 lp and r = lirFRegToX86 rp in
       if d = r && d <> l then
         Ok
-          (withPreservedFloatScratch [ d; l; r ] (fun temp ->
-               [
-                 X86_64.MOVSD_reg (temp, l);
-                 X86_64.SUBSD (temp, r);
-                 X86_64.MOVSD_reg (d, temp);
-               ]))
+          (emitWithAliasedRight d l r (fun dst base off ->
+               X86_64.SUBSD_load (dst, base, off)))
       else
         let setup = if d <> l then [ X86_64.MOVSD_reg (d, l) ] else [] in
         Ok (setup @ [ X86_64.SUBSD (d, r) ])
@@ -149,13 +153,9 @@ let emitFDiv (_ctx : funcCtx) dest left right =
   | LIR.FPhysical dp, LIR.FPhysical lp, LIR.FPhysical rp ->
       let d = lirFRegToX86 dp and l = lirFRegToX86 lp and r = lirFRegToX86 rp in
       if d = r && d <> l then
-        (* Keep the aliased divisor in the red zone until DIVSD reads it. *)
         Ok
-          [
-            X86_64.MOVSD_store (X86_64.RSP, -8l, r);
-            X86_64.MOVSD_reg (d, l);
-            X86_64.DIVSD_load (d, X86_64.RSP, -8l);
-          ]
+          (emitWithAliasedRight d l r (fun dst base off ->
+               X86_64.DIVSD_load (dst, base, off)))
       else
         let setup = if d <> l then [ X86_64.MOVSD_reg (d, l) ] else [] in
         Ok (setup @ [ X86_64.DIVSD (d, r) ])

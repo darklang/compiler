@@ -567,6 +567,8 @@ let encodeInstructionBytes instr =
       encodeScalarFloatMemory 0x10 dest baseAddr offset
   | MOVSD_store (baseAddr, offset, src) ->
       encodeScalarFloatMemory 0x11 src baseAddr offset
+  | SUBSD_load (dest, baseAddr, offset) ->
+      encodeScalarFloatMemory 0x5C dest baseAddr offset
   | DIVSD_load (dest, baseAddr, offset) ->
       encodeScalarFloatMemory 0x5E dest baseAddr offset
   | MOVSD_reg (dest, src) ->
