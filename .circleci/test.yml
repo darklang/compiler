@@ -347,7 +347,10 @@ jobs:
               codesign --sign - "$smoke"
               codesign --verify --strict "$smoke"
               mkdir "$scratch/$cpu"
-              if ! output=$(cd "$scratch/$cpu" && arch "-$cpu" "$smoke"); then
+              if output=$(cd "$scratch/$cpu" && arch "-$cpu" "$smoke"); then
+                :
+              else
+                printf '%s smoke exited with status %d\n' "$cpu" "$?"
                 status=1
               fi
               printf '%s: %s\n' "$cpu" "$output"

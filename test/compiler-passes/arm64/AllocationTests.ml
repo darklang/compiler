@@ -2,7 +2,7 @@
    AllocationTests.ml - Verify allocation, operand preservation, and root ownership emission.
    Sleep is target-native on every supported ARM64 OS. Milliseconds are first
    converted to integral nanoseconds, then split into a normalized timespec;
-   EINTR resumes from the kernel-provided remainder.
+   Linux retries EINTR with the kernel-provided remainder. Darwin uses pselect.
    Host discovery and signalling have target-specific kernel ABIs. Exercise
    the complete native lowering for each supported ARM64 target so a Linux
    syscall number or error convention cannot accidentally leak into macOS.
@@ -134,10 +134,10 @@ let testSleepUsesNormalizedInterruptSafeNanosleep () =
       in
       let linuxSyscall =
         containsSyscall S.X8
-          Platform.linuxARM64SyscallNumbers.Platform.nanosleep 0 linux
+          (Platform.linuxNanosleepNumber Platform.ARM64)
+          0 linux
       and macSyscall =
-        containsSyscall S.X16
-          Platform.macOSARM64SyscallNumbers.Platform.nanosleep 128 mac
+        containsSyscall S.X16 Platform.macOSPselectNumber 128 mac
       in
       let retry =
         List.mem (S.LDP (S.X10, S.X11, S.SP, 16)) linux
@@ -148,8 +148,8 @@ let testSleepUsesNormalizedInterruptSafeNanosleep () =
       in
       require
         (normalization && linuxSyscall && macSyscall && retry)
-        "ARM64 sleep did not emit normalized interrupt-safe nanosleep lowering \
-         for both targets")
+        "ARM64 sleep did not emit normalized interrupt-safe lowering for both \
+         targets")
 
 let testCliHostOperationsUseTargetKernelABIs () =
   bothTargets

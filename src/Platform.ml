@@ -114,7 +114,6 @@ type syscallNumbers = {
   chmod : int;
   getrandom : int;
   gettimeofday : int;
-  nanosleep : int;
   socket : int;
   connect : int;
   setSockOpt : int;
@@ -144,9 +143,8 @@ let macOSARM64SyscallNumbers : syscallNumbers =
     access = 33;
     unlink = 10;
     chmod = 15;
-    getrandom = 439;
+    getrandom = 500;
     gettimeofday = 116;
-    nanosleep = 240;
     socket = 97;
     connect = 98;
     setSockOpt = 105;
@@ -178,7 +176,6 @@ let linuxARM64SyscallNumbers : syscallNumbers =
     chmod = 53;
     getrandom = 278;
     gettimeofday = 113;
-    nanosleep = 101;
     socket = 198;
     connect = 203;
     setSockOpt = 208;
@@ -214,7 +211,6 @@ let linuxX86_64SyscallNumbers : syscallNumbers =
     chmod = 90;
     getrandom = 318;
     gettimeofday = 228;
-    nanosleep = 35;
     socket = 41;
     connect = 42;
     setSockOpt = 54;
@@ -237,6 +233,9 @@ let syscallNumbersFor = function
   | ARM64Backend MacOSARM64 | MacOSX86_64 -> macOSARM64SyscallNumbers
   | ARM64Backend LinuxARM64 -> linuxARM64SyscallNumbers
   | LinuxX86_64 -> linuxX86_64SyscallNumbers
+
+let linuxNanosleepNumber = function ARM64 -> 101 | X86_64 -> 35
+let macOSPselectNumber = 394
 
 (* Mach trap numbers use the negative namespace on Darwin ARM64. *)
 let macOSMachTimebaseInfoTrap = -89L

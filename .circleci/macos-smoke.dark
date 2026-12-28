@@ -4,6 +4,9 @@ let check(call: String, ok: Bool): Unit =
 
 let blob(text: String): Blob = Stdlib.Blob.fromString(text)
 
+let section(name: String): Unit =
+  let _ = Builtin.syscallWrite(2z, blob("macOS smoke " + name + "\n")) in ()
+
 let descriptorChecks(fd: BigInt): Unit =
   let _ = check("write", Builtin.syscallWrite(fd, blob("abcd")) == Ok 4L) in
   let _ = check("lseek", Builtin.syscallLseek(fd, 0, 0) == Ok 0L) in
@@ -81,10 +84,13 @@ let hostChecks(): Unit =
   let _ = check("gettimeofday", match Builtin.syscallClockGettime(0) with
     | Ok bytes -> Stdlib.Blob.length(bytes) == 16L
     | _ -> false) in
+  let _ = check("mach_timebase_info", match Builtin.syscallClockGettime(8) with
+    | Ok bytes -> Stdlib.Blob.length(bytes) == 16L
+    | _ -> false) in
   let before = Stdlib.DateTime.__monotonicMilliseconds() in
   let (rc, _) = Builtin.syscallNanosleep(0, 20000000) in
   let after = Stdlib.DateTime.__monotonicMilliseconds() in
-  let _ = check("mach_timebase_info and nanosleep", rc == 0L && before > 0L && after - before >= 10L) in
+  let _ = check("nanosleep", rc == 0L && before > 0L && after - before >= 10L) in
   let _ = Stdlib.Cli.__sleep(20.0) in
   check("sleep", Stdlib.DateTime.__monotonicMilliseconds() - after >= 10L)
 
@@ -103,7 +109,10 @@ let unsupportedChecks(): Unit =
   let _ = check("pipe2", Builtin.__pipe2(null, 0) == -78L) in
   check("prctl", Builtin.__prctl(0, 0) == -78L)
 
+let _ = section("unsupported operations") in
 let _ = unsupportedChecks() in
+let _ = section("host operations") in
 let _ = hostChecks() in
+let _ = section("file operations") in
 let _ = pathChecks() in
 Stdlib.printLine("Darklang macOS smoke OK")

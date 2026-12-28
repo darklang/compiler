@@ -580,14 +580,10 @@ let testSleepLowersToNormalizedInterruptSafeNanosleep () =
   in
   let rec syscall = function
     | X.MOV_imm32 (X.RAX, n) :: X.SYSCALL :: _
-      when n
-           = Int32.of_int Platform.linuxX86_64SyscallNumbers.Platform.nanosleep
-      ->
+      when n = Int32.of_int (Platform.linuxNanosleepNumber Platform.X86_64) ->
         true
     | X.MOV_imm (X.RAX, n) :: X.SYSCALL :: _
-      when n
-           = Int64.of_int Platform.linuxX86_64SyscallNumbers.Platform.nanosleep
-      ->
+      when n = Int64.of_int (Platform.linuxNanosleepNumber Platform.X86_64) ->
         true
     | _ :: rest -> syscall rest
     | [] -> false
