@@ -1,5 +1,5 @@
 (* X64Instructions.ml - Exhaustively dispatch LIR operations to typed x64 emitters. *)
-let translateInstr comparisonContext (ctx : X64CodeGenTypes.funcCtx) instr =
+let translateInstr os comparisonContext (ctx : X64CodeGenTypes.funcCtx) instr =
   match instr with
   | LIR.Mov (dest, src) -> X64EmitInteger.emitMov ctx dest src
   | LIR.Store (stackSlot, src) -> X64EmitInteger.emitStore ctx stackSlot src
@@ -127,8 +127,8 @@ let translateInstr comparisonContext (ctx : X64CodeGenTypes.funcCtx) instr =
   | LIR.Uxth (dest, src) -> X64EmitInteger.emitUxth ctx dest src
   | LIR.Uxtw (dest, src) -> X64EmitInteger.emitUxtw ctx dest src
   | LIR.MappedAlloc (dest, numBytes) ->
-      X64EmitMemory.emitMappedAlloc ctx dest numBytes
-  | LIR.MappedFree ptr -> X64EmitMemory.emitMappedFree ctx ptr
+      X64EmitMemory.emitMappedAlloc os ctx dest numBytes
+  | LIR.MappedFree ptr -> X64EmitMemory.emitMappedFree os ctx ptr
   | LIR.RawAlloc (dest, numBytes) ->
       X64EmitMemory.emitRawAlloc ctx dest numBytes
   | LIR.RawFree ptr -> X64EmitMemory.emitRawFree ctx ptr
@@ -143,12 +143,12 @@ let translateInstr comparisonContext (ctx : X64CodeGenTypes.funcCtx) instr =
       X64EmitMemory.emitRawSlotInit ctx ptr byteOffset value valueType
   | LIR.RawWriteByte (ptr, byteOffset, value) ->
       X64EmitMemory.emitRawWriteByte ctx ptr byteOffset value
-  | LIR.RandomInt64 dest -> X64EmitNativeEffects.emitRandomInt64 ctx dest
-  | LIR.DateTimeNow dest -> X64EmitNativeEffects.emitDateTimeNow ctx dest
+  | LIR.RandomInt64 dest -> X64EmitNativeEffects.emitRandomInt64 os ctx dest
+  | LIR.DateTimeNow dest -> X64EmitNativeEffects.emitDateTimeNow os ctx dest
   | LIR.Sleep (effectId, delayMs) ->
-      X64EmitNativeEffects.emitSleep ctx effectId delayMs
+      X64EmitNativeEffects.emitSleep os ctx effectId delayMs
   | LIR.CliNative (dest, operation, args) ->
-      X64EmitNativeEffects.emitCliNative ctx dest operation args
+      X64EmitNativeEffects.emitCliNative os ctx dest operation args
   | LIR.Madd (dest, mulLeft, mulRight, add) ->
       X64EmitInteger.emitMadd ctx dest mulLeft mulRight add
   | LIR.PrintFloat freg -> X64EmitPrinting.emitPrintFloat ctx freg

@@ -309,16 +309,20 @@ jobs:
           condition: << parameters.build-macos-smoke >>
           steps:
             - run:
-                name: Generate the macOS ARM64 smoke executable
+                name: Cross-compile both macOS smoke executables
                 command: |
-                  docker exec dark-ci _build/default/test/regression/compile_macos_smoke.exe /tmp/macos-smoke
-                  docker cp dark-ci:/tmp/macos-smoke /tmp/macos-smoke
+                  set -euo pipefail
+                  docker exec dark-ci mkdir -p TestResults/ci/macos-smoke
+                  for target in macos-arm64 macos-x86_64; do
+                    docker exec dark-ci _build/default/bin/dark.exe --target "$target" \
+                      .circleci/macos-smoke.dark -o "TestResults/ci/macos-smoke/$target"
+                  done
             - persist_to_workspace:
-                root: /tmp
+                root: TestResults/ci
                 paths:
                   - macos-smoke
 
-  smoke-macos-arm64:
+  smoke-macos:
     macos:
       xcode: "26.4.1"
     resource_class: m4pro.medium
@@ -326,18 +330,23 @@ jobs:
       - attach_workspace:
           at: /tmp/dark-macos-smoke
       - run:
-          name: Sign and run the ARM64 Mach-O
+          name: Sign and run the ARM64 and x86_64 Mach-O executables
           command: |
             set -euo pipefail
-            smoke=/tmp/dark-macos-smoke/macos-smoke
             test "$(uname -m)" = arm64
-            test "$(lipo -archs "$smoke")" = arm64
-            chmod u+x "$smoke"
-            codesign --sign - "$smoke"
-            codesign --verify --strict "$smoke"
-            output=$("$smoke")
-            printf '%s\n' "$output"
-            test "$output" = 'Darklang macOS smoke OK'
+            if ! arch -x86_64 /usr/bin/true; then
+              sudo softwareupdate --install-rosetta --agree-to-license
+            fi
+            for cpu in arm64 x86_64; do
+              smoke="/tmp/dark-macos-smoke/macos-smoke/macos-$cpu"
+              test "$(lipo -archs "$smoke")" = "$cpu"
+              chmod u+x "$smoke"
+              codesign --sign - "$smoke"
+              codesign --verify --strict "$smoke"
+              output=$(arch "-$cpu" "$smoke")
+              printf '%s: %s\n' "$cpu" "$output"
+              test "$output" = 'Darklang macOS smoke OK'
+            done
 
   # A static musl darkc for one architecture, built by tools/static/build. Its
   # toolchain image is cached like the devcontainer's.
@@ -393,7 +402,7 @@ workflows:
     jobs:
       - test:
           build-macos-smoke: true
-      - smoke-macos-arm64:
+      - smoke-macos:
           requires:
             - test
       - test:

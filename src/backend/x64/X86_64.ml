@@ -205,6 +205,7 @@ type instr =
   | Jcc of condition * string
   | RET
   | SYSCALL
+  | UnixSyscall of int * int
   | RDTSC
   | Label of string
   | MOVSD_load of fReg * reg * int32

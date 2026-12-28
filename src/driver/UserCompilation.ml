@@ -668,7 +668,7 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
      ARM64 emission has historically retained the user copies; preserving that selection also preserves specialization. *)
       let all, retained =
         match plan.P.baseContext.X.target with
-        | Platform.LinuxX86_64 ->
+        | Platform.LinuxX86_64 | Platform.MacOSX86_64 ->
             ( deduplicate (stdlib @ finalUser),
               List.filter
                 (fun (func : LIR.functionDef) ->

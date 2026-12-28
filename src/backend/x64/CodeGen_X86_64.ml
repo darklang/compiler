@@ -54,7 +54,7 @@ type rcHelperRequirements = {
 }
 
 (*  Translate a complete LIR program to x86-64 instructions *)
-let translateProgram ?profile
+let translateProgram ?profile ?(os = Platform.Linux)
     (LIR.Program (functions, variantRegistry, recordRegistry))
     (enableLeakCheck : bool) =
   let profiledFns =
@@ -782,7 +782,7 @@ let translateProgram ?profile
     | [] -> Ok (List.rev acc |> List.concat)
     | func :: rest -> (
         match
-          translateFunction enableLeakCheck profileIds recordRegistry
+          translateFunction ~os enableLeakCheck profileIds recordRegistry
             sumShapeRegistry functionNames func
         with
         | Error e -> Error e
@@ -952,8 +952,7 @@ let translateProgram ?profile
         else []
       in
       let closureIncHelper =
-        if needsClosureRcIncHelper then
-          generateClosureRefCountIncHelper ()
+        if needsClosureRcIncHelper then generateClosureRefCountIncHelper ()
         else []
       in
       let streamDecHelper =
@@ -987,11 +986,11 @@ let translateProgram ?profile
       @ (if needsCliGetEnvHelper then generateCliGetEnvHelper enableLeakCheck
          else [])
       @ (if needsCliProcessLifecycleHelpers then
-           generateChildLaunchHelper ()
-           @ generateChildCleanupHelper enableLeakCheck
+           generateChildLaunchHelper os
+           @ generateChildCleanupHelper os enableLeakCheck
          else [])
-      @ genLargeBlockRoutines () @ genBufferRecycleRoutine () @ genOomHandler ()
-      @ X64Process.generateTerminalRuntime ()
+      @ genLargeBlockRoutines os @ genBufferRecycleRoutine () @ genOomHandler ()
+      @ X64Process.generateTerminalRuntime os
       @
       match profile with
       | None -> genRuntimeErrorHandler ()

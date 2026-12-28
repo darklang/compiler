@@ -510,7 +510,7 @@ the allocator is aware of this via `isX86_64 arch` checks.
 - **Label resolution**: fix up branch offsets to real byte distances.
 - **Instruction encoding**: convert symbolic instructions to bytes per
   the ISA spec (fixed 32-bit on arm64, variable 1–15 bytes on x64).
-- **Binary generation**: emit Mach-O (macOS arm64) or ELF (Linux arm64
+- **Binary generation**: emit Mach-O (macOS ARM64 or x86-64) or ELF (Linux arm64
   and x64).
 
 ### Per-backend files

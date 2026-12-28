@@ -619,6 +619,7 @@ let runTestsWithProgressReporter completedTestReporter args =
       (C.gray ^ "  Development target: "
       ^ (match target with
         | Platform.LinuxX86_64 -> "LinuxX86_64"
+        | Platform.MacOSX86_64 -> "MacOSX86_64"
         | Platform.ARM64Backend Platform.LinuxARM64 -> "ARM64Backend LinuxARM64"
         | Platform.ARM64Backend Platform.MacOSARM64 -> "ARM64Backend MacOSARM64")
       ^ C.reset);
@@ -700,7 +701,7 @@ let runTestsWithProgressReporter completedTestReporter args =
     let isArm =
       match target with
       | Platform.ARM64Backend _ -> true
-      | Platform.LinuxX86_64 -> false
+      | Platform.LinuxX86_64 | Platform.MacOSX86_64 -> false
     in
     let lir2arm64TestFiles =
       if isArm then firstShardOnly (getTestFiles "passes/lir2arm64" "lir2arm64")
@@ -2078,6 +2079,7 @@ let runTestsWithProgressReporter completedTestReporter args =
                  JString
                    (match target with
                    | Platform.LinuxX86_64 -> "linux-x64"
+                   | Platform.MacOSX86_64 -> "macos-x86_64"
                    | Platform.ARM64Backend Platform.LinuxARM64 -> "linux-arm64"
                    | Platform.ARM64Backend Platform.MacOSARM64 -> "macos-arm64")
                );

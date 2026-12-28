@@ -7,7 +7,63 @@ module X = X86_64
 
 let bind f value = Result.bind value f
 
-let emitRandomInt64 (_ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg) =
+(* Darwin poll takes a millisecond count where Linux ppoll takes a timespec. *)
+let darwinPollTimeout =
+  [
+    X.MOV_load (X.RCX, X.RDX, 0l);
+    X.MOV_load (X.RAX, X.RDX, 8l);
+    X.IMUL_imm (X.RCX, X.RCX, 1000l);
+    X.ADD_imm (X.RAX, 999999l);
+    X.XOR_reg (X.RDX, X.RDX);
+    X.MOV_imm32 (X.R10, 1000000l);
+    X.DIV X.R10;
+    X.LEA_index (X.RDX, X.RCX, X.RAX, 1, 0l);
+  ]
+
+let darwinMonotonicTime dest =
+  let timebaseError = freshLabel "timebase_error" in
+  let doneLabel = freshLabel "monotonic_done" in
+  [
+    X.SUB_imm (X.RSP, 24l);
+    X.MOV_store (X.RSP, 0l, X.RDI);
+    X.LEA (X.RDX, X.RSP, 8l);
+    X.XOR_reg (X.RDI, X.RDI);
+    X.XOR_reg (X.RSI, X.RSI);
+  ]
+  @ genSyscall Platform.MacOS 116
+  @ [
+      X.TEST_reg (X.RAX, X.RAX);
+      X.Jcc (X.NE, doneLabel);
+      X.LEA (X.RDI, X.RSP, 16l);
+    ]
+  @ genSyscall Platform.MacOS (Int64.to_int Platform.macOSMachTimebaseInfoTrap)
+  @ [
+      X.TEST_reg (X.RAX, X.RAX);
+      X.Jcc (X.NE, timebaseError);
+      X.MOV_load (X.RCX, X.RSP, 16l);
+      X.MOV_reg (X.R10, X.RCX);
+      X.MOV_reg32 (X.RCX, X.RCX);
+      X.SHR_imm (X.R10, 32);
+      X.Jcc (X.EQ, timebaseError);
+      X.MOV_load (X.RAX, X.RSP, 8l);
+      X.MUL X.RCX;
+      X.DIV X.R10;
+      X.XOR_reg (X.RDX, X.RDX);
+      X.MOV_imm32 (X.R10, 1000000000l);
+      X.DIV X.R10;
+      X.MOV_load (X.RDI, X.RSP, 0l);
+      X.MOV_store (X.RDI, 0l, X.RAX);
+      X.MOV_store (X.RDI, 8l, X.RDX);
+      X.XOR_reg (X.RAX, X.RAX);
+      X.JMP doneLabel;
+      X.Label timebaseError;
+      X.MOV_imm32 (X.RAX, -5l);
+      X.Label doneLabel;
+      X.ADD_imm (X.RSP, 24l);
+    ]
+  @ if dest = X.RAX then [] else [ X.MOV_reg (dest, X.RAX) ]
+
+let emitRandomInt64 os (_ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg) =
   (*  getrandom(buf, 8, 0) syscall *)
   resolveReg dest
   |> Result.map (fun destReg ->
@@ -20,11 +76,14 @@ let emitRandomInt64 (_ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg) =
       @ [ X.MOV_reg (X.RDI, X.RSP) ] (*  buf *)
       @ loadImm64 X.RSI 8L (*  len = 8 *)
       @ loadImm64 X.RDX 0L (*  flags = 0 *)
-      @ loadImm64 X.RAX (Int64.of_int syscalls.Platform.getrandom)
-      @ [ X.SYSCALL; X.MOV_load (destReg, X.RSP, 0l); X.ADD_imm (X.RSP, 8l) ]
+      @ genSyscall os
+          (match os with
+          | Platform.Linux -> syscalls.Platform.getrandom
+          | Platform.MacOS -> 500)
+      @ [ X.MOV_load (destReg, X.RSP, 0l); X.ADD_imm (X.RSP, 8l) ]
       @ restores)
 
-let emitDateTimeNow (_ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg) =
+let emitDateTimeNow os (_ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg) =
   (*  clock_gettime(CLOCK_REALTIME=0, &ts), converted to Unix microseconds. *)
   resolveReg dest
   |> Result.map (fun destReg ->
@@ -36,26 +95,36 @@ let emitDateTimeNow (_ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg) =
       in
       List.map (fun reg -> X.PUSH reg) preserved
       @ [ X.SUB_imm (X.RSP, 16l) ] (*  timespec: tv_sec(8) + tv_nsec(8) *)
-      @ loadImm64 X.RDI 0L (*  CLOCK_REALTIME *)
-      @ [ X.MOV_reg (X.RSI, X.RSP) ]
-      @ loadImm64 X.RAX (Int64.of_int syscalls.Platform.gettimeofday)
+      @ (match os with
+        | Platform.Linux ->
+            loadImm64 X.RDI 0L
+            @ [ X.MOV_reg (X.RSI, X.RSP) ]
+            @ genSyscall os syscalls.Platform.gettimeofday
+        | Platform.MacOS ->
+            [
+              X.MOV_imm32 (X.RAX, 0l);
+              X.MOV_store (X.RSP, 8l, X.RAX);
+              X.MOV_reg (X.RDI, X.RSP);
+              X.XOR_reg (X.RSI, X.RSI);
+              X.XOR_reg (X.RDX, X.RDX);
+            ]
+            @ genSyscall os 116)
       @ [
-          X.SYSCALL;
           X.MOV_load (scratch, X.RSP, 0l);
           X.IMUL_imm (scratch, scratch, 1000000l);
           X.MOV_load (X.RAX, X.RSP, 8l);
-          X.CQO;
         ]
-      @ loadImm64 X.RDI 1000L
+      @ (match os with
+        | Platform.Linux -> [ X.CQO ] @ loadImm64 X.RDI 1000L @ [ X.IDIV X.RDI ]
+        | Platform.MacOS -> [])
       @ [
-          X.IDIV X.RDI;
           X.ADD_reg (scratch, X.RAX);
           X.MOV_reg (destReg, scratch);
           X.ADD_imm (X.RSP, 16l);
         ]
       @ List.map (fun reg -> X.POP reg) (List.rev preserved))
 
-let emitSleep (ctx : X64CodeGenTypes.funcCtx) (effectId : int)
+let emitSleep os (ctx : X64CodeGenTypes.funcCtx) (effectId : int)
     (delayMs : LIR.fReg) =
   match delayMs with
   | LIR.FPhysical physicalDelay ->
@@ -97,17 +166,31 @@ let emitSleep (ctx : X64CodeGenTypes.funcCtx) (effectId : int)
             X.LEA (X.RDI, X.RSP, 0l);
             X.LEA (X.RSI, X.RSP, 16l);
           ]
-        @ loadImm64 X.RAX (Int64.of_int syscalls.Platform.nanosleep)
+        @ (match os with
+          | Platform.Linux -> genSyscall os syscalls.Platform.nanosleep
+          | Platform.MacOS ->
+              [
+                X.MOV_reg (X.RDX, X.RDI);
+                X.XOR_reg (X.RDI, X.RDI);
+                X.XOR_reg (X.RSI, X.RSI);
+              ]
+              @ darwinPollTimeout @ genSyscall os 230)
         @ [
-            X.SYSCALL;
             X.CMP_imm (X.RAX, -4l);
             X.Jcc (X.EQ, interruptedLabel);
             X.JMP releaseLabel;
             X.Label interruptedLabel;
-            X.MOV_load (X.R10, X.RSP, 16l);
-            X.MOV_store (X.RSP, 0l, X.R10);
-            X.MOV_load (X.R10, X.RSP, 24l);
-            X.MOV_store (X.RSP, 8l, X.R10);
+          ]
+        @ (match os with
+          | Platform.MacOS -> []
+          | Platform.Linux ->
+              [
+                X.MOV_load (X.R10, X.RSP, 16l);
+                X.MOV_store (X.RSP, 0l, X.R10);
+                X.MOV_load (X.R10, X.RSP, 24l);
+                X.MOV_store (X.RSP, 8l, X.R10);
+              ])
+        @ [
             X.JMP retryLabel;
             X.Label releaseLabel;
             X.ADD_imm (X.RSP, 32l);
@@ -115,8 +198,14 @@ let emitSleep (ctx : X64CodeGenTypes.funcCtx) (effectId : int)
           ])
   | _ -> Error "Sleep with virtual float register"
 
-let emitCliNative (ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg)
+let emitCliNative os (ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg)
     (operation : LIR.cliOperation) (args : LIR.operand list) =
+  let syscalls =
+    Platform.syscallNumbersFor
+      (match os with
+      | Platform.Linux -> Platform.LinuxX86_64
+      | Platform.MacOS -> Platform.MacOSX86_64)
+  in
   resolveReg dest
   |> bind (fun destReg ->
       let loadCliOperand dest operand =
@@ -173,6 +262,21 @@ let emitCliNative (ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg)
             @ [ X.ADD_imm (X.RSP, 8l) ])
       in
       match operation with
+      | LIR.PosixNanosleep when os = Platform.MacOS ->
+          loadSocketArgs args [ X.R8; X.R9 ]
+          |> Result.map (fun loads ->
+              loads
+              @ [
+                  X.MOV_load (X.RAX, X.R8, 0l);
+                  X.MOV_store (X.R9, 0l, X.RAX);
+                  X.MOV_load (X.RAX, X.R8, 8l);
+                  X.MOV_store (X.R9, 8l, X.RAX);
+                  X.MOV_reg (X.RDX, X.R8);
+                  X.XOR_reg (X.RDI, X.RDI);
+                  X.XOR_reg (X.RSI, X.RSI);
+                ]
+              @ darwinPollTimeout @ genSyscall os 230
+              @ if destReg = X.RAX then [] else [ X.MOV_reg (destReg, X.RAX) ])
       | LIR.PosixOpenAt | LIR.PosixRead | LIR.PosixWrite | LIR.PosixClose
       | LIR.PosixSeek | LIR.PosixStatAt | LIR.PosixGetCwd | LIR.PosixChdir
       | LIR.PosixMkdirAt | LIR.PosixUnlinkAt | LIR.PosixRenameAt
@@ -185,65 +289,74 @@ let emitCliNative (ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg)
       | LIR.PosixUname | LIR.PosixSysctl | LIR.PosixSchedGetaffinity
       | LIR.PosixFcntlGetPath | LIR.PosixClockGettime | LIR.PosixGettimeofday
       | LIR.PosixNanosleep | LIR.PosixMachTimebaseInfo | LIR.PosixInotifyInit1
-      | LIR.PosixInotifyAddWatch | LIR.PosixKqueue | LIR.PosixKeventVnode | LIR.PosixWait4 | LIR.PosixClone
-      | LIR.PosixPipe2 | LIR.PosixPrctl | LIR.PosixGetppid -> (
-          let number, arity =
+      | LIR.PosixInotifyAddWatch | LIR.PosixKqueue | LIR.PosixKeventVnode
+      | LIR.PosixWait4 | LIR.PosixClone | LIR.PosixPipe2 | LIR.PosixPrctl
+      | LIR.PosixGetppid -> (
+          let linux, darwin, arity =
             match operation with
-            | LIR.PosixOpenAt -> (Some 257, 4)
-            | LIR.PosixRead -> (Some 0, 3)
-            | LIR.PosixWrite -> (Some 1, 3)
-            | LIR.PosixClose -> (Some 3, 1)
-            | LIR.PosixSeek -> (Some 8, 3)
-            | LIR.PosixStatAt -> (Some 262, 4)
-            | LIR.PosixGetCwd -> (Some 79, 2)
-            | LIR.PosixChdir -> (Some 81, 1)
-            | LIR.PosixMkdirAt -> (Some 258, 3)
-            | LIR.PosixUnlinkAt -> (Some 263, 3)
-            | LIR.PosixRenameAt -> (Some 264, 4)
-            | LIR.PosixChmodAt -> (Some 268, 4)
-            | LIR.PosixChmodAt2 -> (Some 452, 4)
-            | LIR.PosixUtimesAt -> (Some 280, 4)
-            | LIR.PosixSetAttributesAt -> (None, 6)
-            | LIR.PosixSymlinkAt -> (Some 266, 3)
-            | LIR.PosixReadlinkAt -> (Some 267, 4)
-            | LIR.PosixAccessAt -> (Some 269, 4)
-            | LIR.PosixFlock -> (Some 73, 2)
-            | LIR.PosixGetDents -> (Some 217, 4)
-            | LIR.PosixIoctl -> (Some 16, 3)
-            | LIR.PosixProcInfo -> (None, 6)
-            | LIR.PosixCopyFileRange -> (Some 326, 6)
-            | LIR.PosixFtruncate -> (Some 77, 2)
-            | LIR.PosixFsync -> (Some 74, 1)
-            | LIR.PosixFchmod -> (Some 91, 2)
-            | LIR.PosixFstat -> (Some 5, 2)
-            | LIR.PosixPread -> (Some 17, 4)
-            | LIR.PosixPwrite -> (Some 18, 4)
-            | LIR.PosixFclonefileat -> (None, 4)
-            | LIR.PosixGetentropy -> (Some 318, 3)
-            | LIR.PosixUname -> (Some 63, 1)
-            | LIR.PosixSysctl -> (None, 6)
-            | LIR.PosixSchedGetaffinity -> (Some 204, 3)
-            | LIR.PosixFcntlGetPath -> (None, 3)
-            | LIR.PosixClockGettime -> (Some 228, 2)
-            | LIR.PosixGettimeofday -> (Some 96, 3)
-            | LIR.PosixNanosleep -> (Some 35, 2)
-            | LIR.PosixMachTimebaseInfo -> (None, 1)
-            | LIR.PosixInotifyInit1 -> (Some 294, 1)
-            | LIR.PosixInotifyAddWatch -> (Some 254, 3)
-            | LIR.PosixKqueue -> (None, 0)
-            | LIR.PosixWait4 -> (Some 61, 4)
-            | LIR.PosixKeventVnode -> (None, 6)
-            | LIR.PosixClone -> (Some 56, 5)
-            | LIR.PosixPipe2 -> (Some 293, 2)
-            | LIR.PosixPrctl -> (Some 157, 2)
-            | LIR.PosixGetppid -> (Some 110, 0)
+            | LIR.PosixOpenAt -> (Some 257, Some 463, 4)
+            | LIR.PosixRead -> (Some 0, Some 3, 3)
+            | LIR.PosixWrite -> (Some 1, Some 4, 3)
+            | LIR.PosixClose -> (Some 3, Some 6, 1)
+            | LIR.PosixSeek -> (Some 8, Some 199, 3)
+            | LIR.PosixStatAt -> (Some 262, Some 470, 4)
+            | LIR.PosixGetCwd -> (Some 79, None, 2)
+            | LIR.PosixChdir -> (Some 81, Some 13, 1)
+            | LIR.PosixMkdirAt -> (Some 258, Some 475, 3)
+            | LIR.PosixUnlinkAt -> (Some 263, Some 472, 3)
+            | LIR.PosixRenameAt -> (Some 264, Some 465, 4)
+            | LIR.PosixChmodAt -> (Some 268, Some 467, 4)
+            | LIR.PosixChmodAt2 -> (Some 452, None, 4)
+            | LIR.PosixUtimesAt -> (Some 280, None, 4)
+            | LIR.PosixSetAttributesAt -> (None, Some 524, 6)
+            | LIR.PosixSymlinkAt -> (Some 266, Some 474, 3)
+            | LIR.PosixReadlinkAt -> (Some 267, Some 473, 4)
+            | LIR.PosixAccessAt -> (Some 269, Some 466, 4)
+            | LIR.PosixFlock -> (Some 73, Some 131, 2)
+            | LIR.PosixGetDents -> (Some 217, Some 344, 4)
+            | LIR.PosixIoctl -> (Some 16, Some 54, 3)
+            | LIR.PosixProcInfo -> (None, Some 336, 6)
+            | LIR.PosixCopyFileRange -> (Some 326, None, 6)
+            | LIR.PosixFtruncate -> (Some 77, Some 201, 2)
+            | LIR.PosixFsync -> (Some 74, Some 95, 1)
+            | LIR.PosixFchmod -> (Some 91, Some 94, 2)
+            | LIR.PosixFstat -> (Some 5, Some 339, 2)
+            | LIR.PosixPread -> (Some 17, Some 153, 4)
+            | LIR.PosixPwrite -> (Some 18, Some 154, 4)
+            | LIR.PosixFclonefileat -> (None, Some 517, 4)
+            | LIR.PosixGetentropy -> (Some 318, Some 500, 3)
+            | LIR.PosixUname -> (Some 63, None, 1)
+            | LIR.PosixSysctl -> (None, Some 202, 6)
+            | LIR.PosixSchedGetaffinity -> (Some 204, None, 3)
+            | LIR.PosixFcntlGetPath -> (None, Some 92, 3)
+            | LIR.PosixClockGettime -> (Some 228, None, 2)
+            | LIR.PosixGettimeofday -> (Some 96, Some 116, 3)
+            | LIR.PosixNanosleep -> (Some 35, None, 2)
+            | LIR.PosixMachTimebaseInfo -> (None, Some (-89), 1)
+            | LIR.PosixInotifyInit1 -> (Some 294, None, 1)
+            | LIR.PosixInotifyAddWatch -> (Some 254, None, 3)
+            | LIR.PosixKqueue -> (None, Some 362, 0)
+            | LIR.PosixWait4 -> (Some 61, Some 7, 4)
+            | LIR.PosixKeventVnode -> (None, Some 363, 6)
+            | LIR.PosixClone -> (Some 56, None, 5)
+            | LIR.PosixPipe2 -> (Some 293, None, 2)
+            | LIR.PosixPrctl -> (Some 157, None, 2)
+            | LIR.PosixGetppid -> (Some 110, Some 39, 0)
             | _ -> Crash.crash "Non-POSIX operation in POSIX lowering"
+          in
+          let number =
+            match os with Platform.Linux -> linux | Platform.MacOS -> darwin
           in
           if List.length args <> arity then
             Error "POSIX primitive: invalid argument count"
           else
             match number with
-            | None -> Ok (loadImm64 destReg (-38L))
+            | None ->
+                Ok
+                  (loadImm64 destReg
+                     (match os with
+                     | Platform.Linux -> -38L
+                     | Platform.MacOS -> -78L))
             | Some number ->
                 let targets =
                   [ X.RDI; X.RSI; X.RDX; X.R10; X.R8; X.R9 ]
@@ -256,13 +369,14 @@ let emitCliNative (ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg)
                 in
                 loadSocketArgs args targets
                 |> Result.map (fun loads ->
-                    loads @ beforeRead
-                    @ loadImm64 X.RAX (Int64.of_int number)
-                    @ [ X.SYSCALL ] @ afterRead
+                    loads @ beforeRead @ genSyscall os number @ afterRead
                     @
                     if destReg = X.RAX then []
                     else [ X.MOV_reg (destReg, X.RAX) ]))
-      | LIR.HostOS -> Ok (loadImm64 destReg 1L)
+      | LIR.HostOS ->
+          Ok
+            (loadImm64 destReg
+               (match os with Platform.Linux -> 1L | Platform.MacOS -> 2L))
       | LIR.HostArchitecture -> Ok (loadImm64 destReg 1L)
       | LIR.StartupStack ->
           let loop = freshLabel ("startup_stack_" ^ ctx.functionName) in
@@ -297,7 +411,8 @@ let emitCliNative (ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg)
               @ if destReg = X.RAX then [] else [ X.MOV_reg (destReg, X.RAX) ])
       | LIR.GetPid ->
           Ok
-            (loadImm64 X.RAX 39L @ [ X.SYSCALL ]
+            (genSyscall os
+               (match os with Platform.Linux -> 39 | Platform.MacOS -> 20)
             @ if destReg = X.RAX then [] else [ X.MOV_reg (destReg, X.RAX) ])
       | LIR.SecureRandomFill -> (
           match args with
@@ -305,13 +420,15 @@ let emitCliNative (ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg)
               loadSocketArgs [ buffer; length ] [ X.RDI; X.RSI ]
               |> Result.map (fun loads ->
                   loads @ loadImm64 X.RDX 0L
-                  @ loadImm64 X.RAX (Int64.of_int syscalls.Platform.getrandom)
-                  @ [ X.SYSCALL ]
+                  @ genSyscall os
+                      (match os with
+                      | Platform.Linux -> syscalls.Platform.getrandom
+                      | Platform.MacOS -> 500)
                   @
                   if destReg = X.RAX then [] else [ X.MOV_reg (destReg, X.RAX) ])
           | _ -> Error "SecureRandomFill expects buffer and length")
       | LIR.SocketTcp4 | LIR.SocketTcp6 | LIR.SocketUdp4 | LIR.SocketUdp6 ->
-          let constants = Platform.socketConstantsFor Platform.Linux in
+          let constants = Platform.socketConstantsFor os in
           let family =
             if operation = LIR.SocketTcp6 || operation = LIR.SocketUdp6 then
               constants.Platform.addressFamily6
@@ -328,8 +445,7 @@ let emitCliNative (ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg)
           Ok
             (loadImm64 X.RDI (Int64.of_int family)
             @ loadImm64 X.RSI kind @ loadImm64 X.RDX protocol
-            @ loadImm64 X.RAX (Int64.of_int syscalls.Platform.socket)
-            @ [ X.SYSCALL ]
+            @ genSyscall os syscalls.Platform.socket
             @ if destReg = X.RAX then [] else [ X.MOV_reg (destReg, X.RAX) ])
       | LIR.SocketConnect4 | LIR.SocketConnect6 | LIR.SocketSend
       | LIR.SocketSendTo | LIR.SocketReceive | LIR.SocketReceiveFrom
@@ -345,25 +461,24 @@ let emitCliNative (ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg)
                   loads
                   @ loadImm64 X.RDX
                       (if operation = LIR.SocketConnect6 then 28L else 16L)
-                  @ loadImm64 X.RAX (Int64.of_int syscalls.Platform.connect)
-                  @ [ X.SYSCALL ] @ finish)
+                  @ genSyscall os syscalls.Platform.connect
+                  @ finish)
           | LIR.SocketSend, [ descriptor; blob ] ->
               loadSocketArgs [ descriptor; blob ] [ X.RDI; X.RSI ]
               |> Result.map (fun loads ->
                   loads
                   @ [ X.MOV_load (X.RDX, X.RSI, 8l); X.ADD_imm (X.RSI, 16l) ]
                   @ loadImm64 X.R10
-                      (Platform.socketConstantsFor Platform.Linux)
-                        .Platform.noSignal
+                      (Platform.socketConstantsFor os).Platform.noSignal
                   @ loadImm64 X.R8 0L @ loadImm64 X.R9 0L
-                  @ loadImm64 X.RAX (Int64.of_int syscalls.Platform.sendTo)
-                  @ [ X.SYSCALL ] @ finish)
+                  @ genSyscall os syscalls.Platform.sendTo
+                  @ finish)
           | LIR.SocketSend, [ descriptor; blob; nonblocking ] ->
               loadSocketArgs
                 [ descriptor; blob; nonblocking ]
                 [ X.RDI; X.RSI; X.R10 ]
               |> Result.map (fun loads ->
-                  let constants = Platform.socketConstantsFor Platform.Linux in
+                  let constants = Platform.socketConstantsFor os in
                   loads
                   @ [ X.MOV_load (X.RDX, X.RSI, 8l); X.ADD_imm (X.RSI, 16l) ]
                   @ loadImm64 X.R8 constants.Platform.dontWait
@@ -371,8 +486,8 @@ let emitCliNative (ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg)
                   @ loadImm64 X.R8 constants.Platform.noSignal
                   @ [ X.OR_reg (X.R10, X.R8) ]
                   @ loadImm64 X.R8 0L @ loadImm64 X.R9 0L
-                  @ loadImm64 X.RAX (Int64.of_int syscalls.Platform.sendTo)
-                  @ [ X.SYSCALL ] @ finish)
+                  @ genSyscall os syscalls.Platform.sendTo
+                  @ finish)
           | LIR.SocketSendTo, [ descriptor; blob; address; length ] ->
               loadSocketArgs
                 [ descriptor; blob; address; length ]
@@ -381,25 +496,24 @@ let emitCliNative (ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg)
                   loads
                   @ [ X.MOV_load (X.RDX, X.RSI, 8l); X.ADD_imm (X.RSI, 16l) ]
                   @ loadImm64 X.R10
-                      (Platform.socketConstantsFor Platform.Linux)
-                        .Platform.noSignal
-                  @ loadImm64 X.RAX (Int64.of_int syscalls.Platform.sendTo)
-                  @ [ X.SYSCALL ] @ finish)
+                      (Platform.socketConstantsFor os).Platform.noSignal
+                  @ genSyscall os syscalls.Platform.sendTo
+                  @ finish)
           | LIR.SocketSendTo, [ descriptor; blob; address; length; nonblocking ]
             ->
               loadSocketArgs
                 [ descriptor; blob; address; length; nonblocking ]
                 [ X.RDI; X.RSI; X.R8; X.R9; X.R10 ]
               |> Result.map (fun loads ->
-                  let constants = Platform.socketConstantsFor Platform.Linux in
+                  let constants = Platform.socketConstantsFor os in
                   loads
                   @ [ X.MOV_load (X.RDX, X.RSI, 8l); X.ADD_imm (X.RSI, 16l) ]
                   @ loadImm64 X.RAX constants.Platform.dontWait
                   @ [ X.IMUL_reg (X.R10, X.RAX) ]
                   @ loadImm64 X.RAX constants.Platform.noSignal
                   @ [ X.OR_reg (X.R10, X.RAX) ]
-                  @ loadImm64 X.RAX (Int64.of_int syscalls.Platform.sendTo)
-                  @ [ X.SYSCALL ] @ finish)
+                  @ genSyscall os syscalls.Platform.sendTo
+                  @ finish)
           | ( LIR.SocketReceiveFrom,
               [ descriptor; buffer; length; peer; nonblocking ] ) ->
               loadSocketArgs
@@ -409,11 +523,10 @@ let emitCliNative (ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg)
                   loads
                   @ [ X.MOV_reg (X.R9, X.R8); X.ADD_imm (X.R8, 8l) ]
                   @ loadImm64 X.RAX
-                      (Platform.socketConstantsFor Platform.Linux)
-                        .Platform.dontWait
+                      (Platform.socketConstantsFor os).Platform.dontWait
                   @ [ X.IMUL_reg (X.R10, X.RAX) ]
-                  @ loadImm64 X.RAX (Int64.of_int syscalls.Platform.recvFrom)
-                  @ [ X.SYSCALL ] @ finish)
+                  @ genSyscall os syscalls.Platform.recvFrom
+                  @ finish)
           | LIR.SocketReceiveFrom, [ descriptor; buffer; length; peer ] ->
               loadSocketArgs
                 [ descriptor; buffer; length; peer ]
@@ -422,16 +535,14 @@ let emitCliNative (ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg)
                   loads
                   @ [ X.MOV_reg (X.R9, X.R8); X.ADD_imm (X.R8, 8l) ]
                   @ loadImm64 X.R10 0L
-                  @ loadImm64 X.RAX (Int64.of_int syscalls.Platform.recvFrom)
-                  @ [ X.SYSCALL ] @ finish)
+                  @ genSyscall os syscalls.Platform.recvFrom
+                  @ finish)
           | LIR.SocketReceive, [ descriptor; buffer; length ] ->
               loadSocketArgs
                 [ descriptor; buffer; length ]
                 [ X.RDI; X.RSI; X.RDX ]
               |> Result.map (fun loads ->
-                  loads
-                  @ loadImm64 X.RAX (Int64.of_int syscalls.Platform.read)
-                  @ [ X.SYSCALL ] @ finish)
+                  loads @ genSyscall os syscalls.Platform.read @ finish)
           | LIR.SocketReceive, [ descriptor; buffer; length; nonblocking ] ->
               loadSocketArgs
                 [ descriptor; buffer; length; nonblocking ]
@@ -439,17 +550,16 @@ let emitCliNative (ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg)
               |> Result.map (fun loads ->
                   loads
                   @ loadImm64 X.R8
-                      (Platform.socketConstantsFor Platform.Linux)
-                        .Platform.dontWait
+                      (Platform.socketConstantsFor os).Platform.dontWait
                   @ [ X.IMUL_reg (X.R10, X.R8) ]
                   @ loadImm64 X.R8 0L @ loadImm64 X.R9 0L
-                  @ loadImm64 X.RAX (Int64.of_int syscalls.Platform.recvFrom)
-                  @ [ X.SYSCALL ] @ finish)
+                  @ genSyscall os syscalls.Platform.recvFrom
+                  @ finish)
           | ( (LIR.SocketReceiveTimeout | LIR.SocketSendTimeout),
               [ descriptor; timeval ] ) ->
               loadSocketArgs [ descriptor; timeval ] [ X.RDI; X.R10 ]
               |> Result.map (fun loads ->
-                  let constants = Platform.socketConstantsFor Platform.Linux in
+                  let constants = Platform.socketConstantsFor os in
                   let option_ =
                     if operation = LIR.SocketSendTimeout then
                       constants.Platform.sendTimeout
@@ -460,23 +570,21 @@ let emitCliNative (ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg)
                       (Int64.of_int constants.Platform.socketLevel)
                   @ loadImm64 X.RDX (Int64.of_int option_)
                   @ loadImm64 X.R8 16L
-                  @ loadImm64 X.RAX (Int64.of_int syscalls.Platform.setSockOpt)
-                  @ [ X.SYSCALL ] @ finish)
+                  @ genSyscall os syscalls.Platform.setSockOpt
+                  @ finish)
           | _ -> Error "Invalid socket operation arguments")
       | LIR.SocketBind4 | LIR.SocketBind6 | LIR.SocketListen | LIR.SocketAccept
       | LIR.SocketCloexec | LIR.SocketReuseAddress | LIR.SocketPoll
       | LIR.SignalBlock | LIR.SignalRestore | LIR.SignalPending | LIR.SignalWait
       | LIR.MonotonicTime -> (
-          let constants = Platform.socketConstantsFor Platform.Linux in
+          let constants = Platform.socketConstantsFor os in
           let finish =
             if destReg = X.RAX then [] else [ X.MOV_reg (destReg, X.RAX) ]
           in
           let emit operands registers setup number =
             loadSocketArgs operands registers
             |> Result.map (fun loads ->
-                loads @ setup
-                @ loadImm64 X.RAX (Int64.of_int number)
-                @ [ X.SYSCALL ] @ finish)
+                loads @ setup @ genSyscall os number @ finish)
           in
           match (operation, args) with
           | (LIR.SocketBind4 | LIR.SocketBind6), [ descriptor; address ] ->
@@ -503,13 +611,19 @@ let emitCliNative (ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg)
                 syscalls.Platform.setSockOpt
           | LIR.SocketPoll, [ pollfd; timeout ] ->
               emit [ pollfd; timeout ] [ X.RDI; X.RDX ]
-                (loadImm64 X.RSI 1L @ loadImm64 X.R10 0L @ loadImm64 X.R8 8L)
+                (loadImm64 X.RSI 1L
+                @
+                match os with
+                | Platform.Linux -> loadImm64 X.R10 0L @ loadImm64 X.R8 8L
+                | Platform.MacOS -> darwinPollTimeout)
                 syscalls.Platform.poll
           | LIR.SocketPoll, [ pollfds; count; timeout ] ->
               emit
                 [ pollfds; count; timeout ]
                 [ X.RDI; X.RSI; X.RDX ]
-                (loadImm64 X.R10 0L @ loadImm64 X.R8 8L)
+                (match os with
+                | Platform.Linux -> loadImm64 X.R10 0L @ loadImm64 X.R8 8L
+                | Platform.MacOS -> darwinPollTimeout)
                 syscalls.Platform.poll
           | LIR.SignalBlock, [ mask; previous ] ->
               emit [ mask; previous ] [ X.RSI; X.RDX ]
@@ -528,6 +642,9 @@ let emitCliNative (ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg)
               emit [ mask; info ] [ X.RDI; X.RSI ]
                 (loadImm64 X.RDX 0L @ loadImm64 X.R10 8L)
                 syscalls.Platform.signalWait
+          | LIR.MonotonicTime, [ time ] when os = Platform.MacOS ->
+              loadSocketArgs [ time ] [ X.RDI ]
+              |> Result.map (fun loads -> loads @ darwinMonotonicTime destReg)
           | LIR.MonotonicTime, [ time ] ->
               emit [ time ] [ X.RSI ] (loadImm64 X.RDI 1L)
                 syscalls.Platform.gettimeofday
@@ -538,14 +655,14 @@ let emitCliNative (ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg)
               loadCliOperand X.RDI descriptor
               |> Result.map (fun loads ->
                   loads
-                  @ loadImm64 X.RAX (Int64.of_int syscalls.Platform.close)
-                  @ [ X.SYSCALL ]
+                  @ genSyscall os syscalls.Platform.close
                   @
                   if destReg = X.RAX then [] else [ X.MOV_reg (destReg, X.RAX) ])
           | _ -> Error "SocketClose expects one descriptor")
       | LIR.GetUid ->
           Ok
-            (loadImm64 X.RAX 102L @ [ X.SYSCALL ]
+            (genSyscall os
+               (match os with Platform.Linux -> 102 | Platform.MacOS -> 24)
             @ if destReg = X.RAX then [] else [ X.MOV_reg (destReg, X.RAX) ])
       | LIR.ProcessExit -> (
           match args with
@@ -613,8 +730,7 @@ let emitCliNative (ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg)
           | _ ->
               Error
                 "StdinState expects a fixed state, input-buffer or terminal \
-                 offset"
-          )
+                 offset")
       | LIR.GetEnvironmentPacked ->
           Ok
             ([ X.CALL "__dark_cli_environment_packed" ]
@@ -649,9 +765,10 @@ let emitCliNative (ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg)
               Ok
                 (pushOperand pid @ pushOperand signal
                 @ [ X.POP X.RSI; X.POP X.RDI ]
-                @ loadImm64 X.RAX 62L
+                @ (match os with
+                  | Platform.Linux -> genSyscall os 62
+                  | Platform.MacOS -> loadImm64 X.RDX 0L @ genSyscall os 37)
                 @ [
-                    X.SYSCALL;
                     X.CMP_imm (X.RAX, 0l);
                     X.Jcc (X.GE, successLabel);
                     X.NEG X.RAX;

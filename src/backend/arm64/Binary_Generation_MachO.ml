@@ -406,8 +406,14 @@ let newUuidBytes () = Bytes.of_string (Uuidm.to_binary_string (newUuid ()))
    No tool entries
    __PAGEZERO, __TEXT, __LINKEDIT, DYLINKER, DYLIB, SYMTAB, DYSYMTAB, UUID, BUILD_VERSION, MAIN
 *)
-let createExecutableWithDataBytes machineCode dataBytes enableLeakCheck =
-  let codeBytes = machineCodeToBytes machineCode in
+let codeFileOffset ~hasData =
+  let textSegmentCommandSize = 72 + (80 * if hasData then 2 else 1) in
+  align8Int
+    (32 + 72 + textSegmentCommandSize + 72 + 32 + 56 + 24 + 80 + 24 + 24 + 24
+   + 200)
+
+let createExecutableWithDataBytes arch entryOffset codeBytes dataBytes
+    enableLeakCheck =
   let hasData = Bytes.length dataBytes > 0 in
   let codeSize = Int64.of_int (Bytes.length codeBytes) in
   let dataSize = Int64.of_int (Bytes.length dataBytes) in
@@ -438,10 +444,7 @@ let createExecutableWithDataBytes machineCode dataBytes enableLeakCheck =
         mainCommandSize;
       ]
   in
-  let headerSize = 32 in
-  let codeFileOffset =
-    Int64.of_int (add (add (add headerSize commandsSize) 200) 7 land lnot 7)
-  in
+  let codeFileOffset = Int64.of_int (codeFileOffset ~hasData) in
   let vmCodeOffset = codeFileOffset in
   let dataFileOffset =
     Int64.logand
@@ -504,10 +507,13 @@ let createExecutableWithDataBytes machineCode dataBytes enableLeakCheck =
       reserved3 = 0l;
     }
   in
-  (* Include headers, code and constants, then align to the ARM64 16 KiB page. *)
+  (* Include headers, code and constants, then align to the target VM page. *)
   let textEnd = Int64.add dataFileOffset dataSize in
+  let pageMask =
+    match arch with Platform.ARM64 -> 0x3fffL | Platform.X86_64 -> 0xfffL
+  in
   let textSegmentSize =
-    Int64.logand (Int64.add textEnd 0x3fffL) (Int64.lognot 0x3fffL)
+    Int64.logand (Int64.add textEnd pageMask) (Int64.lognot pageMask)
   in
   let textSections =
     if hasData then [ textSection; constSection ] else [ textSection ]
@@ -625,15 +631,20 @@ let createExecutableWithDataBytes machineCode dataBytes enableLeakCheck =
     {
       Binary.command = Binary.lc_MAIN;
       commandSize = Int32.of_int mainCommandSize;
-      entryOffset = codeFileOffset;
+      entryOffset = Int64.add codeFileOffset (Int64.of_int entryOffset);
       stackSize = 0L;
     }
+  in
+  let cpuType, cpuSubType =
+    match arch with
+    | Platform.ARM64 -> (Binary.cpu_TYPE_ARM64, Binary.cpu_SUBTYPE_ARM64_ALL)
+    | Platform.X86_64 -> (0x01000007l, 3l)
   in
   let header : Binary.machHeader =
     {
       Binary.magic = Binary.mh_MAGIC_64;
-      cpuType = Binary.cpu_TYPE_ARM64;
-      cpuSubType = Binary.cpu_SUBTYPE_ARM64_ALL;
+      cpuType;
+      cpuSubType;
       fileType = Binary.mh_EXECUTE;
       numCommands = 10l;
       sizeOfCommands = Int32.of_int commandsSize;
@@ -670,7 +681,8 @@ let createExecutableWithDataBytes machineCode dataBytes enableLeakCheck =
    Create float data (goes after code, before strings)
    Create string data
 *)
-let createExecutableWithPools machineCode stringPool floatPool enableLeakCheck =
+let createExecutableFromBytes arch entryOffset machineCode stringPool floatPool
+    enableLeakCheck =
   let floatBytes = createFloatData floatPool in
   let stringBytes, _stringLabelMap = createStringData stringPool in
   let floatAndStringBytes = Bytes.cat floatBytes stringBytes in
@@ -686,7 +698,13 @@ let createExecutableWithPools machineCode stringPool floatPool enableLeakCheck =
       Bytes.concat Bytes.empty [ floatAndStringBytes; leakPadding; leakBytes ]
     else floatAndStringBytes
   in
-  createExecutableWithDataBytes machineCode dataBytes enableLeakCheck
+  createExecutableWithDataBytes arch entryOffset machineCode dataBytes
+    enableLeakCheck
+
+let createExecutableWithPools machineCode stringPool floatPool enableLeakCheck =
+  createExecutableFromBytes Platform.ARM64 0
+    (machineCodeToBytes machineCode)
+    stringPool floatPool enableLeakCheck
 
 let ioMessage = function
   | Unix.Unix_error (error, _, _) -> Unix.error_message error
@@ -713,6 +731,9 @@ let tryAddUserExecute path =
       (Printf.sprintf "Failed to make Mach-O executable %s: %s" path
          (Printexc.to_string ex))
 
+let writeUnsignedToFile path bytes =
+  Result.bind (tryWriteAllBytes path bytes) (fun () -> tryAddUserExecute path)
+
 let tryStartCodesign path =
   let stdoutRead, stdoutWrite = Unix.pipe ~cloexec:true () in
   let stderrRead, stderrWrite = Unix.pipe ~cloexec:true () in
@@ -734,30 +755,25 @@ let tryStartCodesign path =
    Code sign with adhoc signature (required for macOS to execute)
 *)
 let writeToFile path bytes =
-  match tryWriteAllBytes path bytes with
+  match writeUnsignedToFile path bytes with
   | Error err -> Error err
   | Ok () -> (
-      match tryAddUserExecute path with
+      match tryStartCodesign path with
       | Error err -> Error err
-      | Ok () -> (
-          match tryStartCodesign path with
-          | Error err -> Error err
-          | Ok (process, stdoutRead, stderrRead) ->
-              Fun.protect
-                ~finally:(fun () ->
-                  Unix.close stdoutRead;
-                  Unix.close stderrRead)
-                (fun () ->
-                  let _, status = Unix.waitpid [] process in
-                  match status with
-                  | Unix.WEXITED 0 -> Ok ()
-                  | _ ->
-                      let input =
-                        Unix.in_channel_of_descr (Unix.dup stderrRead)
-                      in
-                      let stderr =
-                        Fun.protect
-                          ~finally:(fun () -> close_in input)
-                          (fun () -> In_channel.input_all input)
-                      in
-                      Error ("Code signing failed: " ^ stderr))))
+      | Ok (process, stdoutRead, stderrRead) ->
+          Fun.protect
+            ~finally:(fun () ->
+              Unix.close stdoutRead;
+              Unix.close stderrRead)
+            (fun () ->
+              let _, status = Unix.waitpid [] process in
+              match status with
+              | Unix.WEXITED 0 -> Ok ()
+              | _ ->
+                  let input = Unix.in_channel_of_descr (Unix.dup stderrRead) in
+                  let stderr =
+                    Fun.protect
+                      ~finally:(fun () -> close_in input)
+                      (fun () -> In_channel.input_all input)
+                  in
+                  Error ("Code signing failed: " ^ stderr)))

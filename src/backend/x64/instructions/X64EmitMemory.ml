@@ -188,7 +188,7 @@ let emitHeapLoad (_ctx : funcCtx) dest addr offset =
         (resolveReg addr))
 
 (* --- Floating-point operations --- *)
-let emitMappedAlloc ctx dest numBytes =
+let emitMappedAlloc os ctx dest numBytes =
   Result.bind (resolveReg dest) (fun destReg ->
       Result.map
         (fun sizeReg ->
@@ -196,19 +196,25 @@ let emitMappedAlloc ctx dest numBytes =
      Keep the exact mapping length in a private allocation prefix. *)
           (if ctx.profile then X64Profile.allocRegister sizeReg else [])
           @ [
-            X.CMP_imm (sizeReg, 0l);
-            X.Jcc (X.LT, oomHandlerLabel);
-            X.MOV_reg (X.RSI, sizeReg);
-            X.ADD_imm (X.RSI, 8l);
-            X.CMP_imm (X.RSI, 0l);
-            X.Jcc (X.LE, oomHandlerLabel);
-            X.PUSH X.RSI;
-          ]
-          @ loadImm64 X.RDI 0L @ loadImm64 X.RDX 3L @ loadImm64 X.R10 0x22L
+              X.CMP_imm (sizeReg, 0l);
+              X.Jcc (X.LT, oomHandlerLabel);
+              X.MOV_reg (X.RSI, sizeReg);
+              X.ADD_imm (X.RSI, 8l);
+              X.CMP_imm (X.RSI, 0l);
+              X.Jcc (X.LE, oomHandlerLabel);
+              X.PUSH X.RSI;
+            ]
+          @ loadImm64 X.RDI 0L @ loadImm64 X.RDX 3L
+          @ loadImm64 X.R10
+              (match os with
+              | Platform.Linux -> 0x22L
+              | Platform.MacOS -> 0x1002L)
           @ loadImm64 X.R8 (-1L) @ loadImm64 X.R9 0L
-          @ loadImm64 X.RAX (Int64.of_int syscalls.Platform.mmap)
+          @ genSyscall os
+              (match os with
+              | Platform.Linux -> syscalls.Platform.mmap
+              | Platform.MacOS -> 197)
           @ [
-              X.SYSCALL;
               X.CMP_imm (X.RAX, 0l);
               X.Jcc (X.LT, oomHandlerLabel);
               X.POP scratch;
@@ -218,12 +224,15 @@ let emitMappedAlloc ctx dest numBytes =
           @ genLeakCounterInc ctx)
         (resolveReg numBytes))
 
-let emitMappedFree ctx ptr =
+let emitMappedFree os ctx ptr =
   Result.map
     (fun ptrReg ->
       [ X.LEA (X.RDI, ptrReg, -8l); X.MOV_load (X.RSI, X.RDI, 0l) ]
-      @ loadImm64 X.RAX (Int64.of_int syscalls.Platform.munmap)
-      @ [ X.SYSCALL; X.CMP_imm (X.RAX, 0l); X.Jcc (X.NE, oomHandlerLabel) ]
+      @ genSyscall os
+          (match os with
+          | Platform.Linux -> syscalls.Platform.munmap
+          | Platform.MacOS -> 73)
+      @ [ X.CMP_imm (X.RAX, 0l); X.Jcc (X.NE, oomHandlerLabel) ]
       @ genLeakCounterDec ctx)
     (resolveReg ptr)
 
@@ -323,9 +332,7 @@ let emitRawAllocResolved ctx destReg sizeReg =
   let boundsCheck =
     (if useScratch then
        [
-         loadHeapEnd scratch;
-         X.CMP_reg (heapPtr, scratch);
-         X.Jcc (X.BE, okLabel);
+         loadHeapEnd scratch; X.CMP_reg (heapPtr, scratch); X.Jcc (X.BE, okLabel);
        ]
      else
        [

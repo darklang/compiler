@@ -6,6 +6,7 @@ val translateTerminator :
   (X86_64.instr list, string) result
 
 val translateBlock :
+  Platform.os ->
   X64CodeGenTypes.funcCtx ->
   string ->
   LIR.basicBlock option ->

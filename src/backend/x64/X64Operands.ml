@@ -313,14 +313,14 @@ let maxBufferBytes = 0x7FFF0000L
 (* The runtime table keeps the end of the granted reservation. *)
 let heapEndOffset = stdinStateOffset + stdinStateSize + 8192
 let heapStartOffset = heapEndOffset + 8
-let loadHeapEnd reg = X86_64.MOV_load (reg, freeListBase, Int32.of_int heapEndOffset)
+
+let loadHeapEnd reg =
+  X86_64.MOV_load (reg, freeListBase, Int32.of_int heapEndOffset)
 
 (*
    Generate x86-64 write(fd, buf, len) syscall
 *)
-let genWriteSyscall =
-  loadImm64 X86_64.RAX (Int64.of_int syscalls.Platform.write)
-  @ [ X86_64.SYSCALL ]
+let genWriteSyscall = [ X86_64.UnixSyscall (syscalls.Platform.write, 4) ]
 
 (*
    Write a small compile-time byte sequence to stdout from a balanced stack
@@ -370,9 +370,7 @@ let genPrintChars bytes =
    Generate x86-64 exit(code) syscall.
    Exit code must already be in RDI.
 *)
-let genExitSyscall =
-  loadImm64 X86_64.RAX (Int64.of_int syscalls.Platform.exit)
-  @ [ X86_64.SYSCALL ]
+let genExitSyscall = [ X86_64.UnixSyscall (syscalls.Platform.exit, 1) ]
 
 (*
    Label for shared OOM handler (set per-program, not per-function)
@@ -406,10 +404,10 @@ let genRuntimeErrorHandler ?(first = []) () =
   @ first
   @ [ X86_64.CALL terminalRestoreLabel ]
   @ [
-    X86_64.MOV_load (X86_64.RDX, X86_64.R8, 8l);
-    X86_64.LEA (X86_64.RSI, X86_64.R8, 16l);
-    X86_64.MOV_imm32 (X86_64.RDI, 2l);
-  ]
+      X86_64.MOV_load (X86_64.RDX, X86_64.R8, 8l);
+      X86_64.LEA (X86_64.RSI, X86_64.R8, 16l);
+      X86_64.MOV_imm32 (X86_64.RDI, 2l);
+    ]
   @ genWriteSyscall @ loadImm64 X86_64.RDI 1L @ genExitSyscall
 
 (*
@@ -421,6 +419,28 @@ let freshLabel prefix =
   labelCounter := add !labelCounter 1;
   Printf.sprintf "__%s_%d" prefix !labelCounter
 
+(* Darwin BSD calls use class 2 and report a positive errno with CF set.
+   Normalize these returns to the negative errno expected by the native leaves. *)
+let genSyscall ?(pair = false) os number =
+  let module X = X86_64 in
+  match os with
+  | Platform.Linux -> loadImm64 X.RAX (Int64.of_int number) @ [ X.SYSCALL ]
+  | Platform.MacOS when number < 0 ->
+      loadImm64 X.RAX (Int64.of_int (0x1000000 - number)) @ [ X.SYSCALL ]
+  | Platform.MacOS ->
+      let ok = freshLabel "bsd_syscall_ok" in
+      (if pair then [] else [ X.PUSH X.RDX ])
+      @ loadImm64 X.RAX (Int64.of_int (0x2000000 + number))
+      @ [ X.SYSCALL; X.Jcc (X.AE, ok); X.NEG X.RAX; X.Label ok ]
+      @ if pair then [] else [ X.POP X.RDX ]
+
+let lowerSyscalls os =
+  List.concat_map (function
+    | X86_64.UnixSyscall (linux, macos) ->
+        genSyscall os
+          (match os with Platform.Linux -> linux | Platform.MacOS -> macos)
+    | instruction -> [ instruction ])
+
 (* Blocks over freeListSize live on one address-ordered list of
    [next][size] headers. Freeing merges neighbours and gives a block that
    reaches the heap end back to the bump pointer; allocation takes the first
@@ -431,7 +451,7 @@ let largeFreeLabel = "__dark_large_free"
 (* Free blocks of at least this size return their interior pages. *)
 let largeReleaseBytes = 65536l
 
-let genLargeBlockRoutines () =
+let genLargeBlockRoutines os =
   let module X = X86_64 in
   let allocSaved = [ X.RAX; X.RCX; X.RDX; X.RSI; X.RDI; X.R8 ] in
   let freeSaved = allocSaved @ [ X.R9; X.R11 ] in
@@ -519,9 +539,11 @@ let genLargeBlockRoutines () =
       X.SUB_reg (X.RSI, X.RDI);
       X.MOV_imm32 (X.RDX, 4l);
     ]
-  @ loadImm64 X.RAX (Int64.of_int syscalls.Platform.madvise)
+  @ genSyscall os
+      (match os with
+      | Platform.Linux -> syscalls.Platform.madvise
+      | Platform.MacOS -> 75)
   @ [
-      X.SYSCALL;
       X.MOV_reg (X.RDI, X.R8);
       X.MOV_reg (X.RSI, X.R9);
       X.Label freeKeep;

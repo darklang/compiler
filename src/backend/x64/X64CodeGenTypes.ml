@@ -163,8 +163,8 @@ let genPrintInt64ToStderr srcReg =
       X86_64.MOV_store_byte (scratch, 0l, X86_64.RAX);
       X86_64.LEA (X86_64.RDX, X86_64.RCX, 1l);
     ]
-  @ loadImm64 X86_64.RAX (Int64.of_int syscalls.Platform.write)
-  @ [ X86_64.SYSCALL; X86_64.ADD_imm (X86_64.RSP, 24l) ]
+  @ genWriteSyscall
+  @ [ X86_64.ADD_imm (X86_64.RSP, 24l) ]
 
 (*
    Generate leak check report at exit: if _leak_count > 0, print "leaks: N\n" to stderr
@@ -187,7 +187,7 @@ let genLeakCheckReport () =
       X86_64.MOV_reg (X86_64.RSI, X86_64.RSP);
       X86_64.MOV_imm32 (X86_64.RDX, 7l);
     ]
-  @ loadImm64 X86_64.RAX (Int64.of_int syscalls.Platform.write)
-  @ [ X86_64.SYSCALL; X86_64.ADD_imm (X86_64.RSP, 8l); X86_64.POP X86_64.RAX ]
+  @ genWriteSyscall
+  @ [ X86_64.ADD_imm (X86_64.RSP, 8l); X86_64.POP X86_64.RAX ]
   @ genPrintInt64ToStderr X86_64.RAX
   @ [ X86_64.Label noLeaksLabel ]

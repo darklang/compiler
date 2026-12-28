@@ -1,16 +1,24 @@
 val emitRandomInt64 :
-  X64CodeGenTypes.funcCtx -> LIR.reg -> (X86_64.instr list, string) result
+  Platform.os ->
+  X64CodeGenTypes.funcCtx ->
+  LIR.reg ->
+  (X86_64.instr list, string) result
 
 val emitDateTimeNow :
-  X64CodeGenTypes.funcCtx -> LIR.reg -> (X86_64.instr list, string) result
+  Platform.os ->
+  X64CodeGenTypes.funcCtx ->
+  LIR.reg ->
+  (X86_64.instr list, string) result
 
 val emitSleep :
+  Platform.os ->
   X64CodeGenTypes.funcCtx ->
   int ->
   LIR.fReg ->
   (X86_64.instr list, string) result
 
 val emitCliNative :
+  Platform.os ->
   X64CodeGenTypes.funcCtx ->
   LIR.reg ->
   LIR.cliOperation ->

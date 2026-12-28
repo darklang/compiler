@@ -651,7 +651,7 @@ let tests target stdlib =
   in
   match target with
   | Platform.ARM64Backend _ -> allTests
-  | Platform.LinuxX86_64 ->
+  | Platform.LinuxX86_64 | Platform.MacOSX86_64 ->
       let exclusions =
         StringOrder.Set.of_list
           [

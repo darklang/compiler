@@ -10,8 +10,8 @@ open X64Blocks
 (* Translate a LIR function to x86-64 instructions. *)
 (* [profileIds] gives each profiled fn's id when the program is built with
    --profile (X64Profile). *)
-let translateFunction enableLeakCheck profileIds recordRegistry sumShapeRegistry
-    functionNames (func : LIR.functionDef) =
+let translateFunction ?(os = Platform.Linux) enableLeakCheck profileIds
+    recordRegistry sumShapeRegistry functionNames (func : LIR.functionDef) =
   let profile = Option.is_some profileIds in
   let profileId =
     Option.bind profileIds (StringOrder.Map.find_opt func.LIR.name)
@@ -42,7 +42,7 @@ let translateFunction enableLeakCheck profileIds recordRegistry sumShapeRegistry
           let nextBlock =
             match rest with [] -> None | next :: _ -> Some next
           in
-          match translateBlock ctx epilogueLabel nextBlock block with
+          match translateBlock os ctx epilogueLabel nextBlock block with
           | Error e -> Error e
           | Ok instrs -> loop (instrs :: acc) rest)
     in
@@ -60,8 +60,10 @@ let translateFunction enableLeakCheck profileIds recordRegistry sumShapeRegistry
       (* Heap initialization for _start only. *)
       let heapInit =
         if func.LIR.name = "_start" then
-          genHeapInit ()
-          @ X64Process.generateTerminalSignals ()
+          genHeapInit ~os ()
+          @ (match os with
+            | Platform.Linux -> X64Process.generateTerminalSignals ()
+            | Platform.MacOS -> [])
           @ if profile then X64Profile.startHook () else []
         else []
       in
@@ -77,7 +79,10 @@ let translateFunction enableLeakCheck profileIds recordRegistry sumShapeRegistry
               X64Profile.exitHook )
       in
       let funcLabel =
-        [ X64ClosureReferenceCounts.payloadMarker func; X86_64.Label func.LIR.name ]
+        [
+          X64ClosureReferenceCounts.payloadMarker func;
+          X86_64.Label func.LIR.name;
+        ]
       in
       (* Generate leak check report for _start exit. *)
       let leakReport =
@@ -102,7 +107,7 @@ let translateFunction enableLeakCheck profileIds recordRegistry sumShapeRegistry
      CLI helpers recover process arguments from a known stack-relative
      address without reserving R13 for the lifetime of the program. *)
       let rootFrameInit =
-        if func.LIR.name = "_start" then X64Process.generateStartupStack ()
+        if func.LIR.name = "_start" then X64Process.generateStartupStack os
         else []
       in
       Ok

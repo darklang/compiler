@@ -544,6 +544,7 @@ let encodeInstructionBytes instr =
       concat [| [| 0x0F; 0x80 + cc |]; imm32Bytes 0l |]
   | RET -> [| 0xC3 |]
   | SYSCALL -> [| 0x0F; 0x05 |]
+  | UnixSyscall _ -> Crash.crash "x64 syscall must be lowered before encoding"
   | RDTSC -> [| 0x0F; 0x31 |]
   | Label _ -> [||]
   | MOVSD_load (dest, baseAddr, offset) ->

@@ -116,7 +116,7 @@ let translateTerminator (comparisonContext : comparisonContext option)
           @ if nextLabel = Some zeroLabel then [] else [ X86_64.JMP zeroLabel ])
 
 (*  Translate a LIR basic block to x86-64 instructions *)
-let translateBlock (ctx : X64CodeGenTypes.funcCtx) (epilogueLabel : string)
+let translateBlock os (ctx : X64CodeGenTypes.funcCtx) (epilogueLabel : string)
     (nextBlock : LIR.basicBlock option) (block : LIR.basicBlock) =
   let (LIR.Label labelName) = block.LIR.label in
   let labelInstr = [ X86_64.Label labelName ] in
@@ -124,7 +124,7 @@ let translateBlock (ctx : X64CodeGenTypes.funcCtx) (epilogueLabel : string)
     match remaining with
     | [] -> Ok (List.rev acc |> List.concat, comparisonContext)
     | instr :: rest -> (
-        match translateInstr comparisonContext ctx instr with
+        match translateInstr os comparisonContext ctx instr with
         | Error e -> Error e
         | Ok instrs ->
             let nextComparisonContext =

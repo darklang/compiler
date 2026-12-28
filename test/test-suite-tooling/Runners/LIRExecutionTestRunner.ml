@@ -75,6 +75,7 @@ let writeAndRun target binary =
           | Platform.ARM64Backend _, Ok Platform.ARM64 ->
               (path, [])
           | Platform.LinuxX86_64, _ -> ("/opt/dcb/qemu/qemu-x86_64", [ path ])
+          | Platform.MacOSX86_64, _ -> (path, [])
           | Platform.ARM64Backend _, _ ->
               ("/opt/dcb/qemu/qemu-aarch64", [ path ])
         in
@@ -149,6 +150,7 @@ let executeARM64Program armTarget program leakCheck =
 let executeProgram target program leakCheck =
   match target with
   | Platform.LinuxX86_64 -> executeX64Program program leakCheck
+  | Platform.MacOSX86_64 -> Error "LIR execution fixtures for x64 use Linux"
   | Platform.ARM64Backend armTarget ->
       executeARM64Program armTarget program leakCheck
 

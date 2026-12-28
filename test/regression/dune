@@ -21,11 +21,6 @@
  (alias runtest)
  (deps executable_path_regression.py)
  (action (run python3 %{dep:executable_path_regression.py} %{exe:executable_path_compile.exe})))
-(executable
- (name compile_macos_smoke)
- (modules compile_macos_smoke)
- (libraries dark_compiler)
- (flags (:standard -w @a -warn-error @a)))
 (rule
  (alias runtest)
  (deps package_http_regression.py)

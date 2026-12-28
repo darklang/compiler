@@ -7,7 +7,7 @@ open X64Operands
 (*  kernel stack above argc, so the frame-pointer walks to argv and envp are *)
 (*  unchanged. RBX keeps the mapping and R12 its size until the prologue *)
 (*  saves them. *)
-let generateStartupStack () =
+let generateLinuxStartupStack () =
   let reserve = "__dark_stack_reserve" in
   let mapped = "__dark_stack_mapped" in
   let ready = "__dark_stack_ready" in
@@ -113,6 +113,55 @@ let generateStartupStack () =
       X86_64.SYSCALL;
       X86_64.Label ready;
     ]
+
+(* LC_MAIN supplies argc, argv and envp in registers. Recreate the contiguous
+   process argument block used by the shared x64 runtime above the root frame. *)
+let generateMacOSStartupStack () =
+  let module X = X86_64 in
+  let envEnd = "__dark_darwin_env_end" in
+  let copyEnv = "__dark_darwin_copy_env" in
+  let beginArgv = "__dark_darwin_begin_argv" in
+  let copyArgv = "__dark_darwin_copy_argv" in
+  let root = "__dark_darwin_root" in
+  [
+    X.XOR_reg (X.RCX, X.RCX);
+    X.MOV_reg (X.R8, X.RDX);
+    X.Label envEnd;
+    X.MOV_load (X.RAX, X.R8, 0l);
+    X.TEST_reg (X.RAX, X.RAX);
+    X.Jcc (X.EQ, copyEnv);
+    X.ADD_imm (X.R8, 8l);
+    X.JMP envEnd;
+    X.Label copyEnv;
+    X.PUSH X.RCX;
+    X.Label (copyEnv ^ "_next");
+    X.CMP_reg (X.R8, X.RDX);
+    X.Jcc (X.EQ, beginArgv);
+    X.SUB_imm (X.R8, 8l);
+    X.MOV_load (X.RAX, X.R8, 0l);
+    X.PUSH X.RAX;
+    X.JMP (copyEnv ^ "_next");
+    X.Label beginArgv;
+    X.PUSH X.RCX;
+    X.LEA_index (X.R8, X.RSI, X.RDI, 8, 0l);
+    X.Label copyArgv;
+    X.CMP_reg (X.R8, X.RSI);
+    X.Jcc (X.EQ, root);
+    X.SUB_imm (X.R8, 8l);
+    X.MOV_load (X.RAX, X.R8, 0l);
+    X.PUSH X.RAX;
+    X.JMP copyArgv;
+    X.Label root;
+    X.PUSH X.RDI;
+    X.PUSH X.RCX;
+    X.MOV_reg (X.RBP, X.RSP);
+    X.AND_imm (X.RSP, -16l);
+    X.SUB_imm (X.RSP, 8l);
+  ]
+
+let generateStartupStack = function
+  | Platform.Linux -> generateLinuxStartupStack ()
+  | Platform.MacOS -> generateMacOSStartupStack ()
 
 (*  Return argv[index + 1] as a nullable String pointer. RDI carries the zero-based *)
 (*  positional index. Native argv entries are zero-terminated, so present *)
@@ -431,9 +480,12 @@ let generateCliGetEnvHelper (enableLeakCheck : bool) =
 
 (* Launch an argv child with owned pipes and a CLOEXEC error handshake. Capture,
    deadlines, output limits and interactive IO are implemented in Dark. *)
-let generateChildLaunchHelper () =
+let generateChildLaunchHelper os =
   let module X = X86_64 in
-  let trap n = loadImm64 X.RAX n @ [ X.SYSCALL ] in
+  let target linux darwin =
+    match os with Platform.Linux -> linux | Platform.MacOS -> darwin
+  in
+  let trap linux darwin = genSyscall os (target linux darwin) in
   (* Parent pipe writes must return EPIPE, not terminate Dark. Children get
      the default disposition back before exec, so ordinary Unix pipelines
      retain their signal semantics. The action is a kernel ABI record. *)
@@ -446,14 +498,14 @@ let generateChildLaunchHelper () =
     @ [ X.MOV_store (X.RSP, 96l, X.RAX) ]
     @ loadImm64 X.RDI 13L
     @ [ X.LEA (X.RSI, X.RSP, 96l) ]
-    @ loadImm64 X.RDX 0L @ loadImm64 X.R10 8L @ trap 13L
+    @ loadImm64 X.RDX 0L @ loadImm64 X.R10 8L @ trap 13 46
     @ [ X.CMP_imm (X.RAX, 0l); X.Jcc (X.LT, errorLabel) ]
   in
   let fd offset high =
     [ X.MOV_load (X.RDI, X.RSP, offset) ]
     @ if high then [ X.SHR_imm (X.RDI, 32) ] else [ X.MOV_reg32 (X.RDI, X.RDI) ]
   in
-  let close offset high = fd offset high @ trap 3L in
+  let close offset high = fd offset high @ trap 3 6 in
   let closeAll =
     List.concat_map
       (fun offset -> close offset false @ close offset true)
@@ -465,13 +517,14 @@ let generateChildLaunchHelper () =
     let doneLabel = Printf.sprintf "__child_lift_%ld_%b" offset high in
     fd offset high
     @ [ X.CMP_imm (X.RDI, 3l); X.Jcc (X.GE, doneLabel) ]
-    @ loadImm64 X.RSI 1030L @ loadImm64 X.RDX 3L @ trap 72L
+    @ loadImm64 X.RSI (target 1030L 67L)
+    @ loadImm64 X.RDX 3L @ trap 72 92
     @ [
         X.CMP_imm (X.RAX, 0l);
         X.Jcc (X.LT, "__child_launch_error");
         X.MOV_reg (X.R8, X.RAX);
       ]
-    @ trap 3L
+    @ trap 3 6
     @ [ X.MOV_load (X.RDX, X.RSP, offset) ]
     @ (if high then [ X.MOV_reg32 (X.RDX, X.RDX); X.SHL_imm (X.R8, 32) ]
        else [ X.SHR_imm (X.RDX, 32); X.SHL_imm (X.RDX, 32) ])
@@ -482,25 +535,42 @@ let generateChildLaunchHelper () =
       ]
   in
   let pipe offset =
-    [ X.LEA (X.RDI, X.RSP, offset) ]
-    @ loadImm64 X.RSI 524288L @ trap 293L
-    @ [ X.CMP_imm (X.RAX, 0l); X.Jcc (X.LT, "__child_launch_error") ]
+    let onError =
+      [ X.CMP_imm (X.RAX, 0l); X.Jcc (X.LT, "__child_launch_error") ]
+    in
+    let cloexec high =
+      fd offset high @ loadImm64 X.RSI 2L @ loadImm64 X.RDX 1L @ trap 72 92
+      @ onError
+    in
+    (match os with
+      | Platform.Linux ->
+          [ X.LEA (X.RDI, X.RSP, offset) ]
+          @ loadImm64 X.RSI 524288L @ genSyscall os 293 @ onError
+      | Platform.MacOS ->
+          genSyscall ~pair:true os 42
+          @ onError
+          @ [
+              X.SHL_imm (X.RDX, 32);
+              X.OR_reg (X.RAX, X.RDX);
+              X.MOV_store (X.RSP, offset, X.RAX);
+            ]
+          @ cloexec false @ cloexec true)
     @ lift offset false @ lift offset true
   in
   let nonblocking offset high =
-    fd offset high @ loadImm64 X.RSI 3L @ loadImm64 X.RDX 0L @ trap 72L
+    fd offset high @ loadImm64 X.RSI 3L @ loadImm64 X.RDX 0L @ trap 72 92
     @ [
         X.CMP_imm (X.RAX, 0l);
         X.Jcc (X.LT, "__child_launch_kill_error");
         X.MOV_reg (X.RDX, X.RAX);
       ]
-    @ loadImm64 X.R11 2048L
+    @ loadImm64 X.R11 (target 2048L 4L)
     @ [ X.OR_reg (X.RDX, X.R11) ]
-    @ fd offset high @ loadImm64 X.RSI 4L @ trap 72L
+    @ fd offset high @ loadImm64 X.RSI 4L @ trap 72 92
     @ [ X.CMP_imm (X.RAX, 0l); X.Jcc (X.LT, "__child_launch_kill_error") ]
   in
   let duplicate offset high target =
-    fd offset high @ loadImm64 X.RSI target @ trap 33L
+    fd offset high @ loadImm64 X.RSI target @ trap 33 90
     @ [ X.CMP_imm (X.RAX, 0l); X.Jcc (X.LT, "__child_launch_child_error") ]
   in
   let preserved =
@@ -540,18 +610,19 @@ let generateChildLaunchHelper () =
     ]
   @ pipe 0l @ pipe 8l @ pipe 16l
   @ [ X.Label "__child_launch_pipes_ready" ]
-  @ pipe 24l @ trap 57L
-  @ [
-      X.CMP_imm (X.RAX, 0l);
-      X.Jcc (X.LT, "__child_launch_error");
-      X.Jcc (X.EQ, "__child_launch_child");
-      X.MOV_store (X.RSP, 64l, X.RAX);
-    ]
+  @ pipe 24l
+  @ genSyscall ~pair:true os (target 57 2)
+  @ [ X.CMP_imm (X.RAX, 0l); X.Jcc (X.LT, "__child_launch_error") ]
+  @ (match os with
+    | Platform.Linux -> [ X.Jcc (X.EQ, "__child_launch_child") ]
+    | Platform.MacOS ->
+        [ X.TEST_reg (X.RDX, X.RDX); X.Jcc (X.NE, "__child_launch_child") ])
+  @ [ X.MOV_store (X.RSP, 64l, X.RAX) ]
   @ close 0l false @ close 8l true @ close 16l true @ close 24l true
   @ [ X.Label "__child_launch_handshake" ]
   @ fd 24l false
   @ [ X.LEA (X.RSI, X.RSP, 72l) ]
-  @ loadImm64 X.RDX 8L @ trap 0L
+  @ loadImm64 X.RDX 8L @ trap 0 3
   @ [
       X.CMP_imm (X.RAX, -4l);
       X.Jcc (X.EQ, "__child_launch_handshake");
@@ -584,7 +655,11 @@ let generateChildLaunchHelper () =
       X.MOV_store (X.RSP, 72l, X.RAX);
       X.MOV_load (X.RDI, X.RSP, 64l);
     ]
-  @ loadImm64 X.RSI 9L @ trap 62L
+  @ loadImm64 X.RSI 9L
+  @ (match os with
+    | Platform.Linux -> []
+    | Platform.MacOS -> [ X.XOR_reg (X.RDX, X.RDX) ])
+  @ trap 62 37
   @ [
       X.MOV_load (X.RAX, X.RSP, 72l);
       X.Label "__child_launch_reap_error";
@@ -593,7 +668,7 @@ let generateChildLaunchHelper () =
       X.MOV_load (X.RDI, X.RSP, 64l);
       X.LEA (X.RSI, X.RSP, 80l);
     ]
-  @ loadImm64 X.RDX 0L @ loadImm64 X.R10 0L @ trap 61L
+  @ loadImm64 X.RDX 0L @ loadImm64 X.R10 0L @ trap 61 7
   @ [
       X.CMP_imm (X.RAX, -4l);
       X.Jcc (X.EQ, "__child_launch_reap_retry");
@@ -624,15 +699,18 @@ let generateChildLaunchHelper () =
       X.MOV_load (X.RDI, X.RSI, 0l);
       X.MOV_load (X.RDX, X.RSP, 40l);
     ]
-  @ trap 59L
+  @ trap 59 59
   @ [ X.Label "__child_launch_child_error"; X.MOV_store (X.RSP, 72l, X.RAX) ]
   @ fd 24l true
   @ [ X.LEA (X.RSI, X.RSP, 72l) ]
-  @ loadImm64 X.RDX 8L @ trap 1L @ loadImm64 X.RDI 127L @ trap 60L
+  @ loadImm64 X.RDX 8L @ trap 1 4 @ loadImm64 X.RDI 127L @ trap 60 1
 
-let generateChildCleanupHelper enableLeakCheck =
+let generateChildCleanupHelper os enableLeakCheck =
   let module X = X86_64 in
-  let trap n = loadImm64 X.RAX n @ [ X.SYSCALL ] in
+  let target linux darwin =
+    match os with Platform.Linux -> linux | Platform.MacOS -> darwin
+  in
+  let trap linux darwin = genSyscall os (target linux darwin) in
   let preserve = [ X.RAX; X.RBX; X.R12; X.RDI; X.RSI; X.RDX; X.R10; X.R11 ] in
   let close offset =
     let doneLabel = Printf.sprintf "__child_cleanup_closed_%ld" offset in
@@ -643,7 +721,7 @@ let generateChildCleanupHelper enableLeakCheck =
     ]
     @ loadImm64 X.R11 (-1L)
     @ [ X.MOV_store (X.RBX, offset, X.R11) ]
-    @ trap 3L @ [ X.Label doneLabel ]
+    @ trap 3 6 @ [ X.Label doneLabel ]
   in
   let free offset =
     let doneLabel = Printf.sprintf "__child_cleanup_freed_%ld" offset in
@@ -656,7 +734,7 @@ let generateChildCleanupHelper enableLeakCheck =
       X.SUB_imm (X.RDI, 8l);
       X.MOV_load (X.RSI, X.RDI, 0l);
     ]
-    @ trap 11L
+    @ trap 11 73
     @ (if not enableLeakCheck then []
        else
          [
@@ -687,7 +765,11 @@ let generateChildCleanupHelper enableLeakCheck =
       X.Jcc (X.GE, "__child_cleanup_pipes");
       X.MOV_load (X.RDI, X.RBX, 8l);
     ]
-  @ loadImm64 X.RSI 9L @ trap 62L
+  @ loadImm64 X.RSI 9L
+  @ (match os with
+    | Platform.Linux -> []
+    | Platform.MacOS -> [ X.XOR_reg (X.RDX, X.RDX) ])
+  @ trap 62 37
   @ [
       X.Label "__child_cleanup_reap";
       X.MOV_load (X.RDI, X.RBX, 8l);
@@ -695,7 +777,7 @@ let generateChildCleanupHelper enableLeakCheck =
       X.XOR_reg (X.RDX, X.RDX);
       X.XOR_reg (X.R10, X.R10);
     ]
-  @ trap 61L
+  @ trap 61 7
   @ [
       X.CMP_imm (X.RAX, -4l);
       X.Jcc (X.EQ, "__child_cleanup_reap");
@@ -721,12 +803,10 @@ let generateChildCleanupHelper enableLeakCheck =
 (*  restore, and the signal again under its default action. *)
 let terminalSignalLabel = "__dark_terminal_signal"
 
-let generateTerminalRuntime () =
+let generateTerminalRuntime os =
   let module X = X86_64 in
   let stdin = stdinStateOffset in
-  let terminal field =
-    Int32.of_int (stdin + TerminalState.offset + field)
-  in
+  let terminal field = Int32.of_int (stdin + TerminalState.offset + field) in
   let saved = [ X.RAX; X.RCX; X.RDX; X.RSI; X.RDI; X.R11 ] in
   let modes = terminalRestoreLabel ^ "_modes" in
   let finished = terminalRestoreLabel ^ "_done" in
@@ -754,29 +834,36 @@ let generateTerminalRuntime () =
         (freeListBase, Int32.of_int (stdin + TerminalState.savedFlag), X.RAX);
       X.MOV_load (X.RDI, freeListBase, terminal TerminalState.modeDescriptor);
       (*  TCSETS *)
-      X.MOV_imm32 (X.RSI, 0x5402l);
+      X.MOV_imm32
+        ( X.RSI,
+          match os with
+          | Platform.Linux -> 0x5402l
+          | Platform.MacOS -> 0x80487414l );
       X.LEA (X.RDX, freeListBase, terminal TerminalState.savedMode);
-      X.MOV_imm32 (X.RAX, 16l);
-      X.SYSCALL;
-      X.Label finished;
     ]
+  @ genSyscall os (match os with Platform.Linux -> 16 | Platform.MacOS -> 54)
+  @ [ X.Label finished ]
   @ List.rev_map (fun r -> X.POP r) saved
-  @ [
-      X.RET;
-      (*  SA_RESETHAND and SA_NODEFER: the kill ends the process at once. *)
-      X.Label terminalSignalLabel;
-      X.MOV_reg (X.R12, X.RDI);
-      X.CALL terminalRestoreLabel;
-      X.MOV_imm32 (X.RAX, 39l);
-      X.SYSCALL;
-      X.MOV_reg (X.RDI, X.RAX);
-      X.MOV_reg (X.RSI, X.R12);
-      X.MOV_imm32 (X.RAX, 62l);
-      X.SYSCALL;
-      X.LEA (X.RDI, X.R12, 128l);
-    ]
-  @ genExitSyscall
-  @ [ X.Label sigreturn; X.MOV_imm32 (X.RAX, 15l); X.SYSCALL ]
+  @ [ X.RET ]
+  @
+  match os with
+  | Platform.MacOS -> []
+  | Platform.Linux ->
+      [
+        (*  SA_RESETHAND and SA_NODEFER: the kill ends the process at once. *)
+        X.Label terminalSignalLabel;
+        X.MOV_reg (X.R12, X.RDI);
+        X.CALL terminalRestoreLabel;
+        X.MOV_imm32 (X.RAX, 39l);
+        X.SYSCALL;
+        X.MOV_reg (X.RDI, X.RAX);
+        X.MOV_reg (X.RSI, X.R12);
+        X.MOV_imm32 (X.RAX, 62l);
+        X.SYSCALL;
+        X.LEA (X.RDI, X.R12, 128l);
+      ]
+      @ genExitSyscall
+      @ [ X.Label sigreturn; X.MOV_imm32 (X.RAX, 15l); X.SYSCALL ]
 
 (*  _start, once the heap's table is mapped: SIGINT and SIGTERM go through *)
 (*  the terminal restore, unless the program started with them ignored. *)
@@ -814,4 +901,6 @@ let generateTerminalSignals () =
     @ sigaction signal (X.MOV_reg (X.RSI, X.RSP)) (X.XOR_reg (X.RDX, X.RDX))
     @ [ X.Label skip ]
   in
-  [ X.SUB_imm (X.RSP, 64l) ] @ install 2 @ install 15 @ [ X.ADD_imm (X.RSP, 64l) ]
+  [ X.SUB_imm (X.RSP, 64l) ]
+  @ install 2 @ install 15
+  @ [ X.ADD_imm (X.RSP, 64l) ]

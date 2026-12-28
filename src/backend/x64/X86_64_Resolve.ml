@@ -69,7 +69,7 @@ let stringEntrySize length = add 16 (add length 7 land lnot 7)
    Resolve symbolic literal/runtime labels against the data segment layout used
    by Binary_Generation_ELF_X86_64.
 *)
-let dataLabelOffsets codeFileOffset codeSize
+let dataLabelOffsets ?(os = Platform.Linux) codeFileOffset codeSize
     (stringPool : LiteralPool.stringPool) =
   let dataStart = add (add codeFileOffset codeSize) 7 land lnot 7 in
   let dataEnd, literalLabels =
@@ -86,8 +86,12 @@ let dataLabelOffsets codeFileOffset codeSize
     Option.value ~default:dataStart
       (StringOrder.Map.find_opt (X86_64.stringLiteralLabel "") literalLabels)
   in
-  StringOrder.Map.add "_leak_count"
-    (RuntimeDataLayout.elfCounterOffset dataEnd)
+  let counterOffset =
+    match os with
+    | Platform.Linux -> RuntimeDataLayout.elfCounterOffset dataEnd
+    | Platform.MacOS -> dataEnd
+  in
+  StringOrder.Map.add "_leak_count" counterOffset
     (StringOrder.Map.add "_empty_dynamic_buffer" emptyOffset literalLabels)
 
 (*
@@ -99,7 +103,8 @@ let dataLabelOffsets codeFileOffset codeSize
    Then lay the code out and patch the rel32 fixups (deferring unknown labels
    for data label patching later). rel32 = target - nextInstr
 *)
-let resolveAndEncodeWith encode instructions =
+let resolveAndEncodeWith ?(os = Platform.Linux) encode instructions =
+  let instructions = X64Operands.lowerSyscalls os instructions in
   let instructions = Array.of_list instructions in
   let count = Array.length instructions in
   let buffer = Buffer.create 4096 in
@@ -123,7 +128,8 @@ let resolveAndEncodeWith encode instructions =
         match instr with
         | Label name when StringOrder.Map.mem name labels ->
             (labels, Some name, index + 1)
-        | Label name -> (StringOrder.Map.add name index labels, duplicate, index + 1)
+        | Label name ->
+            (StringOrder.Map.add name index labels, duplicate, index + 1)
         | _ -> (labels, duplicate, index + 1))
       (StringOrder.Map.empty, None, 0)
       instructions
@@ -144,8 +150,7 @@ let resolveAndEncodeWith encode instructions =
   let layout () =
     for index = 0 to count - 1 do
       offsets.(index + 1) <-
-        add offsets.(index)
-          (if short.(index) then 2 else sizes.(index))
+        add offsets.(index) (if short.(index) then 2 else sizes.(index))
     done
   in
   let rec relax () =
@@ -193,11 +198,15 @@ let resolveAndEncodeWith encode instructions =
               match StringOrder.Map.find_opt targetLabel labelPositions with
               | None ->
                   deferred :=
-                    { patchOffset = add offset at; nextInstrOffset = nextOffset;
-                      targetLabel }
+                    {
+                      patchOffset = add offset at;
+                      nextInstrOffset = nextOffset;
+                      targetLabel;
+                    }
                     :: !deferred
               | Some targetOffset ->
-                  patchRel32 result (add offset at) (sub targetOffset nextOffset)
+                  patchRel32 result (add offset at)
+                    (sub targetOffset nextOffset)
             in
             match instr with
             | CALL targetLabel | JMP targetLabel -> patch 1 targetLabel
@@ -206,10 +215,14 @@ let resolveAndEncodeWith encode instructions =
             | _ -> ()))
         instructions;
       Ok
-        { machineCode = result; labelPositions; deferredFixups = List.rev !deferred }
+        {
+          machineCode = result;
+          labelPositions;
+          deferredFixups = List.rev !deferred;
+        }
 
-let resolveAndEncode instructions =
-  resolveAndEncodeWith X86_64_Encoding.encodeInstruction instructions
+let resolveAndEncode ?os instructions =
+  resolveAndEncodeWith ?os X86_64_Encoding.encodeInstruction instructions
 
 let patchDataLabel dataLabels codeFileOffset machineCode (state : patchState)
     fixup =

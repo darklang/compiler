@@ -404,6 +404,8 @@ let x64Instr (value : X86_64.instr) =
       union "Instr" "Jcc" [ x64Condition v0; hostString v1 ]
   | X86_64.RET -> union "Instr" "RET" []
   | X86_64.SYSCALL -> union "Instr" "SYSCALL" []
+  | X86_64.UnixSyscall (linux, macos) ->
+      union "Instr" "UnixSyscall" [ hostInt linux; hostInt macos ]
   | X86_64.RDTSC -> union "Instr" "RDTSC" []
   | X86_64.Label v0 -> union "Instr" "Label" [ hostString v0 ]
   | X86_64.MOVSD_load (v0, v1, v2) ->

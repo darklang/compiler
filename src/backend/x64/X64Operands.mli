@@ -27,7 +27,9 @@ val heapStartOffset : int
 val loadHeapEnd : X86_64.reg -> X86_64.instr
 val largeAllocLabel : string
 val largeFreeLabel : string
-val genLargeBlockRoutines : unit -> X86_64.instr list
+val genLargeBlockRoutines : Platform.os -> X86_64.instr list
+val genSyscall : ?pair:bool -> Platform.os -> int -> X86_64.instr list
+val lowerSyscalls : Platform.os -> X86_64.instr list -> X86_64.instr list
 val genBufferRecycleRoutine : unit -> X86_64.instr list
 val genWriteSyscall : X86_64.instr list
 val genPrintChars : char list -> X86_64.instr list
