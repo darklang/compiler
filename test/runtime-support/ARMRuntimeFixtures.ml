@@ -12,7 +12,6 @@ let context source target enabled : ARM64CodeGenTypes.codeGenContext =
     sumShapeRegistry = StringOrder.Map.empty;
     recordRegistry = StringOrder.Map.empty;
     rawSlotInitRetainTargets = None;
-    closurePayloadSizes = StringOrder.Map.empty;
     closureCaptureTypes = StringOrder.Map.empty;
     functionNames = FunctionIdMap.empty;
     functionName = source;

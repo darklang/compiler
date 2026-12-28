@@ -157,6 +157,17 @@ to the bump pointer. Allocation takes the first block that fits and splits off
 the rest (a remainder of 8 KiB or less joins its small class). The routines
 preserve every register but their result.
 
+The shared LIR ownership pass can turn concatenation into a consuming append.
+When the first buffer is uniquely owned and ends the arena, ARM64 extends
+that buffer and copies only the suffix. A shared, literal, or non-top buffer
+uses ordinary allocation and copying, then drops the consumed reference.
+
+List and Dict retain helpers use reserved scratch registers, so callers
+keep their live registers without saving them to the stack. Closure retain
+and release read the payload size stored in the word preceding the closure
+function's entry. Releasing managed captures still uses the capture layout
+associated with that function.
+
 ## Profiled builds
 
 On Linux, `--profile` ([command-line.md](../command-line.md)) compiles in the

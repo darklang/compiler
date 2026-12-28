@@ -651,14 +651,14 @@ let listReferenceChecks () =
       check dec "2"
         (base
         @ [
-            S.ADD_imm (S.X0, S.X19, tag);
+            S.ADD_imm (S.X9, S.X19, tag);
             S.BL ARM64CodeGenTypes.listRefCountIncHelperLabel;
             S.LDR (S.X0, S.X19, size);
           ]);
       check dec "1"
         (base
         @ [
-            S.ADD_imm (S.X0, S.X19, tag);
+            S.ADD_imm (S.X9, S.X19, tag);
             S.BL ARM64CodeGenTypes.listRefCountIncHelperLabel;
             S.ADD_imm (S.X0, S.X19, tag);
             S.BL dec;
@@ -683,8 +683,8 @@ let listReferenceChecks () =
       check dec "1"
         (allocate LIR.X19 8 @ literal S.X9 42L
         @ [ S.STR (S.X9, S.X19, 0) ]
-        @ (if tag = 0 then [ S.MOV_reg (S.X0, S.X19) ]
-           else [ S.ADD_imm (S.X0, S.X19, tag) ])
+        @ (if tag = 0 then [ S.MOV_reg (S.X9, S.X19) ]
+           else [ S.ADD_imm (S.X9, S.X19, tag) ])
         @ [
             S.BL ARM64CodeGenTypes.listRefCountIncHelperLabel;
             S.LDR (S.X0, S.X19, 8);
@@ -766,12 +766,12 @@ let closureReferenceChecks () =
   let print = S.ofARM64List (PrintValues.generatePrintInt64NoNewline target) in
   let dec = ARM64CodeGenTypes.closureRefCountDecHelperLabel in
   let inc = ARM64CodeGenTypes.closureRefCountIncHelperLabel in
-  let check ctx expected body extra =
+  let check ?(size = 16) ctx expected body extra =
     let dictHelper =
       ARM64CodeGenTypes.plannedDictDecHelperLabelForReleasePlan
     in
     let helpers =
-      ARM64ClosureReferenceCounts.generateClosureRefCountIncHelper ctx
+      ARM64ClosureReferenceCounts.generateClosureRefCountIncHelper ()
       @ ARM64ClosureReferenceCounts.generateClosureRefCountDecHelper
           ARM64ReleaseSelection.listDecHelperForReleasePlan dictHelper
           ctx
@@ -792,6 +792,7 @@ let closureReferenceChecks () =
       @ S.ofARM64List (PrintAndExit.generateExit ctx.ARM64CodeGenTypes.target)
       @ helpers @ extra
       @ [
+          S.ClosurePayloadSize size;
           S.Label "closure_fn";
           S.RET;
           S.Label "close_fn";
@@ -811,18 +812,11 @@ let closureReferenceChecks () =
   in
   List.iter
     (fun size ->
-      let ctx =
-        {
-          baseCtx with
-          ARM64CodeGenTypes.closurePayloadSizes =
-            StringOrder.Map.singleton "closure_fn" size;
-        }
-      in
       let base = allocate LIR.X19 size @ fn S.X19 "closure_fn" in
-      check ctx "2"
+      check ~size baseCtx "2"
         (base @ [ S.MOV_reg (S.X0, S.X19); S.BL inc; S.LDR (S.X0, S.X19, size) ])
         [];
-      check ctx "1"
+      check ~size baseCtx "1"
         (base
         @ [
             S.MOV_reg (S.X0, S.X19);
@@ -832,10 +826,10 @@ let closureReferenceChecks () =
             S.LDR (S.X0, S.X19, size);
           ])
         [];
-      check ctx "0"
+      check ~size baseCtx "0"
         (base @ [ S.MOV_reg (S.X0, S.X19); S.BL dec; S.LDR (S.X0, S.X19, size) ])
         [];
-      check ctx
+      check ~size baseCtx
         (if size < 256 then "1" else "0")
         (base
         @ [
@@ -854,9 +848,7 @@ let closureReferenceChecks () =
       let ctx =
         {
           baseCtx with
-          ARM64CodeGenTypes.closurePayloadSizes =
-            StringOrder.Map.singleton "closure_fn" 16;
-          closureCaptureTypes = StringOrder.Map.singleton "closure_fn" [ typ ];
+          ARM64CodeGenTypes.closureCaptureTypes = StringOrder.Map.singleton "closure_fn" [ typ ];
         }
       in
       let dynamic =
@@ -875,9 +867,7 @@ let closureReferenceChecks () =
   let taggedCtx =
     {
       baseCtx with
-      ARM64CodeGenTypes.closurePayloadSizes =
-        StringOrder.Map.singleton "closure_fn" 16;
-      closureCaptureTypes = StringOrder.Map.singleton "closure_fn" [ AST.TInt ];
+      ARM64CodeGenTypes.closureCaptureTypes = StringOrder.Map.singleton "closure_fn" [ AST.TInt ];
     }
   in
   check taggedCtx "0"
@@ -1014,7 +1004,7 @@ let dictReferenceChecks () =
       ARM64DictReferenceCounts.generateDictRefCountIncHelper ()
       @ helper
       @ baseline ARM64CodeGenTypes.dictRefCountDecHelperLabel
-      @ ARM64ClosureReferenceCounts.generateClosureRefCountIncHelper ctx
+      @ ARM64ClosureReferenceCounts.generateClosureRefCountIncHelper ()
       @ ARM64ClosureReferenceCounts.generateClosureRefCountDecHelper
           ARM64ReleaseSelection.listDecHelperForReleasePlan dictHelper
           ctx
@@ -1030,7 +1020,7 @@ let dictReferenceChecks () =
       @ S.ofARM64List (PrintValues.generatePrintInt64NoNewline target)
       @ S.ofARM64List (PrintAndExit.generateExit ctx.ARM64CodeGenTypes.target)
       @ helpers
-      @ [ S.Label "closure_fn"; S.RET ]
+      @ [ S.ClosurePayloadSize 8; S.Label "closure_fn"; S.RET ]
       @ HeapAllocation.generateHeapOverflowTrapBlock
           (HeapAllocation.preparedHeapOverflowTrapBody target)
           ctx.ARM64CodeGenTypes.heapOverflowLabel
@@ -1052,14 +1042,14 @@ let dictReferenceChecks () =
       check helper "2"
         (base
         @ [
-            S.ADD_imm (S.X0, S.X19, tag);
+            S.ADD_imm (S.X9, S.X19, tag);
             S.BL ARM64CodeGenTypes.dictRefCountIncHelperLabel;
             S.LDR (S.X0, S.X19, size);
           ]);
       check helper "1"
         (base
         @ [
-            S.ADD_imm (S.X0, S.X19, tag);
+            S.ADD_imm (S.X9, S.X19, tag);
             S.BL ARM64CodeGenTypes.dictRefCountIncHelperLabel;
             S.ADD_imm (S.X0, S.X19, tag);
             S.BL dec;
@@ -1094,7 +1084,7 @@ let dictReferenceChecks () =
       check helper "1"
         (allocate LIR.X19 16
         @ [
-            S.ADD_imm (S.X0, S.X19, tag);
+            S.ADD_imm (S.X9, S.X19, tag);
             S.BL ARM64CodeGenTypes.dictRefCountIncHelperLabel;
             S.ADD_imm (S.X0, S.X19, tag);
             S.BL dec;
@@ -1104,14 +1094,14 @@ let dictReferenceChecks () =
   List.iter
     (fun value ->
       check helper "0"
-        (literal S.X0 value
+        (literal S.X9 value
         @ [ S.BL ARM64CodeGenTypes.dictRefCountIncHelperLabel ]
         @ literal S.X0 value
         @ [ S.BL dec; S.LDR (S.X0, S.X27, 16) ]))
     [ 0L; 2L ];
   check helper "0"
     [
-      S.ADD_imm (S.X0, S.X28, 2);
+      S.ADD_imm (S.X9, S.X28, 2);
       S.BL ARM64CodeGenTypes.dictRefCountIncHelperLabel;
       S.ADD_imm (S.X0, S.X28, 2);
       S.BL dec;
@@ -1361,7 +1351,7 @@ let rcEmissionChecks () =
       @ ARM64DictReferenceCounts.generateDictRefCountDecHelper
           ARM64CodeGenTypes.dictRefCountDecHelperLabel MemoryModel.NoReleasePlan
           false false None false false None false false false ctx
-      @ ARM64ClosureReferenceCounts.generateClosureRefCountIncHelper ctx
+      @ ARM64ClosureReferenceCounts.generateClosureRefCountIncHelper ()
       @ ARM64ClosureReferenceCounts.generateClosureRefCountDecHelper
           ARM64ReleaseSelection.listDecHelperForReleasePlan dictHelper
           ctx
@@ -1378,7 +1368,7 @@ let rcEmissionChecks () =
       @ S.ofARM64List (PrintValues.generatePrintInt64NoNewline target)
       @ S.ofARM64List (PrintAndExit.generateExit ctx.ARM64CodeGenTypes.target)
       @ helpers @ extra
-      @ [ S.Label "closure_fn"; S.RET ]
+      @ [ S.ClosurePayloadSize 8; S.Label "closure_fn"; S.RET ]
       @ HeapAllocation.generateHeapOverflowTrapBlock
           (HeapAllocation.preparedHeapOverflowTrapBody target)
           ctx.ARM64CodeGenTypes.heapOverflowLabel

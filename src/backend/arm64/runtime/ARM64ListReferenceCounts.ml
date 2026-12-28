@@ -15,9 +15,9 @@ open ARM64CodeGenTypes
 open HeapAllocation
 
 (*
-   X0 = tagged list pointer (or 0)
+   X9 = tagged list pointer (or 0)
+   Clobber only reserved integer and SIMD scratch registers.
    Untagged pointer => not a skew-list node
-   This contiguous all-ones mask is an encodable AArch64 logical immediate.
    Tag 2 (LEAF).
 *)
 let generateListRefCountIncHelper () : Symbolic.instr list =
@@ -31,38 +31,38 @@ let generateListRefCountIncHelper () : Symbolic.instr list =
   let helperRet = label "ret" in
   [
     Symbolic.Label listRefCountIncHelperLabel;
-    Symbolic.CBZ (Symbolic.X0, helperRet);
-    Symbolic.AND_imm (Symbolic.X1, Symbolic.X0, 7L);
-    Symbolic.CBZ (Symbolic.X1, helperRet);
-    Symbolic.CMP_imm (Symbolic.X1, 6);
+    Symbolic.CBZ (Symbolic.X9, helperRet);
+    Symbolic.AND_imm (Symbolic.X10, Symbolic.X9, 7L);
+    Symbolic.CBZ (Symbolic.X10, helperRet);
+    Symbolic.CMP_imm (Symbolic.X10, 6);
     Symbolic.B_cond_label (Symbolic.GT, helperRet);
-    Symbolic.AND_imm (Symbolic.X2, Symbolic.X0, 0xFFFFFFFFFFFFFFF8L);
+    Symbolic.AND_imm (Symbolic.X11, Symbolic.X9, 0xFFFFFFFFFFFFFFF8L);
     (* A bare tag 4 is the spare-tag sentinel of a sum, not a vector. *)
-    Symbolic.CBZ (Symbolic.X2, helperRet);
-    Symbolic.CMP_imm (Symbolic.X1, 1);
+    Symbolic.CBZ (Symbolic.X11, helperRet);
+    Symbolic.CMP_imm (Symbolic.X10, 1);
     Symbolic.B_cond_label (Symbolic.EQ, size32);
-    Symbolic.CMP_imm (Symbolic.X1, 4);
+    Symbolic.CMP_imm (Symbolic.X10, 4);
     Symbolic.B_cond_label (Symbolic.EQ, size32);
-    Symbolic.CMP_imm (Symbolic.X1, 5);
+    Symbolic.CMP_imm (Symbolic.X10, 5);
     Symbolic.B_cond_label (Symbolic.GE, size264);
-    Symbolic.CMP_imm (Symbolic.X1, 3);
+    Symbolic.CMP_imm (Symbolic.X10, 3);
     Symbolic.B_cond_label (Symbolic.EQ, size24);
-    Symbolic.MOVZ (Symbolic.X3, 8, 0);
+    Symbolic.MOVZ (Symbolic.X12, 8, 0);
     Symbolic.B_label haveSize;
     Symbolic.Label size24;
-    Symbolic.MOVZ (Symbolic.X3, 24, 0);
+    Symbolic.MOVZ (Symbolic.X12, 24, 0);
     Symbolic.B_label haveSize;
     Symbolic.Label size32;
-    Symbolic.MOVZ (Symbolic.X3, 32, 0);
+    Symbolic.MOVZ (Symbolic.X12, 32, 0);
     Symbolic.B_label haveSize;
     Symbolic.Label size264;
-    Symbolic.MOVZ (Symbolic.X3, 264, 0);
+    Symbolic.MOVZ (Symbolic.X12, 264, 0);
     Symbolic.B_label haveSize;
     Symbolic.Label haveSize;
-    Symbolic.ADD_reg (Symbolic.X2, Symbolic.X2, Symbolic.X3);
-    Symbolic.LDR (Symbolic.X4, Symbolic.X2, 0);
-    Symbolic.ADD_imm (Symbolic.X4, Symbolic.X4, 1);
-    Symbolic.STR (Symbolic.X4, Symbolic.X2, 0);
+    Symbolic.ADD_reg (Symbolic.X11, Symbolic.X11, Symbolic.X12);
+    Symbolic.LDR (Symbolic.X13, Symbolic.X11, 0);
+    Symbolic.ADD_imm (Symbolic.X13, Symbolic.X13, 1);
+    Symbolic.STR (Symbolic.X13, Symbolic.X11, 0);
     Symbolic.Label helperRet;
     Symbolic.RET;
   ]
@@ -187,9 +187,7 @@ let generateListRefCountDecHelperWith (helperLabel : string)
     ]
   in
   let releaseDynamicBufferPayload =
-    let refcountUpdate =
-      releaseBufferCount Symbolic.X12 Symbolic.X14 leakDec
-    in
+    let refcountUpdate = releaseBufferCount Symbolic.X12 Symbolic.X14 leakDec in
     let taggedGuard =
       if helperLabel = listRefCountDecBlobHelperLabel then
         [
@@ -319,8 +317,8 @@ let generateListRefCountDecHelperWith (helperLabel : string)
         dictRefCountDecDictValueHelperLabel
     | MemoryModel.RootRelease
         (_, MemoryModel.DictHeap, MemoryModel.DictPayloadRelease (key, value))
-      when key <> MemoryModel.NoReleasePlan || value <> MemoryModel.NoReleasePlan
-      ->
+      when key <> MemoryModel.NoReleasePlan
+           || value <> MemoryModel.NoReleasePlan ->
         plannedDictDecHelperLabelForReleasePlan releasePlan
     | _ -> dictRefCountDecHelperLabel
   in
@@ -351,9 +349,7 @@ let generateListRefCountDecHelperWith (helperLabel : string)
     let fieldDone =
       label (Printf.sprintf "leaf_plan_dynamic_%s_%d_done" path fieldOffset)
     in
-    let refcountUpdate =
-      releaseBufferCount Symbolic.X12 Symbolic.X14 leakDec
-    in
+    let refcountUpdate = releaseBufferCount Symbolic.X12 Symbolic.X14 leakDec in
     let taggedGuard =
       match operation with
       | MemoryModel.DynamicIntBuffer ->
@@ -522,11 +518,11 @@ let generateListRefCountDecHelperWith (helperLabel : string)
     @ [ Symbolic.MOV_reg (Symbolic.X12, Symbolic.X11) ]
     @ (if payloadSize >= 0 && payloadSize < freeListSize then
          freeListSlot Symbolic.X13 payloadSize
-           @ [
-           Symbolic.LDR (Symbolic.X14, Symbolic.X13, 0);
-           Symbolic.STR (Symbolic.X14, Symbolic.X12, 0);
-           Symbolic.STR (Symbolic.X12, Symbolic.X13, 0);
-         ]
+         @ [
+             Symbolic.LDR (Symbolic.X14, Symbolic.X13, 0);
+             Symbolic.STR (Symbolic.X14, Symbolic.X12, 0);
+             Symbolic.STR (Symbolic.X12, Symbolic.X13, 0);
+           ]
        else [])
     @ leakDec
     @ [

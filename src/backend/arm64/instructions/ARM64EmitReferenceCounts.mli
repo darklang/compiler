@@ -6,6 +6,8 @@ val decrementCollectionPayload :
   int ->
   Symbolic.instr list
 
+val callTaggedRetain : string -> Symbolic.reg -> Symbolic.instr list
+
 val emitRefCountInc :
   ARM64CodeGenTypes.codeGenContext ->
   LIR.reg ->

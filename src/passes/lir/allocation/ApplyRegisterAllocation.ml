@@ -703,9 +703,14 @@ let applyOne arch mapping instr =
         | _ -> LIR.StringConcat (dest, first, second, remaining)
       in
       let destReg, destAlloc = applyToReg mapping dest in
+      let keepStackOperands =
+        match (arch, original) with
+        | Platform.ARM64, LIR.StringAppendOwned _ -> true
+        | _ -> false
+      in
       let concatInstr, operandLoads =
-        match remaining with
-        | [] ->
+        match (remaining, keepStackOperands) with
+        | [], false ->
             let firstOp, firstLoads = applyToOperand mapping first LIR.X12 in
             let secondOp, secondLoads =
               if isX86_64 arch then (applyToOperandNoLoad mapping second, [])

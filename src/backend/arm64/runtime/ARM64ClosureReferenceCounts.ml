@@ -83,43 +83,24 @@ let payloadText value = F.format (payloadValue value)
 open ARM64CodeGenTypes
 open HeapAllocation
 
-let generateClosurePayloadSizeResolver (ctx : codeGenContext)
-    (label : string -> string) (readyLabel : string) : Symbolic.instr list =
-  let cases =
-    ctx.closurePayloadSizes |> StringOrder.Map.bindings
-    |> List.filter (fun (_, payloadSize) -> payloadSize <> 8)
-    |> List.mapi (fun index (funcName, payloadSize) ->
-        let nextLabel = label (Printf.sprintf "payload_next_%d" index) in
-        loadCodeAddress Symbolic.X11 funcName
-        @ [
-          Symbolic.CMP_reg (Symbolic.X9, Symbolic.X11);
-          Symbolic.B_cond_label (Symbolic.NE, nextLabel);
-          Symbolic.MOVZ (Symbolic.X10, uint16 payloadSize, 0);
-          Symbolic.B_label readyLabel;
-          Symbolic.Label nextLabel;
-        ])
-    |> List.concat
-  in
+(* X0 holds the closure. Its code pointer skips the payload-size word. *)
+let loadClosurePayloadSize =
   [
     Symbolic.LDR (Symbolic.X9, Symbolic.X0, 0);
-    Symbolic.MOVZ (Symbolic.X10, 8, 0);
+    Symbolic.LDUR32 (Symbolic.X10, Symbolic.X9, -4);
   ]
-  @ cases
 
-let generateClosureRefCountIncHelper (ctx : codeGenContext) :
-    Symbolic.instr list =
+let generateClosureRefCountIncHelper () : Symbolic.instr list =
   let label (name : string) : string =
     Printf.sprintf "__dark_closure_rc_inc_%s" name
   in
-  let ready = label "payload_ready" in
   let helperRet = label "ret" in
   [
     Symbolic.Label closureRefCountIncHelperLabel;
     Symbolic.CBZ (Symbolic.X0, helperRet);
   ]
-  @ generateClosurePayloadSizeResolver ctx label ready
+  @ loadClosurePayloadSize
   @ [
-      Symbolic.Label ready;
       Symbolic.ADD_reg (Symbolic.X12, Symbolic.X0, Symbolic.X10);
       Symbolic.LDR (Symbolic.X15, Symbolic.X12, 0);
       Symbolic.ADD_imm (Symbolic.X15, Symbolic.X15, 1);
@@ -346,7 +327,6 @@ let generateClosureRefCountDecHelper
   let label (name : string) : string =
     Printf.sprintf "__dark_closure_rc_dec_%s" name
   in
-  let ready = label "payload_ready" in
   let skipFreelist = label "skip_freelist" in
   let capturesReleased = label "captures_released" in
   let leakDec =
@@ -705,9 +685,8 @@ let generateClosureRefCountDecHelper
     Symbolic.RET;
     Symbolic.Label (label "live");
   ]
-  @ generateClosurePayloadSizeResolver ctx label ready
+  @ loadClosurePayloadSize
   @ [
-      Symbolic.Label ready;
       Symbolic.ADD_reg (Symbolic.X12, Symbolic.X0, Symbolic.X10);
       Symbolic.LDR (Symbolic.X15, Symbolic.X12, 0);
       Symbolic.SUB_imm (Symbolic.X15, Symbolic.X15, 1);
@@ -719,11 +698,8 @@ let generateClosureRefCountDecHelper
   @ releaseCaptureCases
   @ [ Symbolic.Label capturesReleased ]
   (* releasing a captured closure clobbers X10, so look the size up again *)
-  @ generateClosurePayloadSizeResolver ctx
-      (fun name -> label ("free_" ^ name))
-      (label "free_payload_ready")
+  @ loadClosurePayloadSize
   @ [
-      Symbolic.Label (label "free_payload_ready");
       Symbolic.LSR_imm (Symbolic.X13, Symbolic.X10, 13);
       Symbolic.CBNZ (Symbolic.X13, skipFreelist);
       Symbolic.ADD_reg (Symbolic.X13, Symbolic.X27, Symbolic.X10);

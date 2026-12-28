@@ -500,6 +500,7 @@ let tryEncode64BitLogicalImmediate imm =
 *)
 let encodeSymbolicWord instr =
   match instr with
+  | Symbolic.ClosurePayloadSize bytes -> uint32 bytes
   | Symbolic.MOVZ (dest, imm, shift) ->
       let sf = 1l lsl 31 in
       let opc = 2l lsl 29 in
@@ -1047,8 +1048,10 @@ let encodeSymbolicWord instr =
       let rn = encodeReg addr lsl 5 in
       let rt = encodeReg src in
       size lor fixedBits lor imm9 lor rn lor rt
-  | Symbolic.LDUR (dest, addr, offset) ->
-      let size = 3l lsl 30 in
+  | (Symbolic.LDUR (dest, addr, offset) | Symbolic.LDUR32 (dest, addr, offset)) ->
+      let size =
+        (match instr with Symbolic.LDUR32 _ -> 2l | _ -> 3l) lsl 30
+      in
       let fixedBits = 0b111000010l lsl 21 in
       let imm9 = (uint32 offset land 0x1FFl) lsl 12 in
       let rn = encodeReg addr lsl 5 in

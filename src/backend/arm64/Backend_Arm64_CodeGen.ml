@@ -49,7 +49,6 @@ type metadataGroupCache =
   arm64ProgramMetadata
 
 type helperCacheKey = {
-  closurePayloadSizesFromParams : (string * int) list;
   closureCaptureTypes : (string * AST.semanticType list) list;
   recursiveReleaseTypes : AST.semanticType list;
   cliArgvHelperLabels : string list;
@@ -277,7 +276,6 @@ let generatePreparedARM64WithOptionsAndCache target options
     {
       facts =
         {
-          closurePayloadSizesFromParams = StringOrder.Map.empty;
           closureCaptureTypes = StringOrder.Map.empty;
           recursiveReleaseTypes = MemoryPlanning.SemanticTypeSet.empty;
           cliArgvHelperLabels = StringOrder.Set.empty;
@@ -318,7 +316,7 @@ let generatePreparedARM64WithOptionsAndCache target options
           Crash.crash
             "ARM64 codegen invariant: missing validated RC helper requirements"
     in
-    Option.is_some facts.LIR.closurePayloadSizeFromParams
+    Option.is_some facts.LIR.closureCaptureTypes
     || (not
           (MemoryPlanning.SemanticTypeSet.is_empty
              facts.LIR.recursiveReleaseTypes))
@@ -344,35 +342,20 @@ let generatePreparedARM64WithOptionsAndCache target options
   in
   let collectFunctionMetadata metadata
       ((func : LIR.functionDef), (facts : LIR.functionCodegenFacts)) =
-    let withClosureParams =
-      match facts.LIR.closurePayloadSizeFromParams with
-      | Some payloadSize ->
+    let withClosureCaptures =
+      match facts.LIR.closureCaptureTypes with
+      | Some captures ->
           {
             metadata with
             facts =
               {
                 metadata.facts with
-                closurePayloadSizesFromParams =
-                  StringOrder.Map.add func.LIR.name payloadSize
-                    metadata.facts.closurePayloadSizesFromParams;
+                closureCaptureTypes =
+                  StringOrder.Map.add func.LIR.name captures
+                    metadata.facts.closureCaptureTypes;
               };
           }
       | None -> metadata
-    in
-    let withClosureCaptures =
-      match facts.LIR.closureCaptureTypes with
-      | Some captures ->
-          {
-            withClosureParams with
-            facts =
-              {
-                withClosureParams.facts with
-                closureCaptureTypes =
-                  StringOrder.Map.add func.LIR.name captures
-                    withClosureParams.facts.closureCaptureTypes;
-              };
-          }
-      | None -> withClosureParams
     in
     let requirements =
       match facts.LIR.arm64RcHelperRequirements with
@@ -558,8 +541,7 @@ let generatePreparedARM64WithOptionsAndCache target options
     StringOrder.Map.fold StringOrder.Map.add right left
   in
   let isEmptyMetadata metadata =
-    StringOrder.Map.is_empty metadata.facts.closurePayloadSizesFromParams
-    && StringOrder.Map.is_empty metadata.facts.closureCaptureTypes
+    StringOrder.Map.is_empty metadata.facts.closureCaptureTypes
     && MemoryPlanning.SemanticTypeSet.is_empty
          metadata.facts.recursiveReleaseTypes
     && StringOrder.Set.is_empty metadata.facts.cliArgvHelperLabels
@@ -574,9 +556,6 @@ let generatePreparedARM64WithOptionsAndCache target options
       {
         facts =
           {
-            closurePayloadSizesFromParams =
-              mergeMaps left.facts.closurePayloadSizesFromParams
-                right.facts.closurePayloadSizesFromParams;
             closureCaptureTypes =
               mergeMaps left.facts.closureCaptureTypes
                 right.facts.closureCaptureTypes;
@@ -626,9 +605,6 @@ let generatePreparedARM64WithOptionsAndCache target options
   let needsCliProcessLifecycleHelpers =
     programMetadata.facts.needsCliProcessLifecycleHelpers
   in
-  let closurePayloadSizes =
-    programMetadata.facts.closurePayloadSizesFromParams
-  in
   let plannedListDecHelpers = rcHelperRequirements.LIR.plannedListDecHelpers in
   let plannedGenericDecHelpers =
     rcHelperRequirements.LIR.plannedGenericDecHelpers
@@ -670,7 +646,6 @@ let generatePreparedARM64WithOptionsAndCache target options
       sumShapeRegistry;
       recordRegistry;
       rawSlotInitRetainTargets = None;
-      closurePayloadSizes;
       closureCaptureTypes = programMetadata.facts.closureCaptureTypes;
       functionNames;
       functionName = "";
@@ -1250,7 +1225,7 @@ let generatePreparedARM64WithOptionsAndCache target options
         let closureHelperTimer = startPhase () in
         let closureRcHelpers =
           (if rcHelperRequirements.LIR.needsClosureRcIncHelper then
-             generateClosureRefCountIncHelper ctx
+             generateClosureRefCountIncHelper ()
            else [])
           @
           if emitClosureRcDecHelper then
@@ -1321,9 +1296,6 @@ let generatePreparedARM64WithOptionsAndCache target options
       in
       let helperCacheKey =
         {
-          closurePayloadSizesFromParams =
-            StringOrder.Map.bindings
-              programMetadata.facts.closurePayloadSizesFromParams;
           closureCaptureTypes =
             StringOrder.Map.bindings programMetadata.facts.closureCaptureTypes;
           recursiveReleaseTypes =

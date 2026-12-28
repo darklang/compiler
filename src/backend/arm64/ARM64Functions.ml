@@ -109,7 +109,23 @@ let convertFunction heapOverflowTrapBody (ctx : codeGenContext)
           generateEpilogue func.LIR.usedCalleeSaved usedCalleeSavedF
             func.LIR.stackSize
       in
-      let functionEntryLabel = [ Symbolic.Label func.LIR.name ] in
+      let functionEntryLabel =
+        let entry = Symbolic.Label func.LIR.name in
+        if func.LIR.name = "_start" then [ entry ]
+        else
+          (* The process starts at the first word of the text segment.
+             All callable functions store the closure payload size just
+             before their entry label. *)
+          let payloadSize =
+            let facts =
+              match func.LIR.codegenFacts with
+              | Some facts -> facts
+              | None -> LIR.analyzeFunctionCodegenFacts func
+            in
+            Option.value facts.LIR.closurePayloadSizeFromParams ~default:8
+          in
+          [ Symbolic.ClosurePayloadSize payloadSize; entry ]
+      in
       let rootFrameInit =
         if func.LIR.name = "_start" then
           [

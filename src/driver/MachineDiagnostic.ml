@@ -447,6 +447,8 @@ let symLabelRef (value : Symbolic.labelRef) =
 
 let symInstr (value : Symbolic.instr) =
   match value with
+  | Symbolic.ClosurePayloadSize bytes ->
+      union "Instr" "ClosurePayloadSize" [ hostInt bytes ]
   | Symbolic.MOVZ (v0, v1, v2) ->
       union "Instr" "MOVZ" [ symReg v0; uint16 v1; hostInt v2 ]
   | Symbolic.MOVN (v0, v1, v2) ->
@@ -544,6 +546,8 @@ let symInstr (value : Symbolic.instr) =
       union "Instr" "STUR" [ symReg v0; symReg v1; int16 v2 ]
   | Symbolic.LDUR (v0, v1, v2) ->
       union "Instr" "LDUR" [ symReg v0; symReg v1; int16 v2 ]
+  | Symbolic.LDUR32 (v0, v1, v2) ->
+      union "Instr" "LDUR32" [ symReg v0; symReg v1; int16 v2 ]
   | Symbolic.BL v0 -> union "Instr" "BL" [ hostString v0 ]
   | Symbolic.BLR v0 -> union "Instr" "BLR" [ symReg v0 ]
   | Symbolic.BR v0 -> union "Instr" "BR" [ symReg v0 ]

@@ -22,7 +22,6 @@ type codeGenContext = {
   recordRegistry : LIR.recordRegistry;
   rawSlotInitRetainTargets :
     LIR.arm64SlotInitRootRetainTarget option LIR.SemanticTypeMap.t option;
-  closurePayloadSizes : int StringOrder.Map.t;
   closureCaptureTypes : AST.semanticType list StringOrder.Map.t;
   functionNames : string FunctionIdMap.t;
   functionName : string;
@@ -103,7 +102,6 @@ type rcReleasePlanSummary = LIR.arm64ReleasePlanSummary
 type rcHelperRequirements = LIR.arm64RcHelperRequirements
 
 type arm64ProgramFacts = {
-  closurePayloadSizesFromParams : int StringOrder.Map.t;
   closureCaptureTypes : AST.semanticType list StringOrder.Map.t;
   recursiveReleaseTypes : MemoryPlanning.SemanticTypeSet.t;
   cliArgvHelperLabels : StringOrder.Set.t;

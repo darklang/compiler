@@ -485,37 +485,11 @@ let emitRawSlotInit (ctx : codeGenContext) (ptr : LIR.reg)
               let ownershipInc =
                 match retainTarget with
                 | Some LIR.SlotInitListRootRetain ->
-                    [
-                      Symbolic.STP_pre
-                        (Symbolic.X0, Symbolic.X1, Symbolic.SP, -64);
-                      Symbolic.STP (Symbolic.X2, Symbolic.X3, Symbolic.SP, 16);
-                      Symbolic.STP (Symbolic.X4, Symbolic.X5, Symbolic.SP, 32);
-                      Symbolic.STP (Symbolic.X6, Symbolic.X7, Symbolic.SP, 48);
-                      Symbolic.MOV_reg (Symbolic.X0, valueReg);
-                      Symbolic.BL listRefCountIncHelperLabel;
-                      Symbolic.LDP (Symbolic.X6, Symbolic.X7, Symbolic.SP, 48);
-                      Symbolic.LDP (Symbolic.X4, Symbolic.X5, Symbolic.SP, 32);
-                      Symbolic.LDP (Symbolic.X2, Symbolic.X3, Symbolic.SP, 16);
-                      Symbolic.LDP_post
-                        (Symbolic.X0, Symbolic.X1, Symbolic.SP, 64);
-                    ]
+                    ARM64EmitReferenceCounts.callTaggedRetain
+                      listRefCountIncHelperLabel valueReg
                 | Some LIR.SlotInitDictRootRetain ->
-                    [
-                      Symbolic.STP_pre
-                        (Symbolic.X0, Symbolic.X1, Symbolic.SP, -80);
-                      Symbolic.STP (Symbolic.X2, Symbolic.X3, Symbolic.SP, 16);
-                      Symbolic.STP (Symbolic.X4, Symbolic.X5, Symbolic.SP, 32);
-                      Symbolic.STP (Symbolic.X6, Symbolic.X7, Symbolic.SP, 48);
-                      Symbolic.STP (Symbolic.X8, Symbolic.X9, Symbolic.SP, 64);
-                      Symbolic.MOV_reg (Symbolic.X0, valueReg);
-                      Symbolic.BL dictRefCountIncHelperLabel;
-                      Symbolic.LDP (Symbolic.X8, Symbolic.X9, Symbolic.SP, 64);
-                      Symbolic.LDP (Symbolic.X6, Symbolic.X7, Symbolic.SP, 48);
-                      Symbolic.LDP (Symbolic.X4, Symbolic.X5, Symbolic.SP, 32);
-                      Symbolic.LDP (Symbolic.X2, Symbolic.X3, Symbolic.SP, 16);
-                      Symbolic.LDP_post
-                        (Symbolic.X0, Symbolic.X1, Symbolic.SP, 80);
-                    ]
+                    ARM64EmitReferenceCounts.callTaggedRetain
+                      dictRefCountIncHelperLabel valueReg
                 | Some LIR.SlotInitDynamicBufferRetain ->
                     let refAddrReg, preserveAddr =
                       if valueReg = Symbolic.X13 || valueReg = Symbolic.X15 then

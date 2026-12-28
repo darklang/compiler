@@ -349,7 +349,12 @@ let refineWithCache cache knownWrites functions =
           let blocks =
             LIR.LabelMap.map (pruneBlock relevant) func.LIR.cfg.LIR.blocks
           in
-          if LIR.LabelMap.equal ( = ) blocks func.LIR.cfg.LIR.blocks then func
+          (* compare skips shared instruction values in unchanged blocks. *)
+          if
+            LIR.LabelMap.equal
+              (fun left right -> compare left right = 0)
+              blocks func.LIR.cfg.LIR.blocks
+          then func
           else { func with LIR.cfg = { func.LIR.cfg with LIR.blocks } }
         in
         match cache with
