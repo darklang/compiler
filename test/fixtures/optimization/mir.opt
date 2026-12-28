@@ -54,24 +54,24 @@ Function _start:
 Function fib:
   fib_entry:
     TailCall(fib$trmo, [v0, 0])
-    ret v2004
+    ret v11
 
 Function fib$trmo:
   fib$trmo_entry:
     jump fib$trmo_body
   fib$trmo_body:
     v0 <- Phi([(v4000, fib$trmo_entry), (v4, fib$trmo_ssa_2)]) : TInt64
-    v2001 <- Phi([(v4001, fib$trmo_entry), (v2003, fib$trmo_ssa_2)]) : TInt64
+    v8 <- Phi([(v4001, fib$trmo_entry), (v10, fib$trmo_ssa_2)]) : TInt64
     v1 <- v0 <= 1 : TInt64
     branch v1 ? fib$trmo_ssa_1 : fib$trmo_ssa_2
   fib$trmo_ssa_1:
-    v2002 <- v2001 + v0 : TInt64
-    ret v2002
+    v9 <- v8 + v0 : TInt64
+    ret v9
   fib$trmo_ssa_2:
     v2 <- v0 - 1 : TInt64
     v3 <- Call(fib$trmo, [v2, 0])
     v4 <- v0 - 2 : TInt64
-    v2003 <- v2001 + v3 : TInt64
+    v10 <- v8 + v3 : TInt64
     jump fib$trmo_body
 
 ---NAME---
@@ -90,21 +90,21 @@ Function _start:
 Function factorial:
   factorial_entry:
     TailCall(factorial$trmo, [v0, 1])
-    ret v2004
+    ret v9
 
 Function factorial$trmo:
   factorial$trmo_entry:
     jump factorial$trmo_body
   factorial$trmo_body:
     v0 <- Phi([(v4000, factorial$trmo_entry), (v2, factorial$trmo_ssa_2)]) : TInt64
-    v2001 <- Phi([(v4001, factorial$trmo_entry), (v2003, factorial$trmo_ssa_2)]) : TInt64
+    v6 <- Phi([(v4001, factorial$trmo_entry), (v8, factorial$trmo_ssa_2)]) : TInt64
     v1 <- v0 <= 1 : TInt64
     branch v1 ? factorial$trmo_ssa_1 : factorial$trmo_ssa_2
   factorial$trmo_ssa_1:
-    ret v2001
+    ret v6
   factorial$trmo_ssa_2:
     v2 <- v0 - 1 : TInt64
-    v2003 <- v2001 * v0 : TInt64
+    v8 <- v6 * v0 : TInt64
     jump factorial$trmo_body
 
 ---NAME---
@@ -121,21 +121,21 @@ let repeat (n: Int64) (acc: Int64) : Int64 =
 Function factorial:
   factorial_entry:
     TailCall(factorial$trmo, [v0, 1])
-    ret v2004
+    ret v14
 
 Function factorial$trmo:
   factorial$trmo_entry:
     jump factorial$trmo_body
   factorial$trmo_body:
     v0 <- Phi([(v4000, factorial$trmo_entry), (v2, factorial$trmo_ssa_2)]) : TInt64
-    v2001 <- Phi([(v4001, factorial$trmo_entry), (v2003, factorial$trmo_ssa_2)]) : TInt64
+    v11 <- Phi([(v4001, factorial$trmo_entry), (v13, factorial$trmo_ssa_2)]) : TInt64
     v1 <- v0 <= 1 : TInt64
     branch v1 ? factorial$trmo_ssa_1 : factorial$trmo_ssa_2
   factorial$trmo_ssa_1:
-    ret v2001
+    ret v11
   factorial$trmo_ssa_2:
     v2 <- v0 - 1 : TInt64
-    v2003 <- v2001 * v0 : TInt64
+    v13 <- v11 * v0 : TInt64
     jump factorial$trmo_body
 
 Function repeat:
