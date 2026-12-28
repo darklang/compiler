@@ -8,6 +8,7 @@ BENCHMARKS_DIR="$(dirname "$SCRIPT_DIR")"
 PROJECT_ROOT="$(dirname "$BENCHMARKS_DIR")"
 COMPILER="$PROJECT_ROOT/dark"
 OUTPUT_DIR=""
+PROBLEMS_DIR="$BENCHMARKS_DIR/problems"
 TARGET_ARGS=()
 KEEP_GOING=false
 BENCHMARKS=()
@@ -16,6 +17,7 @@ while [[ $# -gt 0 ]]; do
     case "$1" in
         --compiler=*) COMPILER="${1#*=}" ;;
         --output-dir=*) OUTPUT_DIR="${1#*=}" ;;
+        --problems-dir=*) PROBLEMS_DIR="${1#*=}" ;;
         --target=*) TARGET_ARGS=("$1") ;;
         --keep-going) KEEP_GOING=true ;;
         --*)
@@ -28,7 +30,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 if [[ -z "$OUTPUT_DIR" || ${#BENCHMARKS[@]} -eq 0 ]]; then
-    echo "Usage: $0 [--compiler=PATH] [--target=TARGET] [--keep-going] --output-dir=PATH BENCHMARK..." >&2
+    echo "Usage: $0 [--compiler=PATH] [--target=TARGET] [--keep-going] [--problems-dir=PATH] --output-dir=PATH BENCHMARK..." >&2
     exit 1
 fi
 
@@ -45,7 +47,7 @@ fi
 BATCH_ARGS+=(--)
 OUTPUTS=()
 for benchmark in "${BENCHMARKS[@]}"; do
-    source_path="$BENCHMARKS_DIR/problems/$benchmark/dark/main.dark"
+    source_path="$PROBLEMS_DIR/$benchmark/dark/main.dark"
     output_path="$OUTPUT_DIR/$benchmark/dark/main"
     if [[ ! -f "$source_path" ]]; then
         echo "Dark benchmark source not found: $source_path" >&2
