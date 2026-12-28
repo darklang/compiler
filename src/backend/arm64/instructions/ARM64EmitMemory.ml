@@ -15,96 +15,51 @@ open HeapAllocation
 open LeakAccounting
 open ARM64Operands
 
-(*
-   Heap allocator with free list support
-   X27 = free list heads base, X28 = bump allocator pointer
-   Memory layout with reference counting:
-   [payload: sizeBytes][refcount: 8 bytes]
-   Algorithm:
-   1. Check free list for this size class (sizeClassOffset = sizeBytes)
-   2. If free list non-empty: pop from list, initialize refcount, return
-   3. If empty: bump allocate from X28
-   Code structure (10 instructions):
-   LDR X15, [X27, sizeBytes]         ; Load free list head
-   CBZ X15, +5                       ; If empty, skip to bump alloc (5 instrs)
-   MOV dest, X15                     ; dest = freed block
-   LDR X14, [X15, 0]                 ; Load next pointer from freed block
-   STR X14, [X27, sizeBytes]         ; Update free list head
-   MOVZ X14, 1                       ; X14 = 1 (initial ref count)
-   STR X14, [dest, sizeBytes]        ; Store ref count
-   B +5                              ; Skip bump allocator (5 instrs)
-   ; Bump allocator:
-   MOV dest, X28                     ; dest = current heap pointer
-   MOVZ X15, 1                       ; X15 = 1 (initial ref count)
-   STR X15, [X28, sizeBytes]         ; store ref count after payload
-   ADD X28, X28, totalSize           ; bump pointer
-   (continue)
-   Total size includes 8 bytes for ref count, aligned to 8 bytes
-   Bump allocator only (no free list reuse)
-   dest = current heap pointer
-   X15 = 1 (initial ref count)
-   store ref count after payload
-   bump pointer
-   Full allocator with free list support
-   dest = freed block
-   Load next pointer
-   Update free list head
-   X14 = 1 (initial ref count)
-   Store ref count
-   Load free list head
-   If empty, jump past pop path + branch to bump alloc
-   B uses a current-PC-relative instruction offset, so skipping N instructions needs N + 1.
-*)
 let countAlloc ctx bytes =
   if profiling ctx then ARM64Profile.allocConstant bytes else []
 
+(* X27 holds free-list heads indexed by payload size. Load the head straight
+   into the result and share initialization with the checked bump path. *)
 let emitHeapAlloc (ctx : codeGenContext) (dest : LIR.reg) (sizeBytes : int) =
   lirRegToARM64Reg dest
   |> Result.map (fun destReg ->
       let totalSize = add (add sizeBytes 8) 7 land lnot 7 in
-      if ctx.options.disableFreeList || sizeBytes < 0 || sizeBytes >= freeListSize
-      then
-        withHeapBoundsCheck ctx.heapOverflowLabel
-          [
-            Symbolic.ADD_imm (Symbolic.X14, Symbolic.X28, totalSize land 65535);
-          ]
+      let offset = int16 sizeBytes in
+      let nextPtr =
+        if totalSize < 4096 then
+          [ Symbolic.ADD_imm (Symbolic.X14, Symbolic.X28, totalSize) ]
+        else
+          loadImmediate Symbolic.X14 (Int64.of_int totalSize)
+          @ [ Symbolic.ADD_reg (Symbolic.X14, Symbolic.X28, Symbolic.X14) ]
+      in
+      let bumpAlloc =
+        withHeapBoundsCheck ctx.heapOverflowLabel nextPtr
           [
             Symbolic.MOV_reg (destReg, Symbolic.X28);
-            Symbolic.MOVZ (Symbolic.X15, 1, 0);
-            Symbolic.STR (Symbolic.X15, Symbolic.X28, int16 sizeBytes);
-            Symbolic.ADD_imm (Symbolic.X28, Symbolic.X28, totalSize land 65535);
+            Symbolic.MOV_reg (Symbolic.X28, Symbolic.X14);
           ]
-        @ generateLeakCounterInc ctx
-        @ countAlloc ctx totalSize
-      else
-        let popFreeList =
+      in
+      let allocate =
+        if
+          ctx.options.disableFreeList || sizeBytes < 0
+          || sizeBytes >= freeListSize
+        then bumpAlloc
+        else
           [
-            Symbolic.MOV_reg (destReg, Symbolic.X15);
-            Symbolic.LDR (Symbolic.X14, Symbolic.X15, 0);
-            Symbolic.STR (Symbolic.X14, Symbolic.X27, int16 sizeBytes);
-            Symbolic.MOVZ (Symbolic.X14, 1, 0);
-            Symbolic.STR (Symbolic.X14, destReg, int16 sizeBytes);
+            Symbolic.LDR (destReg, Symbolic.X27, offset);
+            Symbolic.CBZ_offset (destReg, 4);
+            Symbolic.LDR (Symbolic.X14, destReg, 0);
+            Symbolic.STR (Symbolic.X14, Symbolic.X27, offset);
+            Symbolic.B (List.length bumpAlloc + 1);
           ]
-        in
-        let bumpAlloc =
-          withHeapBoundsCheck ctx.heapOverflowLabel
-            [
-              Symbolic.ADD_imm (Symbolic.X14, Symbolic.X28, totalSize land 65535);
-            ]
-            [
-              Symbolic.MOV_reg (destReg, Symbolic.X28);
-              Symbolic.MOVZ (Symbolic.X15, 1, 0);
-              Symbolic.STR (Symbolic.X15, Symbolic.X28, int16 sizeBytes);
-              Symbolic.ADD_imm (Symbolic.X28, Symbolic.X28, totalSize land 65535);
-            ]
-        in
-        [
-          Symbolic.LDR (Symbolic.X15, Symbolic.X27, int16 sizeBytes);
-          Symbolic.CBZ_offset (Symbolic.X15, List.length popFreeList + 2);
+          @ bumpAlloc
+      in
+      allocate
+      @ [
+          Symbolic.MOVZ (Symbolic.X15, 1, 0);
+          Symbolic.STR (Symbolic.X15, destReg, offset);
         ]
-        @ popFreeList
-        @ [ Symbolic.B (List.length bumpAlloc + 1) ]
-        @ bumpAlloc @ generateLeakCounterInc ctx @ countAlloc ctx totalSize)
+      @ generateLeakCounterInc ctx @ countAlloc ctx totalSize)
 
 (*
    Store value at addr + offset (offset is in bytes)
@@ -304,9 +259,7 @@ let emitRawAlloc (ctx : codeGenContext) (dest : LIR.reg) (numBytes : LIR.reg) =
           let alignSizeInstrs =
             [
               Symbolic.ADD_imm (Symbolic.X15, numBytesReg, 7);
-              Symbolic.MOVZ (Symbolic.X14, 3, 0);
-              Symbolic.LSR_reg (Symbolic.X15, Symbolic.X15, Symbolic.X14);
-              Symbolic.LSL_reg (Symbolic.X15, Symbolic.X15, Symbolic.X14);
+              Symbolic.AND_imm (Symbolic.X15, Symbolic.X15, -8L);
             ]
           in
           if ctx.options.disableFreeList then

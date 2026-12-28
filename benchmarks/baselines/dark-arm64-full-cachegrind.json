@@ -10,127 +10,127 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "4635e1340878d76e8625ddea643585651f10892e3c57fcb7c05ce159852ac545",
-  "generated_at": "2026-12-28T10:20:44+00:00",
+  "generated_at": "2026-12-28T10:32:24+00:00",
   "compiler": {
-    "commit": "50f3066b66067a11c2eaefd99d2e277553d4bbf6",
-    "subject": "Skip empty roots before calling ARM64 retain helpers"
+    "commit": "c6c097f6409bfcae3f8c24afea26b8f57bd928ee",
+    "subject": "Reduce ARM64 division, allocation and indexed list costs"
   },
   "benchmarks": [
     {
       "name": "ackermann",
-      "instructions": 122786236
+      "instructions": 122786175
     },
     {
       "name": "binary_trees",
-      "instructions": 10422885
+      "instructions": 10324519
     },
     {
       "name": "collatz",
-      "instructions": 91656734
+      "instructions": 70189849
     },
     {
       "name": "edigits",
-      "instructions": 28701073
+      "instructions": 25604442
     },
     {
       "name": "factorial",
-      "instructions": 53480
+      "instructions": 53420
     },
     {
       "name": "fannkuch",
-      "instructions": 157722867
+      "instructions": 135382212
     },
     {
       "name": "fasta",
-      "instructions": 5506062
+      "instructions": 4932767
     },
     {
       "name": "fft",
-      "instructions": 1771893
+      "instructions": 1662088
     },
     {
       "name": "fib",
-      "instructions": 7629132
+      "instructions": 7629091
     },
     {
       "name": "huffman",
-      "instructions": 103793565
+      "instructions": 96213202
     },
     {
       "name": "leibniz",
-      "instructions": 17002098
+      "instructions": 17002057
     },
     {
       "name": "mandelbrot",
-      "instructions": 15140483
+      "instructions": 15140422
     },
     {
       "name": "matmul",
-      "instructions": 32289365
+      "instructions": 31166064
     },
     {
       "name": "merkletrees",
-      "instructions": 3869429
+      "instructions": 3869369
     },
     {
       "name": "myers_diff",
-      "instructions": 2489605
+      "instructions": 2383544
     },
     {
       "name": "nbody",
-      "instructions": 10802959
+      "instructions": 10742927
     },
     {
       "name": "nqueen",
-      "instructions": 6924070
+      "instructions": 6924029
     },
     {
       "name": "nsieve",
-      "instructions": 37425226
+      "instructions": 36553143
     },
     {
       "name": "pisum",
-      "instructions": 803576
+      "instructions": 803515
     },
     {
       "name": "primes",
-      "instructions": 1229359
+      "instructions": 1224319
     },
     {
       "name": "quicksort",
-      "instructions": 57083367
+      "instructions": 50623799
     },
     {
       "name": "raytracer",
-      "instructions": 35843256
+      "instructions": 34338507
     },
     {
       "name": "regex_lite",
-      "instructions": 630253
+      "instructions": 563809
     },
     {
       "name": "spectral_norm",
-      "instructions": 177916186
+      "instructions": 154777104
     },
     {
       "name": "string_equality",
-      "instructions": 1168340
+      "instructions": 1168065
     },
     {
       "name": "sum_to_n",
-      "instructions": 53612
+      "instructions": 53551
     },
     {
       "name": "tak",
-      "instructions": 48001816
+      "instructions": 48001739
     },
     {
       "name": "tinytemplate",
-      "instructions": 45629360
+      "instructions": 41688608
     },
     {
       "name": "warden",
-      "instructions": 434668
+      "instructions": 417682
     }
   ]
 }

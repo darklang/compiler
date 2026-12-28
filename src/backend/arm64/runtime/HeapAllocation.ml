@@ -135,12 +135,24 @@ let generateBlockRoutines target =
   let largeHead reg =
     [ S.MOVZ (reg, largeBlockHeadOffset, 0); S.ADD_reg (reg, S.X27, reg) ]
   in
-  let overClasses reg label =
-    [ S.MOVZ (S.X13, freeListSize, 0); S.CMP_reg (reg, S.X13); S.B_cond_label (S.HI, label) ]
+  let overClasses reg temp label =
+    [
+      S.MOVZ (temp, freeListSize, 0);
+      S.CMP_reg (reg, temp);
+      S.B_cond_label (S.HI, label);
+    ]
   in
-  let classSlot dest size = [ S.ADD_reg (dest, S.X27, size); S.SUB_imm (dest, dest, 8) ] in
+  (* Only the large-block paths need more than two scratch registers. *)
+  let enter label large =
+    [ S.Label label; S.STP_pre (S.X9, S.X10, S.SP, -16) ]
+    @ overClasses S.X15 S.X9 large
+  in
+  let return = [ S.LDP_post (S.X9, S.X10, S.SP, 16); S.RET ] in
+  let classSlot dest size =
+    [ S.ADD_reg (dest, S.X27, size); S.SUB_imm (dest, dest, 8) ]
+  in
   (* X15 = aligned total size in, X14 = block out *)
-  let allocSave, allocRestore = save [ S.X9; S.X10; S.X11; S.X12; S.X13 ] in
+  let splitSave, splitRestore = save [ S.X11; S.X12; S.X13 ] in
   let alloc = blockAllocLabel in
   let allocLarge = alloc ^ "_large" in
   let allocWalk = alloc ^ "_walk" in
@@ -149,18 +161,23 @@ let generateBlockRoutines target =
   let allocBump = alloc ^ "_bump" in
   let allocOut = alloc ^ "_out" in
   let allocRoutine =
-    [ S.Label alloc ] @ allocSave
-    @ overClasses S.X15 allocLarge
-    @ classSlot S.X9 S.X15
+    enter alloc allocLarge @ classSlot S.X9 S.X15
     @ [
         S.LDR (S.X14, S.X9, 0);
         S.CBZ (S.X14, allocBump);
         S.LDR (S.X10, S.X14, 0);
         S.STR (S.X10, S.X9, 0);
-        S.B_label allocOut;
-        S.Label allocLarge;
       ]
-    @ largeHead S.X9
+    @ return
+    @ [
+        S.Label allocBump;
+        S.MOV_reg (S.X14, S.X28);
+        S.ADD_reg (S.X28, S.X28, S.X15);
+        S.LDR (S.X9, S.X27, heapEndOffset);
+        S.CMP_reg (S.X28, S.X9);
+        S.B_cond_label (S.HI, blockOomLabel);
+      ]
+    @ return @ [ S.Label allocLarge ] @ largeHead S.X9
     @ [
         S.Label allocWalk;
         S.LDR (S.X14, S.X9, 0);
@@ -171,11 +188,14 @@ let generateBlockRoutines target =
         S.MOV_reg (S.X9, S.X14);
         S.B_label allocWalk;
         S.Label allocFound;
+      ]
+    @ splitSave
+    @ [
         S.SUB_reg (S.X10, S.X10, S.X15);
         S.ADD_reg (S.X11, S.X14, S.X15);
         S.LDR (S.X12, S.X14, 0);
       ]
-    @ overClasses S.X10 "__dark_block_alloc_split"
+    @ overClasses S.X10 S.X13 "__dark_block_alloc_split"
     @ [
         (* a remainder of total size T belongs to small class T - 8 *)
         S.Label allocSmallRest;
@@ -192,20 +212,13 @@ let generateBlockRoutines target =
         S.STR (S.X12, S.X11, 0);
         S.STR (S.X10, S.X11, 8);
         S.STR (S.X11, S.X9, 0);
-        S.B_label allocOut;
-        S.Label allocBump;
-        S.MOV_reg (S.X14, S.X28);
-        S.ADD_reg (S.X28, S.X28, S.X15);
-        S.LDR (S.X9, S.X27, heapEndOffset);
-        S.CMP_reg (S.X28, S.X9);
-        S.B_cond_label (S.HI, blockOomLabel);
         S.Label allocOut;
       ]
-    @ allocRestore () @ [ S.RET ]
+    @ splitRestore () @ return
   in
   (* X14 = block, X15 = aligned total size *)
   let freeSave, freeRestore =
-    save [ S.X0; S.X1; S.X2; S.X8; S.X9; S.X10; S.X11; S.X12; S.X13; S.X14; S.X16 ]
+    save [ S.X0; S.X1; S.X2; S.X8; S.X11; S.X12; S.X13; S.X14; S.X16 ]
   in
   let free = blockFreeLabel in
   let freeLarge = free ^ "_large" in
@@ -256,15 +269,12 @@ let generateBlockRoutines target =
         ]
   in
   let freeRoutine =
-    [ S.Label free ] @ freeSave
-    @ overClasses S.X15 freeLarge
-    @ classSlot S.X9 S.X15
+    enter free freeLarge @ classSlot S.X9 S.X15
     @ [
-        S.LDR (S.X10, S.X9, 0);
-        S.STR (S.X10, S.X14, 0);
-        S.STR (S.X14, S.X9, 0);
-        S.B_label freeDone;
-        S.Label freeLarge;
+        S.LDR (S.X10, S.X9, 0); S.STR (S.X10, S.X14, 0); S.STR (S.X14, S.X9, 0);
+      ]
+    @ return @ [ S.Label freeLarge ] @ freeSave
+    @ [
         S.MOVZ (S.X9, 1, 16);
         S.CMP_reg (S.X15, S.X9);
         S.B_cond_label (S.LO, freeKeep);
@@ -335,7 +345,7 @@ let generateBlockRoutines target =
         S.MOV_reg (S.X28, S.X14);
         S.Label freeDone;
       ]
-    @ freeRestore () @ [ S.RET ]
+    @ freeRestore () @ return
   in
   (* X14 = a dead canonical String/Blob/Int buffer. Logical length is a
      conservative capacity when a producer reserved extra bytes. Raw
