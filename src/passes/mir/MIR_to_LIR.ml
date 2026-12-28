@@ -1320,6 +1320,8 @@ let selectInstr arch instr variantRegistry recordRegistry printRcContext
   | M.HeapLoad (dest, addr, offset, valueType) -> (
       let addr = vregToLIRReg addr in
       match valueType with
+      | Some AST.TFloat64 when arch = Platform.X86_64 ->
+          pure (L.X64FloatHeapLoad (vregToLIRFReg dest, addr, offset))
       | Some AST.TFloat64 ->
           let temp = L.Physical L.X9 in
           Ok

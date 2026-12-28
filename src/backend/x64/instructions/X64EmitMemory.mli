@@ -11,6 +11,9 @@ val emitHeapStore :
   LIR.operand ->
   (X86_64.instr list, string) result
 
+val emitFloatHeapLoad :
+  LIR.fReg -> LIR.reg -> int -> (X86_64.instr list, string) result
+
 val emitHeapLoad :
   X64CodeGenTypes.funcCtx ->
   LIR.reg ->
