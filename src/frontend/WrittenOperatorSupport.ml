@@ -132,8 +132,24 @@ let[@warning "-4"] checkOperator ~primitivePower checkExpression checkedLiteral
             else None
         | _ -> Some leftType
       in
-      bind (check afterLeft rightExpected right)
-        (fun (rightType, checkedRight, finalSymbols) ->
+      let operands =
+        bind (check afterLeft rightExpected right)
+          (fun (rightType, checkedRight, finalSymbols) ->
+            let constrained =
+              match infix with
+              | WT.InfixFnCall (WT.ComparisonEquals | WT.ComparisonNotEquals)
+                when WrittenCheckingState.hasPendingInteger finalSymbols
+                       leftType
+                     || WrittenCheckingState.hasPendingInteger finalSymbols
+                          rightType ->
+                  WrittenCheckingState.constrain leftType rightType finalSymbols
+              | _ -> Ok finalSymbols
+            in
+            Result.map
+              (fun symbols -> (rightType, checkedRight, symbols))
+              constrained)
+      in
+      bind operands (fun (rightType, checkedRight, finalSymbols) ->
           let leftType = WrittenCheckingState.resolve finalSymbols leftType in
           let rightType = WrittenCheckingState.resolve finalSymbols rightType in
           let integer =

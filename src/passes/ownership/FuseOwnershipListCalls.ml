@@ -51,6 +51,7 @@ let rec mapExpr rewrite state expr =
   in
   let mapped, next =
     match expr with
+    | C.PendingIntegerLiteral _
     | C.UnitLiteral | C.Int64Literal _ | C.Int128Literal _ | C.BigIntLiteral _
     | C.Int8Literal _ | C.Int16Literal _ | C.Int32Literal _ | C.UInt8Literal _
     | C.UInt16Literal _ | C.UInt32Literal _ | C.UInt64Literal _
@@ -212,6 +213,7 @@ let rec removeFirst value = function
   | head :: tail -> head :: removeFirst value tail
 
 let isSafeArgument = function
+  | C.PendingIntegerLiteral _
   | C.Local _ | C.UnitLiteral | C.Int64Literal _ | C.Int8Literal _
   | C.Int16Literal _ | C.Int32Literal _ | C.UInt8Literal _ | C.UInt16Literal _
   | C.UInt32Literal _ | C.UInt64Literal _ | C.BoolLiteral _ | C.FloatLiteral _

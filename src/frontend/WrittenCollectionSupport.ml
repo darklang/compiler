@@ -643,8 +643,9 @@ let matchExpression checkExpression literal globals locals symbols expected
                       checkExpression globals (armLocals bindings) afterPattern
                         None arm.WT.rhs
                     with
-                    | Ok (typ, _, _) -> Some typ
-                    | Error _ -> None))
+                    | Ok (typ, _, _) when not (Unification.containsTVar typ) ->
+                        Some typ
+                    | Ok _ | Error _ -> None))
               cases
       in
       let rec checkCasesIn globals symbols resultType reversed = function
@@ -711,7 +712,10 @@ let matchExpression checkExpression literal globals locals symbols expected
                 (if
                    WrittenPatternSupport.matchIsExhaustive globals symbols
                      (WrittenCheckingState.resolve symbols scrutineeType)
-                     checkedScrutinee covering
+                     (if Unification.containsTVar scrutineeType then
+                        WrittenCheckingState.resolveExpression symbols checkedScrutinee
+                      else checkedScrutinee)
+                     covering
                  then Ok (cases, symbols)
                  else
                    map

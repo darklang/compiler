@@ -13,6 +13,20 @@ val resolveExpression : t -> CheckedAST.expr -> CheckedAST.expr
 val constrain : AST.semanticType -> AST.semanticType -> t -> (t, string) result
 val requireOperator : AST.binOp -> AST.semanticType -> t -> (t, string) result
 val validateOperator : AST.binOp -> AST.semanticType -> (unit, string) result
+
+val checkInteger :
+  AST.semanticType option -> int64 -> t -> (AST.semanticType * t, string) result
+
+val hasPendingInteger : t -> AST.semanticType -> bool
+
+val requireTrait :
+  TraitCatalog.obligation list ->
+  TraitCatalog.obligation ->
+  t ->
+  (t, string) result
+
+val validateTraits : t -> (t, string) result
+val defaultIntegers : t -> (t, string) result
 val defaultOperands : t -> (t, string) result
 
 val freshenType :

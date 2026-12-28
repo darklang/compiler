@@ -44,10 +44,10 @@ val catalog :
 
 val checkSignatureBounds :
   WrittenTypeSupport.globals ->
-  CheckedAST.symbols ->
+  WrittenCheckingState.t ->
   WrittenTypeSupport.functionSignature ->
   AST.semanticType list ->
-  (unit, string) result
+  (WrittenCheckingState.t, string) result
 
 val selectCall :
   CheckedAST.symbols ->

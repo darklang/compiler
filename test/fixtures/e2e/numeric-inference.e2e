@@ -1,0 +1,44 @@
+// Bare integers take their types from later uses of the same value.
+let a = 40 in Stdlib.Int64.fromUInt16(a) = 40
+let a = 65535 in Stdlib.Int64.fromUInt16(a) = 65535
+let a = 65536 in Stdlib.Int64.fromUInt16(a) = compileerror="does not fit"
+let a = 40s64 in Stdlib.Int64.fromUInt16(a) = compileerror="Expected TUInt16, got TInt64"
+let a = 40 in (Stdlib.Int64.fromUInt16(a), Stdlib.Int64.fromInt8(a)) = compileerror="Expected TInt8, got TUInt16"
+
+// A generic callback can constrain individual fields of its input.
+Stdlib.List.fold([(4, 4), (2, 2)], (64s8, 0), fun((x, n), (shift, width)) -> (x >> shift, n + width)) = (1s8, 6)
+
+// Arms agree on the type of the result, including inside constructors.
+let half = match 1 with | 1 -> 128 | _ -> 9223372036854775808z in half = 128z
+let value = match true with | true -> Some(0) | false -> Some(1z) in value = Some(0z)
+
+// Constraints also reach the operands of an unannotated binding.
+let unit = 2 ** 52 in 9007199254740992z / unit = 2z
+let a = 41 in a + 1 = 42s64
+Stdlib.Int64.fromUInt16(40s64) = compileerror="Expected TUInt16, got TInt64"
+let a = 40 in a == 40u16 = true
+let a = 40 in 40u16 == a = true
+
+// Imported definitions exercise the same inference through their public APIs.
+Stdlib.Bits.Int8.leadingZeros(1s8) = 7
+Stdlib.Bits.UInt128.trailingZeros(8u128) = 3
+Stdlib.Bytes.readInt8(Stdlib.Bytes.fromList([128]), 0) = Ok(-128s8)
+Stdlib.Bytes.readInt64(Stdlib.Bytes.fromList([128, 0, 0, 0, 0, 0, 0, 0]), 0, Stdlib.Bytes.Endianness.BigEndian) = Ok(-9223372036854775808s64)
+Stdlib.Crypto.constantTimeEquals("alpha", "alpha") = true
+Stdlib.Crypto.constantTimeEquals("alpha", "alphb") = false
+Stdlib.Bytes.length(Stdlib.Crypto.hmac(Stdlib.Crypto.DigestAlgorithm.Sha256, Stdlib.Bytes.fromList([1]), Stdlib.Bytes.fromList([2]))) = 32
+Stdlib.Decimal.parse("1") = Ok(1dec)
+Stdlib.Decimal.fromFloat32(Stdlib.Float32.fromFloat64(1.25)) = Some(1.25dec)
+Stdlib.Decimal.fromFloat64(1.25) = Some(1.25dec)
+Stdlib.Float32.roundTo(Stdlib.Float32.fromFloat64(1.25), 1) = Stdlib.Float32.fromFloat64(1.2)
+Stdlib.Float64.roundTo(1.25, 1) = 1.2
+Stdlib.Float64.toStringFixed(1.25, 1) = "1.2"
+match 40 with | 40u16 -> true | _ -> false = true
+match 40 with | 40 -> true = true
+match 256 with | 0u8 -> true | _ -> false = compileerror="does not fit"
+
+// A trait use can precede the call that fixes the integer width.
+let a = 40 in let text = Stdlib.display(a) in (text, Stdlib.Int64.fromUInt16(a)) = ("40", 40)
+Stdlib.min(7, 3) = 3
+false && 5 = false
+(if 5 then "a" else "b") = error="A condition must be a Bool, but got an Int64 (5)"

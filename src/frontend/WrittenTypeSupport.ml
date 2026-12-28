@@ -207,34 +207,7 @@ let requireType expected actual =
         ^ StructuralFormat.semanticType actual)
   | _ -> Ok ()
 
-(* A bare integer takes the integer type its place wants and must fit it; where nothing
-   decides, it is an Int64. *)
-let[@warning "-4"] bareIntegerType expected value =
-  let z = Z.of_int64 value in
-  let fits bits signed =
-    let half = Z.shift_left Z.one (bits - 1) in
-    if signed then Z.geq z (Z.neg half) && Z.lt z half
-    else Z.geq z Z.zero && Z.lt z (Z.shift_left half 1)
-  in
-  let sized typ bits signed =
-    if fits bits signed then Ok typ
-    else
-      Error
-        (Int64.to_string value ^ " does not fit in "
-        ^ StructuralFormat.semanticType typ)
-  in
-  match expected with
-  | Some AST.TInt8 -> sized AST.TInt8 8 true
-  | Some AST.TUInt8 -> sized AST.TUInt8 8 false
-  | Some AST.TInt16 -> sized AST.TInt16 16 true
-  | Some AST.TUInt16 -> sized AST.TUInt16 16 false
-  | Some AST.TInt32 -> sized AST.TInt32 32 true
-  | Some AST.TUInt32 -> sized AST.TUInt32 32 false
-  | Some AST.TUInt64 -> sized AST.TUInt64 64 false
-  | Some ((AST.TInt128 | AST.TUInt128 | AST.TInt) as typ) ->
-      if typ = AST.TUInt128 && Int64.compare value 0L < 0 then sized typ 1 false
-      else Ok typ
-  | _ -> Ok AST.TInt64
+let bareIntegerType = WrittenIntegerLiteral.contextualType
 
 let isBare (suffix : Tokenizer.tokenRange) = suffix.Tokenizer.start = suffix.Tokenizer.end_
 
@@ -782,19 +755,28 @@ let defer check symbols wanted expression first (failure : failure) =
       | Ok (actual, value, symbols) ->
           let actual = WrittenCheckingState.resolve symbols actual in
           let wanted = WrittenCheckingState.resolve symbols wanted in
-          if
-            actual = AST.TNever
-            || Option.is_some (Unification.reconcileTypes None wanted actual)
-          then first
-          else
-            let binding, symbols =
-              WrittenCheckingState.allocateBinding "deferred" symbols
-            in
-            let message, symbols =
-              failure actual (CheckedAST.Local binding) symbols
-            in
-            let raise, symbols = raiseAt wanted message symbols in
-            Ok
-              ( wanted,
-                CheckedAST.Let (CheckedAST.LPVariable binding, value, raise),
-                symbols ))
+          let classified =
+            if WrittenCheckingState.hasPendingInteger symbols actual then
+              Result.map
+                (fun symbols -> (AST.TInt64, symbols))
+                (WrittenCheckingState.constrain AST.TInt64 actual symbols)
+            else Ok (actual, symbols)
+          in
+          Result.bind classified (fun (actual, symbols) ->
+              if
+                actual = AST.TNever
+                || Option.is_some
+                     (Unification.reconcileTypes None wanted actual)
+              then first
+              else
+                let binding, symbols =
+                  WrittenCheckingState.allocateBinding "deferred" symbols
+                in
+                let message, symbols =
+                  failure actual (CheckedAST.Local binding) symbols
+                in
+                let raise, symbols = raiseAt wanted message symbols in
+                Ok
+                  ( wanted,
+                    CheckedAST.Let (CheckedAST.LPVariable binding, value, raise),
+                    symbols )))

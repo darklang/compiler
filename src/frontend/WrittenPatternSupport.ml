@@ -130,8 +130,14 @@ let mergePatternBindings left right =
 
 let[@warning "-4"] rec checkMatchPattern ?(coverage = false) globals symbols
     prebound expected pattern =
+  let expected = WrittenCheckingState.resolve symbols expected in
   let literal typ result =
-    map (fun () -> (result, M.empty, symbols)) (requireType (Some typ) expected)
+    bind (requireType (Some typ) expected) (fun () ->
+        if WrittenCheckingState.hasPendingInteger symbols expected then
+          map
+            (fun symbols -> (result, M.empty, symbols))
+            (WrittenCheckingState.constrain expected typ symbols)
+        else Ok (result, M.empty, symbols))
   in
   let rec children symbols bindings reversed remaining =
     match remaining with

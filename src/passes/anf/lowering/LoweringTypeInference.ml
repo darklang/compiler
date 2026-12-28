@@ -122,6 +122,8 @@ let rec inferTypeCore sums names expr environment registry variants functions
   | C.ReturnScope (_, typ, _) -> Ok (C.semanticType typ)
   | C.EarlyReturn _ | C.RuntimeError _ -> Ok AST.TNever
   | C.UnitLiteral -> Ok AST.TUnit
+  | C.PendingIntegerLiteral _ ->
+      Crash.crash "An unresolved integer literal reached ANF lowering"
   | C.Int64Literal _ -> Ok AST.TInt64
   | C.Int128Literal _ -> Ok AST.TInt128
   | C.BigIntLiteral _ -> Ok AST.TInt

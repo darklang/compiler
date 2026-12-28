@@ -322,7 +322,9 @@ let splitTrailingRange state index trailingLength =
 let int64Ranges state index =
   let whole = rng state index and text = txt state index in
   let last = if text = "" then '_' else text.[String.length text - 1] in
-  if last >= '0' && last <= '9' then
+  if String.ends_with ~suffix:"s64" (String.lowercase_ascii text) then
+    splitTrailingRange state index 3
+  else if last >= '0' && last <= '9' then
     (whole, { start = whole.end_; end_ = whole.end_ })
   else splitTrailingRange state index 1
 

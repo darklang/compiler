@@ -2080,6 +2080,7 @@ let rec mapExpr rewrite symbols expr =
   in
   let mapped, symbols =
     match expr with
+    | PendingIntegerLiteral _
     | UnitLiteral | Int64Literal _ | Int128Literal _ | BigIntLiteral _
     | Int8Literal _ | Int16Literal _ | Int32Literal _ | UInt8Literal _
     | UInt16Literal _ | UInt32Literal _ | UInt64Literal _ | UInt128Literal _
@@ -2470,6 +2471,7 @@ let rewriteProgram ?(generics = M.empty) (env : Types.typeCheckEnv) program =
               | StringText _ -> state
               | StringExpr expr -> capture expr state)
             collected parts
+      | PendingIntegerLiteral _
       | UnitLiteral | Int64Literal _ | Int128Literal _ | BigIntLiteral _
       | Int8Literal _ | Int16Literal _ | Int32Literal _ | UInt8Literal _
       | UInt16Literal _ | UInt32Literal _ | UInt64Literal _ | UInt128Literal _

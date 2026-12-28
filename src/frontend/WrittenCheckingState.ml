@@ -9,6 +9,8 @@ type t = {
   substitution : Types.substitution;
   flexible : S.t;
   nextVariable : int;
+  integers : (AST.semanticType * int64) list;
+  traits : (TraitCatalog.obligation list * TraitCatalog.obligation) list;
   operators : (AST.binOp * AST.semanticType) list;
   earlyReturns : AST.bindingId list;
 }
@@ -19,6 +21,8 @@ let create symbols =
     substitution = M.empty;
     flexible = S.empty;
     nextVariable = 0;
+    integers = [];
+    traits = [];
     operators = [];
     earlyReturns = [];
   }
@@ -196,6 +200,82 @@ let freshenType rigid typ state =
   in
   let typ, _, state = freshen M.empty state (resolve state typ) in
   (typ, state)
+
+let checkInteger expected value state =
+  let defer typ state =
+    Ok (typ, { state with integers = (typ, value) :: state.integers })
+  in
+  match expected with
+  | None ->
+      let typ, state = freshenType S.empty (AST.TVar "integer") state in
+      defer typ state
+  | Some ((AST.TInferenceVar (_, name) | AST.TVar name) as typ)
+    when S.mem name state.flexible ->
+      defer typ state
+  | _ ->
+      Result.map
+        (fun typ -> (typ, state))
+        (WrittenIntegerLiteral.contextualType expected value)
+
+let hasPendingInteger state typ =
+  match resolve state typ with
+  | (AST.TInferenceVar _ | AST.TVar _) as typ ->
+      List.exists
+        (fun (integerType, _) -> resolve state integerType = typ)
+        state.integers
+  | _ -> false
+
+let hasPendingIntegerInType state typ =
+  let names = Types.collectTypeVarsInType (resolve state typ) [] in
+  names <> []
+  && List.exists
+       (fun (integerType, _) ->
+         match resolve state integerType with
+         | AST.TInferenceVar (_, name) | AST.TVar name -> List.mem name names
+         | _ -> false)
+       state.integers
+
+let requireTrait available (name, args) state =
+  let obligation = (name, List.map (resolve state) args) in
+  if List.exists (hasPendingIntegerInType state) args then
+    Ok { state with traits = (available, obligation) :: state.traits }
+  else
+    Result.map
+      (fun () -> state)
+      (TraitResolution.check
+         (CheckedAST.traitCatalog state.symbols)
+         available obligation)
+
+let validateTraits state =
+  List.fold_left
+    (fun result (available, (name, args)) ->
+      Result.bind result (fun () ->
+          TraitResolution.check
+            (CheckedAST.traitCatalog state.symbols)
+            available
+            (name, List.map (resolve state) args)))
+    (Ok ()) state.traits
+  |> Result.map (fun () -> state)
+
+let defaultIntegers state =
+  let substitution =
+    List.fold_left
+      (fun substitution (typ, _) ->
+        match Types.applySubst substitution typ with
+        | (AST.TInferenceVar (_, name) | AST.TVar name)
+          when Unification.isInferenceVar name ->
+            M.add name AST.TInt64 substitution
+        | _ -> substitution)
+      state.substitution state.integers
+  in
+  let state = { state with substitution } in
+  Result.map
+    (fun () -> state)
+    (List.fold_left
+       (fun result (typ, value) ->
+         Result.bind result (fun () ->
+             WrittenIntegerLiteral.validate (resolve state typ) value))
+       (validateOperators state) state.integers)
 
 let update operation state =
   let value, symbols = operation state.symbols in
