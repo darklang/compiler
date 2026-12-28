@@ -107,18 +107,18 @@ let () =
   ignore
     (require
        (select
-          (generic "Missing.intrinsic value")
+          (generic "Missing.intrinsic(value)")
           "module Example\nlet identity<'b> (value: 'b) : 'b = value"));
   error "contract mismatch"
     (select
-       (generic "Missing.intrinsic value")
+       (generic "Missing.intrinsic(value)")
        "module Example\nlet identity (value: Int64) : Int64 = value");
   error "contract mismatch"
     (select
        "module Example\n\
         // @compiler replace: compiler.dark#f reason=interpreter-intrinsic\n\
-        let f (x: Int64) :{Clock} Int64 = 1L"
-       "module Example\nlet f (x: Int64) :{} Int64 = x");
+        let f (x: Int64) : Int64 = 1L"
+       "module Example\nlet f (x: Int64) : Bool = true");
   error "contract mismatch"
     (select
        "module Example\n\

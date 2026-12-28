@@ -80,7 +80,7 @@ let () =
       "module Old\n\
        val seed = 1\n\
        // @compiler excluded: runtime-reflection\n\
-       Unknown.lookup seed = 1\n\
+       Unknown.lookup(seed) = 1\n\
        (1 +\n\
       \ 2) = 3"
   in

@@ -67,7 +67,7 @@ let () =
     (not (accepted Validation.Package "1 = 1"))
     "Legacy assertion accepted in package";
   require
-    (accepted Validation.Script "test 1")
+    (accepted Validation.Script "test(1)")
     "Contextual test identifier rejected";
   require
     (accepted Validation.Package "val test = 1")
