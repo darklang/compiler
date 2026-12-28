@@ -58,7 +58,7 @@ let getUsedVRegs instr =
   | LIR.Cset (_, _) -> []
   | LIR.Select (_, whenTrue, whenFalse, _) ->
       [ regToVReg whenTrue; regToVReg whenFalse ] |> List.filter_map Fun.id
-  | LIR.Mvn (_, src) -> regToVReg src |> Option.to_list
+  | LIR.PopCount64 (_, src) | LIR.Mvn (_, src) -> regToVReg src |> Option.to_list
   | LIR.Sxtb (_, src)
   | LIR.Sxth (_, src)
   | LIR.Sxtw (_, src)
@@ -186,7 +186,7 @@ let getDefinedVReg instr =
   | LIR.Lsr_imm (dest, _, _)
   | LIR.Asr_imm (dest, _, _) ->
       regToVReg dest
-  | LIR.Neg (dest, _) | LIR.Mvn (dest, _) -> regToVReg dest
+  | LIR.Neg (dest, _) | LIR.Mvn (dest, _) | LIR.PopCount64 (dest, _) -> regToVReg dest
   | LIR.Sxtb (dest, _)
   | LIR.Sxth (dest, _)
   | LIR.Sxtw (dest, _)

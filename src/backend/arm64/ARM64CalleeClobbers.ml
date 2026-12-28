@@ -115,6 +115,7 @@ let instructionWrites calleeWrites instr =
   | LIR.Lsr_imm (dest, _, _)
   | LIR.Asr_imm (dest, _, _)
   | LIR.Neg (dest, _)
+  | LIR.PopCount64 (dest, _)
   | LIR.Mvn (dest, _)
   | LIR.Sxtb (dest, _)
   | LIR.Sxth (dest, _)

@@ -450,12 +450,11 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
       let ssa =
         SSADirectCallSpecialization.reachableFrom (F.singleton entryId) ssa
       in
-      (* Only reachable callers constrain a list parameter's representation. *)
-      let ssa =
-        if plan.P.options.O.disableInlining then ssa
+      let afterTailCalls =
+        if plan.P.options.O.disableInlining then Fun.id
         else
           SSAListPatterns.optimize ~compiledApart registry.R.functionIds
-            registry.R.funcReg ssa
+            registry.R.funcReg
       in
       let resultId = ANF.TempId 0 in
       let launchFunctions = (entry :: programFunctions) @ dependencies in
@@ -515,7 +514,7 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
           [ startFunction ] FunctionIdMap.empty false
       in
       let* allocated, summaries =
-        NativePipeline.lowerToAllocatedLirWithKnownGroups through
+        NativePipeline.lowerToAllocatedLirWithKnownGroups ~afterTailCalls through
           plan.P.baseContext.X.target plan.P.verbosity plan.P.options elapsed
           plan.P.passTimingRecorder releaseCache
           plan.P.labels.P.stageSuffix

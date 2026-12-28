@@ -425,6 +425,15 @@ let applyOne arch mapping instr =
         | _ -> []
       in
       srcLoads @ [ mvnInstr ] @ storeInstrs
+  | LIR.PopCount64 (dest, src) ->
+      let destReg, destAlloc = applyToReg mapping dest in
+      let srcReg, srcLoads = loadSpilled mapping src LIR.X12 in
+      let stores =
+        match destAlloc with
+        | Some (StackSlot offset) -> [ LIR.Store (offset, LIR.Physical LIR.X11) ]
+        | _ -> []
+      in
+      srcLoads @ (LIR.PopCount64 (destReg, srcReg) :: stores)
   | LIR.Sxtb (dest, src) ->
       let destReg, destAlloc = applyToReg mapping dest in
       let srcReg, srcLoads = loadSpilled mapping src LIR.X12 in

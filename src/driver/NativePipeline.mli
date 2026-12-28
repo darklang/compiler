@@ -22,6 +22,7 @@ val allocateRegistersForFunction :
   LIR.functionDef
 
 val lowerToAllocatedLirWithKnownGroups :
+  ?afterTailCalls:(SSAANF.functionDef list -> SSAANF.functionDef list) ->
   CompilationCacheIdentity.functionSummary FunctionIdMap.t ->
   Platform.target ->
   int ->

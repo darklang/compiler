@@ -154,6 +154,11 @@ val emitAsr_imm :
   int ->
   (Symbolic.instr list, string) result
 
+val popCount64 : Symbolic.reg -> Symbolic.reg -> Symbolic.instr list
+
+val emitPopCount64 :
+  LIR.reg -> LIR.reg -> (Symbolic.instr list, string) result
+
 val emitNeg :
   ARM64CodeGenTypes.codeGenContext ->
   LIR.reg ->

@@ -274,6 +274,8 @@ and instr (value : LIR.instr) =
       union "Instr" "Asr_imm" [ reg field0; reg field1; int32 field2 ]
   | LIR.Neg (field0, field1) -> union "Instr" "Neg" [ reg field0; reg field1 ]
   | LIR.Mvn (field0, field1) -> union "Instr" "Mvn" [ reg field0; reg field1 ]
+  | LIR.PopCount64 (field0, field1) ->
+      union "Instr" "PopCount64" [ reg field0; reg field1 ]
   | LIR.Sxtb (field0, field1) -> union "Instr" "Sxtb" [ reg field0; reg field1 ]
   | LIR.Sxth (field0, field1) -> union "Instr" "Sxth" [ reg field0; reg field1 ]
   | LIR.Sxtw (field0, field1) -> union "Instr" "Sxtw" [ reg field0; reg field1 ]

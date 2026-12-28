@@ -89,6 +89,17 @@ matched list. Reading a record field can therefore keep the list alive without
 retaining the record separately. Returning the record or capturing it in a
 closure still requires an ownership edge.
 
+When a matched skew digit has weight one, its tail already exists in the
+next digit. Pattern lowering can load and retain that suffix directly once it
+knows the list is nonempty and skew. Larger digits still split their tree.
+
+A tail-recursive walk with scalar state can own each successive tail. The
+vector pattern advances the slice window in place when the loop's current
+root has one owner and the next iteration takes over that ownership. If the
+root is shared, the tail gets a new root over the shared tree. A sum over a
+sliced vector can therefore reuse its current root after the first step,
+even if the caller still holds the original slice.
+
 ## Complexity
 
 | Operation | Complexity |

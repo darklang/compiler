@@ -40,6 +40,7 @@ let rec convertInstr (ctx : codeGenContext) (instr : LIR.instr) :
       ARM64EmitInteger.emitAsr_imm ctx dest src shift
   | LIR.Neg (dest, src) -> ARM64EmitInteger.emitNeg ctx dest src
   | LIR.Mvn (dest, src) -> ARM64EmitInteger.emitMvn ctx dest src
+  | LIR.PopCount64 (dest, src) -> ARM64EmitInteger.emitPopCount64 dest src
   | LIR.Sxtb (dest, src) -> ARM64EmitInteger.emitSxtb ctx dest src
   | LIR.Sxth (dest, src) -> ARM64EmitInteger.emitSxth ctx dest src
   | LIR.Sxtw (dest, src) -> ARM64EmitInteger.emitSxtw ctx dest src

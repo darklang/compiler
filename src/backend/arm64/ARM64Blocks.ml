@@ -185,6 +185,7 @@ let lirInstructionCaseNames =
     "FloatToString";
     "RawFreeSized";
     "StringAppendOwned";
+    "PopCount64";
   |]
 
 let readLirInstructionTag = function
@@ -278,6 +279,7 @@ let readLirInstructionTag = function
   | LIR.RawFree _ -> 87
   | LIR.RawFreeSized _ -> 103
   | LIR.StringAppendOwned _ -> 104
+  | LIR.PopCount64 _ -> 105
   | LIR.MappedFree _ -> 88
   | LIR.RawGet _ -> 89
   | LIR.RawGetByte _ -> 90

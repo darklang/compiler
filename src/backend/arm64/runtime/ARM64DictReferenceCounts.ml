@@ -124,10 +124,9 @@ let generateDictRefCountIncHelper () : Symbolic.instr list =
     Symbolic.B_label haveOffset;
     Symbolic.Label internalTag;
     Symbolic.LDR (Symbolic.X13, Symbolic.X11, 0);
-    Symbolic.FMOV_from_gp (Symbolic.D16, Symbolic.X13);
-    Symbolic.CNT_8B (Symbolic.D16, Symbolic.D16);
-    Symbolic.ADDV_8B (Symbolic.D16, Symbolic.D16);
-    Symbolic.UMOV_byte (Symbolic.X12, Symbolic.D16);
+  ]
+  @ ARM64EmitInteger.popCount64 Symbolic.X12 Symbolic.X13
+  @ [
     Symbolic.LSL_imm (Symbolic.X12, Symbolic.X12, 3);
     Symbolic.ADD_imm (Symbolic.X12, Symbolic.X12, 8);
     Symbolic.Label haveOffset;
@@ -877,10 +876,9 @@ let generateDictRefCountDecHelper (helperLabel : string)
     Symbolic.B_label haveOffset;
     Symbolic.Label internalTag;
     Symbolic.LDR (Symbolic.X6, Symbolic.X3, 0);
-    Symbolic.FMOV_from_gp (Symbolic.D16, Symbolic.X6);
-    Symbolic.CNT_8B (Symbolic.D16, Symbolic.D16);
-    Symbolic.ADDV_8B (Symbolic.D16, Symbolic.D16);
-    Symbolic.UMOV_byte (Symbolic.X5, Symbolic.D16);
+  ]
+  @ ARM64EmitInteger.popCount64 Symbolic.X5 Symbolic.X6
+  @ [
     Symbolic.LSL_imm (Symbolic.X4, Symbolic.X5, 3);
     Symbolic.ADD_imm (Symbolic.X4, Symbolic.X4, 8);
     Symbolic.Label haveOffset;

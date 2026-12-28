@@ -9,12 +9,14 @@ type selfTail =
           so it retains nothing on entry *)
 
 val ownedParams :
+  ?ownListWalks:bool ->
   RcTypeFacts.typeContext ->
   RcReturnAnalysis.TempSet.t ->
   SSAANF.functionDef ->
   RcReturnAnalysis.TempSet.t
 
 val insertBlockLocal :
+  ?ownListWalks:bool ->
   RcTypeFacts.typeContext ->
   RcReturnAnalysis.TempSet.t ->
   selfTail ->

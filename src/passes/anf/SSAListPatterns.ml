@@ -1,4 +1,4 @@
-(* SSAListPatterns.ml - Lower nonempty list projections without a call on skew digits. *)
+(* SSAListPatterns.ml - Specialize list pattern projections using representation facts. *)
 [@@@warning "-4"]
 
 module A = ANF
@@ -28,6 +28,12 @@ let head reg = function
       Some (source, Float)
   | op -> Option.map (fun source -> (source, Word)) (borrowedHead reg op)
 
+let tailSource reg = function
+  | A.Call (target, [ A.Var source ])
+    when named reg target "Darklang.Stdlib.List.__tail_i64" ->
+      Some source
+  | _ -> None
+
 let word n = A.IntLiteral (A.Int64 n)
 
 let definitions (func : S.functionDef) =
@@ -51,10 +57,10 @@ let rec skew reg defs params = function
           skew reg defs params value
       | Some (A.Prim (A.BitOr, A.Var ptr, A.IntLiteral (A.Int64 1L))) ->
           M.find_opt ptr defs = Some (A.RawAlloc (word 40L))
-      | Some (A.Call (target, [ value ]))
-        when named reg target "Darklang.Stdlib.List.__tail_i64" ->
-          skew reg defs params value
-      | _ -> false)
+      | Some op -> (
+          match tailSource reg op with
+          | Some source -> skew reg defs params (A.Var source)
+          | None -> false))
   | _ -> false
 
 let parameters known id =
@@ -167,20 +173,196 @@ let loadHead payload source result state =
     ],
     state )
 
+let resultType state id =
+  match M.find_opt id state.types with
+  | Some typ -> typ
+  | None -> Crash.crash "SSA list projection has no result type"
+
+let blockLabel state =
+  (S.Label state.label, { state with label = state.label + 1 })
+
+let path label operations terminator =
+  { S.label; parameters = []; operations; terminator }
+
+let jump label operations target values =
+  path label operations (S.Jump (target, values))
+
+let loadWord ptr offset = A.RawGet (A.Var ptr, word offset, None)
+
+(* A weight-one digit already points to the right tail. The original call
+   returned an owned edge, so retain that suffix before retiring its source. *)
+let skewTail source op typ join state =
+  let digit, state = fresh AST.TInternalRawPtr state in
+  let weight, state = fresh AST.TInt64 state in
+  let single, state = fresh AST.TBool state in
+  let suffix, state = fresh typ state in
+  let retain, state = fresh AST.TUnit state in
+  let split, state = fresh typ state in
+  let suffixLabel, state = blockLabel state in
+  let splitLabel, state = blockLabel state in
+  let check =
+    [
+      (digit, A.ListToRawPtr (A.Var source));
+      (weight, loadWord digit 0L);
+      (single, A.Prim (A.Eq, A.Var weight, word 1L));
+    ]
+  in
+  let state =
+    state
+    |> emit
+         (jump suffixLabel
+            [
+              (suffix, loadWord digit 24L);
+              ( retain,
+                A.RefCountInc (A.Var suffix, 24, MemoryModel.TaggedList, None)
+              );
+            ]
+            join [ A.Var suffix ])
+    |> emit (jump splitLabel [ (split, op) ] join [ A.Var split ])
+  in
+  (check, S.Branch (A.Var single, suffixLabel, splitLabel), state)
+
+(* Only scalar computations and aliases of values produced by the match may
+   precede the release. No intervening operation can inspect the old window. *)
+let releaseAfterTail types source tailId operations =
+  let scalar = function
+    | A.Var id ->
+        Option.fold ~none:false ~some:EscapeAnalysisFacts.isScalarType
+          (M.find_opt id types)
+    | A.IntLiteral _ | A.BoolLiteral _ | A.FloatLiteral _ | A.UnitLiteral ->
+        true
+    | _ -> false
+  in
+  let rec scan fresh rev = function
+    | (id, A.RefCountDec (A.Var released, size, kind, metadata)) :: rest
+      when released = source ->
+        Some
+          (fun retired ->
+            List.rev_append rev
+              ((id, A.RefCountDec (A.Var retired, size, kind, metadata)) :: rest))
+    | ((id, op) as binding) :: rest ->
+        let safe =
+          match op with
+          | A.Atom value | A.TypedAtom (value, _) ->
+              scalar value || Set.subset (ANFEffects.cexprTempUses op) fresh
+          | A.Prim (_, left, right) -> scalar left && scalar right
+          | A.UnaryPrim (_, value) -> scalar value
+          | _ -> false
+        in
+        if safe then scan (Set.add id fresh) (binding :: rev) rest else None
+    | [] -> None
+  in
+  scan (Set.singleton tailId) [] operations
+
+(* The head is already loaded. A unique vector root can advance its slice
+   without allocating or transferring an edge to its tree. Move the root's
+   owning reference to the result and send an empty list to the old release. *)
+let vectorTail source headValue tail typ vectorLabel readHead join state =
+  let root, state = fresh AST.TInternalRawPtr state in
+  let refs, state = fresh AST.TInt64 state in
+  let unique, state = fresh AST.TBool state in
+  let checkLength, state = blockLabel state in
+  let sharedLabel, state = blockLabel state in
+  let reuseLabel, state = blockLabel state in
+  let length, state = fresh AST.TInt64 state in
+  let hasTail, state = fresh AST.TBool state in
+  let start, state = fresh AST.TInt64 state in
+  let nextStart, state = fresh AST.TInt64 state in
+  let nextLength, state = fresh AST.TInt64 state in
+  let storeStart, state = fresh AST.TUnit state in
+  let storeLength, state = fresh AST.TUnit state in
+  let copied, state = fresh typ state in
+  state
+  |> emit
+       (path vectorLabel
+          [
+            (headValue, readHead);
+            (root, A.ListToRawPtr (A.Var source));
+            (refs, loadWord root 32L);
+            (unique, A.Prim (A.Eq, A.Var refs, word 1L));
+          ]
+          (S.Branch (A.Var unique, checkLength, sharedLabel)))
+  |> emit
+       (path checkLength
+          [
+            (length, loadWord root 8L);
+            (hasTail, A.Prim (A.Neq, A.Var length, word 1L));
+          ]
+          (S.Branch (A.Var hasTail, reuseLabel, sharedLabel)))
+  |> emit
+       (jump sharedLabel
+          [ (copied, tail) ]
+          join
+          [ A.Var headValue; A.Var copied; A.Var source ])
+  |> emit
+       (jump reuseLabel
+          [
+            (start, loadWord root 0L);
+            (nextStart, A.Prim (A.Add, A.Var start, word 1L));
+            (nextLength, A.Prim (A.Sub, A.Var length, word 1L));
+            (storeStart, A.RawWriteWord (A.Var root, word 0L, A.Var nextStart));
+            (storeLength, A.RawWriteWord (A.Var root, word 8L, A.Var nextLength));
+          ]
+          join
+          [ A.Var headValue; A.Var source; word 0L ])
+
 let lower reg ids known (func : S.functionDef) =
   let defs = definitions func in
   let params = parameters known func.S.id in
-  let rec walk state block rev = function
+  let rec root id =
+    match M.find_opt id defs with
+    | Some (A.Atom (A.Var source) | A.TypedAtom (A.Var source, _)) ->
+        root source
+    | _ -> id
+  in
+  (* Reusing the root pays off across iterations of an owning loop. Tail-call
+     detection must first see the unconditional release of the old list. *)
+  let ownedLoopTail source tailId operations =
+    List.mem source func.S.entryRetained
+    &&
+    match List.rev operations with
+    | (_, A.TailCall (target, args)) :: _ when target = func.S.id ->
+        List.exists2
+          (fun (param : A.typedParam) arg ->
+            param.A.id = source
+            && match arg with A.Var id -> root id = tailId | _ -> false)
+          func.S.typedParams args
+    | _ -> false
+  in
+  let rec walk state block nonempty rev = function
     | [] -> emit { block with S.operations = List.rev rev } state
-    | ((id, op) as binding) :: rest -> (
+    | (id, op) :: rest -> (
         match head reg op with
-        | None -> walk state block (binding :: rev) rest
+        | None -> (
+            match tailSource reg op with
+            | Some source
+              when Set.mem source nonempty
+                   && skew reg defs params (A.Var source) ->
+                let typ = resultType state id in
+                let join, state = blockLabel state in
+                let check, terminator, state =
+                  skewTail source op typ join state
+                in
+                let state =
+                  emit
+                    {
+                      block with
+                      S.operations = List.rev_append rev check;
+                      terminator;
+                    }
+                    state
+                in
+                walk state
+                  { block with S.label = join; parameters = [ { A.id; typ } ] }
+                  nonempty [] rest
+            | _ -> walk state block nonempty ((id, op) :: rev) rest)
         | Some (source, payload) when skew reg defs params (A.Var source) ->
             let loads, state = loadHead payload source id state in
-            walk state block (List.rev_append loads rev) rest
+            walk state block (Set.add source nonempty)
+              (List.rev_append loads rev)
+              rest
         | Some (source, payload) ->
-            (* Splitting after RC preserves the borrow across the join. A
-               vector's start offset may be nonzero even for a singleton. *)
+            (* Splitting after RC preserves the borrow across the join. *)
             let repr =
               match payload with Word -> AST.TInt64 | Float -> AST.TFloat64
             in
@@ -189,58 +371,87 @@ let lower reg ids known (func : S.functionDef) =
             let skewValue, state = fresh repr state in
             let vectorValue, state = fresh repr state in
             let loads, state = loadHead payload source skewValue state in
-            let skew = S.Label state.label in
-            let slow = S.Label (state.label + 1) in
-            let join = S.Label (state.label + 2) in
-            let state = { state with label = state.label + 3 } in
+            let skewLabel, state = blockLabel state in
+            let vectorLabel, state = blockLabel state in
+            let join, state = blockLabel state in
             let check =
               [
                 (tag, A.Prim (A.BitAnd, A.Var source, word 7L));
                 (vector, A.Prim (A.Eq, A.Var tag, word 4L));
               ]
             in
-            let path label operations value =
-              {
-                S.label;
-                parameters = [];
-                operations;
-                terminator = S.Jump (join, [ A.Var value ]);
-              }
+            let name =
+              match payload with
+              | Word -> "Darklang.Stdlib.List.__vectorGet_i64"
+              | Float -> "Darklang.Stdlib.List.__vectorGet_f64"
             in
             let readVector =
-              let name =
-                match payload with
-                | Word -> "Darklang.Stdlib.List.__vectorGet_i64"
-                | Float -> "Darklang.Stdlib.List.__vectorGet_f64"
-              in
               match StringOrder.Map.find_opt name ids with
               | Some target -> A.Call (target, [ A.Var source; word 0L ])
               | None -> op
             in
             let state =
-              state
-              |> emit
-                   {
-                     block with
-                     S.operations = List.rev_append rev check;
-                     terminator = S.Branch (A.Var vector, slow, skew);
-                   }
-              |> emit (path skew loads skewValue)
-              |> emit (path slow [ (vectorValue, readVector) ] vectorValue)
+              emit
+                {
+                  block with
+                  S.operations = List.rev_append rev check;
+                  terminator = S.Branch (A.Var vector, vectorLabel, skewLabel);
+                }
+                state
             in
-            let typ =
-              match M.find_opt id state.types with
-              | Some typ -> typ
-              | None -> Crash.crash "SSA list head has no result type"
+            let headParam = { A.id; typ = resultType state id } in
+            let rec reusableTail headAliases aliases = function
+              | ((alias, (A.Atom (A.Var ofHead) | A.TypedAtom (A.Var ofHead, _)))
+                 as copy)
+                :: remaining
+                when Set.mem ofHead headAliases ->
+                  reusableTail
+                    (Set.add alias headAliases)
+                    (copy :: aliases) remaining
+              | (tailId, tailOp) :: remaining
+                when tailSource reg tailOp = Some source
+                     && ownedLoopTail source tailId remaining ->
+                  Option.map
+                    (fun release ->
+                      ( tailId,
+                        tailOp,
+                        fun retired -> List.rev_append aliases (release retired)
+                      ))
+                    (releaseAfterTail state.types source tailId remaining)
+              | _ -> None
+            in
+            let reusableTail = reusableTail (Set.singleton id) [] rest in
+            let state, parameters, rest =
+              match reusableTail with
+              | None ->
+                  ( state
+                    |> emit (jump skewLabel loads join [ A.Var skewValue ])
+                    |> emit
+                         (jump vectorLabel
+                            [ (vectorValue, readVector) ]
+                            join [ A.Var vectorValue ]),
+                    [ headParam ],
+                    rest )
+              | Some (tailId, tailOp, release) ->
+                  let typ = resultType state tailId in
+                  let skewTail, state = fresh typ state in
+                  let retired, state = fresh typ state in
+                  ( state
+                    |> emit
+                         (jump skewLabel
+                            (loads @ [ (skewTail, tailOp) ])
+                            join
+                            [ A.Var skewValue; A.Var skewTail; A.Var source ])
+                    |> vectorTail source vectorValue tailOp typ vectorLabel
+                         readVector join,
+                    [
+                      headParam; { A.id = tailId; typ }; { A.id = retired; typ };
+                    ],
+                    release retired )
             in
             walk state
-              {
-                S.label = join;
-                parameters = [ { A.id; typ } ];
-                operations = [];
-                terminator = block.S.terminator;
-              }
-              [] rest)
+              { block with S.label = join; parameters }
+              (Set.add source nonempty) [] rest)
   in
   let next =
     M.fold (fun (A.TempId i) _ n -> max i n) func.S.freshValueTypes 4000 + 1
@@ -250,7 +461,7 @@ let lower reg ids known (func : S.functionDef) =
   in
   let state =
     S.LabelMap.fold
-      (fun _ block state -> walk state block [] block.S.operations)
+      (fun _ block state -> walk state block Set.empty [] block.S.operations)
       func.S.blocks
       {
         blocks = S.LabelMap.empty;

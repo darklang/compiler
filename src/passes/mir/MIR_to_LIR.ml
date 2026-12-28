@@ -2213,8 +2213,25 @@ let convertFunctionsForWithTrace phaseRecorder arch functions variants records
     in
     let tempState = initTempState func in
     let+ cfg =
-      selectCFG arch func.M.name func.M.cfg variants records ctx
-        func.M.returnType func.M.floatRegs errors tempState
+      match (arch, func.M.name, func.M.typedParams, func.M.returnType) with
+      | ( Platform.ARM64,
+          "Darklang.Stdlib.Int64.__popcount",
+          [ { M.reg; typ = AST.TInt64 } ],
+          AST.TInt64 ) ->
+          (* Keep the portable Dark implementation on other targets. This
+             private library definition counts all 64 bits, including the sign. *)
+          let entry = convertLabel func.M.cfg.M.entry in
+          let block : L.basicBlock =
+            {
+              L.label = entry;
+              instrs = [ L.PopCount64 (L.Physical L.X0, vregToLIRReg reg) ];
+              terminator = L.Ret;
+            }
+          in
+          Ok { L.entry; blocks = L.LabelMap.singleton entry block }
+      | _ ->
+          selectCFG arch func.M.name func.M.cfg variants records ctx
+            func.M.returnType func.M.floatRegs errors tempState
     in
     let typedParams =
       List.map

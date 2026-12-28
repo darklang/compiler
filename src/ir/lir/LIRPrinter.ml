@@ -335,6 +335,8 @@ let prettyPrintLIRInstr functionNames instr =
       ^ string_of_int shift ^ ")"
   | LIR.Neg (dest, src) ->
       prettyPrintLIRReg dest ^ " <- Neg(" ^ prettyPrintLIRReg src ^ ")"
+  | LIR.PopCount64 (dest, src) ->
+      prettyPrintLIRReg dest ^ " <- PopCount64(" ^ prettyPrintLIRReg src ^ ")"
   | LIR.Mvn (dest, src) ->
       prettyPrintLIRReg dest ^ " <- Mvn(" ^ prettyPrintLIRReg src ^ ")"
   | LIR.Sxtb (dest, src) ->

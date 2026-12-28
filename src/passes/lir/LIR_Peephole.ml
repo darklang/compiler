@@ -310,7 +310,7 @@ let isPureLoopInstr instr =
   match instr with
   | Mov _ | Phi _ | FPhi _ | Add _ | Sub _ | Mul _ | Sdiv _ | Msub _ | Madd _
   | Cmp _ | Cset _ | Select _ | And _ | And_imm _ | Orr _ | Eor _ | Lsl _
-  | Lsr _ | Asr _ | Lsl_imm _ | Lsr_imm _ | Asr_imm _ | Neg _ | Mvn _ | Sxtb _
+  | Lsr _ | Asr _ | Lsl_imm _ | Lsr_imm _ | Asr_imm _ | Neg _ | Mvn _ | PopCount64 _ | Sxtb _
   | Sxth _ | Sxtw _ | Uxtb _ | Uxth _ | Uxtw _ | FMov _ | FLoad _ | FSpillLoad _
   | FSpillStore _ | FAdd _ | FSub _ | FMul _ | FMadd _ | FDiv _ | FNeg _
   | FAbs _ | FSqrt _ | FCmp _ | Int64ToFloat _ | FloatToInt64 _ | GpToFp _
@@ -831,6 +831,7 @@ let foldRegUses folder state instr =
   | Asr_imm (_, src, _)
   | Neg (_, src)
   | Mvn (_, src)
+  | PopCount64 (_, src)
   | Sxtb (_, src)
   | Sxth (_, src)
   | Sxtw (_, src)

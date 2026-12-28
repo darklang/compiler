@@ -10,10 +10,10 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "4635e1340878d76e8625ddea643585651f10892e3c57fcb7c05ce159852ac545",
-  "generated_at": "2026-12-28T10:53:03+00:00",
+  "generated_at": "2026-12-28T16:20:43+00:00",
   "compiler": {
-    "commit": "fe9ef8ae0f6b9d101b68c89b8e53f7b61d4c0d1e",
-    "subject": "Borrow list pattern heads and specialize skew traversals"
+    "commit": "7b46a560a2af5b9c1f973fb3799376b603dcfb18",
+    "subject": "Specialize list pattern tails and reuse unique vector windows"
   },
   "benchmarks": [
     {
@@ -30,7 +30,7 @@
     },
     {
       "name": "edigits",
-      "instructions": 25367248
+      "instructions": 25361601
     },
     {
       "name": "factorial",
@@ -54,7 +54,7 @@
     },
     {
       "name": "huffman",
-      "instructions": 95736448
+      "instructions": 85608835
     },
     {
       "name": "leibniz",
@@ -66,7 +66,7 @@
     },
     {
       "name": "matmul",
-      "instructions": 31166064
+      "instructions": 28490144
     },
     {
       "name": "merkletrees",
@@ -74,7 +74,7 @@
     },
     {
       "name": "myers_diff",
-      "instructions": 2383544
+      "instructions": 2272618
     },
     {
       "name": "nbody",
@@ -86,7 +86,7 @@
     },
     {
       "name": "nsieve",
-      "instructions": 36553143
+      "instructions": 35018026
     },
     {
       "name": "pisum",
@@ -98,11 +98,11 @@
     },
     {
       "name": "quicksort",
-      "instructions": 50608950
+      "instructions": 50082047
     },
     {
       "name": "raytracer",
-      "instructions": 31842507
+      "instructions": 30762507
     },
     {
       "name": "regex_lite",
@@ -126,11 +126,11 @@
     },
     {
       "name": "tinytemplate",
-      "instructions": 40856906
+      "instructions": 40856674
     },
     {
       "name": "warden",
-      "instructions": 416178
+      "instructions": 405803
     }
   ]
 }
