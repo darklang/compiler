@@ -11,6 +11,7 @@ from benchmark_profiles import load_invocation, load_profile
 
 ALLOWED_STATUSES = {"comparable", "incomparable", "reduced", "dark-only"}
 ALLOWED_QUICK_STATUSES = {"comparable", "incomparable"}
+DARK_EQUIVALENT_SOURCE_HASHES = ("dark_int64_argv_sha256", "dark_parenthesized_calls_sha256")
 
 
 def source_hash(path: Path) -> str:
@@ -70,9 +71,12 @@ def validate_entry(
             continue
         expected_hash = entry.get(f"{language}_sha256")
         actual_hash = source_hash(path)
-        # The argv index migration keeps the audited workload and invocation.
-        migrated_hash = entry.get("dark_int64_argv_sha256") if language == "dark" else None
-        if actual_hash != expected_hash and actual_hash != migrated_hash:
+        # Reviewed syntax migrations keep the audited workload and invocation.
+        migrated_hashes = (
+            tuple(entry.get(key) for key in DARK_EQUIVALENT_SOURCE_HASHES)
+            if language == "dark" else ()
+        )
+        if actual_hash != expected_hash and actual_hash not in migrated_hashes:
             failures.append(
                 f"{benchmark}: {language} source changed since its parity audit "
                 f"(expected {expected_hash or 'no hash'}, got {actual_hash})"

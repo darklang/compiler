@@ -15,6 +15,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Iterable
 
+from benchmark_parity import DARK_EQUIVALENT_SOURCE_HASHES
 from benchmark_profiles import load_invocation, load_profile
 
 
@@ -233,7 +234,7 @@ def contract_digest(benchmarks_dir: Path, profile_name: str) -> str:
             {
                 key: entry[key]
                 for key in sorted(entry)
-                if key.endswith("_sha256") and key != "dark_int64_argv_sha256"
+                if key.endswith("_sha256") and key not in DARK_EQUIVALENT_SOURCE_HASHES
             }
         )
         if relevant["status"] is None:
