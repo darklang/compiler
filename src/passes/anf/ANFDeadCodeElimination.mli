@@ -13,3 +13,8 @@ val getReachableStdlib :
   SpecializationIdentity.FunctionSet.t FunctionIdMap.t ->
   ANF.functionDef list ->
   SpecializationIdentity.FunctionSet.t
+
+val getReachableStdlibFromSSA :
+  SpecializationIdentity.FunctionSet.t FunctionIdMap.t ->
+  SSAANF.functionDef list ->
+  SpecializationIdentity.FunctionSet.t

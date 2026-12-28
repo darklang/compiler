@@ -6,6 +6,7 @@ open PipelineDiagnostics
 module F = SpecializationIdentity.FunctionSet
 
 let ( let* ) = Result.bind
+let ( let+ ) value f = Result.map f value
 
 let buildConversionResult (ANF.Program (functions, _) as program)
     (registries : AST_to_ANF.registries) ownershipContracts =
@@ -43,9 +44,9 @@ let stdlibInliningConfig =
   }
 
 (* Lower accumulator helpers, construct SSA, then optimize and elaborate ownership. *)
-let buildAnf ?compiledApart verbosity (options : compilerOptions) elapsed
-    (registries : AST_to_ANF.registries) nextFunctionOrdinal inliningConfig
-    externalInlineCandidates externalOptimizationFunctions
+let buildAnf ?compiledApart ?resultOutput verbosity (options : compilerOptions)
+    elapsed (registries : AST_to_ANF.registries) nextFunctionOrdinal
+    inliningConfig externalInlineCandidates externalOptimizationFunctions
     nonInlineableFunctionNames functions ownershipContracts
     specializeInternalSignatures passTimingRecorder =
   let elapsedDetail enabled duration =
@@ -150,6 +151,29 @@ let buildAnf ?compiledApart verbosity (options : compilerOptions) elapsed
     Result.map_error
       (fun error -> "Reference count insertion error: " ^ error)
       before
+  in
+  let* ssaBeforeSpecialization =
+    match resultOutput with
+    | None -> Ok ssaBeforeSpecialization
+    | Some entry ->
+        if verbosity >= 1 then
+          Output.println "  [ssa.print-result] Print Insertion...";
+        let start = elapsed () in
+        let+ functions =
+          PrintInsertion.insertInEntry registries.AST_to_ANF.functionIds
+            registries.AST_to_ANF.functionNames preSpecializationContext
+            options.nativeLayoutProbe entry ssaBeforeSpecialization
+        in
+        let duration = elapsed () -. start in
+        recordPassTiming passTimingRecorder "Print Insertion" duration;
+        elapsedDetail true duration;
+        if shouldDumpIR verbosity options.dumpANF then (
+          Output.println "=== SSA (after Print insertion) ===";
+          Output.println
+            (ANFPrinter.formatSSADump registries.AST_to_ANF.functionNames
+               options.dumpFunction options.dumpIRSummary functions);
+          Output.println "");
+        functions
   in
   if verbosity >= 1 then
     Output.println ("  [ssa.optimize] " ^ ssaPassLabel ^ "...");

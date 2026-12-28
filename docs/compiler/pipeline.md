@@ -21,10 +21,10 @@ The Dark compiler transforms source code through a series of passes, each with a
 | 1.9  | Function ownership analysis | `src/passes/ownership/AnalyzeFunctionOwnership.ml` | Checked AST → verified owned HIR (analysis artifact) |
 | 2    | AST → ANF               | `src/passes/anf/AST_to_ANF.ml`                       | Checked AST → ANF                             |
 | 2 (regions) | List representation and ownership | `passes/hir/`, `passes/storage/`, `passes/ownership/`, `src/passes/anf/LowerListRegions.ml` | Closed semantic lists → storage → owned arrays → ANF |
-| 2.2  | Generated result output | `src/passes/anf/PrintInsertion.ml`                   | ANF → ANF                                     |
 | 2.25 | Function reachability   | `src/passes/anf/ANFDeadCodeElimination.ml`           | ANF → reachable ANF                           |
 | 2.3  | Accumulator helper lowering | `src/passes/anf/ANFAccumulatorLowering.ml`                  | ANF → ANF with recursive helpers              |
 | 2.4  | ANF → high-level SSA    | `src/ir/anf/SSAANF.ml`                                           | ANF → typed blocks                             |
+| 2.4.0 | Generated result output | `src/passes/anf/PrintInsertion.ml`                    | SSA → SSA with output effects                  |
 | 2.4.1 | SSA optimizations     | `src/passes/anf/SSAOptimization.ml`                              | SSA → simplified SSA                           |
 | 2.4.5 | SSA inlining           | `src/passes/anf/SSAInlining.ml`                                 | SSA → SSA                                     |
 | 2.4.6 | Known closure specialization | `src/passes/anf/SSAHigherOrderSpecialization.ml`   | SSA → specialized SSA                         |
@@ -179,28 +179,10 @@ Output: let t0 = 2 * 3 in
 
 ---
 
-## Pass 2.2: Generated Result Output (`src/passes/anf/PrintInsertion.ml`)
-
-**Input**: ANF
-**Output**: ANF with explicit result-printing effects
-
-### Responsibilities
-- **Ensure observable output**: Insert printing for expression-mode program results
-- **Expose ownership**: Make the consuming output use visible before reference-count insertion
-- **Preserve cleanup order**: Finalize unrelated ownership before the output effect consumes its root
-
-Reference-count insertion recognizes the terminal consuming print boundary. It
-finalizes every unrelated ownership obligation before the output effect, while
-the rendered root remains live through printing. MIR-to-LIR lowers that
-consumption to the shape-specific final release using the existing release
-registries.
-
----
-
 ## Pass 2.25: Function Reachability (`src/passes/anf/ANFDeadCodeElimination.ml`)
 
 Expression compilation removes functions that cannot be reached from the
-generated program entry before ANF optimization, then repeats the query after
+generated program entry before SSA construction, then repeats the query after
 inlining and specialization. Function references and closure allocations are
 call-graph edges, so indirect calls retain every statically named target. The
 later LIR tree-shaking pass remains responsible for combining fresh and
@@ -229,6 +211,24 @@ the direct SSA-lowering step.
 - **Build CFG**: Convert structured ANF joins and branches to basic blocks
 - **Freshen values**: Give reused ANF temporaries distinct SSA definitions
 - **Carry joins**: Pass typed values on edges to block parameters
+
+---
+
+## Pass 2.4.0: Generated Result Output (`src/passes/anf/PrintInsertion.ml`)
+
+**Input**: High-level SSA
+**Output**: SSA with explicit result-printing effects
+
+### Responsibilities
+- **Ensure observable output**: Insert printing for expression-mode program results
+- **Expose ownership**: Make the consuming output use visible before reference-count insertion
+- **Preserve cleanup order**: Finalize unrelated ownership before the output effect consumes its root
+
+Reference-count insertion recognizes the terminal consuming print boundary. It
+finalizes every unrelated ownership obligation before the output effect, while
+the rendered root remains live through printing. MIR-to-LIR lowers that
+consumption to the shape-specific final release using the existing release
+registries.
 
 ---
 

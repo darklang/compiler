@@ -2,8 +2,9 @@
 
 The production path in `src/driver/ANFPipeline.ml` converts structured ANF
 before reference-count insertion. Expression optimization, inlining,
-higher-order/direct-call specialization and escape analysis already operate on
-high-level SSA; block-local reference counts are inserted afterward. The
+higher-order/direct-call specialization, generated result output, escape
+analysis, and reference-count insertion operate on high-level SSA. The native
+launch wrapper also builds its SSA block directly. The
 [pipeline](../compiler/pipeline.md) and [IR documentation](../compiler/intermediate-representations.md)
 own the implemented architecture.
 
@@ -15,8 +16,8 @@ own the implemented architecture.
   borrow's owner must survive through the successor's last use. Preserve
   path-local releases, returned accumulators, record reuse, closure captures,
   raw slots and consuming terminal output.
-- Move remaining structured-ANF reachability, generated output and accumulator
-  helper work to the SSA boundary as their invariants become expressible.
+- Move remaining structured-ANF reachability and accumulator helper work to
+  the SSA boundary as their invariants become expressible.
   Keep the accumulator rewrite separate until direct construction can emit its
   generated helpers. Do not run one fixed-point iteration across two IRs.
 - Construct SSA directly from checked lowering, including expressions, lambdas,

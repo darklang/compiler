@@ -296,13 +296,7 @@ let ssaPipeline printResult recorder programType
     AST_to_ANF.synthesizeEntryFunction entryId "_start" programType
       user.mainExpr
   in
-  let* printed =
-    if printResult then
-      PrintInsertion.insertPrintInEntry registries.functionIds "_start"
-        programType
-        (entry :: user.userFunctions)
-    else Ok (entry :: user.userFunctions)
-  in
+  let resultOutput = if printResult then Some entryId else None in
   let started = Mtime_clock.elapsed_ns () in
   let elapsed () =
     Int64.to_float (Int64.sub (Mtime_clock.elapsed_ns ()) started) /. 1e6
@@ -315,11 +309,12 @@ let ssaPipeline printResult recorder programType
     }
   in
   let* _, functions, typeMap =
-    ANFPipeline.buildAnf 0 options elapsed registries
+    ANFPipeline.buildAnf ?resultOutput 0 options elapsed registries
       (CheckedAST.nextFunctionOrdinal symbols)
       InliningCommon.defaultConfig FunctionIdMap.empty M.empty
-      user.nonInlineableFunctionNames printed user.ownershipContracts true
-      recorder
+      user.nonInlineableFunctionNames
+      (entry :: user.userFunctions)
+      user.ownershipContracts true recorder
   in
   let names =
     List.fold_left

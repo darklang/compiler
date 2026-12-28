@@ -23,6 +23,7 @@ type typeContext = {
 
 val createRcTypePlanningContext : unit -> rcTypePlanningContext
 val createContext : AST_to_ANF.conversionResult -> typeContext
+val createContextForRegistries : AST_to_ANF.registries -> typeContext
 val withTempTypes : typeContext -> AST.semanticType TempMap.t -> typeContext
 val addClosureFunc : typeContext -> ANF.tempId -> AST.functionId -> typeContext
 val tryGetClosureFunc : typeContext -> ANF.atom -> AST.functionId option

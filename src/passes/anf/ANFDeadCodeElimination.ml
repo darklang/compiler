@@ -145,3 +145,27 @@ let getReachableStdlib stdlibCallGraph userFuncs =
       (List.concat_map (fun f -> FS.elements (getCalledFunctions f)) userFuncs)
   in
   CallGraphReachability.findReachable stdlibCallGraph userCalls
+
+let getReachableStdlibFromSSA stdlibCallGraph funcs =
+  let add ids values =
+    List.fold_left (fun ids id -> FS.add id ids) ids values
+  in
+  let userCalls =
+    List.fold_left
+      (fun calls (func : SSAANF.functionDef) ->
+        SSAANF.LabelMap.fold
+          (fun _ (block : SSAANF.block) calls ->
+            let calls =
+              List.fold_left
+                (fun calls (_, operation) ->
+                  add calls (extractFromCExpr operation))
+                calls block.SSAANF.operations
+            in
+            match block.SSAANF.terminator with
+            | SSAANF.Return atom | SSAANF.Branch (atom, _, _) ->
+                add calls (extractFromAtom atom)
+            | SSAANF.Jump (_, args) -> add calls (extractFromAtoms args))
+          func.SSAANF.blocks calls)
+      FS.empty funcs
+  in
+  CallGraphReachability.findReachable stdlibCallGraph userCalls

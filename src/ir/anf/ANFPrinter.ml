@@ -461,3 +461,20 @@ let formatANFDump filter summary (ANF.Program (functions, mainExpr)) =
         (("Functions: " ^ string_of_int (List.length selected))
         :: List.map (fun (func : ANF.functionDef) -> func.ANF.name) selected)
   | _, false -> formatANF (ANF.Program (selected, mainExpr))
+
+let formatSSADump names filter summary functions =
+  let selected =
+    List.filter
+      (fun (func : SSAANF.functionDef) ->
+        functionNameMatches filter func.SSAANF.name)
+      functions
+  in
+  match (selected, summary) with
+  | [], _ when Option.is_some filter -> noFunctionMatchText filter
+  | _, true ->
+      String.concat "\n"
+        (("Functions: " ^ string_of_int (List.length selected))
+        :: List.map
+             (fun (func : SSAANF.functionDef) -> func.SSAANF.name)
+             selected)
+  | _, false -> formatSSAFunctions names selected

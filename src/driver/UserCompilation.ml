@@ -326,14 +326,14 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
         FunctionIdMap.containsKey id plan.P.stdlib.X.callGraphSummaries
         || FunctionIdMap.containsKey id plan.P.prebuiltCallGraphSummaries
       in
-      let build next registry candidates optimizations noInline funcs ownership
-          early =
+      let build ?resultOutput next registry candidates optimizations noInline
+          funcs ownership early =
         (* The stdlib's prebuilt copies of instantiated functions keep their
            signatures; the program must call them the same way. *)
-        ANFPipeline.buildAnf ~compiledApart plan.P.verbosity plan.P.options
-          elapsed registry
-          next InliningCommon.defaultConfig candidates optimizations noInline
-          funcs ownership early plan.P.passTimingRecorder
+        ANFPipeline.buildAnf ~compiledApart ?resultOutput plan.P.verbosity
+          plan.P.options elapsed registry next InliningCommon.defaultConfig
+          candidates optimizations noInline funcs ownership early
+          plan.P.passTimingRecorder
       in
       let compileDependencies () =
         (* The entry and its calls are compiled separately. Their absence here
@@ -386,46 +386,15 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
           functions)
         else functions
       in
-      let prepare () =
-        let functions = entry :: programFunctions in
-        match plan.P.mode with
-        | O.FullProgram -> Ok functions
-        | O.TestExpression ->
-            log plan.P.verbosity 1 "  [anf.print-result] Print Insertion...";
-            let before = elapsed () in
-            let printed =
-              PrintInsertion.insertPrintInEntry user.R.functionIds entryName
-                boundary functions
-              |> fun result ->
-              Result.bind result (fun printed ->
-                  match plan.P.options.O.nativeLayoutProbe with
-                  | O.NoNativeLayoutProbe -> Ok printed
-                  | (O.RootWord | O.TupleWords) as probe ->
-                      PrintInsertion.insertRootWordProbeInEntry
-                        user.R.functionNames entryName (probe = O.TupleWords)
-                        printed)
-              |> Result.map_error (fun error ->
-                  "Print insertion error: " ^ error)
-            in
-            Result.map
-              (fun functions ->
-                let duration = elapsed () -. before in
-                record "Print Insertion" duration;
-                detail plan.P.verbosity duration;
-                if
-                  PipelineDiagnostics.shouldDumpIR plan.P.verbosity
-                    plan.P.options.O.dumpANF
-                then
-                  PipelineDiagnostics.printANFProgram plan.P.options
-                    "=== ANF (after Print insertion) ==="
-                    (ANF.Program (functions, ANF.Return ANF.UnitLiteral));
-                functions)
-              printed
-      in
       let programResult =
         if reserved then Error ("Function name '" ^ entryName ^ "' is reserved")
         else
-          let* functions = prepare () in
+          let resultOutput =
+            match plan.P.mode with
+            | O.FullProgram -> None
+            | O.TestExpression -> Some entryId
+          in
+          let functions = entry :: programFunctions in
           let programNext =
             match dependencyResult with
             | Ok (allocatedDependencies, _) ->
@@ -434,8 +403,8 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
                   userNext allocatedDependencies
             | Error _ -> userNext
           in
-          build programNext registry plan.P.externalInlineCandidates
-            plan.P.stdlib.X.stdlibFunctionIds
+          build ?resultOutput programNext registry
+            plan.P.externalInlineCandidates plan.P.stdlib.X.stdlibFunctionIds
             user.R.nonInlineableFunctionNames (prune functions)
             user.R.ownershipContracts true
       in
@@ -479,25 +448,43 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
              (fun id -> F.mem id reachable)
              plan.P.stdlib.X.stdlibLaunchState
       in
-      let entryBody =
-        ANF.Let (resultId, ANF.Call (entryId, []), ANF.Return (ANF.Var resultId))
-      in
-      let startBody =
-        if not needsLaunchState then entryBody
-        else
-          match plan.P.stdlib.X.stdlibLaunchInitializer with
-          | None -> Crash.crash "Missing executable launch initializer"
-          | Some init ->
-              ANF.Let
-                ( ANF.TempId 1,
-                  ANF.Call
-                    ( init.ANF.id,
-                      List.map (fun _ -> ANF.UnitLiteral) init.ANF.typedParams
-                    ),
-                  entryBody )
-      in
       let startFunction =
-        R.synthesizeEntryFunction startId "_start" boundary startBody
+        let module S = SSAANF in
+        let module Types = RcTypeFacts.TempMap in
+        let entry = S.Label 0 in
+        let operations = [ (resultId, ANF.Call (entryId, [])) ] in
+        let types = Types.singleton resultId boundary in
+        let operations, freshValueTypes =
+          if not needsLaunchState then (operations, types)
+          else
+            match plan.P.stdlib.X.stdlibLaunchInitializer with
+            | None -> Crash.crash "Missing executable launch initializer"
+            | Some init ->
+                let id = ANF.TempId 1 in
+                let args =
+                  List.map (fun _ -> ANF.UnitLiteral) init.ANF.typedParams
+                in
+                ( (id, ANF.Call (init.ANF.id, args)) :: operations,
+                  Types.add id init.ANF.returnType types )
+        in
+        {
+          S.id = startId;
+          name = "_start";
+          typedParams = [];
+          returnType = boundary;
+          returnOwnership = ANF.OwnedReturn;
+          entry;
+          blocks =
+            S.LabelMap.singleton entry
+              {
+                S.label = entry;
+                parameters = [];
+                operations;
+                terminator = S.Return (ANF.Var resultId);
+              };
+          freshValueTypes;
+          entryRetained = [];
+        }
       in
       let startRegistry =
         {
@@ -509,22 +496,28 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
           funcParams = M.add entryName [] registry.R.funcParams;
         }
       in
-      let* _, startSsa, startTypeMap =
-        build userNext startRegistry FunctionIdMap.empty M.empty F.empty
-          [ startFunction ] FunctionIdMap.empty false
+      let startSsa =
+        RcSSARefCountInsertion.insertBlockLocal
+          (RcTypeFacts.createContextForRegistries startRegistry)
+          RcReturnAnalysis.TempSet.empty RcSSARefCountInsertion.Plain
+          startFunction
+      in
+      let startTypeMap =
+        RcTypeFacts.TempMap.to_seq startSsa.SSAANF.freshValueTypes
+        |> ANF.TypeMap.ofSeq
       in
       let* allocated, summaries =
         NativePipeline.lowerToAllocatedLirWithKnownGroups ~afterTailCalls through
           plan.P.baseContext.X.target plan.P.verbosity plan.P.options elapsed
           plan.P.passTimingRecorder releaseCache
           plan.P.labels.P.stageSuffix
-          [ (ssa, programTypeMap); (startSsa, startTypeMap) ]
+          [ (ssa, programTypeMap); ([ startSsa ], startTypeMap) ]
           startRegistry (Some projected)
           (FunctionIdMap.add entryId (entryName, boundary) returns)
       in
       let starts, programs =
         List.partition
-          (fun (func : LIR.functionDef) -> func.LIR.id = startFunction.ANF.id)
+          (fun (func : LIR.functionDef) -> func.LIR.id = startId)
           allocated
       in
       let allocatedUser = starts @ programs @ allocatedDependencies in

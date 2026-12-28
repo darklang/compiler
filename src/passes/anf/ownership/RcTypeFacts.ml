@@ -44,23 +44,31 @@ let createRcTypePlanningContext () =
     metadata = Hashtbl.create 32;
   }
 
-(*
-   Create initial context from conversion result
-*)
-let createContext (result : AST_to_ANF.conversionResult) =
-  let (A.Program (functions, _)) = result.AST_to_ANF.program in
+let create typeReg variantLookup sumShapeReg funcReg funcParams =
   {
-    typeReg = result.AST_to_ANF.typeReg;
-    variantLookup = result.AST_to_ANF.variantLookup;
-    sumShapeReg = result.AST_to_ANF.rcSumShapeReg;
-    funcReg =
-      AST_to_ANF.extendFunctionRegistryWithConverted result.AST_to_ANF.funcReg
-        functions;
-    funcParams = result.AST_to_ANF.funcParams;
+    typeReg;
+    variantLookup;
+    sumShapeReg;
+    funcReg;
+    funcParams;
     tempTypes = TempMap.empty;
     closureFuncs = TempMap.empty;
     typePlanning = createRcTypePlanningContext ();
   }
+
+let createContext (result : AST_to_ANF.conversionResult) =
+  let (A.Program (functions, _)) = result.AST_to_ANF.program in
+  let funcReg =
+    AST_to_ANF.extendFunctionRegistryWithConverted result.AST_to_ANF.funcReg
+      functions
+  in
+  create result.AST_to_ANF.typeReg result.AST_to_ANF.variantLookup
+    result.AST_to_ANF.rcSumShapeReg funcReg result.AST_to_ANF.funcParams
+
+let createContextForRegistries (registries : AST_to_ANF.registries) =
+  create registries.AST_to_ANF.typeReg registries.AST_to_ANF.variantLookup
+    registries.AST_to_ANF.rcSumShapeReg registries.AST_to_ANF.funcReg
+    registries.AST_to_ANF.funcParams
 
 let withTempTypes ctx types = { ctx with tempTypes = types }
 
