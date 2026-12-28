@@ -171,7 +171,51 @@ let linuxStartupStack (target : ARM64.targetConfig) =
   @ syscall syscalls.ARM64.numbers.Platform.exit
   @ [ S.Label sigreturn ] @ syscall 139 @ [ S.Label ready ]
 
-(* The same layout through Darwin's BSD syscalls. *)
+(* LC_MAIN receives argc, argv and envp in argument registers. Copy the
+   vectors into the argc/argv/envp layout used by the root frame on Linux. *)
+let macOSRootFrame =
+  let module S = Symbolic in
+  let envLength = "__dark_darwin_env_length" in
+  let reserve = "__dark_darwin_root_reserve" in
+  let copyArgv = "__dark_darwin_copy_argv" in
+  let copyEnv = "__dark_darwin_copy_env" in
+  [
+    S.MOV_reg (S.X9, S.X2);
+    S.Label envLength;
+    S.LDR (S.X10, S.X9, 0);
+    S.CBZ (S.X10, reserve);
+    S.ADD_imm (S.X9, S.X9, 8);
+    S.B_label envLength;
+    S.Label reserve;
+    S.UXTW (S.X0, S.X0);
+    S.SUB_reg (S.X9, S.X9, S.X2);
+    S.ADD_shifted (S.X9, S.X9, S.X0, 3);
+    (* Two frame words, argc and the two null terminators take 40 bytes.
+       Round the allocation up to preserve Darwin's 16-byte stack alignment. *)
+    S.ADD_imm (S.X9, S.X9, 40 + 15);
+    S.AND_imm (S.X9, S.X9, -16L);
+    S.MOV_reg (S.X10, S.SP);
+    S.SUB_reg (S.X10, S.X10, S.X9);
+    S.MOV_reg (S.SP, S.X10);
+    S.STP (S.X29, S.X29, S.SP, 0);
+    S.MOV_reg (S.X29, S.SP);
+    S.STR (S.X0, S.X29, 16);
+    S.ADD_imm (S.X10, S.X29, 24);
+    S.Label copyArgv;
+    S.LDR (S.X9, S.X1, 0);
+    S.STR (S.X9, S.X10, 0);
+    S.ADD_imm (S.X1, S.X1, 8);
+    S.ADD_imm (S.X10, S.X10, 8);
+    S.CBNZ (S.X9, copyArgv);
+    S.Label copyEnv;
+    S.LDR (S.X9, S.X2, 0);
+    S.STR (S.X9, S.X10, 0);
+    S.ADD_imm (S.X2, S.X2, 8);
+    S.ADD_imm (S.X10, S.X10, 8);
+    S.CBNZ (S.X9, copyEnv);
+  ]
+
+(* Reserve the managed stack through Darwin's BSD syscalls. *)
 let macOSStartupStack (target : ARM64.targetConfig) =
   let module S = Symbolic in
   let syscalls = ARM64.targetSyscalls target in
@@ -193,7 +237,7 @@ let macOSStartupStack (target : ARM64.targetConfig) =
     [ S.MOVZ (S.X0, signal, 0); S.MOV_reg (S.X1, S.SP); S.MOVZ (S.X2, 0, 0) ]
     @ syscall 46
   in
-  [ S.STP_pre (S.X29, S.X29, S.SP, -16); S.MOV_reg (S.X29, S.SP) ]
+  macOSRootFrame
   @ loadImmediate S.X19 ProcessStack.reserveBytes
   @ [ S.Label reserve; S.MOVZ (S.X0, 0, 0) ]
   @ loadImmediate S.X9 below
