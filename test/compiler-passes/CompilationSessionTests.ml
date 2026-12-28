@@ -5,9 +5,7 @@ open Dark_compiler
 module C = CompilationContexts
 module O = CompilerOptions
 module M = StringOrder.Map
-module S = SpecializationIdentity.FunctionSet
 module L = LIR
-module R = MIR
 module A = ARM64CodeGenTypes
 
 type testResult = (unit, string) result
@@ -60,95 +58,6 @@ let fakeFunction : L.functionDef =
     codegenFacts = None;
   }
 
-let fakeMirFunction : R.functionDef =
-  let entry = R.Label "cached_mir_function_entry" in
-  {
-    R.id = TestIds.functionIdForName "cached_mir_function";
-    name = "cached_mir_function";
-    typedParams = [];
-    returnType = AST.TUnit;
-    cfg =
-      {
-        R.entry;
-        blocks =
-          R.LabelMap.singleton entry
-            {
-              R.label = entry;
-              instrs = [];
-              terminator = R.Ret (R.Int64Const 0L);
-            };
-      };
-    floatRegs = R.IntSet.empty;
-  }
-
-let testMirOptimizationCacheReusesStructuralFunctions _ () =
-  withSession (fun session ->
-      let optimizations = ref 0 in
-      let key : CompilationCacheIdentity.mirOptimizationKey =
-        {
-          CompilationCacheIdentity.func = fakeMirFunction;
-          options = MIROptimizationFacts.defaultOptimizeOptions;
-          effectFreeCalls = S.empty;
-        }
-      in
-      let optimize () =
-        incr optimizations;
-        MIR_Optimize.optimizeFunctionWithEffectFreeCallsAndTickTrace None
-          S.empty key.CompilationCacheIdentity.options fakeMirFunction
-      in
-      let first = session#optimizeMirFunction key optimize in
-      let equivalent =
-        {
-          key with
-          CompilationCacheIdentity.func =
-            { fakeMirFunction with R.name = fakeMirFunction.R.name };
-        }
-      in
-      let second = session#optimizeMirFunction equivalent optimize in
-      if
-        !optimizations = 1 && first == second
-        && session#cachedMirOptimizationCount = 1
-        && session#mirOptimizationHitCount = 1
-        && session#mirOptimizationMissCount = 1
-      then Ok ()
-      else
-        Error
-          (Printf.sprintf
-             "Expected structurally identical SSA functions to share MIR \
-              optimization, got optimizations=%d, cached=%d, hits=%d, \
-              misses=%d"
-             !optimizations session#cachedMirOptimizationCount
-             session#mirOptimizationHitCount session#mirOptimizationMissCount))
-
-let testAllocatedLirFunctionCacheReusesStructuralFunctions _ () =
-  withSession (fun session ->
-      let allocations = ref 0 in
-      let allocate () =
-        incr allocations;
-        { fakeFunction with L.stackSize = 16 }
-      in
-      let first =
-        session#allocateLirFunction Platform.ARM64 fakeFunction allocate
-      in
-      let equivalent = { fakeFunction with L.name = fakeFunction.L.name } in
-      let second =
-        session#allocateLirFunction Platform.ARM64 equivalent allocate
-      in
-      if
-        !allocations = 1 && first == second
-        && session#cachedAllocatedLirFunctionCount = 1
-        && session#allocatedLirFunctionHitCount = 1
-        && session#allocatedLirFunctionMissCount = 1
-      then Ok ()
-      else
-        Error
-          (Printf.sprintf
-             "Expected structurally identical LIR functions to share register \
-              allocation, got allocations=%d, cached=%d, hits=%d, misses=%d"
-             !allocations session#cachedAllocatedLirFunctionCount
-             session#allocatedLirFunctionHitCount
-             session#allocatedLirFunctionMissCount))
-
 let testArm64HitWithNestedJson stdlib () =
   withSession (fun session ->
       let source = "Stdlib.Json.parse<List<List<Int64>>>(\"[[1,2],[3]]\")" in
@@ -166,28 +75,15 @@ let testArm64HitWithNestedJson stdlib () =
             && session#arm64CodegenMissCount > 0
             && session#arm64ReleasePlanSummaryHitCount > 0
             && session#arm64ReleasePlanSummaryMissCount > 0
-            && session#jsonPlanHitCount = 1
-            && session#jsonPlanMissCount = 1
-            && session#mirRegistryProjectionHitCount = 1
-            && session#mirRegistryProjectionMissCount = 1
             && session#arm64FunctionGroupHitCount > 0
             && session#arm64FunctionGroupMissCount > 0
           then Ok ()
           else
             Error
               (Printf.sprintf
-                 "Expected repeated nested JSON compilation to hit all caches, \
-                  got ARM64 hits=%d, misses=%d; function-group hits=%d, \
-                  misses=%d; release-plan hits=%d, misses=%d; JSON hits=%d, \
-                  misses=%d; MIR registry hits=%d, misses=%d"
-                 session#arm64CodegenHitCount session#arm64CodegenMissCount
-                 session#arm64FunctionGroupHitCount
-                 session#arm64FunctionGroupMissCount
-                 session#arm64ReleasePlanSummaryHitCount
-                 session#arm64ReleasePlanSummaryMissCount
-                 session#jsonPlanHitCount session#jsonPlanMissCount
-                 session#mirRegistryProjectionHitCount
-                 session#mirRegistryProjectionMissCount))
+                 "Repeated JSON compilation missed ARM64 reuse (hits=%d, \
+                  misses=%d)"
+                 session#arm64CodegenHitCount session#arm64CodegenMissCount))
 
 let testArm64HelperFinalizationCacheRespectsRemapping _ () =
   withSession (fun session ->
@@ -229,7 +125,8 @@ let testArm64HelperFinalizationCacheRespectsRemapping _ () =
       let finalize extra =
         match
           BinaryOutput.finalizeArm64GenericHelperIds ~session
-            (L.Program (base :: extra, M.empty, M.empty)) [] []
+            (L.Program (base :: extra, M.empty, M.empty))
+            [] []
         with
         | L.Program (finalized :: _, _, _), [], [] -> Ok finalized
         | _ -> Error "Expected finalized function"
@@ -253,7 +150,8 @@ let testArm64HelperFinalizationCacheRespectsRemapping _ () =
         && validRemap 11L unchanged && validRemap 21L first
         && validRemap 31L changed && validRemap 21L repeated
       then Ok ()
-      else Error "ARM64 finalization reused a stale helper identity or lost reuse")
+      else
+        Error "ARM64 finalization reused a stale helper identity or lost reuse")
 
 let testArm64CodegenCacheSegregatesTargetOptions _ () =
   withSession (fun session ->
@@ -282,15 +180,15 @@ let testArm64CodegenCacheSegregatesTargetOptions _ () =
       ignore
         (session#codegenFunction context macOS changed fakeFunction generate);
       if
-        !calls = 3
-        && session#cachedArm64FunctionCount = 3
-        && session#arm64CodegenHitCount = 2
-        && session#arm64CodegenMissCount = 3
+        !calls = 4
+        && session#cachedArm64FunctionCount = 4
+        && session#arm64CodegenHitCount = 1
+        && session#arm64CodegenMissCount = 4
       then Ok ()
       else
         Error
           (Printf.sprintf
-             "Expected reference and structural hits while target/options \
+             "Expected reuse only for identical bodies while target/options \
               entries segregate, got calls=%d, cached=%d, hits=%d, misses=%d"
              !calls session#cachedArm64FunctionCount
              session#arm64CodegenHitCount session#arm64CodegenMissCount))
@@ -367,16 +265,15 @@ let testArm64CodegenCacheSegregatesCompilationContexts _ () =
         slotFunction "registry_dependent_function" "registry_dependent_entry"
         |> L.attachFunctionCodegenFacts
       in
-      let equivalent = { func with L.name = func.L.name } in
       ignore
         (session#codegenFunction firstContext target A.defaultOptions func
            generate);
       ignore
-        (session#codegenFunction firstContext target A.defaultOptions equivalent
+        (session#codegenFunction firstContext target A.defaultOptions func
            generate);
       ignore
-        (session#codegenFunction secondContext target A.defaultOptions
-           equivalent generate);
+        (session#codegenFunction secondContext target A.defaultOptions func
+           generate);
       if
         !calls = 2
         && session#cachedArm64FunctionCount = 2
@@ -386,8 +283,8 @@ let testArm64CodegenCacheSegregatesCompilationContexts _ () =
       else
         Error
           (Printf.sprintf
-             "Expected structurally equal functions to reuse only within one \
-              registry context, got calls=%d, cached=%d, hits=%d, misses=%d"
+             "Expected the same function to reuse only within one registry \
+              context, got calls=%d, cached=%d, hits=%d, misses=%d"
              !calls session#cachedArm64FunctionCount
              session#arm64CodegenHitCount session#arm64CodegenMissCount))
 
@@ -402,13 +299,12 @@ let independentCache message (prepare : unit -> L.functionDef) =
         Ok []
       in
       let func = prepare () in
-      let equivalent = { func with L.name = func.L.name } in
       ignore
         (session#codegenFunction firstContext target A.defaultOptions func
            generate);
       ignore
-        (session#codegenFunction secondContext target A.defaultOptions
-           equivalent generate);
+        (session#codegenFunction secondContext target A.defaultOptions func
+           generate);
       if
         !calls = 1
         && session#cachedArm64FunctionCount = 1
@@ -588,25 +484,17 @@ let testSessionIsolationAndDisposal stdlib () =
   | Ok (), Ok () ->
       if
         first#cachedArm64FunctionCount = 0
-        && first#cachedMirOptimizationCount = 0
-        && first#cachedAllocatedLirFunctionCount = 0
         && first#cachedAnfDependencyCount = 0
         && first#cachedCompiledDependencyCount = 0
-        && first#cachedMirRegistryProjectionCount = 0
         && first#cachedArm64MetadataGroupCount = 0
         && first#cachedArm64FunctionGroupCount = 0
         && first#cachedArm64ReleasePlanSummaryCount = 0
-        && first#cachedJsonPlanCount = 0
         && second#cachedArm64FunctionCount > 0
-        && second#cachedMirOptimizationCount > 0
-        && second#cachedAllocatedLirFunctionCount > 0
         && second#cachedAnfDependencyCount > 0
         && second#cachedCompiledDependencyCount > 0
-        && second#cachedMirRegistryProjectionCount > 0
         && second#cachedArm64MetadataGroupCount > 0
         && second#cachedArm64FunctionGroupCount > 0
         && second#cachedArm64ReleasePlanSummaryCount > 0
-        && second#cachedJsonPlanCount > 0
       then Ok ()
       else
         Error
@@ -615,7 +503,7 @@ let testSessionIsolationAndDisposal stdlib () =
               first registry, got first=%d, second=%d"
              first#cachedArm64FunctionCount second#cachedArm64FunctionCount)
 
-let testJsonPlanCacheSegregatesNominalShapes stdlib () =
+let testJsonDependenciesSegregateNominalShapes stdlib () =
   withSession (fun session ->
       let first =
         "type CachedJsonShape = { value: Int64 }\n"
@@ -632,10 +520,7 @@ let testJsonPlanCacheSegregatesNominalShapes stdlib () =
       | Error error, _, _ | _, Error error, _ | _, _, Error error -> Error error
       | Ok (), Ok (), Ok () ->
           if
-            session#cachedJsonPlanCount = 2
-            && session#jsonPlanMissCount = 2
-            && session#jsonPlanHitCount = 1
-            && session#anfDependencyMissCount = 2
+            session#anfDependencyMissCount = 2
             && session#anfDependencyHitCount = 1
             && session#compiledDependencyMissCount = 2
             && session#compiledDependencyHitCount = 1
@@ -643,14 +528,9 @@ let testJsonPlanCacheSegregatesNominalShapes stdlib () =
           else
             Error
               (Printf.sprintf
-                 "Expected same-named distinct record shapes to segregate \
-                  every dependency cache, got JSON cached=%d, hits=%d, \
-                  misses=%d; ANF hits=%d, misses=%d; compiled hits=%d, \
-                  misses=%d"
-                 session#cachedJsonPlanCount session#jsonPlanHitCount
-                 session#jsonPlanMissCount session#anfDependencyHitCount
+                 "Different record shapes must have different dependencies \
+                  (ANF misses=%d, compiled misses=%d)"
                  session#anfDependencyMissCount
-                 session#compiledDependencyHitCount
                  session#compiledDependencyMissCount))
 
 let repeatedCompilation stdlib session source =
@@ -686,34 +566,35 @@ let testDependencyMetadataIsReusedCompositionally stdlib () =
           "Expected cached dependency metadata to be merged without rescanning \
            its functions")
 
-let testStdlibReachabilityIsReused stdlib () =
-  withSession (fun session ->
-      let source name =
-        "let " ^ name ^ " (value: Int64) : String =\n"
-        ^ "    if value <= 0L then Stdlib.Int64.toString value\n" ^ "    else "
-        ^ name ^ " (value - 1L)\n\n" ^ name ^ " 1L"
-      in
-      let* () =
-        expectCompiled
-          (compile stdlib session O.defaultOptions
-             (source "first_user_function"))
-      in
-      let* () =
-        expectCompiled
-          (compile stdlib session O.defaultOptions
-             (source "second_user_function"))
-      in
-      if
-        session#stdlibReachabilityHitCount > 0
-        && session#stdlibReachabilityMissCount > 0
-      then Ok ()
-      else
-        Error
-          (Printf.sprintf
-             "Expected equivalent stdlib roots with different user-local calls \
-              to reuse reachability, got hits=%d, misses=%d"
-             session#stdlibReachabilityHitCount
-             session#stdlibReachabilityMissCount))
+let testLibraryReuse (stdlib : C.stdlibResult) () =
+  let library = CompilationSession.library stdlib.C.callGraphSummaries in
+  let run source =
+    let session = new CompilationSession.compilationSession ~library () in
+    Fun.protect
+      ~finally:(fun () -> session#dispose)
+      (fun () ->
+        let* binary =
+          (compile stdlib session O.defaultOptions source).O.result
+        in
+        Ok (binary, session#arm64CodegenHitCount))
+  in
+  let source name =
+    "let " ^ name ^ " (value: Int64) : String =\n"
+    ^ "    if value <= 0L then Stdlib.Int64.toString value\n    else " ^ name
+    ^ " (value - 1L)\n\n" ^ name ^ " 1L"
+  in
+  let* _ = run (source "first_user_function") in
+  let second = source "second_user_function" in
+  let* binary, hits = run second in
+  let* fresh, localHits =
+    withSession (fun session ->
+        let* binary = (compile stdlib session O.defaultOptions second).O.result in
+        Ok (binary, session#arm64CodegenHitCount))
+  in
+  if binary <> fresh then Error "Shared library changed the executable"
+  else if hits <= localHits then
+    Error "No prepared library functions reused across sessions"
+  else Ok ()
 
 let testArm64HelpersAreReused stdlib () =
   withSession (fun session ->
@@ -735,16 +616,13 @@ let tests target stdlib =
     [
       ( "compilation session reuses ARM64 code for nested JSON",
         testArm64HitWithNestedJson stdlib );
-      ( "compilation session reuses ARM64 finalization for identical helper identities",
+      ( "compilation session reuses ARM64 finalization for identical helper \
+         identities",
         testArm64HelperFinalizationCacheRespectsRemapping stdlib );
       ( "compilation session segregates ARM64 target options",
         testArm64CodegenCacheSegregatesTargetOptions stdlib );
       ( "compilation session codegen metrics are opt-in",
         testArm64CodegenMetricsAreOptIn stdlib );
-      ( "compilation session reuses structural MIR optimizations",
-        testMirOptimizationCacheReusesStructuralFunctions stdlib );
-      ( "compilation session reuses structural LIR allocation",
-        testAllocatedLirFunctionCacheReusesStructuralFunctions stdlib );
       ( "compilation session segregates ARM64 registry contexts",
         testArm64CodegenCacheSegregatesCompilationContexts stdlib );
       ( "compilation session reuses registry-independent ARM64 functions",
@@ -760,13 +638,13 @@ let tests target stdlib =
       ( "compilation session isolates and disposes registries",
         testSessionIsolationAndDisposal stdlib );
       ( "compilation session segregates canonical JSON declaration shapes",
-        testJsonPlanCacheSegregatesNominalShapes stdlib );
+        testJsonDependenciesSegregateNominalShapes stdlib );
       ( "compilation session reuses JSON dependencies before lowering",
         testJsonDependenciesAreReusedBeforeLowering stdlib );
       ( "compilation session composes cached dependency metadata",
         testDependencyMetadataIsReusedCompositionally stdlib );
-      ( "compilation session reuses stdlib reachability",
-        testStdlibReachabilityIsReused stdlib );
+      ( "compilation session reuses ARM64 library code across files",
+        testLibraryReuse stdlib );
       ( "compilation session reuses identical ARM64 helper programs",
         testArm64HelpersAreReused stdlib );
     ]
@@ -778,7 +656,6 @@ let tests target stdlib =
         StringOrder.Set.of_list
           [
             "compilation session isolates and disposes registries";
-            "compilation session reuses the stable start trampoline";
             "compilation session composes cached dependency metadata";
           ]
       in

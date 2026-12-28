@@ -48,26 +48,3 @@ let generatePlannedGenericRefCountDecHelper helperLabel
   @ generateGenericDestroyHelper helperLabel payloadSize spec.LIR.releasePlan
       ctx
   @ [ Label doneLabel; RET ]
-
-(*
-   The compilation-session function cache also stores immutable generic
-   release helpers. Their reserved stable label fully identifies the planned
-   body; the cache separately keys target and codegen options.
-*)
-let plannedGenericRefCountDecHelperCacheKey helperId helperLabel :
-    LIR.functionDef =
-  let entry = LIR.Label "cache_entry" in
-  let block = { LIR.label = entry; instrs = []; terminator = LIR.Ret } in
-  {
-    LIR.id = helperId;
-    name = helperLabel;
-    typedParams = [];
-    cfg = { LIR.entry; blocks = LIR.LabelMap.singleton entry block };
-    stackSize = 0;
-    usedCalleeSaved = [];
-    codegenFacts = None;
-  }
-
-let isPlannedGenericRefCountDecHelperCacheKey (func : LIR.functionDef) =
-  Option.is_none func.LIR.codegenFacts
-  && Text.startsWith func.LIR.name plannedGenericRefCountDecHelperLabelPrefix

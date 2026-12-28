@@ -1,12 +1,7 @@
+(* CompilationSessionTests.mli - Behavioral tests of compilation reuse and isolation. *)
 open Dark_compiler
 
 type testResult = (unit, string) result
-
-val testMirOptimizationCacheReusesStructuralFunctions :
-  CompilationContexts.stdlibResult -> unit -> testResult
-
-val testAllocatedLirFunctionCacheReusesStructuralFunctions :
-  CompilationContexts.stdlibResult -> unit -> testResult
 
 val testArm64HitWithNestedJson :
   CompilationContexts.stdlibResult -> unit -> testResult
@@ -41,7 +36,7 @@ val testArm64ReleasePlanSummaryCacheConfirmsPlanShape :
 val testSessionIsolationAndDisposal :
   CompilationContexts.stdlibResult -> unit -> testResult
 
-val testJsonPlanCacheSegregatesNominalShapes :
+val testJsonDependenciesSegregateNominalShapes :
   CompilationContexts.stdlibResult -> unit -> testResult
 
 val testJsonDependenciesAreReusedBeforeLowering :
@@ -50,7 +45,7 @@ val testJsonDependenciesAreReusedBeforeLowering :
 val testDependencyMetadataIsReusedCompositionally :
   CompilationContexts.stdlibResult -> unit -> testResult
 
-val testStdlibReachabilityIsReused :
+val testLibraryReuse :
   CompilationContexts.stdlibResult -> unit -> testResult
 
 val testArm64HelpersAreReused :

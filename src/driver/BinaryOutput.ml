@@ -323,13 +323,8 @@ let generateBinary target verbosity (options : CompilerOptions.compilerOptions)
           (fun (current : CompilationSession.compilationSession) func generate
              ->
             let context =
-              if
-                GenericReferenceCounts.isPlannedGenericRefCountDecHelperCacheKey
-                  func
-              then current#arm64GenericReleaseHelperContextIdentity
-              else
-                Option.value ~default:programContextIdentity
-                  (PhysicalFunctions.find_opt contexts func)
+              Option.value ~default:programContextIdentity
+                (PhysicalFunctions.find_opt contexts func)
             in
             current#codegenFunction context arm64Target codegenOptions func
               generate)

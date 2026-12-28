@@ -14,6 +14,32 @@ module F = SpecializationIdentity.FunctionSet
 let ( let* ) = Result.bind
 let log verbosity level text = if verbosity >= level then Output.println text
 
+(* Every unambiguous entry in the prepared library's summary index
+   already points at the allocated function. Resolve just the reachable
+   IDs. When multiple bodies share an ID, keep all in declaration order. *)
+let reachableStdlib (stdlib : X.stdlibResult) userGraph userFunctions =
+  let roots =
+    DeadCodeElimination.directCallsFromFunctions userGraph userFunctions
+    |> F.filter (fun id -> FunctionIdMap.containsKey id stdlib.X.stdlibCallGraph)
+  in
+  let reachable =
+    DeadCodeElimination.findReachable stdlib.X.stdlibCallGraph roots
+  in
+  let rec resolve found = function
+    | [] -> found
+    | id :: rest -> (
+        match FunctionIdMap.tryFind id stdlib.X.callGraphSummaries with
+        | Some { C.version = Some version; _ } ->
+            resolve (version.C.body :: found) rest
+        | None when not (FunctionIdMap.containsKey id stdlib.X.stdlibCallGraph) ->
+            resolve found rest
+        | Some { C.version = None; _ } | None ->
+            List.filter
+              (fun (func : LIR.functionDef) -> F.mem func.LIR.id reachable)
+              stdlib.X.allocatedFunctions)
+  in
+  resolve [] (F.elements reachable)
+
 let roundOne value =
   let scaled = value *. 10. in
   let lower = Float.floor scaled in
@@ -143,12 +169,8 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
       in
       let jsonStart = elapsed () in
       let* planned =
-        JsonPlanning.rewriteProgramWithSession
+        JsonPlanning.rewriteProgram
           ~generics:plan.P.baseContext.X.genericFuncDefs
-          (Option.map
-             (fun (session : CompilationSession.compilationSession) ->
-               session#jsonPlanning)
-             plan.P.session)
           env typed
       in
       record "JSON Planning" (elapsed () -. jsonStart);
@@ -250,31 +272,11 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
             session#arm64ReleasePlanSummary includeStatic key release generate)
           plan.P.session
       in
-      let caches =
-        plan.P.session
-        |> Option.map (fun (session : CompilationSession.compilationSession) ->
-            {
-              C.optimizeMir =
-                (fun key generate -> session#optimizeMirFunction key generate);
-              allocateLir =
-                (fun arch func generate ->
-                  session#allocateLirFunction arch func generate);
-              allocateCallAwareLir =
-                (fun func callees generate ->
-                  session#allocateCallAwareLirFunction func callees generate);
-            })
-      in
       let projectionStart = Int64.to_float (Mtime_clock.elapsed_ns ()) /. 1e6 in
       let projected =
-        match plan.P.session with
-        | Some session ->
-            session#projectMirRegistries dependencyIdentity
-              plan.P.baseContext.X.projectedMirRegistries
-              user.R.localVariantLookup user.R.localRecordFieldsReg
-        | None ->
-            C.projectMirRegistryOverlay
-              plan.P.baseContext.X.projectedMirRegistries
-              user.R.localVariantLookup user.R.localRecordFieldsReg
+        C.projectMirRegistryOverlay
+          plan.P.baseContext.X.projectedMirRegistries
+          user.R.localVariantLookup user.R.localRecordFieldsReg
       in
       record "MIR Registry Projection Preparation"
         ((Int64.to_float (Mtime_clock.elapsed_ns ()) /. 1e6) -. projectionStart);
@@ -345,7 +347,7 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
         in
         NativePipeline.lowerToAllocatedLirWithKnown known
           plan.P.baseContext.X.target plan.P.verbosity plan.P.options elapsed
-          plan.P.passTimingRecorder caches releaseCache
+          plan.P.passTimingRecorder releaseCache
           plan.P.labels.P.stageSuffix ssa typeMap registry (Some projected)
           returns
       in
@@ -515,7 +517,7 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
       let* allocated, summaries =
         NativePipeline.lowerToAllocatedLirWithKnownGroups through
           plan.P.baseContext.X.target plan.P.verbosity plan.P.options elapsed
-          plan.P.passTimingRecorder None releaseCache
+          plan.P.passTimingRecorder releaseCache
           plan.P.labels.P.stageSuffix
           [ (ssa, programTypeMap); (startSsa, startTypeMap) ]
           startRegistry (Some projected)
@@ -619,16 +621,7 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
           plan.P.stdlib.X.allocatedFunctions
         else
           let before = elapsed () in
-          let funcs =
-            match plan.P.session with
-            | Some session ->
-                session#reachableStdlibFunctions (Obj.repr plan.P.stdlib)
-                  callGraph finalUser plan.P.stdlib.X.stdlibCallGraph
-                  plan.P.stdlib.X.allocatedFunctions
-            | None ->
-                FunctionTreeShaking.filterStdlibFunctionsWithUserCallGraph
-                  plan.P.stdlib.X.stdlibCallGraph callGraph finalUser
-                  plan.P.stdlib.X.allocatedFunctions
+          let funcs = reachableStdlib plan.P.stdlib callGraph finalUser
           in
           record "Function Tree Shaking" (elapsed () -. before);
           funcs

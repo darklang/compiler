@@ -1360,13 +1360,6 @@ let convertTypedProgramToUserOnlyWithMode (baseContext : X.pipelineContext) mode
             extractReturnTypes localRegistries.AST_to_ANF.funcReg,
             expr ))
   in
-  let conversionKey =
-    {
-      CompilationCacheIdentity.functions = resolvedFunctions;
-      localRegistries;
-      nonInlineableFunctionNames;
-    }
-  in
   let convert () =
     measure recorder "AST -> ANF Dependency Conversion" (fun () ->
         let ownershipTiming name elapsed =
@@ -1379,8 +1372,11 @@ let convertTypedProgramToUserOnlyWithMode (baseContext : X.pipelineContext) mode
     measure recorder "AST -> ANF Dependency Lookup" (fun () ->
         match session with
         | Some (current : CompilationSession.compilationSession) ->
-            current#convertAnfDependencies (Obj.repr baseContext) conversionKey
-              convert
+            let key =
+              CompilationCacheIdentity.anfDependencyKey resolvedFunctions
+                localRegistries nonInlineableFunctionNames
+            in
+            current#convertAnfDependencies (Obj.repr baseContext) key convert
         | None ->
             Result.map
               (fun converted -> (converted, Obj.repr (ref ())))

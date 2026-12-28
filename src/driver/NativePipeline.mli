@@ -8,7 +8,6 @@ val compileMirToLir :
   CompilerOptions.compilerOptions ->
   (unit -> float) ->
   CompilerOptions.passTimingRecorder option ->
-  CompilationCacheIdentity.functionCompilationCaches option ->
   AST_to_ANF.registries ->
   string ->
   MIR.program ->
@@ -29,7 +28,6 @@ val lowerToAllocatedLirWithKnownGroups :
   CompilerOptions.compilerOptions ->
   (unit -> float) ->
   CompilerOptions.passTimingRecorder option ->
-  CompilationCacheIdentity.functionCompilationCaches option ->
   ARM64CodeGenTypes.releasePlanSummaryCache option ->
   string ->
   (SSAANF.functionDef list * ANF.typeMap) list ->
@@ -48,7 +46,6 @@ val lowerToAllocatedLirWithKnown :
   CompilerOptions.compilerOptions ->
   (unit -> float) ->
   CompilerOptions.passTimingRecorder option ->
-  CompilationCacheIdentity.functionCompilationCaches option ->
   ARM64CodeGenTypes.releasePlanSummaryCache option ->
   string ->
   SSAANF.functionDef list ->
