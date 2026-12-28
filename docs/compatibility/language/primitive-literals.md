@@ -10,6 +10,11 @@ LibExecution/RuntimeTypes.fs:941-966 (scalar Dval forms).
 
 ## Implemented syntax
 
+`Int` is an alias for `Int64` in type annotations and type arguments.
+A bare integer literal defaults to `Int64` when there is no expected integer
+type. The `z` suffix selects arbitrary precision, so `9223372036854775808z`
+is a valid `BigInt` even though it exceeds the maximum `Int`.
+
 The compiler parser now uses one scalar-aware decoder for regular String, Char,
 and interpolated literal text. It accepts the interpreter escape alphabet,
 including control escapes, slash, and scalar escapes; rejects surrogates and
@@ -41,7 +46,5 @@ This language change matches the interpreter implementation merged in
 The ledger pins that PR's merged head commit, preserving the existing source
 inventory while including the float-literal changes.
 
-Bare decimal literals lower to arbitrary-precision Int, matching the
-interpreter. Int128/UInt128 lower to managed fixed blocks containing two UInt64 limbs;
-this native representation is an AOT difference. Static type checking remains intentionally
-compile-time rather than interpreter runtime dispatch.
+The compiler lowers `Int128` and `UInt128` to managed fixed blocks containing
+two `UInt64` limbs. It checks types at compile time.
