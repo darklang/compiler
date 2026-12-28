@@ -681,13 +681,7 @@ let emitCliNative (ctx : codeGenContext) (dest : LIR.reg)
                   0 );
             ]
       | LIR.HostArchitecture ->
-          Ok
-            [
-              Symbolic.MOVZ
-                ( destReg,
-                  (if ARM64.targetOS ctx.target = Platform.MacOS then 3 else 2),
-                  0 );
-            ]
+          Ok [ Symbolic.MOVZ (destReg, 2, 0) ]
       | LIR.StartupStack ->
           let loop =
             Printf.sprintf "__startup_stack_%s_%s" ctx.functionName

@@ -187,7 +187,7 @@ let testCliHostOperationsUseTargetKernelABIs () =
              linux
       in
       let macContract =
-        List.mem (S.MOVZ (S.X0, 3, 0)) mac
+        List.mem (S.MOVZ (S.X0, 2, 0)) mac
         && List.for_all
              (fun number -> containsSyscall S.X16 number 128 mac)
              [ 202; 37 ]

@@ -63,6 +63,11 @@ let hostChecks(): Unit =
   let _ = check("host", Stdlib.Cli.OS.getOS() == Ok MacOS && Builtin.syscallGetpid() > 0L && Builtin.syscallGetuid() >= 0L && Builtin.__getppid() > 0L) in
   let _ = check("argv", Stdlib.Cli.__argv(0L) == Some "syscall-smoke") in
   let _ = check("environment", Stdlib.Cli.Env.get("DARK_MACOS_SMOKE") == Some "ok") in
+  let architecture = Builtin.runtimeTargetArchitecture() in
+  let _ = check("architecture", match Stdlib.Cli.__argv(1L) with
+    | Some "x86_64" -> architecture == "x64"
+    | Some "arm64" -> architecture == "arm64"
+    | _ -> false) in
   let _ = check("proc_info", Stdlib.String.startsWith(Builtin.runtimeExecutablePath(), "/")) in
   let _ = check("sysctl", match Builtin.syscallSysctl([1L, 1L], 32) with
     | Ok bytes -> Stdlib.String.startsWith(Stdlib.String.fromBlobWithReplacement(bytes), "Darwin")
