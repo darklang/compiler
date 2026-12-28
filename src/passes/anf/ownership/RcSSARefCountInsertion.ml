@@ -83,6 +83,11 @@ let isEmptyListCall reg = function
       named reg target (starts "Darklang.Stdlib.List.__empty")
   | _ -> false
 
+(* Pattern heads borrow a slot of the matched list. Track that dependency
+   like a record projection so returns, captures and joins retain the value
+   only when it leaves the source's lifetime. *)
+let listHeadSource = SSAListPatterns.borrowedHead
+
 (* An owning entry's self calls name the borrowing entry: `alsoSelf`. *)
 let definitions ?(alsoSelf = fun _ -> false) ctx frontier (func : S.functionDef)
     =
@@ -118,7 +123,9 @@ let definitions ?(alsoSelf = fun _ -> false) ctx frontier (func : S.functionDef)
             in
             let materializes =
               match operation with
-              | A.BorrowedCall _ | A.IfValue _ -> true
+              | A.BorrowedCall _ ->
+                  Option.is_none (listHeadSource ctx.F.funcReg operation)
+              | A.IfValue _ -> true
               | _ -> false
             in
             if
@@ -315,6 +322,7 @@ let sourceOfAlias = R.tryOwnershipPreservingAliasSource
    Their result can still point into the source list after the call returns.
 *)
 let borrowedSource definitions = function
+  | A.BorrowedCall _ as call -> listHeadSource definitions.funcReg call
   | A.Call (target, A.Var source :: _)
     when named definitions.funcReg target (fun name ->
              starts "Darklang.Stdlib.List.__getAt" name
