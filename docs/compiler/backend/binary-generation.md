@@ -5,10 +5,7 @@ without using an external assembler or linker.
 
 ## Overview
 
-The compiler generates native binaries directly:
-- **macOS ARM64**: Mach-O format (requires code signing)
-- **Linux ARM64**: ELF format (no signing needed)
-- **Linux x86-64**: ELF format (no signing needed)
+The compiler emits Mach-O for macOS and ELF for Linux on both ARM64 and x86-64.
 
 This approach eliminates dependencies on external tools (as, ld) and gives full
 control over the binary layout.
@@ -72,7 +69,7 @@ boundaries and with large UTF-8 constant pools.
 
 ### Code Signing
 
-macOS requires all executables to be signed. The compiler calls `codesign`:
+On a macOS host, the compiler calls `codesign` after writing Mach-O output.
 
 ```ocaml
 let process =
@@ -80,7 +77,8 @@ let process =
     Unix.stdin stdoutWrite stderrWrite
 ```
 
-The `-s -` flag performs ad-hoc signing (no certificate needed).
+The `-s -` flag performs ad-hoc signing. Linux cross-compilation writes an
+unsigned Mach-O. Sign it on macOS with `codesign --sign - PROGRAM` before running it.
 
 ## ELF Format (Linux)
 
@@ -156,7 +154,7 @@ Code generation handles these differences at the MIR/CodeGen level.
 
 | File | Purpose |
 |------|---------|
-| `src/backend/arm64/Binary_Generation_MachO.ml` | ARM64 Mach-O generation |
+| `src/backend/arm64/Binary_Generation_MachO.ml` | ARM64 and x86-64 Mach-O generation |
 | `src/backend/arm64/Backend_Arm64_Binary_Generation_ELF.ml` | ARM64 ELF generation |
 | `src/backend/x64/Binary_Generation_ELF_X86_64.ml` | x86-64 ELF generation |
 | `src/backend/binary/Binary.ml` | Common types for binary structures |
@@ -177,7 +175,7 @@ Code generation handles these differences at the MIR/CodeGen level.
    - Create headers and load commands
    - Serialize everything to bytes
    - Write to file with execute permission
-   - (macOS only) Code sign the binary
+   - Sign Mach-O output on a macOS host
 
 ## Example: Creating a Binary
 
