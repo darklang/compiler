@@ -269,8 +269,9 @@ let[@warning "-4"] rec checkMatchPattern ?(coverage = false) globals symbols
                        ("__tuple_elem_" ^ name ^ "_" ^ string_of_int index))
                    patterns),
               symbols )
-        | AST.TInferenceVar (_, identity)
-          when not (WrittenCheckingState.hasPendingInteger symbols expected) ->
+        | AST.TInferenceVar (_, identity) ->
+            (* A pending integer keeps its type. Matching it against a tuple
+               uses the existing non-match path. *)
             ( Some
                 (List.init arity (fun index ->
                      let name = "tuple_element_" ^ string_of_int index in
