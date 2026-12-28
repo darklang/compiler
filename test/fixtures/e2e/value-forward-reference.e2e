@@ -3,4 +3,4 @@
 let valueForwardUse (x: Int64) : Int64 = x + valueForwardLater
 val valueForwardLater = valueForwardBase + 1L
 val valueForwardBase = 4L
-valueForwardUse 1L = 6L
+valueForwardUse(1L) = 6L

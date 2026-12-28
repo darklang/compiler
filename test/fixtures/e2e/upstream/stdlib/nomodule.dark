@@ -115,20 +115,20 @@ module Equals =
   ([ 1uy, 2uy, 3uy ] == [ 1uy, 2uy, 3uy ]) = true
   ([ 1uy, 2uy, 3uy ] != [ 3uy, 2uy, 1uy ]) = true
 
-  ((Stdlib.String.toBytes "🧑🏽‍🦰🧑🏼‍💻🧑🏻‍🍼")
-   == (Stdlib.String.toBytes "🧑🏽‍🦰🧑🏼‍💻🧑🏻‍🍼")) = true
+  ((Stdlib.String.toBytes("🧑🏽‍🦰🧑🏼‍💻🧑🏻‍🍼"))
+   == (Stdlib.String.toBytes("🧑🏽‍🦰🧑🏼‍💻🧑🏻‍🍼"))) = true
 
-  ((Stdlib.DateTime.parse "2019-07-28T22:42:36Z")
-   == (Stdlib.DateTime.parse "2019-07-28T22:42:36Z")) = true
+  ((Stdlib.DateTime.parse("2019-07-28T22:42:36Z"))
+   == (Stdlib.DateTime.parse("2019-07-28T22:42:36Z"))) = true
 
-  ((Stdlib.DateTime.parse "2019-07-28T22:42:37Z")
-   != (Stdlib.DateTime.parse "2019-07-28T22:42:36Z")) = true
+  ((Stdlib.DateTime.parse("2019-07-28T22:42:37Z"))
+   != (Stdlib.DateTime.parse("2019-07-28T22:42:36Z"))) = true
 
-  (Stdlib.Uuid.parse "3700adbc-7a46-4ff4-81d3-45afb03f6e2d"
-   == Stdlib.Uuid.parse "3700adbc-7a46-4ff4-81d3-45afb03f6e2d") = true
+  (Stdlib.Uuid.parse("3700adbc-7a46-4ff4-81d3-45afb03f6e2d")
+   == Stdlib.Uuid.parse("3700adbc-7a46-4ff4-81d3-45afb03f6e2d")) = true
 
-  (Stdlib.Uuid.parse "3700adbc-7a46-4ff4-81d3-45afb03f6e2e"
-   != Stdlib.Uuid.parse "3700adbc-7a46-4ff4-81d3-45afb03f6e2d") = true
+  (Stdlib.Uuid.parse("3700adbc-7a46-4ff4-81d3-45afb03f6e2e")
+   != Stdlib.Uuid.parse("3700adbc-7a46-4ff4-81d3-45afb03f6e2d")) = true
 
   // TODO revisit these
   //(fun x -> y) = (fun x -> y)
@@ -213,43 +213,43 @@ module Equals =
   (EEnumInt128.E1 != EEnumInt128.E2) = true
   (EEnumUInt128.E1 == EEnumUInt128.E1) = true
   (EEnumUInt128.E1 != EEnumUInt128.E2) = true
-  (EEnumInt128.E3 5Q == EEnumInt128.E3 5Q) = true
-  (EEnumInt128.E3 5Q != EEnumInt128.E3 6Q) = true
+  (EEnumInt128.E3(5Q) == EEnumInt128.E3(5Q)) = true
+  (EEnumInt128.E3(5Q) != EEnumInt128.E3(6Q)) = true
 
   (EEnum.E1 == EEnum.E1) = true
   (EEnum.E1 != EEnum.E2) = true
-  (EEnum.E3 5L == EEnum.E3 5L) = true
-  (EEnum.E3 5L != EEnum.E3 6L) = true
+  (EEnum.E3(5L) == EEnum.E3(5L)) = true
+  (EEnum.E3(5L) != EEnum.E3(6L)) = true
 
   (EEnumUIn64.E1 == EEnumUIn64.E1) = true
   (EEnumUIn64.E1 != EEnumUIn64.E2) = true
-  (EEnumUIn64.E3 5UL == EEnumUIn64.E3 5UL) = true
-  (EEnumUIn64.E3 5UL != EEnumUIn64.E3 6UL) = true
+  (EEnumUIn64.E3(5UL) == EEnumUIn64.E3(5UL)) = true
+  (EEnumUIn64.E3(5UL) != EEnumUIn64.E3(6UL)) = true
 
   (EEnumInt32.E1 == EEnumInt32.E1) = true
   (EEnumInt32.E1 != EEnumInt32.E2) = true
-  (EEnumInt32.E3 5l == EEnumInt32.E3 5l) = true
-  (EEnumInt32.E3 5l != EEnumInt32.E3 6l) = true
+  (EEnumInt32.E3(5l) == EEnumInt32.E3(5l)) = true
+  (EEnumInt32.E3(5l) != EEnumInt32.E3(6l)) = true
 
   (EEnumUInt32.E1 == EEnumUInt32.E1) = true
   (EEnumUInt32.E1 != EEnumUInt32.E2) = true
-  (EEnumUInt32.E3 5ul == EEnumUInt32.E3 5ul) = true
-  (EEnumUInt32.E3 5ul != EEnumUInt32.E3 6ul) = true
+  (EEnumUInt32.E3(5ul) == EEnumUInt32.E3(5ul)) = true
+  (EEnumUInt32.E3(5ul) != EEnumUInt32.E3(6ul)) = true
 
   (EEnumInt16.E1 == EEnumInt16.E1) = true
   (EEnumInt16.E1 != EEnumInt16.E2) = true
-  (EEnumInt16.E3 5s16 == EEnumInt16.E3 5s16) = true
-  (EEnumInt16.E3 5s16 != EEnumInt16.E3 6s16) = true
+  (EEnumInt16.E3(5s16) == EEnumInt16.E3(5s16)) = true
+  (EEnumInt16.E3(5s16) != EEnumInt16.E3(6s16)) = true
 
   (EEnumUInt16.E1 == EEnumUInt16.E1) = true
   (EEnumUInt16.E1 != EEnumUInt16.E2) = true
-  (EEnumUInt16.E3 5us == EEnumUInt16.E3 5us) = true
-  (EEnumUInt16.E3 5us != EEnumUInt16.E3 6us) = true
+  (EEnumUInt16.E3(5us) == EEnumUInt16.E3(5us)) = true
+  (EEnumUInt16.E3(5us) != EEnumUInt16.E3(6us)) = true
 
   (EEnumInt8.E1 == EEnumInt8.E1) = true
   (EEnumInt8.E1 != EEnumInt8.E2) = true
-  (EEnumInt8.E3 5y == EEnumInt8.E3 5y) = true
-  (EEnumInt8.E3 5y != EEnumInt8.E3 6y) = true
+  (EEnumInt8.E3(5y) == EEnumInt8.E3(5y)) = true
+  (EEnumInt8.E3(5y) != EEnumInt8.E3(6y)) = true
 
   // aliases
   (EEnum2Int128.E1 == EEnumInt128.E1) = true
@@ -279,15 +279,15 @@ module Equals =
 
 
   (Stdlib.Option.Option.None == Stdlib.Option.Option.None) = true
-  (Stdlib.Option.Option.None != Stdlib.Option.Option.Some Stdlib.Option.Option.None) = true
-  (Stdlib.Option.Option.Some 5L == Stdlib.Option.Option.Some 5L) = true
-  (Stdlib.Option.Option.Some 5L != Stdlib.Option.Option.Some 6L) = true
-  (Stdlib.Option.Option.Some(Stdlib.Option.Option.Some 0L) != Stdlib.Option.Option.Some(Stdlib.Option.Option.Some 1L)) = true
-  (Stdlib.Option.Option.Some(Stdlib.Option.Option.Some 0L) == Stdlib.Option.Option.Some(Stdlib.Option.Option.Some 0L)) = true
+  (Stdlib.Option.Option.None != Stdlib.Option.Option.Some(Stdlib.Option.Option.None)) = true
+  (Stdlib.Option.Option.Some(5L) == Stdlib.Option.Option.Some(5L)) = true
+  (Stdlib.Option.Option.Some(5L) != Stdlib.Option.Option.Some(6L)) = true
+  (Stdlib.Option.Option.Some(Stdlib.Option.Option.Some(0L)) != Stdlib.Option.Option.Some(Stdlib.Option.Option.Some(1L))) = true
+  (Stdlib.Option.Option.Some(Stdlib.Option.Option.Some(0L)) == Stdlib.Option.Option.Some(Stdlib.Option.Option.Some(0L))) = true
 
-  (Stdlib.Result.Result.Error 0L == Stdlib.Result.Result.Error 0L) = true
-  (Stdlib.Result.Result.Ok 0L == Stdlib.Result.Result.Ok 0L) = true
-  (Stdlib.Result.Result.Ok 0L != Stdlib.Result.Result.Error 0L) = true
+  (Stdlib.Result.Result.Error(0L) == Stdlib.Result.Result.Error(0L)) = true
+  (Stdlib.Result.Result.Ok(0L) == Stdlib.Result.Result.Ok(0L)) = true
+  (Stdlib.Result.Result.Ok(0L) != Stdlib.Result.Result.Error(0L)) = true
 
 
 
@@ -306,7 +306,7 @@ module Equals =
 #compileerror="Operator is unavailable for this type"
     (5us != 6s16) = error="Cannot perform equality check on UInt16 and Int16"
     // @compiler blocked: compiler-gap
-    (Builtin.testRuntimeError "test" != Builtin.testRuntimeError "different msg") = error="Uncaught exception: test"
+    (Builtin.testRuntimeError("test") != Builtin.testRuntimeError("different msg")) = error="Uncaught exception: test"
 
 #compileerror="Expected TUnit, got TSum\n(\"Darklang.Stdlib.Option.Option\","
     (() != Stdlib.Option.Option.None) = error="Cannot perform equality check on Unit and Darklang.Stdlib.Option.Option<_>"
@@ -319,75 +319,75 @@ module Equals =
     (() != 0.0) = error="Cannot perform equality check on Unit and Float"
     // CLEANUP follow up here when DB references are fully resolved at parse-time
   // Other ways to call it
-  Stdlib.equals 1Q 1Q = true
-  (==) 1Q 1Q = true
+  Stdlib.equals(1Q, 1Q) = true
+  (==)(1Q, 1Q) = true
   1Q == 1Q = true
 
-  Stdlib.equals 1Z 1Z = true
-  (==) 1Z 1Z = true
+  Stdlib.equals(1Z, 1Z) = true
+  (==)(1Z, 1Z) = true
   1Z == 1Z = true
 
-  Stdlib.equals 1L 1L = true
-  (==) 1L 1L = true
+  Stdlib.equals(1L, 1L) = true
+  (==)(1L, 1L) = true
   1L == 1L = true
 
-  Stdlib.equals 1l 1l = true
-  (==) 1l 1l = true
+  Stdlib.equals(1l, 1l) = true
+  (==)(1l, 1l) = true
   1l == 1l = true
 
-  Stdlib.equals 1ul 1ul = true
-  (==) 1ul 1ul = true
+  Stdlib.equals(1ul, 1ul) = true
+  (==)(1ul, 1ul) = true
   1ul == 1ul = true
 
-  Stdlib.equals 1s16 1s16 = true
-  (==) 1s16 1s16 = true
+  Stdlib.equals(1s16, 1s16) = true
+  (==)(1s16, 1s16) = true
   1s16 == 1s16 = true
 
-  Stdlib.equals 1us 1us = true
-  (==) 1us 1us = true
+  Stdlib.equals(1us, 1us) = true
+  (==)(1us, 1us) = true
   1us == 1us = true
 
-  Stdlib.equals 1y 1y = true
-  (==) 1y 1y = true
+  Stdlib.equals(1y, 1y) = true
+  (==)(1y, 1y) = true
   1y == 1y = true
 
-  Stdlib.equals 1uy 1uy = true
-  (==) 1uy 1uy = true
+  Stdlib.equals(1uy, 1uy) = true
+  (==)(1uy, 1uy) = true
   1uy == 1uy = true
 
 
 module NotEquals =
-  Stdlib.notEquals 1Q 1Q = false
-  Stdlib.notEquals 1Z 1Z = false
-  Stdlib.notEquals 1L 1L = false
-  Stdlib.notEquals 1l 1l = false
-  Stdlib.notEquals 1ul 1ul = false
-  Stdlib.notEquals 1s16 1s16 = false
-  Stdlib.notEquals 1us 1us = false
-  Stdlib.notEquals 1y 1y = false
-  Stdlib.notEquals 1uy 1uy = false
-  Stdlib.notEquals "abc" "abc" = false
-  Stdlib.notEquals "abd" "abc" = true
+  Stdlib.notEquals(1Q, 1Q) = false
+  Stdlib.notEquals(1Z, 1Z) = false
+  Stdlib.notEquals(1L, 1L) = false
+  Stdlib.notEquals(1l, 1l) = false
+  Stdlib.notEquals(1ul, 1ul) = false
+  Stdlib.notEquals(1s16, 1s16) = false
+  Stdlib.notEquals(1us, 1us) = false
+  Stdlib.notEquals(1y, 1y) = false
+  Stdlib.notEquals(1uy, 1uy) = false
+  Stdlib.notEquals("abc", "abc") = false
+  Stdlib.notEquals("abd", "abc") = true
 
-  Stdlib.notEquals
-    (Stdlib.DateTime.parse "2021-07-28T22:42:36Z")
-    (Stdlib.DateTime.parse "2019-07-28T22:42:36Z") = true
+  Stdlib.notEquals(
+    (Stdlib.DateTime.parse("2021-07-28T22:42:36Z")),
+    (Stdlib.DateTime.parse("2019-07-28T22:42:36Z"))) = true
 
-  (!=) 1Q 1Q = false
-  (!=) 1Z 1Z = false
-  (!=) 1L 1L = false
-  (!=) 1l 1l = false
-  (!=) 1ul 1ul = false
-  (!=) 1s16 1s16 = false
-  (!=) 1us 1us = false
-  (!=) 1y 1y = false
-  (!=) 1uy 1uy = false
-  (!=) "abc" "abc" = false
-  (!=) "abd" "abc" = true
+  (!=)(1Q, 1Q) = false
+  (!=)(1Z, 1Z) = false
+  (!=)(1L, 1L) = false
+  (!=)(1l, 1l) = false
+  (!=)(1ul, 1ul) = false
+  (!=)(1s16, 1s16) = false
+  (!=)(1us, 1us) = false
+  (!=)(1y, 1y) = false
+  (!=)(1uy, 1uy) = false
+  (!=)("abc", "abc") = false
+  (!=)("abd", "abc") = true
 
-  (!=)
-    (Stdlib.DateTime.parse "2021-07-28T22:42:36Z")
-    (Stdlib.DateTime.parse "2019-07-28T22:42:36Z") = true
+  (!=)(
+    (Stdlib.DateTime.parse("2021-07-28T22:42:36Z")),
+    (Stdlib.DateTime.parse("2019-07-28T22:42:36Z"))) = true
 
   1Q != 1Q = false
   1Z != 1Z = false
@@ -401,8 +401,8 @@ module NotEquals =
   "abc" != "abc" = false
   "abd" != "abc" = true
 
-  (Stdlib.DateTime.parse "2021-07-28T22:42:36Z")
-  != (Stdlib.DateTime.parse "2019-07-28T22:42:36Z") = true
+  (Stdlib.DateTime.parse("2021-07-28T22:42:36Z"))
+  != (Stdlib.DateTime.parse("2019-07-28T22:42:36Z")) = true
 
 
 // Moving to packages
@@ -421,12 +421,12 @@ module NotEquals =
 
 
 module Unwrap =
-  ((Stdlib.Option.Option.Some 5L) |> Builtin.unwrap) = 5L
-  ((Stdlib.Result.Result.Ok true) |> Builtin.unwrap) = true
+  ((Stdlib.Option.Option.Some(5L)) |> Builtin.unwrap) = 5L
+  ((Stdlib.Result.Result.Ok(true)) |> Builtin.unwrap) = true
 
   ((Stdlib.Option.Option.None) |> Builtin.unwrap) = error="Cannot unwrap None"
-  ((Stdlib.Result.Result.Error 5L) |> Builtin.unwrap) = error="Cannot unwrap Error: 5"
+  ((Stdlib.Result.Result.Error(5L)) |> Builtin.unwrap) = error="Cannot unwrap Error: 5"
 #compileerror="Can only unwrap Options and Results, yet got TBool"
   (true |> Builtin.unwrap) = error="Can only unwrap Options and Results, yet got true"
 #compileerror="Builtin.unwrap expects 1 argument, got 2"
-  (Builtin.unwrap 1z 2z) = error="Builtin.unwrap expects 1 argument, but got 2 arguments"
+  (Builtin.unwrap(1z, 2z)) = error="Builtin.unwrap expects 1 argument, but got 2 arguments"

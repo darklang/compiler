@@ -98,9 +98,14 @@ and parsePipe grammar state index =
    keep the callee's type args — `x |> parse<T>` needs `T` (dropping it left the
    piped fn call with no type args, so `parse` had no target type: "type 'a")
 *)
-and toPipeExpr = function
+and toPipeExpr expression =
+  let pipeArguments (range : tokenRange) = function
+    | [ WT.EUnit unit ] when unit.end_ = range.end_ -> []
+    | args -> args
+  in
+  match expression with
   | WT.EApply (range, WT.EFnName (_, name), typeArgs, args) ->
-      Some (WT.EPipeFnCall (range, name, typeArgs, args))
+      Some (WT.EPipeFnCall (range, name, typeArgs, pipeArguments range args))
   | WT.EFnName (range, name) -> Some (WT.EPipeFnCall (range, name, [], []))
   | WT.EVariable (range, name) -> Some (WT.EPipeVariableOrFnCall (range, name))
   | WT.ELambda (range, patterns, body, keyword, arrow) ->
@@ -118,7 +123,7 @@ and toPipeExpr = function
                fn = { WT.range = variableRange; name };
              },
              typeArgs,
-             args ))
+             pipeArguments range args ))
   | _ -> None
 
 and parseBlock grammar state index =
@@ -272,7 +277,8 @@ and parseMatch grammar state index =
     else keywordWith
   in
   let whole = span keywordMatch endRange in
-  ( WT.EMatch (whole, expression, RevBuffer.toList cases, keywordMatch, keywordWith),
+  ( WT.EMatch
+      (whole, expression, RevBuffer.toList cases, keywordMatch, keywordWith),
     !current )
 
 (*
@@ -377,8 +383,8 @@ and parseLet grammar state index =
                 snd (TypeParser.parseTypeRef state (at + 2))
               else at + 1
             in
-            if tok state after = TComma && tok state (after + 1) <> TRParen
-            then parameters (after + 1)
+            if tok state after = TComma && tok state (after + 1) <> TRParen then
+              parameters (after + 1)
             else if tok state after = TComma then after + 1
             else after
           in

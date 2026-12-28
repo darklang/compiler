@@ -9,29 +9,29 @@
 //
 module PermissionsGrammar =
   let only (value: String) : Darklang.LanguageTools.Permissions.Scope<String> =
-    Darklang.LanguageTools.Permissions.Scope.Only value
+    Darklang.LanguageTools.Permissions.Scope.Only(value)
 
   /// True when rendering the rule and parsing that text gives the rule back.
   let roundTrips (rule: Darklang.LanguageTools.Permissions.Rule) : Bool =
     (Darklang.LanguageTools.Permissions.parseRuleText
-      (Darklang.LanguageTools.Permissions.renderRule rule))
-    == Stdlib.Option.Option.Some [ rule ]
+      (Darklang.LanguageTools.Permissions.renderRule(rule)))
+    == Stdlib.Option.Option.Some([ rule ])
 
   let exactHttp () : Darklang.LanguageTools.Permissions.Rule =
     Darklang.LanguageTools.Permissions.Rule.Http(
       Darklang.LanguageTools.Permissions.HttpRule
-        { method = only "GET"
-          scheme = only "https"
-          host = Darklang.LanguageTools.Permissions.HostRule.Exact "h"
-          port = Darklang.LanguageTools.Permissions.Scope.Only 443
-          pathPrefix = only "/p"
-          query = only "?q" })
+        { method = only("GET")
+          scheme = only("https")
+          host = Darklang.LanguageTools.Permissions.HostRule.Exact("h")
+          port = Darklang.LanguageTools.Permissions.Scope.Only(443)
+          pathPrefix = only("/p")
+          query = only("?q") })
 
   let broadHttp () : Darklang.LanguageTools.Permissions.Rule =
     Darklang.LanguageTools.Permissions.Rule.Http(
       Darklang.LanguageTools.Permissions.HttpRule
         { method = Darklang.LanguageTools.Permissions.Scope.All
-          scheme = only "https"
+          scheme = only("https")
           host = Darklang.LanguageTools.Permissions.HostRule.Any
           port = Darklang.LanguageTools.Permissions.Scope.All
           pathPrefix = Darklang.LanguageTools.Permissions.Scope.All
@@ -40,170 +40,170 @@ module PermissionsGrammar =
   let process (exe: String) (args: List<String>) : Darklang.LanguageTools.Permissions.Rule =
     Darklang.LanguageTools.Permissions.Rule.Process(
       Darklang.LanguageTools.Permissions.ProcessRule
-        { executable = only exe
+        { executable = only(exe)
           args =
-            if Stdlib.List.isEmpty args then
+            if Stdlib.List.isEmpty(args) then
               Darklang.LanguageTools.Permissions.Scope.All
             else
-              Darklang.LanguageTools.Permissions.Scope.Only args })
+              Darklang.LanguageTools.Permissions.Scope.Only(args) })
 
   // Basic rule forms accepted by `permissions allow`.
   // @compiler blocked: compiler-gap
-  (Darklang.LanguageTools.Permissions.parseRule [ "file", "read", "/tmp/x" ]) = Stdlib.Option.Option.Some
-    [ Darklang.LanguageTools.Permissions.Rule.FileRead(only "/tmp/x") ]
+  (Darklang.LanguageTools.Permissions.parseRule([ "file", "read", "/tmp/x" ])) = Stdlib.Option.Option.Some(
+    [ Darklang.LanguageTools.Permissions.Rule.FileRead(only("/tmp/x")) ])
 
   // @compiler blocked: compiler-gap
-  (Darklang.LanguageTools.Permissions.parseRule [ "file", "write", "/tmp/x" ]) = Stdlib.Option.Option.Some
-    [ Darklang.LanguageTools.Permissions.Rule.FileWrite(only "/tmp/x") ]
+  (Darklang.LanguageTools.Permissions.parseRule([ "file", "write", "/tmp/x" ])) = Stdlib.Option.Option.Some(
+    [ Darklang.LanguageTools.Permissions.Rule.FileWrite(only("/tmp/x")) ])
 
   // @compiler blocked: compiler-gap
-  (Darklang.LanguageTools.Permissions.parseRule [ "file", "read+write", "/tmp/x" ]) = Stdlib.Option.Option.Some
-    [ Darklang.LanguageTools.Permissions.Rule.FileRead(only "/tmp/x")
-      Darklang.LanguageTools.Permissions.Rule.FileWrite(only "/tmp/x") ]
+  (Darklang.LanguageTools.Permissions.parseRule([ "file", "read+write", "/tmp/x" ])) = Stdlib.Option.Option.Some(
+    [ Darklang.LanguageTools.Permissions.Rule.FileRead(only("/tmp/x"))
+      Darklang.LanguageTools.Permissions.Rule.FileWrite(only("/tmp/x")) ])
 
   // No target means every target.
   // @compiler blocked: compiler-gap
-  (Darklang.LanguageTools.Permissions.parseRule [ "file", "read" ]) = Stdlib.Option.Option.Some
-    [ Darklang.LanguageTools.Permissions.Rule.FileRead
-        Darklang.LanguageTools.Permissions.Scope.All ]
+  (Darklang.LanguageTools.Permissions.parseRule([ "file", "read" ])) = Stdlib.Option.Option.Some(
+    [ Darklang.LanguageTools.Permissions.Rule.FileRead(
+        Darklang.LanguageTools.Permissions.Scope.All) ])
 
   // @compiler blocked: compiler-gap
-  (Darklang.LanguageTools.Permissions.parseRule [ "env", "read", "HOME" ]) = Stdlib.Option.Option.Some
-    [ Darklang.LanguageTools.Permissions.Rule.EnvRead(only "HOME") ]
+  (Darklang.LanguageTools.Permissions.parseRule([ "env", "read", "HOME" ])) = Stdlib.Option.Option.Some(
+    [ Darklang.LanguageTools.Permissions.Rule.EnvRead(only("HOME")) ])
 
   // @compiler blocked: compiler-gap
-  (Darklang.LanguageTools.Permissions.parseRule [ "env", "write", "PATH" ]) = Stdlib.Option.Option.Some
-    [ Darklang.LanguageTools.Permissions.Rule.EnvWrite(only "PATH") ]
+  (Darklang.LanguageTools.Permissions.parseRule([ "env", "write", "PATH" ])) = Stdlib.Option.Option.Some(
+    [ Darklang.LanguageTools.Permissions.Rule.EnvWrite(only("PATH")) ])
 
   // @compiler blocked: compiler-gap
-  (Darklang.LanguageTools.Permissions.parseRule [ "db", "read", "t" ]) = Stdlib.Option.Option.Some
-    [ Darklang.LanguageTools.Permissions.Rule.DbRead(only "t") ]
+  (Darklang.LanguageTools.Permissions.parseRule([ "db", "read", "t" ])) = Stdlib.Option.Option.Some(
+    [ Darklang.LanguageTools.Permissions.Rule.DbRead(only("t")) ])
 
   // The store effects are not resource-scoped: bare effect names only.
   // @compiler blocked: compiler-gap
-  (Darklang.LanguageTools.Permissions.parseRule [ "package-read" ]) = Stdlib.Option.Option.Some
-    [ Darklang.LanguageTools.Permissions.Rule.Effect Darklang.LanguageTools.Permissions.Effect.PackageRead ]
+  (Darklang.LanguageTools.Permissions.parseRule([ "package-read" ])) = Stdlib.Option.Option.Some(
+    [ Darklang.LanguageTools.Permissions.Rule.Effect(Darklang.LanguageTools.Permissions.Effect.PackageRead) ])
 
   // @compiler blocked: compiler-gap
-  (Darklang.LanguageTools.Permissions.parseRule [ "package", "read", "p" ]) = Stdlib.Option.Option.None
+  (Darklang.LanguageTools.Permissions.parseRule([ "package", "read", "p" ])) = Stdlib.Option.Option.None
 
   // @compiler blocked: compiler-gap
-  (Darklang.LanguageTools.Permissions.parseRule [ "trace", "read", "t" ]) = Stdlib.Option.Option.None
+  (Darklang.LanguageTools.Permissions.parseRule([ "trace", "read", "t" ])) = Stdlib.Option.Option.None
 
   // Unknown access, unknown kind, unknown effect: never a wildcard.
   // @compiler blocked: compiler-gap
-  (Darklang.LanguageTools.Permissions.parseRule [ "file", "execute", "/x" ]) = Stdlib.Option.Option.None
+  (Darklang.LanguageTools.Permissions.parseRule([ "file", "execute", "/x" ])) = Stdlib.Option.Option.None
 
   // @compiler blocked: compiler-gap
-  (Darklang.LanguageTools.Permissions.parseRule [ "disk", "read", "/x" ]) = Stdlib.Option.Option.None
+  (Darklang.LanguageTools.Permissions.parseRule([ "disk", "read", "/x" ])) = Stdlib.Option.Option.None
 
   // @compiler blocked: compiler-gap
-  (Darklang.LanguageTools.Permissions.parseRule [ "teleport" ]) = Stdlib.Option.Option.None
+  (Darklang.LanguageTools.Permissions.parseRule([ "teleport" ])) = Stdlib.Option.Option.None
 
   // @compiler blocked: compiler-gap
-  (Darklang.LanguageTools.Permissions.parseRule [ "http", "GET", "ftp://h/p" ]) = Stdlib.Option.Option.None
+  (Darklang.LanguageTools.Permissions.parseRule([ "http", "GET", "ftp://h/p" ])) = Stdlib.Option.Option.None
 
   // @compiler blocked: compiler-gap
-  (Darklang.LanguageTools.Permissions.parseRuleText "http GET https://h:65536/p") = Stdlib.Option.Option.None
+  (Darklang.LanguageTools.Permissions.parseRuleText("http GET https://h:65536/p")) = Stdlib.Option.Option.None
 
   // Representative forms emitted by the F# denial hint (`Request.suggestRule`).
   // @compiler blocked: compiler-gap
-  (Darklang.LanguageTools.Permissions.parseRuleText "http GET https://h:443/p?q") = Stdlib.Option.Option.Some
-    [ exactHttp () ]
+  (Darklang.LanguageTools.Permissions.parseRuleText("http GET https://h:443/p?q")) = Stdlib.Option.Option.Some(
+    [ exactHttp () ])
 
   // A query with no path: the host must not swallow the query.
   // @compiler blocked: compiler-gap
-  (Darklang.LanguageTools.Permissions.parseRuleText "http GET https://h?x=1") = Stdlib.Option.Option.Some
+  (Darklang.LanguageTools.Permissions.parseRuleText("http GET https://h?x=1")) = Stdlib.Option.Option.Some(
     [ Darklang.LanguageTools.Permissions.Rule.Http(
         Darklang.LanguageTools.Permissions.HttpRule
-          { method = only "GET"
-            scheme = only "https"
-            host = Darklang.LanguageTools.Permissions.HostRule.Exact "h"
-            port = Darklang.LanguageTools.Permissions.Scope.Only 443
+          { method = only("GET")
+            scheme = only("https")
+            host = Darklang.LanguageTools.Permissions.HostRule.Exact("h")
+            port = Darklang.LanguageTools.Permissions.Scope.Only(443)
             pathPrefix = Darklang.LanguageTools.Permissions.Scope.All
-            query = only "?x=1" }) ]
+            query = only("?x=1") }) ])
 
   // @compiler blocked: compiler-gap
-  (Darklang.LanguageTools.Permissions.parseRuleText "process /bin/x") = Stdlib.Option.Option.Some
-    [ process "/bin/x" [] ]
+  (Darklang.LanguageTools.Permissions.parseRuleText("process /bin/x")) = Stdlib.Option.Option.Some(
+    [ process("/bin/x", []) ])
 
   // A relative executable would name a different program per working
   // directory; only `*` or an absolute path is a rule.
   // @compiler blocked: compiler-gap
-  (Darklang.LanguageTools.Permissions.parseRuleText "process ./tool") = Stdlib.Option.Option.None
+  (Darklang.LanguageTools.Permissions.parseRuleText("process ./tool")) = Stdlib.Option.Option.None
   // @compiler blocked: compiler-gap
-  (Darklang.LanguageTools.Permissions.parseRuleText "process tool --x") = Stdlib.Option.Option.None
+  (Darklang.LanguageTools.Permissions.parseRuleText("process tool --x")) = Stdlib.Option.Option.None
 
   // @compiler blocked: compiler-gap
-  (Darklang.LanguageTools.Permissions.parseRuleText "env read") = Stdlib.Option.Option.Some
-    [ Darklang.LanguageTools.Permissions.Rule.EnvRead
-        Darklang.LanguageTools.Permissions.Scope.All ]
+  (Darklang.LanguageTools.Permissions.parseRuleText("env read")) = Stdlib.Option.Option.Some(
+    [ Darklang.LanguageTools.Permissions.Rule.EnvRead(
+        Darklang.LanguageTools.Permissions.Scope.All) ])
 
   // @compiler blocked: compiler-gap
-  (Darklang.LanguageTools.Permissions.parseRuleText "db read") = Stdlib.Option.Option.Some
-    [ Darklang.LanguageTools.Permissions.Rule.DbRead
-        Darklang.LanguageTools.Permissions.Scope.All ]
+  (Darklang.LanguageTools.Permissions.parseRuleText("db read")) = Stdlib.Option.Option.Some(
+    [ Darklang.LanguageTools.Permissions.Rule.DbRead(
+        Darklang.LanguageTools.Permissions.Scope.All) ])
 
   // @compiler blocked: compiler-gap
-  (Darklang.LanguageTools.Permissions.parseRuleText "file read /tmp/x") = Stdlib.Option.Option.Some
-    [ Darklang.LanguageTools.Permissions.Rule.FileRead(only "/tmp/x") ]
+  (Darklang.LanguageTools.Permissions.parseRuleText("file read /tmp/x")) = Stdlib.Option.Option.Some(
+    [ Darklang.LanguageTools.Permissions.Rule.FileRead(only("/tmp/x")) ])
 
   // @compiler blocked: compiler-gap
-  (Darklang.LanguageTools.Permissions.parseRuleText "http-server 8080") = Stdlib.Option.Option.Some
+  (Darklang.LanguageTools.Permissions.parseRuleText("http-server 8080")) = Stdlib.Option.Option.Some(
     [ Darklang.LanguageTools.Permissions.Rule.HttpServer(
-        Darklang.LanguageTools.Permissions.Scope.Only 8080) ]
+        Darklang.LanguageTools.Permissions.Scope.Only(8080)) ])
 
   // @compiler blocked: compiler-gap
   ([ "stdin", "stdout", "clock", "random"
      "package-read", "package-write", "trace-read", "trace-write" ]
    |> Stdlib.List.all (fun name ->
-     (Darklang.LanguageTools.Permissions.parseRuleText name)
-     == (Darklang.LanguageTools.Permissions.effectOfName name
+     (Darklang.LanguageTools.Permissions.parseRuleText(name))
+     == (Darklang.LanguageTools.Permissions.effectOfName(name)
          |> Stdlib.Option.map (fun effect ->
-           [ Darklang.LanguageTools.Permissions.Rule.Effect effect ])))) = true
+           [ Darklang.LanguageTools.Permissions.Rule.Effect(effect) ])))) = true
 
   // A bare `http`, `http-server` or `process` is the whole effect, never the
   // scoped rule's broad spelling: each text names exactly one Rule.
   // @compiler blocked: compiler-gap
   ([ "http", "http-server", "process" ]
    |> Stdlib.List.all (fun name ->
-     (Darklang.LanguageTools.Permissions.parseRuleText name)
-     == (Darklang.LanguageTools.Permissions.effectOfName name
+     (Darklang.LanguageTools.Permissions.parseRuleText(name))
+     == (Darklang.LanguageTools.Permissions.effectOfName(name)
          |> Stdlib.Option.map (fun effect ->
-           [ Darklang.LanguageTools.Permissions.Rule.Effect effect ])))) = true
+           [ Darklang.LanguageTools.Permissions.Rule.Effect(effect) ])))) = true
 
   // `*` is the wildcard executable, not an executable literally named `*`.
   // @compiler blocked: compiler-gap
-  (Darklang.LanguageTools.Permissions.parseRuleText "process *") = Stdlib.Option.Option.Some
+  (Darklang.LanguageTools.Permissions.parseRuleText("process *")) = Stdlib.Option.Option.Some(
     [ Darklang.LanguageTools.Permissions.Rule.Process(
         Darklang.LanguageTools.Permissions.ProcessRule
           { executable = Darklang.LanguageTools.Permissions.Scope.All
-            args = Darklang.LanguageTools.Permissions.Scope.All }) ]
+            args = Darklang.LanguageTools.Permissions.Scope.All }) ])
 
   // @compiler blocked: compiler-gap
-  (Darklang.LanguageTools.Permissions.parseRuleText "http-server *") = Stdlib.Option.Option.Some
-    [ Darklang.LanguageTools.Permissions.Rule.HttpServer
-        Darklang.LanguageTools.Permissions.Scope.All ]
+  (Darklang.LanguageTools.Permissions.parseRuleText("http-server *")) = Stdlib.Option.Option.Some(
+    [ Darklang.LanguageTools.Permissions.Rule.HttpServer(
+        Darklang.LanguageTools.Permissions.Scope.All) ])
 
   // @compiler blocked: compiler-gap
-  (Darklang.LanguageTools.Permissions.parseRuleText "effect clock") = Stdlib.Option.Option.None
+  (Darklang.LanguageTools.Permissions.parseRuleText("effect clock")) = Stdlib.Option.Option.None
 
   // Render/parse round trips.
   // @compiler blocked: compiler-gap
-  (roundTrips Darklang.LanguageTools.Permissions.Rule.All) = true
+  (roundTrips(Darklang.LanguageTools.Permissions.Rule.All)) = true
 
   // @compiler blocked: compiler-gap
-  (roundTrips (Darklang.LanguageTools.Permissions.Rule.Effect Darklang.LanguageTools.Permissions.Effect.Clock)) = true
+  (roundTrips (Darklang.LanguageTools.Permissions.Rule.Effect(Darklang.LanguageTools.Permissions.Effect.Clock))) = true
 
   // The three effects that also have scoped rule forms.
   // @compiler blocked: compiler-gap
-  (roundTrips (Darklang.LanguageTools.Permissions.Rule.Effect Darklang.LanguageTools.Permissions.Effect.Http)) = true
+  (roundTrips (Darklang.LanguageTools.Permissions.Rule.Effect(Darklang.LanguageTools.Permissions.Effect.Http))) = true
 
   // @compiler blocked: compiler-gap
-  (roundTrips (Darklang.LanguageTools.Permissions.Rule.Effect Darklang.LanguageTools.Permissions.Effect.HttpServer)) = true
+  (roundTrips (Darklang.LanguageTools.Permissions.Rule.Effect(Darklang.LanguageTools.Permissions.Effect.HttpServer))) = true
 
   // @compiler blocked: compiler-gap
-  (roundTrips (Darklang.LanguageTools.Permissions.Rule.Effect Darklang.LanguageTools.Permissions.Effect.Process)) = true
+  (roundTrips (Darklang.LanguageTools.Permissions.Rule.Effect(Darklang.LanguageTools.Permissions.Effect.Process))) = true
 
   // @compiler blocked: compiler-gap
   (roundTrips
@@ -217,7 +217,7 @@ module PermissionsGrammar =
     (Darklang.LanguageTools.Permissions.Rule.Process(
       Darklang.LanguageTools.Permissions.ProcessRule
         { executable = Darklang.LanguageTools.Permissions.Scope.All
-          args = Darklang.LanguageTools.Permissions.Scope.Only [ "a" ] }))) = true
+          args = Darklang.LanguageTools.Permissions.Scope.Only([ "a" ]) }))) = true
 
   // @compiler blocked: compiler-gap
   (roundTrips (exactHttp ())) = true
@@ -227,73 +227,73 @@ module PermissionsGrammar =
 
   // A query must not be dropped when rendering a broad HTTP rule.
   // @compiler blocked: compiler-gap
-  (Stdlib.String.contains
+  (Stdlib.String.contains(
     (Darklang.LanguageTools.Permissions.renderRule
       (Darklang.LanguageTools.Permissions.Rule.Http(
         Darklang.LanguageTools.Permissions.HttpRule
-          { method = only "GET"
+          { method = only("GET")
             scheme = Darklang.LanguageTools.Permissions.Scope.All
             host = Darklang.LanguageTools.Permissions.HostRule.Any
             port = Darklang.LanguageTools.Permissions.Scope.All
             pathPrefix = Darklang.LanguageTools.Permissions.Scope.All
-            query = only "?token=secret" })))
-    "?token=secret") = true
-
-  // @compiler blocked: compiler-gap
-  (roundTrips
-    (Darklang.LanguageTools.Permissions.Rule.HttpServer
-      Darklang.LanguageTools.Permissions.Scope.All)) = true
+            query = only("?token=secret") }))),
+    "?token=secret")) = true
 
   // @compiler blocked: compiler-gap
   (roundTrips
     (Darklang.LanguageTools.Permissions.Rule.HttpServer(
-      Darklang.LanguageTools.Permissions.Scope.Only 8080))) = true
+      Darklang.LanguageTools.Permissions.Scope.All))) = true
 
   // @compiler blocked: compiler-gap
-  (roundTrips (Darklang.LanguageTools.Permissions.Rule.FileRead(only "/tmp/x"))) = true
+  (roundTrips
+    (Darklang.LanguageTools.Permissions.Rule.HttpServer(
+      Darklang.LanguageTools.Permissions.Scope.Only(8080)))) = true
 
   // @compiler blocked: compiler-gap
-  (roundTrips (Darklang.LanguageTools.Permissions.Rule.FileWrite(only "/tmp/x"))) = true
+  (roundTrips (Darklang.LanguageTools.Permissions.Rule.FileRead(only("/tmp/x")))) = true
 
   // @compiler blocked: compiler-gap
-  (roundTrips (Darklang.LanguageTools.Permissions.Rule.EnvRead(only "HOME"))) = true
+  (roundTrips (Darklang.LanguageTools.Permissions.Rule.FileWrite(only("/tmp/x")))) = true
 
   // @compiler blocked: compiler-gap
-  (roundTrips (Darklang.LanguageTools.Permissions.Rule.EnvWrite(only "PATH"))) = true
+  (roundTrips (Darklang.LanguageTools.Permissions.Rule.EnvRead(only("HOME")))) = true
 
   // @compiler blocked: compiler-gap
-  (roundTrips (Darklang.LanguageTools.Permissions.Rule.DbRead(only "t"))) = true
+  (roundTrips (Darklang.LanguageTools.Permissions.Rule.EnvWrite(only("PATH")))) = true
 
   // @compiler blocked: compiler-gap
-  (roundTrips (Darklang.LanguageTools.Permissions.Rule.DbWrite(only "t"))) = true
+  (roundTrips (Darklang.LanguageTools.Permissions.Rule.DbRead(only("t")))) = true
 
   // @compiler blocked: compiler-gap
-  (roundTrips (process "/bin/x" [])) = true
+  (roundTrips (Darklang.LanguageTools.Permissions.Rule.DbWrite(only("t")))) = true
 
   // @compiler blocked: compiler-gap
-  (roundTrips (process "/bin/x" [ "a", "b" ])) = true
+  (roundTrips (process("/bin/x", []))) = true
+
+  // @compiler blocked: compiler-gap
+  (roundTrips (process("/bin/x", [ "a", "b" ]))) = true
 
   // Rendered guest-controlled fields are quoted: spaces, apostrophes and
   // shell metacharacters survive the round trip as data, never syntax.
   // @compiler blocked: compiler-gap
   (roundTrips
     (Darklang.LanguageTools.Permissions.Rule.FileRead(
-      only "/tmp/O'Brien files/$HOME"))) = true
+      only("/tmp/O'Brien files/$HOME")))) = true
 
   // @compiler blocked: compiler-gap
   (roundTrips
-    (process "/opt/My Tool/bin/run" [ "two words", "'quoted'", "$HOME" ])) = true
+    (process("/opt/My Tool/bin/run", [ "two words", "'quoted'", "$HOME" ]))) = true
 
   // IPv6 hosts use brackets in text but the typed rule stores the host itself.
   // @compiler blocked: compiler-gap
   (roundTrips
     (Darklang.LanguageTools.Permissions.Rule.Http(
       Darklang.LanguageTools.Permissions.HttpRule
-        { method = only "GET"
-          scheme = only "http"
-          host = Darklang.LanguageTools.Permissions.HostRule.Exact "::1"
-          port = Darklang.LanguageTools.Permissions.Scope.Only 8080
-          pathPrefix = only "/health"
+        { method = only("GET")
+          scheme = only("http")
+          host = Darklang.LanguageTools.Permissions.HostRule.Exact("::1")
+          port = Darklang.LanguageTools.Permissions.Scope.Only(8080)
+          pathPrefix = only("/health")
           query = Darklang.LanguageTools.Permissions.Scope.All }))) = true
 
   // The whole policy renders and parses back, deny rules included.
@@ -301,8 +301,8 @@ module PermissionsGrammar =
   (Darklang.LanguageTools.Permissions.parse
     (Darklang.LanguageTools.Permissions.render
       (Darklang.LanguageTools.Permissions.Policy
-        { allow = [ Darklang.LanguageTools.Permissions.Rule.Effect Darklang.LanguageTools.Permissions.Effect.Clock, exactHttp () ]
-          deny = [ Darklang.LanguageTools.Permissions.Rule.FileWrite(only "/etc") ] }))) = Stdlib.Result.Result.Ok(
+        { allow = [ Darklang.LanguageTools.Permissions.Rule.Effect(Darklang.LanguageTools.Permissions.Effect.Clock), exactHttp () ]
+          deny = [ Darklang.LanguageTools.Permissions.Rule.FileWrite(only("/etc")) ] }))) = Stdlib.Result.Result.Ok(
     Darklang.LanguageTools.Permissions.Policy
-      { allow = [ Darklang.LanguageTools.Permissions.Rule.Effect Darklang.LanguageTools.Permissions.Effect.Clock, exactHttp () ]
-        deny = [ Darklang.LanguageTools.Permissions.Rule.FileWrite(only "/etc") ] })
+      { allow = [ Darklang.LanguageTools.Permissions.Rule.Effect(Darklang.LanguageTools.Permissions.Effect.Clock), exactHttp () ]
+        deny = [ Darklang.LanguageTools.Permissions.Rule.FileWrite(only("/etc")) ] })

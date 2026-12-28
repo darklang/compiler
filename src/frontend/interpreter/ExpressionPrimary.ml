@@ -9,7 +9,7 @@ type grammar = {
   parseExpr : parserState -> int -> WT.expr * int;
   parseBlock : parserState -> int -> WT.expr * int;
   parseApp : parserState -> int -> WT.expr * int;
-  parseCtorParenFields : parserState -> int -> WT.expr RevBuffer.t -> int;
+  parseParenArguments : parserState -> int -> WT.expr RevBuffer.t -> int;
   parseInterpString : parserState -> int -> WT.expr * int;
 }
 
@@ -221,8 +221,9 @@ let parsePrimary grammar state index =
         let after =
           if
             tok state next = TLParen
-            && (rng state next).start = final.WT.range.end_
-          then grammar.parseCtorParenFields state next fields
+            && ((rng state next).start = final.WT.range.end_
+               || offsideContinues state index next)
+          then grammar.parseParenArguments state next fields
           else next
         in
         let ending =
@@ -286,7 +287,9 @@ let parsePrimary grammar state index =
         stop := index + 2;
         let more = ref true in
         while !more do
-          let pattern, after = BindingPatternParser.parseLetPattern state !stop in
+          let pattern, after =
+            BindingPatternParser.parseLetPattern state !stop
+          in
           RevBuffer.add patterns pattern;
           if after = !stop then more := false
           else if tok state after = TComma then stop := after + 1
@@ -299,15 +302,17 @@ let parsePrimary grammar state index =
         else errUnclosed state !stop ")" "(" (rng state (index + 1))
       end
       else
-      while
-        match tok state !stop with
-        | TIdent _ | TUnderscore | TLParen -> true
-        | _ -> false
-      do
-        let pattern, after = BindingPatternParser.parseLetPattern state !stop in
-        RevBuffer.add patterns pattern;
-        stop := if after = !stop then !stop + 1 else after
-      done;
+        while
+          match tok state !stop with
+          | TIdent _ | TUnderscore | TLParen -> true
+          | _ -> false
+        do
+          let pattern, after =
+            BindingPatternParser.parseLetPattern state !stop
+          in
+          RevBuffer.add patterns pattern;
+          stop := if after = !stop then !stop + 1 else after
+        done;
       if RevBuffer.length patterns = 0 then
         errExpected state !stop "at least one lambda parameter";
       let arrow, next =

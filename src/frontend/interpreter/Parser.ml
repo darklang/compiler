@@ -36,25 +36,6 @@ and parseInfix state index =
     { ExpressionPrecedence.parseExpr; parsePrimary }
     state index
 
-(*
-   space application: `f a b`
-   A spaced enum ctor followed by a parenthesized list is a FIELD list, not a
-   single tuple arg: `KeyPressed (a, b, c)` → 3 fields.
-   The content is parsed as a comma list, so double parens `Ctor ((a, b))` keep the
-   tuple as ONE field (no top-level comma). Only fires in head position (the ctor IS
-   the callee), so `f None (g)` is unaffected. Adjacent `Ctor(a,b)` was already
-   handled in the enum branch, so a nullary EEnum callee here means a spaced paren.
-   only names/applications take args
-   a field access can yield a function too: `c.onKey state key …`
-   a lambda literal can be applied directly: `(fun a b -> …) x y`, and an
-   operator section `(op)` lowers to such a lambda; a nullary enum constructor
-   in head position takes its fields as space args (`Ok 5` → `Ok(5)`)
-   callee already carries explicit type args (`parse<T> arg`) — fold the
-   value args into that same EApply rather than nesting.
-   a nullary enum constructor in head position: its space args are its FIELDS
-   (`Ok 5` → `EEnum(Ok, [5])`), matching the adjacent-paren `Ok(5)` form.
-   a bare lowercase variable callee becomes a fn name when applied
-*)
 and parseApp state index =
   ExpressionPrecedence.parseApp
     { ExpressionPrecedence.parseExpr; parsePrimary }
@@ -74,49 +55,14 @@ and parseBlock state index =
    `128y` etc. — only valid negated
    unary minus on a numeric literal: `-5L`, `-2.0` (infix `a - b` is handled in
    parseInfixRhs, so a `-` reaching here always prefixes a literal)
-   unary minus on a non-literal (`-x`, `-(expr)`, `-f x`) → `Builtin.negate`
-   applied to the whole application, so `-f x` groups as `-(f x)`, not `(-f) x`
+   unary minus on a non-literal (`-x`, `-(expr)`, `-f(x)`) → `Builtin.negate`
+   applied to the whole application, so `-f(x)` groups as `-(f(x))`, not `(-f)(x)`
    (minus binds looser than application). Infix ops still bind looser than the
    minus: `-a + b` is `(-a) + b`, since `+` can't start an application arg.
-   Adjacent `<T,…>` type args on the name (no space before `<`): a generic fn
-   call `parse<T> arg`, an enum ctor `Type<T>.Case`, or a record `Type<T> { … }`.
-   A SPACED `<` is a comparison, not type args, so adjacency is required.
-   `Type<T>.Case`: fold `Type` (which carries the type args) into the module
-   path so the enum branch treats the trailing `.Case` as the case name.
-   `Type { … }` record literal (the whole qualified name is the type).
-   A record LITERAL is `{ }` or `{ field = … }`. `{ expr with … }` is NOT a
-   literal of this type — there the brace is a standalone update expression
-   passed as an argument (e.g. `Ctor { r with f = v } x`), so don't consume
-   it as this name's record; let it flow into the payload/arg position.
-   `Type { }` or `Type { field = … }` is unambiguously a record literal — Dark
-   has no `{ }` blocks, and a bare `Type` isn't a statement, so this holds even
-   when the `{` wraps to the next line LESS-indented than a wrapped type name
-   (`… = (Combo\n  { e1 = … })`). `{ expr with … }` is NOT a literal of this
-   type (it's a standalone update passed as an arg), so it's excluded below.
-   a bare `Dict { … }` is a dict LITERAL, not a record of a type named `Dict`;
-   `Dict` is a keyword here, so it parses to its own node with the keyword range.
-   enum constructor: `[Mod.Path.]Type.Case fields…` — the LAST segment is
-   the case, the segments before it form the type.
-   `Case(e1, e2, …)` — parenthesized arg list ADJACENT to the case name
-   (no space): commas separate FIELDS, so `EInt64(r, n, s)` is three fields,
-   NOT one tuple. 1 item ⇒ 1 field. Adjacency matters: `Case (x) y` (space)
-   is two space-separated args, and `… Ok` then `(x, [])` on the next line is
-   a separate statement — both go through the general offside loop below.
-   A non-adjacent-paren constructor is NULLARY here; space-separated fields
-   (`Ok 5`, `Ok -4y`) are folded by parseApp — but ONLY in application-head
-   position, so a constructor used as an ARGUMENT (`f None (g)`) stays nullary
-   instead of over-grabbing its sibling arg.
-   fn / value reference. Any adjacent `<T>` type args were parsed above into
-   `nameTypeArgs`; carry them on a zero-arg EApply so parseApp folds in any
-   value args that follow (`parse<T> arg`).
-   bare `{` — anonymous record `{ f = v }` (or `{ }`) vs update `{ r with … }`
-   Prefix `!` (boolean NOT) and `~` (bitwise NOT). Shaped exactly like unary
-   minus on a non-literal: the operand is a whole APPLICATION, so `!f x` is
-   `!(f x)`, and infix operators still bind looser (`!a && b` is `(!a) && b`,
-   since `&&` cannot start an application argument).
-   `::` parses in PATTERNS only; the expression-side way to prepend is `Stdlib.List.push` (or a
-   literal). Volunteered here because the bare "expected an expression" reads as a typo, and the
-   recovery lookup costs an agent two calls every time.
+   Adjacent type arguments apply to a function, enum constructor, or record
+   type. A spaced `<` starts a comparison. Constructor fields use a
+   parenthesized argument list, with an extra pair of parentheses around a
+   tuple field. Prefix operators consume the application to their right.
    recovery: an explicit error-hole node; leave closing/separating/decl-start
    tokens for the enclosing construct (so a group/list still closes and
    the next declaration survives); skip one token otherwise
@@ -127,22 +73,15 @@ and parsePrimary state index =
       ExpressionPrimary.parseExpr;
       parseBlock;
       parseApp;
-      parseCtorParenFields;
+      parseParenArguments;
       parseInterpString;
     }
     state index
 
-(*
-   A parenthesized enum-constructor field list: `(e1, e2, …)` with `i` at the
-   `(`. Commas separate FIELDS (so `Pair(a, b)` is two fields; a tuple field
-   needs double parens). Fields are anchored exactly like a paren body
-   (stmtExact — the `)` is the real delimiter), sunk into `sink`; returns the
-   index after the `)`. Shared by the adjacent (`Ctor(…)`) and spaced
-   (`Ctor (…)`) forms.
-   `Ctor()` is `Ctor` applied to unit — one unit field, not zero
-*)
-and parseCtorParenFields state index sink =
-  ExpressionPrecedence.parseCtorParenFields
+(* Calls and constructors share a parenthesized argument list.
+   A tuple argument needs its own parentheses. An empty list passes unit. *)
+and parseParenArguments state index sink =
+  ExpressionPrecedence.parseParenArguments
     { ExpressionPrecedence.parseExpr; parsePrimary }
     state index sink
 

@@ -7,4 +7,4 @@ let reachableIncrement (x: Int64): Int64 = x + 1L
 let chooseReachable (flag: Bool): Int64 -> Int64 =
   if flag then reachableIncrement else reachableIncrement
 
-(chooseReachable true) 41L = 42L
+(chooseReachable(true))(41L) = 42L

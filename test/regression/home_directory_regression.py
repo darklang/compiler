@@ -26,7 +26,7 @@ def main():
   match Stdlib.Cli.Env.home () with
   | Some home -> "some:" + home
   | None -> "none"
-in let _ = Stdlib.print report in 0L
+in let _ = Stdlib.print(report) in 0L
 ''', encoding="utf-8")
         subprocess.run([compiler, *cache, "-q", "--leak-check", str(source), "-o", str(binary)],
                        check=True, timeout=120)

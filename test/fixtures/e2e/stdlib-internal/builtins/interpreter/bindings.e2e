@@ -13,16 +13,16 @@
 (let x = x + 1L in x) = error="There is no variable named `x`"
 
 // Values run left-to-right and failure prevents the continuation.
-(let (_, _) = (Builtin.crash "first", Builtin.crash "second")
+(let (_, _) = (Builtin.crash("first"), Builtin.crash("second"))
  0L) = error="first"
 (let (a, b) = (1L, 2L, 3L)
- Builtin.crash "continuation") = compileerror="Tuple pattern does not match the value type"
+ Builtin.crash("continuation")) = compileerror="Tuple pattern does not match the value type"
 
 // Wildcards may repeat and nested binders shadow outer bindings.
 (let (_, _) = (1L, 2L) in 3L) = 3L
 (let x = 1L
  let f = fun x -> x + 10L
- f 2L + x) = 13L
+ f(2L) + x) = 13L
 
 // Closures capture the identity visible at definition time; rebinding RHSs see
 // the old identity and the new identity is confined to the continuation.
@@ -42,5 +42,5 @@
 // Bindings in child expressions never escape their expression region.
 (let _ = (if (let c = true in c) then (let arm = 1L in arm) else 0L) in arm) = error="There is no variable named `arm`"
 (let _ = (match (let subject = 1L in subject) with | caseValue -> caseValue) in caseValue) = error="There is no variable named `caseValue`"
-(let _ = (fun lambdaValue -> lambdaValue) 1L in lambdaValue) = error="There is no variable named `lambdaValue`"
+(let _ = (fun lambdaValue -> lambdaValue)(1L) in lambdaValue) = error="There is no variable named `lambdaValue`"
 (let _ = (let operand = 1L in operand) + 1L in operand) = error="There is no variable named `operand`"

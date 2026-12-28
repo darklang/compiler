@@ -3,8 +3,8 @@ module WriteReadRoundtrip =
 
   (let filename = (Stdlib.Cli.File.createTemp ()) |> Builtin.unwrap
    let blob = Stdlib.Blob.fromString (testContents ())
-   do (Stdlib.Cli.File.writeBytes filename blob) |> Builtin.unwrap
+   do (Stdlib.Cli.File.writeBytes(filename, blob)) |> Builtin.unwrap
 
    let readBack =
-     Stdlib.Cli.File.readBytes filename |> Builtin.unwrap
-   Stdlib.Blob.toString readBack) = Stdlib.Result.Result.Ok(testContents ())
+     Stdlib.Cli.File.readBytes(filename) |> Builtin.unwrap
+   Stdlib.Blob.toString(readBack)) = Stdlib.Result.Result.Ok(testContents ())

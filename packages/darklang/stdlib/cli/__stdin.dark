@@ -86,7 +86,7 @@ let __stdinFinish(buffer: RawPtr, length: Int64): String =
     let error = Stdlib.Cli.__Stdin.__stdinWord(Builtin.__stdinState(0), 80) in
     if error > 0 then
         let _ = __mapped_free(buffer) in
-        Builtin.crash($"Unable to read standard input (errno {Stdlib.Int64.toString error})")
+        Builtin.crash($"Unable to read standard input (errno {Stdlib.Int64.toString(error)})")
     else
         Stdlib.Cli.__Stdin.__stdinFinishValid(buffer, length)
 
@@ -367,7 +367,7 @@ let __stdinRaw<'a>(read: (RawPtr) -> a): a =
     let _ = __mapped_free(saved) in
     let _ = __mapped_free(raw) in
     let error = Stdlib.Cli.__Stdin.__stdinWord(Builtin.__stdinState(0), 80) in
-    if error > 0 then Builtin.crash($"Unable to read standard input (errno {Stdlib.Int64.toString error})") else result
+    if error > 0 then Builtin.crash($"Unable to read standard input (errno {Stdlib.Int64.toString(error)})") else result
 
 let __readKey(): Stdlib.Cli.Stdin.KeyRead.KeyRead =
     if Stdlib.Bool.not(Builtin.__isTerminal(0)) then

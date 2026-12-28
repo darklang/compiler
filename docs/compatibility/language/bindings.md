@@ -32,6 +32,17 @@ mismatch directly to the runtime-error continuation. This ordering also gives
 reference-count insertion one guarded ownership transition on both success and
 failure.
 
+## Calls and return annotations
+
+`f(x, y)` and `f (x, y)` pass two arguments. `f((x, y))` passes one
+tuple, and `f(x)(y)` calls the result of `f(x)`. Constructor fields use the
+same parentheses, as in `Some(5)`. A standalone `f()` passes unit. In a
+pipe, `value |> f()` passes only `value`, and `value |> f(())` also passes
+an explicit unit.
+
+Function and trait method return annotations use `: Type`. The interpreter
+and compiler reject permission-ceiling rows such as `:{Clock} Int64`.
+
 ## AOT-only diagnostics and intentional differences
 
 The compiler resolves names and types before producing a binary. Consequently,

@@ -20,16 +20,16 @@ def main():
     with tempfile.TemporaryDirectory(prefix="dark-executable-path-") as directory:
         root = Path(directory)
         source = root / "identity.dark"
-        source.write_text('''let ready = Builtin.__launchWord (Builtin.__executableState ()) 0L in
+        source.write_text('''let ready = Builtin.__launchWord((Builtin.__executableState ()), 0L) in
 let cached = Builtin.__cachedExecutablePath () in
-let _ = Stdlib.Cli.Dir.setCurrent "/" in
+let _ = Stdlib.Cli.Dir.setCurrent("/") in
 let first = Builtin.runtimeExecutablePath () in
 let second = Stdlib.Cli.Sys.currentExecutablePath () in
-let small = if Builtin.runtimeTargetOS () == "darwin" then first else Builtin.__linuxExecutablePath 1L in
+let small = if Builtin.runtimeTargetOS () == "darwin" then first else Builtin.__linuxExecutablePath(1L) in
 // Darwin has no AT_EXECFN fallback when argv[0] is forged and PATH is unusable.
 let fallbackMatches = match cached with | Some path -> path == first | None -> Builtin.runtimeTargetOS () == "darwin" in
 if ready == 1L && fallbackMatches && first == second && first == small && first == Builtin.runtimeExecutablePath () then first
-else Builtin.crash "Executable path results differ"
+else Builtin.crash("Executable path results differ")
 ''', encoding="utf-8")
         # Absent aux-vector input exercises argv and PATH fallbacks on hosts where
         # procfs and AT_EXECFN normally hide those branches.
@@ -40,20 +40,20 @@ else Builtin.crash "Executable path results differ"
         quote = lambda value: json.dumps(str(value), ensure_ascii=False)
         expected = f"Some {quote(executable)}"
         checks = [
-            f'Builtin.__selectExecutableFallback {quote(executable)} "/missing" "/" None == {expected}',
-            f'Builtin.__selectExecutableFallback "/missing" "./relative-link" {quote(root)} None == {expected}',
-            f'Builtin.__selectExecutableFallback "" "program" {quote(root)} (Some {quote(str(first_dir) + ":" + str(second_dir))}) == {expected}',
-            f'Builtin.__selectExecutableFallback "" "relative-link" {quote(root)} (Some ":/missing") == {expected}',
-            f'Builtin.__resolveExecutableCandidate {quote(loop)} "/" == None',
-            f'Builtin.__resolveExecutableCandidate {quote(nonexecutable)} "/" == None',
-            f'Builtin.__resolveExecutableCandidate {quote(second_dir)} "/" == None',
-            'Builtin.__selectExecutableFallback "" "missing" "/" None == None',
-            f'Builtin.__selectExecutableFallback "" "program" "/" (Some {quote(str(second_dir) + ":" + str(third_dir))}) == {expected}',
+            f'Builtin.__selectExecutableFallback({quote(executable)}, "/missing", "/", None) == {expected}',
+            f'Builtin.__selectExecutableFallback("/missing", "./relative-link", {quote(root)}, None) == {expected}',
+            f'Builtin.__selectExecutableFallback("", "program", {quote(root)}, Some({quote(str(first_dir) + ":" + str(second_dir))})) == {expected}',
+            f'Builtin.__selectExecutableFallback("", "relative-link", {quote(root)}, Some(":/missing")) == {expected}',
+            f'Builtin.__resolveExecutableCandidate({quote(loop)}, "/") == None',
+            f'Builtin.__resolveExecutableCandidate({quote(nonexecutable)}, "/") == None',
+            f'Builtin.__resolveExecutableCandidate({quote(second_dir)}, "/") == None',
+            'Builtin.__selectExecutableFallback("", "missing", "/", None) == None',
+            f'Builtin.__selectExecutableFallback("", "program", "/", Some({quote(str(second_dir) + ":" + str(third_dir))})) == {expected}',
         ]
         fallback_source = root / "fallback.dark"
         fallback_source.write_text("\n".join(f"let checked{index} = ({expression}) in" for index, expression in enumerate(checks))
                                    + "\nif " + " && ".join(f"checked{index}" for index in range(len(checks)))
-                                   + ' then true else Builtin.crash "Executable fallback selection failed"\n', encoding="utf-8")
+                                   + ' then true else Builtin.crash("Executable fallback selection failed")\n', encoding="utf-8")
         fallback = root / "fallback"
         fallback.mkdir()
         # Build the complete imported library separately for all three targets.

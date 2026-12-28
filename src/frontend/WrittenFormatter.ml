@@ -430,9 +430,6 @@ and fnDecl (value : WrittenTypes.fnDecl) =
         value.WrittenTypes.typeParams;
       list typeParamBound value.WrittenTypes.bounds;
       list (fun item -> fnParam item) value.WrittenTypes.parameters;
-      option
-        (fun item -> list (fun item -> identifier item) item)
-        value.WrittenTypes.effects;
       typeReference value.WrittenTypes.returnType;
       expr value.WrittenTypes.body;
       (fun _ -> "") value.WrittenTypes.keywordLet;
@@ -545,7 +542,6 @@ and traitMethodDecl (value : WrittenTypes.traitMethodDecl) =
       list (fun (name, _) -> quoted name) value.WrittenTypes.typeParams;
       list typeParamBound value.WrittenTypes.bounds;
       list fnParam value.WrittenTypes.parameters;
-      option (list identifier) value.WrittenTypes.effects;
       typeReference value.WrittenTypes.returnType;
       option expr value.WrittenTypes.body;
       quoted value.WrittenTypes.description;

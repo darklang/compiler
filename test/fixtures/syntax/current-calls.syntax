@@ -1,0 +1,70 @@
+---NAME---
+current-calls: space-separated function arguments are rejected
+---SOURCE---
+Stdlib.List.length [1, 2]
+---EXPECT-ERROR---
+arguments go in parentheses, separated by commas
+
+---NAME---
+current-calls: space-separated constructor fields are rejected
+---SOURCE---
+Some 5
+---EXPECT-ERROR---
+a constructor's fields go in parentheses, separated by commas
+
+---NAME---
+current-calls: non-ASCII byte escape is rejected
+---SOURCE---
+"\x80"
+---EXPECT-ERROR---
+Invalid escape sequence or codepoint in string literal
+
+---NAME---
+current-calls: zero escape followed by digits is rejected
+---SOURCE---
+"\012"
+---EXPECT-ERROR---
+Invalid escape sequence or codepoint in string literal
+
+---NAME---
+current-calls: uppercase BMP escape is rejected
+---SOURCE---
+"\X0041"
+---EXPECT-ERROR---
+Invalid escape sequence or codepoint in string literal
+
+---NAME---
+current-calls: uppercase extended escape is rejected
+---SOURCE---
+"\U0001F642"
+---EXPECT-ERROR---
+Invalid escape sequence or codepoint in string literal
+
+---NAME---
+current-calls: permission ceiling in a function signature is rejected
+---SOURCE---
+let f():{Clock} Int64 = 1
+---EXPECT-ERROR---
+expected a type
+
+---NAME---
+current-calls: empty permission ceiling in a trait signature is rejected
+---SOURCE---
+trait T<'a> =
+  let m(x: 'a):{} Int64
+---EXPECT-ERROR---
+expected a type
+
+---NAME---
+current-calls: non-ASCII byte escape is rejected in a character
+---SOURCE---
+'\x80'
+---EXPECT-ERROR---
+Invalid escape sequence or codepoint in character literal
+
+---NAME---
+current-calls: uppercase extended escape is rejected in interpolation text
+---SOURCE---
+$"\U0001F642 {1}"
+---EXPECT-ERROR---
+Invalid escape sequence or codepoint in interpolated string

@@ -3,10 +3,10 @@
 The files in these directories are imported end-to-end tests for the Dark
 language and standard libraries. A typical test is a single line, such as:
 
-`String.length_v0 "abcdef" = 6`
+`String.length("abcdef") = 6`
 
 This is written in a Dark-like syntax, and asserts that calling the function
-`String::length_v0` on `"abcdef"` is evaluated to 6. More details on the syntax
+`String.length` on `"abcdef"` is evaluated to 6. More details on the syntax
 of these tests are captured in the parser and runner under
 `test/test-suite-tooling/`.
 
@@ -31,7 +31,7 @@ replacing its upstream expectation:
 
 ```fsharp
 #compileerror="Expected TBool, got TString"
-Stdlib.List.filter [ true ] (fun item -> "a") = []
+Stdlib.List.filter([true], fun item -> "a") = []
 ```
 
 The directive applies only to the immediately following test and requires a

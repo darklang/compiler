@@ -7,4 +7,4 @@ let demandEquals<'a> (left: a) (right: a): Bool =
 let demandMakePredicate (captured: String): String -> Bool =
   fun value -> value == captured
 
-demandEquals<String -> Bool> (demandMakePredicate "left") (demandMakePredicate "right") = true
+demandEquals<String -> Bool>((demandMakePredicate("left")), (demandMakePredicate("right"))) = true

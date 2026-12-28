@@ -43,7 +43,7 @@ expected '=' in let binding
 ---NAME---
 typed lambda binder is rejected
 ---SOURCE---
-fun (x: Int64) -> x
+fun (x:(Int64)) -> x
 ---EXPECT-ERROR---
 expected ')' to close the '('
 
@@ -58,7 +58,7 @@ expected an expression
 local function annotations remain accepted
 ---SOURCE---
 let add (x: Int64) (y: Int64) : Int64 = x + y
-add 2L 3L
+add(2L, 3L)
 ---ROUNDTRIP---
 
 ---NAME---

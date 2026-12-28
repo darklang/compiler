@@ -89,9 +89,9 @@ let testNestedModuleUsesInterpreterRelativeCandidates stdlib () =
          let answer (x: Int64): Int64 = x + 1L";
       source "child.dark" P.Library
         "module Darklang.Relative.Parent.Child\n\n\
-         let callParent (x: Int64): Int64 = Parent.answer x";
+         let callParent (x: Int64): Int64 = Parent.answer(x)";
       source "entry.dark" P.Executable
-        "Darklang.Relative.Parent.Child.callParent 41L";
+        "Darklang.Relative.Parent.Child.callParent(41L)";
     ]
   |> expectExecution "Relative-name program" "relative-name" "42\n"
 
@@ -133,8 +133,8 @@ let testLibraryRedeclaresStdlibCarriedFunction stdlib () =
              "  | _ -> 0L";
            ]);
       source "entry.dark" P.Executable
-        "Darklang.LanguageTools.PackageManager.countMatchingPrefix [\"a\", \
-         \"b\", \"c\"] [\"a\", \"b\", \"x\"]";
+        "Darklang.LanguageTools.PackageManager.countMatchingPrefix([\"a\", \
+         \"b\", \"c\"], [\"a\", \"b\", \"x\"])";
     ]
   |> expectExecution "Redeclaring program" "redeclaring" "2\n"
 
@@ -148,7 +148,7 @@ let testLibraryGenericReachesStdlibSpecialization stdlib () =
              "";
              "let fullPathOf<'a> (item: Located<'a>): String =";
              "  [[\"root\"], item.modules] |> Stdlib.List.flatten |> \
-              Stdlib.String.join \".\"";
+              Stdlib.String.join(\".\")";
            ]);
       source "entry.dark" P.Executable
         "fullPathOf (Located { entity = 5L, modules = [\"a\", \"b\"] })";

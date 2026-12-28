@@ -32,7 +32,7 @@ let () =
        val seed = 3L\n\
        let helper (value: Int64) : Int64 = value\n\
        /// Preserved documentation.\n\
-       test same = helper seed\n\
+       test same = helper(seed)\n\
        module Nested =\n\
       \  val nestedSeed = 4L\n\
       \  test same = nestedSeed => raises \"boom\"\n\

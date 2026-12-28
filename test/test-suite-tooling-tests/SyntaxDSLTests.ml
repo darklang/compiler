@@ -36,18 +36,18 @@ let display cases =
 let testParsesMultipleSyntaxCases () =
   let content =
     "---NAME---\n\
-     canonical formatting\n\
+     canonical(formatting)\n\
      ---SOURCE---\n\
      let x = 5 in x\n\
      ---EXPECTED---\n\
      let x = 5 in x\n\
      ---ROUNDTRIP---\n\n\
      ---NAME---\n\
-     reject fat-arrow lambda\n\
+     reject(fat)-arrow(lambda)\n\
      ---SOURCE---\n\
      let inc = (x: Int64) => x + 1\n\
      ---EXPECT-ERROR---\n\
-     does not use\n"
+     does(not, use)\n"
   in
   match parseSyntaxFileContent "syntax.syntax" content with
   | Ok [ first; second ]
@@ -73,9 +73,9 @@ let testRunsFormattingAndRoundtripChecks () =
   let testCase =
     {
       name = "canonical formatting";
-      source = "let x = 5 in Stdlib.Int64.add x 1";
+      source = "let x = 5 in Stdlib.Int64.add(x, 1)";
       expectedError = None;
-      expectedFormat = Some "let x = 5 in Stdlib.Int64.add x 1";
+      expectedFormat = Some "let x = 5 in Stdlib.Int64.add(x, 1)";
       roundtrip = true;
       sourceFile = "syntax.syntax";
     }

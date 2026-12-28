@@ -16,25 +16,25 @@ ROOT = Path(__file__).resolve().parents[1]
 
 SOURCE = '''// server.dark - Local native HTTP server contract and lifecycle probe.
 let handler (req: Stdlib.Http.Request) : Stdlib.Http.Response =
-    let path = Stdlib.HttpServer.getPath req in
-    if path == "/echo" then Stdlib.Http.success req.body
+    let path = Stdlib.HttpServer.getPath(req) in
+    if path == "/echo" then Stdlib.Http.success(req.body)
     else if path == "/inspect" then
-        Stdlib.Http.responseWithText (req.url + "|" + Stdlib.HttpServer.getMethod req) 200
+        Stdlib.Http.responseWithText((req.url + "|" + Stdlib.HttpServer.getMethod(req)), 200)
     else if path == "/headers" then
-        Stdlib.Http.responseWithHeaders (Stdlib.String.toBlob "headers")
+        Stdlib.Http.responseWithHeaders((Stdlib.String.toBlob("headers")),
             [("sErVeR", "custom"), ("strict-transport-security", "custom-hsts"),
-             ("Set-Cookie", "a=1"), ("Set-Cookie", "b=2")] 200
+             ("Set-Cookie", "a=1"), ("Set-Cookie", "b=2")], 200)
     else if path == "/invalid" then
-        Stdlib.Http.responseWithHeaders Stdlib.Blob.empty [("X-Bad", "unsafe\\r\\nvalue")] 200
+        Stdlib.Http.responseWithHeaders(Stdlib.Blob.empty, [("X-Bad", "unsafe\\r\\nvalue")], 200)
     else if path == "/big" then
-        Stdlib.Http.success (Stdlib.String.toBlob (Stdlib.String.join (Stdlib.List.repeat 70 (Stdlib.String.repeat "b" 1000)) ""))
+        Stdlib.Http.success (Stdlib.String.toBlob (Stdlib.String.join((Stdlib.List.repeat(70, (Stdlib.String.repeat("b", 1000)))), "")))
     else if path == "/close" then
-        Stdlib.Http.responseWithHeaders (Stdlib.String.toBlob "bye") [("Connection", "keep-alive, ClOsE")] 200
+        Stdlib.Http.responseWithHeaders((Stdlib.String.toBlob("bye")), [("Connection", "keep-alive, ClOsE")], 200)
     else
-        Stdlib.HttpServer.routeRequest
-            [Stdlib.HttpServer.get "/ping" (fun _ -> Stdlib.Http.responseWithText "pong" 200)] req
+        Stdlib.HttpServer.routeRequest(
+            [Stdlib.HttpServer.get("/ping", (fun _ -> Stdlib.Http.responseWithText("pong", 200)))], req)
 
-match Stdlib.Cli.__Args.int64 0, Stdlib.Cli.__Args.get 1 with
+match Stdlib.Cli.__Args.int64(0), Stdlib.Cli.__Args.get(1) with
 | Ok port, Ok mode ->
     let config = Stdlib.HttpServer.Config.Config {
         address = "127.0.0.1",
@@ -44,10 +44,10 @@ match Stdlib.Cli.__Args.int64 0, Stdlib.Cli.__Args.get 1 with
             (if mode == "logging" then [Stdlib.HttpServer.Middleware.logRequests ()] else [])
             @ (if mode == "plain" then [] else [Stdlib.HttpServer.Middleware.standardHeaders (), Stdlib.HttpServer.Middleware.trustForwardedProto ()])
     } in
-    match Stdlib.HttpServer.serve config handler (fun _ -> Stdlib.printLine "LISTENING") with
-    | Ok () -> Stdlib.printLine "STOPPED"
-    | Error message -> Stdlib.printLine message
-| _, _ -> Stdlib.printLine "Invalid test arguments"
+    match Stdlib.HttpServer.serve(config, handler, (fun _ -> Stdlib.printLine("LISTENING"))) with
+    | Ok () -> Stdlib.printLine("STOPPED")
+    | Error message -> Stdlib.printLine(message)
+| _, _ -> Stdlib.printLine("Invalid test arguments")
 '''
 
 

@@ -11,15 +11,15 @@ import pylsqpack
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = '''// decoder.dark - Fragmented encoder instructions and dynamic header sections.
 let feed (state: Stdlib.__QpackDecoder.State) (bytes: Blob) (offset: Int64) : Stdlib.Result.Result<Stdlib.__QpackDecoder.State, String> =
-  if offset == Stdlib.Blob.__byteLength bytes then Ok state
-  else Stdlib.__QpackDecoder.feed state (Stdlib.__Http2Wire.__slice bytes offset 1L) |> Stdlib.Result.andThen (fun received -> feed received.state bytes (offset + 1L))
+  if offset == Stdlib.Blob.__byteLength(bytes) then Ok(state)
+  else Stdlib.__QpackDecoder.feed(state, (Stdlib.__Http2Wire.__slice(bytes, offset, 1L))) |> Stdlib.Result.andThen (fun received -> feed(received.state, bytes, (offset + 1L)))
 let run () : Stdlib.Result.Result<Blob, String> =
-  Stdlib.Cli.__Args.get 0 |> Stdlib.Result.andThen Stdlib.Blob.fromHex |> Stdlib.Result.andThen (fun instructions ->
-    Stdlib.Cli.__Args.get 1 |> Stdlib.Result.andThen Stdlib.Blob.fromHex |> Stdlib.Result.andThen (fun header ->
-      Stdlib.__QpackDecoder.create 4096L |> Stdlib.Result.andThen (fun state -> feed state instructions 0L) |> Stdlib.Result.andThen (fun state ->
-        Stdlib.__QpackDecoder.decode state header |> Stdlib.Result.andThen (fun section ->
-          match section with | Blocked _ -> Error "Blocked" | Decoded fields -> Stdlib.__Qpack.encode fields.fields))))
-match run () with | Error message -> Stdlib.printLine message | Ok bytes -> Stdlib.printLine (Stdlib.Blob.toHex bytes)
+  Stdlib.Cli.__Args.get(0) |> Stdlib.Result.andThen(Stdlib.Blob.fromHex) |> Stdlib.Result.andThen (fun instructions ->
+    Stdlib.Cli.__Args.get(1) |> Stdlib.Result.andThen(Stdlib.Blob.fromHex) |> Stdlib.Result.andThen (fun header ->
+      Stdlib.__QpackDecoder.create(4096L) |> Stdlib.Result.andThen (fun state -> feed(state, instructions, 0L)) |> Stdlib.Result.andThen (fun state ->
+        Stdlib.__QpackDecoder.decode(state, header) |> Stdlib.Result.andThen (fun section ->
+          match section with | Blocked _ -> Error("Blocked") | Decoded fields -> Stdlib.__Qpack.encode(fields.fields)))))
+match run () with | Error message -> Stdlib.printLine(message) | Ok bytes -> Stdlib.printLine (Stdlib.Blob.toHex(bytes))
 '''
 
 

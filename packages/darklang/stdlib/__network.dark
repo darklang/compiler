@@ -193,10 +193,10 @@ let closeTcp(connection: Stdlib.__Network.TcpConnection): Unit =
     Stdlib.Stream.close(connection.lifecycle)
 
 let writeTcp(connection: Stdlib.__Network.TcpConnection, payload: Blob): Stdlib.Result.Result<Unit, Int64> =
-    connection.write payload
+    connection.write(payload)
 
 let readTcp(connection: Stdlib.__Network.TcpConnection, length: Int64): Stdlib.Result.Result<Blob, Int64> =
-    connection.read length
+    connection.read(length)
 
 // Per-call nonblocking I/O does not change the descriptor mode used by existing
 // blocking handshake/read helpers. None means retry after readiness, not EOF.
@@ -397,7 +397,7 @@ let listenTcp4(address: List<Int64>, port: Int64): Stdlib.Result.Result<Stdlib._
 let listenTcp6(address: List<Int64>, port: Int64): Stdlib.Result.Result<Stdlib.__Network.TcpListener, Int64> =
     Stdlib.__Network.__listenTcp(true, address, port)
 
-let acceptTcp(listener: Stdlib.__Network.TcpListener, timeoutMs: Int64): Stdlib.Result.Result<Stdlib.__Network.TcpConnection, Int64> = listener.accept timeoutMs
+let acceptTcp(listener: Stdlib.__Network.TcpListener, timeoutMs: Int64): Stdlib.Result.Result<Stdlib.__Network.TcpConnection, Int64> = listener.accept(timeoutMs)
 
 let waitListener(listener: Stdlib.__Network.TcpListener): Stdlib.Result.Result<Bool, Int64> = listener.wait ()
 
@@ -500,7 +500,7 @@ let closeUdp(socket: Stdlib.__Network.UdpSocket): Unit =
     Stdlib.Stream.close(socket.lifecycle)
 
 let exchangeUdp4(socket: Stdlib.__Network.UdpSocket, address: List<Int64>, port: Int64, payload: Blob, timeoutMs: Int64): Stdlib.Result.Result<Blob, Int64> =
-    socket.exchange4 address port payload timeoutMs
+    socket.exchange4(address, port, payload, timeoutMs)
 
 let openUdp6(): Stdlib.Result.Result<Stdlib.__Network.Udp6Socket, Int64> =
     let descriptor = Stdlib.__Network.__udp6Socket() in
@@ -517,4 +517,4 @@ let closeUdp6(socket: Stdlib.__Network.Udp6Socket): Unit =
     Stdlib.Stream.close(socket.lifecycle)
 
 let exchangeUdp6(socket: Stdlib.__Network.Udp6Socket, address: List<Int64>, port: Int64, payload: Blob, timeoutMs: Int64): Stdlib.Result.Result<Blob, Int64> =
-    socket.exchange6 address port payload timeoutMs
+    socket.exchange6(address, port, payload, timeoutMs)

@@ -8,5 +8,5 @@ let constantTupleReturn<'a> () : 'a = (5L, true)
 constantTupleReturn<(Int64 * Bool)> () = (5L, true)
 constantTupleReturn<String> () = compileerror="Expected TString, got TTuple"
 
-let neverReturns<'a> () : 'a = Builtin.crash "generic return failure"
+let neverReturns<'a> () : 'a = Builtin.crash("generic return failure")
 neverReturns<String> () = error="generic return failure"

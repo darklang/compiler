@@ -33,28 +33,28 @@ Builtin.testNan_v0 != Builtin.testNan_v0 = true
 // The public polymorphic prelude shares the typed equality plan used by the
 // operators. Cover every scalar admitted by both runtimes, including the
 // compiler's distinct Uuid representation.
-Stdlib.equals (()) (()) = true
-Stdlib.notEquals true false = true
-Stdlib.equals 1y 1y = true
-Stdlib.notEquals 1s16 2s16 = true
-Stdlib.equals 1l 1l = true
-Stdlib.notEquals 1L 2L = true
-Stdlib.equals 1Q 1Q = true
-Stdlib.notEquals<BigInt> 1z 2z = true
-Stdlib.equals 1uy 1uy = true
-Stdlib.notEquals 1us 2us = true
-Stdlib.equals 1ul 1ul = true
-Stdlib.notEquals 1UL 2UL = true
-Stdlib.equals 1Z 1Z = true
-Stdlib.equals 1.5 1.5 = true
-Stdlib.equals Builtin.testNan_v0 Builtin.testNan_v0 = false
-Stdlib.notEquals Builtin.testNan_v0 Builtin.testNan_v0 = true
-Stdlib.equals 0.0 (-0.0) = true
-Stdlib.equals 'a' 'a' = true
-Stdlib.notEquals "dark" "lang" = true
-let comparisonUuid = Builtin.unwrap (Stdlib.Uuid.parse "01234567-89ab-cdef-0123-456789abcdef") in Stdlib.equals comparisonUuid comparisonUuid = true
-let comparisonDate = Builtin.unwrap (Stdlib.DateTime.parse "2021-07-28T22:42:36Z") in Stdlib.equals comparisonDate comparisonDate = true
-Stdlib.notEquals (Builtin.unwrap (Stdlib.DateTime.parse "2021-07-28T22:42:36Z")) (Builtin.unwrap (Stdlib.DateTime.parse "2019-07-28T22:42:36Z")) = true
+Stdlib.equals((()), (())) = true
+Stdlib.notEquals(true, false) = true
+Stdlib.equals(1y, 1y) = true
+Stdlib.notEquals(1s16, 2s16) = true
+Stdlib.equals(1l, 1l) = true
+Stdlib.notEquals(1L, 2L) = true
+Stdlib.equals(1Q, 1Q) = true
+Stdlib.notEquals<BigInt>(1z, 2z) = true
+Stdlib.equals(1uy, 1uy) = true
+Stdlib.notEquals(1us, 2us) = true
+Stdlib.equals(1ul, 1ul) = true
+Stdlib.notEquals(1UL, 2UL) = true
+Stdlib.equals(1Z, 1Z) = true
+Stdlib.equals(1.5, 1.5) = true
+Stdlib.equals(Builtin.testNan_v0, Builtin.testNan_v0) = false
+Stdlib.notEquals(Builtin.testNan_v0, Builtin.testNan_v0) = true
+Stdlib.equals(0.0, (-0.0)) = true
+Stdlib.equals('a', 'a') = true
+Stdlib.notEquals("dark", "lang") = true
+let comparisonUuid = Builtin.unwrap (Stdlib.Uuid.parse("01234567-89ab-cdef-0123-456789abcdef")) in Stdlib.equals(comparisonUuid, comparisonUuid) = true
+let comparisonDate = Builtin.unwrap (Stdlib.DateTime.parse("2021-07-28T22:42:36Z")) in Stdlib.equals(comparisonDate, comparisonDate) = true
+Stdlib.notEquals((Builtin.unwrap (Stdlib.DateTime.parse("2021-07-28T22:42:36Z"))), (Builtin.unwrap (Stdlib.DateTime.parse("2019-07-28T22:42:36Z")))) = true
 
 // Same nominal type plus recursive contents determine structural equality.
 (1L, [2L, 3L], (true, "x")) == (1L, [2L, 3L], (true, "x")) = true
@@ -64,43 +64,43 @@ type ComparisonRecord = { name: String, values: List<(Int64 * Bool)> }
 type ComparisonBox = ComparisonBox of List<(Int64 * String)>
 ComparisonBox ([(1L, "one"), (2L, "two")]) == ComparisonBox ([(1L, "one"), (2L, "two")]) = true
 ComparisonBox ([(1L, "one"), (2L, "two")]) != ComparisonBox ([(1L, "one"), (3L, "three")]) = true
-Stdlib.equals ((1L, [("x", true)])) ((1L, [("x", true)])) = true
-Stdlib.notEquals ([(1L, ["x", "y"])]) ([(1L, ["x", "z"])]) = true
-Stdlib.equals (ComparisonRecord { name = "r", values = [(1L, true)] }) (ComparisonRecord { name = "r", values = [(1L, true)] }) = true
-Stdlib.notEquals (ComparisonBox ([(1L, "one")])) (ComparisonBox ([(2L, "two")])) = true
+Stdlib.equals(((1L, [("x", true)])), ((1L, [("x", true)]))) = true
+Stdlib.notEquals(([(1L, ["x", "y"])]), ([(1L, ["x", "z"])])) = true
+Stdlib.equals((ComparisonRecord { name = "r", values = [(1L, true)] }), (ComparisonRecord { name = "r", values = [(1L, true)] })) = true
+Stdlib.notEquals((ComparisonBox ([(1L, "one")])), (ComparisonBox ([(2L, "two")]))) = true
 
 // A typed comparison plan survives substitution and specialization.
 let comparisonGenericEquals<'a> (left: a) (right: a): Bool = left == right
-comparisonGenericEquals<List<Int64>> ([1L, 2L, 3L]) ([1L, 2L, 3L]) = true
-comparisonGenericEquals<List<(Int64 * String)>> ([(1L, "one")]) ([(1L, "one")]) = true
-comparisonGenericEquals<ComparisonRecord> (ComparisonRecord { name = "r", values = [(1L, true)] }) (ComparisonRecord { name = "r", values = [(1L, true)] }) = true
+comparisonGenericEquals<List<Int64>>(([1L, 2L, 3L]), ([1L, 2L, 3L])) = true
+comparisonGenericEquals<List<(Int64 * String)>>(([(1L, "one")]), ([(1L, "one")])) = true
+comparisonGenericEquals<ComparisonRecord>((ComparisonRecord { name = "r", values = [(1L, true)] }), (ComparisonRecord { name = "r", values = [(1L, true)] })) = true
 
 // Dict equality compares mappings, independently of insertion order and shape.
 Dict { "a": 1L, "b": 2L } == Dict { "b": 2L, "a": 1L } = true
-comparisonGenericEquals<Dict<String, List<Int64>>> (Dict { "a": [1L, 2L], "b": [3L] }) (Dict { "b": [3L], "a": [1L, 2L] }) = true
+comparisonGenericEquals<Dict<String, List<Int64>>>((Dict { "a": [1L, 2L], "b": [3L] }), (Dict { "b": [3L], "a": [1L, 2L] })) = true
 Dict { "a": 1L } != Dict { "a": 2L } = true
-Stdlib.equals (Dict { "a": [1L, 2L], "b": [3L] }) (Dict { "b": [3L], "a": [1L, 2L] }) = true
-Stdlib.notEquals (Dict { "a": [1L, 2L] }) (Dict { "a": [1L, 3L] }) = true
+Stdlib.equals((Dict { "a": [1L, 2L], "b": [3L] }), (Dict { "b": [3L], "a": [1L, 2L] })) = true
+Stdlib.notEquals((Dict { "a": [1L, 2L] }), (Dict { "a": [1L, 3L] })) = true
 
 // Lambda identity is its source expression and deliberately ignores captures.
 let comparisonMakeLambda (captured: Int64): Int64 -> Int64 =
   fun value -> value + captured
-comparisonMakeLambda 1L == comparisonMakeLambda 2L = true
-[comparisonMakeLambda 1L] == [comparisonMakeLambda 2L] = true
+comparisonMakeLambda(1L) == comparisonMakeLambda(2L) = true
+[comparisonMakeLambda(1L)] == [comparisonMakeLambda(2L)] = true
 (fun value -> value) == (fun value -> value) = false
 
 // Named functions include resolved identity and specialization.
 let comparisonAdd (left: Int64) (right: Int64): Int64 = left + right
 let comparisonSub (left: Int64) (right: Int64): Int64 = left - right
-(fun value -> comparisonAdd 1L value) != (fun value -> comparisonAdd 1L value) = true
+(fun value -> comparisonAdd(1L, value)) != (fun value -> comparisonAdd(1L, value)) = true
 [comparisonAdd] == [comparisonAdd] = true
 [comparisonAdd] != [comparisonSub] = true
-Stdlib.equals (comparisonMakeLambda 1L) (comparisonMakeLambda 2L) = true
-Stdlib.notEquals ((fun value -> value)) ((fun value -> value)) = true
+Stdlib.equals((comparisonMakeLambda(1L)), (comparisonMakeLambda(2L))) = true
+Stdlib.notEquals(((fun value -> value)), ((fun value -> value))) = true
 
 // Calls evaluate both arguments exactly once, from left to right.
-let comparisonTraceValue (label: String) (value: Int64): Int64 = let _ = Builtin.print label in value
-Stdlib.equals (comparisonTraceValue "L" 1L) (comparisonTraceValue "R" 1L) = stdout="LRtrue\n" stderr="" exact_bytes=true
+let comparisonTraceValue (label: String) (value: Int64): Int64 = let _ = Builtin.print(label) in value
+Stdlib.equals((comparisonTraceValue("L", 1L)), (comparisonTraceValue("R", 1L))) = stdout="LRtrue\n" stderr="" exact_bytes=true
 
 // Numeric ordering covers every width; 128-bit values are numeric, not lexical.
 -2y < 1y = true
@@ -139,13 +139,13 @@ true < false = compileerror="Operator is unavailable for this type"
 1L < 1.0 = compileerror="Expected TInt64, got TFloat64"
 Stdlib.Blob.fromList ([]) == Stdlib.Blob.fromList ([]) = true
 let blob = Stdlib.Blob.fromList ([]) in blob == blob = true
-Stdlib.equals (Stdlib.Blob.fromList ([])) (Stdlib.Blob.fromList ([])) = true
-let publicBlob = Stdlib.Blob.fromList ([]) in Stdlib.equals publicBlob publicBlob = true
-Stdlib.notEquals (Stdlib.Blob.fromList ([])) (Stdlib.Blob.fromList ([])) = false
+Stdlib.equals((Stdlib.Blob.fromList ([])), (Stdlib.Blob.fromList ([]))) = true
+let publicBlob = Stdlib.Blob.fromList ([]) in Stdlib.equals(publicBlob, publicBlob) = true
+Stdlib.notEquals((Stdlib.Blob.fromList ([])), (Stdlib.Blob.fromList ([]))) = false
 
 // Public wrapper calls retain the compiler's intentional AOT mismatch timing
 // for incompatible operand types.
-Stdlib.equals 'a' "a" = compileerror="Cannot compare Char and String"
-Stdlib.notEquals 1L 1.0 = compileerror="has conflicting inferences: Int64 vs Float"
-Stdlib.equals ComparisonOnlyA ComparisonOnlyB = compileerror="has conflicting inferences: ComparisonNominalA vs ComparisonNominalB"
-Stdlib.notEquals (ComparisonRecordA { value = 1L }) (ComparisonRecordB { value = 1L }) = false
+Stdlib.equals('a', "a") = compileerror="Cannot compare Char and String"
+Stdlib.notEquals(1L, 1.0) = compileerror="has conflicting inferences: Int64 vs Float"
+Stdlib.equals(ComparisonOnlyA, ComparisonOnlyB) = compileerror="has conflicting inferences: ComparisonNominalA vs ComparisonNominalB"
+Stdlib.notEquals((ComparisonRecordA { value = 1L }), (ComparisonRecordB { value = 1L })) = false

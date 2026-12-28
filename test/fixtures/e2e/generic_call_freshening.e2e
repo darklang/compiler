@@ -7,20 +7,20 @@
 let freshEmpty<'a> (): List<'a> = []
 
 let freshConcatAll<'a> (xss: List<List<'a>>): List<'a> =
-  Stdlib.List.fold xss (freshEmpty ()) (fun acc xs -> Stdlib.List.concat acc xs)
+  Stdlib.List.fold(xss, (freshEmpty ()), (fun acc xs -> Stdlib.List.concat(acc, xs)))
 
 let freshRunConcat (): BigInt =
-  Stdlib.BigInt.fromInt64 (Stdlib.List.length (freshConcatAll [[1L, 2L], [3L]]))
+  Stdlib.BigInt.fromInt64 (Stdlib.List.length (freshConcatAll([[1L, 2L], [3L]])))
 freshRunConcat () = 3z
 
 let freshPairUp<'a, 'b> (xs: List<'a>) (ys: List<'b>): List<('a * 'b)> =
-  Stdlib.List.zipShortest xs ys
+  Stdlib.List.zipShortest(xs, ys)
 
 let freshFirsts<'a, 'b> (xs: List<'a>) (ys: List<'b>): List<'a> =
-  Stdlib.List.map (freshPairUp xs ys) (fun pair -> Stdlib.Tuple2.first pair)
+  Stdlib.List.map((freshPairUp(xs, ys)), (fun pair -> Stdlib.Tuple2.first(pair)))
 
 let freshRunFirsts (): Int64 =
-  Stdlib.List.fold (freshFirsts [1L, 2L] ["a", "b"]) 0L (fun acc x -> acc + x)
+  Stdlib.List.fold((freshFirsts([1L, 2L], ["a", "b"])), 0L, (fun acc x -> acc + x))
 freshRunFirsts () = 3L
 
 // A fold seeded with a tuple holding an empty list: the seed binds the
@@ -29,29 +29,29 @@ freshRunFirsts () = 3L
 // return type (Cli.Listing.cut in darklang/dark).
 let freshTakeWithin<'a> (items: List<'a>) (limit: BigInt) (cost: 'a -> BigInt): (List<'a> * BigInt) =
   let (shown, spent) =
-    Stdlib.List.fold items ([], 0z) (fun acc item ->
+    Stdlib.List.fold(items, ([], 0z), (fun acc item ->
       let (taken, spent) = acc
-      let next = spent + (cost item)
-      if next <= limit then (Stdlib.List.concat taken [item], next) else (taken, spent))
+      let next = spent + (cost(item))
+      if next <= limit then (Stdlib.List.concat(taken, [item]), next) else (taken, spent)))
   (shown, spent)
 
 let freshRunTakeWithin (): BigInt =
-  let (shown, spent) = freshTakeWithin [1L, 2L, 3L] 3z (fun x -> 1z)
-  Stdlib.BigInt.fromInt64 (Stdlib.List.length shown) + spent
+  let (shown, spent) = freshTakeWithin([1L, 2L, 3L], 3z, (fun x -> 1z))
+  Stdlib.BigInt.fromInt64 (Stdlib.List.length(shown)) + spent
 freshRunTakeWithin () = 6z
 
 // An untyped lambda passed before the argument that fixes its parameter: the
 // checker's placeholder for the parameter meets the callee's freshened
 // variable, and the callee's must win, or the tuple pattern inside the lambda
 // has no tuple type to bind against by lambda lifting.
-let freshApplyTo<'a, 'b> (f: 'a -> 'b) (value: 'a): 'b = f value
+let freshApplyTo<'a, 'b> (f: 'a -> 'b) (value: 'a): 'b = f(value)
 
 let freshSecondOfPair (): String =
-  freshApplyTo
+  freshApplyTo(
     (fun result ->
       let (_, (content, _)) = result
-      content)
-    (1L, ("inner", 2L))
+      content),
+    (1L, ("inner", 2L)))
 freshSecondOfPair () = "inner"
 
 // PR #1 10e2aa2: specializing a source generic must also discover the
@@ -59,6 +59,6 @@ freshSecondOfPair () = "inner"
 type Located<'a> = { entity: 'a, modules: List<String> }
 
 let fullPathOf<'a> (item: Located<'a>): String =
-  [["root"], item.modules] |> Stdlib.List.flatten |> Stdlib.String.join "."
+  [["root"], item.modules] |> Stdlib.List.flatten |> Stdlib.String.join(".")
 
 fullPathOf (Located { entity = 5L, modules = ["a", "b"] }) = "root.a.b"

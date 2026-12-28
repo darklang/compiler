@@ -54,20 +54,6 @@ let is source index character = source.(index) = Char.code character
    unknown escape letter, short/non-hex Unicode escape, surrogate, or codepoint
    above `0x10FFFF`. `unescape` and the validators share this function so they
    cannot drift.
-   a Unicode scalar value → its UTF-8 string
-   trailing backslash
-   bell
-   backspace
-   vertical tab
-   form feed
-   escape, for terminal codes
-   \xHH
-   \XHHHH and \uHHHH both denote a Unicode scalar, so both reject surrogates /
-   out-of-range codepoints via `scalar` (a lone `\XD800` is invalid, like `\uD800`)
-   \XHHHH
-   \uHHHH (BMP)
-   \u{H…}
-   \UHHHHHHHH
 *)
 let decodeEscape source index =
   let length = Array.length source in
@@ -125,16 +111,21 @@ let decodeEscape source index =
     | 34 -> Some (2, "\"")
     | 39 -> Some (2, "'")
     | 47 -> Some (2, "/")
+    | 48
+      when index + 2 < length
+           && source.(index + 2) >= Char.code '0'
+           && source.(index + 2) <= Char.code '9' ->
+        None
     | 48 -> Some (2, "\000")
     | 123 -> Some (2, "{")
     | 125 -> Some (2, "}")
-    | 120 ->
-        Option.map
-          (fun value -> (4, substring [| value |] 0 1))
-          (hex (index + 2) 2)
+    | 120 -> (
+        match hex (index + 2) 2 with
+        | Some value when value <= 0x7f ->
+            Some (4, String.make 1 (Char.chr value))
+        | Some _ | None -> None)
     | 117 when index + 2 < length && source.(index + 2) = 123 -> braced ()
-    | 88 | 117 -> scalar 4
-    | 85 -> scalar 8
+    | 117 -> scalar 4
     | _ -> None
 
 (*
@@ -451,7 +442,7 @@ let letterOrDigit value = letter value || digit value
    Char literal: read one char, or one escape, then the closing quote.
    `'''` is the apostrophe char, not an empty literal.
    Escaped char: scan to the closing quote so multi-char escapes decode,
-   such as `'\x41'` or `'\U0001F600'`.
+   such as `'\x41'` or `'\u{1F600}'`.
    Unescaped char: one extended grapheme cluster, then the closing
    quote. A grapheme may span multiple Unicode scalars.
    Unterminated/half-typed char: recover through the grapheme end.
@@ -589,8 +580,28 @@ let tokenize text =
      A bare integer and `1s` are Int64s. *)
   let suffixes =
     [
-      "s128"; "u128"; "s16"; "u16"; "s32"; "u32"; "s64"; "u64"; "s8"; "u8";
-      "uy"; "us"; "ul"; "UL"; "L"; "Q"; "Z"; "y"; "s"; "l"; "u"; "z";
+      "s128";
+      "u128";
+      "s16";
+      "u16";
+      "s32";
+      "u32";
+      "s64";
+      "u64";
+      "s8";
+      "u8";
+      "uy";
+      "us";
+      "ul";
+      "UL";
+      "L";
+      "Q";
+      "Z";
+      "y";
+      "s";
+      "l";
+      "u";
+      "z";
     ]
   in
   let suffixAt index =
@@ -759,7 +770,8 @@ let tokenize text =
       let suffixed number at =
         match floatSuffix at with
         | Some "f32" -> Some (TFloat32 number)
-        | Some "f64" -> Option.map (fun value -> TFloat value) (float_of_string_opt number)
+        | Some "f64" ->
+            Option.map (fun value -> TFloat value) (float_of_string_opt number)
         | Some "dec" -> Some (TDecimal number)
         | _ -> None
       in
@@ -797,21 +809,23 @@ let tokenize text =
           else None
         in
         match (value, suffixed number stop) with
-        | Some value, _ when not (continue stop) -> push (TFloat value) stop None
+        | Some value, _ when not (continue stop) ->
+            push (TFloat value) stop None
         | Some _, Some _ when exponent && floatSuffix stop = Some "dec" ->
             push (TDecimal "0") (stop + 3)
               (Some ("a Decimal literal has no exponent: " ^ number ^ "dec"))
         | Some _, Some token -> push token (stop + 3) None
         | value, _ -> (
-        match value with
-        | Some _ ->
-            let stop = scanWhile continue stop in
-            push (TFloat 0.) stop
-              (Some
-                 ("invalid number literal: "
-                 ^ substring source index (stop - index)))
-        | None ->
-            push (TFloat 0.) stop (Some ("malformed float literal: " ^ number)))
+            match value with
+            | Some _ ->
+                let stop = scanWhile continue stop in
+                push (TFloat 0.) stop
+                  (Some
+                     ("invalid number literal: "
+                     ^ substring source index (stop - index)))
+            | None ->
+                push (TFloat 0.) stop
+                  (Some ("malformed float literal: " ^ number)))
       end
       else
         let digits = substring source index (digitEnd - index) in

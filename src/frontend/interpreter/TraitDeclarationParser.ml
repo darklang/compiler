@@ -59,7 +59,6 @@ let parseTraitDecl parseBlock state index =
         (zeroWidthAtEnd (rng state afterParams), afterParams)
       end
     in
-    let effects, next = DeclarationSupport.parseEffectRow state next in
     let returnType, next = TypeParser.parseTypeRef state next in
     let body, after =
       if tok state next = TEquals then begin
@@ -93,7 +92,6 @@ let parseTraitDecl parseBlock state index =
          typeParams;
          bounds;
          parameters;
-         effects;
          returnType;
          body;
          keywordLet;

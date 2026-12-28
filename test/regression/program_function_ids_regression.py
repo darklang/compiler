@@ -23,15 +23,15 @@ nestedReads(9)
 # numbered after the program's functions; the literal clones of order and pad used to start
 # from the same place, so a call meant for a clone ran the helper
 EXPRESSION = """let order (query: String) (pairs: List<(String * String)>) : List<String> =
-  Stdlib.List.map (Stdlib.List.sortBy pairs (fun pair -> let (left, right) = pair in right + left + query)) (fun pair -> let (_, right) = pair in right)
+  Stdlib.List.map((Stdlib.List.sortBy(pairs, (fun pair -> let (left, right) = pair in right + left + query))), (fun pair -> let (_, right) = pair in right))
 
 let pad (fill: String) (text: String) (width: Int64) : String =
-  if Stdlib.String.length text >= width then text else pad fill (fill + text) width
+  if Stdlib.String.length(text) >= width then text else pad(fill, (fill + text), width)
 
 let pairs = [("x", "b"), ("y", "a")] in
-Stdlib.List.flatten
-  [ order "b" pairs, order "c" pairs, order "d" pairs, order "e" pairs,
-    [pad "-" "ab" 4L, pad "+" "ab" 5L, pad "*" "ab" 6L, pad "=" "ab" 7L] ]
+Stdlib.List.flatten(
+  [ order("b", pairs), order("c", pairs), order("d", pairs), order("e", pairs),
+    [pad("-", "ab", 4L), pad("+", "ab", 5L), pad("*", "ab", 6L), pad("=", "ab", 7L)] ])
 """
 
 

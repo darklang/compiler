@@ -51,7 +51,7 @@ let __returnHttp2(cell: RawPtr, lifecycle: Stream<Unit>, epoch: Int64, entry: St
   | _, _ -> false
 
 let __streamHttp1(cell: RawPtr, lifecycle: Stream<Unit>, epoch: Int64, transport: Stdlib.__HttpTransport.Transport, prepared: Stdlib.HttpClient.__Prepared): Stdlib.Result.Result<Stdlib.HttpClient.__StreamReceived, Stdlib.HttpClient.RequestError> =
-  let result = transport.write prepared.bytes |> Stdlib.Result.mapError(Stdlib.__Http1Pool.__error)
+  let result = transport.write(prepared.bytes) |> Stdlib.Result.mapError(Stdlib.__Http1Pool.__error)
     |> Stdlib.Result.andThen(fun _unit -> Stdlib.__Http1Pool.streamHead(transport, prepared.method, Stdlib.Blob.empty, 0)) in
   match result with
   | Error(error) -> let _ = Stdlib.__HttpTransport.close(transport) in Error(error)

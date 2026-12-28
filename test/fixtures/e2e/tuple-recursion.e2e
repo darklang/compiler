@@ -12,17 +12,17 @@ let tupleRecurseLet (t: (Int64 * Int64)) (n: Int64) : Int64 =
     if n <= 0L then first + second
     else
         let next = (first + 1L, second + 1L) in
-        tupleRecurseLet next (n - 1L)
+        tupleRecurseLet(next, (n - 1L))
 
-tupleRecurseLet ((0L, 0L)) 10L = 20L
+tupleRecurseLet(((0L, 0L)), 10L) = 20L
 
 // Tuple recursion with inline construction
 let tupleRecurseInline (t: (Int64 * Int64)) (n: Int64) : Int64 =
     let (first, second) = t in
     if n <= 0L then first + second
-    else tupleRecurseInline ((first + 1L, second + 1L)) (n - 1L)
+    else tupleRecurseInline(((first + 1L, second + 1L)), (n - 1L))
 
-tupleRecurseInline ((0L, 0L)) 10L = 20L
+tupleRecurseInline(((0L, 0L)), 10L) = 20L
 
 // =====================================================
 // Tuple recursion with helper function
@@ -34,10 +34,10 @@ let recurseWithHelper (t: (Int64 * Int64)) (n: Int64) : Int64 =
     let (first, second) = t in
     if n <= 0L then first + second
     else
-        let next = stepPairHelper first second in
-        recurseWithHelper next (n - 1L)
+        let next = stepPairHelper(first, second) in
+        recurseWithHelper(next, (n - 1L))
 
-recurseWithHelper ((0L, 0L)) 10L = 30L
+recurseWithHelper(((0L, 0L)), 10L) = 30L
 
 // =====================================================
 // 3-tuple recursion
@@ -48,9 +48,9 @@ let tuple3Recurse (t: (Int64 * Int64 * Int64)) (n: Int64) : Int64 =
     if n <= 0L then first + second + third
     else
         let next = (first + 1L, second + 1L, third + 1L) in
-        tuple3Recurse next (n - 1L)
+        tuple3Recurse(next, (n - 1L))
 
-tuple3Recurse ((0L, 0L, 0L)) 10L = 30L
+tuple3Recurse(((0L, 0L, 0L)), 10L) = 30L
 
 // =====================================================
 // Tuple recursion returning tuple
@@ -62,7 +62,7 @@ tuple3Recurse ((0L, 0L, 0L)) 10L = 30L
 // Non-recursive tuple return works correctly
 let makeTupleFromTuple (t: (Int64 * Int64)) : (Int64 * Int64) = let (first, second) = t in (first + 1L, second + 2L)
 
-let orig = (5L, 10L) in let result = makeTupleFromTuple orig in let (first, second) = result in first + second = 18L
+let orig = (5L, 10L) in let result = makeTupleFromTuple(orig) in let (first, second) = result in first + second = 18L
 
 // =====================================================
 // Moderate depth recursion (should not stack overflow)
@@ -70,8 +70,8 @@ let orig = (5L, 10L) in let result = makeTupleFromTuple orig in let (first, seco
 // =====================================================
 
 // 100 iterations should work without stack overflow
-tupleRecurseLet ((0L, 0L)) 100L = 200L
+tupleRecurseLet(((0L, 0L)), 100L) = 200L
 
-tupleRecurseInline ((0L, 0L)) 100L = 200L
+tupleRecurseInline(((0L, 0L)), 100L) = 200L
 
-recurseWithHelper ((0L, 0L)) 100L = 300L
+recurseWithHelper(((0L, 0L)), 100L) = 300L

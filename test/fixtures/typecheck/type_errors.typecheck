@@ -6,7 +6,7 @@ false - 5L : error
 true * false : error
 
 // Boolean operators with integers
-Stdlib.Bool.not 42L : error
+Stdlib.Bool.not(42L) : error
 
 // If with mismatched branch types
 if true then 10L else false : error

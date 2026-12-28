@@ -6,9 +6,9 @@ module Darklang.LanguageTools.PackageManager =
     match (a, b) with
     | (aHead :: aTail, bHead :: bTail) ->
       if aHead == bHead then
-        1L + (countMatchingPrefix aTail bTail)
+        1L + (countMatchingPrefix(aTail, bTail))
       else
         0L
     | _ -> 0L
 
-Darklang.LanguageTools.PackageManager.countMatchingPrefix ["a", "b", "c"] ["a", "b", "x"] = 2L
+Darklang.LanguageTools.PackageManager.countMatchingPrefix(["a", "b", "c"], ["a", "b", "x"]) = 2L

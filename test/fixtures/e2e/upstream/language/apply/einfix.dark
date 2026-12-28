@@ -1,7 +1,7 @@
 5L + 3L = 8L
 "xx" + "yy" = "xxyy"
 (5L + (3L)) = 8L
-Stdlib.Int64.add 5L 3L = 8L
+Stdlib.Int64.add(5L, 3L) = 8L
 
 // Numeric operators are polymorphic over numeric types at runtime
 1.0 + 2.0 = 3.0
@@ -52,14 +52,14 @@ Stdlib.Int64.add 5L 3L = 8L
 2l ** 10l = 1024l
 2Q ** 3Q = 8Q
 // unary `-` works on every signed integer type and Float
--(Stdlib.Int8.add 2y 3y) = -5y
--(Stdlib.Float64.add 1.0 1.5) = -2.5
+-(Stdlib.Int8.add(2y, 3y)) = -5y
+-(Stdlib.Float64.add(1.0, 1.5)) = -2.5
 // @compiler blocked: compiler-gap
-5L + (Builtin.testRuntimeError "error") = error="Uncaught exception: error"
+5L + (Builtin.testRuntimeError("error")) = error="Uncaught exception: error"
 // @compiler blocked: compiler-gap
-(Builtin.testRuntimeError "error") + 5L = error="Uncaught exception: error"
+(Builtin.testRuntimeError("error")) + 5L = error="Uncaught exception: error"
 // @compiler blocked: compiler-gap
-(Builtin.testRuntimeError "one") + (Builtin.testRuntimeError "two") = error="Uncaught exception: one"
+(Builtin.testRuntimeError("one")) + (Builtin.testRuntimeError("two")) = error="Uncaught exception: one"
 
 // ---------------------------------------------------------------------------
 // Bitwise operators: `&` `|` `^` `<<` `>>`, and unary `~`
@@ -104,7 +104,7 @@ Stdlib.Int64.add 5L 3L = 8L
 ~0uy = 255uy
 ~0z = -1z
 ~(-1z) = 0z
-~(Stdlib.Int64.add 2L 3L) = -6L
+~(Stdlib.Int64.add(2L, 3L)) = -6L
 
 // bitwise operators reject Float
 #compileerror="Operator is unavailable for this type"
@@ -144,7 +144,7 @@ Stdlib.Int64.add 5L 3L = 8L
 // ---------------------------------------------------------------------------
 !true = false
 !false = true
-!(Stdlib.Bool.and true false) = true
+!(Stdlib.Bool.and(true, false)) = true
 // binds tighter than any infix operator, looser than application
 !true && true = false
 !true == false = true

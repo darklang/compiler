@@ -62,7 +62,7 @@ let testUInt128Literal () =
 let testSumEqualityHasBoolType () =
   let source =
     "type ChoiceTc<'a, 'b> = ChoiceLeftTc of a | ChoiceRightTc of b\n\
-     let a = ChoiceTc.ChoiceLeftTc 1L in let b = ChoiceTc.ChoiceLeftTc 1L in a \
+     let a = ChoiceTc.ChoiceLeftTc(1L) in let b = ChoiceTc.ChoiceLeftTc(1L) in a \
      == b"
   in
   let* source = WrittenParsing.parse Validation.Script source in
@@ -336,7 +336,7 @@ let testRecursiveGroupsReceiveStableTypedIdentities () =
     "let groupEven (n: Int64) : Int64 = if n == 0L then 1L else groupOdd (n - \
      1L)\n"
     ^ "let groupOdd (n: Int64) : Int64 = if n == 0L then 0L else groupEven (n \
-       - 1L)\n" ^ "let completed (n: Int64) : Int64 = n + 1L\n\ncompleted 1L"
+       - 1L)\n" ^ "let completed (n: Int64) : Int64 = n + 1L\n\ncompleted(1L)"
   in
   let* program =
     Result.map_error

@@ -1,0 +1,14 @@
+// Calls use a comma-separated argument list even when spaced from the callee.
+let currentAdd(a: Int64, b: Int64): Int64 = a + b
+let currentTuple(t: Int64 * Int64): Int64 = t.1 + t.2
+let currentAdder(a: Int64): Int64 -> Int64 = fun b -> a + b
+
+currentAdd (1, 2) = 3
+currentTuple((1, 2)) = 3
+currentAdder(1)(2) = 3
+let currentUnit(a: Int64, u: Unit): Int64 = a
+
+1 |> currentAdd(2) = 3
+[1, 2] |> Stdlib.List.length() = 2
+1 |> currentUnit(()) = 1
+$"answer {currentAdd(1, 2)}" = "answer 3"

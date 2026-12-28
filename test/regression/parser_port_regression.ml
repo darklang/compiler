@@ -120,7 +120,7 @@ let () =
   run "aligned multiline package test outcome" (fun () ->
       let source =
         "test failing =\n\
-        \  Builtin.crash \"boom\"\n\
+        \  Builtin.crash(\"boom\")\n\
         \  => raises \"boom\"\n\
          val following = 1"
       in
@@ -147,7 +147,7 @@ let () =
            "module Example =\n\
            \  test failing =\n\
            \    let message = \"boom\"\n\
-           \    Builtin.crash message\n\
+           \    Builtin.crash(message)\n\
            \    => raises \"boom\""));
   run "spaced multiline outcome remains invalid" (fun () ->
       require

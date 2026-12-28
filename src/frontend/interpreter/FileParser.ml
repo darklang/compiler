@@ -34,14 +34,7 @@ let parseTestDecl grammar state index =
         errExpected state (index + 1) "a test name";
         { WT.range = rng state (index + 1); name = "_" }
   in
-  let beforeEquals =
-    if tok state (index + 2) = TColon then begin
-      errExpected state (index + 2)
-        "'='; tests use instance and called-function permissions";
-      snd (DeclarationSupport.parseEffectRow state (index + 3))
-    end
-    else index + 2
-  in
+  let beforeEquals = index + 2 in
   let symbolEquals, afterEquals =
     if tok state beforeEquals = TEquals then
       (rng state beforeEquals, beforeEquals + 1)

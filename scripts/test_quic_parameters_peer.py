@@ -99,15 +99,15 @@ def main():
               (False, client + parameter(99, bytes(4090)), defaults)]
     assert len(cases[-1][1]) == 4096
 
-    fields = ", ".join("Stdlib.Int64.toString p." + dark for _, dark, _ in FIELDS)
+    fields = ", ".join("Stdlib.Int64.toString(p)." + dark for _, dark, _ in FIELDS)
     program = '''// parameters.dark - Independent QUIC transport-parameter vectors.
 let check (bytes: String) (sender: Stdlib.__QuicParameters.Sender) : Unit =
-  match Stdlib.Blob.fromHex bytes |> Stdlib.Result.andThen (Stdlib.__QuicParameters.parse sender) with
+  match Stdlib.Blob.fromHex(bytes) |> Stdlib.Result.andThen (Stdlib.__QuicParameters.parse(sender)) with
   | Error message -> Stdlib.printLine ("ERROR " + message)
-  | Ok p -> Stdlib.printLine ("OK " + Stdlib.String.join [@FIELDS@] "," + ":" + Stdlib.Blob.toHex p.initialSource + ":" + (if p.disableActiveMigration then "true" else "false"))
+  | Ok p -> Stdlib.printLine ("OK " + Stdlib.String.join([@FIELDS@], ",") + ":" + Stdlib.Blob.toHex(p.initialSource) + ":" + (if p.disableActiveMigration then "true" else "false"))
 '''.replace("@FIELDS@", fields)
     program += "let runChecks () : Unit =\n"
-    program += "\n".join('  let _ = check "' + data.hex() + '" Stdlib.__QuicParameters.Sender.' + ("Server" if role else "Client") + " in"
+    program += "\n".join('  let _ = check(")' + data.hex() + '" Stdlib.__QuicParameters.Sender.' + ("Server" if role else "Client") + " in"
                          for role, data, _ in cases) + "\n  ()\nrunChecks ()\n"
     with tempfile.TemporaryDirectory(prefix="dark-quic-parameters-") as temporary:
         source, binary = Path(temporary) / "parameters.dark", Path(temporary) / "parameters"

@@ -6,35 +6,35 @@
 let guardedConsArm (rest: List<String>): String =
   match rest with
   | [] -> "empty"
-  | flag :: _ when Stdlib.String.startsWith flag "--" -> "flag"
+  | flag :: _ when Stdlib.String.startsWith(flag, "--") -> "flag"
   | positional :: _ -> "positional"
-guardedConsArm ["hello", "x"] = "positional"
-guardedConsArm ["--port", "x"] = "flag"
-guardedConsArm [] = "empty"
+guardedConsArm(["hello", "x"]) = "positional"
+guardedConsArm(["--port", "x"]) = "flag"
+guardedConsArm([]) = "empty"
 
 let guardedConsAfterLiteralHead (rest: List<String>): String =
   match rest with
   | [] -> "empty"
   | "--port" :: value :: _ -> "port " + value
-  | flag :: _ when Stdlib.String.startsWith flag "--" -> "flag"
+  | flag :: _ when Stdlib.String.startsWith(flag, "--") -> "flag"
   | positional :: _ -> "positional"
-guardedConsAfterLiteralHead ["hello"] = "positional"
-guardedConsAfterLiteralHead ["--port", "8"] = "port 8"
-guardedConsAfterLiteralHead ["--max"] = "flag"
+guardedConsAfterLiteralHead(["hello"]) = "positional"
+guardedConsAfterLiteralHead(["--port", "8"]) = "port 8"
+guardedConsAfterLiteralHead(["--max"]) = "flag"
 
 let guardedListArm (xs: List<Int64>): String =
   match xs with
   | [a, b] when a < b -> "ascending pair"
   | [_, _] -> "pair"
   | _ -> "other"
-guardedListArm [2L, 1L] = "pair"
-guardedListArm [1L, 2L] = "ascending pair"
-guardedListArm [1L] = "other"
+guardedListArm([2L, 1L]) = "pair"
+guardedListArm([1L, 2L]) = "ascending pair"
+guardedListArm([1L]) = "other"
 
 let guardedConsBinds (xs: List<BigInt>): BigInt =
   match xs with
-  | head :: tail when head > 0z -> head + Stdlib.BigInt.fromInt64 (Stdlib.List.length tail)
+  | head :: tail when head > 0z -> head + Stdlib.BigInt.fromInt64 (Stdlib.List.length(tail))
   | _ :: _ -> -1z
   | [] -> 0z
-guardedConsBinds [3z, 1z, 1z] = 5z
-guardedConsBinds [-3z, 1z] = -1z
+guardedConsBinds([3z, 1z, 1z]) = 5z
+guardedConsBinds([-3z, 1z]) = -1z

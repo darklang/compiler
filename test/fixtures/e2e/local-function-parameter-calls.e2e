@@ -15,5 +15,5 @@ let calledPairs (pairs: List<(CalledField * CalledField)>) (field: CalledField) 
     |> Stdlib.List.indexedMap(fun(i, pair) -> if i == at then set(pair) else pair)
     |> Stdlib.List.map(fun pair -> (Stdlib.Tuple2.first(pair)).text + (Stdlib.Tuple2.second(pair)).text)
   pairSet(1L, fun pair -> (field, Stdlib.Tuple2.second(pair)))
-calledWidths [CalledLine { kind = "fn", name = "abc" }, CalledLine { kind = "val", name = "x" }] = 33L
-calledPairs [(CalledField { text = "a" }, CalledField { text = "b" }), (CalledField { text = "c" }, CalledField { text = "d" })] (CalledField { text = "z" }) = ["ab", "zd"]
+calledWidths([CalledLine { kind = "fn", name = "abc" }, CalledLine { kind = "val", name = "x" }]) = 33L
+calledPairs([(CalledField { text = "a" }, CalledField { text = "b" }), (CalledField { text = "c" }, CalledField { text = "d" })], (CalledField { text = "z" })) = ["ab", "zd"]

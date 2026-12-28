@@ -113,7 +113,7 @@ and parseInfixRhs grammar state minimum first next =
   done;
   (!left, !stop)
 
-and parseCtorParenFields grammar state index sink =
+and parseParenArguments grammar state index sink =
   let opening = rng state index in
   withStmtColExact state (rng state (index + 1)).start.column (fun () ->
       let stop = ref (index + 1) and more = ref true in
@@ -129,7 +129,7 @@ and parseCtorParenFields grammar state index sink =
         else if after > !stop then begin
           if tok state after <> TRParen then
             requireElementSeparator state (WT.exprRange value) after
-              "a comma or newline between constructor fields";
+              "a comma or newline between arguments";
           stop := after
         end
         else more := false
@@ -145,11 +145,7 @@ and parseCtorParenFields grammar state index sink =
         RevBuffer.add sink (WT.EUnit (span opening (rng state (after - 1))));
       after)
 
-(*
-   A prefix operator: `op operand` → `Builtin.<name> operand`, with the operand
-   parsed as a whole APPLICATION so `op f x` is `op (f x)`. Shared by `!`, `~`
-   and the non-literal case of unary `-`.
-*)
+(* Prefix operators apply to the whole call, so `-f(x)` negates its result. *)
 and parsePrefixBuiltin grammar state index builtinName =
   let operand, after = parseApp grammar state (index + 1) in
   let range = rng state index in
@@ -168,104 +164,89 @@ and parsePrefixBuiltin grammar state index builtinName =
         [ operand ] ),
     after )
 
+and apply callee arguments ending =
+  let range = span (WT.exprRange callee) ending in
+  match callee with
+  | WT.EApply (_, fn, typeArgs, []) -> WT.EApply (range, fn, typeArgs, arguments)
+  | WT.EVariable (nameRange, name) ->
+      let fn =
+        WT.EFnName
+          ( nameRange,
+            {
+              WT.range = nameRange;
+              modules = [];
+              origin = WT.Explicit;
+              fn = { WT.range = nameRange; name };
+            } )
+      in
+      WT.EApply (range, fn, [], arguments)
+  | _ -> WT.EApply (range, callee, [], arguments)
+
+and isCallable = function
+  | WT.EVariable _ | WT.EFnName _ | WT.EApply _ | WT.EUnwrap _
+  | WT.ERecordFieldAccess _ | WT.ELambda _ ->
+      true
+  | _ -> false
+
 and parseApp grammar state index =
   let callee, next = parseAtom grammar state index in
-  let args = RevBuffer.create () and stop = ref next in
-  let parenList =
-    match callee with
-    | WT.EEnum (_, _, _, [], _)
-      when tok state next = TLParen && offsideContinues state index next ->
-        stop := parseCtorParenFields grammar state next args;
-        true
-    (* The interpreter's call syntax since darklang/dark@74dca94: a paren list
-       written against the callee, `f(a, b)`, passes each element as its own
-       argument, and `f()` passes unit, with or without explicit type
-       arguments (`f<T>(a, b)`), and so does a record field holding a
-       function (`e.run(a, b)`). A spaced `f (a, b)` still passes one
-       tuple, and juxtaposed arguments still apply, so sources in the earlier
-       syntax keep their meaning. *)
-    | ( WT.EVariable _ | WT.EFnName _ | WT.ERecordFieldAccess _
-      | WT.EApply (_, _, _ :: _, []) )
-      when tok state next = TLParen
-           && (rng state next).start = (WT.exprRange callee).end_ ->
-        stop := parseCtorParenFields grammar state next args;
-        true
-    (* The same holds for a parenthesized function value, such as the operator
-       section in `(==)(a, b)`, `(fun(a, b) -> a + b)(1, 2)` or `(make(x))(a, b)`. *)
-    | _
-      when tok state next = TLParen
-           && (match callee with
-              | WT.ELambda _ -> true
-              | _ -> tok state index = TLParen && tok state (next - 1) = TRParen)
-           && (rng state (next - 1)).end_ = (rng state next).start ->
-        stop := parseCtorParenFields grammar state next args;
-        true
-    | _ -> false
+  let constructor =
+    match callee with WT.EEnum (_, _, _, [], _) -> true | _ -> false
   in
-  (* `f(x)?` and `f(x).field` unwrap or select from the call's result, as in
-     the interpreter. *)
-  let postfixFollows =
-    parenList
-    && (match tok state !stop with TQuestion | TDot -> true | _ -> false)
-    && (rng state (!stop - 1)).end_ = (rng state !stop).start
+  let startsLegacyArgument at =
+    (canStartAtom (tok state at) || isNegLitArg state at)
+    && offsideContinues state index at
   in
-  let accepts =
-    match callee with
-    | WT.EVariable _ | WT.EFnName _ | WT.EApply _ | WT.EUnwrap _
-    | WT.ERecordFieldAccess _ | WT.ELambda _
-    | WT.EEnum (_, _, _, [], _) ->
-        true
-    | _ -> false
-  in
-  if accepts && not postfixFollows then
-    while
-      (canStartAtom (tok state !stop) || isNegLitArg state !stop)
-      && offsideContinues state index !stop
-    do
+  if (constructor || isCallable callee) && startsLegacyArgument next then begin
+    let message =
+      if constructor then
+        "a constructor's fields go in parentheses, separated by commas"
+      else "arguments go in parentheses, separated by commas"
+    in
+    err state DiagnosticCode.unexpected next message;
+    (* Consume the obsolete arguments to resume at the next expression boundary. *)
+    let arguments = RevBuffer.create ()
+    and stop = ref next
+    and progress = ref true in
+    while !progress && startsLegacyArgument !stop do
       let value, after = parseAtom grammar state !stop in
-      RevBuffer.add args value;
+      RevBuffer.add arguments value;
+      progress := after > !stop;
       stop := after
     done;
-  let applied, stop =
-  if RevBuffer.length args = 0 then (callee, !stop)
-  else
-    let ending =
-      match RevBuffer.last args with
-      | Some value -> WT.exprRange value
-      | None -> Crash.crash "Empty application arguments"
+    let ending = rng state (!stop - 1) in
+    let arguments = RevBuffer.toList arguments in
+    let recovered =
+      match callee with
+      | WT.EEnum (range, name, case, [], dot) ->
+          WT.EEnum (span range ending, name, case, arguments, dot)
+      | _ -> apply callee arguments ending
     in
-    match callee with
-    | WT.EApply (range, fn, typeArgs, []) ->
-        ( WT.EApply (span range ending, fn, typeArgs, RevBuffer.toList args),
-          !stop )
-    | WT.EEnum (range, typeName, caseName, [], dot) ->
-        ( WT.EEnum
-            (span range ending, typeName, caseName, RevBuffer.toList args, dot),
-          !stop )
-    | _ ->
-        let lhs =
-          match callee with
-          | WT.EVariable (range, name) ->
-              WT.EFnName
-                ( range,
-                  {
-                    WT.range;
-                    modules = [];
-                    origin = WT.Explicit;
-                    fn = { WT.range; name };
-                  } )
-          | other -> other
-        in
-        ( WT.EApply
-            (span (WT.exprRange lhs) ending, lhs, [], RevBuffer.toList args),
-          !stop )
-  in
-  if postfixFollows then parsePostfix state applied stop else (applied, stop)
+    (recovered, !stop)
+  end
+  else (callee, next)
 
 and parseAtom grammar state index =
   let value, next = grammar.parsePrimary state index in
   if tok state index = TFun then (value, next)
-  else parsePostfix state value next
+  else
+    let value, next = parsePostfix state value next in
+    parseCalls grammar state index value next
+
+and parseCalls grammar state head callee index =
+  if
+    isCallable callee
+    && tok state index = TLParen
+    && ((rng state (index - 1)).end_ = (rng state index).start
+       || offsideContinues state head index)
+  then begin
+    let args = RevBuffer.create () in
+    let next = parseParenArguments grammar state index args in
+    let called = apply callee (RevBuffer.toList args) (rng state (next - 1)) in
+    let value, next = parsePostfix state called next in
+    parseCalls grammar state head value next
+  end
+  else (callee, index)
 
 (*
    postfix `.field` record access (left-assoc, chains)
@@ -284,7 +265,7 @@ and parsePostfix state value index =
       if (rng state (index - 1)).end_ <> question.start then
         errFull state DiagnosticCode.unexpected index
           "'?' must come directly after its operand, with no space" []
-          (Some "write `value?`, or `(f x)?` for a call");
+          (Some "write `value?`, or `f(x)?` for a call");
       parsePostfix state
         (WT.EUnwrap (span (WT.exprRange value) question, value, question))
         (index + 1)

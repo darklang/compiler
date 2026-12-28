@@ -6,11 +6,11 @@ module Darklang.EnumScrutinee =
   type Line = { mark: Mark, name: String }
   let styles (lines: List<Line>) : List<Style> =
     let style = fun mark -> match mark with | New -> Style.Added | Changed -> Style.Changed | Followed -> Style.Followed | Removed -> Style.Removed in
-    let row = fun l -> [style l.mark] in
-    Stdlib.List.flatten (Stdlib.List.map lines row)
+    let row = fun l -> [style(l.mark)] in
+    Stdlib.List.flatten (Stdlib.List.map(lines, row))
   let isNew (lines: List<Line>) : List<Bool> =
     let check = fun mark -> match mark with | New -> true | Changed | Followed | Removed -> false in
-    Stdlib.List.map lines (fun l -> check l.mark)
+    Stdlib.List.map(lines, (fun l -> check(l.mark)))
 
-Darklang.EnumScrutinee.styles [Darklang.EnumScrutinee.Line { mark = Darklang.EnumScrutinee.Mark.New, name = "a" }, Darklang.EnumScrutinee.Line { mark = Darklang.EnumScrutinee.Mark.Removed, name = "b" }] = [Darklang.EnumScrutinee.Style.Added, Darklang.EnumScrutinee.Style.Removed]
-Darklang.EnumScrutinee.isNew [Darklang.EnumScrutinee.Line { mark = Darklang.EnumScrutinee.Mark.Followed, name = "a" }] = [false]
+Darklang.EnumScrutinee.styles([Darklang.EnumScrutinee.Line { mark = Darklang.EnumScrutinee.Mark.New, name = "a" }, Darklang.EnumScrutinee.Line { mark = Darklang.EnumScrutinee.Mark.Removed, name = "b" }]) = [Darklang.EnumScrutinee.Style.Added, Darklang.EnumScrutinee.Style.Removed]
+Darklang.EnumScrutinee.isNew([Darklang.EnumScrutinee.Line { mark = Darklang.EnumScrutinee.Mark.Followed, name = "a" }]) = [false]

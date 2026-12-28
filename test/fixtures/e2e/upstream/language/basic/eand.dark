@@ -3,7 +3,7 @@
 (false && true) = false
 (false && false) = false
 // @compiler blocked: compiler-gap
-(true && Builtin.testRuntimeError "msg") = error="Uncaught exception: msg"
+(true && Builtin.testRuntimeError("msg")) = error="Uncaught exception: msg"
 // @compiler error-message runtime: "`&&` only works on Bools, but its right side is an Int64" reason=diagnostic-difference
 (true && 5L) = error="&& only supports Booleans"
 (false && 5L) = false
@@ -11,7 +11,7 @@
 //(false && Builtin.testRuntimeError "msg") = false
 
 // @compiler blocked: compiler-gap
-(Builtin.testRuntimeError "msg1" && Builtin.testRuntimeError "msg2") = error="Uncaught exception: msg1"
+(Builtin.testRuntimeError("msg1") && Builtin.testRuntimeError("msg2")) = error="Uncaught exception: msg1"
 // @compiler error-message runtime: "`&&` only works on Bools, but its left side is a BigInt" reason=diagnostic-difference
 (5z && true) = error="&& only supports Booleans"
 (true |> (&&) true) = true

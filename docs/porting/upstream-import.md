@@ -74,7 +74,7 @@ ambiguous and duplicate definitions are errors. Compiler-only `__` helpers in
 replacement files are included without implicitly importing public siblings.
 
 Function contracts compare resolved argument and return types, generic arity,
-bounds and declared effect rows. Generic binder names can differ. Type
+and bounds. Generic binder names can differ. Type
 replacements preserve public record fields, enum cases and payloads, aliases
 and bounds. `val`s have no declared type: their original initializer must have
 a type the checker can establish in the supplied context. An unsupported

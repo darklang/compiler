@@ -15,21 +15,21 @@ ROOT = Path(__file__).resolve().parents[1]
 DARK = '''// recovery.dark - Compare observable ACK, loss and congestion decisions.
 let sendPackets (state: Stdlib.__QuicRecovery.State) (number: Int64) (count: Int64)
   : Stdlib.Result.Result<Stdlib.__QuicRecovery.State, String> =
-  if number == count then Ok state
-  else Stdlib.__QuicRecovery.sent state (Stdlib.__QuicRecovery.Packet {
-    number = number, at = 100L + number, size = 1200L, token = number, payload = Stdlib.String.toBlob "x" }) true false
-    |> Stdlib.Result.andThen (fun next -> sendPackets next (number + 1L) count)
+  if number == count then Ok(state)
+  else Stdlib.__QuicRecovery.sent(state, (Stdlib.__QuicRecovery.Packet {
+    number = number, at = 100L + number, size = 1200L, token = number, payload = Stdlib.String.toBlob("x") }), true, false)
+    |> Stdlib.Result.andThen (fun next -> sendPackets(next, (number + 1L), count))
 let check (count: Int64) (ack: Stdlib.__QuicFrames.Ack) (now: Int64) : Unit =
-  let result = Stdlib.__QuicRecovery.create 1200L |> Stdlib.Result.andThen (fun state -> sendPackets state 0L count)
-    |> Stdlib.Result.andThen (fun state -> Stdlib.__QuicRecovery.acknowledge state ack now 0L 25L) in
+  let result = Stdlib.__QuicRecovery.create(1200L) |> Stdlib.Result.andThen (fun state -> sendPackets(state, 0L, count))
+    |> Stdlib.Result.andThen (fun state -> Stdlib.__QuicRecovery.acknowledge(state, ack, now, 0L, 25L)) in
   match result with
   | Error message -> Stdlib.printLine ("ERROR " + message)
   | Ok update ->
-    let numbers = Stdlib.List.map update.retransmit (fun packet -> Stdlib.Int64.toString packet.number) in
+    let numbers = Stdlib.List.map(update.retransmit, (fun packet -> Stdlib.Int64.toString(packet.number))) in
     let rtt = update.state.rtt in
-    Stdlib.printLine (Stdlib.Int64.toString update.state.congestion.window + " " +
-      Stdlib.Int64.toString update.state.congestion.inFlight + " " + Stdlib.Int64.toString rtt.latest + " " +
-      Stdlib.Int64.toString rtt.smoothed + " " + Stdlib.Int64.toString rtt.variance + " " + Stdlib.String.join numbers ",")
+    Stdlib.printLine (Stdlib.Int64.toString(update.state.congestion.window) + " " +
+      Stdlib.Int64.toString(update.state.congestion.inFlight) + " " + Stdlib.Int64.toString(rtt.latest) + " " +
+      Stdlib.Int64.toString(rtt.smoothed) + " " + Stdlib.Int64.toString(rtt.variance) + " " + Stdlib.String.join(numbers, ","))
 '''
 
 
@@ -61,7 +61,7 @@ def main():
                         f"{round(recovery._rtt_variance * 1000)} " + ",".join(map(str, losses)))
         dark_ranges = ",".join(f"Stdlib.__QuicFrames.Range {{ smallest = {r.start}L, largest = {r.stop - 1}L }}"
                                for r in reversed(list(ranges)))
-        program += f"  let _ = check {count}L (Stdlib.__QuicFrames.Ack {{ delay = 0L, ecn = None, ranges = [{dark_ranges}] }}) {round(now * 1000)}L in\n"
+        program += f"  let _ = check({count}L, (Stdlib.__QuicFrames.Ack {{ delay = 0L, ecn = None, ranges = [{dark_ranges}] }}), {round(now * 1000)}L) in\n"
     program += "  ()\nrunChecks ()\n"
     with tempfile.TemporaryDirectory(prefix="dark-quic-recovery-") as temporary:
         source, binary = Path(temporary) / "recovery.dark", Path(temporary) / "recovery"

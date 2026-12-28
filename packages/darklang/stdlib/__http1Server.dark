@@ -66,7 +66,7 @@ let prepare(context: Stdlib.__Http1Server.Context, owner: Stdlib.__Http1Server.O
         { owner with phase = Stdlib.__Http1Server.Phase.Output(output) }
       else { owner with phase = Stdlib.__Http1Server.Phase.AwaitRequest({ buffer with wanted = Stdlib.__HttpWire.requestSize(buffer.bytes) }) }
   | Ok(request) ->
-    let response = match Stdlib.HttpServer.__request(context.config, request) with | Error(_) -> Stdlib.Http.badRequest("Invalid HTTP request") | Ok(request) -> context.handler request in
+    let response = match Stdlib.HttpServer.__request(context.config, request) with | Error(_) -> Stdlib.Http.badRequest("Invalid HTTP request") | Ok(request) -> context.handler(request) in
     let count = owner.requests + 1 in
     let after = if Stdlib.__Http1Server.persistent(request, response, count) then Stdlib.__Http1Server.After.Request(request.remaining) else Stdlib.__Http1Server.After.Close in
     Stdlib.__Http1Server.__output(context, { owner with requests = count }, now, request.method, request.target, response, after, false)

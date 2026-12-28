@@ -373,7 +373,7 @@ let dispatch(context: Stdlib.__Http2Server.Context, state: Stdlib.__Http2Server.
         if Stdlib.Bool.not(valid) then Error(Stdlib.__Http2Server.__stream(id, 1, "HTTP/2 Content-Length mismatch"))
         else
           let request = Stdlib.Http.Request { method = input.head.method, url = input.head.url, headers = Stdlib.List.push(input.head.headers, ("x-http-method", input.head.method)), body = Stdlib.Blob.concat(Stdlib.List.reverse(input.blocks)) } in
-          Stdlib.__Http2Server.__reply(context, state, stream, input.head.method, context.handler request, now)
+          Stdlib.__Http2Server.__reply(context, state, stream, input.head.method, context.handler(request), now)
 
 let applyHeaders(context: Stdlib.__Http2Server.Context, state: Stdlib.__Http2Server.State, head: Stdlib.__Http2Server.Decoded, now: Int64): Stdlib.Result.Result<Stdlib.__Http2Server.State, Stdlib.__Http2Server.Failure> =
   if head.fresh then

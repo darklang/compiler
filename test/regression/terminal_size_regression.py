@@ -20,8 +20,8 @@ def main():
         source = root / "size.dark"
         binary = root / "size"
         source.write_text('''let (columns, rows) = Darklang.Cli.Terminal.getSize () in
-let report = $"{Stdlib.Int64.toString columns}|{Stdlib.Int64.toString rows}" in
-let _ = Stdlib.Cli.Posix.fdWrite (Stdlib.Cli.Posix.Fd { __fd = 3z }) (Stdlib.String.toBlob report) in
+let report = $"{Stdlib.Int64.toString(columns)}|{Stdlib.Int64.toString(rows)}" in
+let _ = Stdlib.Cli.Posix.fdWrite((Stdlib.Cli.Posix.Fd { __fd = 3z }), (Stdlib.String.toBlob(report))) in
 0L
 ''', encoding="utf-8")
         subprocess.run([compiler, *cache, "-q", "--leak-check", str(source), "-o", str(binary)],

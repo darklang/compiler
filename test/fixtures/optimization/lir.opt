@@ -229,7 +229,7 @@ counted_loop_unroll_by_two_generated_code
 ---INPUT---
 let loop (i: Int64) (limit: Int64) (sum: Float) (sign: Float) : Float =
     if i >= limit then sum
-    else loop (i + 1L) (limit) (sum + sign) (Stdlib.Float64.negate (sign))
+    else loop((i + 1L), (limit), (sum + sign), (Stdlib.Float64.negate (sign)))
 ---EXPECTED---
 loop:
   StackSize: 0
@@ -314,7 +314,7 @@ retarget_dead_float_add_across_independent_move
 ---INPUT---
 let sum (n: Int64) (acc: Float) : Float =
     if n == 0L then acc
-    else sum (n - 1L) (acc + 1.5)
+    else sum((n - 1L), (acc + 1.5))
 ---EXPECTED---
 sum:
   StackSize: 0
@@ -339,8 +339,8 @@ licm_hoist_loop_constant
 ---INPUT---
 let collatzSteps (n: Int64) (steps: Int64) : Int64 =
     if n == 1L then steps
-    else if n % 2L == 0L then collatzSteps (n / 3L) (steps + 1L)
-    else collatzSteps (3L * n + 1L) (steps + 1L)
+    else if n % 2L == 0L then collatzSteps((n / 3L), (steps + 1L))
+    else collatzSteps((3L * n + 1L), (steps + 1L))
 ---EXPECTED---
 collatzSteps:
   StackSize: 0
@@ -375,7 +375,7 @@ licm_hoist_loop_float_constant
 ---INPUT---
 let sum (n: Int64) (acc: Float) : Float =
     if n == 0L then acc
-    else sum (n - 1L) (acc + 1.5)
+    else sum((n - 1L), (acc + 1.5))
 ---EXPECTED---
 sum:
   StackSize: 0
@@ -428,7 +428,7 @@ let helper (x: Int64) : Int64 =
 
 let loop (n: Int64) (acc: Int64) : Int64 =
     if n == 0L then acc
-    else loop (n - 1L) (helper (3L * acc))
+    else loop((n - 1L), (helper (3L * acc)))
 ---EXPECTED---
 helper:
   StackSize: 0

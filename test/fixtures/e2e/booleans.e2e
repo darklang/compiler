@@ -67,10 +67,10 @@ false = false
 // OR (||)
 
 // NOT (Stdlib.Bool.not)
-Stdlib.Bool.not true = false
-Stdlib.Bool.not false = true
-Stdlib.Bool.not (Stdlib.Bool.not true) = true
-Stdlib.Bool.not (Stdlib.Bool.not false) = false
+Stdlib.Bool.not(true) = false
+Stdlib.Bool.not(false) = true
+Stdlib.Bool.not (Stdlib.Bool.not(true)) = true
+Stdlib.Bool.not (Stdlib.Bool.not(false)) = false
 
 
 // ===================================================================
@@ -108,7 +108,7 @@ let x = 1L < 2L in let y = 3L > 2L in x && y = true
 // Boolean operations in let values
 let x = true && false in x = false
 let x = true || false in x = true
-let x = Stdlib.Bool.not true in x = false
+let x = Stdlib.Bool.not(true) in x = false
 let x = Stdlib.Bool.not (1L == 2L) in x = true
 
 

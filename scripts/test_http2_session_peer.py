@@ -20,91 +20,91 @@ from test_quic_tls_peer import certificates
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = '''// session.dark - Persistent ALPN HTTP/2 owner and stream allocation.
 let id (response: Stdlib.HttpClient.Response) : String =
-  match Stdlib.List.findFirst response.headers (fun header -> let (name, _value) = header in Stdlib.String.toLowercase name == "x-connection") with
+  match Stdlib.List.findFirst(response.headers, (fun header -> let (name, _value) = header in Stdlib.String.toLowercase(name) == "x-connection")) with
   | None -> ""
   | Some header -> let (_name, value) = header in value
 let run (session: Stdlib.HttpClientSession.Session) (url: String) : String =
-  let first = session.request "GET" (url + "/a") [] Stdlib.Blob.empty in
-  let second = session.request "GET" (url + "/b") [] Stdlib.Blob.empty in
+  let first = session.request("GET", (url + "/a"), [], Stdlib.Blob.empty) in
+  let second = session.request("GET", (url + "/b"), [], Stdlib.Blob.empty) in
   let _ = session.clear () in
-  let third = session.request "GET" (url + "/c") [] Stdlib.Blob.empty in
+  let third = session.request("GET", (url + "/c"), [], Stdlib.Blob.empty) in
   let _ = session.close () in
   match first, second, third with
   | Ok first, Ok second, Ok third ->
-    if id first != "" && id first == id second && id third != id second && Stdlib.Blob.toHex first.body == "2F61" && Stdlib.Blob.toHex second.body == "2F62" then "OK"
-    else "FAILED: " + id first + "," + id second + "," + id third + "|" + Stdlib.Blob.toHex first.body + "|" + Stdlib.Blob.toHex second.body
+    if id(first) != "" && id(first) == id(second) && id(third) != id(second) && Stdlib.Blob.toHex(first.body) == "2F61" && Stdlib.Blob.toHex(second.body) == "2F62" then "OK"
+    else "FAILED: " + id(first) + "," + id(second) + "," + id(third) + "|" + Stdlib.Blob.toHex(first.body) + "|" + Stdlib.Blob.toHex(second.body)
   | _, _, _ -> "Request failed"
-let roots = Stdlib.Blob.fromHex "@CA@" |> Stdlib.Result.andThen Stdlib.__Tls13Client.parsePemBundle
-let url = Stdlib.Cli.__Args.get 0 |> Stdlib.Result.withDefault ""
+let roots = Stdlib.Blob.fromHex("@CA@") |> Stdlib.Result.andThen(Stdlib.__Tls13Client.parsePemBundle)
+let url = Stdlib.Cli.__Args.get(0) |> Stdlib.Result.withDefault("")
 match roots with
-| Error message -> Stdlib.printLine message
+| Error message -> Stdlib.printLine(message)
 | Ok roots ->
-  let session = Stdlib.HttpClientSession.createTrustedWithRoots roots in
-  Stdlib.printLine (run session url)
+  let session = Stdlib.HttpClientSession.createTrustedWithRoots(roots) in
+  Stdlib.printLine (run(session, url))
 '''
 
 MULTIPLEX = '''// multiplex.dark - Interleaved responses and flow credit share one TLS owner.
 let request (path: String) (upload: Bool) : Stdlib.__Http2Connection.Request =
-  let body = if upload then Stdlib.String.toBlob (Stdlib.String.join (Stdlib.List.repeat 70 (Stdlib.String.repeat "u" 1000)) "") else Stdlib.Blob.empty in
-  Stdlib.__Http2Connection.Request { method = if upload then "POST" else "GET", fields = [(":method", if upload then "POST" else "GET"), (":scheme", "https"), (":authority", "localhost"), (":path", path), ("content-length", Stdlib.Int64.toString (Stdlib.Blob.__byteLength body))], body = body }
+  let body = if upload then Stdlib.String.toBlob (Stdlib.String.join((Stdlib.List.repeat(70, (Stdlib.String.repeat("u", 1000)))), "")) else Stdlib.Blob.empty in
+  Stdlib.__Http2Connection.Request { method = if upload then "POST" else "GET", fields = [(":method", if upload then "POST" else "GET"), (":scheme", "https"), (":authority", "localhost"), (":path", path), ("content-length", Stdlib.Int64.toString (Stdlib.Blob.__byteLength(body)))], body = body }
 let check (transport: Stdlib.__HttpTransport.Transport) (state: Stdlib.__Http2Connection.State) (mode: String) : Stdlib.Result.Result<Bool, String> =
   let upload = mode == "upload" || mode == "early" in
-  Stdlib.__Http2Connection.requestMany transport state [request "/one" upload, request "/two" upload] |> Stdlib.Result.andThen (fun batch ->
+  Stdlib.__Http2Connection.requestMany(transport, state, [request("/one", upload), request("/two", upload)]) |> Stdlib.Result.andThen (fun batch ->
     let valid = match batch.responses with
     | [first, second] ->
       match first.response, second.response with
-      | Ok first, Ok second -> mode != "reset" && mode != "goaway" && Stdlib.Blob.__byteLength first.body == 70000L && Stdlib.Blob.__byteLength second.body == 70000L
-      | Error _error, Ok second -> mode == "reset" && Stdlib.Blob.__byteLength second.body == 70000L
-      | Ok first, Error _error -> mode == "goaway" && Stdlib.Blob.__byteLength first.body == 70000L
+      | Ok first, Ok second -> mode != "reset" && mode != "goaway" && Stdlib.Blob.__byteLength(first.body) == 70000L && Stdlib.Blob.__byteLength(second.body) == 70000L
+      | Error _error, Ok second -> mode == "reset" && Stdlib.Blob.__byteLength(second.body) == 70000L
+      | Ok first, Error _error -> mode == "goaway" && Stdlib.Blob.__byteLength(first.body) == 70000L
       | _, _ -> false
     | _ -> false in
-    Stdlib.__Http2Connection.requestMany transport batch.state [request "/after" false] |> Stdlib.Result.map (fun after ->
+    Stdlib.__Http2Connection.requestMany(transport, batch.state, [request("/after", false)]) |> Stdlib.Result.map (fun after ->
       let followup = match after.responses with
-      | [outcome] -> (match outcome.response with | Ok response -> mode != "goaway" && Stdlib.Blob.toHex response.body == "2F6166746572" | Error _ -> mode == "goaway")
+      | [outcome] -> (match outcome.response with | Ok response -> mode != "goaway" && Stdlib.Blob.toHex(response.body) == "2F6166746572" | Error _ -> mode == "goaway")
       | _ -> false in
       valid && followup))
 let run (port: Int64) (roots: List<Blob>) (mode: String) : Stdlib.Result.Result<Bool, String> =
-  Stdlib.__Network.connectTcp4 [127L, 0L, 0L, 1L] port 10000L |> Stdlib.Result.mapError (fun _error -> "Connect failed") |> Stdlib.Result.andThen (fun connection ->
-    let result = Stdlib.__Tls13Client.handshakeWithProtocols connection "localhost" roots ["h2"] |> Stdlib.Result.andThen (fun negotiated ->
-      let transport = Stdlib.__HttpTransport.secure connection negotiated.keys in
-      let result = Stdlib.__Http2Connection.open transport |> Stdlib.Result.andThen (fun state -> check transport state mode) in
-      let _ = Stdlib.__HttpTransport.close transport in result) in
-    let _ = Stdlib.__Network.closeTcp connection in result)
-let roots = Stdlib.Blob.fromHex "@CA@" |> Stdlib.Result.andThen Stdlib.__Tls13Client.parsePemBundle
-let mode = Stdlib.Cli.__Args.get 1 |> Stdlib.Result.withDefault "multiplex"
-match Stdlib.Cli.__Args.int64 0, roots with
-| Ok port, Ok roots -> match run port roots mode with | Ok true -> Stdlib.printLine "OK" | Ok false -> Stdlib.printLine "FAILED" | Error message -> Stdlib.printLine message
-| _, _ -> Stdlib.printLine "Invalid arguments"
+  Stdlib.__Network.connectTcp4([127L, 0L, 0L, 1L], port, 10000L) |> Stdlib.Result.mapError (fun _error -> "Connect failed") |> Stdlib.Result.andThen (fun connection ->
+    let result = Stdlib.__Tls13Client.handshakeWithProtocols(connection, "localhost", roots, ["h2"]) |> Stdlib.Result.andThen (fun negotiated ->
+      let transport = Stdlib.__HttpTransport.secure(connection, negotiated.keys) in
+      let result = Stdlib.__Http2Connection.open(transport) |> Stdlib.Result.andThen (fun state -> check(transport, state, mode)) in
+      let _ = Stdlib.__HttpTransport.close(transport) in result) in
+    let _ = Stdlib.__Network.closeTcp(connection) in result)
+let roots = Stdlib.Blob.fromHex("@CA@") |> Stdlib.Result.andThen(Stdlib.__Tls13Client.parsePemBundle)
+let mode = Stdlib.Cli.__Args.get(1) |> Stdlib.Result.withDefault("multiplex")
+match Stdlib.Cli.__Args.int64(0), roots with
+| Ok port, Ok roots -> match run(port, roots, mode) with | Ok true -> Stdlib.printLine("OK") | Ok false -> Stdlib.printLine("FAILED") | Error message -> Stdlib.printLine(message)
+| _, _ -> Stdlib.printLine("Invalid arguments")
 '''
 
 
 PUBLIC_MULTIPLEX = '''// session-batch.dark - Public batches use one negotiated HTTP/2 owner.
 let request (url: String) (upload: Bool) : Stdlib.HttpClientSession.Request =
-  let body = if upload then Stdlib.String.toBlob (Stdlib.String.join (Stdlib.List.repeat 70 (Stdlib.String.repeat "u" 1000)) "") else Stdlib.Blob.empty in
+  let body = if upload then Stdlib.String.toBlob (Stdlib.String.join((Stdlib.List.repeat(70, (Stdlib.String.repeat("u", 1000)))), "")) else Stdlib.Blob.empty in
   Stdlib.HttpClientSession.Request { method = if upload then "POST" else "GET", url = url, headers = [], body = body }
 let check (session: Stdlib.HttpClientSession.Session) (url: String) (mode: String) : Bool =
   let upload = mode == "upload" || mode == "early" in
-  match session.requestMany [request (url + "/one") upload, request (url + "/two") upload] with
+  match session.requestMany([request((url + "/one"), upload), request((url + "/two"), upload)]) with
   | Error _ -> false
   | Ok outcomes ->
     let valid = match outcomes with
     | [first, second] ->
       first.index == 0L && second.index == 1L && (match first.response, second.response with
-      | Ok first, Ok second -> mode != "reset" && Stdlib.Blob.__byteLength first.body == 70000L && Stdlib.Blob.__byteLength second.body == 70000L
-      | Error _, Ok second -> mode == "reset" && Stdlib.Blob.__byteLength second.body == 70000L
+      | Ok first, Ok second -> mode != "reset" && Stdlib.Blob.__byteLength(first.body) == 70000L && Stdlib.Blob.__byteLength(second.body) == 70000L
+      | Error _, Ok second -> mode == "reset" && Stdlib.Blob.__byteLength(second.body) == 70000L
       | _, _ -> false)
     | _ -> false in
-    let after = session.request "GET" (url + "/after") [] Stdlib.Blob.empty in
-    valid && (match after with | Ok response -> Stdlib.Blob.toHex response.body == "2F6166746572" | Error _ -> false)
-let roots = Stdlib.Blob.fromHex "@CA@" |> Stdlib.Result.andThen Stdlib.__Tls13Client.parsePemBundle
-let mode = Stdlib.Cli.__Args.get 1 |> Stdlib.Result.withDefault "multiplex"
-match Stdlib.Cli.__Args.int64 0, roots with
+    let after = session.request("GET", (url + "/after"), [], Stdlib.Blob.empty) in
+    valid && (match after with | Ok response -> Stdlib.Blob.toHex(response.body) == "2F6166746572" | Error _ -> false)
+let roots = Stdlib.Blob.fromHex("@CA@") |> Stdlib.Result.andThen(Stdlib.__Tls13Client.parsePemBundle)
+let mode = Stdlib.Cli.__Args.get(1) |> Stdlib.Result.withDefault("multiplex")
+match Stdlib.Cli.__Args.int64(0), roots with
 | Ok port, Ok roots ->
-  let session = Stdlib.HttpClientSession.createTrustedWithRoots roots in
-  let valid = check session ("https://localhost:" + Stdlib.Int64.toString port) mode in
+  let session = Stdlib.HttpClientSession.createTrustedWithRoots(roots) in
+  let valid = check(session, ("https://localhost:" + Stdlib.Int64.toString(port)), mode) in
   let _ = session.close () in
-  if valid then Stdlib.printLine "OK" else Stdlib.printLine "FAILED"
-| _, _ -> Stdlib.printLine "Invalid arguments"
+  if valid then Stdlib.printLine("OK") else Stdlib.printLine("FAILED")
+| _, _ -> Stdlib.printLine("Invalid arguments")
 '''
 
 
@@ -235,12 +235,12 @@ def main():
         source, binary = directory / "session.dark", directory / "session"
         program = SOURCE
         if args.stream:
-            program = program.replace("session.request", "exchange session").replace('Stdlib.Blob.toHex first.body == "2F61" && Stdlib.Blob.toHex second.body == "2F62"', 'Stdlib.Blob.__byteLength first.body == 70000L && Stdlib.Blob.__byteLength second.body == 70000L')
+            program = program.replace("session.request", "exchange session").replace('Stdlib.Blob.toHex(first.body) == "2F61" && Stdlib.Blob.toHex(second.body) == "2F62"', 'Stdlib.Blob.__byteLength(first.body) == 70000L && Stdlib.Blob.__byteLength(second.body) == 70000L')
             program = '''// lazy-h2.dark - Fully consumed lazy responses return the HTTP/2 owner.
 let exchange (session: Stdlib.HttpClientSession.Session) (method: String) (url: String) (headers: List<(String * String)>) (body: Blob)
   : Stdlib.Result.Result<Stdlib.HttpClient.Response, Stdlib.HttpClient.RequestError> =
-  session.stream method url headers body |> Stdlib.Result.map (fun response ->
-    Stdlib.HttpClient.Response { statusCode = response.statusCode, headers = response.headers, body = Stdlib.Stream.toBlob response.body })
+  session.stream(method, url, headers, body) |> Stdlib.Result.map (fun response ->
+    Stdlib.HttpClient.Response { statusCode = response.statusCode, headers = response.headers, body = Stdlib.Stream.toBlob(response.body) })
 ''' + program
         source.write_text(program.replace("@CA@", ca.public_bytes(serialization.Encoding.PEM).hex()))
         compiled = subprocess.run([str(args.compiler), str(source), "--allow-internal", "--leak-check", "-o", str(binary)],

@@ -5,5 +5,5 @@ impl AmbiguousShow for Int64 =
   let show (value: Int64) : String = "first"
 impl AmbiguousShow for Int64 =
   let show (value: Int64) : String = "second"
-AmbiguousShow.show 42L
+AmbiguousShow.show(42L)
 ) = compileerror="Ambiguous implementation of trait 'AmbiguousShow'"

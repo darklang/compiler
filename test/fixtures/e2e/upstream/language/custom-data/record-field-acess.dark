@@ -11,7 +11,7 @@ module Errors =
 
   #compileerror="Field access requires a record value"
   // @compiler blocked: compiler-gap
-  (Builtin.testRuntimeError "error").fieldName = error="Uncaught exception: error"
+  (Builtin.testRuntimeError("error")).fieldName = error="Uncaught exception: error"
 
   #compileerror="Field access requires a record value"
   (let x = 6L in x.fieldName) = error="Attempting to perform field access of an Int64, but this only works with records"

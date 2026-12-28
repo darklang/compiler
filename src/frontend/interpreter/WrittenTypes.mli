@@ -221,7 +221,6 @@ type fnDecl = {
   typeParams : (string * range) list;
   bounds : typeParamBound list;
   parameters : fnParam list;
-  effects : identifier list option;
   returnType : typeReference;
   body : expr;
   keywordLet : range;
@@ -286,7 +285,6 @@ type traitMethodDecl = {
   typeParams : (string * range) list;
   bounds : typeParamBound list;
   parameters : fnParam list;
-  effects : identifier list option;
   returnType : typeReference;
   body : expr option;
   keywordLet : range;
@@ -414,7 +412,6 @@ module PackageFn : sig
     typeParams : string list;
     parameters : parameter Prelude.neList;
     returnType : typeReference;
-    effects : string list option;
     description : string;
   }
 end

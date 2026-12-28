@@ -7,27 +7,27 @@ module Darklang.Stdlib.UInt32.Tests
 // extremes.
 
 test max =
-  Stdlib.max 4294967295ul 0ul |> Stdlib.Test.equal 4294967295ul
+  Stdlib.max(4294967295ul, 0ul) |> Stdlib.Test.equal(4294967295ul)
 
 test min =
-  Stdlib.min 4294967295ul 0ul |> Stdlib.Test.equal 0ul
+  Stdlib.min(4294967295ul, 0ul) |> Stdlib.Test.equal(0ul)
 
 test clamp =
-  Stdlib.clamp 100ul 0ul 0ul |> Stdlib.Test.equal 0ul
+  Stdlib.clamp(100ul, 0ul, 0ul) |> Stdlib.Test.equal(0ul)
 
 /// Wraps on overflow.
 test toString =
-  Stdlib.Test.all
-    [ Stdlib.display 120ul |> Stdlib.Test.equal "120"
-      Stdlib.display 1ul |> Stdlib.Test.equal "1"
+  Stdlib.Test.all(
+    [ Stdlib.display(120ul) |> Stdlib.Test.equal("120")
+      Stdlib.display(1ul) |> Stdlib.Test.equal("1")
       // UInt32 lower limit
-      Stdlib.display 0ul |> Stdlib.Test.equal "0"
+      Stdlib.display(0ul) |> Stdlib.Test.equal("0")
       // UInt32 upper limit
-      Stdlib.display 4294967295ul |> Stdlib.Test.equal "4294967295" ]
+      Stdlib.display(4294967295ul) |> Stdlib.Test.equal("4294967295") ])
 
 test sum =
-  Stdlib.Test.all
-    [ Stdlib.sum 0ul [ 1ul, 2ul ] |> Stdlib.Test.equal 3ul
+  Stdlib.Test.all(
+    [ Stdlib.sum(0ul, [ 1ul, 2ul ]) |> Stdlib.Test.equal(3ul)
       // wraps on overflow
-      Stdlib.sum 0ul [ 1ul, 4294967295ul ] |> Stdlib.Test.equal 0ul ]
+      Stdlib.sum(0ul, [ 1ul, 4294967295ul ]) |> Stdlib.Test.equal(0ul) ])
 

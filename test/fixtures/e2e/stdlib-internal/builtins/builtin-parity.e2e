@@ -2,7 +2,7 @@
 Builtin.listLength([1L, 2L]) = 2L
 Builtin.listLength<Int64>([1L, 2L]) = compileerror="expects 0 type arguments"
 ([1L, 2L] |> Builtin.listLength<Int64>) = compileerror="expects 0 type arguments"
-(let length = Builtin.listLength<Int64> in length [1L]) = compileerror="expects 0 type arguments"
+(let length = Builtin.listLength<Int64> in length([1L])) = compileerror="expects 0 type arguments"
 Builtin.listGetAt<Int64>([1L], 0L) = compileerror="expects 0 type arguments"
 Builtin.listDrop<Int64>([1L], 1L) = compileerror="expects 0 type arguments"
 Builtin.listReverse<Int64>([1L]) = compileerror="expects 0 type arguments"
@@ -19,10 +19,10 @@ Builtin.power(ExponentOperand { value = 2L }, ExponentOperand { value = 3L }) = 
 Builtin.power(2.0f32, 3.0f32) = 8.0f32
 Builtin.power(2s128, 3s128) = 8s128
 Builtin.power(2u128, 3u128) = 8u128
-(let power = Builtin.power in power 2L 3L) = 8L
+(let power = Builtin.power in power(2L, 3L)) = 8L
 (
 let power = Builtin.power
 let x = ExponentOperand { value = 2L }
-power x x
+power(x, x)
 ) = compileerror="numeric operands"
 Builtin.power<Int64>(2L, 3L) = compileerror="expects 0 type arguments"

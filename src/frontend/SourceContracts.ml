@@ -78,13 +78,6 @@ let parameterType = function
   | W.FPUnit _ -> W.TUnit W.synthRange
   | W.FPNormal (_, _, typ, _, _, _, _) -> typ
 
-let effects names =
-  Option.map
-    (fun names ->
-      List.map (fun (name : W.identifier) -> name.W.name) names
-      |> List.sort_uniq String.compare)
-    names
-
 let bounds types traits path names bounds =
   let resolve typ =
     let* typ =
@@ -132,7 +125,7 @@ let functionContract types traits path (fn : W.fnDecl) =
       refs
   in
   let* bounds = bounds types traits path names fn.W.bounds in
-  Ok (List.length names, signature, bounds, effects fn.W.effects)
+  Ok (List.length names, signature, bounds)
 
 type shape =
   | Alias of AST.semanticType
@@ -244,7 +237,7 @@ let check ~context ~sources contracts =
           ^ String.concat "." (path @ [ name ])
           ^ detail)
       in
-      let signature (_, types, _, _) =
+      let signature (_, types, _) =
         String.concat " -> " (List.map CheckingDiagnostics.typeToString types)
       in
       match (original, replacement) with

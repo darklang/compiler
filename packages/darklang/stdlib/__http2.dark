@@ -59,7 +59,7 @@ let __next(transport: Stdlib.__HttpTransport.Transport, state: Stdlib.__Http2.St
 let __writeFrame(transport: Stdlib.__HttpTransport.Transport, kind: Int64, flags: Int64, streamId: Int64, payload: Blob): Stdlib.Result.Result<Unit, String> =
   match Stdlib.__Http2Wire.serialize(kind, flags, streamId, payload) with
   | Error(message) -> Error(message)
-  | Ok(bytes) -> transport.write bytes
+  | Ok(bytes) -> transport.write(bytes)
 
 let __settings(state: Stdlib.__Http2.State, payload: Blob, position: Int64): Stdlib.Result.Result<Stdlib.__Http2.State, String> =
   if position == Stdlib.Blob.__byteLength(payload) then Ok(state)

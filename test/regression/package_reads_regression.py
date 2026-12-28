@@ -58,7 +58,7 @@ def main():
             directory = Path(temporary)
             cache = darkc_cache.flags(compiler, temporary)
             source, program, reads = directory / "input.dark", directory / "program", directory / "reads"
-            source.write_text("Big.Math.twice 41L\n")
+            source.write_text("Big.Math.twice(41L)\n")
             listed = []
             for _ in range(2):
                 requests.clear()

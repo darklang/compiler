@@ -16,21 +16,21 @@ from test_quic_tls_peer import certificates
 
 CLIENT = '''// client.dark - Learn same-origin HTTP/3 and consume lazy body ownership before session close.
 let run () : Unit =
-  match Stdlib.Blob.fromHex "@ROOT@" with
-  | Error _ -> Stdlib.printLine "ERROR"
+  match Stdlib.Blob.fromHex("@ROOT@") with
+  | Error _ -> Stdlib.printLine("ERROR")
   | Ok root ->
-    let session = Stdlib.HttpClientSession.createTrustedWithRoots [root] in
-    let body = Stdlib.String.join (Stdlib.List.repeat 70 (Stdlib.String.repeat "x" 1000)) "" |> Stdlib.String.toBlob in
-    let url = "https://localhost:" + (Stdlib.Cli.__Args.get 0 |> Stdlib.Result.withDefault "0") + "/echo" in
-    let result = session.request "POST" url [] body |> Stdlib.Result.andThen (fun first ->
-      if first.statusCode != 200 || Stdlib.Blob.toList first.body != Stdlib.Blob.toList body then Error Stdlib.HttpClient.RequestError.NetworkError
-      else session.request "POST" url [] body |> Stdlib.Result.andThen (fun second ->
-        if second.statusCode != 200 || Stdlib.Blob.toList second.body != Stdlib.Blob.toList body then Error Stdlib.HttpClient.RequestError.NetworkError
-        else session.stream "POST" url [] body |> Stdlib.Result.map (fun third ->
-          let received = Stdlib.Stream.toList third.body in
-          Stdlib.Stream.close third.body
+    let session = Stdlib.HttpClientSession.createTrustedWithRoots([root]) in
+    let body = Stdlib.String.join((Stdlib.List.repeat(70, (Stdlib.String.repeat("x", 1000)))), "") |> Stdlib.String.toBlob in
+    let url = "https://localhost:" + (Stdlib.Cli.__Args.get(0) |> Stdlib.Result.withDefault("0")) + "/echo" in
+    let result = session.request("POST", url, [], body) |> Stdlib.Result.andThen (fun first ->
+      if first.statusCode != 200 || Stdlib.Blob.toList(first.body) != Stdlib.Blob.toList(body) then Error(Stdlib.HttpClient.RequestError.NetworkError)
+      else session.request("POST", url, [], body) |> Stdlib.Result.andThen (fun second ->
+        if second.statusCode != 200 || Stdlib.Blob.toList(second.body) != Stdlib.Blob.toList(body) then Error(Stdlib.HttpClient.RequestError.NetworkError)
+        else session.stream("POST", url, [], body) |> Stdlib.Result.map (fun third ->
+          let received = Stdlib.Stream.toList(third.body) in
+          Stdlib.Stream.close(third.body)
           session.close ()
-          third.statusCode == 200 && received == Stdlib.Blob.toList body))) in
+          third.statusCode == 200 && received == Stdlib.Blob.toList(body)))) in
     session.close ()
     Stdlib.printLine (match result with | Ok true -> "DONE" | _ -> "ERROR")
 run ()
@@ -46,9 +46,9 @@ def main():
     trust = ca.public_bytes(serialization.Encoding.PEM)
     private = key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption())
     server = SERVER.replace("Stdlib.HttpServer.Quic.serve", "Stdlib.HttpServer.Secure.serve")
-    server = server.replace('  else if Stdlib.HttpServer.getMethod', '''  else if Stdlib.String.endsWith request.url "/clear" then Stdlib.Http.Response { statusCode = 200, headers = [("alt-svc", "clear")], body = Stdlib.Blob.empty }
-  else if Stdlib.String.endsWith request.url "/421" then Stdlib.Http.responseWithText "misdirected" 421
-  else if Stdlib.String.endsWith request.url "/big" then Stdlib.Http.responseWithText (Stdlib.String.join (Stdlib.List.repeat 70 (Stdlib.String.repeat "b" 1000)) "") 200
+    server = server.replace('  else if Stdlib.HttpServer.getMethod', '''  else if Stdlib.String.endsWith(request.url, "/clear") then Stdlib.Http.Response { statusCode = 200, headers = [("alt-svc", "clear")], body = Stdlib.Blob.empty }
+  else if Stdlib.String.endsWith(request.url, "/421") then Stdlib.Http.responseWithText("misdirected", 421)
+  else if Stdlib.String.endsWith(request.url, "/big") then Stdlib.Http.responseWithText((Stdlib.String.join((Stdlib.List.repeat(70, (Stdlib.String.repeat("b", 1000)))), "")), 200)
   else if Stdlib.HttpServer.getMethod''')
     with tempfile.TemporaryDirectory(prefix="dark-http-secure-", dir=ROOT.parent) as temporary:
         source, binary = Path(temporary) / "server.dark", Path(temporary) / "server"

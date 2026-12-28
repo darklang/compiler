@@ -8,6 +8,7 @@ type config = {
   cachePath : string option;
   readsPath : string option;
 }
+
 type resolvedSource = { name : string; source : string }
 
 type itemKind =
@@ -25,7 +26,6 @@ type locatedEntity = {
 }
 
 type fetchResult = Found of string | Missing
-
 
 let ( let* ) = Result.bind
 let ( let+ ) result f = Result.map f result
@@ -65,7 +65,7 @@ let parse source =
               raise
                 (Yojson.Json_error
                    ("Package JSON exceeds nesting depth "
-                   ^ string_of_int maxJsonDepth))
+                  ^ string_of_int maxJsonDepth))
         | ']' | '}' -> decr depth
         | _ -> ())
     source;
@@ -87,7 +87,8 @@ let config ?readsPath ~server ~cacheDirectory () =
   {
     server;
     cachePath =
-      Option.map (fun directory -> Filename.concat directory "packages.sqlite3")
+      Option.map
+        (fun directory -> Filename.concat directory "packages.sqlite3")
         cacheDirectory;
     readsPath;
   }
@@ -160,8 +161,8 @@ let requestNetwork client config path =
           else if status = 404 then Ok Missing
           else
             Error
-              ("Package server GET " ^ uri ^ " returned "
-             ^ string_of_int status ^ ": " ^ body)
+              ("Package server GET " ^ uri ^ " returned " ^ string_of_int status
+             ^ ": " ^ body)
         in
         Result.iter (Hashtbl.replace networkAnswers uri) answer;
         answer
@@ -172,7 +173,9 @@ let requestNetwork client config path =
 let cacheKey config path =
   let server =
     Uri.to_string
-      (Uri.with_port (Uri.with_userinfo (Uri.of_string config.server) None) None)
+      (Uri.with_port
+         (Uri.with_userinfo (Uri.of_string config.server) None)
+         None)
   in
   let rec trim index =
     if index > 0 && server.[index - 1] = '/' then trim (index - 1) else index
@@ -193,7 +196,8 @@ let recordRead config path =
           ~finally:(fun () -> close_out channel)
           (fun () -> output_string channel (path ^ "\n"));
         Ok ()
-      with ex -> Error ("Writing package reads to '" ^ file ^ "' failed: " ^ message ex))
+      with ex ->
+        Error ("Writing package reads to '" ^ file ^ "' failed: " ^ message ex))
 
 let fetchByHash client config path =
   let* () = recordRead config path in
@@ -241,9 +245,7 @@ let stringValue = function
    `{value}`, so the value shows as interpolation does here: Display when the type has one,
    otherwise inspect. *)
 let implicitDisplayArgument element =
-  let implicit =
-    [ "Darklang"; "Stdlib"; "Display"; "display" ]
-  in
+  let implicit = [ "Darklang"; "Stdlib"; "Display"; "display" ] in
   match enumCase element with
   | Ok ("EApply", [ _; fn; typeArgs; args ]) when arrayItems typeArgs = [] -> (
       match (enumCase fn, arrayItems args) with
@@ -252,7 +254,9 @@ let implicitDisplayArgument element =
           | Some parts
             when List.map
                    (fun part ->
-                     match stringValue part with Ok text -> text | Error _ -> "")
+                     match stringValue part with
+                     | Ok text -> text
+                     | Error _ -> "")
                    parts
                  = implicit ->
               value
@@ -272,7 +276,8 @@ let numberText = function
    is refused with a reason naming that feature, so a package audit can report
    "can't compile: uses X" instead of a decoding failure. *)
 let unsupportedFeature feature =
-  Error ("can't compile: uses " ^ feature ^ ", which this compiler does not support")
+  Error
+    ("can't compile: uses " ^ feature ^ ", which this compiler does not support")
 
 let argumentIndex = function
   | `Intlit text -> Option.map Int32.to_int (Int32.of_string_opt text)
@@ -304,7 +309,7 @@ let quoted text = "\"" ^ escapedStringContents text ^ "\""
 let charLiteral text =
   "'"
   ^ (text |> replace "\\" "\\\\" |> replace "'" "\\'" |> replace "\n" "\\n"
-    |> replace "\r" "\\r" |> replace "\t" "\\t")
+   |> replace "\r" "\\r" |> replace "\t" "\\t")
   ^ "'"
 
 let parseHashJson json =
@@ -337,7 +342,11 @@ let resolvedName element =
         | _ -> None)
     | _ -> None
   in
-  match (writtenBuiltin, tryField "resolved" element, tryField "originalName" element) with
+  match
+    ( writtenBuiltin,
+      tryField "resolved" element,
+      tryField "originalName" element )
+  with
   (* A call written `Builtin.negate` is the builtin, however it was saved: the
      interpreter can save it resolved to the trait method of the same name,
      with the calling impl fn itself as the chosen implementation. *)
@@ -396,9 +405,9 @@ let rec renderType element =
       let+ name = stringValue value in
       if String.starts_with ~prefix:"'" name then name else "'" ^ name
   | ( ( "TUnit" | "TBool" | "TInt8" | "TUInt8" | "TInt16" | "TUInt16" | "TInt32"
-      | "TUInt32" | "TInt64" | "TUInt64" | "TInt128" | "TUInt128"
-      | "TChar" | "TString" | "TDateTime" | "TUuid" | "TBlob"
-      | "TBigInt" | "TBytes" | "TFloat64" | "TFloat32" | "TDecimal" ),
+      | "TUInt32" | "TInt64" | "TUInt64" | "TInt128" | "TUInt128" | "TChar"
+      | "TString" | "TDateTime" | "TUuid" | "TBlob" | "TBigInt" | "TBytes"
+      | "TFloat64" | "TFloat32" | "TDecimal" ),
       [] ) ->
       Ok (String.sub name 1 (String.length name - 1))
   | "TStream", _ -> unary "Stream"
@@ -467,7 +476,8 @@ let rec renderMatchPattern element =
   | "MPUInt16", [ _; value ] -> scalar "us" value
   | "MPInt32", [ _; value ] -> scalar "l" value
   | "MPUInt32", [ _; value ] -> scalar "ul" value
-  | "MPInt64", [ _; value ] | "MPInt64Suffixed", [ _; value ] -> scalar "L" value
+  | "MPInt64", [ _; value ] | "MPInt64Suffixed", [ _; value ] ->
+      scalar "L" value
   | "MPUInt64", [ _; value ] -> scalar "UL" value
   | "MPInt128", [ _; value ] -> scalar "Q" value
   | "MPUInt128", [ _; value ] -> scalar "Z" value
@@ -567,24 +577,58 @@ let infixText element =
 (* The field counts renderExpr reads for each expression case, so a case whose
    shape changed upstream is reported as that, not as an unknown expression. *)
 let expressionFieldCounts =
-  List.map (fun name -> (name, (2, 2)))
-    [ "EBool"; "EInt8"; "EUInt8"; "EInt16"; "EUInt16"; "EInt32"; "EUInt32";
-      "EInt64"; "EUInt64"; "EInt128"; "EUInt128"; "EBigInt";
-      "EDecimal"; "EUnwrap"; "EChar"; "EString"; "EVariable"; "EArg";
-      "EValue"; "EList"; "EDict" ]
-  @ [ ("EUnit", (1, 1)); ("ESelf", (1, 1)); ("EFnName", (2, 4));
-      ("EFloat64", (4, 4)); ("EFloat32", (4, 4)); ("ETuple", (4, 4));
-      ("ELet", (4, 5)); ("EInfix", (4, 5)); ("EApply", (4, 4));
-      ("ELambda", (3, 3)); ("ERecord", (4, 4)); ("ERecordFieldAccess", (3, 3));
-      ("ERecordUpdate", (3, 3)); ("EEnum", (5, 5)); ("EMatch", (3, 3));
-      ("EStatement", (3, 3)); ("EPipe", (3, 3)) ]
+  List.map
+    (fun name -> (name, (2, 2)))
+    [
+      "EBool";
+      "EInt8";
+      "EUInt8";
+      "EInt16";
+      "EUInt16";
+      "EInt32";
+      "EUInt32";
+      "EInt64";
+      "EUInt64";
+      "EInt128";
+      "EUInt128";
+      "EBigInt";
+      "EDecimal";
+      "EUnwrap";
+      "EChar";
+      "EString";
+      "EVariable";
+      "EArg";
+      "EValue";
+      "EList";
+      "EDict";
+    ]
+  @ [
+      ("EUnit", (1, 1));
+      ("ESelf", (1, 1));
+      ("EFnName", (2, 4));
+      ("EFloat64", (4, 4));
+      ("EFloat32", (4, 4));
+      ("ETuple", (4, 4));
+      ("ELet", (4, 5));
+      ("EInfix", (4, 5));
+      ("EApply", (4, 4));
+      ("ELambda", (3, 3));
+      ("ERecord", (4, 4));
+      ("ERecordFieldAccess", (3, 3));
+      ("ERecordUpdate", (3, 3));
+      ("EEnum", (5, 5));
+      ("EMatch", (3, 3));
+      ("EStatement", (3, 3));
+      ("EPipe", (3, 3));
+    ]
 
 let unreadExpression name fields =
   match List.assoc_opt name expressionFieldCounts with
   | Some (low, high) ->
       Error
-        (Printf.sprintf "can't compile: %s has %d fields; this compiler reads %s"
-           name (List.length fields)
+        (Printf.sprintf
+           "can't compile: %s has %d fields; this compiler reads %s" name
+           (List.length fields)
            (if low = high then string_of_int low
             else string_of_int low ^ "–" ^ string_of_int high))
   | None -> unsupportedFeature ("the expression " ^ name)
@@ -599,7 +643,7 @@ let rec renderExpr parameters selfName element =
   let application name typeArgs args =
     let* name = typedName name typeArgs in
     let+ args = renderMany (arrayItems args) in
-    name ^ " (" ^ String.concat ") (" args ^ ")"
+    if args = [] then name else name ^ "(" ^ String.concat ", " args ^ ")"
   in
   let* name, fields = enumCase element in
   match (name, fields) with
@@ -659,7 +703,8 @@ let rec renderExpr parameters selfName element =
           else Error ("Invalid package argument index " ^ string_of_int index)
       | None -> Error "Invalid package argument index")
   | "ESelf", [ _ ] -> Ok selfName
-  | "EFnName", [ _; name ] | "EFnName", [ _; name; _ ] | "EValue", [ _; name ] ->
+  | "EFnName", [ _; name ] | "EFnName", [ _; name; _ ] | "EValue", [ _; name ]
+    ->
       resolvedName name
   | "EFnName", [ _; name; _; typeArgs ] ->
       let* name = resolvedName name in
@@ -802,8 +847,7 @@ let rec renderExpr parameters selfName element =
         | "EPipeVariable", [ _; name; args ] ->
             let* name = stringValue name in
             let+ args = renderMany (arrayItems args) in
-            name
-            ^ if args = [] then "" else " (" ^ String.concat ") (" args ^ ")"
+            name ^ if args = [] then "" else "(" ^ String.concat ", " args ^ ")"
         | "EPipeLambda", [ _; patterns; body ] ->
             let* patterns =
               ResultList.mapResults renderLetPattern (arrayItems patterns)
@@ -825,8 +869,7 @@ let rec renderExpr parameters selfName element =
             let* leaf = stringValue caseName in
             let+ values = renderMany (arrayItems values) in
             name ^ "." ^ leaf
-            ^
-            if values = [] then "" else " (" ^ String.concat ") (" values ^ ")"
+            ^ if values = [] then "" else "(" ^ String.concat ", " values ^ ")"
         | _ -> unsupportedFeature ("the pipe part " ^ name)
       in
       let* initial = recurse initial in
@@ -945,25 +988,12 @@ let renderParameters parameters =
       | _ -> Error "Invalid package function parameter")
     (arrayItems parameters)
 
-(* Ceilings are trait identity data. Preserve them without enforcing a ceiling
-   against implementation effects, which remains outside this compiler scope. *)
-let renderTraitCeiling method_ =
+(* An older trait with a ceiling has a different identity. It cannot be
+   represented by a current trait signature. *)
+let checkTraitMethodVersion method_ =
   match tryField "permissionCeiling" method_ with
-  | None -> Ok ""
-  | Some ceiling -> (
-      match ceiling with
-      | `Null -> Ok ""
-      | `List _ as effects ->
-          let+ effects =
-            ResultList.mapResults
-              (fun effect_ ->
-                let* name, fields = enumCase effect_ in
-                if fields = [] then Ok name
-                else Error "Invalid package trait effect")
-              (arrayItems effects)
-          in
-          "{" ^ String.concat ", " effects ^ "} "
-      | _ -> Error "Invalid package trait method ceiling")
+  | None | Some `Null -> Ok ()
+  | Some _ -> unsupportedFeature "a historical trait method permission ceiling"
 
 let renderEntity entity =
   try
@@ -1008,11 +1038,11 @@ let renderEntity entity =
                                   (tryField "bounds" method_)
                               in
                               let* parameters = renderParameters parameters in
-                              let* ceiling = renderTraitCeiling method_ in
+                              let* () = checkTraitMethodVersion method_ in
                               let+ result = renderType result in
                               "  let " ^ name ^ types ^ " "
                               ^ String.concat " " (List.map snd parameters)
-                              ^ " : " ^ ceiling ^ result
+                              ^ " : " ^ result
                           | _ -> Error "Invalid package trait method")
                         (arrayItems methods)
                     in
@@ -1165,8 +1195,7 @@ let renderEntity entity =
                                an enum; without it a case named like its type
                                reads as an alias of itself. *)
                             prefix (head ^ "| " ^ String.concat " | " cases)
-                        | _ ->
-                            unsupportedFeature ("the type definition " ^ name)
+                        | _ -> unsupportedFeature ("the type definition " ^ name)
                         )
                     | _ ->
                         Error
@@ -1423,7 +1452,8 @@ let resolveNames config resolutionEnv knownTraits packageLocations names =
                         |> List.rev |> List.tl |> List.rev |> String.concat "."
                       in
                       Ok ([], if parent = "" then [] else [ (parent, depth) ])
-                  | Some (entities, children) -> Ok (entities, below depth children)
+                  | Some (entities, children) ->
+                      Ok (entities, below depth children)
                   | None ->
                       let* entities = parseBrowserTraitLeaf name json in
                       if entities = [] then
@@ -1527,8 +1557,13 @@ let resolveNames config resolutionEnv knownTraits packageLocations names =
                              match fetchLocated kind hash with
                              | Ok (Some entity) -> Some entity
                              | _ -> None)
-                           [ PackageFunction; PackageType; PackageValue;
-                             PackageImpl; PackageTrait ]))
+                           [
+                             PackageFunction;
+                             PackageType;
+                             PackageValue;
+                             PackageImpl;
+                             PackageTrait;
+                           ]))
             in
             match entity with
             | None -> Error ("Package dependency " ^ hash ^ " was not found")
@@ -1679,14 +1714,17 @@ let resolveNames config resolutionEnv knownTraits packageLocations names =
       let aliases =
         List.concat_map
           (fun entity ->
-            match dependencyRefs entity.json with Ok refs -> refs | Error _ -> [])
+            match dependencyRefs entity.json with
+            | Ok refs -> refs
+            | Error _ -> [])
           entities
         @ List.map (fun (_, hash, name) -> (hash, name)) namedRoots
         |> List.filter_map (fun (hash, name) ->
             match StringOrder.Map.find_opt hash byHash with
             | Some target
-              when (target.kind = PackageType || target.kind = PackageFunction
-                    || target.kind = PackageValue)
+              when (target.kind = PackageType
+                   || target.kind = PackageFunction
+                   || target.kind = PackageValue)
                    && (not (StringOrder.Set.mem name declared))
                    && (not (isKnownName name))
                    && List.length (String.split_on_char '.' name) > 1 ->
@@ -1713,24 +1751,25 @@ let resolveNames config resolutionEnv knownTraits packageLocations names =
                     ^ target.location;
                 }
             else
-            let* types =
-              match
-                Option.bind (tryField "entity" (parse target.json)) (fun value ->
-                    tryField "declaration" value)
-              with
-              | Some declaration -> (
-                  match tryField "typeParams" declaration with
-                  | Some params -> renderTypeParameters params None
-                  | None -> Ok "")
-              | None -> Ok ""
-            in
-            Ok
-              {
-                name = "package:" ^ name ^ "@" ^ target.hash;
-                source =
-                  "module " ^ moduleName ^ "\ntype " ^ leaf ^ types ^ " = "
-                  ^ target.location ^ types;
-              })
+              let* types =
+                match
+                  Option.bind
+                    (tryField "entity" (parse target.json))
+                    (fun value -> tryField "declaration" value)
+                with
+                | Some declaration -> (
+                    match tryField "typeParams" declaration with
+                    | Some params -> renderTypeParameters params None
+                    | None -> Ok "")
+                | None -> Ok ""
+              in
+              Ok
+                {
+                  name = "package:" ^ name ^ "@" ^ target.hash;
+                  source =
+                    "module " ^ moduleName ^ "\ntype " ^ leaf ^ types ^ " = "
+                    ^ target.location ^ types;
+                })
           aliases
       in
       Ok (List.filter_map Fun.id rendered @ aliasSources))
@@ -1744,7 +1783,9 @@ let withClient f =
   Fun.protect ~finally:(fun () -> PackageIO.dispose client) (fun () -> f client)
 
 let locatedByHash client config kind hash =
-  let path = "/" ^ kindPath kind ^ "/get/with-location/" ^ escapeDataString hash in
+  let path =
+    "/" ^ kindPath kind ^ "/get/with-location/" ^ escapeDataString hash
+  in
   let* result = fetchByHash client config path in
   match result with
   | Missing -> Ok None
@@ -1784,8 +1825,7 @@ type root = Hash of string | Name of string
 
 (* Spelled as the checker spells an item, with `Stdlib.` under its owner. *)
 let canonicalName name =
-  if String.starts_with ~prefix:"Stdlib." name then "Darklang." ^ name
-  else name
+  if String.starts_with ~prefix:"Stdlib." name then "Darklang." ^ name else name
 
 (* The items from [root] to [target], with their hashes, following package
    references breadth first. Like resolution, it skips what the compiler defines itself, so it
@@ -1793,9 +1833,9 @@ let canonicalName name =
 let callPath config resolutionEnv root target =
   let known name =
     List.exists
-         (fun context ->
-           Result.is_ok (NameResolution.resolve context name resolutionEnv))
-         [ NameResolution.Type; NameResolution.Callable; NameResolution.Value ]
+      (fun context ->
+        Result.is_ok (NameResolution.resolve context name resolutionEnv))
+      [ NameResolution.Type; NameResolution.Callable; NameResolution.Value ]
   in
   let target = canonicalName target in
   withClient (fun client ->
@@ -1805,7 +1845,13 @@ let callPath config resolutionEnv root target =
             match locatedByHash client config kind hash with
             | Ok entity -> entity
             | Error _ -> None)
-          [ PackageFunction; PackageValue; PackageType; PackageImpl; PackageTrait ]
+          [
+            PackageFunction;
+            PackageValue;
+            PackageType;
+            PackageImpl;
+            PackageTrait;
+          ]
       in
       let rootHash =
         match root with
@@ -1848,4 +1894,5 @@ let callPath config resolutionEnv root target =
                   in
                   walk (budget - 1) visited (rest @ next))
       in
-      Option.bind rootHash (fun hash -> walk 2000 StringOrder.Set.empty [ (hash, []) ]))
+      Option.bind rootHash (fun hash ->
+          walk 2000 StringOrder.Set.empty [ (hash, []) ]))

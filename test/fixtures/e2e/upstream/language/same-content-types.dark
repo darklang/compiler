@@ -22,7 +22,7 @@ module SameB =
   let unwrap (w: Wrap<String>) : String = w.item
   let width (d: Diff) : Int64 = d.w
 
-  (text (SameA.Hash.HashOf "abc")) = "abc"
+  (text (SameA.Hash.HashOf("abc"))) = "abc"
   (sum (SameA.Point { x = 1L, y = 2L })) = 3L
   (first (SameA.Ints.More (1L, SameA.Ints.Done))) = 1L
   (unwrap (SameA.Wrap { item = "w" })) = "w"

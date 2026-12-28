@@ -2,16 +2,16 @@
 
 type JsonGenericPoint = { x: Int64, y: Int64 }
 
-let jsonGenericEncode<'t> (value: 't): String = Stdlib.Json.serialize<'t> value
+let jsonGenericEncode<'t> (value: 't): String = Stdlib.Json.serialize<'t>(value)
 
 let jsonGenericTwice<'t> (value: 't): String =
-    (jsonGenericEncode<'t> value) + (jsonGenericEncode value)
+    (jsonGenericEncode<'t>(value)) + (jsonGenericEncode(value))
 
 let jsonGenericRoundTrip<'t> (value: 't): Result<'t, Stdlib.Json.ParseError.ParseError> =
-    Stdlib.Json.parse<'t> (Stdlib.Json.serialize<'t> value)
+    Stdlib.Json.parse<'t> (Stdlib.Json.serialize<'t>(value))
 
 jsonGenericEncode<JsonGenericPoint> (JsonGenericPoint { x = 1L, y = 2L }) = "{\"x\":1,\"y\":2}"
-jsonGenericTwice [1L, 2L] = "[1,2][1,2]"
+jsonGenericTwice([1L, 2L]) = "[1,2][1,2]"
 jsonGenericRoundTrip<JsonGenericPoint> (JsonGenericPoint { x = 3L, y = 4L }) = Ok (JsonGenericPoint { x = 3L, y = 4L })
-jsonGenericRoundTrip ["a", "b"] = Ok ["a", "b"]
-Stdlib.List.map [true, false] jsonGenericEncode = ["true", "false"]
+jsonGenericRoundTrip(["a", "b"]) = Ok(["a", "b"])
+Stdlib.List.map([true, false], jsonGenericEncode) = ["true", "false"]

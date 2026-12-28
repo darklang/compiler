@@ -4,40 +4,40 @@ module Darklang.Stdlib.Html.Tests
 
 type Node = Stdlib.Html.Node
 
-let nodeToString (node: Node) : String = Stdlib.Html.nodeToString node
+let nodeToString (node: Node) : String = Stdlib.Html.nodeToString(node)
 
 test comment =
-  Stdlib.Test.all
-    [ (Stdlib.Html.comment "hello") |> nodeToString
-      |> Stdlib.Test.equal "<!-- hello -->"
+  Stdlib.Test.all(
+    [ (Stdlib.Html.comment("hello")) |> nodeToString
+      |> Stdlib.Test.equal("<!-- hello -->")
       // Each `--` becomes `- -`, so text containing `-->` can't close the
       // comment early.
-      (Stdlib.Html.comment "a --> b") |> nodeToString
-      |> Stdlib.Test.equal "<!-- a - -> b -->"
-      (Stdlib.Html.comment "<script>alert(1)</script> -- and more")
+      (Stdlib.Html.comment("a --> b")) |> nodeToString
+      |> Stdlib.Test.equal("<!-- a - -> b -->")
+      (Stdlib.Html.comment("<script>alert(1)</script> -- and more"))
       |> nodeToString
-      |> Stdlib.Test.equal "<!-- <script>alert(1)</script> - - and more -->"
+      |> Stdlib.Test.equal("<!-- <script>alert(1)</script> - - and more -->")
       // Three or more hyphens in a row.
-      (Stdlib.Html.comment "---><script>alert(1)</script>") |> nodeToString
-      |> Stdlib.Test.equal "<!-- - - -><script>alert(1)</script> -->"
-      (Stdlib.Html.comment "---") |> nodeToString
-      |> Stdlib.Test.equal "<!-- - - - -->"
-      (Stdlib.Html.comment "-----") |> nodeToString
-      |> Stdlib.Test.equal "<!-- - - - - - -->"
-      (Stdlib.Html.comment "a --!> b") |> nodeToString
-      |> Stdlib.Test.equal "<!-- a - -!> b -->" ]
+      (Stdlib.Html.comment("---><script>alert(1)</script>")) |> nodeToString
+      |> Stdlib.Test.equal("<!-- - - -><script>alert(1)</script> -->")
+      (Stdlib.Html.comment("---")) |> nodeToString
+      |> Stdlib.Test.equal("<!-- - - - -->")
+      (Stdlib.Html.comment("-----")) |> nodeToString
+      |> Stdlib.Test.equal("<!-- - - - - - -->")
+      (Stdlib.Html.comment("a --!> b")) |> nodeToString
+      |> Stdlib.Test.equal("<!-- a - -!> b -->") ])
 
 test commentNeverHoldsDoubleDash =
   Stdlib.Test.all (
     [ 1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L, 9L, 10L, 11L, 12L, 13L, 14L, 15L, 16L ]
     |> Stdlib.List.map (fun n ->
-      let dashes = Stdlib.String.repeat "-" n
-      let html = (Stdlib.Html.comment $"{dashes}>x") |> nodeToString
+      let dashes = Stdlib.String.repeat("-", n)
+      let html = (Stdlib.Html.comment($"{dashes}>x")) |> nodeToString
 
       // Strip `<!-- ` and ` -->` to get the text inside.
       let inner =
         html
-        |> Stdlib.String.dropFirst 5L
-        |> Stdlib.String.dropLast 4L
+        |> Stdlib.String.dropFirst(5L)
+        |> Stdlib.String.dropLast(4L)
 
-      Stdlib.String.contains inner "--" |> Stdlib.Test.equal false))
+      Stdlib.String.contains(inner, "--") |> Stdlib.Test.equal(false)))

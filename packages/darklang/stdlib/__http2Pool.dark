@@ -114,7 +114,7 @@ let __bodyClose(lease: Stdlib.__Http2Pool.BodyLease): Unit =
   let body = Stdlib.Stream.__cellGet<Stdlib.__Http2Pool.Body>(lease.cell) in
   let returned =
     if Stdlib.Bool.not(body.finished) || body.position != Stdlib.Blob.__byteLength(body.bytes) || Stdlib.Option.isSome(body.work.connection.wire.goAway) || body.work.connection.next > 2147483647 then false
-    else lease.returnOwner { lease.entry with state = body.work.connection } in
+    else lease.returnOwner({ lease.entry with state = body.work.connection }) in
   let _ = if returned then () else Stdlib.__HttpTransport.close(lease.entry.transport) in
   Stdlib.Stream.__cellDispose<Stdlib.__Http2Pool.Body>(lease.cell)
 

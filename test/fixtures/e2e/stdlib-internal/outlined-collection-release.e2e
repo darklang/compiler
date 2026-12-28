@@ -3,11 +3,11 @@ type OutlinedPart = { first: String, second: String, third: String, fourth: Stri
 type OutlinedEntry = { head: OutlinedPart, items: List<OutlinedPart>, index: Dict<Int64, OutlinedPart> }
 
 let outlinedPart (token: String): OutlinedPart = OutlinedPart { first = token + "a", second = token + "b", third = token + "c", fourth = token + "d" }
-let outlinedEntry (n: Int64): OutlinedEntry = let token = Stdlib.Int64.toString n in OutlinedEntry { head = outlinedPart token, items = [outlinedPart (token + "x")], index = Stdlib.Dict.singleton n (outlinedPart (token + "y")) }
+let outlinedEntry (n: Int64): OutlinedEntry = let token = Stdlib.Int64.toString(n) in OutlinedEntry { head = outlinedPart(token), items = [outlinedPart (token + "x")], index = Stdlib.Dict.singleton(n, (outlinedPart (token + "y"))) }
 
-let outlinedFromList (n: Int64): String = match [outlinedEntry n, outlinedEntry (n + 1L)] with | value :: _ -> value.head.fourth | [] -> "missing"
-let outlinedLookup (n: Int64) (values: Dict<Int64, OutlinedEntry>): String = match Stdlib.Dict.get values n with | Some entry -> entry.head.fourth | None -> "missing"
-let outlinedFromLeaf (n: Int64): String = outlinedLookup n (Stdlib.Dict.singleton n (outlinedEntry n))
-let outlinedFromCollision (n: Int64): String = outlinedLookup (n + 1L) (Stdlib.Dict.__allocCollision n (outlinedEntry n) (n + 1L) (outlinedEntry (n + 1L)))
+let outlinedFromList (n: Int64): String = match [outlinedEntry(n), outlinedEntry (n + 1L)] with | value :: _ -> value.head.fourth | [] -> "missing"
+let outlinedLookup (n: Int64) (values: Dict<Int64, OutlinedEntry>): String = match Stdlib.Dict.get(values, n) with | Some entry -> entry.head.fourth | None -> "missing"
+let outlinedFromLeaf (n: Int64): String = outlinedLookup(n, (Stdlib.Dict.singleton(n, (outlinedEntry(n)))))
+let outlinedFromCollision (n: Int64): String = outlinedLookup((n + 1L), (Stdlib.Dict.__allocCollision(n, (outlinedEntry(n)), (n + 1L), (outlinedEntry (n + 1L)))))
 
-(outlinedFromList 10L, outlinedFromLeaf 20L, outlinedFromCollision 30L) = ("10d", "20d", "31d") isolated=true disable_opt_inline=true
+(outlinedFromList(10L), outlinedFromLeaf(20L), outlinedFromCollision(30L)) = ("10d", "20d", "31d") isolated=true disable_opt_inline=true

@@ -15,8 +15,8 @@ false : bool
 // Logical operators
 true && false : bool
 true || false : bool
-Stdlib.Bool.not true : bool
-Stdlib.Bool.not false : bool
+Stdlib.Bool.not(true) : bool
+Stdlib.Bool.not(false) : bool
 
 // Complex boolean expressions
 (1L == 1L) && (2L == 2L) : bool

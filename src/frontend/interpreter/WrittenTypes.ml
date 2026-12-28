@@ -291,21 +291,6 @@ type fnParam =
   | FPNormal of
       range * identifier * typeReference * range * range * range * string
 
-(*
-   `let name (p: T) … :{Effect, …} Ret = body`
-   `<'a, 'b>` (name tick-stripped, with range)
-   An optional effect row after the return colon, such as
-   `:{Http, Clock} Ret`, sets the function's permission ceiling. It limits
-   the effects used by the body and its calls; it never grants access.
-   Effect names are resolved, and unknown names reported, by
-   `WrittenTypesToProgramTypes`.
-   `: Ret` means no ceiling; `:{}` requires a pure body; a non-empty row
-   allows only the listed effects.
-   `: String`              None       no row, no promise
-   `:{} String`            Some []    effect-free: every host effect inside is denied
-   `:{Http, Clock} String` Some [...] only these; anything else inside is denied
-   preceding `///` doc comments
-*)
 (* Each bound retains the qualified trait reference and its source range. *)
 type typeParamBound = {
   range : range;
@@ -320,7 +305,6 @@ type fnDecl = {
   typeParams : (string * range) list;
   bounds : typeParamBound list;
   parameters : fnParam list;
-  effects : identifier list option;
   returnType : typeReference;
   body : expr;
   keywordLet : range;
@@ -406,7 +390,6 @@ type traitMethodDecl = {
   typeParams : (string * range) list;
   bounds : typeParamBound list;
   parameters : fnParam list;
-  effects : identifier list option;
   returnType : typeReference;
   body : expr option;
   keywordLet : range;
@@ -550,7 +533,6 @@ module PackageFn = struct
     typeParams : string list;
     parameters : parameter Prelude.neList;
     returnType : typeReference;
-    effects : string list option;
     description : string;
   }
 end
@@ -634,7 +616,6 @@ let exprRange (e : expr) =
    They are never serialized for highlighting, so synthesized nodes may use
    `synthRange`. They normalize the raw parser tree (rich decls above) into the
    module-qualified package shapes the lowering consumes.
-   The declared permission ceiling (effect case names); see `FnDecl`.
 *)
 let typeReferenceRange (t : typeReference) =
   match t with
@@ -793,8 +774,6 @@ let packageFn owner modules (fn : fnDecl) : PackageFn.packageFn =
     typeParams = List.map fst fn.typeParams;
     parameters;
     returnType = fn.returnType;
-    effects =
-      Option.map (List.map (fun (id : identifier) -> id.name)) fn.effects;
     description = fn.description;
   }
 

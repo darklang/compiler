@@ -16,23 +16,23 @@ module Darklang.Stdlib.BigInt.Tests
 
 // --- boundary: largest small value vs first big value ---
 test toStringAndParse =
-  Stdlib.Test.all
-    [ Stdlib.display 5z |> Stdlib.Test.equal "5"
-      Stdlib.display 9223372036854775808z
-      |> Stdlib.Test.equal "9223372036854775808"
-      Stdlib.BigInt.parse "9223372036854775808"
-      |> Stdlib.Test.equal (Ok 9223372036854775808z)
-      Stdlib.BigInt.parse "5" |> Stdlib.Test.equal (Ok 5z)
-      Stdlib.BigInt.parse "not a number"
-      |> Stdlib.Test.equal (Error Stdlib.BigInt.ParseError.BadFormat)
-      Stdlib.BigInt.parse ""
-      |> Stdlib.Test.equal (Error Stdlib.BigInt.ParseError.BadFormat)
-      Stdlib.BigInt.parse "5.0"
-      |> Stdlib.Test.equal (Error Stdlib.BigInt.ParseError.BadFormat)
-      Stdlib.BigInt.parse "5_000"
-      |> Stdlib.Test.equal (Error Stdlib.BigInt.ParseError.BadFormat)
+  Stdlib.Test.all(
+    [ Stdlib.display(5z) |> Stdlib.Test.equal("5")
+      Stdlib.display(9223372036854775808z)
+      |> Stdlib.Test.equal("9223372036854775808")
+      Stdlib.BigInt.parse("9223372036854775808")
+      |> Stdlib.Test.equal (Ok(9223372036854775808z))
+      Stdlib.BigInt.parse("5") |> Stdlib.Test.equal (Ok(5z))
+      Stdlib.BigInt.parse("not a number")
+      |> Stdlib.Test.equal (Error(Stdlib.BigInt.ParseError.BadFormat))
+      Stdlib.BigInt.parse("")
+      |> Stdlib.Test.equal (Error(Stdlib.BigInt.ParseError.BadFormat))
+      Stdlib.BigInt.parse("5.0")
+      |> Stdlib.Test.equal (Error(Stdlib.BigInt.ParseError.BadFormat))
+      Stdlib.BigInt.parse("5_000")
+      |> Stdlib.Test.equal (Error(Stdlib.BigInt.ParseError.BadFormat))
       // arbitrary precision: a value past Int64.MinValue still parses
-      Stdlib.BigInt.parse "-9223372036854775809"
-      |> Stdlib.Test.equal (Ok -9223372036854775809z) ]
+      Stdlib.BigInt.parse("-9223372036854775809")
+      |> Stdlib.Test.equal (Ok(-9223372036854775809z)) ])
 
 // toInt64 relies on the invariant: a small BigInt always fits, a big BigInt never does

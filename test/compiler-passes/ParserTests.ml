@@ -27,8 +27,8 @@ let tupleLet () =
   Result.bind
     (parseSource
        "let pairsToStrings (pairs: List<(String * String)>) : List<String> =\n\
-       \    Stdlib.List.map<(String * String), String> pairs (fun pair -> let \
-        (key, value) = pair in key + value)\n\
+       \    Stdlib.List.map<(String * String), String>(pairs, (fun pair -> let \
+        (key, value) = pair in key + value))\n\
         let identity (value: String) : String = value") (fun parsed ->
       match parsed.WT.declarations with
       | [ WT.DFunction _; WT.DFunction _ ] -> Ok ()
@@ -39,7 +39,7 @@ let tupleLet () =
 
 let multipleArgs () =
   Result.bind
-    (parseSource "let recurse (a: Int8) (b: Int8) : Int8 = recurse a b")
+    (parseSource "let recurse (a: Int8) (b: Int8) : Int8 = recurse(a, b)")
     (fun parsed ->
       match parsed.WT.declarations with
       | [
@@ -57,8 +57,7 @@ let multipleArgs () =
 let subtraction () =
   Result.bind
     (parseSource
-       "let dropLast (value: String) : Int64 = (Stdlib.String.__byteLength \
-        value) - 1L") (fun parsed ->
+       "let dropLast (value: String) : Int64 = (Stdlib.String.__byteLength(value)) - 1L") (fun parsed ->
       match parsed.WT.declarations with
       | [
        WT.DFunction
@@ -77,7 +76,7 @@ let subtraction () =
 
 let topExpression () =
   Result.bind
-    (parseSource "let identity (value: Int64) : Int64 = value\n\nidentity 1L")
+    (parseSource "let identity (value: Int64) : Int64 = value\n\nidentity(1L)")
     (fun parsed ->
       match (parsed.WT.declarations, parsed.WT.exprsToEval) with
       | [ WT.DFunction _ ], [ WT.EApply _ ] -> Ok ()

@@ -51,9 +51,9 @@ let () =
       \  let show (value: BigInt) : String = \"int\"\n\
        module Tests =\n\
       \  // @compiler excluded: runtime-reflection\n\
-      \  test unsupported = Unknown.evaluate seed\n\
-      \  test grouped = Stdlib.Test.all [ Stdlib.Test.equal 1 1, \
-       Stdlib.Test.equal 2 2 ]"
+      \  test unsupported = Unknown.evaluate(seed)\n\
+      \  test grouped = Stdlib.Test.all([ Stdlib.Test.equal(1, 1), \
+       Stdlib.Test.equal(2, 2) ])"
   in
   require
     (List.length result.I.entries = 9)

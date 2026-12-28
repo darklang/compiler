@@ -35,10 +35,10 @@ module NestedAlias =
   let getUserID (credential: UserCredential) : Id =
     credential |> Stdlib.Tuple2.second
 
-  getUserID (("Alice", "EMP123")) = "EMP123"
+  getUserID((("Alice", "EMP123"))) = "EMP123"
 
   #compileerror="Expected TString, got TInt64"
-  getUserID (("Alice", 123L)) = error="NestedAlias.getUserID's 1st parameter `credential` expects (String * String), but got (String * Int64) ((\"Alice\", 123))"
+  getUserID((("Alice", 123L))) = error="NestedAlias.getUserID's 1st parameter `credential` expects (String * String), but got (String * Int64) ((\"Alice\", 123))"
 
   type UserProfile =
     { credential: UserCredential
@@ -57,7 +57,7 @@ module NestedAlias =
 module ListAlias =
   type IntegerList = List<Int64>
 
-  let isEmpty (il: IntegerList) : Bool = Stdlib.List.isEmpty il
+  let isEmpty (il: IntegerList) : Bool = Stdlib.List.isEmpty(il)
 
   isEmpty ([]) = true
   isEmpty ([ 1L, 2L, 3L ]) = false
@@ -66,10 +66,10 @@ module ListAlias =
 module ResultAlias =
   type IntResult = Stdlib.Result.Result<Int64, String>
 
-  let getIntResultValue (ir: IntResult) : Int64 = Stdlib.Result.withDefault ir 0L
+  let getIntResultValue (ir: IntResult) : Int64 = Stdlib.Result.withDefault(ir, 0L)
 
-  getIntResultValue (Stdlib.Result.Result.Ok 5L) = 5L
-  getIntResultValue (Stdlib.Result.Result.Error "error") = 0L
+  getIntResultValue (Stdlib.Result.Result.Ok(5L)) = 5L
+  getIntResultValue (Stdlib.Result.Result.Error("error")) = 0L
 
 
 module RecordWithTypeArgs =
@@ -121,8 +121,8 @@ module RecordWithRecursiveTypeArgs =
 
   type Alias<'x> = Inner<'x>
 
-  Inner { a = 5L, b = Stdlib.Result.Result.Ok(Inner { a = 6L, b = Stdlib.Result.Result.Ok(Inner { a = 7L, b = Stdlib.Result.Result.Error "test" }) }) } =
-    (Alias { a = 5L, b = Stdlib.Result.Result.Ok(Alias { a = 6L, b = Stdlib.Result.Result.Ok(Alias { a = 7L, b = Stdlib.Result.Result.Error "test" }) }) })
+  Inner { a = 5L, b = Stdlib.Result.Result.Ok(Inner { a = 6L, b = Stdlib.Result.Result.Ok(Inner { a = 7L, b = Stdlib.Result.Result.Error("test") }) }) } =
+    (Alias { a = 5L, b = Stdlib.Result.Result.Ok(Alias { a = 6L, b = Stdlib.Result.Result.Ok(Alias { a = 7L, b = Stdlib.Result.Result.Error("test") }) }) })
 
 
 module MultiNestedRecordAlias =
@@ -147,24 +147,24 @@ module EnumWithTypeArgs =
     | A _ -> default'
     | B b -> b
 
-  getInnerField (Inner.A 5L) 6L = 6L
-  getInnerField (Inner.B 5L) 6L = 5L
-  getInnerField (Outer1.A 5L) 6L = 6L
-  getInnerField (Outer1.B 5L) 6L = 5L
-  getInnerField (Outer2.A "str") "str2" = "str2"
-  getInnerField (Outer2.B "str") "str2" = "str"
+  getInnerField((Inner.A(5L)), 6L) = 6L
+  getInnerField((Inner.B(5L)), 6L) = 5L
+  getInnerField((Outer1.A(5L)), 6L) = 6L
+  getInnerField((Outer1.B(5L)), 6L) = 5L
+  getInnerField((Outer2.A("str")), "str2") = "str2"
+  getInnerField((Outer2.B("str")), "str2") = "str"
 
-  Outer1.A 5L = Inner.A 5L
-  Outer1.B 5L = Inner.B 5L
+  Outer1.A(5L) = Inner.A(5L)
+  Outer1.B(5L) = Inner.B(5L)
 
-  Outer2.A "str" = Outer1.A "str"
-  Outer2.B 5L = Outer1.B 5L
+  Outer2.A("str") = Outer1.A("str")
+  Outer2.B(5L) = Outer1.B(5L)
 
   #compileerror="Expected TString, got TInt64"
-  Outer2.A 5L = error="Failed to create enum. Expected String for field 0 in `A`, but got Int64 (5)"
+  Outer2.A(5L) = error="Failed to create enum. Expected String for field 0 in `A`, but got Int64 (5)"
 
   #compileerror="Expected TInt64, got TString"
-  Outer1.B "b" = error="Failed to create enum. Expected Int64 for field 0 in `B`, but got String (\"b\")"
+  Outer1.B("b") = error="Failed to create enum. Expected Int64 for field 0 in `B`, but got String (\"b\")"
 
 
 module EnumWithTypeArgsDifferentName =
@@ -177,14 +177,14 @@ module EnumWithTypeArgsDifferentName =
   type Outest<'y> = Outer<'y>
   type MostOutest = Outest<String> // effectively: `| A of Int64 | B of String`
 
-  MostOutest.A 5L = Inner.A 5L
-  MostOutest.B "test" = Inner.B "test"
+  MostOutest.A(5L) = Inner.A(5L)
+  MostOutest.B("test") = Inner.B("test")
 
   #compileerror="Expected TInt64, got TString"
-  MostOutest.A "not allowed" = error="Failed to create enum. Expected Int64 for field 0 in `A`, but got String (\"not allowed\")"
+  MostOutest.A("not allowed") = error="Failed to create enum. Expected Int64 for field 0 in `A`, but got String (\"not allowed\")"
 
   #compileerror="Expected TString, got TInt64"
-  MostOutest.B 6L = error="Failed to create enum. Expected String for field 0 in `B`, but got Int64 (6)"
+  MostOutest.B(6L) = error="Failed to create enum. Expected String for field 0 in `B`, but got Int64 (6)"
 
 
 module EnumWithRecursiveTypeArgs =
@@ -194,5 +194,5 @@ module EnumWithRecursiveTypeArgs =
 
   type Alias<'x> = Inner<'x>
 
-  Alias.B(Stdlib.Result.Result.Ok(Alias.A 5L)) =
-    Inner.B(Stdlib.Result.Result.Ok(Inner.A 5L))
+  Alias.B(Stdlib.Result.Result.Ok(Alias.A(5L))) =
+    Inner.B(Stdlib.Result.Result.Ok(Inner.A(5L)))
