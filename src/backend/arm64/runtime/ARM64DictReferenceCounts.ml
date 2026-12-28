@@ -455,7 +455,7 @@ let generateDictRefCountDecHelper (helperLabel : string)
     ]
     @ childFieldReleases
     @ [ Symbolic.LDR (Symbolic.X12, Symbolic.SP, 104) ]
-    @ (if payloadSize >= 0 && payloadSize < freeListSize then
+    @ (if HeapLayout.fitsSmallPayload payloadSize then
          freeListSlot Symbolic.X13 payloadSize
          @ [
              Symbolic.LDR (Symbolic.X14, Symbolic.X13, 0);

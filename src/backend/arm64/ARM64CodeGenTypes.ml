@@ -115,9 +115,7 @@ let heapOutOfMemoryMessage = "Out of heap memory"
    list head, stdin state, executable state, child state, the end of the
    granted heap reservation, a --profile build's area, and the OS page mask.
    The heap starts right after it. *)
-let freeListSize = 8192
-let largeBlockHeadOffset = freeListSize
-let stdinStateOffset = largeBlockHeadOffset + 8
+let stdinStateOffset = HeapLayout.largeListHeadOffset + 8
 let executableStateOffset =
   stdinStateOffset + TerminalState.offset + TerminalState.size
 let childStateOffset = executableStateOffset + 8192
@@ -125,14 +123,6 @@ let heapEndOffset = childStateOffset + 4096
 let profileAreaOffset = heapEndOffset + 8
 let heapPageMaskOffset = profileAreaOffset + 8
 let heapStartOffset = heapPageMaskOffset + 8
-
-(* Address space reserved for the heap, and so its limit: a runaway program
-   stops here instead of taking the machine. Pages cost memory only once
-   touched; start-up halves the request until the system grants it. *)
-let heapReserveBytes = Int64.shift_left 1L 32
-
-(* Larger buffers are never recycled. *)
-let maxBufferBytes = 0x7FFF0000L
 
 (* dest = the free-list head slot for a fixed payload size *)
 let freeListSlot dest payloadSize =

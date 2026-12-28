@@ -264,7 +264,7 @@ let generateClosureRefCountDecHelper enableLeakCheck recordRegistry
   @ releaseCaptureCases
   @ [
       X.Label capturesReleased;
-      X.CMP_imm (X.RCX, Int32.of_int freeListSize);
+      X.CMP_imm (X.RCX, Int32.of_int HeapLayout.maxSmallBlockBytes);
       X.Jcc (X.GE, skipFreeList);
       X.MOV_reg (X.RDI, freeListBase);
       X.ADD_reg (X.RDI, X.RCX);

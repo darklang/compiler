@@ -11,17 +11,12 @@ val withPreservedFloatScratch :
 
 val heapPtr : X86_64.reg
 val freeListBase : X86_64.reg
-val freeListSize : int
-val largeBufferHeadOffset : int
 val processTableOffset : int
 val processTableSize : int
 val stdinStateOffset : int
 val stdinStateSize : int
-val maxFreeListPayload : int
 val emitStringLiteral : X86_64.reg -> string -> X86_64.instr list
 val emitStringLiteralNoRefCount : X86_64.reg -> string -> X86_64.instr list
-val heapReserveBytes : int64
-val maxBufferBytes : int64
 val heapEndOffset : int
 val heapStartOffset : int
 val loadHeapEnd : X86_64.reg -> X86_64.instr

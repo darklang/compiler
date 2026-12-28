@@ -38,7 +38,7 @@ let generateHeapInit (target : ARM64.targetConfig) =
           S.B_label mapped;
         ]
   in
-  loadImmediate S.X9 heapReserveBytes
+  loadImmediate S.X9 HeapLayout.arenaReserveBytes
   @ [ S.Label retry; S.MOVZ (S.X0, 0, 0); S.MOV_reg (S.X1, S.X9); S.MOVZ (S.X2, 3, 0) ]
   @ loadImmediate S.X3 mmapFlags
   @ [ S.MOVZ (S.X4, 0, 0); S.MVN (S.X4, S.X4); S.MOVZ (S.X5, 0, 0) ]

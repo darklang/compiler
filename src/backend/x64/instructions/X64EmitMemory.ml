@@ -13,9 +13,7 @@ let emitHeapAlloc ctx dest sizeBytes =
   Result.map
     (fun destReg ->
       (* Bump allocator with free list reuse + bounds check *)
-      let totalSize =
-        Int32.logand (Int32.add (Int32.of_int sizeBytes) 15l) (-8l)
-      in
+      let totalSize = HeapLayout.fixedBlockBytes sizeBytes in
       let storeInitialRefcount =
         if destReg <> scratch then
           [
@@ -39,7 +37,7 @@ let emitHeapAlloc ctx dest sizeBytes =
       in
       (* Check free list for this size class (if valid) *)
       let freeListPre, freeListPost =
-        if sizeBytes >= 0 && sizeBytes < freeListSize then
+        if HeapLayout.fitsSmallPayload sizeBytes then
           let bumpLabel = freshLabel "heap_bump" in
           let freeListDoneLabel = freshLabel "heap_fl_done" in
           let freeListHeadReg = if destReg = scratch then X.RCX else scratch in
@@ -271,7 +269,7 @@ let emitRawAllocResolved ctx destReg sizeReg =
       X.Jcc (X.LT, bumpLabel);
       X.SUB_imm (temp1, 8l);
       (* temp1 = payload_class *)
-      X.CMP_imm (temp1, Int32.of_int maxFreeListPayload);
+      X.CMP_imm (temp1, Int32.of_int HeapLayout.maxSmallPayloadBytes);
       X.Jcc (X.GT, largeLabel);
       (* Compute free list slot address: &freeList[payload_class] *)
       X.MOV_reg (temp2, freeListBase);
@@ -294,7 +292,8 @@ let emitRawAllocResolved ctx destReg sizeReg =
       X.JMP doneLabel;
       X.Label largeLabel;
       (* No free large block: bump inline. *)
-      X.MOV_load (temp2, freeListBase, Int32.of_int largeBufferHeadOffset);
+      X.MOV_load
+        (temp2, freeListBase, Int32.of_int HeapLayout.largeListHeadOffset);
       X.TEST_reg (temp2, temp2);
       X.Jcc (X.EQ, bumpLabel);
       X.ADD_imm (temp1, 8l);

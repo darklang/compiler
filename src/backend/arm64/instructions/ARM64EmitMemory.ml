@@ -23,7 +23,7 @@ let countAlloc ctx bytes =
 let emitHeapAlloc (ctx : codeGenContext) (dest : LIR.reg) (sizeBytes : int) =
   lirRegToARM64Reg dest
   |> Result.map (fun destReg ->
-      let totalSize = add (add sizeBytes 8) 7 land lnot 7 in
+      let totalSize = Int32.to_int (HeapLayout.fixedBlockBytes sizeBytes) in
       let offset = int16 sizeBytes in
       let nextPtr =
         if totalSize < 4096 then
@@ -41,8 +41,8 @@ let emitHeapAlloc (ctx : codeGenContext) (dest : LIR.reg) (sizeBytes : int) =
       in
       let allocate =
         if
-          ctx.options.disableFreeList || sizeBytes < 0
-          || sizeBytes >= freeListSize
+          ctx.options.disableFreeList
+          || not (HeapLayout.fitsSmallPayload sizeBytes)
         then bumpAlloc
         else
           [
@@ -316,7 +316,7 @@ let emitRawFreeSized (ctx : codeGenContext) (ptr : LIR.reg) (size : LIR.reg) =
           in
           (if ctx.options.disableFreeList then []
            else
-             let maxBytes = Int64.to_int maxBufferBytes in
+             let maxBytes = Int64.to_int HeapLayout.maxRecyclableBufferBytes in
              [
                Symbolic.CMP_reg (pointer, Symbolic.X27);
                Symbolic.B_cond_label (Symbolic.LO, skip);

@@ -291,7 +291,7 @@ and genFreeBlock freeHelper recursiveHelperLabel preserveRegisters ctx
   let size = Int32.of_int payloadSize in
   genFixedBlockFieldReleases freeHelper recursiveHelperLabel preserveRegisters
     ctx releasePlan
-  @ (if payloadSize >= 0 && payloadSize < freeListSize then
+  @ (if HeapLayout.fitsSmallPayload payloadSize then
        [
          X.MOV_load (X.RCX, freeListBase, size);
          X.MOV_store (X.RDX, 0l, X.RCX);

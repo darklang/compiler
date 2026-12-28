@@ -212,7 +212,7 @@ let generateRecursiveNominalRefCountDecHelper
         let doneLabel = label (Printf.sprintf "%s_done" path) in
         let payloadReleases = releasePayload path payloadPlan in
         let freeRoot =
-          if payloadSize >= 0 && payloadSize < freeListSize then
+          if HeapLayout.fitsSmallPayload payloadSize then
             [
               Symbolic.LDR (Symbolic.X0, Symbolic.SP, 0);
               Symbolic.LDR (Symbolic.X2, Symbolic.X27, int16 payloadSize);
@@ -390,7 +390,7 @@ let generateClosureRefCountDecHelper
       Symbolic.CBNZ (Symbolic.X15, childDone);
     ]
     @ releaseChildFields
-    @ (if payloadSize >= 0 && payloadSize < freeListSize then
+    @ (if HeapLayout.fitsSmallPayload payloadSize then
          freeListSlot Symbolic.X13 payloadSize
            @ [
            Symbolic.LDR (Symbolic.X14, Symbolic.X13, 0);
@@ -589,7 +589,7 @@ let generateClosureRefCountDecHelper
       Symbolic.CBNZ (Symbolic.X15, captureDone);
     ]
     @ fixedBlockFieldReleases releasePlan doneLabel
-    @ (if payloadSize >= 0 && payloadSize < freeListSize then
+    @ (if HeapLayout.fitsSmallPayload payloadSize then
          freeListSlot Symbolic.X13 payloadSize
            @ [
            Symbolic.LDR (Symbolic.X14, Symbolic.X13, 0);

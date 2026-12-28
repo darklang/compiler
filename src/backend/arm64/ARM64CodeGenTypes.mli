@@ -45,8 +45,6 @@ val rcSumShapeRegistryFromVariantRegistry :
 
 val leakCounterLabel : string
 val heapOutOfMemoryMessage : string
-val freeListSize : int
-val largeBlockHeadOffset : int
 val stdinStateOffset : int
 val executableStateOffset : int
 val childStateOffset : int
@@ -54,8 +52,6 @@ val heapEndOffset : int
 val profileAreaOffset : int
 val heapPageMaskOffset : int
 val heapStartOffset : int
-val heapReserveBytes : int64
-val maxBufferBytes : int64
 val freeListSlot : Symbolic.reg -> int -> Symbolic.instr list
 val heapOverflowLabelPrefix : string
 val runtimeErrorHelperLabel : string

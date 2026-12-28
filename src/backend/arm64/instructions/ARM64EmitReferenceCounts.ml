@@ -382,7 +382,7 @@ let emitRefCountDecWithMode destroyOnly (ctx : codeGenContext) (addr : LIR.reg)
                [ Symbolic.MOV_reg (Symbolic.X11, Symbolic.X12) ]
                @ childFieldReleaseInstrs
                @ [ Symbolic.MOV_reg (Symbolic.X12, Symbolic.X11) ])
-            @ (if childPayloadSize >= 0 && childPayloadSize < freeListSize then
+            @ (if HeapLayout.fitsSmallPayload childPayloadSize then
                  freeListSlot Symbolic.X13 childPayloadSize
                  @ [
                      Symbolic.LDR (Symbolic.X14, Symbolic.X13, 0);
@@ -504,7 +504,7 @@ let emitRefCountDecWithMode destroyOnly (ctx : codeGenContext) (addr : LIR.reg)
         in
         let releaseInstrs =
           stableFieldReleaseInstrs
-          @ (if payloadSize >= 0 && payloadSize < freeListSize then
+          @ (if HeapLayout.fitsSmallPayload payloadSize then
                [
                  Symbolic.LDR (Symbolic.X14, Symbolic.X27, int16 payloadSize);
                  Symbolic.STR (Symbolic.X14, addrReg, 0);

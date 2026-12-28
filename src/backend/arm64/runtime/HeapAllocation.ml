@@ -82,7 +82,7 @@ let checkedBumpAllocReg overflowLabel destReg sizeReg =
       Symbolic.ADD_reg (Symbolic.X28, Symbolic.X28, sizeReg);
     ]
 
-(* Blocks through freeListSize bytes live on per-size lists at X27 + size - 8.
+(* Blocks through 8 KiB live on per-size lists at X27 + size - 8.
    Larger blocks live on one address-ordered list of [next][size] headers:
    freeing merges neighbours, returns the whole pages inside a block of 64 KiB
    or more to the OS, and gives a block that reaches the heap end back to the
@@ -132,12 +132,17 @@ let releaseBufferCount buffer count leakDec =
 let generateBlockRoutines target =
   let module S = Symbolic in
   let syscalls = ARM64.targetSyscalls target in
+  let nextOffset = HeapLayout.freeBlockNextOffset in
+  let sizeOffset = HeapLayout.freeBlockSizeOffset in
   let largeHead reg =
-    [ S.MOVZ (reg, largeBlockHeadOffset, 0); S.ADD_reg (reg, S.X27, reg) ]
+    [
+      S.MOVZ (reg, HeapLayout.largeListHeadOffset, 0);
+      S.ADD_reg (reg, S.X27, reg);
+    ]
   in
   let overClasses reg temp label =
     [
-      S.MOVZ (temp, freeListSize, 0);
+      S.MOVZ (temp, HeapLayout.maxSmallBlockBytes, 0);
       S.CMP_reg (reg, temp);
       S.B_cond_label (S.HI, label);
     ]
@@ -149,7 +154,9 @@ let generateBlockRoutines target =
   in
   let return = [ S.LDP_post (S.X9, S.X10, S.SP, 16); S.RET ] in
   let classSlot dest size =
-    [ S.ADD_reg (dest, S.X27, size); S.SUB_imm (dest, dest, 8) ]
+    [
+      S.ADD_reg (dest, S.X27, size); S.SUB_imm (dest, dest, HeapLayout.alignment);
+    ]
   in
   (* X15 = aligned total size in, X14 = block out *)
   let splitSave, splitRestore = save [ S.X11; S.X12; S.X13 ] in
@@ -180,9 +187,9 @@ let generateBlockRoutines target =
     @ return @ [ S.Label allocLarge ] @ largeHead S.X9
     @ [
         S.Label allocWalk;
-        S.LDR (S.X14, S.X9, 0);
+        S.LDR (S.X14, S.X9, nextOffset);
         S.CBZ (S.X14, allocBump);
-        S.LDR (S.X10, S.X14, 8);
+        S.LDR (S.X10, S.X14, sizeOffset);
         S.CMP_reg (S.X10, S.X15);
         S.B_cond_label (S.HS, allocFound);
         S.MOV_reg (S.X9, S.X14);
@@ -193,25 +200,25 @@ let generateBlockRoutines target =
     @ [
         S.SUB_reg (S.X10, S.X10, S.X15);
         S.ADD_reg (S.X11, S.X14, S.X15);
-        S.LDR (S.X12, S.X14, 0);
+        S.LDR (S.X12, S.X14, nextOffset);
       ]
     @ overClasses S.X10 S.X13 "__dark_block_alloc_split"
     @ [
         (* a remainder of total size T belongs to small class T - 8 *)
         S.Label allocSmallRest;
-        S.STR (S.X12, S.X9, 0);
+        S.STR (S.X12, S.X9, nextOffset);
         S.CBZ (S.X10, allocOut);
       ]
     @ classSlot S.X12 S.X10
     @ [
-        S.LDR (S.X13, S.X12, 0);
-        S.STR (S.X13, S.X11, 0);
-        S.STR (S.X11, S.X12, 0);
+        S.LDR (S.X13, S.X12, nextOffset);
+        S.STR (S.X13, S.X11, nextOffset);
+        S.STR (S.X11, S.X12, nextOffset);
         S.B_label allocOut;
         S.Label "__dark_block_alloc_split";
-        S.STR (S.X12, S.X11, 0);
-        S.STR (S.X10, S.X11, 8);
-        S.STR (S.X11, S.X9, 0);
+        S.STR (S.X12, S.X11, nextOffset);
+        S.STR (S.X10, S.X11, sizeOffset);
+        S.STR (S.X11, S.X9, nextOffset);
         S.Label allocOut;
       ]
     @ splitRestore () @ return
@@ -274,16 +281,15 @@ let generateBlockRoutines target =
         S.LDR (S.X10, S.X9, 0); S.STR (S.X10, S.X14, 0); S.STR (S.X14, S.X9, 0);
       ]
     @ return @ [ S.Label freeLarge ] @ freeSave
-    @ [
-        S.MOVZ (S.X9, 1, 16);
-        S.CMP_reg (S.X15, S.X9);
-        S.B_cond_label (S.LO, freeKeep);
-      ]
+    @ runtimeInstrs
+        (Immediates.generateLoadNonNegativeIntImmediate ARM64.X9
+           HeapLayout.pageDiscardThresholdBytes)
+    @ [ S.CMP_reg (S.X15, S.X9); S.B_cond_label (S.LO, freeKeep) ]
     @ pageMask
     @ [
         (* madvise(DONTNEED) only whole OS pages inside the block, after
            its header. Linux ARM64 can use 4, 16, or 64 KiB pages. *)
-        S.ADD_imm (S.X0, S.X14, 16);
+        S.ADD_imm (S.X0, S.X14, HeapLayout.freeBlockHeaderBytes);
         S.ADD_reg (S.X0, S.X0, S.X9);
         S.BIC_reg (S.X0, S.X0, S.X9);
         S.ADD_reg (S.X1, S.X14, S.X15);
@@ -301,7 +307,7 @@ let generateBlockRoutines target =
     @ [
         S.MOVZ (S.X10, 0, 0);
         S.Label freeWalk;
-        S.LDR (S.X11, S.X9, 0);
+        S.LDR (S.X11, S.X9, nextOffset);
         S.CBZ (S.X11, freePlace);
         S.CMP_reg (S.X11, S.X14);
         S.B_cond_label (S.HS, freePlace);
@@ -310,38 +316,38 @@ let generateBlockRoutines target =
         S.B_label freeWalk;
         S.Label freePlace;
         S.CBZ (S.X10, freeInsert);
-        S.LDR (S.X12, S.X9, 8);
+        S.LDR (S.X12, S.X9, sizeOffset);
         S.ADD_reg (S.X13, S.X9, S.X12);
         S.CMP_reg (S.X13, S.X14);
         S.B_cond_label (S.NE, freeInsert);
         S.ADD_reg (S.X12, S.X12, S.X15);
-        S.STR (S.X12, S.X9, 8);
+        S.STR (S.X12, S.X9, sizeOffset);
         S.MOV_reg (S.X14, S.X9);
         S.MOV_reg (S.X9, S.X10);
         S.B_label freeNext;
         S.Label freeInsert;
-        S.STR (S.X11, S.X14, 0);
-        S.STR (S.X15, S.X14, 8);
-        S.STR (S.X14, S.X9, 0);
+        S.STR (S.X11, S.X14, nextOffset);
+        S.STR (S.X15, S.X14, sizeOffset);
+        S.STR (S.X14, S.X9, nextOffset);
         (* X14 = the block, X9 = its link, X11 = the block after it *)
         S.Label freeNext;
         S.CBZ (S.X11, freeTop);
-        S.LDR (S.X12, S.X14, 8);
+        S.LDR (S.X12, S.X14, sizeOffset);
         S.ADD_reg (S.X13, S.X14, S.X12);
         S.CMP_reg (S.X13, S.X11);
         S.B_cond_label (S.NE, freeTop);
-        S.LDR (S.X13, S.X11, 8);
+        S.LDR (S.X13, S.X11, sizeOffset);
         S.ADD_reg (S.X12, S.X12, S.X13);
-        S.STR (S.X12, S.X14, 8);
-        S.LDR (S.X13, S.X11, 0);
-        S.STR (S.X13, S.X14, 0);
+        S.STR (S.X12, S.X14, sizeOffset);
+        S.LDR (S.X13, S.X11, nextOffset);
+        S.STR (S.X13, S.X14, nextOffset);
         S.Label freeTop;
-        S.LDR (S.X12, S.X14, 8);
+        S.LDR (S.X12, S.X14, sizeOffset);
         S.ADD_reg (S.X13, S.X14, S.X12);
         S.CMP_reg (S.X13, S.X28);
         S.B_cond_label (S.NE, freeDone);
-        S.LDR (S.X13, S.X14, 0);
-        S.STR (S.X13, S.X9, 0);
+        S.LDR (S.X13, S.X14, nextOffset);
+        S.STR (S.X13, S.X9, nextOffset);
         S.MOV_reg (S.X28, S.X14);
         S.Label freeDone;
       ]
@@ -353,7 +359,7 @@ let generateBlockRoutines target =
   let recycle = bufferRecycleLabel in
   let recycleDone = recycle ^ "_done" in
   let recycleSave, recycleRestore = save [ S.X15; S.X30; S.X13 ] in
-  let maxLength = Int64.sub maxBufferBytes 16L in
+  let maxLength = Int64.sub HeapLayout.maxRecyclableBufferBytes 16L in
   let recycleRoutine =
     [ S.Label recycle ] @ recycleSave
     @ [

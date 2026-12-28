@@ -156,7 +156,7 @@ let genPrintInt64AndExit srcReg =
 let genHeapInit ?(os = Platform.Linux) () =
   let retryLabel = freshLabel "mmap_retry" in
   let okLabel = freshLabel "mmap_ok" in
-  loadImm64 X.RSI heapReserveBytes
+  loadImm64 X.RSI HeapLayout.arenaReserveBytes
   @ [ X.Label retryLabel ] @ loadImm64 X.RDI 0L @ loadImm64 X.RDX 3L
   @ loadImm64 X.R10
       (match os with Platform.Linux -> 0x4022L | Platform.MacOS -> 0x1002L)

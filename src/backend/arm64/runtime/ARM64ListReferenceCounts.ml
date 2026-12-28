@@ -502,7 +502,7 @@ let generateListRefCountDecHelperWith (helperLabel : string)
     ]
     @ childFieldReleases
     @ [ Symbolic.MOV_reg (Symbolic.X12, Symbolic.X11) ]
-    @ (if payloadSize >= 0 && payloadSize < freeListSize then
+    @ (if HeapLayout.fitsSmallPayload payloadSize then
          freeListSlot Symbolic.X13 payloadSize
          @ [
              Symbolic.LDR (Symbolic.X14, Symbolic.X13, 0);
@@ -594,7 +594,7 @@ let generateListRefCountDecHelperWith (helperLabel : string)
               @ releaseLeafFieldPayloads
               @ (if isEmpty releaseLeafFieldPayloads then []
                  else [ Symbolic.LDR (Symbolic.X8, Symbolic.X3, 0) ])
-              @ (if payloadSize >= 0 && payloadSize < freeListSize then
+              @ (if HeapLayout.fitsSmallPayload payloadSize then
                    [
                      Symbolic.LDR (Symbolic.X10, Symbolic.X27, int16 payloadSize);
                      Symbolic.STR (Symbolic.X10, Symbolic.X8, 0);

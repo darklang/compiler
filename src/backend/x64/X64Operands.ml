@@ -241,30 +241,15 @@ let heapPtr = X86_64.R14
 let freeListBase = X86_64.R15
 
 (*
-   Size of free list heads area (1024 size classes × 8 bytes = 8192 bytes).
-   TLS arithmetic and record buffers regularly exceed the old 256-byte bound.
-*)
-let freeListSize = 8192
-
-(* Large canonical buffers retain their aligned size in the dead header and
-   form a separate exact-size list, without an arena-sized head table. *)
-let largeBufferHeadOffset = freeListSize
-
-(*
    The process table is raw runtime state, not a managed allocation. Keeping
    it at a fixed address avoids aliasing a free-list head in batched programs.
 *)
-let processTableOffset = add largeBufferHeadOffset 8
+let processTableOffset = add HeapLayout.largeListHeadOffset 8
 let processTableSize = 4096
 
 (* Stdin state: the reader's, then the terminal's (TerminalState). *)
 let stdinStateOffset = processTableOffset + processTableSize
 let stdinStateSize = TerminalState.offset + TerminalState.size
-
-(*
-   Max payload size class for free list reuse (freeListSize - 8)
-*)
-let maxFreeListPayload = sub freeListSize 8
 
 let[@warning "-32"] emitStringByteCopy valueReg destReg strBytes =
   let len = Bytes.length strBytes in
@@ -301,14 +286,6 @@ let emitStringLiteral destReg value =
    File-operation path buffers use the canonical static buffer layout.
 *)
 let emitStringLiteralNoRefCount = emitStringLiteral
-
-(* Address space reserved for the heap, and so its limit: a runaway program
-   stops here instead of taking the machine. Pages cost memory only once
-   touched; start-up halves the request until the system grants it. *)
-let heapReserveBytes = Int64.shift_left 1L 32
-
-(* Sizes compared with 32-bit immediates; larger buffers are never recycled. *)
-let maxBufferBytes = 0x7FFF0000L
 
 (* The runtime table keeps the end of the granted reservation. *)
 let heapEndOffset = stdinStateOffset + stdinStateSize + 8192
@@ -441,18 +418,17 @@ let lowerSyscalls os =
           (match os with Platform.Linux -> linux | Platform.MacOS -> macos)
     | instruction -> [ instruction ])
 
-(* Blocks over freeListSize live on one address-ordered list of
+(* Blocks over 8 KiB live on one address-ordered list of
    [next][size] headers. Freeing merges neighbours and gives a block that
    reaches the heap end back to the bump pointer; allocation takes the first
    block that fits and splits off the rest. Both preserve every register. *)
 let largeAllocLabel = "__dark_large_alloc"
 let largeFreeLabel = "__dark_large_free"
 
-(* Free blocks of at least this size return their interior pages. *)
-let largeReleaseBytes = 65536l
-
 let genLargeBlockRoutines os =
   let module X = X86_64 in
+  let nextOffset = Int32.of_int HeapLayout.freeBlockNextOffset in
+  let sizeOffset = Int32.of_int HeapLayout.freeBlockSizeOffset in
   let allocSaved = [ X.RAX; X.RCX; X.RDX; X.RSI; X.RDI; X.R8 ] in
   let freeSaved = allocSaved @ [ X.R9; X.R11 ] in
   let save saved = List.map (fun r -> X.PUSH r) saved in
@@ -460,7 +436,7 @@ let genLargeBlockRoutines os =
   let argument saved index =
     Int32.of_int ((List.length saved * 8) + 8 + (index * 8))
   in
-  let head = Int32.of_int largeBufferHeadOffset in
+  let head = Int32.of_int HeapLayout.largeListHeadOffset in
   let allocWalk = largeAllocLabel ^ "_walk" in
   let allocFound = largeAllocLabel ^ "_found" in
   let allocSmallRest = largeAllocLabel ^ "_small_rest" in
@@ -480,10 +456,10 @@ let genLargeBlockRoutines os =
       X.MOV_load (X.RSI, X.RSP, argument allocSaved 0);
       X.LEA (X.R8, freeListBase, head);
       X.Label allocWalk;
-      X.MOV_load (X.RAX, X.R8, 0l);
+      X.MOV_load (X.RAX, X.R8, nextOffset);
       X.TEST_reg (X.RAX, X.RAX);
       X.Jcc (X.EQ, allocBump);
-      X.MOV_load (X.RCX, X.RAX, 8l);
+      X.MOV_load (X.RCX, X.RAX, sizeOffset);
       X.CMP_reg (X.RCX, X.RSI);
       X.Jcc (X.AE, allocFound);
       X.MOV_reg (X.R8, X.RAX);
@@ -492,23 +468,23 @@ let genLargeBlockRoutines os =
       X.SUB_reg (X.RCX, X.RSI);
       X.MOV_reg (X.RDI, X.RAX);
       X.ADD_reg (X.RDI, X.RSI);
-      X.MOV_load (X.RDX, X.RAX, 0l);
-      X.CMP_imm (X.RCX, Int32.of_int freeListSize);
+      X.MOV_load (X.RDX, X.RAX, nextOffset);
+      X.CMP_imm (X.RCX, Int32.of_int HeapLayout.maxSmallBlockBytes);
       X.Jcc (X.BE, allocSmallRest);
-      X.MOV_store (X.RDI, 0l, X.RDX);
-      X.MOV_store (X.RDI, 8l, X.RCX);
-      X.MOV_store (X.R8, 0l, X.RDI);
+      X.MOV_store (X.RDI, nextOffset, X.RDX);
+      X.MOV_store (X.RDI, sizeOffset, X.RCX);
+      X.MOV_store (X.R8, nextOffset, X.RDI);
       X.JMP allocOut;
       (* A remainder of total size T belongs to small class T - 8. *)
       X.Label allocSmallRest;
-      X.MOV_store (X.R8, 0l, X.RDX);
+      X.MOV_store (X.R8, nextOffset, X.RDX);
       X.TEST_reg (X.RCX, X.RCX);
       X.Jcc (X.EQ, allocOut);
-      X.LEA (X.RDX, freeListBase, -8l);
+      X.LEA (X.RDX, freeListBase, Int32.of_int (-HeapLayout.alignment));
       X.ADD_reg (X.RDX, X.RCX);
-      X.MOV_load (X.RCX, X.RDX, 0l);
-      X.MOV_store (X.RDI, 0l, X.RCX);
-      X.MOV_store (X.RDX, 0l, X.RDI);
+      X.MOV_load (X.RCX, X.RDX, nextOffset);
+      X.MOV_store (X.RDI, nextOffset, X.RCX);
+      X.MOV_store (X.RDX, nextOffset, X.RDI);
       X.JMP allocOut;
       X.Label allocBump;
       X.MOV_reg (X.RAX, heapPtr);
@@ -526,12 +502,12 @@ let genLargeBlockRoutines os =
   @ [
       X.MOV_load (X.RDI, X.RSP, argument freeSaved 1);
       X.MOV_load (X.RSI, X.RSP, argument freeSaved 0);
-      X.CMP_imm (X.RSI, largeReleaseBytes);
+      X.CMP_imm (X.RSI, Int32.of_int HeapLayout.pageDiscardThresholdBytes);
       X.Jcc (X.B, freeKeep);
       (* madvise(DONTNEED) the whole pages after the header *)
       X.MOV_reg (X.R8, X.RDI);
       X.MOV_reg (X.R9, X.RSI);
-      X.ADD_imm (X.RDI, 4111l);
+      X.ADD_imm (X.RDI, Int32.of_int (4095 + HeapLayout.freeBlockHeaderBytes));
       X.AND_imm (X.RDI, -4096l);
       X.MOV_reg (X.RSI, X.R8);
       X.ADD_reg (X.RSI, X.R9);
@@ -551,7 +527,7 @@ let genLargeBlockRoutines os =
       X.LEA (X.R8, freeListBase, head);
       X.XOR_reg (X.R9, X.R9);
       X.Label freeWalk;
-      X.MOV_load (X.RAX, X.R8, 0l);
+      X.MOV_load (X.RAX, X.R8, nextOffset);
       X.TEST_reg (X.RAX, X.RAX);
       X.Jcc (X.EQ, freePlace);
       X.CMP_reg (X.RAX, X.RDI);
@@ -562,42 +538,42 @@ let genLargeBlockRoutines os =
       X.Label freePlace;
       X.TEST_reg (X.R9, X.R9);
       X.Jcc (X.EQ, freeInsert);
-      X.MOV_load (X.RCX, X.R8, 8l);
+      X.MOV_load (X.RCX, X.R8, sizeOffset);
       X.MOV_reg (X.RDX, X.R8);
       X.ADD_reg (X.RDX, X.RCX);
       X.CMP_reg (X.RDX, X.RDI);
       X.Jcc (X.NE, freeInsert);
       X.ADD_reg (X.RCX, X.RSI);
-      X.MOV_store (X.R8, 8l, X.RCX);
+      X.MOV_store (X.R8, sizeOffset, X.RCX);
       X.MOV_reg (X.RDI, X.R8);
       X.MOV_reg (X.R8, X.R9);
       X.JMP freeNext;
       X.Label freeInsert;
-      X.MOV_store (X.RDI, 0l, X.RAX);
-      X.MOV_store (X.RDI, 8l, X.RSI);
-      X.MOV_store (X.R8, 0l, X.RDI);
+      X.MOV_store (X.RDI, nextOffset, X.RAX);
+      X.MOV_store (X.RDI, sizeOffset, X.RSI);
+      X.MOV_store (X.R8, nextOffset, X.RDI);
       (* RDI = the block, R8 = its link, RAX = the block after it *)
       X.Label freeNext;
       X.TEST_reg (X.RAX, X.RAX);
       X.Jcc (X.EQ, freeTop);
-      X.MOV_load (X.RCX, X.RDI, 8l);
+      X.MOV_load (X.RCX, X.RDI, sizeOffset);
       X.MOV_reg (X.RDX, X.RDI);
       X.ADD_reg (X.RDX, X.RCX);
       X.CMP_reg (X.RDX, X.RAX);
       X.Jcc (X.NE, freeTop);
-      X.MOV_load (X.RDX, X.RAX, 8l);
+      X.MOV_load (X.RDX, X.RAX, sizeOffset);
       X.ADD_reg (X.RCX, X.RDX);
-      X.MOV_store (X.RDI, 8l, X.RCX);
-      X.MOV_load (X.RDX, X.RAX, 0l);
-      X.MOV_store (X.RDI, 0l, X.RDX);
+      X.MOV_store (X.RDI, sizeOffset, X.RCX);
+      X.MOV_load (X.RDX, X.RAX, nextOffset);
+      X.MOV_store (X.RDI, nextOffset, X.RDX);
       X.Label freeTop;
-      X.MOV_load (X.RCX, X.RDI, 8l);
+      X.MOV_load (X.RCX, X.RDI, sizeOffset);
       X.MOV_reg (X.RDX, X.RDI);
       X.ADD_reg (X.RDX, X.RCX);
       X.CMP_reg (X.RDX, heapPtr);
       X.Jcc (X.NE, freeDone);
-      X.MOV_load (X.RDX, X.RDI, 0l);
-      X.MOV_store (X.R8, 0l, X.RDX);
+      X.MOV_load (X.RDX, X.RDI, nextOffset);
+      X.MOV_store (X.R8, nextOffset, X.RDX);
       X.MOV_reg (heapPtr, X.RDI);
       X.Label freeDone;
     ]
@@ -626,12 +602,12 @@ let genSizedRecycle pointer loadSize =
   @ [
       X86_64.CMP_imm (count, 1l);
       X86_64.Jcc (X86_64.LT, doneLabel);
-      X86_64.CMP_imm (count, Int64.to_int32 maxBufferBytes);
+      X86_64.CMP_imm (count, Int64.to_int32 HeapLayout.maxRecyclableBufferBytes);
       X86_64.Jcc (X86_64.GT, doneLabel);
       (* Aligned allocation = roundUp(size, 8); class excludes 8 bytes. *)
       X86_64.ADD_imm (count, 7l);
       X86_64.AND_imm (count, -8l);
-      X86_64.CMP_imm (count, Int32.of_int freeListSize);
+      X86_64.CMP_imm (count, Int32.of_int HeapLayout.maxSmallBlockBytes);
       X86_64.Jcc (X86_64.GT, largeLabel);
       X86_64.SUB_imm (count, 8l);
       X86_64.MOV_reg (slot, freeListBase);
@@ -656,7 +632,10 @@ let genBufferRecycleInline pointer =
         X86_64.MOV_load (count, pointer, 8l);
         X86_64.CMP_imm (count, 0l);
         X86_64.Jcc (X86_64.LT, doneLabel);
-        X86_64.CMP_imm (count, Int64.to_int32 (Int64.sub maxBufferBytes 16L));
+        X86_64.CMP_imm
+          ( count,
+            Int64.to_int32 (Int64.sub HeapLayout.maxRecyclableBufferBytes 16L)
+          );
         X86_64.Jcc (X86_64.GT, doneLabel);
         X86_64.ADD_imm (count, 16l);
       ])

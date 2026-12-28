@@ -363,7 +363,7 @@ let generateDictRefCountDecHelper helperLabel keyReleasePlan
     ]
   @ releaseLeafValueInstrs @ releaseCollisionValueInstrs
   @ [
-      X86_64.CMP_imm (X86_64.RSI, Int32.of_int freeListSize);
+      X86_64.CMP_imm (X86_64.RSI, Int32.of_int HeapLayout.maxSmallBlockBytes);
       X86_64.Jcc (X86_64.GE, skipFreeList);
       X86_64.MOV_reg (X86_64.R9, freeListBase);
       X86_64.ADD_reg (X86_64.R9, X86_64.RSI);
