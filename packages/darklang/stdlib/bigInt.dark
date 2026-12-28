@@ -33,7 +33,6 @@ let clamp(value: BigInt, limitA: BigInt, limitB: BigInt): BigInt =
     let lower = Stdlib.BigInt.min(limitA, limitB) in
     let upper = Stdlib.BigInt.max(limitA, limitB) in
     Stdlib.BigInt.max(lower, Stdlib.BigInt.min(upper, value))
-let random(start: BigInt, finish: BigInt): BigInt = Stdlib.BigInt.__randomBounds(start, finish)
 
 let toString(value: BigInt): String = Stdlib.BigInt.__toString(value)
 

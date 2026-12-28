@@ -589,13 +589,13 @@ let __randomBelow(span: BigInt, scale: BigInt, candidate: BigInt): BigInt =
         if Stdlib.BigInt.__lessThan(candidate, limit) then Stdlib.BigInt.__mod(candidate, span)
         else Stdlib.BigInt.__randomBelow(span, Stdlib.BigInt.__one(), Stdlib.BigInt.__zero())
 
-let __randomBounds(start: BigInt, finish: BigInt): BigInt =
-    let lower = if Stdlib.BigInt.__lessThan(start, finish) then start else finish in
-    let upper = if Stdlib.BigInt.__lessThan(start, finish) then finish else start in
-    if Stdlib.BigInt.__equals(lower, upper) then lower
+// The shared BigInt.random orders the endpoints and passes the inclusive span.
+let __random(lower: BigInt, span: BigInt): BigInt =
+    if Stdlib.BigInt.__equals(span, Stdlib.BigInt.__zero()) then lower
     else
-        let span = Stdlib.BigInt.__add(Stdlib.BigInt.__subtract(upper, lower), Stdlib.BigInt.__one()) in
-        Stdlib.BigInt.__add(lower, Stdlib.BigInt.__randomBelow(span, Stdlib.BigInt.__one(), Stdlib.BigInt.__zero()))
+        let count = Stdlib.BigInt.__add(span, Stdlib.BigInt.__one()) in
+        let offset = Stdlib.BigInt.__randomBelow(count, Stdlib.BigInt.__one(), Stdlib.BigInt.__zero()) in
+        Stdlib.BigInt.__add(lower, offset)
 
 let __wrapUnsigned(value: BigInt, width: Int64): BigInt = Stdlib.BigInt.__mod(value, Stdlib.BigInt.__shiftLeftByInt64(Stdlib.BigInt.__one(), width))
 let __wrapSigned(value: BigInt, width: Int64): BigInt =
