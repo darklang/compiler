@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """Check that the CI benchmark report exposes individual losses and the gate result."""
 
+import subprocess
+import tempfile
 import unittest
+from pathlib import Path
 
-from verify_pr_benchmarks import render_report
+from verify_pr_benchmarks import materialize_parent_sources, render_report
 from benchmark_baseline import (
     TRACKS,
     BenchmarkCount,
@@ -28,6 +31,27 @@ class BenchmarkReportTests(unittest.TestCase):
             benchmarks=baseline,
         )
         return render_report(compare_dark_performance(head, baseline), snapshot, "b" * 40, 0)
+
+    def test_parent_build_uses_sources_from_the_parent_revision(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory)
+            subprocess.run(["git", "init", "--quiet", repo], check=True)
+            source = repo / "benchmarks/problems/example/dark/main.dark"
+            source.parent.mkdir(parents=True)
+            before = b"Stdlib.Cli.__Args.int64 0z\n"
+            after = b"Stdlib.Cli.__Args.int64 0L\n"
+            source.write_bytes(before)
+            subprocess.run(["git", "-C", repo, "add", "benchmarks"], check=True)
+            subprocess.run(
+                ["git", "-C", repo, "-c", "user.name=Test", "-c", "user.email=test@example.com",
+                 "commit", "--quiet", "-m", "Parent"],
+                check=True,
+            )
+            source.write_bytes(after)
+            parent_problems = repo / "output" / "problems"
+            materialize_parent_sources(repo, "HEAD", parent_problems, ["example"])
+            self.assertEqual((parent_problems / "example/dark/main.dark").read_bytes(), before)
+            self.assertEqual(source.read_bytes(), after)
 
     def test_exact_threshold_blocks_even_with_suite_improvement(self) -> None:
         report = self.report(
