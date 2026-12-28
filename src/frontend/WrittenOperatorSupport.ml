@@ -228,8 +228,20 @@ let[@warning "-4"] checkOperator ~builtin checkExpression checkedLiteral globals
                 | WT.ComparisonGreaterThanOrEqual ->
                     (AST.Gte, numeric, AST.TBool))
           in
+          let implementation =
+            let op, _, _ = selection in
+            Option.bind (numericBuiltinModule op leftType) (fun modul ->
+                Option.map
+                  (fun (_, methodName) ->
+                    [ "Darklang"; "Stdlib"; modul; methodName ])
+                  (traitMethod infix))
+          in
+          (* Like the interpreter's numeric fast path, infix operations on
+             these primitive types use the same concrete functions. *)
           let dispatch =
-            match (builtin, traitMethod infix) with
+            match
+              (builtin || Option.is_some implementation, traitMethod infix)
+            with
             | true, _ | _, None -> None
             | false, Some (traitName, methodName) ->
                 let fast =
@@ -270,16 +282,6 @@ let[@warning "-4"] checkOperator ~builtin checkExpression checkedLiteral globals
                    && (leftType = AST.TInt128 || leftType = AST.TUInt128) ->
                 Some ("Darklang.Stdlib.Power", "power")
             | _ -> dispatch
-          in
-          let implementation =
-            if builtin then
-              let op, _, _ = selection in
-              Option.bind (numericBuiltinModule op leftType) (fun modul ->
-                  Option.map
-                    (fun (_, methodName) ->
-                      [ "Darklang"; "Stdlib"; modul; methodName ])
-                    (traitMethod infix))
-            else None
           in
           match dispatch with
           | Some (traitName, methodName) ->
