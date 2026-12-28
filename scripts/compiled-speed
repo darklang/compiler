@@ -45,7 +45,8 @@ def build_base(revision, scratch):
 def compile_cases(compiler, output, cache):
     done = subprocess.run([compiler, '-q', CASES, '-o', output, '--cache-dir', cache], capture_output=True, text=True)
     if done.returncode:
-        sys.exit(f'{compiler} could not compile {CASES.name}:\n{done.stdout}{done.stderr}')
+        sys.exit(f'{compiler} could not compile {CASES.name} (status {done.returncode}):\n'
+                 f'{done.stdout}{done.stderr}')
 
 
 def instructions(exe, case, n):

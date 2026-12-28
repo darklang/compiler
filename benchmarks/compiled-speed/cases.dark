@@ -96,4 +96,4 @@ let n = match Stdlib.Int64.parse(Stdlib.Cli.Stdin.readLine ()) with
         | Ok(v) -> v
         | Error(_) -> 0L
 let s = Stdlib.Cli.Stdin.readLine ()
-Builtin.printLine(Stdlib.Int64.toString(loop(n, 0L, case(c, s))))
+Stdlib.printLine(Stdlib.Int64.toString(loop(n, 0L, case(c, s))))
