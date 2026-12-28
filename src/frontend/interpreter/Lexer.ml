@@ -128,6 +128,10 @@ let decodeEscape source index =
     | 117 -> scalar 4
     | _ -> None
 
+(* A braced Unicode escape belongs to the literal text of an interpolation. *)
+let escapeLength source index =
+  match decodeEscape source index with Some (count, _) -> count | None -> 2
+
 (*
    Process escape sequences in regular string/char content. Triple-quoted
    strings stay raw. Invalid escapes keep the backslash as-is.
@@ -304,7 +308,7 @@ let hasSingleCloseBraceInterp text raw =
       if close < 0 then false else scan (close + 1)
     else if is source index '}' then true
     else if (not raw) && is source index '\\' && index + 1 < length then
-      scan (index + 2)
+      scan (index + escapeLength source index)
     else scan (index + 1)
   in
   scan 0
@@ -685,7 +689,7 @@ let tokenize text =
       else if if triple then matchesAt "\"\"\"" index else is source index '"'
       then Ok (index + if triple then 3 else 1)
       else if (not triple) && index + 1 < length && is source index '\\' then
-        scan (index + 2)
+        scan (index + escapeLength source index)
       else if
         index + 1 < length
         && ((is source index '{' && is source (index + 1) '{')

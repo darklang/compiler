@@ -23,3 +23,4 @@ let value = "ok" in $"""raw\n{value}""" = "raw\\nok"
 
 "\x7F\0" = "\u007F\u0000"
 "\u{80}" = "\u0080"
+let value = 42 in $"\u{7B}{value}\u{7D}" = "{42}"

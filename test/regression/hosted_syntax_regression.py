@@ -484,11 +484,11 @@ def main():
             assert run("Hosted.recordKey(5L)\n") == 1
             assert run("Hosted.tagged(7L)\n") == 7
             assert run("Hosted.secondName(4L)\n") == 4
-            assert [run(f"Hosted.asPatterns {x}L\n") for x in (5, 7, 1)] == [51, 14, 0]
+            assert [run(f"Hosted.asPatterns({x}L)\n") for x in (5, 7, 1)] == [51, 14, 0]
             assert run("Hosted.headPlusLength([5L, 6L])\n") == 7
             assert run("Hosted.headPlusLength([])\n") == 0
             assert run("Hosted.applyPair (20L, fun x -> x + 22L)\n") == 42
-            assert [run(f"Hosted.charKind {c}\n") for c in ("'\\\\'", "'\\n'", "'\\''", "'x'")] == \
+            assert [run(f"Hosted.charKind({c})\n") for c in ("'\\\\'", "'\\n'", "'\\''", "'x'")] == \
                 ["backslash", "newline", "quote", "other"]
             assert run("Hosted.tabChar(1L) == '\\t'\n") is True
             assert run("Hosted.braces(1L)\n") == "a{b}c"

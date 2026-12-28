@@ -21,11 +21,11 @@ Stdlib.Cli.File.delete(".") |> Stdlib.Result.mapError(Stdlib.display) = Error("I
 Stdlib.Cli.File.delete("/definitely/missing/dark-file") |> Stdlib.Result.mapError(Stdlib.display) = Error("No such file or directory")
 
 
-let root = Stdlib.Cli.Env.getOr("TMPDIR", ".") in let path = $"{root}/dark-filesystem-roundtrip-{Stdlib.Int64.toString (Stdlib.Cli.Sys.currentPid ())}" in let written = Stdlib.Cli.File.writeBytes(path, (Stdlib.Blob.fromString("one"))) in let appended = Stdlib.Cli.File.appendText(path, "-two") in let read = Stdlib.Cli.File.readBytes(path) in let content = match (written, appended, read) with | (Ok (()), Ok (()), Ok blob) -> Stdlib.Blob.toString(blob) | _ -> Error("file operation failed") in let deleted = Stdlib.Cli.File.delete(path) in if Stdlib.Cli.File.exists(path) then Error("delete failed") else content = Ok("one-two", isolated)=true
+let root = Stdlib.Cli.Env.getOr("TMPDIR", ".") in let path = $"{root}/dark-filesystem-roundtrip-{Stdlib.Int64.toString (Stdlib.Cli.Sys.currentPid ())}" in let written = Stdlib.Cli.File.writeBytes(path, (Stdlib.Blob.fromString("one"))) in let appended = Stdlib.Cli.File.appendText(path, "-two") in let read = Stdlib.Cli.File.readBytes(path) in let content = match (written, appended, read) with | (Ok (()), Ok (()), Ok blob) -> Stdlib.Blob.toString(blob) | _ -> Error("file operation failed") in let deleted = Stdlib.Cli.File.delete(path) in if Stdlib.Cli.File.exists(path) then Error("delete failed") else content = Ok("one-two") isolated=true
 
-Stdlib.Cli.Dir.withTemp (fun root -> Stdlib.Cli.File.writeBytes($"{root}/missing/value", (Stdlib.Blob.fromString("recursive"))) |> Stdlib.Result.mapError(Stdlib.display)) = Ok (Error("No such file or directory"), isolated)=true
+Stdlib.Cli.Dir.withTemp (fun root -> Stdlib.Cli.File.writeBytes($"{root}/missing/value", (Stdlib.Blob.fromString("recursive"))) |> Stdlib.Result.mapError(Stdlib.display)) = Ok (Error("No such file or directory")) isolated=true
 
-Stdlib.Cli.Dir.withTemp (fun root -> let segment = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" in let dir = $"{root}/long/{segment}/{segment}/{segment}" in (Stdlib.Cli.Dir.createRecursive(dir), Stdlib.Cli.File.writeBytes($"{dir}/value", (Stdlib.Blob.fromString("long")))) == (Ok (), Ok ())) = Ok(true, isolated)=true
+Stdlib.Cli.Dir.withTemp (fun root -> let segment = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" in let dir = $"{root}/long/{segment}/{segment}/{segment}" in (Stdlib.Cli.Dir.createRecursive(dir), Stdlib.Cli.File.writeBytes($"{dir}/value", (Stdlib.Blob.fromString("long")))) == (Ok (), Ok ())) = Ok(true) isolated=true
 
 Stdlib.Cli.Dir.exists("./src") = true
 
@@ -33,7 +33,7 @@ Stdlib.List.contains(((Stdlib.Result.withDefault((Stdlib.Cli.Dir.list(".")), [])
 
 Stdlib.Cli.Env.getOr("DARK_ENV_MISSING_VALUE", "fallback") = "fallback"
 
-Stdlib.Cli.Env.home () = Some("/tmp/upstream-home", env)="HOME=/tmp/upstream-home"
+Stdlib.Cli.Env.home () = Some("/tmp/upstream-home") env="HOME=/tmp/upstream-home"
 
 
 

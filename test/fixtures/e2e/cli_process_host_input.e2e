@@ -36,7 +36,7 @@ let (key, _) = Stdlib.Cli.Stdin.readKey (Stdlib.Cli.Stdin.Input.nothing ()) in (
 
 match Stdlib.Cli.Env.get("PATH") with | Some path -> Stdlib.String.length(path) > 0L | None -> false = true
 
-Stdlib.Cli.Env.get("DARK_NATIVE_ENV_PROBE") = Some("value  \n", env)="DARK_NATIVE_ENV_PROBE=value  \n"
+Stdlib.Cli.Env.get("DARK_NATIVE_ENV_PROBE") = Some("value  \n") env="DARK_NATIVE_ENV_PROBE=value  \n"
 
 match Stdlib.Cli.Sys.hostname () with | Ok hostname -> Stdlib.String.length(hostname) > 0L | Error _ -> false = true env="PATH="
 

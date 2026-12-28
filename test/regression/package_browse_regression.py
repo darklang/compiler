@@ -105,7 +105,7 @@ def main():
             cache = darkc_cache.flags(compiler, temporary)
             env = dict(os.environ)
             source, program = directory / "input.dark", directory / "program"
-            for text, succeeds in (("Big.App.Math.inc 41L\n", True), ("Big.App.Math.nope 41L\n", False)):
+            for text, succeeds in (("Big.App.Math.inc(41L)\n", True), ("Big.App.Math.nope(41L)\n", False)):
                 requests.clear()
                 source.write_text(text)
                 result = subprocess.run([compiler, *cache, "-q", "--emit-result", "--package-server",

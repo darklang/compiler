@@ -101,7 +101,7 @@ and parseParenArguments state index sink =
    regular `$'…'` literal parts get escapes processed (`\'`, `\n`, `\{`, …);
    triple-quoted `$"""…"""` stays raw but is NFC-normalized (like `unescape`)
    so both lowerings see canonical bytes.
-   skip `\X` so an escaped quote `\'` doesn't end the string (regular only)
+   Skip complete escapes before looking for quotes or braces (regular only).
    Each `{expr}` body parses via a recursive parseTokensAt with fresh
    state, so interpolation nesting = recursion depth REGARDLESS of the
    expression depth guard. Uncapped, a `$"{$"{…}"}"` bomb is an
