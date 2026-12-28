@@ -254,7 +254,6 @@ packages/darklang/stdlib/cli/tui/text/__clip.dark
 packages/darklang/stdlib/cli/tui/text.dark
 packages/darklang/stdlib/cli/log.dark
 packages/darklang/stdlib/cli/ui/__progress.dark
-packages/darklang/stdlib/cli/ui/prompt.dark
 packages/darklang/stdlib/cli/ui/spinner.dark
 packages/darklang/stdlib/cli/ui/table.dark
 packages/darklang/stdlib/cli/os.dark

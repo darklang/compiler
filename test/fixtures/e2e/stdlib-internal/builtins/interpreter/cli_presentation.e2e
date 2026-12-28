@@ -26,12 +26,14 @@ Stdlib.printLines (["one", "", "三\n"]) = stdout="one\n\n三\n\n" stderr="" exa
 (Stdlib.Cli.UI.Progress.bar(3L, 3L, "done"); ()) = stdout="\r[##############################] 100% done\n" stderr="" exact_bytes=true
 (Stdlib.Cli.UI.Progress.bar(40L, 30L, "over"); ()) = stdout="\r[########################################] 133% over\n" stderr="" exact_bytes=true
 
-Stdlib.Cli.UI.Prompt.ask("Name?") = stdout="Name? Ada\n" stderr="" stdin="Ada\n" exact_bytes=true
-Stdlib.Cli.UI.Prompt.ask("Name?") = stdout="Name? \n" stderr="" stdin=closed exact_bytes=true
-Stdlib.Cli.UI.Prompt.confirm("Continue?") = stdout="Continue? [y/N] true\n" stderr="" stdin="YES\n" exact_bytes=true
-Stdlib.Cli.UI.Prompt.confirm("Continue?") = stdout="Continue? [y/N] false\n" stderr="" stdin=closed exact_bytes=true
-Stdlib.Cli.UI.Prompt.select("Pick", ["alpha"; "beta"]) = stdout="Pick\n  \u001b[1m1\u001b[0m. alpha\n  \u001b[1m2\u001b[0m. beta\nEnter number: \u001b[31mPlease enter a number\u001b[0m\nPick\n  \u001b[1m1\u001b[0m. alpha\n  \u001b[1m2\u001b[0m. beta\nEnter number: beta\n" stderr="" stdin="wat\n +2 \n" exact_bytes=true
-Stdlib.Cli.UI.Prompt.select("Pick", ["alpha"; "beta"]) = stdout="Pick\n  \u001b[1m1\u001b[0m. alpha\n  \u001b[1m2\u001b[0m. beta\nEnter number: \u001b[31mInvalid selection\u001b[0m\nPick\n  \u001b[1m1\u001b[0m. alpha\n  \u001b[1m2\u001b[0m. beta\nEnter number: alpha\n" stderr="" stdin="3\n1\n" exact_bytes=true
+// Redirected or closed stdin suppresses all prompts. The piped cases also check
+// that another reader can still read the original input.
+(let answer = Stdlib.Cli.UI.Prompt.ask("Name?") in let unread = Builtin.stdinReadLine() in Stdlib.Option.isNone(answer) && unread == "Ada") = stdout="true\n" stderr="" stdin="Ada\n" exact_bytes=true
+Stdlib.Option.isNone(Stdlib.Cli.UI.Prompt.ask("Name?")) = stdout="true\n" stderr="" stdin=closed exact_bytes=true
+(let confirmed = Stdlib.Cli.UI.Prompt.confirm("Continue?") in let unread = Builtin.stdinReadLine() in Stdlib.Bool.not(confirmed) && unread == "YES") = stdout="true\n" stderr="" stdin="YES\n" exact_bytes=true
+Stdlib.Cli.UI.Prompt.confirm("Continue?") = stdout="false\n" stderr="" stdin=closed exact_bytes=true
+(let choice = Stdlib.Cli.UI.Prompt.select("Pick", ["alpha", "beta"]) in let unread = Builtin.stdinReadLine() in Stdlib.Option.isNone(choice) && unread == "2") = stdout="true\n" stderr="" stdin="2\n" exact_bytes=true
+Stdlib.Option.isNone(Stdlib.Cli.UI.Prompt.select("Pick", ["alpha", "beta"])) = stdout="true\n" stderr="" stdin=closed exact_bytes=true
 
 Stdlib.Cli.UI.Spinner.run("Working", (fun () -> 7L)) = stdout="Working... \u001b[32mdone\u001b[0m\n7\n" stderr="" exact_bytes=true
 Stdlib.Cli.UI.Spinner.run("Working", (fun () -> let _ = Builtin.crash("boom") in 0L)) = exit=1 stdout="Working... " stderr="boom" exact_bytes=true
