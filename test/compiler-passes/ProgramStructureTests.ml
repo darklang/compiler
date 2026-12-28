@@ -68,7 +68,7 @@ let testOrderedSourceComposition stdlib () =
   compile stdlib O.TestExpression
     [
       source "library.dark" P.Library "let answer (x: Int64): Int64 = x + 1L";
-      source "entry.dark" P.Executable "answer 41L";
+      source "entry.dark" P.Executable "answer(41L)";
     ]
   |> expectExecution "Multi-unit program" "multi-unit" "42\n"
 
@@ -77,7 +77,7 @@ let testDuplicateFunctionAcrossSourceUnitsRejected stdlib () =
     [
       source "first.dark" P.Library "let overlaid (x: Int64): Int64 = x + 1L";
       source "second.dark" P.Library "let overlaid (x: Int64): Int64 = x + 2L";
-      source "entry.dark" P.Executable "overlaid 40L";
+      source "entry.dark" P.Executable "overlaid(40L)";
     ]
   |> expectCompileError "Duplicate function 'overlaid'"
 
@@ -89,9 +89,9 @@ let testNestedModuleUsesInterpreterRelativeCandidates stdlib () =
          let answer (x: Int64): Int64 = x + 1L";
       source "child.dark" P.Library
         "module Darklang.Relative.Parent.Child\n\n\
-         let callParent (x: Int64): Int64 = Parent.answer x";
+         let callParent (x: Int64): Int64 = Parent.answer(x)";
       source "entry.dark" P.Executable
-        "Darklang.Relative.Parent.Child.callParent 41L";
+        "Darklang.Relative.Parent.Child.callParent(41L)";
     ]
   |> expectExecution "Relative-name program" "relative-name" "42\n"
 
@@ -112,7 +112,8 @@ let testMultipleEntriesRejected stdlib () =
 let testFileEntryTypeRejected stdlib () =
   compile stdlib O.FullProgram
     [ source "file.dark" P.Executable "\"render only in eval mode\"" ]
-  |> expectCompileError "File entry expression must return Unit, BigInt, or Int64"
+  |> expectCompileError
+       "File entry expression must return Unit, BigInt, or Int64"
 
 let testLibraryRedeclaresStdlibCarriedFunction stdlib () =
   compile stdlib O.TestExpression
@@ -127,14 +128,14 @@ let testLibraryRedeclaresStdlibCarriedFunction stdlib () =
              "  match (a, b) with";
              "  | (aHead :: aTail, bHead :: bTail) ->";
              "    if aHead == bHead then";
-             "      1L + (countMatchingPrefix aTail bTail)";
+             "      1L + countMatchingPrefix(aTail, bTail)";
              "    else";
              "      0L";
              "  | _ -> 0L";
            ]);
       source "entry.dark" P.Executable
-        "Darklang.LanguageTools.PackageManager.countMatchingPrefix [\"a\", \
-         \"b\", \"c\"] [\"a\", \"b\", \"x\"]";
+        "Darklang.LanguageTools.PackageManager.countMatchingPrefix([\"a\", \
+         \"b\", \"c\"], [\"a\", \"b\", \"x\"])";
     ]
   |> expectExecution "Redeclaring program" "redeclaring" "2\n"
 
@@ -148,13 +149,12 @@ let testLibraryGenericReachesStdlibSpecialization stdlib () =
              "";
              "let fullPathOf<'a> (item: Located<'a>): String =";
              "  [[\"root\"], item.modules] |> Stdlib.List.flatten |> \
-              Stdlib.String.join \".\"";
+              Stdlib.String.join(\".\")";
            ]);
       source "entry.dark" P.Executable
         "fullPathOf (Located { entity = 5L, modules = [\"a\", \"b\"] })";
     ]
-  |> expectExecution "Generic library program" "generic library"
-       "root.a.b\n"
+  |> expectExecution "Generic library program" "generic library" "root.a.b\n"
 
 let tests stdlib =
   [

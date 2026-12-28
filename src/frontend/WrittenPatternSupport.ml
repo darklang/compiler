@@ -52,6 +52,18 @@ let floatLiteral negative whole fraction =
       float_of_string_opt (String.trim text)
   | _ -> None
 
+let inferTupleType arity unknown symbols =
+  let fields =
+    List.init arity (fun index ->
+        AST.TVar ("tuple_field_" ^ string_of_int index))
+  in
+  let typ, symbols =
+    WrittenCheckingState.freshenType S.empty (AST.TTuple fields) symbols
+  in
+  map
+    (fun symbols -> (WrittenCheckingState.resolve symbols unknown, symbols))
+    (WrittenCheckingState.constrain unknown typ symbols)
+
 let rec checkLetPattern pattern typ symbols =
   match pattern with
   | WT.LPUnit _ ->
@@ -70,21 +82,10 @@ let rec checkLetPattern pattern typ symbols =
       let typ, symbols =
         match WrittenCheckingState.resolve symbols typ with
         | (AST.TVar _ | AST.TInferenceVar _) as unknown
-          when not (WrittenCheckingState.hasPendingInteger symbols unknown) -> (
-            let elements, fresh =
-              WrittenCheckingState.freshenType S.empty
-                (AST.TTuple
-                   (List.mapi
-                      (fun index _ ->
-                        let name = "t$tuple_element_" ^ string_of_int index in
-                        AST.TInferenceVar (name, name))
-                      patterns))
-                symbols
-            in
-            match WrittenCheckingState.constrain unknown elements fresh with
-            | Ok constrained ->
-                (WrittenCheckingState.resolve constrained unknown, constrained)
-            | Error _ -> (unknown, symbols))
+          when not (WrittenCheckingState.hasPendingInteger symbols unknown) ->
+            Result.value
+              (inferTupleType (List.length patterns) unknown symbols)
+              ~default:(unknown, symbols)
         | resolved -> (resolved, symbols)
       in
       match typ with
@@ -250,24 +251,33 @@ let[@warning "-4"] rec checkMatchPattern ?(coverage = false) globals symbols
             ^ whole ^ "." ^ fraction ^ "'"))
   | WT.MPTuple (_, first, _, second, rest, _, _) -> (
       let patterns = first :: second :: List.map snd rest in
-      let types =
+      let arity = List.length patterns in
+      let types, symbols =
         match expected with
-        | AST.TTuple types when List.length patterns = List.length types ->
-            Some types
+        | AST.TTuple types when arity = List.length types ->
+            (Some types, symbols)
+        | unknown when WrittenCheckingState.isFlexible symbols unknown
+                       && not (WrittenCheckingState.hasPendingInteger symbols unknown) -> (
+            match inferTupleType arity unknown symbols with
+            | Ok (AST.TTuple types, symbols) -> (Some types, symbols)
+            | Ok _ | Error _ -> (None, symbols))
         | AST.TVar name ->
-            Some
-              (List.mapi
-                 (fun index _ ->
-                   AST.TVar ("__tuple_elem_" ^ name ^ "_" ^ string_of_int index))
-                 patterns)
+            ( Some
+                (List.mapi
+                   (fun index _ ->
+                     AST.TVar
+                       ("__tuple_elem_" ^ name ^ "_" ^ string_of_int index))
+                   patterns),
+              symbols )
         | AST.TInferenceVar (_, identity) ->
-            Some
-              (List.mapi
-                 (fun index _ ->
-                   let name = "tuple_element_" ^ string_of_int index in
-                   AST.TInferenceVar (name, identity ^ "/" ^ name))
-                 patterns)
-        | _ -> None
+            (* A pending integer keeps its type. Matching it against a tuple
+               uses the existing non-match path. *)
+            ( Some
+                (List.init arity (fun index ->
+                     let name = "tuple_element_" ^ string_of_int index in
+                     AST.TInferenceVar (name, identity ^ "/" ^ name))),
+              symbols )
+        | _ -> (None, symbols)
       in
       match types with
       | Some types ->
@@ -316,6 +326,32 @@ let[@warning "-4"] rec checkMatchPattern ?(coverage = false) globals symbols
                       (C.PListCons ([ head ], tail), bindings, symbols))
                     (mergePatternBindings headBindings tailBindings)))
       | None -> Error "List cons pattern requires a list scrutinee")
+  | WT.MPEnum (_, (_, caseName), fields)
+    when WrittenCheckingState.isFlexible symbols expected
+         && not (WrittenCheckingState.hasPendingInteger symbols expected) -> (
+      (* A nested constructor can supply the owner of an unresolved field.
+         If the name is shared, the payload count may distinguish the owners. *)
+      let arity = List.length fields in
+      let matchesArity (_, entry) =
+        match entry.definition with
+        | WT.TDEnum cases ->
+            List.exists
+              (fun (_, (variant : WT.enumCaseSyntax)) ->
+                snd variant.WT.name = caseName && List.length variant.WT.fields = arity)
+              cases
+        | _ -> false
+      in
+      match constructorCandidates globals caseName |> List.filter matchesArity with
+      | [ (canonical, entry) ] ->
+          let args = List.map (fun name -> AST.TVar name) entry.params in
+          let typ, symbols =
+            WrittenCheckingState.freshenType S.empty
+              (AST.TSum (canonical, args)) symbols
+          in
+          bind (WrittenCheckingState.constrain expected typ symbols)
+            (fun symbols ->
+              checkMatchPattern ~coverage globals symbols prebound typ pattern)
+      | _ -> Error "Constructor pattern requires an enum scrutinee")
   | WT.MPEnum (_, (_, caseName), fields) -> (
       match expected with
       | AST.TSum (canonical, args) -> (

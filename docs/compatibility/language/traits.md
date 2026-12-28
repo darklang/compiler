@@ -47,11 +47,11 @@ For example, `impl Zero for List<'a>` binds `'a` implicitly, while
 `traits-implicit-parameters.e2e` covers both forms and rejects concrete
 specialization of a generic implementation method.
 
-Trait coalescing follows upstream hash-relevant fields, including effect
-ceilings, binder names and method order; declaration and parameter names are
-cosmetic. Imported `permissionCeiling` is identity metadata, not an enforced
-effect ceiling. Dropping it can select an implementation for a different trait.
-Traits do not enter the ordinary nominal type namespace.
+Trait coalescing uses binder names, method order, method signatures, and
+bounds. Declaration and parameter names are cosmetic. Hosted imports reject
+historical trait method permission ceilings because the corresponding
+signatures have distinct identities. Traits have a separate namespace from
+nominal types.
 
 Primitive methods reuse existing arithmetic, comparison, bitwise and rendering
 functions. Fixed-width powers use wrapping repeated squaring without allocating
@@ -90,9 +90,8 @@ checks, not a claim about a deployed remote service.
 
 ## Scope and regression boundaries
 
-Selection finishes at compilation. Trait objects, runtime lookup, trait effect
-ceilings and persistence/history pinning remain outside the static model;
-ordinary function effect checks continue to apply. The source renderer does
+Selection finishes at compilation. The static model has no trait objects,
+runtime lookup, or persistence/history pinning. The source renderer does
 not preserve saved `EFnName.boundImpls`, `EPipeFnCall.boundImpls` or historical
 implementation choices as persistence semantics.
 

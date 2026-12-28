@@ -287,7 +287,7 @@ module Float =
    | var -> "fail") = "pass"
 
   (match 6.5 with
-   | var -> $"pass: {Stdlib.Float64.toString var}"
+   | var -> $"pass: {Stdlib.Float64.toString(var)}"
    | 6.5 -> "fail"
    | 5.5 -> "fail") = "pass: 6.5"
 
@@ -303,7 +303,7 @@ module Float =
    | var -> "fail") = "pass"
 
   (match -4.7 with
-   | var -> $"pass: {Stdlib.Float64.toString var}"
+   | var -> $"pass: {Stdlib.Float64.toString(var)}"
    | -4.7 -> "fail"
    | 4.7 -> "fail") = "pass: -4.7"
 
@@ -330,7 +330,7 @@ module Char =
    | var -> "fail") = "pass"
 
   (match 'a' with
-   | var -> $"pass: {Stdlib.Char.toString var}"
+   | var -> $"pass: {Stdlib.Char.toString(var)}"
    | 'a' -> "fail"
    | 'b' -> "fail") = "pass: a"
 
@@ -358,7 +358,7 @@ module List =
 
   (match [ 1L, 2L, 3L ] with
    | var ->
-     let length = (Stdlib.List.length var) |> Stdlib.Int64.toString
+     let length = (Stdlib.List.length(var)) |> Stdlib.Int64.toString
 
      $"pass with length: {length}"
    | [ 1L, 2L, 3L ] -> "fail"
@@ -445,10 +445,10 @@ module List =
       | head :: tail -> (head, tail)
       | [] -> (0L, [])
 
-    (headTail []) = (0L, [])
-    (headTail [ 1L ]) = (1L, [])
-    (headTail [ 1L, 2L ]) = (1L, [ 2L ])
-    (headTail [ 1L, 2L, 3L ]) = (1L, [ 2L, 3L ])
+    (headTail([])) = (0L, [])
+    (headTail([ 1L ])) = (1L, [])
+    (headTail([ 1L, 2L ])) = (1L, [ 2L ])
+    (headTail([ 1L, 2L, 3L ])) = (1L, [ 2L, 3L ])
 
     (match [ "dd", "aa", "fff", "gg" ] with
      | head :: tail -> (head, tail)
@@ -462,11 +462,11 @@ module List =
       | [] -> 0L
       | _ -> -1L
 
-    (sequence []) = 0L
-    (sequence [ 1L ]) = -1L
-    (sequence [ 1L, 2L ]) = 2L
-    (sequence [ 1L, 2L, 3L ]) = 6L
-    (sequence [ 1L, 2L, 3L, 0L ]) = 6L
+    (sequence([])) = 0L
+    (sequence([ 1L ])) = -1L
+    (sequence([ 1L, 2L ])) = 2L
+    (sequence([ 1L, 2L, 3L ])) = 6L
+    (sequence([ 1L, 2L, 3L, 0L ])) = 6L
 
     // nested
     let complexSum (list: List<List<Int64>>) : Int64 =
@@ -476,9 +476,9 @@ module List =
       | (a :: ar) :: (b :: brest) :: rest -> a + b
       | _ -> 0L
 
-    (complexSum []) = 0L
-    (complexSum [ [ 1L, 2L ], [ 3L, 4L ] ]) = 4L
-    (complexSum [ [ 1L, 2L, 3L ], [ 3L, 4L, 5L ], [ 4L, 5L, 6L ] ]) = 14L
+    (complexSum([])) = 0L
+    (complexSum([ [ 1L, 2L ], [ 3L, 4L ] ])) = 4L
+    (complexSum([ [ 1L, 2L, 3L ], [ 3L, 4L, 5L ], [ 4L, 5L, 6L ] ])) = 14L
 
     // wildcard
     (match [ 1L, 2L, 3L, 4L ] with
@@ -568,28 +568,28 @@ module Tuple =
 
 module Result =
 
-  (match Stdlib.Result.Result.Ok 5L with
+  (match Stdlib.Result.Result.Ok(5L) with
    | Ok 6L -> "fail"
    | Error _ -> "fail"
    | Ok 5L -> "pass"
    | var -> "fail") = "pass"
 
-  (match Stdlib.Result.Result.Ok 5L with
+  (match Stdlib.Result.Result.Ok(5L) with
    | Ok 5L -> "pass"
    | Error _ -> "fail"
    | var -> "fail") = "pass"
 
-  (match Stdlib.Result.Result.Error "failure" with
+  (match Stdlib.Result.Result.Error("failure") with
    | Ok _ -> "fail"
    | Error "success" -> "fail"
    | Error "failure" -> "pass"
    | _ -> "unmatched") = "pass"
 
-  (match Stdlib.Result.Result.Error "failure" with
+  (match Stdlib.Result.Result.Error("failure") with
    | Ok var -> $"unexpected: {var}"
    | Error msg -> $"pass: {msg}") = "pass: failure"
 
-  (match Stdlib.Result.Result.Ok [ 1L, 2L, 3L ] with
+  (match Stdlib.Result.Result.Ok([ 1L, 2L, 3L ]) with
    | Ok [ 1L, 2L, 3L, 4L ] -> "fail"
    | Error _ -> "fail"
    | Ok [ 1L, 2L, 3L ] -> "pass"
@@ -600,7 +600,7 @@ module Result =
    | Ok((1L, 'a')) -> "pass"
    | _ -> "fail") = "pass"
 
-  (match Stdlib.Result.Result.Ok 5.0 with
+  (match Stdlib.Result.Result.Ok(5.0) with
    | Ok 6.0 -> "fail"
    | Error _ -> "fail"
    | Ok 5.0 -> "pass"
@@ -610,13 +610,13 @@ module Result =
 
 module Option =
 
-  (match Stdlib.Option.Option.Some 5L with
+  (match Stdlib.Option.Option.Some(5L) with
    | Some 6L -> "fail"
    | None -> "fail"
    | Some 5L -> "pass"
    | var -> "fail") = "pass"
 
-  (match Stdlib.Option.Option.Some 5L with
+  (match Stdlib.Option.Option.Some(5L) with
    | Some 5L -> "pass"
    | None -> "fail"
    | var -> "fail") = "pass"
@@ -625,12 +625,12 @@ module Option =
    | Some _ -> "fail"
    | None -> "pass") = "pass"
 
-  (match Stdlib.Option.Option.Some "hello" with
+  (match Stdlib.Option.Option.Some("hello") with
    | Some "world" -> "fail"
    | None -> "fail"
    | Some msg -> $"pass: {msg}") = "pass: hello"
 
-  (match Stdlib.Option.Option.Some [ 1L, 2L, 3L ] with
+  (match Stdlib.Option.Option.Some([ 1L, 2L, 3L ]) with
    | Some [ 1L, 2L, 3L, 4L ] -> "fail"
    | None -> "fail"
    | Some [ 1L, 2L, 3L ] -> "pass"
@@ -642,7 +642,7 @@ module Option =
    | _ -> "fail") = "pass"
 
 
-  (match Stdlib.Option.Option.Some 5.0 with
+  (match Stdlib.Option.Option.Some(5.0) with
    | Some 6.0 -> "fail"
    | None -> "fail"
    | Some 5.0 -> "pass"
@@ -654,40 +654,40 @@ module Errors =
   (match "nothing matches" with
    | "not this" -> "fail") = error="No matching case found for value \"nothing matches\" in match expression"
   // @compiler blocked: compiler-gap
-  (match Builtin.testRuntimeError "cond is error" with
+  (match Builtin.testRuntimeError("cond is error") with
    | 5L -> "fail"
    | 6L -> "pass"
    | var -> "fail") = error="Uncaught exception: cond is error"
   // @compiler blocked: compiler-gap
-  (match Builtin.testRuntimeError "cond is error, wildcard" with
+  (match Builtin.testRuntimeError("cond is error, wildcard") with
    | 5L -> 5L
    | _ -> 6L) = error="Uncaught exception: cond is error, wildcard"
   // @compiler blocked: compiler-gap
   (match 1L with
-   | 1L -> Builtin.testRuntimeError "a"
+   | 1L -> Builtin.testRuntimeError("a")
    | 6L -> "pass"
    | var -> "fail") = error="Uncaught exception: a"
   // @compiler blocked: compiler-gap
   (match 1L with
-   | 2L -> Builtin.testRuntimeError "Uncaught exception: a"
+   | 2L -> Builtin.testRuntimeError("Uncaught exception: a")
    | 1L -> "pass"
    | var -> "fail") = "pass"
 
   // @compiler blocked: compiler-gap
   (match 1L with
    | 1L -> "pass"
-   | 6L -> Builtin.testRuntimeError "a"
+   | 6L -> Builtin.testRuntimeError("a")
    | var -> "fail") = "pass"
 
   // @compiler blocked: compiler-gap
   (match 1L with
    | 2L -> "pass"
-   | 1L -> Builtin.testRuntimeError "a"
+   | 1L -> Builtin.testRuntimeError("a")
    | var -> "fail") = error="Uncaught exception: a"
   // @compiler blocked: compiler-gap
   (match 3L with
    | 2L -> "pass"
-   | 1L -> Builtin.testRuntimeError "a"
+   | 1L -> Builtin.testRuntimeError("a")
    | var -> "pass") = "pass"
 
 
@@ -703,7 +703,7 @@ module TypeErrors =
    | NoArgs _ -> "wrong number") = error="No matching case found for value TypeErrors.TestType.NoArgs in match expression"
   // enum with fewer pattern params than actual args
   #compileerror="Constructor pattern 'TypeErrors.TestType.OneArg' has wrong field count"
-  (match TestType.OneArg 1L with
+  (match TestType.OneArg(1L) with
    | OneArg -> "wrong number") = error="No matching case found for value TypeErrors.TestType.OneArg(1) in match expression"
   // TODO implement MPIgnored
   // // enum with a single wildcard
@@ -746,7 +746,7 @@ module GuardClause =
    | _ -> "fail") = "fail"
 
   (match (5L, "hello") with
-   | (x, y) when x > 0L && Stdlib.String.length y == 5L -> "pass"
+   | (x, y) when x > 0L && Stdlib.String.length(y) == 5L -> "pass"
    | _ -> "fail") = "pass"
 
   // @compiler error-message runtime: "There is no variable named `y`" reason=diagnostic-difference
@@ -778,7 +778,7 @@ module GuardClause =
     | Ok x when x > 2L -> false
     | Error _ -> true
     | _ -> false
-  guardedError (Stdlib.Result.Result.Error 5L) = true
+  guardedError (Stdlib.Result.Result.Error(5L)) = true
 
 
 module PatternGrouping =
@@ -842,12 +842,12 @@ module PatternGrouping =
    | (x, "test") | ("test", x) -> x
    | _ -> "fail") = 1L
 
-  (match (Stdlib.Result.Result.Ok 1L, Stdlib.Result.Result.Error "error") with
+  (match (Stdlib.Result.Result.Ok(1L), Stdlib.Result.Result.Error("error")) with
    | (Ok _ , Ok _) -> "pass"
    | (Error err, Ok _) | (Ok _, Error err)  -> err
    | _ -> "unmatched") = "error"
 
-  (match (Stdlib.Result.Result.Error "error", Stdlib.Result.Result.Ok 1L) with
+  (match (Stdlib.Result.Result.Error("error"), Stdlib.Result.Result.Ok(1L)) with
    | (Ok _ , Ok _) -> "pass"
    | (Error err, Ok _) | (Ok _, Error err)  -> err
    | _ -> "unmatched") = "error"

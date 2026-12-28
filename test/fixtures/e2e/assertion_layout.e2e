@@ -1,15 +1,15 @@
 // Assertions preserve the parsed layout and literal contents when compared or batched.
-let t (s: String) : Stdlib.Pretty.Doc = Stdlib.Pretty.text s
-let r (width: Int64) (d: Stdlib.Pretty.Doc) : String = Stdlib.Pretty.render width d
-let g (d: Stdlib.Pretty.Doc) : Stdlib.Pretty.Doc = Stdlib.Pretty.group d
+let t (s: String) : Stdlib.Pretty.Doc = Stdlib.Pretty.text(s)
+let r (width: Int64) (d: Stdlib.Pretty.Doc) : String = Stdlib.Pretty.render(width, d)
+let g (d: Stdlib.Pretty.Doc) : Stdlib.Pretty.Doc = Stdlib.Pretty.group(d)
 
-r 80 (g (Stdlib.Pretty.concat
-          (t "a")
-          (Stdlib.Pretty.concat Stdlib.Pretty.hardLine (t "b")))) = "a\nb"
+r(80, (g (Stdlib.Pretty.concat(
+          (t("a")),
+          (Stdlib.Pretty.concat(Stdlib.Pretty.hardLine, (t("b")))))))) = "a\nb"
 
-r 80 (g (Stdlib.Pretty.concat
-          (t "x")
-          (t "y"))) = "xy"
+r(80, (g (Stdlib.Pretty.concat(
+          (t("x")),
+          (t("y")))))) = "xy"
 
 Stdlib.Float64.absoluteValue
   (-1.25) = 1.25
@@ -18,4 +18,4 @@ Stdlib.Float64.absoluteValue
   second" = "first\n  second"
 
 ([ Stdlib.Option.Option.None
-   Stdlib.Option.Option.Some 5z ]) = [ Stdlib.Option.Option.None, Stdlib.Option.Option.Some 5z ]
+   Stdlib.Option.Option.Some(5z) ]) = [ Stdlib.Option.Option.None, Stdlib.Option.Option.Some(5z) ]

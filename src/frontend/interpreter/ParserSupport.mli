@@ -11,7 +11,6 @@ module DiagnosticCode : sig
   val unexpected : string
   val pipeSegment : string
   val pattern : string
-  val effect_ : string
   val interpolation : string
   val internalLoop : string
   val lex : string
@@ -111,17 +110,32 @@ val floatParts : parserState -> int -> float -> string * string
 val exactFloatParts : float -> string * string
 
 val rootCase :
-  WrittenTypes.range -> string -> string -> WrittenTypes.expr list -> WrittenTypes.expr
+  WrittenTypes.range ->
+  string ->
+  string ->
+  WrittenTypes.expr list ->
+  WrittenTypes.expr
 
 val float32Parts : parserState -> int -> string -> string * string
 
 val float32Literal :
-  parserState -> int -> bool -> Tokenizer.tokenRange -> string -> WrittenTypes.expr
+  parserState ->
+  int ->
+  bool ->
+  Tokenizer.tokenRange ->
+  string ->
+  WrittenTypes.expr
 
 val decimalParts : parserState -> int -> string -> Z.t * int
 
 val decimalLiteral :
-  parserState -> int -> bool -> Tokenizer.tokenRange -> string -> WrittenTypes.expr
+  parserState ->
+  int ->
+  bool ->
+  Tokenizer.tokenRange ->
+  string ->
+  WrittenTypes.expr
+
 val stripDelims : string -> string -> string -> string
 val validateLiterals : parserState -> unit
 
@@ -146,5 +160,3 @@ val errCollectionSemicolon : parserState -> int -> string -> unit
 
 val requireElementSeparator :
   parserState -> Tokenizer.tokenRange -> int -> string -> unit
-
-val effectCaseNames : string list

@@ -21,7 +21,7 @@ let escapeLiteralContent context input =
         | 10, _ -> "\\n"
         | 13, _ -> "\\r"
         | 9, _ -> "\\t"
-        | 0, _ -> "\\0"
+        | 0, _ -> "\\x00"
         | 123, InterpolatedStringText -> "\\{"
         | 125, InterpolatedStringText -> "\\}"
         | _ -> Text.ofScalars [| c |]))
@@ -193,11 +193,6 @@ let rec formatPattern = function
   | PVar name -> formatIdentifierSegment name
   | PConstructor (name, []) | PResolvedConstructor (_, name, _, []) ->
       formatIdentifierPath name
-  | PConstructor (name, [ field ]) | PResolvedConstructor (_, name, _, [ field ])
-    -> (
-      let text = formatPattern field in
-      formatIdentifierPath name ^ " "
-      ^ match field with PTuple _ -> wrap text | _ -> text)
   | PConstructor (name, fields) | PResolvedConstructor (_, name, _, fields) ->
       formatIdentifierPath name ^ wrap (join ", " formatPattern fields)
   | POr alternatives ->
@@ -241,32 +236,13 @@ let rec formatLetPattern = function
       wrap (join ", " formatLetPattern (first :: second :: rest))
 
 let rec formatExpr (expr : expr) =
-  let isNegativeNumericLiteral = function
-    | Int64Literal n -> n < 0L
-    | Int128Literal n | BigIntLiteral n -> Z.sign n < 0
-    | Int8Literal n | Int16Literal n -> n < 0
-    | Int32Literal n -> n < 0l
-    | FloatLiteral f ->
-        (* Keep -0.0 wrapped as well; it is lexically ambiguous in application position. *)
-        Int64.bits_of_float f < 0L
-    | _ -> false
-  in
-  let formatAppArg arg =
-    let text = formatExpr arg in
-    match arg with
-    | _ when isNegativeNumericLiteral arg -> wrap text
-    | Constructor (_, _, []) | TupleLiteral _ | Apply _ | IndirectApply _ ->
-        wrap text
-    | _ -> parenthesizeIfNeeded arg text
-  in
-  let rec formatAppArgs = function
-    | [] -> []
-    | [ last ] -> [ formatAppArg last ]
-    | current :: (TupleLiteral _ as next) :: rest ->
-        (* `f g (a, b)` can be reparsed as applying `g` to tuple elements.
-     Parenthesize the preceding argument to keep tuple as a separate argument. *)
-        wrap (formatAppArg current) :: formatAppArgs (next :: rest)
-    | current :: rest -> formatAppArg current :: formatAppArgs rest
+  let formatCallArguments args =
+    if isUnitArgumentList args then "()"
+    else
+      wrap
+        (join ", "
+           (fun arg -> parenthesizeIfNeeded arg (formatExpr arg))
+           (AST.NonEmptyList.toList args))
   in
   let annotated parameters =
     List.map
@@ -279,7 +255,7 @@ let rec formatExpr (expr : expr) =
   in
   match expr with
   | BoundaryRender (_, value) -> formatExpr value
-  | RuntimeError message -> "Builtin.crash " ^ quoted message
+  | RuntimeError message -> "Builtin.crash" ^ wrap (quoted message)
   | UnitLiteral -> "()"
   | Int64Literal n -> Int64.to_string n ^ "L"
   | Int128Literal n -> Z.to_string n ^ "Q"
@@ -393,19 +369,13 @@ let rec formatExpr (expr : expr) =
         ^
         if typeArgs = [] then "" else "<" ^ join ", " formatType typeArgs ^ ">"
       in
-      head ^ " "
-      ^
-      if isUnitArgumentList args then "()"
-      else String.concat " " (formatAppArgs (AST.NonEmptyList.toList args))
+      head ^ formatCallArguments args
   | TupleLiteral elements -> wrap (join ", " formatExpr elements)
   | TupleAccess (base, index) ->
       let text = formatExpr base in
       let text =
         match base with
-        | Apply _ | IndirectApply _ ->
-            (* Space application has no mandatory wrapping.
-     Parenthesize before postfix access so `.0` binds to the call result. *)
-            wrap text
+        | Apply _ | IndirectApply _ -> wrap text
         | _ -> parenthesizeTupleBaseIfNeeded base text
       in
       text ^ "." ^ string_of_int index
@@ -442,9 +412,7 @@ let rec formatExpr (expr : expr) =
       let text = formatExpr base in
       let text =
         match base with
-        | Apply _ | IndirectApply _ ->
-            (* Same ambiguity as tuple access: ensure `.field` applies to call result. *)
-            wrap text
+        | Apply _ | IndirectApply _ -> wrap text
         | _ -> parenthesizeIfNeeded base text
       in
       text ^ "." ^ formatIdentifierSegment field.sourceFieldName
@@ -457,7 +425,6 @@ let rec formatExpr (expr : expr) =
       in
       match fields with
       | [] -> fullName
-      | [ field ] -> fullName ^ " " ^ formatAppArg field
       | _ -> fullName ^ wrap (join ", " formatExpr fields))
   | Match (scrutinee, cases) ->
       let formatCaseBody body =
@@ -489,11 +456,11 @@ let rec formatExpr (expr : expr) =
       | ( [ { pattern = LPVariable name; inferredType = Some TBool; _ } ],
           BinOp (And, Var varName, right) )
         when name = "$pipe_arg" && varName = "$pipe_arg" ->
-          "(&&) " ^ formatAppArg right
+          "(&&) " ^ wrap (formatExpr right)
       | ( [ { pattern = LPVariable name; inferredType = Some TBool; _ } ],
           BinOp (Or, Var varName, right) )
         when name = "$pipe_arg" && varName = "$pipe_arg" ->
-          "(||) " ^ formatAppArg right
+          "(||) " ^ wrap (formatExpr right)
       | [ parameter ], _ when isUnitLambdaParameter parameter ->
           "fun () -> " ^ formatExpr body
       | _ ->
@@ -511,10 +478,7 @@ let rec formatExpr (expr : expr) =
           formatExpr single ^ " |> " ^ formatExpr callee
       | _ ->
           let text = parenthesizeIfNeeded callee (formatExpr callee) in
-          text ^ " "
-          ^
-          if isUnitArgumentList args then "()"
-          else String.concat " " (formatAppArgs (AST.NonEmptyList.toList args)))
+          text ^ formatCallArguments args)
   | Closure (name, captures) ->
       "Closure(" ^ formatIdentifierPath name ^ ", ["
       ^ join ", " formatExpr captures

@@ -108,38 +108,3 @@ let parseParams state index =
       | _ -> ())
     (RevBuffer.toList parameters);
   (RevBuffer.toList parameters, !stop)
-
-(*
-   A declaration-scope function (`let f (p: T) … : R = body`) or value
-   (`val x = body`). Legacy module-level `let x = body` also comes through here
-   to retain a recovery DValue beside its focused diagnostic.
-   `:{Http, Clock}` immediately after a declaration's return colon. Absent
-   means no ceiling; `{}` means effect-free. Unknown names are diagnostics,
-   not wildcards: the row fails closed.
-*)
-let parseEffectRow state index =
-  if tok state index <> TLBrace then (None, index)
-  else
-    let names = RevBuffer.create () and stop = ref (index + 1) in
-    let more = ref (tok state !stop <> TRBrace) in
-    while !more do
-      (match tok state !stop with
-      | TIdent name ->
-          if not (List.mem name effectCaseNames) then
-            err state DiagnosticCode.effect_ !stop
-              ("unknown effect '" ^ name ^ "'; effects are "
-              ^ String.concat ", " effectCaseNames);
-          RevBuffer.add names { WT.range = rng state !stop; name };
-          incr stop;
-          if tok state !stop = TComma then incr stop
-          else if tok state !stop <> TRBrace then begin
-            errExpected state !stop "',' or '}' in the effect row";
-            more := false
-          end
-      | _ ->
-          errExpected state !stop "an effect name";
-          more := false);
-      if tok state !stop = TRBrace then more := false
-    done;
-    ( Some (RevBuffer.toList names),
-      if tok state !stop = TRBrace then !stop + 1 else !stop )

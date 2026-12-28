@@ -1,4 +1,4 @@
 // Empty fromList specializations preserve their Option result through function calls.
-let emptyFromList () : Dict<Int64, String> = Stdlib.Dict.fromList []
+let emptyFromList () : Dict<Int64, String> = Stdlib.Dict.fromList([])
 emptyFromList () = Dict { }
 Stdlib.Dict.isEmpty (emptyFromList ()) = true

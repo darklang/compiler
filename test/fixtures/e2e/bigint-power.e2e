@@ -1,12 +1,12 @@
 // Powers of two on either side of the tagged integer and 31-bit limb boundaries.
-Stdlib.BigInt.power 2z 0z = 1z
+Stdlib.BigInt.power(2z, 0z) = 1z
 2z ** 31z = 2147483648z
 2z ** 61z = 2305843009213693952z
 2z ** 62z = 4611686018427387904z
 2z ** 63z = 9223372036854775808z
-Stdlib.BigInt.power (Stdlib.BigInt.shiftLeft 1z 1z) (Stdlib.BigInt.shiftLeft 1z 7z) = 340282366920938463463374607431768211456z
+Stdlib.BigInt.power((Stdlib.BigInt.shiftLeft(1z, 1z)), (Stdlib.BigInt.shiftLeft(1z, 7z))) = 340282366920938463463374607431768211456z
 
 // The power fast path must preserve the exponent error and other bases.
-Stdlib.BigInt.power 2z (-1z) = error="Cannot raise a BigInt to a negative exponent"
+Stdlib.BigInt.power(2z, (-1z)) = error="Cannot raise a BigInt to a negative exponent"
 (-2z) ** 63z = -9223372036854775808z
 3z ** 5z = 243z

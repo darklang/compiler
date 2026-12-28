@@ -6,16 +6,16 @@ type MShape = | MCircle(Int64) | MDot
 type MFlag = | MOn | MOff
 type MBox = { flag: MFlag, point: MPoint, label: String }
 
-match Stdlib.Option.Option.Some 41L with | Some(n) as whole -> (n, whole) | None -> (0L, Stdlib.Option.Option.None) = (41L, Stdlib.Option.Option.Some 41L)
+match Stdlib.Option.Option.Some(41L) with | Some(n) as whole -> (n, whole) | None -> (0L, Stdlib.Option.Option.None) = (41L, Stdlib.Option.Option.Some(41L))
 match [1L, 2L] with | [first, ...] as all -> (first, all) | [] -> (0L, []) = (1L, [1L, 2L])
 match MShape.MCircle(3L) with | MCircle(r) as s when r > 2L -> s | _ -> MShape.MDot = MShape.MCircle(3L)
 match 2L with | 1L | 2L as n -> n | _ -> 0L = 2L
-match Stdlib.Option.Option.Some 1L with | Some(x as y) -> x + y | None -> 0L = 2L
-match (Stdlib.Option.Option.Some 5L, 6L) with | ((Some(x) as o), n) -> (o, x + n) | _ -> (Stdlib.Option.Option.None, 0L) = (Stdlib.Option.Option.Some 5L, 11L)
+match Stdlib.Option.Option.Some(1L) with | Some(x as y) -> x + y | None -> 0L = 2L
+match (Stdlib.Option.Option.Some(5L), 6L) with | ((Some(x) as o), n) -> (o, x + n) | _ -> (Stdlib.Option.Option.None, 0L) = (Stdlib.Option.Option.Some(5L), 11L)
 match [7L, 8L] with | [a as b, c] -> a + b + c | _ -> 0L = 22L
 match 3L with | n as m as k when n + m == 6L -> k | _ -> 0L = 3L
 match 4L with | 3L as n -> n | _ -> 0L = 0L
-match Stdlib.Result.Result.Error 4L with | (Ok(x) as r) | (Error(x) as r) -> (x, r) = (4L, Stdlib.Result.Result.Error 4L)
+match Stdlib.Result.Result.Error(4L) with | (Ok(x) as r) | (Error(x) as r) -> (x, r) = (4L, Stdlib.Result.Result.Error(4L))
 // A refutable pattern under `as` still decides the arm, and is covered as written.
 match Stdlib.Option.Option.Some(MShape.MDot) with | Some(MCircle(_) as c) -> c | Some(MDot as d) -> d | None -> MShape.MDot = MShape.MDot
 match Stdlib.Option.Option.Some(MShape.MDot) with | Some(MCircle(_) as c) -> c | None -> MShape.MDot = error="No matching case found for Some(MShape.MDot). Add a case for it, or `| _ -> ...` to catch every other value"
@@ -41,7 +41,7 @@ match 1.5000001f32 with | 1.5f32 -> 1L | _ -> 0L = 0L
 match 1.5f32 with | 1.5f32 -> 1L = 1L
 match 1.10dec with | 1.1dec -> "matched" | _ -> "no" = "matched"
 match -0.5dec with | 0.5dec -> 1L | -0.50dec -> 2L | _ -> 0L = 2L
-match Stdlib.Option.Option.Some 2dec with | Some(1dec) -> 1L | Some(2.000dec) -> 2L | _ -> 0L = 2L
+match Stdlib.Option.Option.Some(2dec) with | Some(1dec) -> 1L | Some(2.000dec) -> 2L | _ -> 0L = 2L
 match 1dec with | 1dec -> 1L = 1L
 
-match Stdlib.Option.Option.Some 1L with | Stdlib.Option.Option.Some(x) -> x | _ -> 0L = compileerror="can't compile: uses a qualified enum case pattern"
+match Stdlib.Option.Option.Some(1L) with | Stdlib.Option.Option.Some(x) -> x | _ -> 0L = compileerror="can't compile: uses a qualified enum case pattern"

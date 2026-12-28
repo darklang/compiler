@@ -5,5 +5,5 @@ impl Compare for Descending =
   let lessThanOrEqualTo (a: Descending) (b: Descending) : Bool = a.key >= b.key
   let greaterThan (a: Descending) (b: Descending) : Bool = a.key < b.key
   let greaterThanOrEqualTo (a: Descending) (b: Descending) : Bool = a.key <= b.key
-Stdlib.List.sort [Descending { key = 1L, tag = "b" }, Descending { key = 2L, tag = "x" }, Descending { key = 1L, tag = "a" }] = [Descending { key = 2L, tag = "x" }, Descending { key = 1L, tag = "b" }, Descending { key = 1L, tag = "a" }]
-Stdlib.List.sort [Descending { key = 1L, tag = "z" }, Descending { key = 1L, tag = "a" }] = [Descending { key = 1L, tag = "z" }, Descending { key = 1L, tag = "a" }]
+Stdlib.List.sort([Descending { key = 1L, tag = "b" }, Descending { key = 2L, tag = "x" }, Descending { key = 1L, tag = "a" }]) = [Descending { key = 2L, tag = "x" }, Descending { key = 1L, tag = "b" }, Descending { key = 1L, tag = "a" }]
+Stdlib.List.sort([Descending { key = 1L, tag = "z" }, Descending { key = 1L, tag = "a" }]) = [Descending { key = 1L, tag = "z" }, Descending { key = 1L, tag = "a" }]

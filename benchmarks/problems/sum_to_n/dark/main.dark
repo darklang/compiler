@@ -1,14 +1,14 @@
 let sumTo (n: Int64) (acc: Int64) : Int64 =
     if n <= 0L then acc
-    else sumTo (n - 1L) (acc + n)
+    else sumTo((n - 1L), (acc + n))
 
 let repeat (n: Int64) (sumInput: Int64) (acc: Int64) : Int64 =
     if n <= 0L then acc
-    else repeat (n - 1L) sumInput (sumTo sumInput 0L)
+    else repeat((n - 1L), sumInput, (sumTo(sumInput, 0L)))
 
 let benchmarkArg (index: Int64) : Int64 =
-    match Stdlib.Cli.__Args.int64 index with
+    match Stdlib.Cli.__Args.int64(index) with
     | Ok value -> value
-    | Error message -> Builtin.crash message
+    | Error message -> Builtin.crash(message)
 
-Builtin.printLine (Stdlib.Int64.toString (repeat (benchmarkArg 0L) (benchmarkArg 1L) 0L))
+Builtin.printLine (Stdlib.Int64.toString (repeat((benchmarkArg(0L)), (benchmarkArg(1L)), 0L)))

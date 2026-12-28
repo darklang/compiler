@@ -15,5 +15,5 @@ let __barInt(current: BigInt, total: BigInt, label: String): Unit =
     let emptyStr = Stdlib.String.__repeatInt("-", Stdlib.BigInt.fromInt64(empty)) in
     let pct =
         if total64 == 0 then 0 else (current64 * 100) / total64 in
-    let _ = Builtin.print($"\r[{filledStr}{emptyStr}] {Stdlib.Int64.toString pct}% {label}") in
+    let _ = Builtin.print($"\r[{filledStr}{emptyStr}] {Stdlib.Int64.toString(pct)}% {label}") in
     if current64 >= total64 then Builtin.printLine("") else ()

@@ -30,9 +30,9 @@ def main():
             source, binary = directory / "server.dark", directory / "server"
             program = SERVER.replace("@CERT@", pem.hex()).replace("@KEY@", private.hex())
             if secure:
-                program = program.replace("Stdlib.HttpServer.Quic.serve config identity", f"Stdlib.HttpServer.Secure.serveOn {LOOPBACK} config identity")
+                program = program.replace("Stdlib.HttpServer.Quic.serve(config, identity)", f"Stdlib.HttpServer.Secure.serveOn({LOOPBACK}, config, identity)")
             else:
-                program = program.replace("Stdlib.HttpServer.Quic.serve config identity", f"Stdlib.HttpServer.serveOn {LOOPBACK} config")
+                program = program.replace("Stdlib.HttpServer.Quic.serve(config, identity)", f"Stdlib.HttpServer.serveOn({LOOPBACK}, config)")
                 program = program.replace('"https://localhost"', '"http://localhost"')
             source.write_text(program)
             result = subprocess.run([str(args.compiler), str(source), "--allow-internal", "--leak-check", "-o", str(binary)],

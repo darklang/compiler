@@ -33,8 +33,8 @@ def main():
                                                 cwd=directory, env=environment, text=True)
         assert copied_version == version, copied_version
         source = directory / "input.dark"
-        source.write_text('let length = Stdlib.String.length "hé🚀" in\n'
-                          'Stdlib.Int64.toString length + "|" + Builtin.getBuildHash ()\n', encoding="utf-8")
+        source.write_text('let length = Stdlib.String.length("hé🚀") in\n'
+                          'Stdlib.Int64.toString(length) + "|" + Builtin.getBuildHash ()\n', encoding="utf-8")
         output = directory / "program"
         result = subprocess.run(
             [str(binary), *cache, "--allow-internal", "-q", "--emit-result", str(source), "-o", str(output)],

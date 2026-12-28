@@ -247,6 +247,7 @@ packages/darklang/stdlib/list/__listArray.dark
 packages/darklang/stdlib/cli/tui/terminalSupport.dark
 packages/darklang/cli/terminal/size.dark
 packages/darklang/cli/terminal/color.dark
+packages/darklang/cli/workspace/review.dark
 packages/darklang/stdlib/cli/tui/text/__escape.dark
 packages/darklang/stdlib/cli/tui/text/__width.dark
 packages/darklang/stdlib/cli/tui/text/__clip.dark

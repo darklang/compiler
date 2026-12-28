@@ -29,7 +29,7 @@ from reference_snapshots import measured_reference, save_reference
 
 LANGUAGES = ("darklang-interpreter", "node", "ocaml", "python")
 ARGUMENT_PATTERN = re.compile(
-    r"Stdlib\.Cli\.Args\.int64\s+([0-9]+|index)\b"
+    r"Stdlib\.Cli\.(?:__)?Args\.int64\s*\(\s*([0-9]+|index)(?:L|s64)?\s*\)"
 )
 INSTRUCTION_PATTERN = re.compile(r"I refs:\s*([0-9][0-9,]*)")
 TUPLE_PROJECTION_PATTERN = re.compile(r"\b([A-Za-z_][A-Za-z0-9_]*)\.([012])\b")
@@ -45,17 +45,17 @@ def inject_interpreter_arguments(source: str, arguments: tuple[str, ...]) -> str
     def replacement(match: re.Match[str]) -> str:
         if match.group(1) == "index":
             cases = " ".join(
-                f"| {index} -> Ok {value}L"
+                f"| {index} -> Ok({value}L)"
                 for index, value in enumerate(arguments)
             )
-            return f'(match index with {cases} | _ -> Error "missing benchmark argument")'
+            return f'(match index with {cases} | _ -> Error("missing benchmark argument"))'
         index = int(match.group(1))
         if index >= len(arguments):
             raise ValueError(f"interpreter source requests argument index {index}")
         value = arguments[index]
         if not re.fullmatch(r"-?[0-9]+", value):
             raise ValueError(f"interpreter argument {index} is not an Int64")
-        return f"Ok {value}L"
+        return f"Ok({value}L)"
 
     transformed, replacements = ARGUMENT_PATTERN.subn(replacement, source)
     if replacements == 0:
@@ -74,23 +74,13 @@ def adapt_interpreter_source(source: str, arguments: tuple[str, ...]) -> str:
     )
     transformed = transformed.replace(
         "| Ok closed ->\n"
-        "            let nextState = moveCompiler closed.0 next "
-        "closed.0.reversed closed.1 state.trimNext in\n"
-        "            let withGoto = emit nextState (Goto closed.2) in",
+        "            let nextState = moveCompiler(closed.0, next, "
+        "closed.0.reversed, closed.1, state.trimNext) in\n"
+        "            let withGoto = emit(nextState, Goto(closed.2)) in",
         "| Ok closedFor ->\n"
-        "            let nextState = moveCompiler closedFor.0 next "
-        "closedFor.0.reversed closedFor.1 state.trimNext in\n"
-        "            let withGoto = emit nextState (Goto closedFor.2) in",
-    )
-    transformed = transformed.replace(
-        "| Ok closed ->\n"
-        "            let nextState = moveCompiler (closed.0) next "
-        "(closed.0.reversed) (closed.1) state.trimNext in\n"
-        "            let withGoto = emit nextState (Goto (closed.2)) in",
-        "| Ok closedFor ->\n"
-        "            let nextState = moveCompiler (closedFor.0) next "
-        "(closedFor.0.reversed) (closedFor.1) state.trimNext in\n"
-        "            let withGoto = emit nextState (Goto (closedFor.2)) in",
+        "            let nextState = moveCompiler(closedFor.0, next, "
+        "closedFor.0.reversed, closedFor.1, state.trimNext) in\n"
+        "            let withGoto = emit(nextState, Goto(closedFor.2)) in",
     )
     triple_names = {
         match.group(1)
@@ -102,7 +92,7 @@ def adapt_interpreter_source(source: str, arguments: tuple[str, ...]) -> str:
         name, index = match.groups()
         module = "Tuple3" if name in triple_names else "Tuple2"
         function = ("first", "second", "third")[int(index)]
-        return f"(Stdlib.{module}.{function} {name})"
+        return f"Stdlib.{module}.{function}({name})"
 
     transformed = TUPLE_PROJECTION_PATTERN.sub(tuple_projection, transformed)
     transformed = re.sub(r"};(?=\s*\n)", "},", transformed)
@@ -157,17 +147,17 @@ def adapt_interpreter_source(source: str, arguments: tuple[str, ...]) -> str:
         adapted_lines.append("".join(adapted))
     transformed = "\n".join(adapted_lines) + ("\n" if transformed.endswith("\n") else "")
     transformed = transformed.replace(
-        "(checksum data 0L 0L).1",
-        "(Stdlib.Tuple2.second (checksum data 0L 0L))",
+        "checksum(data, 0L, 0L).1",
+        "Stdlib.Tuple2.second(checksum(data, 0L, 0L))",
     )
-    transformed = transformed.replace("Stdlib.String.equals left right", "left == right")
+    transformed = transformed.replace("Stdlib.String.equals(left, right)", "left == right")
     if "Stdlib.Int64.fromFloat64" in transformed:
         transformed = transformed.replace("Stdlib.Int64.fromFloat64", "interpreterInt64FromFloat")
         transformed = (
             "let interpreterInt64FromFloat (value: Float) : Int64 =\n"
-            "    match Stdlib.Int64.fromFloat64 value with\n"
+            "    match Stdlib.Int64.fromFloat64(value) with\n"
             "    | Some number -> number\n"
-            "    | None -> Builtin.testRuntimeError \"float is outside Int64 range\"\n\n"
+            "    | None -> Builtin.testRuntimeError(\"float is outside Int64 range\")\n\n"
             + transformed
         )
     needs_grapheme_adapter = "Stdlib.String.toGraphemes" in transformed
@@ -177,11 +167,11 @@ def adapt_interpreter_source(source: str, arguments: tuple[str, ...]) -> str:
         transformed = (
             "let interpreterToGraphemesLoop (value: String) (index: BigInt) "
             "(length: BigInt) (reversed: List<String>) : List<String> =\n"
-            "    if index >= length then Stdlib.List.reverse reversed\n"
-            "    else interpreterToGraphemesLoop value (index + 1) length "
-            "(Stdlib.List.push reversed (Stdlib.String.slice value index (index + 1)))\n\n"
+            "    if index >= length then Stdlib.List.reverse(reversed)\n"
+            "    else interpreterToGraphemesLoop(value, index + 1, length, "
+            "Stdlib.List.push(reversed, Stdlib.String.slice(value, index, index + 1)))\n\n"
             "let interpreterToGraphemes (value: String) : List<String> =\n"
-            "    interpreterToGraphemesLoop value 0 (Stdlib.String.length value) ([])\n\n"
+            "    interpreterToGraphemesLoop(value, 0, Stdlib.String.length(value), [])\n\n"
             + transformed
         )
     return transformed

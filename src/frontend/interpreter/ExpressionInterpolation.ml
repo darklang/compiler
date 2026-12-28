@@ -94,7 +94,7 @@ let parseInterpString (parseTokensAt : parseTokensAt) state index =
       more := false
     end
     else if units.(!stop) = 92 && (not triple) && !stop + 1 < length then
-      stop := !stop + 2
+      stop := !stop + Lexer.escapeLength units !stop
     else if
       (units.(!stop) = 123 || units.(!stop) = 125)
       && !stop + 1 < length

@@ -446,73 +446,73 @@ def main():
                 except json.JSONDecodeError:
                     return printed
 
-            assert run("Hosted.operators 10L\n") == 1036
-            assert run("Hosted.pipePlus 41L\n") == 42
-            assert run("Hosted.deepAdds 1L\n") == 181
-            assert [run(f"Hosted.elseIfChain {x}L\n") for x in (0, 149, 150)] == [0, 1490, -1]
-            assert run("Hosted.builtinOps 50z\n") is True
-            direct = compile_("let _ = Hosted.builtinOps 50z in Builtin.power(2, 3)\n")
+            assert run("Hosted.operators(10L)\n") == 1036
+            assert run("Hosted.pipePlus(41L)\n") == 42
+            assert run("Hosted.deepAdds(1L)\n") == 181
+            assert [run(f"Hosted.elseIfChain({x}L)\n") for x in (0, 149, 150)] == [0, 1490, -1]
+            assert run("Hosted.builtinOps(50z)\n") is True
+            direct = compile_("let _ = Hosted.builtinOps(50z) in Builtin.power(2, 3)\n")
             assert direct.returncode != 0 and "Internal identifier not allowed" in direct.stderr, direct
             assert run("Hosted.overflowName ()\n") == "overflow"
-            assert run("Hosted.describeNumber 42L\n") == 42
-            assert run("Hosted.moduleBuiltins 1L\n") == "AB"
-            assert run("Hosted.containsKey 1L\n") is True
-            assert run("Hosted.usesHelper 41L\n") == 42
-            assert run("Hosted.mapWithValue 1L\n") == [10, 20]
-            assert run("Hosted.counts 7L\n") == 3
-            assert run("Hosted.boxed 42L\n") == 42
-            assert run("Hosted.slices 3L\n") == "cd"
-            assert run("Hosted.conversions 100L\n") == 103
-            assert run('Hosted.bytesLen (Stdlib.Blob.fromString "abc")\n') == 3
-            assert run('Hosted.bytesLenThroughValue (Stdlib.Blob.fromString "abc")\n') == 3
-            assert run('Hosted.bytesLenThroughPipe Stdlib.Blob.empty\n') == 0
-            assert run("Hosted.emptyBytesLen 1L\n") == 0
-            assert run("Hosted.keywords 1L\n") == ["let", "val", "in", "if", "elif", "then", "else",
+            assert run("Hosted.describeNumber(42L)\n") == 42
+            assert run("Hosted.moduleBuiltins(1L)\n") == "AB"
+            assert run("Hosted.containsKey(1L)\n") is True
+            assert run("Hosted.usesHelper(41L)\n") == 42
+            assert run("Hosted.mapWithValue(1L)\n") == [10, 20]
+            assert run("Hosted.counts(7L)\n") == 3
+            assert run("Hosted.boxed(42L)\n") == 42
+            assert run("Hosted.slices(3L)\n") == "cd"
+            assert run("Hosted.conversions(100L)\n") == 103
+            assert run('Hosted.bytesLen (Stdlib.Blob.fromString("abc"))\n') == 3
+            assert run('Hosted.bytesLenThroughValue (Stdlib.Blob.fromString("abc"))\n') == 3
+            assert run('Hosted.bytesLenThroughPipe(Stdlib.Blob.empty)\n') == 0
+            assert run("Hosted.emptyBytesLen(1L)\n") == 0
+            assert run("Hosted.keywords(1L)\n") == ["let", "val", "in", "if", "elif", "then", "else",
                 "type", "trait", "impl", "of", "match", "with", "fun", "when", "true", "false", "_"]
-            assert run("Hosted.firstOk 7L\n") == 7
-            assert run("Hosted.callsShared 7L\n") == 7
-            assert run("Hosted.readsShared 7L\n") == [1, 2]
+            assert run("Hosted.firstOk(7L)\n") == 7
+            assert run("Hosted.callsShared(7L)\n") == 7
+            assert run("Hosted.readsShared(7L)\n") == [1, 2]
             assert run("Hosted.B.secondIds\n") == [1, 2]
-            assert run("Hosted.clipped 3L\n") == "abc"
-            assert run("Hosted.closeBad 1L\n") == 9
-            assert run("Hosted.sleepZero 1L\n") == 0
-            assert run("Hosted.B.second 7L\n") == 7
+            assert run("Hosted.clipped(3L)\n") == "abc"
+            assert run("Hosted.closeBad(1L)\n") == 9
+            assert run("Hosted.sleepZero(1L)\n") == 0
+            assert run("Hosted.B.second(7L)\n") == 7
             current = compile_with([], "Hosted.int16Zero(1)\n")
             assert current.returncode == 0, current.stdout + current.stderr
             assert subprocess.check_output([str(program)], text=True, timeout=10) == "-7s16\n"
-            assert run("Hosted.dictLast 5L\n") == 1
-            assert run("Hosted.recordKey 5L\n") == 1
-            assert run("Hosted.tagged 7L\n") == 7
-            assert run("Hosted.secondName 4L\n") == 4
-            assert [run(f"Hosted.asPatterns {x}L\n") for x in (5, 7, 1)] == [51, 14, 0]
-            assert run("Hosted.headPlusLength [5L, 6L]\n") == 7
-            assert run("Hosted.headPlusLength []\n") == 0
-            assert run("Hosted.applyPair (20L, fun x -> x + 22L)\n") == 42
-            assert [run(f"Hosted.charKind {c}\n") for c in ("'\\\\'", "'\\n'", "'\\''", "'x'")] == \
+            assert run("Hosted.dictLast(5L)\n") == 1
+            assert run("Hosted.recordKey(5L)\n") == 1
+            assert run("Hosted.tagged(7L)\n") == 7
+            assert run("Hosted.secondName(4L)\n") == 4
+            assert [run(f"Hosted.asPatterns({x}L)\n") for x in (5, 7, 1)] == [51, 14, 0]
+            assert run("Hosted.headPlusLength([5L, 6L])\n") == 7
+            assert run("Hosted.headPlusLength([])\n") == 0
+            assert run("Hosted.applyPair((20L, fun x -> x + 22L))\n") == 42
+            assert [run(f"Hosted.charKind({c})\n") for c in ("'\\\\'", "'\\n'", "'\\''", "'x'")] == \
                 ["backslash", "newline", "quote", "other"]
-            assert run("Hosted.tabChar 1L == '\\t'\n") is True
-            assert run("Hosted.braces 1L\n") == "a{b}c"
-            assert run("Hosted.int128Power 2Q\n") == "8s128"
-            assert run("Hosted.builtinMore 7L\n") == 1
-            assert run("Hosted.builtinOps 52z\n") is False
-            assert run("Hosted.builtinPoly 2L\n") is True
-            assert run("Hosted.builtinPoly 0L\n") is False
-            assert run("Hosted.builtinBitwise 13L\n") == -14
-            assert run("Hosted.doubleBig 12345678901234567890z\n") == "24691357802469135780z"
-            assert run("Hosted.isHalf 0.5\n") is True
-            assert run("Hosted.isHalf 0.25\n") is False
-            assert run('Stdlib.Blob.length (Hosted.sameBytes (Stdlib.Blob.fromString "abc"))\n') == 3
-            assert run("Hosted.recordPattern 5L\n") == 1
-            assert run("Hosted.recordPattern 7L\n") == 7
-            for text, feature in (("Hosted.unknownPattern 1L\n", "uses the match pattern MPFuture"),):
+            assert run("Hosted.tabChar(1L) == '\\t'\n") is True
+            assert run("Hosted.braces(1L)\n") == "a{b}c"
+            assert run("Hosted.int128Power(2Q)\n") == "8s128"
+            assert run("Hosted.builtinMore(7L)\n") == 1
+            assert run("Hosted.builtinOps(52z)\n") is False
+            assert run("Hosted.builtinPoly(2L)\n") is True
+            assert run("Hosted.builtinPoly(0L)\n") is False
+            assert run("Hosted.builtinBitwise(13L)\n") == -14
+            assert run("Hosted.doubleBig(12345678901234567890z)\n") == "24691357802469135780z"
+            assert run("Hosted.isHalf(0.5)\n") is True
+            assert run("Hosted.isHalf(0.25)\n") is False
+            assert run('Stdlib.Blob.length (Hosted.sameBytes (Stdlib.Blob.fromString("abc")))\n') == 3
+            assert run("Hosted.recordPattern(5L)\n") == 1
+            assert run("Hosted.recordPattern(7L)\n") == 7
+            for text, feature in (("Hosted.unknownPattern(1L)\n", "uses the match pattern MPFuture"),):
                 refused = compile_(text)
                 output = refused.stdout + refused.stderr
                 assert refused.returncode != 0, output
                 assert "can't compile: " + feature in output, output
             # A batch report gives each failure a one-line reason an audit can count.
             items = []
-            for index, text in enumerate(("Hosted.pipePlus 1L\n", "Hosted.unknownPattern 1L\n",
-                                          'Stdlib.Dict.noSuchFunction (Dict { a: 1L }) "a"\n')):
+            for index, text in enumerate(("Hosted.pipePlus(1L)\n", "Hosted.unknownPattern(1L)\n",
+                                          'Stdlib.Dict.noSuchFunction((Dict { a: 1L }), "a")\n')):
                 item = directory / f"item{index}.dark"
                 item.write_text(text)
                 items.append(dict(kind="function", name=f"item{index}", source=str(item),

@@ -1,0 +1,34 @@
+// The compiled workspace can mark and select a change using the state it already holds.
+module Darklang.Cli.Workspace
+
+/// Enter keeps an existing mark and wraps to the next unreviewed change, including folded tests.
+let reviewMarked(state: State, mode: ReviewMode): State =
+  match Stdlib.List.getAt(mode.changes, mode.at) with
+  | None -> state
+  | Some(change) ->
+    let marked =
+      if reviewIsReviewed(state, change) then state else reviewMarkToggled(state, change)
+
+    let pending(candidate: ReviewChange): Bool =
+      reviewIncluded(mode.filter, candidate) && Stdlib.Bool.not(reviewIsReviewed(marked, candidate))
+
+    let start = mode.at + 1L
+    let next =
+      match Stdlib.List.findFirstIndex(Stdlib.List.drop(mode.changes, start), pending) with
+      | Some(index) -> start + index
+      | None ->
+        Stdlib.List.findFirstIndex(mode.changes, pending) |> Stdlib.Option.withDefault(mode.at)
+
+    // This transition always selects OnChange. The interpreter leaves the stored
+    // conflict and commit details blank in that branch.
+    let revealed = reviewReveal(mode, next)
+    withReview(
+      marked,
+      { revealed with
+          other = None
+          otherLines = []
+          commit = None
+          find = None
+          scroll = 0L
+          failureView = ReviewFailureView.Closed
+          confirming = ReviewAsk.Nothing })

@@ -71,7 +71,7 @@ let testNeedsLambdaLoweringDetectsFuncValue () =
 let testNeedsLambdaLoweringDetectsLambda () =
   let* program =
     checkedProgram
-      "let apply (f: Int64 -> Int64) : Int64 = f 1L\napply (fun x -> x)"
+      "let apply (f: Int64 -> Int64) : Int64 = f(1L)\napply (fun x -> x)"
   in
   if Monomorphization.programNeedsLambdaLowering StringOrder.Set.empty program
   then Ok ()

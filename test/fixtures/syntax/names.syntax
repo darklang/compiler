@@ -4,14 +4,14 @@
 def rec private and internal are ordinary identifiers
 ---SOURCE---
 let def (rec: Int64) (private: Int64) (internal: Int64) : Int64 = rec
-def (1) (2) (3)
+def((1), (2), (3))
 ---ROUNDTRIP---
 
 ---NAME---
 quoted reserved identifiers roundtrip
 ---SOURCE---
 let ``let`` (``val``: Int64) (``elif``: Int64) (``fun``: Int64) : Int64 = ``val``
-``let`` (1) (2) (3)
+``let``((1), (2), (3))
 ---ROUNDTRIP---
 
 ---NAME---
@@ -73,7 +73,7 @@ invalid number literal: 1.5abc
 public function declaration uses let and apostrophe parameters
 ---SOURCE---
 let identity<'a> (value: 'a) : 'a = value
-identity 1
+identity(1)
 ---ROUNDTRIP---
 
 ---NAME---
@@ -86,7 +86,7 @@ let module = 1 in module
 all reserved spellings work when quoted
 ---SOURCE---
 let names (``let``: Int64) (``val``: Int64) (``in``: Int64) (``if``: Int64) (``elif``: Int64) (``then``: Int64) (``else``: Int64) (``type``: Int64) (``of``: Int64) (``match``: Int64) (``with``: Int64) (``fun``: Int64) (``when``: Int64) (``true``: Int64) (``false``: Int64) (``_``: Int64) : Int64 = ``let``
-names 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16
+names(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16)
 ---ROUNDTRIP---
 
 ---NAME---

@@ -21,46 +21,46 @@ type InlineJoinRecord =
 
 let inlineJoinSample (x: Int64) : InlineJoinRecord =
   InlineJoinRecord
-    { a = Some x
+    { a = Some(x)
       b = None
-      c = Some 3L
+      c = Some(3L)
       d = None
-      e = Some "e"
-      f = Some 6L
+      e = Some("e")
+      f = Some(6L)
       g = None
       h = None
-      i = Some 9L
-      j = Some 10L
-      k = Some "k"
+      i = Some(9L)
+      j = Some(10L)
+      k = Some("k")
       l = None
-      m = Some 13L
+      m = Some(13L)
       n = None }
 
-inlineJoinSample 1L == inlineJoinSample 1L = true
-inlineJoinSample 1L == inlineJoinSample 2L = false
-[inlineJoinSample 1L, inlineJoinSample 2L] == [inlineJoinSample 1L, inlineJoinSample 2L] = true
+inlineJoinSample(1L) == inlineJoinSample(1L) = true
+inlineJoinSample(1L) == inlineJoinSample(2L) = false
+[inlineJoinSample(1L), inlineJoinSample(2L)] == [inlineJoinSample(1L), inlineJoinSample(2L)] = true
 
 // A lambda whose arms differ only in what a literal leaves open infers: `[]`
 // is a List<t> next to a List<Int64> arm (90 fns in darklang/dark had a
 // "could not infer return type for lambda body" from this).
 let lambdaEmptyListArm (xs: List<Int64>) : List<Int64> =
-  let g = (fun ys -> if Stdlib.List.isEmpty ys then [] else Stdlib.List.reverse ys)
-  g xs
-lambdaEmptyListArm [1L, 2L] = [2L, 1L]
-lambdaEmptyListArm [] = []
+  let g = (fun ys -> if Stdlib.List.isEmpty(ys) then [] else Stdlib.List.reverse(ys))
+  g(xs)
+lambdaEmptyListArm([1L, 2L]) = [2L, 1L]
+lambdaEmptyListArm([]) = []
 
 let lambdaEmptyListMatch (xs: List<String>) : List<String> =
   let g = (fun ys -> match ys with | [] -> [] | y :: rest -> [y])
-  g xs
-lambdaEmptyListMatch ["a", "b"] = ["a"]
-lambdaEmptyListMatch [] = []
+  g(xs)
+lambdaEmptyListMatch(["a", "b"]) = ["a"]
+lambdaEmptyListMatch([]) = []
 
 // An empty list as the seed of a generic call: the type variable takes the
 // list and the element is fixed by the other arguments.
 let foldFromEmpty (ids: List<Int64>): List<Int64> =
-  Stdlib.List.fold ids [] (fun acc id -> Stdlib.List.concat acc [id])
-foldFromEmpty [1L, 2L] = [1L, 2L]
-foldFromEmpty [] = []
+  Stdlib.List.fold(ids, [], (fun acc id -> Stdlib.List.concat(acc, [id])))
+foldFromEmpty([1L, 2L]) = [1L, 2L]
+foldFromEmpty([]) = []
 
 // A callee with several returns whose result is not a Bool is not inlined
 // where that would copy a large continuation: the derived JSON serializer of
@@ -77,14 +77,14 @@ type InlineJsonRecord =
     h: Option<String>
     i: Option<Int64>
     j: Option<String> }
-Stdlib.Json.serialize<InlineJsonRecord> (InlineJsonRecord { a = Some "a", b = None, c = Some 3L, d = None, e = None, f = Some "f", g = None, h = None, i = Some 9L, j = None }) = "{\"a\":\"a\",\"c\":3,\"f\":\"f\",\"i\":9}"
+Stdlib.Json.serialize<InlineJsonRecord> (InlineJsonRecord { a = Some("a"), b = None, c = Some(3L), d = None, e = None, f = Some("f"), g = None, h = None, i = Some(9L), j = None }) = "{\"a\":\"a\",\"c\":3,\"f\":\"f\",\"i\":9}"
 
 // A lambda whose body is `a != b`: the parser spells it Not (a == b), and
 // inference had no case for a unary operator (32 fns of darklang/dark's
 // package tree, every `List.filter (fun s -> Stdlib.String.trim s != "")`).
 let inferNotEqualLambda (xs: List<String>): BigInt =
   xs
-  |> Stdlib.List.filter (fun s -> Stdlib.String.trim s != "")
+  |> Stdlib.List.filter (fun s -> Stdlib.String.trim(s) != "")
   |> Stdlib.List.length
   |> Stdlib.BigInt.fromInt64
-inferNotEqualLambda ["a", " ", "b"] = 2z
+inferNotEqualLambda(["a", " ", "b"]) = 2z

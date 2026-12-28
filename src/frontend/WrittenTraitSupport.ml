@@ -29,7 +29,9 @@ let foldNamed name step init items =
         | Ok result -> (result, errors)
         | Error error ->
             let error =
-              match name item with Some name -> name ^ ": " ^ error | None -> error
+              match name item with
+              | Some name -> name ^ ": " ^ error
+              | None -> error
             in
             (result, error :: errors))
       (init, []) items
@@ -39,7 +41,8 @@ let foldNamed name step init items =
   | _ -> Error (String.concat "\n" (List.rev errors))
 
 let itemName = function
-  | WS.Function (path, fn) -> Some (String.concat "." (path @ [ fn.WT.name.WT.name ]))
+  | WS.Function (path, fn) ->
+      Some (String.concat "." (path @ [ fn.WT.name.WT.name ]))
   | WS.Trait (path, declaration) ->
       Some (String.concat "." (path @ [ declaration.WT.name.WT.name ]))
   | WS.Value _ | WS.Type _ | WS.Impl _ | WS.Expression _ -> None
@@ -54,107 +57,87 @@ let parameterTypes convert parameters =
 let predeclare internalAccess types (base : globals) items symbols =
   foldNamed itemName
     (fun (globals, symbols) item ->
-      (
-          match item with
-          | WS.Trait (path, declaration) ->
-              let name =
-                String.concat "." (path @ [ declaration.WT.name.WT.name ])
-              in
-              if M.mem name globals.traits then
-                Error ("Duplicate trait '" ^ name ^ "'")
-              else
-                let traitParams = List.map fst declaration.WT.typeParams in
-                if List.length traitParams <> S.cardinal (S.of_list traitParams)
-                then Error ("Duplicate type parameter in trait '" ^ name ^ "'")
-                else
-                  bind
-                    (List.fold_left
-                       (fun result (method_ : WT.traitMethodDecl) ->
-                         bind result (fun (methods, symbols) ->
-                             let methodName = method_.WT.name.WT.name in
-                             if M.mem methodName methods then
-                               Error
-                                 ("Duplicate trait method '" ^ methodName ^ "'")
-                             else
-                               let typeParams =
-                                 traitParams
-                                 @ List.map fst method_.WT.typeParams
-                               in
-                               if
-                                 List.length typeParams
-                                 <> S.cardinal (S.of_list typeParams)
-                               then
-                                 Error
-                                   ("Duplicate type parameter in trait method '"
-                                  ^ methodName ^ "'")
-                               else
-                                 let convert =
-                                   resolveWrittenType internalAccess types path
-                                     (S.of_list typeParams)
-                                 in
-                                 bind
-                                   (parameterTypes convert method_.WT.parameters)
-                                   (fun parameters ->
-                                     map
-                                       (fun return ->
-                                         let id, symbols =
-                                           C.internFunction
-                                             (name ^ "." ^ methodName)
-                                             symbols
-                                         in
-                                         ( M.add methodName
-                                             {
-                                               id;
-                                               traitMethod =
-                                                 Some (name, methodName);
-                                               bounds = [];
-                                               typeParams;
-                                               allowsExplicitTypeArgs = true;
-                                               parameters;
-                                               parameterNames = [];
-                                               return;
-                                             }
-                                             methods,
-                                           symbols ))
-                                       (convert method_.WT.returnType))))
-                       (Ok (M.empty, symbols))
-                       declaration.WT.methods)
-                    (fun (methods, symbols) ->
-                      Ok
-                        ( {
-                            globals with
-                            traits =
-                              M.add name
-                                {
-                                  identity = name;
-                                  methodOrder =
-                                    List.map
-                                      (fun (method_ : WT.traitMethodDecl) ->
-                                        method_.WT.name.WT.name)
-                                      declaration.WT.methods;
-                                  methodEffects =
-                                    M.of_list
-                                      (List.map
-                                         (fun (method_ : WT.traitMethodDecl) ->
-                                           ( method_.WT.name.WT.name,
-                                             Option.map
-                                               (fun effects ->
-                                                 List.sort_uniq String.compare
-                                                   (List.map
-                                                      (fun (ceiling :
-                                                             WT.identifier) ->
-                                                        ceiling.WT.name)
-                                                      effects))
-                                               method_.WT.effects ))
-                                         declaration.WT.methods);
-                                  traitParams;
-                                  requirements = [];
-                                  methods;
-                                }
-                                globals.traits;
-                          },
-                          symbols ))
-          | _ -> Ok (globals, symbols)))
+      match item with
+      | WS.Trait (path, declaration) ->
+          let name =
+            String.concat "." (path @ [ declaration.WT.name.WT.name ])
+          in
+          if M.mem name globals.traits then
+            Error ("Duplicate trait '" ^ name ^ "'")
+          else
+            let traitParams = List.map fst declaration.WT.typeParams in
+            if List.length traitParams <> S.cardinal (S.of_list traitParams)
+            then Error ("Duplicate type parameter in trait '" ^ name ^ "'")
+            else
+              bind
+                (List.fold_left
+                   (fun result (method_ : WT.traitMethodDecl) ->
+                     bind result (fun (methods, symbols) ->
+                         let methodName = method_.WT.name.WT.name in
+                         if M.mem methodName methods then
+                           Error ("Duplicate trait method '" ^ methodName ^ "'")
+                         else
+                           let typeParams =
+                             traitParams @ List.map fst method_.WT.typeParams
+                           in
+                           if
+                             List.length typeParams
+                             <> S.cardinal (S.of_list typeParams)
+                           then
+                             Error
+                               ("Duplicate type parameter in trait method '"
+                              ^ methodName ^ "'")
+                           else
+                             let convert =
+                               resolveWrittenType internalAccess types path
+                                 (S.of_list typeParams)
+                             in
+                             bind (parameterTypes convert method_.WT.parameters)
+                               (fun parameters ->
+                                 map
+                                   (fun return ->
+                                     let id, symbols =
+                                       C.internFunction
+                                         (name ^ "." ^ methodName)
+                                         symbols
+                                     in
+                                     ( M.add methodName
+                                         {
+                                           id;
+                                           traitMethod = Some (name, methodName);
+                                           bounds = [];
+                                           typeParams;
+                                           allowsExplicitTypeArgs = true;
+                                           parameters;
+                                           parameterNames = [];
+                                           return;
+                                         }
+                                         methods,
+                                       symbols ))
+                                   (convert method_.WT.returnType))))
+                   (Ok (M.empty, symbols))
+                   declaration.WT.methods)
+                (fun (methods, symbols) ->
+                  Ok
+                    ( {
+                        globals with
+                        traits =
+                          M.add name
+                            {
+                              identity = name;
+                              methodOrder =
+                                List.map
+                                  (fun (method_ : WT.traitMethodDecl) ->
+                                    method_.WT.name.WT.name)
+                                  declaration.WT.methods;
+                              traitParams;
+                              requirements = [];
+                              methods;
+                            }
+                            globals.traits;
+                      },
+                      symbols ))
+      | _ -> Ok (globals, symbols))
     (base, symbols) items
 
 (* Implementation bodies are ordinary functions in a private source module. *)
@@ -285,271 +268,255 @@ let validate (globals : globals) implementations =
   foldNamed
     (fun (_, methodPath, _) -> Some (String.concat "." methodPath))
     (fun globals (path, methodPath, (declaration : WT.implDecl)) ->
-      (
-          let spelling = WS.qualifiedType declaration.WT.trait_ in
-          match resolveTrait globals path spelling with
-          | None -> Error ("Unknown trait '" ^ spelling ^ "'")
-          | Some (traitName, trait_) ->
-              let typeParams = List.map fst declaration.WT.typeParams in
-              if List.length typeParams <> S.cardinal (S.of_list typeParams)
-              then Error "Duplicate implementation type parameter"
-              else
-                let convert =
-                  resolveWrittenType globals.internalAccess globals.types path
-                    (S.of_list typeParams)
-                in
-                bind (convert declaration.WT.forType) (fun selfType ->
-                    bind
-                      (ResultList.traverse convert
-                         declaration.WT.trait_.WT.typeArgs) (fun args ->
-                        let traitArgs = selfType :: args in
-                        if
-                          List.length traitArgs
-                          <> List.length trait_.traitParams
-                        then
-                          Error
-                            ("Trait '" ^ traitName
-                           ^ "' type argument count mismatch")
-                        else
-                          let substitution =
-                            M.of_list
-                              (List.combine trait_.traitParams traitArgs)
+      let spelling = WS.qualifiedType declaration.WT.trait_ in
+      match resolveTrait globals path spelling with
+      | None -> Error ("Unknown trait '" ^ spelling ^ "'")
+      | Some (traitName, trait_) ->
+          let typeParams = List.map fst declaration.WT.typeParams in
+          if List.length typeParams <> S.cardinal (S.of_list typeParams) then
+            Error "Duplicate implementation type parameter"
+          else
+            let convert =
+              resolveWrittenType globals.internalAccess globals.types path
+                (S.of_list typeParams)
+            in
+            bind (convert declaration.WT.forType) (fun selfType ->
+                bind
+                  (ResultList.traverse convert declaration.WT.trait_.WT.typeArgs)
+                  (fun args ->
+                    let traitArgs = selfType :: args in
+                    if List.length traitArgs <> List.length trait_.traitParams
+                    then
+                      Error
+                        ("Trait '" ^ traitName
+                       ^ "' type argument count mismatch")
+                    else
+                      let substitution =
+                        M.of_list (List.combine trait_.traitParams traitArgs)
+                      in
+                      bind
+                        (resolveBounds globals path typeParams
+                           declaration.WT.bounds) (fun implementationBounds ->
+                          let bounds =
+                            implementationBounds
+                            @ List.map
+                                (TraitResolution.substitute substitution)
+                                trait_.requirements
                           in
-                          bind
-                            (resolveBounds globals path typeParams
-                               declaration.WT.bounds)
-                            (fun implementationBounds ->
-                              let bounds =
-                                implementationBounds
-                                @ List.map
-                                    (TraitResolution.substitute substitution)
-                                    trait_.requirements
-                              in
-                              let patternVars =
-                                List.fold_left
-                                  (fun vars typ ->
-                                    Types.collectTypeVarsInType typ vars)
-                                  [] traitArgs
-                              in
-                              if
-                                List.exists
-                                  (fun param ->
-                                    not (List.mem param patternVars))
-                                  typeParams
-                              then
-                                Error "Unresolved implementation type parameter"
-                              else
-                                bind
-                                  (List.fold_left
-                                     (fun result member ->
-                                       bind result (fun (methods, arguments) ->
-                                           let name, signature =
-                                             match member with
-                                             | WT.IMethod fn ->
-                                                 let name =
-                                                   fn.WT.name.WT.name
-                                                 in
-                                                 ( name,
-                                                   M.find_opt
-                                                     (String.concat "."
-                                                        (methodPath @ [ name ]))
-                                                     globals.functions )
-                                             | WT.IAlias value ->
-                                                 let source =
-                                                   match value.WT.body with
-                                                   | WT.EVariable (_, name) ->
-                                                       Some [ name ]
-                                                   | WT.EFnName (_, name)
-                                                     when not (hiddenBuiltin globals.internalAccess name) ->
-                                                       Some
-                                                         (qualifiedFnName name)
-                                                   | _ -> None
-                                                 in
-                                                 ( value.WT.name.WT.name,
-                                                   Option.bind source
-                                                     (resolveFunction
-                                                        {
-                                                          globals with
-                                                          modulePath = path;
-                                                        }) )
-                                           in
-                                           if M.mem name methods then
+                          let patternVars =
+                            List.fold_left
+                              (fun vars typ ->
+                                Types.collectTypeVarsInType typ vars)
+                              [] traitArgs
+                          in
+                          if
+                            List.exists
+                              (fun param -> not (List.mem param patternVars))
+                              typeParams
+                          then Error "Unresolved implementation type parameter"
+                          else
+                            bind
+                              (List.fold_left
+                                 (fun result member ->
+                                   bind result (fun (methods, arguments) ->
+                                       let name, signature =
+                                         match member with
+                                         | WT.IMethod fn ->
+                                             let name = fn.WT.name.WT.name in
+                                             ( name,
+                                               M.find_opt
+                                                 (String.concat "."
+                                                    (methodPath @ [ name ]))
+                                                 globals.functions )
+                                         | WT.IAlias value ->
+                                             let source =
+                                               match value.WT.body with
+                                               | WT.EVariable (_, name) ->
+                                                   Some [ name ]
+                                               | WT.EFnName (_, name)
+                                                 when not
+                                                        (hiddenBuiltin
+                                                           globals
+                                                             .internalAccess
+                                                           name) ->
+                                                   Some (qualifiedFnName name)
+                                               | _ -> None
+                                             in
+                                             ( value.WT.name.WT.name,
+                                               Option.bind source
+                                                 (resolveFunction
+                                                    {
+                                                      globals with
+                                                      modulePath = path;
+                                                    }) )
+                                       in
+                                       if M.mem name methods then
+                                         Error
+                                           ("Duplicate implementation method '"
+                                          ^ name ^ "'")
+                                       else
+                                         match
+                                           ( M.find_opt name trait_.methods,
+                                             signature )
+                                         with
+                                         | None, _ ->
                                              Error
-                                               ("Duplicate implementation \
-                                                 method '" ^ name ^ "'")
-                                           else
-                                             match
-                                               ( M.find_opt name trait_.methods,
-                                                 signature )
-                                             with
-                                             | None, _ ->
-                                                 Error
-                                                   ("Extra trait method '"
-                                                  ^ name ^ "'")
-                                             | _, None ->
-                                                 Error
-                                                   ("Unknown implementation \
-                                                     method alias '" ^ name
-                                                  ^ "'")
-                                             | Some expected, Some actual ->
-                                                 let methodParams =
-                                                   List.filter
-                                                     (fun param ->
-                                                       not
-                                                         (List.mem param
-                                                            trait_.traitParams))
-                                                     expected.typeParams
-                                                 in
-                                                 let fresh, renaming =
-                                                   CheckingDiagnostics
-                                                   .freshenTypeParams
-                                                     (Some
-                                                        (String.concat "."
-                                                           (methodPath
-                                                          @ [ name ])))
-                                                     methodParams
-                                                 in
-                                                 let expectedSubst =
-                                                   List.fold_left
-                                                     (fun subst (old, fresh) ->
-                                                       M.add old
-                                                         (AST.TVar fresh) subst)
-                                                     substitution
-                                                     (List.combine methodParams
-                                                        fresh)
-                                                 in
-                                                 let expectedParameters =
-                                                   List.map
-                                                     (Types.applySubst
-                                                        expectedSubst)
-                                                     expected.parameters
-                                                 and expectedReturn =
-                                                   Types.applySubst
-                                                     expectedSubst
-                                                     expected.return
-                                                 in
-                                                 if
-                                                   Option.is_some
-                                                     actual.traitMethod
-                                                 then
-                                                   Error
-                                                     ("Trait method signature \
-                                                       mismatch: '" ^ name ^ "'"
-                                                     )
-                                                 else
-                                                   bind
-                                                     (Result.map_error
-                                                        (fun error ->
-                                                          "Trait method \
-                                                           signature mismatch: \
-                                                           '" ^ name ^ "': "
-                                                          ^ error)
-                                                        (Unification
-                                                         .inferTypeArgs
-                                                           actual.typeParams
-                                                           actual.parameters
-                                                           expectedParameters
-                                                           (Some actual.return)
-                                                           (Some expectedReturn)))
-                                                     (fun inferred ->
-                                                       let actualSubst =
-                                                         M.of_list
-                                                           (List.combine
-                                                              actual.typeParams
-                                                              inferred)
-                                                       in
-                                                       let allowed =
-                                                         bounds
-                                                         @ List.map
-                                                             (TraitResolution
-                                                              .substitute
-                                                                expectedSubst)
-                                                             expected.bounds
-                                                       in
-                                                       let free =
-                                                         List.fold_left
-                                                           (fun vars typ ->
-                                                             Types
-                                                             .collectTypeVarsInType
-                                                               typ vars)
-                                                           [] inferred
-                                                       in
-                                                       if
-                                                         List.map
-                                                           (Types.applySubst
-                                                              actualSubst)
-                                                           actual.parameters
-                                                         <> expectedParameters
-                                                         || Types.applySubst
-                                                              actualSubst
-                                                              actual.return
-                                                            <> expectedReturn
-                                                         || List.exists
-                                                              (fun var ->
-                                                                not
-                                                                  (List.mem var
-                                                                     (typeParams
-                                                                    @ fresh)))
-                                                              free
-                                                         || List.exists
-                                                              (fun obligation ->
-                                                                not
-                                                                  (List.mem
-                                                                     (TraitResolution
-                                                                      .substitute
-                                                                        actualSubst
-                                                                        obligation)
-                                                                     allowed))
-                                                              actual.bounds
-                                                       then
-                                                         Error
-                                                           ("Trait method \
-                                                             signature \
-                                                             mismatch: '" ^ name
-                                                          ^ "'")
-                                                       else
-                                                         let _ = renaming in
-                                                         Ok
-                                                           ( M.add name actual
-                                                               methods,
-                                                             M.add name
-                                                               (inferred, fresh)
-                                                               arguments ))))
-                                     (Ok (M.empty, M.empty))
-                                     declaration.WT.members)
-                                  (fun (methodFunctions, methodArguments) ->
-                                    match
-                                      List.find_opt
-                                        (fun (name, _) ->
-                                          not (M.mem name methodFunctions))
-                                        (M.bindings trait_.methods)
-                                    with
-                                    | Some (name, _) ->
-                                        Error
-                                          ("Missing trait method '" ^ name ^ "'")
-                                    | None ->
-                                        Ok
-                                          {
-                                            globals with
-                                            implementations =
-                                              globals.implementations
-                                              @ [
-                                                  {
-                                                    identity =
-                                                      String.concat "."
-                                                        methodPath;
-                                                    packageLocation =
-                                                      packageLocation path declaration;
-                                                    traitName;
-                                                    selfType;
-                                                    traitArgs;
-                                                    typeParams;
-                                                    bounds;
-                                                    methodFunctions;
-                                                    methodArguments;
-                                                  };
-                                                ];
-                                          }))))))
+                                               ("Extra trait method '" ^ name
+                                              ^ "'")
+                                         | _, None ->
+                                             Error
+                                               ("Unknown implementation method \
+                                                 alias '" ^ name ^ "'")
+                                         | Some expected, Some actual ->
+                                             let methodParams =
+                                               List.filter
+                                                 (fun param ->
+                                                   not
+                                                     (List.mem param
+                                                        trait_.traitParams))
+                                                 expected.typeParams
+                                             in
+                                             let fresh, renaming =
+                                               CheckingDiagnostics
+                                               .freshenTypeParams
+                                                 (Some
+                                                    (String.concat "."
+                                                       (methodPath @ [ name ])))
+                                                 methodParams
+                                             in
+                                             let expectedSubst =
+                                               List.fold_left
+                                                 (fun subst (old, fresh) ->
+                                                   M.add old (AST.TVar fresh)
+                                                     subst)
+                                                 substitution
+                                                 (List.combine methodParams
+                                                    fresh)
+                                             in
+                                             let expectedParameters =
+                                               List.map
+                                                 (Types.applySubst expectedSubst)
+                                                 expected.parameters
+                                             and expectedReturn =
+                                               Types.applySubst expectedSubst
+                                                 expected.return
+                                             in
+                                             if
+                                               Option.is_some actual.traitMethod
+                                             then
+                                               Error
+                                                 ("Trait method signature \
+                                                   mismatch: '" ^ name ^ "'")
+                                             else
+                                               bind
+                                                 (Result.map_error
+                                                    (fun error ->
+                                                      "Trait method signature \
+                                                       mismatch: '" ^ name
+                                                      ^ "': " ^ error)
+                                                    (Unification.inferTypeArgs
+                                                       actual.typeParams
+                                                       actual.parameters
+                                                       expectedParameters
+                                                       (Some actual.return)
+                                                       (Some expectedReturn)))
+                                                 (fun inferred ->
+                                                   let actualSubst =
+                                                     M.of_list
+                                                       (List.combine
+                                                          actual.typeParams
+                                                          inferred)
+                                                   in
+                                                   let allowed =
+                                                     bounds
+                                                     @ List.map
+                                                         (TraitResolution
+                                                          .substitute
+                                                            expectedSubst)
+                                                         expected.bounds
+                                                   in
+                                                   let free =
+                                                     List.fold_left
+                                                       (fun vars typ ->
+                                                         Types
+                                                         .collectTypeVarsInType
+                                                           typ vars)
+                                                       [] inferred
+                                                   in
+                                                   if
+                                                     List.map
+                                                       (Types.applySubst
+                                                          actualSubst)
+                                                       actual.parameters
+                                                     <> expectedParameters
+                                                     || Types.applySubst
+                                                          actualSubst
+                                                          actual.return
+                                                        <> expectedReturn
+                                                     || List.exists
+                                                          (fun var ->
+                                                            not
+                                                              (List.mem var
+                                                                 (typeParams
+                                                                @ fresh)))
+                                                          free
+                                                     || List.exists
+                                                          (fun obligation ->
+                                                            not
+                                                              (List.mem
+                                                                 (TraitResolution
+                                                                  .substitute
+                                                                    actualSubst
+                                                                    obligation)
+                                                                 allowed))
+                                                          actual.bounds
+                                                   then
+                                                     Error
+                                                       ("Trait method \
+                                                         signature mismatch: '"
+                                                      ^ name ^ "'")
+                                                   else
+                                                     let _ = renaming in
+                                                     Ok
+                                                       ( M.add name actual
+                                                           methods,
+                                                         M.add name
+                                                           (inferred, fresh)
+                                                           arguments ))))
+                                 (Ok (M.empty, M.empty))
+                                 declaration.WT.members)
+                              (fun (methodFunctions, methodArguments) ->
+                                match
+                                  List.find_opt
+                                    (fun (name, _) ->
+                                      not (M.mem name methodFunctions))
+                                    (M.bindings trait_.methods)
+                                with
+                                | Some (name, _) ->
+                                    Error ("Missing trait method '" ^ name ^ "'")
+                                | None ->
+                                    Ok
+                                      {
+                                        globals with
+                                        implementations =
+                                          globals.implementations
+                                          @ [
+                                              {
+                                                identity =
+                                                  String.concat "." methodPath;
+                                                packageLocation =
+                                                  packageLocation path
+                                                    declaration;
+                                                traitName;
+                                                selfType;
+                                                traitArgs;
+                                                typeParams;
+                                                bounds;
+                                                methodFunctions;
+                                                methodArguments;
+                                              };
+                                            ];
+                                      })))))
     globals implementations
 
 let functions (globals : globals) =
@@ -591,7 +558,8 @@ let functions (globals : globals) =
               let path =
                 List.rev
                   (List.tl
-                     (List.rev (String.split_on_char '.' implementation.identity)))
+                     (List.rev
+                        (String.split_on_char '.' implementation.identity)))
               in
               let path =
                 match List.rev path with
@@ -609,7 +577,8 @@ let functions (globals : globals) =
           (fun methodName signature aliases ->
             List.fold_left
               (fun aliases location ->
-                M.update (location ^ "." ^ methodName)
+                M.update
+                  (location ^ "." ^ methodName)
                   (function
                     | None -> Some [ signature ]
                     | Some values -> Some (signature :: values))
@@ -636,7 +605,7 @@ let functions (globals : globals) =
     globals.traits functions
 
 (* The upstream trait hash includes binder names, ordered method signatures,
-   bounds and effect ceilings, but excludes declaration and parameter names. *)
+   and bounds, but excludes declaration and parameter names. *)
 let canonicalizeTraits localNames (globals : globals) =
   let shape (trait_ : traitSignature) =
     ( trait_.traitParams,
@@ -648,8 +617,7 @@ let canonicalizeTraits localNames (globals : globals) =
             method_.typeParams,
             method_.parameters,
             method_.return,
-            method_.bounds,
-            M.find name trait_.methodEffects ))
+            method_.bounds ))
         trait_.methodOrder )
   in
   let rec normalize (traits : traitSignature M.t) =
@@ -726,62 +694,58 @@ let prepareBounds (globals : globals) items =
   in
   foldNamed itemName
     (fun globals item ->
-      (
-          match item with
-          | WS.Function (path, fn) -> (
-              let name = String.concat "." (path @ [ fn.WT.name.WT.name ]) in
-              match M.find_opt name globals.functions with
-              | None -> Crash.crash "Missing predeclared bounded function"
-              | Some signature ->
-                  Result.map
-                    (fun bounds ->
-                      {
-                        globals with
-                        functions =
-                          M.add name { signature with bounds } globals.functions;
-                      })
-                    (resolveBounds globals path signature.typeParams
-                       fn.WT.bounds))
-          | WS.Trait (path, declaration) -> (
-              let name =
-                String.concat "." (path @ [ declaration.WT.name.WT.name ])
-              in
-              match M.find_opt name globals.traits with
-              | None -> Crash.crash "Missing predeclared bounded trait"
-              | Some trait_ ->
+      match item with
+      | WS.Function (path, fn) -> (
+          let name = String.concat "." (path @ [ fn.WT.name.WT.name ]) in
+          match M.find_opt name globals.functions with
+          | None -> Crash.crash "Missing predeclared bounded function"
+          | Some signature ->
+              Result.map
+                (fun bounds ->
+                  {
+                    globals with
+                    functions =
+                      M.add name { signature with bounds } globals.functions;
+                  })
+                (resolveBounds globals path signature.typeParams fn.WT.bounds))
+      | WS.Trait (path, declaration) -> (
+          let name =
+            String.concat "." (path @ [ declaration.WT.name.WT.name ])
+          in
+          match M.find_opt name globals.traits with
+          | None -> Crash.crash "Missing predeclared bounded trait"
+          | Some trait_ ->
+              bind
+                (resolveBounds globals path trait_.traitParams
+                   declaration.WT.bounds) (fun requirements ->
                   bind
-                    (resolveBounds globals path trait_.traitParams
-                       declaration.WT.bounds) (fun requirements ->
-                      bind
-                        (List.fold_left
-                           (fun result (method_ : WT.traitMethodDecl) ->
-                             bind result (fun methods ->
-                                 let methodName = method_.WT.name.WT.name in
-                                 match M.find_opt methodName methods with
-                                 | None ->
-                                     Crash.crash
-                                       "Missing predeclared bounded trait \
-                                        method"
-                                 | Some (signature : functionSignature) ->
-                                     Result.map
-                                       (fun bounds ->
-                                         M.add methodName
-                                           { signature with bounds } methods)
-                                       (resolveBounds globals path
-                                          signature.typeParams
-                                          (declaration.WT.bounds
-                                         @ method_.WT.bounds))))
-                           (Ok trait_.methods) declaration.WT.methods)
-                        (fun methods ->
-                          Ok
-                            {
-                              globals with
-                              traits =
-                                M.add name
-                                  { trait_ with methods; requirements }
-                                  globals.traits;
-                            })))
-          | _ -> Ok globals))
+                    (List.fold_left
+                       (fun result (method_ : WT.traitMethodDecl) ->
+                         bind result (fun methods ->
+                             let methodName = method_.WT.name.WT.name in
+                             match M.find_opt methodName methods with
+                             | None ->
+                                 Crash.crash
+                                   "Missing predeclared bounded trait method"
+                             | Some (signature : functionSignature) ->
+                                 Result.map
+                                   (fun bounds ->
+                                     M.add methodName { signature with bounds }
+                                       methods)
+                                   (resolveBounds globals path
+                                      signature.typeParams
+                                      (declaration.WT.bounds @ method_.WT.bounds))))
+                       (Ok trait_.methods) declaration.WT.methods)
+                    (fun methods ->
+                      Ok
+                        {
+                          globals with
+                          traits =
+                            M.add name
+                              { trait_ with methods; requirements }
+                              globals.traits;
+                        })))
+      | _ -> Ok globals)
     globals items
   |> Result.map (canonicalizeTraits localNames)
 
@@ -878,7 +842,8 @@ let catalog (globals : globals) symbols =
                      TraitResolution.checkType catalog signature.bounds typ))
                (Ok ())
                (signature.return :: signature.parameters))
-           () (M.bindings globals.functions))
+           ()
+           (M.bindings globals.functions))
         (fun () -> Ok catalog))
 
 let checkSignatureBounds (globals : globals) state

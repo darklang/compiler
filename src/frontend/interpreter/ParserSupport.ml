@@ -14,7 +14,6 @@ module WT = WrittenTypes
    stray token inside a construct
    pipe RHS isn't a valid segment
    invalid match pattern shape
-   unknown effect name in a `:{…}` row
    malformed interpolation body/braces
    parser step budget exhausted (parser bug)
    tokenizer-level recovery (unterminated literal, …)
@@ -31,7 +30,6 @@ module DiagnosticCode = struct
   let unexpected = "PARSE-UNEXPECTED"
   let pipeSegment = "PARSE-PIPE-SEGMENT"
   let pattern = "PARSE-PATTERN"
-  let effect_ = "PARSE-EFFECT"
   let interpolation = "PARSE-INTERPOLATION"
   let internalLoop = "PARSE-INTERNAL-LOOP"
   let lex = "LEX"
@@ -177,14 +175,14 @@ let isIntLit = function
   | TUInt32 _ | TUInt64 _ | TInt128 _ | TUInt128 _ ->
       true
   | TFloat _ | TFloat32 _ | TDecimal _ | TStringLit _ | TCharLit _
-  | TInterpString | TTrue | TFalse
-  | TPlus | TPlusPlus | TMinus | TStar | TStarStar | TSlash | TLParen | TRParen
-  | TLet | TVal | TIn | TIf | TElif | TThen | TElse | TType | TTrait | TImpl
-  | TCons | TColon | TComma | TSemicolon | TDot | TLBrace | TRBrace | TBar | TOf
-  | TMatch | TWith | TFun | TArrow | TUnderscore | TWhen | TLBracket | TRBracket
-  | TEquals | TEqEq | TNeq | TLt | TGt | TLte | TGte | TAnd | TOr | TQuestion
-  | TNot | TPipe | TDotDotDot | TPercent | TShl | TShr | TBitAnd | TBitXor
-  | TBitNot | TAt | TIdent _ | TEOF ->
+  | TInterpString | TTrue | TFalse | TPlus | TPlusPlus | TMinus | TStar
+  | TStarStar | TSlash | TLParen | TRParen | TLet | TVal | TIn | TIf | TElif
+  | TThen | TElse | TType | TTrait | TImpl | TCons | TColon | TComma
+  | TSemicolon | TDot | TLBrace | TRBrace | TBar | TOf | TMatch | TWith | TFun
+  | TArrow | TUnderscore | TWhen | TLBracket | TRBracket | TEquals | TEqEq
+  | TNeq | TLt | TGt | TLte | TGte | TAnd | TOr | TQuestion | TNot | TPipe
+  | TDotDotDot | TPercent | TShl | TShr | TBitAnd | TBitXor | TBitNot | TAt
+  | TIdent _ | TEOF ->
       false
 
 (*
@@ -208,8 +206,7 @@ let canStartAtom token =
        ]
   ||
   match token with
-  | TFloat _ | TFloat32 _ | TDecimal _ | TCharLit _ | TStringLit _ | TIdent _
-    ->
+  | TFloat _ | TFloat32 _ | TDecimal _ | TCharLit _ | TStringLit _ | TIdent _ ->
       true
   | _ -> false
 [@@warning "-4"]
@@ -275,11 +272,14 @@ let fieldTok state index =
   let text = txt state index in
   if
     text <> ""
-    && text.[0] >= 'a' && text.[0] <= 'z'
+    && text.[0] >= 'a'
+    && text.[0] <= 'z'
     && String.for_all
          (fun c ->
-           (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
-           || (c >= '0' && c <= '9') || c = '_')
+           (c >= 'a' && c <= 'z')
+           || (c >= 'A' && c <= 'Z')
+           || (c >= '0' && c <= '9')
+           || c = '_')
          text
   then TIdent text
   else tok state index
@@ -520,7 +520,8 @@ let rootCase range typeName caseName fields =
 let float32Parts state index text =
   let nearest =
     Int32.float_of_bits
-      (Int32.bits_of_float (Option.value (float_of_string_opt text) ~default:0.))
+      (Int32.bits_of_float
+         (Option.value (float_of_string_opt text) ~default:0.))
   in
   if Float.is_finite nearest then exactFloatParts nearest
   else (
@@ -530,7 +531,8 @@ let float32Parts state index text =
 
 let float32Literal state index negative range text =
   let whole, fraction = float32Parts state index text in
-  rootCase range "Float32" "FLOAT32" [ WT.EFloat (range, negative, whole, fraction) ]
+  rootCase range "Float32" "FLOAT32"
+    [ WT.EFloat (range, negative, whole, fraction) ]
 
 let decimalParts state index text =
   let whole, fraction =
@@ -798,9 +800,3 @@ let requireElementSeparator state previousRange next expected =
     tok state next <> TEOF
     && (rng state next).start.row <= previousRange.end_.row
   then errExpected state next expected
-
-(*
-   The effect names a `:{…}` row may use: the `Effects.Effect` case names.
-*)
-let effectCaseNames =
-  List.map LibExecution_Effects.caseName LibExecution_Effects.all

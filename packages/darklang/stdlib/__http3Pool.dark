@@ -101,7 +101,7 @@ let __bodyClose(lease: Stdlib.__Http3Pool.BodyLease): Unit =
       | Error(_) -> false
       | Ok(wire) ->
         let entry = { lease.entry with state = { lease.entry.state with wire = wire } } in
-        Stdlib.__Http3Pool.reusable(entry.state) && lease.returnOwner entry in
+        Stdlib.__Http3Pool.reusable(entry.state) && lease.returnOwner(entry) in
   let _ = if returned then () else Stdlib.__Http3.close(body.state) in
   Stdlib.Stream.__cellDispose<Stdlib.__Http3Client.Body>(lease.cell)
 

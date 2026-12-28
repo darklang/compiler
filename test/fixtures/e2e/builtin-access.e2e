@@ -1,7 +1,7 @@
 // Only the implementation may name builtins. Operators still dispatch normally.
 Builtin.power(2L, 3L) = compileerror="Internal identifier not allowed in user code: Builtin.power"
 (2L |> Builtin.power(3L)) = compileerror="Internal identifier not allowed in user code: Builtin.power"
-(let pow = Builtin.power in pow 2L 3L) = compileerror="Internal identifier not allowed in user code: Builtin.power"
+(let pow = Builtin.power in pow(2L, 3L)) = compileerror="Internal identifier not allowed in user code: Builtin.power"
 Builtin.listLength([1L]) = compileerror="Internal identifier not allowed in user code: Builtin.listLength"
 Builtin.negate(2L) = compileerror="Internal identifier not allowed in user code: Builtin.negate"
 2L ** 3L = 8L

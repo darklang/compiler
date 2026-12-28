@@ -151,7 +151,7 @@ let __route(context: Stdlib.HttpServer.Quic.Context, state: Stdlib.HttpServer.Qu
       // Only a successful send returns a new closing nonce. Failure retires
       // the keys rather than retrying encryption from the previous number.
       let immediate = { context.socket with send = fun(peer, bytes, _timeout) ->
-        context.socket.send peer bytes 0 } in
+        context.socket.send(peer, bytes, 0) } in
       { state with recent = Stdlib.List.map(state.recent, fun entry ->
           match entry.closing with
           | Some(closing) ->

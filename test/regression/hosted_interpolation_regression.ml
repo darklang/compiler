@@ -47,5 +47,5 @@ let () =
   (* the parser's own call: Display when the type has one, otherwise inspect *)
   expect [ "Darklang"; "Stdlib"; "Display"; "display" ] "$\"<{value}>\"";
   (* a call someone wrote stays the call *)
-  expect [ "Builtin"; "display" ] "$\"<{Builtin.display (value)}>\"";
+  expect [ "Builtin"; "display" ] "$\"<{Builtin.display(value)}>\"";
   print_endline "A saved interpolation renders as interpolation"

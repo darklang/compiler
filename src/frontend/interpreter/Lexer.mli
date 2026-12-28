@@ -12,6 +12,7 @@ type spannedToken = {
 }
 
 val unescape : string -> string
+val escapeLength : int array -> int -> int
 val hasInvalidEscape : string -> bool
 val findInterpExprClose : string -> int -> int -> int
 val hasInvalidEscapeInterp : string -> bool

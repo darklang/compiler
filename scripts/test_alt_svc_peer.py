@@ -26,28 +26,28 @@ ROOT = Path(__file__).resolve().parents[1]
 BODY = b"alternative" * 7000
 DARK = '''// session.dark - Learn, use, invalidate and relearn an authenticated alternative.
 let run () : Unit =
-  match Stdlib.Cli.__Args.get 0, Stdlib.Cli.__Args.get 1 with
+  match Stdlib.Cli.__Args.get(0), Stdlib.Cli.__Args.get(1) with
   | Ok port, Ok ca ->
-    match Stdlib.Cli.FileSystem.readFile ca |> Stdlib.Result.mapError (fun _error -> "CA read failed") |> Stdlib.Result.andThen Stdlib.__Tls13Client.parsePemBundle with
-    | Error message -> Stdlib.printLine message
+    match Stdlib.Cli.FileSystem.readFile(ca) |> Stdlib.Result.mapError (fun _error -> "CA read failed") |> Stdlib.Result.andThen(Stdlib.__Tls13Client.parsePemBundle) with
+    | Error message -> Stdlib.printLine(message)
     | Ok roots ->
-      let session = Stdlib.HttpClientSession.createTrustedWithRoots roots in
+      let session = Stdlib.HttpClientSession.createTrustedWithRoots(roots) in
       let url = "https://localhost:" + port + "/session" in
-      let result = session.request "GET" url [] Stdlib.Blob.empty |> Stdlib.Result.andThen (fun first ->
-        if first.statusCode != 200 || Stdlib.Blob.length first.body != 3 then Error Stdlib.HttpClient.RequestError.NetworkError
-        else let _ = @CLEAR@ in session.request "GET" url [] Stdlib.Blob.empty |> Stdlib.Result.andThen (fun second ->
-          if second.statusCode != @SECOND_STATUS@ || Stdlib.Blob.length second.body != @SECOND_SIZE@ then Error Stdlib.HttpClient.RequestError.NetworkError
-          else session.request "GET" url [] Stdlib.Blob.empty |> Stdlib.Result.andThen (fun third ->
-            if third.statusCode != 200 || Stdlib.Blob.length third.body != @THIRD_SIZE@ then Error Stdlib.HttpClient.RequestError.NetworkError
-            else session.stream "GET" url [] Stdlib.Blob.empty |> Stdlib.Result.map (fun fourth ->
+      let result = session.request("GET", url, [], Stdlib.Blob.empty) |> Stdlib.Result.andThen((fun first ->
+        if first.statusCode != 200 || Stdlib.Blob.length(first.body) != 3 then Error(Stdlib.HttpClient.RequestError.NetworkError)
+        else let _ = @CLEAR@) in session.request("GET", url, [], Stdlib.Blob.empty) |> Stdlib.Result.andThen((fun second ->
+          if second.statusCode != @SECOND_STATUS@ ||(Stdlib.Blob.length, second.body) != @SECOND_SIZE@) then Error(Stdlib.HttpClient.RequestError.NetworkError)
+          else session.request("GET", url, [], Stdlib.Blob.empty) |> Stdlib.Result.andThen((fun third ->
+            if third.statusCode != 200 || Stdlib.Blob.length(third.body) != @THIRD_SIZE@) then Error(Stdlib.HttpClient.RequestError.NetworkError)
+            else session.stream("GET", url, [], Stdlib.Blob.empty) |> Stdlib.Result.map (fun fourth ->
               let _ = session.close () in
-              let bytes = Stdlib.Stream.toBlob fourth.body in
-              let _ = Stdlib.Stream.close fourth.body in
-              fourth.statusCode == 200 && Stdlib.Blob.length bytes == @FOURTH_SIZE@)))) in
+              let bytes = Stdlib.Stream.toBlob(fourth.body) in
+              let _ = Stdlib.Stream.close(fourth.body) in
+              fourth.statusCode == 200 && Stdlib.Blob.length(bytes) == @(FOURTH_SIZE)@)))) in
       let _ = session.close () in
       let _ = session.close () in
-      match result with | Ok true -> Stdlib.printLine "DONE" | _ -> Stdlib.printLine "FAILED"
-  | _, _ -> Stdlib.printLine "Invalid arguments"
+      match result with | Ok true -> Stdlib.printLine("DONE") | _ -> Stdlib.printLine("FAILED")
+  | _, _ -> Stdlib.printLine("Invalid arguments")
 run ()
 '''
 

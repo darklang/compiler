@@ -2,11 +2,6 @@
 # code lacks: path<TAB>declaration<TAB>reason. scripts/repin-upstream writes it and
 # scripts/porting-regressions accepts exactly these.
 packages/darklang/cli/workspace/branches.dark	Darklang.Cli.Workspace.packagesOpened	Darklang.SCM.Branches.query: Unknown function or value 'Builtin.scmBranches'
-packages/darklang/cli/workspace/workspace.dark	Darklang.Cli.Workspace.renderHelp	Darklang.Tracing.Store.query: Unknown function or value 'Builtin.tracesQuery'
-packages/darklang/cli/workspace/workspace.dark	Darklang.Cli.Workspace.traceList	Darklang.Tracing.Store.query: Unknown function or value 'Builtin.tracesQuery'
-packages/darklang/cli/workspace/workspace.dark	Darklang.Cli.Workspace.traceMoved	Darklang.Tracing.Store.query: Unknown function or value 'Builtin.tracesQuery'
-packages/darklang/cli/workspace/workspace.dark	Darklang.Cli.Workspace.tracePlace	Darklang.Tracing.Store.query: Unknown function or value 'Builtin.tracesQuery'
-packages/darklang/cli/workspace/workspace.dark	Darklang.Cli.Workspace.traceStep	Darklang.Tracing.Store.query: Unknown function or value 'Builtin.tracesQuery'
 packages/darklang/tests/cli/aliases.dark	Darklang.Cli.Tests.Aliases.define	Darklang.Cli.Tests.Instance.tryCall: Unknown function or value 'Builtin.testInstanceCommand'
 packages/darklang/tests/cli/aliases.dark	Darklang.Cli.Tests.Aliases.defineReader	Darklang.Cli.Tests.Instance.tryCall: Unknown function or value 'Builtin.testInstanceCommand'
 packages/darklang/tests/cli/aliases.dark	Darklang.Cli.Tests.Aliases.defineWhere	Darklang.Cli.Tests.Instance.tryCall: Unknown function or value 'Builtin.testInstanceCommand'

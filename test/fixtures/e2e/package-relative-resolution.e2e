@@ -2,13 +2,13 @@
 
 module Darklang.Stdlib.Cli.PackageResolutionProbe =
   let renderNotFound () : String = Stdlib.display (Posix.Error.Os (Posix.Errno { os = Posix.Os.Linux, code = 2L }))
-  let renderOther () : String = Stdlib.display Posix.Error.InvalidUtf8
+  let renderOther () : String = Stdlib.display(Posix.Error.InvalidUtf8)
   let overwriteBashrc (content: String) : Result.Result<Unit, String> =
-    File.writeText "$HOME/.bashrc" content
-    |> Result.mapError (fun e -> Stdlib.display e)
+    File.writeText("$HOME/.bashrc", content)
+    |> Result.mapError (fun e -> Stdlib.display(e))
 
 module Darklang.Stdlib.PackageResolutionProbe =
-  let environmentAbsent () : Stdlib.Option.Option<String> = Env.get "DARKLANG_PACKAGE_RESOLUTION_MISSING_4B365"
+  let environmentAbsent () : Stdlib.Option.Option<String> = Env.get("DARKLANG_PACKAGE_RESOLUTION_MISSING_4B365")
 
 Darklang.Stdlib.Cli.PackageResolutionProbe.renderNotFound () = "No such file or directory"
 Darklang.Stdlib.Cli.PackageResolutionProbe.renderOther () = "File contents are not valid UTF-8"
@@ -16,7 +16,7 @@ Darklang.Stdlib.Cli.PackageResolutionProbe.renderOther () = "File contents are n
 let overwrite = Darklang.Stdlib.Cli.PackageResolutionProbe.overwriteBashrc in 0L = 0L
 Darklang.Stdlib.PackageResolutionProbe.environmentAbsent () = None
 
-Darklang.Stdlib.Cli.Posix.Error.kind Darklang.Stdlib.Cli.Posix.Error.InvalidUtf8 = Darklang.Stdlib.Cli.Posix.ErrorKind.InvalidData
-Stdlib.Cli.Posix.Error.kind Stdlib.Cli.Posix.Error.ProcessTimedOut = Stdlib.Cli.Posix.ErrorKind.TimedOut
-Darklang.Stdlib.Env.get "DARKLANG_PACKAGE_RESOLUTION_MISSING_4B365" = None
-Stdlib.Env.get "DARKLANG_PACKAGE_RESOLUTION_MISSING_4B365" = None
+Darklang.Stdlib.Cli.Posix.Error.kind(Darklang.Stdlib.Cli.Posix.Error.InvalidUtf8) = Darklang.Stdlib.Cli.Posix.ErrorKind.InvalidData
+Stdlib.Cli.Posix.Error.kind(Stdlib.Cli.Posix.Error.ProcessTimedOut) = Stdlib.Cli.Posix.ErrorKind.TimedOut
+Darklang.Stdlib.Env.get("DARKLANG_PACKAGE_RESOLUTION_MISSING_4B365") = None
+Stdlib.Env.get("DARKLANG_PACKAGE_RESOLUTION_MISSING_4B365") = None

@@ -31,6 +31,10 @@ let create symbols =
 
 let resolve state = Types.applySubst state.substitution
 
+let isFlexible state = function
+  | AST.TVar name | AST.TInferenceVar (_, name) -> S.mem name state.flexible
+  | _ -> false
+
 let markEarlyReturn target state =
   { state with earlyReturns = target :: state.earlyReturns }
 

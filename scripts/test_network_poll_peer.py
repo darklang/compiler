@@ -12,42 +12,42 @@ ROOT = Path(__file__).resolve().parents[1]
 
 SOURCE = '''// network_poll.dark - Wait for independent TCP and UDP readiness in one syscall.
 let run (tcpPort: Int64) (udpPort: Int64) : Stdlib.Result.Result<Unit, String> =
-  Stdlib.__Network.listenTcp4 [127L, 0L, 0L, 1L] tcpPort |> Stdlib.Result.mapError Stdlib.Int64.toString |> Stdlib.Result.andThen (fun listener ->
-    let result = Stdlib.__Datagram.bind4 [127L, 0L, 0L, 1L] udpPort |> Stdlib.Result.mapError Stdlib.Int64.toString |> Stdlib.Result.andThen (fun udp ->
+  Stdlib.__Network.listenTcp4([127L, 0L, 0L, 1L], tcpPort) |> Stdlib.Result.mapError(Stdlib.Int64.toString) |> Stdlib.Result.andThen (fun listener ->
+    let result = Stdlib.__Datagram.bind4([127L, 0L, 0L, 1L], udpPort) |> Stdlib.Result.mapError(Stdlib.Int64.toString) |> Stdlib.Result.andThen (fun udp ->
       let result = match udp.watch with
-      | None -> Error "Native UDP watch missing"
+      | None -> Error("Native UDP watch missing")
       | Some watch ->
-        Stdlib.printLine "LISTENING"
+        Stdlib.printLine("LISTENING")
         let entries = [Stdlib.__Network.Interest { watch = listener.watch, readable = true, writable = false },
           Stdlib.__Network.Interest { watch = watch, readable = true, writable = false }] in
-        Stdlib.__Network.waitSockets entries 5000L |> Stdlib.Result.mapError Stdlib.Int64.toString |> Stdlib.Result.andThen (fun events ->
-          let ready = Stdlib.List.map events (fun event -> Stdlib.Int64.toString event.index) in
-          Stdlib.printLine ("READY " + Stdlib.String.join ready ",")
-          if Stdlib.List.any events (fun event -> event.failed || event.closed || Stdlib.Bool.not event.readable) then Error "Invalid readiness"
-          else if Stdlib.List.any events (fun event -> event.index == 1L) then
-            Stdlib.__Datagram.receive udp 1000L |> Stdlib.Result.mapError Stdlib.Int64.toString |> Stdlib.Result.andThen (fun message ->
-              if Stdlib.Blob.toString message.payload == Ok "packet" then Ok () else Error "UDP payload changed")
-          else if Stdlib.List.any events (fun event -> event.index == 0L) then
-            Stdlib.__Network.acceptTcp listener 1000L |> Stdlib.Result.mapError Stdlib.Int64.toString |> Stdlib.Result.andThen (fun connection ->
+        Stdlib.__Network.waitSockets(entries, 5000L) |> Stdlib.Result.mapError(Stdlib.Int64.toString) |> Stdlib.Result.andThen (fun events ->
+          let ready = Stdlib.List.map(events, (fun event -> Stdlib.Int64.toString(event.index))) in
+          Stdlib.printLine ("READY " + Stdlib.String.join(ready, ","))
+          if Stdlib.List.any(events, (fun event -> event.failed || event.closed || Stdlib.Bool.not(event.readable))) then Error("Invalid readiness")
+          else if Stdlib.List.any(events, (fun event -> event.index == 1L)) then
+            Stdlib.__Datagram.receive(udp, 1000L) |> Stdlib.Result.mapError(Stdlib.Int64.toString) |> Stdlib.Result.andThen (fun message ->
+              if Stdlib.Blob.toString(message.payload) == Ok("packet") then Ok () else Error("UDP payload changed"))
+          else if Stdlib.List.any(events, (fun event -> event.index == 0L)) then
+            Stdlib.__Network.acceptTcp(listener, 1000L) |> Stdlib.Result.mapError(Stdlib.Int64.toString) |> Stdlib.Result.andThen (fun connection ->
               let result = match connection.watch with
-              | None -> Error "Native TCP watch missing"
+              | None -> Error("Native TCP watch missing")
               | Some watch ->
-                Stdlib.__Network.waitSockets [Stdlib.__Network.Interest { watch = watch, readable = true, writable = false }] 5000L
-                  |> Stdlib.Result.mapError Stdlib.Int64.toString |> Stdlib.Result.andThen (fun ready ->
-                    if Stdlib.List.length ready != 1 then Error "TCP payload not ready"
-                    else Stdlib.__Network.readTcp connection 4096L |> Stdlib.Result.mapError Stdlib.Int64.toString
-                      |> Stdlib.Result.andThen (fun bytes -> if Stdlib.Blob.toString bytes == Ok "packet" then Ok () else Error "TCP payload changed")) in
-              Stdlib.__Network.closeTcp connection
+                Stdlib.__Network.waitSockets([Stdlib.__Network.Interest { watch = watch, readable = true, writable = false }], 5000L)
+                  |> Stdlib.Result.mapError(Stdlib.Int64.toString) |> Stdlib.Result.andThen (fun ready ->
+                    if Stdlib.List.length(ready) != 1 then Error("TCP payload not ready")
+                    else Stdlib.__Network.readTcp(connection, 4096L) |> Stdlib.Result.mapError(Stdlib.Int64.toString)
+                      |> Stdlib.Result.andThen (fun bytes -> if Stdlib.Blob.toString(bytes) == Ok("packet") then Ok () else Error("TCP payload changed"))) in
+              Stdlib.__Network.closeTcp(connection)
               result)
-          else Error "Readiness timed out") in
-      Stdlib.__Datagram.close udp
+          else Error("Readiness timed out")) in
+      Stdlib.__Datagram.close(udp)
       result) in
-    Stdlib.__Network.closeListener listener
+    Stdlib.__Network.closeListener(listener)
     result)
-match Stdlib.Cli.__Args.get 0 |> Stdlib.Result.mapError (fun _message -> ()) |> Stdlib.Result.andThen (fun text -> Stdlib.Int64.parse text |> Stdlib.Result.mapError (fun _error -> ())),
-  Stdlib.Cli.__Args.get 1 |> Stdlib.Result.mapError (fun _message -> ()) |> Stdlib.Result.andThen (fun text -> Stdlib.Int64.parse text |> Stdlib.Result.mapError (fun _error -> ())) with
-| Ok tcpPort, Ok udpPort -> match run tcpPort udpPort with | Ok () -> Stdlib.printLine "DONE" | Error message -> Stdlib.printLine ("ERROR " + message)
-| _, _ -> Stdlib.printLine "ERROR ports"
+match Stdlib.Cli.__Args.get(0) |> Stdlib.Result.mapError (fun _message -> ()) |> Stdlib.Result.andThen (fun text -> Stdlib.Int64.parse(text) |> Stdlib.Result.mapError (fun _error -> ())),
+  Stdlib.Cli.__Args.get(1) |> Stdlib.Result.mapError (fun _message -> ()) |> Stdlib.Result.andThen (fun text -> Stdlib.Int64.parse(text) |> Stdlib.Result.mapError (fun _error -> ())) with
+| Ok tcpPort, Ok udpPort -> match run(tcpPort, udpPort) with | Ok () -> Stdlib.printLine("DONE") | Error message -> Stdlib.printLine ("ERROR " + message)
+| _, _ -> Stdlib.printLine("ERROR ports")
 '''
 
 

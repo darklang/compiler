@@ -2,5 +2,5 @@
 0.0 = stdout="0.0"
 -0.0 = stdout="-0.0"
 0.0 = stdout="0.0"
-let bits (x: Float64) : UInt64 = Stdlib.Float64.toBits x; bits (-0.0) = stdout="9223372036854775808u64" disable_opt_inline=true
-let bits (x: Float64) : UInt64 = Stdlib.Float64.toBits x; bits (0.0) = stdout="0u64" disable_opt_inline=true
+let bits (x: Float64) : UInt64 = Stdlib.Float64.toBits(x); bits (-0.0) = stdout="9223372036854775808u64" disable_opt_inline=true
+let bits (x: Float64) : UInt64 = Stdlib.Float64.toBits(x); bits (0.0) = stdout="0u64" disable_opt_inline=true

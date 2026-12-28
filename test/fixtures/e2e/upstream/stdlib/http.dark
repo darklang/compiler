@@ -19,139 +19,139 @@
 
 
 // @compiler blocked: compiler-gap
-Stdlib.Http.badRequest "Your request resulted in an error" =
+Stdlib.Http.badRequest("Your request resulted in an error") =
   Stdlib.Http.Response
     { statusCode = 400
       headers = []
-      body = Stdlib.String.toBlob "Your request resulted in an error" }
+      body = Stdlib.String.toBlob("Your request resulted in an error") }
 
 // @compiler blocked: compiler-gap
-Stdlib.Http.response 200L (Stdlib.String.toBlob "test") =
+Stdlib.Http.response(200L, (Stdlib.String.toBlob("test"))) =
   Stdlib.Http.Response
     { statusCode = 200
       headers = []
-      body = Stdlib.String.toBlob "test" }
+      body = Stdlib.String.toBlob("test") }
 
 // @compiler blocked: compiler-gap
-Stdlib.Http.responseWithHeaders
-  200L
-  [ ("Content-Type", "text/html; charset=utf-8") ]
-  (Stdlib.String.toBlob "test") =
+Stdlib.Http.responseWithHeaders(
+  200L,
+  [ ("Content-Type", "text/html; charset=utf-8") ],
+  (Stdlib.String.toBlob("test"))) =
     Stdlib.Http.Response
       { statusCode = 200
         headers = [ ("Content-Type", "text/html; charset=utf-8") ]
-        body = Stdlib.String.toBlob "test" }
+        body = Stdlib.String.toBlob("test") }
 
-Stdlib.Http.notFound () = Stdlib.Http.response 404L Stdlib.Blob.empty
+Stdlib.Http.notFound () = Stdlib.Http.response(404L, Stdlib.Blob.empty)
 
-Stdlib.Http.unauthorized () = Stdlib.Http.response 401L Stdlib.Blob.empty
+Stdlib.Http.unauthorized () = Stdlib.Http.response(401L, Stdlib.Blob.empty)
 
-Stdlib.Http.forbidden () = Stdlib.Http.response 403L Stdlib.Blob.empty
-
-// @compiler blocked: compiler-gap
-Stdlib.Http.success (Stdlib.String.toBlob "test") =
-  Stdlib.Http.response 200L (Stdlib.String.toBlob "test")
+Stdlib.Http.forbidden () = Stdlib.Http.response(403L, Stdlib.Blob.empty)
 
 // @compiler blocked: compiler-gap
-Stdlib.Http.responseWithHtml 200L "test" =
-  Stdlib.Http.responseWithHeaders
-    200L
-    [ ("Content-Type", "text/html; charset=utf-8") ]
-    (Stdlib.String.toBlob "test")
+Stdlib.Http.success (Stdlib.String.toBlob("test")) =
+  Stdlib.Http.response(200L, (Stdlib.String.toBlob("test")))
 
 // @compiler blocked: compiler-gap
-Stdlib.Http.responseWithText 200L "test" =
-  Stdlib.Http.responseWithHeaders
-    200L
-    [ ("Content-Type", "text/plain; charset=utf-8") ]
-    (Stdlib.String.toBlob "test")
+Stdlib.Http.responseWithHtml(200L, "test") =
+  Stdlib.Http.responseWithHeaders(
+    200L,
+    [ ("Content-Type", "text/html; charset=utf-8") ],
+    (Stdlib.String.toBlob("test")))
 
 // @compiler blocked: compiler-gap
-Stdlib.Http.responseWithJson 200L "test" =
-  (Stdlib.Http.responseWithHeaders
-    200L
-    [ ("Content-Type", "application/json") ]
-    (Stdlib.String.toBlob "test"))
+Stdlib.Http.responseWithText(200L, "test") =
+  Stdlib.Http.responseWithHeaders(
+    200L,
+    [ ("Content-Type", "text/plain; charset=utf-8") ],
+    (Stdlib.String.toBlob("test")))
 
-(Stdlib.Http.redirectTo "") =
-  Stdlib.Http.responseWithHeaders 302L [ ("Location", "") ] Stdlib.Blob.empty
+// @compiler blocked: compiler-gap
+Stdlib.Http.responseWithJson(200L, "test") =
+  (Stdlib.Http.responseWithHeaders(
+    200L,
+    [ ("Content-Type", "application/json") ],
+    (Stdlib.String.toBlob("test"))))
 
-(Stdlib.Http.redirectTo "bad url") =
-  Stdlib.Http.responseWithHeaders 302L [ ("Location", "bad url") ] Stdlib.Blob.empty
+(Stdlib.Http.redirectTo("")) =
+  Stdlib.Http.responseWithHeaders(302L, [ ("Location", "") ], Stdlib.Blob.empty)
 
-(Stdlib.Http.redirectTo "http://someothersite.com") =
-  Stdlib.Http.responseWithHeaders 302L [ ("Location", "http://someothersite.com") ] Stdlib.Blob.empty
+(Stdlib.Http.redirectTo("bad url")) =
+  Stdlib.Http.responseWithHeaders(302L, [ ("Location", "bad url") ], Stdlib.Blob.empty)
 
-(Stdlib.Http.redirectTo "/relativeUrl") =
-  Stdlib.Http.responseWithHeaders 302L [ ("Location", "/relativeUrl") ] Stdlib.Blob.empty
+(Stdlib.Http.redirectTo("http://someothersite.com")) =
+  Stdlib.Http.responseWithHeaders(302L, [ ("Location", "http://someothersite.com") ], Stdlib.Blob.empty)
+
+(Stdlib.Http.redirectTo("/relativeUrl")) =
+  Stdlib.Http.responseWithHeaders(302L, [ ("Location", "/relativeUrl") ], Stdlib.Blob.empty)
 
 
 // parseQueryString: ports the old _middleware.dark fixture.
 module ParseQueryString =
-  Stdlib.Http.parseQueryString "https://darklang.com?x=6&x=7&myString=todo" =
-    Stdlib.Dict.fromListOverwritingDuplicates [ ("x", "7"), ("myString", "todo") ]
+  Stdlib.Http.parseQueryString("https://darklang.com?x=6&x=7&myString=todo") =
+    Stdlib.Dict.fromListOverwritingDuplicates([ ("x", "7"), ("myString", "todo") ])
 
   // No query string → empty dict.
-  Stdlib.Http.parseQueryString "https://darklang.com" = Stdlib.Dict.empty
+  Stdlib.Http.parseQueryString("https://darklang.com") = Stdlib.Dict.empty
 
   // Empty query string → empty dict.
-  Stdlib.Http.parseQueryString "https://darklang.com?" = Stdlib.Dict.empty
+  Stdlib.Http.parseQueryString("https://darklang.com?") = Stdlib.Dict.empty
 
   // Bare keys (no `=`) get empty-string values.
-  Stdlib.Http.parseQueryString "https://darklang.com?flag" =
-    Stdlib.Dict.fromListOverwritingDuplicates [ ("flag", "") ]
+  Stdlib.Http.parseQueryString("https://darklang.com?flag") =
+    Stdlib.Dict.fromListOverwritingDuplicates([ ("flag", "") ])
 
   // `=` inside a value is preserved.
-  Stdlib.Http.parseQueryString "https://x?token=a=b" =
-    Stdlib.Dict.fromListOverwritingDuplicates [ ("token", "a=b") ]
+  Stdlib.Http.parseQueryString("https://x?token=a=b") =
+    Stdlib.Dict.fromListOverwritingDuplicates([ ("token", "a=b") ])
 
   // Keys and values are both decoded.
   // @compiler blocked: compiler-gap
-  Stdlib.Http.parseQueryString "https://x?q=List+map&n=A%2FB" =
-    Stdlib.Dict.fromListOverwritingDuplicates [ ("q", "List map"), ("n", "A/B") ]
+  Stdlib.Http.parseQueryString("https://x?q=List+map&n=A%2FB") =
+    Stdlib.Dict.fromListOverwritingDuplicates([ ("q", "List map"), ("n", "A/B") ])
 
 
 module UrlDecode =
   // What an HTML form sends for a space in a GET.
   // @compiler blocked: compiler-gap
-  Stdlib.Http.urlDecode "List+map" = "List map"
+  Stdlib.Http.urlDecode("List+map") = "List map"
 
   // @compiler blocked: compiler-gap
-  Stdlib.Http.urlDecode "A%2FB" = "A/B"
+  Stdlib.Http.urlDecode("A%2FB") = "A/B"
   // @compiler blocked: compiler-gap
-  Stdlib.Http.urlDecode "a%3Db" = "a=b"
+  Stdlib.Http.urlDecode("a%3Db") = "a=b"
 
   // Decoding is byte-level, so a multi-byte character survives. Per character it would be two.
   // @compiler blocked: compiler-gap
-  Stdlib.Http.urlDecode "caf%C3%A9" = "café"
+  Stdlib.Http.urlDecode("caf%C3%A9") = "café"
 
   // Double-encoded: the user typed a percent sign and the form encoded it.
   // @compiler blocked: compiler-gap
-  Stdlib.Http.urlDecode "%2541" = "%41"
+  Stdlib.Http.urlDecode("%2541") = "%41"
 
   // A literal `+` travels as `%2B`, and survives the `+`-means-space substitution because that
   // runs over the raw text, where an escape holds no `+` of its own. Searching for `C++` is the
   // case that notices if those two steps are ever reordered.
   // @compiler blocked: compiler-gap
-  Stdlib.Http.urlDecode "a%2Bb" = "a+b"
+  Stdlib.Http.urlDecode("a%2Bb") = "a+b"
   // @compiler blocked: compiler-gap
-  Stdlib.Http.urlDecode "C%2B%2B" = "C++"
+  Stdlib.Http.urlDecode("C%2B%2B") = "C++"
   // @compiler blocked: compiler-gap
-  Stdlib.Http.urlDecode "a%2Bb+c" = "a+b c"
+  Stdlib.Http.urlDecode("a%2Bb+c") = "a+b c"
 
   // A `%` that starts no escape is itself. A search box may contain one, including at the end,
   // where decoding an empty hex string succeeds and would otherwise contribute no bytes.
   // @compiler blocked: compiler-gap
-  Stdlib.Http.urlDecode "100%" = "100%"
+  Stdlib.Http.urlDecode("100%") = "100%"
   // @compiler blocked: compiler-gap
-  Stdlib.Http.urlDecode "%" = "%"
+  Stdlib.Http.urlDecode("%") = "%"
   // @compiler blocked: compiler-gap
-  Stdlib.Http.urlDecode "a%2" = "a%2"
+  Stdlib.Http.urlDecode("a%2") = "a%2"
   // @compiler blocked: compiler-gap
-  Stdlib.Http.urlDecode "50%zz" = "50%zz"
+  Stdlib.Http.urlDecode("50%zz") = "50%zz"
 
   // @compiler blocked: compiler-gap
-  Stdlib.Http.urlDecode "" = ""
+  Stdlib.Http.urlDecode("") = ""
 
 
 module QueryParams =
@@ -164,9 +164,9 @@ module QueryParams =
   // A field splits at its FIRST `=` only, so a value may hold one: base64 padding and a nested
   // query string both do.
   // @compiler blocked: compiler-gap
-  (Stdlib.Http.Request.queryParam
-    (Stdlib.Http.Request { method = "GET", url = "/s?q=a=b", headers = [], body = Stdlib.Blob.empty })
-    "q") = Stdlib.Option.Option.Some "a=b"
+  (Stdlib.Http.Request.queryParam(
+    (Stdlib.Http.Request { method = "GET", url = "/s?q=a=b", headers = [], body = Stdlib.Blob.empty }),
+    "q")) = Stdlib.Option.Option.Some("a=b")
 
   // Only the first `?` separates the query string; a later one is part of a value.
   // @compiler blocked: compiler-gap
@@ -184,54 +184,54 @@ module QueryParams =
 
   // Same for an encoded `=`: it belongs to the value, not to the key/value split.
   // @compiler blocked: compiler-gap
-  (Stdlib.Http.Request.queryParam
+  (Stdlib.Http.Request.queryParam(
     (Stdlib.Http.Request
-      { method = "GET", url = "/s?q=a%3Db", headers = [], body = Stdlib.Blob.empty })
-    "q") = Stdlib.Option.Option.Some "a=b"
+      { method = "GET", url = "/s?q=a%3Db", headers = [], body = Stdlib.Blob.empty }),
+    "q")) = Stdlib.Option.Option.Some("a=b")
 
 
 module RequestHeader =
   // Case-insensitive, as HTTP requires: one stored casing, three asked-for casings.
-  (Stdlib.Http.Request.header
+  (Stdlib.Http.Request.header(
     (Stdlib.Http.Request
-      { method = "GET", url = "/", headers = [ ("Authorization", "Bearer t") ], body = Stdlib.Blob.empty })
-    "authorization") = Stdlib.Option.Option.Some "Bearer t"
+      { method = "GET", url = "/", headers = [ ("Authorization", "Bearer t") ], body = Stdlib.Blob.empty }),
+    "authorization")) = Stdlib.Option.Option.Some("Bearer t")
 
-  (Stdlib.Http.Request.header
+  (Stdlib.Http.Request.header(
     (Stdlib.Http.Request
-      { method = "GET", url = "/", headers = [ ("authorization", "Bearer t") ], body = Stdlib.Blob.empty })
-    "AUTHORIZATION") = Stdlib.Option.Option.Some "Bearer t"
+      { method = "GET", url = "/", headers = [ ("authorization", "Bearer t") ], body = Stdlib.Blob.empty }),
+    "AUTHORIZATION")) = Stdlib.Option.Option.Some("Bearer t")
 
-  (Stdlib.Http.Request.header
+  (Stdlib.Http.Request.header(
     (Stdlib.Http.Request
-      { method = "GET", url = "/", headers = [ ("X-Thing", "v") ], body = Stdlib.Blob.empty })
-    "x-other") = Stdlib.Option.Option.None
+      { method = "GET", url = "/", headers = [ ("X-Thing", "v") ], body = Stdlib.Blob.empty }),
+    "x-other")) = Stdlib.Option.Option.None
 
   // A repeated header is legal. The first wins, which is what `queryParam` does too.
-  (Stdlib.Http.Request.header
+  (Stdlib.Http.Request.header(
     (Stdlib.Http.Request
       { method = "GET"
         url = "/"
         headers = [ ("Accept", "one"), ("accept", "two") ]
-        body = Stdlib.Blob.empty })
-    "Accept") = Stdlib.Option.Option.Some "one"
+        body = Stdlib.Blob.empty }),
+    "Accept")) = Stdlib.Option.Option.Some("one")
 
 
 module ParseHeaders =
-  Stdlib.Http.parseHeaders "x: y" = Stdlib.Dict.fromListOverwritingDuplicates [ ("x", "y") ]
+  Stdlib.Http.parseHeaders("x: y") = Stdlib.Dict.fromListOverwritingDuplicates([ ("x", "y") ])
 
   // Multi-line, CRLF-tolerant.
-  Stdlib.Http.parseHeaders "Content-Type: text/plain\r\nContent-Length: 42" =
-    Stdlib.Dict.fromListOverwritingDuplicates
-      [ ("Content-Type", "text/plain"), ("Content-Length", "42") ]
+  Stdlib.Http.parseHeaders("Content-Type: text/plain\r\nContent-Length: 42") =
+    Stdlib.Dict.fromListOverwritingDuplicates(
+      [ ("Content-Type", "text/plain"), ("Content-Length", "42") ])
 
   // `:` inside the value is preserved.
-  Stdlib.Http.parseHeaders "X-Url: https://x?a=b" =
-    Stdlib.Dict.fromListOverwritingDuplicates [ ("X-Url", "https://x?a=b") ]
+  Stdlib.Http.parseHeaders("X-Url: https://x?a=b") =
+    Stdlib.Dict.fromListOverwritingDuplicates([ ("X-Url", "https://x?a=b") ])
 
   // Blank lines + whitespace tolerance.
-  Stdlib.Http.parseHeaders "\n  Foo:  bar  \n\n" =
-    Stdlib.Dict.fromListOverwritingDuplicates [ ("Foo", "bar") ]
+  Stdlib.Http.parseHeaders("\n  Foo:  bar  \n\n") =
+    Stdlib.Dict.fromListOverwritingDuplicates([ ("Foo", "bar") ])
 
   // Empty input → empty dict.
-  Stdlib.Http.parseHeaders "" = Stdlib.Dict.empty
+  Stdlib.Http.parseHeaders("") = Stdlib.Dict.empty

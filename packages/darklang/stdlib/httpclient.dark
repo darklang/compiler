@@ -490,7 +490,7 @@ let __streamStep(state: Stdlib.HttpClient.__StreamBodyState): Stdlib.Option.Opti
     if Stdlib.HttpClient.__streamAvailable(state) == 0 then
       match Stdlib.HttpClient.__streamFetch(state) with
       | Error(message) -> Builtin.crash(message)
-      | Ok(None) -> let _ = state.onEnd Stdlib.Blob.empty in None
+      | Ok(None) -> let _ = state.onEnd(Stdlib.Blob.empty) in None
       | Ok(Some(next)) -> Stdlib.HttpClient.__streamStep(next)
     else if state.total >= 104857600 then
       Builtin.crash("HTTP body too large")
@@ -556,7 +556,7 @@ let __streamStep(state: Stdlib.HttpClient.__StreamBodyState): Stdlib.Option.Opti
     match Stdlib.__HttpWire.__headers(Stdlib.HttpClient.__streamRemaining(state), 0, 0, 0, []) with
     | Ok((_headers, after)) ->
       let remaining = Stdlib.__Http2Wire.__slice(state.buffer, state.offset + after, Stdlib.HttpClient.__streamAvailable(state) - after) in
-      let _ = state.onEnd remaining in None
+      let _ = state.onEnd(remaining) in None
     | Error(Invalid(message)) -> Builtin.crash(message)
     | Error(Incomplete) ->
       if Stdlib.HttpClient.__streamAvailable(state) > 65536 then

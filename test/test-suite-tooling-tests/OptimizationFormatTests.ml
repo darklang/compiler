@@ -62,7 +62,7 @@ stdlib_strength_reduction
 ---STDLIB-FUNCTION---
 Darklang.Stdlib.Int64.__powerLoop
 ---EXPECTED---
-Function Darklang.Stdlib.Int64.__powerLoop:|fixture}
+Function(Darklang.Stdlib.Int64.__powerLoop):|fixture}
     (fun path ->
       match parseTestFile ANF path with
       | Ok [ test ]

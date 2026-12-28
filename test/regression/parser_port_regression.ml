@@ -120,7 +120,7 @@ let () =
   run "aligned multiline package test outcome" (fun () ->
       let source =
         "test failing =\n\
-        \  Builtin.crash \"boom\"\n\
+        \  Builtin.crash(\"boom\")\n\
         \  => raises \"boom\"\n\
          val following = 1"
       in
@@ -147,7 +147,7 @@ let () =
            "module Example =\n\
            \  test failing =\n\
            \    let message = \"boom\"\n\
-           \    Builtin.crash message\n\
+           \    Builtin.crash(message)\n\
            \    => raises \"boom\""));
   run "spaced multiline outcome remains invalid" (fun () ->
       require
@@ -224,12 +224,12 @@ let () =
   run "unwrap outside lambda still needs function" (fun () ->
       rejects "(fun x -> x)?" "enclosing function");
   run "unwrap application argument" (fun () ->
-      match (parsed "fun x -> f x?").WT.exprsToEval with
+      match (parsed "fun x -> f(x?)").WT.exprsToEval with
       | [ WT.ELambda (_, _, WT.EApply (_, _, _, [ WT.EUnwrap _ ]), _, _) ] -> ()
       | _ ->
           failwith "Unwrap attached to the whole call instead of its argument");
   run "unwrap parenthesized application" (fun () ->
-      match (parsed "fun x -> (f x)?").WT.exprsToEval with
+      match (parsed "fun x -> (f(x))?").WT.exprsToEval with
       | [ WT.ELambda (_, _, WT.EUnwrap (_, WT.EApply _, _), _, _) ] -> ()
       | _ -> failwith "Unwrap did not attach to the parenthesized call");
   run "unwrap inside pipe lambda" (accepts "value |> fun x -> x?");
@@ -273,12 +273,12 @@ let () =
         \  let show (x: BigInt) : String = \"first\"\n\
         \  let show (x: BigInt) : String = \"second\""
         "Duplicate binding");
-  run "current effect names"
-    (accepts "let f () :{Concurrency, Runtime} Unit = ()");
+  run "permission ceiling rejected" (fun () ->
+      rejects "let f () :{Concurrency, Runtime} Unit = ()" "expected a type");
   run "enum capitalization" (fun () ->
       rejects "type T = | __Case" "at least one case");
   run "sqlerror is an ordinary expression" (fun () ->
-      match (parsed "1 = sqlerror \"message\"").WT.declarations with
+      match (parsed "1 = sqlerror(\"message\")").WT.declarations with
       | [ WT.DAssertion { WT.expected = WT.TEExpr _; _ } ] -> ()
       | _ -> failwith "Retired SQL marker remains special syntax");
   run "malformed selector avoids duplicate error" (fun () ->

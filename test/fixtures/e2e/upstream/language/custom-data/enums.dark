@@ -1,22 +1,22 @@
 Stdlib.Option.Option.None = Stdlib.Option.Option.None
 
-((Stdlib.List.head []) == Stdlib.Option.Option.None) = true
+((Stdlib.List.head([])) == Stdlib.Option.Option.None) = true
 
-(Stdlib.List.head []) = Stdlib.Option.Option.None
-
-// @compiler blocked: compiler-gap
-Stdlib.Result.Result.Ok(Builtin.testRuntimeError "err") = error="Uncaught exception: err"
+(Stdlib.List.head([])) = Stdlib.Option.Option.None
 
 // @compiler blocked: compiler-gap
-Stdlib.Option.Option.Some(Builtin.testRuntimeError "err") = error="Uncaught exception: err"
+Stdlib.Result.Result.Ok(Builtin.testRuntimeError("err")) = error="Uncaught exception: err"
 
 // @compiler blocked: compiler-gap
-Stdlib.Result.Result.Error(Builtin.testRuntimeError "err") = error="Uncaught exception: err"
+Stdlib.Option.Option.Some(Builtin.testRuntimeError("err")) = error="Uncaught exception: err"
+
+// @compiler blocked: compiler-gap
+Stdlib.Result.Result.Error(Builtin.testRuntimeError("err")) = error="Uncaught exception: err"
 
 module Errors =
   module Builtins =
     #compileerror="Constructor 'Darklang.Stdlib.Option.Option.None' expects 0 fields"
-    Stdlib.Option.Option.None 5z = error="Expected 0 fields in Darklang.Stdlib.Option.Option.`None`, but got 1"
+    Stdlib.Option.Option.None(5z) = error="Expected 0 fields in Darklang.Stdlib.Option.Option.`None`, but got 1"
 
     #compileerror="Constructor 'Darklang.Stdlib.Option.Option.Some' expects 1 fields"
     Stdlib.Option.Option.Some(5z, 6z) = error="Expected 1 fields in Darklang.Stdlib.Option.Option.`Some`, but got 2"
@@ -26,13 +26,13 @@ module Errors =
 
     MyEnum.D = compileerror="Unknown constructor 'Errors.User.MyEnum.D'"
     MyEnum.C = compileerror="Constructor 'Errors.User.MyEnum.C' expects 1 fields"
-    MyEnum.B 5L = compileerror="Constructor 'Errors.User.MyEnum.B' expects 0 fields"
-    (match MyEnum.C "test" with | C v -> v | _ -> "unmatched") = "test"
-    (match MyEnum.C "test" with | 5z -> "unmatched because it's not an int" | C v -> v) = compileerror="Expected TInt, got TSum (\"Errors.User.MyEnum\", [])"
-    (match MyEnum.C "test" with | C -> "unmatched because we didn't provide a space for the field") = compileerror="Constructor pattern 'Errors.User.MyEnum.C' has wrong field count"
-    (match MyEnum.C "test" with | D -> "unmatched because case name does not exist" | C _ -> 2z) = compileerror="Unknown constructor 'Errors.User.MyEnum.D' in pattern"
+    MyEnum.B(5L) = compileerror="Constructor 'Errors.User.MyEnum.B' expects 0 fields"
+    (match MyEnum.C("test") with | C v -> v | _ -> "unmatched") = "test"
+    (match MyEnum.C("test") with | 5z -> "unmatched because it's not an int" | C v -> v) = compileerror="Expected TInt, got TSum (\"Errors.User.MyEnum\", [])"
+    (match MyEnum.C("test") with | C -> "unmatched because we didn't provide a space for the field") = compileerror="Constructor pattern 'Errors.User.MyEnum.C' has wrong field count"
+    (match MyEnum.C("test") with | D -> "unmatched because case name does not exist" | C _ -> 2z) = compileerror="Unknown constructor 'Errors.User.MyEnum.D' in pattern"
 
-    (MyEnum.C 5L) = compileerror="Expected TString, got TInt64"
+    (MyEnum.C(5L)) = compileerror="Expected TString, got TInt64"
 module Simple =
   type AorB = | A | B
 
@@ -47,15 +47,15 @@ module Simple =
   (AorB.A == AorB.A) = true
   (AorB.A == AorB.B) = false
 
-  Stdlib.List.unique [ AorB.A, AorB.B, AorB.A, AorB.A, AorB.B ] = [ AorB.A, AorB.B ]
+  Stdlib.List.unique([ AorB.A, AorB.B, AorB.A, AorB.A, AorB.B ]) = [ AorB.A, AorB.B ]
 
   module EnumReference =
     type CorD =
       | C of Int64
       | D of AorB
 
-    (CorD.C 5L != CorD.D AorB.B) = true
-    (CorD.D AorB.A == CorD.D AorB.A) = true
+    (CorD.C(5L) != CorD.D(AorB.B)) = true
+    (CorD.D(AorB.A) == CorD.D(AorB.A)) = true
 
 module MixedCases =
   type EnumOfMixedCases =
@@ -64,38 +64,38 @@ module MixedCases =
     | Y of i: Int64
     | Z of c: String * i: Int64
 
-  (EnumOfMixedCases.W == (EnumOfMixedCases.Y 1L)) = false
-  (EnumOfMixedCases.Y 1L == EnumOfMixedCases.Y 1L) = true
+  (EnumOfMixedCases.W == (EnumOfMixedCases.Y(1L))) = false
+  (EnumOfMixedCases.Y(1L) == EnumOfMixedCases.Y(1L)) = true
 
-  EnumOfMixedCases.X 1L = compileerror="Expected TString, got TInt64"
+  EnumOfMixedCases.X(1L) = compileerror="Expected TString, got TInt64"
 
-  EnumOfMixedCases.Y "test" = compileerror="Expected TInt64, got TString"
+  EnumOfMixedCases.Y("test") = compileerror="Expected TInt64, got TString"
 
-  EnumOfMixedCases.Z 1L = compileerror="Constructor 'MixedCases.EnumOfMixedCases.Z' expects 2 fields"
+  EnumOfMixedCases.Z(1L) = compileerror="Constructor 'MixedCases.EnumOfMixedCases.Z' expects 2 fields"
 
   // Test ordering of evaluation
   // @compiler blocked: compiler-gap
-  EnumOfMixedCases.Z(Builtin.testRuntimeError "1", Builtin.testRuntimeError "2") = error="Uncaught exception: 1"
+  EnumOfMixedCases.Z(Builtin.testRuntimeError("1"), Builtin.testRuntimeError("2")) = error="Uncaught exception: 1"
 
   (let values =
     [ EnumOfMixedCases.W
-      EnumOfMixedCases.X "testX"
+      EnumOfMixedCases.X("testX")
       EnumOfMixedCases.Y(5L)
       EnumOfMixedCases.Z("testZ", 2L) ]
-  match Stdlib.List.getAt values 3L with
-  | Some z -> Stdlib.Result.Result.Ok z
-  | None -> Stdlib.Result.Result.Error "Failure") =
+  match Stdlib.List.getAt(values, 3L) with
+  | Some z -> Stdlib.Result.Result.Ok(z)
+  | None -> Stdlib.Result.Result.Error("Failure")) =
     Darklang.Stdlib.Result.Result.Ok(EnumOfMixedCases.Z("testZ", 2L))
 
   ([ EnumOfMixedCases.W
-     EnumOfMixedCases.X "testX"
+     EnumOfMixedCases.X("testX")
      EnumOfMixedCases.Y(5L)
      EnumOfMixedCases.Z("testZ", 2L) ]
   |> Stdlib.List.map (fun v ->
     match v with
     | X s -> "X " + s
     | Z(s, _i) -> "Z " + s
-    | Y y -> "Y " + (Stdlib.Int64.toString y)
+    | Y y -> "Y " + (Stdlib.Int64.toString(y))
     | W -> "a simple W")) = [ "a simple W", "X testX", "Y 5", "Z testZ" ]
 
 
@@ -140,32 +140,32 @@ module Polymorphism =
 
   let insert' (tree: RBTree<'a>) (value: 'a) (cmp: ('a * 'a) -> Int64) : RBTree<'a> =
     match tree with
-    | Empty -> singleton value
+    | Empty -> singleton(value)
     | Node(color, left, v, right) ->
       // CLEANUP we should allow cmp to call two arguments, and not use a weird
       // tuple-pipe thing
       let c = (value, v) |> cmp
 
       if c < 0L then
-        RBTree.Node(color, insert' left value cmp, v, right)
+        RBTree.Node(color, insert'(left, value, cmp), v, right)
       elif c > 0L then
-        RBTree.Node(color, left, v, insert' right value cmp)
+        RBTree.Node(color, left, v, insert'(right, value, cmp))
       else
         RBTree.Node(color, left, value, right)
 
   let insert (tree: RBTree<'a>) (value: 'a) (cmp: ('a * 'a) -> Int64) : RBTree<'a> =
-    insert' tree value cmp
+    insert'(tree, value, cmp)
 
   let ofList (values: List<'a>) (cmp: ('a * 'a) -> Int64) : RBTree<'a> =
-    Stdlib.List.fold values RBTree.Empty (fun tree value -> insert tree value cmp)
+    Stdlib.List.fold(values, RBTree.Empty, (fun tree value -> insert(tree, value, cmp)))
 
   let toList' (tree: RBTree<'a>) (acc: List<'a>) : List<'a> =
     match tree with
     | Empty -> acc
     | Node(_, left, value, right) ->
-      toList' left (Stdlib.List.push (toList' right acc) value)
+      toList'(left, (Stdlib.List.push((toList'(right, acc)), value)))
 
-  let toList (tree: RBTree<'a>) : List<'a> = toList' tree []
+  let toList (tree: RBTree<'a>) : List<'a> = toList'(tree, [])
 
 
   (let intCmp =
@@ -173,5 +173,5 @@ module Polymorphism =
       if x < y then -1L
       elif x > y then 1L
       else 0L
-  ([ 1L, -2L, 5L, 3L ] |> ofList intCmp |> toList)
-  == ([ 3L, 5L, -2L, 1L ] |> ofList intCmp |> toList)) = true
+  ([ 1L, -2L, 5L, 3L ] |> ofList(intCmp) |> toList)
+  == ([ 3L, 5L, -2L, 1L ] |> ofList(intCmp) |> toList)) = true

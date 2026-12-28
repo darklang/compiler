@@ -2,16 +2,16 @@
 // The source contract is pinned in docs/compatibility/language/primitive-literals.md.
 
 // Existing arbitrary-precision BigInt values retain their suffix spelling.
-let identityInt (value: BigInt) : BigInt = value; identityInt 9223372036854775808z = 9223372036854775808z
+let identityInt (value: BigInt) : BigInt = value; identityInt(9223372036854775808z) = 9223372036854775808z
 
 // Interpreter string literals represent non-BMP Unicode as one scalar escape.
-"\U0001F600" = "😀"
+"\u{1F600}" = "😀"
 """line\nraw""" = "line\\nraw"
 
 // Strings, chars, and interpolated text share the interpreter escape alphabet.
-"\a\b\v\f\/\X0041\U0001F600" = "\x07\x08\x0B\x0C/A😀"
-'\U0001F600' = '😀'
-let value = "ok" in $"\a\b\v\f\/\X0041\U0001F600 {value}" = "\x07\x08\x0B\x0C/A😀 ok"
+"\a\b\v\f\/\u0041\u{1F600}" = "\x07\x08\x0B\x0C/A😀"
+'\u{1F600}' = '😀'
+let value = "ok" in $"\a\b\v\f\/\u0041\u{1F600} {value}" = "\x07\x08\x0B\x0C/A😀 ok"
 
 // Every literal form normalizes text to NFC.
 "é" = "é"
@@ -20,3 +20,7 @@ let value = "é" in $"""{value} é""" = "é é"
 
 // Raw interpolation preserves escape text while evaluating expressions.
 let value = "ok" in $"""raw\n{value}""" = "raw\\nok"
+
+"\x7F\0" = "\u007F\u0000"
+"\u{80}" = "\u0080"
+let value = 42 in $"\u{7B}{value}\u{7D}" = "{42}"

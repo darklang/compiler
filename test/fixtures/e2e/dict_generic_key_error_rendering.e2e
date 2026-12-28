@@ -1,3 +1,3 @@
 // A literal built in a polymorphic function keeps the later of two equal keys.
 let pairChecked<'k, 'v> (first: k) (second: k) (value: v) : Dict<k, v> = Dict { first: value, second: value }
-pairChecked "a" "a" 2L = Dict { "a": 2L }
+pairChecked("a", "a", 2L) = Dict { "a": 2L }

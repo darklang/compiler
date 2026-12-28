@@ -95,7 +95,7 @@ def main():
         returnType=big_int, body={"EApply": [1, {"EFnName": [2, dict(
             originalName=["Darklang", "Stdlib", "Power", "power"],
             resolved={"Error": ["unresolved"]}), []]}, [], [{"EArg": [3, 0]}, {"EArg": [4, 1]}]]}))
-    # Ceilings affect content identity even though trait ceiling checking is deferred.
+    # A historical ceiling cannot be represented by a current trait signature.
     ceiling_signature = dict(signature, permissionCeiling=[])
     entities[("trait", "ceiling-trait-hash")] = ("Hosted.CeilingText", dict(
         typeParams=["a"], bounds=[], methods=[ceiling_signature]))
@@ -161,7 +161,7 @@ def main():
             cache = darkc_cache.flags(compiler, temporary)
             env = dict(os.environ)
             source = directory / "input.dark"
-            source.write_text('Hosted.describe 42L + "|" + Hosted.describePipe 42L + "|" + Hosted.stdlibDescribe 42L\n')
+            source.write_text('Hosted.describe(42L) + "|" + Hosted.describePipe(42L) + "|" + Hosted.stdlibDescribe(42L)\n')
             program = directory / "program"
 
             def compile_program():
@@ -177,9 +177,9 @@ def main():
             assert "/Hosted" in requests and "/Hosted.Int64" in requests, requests
             assert not any("stdlib-trait-hash" in request for request in requests), requests
             source.write_text(
-                "(Hosted.negateViaTrait false, Darklang.Stdlib.Int64.hostedNegate 2L, "
+                "(Hosted.negateViaTrait(false), Darklang.Stdlib.Int64.hostedNegate(2L), "
                 "Darklang.Stdlib.Int64.hostedNegate (-9223372036854775808L), "
-                "Darklang.Stdlib.BigInt.Negate.negate 2z)\n")
+                "Darklang.Stdlib.BigInt.Negate.negate(2z))\n")
             requests.clear()
             result = compile_program()
             assert result.returncode == 0, result.stdout + result.stderr + repr(requests)
@@ -206,15 +206,15 @@ def main():
             assert "Trait method signature mismatch" in (
                 invalid.stdout + invalid.stderr), invalid.stdout + invalid.stderr
             del entities[invalid_negate]
-            source.write_text("Darklang.Stdlib.BigInt.hostedPower 2z 3z\n")
+            source.write_text("Darklang.Stdlib.BigInt.hostedPower(2z, 3z)\n")
             power_result = compile_program()
             assert power_result.returncode == 0, power_result.stdout + power_result.stderr
             assert subprocess.check_output([str(program)], text=True, timeout=10) == "8z\n"
-            source.write_text('Hosted.CeilingText.toText 42L\n')
+            source.write_text('Hosted.CeilingText.toText(42L)\n')
             ceiling = compile_program()
             assert ceiling.returncode != 0, ceiling.stdout + ceiling.stderr
-            assert "No implementation of trait" in ceiling.stdout + ceiling.stderr, ceiling.stdout + ceiling.stderr
-            source.write_text('Hosted.ToText.toText 42L\n')
+            assert "historical trait method permission ceiling" in ceiling.stdout + ceiling.stderr, ceiling.stdout + ceiling.stderr
+            source.write_text('Hosted.ToText.toText(42L)\n')
             direct = compile_program()
             assert direct.returncode == 0, direct.stdout + direct.stderr
             assert subprocess.check_output([str(program)], text=True, timeout=10) == "hosted\n"

@@ -1,6 +1,6 @@
 # Reproducible discovery inputs; paths are supplied on the command line.
 schema: 1
 upstream_repository: darklang/dark
-upstream_revision: 1872ebdef3c54fa054120ae466a4a190204590fb
-upstream_packages_tree: d0f00ecbbd41d57b7a94b3244b098c30b3b06caf
+upstream_revision: c1ec6185ac4c23687964c14bd4f1c55a25637336
+upstream_packages_tree: 4db66635ec3182b385abcdf4bc6c17846075f74b
 target: linux-x64

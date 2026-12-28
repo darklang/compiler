@@ -30,7 +30,7 @@ type Box<'a> = { value: 'a }
 // @compiler replace: compiler.dark#seed reason=interpreter-intrinsic
 val seed = 1L
 // @compiler replace: compiler.dark#decode reason=interpreter-intrinsic
-let decode (input: Count) : Int64 = Missing.interpreterIntrinsic input
+let decode (input: Count) : Int64 = Missing.interpreterIntrinsic(input)
 // @compiler excluded: runtime-reflection
 let reflect () : Int64 = Missing.reflection ()
 test retained = Missing.testBody ()
@@ -41,7 +41,7 @@ let replacement =
 type Box<'b> = { value: 'b }
 val seed = 2L
 let __increment (input: Int64) : Int64 = input + seed
-let decode (input: Int64) : Int64 = __increment input
+let decode (input: Int64) : Int64 = __increment(input)
 |}
 
 let () =
@@ -75,7 +75,7 @@ let () =
                source
                  (replacement
                 ^ "\n\
-                   let compilerOnly () : Int64 = decode seed\n\
+                   let compilerOnly () : Int64 = decode(seed)\n\
                    let reflect () : Int64 = 42L") );
            ])
   in
@@ -107,18 +107,18 @@ let () =
   ignore
     (require
        (select
-          (generic "Missing.intrinsic value")
+          (generic "Missing.intrinsic(value)")
           "module Example\nlet identity<'b> (value: 'b) : 'b = value"));
   error "contract mismatch"
     (select
-       (generic "Missing.intrinsic value")
+       (generic "Missing.intrinsic(value)")
        "module Example\nlet identity (value: Int64) : Int64 = value");
   error "contract mismatch"
     (select
        "module Example\n\
         // @compiler replace: compiler.dark#f reason=interpreter-intrinsic\n\
-        let f (x: Int64) :{Clock} Int64 = 1L"
-       "module Example\nlet f (x: Int64) :{} Int64 = x");
+        let f (x: Int64) : Int64 = 1L"
+       "module Example\nlet f (x: Int64) : Bool = true");
   error "contract mismatch"
     (select
        "module Example\n\
@@ -153,7 +153,7 @@ let () =
     (select
        "module Example\n\
         // @compiler replace: compiler.dark#decode reason=interpreter-intrinsic\n\
-        let decode (x: Int64) : Int64 = Missing.original x"
+        let decode (x: Int64) : Int64 = Missing.original(x)"
        "module Example\n\
         // @compiler replace: upstream.dark#decode reason=interpreter-intrinsic\n\
         let decode (x: Int64) : Int64 = x");
@@ -177,8 +177,8 @@ let () =
   let entry =
     require
       (WrittenParsing.parse Validation.Script
-         "if Example.decode 5L == 7L && Ready.read () == 42L then 42L else \
-          Builtin.crash \"Wrong replacement\"")
+         "if Example.decode(5L) == 7L && Ready.read () == 42L then 42L else \
+          Builtin.crash(\"Wrong replacement\")")
   in
   let entryTree = Validation.ValidatedSourceFile.toWrittenTypes entry in
   let trees =

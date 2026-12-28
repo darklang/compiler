@@ -140,34 +140,7 @@ let check checkExpression literal globals locals symbols expected
           | Some entry -> Ok (canonical, entry, args)
           | None -> Error ("Unknown type '" ^ canonical ^ "'"))
       | _ -> (
-          let candidates =
-            List.filter
-              (fun (canonical, (entry : typeEntry)) ->
-                (not
-                   (hiddenInternal globals.internalAccess
-                      (String.split_on_char '.' canonical)
-                      (Some canonical)))
-                &&
-                match entry.definition with
-                | WT.TDEnum cases -> Option.is_some (findCase cases)
-                | _ -> false)
-              (M.bindings globals.types)
-          in
-          let rec nearestScope path =
-            let scoped =
-              List.filter
-                (fun (_, (entry : typeEntry)) -> entry.path = path)
-                candidates
-            in
-            match scoped with
-            | _ :: _ -> scoped
-            | [] -> (
-                match List.rev path with
-                | [] -> candidates
-                | _ :: parent -> nearestScope (List.rev parent))
-          in
-          let candidates = nearestScope globals.modulePath in
-          match candidates with
+          match constructorCandidates globals caseName with
           | [ (canonical, entry) ] -> (
               match entry.definition with
               | WT.TDEnum cases -> (

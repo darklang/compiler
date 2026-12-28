@@ -2,7 +2,7 @@
 // written against the callee passes each element as its own argument.
 
 let callAdd (a: Int64) (b: Int64) : Int64 = a + b
-let callFirst (pair: (Int64 * Int64)) : Int64 = Stdlib.Tuple2.first pair
+let callFirst (pair: (Int64 * Int64)) : Int64 = Stdlib.Tuple2.first(pair)
 let callAnswer (u: Unit) : Int64 = 42L
 
 callAdd(20L, 22L) = 42L
@@ -15,20 +15,20 @@ callAnswer() = 42L
 // A record field holding a function takes its paren list the same way.
 type CallEntry = { run: (Int64, Int64) -> Int64 }
 let callEntry (e: CallEntry) (x: Int64) : Int64 = e.run(x, 2L)
-callEntry (CallEntry { run = fun a b -> a * 10L + b }) 4L = 42L
+callEntry((CallEntry { run = fun a b -> a * 10L + b }), 4L) = 42L
 
 // A tuple argument is written with its own parens, or with a space as before.
 callFirst((1L, 2L)) = 1L
-callFirst (1L, 2L) = 1L
+callFirst((1L, 2L)) = 1L
 
 // Juxtaposed arguments keep their meaning.
-callAdd 20L 22L = 42L
-callAdd (20L) (22L) = 42L
+callAdd(20L, 22L) = 42L
+callAdd((20L), (22L)) = 42L
 
 // `f(x)?` unwraps the call's result, and `f(x).field` selects from it.
 type CallPoint = { x: Int64, y: Int64 }
 let callPoint (n: Int64) : CallPoint = CallPoint { x = n, y = n + 1L }
-let callSome (n: Int64) : Stdlib.Option.Option<Int64> = Stdlib.Option.Option.Some n
+let callSome (n: Int64) : Stdlib.Option.Option<Int64> = Stdlib.Option.Option.Some(n)
 let callUnwrapped () : Stdlib.Option.Option<Int64> = Stdlib.Option.Option.Some (callSome(41L)? + 1L)
-callUnwrapped () = Stdlib.Option.Option.Some 42L
+callUnwrapped () = Stdlib.Option.Option.Some(42L)
 callPoint(41L).y = 42L

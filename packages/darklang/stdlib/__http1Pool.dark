@@ -108,7 +108,7 @@ let __read(transport: Stdlib.__HttpTransport.Transport, method: String, buffer: 
 
 let __exchange(transport: Stdlib.__HttpTransport.Transport, prepared: Stdlib.HttpClient.__Prepared): Stdlib.Result.Result<Stdlib.__Http1Pool.Completed, Stdlib.HttpClient.RequestError> =
   // Once a write is attempted, never replay a request on another connection.
-  let result = transport.write prepared.bytes |> Stdlib.Result.mapError(Stdlib.__Http1Pool.__error)
+  let result = transport.write(prepared.bytes) |> Stdlib.Result.mapError(Stdlib.__Http1Pool.__error)
     |> Stdlib.Result.andThen(fun _unit -> Stdlib.__Http1Pool.__read(transport, prepared.method, Stdlib.Blob.empty, 0)) in
   match result with
   | Error(error) -> let _ = Stdlib.__HttpTransport.close(transport) in Error(error)

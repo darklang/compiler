@@ -7,27 +7,27 @@ module Darklang.Stdlib.UInt8.Tests
 // extremes.
 
 test max =
-  Stdlib.max 255uy 0uy |> Stdlib.Test.equal 255uy
+  Stdlib.max(255uy, 0uy) |> Stdlib.Test.equal(255uy)
 
 test min =
-  Stdlib.min 10uy 10uy |> Stdlib.Test.equal 10uy
+  Stdlib.min(10uy, 10uy) |> Stdlib.Test.equal(10uy)
 
 test clamp =
-  Stdlib.clamp 100uy 0uy 0uy |> Stdlib.Test.equal 0uy
+  Stdlib.clamp(100uy, 0uy, 0uy) |> Stdlib.Test.equal(0uy)
 
 /// Wraps on overflow.
 test toString =
-  Stdlib.Test.all
-    [ Stdlib.display 120uy |> Stdlib.Test.equal "120"
-      Stdlib.display 1uy |> Stdlib.Test.equal "1"
+  Stdlib.Test.all(
+    [ Stdlib.display(120uy) |> Stdlib.Test.equal("120")
+      Stdlib.display(1uy) |> Stdlib.Test.equal("1")
       // UInt8 lower limit
-      Stdlib.display 0uy |> Stdlib.Test.equal "0"
+      Stdlib.display(0uy) |> Stdlib.Test.equal("0")
       // UInt8 upper limit
-      Stdlib.display 255uy |> Stdlib.Test.equal "255" ]
+      Stdlib.display(255uy) |> Stdlib.Test.equal("255") ])
 
 test sum =
-  Stdlib.Test.all
-    [ Stdlib.sum 0uy [ 1uy, 2uy ] |> Stdlib.Test.equal 3uy
+  Stdlib.Test.all(
+    [ Stdlib.sum(0uy, [ 1uy, 2uy ]) |> Stdlib.Test.equal(3uy)
       // wraps on overflow
-      Stdlib.sum 0uy [ 1uy, 255uy ] |> Stdlib.Test.equal 0uy ]
+      Stdlib.sum(0uy, [ 1uy, 255uy ]) |> Stdlib.Test.equal(0uy) ])
 

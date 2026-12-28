@@ -5,7 +5,7 @@
 type JoinPair = { low: Int64, high: Int64 }
 
 let joinAt (xs: List<Int64>) (i: Int64) : Int64 =
-  match Stdlib.List.getAt xs i with
+  match Stdlib.List.getAt(xs, i) with
   | Some c -> c
   | None -> 0L
 
@@ -29,23 +29,23 @@ let joinMatches (n: Int64) : Int64 =
   m1 + m2 + m3 + m4 + m5 + m6 + m7 + m8 + m9 + m10 + m11 + m12 + m13 + m14 + m15 + m16
 
 let joinOptions (n: Int64) : Int64 =
-  let o1 = if n == 1L then Stdlib.Option.Option.Some n else Stdlib.Option.Option.None
-  let o2 = if n == 2L then Stdlib.Option.Option.Some n else Stdlib.Option.Option.None
-  let o3 = if n == 3L then Stdlib.Option.Option.Some n else Stdlib.Option.Option.None
-  let o4 = if n == 4L then Stdlib.Option.Option.Some n else Stdlib.Option.Option.None
-  let o5 = if n == 5L then Stdlib.Option.Option.Some n else Stdlib.Option.Option.None
-  let o6 = if n == 6L then Stdlib.Option.Option.Some n else Stdlib.Option.Option.None
-  let o7 = if n == 7L then Stdlib.Option.Option.Some n else Stdlib.Option.Option.None
-  let o8 = if n == 8L then Stdlib.Option.Option.Some n else Stdlib.Option.Option.None
-  let o9 = if n == 9L then Stdlib.Option.Option.Some n else Stdlib.Option.Option.None
-  let o10 = if n == 10L then Stdlib.Option.Option.Some n else Stdlib.Option.Option.None
-  let o11 = if n == 11L then Stdlib.Option.Option.Some n else Stdlib.Option.Option.None
-  let o12 = if n == 12L then Stdlib.Option.Option.Some n else Stdlib.Option.Option.None
-  let o13 = if n == 13L then Stdlib.Option.Option.Some n else Stdlib.Option.Option.None
-  let o14 = if n == 14L then Stdlib.Option.Option.Some n else Stdlib.Option.Option.None
-  let o15 = if n == 15L then Stdlib.Option.Option.Some n else Stdlib.Option.Option.None
-  let o16 = if n == 16L then Stdlib.Option.Option.Some n else Stdlib.Option.Option.None
-  Stdlib.Option.withDefault o1 0L + Stdlib.Option.withDefault o2 0L + Stdlib.Option.withDefault o3 0L + Stdlib.Option.withDefault o4 0L + Stdlib.Option.withDefault o5 0L + Stdlib.Option.withDefault o6 0L + Stdlib.Option.withDefault o7 0L + Stdlib.Option.withDefault o8 0L + Stdlib.Option.withDefault o9 0L + Stdlib.Option.withDefault o10 0L + Stdlib.Option.withDefault o11 0L + Stdlib.Option.withDefault o12 0L + Stdlib.Option.withDefault o13 0L + Stdlib.Option.withDefault o14 0L + Stdlib.Option.withDefault o15 0L + Stdlib.Option.withDefault o16 0L
+  let o1 = if n == 1L then Stdlib.Option.Option.Some(n) else Stdlib.Option.Option.None
+  let o2 = if n == 2L then Stdlib.Option.Option.Some(n) else Stdlib.Option.Option.None
+  let o3 = if n == 3L then Stdlib.Option.Option.Some(n) else Stdlib.Option.Option.None
+  let o4 = if n == 4L then Stdlib.Option.Option.Some(n) else Stdlib.Option.Option.None
+  let o5 = if n == 5L then Stdlib.Option.Option.Some(n) else Stdlib.Option.Option.None
+  let o6 = if n == 6L then Stdlib.Option.Option.Some(n) else Stdlib.Option.Option.None
+  let o7 = if n == 7L then Stdlib.Option.Option.Some(n) else Stdlib.Option.Option.None
+  let o8 = if n == 8L then Stdlib.Option.Option.Some(n) else Stdlib.Option.Option.None
+  let o9 = if n == 9L then Stdlib.Option.Option.Some(n) else Stdlib.Option.Option.None
+  let o10 = if n == 10L then Stdlib.Option.Option.Some(n) else Stdlib.Option.Option.None
+  let o11 = if n == 11L then Stdlib.Option.Option.Some(n) else Stdlib.Option.Option.None
+  let o12 = if n == 12L then Stdlib.Option.Option.Some(n) else Stdlib.Option.Option.None
+  let o13 = if n == 13L then Stdlib.Option.Option.Some(n) else Stdlib.Option.Option.None
+  let o14 = if n == 14L then Stdlib.Option.Option.Some(n) else Stdlib.Option.Option.None
+  let o15 = if n == 15L then Stdlib.Option.Option.Some(n) else Stdlib.Option.Option.None
+  let o16 = if n == 16L then Stdlib.Option.Option.Some(n) else Stdlib.Option.Option.None
+  Stdlib.Option.withDefault(o1, 0L) + Stdlib.Option.withDefault(o2, 0L) + Stdlib.Option.withDefault(o3, 0L) + Stdlib.Option.withDefault(o4, 0L) + Stdlib.Option.withDefault(o5, 0L) + Stdlib.Option.withDefault(o6, 0L) + Stdlib.Option.withDefault(o7, 0L) + Stdlib.Option.withDefault(o8, 0L) + Stdlib.Option.withDefault(o9, 0L) + Stdlib.Option.withDefault(o10, 0L) + Stdlib.Option.withDefault(o11, 0L) + Stdlib.Option.withDefault(o12, 0L) + Stdlib.Option.withDefault(o13, 0L) + Stdlib.Option.withDefault(o14, 0L) + Stdlib.Option.withDefault(o15, 0L) + Stdlib.Option.withDefault(o16, 0L)
 
 let joinTuples (n: Int64) : Int64 =
   let (a1, b1) = if n == 1L then (n, 1L) else (1L, n)
@@ -87,18 +87,18 @@ let joinRecords (n: Int64) : Int64 =
 
 let joinPick (xs: List<Int64>) (n: Int64) : Int64 =
   if n == 100L then 0L
-  else if joinAt xs n == 0L && joinAt xs (n + 1L) == 1L && n < 50L then 0L
-  else if joinAt xs n == 1L && joinAt xs (n + 1L) == 2L && n < 51L then 1L
-  else if joinAt xs n == 2L && joinAt xs (n + 1L) == 3L && n < 52L then 2L
-  else if joinAt xs n == 3L && joinAt xs (n + 1L) == 4L && n < 53L then 3L
-  else if joinAt xs n == 4L && joinAt xs (n + 1L) == 5L && n < 54L then 4L
-  else if joinAt xs n == 5L && joinAt xs (n + 1L) == 6L && n < 55L then 5L
-  else if joinAt xs n == 6L && joinAt xs (n + 1L) == 7L && n < 56L then 6L
-  else if joinAt xs n == 7L && joinAt xs (n + 1L) == 8L && n < 57L then 7L
-  else if joinAt xs n == 8L && joinAt xs (n + 1L) == 9L && n < 58L then 8L
-  else if joinAt xs n == 9L && joinAt xs (n + 1L) == 10L && n < 59L then 9L
-  else if joinAt xs n == 10L && joinAt xs (n + 1L) == 11L && n < 60L then 10L
-  else if joinAt xs n == 11L && joinAt xs (n + 1L) == 12L && n < 61L then 11L
+  else if joinAt(xs, n) == 0L && joinAt(xs, (n + 1L)) == 1L && n < 50L then 0L
+  else if joinAt(xs, n) == 1L && joinAt(xs, (n + 1L)) == 2L && n < 51L then 1L
+  else if joinAt(xs, n) == 2L && joinAt(xs, (n + 1L)) == 3L && n < 52L then 2L
+  else if joinAt(xs, n) == 3L && joinAt(xs, (n + 1L)) == 4L && n < 53L then 3L
+  else if joinAt(xs, n) == 4L && joinAt(xs, (n + 1L)) == 5L && n < 54L then 4L
+  else if joinAt(xs, n) == 5L && joinAt(xs, (n + 1L)) == 6L && n < 55L then 5L
+  else if joinAt(xs, n) == 6L && joinAt(xs, (n + 1L)) == 7L && n < 56L then 6L
+  else if joinAt(xs, n) == 7L && joinAt(xs, (n + 1L)) == 8L && n < 57L then 7L
+  else if joinAt(xs, n) == 8L && joinAt(xs, (n + 1L)) == 9L && n < 58L then 8L
+  else if joinAt(xs, n) == 9L && joinAt(xs, (n + 1L)) == 10L && n < 59L then 9L
+  else if joinAt(xs, n) == 10L && joinAt(xs, (n + 1L)) == 11L && n < 60L then 10L
+  else if joinAt(xs, n) == 11L && joinAt(xs, (n + 1L)) == 12L && n < 61L then 11L
   else 99L
 
 let joinInts (n: BigInt) : BigInt =
@@ -161,7 +161,7 @@ let joinLists (n: Int64) : Int64 =
   let l14 = if n == 14L then [0L, n] else [14L]
   let l15 = if n == 15L then [0L, n] else [15L]
   let l16 = if n == 16L then [0L, n] else [16L]
-  joinHead l1 + joinHead l2 + joinHead l3 + joinHead l4 + joinHead l5 + joinHead l6 + joinHead l7 + joinHead l8 + joinHead l9 + joinHead l10 + joinHead l11 + joinHead l12 + joinHead l13 + joinHead l14 + joinHead l15 + joinHead l16
+  joinHead(l1) + joinHead(l2) + joinHead(l3) + joinHead(l4) + joinHead(l5) + joinHead(l6) + joinHead(l7) + joinHead(l8) + joinHead(l9) + joinHead(l10) + joinHead(l11) + joinHead(l12) + joinHead(l13) + joinHead(l14) + joinHead(l15) + joinHead(l16)
 
 let joinFunctions (n: Int64) : Int64 =
   let g1 = if n == 1L then (fun x -> x + n) else (fun x -> x)
@@ -180,24 +180,24 @@ let joinFunctions (n: Int64) : Int64 =
   let g14 = if n == 14L then (fun x -> x + n) else (fun x -> x)
   let g15 = if n == 15L then (fun x -> x + n) else (fun x -> x)
   let g16 = if n == 16L then (fun x -> x + n) else (fun x -> x)
-  g1 1L + g2 1L + g3 1L + g4 1L + g5 1L + g6 1L + g7 1L + g8 1L + g9 1L + g10 1L + g11 1L + g12 1L + g13 1L + g14 1L + g15 1L + g16 1L
+  g1(1L) + g2(1L) + g3(1L) + g4(1L) + g5(1L) + g6(1L) + g7(1L) + g8(1L) + g9(1L) + g10(1L) + g11(1L) + g12(1L) + g13(1L) + g14(1L) + g15(1L) + g16(1L)
 
 
-joinMatches 0L = 0L
-joinMatches 3L = 46L
-joinOptions 0L = 0L
-joinOptions 3L = 3L
-joinTuples 0L = 136L
-joinTuples 3L = 88L
-joinRecords 0L = 0L
-joinRecords 3L = 46L
-joinPick [1L, 2L, 3L] 0L = 1L
-joinPick [1L, 2L, 3L] 5L = 99L
-joinInts 0z = 0z
-joinInts 3z = 4z
-Stdlib.Float64.toInt (joinFloats 0.0) = 16z
-Stdlib.Float64.toInt (joinFloats 3.0) = 21z
-joinLists 0L = 136L
-joinLists 3L = 133L
-joinFunctions 0L = 16L
-joinFunctions 3L = 19L
+joinMatches(0L) = 0L
+joinMatches(3L) = 46L
+joinOptions(0L) = 0L
+joinOptions(3L) = 3L
+joinTuples(0L) = 136L
+joinTuples(3L) = 88L
+joinRecords(0L) = 0L
+joinRecords(3L) = 46L
+joinPick([1L, 2L, 3L], 0L) = 1L
+joinPick([1L, 2L, 3L], 5L) = 99L
+joinInts(0z) = 0z
+joinInts(3z) = 4z
+Stdlib.Float64.toInt (joinFloats(0.0)) = 16z
+Stdlib.Float64.toInt (joinFloats(3.0)) = 21z
+joinLists(0L) = 136L
+joinLists(3L) = 133L
+joinFunctions(0L) = 16L
+joinFunctions(3L) = 19L

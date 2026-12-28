@@ -3,7 +3,7 @@ type grammar = {
   parseExpr : ParserSupport.parserState -> int -> WrittenTypes.expr * int;
   parseBlock : ParserSupport.parserState -> int -> WrittenTypes.expr * int;
   parseApp : ParserSupport.parserState -> int -> WrittenTypes.expr * int;
-  parseCtorParenFields :
+  parseParenArguments :
     ParserSupport.parserState -> int -> WrittenTypes.expr RevBuffer.t -> int;
   parseInterpString :
     ParserSupport.parserState -> int -> WrittenTypes.expr * int;

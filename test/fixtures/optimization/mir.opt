@@ -6,7 +6,7 @@ counted_loop_unroll_by_two_mir
 ---INPUT---
 let loop (i: Int64) (limit: Int64) (sum: Float) (sign: Float) : Float =
     if i >= limit then sum
-    else loop (i + 1L) (limit) (sum + sign) (Stdlib.Float64.negate (sign))
+    else loop((i + 1L), (limit), (sum + sign), (Stdlib.Float64.negate (sign)))
 ---EXPECTED---
 Function loop:
   loop_entry:
@@ -116,7 +116,7 @@ let factorial (n: Int64) : Int64 =
 
 let repeat (n: Int64) (acc: Int64) : Int64 =
     if n <= 0L then acc
-    else repeat (n - 1L) (factorial (20L))
+    else repeat((n - 1L), (factorial (20L)))
 ---EXPECTED---
 Function factorial:
   factorial_entry:
@@ -164,7 +164,7 @@ let isOdd (n: Int64) : Bool =
 
 let loop (n: Int64) (acc: Int64) : Int64 =
     if n <= 0L then acc
-    else loop (n - 1L) (if isEven (20L) then acc + 1L else acc)
+    else loop((n - 1L), (if isEven (20L) then acc + 1L else acc))
 ---EXPECTED---
 Function isEven:
   isEven_entry:
@@ -222,7 +222,7 @@ let readRandom (n: Int64) : Int64 =
 
 let loop (n: Int64) (acc: Int64) : Int64 =
     if n <= 0L then acc
-    else loop (n - 1L) (readRandom (1L))
+    else loop((n - 1L), (readRandom (1L)))
 ---EXPECTED---
 Function readRandom:
   readRandom_entry:
@@ -260,7 +260,7 @@ let loop (n: Int64) (acc: Int64) : Int64 =
     if n < 1L then acc
     else
         let h = __hash<String> ("hello") in
-        loop (n - 1L) (acc + h)
+        loop((n - 1L), (acc + h))
 ---EXPECTED---
 Function loop:
   loop_entry:
@@ -301,7 +301,7 @@ Function loop:
 const_branch_elimination_bitand
 ---INPUT---
 let pick (n: Int64) : Int64 =
-    let masked = Stdlib.Int64.bitwiseAnd n 0L in
+    let masked = Stdlib.Int64.bitwiseAnd(n, 0L) in
     if masked == 0L then 1L else 2L
 ---EXPECTED---
 Function pick:
@@ -699,7 +699,7 @@ let loop (n: Int64) (acc: Int64) (t: (Int64 * Int64)) : Int64 =
     if n < 1L then acc
     else
         let (v, _) = t in
-        loop (n - 1L) (acc + v) (t)
+        loop((n - 1L), (acc + v), (t))
 ---EXPECTED---
 Function loop:
   loop_entry:
@@ -726,7 +726,7 @@ let loop (i: Int64) (n: Int64) (total: Int64) : Int64 =
     if i >= n then total
     else
         let odd = 2L * i + 1L in
-        loop (i + 1L) (n) (total + odd)
+        loop((i + 1L), (n), (total + odd))
 ---EXPECTED---
 Function loop:
   loop_entry:
@@ -767,7 +767,7 @@ let loop (i: Int64) (n: Int64) (a: Int64) (total: Int64) : Int64 =
     if i >= n then total
     else
         let value = a * i + 3L in
-        loop (i + 1L) (n) (a) (total + value)
+        loop((i + 1L), (n), (a), (total + value))
 ---EXPECTED---
 Function loop:
   loop_entry:
@@ -810,7 +810,7 @@ let loop (i: Int64) (n: Int64) (a: Int64) (total: Int64) : Int64 =
     if i >= n then total
     else
         let value = i * a + -7L in
-        loop (i + 1L) (n) (a) (total + value)
+        loop((i + 1L), (n), (a), (total + value))
 ---EXPECTED---
 Function loop:
   loop_entry:
@@ -853,7 +853,7 @@ let loop (i: Int64) (n: Int64) (a: Int64) (total: Int64) : Int64 =
     if i >= n then total
     else
         let value = a * i + 1L in
-        loop (i + 1L) (n) (a) (total + value)
+        loop((i + 1L), (n), (a), (total + value))
 ---EXPECTED---
 Function loop:
   loop_entry:
@@ -896,7 +896,7 @@ let loop (i: Int64) (n: Int64) (a: Int64) (total: Int64) : Int64 =
     if i >= n then total
     else
         let value = a * i + 1L in
-        loop (i + 1L) (n) (a) (total + value + value)
+        loop((i + 1L), (n), (a), (total + value + value))
 ---EXPECTED---
 Function loop:
   loop_entry:
@@ -941,7 +941,7 @@ let loop (i: Int64) (n: Int64) (a: Int64) (total: Int64) : Int64 =
     if i >= n then total
     else
         let value = a * i + 1L in
-        loop (i + 2L) (n) (a) (total + value)
+        loop((i + 2L), (n), (a), (total + value))
 ---EXPECTED---
 Function loop:
   loop_entry:
@@ -973,7 +973,7 @@ let loop (i: Int8) (n: Int8) (a: Int8) (total: Int8) : Int8 =
     if i >= n then total
     else
         let value = a * i + 3y in
-        loop (i + 1y) (n) (a) (total + value)
+        loop((i + 1y), (n), (a), (total + value))
 ---EXPECTED---
 Function loop:
   loop_entry:
@@ -1008,7 +1008,7 @@ let loop (i: UInt8) (n: UInt8) (a: UInt8) (total: UInt8) : UInt8 =
     if i >= n then total
     else
         let value = a * i + 3uy in
-        loop (i + 1uy) (n) (a) (total + value)
+        loop((i + 1uy), (n), (a), (total + value))
 ---EXPECTED---
 Function loop:
   loop_entry:

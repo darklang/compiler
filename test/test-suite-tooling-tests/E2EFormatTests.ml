@@ -80,7 +80,7 @@ let exitOne test =
 
 let testParsesMultilineExpectationOnNextLine () =
   one
-    "(if true then Builtin.crash \"a\" else 0L) =\n\
+    "(if true then Builtin.crash(\"a\") else 0L) =\n\
     \  error=\"Uncaught exception: a\"\n"
     "Expected multiline .dark-style test to parse" (fun test ->
       let* () =
@@ -160,12 +160,12 @@ let testParsesIndentedMultilineLetWithoutModuleIndentLeak () =
     "module GenericTypeArgsAreOK =\n\
     \  (let segments =\n\
     \    [ \"a\"; \"b\" ]\n\
-    \  String.join \"\" segments) = \"ab\"\n"
+    \  String.join(\"\", segments)) = \"ab\"\n"
     "Expected indented multiline let test to parse" (fun test ->
       let* () =
         require
           (test.source
-         = " let segments =\n  [ \"a\"; \"b\" ]\nString.join \"\" segments")
+         = " let segments =\n  [ \"a\"; \"b\" ]\nString.join(\"\", segments)")
           ("Unexpected parsed source: " ^ test.source)
       in
       let* () = value "\"ab\"" test in
@@ -205,12 +205,12 @@ let testParsesBareE2ERightHandSideAsValueExpression () =
 let testParsesIndentedRhsContinuationWithoutLeakingIntoPreamble () =
   two
     "(Stdlib.Option.Option.None |> Stdlib.Option.Option.Some) = \
-     Stdlib.Option.Option.Some\n\
-    \  Stdlib.Option.Option.None\n\
+     Stdlib.Option.Option.Some(\n\
+    \  Stdlib.Option.Option.None)\n\
      (1L) = 1L\n"
     "Expected RHS continuation to parse" (fun first second ->
       let* () =
-        value "Stdlib.Option.Option.Some\n  Stdlib.Option.Option.None" first
+        value "Stdlib.Option.Option.Some(\n  Stdlib.Option.Option.None)" first
       in
       let* () = emptyPreamble first in
       let* () = emptyPreamble second in
@@ -232,7 +232,7 @@ let testParsesDottedRhsContinuationAfterBareIdentifierHead () =
 
 let testParsesMultilinePipeBeforeSeparator () =
   one
-    "(Stdlib.List.map_v0 [ 1L; 2L ] (fun x -> x + 1L))\n\
+    "(Stdlib.List.map_v0([ 1L; 2L ], (fun x -> x + 1L)))\n\
      |> Stdlib.List.length_v0 = 2L\n"
     "Expected multiline pipe test to parse" (fun test ->
       let* () =
@@ -262,8 +262,8 @@ let testParsesMultilineWithoutLeadingParen () =
 let testParsesMultilineListRhsContinuation () =
   two
     "module AccessDataInGenericField =\n\
-    \  (Stdlib.DB.query TestRecordWithGenericThing (fun p -> p.name == \
-     \"joe\")) = [ RecordWithGenericThing\n\
+    \  (Stdlib.DB.query(TestRecordWithGenericThing, (fun p -> p.name == \
+     \"joe\"))) = [ RecordWithGenericThing\n\
     \                                                                                \
      { name =\n\
     \                                                                                    \
@@ -464,7 +464,7 @@ let testDoesNotBatchIsolatedTests () =
 let testBatchesEqualityInsideExplicitResultBinding () =
   oneNamed "ordinary.e2e"
     "let identityInt (value: BigInt) : BigInt = value\n\
-     identityInt 9223372036854775808z = 9223372036854775808z\n"
+     identityInt(9223372036854775808z) = 9223372036854775808z\n"
     "Expected local-declaration fixture to parse" (fun test ->
       require
         (Option.is_some (tryPrepareBatchTest test))
@@ -661,7 +661,7 @@ let testCompilerErrorMessageOverride () =
     one
       ("// @compiler error-message " ^ phase
      ^ ": \"compiler diagnostic\" reason=annotation-probe\n"
-     ^ "Builtin.crash \"compiler diagnostic\" = error=\"upstream diagnostic\"")
+     ^ "Builtin.crash(\"compiler diagnostic\") = error=\"upstream diagnostic\"")
       "Expected compiler error-message override"
       (fun test ->
         require
@@ -700,7 +700,7 @@ let testCompilerRuntimeXfailStrictness () =
     one
       ("// @compiler xfail runtime: \"known runtime failure\" class="
      ^ classification
-     ^ " reason=annotation-probe\nBuiltin.crash \"known runtime failure\" = 1L"
+     ^ " reason=annotation-probe\nBuiltin.crash(\"known runtime failure\") = 1L"
       )
       "Expected runtime xfail"
       (fun test ->
@@ -722,7 +722,7 @@ let testExpectedLanguageErrorIsNotAnXfail () =
   one
     "// @compiler xfail runtime: \"known runtime failure\" \
      class=missing-support reason=annotation-probe\n\
-     Builtin.crash \"known runtime failure\" = error=\"known runtime failure\""
+     Builtin.crash(\"known runtime failure\") = error=\"known runtime failure\""
     "Expected ordinary negative test" (fun test ->
       match
         evaluateExpectations test (Ran (1, "", "known runtime failure", 0L, 0L))

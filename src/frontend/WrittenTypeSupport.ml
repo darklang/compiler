@@ -40,7 +40,6 @@ type typeInventory = typeEntry M.t
 type traitSignature = {
   identity : string;
   methodOrder : string list;
-  methodEffects : string list option M.t;
   traitParams : string list;
   requirements : TraitCatalog.obligation list;
   methods : functionSignature M.t;
@@ -132,8 +131,11 @@ let caseTag colliding (types : typeInventory) owner caseName ordinal =
     let names =
       match M.find_opt owner types with
       | Some { definition = WT.TDEnum cases; _ } ->
-          List.map (fun (_, (case : WT.enumCaseSyntax)) -> snd case.WT.name) cases
-      | Some { definition = WT.TDAlias _ | WT.TDRecord _; _ } | None -> [ caseName ]
+          List.map
+            (fun (_, (case : WT.enumCaseSyntax)) -> snd case.WT.name)
+            cases
+      | Some { definition = WT.TDAlias _ | WT.TDRecord _; _ } | None ->
+          [ caseName ]
     in
     AST.constructorRuntimeIdentity owner caseName ordinal (List.length names)
       (List.filter (fun name -> S.mem name colliding) names)
@@ -162,6 +164,34 @@ let hiddenInternal access spelling resolved =
        (Option.fold ~none:false
           ~some:(fun name -> S.mem name access.darkDeclared)
           resolved)
+
+let constructorCandidates globals caseName =
+  let candidates =
+    List.filter
+      (fun (canonical, entry) ->
+        (not
+           (hiddenInternal globals.internalAccess
+              (String.split_on_char '.' canonical)
+              (Some canonical)))
+        &&
+        match entry.definition with
+        | WT.TDEnum cases ->
+            List.exists
+              (fun (_, (variant : WT.enumCaseSyntax)) ->
+                snd variant.WT.name = caseName)
+              cases
+        | WT.TDAlias _ | WT.TDRecord _ -> false)
+      (M.bindings globals.types)
+  in
+  let rec nearestScope path =
+    match List.filter (fun (_, entry) -> entry.path = path) candidates with
+    | [] -> (
+        match List.rev path with
+        | [] -> candidates
+        | _ :: parent -> nearestScope (List.rev parent))
+    | scoped -> scoped
+  in
+  nearestScope globals.modulePath
 
 let internalNameError spelling =
   "Internal identifier not allowed in user code: " ^ String.concat "." spelling
@@ -209,7 +239,8 @@ let requireType expected actual =
 
 let bareIntegerType = WrittenIntegerLiteral.contextualType
 
-let isBare (suffix : Tokenizer.tokenRange) = suffix.Tokenizer.start = suffix.Tokenizer.end_
+let isBare (suffix : Tokenizer.tokenRange) =
+  suffix.Tokenizer.start = suffix.Tokenizer.end_
 
 let checkedLiteral expected symbols typ expression =
   let typ = WrittenCheckingState.resolve symbols typ in
@@ -329,8 +360,7 @@ let[@warning "-4"] resolveWrittenType internalAccess types modulePath typeParams
             (NameResolution.candidateSpellings NameResolution.Type path spelling)
         with
         | found
-          when hiddenInternal internalAccess segments (Option.map fst found)
-          ->
+          when hiddenInternal internalAccess segments (Option.map fst found) ->
             Error (internalNameError segments)
         | None -> Error ("Unknown type '" ^ spelling ^ "'")
         | Some (canonical, entry)
@@ -698,8 +728,7 @@ let ordinal n =
   string_of_int n
   ^
   if lastTwo >= 11 && lastTwo <= 13 then "th"
-  else
-    match lastTwo mod 10 with 1 -> "st" | 2 -> "nd" | 3 -> "rd" | _ -> "th"
+  else match lastTwo mod 10 with 1 -> "st" | 2 -> "nd" | 3 -> "rd" | _ -> "th"
 
 let unboundVariable name =
   "There is no variable named `" ^ name ^ "`"
@@ -741,9 +770,7 @@ let raiseAt typ message symbols =
     WrittenCheckingState.internFunction "Darklang.Stdlib.__raise" symbols
   in
   ( CheckedAST.TypeApp
-      ( raise,
-        CheckedAST.checkedTypeArgs [ typ ],
-        NonEmptyList.singleton message ),
+      (raise, CheckedAST.checkedTypeArgs [ typ ], NonEmptyList.singleton message),
     symbols )
 
 let defer check symbols wanted expression first (failure : failure) =
@@ -754,7 +781,8 @@ let defer check symbols wanted expression first (failure : failure) =
       | Error _ -> first
       | Ok (actual, value, symbols) ->
           let symbols =
-            WrittenCheckingState.defaultRelatedIntegers [ wanted; actual ] symbols
+            WrittenCheckingState.defaultRelatedIntegers [ wanted; actual ]
+              symbols
           in
           let actual = WrittenCheckingState.resolve symbols actual in
           let wanted = WrittenCheckingState.resolve symbols wanted in

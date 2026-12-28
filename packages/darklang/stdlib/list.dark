@@ -144,7 +144,7 @@ let sortByComparator(list: List<'a>, fn: 'a -> 'a -> BigInt): Result.Result<List
         let result =
             match failed with
             | Some(returned) ->
-                Error($"Expected comparator function to return -1, 0, or 1, but it returned {Stdlib.display returned}")
+                Error($"Expected comparator function to return -1, 0, or 1, but it returned {Stdlib.display(returned)}")
             | None -> Ok(Stdlib.List.__listFromBuffer<a>(buffer, length * 8, length)) in
         let _ = __raw_free_sized(buffer, bytes) in
         result

@@ -24,11 +24,11 @@ let t = (10L, 20L, 30L) in let (first, _, third) = t in let t2 = (third, first) 
 // These functions have unique names to avoid collisions in the shared preamble
 let makeTuple3 (x: Int64) : (Int64 * Int64 * Int64) = (x, x * 2L, x * 3L)
 
-let r = makeTuple3 5L in let (first, second, _) = r in let t = (first, second) in let (left, right) = t in left + right = 15L
+let r = makeTuple3(5L) in let (first, second, _) = r in let t = (first, second) in let (left, right) = t in left + right = 15L
 
 let makeTuple4 (x: Int64) : (Int64 * Int64 * Int64 * Int64) = (x, x + 1L, x + 2L, x + 3L)
 
-let r = makeTuple4 10L in let (_, second, _, fourth) = r in let t = (second, fourth) in let (left, right) = t in left + right = 24L
+let r = makeTuple4(10L) in let (_, second, _, fourth) = r in let t = (second, fourth) in let (left, right) = t in left + right = 24L
 
 // =====================================================
 // Tuple construction in let chain
@@ -42,7 +42,7 @@ let a = (1L, 2L, 3L) in let (aFirst, aSecond, aThird) = a in let b = (aFirst + 1
 
 let transformTuple (t: (Int64 * Int64 * Int64)) : (Int64 * Int64) = let (first, second, third) = t in (first + second, second + third)
 
-let orig = (1L, 2L, 3L) in let result = transformTuple orig in let (first, second) = result in first + second = 8L
+let orig = (1L, 2L, 3L) in let result = transformTuple(orig) in let (first, second) = result in first + second = 8L
 
 // =====================================================
 // Recursive function using tuple construction from access
@@ -54,9 +54,9 @@ let recurseWithTuple (t: (Int64 * Int64)) (n: Int64) : Int64 =
     let (first, second) = t in
     if n <= 0L then first + second
     else
-        let r = stepPair first second in
+        let r = stepPair(first, second) in
         let (nextFirst, nextSecond) = r in
         let t2 = (nextFirst, nextSecond) in
-        recurseWithTuple t2 (n - 1L)
+        recurseWithTuple(t2, (n - 1L))
 
-recurseWithTuple ((0L, 0L)) 5L = 15L
+recurseWithTuple(((0L, 0L)), 5L) = 15L

@@ -12,20 +12,20 @@ import pylsqpack
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = '''// encoder.dark - Outgoing tables survive sections and fragmented decoder feedback.
 let feed (state: Stdlib.__QpackEncoder.State) (bytes: Blob) (offset: Int64) : Stdlib.Result.Result<Stdlib.__QpackEncoder.State, String> =
-  if offset == Stdlib.Blob.__byteLength bytes then Ok state
-  else Stdlib.__QpackEncoder.feed state (Stdlib.__Http2Wire.__slice bytes offset 1L) |> Stdlib.Result.andThen (fun next -> feed next bytes (offset + 1L))
+  if offset == Stdlib.Blob.__byteLength(bytes) then Ok(state)
+  else Stdlib.__QpackEncoder.feed(state, (Stdlib.__Http2Wire.__slice(bytes, offset, 1L))) |> Stdlib.Result.andThen (fun next -> feed(next, bytes, (offset + 1L)))
 let run (state: Stdlib.__QpackEncoder.State) (index: Int64) (count: Int64) : Stdlib.Result.Result<Unit, String> =
   if index == count then Ok ()
   else
     let fields = [(":status", "200"), ("x-name", Stdlib.Int64.toString (index / 2L)), ("x-utf8", "café ☃"), ("set-cookie", "a=1"), ("set-cookie", "b=2")] in
-    Stdlib.__QpackEncoder.encode state (index * 4L) fields 65536L |> Stdlib.Result.andThen (fun encoded ->
-      let _ = Stdlib.printLine ((Stdlib.Blob.toHex encoded.instructions) + "|" + (Stdlib.Blob.toHex encoded.bytes)) in
-      Stdlib.Blob.fromHex (Stdlib.Cli.Stdin.readLine ()) |> Stdlib.Result.andThen (fun bytes -> feed encoded.state bytes 0L) |> Stdlib.Result.andThen (fun next -> run next (index + 1L) count))
-let maximum = Stdlib.Cli.__Args.get 0 |> Stdlib.Result.withDefault "4096" |> Stdlib.Int64.parse |> Stdlib.Result.withDefault 0L
-let count = Stdlib.Cli.__Args.get 1 |> Stdlib.Result.withDefault "560" |> Stdlib.Int64.parse |> Stdlib.Result.withDefault 0L
-match Stdlib.__QpackEncoder.create maximum 1L |> Stdlib.Result.andThen (fun state -> run state 0L count) with
-| Error message -> Stdlib.printLine message
-| Ok _unit -> Stdlib.printLine "done"
+    Stdlib.__QpackEncoder.encode(state, (index * 4L), fields, 65536L) |> Stdlib.Result.andThen (fun encoded ->
+      let _ = Stdlib.printLine ((Stdlib.Blob.toHex(encoded.instructions)) + "|" + (Stdlib.Blob.toHex(encoded.bytes))) in
+      Stdlib.Blob.fromHex (Stdlib.Cli.Stdin.readLine ()) |> Stdlib.Result.andThen (fun bytes -> feed(encoded.state, bytes, 0L)) |> Stdlib.Result.andThen (fun next -> run(next, (index + 1L), count)))
+let maximum = Stdlib.Cli.__Args.get(0) |> Stdlib.Result.withDefault("4096") |> Stdlib.Int64.parse |> Stdlib.Result.withDefault(0L)
+let count = Stdlib.Cli.__Args.get(1) |> Stdlib.Result.withDefault("560") |> Stdlib.Int64.parse |> Stdlib.Result.withDefault(0L)
+match Stdlib.__QpackEncoder.create(maximum, 1L) |> Stdlib.Result.andThen (fun state -> run(state, 0L, count)) with
+| Error message -> Stdlib.printLine(message)
+| Ok _unit -> Stdlib.printLine("done")
 '''
 
 

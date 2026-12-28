@@ -109,7 +109,7 @@ let readable(socket: Stdlib.__Datagram.Socket): Stdlib.Result.Result<Bool, Int64
 let poll(socket: Stdlib.__Datagram.Socket): Stdlib.Result.Result<Stdlib.Option.Option<Stdlib.__Datagram.Message>, Int64> =
   Stdlib.__Datagram.readable(socket) |> Stdlib.Result.andThen(fun ready ->
     if Stdlib.Bool.not(ready) then Ok(None)
-    else match socket.receive 0 with
+    else match socket.receive(0) with
     | Ok(datagram) -> Ok(Some(datagram))
     | Error(code) -> if code == 11 || code == 35 || code == 4 then Ok(None) else Error(code))
 
@@ -120,7 +120,7 @@ let pollSend(socket: Stdlib.__Datagram.Socket, peer: Stdlib.__Datagram.Endpoint,
   | None -> Error(9)
   | Some() -> match socket.watch with
     | None -> Error(22)
-    | Some(_) -> match socket.send peer payload 0 with
+    | Some(_) -> match socket.send(peer, payload, 0) with
       | Ok() -> Ok(true)
       | Error(code) -> if code == 11 || code == 35 || code == 4 then Ok(false) else Error(code)
 
@@ -128,7 +128,7 @@ let close(socket: Stdlib.__Datagram.Socket): Unit =
   Stdlib.Stream.close(socket.lifecycle)
 
 let send(socket: Stdlib.__Datagram.Socket, peer: Stdlib.__Datagram.Endpoint, payload: Blob, timeoutMs: Int64): Stdlib.Result.Result<Unit, Int64> =
-  if timeoutMs <= 0 then Error(22) else socket.send peer payload timeoutMs
+  if timeoutMs <= 0 then Error(22) else socket.send(peer, payload, timeoutMs)
 
 let receive(socket: Stdlib.__Datagram.Socket, timeoutMs: Int64): Stdlib.Result.Result<Stdlib.__Datagram.Message, Int64> =
-  if timeoutMs <= 0 then Error(22) else socket.receive timeoutMs
+  if timeoutMs <= 0 then Error(22) else socket.receive(timeoutMs)

@@ -7,4 +7,4 @@
 match [7L] with | [1L | 2L] -> 1L = error="No matching case found for [7]. Add a case for it, or `| _ -> ...` to catch every other value"
 (match (5L, 2L) with | x, (1L | 2L) -> x | _ -> 0L) = 5L
 (match (5L, 7L) with | x, (1L | 2L) -> x | _ -> 0L) = 0L
-(match (9L, Stdlib.Option.Option.Some 2L) with | x, Some(1L | 2L) -> x | _ -> 0L) = 9L
+(match (9L, Stdlib.Option.Option.Some(2L)) with | x, Some(1L | 2L) -> x | _ -> 0L) = 9L

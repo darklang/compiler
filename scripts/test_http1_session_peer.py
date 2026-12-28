@@ -15,41 +15,41 @@ from test_quic_tls_peer import certificates
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = '''// session.dark - Buffered connection reuse, clear/close and no request replay.
 let id (response: Stdlib.HttpClient.Response) : String =
-  match Stdlib.List.findFirst response.headers (fun header -> let (name, _value) = header in Stdlib.String.toLowercase name == "x-connection") with
+  match Stdlib.List.findFirst(response.headers, (fun header -> let (name, _value) = header in Stdlib.String.toLowercase(name) == "x-connection")) with
   | None -> ""
   | Some header -> let (_name, value) = header in value
 let run (session: Stdlib.HttpClientSession.Session) (url: String) (path: String) (same: Bool) : Stdlib.Result.Result<Unit, String> =
   let method = if path == "/head" then "HEAD" else "GET" in
-  let first = session.request method (url + path) [] Stdlib.Blob.empty in
-  let second = session.request "GET" (url + "/fixed") [] Stdlib.Blob.empty in
+  let first = session.request(method, (url + path), [], Stdlib.Blob.empty) in
+  let second = session.request("GET", (url + "/fixed"), [], Stdlib.Blob.empty) in
   let _ = session.clear () in
-  let third = session.request "GET" (url + "/big") [] Stdlib.Blob.empty in
+  let third = session.request("GET", (url + "/big"), [], Stdlib.Blob.empty) in
   let _ = session.close () in
   let _ = session.close () in
-  match first, second, third, session.request "GET" url [] Stdlib.Blob.empty with
+  match first, second, third, session.request("GET", url, [], Stdlib.Blob.empty) with
   | Ok first, Ok second, Ok third, Error _ ->
-    if id first == "" || id second == "" || (id first == id second) != same then Error ("Connection reuse failed: " + id first + ", " + id second)
-    else if id third == id second || Stdlib.Blob.__byteLength third.body != 70000L then Error "Clear or body framing failed"
+    if id(first) == "" || id(second) == "" || (id(first) == id(second)) != same then Error ("Connection reuse failed: " + id(first) + ", " + id(second))
+    else if id(third) == id(second) || Stdlib.Blob.__byteLength(third.body) != 70000L then Error("Clear or body framing failed")
     else Ok ()
-  | _, _, _, _ -> Error "Session request or lifecycle failed"
+  | _, _, _, _ -> Error("Session request or lifecycle failed")
 let dropped (session: Stdlib.HttpClientSession.Session) (url: String) : Stdlib.Result.Result<Unit, String> =
-  let warm = session.request "GET" (url + "/fixed") [] Stdlib.Blob.empty in
-  let failed = session.request "POST" (url + "/drop") [] (Stdlib.String.toBlob "do-not-replay") in
-  let recovered = session.request "GET" (url + "/fixed") [] Stdlib.Blob.empty in
+  let warm = session.request("GET", (url + "/fixed"), [], Stdlib.Blob.empty) in
+  let failed = session.request("POST", (url + "/drop"), [], (Stdlib.String.toBlob("do-not-replay"))) in
+  let recovered = session.request("GET", (url + "/fixed"), [], Stdlib.Blob.empty) in
   let _ = session.close () in
   match warm, failed, recovered with
-  | Ok warm, Error _error, Ok recovered -> if id warm != id recovered then Ok () else Error "Failed owner reused"
-  | _, _, _ -> Error "Dropped POST did not fail safely"
-let url = Stdlib.Cli.__Args.get 0 |> Stdlib.Result.withDefault ""
-let path = Stdlib.Cli.__Args.get 1 |> Stdlib.Result.withDefault "/fixed"
-let same = (Stdlib.Cli.__Args.get 2 |> Stdlib.Result.withDefault "same") == "same"
-let roots = Stdlib.Blob.fromHex "@CA@" |> Stdlib.Result.andThen Stdlib.__Tls13Client.parsePemBundle
+  | Ok warm, Error _error, Ok recovered -> if id(warm) != id(recovered) then Ok () else Error("Failed owner reused")
+  | _, _, _ -> Error("Dropped POST did not fail safely")
+let url = Stdlib.Cli.__Args.get(0) |> Stdlib.Result.withDefault("")
+let path = Stdlib.Cli.__Args.get(1) |> Stdlib.Result.withDefault("/fixed")
+let same = (Stdlib.Cli.__Args.get(2) |> Stdlib.Result.withDefault("same")) == "same"
+let roots = Stdlib.Blob.fromHex("@CA@") |> Stdlib.Result.andThen(Stdlib.__Tls13Client.parsePemBundle)
 match roots with
-| Error message -> Stdlib.printLine message
+| Error message -> Stdlib.printLine(message)
 | Ok roots ->
-  let session = Stdlib.HttpClientSession.createTrustedWithRoots roots in
-  let result = if path == "/drop" then dropped session url else run session url path same in
-  match result with | Error message -> Stdlib.printLine message | Ok _unit -> Stdlib.printLine "OK"
+  let session = Stdlib.HttpClientSession.createTrustedWithRoots(roots) in
+  let result = if path == "/drop" then dropped(session, url) else run(session, url, path, same) in
+  match result with | Error message -> Stdlib.printLine(message) | Ok _unit -> Stdlib.printLine("OK")
 '''
 
 
@@ -175,8 +175,8 @@ def main():
             program = '''// stream-exchange.dark - Fully consume each lazy response before the next request.
 let exchange (session: Stdlib.HttpClientSession.Session) (method: String) (url: String) (headers: List<(String * String)>) (body: Blob)
   : Stdlib.Result.Result<Stdlib.HttpClient.Response, Stdlib.HttpClient.RequestError> =
-  session.stream method url headers body |> Stdlib.Result.map (fun response ->
-    Stdlib.HttpClient.Response { statusCode = response.statusCode, headers = response.headers, body = Stdlib.Stream.toBlob response.body })
+  session.stream(method, url, headers, body) |> Stdlib.Result.map (fun response ->
+    Stdlib.HttpClient.Response { statusCode = response.statusCode, headers = response.headers, body = Stdlib.Stream.toBlob(response.body) })
 ''' + program
         source.write_text(program.replace("@CA@", ca.public_bytes(serialization.Encoding.PEM).hex()))
         result = subprocess.run([str(args.compiler), str(source), "--allow-internal", "--leak-check", "-o", str(binary)],

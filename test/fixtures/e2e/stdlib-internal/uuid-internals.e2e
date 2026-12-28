@@ -2,4 +2,4 @@
 //
 // Internal UUID helpers should make invalid impossible states visible.
 
-Stdlib.Uuid.__nibbleToHexUInt64 16u64 = error="Internal UUID hexadecimal nibble invariant failed"
+Stdlib.Uuid.__nibbleToHexUInt64(16u64) = error="Internal UUID hexadecimal nibble invariant failed"

@@ -4,11 +4,11 @@ let factorial (n: Int64) : Int64 =
 
 let repeat (n: Int64) (factorialInput: Int64) (acc: Int64) : Int64 =
     if n <= 0L then acc
-    else repeat (n - 1L) factorialInput (factorial factorialInput)
+    else repeat((n - 1L), factorialInput, (factorial(factorialInput)))
 
 let benchmarkArg (index: Int64) : Int64 =
-    match Stdlib.Cli.__Args.int64 index with
+    match Stdlib.Cli.__Args.int64(index) with
     | Ok value -> value
-    | Error message -> Builtin.crash message
+    | Error message -> Builtin.crash(message)
 
-Builtin.printLine (Stdlib.Int64.toString (repeat (benchmarkArg 0L) (benchmarkArg 1L) 0L))
+Builtin.printLine (Stdlib.Int64.toString (repeat((benchmarkArg(0L)), (benchmarkArg(1L)), 0L)))

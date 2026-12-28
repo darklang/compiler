@@ -35,18 +35,18 @@ let sequence (bytes: List<Int64>): Seq =
   | [27L, 91L] -> Seq.Incomplete
   | [27L, 91L, 91L] -> Seq.Incomplete
   | _ -> Seq.NotOne
-sequence [27L, 79L, 80L, 1L] = Seq.Read (80L, [1L])
-sequence [27L, 91L, 91L, 65L] = Seq.Read (165L, [])
-sequence [27L, 91L, 65L] = Seq.Read (65L, [])
-sequence [27L, 91L, 49L, 59L, 53L, 65L] = Seq.Read (5495L, [])
-sequence [27L, 91L, 51L, 126L, 9L] = Seq.Read (51L, [9L])
-sequence [27L, 91L, 49L] = Seq.Incomplete
-sequence [27L, 91L, 49L, 59L] = Seq.Incomplete
-sequence [27L, 91L, 49L, 120L] = Seq.NotOne
-sequence [16L, 16L, 0L] = Seq.Read (16L, [0L])
-sequence [9L, 9L] = Seq.Read (9L, [])
-sequence [27L, 91L] = Seq.Incomplete
-sequence [27L, 91L, 91L] = Seq.Incomplete
-sequence [27L, 91L, 91L, 70L] = Seq.NotOne
-sequence [27L, 91L, 33L] = Seq.NotOne
-sequence [] = Seq.NotOne
+sequence([27L, 79L, 80L, 1L]) = Seq.Read (80L, [1L])
+sequence([27L, 91L, 91L, 65L]) = Seq.Read (165L, [])
+sequence([27L, 91L, 65L]) = Seq.Read (65L, [])
+sequence([27L, 91L, 49L, 59L, 53L, 65L]) = Seq.Read (5495L, [])
+sequence([27L, 91L, 51L, 126L, 9L]) = Seq.Read (51L, [9L])
+sequence([27L, 91L, 49L]) = Seq.Incomplete
+sequence([27L, 91L, 49L, 59L]) = Seq.Incomplete
+sequence([27L, 91L, 49L, 120L]) = Seq.NotOne
+sequence([16L, 16L, 0L]) = Seq.Read (16L, [0L])
+sequence([9L, 9L]) = Seq.Read (9L, [])
+sequence([27L, 91L]) = Seq.Incomplete
+sequence([27L, 91L, 91L]) = Seq.Incomplete
+sequence([27L, 91L, 91L, 70L]) = Seq.NotOne
+sequence([27L, 91L, 33L]) = Seq.NotOne
+sequence([]) = Seq.NotOne

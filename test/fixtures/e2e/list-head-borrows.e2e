@@ -3,27 +3,27 @@
 type PatternItem = { label: String, value: Int64 }
 
 let patternItem (n: Int64) : PatternItem =
-  PatternItem { label = "item-" + Stdlib.Int64.toString n, value = n }
+  PatternItem { label = "item-" + Stdlib.Int64.toString(n), value = n }
 
 let patternTotal (xs: List<PatternItem>) (acc: Int64) : Int64 =
   match xs with
   | [] -> acc
-  | h :: t -> patternTotal t (acc + h.value)
+  | h :: t -> patternTotal(t, (acc + h.value))
 
 let patternChoose (xs: List<PatternItem>) (takeFirst: Bool) : PatternItem =
   match xs with
   | first :: second :: _ -> if takeFirst then first else second
   | [only] -> only
-  | [] -> patternItem 0L
+  | [] -> patternItem(0L)
 
 let patternSlice () : List<PatternItem> =
-  Stdlib.List.drop (Stdlib.List.map (Stdlib.List.range 1L 65L) patternItem) 31L
+  Stdlib.List.drop((Stdlib.List.map((Stdlib.List.range(1L, 65L)), patternItem)), 31L)
 
-patternTotal [patternItem 1L, patternItem 2L, patternItem 3L, patternItem 4L] 0L = 10L
-patternTotal (Stdlib.List.push (patternSlice ()) (patternItem 100L)) 0L = 1749L
-let a = patternChoose (patternSlice ()) false in let b = patternChoose [patternItem 8L] true in (a.label, b.label) = ("item-33", "item-8")
+patternTotal([patternItem(1L), patternItem(2L), patternItem(3L), patternItem(4L)], 0L) = 10L
+patternTotal((Stdlib.List.push((patternSlice ()), (patternItem(100L)))), 0L) = 1749L
+let a = patternChoose((patternSlice ()), false) in let b = patternChoose([patternItem(8L)], true) in (a.label, b.label) = ("item-33", "item-8")
 let xs = patternSlice () in let f = match xs with | h :: _ -> (fun () -> h.label) | [] -> (fun () -> "") in f () = "item-32"
-let xs = patternSlice () in let h = patternChoose xs true in let ys = Stdlib.Result.withDefault (Stdlib.List.setAt xs 0L (patternItem 9L)) [] in (h.label, (patternChoose ys true).label) = ("item-32", "item-9")
+let xs = patternSlice () in let h = patternChoose(xs, true) in let ys = Stdlib.Result.withDefault((Stdlib.List.setAt(xs, 0L, (patternItem(9L)))), []) in (h.label, (patternChoose(ys, true)).label) = ("item-32", "item-9")
 
 // A sliced vector of floats uses the same start offset as a word vector.
 let patternFloat (xs: List<Float>) : Float =
@@ -31,7 +31,7 @@ let patternFloat (xs: List<Float>) : Float =
   | h :: _ -> h
   | [] -> 0.0
 
-let xs = Stdlib.List.map (Stdlib.List.range 1L 65L) Stdlib.Int64.toFloat64 in patternFloat (Stdlib.List.drop xs 32L) = 33.0
+let xs = Stdlib.List.map((Stdlib.List.range(1L, 65L)), Stdlib.Int64.toFloat64) in patternFloat (Stdlib.List.drop(xs, 32L)) = 33.0
 
 // Dropping an element from a slice must leave a shared root's window unchanged.
 let patternRest (xs: List<PatternItem>) : List<PatternItem> =
@@ -39,17 +39,17 @@ let patternRest (xs: List<PatternItem>) : List<PatternItem> =
   | _ :: rest -> rest
   | [] -> []
 
-let xs = patternSlice () in let ys = patternRest xs in ((patternChoose xs true).label, (patternChoose ys true).label) = ("item-32", "item-33")
-patternTotal (patternRest (patternSlice ())) 0L = 1617L
-patternTotal (patternRest [patternItem 1L, patternItem 2L, patternItem 3L]) 0L = 5L
-patternRest [patternItem 1L] = []
+let xs = patternSlice() in let ys = patternRest(xs) in ((patternChoose(xs, true)).label, (patternChoose(ys, true)).label) = ("item-32", "item-33")
+patternTotal(patternRest(patternSlice()), 0L) = 1617L
+patternTotal(patternRest([patternItem(1L), patternItem(2L), patternItem(3L)]), 0L) = 5L
+patternRest([patternItem(1L)]) = []
 
 // A scalar loop owns its successive tails. Its input may still be shared
 // with the caller, including when it starts inside the second vector leaf.
 let patternWordSum (xs: List<Int64>) (acc: Int64) : Int64 =
   match xs with
   | [] -> acc
-  | h :: t -> patternWordSum t (acc + h)
+  | h :: t -> patternWordSum(t, acc + h)
 
-let xs = Stdlib.List.drop (Stdlib.List.range 1L 65L) 32L in let total = patternWordSum xs 0L in (total, Stdlib.List.head xs) = (1617L, Some 33L)
-patternWordSum (Stdlib.List.drop (Stdlib.List.range 1L 65L) 32L) 0L = 1617L
+let xs = Stdlib.List.drop(Stdlib.List.range(1L, 65L), 32L) in let total = patternWordSum(xs, 0L) in (total, Stdlib.List.head(xs)) = (1617L, Some(33L))
+patternWordSum(Stdlib.List.drop(Stdlib.List.range(1L, 65L), 32L), 0L) = 1617L

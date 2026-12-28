@@ -15,7 +15,7 @@ val parseApp :
 val parseAtom :
   grammar -> ParserSupport.parserState -> int -> WrittenTypes.expr * int
 
-val parseCtorParenFields :
+val parseParenArguments :
   grammar ->
   ParserSupport.parserState ->
   int ->

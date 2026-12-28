@@ -9,20 +9,20 @@ let guardedNestedLiteral (o: Option<Stdlib.AltJson.Json>) : Int64 =
   | Some(String "2.0") -> 1L
   | None -> 2L
   | Some(_) -> 3L
-guardedNestedLiteral (Some(Stdlib.AltJson.Json.String "2.0")) = 1L
-guardedNestedLiteral None = 2L
-guardedNestedLiteral (Some(Stdlib.AltJson.Json.Float 1.0)) = 3L
-guardedNestedLiteral (Some(Stdlib.AltJson.Json.String "3")) = 3L
+guardedNestedLiteral (Some(Stdlib.AltJson.Json.String("2.0"))) = 1L
+guardedNestedLiteral(None) = 2L
+guardedNestedLiteral (Some(Stdlib.AltJson.Json.Float(1.0))) = 3L
+guardedNestedLiteral (Some(Stdlib.AltJson.Json.String("3"))) = 3L
 
 type GuardedErr = | Missing | Invalid of Stdlib.AltJson.Json
 let guardedTuplePayload (fields: List<(String * Stdlib.AltJson.Json)>) : Result<Unit, GuardedErr> =
-  match Stdlib.List.findFirst fields (fun (k, v) -> k == "jsonrpc") with
+  match Stdlib.List.findFirst(fields, (fun (k, v) -> k == "jsonrpc")) with
   | Some((_, String "2.0")) -> Ok ()
   | None -> Error(GuardedErr.Missing)
-  | Some((_, invalid)) -> Error(GuardedErr.Invalid invalid)
-guardedTuplePayload [("jsonrpc", Stdlib.AltJson.Json.String "2.0")] = Ok ()
-guardedTuplePayload [] = Error(GuardedErr.Missing)
-guardedTuplePayload [("jsonrpc", Stdlib.AltJson.Json.Float 1.0)] = Error(GuardedErr.Invalid (Stdlib.AltJson.Json.Float 1.0))
+  | Some((_, invalid)) -> Error(GuardedErr.Invalid(invalid))
+guardedTuplePayload([("jsonrpc", Stdlib.AltJson.Json.String("2.0"))]) = Ok ()
+guardedTuplePayload([]) = Error(GuardedErr.Missing)
+guardedTuplePayload([("jsonrpc", Stdlib.AltJson.Json.Float(1.0))]) = Error(GuardedErr.Invalid (Stdlib.AltJson.Json.Float(1.0)))
 
 let guardedDeep (o: Option<(Int64 * Option<String>)>) : Int64 =
   match o with
@@ -30,11 +30,11 @@ let guardedDeep (o: Option<(Int64 * Option<String>)>) : Int64 =
   | Some((_, None)) -> 2L
   | Some((n, Some _)) when n > 5L -> 3L
   | _ -> 4L
-guardedDeep (Some((1L, Some "a"))) = 1L
+guardedDeep (Some((1L, Some("a")))) = 1L
 guardedDeep (Some((2L, None))) = 2L
-guardedDeep (Some((9L, Some "b"))) = 3L
-guardedDeep None = 4L
-guardedDeep (Some((1L, Some "b"))) = 4L
+guardedDeep (Some((9L, Some("b")))) = 3L
+guardedDeep(None) = 4L
+guardedDeep (Some((1L, Some("b")))) = 4L
 
 // A list pattern below the top of an arm tested only the length, so
 // `("Stdlib" :: _, x)` matched every non-empty list (NameResolver.namesToTry
@@ -46,22 +46,22 @@ let listHeadsInTuple (xs: List<String>) (n: String) : Int64 =
   | ("Stdlib" :: _, _) -> 1L
   | ([], "Result") -> 2L
   | (["a", "b"], _) -> 4L
-  | (_ :: "z" :: rest, _) when Stdlib.List.length rest > 0L -> 5L
+  | (_ :: "z" :: rest, _) when Stdlib.List.length(rest) > 0L -> 5L
   | _ -> 3L
-[listHeadsInTuple ["Stdlib", "a"] "x", listHeadsInTuple ["hello"] "x", listHeadsInTuple [] "Result", listHeadsInTuple [] "x", listHeadsInTuple ["a", "b"] "x", listHeadsInTuple ["a", "b", "c"] "x", listHeadsInTuple ["q", "z", "w"] "x", listHeadsInTuple ["q", "z"] "x"] = [1L, 3L, 2L, 3L, 4L, 3L, 5L, 3L]
+[listHeadsInTuple(["Stdlib", "a"], "x"), listHeadsInTuple(["hello"], "x"), listHeadsInTuple([], "Result"), listHeadsInTuple([], "x"), listHeadsInTuple(["a", "b"], "x"), listHeadsInTuple(["a", "b", "c"], "x"), listHeadsInTuple(["q", "z", "w"], "x"), listHeadsInTuple(["q", "z"], "x")] = [1L, 3L, 2L, 3L, 4L, 3L, 5L, 3L]
 
 let listHeadsAtTop (xs: List<String>) : BigInt =
   match xs with
-  | "Stdlib" :: rest -> Stdlib.BigInt.fromInt64 (Stdlib.List.length rest)
+  | "Stdlib" :: rest -> Stdlib.BigInt.fromInt64 (Stdlib.List.length(rest))
   | ["PACKAGE", x] -> 20z
   | [] -> 2z
   | _ -> 3z
-[listHeadsAtTop ["Stdlib", "a", "b"], listHeadsAtTop ["hello"], listHeadsAtTop [], listHeadsAtTop ["PACKAGE", "q"], listHeadsAtTop ["PACKAGE"]] = [2z, 3z, 2z, 20z, 3z]
+[listHeadsAtTop(["Stdlib", "a", "b"]), listHeadsAtTop(["hello"]), listHeadsAtTop([]), listHeadsAtTop(["PACKAGE", "q"]), listHeadsAtTop(["PACKAGE"])] = [2z, 3z, 2z, 20z, 3z]
 
 // `Ctor x :: rest` is `(Ctor x) :: rest`.
 let consHeadConstructor (xs: List<Stdlib.AltJson.Json>) : Int64 =
   match xs with
-  | [String s] -> Stdlib.String.length s
+  | [String s] -> Stdlib.String.length(s)
   | Float n :: _ -> 100L
   | _ -> 0L
-[consHeadConstructor [Stdlib.AltJson.Json.String "abc"], consHeadConstructor [Stdlib.AltJson.Json.Float 1.0, Stdlib.AltJson.Json.Null], consHeadConstructor [], consHeadConstructor [Stdlib.AltJson.Json.Null]] = [3L, 100L, 0L, 0L]
+[consHeadConstructor([Stdlib.AltJson.Json.String("abc")]), consHeadConstructor([Stdlib.AltJson.Json.Float(1.0), Stdlib.AltJson.Json.Null]), consHeadConstructor([]), consHeadConstructor([Stdlib.AltJson.Json.Null])] = [3L, 100L, 0L, 0L]

@@ -13,16 +13,16 @@ import darkc_cache
 
 PROGRAM = """
 let handler (req: Stdlib.Http.Request) : Stdlib.Http.Response =
-  Stdlib.Http.responseWithText 200L (Stdlib.Int64.toString (Stdlib.Bytes.length req.body))
+  Stdlib.Http.responseWithText(200L, (Stdlib.Int64.toString (Stdlib.Bytes.length(req.body))))
 
-match Stdlib.Cli.__Args.int64 0L with
+match Stdlib.Cli.__Args.int64(0L) with
 | Ok port ->
     let config = Stdlib.HttpServer.Config.Config {
         address = "127.0.0.1", port = Stdlib.Net.Port { __port = port }, maxBodyBytes = 4194304L, requestTimeoutMs = None, middleware = [] } in
-    (match Stdlib.HttpServer.serve config handler (fun _ -> Stdlib.printLine "LISTENING") with
-     | Ok () -> Stdlib.printLine "STOPPED"
-     | Error message -> Stdlib.printLine message)
-| _ -> Stdlib.printLine "usage: server PORT"
+    (match Stdlib.HttpServer.serve(config, handler, (fun _ -> Stdlib.printLine("LISTENING"))) with
+     | Ok () -> Stdlib.printLine("STOPPED")
+     | Error message -> Stdlib.printLine(message))
+| _ -> Stdlib.printLine("usage: server PORT")
 """
 
 

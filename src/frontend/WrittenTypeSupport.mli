@@ -34,7 +34,6 @@ type typeInventory = typeEntry StringOrder.Map.t
 type traitSignature = {
   identity : string;
   methodOrder : string list;
-  methodEffects : string list option StringOrder.Map.t;
   traitParams : string list;
   requirements : TraitCatalog.obligation list;
   methods : functionSignature StringOrder.Map.t;
@@ -55,7 +54,10 @@ type traitImplementation = {
 (* Which `__` names a source may reference. darkc's own sources see every one;
    user and package code sees only those dark itself declares, so compiler
    helpers (raw memory, RawPtr, support modules) stay unreachable. *)
-type internalAccess = { compilerSource : bool; darkDeclared : StringOrder.Set.t }
+type internalAccess = {
+  compilerSource : bool;
+  darkDeclared : StringOrder.Set.t;
+}
 
 val compilerAccess : internalAccess
 
@@ -83,11 +85,14 @@ type globals = {
 
 val emptyGlobals : globals
 val collidingCaseNames : typeInventory -> StringOrder.Set.t
+
 val caseTag :
   StringOrder.Set.t -> typeInventory -> string -> string -> int -> int
+
 val qualifiedFnName : WrittenTypes.qualifiedFnIdentifier -> string list
 val hiddenBuiltin : internalAccess -> WrittenTypes.qualifiedFnIdentifier -> bool
 val hiddenInternal : internalAccess -> string list -> string option -> bool
+val constructorCandidates : globals -> string -> (string * typeEntry) list
 val internalNameError : string list -> string
 val functionName : globals -> string list -> string option
 val resolveFunction : globals -> string list -> functionSignature option

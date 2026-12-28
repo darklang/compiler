@@ -15,11 +15,11 @@ A bare integer literal defaults to `Int64` when there is no expected integer
 type. The `z` suffix selects arbitrary precision, so `9223372036854775808z`
 is a valid `BigInt` even though it exceeds the maximum `Int`.
 
-The compiler parser now uses one scalar-aware decoder for regular String, Char,
-and interpolated literal text. It accepts the interpreter escape alphabet,
-including control escapes, slash, and scalar escapes; rejects surrogates and
-out-of-range scalars; and supports raw triple strings and raw triple
-interpolation. All literal text is normalized to NFC before it enters the AST.
+String, Char, and interpolated literal text use the same scalar decoder.
+Use `\xHH` for ASCII, `\uHHHH` for BMP scalars, and `\u{H…}` for any
+Unicode scalar. For example, `"\u{1F600}"` is the same string as `"😀"`.
+A digit may not follow `\0`. Triple-quoted strings and triple-quoted
+interpolation preserve raw text. All literal text is normalized to NFC.
 Focused acceptance and invalid-scalar coverage is in
 `test/fixtures/e2e/literal_parity.e2e` and `test/fixtures/syntax/literals.syntax`.
 

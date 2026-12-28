@@ -3,25 +3,25 @@
 ---NAME---
 canonical BigInt syntax formats explicitly
 ---SOURCE---
-let x = 5 in Stdlib.Int64.add (x) (1)
+let x = 5 in Stdlib.Int64.add((x), (1))
 ---EXPECTED---
-let x = 5 in Stdlib.Int64.add x 1
+let x = 5 in Stdlib.Int64.add(x, 1)
 ---ROUNDTRIP---
 
 ---NAME---
 formatting parenthesizes nested call arguments
 ---SOURCE---
-Builtin.unwrap (Stdlib.List.head (xs))
+Builtin.unwrap(Stdlib.List.head((xs)))
 ---EXPECTED---
-Builtin.unwrap (Stdlib.List.head xs)
+Builtin.unwrap(Stdlib.List.head(xs))
 ---ROUNDTRIP---
 
 ---NAME---
 explicit Int64 syntax remains explicit
 ---SOURCE---
-let x = 5L in Stdlib.Int64.add x 1L
+let x = 5L in Stdlib.Int64.add(x, 1L)
 ---EXPECTED---
-let x = 5L in Stdlib.Int64.add x 1L
+let x = 5L in Stdlib.Int64.add(x, 1L)
 ---ROUNDTRIP---
 
 ---NAME---
@@ -46,7 +46,7 @@ $"literal \{ brace \}"
 ---NAME---
 parser rejects fat-arrow lambda syntax
 ---SOURCE---
-let inc = (x: Int64) => x + 1 in inc 4L
+let inc = (x: Int64) => x + 1 in inc(4L)
 ---EXPECT-ERROR---
 expected an expression
 
@@ -65,19 +65,19 @@ fun x y -> x
 ---NAME---
 tuple applications inside lists survive roundtrip
 ---SOURCE---
-(Stdlib.Html.link
-  [ ("rel", Some "stylesheet")
-    ("href", Some "./style.css") ])
+(Stdlib.Html.link(
+  [ ("rel", Some("stylesheet"))
+    ("href", Some("./style.css")) ]))
 |> nodeToString
 ---ROUNDTRIP---
 
 ---NAME---
 nested tuple applications inside lists survive roundtrip
 ---SOURCE---
-(Stdlib.Html.input
-  [ ("type", Some "text")
-    ("name", Some "name")
-    ("id", Some "name") ])
+(Stdlib.Html.input(
+  [ ("type", Some("text"))
+    ("name", Some("name"))
+    ("id", Some("name")) ]))
 |> nodeToString
 ---ROUNDTRIP---
 
@@ -85,8 +85,8 @@ nested tuple applications inside lists survive roundtrip
 uncurried lambda application survives roundtrip
 ---SOURCE---
 let v =
-    Stdlib.String.map "a string" (fun x ->
-      let _ = Builtin.testIncrementSideEffectCounter_v0 false in 'c')
+    Stdlib.String.map("a string", (fun x ->
+      let _ = Builtin.testIncrementSideEffectCounter_v0(false) in 'c'))
    (v, Builtin.testSideEffectCount_v0 ())
 ---ROUNDTRIP---
 
@@ -96,5 +96,5 @@ nested function after let binding parses
 let limit = 10L
 let sumUpTo (i: Int64) : Int64 =
   if i > limit then 0L else i + (sumUpTo (i + 1L))
-sumUpTo 1L
+sumUpTo(1L)
 ---ROUNDTRIP---

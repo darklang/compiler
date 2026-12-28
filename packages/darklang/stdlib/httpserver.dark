@@ -251,7 +251,7 @@ let __handleHttp1Transport(config: Stdlib.HttpServer.Config.Config, handler: Std
                     let head = "HTTP/1.1 500 Internal Server Error\r\nConnection: close\r\nContent-Length: 21\r\n\r\n" in
                     let message = if method == "HEAD" then head else head + "Internal server error" in
                     (Stdlib.String.toBlob(message), 500) in
-            let _ = transport.write bytes in
+            let _ = transport.write(bytes) in
             // A response the server writes itself is logged whatever the middleware.
             let _ =
                 if serverWritten || status == 500 && response.statusCode != 500 then

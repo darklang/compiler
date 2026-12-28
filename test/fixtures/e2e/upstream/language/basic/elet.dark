@@ -1,12 +1,12 @@
 // @compiler blocked: compiler-gap
-(let x = Builtin.testRuntimeError "a" in 5L) = error="Uncaught exception: a"
+(let x = Builtin.testRuntimeError("a") in 5L) = error="Uncaught exception: a"
 // @compiler blocked: compiler-gap
-(let x = Builtin.testRuntimeError "a" in Builtin.testRuntimeError "b") = error="Uncaught exception: a"
+(let x = Builtin.testRuntimeError("a") in Builtin.testRuntimeError("b")) = error="Uncaught exception: a"
 module Variables =
   (let x = 5L in x) = 5L
 
 module Unit =
-  (let () = Stdlib.Tuple2.first ((), 5L) in 5L) = 5L
+  (let () = Stdlib.Tuple2.first(((), 5L)) in 5L) = 5L
 
 module Tuples =
   (let (a, b) = (1L, 2L) in 2L) = 2L
@@ -19,9 +19,9 @@ module Tuples =
   (let (_, _, _) = (1L, 2L, 3L) in 2L) = 2L
 
   // @compiler blocked: compiler-gap
-  (let (_, _, _) = (1L, 2L, Builtin.testRuntimeError "test") in 2L) = error="Uncaught exception: test"
+  (let (_, _, _) = (1L, 2L, Builtin.testRuntimeError("test")) in 2L) = error="Uncaught exception: test"
   // @compiler blocked: compiler-gap
-  (let (_, _, _) = (Builtin.testRuntimeError "test1", 2L, Builtin.testRuntimeError "test2")
+  (let (_, _, _) = (Builtin.testRuntimeError("test1"), 2L, Builtin.testRuntimeError("test2"))
    2L) = error="Uncaught exception: test1"
   // With multiple levels of nested destructuring
   (let ((a, ((b, (c, d)), e)), f) = ((1L, ((2L, (3L, 4L)), 5L)), 6L) in c) = 3L
@@ -48,39 +48,39 @@ module Shadowing =
 
   // @compiler blocked: compiler-gap
   (let x = 35L
-   match Stdlib.Result.Result.Ok 6L with
+   match Stdlib.Result.Result.Ok(6L) with
    | Ok x -> x
-   | _ -> Builtin.testRuntimeError "unexpected Result.Error") = 6L
+   | _ -> Builtin.testRuntimeError("unexpected Result.Error")) = 6L
 
   (let x = 35L
-  Stdlib.List.map [ 1L, 2L, 3L, 4L ] (fun x -> x + 2L)) =
+  Stdlib.List.map([ 1L, 2L, 3L, 4L ], (fun x -> x + 2L))) =
     [ 3L, 4L, 5L, 6L ]
 
   // @compiler blocked: compiler-gap
   (let x = 35L
-   match Stdlib.Result.Result.Ok 6L with
-   | Ok x -> (Stdlib.List.map [ 1L, 2L, 3L, 4L ] (fun x -> x + 2L))
-   | _ -> Builtin.testRuntimeError "unexpected Result.Error") =
+   match Stdlib.Result.Result.Ok(6L) with
+   | Ok x -> (Stdlib.List.map([ 1L, 2L, 3L, 4L ], (fun x -> x + 2L)))
+   | _ -> Builtin.testRuntimeError("unexpected Result.Error")) =
      [ 3L, 4L, 5L, 6L ]
 
   // @compiler blocked: compiler-gap
-  (Stdlib.List.map [ 1L, 2L, 3L, 4L ] (fun x ->
+  (Stdlib.List.map([ 1L, 2L, 3L, 4L ], (fun x ->
     (let x = 35L
-     match Stdlib.Result.Result.Ok 6L with
+     match Stdlib.Result.Result.Ok(6L) with
      | Ok x -> x + 2L
-     | _ -> Builtin.testRuntimeError "unexpected Result.Error"))) = [ 8L, 8L, 8L, 8L ]
+     | _ -> Builtin.testRuntimeError("unexpected Result.Error"))))) = [ 8L, 8L, 8L, 8L ]
 
   // @compiler blocked: compiler-gap
-  (Stdlib.List.map [ 1L, 2L, 3L, 4L ] (fun x ->
-    match Stdlib.Result.Result.Ok 6L with
+  (Stdlib.List.map([ 1L, 2L, 3L, 4L ], (fun x ->
+    match Stdlib.Result.Result.Ok(6L) with
     | Ok x -> let x = 9L in x + 2L
-    | _ -> Builtin.testRuntimeError "unexpected Result.Error")) = [ 11L, 11L, 11L, 11L ]
+    | _ -> Builtin.testRuntimeError("unexpected Result.Error")))) = [ 11L, 11L, 11L, 11L ]
 
   // @compiler blocked: compiler-gap
-  (Stdlib.List.map [ 1L, 2L, 3L, 4L ] (fun x ->
-    (match Stdlib.Result.Result.Ok(Stdlib.Result.Result.Ok 6L) with
+  (Stdlib.List.map([ 1L, 2L, 3L, 4L ], (fun x ->
+    (match Stdlib.Result.Result.Ok(Stdlib.Result.Result.Ok(6L)) with
      | Ok(Ok x) -> let x = 9L in x + 2L
-     | _ -> Builtin.testRuntimeError "unexpected Result.Error"))) = [ 11L, 11L, 11L, 11L ]
+     | _ -> Builtin.testRuntimeError("unexpected Result.Error"))))) = [ 11L, 11L, 11L, 11L ]
 
 
 module Wildcard =
@@ -89,7 +89,7 @@ module Wildcard =
 
   // Wildcard with side effects - the value should still be evaluated
   // @compiler blocked: compiler-gap
-  (let _ = Builtin.testRuntimeError "test" in 10L) = error="Uncaught exception: test"
+  (let _ = Builtin.testRuntimeError("test") in 10L) = error="Uncaught exception: test"
 
   // Wildcard in tuple destructuring
   (let (x, _) = (1L, 2L) in x) = 1L

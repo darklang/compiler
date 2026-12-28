@@ -52,29 +52,29 @@ let moveBody (body: Body) (dt: Float) : Body =
     }
 
 let advanceStep (system: System) (dt: Float) : System =
-    let (sun01, jupiter01) = applyPair system.sun system.jupiter dt in
-    let (sun02, saturn02) = applyPair sun01 system.saturn dt in
-    let (sun03, uranus03) = applyPair sun02 system.uranus dt in
-    let (sun04, neptune04) = applyPair sun03 system.neptune dt in
-    let (jupiter12, saturn12) = applyPair jupiter01 saturn02 dt in
-    let (jupiter13, uranus13) = applyPair jupiter12 uranus03 dt in
-    let (jupiter14, neptune14) = applyPair jupiter13 neptune04 dt in
-    let (saturn23, uranus23) = applyPair saturn12 uranus13 dt in
-    let (saturn24, neptune24) = applyPair saturn23 neptune14 dt in
-    let (uranus34, neptune34) = applyPair uranus23 neptune24 dt in
+    let (sun01, jupiter01) = applyPair(system.sun, system.jupiter, dt) in
+    let (sun02, saturn02) = applyPair(sun01, system.saturn, dt) in
+    let (sun03, uranus03) = applyPair(sun02, system.uranus, dt) in
+    let (sun04, neptune04) = applyPair(sun03, system.neptune, dt) in
+    let (jupiter12, saturn12) = applyPair(jupiter01, saturn02, dt) in
+    let (jupiter13, uranus13) = applyPair(jupiter12, uranus03, dt) in
+    let (jupiter14, neptune14) = applyPair(jupiter13, neptune04, dt) in
+    let (saturn23, uranus23) = applyPair(saturn12, uranus13, dt) in
+    let (saturn24, neptune24) = applyPair(saturn23, neptune14, dt) in
+    let (uranus34, neptune34) = applyPair(uranus23, neptune24, dt) in
     System {
-        sun = moveBody sun04 dt,
-        jupiter = moveBody jupiter14 dt,
-        saturn = moveBody saturn24 dt,
-        uranus = moveBody uranus34 dt,
-        neptune = moveBody neptune34 dt
+        sun = moveBody(sun04, dt),
+        jupiter = moveBody(jupiter14, dt),
+        saturn = moveBody(saturn24, dt),
+        uranus = moveBody(uranus34, dt),
+        neptune = moveBody(neptune34, dt)
     }
 
 let advance (system: System) (dt: Float) (n: Int64) : System =
     if n <= 0L then
         system
     else
-        advance (advanceStep system dt) dt (n - 1L)
+        advance((advanceStep(system, dt)), dt, (n - 1L))
 
 let kinetic (body: Body) : Float =
     0.5 * body.mass * (body.vx * body.vx + body.vy * body.vy + body.vz * body.vz)
@@ -87,21 +87,21 @@ let potential (left: Body) (right: Body) : Float =
     (left.mass * right.mass) / dist
 
 let energy (system: System) : Float =
-    kinetic system.sun +
-    kinetic system.jupiter +
-    kinetic system.saturn +
-    kinetic system.uranus +
-    kinetic system.neptune -
-    potential system.sun system.jupiter -
-    potential system.sun system.saturn -
-    potential system.sun system.uranus -
-    potential system.sun system.neptune -
-    potential system.jupiter system.saturn -
-    potential system.jupiter system.uranus -
-    potential system.jupiter system.neptune -
-    potential system.saturn system.uranus -
-    potential system.saturn system.neptune -
-    potential system.uranus system.neptune
+    kinetic(system.sun) +
+    kinetic(system.jupiter) +
+    kinetic(system.saturn) +
+    kinetic(system.uranus) +
+    kinetic(system.neptune) -
+    potential(system.sun, system.jupiter) -
+    potential(system.sun, system.saturn) -
+    potential(system.sun, system.uranus) -
+    potential(system.sun, system.neptune) -
+    potential(system.jupiter, system.saturn) -
+    potential(system.jupiter, system.uranus) -
+    potential(system.jupiter, system.neptune) -
+    potential(system.saturn, system.uranus) -
+    potential(system.saturn, system.neptune) -
+    potential(system.uranus, system.neptune)
 
 let offsetMomentum (system: System) : System =
     let px =
@@ -177,10 +177,10 @@ let initialSystem (): System =
     }
 
 let benchmarkArg (index: Int64) : Int64 =
-    match Stdlib.Cli.__Args.int64 index with
+    match Stdlib.Cli.__Args.int64(index) with
     | Ok value -> value
-    | Error message -> Builtin.crash message
+    | Error message -> Builtin.crash(message)
 
 let system = offsetMomentum (initialSystem ()) in
-let finalSystem = advance system 0.01 (benchmarkArg 0L) in
-Builtin.printLine (Stdlib.Int64.toString (Builtin.unwrap (Stdlib.Int64.fromFloat64 (energy finalSystem * 1000000.0))))
+let finalSystem = advance(system, 0.01, (benchmarkArg(0L))) in
+Builtin.printLine (Stdlib.Int64.toString (Builtin.unwrap (Stdlib.Int64.fromFloat64 (energy(finalSystem) * 1000000.0))))

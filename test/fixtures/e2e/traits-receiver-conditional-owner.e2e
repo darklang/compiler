@@ -8,4 +8,4 @@ impl<'a: ReceiverElement> ConditionalReceiver<Int64> for List<'a> =
   let choose (value: List<'a>) (other: Int64) : String = "conditional"
 impl ApplicableReceiver for List<Bool> =
   let choose (value: List<Bool>) (other: Int64) : String = "applicable"
-[true].choose 42L = "applicable"
+[true].choose(42L) = "applicable"
