@@ -64,7 +64,10 @@ if '--minimize' in args:
 if '--replay' in args:
     source = Path(args[args.index('--replay') + 1]).read_text()
     version = int(source.splitlines()[0].split()[-1])
-    sys.exit(0 if VERSION > version else 1)
+    if VERSION > version:
+        sys.exit(0)
+    print('Replay reproduced: native executable printed 2', file=sys.stderr)
+    sys.exit(1)
 if '--artifacts' in args:
     calls = root / 'differential-test-calls.txt'
     with calls.open('a') as output:
@@ -88,7 +91,10 @@ text = worker.read_text()
 version = int(text.split('VERSION = ', 1)[1].splitlines()[0])
 worker.write_text(text.replace('VERSION = ' + str(version), 'VERSION = ' + str(version + 1)))
 subprocess.run(['git', 'add', 'worker.py'], cwd=worktree, check=True)
-subprocess.run(['git', 'commit', '-qm', 'fix differential tester case ' + str(version + 1)], cwd=worktree, check=True)
+subprocess.run([
+    'git', 'commit', '-qm', 'fix differential tester case ' + str(version + 1),
+    '-m', 'Preserve the literal value in lowering.',
+], cwd=worktree, check=True)
 Path(args[args.index('--output-last-message') + 1]).write_text('Fix committed.\\n')
 ''')
         self.executable(self.bin / "gh", f'''#!/usr/bin/env python3
@@ -115,9 +121,14 @@ if args[:2] == ['pr', 'create']:
     base = args[args.index('--base') + 1]
     tip = git('rev-parse', 'refs/heads/' + branch)
     body = Path(args[args.index('--body-file') + 1]).read_text()
-    assert all(f'## {{section}}' in body for section in (
-        'Work complete', 'Changes and rationale', 'Committed', 'Verification', 'Benchmarks'
-    )), body
+    sections = [line for line in body.splitlines() if line.startswith('## ')]
+    assert sections == [
+        '## Problem', '## Solution', '## Implementation details',
+        '## Committed', '## Verification', '## Benchmarks',
+    ], body
+    assert body.startswith('## Problem\\n'), body
+    assert '    1L\\n' in body and '    1\\n' in body and '    native executable printed 2\\n' in body, body
+    assert 'Preserve the literal value in lowering.' in body, body
     assert tip in body and '`./run-tests --ai`' in body and '1/1 passed' in body, body
     assert 'Geometric mean current/parent instruction ratio **1.000000**.' in body, body
     number = len(records.read_text().splitlines()) + 1 if records.exists() else 1

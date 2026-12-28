@@ -1,10 +1,14 @@
-## Work complete
+## Problem
 
-<!-- Summarize the outcome in one sentence. -->
+<!-- Explain what motivated the PR and why it matters. For a bug, describe what happened and what should have happened. Include a small example when it helps. -->
 
-## Changes and rationale
+## Solution
 
-<!-- Explain what changed and why. Include a small behavior example when useful. Add surprises here if they affected scope or design. -->
+<!-- Summarize the approach and explain how it solves the problem. Describe the resulting behavior where it changes. -->
+
+## Implementation details
+
+<!-- Explain the implementation choices, tradeoffs, and edge cases that matter for review. -->
 
 ## Committed
 
