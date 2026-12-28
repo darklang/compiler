@@ -17,6 +17,14 @@ let length<'t>(list: List<t>): Int64 =
     Stdlib.List.__length<t>(list)
 
 
+// The public check supplies the Result error. The builtin checks bounds for its own return contract.
+let setAt(list: List<'a>, index: Int64, value: 'a): Result.Result<List<'a>, IndexError> =
+    if index < 0 || index >= length(list) then
+        Result.Result.Error(IndexError.IndexOutOfBounds)
+    else
+        Result.Result.Ok(Stdlib.List.__setAtHelper(list, index, value, false))
+
+
 // Prepend an element to a list - O(1) worst case
 let push<'t>(list: List<t>, value: t): List<t> =
     Stdlib.List.__push<t>(list, value)
