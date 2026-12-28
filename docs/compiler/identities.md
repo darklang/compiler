@@ -67,7 +67,7 @@ ID alone cannot establish that two bodies or compilation options agree.
 `TypeId` stores the full canonical nominal name. Catalogs still track which
 declarations are in scope. `ConstructorId` combines its `TypeId` owner and
 case name with the already-validated runtime tag. `FieldId` combines the same kind of owner with
-the physical field index; field names remain in the declaration catalog.
+the physical field index. Field names remain in the declaration catalog.
 Lowering reads layout directly from the ID instead of consulting a global
 tag/index map. These distinct ID types are not interchangeable raw integers.
 
@@ -171,8 +171,7 @@ Some strings are not substitutes for semantic identity:
 - intrinsic and runtime-helper names select compiler-provided behavior at the
   boundary where those helpers are registered;
 - dump filters and diagnostics operate on display names;
-- mangled specialization/helper names are generated symbol names and cache or
-  emission keys;
+- mangled specialization and helper names identify generated symbols at emission,
 - record field names and constructor names retained beside their IDs are used
   for source-compatible rendering and errors;
 - string and float literal-pool keys represent literal values, not declarations.
