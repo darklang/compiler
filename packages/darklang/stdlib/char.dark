@@ -36,6 +36,6 @@ let __toAsciiCodeInt(char: Char): Stdlib.Option.Option<BigInt> =
 
 
 let fromCodepoint(codepoint: UInt32): Stdlib.Option.Option<Char> =
-    let value = Builtin.unwrap(Stdlib.BigInt.toInt64(Stdlib.BigInt.fromUInt32(codepoint))) in
+    let value = Stdlib.Int64.fromUInt32(codepoint) in
     if Stdlib.String.__Unicode.isScalar(value) then Some(Stdlib.Char.__asChar(Stdlib.String.__fromCodepoints([value])))
     else None
