@@ -92,6 +92,7 @@ val caseTag :
 val qualifiedFnName : WrittenTypes.qualifiedFnIdentifier -> string list
 val hiddenBuiltin : internalAccess -> WrittenTypes.qualifiedFnIdentifier -> bool
 val hiddenInternal : internalAccess -> string list -> string option -> bool
+val constructorCandidates : globals -> string -> (string * typeEntry) list
 val internalNameError : string list -> string
 val functionName : globals -> string list -> string option
 val resolveFunction : globals -> string list -> functionSignature option

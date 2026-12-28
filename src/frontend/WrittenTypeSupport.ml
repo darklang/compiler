@@ -165,6 +165,34 @@ let hiddenInternal access spelling resolved =
           ~some:(fun name -> S.mem name access.darkDeclared)
           resolved)
 
+let constructorCandidates globals caseName =
+  let candidates =
+    List.filter
+      (fun (canonical, entry) ->
+        (not
+           (hiddenInternal globals.internalAccess
+              (String.split_on_char '.' canonical)
+              (Some canonical)))
+        &&
+        match entry.definition with
+        | WT.TDEnum cases ->
+            List.exists
+              (fun (_, (variant : WT.enumCaseSyntax)) ->
+                snd variant.WT.name = caseName)
+              cases
+        | WT.TDAlias _ | WT.TDRecord _ -> false)
+      (M.bindings globals.types)
+  in
+  let rec nearestScope path =
+    match List.filter (fun (_, entry) -> entry.path = path) candidates with
+    | [] -> (
+        match List.rev path with
+        | [] -> candidates
+        | _ :: parent -> nearestScope (List.rev parent))
+    | scoped -> scoped
+  in
+  nearestScope globals.modulePath
+
 let internalNameError spelling =
   "Internal identifier not allowed in user code: " ^ String.concat "." spelling
 

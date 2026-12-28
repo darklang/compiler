@@ -1,0 +1,24 @@
+// A nested constructor pattern constrains the value type of an initially empty accumulator.
+type FoldUpdate =
+  | KeepBeforeUpdate(Int64)
+  | ReplaceUpdate(Int64)
+
+type OtherFoldUpdate = | KeepBeforeUpdate
+
+let foldedUpdate(ops: List<FoldUpdate>): Int64 =
+  let entries =
+    ops
+    |> Stdlib.List.fold(Stdlib.Dict.empty, fun(acc, op) ->
+      let previous = Stdlib.Dict.get(acc, "entry")
+      match previous, op with
+      | Some((_, KeepBeforeUpdate(saved))), ReplaceUpdate(next) when saved == next -> acc
+      | _ -> Stdlib.Dict.set(acc, "entry", (0L, op)))
+
+  match Stdlib.Dict.get(entries, "entry") with
+  | Some((_, KeepBeforeUpdate(value))) -> value
+  | Some((_, ReplaceUpdate(value))) -> -value
+  | None -> 0L
+
+foldedUpdate([KeepBeforeUpdate(42L), ReplaceUpdate(42L)]) = 42L
+foldedUpdate([KeepBeforeUpdate(42L), ReplaceUpdate(7L)]) = -7L
+foldedUpdate([]) = 0L
