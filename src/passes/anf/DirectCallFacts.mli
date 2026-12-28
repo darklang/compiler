@@ -46,7 +46,6 @@ val addDirectCall :
   AST.functionId -> ANF.atom list -> programAnalysis -> programAnalysis
 
 val analyzeAtom : ANF.atom -> programAnalysis -> programAnalysis
-val analyzeAtoms : ANF.atom list -> programAnalysis -> programAnalysis
 val analyzeCExpr : ANF.cExpr -> programAnalysis -> programAnalysis
 val scalarLiteralAtom : ANF.atom -> scalarLiteral option
 val atomForScalarLiteral : scalarLiteral -> ANF.atom

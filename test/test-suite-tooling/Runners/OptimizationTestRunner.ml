@@ -308,8 +308,10 @@ let ssaPipeline printResult recorder programType
       CompilerOptions.disableInlining = true;
     }
   in
-  let* _, functions, typeMap =
-    ANFPipeline.buildAnf ?resultOutput 0 options elapsed registries
+  let* _, functions, typeMap, () =
+    ANFPipeline.buildAnf ?resultOutput
+      ~summarizeInitial:(fun _ -> ())
+      0 options elapsed registries
       (CheckedAST.nextFunctionOrdinal symbols)
       InliningCommon.defaultConfig FunctionIdMap.empty M.empty
       user.nonInlineableFunctionNames

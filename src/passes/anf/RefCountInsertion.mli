@@ -1,10 +1,4 @@
 (* RefCountInsertion.mli - Pre-SSA ownership proofs and legacy structured RC test support. *)
-val verifyOwnershipContracts :
-  RcTypeFacts.typeContext ->
-  OwnedIR.callSignature FunctionIdMap.t ->
-  ANF.program ->
-  (unit, string) result
-
 val ownedLoopStateParams :
   ANF.functionDef -> RcReturnAnalysis.TempSet.t
 

@@ -11,6 +11,7 @@ val stdlibInliningConfig : InliningCommon.inliningConfig
 val buildAnf :
   ?compiledApart:(AST.functionId -> bool) ->
   ?resultOutput:AST.functionId ->
+  summarizeInitial:(SSAANF.functionDef list -> 'summary) ->
   int ->
   CompilerOptions.compilerOptions ->
   (unit -> float) ->
@@ -24,4 +25,6 @@ val buildAnf :
   OwnedIR.callSignature FunctionIdMap.t ->
   bool ->
   CompilerOptions.passTimingRecorder option ->
-  (ANF.functionDef list * SSAANF.functionDef list * ANF.typeMap, string) result
+  ( ANF.functionDef list * SSAANF.functionDef list * ANF.typeMap * 'summary,
+    string )
+  result

@@ -67,36 +67,3 @@ let filterStdlibFunctions stdlibCallGraph userFunctions stdlibFunctions =
   in
   DeadCodeElimination.filterFunctions stdlibCallGraph ids userFunctions
     stdlibFunctions
-
-(*
-   Compute reachable stdlib function names from a user ANF program
-*)
-let getReachableStdlibNames stdlibCallGraph
-    (ANF.Program (userFuncs, userMainExpr)) =
-  let existing =
-    Seq.append
-      (List.to_seq
-         (List.map (fun (func : ANF.functionDef) -> func.ANF.id) userFuncs))
-      (FunctionIdMap.keys stdlibCallGraph)
-  in
-  let startId =
-    match
-      StringOrder.Map.find_opt "__dark_tree_shaking_start"
-        (AST.allocateFunctionIds existing
-           (List.to_seq [ "__dark_tree_shaking_start" ]))
-    with
-    | Some id -> id
-    | None -> Crash.crash "Tree-shaking start identity was not allocated"
-  in
-  let startFunc : ANF.functionDef =
-    {
-      ANF.id = startId;
-      name = "_start";
-      typedParams = [];
-      returnType = AST.TUnit;
-      returnOwnership = ANF.OwnedReturn;
-      body = userMainExpr;
-    }
-  in
-  ANFDeadCodeElimination.getReachableStdlib stdlibCallGraph
-    (startFunc :: userFuncs)

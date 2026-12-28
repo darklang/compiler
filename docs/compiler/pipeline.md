@@ -181,12 +181,18 @@ Output: let t0 = 2 * 3 in
 
 ## Pass 2.25: Function Reachability (`src/passes/anf/ANFDeadCodeElimination.ml`)
 
-Expression compilation removes functions that cannot be reached from the
-generated program entry before SSA construction, then repeats the query after
-inlining and specialization. Function references and closure allocations are
-call-graph edges, so indirect calls retain every statically named target. The
-later LIR tree-shaking pass remains responsible for combining fresh and
-prebuilt functions and for selecting reachable standard-library functions.
+Before SSA construction, expression compilation uses an ANF reference graph
+to plan separately compiled dependencies and prune unreachable user functions.
+The compiler also uses ANF references to select external inlining templates
+while those templates retain structured bodies.
+
+After construction, `SSACallGraph` supplies the coverage call graph and repeats
+the reachability query after specialization. Direct calls, function references,
+and closure allocations retain every statically named target. The launch
+initializer runs if the entry can reach an executable-state read in the current
+SSA unit or in a separately compiled LIR function, including a preamble.
+The final LIR tree-shaking pass combines fresh and prebuilt functions and selects
+reachable standard-library functions.
 
 ---
 

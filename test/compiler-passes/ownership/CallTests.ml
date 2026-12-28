@@ -285,10 +285,11 @@ let testProgramRcRejectsDriftedOwnershipContract () =
         FunctionIdMap.ofList [ (func.ANF.id, signature) ];
     }
   in
+  let ctx = RcTypeFacts.createContext input in
+  let* lowered = SSAANF.convertFunctionBeforeRC 0 ctx func in
   match
-    RefCountInsertion.verifyOwnershipContracts
-      (RcTypeFacts.createContext input)
-      input.AST_to_ANF.ownershipContracts input.AST_to_ANF.program
+    RcSSAContractVerification.verify ctx input.AST_to_ANF.ownershipContracts
+      [ lowered ]
   with
   | Error message
     when Text.contains message

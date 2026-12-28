@@ -231,10 +231,10 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
           functions
         |> F.of_list
       in
+      let sourceGraph = lazy (ANFDeadCodeElimination.buildCallGraph functions) in
       let dependencyNames =
-        CallGraphReachability.findReachable
-          (ANFDeadCodeElimination.buildCallGraph functions)
-          roots
+        if F.is_empty roots then F.empty
+        else CallGraphReachability.findReachable (Lazy.force sourceGraph) roots
       in
       let dependencies, programFunctions =
         List.partition
@@ -282,17 +282,19 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
         ((Int64.to_float (Mtime_clock.elapsed_ns ()) /. 1e6) -. projectionStart);
       let merge = C.mergeFunctionSummaries in
       let direct =
-        FunctionIdMap.fold
-          (fun calls _ callees -> F.union calls callees)
-          F.empty
-          (ANFDeadCodeElimination.buildCallGraph dependencies)
+        List.fold_left
+          (fun calls (func : ANF.functionDef) ->
+            match FunctionIdMap.tryFind func.ANF.id (Lazy.force sourceGraph) with
+            | Some references -> F.union calls references
+            | None -> Crash.crash "Missing graph entry for a local dependency")
+          F.empty dependencies
       in
       let relevant =
         List.fold_left
           (fun ids graph ->
             F.union ids (CallGraphReachability.findReachable graph direct))
           direct
-          [ plan.P.stdlib.X.stdlibAnfCallGraph; plan.P.prebuiltCallGraph ]
+          [ plan.P.stdlib.X.stdlibSsaCallGraph; plan.P.prebuiltCallGraph ]
       in
       let select summaries =
         F.fold
@@ -330,16 +332,17 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
           funcs ownership early =
         (* The stdlib's prebuilt copies of instantiated functions keep their
            signatures; the program must call them the same way. *)
-        ANFPipeline.buildAnf ~compiledApart ?resultOutput plan.P.verbosity
-          plan.P.options elapsed registry next InliningCommon.defaultConfig
-          candidates optimizations noInline funcs ownership early
-          plan.P.passTimingRecorder
+        ANFPipeline.buildAnf ~compiledApart ?resultOutput
+          ~summarizeInitial:(fun _ -> ())
+          plan.P.verbosity plan.P.options elapsed registry next
+          InliningCommon.defaultConfig candidates optimizations noInline funcs
+          ownership early plan.P.passTimingRecorder
       in
       let compileDependencies () =
         (* The entry and its calls are compiled separately. Their absence here
            must not make a recursive dependency's arguments appear uniform:
            shrinking its signature would change the ABI used by those callers. *)
-        let* _, ssa, typeMap =
+        let* _, ssa, typeMap, () =
           build userNext registry plan.P.externalInlineCandidates
             plan.P.stdlib.X.stdlibFunctionIds
             user.R.nonInlineableFunctionNames dependencies
@@ -378,9 +381,15 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
           && not plan.P.options.O.disableFunctionTreeShaking
         then (
           let before = elapsed () in
+          let calls = ANFDeadCodeElimination.getCalledFunctions entry in
+          let graph = FunctionIdMap.add entryId calls (Lazy.force sourceGraph) in
+          let reachable =
+            CallGraphReachability.findReachable graph (F.singleton entryId)
+          in
           let functions =
-            ANFDeadCodeElimination.filterReachableFunctions
-              (F.singleton entryId) functions
+            List.filter
+              (fun (func : ANF.functionDef) -> F.mem func.ANF.id reachable)
+              functions
           in
           record "Early Function Tree Shaking" (elapsed () -. before);
           functions)
@@ -409,15 +418,20 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
             user.R.ownershipContracts true
       in
       let* allocatedDependencies, dependencySummaries = dependencyResult in
-      let* _, ssa, programTypeMap = programResult in
+      let* _, ssa, programTypeMap, () = programResult in
       let through =
         merge
           (merge plan.P.stdlib.X.callGraphSummaries
              plan.P.prebuiltCallGraphSummaries)
           dependencySummaries
       in
+      let graph = SSACallGraph.build ssa in
+      let entrySet = F.singleton entryId in
+      let reachable = CallGraphReachability.findReachable graph entrySet in
       let ssa =
-        SSADirectCallSpecialization.reachableFrom (F.singleton entryId) ssa
+        List.filter
+          (fun (func : SSAANF.functionDef) -> F.mem func.SSAANF.id reachable)
+          ssa
       in
       let afterTailCalls =
         if plan.P.options.O.disableInlining then Fun.id
@@ -426,27 +440,33 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
             registry.R.funcReg
       in
       let resultId = ANF.TempId 0 in
-      let launchFunctions = (entry :: programFunctions) @ dependencies in
-      let launchGraph =
-        List.fold_left
-          (fun graph additions ->
-            FunctionIdMap.fold
-              (fun graph id calls -> FunctionIdMap.add id calls graph)
-              graph additions)
-          (ANFDeadCodeElimination.buildCallGraph launchFunctions)
-          [ plan.P.stdlib.X.stdlibAnfCallGraph; plan.P.prebuiltCallGraph ]
-      in
-      let reachable =
-        CallGraphReachability.findReachable launchGraph (F.singleton entryId)
-      in
+      (* The launch initializer must run before any executable-state read,
+         including reads in an inlined body or a separately compiled unit. *)
       let needsLaunchState =
-        List.exists
-          (fun (fn : ANF.functionDef) ->
-            F.mem fn.ANF.id reachable && X.usesExecutableState fn.ANF.body)
-          launchFunctions
-        || F.exists
-             (fun id -> F.mem id reachable)
-             plan.P.stdlib.X.stdlibLaunchState
+        List.exists SSACallGraph.readsExecutableState ssa
+        ||
+        let dependencyGraph =
+          DeadCodeElimination.buildCallGraph registry.R.functionIds
+            allocatedDependencies
+        in
+        let launchGraph =
+          FunctionIdMap.merge plan.P.stdlib.X.stdlibCallGraph
+            plan.P.prebuiltCallGraph
+        in
+        let launchGraph = FunctionIdMap.merge launchGraph dependencyGraph in
+        let launchGraph = FunctionIdMap.merge launchGraph graph in
+        let reachable =
+          CallGraphReachability.findReachable launchGraph entrySet
+        in
+        let readsState (func : LIR.functionDef) =
+          F.mem func.LIR.id reachable
+          && DeadCodeElimination.readsExecutableState func
+        in
+        F.exists
+          (fun id -> F.mem id reachable)
+          plan.P.stdlib.X.stdlibLaunchState
+        || List.exists readsState allocatedDependencies
+        || List.exists readsState plan.P.prebuiltSymbolicFunctions
       in
       let startFunction =
         let module S = SSAANF in
@@ -462,10 +482,10 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
             | Some init ->
                 let id = ANF.TempId 1 in
                 let args =
-                  List.map (fun _ -> ANF.UnitLiteral) init.ANF.typedParams
+                  List.map (fun _ -> ANF.UnitLiteral) init.X.parameterTypes
                 in
-                ( (id, ANF.Call (init.ANF.id, args)) :: operations,
-                  Types.add id init.ANF.returnType types )
+                ( (id, ANF.Call (init.X.id, args)) :: operations,
+                  Types.add id init.X.returnType types )
         in
         {
           S.id = startId;

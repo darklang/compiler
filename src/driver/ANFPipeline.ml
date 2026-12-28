@@ -44,11 +44,11 @@ let stdlibInliningConfig =
   }
 
 (* Lower accumulator helpers, construct SSA, then optimize and elaborate ownership. *)
-let buildAnf ?compiledApart ?resultOutput verbosity (options : compilerOptions)
-    elapsed (registries : AST_to_ANF.registries) nextFunctionOrdinal
-    inliningConfig externalInlineCandidates externalOptimizationFunctions
-    nonInlineableFunctionNames functions ownershipContracts
-    specializeInternalSignatures passTimingRecorder =
+let buildAnf ?compiledApart ?resultOutput ~summarizeInitial verbosity
+    (options : compilerOptions) elapsed (registries : AST_to_ANF.registries)
+    nextFunctionOrdinal inliningConfig externalInlineCandidates
+    externalOptimizationFunctions nonInlineableFunctionNames functions
+    ownershipContracts specializeInternalSignatures passTimingRecorder =
   let elapsedDetail enabled duration =
     if verbosity >= 2 && enabled then
       let scaled = duration *. 10. in
@@ -140,17 +140,10 @@ let buildAnf ?compiledApart ?resultOutput verbosity (options : compilerOptions)
     in
     Ok (List.rev reversed)
   in
-  let before =
-    let* () =
-      RefCountInsertion.verifyOwnershipContracts preSpecializationContext
-        ownershipContracts anfOptimized
-    in
-    convert preRCFunctions
-  in
   let* ssaBeforeSpecialization =
     Result.map_error
       (fun error -> "Reference count insertion error: " ^ error)
-      before
+      (convert preRCFunctions)
   in
   let* ssaBeforeSpecialization =
     match resultOutput with
@@ -175,6 +168,13 @@ let buildAnf ?compiledApart ?resultOutput verbosity (options : compilerOptions)
           Output.println "");
         functions
   in
+  let* () =
+    RcSSAContractVerification.verify preSpecializationContext ownershipContracts
+      ssaBeforeSpecialization
+    |> Result.map_error (fun error ->
+        "Reference count insertion error: " ^ error)
+  in
+  let initialSummary = summarizeInitial ssaBeforeSpecialization in
   if verbosity >= 1 then
     Output.println ("  [ssa.optimize] " ^ ssaPassLabel ^ "...");
   let ssaOptStart = elapsed () in
@@ -197,46 +197,8 @@ let buildAnf ?compiledApart ?resultOutput verbosity (options : compilerOptions)
     if options.disableInlining || FunctionIdMap.isEmpty externalInlineCandidates
     then Ok []
     else
-      let atomTargets = function
-        | ANF.FuncRef id -> F.singleton id
-        | _ -> F.empty
-      in
-      let operationTargets = function
-        | ANF.Call (id, arguments)
-        | ANF.BorrowedCall (id, arguments)
-        | ANF.TailCall (id, arguments) ->
-            List.fold_left
-              (fun ids atom -> F.union ids (atomTargets atom))
-              (F.singleton id) arguments
-        | ANF.ClosureAlloc (id, captures) ->
-            List.fold_left
-              (fun ids atom -> F.union ids (atomTargets atom))
-              (F.singleton id) captures
-        | ANF.Atom atom | ANF.TypedAtom (atom, _) -> atomTargets atom
-        | ANF.IfValue (_, yes, no) -> F.union (atomTargets yes) (atomTargets no)
-        | _ -> F.empty
-      in
-      let rec anfTargets = function
-        | ANF.Return atom | ANF.Jump (_, atom) -> atomTargets atom
-        | ANF.Let (_, operation, rest) ->
-            F.union (operationTargets operation) (anfTargets rest)
-        | ANF.If (condition, yes, no) ->
-            F.union (atomTargets condition)
-              (F.union (anfTargets yes) (anfTargets no))
-        | ANF.Join (_, continuation, entry) ->
-            F.union (anfTargets continuation) (anfTargets entry)
-      in
       let localTargets =
-        List.fold_left
-          (fun ids (func : SSAANF.functionDef) ->
-            SSAANF.LabelMap.fold
-              (fun _ (block : SSAANF.block) current ->
-                List.fold_left
-                  (fun found (_, operation) ->
-                    F.union found (operationTargets operation))
-                  current block.SSAANF.operations)
-              func.SSAANF.blocks ids)
-          F.empty ssaBeforeSpecialization
+        SSACallGraph.referencesFromFunctions ssaBeforeSpecialization
       in
       let rec relevant seen = function
         | [] -> seen
@@ -246,7 +208,9 @@ let buildAnf ?compiledApart ?resultOutput verbosity (options : compilerOptions)
             | None -> relevant seen rest
             | Some (info : InliningCommon.functionInfo) ->
                 relevant (F.add id seen)
-                  (F.elements (anfTargets info.InliningCommon.func.ANF.body)
+                  (F.elements
+                     (ANFDeadCodeElimination.getCalledFunctions
+                        info.InliningCommon.func)
                   @ rest))
       in
       F.elements (relevant F.empty (F.elements localTargets))
@@ -512,4 +476,4 @@ let buildAnf ?compiledApart ?resultOutput verbosity (options : compilerOptions)
   let rcElapsed = elapsed () -. rcStart in
   recordPassTiming passTimingRecorder "Reference Count Insertion" rcElapsed;
   elapsedDetail true rcElapsed;
-  Ok (preRCFunctions, ssaAfterRC, typeMap)
+  Ok (preRCFunctions, ssaAfterRC, typeMap, initialSummary)

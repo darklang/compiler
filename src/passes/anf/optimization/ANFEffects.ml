@@ -123,9 +123,8 @@ let atomUsesTemp tid atom =
 
 let atomsUseTemp tid atoms = List.exists (atomUsesTemp tid) atoms
 
-(* Fold every operand identity; callers can collect uses or compute maxima. *)
-let foldCExprTempIds add cexpr uses =
-  let addAtomUse atom state = foldAtomTempIds add atom state in
+(* Fold operands in evaluation order. *)
+let foldCExprAtoms addAtomUse cexpr uses =
   let addAtomUses atoms state =
     List.fold_left (fun state atom -> addAtomUse atom state) state atoms
   in
@@ -207,6 +206,25 @@ let foldCExprTempIds add cexpr uses =
   | FloatToString atom -> addAtomUse atom uses
   | RuntimeError _ -> uses
   | RuntimeErrorString atom -> addAtomUse atom uses
+
+let foldCExprTempIds add = foldCExprAtoms (foldAtomTempIds add)
+
+let addAtomFunctionReference atom refs =
+  match atom with
+  | FuncRef id -> SpecializationIdentity.FunctionSet.add id refs
+  | _ -> refs
+
+let addCExprFunctionReferences cexpr refs =
+  let refs =
+    match cexpr with
+    | Call (target, _)
+    | BorrowedCall (target, _)
+    | TailCall (target, _)
+    | ClosureAlloc (target, _) ->
+        SpecializationIdentity.FunctionSet.add target refs
+    | _ -> refs
+  in
+  foldCExprAtoms addAtomFunctionReference cexpr refs
 
 let addCExprUses cexpr uses = foldCExprTempIds TempSet.add cexpr uses
 

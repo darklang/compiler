@@ -57,8 +57,10 @@ let getReachableStdlibFunctionsFromStdlib (stdlib : X.stdlibResult) source =
     R.synthesizeEntryFunction entryId "_start" boundary user.R.mainExpr
   in
   let registries = R.registriesOfUserOnly user in
-  let* _, functions, _ =
-    ANFPipeline.buildAnf ~resultOutput:entryId 0 options elapsed registries
+  let* _, _, _, references =
+    ANFPipeline.buildAnf ~resultOutput:entryId
+      ~summarizeInitial:SSACallGraph.referencesFromFunctions 0 options elapsed
+      registries
       (CheckedAST.nextFunctionOrdinal symbols)
       InliningCommon.defaultConfig FunctionIdMap.empty M.empty
       user.R.nonInlineableFunctionNames
@@ -66,8 +68,7 @@ let getReachableStdlibFunctionsFromStdlib (stdlib : X.stdlibResult) source =
       user.R.ownershipContracts false None
   in
   let reachable =
-    ANFDeadCodeElimination.getReachableStdlibFromSSA stdlib.X.stdlibAnfCallGraph
-      functions
+    CallGraphReachability.findReachable stdlib.X.stdlibSsaCallGraph references
   in
   let names =
     M.bindings stdlib.X.stdlibFunctionIds

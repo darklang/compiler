@@ -3,6 +3,7 @@ val getCalledFunctions :
   LIR.functionDef ->
   SpecializationIdentity.FunctionSet.t
 
+val readsExecutableState : LIR.functionDef -> bool
 val requiresListDisplayHelpers : LIR.functionDef -> bool
 
 val buildCallGraph :
