@@ -217,21 +217,3 @@ let lessThan(a: Float32, b: Float32): Bool = Stdlib.Float32.toFloat64(a) < Stdli
 let lessThanOrEqualTo(a: Float32, b: Float32): Bool = Stdlib.Float32.toFloat64(a) <= Stdlib.Float32.toFloat64(b)
 let greaterThan(a: Float32, b: Float32): Bool = Stdlib.Float32.toFloat64(a) > Stdlib.Float32.toFloat64(b)
 let greaterThanOrEqualTo(a: Float32, b: Float32): Bool = Stdlib.Float32.toFloat64(a) >= Stdlib.Float32.toFloat64(b)
-
-impl Stdlib.Add for Float32 =
-  let add = Stdlib.Float32.add
-
-impl Stdlib.Subtract for Float32 =
-  let subtract = Stdlib.Float32.subtract
-
-impl Stdlib.Multiply for Float32 =
-  let multiply = Stdlib.Float32.multiply
-
-impl Stdlib.Divide for Float32 =
-  let divide = Stdlib.Float32.divide
-
-impl Stdlib.Compare for Float32 =
-  let lessThan = Stdlib.Float32.lessThan
-  let lessThanOrEqualTo = Stdlib.Float32.lessThanOrEqualTo
-  let greaterThan = Stdlib.Float32.greaterThan
-  let greaterThanOrEqualTo = Stdlib.Float32.greaterThanOrEqualTo

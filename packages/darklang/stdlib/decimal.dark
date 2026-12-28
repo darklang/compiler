@@ -189,29 +189,8 @@ let toString(d: Decimal): String =
 // How `dark eval` shows a Decimal: `1.10dec`.
 let __display(d: Decimal): String = Stdlib.Decimal.toString(d) + "dec"
 
-impl Stdlib.Add for Decimal =
-  let add = Stdlib.Decimal.add
-
-impl Stdlib.Subtract for Decimal =
-  let subtract = Stdlib.Decimal.subtract
-
-impl Stdlib.Multiply for Decimal =
-  let multiply = Stdlib.Decimal.multiply
-
-impl Stdlib.Divide for Decimal =
-  let divide = Stdlib.Decimal.divide
-
-impl Stdlib.Modulo for Decimal =
-  let modulo = Stdlib.Decimal.modulo
-
 impl Stdlib.Negate for Decimal =
   let negate = Stdlib.Decimal.negate
 
 impl Stdlib.Display for Decimal =
   let display = Stdlib.Decimal.toString
-
-impl Stdlib.Compare for Decimal =
-  let lessThan = Stdlib.Decimal.lessThan
-  let lessThanOrEqualTo = Stdlib.Decimal.lessThanOrEqualTo
-  let greaterThan = Stdlib.Decimal.greaterThan
-  let greaterThanOrEqualTo = Stdlib.Decimal.greaterThanOrEqualTo

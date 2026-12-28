@@ -273,19 +273,14 @@ let rec checkExpression (globals : globals) locals symbols expected expression =
             WrittenApplicationSupport.builtin checkExpression checkedLiteral
               globals locals symbols expected name.WT.fn.WT.name [] [ argument ])
   | WT.EApply (_, WT.EFnName (_, name), [], [ left; right ])
-    when List.mem (qualifiedFnName name)
-           [ [ "Builtin"; "power" ]; [ "Builtin"; "__numericPower" ] ] ->
-      WrittenOperatorSupport.checkNumericPower checkExpression checkedLiteral
-        globals locals symbols expected left right
-  | WT.EApply (range, WT.EFnName (nameRange, name), [], [ left; right ])
     when match qualifiedFnName name with
          | [ "Builtin"; fn ] ->
              Option.is_some (WrittenOperatorSupport.builtinInfix fn)
          | _ -> false -> (
       match WrittenOperatorSupport.builtinInfix name.fn.name with
       | Some infix ->
-          check symbols expected
-            (WT.EInfix (range, (nameRange, infix), left, right))
+          WrittenOperatorSupport.checkBuiltin checkExpression checkedLiteral
+            globals locals symbols expected infix left right
       | None -> Crash.crash "Builtin operator has no infix")
   | WT.EApply (_, WT.EFnName (_, name), typeArgs, args)
     when match qualifiedFnName name with
