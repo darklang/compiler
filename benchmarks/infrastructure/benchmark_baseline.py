@@ -233,7 +233,7 @@ def contract_digest(benchmarks_dir: Path, profile_name: str) -> str:
             {
                 key: entry[key]
                 for key in sorted(entry)
-                if key.endswith("_sha256")
+                if key.endswith("_sha256") and key != "dark_int64_argv_sha256"
             }
         )
         if relevant["status"] is None:

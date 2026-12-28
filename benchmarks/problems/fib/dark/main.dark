@@ -2,9 +2,9 @@ let fib (n: Int64) : Int64 =
     if n <= 1L then n
     else fib (n - 1L) + fib (n - 2L)
 
-let benchmarkArg (index: Int) : Int64 =
+let benchmarkArg (index: Int64) : Int64 =
     match Stdlib.Cli.__Args.int64 index with
     | Ok value -> value
     | Error message -> Builtin.crash message
 
-Builtin.printLine (Stdlib.Int64.toString (fib (benchmarkArg 0z)))
+Builtin.printLine (Stdlib.Int64.toString (fib (benchmarkArg 0L)))

@@ -3,7 +3,7 @@ let arraySum (buffer: RawPtr) : Int64 =
     let length = __raw_get<Int64> buffer 0L in
     Stdlib.List.__arrayFold buffer 0L length 0L (fun acc value -> acc + value)
 
-let mutateUnique (count: Int) : Int64 =
+let mutateUnique (count: Int64) : Int64 =
     let source = Stdlib.List.__arrayRepeat count 1L in
     let destination = Stdlib.List.__arrayPrepareMutation source in
     let length = __raw_get<Int64> destination 0L in
@@ -12,7 +12,7 @@ let mutateUnique (count: Int) : Int64 =
     let _ = Stdlib.List.__arrayRelease destination in
     result
 
-let mutateShared (count: Int) : Int64 =
+let mutateShared (count: Int64) : Int64 =
     let source = Stdlib.List.__arrayRepeat count 1L in
     let _ = Stdlib.List.__arrayRetain source in
     let destination = Stdlib.List.__arrayPrepareMutation source in
@@ -25,7 +25,7 @@ let mutateShared (count: Int) : Int64 =
     original * 1000L + changed
 
 let mutateWithThreeOwners () : Int64 =
-    let source = Stdlib.List.__arrayRepeat 3z 1L in
+    let source = Stdlib.List.__arrayRepeat 3L 1L in
     let _ = Stdlib.List.__arrayRetain source in
     let _ = Stdlib.List.__arrayRetain source in
     let first = Stdlib.List.__arrayPrepareMutation source in
@@ -38,8 +38,8 @@ let mutateWithThreeOwners () : Int64 =
     let _ = Stdlib.List.__arrayRelease second in
     result
 
-mutateUnique 3z = 6L
-mutateShared 3z = 3006L
-mutateUnique 32z = 64L
-mutateShared 32z = 32064L
+mutateUnique 3L = 6L
+mutateShared 3L = 3006L
+mutateUnique 32L = 64L
+mutateShared 32L = 32064L
 mutateWithThreeOwners () = 3006009L

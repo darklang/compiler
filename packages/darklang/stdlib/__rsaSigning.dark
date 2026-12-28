@@ -71,9 +71,9 @@ let __blinded(key: Stdlib.__RsaPrivate.Key, encoded: Blob, remaining: Int64): St
 
 let __encoded(message: Blob, salt: Blob): Blob =
   let digest = Stdlib.Crypto.sha256(Stdlib.Blob.concat([Stdlib.Blob.__fromInt64List([0,0,0,0,0,0,0,0]), Stdlib.Crypto.sha256(message), salt])) in
-  let db = Stdlib.Blob.concat([Stdlib.Blob.__fromInt64List(Stdlib.List.repeatUnsafe(190z, 0)), Stdlib.Blob.__fromInt64List([1]), salt]) in
+  let db = Stdlib.Blob.concat([Stdlib.Blob.__fromInt64List(Stdlib.List.repeat(190L, 0)), Stdlib.Blob.__fromInt64List([1]), salt]) in
   let masked = Stdlib.__RsaPss.__unmask(db, Stdlib.__RsaPss.__mgf1(digest, 223, 0, []), 0, []) in
-  Stdlib.Blob.concat([Stdlib.Blob.__fromInt64List([Stdlib.Int64.bitwiseAnd(Stdlib.Blob.__getByte(masked, 0), 127)]), Stdlib.Blob.slice(masked, 1z, 222z), digest, Stdlib.Blob.__fromInt64List([188])])
+  Stdlib.Blob.concat([Stdlib.Blob.__fromInt64List([Stdlib.Int64.bitwiseAnd(Stdlib.Blob.__getByte(masked, 0), 127)]), Stdlib.Blob.slice(masked, 1L, 222L), digest, Stdlib.Blob.__fromInt64List([188])])
 
 let signSha256(key: Stdlib.__RsaPrivate.Key, message: Blob): Stdlib.Result.Result<Blob, String> =
   let exponentLength = Stdlib.Blob.__byteLength(key.exponent) in

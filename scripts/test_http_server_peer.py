@@ -27,7 +27,7 @@ let handler (req: Stdlib.Http.Request) : Stdlib.Http.Response =
     else if path == "/invalid" then
         Stdlib.Http.responseWithHeaders Stdlib.Blob.empty [("X-Bad", "unsafe\\r\\nvalue")] 200
     else if path == "/big" then
-        Stdlib.Http.success (Stdlib.String.toBlob (Stdlib.String.join (Stdlib.List.repeatUnsafe 70 (Stdlib.String.repeat "b" 1000)) ""))
+        Stdlib.Http.success (Stdlib.String.toBlob (Stdlib.String.join (Stdlib.List.repeat 70 (Stdlib.String.repeat "b" 1000)) ""))
     else if path == "/close" then
         Stdlib.Http.responseWithHeaders (Stdlib.String.toBlob "bye") [("Connection", "keep-alive, ClOsE")] 200
     else

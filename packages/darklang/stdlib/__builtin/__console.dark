@@ -15,7 +15,7 @@ let __consoleWriteAll(fd: Int, bytes: Blob): Stdlib.Result.Result<Unit, Int64> =
         | Error(errno) -> Error(errno)
         | Ok(written) ->
             if written >= length then Ok()
-            else Builtin.__consoleWriteAll(fd, Stdlib.Blob.slice(bytes, Stdlib.Int.fromInt64(written), Stdlib.Int.fromInt64(length - written)))
+            else Builtin.__consoleWriteAll(fd, Stdlib.Blob.slice(bytes, written, length - written))
 
 // Escape sequences go the way the stream's text would unless asWritten.
 let consoleWrite(stream: Int64, bytes: Blob, asWritten: Bool): Stdlib.Result.Result<Unit, Int64> =

@@ -67,13 +67,13 @@ let run (remaining: Int64) (input: List<Complex>) (size: Int64) (result: Int64) 
 let isPowerOfTwo (value: Int64) : Bool =
     value > 0L && Stdlib.Int64.bitwiseAnd value (value - 1L) == 0L
 
-let benchmarkArg (index: Int) : Int64 =
+let benchmarkArg (index: Int64) : Int64 =
     match Stdlib.Cli.__Args.int64 index with
     | Ok value -> value
     | Error message -> Builtin.crash message
 
-let size = benchmarkArg 0z in
-let repetitions = benchmarkArg 1z in
+let size = benchmarkArg 0L in
+let repetitions = benchmarkArg 1L in
 if Stdlib.Bool.not (isPowerOfTwo size) || repetitions <= 0L then
     Builtin.crash "FFT size must be a positive power of two and repetitions must be positive"
 else

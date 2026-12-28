@@ -59,8 +59,8 @@ let _ = Stdlib.Cli.Posix.fdWrite (Stdlib.Cli.Posix.Fd { __fd = 2z }) (Stdlib.Str
             'all': '''let value = Stdlib.Cli.Stdin.readAll () |> Stdlib.Result.withDefault "" in
 let _ = Builtin.print value in
 0L''',
-            'split': '''let a = Builtin.stdinReadExactly 1z in
-let b = Builtin.stdinReadExactly 1z in
+            'split': '''let a = Builtin.stdinReadExactly 1L in
+let b = Builtin.stdinReadExactly 1L in
 let c = Builtin.stdinReadAll () in
 let _ = Stdlib.Cli.Posix.fdWrite (Stdlib.Cli.Posix.Fd { __fd = 1z }) (Stdlib.String.toBlob (a + "|" + b + "|" + c)) in
 0L''',
@@ -72,8 +72,8 @@ let _ = Builtin.syscallPoll [(0z, 1L)] -1L in
             'heldcrash': '''let _ = Builtin.ioTerminalMode 1L true (Stdlib.Option.Option.Some (Stdlib.String.toBlob "<bye>")) in
 let zero = Stdlib.List.length [1L] - 1L in
 1L / zero''',
-            'invalid': 'let _ = Builtin.stdinReadExactly -1z in 0L',
-            'overflow': 'let _ = Builtin.stdinReadExactly 2147483648z in 0L',
+            'invalid': 'let _ = Builtin.stdinReadExactly -1L in 0L',
+            'overflow': 'let _ = Builtin.stdinReadExactly 2147483648L in 0L',
         }
         binaries = {}
         batch = [compiler, "--batch", *cache, "-q", "--leak-check", "--"]

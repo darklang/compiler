@@ -14,7 +14,7 @@ let isPrefacePrefix(pending: Blob, offset: Int64): Bool =
   else Stdlib.__Http2Wire.isPrefacePrefix(pending, offset + 1)
 
 let __slice(data: Blob, start: Int64, length: Int64): Blob =
-  Stdlib.Blob.slice(data, Stdlib.Int.fromInt64(start), Stdlib.Int.fromInt64(length))
+  Stdlib.Blob.slice(data, start, length)
 
 let __read32(data: Blob, start: Int64): Int64 =
   Stdlib.Blob.__getByte(data, start) * 16777216 +

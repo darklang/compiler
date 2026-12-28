@@ -45,7 +45,7 @@ match roots with
 
 MULTIPLEX = '''// multiplex.dark - Interleaved responses and flow credit share one TLS owner.
 let request (path: String) (upload: Bool) : Stdlib.__Http2Connection.Request =
-  let body = if upload then Stdlib.String.toBlob (Stdlib.String.join (Stdlib.List.repeatUnsafe 70 (Stdlib.String.repeat "u" 1000)) "") else Stdlib.Blob.empty in
+  let body = if upload then Stdlib.String.toBlob (Stdlib.String.join (Stdlib.List.repeat 70 (Stdlib.String.repeat "u" 1000)) "") else Stdlib.Blob.empty in
   Stdlib.__Http2Connection.Request { method = if upload then "POST" else "GET", fields = [(":method", if upload then "POST" else "GET"), (":scheme", "https"), (":authority", "localhost"), (":path", path), ("content-length", Stdlib.Int64.toString (Stdlib.Blob.__byteLength body))], body = body }
 let check (transport: Stdlib.__HttpTransport.Transport) (state: Stdlib.__Http2Connection.State) (mode: String) : Stdlib.Result.Result<Bool, String> =
   let upload = mode == "upload" || mode == "early" in
@@ -80,7 +80,7 @@ match Stdlib.Cli.__Args.int64 0, roots with
 
 PUBLIC_MULTIPLEX = '''// session-batch.dark - Public batches use one negotiated HTTP/2 owner.
 let request (url: String) (upload: Bool) : Stdlib.HttpClientSession.Request =
-  let body = if upload then Stdlib.String.toBlob (Stdlib.String.join (Stdlib.List.repeatUnsafe 70 (Stdlib.String.repeat "u" 1000)) "") else Stdlib.Blob.empty in
+  let body = if upload then Stdlib.String.toBlob (Stdlib.String.join (Stdlib.List.repeat 70 (Stdlib.String.repeat "u" 1000)) "") else Stdlib.Blob.empty in
   Stdlib.HttpClientSession.Request { method = if upload then "POST" else "GET", url = url, headers = [], body = body }
 let check (session: Stdlib.HttpClientSession.Session) (url: String) (mode: String) : Bool =
   let upload = mode == "upload" || mode == "early" in

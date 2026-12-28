@@ -113,13 +113,13 @@ let run (remaining: Int64) (alternatives: List<List<Piece>>) (text: String) (res
         let (matches, checksum) = scan alternatives text (stringLength text) 0L 0L 0L in
         run (remaining - 1L) alternatives text ((result + matches * 1000003L + checksum) % 1000000007L)
 
-let benchmarkArg (index: Int) : Int64 =
+let benchmarkArg (index: Int64) : Int64 =
     match Stdlib.Cli.__Args.int64 index with
     | Ok value -> value
     | Error message -> Builtin.crash message
 
-let blocks = benchmarkArg 0z in
-let repetitions = benchmarkArg 1z in
+let blocks = benchmarkArg 0L in
+let repetitions = benchmarkArg 1L in
 if blocks <= 0L || repetitions <= 0L then Builtin.crash "regex workload arguments must be positive"
 else
     let pattern = "dark[a-z]*lang|compiler[0-9]+|ab[0-9]?" in

@@ -433,7 +433,7 @@ let generateStartupStack (target : ARM64.targetConfig) =
    argument at +32, so no register is reserved
    for CLI state between calls.
 *)
-let generateCliArgvHelper (_ctx : ARM64CodeGenTypes.codeGenContext)
+let generateCliArgvHelper (ctx : ARM64CodeGenTypes.codeGenContext)
     (label : string) =
   let missingLabel = label ^ "_missing" in
   let lengthLabel = label ^ "_length" in
@@ -490,6 +490,9 @@ let generateCliArgvHelper (_ctx : ARM64CodeGenTypes.codeGenContext)
     Symbolic.SUB_imm (Symbolic.X2, Symbolic.X2, 1);
     Symbolic.B_label copyLabel;
     Symbolic.Label copyDoneLabel;
+  ]
+  @ generateLeakCounterInc ctx
+  @ [
     Symbolic.MOV_reg (Symbolic.X0, Symbolic.X7);
     Symbolic.RET;
     Symbolic.Label missingLabel;

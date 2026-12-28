@@ -7,7 +7,7 @@ let start(): Stdlib.Cli.Stdin.Reader.Reader =
     Stdlib.Cli.Stdin.Reader.Reader { held = Stdlib.Blob.empty, at = 0, ended = false }
 
 let __slice(blob: Blob, start: Int64, count: Int64): Blob =
-    Stdlib.Blob.slice(blob, Stdlib.Int.fromInt64(start), Stdlib.Int.fromInt64(count))
+    Stdlib.Blob.slice(blob, start, count)
 
 let __withoutLast(blob: Blob, byte: Int64): Blob =
     let length = Stdlib.Blob.__byteLength(blob) in

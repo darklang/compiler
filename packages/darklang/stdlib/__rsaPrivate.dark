@@ -37,7 +37,7 @@ let __validate(values: List<Blob>): Stdlib.Result.Result<Stdlib.__RsaPrivate.Key
         d % (p - 1z) != dp || d % (q - 1z) != dq || d * e % (p - 1z) != 1z || d * e % (q - 1z) != 1z ||
         inverse <= 0z || inverse >= p || q * inverse % p != 1z then Error("Inconsistent RSA private key")
       else
-        let padding = Stdlib.Blob.__fromInt64List(Stdlib.List.repeatUnsafe(Stdlib.Int.fromInt64(256 - Stdlib.Blob.__byteLength(privateExponent)), 0)) in
+        let padding = Stdlib.Blob.__fromInt64List(Stdlib.List.repeat(256 - Stdlib.Blob.__byteLength(privateExponent), 0)) in
         Ok(Stdlib.__RsaPrivate.Key { modulus = modulus, exponent = exponent, privateExponent = Stdlib.Blob.concat([padding, privateExponent]) })
   | _ -> Error("Invalid RSA private key")
 
@@ -74,7 +74,7 @@ let parsePkcs8(data: Blob): Stdlib.Result.Result<Stdlib.__RsaPrivate.Key, String
         | None -> Error("Invalid PKCS8 private key")
         | Some((keyStart, keyEnd)) ->
           if keyEnd != finish then Error("Unsupported PKCS8 private key attributes")
-          else Stdlib.__RsaPrivate.parsePkcs1(Stdlib.Blob.slice(data, Stdlib.Int.fromInt64(keyStart), Stdlib.Int.fromInt64(keyEnd - keyStart)))
+          else Stdlib.__RsaPrivate.parsePkcs1(Stdlib.Blob.slice(data, keyStart, keyEnd - keyStart))
 
 let __pem(text: String, label: String, pkcs8: Bool): Stdlib.Result.Result<Stdlib.__RsaPrivate.Key, String> =
   let begin = "-----BEGIN " + label + "-----" in

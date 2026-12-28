@@ -51,8 +51,8 @@ let fold input =
     ]
 
 let repeat =
-  call "Darklang.Stdlib.List.repeatUnsafe_i64"
-    [ C.BigIntLiteral (Z.of_int 3); C.Int64Literal 7L ]
+  call "Darklang.Stdlib.List.repeat_i64"
+    [ C.Int64Literal 3L; C.Int64Literal 7L ]
 
 let bytes constant : L.allocationBytes =
   { L.constantBytes = constant; runtimeBuffers = H.ValueMap.empty }
@@ -83,8 +83,8 @@ let functions =
           AST.TInt64 ) );
     ( "Darklang.Stdlib.List.__arrayOwnershipBoundary_i64",
       AST.TFunction ([ AST.TList AST.TInt64 ], AST.TList AST.TInt64) );
-    ( "Darklang.Stdlib.List.repeatUnsafe_i64",
-      AST.TFunction ([ AST.TInt; AST.TInt64 ], AST.TList AST.TInt64) );
+    ( "Darklang.Stdlib.List.repeat_i64",
+      AST.TFunction ([ AST.TInt64; AST.TInt64 ], AST.TList AST.TInt64) );
   ]
   |> List.map (fun (name, typ) -> (TestIds.functionIdForName name, (name, typ)))
   |> FunctionIdMap.ofList

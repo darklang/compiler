@@ -25,7 +25,7 @@ let __toBytes(value: Int, remaining: Int64, acc: List<Int64>): Blob =
 let __mgf1(seed: Blob, length: Int64, counter: Int64, acc: List<Blob>): Blob =
   if counter * 32 >= length then
     Stdlib.Blob.slice(Stdlib.Blob.concat(Stdlib.List.reverse(acc)),
-      Stdlib.Int.fromInt64(0), Stdlib.Int.fromInt64(length))
+      0, length)
   else
     let c = Stdlib.Blob.__fromInt64List(
               [counter / 16777216, counter / 65536 % 256,
@@ -81,15 +81,15 @@ let verifySha256(modulusBytes: Blob, exponentBytes: Blob, message: Blob, signatu
       else
         Stdlib.__RsaMontgomery.publicPow(signature, exponentBytes, modulusBytes) |> Stdlib.Result.map(fun em ->
         let dbLength = keyLength - 33 in
-        let masked = Stdlib.Blob.slice(em, Stdlib.Int.fromInt64(0),
-                       Stdlib.Int.fromInt64(dbLength)) in
-        let h = Stdlib.Blob.slice(em, Stdlib.Int.fromInt64(dbLength),
-                  Stdlib.Int.fromInt64(32)) in
+        let masked = Stdlib.Blob.slice(em, 0,
+                       dbLength) in
+        let h = Stdlib.Blob.slice(em, dbLength,
+                  32) in
         let mask = Stdlib.__RsaPss.__mgf1(h, dbLength, 0, []) in
         let db = Stdlib.__RsaPss.__unmask(masked, mask, 0, []) in
         let first = Stdlib.Blob.__getByte(db, 0) in
-        let salt = Stdlib.Blob.slice(db, Stdlib.Int.fromInt64(dbLength - 32),
-                     Stdlib.Int.fromInt64(32)) in
+        let salt = Stdlib.Blob.slice(db, dbLength - 32,
+                     32) in
         let mPrime = Stdlib.Blob.concat(
                        [Stdlib.Blob.__fromInt64List([0, 0, 0, 0, 0, 0, 0, 0]),
                         Stdlib.Crypto.sha256(message), salt]) in

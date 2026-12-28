@@ -42,8 +42,8 @@ let __expect(data: Blob, offset: Int64, limit: Int64, tag: Int64): Stdlib.Result
   | Ok(item) -> if item.tag == tag then Ok(item) else Error("Unexpected DER tag")
 
 let __slice(data: Blob, start: Int64, end_: Int64): Blob =
-  Stdlib.Blob.slice(data, Stdlib.Int.fromInt64(start),
-    Stdlib.Int.fromInt64(end_ - start))
+  Stdlib.Blob.slice(data, start,
+    end_ - start)
 
 let __digit(data: Blob, index: Int64): Int64 =
   Stdlib.Blob.__getByte(data, index) - 48

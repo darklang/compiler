@@ -40,11 +40,11 @@ let checksumHelper (arr: List<Int64>) (index: Int64) (acc: Int64) : Int64 =
 let checksum (arr: List<Int64>) : Int64 =
     checksumHelper arr 0L 0L
 
-let benchmarkArg (index: Int) : Int64 =
+let benchmarkArg (index: Int64) : Int64 =
     match Stdlib.Cli.__Args.int64 index with
     | Ok value -> value
     | Error message -> Builtin.crash message
 
-let arr = generateList (benchmarkArg 0z) (benchmarkArg 1z) in
+let arr = generateList (benchmarkArg 0L) (benchmarkArg 1L) in
 let sortedArr = quicksort arr in
 Builtin.printLine (Stdlib.Int64.toString (checksum sortedArr))

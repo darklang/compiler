@@ -444,8 +444,8 @@ let __streamAvailable(state: Stdlib.HttpClient.__StreamBodyState): Int64 =
   Stdlib.Blob.__byteLength(state.buffer) - state.offset
 
 let __streamRemaining(state: Stdlib.HttpClient.__StreamBodyState): Blob =
-  Stdlib.Blob.slice(state.buffer, Stdlib.Int.fromInt64(state.offset),
-    Stdlib.Int.fromInt64(Stdlib.HttpClient.__streamAvailable(state)))
+  Stdlib.Blob.slice(state.buffer, state.offset,
+    Stdlib.HttpClient.__streamAvailable(state))
 
 let __streamFetch(state: Stdlib.HttpClient.__StreamBodyState): Stdlib.Result.Result<Stdlib.Option.Option<Stdlib.HttpClient.__StreamBodyState>, String> =
   let read = match state.source with

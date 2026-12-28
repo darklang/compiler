@@ -212,8 +212,8 @@ let __authenticate(flight: Stdlib.__Tls13Handshake.ServerFlight, host: String, r
           let finishedLength = if flight.cipherSuite == 4866 then 52 else 36 in
           if length < verifyLength + finishedLength then Error("Invalid TLS handshake transcript")
           else
-            let prefix = Stdlib.Blob.slice(flight.transcript, 0z,
-                           Stdlib.Int.fromInt64(length - verifyLength - finishedLength)) in
+            let prefix = Stdlib.Blob.slice(flight.transcript, 0L,
+                           length - verifyLength - finishedLength) in
             let input = if flight.cipherSuite == 4866 then
                           Stdlib.__Tls13Certificate.certificateVerifyInput384(prefix)
                         else Stdlib.__Tls13Certificate.certificateVerifyInput(prefix) in
@@ -232,7 +232,7 @@ let __authenticate(flight: Stdlib.__Tls13Handshake.ServerFlight, host: String, r
   | _ -> Error("TLS server certificate flight is incomplete")
 
 let __masterSecret(shared: Blob): Stdlib.Result.Result<Blob, String> =
-  let zero = Stdlib.Blob.__fromInt64List(Stdlib.List.repeatUnsafe(32z, 0)) in
+  let zero = Stdlib.Blob.__fromInt64List(Stdlib.List.repeat(32L, 0)) in
   let early = Stdlib.__Tls13.hkdfExtract(zero, zero) in
   let emptyHash = Stdlib.Crypto.sha256(Stdlib.Blob.empty) in
   match Stdlib.__Tls13.hkdfExpandLabel(early, "derived", emptyHash, 32) with
@@ -244,7 +244,7 @@ let __masterSecret(shared: Blob): Stdlib.Result.Result<Blob, String> =
     | Ok(handshakeDerived) -> Ok(Stdlib.__Tls13.hkdfExtract(handshakeDerived, zero))
 
 let __masterSecret384(shared: Blob): Stdlib.Result.Result<Blob, String> =
-  let zero = Stdlib.Blob.__fromInt64List(Stdlib.List.repeatUnsafe(48z, 0)) in
+  let zero = Stdlib.Blob.__fromInt64List(Stdlib.List.repeat(48L, 0)) in
   let early = Stdlib.__Tls13.hkdfExtract384(zero, zero) in
   let emptyHash = Stdlib.Crypto.sha384(Stdlib.Blob.empty) in
   match Stdlib.__Tls13.hkdfExpandLabel384(early, "derived", emptyHash, 48) with

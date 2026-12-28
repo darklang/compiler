@@ -1,9 +1,9 @@
 // Blob parity tests: immutable binary values and interpreter-compatible codecs.
 
-Stdlib.Blob.length Stdlib.Blob.empty = 0z
+Stdlib.Blob.length Stdlib.Blob.empty = 0L
 Stdlib.Blob.toHex (Stdlib.Blob.fromList ([0uy, 15uy, 255uy])) = "000FFF"
-Stdlib.Blob.length (Stdlib.Blob.slice (Stdlib.Blob.fromString "abcdef") (-2z) 99z) = 6z
-Stdlib.Blob.length (Stdlib.Blob.slice (Stdlib.Blob.fromString "abcdef") 99z 3z) = 0z
+Stdlib.Blob.length (Stdlib.Blob.slice (Stdlib.Blob.fromString "abcdef") (-2L) 99L) = 6L
+Stdlib.Blob.length (Stdlib.Blob.slice (Stdlib.Blob.fromString "abcdef") 99L 3L) = 0L
 Stdlib.Blob.fromString "same" == Stdlib.Blob.fromString "same" = true
 Stdlib.Blob.fromString "same" != Stdlib.Blob.fromString "sane" = true
 [Stdlib.Blob.fromString "hi"] == [Stdlib.Blob.fromList [104uy, 105uy]] = true
@@ -64,7 +64,7 @@ Stdlib.Base64.decode "Z" = Error "Not a valid base64 string"
 let b = Stdlib.Blob.fromList (Stdlib.List.map (Stdlib.List.range 0L 4999L) (fun i -> Stdlib.Option.withDefault (Stdlib.UInt8.fromInt64 (i % 256L)) 0uy)) in Stdlib.Base64.decode (Stdlib.Base64.encode b) == Ok b = true
 
 // fromList writes the bytes straight into the blob
-Stdlib.Blob.length (Stdlib.Blob.fromList []) = 0z
+Stdlib.Blob.length (Stdlib.Blob.fromList []) = 0L
 Stdlib.Blob.toList (Stdlib.Blob.fromList [7uy]) = [7uy]
 Stdlib.Blob.toList (Stdlib.Blob.fromList [1uy, 2uy, 3uy, 4uy, 5uy, 6uy, 7uy, 8uy, 9uy]) = [1uy, 2uy, 3uy, 4uy, 5uy, 6uy, 7uy, 8uy, 9uy]
 Stdlib.Blob.fromList [0uy, 128uy, 255uy] == Stdlib.Blob.fromList [0uy, 128uy, 255uy] = true

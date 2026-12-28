@@ -89,7 +89,7 @@ let verify (L.OwnedRegion (block, layouts)) =
         && L.extent (L.lookup "construction layout" output.H.id layouts)
            = L.ConstantLength (List.length elements)
     | O.Evaluate (H.Leaf (L.Construct (output, L.Repeat (count, value)))) ->
-        count.H.typ = AST.TInt && value.H.typ = AST.TInt64
+        count.H.typ = AST.TInt64 && value.H.typ = AST.TInt64
         && output.H.typ = AST.TList AST.TInt64
         && L.extent (L.lookup "repeat layout" output.H.id layouts)
            = L.RuntimeLength output.H.id

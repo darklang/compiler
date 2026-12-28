@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import re
 import subprocess
 from pathlib import Path
 
@@ -18,6 +19,26 @@ def git(repo: Path, *args: str) -> subprocess.CompletedProcess[bytes]:
         check=False,
         capture_output=True,
     )
+
+
+def is_argument_index_migration(repo: Path, base: str, path: str) -> bool:
+    """Recognize only the positional argument-index migration."""
+    if Path(path).name != "main.dark":
+        return False
+    before = git(repo, "show", f"{base}:{path}")
+    after = git(repo, "show", f"HEAD:{path}")
+    if before.returncode or after.returncode:
+        return False
+    expected = before.stdout.replace(
+        b"let benchmarkArg (index: Int) : Int64 =",
+        b"let benchmarkArg (index: Int64) : Int64 =",
+    )
+    expected = re.sub(
+        rb"(\b(?:benchmarkArg|Stdlib\.Cli\.__Args\.(?:get|int64))[ \t]+[0-9]+)z\b",
+        rb"\1L",
+        expected,
+    )
+    return expected != before.stdout and after.stdout == expected
 
 
 def changed_benchmark_sources(repo: Path, base: str) -> tuple[str, ...]:
@@ -54,7 +75,9 @@ def changed_benchmark_sources(repo: Path, base: str) -> tuple[str, ...]:
     # implementations may evolve without weakening the Darklang workload.
     return tuple(sorted(
         path for path in paths
-        if len(Path(path).parts) >= 4 and Path(path).parts[3] == "dark"
+        if len(Path(path).parts) >= 4
+        and Path(path).parts[3] == "dark"
+        and not is_argument_index_migration(repo, base, path)
     ))
 
 

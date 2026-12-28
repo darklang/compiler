@@ -52,9 +52,9 @@ let benchmark (depth: Int64) (iterations: Int64) (i: Int64) (checksum: Int64) : 
         let finalChecksum = if verified then (newChecksum + 1L) % 1000000007L else newChecksum in
         benchmark depth iterations (i + 1L) finalChecksum
 
-let benchmarkArg (index: Int) : Int64 =
+let benchmarkArg (index: Int64) : Int64 =
     match Stdlib.Cli.__Args.int64 index with
     | Ok value -> value
     | Error message -> Builtin.crash message
 
-Builtin.printLine (Stdlib.Int64.toString (benchmark (benchmarkArg 0z) (benchmarkArg 1z) 0L 0L))
+Builtin.printLine (Stdlib.Int64.toString (benchmark (benchmarkArg 0L) (benchmarkArg 1L) 0L 0L))

@@ -32,14 +32,27 @@ PROJECT = BENCHMARKS.parent
 INFRASTRUCTURE = BENCHMARKS / "infrastructure"
 
 
-def build_and_smoke(compiler: Path, revision: str, output: Path, names: list[str]) -> None:
+def materialize_parent_sources(repo: Path, parent: str, problems: Path, names: list[str]) -> None:
+    for name in names:
+        source = Path(name) / "dark/main.dark"
+        contents = subprocess.check_output(
+            ["git", "-C", repo, "show", f"{parent}:benchmarks/problems/{source.as_posix()}"],
+        )
+        target = problems / source
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(contents)
+
+
+def build_and_smoke(
+    compiler: Path, revision: str, output: Path, names: list[str], problems: Path
+) -> None:
     version = subprocess.check_output([compiler, "--version"], text=True)
     build = next((line.removeprefix("Build: ") for line in version.splitlines()
                   if line.startswith("Build: ")), "")
     if not build or git(PROJECT, "rev-parse", "--verify", f"{build}^{{commit}}") != revision:
         raise BaselineError(f"{compiler}: expected a compiler built at {revision}, got {build!r}")
     subprocess.run([INFRASTRUCTURE / "build_dark_batch.sh", f"--compiler={compiler}",
-                    f"--output-dir={output}", *names], check=True)
+                    f"--output-dir={output}", f"--problems-dir={problems}", *names], check=True)
     subprocess.run([BENCHMARKS / "quick_check.sh", "--smoke", "--quiet",
                     f"--benchmarks={','.join(names)}", f"--prebuilt-dir={output}"], check=True)
 
@@ -110,8 +123,15 @@ def verify(parent: str, parent_compiler: Path, output: Path) -> int:
     candidate = output / "head"
     base.mkdir(parents=True)
     candidate.mkdir()
-    build_and_smoke(parent_compiler, parent, base / "binaries", names)
-    build_and_smoke(PROJECT / "_build/default/bin/dark.exe", head, candidate / "binaries", names)
+    # The source gate permits the audited Int64 index migration. Each compiler
+    # requires the argument types from its own revision.
+    parent_problems = base / "problems"
+    materialize_parent_sources(PROJECT, parent, parent_problems, names)
+    build_and_smoke(parent_compiler, parent, base / "binaries", names, parent_problems)
+    build_and_smoke(
+        PROJECT / "_build/default/bin/dark.exe", head, candidate / "binaries", names,
+        BENCHMARKS / "problems",
+    )
 
     shared = []
     executable = output / "main"

@@ -72,7 +72,7 @@ let __name(blob: Blob, position: Int64, returnPosition: Int64, depth: Int64, par
         else if tag > 63 || position + 1 + tag > length then
             Error("Truncated DNS name")
         else
-            let labelBlob = Stdlib.Blob.slice(blob, Stdlib.Int.fromInt64(position + 1), Stdlib.Int.fromInt64(tag)) in
+            let labelBlob = Stdlib.Blob.slice(blob, position + 1, tag) in
             match Stdlib.Blob.toString(labelBlob) with
             | Error(_) -> Error("Invalid DNS name")
             | Ok(label) ->

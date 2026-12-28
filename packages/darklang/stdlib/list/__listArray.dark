@@ -8,13 +8,6 @@ module Darklang.Stdlib.List
 // removes it before ANF; a conservative fallback retains ordinary List values.
 let __arrayOwnershipBoundary_i64(value: List<Int64>): List<Int64> = value
 
-// The mapping's private prefix and the common array layout cost 40 bytes.
-// Check before narrowing Int or multiplying a machine-sized length by eight.
-let __arrayRepeatLength(count: Int): Int64 =
-    if count <= 0z then 0
-    else if count > 1152921504606846970z then Builtin.crash("Out of heap memory")
-    else Stdlib.Int.__toInt64Unchecked(count)
-
 let __arrayAllocate(length: Int64): RawPtr =
     if length < 0 || length > 1152921504606846970 then Builtin.crash("Out of heap memory")
     else
@@ -50,8 +43,8 @@ let __arrayFill(buffer: RawPtr, index: Int64, length: Int64, value: Int64): Unit
         let _ = __raw_write_word(buffer, 24 + index * 8, value) in
         Stdlib.List.__arrayFill(buffer, index + 1, length, value)
 
-let __arrayRepeat(count: Int, value: Int64): RawPtr =
-    let length = Stdlib.List.__arrayRepeatLength(count) in
+let __arrayRepeat(count: Int64, value: Int64): RawPtr =
+    let length = if count < 0 then 0 else count in
     let buffer = Stdlib.List.__arrayAllocate(length) in
     let _ = Stdlib.List.__arrayFill(buffer, 0, length, value) in
     let _ = __raw_write_word(buffer, 16, length) in

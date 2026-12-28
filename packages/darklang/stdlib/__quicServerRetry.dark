@@ -21,7 +21,7 @@ let token(secret: Blob, peer: Stdlib.__Datagram.Endpoint, original: Blob, client
   if Stdlib.Blob.__byteLength(secret) != 32 || now < 0 || originalLength < 8 || originalLength > 20 || clientLength > 20 || retryLength < 1 || retryLength > 20 then Error("Invalid QUIC Retry identity")
   else Stdlib.__QuicServerRetry.__endpoint(peer) |> Stdlib.Result.map(fun endpoint ->
     let material = Stdlib.Blob.concat([Stdlib.Blob.__fromInt64List([1]), Stdlib.Blob.__fromInt64List(Stdlib.__QuicWire.__bytes(now, 8, [])), Stdlib.Blob.__fromInt64List([originalLength]), original, Stdlib.Blob.__fromInt64List([clientLength]), client, Stdlib.Blob.__fromInt64List([retryLength]), retry, endpoint]) in
-    Stdlib.Blob.concat([material, Stdlib.Blob.slice(Stdlib.Crypto.sha256hmac(secret, material), 0z, 16z)]))
+    Stdlib.Blob.concat([material, Stdlib.Blob.slice(Stdlib.Crypto.sha256hmac(secret, material), 0L, 16L)]))
 
 // The authenticator is checked before interpreting any token-controlled fields.
 // CID and endpoint binding prevents moving a returned token to another path or
@@ -32,7 +32,7 @@ let validate(secret: Blob, peer: Stdlib.__Datagram.Endpoint, packet: Stdlib.__Qu
   else
     let material = Stdlib.__Http2Wire.__slice(packet.token, 0, length - 16) in
     let mac = Stdlib.__Http2Wire.__slice(packet.token, length - 16, 16) in
-    let expected = Stdlib.Blob.slice(Stdlib.Crypto.sha256hmac(secret, material), 0z, 16z) in
+    let expected = Stdlib.Blob.slice(Stdlib.Crypto.sha256hmac(secret, material), 0L, 16L) in
     if Stdlib.Bool.not(Stdlib.__AesGcm.__sameTag(mac, expected, 0, 0)) then Error("Invalid QUIC Retry token")
     else if Stdlib.Blob.__getByte(material, 0) != 1 || Stdlib.Blob.__getByte(material, 1) >= 128 then Error("Invalid QUIC Retry token")
     else

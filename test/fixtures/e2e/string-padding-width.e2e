@@ -1,10 +1,10 @@
 // Space padding measures display cells and preserves text when no padding is needed.
 
-Stdlib.String.padStartToWidth "abc" -3z = "abc"
-Stdlib.String.padStartToWidth "" 3z = "   "
-Stdlib.String.padEndToWidth "" 3z = "   "
-Stdlib.String.padStartToWidth "👩‍👩‍👧‍👦" 4z = "  👩‍👩‍👧‍👦"
-Stdlib.String.padEndToWidth "👩‍👩‍👧‍👦" 4z = "👩‍👩‍👧‍👦  "
-Stdlib.String.padStartToWidth "e\u0301" 3z = "  e\u0301"
-let value = "界" + "abc" in (Stdlib.String.padEndToWidth value 2z, value) = ("界abc", "界abc")
-Stdlib.String.padEndToWidth "abc" -999999999999999999999999999999999999999z = "abc"
+Stdlib.Text.padStartToWidth "abc" -3L = "abc"
+Stdlib.Text.padStartToWidth "" 3L = "   "
+Stdlib.Text.padEndToWidth "" 3L = "   "
+Stdlib.Text.padStartToWidth "👩‍👩‍👧‍👦" 4L = "  👩‍👩‍👧‍👦"
+Stdlib.Text.padEndToWidth "👩‍👩‍👧‍👦" 4L = "👩‍👩‍👧‍👦  "
+Stdlib.Text.padStartToWidth "e\u0301" 3L = "  e\u0301"
+let value = "界" + "abc" in (Stdlib.Text.padEndToWidth value 2L, value) = ("界abc", "界abc")
+Stdlib.Text.padEndToWidth "abc" -9223372036854775808L = "abc"

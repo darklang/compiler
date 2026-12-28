@@ -66,14 +66,14 @@ let run (remaining: Int64) (leftText: String) (rightText: String) (result: Int64
         let diff = myers leftText rightText in
         run (remaining - 1L) leftText rightText ((result + diff.distance * 1000003L + diff.work) % 1000000007L)
 
-let benchmarkArg (index: Int) : Int64 =
+let benchmarkArg (index: Int64) : Int64 =
     match Stdlib.Cli.__Args.int64 index with
     | Ok value -> value
     | Error message -> Builtin.crash message
 
-let blocks = benchmarkArg 0z in
-let insertions = benchmarkArg 1z in
-let repetitions = benchmarkArg 2z in
+let blocks = benchmarkArg 0L in
+let insertions = benchmarkArg 1L in
+let repetitions = benchmarkArg 2L in
 if blocks <= 0L || insertions <= 0L || repetitions <= 0L then Builtin.crash "Myers workload arguments must be positive"
 else
     let unit = "darklang compiler benchmark: persistent values and recursive paths.\n" in

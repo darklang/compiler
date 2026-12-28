@@ -30,7 +30,7 @@ let inspect (keys: Stdlib.__QuicCrypto.Keys) (data: Blob) : Unit =
       match packet with
       | Protected value ->
         let kind = match value.kind with | Initial -> "0" | ZeroRtt -> "1" | Handshake -> "2" | OneRtt -> "3" in
-        let _ = Stdlib.printLine ("P " + kind + " " + Stdlib.Blob.toHex value.destination + " " + Stdlib.Blob.toHex value.source + " " + Stdlib.Blob.toHex value.token + " " + Stdlib.Int64.toString value.numberOffset + " " + Stdlib.Int.toString (Stdlib.Blob.length value.bytes)) in
+        let _ = Stdlib.printLine ("P " + kind + " " + Stdlib.Blob.toHex value.destination + " " + Stdlib.Blob.toHex value.source + " " + Stdlib.Blob.toHex value.token + " " + Stdlib.Int64.toString value.numberOffset + " " + Stdlib.Int64.toString (Stdlib.Blob.length value.bytes)) in
         let _ =
           match Stdlib.__QuicCrypto.openPacket keys value.bytes value.numberOffset 1073741824L with
           | Error message -> Stdlib.printLine ("OPEN ERROR " + message)

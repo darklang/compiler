@@ -475,18 +475,6 @@ let __rangeHelper(current: Int64, end_: Int64, acc: List<Int64>): List<Int64> =
     if current > end_ then Builtin.listReverse(acc)
     else Stdlib.List.__rangeHelper(current + 1, end_, Stdlib.List.__push(acc, current))
 
-// A list of `times` copies of a value, counted as an Int. The list-array
-// regions lower its Int64 form directly.
-let repeatUnsafe(times: Int, value: 'a): List<'a> =
-  if times <= 0z then
-    []
-  else
-    push(repeatUnsafe(times - 1z, value), value)
-
-let __repeatHelper<'a>(count: Int, value: a, acc: List<a>): List<a> =
-    if count <= 0z then acc
-    else Stdlib.List.__repeatHelper<a>(count - 1z, value, Stdlib.List.__push<a>(acc, value))
-
 // Internal machine-sized form for compiler and benchmark workloads whose
 // cardinality is already proven to fit the skew-list representation.
 let __repeatInt64<'a>(count: Int64, value: a, acc: List<a>): List<a> =
