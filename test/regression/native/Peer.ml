@@ -14,7 +14,7 @@ let serve listener tls answer =
     let* line = Lwt_io.read_line ic in
     if line = "" then Lwt.return_unit else headers ic
   in
-  let accept () =
+  let rec accept () =
     match tls with
     | None ->
         let* fd, _ = Lwt_unix.accept listener in
@@ -22,35 +22,37 @@ let serve listener tls answer =
         Lwt.return
           ( Lwt_io.of_fd ~mode:Lwt_io.input ~close:(fun () -> Lwt.return_unit) fd,
             Lwt_io.of_fd ~mode:Lwt_io.output ~close fd )
-    | Some cert -> (
-        let* result = Tls_lwt.accept cert listener in
-        match result with
-        | Error (`Msg msg) -> failwith msg
-        | Ok (channels, _) -> Lwt.return channels)
-  in
-  let handle () =
-    let* ic, oc = accept () in
-    Lwt.finalize
-      (fun () ->
-        let* request = Lwt_io.read_line ic in
-        let* () = headers ic in
-        match String.split_on_char ' ' request with
-        | [ "GET"; path; _ ] ->
-            let* () = Lwt_io.write oc (answer path) in
-            Lwt_io.flush oc
-        | _ -> failwith ("Unexpected HTTP request " ^ request))
-      (fun () ->
-        let* () = Lwt_io.close oc in
-        Lwt_io.close ic)
+    | Some cert ->
+        (* When the untrusted client rejects the certificate, it can disconnect
+           before the peer sends its TLS alert. Only tolerate a broken pipe
+           during the handshake. HTTP response writes must still succeed. *)
+        Lwt.catch
+          (fun () ->
+            let* result = Tls_lwt.accept cert listener in
+            match result with
+            | Error (`Msg msg) -> failwith msg
+            | Ok (channels, _) -> Lwt.return channels)
+          (function
+            | Tls_lwt.Tls_failure _ | Tls_lwt.Tls_alert _ | End_of_file ->
+                accept ()
+            | Unix.Unix_error (error, _, _) when error = Unix.EPIPE -> accept ()
+            | exn -> Lwt.fail exn)
   in
   let rec loop () =
+    let* ic, oc = accept () in
     let* () =
-      Lwt.catch handle (function
-        (* The untrusted client rejects the certificate during the handshake.
-           tls-lwt can surface its alert as a server-side protocol failure. *)
-        | Tls_lwt.Tls_failure _ | Tls_lwt.Tls_alert _ | End_of_file ->
-            Lwt.return_unit
-        | exn -> Lwt.fail exn)
+      Lwt.finalize
+        (fun () ->
+          let* request = Lwt_io.read_line ic in
+          let* () = headers ic in
+          match String.split_on_char ' ' request with
+          | [ "GET"; path; _ ] ->
+              let* () = Lwt_io.write oc (answer path) in
+              Lwt_io.flush oc
+          | _ -> failwith ("Unexpected HTTP request " ^ request))
+        (fun () ->
+          let* () = Lwt_io.close oc in
+          Lwt_io.close ic)
     in
     loop ()
   in

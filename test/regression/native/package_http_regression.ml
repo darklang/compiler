@@ -53,7 +53,10 @@ let answer = function
       Peer.response ~headers:"Content-Type: text/plain; charset=utf-16le\r\n"
         "\xff\xfeA\x00\x3d\xd8\x00\xde"
   | "/missing" -> Peer.response ~status:"404 Not Found" "missing"
-  | "/secure" -> Peer.response "secure"
+  | "/secure" ->
+      (* Delimit the body by EOF so the client waits for the server's TLS
+         close_notify instead of disconnecting as soon as it reads six bytes. *)
+      "HTTP/1.1 200 OK\r\nConnection: close\r\n\r\nsecure"
   | "/chunked" ->
       "HTTP/1.1 200 OK\r\n\
        Connection: close\r\n\
