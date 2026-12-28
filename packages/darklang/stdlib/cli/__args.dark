@@ -16,6 +16,6 @@ let int64(index: Int64): Stdlib.Result.Result<Int64, String> =
         match Stdlib.BigInt.parse(argument) with
         | Error(_) -> Error("invalid Int64 command-line argument at index " + Stdlib.Int64.toString(index) + ": " + argument)
         | Ok(number) ->
-            match Stdlib.BigInt.toInt64(number) with
+            match Stdlib.BigInt.__toInt64(number) with
             | Some(value) -> Ok(value)
             | None -> Error("Int64 command-line argument is out of range at index " + Stdlib.Int64.toString(index))

@@ -893,7 +893,8 @@ let __getByteAt(value: String, index: Int64): Stdlib.Option.Option<UInt8> =
 let repeat(value: String, count: Int64): String =
     if count > 2147483647 then
         Builtin.crash("Repeat count out of range (at most 2147483647): " + Stdlib.Int64.toString(count))
-    else Stdlib.String.__repeatInt(value, Stdlib.BigInt.fromInt64(count))
+    else if count <= 0 then ""
+    else Stdlib.String.__Unicode.normalizeValid(Stdlib.String.__repeat(value, count))
 
 let slice(value: String, from: Int64, to_: Int64): Stdlib.Result.Result<String, Stdlib.String.IndexError> =
     if from < 0 || to_ < from || to_ > Stdlib.String.length(value) then Error(Stdlib.String.IndexError.IndexOutOfBounds)
