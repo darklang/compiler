@@ -20,7 +20,7 @@ let __writeMib(mib: List<Int64>, buffer: RawPtr, offset: Int64): Unit =
 
 let syscallSysctl(mib: List<Int64>, count: Int64): Stdlib.Result.Result<Blob, Int64> =
     let count = Builtin.__posixWidth32(count) in
-    let length = Stdlib.Int.toInt64(Stdlib.List.__lengthInt(mib)) |> Builtin.unwrap in
+    let length = Stdlib.BigInt.toInt64(Stdlib.List.__lengthInt(mib)) |> Builtin.unwrap in
     if count <= 0 || length == 0 then Error(22)
     else
         let keys = __mapped_alloc(length * 4 + 4) in

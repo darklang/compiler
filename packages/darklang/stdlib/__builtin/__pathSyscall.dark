@@ -44,7 +44,7 @@ let syscallGetcwd(count: Int64): Stdlib.Result.Result<Blob, Int64> =
         let _ = __mapped_free(buffer) in
         result
 
-let syscallFcntlGetPath(fd: Int): Stdlib.Result.Result<Blob, Int64> =
+let syscallFcntlGetPath(fd: BigInt): Stdlib.Result.Result<Blob, Int64> =
     let fd = Builtin.__posixInt32(fd) in
     let buffer = __mapped_alloc(1024) in
     let rc = Stdlib.Cli.__Posix.__fcntlGetPath(fd, 50, buffer) in
@@ -71,7 +71,7 @@ let syscallUnlinkAt(path: String, flags: Int64): Stdlib.Result.Result<Unit, Int6
     Builtin.__checkedUnlinkAt(path, flags)
     |> Stdlib.Result.mapError(fun error -> Stdlib.Cli.__Posix.__code(error))
 
-let syscallOpen(path: String, flags: Int64, mode: Int64): Stdlib.Result.Result<Int, Int64> =
+let syscallOpen(path: String, flags: Int64, mode: Int64): Stdlib.Result.Result<BigInt, Int64> =
     Builtin.__checkedOpen(path, flags, mode)
     |> Stdlib.Result.mapError(fun error -> Stdlib.Cli.__Posix.__code(error))
 

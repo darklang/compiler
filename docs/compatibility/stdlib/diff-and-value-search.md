@@ -27,7 +27,7 @@ unwinding, so output remains in source order. On a trace tie it follows the
 upper cell as `Added`; because the walk is backwards, a one-line replacement
 is rendered as `Removed old` followed by `Added new`. `tableGet` and trace's
 line reads retain the interpreter's zero or empty-string defaults for invalid
-indices. Public table indices and cells remain `Int`; canonical `List.getAt`
+indices. Public table indices and cells remain `BigInt`; canonical `List.getAt`
 performs the checked internal conversion and returns `None` when it cannot fit
 the skew-list's machine-sized index.
 

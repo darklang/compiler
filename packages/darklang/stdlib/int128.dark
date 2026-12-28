@@ -15,16 +15,16 @@ let __fromWords(low: UInt64, high: UInt64): Int128 =
     let _ = __raw_write_word(ptr, 16, 1) in
     __rawptr_to_int128(ptr)
 
-let __unsignedInt(value: Int128): Int =
-    Stdlib.Int.__add(Stdlib.Int.__multiply(Stdlib.Int.__fromUInt64(Stdlib.Int128.__high(value)), Stdlib.Int.__value("18446744073709551616")), Stdlib.Int.__fromUInt64(Stdlib.Int128.__low(value)))
+let __unsignedInt(value: Int128): BigInt =
+    Stdlib.BigInt.__add(Stdlib.BigInt.__multiply(Stdlib.BigInt.__fromUInt64(Stdlib.Int128.__high(value)), Stdlib.BigInt.__value("18446744073709551616")), Stdlib.BigInt.__fromUInt64(Stdlib.Int128.__low(value)))
 
-let __toInt(value: Int128): Int =
+let __toInt(value: Int128): BigInt =
     let unsigned = Stdlib.Int128.__unsignedInt(value) in
     if Stdlib.UInt64.shiftRight(Stdlib.Int128.__high(value), 63u64) == 1u64 then
-        Stdlib.Int.__subtract(unsigned, Stdlib.Int.__value("340282366920938463463374607431768211456"))
+        Stdlib.BigInt.__subtract(unsigned, Stdlib.BigInt.__value("340282366920938463463374607431768211456"))
     else unsigned
 
-let __fromInt(value: Int): Int128 =
+let __fromInt(value: BigInt): Int128 =
     let unsigned = Stdlib.UInt128.__fromInt(value) in
     Stdlib.Int128.__fromWords(Stdlib.UInt128.__low(unsigned), Stdlib.UInt128.__high(unsigned))
 
@@ -51,13 +51,13 @@ let multiply(a: Int128, b: Int128): Int128 =
     let high = Stdlib.UInt128.__multiplyHigh64(aLow, bLow) + Stdlib.Int128.__high(a) * bLow + aLow * Stdlib.Int128.__high(b) in
     Stdlib.Int128.__fromWords(aLow * bLow, high)
 
-let divide(a: Int128, b: Int128): Int128 = Stdlib.Int128.__fromInt(Stdlib.Int.__divide(Stdlib.Int128.__toInt(a), Stdlib.Int128.__toInt(b)))
+let divide(a: Int128, b: Int128): Int128 = Stdlib.Int128.__fromInt(Stdlib.BigInt.__divide(Stdlib.Int128.__toInt(a), Stdlib.Int128.__toInt(b)))
 let remainder(value: Int128, divisor: Int128): Stdlib.Result.Result<Int128, String> =
-    match Stdlib.Int.__remainder(Stdlib.Int128.__toInt(value), Stdlib.Int128.__toInt(divisor)) with
+    match Stdlib.BigInt.__remainder(Stdlib.Int128.__toInt(value), Stdlib.Int128.__toInt(divisor)) with
     | Error(message) -> Error(message)
     | Ok(result) -> Ok(Stdlib.Int128.__fromInt(result))
-let modulo(a: Int128, b: Int128): Int128 = Stdlib.Int128.__fromInt(Stdlib.Int.__modulo(Stdlib.Int128.__toInt(a), Stdlib.Int128.__toInt(b)))
-let mod(value: Int128, modulus: Int128): Int128 = Stdlib.Int128.__fromInt(Stdlib.Int.__mod(Stdlib.Int128.__toInt(value), Stdlib.Int128.__toInt(modulus)))
+let modulo(a: Int128, b: Int128): Int128 = Stdlib.Int128.__fromInt(Stdlib.BigInt.__modulo(Stdlib.Int128.__toInt(a), Stdlib.Int128.__toInt(b)))
+let mod(value: Int128, modulus: Int128): Int128 = Stdlib.Int128.__fromInt(Stdlib.BigInt.__mod(Stdlib.Int128.__toInt(value), Stdlib.Int128.__toInt(modulus)))
 let negate(value: Int128): Int128 = Stdlib.Int128.subtract(Stdlib.Int128.__fromWords(0u64, 0u64), value)
 let absoluteValue(value: Int128): Int128 = if Stdlib.UInt64.shiftRight(Stdlib.Int128.__high(value), 63u64) == 1u64 then Stdlib.Int128.negate(value) else value
 
@@ -73,8 +73,8 @@ let lessThanOrEqualTo(a: Int128, b: Int128): Bool = Stdlib.Int128.lessThan(a, b)
 let greaterThan(a: Int128, b: Int128): Bool = Stdlib.Int128.lessThan(b, a)
 let greaterThanOrEqualTo(a: Int128, b: Int128): Bool = Stdlib.Int128.lessThanOrEqualTo(b, a)
 
-let sqrt(value: Int128): Float = Stdlib.Int.__sqrt(Stdlib.Int128.__toInt(value))
-let __toFloat64(value: Int128): Float = Stdlib.Int.__toFloat(Stdlib.Int128.__toInt(value))
+let sqrt(value: Int128): Float = Stdlib.BigInt.__sqrt(Stdlib.Int128.__toInt(value))
+let __toFloat64(value: Int128): Float = Stdlib.BigInt.__toFloat(Stdlib.Int128.__toInt(value))
 let sum(values: List<Int128>): Int128 = Stdlib.List.fold(values, 0s128, fun(acc, value) -> Stdlib.Int128.add(acc, value))
 let max(a: Int128, b: Int128): Int128 = if Stdlib.Int128.greaterThan(a, b) then a else b
 let min(a: Int128, b: Int128): Int128 = if Stdlib.Int128.lessThan(a, b) then a else b

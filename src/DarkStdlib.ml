@@ -190,7 +190,7 @@ let networkIntrinsicModule : AST.moduleDef =
 *)
 let randomModule : AST.moduleDef =
   {
-    AST.name = "Darklang.Stdlib.Int";
+    AST.name = "Darklang.Stdlib.BigInt";
     functions = [ fn "__randomInt64Word" [] [] TInt64 ];
   }
 
@@ -271,7 +271,7 @@ let packageCatalogModule : AST.moduleDef =
    __string_to_char_unchecked : (String) -> Char - private view of a known grapheme buffer
    __string_concat_raw : (String, String) -> String - internal byte concat;
    public concatenation normalizes the result to NFC.
-   Int uses a tagged machine word: odd words are signed small integers and
+   BigInt uses a tagged machine word: odd words are signed small integers and
    aligned words point at immutable limb buffers. These representation
    views are private to the bigint implementation.
    Int128 and UInt128 are immutable fixed blocks containing low/high UInt64 limbs.

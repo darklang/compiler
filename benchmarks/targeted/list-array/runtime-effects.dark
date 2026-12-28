@@ -1,5 +1,5 @@
 // runtime-effects.dark - Cross-target evaluation order, zero and huge negatives.
-let printedRuntimeCount () : Int = let _ = Builtin.printLine "count" in 3
+let printedRuntimeCount () : BigInt = let _ = Builtin.printLine "count" in 3
 let printedRuntimeValue () : Int64 = let _ = Builtin.printLine "value" in 7L
 
 let xs = Stdlib.List.repeatUnsafe (printedRuntimeCount ()) (printedRuntimeValue ()) in

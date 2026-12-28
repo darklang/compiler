@@ -57,12 +57,12 @@ let __childCandidates(programs: List<String>, args: List<String>, inheritTermina
         let rc = Builtin.__childStartAt(program, args, inheritTerminal, slot) in
         if rc == -2 then Builtin.__childCandidates(rest, args, inheritTerminal, slot) else rc
 
-let __childPorts(record: RawPtr): List<Int> =
+let __childPorts(record: RawPtr): List<BigInt> =
     let stdin = __raw_get<Int64>(record, 16) in
     let stdout = __raw_get<Int64>(record, 24) in
     let stderr = __raw_get<Int64>(record, 32) in
     if stdin == -1 && stdout == -1 && stderr == -1 then []
-    else [Stdlib.Int.fromInt64(stdin), Stdlib.Int.fromInt64(stdout), Stdlib.Int.fromInt64(stderr)]
+    else [Stdlib.BigInt.fromInt64(stdin), Stdlib.BigInt.fromInt64(stdout), Stdlib.BigInt.fromInt64(stderr)]
 
 // syscallClose on a child's pipe: the record forgets it, so close never closes a reused number.
 let __childForget(fd: Int64, index: Int64): Unit =
@@ -76,7 +76,7 @@ let __childForget(fd: Int64, index: Int64): Unit =
                     if __raw_get<Int64>(record, 32) == fd then __raw_write_word(record, 32, -1) else () in
         Builtin.__childForget(fd, index + 1)
 
-let runtimeChildStart(program: String, args: List<String>, inheritTerminal: Bool): Stdlib.Result.Result<(Int * List<Int>), Int64> =
+let runtimeChildStart(program: String, args: List<String>, inheritTerminal: Bool): Stdlib.Result.Result<(BigInt * List<BigInt>), Int64> =
     let slot = Builtin.__childFree(1) in
     if slot == 0 || __raw_get<Int64>(Builtin.__childState(), 0) == 9223372036854775807 then Error(24)
     else if Stdlib.String.__containsBytes(program, "\0") || Stdlib.List.any(args, fun arg -> Stdlib.String.__containsBytes(arg, "\0")) then Error(22)
@@ -90,7 +90,7 @@ let runtimeChildStart(program: String, args: List<String>, inheritTerminal: Bool
         | Error(e) -> Error(e)
         | Ok(token) -> Ok((token, Builtin.__childPorts(Builtin.__childAddress(slot))))
 
-let runtimeChildWait(handle: Int, block: Bool): Stdlib.Result.Result<Stdlib.Option.Option<Int64>, Int64> =
+let runtimeChildWait(handle: BigInt, block: Bool): Stdlib.Result.Result<Stdlib.Option.Option<Int64>, Int64> =
     let slot = Builtin.__childFind(Builtin.__posixInt64(handle), 1) in
     if slot == 0 then Error(9)
     else
@@ -111,7 +111,7 @@ let runtimeChildWait(handle: Int, block: Bool): Stdlib.Result.Result<Stdlib.Opti
                 let _ = __raw_write_word(record, 40, exitCode) in
                 Ok(Some(exitCode))
 
-let runtimeChildKill(handle: Int): Stdlib.Result.Result<Unit, Int64> =
+let runtimeChildKill(handle: BigInt): Stdlib.Result.Result<Unit, Int64> =
     match Builtin.runtimeChildWait(handle, false) with
     | Error(e) -> Error(e)
     | Ok(Some(_)) -> Ok()
@@ -129,7 +129,7 @@ let __childClosePort(record: RawPtr, offset: Int64): Unit =
         let _ = Stdlib.Cli.__Posix.__close(fd) in
         ()
 
-let runtimeChildClose(handle: Int): Stdlib.Result.Result<Unit, Int64> =
+let runtimeChildClose(handle: BigInt): Stdlib.Result.Result<Unit, Int64> =
     let slot = Builtin.__childFind(Builtin.__posixInt64(handle), 1) in
     if slot == 0 then Error(9)
     else

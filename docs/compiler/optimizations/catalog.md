@@ -131,7 +131,7 @@ their own allocation even when an eligible source allocation is removed.
 
 After scalar replacement, a remaining uniquely owned record may transfer its
 fixed block to a sole compatible clone. Eligible layouts contain immediate
-fields, non-observable `String`, `Blob`, and `Int` buffers, or tuples, lists,
+fields, non-observable `String`, `Blob`, and `BigInt` buffers, or tuples, lists,
 and dictionaries recursively composed from those leaves. Nominal records are
 admitted when registry metadata and concrete generic substitution prove every
 nested field safe; regular recursive cycles use a typed release-plan back-edge.

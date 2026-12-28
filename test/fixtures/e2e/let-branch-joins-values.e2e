@@ -1,4 +1,4 @@
-// A run of `let`s of a `match`, or of an `if` that builds an Option, a tuple, a record, an Int,
+// A run of `let`s of a `match`, or of an `if` that builds an Option, a tuple, a record, an BigInt,
 // a Float, a list or a function, joins
 // before the rest of the function, as does an `else if` chain whose `&&` conditions call a
 // function that matches. Copying the rest into each branch doubled it per `let` or `&&`.
@@ -101,7 +101,7 @@ let joinPick (xs: List<Int64>) (n: Int64) : Int64 =
   else if joinAt xs n == 11L && joinAt xs (n + 1L) == 12L && n < 61L then 11L
   else 99L
 
-let joinInts (n: Int) : Int =
+let joinInts (n: BigInt) : BigInt =
   let i1 = if n == 1z then n + 1z else 0z
   let i2 = if n == 2z then n + 1z else 0z
   let i3 = if n == 3z then n + 1z else 0z

@@ -163,7 +163,7 @@ join-interface verifier; managed values retain their ownership-aware structured
 lowering.
 
 Fixed-width integer arithmetic has one ANF primitive per operation and type.
-The resolved fixed-width `Stdlib.Int*` and `Stdlib.UInt*` arithmetic direct
+The resolved fixed-width `Stdlib.BigInt*` and `Stdlib.UInt*` arithmetic direct
 calls canonicalize to the same primitive as operator syntax before ANF
 optimization. A first-class reference retains the public function identity;
 its compiled definition is a primitive-backed callable adapter. Division

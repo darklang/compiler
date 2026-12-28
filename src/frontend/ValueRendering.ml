@@ -258,7 +258,7 @@ let runtimeFunctionNames =
     "Darklang.Stdlib.Dict.__renderKey";
     "Darklang.Stdlib.Dict.toList";
     "Darklang.Stdlib.Float64.toString";
-    "Darklang.Stdlib.Int.toString";
+    "Darklang.Stdlib.BigInt.toString";
     "Darklang.Stdlib.Int128.toString";
     "Darklang.Stdlib.Int16.toString";
     "Darklang.Stdlib.Int32.toString";
@@ -570,7 +570,7 @@ and renderBody env typ value state =
   | TInt32 -> (suffixed state "Darklang.Stdlib.Int32.toString" "s32" value, state)
   | TInt64 ->
       (call state.symbols "Darklang.Stdlib.Int64.toString" [ value ], state)
-  | TInt -> (suffixed state "Darklang.Stdlib.Int.toString" "z" value, state)
+  | TInt -> (suffixed state "Darklang.Stdlib.BigInt.toString" "z" value, state)
   | TUInt8 -> (suffixed state "Darklang.Stdlib.UInt8.toString" "u8" value, state)
   | TUInt16 -> (suffixed state "Darklang.Stdlib.UInt16.toString" "u16" value, state)
   | TUInt32 -> (suffixed state "Darklang.Stdlib.UInt32.toString" "u32" value, state)

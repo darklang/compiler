@@ -5,7 +5,7 @@ The [source ledger](../../porting/README.md) owns current support and test dispo
 
 ## Parity surface
 
-`Int` provides arbitrary-width arithmetic, canonical `BadFormat` parsing,
+`BigInt` provides arbitrary-width arithmetic, canonical `BadFormat` parsing,
 Result-valued remainder, Euclidean modulus, power, absolute value, aggregation,
 clamp, inclusive order-independent random values, Float conversion, checked
 fixed-width conversions, and infinite two's-complement bitwise operations.
@@ -26,12 +26,12 @@ zero. Their public modules intentionally have no random function, matching the
 pinned interpreter.
 
 The arbitrary-width implementation is in
-`packages/darklang/stdlib/int/__integer.dark`; public wrappers are in `Int.dark`, the
+`packages/darklang/stdlib/bigInt/__integer.dark`; public wrappers are in `bigInt.dark`, the
 eight fixed-width module files, `Int128.dark`, and `UInt128.dark`. The 128-bit
 modules perform limb arithmetic directly and use arbitrary-width values only
 at operations and conversions that require them. Typed representation views
 are ownership-neutral, while newly computed fixed blocks are owned. `src/ir/anf/ANF.ml`
-classifies `Int` as a managed dynamic value and both 128-bit types as managed
+classifies `BigInt` as a managed dynamic value and both 128-bit types as managed
 16-byte fixed blocks, including when nested in closures and heap shapes. Fixed-width
 shifts and arithmetic lower in `src/passes/mir/MIR_to_LIR.ml`; signed right shift is
 arithmetic, unsigned right shift is logical, and counts use the interpreter's
@@ -60,7 +60,7 @@ in `test/compiler-passes/ValueSearchCatalogTests.ml` calls that generated evalua
 returned `5y` to `Stdlib.Int8.add(value, 5y)`, asserting the same `10y` result.
 
 The executable parity corpus is the eleven files under
-`test/fixtures/e2e/upstream/stdlib/ints`, plus `integer-family.e2e`. Fixed Int
+`test/fixtures/e2e/upstream/stdlib/ints`, plus `integer-family.e2e`. Fixed-width integer
 power and closure modulus probes use the declared named functions, and two
 aggregate expectations express equality explicitly so the native runner
 evaluates the same lists inside the compiled program.

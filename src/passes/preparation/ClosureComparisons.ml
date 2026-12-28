@@ -182,7 +182,7 @@ let comparisonForCapturedValue symbols _variants typ left right =
   else if typ = AST.TString then C.BinOp (AST.Eq, left, right)
   else if typ = AST.TInt then
     C.Call
-      ( resolved "Darklang.Stdlib.Int.__equals",
+      ( resolved "Darklang.Stdlib.BigInt.__equals",
         S.exprArgsFromList [ left; right ] )
   else C.BinOp (AST.Eq, left, right)
 

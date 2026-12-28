@@ -15,7 +15,7 @@ from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 
 ROOT = Path(__file__).resolve().parents[1]
 DARK = '''// flight.dark - Independent TLS server transcript, Finished and application key probe.
-let arg (index: Int64) : String = Stdlib.Cli.Args.get (Stdlib.Int.fromInt64 index) |> Stdlib.Result.withDefault ""
+let arg (index: Int64) : String = Stdlib.Cli.Args.get (Stdlib.BigInt.fromInt64 index) |> Stdlib.Result.withDefault ""
 let bytes (index: Int64) : Blob = Stdlib.Blob.fromHex (arg index) |> Stdlib.Result.withDefault Stdlib.Blob.empty
 let keys (index: Int64) : Stdlib.__Tls13.TrafficKeys = Stdlib.__Tls13.TrafficKeys { key = bytes index, iv = bytes (index + 1L), sequence = 0L, cipherSuite = 4865L }
 let print (data: Blob) : Unit = Stdlib.printLine (Stdlib.Blob.toHex data)

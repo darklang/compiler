@@ -3,7 +3,7 @@ type TokenType = Darklang.LanguageTools.SemanticTokens.TokenType
 
 let tokenize
   (text: String)
-  : List<(Darklang.LanguageTools.SemanticTokens.TokenType * (Int * Int) * (Int * Int))>
+  : List<(Darklang.LanguageTools.SemanticTokens.TokenType * (BigInt * BigInt) * (BigInt * BigInt))>
   =
   text
   |> Builtin.parserParseToWrittenTypes
@@ -514,7 +514,7 @@ module TokenizeExpression =
   ("1Z" |> tokenize) = [ (TokenType.Number, (0, 0), (0, 1))
                          (TokenType.Symbol, (0, 1), (0, 2)) ]
 
-  // suffixless Int literal: just a Number token, no suffix Symbol
+  // suffixless BigInt literal: just a Number token, no suffix Symbol
   // @compiler blocked: compiler-gap
   ("1" |> tokenize) = [ (TokenType.Number, (0, 0), (0, 1)) ]
 
@@ -807,7 +807,7 @@ module TokenizeMatchExpression =
       (TokenType.Number, (1, 7), (1, 8))
       (TokenType.Symbol, (1, 8), (1, 9)) ]
 
-  // suffixless Int in both pattern and rhs: Number tokens with no suffix Symbol
+  // suffixless BigInt in both pattern and rhs: Number tokens with no suffix Symbol
   // @compiler blocked: compiler-gap
   ("match x with\n| 1 -> 2" |> tokenize) =
     [ (TokenType.Keyword, (0, 0), (0, 5))

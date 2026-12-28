@@ -5,9 +5,9 @@
 
 // A let's body is the next line at or left of the `let`, even after an
 // application that could have taken more arguments.
-let layoutLetBody (xs: List<Int64>): Int =
+let layoutLetBody (xs: List<Int64>): BigInt =
   let doubled = Stdlib.List.map xs (fun x -> x * 2L)
-  Stdlib.Int.fromInt64 (Stdlib.List.length doubled)
+  Stdlib.BigInt.fromInt64 (Stdlib.List.length doubled)
 layoutLetBody [1L, 2L, 3L] = 3z
 
 let layoutLetChain (xs: List<Int64>): Int64 =
@@ -91,13 +91,13 @@ let layoutLetInString (name: String): String =
 layoutLetInString "f" = "let f (x: Int64) : Int64 = x"
 
 // A function is in scope by its bare name inside its own body.
-let layoutSelfCall (a: List<String>) (b: List<String>): Int =
+let layoutSelfCall (a: List<String>) (b: List<String>): BigInt =
   match (a, b) with
   | (aHead :: aTail, bHead :: bTail) -> if aHead == bHead then 1z + layoutSelfCall aTail bTail else 0z
   | _ -> 0z
 layoutSelfCall ["a", "b", "c"] ["a", "b", "x"] = 2z
 
-// An unsuffixed Int literal where a type variable is expected.
+// An unsuffixed BigInt literal where a type variable is expected.
 Stdlib.List.fold [1L] 9z (fun acc x -> acc) = 9z
 Stdlib.Option.withDefault None 9z = 9z
 

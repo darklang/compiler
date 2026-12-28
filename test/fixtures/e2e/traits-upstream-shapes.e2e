@@ -1,6 +1,6 @@
 // Adapted native expectations from the unchanged upstream-reference/language/traits.dark.
 module UpstreamTraitShapes =
-  type Point = { x: Int, y: Int }
+  type Point = { x: BigInt, y: BigInt }
 
   trait Show<'a> =
     let show (value: 'a) : String
@@ -9,8 +9,8 @@ module UpstreamTraitShapes =
     let show (p: Point) : String =
       $"({Stdlib.display p.x}, {Stdlib.display p.y})"
 
-  impl Show for Int =
-    let show (n: Int) : String = Stdlib.display n
+  impl Show for BigInt =
+    let show (n: BigInt) : String = Stdlib.display n
 
   impl Show for Bool =
     let show (b: Bool) : String = if b then "yes" else "no"

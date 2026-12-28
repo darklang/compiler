@@ -29,8 +29,7 @@ let annotateWith roots decisions (file, (source : I.source)) =
     in
     (file, { source with I.entries = List.map entry source.I.entries })
 
-(* A built-in type is spelled the same in every module (upstream's `BigInt` is darkc's
-   `Int`), so an impl for one is the same implementation whichever module declares it. *)
+(* A built-in type has the same identity in every module. *)
 let builtinTarget (typ : W.typeReference) =
   match typ with
   | W.TList _ | W.TDict _ | W.TCustom _ | W.TVariable _ | W.TTuple _ | W.TFn _ -> false

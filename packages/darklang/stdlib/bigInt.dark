@@ -1,0 +1,45 @@
+// Stdlib.BigInt.dark - public arbitrary-precision integer API.
+//
+// Target-neutral `Stdlib.BigInt.__*` helpers operate on tagged small integers and
+// reference-counted base-2^31 limb buffers.
+
+module Darklang.Stdlib.BigInt
+
+let add(a: BigInt, b: BigInt): BigInt = Stdlib.BigInt.__add(a, b)
+let subtract(a: BigInt, b: BigInt): BigInt = Stdlib.BigInt.__subtract(a, b)
+let multiply(a: BigInt, b: BigInt): BigInt = Stdlib.BigInt.__multiply(a, b)
+let divide(a: BigInt, b: BigInt): BigInt = Stdlib.BigInt.__divide(a, b)
+let negate(value: BigInt): BigInt = Stdlib.BigInt.__negate(value)
+let absoluteValue(value: BigInt): BigInt =
+    if Stdlib.BigInt.__lessThan(value, Stdlib.BigInt.__zero()) then
+        Stdlib.BigInt.__negate(value)
+    else value
+
+let remainder(value: BigInt, divisor: BigInt): Stdlib.Result.Result<BigInt, String> =
+    Stdlib.BigInt.__remainder(value, divisor)
+
+let modulo(a: BigInt, b: BigInt): BigInt = Stdlib.BigInt.__modulo(a, b)
+let power(base: BigInt, exponent: BigInt): BigInt = Stdlib.BigInt.__power(base, exponent)
+let lessThan(a: BigInt, b: BigInt): Bool = Stdlib.BigInt.__lessThan(a, b)
+let lessThanOrEqualTo(a: BigInt, b: BigInt): Bool = Stdlib.BigInt.__lessThanOrEqualTo(a, b)
+let greaterThan(a: BigInt, b: BigInt): Bool = Stdlib.BigInt.__greaterThan(a, b)
+let greaterThanOrEqualTo(a: BigInt, b: BigInt): Bool = Stdlib.BigInt.__greaterThanOrEqualTo(a, b)
+
+let sum(values: List<BigInt>): BigInt =
+    Stdlib.List.fold(values, Stdlib.BigInt.__zero(), fun(acc, value) -> Stdlib.BigInt.__add(acc, value))
+let max(a: BigInt, b: BigInt): BigInt = if Stdlib.BigInt.__greaterThan(a, b) then a else b
+let min(a: BigInt, b: BigInt): BigInt = if Stdlib.BigInt.__lessThan(a, b) then a else b
+let clamp(value: BigInt, limitA: BigInt, limitB: BigInt): BigInt =
+    let lower = Stdlib.BigInt.min(limitA, limitB) in
+    let upper = Stdlib.BigInt.max(limitA, limitB) in
+    Stdlib.BigInt.max(lower, Stdlib.BigInt.min(upper, value))
+let random(start: BigInt, finish: BigInt): BigInt = Stdlib.BigInt.__randomBounds(start, finish)
+
+let toString(value: BigInt): String = Stdlib.BigInt.__toString(value)
+
+let bitwiseAnd(a: BigInt, b: BigInt): BigInt = Stdlib.BigInt.__bitwiseAnd(a, b)
+let bitwiseOr(a: BigInt, b: BigInt): BigInt = Stdlib.BigInt.__bitwiseOr(a, b)
+let bitwiseXor(a: BigInt, b: BigInt): BigInt = Stdlib.BigInt.__bitwiseXor(a, b)
+let bitwiseNot(value: BigInt): BigInt = Stdlib.BigInt.__bitwiseNot(value)
+let shiftLeft(value: BigInt, count: BigInt): BigInt = Stdlib.BigInt.__shiftLeft(value, count)
+let shiftRight(value: BigInt, count: BigInt): BigInt = Stdlib.BigInt.__shiftRight(value, count)

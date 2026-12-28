@@ -27,7 +27,7 @@ let __next(reader: Stdlib.Cli.Stdin.Reader.Reader): (Stdlib.Option.Option<Blob> 
             else (Some(Stdlib.Cli.Stdin.Reader.__slice(held, at, length - at)), { reader with at = length })
         else
             let rest = Stdlib.Cli.Stdin.Reader.__slice(held, at, length - at) in
-            match Builtin.syscallRead(Stdlib.Int.fromInt64(0), 65536) with
+            match Builtin.syscallRead(Stdlib.BigInt.fromInt64(0), 65536) with
             | Ok(chunk) ->
                 if Stdlib.Blob.__byteLength(chunk) > 0 then Stdlib.Cli.Stdin.Reader.__next({ reader with held = Stdlib.Blob.concat([rest, chunk]), at = 0 })
                 else Stdlib.Cli.Stdin.Reader.__next({ reader with held = rest, at = 0, ended = true })
@@ -44,7 +44,7 @@ let line(reader: Stdlib.Cli.Stdin.Reader.Reader): (Stdlib.Option.Option<String> 
     | None -> (None, reader)
 
 let __restFrom(chunks: List<Blob>): Blob =
-    match Builtin.syscallRead(Stdlib.Int.fromInt64(0), 65536) with
+    match Builtin.syscallRead(Stdlib.BigInt.fromInt64(0), 65536) with
     | Ok(chunk) ->
         if Stdlib.Blob.__byteLength(chunk) > 0 then Stdlib.Cli.Stdin.Reader.__restFrom(Stdlib.List.push(chunks, chunk))
         else Stdlib.Blob.concat(Stdlib.List.reverse(chunks))

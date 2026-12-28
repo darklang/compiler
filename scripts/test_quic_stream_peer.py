@@ -114,7 +114,7 @@ let run () : Unit =
       match Stdlib.__Http3Client.stream ready (if Stdlib.Blob.length upload == 0 then "GET" else "POST") url [] upload 10000L with
       | Error message -> Stdlib.printLine ("ERROR " + message)
       | Ok response ->
-        let _ = match Stdlib.__Qpack.encode ([(":status", Stdlib.Int.toString response.statusCode)] @ response.headers) with
+        let _ = match Stdlib.__Qpack.encode ([(":status", Stdlib.BigInt.toString response.statusCode)] @ response.headers) with
           | Error message -> Stdlib.printLine ("ERROR " + message)
           | Ok wire -> output 1L wire in
         let _ = consume response.body [] 0 in

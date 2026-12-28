@@ -23,19 +23,19 @@ let __firstCodepoint(char: Char): Stdlib.Option.Option<Int64> =
     Stdlib.List.head(Stdlib.String.__toCodepoints(Stdlib.Char.toString(char)))
 
 
-let __toCodepointInt(char: Char): Stdlib.Option.Option<Int> =
+let __toCodepointInt(char: Char): Stdlib.Option.Option<BigInt> =
     match Stdlib.String.__toCodepoints(Stdlib.Char.toString(char)) with
-    | [codepoint] -> Some(Stdlib.Int.fromInt64(codepoint))
+    | [codepoint] -> Some(Stdlib.BigInt.fromInt64(codepoint))
     | _ -> None
 
-let __toAsciiCodeInt(char: Char): Stdlib.Option.Option<Int> =
+let __toAsciiCodeInt(char: Char): Stdlib.Option.Option<BigInt> =
     match Stdlib.String.__toCodepoints(Stdlib.Char.toString(char)) with
     | [codepoint] ->
-        if codepoint >= 0 && codepoint < 128 then Some(Stdlib.Int.fromInt64(codepoint)) else None
+        if codepoint >= 0 && codepoint < 128 then Some(Stdlib.BigInt.fromInt64(codepoint)) else None
     | _ -> None
 
 
 let fromCodepoint(codepoint: UInt32): Stdlib.Option.Option<Char> =
-    let value = Builtin.unwrap(Stdlib.Int.toInt64(Stdlib.Int.fromUInt32(codepoint))) in
+    let value = Builtin.unwrap(Stdlib.BigInt.toInt64(Stdlib.BigInt.fromUInt32(codepoint))) in
     if Stdlib.String.__Unicode.isScalar(value) then Some(Stdlib.Char.__asChar(Stdlib.String.__fromCodepoints([value])))
     else None

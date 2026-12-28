@@ -63,7 +63,7 @@ merged with each program's small fresh summary.
 | --- | --- |
 | `Unit` | `null` |
 | `Bool` | Boolean |
-| signed/unsigned integers and `Int` | exact JSON integer number |
+| signed/unsigned integers and `BigInt` | exact JSON integer number |
 | finite `Float` | JSON number |
 | NaN, positive/negative infinity | strings `"NaN"`, `"Infinity"`, `"-Infinity"` |
 | `Char`, `String`, `Uuid`, `DateTime` | JSON string |
@@ -77,7 +77,7 @@ merged with each program's small fresh summary.
 | `AltJson.Json` | the JSON it holds; parsing takes any JSON |
 
 Integer parsing accepts decimal and exponent spellings only when their value is
-integral and in range. Every integer width and `Int` read the exact lexeme,
+integral and in range. Every integer width and `BigInt` read the exact lexeme,
 never through a double, as the pinned interpreter does. Character parsing requires one
 extended grapheme cluster. UUID and DateTime strings use their public parsers.
 Tuple arity is exact. Lists, Dict values, record fields, and enum arguments add

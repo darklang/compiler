@@ -26,7 +26,7 @@ parser passes, the whole-program section of `src/frontend/WrittenChecking.ml`,
 | validation | declaration shape, name resolution, typing, constructor checks, specialization, and entry checks run before ANF | intentional AOT divergence: unused declarations are checked |
 | declaration-only compilation | stdlib, preamble, and catalog-generated units type-check and lower without an injected expression | parity boundary |
 | entry selection | exactly one expression is required across executable units; `main()` is never an implicit entry | intentional divergence: the interpreter executes several expressions |
-| file completion | file entries accept only `Unit`, `Int`, or `Int64`; other statically known results are rejected | parity |
+| file completion | file entries accept only `Unit`, `BigInt`, or `Int64`; other statically known results are rejected | parity |
 | eval completion | explicit eval mode renders non-`Unit` values and does not alter file entry selection | compiler interface behavior |
 | packages | explicit source units and value catalogs are supported; optional `--package-server` resolves hosted declarations and dependencies before checking | compile-time package support; no runtime service claim |
 

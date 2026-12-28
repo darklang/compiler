@@ -131,7 +131,7 @@ let rewriteIndexCalls (context : C.optimizeContext) uses operations =
       :: rest
       when indexId = used
            && M.find_opt indexId uses = Some 1
-           && hasName from "Darklang.Stdlib.Int.fromInt64"
+           && hasName from "Darklang.Stdlib.BigInt.fromInt64"
            && getAtName getAt -> (
         let target =
           Option.bind (FunctionIdMap.tryFind getAt context.C.functionNames)

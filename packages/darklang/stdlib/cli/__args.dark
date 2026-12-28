@@ -13,9 +13,9 @@ let int64(index: Int64): Stdlib.Result.Result<Int64, String> =
     match Stdlib.Cli.__Args.get(index) with
     | Error(message) -> Error(message)
     | Ok(argument) ->
-        match Stdlib.Int.parse(argument) with
+        match Stdlib.BigInt.parse(argument) with
         | Error(_) -> Error("invalid Int64 command-line argument at index " + Stdlib.Int64.toString(index) + ": " + argument)
         | Ok(number) ->
-            match Stdlib.Int.toInt64(number) with
+            match Stdlib.BigInt.toInt64(number) with
             | Some(value) -> Ok(value)
             | None -> Error("Int64 command-line argument is out of range at index " + Stdlib.Int64.toString(index))

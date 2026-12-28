@@ -3,7 +3,7 @@ let arraySum (buffer: RawPtr) : Int64 =
     let length = __raw_get<Int64> buffer 0L in
     Stdlib.List.__arrayFold buffer 0L length 0L (fun acc value -> acc + value)
 
-let mutateUnique (count: Int) : Int64 =
+let mutateUnique (count: BigInt) : Int64 =
     let source = Stdlib.List.__arrayRepeat count 1L in
     let destination = Stdlib.List.__arrayPrepareMutation source in
     let length = __raw_get<Int64> destination 0L in
@@ -12,7 +12,7 @@ let mutateUnique (count: Int) : Int64 =
     let _ = Stdlib.List.__arrayRelease destination in
     result
 
-let mutateShared (count: Int) : Int64 =
+let mutateShared (count: BigInt) : Int64 =
     let source = Stdlib.List.__arrayRepeat count 1L in
     let _ = Stdlib.List.__arrayRetain source in
     let destination = Stdlib.List.__arrayPrepareMutation source in

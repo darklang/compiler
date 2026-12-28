@@ -1,7 +1,7 @@
 // Which name a runtime error prints for a type.
 //
 // Types are content addressed, so one hash can be bound to several names:
-// `Stdlib.Int.ParseError`, `Stdlib.Float64.ParseError` and `Stdlib.Uuid.ParseError`
+// `Stdlib.BigInt.ParseError`, `Stdlib.Float64.ParseError` and `Stdlib.Uuid.ParseError`
 // are all `| BadFormat`, which makes them one type with three names. Choosing
 // between them from the hash alone is a guess, and it guessed wrong often enough
 // to report an `Int.parse` failure as a `Uuid.ParseError`.
@@ -18,44 +18,44 @@ module AmbiguousHash =
   // function: their parameter types share a hash, so nothing would distinguish
   // them, they would collapse to one declaration, and this would test whichever
   // one survived rather than each of them.
-  let takesIntParseError (e: Darklang.Stdlib.Int.ParseError) : Int = 1z
-  let takesUuidParseError (e: Darklang.Stdlib.Uuid.ParseError) : Int = 2z
-  let returnsIntParseError (n: Int) : Darklang.Stdlib.Int.ParseError = n
+  let takesIntParseError (e: Darklang.Stdlib.BigInt.ParseError) : BigInt = 1z
+  let takesUuidParseError (e: Darklang.Stdlib.Uuid.ParseError) : BigInt = 2z
+  let returnsIntParseError (n: BigInt) : Darklang.Stdlib.BigInt.ParseError = n
 
   // One hash, three declarations, three names printed.
-  #compileerror="Expected TSum (\"Darklang.Stdlib.Int.ParseError\", []), got TInt"
-  (takesIntParseError 5z) = error="AmbiguousHash.takesIntParseError's 1st parameter `e` expects Darklang.Stdlib.Int.ParseError, but got Int (5)"
+  #compileerror="Expected TSum (\"Darklang.Stdlib.BigInt.ParseError\", []), got TInt"
+  (takesIntParseError 5z) = error="AmbiguousHash.takesIntParseError's 1st parameter `e` expects Darklang.Stdlib.BigInt.ParseError, but got BigInt (5)"
   #compileerror="Expected TSum (\"Darklang.Stdlib.Uuid.ParseError\", []), got TInt"
-  (takesUuidParseError 5z) = error="AmbiguousHash.takesUuidParseError's 1st parameter `e` expects Darklang.Stdlib.Uuid.ParseError, but got Int (5)"
-  #compileerror="Expected TSum (\"Darklang.Stdlib.Int.ParseError\", []), got TInt"
-  (returnsIntParseError 5z) = error="AmbiguousHash.returnsIntParseError's return value expects Darklang.Stdlib.Int.ParseError, but got Int (5)"
+  (takesUuidParseError 5z) = error="AmbiguousHash.takesUuidParseError's 1st parameter `e` expects Darklang.Stdlib.Uuid.ParseError, but got BigInt (5)"
+  #compileerror="Expected TSum (\"Darklang.Stdlib.BigInt.ParseError\", []), got TInt"
+  (returnsIntParseError 5z) = error="AmbiguousHash.returnsIntParseError's return value expects Darklang.Stdlib.BigInt.ParseError, but got BigInt (5)"
 
 module NestedInTypeArguments =
   // The name has to be chosen per position, not once for the whole type. A
   // `ValueType` is a tree of hashes, so every custom type inside it has the same
   // problem as the outermost one.
-  let takesListOfInt (x: List<Darklang.Stdlib.Int.ParseError>) : Int = 1z
-  let takesListOfUuid (x: List<Darklang.Stdlib.Uuid.ParseError>) : Int = 2z
-  let takesDeep (x: Dict<String, List<Darklang.Stdlib.Uuid.ParseError>>) : Int = 3z
+  let takesListOfInt (x: List<Darklang.Stdlib.BigInt.ParseError>) : BigInt = 1z
+  let takesListOfUuid (x: List<Darklang.Stdlib.Uuid.ParseError>) : BigInt = 2z
+  let takesDeep (x: Dict<String, List<Darklang.Stdlib.Uuid.ParseError>>) : BigInt = 3z
 
   // The sharpest case: one hash, two positions, two names, in one type.
   let takesPair
-    (x: (Darklang.Stdlib.Int.ParseError * Darklang.Stdlib.Uuid.ParseError))
-    : Int =
+    (x: (Darklang.Stdlib.BigInt.ParseError * Darklang.Stdlib.Uuid.ParseError))
+    : BigInt =
     4z
 
-  #compileerror="Expected TList (TSum (\"Darklang.Stdlib.Int.ParseError\", [])), got TInt"
-  (takesListOfInt 5z) = error="NestedInTypeArguments.takesListOfInt's 1st parameter `x` expects List<Darklang.Stdlib.Int.ParseError>, but got Int (5)"
+  #compileerror="Expected TList (TSum (\"Darklang.Stdlib.BigInt.ParseError\", [])), got TInt"
+  (takesListOfInt 5z) = error="NestedInTypeArguments.takesListOfInt's 1st parameter `x` expects List<Darklang.Stdlib.BigInt.ParseError>, but got BigInt (5)"
   #compileerror="Expected TList (TSum (\"Darklang.Stdlib.Uuid.ParseError\", [])), got TInt"
-  (takesListOfUuid 5z) = error="NestedInTypeArguments.takesListOfUuid's 1st parameter `x` expects List<Darklang.Stdlib.Uuid.ParseError>, but got Int (5)"
+  (takesListOfUuid 5z) = error="NestedInTypeArguments.takesListOfUuid's 1st parameter `x` expects List<Darklang.Stdlib.Uuid.ParseError>, but got BigInt (5)"
   #compileerror="Expected TDict (TString, TList (TSum (\"Darklang.Stdlib.Uuid.ParseError\", []))), got TInt"
-  (takesDeep 5z) = error="NestedInTypeArguments.takesDeep's 1st parameter `x` expects Dict<String, List<Darklang.Stdlib.Uuid.ParseError>>, but got Int (5)"
-  #compileerror="Expected TTuple\n[TSum (\"Darklang.Stdlib.Int.ParseError\", []);\n TSum (\"Darklang.Stdlib.Uuid.ParseError\", [])], got TInt"
-  (takesPair 5z) = error="NestedInTypeArguments.takesPair's 1st parameter `x` expects (Darklang.Stdlib.Int.ParseError * Darklang.Stdlib.Uuid.ParseError), but got Int (5)"
+  (takesDeep 5z) = error="NestedInTypeArguments.takesDeep's 1st parameter `x` expects Dict<String, List<Darklang.Stdlib.Uuid.ParseError>>, but got BigInt (5)"
+  #compileerror="Expected TTuple\n[TSum (\"Darklang.Stdlib.BigInt.ParseError\", []);\n TSum (\"Darklang.Stdlib.Uuid.ParseError\", [])], got TInt"
+  (takesPair 5z) = error="NestedInTypeArguments.takesPair's 1st parameter `x` expects (Darklang.Stdlib.BigInt.ParseError * Darklang.Stdlib.Uuid.ParseError), but got BigInt (5)"
 
 module RecordAndEnumFields =
   // Same rule, reached through the other messages that print a declared type.
-  type HasIntParseError = { e: Darklang.Stdlib.Int.ParseError }
+  type HasIntParseError = { e: Darklang.Stdlib.BigInt.ParseError }
   type HasUuidParseErrors = { es: List<Darklang.Stdlib.Uuid.ParseError> }
   type WrapsUuidParseError = | Wrap of Darklang.Stdlib.Uuid.ParseError
 
@@ -65,26 +65,26 @@ module RecordAndEnumFields =
 
   let updateIntRecord () : HasIntParseError =
     let start =
-      HasIntParseError { e = Darklang.Stdlib.Int.ParseError.BadFormat }
+      HasIntParseError { e = Darklang.Stdlib.BigInt.ParseError.BadFormat }
 
     { start with e = 5z }
 
-  #compileerror="Expected TSum (\"Darklang.Stdlib.Int.ParseError\", []), got TInt"
-  (makeIntRecord ()) = error="Failed to create record. Expected Darklang.Stdlib.Int.ParseError for field `e`, but got 5 (an Int)"
+  #compileerror="Expected TSum (\"Darklang.Stdlib.BigInt.ParseError\", []), got TInt"
+  (makeIntRecord ()) = error="Failed to create record. Expected Darklang.Stdlib.BigInt.ParseError for field `e`, but got 5 (an BigInt)"
   #compileerror="Expected TList (TSum (\"Darklang.Stdlib.Uuid.ParseError\", [])), got TInt"
-  (makeUuidRecord ()) = error="Failed to create record. Expected List<Darklang.Stdlib.Uuid.ParseError> for field `es`, but got 5 (an Int)"
+  (makeUuidRecord ()) = error="Failed to create record. Expected List<Darklang.Stdlib.Uuid.ParseError> for field `es`, but got 5 (an BigInt)"
   #compileerror="Expected TSum (\"Darklang.Stdlib.Uuid.ParseError\", []), got TInt"
-  (makeEnum ()) = error="Failed to create enum. Expected Darklang.Stdlib.Uuid.ParseError for field 0 in `Wrap`, but got Int (5)"
-  #compileerror="Expected TSum (\"Darklang.Stdlib.Int.ParseError\", []), got TInt"
-  (updateIntRecord ()) = error="Failed to create updated record. Expected Darklang.Stdlib.Int.ParseError for field `e`, but got 5 (an Int)"
+  (makeEnum ()) = error="Failed to create enum. Expected Darklang.Stdlib.Uuid.ParseError for field 0 in `Wrap`, but got BigInt (5)"
+  #compileerror="Expected TSum (\"Darklang.Stdlib.BigInt.ParseError\", []), got TInt"
+  (updateIntRecord ()) = error="Failed to create updated record. Expected Darklang.Stdlib.BigInt.ParseError for field `e`, but got 5 (an BigInt)"
 
 module UnambiguousHash =
   // One location, so there is nothing to choose between and the canonical name is
   // printed however the author spelled it. Type arguments survive either way.
-  let takesOption (o: Darklang.Stdlib.Option.Option<Int>) : Int = 1z
+  let takesOption (o: Darklang.Stdlib.Option.Option<BigInt>) : BigInt = 1z
 
   #compileerror="Expected TSum (\"Darklang.Stdlib.Option.Option\", [TInt]), got TInt"
-  (takesOption 5z) = error="UnambiguousHash.takesOption's 1st parameter `o` expects Darklang.Stdlib.Option.Option<Int>, but got Int (5)"
+  (takesOption 5z) = error="UnambiguousHash.takesOption's 1st parameter `o` expects Darklang.Stdlib.Option.Option<BigInt>, but got BigInt (5)"
 
 module LocallyDeclared =
   // A type no package names, so the declaration here is the only source of one.
@@ -96,9 +96,9 @@ module LocallyDeclared =
   // which point the rule above kicks in and the author's own spelling prints
   // instead: bare `Celsius`, since that is how it is written here. Both answers
   // are right, but only one of them is stable to write down.
-  type Celsius = { celsiusDegrees: Int }
+  type Celsius = { celsiusDegrees: BigInt }
 
   let describe (t: Celsius) : String = "ok"
 
   #compileerror="Expected TRecord (\"LocallyDeclared.Celsius\", []), got TInt"
-  (describe 5z) = error="LocallyDeclared.describe's 1st parameter `t` expects LocallyDeclared.Celsius, but got Int (5)"
+  (describe 5z) = error="LocallyDeclared.describe's 1st parameter `t` expects LocallyDeclared.Celsius, but got BigInt (5)"

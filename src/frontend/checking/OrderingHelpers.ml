@@ -62,12 +62,12 @@ let buildCompareHelperExpr ?(sort = false) aliases registry _lookup sums mode
           If (left, comparisonResultLiteral 1L, comparisonResultLiteral (-1L))
         )
   | EqualityHelpers.ExpandCurrent, TInt ->
-      call "Darklang.Stdlib.Int.__compare" [ left; right ]
+      call "Darklang.Stdlib.BigInt.__compare" [ left; right ]
   | EqualityHelpers.ExpandCurrent, (TInt128 | TUInt128) ->
       let name =
         if resolved = TInt128 then "__int128_to_int" else "__uint128_to_int"
       in
-      call "Darklang.Stdlib.Int.__compare"
+      call "Darklang.Stdlib.BigInt.__compare"
         [
           AST.applyNamed name (NonEmptyList.singleton left);
           AST.applyNamed name (NonEmptyList.singleton right);
