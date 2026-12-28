@@ -34,6 +34,7 @@ type parseResult = {
 type offsideScope = { mutable stmtCol : int; mutable stmtExact : bool }
 
 type parserState = {
+  origin : WrittenTypes.fnOrigin;
   toks : Lexer.spannedToken array;
   tokenCount : int;
   diagnostics : diagnostic list ref;
@@ -52,7 +53,12 @@ module ItemScope : sig
   type t = Script | Module
 end
 
-val makeState : int -> Lexer.spannedToken array -> parserState
+val makeState :
+  ?origin:WrittenTypes.fnOrigin ->
+  int ->
+  Lexer.spannedToken array ->
+  parserState
+
 val diagnosticOfValidationIssue : Validation.issue -> diagnostic
 val infixOf : Tokenizer.token -> WrittenTypes.infix option
 val isIntLit : Tokenizer.token -> bool

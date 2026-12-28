@@ -42,8 +42,8 @@ Candidates at the same winning precedence are sorted by rendered identity.
 | `A.B.f` at the root | any | only `Darklang.Stdlib.A.B.f` exists | unresolved | parity; there is no blanket stdlib opening |
 | `Stdlib.A.B.f` | any | canonical `Darklang.Stdlib.A.B.f` exists | canonical stdlib identity | parity; explicit stdlib shortcut |
 | `Option` / `Result` | type | no nearer relative declaration exists | canonical `Darklang.Stdlib` type | parity; special global fallback only for these types |
-| `Builtin.f` | callable | registered builtin function | builtin `(f, version)` identity | parity |
-| `Builtin.v` | value | registered builtin value | builtin `(v, version)` identity | parity |
+| `Builtin.f` | callable or function reference | user source | rejected during compilation | compiler restriction |
+| `Builtin.v` | value | user source | rejected during compilation | compiler restriction |
 | `f_v0` | value/callable | explicit version-zero inventory alias | registered version-zero identity | parity |
 | `Case` | constructor expression | one declaring type | constructor identity | parity |
 | `Case` | constructor expression | cases in two declaring types | ambiguous, ordered identities | parity |
@@ -82,6 +82,14 @@ stable rendered classes are `Invalid <context> name`, `Unresolved <context>
 name`, and `Ambiguous <context> reference`.
 
 ## Extensions and intentional divergences
+
+- The compiler reserves `Builtin` for the library and generated code. For example,
+  `2 ** 3` returns `8`, while `Builtin.power(2, 3)`, `2 |> Builtin.power(3)`,
+  and `let pow = Builtin.power` fail at compile time. The parser records the
+  origin of a callee so that `-x` can still lower to the primitive. Rendered
+  package units retain their resolved builtin references without granting
+  access to the script that imports them. See
+  [the visibility tests](../../../test/fixtures/e2e/builtin-access.e2e).
 
 - Native file, process, entropy, raw-memory, and representation primitives are
   private implementation names. Public compiler-only catalog entries were

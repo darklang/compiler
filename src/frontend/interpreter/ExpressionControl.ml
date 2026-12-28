@@ -111,7 +111,12 @@ and toPipeExpr = function
       Some
         (WT.EPipeFnCall
            ( range,
-             { WT.range; modules = []; fn = { WT.range = variableRange; name } },
+             {
+               WT.range;
+               modules = [];
+               origin = WT.Explicit;
+               fn = { WT.range = variableRange; name };
+             },
              typeArgs,
              args ))
   | _ -> None

@@ -24,6 +24,7 @@ let parsePrefix grammar state index builtinName =
     {
       WT.range;
       modules = [ ({ WT.range; name = "Builtin" }, range) ];
+      origin = WT.Generated;
       fn = { WT.range; name = builtinName };
     }
   in
@@ -242,14 +243,27 @@ let parsePrimary grammar state index =
         let expression =
           if modules = [] then WT.EVariable (rng state index, name)
           else
-            WT.EFnName (fullRange, { WT.range = fullRange; modules; fn = final })
+            WT.EFnName
+              ( fullRange,
+                {
+                  WT.range = fullRange;
+                  modules;
+                  origin = state.origin;
+                  fn = final;
+                } )
         in
         if nameTypeArgs <> [] then
           let fn =
             match expression with
             | WT.EVariable (range, name) ->
                 WT.EFnName
-                  (range, { WT.range; modules = []; fn = { WT.range; name } })
+                  ( range,
+                    {
+                      WT.range;
+                      modules = [];
+                      origin = WT.Explicit;
+                      fn = { WT.range; name };
+                    } )
             | other -> other
           in
           ( WT.EApply

@@ -94,6 +94,7 @@ type offsideScope = { mutable stmtCol : int; mutable stmtExact : bool }
    Threaded as parent + 1 and capped at `maxInterpNesting` to stay stack-safe.
 *)
 type parserState = {
+  origin : WrittenTypes.fnOrigin;
   toks : spannedToken array;
   tokenCount : int;
   diagnostics : diagnostic list ref;
@@ -112,11 +113,12 @@ module ItemScope = struct
   type t = Script | Module
 end
 
-let makeState interpDepth toks =
+let makeState ?(origin = WT.Explicit) interpDepth toks =
   let scopes = Stack.create () in
   Stack.push { stmtCol = -1; stmtExact = false } scopes;
   {
     toks;
+    origin;
     tokenCount = Array.length toks;
     diagnostics = ref [];
     scopes;

@@ -359,7 +359,8 @@ let validate (globals : globals) implementations =
                                                    match value.WT.body with
                                                    | WT.EVariable (_, name) ->
                                                        Some [ name ]
-                                                   | WT.EFnName (_, name) ->
+                                                   | WT.EFnName (_, name)
+                                                     when not (hiddenBuiltin globals.internalAccess name) ->
                                                        Some
                                                          (qualifiedFnName name)
                                                    | _ -> None
@@ -912,6 +913,7 @@ let namedMethod range traitName methodName : WT.qualifiedFnIdentifier =
       List.map
         (fun name -> (({ WT.range; name } : WT.identifier), range))
         (String.split_on_char '.' traitName);
+    origin = WT.Generated;
     fn = { WT.range; name = methodName };
   }
 

@@ -1,6 +1,6 @@
 // Slugify preserves the interpreter's ASCII filtering and Unicode separator rules.
 
-Builtin.stringSlugify "Hello" = compileerror="Unknown function or value 'Builtin.stringSlugify'"
+Builtin.stringSlugify "Hello" = compileerror="Internal identifier not allowed in user code: Builtin.stringSlugify"
 Stdlib.String.slugify "  Hello_World!  " = "hello-world"
 Stdlib.String.slugify "a\u000bb" = "ab"
 Stdlib.String.slugify "\t\r\na\u0085b\u00a0c\u2028d\u2029e\u3000\t" = "a-b-c-d-e"

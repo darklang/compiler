@@ -6,7 +6,7 @@ interpreter evidence used as its parity baseline.
 ## Semantic baseline
 
 The comparison baseline is `darklang/dark@04fbe9dcc995c6188757d583e273cbd30a3e2d3d`.
-`test/fixtures/e2e/interpreter/adt_parity.e2e` carries the behavior matrix;
+`test/fixtures/e2e/stdlib-internal/builtins/interpreter/adt_parity.e2e` carries the behavior matrix;
 focused parser/checker tests cover declaration failures in E2E preambles.
 
 Interpreter evidence is in `backend/src/LibParser/GRAMMAR.md`, enum declaration

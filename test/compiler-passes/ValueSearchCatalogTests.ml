@@ -101,7 +101,7 @@ let parityCatalog =
         (C.Available (errorValue 8 "branch"));
     ]
 
-let compile stdlib catalog source =
+let compile ?(allowInternal = false) stdlib catalog source =
   CompilerLibrary.compile
     {
       C.context = C.StdlibOnly stdlib;
@@ -113,7 +113,7 @@ let compile stdlib catalog source =
             purpose = NameSyntax.SourceUnitPurpose.Executable;
             source;
           };
-      allowInternal = false;
+      allowInternal;
       verbosity = 0;
       options = O.defaultOptions;
       packageValues = catalog;
@@ -179,14 +179,14 @@ let paritySource =
             match branch with
             | [value] -> value.path == "Other.Nested.branchValue" && value.value.exitCode == 8uy
             | _ -> false in
-        Builtin.printLine (Stdlib.Bool.toString (allMatches && nestedMatches && deepMatches && otherMatches && branchMatches))
+        Stdlib.printLine (Stdlib.Bool.toString (allMatches && nestedMatches && deepMatches && otherMatches && branchMatches))
         |}
 
 let int8Source =
   {|
         match Builtin.pmEvaluateValue<Int8> (Darklang.LanguageTools.ProgramTypes.Hash.Hash "darklang-test-values-int8Value") with
-        | Some value -> Builtin.printLine (Stdlib.Bool.toString (Stdlib.Int8.add value 5y == 10y))
-        | None -> Builtin.printLine "false"
+        | Some value -> Stdlib.printLine (Stdlib.Bool.toString (Stdlib.Int8.add value 5y == 10y))
+        | None -> Stdlib.printLine "false"
         |}
 
 let testCatalogParity stdlib () =
@@ -219,7 +219,7 @@ let testCatalogRejectsIllTypedAvailableValue stdlib () =
       Error "Expected an ill-typed available package value to fail compilation"
 
 let testInt8PackageProbeParity stdlib () =
-  compile stdlib int8ProbeCatalog int8Source
+  compile ~allowInternal:true stdlib int8ProbeCatalog int8Source
   |> expectExecution "Int8 package probe"
 
 let tests stdlib =

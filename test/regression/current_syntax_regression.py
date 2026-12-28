@@ -81,7 +81,7 @@ def main():
         assert run(same) == "(Same, Same, C.Other(1), Error(BadFormat))"
         assert run('Stdlib.DateTime.parse("2019-07-28T22:42:36Z")') == \
             "Ok(<DateTime: 2019-07-28T22:42:36Z>)"
-        assert run('Stdlib.DateTime.parse("2019-07-28T22:42:36Z") |> Builtin.unwrap') == \
+        assert run('Stdlib.DateTime.parse("2019-07-28T22:42:36Z") |> Builtin.unwrap', '--allow-internal') == \
             "<DateTime: 2019-07-28T22:42:36Z>"
         # A value that does not fit in 80 columns breaks as dark eval breaks it:
         # each group that does not fit puts one item per line, indented by two.

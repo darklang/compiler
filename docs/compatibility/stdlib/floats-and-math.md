@@ -9,7 +9,7 @@ The compiler implementation is in `packages/darklang/stdlib/float64.dark` and
 `src/frontend/ValueRendering.ml` and
 `src/passes/anf/PrintInsertion.ml`, both of which call the same
 `Stdlib.Float64.toString` implementation. Focused executable coverage is in
-`test/fixtures/e2e/stdlib/float.e2e` and `math.e2e`.
+`test/fixtures/e2e/stdlib-internal/builtins/stdlib/float.e2e` and `math.e2e`.
 
 ## Public surface
 

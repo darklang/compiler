@@ -2,5 +2,5 @@
 Stdlib.Blob.length(Stdlib.Utf8.encode("abc")) = 3L
 Stdlib.Blob.slice(Stdlib.Utf8.encode("abc"), -1L, 2L) |> Stdlib.Utf8.decodeWithReplacement = "ab"
 Stdlib.Blob.slice(Stdlib.Utf8.encode("abc"), 9223372036854775807L, 1L) = Stdlib.Blob.empty
-Builtin.cliTerminalInspectRow("界") = (2L, false)
+Stdlib.Cli.Tui.Text.inspect("界") = (2L, false)
 Stdlib.Cli.Tui.Text.inspect("a\t") = (1L, true)

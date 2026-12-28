@@ -76,7 +76,7 @@ let zero = Stdlib.List.length [1L] - 1L in
             'overflow': 'let _ = Builtin.stdinReadExactly 2147483648L in 0L',
         }
         binaries = {}
-        batch = [compiler, "--batch", *cache, "-q", "--leak-check", "--"]
+        batch = [compiler, "--batch", *cache, "--allow-internal", "-q", "--leak-check", "--"]
         for name, code in programs.items():
             source = root / (name + '.dark')
             source.write_text(code)
@@ -192,7 +192,7 @@ let zero = Stdlib.List.length [1L] - 1L in
         # Also exercise ordinary binaries without leak instrumentation.
         source = root / 'plain.dark'
         source.write_text(programs['all'])
-        subprocess.run([compiler, *cache, '-q', str(source), '-o', str(root / 'plain')], check=True, timeout=300)
+        subprocess.run([compiler, *cache, "--allow-internal", '-q', str(source), '-o', str(root / 'plain')], check=True, timeout=300)
         result = subprocess.run([root / 'plain'], input=b'plain', capture_output=True, timeout=15)
         assert (result.returncode, result.stdout, result.stderr) == (0, b'plain', b''), result
     print('Stdin stream, UTF-16 boundaries, terminal keys, resize and secret regressions passed')

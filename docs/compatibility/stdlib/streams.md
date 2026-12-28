@@ -18,7 +18,7 @@ are `packages/darklang/stdlib/stream.dark`, `src/AST.ml`,
 | Operation | Contract | Compiler source/test anchor |
 |---|---|---|
 | `fromList : List<'a> -> Stream<'a>` | Lazy list producer; source ownership moves into producer state. | `Stream.dark:fromList`; `e2e/upstream/stdlib/stream.dark` |
-| `unfold : 's * ('s -> Option<('a * 's)>) -> Stream<'a>` | Does not call `step` until pulled; each `Some` replaces the hidden state. | `Stream.dark:unfold`; `e2e/stream.e2e` |
+| `unfold : 's * ('s -> Option<('a * 's)>) -> Stream<'a>` | Does not call `step` until pulled; each `Some` replaces the hidden state. | `Stream.dark:unfold`; `e2e/stdlib-internal/builtins/stream.e2e` |
 | `next : Stream<'a> -> Option<('a * Stream<'a>)>` | The head and the rest. The answer is kept, so reading again gives the same; reading never changes the stream. | `Stream.dark:next`; both Stream E2E files |
 | `toList : Stream<'a> -> List<'a>` | Tail-recursively reads every element. A second read gives the same list. | `Stream.dark:toList`; both public Stream corpora |
 | `toBlob : Stream<UInt8> -> Blob` | Drains through `Blob.fromList`. | `Stream.dark:toBlob`; upstream Stream corpus |
@@ -40,7 +40,7 @@ specialization/mangling, inference, IR type traversals, and value rendering.
 Two values compare equal only when they are the same handle. Ordering is
 rejected by AOT type checking. Rendering produces `<stream>` without pulling.
 Streams have no persistence encoding and therefore cannot be serialized as
-program data. These checks live in `e2e/stream.e2e`.
+program data. These checks live in `e2e/stdlib-internal/builtins/stream.e2e`.
 
 The interpreter performs unsupported-operation and some callback checks while
 executing. The compiler intentionally rejects statically knowable invalid

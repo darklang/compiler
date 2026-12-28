@@ -106,7 +106,7 @@ unit character exactly:
 | Duration grammar and errors | `packages/darklang/stdlib/duration.dark`, `packages/darklang/stdlib/bigInt.dark` | `packages/darklang/stdlib/duration.dark:6-28`, `Builtins.Pure/Libs/Int.fs:359-379` | Aligned for the documented grammar |
 | Same-source DateTime corpus | Imported `upstream/packages/darklang/tests/stdlib/dateTime.dark`, with its `@compiler` dispositions | `packages/darklang/tests/stdlib/dateTime.dark` | Exact file, DateTime behavior cases |
 | Same-source Duration corpus | Imported `upstream/packages/darklang/tests/stdlib/duration.dark` | `packages/darklang/tests/stdlib/duration.dark` | Exact file, Duration behavior cases |
-| Type, range, rounding and grammar probes | `test/fixtures/e2e/temporal-parity.e2e`, `stdlib-internal/datetime.e2e` | Focused expectations derived from the pinned builtins and the Int64 range | Type, range, rounding and grammar cases |
+| Type, range, rounding and grammar probes | `test/fixtures/e2e/stdlib-internal/builtins/temporal-parity.e2e`, `stdlib-internal/datetime.e2e` | Focused expectations derived from the pinned builtins and the Int64 range | Type, range, rounding and grammar cases |
 | Non-host x64 syscall lowering | `test/compiler-passes/X86_64CodeGenTests.ml` DateTimeNow test | N/A | Microsecond conversion inspected directly |
 
 ## Intentional AOT differences

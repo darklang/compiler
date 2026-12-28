@@ -37,7 +37,7 @@ def main():
                           'Stdlib.Int64.toString length + "|" + Builtin.getBuildHash ()\n', encoding="utf-8")
         output = directory / "program"
         result = subprocess.run(
-            [str(binary), *cache, "-q", "--emit-result", str(source), "-o", str(output)],
+            [str(binary), *cache, "--allow-internal", "-q", "--emit-result", str(source), "-o", str(output)],
             cwd=directory, env=environment, capture_output=True, text=True, timeout=120, check=False)
         assert result.returncode == 0, result.stdout + result.stderr
         execution = subprocess.run([str(output)], cwd=directory, env=environment,

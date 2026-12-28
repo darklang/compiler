@@ -2,6 +2,7 @@
 val parseExpr : ParserSupport.parserState -> int -> WrittenTypes.expr * int
 
 val parseTokensAt :
+  ?origin:WrittenTypes.fnOrigin ->
   int ->
   ParserSupport.ItemScope.t ->
   Lexer.spannedToken array ->
@@ -15,6 +16,7 @@ val parseLexed :
   ParserSupport.parseResult
 
 val parseFor :
+  ?origin:WrittenTypes.fnOrigin ->
   Validation.mode ->
   string ->
   (Validation.validatedSourceFile, ParserSupport.diagnostic list) result

@@ -21,7 +21,12 @@ let lower range first segments =
       | WT.EPipeVariableOrFnCall (nameRange, name) ->
           let identifier : WT.identifier = { range = nameRange; name } in
           let qualified : WT.qualifiedFnIdentifier =
-            { range = nameRange; modules = []; fn = identifier }
+            {
+              range = nameRange;
+              modules = [];
+              origin = WT.Explicit;
+              fn = identifier;
+            }
           in
           WT.EApply (range, WT.EFnName (nameRange, qualified), [], [ input ]))
     first segments

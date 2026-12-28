@@ -20,7 +20,7 @@ let report = $"{Stdlib.Int64.toString (Builtin.syscallGetuid ())}|{Stdlib.Bool.t
 let _ = Builtin.print report in
 0L
 ''', encoding="utf-8")
-        subprocess.run([compiler, *cache, "-q", "--leak-check", str(source), "-o", str(binary)],
+        subprocess.run([compiler, *cache, "--allow-internal", "-q", "--leak-check", str(source), "-o", str(binary)],
                        check=True, timeout=120)
         expected = f"{os.getuid()}|{str(os.getuid() == 0).lower()}|{str(os.getuid() == 0).lower()}".encode()
         for user in ["root", "definitely-not-the-current-user"]:

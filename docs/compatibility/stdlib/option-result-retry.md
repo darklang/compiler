@@ -7,7 +7,7 @@ The [source ledger](../../porting/README.md) owns current support and test dispo
 
 | Work item | Interpreter behavior at the pinned revision | Compiler implementation and focused evidence | Classification |
 | --- | --- | --- | --- |
-| `Option.and<'a, 'b>` | If the first input is `Some`, return the second input; if it is `None`, return `None`. The payload types may differ. | `packages/darklang/stdlib/option.dark`; all four truth-table cases and differing payloads are in `e2e/control_combinators_retry.e2e:4-10`. | Public parity |
+| `Option.and<'a, 'b>` | If the first input is `Some`, return the second input; if it is `None`, return `None`. The payload types may differ. | `packages/darklang/stdlib/option.dark`; all four truth-table cases and differing payloads are in `e2e/stdlib-internal/builtins/control_combinators_retry.e2e:4-10`. | Public parity |
 | `Result.and` | Return the second input for `Ok`; otherwise return the first `Error`, including its payload. | `packages/darklang/stdlib/result.dark`; the four pinned truth-table cases are enabled and distinct payloads are checked at `control_combinators_retry.e2e:12-16`. | Public parity |
 | `Result.or` | Return the first input for `Ok`; otherwise return the second input, including its payload. | `packages/darklang/stdlib/result.dark`; the four pinned truth-table cases are enabled and distinct payloads are checked at `control_combinators_retry.e2e:17-20`. | Public parity |
 | Argument evaluation | Function and argument expressions are evaluated eagerly and arguments are evaluated left to right before the combinator selects a value. | Same-source print probes at `control_combinators_retry.e2e:22-26` require the exact byte sequence `12` before the enclosing result. | Public parity |

@@ -26,7 +26,7 @@ Compiler evidence is anchored in:
   random selection, and the callable contract;
 - `src/frontend/ValueRendering.ml` and private `List.__toDisplayString_*` helpers
   for typed recursive rendering; and
-- `test/fixtures/e2e/list_language_parity.e2e`, `list_parity.e2e`, `lists.e2e`,
+- `test/fixtures/e2e/stdlib-internal/builtins/list_language_parity.e2e`, `list_parity.e2e`, `lists.e2e`,
   `stdlib/list.e2e`, `pattern_matching.e2e`, and syntax fixtures for focused
   parser probes.
 

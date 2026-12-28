@@ -75,6 +75,7 @@ let isInternalTestFile path =
   let path = replace "\\" "/" path in
   Text.contains path "/stdlib-internal/"
   || Text.contains path "/verification/"
+  || Text.contains path "/e2e/upstream/"
   || Text.contains path "/upstream/packages/"
   || Text.contains path "/upstream/backend/testfiles/execution/"
 
@@ -251,6 +252,7 @@ let sourceToExecute _allowInternal (test : e2eTest) =
                       ({ WT.range; name = "Stdlib" }, range);
                       ({ WT.range; name = "Float64" }, range);
                     ];
+                  origin = WT.Generated;
                   fn = { WT.range; name = "absoluteValue" };
                 }
               in
