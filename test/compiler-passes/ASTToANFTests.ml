@@ -47,7 +47,10 @@ let testMissingVariantPayloadTypeErrors () =
             "Expected error when constructor payload type is missing from \
              variant lookup"
       | Error msg ->
-          if Text.contains msg "Constructor tag" then Ok ()
+          if
+            Text.contains msg "MissingType.Missing"
+            && Text.contains msg "not found in variant lookup"
+          then Ok ()
           else Error ("Unexpected error message: " ^ msg))
 
 let testNeedsLambdaLoweringIgnoresShadowedFunc () =
