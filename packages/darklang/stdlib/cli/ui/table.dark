@@ -2,29 +2,29 @@
 
 module Darklang.Stdlib.Cli.UI.Table
 
-let __pad(value: String, width: Int): String =
-    let padding = width - Stdlib.String.__lengthInt(value) in
-    if padding <= 0z then value else value + Stdlib.String.__repeatInt(" ", padding)
+let __pad(value: String, width: Int64): String =
+    let padding = width - Stdlib.String.length(value) in
+    if padding <= 0L then value else value + Stdlib.String.repeat(" ", padding)
 
-let __maxCellLength(rows: List<List<String>>, index: Int, current: Int): Int =
+let __maxCellLength(rows: List<List<String>>, index: Int64, current: Int64): Int64 =
     match rows with
     | [] -> current
     | row :: rest ->
         let next =
-            match Stdlib.List.__getAtInt(row, index) with
-            | Some(cell) -> Stdlib.Int.max(current, Stdlib.String.__lengthInt(cell))
+            match Stdlib.List.getAt(row, index) with
+            | Some(cell) -> Stdlib.Int64.max(current, Stdlib.String.length(cell))
             | None -> current in
         Stdlib.Cli.UI.Table.__maxCellLength(rest, index, next)
 
-let __columnWidths(columns: List<String>, rows: List<List<String>>, index: Int): List<Int> =
+let __columnWidths(columns: List<String>, rows: List<List<String>>, index: Int64): List<Int64> =
     match columns with
     | [] -> []
     | header :: rest ->
         let width =
-            Stdlib.Int.max(Stdlib.String.__lengthInt(header), Stdlib.Cli.UI.Table.__maxCellLength(rows, index, 0z)) in
-        Stdlib.List.push(Stdlib.Cli.UI.Table.__columnWidths(rest, rows, index + 1z), width)
+            Stdlib.Int64.max(Stdlib.String.length(header), Stdlib.Cli.UI.Table.__maxCellLength(rows, index, 0L)) in
+        Stdlib.List.push(Stdlib.Cli.UI.Table.__columnWidths(rest, rows, index + 1L), width)
 
-let __headerLine(columns: List<String>, widths: List<Int>): String =
+let __headerLine(columns: List<String>, widths: List<Int64>): String =
     match (columns, widths) with
     | ([], _) -> ""
     | ([header], [width]) -> Stdlib.Cli.UI.Table.__pad(header, width)
@@ -34,14 +34,14 @@ let __headerLine(columns: List<String>, widths: List<Int>): String =
         Stdlib.Cli.UI.Table.__headerLine(restHeaders, restWidths)
     | _ -> ""
 
-let __separatorLine(widths: List<Int>): String =
+let __separatorLine(widths: List<Int64>): String =
     match widths with
     | [] -> ""
-    | [width] -> Stdlib.String.__repeatInt("-", width)
+    | [width] -> Stdlib.String.repeat("-", width)
     | width :: rest ->
-        Stdlib.String.__repeatInt("-", width) + "  " + Stdlib.Cli.UI.Table.__separatorLine(rest)
+        Stdlib.String.repeat("-", width) + "  " + Stdlib.Cli.UI.Table.__separatorLine(rest)
 
-let __rowLine(columns: List<String>, widths: List<Int>, row: List<String>): String =
+let __rowLine(columns: List<String>, widths: List<Int64>, row: List<String>): String =
     match (columns, widths, row) with
     | ([], _, _) -> ""
     | ([_header], [width], []) -> Stdlib.Cli.UI.Table.__pad("", width)
@@ -56,7 +56,7 @@ let __rowLine(columns: List<String>, widths: List<Int>, row: List<String>): Stri
         Stdlib.Cli.UI.Table.__rowLine(restHeaders, restWidths, restCells)
     | _ -> ""
 
-let __printRows(columns: List<String>, widths: List<Int>, rows: List<List<String>>): Unit =
+let __printRows(columns: List<String>, widths: List<Int64>, rows: List<List<String>>): Unit =
     match rows with
     | [] -> ()
     | row :: rest ->
@@ -64,7 +64,7 @@ let __printRows(columns: List<String>, widths: List<Int>, rows: List<List<String
         Stdlib.Cli.UI.Table.__printRows(columns, widths, rest)
 
 let print(columns: List<String>, rows: List<List<String>>): Unit =
-    let widths = Stdlib.Cli.UI.Table.__columnWidths(columns, rows, 0z) in
+    let widths = Stdlib.Cli.UI.Table.__columnWidths(columns, rows, 0L) in
     let _ = Builtin.printLine(Stdlib.Cli.UI.Colors.boldText(Stdlib.Cli.UI.Table.__headerLine(columns, widths))) in
     let _ = Builtin.printLine(Stdlib.Cli.UI.Table.__separatorLine(widths)) in
     Stdlib.Cli.UI.Table.__printRows(columns, widths, rows)

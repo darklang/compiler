@@ -80,7 +80,7 @@ let names =
     "invoke";
     "lifted";
     "helper";
-    "Darklang.Stdlib.List.repeatUnsafe_i64";
+    "Darklang.Stdlib.List.repeat_i64";
     "Darklang.Stdlib.String.getByteAt";
     "Darklang.Stdlib.String.__getByteAtInt64";
     "Darklang.Stdlib.String.__byteLength";

@@ -26,7 +26,7 @@ let bytesIndexOfSegment(bytes: Blob, segment: Blob, start: Int64): Stdlib.Option
 let bytesConcat(values: List<Blob>): Blob = Stdlib.Blob.concat(values)
 
 let bytesSlice(bytes: Blob, start: Int64, length: Int64): Blob =
-    Stdlib.Blob.slice(bytes, Stdlib.Int.fromInt64(start), Stdlib.Int.fromInt64(length))
+    Stdlib.Blob.slice(bytes, start, length)
 
 let bytesPeek(bytes: Blob, count: Int64): Stdlib.Option.Option<Blob> =
     Stdlib.Blob.peek(bytes, count)

@@ -45,8 +45,8 @@ let stdoutWriteBytes(bytes: Blob): Unit =
         | Ok(written) ->
             if written <= 0 || written >= length then ()
             else
-                Builtin.stdoutWriteBytes(Stdlib.Blob.slice(bytes, Stdlib.Int.fromInt64(written),
-                    Stdlib.Int.fromInt64(length - written)))
+                Builtin.stdoutWriteBytes(Stdlib.Blob.slice(bytes, written,
+                    length - written))
         | Error(errno) -> if errno == 4 then Builtin.stdoutWriteBytes(bytes) else ()
 
 let syscallClose(fd: Int): Stdlib.Result.Result<Unit, Int64> =

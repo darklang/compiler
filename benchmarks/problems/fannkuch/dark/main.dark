@@ -89,9 +89,9 @@ let fannkuch (n: Int64) : Int64 =
     fannkuchLoop perm count n 0L
 
 // The full profile runs the complete n=9 traversal in both Dark and Rust.
-let benchmarkArg (index: Int) : Int64 =
+let benchmarkArg (index: Int64) : Int64 =
     match Stdlib.Cli.__Args.int64 index with
     | Ok value -> value
     | Error message -> Builtin.crash message
 
-Builtin.printLine (Stdlib.Int64.toString (fannkuch (benchmarkArg 0z)))
+Builtin.printLine (Stdlib.Int64.toString (fannkuch (benchmarkArg 0L)))

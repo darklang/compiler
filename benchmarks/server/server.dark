@@ -54,7 +54,7 @@ let handler (mode: String) (req: Stdlib.Http.Request) : Stdlib.Http.Response =
     let text = if mode == "fork" then forked path req.body else answer path req.body in
     Stdlib.Http.responseWithText 200L text
 
-match Stdlib.Cli.__Args.int64 0z, Stdlib.Cli.__Args.get 1z with
+match Stdlib.Cli.__Args.int64 0L, Stdlib.Cli.__Args.get 1L with
 | Ok port, Ok mode ->
     let config = Stdlib.HttpServer.Config.Config {
         address = "127.0.0.1",

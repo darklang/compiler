@@ -1,5 +1,5 @@
 match Builtin.syscallInotifyInit1 (-1) with | Error e -> e == (if Stdlib.Cli.Posix.__abiMac () then 78 else 22) | Ok _ -> false = true
 Builtin.syscallPoll [] (-1) = Error 22
-Builtin.syscallPoll [] 0 |> Stdlib.Result.map Stdlib.Blob.length = Ok 0z
-match Builtin.syscallPoll [(-1z, 1)] 0 with | Ok bytes -> Stdlib.Blob.length bytes == 8z | Error _ -> false = true
+Builtin.syscallPoll [] 0 |> Stdlib.Result.map Stdlib.Blob.length = Ok 0L
+match Builtin.syscallPoll [(-1L, 1)] 0 with | Ok bytes -> Stdlib.Blob.length bytes == 8L | Error _ -> false = true
 Builtin.syscallPoll [(-1z, 1), (-1z, 4)] 0 |> Stdlib.Result.map Stdlib.Blob.toHex = Ok "FFFFFFFF01000000FFFFFFFF04000000" isolated=true

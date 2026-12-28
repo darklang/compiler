@@ -5,8 +5,7 @@ module Darklang.Stdlib.Blob
 val empty = Builtin.blobEmpty
 
 // The native Blob layout is [refcount:8][length:8][data:N][padding to 8].
-// These Int64-based helpers are the private storage boundary beneath the
-// interpreter-compatible UInt8/Int public API.
+// The storage boundary and public API use Int64 byte counts and offsets.
 let __alignedDataSize(size: Int64): Int64 =
     ((size + 7) / 8) * 8
 
@@ -86,13 +85,8 @@ let __int64ToUInt8(value: Int64): UInt8 = __int64_to_uint8(value)
 
 let __uint8ToInt64(value: UInt8): Int64 = __uint8_to_int64(value)
 
-let __intToInt64(value: Int): Int64 =
-    match Stdlib.Int.toInt64(value) with
-    | Some(converted) -> converted
-    | None -> Builtin.crash("Clamped Blob index did not fit Int64")
-
-let length(blob: Blob): Int =
-    Stdlib.Int.fromInt64(Stdlib.Blob.__byteLength(blob))
+let length(blob: Blob): Int64 =
+    Stdlib.Blob.__byteLength(blob)
 
 let __toList(blob: Blob, index: Int64, acc: List<UInt8>): List<UInt8> =
     if index < 0 then acc
@@ -151,14 +145,12 @@ let concat(blobs: List<Blob>): Blob =
     let _ = Stdlib.Blob.__concatInto(blobs, __blob_to_rawptr(blob), 16) in
     blob
 
-let slice(blob: Blob, start: Int, length: Int): Blob =
-    let zero = Stdlib.Int.fromInt64(0) in
+let slice(blob: Blob, start: Int64, length: Int64): Blob =
     let blobLength = Stdlib.Blob.length(blob) in
-    let safeStart = if start < zero then zero else if start > blobLength then blobLength else start in
+    let safeStart = if start < 0 then 0 else if start > blobLength then blobLength else start in
     let remaining = blobLength - safeStart in
-    let safeLength = if length < zero then zero else if length > remaining then remaining else length in
-    Stdlib.Blob.__fromBuffer(__blob_to_rawptr(blob),
-        16 + Stdlib.Blob.__intToInt64(safeStart), Stdlib.Blob.__intToInt64(safeLength))
+    let safeLength = if length < 0 then 0 else if length > remaining then remaining else length in
+    Stdlib.Blob.__fromBuffer(__blob_to_rawptr(blob), 16 + safeStart, safeLength)
 
 // Blobs are equal when they hold the same bytes, as the interpreter's are.
 let __equals(left: Blob, right: Blob): Bool =
@@ -364,7 +356,7 @@ let indexOfSegment(blob: Blob, segment: Blob, start: Int64): Stdlib.Option.Optio
 let peek(blob: Blob, count: Int64): Stdlib.Option.Option<Blob> =
     let length = Stdlib.Blob.__byteLength(blob) in
     let n = if count < 0 then 0 else if count > length then length else count in
-    Some(Stdlib.Blob.slice(blob, Stdlib.Int.fromInt64(0), Stdlib.Int.fromInt64(n)))
+    Some(Stdlib.Blob.slice(blob, 0, n))
 
 let __previewPairs(blob: Blob, index: Int64, stop: Int64): String =
     if index >= stop then ""

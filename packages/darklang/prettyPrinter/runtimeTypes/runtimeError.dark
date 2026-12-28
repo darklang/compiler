@@ -66,7 +66,7 @@ let segmentsToString(branchId: Uuid, segments: ErrorSegments): String =
         | InlineVarName(value) -> value
         | InlineValue(value) ->
             Darklang.PrettyPrinter.RuntimeTypes.dval(branchId, value)
-            |> Stdlib.String.ellipsis(10z)
+            |> Stdlib.Text.ellipsis(10L)
             |> Stdlib.String.splitOnNewline
             |> fun lines -> Stdlib.String.join(lines, "")
         | FullValue(value) -> Darklang.PrettyPrinter.RuntimeTypes.dval(branchId, value)

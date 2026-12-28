@@ -141,6 +141,28 @@ class BenchmarkSourceGateTests(unittest.TestCase):
         self.assertEqual(changed_benchmark_sources(self.repo, self.base),
                          ("benchmarks/problems/example/dark/data/input.txt",))
 
+    def test_only_allows_the_exact_argument_index_migration(self) -> None:
+        relative = "benchmarks/problems/example/dark/main.dark"
+        source = self.repo / relative
+        before = (
+            "let benchmarkArg (index: Int) : Int64 = Stdlib.Cli.__Args.int64 index\n"
+            "let input = benchmarkArg 0z\n"
+            "Builtin.printLine(Stdlib.Int64.toString(input))\n"
+        )
+        source.write_text(before, encoding="utf-8")
+        self.commit("store the original argument type")
+        base = subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=self.repo, text=True
+        ).strip()
+        migrated = before.replace("index: Int)", "index: Int64)").replace("0z", "0L")
+        source.write_text(migrated, encoding="utf-8")
+        self.commit("migrate the argument index")
+        self.assertEqual(changed_benchmark_sources(self.repo, base), ())
+        source.write_text(migrated.replace("benchmarkArg 0L", "benchmarkArg 1L"),
+                          encoding="utf-8")
+        self.commit("change the selected input")
+        self.assertEqual(changed_benchmark_sources(self.repo, base), (relative,))
+
     def test_circleci_checks_pr_sources_before_building(self) -> None:
         config = (GATE.parent.parent / ".circleci/test.yml").read_text(encoding="utf-8")
         source_gate = 'python3 benchmarks/check_sources_unchanged.py --base "$(cat /tmp/main-sha)"'

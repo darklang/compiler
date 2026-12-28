@@ -202,7 +202,7 @@ let __line(blob: Blob, offset: Int64): Stdlib.Result.Result<(String * Int64), St
     match Stdlib.__HttpWire.__lineEnd(blob, offset, offset, length) with
     | Error(error) -> Error(error)
     | Ok(end_) ->
-        let bytes = Stdlib.Blob.slice(blob, Stdlib.Int.fromInt64(offset), Stdlib.Int.fromInt64(end_ - offset)) in
+        let bytes = Stdlib.Blob.slice(blob, offset, end_ - offset) in
         match Stdlib.Blob.toString(bytes) with
         | Error(_) -> Error(Stdlib.__HttpWire.ParseError.Invalid("Invalid HTTP header byte"))
         | Ok(line) -> Ok((line, end_ + 2))
@@ -339,7 +339,7 @@ let __chunksWithLimit(limit: Int64, blob: Blob, offset: Int64, total: Int64, cou
                             Stdlib.Blob.__getByte(blob, dataStart + size + 1) != 10 then
                         Error(Stdlib.__HttpWire.ParseError.Invalid("Malformed HTTP chunk"))
                     else
-                        let chunk = Stdlib.Blob.slice(blob, Stdlib.Int.fromInt64(dataStart), Stdlib.Int.fromInt64(size)) in
+                        let chunk = Stdlib.Blob.slice(blob, dataStart, size) in
                         Stdlib.__HttpWire.__chunksWithLimit(limit, blob, dataStart + size + 2, total + size, count + 1,
                             Stdlib.List.push(acc, chunk))
 
@@ -350,7 +350,7 @@ let __responseAt(status: Int64, headers: List<(String * String)>, body: Blob, bl
     let length = Stdlib.Blob.__byteLength(blob) in
     Stdlib.__HttpWire.ParsedResponse {
         statusCode = status, headers = headers, body = body,
-        remaining = Stdlib.Blob.slice(blob, Stdlib.Int.fromInt64(next), Stdlib.Int.fromInt64(length - next))
+        remaining = Stdlib.Blob.slice(blob, next, length - next)
     }
 
 type ResponseBodyMode =
@@ -395,8 +395,8 @@ let parseResponseHead(method: String, blob: Blob): Stdlib.Result.Result<Stdlib._
                        | None -> Stdlib.__HttpWire.ResponseBodyMode.UntilClose in
                 Ok(Stdlib.__HttpWire.ParsedResponseHead {
                   statusCode = status, headers = headers, mode = mode,
-                  remaining = Stdlib.Blob.slice(blob, Stdlib.Int.fromInt64(bodyStart),
-                                Stdlib.Int.fromInt64(Stdlib.Blob.__byteLength(blob) - bodyStart)) })
+                  remaining = Stdlib.Blob.slice(blob, bodyStart,
+                                Stdlib.Blob.__byteLength(blob) - bodyStart) })
 
 // Where the response at `offset` ends, from its head alone, after any 1xx responses: -1 while
 // the head is incomplete, -2 when only the end of the stream ends it, -3 when it is chunked.
@@ -459,7 +459,7 @@ let parseResponse(method: String, endOfStream: Bool, blob: Blob): Stdlib.Result.
                                 let available = Stdlib.Blob.__byteLength(blob) - bodyStart in
                                 if available < size then Error(Stdlib.__HttpWire.ParseError.Incomplete)
                                 else
-                                    let body = Stdlib.Blob.slice(blob, Stdlib.Int.fromInt64(bodyStart), Stdlib.Int.fromInt64(size)) in
+                                    let body = Stdlib.Blob.slice(blob, bodyStart, size) in
                                     Ok(Stdlib.__HttpWire.__responseAt(status, headers, body, blob, bodyStart + size))
                             | None ->
                                 if Stdlib.Bool.not(endOfStream) then Error(Stdlib.__HttpWire.ParseError.Incomplete)
@@ -467,7 +467,7 @@ let parseResponse(method: String, endOfStream: Bool, blob: Blob): Stdlib.Result.
                                     let size = Stdlib.Blob.__byteLength(blob) - bodyStart in
                                     if size > 104857600 then Error(Stdlib.__HttpWire.ParseError.Invalid("HTTP body too large"))
                                     else
-                                        let body = Stdlib.Blob.slice(blob, Stdlib.Int.fromInt64(bodyStart), Stdlib.Int.fromInt64(size)) in
+                                        let body = Stdlib.Blob.slice(blob, bodyStart, size) in
                                         Ok(Stdlib.__HttpWire.__responseAt(status, headers, body, blob, bodyStart + size))
 
 type ParsedRequest = {
@@ -506,7 +506,7 @@ let __parsedRequest(method: String, target: String, version: String, headers: Li
     Stdlib.__HttpWire.ParsedRequest {
         method = method, target = target, version = version,
         headers = headers, body = body,
-        remaining = Stdlib.Blob.slice(wire, Stdlib.Int.fromInt64(next), Stdlib.Int.fromInt64(length - next))
+        remaining = Stdlib.Blob.slice(wire, next, length - next)
     }
 
 let parseRequestWithLimit(limit: Int64, blob: Blob): Stdlib.Result.Result<Stdlib.__HttpWire.ParsedRequest, Stdlib.__HttpWire.ParseError> =
@@ -551,7 +551,7 @@ let parseRequestWithLimit(limit: Int64, blob: Blob): Stdlib.Result.Result<Stdlib
                                     else if Stdlib.Blob.__byteLength(blob) - bodyStart < size then
                                         Error(Stdlib.__HttpWire.ParseError.Incomplete)
                                     else
-                                        let body = Stdlib.Blob.slice(blob, Stdlib.Int.fromInt64(bodyStart), Stdlib.Int.fromInt64(size)) in
+                                        let body = Stdlib.Blob.slice(blob, bodyStart, size) in
                                         Ok(Stdlib.__HttpWire.__parsedRequest(method, target, version, headers, body, blob, bodyStart + size))
 
 // bytes a request needs once its head is in: head plus Content-Length, or 0 while that's unknown

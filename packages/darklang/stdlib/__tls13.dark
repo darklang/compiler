@@ -37,7 +37,7 @@ let hkdfExpand(pseudoRandomKey: Blob, info: Blob, length: Int64): Stdlib.Result.
     let blocks = (length + 31) / 32 in
     let expanded = Stdlib.__Tls13.__expandNext(pseudoRandomKey, info, blocks,
                      Stdlib.Blob.empty, [], 1) in
-    Ok(Stdlib.Blob.slice(expanded, 0z, Stdlib.Int.fromInt64(length)))
+    Ok(Stdlib.Blob.slice(expanded, 0L, length))
 
 let __expandNext384(key: Blob, info: Blob, blocksRemaining: Int64, previous: Blob, blocks: List<Blob>, counter: Int64): Blob =
   if blocksRemaining == 0 then Stdlib.Blob.concat(Stdlib.List.reverse(blocks))
@@ -55,7 +55,7 @@ let hkdfExpand384(pseudoRandomKey: Blob, info: Blob, length: Int64): Stdlib.Resu
     let blocks = (length + 47) / 48 in
     let expanded = Stdlib.__Tls13.__expandNext384(pseudoRandomKey, info, blocks,
                      Stdlib.Blob.empty, [], 1) in
-    Ok(Stdlib.Blob.slice(expanded, 0z, Stdlib.Int.fromInt64(length)))
+    Ok(Stdlib.Blob.slice(expanded, 0L, length))
 
 let hkdfExpandLabel(secret: Blob, label: String, context: Blob, length: Int64): Stdlib.Result.Result<Blob, String> =
   let fullLabel = "tls13 " + label in
@@ -218,8 +218,8 @@ let __parseServerExtensions(data: Blob, position: Int64, end_: Int64, versionSee
              Stdlib.__Tls13.__read16(data, content + 2) != 32 then
             Error("Server did not select X25519")
           else
-            let share = Stdlib.Blob.slice(data, Stdlib.Int.fromInt64(content + 4),
-                          Stdlib.Int.fromInt64(32)) in
+            let share = Stdlib.Blob.slice(data, content + 4,
+                          32) in
             if Stdlib.__Tls13.__allZero(share, 0) then Error("X25519 key share is zero")
             else Stdlib.__Tls13.__parseServerExtensions(data, next, end_, versionSeen, Some(share))
     else Error("Unexpected ServerHello extension")
@@ -238,8 +238,8 @@ let parseServerHello(data: Blob): Stdlib.Result.Result<Stdlib.__Tls13.ServerHell
     else if bodyLength < 40 || Stdlib.__Tls13.__read16(data, 4) != 771 then
       Error(Stdlib.__Tls13.RecordError.Invalid("Invalid ServerHello legacy version"))
     else
-      let random = Stdlib.Blob.slice(data, Stdlib.Int.fromInt64(6),
-                     Stdlib.Int.fromInt64(32)) in
+      let random = Stdlib.Blob.slice(data, 6,
+                     32) in
       let sessionLength = Stdlib.Blob.__getByte(data, 38) in
       let cipherOffset = 39 + sessionLength in
       if Stdlib.Blob.toHex(random) ==
@@ -264,8 +264,8 @@ let parseServerHello(data: Blob): Stdlib.Result.Result<Stdlib.__Tls13.ServerHell
               Ok(Stdlib.__Tls13.ServerHello {
                 random = random, keyShare = share,
                 cipherSuite = Stdlib.__Tls13.__read16(data, cipherOffset),
-                remaining = Stdlib.Blob.slice(data, Stdlib.Int.fromInt64(bodyEnd),
-                              Stdlib.Int.fromInt64(length - bodyEnd)) })
+                remaining = Stdlib.Blob.slice(data, bodyEnd,
+                              length - bodyEnd) })
 
 let serializePlaintext(contentType: Int64, payload: Blob): Stdlib.Result.Result<Blob, String> =
   let payloadLength = Stdlib.Blob.__byteLength(payload) in
@@ -296,10 +296,10 @@ let parseRecord(data: Blob): Stdlib.Result.Result<Stdlib.__Tls13.Record, Stdlib.
     else
       Ok(Stdlib.__Tls13.Record {
         contentType = contentType,
-        payload = Stdlib.Blob.slice(data, Stdlib.Int.fromInt64(5),
-                    Stdlib.Int.fromInt64(payloadLength)),
-        remaining = Stdlib.Blob.slice(data, Stdlib.Int.fromInt64(5 + payloadLength),
-                      Stdlib.Int.fromInt64(dataLength - 5 - payloadLength)) })
+        payload = Stdlib.Blob.slice(data, 5,
+                    payloadLength),
+        remaining = Stdlib.Blob.slice(data, 5 + payloadLength,
+                      dataLength - 5 - payloadLength) })
 
 // Each traffic secret supplies a fresh AEAD key and static IV. Sequence numbers
 // belong to one traffic direction and reset when the traffic secret changes.
@@ -419,5 +419,5 @@ let openRecord(keys: Stdlib.__Tls13.TrafficKeys, record: Stdlib.__Tls13.Record):
             Error("Invalid TLS inner content type")
           else Ok(Stdlib.__Tls13.OpenedRecord {
             contentType = contentType,
-            content = Stdlib.Blob.slice(inner, 0z, Stdlib.Int.fromInt64(index)),
+            content = Stdlib.Blob.slice(inner, 0L, index),
             nextKeys = Stdlib.__Tls13.__nextKeys(keys) })

@@ -25,9 +25,9 @@ ROOT = Path(__file__).resolve().parents[1]
 BODY = bytes(range(256)) * 280
 DARK = """// streams.dark - Use production QUIC streams for an HTTP/3 request and ordered response bytes.
 let emit (bytes: Blob) (offset: Int64) : Unit =
-  if Stdlib.Int.fromInt64 offset >= Stdlib.Blob.length bytes then ()
+  if offset >= Stdlib.Blob.length bytes then ()
   else
-    let part = Stdlib.Blob.slice bytes (Stdlib.Int.fromInt64 offset) 512 in
+    let part = Stdlib.Blob.slice bytes offset 512 in
     let _ = Stdlib.printLine (Stdlib.Blob.toHex part) in
     emit bytes (offset + 512L)
 let initialize (ready: Stdlib.__QuicClient.Ready) : Stdlib.Result.Result<Stdlib.__QuicConnection.State, String> =
@@ -92,14 +92,14 @@ let output (kind: Int64) (bytes: Blob) : Unit =
   match Stdlib.__Http3Wire.serialize kind bytes with
   | Error message -> Stdlib.printLine ("ERROR " + message)
   | Ok wire -> Stdlib.printLine (Stdlib.Blob.toHex wire)
-let consume (body: Stream<UInt8>) (bytes: List<UInt8>) (count: Int) : Unit =
+let consume (body: Stream<UInt8>) (bytes: List<UInt8>) (count: Int64) : Unit =
   if count == 512 then
     let _ = output 0L (Stdlib.Blob.fromList (Stdlib.List.reverse bytes)) in
     consume body [] 0
   else match Stdlib.Stream.next body with
   | Some byte -> consume body (Stdlib.List.push bytes byte) (count + 1)
   | None -> if count == 0 then () else output 0L (Stdlib.Blob.fromList (Stdlib.List.reverse bytes))
-let emitBlob (body: Blob) (position: Int) : Unit =
+let emitBlob (body: Blob) (position: Int64) : Unit =
   if position >= Stdlib.Blob.length body then ()
   else
     let _ = output 0L (Stdlib.Blob.slice body position 512) in
@@ -125,7 +125,7 @@ run ()
 """
 
 HTTP_OWNER_DARK = """// owner.dark - Exercise the production HTTP/3 connection owner and event parser.
-let emit (bytes: Blob) (offset: Int) : Unit =
+let emit (bytes: Blob) (offset: Int64) : Unit =
   if offset >= Stdlib.Blob.length bytes then ()
   else
     let _ = Stdlib.printLine (Stdlib.Blob.toHex (Stdlib.Blob.slice bytes offset 512)) in

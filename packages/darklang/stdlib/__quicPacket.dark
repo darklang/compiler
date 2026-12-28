@@ -132,7 +132,7 @@ let sealLong(kind: Stdlib.__QuicPacket.Kind, keys: Stdlib.__QuicCrypto.Keys, des
       let minimum = if kind == Stdlib.__QuicPacket.Kind.Initial then 1200 - Stdlib.Blob.__byteLength(prefix) - 22 else 0 in
       let padding = minimum - Stdlib.Blob.__byteLength(payload) in
       let body = if padding > 0 then Stdlib.Blob.concat([
-        payload, Stdlib.Blob.__fromInt64List(Stdlib.List.repeatUnsafe(Stdlib.Int.fromInt64(padding), 0)) ]) else payload in
+        payload, Stdlib.Blob.__fromInt64List(Stdlib.List.repeat(padding, 0)) ]) else payload in
       match Stdlib.__QuicPacket.__sealLong(keys, prefix, body, number) with
       | Error(message) -> Error(message)
       | Ok(packet) -> if Stdlib.Blob.__byteLength(packet) > 4096 then Error("QUIC packet exceeds datagram limit") else Ok(packet)

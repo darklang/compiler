@@ -31,7 +31,7 @@ module BigTestCase =
    |> (+) "\nstring length: "
    |> (+) (Stdlib.Int64.toString sl)
    |> (+) "\nbytes length: "
-   |> (+) (Stdlib.Int.toString bl)
+   |> (+) (Stdlib.Int64.toString bl)
    |> (+) "\nbool: "
    |> (+) (Stdlib.Bool.toString r)
    |> (+) "\nfloat: "

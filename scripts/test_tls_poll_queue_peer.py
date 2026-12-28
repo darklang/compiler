@@ -49,9 +49,9 @@ let output (connection: Stdlib.__Network.TcpConnection) (transport: Stdlib.__Htt
 let run (port: Int64) (mode: String) : Stdlib.Result.Result<Unit, String> =
   Stdlib.__Network.connectTcp4 [127L, 0L, 0L, 1L] port 10000L |> Stdlib.Result.mapError Stdlib.Int64.toString |> Stdlib.Result.andThen (fun connection ->
     let result =
-      let secret = Stdlib.Blob.__fromInt64List (Stdlib.List.repeatUnsafe 32 0L) in
+      let secret = Stdlib.Blob.__fromInt64List (Stdlib.List.repeat 32 0L) in
       Stdlib.__Tls13.trafficKeys secret |> Stdlib.Result.andThen (fun keys ->
-        let bytes = Stdlib.String.toBlob (Stdlib.String.join (Stdlib.List.repeatUnsafe 16 (Stdlib.String.repeat "y" 1000)) "") in
+        let bytes = Stdlib.String.toBlob (Stdlib.String.join (Stdlib.List.repeat 16 (Stdlib.String.repeat "y" 1000)) "") in
         fill connection bytes 0L 0L |> Stdlib.Result.andThen (fun total ->
           let transport = Stdlib.__HttpTransport.secure connection (Stdlib.__Tls13Client.SecureKeys { client = keys, server = keys, clientSecret = secret, serverSecret = secret, pending = Stdlib.Blob.empty }) in
           let _ = Stdlib.printLine ("BLOCKED " + Stdlib.Int64.toString total) in

@@ -44,8 +44,8 @@ let verify(algorithm: Int64, modulus: Blob, exponent: Blob, message: Blob, signa
         Stdlib.__RsaMontgomery.publicPow(signature, exponent, modulus) |> Stdlib.Result.map(fun em ->
         let digestLength = Stdlib.Blob.__byteLength(digestInfo) in
         let delimiter = length - digestLength - 1 in
-        let actual = Stdlib.Blob.slice(em, Stdlib.Int.fromInt64(delimiter + 1),
-                       Stdlib.Int.fromInt64(digestLength)) in
+        let actual = Stdlib.Blob.slice(em, delimiter + 1,
+                       digestLength) in
         (delimiter >= 10 &&
             Stdlib.Blob.__getByte(em, 0) == 0 &&
             Stdlib.Blob.__getByte(em, 1) == 1 &&

@@ -13,9 +13,9 @@ allocation shapes are deliberately similar.
 | Name | Exact signature |
 | --- | --- |
 | `Blob.empty` | `Blob` value |
-| `Blob.length` | `Blob -> Int` |
+| `Blob.length` | `Blob -> Int64` |
 | `Blob.concat` | `List<Blob> -> Blob` |
-| `Blob.slice` | `Blob -> Int -> Int -> Blob` |
+| `Blob.slice` | `Blob -> Int64 -> Int64 -> Blob` |
 | `Blob.toHex` | `Blob -> String` |
 | `Blob.fromHex` | `String -> Result<Blob, String>` |
 | `Blob.toBase64` | `Blob -> String` |

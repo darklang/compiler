@@ -499,7 +499,7 @@ def main():
             assert run("Hosted.doubleBig 12345678901234567890z\n") == "24691357802469135780z"
             assert run("Hosted.isHalf 0.5\n") is True
             assert run("Hosted.isHalf 0.25\n") is False
-            assert run('Stdlib.Blob.length (Hosted.sameBytes (Stdlib.Blob.fromString "abc"))\n') == "3z"
+            assert run('Stdlib.Blob.length (Hosted.sameBytes (Stdlib.Blob.fromString "abc"))\n') == "3"
             assert run("Hosted.recordPattern 5L\n") == 1
             assert run("Hosted.recordPattern 7L\n") == 7
             for text, feature in (("Hosted.unknownPattern 1L\n", "uses the match pattern MPFuture"),):

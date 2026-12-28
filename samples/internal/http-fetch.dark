@@ -2,12 +2,12 @@
 
 let byteLength (value: String) : Int64 = Stdlib.String.byteLength value
 let byteAt (value: String) (index: Int64) : Int64 =
-    match Stdlib.String.getByteAt value (Stdlib.Int.fromInt64 index) with
+    match Stdlib.String.getByteAt value index with
     | Some byte -> Stdlib.Int64.fromUInt8 byte
     | None -> -1L
 let slice (value: String) (start: Int64) (end_: Int64) : String =
     let bytes = Stdlib.Blob.slice (Stdlib.String.toBlob value)
-                    (Stdlib.Int.fromInt64 start) (Stdlib.Int.fromInt64 (end_ - start)) in
+                    start (end_ - start) in
     match Stdlib.Blob.toString bytes with
     | Ok text -> text
     | Error _ -> "[invalid UTF-8 boundary]"
@@ -202,7 +202,7 @@ let readResponse (connection: Stdlib.__Network.TcpConnection) (buffer: Blob)
                 | Error code -> Error ("TCP read failed: errno " + Stdlib.Int64.toString code)
                 | Ok chunk ->
                     let length = Stdlib.Blob.length chunk in
-                    let _ = log ("Received " + Stdlib.Int.toString length + " bytes") in
+                    let _ = log ("Received " + Stdlib.Int64.toString length + " bytes") in
                     if length == 0 then
                         match Stdlib.__HttpWire.parseResponse "GET" true buffer with
                         | Ok response -> Ok response
@@ -259,7 +259,7 @@ let sendSecureRequest (origin: Stdlib.__HttpWire.Url)
                         roots (Stdlib.String.toBlob request) with
                 | Error message -> Error ("TLS: " + message)
                 | Ok response ->
-                    let _ = log ("Authenticated response bytes: " + Stdlib.Int.toString (Stdlib.Blob.length response)) in
+                    let _ = log ("Authenticated response bytes: " + Stdlib.Int64.toString (Stdlib.Blob.length response)) in
                     match Stdlib.__HttpWire.parseResponse "GET" true response with
                     | Ok parsed -> Ok parsed
                     | Error (Invalid message) -> Error ("HTTP framing: " + message)
@@ -306,7 +306,7 @@ let printHeaders (headers: List<(String * String)>) : Unit =
 let display (status: String) (headers: List<(String * String)>) (body: Blob) : Unit =
     let _ = log ("Response status: " + status) in
     let _ = printHeaders headers in
-    let _ = log ("Body bytes: " + Stdlib.Int.toString (Stdlib.Blob.length body)) in
+    let _ = log ("Body bytes: " + Stdlib.Int64.toString (Stdlib.Blob.length body)) in
     match Stdlib.Blob.toString body with
     | Error message -> log ("Body is not UTF-8: " + message)
     | Ok html ->

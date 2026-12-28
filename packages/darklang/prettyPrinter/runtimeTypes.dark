@@ -292,6 +292,6 @@ let dval(branchId: Uuid, value: Darklang.LanguageTools.RuntimeTypes.Dval): Strin
         | _ -> prefix + "(" + Stdlib.String.join(Stdlib.List.map(fields, fun item -> Darklang.PrettyPrinter.RuntimeTypes.dval(branchId, item)), ", ") + ")"
     | DApplicable(AppNamedFn(named)) -> Darklang.PrettyPrinter.RuntimeTypes.fnName(branchId, named.name)
     | DApplicable(AppLambda(_)) -> "(lambda)"
-    | DBytes(item) -> "<Bytes: " + Stdlib.Int.toString(Stdlib.Blob.length(item)) + " bytes>"
+    | DBytes(item) -> "<Bytes: " + Stdlib.Int64.toString(Stdlib.Blob.length(item)) + " bytes>"
     | DStreamStub(_) -> "<stream: stub>"
     | DSecret(name, _) -> "secret " + name

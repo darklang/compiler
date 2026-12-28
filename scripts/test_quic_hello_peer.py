@@ -35,7 +35,7 @@ match Stdlib.Blob.fromHex "{parameters.hex()}", Stdlib.Blob.fromHex "{DESTINATIO
   match Stdlib.__Tls13.quicClientHello "localhost" random pair.publicKey parameters, Stdlib.__QuicCrypto.initial destination with
   | Ok hello, Ok keys ->
     let _ = Stdlib.printLine ("HELLO " + Stdlib.Blob.toHex hello) in
-    match Stdlib.__QuicWire.integer (match Stdlib.Int.toInt64 (Stdlib.Blob.length hello) with | Some size -> size | None -> 0L), Stdlib.Blob.fromHex "0600" with
+    match Stdlib.__QuicWire.integer (Stdlib.Blob.length hello), Stdlib.Blob.fromHex "0600" with
     | Error message, _ -> Stdlib.printLine message
     | _, Error message -> Stdlib.printLine message
     | Ok length, Ok prefix ->

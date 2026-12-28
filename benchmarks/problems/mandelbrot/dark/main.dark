@@ -46,10 +46,10 @@ let countAll (startY: Int64) (endY: Int64) (size: Int64) (maxIter: Int64) (count
         countAll (startY + 1L) endY size maxIter (count + rowCount)
 
 // Full benchmark: size=200, maxIter=50
-let benchmarkArg (index: Int) : Int64 =
+let benchmarkArg (index: Int64) : Int64 =
     match Stdlib.Cli.__Args.int64 index with
     | Ok value -> value
     | Error message -> Builtin.crash message
 
-let size = benchmarkArg 0z in
-Builtin.printLine (Stdlib.Int64.toString (countAll 0L size size (benchmarkArg 1z) 0L))
+let size = benchmarkArg 0L in
+Builtin.printLine (Stdlib.Int64.toString (countAll 0L size size (benchmarkArg 1L) 0L))

@@ -4,7 +4,7 @@ module Darklang.Stdlib.__Tls13ServerHello
 type Extension = { kind: Int64, data: Blob }
 type Hello = { raw: Blob, session: Blob, keyShare: Stdlib.Option.Option<Blob>, protocols: List<Blob>, extensions: List<Stdlib.__Tls13ServerHello.Extension> }
 
-let __slice(data: Blob, start: Int64, length: Int64): Blob = Stdlib.Blob.slice(data, Stdlib.Int.fromInt64(start), Stdlib.Int.fromInt64(length))
+let __slice(data: Blob, start: Int64, length: Int64): Blob = Stdlib.Blob.slice(data, start, length)
 
 let __find(extensions: List<Stdlib.__Tls13ServerHello.Extension>, kind: Int64): Stdlib.Option.Option<Blob> =
   match extensions with

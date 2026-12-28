@@ -57,14 +57,14 @@ let makeRandomFasta (n: Int64) (table: List<(Int64 * Float)>) (seed: Int64) (i: 
 // Full size: n=100000
 // 2n=200000 repeat, 3n=300000 random iub, 5n=500000 random homo
 
-let benchmarkArg (index: Int) : Int64 =
+let benchmarkArg (index: Int64) : Int64 =
     match Stdlib.Cli.__Args.int64 index with
     | Ok value -> value
     | Error message -> Builtin.crash message
 
 // ALU sequence bytes (287 chars)
 let aluBytes = [71L, 71L, 67L, 67L, 71L, 71L, 71L, 67L, 71L, 67L, 71L, 71L, 84L, 71L, 71L, 67L, 84L, 67L, 65L, 67L, 71L, 67L, 67L, 84L, 71L, 84L, 65L, 65L, 84L, 67L, 67L, 67L, 65L, 71L, 67L, 65L, 67L, 84L, 84L, 84L, 71L, 71L, 71L, 65L, 71L, 71L, 67L, 67L, 71L, 65L, 71L, 71L, 67L, 71L, 71L, 71L, 67L, 71L, 71L, 65L, 84L, 67L, 65L, 67L, 67L, 84L, 71L, 65L, 71L, 71L, 84L, 67L, 65L, 71L, 71L, 65L, 71L, 84L, 84L, 67L, 71L, 65L, 71L, 65L, 67L, 67L, 65L, 71L, 67L, 67L, 84L, 71L, 71L, 67L, 67L, 65L, 65L, 67L, 65L, 84L, 71L, 71L, 84L, 71L, 65L, 65L, 65L, 67L, 67L, 67L, 67L, 71L, 84L, 67L, 84L, 67L, 84L, 65L, 67L, 84L, 65L, 65L, 65L, 65L, 65L, 84L, 65L, 67L, 65L, 65L, 65L, 65L, 65L, 84L, 84L, 65L, 71L, 67L, 67L, 71L, 71L, 71L, 67L, 71L, 84L, 71L, 71L, 84L, 71L, 71L, 67L, 71L, 67L, 71L, 67L, 71L, 67L, 67L, 84L, 71L, 84L, 65L, 65L, 84L, 67L, 67L, 67L, 65L, 71L, 67L, 84L, 65L, 67L, 84L, 67L, 71L, 71L, 71L, 65L, 71L, 71L, 67L, 84L, 71L, 65L, 71L, 71L, 67L, 65L, 71L, 71L, 65L, 71L, 65L, 65L, 84L, 67L, 71L, 67L, 84L, 84L, 71L, 65L, 65L, 67L, 67L, 67L, 71L, 71L, 71L, 65L, 71L, 71L, 67L, 71L, 71L, 65L, 71L, 71L, 84L, 84L, 71L, 67L, 65L, 71L, 84L, 71L, 65L, 71L, 67L, 67L, 71L, 65L, 71L, 65L, 84L, 67L, 71L, 67L, 71L, 67L, 67L, 65L, 67L, 84L, 71L, 67L, 65L, 67L, 84L, 67L, 67L, 65L, 71L, 67L, 67L, 84L, 71L, 71L, 71L, 67L, 71L, 65L, 67L, 65L, 71L, 65L, 71L, 67L, 71L, 65L, 71L, 65L, 67L, 84L, 67L, 67L, 71L, 84L, 67L, 84L, 67L, 65L, 65L, 65L, 65L, 65L] in
-let n = benchmarkArg 0z in
+let n = benchmarkArg 0L in
 let iub = [(97L, 0.27), (99L, 0.12), (103L, 0.12), (116L, 0.27), (66L, 0.02), (68L, 0.02), (72L, 0.02), (75L, 0.02), (77L, 0.02), (78L, 0.02), (82L, 0.02), (83L, 0.02), (86L, 0.02), (87L, 0.02), (89L, 0.02)] in
 let homosapiens = [(97L, 0.3029549426680), (99L, 0.1979883004921), (103L, 0.1975473066391), (116L, 0.3015094502008)] in
 let iubCum = makeCumulative iub 0.0 in

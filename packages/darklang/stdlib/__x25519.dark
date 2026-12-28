@@ -23,7 +23,7 @@ let __field(limbs: List<Int64>): Stdlib.__X25519.Field =
   Stdlib.__X25519.Field { limbs = limbs }
 
 let __constant(value: Int64): Stdlib.__X25519.Field =
-  Stdlib.__X25519.__field(Stdlib.List.push(Stdlib.List.repeatUnsafe(15z, 0), value))
+  Stdlib.__X25519.__field(Stdlib.List.push(Stdlib.List.repeat(15L, 0), value))
 
 let __combine(left: Stdlib.__X25519.Field, right: Stdlib.__X25519.Field, subtract: Bool): Stdlib.__X25519.Field =
   Stdlib.__X25519.__field(

@@ -31,10 +31,10 @@ let __entries(data: Blob, position: Int64, end_: Int64, count: Int64, acc: List<
       let next = extensionStart + extensionLength in
       if extensionLength > 16384 || next > end_ then Error("Invalid TLS certificate list")
       else
-        let der = Stdlib.Blob.slice(data, Stdlib.Int.fromInt64(certificateStart),
-                    Stdlib.Int.fromInt64(certificateLength)) in
-        let extensions = Stdlib.Blob.slice(data, Stdlib.Int.fromInt64(extensionStart),
-                           Stdlib.Int.fromInt64(extensionLength)) in
+        let der = Stdlib.Blob.slice(data, certificateStart,
+                    certificateLength) in
+        let extensions = Stdlib.Blob.slice(data, extensionStart,
+                           extensionLength) in
         Stdlib.__Tls13Certificate.__entries(data, next, end_, count + 1,
           Stdlib.List.push(acc, Stdlib.__Tls13Certificate.Entry { der = der, extensions = extensions }))
 
@@ -65,20 +65,20 @@ let parseCertificateVerify(handshake: Blob): Stdlib.Result.Result<Stdlib.__Tls13
        && signatureLength == length - 8 then
       Ok(Stdlib.__Tls13Certificate.CertificateVerify {
             algorithm = algorithm,
-            signature = Stdlib.Blob.slice(handshake, Stdlib.Int.fromInt64(8),
-                          Stdlib.Int.fromInt64(signatureLength)) })
+            signature = Stdlib.Blob.slice(handshake, 8,
+                          signatureLength) })
     else
       Error("Invalid TLS CertificateVerify message")
 
 let certificateVerifyInput(transcript: Blob): Blob =
   // RFC 8446 section 4.4.3: context separation precedes the transcript hash.
-  let prefix = Stdlib.Blob.__fromInt64List(Stdlib.List.repeatUnsafe(64z, 32)) in
+  let prefix = Stdlib.Blob.__fromInt64List(Stdlib.List.repeat(64L, 32)) in
   Stdlib.Blob.concat(
     [prefix, Stdlib.String.toBlob("TLS 1.3, server CertificateVerify"),
      Stdlib.Blob.__fromInt64List([0]), Stdlib.Crypto.sha256(transcript)])
 
 let certificateVerifyInput384(transcript: Blob): Blob =
-  let prefix = Stdlib.Blob.__fromInt64List(Stdlib.List.repeatUnsafe(64z, 32)) in
+  let prefix = Stdlib.Blob.__fromInt64List(Stdlib.List.repeat(64L, 32)) in
   Stdlib.Blob.concat(
     [prefix, Stdlib.String.toBlob("TLS 1.3, server CertificateVerify"),
      Stdlib.Blob.__fromInt64List([0]), Stdlib.Crypto.sha384(transcript)])

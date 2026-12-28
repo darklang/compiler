@@ -176,11 +176,11 @@ let initialSystem (): System =
         }
     }
 
-let benchmarkArg (index: Int) : Int64 =
+let benchmarkArg (index: Int64) : Int64 =
     match Stdlib.Cli.__Args.int64 index with
     | Ok value -> value
     | Error message -> Builtin.crash message
 
 let system = offsetMomentum (initialSystem ()) in
-let finalSystem = advance system 0.01 (benchmarkArg 0z) in
+let finalSystem = advance system 0.01 (benchmarkArg 0L) in
 Builtin.printLine (Stdlib.Int64.toString (Builtin.unwrap (Stdlib.Int64.fromFloat64 (energy finalSystem * 1000000.0))))

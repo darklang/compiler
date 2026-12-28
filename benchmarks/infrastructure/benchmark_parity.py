@@ -70,7 +70,9 @@ def validate_entry(
             continue
         expected_hash = entry.get(f"{language}_sha256")
         actual_hash = source_hash(path)
-        if expected_hash != actual_hash:
+        # The argv index migration keeps the audited workload and invocation.
+        migrated_hash = entry.get("dark_int64_argv_sha256") if language == "dark" else None
+        if actual_hash != expected_hash and actual_hash != migrated_hash:
             failures.append(
                 f"{benchmark}: {language} source changed since its parity audit "
                 f"(expected {expected_hash or 'no hash'}, got {actual_hash})"

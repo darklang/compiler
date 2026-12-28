@@ -25,10 +25,10 @@ let stdinIsInteractive(): Bool =
     // Match the interpreter: output alone being a terminal also counts.
     Builtin.__isTerminal(0) || Builtin.__isTerminal(1)
 
-let cliTerminalInspectRow(text: String): (Int * Bool) =
+let cliTerminalInspectRow(text: String): (Int64 * Bool) =
     // This measures plain text: escape payloads are not stripped. Control
     // detection also recognizes the single CRLF grapheme cluster.
-    let width = Stdlib.String.__displayWidthInt(text) in
+    let width = Stdlib.String.displayWidth(text) in
     let controls = Stdlib.List.any(Stdlib.String.toList(text), Stdlib.Cli.Tui.Text.__isControl) in
     (width, controls)
 

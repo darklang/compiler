@@ -40,7 +40,7 @@ let run (port: Int64) (mode: String) : Stdlib.Result.Result<Unit, String> =
         | Ok now ->
           if empty != None || now - started > 250L then Error "Unready socket read blocked"
           else if mode == "fill" then
-            let bytes = Stdlib.String.toBlob (Stdlib.String.join (Stdlib.List.repeatUnsafe 16 (Stdlib.String.repeat "y" 1000)) "") in
+            let bytes = Stdlib.String.toBlob (Stdlib.String.join (Stdlib.List.repeat 16 (Stdlib.String.repeat "y" 1000)) "") in
             fill connection bytes now 0L 0L |> Stdlib.Result.andThen (fun total ->
               if total == 0L then Error "Write made no progress" else let _ = Stdlib.printLine ("BLOCKED " + Stdlib.Int64.toString total) in Ok ())
           else Stdlib.__Network.pollWriteTcp connection (Stdlib.String.toBlob "HELLO") |> Stdlib.Result.mapError Stdlib.Int64.toString |> Stdlib.Result.andThen (fun sent ->

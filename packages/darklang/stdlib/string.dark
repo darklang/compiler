@@ -368,10 +368,6 @@ let __displayWidthGraphemes(graphemes: List<String>, total: Int64): Int64 =
     | cluster :: rest ->
         Stdlib.String.__displayWidthGraphemes(rest, total + Stdlib.String.__clusterDisplayWidth(cluster))
 
-/// How many cells `value` occupies in a fixed-width grid.
-let __displayWidthInt(value: String): Int =
-    Stdlib.Int.fromInt64(Stdlib.String.__displayWidthGraphemes(Stdlib.String.__toGraphemes(value), 0))
-
 let __isEmpty(value: String): Bool = Stdlib.String.__byteLength(value) == 0
 
 let __intToInt64(value: Int): Int64 =
@@ -636,30 +632,12 @@ let __indexOfInt(value: String, search: String): Stdlib.Option.Option<Int> =
     | None -> None
     | Some(index) -> Some(Stdlib.String.__utf16IndexAtByte(value, index))
 
-let __firstMatch(previous: Stdlib.Option.Option<Int>, index: Int): Stdlib.Option.Option<Int> =
-    match previous with
-    | Some(value) -> Some(value)
-    | None -> Some(index)
-
-let __egcIndex(values: List<String>, search: List<String>, index: Int, first: Stdlib.Option.Option<Int>, last: Stdlib.Option.Option<Int>): (Stdlib.Option.Option<Int> * Stdlib.Option.Option<Int>) =
-    let matches = Stdlib.String.__startsWithList(values, search) in
-    let nextFirst = if matches then Stdlib.String.__firstMatch(first, index) else first in
-    let nextLast = if matches then Some(index) else last in
+let __lastGraphemeIndex(values: List<String>, search: List<String>, index: Int64, last: Stdlib.Option.Option<Int64>): Stdlib.Option.Option<Int64> =
+    let nextLast = if Stdlib.String.__startsWithList(values, search) then Some(index) else last in
     match values with
-    | [] -> (nextFirst, nextLast)
+    | [] -> nextLast
     | _head :: rest ->
-        Stdlib.String.__egcIndex(rest, search, index + Stdlib.Int.fromInt64(1), nextFirst, nextLast)
-
-let indexOfEgc(value: String, search: String): Stdlib.Option.Option<Int> =
-    let zero = Stdlib.Int.fromInt64(0) in
-    if Stdlib.String.isEmpty(search) then Some(zero)
-    else Stdlib.Tuple2.first(
-        Stdlib.String.__egcIndex(Stdlib.String.__toGraphemes(value), Stdlib.String.__toGraphemes(search), zero, None, None))
-
-let lastIndexOfEgc(value: String, search: String): Stdlib.Option.Option<Int> =
-    if Stdlib.String.isEmpty(search) then Some(Stdlib.String.__lengthInt(value))
-    else Stdlib.Tuple2.second(
-        Stdlib.String.__egcIndex(Stdlib.String.__toGraphemes(value), Stdlib.String.__toGraphemes(search), Stdlib.Int.fromInt64(0), None, None))
+        Stdlib.String.__lastGraphemeIndex(rest, search, index + 1, nextLast)
 
 // A byte match is a whole-Char match when both of its ends are boundaries. The
 // first or last byte match settles the answer when its ends are ASCII; any
@@ -685,18 +663,6 @@ let __split(value: String, separator: String): List<String> =
     if Stdlib.String.isEmpty(separator) then Stdlib.String.__toGraphemes(value)
     else Stdlib.String.__splitFrom(value, separator, Stdlib.String.__byteLength(separator), Stdlib.String.__byteLength(value), 0, [])
 
-
-let __splitNInt(string: String, separator: String, n: Int): List<String> =
-  if n <= 1z || separator == "" then
-    [ string ]
-  else
-    // indexOfEgc (not indexOf) because first / dropFirst / length are EGC-indexed.
-    match String.indexOfEgc(string, separator) with
-    | None -> [ string ]
-    | Some(i) ->
-      let before = String.__firstInt(string, i)
-      let rest = String.__dropFirstInt(string, i + String.__lengthInt(separator))
-      List.push(String.__splitNInt(rest, separator, n - 1z), before)
 
 // Matches the interpreter, which normalizes the whole result.
 let __replaceAll(value: String, search: String, replacement: String): String =
@@ -781,21 +747,6 @@ let __padEndInt(string: String, padWith: String, goalLength: Int): Result.Result
     let padCount = goalLength - String.__lengthInt(string)
     let pad = String.__repeatInt(padWith, padCount)
     Result.Result.Ok(string + pad)
-
-// Pad to display cells without clipping text that already meets the target width.
-let padStartToWidth(s: String, width: Int): String =
-  let padding = width - (String.__displayWidthInt(s))
-  if padding <= 0z then s else (String.__repeatInt(" ", padding)) + s
-
-let padEndToWidth(s: String, width: Int): String =
-  let padding = width - (String.__displayWidthInt(s))
-  if padding <= 0z then s else s + (String.__repeatInt(" ", padding))
-
-let ellipsis(s: String, length: Int): String =
-  if String.__lengthInt(s) > length then
-    (String.__sliceInt(s, 0z, length)) + "..."
-  else
-    s
 
 let articleFor(nextWord: String): String =
   let vowels = [ 'A', 'E', 'I', 'O', 'U', 'a', 'e', 'i', 'o', 'u' ]
@@ -953,14 +904,6 @@ let __dropFirst(value: String, characterCount: Int64): String =
     Stdlib.String.__dropFirstInt(value, Stdlib.Int.fromInt64(characterCount))
 
 
-let __charIndex(value: String, search: String, byteMatch: Stdlib.Option.Option<Int64>, fallback: String -> String -> Stdlib.Option.Option<Int>): Stdlib.Option.Option<Int64> =
-    match byteMatch with
-    | None -> None
-    | Some(index) ->
-        if Stdlib.String.__matchesChars(value, search, index) then
-            Some(Stdlib.String.__graphemeLength(Stdlib.String.__byteSlice(value, 0, index)))
-        else Stdlib.Option.map(fallback(value, search), fun found -> Builtin.unwrap(Stdlib.Int.toInt64(found)))
-
 // The Char index of the first whole-Char match of search, as the interpreter counts.
 let indexOf(value: String, search: String): Stdlib.Option.Option<Int64> =
     if Stdlib.String.isEmpty(search) then Some(0)
@@ -971,4 +914,12 @@ let indexOf(value: String, search: String): Stdlib.Option.Option<Int64> =
 // The Char index of the last whole-Char match of search, as the interpreter counts.
 let lastIndexOf(value: String, search: String): Stdlib.Option.Option<Int64> =
     if Stdlib.String.isEmpty(search) then Some(Stdlib.String.length(value))
-    else Stdlib.String.__charIndex(value, search, Stdlib.String.__byteLastIndexOf(value, search), Stdlib.String.lastIndexOfEgc)
+    else
+        match Stdlib.String.__byteLastIndexOf(value, search) with
+        | None -> None
+        | Some(index) ->
+            if Stdlib.String.__matchesChars(value, search, index) then
+                Some(Stdlib.String.__graphemeLength(Stdlib.String.__byteSlice(value, 0, index)))
+            else
+                Stdlib.String.__lastGraphemeIndex(
+                    Stdlib.String.__toGraphemes(value), Stdlib.String.__toGraphemes(search), 0, None)

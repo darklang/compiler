@@ -333,8 +333,8 @@ let tryExtract evidence inertScopes functionNames parameterTypes infer
                   runtimeInputs = S.add source.H.id next.runtimeInputs;
                 } )
         | Some (id, [ count; value ])
-          when named id "Darklang.Stdlib.List.repeatUnsafe_i64" -> (
-            let count = operand state (( = ) AST.TInt) count in
+          when named id "Darklang.Stdlib.List.repeat_i64" -> (
+            let count = operand state (( = ) AST.TInt64) count in
             let value = operand state (( = ) AST.TInt64) value in
             match (count, value) with
             | Some count, Some value ->
@@ -480,7 +480,7 @@ let tryExtract evidence inertScopes functionNames parameterTypes infer
     | Some (id, _)
       when named id "Darklang.Stdlib.List.map_i64_i64"
            || named id "Darklang.Stdlib.List.reverse_i64"
-           || named id "Darklang.Stdlib.List.repeatUnsafe_i64"
+           || named id "Darklang.Stdlib.List.repeat_i64"
            || named id "Darklang.Stdlib.List.fold_i64_i64" ->
         true
     | _ -> false

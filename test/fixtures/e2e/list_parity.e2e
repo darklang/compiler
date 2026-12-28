@@ -9,7 +9,7 @@ Stdlib.List.getAt ([1L, 2L, 3L]) 9223372036854775807L = None
 
 Stdlib.List.range (-1L) 2L = [-1L, 0L, 1L, 2L]
 Stdlib.List.range 2L 1L = []
-Stdlib.List.repeatUnsafe 3z "x" = ["x", "x", "x"]
+Stdlib.List.repeat 3L "x" = ["x", "x", "x"]
 Stdlib.List.repeat 0L 1L = []
 Stdlib.List.repeat (-4L) "x" = []
 

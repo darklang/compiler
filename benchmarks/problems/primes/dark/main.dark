@@ -23,9 +23,9 @@ let countPrimes (n: Int64) (count: Int64) : Int64 =
 
 // Count primes up to 10000
 // Expected: 1229 primes
-let benchmarkArg (index: Int) : Int64 =
+let benchmarkArg (index: Int64) : Int64 =
     match Stdlib.Cli.__Args.int64 index with
     | Ok value -> value
     | Error message -> Builtin.crash message
 
-Builtin.printLine (Stdlib.Int64.toString (countPrimes (benchmarkArg 0z) 0L))
+Builtin.printLine (Stdlib.Int64.toString (countPrimes (benchmarkArg 0L) 0L))

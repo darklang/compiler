@@ -45,9 +45,9 @@ let matmulChecksum (n: Int64) : Int64 =
     let result = multiplyCells a b n 0L 0L Stdlib.Dict.empty in
     checksumCells result (n * n) 0L 0L
 
-let benchmarkArg (index: Int) : Int64 =
+let benchmarkArg (index: Int64) : Int64 =
     match Stdlib.Cli.__Args.int64 index with
     | Ok value -> value
     | Error message -> Builtin.crash message
 
-Builtin.printLine (Stdlib.Int64.toString (matmulChecksum (benchmarkArg 0z)))
+Builtin.printLine (Stdlib.Int64.toString (matmulChecksum (benchmarkArg 0L)))

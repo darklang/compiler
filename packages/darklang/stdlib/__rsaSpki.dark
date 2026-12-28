@@ -34,8 +34,8 @@ let __algorithm(data: Blob, start: Int64, end_: Int64): Bool =
   match Stdlib.__RsaSpki.__tlv(data, start, end_, 6) with
   | None -> false
   | Some((oidStart, oidEnd)) ->
-    let oid = Stdlib.Blob.slice(data, Stdlib.Int.fromInt64(oidStart),
-                Stdlib.Int.fromInt64(oidEnd - oidStart)) in
+    let oid = Stdlib.Blob.slice(data, oidStart,
+                oidEnd - oidStart) in
     if Stdlib.Blob.toHex(oid) != "2A864886F70D010101" then false
     else
       match Stdlib.__RsaSpki.__tlv(data, oidEnd, end_, 5) with
@@ -56,8 +56,8 @@ let __positiveInteger(data: Blob, offset: Int64, limit: Int64): Stdlib.Option.Op
         else if first >= 128 then -1
         else start in
       if contentStart < 0 then None
-      else Some((Stdlib.Blob.slice(data, Stdlib.Int.fromInt64(contentStart),
-                    Stdlib.Int.fromInt64(end_ - contentStart)), end_))
+      else Some((Stdlib.Blob.slice(data, contentStart,
+                    end_ - contentStart), end_))
 
 let __rsaKey(data: Blob, offset: Int64, limit: Int64): Stdlib.Option.Option<Stdlib.__RsaSpki.PublicKey> =
   match Stdlib.__RsaSpki.__tlv(data, offset, limit, 48) with

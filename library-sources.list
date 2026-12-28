@@ -128,7 +128,6 @@ packages/darklang/stdlib/dict.dark
 packages/darklang/stdlib/sqlite.dark
 packages/darklang/stdlib/dict/__hamt.dark
 packages/darklang/stdlib/uuid.dark
-packages/darklang/stdlib/diff.dark
 packages/darklang/languageTools/runtimeTypes/fqTypeName.dark
 packages/darklang/languageTools/runtimeTypes/fqValueName.dark
 packages/darklang/languageTools/runtimeTypes/fqTraitName.dark

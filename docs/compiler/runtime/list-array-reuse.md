@@ -11,7 +11,7 @@ a supported list operation after monomorphization and lambda lifting, before
 AST-to-ANF lowering destroys collection semantics. Supported operations are
 `List.map<Int64, Int64>`, `List.reverse<Int64>`, and
 `List.fold<Int64, Int64>`, plus runtime-sized construction with
-`List.repeatUnsafe<Int64>(count: Int, value: Int64)`. Literal lengths are no
+`List.repeat(count: Int64, value: Int64)`. Literal lengths are no
 longer restricted to the small allocator's 28-element limit. Scalar bindings
 and region results have type `Int64` or `Bool`; the repeat count is a
 constructor-specific managed `Int` operand, not a general managed region value.

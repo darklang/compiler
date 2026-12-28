@@ -37,7 +37,7 @@ def main():
         assert run('Stdlib.String.slice("hello world", 2, 7)') == 'Ok("llo w")'
         assert run('"hello" |> Stdlib.String.slice(1, 3)') == 'Ok("el")'
         assert run("Stdlib.List.length([1, 2, 3])") == "3"
-        assert run('Stdlib.Blob.length(Stdlib.Blob.empty) == 0z') == "true"
+        assert run('Stdlib.Blob.length(Stdlib.Blob.empty) == 0L') == "true"
         assert run('Stdlib.Bytes.length(Stdlib.Bytes.empty) == 0L') == "true"
         assert run('Stdlib.String.indexOf("hello", "l")') == "Some(2)"
         assert run('Stdlib.Dict.fromList([("a", 1), ("a", 2)])') == '{ "a": 2 }'
