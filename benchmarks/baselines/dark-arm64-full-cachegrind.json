@@ -10,127 +10,127 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "4635e1340878d76e8625ddea643585651f10892e3c57fcb7c05ce159852ac545",
-  "generated_at": "2026-12-28T00:50:32+00:00",
+  "generated_at": "2026-12-28T09:53:13+00:00",
   "compiler": {
-    "commit": "6381bc72e6e2a0564d4965aa1c387794b4545b9d",
-    "subject": "Merge remote-tracking branch 'origin/task/stdlib-int64-widths' into task/compiler-bigint"
+    "commit": "e2c51625db4b9eba81cc5a5526a444324cb95b6d",
+    "subject": "Avoid extra conversions in CLI parsing and string repetition"
   },
   "benchmarks": [
     {
       "name": "ackermann",
-      "instructions": 122786248
+      "instructions": 122786236
     },
     {
       "name": "binary_trees",
-      "instructions": 10422897
+      "instructions": 10422885
     },
     {
       "name": "collatz",
-      "instructions": 91656740
+      "instructions": 91656734
     },
     {
       "name": "edigits",
-      "instructions": 29833005
+      "instructions": 29832993
     },
     {
       "name": "factorial",
-      "instructions": 53492
+      "instructions": 53480
     },
     {
       "name": "fannkuch",
-      "instructions": 166540993
+      "instructions": 166540987
     },
     {
       "name": "fasta",
-      "instructions": 5506876
+      "instructions": 5506870
     },
     {
       "name": "fft",
-      "instructions": 1812289
+      "instructions": 1812277
     },
     {
       "name": "fib",
-      "instructions": 7629138
+      "instructions": 7629132
     },
     {
       "name": "huffman",
-      "instructions": 108625075
+      "instructions": 108625057
     },
     {
       "name": "leibniz",
-      "instructions": 17002104
+      "instructions": 17002098
     },
     {
       "name": "mandelbrot",
-      "instructions": 15140495
+      "instructions": 15140483
     },
     {
       "name": "matmul",
-      "instructions": 32778671
+      "instructions": 32778665
     },
     {
       "name": "merkletrees",
-      "instructions": 3869441
+      "instructions": 3869429
     },
     {
       "name": "myers_diff",
-      "instructions": 2492342
+      "instructions": 2491655
     },
     {
       "name": "nbody",
-      "instructions": 10802965
+      "instructions": 10802959
     },
     {
       "name": "nqueen",
-      "instructions": 6924076
+      "instructions": 6924070
     },
     {
       "name": "nsieve",
-      "instructions": 39188558
+      "instructions": 39188546
     },
     {
       "name": "pisum",
-      "instructions": 803588
+      "instructions": 803576
     },
     {
       "name": "primes",
-      "instructions": 1229365
+      "instructions": 1229359
     },
     {
       "name": "quicksort",
-      "instructions": 59478603
+      "instructions": 59478591
     },
     {
       "name": "raytracer",
-      "instructions": 36803268
+      "instructions": 36803256
     },
     {
       "name": "regex_lite",
-      "instructions": 656456
+      "instructions": 656221
     },
     {
       "name": "spectral_norm",
-      "instructions": 184364790
+      "instructions": 184364778
     },
     {
       "name": "string_equality",
-      "instructions": 1168352
+      "instructions": 1168340
     },
     {
       "name": "sum_to_n",
-      "instructions": 53624
+      "instructions": 53612
     },
     {
       "name": "tak",
-      "instructions": 48001840
+      "instructions": 48001816
     },
     {
       "name": "tinytemplate",
-      "instructions": 46666810
+      "instructions": 46666798
     },
     {
       "name": "warden",
-      "instructions": 452293
+      "instructions": 452058
     }
   ]
 }
