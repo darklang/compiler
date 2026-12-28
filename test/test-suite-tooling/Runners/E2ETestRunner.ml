@@ -358,7 +358,6 @@ type suiteContext = {
 type preambleBuildSpec = {
   sourceFile : string;
   preamble : string;
-  functionLineMap : int SM.t;
   allowInternal : bool;
 }
 
@@ -378,23 +377,8 @@ let buildPreambleBuildSpec sourceFile tests =
     |> List.sort_uniq StringOrder.compare
   in
   match preambles with
-  | [ preamble ] -> (
-      let maps =
-        List.map
-          (fun (t : e2eTest) ->
-            SM.of_list (StringMap.bindings t.functionLineMap))
-          tests
-      in
-      match maps with
-      | first :: rest when List.for_all (SM.equal Int.equal first) rest ->
-          Ok
-            {
-              sourceFile;
-              preamble;
-              functionLineMap = first;
-              allowInternal = isInternalTestFile sourceFile;
-            }
-      | _ -> Error ("Multiple function line maps found for " ^ sourceFile))
+  | [ preamble ] ->
+      Ok { sourceFile; preamble; allowInternal = isInternalTestFile sourceFile }
   | _ -> Error ("Multiple preambles found for " ^ sourceFile)
 
 let collectTypeAppsFromProgram program =
@@ -867,8 +851,7 @@ let buildSuiteContexts stdlib tests passTimingRecorder =
                     }
               | Some analysis when SI.SpecSet.is_empty plan.stdlibSpecs ->
                   PreambleCompilation.buildPreambleContextFromAnalysis
-                    specialized analysis plan.specialization
-                    plan.spec.sourceFile plan.spec.functionLineMap recorder
+                    specialized analysis plan.specialization recorder
                   |> Result.map snd
                   |> Result.map_error (fun e ->
                       "Preamble build error (" ^ plan.spec.sourceFile ^ "): "
@@ -896,8 +879,7 @@ let buildSuiteContexts stdlib tests passTimingRecorder =
                        analysis.CC.genericFuncDefs specs
                    in
                    PreambleCompilation.buildPreambleContextFromAnalysis
-                     specialized analysis specialization plan.spec.sourceFile
-                     plan.spec.functionLineMap recorder)
+                     specialized analysis specialization recorder)
                   |> Result.map snd
                   |> Result.map_error (fun e ->
                       "Preamble build error (" ^ plan.spec.sourceFile ^ "): "
@@ -1319,11 +1301,9 @@ let batchBindingPrefix tests =
       parts
   in
   let existing =
-    List.concat_map
-      (fun prepared ->
-        StringMap.bindings prepared.test.functionLineMap |> List.map fst)
-      tests
-    |> SS.of_list
+    List.fold_left
+      (fun names prepared -> SS.union names prepared.test.preambleNames)
+      SS.empty tests
   in
   let rec pick attempt =
     let prefix =

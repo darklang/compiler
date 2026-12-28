@@ -1,5 +1,4 @@
 (* E2EFormat.mli - Parse unchanged source, expectations, options and scoped preambles. *)
-module StringMap : Map.S with type key = string
 
 type testStdin = Closed | Bytes of string
 type outputMatch = NormalizedText | ExactBytes
@@ -44,7 +43,7 @@ type e2eTest = {
   disableFunctionTreeShaking : bool;
   disableLeakCheck : bool;
   sourceFile : string;
-  functionLineMap : int StringMap.t;
+  preambleNames : Dark_compiler.StringOrder.Set.t;
 }
 
 val parseE2ETestFile : string -> (e2eTest list, string) result

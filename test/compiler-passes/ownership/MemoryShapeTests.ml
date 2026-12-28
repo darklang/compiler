@@ -925,7 +925,7 @@ let tests =
       testRcSourceTypeFingerprintIsStructuralAndStable );
     ( "Rc release-plan fingerprints are compositional and stable",
       testRcReleasePlanFingerprintIsCompositionalAndStable );
-    ( "Rc release-plan cache keys are compact only for large plans",
+    ( "Rc release-plan type keys are compact only for large plans",
       testRcReleasePlanTypeKeyOnlyFingerprintsLargePlans );
     ( "RcReleasePlan of type uses record metadata",
       testRcReleasePlanOfTypeUsesRecordMetadata );

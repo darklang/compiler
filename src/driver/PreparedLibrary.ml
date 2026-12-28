@@ -113,6 +113,9 @@ let build ?decisions ?recorder progress kind target =
 
 let prepare ?(progress = ignore) ?decisions kind target path =
   let* library = build ?decisions progress kind target in
+  (* Release front-end and allocation scratch space before Marshal allocates
+     its sharing table for the entire library. *)
+  Gc.compact ();
   stage progress "write";
   let* () = write kind target path library in
   progress Ready;

@@ -38,14 +38,14 @@ let upstreamLibrary includeTests =
 (* Select over both the library and its test helpers. *)
 let selection () =
   let upstream = upstreamLibrary true in
-     let* sources = parseEmbedded (upstream @ EmbeddedStdlib.sources) in
-     UpstreamSelection.compute
-       ~check:(fun ?only units ->
-         Result.map ignore
-           (WrittenChecking.checkSourceUnitsWithBase ?only None true false units))
-       ~roots:(List.map fst upstream)
-       ~supplements:(List.map fst EmbeddedStdlib.sources)
-       sources
+  let* sources = parseEmbedded (upstream @ EmbeddedStdlib.sources) in
+  UpstreamSelection.compute
+    ~check:(fun ?only units ->
+      Result.map ignore
+        (WrittenChecking.checkSourceUnitsWithBase ?only None true false units))
+    ~roots:(List.map fst upstream)
+    ~supplements:(List.map fst EmbeddedStdlib.sources)
+    sources
 
 let parseSelected decisions files =
   let* decisions =
@@ -107,10 +107,6 @@ let selectedNames ?decisions () =
           [])
   |> Result.ok
 
-(* Build stdlib in isolation, returning reusable result.
-   This can be called once and the result reused for multiple user program compilations. *)
-(* Without [testParts] the result leaves out what only the test runner reads
-   (optimized bodies, typed AST, type map), so lowering does not hold them. *)
 let launchFacts functions =
   let readers =
     List.fold_left
@@ -138,8 +134,10 @@ let launchFacts functions =
   in
   (readers, launchInitializer)
 
-let buildSourceStdlibWithTrace ?(progress = fun _ -> ()) ?(testParts = true)
-    loadSources target recorder =
+(* Selection, checking and optimization are target independent. Prepare them
+   eagerly so a multi-target build can supply the same SSA to each backend. *)
+let prepareSourceStdlib ?(progress = ignore) ?(testParts = true) loadSources
+    recorder =
   let measure ?stage name operation =
     Option.iter progress stage;
     let start = Int64.to_float (Mtime_clock.elapsed_ns ()) /. 1e6 in
@@ -149,8 +147,8 @@ let buildSourceStdlibWithTrace ?(progress = fun _ -> ()) ?(testParts = true)
     result
   in
   let* sources, darkInternals =
-    measure ~stage:"parse" "Stdlib detail: Source loading and parsing" (fun () ->
-        loadSources ())
+    measure ~stage:"parse" "Stdlib detail: Source loading and parsing"
+      (fun () -> loadSources ())
   in
   let* _, checked, written =
     measure ~stage:"type-check" "Stdlib detail: Type checking" (fun () ->
@@ -166,8 +164,6 @@ let buildSourceStdlibWithTrace ?(progress = fun _ -> ()) ?(testParts = true)
   let typed = CheckedAST.programFromCheckedParts (symbols, tops) in
   (* Extract generic function definitions for on-demand monomorphization. *)
   let generic = SpecializationIdentity.extractGenericFuncDefs typed in
-  (* Build module registry once (reused across all compilations). *)
-  let _moduleRegistry = DarkStdlib.buildModuleRegistry () in
   let* conversion =
     measure ~stage:"convert" "Stdlib detail: Declaration conversion" (fun () ->
         P.convertTypedDeclarationsWithTrace recorder None (P.Monomorphize None)
@@ -180,20 +176,12 @@ let buildSourceStdlibWithTrace ?(progress = fun _ -> ()) ?(testParts = true)
   let registries = conversion.P.registries in
   let returns = P.extractReturnTypes registries.AST_to_ANF.funcReg in
   let names = X.buildBaseFuncNames registries in
-  let context =
-    X.buildContext target conversion.P.symbols env
-      (X.checkedValueArtifacts typed)
-      generic K.empty registries names returns
-  in
-  let context =
-    {
-      context with
-      X.writtenEnvironment =
-        Some
-          (WrittenChecking.includeAllocatedFunctions conversion.P.symbols
-             written
-          |> WrittenChecking.declareDarkInternals darkInternals);
-    }
+  let symbols = conversion.P.symbols in
+  let values = X.checkedValueArtifacts typed in
+  let writtenEnvironment =
+    Some
+      (WrittenChecking.includeAllocatedFunctions symbols written
+      |> WrittenChecking.declareDarkInternals darkInternals)
   in
   let options = CompilerOptions.defaultOptions in
   progress "optimize";
@@ -203,13 +191,8 @@ let buildSourceStdlibWithTrace ?(progress = fun _ -> ()) ?(testParts = true)
       ANFPipeline.stdlibInliningConfig FunctionIdMap.empty M.empty F.empty
       conversion.P.functions FunctionIdMap.empty false recorder
   in
-  let context = X.includeCompiledFunctions functions context in
-  let ssaMap =
-    List.map (fun (func : SSAANF.functionDef) -> (func.SSAANF.name, func)) conversion.P.functions
-    |> M.of_list
-  in
-  let ids =
-    List.map (fun (func : SSAANF.functionDef) -> (func.SSAANF.name, func.SSAANF.id)) functions
+  let anfMap =
+    List.map (fun (func : ANF.functionDef) -> (func.ANF.name, func)) functions
     |> M.of_list
   in
   let launch, launchInit = launchFacts ssa in
@@ -228,44 +211,61 @@ let buildSourceStdlibWithTrace ?(progress = fun _ -> ()) ?(testParts = true)
   let inline =
     SSAInlining.externalCandidates InliningCommon.defaultConfig functions
   in
-  progress "lower";
-  let* allocated, summaries =
-    NativePipeline.lowerToAllocatedLirWithKnown FunctionIdMap.empty target 0
-      options elapsed recorder "stdlib" ssa typeMap registries None
-      returns
+  let lower target =
+    let context =
+      X.buildContext target symbols env values generic K.empty registries names
+        returns
+      |> X.includeCompiledFunctions functions
+    in
+    let context = { context with X.writtenEnvironment } in
+    progress "lower";
+    let* allocated, summaries =
+      NativePipeline.lowerToAllocatedLirWithKnown FunctionIdMap.empty target 0
+        options elapsed recorder "stdlib" ssa typeMap registries None returns
+    in
+    let callGraph =
+      DeadCodeElimination.buildCallGraph
+        (List.map
+           (fun (func : LIR.functionDef) -> (func.LIR.name, func.LIR.id))
+           allocated
+        |> M.of_list)
+        allocated
+    in
+    Ok
+      {
+        X.typedAST = typed;
+        context;
+        allocatedFunctions = allocated;
+        callGraphSummaries = summaries;
+        stdlibCallGraph = callGraph;
+        stdlibAnfFunctions = anfMap;
+        stdlibFunctionIds = ids;
+        stdlibDefinitionNames = definitionNames;
+        stdlibLaunchState = launch;
+        stdlibLaunchInitializer = launchInit;
+        stdlibInlineCandidates = inline;
+        stdlibSsaCallGraph = ssaGraph;
+        stdlibTypeMap = (if testParts then typeMap else ANF.TypeMap.empty);
+      }
   in
-  let callGraph =
-    DeadCodeElimination.buildCallGraph
-      (List.map
-         (fun (func : LIR.functionDef) -> (func.LIR.name, func.LIR.id))
-         allocated
-      |> M.of_list)
-      allocated
-  in
-  Ok
-    {
-      X.typedAST = typed;
-      context;
-      allocatedFunctions = allocated;
-      callGraphSummaries = summaries;
-      stdlibCallGraph = callGraph;
-      stdlibSsaFunctions = ssaMap;
-      stdlibFunctionIds = ids;
-      stdlibDefinitionNames = definitionNames;
-      stdlibLaunchState = launch;
-      stdlibLaunchInitializer = launchInit;
-      stdlibInlineCandidates = inline;
-      stdlibSsaCallGraph = ssaGraph;
-      stdlibTypeMap = (if testParts then typeMap else ANF.TypeMap.empty);
-    }
+  Ok lower
 
 let buildStdlibFromSources ?recorder target sources =
-  buildSourceStdlibWithTrace (fun () -> Ok (sources, S.empty)) target recorder
+  let* lower = prepareSourceStdlib (fun () -> Ok (sources, S.empty)) recorder in
+  lower target
 
-let buildStdlibWithTrace ?progress ?testParts ?decisions ?(withTests = false) target recorder =
-  buildSourceStdlibWithTrace ?progress ?testParts (fun () ->
-      loadStdlib ?decisions withTests)
-    target recorder
+let prepareStdlib ?progress ?testParts ?decisions ?(withTests = false) recorder
+    =
+  prepareSourceStdlib ?progress ?testParts
+    (fun () -> loadStdlib ?decisions withTests)
+    recorder
+
+let buildStdlibWithTrace ?progress ?testParts ?decisions ?withTests target
+    recorder =
+  let* lower =
+    prepareStdlib ?progress ?testParts ?decisions ?withTests recorder
+  in
+  lower target
 
 let buildStdlib ?progress ?decisions target =
   buildStdlibWithTrace ?progress ?decisions target None
@@ -425,10 +425,9 @@ let buildStdlibSpecializations (stdlib : X.stdlibResult) specs externalTypes
       let* typeDefs, functions = AST_to_ANF.splitDeclarations prepared in
       let symbols = CheckedAST.programSymbols prepared in
       let registries, local, functions =
-        P.buildRegistriesForProgram recorder
-          (Some base.X.symbols)
-          symbols true base.X.registries.AST_to_ANF.moduleRegistry
-          base.X.registries typeDefs functions
+        P.buildRegistriesForProgram recorder (Some base.X.symbols) symbols true
+          base.X.registries.AST_to_ANF.moduleRegistry base.X.registries typeDefs
+          functions
       in
       let registries =
         {
@@ -488,8 +487,8 @@ let buildStdlibSpecializations (stdlib : X.stdlibResult) specs externalTypes
       let returns = X.mergeReturnTypes base.X.returnTypes localReturns in
       let* allocated, summaries =
         NativePipeline.lowerToAllocatedLirWithKnown stdlib.X.callGraphSummaries
-          base.X.target 0 options elapsed recorder
-          "stdlib_specializations" ssa typeMap registries None returns
+          base.X.target 0 options elapsed recorder "stdlib_specializations" ssa
+          typeMap registries None returns
       in
       let allLir = stdlib.X.allocatedFunctions @ allocated in
       let typeMap = ANF.TypeMap.merge stdlib.X.stdlibTypeMap typeMap in
@@ -549,8 +548,8 @@ let buildStdlibSpecializations (stdlib : X.stdlibResult) specs externalTypes
           X.context;
           allocatedFunctions = allLir;
           callGraphSummaries =
-            FunctionSummary.mergeFunctionSummaries
-              stdlib.X.callGraphSummaries summaries;
+            FunctionSummary.mergeFunctionSummaries stdlib.X.callGraphSummaries
+              summaries;
           stdlibCallGraph = callGraph;
           stdlibSsaFunctions = ssaMap;
           stdlibFunctionIds = M.fold M.add newIds stdlib.X.stdlibFunctionIds;

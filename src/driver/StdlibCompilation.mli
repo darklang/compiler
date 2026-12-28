@@ -6,6 +6,18 @@ val buildStdlibFromSources :
   Validation.validatedSourceFile list ->
   (CompilationContexts.stdlibResult, string) result
 
+(* Finish the target-independent passes now. Each call to the returned
+   function lowers the same optimized SSA for the requested target. *)
+val prepareStdlib :
+  ?progress:(string -> unit) ->
+  ?testParts:bool ->
+  ?decisions:UpstreamSelection.decisions ->
+  ?withTests:bool ->
+  CompilerOptions.passTimingRecorder option ->
+  ( Platform.target -> (CompilationContexts.stdlibResult, string) result,
+    string )
+  result
+
 (* [progress] hears each stage's name as it starts. Without [testParts]
    (default true) the result leaves out what only the test runner reads:
    optimized bodies, typed AST, type map. *)

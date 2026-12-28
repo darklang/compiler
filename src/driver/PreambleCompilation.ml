@@ -107,24 +107,6 @@ let buildCheckedContext (stdlib : X.stdlibResult)
             symbolic;
       } )
 
-let buildPreambleContext allowInternal (stdlib : X.stdlibResult) preamble
-    _sourceFile _funcLineMap recorder =
-  if Text.trim preamble = "" then
-    Ok
-      ( stdlib,
-        {
-          X.context = stdlib.X.context;
-          typeMap = stdlib.X.stdlibTypeMap;
-          symbolicFunctions = [];
-          callGraphSummaries = FunctionIdMap.empty;
-          symbolicCallGraph = FunctionIdMap.empty;
-        } )
-  else
-    let* analysis =
-      PreambleAnalysis.analyzePreamble allowInternal stdlib preamble
-    in
-    buildCheckedContext stdlib analysis recorder
-
 (* Compile original, independently parsed package units without an entry expression. *)
 let buildPackageContext stdlib sources =
   let* analysis = PreambleAnalysis.analyzeSources true stdlib sources in
@@ -133,8 +115,7 @@ let buildPackageContext stdlib sources =
 (* Build preamble context from a typed preamble analysis and precomputed specializations. *)
 let buildPreambleContextFromAnalysis (stdlib : X.stdlibResult)
     (analysis : X.preambleAnalysis)
-    (specialization : SpecializationIdentity.specializationResult) _sourceFile
-    _funcLineMap recorder =
+    (specialization : SpecializationIdentity.specializationResult) recorder =
   let specs =
     P.mergeSpecRegistries stdlib.X.context.X.specRegistry
       specialization.SpecializationIdentity.specRegistry

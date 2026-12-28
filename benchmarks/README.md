@@ -228,13 +228,13 @@ The timing output includes exclusive top-level compiler/test phases plus
 diagnostic overlapping subphases for JSON planning and ARM64 code generation.
 The codegen profile separates metadata analysis, function collection, runtime
 helper generation, instruction-list assembly, and the final symbolic peephole
-pass; it also reports ARM64-function and canonical JSON-plan cache hits.
+pass.
 Suite-context timings split test/preamble planning from stdlib-specialization
 and preamble-build overhead. The targeted JSON suite measures scalar, 1 KiB
 flat-record, 1 KiB collection, and 64 KiB nested record/sum decodes, executable
 size, and leak behavior.
 
-The codegen profile attributes ARM64 cache misses by function and reports the
+The codegen profile attributes ARM64 generation time by function and reports the
 remaining whole-program codegen time separately. Profiling is disabled unless
 the output flag is present. These diagnostics do not replace the canonical
 full benchmark gate.

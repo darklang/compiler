@@ -136,11 +136,11 @@ jobs:
               touch "$dir/$name.running"
               timeout --kill-after=10s 20m "$@" > "$dir/$name.log" 2>&1 & names[$!]=$name
             }
+            libraries=$(mktemp -d) || exit 1
+            trap 'rm -rf "$libraries"' EXIT
+            start prepare-libraries ./run-tests --prepare-test-libraries="$libraries"
             start check-porting bash scripts/check-porting
             start runtest dune runtest
-            libraries=$(mktemp -d)
-            ./run-tests --prepare-test-libraries="$libraries"
-            for k in $(seq 6); do start shard-$k ./run-tests --test-libraries="$libraries" --ai --shard=$k/6; done
             start cross-division ./run-tests --ai --target="$cross_target" --filter=division-operands
             start cross-syscalls ./run-tests --ai --target="$cross_target" --filter=syscall-smoke
             (
@@ -151,12 +151,17 @@ jobs:
             ) &
             heartbeat=$!
             status=0
-            for _ in "${!names[@]}"; do
+            for ((finished=0; finished < ${#names[@]}; finished++)); do
               wait -n -p pid; code=$?
               name=${names[$pid]}
               rm -f "$dir/$name.running"
               if [ "$code" = 0 ]; then
                 echo "done: $name in ${SECONDS}s (pass)"
+                if [ "$name" = prepare-libraries ]; then
+                  for k in $(seq 6); do
+                    start shard-$k ./run-tests --test-libraries="$libraries" --ai --shard=$k/6
+                  done
+                fi
               else
                 status=1
                 echo "done: $name in ${SECONDS}s (FAIL, exit $code); its last lines:"

@@ -136,8 +136,7 @@ reject this general call node and use the closed signature because external
 source lists still have the persistent skew-list representation. Owned
 whole-function inputs and fixed-point specialization scheduling now run in the
 production pipeline. Scheduling is bounded by iteration, generated-group, and
-rewritten-call limits, and its cache descriptors retain exact source bodies,
-canonical contracts, and dependencies. The resulting ownership HIR remains an
+rewritten-call limits. The resulting ownership HIR remains an
 analysis artifact until ownership-aware ANF lowering consumes it. That lowering
 now emits the scheduled clones and call rewrites, preserves positional
 ownership contracts in the ANF conversion result, and revalidates their arity
@@ -283,9 +282,8 @@ without candidate proof, then lazily tries only refinements usable by the call,
 preferring a unique result with the fewest unique-input requirements and
 stopping at the first verified boundary. Search is bounded; exhaustion or an
 unprovable request keeps the established contract instead of failing
-compilation. Positive and negative demand results are cached within the
-schedule, so equivalent calls share proof work and uncalled functions perform
-none.
+compilation. Each demand is evaluated against the current contracts.
+Uncalled functions require no proof work.
 
 Mutually visible and recursive functions remain one proof unit. A call entering
 an SCC creates an atomic group request, candidate-owned contracts verify its
@@ -332,7 +330,7 @@ include:
    elaboration; whole-function HIR must retain that established boundary.
 3. Carry the registered HIR call boundary through whole-function construction,
    then add representation interfaces, bounded specialization, explicit
-   conversion profitability, specialization scheduling, and cache integration.
+   conversion profitability and specialization scheduling.
 4. Add a true internal array calling convention for non-fused and recursive
    specializations. Current optimized boundaries are eliminated by source
    fusion; ordinary public and borrowed `List` boundaries remain persistent.
