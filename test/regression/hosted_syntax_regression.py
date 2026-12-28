@@ -487,7 +487,7 @@ def main():
             assert [run(f"Hosted.asPatterns({x}L)\n") for x in (5, 7, 1)] == [51, 14, 0]
             assert run("Hosted.headPlusLength([5L, 6L])\n") == 7
             assert run("Hosted.headPlusLength([])\n") == 0
-            assert run("Hosted.applyPair (20L, fun x -> x + 22L)\n") == 42
+            assert run("Hosted.applyPair((20L, fun x -> x + 22L))\n") == 42
             assert [run(f"Hosted.charKind({c})\n") for c in ("'\\\\'", "'\\n'", "'\\''", "'x'")] == \
                 ["backslash", "newline", "quote", "other"]
             assert run("Hosted.tabChar(1L) == '\\t'\n") is True
@@ -524,7 +524,7 @@ def main():
                 "--keep-going", "--report", str(report)], env=env, capture_output=True, timeout=300)
             reasons = [json.loads(line)["reason"] for line in report.read_text().splitlines()]
             assert reasons == ["", "uses the match pattern MPFuture, which this compiler does not support",
-                "uses(function, or, value, Stdlib.Dict.noSuchFunction), which(the, compiler, does, not, define)"], reasons
+                "uses function or value Stdlib.Dict.noSuchFunction, which the compiler does not define"], reasons
             # --check answers per package item, without a caller or arguments.
             checked = subprocess.run([compiler, *cache, "--check", "--package-server",
                 f"http://127.0.0.1:{server.server_port}", "Hosted.pipePlus", "Hosted.price",
