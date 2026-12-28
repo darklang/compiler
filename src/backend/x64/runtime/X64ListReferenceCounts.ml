@@ -34,7 +34,7 @@ type listLeafPayloadRelease =
 (*   RDI = untagged node address *)
 (*   RSI = payload size *)
 (*   R8  = refcount address, then child pointer for addChild *)
-(*   R9  = refcount value, old free list head, bounds check temp *)
+(*   R9  = refcount value, old free list head *)
 (*   R10 = prefix/suffix count *)
 (*   R14 = heap pointer (upper bound, read-only) *)
 (*   R15 = free list base (read-only) *)
@@ -55,10 +55,8 @@ let generateListRefCountDecHelperWith helperLabel enableLeakCheck recordRegistry
     }
   in
   let leakDec = genLeakCounterDec helperCtx in
-  (* Inline helper: process child pointer in R8. *)
-  (* If R8 is a valid tagged list pointer: *)
-  (*   - If RAX == 0: set RAX = R8 (use as next work item) *)
-  (*   - Else: PUSH R8 and increment RCX (add to work stack) *)
+  (* Queue a non-null child. The traversal checks its tag and heap bounds
+     before reading its refcount. *)
   let addChild suffix =
     let doneLabel = label ("child_done_" ^ suffix) in
     let pushLabel = label ("child_push_" ^ suffix) in
@@ -66,21 +64,6 @@ let generateListRefCountDecHelperWith helperLabel enableLeakCheck recordRegistry
       (* Skip null *)
       X86_64.TEST_reg (X86_64.R8, X86_64.R8);
       X86_64.Jcc (X86_64.EQ, doneLabel);
-      (* Check tag is in [1,6]. *)
-      X86_64.MOV_reg (X86_64.R9, X86_64.R8);
-      X86_64.AND_imm (X86_64.R9, 7l);
-      X86_64.TEST_reg (X86_64.R9, X86_64.R9);
-      X86_64.Jcc (X86_64.EQ, doneLabel);
-      X86_64.CMP_imm (X86_64.R9, 6l);
-      X86_64.Jcc (X86_64.GT, doneLabel);
-      (* Bounds check untagged address *)
-      X86_64.MOV_reg (X86_64.R9, X86_64.R8);
-      X86_64.AND_imm (X86_64.R9, -8l);
-      X86_64.CMP_reg (X86_64.R9, freeListBase);
-      X86_64.Jcc (X86_64.B, doneLabel);
-      X86_64.CMP_reg (X86_64.R9, heapPtr);
-      X86_64.Jcc (X86_64.AE, doneLabel);
-      (* Valid child: add to work *)
       X86_64.TEST_reg (X86_64.RAX, X86_64.RAX);
       X86_64.Jcc (X86_64.NE, pushLabel);
       X86_64.MOV_reg (X86_64.RAX, X86_64.R8);
@@ -261,15 +244,12 @@ let generateListRefCountDecHelperWith helperLabel enableLeakCheck recordRegistry
     X86_64.PUSH X86_64.R13;
     (* RAX = tagged list pointer, init pending count *)
     X86_64.XOR_reg (X86_64.RCX, X86_64.RCX);
-    (* pending = 0 *)
-    X86_64.JMP loopCheck;
     X86_64.Label loopCheck;
     X86_64.TEST_reg (X86_64.RAX, X86_64.RAX);
     X86_64.Jcc (X86_64.EQ, popOrRet);
     (* Extract tag *)
     X86_64.MOV_reg (X86_64.RDX, X86_64.RAX);
     X86_64.AND_imm (X86_64.RDX, 7l);
-    X86_64.TEST_reg (X86_64.RDX, X86_64.RDX);
     X86_64.Jcc (X86_64.EQ, popOrRet);
     (* Untag: RDI = RAX & ~7 *)
     X86_64.MOV_reg (X86_64.RDI, X86_64.RAX);
@@ -312,16 +292,8 @@ let generateListRefCountDecHelperWith helperLabel enableLeakCheck recordRegistry
     X86_64.MOV_imm32 (X86_64.RSI, 96l);
     (* RSI = payload size, RDI = untagged address, RDX = tag *)
     X86_64.Label haveSize;
-    (* Refcount at [RDI + RSI] *)
-    X86_64.MOV_reg (X86_64.R8, X86_64.RDI);
-    X86_64.ADD_reg (X86_64.R8, X86_64.RSI);
-    (* R8 = &refcount *)
-    X86_64.MOV_load (X86_64.R9, X86_64.R8, 0l);
-    (* R9 = refcount *)
-    X86_64.SUB_imm (X86_64.R9, 1l);
-    X86_64.MOV_store (X86_64.R8, 0l, X86_64.R9);
-    (* store decremented *)
-    X86_64.TEST_reg (X86_64.R9, X86_64.R9);
+    X86_64.LEA_index (X86_64.R8, X86_64.RDI, X86_64.RSI, 1, 0l);
+    X86_64.SUB_mem_imm (X86_64.R8, 0l, 1l);
     X86_64.Jcc (X86_64.NE, popOrRet);
     (* refcount > 0, done *)
 
@@ -343,10 +315,9 @@ let generateListRefCountDecHelperWith helperLabel enableLeakCheck recordRegistry
   (* --- VECTOR root (tag 4): its tree at 16 --- *)
   @ [
       X86_64.Label collectVRoot;
-      X86_64.XOR_reg (X86_64.RAX, X86_64.RAX);
-      X86_64.MOV_load (X86_64.R8, X86_64.RDI, 16l);
+      X86_64.MOV_load (X86_64.RAX, X86_64.RDI, 16l);
+      X86_64.JMP freeNode;
     ]
-  @ addChild "vroot_tree" @ [ X86_64.JMP freeNode ]
   (* --- VECTOR inner node (tag 5): count at 0, children from 8 --- *)
   @ [
       X86_64.Label collectVNode;
@@ -403,11 +374,9 @@ let generateListRefCountDecHelperWith helperLabel enableLeakCheck recordRegistry
   (* --- DIGIT (tag 1): tree and remaining-spine children at 16 and 24 --- *)
   @ [
       X86_64.Label collectSingle;
-      X86_64.XOR_reg (X86_64.RAX, X86_64.RAX);
-      X86_64.MOV_load (X86_64.R8, X86_64.RDI, 16l);
+      X86_64.MOV_load (X86_64.RAX, X86_64.RDI, 16l);
+      X86_64.MOV_load (X86_64.R8, X86_64.RDI, 24l);
     ]
-  @ addChild "digit_tree"
-  @ [ X86_64.MOV_load (X86_64.R8, X86_64.RDI, 24l) ]
   @ addChild "digit_rest" @ [ X86_64.JMP freeNode ]
   (* --- NODE (tag 3): release the value before collecting children. Payload *)
   (* helpers may use RAX as scratch, so no structural work can be pending yet. *)
@@ -669,7 +638,9 @@ let generateListRefCountIncHelper () =
   let size24 = label "size_24" in
   let size32 = label "size_32" in
   let size264 = label "size_264" in
-  let haveAddress = label "have_address" in
+  let incrementAt offset =
+    [ X86_64.ADD_mem_imm (X86_64.RAX, offset, 1l); X86_64.RET ]
+  in
 
   [
     X86_64.Label listRefCountIncHelperLabel;
@@ -678,7 +649,6 @@ let generateListRefCountIncHelper () =
     X86_64.Jcc (X86_64.EQ, helperRet);
     X86_64.MOV_reg (X86_64.RCX, X86_64.RAX);
     X86_64.AND_imm (X86_64.RCX, 7l);
-    X86_64.TEST_reg (X86_64.RCX, X86_64.RCX);
     X86_64.Jcc (X86_64.EQ, helperRet);
     X86_64.CMP_imm (X86_64.RCX, 6l);
     X86_64.Jcc (X86_64.GT, helperRet);
@@ -686,8 +656,7 @@ let generateListRefCountIncHelper () =
     (* A bare tag 4 is the spare-tag sentinel of a sum, not a vector. *)
     X86_64.TEST_reg (X86_64.RAX, X86_64.RAX);
     X86_64.Jcc (X86_64.EQ, helperRet);
-    (* RAX = &refcount: after a 264-byte vector, 32-byte digit or vector,
-       24-byte node or 8-byte leaf *)
+    (* Refcounts follow the payload at a fixed offset for each node tag. *)
     X86_64.CMP_imm (X86_64.RCX, 1l);
     X86_64.Jcc (X86_64.EQ, size32);
     X86_64.CMP_imm (X86_64.RCX, 4l);
@@ -696,20 +665,8 @@ let generateListRefCountIncHelper () =
     X86_64.Jcc (X86_64.GE, size264);
     X86_64.CMP_imm (X86_64.RCX, 3l);
     X86_64.Jcc (X86_64.EQ, size24);
-    X86_64.ADD_imm (X86_64.RAX, 8l);
-    X86_64.JMP haveAddress;
-    X86_64.Label size24;
-    X86_64.ADD_imm (X86_64.RAX, 24l);
-    X86_64.JMP haveAddress;
-    X86_64.Label size32;
-    X86_64.ADD_imm (X86_64.RAX, 32l);
-    X86_64.JMP haveAddress;
-    X86_64.Label size264;
-    X86_64.ADD_imm (X86_64.RAX, 264l);
-    X86_64.Label haveAddress;
-    X86_64.MOV_load (X86_64.RCX, X86_64.RAX, 0l);
-    X86_64.ADD_imm (X86_64.RCX, 1l);
-    X86_64.MOV_store (X86_64.RAX, 0l, X86_64.RCX);
-    X86_64.Label helperRet;
-    X86_64.RET;
   ]
+  @ incrementAt 8l @ [ X86_64.Label size24 ] @ incrementAt 24l
+  @ [ X86_64.Label size32 ] @ incrementAt 32l @ [ X86_64.Label size264 ]
+  @ incrementAt 264l
+  @ [ X86_64.Label helperRet; X86_64.RET ]
