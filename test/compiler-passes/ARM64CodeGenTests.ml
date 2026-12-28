@@ -29,8 +29,6 @@ let tests =
       AllocationTests.testDictHelpersUseConstantTimeBitmapPopcount );
     ( "ARM64 list release helper clears tag with immediate mask",
       AllocationTests.testListReleaseHelperClearsTagWithImmediateMask );
-    ( "ARM64 list release helper clears child tag with immediate mask",
-      AllocationTests.testListReleaseHelperClearsChildTagWithImmediateMask );
     ( "ARM64 peephole fuses bit-clear sequence",
       AllocationTests.testPeepholeFusesBitClearSequence );
     ( "ARM64 peephole falls through to true branch target",

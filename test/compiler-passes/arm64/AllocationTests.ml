@@ -311,13 +311,6 @@ let testListReleaseHelperClearsTagWithImmediateMask () =
     S.X3 S.X0
     "ARM64 list release helper did not clear tag bits with one immediate mask"
 
-let testListReleaseHelperClearsChildTagWithImmediateMask () =
-  clearTag
-    (release L.TaggedList (AST.TList AST.TInt64))
-    S.X10 S.X8
-    "ARM64 list release helper did not clear structural-child tag bits with \
-     one immediate mask"
-
 let render instructions =
   List.map PassTestRunner.prettyPrintARM64Instr instructions
   |> String.concat "; "

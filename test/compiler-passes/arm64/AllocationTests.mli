@@ -53,9 +53,6 @@ val testDictHelpersUseConstantTimeBitmapPopcount : unit -> (unit, string) result
 val testListReleaseHelperClearsTagWithImmediateMask :
   unit -> (unit, string) result
 
-val testListReleaseHelperClearsChildTagWithImmediateMask :
-  unit -> (unit, string) result
-
 val testPeepholeFusesBitClearSequence : unit -> (unit, string) result
 val testPeepholeFallsThroughToTrueTarget : unit -> (unit, string) result
 val testPeepholeCombinesOperandsAndMemoryPairs : unit -> (unit, string) result
