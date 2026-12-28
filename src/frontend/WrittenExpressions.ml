@@ -346,10 +346,15 @@ let rec checkExpression (globals : globals) locals symbols expected expression =
       | Ok (typ, value, symbols) -> checkedLiteral expected symbols typ value
       | Error original ->
           bind (check symbols None record) (fun (typ, _, checkedSymbols) ->
+              let receiverType =
+                if WrittenCheckingState.hasPendingInteger checkedSymbols typ then
+                  AST.TInt64
+                else typ
+              in
               bind
                 (WrittenTraitSupport.receiverMethod globals
                    (WrittenCheckingState.symbols checkedSymbols)
-                   typ name)
+                   receiverType name)
                 (function
                   | None -> Error original
                   | Some traitName ->

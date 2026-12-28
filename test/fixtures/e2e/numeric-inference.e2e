@@ -45,3 +45,6 @@ false && 5 = false
 Stdlib.List.append([[1]], []) = [[1], []]
 $"a{1 + 1}b{1.5}c" = "a2b1.5c"
 type NumericBox<'a> = { value: 'a } let box = NumericBox { value = 40 } in Stdlib.Int64.fromUInt16(box.value) = 40
+let n = 0 in let inverse = ~n in Stdlib.Int64.fromUInt16(inverse) = 65535
+let n = 1 in let inverse = -(n) in Stdlib.Int64.fromInt8(inverse) = -1
+(7).display = "7"

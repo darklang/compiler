@@ -16,6 +16,11 @@ let limits = function
   | AST.TUInt128 -> Some (128, false)
   | _ -> None
 
+let isInteger typ = typ = AST.TInt || Option.is_some (limits typ)
+
+let isSigned typ =
+  typ = AST.TInt || Option.fold ~none:false ~some:snd (limits typ)
+
 let validate typ value =
   match limits typ with
   | None when typ = AST.TInt -> Ok ()
@@ -34,7 +39,7 @@ let validate typ value =
 let contextualType expected value =
   let typ =
     match expected with
-    | Some typ when typ = AST.TInt || Option.is_some (limits typ) -> typ
+    | Some typ when isInteger typ -> typ
     | _ -> AST.TInt64
   in
   Result.map (fun () -> typ) (validate typ value)

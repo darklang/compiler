@@ -753,30 +753,24 @@ let defer check symbols wanted expression first (failure : failure) =
       match check symbols None expression with
       | Error _ -> first
       | Ok (actual, value, symbols) ->
+          let symbols =
+            WrittenCheckingState.defaultRelatedIntegers [ wanted; actual ] symbols
+          in
           let actual = WrittenCheckingState.resolve symbols actual in
           let wanted = WrittenCheckingState.resolve symbols wanted in
-          let classified =
-            if WrittenCheckingState.hasPendingInteger symbols actual then
-              Result.map
-                (fun symbols -> (AST.TInt64, symbols))
-                (WrittenCheckingState.constrain AST.TInt64 actual symbols)
-            else Ok (actual, symbols)
-          in
-          Result.bind classified (fun (actual, symbols) ->
-              if
-                actual = AST.TNever
-                || Option.is_some
-                     (Unification.reconcileTypes None wanted actual)
-              then first
-              else
-                let binding, symbols =
-                  WrittenCheckingState.allocateBinding "deferred" symbols
-                in
-                let message, symbols =
-                  failure actual (CheckedAST.Local binding) symbols
-                in
-                let raise, symbols = raiseAt wanted message symbols in
-                Ok
-                  ( wanted,
-                    CheckedAST.Let (CheckedAST.LPVariable binding, value, raise),
-                    symbols )))
+          if
+            actual = AST.TNever
+            || Option.is_some (Unification.reconcileTypes None wanted actual)
+          then first
+          else
+            let binding, symbols =
+              WrittenCheckingState.allocateBinding "deferred" symbols
+            in
+            let message, symbols =
+              failure actual (CheckedAST.Local binding) symbols
+            in
+            let raise, symbols = raiseAt wanted message symbols in
+            Ok
+              ( wanted,
+                CheckedAST.Let (CheckedAST.LPVariable binding, value, raise),
+                symbols ))

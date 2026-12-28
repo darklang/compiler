@@ -10,6 +10,7 @@ type t = {
   flexible : S.t;
   nextVariable : int;
   integers : (AST.semanticType * int64) list;
+  negations : AST.semanticType list;
   traits : (TraitCatalog.obligation list * TraitCatalog.obligation) list;
   operators : (AST.binOp * AST.semanticType) list;
   earlyReturns : AST.bindingId list;
@@ -22,6 +23,7 @@ let create symbols =
     flexible = S.empty;
     nextVariable = 0;
     integers = [];
+    negations = [];
     traits = [];
     operators = [];
     earlyReturns = [];
@@ -88,12 +90,38 @@ let requireOperator operation typ state =
       | _ -> state)
     (validateOperator operation typ)
 
+let requireSignedInteger typ state =
+  { state with negations = typ :: state.negations }
+
 let validateOperators state =
+  let binary =
+    List.fold_left
+      (fun result (operation, typ) ->
+        Result.bind result (fun () ->
+            validateOperator operation (resolve state typ)))
+      (Ok ()) state.operators
+  in
   List.fold_left
-    (fun result (operation, typ) ->
+    (fun result typ ->
       Result.bind result (fun () ->
-          validateOperator operation (resolve state typ)))
-    (Ok ()) state.operators
+          match resolve state typ with
+          | AST.TVar _ | AST.TInferenceVar _ -> Ok ()
+          | typ when WrittenIntegerLiteral.isSigned typ -> Ok ()
+          | typ ->
+              Error
+                ("Unary negation is unavailable for "
+                ^ StructuralFormat.semanticType typ)))
+    binary state.negations
+
+let validateIntegerDomains state =
+  List.fold_left
+    (fun result (typ, value) ->
+      Result.bind result (fun () ->
+          match resolve state typ with
+          | AST.TVar _ | AST.TInferenceVar _ -> Ok ()
+          | typ when WrittenIntegerLiteral.isInteger typ -> Ok ()
+          | typ -> WrittenIntegerLiteral.validate typ value))
+    (Ok ()) state.integers
 
 let constrain first second state =
   let first = resolve state first and second = resolve state second in
@@ -113,12 +141,16 @@ let constrain first second state =
                   (fun (name, _) -> S.mem name state.flexible)
                   (firstBindings @ secondBindings)
               in
-              Result.bind
-                (Unification.consolidateBindings
-                   (M.bindings state.substitution @ bindings))
-                (fun substitution ->
-                  let state = { state with substitution } in
-                  Result.map (fun () -> state) (validateOperators state))))
+              if bindings = [] then Ok state
+              else
+                Result.bind
+                  (Unification.consolidateBindings
+                     (M.bindings state.substitution @ bindings))
+                  (fun substitution ->
+                    let state = { state with substitution } in
+                    Result.map (fun () -> state)
+                      (Result.bind (validateIntegerDomains state) (fun () ->
+                           validateOperators state)))))
 
 (* operands nothing pins down, like `fun(a, b) -> a - b` over empty lists, are
    Int64 like dark's unsuffixed literals, so the lambda still has a type *)
@@ -257,18 +289,29 @@ let validateTraits state =
     (Ok ()) state.traits
   |> Result.map (fun () -> state)
 
-let defaultIntegers state =
+let defaultIntegerVariables select state =
   let substitution =
     List.fold_left
       (fun substitution (typ, _) ->
         match Types.applySubst substitution typ with
         | (AST.TInferenceVar (_, name) | AST.TVar name)
-          when Unification.isInferenceVar name ->
+          when Unification.isInferenceVar name && select name ->
             M.add name AST.TInt64 substitution
         | _ -> substitution)
       state.substitution state.integers
   in
-  let state = { state with substitution } in
+  { state with substitution }
+
+let defaultRelatedIntegers types state =
+  let names =
+    List.fold_left
+      (fun names typ -> Types.collectTypeVarsInType (resolve state typ) names)
+      [] types
+  in
+  defaultIntegerVariables (fun name -> List.mem name names) state
+
+let defaultIntegers state =
+  let state = defaultIntegerVariables (fun _ -> true) state in
   Result.map
     (fun () -> state)
     (List.fold_left
