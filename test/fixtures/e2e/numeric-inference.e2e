@@ -42,3 +42,5 @@ let a = 40 in let text = Stdlib.display(a) in (text, Stdlib.Int64.fromUInt16(a))
 Stdlib.min(7, 3) = 3
 false && 5 = false
 (if 5 then "a" else "b") = error="A condition must be a Bool, but got an Int64 (5)"
+Stdlib.List.append([[1]], []) = [[1], []]
+$"a{1 + 1}b{1.5}c" = "a2b1.5c"

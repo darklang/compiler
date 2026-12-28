@@ -69,7 +69,8 @@ let rec checkLetPattern pattern typ symbols =
          gives it one, with an unknown per element. *)
       let typ, symbols =
         match WrittenCheckingState.resolve symbols typ with
-        | (AST.TVar _ | AST.TInferenceVar _) as unknown -> (
+        | (AST.TVar _ | AST.TInferenceVar _) as unknown
+          when not (WrittenCheckingState.hasPendingInteger symbols unknown) -> (
             let elements, fresh =
               WrittenCheckingState.freshenType S.empty
                 (AST.TTuple

@@ -11,7 +11,6 @@ val matchTypes :
   AST.semanticType ->
   ((string * AST.semanticType) list, string) result
 
-val emptyListElementVar : string
 val isInferenceVar : string -> bool
 val containsTVar : AST.semanticType -> bool
 val typesCompatible : AST.semanticType -> AST.semanticType -> bool

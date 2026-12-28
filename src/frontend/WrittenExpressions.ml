@@ -138,6 +138,7 @@ let rec checkExpression (globals : globals) locals symbols expected expression =
                         in
                         if
                           (not isTypeParameter)
+                          && not (WrittenCheckingState.hasPendingInteger symbols typ)
                           && Option.is_some
                                (Unification.reconcileTypes None AST.TString typ)
                         then Ok (C.StringExpr expr :: reversed, symbols)
@@ -367,9 +368,9 @@ let rec checkExpression (globals : globals) locals symbols expected expression =
       WrittenCollectionSupport.tuple checkExpression checkedLiteral globals
         locals symbols expected
         (first :: second :: List.map snd rest)
-  | WT.EList (range, contents, _, _) ->
+  | WT.EList (_, contents, _, _) ->
       WrittenCollectionSupport.list checkExpression checkedLiteral globals
-        locals symbols expected range contents
+        locals symbols expected contents
   | WT.EDict (_, entries, _, _, _) ->
       WrittenCollectionSupport.dict checkExpression checkedLiteral globals
         locals symbols expected entries
