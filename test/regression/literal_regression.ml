@@ -37,6 +37,12 @@ let () =
     let value = Int64.float_of_bits (Random.State.bits64 state) in
     if Float.is_finite value then checkFloat value
   done;
+  let nulBeforeDigit =
+    AST.Program [ AST.Expression ([], AST.StringLiteral "\0001") ]
+    |> ASTPrettyPrinter.formatProgram |> String.trim
+  in
+  if nulBeforeDigit <> "\"\\x001\"" then
+    Crash.crash ("Ambiguous NUL escape in formatted source: " ^ nulBeforeDigit);
   let integer = "170141183460469231731687303715884105727" in
   let package = `Assoc [ ("EInt128", `List [ `Null; `Intlit integer ]) ] in
   (match PackageManager.renderExpr [] "literal" package with

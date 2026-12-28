@@ -11,9 +11,9 @@ let x = 5 in Stdlib.Int64.add(x, 1)
 ---NAME---
 formatting parenthesizes nested call arguments
 ---SOURCE---
-Builtin.unwrap (Stdlib.List.head (xs))
+Builtin.unwrap(Stdlib.List.head((xs)))
 ---EXPECTED---
-Builtin.unwrap (Stdlib.List.head(xs))
+Builtin.unwrap(Stdlib.List.head(xs))
 ---ROUNDTRIP---
 
 ---NAME---

@@ -2,7 +2,7 @@
 None Unit option uses the spare immediate
 ---INPUT---
 let identity (value: Stdlib.Option.Option<Unit>): Stdlib.Option.Option<Unit> = value
-identity None
+identity(None)
 ---EXPECTED---
 root = word(1)
 
@@ -10,7 +10,7 @@ root = word(1)
 None Int8 option uses the spare immediate
 ---INPUT---
 let identity (value: Stdlib.Option.Option<Int8>): Stdlib.Option.Option<Int8> = value
-identity None
+identity(None)
 ---EXPECTED---
 root = word(256)
 
@@ -18,7 +18,7 @@ root = word(256)
 None UInt8 option uses the spare immediate
 ---INPUT---
 let identity (value: Stdlib.Option.Option<UInt8>): Stdlib.Option.Option<UInt8> = value
-identity None
+identity(None)
 ---EXPECTED---
 root = word(256)
 
@@ -26,7 +26,7 @@ root = word(256)
 None Int16 option uses the spare immediate
 ---INPUT---
 let identity (value: Stdlib.Option.Option<Int16>): Stdlib.Option.Option<Int16> = value
-identity None
+identity(None)
 ---EXPECTED---
 root = word(65536)
 
@@ -34,7 +34,7 @@ root = word(65536)
 None UInt16 option uses the spare immediate
 ---INPUT---
 let identity (value: Stdlib.Option.Option<UInt16>): Stdlib.Option.Option<UInt16> = value
-identity None
+identity(None)
 ---EXPECTED---
 root = word(65536)
 
@@ -42,7 +42,7 @@ root = word(65536)
 None Int32 option uses the spare immediate
 ---INPUT---
 let identity (value: Stdlib.Option.Option<Int32>): Stdlib.Option.Option<Int32> = value
-identity None
+identity(None)
 ---EXPECTED---
 root = word(4294967296)
 
@@ -56,21 +56,21 @@ root = word(0)
 ---NAME---
 Some minimum Int8 option keeps its payload word
 ---INPUT---
-Some -128y
+Some(-128y)
 ---EXPECTED---
 root = word(-128)
 
 ---NAME---
 Some maximum UInt8 option keeps its payload word
 ---INPUT---
-Some 255uy
+Some(255uy)
 ---EXPECTED---
 root = word(255)
 
 ---NAME---
 Some maximum UInt32 option keeps its payload word
 ---INPUT---
-Some 4294967295ul
+Some(4294967295ul)
 ---EXPECTED---
 root = word(4294967295)
 
@@ -78,6 +78,6 @@ root = word(4294967295)
 None UInt32 option uses the spare immediate
 ---INPUT---
 let identity (value: Stdlib.Option.Option<UInt32>): Stdlib.Option.Option<UInt32> = value
-identity None
+identity(None)
 ---EXPECTED---
 root = word(4294967296)

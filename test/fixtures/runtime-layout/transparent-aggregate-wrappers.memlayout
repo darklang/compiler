@@ -2,7 +2,7 @@
 Single-case Blob wrapper shares its payload pointer
 ---INPUT---
 type BlobEnvelope = BlobEnvelope of Blob
-let original = Stdlib.Blob.fromString "value" in (original, BlobEnvelope original)
+let original = Stdlib.Blob.fromString("value") in (original, BlobEnvelope(original))
 ---EXPECTED---
 root = tuple(shared_word, shared_word)
 
@@ -10,7 +10,7 @@ root = tuple(shared_word, shared_word)
 Single-case list wrapper shares its tagged root
 ---INPUT---
 type ListEnvelope = ListEnvelope of List<Int64>
-let original = [1L, 2L] in (original, ListEnvelope original)
+let original = [1L, 2L] in (original, ListEnvelope(original))
 ---EXPECTED---
 root = tuple(shared_word, shared_word)
 
@@ -18,7 +18,7 @@ root = tuple(shared_word, shared_word)
 Single-case empty list wrapper keeps the zero root
 ---INPUT---
 type ListEnvelope = ListEnvelope of List<Int64>
-ListEnvelope []
+ListEnvelope([])
 ---EXPECTED---
 root = word(0)
 
@@ -26,7 +26,7 @@ root = word(0)
 Generic list wrapper shares its tagged root
 ---INPUT---
 type ListEnvelope<'a> = ListEnvelope of List<'a>
-let original = [1L, 2L] in (original, ListEnvelope original)
+let original = [1L, 2L] in (original, ListEnvelope(original))
 ---EXPECTED---
 root = tuple(shared_word, shared_word)
 
@@ -34,7 +34,7 @@ root = tuple(shared_word, shared_word)
 Generic dict wrapper shares its tagged root
 ---INPUT---
 type DictEnvelope<'a> = DictEnvelope of Dict<String, 'a>
-let original = Stdlib.Dict.singleton "key" 7L in (original, DictEnvelope original)
+let original = Stdlib.Dict.singleton("key", 7L) in (original, DictEnvelope(original))
 ---EXPECTED---
 root = tuple(shared_word, shared_word)
 
@@ -42,7 +42,7 @@ root = tuple(shared_word, shared_word)
 Single-case arbitrary BigInt wrapper shares its heap root
 ---INPUT---
 type IntEnvelope = IntEnvelope of BigInt
-let original = 123456789012345678901234567890z in (original, IntEnvelope original)
+let original = 123456789012345678901234567890z in (original, IntEnvelope(original))
 ---EXPECTED---
 root = tuple(shared_word, shared_word)
 
@@ -50,7 +50,7 @@ root = tuple(shared_word, shared_word)
 Single-case Bool wrapper keeps its payload word
 ---INPUT---
 type BoolEnvelope = BoolEnvelope of Bool
-BoolEnvelope true
+BoolEnvelope(true)
 ---EXPECTED---
 root = word(1)
 
@@ -66,7 +66,7 @@ root = word(0)
 Single-case arbitrary BigInt wrapper keeps its tagged immediate
 ---INPUT---
 type IntEnvelope = IntEnvelope of BigInt
-IntEnvelope 7z
+IntEnvelope(7z)
 ---EXPECTED---
 root = word(15)
 
@@ -74,7 +74,7 @@ root = word(15)
 Single-case closure wrapper shares its root
 ---INPUT---
 type FunctionEnvelope = FunctionEnvelope of (Int64 -> Int64)
-let offset = 2L in let original = fun x -> x + offset in (original, FunctionEnvelope original)
+let offset = 2L in let original = fun x -> x + offset in (original, FunctionEnvelope(original))
 ---EXPECTED---
 root = tuple(shared_word, shared_word)
 
@@ -82,7 +82,7 @@ root = tuple(shared_word, shared_word)
 Single-case stream wrapper shares its root
 ---INPUT---
 type StreamEnvelope = StreamEnvelope of Stream<Int64>
-let original = Stdlib.Stream.fromList [1L] in (original, StreamEnvelope original)
+let original = Stdlib.Stream.fromList([1L]) in (original, StreamEnvelope(original))
 ---EXPECTED---
 root = tuple(shared_word, shared_word)
 
@@ -90,7 +90,7 @@ root = tuple(shared_word, shared_word)
 Single-case DateTime wrapper keeps its payload word
 ---INPUT---
 type DateEnvelope = DateEnvelope of DateTime
-DateEnvelope (Stdlib.DateTime.fromMilliseconds 0L)
+DateEnvelope (Stdlib.DateTime.fromMilliseconds(0L))
 ---EXPECTED---
 root = word(0)
 
@@ -99,7 +99,7 @@ Nested single-case sum wrapper shares its root
 ---INPUT---
 type InnerEnvelope = InnerEnvelope of String
 type OuterEnvelope = OuterEnvelope of InnerEnvelope
-let original = "a" + "b" in (InnerEnvelope original, OuterEnvelope (InnerEnvelope original))
+let original = "a" + "b" in (InnerEnvelope(original), OuterEnvelope (InnerEnvelope(original)))
 ---EXPECTED---
 root = tuple(shared_word, shared_word)
 
@@ -107,7 +107,7 @@ root = tuple(shared_word, shared_word)
 Single-case dict wrapper shares its tagged root
 ---INPUT---
 type DictEnvelope = DictEnvelope of Dict<String, Int64>
-let original = Stdlib.Dict.singleton "key" 7L in (original, DictEnvelope original)
+let original = Stdlib.Dict.singleton("key", 7L) in (original, DictEnvelope(original))
 ---EXPECTED---
 root = tuple(shared_word, shared_word)
 
@@ -115,7 +115,7 @@ root = tuple(shared_word, shared_word)
 Single-case empty dict wrapper keeps the zero root
 ---INPUT---
 type DictEnvelope = DictEnvelope of Dict<String, Int64>
-DictEnvelope Stdlib.Dict.empty
+DictEnvelope(Stdlib.Dict.empty)
 ---EXPECTED---
 root = word(0)
 
@@ -123,7 +123,7 @@ root = word(0)
 Generic nested tuple wrapper shares its payload pointer
 ---INPUT---
 type GenericPairEnvelope<'a> = GenericPairEnvelope of ('a * String)
-let original = (7L, "value") in (original, GenericPairEnvelope original)
+let original = (7L, "value") in (original, GenericPairEnvelope(original))
 ---EXPECTED---
 root = tuple(shared_word, shared_word)
 
@@ -131,7 +131,7 @@ root = tuple(shared_word, shared_word)
 Single-case Int128 wrapper shares its payload pointer
 ---INPUT---
 type Int128Envelope = Int128Envelope of Int128
-let original = 123Q in (original, Int128Envelope original)
+let original = 123Q in (original, Int128Envelope(original))
 ---EXPECTED---
 root = tuple(shared_word, shared_word)
 
@@ -139,7 +139,7 @@ root = tuple(shared_word, shared_word)
 Single-case UInt128 wrapper shares its payload pointer
 ---INPUT---
 type UInt128Envelope = UInt128Envelope of UInt128
-let original = 123Z in (original, UInt128Envelope original)
+let original = 123Z in (original, UInt128Envelope(original))
 ---EXPECTED---
 root = tuple(shared_word, shared_word)
 
@@ -147,7 +147,7 @@ root = tuple(shared_word, shared_word)
 Single-case tuple wrapper shares its payload pointer
 ---INPUT---
 type PairEnvelope = PairEnvelope of (Int64 * String)
-let original = (7L, "value") in (original, PairEnvelope original)
+let original = (7L, "value") in (original, PairEnvelope(original))
 ---EXPECTED---
 root = tuple(shared_word, shared_word)
 
@@ -156,7 +156,7 @@ Single-case record wrapper shares its payload pointer
 ---INPUT---
 type Payload = { number: Int64, text: String }
 type PayloadEnvelope = PayloadEnvelope of Payload
-let original = Payload { number = 7L, text = "value" } in (original, PayloadEnvelope original)
+let original = Payload { number = 7L, text = "value" } in (original, PayloadEnvelope(original))
 ---EXPECTED---
 root = tuple(shared_word, shared_word)
 
@@ -164,6 +164,6 @@ root = tuple(shared_word, shared_word)
 Generic single-case tuple wrapper shares its payload pointer
 ---INPUT---
 type Envelope<'t> = Envelope of t
-let original = (7L, "value") in (original, Envelope original)
+let original = (7L, "value") in (original, Envelope(original))
 ---EXPECTED---
 root = tuple(shared_word, shared_word)

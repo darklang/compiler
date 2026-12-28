@@ -38,7 +38,7 @@ else Builtin.crash("Executable path results differ")
         executable = second_dir / "program"
         loop = root / "loop"
         quote = lambda value: json.dumps(str(value), ensure_ascii=False)
-        expected = f"Some {quote(executable)}"
+        expected = f"Some({quote(executable)})"
         checks = [
             f'Builtin.__selectExecutableFallback({quote(executable)}, "/missing", "/", None) == {expected}',
             f'Builtin.__selectExecutableFallback("/missing", "./relative-link", {quote(root)}, None) == {expected}',

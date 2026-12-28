@@ -107,7 +107,7 @@ let testANFParserRejectsOutOfRangeTempId () =
            id)
 
 let testANFParserRejectsTrailingLinesAfterReturn () =
-  match ANFParser.parseANF "return(1)\nlet t0 = 2 + 3" with
+  match ANFParser.parseANF "return 1\nlet t0 = 2 + 3" with
   | Error msg when Text.contains msg "after return" -> Ok ()
   | Error msg -> Error ("Expected trailing line error after return, got: " ^ msg)
   | Ok _ -> Error "Expected parseANF to reject trailing lines after return"
