@@ -65,11 +65,12 @@ let rec checkExpression (globals : globals) locals symbols expected expression =
               | None -> functionName globals [ name ]) ->
       Error (internalNameError [ name ])
   | (WT.EFnName (_, name) | WT.EApply (_, WT.EFnName (_, name), _, _))
-    when (not (M.mem (String.concat "." (qualifiedFnName name)) locals))
-         && hiddenInternal globals.internalAccess (qualifiedFnName name)
-           (match functionName globals (qualifiedFnName name) with
-           | Some _ as found -> found
-           | None -> valueName globals (qualifiedFnName name)) ->
+    when hiddenBuiltin globals.internalAccess name
+         || (not (M.mem (String.concat "." (qualifiedFnName name)) locals))
+            && hiddenInternal globals.internalAccess (qualifiedFnName name)
+                 (match functionName globals (qualifiedFnName name) with
+                 | Some _ as found -> found
+                 | None -> valueName globals (qualifiedFnName name)) ->
       Error (internalNameError (qualifiedFnName name))
   | WT.EUnwrap (_, operand, _) ->
       WrittenUnwrapSupport.check checkExpression globals locals symbols expected

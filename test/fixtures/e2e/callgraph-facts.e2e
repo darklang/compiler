@@ -8,7 +8,7 @@ let constantFloatFact () : Float = -0.0
 let floatBitsFact () : UInt64 = Stdlib.Float64.toBits (constantFloatFact ())
 floatBitsFact () = 9223372036854775808UL
 
-let effectfulConstantFact () : Int64 = let _ = Builtin.print "called" in 7L
+let effectfulConstantFact () : Int64 = let _ = Stdlib.print "called" in 7L
 let useEffectfulConstantFact () : Int64 = effectfulConstantFact () + 1L
 useEffectfulConstantFact () = stdout="called8\n" stderr="" exact_bytes=true
 

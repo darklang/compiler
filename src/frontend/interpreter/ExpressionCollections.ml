@@ -49,6 +49,7 @@ let parseParen parseExpr state index =
                   ({ WT.range = opRange; name = "Stdlib" }, opRange);
                   ({ WT.range = opRange; name = "List" }, opRange);
                 ];
+              origin = WT.Generated;
               fn = { WT.range = opRange; name = "concat" };
             }
           in
@@ -171,6 +172,7 @@ let spreadList range opening closing elements =
           {
             WT.range;
             modules = [ (name "Stdlib", range); (name "List", range) ];
+            origin = WT.Generated;
             fn = name "flatten";
           } ),
       [],

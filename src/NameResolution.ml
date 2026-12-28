@@ -383,6 +383,8 @@ let namesToTry context currentModule given =
   let givenSegments = qualifiedNameSegments given in
   let rec relative = function
     | [] -> [ qualifiedNameFromList givenSegments ]
+    (* Declaring a module named Builtin must not open the primitives. *)
+    | [ "Builtin" ] when List.length givenSegments = 1 -> relative []
     | prefixes ->
         qualifiedNameFromList (prefixes @ givenSegments)
         :: relative (List.rev (List.tl (List.rev prefixes)))

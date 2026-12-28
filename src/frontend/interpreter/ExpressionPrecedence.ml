@@ -90,6 +90,7 @@ and parseInfixRhs grammar state minimum first next =
                        ({ WT.range = opRange; name = "Stdlib" }, opRange);
                        ({ WT.range = opRange; name = "List" }, opRange);
                      ];
+                   origin = WT.Generated;
                    fn = { WT.range = opRange; name = "concat" };
                  }
                in
@@ -156,6 +157,7 @@ and parsePrefixBuiltin grammar state index builtinName =
     {
       WT.range;
       modules = [ ({ WT.range; name = "Builtin" }, range) ];
+      origin = WT.Generated;
       fn = { WT.range; name = builtinName };
     }
   in
@@ -245,7 +247,13 @@ and parseApp grammar state index =
           match callee with
           | WT.EVariable (range, name) ->
               WT.EFnName
-                (range, { WT.range; modules = []; fn = { WT.range; name } })
+                ( range,
+                  {
+                    WT.range;
+                    modules = [];
+                    origin = WT.Explicit;
+                    fn = { WT.range; name };
+                  } )
           | other -> other
         in
         ( WT.EApply

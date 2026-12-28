@@ -101,7 +101,7 @@ The registry is `src/DarkStdlib.ml`; typed lowering starts in
 `src/passes/anf/AST_to_ANF.ml`, passes through `src/ir/anf/ANF.ml`, `src/ir/mir/MIR.ml`, and `src/ir/lir/LIR.ml`, and
 ends in both architecture code generators. Focused native evidence is
 `test/fixtures/e2e/cli_process_host_input.e2e`,
-`test/fixtures/e2e/filesystem_env_parity.e2e`, plus the enabled pinned
+`test/fixtures/e2e/stdlib-internal/builtins/filesystem_env_parity.e2e`, plus the enabled pinned
 `test/fixtures/e2e/upstream/stdlib/cli-process.dark` corpus. Target-ABI coverage is
 in `test/compiler-passes/ARM64CodeGenTests.ml`, and executable Linux x86_64 coverage runs the native
 operations under QEMU in `test/compiler-passes/X86_64CodeGenTests.ml`.

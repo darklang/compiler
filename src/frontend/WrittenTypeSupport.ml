@@ -145,6 +145,14 @@ let qualifiedFnName (name : WT.qualifiedFnIdentifier) =
     name.WT.modules
   @ [ name.WT.fn.WT.name ]
 
+let hiddenBuiltin access (name : WT.qualifiedFnIdentifier) =
+  (not access.compilerSource)
+  && name.WT.origin = WT.Explicit
+  &&
+  match name.WT.modules with
+  | [ ({ WT.name = "Builtin"; _ }, _) ] -> true
+  | _ -> false
+
 (* [spelling] is the name as written; [resolved] the declaration it names, if
    any. An unresolved `__` spelling reports as internal, as before. *)
 let hiddenInternal access spelling resolved =

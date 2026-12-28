@@ -88,7 +88,7 @@ routed through `packages/darklang/stdlib/string.dark`; signed selection parsing 
 ## Focused probes
 
 The executable matrix is
-`test/fixtures/e2e/interpreter/cli_presentation.e2e`. Public prelude probes at
+`test/fixtures/e2e/stdlib-internal/builtins/interpreter/cli_presentation.e2e`. Public prelude probes at
 lines 9-20 cover empty and Unicode strings, embedded/trailing newlines, empty
 and multi-element lists, mixed ordered writes, optimized and unoptimized
 execution, zero stderr, and final Unit suppression. The fixture uses the explicit

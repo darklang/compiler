@@ -31,7 +31,11 @@ and binaryOperation = BinOpAnd | BinOpOr
 
 type identifier = { range : range; name : string }
 
+(* Prefix operators have a generated callee even in user code. *)
+type fnOrigin = Explicit | Generated
+
 type qualifiedFnIdentifier = {
+  origin : fnOrigin;
   range : range;
   modules : (identifier * range) list;
   fn : identifier;

@@ -63,7 +63,16 @@ let parseWrittenSourceProgram ?writtenSources _allowInternal requireEntry
         let* name = NameSyntax.sourceUnitName source.X.name in
         let validated =
           match written with
-          | None -> WrittenParsing.parse Validation.Script source.X.source
+          | None ->
+              (* The package renderer spells resolved primitive calls as
+                 Builtin.f. Only that unit is generated, never its caller. *)
+              let origin =
+                match source.X.purpose with
+                | NameSyntax.SourceUnitPurpose.Package -> WrittenTypes.Generated
+                | NameSyntax.SourceUnitPurpose.Executable
+                | NameSyntax.SourceUnitPurpose.Library -> WrittenTypes.Explicit
+              in
+              WrittenParsing.parse ~origin Validation.Script source.X.source
           | Some program ->
               Validation.validate Validation.Script program
               |> Result.map_error (fun issues ->

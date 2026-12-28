@@ -19,10 +19,10 @@ class BatchCompileCliTests(unittest.TestCase):
             first_output = root / "first"
             second_output = root / "second"
             first_source.write_text(
-                'let message () : String = "first"\nBuiltin.printLine (message ())\n'
+                'let message () : String = "first"\nStdlib.printLine (message ())\n'
             )
             second_source.write_text(
-                'let message () : String = "second"\nBuiltin.printLine (message ())\n'
+                'let message () : String = "second"\nStdlib.printLine (message ())\n'
             )
 
             compiled = subprocess.run(

@@ -371,8 +371,12 @@ let withoutStructuralTests (arms : WT.matchCase list) =
       ( range,
         WT.EFnName
           ( range,
-            { WT.range; modules = [ (name "Builtin", range) ]; fn = name "crash" }
-          ),
+            {
+              WT.range;
+              modules = [ (name "Builtin", range) ];
+              origin = WT.Generated;
+              fn = name "crash";
+            } ),
         [],
         [
           WT.EString
@@ -528,6 +532,7 @@ let unmatchedArm range =
                 List.map
                   (fun m -> (name m, range))
                   [ "Darklang"; "Stdlib"; "Test" ];
+              origin = WT.Generated;
               fn = name "__renderValue";
             } ),
         [],
@@ -558,6 +563,7 @@ let unmatchedArm range =
               {
                 WT.range;
                 modules = [ (name "Builtin", range) ];
+                origin = WT.Generated;
                 fn = name "crash";
               } ),
           [],

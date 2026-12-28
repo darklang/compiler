@@ -198,5 +198,5 @@ type liveInterval = {vRegId : int; start : int; end_ : int}
 
 ## Tests
 
-See `test/fixtures/e2e/register_allocation.e2e` (112 lines) for tests that stress
+See `test/fixtures/e2e/stdlib-internal/builtins/register_allocation.e2e` (112 lines) for tests that stress
 register pressure and spilling.

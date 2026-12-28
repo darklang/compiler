@@ -24,7 +24,7 @@ internal intrinsics. Interpreter evidence at the pinned revision is
 `packages/darklang/stdlib/dict.dark:4-127`,
 `backend/src/Builtins/Builtins.Pure/Libs/Dict.fs:18-306`, and
 `backend/testfiles/execution/stdlib/dict.dark:1-176`. The focused compiler cases
-are in `test/fixtures/e2e/dict_parity.e2e`, including an error-producing `iter`
+are in `test/fixtures/e2e/stdlib-internal/builtins/dict_parity.e2e`, including an error-producing `iter`
 callback that makes first-visited-key order observable.
 
 ## Public type and literals
@@ -142,7 +142,7 @@ The contract is anchored in:
 - `src/frontend/WrittenChecking.ml` for public typing and equality
 - `packages/darklang/stdlib/dict.dark` for the public module
 - `packages/darklang/stdlib/dict/__hamt.dark` for private generic storage
-- `test/fixtures/e2e/dict_parity.e2e` and pinned upstream Dict/edict cases for the
+- `test/fixtures/e2e/stdlib-internal/builtins/dict_parity.e2e` and pinned upstream Dict/edict cases for the
   language boundary
 - `test/fixtures/e2e/stdlib-internal/dict-hamt.e2e`, refcounting tests, and
   architecture tests for private generic-key, collision, sharing, and ownership

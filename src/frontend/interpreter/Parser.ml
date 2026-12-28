@@ -179,14 +179,16 @@ and parseCtorParenFields state index sink =
    previously swallowed as a silent unit
 *)
 and parseInterpString state index =
-  ExpressionInterpolation.parseInterpString parseTokensAt state index
+  ExpressionInterpolation.parseInterpString
+    (parseTokensAt ~origin:state.origin)
+    state index
 
 (*
    Parse a pre-tokenized stream. Part of the rec chain so string interpolation
    can recursively parse the (range-offset) sub-tokens of each `{expr}`.
 *)
-and parseTokensAt depth scope tokens =
-  let state = makeState depth tokens in
+and parseTokensAt ?(origin = WT.Explicit) depth scope tokens =
+  let state = makeState ~origin depth tokens in
   try FileParser.parseFile { FileParser.parseExpr; parseBlock } scope state
   with Stack_overflow when depth = 0 ->
     { parsed = None; diagnostics = [ stackExhaustionDiagnostic () ] }
@@ -209,8 +211,8 @@ let zero = { start = { row = 0; column = 0 }; end_ = { row = 0; column = 0 } }
    lexical-recovery diagnostics (malformed lexemes the tokenizer recovered from)
    are surfaced alongside the parser's own diagnostics.
 *)
-let parseLexedWithRootScope rootScope (tokens, lexDiagnostics) =
-  let result = parseTokensAt 0 rootScope (Array.of_list tokens) in
+let parseLexedWithRootScope ?origin rootScope (tokens, lexDiagnostics) =
+  let result = parseTokensAt ?origin 0 rootScope (Array.of_list tokens) in
   {
     result with
     diagnostics =
@@ -218,10 +220,10 @@ let parseLexedWithRootScope rootScope (tokens, lexDiagnostics) =
       @ result.diagnostics;
   }
 
-let parseSyntaxWithRootScope rootScope source =
+let parseSyntaxWithRootScope ?origin rootScope source =
   match Lexer.tokenize source with
   | Error message -> { parsed = None; diagnostics = [ lexical zero message ] }
-  | Ok lexed -> parseLexedWithRootScope rootScope lexed
+  | Ok lexed -> parseLexedWithRootScope ?origin rootScope lexed
 
 (*
    Parse for tooling: return a recoverable tree and include mode-independent
@@ -242,13 +244,13 @@ let withStructure (result : parseResult) =
    Parse for execution: syntax, structural, and file-purpose validation run
    once, and only a validated source file can be returned on success.
 *)
-let parseForUnchecked mode source =
+let parseForUnchecked ?origin mode source =
   let scope =
     match mode with
     | Validation.Package -> ItemScope.Module
     | Validation.Script | Validation.Test -> ItemScope.Script
   in
-  let result = parseSyntaxWithRootScope scope source in
+  let result = parseSyntaxWithRootScope ?origin scope source in
   match (result.diagnostics, result.parsed) with
   | [], Some (WT.SourceFile file) -> (
       match Validation.validate mode file with
@@ -282,8 +284,8 @@ let parseLexed lexed =
   with Stack_overflow ->
     { parsed = None; diagnostics = [ stackExhaustionDiagnostic () ] }
 
-let parseFor mode source =
-  try parseForUnchecked mode source
+let parseFor ?origin mode source =
+  try parseForUnchecked ?origin mode source
   with Stack_overflow -> Error [ stackExhaustionDiagnostic () ]
 
 (*

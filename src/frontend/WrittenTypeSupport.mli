@@ -86,6 +86,7 @@ val collidingCaseNames : typeInventory -> StringOrder.Set.t
 val caseTag :
   StringOrder.Set.t -> typeInventory -> string -> string -> int -> int
 val qualifiedFnName : WrittenTypes.qualifiedFnIdentifier -> string list
+val hiddenBuiltin : internalAccess -> WrittenTypes.qualifiedFnIdentifier -> bool
 val hiddenInternal : internalAccess -> string list -> string option -> bool
 val internalNameError : string list -> string
 val functionName : globals -> string list -> string option

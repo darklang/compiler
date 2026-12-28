@@ -34,7 +34,7 @@ same compiler source exercised through the full language pipeline.
 
 | Area | Pinned interpreter behavior | Compiler behavior | Classification | Probe |
 |---|---|---|---|---|
-| Conditional syntax | `if … then …`, optional `else`, `elif`, and `else if` | Same shapes; `elif` lowers to nested `If` and a missing `else` supplies Unit | matched | [`conditional_sequence_parity.e2e`](../../../test/fixtures/e2e/conditional_sequence_parity.e2e), lines 4-5; `testConditionalSequenceSameSourceShape` |
+| Conditional syntax | `if … then …`, optional `else`, `elif`, and `else if` | Same shapes; `elif` lowers to nested `If` and a missing `else` supplies Unit | matched | [`conditional_sequence_parity.e2e`](../../../test/fixtures/e2e/stdlib-internal/builtins/conditional_sequence_parity.e2e), lines 4-5; `testConditionalSequenceSameSourceShape` |
 | Rejected conditional syntax | Missing `then` is a parse error | Same precise parse error after `if` or `elif` | matched | syntax fixtures and the E2E corpus parse contract |
 | Condition type | A non-Boolean condition fails when `JumpByIfFalse` executes | The type checker requires `Bool`, so an otherwise identical failure occurs during compilation | intentional timing divergence: static compiler | E2E condition-type case |
 | Branch result types | Branches may have different runtime value types; only the selected value is produced | Both branches are recursively unified before lowering; heterogeneous arms are rejected | intentional type-system divergence: static compiler | E2E string/Int64 rejection and nested/inferred-list cases |

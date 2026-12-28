@@ -451,6 +451,8 @@ def main():
             assert run("Hosted.deepAdds 1L\n") == 181
             assert [run(f"Hosted.elseIfChain {x}L\n") for x in (0, 149, 150)] == [0, 1490, -1]
             assert run("Hosted.builtinOps 50z\n") is True
+            direct = compile_("let _ = Hosted.builtinOps 50z in Builtin.power(2, 3)\n")
+            assert direct.returncode != 0 and "Internal identifier not allowed" in direct.stderr, direct
             assert run("Hosted.overflowName ()\n") == "overflow"
             assert run("Hosted.describeNumber 42L\n") == 42
             assert run("Hosted.moduleBuiltins 1L\n") == "AB"

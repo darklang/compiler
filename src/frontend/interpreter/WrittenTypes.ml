@@ -65,7 +65,11 @@ type identifier = { range : range; name : string }
    `Module.Path.fn`; each module segment carries its own range.
    (module ident, trailing-dot range)
 *)
+(* Prefix operators have a generated callee even in user code. *)
+type fnOrigin = Explicit | Generated
+
 type qualifiedFnIdentifier = {
+  origin : fnOrigin;
   range : range;
   modules : (identifier * range) list;
   fn : identifier;
