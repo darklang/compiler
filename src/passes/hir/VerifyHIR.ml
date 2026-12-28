@@ -254,8 +254,7 @@ let verifyFunctions dialect (definitions : 'block H.functionDef list) =
   match
     duplicate
       (fun left right ->
-        Int64.unsigned_compare (AST.functionIdValue left)
-          (AST.functionIdValue right))
+        AST.compareFunctionId left right)
       (List.map
          (fun (definition : 'block H.functionDef) -> definition.H.id)
          definitions)

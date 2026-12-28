@@ -49,7 +49,7 @@ val prepareProgramForAnf :
 
 val buildRegistriesForProgram :
   CompilerOptions.passTimingRecorder option ->
-  int64 ->
+  CheckedAST.symbols option ->
   CheckedAST.symbols ->
   bool ->
   AST.moduleRegistry ->

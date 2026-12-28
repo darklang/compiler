@@ -91,11 +91,7 @@ let rec intrinsicallySafeKeyType = function
       intrinsicallySafeKeyType key && intrinsicallySafeKeyType value
   | _ -> false
 
-let ordinal id =
-  let bits = AST.functionIdValue id in
-  Z.to_string
-    (if bits < 0L then Z.add (Z.of_int64 bits) (Z.shift_left Z.one 64)
-     else Z.of_int64 bits)
+let ordinal = AST.functionIdString
 
 (* Sorting asks the concrete Compare implementation when one is available;
    equality and dictionary-key comparison retain the structural comparator. *)

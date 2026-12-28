@@ -198,14 +198,12 @@ type semanticMetadata = { typeNames : string TypeIdMap.t }
 type typeCatalog = {
   names : string TypeIdMap.t;
   ids : AST.typeId StringOrder.Map.t;
-  nextOrdinal : int;
 }
 
 type functionCatalog = {
   names : string FunctionIdMap.t;
   ids : AST.functionId StringOrder.Map.t;
-  nextOrdinal : int64;
-  ordinals : AST.functionId list;
+  history : AST.functionId list;
 }
 
 (*
@@ -221,12 +219,10 @@ type globalCatalog = {
   nextBindingOrdinal : int;
   functionNames : string FunctionIdMap.t;
   functionIds : AST.functionId StringOrder.Map.t;
-  functionOrdinals : AST.functionId list;
-  nextFunctionOrdinal : int64;
+  functionHistory : AST.functionId list;
   typeNames : string TypeIdMap.t;
   typeIds : AST.typeId StringOrder.Map.t;
   baseTypes : typeCatalog;
-  nextTypeOrdinal : int;
   constructorNames : (string * string) ConstructorIdMap.t;
   constructorIds : AST.constructorId NamePairMap.t;
   constructorLookups :
@@ -386,27 +382,7 @@ let functionReturnType (definition : functionDef) =
   semanticType definition.returnType
 
 let emptyTypeCatalog : typeCatalog =
-  { names = TypeIdMap.empty; ids = StringOrder.Map.empty; nextOrdinal = 0 }
-
-let compareFunctionId left right =
-  Int64.unsigned_compare (AST.functionIdValue left) (AST.functionIdValue right)
-
-(*
-   Descending identity index: a checked unit's allocation suffix shares the
-   unchanged catalog tail. Range queries stop at the inherited cursor.
-*)
-let mergeFunctionOrdinals left right =
-  let rec merge prefix left right =
-    match (left, right) with
-    | [], rest | rest, [] ->
-        List.fold_left (fun tail id -> id :: tail) rest prefix
-    | leftId :: leftRest, rightId :: rightRest ->
-        if leftId = rightId then merge (leftId :: prefix) leftRest rightRest
-        else if compareFunctionId leftId rightId > 0 then
-          merge (leftId :: prefix) leftRest right
-        else merge (rightId :: prefix) left rightRest
-  in
-  merge [] left right
+  { names = TypeIdMap.empty; ids = StringOrder.Map.empty }
 
 let emptyFunctionCatalog : functionCatalog =
   {
@@ -422,8 +398,7 @@ let emptyFunctionCatalog : functionCatalog =
           ("_start", AST.functionId 0L);
           ("__dark_compiler_program_entry", AST.functionId 1L);
         ];
-    ordinals = [ AST.functionId 1L; AST.functionId 0L ];
-    nextOrdinal = 2L;
+    history = [ AST.functionId 1L; AST.functionId 0L ];
   }
 
 let includeFunctionNames names (catalog : functionCatalog) =
@@ -432,12 +407,11 @@ let includeFunctionNames names (catalog : functionCatalog) =
     (fun (catalog : functionCatalog) name ->
       if StringOrder.Map.mem name catalog.ids then catalog
       else
-        let id = AST.functionId catalog.nextOrdinal in
+        let id = AST.namedFunctionId name in
         {
-          names = FunctionIdMap.add id name catalog.names;
-          ordinals = id :: catalog.ordinals;
+          names = FunctionIdMap.addName id name catalog.names;
+          history = id :: catalog.history;
           ids = StringOrder.Map.add name id catalog.ids;
-          nextOrdinal = AST.nextFunctionIdOrdinal catalog.nextOrdinal;
         })
     catalog names
 
@@ -448,42 +422,23 @@ let programFromCheckedParts (symbols, topLevels) =
 
 let emptySymbolsWithCatalogs (baseTypes : typeCatalog)
     (baseFunctions : functionCatalog) : symbols =
-  let initial =
-    {
-      traits = TraitCatalog.empty;
-      bindingNames = BindingIdMap.empty;
-      valueIds = StringOrder.Map.empty;
-      nextBindingOrdinal = -1;
-      functionOrdinals = baseFunctions.ordinals;
-      functionNames = baseFunctions.names;
-      functionIds = baseFunctions.ids;
-      nextFunctionOrdinal = baseFunctions.nextOrdinal;
-      typeNames = TypeIdMap.empty;
-      typeIds = StringOrder.Map.empty;
-      baseTypes;
-      nextTypeOrdinal = baseTypes.nextOrdinal;
-      constructorNames = ConstructorIdMap.empty;
-      constructorIds = NamePairMap.empty;
-      constructorLookups = [];
-      fieldNames = FieldIdMap.empty;
-      fieldIds = NamePairMap.empty;
-    }
-  in
-  List.fold_left
-    (fun (symbols : symbols) name ->
-      if StringOrder.Map.mem name symbols.functionIds then symbols
-      else
-        let id = AST.functionId symbols.nextFunctionOrdinal in
-        {
-          symbols with
-          functionOrdinals = id :: symbols.functionOrdinals;
-          functionNames = FunctionIdMap.add id name symbols.functionNames;
-          functionIds = StringOrder.Map.add name id symbols.functionIds;
-          nextFunctionOrdinal =
-            AST.nextFunctionIdOrdinal symbols.nextFunctionOrdinal;
-        })
-    initial
-    [ "_start"; "__dark_compiler_program_entry" ]
+  {
+    traits = TraitCatalog.empty;
+    bindingNames = BindingIdMap.empty;
+    valueIds = StringOrder.Map.empty;
+    nextBindingOrdinal = -1;
+    functionHistory = baseFunctions.history;
+    functionNames = baseFunctions.names;
+    functionIds = baseFunctions.ids;
+    typeNames = TypeIdMap.empty;
+    typeIds = StringOrder.Map.empty;
+    baseTypes;
+    constructorNames = ConstructorIdMap.empty;
+    constructorIds = NamePairMap.empty;
+    constructorLookups = [];
+    fieldNames = FieldIdMap.empty;
+    fieldIds = NamePairMap.empty;
+  }
 
 let emptySymbols () =
   emptySymbolsWithCatalogs emptyTypeCatalog emptyFunctionCatalog
@@ -523,24 +478,14 @@ let internFunction name (symbols : symbols) =
   match StringOrder.Map.find_opt name symbols.functionIds with
   | Some id -> (id, symbols)
   | None ->
-      let id = AST.functionId symbols.nextFunctionOrdinal in
+      let id = AST.namedFunctionId name in
       ( id,
         {
           symbols with
-          functionOrdinals = id :: symbols.functionOrdinals;
+          functionHistory = id :: symbols.functionHistory;
           functionIds = StringOrder.Map.add name id symbols.functionIds;
-          functionNames = FunctionIdMap.add id name symbols.functionNames;
-          nextFunctionOrdinal =
-            AST.nextFunctionIdOrdinal symbols.nextFunctionOrdinal;
+          functionNames = FunctionIdMap.addName id name symbols.functionNames;
         } )
-
-let unsigned value =
-  if value < 0L then
-    Z.to_string (Z.add (Z.of_int64 value) (Z.shift_left Z.one 64))
-  else Int64.to_string value
-
-let unsignedMax left right =
-  if Int64.unsigned_compare left right >= 0 then left else right
 
 let registerGeneratedFunction name id (symbols : symbols) =
   match
@@ -554,67 +499,61 @@ let registerGeneratedFunction name id (symbols : symbols) =
   | _ ->
       {
         symbols with
-        functionOrdinals =
+        functionHistory =
           (if FunctionIdMap.containsKey id symbols.functionNames then
-             symbols.functionOrdinals
-           else mergeFunctionOrdinals [ id ] symbols.functionOrdinals);
+             symbols.functionHistory
+           else id :: symbols.functionHistory);
         functionIds = StringOrder.Map.add name id symbols.functionIds;
-        functionNames = FunctionIdMap.add id name symbols.functionNames;
-        nextFunctionOrdinal =
-          unsignedMax symbols.nextFunctionOrdinal
-            (AST.nextFunctionIdOrdinal (AST.functionIdValue id));
+        functionNames = FunctionIdMap.addName id name symbols.functionNames;
       }
 
-(*
-   Names allocated at or after an inherited catalog cursor, including helpers
-   referenced only by checked bodies. Only the new identity prefix is visited.
-*)
-let allocatedFunctionNamesSince ordinal (symbols : symbols) =
-  let rec takeWhile = function
-    | [] -> []
-    | id :: rest ->
-        if Int64.unsigned_compare (AST.functionIdValue id) ordinal >= 0 then
-          id :: takeWhile rest
-        else []
+(* Derived catalogs share a persistent tail. Physical sharing is only a
+   traversal shortcut. Independent forks compare membership in the base. *)
+let functionsAddedSince base (symbols : symbols) =
+  let inherited, names =
+    match base with
+    | None -> ([], FunctionIdMap.empty)
+    | Some (base : symbols) -> (base.functionHistory, base.functionNames)
   in
-  takeWhile symbols.functionOrdinals
-  |> List.map (fun id ->
-      match FunctionIdMap.tryFind id symbols.functionNames with
-      | Some name -> (id, name)
-      | None -> Crash.crash "Function allocation index lost its catalog entry")
+  let rec collect acc history =
+    if history == inherited then acc
+    else
+      match history with
+      | [] -> acc
+      | id :: rest ->
+          let name =
+            match FunctionIdMap.tryFind id symbols.functionNames with
+            | Some name -> name
+            | None -> Crash.crash "Missing function declaration in catalog"
+          in
+          let acc =
+            match FunctionIdMap.tryFind id names with
+            | Some existing when existing = name -> acc
+            | None | Some _ -> (id, name) :: acc
+          in
+          collect acc rest
+  in
+  collect [] symbols.functionHistory
 
 let includeAllocatedFunctionNames (allocated : symbols) (target : symbols) =
   let included =
     List.fold_left
       (fun symbols (id, name) -> registerGeneratedFunction name id symbols)
       target
-      (List.rev
-         (allocatedFunctionNamesSince target.nextFunctionOrdinal allocated))
+      (functionsAddedSince (Some target) allocated)
   in
-  {
-    included with
-    traits = TraitCatalog.merge allocated.traits target.traits;
-    nextFunctionOrdinal =
-      unsignedMax target.nextFunctionOrdinal allocated.nextFunctionOrdinal;
-  }
+  { included with traits = TraitCatalog.merge allocated.traits target.traits }
 
 let internType name (symbols : symbols) =
   match StringOrder.Map.find_opt name symbols.typeIds with
   | Some id -> (id, symbols)
   | None ->
-      let id, nextOrdinal =
-        match StringOrder.Map.find_opt name symbols.baseTypes.ids with
-        | Some id -> (id, symbols.nextTypeOrdinal)
-        | None ->
-            ( AST.typeId symbols.nextTypeOrdinal,
-              int32Add symbols.nextTypeOrdinal 1 )
-      in
+      let id = AST.typeId name in
       ( id,
         {
           symbols with
           typeIds = StringOrder.Map.add name id symbols.typeIds;
           typeNames = TypeIdMap.add id name symbols.typeNames;
-          nextTypeOrdinal = nextOrdinal;
         } )
 
 let internConstructor typeName name tag (symbols : symbols) =
@@ -660,14 +599,12 @@ let functionName id (symbols : symbols) =
 
 let functionNames (symbols : symbols) = symbols.functionNames
 let functionIds (symbols : symbols) = symbols.functionIds
-let nextFunctionOrdinal (symbols : symbols) = symbols.nextFunctionOrdinal
 
 let functionCatalog (symbols : symbols) : functionCatalog =
   {
     names = symbols.functionNames;
     ids = symbols.functionIds;
-    ordinals = symbols.functionOrdinals;
-    nextOrdinal = symbols.nextFunctionOrdinal;
+    history = symbols.functionHistory;
   }
 
 let tryFindFunctionId name (symbols : symbols) =
@@ -692,7 +629,6 @@ let typeCatalog (symbols : symbols) : typeCatalog =
     ids =
       StringOrder.Map.fold StringOrder.Map.add symbols.typeIds
         symbols.baseTypes.ids;
-    nextOrdinal = symbols.nextTypeOrdinal;
   }
 
 let constructorInfo id (symbols : symbols) =
@@ -740,10 +676,9 @@ let catalogForCheckedUnit (symbols : symbols) =
     (emptySymbols ()) with
     traits = symbols.traits;
     nextBindingOrdinal = symbols.nextBindingOrdinal;
-    functionOrdinals = symbols.functionOrdinals;
+    functionHistory = symbols.functionHistory;
     functionNames = symbols.functionNames;
     functionIds = symbols.functionIds;
-    nextFunctionOrdinal = symbols.nextFunctionOrdinal;
   }
 
 let traitCatalog (symbols : symbols) = symbols.traits
@@ -775,25 +710,15 @@ let composeTopLevels (sourceCatalog : symbols) (targetCatalog : symbols)
           "Composed type catalogs assign different TypeIds to one name"
     | None | Some _ -> StringOrder.Map.add name id ids
   in
-  let mergeFunctionName names id name =
-    match FunctionIdMap.tryFind id names with
-    | Some existing when existing = name -> names
-    | Some existing when existing <> name ->
-        Crash.crash
-          ("Composed function catalogs assign FunctionId "
-          ^ unsigned (AST.functionIdValue id)
-          ^ " to both '" ^ existing ^ "' and '" ^ name ^ "'")
-    | None | Some _ -> FunctionIdMap.add id name names
-  in
+  let mergeFunctionName names id name = FunctionIdMap.addName id name names in
   let mergeFunctionId name id ids =
     match StringOrder.Map.find_opt name ids with
     | Some existing when existing = id -> ids
     | Some existing when existing <> id ->
         Crash.crash
           ("Composed function catalogs assign '" ^ name ^ "' both FunctionIds "
-          ^ unsigned (AST.functionIdValue existing)
-          ^ " and "
-          ^ unsigned (AST.functionIdValue id))
+          ^ AST.functionIdString existing
+          ^ " and " ^ AST.functionIdString id)
     | None | Some _ -> StringOrder.Map.add name id ids
   in
   (* Checked units forked from one catalog share its function tables. *)
@@ -819,17 +744,11 @@ let composeTopLevels (sourceCatalog : symbols) (targetCatalog : symbols)
           sourceCatalog.valueIds targetCatalog.valueIds;
       nextBindingOrdinal =
         min sourceCatalog.nextBindingOrdinal targetCatalog.nextBindingOrdinal;
-      functionOrdinals =
-        unlessShared
-          (fun source target ->
-            mergeFunctionOrdinals
-              (List.filter
-                 (fun id ->
-                   not
-                     (FunctionIdMap.containsKey id targetCatalog.functionNames))
-                 source)
-              target)
-          sourceCatalog.functionOrdinals targetCatalog.functionOrdinals;
+      functionHistory =
+        List.fold_left
+          (fun ids (id, _) -> id :: ids)
+          targetCatalog.functionHistory
+          (functionsAddedSince (Some targetCatalog) sourceCatalog);
       functionNames =
         unlessShared
           (FunctionIdMap.fold mergeFunctionName)
@@ -838,9 +757,6 @@ let composeTopLevels (sourceCatalog : symbols) (targetCatalog : symbols)
         unlessShared
           (StringOrder.Map.fold mergeFunctionId)
           sourceCatalog.functionIds targetCatalog.functionIds;
-      nextFunctionOrdinal =
-        unsignedMax sourceCatalog.nextFunctionOrdinal
-          targetCatalog.nextFunctionOrdinal;
       typeNames =
         TypeIdMap.fold mergeTypeName sourceCatalog.typeNames
           targetCatalog.typeNames;
@@ -848,8 +764,6 @@ let composeTopLevels (sourceCatalog : symbols) (targetCatalog : symbols)
         StringOrder.Map.fold mergeTypeId sourceCatalog.typeIds
           targetCatalog.typeIds;
       baseTypes = targetCatalog.baseTypes;
-      nextTypeOrdinal =
-        max sourceCatalog.nextTypeOrdinal targetCatalog.nextTypeOrdinal;
       constructorNames =
         ConstructorIdMap.fold
           (fun key value combined ->
@@ -891,7 +805,6 @@ let includeTypeMetadata (source : symbols) (target : symbols) =
       target with
       typeNames = source.typeNames;
       typeIds = source.typeIds;
-      nextTypeOrdinal = source.nextTypeOrdinal;
       constructorNames = source.constructorNames;
       constructorIds = source.constructorIds;
       fieldNames = source.fieldNames;
@@ -910,32 +823,15 @@ let includeTypeMetadata (source : symbols) (target : symbols) =
 *)
 let composeDeclaredTopLevels (sourceCatalog : symbols) (targetCatalog : symbols)
     topLevels =
-  let newFunctionNames, newFunctionIds, newFunctionOrdinals =
-    if
-      Int64.unsigned_compare sourceCatalog.nextFunctionOrdinal
-        targetCatalog.nextFunctionOrdinal
-      < 0
-    then
-      ( sourceCatalog.functionNames,
-        sourceCatalog.functionIds,
-        sourceCatalog.functionOrdinals )
-    else
-      let allocated =
-        allocatedFunctionNamesSince targetCatalog.nextFunctionOrdinal
-          sourceCatalog
-      in
-      ( FunctionIdMap.ofList allocated,
-        StringOrder.Map.of_list
-          (List.map (fun (id, name) -> (name, id)) allocated),
-        List.map fst allocated )
-  in
+  let allocated = functionsAddedSince (Some targetCatalog) sourceCatalog in
   let initial =
     {
       (catalogForCheckedUnit sourceCatalog) with
-      functionNames = newFunctionNames;
-      functionIds = newFunctionIds;
-      functionOrdinals = newFunctionOrdinals;
-      nextTypeOrdinal = sourceCatalog.nextTypeOrdinal;
+      functionNames = FunctionIdMap.ofList allocated;
+      functionIds =
+        StringOrder.Map.of_list
+          (List.map (fun (id, name) -> (name, id)) allocated);
+      functionHistory = List.rev_map fst allocated;
       constructorLookups = sourceCatalog.constructorLookups;
     }
   in
@@ -944,22 +840,7 @@ let composeDeclaredTopLevels (sourceCatalog : symbols) (targetCatalog : symbols)
       (fun (symbols : symbols) (topLevel : topLevel) ->
         match topLevel with
         | FunctionDef definition ->
-            {
-              symbols with
-              functionOrdinals =
-                (if
-                   FunctionIdMap.containsKey definition.id symbols.functionNames
-                 then symbols.functionOrdinals
-                 else
-                   mergeFunctionOrdinals [ definition.id ]
-                     symbols.functionOrdinals);
-              functionNames =
-                FunctionIdMap.add definition.id definition.name
-                  symbols.functionNames;
-              functionIds =
-                StringOrder.Map.add definition.name definition.id
-                  symbols.functionIds;
-            }
+            registerGeneratedFunction definition.name definition.id symbols
         | ValueDef definition ->
             {
               symbols with

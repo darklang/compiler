@@ -380,9 +380,7 @@ let key request =
 module Keys = Map.Make (struct
   type t = AST.functionId * (int * AST.functionId * convention) list
 
-  let fid left right =
-    Int64.unsigned_compare (AST.functionIdValue left)
-      (AST.functionIdValue right)
+  let fid left right = AST.compareFunctionId left right
 
   let rec items left right =
     match (left, right) with
@@ -678,10 +676,10 @@ let rewriteKnownCalls definitions returns names requests (func : S.functionDef)
 
 (*
    Empty request sets still run rewriteKnownCalls for rematerialization cleanup.
-   The forward catalog and allocation cursor avoid rebuilding global indexes.
+   The forward catalog avoids rebuilding global indexes.
 *)
-let specializeProgramWithExternalFunctionsAndNames reservedIds nextOrdinal
-    externals functions =
+let specializeProgramWithExternalFunctionsAndNames reservedIds externals
+    functions =
   let definitions =
     FunctionIdMap.ofList
       (List.map
@@ -755,15 +753,7 @@ let specializeProgramWithExternalFunctionsAndNames reservedIds nextOrdinal
   let names =
     if requests = [] then StringOrder.Map.empty
     else
-      let next =
-        if FunctionIdMap.isEmpty definitions then nextOrdinal
-        else
-          let id, _ = FunctionIdMap.maxKeyValue definitions in
-          let after = AST.nextFunctionIdOrdinal (AST.functionIdValue id) in
-          if Int64.unsigned_compare nextOrdinal after >= 0 then nextOrdinal
-          else after
-      in
-      AST.allocateFunctionIdsFromOrdinal next
+      FunctionIdMap.generatedIds
         (StringOrder.Set.to_seq (StringOrder.Set.union targetNames helperNames))
   in
   let _, targets =

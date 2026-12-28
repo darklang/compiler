@@ -1,2 +1,2 @@
-(* TestIds.mli - Allocate sequential function identities for isolated compiler fixtures. *)
+(* TestIds.mli - Use production identities for isolated fixtures. *)
 val functionIdForName : string -> Dark_compiler.AST.functionId

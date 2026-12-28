@@ -27,7 +27,12 @@ let comparisonNameForIdentity identity captures state =
       match CM.find_opt key state.A.comparisonFuncs with
       | Some name -> (name, false, state)
       | None ->
-          let name, state = A.freshLiftedName state "__closure_comparison_" in
+          let owner = S.specName (AST.functionIdString identity) captures in
+          let name, _ =
+            A.freshLiftedName
+              { state with A.owner; counter = 0 }
+              "__closure_comparison_target_"
+          in
           ( name,
             true,
             {
@@ -299,13 +304,12 @@ let rec rewriteRecursiveSelfReferences self closure expr =
              | C.StringText _ as part -> part
              | C.StringExpr value -> C.StringExpr (recurse value))
            parts)
-  | C.PendingIntegerLiteral _
-  | C.UnitLiteral | C.Int64Literal _ | C.Int128Literal _ | C.BigIntLiteral _
-  | C.Int8Literal _ | C.Int16Literal _ | C.Int32Literal _ | C.UInt8Literal _
-  | C.UInt16Literal _ | C.UInt32Literal _ | C.UInt64Literal _
-  | C.UInt128Literal _ | C.BoolLiteral _ | C.StringLiteral _ | C.BlobLiteral _
-  | C.CharLiteral _ | C.FloatLiteral _ | C.RuntimeError _ | C.Local _
-  | C.FuncRef _ | C.GenericFuncRef _ ->
+  | C.PendingIntegerLiteral _ | C.UnitLiteral | C.Int64Literal _
+  | C.Int128Literal _ | C.BigIntLiteral _ | C.Int8Literal _ | C.Int16Literal _
+  | C.Int32Literal _ | C.UInt8Literal _ | C.UInt16Literal _ | C.UInt32Literal _
+  | C.UInt64Literal _ | C.UInt128Literal _ | C.BoolLiteral _ | C.StringLiteral _
+  | C.BlobLiteral _ | C.CharLiteral _ | C.FloatLiteral _ | C.RuntimeError _
+  | C.Local _ | C.FuncRef _ | C.GenericFuncRef _ ->
       expr
 
 (* Once the lifted member has a code identity, recursive closure calls become
@@ -382,12 +386,11 @@ let rec rewriteLiftedSelfCalls lifted closure captures expr =
              | C.StringText _ as part -> part
              | C.StringExpr value -> C.StringExpr (recurse value))
            parts)
-  | C.PendingIntegerLiteral _
-  | C.UnitLiteral | C.Int64Literal _ | C.Int128Literal _ | C.BigIntLiteral _
-  | C.Int8Literal _ | C.Int16Literal _ | C.Int32Literal _ | C.UInt8Literal _
-  | C.UInt16Literal _ | C.UInt32Literal _ | C.UInt64Literal _
-  | C.UInt128Literal _ | C.BoolLiteral _ | C.StringLiteral _ | C.BlobLiteral _
-  | C.CharLiteral _ | C.FloatLiteral _ | C.RuntimeError _ | C.Local _
-  | C.FuncRef _ | C.GenericFuncRef _ ->
+  | C.PendingIntegerLiteral _ | C.UnitLiteral | C.Int64Literal _
+  | C.Int128Literal _ | C.BigIntLiteral _ | C.Int8Literal _ | C.Int16Literal _
+  | C.Int32Literal _ | C.UInt8Literal _ | C.UInt16Literal _ | C.UInt32Literal _
+  | C.UInt64Literal _ | C.UInt128Literal _ | C.BoolLiteral _ | C.StringLiteral _
+  | C.BlobLiteral _ | C.CharLiteral _ | C.FloatLiteral _ | C.RuntimeError _
+  | C.Local _ | C.FuncRef _ | C.GenericFuncRef _ ->
       expr
 (* Lift lambdas in an expression, returning (transformed expr, new state) *)

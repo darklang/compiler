@@ -29,7 +29,7 @@ let functionName (ctx : funcCtx) functionId =
       Crash.crash
         (Printf.sprintf
            "x64 code generation: missing function name for identity %s"
-           (Printf.sprintf "%Lu" (AST.functionIdValue functionId)))
+           (AST.functionIdString functionId))
 
 let rcSumShapeRegistryFromVariantRegistry variantRegistry =
   StringOrder.Map.map

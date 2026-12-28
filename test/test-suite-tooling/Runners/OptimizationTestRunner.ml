@@ -282,7 +282,7 @@ let getStdlibSSA (stdlib : CompilationContexts.stdlibResult) name =
 let ssaPipeline printResult recorder programType
     (user : AST_to_ANF.userOnlyResult) =
   let open AST_to_ANF in
-  let entryId, symbols = CheckedAST.internFunction "_start" user.symbols in
+  let entryId = AST.namedFunctionId "_start" in
   let registries = AST_to_ANF.registriesOfUserOnly user in
   let registries =
     {
@@ -312,7 +312,6 @@ let ssaPipeline printResult recorder programType
     SSAPipeline.buildSSA ?resultOutput
       ~summarizeInitial:(fun _ -> ())
       0 options elapsed registries
-      (CheckedAST.nextFunctionOrdinal symbols)
       InliningCommon.defaultConfig FunctionIdMap.empty M.empty
       user.nonInlineableFunctionNames
       (entry :: user.userFunctions)

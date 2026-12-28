@@ -69,7 +69,6 @@ let buildCheckedContext (stdlib : X.stdlibResult)
     SSAPipeline.buildSSA
       ~summarizeInitial:(fun _ -> ())
       0 options elapsed registries
-      (CheckedAST.nextFunctionOrdinal conversion.P.symbols)
       InliningCommon.defaultConfig FunctionIdMap.empty M.empty
       SpecializationIdentity.FunctionSet.empty conversion.P.functions
       FunctionIdMap.empty false recorder
@@ -219,7 +218,6 @@ let buildPreambleContextFromAnalysis (stdlib : X.stdlibResult)
     SSAPipeline.buildSSA
       ~summarizeInitial:(fun _ -> ())
       0 options elapsed registries
-      (CheckedAST.nextFunctionOrdinal conversion.P.symbols)
       InliningCommon.defaultConfig FunctionIdMap.empty M.empty
       SpecializationIdentity.FunctionSet.empty conversion.P.functions
       FunctionIdMap.empty false recorder

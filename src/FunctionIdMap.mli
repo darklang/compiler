@@ -1,4 +1,4 @@
-(* FunctionIdMap.mli - Sparse function tables with unsigned scalar ordinal keys. *)
+(* FunctionIdMap.mli - Sparse function tables with exact function identities. *)
 type 'a t
 
 val empty : 'a t
@@ -26,5 +26,6 @@ val map : (AST.functionId -> 'a -> 'b) -> 'a t -> 'b t
 val filter : (AST.functionId -> 'a -> bool) -> 'a t -> 'a t
 val exists : (AST.functionId -> 'a -> bool) -> 'a t -> bool
 val forall : (AST.functionId -> 'a -> bool) -> 'a t -> bool
-val maxKeyValue : 'a t -> AST.functionId * 'a
 val merge : 'a t -> 'a t -> 'a t
+val addName : AST.functionId -> string -> string t -> string t
+val generatedIds : string Seq.t -> AST.functionId StringOrder.Map.t

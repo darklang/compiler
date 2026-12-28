@@ -57,9 +57,7 @@ let helperNames func =
   |> Option.value ~default:[]
 
 let helperIds functions =
-  AST.allocateFunctionIds
-    (List.to_seq (List.map (fun (f : L.functionDef) -> f.L.id) functions))
-    (List.to_seq (List.concat_map helperNames functions))
+  FunctionIdMap.generatedIds (List.to_seq (List.concat_map helperNames functions))
 
 let instructions functions =
   List.concat_map

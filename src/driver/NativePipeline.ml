@@ -270,21 +270,9 @@ let countIds key values =
         counts)
     FunctionIdMap.empty values
 
-let functionIdString id =
-  "FunctionId "
-  ^
-  let value = AST.functionIdValue id in
-  Z.to_string
-    (if value < 0L then Z.add (Z.of_int64 value) (Z.shift_left Z.one 64)
-     else Z.of_int64 value)
+let functionIdString id = "FunctionId " ^ AST.functionIdString id
 
 (* Run MIR+LIR passes (including register allocation) from SSA ANF functions. *)
-(*
-   completed function, rather than silently taking the
-   same fallback as an unavailable external callee.
-   Keep per-name queues so duplicate function names (e.g. lifted __closure_N from
-   different compilation units) preserve distinct bodies in original order.
-*)
 let lowerToAllocatedLirWithKnownGroups ?afterTailCalls externalSummaries target
     verbosity (options : compilerOptions) elapsed passTimingRecorder stageSuffix
     functionGroups (registries : R.registries) projectedMirRegistries
@@ -402,27 +390,6 @@ let lowerToAllocatedLirWithKnownGroups ?afterTailCalls externalSummaries target
             F.union callees (CallGraphSchedule.directCallees func))
           F.empty mirFuncs
       in
-      (* helper identities go past every function this unit defines or calls:
-         a callee from an earlier unit can be past this unit's registry *)
-      let referencedIds = F.union localIds directCalleeIds in
-      let highestLocal =
-        if F.is_empty referencedIds then AST.functionId 0L
-        else F.max_elt referencedIds
-      in
-      let highestReservedId =
-        if FunctionIdMap.isEmpty registries.R.functionNames then highestLocal
-        else
-          let highest =
-            fst (FunctionIdMap.maxKeyValue registries.R.functionNames)
-          in
-          if
-            Int64.unsigned_compare
-              (AST.functionIdValue highestLocal)
-              (AST.functionIdValue highest)
-            >= 0
-          then highestLocal
-          else highest
-      in
       let ambiguousLocalIds =
         countIds (fun (func : MIR.functionDef) -> func.MIR.id) mirFuncs
         |> FunctionIdMap.toList
@@ -480,7 +447,7 @@ let lowerToAllocatedLirWithKnownGroups ?afterTailCalls externalSummaries target
       recordPassTiming passTimingRecorder "Call Graph Setup"
         (elapsed () -. graphSetupStart);
       let compileComponent knownEffectFree knownRemovable knownTypedConstants
-          knownWrites catalog helperIds (group : CallGraphSchedule.component) =
+          knownWrites catalog (group : CallGraphSchedule.component) =
         let* lirFuncs, typedConstants =
           compileMirToLir arch knownEffectFree knownRemovable
             knownTypedConstants verbosity options elapsed passTimingRecorder
@@ -491,14 +458,14 @@ let lowerToAllocatedLirWithKnownGroups ?afterTailCalls externalSummaries target
                  mirRecordRegistry ))
         in
         let metadataPlanningStart = elapsed () in
-        let prepared, helperIds =
+        let prepared =
           match arch with
           | Platform.ARM64 ->
               ARM64PrepareFunctions.prepareForAllocation
                 (timingRecorder passTimingRecorder)
                 registries.R.recordFieldsReg registries.R.rcSumShapeReg
-                highestReservedId helperIds lirFuncs
-          | Platform.X86_64 -> (lirFuncs, helperIds)
+                lirFuncs
+          | Platform.X86_64 -> lirFuncs
         in
         recordPassTiming passTimingRecorder "ARM64 Function Metadata Planning"
           (elapsed () -. metadataPlanningStart);
@@ -664,10 +631,10 @@ let lowerToAllocatedLirWithKnownGroups ?afterTailCalls externalSummaries target
         let duration = elapsed () -. allocStart in
         recordPassTiming passTimingRecorder "Register Allocation" duration;
         elapsedDetail verbosity duration;
-        Ok (allocated, typedConstants, callees, helperIds)
+        Ok (allocated, typedConstants, callees)
       in
       let rec compile knownPurity knownEffectFree knownRemovable
-          knownTypedConstants knownWrites published catalog helperIds completed
+          knownTypedConstants knownWrites published catalog completed
           visits remaining =
         match remaining with
         | [] ->
@@ -789,9 +756,9 @@ let lowerToAllocatedLirWithKnownGroups ?afterTailCalls externalSummaries target
                   if MIROptimizationFacts.isPure summary then Some id else None)
               |> F.of_list
             in
-            let* allocated, typedConstants, callWrites, helperIds =
+            let* allocated, typedConstants, callWrites =
               compileComponent batchEffectFree knownRemovable
-                knownTypedConstants knownWrites catalog helperIds group
+                knownTypedConstants knownWrites catalog group
             in
             let visits =
               recordStages
@@ -909,7 +876,7 @@ let lowerToAllocatedLirWithKnownGroups ?afterTailCalls externalSummaries target
                 newlyRemovable knownRemovable
             in
             compile knownPurity knownEffectFree knownRemovable
-              knownTypedConstants knownWrites published catalog helperIds
+              knownTypedConstants knownWrites published catalog
               (allocated :: completed) visits rest
       in
       let initialFactsStart = elapsed () in
@@ -945,7 +912,7 @@ let lowerToAllocatedLirWithKnownGroups ?afterTailCalls externalSummaries target
         (elapsed () -. initialFactsStart);
       compile initialPurity initialRemovable initialRemovable
         initialTypedConstants initialWrites FunctionIdMap.empty initialCatalog
-        M.empty [] initialVisits components)
+        [] initialVisits components)
   in
   let compileWithTiming label funcs =
     if funcs = [] then Ok ([], FunctionIdMap.empty)

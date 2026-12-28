@@ -5,14 +5,14 @@ module O = OwnedIR
 module F = FunctionIdMap
 module S = SpecializationIdentity.FunctionSet
 
-module Numeric = struct
-  type t = int64
+module Identity = struct
+  type t = AST.functionId
 
-  let compare = Int64.unsigned_compare
+  let compare = AST.compareFunctionId
 end
 
-module NMap = Map.Make (Numeric)
-module NSet = Set.Make (Numeric)
+module NMap = Map.Make (Identity)
+module NSet = Set.Make (Identity)
 module IMap = Map.Make (Int)
 module ISet = Set.Make (Int)
 
@@ -43,7 +43,7 @@ let rec blockCalls (block : ('leaf, 'id) O.block) =
           calls)
     S.empty block.O.body.HIR.operations
 
-type dfsFrame = Enter of int64 | Exit of int64
+type dfsFrame = Enter of AST.functionId | Exit of AST.functionId
 
 let adjacent adjacency name =
   match NMap.find_opt name adjacency with
@@ -120,7 +120,7 @@ let stronglyConnectedComponents vertices sourceIndex adjacency =
 
 type nameComponent = {
   index : int;
-  members : int64 list;
+  members : AST.functionId list;
   dependencies : ISet.t;
 }
 
@@ -256,28 +256,9 @@ let orderedNames vertices adjacency =
   in
   order (List.length components) unresolved ready []
 
-(*
-   Graph operations use the numeric value carried by each identity.
-   This avoids boxing FunctionId structs at every map and set comparison.
-   SCC members are returned callee-first with independent components in source order.
-*)
+(* SCC members are callee-first with independent components in source order. *)
 let orderedFunctionIds vertices adjacency =
-  let identityByName =
-    NMap.of_list (List.map (fun id -> (AST.functionIdValue id, id)) vertices)
-  in
-  let namedAdjacency =
-    NMap.of_list
-      (List.map
-         (fun (id, targets) ->
-           (AST.functionIdValue id, List.map AST.functionIdValue targets))
-         (F.toList adjacency))
-  in
-  orderedNames (List.map AST.functionIdValue vertices) namedAdjacency
-  |> List.map
-       (List.map (fun name ->
-            match NMap.find_opt name identityByName with
-            | Some id -> id
-            | None -> Crash.crash "Function SCC lost its canonical identity"))
+  orderedNames vertices (NMap.of_seq (F.toSeq adjacency))
 
 let groups definitions names callsByFunction adjacency =
   let definitionsByName =

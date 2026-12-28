@@ -202,8 +202,8 @@ val tryFindValueId : string -> symbols -> AST.bindingId option
 val internFunction : string -> symbols -> AST.functionId * symbols
 val registerGeneratedFunction : string -> AST.functionId -> symbols -> symbols
 
-val allocatedFunctionNamesSince :
-  int64 -> symbols -> (AST.functionId * string) list
+val functionsAddedSince :
+  symbols option -> symbols -> (AST.functionId * string) list
 
 val includeAllocatedFunctionNames : symbols -> symbols -> symbols
 val internType : string -> symbols -> AST.typeId * symbols
@@ -215,7 +215,6 @@ val internField : string -> string -> int -> symbols -> AST.fieldId * symbols
 val functionName : AST.functionId -> symbols -> string option
 val functionNames : symbols -> string FunctionIdMap.t
 val functionIds : symbols -> AST.functionId StringOrder.Map.t
-val nextFunctionOrdinal : symbols -> int64
 val functionCatalog : symbols -> functionCatalog
 val tryFindFunctionId : string -> symbols -> AST.functionId option
 val typeName : AST.typeId -> symbols -> string option

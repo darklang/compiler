@@ -200,8 +200,7 @@ let buildSourceStdlibWithTrace ?(progress = fun _ -> ()) ?(testParts = true)
   let* functions, ssa, typeMap, ssaGraph =
     SSAPipeline.buildSSA ~summarizeInitial:SSACallGraph.build 0 options elapsed
       registries
-      (CheckedAST.nextFunctionOrdinal conversion.P.symbols)
-      SSAPipeline.stdlibInliningConfig FunctionIdMap.empty M.empty F.empty
+      ANFPipeline.stdlibInliningConfig FunctionIdMap.empty M.empty F.empty
       conversion.P.functions FunctionIdMap.empty false recorder
   in
   let context = X.includeCompiledFunctions functions context in
@@ -427,7 +426,7 @@ let buildStdlibSpecializations (stdlib : X.stdlibResult) specs externalTypes
       let symbols = CheckedAST.programSymbols prepared in
       let registries, local, functions =
         P.buildRegistriesForProgram recorder
-          (CheckedAST.nextFunctionOrdinal base.X.symbols)
+          (Some base.X.symbols)
           symbols true base.X.registries.AST_to_ANF.moduleRegistry
           base.X.registries typeDefs functions
       in
@@ -477,9 +476,8 @@ let buildStdlibSpecializations (stdlib : X.stdlibResult) specs externalTypes
       let* optimized, ssa, typeMap, ssaGraph =
         SSAPipeline.buildSSA ~summarizeInitial:SSACallGraph.build 0 options
           elapsed registries
-          (CheckedAST.nextFunctionOrdinal symbols)
-          SSAPipeline.stdlibInliningConfig FunctionIdMap.empty M.empty F.empty
-          preparedSSA FunctionIdMap.empty false recorder
+          ANFPipeline.stdlibInliningConfig FunctionIdMap.empty M.empty F.empty
+          anf FunctionIdMap.empty false recorder
       in
       let newMap =
         List.map

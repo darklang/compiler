@@ -6,7 +6,6 @@ type specialization = {
 
 val specializeProgramWithExternalFunctionsAndNames :
   AST.functionId StringOrder.Map.t ->
-  int64 ->
   SSAANF.functionDef list ->
   SSAANF.functionDef list ->
   specialization

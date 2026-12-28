@@ -29,6 +29,12 @@ let canonicalRcType ctx typ =
 let canonicalRcTypeForShape = canonicalRcType
 let canonicalRcSourceType = canonicalRcType
 
+(* Root predicates never inspect child release plans. *)
+let outerShapeForType ctx typ =
+  MemoryPlanning.rcOuterShapeOfTypeWithSums ctx.F.recordFields
+    ctx.F.recordParams ctx.F.sumShapeReg
+    (canonicalRcTypeForShape ctx typ)
+
 let rcShapeForType ctx typ =
   MemoryPlanning.rcShapeOfTypeWithSums ctx.F.recordFields ctx.F.recordParams
     ctx.F.sumShapeReg

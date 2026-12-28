@@ -39,11 +39,7 @@ let joinTypes category mismatch preferred other =
     | Error _, Ok right -> Ok right
     | Error _, Error _ -> Error (mismatch preferred other)
 
-let ordinal id =
-  let bits = AST.functionIdValue id in
-  Z.to_string
-    (if bits < 0L then Z.add (Z.of_int64 bits) (Z.shift_left Z.one 64)
-     else Z.of_int64 bits)
+let ordinal = AST.functionIdString
 
 (*
    Type checker should have enforced completeness already.

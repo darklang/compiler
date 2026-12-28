@@ -103,9 +103,9 @@ let translateProgram ?profile ?(os = Platform.Linux)
               | _ -> false)))
   in
   let functionNames =
-    functions
-    |> List.map (fun (func : LIR.functionDef) -> (func.LIR.id, func.LIR.name))
-    |> FunctionIdMap.ofList
+    List.fold_left (fun names (func : LIR.functionDef) ->
+      FunctionIdMap.addName func.LIR.id func.LIR.name names)
+      FunctionIdMap.empty functions
   in
   let closureCaptureTypes = closureCaptureTypesFromParams functions in
   let unionLabelSets sets =

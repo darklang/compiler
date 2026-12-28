@@ -293,8 +293,9 @@ type bindingId =
   | LocalBindingId of int * string option
   | TopLevelValueId of string
 
-type functionId = FunctionId of int64
-type typeId = TypeId of int
+(* The biased int64 keeps unsigned order in structural comparisons. *)
+type functionId = FunctionId of int64 [@@unboxed]
+type typeId = TypeId of string
 type constructorId = ConstructorId of typeId * string * int
 type fieldId = FieldId of typeId * int
 type scopeBoundaryId = ScopeBoundaryId of int
@@ -541,7 +542,9 @@ let fnv1a text =
     (Int64.of_int32
        (String.fold_left
           (fun hash byte ->
-            Int32.mul (Int32.logxor hash (Int32.of_int (Char.code byte))) 16777619l)
+            Int32.mul
+              (Int32.logxor hash (Int32.of_int (Char.code byte)))
+              16777619l)
           0x811c9dc5l text))
     0xffffffffL
 
@@ -574,7 +577,9 @@ let constructorRuntimeIdentity declaringType caseName ordinal caseCount
       if collides then
         base
         + Int64.to_int
-            (Int64.rem (Int64.add (fnv1a declaringType) (Int64.of_int ordinal)) slots)
+            (Int64.rem
+               (Int64.add (fnv1a declaringType) (Int64.of_int ordinal))
+               slots)
       else base + slot caseName
 
 let lambdaParameter pattern =
@@ -618,60 +623,39 @@ let bindingDisplayName = function
   | LocalBindingId (_, name) -> name
   | TopLevelValueId canonical -> Some canonical
 
-(* Bias the opaque representation so structural comparison retains uint64 order. *)
-let functionId ordinal = FunctionId (Int64.logxor ordinal Int64.min_int)
-let functionIdValue (FunctionId ordinal) = Int64.logxor ordinal Int64.min_int
-let functionIdKey (FunctionId biased) = biased
-let functionIdOfKey biased = FunctionId biased
+let functionId value = FunctionId (Int64.logxor value Int64.min_int)
+let functionIdValue (FunctionId biased) = Int64.logxor biased Int64.min_int
 
-let compareFunctionIdKeys (left : int64) (right : int64) =
-  if left < right then -1 else if left > right then 1 else 0
+let compareFunctionId (FunctionId left) (FunctionId right) =
+  Int64.compare left right
 
-let nextFunctionIdOrdinal ordinal =
-  if ordinal = -1L then Crash.crash "Function identity allocation exhausted"
-  else Int64.add ordinal 1L
+let functionIdString id = Printf.sprintf "%Lu" (functionIdValue id)
 
-(*
-   Allocate deterministic identities from an already-maintained catalog cursor.
-*)
-let allocateFunctionIdsFromOrdinal first names =
-  let sorted =
-    Seq.fold_left
-      (fun names name -> StringOrder.Set.add name names)
-      StringOrder.Set.empty names
-  in
-  snd
-    (StringOrder.Set.fold
-       (fun name (next, ids) ->
-         ( nextFunctionIdOrdinal next,
-           StringOrder.Map.add name (functionId next) ids ))
-       sorted
-       (first, StringOrder.Map.empty))
+(* The upper bits distinguish generated functions and owning entries.
+   The remaining bits depend only on the canonical name. This is a candidate
+   number: catalogs verify the reverse mapping before accepting it. *)
+let nameBits name =
+  Int64.shift_right_logical (String.get_int64_be (Digest.string name) 0) 2
 
-(* A function's owning entry sets bit 62 of its identity, a range ordinals
-   don't reach. Identities allocated after owning entries (literal clones)
-   already have it, so theirs set bit 61 instead. *)
-let owningFunctionId identity =
-  let value = functionIdValue identity in
-  let bit =
-    if Int64.logand value 0x4000000000000000L = 0L then 0x4000000000000000L
-    else 0x2000000000000000L
-  in
-  functionId (Int64.logor value bit)
+let namedFunctionId = function
+  | "_start" -> functionId 0L
+  | "__dark_compiler_program_entry" -> functionId 1L
+  | name ->
+      let bits = nameBits name in
+      if bits < 2L then
+        Crash.crash ("Function ID collides with reserved entry: " ^ name);
+      functionId bits
 
-let allocateFunctionIdsAfter first existing names =
-  let first =
-    Seq.fold_left
-      (fun next identity ->
-        let after = nextFunctionIdOrdinal (functionIdValue identity) in
-        if Int64.unsigned_compare next after >= 0 then next else after)
-      first existing
-  in
-  allocateFunctionIdsFromOrdinal first names
+let generatedFunctionId name =
+  functionId (Int64.logor 0x4000000000000000L (nameBits name))
 
-let allocateFunctionIds existing names = allocateFunctionIdsAfter 0L existing names
+let owningFunctionId id =
+  let value = functionIdValue id in
+  if value < 0L then
+    Crash.crash "An owning entry cannot itself have an owning entry";
+  functionId (Int64.logor Int64.min_int value)
 
-let typeId ordinal = TypeId ordinal
+let typeId name = TypeId name
 let constructorId owner name tag = ConstructorId (owner, name, tag)
 let constructorIdOwner (ConstructorId (owner, _, _)) = owner
 let constructorIdValue (ConstructorId (_, name, _)) = name
@@ -804,7 +788,7 @@ let collidingConstructorCaseNames definitions =
 
 (* Preserve Stable structural comparison at typed map boundaries. OCaml orders
    constant and payload constructors separately, and its strings use UTF-8. *)
-let compareTypeId (TypeId left) (TypeId right) = Int.compare left right
+let compareTypeId (TypeId left) (TypeId right) = StringOrder.compare left right
 
 let compareBindingId left right =
   match (left, right) with
@@ -918,14 +902,9 @@ module DiagnosticFormatting = struct
     | TopLevelValueId name -> Union ("TopLevelValueId", [ Text name ])
 
   let func identity =
-    let value = functionIdValue identity in
-    let unsigned =
-      if value < 0L then Z.add (Z.of_int64 value) (Z.shift_left Z.one 64)
-      else Z.of_int64 value
-    in
-    Union ("FunctionId", [ Scalar (Z.to_string unsigned ^ "UL") ])
+    Union ("FunctionId", [ Scalar (functionIdString identity ^ "UL") ])
 
-  let typ (TypeId ordinal) = Union ("TypeId", [ integer ordinal ])
+  let typ (TypeId name) = Union ("TypeId", [ Text name ])
 
   let constructor (ConstructorId (owner, name, tag)) =
     Union ("ConstructorId", [ typ owner; Text name; integer tag ])

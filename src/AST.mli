@@ -316,6 +316,7 @@ val resolvedConstructorReferenceWithTypeArgs :
 
 val constructorRuntimeIdentity :
   string -> string -> int -> int -> string list -> int
+
 val lambdaParameter : letPattern -> 't lambdaParameterNode
 val typedLambdaVariable : string -> 't -> 't lambdaParameterNode
 val inferredLambdaVariable : string -> 't -> 't lambdaParameterNode
@@ -327,27 +328,12 @@ val topLevelValueId : string -> bindingId
 val bindingDisplayName : bindingId -> string option
 val functionId : int64 -> functionId
 val functionIdValue : functionId -> int64
-
-(* The biased representation: signed order on keys is uint64 order on
-   values, so tables compare them without unbiasing or boxing. *)
-val functionIdKey : functionId -> int64
-val functionIdOfKey : int64 -> functionId
-val compareFunctionIdKeys : int64 -> int64 -> int
-val nextFunctionIdOrdinal : int64 -> int64
-
-val allocateFunctionIdsFromOrdinal :
-  int64 -> string Seq.t -> functionId StringOrder.Map.t
-
+val namedFunctionId : string -> functionId
+val generatedFunctionId : string -> functionId
 val owningFunctionId : functionId -> functionId
-
-val allocateFunctionIds :
-  functionId Seq.t -> string Seq.t -> functionId StringOrder.Map.t
-
-(* As allocateFunctionIds, starting no lower than the given ordinal. *)
-val allocateFunctionIdsAfter :
-  int64 -> functionId Seq.t -> string Seq.t -> functionId StringOrder.Map.t
-
-val typeId : int -> typeId
+val compareFunctionId : functionId -> functionId -> int
+val functionIdString : functionId -> string
+val typeId : string -> typeId
 val constructorId : typeId -> string -> int -> constructorId
 val constructorIdOwner : constructorId -> typeId
 val constructorIdValue : constructorId -> string

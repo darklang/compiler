@@ -849,7 +849,7 @@ let prepareDiagnosticRenderers env definitions compiled registry program =
   in
   materialize registry program
 
-let buildRegistriesForProgram recorder existingFunctionOrdinal symbols
+let buildRegistriesForProgram recorder baseSymbols symbols
     baseProvidesModuleFunctionParams moduleRegistry baseRegistries typeDefs
     functions =
   let measure name operation =
@@ -896,10 +896,10 @@ let buildRegistriesForProgram recorder existingFunctionOrdinal symbols
           AST_to_ANF.functionIds =
             M.add name id registries.AST_to_ANF.functionIds;
           functionNames =
-            FunctionIdMap.add id name registries.AST_to_ANF.functionNames;
+            FunctionIdMap.addName id name registries.AST_to_ANF.functionNames;
         })
       merged
-      (C.allocatedFunctionNamesSince existingFunctionOrdinal symbols)
+      (C.functionsAddedSince baseSymbols symbols)
   in
   (merged, localRegistries, resolvedFunctions)
 
@@ -1021,13 +1021,9 @@ let convertTypedDeclarationsWithTrace recorder baseContext mode env typedProgram
       baseFunctions recorder specialized
   in
   let* typeDefs, functions = splitDeclarations liftedProgram in
-  let ordinal =
-    match baseContext with
-    | Some context -> C.nextFunctionOrdinal context.X.symbols
-    | None -> 0L
-  in
+  let baseSymbols = Option.map (fun context -> context.X.symbols) baseContext in
   let registries, localRegistries, resolvedFunctions =
-    buildRegistriesForProgram recorder ordinal
+    buildRegistriesForProgram recorder baseSymbols
       (C.programSymbols liftedProgram)
       (Option.is_some baseContext)
       moduleRegistry baseRegistries typeDefs functions
@@ -1085,6 +1081,36 @@ let convertTypedDeclarationsWithTrace recorder baseContext mode env typedProgram
 
 let convertTypedDeclarations baseContext mode env program =
   convertTypedDeclarationsWithTrace None baseContext mode env program
+
+let convertTypedProgramToConversionResult moduleRegistry program =
+  let baseRegistries = emptyRegistries moduleRegistry in
+  let baseFuncNames = X.buildBaseFuncNames baseRegistries in
+  let baseFunctions =
+    X.buildLambdaLiftFunctionCatalog baseRegistries baseFuncNames
+      FunctionIdMap.empty
+  in
+  let* liftedProgram =
+    prepareProgramForAnf (Monomorphize None) M.empty M.empty baseFuncNames
+      baseFunctions M.empty None program
+  in
+  let* typeDefs, functions, expr = AST_to_ANF.splitTopLevels liftedProgram in
+  let registries, _, resolvedFunctions =
+    buildRegistriesForProgram None None
+      (C.programSymbols liftedProgram)
+      false moduleRegistry baseRegistries typeDefs functions
+  in
+  let* converted =
+    AST_to_ANF.convertFunctionsWithOwnership
+      (C.programSymbols liftedProgram)
+      registries (ANF.VarGen 0) resolvedFunctions
+  in
+  let* anfExpr, _ =
+    AST_to_ANF.convertExprToAnf registries converted.AST_to_ANF.varGen expr
+  in
+  Ok
+    (ANFPipeline.buildConversionResult
+       (ANF.Program (converted.AST_to_ANF.functions, anfExpr))
+       registries converted.AST_to_ANF.ownershipContracts)
 
 let convertTypedProgramToUserOnlyWithMode (baseContext : X.pipelineContext) mode
     (typeCheckEnv : Types.typeCheckEnv) recorder typedProgram =
@@ -1316,7 +1342,7 @@ let convertTypedProgramToUserOnlyWithMode (baseContext : X.pipelineContext) mode
         in
         let registries, localRegistries, resolvedFunctions =
           buildRegistriesForProgram recorder
-            (C.nextFunctionOrdinal baseContext.X.symbols)
+            (Some baseContext.X.symbols)
             (C.programSymbols liftedProgram)
             true baseContext.X.registries.AST_to_ANF.moduleRegistry
             baseContext.X.registries typeDefs functions

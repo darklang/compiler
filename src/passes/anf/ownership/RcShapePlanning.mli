@@ -1,4 +1,7 @@
 (* RcShapePlanning.mli - Select canonical representation shapes for ANF ownership decisions. *)
+val outerShapeForType :
+  RcTypeFacts.typeContext -> AST.semanticType -> MemoryModel.rcShape
+
 val rcShapeForType :
   RcTypeFacts.typeContext -> AST.semanticType -> MemoryModel.rcShape
 

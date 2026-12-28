@@ -170,10 +170,7 @@ let rec rewriteCalls rewrite (block : ('leaf, 'id) O.block) =
 let site (request : 'id request) : O.callSiteIdentity =
   { O.caller = request.caller; result = request.call.H.result.H.id }
 
-let compareFunction first second =
-  Int64.unsigned_compare
-    (AST.functionIdValue first)
-    (AST.functionIdValue second)
+let compareFunction first second = AST.compareFunctionId first second
 
 module SiteOrder = struct
   type t = O.callSiteIdentity
@@ -208,12 +205,7 @@ let nameById target definitions =
   match F.tryFind target definitions with
   | Some (definition : ('leaf, 'id) O.functionDef) ->
       definition.O.definition.H.name
-  | None ->
-      let value = AST.functionIdValue target in
-      "function#"
-      ^ Z.to_string
-          (if value < 0L then Z.add (Z.of_int64 value) (Z.shift_left Z.one 64)
-           else Z.of_int64 value)
+  | None -> "function#" ^ AST.functionIdString target
 
 module Make (Identity : O.Identity) = struct
   module Verification = VerifyOwnedHIR.Make (Identity)
@@ -478,16 +470,7 @@ module Make (Identity : O.Identity) = struct
             (G.candidateBoundaries candidate))
         (IdentityMap.bindings selections)
     in
-    let cloneIds =
-      AST.allocateFunctionIds
-        (Seq.append (F.keys reservedFunctions)
-           (List.to_seq
-              (List.map
-                 (fun (definition : ('leaf, Identity.t) O.functionDef) ->
-                   definition.O.definition.H.id)
-                 definitions)))
-        (List.to_seq cloneNames)
-    in
+    let cloneIds = FunctionIdMap.generatedIds (List.to_seq cloneNames) in
     let* _, groups =
       List.fold_left
         (fun result (identity, candidate) ->

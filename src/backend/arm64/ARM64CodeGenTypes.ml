@@ -68,8 +68,8 @@ let functionName (ctx : codeGenContext) functionId =
   | None ->
       Crash.crash
         (Printf.sprintf
-           "ARM64 code generation: missing function name for identity %Lu"
-           (AST.functionIdValue functionId))
+           "ARM64 code generation: missing function name for identity %s"
+           (AST.functionIdString functionId))
 
 let rcSumShapeRegistryFromVariantRegistry variantRegistry =
   StringOrder.Map.map

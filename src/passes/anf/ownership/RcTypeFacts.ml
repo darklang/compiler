@@ -385,13 +385,7 @@ let inferCExprType ctx expr =
            ^ "' has non-function type "
             ^ StructuralFormat.semanticType typ)
       | None ->
-          let ordinal = AST.functionIdValue func in
-          let ordinal =
-            Z.to_string
-              (if ordinal < 0L then
-                 Z.add (Z.of_int64 ordinal) (Z.shift_left Z.one 64)
-               else Z.of_int64 ordinal)
-          in
+          let ordinal = AST.functionIdString func in
           Crash.crash
             ("RefCountInsertion: ClosureAlloc target '" ^ ordinal
            ^ "' not found in function registry"))

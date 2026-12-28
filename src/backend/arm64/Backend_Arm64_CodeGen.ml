@@ -467,12 +467,11 @@ let generatePrepared target options preparedSumShapeRegistry profile
   in
   let functionNames =
     StringOrder.Map.fold
-      (fun name id names -> FunctionIdMap.add id name names)
+      (fun name id names -> FunctionIdMap.addName id name names)
       helperIds
-      (FunctionIdMap.ofList
-         (List.map
-            (fun (func : LIR.functionDef) -> (func.LIR.id, func.LIR.name))
-            functions))
+      (List.fold_left (fun names (func : LIR.functionDef) ->
+         FunctionIdMap.addName func.LIR.id func.LIR.name names)
+         FunctionIdMap.empty functions)
   in
   let ctx =
     {

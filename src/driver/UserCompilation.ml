@@ -253,10 +253,8 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
             Output.println ("    - " ^ func.SSAANF.name))
           functions);
       let entryName = "__dark_compiler_program_entry" in
-      let entryId, symbols =
-        CheckedAST.internFunction entryName user.R.symbols
-      in
-      let startId, symbols = CheckedAST.internFunction "_start" symbols in
+      let entryId = AST.namedFunctionId entryName in
+      let startId = AST.namedFunctionId "_start" in
       let reserved =
         List.exists
           (fun (func : SSAANF.functionDef) -> func.SSAANF.name = entryName)
@@ -303,32 +301,17 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
           (select plan.P.stdlib.X.callGraphSummaries)
           (select plan.P.prebuiltCallGraphSummaries)
       in
-      (* Functions made during the build (closure specializations, literal
-         clones, accumulator helpers) take ids after every function that
-         already has one: ownership variants are numbered past the symbols,
-         and the dependencies are built apart from the program that calls
-         them. *)
-      let after next id =
-        let next' = AST.nextFunctionIdOrdinal (AST.functionIdValue id) in
-        if Int64.unsigned_compare next next' >= 0 then next else next'
-      in
-      let userNext =
-        List.fold_left
-          (fun next (func : SSAANF.functionDef) -> after next func.SSAANF.id)
-          (CheckedAST.nextFunctionOrdinal symbols)
-          user.R.userFunctions
-      in
       let compiledApart id =
         FunctionIdMap.containsKey id plan.P.stdlib.X.callGraphSummaries
         || FunctionIdMap.containsKey id plan.P.prebuiltCallGraphSummaries
       in
-      let build ?resultOutput next registry candidates optimizations noInline
+      let build ?resultOutput registry candidates optimizations noInline
           funcs ownership early =
         (* The stdlib's prebuilt copies of instantiated functions keep their
            signatures; the program must call them the same way. *)
         SSAPipeline.buildSSA ~compiledApart ?resultOutput
           ~summarizeInitial:(fun _ -> ())
-          plan.P.verbosity plan.P.options elapsed registry next
+          plan.P.verbosity plan.P.options elapsed registry
           InliningCommon.defaultConfig candidates optimizations noInline funcs
           ownership early plan.P.passTimingRecorder
       in
@@ -337,7 +320,7 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
            must not make a recursive dependency's arguments appear uniform:
            shrinking its signature would change the ABI used by those callers. *)
         let* _, ssa, typeMap, () =
-          build userNext registry plan.P.externalInlineCandidates
+          build registry plan.P.externalInlineCandidates
             plan.P.stdlib.X.stdlibFunctionIds user.R.nonInlineableFunctionNames
             dependencies user.R.ownershipContracts false
         in
@@ -382,15 +365,7 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
             | O.TestExpression -> Some entryId
           in
           let functions = entry :: programFunctions in
-          let programNext =
-            match dependencyResult with
-            | Ok (allocatedDependencies, _) ->
-                List.fold_left
-                  (fun next (func : LIR.functionDef) -> after next func.LIR.id)
-                  userNext allocatedDependencies
-            | Error _ -> userNext
-          in
-          build ?resultOutput programNext registry
+          build ?resultOutput registry
             plan.P.externalInlineCandidates plan.P.stdlib.X.stdlibFunctionIds
             user.R.nonInlineableFunctionNames (prune functions)
             user.R.ownershipContracts true
@@ -614,12 +589,7 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
           record "Function Tree Shaking" (elapsed () -. before);
           funcs
       in
-      (* Emit functions in name order. The allocated lists follow identity
-         allocation, which numbers names in catalog order and specializations
-         in the order passes create them, so a library function added or
-         removed anywhere would move unrelated helpers in the executable. A
-         name, including its specialization suffix, does not depend on what
-         else the library holds. *)
+      (* Keep executable layout independent of the numeric ID order. *)
       let byName =
         List.stable_sort
           (fun (left : LIR.functionDef) (right : LIR.functionDef) ->

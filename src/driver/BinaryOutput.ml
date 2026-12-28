@@ -2,94 +2,8 @@
 [@@@warning "-4"]
 
 module G = Backend_Arm64_CodeGen
-module M = StringOrder.Map
 
 let ( let* ) = Result.bind
-let unsigned value = Printf.sprintf "%Lu" value
-
-let finalizeArm64GenericHelperIds (LIR.Program (functions, variants, records)) =
-  let sourceNames =
-    List.fold_left
-      (fun names (func : LIR.functionDef) ->
-        match FunctionIdMap.tryFind func.LIR.id names with
-        | Some existing when existing <> func.LIR.name ->
-            Crash.crash
-              ("Executable assigns FunctionId "
-              ^ unsigned (AST.functionIdValue func.LIR.id)
-              ^ " to both '" ^ existing ^ "' and '" ^ func.LIR.name ^ "'")
-        | _ -> FunctionIdMap.add func.LIR.id func.LIR.name names)
-      FunctionIdMap.empty functions
-  in
-  let labels =
-    List.concat_map
-      (fun (func : LIR.functionDef) ->
-        Option.fold ~none:[]
-          ~some:(fun (facts : LIR.functionCodegenFacts) ->
-            M.bindings facts.LIR.arm64GenericHelperIds |> List.map fst)
-          func.LIR.codegenFacts)
-      functions
-  in
-  let finalIds =
-    AST.allocateFunctionIds
-      (FunctionIdMap.keys sourceNames)
-      (List.to_seq labels)
-  in
-  let finalizedId label =
-    match M.find_opt label finalIds with
-    | Some id -> id
-    | None -> Crash.crash ("ARM64 helper '" ^ label ^ "' has no final identity")
-  in
-  let finalizeFunction (func : LIR.functionDef) =
-    match func.LIR.codegenFacts with
-    | None -> func
-    | Some facts when M.is_empty facts.LIR.arm64GenericHelperIds -> func
-    | Some facts ->
-        let localIds = facts.LIR.arm64GenericHelperIds in
-        let helperIds = M.mapi (fun label _ -> finalizedId label) localIds in
-        if M.equal ( = ) localIds helperIds then func
-        else
-          let replacements =
-            M.fold
-              (fun label oldId ids ->
-                let newId = finalizedId label in
-                match FunctionIdMap.tryFind oldId ids with
-                | Some existing when existing <> newId ->
-                    Crash.crash
-                      ("ARM64 helper identity "
-                      ^ unsigned (AST.functionIdValue oldId)
-                      ^ " names two helpers in '" ^ func.LIR.name ^ "'")
-                | _ -> FunctionIdMap.add oldId newId ids)
-              localIds FunctionIdMap.empty
-          in
-          let rewrite = function
-            | LIR.Call (dest, id, args) ->
-                LIR.Call
-                  ( dest,
-                    Option.value ~default:id
-                      (FunctionIdMap.tryFind id replacements),
-                    args )
-            | LIR.TailCall (id, args) ->
-                LIR.TailCall
-                  ( Option.value ~default:id
-                      (FunctionIdMap.tryFind id replacements),
-                    args )
-            | instr -> instr
-          in
-          let blocks =
-            LIR.LabelMap.map
-              (fun (block : LIR.basicBlock) ->
-                { block with LIR.instrs = List.map rewrite block.LIR.instrs })
-              func.LIR.cfg.LIR.blocks
-          in
-          {
-            func with
-            LIR.cfg = { func.LIR.cfg with LIR.blocks };
-            codegenFacts =
-              Some { facts with LIR.arm64GenericHelperIds = helperIds };
-          }
-  in
-  LIR.Program (List.map finalizeFunction functions, variants, records)
-
 let formatLabel text name =
   let token = "{format}" in
   let output = Buffer.create (String.length text) in
@@ -232,7 +146,6 @@ let generateBinary target verbosity (options : CompilerOptions.compilerOptions)
       Ok binary
   | Platform.ARM64Backend armTarget ->
       (* ARM64 backend (original) *)
-      let allocatedProgram = finalizeArm64GenericHelperIds allocatedProgram in
       if verbosity >= 1 then Output.println codegenLabel;
       let start = elapsed () in
       let codegenOptions =

@@ -117,11 +117,24 @@ let outlineExpensiveGenericReleasesInFunction helperIds (func : LIR.functionDef)
     { func with LIR.cfg = { func.LIR.cfg with LIR.blocks } }
 [@@warning "-4"]
 
+let outlineFunction (func : LIR.functionDef) =
+  let helperIds =
+    FunctionIdMap.generatedIds
+      (StringOrder.Set.to_seq (helperLabelsForFunctions [ func ]))
+  in
+  let facts =
+    Option.map
+      (fun facts -> { facts with LIR.arm64GenericHelperIds = helperIds })
+      func.LIR.codegenFacts
+  in
+  outlineExpensiveGenericReleasesInFunction helperIds
+    { func with LIR.codegenFacts = facts }
+
 (* Plan ARM64 helpers from finalized symbolic LIR, then expose expensive
    generic releases as ordinary calls before register allocation. Attached
    facts still describe the original release effects and survive allocation. *)
-let prepareForAllocation phaseRecorder recordRegistry sumShapeRegistry
-    highestReservedId knownHelperIds functions =
+let prepareForAllocation phaseRecorder recordRegistry sumShapeRegistry functions
+    =
   let recordPhase name started =
     match phaseRecorder with
     | Some record ->
@@ -135,101 +148,19 @@ let prepareForAllocation phaseRecorder recordRegistry sumShapeRegistry
   in
   recordPhase "ARM64 Function Facts Planning" factsTimer;
   let outliningTimer = Int64.to_float (Mtime_clock.elapsed_ns ()) /. 1e6 in
-  let newHelperLabels =
-    helperLabelsForFunctions functionsWithFacts
-    |> StringOrder.Set.filter (fun label ->
-        not (StringOrder.Map.mem label knownHelperIds))
-  in
-  let newHelperIds =
-    AST.allocateFunctionIds
-      (Seq.append
-         (List.to_seq [ highestReservedId ])
-         (StringOrder.Map.to_seq knownHelperIds |> Seq.map snd))
-      (StringOrder.Set.to_seq newHelperLabels)
-  in
-  let helperIds =
-    StringOrder.Map.fold StringOrder.Map.add newHelperIds knownHelperIds
-  in
-  let helperId label =
-    match StringOrder.Map.find_opt label helperIds with
-    | Some id -> id
-    | None ->
-        Crash.crash ("ARM64 helper '" ^ label ^ "' has no allocated identity")
-  in
-  let outlinedFunctions =
-    List.map
-      (fun (func : LIR.functionDef) ->
-        let localIds =
-          StringOrder.Set.fold
-            (fun label ids -> StringOrder.Map.add label (helperId label) ids)
-            (helperLabelsForFunctions [ func ])
-            StringOrder.Map.empty
-        in
-        let facts =
-          Option.map
-            (fun facts -> { facts with LIR.arm64GenericHelperIds = localIds })
-            func.LIR.codegenFacts
-        in
-        outlineExpensiveGenericReleasesInFunction helperIds
-          { func with LIR.codegenFacts = facts })
-      functionsWithFacts
-  in
+  let outlinedFunctions = List.map outlineFunction functionsWithFacts in
   recordPhase "ARM64 Generic Release Outlining" outliningTimer;
-  (outlinedFunctions, helperIds)
+  outlinedFunctions
 
 let prepareARM64FunctionsForAllocation functions =
-  let functionsWithFacts = attachARM64CodegenFactsToFunctions functions in
-  let helperLabels = helperLabelsForFunctions functionsWithFacts in
-  let helperIds =
-    AST.allocateFunctionIds
-      (List.to_seq
-         (List.map
-            (fun (func : LIR.functionDef) -> func.LIR.id)
-            functionsWithFacts))
-      (StringOrder.Set.to_seq helperLabels)
-  in
-  let helperId label =
-    match StringOrder.Map.find_opt label helperIds with
-    | Some id -> id
-    | None ->
-        Crash.crash ("ARM64 helper '" ^ label ^ "' has no allocated identity")
-  in
-  List.map
-    (fun (func : LIR.functionDef) ->
-      let localIds =
-        StringOrder.Set.fold
-          (fun label ids -> StringOrder.Map.add label (helperId label) ids)
-          (helperLabelsForFunctions [ func ])
-          StringOrder.Map.empty
-      in
-      let facts =
-        Option.map
-          (fun facts -> { facts with LIR.arm64GenericHelperIds = localIds })
-          func.LIR.codegenFacts
-      in
-      outlineExpensiveGenericReleasesInFunction helperIds
-        { func with LIR.codegenFacts = facts })
-    functionsWithFacts
+  List.map outlineFunction (attachARM64CodegenFactsToFunctions functions)
 
 (* Explicit preparation entry point for tools that construct LIR directly.
    Production performs the same preparation before register allocation. *)
 let prepareARM64Program (LIR.Program (functions, variants, records)) =
   let sumShapeRegistry = rcSumShapeRegistryFromVariantRegistry variants in
-  let highest =
-    List.fold_left
-      (fun highest (func : LIR.functionDef) ->
-        if
-          Int64.unsigned_compare
-            (AST.functionIdValue func.LIR.id)
-            (AST.functionIdValue highest)
-          > 0
-        then func.LIR.id
-        else highest)
-      (AST.functionId 0L) functions
-  in
-  let functionsWithFacts, _ =
-    prepareForAllocation None records sumShapeRegistry highest
-      StringOrder.Map.empty
+  let functionsWithFacts =
+    prepareForAllocation None records sumShapeRegistry
       (List.map
          (fun (func : LIR.functionDef) ->
            match func.LIR.codegenFacts with

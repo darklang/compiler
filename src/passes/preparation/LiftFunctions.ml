@@ -81,7 +81,12 @@ let liftLambdasInFunc (func : C.functionDef) state =
     |> NonEmptyList.toList |> List.to_seq |> B.of_seq
   in
   let child =
-    { state with A.typeEnv = mergeBindings state.A.typeEnv bindings }
+    {
+      state with
+      A.typeEnv = mergeBindings state.A.typeEnv bindings;
+      owner = "fn_" ^ func.C.name;
+      counter = 0;
+    }
   in
   let* body, next =
     Result.map_error
@@ -90,11 +95,7 @@ let liftLambdasInFunc (func : C.functionDef) state =
   in
   Ok ({ func with C.body }, { next with A.typeEnv = state.A.typeEnv })
 
-let ordinal id =
-  let value = AST.functionIdValue id in
-  Z.to_string
-    (if value < 0L then Z.add (Z.of_int64 value) (Z.shift_left Z.one 64)
-     else Z.of_int64 value)
+let ordinal = AST.functionIdString
 
 (*
    Generate a wrapper for a named function used as a value.
@@ -107,7 +108,13 @@ let generateFuncWrapper original params returns withFuncs =
   with
   | Some parameters, Some returnType ->
       let name, named =
-        A.freshLiftedName withFuncs.state "__funcref_wrapper_"
+        A.freshLiftedName
+          {
+            withFuncs.state with
+            A.owner = AST.functionIdString original;
+            counter = 0;
+          }
+          "__funcref_wrapper_"
       in
       let storage = AST.TInternalRawPtr in
       let closure, symbols = C.allocateBinding "__closure" named.A.symbols in
@@ -173,13 +180,12 @@ let rec containsIndirectApply expr =
   let occurs = containsIndirectApply in
   let arguments args = List.exists occurs (NonEmptyList.toList args) in
   match expr with
-  | C.PendingIntegerLiteral _
-  | C.UnitLiteral | C.Int64Literal _ | C.Int128Literal _ | C.BigIntLiteral _
-  | C.Int8Literal _ | C.Int16Literal _ | C.Int32Literal _ | C.UInt8Literal _
-  | C.UInt16Literal _ | C.UInt32Literal _ | C.UInt64Literal _
-  | C.UInt128Literal _ | C.BoolLiteral _ | C.StringLiteral _ | C.BlobLiteral _
-  | C.CharLiteral _ | C.FloatLiteral _ | C.RuntimeError _ | C.FuncRef _
-  | C.GenericFuncRef _ ->
+  | C.PendingIntegerLiteral _ | C.UnitLiteral | C.Int64Literal _
+  | C.Int128Literal _ | C.BigIntLiteral _ | C.Int8Literal _ | C.Int16Literal _
+  | C.Int32Literal _ | C.UInt8Literal _ | C.UInt16Literal _ | C.UInt32Literal _
+  | C.UInt64Literal _ | C.UInt128Literal _ | C.BoolLiteral _ | C.StringLiteral _
+  | C.BlobLiteral _ | C.CharLiteral _ | C.FloatLiteral _ | C.RuntimeError _
+  | C.FuncRef _ | C.GenericFuncRef _ ->
       false
   | C.Local _ -> false
   | C.BoundaryRender (_, value)
@@ -644,6 +650,7 @@ let liftLambdasInProgram baseRegistry baseVariants baseFunctions program =
   let initial =
     {
       A.symbols;
+      owner = "entry";
       counter = 0;
       liftedFunctions = [];
       comparisonFuncs = A.ComparisonMap.empty;
@@ -675,10 +682,15 @@ let liftLambdasInProgram baseRegistry baseVariants baseFunctions program =
         let* func, state = liftLambdasInFunc func state in
         process rest state (C.FunctionDef func :: acc)
     | C.Expression expr :: rest ->
-        let* expr, state = L.liftLambdasInExpr expr state in
+        let* expr, state =
+          L.liftLambdasInExpr expr { state with A.owner = "entry"; counter = 0 }
+        in
         process rest state (C.Expression expr :: acc)
     | C.ValueDef value :: rest ->
-        let* body, state = L.liftLambdasInExpr value.C.body state in
+        let* body, state =
+          L.liftLambdasInExpr value.C.body
+            { state with A.owner = "val_" ^ C.valueDefName value; counter = 0 }
+        in
         process rest state (C.ValueDef { value with C.body } :: acc)
     | (C.TypeDef _ as value) :: rest -> process rest state (value :: acc)
   in

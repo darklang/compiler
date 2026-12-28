@@ -48,18 +48,25 @@ global binding namespace or recursively rewriting either body. The recursion
 IDs remain deterministic structural IDs assigned to one parsed program and
 travel with that body's recursion evidence.
 
-`FunctionId` is a private `uint64` assigned from an immutable function catalog.
-The checker and later function-generating passes thread that catalog through
-construction. A known canonical name reuses its ID; each new function takes
-the next ordinal. Names stay in the catalog for diagnostics and emitted
-symbols. Independently allocated catalogs cannot be composed when the same
-ordinal names different functions. `TypeId` is likewise a compact integer
-allocated while constructing checked syntax. The immutable type catalog from
-a checked base is threaded into later construction, so imported names reuse
-their IDs and new type names consume the next integer.
+`FunctionId` is a private unsigned 64-bit number. The checker derives the
+low 62 bits from the canonical qualified name using the first 62 bits of
+its MD5 digest in big-endian order. The upper bits distinguish generated
+helpers and owning entries. Zero and one remain reserved for `_start` and
+the program entry. Catalog insertion, composition and code generation
+check the reverse mapping. A collision between two names is a compiler
+error. Assigning a replacement number would depend on insertion order.
 
-`ConstructorId` combines its integer `TypeId` owner and case name with the
-already-validated runtime tag. `FieldId` combines the same kind of owner with
+The same declaration gets the same number in an ordinary library and a
+library that also includes test helpers. Lifted closures use a counter
+local to the enclosing declaration. A literal specialization uses its typed
+pattern, including exact floating-point bits, independent of call frequency.
+These identities describe declarations within a linked program. A new
+body for the same name in another program can have the same ID. A function
+ID alone cannot establish that two bodies or compilation options agree.
+
+`TypeId` stores the full canonical nominal name. Catalogs still track which
+declarations are in scope. `ConstructorId` combines its `TypeId` owner and
+case name with the already-validated runtime tag. `FieldId` combines the same kind of owner with
 the physical field index; field names remain in the declaration catalog.
 Lowering reads layout directly from the ID instead of consulting a global
 tag/index map. These distinct ID types are not interchangeable raw integers.

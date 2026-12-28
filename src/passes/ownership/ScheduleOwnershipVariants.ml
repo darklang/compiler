@@ -48,9 +48,7 @@ let rec calls (block : ('leaf, 'id) O.block) =
     block.O.body.H.operations
 
 let compareFunction first second =
-  Int64.unsigned_compare
-    (AST.functionIdValue first)
-    (AST.functionIdValue second)
+  AST.compareFunctionId first second
 
 module SiteOrder = struct
   type t = O.callSiteIdentity

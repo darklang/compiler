@@ -310,8 +310,7 @@ let cloneGroups analysis calls functions =
           else Some (func.S.id, func.S.name, patterns))
     functions
   |> List.sort (fun (left, _, _) (right, _, _) ->
-      Int64.unsigned_compare (AST.functionIdValue left)
-        (AST.functionIdValue right))
+      AST.compareFunctionId left right)
 
 let routeFunction names clones func =
   let known = knownValues names func in
@@ -467,7 +466,7 @@ let cloneFunction names clones originals (clone : F.literalClone) =
     }
 
 let specializeProgramWithFunctionNames ?(compiledApart = fun _ -> false) names
-    nextOrdinal functions =
+    functions =
   let names =
     List.fold_left
       (fun names (func : S.functionDef) ->
@@ -480,20 +479,13 @@ let specializeProgramWithFunctionNames ?(compiledApart = fun _ -> false) names
   let rewritten = List.map (rewriteFunction rewrites) exposed in
   let analysis = analyzeProgram rewritten in
   let calls = knownCallsInProgram names rewritten in
-  let localIds =
-    F.FunctionSet.of_list
-      (List.map (fun (func : S.functionDef) -> func.S.id) rewritten)
-  in
   let candidates =
     F.boundedCloneGroups (cloneGroups analysis calls rewritten)
   in
   let clones =
     if candidates = [] then []
     else
-      F.buildLiteralClones nextOrdinal
-        (List.to_seq
-           (F.FunctionSet.elements localIds
-           @ List.of_seq (FunctionIdMap.keys names)))
+      F.buildLiteralClones
         (StringOrder.Set.of_seq (FunctionIdMap.values names))
         candidates
   in

@@ -385,7 +385,7 @@ let buildRegistriesInternal ?overlayOf phaseRecorder symbols
   let functionNames =
     List.fold_left
       (fun names (func : C.functionDef) ->
-        FunctionIdMap.add func.C.id func.C.name names)
+        FunctionIdMap.addName func.C.id func.C.name names)
       (C.functionNames symbols) functions
   in
   let functionIds =
@@ -501,8 +501,8 @@ let mergeRegistriesWithTrace recorder (base : registries) (overlay : registries)
     M.fold (fun key value acc -> M.add key value acc) overlay base
   in
   let functionNames =
-    measure "AST -> SSA Registry: Function Name Merge" (fun () ->
-        FunctionIdMap.merge base.functionNames overlay.functionNames)
+    measure "AST -> ANF Registry: Function Name Merge" (fun () ->
+        FunctionIdMap.fold (fun names id name -> FunctionIdMap.addName id name names) base.functionNames overlay.functionNames)
   in
   let functionIds = merge base.functionIds overlay.functionIds in
   let scopeContracts =
@@ -543,9 +543,22 @@ let mergeRegistriesWithTrace recorder (base : registries) (overlay : registries)
 
 let mergeRegistries base overlay = mergeRegistriesWithTrace None base overlay
 
-let typeContext (registries : registries) =
-  RcTypeFacts.create registries.typeReg registries.variantLookup registries.rcSumShapeReg
-    registries.funcReg registries.funcParams
+let extendFunctionRegistryWithConverted registry functions =
+  List.fold_left
+    (fun registry (func : A.functionDef) ->
+      (match FunctionIdMap.tryFind func.A.id registry with
+      | Some (name, _) when name <> func.A.name ->
+          Crash.crash ("Conflicting ANF function IDs for " ^ name ^ " and " ^ func.A.name)
+      | _ -> ());
+      FunctionIdMap.add func.A.id
+        ( func.A.name,
+          AST.TFunction
+            ( List.map
+                (fun (param : A.typedParam) -> param.A.typ)
+                func.A.typedParams,
+              func.A.returnType ) )
+        registry)
+    registry functions
 
 let convertFunctionsWithOwnershipWithTrace recorder symbols
     (registries : registries) gen functions =
