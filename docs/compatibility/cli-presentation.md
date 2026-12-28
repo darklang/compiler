@@ -1,7 +1,11 @@
 # CLI presentation parity
 
-Semantic comparison baseline: `darklang/dark@04fbe9dcc995c6188757d583e273cbd30a3e2d3d`.
-The [source ledger](../porting/README.md) owns current support and test dispositions.
+The presentation comparison began at `darklang/dark@04fbe9dcc995c6188757d583e273cbd30a3e2d3d`.
+Prompt uses the interpreter implementation at the current pin.
+[`porting/sources.yaml`](../../porting/sources.yaml)
+
+The source ledger owns current support and test dispositions.
+[Source ledger](../porting/README.md)
 
 The pinned interpreter sources are
 `packages/darklang/stdlib/cli/log.dark` and
@@ -14,9 +18,9 @@ closed implementation gap, not an intentional divergence.
 
 ## Presentation contract
 
-All control bytes are unconditional. Redirection does not remove ANSI escapes
-or carriage returns, and there is no `isatty` branch, animation timer,
-alternate screen, cursor cleanup, or terminal-width calculation.
+The legacy `UI.Color`, `Log`, `UI.Progress`, `UI.Spinner`, and `UI.Table`
+helpers emit their control bytes even under redirection. The shared Prompt
+module uses the stderr console's styling policy.
 
 | Surface | Destination and exact byte shape | Newline | Return and input behavior | Classification |
 | --- | --- | --- | --- | --- |
@@ -37,9 +41,11 @@ alternate screen, cursor cleanup, or terminal-width calculation.
 | Color helpers | `red=31`, `green=32`, `yellow=33`, `blue=34`, `magenta=35`, `cyan=36`, `white=37`, `gray=90`, `bold=1`, `dim=2`, `italic=3`, `underline=4`, `strikethrough=9`, `bgRed=41`, `bgGreen=42`, `bgYellow=43`, `bgBlue=44` | none | return the wrapped string | Shared |
 | `Log.info/warn/error/debug/success(String): Unit` | stdout only; colored `[INFO]`, `[WARN]`, `[ERROR]`, `[DEBUG]`, or `[OK]`, one space, then the original message | exactly one LF | `Unit`; stderr is untouched | Shared |
 | `UI.Progress.bar(Int, Int, String): Unit` | stdout; CR, `[`, `#` fill, `-` fill, `] `, truncated percentage, `% `, label; width is 30 | LF only when `current >= total` | `Unit`; total zero produces zero fill and zero percent; out-of-range arithmetic is not clamped | Shared |
-| `UI.Prompt.ask(String): String` | stdout prompt is `question + " "` and is visible before the read | no prompt LF | returns the line; EOF returns `""` | Shared |
-| `UI.Prompt.confirm(String): Bool` | stdout prompt is `question + " [y/N] "` | no prompt LF | only case-insensitive `y` or `yes` is true; EOF is false | Shared |
-| `UI.Prompt.select(String, List<String>): String` | stdout question plus LF, bold one-based choices plus LF, then `Enter number: ` | retries add exactly one colored error line | surrounding whitespace and leading `+` follow pinned `Int.parse`; invalid numbers use `Please enter a number`, invalid indices use `Invalid selection`; EOF remains the pinned retry loop | Shared |
+| `UI.Prompt.canAsk(): Bool` | no output | none | true when stdin and stderr are terminals and `Cli.Env.isOn("CI")` is false | Shared |
+| `UI.Prompt.nobodyCanAnswer(): String` | no output | none | returns the message for unavailable interactive input | Shared |
+| `UI.Prompt.ask(String): Option<String>` | stderr receives `question + " "` before reading | no prompt LF | returns `Some("")` for a blank line and `None` for unavailable interactive input, EOF before a line, or invalid UTF-8 | Shared |
+| `UI.Prompt.confirm(String): Bool` | stderr receives `question + " [y/N] "` before reading | no prompt LF | true only for `y` or `yes` after trimming and lowercasing | Shared |
+| `UI.Prompt.select(String, List<String>): Option<String>` | stderr receives the question, numbered choices, and `Enter number: ` | one LF after the question, each choice, and each retry message | parses a trimmed `Int64`. `Please enter a number` or `Invalid selection` precedes a fresh menu on retry. Returns `None` for unavailable interactive input, EOF before a line, or invalid UTF-8 | Shared |
 | `UI.Spinner.run<a>(String, Unit -> a): a` | stdout `message + "... "`, then the function, then green `done` | completion has exactly one LF | invokes once and returns the untouched result; failure or signal emits no fabricated completion | Shared |
 | `UI.Table.print(List<String>, List<List<String>>): Unit` | stdout bold header, hyphen separator, and rows; two spaces separate columns | one LF per emitted line | widths are maximum EGC counts; cells are right-padded, short rows use empty cells, surplus cells are ignored | Shared |
 | Final `Unit` | no automatic bytes | none | explicit effects remain visible; non-Unit results retain normal rendering | Shared |
@@ -50,11 +56,13 @@ stage: non-Unit final results use their typed renderer, while a final Unit is
 suppressed. Explicit output bytes are not re-rendered or followed by implicit
 Unit text.
 
-Writes use fd 1 and reads use fd 0. Native writes retry `EINTR` and continue
-after partial writes. Text reads decode UTF-8 with replacement for malformed input, retain bytes after a
-terminator for the next call, and deterministically map EOF to the behaviors in
-the table. Default OS signal termination is retained: bytes already written
-remain observable, while no synthetic completion or cleanup sequence is added.
+Prompts are silent when `canAsk()` is false. Stdout can be redirected while
+stdin and stderr are terminals. Native writes retry `EINTR` and continue after
+partial writes. Builtin text reads decode malformed UTF-8 with replacement and
+retain bytes after the terminator. Prompt uses `Stdin.checkedReadLine` to detect
+malformed UTF-8 and distinguish a blank line from EOF. Default OS signal
+termination is retained: bytes already written remain observable, while no
+synthetic completion or cleanup sequence is added.
 
 ## Intentional phase and syntax differences
 
@@ -78,11 +86,10 @@ after List by `src/driver/StdlibCompilation.ml`. Its `printLines` composition us
 the portable ordered recursion at `packages/darklang/stdlib/list.dark`; no native list
 traversal was added. The package load order is recorded in `src/CompilerLibrary.ml` and the
 adapted sources are `packages/darklang/stdlib/cli/ui/Color.dark`, `packages/darklang/stdlib/cli/log.dark`, and the
-`Progress.dark`, `Prompt.dark`, `Spinner.dark`, and `Table.dark` files in
-`packages/darklang/stdlib/cli/ui/`. EGC measurement is
-routed through `packages/darklang/stdlib/string.dark`; signed selection parsing is aligned at
-`packages/darklang/stdlib/bigInt.dark`. Unit suppression is in
-`src/passes/anf/PrintInsertion.ml`, and CLI execution is coordinated by
+progress, spinner, and table files in `packages/darklang/stdlib/cli/ui/`.
+Prompt comes directly from `upstream/packages/darklang/stdlib/cli/ui/prompt.dark`.
+EGC measurement is routed through `packages/darklang/stdlib/string.dark`.
+Unit suppression is in `src/passes/anf/PrintInsertion.ml`, and CLI execution is coordinated by
 `src/driver/CompilerExecution.ml` and `src/Program.ml`.
 
 ## Focused probes
@@ -97,6 +104,8 @@ closed-or-bytes stdin model and exact-byte output mode defined in
 `test/test-suite-tooling/Runners/E2ETestRunner.ml:992-1004`. The 18 pinned upstream color cases are
 enabled at `test/test-suite-tooling/TestRunner.ml:493`.
 
-Redirected prompt and interrupted-spinner probes check exact bytes, empty stderr
-and native SIGINT termination. An interrupted spinner must not print `done`;
-this exercises the OS signal boundary rather than interpreter cleanup.
+The redirected prompt cases check exact return output and empty stderr.
+`test/regression/cli_prompt_regression.py` exercises terminal prompts with
+stdout redirected, compares stderr bytes before sending input, and checks CI
+suppression, blank input, EOF, invalid UTF-8, and selection retries. The
+interrupted-spinner probe checks native SIGINT termination with no `done` output.

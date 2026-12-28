@@ -17,9 +17,10 @@ All compiler library paths now follow the interpreter's `packages/` owner and
 directory casing. Existing split files and compiler-only helpers remain explicit;
 the move preserves their source bytes and declaration order. Moving files does not advance the
 general historical source baseline or establish compatibility with that pin.
-Pretty, Duration, Retry, Tuple2, Tuple3 and Fun are no longer copied: the
-imported originals at the pin are selected. Elsewhere a replacement is kept
-only where it is native or uses the compiler's own representation. These packages use the compiler's existing native dependencies.
+The compiler selects the imported originals at the pin for Pretty, Duration,
+Retry, Tuple2, Tuple3, Fun, and Cli.UI.Prompt. Elsewhere a replacement is kept
+only where it is native or uses the compiler's own representation. These
+packages use the compiler's existing native dependencies.
 Individual portable functions and types in List, Dict, String, Char, numeric,
 HTTP, HTML, Diff, and JSON modules also track that pin; engine-specific adapters
 remain native. Sqlite contains only the shared cell type and pure accessors,
@@ -317,7 +318,6 @@ read or construct their two fixed-width limbs.
 | `packages/darklang/stdlib/cli/tui/text.dark` | `Darklang.Stdlib.Cli.Tui.Text`  | `packages/darklang/stdlib/cli/tui/text.dark` |
 | `packages/darklang/stdlib/cli/log.dark` | `Darklang.Stdlib.Cli.Log`  | `packages/darklang/stdlib/cli/log.dark` |
 | `packages/darklang/stdlib/cli/ui/__progress.dark` | `Darklang.Stdlib.Cli.UI.Progress`  | Compiler progress rendering helper. Upstream package in `packages/darklang/stdlib/cli/ui/progress.dark` |
-| `packages/darklang/stdlib/cli/ui/prompt.dark` | `Darklang.Stdlib.Cli.UI.Prompt`  | `packages/darklang/stdlib/cli/ui/prompt.dark` |
 | `packages/darklang/stdlib/cli/ui/spinner.dark` | `Darklang.Stdlib.Cli.UI.Spinner`  | `packages/darklang/stdlib/cli/ui/spinner.dark` |
 | `packages/darklang/stdlib/cli/ui/table.dark` | `Darklang.Stdlib.Cli.UI.Table`  | `packages/darklang/stdlib/cli/ui/table.dark` |
 | `packages/darklang/stdlib/cli/os.dark` | `Darklang.Stdlib.Cli.OS`  | `packages/darklang/stdlib/cli/host.dark` |
