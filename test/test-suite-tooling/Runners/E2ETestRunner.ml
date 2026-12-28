@@ -1569,53 +1569,11 @@ let splitRun count index stdout = function
           splitDuration count index compile,
           splitDuration count index runtime )
 
-let packageManagerFixture =
-  lazy
-    (let server = "http://127.0.0.1:1/" in
-     let cachePath =
-       Filename.concat
-         (Filename.get_temp_dir_name ())
-         ("dark-compiler-package-e2e-"
-         ^ string_of_int (Unix.getpid ())
-         ^ ".sqlite3")
-     in
-     let responses =
-       [
-         ("function/find/Darklang.Test", 404, "");
-         ( "function/find/Darklang.Test.returnsInt",
-           200,
-           {|{"Hash":["0f116690f2572bcfff9e18effd2589ad4fc7672fc46088c219229a7821a122f4"]}|}
-         );
-         ( "function/get/with-location/0f116690f2572bcfff9e18effd2589ad4fc7672fc46088c219229a7821a122f4",
-           200,
-           {|{"entity":{"body":{"EBigInt":[5376903518395640452,5]},"description":"","hash":{"Hash":["0f116690f2572bcfff9e18effd2589ad4fc7672fc46088c219229a7821a122f4"]},"parameters":[{"description":"","name":"_","typ":{"TUnit":[]}}],"permissionCeiling":null,"returnType":{"TBigInt":[]},"typeParams":[]},"location":{"modules":["Test"],"name":"returnsInt","owner":"Darklang"}}|}
-         );
-         ( "function/find/Darklang.Test.__returnsSix",
-           200,
-           {|{"Hash":["5d3e1f5b0a1a4a7f9e0c2b8d6f4a3c1e9b7d5f3a1c9e7b5d3f1a9c7e5b3d1f2a"]}|}
-         );
-         ( "function/get/with-location/5d3e1f5b0a1a4a7f9e0c2b8d6f4a3c1e9b7d5f3a1c9e7b5d3f1a9c7e5b3d1f2a",
-           200,
-           {|{"entity":{"body":{"EBigInt":[5376903518395640453,6]},"description":"","hash":{"Hash":["5d3e1f5b0a1a4a7f9e0c2b8d6f4a3c1e9b7d5f3a1c9e7b5d3f1a9c7e5b3d1f2a"]},"parameters":[{"description":"","name":"_","typ":{"TUnit":[]}}],"permissionCeiling":null,"returnType":{"TBigInt":[]},"typeParams":[]},"location":{"modules":["Test"],"name":"__returnsSix","owner":"Darklang"}}|}
-         );
-         ("type/find/Darklang.Test", 404, "");
-         ("type/find/Darklang.Test.__returnsSix", 404, "");
-         ("value/find/Darklang.Test.__returnsSix", 404, "");
-         ("type/find/Darklang.Test.returnsInt", 404, "");
-         ("value/find/Darklang.Test", 404, "");
-         ("value/find/Darklang.Test.returnsInt", 404, "");
-       ]
-     in
-     (* the cache key leaves the server's port out *)
-     List.iter
-       (fun (path, status, body) ->
-         PackageIO.cacheWrite cachePath ("http://127.0.0.1/" ^ path) status body)
-       responses;
-     { PackageManager.server; cachePath = Some cachePath; readsPath = None })
-
 let packageManagerForFile path =
-  if String.ends_with ~suffix:"/package_manager.e2e" path then
-    Some (Lazy.force packageManagerFixture)
+  if Filename.basename (Filename.dirname path) = "hosted" then
+    Some
+      (PackageFixtures.offline (Filename.dirname path)
+         (Filename.remove_extension (Filename.basename path)))
   else None
 
 let batchResults tests aggregateRun =

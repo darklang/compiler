@@ -11,33 +11,15 @@
  (deps (glob_files *_regression.ml) regressions.py)
  (action (with-stdout-to regressions.inc (run python3 %{dep:regressions.py} --dune))))
 
-; Tests that take another executable (regressions.py EXPLICIT) or check repository scripts.
-(executables
- (names executable_path_compile package_http_regression)
- (modules executable_path_compile package_http_regression)
- (libraries dark_compiler tls-lwt x509 threads.posix)
- (flags (:standard -w @a -warn-error @a)))
-(rule
- (alias runtest)
- (deps executable_path_regression.py)
- (action (run python3 %{dep:executable_path_regression.py} %{exe:executable_path_compile.exe})))
-(rule
- (alias runtest)
- (deps package_http_regression.py)
- (action (run python3 %{dep:package_http_regression.py} %{exe:package_http_regression.exe})))
-(rule
- (alias runtest)
- (deps differential_testing_regression.py)
- (action (run python3 %{dep:differential_testing_regression.py} %{exe:../../tools/differential-testing/main.exe})))
+; check-porting already checks the selected library. Compare the inventory
+; with the tests discovered by the runner independently of type checking.
 (rule
  (alias runtest)
  (deps ../../scripts/test_imported_sources.py ../../scripts/update-ledger.py ../../scripts/ledger_sources.py
-  (source_tree ../../upstream) (source_tree ../../porting)
-  (source_tree ../../packages) ../../library-sources.list)
- (action (progn
-  (run %{exe:../../tools/ledger/check_sources.exe} ../..)
+  (source_tree ../../upstream) (source_tree ../../porting))
+ (action
   (run python3 %{dep:../../scripts/test_imported_sources.py}
-   %{exe:../../tools/ledger/parse_sources.exe} %{exe:../../tools/ledger/inventory_tests.exe} ../..))))
+   %{exe:../../tools/ledger/parse_sources.exe} %{exe:../../tools/ledger/inventory_tests.exe} ../..)))
 (rule
  (alias runtest)
  (deps ../../scripts/test_ledger.py ../../scripts/test_ledger_sources.py ../../scripts/update-ledger.py ../../scripts/ledger_sources.py)

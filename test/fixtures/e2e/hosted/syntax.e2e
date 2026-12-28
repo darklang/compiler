@@ -1,0 +1,61 @@
+// Render hosted ProgramTypes expressions, including names with shared hashes.
+Hosted.operators(10L) = 1036L
+Hosted.pipePlus(41L) = 42L
+Hosted.deepAdds(1L) = 181L
+Hosted.elseIfChain(0L) = 0L
+Hosted.elseIfChain(149L) = 1490L
+Hosted.elseIfChain(150L) = -1L
+Hosted.builtinOps(50z) = true
+let _ = Hosted.builtinOps(50z) in Builtin.power(2, 3) = compileerror="Internal identifier not allowed"
+Hosted.overflowName () = "overflow"
+Hosted.describeNumber(42L) = "42"
+Hosted.moduleBuiltins(1L) = "AB"
+Hosted.containsKey(1L) = true
+Hosted.usesHelper(41L) = 42L
+Hosted.mapWithValue(1L) = [10L, 20L]
+Hosted.counts(7L) = 3L
+Hosted.boxed(42L) = 42L
+Hosted.slices(3L) = "cd"
+Hosted.conversions(100L) = 103L
+Hosted.bytesLen(Stdlib.Blob.fromString("abc")) = 3L
+Hosted.bytesLenThroughValue(Stdlib.Blob.fromString("abc")) = 3L
+Hosted.bytesLenThroughPipe(Stdlib.Blob.empty) = 0L
+Hosted.emptyBytesLen(1L) = 0L
+Hosted.keywords(1L) = ["let", "val", "in", "if", "elif", "then", "else", "type", "trait", "impl", "of", "match", "with", "fun", "when", "true", "false", "_"]
+Hosted.firstOk(7L) = 7L
+Hosted.callsShared(7L) = 7L
+Hosted.readsShared(7L) = [1L, 2L]
+Hosted.B.secondIds = [1L, 2L] isolated=true
+Hosted.clipped(3L) = "abc"
+Hosted.closeBad(1L) = 9L
+Hosted.sleepZero(1L) = 0L
+Hosted.B.second(7L) = 7L isolated=true
+Hosted.int16Zero(1) = stdout="-7s16\n" stderr=""
+Hosted.dictLast(5L) = 1L
+Hosted.recordKey(5L) = 1L
+Hosted.tagged(7L) = 7L
+Hosted.secondName(4L) = 4L
+Hosted.asPatterns(5L) = 51L
+Hosted.asPatterns(7L) = 14L
+Hosted.asPatterns(1L) = 0L
+Hosted.headPlusLength([5L, 6L]) = 7L
+Hosted.headPlusLength([]) = 0L
+Hosted.applyPair((20L, fun x -> x + 22L)) = 42L
+Hosted.charKind('\\') = "backslash"
+Hosted.charKind('\n') = "newline"
+Hosted.charKind('\'') = "quote"
+Hosted.charKind('x') = "other"
+Hosted.tabChar(1L) = '\t'
+Hosted.braces(1L) = "a{b}c"
+Hosted.int128Power(2Q) = stdout="8s128\n" stderr=""
+Hosted.builtinMore(7L) = "1"
+Hosted.builtinOps(52z) = false
+Hosted.builtinPoly(2L) = true
+Hosted.builtinPoly(0L) = false
+Hosted.builtinBitwise(13L) = -14L
+Hosted.doubleBig(12345678901234567890z) = 24691357802469135780z
+Hosted.isHalf(0.5) = true
+Hosted.isHalf(0.25) = false
+Stdlib.Blob.length(Hosted.sameBytes(Stdlib.Blob.fromString("abc"))) = 3L
+Hosted.recordPattern(5L) = 1L
+Hosted.recordPattern(7L) = 7L

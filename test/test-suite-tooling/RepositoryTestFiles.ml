@@ -1,10 +1,12 @@
 (* Locate the checked-out repository for source and tooling policy tests. *)
 open Dark_compiler
 
+(* Dune can stage just the hosted package fixtures for the native tests.
+   Require the upstream corpus that the host runner always enumerates. *)
 let rec rootFrom path =
   if
     Sys.file_exists (Filename.concat path "library-sources.list")
-    && Sys.file_exists (Filename.concat path "test/fixtures")
+    && Sys.file_exists (Filename.concat path "test/fixtures/e2e/upstream")
   then Some path
   else
     let parent = Filename.dirname path in
