@@ -57,6 +57,10 @@ depend on native adapters live beside their type's functions. See
 [trait compatibility](../compatibility/language/traits.md) for static selection
 and hosted-package limitations.
 
+`Decimal` and `Float32` use the pinned arithmetic and comparison traits. The
+explicit `Builtin` calls in those bodies lower directly to operations on the
+compiler representations.
+
 The pinned `Display` implementations for `Int8`, `Int16`, `Int32`, `UInt8`,
 `UInt16`, and `UInt32` widen to `Int64` and use the compiler's `Builtin.int64ToString`.
 The pinned `Cli.File.readRaw` and `Cli.Posix.openFile` use native syscall adapters.
