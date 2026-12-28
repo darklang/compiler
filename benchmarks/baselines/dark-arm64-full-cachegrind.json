@@ -10,10 +10,10 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "4635e1340878d76e8625ddea643585651f10892e3c57fcb7c05ce159852ac545",
-  "generated_at": "2026-12-28T10:32:24+00:00",
+  "generated_at": "2026-12-28T10:53:03+00:00",
   "compiler": {
-    "commit": "c6c097f6409bfcae3f8c24afea26b8f57bd928ee",
-    "subject": "Reduce ARM64 division, allocation and indexed list costs"
+    "commit": "fe9ef8ae0f6b9d101b68c89b8e53f7b61d4c0d1e",
+    "subject": "Borrow list pattern heads and specialize skew traversals"
   },
   "benchmarks": [
     {
@@ -30,7 +30,7 @@
     },
     {
       "name": "edigits",
-      "instructions": 25604442
+      "instructions": 25367248
     },
     {
       "name": "factorial",
@@ -38,15 +38,15 @@
     },
     {
       "name": "fannkuch",
-      "instructions": 135382212
+      "instructions": 133869381
     },
     {
       "name": "fasta",
-      "instructions": 4932767
+      "instructions": 4931817
     },
     {
       "name": "fft",
-      "instructions": 1662088
+      "instructions": 1649608
     },
     {
       "name": "fib",
@@ -54,7 +54,7 @@
     },
     {
       "name": "huffman",
-      "instructions": 96213202
+      "instructions": 95736448
     },
     {
       "name": "leibniz",
@@ -98,19 +98,19 @@
     },
     {
       "name": "quicksort",
-      "instructions": 50623799
+      "instructions": 50608950
     },
     {
       "name": "raytracer",
-      "instructions": 34338507
+      "instructions": 31842507
     },
     {
       "name": "regex_lite",
-      "instructions": 563809
+      "instructions": 499111
     },
     {
       "name": "spectral_norm",
-      "instructions": 154777104
+      "instructions": 150139104
     },
     {
       "name": "string_equality",
@@ -126,11 +126,11 @@
     },
     {
       "name": "tinytemplate",
-      "instructions": 41688608
+      "instructions": 40856906
     },
     {
       "name": "warden",
-      "instructions": 417682
+      "instructions": 416178
     }
   ]
 }
