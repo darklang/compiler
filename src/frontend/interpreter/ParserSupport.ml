@@ -76,9 +76,9 @@ type offsideScope = { mutable stmtCol : int; mutable stmtExact : bool }
    `|` is both bitwise-or and the match-arm separator. Each anchor records an
    enclosing match's arm row and column so `barStartsArm` leaves arm-position
    bars for `parseMatch`. Regions where an arm cannot start clear the anchors.
-   Closing a nested generic like `Dict<List<Int>>` ends in `>>`, which the
+   Closing a nested generic like `Dict<List<BigInt>>` ends in `>>`, which the
    lexer produces as ONE token but which must close TWO levels. Closing the
-   inner `List<Int>` uses only the first `>`, so the second is "left over"
+   inner `List<BigInt>` uses only the first `>`, so the second is "left over"
    for the outer `Dict<…>` to close. `pendingGt` counts those left-over `>`s;
    `pendingGtRange` is the source range of the next one to spend.
    start column of the declaration being parsed (-1 = none); a token at-or-left ends the construct

@@ -83,22 +83,22 @@ let toString(n: UInt64): String =
 let sum(list: List<UInt64>): UInt64 =
     Stdlib.List.fold(list, 0u64, fun(acc, x) -> acc + x)
 
-let __fromIntUnchecked(value: Int): UInt64 =
-    match Stdlib.Int.toUInt64(value) with
+let __fromIntUnchecked(value: BigInt): UInt64 =
+    match Stdlib.BigInt.toUInt64(value) with
     | Some(result) -> result
     | None -> Builtin.crash("Internal UInt64 conversion invariant failed")
-let random(start: UInt64, finish: UInt64): UInt64 = Stdlib.UInt64.__fromIntUnchecked(Stdlib.Int.random(Stdlib.Int.fromUInt64(start), Stdlib.Int.fromUInt64(finish)))
-let __toFloat64(value: UInt64): Float = Stdlib.Int.toFloat64(Stdlib.Int.fromUInt64(value))
+let random(start: UInt64, finish: UInt64): UInt64 = Stdlib.UInt64.__fromIntUnchecked(Stdlib.BigInt.random(Stdlib.BigInt.fromUInt64(start), Stdlib.BigInt.fromUInt64(finish)))
+let __toFloat64(value: UInt64): Float = Stdlib.BigInt.toFloat64(Stdlib.BigInt.fromUInt64(value))
 let fromFloat64(a: Float): Stdlib.Option.Option<UInt64> =
   if Float64.isFinite(a) then
-    a |> Stdlib.Int.fromFloat64 |> Stdlib.Int.toUInt64
+    a |> Stdlib.BigInt.fromFloat64 |> Stdlib.BigInt.toUInt64
   else
     Stdlib.Option.Option.None
 let parse(value: String): Stdlib.Result.Result<UInt64, Stdlib.UInt64.ParseError> =
-    match Stdlib.Int.parse(value) with
+    match Stdlib.BigInt.parse(value) with
     | Error(_) -> Error(Stdlib.UInt64.ParseError.BadFormat)
     | Ok(parsed) ->
-        match Stdlib.Int.toUInt64(parsed) with
+        match Stdlib.BigInt.toUInt64(parsed) with
         | None -> Error(Stdlib.UInt64.ParseError.OutOfRange)
         | Some(result) -> Ok(result)
 let fromInt8(value: Int8): Stdlib.Option.Option<UInt64> =
@@ -127,6 +127,6 @@ impl Stdlib.Display for UInt64 =
 
 let fromFloatRounded(a: Float): Stdlib.Option.Option<UInt64> =
   if Float64.isFinite(a) then
-    a |> Float64.__roundInt |> Stdlib.Int.toUInt64
+    a |> Float64.__roundInt |> Stdlib.BigInt.toUInt64
   else
     Stdlib.Option.Option.None

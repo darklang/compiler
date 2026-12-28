@@ -8,7 +8,7 @@
 // validation decides whether this is Test source — so an ordinary typo like `valoops = 1` (a missing space
 // after `val`) parses as one.
 
-let shape (source: String) : (Int * Int) =
+let shape (source: String) : (BigInt * BigInt) =
   match Builtin.parserParseToWrittenTypes source with
   | Some(SourceFile sf) ->
     (Stdlib.List.length sf.declarations, Stdlib.List.length sf.exprsToEval)
@@ -20,7 +20,7 @@ module RealDeclarations =
   (shape "val v = 1") = (1, 0)
 
   // @compiler blocked: compiler-gap
-  (shape "let f (x: Int): Int = x") = (1, 0)
+  (shape "let f (x: BigInt): BigInt = x") = (1, 0)
 
   // @compiler blocked: compiler-gap
   (shape "type T = Unit") = (1, 0)
@@ -58,11 +58,11 @@ module ModuleHeaded =
   (shape "module Darklang.Foo\n\nvaloops = 1") = (1, 0)
 
   // @compiler blocked: compiler-gap
-  (shape "module Darklang.Foo\n\nlet f (x: Int): Int = x") = (1, 0)
+  (shape "module Darklang.Foo\n\nlet f (x: BigInt): BigInt = x") = (1, 0)
 
   // `[<DB>] type X = ...` is a Test-only declaration that a real file can still contain.
   // @compiler blocked: compiler-gap
-  (shape "module Darklang.Foo\n\n[<DB>] type Counter = Int") = (1, 0)
+  (shape "module Darklang.Foo\n\n[<DB>] type Counter = BigInt") = (1, 0)
 
 module Mixed =
   // A real declaration alongside an assignment-shaped line: the declaration survives, the assertion's two

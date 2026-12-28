@@ -19,13 +19,13 @@ let __wordBytes(word: Int64): Blob =
     Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(word, 24), 255)])
 
 let __at(words: List<Int64>, index: Int64): Int64 =
-  match Stdlib.List.__getAtInt(words, Stdlib.Int.fromInt64(index)) with
+  match Stdlib.List.__getAtInt(words, Stdlib.BigInt.fromInt64(index)) with
   | Some(word) -> word
   | None -> Builtin.crash("Invalid ChaCha20 state")
 
 let __replace(words: List<Int64>, index: Int64, value: Int64): List<Int64> =
   Stdlib.List.__indexedMapInt(words,
-    fun(position, word) -> if position == Stdlib.Int.fromInt64(index) then value else word)
+    fun(position, word) -> if position == Stdlib.BigInt.fromInt64(index) then value else word)
 
 let __quarter(words: List<Int64>, a: Int64, b: Int64, c: Int64, d: Int64): List<Int64> =
   let a0 = Stdlib.__Chacha20Poly1305.__at(words, a) in
@@ -103,13 +103,13 @@ let __crypt(key: Blob, nonce: Blob, input: Blob, offset: Int64, counter: Int64, 
       Stdlib.__Chacha20Poly1305.__crypt(key, nonce, input, offset + length,
         counter + 1, Stdlib.List.push(acc, chunk))
 
-let __leInt(bytes: Blob, index: Int64, end_: Int64, factor: Int, acc: Int): Int =
+let __leInt(bytes: Blob, index: Int64, end_: Int64, factor: BigInt, acc: BigInt): BigInt =
   if index == end_ then acc
   else
-    let byte = Stdlib.Int.fromInt64(Stdlib.Blob.__getByte(bytes, index)) in
+    let byte = Stdlib.BigInt.fromInt64(Stdlib.Blob.__getByte(bytes, index)) in
     Stdlib.__Chacha20Poly1305.__leInt(bytes, index + 1, end_,
-      Stdlib.Int.multiply(factor, 256z),
-      Stdlib.Int.add(acc, Stdlib.Int.multiply(byte, factor)))
+      Stdlib.BigInt.multiply(factor, 256z),
+      Stdlib.BigInt.add(acc, Stdlib.BigInt.multiply(byte, factor)))
 
 let __clamped(key: Blob, index: Int64, acc: List<Int64>): Blob =
   if index == 16 then Stdlib.Blob.__fromInt64List(Stdlib.List.reverse(acc))
@@ -121,35 +121,35 @@ let __clamped(key: Blob, index: Int64, acc: List<Int64>): Blob =
     Stdlib.__Chacha20Poly1305.__clamped(key, index + 1,
       Stdlib.List.push(acc, Stdlib.Int64.bitwiseAnd(byte, mask)))
 
-let __polyBlocks(message: Blob, offset: Int64, r: Int, value: Int, prime: Int): Int =
+let __polyBlocks(message: Blob, offset: Int64, r: BigInt, value: BigInt, prime: BigInt): BigInt =
   let remaining = Stdlib.Blob.__byteLength(message) - offset in
   if remaining == 0 then value
   else
     let length = if remaining > 16 then 16 else remaining in
     let n = Stdlib.__Chacha20Poly1305.__leInt(message, offset, offset + length, 1z, 0z) in
-    let high = Stdlib.Int.power(2z, Stdlib.Int.fromInt64(length * 8)) in
-    let next = Stdlib.Int.mod(
-                 Stdlib.Int.multiply(Stdlib.Int.add(value, Stdlib.Int.add(n, high)), r),
+    let high = Stdlib.BigInt.power(2z, Stdlib.BigInt.fromInt64(length * 8)) in
+    let next = Stdlib.BigInt.mod(
+                 Stdlib.BigInt.multiply(Stdlib.BigInt.add(value, Stdlib.BigInt.add(n, high)), r),
                  prime) in
     Stdlib.__Chacha20Poly1305.__polyBlocks(message, offset + length, r, next, prime)
 
-let __intBytes(value: Int, remaining: Int64, acc: List<Int64>): Blob =
+let __intBytes(value: BigInt, remaining: Int64, acc: List<Int64>): Blob =
   if remaining == 0 then Stdlib.Blob.__fromInt64List(Stdlib.List.reverse(acc))
   else
-    let byte = Stdlib.Int.mod(value, 256z) in
-    match Stdlib.Int.toInt64(byte) with
+    let byte = Stdlib.BigInt.mod(value, 256z) in
+    match Stdlib.BigInt.toInt64(byte) with
     | None -> Builtin.crash("Poly1305 byte is out of range")
     | Some(next) -> Stdlib.__Chacha20Poly1305.__intBytes(
-                     Stdlib.Int.divide(value, 256z), remaining - 1,
+                     Stdlib.BigInt.divide(value, 256z), remaining - 1,
                      Stdlib.List.push(acc, next))
 
 let __poly1305(key: Blob, message: Blob): Blob =
   let rBytes = Stdlib.__Chacha20Poly1305.__clamped(key, 0, []) in
   let r = Stdlib.__Chacha20Poly1305.__leInt(rBytes, 0, 16, 1z, 0z) in
   let s = Stdlib.__Chacha20Poly1305.__leInt(key, 16, 32, 1z, 0z) in
-  let prime = Stdlib.Int.subtract(Stdlib.Int.power(2z, 130z), 5z) in
+  let prime = Stdlib.BigInt.subtract(Stdlib.BigInt.power(2z, 130z), 5z) in
   let value = Stdlib.__Chacha20Poly1305.__polyBlocks(message, 0, r, 0z, prime) in
-  let tag = Stdlib.Int.mod(Stdlib.Int.add(value, s), Stdlib.Int.power(2z, 128z)) in
+  let tag = Stdlib.BigInt.mod(Stdlib.BigInt.add(value, s), Stdlib.BigInt.power(2z, 128z)) in
   Stdlib.__Chacha20Poly1305.__intBytes(tag, 16, [])
 
 let poly1305(key: Blob, message: Blob): Stdlib.Result.Result<Blob, String> =

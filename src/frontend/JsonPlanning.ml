@@ -918,7 +918,7 @@ and serializeStructure (env : env) typ value writer (state : state) =
   | AST.TInt16 -> raw "Darklang.Stdlib.Int16.toString"
   | AST.TInt32 -> raw "Darklang.Stdlib.Int32.toString"
   | AST.TInt64 -> raw "Darklang.Stdlib.Int64.toString"
-  | AST.TInt -> raw "Darklang.Stdlib.Int.toString"
+  | AST.TInt -> raw "Darklang.Stdlib.BigInt.toString"
   | AST.TUInt8 -> raw "Darklang.Stdlib.UInt8.toString"
   | AST.TUInt16 -> raw "Darklang.Stdlib.UInt16.toString"
   | AST.TUInt32 -> raw "Darklang.Stdlib.UInt32.toString"
@@ -2622,7 +2622,7 @@ let rewriteProgramWithSession ?(generics = M.empty)
           "Darklang.Stdlib.AltJson.format";
           "Darklang.Stdlib.AltJson.parse";
           "Darklang.Stdlib.DateTime.toString";
-          "Darklang.Stdlib.Int.toString";
+          "Darklang.Stdlib.BigInt.toString";
           "Darklang.Stdlib.Int128.toString";
           "Darklang.Stdlib.Int16.toString";
           "Darklang.Stdlib.Int32.toString";

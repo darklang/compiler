@@ -5,7 +5,7 @@ module Darklang.Language.Tests.Traits
 // (`'a: Show`) are checked when a fn is entered.
 
 module Shapes =
-  type Point = { x: Int, y: Int }
+  type Point = { x: BigInt, y: BigInt }
 
   trait Show<'a> =
     let show (value: 'a) : String
@@ -14,8 +14,8 @@ module Shapes =
     let show (p: Point) : String =
       $"({Stdlib.display p.x}, {Stdlib.display p.y})"
 
-  impl Show for Int =
-    let show (n: Int) : String = Stdlib.display n
+  impl Show for BigInt =
+    let show (n: BigInt) : String = Stdlib.display n
 
   impl Show for Bool =
     let show (b: Bool) : String = if b then "yes" else "no"
@@ -95,7 +95,7 @@ module Shapes =
       "Float has no implementation of Darklang.Language.Tests.Traits.Shapes.Show. Write `impl Show for Float = ...`, or run `dark impls Show` to see which types do"
 
 module Multi =
-  type Vec = { dx: Int, dy: Int }
+  type Vec = { dx: BigInt, dy: BigInt }
 
   // The operators are the stdlib traits: `+` is `Stdlib.Add.add`. A user impl
   // makes `Vec + Vec` an ordinary expression.
@@ -128,8 +128,8 @@ module Multi =
       "Bool has no implementation of Darklang.Stdlib.Add. Write `impl Add for Bool = ...`, or run `dark impls Add` to see which types do"
 
   // Worth knowing: a trait declared here with the same shape as `Stdlib.Add`
-  // IS `Stdlib.Add` (content addressing), so `impl Add for Int` next to it
-  // would be a second impl for Int and every `1 + 2` an ambiguity.
+  // IS `Stdlib.Add` (content addressing), so `impl Add for BigInt` next to it
+  // would be a second impl for BigInt and every `1 + 2` an ambiguity.
   //
   // Receiver call on a two-argument method is a partial application
   test receiverPartialApplication =
@@ -150,12 +150,12 @@ module Ambiguity =
   trait Label<'a> =
     let describe (v: 'a) : String
 
-  impl Describe for Int =
-    let describe (n: Int) : String = "described"
-    let short (n: Int) : String = "d"
+  impl Describe for BigInt =
+    let describe (n: BigInt) : String = "described"
+    let short (n: BigInt) : String = "d"
 
-  impl Label for Int =
-    let describe (n: Int) : String = "labelled"
+  impl Label for BigInt =
+    let describe (n: BigInt) : String = "labelled"
 
   // Naming the trait disambiguates
   test namedTraitDisambiguates =
@@ -168,7 +168,7 @@ module Ambiguity =
   test ambiguousReceiverRaises =
     (1z).describe
     => raises
-      "Int has more than one `describe`: 2 traits declare it. Say which one you mean, as `SomeTrait.describe value`"
+      "BigInt has more than one `describe`: 2 traits declare it. Say which one you mean, as `SomeTrait.describe value`"
 
 module MethodBounds =
   // A method may declare its own type params and bounds, on top of the trait's bound
@@ -286,7 +286,7 @@ module Equality =
   #compileerror="Operator is unavailable for this type"
   test intVsStringEqualityRaises =
     (1z == "a")
-    => raises "Cannot perform equality check on Int and String"
+    => raises "Cannot perform equality check on BigInt and String"
 
   // Containers compare element by element, structurally, and agree with the
   // elements.

@@ -102,7 +102,7 @@ let isSpareImmediateSumType (sumReg : rcSumShapeRegistry) = function
    The classifier is intentionally pure and side-effect free. Ownership
    insertion and backend helper selection use this as the source of truth for
    runtime retain/release shape decisions.
-   Arbitrary Int uses tagged immediates or a limb buffer. Fixed-width 128-bit
+   BigInt uses tagged immediates or a limb buffer. Fixed-width 128-bit
    values are immutable two-limb blocks with the refcount after the payload.
 *)
 let rcShapeOfType registry typ =

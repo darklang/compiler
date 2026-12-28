@@ -37,9 +37,9 @@ let verify(algorithm: Int64, modulus: Blob, exponent: Blob, message: Blob, signa
     match Stdlib.__RsaPkcs1.__digestInfo(algorithm, message) with
     | Error(error) -> Error(error)
     | Ok(digestInfo) ->
-      let n = Stdlib.__RsaPss.__fromBytes(modulus, 0, Stdlib.Int.fromInt64(0)) in
-      let s = Stdlib.__RsaPss.__fromBytes(signature, 0, Stdlib.Int.fromInt64(0)) in
-      if Stdlib.Int.greaterThanOrEqualTo(s, n) then Ok(false)
+      let n = Stdlib.__RsaPss.__fromBytes(modulus, 0, Stdlib.BigInt.fromInt64(0)) in
+      let s = Stdlib.__RsaPss.__fromBytes(signature, 0, Stdlib.BigInt.fromInt64(0)) in
+      if Stdlib.BigInt.greaterThanOrEqualTo(s, n) then Ok(false)
       else
         Stdlib.__RsaMontgomery.publicPow(signature, exponent, modulus) |> Stdlib.Result.map(fun em ->
         let digestLength = Stdlib.Blob.__byteLength(digestInfo) in

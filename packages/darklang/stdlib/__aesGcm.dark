@@ -5,7 +5,7 @@ module Darklang.Stdlib.__AesGcm
 type Bits128 = { hi: Int64, lo: Int64 }
 
 let __at(bytes: List<Int64>, index: Int64): Int64 =
-  match Stdlib.List.__getAtInt(bytes, Stdlib.Int.fromInt64(index)) with
+  match Stdlib.List.__getAtInt(bytes, Stdlib.BigInt.fromInt64(index)) with
   | Some(value) -> value
   | None -> Builtin.crash("Invalid AES block shape")
 

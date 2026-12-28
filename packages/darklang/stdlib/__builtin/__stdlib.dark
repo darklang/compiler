@@ -19,15 +19,17 @@ let base64Decode(s: String): Stdlib.Result.Result<Blob, String> =
 
 
 let bigIntToFloat64(value: BigInt): Float =
-    Darklang.Stdlib.BigInt.__toFloat64(value)
+    Darklang.Stdlib.BigInt.__toFloat(value)
 
 
 let bigIntFromFloat64(value: Float): BigInt =
-    Darklang.Stdlib.BigInt.__fromFloat64(value)
+    Darklang.Stdlib.BigInt.__fromFloat(value)
 
 
 let bigIntParse(value: String): Stdlib.Result.Result<BigInt, Stdlib.BigInt.ParseError> =
-    Darklang.Stdlib.BigInt.__parse(value)
+    match Darklang.Stdlib.BigInt.__parse(value) with
+    | Ok(parsed) -> Ok(parsed)
+    | Error(_) -> Error(Stdlib.BigInt.ParseError.BadFormat)
 
 
 let bigIntFromInt64(value: Int64): BigInt =
@@ -87,7 +89,7 @@ let bigIntToUInt128(value: BigInt): Stdlib.Option.Option<UInt128> =
 
 
 let bigIntToString(value: BigInt): String =
-    Stdlib.Int.toString(value)
+    Stdlib.BigInt.toString(value)
 
 
 let charToString(value: Char): String =

@@ -1,7 +1,7 @@
 // Focused syntax acceptance, formatting, rejection, and roundtrip regressions.
 
 ---NAME---
-canonical Int syntax formats explicitly
+canonical BigInt syntax formats explicitly
 ---SOURCE---
 let x = 5 in Stdlib.Int64.add (x) (1)
 ---EXPECTED---

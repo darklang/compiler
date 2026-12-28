@@ -1,6 +1,6 @@
-// Ordering operators on Int, Int128 and UInt128 compare values, not the
+// Ordering operators on BigInt, Int128 and UInt128 compare values, not the
 // machine words that hold them. Int128 and UInt128 values live in heap blocks,
-// and an Int outside the tagged range lives in a limb buffer. Each function
+// and an BigInt outside the tagged range lives in a limb buffer. Each function
 // returns the comparison directly, so it is lowered in tail position.
 
 let ltQ (a: Int128) (b: Int128) : Bool = a < b
@@ -11,10 +11,10 @@ let ltZ (a: UInt128) (b: UInt128) : Bool = a < b
 let leZ (a: UInt128) (b: UInt128) : Bool = a <= b
 let gtZ (a: UInt128) (b: UInt128) : Bool = a > b
 let geZ (a: UInt128) (b: UInt128) : Bool = a >= b
-let ltInt (a: Int) (b: Int) : Bool = a < b
-let leInt (a: Int) (b: Int) : Bool = a <= b
-let gtInt (a: Int) (b: Int) : Bool = a > b
-let geInt (a: Int) (b: Int) : Bool = a >= b
+let ltInt (a: BigInt) (b: BigInt) : Bool = a < b
+let leInt (a: BigInt) (b: BigInt) : Bool = a <= b
+let gtInt (a: BigInt) (b: BigInt) : Bool = a > b
+let geInt (a: BigInt) (b: BigInt) : Bool = a >= b
 
 gtQ 20Q 1Q = true
 ltQ 20Q 1Q = false

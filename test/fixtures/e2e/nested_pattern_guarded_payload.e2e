@@ -50,9 +50,9 @@ let listHeadsInTuple (xs: List<String>) (n: String) : Int64 =
   | _ -> 3L
 [listHeadsInTuple ["Stdlib", "a"] "x", listHeadsInTuple ["hello"] "x", listHeadsInTuple [] "Result", listHeadsInTuple [] "x", listHeadsInTuple ["a", "b"] "x", listHeadsInTuple ["a", "b", "c"] "x", listHeadsInTuple ["q", "z", "w"] "x", listHeadsInTuple ["q", "z"] "x"] = [1L, 3L, 2L, 3L, 4L, 3L, 5L, 3L]
 
-let listHeadsAtTop (xs: List<String>) : Int =
+let listHeadsAtTop (xs: List<String>) : BigInt =
   match xs with
-  | "Stdlib" :: rest -> Stdlib.Int.fromInt64 (Stdlib.List.length rest)
+  | "Stdlib" :: rest -> Stdlib.BigInt.fromInt64 (Stdlib.List.length rest)
   | ["PACKAGE", x] -> 20z
   | [] -> 2z
   | _ -> 3z

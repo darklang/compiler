@@ -39,9 +39,9 @@ let original = Stdlib.Dict.singleton "key" 7L in (original, DictEnvelope origina
 root = tuple(shared_word, shared_word)
 
 ---NAME---
-Single-case arbitrary Int wrapper shares its heap root
+Single-case arbitrary BigInt wrapper shares its heap root
 ---INPUT---
-type IntEnvelope = IntEnvelope of Int
+type IntEnvelope = IntEnvelope of BigInt
 let original = 123456789012345678901234567890z in (original, IntEnvelope original)
 ---EXPECTED---
 root = tuple(shared_word, shared_word)
@@ -63,9 +63,9 @@ UnitEnvelope ()
 root = word(0)
 
 ---NAME---
-Single-case arbitrary Int wrapper keeps its tagged immediate
+Single-case arbitrary BigInt wrapper keeps its tagged immediate
 ---INPUT---
-type IntEnvelope = IntEnvelope of Int
+type IntEnvelope = IntEnvelope of BigInt
 IntEnvelope 7z
 ---EXPECTED---
 root = word(15)

@@ -353,7 +353,7 @@ let lowerExpression (toANFCore : LoweringCallbacks.expressionLowerer)
             (int (Z.to_int64 (Z.succ (Z.mul n (Z.of_int 2)))), AST.TInt)
         else
           A.Call
-            ( functionId "Darklang.Stdlib.Int.__value",
+            ( functionId "Darklang.Stdlib.BigInt.__value",
               [ A.StringLiteral (Z.to_string n) ] )
       in
       Ok (A.Let (id, construction, A.Return (A.Var id)), gen)
@@ -493,7 +493,7 @@ let lowerExpression (toANFCore : LoweringCallbacks.expressionLowerer)
       let value =
         match typ with
         | AST.TInt ->
-            A.Call (functionId "Darklang.Stdlib.Int.bitwiseNot", [ value ])
+            A.Call (functionId "Darklang.Stdlib.BigInt.bitwiseNot", [ value ])
         | AST.TInt128 ->
             A.Call (functionId "Darklang.Stdlib.Int128.bitwiseNot", [ value ])
         | AST.TUInt128 ->
@@ -581,7 +581,7 @@ let lowerExpression (toANFCore : LoweringCallbacks.expressionLowerer)
                 Ok
                   (equality
                      (A.Call
-                        ( functionId "Darklang.Stdlib.Int.__equals",
+                        ( functionId "Darklang.Stdlib.BigInt.__equals",
                           [ leftAtom; rightAtom ] ))
                      gen)
             | Ok AST.TBlob ->

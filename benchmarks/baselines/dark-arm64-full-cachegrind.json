@@ -10,10 +10,10 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "4635e1340878d76e8625ddea643585651f10892e3c57fcb7c05ce159852ac545",
-  "generated_at": "2026-12-28T00:47:44+00:00",
+  "generated_at": "2026-12-28T09:53:13+00:00",
   "compiler": {
-    "commit": "ddcfa25a867db7a1daec611535a07d00710f817d",
-    "subject": "Build paired benchmarks with the parent revision sources"
+    "commit": "e2c51625db4b9eba81cc5a5526a444324cb95b6d",
+    "subject": "Avoid extra conversions in CLI parsing and string repetition"
   },
   "benchmarks": [
     {
@@ -54,7 +54,7 @@
     },
     {
       "name": "huffman",
-      "instructions": 111153121
+      "instructions": 108625057
     },
     {
       "name": "leibniz",
@@ -74,7 +74,7 @@
     },
     {
       "name": "myers_diff",
-      "instructions": 2492288
+      "instructions": 2491655
     },
     {
       "name": "nbody",
@@ -106,7 +106,7 @@
     },
     {
       "name": "regex_lite",
-      "instructions": 656432
+      "instructions": 656221
     },
     {
       "name": "spectral_norm",
@@ -126,11 +126,11 @@
     },
     {
       "name": "tinytemplate",
-      "instructions": 48716188
+      "instructions": 46666798
     },
     {
       "name": "warden",
-      "instructions": 456301
+      "instructions": 452058
     }
   ]
 }

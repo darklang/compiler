@@ -146,14 +146,14 @@ let convertBinOp = function
   | AST.StringConcat -> A.Add
 
 (*
-   Arbitrary-precision Int values use tagged words or limb buffers. Route
-   operations through the pure Int stdlib implementation instead of fixed-width
+   BigInt values use tagged words or limb buffers. Route
+   operations through the BigInt stdlib implementation instead of fixed-width
    machine primitives.
 *)
 let integerFunctionForBinOp resolve typ op =
   let owner =
     match (op, typ) with
-    | AST.Pow, AST.TInt -> Some "Darklang.Stdlib.Int"
+    | AST.Pow, AST.TInt -> Some "Darklang.Stdlib.BigInt"
     | AST.Pow, AST.TInt8 -> Some "Darklang.Stdlib.Int8"
     | AST.Pow, AST.TInt16 -> Some "Darklang.Stdlib.Int16"
     | AST.Pow, AST.TInt32 -> Some "Darklang.Stdlib.Int32"
@@ -164,7 +164,7 @@ let integerFunctionForBinOp resolve typ op =
     | AST.Pow, AST.TUInt64 -> Some "Darklang.Stdlib.UInt64"
     | AST.Pow, AST.TFloat64 -> Some "Darklang.Stdlib.Float64"
     | AST.Pow, AST.TSum ("Float32", []) -> Some "Darklang.Stdlib.Float32"
-    | _, AST.TInt -> Some "Darklang.Stdlib.Int"
+    | _, AST.TInt -> Some "Darklang.Stdlib.BigInt"
     | _, AST.TInt128 -> Some "Darklang.Stdlib.Int128"
     | _, AST.TUInt128 -> Some "Darklang.Stdlib.UInt128"
     | _ -> None
@@ -250,7 +250,7 @@ let rec generateStructuralEquality resolve left right typ gen registry variants
     | AST.TUInt128 ->
         A.Call (resolve "Darklang.Stdlib.UInt128.__equals", [ left; right ])
     | AST.TInt ->
-        A.Call (resolve "Darklang.Stdlib.Int.__equals", [ left; right ])
+        A.Call (resolve "Darklang.Stdlib.BigInt.__equals", [ left; right ])
     | AST.TBlob ->
         A.Call (resolve "Darklang.Stdlib.Blob.__equals", [ left; right ])
     | AST.TString -> A.CanonicalBufferEq (MemoryModel.Utf8String, left, right)

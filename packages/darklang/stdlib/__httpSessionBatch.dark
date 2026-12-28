@@ -52,7 +52,7 @@ let __h2(cell: RawPtr, entry: Stdlib.__Http2Pool.Entry, pending: List<Stdlib.__H
       Stdlib.Stream.__cellSet(cell, { state with http2 = Stdlib.__Http2Pool.put(state.http2, { entry with state = batch.state }, now) })
     | _ -> Stdlib.__HttpTransport.close(entry.transport) in
     Stdlib.List.map(batch.responses, fun outcome ->
-      match Stdlib.List.__getAtInt(pending, Stdlib.Int.fromInt64(outcome.index)) with
+      match Stdlib.List.__getAtInt(pending, Stdlib.BigInt.fromInt64(outcome.index)) with
       | None -> Builtin.crash("HTTP/2 batch returned an invalid request index")
       | Some(pending) -> Stdlib.__HttpSessionBatch.__learn(cell, pending, Stdlib.Result.mapError(outcome.response, Stdlib.HttpClient.__failure), started))
 
@@ -71,7 +71,7 @@ let __h3(cell: RawPtr, entry: Stdlib.__Http3Pool.Entry, pending: List<Stdlib.__H
       Stdlib.Stream.__cellSet(cell, { state with http3 = Stdlib.__Http3Pool.put(state.http3, { entry with state = batch.state }, now) })
     | _ -> Stdlib.__Http3.close(batch.state.wire) in
     Stdlib.List.map(batch.responses, fun outcome ->
-      match Stdlib.List.__getAtInt(pending, Stdlib.Int.fromInt64(outcome.index)) with
+      match Stdlib.List.__getAtInt(pending, Stdlib.BigInt.fromInt64(outcome.index)) with
       | None -> Builtin.crash("HTTP/3 batch returned an invalid request index")
       | Some(pending) -> Stdlib.__HttpSessionBatch.__learn(cell, pending, Stdlib.Result.mapError(outcome.response, Stdlib.HttpClient.__failure), started))
 

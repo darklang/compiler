@@ -135,7 +135,7 @@ if 5000L > 4000L then 1L else 0L = 1L
 // ===================================================================
 
 // Mixed int and float in tail call
-let mixedTail (x: Int64) (f: Float) (n: Int64) : Int64 = if n <= 0L then x + Builtin.unwrap (Stdlib.Int.toInt64 (Stdlib.Float64.toInt f)) else mixedTail (x + 1L) (f + 1.0) (n - 1L)
+let mixedTail (x: Int64) (f: Float) (n: Int64) : Int64 = if n <= 0L then x + Builtin.unwrap (Stdlib.BigInt.toInt64 (Stdlib.Float64.toInt f)) else mixedTail (x + 1L) (f + 1.0) (n - 1L)
 
 mixedTail 0L 0.0 5L = 10L
 

@@ -92,7 +92,7 @@ reverse with `push`.
 
 `Stdlib.List.empty` is a polymorphic value, not a nullary function. Public
 indices, counts, lengths, range bounds, chunk sizes, and comparator results use
-arbitrary-precision `Int`; native operations perform checked conversions.
+arbitrary-precision `BigInt`; native operations perform checked conversions.
 `range` includes both bounds, `repeat` validates negative counts and returns a
 `Result`, and exact `zip` returns an `Option` while `zipShortest` truncates.
 

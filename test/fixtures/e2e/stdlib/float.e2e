@@ -48,7 +48,7 @@ Stdlib.Int64.toFloat64 (-100L) = -100.0
 Stdlib.Float64.sqrt (Stdlib.Float64.absoluteValue (-16.0)) = 4.0
 Stdlib.Float64.absoluteValue (Stdlib.Float64.negate 5.0) = 5.0
 Stdlib.Float64.toInt (Stdlib.Float64.sqrt 100.0) = 10z
-Stdlib.Int.toFloat64 (Stdlib.Float64.toInt 9.99) = 9.0
+Stdlib.BigInt.toFloat64 (Stdlib.Float64.toInt 9.99) = 9.0
 
 // Float comparisons (already work, but good to test with new functions)
 Stdlib.Float64.sqrt 4.0 > 1.0 = true

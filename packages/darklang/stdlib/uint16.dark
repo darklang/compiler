@@ -79,17 +79,17 @@ let toString(n: UInt16): String =
 let sum(list: List<UInt16>): UInt16 =
     Stdlib.List.fold(list, 0u16, fun(acc, x) -> acc + x)
 
-let __fromIntUnchecked(value: Int): UInt16 =
-    match Stdlib.Int.toUInt16(value) with
+let __fromIntUnchecked(value: BigInt): UInt16 =
+    match Stdlib.BigInt.toUInt16(value) with
     | Some(result) -> result
     | None -> Builtin.crash("Internal UInt16 conversion invariant failed")
-let random(start: UInt16, finish: UInt16): UInt16 = Stdlib.UInt16.__fromIntUnchecked(Stdlib.Int.random(Stdlib.Int.fromUInt16(start), Stdlib.Int.fromUInt16(finish)))
-let __toFloat64(value: UInt16): Float = Stdlib.Int.toFloat64(Stdlib.Int.fromUInt16(value))
+let random(start: UInt16, finish: UInt16): UInt16 = Stdlib.UInt16.__fromIntUnchecked(Stdlib.BigInt.random(Stdlib.BigInt.fromUInt16(start), Stdlib.BigInt.fromUInt16(finish)))
+let __toFloat64(value: UInt16): Float = Stdlib.BigInt.toFloat64(Stdlib.BigInt.fromUInt16(value))
 let parse(value: String): Stdlib.Result.Result<UInt16, Stdlib.UInt16.ParseError> =
-    match Stdlib.Int.parse(value) with
+    match Stdlib.BigInt.parse(value) with
     | Error(_) -> Error(Stdlib.UInt16.ParseError.BadFormat)
     | Ok(parsed) ->
-        match Stdlib.Int.toUInt16(parsed) with
+        match Stdlib.BigInt.toUInt16(parsed) with
         | None -> Error(Stdlib.UInt16.ParseError.OutOfRange)
         | Some(result) -> Ok(result)
 let fromInt8(value: Int8): Stdlib.Option.Option<UInt16> =

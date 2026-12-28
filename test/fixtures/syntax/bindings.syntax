@@ -62,7 +62,7 @@ add 2L 3L
 ---ROUNDTRIP---
 
 ---NAME---
-duplicate unsuffixed Int let binders are rejected
+duplicate unsuffixed BigInt let binders are rejected
 ---SOURCE---
 let (x, x) = (1, 2) in x
 ---EXPECT-ERROR---

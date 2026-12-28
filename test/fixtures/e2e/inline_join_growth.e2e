@@ -82,9 +82,9 @@ Stdlib.Json.serialize<InlineJsonRecord> (InlineJsonRecord { a = Some "a", b = No
 // A lambda whose body is `a != b`: the parser spells it Not (a == b), and
 // inference had no case for a unary operator (32 fns of darklang/dark's
 // package tree, every `List.filter (fun s -> Stdlib.String.trim s != "")`).
-let inferNotEqualLambda (xs: List<String>): Int =
+let inferNotEqualLambda (xs: List<String>): BigInt =
   xs
   |> Stdlib.List.filter (fun s -> Stdlib.String.trim s != "")
   |> Stdlib.List.length
-  |> Stdlib.Int.fromInt64
+  |> Stdlib.BigInt.fromInt64
 inferNotEqualLambda ["a", " ", "b"] = 2z

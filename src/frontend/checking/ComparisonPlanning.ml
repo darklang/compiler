@@ -225,7 +225,7 @@ let buildEqExprForType aliases lookup typ left right =
   match resolved with
   | TVar _ | TInferenceVar _ | TFunction _ -> dispatch resolved
   | TString -> BinOp (Eq, left, right)
-  | TInt -> call "Darklang.Stdlib.Int.__equals"
+  | TInt -> call "Darklang.Stdlib.BigInt.__equals"
   | TInt128 -> call "Darklang.Stdlib.Int128.__equals"
   | TUInt128 -> call "Darklang.Stdlib.UInt128.__equals"
   | TBlob -> call "Darklang.Stdlib.Blob.__equals"
@@ -443,14 +443,14 @@ let classifyComparison aliases registry _lookup sums op left right =
        ^ StructuralFormat.binOp op)
 
 let orderingFunctionName = function
-  | Lt -> "Darklang.Stdlib.Int.lessThan"
-  | Gt -> "Darklang.Stdlib.Int.greaterThan"
-  | Lte -> "Darklang.Stdlib.Int.lessThanOrEqualTo"
-  | Gte -> "Darklang.Stdlib.Int.greaterThanOrEqualTo"
+  | Lt -> "Darklang.Stdlib.BigInt.lessThan"
+  | Gt -> "Darklang.Stdlib.BigInt.greaterThan"
+  | Lte -> "Darklang.Stdlib.BigInt.lessThanOrEqualTo"
+  | Gte -> "Darklang.Stdlib.BigInt.greaterThanOrEqualTo"
   | ( Add | Sub | Mul | Div | Mod | Pow | Shl | Shr | BitAnd | BitOr | BitXor
     | StringConcat | Eq | Neq | And | Or ) as op ->
       Crash.crash
-        ("Non-ordering operator has no Int comparison helper: "
+        ("Non-ordering operator has no BigInt comparison helper: "
        ^ StructuralFormat.binOp op)
 
 let buildOrderingExprForType op typ left right =

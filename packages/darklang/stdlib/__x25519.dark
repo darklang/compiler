@@ -15,7 +15,7 @@ type LadderState = {
 }
 
 let __at(limbs: List<Int64>, index: Int64): Int64 =
-  match Stdlib.List.__getAtInt(limbs, Stdlib.Int.fromInt64(index)) with
+  match Stdlib.List.__getAtInt(limbs, Stdlib.BigInt.fromInt64(index)) with
   | Some(limb) -> limb
   | None -> Builtin.crash("Invalid X25519 field shape")
 

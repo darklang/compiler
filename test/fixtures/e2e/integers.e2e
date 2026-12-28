@@ -187,7 +187,7 @@
 9223372036854775807z = 9223372036854775807z// INT64_MAX
 -9223372036854775808z = -9223372036854775808z// INT64_MIN
 
-// Arbitrary-width Int arithmetic does not wrap at the Int64 boundary.
+// Arbitrary-width BigInt arithmetic does not wrap at the Int64 boundary.
 9223372036854775807z + 2z = 9223372036854775809z// INT64_MAX + 2
 -9223372036854775808z - 2z = -9223372036854775810z// INT64_MIN - 2
 
@@ -241,7 +241,7 @@ Stdlib.UInt64.toString 9223372036854775808UL = "9223372036854775808"
 // Special INT64_MIN Cases
 // ===================================================================
 
-// Arbitrary-width Int can represent the negation of INT64_MIN.
+// Arbitrary-width BigInt can represent the negation of INT64_MIN.
 -(-9223372036854775808z) = 9223372036854775808z// -INT64_MIN
 
 // INT64_MIN operations

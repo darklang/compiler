@@ -82,9 +82,8 @@ read or construct their two fixed-width limbs.
 | `packages/darklang/stdlib/int16.dark` | `Darklang.Stdlib.Int16`  | `packages/darklang/stdlib/int16.dark` |
 | `packages/darklang/stdlib/int32.dark` | `Darklang.Stdlib.Int32`  | `packages/darklang/stdlib/int32.dark` |
 | `packages/darklang/stdlib/int64.dark` | `Darklang.Stdlib.Int64`  | `packages/darklang/stdlib/int64.dark` |
-| `packages/darklang/stdlib/int/__integer.dark` | `Darklang.Stdlib.Int`  | Compiler arbitrary-precision integer representation; package defined in `packages/darklang/stdlib/int.dark` |
-| `packages/darklang/stdlib/int.dark` | `Darklang.Stdlib.Int`  | `packages/darklang/stdlib/int.dark` |
-| `packages/darklang/stdlib/__bigInt.dark` | `Darklang.Stdlib.BigInt` | Private adapters for the compiler's arbitrary-precision representation. Public functions including `mod` come from the interpreter's `packages/darklang/stdlib/bigInt.dark`. |
+| `packages/darklang/stdlib/bigInt/__integer.dark` | `Darklang.Stdlib.BigInt`  | Compiler arbitrary-precision integer representation; package defined in `packages/darklang/stdlib/bigInt.dark` |
+| `packages/darklang/stdlib/bigInt.dark` | `Darklang.Stdlib.BigInt`  | `packages/darklang/stdlib/bigInt.dark` |
 | `packages/darklang/stdlib/int128.dark` | `Darklang.Stdlib.Int128`  | `packages/darklang/stdlib/int128.dark` |
 | `packages/darklang/stdlib/uint8.dark` | `Darklang.Stdlib.UInt8`  | `packages/darklang/stdlib/uint8.dark` |
 | `packages/darklang/stdlib/uint16.dark` | `Darklang.Stdlib.UInt16`  | `packages/darklang/stdlib/uint16.dark` |

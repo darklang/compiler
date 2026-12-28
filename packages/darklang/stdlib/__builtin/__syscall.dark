@@ -1,9 +1,9 @@
 // Typed, single-call kernel adapters. Raw pointers never escape these adapters.
 module Builtin
 
-let __syscallIntResult(rc: Int64): Stdlib.Result.Result<Int, Int64> =
+let __syscallIntResult(rc: Int64): Stdlib.Result.Result<BigInt, Int64> =
     if rc < 0 then Error(0 - rc)
-    else Ok(Stdlib.Int.fromInt64(rc))
+    else Ok(Stdlib.BigInt.fromInt64(rc))
 
 let __syscallInt64Result(rc: Int64): Stdlib.Result.Result<Int64, Int64> =
     if rc < 0 then Error(0 - rc) else Ok(rc)
@@ -11,7 +11,7 @@ let __syscallInt64Result(rc: Int64): Stdlib.Result.Result<Int64, Int64> =
 let __syscallUnitResult(rc: Int64): Stdlib.Result.Result<Unit, Int64> =
     if rc < 0 then Error(0 - rc) else Ok()
 
-let syscallRead(fd: Int, count: Int64): Stdlib.Result.Result<Blob, Int64> =
+let syscallRead(fd: BigInt, count: Int64): Stdlib.Result.Result<Blob, Int64> =
     let fd = Builtin.__posixInt32(fd) in
     let count = Builtin.__posixWidth32(count) in
     if count < 0 then Error(22)
@@ -27,7 +27,7 @@ let syscallRead(fd: Int, count: Int64): Stdlib.Result.Result<Blob, Int64> =
         let _ = if small then __raw_free_sized(ptr, size) else __mapped_free(ptr) in
         result
 
-let syscallWrite(fd: Int, bytes: Blob): Stdlib.Result.Result<Int64, Int64> =
+let syscallWrite(fd: BigInt, bytes: Blob): Stdlib.Result.Result<Int64, Int64> =
     let fd = Builtin.__posixInt32(fd) in
     let count = Stdlib.Blob.__byteLength(bytes) in
     let ptr = __mapped_alloc(if count == 0 then 1 else count) in
@@ -41,7 +41,7 @@ let stdoutWriteBytes(bytes: Blob): Unit =
     let length = Stdlib.Blob.__byteLength(bytes) in
     if length == 0 then ()
     else
-        match Builtin.syscallWrite(Stdlib.Int.fromInt64(1), bytes) with
+        match Builtin.syscallWrite(Stdlib.BigInt.fromInt64(1), bytes) with
         | Ok(written) ->
             if written <= 0 || written >= length then ()
             else
@@ -49,17 +49,17 @@ let stdoutWriteBytes(bytes: Blob): Unit =
                     length - written))
         | Error(errno) -> if errno == 4 then Builtin.stdoutWriteBytes(bytes) else ()
 
-let syscallClose(fd: Int): Stdlib.Result.Result<Unit, Int64> =
+let syscallClose(fd: BigInt): Stdlib.Result.Result<Unit, Int64> =
     let fd = Builtin.__posixInt32(fd) in
     let _ = Builtin.__childForget(fd, 1) in
     Builtin.__syscallUnitResult(Stdlib.Cli.__Posix.__close(fd))
 
-let syscallLseek(fd: Int, offset: Int64, whence: Int64): Stdlib.Result.Result<Int64, Int64> =
+let syscallLseek(fd: BigInt, offset: Int64, whence: Int64): Stdlib.Result.Result<Int64, Int64> =
     Builtin.__syscallInt64Result(
         Stdlib.Cli.__Posix.__seek(Builtin.__posixInt32(fd),
             offset, Builtin.__posixWidth32(whence)))
 
-let syscallFlock(fd: Int, operation: Int64): Stdlib.Result.Result<Unit, Int64> =
+let syscallFlock(fd: BigInt, operation: Int64): Stdlib.Result.Result<Unit, Int64> =
     Builtin.__syscallUnitResult(
         Stdlib.Cli.__Posix.__flock(Builtin.__posixInt32(fd),
             Builtin.__posixWidth32(operation)))
