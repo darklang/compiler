@@ -1,0 +1,6 @@
+// Int is the short spelling of Int64, including in generic type arguments.
+
+let identityInt(x: Int): Int64 = x in identityInt(42) = 42
+let incrementInt(x: Int): Int = x + 1 in incrementInt(9223372036854775807) = -9223372036854775808
+Stdlib.Json.parse<Int>("9223372036854775808") |> Stdlib.Result.isError = true
+Stdlib.Json.parse<BigInt>("9223372036854775808") = Ok(9223372036854775808z)

@@ -688,6 +688,7 @@ let primTypes =
     ("UInt16", fun range -> TUInt16 range);
     ("Int32", fun range -> TInt32 range);
     ("UInt32", fun range -> TUInt32 range);
+    ("Int", fun range -> TInt64 range);
     ("Int64", fun range -> TInt64 range);
     ("UInt64", fun range -> TUInt64 range);
     ("Int128", fun range -> TInt128 range);
