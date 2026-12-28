@@ -1002,7 +1002,7 @@ let lowerMatch (toANFCore : LoweringCallbacks.expressionLowerer)
               (int (Z.to_int64 (Z.succ (Z.mul value (Z.of_int 2)))), AST.TInt)
           else
             A.Call
-              ( functionId "Darklang.Stdlib.Int.__value",
+              ( functionId "Darklang.Stdlib.BigInt.__value",
                 [ A.StringLiteral (Z.to_string value) ] )
         in
         let compare, gen = A.freshVar gen in
@@ -1013,7 +1013,7 @@ let lowerMatch (toANFCore : LoweringCallbacks.expressionLowerer)
                  (literal, expression);
                  ( compare,
                    A.Call
-                     ( functionId "Darklang.Stdlib.Int.__equals",
+                     ( functionId "Darklang.Stdlib.BigInt.__equals",
                        [ source; A.Var literal ] ) );
                ],
                gen ))

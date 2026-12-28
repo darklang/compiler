@@ -145,13 +145,13 @@ let __http2Handler(handler: Stdlib.Http.Request -> Stdlib.Http.Response, request
         handler(Stdlib.Http.Request { method = request.method, url = request.url, headers = headers, body = request.body })
 
 type __ReadError =
-    | Status of (Int * Stdlib.Option.Option<String>)
+    | Status of (BigInt * Stdlib.Option.Option<String>)
     | Shutdown
     | Transport of String
 
 // A valid start line can precede an invalid or oversized body. Keep its method
 // so HEAD suppresses bodies even when request decoding cannot finish.
-let __statusError(status: Int, buffer: Blob): Stdlib.HttpServer.__ReadError =
+let __statusError(status: BigInt, buffer: Blob): Stdlib.HttpServer.__ReadError =
     let method =
         match Stdlib.__HttpWire.__line(buffer, 0) with
         | Error(_) -> None
@@ -237,7 +237,7 @@ let __handleHttp1Transport(config: Stdlib.HttpServer.Config.Config, handler: Std
                 | Error(Status(details)) ->
                     let (status, _) = details in
                     let text = if status == 413z then "413 Payload Too Large" else "Invalid HTTP request" in
-                    Stdlib.Http.responseWithText(Builtin.unwrap(Stdlib.Int.toInt64(status)), text)
+                    Stdlib.Http.responseWithText(Builtin.unwrap(Stdlib.BigInt.toInt64(status)), text)
                 | Ok(request) ->
                     match Stdlib.HttpServer.__request(config, request) with
                     | Error(_) -> Stdlib.Http.badRequest("Invalid HTTP request")

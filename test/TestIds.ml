@@ -7,7 +7,7 @@ let names =
     "Builtin.printLine";
     "Darklang.Stdlib.Int64.__digitToString";
     "Darklang.Stdlib.Int64.shiftLeft";
-    "Darklang.Stdlib.Int.fromInt64";
+    "Darklang.Stdlib.BigInt.fromInt64";
     "Darklang.Stdlib.List.__headUnsafeFloat";
     "Darklang.Stdlib.List.__headUnsafe_i64";
     "Darklang.Stdlib.List.__arrayOwnershipBoundary_i64";

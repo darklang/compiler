@@ -750,7 +750,7 @@ let __shiftIntegerDigits(digits: String, shift: Int64): Stdlib.Option.Option<Str
     if Stdlib.Json.__allZero(digits, 0, Stdlib.String.__byteLength(digits)) then
         Stdlib.Option.Option.Some("0")
     else if shift >= 0 then
-        Stdlib.Option.Option.Some(digits + Stdlib.String.__repeatInt("0", Stdlib.Int.fromInt64(shift)))
+        Stdlib.Option.Option.Some(digits + Stdlib.String.__repeatInt("0", Stdlib.BigInt.fromInt64(shift)))
     else
         let remove = 0 - shift in
         let length = Stdlib.String.__byteLength(digits) in
@@ -802,17 +802,17 @@ let __integerLexeme(text: String): Stdlib.Option.Option<String> =
         | None -> Stdlib.Option.Option.None
         | Some(value) -> Stdlib.Option.Option.Some(Stdlib.Json.__normalizeIntegerMagnitude(value)))
 
-let __viewInt(src: Stdlib.Json.__Source, value: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<Int> =
+let __viewInt(src: Stdlib.Json.__Source, value: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<BigInt> =
     let source = src.text in
     if Stdlib.Json.__isNumber(source, value) then
         let text = Stdlib.Json.__viewText(source, value) in
-        match Stdlib.Int.parse(text) with
+        match Stdlib.BigInt.parse(text) with
         | Ok(integer) -> Stdlib.Option.Option.Some(integer)
         | Error(_) ->
             match Stdlib.Json.__integerLexeme(text) with
             | None -> Stdlib.Option.Option.None
             | Some(integerText) ->
-                match Stdlib.Int.parse(integerText) with
+                match Stdlib.BigInt.parse(integerText) with
                 | Ok(integer) -> Stdlib.Option.Option.Some(integer)
                 | Error(_) -> Stdlib.Option.Option.None
     else Stdlib.Option.Option.None
@@ -820,61 +820,61 @@ let __viewInt(src: Stdlib.Json.__Source, value: Stdlib.Json.__InternalValueView)
 let __viewInt8(src: Stdlib.Json.__Source, value: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<Int8> =
     let source = src.text in
     match Stdlib.Json.__viewInt(src, value) with
-    | Some(integer) -> Stdlib.Int.toInt8(integer)
+    | Some(integer) -> Stdlib.BigInt.toInt8(integer)
     | None -> Stdlib.Option.Option.None
 
 let __viewInt16(src: Stdlib.Json.__Source, value: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<Int16> =
     let source = src.text in
     match Stdlib.Json.__viewInt(src, value) with
-    | Some(integer) -> Stdlib.Int.toInt16(integer)
+    | Some(integer) -> Stdlib.BigInt.toInt16(integer)
     | None -> Stdlib.Option.Option.None
 
 let __viewInt32(src: Stdlib.Json.__Source, value: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<Int32> =
     let source = src.text in
     match Stdlib.Json.__viewInt(src, value) with
-    | Some(integer) -> Stdlib.Int.toInt32(integer)
+    | Some(integer) -> Stdlib.BigInt.toInt32(integer)
     | None -> Stdlib.Option.Option.None
 
 let __viewInt64(src: Stdlib.Json.__Source, value: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<Int64> =
     let source = src.text in
     match Stdlib.Json.__viewInt(src, value) with
-    | Some(integer) -> Stdlib.Int.toInt64(integer)
+    | Some(integer) -> Stdlib.BigInt.toInt64(integer)
     | None -> Stdlib.Option.Option.None
 
 let __viewInt128(src: Stdlib.Json.__Source, value: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<Int128> =
     let source = src.text in
     match Stdlib.Json.__viewInt(src, value) with
-    | Some(integer) -> Stdlib.Int.toInt128(integer)
+    | Some(integer) -> Stdlib.BigInt.toInt128(integer)
     | None -> Stdlib.Option.Option.None
 
 let __viewUInt8(src: Stdlib.Json.__Source, value: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<UInt8> =
     let source = src.text in
     match Stdlib.Json.__viewInt(src, value) with
-    | Some(integer) -> Stdlib.Int.toUInt8(integer)
+    | Some(integer) -> Stdlib.BigInt.toUInt8(integer)
     | None -> Stdlib.Option.Option.None
 
 let __viewUInt16(src: Stdlib.Json.__Source, value: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<UInt16> =
     let source = src.text in
     match Stdlib.Json.__viewInt(src, value) with
-    | Some(integer) -> Stdlib.Int.toUInt16(integer)
+    | Some(integer) -> Stdlib.BigInt.toUInt16(integer)
     | None -> Stdlib.Option.Option.None
 
 let __viewUInt32(src: Stdlib.Json.__Source, value: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<UInt32> =
     let source = src.text in
     match Stdlib.Json.__viewInt(src, value) with
-    | Some(integer) -> Stdlib.Int.toUInt32(integer)
+    | Some(integer) -> Stdlib.BigInt.toUInt32(integer)
     | None -> Stdlib.Option.Option.None
 
 let __viewUInt64(src: Stdlib.Json.__Source, value: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<UInt64> =
     let source = src.text in
     match Stdlib.Json.__viewInt(src, value) with
-    | Some(integer) -> Stdlib.Int.toUInt64(integer)
+    | Some(integer) -> Stdlib.BigInt.toUInt64(integer)
     | None -> Stdlib.Option.Option.None
 
 let __viewUInt128(src: Stdlib.Json.__Source, value: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<UInt128> =
     let source = src.text in
     match Stdlib.Json.__viewInt(src, value) with
-    | Some(integer) -> Stdlib.Int.toUInt128(integer)
+    | Some(integer) -> Stdlib.BigInt.toUInt128(integer)
     | None -> Stdlib.Option.Option.None
 
 let __viewFloat(src: Stdlib.Json.__Source, value: Stdlib.Json.__InternalValueView): Stdlib.Option.Option<Float> =

@@ -78,7 +78,7 @@ Equality first checks pointer identity and byte length, then compares full
 machine words followed by any remaining bytes. `CanonicalBufferKind` records
 whether the bytes represent UTF-8 text, a grapheme cluster, or one of the
 currently canonical-buffer-backed fixed-width integer types. Arbitrary-
-precision `Int` keeps its numeric equality path because internal values are not
+precision `BigInt` keeps its numeric equality path because internal values are not
 guaranteed to have canonical text during intermediate calculations.
 
 ## Reference Counting

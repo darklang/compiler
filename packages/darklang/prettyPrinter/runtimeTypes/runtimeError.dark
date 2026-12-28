@@ -38,7 +38,7 @@ let segmentsToString(branchId: Uuid, segments: ErrorSegments): String =
         match segment with
         | String(value) -> value
         | Int64(value) -> Stdlib.Int64.toString(value)
-        | Ordinal(value) -> Stdlib.String.toOrdinal(Stdlib.Int.fromInt64(value))
+        | Ordinal(value) -> Stdlib.String.toOrdinal(Stdlib.BigInt.fromInt64(value))
         | Count(count, singular, plural) ->
             let selected = if count == 1 then singular else plural in
             Stdlib.Int64.toString(count) + " " + Darklang.PrettyPrinter.RuntimeTypes.RuntimeError.segmentsToString(branchId, [selected])

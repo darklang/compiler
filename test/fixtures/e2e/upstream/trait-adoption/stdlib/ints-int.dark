@@ -1,10 +1,10 @@
 // Selected unchanged named tests from darklang/dark a9d93efc853486244630dad693fe79f6f4882cf6
 // packages/darklang/tests/stdlib/ints/int.dark
-module Darklang.Stdlib.Int.Tests
+module Darklang.Stdlib.BigInt.Tests
 
-// Arbitrary-precision `Int` — the small/big representation split.
+// Arbitrary-precision `BigInt` — the small/big representation split.
 //
-// `Int` is stored as a small (Int64-backed) value when it fits, and only
+// `BigInt` is stored as a small (Int64-backed) value when it fits, and only
 // promotes to a big representation on overflow. Values are NORMALIZED: any
 // result that fits Int64 always uses the small representation. These tests
 // exercise the boundary, promotion, demotion, normalization, and finite/infinite
@@ -20,19 +20,19 @@ test toStringAndParse =
     [ Stdlib.display 5z |> Stdlib.Test.equal "5"
       Stdlib.display 9223372036854775808z
       |> Stdlib.Test.equal "9223372036854775808"
-      Stdlib.Int.parse "9223372036854775808"
+      Stdlib.BigInt.parse "9223372036854775808"
       |> Stdlib.Test.equal (Ok 9223372036854775808z)
-      Stdlib.Int.parse "5" |> Stdlib.Test.equal (Ok 5z)
-      Stdlib.Int.parse "not a number"
-      |> Stdlib.Test.equal (Error Stdlib.Int.ParseError.BadFormat)
-      Stdlib.Int.parse ""
-      |> Stdlib.Test.equal (Error Stdlib.Int.ParseError.BadFormat)
-      Stdlib.Int.parse "5.0"
-      |> Stdlib.Test.equal (Error Stdlib.Int.ParseError.BadFormat)
-      Stdlib.Int.parse "5_000"
-      |> Stdlib.Test.equal (Error Stdlib.Int.ParseError.BadFormat)
+      Stdlib.BigInt.parse "5" |> Stdlib.Test.equal (Ok 5z)
+      Stdlib.BigInt.parse "not a number"
+      |> Stdlib.Test.equal (Error Stdlib.BigInt.ParseError.BadFormat)
+      Stdlib.BigInt.parse ""
+      |> Stdlib.Test.equal (Error Stdlib.BigInt.ParseError.BadFormat)
+      Stdlib.BigInt.parse "5.0"
+      |> Stdlib.Test.equal (Error Stdlib.BigInt.ParseError.BadFormat)
+      Stdlib.BigInt.parse "5_000"
+      |> Stdlib.Test.equal (Error Stdlib.BigInt.ParseError.BadFormat)
       // arbitrary precision: a value past Int64.MinValue still parses
-      Stdlib.Int.parse "-9223372036854775809"
+      Stdlib.BigInt.parse "-9223372036854775809"
       |> Stdlib.Test.equal (Ok -9223372036854775809z) ]
 
-// toInt64 relies on the invariant: a small Int always fits, a big Int never does
+// toInt64 relies on the invariant: a small BigInt always fits, a big BigInt never does

@@ -10,7 +10,7 @@ general reuse across calls and recursive functions.
   suitable storage for new constructors. Specialize destruction and release
   child references correctly, extending reuse to records and other supported
   data. Fixed-layout record reuse now accepts immediate and non-observable
-  `String`, `Blob`, or `Int` leaves plus tuples, lists, and dictionaries built
+  `String`, `Blob`, or `BigInt` leaves plus tuples, lists, and dictionaries built
   recursively from them. Nominal records join that set when the registry and
   concrete generic arguments prove every nested field safe, including regular
   recursive records through typed release-plan back-edges. It retains

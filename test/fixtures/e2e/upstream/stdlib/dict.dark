@@ -203,7 +203,7 @@ module Remove =
   Stdlib.Dict.remove (Dict { }) "key1" = (Dict { })
 
 module NonStringKeys =
-  module Int =
+  module BigInt =
     Stdlib.Dict.get (Dict { 1L: "one", 2L: "two" }) 2L =
       Stdlib.Option.Option.Some "two"
 

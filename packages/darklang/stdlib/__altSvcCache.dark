@@ -51,7 +51,7 @@ let __entries(endpoints: List<Stdlib.__AltSvc.Endpoint>, key: String, now: Int64
 
 // A full request duration overestimates transit time for buffered responses,
 // intentionally shortening freshness rather than extending an old advertisement.
-let learn(state: Stdlib.__AltSvcCache.State, url: Stdlib.__HttpWire.Url, status: Int, headers: List<(String * String)>, started: Int64, now: Int64, utc: Int64): Stdlib.__AltSvcCache.State =
+let learn(state: Stdlib.__AltSvcCache.State, url: Stdlib.__HttpWire.Url, status: BigInt, headers: List<(String * String)>, started: Int64, now: Int64, utc: Int64): Stdlib.__AltSvcCache.State =
   let live = (Stdlib.__AltSvcCache.lookup(state, url, now)).state.entries in
   let key = Stdlib.__AltSvcCache.origin(url) in
   let others = Stdlib.List.filter(live, fun entry -> entry.origin != key) in

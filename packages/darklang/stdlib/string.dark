@@ -207,13 +207,13 @@ let __codepointCountFrom(value: String, index: Int64, length: Int64, count: Int6
 let __codepointLength(value: String): Int64 =
     Stdlib.String.__codepointCountFrom(value, 0, Stdlib.String.__byteLength(value), 0)
 
-let __codepointToInt(codepoint: Int64): Int = Stdlib.Int.fromInt64(codepoint)
+let __codepointToInt(codepoint: Int64): BigInt = Stdlib.BigInt.fromInt64(codepoint)
 
-let __toCodepointsInt(value: String): List<Int> =
+let __toCodepointsInt(value: String): List<BigInt> =
     Stdlib.List.map(Stdlib.String.__toCodepoints(value), fun codepoint -> Stdlib.String.__codepointToInt(codepoint))
 
-let __codepointLengthInt(value: String): Int =
-    Stdlib.Int.fromInt64(Stdlib.String.__codepointLength(value))
+let __codepointLengthInt(value: String): BigInt =
+    Stdlib.BigInt.fromInt64(Stdlib.String.__codepointLength(value))
 
 let __getByteAtInt64(value: String, index: Int64): Stdlib.Option.Option<UInt8> =
     let pointer = __string_to_rawptr(value) in
@@ -221,8 +221,8 @@ let __getByteAtInt64(value: String, index: Int64): Stdlib.Option.Option<UInt8> =
     if index < 0 || index >= length then None
     else Stdlib.UInt8.fromInt64(__raw_get_byte(pointer, index + 16))
 
-let __getByteAtInt(value: String, index: Int): Stdlib.Option.Option<UInt8> =
-    match Stdlib.Int.toInt64(index) with
+let __getByteAtInt(value: String, index: BigInt): Stdlib.Option.Option<UInt8> =
+    match Stdlib.BigInt.toInt64(index) with
     | None -> None
     | Some(nativeIndex) -> Stdlib.String.__getByteAtInt64(value, nativeIndex)
 
@@ -320,8 +320,8 @@ let __clusterIndexOf(value: String, search: String): Int64 =
 let __graphemeLength(value: String): Int64 =
     Stdlib.String.__clusterCountFrom(value, 0, Stdlib.String.__byteLength(value), 0)
 
-let __lengthInt(value: String): Int =
-    Stdlib.Int.fromInt64(Stdlib.String.__graphemeLength(value))
+let __lengthInt(value: String): BigInt =
+    Stdlib.BigInt.fromInt64(Stdlib.String.__graphemeLength(value))
 
 let __isWideCodepoint(codepoint: Int64): Bool =
     (codepoint >= 4352 && codepoint <= 4607) ||
@@ -370,8 +370,8 @@ let __displayWidthGraphemes(graphemes: List<String>, total: Int64): Int64 =
 
 let __isEmpty(value: String): Bool = Stdlib.String.__byteLength(value) == 0
 
-let __intToInt64(value: Int): Int64 =
-    match Stdlib.Int.toInt64(value) with
+let __intToInt64(value: BigInt): Int64 =
+    match Stdlib.BigInt.toInt64(value) with
     | Some(converted) -> converted
     | None -> Builtin.crash("String index did not fit Int64")
 
@@ -504,10 +504,10 @@ let __join(strings: List<String>, separator: String): String =
     let joined = Stdlib.String.__joinRaw(strings, separator) in
     Stdlib.String.__Unicode.normalizeJoins(joined, Stdlib.String.__joinWindows(joined, strings, Stdlib.String.__byteLength(separator), 0, []))
 
-let __repeatInt(value: String, count: Int): String =
-    let zero = Stdlib.Int.fromInt64(0) in
+let __repeatInt(value: String, count: BigInt): String =
+    let zero = Stdlib.BigInt.fromInt64(0) in
     if count <= zero then ""
-    else Stdlib.String.__Unicode.normalizeValid(Stdlib.String.__repeat(value, Stdlib.Int.__toInt64Unchecked(count)))
+    else Stdlib.String.__Unicode.normalizeValid(Stdlib.String.__repeat(value, Stdlib.BigInt.__toInt64Unchecked(count)))
 
 // by doubling: appending one copy at a time copies the whole string each time
 let __repeat(value: String, count: Int64): String =
@@ -516,8 +516,8 @@ let __repeat(value: String, count: Int64): String =
         let half = Stdlib.String.__repeat(value, count / 2) in
         if count % 2 == 1 then half + half + value else half + half
 
-let __sliceInt(value: String, start_: Int, end_: Int): String =
-    let zero = Stdlib.Int.fromInt64(0) in
+let __sliceInt(value: String, start_: BigInt, end_: BigInt): String =
+    let zero = Stdlib.BigInt.fromInt64(0) in
     let count = Stdlib.String.__lengthInt(value) in
     let normalizedStart = if start_ < zero then count + start_ else start_ in
     let normalizedEnd = if end_ < zero then count + end_ else end_ in
@@ -531,19 +531,19 @@ let __sliceInt(value: String, start_: Int, end_: Int): String =
 
 // The byte offset where the first `count` clusters end, or the end when there are fewer. Walks
 // only those clusters, so taking or dropping a few from a long text stays cheap.
-let __prefixEnd(value: String, count: Int): Int64 =
+let __prefixEnd(value: String, count: BigInt): Int64 =
     let length = Stdlib.String.__byteLength(value) in
-    match Stdlib.Int.toInt64(count) with
+    match Stdlib.BigInt.toInt64(count) with
     | None -> length
     | Some(nativeCount) ->
         let at = Stdlib.String.__clusterOffset(value, 0, length, nativeCount) in
         if at < 0 then length else at
 
-let __firstInt(string: String, characterCount: Int): String =
+let __firstInt(string: String, characterCount: BigInt): String =
     if characterCount < 0z then ""
     else Stdlib.String.__byteSlice(string, 0, Stdlib.String.__prefixEnd(string, characterCount))
 
-let __lastInt(string: String, characterCount: Int): String =
+let __lastInt(string: String, characterCount: BigInt): String =
   if characterCount < 0z then
     ""
   else if characterCount > String.__lengthInt(string) then
@@ -554,11 +554,11 @@ let __lastInt(string: String, characterCount: Int): String =
       String.__lengthInt(string) - characterCount,
       String.__lengthInt(string))
 
-let __dropFirstInt(value: String, count: Int): String =
+let __dropFirstInt(value: String, count: BigInt): String =
     if count < 0z then value
     else Stdlib.String.__byteSlice(value, Stdlib.String.__prefixEnd(value, count), Stdlib.String.__byteLength(value))
 
-let __dropLastInt(string: String, characterCount: Int): String =
+let __dropLastInt(string: String, characterCount: BigInt): String =
   if characterCount < 0z then
     string
   else if characterCount > String.__lengthInt(string) then
@@ -575,8 +575,8 @@ let __charAtByte(value: String, index: Int64): Stdlib.Option.Option<Char> =
     else Some(__string_to_char_unchecked(Stdlib.String.__byteSlice(value, index, Stdlib.String.__clusterEnd(value, index, length))))
 
 
-let __charAtInt(str: String, index: Int): Option.Option<Char> =
-    match Stdlib.Int.toInt64(index) with
+let __charAtInt(str: String, index: BigInt): Option.Option<Char> =
+    match Stdlib.BigInt.toInt64(index) with
     | Some(nativeIndex) ->
         if nativeIndex < 0 then None
         else Stdlib.String.__charAtByte(str, Stdlib.String.__clusterOffset(str, 0, Stdlib.String.__byteLength(str), nativeIndex))
@@ -624,10 +624,10 @@ let __utf16LengthToByte(value: String, index: Int64, end_: Int64, total: Int64):
         let width = if codepoint <= 65535 then 1 else 2 in
         Stdlib.String.__utf16LengthToByte(value, index + byteWidth, end_, total + width)
 
-let __utf16IndexAtByte(value: String, byteIndex: Int64): Int =
-    Stdlib.Int.fromInt64(Stdlib.String.__utf16LengthToByte(value, 0, byteIndex, 0))
+let __utf16IndexAtByte(value: String, byteIndex: Int64): BigInt =
+    Stdlib.BigInt.fromInt64(Stdlib.String.__utf16LengthToByte(value, 0, byteIndex, 0))
 
-let __indexOfInt(value: String, search: String): Stdlib.Option.Option<Int> =
+let __indexOfInt(value: String, search: String): Stdlib.Option.Option<BigInt> =
     match Stdlib.String.__byteIndexOf(value, search) with
     | None -> None
     | Some(index) -> Some(Stdlib.String.__utf16IndexAtByte(value, index))
@@ -726,7 +726,7 @@ let __trim(value: String): String =
         else Stdlib.String.__byteSlice(value, start_, end_)
     | _ -> Stdlib.String.__fromCodepoints(Stdlib.String.__trimEndCodepoints(Stdlib.String.__trimStartCodepoints(Stdlib.String.__toCodepoints(value))))
 
-let __padStartInt(string: String, padWith: String, goalLength: Int): Result.Result<String, String> =
+let __padStartInt(string: String, padWith: String, goalLength: BigInt): Result.Result<String, String> =
   if String.__lengthInt(padWith) != 1z then
     Result.Result.Error(
       $"Expected `padWith` to be 1 character long, but it was `\"{padWith}\"`")
@@ -737,7 +737,7 @@ let __padStartInt(string: String, padWith: String, goalLength: Int): Result.Resu
     let pad = String.__repeatInt(padWith, padCount)
     Result.Result.Ok(pad + string)
 
-let __padEndInt(string: String, padWith: String, goalLength: Int): Result.Result<String, String> =
+let __padEndInt(string: String, padWith: String, goalLength: BigInt): Result.Result<String, String> =
   if String.__lengthInt(padWith) != 1z then
     Result.Result.Error(
       $"Expected `padWith` to be 1 character long, but it was `\"{padWith}\"`")
@@ -774,7 +774,7 @@ let pluralize(word: String): String =
   else
     $"{word}s"
 
-let toOrdinal(n: Int): String =
+let toOrdinal(n: BigInt): String =
   // `%` keeps n's sign, so drop it first
   let lastTwoDigits = (Stdlib.abs(n)) % 100z
 
@@ -876,7 +876,7 @@ let digest(s: String): String =
   sha384Hash |> Base64.urlEncode
 
 // The public String API: lengths, counts and indexes are Int64, as in the
-// interpreter. The compiler's own library code keeps the Int forms above.
+// interpreter. The compiler's own library code keeps the BigInt forms above.
 let __length(value: String): Int64 = Stdlib.String.__graphemeLength(value)
 
 let codepointLength(value: String): Int64 = Stdlib.String.__codepointLength(value)
@@ -893,15 +893,15 @@ let __getByteAt(value: String, index: Int64): Stdlib.Option.Option<UInt8> =
 let repeat(value: String, count: Int64): String =
     if count > 2147483647 then
         Builtin.crash("Repeat count out of range (at most 2147483647): " + Stdlib.Int64.toString(count))
-    else Stdlib.String.__repeatInt(value, Stdlib.Int.fromInt64(count))
+    else Stdlib.String.__repeatInt(value, Stdlib.BigInt.fromInt64(count))
 
 let slice(value: String, from: Int64, to_: Int64): Stdlib.Result.Result<String, Stdlib.String.IndexError> =
     if from < 0 || to_ < from || to_ > Stdlib.String.length(value) then Error(Stdlib.String.IndexError.IndexOutOfBounds)
-    else Ok(Stdlib.String.__sliceInt(value, Stdlib.Int.fromInt64(from), Stdlib.Int.fromInt64(to_)))
+    else Ok(Stdlib.String.__sliceInt(value, Stdlib.BigInt.fromInt64(from), Stdlib.BigInt.fromInt64(to_)))
 
 
 let __dropFirst(value: String, characterCount: Int64): String =
-    Stdlib.String.__dropFirstInt(value, Stdlib.Int.fromInt64(characterCount))
+    Stdlib.String.__dropFirstInt(value, Stdlib.BigInt.fromInt64(characterCount))
 
 
 // The Char index of the first whole-Char match of search, as the interpreter counts.

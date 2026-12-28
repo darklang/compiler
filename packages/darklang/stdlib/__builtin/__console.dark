@@ -6,7 +6,7 @@ let __consoleHasEscape(bytes: Blob, index: Int64, length: Int64): Bool =
     else if Stdlib.Blob.__getByte(bytes, index) == 27 then true
     else Builtin.__consoleHasEscape(bytes, index + 1, length)
 
-let __consoleWriteAll(fd: Int, bytes: Blob): Stdlib.Result.Result<Unit, Int64> =
+let __consoleWriteAll(fd: BigInt, bytes: Blob): Stdlib.Result.Result<Unit, Int64> =
     let length = Stdlib.Blob.__byteLength(bytes) in
     if length == 0 then Ok()
     else
@@ -24,7 +24,7 @@ let consoleWrite(stream: Int64, bytes: Blob, asWritten: Bool): Stdlib.Result.Res
         let bytes =
             if asWritten || Stdlib.Bool.not(Builtin.__consoleHasEscape(bytes, 0, Stdlib.Blob.__byteLength(bytes))) then bytes
             else Stdlib.String.toBlob(Stdlib.__Console.forFd(stream, Stdlib.String.fromBlobWithReplacement(bytes))) in
-        Builtin.__consoleWriteAll(Stdlib.Int.fromInt64(stream), bytes)
+        Builtin.__consoleWriteAll(Stdlib.BigInt.fromInt64(stream), bytes)
 
 // dark's Stderr.write and printErrorLine still call these
 let printError(text: String): Unit =

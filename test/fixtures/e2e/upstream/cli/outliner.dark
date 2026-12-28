@@ -22,7 +22,7 @@ module Outline =
   let texts (o: Darklang.Cli.Outliner.Outline) : List<String> =
     Darklang.Cli.Outliner.flattenVisible o |> Stdlib.List.map (fun vn -> vn.text)
 
-  let depths (o: Darklang.Cli.Outliner.Outline) : List<Int> =
+  let depths (o: Darklang.Cli.Outliner.Outline) : List<BigInt> =
     Darklang.Cli.Outliner.flattenVisible o |> Stdlib.List.map (fun vn -> vn.depth)
 
   // @compiler blocked: compiler-gap
@@ -96,7 +96,7 @@ module Editing =
   let texts (s: Darklang.Cli.Outliner.Editor.State) : List<String> =
     Darklang.Cli.Outliner.Editor.visible s |> Stdlib.List.map (fun vn -> vn.text)
 
-  let depths (s: Darklang.Cli.Outliner.Editor.State) : List<Int> =
+  let depths (s: Darklang.Cli.Outliner.Editor.State) : List<BigInt> =
     Darklang.Cli.Outliner.Editor.visible s |> Stdlib.List.map (fun vn -> vn.depth)
 
   // Indenting hangs a line off the sibling above it: C, the second of A's children, goes under B.

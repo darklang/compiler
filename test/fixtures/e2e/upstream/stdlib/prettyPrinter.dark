@@ -13,7 +13,7 @@ let pp (v: 'a) : String =
     Darklang.SCM.Branch.mainBranchId
     (Builtin.reflect v)
 
-let emptyInts () : List<Int> = []
+let emptyInts () : List<BigInt> = []
 
 let emptyStrings () : List<String> = []
 
@@ -113,7 +113,7 @@ module Escaping =
 // Collections
 // ========================================
 module Collections =
-  // `List<_>`, not `List<Int>`, even though `emptyInts` is annotated: an empty list carries no element
+  // `List<_>`, not `List<BigInt>`, even though `emptyInts` is annotated: an empty list carries no element
   // type at runtime, so there is nothing for the printer to report. See the note in Records below.
   // @compiler blocked: compiler-gap
   pp (emptyInts ()) = "List<_> []"
@@ -238,7 +238,7 @@ module Shortening =
 // supposed to have: nothing is read from the environment, so the caller decides and the output follows.
 // ========================================
 module Options =
-  let at (width: Int) (v: 'a) : String =
+  let at (width: BigInt) (v: 'a) : String =
     Darklang.PrettyPrinter.RuntimeTypes.dvalWith
       Darklang.SCM.Branch.mainBranchId
       (Darklang.PrettyPrinter.DisplayOptions.atWidth width)
@@ -257,7 +257,7 @@ module Options =
   (at 80 [ 1, 2, 3 ]) == (pp [ 1, 2, 3 ]) = true
 
   // Nested wrappers, which is where the old output was worst: this used to be three lines of
-  // `Darklang.Stdlib.Option.Option<Darklang.Stdlib.Option.Option<List<Int>>>.Some(...)`.
+  // `Darklang.Stdlib.Option.Option<Darklang.Stdlib.Option.Option<List<BigInt>>>.Some(...)`.
   // @compiler blocked: compiler-gap
   pp (Stdlib.Option.Option.Some(Stdlib.Option.Option.Some [ 1, 2, 3 ])) = "Some(Some([1, 2, 3]))"
 
@@ -266,12 +266,12 @@ module Options =
   pp (Stdlib.List.chunkBySize [ 1, 2, 3 ] 0) =
     "Error(Stdlib.List.ChunkBySizeError.SizeMustBeGreaterThanZero)"
 
-  // Unless the type has several names and nothing says which. `Stdlib.Int.ParseError`,
+  // Unless the type has several names and nothing says which. `Stdlib.BigInt.ParseError`,
   // `Stdlib.Float64.ParseError` and `Stdlib.Uuid.ParseError` are all `| BadFormat`, so content-addressing
   // makes them one type with three names; naming one is guessing, and it used to guess wrong often
-  // enough that `Stdlib.Int.parse` would report a `Stdlib.Uuid.ParseError`. The case alone is honest.
+  // enough that `Stdlib.BigInt.parse` would report a `Stdlib.Uuid.ParseError`. The case alone is honest.
   // @compiler blocked: compiler-gap
-  pp (Stdlib.Int.parse "abc") = "Error(BadFormat)"
+  pp (Stdlib.BigInt.parse "abc") = "Error(BadFormat)"
 
   // The same record at a width that fits it: one line, so the break above is the width deciding, not a
   // record always breaking.

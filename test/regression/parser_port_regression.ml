@@ -199,7 +199,7 @@ let () =
             "Following declaration lost"
       | _ -> failwith "Malformed trait fabricated a trait declaration");
   run "nested generic function arrow" (fun () ->
-      match (parsed "type F = List<List<Int>> -> Int").WT.declarations with
+      match (parsed "type F = List<List<BigInt>> -> BigInt").WT.declarations with
       | [
        WT.DType
          {
@@ -212,11 +212,11 @@ let () =
           ()
       | _ -> failwith "Arrow was absorbed by a List argument");
   run "unwrap node" (fun () ->
-      let file = parsed "let f (x: Int) : Int = x?" in
+      let file = parsed "let f (x: BigInt) : BigInt = x?" in
       require
         (Text.contains (WrittenFormatter.syntaxKey file) "EUnwrap")
         "Missing unwrap node");
-  run "postfix chains" (accepts "let f (x: Int) : Int = x??.field.1");
+  run "postfix chains" (accepts "let f (x: BigInt) : BigInt = x??.field.1");
   run "unwrap stays inside lambda" (fun () ->
       match (parsed "fun x -> x?").WT.exprsToEval with
       | [ WT.ELambda (_, _, WT.EUnwrap _, _, _) ] -> ()
@@ -247,9 +247,9 @@ let () =
   run "unwrap requires function" (fun () ->
       rejects "value?" "enclosing function");
   run "unwrap adjacency" (fun () ->
-      rejects "let f (x: Int) : Int = x ?" "directly after");
+      rejects "let f (x: BigInt) : BigInt = x ?" "directly after");
   run "unwrap pipe boundary" (fun () ->
-      rejects "let f (x: Int) : Int = x |> transform?" "pipe segment");
+      rejects "let f (x: BigInt) : BigInt = x |> transform?" "pipe segment");
   run "blank trait parameter" (fun () ->
       rejects "trait Show<'a> =\n  let show (___: 'a) : String"
         "Blank parameter");
@@ -263,15 +263,15 @@ let () =
     (accepts "trait Show<'a> =\n  let show (x: 'a) (x: 'a) : String");
   run "duplicate impl alias" (fun () ->
       rejects
-        "impl Show for Int =\n\
+        "impl Show for BigInt =\n\
         \  let show = Helpers.show\n\
         \  let show = Helpers.show"
         "Duplicate binding");
   run "duplicate impl definitions" (fun () ->
       rejects
-        "impl Show for Int =\n\
-        \  let show (x: Int) : String = \"first\"\n\
-        \  let show (x: Int) : String = \"second\""
+        "impl Show for BigInt =\n\
+        \  let show (x: BigInt) : String = \"first\"\n\
+        \  let show (x: BigInt) : String = \"second\""
         "Duplicate binding");
   run "current effect names"
     (accepts "let f () :{Concurrency, Runtime} Unit = ()");

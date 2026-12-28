@@ -112,7 +112,7 @@ let testMultipleEntriesRejected stdlib () =
 let testFileEntryTypeRejected stdlib () =
   compile stdlib O.FullProgram
     [ source "file.dark" P.Executable "\"render only in eval mode\"" ]
-  |> expectCompileError "File entry expression must return Unit, Int, or Int64"
+  |> expectCompileError "File entry expression must return Unit, BigInt, or Int64"
 
 let testLibraryRedeclaresStdlibCarriedFunction stdlib () =
   compile stdlib O.TestExpression

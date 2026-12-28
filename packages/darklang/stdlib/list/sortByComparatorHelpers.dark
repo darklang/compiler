@@ -4,7 +4,7 @@ module Darklang.Stdlib.List
 
 module SortByComparatorHelpers =
 
-  let validate(x: 'a, y: 'a, comparator: 'a -> 'a -> Int): Result.Result<Int, String> =
+  let validate(x: 'a, y: 'a, comparator: 'a -> 'a -> BigInt): Result.Result<BigInt, String> =
     let result = comparator(x, y)
 
     if result == -1z || result == 0z || result == 1z then
@@ -13,7 +13,7 @@ module SortByComparatorHelpers =
       Result.Result.Error(
         $"Expected comparator function to return -1, 0, or 1, but it returned {Stdlib.display result}")
 
-  let merge(left: List<'a>, right: List<'a>, comparator: 'a -> 'a -> Int): Result.Result<List<'a>, String> =
+  let merge(left: List<'a>, right: List<'a>, comparator: 'a -> 'a -> BigInt): Result.Result<List<'a>, String> =
     match (left, right) with
     | ([], _) -> Result.Result.Ok(right)
     | (_, []) -> Result.Result.Ok(left)
@@ -38,7 +38,7 @@ module SortByComparatorHelpers =
       let (left, right) = splitList(xs)
       (push(left, x), push(right, y))
 
-  let mergeSort(lst: List<'a>, comparator: 'a -> 'a -> Int): Result.Result<List<'a>, String> =
+  let mergeSort(lst: List<'a>, comparator: 'a -> 'a -> BigInt): Result.Result<List<'a>, String> =
     match lst with
     | [] -> Result.Result.Ok([])
     | [ x ] -> Result.Result.Ok([ x ])

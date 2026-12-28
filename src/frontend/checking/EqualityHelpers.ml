@@ -85,7 +85,7 @@ let rec buildEqHelperExpr ?(key = false) aliases registry lookup sums mode typ
   | _, TFloat64 when key ->
       AST.applyNamedWithTypes "__key_eq" [ TFloat64 ]
         (NonEmptyList.fromList [ left; right ])
-  | _, TInt -> call "Darklang.Stdlib.Int.__equals" [ left; right ]
+  | _, TInt -> call "Darklang.Stdlib.BigInt.__equals" [ left; right ]
   | _, TBlob -> call "Darklang.Stdlib.Blob.__equals" [ left; right ]
   | ExpandCurrent, TDict (keyType, value) ->
       AST.applyNamedWithTypes

@@ -8,7 +8,7 @@
 
 // module Errors =
 //   Stdlib.Http.setCookie "myCookie" "myVal" { Expires = 5 } = Builtin.Test.runtimeError "Expected `Expires` to be a date, but it was `5`"
-//   Stdlib.Http.setCookie "myCookie" "myVal" { ``Max-Age`` = "foo" } = Builtin.Test.runtimeError "Expected `Max-Age` to be a `Int` representing seconds, but it was `\"foo\"`"
+//   Stdlib.Http.setCookie "myCookie" "myVal" { ``Max-Age`` = "foo" } = Builtin.Test.runtimeError "Expected `Max-Age` to be a `BigInt` representing seconds, but it was `\"foo\"`"
 //   Stdlib.Http.setCookie "myCookie" "myVal" { Domain = 5 } = Builtin.Test.runtimeError "Expected ``Path` or `Domain`` to be a String, but it was `5`"
 //   Stdlib.Http.setCookie "myCookie" "myVal" { Path = 5 } = Builtin.Test.runtimeError "Expected ``Path` or `Domain`` to be a String, but it was `5`"
 //   Stdlib.Http.setCookie "myCookie" "myVal" { Secure = 5 } = Builtin.Test.runtimeError "Expected `Secure or HttpOnly` to be `true` or `false`, but it was `5`"

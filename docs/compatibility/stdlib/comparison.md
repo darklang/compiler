@@ -15,7 +15,7 @@ operators `==`, `!=`, `<`, `>`, `<=`, and `>=` plus the unversioned public
 | Values | Equality | Ordering |
 | --- | --- | --- |
 | Unit, Boolean, character, string, DateTime | Same type and same value | Rejected |
-| Signed and unsigned integers, including 128-bit, and `Int` | Numeric equality within one identical numeric type | Numeric ordering within one identical numeric type |
+| Signed and unsigned integers, including 128-bit, and `BigInt` | Numeric equality within one identical numeric type | Numeric ordering within one identical numeric type |
 | Float | IEEE equality | IEEE ordering |
 | Tuple and list | Recursive and structural | Rejected |
 | Record | Recursive by compatible field layout, including separately named records; assignment remains nominal | Rejected |

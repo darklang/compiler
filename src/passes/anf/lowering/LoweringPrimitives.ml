@@ -63,7 +63,7 @@ let materializeComparisonPlan resolve target = function
              symbol table"
       | AST.TInt ->
           C.Call
-            ( resolve "Darklang.Stdlib.Int.__equals",
+            ( resolve "Darklang.Stdlib.BigInt.__equals",
               NonEmptyList.fromList [ a; b ] )
       | _ -> C.BinOp (AST.Eq, a, b))
   | _ -> Crash.crash "Comparison plan expected exactly two operands"
@@ -137,7 +137,7 @@ let transparentSumPayloadType name args sums =
 
 (*
    These payloads always have a nonzero managed root, even when their contents
-   are empty. Lists, dictionaries, streams, and arbitrary Int do not qualify.
+   are empty. Lists, dictionaries, streams, and BigInt do not qualify.
 *)
 let canUseNullaryZeroForPayload = function
   | AST.TString | AST.TChar | AST.TBlob | AST.TInt128 | AST.TUInt128
@@ -908,7 +908,7 @@ let tryRawMemoryIntrinsic resolve sumNames name arguments =
 *)
 let tryRandomIntrinsic name args =
   match (name, normalizeNullaryIntrinsicArgs args) with
-  | "Darklang.Stdlib.Int.__randomInt64Word", [] -> Some ANF.RandomInt64
+  | "Darklang.Stdlib.BigInt.__randomInt64Word", [] -> Some ANF.RandomInt64
   | _ -> None
 
 (*

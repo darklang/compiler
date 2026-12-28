@@ -72,7 +72,7 @@ let __int64ToLE(v: Int64): List<Int64> =
      Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(v, 32), 255), Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(v, 40), 255), Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(v, 48), 255), Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(v, 56), 255)]
 
 let __listGet(list: List<Int64>, index: Int64): Int64 =
-    match Stdlib.List.__getAtInt(list, Stdlib.Int.fromInt64(index)) with
+    match Stdlib.List.__getAtInt(list, Stdlib.BigInt.fromInt64(index)) with
     | Some(v) -> v
     | None -> 0
 

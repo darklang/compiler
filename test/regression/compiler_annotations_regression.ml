@@ -56,7 +56,7 @@ let () =
   let entries =
     accepts
       [ item 1 0 false ]
-      "// @compiler excluded: runtime-reflection\nlet lookup () : Int = 1"
+      "// @compiler excluded: runtime-reflection\nlet lookup () : BigInt = 1"
   in
   require
     (A.at entries { Tokenizer.row = 1; column = 0 }
@@ -79,7 +79,7 @@ let () =
       [ item 1 0 false ]
       "// @compiler blocked: test-counter diagnostic=\"Unknown function \
        'counter'\"\n\
-       let count () : Int = 1"
+       let count () : BigInt = 1"
   in
   require
     (A.at entries { Tokenizer.row = 1; column = 0 }
@@ -94,7 +94,7 @@ let () =
       rejects
         [ item 1 0 false ]
         ("// @compiler blocked: test-counter " ^ suffix
-       ^ "\nlet count () : Int = 1"))
+       ^ "\nlet count () : BigInt = 1"))
     [
       "diagnostic=\"\"";
       "diagnostic=null";
@@ -106,7 +106,7 @@ let () =
       [ item 1 0 false ]
       "// @compiler replace: compiler/base64.dark#decode \
        reason=interpreter-intrinsic\n\
-       let decode () : Int = 1"
+       let decode () : BigInt = 1"
   in
   require
     (match A.at entries { Tokenizer.row = 1; column = 0 } with
@@ -157,7 +157,7 @@ let () =
     [ item 1 0 false ]
     "// @compiler xfail runtime: \"boom\" class=missing-support \
      reason=test-counter\n\
-     let bad () : Int = 1";
+     let bad () : BigInt = 1";
   rejects
     [ item 1 0 true ]
     "// @compiler replace: compiler/a.dark#b reason=interpreter-intrinsic\n\
@@ -165,10 +165,10 @@ let () =
   rejects
     [ item 1 0 false ]
     "// @compiler replace: ../outside.dark#b reason=interpreter-intrinsic\n\
-     let b () : Int = 1";
+     let b () : BigInt = 1";
   rejects
     [ item 1 0 false ]
-    "// @compiler replace: compiler/a.dark#b\nlet b () : Int = 1";
+    "// @compiler replace: compiler/a.dark#b\nlet b () : BigInt = 1";
   rejects
     [ item 1 0 true ]
     "// @compiler xfail runtime: \"\" class=missing-support reason=test-counter\n\

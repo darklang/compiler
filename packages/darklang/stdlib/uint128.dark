@@ -17,20 +17,20 @@ let __fromWords(low: UInt64, high: UInt64): UInt128 =
     let _ = __raw_write_word(ptr, 16, 1) in
     __rawptr_to_uint128(ptr)
 
-let __base(): Int = Stdlib.Int.__value("18446744073709551616")
-let __modulus(): Int = Stdlib.Int.__value("340282366920938463463374607431768211456")
+let __base(): BigInt = Stdlib.BigInt.__value("18446744073709551616")
+let __modulus(): BigInt = Stdlib.BigInt.__value("340282366920938463463374607431768211456")
 
-let __uint64FromInt(value: Int): UInt64 =
-    match Stdlib.Int.__toUInt64(value) with
+let __uint64FromInt(value: BigInt): UInt64 =
+    match Stdlib.BigInt.__toUInt64(value) with
     | Some(result) -> result
     | None -> Builtin.crash("Internal UInt128 limb conversion invariant failed")
 
-let __toInt(value: UInt128): Int =
-    Stdlib.Int.__add(Stdlib.Int.__multiply(Stdlib.Int.__fromUInt64(Stdlib.UInt128.__high(value)), Stdlib.UInt128.__base()), Stdlib.Int.__fromUInt64(Stdlib.UInt128.__low(value)))
+let __toInt(value: UInt128): BigInt =
+    Stdlib.BigInt.__add(Stdlib.BigInt.__multiply(Stdlib.BigInt.__fromUInt64(Stdlib.UInt128.__high(value)), Stdlib.UInt128.__base()), Stdlib.BigInt.__fromUInt64(Stdlib.UInt128.__low(value)))
 
-let __fromInt(value: Int): UInt128 =
-    let residue = Stdlib.Int.__mod(value, Stdlib.UInt128.__modulus()) in
-    let division = Stdlib.Int.__dividePositive(residue, Stdlib.UInt128.__base()) in
+let __fromInt(value: BigInt): UInt128 =
+    let residue = Stdlib.BigInt.__mod(value, Stdlib.UInt128.__modulus()) in
+    let division = Stdlib.BigInt.__dividePositive(residue, Stdlib.UInt128.__base()) in
     let high = Stdlib.Tuple2.first(division) in
     let low = Stdlib.Tuple2.second(division) in
     Stdlib.UInt128.__fromWords(Stdlib.UInt128.__uint64FromInt(low), Stdlib.UInt128.__uint64FromInt(high))
@@ -72,9 +72,9 @@ let multiply(a: UInt128, b: UInt128): UInt128 =
     Stdlib.UInt128.__fromWords(aLow * bLow, high)
 
 let divide(a: UInt128, b: UInt128): UInt128 =
-    Stdlib.UInt128.__fromInt(Stdlib.Int.__divide(Stdlib.UInt128.__toInt(a), Stdlib.UInt128.__toInt(b)))
+    Stdlib.UInt128.__fromInt(Stdlib.BigInt.__divide(Stdlib.UInt128.__toInt(a), Stdlib.UInt128.__toInt(b)))
 let modulo(a: UInt128, b: UInt128): UInt128 =
-    Stdlib.UInt128.__fromInt(Stdlib.Int.__modulo(Stdlib.UInt128.__toInt(a), Stdlib.UInt128.__toInt(b)))
+    Stdlib.UInt128.__fromInt(Stdlib.BigInt.__modulo(Stdlib.UInt128.__toInt(a), Stdlib.UInt128.__toInt(b)))
 let mod(a: UInt128, b: UInt128): UInt128 = Stdlib.UInt128.modulo(a, b)
 
 let lessThan(a: UInt128, b: UInt128): Bool =
@@ -86,8 +86,8 @@ let lessThanOrEqualTo(a: UInt128, b: UInt128): Bool = Stdlib.UInt128.lessThan(a,
 let greaterThan(a: UInt128, b: UInt128): Bool = Stdlib.UInt128.lessThan(b, a)
 let greaterThanOrEqualTo(a: UInt128, b: UInt128): Bool = Stdlib.UInt128.lessThanOrEqualTo(b, a)
 
-let sqrt(value: UInt128): Float = Stdlib.Int.__sqrt(Stdlib.UInt128.__toInt(value))
-let __toFloat64(value: UInt128): Float = Stdlib.Int.__toFloat(Stdlib.UInt128.__toInt(value))
+let sqrt(value: UInt128): Float = Stdlib.BigInt.sqrt(Stdlib.UInt128.__toInt(value))
+let __toFloat64(value: UInt128): Float = Stdlib.BigInt.__toFloat(Stdlib.UInt128.__toInt(value))
 let sum(values: List<UInt128>): UInt128 = Stdlib.List.fold(values, 0u128, fun(acc, value) -> Stdlib.UInt128.add(acc, value))
 let max(a: UInt128, b: UInt128): UInt128 = if Stdlib.UInt128.greaterThan(a, b) then a else b
 let min(a: UInt128, b: UInt128): UInt128 = if Stdlib.UInt128.lessThan(a, b) then a else b

@@ -14,7 +14,7 @@ The distinct type is retained through parsing, name and alias resolution, type
 checking and inference, monomorphization, ANF/MIR/LIR, ownership shape and
 register allocation. It has immediate one-word layout in both backends, but
 sharing a layout does not permit a source-level conversion. Equality is
-available only between two `DateTime` values. Passing a `DateTime` to `Int` or
+available only between two `DateTime` values. Passing a `DateTime` to `BigInt` or
 `Int64`, or either integer type to `DateTime`, is rejected statically.
 
 The compiler's `Stdlib.DateTime.__fromMicroseconds` and
@@ -44,8 +44,8 @@ package `packages/darklang/stdlib/dateTime.dark`.
 | `lessThan`, `lessThanOrEqualTo`, `greaterThan`, `greaterThanOrEqualTo` | `DateTime -> DateTime -> Bool` |
 
 All numeric parameters cross the native microsecond boundary through checked
-arbitrary-precision `Int` to `Int64` conversion. Epoch values, fields and
-differences return canonical `Int` values.
+arbitrary-precision `BigInt` to `Int64` conversion. Epoch values, fields and
+differences return canonical `BigInt` values.
 
 ## DateTime behavior
 
@@ -103,7 +103,7 @@ unit character exactly:
 | Distinct value/type traversal | `src/AST.ml`, `src/frontend/interpreter/Parser.ml`, `src/frontend/WrittenChecking.ml`, `src/ir/anf/ANF.ml`, `src/passes/anf/AST_to_ANF.ml`, `src/passes/anf/RefCountInsertion.ml`, `src/passes/mir/MIR_to_LIR.ml`, `src/passes/lir/RegisterAllocation.ml` | `backend/src/LibExecution/RuntimeTypes.fs:133-153,948-969` | Aligned |
 | Clock and microsecond precision | `src/backend/arm64/instructions/ARM64EmitNativeEffects.ml`, `src/backend/x64/instructions/X64EmitNativeEffects.ml` | `Builtins.Time/Libs/DateTime.fs:14-45`, `DarkDateTime.fs` | Aligned to available host precision |
 | Public signatures and behavior | `packages/darklang/stdlib/dateTime.dark` | `packages/darklang/stdlib/dateTime.dark:4-136`, `Builtins.Pure/Libs/DateTime.fs:13-536` | Aligned |
-| Duration grammar and errors | `packages/darklang/stdlib/duration.dark`, `packages/darklang/stdlib/int.dark` | `packages/darklang/stdlib/duration.dark:6-28`, `Builtins.Pure/Libs/Int.fs:359-379` | Aligned for the documented grammar |
+| Duration grammar and errors | `packages/darklang/stdlib/duration.dark`, `packages/darklang/stdlib/bigInt.dark` | `packages/darklang/stdlib/duration.dark:6-28`, `Builtins.Pure/Libs/Int.fs:359-379` | Aligned for the documented grammar |
 | Same-source DateTime corpus | Imported `upstream/packages/darklang/tests/stdlib/dateTime.dark`, with its `@compiler` dispositions | `packages/darklang/tests/stdlib/dateTime.dark` | Exact file, DateTime behavior cases |
 | Same-source Duration corpus | Imported `upstream/packages/darklang/tests/stdlib/duration.dark` | `packages/darklang/tests/stdlib/duration.dark` | Exact file, Duration behavior cases |
 | Type, range, rounding and grammar probes | `test/fixtures/e2e/temporal-parity.e2e`, `stdlib-internal/datetime.e2e` | Focused expectations derived from the pinned builtins and the Int64 range | Type, range, rounding and grammar cases |

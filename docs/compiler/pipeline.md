@@ -295,7 +295,7 @@ An allocation is removed only when its complete SSA use set consists of
 field projections, local aliases, and representation-only constructor sources.
 A remaining uniquely owned record can transfer its allocation to a
 sole compatible clone when every field has structurally non-observable
-destruction: immediate values and `String`, `Blob`, or `Int` buffers, plus
+destruction: immediate values and `String`, `Blob`, or `BigInt` buffers, plus
 tuples, lists, dictionaries, and nominal records built recursively from those
 leaves. Nominal fields are instantiated with their concrete generic arguments
 before eligibility is decided. Regular recursive records are represented by a

@@ -77,7 +77,7 @@ let __learn(cell: RawPtr, url: String, status: Int64, headers: List<(String * St
   | Ok(parsed), Ok(now) ->
     let utc = Stdlib.DateTime.toSeconds(Stdlib.DateTime.now()) in
     let state = Stdlib.Stream.__cellGet<Stdlib.HttpClientSession.__State>(cell) in
-    Stdlib.Stream.__cellSet(cell, { state with cache = Stdlib.__AltSvcCache.learn(state.cache, parsed, Stdlib.Int.fromInt64(status), headers, started, now, utc) })
+    Stdlib.Stream.__cellSet(cell, { state with cache = Stdlib.__AltSvcCache.learn(state.cache, parsed, Stdlib.BigInt.fromInt64(status), headers, started, now, utc) })
   | _, _ -> ()
 
 let __request(cell: RawPtr, lifecycle: Stream<Unit>, trusted: Bool, roots: Stdlib.Option.Option<List<Blob>>, method: String, url: String, headers: List<(String * String)>, body: Blob): Stdlib.Result.Result<Stdlib.HttpClient.__Received, Stdlib.HttpClient.RequestError> =

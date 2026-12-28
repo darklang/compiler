@@ -15,7 +15,7 @@ let syscallGetentropy(count: Int64): Stdlib.Result.Result<Blob, Int64> =
         let _ = __mapped_free(ptr) in
         result
 
-let syscallCopyFileRange(source: Int, destination: Int, count: Int64): Stdlib.Result.Result<Int64, Int64> =
+let syscallCopyFileRange(source: BigInt, destination: BigInt, count: Int64): Stdlib.Result.Result<Int64, Int64> =
     let source = Builtin.__posixInt32(source) in
     let destination = Builtin.__posixInt32(destination) in
     let count = Builtin.__posixWidth32(count) in
@@ -24,34 +24,34 @@ let syscallCopyFileRange(source: Int, destination: Int, count: Int64): Stdlib.Re
         Builtin.__syscallInt64Result(
             Stdlib.Cli.__Posix.__copyFileRange(source, 0, destination, 0, count, 0))
 
-let syscallCloneFile(source: Int, destination: Int): Stdlib.Result.Result<Unit, Int64> =
+let syscallCloneFile(source: BigInt, destination: BigInt): Stdlib.Result.Result<Unit, Int64> =
     if Stdlib.Cli.__Posix.__mac() then Error(78)
     else
         Builtin.__syscallUnitResult(
             Stdlib.Cli.__Posix.__ioctlValue(Builtin.__posixInt32(destination),
                 1074041865, Builtin.__posixInt32(source)))
 
-let syscallFtruncate(fd: Int, length: Int64): Stdlib.Result.Result<Unit, Int64> =
+let syscallFtruncate(fd: BigInt, length: Int64): Stdlib.Result.Result<Unit, Int64> =
     Builtin.__syscallUnitResult(
         Stdlib.Cli.__Posix.__ftruncate(Builtin.__posixInt32(fd), length))
 
-let syscallFsync(fd: Int): Stdlib.Result.Result<Unit, Int64> =
+let syscallFsync(fd: BigInt): Stdlib.Result.Result<Unit, Int64> =
     Builtin.__syscallUnitResult(
         Stdlib.Cli.__Posix.__fsync(Builtin.__posixInt32(fd)))
 
-let syscallFclonefileAt(source: Int, destination: String, flags: Int64): Stdlib.Result.Result<Unit, Int64> =
+let syscallFclonefileAt(source: BigInt, destination: String, flags: Int64): Stdlib.Result.Result<Unit, Int64> =
     let source = Builtin.__posixInt32(source) in
     let flags = Stdlib.Int64.bitwiseOr(Builtin.__posixWidth32(flags), 1) in
     Stdlib.Cli.__Posix.__withEntry(destination, fun(parent, name) ->
         Stdlib.Cli.__Posix.__unitResult(Stdlib.Cli.__Posix.__fclonefileat(source, parent, name, flags)))
     |> Stdlib.Result.mapError(fun error -> Stdlib.Cli.__Posix.__code(error))
 
-let syscallFchmod(fd: Int, mode: Int64): Stdlib.Result.Result<Unit, Int64> =
+let syscallFchmod(fd: BigInt, mode: Int64): Stdlib.Result.Result<Unit, Int64> =
     Builtin.__syscallUnitResult(
         Stdlib.Cli.__Posix.__fchmod(Builtin.__posixInt32(fd),
             Builtin.__posixWidth32(mode)))
 
-let syscallFstat(fd: Int): Stdlib.Result.Result<Blob, Int64> =
+let syscallFstat(fd: BigInt): Stdlib.Result.Result<Blob, Int64> =
     let fd = Builtin.__posixInt32(fd) in
     let ptr = __mapped_alloc(256) in
     let _ = Stdlib.Cli.__Posix.__zeroBuffer(ptr, 256) in
@@ -62,7 +62,7 @@ let syscallFstat(fd: Int): Stdlib.Result.Result<Blob, Int64> =
     let _ = __mapped_free(ptr) in
     result
 
-let syscallPread(fd: Int, count: Int64, offset: Int64): Stdlib.Result.Result<Blob, Int64> =
+let syscallPread(fd: BigInt, count: Int64, offset: Int64): Stdlib.Result.Result<Blob, Int64> =
     let fd = Builtin.__posixInt32(fd) in
     let count = Builtin.__posixWidth32(count) in
     if count < 0 then Error(22)
@@ -75,7 +75,7 @@ let syscallPread(fd: Int, count: Int64, offset: Int64): Stdlib.Result.Result<Blo
         let _ = __mapped_free(ptr) in
         result
 
-let syscallPwrite(fd: Int, bytes: Blob, offset: Int64): Stdlib.Result.Result<Int64, Int64> =
+let syscallPwrite(fd: BigInt, bytes: Blob, offset: Int64): Stdlib.Result.Result<Int64, Int64> =
     let fd = Builtin.__posixInt32(fd) in
     let count = Stdlib.Blob.__byteLength(bytes) in
     let ptr = __mapped_alloc(if count == 0 then 1 else count) in

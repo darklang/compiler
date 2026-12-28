@@ -259,7 +259,7 @@ let __filterRead<'a>(source: Stream<a>, predicate: a -> Bool): Bool -> Stdlib.Op
 let filter<'a>(stream: Stream<a>, predicate: a -> Bool): Stream<a> =
     Stdlib.Stream.__value<a>(Stdlib.Stream.__filterRead<a>(stream, predicate))
 
-let __takeRead<'a>(source: Stream<a>, remaining: Int): Bool -> Stdlib.Option.Option<(a * Stream<a>)> =
+let __takeRead<'a>(source: Stream<a>, remaining: BigInt): Bool -> Stdlib.Option.Option<(a * Stream<a>)> =
     fun closing ->
         if closing then
             let _ = Stdlib.Stream.close<a>(source) in
@@ -273,7 +273,7 @@ let __takeRead<'a>(source: Stream<a>, remaining: Int): Bool -> Stdlib.Option.Opt
                 Some((value, Stdlib.Stream.__value<a>(Stdlib.Stream.__takeRead<a>(rest, remaining - 1z))))
 
 let take<'a>(stream: Stream<a>, count: Int64): Stream<a> =
-    let clamped = if count < 0 then 0z else Stdlib.Int.fromInt64(count) in
+    let clamped = if count < 0 then 0z else Stdlib.BigInt.fromInt64(count) in
     Stdlib.Stream.__value<a>(Stdlib.Stream.__takeRead<a>(stream, clamped))
 
 let __closeAll<'a>(streams: List<Stream<a>>): Unit =

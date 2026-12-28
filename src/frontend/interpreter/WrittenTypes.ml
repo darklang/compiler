@@ -145,7 +145,7 @@ type letPattern =
 (*
    Match patterns.
    also `_` (as "_")
-   arbitrary-precision `Int`
+   arbitrary-precision `BigInt`
    Recovery hole where a pattern was expected but could not be parsed. The
    parse has a diagnostic at this range, and execution paths reject files with
    diagnostics before lowering.
@@ -198,7 +198,7 @@ type stringSegment =
   | StringInterpolation of range * expr * range * range
 
 (*
-   bare arbitrary-precision `Int`
+   bare arbitrary-precision `BigInt`
    each list element carries its trailing-separator (`;`/`,`) range, if any
    `Dict { k = v; … }`: a dict literal. Syntactically like a record, but `Dict`
    is a keyword (its own range), not a type name, so it's a distinct node.
@@ -681,7 +681,7 @@ let primTypes =
   [
     ("Unit", fun range -> TUnit range);
     ("Bool", fun range -> TBool range);
-    ("Int", fun range -> TInt range);
+    ("BigInt", fun range -> TInt range);
     ("Int8", fun range -> TInt8 range);
     ("UInt8", fun range -> TUInt8 range);
     ("Int16", fun range -> TInt16 range);
@@ -699,9 +699,7 @@ let primTypes =
     ("DateTime", fun range -> TDateTime range);
     ("Uuid", fun range -> TUuid range);
     ("Blob", fun range -> TBlob range);
-    (* The interpreter's names since darklang/dark@2d1526d and its Bytes
-       rename: the same arbitrary-precision integer and byte sequence. *)
-    ("BigInt", fun range -> TInt range);
+    (* Bytes shares the compiler's native Blob representation. *)
     ("Bytes", fun range -> TBlob range);
   ]
 

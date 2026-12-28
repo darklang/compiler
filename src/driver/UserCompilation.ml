@@ -137,7 +137,7 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
           && programType <> AST.TInt
         then
           Error
-            ("File entry expression must return Unit, Int, or Int64; got "
+            ("File entry expression must return Unit, BigInt, or Int64; got "
             ^ CheckingDiagnostics.typeToString programType)
         else Ok ()
       in

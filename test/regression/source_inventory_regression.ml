@@ -44,11 +44,11 @@ let () =
       "module Example\n\
        val seed = 1\n\
        let wrong () : String = 42\n\
-       type Box = { value: Int }\n\
+       type Box = { value: BigInt }\n\
        trait Show<'a> =\n\
       \  let show (value: 'a) : String\n\
-       impl Show for Int =\n\
-      \  let show (value: Int) : String = \"int\"\n\
+       impl Show for BigInt =\n\
+      \  let show (value: BigInt) : String = \"int\"\n\
        module Tests =\n\
       \  // @compiler excluded: runtime-reflection\n\
       \  test unsupported = Unknown.evaluate seed\n\

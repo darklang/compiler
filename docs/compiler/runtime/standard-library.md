@@ -47,7 +47,7 @@ interpreter-compatible shortcut and resolve to those same canonical identities.
 | `Stdlib.Path` | Path operations |
 | `Stdlib.Cli` | Execution, processes, host/system discovery, and terminal input |
 | `Stdlib.Random` | Random numbers |
-| `Stdlib.DateTime` | Distinct UTC instants with 100ns storage and canonical `Int` APIs |
+| `Stdlib.DateTime` | Distinct UTC instants with 100ns storage and canonical `BigInt` APIs |
 | `Stdlib.Duration` | Canonical short-duration parsing to arbitrary-precision seconds |
 | `Stdlib.Math` | Math helpers |
 | `Stdlib.Uuid` | UUID helpers |

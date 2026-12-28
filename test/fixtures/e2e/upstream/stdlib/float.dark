@@ -39,7 +39,7 @@ Stdlib.Float64.truncate -000000.9 = 0L
 Stdlib.Float64.truncate 0.0 = 0L
 Stdlib.Float64.truncate 2147483647.000009 = 2147483647L
 
-// NaN / Infinity have no Int representation -> Dark error, not a host crash
+// NaN / Infinity have no BigInt representation -> Dark error, not a host crash
 Stdlib.Float64.ceiling Builtin.testNan =
   error="Encountered an out-of-range integer value"
 Stdlib.Float64.roundUp Builtin.testInfinity =
@@ -251,8 +251,8 @@ Stdlib.Float64.toInt -1.9 = -1z
 Stdlib.Float64.toInt -3.0 = -3z
 Stdlib.Float64.toInt 0.1 = 0z
 Stdlib.Float64.toInt 2147483648.7 = 2147483648z
-Stdlib.Float64.toInt 2.5 = Stdlib.Int.fromInt64 (Stdlib.Float64.roundTowardsZero 2.5)
-Stdlib.Float64.toInt -2.5 = Stdlib.Int.fromInt64 (Stdlib.Float64.roundTowardsZero -2.5)
+Stdlib.Float64.toInt 2.5 = Stdlib.BigInt.fromInt64 (Stdlib.Float64.roundTowardsZero 2.5)
+Stdlib.Float64.toInt -2.5 = Stdlib.BigInt.fromInt64 (Stdlib.Float64.roundTowardsZero -2.5)
 // Truncation and floor differ for negative values.
 Stdlib.Float64.toInt -1.5 = -1z
 Stdlib.Float64.floor -1.5 = -2L

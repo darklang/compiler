@@ -100,7 +100,7 @@ let publicPow(baseBytes: Blob, exponentBytes: Blob, modulusBytes: Blob): Stdlib.
   else
     let n = Stdlib.__RsaPss.__fromBytes(modulusBytes, 0, 0z) in
     let base = Stdlib.__RsaPss.__fromBytes(baseBytes, 0, 0z) in
-    let exponent = Stdlib.__RsaPss.__fromBytes(exponentBytes, 0, 0z) |> Stdlib.Int.toInt64 in
+    let exponent = Stdlib.__RsaPss.__fromBytes(exponentBytes, 0, 0z) |> Stdlib.BigInt.toInt64 in
     if n <= 1z || base >= n then Error("Invalid public modular exponentiation input")
     else match exponent with
     | None -> Error("Invalid public exponent")
@@ -119,7 +119,7 @@ let publicPow(baseBytes: Blob, exponentBytes: Blob, modulusBytes: Blob): Stdlib.
       let _ = Stdlib.__RsaMontgomery.__load(baseWords, baseBytes, 0, count) in
       let _ = Stdlib.__RsaMontgomery.__zero(one, 0, count) in
       let _ = __raw_write_word(one, 0, 1) in
-      let radix = Stdlib.Int.mod(Stdlib.Int.shiftLeft(1z, Stdlib.Int.fromInt64(count * 32)), n) in
+      let radix = Stdlib.BigInt.mod(Stdlib.BigInt.shiftLeft(1z, Stdlib.BigInt.fromInt64(count * 32)), n) in
       let _ = Stdlib.__RsaMontgomery.__load(squaredRadix, Stdlib.__RsaPss.__toBytes(radix, length, []), 0, count) in
       let _ = Stdlib.__RsaMontgomery.__multiply(modulus, baseWords, squaredRadix, baseWords, temporary) in
       let _ = Stdlib.__RsaMontgomery.__multiply(modulus, one, squaredRadix, accumulator, temporary) in

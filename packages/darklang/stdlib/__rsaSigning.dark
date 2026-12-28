@@ -23,7 +23,7 @@ let __private(key: Stdlib.__RsaPrivate.Key, blinded: Blob): Blob =
   let radix = __raw_alloc(1024) in
   let temporary = __raw_alloc(1040) in
   let n = Stdlib.__RsaPss.__fromBytes(key.modulus, 0, 0z) in
-  let r2 = Stdlib.Int.mod(Stdlib.Int.shiftLeft(1z, 4096z), n) in
+  let r2 = Stdlib.BigInt.mod(Stdlib.BigInt.shiftLeft(1z, 4096z), n) in
   let _ = Stdlib.__RsaMontgomery.__load(radix, Stdlib.__RsaPss.__toBytes(r2, 256, []), 0, 128) in
   let _ = Stdlib.__RsaMontgomery.__load(base, blinded, 0, 128) in
   let _ = Stdlib.__RsaMontgomery.__zero(one, 0, 128) in
@@ -44,7 +44,7 @@ let __private(key: Stdlib.__RsaPrivate.Key, blinded: Blob): Blob =
 
 // This inverse operates on a fresh random blinding factor and public modulus,
 // never on private RSA exponents or primes. Noninvertible factors are retried.
-let __inverse(a: Int, b: Int, x: Int, y: Int, remaining: Int64): Stdlib.Option.Option<Int> =
+let __inverse(a: BigInt, b: BigInt, x: BigInt, y: BigInt, remaining: Int64): Stdlib.Option.Option<BigInt> =
   if remaining == 0 then None
   else if b == 0z then if a == 1z then Some(x) else None
   else

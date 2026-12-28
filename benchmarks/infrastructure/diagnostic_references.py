@@ -127,7 +127,7 @@ def adapt_interpreter_source(source: str, arguments: tuple[str, ...]) -> str:
             for fragment in fragments:
                 case = re.match(r"\s*([A-Z][A-Za-z0-9_]*)\b", fragment)
                 if case and case.group(1) not in {
-                    "Int",
+                    "BigInt",
                     "Int64",
                     "String",
                     "Bool",
@@ -175,8 +175,8 @@ def adapt_interpreter_source(source: str, arguments: tuple[str, ...]) -> str:
         transformed = transformed.replace("Stdlib.String.toGraphemes", "interpreterToGraphemes")
     if needs_grapheme_adapter:
         transformed = (
-            "let interpreterToGraphemesLoop (value: String) (index: Int) "
-            "(length: Int) (reversed: List<String>) : List<String> =\n"
+            "let interpreterToGraphemesLoop (value: String) (index: BigInt) "
+            "(length: BigInt) (reversed: List<String>) : List<String> =\n"
             "    if index >= length then Stdlib.List.reverse reversed\n"
             "    else interpreterToGraphemesLoop value (index + 1) length "
             "(Stdlib.List.push reversed (Stdlib.String.slice value index (index + 1)))\n\n"

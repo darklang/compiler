@@ -211,7 +211,7 @@ let bs = [true, true] in match bs with | [a, b] -> if a && b then 42L else 0L | 
 // Bool list - three elements
 let bs = [true, false, true] in match bs with | [a, b, c] -> if a && c then 1L else 0L | _ -> 99L = 1L
 
-// Int lists still work as before
+// BigInt lists still work as before
 let xs = [10L, 20L, 30L] in match xs with | [a, b, c] -> a + b + c | _ -> 0L = 60L
 
 // =====================================================
@@ -270,7 +270,7 @@ Stdlib.List.length ([true, false, true]) = 3L
 // Large List Literal Tests (6-50 elements)
 // =====================================================
 
-// Int lists (6+)
+// BigInt lists (6+)
 match [1L, 2L, 3L, 4L, 5L, 6L] with | [a, b, c, d, e, f] -> a + f | _ -> 0L = 7L
 match [10L, 11L, 12L, 13L, 14L, 15L, 16L] with | [a, b, c, d, e, f, g] -> g - a | _ -> 0L = 6L
 Stdlib.Option.withDefault (Stdlib.List.getAt ([1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L]) 7L) 0L = 8L

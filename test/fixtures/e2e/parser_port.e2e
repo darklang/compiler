@@ -1,7 +1,7 @@
 // Function arrows belong outside all closed generic arguments.
-type NestedListFunction = List<List<Int>> -> Int
-let nestedListLength (values: List<List<Int>>) : Int = Stdlib.Int.fromInt64 (Stdlib.List.length values)
-let callNestedListFunction (f: NestedListFunction) : Int = f [[1z], [2z]]
+type NestedListFunction = List<List<BigInt>> -> BigInt
+let nestedListLength (values: List<List<BigInt>>) : BigInt = Stdlib.BigInt.fromInt64 (Stdlib.List.length values)
+let callNestedListFunction (f: NestedListFunction) : BigInt = f [[1z], [2z]]
 callNestedListFunction nestedListLength = 2z
 
 // Numeric postfix selectors compose and can select callable values.

@@ -55,7 +55,7 @@ let rawTag (name: String) : Bool =
     name == "script" || name == "style" || name == "pre" || name == "textarea"
 
 let indent (depth: Int64) : String =
-    Stdlib.String.repeat "  " (Stdlib.Int.fromInt64 depth)
+    Stdlib.String.repeat "  " (Stdlib.BigInt.fromInt64 depth)
 
 let emitTextLines (parts: List<String>) (depth: Int64) (lines: List<String>) : List<String> =
     match parts with
@@ -141,7 +141,7 @@ let dnsError (error: Stdlib.__DnsWire.ResolveError) : String =
     | ResolverConfig message -> "resolver configuration: " + message
 
 let printAddresses (family: String) (addresses: List<List<Int64>>) : Unit =
-    let _ = log (family + " answers: " + Stdlib.Int.toString (Stdlib.List.length addresses)) in
+    let _ = log (family + " answers: " + Stdlib.BigInt.toString (Stdlib.List.length addresses)) in
     Stdlib.List.iter addresses (fun address -> log ("  " + addressText address))
 
 let connect4 (addresses: List<List<Int64>>) (port: Int64) : Stdlib.Result.Result<Stdlib.__Network.TcpConnection, String> =
@@ -253,7 +253,7 @@ let sendSecureRequest (origin: Stdlib.__HttpWire.Url)
             match Stdlib.__Tls13Client.loadSystemRoots () with
             | Error message -> Error ("Trust store: " + message)
             | Ok roots ->
-                let _ = log ("Loaded " + Stdlib.Int.toString (Stdlib.List.length roots) + " system CA certificates") in
+                let _ = log ("Loaded " + Stdlib.BigInt.toString (Stdlib.List.length roots) + " system CA certificates") in
                 let _ = log ("Starting TLS 1.3 for " + origin.host) in
                 match Stdlib.__Tls13Client.exchange connection origin.host "GET"
                         roots (Stdlib.String.toBlob request) with

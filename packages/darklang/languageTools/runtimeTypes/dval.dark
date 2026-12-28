@@ -26,7 +26,7 @@ type Dval =
   | DUInt64 of UInt64
   | DInt128 of Int128
   | DUInt128 of UInt128
-  | DBigInt of Int
+  | DBigInt of BigInt
   | DFloat64 of Float64
   | DFloat32 of Float32
   | DDecimal of Decimal
