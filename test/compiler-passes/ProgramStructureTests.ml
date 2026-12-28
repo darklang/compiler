@@ -7,7 +7,7 @@
    A library unit's generic function instantiates a stdlib generic only once it
    is itself specialized by the executable unit. In TestExpression mode the
    stdlib specialization was never requested ('Missing specialization for
-   Stdlib.List.flatten<str>').
+   Stdlib.List.flatten(<str>').
 *)
 [@@@warning "-4-42"]
 
@@ -148,7 +148,7 @@ let testLibraryGenericReachesStdlibSpecialization stdlib () =
              "type Located<'a> = { entity: 'a, modules: List<String> }";
              "";
              "let fullPathOf<'a> (item: Located<'a>): String =";
-             "  [[\"root\"], item.modules] |> Stdlib.List.flatten |> \
+             "  [[\"root\"], item.modules] |> Stdlib.List.flatten( |> \
               Stdlib.String.join(\".\")";
            ]);
       source "entry.dark" P.Executable
@@ -157,7 +157,51 @@ let testLibraryGenericReachesStdlibSpecialization stdlib () =
   |> expectExecution "Generic library program" "generic library" "root.a.b\n"
 
 let tests stdlib =
+  let program mode name text expected =
+    ( name,
+      fun () ->
+        compile stdlib mode [ source "entry.dark" P.Executable text ]
+        |> expectExecution name name expected )
+  in
   [
+    program O.FullProgram
+      "file entry reaches equality for a user-defined dictionary value"
+      {|type Shape =
+  | Dot
+  | Line of Int64
+
+let isEmpty(d: Dict<String, Shape>): Bool = Stdlib.Dict.isEmpty(d)
+
+Stdlib.printLine(Stdlib.Bool.toString(isEmpty(Stdlib.Dict.singleton("a", Shape.Dot))))
+|}
+      "false\n";
+    program O.FullProgram
+      "ownership variants and nested closures have distinct ids"
+      {|let digits(n: Int64): List<Int64> = Stdlib.List.map(Stdlib.List.range(0, 53), fun i -> i / n)
+
+let nestedReads(n: Int64): Int64 =
+  let s = digits(n)
+  [ [ 1, 2 ], [ 3 ] ] |> Stdlib.List.iter(fun runs -> runs |> Stdlib.List.iter(fun run -> Stdlib.printLine(Stdlib.Int64.toString(Stdlib.List.getAt(s, 30) |> Stdlib.Option.withDefault(-5)))))
+  0
+
+nestedReads(9)
+|}
+      "3\n3\n3\n";
+    program O.TestExpression
+      "literal clones and accumulator helpers have distinct ids"
+      {|let order (query: String) (pairs: List<(String * String)>) : List<String> =
+  Stdlib.List.map(Stdlib.List.sortBy(pairs, fun pair -> let (left, right) = pair in right + left + query), fun pair -> let (_, right) = pair in right)
+
+let pad (fill: String) (text: String) (width: Int64) : String =
+  if Stdlib.String.length(text) >= width then text else pad(fill, fill + text, width)
+
+let pairs = [("x", "b"), ("y", "a")] in
+Stdlib.List.flatten(
+  [ order("b", pairs), order("c", pairs), order("d", pairs), order("e", pairs),
+    [pad("-", "ab", 4L), pad("+", "ab", 5L), pad("*", "ab", 6L), pad("=", "ab", 7L)] ])
+|}
+      "[\"a\", \"b\", \"a\", \"b\", \"a\", \"b\", \"a\", \"b\", \"--ab\", \
+       \"+++ab\", \"****ab\", \"=====ab\"]\n";
     ("compose ordered named source units", testOrderedSourceComposition stdlib);
     ( "duplicate function across source units rejected",
       testDuplicateFunctionAcrossSourceUnitsRejected stdlib );

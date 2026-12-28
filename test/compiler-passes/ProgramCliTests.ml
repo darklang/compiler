@@ -195,14 +195,29 @@ let testPackageServerIsExplicit () =
   | Error error ->
       Error ("Expected package server parsing to succeed, got: " ^ error)
 
-let testPackageServerRejectsNonHttpUrl () =
-  match
-    P.parseArgs [| "--package-server=file:///tmp/packages"; "program.dark" |]
-  with
-  | Error error when Text.contains error "HTTP(S)" -> Ok ()
-  | Error error ->
-      Error ("Expected HTTP(S) package server guidance, got: " ^ error)
-  | Ok _ -> Error "Expected a non-HTTP package server URL to be rejected"
+let testPackageServerUrls () =
+  let check valid url =
+    match P.parseArgs [| "--package-server=" ^ url; "--help" |] with
+    | Ok _ when valid -> Ok ()
+    | Error error when not valid && Text.contains error "HTTP(S)" -> Ok ()
+    | Ok _ -> Error ("Accepted invalid package URL " ^ url)
+    | Error error -> Error (url ^ ": " ^ error)
+  in
+  let rec all = function
+    | [] -> Ok ()
+    | (valid, url) :: rest -> Result.bind (check valid url) (fun () -> all rest)
+  in
+  all
+    [
+      (false, "http://");
+      (false, "https:example.com");
+      (false, "file:///tmp/packages");
+      (false, "http://example.com:bad");
+      (false, "http://example.com:80x");
+      (false, "http://example.com:65536");
+      (true, "https://EXAMPLE.com:443");
+      (true, "http://[::1]:8080/packages");
+    ]
 
 let testScopedIRDumpOptions () =
   match
@@ -539,7 +554,7 @@ let tests =
     ("parse explicit file-result mode", testEmitResultModeIsExplicit);
     ("parse an expression after --", testExpressionAfterDoubleDash);
     ("parse explicit package server", testPackageServerIsExplicit);
-    ("reject non-HTTP package server", testPackageServerRejectsNonHttpUrl);
+    ("validate package server URLs", testPackageServerUrls);
     ("parse scoped IR dump options", testScopedIRDumpOptions);
     ( "require an IR selection for dump modifiers",
       testIRDumpModifiersRequireDumpSelection );

@@ -6,7 +6,7 @@ val testUnknownTargetRejected : unit -> testResult
 val testCrossTargetRunRejected : unit -> testResult
 val testEmitResultModeIsExplicit : unit -> testResult
 val testPackageServerIsExplicit : unit -> testResult
-val testPackageServerRejectsNonHttpUrl : unit -> testResult
+val testPackageServerUrls : unit -> testResult
 val testScopedIRDumpOptions : unit -> testResult
 val testIRDumpModifiersRequireDumpSelection : unit -> testResult
 val testEmptyIRDumpValuesRejected : unit -> testResult

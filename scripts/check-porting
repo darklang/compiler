@@ -2,8 +2,6 @@
 # check-porting - Verify the source-owned ledger and imported upstream bodies.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-python3 scripts/test_ledger_sources.py
-python3 scripts/test_ledger.py
 python3 scripts/test_porting_regressions.py
 for argument in "$@"; do
     if [[ "$argument" == --upstream* ]]; then

@@ -15,11 +15,11 @@ def main():
     spec = importlib.util.spec_from_file_location('source_ledger', root / 'scripts/update-ledger.py')
     ledger = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(ledger)
-    paths = ['upstream/' + p for p in ledger.imported_paths(root)]
-    ledger.verify_tree(root)
+    imported = ledger.imported_paths(root)
+    paths = ['upstream/' + p for p in imported]
     annotated = {line.split('\t')[0] for line in (root / 'porting/upstream-annotations.tsv').read_text().splitlines()
                  if line and not line.startswith('#')}
-    assert annotated <= set(ledger.imported_paths(root)), sorted(annotated - set(ledger.imported_paths(root)))
+    assert annotated <= set(imported), sorted(annotated - set(imported))
     with tempfile.TemporaryDirectory(prefix='imported-inventory-') as temporary:
         manifest = Path(temporary) / 'manifest.json'
         source_report = Path(temporary) / 'source.json'
@@ -38,9 +38,8 @@ def main():
         expected = [i['line'] for i in source['items'] if i['kind'] in ledger.TEST_KINDS]
         actual = [t['line'] for t in discovered['tests']]
         assert actual == expected, (source['source'], expected, actual)
-    summary = ledger.summarize(root, sources)
-    total = sum(summary['dispositions']['tests'].values())
-    print(f'Complete imported corpus: {len(paths)} files, {total} tests, matching native discovery and no pending classifications')
+    total = sum(len(row['tests']) for row in tests)
+    print(f'Complete imported corpus: {len(paths)} files, {total} tests matching native discovery')
 
 
 if __name__ == '__main__':

@@ -1,0 +1,30 @@
+; Native CLI and host integration. Run in private directories so the copied
+; compiler starts cold and prepares its library once for all CLI invocations.
+(library
+ (name regression_support)
+ (wrapped false)
+ (modules Support Peer)
+ (libraries dark_compiler process_capture bos mtime.clock.os tls-lwt lwt.unix)
+ (flags (:standard -w @a -warn-error @a)))
+
+(test
+ (name differential)
+ (modules differential)
+ (libraries regression_support)
+ (action (run %{test} %{exe:../../../tools/differential-testing/main.exe}))
+ (flags (:standard -w @a -warn-error @a)))
+
+(test
+ (name integration)
+ (modules Integration Cli Packages Terminal Memory)
+ (libraries regression_support runner_support unix yojson)
+ (foreign_stubs (language c) (names host_stubs))
+ (deps (source_tree ../../fixtures/e2e/hosted))
+ (action (run %{test} %{exe:../../../bin/dark.exe} ../../fixtures/e2e/hosted))
+ (flags (:standard -w @a -warn-error @a)))
+
+(test
+ (name package_http_regression)
+ (modules package_http_regression)
+ (libraries regression_support dark_compiler tls-lwt x509)
+ (flags (:standard -w @a -warn-error @a)))

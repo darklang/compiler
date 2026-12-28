@@ -76,8 +76,9 @@ python3 scripts/update-ledger.py --check --upstream /path/to/interpreter
 ```
 
 The check reads committed Git blobs, ignoring dirty and untracked interpreter
-files, and verifies the complete source scope. `scripts/check-porting` runs the
-helper tests and obtains an isolated pinned checkout when none is supplied.
+files, and verifies the complete source scope. `dune runtest` runs the ledger
+and source inventory tests. `scripts/check-porting` runs the porting regression
+checks and obtains an isolated pinned checkout when none is supplied.
 The status page is the only generated ledger output and isn't committed; names,
 compiler targets and per-item dispositions remain in the annotation file.
 
@@ -91,7 +92,7 @@ this Dark source import.
 
 The native `check_sources` tool works out the selection, writes
 `declarations.tsv` and checks the selected library (natively with `--native`);
-it runs as part of ledger updates and Dune regression checks.
+it runs as part of ledger updates, including `scripts/check-porting`.
 
 When `--trial-upstream` and `--results-json=PATH` are supplied together, the
 runner runs only pending imported tests, and flushes each completed outcome to `PATH.jsonl` and logs the current

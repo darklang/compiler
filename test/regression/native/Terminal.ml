@@ -1,0 +1,343 @@
+(* Host-only checks for real file descriptors, termios and passwd identity.
+   Redirected input and environment-only behavior belong in E2E fixtures. *)
+[@@@warning "-4-42"]
+
+open Support
+
+external openPty : unit -> Unix.file_descr * Unix.file_descr
+  = "dark_test_openpty"
+
+external setSize : Unix.file_descr -> int -> int -> unit = "dark_test_set_size"
+external resize : int -> unit = "dark_test_resize"
+
+let programs =
+  [
+    ( "identity",
+      {|let home = match Stdlib.Cli.Env.home () with | Some path -> "some:" + path | None -> "none" in
+let _ = Stdlib.print (Stdlib.Int64.toString (Builtin.syscallGetuid ()) + "|" + Stdlib.Bool.toString (Stdlib.Cli.Sys.isRoot ()) + "|" + home) in
+0L|}
+    );
+    ( "session",
+      {|let facts = Stdlib.Cli.Tui.TerminalSupport.currentFacts () in
+let report = $"{Stdlib.Bool.toString(facts.inputIsTerminal)}|{Stdlib.Bool.toString(facts.outputIsTerminal)}|{facts.terminalName}|{Stdlib.Bool.toString (Stdlib.Cli.Stdin.isInteractive ())}|{Stdlib.Bool.toString (Darklang.Cli.Terminal.colorEnabled ())}" in
+let _ = Stdlib.Cli.Posix.fdWrite((Stdlib.Cli.Posix.Fd { __fd = 2z }), (Stdlib.String.toBlob(report))) in
+0L|}
+    );
+    ( "size",
+      {|let (columns, rows) = Darklang.Cli.Terminal.getSize () in
+let _ = Stdlib.print (Stdlib.Int64.toString(columns) + "|" + Stdlib.Int64.toString(rows)) in 0L|}
+    );
+    ( "key",
+      {|let k = Builtin.stdinReadKey () in
+let report = $"{Stdlib.Cli.Stdin.KeyRead.toString(k)}|{k.keyChar}|{Stdlib.Int64.toString(k.repeat)}" in
+let _ = Stdlib.Cli.Posix.fdWrite((Stdlib.Cli.Posix.Fd { __fd = 2z }), (Stdlib.String.toBlob(report))) in
+0L|}
+    );
+    ( "keys",
+      {|let (a, pending) = Stdlib.Cli.Stdin.readKey (Stdlib.Cli.Stdin.Input.nothing ()) in
+let (b, _) = Stdlib.Cli.Stdin.readKey(pending) in
+let report = $"{Stdlib.Cli.Stdin.KeyRead.toString(a)}:{Stdlib.Int64.toString(a.repeat)}|{Stdlib.Cli.Stdin.KeyRead.toString(b)}:{Stdlib.Int64.toString(b.repeat)}" in
+let _ = Stdlib.Cli.Posix.fdWrite((Stdlib.Cli.Posix.Fd { __fd = 2z }), (Stdlib.String.toBlob(report))) in
+0L|}
+    );
+    ( "input",
+      {|let a = Builtin.stdinReadInput(-1L) in
+let b = Builtin.stdinReadInput(-1L) in
+let c = Builtin.stdinReadInput(200L) in
+let report = $"{Stdlib.Blob.toHex(a)}|{Stdlib.Blob.toHex(b)}|{Stdlib.Blob.toHex(c)}" in
+let _ = Stdlib.Cli.Posix.fdWrite((Stdlib.Cli.Posix.Fd { __fd = 2z }), (Stdlib.String.toBlob(report))) in
+0L|}
+    );
+    ( "raw",
+      {|let _ = Builtin.ioTerminalMode(0L, true, Stdlib.Option.Option.None) in
+let show (r: Stdlib.Result.Result<Blob, Int64>) : String = match r with | Ok b -> Stdlib.Blob.toHex(b) | Error e -> "E" + Stdlib.Int64.toString(e) in
+let ready (r: Stdlib.Result.Result<Blob, Int64>) : String = match r with | Ok b -> (if Stdlib.String.endsWith((Stdlib.Blob.toHex(b)), "0000") then "-" else "+") | Error e -> "E" + Stdlib.Int64.toString(e) in
+let p = Builtin.syscallPoll([(0z, 1L)], -1L) in
+let a = Builtin.syscallRead(0z, 4096L) in
+let q = Builtin.syscallPoll([(0z, 1L)], -1L) in
+let b = Builtin.syscallRead(0z, 1L) in
+let c = Builtin.syscallRead(0z, 4096L) in
+let d = Builtin.syscallPoll([(0z, 1L)], 50L) in
+let _ = Builtin.ioTerminalMode(0L, false, Stdlib.Option.Option.None) in
+let report = ready(p) + show(a) + "|" + ready(q) + show(b) + "|" + show(c) + "|" + ready(d) in
+let _ = Stdlib.Cli.Posix.fdWrite((Stdlib.Cli.Posix.Fd { __fd = 2z }), (Stdlib.String.toBlob(report))) in
+0L|}
+    );
+    ( "rawresize",
+      {|let _ = Builtin.ioTerminalMode(0L, true, Stdlib.Option.Option.None) in
+let a = Builtin.syscallPoll([(0z, 1L)], -1L) in
+let _ = Builtin.ioTerminalMode(0L, false, Stdlib.Option.Option.None) in
+let report = (match a with | Ok _ -> "ready" | Error e -> "E" + Stdlib.Int64.toString(e)) in
+let _ = Stdlib.Cli.Posix.fdWrite((Stdlib.Cli.Posix.Fd { __fd = 2z }), (Stdlib.String.toBlob(report))) in
+0L|}
+    );
+    ( "secret",
+      {|let value = Stdlib.Cli.Stdin.readSecret () in
+let _ = Stdlib.Cli.Posix.fdWrite((Stdlib.Cli.Posix.Fd { __fd = 2z }), (Stdlib.String.toBlob(value))) in
+0L|}
+    );
+    ( "all",
+      {|let value = Stdlib.Cli.Stdin.readAll () |> Stdlib.Result.withDefault("") in
+let _ = Builtin.print(value) in
+0L|}
+    );
+    ( "held",
+      {|let _ = Builtin.ioTerminalMode(1L, true, (Stdlib.Option.Option.Some (Stdlib.String.toBlob("<bye>")))) in
+let _ = Builtin.syscallPoll([(0z, 1L)], -1L) in
+0L|}
+    );
+    ( "heldexit",
+      {|let _ = Builtin.ioTerminalMode(1L, true, (Stdlib.Option.Option.Some (Stdlib.String.toBlob("<bye>")))) in
+0L|}
+    );
+    ( "heldcrash",
+      {|let _ = Builtin.ioTerminalMode(1L, true, (Stdlib.Option.Option.Some (Stdlib.String.toBlob("<bye>")))) in
+let zero = Stdlib.List.length([1L]) - 1L in
+1L / zero|}
+    );
+    ("invalid", {|let _ = Builtin.stdinReadExactly(-1L) in 0L|});
+    ("overflow", {|let _ = Builtin.stdinReadExactly(2147483648L) in 0L|});
+  ]
+
+let prepare compiler =
+  let files =
+    List.concat_map
+      (fun (name, src) ->
+        let path = name ^ ".dark" in
+        write path src;
+        [ path; name ])
+      programs
+  in
+  ignore
+    (dark compiler
+       ([ "--batch"; "--allow-internal"; "--leak-check"; "-q"; "--" ] @ files))
+
+let identity () =
+  let uid = Unix.getuid () in
+  let home =
+    lines "/etc/passwd"
+    |> List.find_map (fun entry ->
+        match String.split_on_char ':' entry with
+        | _ :: _ :: id :: _ :: _ :: home :: _ when id = string_of_int uid ->
+            Some ("some:" ^ home)
+        | _ -> None)
+    |> Option.value ~default:"none"
+  in
+  let user = if uid = 0 then "unprivileged" else "root" in
+  let actual =
+    stdoutOf "env" [ "-i"; "USER=" ^ user; "LOGNAME=" ^ user; "./identity" ]
+  in
+  require
+    (actual = Printf.sprintf "%d|%b|%s" uid (uid = 0) home)
+    ("UID and passwd fallback: " ^ actual)
+
+let withPty f =
+  let master, slave = openPty () in
+  Unix.set_close_on_exec master;
+  Unix.set_close_on_exec slave;
+  Fun.protect
+    ~finally:(fun () ->
+      Unix.close slave;
+      Unix.close master)
+    (fun () ->
+      let initial = Unix.tcgetattr slave in
+      let result = f master slave in
+      require
+        (Unix.tcgetattr slave = initial)
+        "Terminal attributes were not restored";
+      result)
+
+let withFile name f =
+  let fd =
+    Unix.openfile name
+      [ Unix.O_RDWR; Unix.O_CREAT; Unix.O_TRUNC; Unix.O_CLOEXEC ]
+      0o600
+  in
+  Fun.protect ~finally:(fun () -> Unix.close fd) (fun () -> f fd)
+
+let drain master =
+  let buffer = Bytes.create 4096 in
+  let rec loop acc =
+    match Unix.select [ master ] [] [] 0. with
+    | [], _, _ -> acc
+    | _ ->
+        let n = Unix.read master buffer 0 4096 in
+        if n = 0 then acc else loop (acc ^ Bytes.sub_string buffer 0 n)
+  in
+  loop ""
+
+let launch ?(env = [||]) name input out err act =
+  let path = "./" ^ name in
+  let pid = Unix.create_process_env path [| path |] env input out err in
+  Fun.protect
+    ~finally:(fun () -> stop pid)
+    (fun () ->
+      act pid;
+      wait pid)
+
+let descriptors () =
+  withPty (fun _ input ->
+      withPty (fun master out ->
+          withPty (fun _ err ->
+              withFile "regular" (fun file ->
+                  let session stdin stdout color expected =
+                    let env = [| "TERM=term-λ"; "NO_COLOR=" ^ color |] in
+                    let status =
+                      withFile "report" (fun report ->
+                          launch ~env "session" stdin stdout report ignore)
+                    in
+                    let actual = read "report" in
+                    require
+                      (status = Unix.WEXITED 0 && actual = expected)
+                      ("Terminal facts: " ^ actual)
+                  in
+                  session input file "" "true|false|term-λ|true|false";
+                  session file out "" "false|true|term-λ|true|true";
+                  session input out "0" "true|true|term-λ|true|false";
+                  session file file "" "false|false|term-λ|false|false";
+                  let size stdin stdout stderr expected =
+                    let env = [| "COLUMNS=999"; "LINES=888" |] in
+                    Unix.ftruncate file 0;
+                    ignore (Unix.lseek file 0 Unix.SEEK_SET);
+                    let status =
+                      launch ~env "size" stdin stdout stderr ignore
+                    in
+                    let actual =
+                      if stdout = out then drain master else read "regular"
+                    in
+                    require
+                      (status = Unix.WEXITED 0 && actual = expected)
+                      ("Terminal size: " ^ actual)
+                  in
+                  setSize input 101 31;
+                  setSize out 202 42;
+                  setSize err 303 53;
+                  size input out err "202|42";
+                  setSize out 202 0;
+                  size input out err "101|31";
+                  size file file err "303|53";
+                  setSize input 40000 65535;
+                  size input file file "40000|65535"))))
+
+type stimulus = Send of string list | Signal of int | Resize | NoInput
+
+let terminal name stimulus =
+  withPty (fun master slave ->
+      let drive pid =
+        if stimulus <> NoInput then
+          await 15 (name ^ " entering raw mode") (fun () ->
+              if (Unix.tcgetattr slave).Unix.c_icanon then None else Some ());
+        match stimulus with
+        | NoInput -> ()
+        | Resize -> resize pid
+        | Signal signum -> Unix.kill pid signum
+        | Send chunks ->
+            List.iteri
+              (fun i text ->
+                if i > 0 then Unix.sleepf 0.08;
+                let n = String.length text in
+                require
+                  (Unix.write_substring master text 0 n = n)
+                  "Short terminal write")
+              chunks
+      in
+      let status =
+        withFile "report" (fun err -> launch name slave slave err drive)
+      in
+      (status, drain master, read "report"))
+
+let input () =
+  let check name stimulus expected =
+    let status, echo, report = terminal name stimulus in
+    require
+      (status = Unix.WEXITED 0 && report = expected)
+      (Printf.sprintf "%s expected %S, got %S" name expected report);
+    if name = "secret" then require (echo = "\r\n") "Secret input was echoed"
+  in
+  List.iter
+    (fun (text, expected) -> check "key" (Send [ text ]) expected)
+    [
+      ("a", "A|a|1");
+      ("!", "SHIFT+D1|!|1");
+      ("\000", "CTRL+Spacebar||1");
+      ("\003", "CTRL+C||1");
+      ("\027X", "ALT+SHIFT+X|X|1");
+      ("\027\003", "ALT+CTRL+C||1");
+      ("\027", "Escape||1");
+      ("\027[A", "UpArrow||1");
+      ("\027[1;6D", "CTRL+SHIFT+LeftArrow||1");
+      ("\027[15~", "F5||1");
+      ("二😀\n", "Packet|二😀\n|1");
+      ("\r\r", "Enter|\n\n|1");
+    ];
+  check "keys" (Send [ "\027[B\027[B\r" ]) "DownArrow:2|Enter:1";
+  check "key" Resize "NoName||1";
+  check "input" (Send [ "\027[<0;3;4M"; "a" ]) "1B5B3C303B333B344D|61|";
+  check "raw" (Send [ "\003"; "xy" ]) "+03|+78|79|-";
+  check "rawresize" Resize "E4";
+  check "secret" (Send [ "sëcret\nignored" ]) "sëcret";
+  check "secret" (Send [ "二"; "😀"; "\127"; "a"; "\r" ]) "二a";
+  List.iter
+    (fun signum ->
+      require
+        (terminal "held" (Signal signum) = (Unix.WSIGNALED signum, "<bye>", ""))
+        "Terminal signal cleanup")
+    [ Sys.sigterm; Sys.sigint ];
+  require
+    (terminal "heldexit" NoInput = (Unix.WEXITED 0, "<bye>", ""))
+    "Normal terminal cleanup";
+  let status, echo, report = terminal "heldcrash" NoInput in
+  require
+    (status = Unix.WEXITED 1 && echo = "<bye>" && report <> "")
+    "Terminal cleanup after crash"
+
+(* Closed stdin takes the error path, unlike EOF on a redirected stream. *)
+let closedInput () =
+  withFile "report" (fun fd ->
+      match Unix.fork () with
+      | 0 -> (
+          try
+            Unix.dup2 fd Unix.stderr;
+            Unix.close Unix.stdin;
+            Unix.execv "./all" [| "./all" |]
+          with _ -> Unix._exit 127)
+      | pid ->
+          let status =
+            Fun.protect ~finally:(fun () -> stop pid) (fun () -> wait pid)
+          in
+          let error = read "report" in
+          require
+            (status <> Unix.WEXITED 0 && contains error "errno 9")
+            ("Closed stdin: " ^ error))
+
+let streams () =
+  closedInput ();
+  List.iter
+    (fun (payload, expected) ->
+      write "input.bin" payload;
+      let fd = Unix.openfile "input.bin" [ Unix.O_RDONLY; Unix.O_CLOEXEC ] 0 in
+      let status =
+        Fun.protect
+          ~finally:(fun () -> Unix.close fd)
+          (fun () ->
+            withFile "output.bin" (fun out -> launch "all" fd out out ignore))
+      in
+      require
+        (status = Unix.WEXITED 0 && read "output.bin" = expected)
+        "Raw stdout after stdin decoding")
+    [
+      ("\xffa\xe0\x80\x80", "�a���");
+      (String.make 200000 'x', String.make 200000 'x');
+    ];
+  List.iter
+    (fun name ->
+      let _, err = run ~code:1 ("./" ^ name) [] in
+      require (contains err "out-of-range" && not (contains err "leaks:")) err)
+    [ "invalid"; "overflow" ]
+
+let test compiler =
+  prepare compiler;
+  identity ();
+  streams ();
+  descriptors ();
+  input ()

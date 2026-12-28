@@ -1,0 +1,3 @@
+// HOME takes precedence even when explicitly empty.
+Stdlib.Cli.Env.home () = Some "/explicit/雪" env="HOME=/explicit/雪"
+Stdlib.Cli.Env.home () = Some "" env="HOME="

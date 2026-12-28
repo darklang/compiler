@@ -22,7 +22,7 @@ The [source ledger](../../porting/README.md) owns current imported dispositions.
 | Bounds on generic types | Check construction, signatures and declaration field types | `traits-type-bounds.e2e` |
 | Generic/conditional implementations | Directional argument matching, recursive obligations, blanket fallback and static specialization | `traits-conditional.e2e`, `traits-concrete-arguments.e2e`, `traits-generic-alias.e2e`, `traits-patterns.e2e`, `traits-shared-alias.e2e` |
 | Receivers and operators | Static receiver calls, record-field precedence, custom and bounded-generic operators; primitive fast paths preserved | `traits-receivers.e2e`, `traits-receiver-parameters.e2e`, `traits-receiver-ambiguity.e2e`, `traits-operators.e2e` |
-| Upstream stdlib traits and hosted packages | Pinned trait declarations and implementations, native primitive adapters, hosted imports by package location | `traits-stdlib.e2e`, `traits-stdlib-identities.e2e`, `trait_packages_regression.py`; package discovery limitations below |
+| Upstream stdlib traits and hosted packages | Pinned trait declarations and implementations, native primitive adapters, hosted imports by package location | `traits-stdlib.e2e`, `traits-stdlib-identities.e2e`, `hosted/traits.e2e`; package discovery limitations below |
 
 ## Static selection and identity
 
