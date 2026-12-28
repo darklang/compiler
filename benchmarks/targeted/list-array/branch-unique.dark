@@ -1,6 +1,6 @@
 // branch-unique.dark - Mutually exclusive final uses share one runtime buffer.
-let pipeline (count: Int) (flag: Bool) : Int64 =
-    let xs = Stdlib.List.repeatUnsafe count 7L in
+let pipeline (count: Int64) (flag: Bool) : Int64 =
+    let xs = Stdlib.List.repeat count 7L in
     if flag then
         Stdlib.List.fold (Stdlib.List.map xs (fun x -> x + 1L)) 0L (fun acc x -> acc + x)
     else
