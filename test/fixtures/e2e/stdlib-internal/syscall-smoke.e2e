@@ -5,11 +5,11 @@ let check(call: String, ok: Bool): Unit =
 let blob(text: String): Blob = Stdlib.Blob.fromString(text)
 
 let descriptorChecks(fd: BigInt): Unit =
-  let _ = check("write", Builtin.syscallWrite(fd, blob("abcd")) == Ok 4L) in
-  let _ = check("lseek", Builtin.syscallLseek(fd, 0, 0) == Ok 0L) in
+  let _ = check("write", Builtin.syscallWrite(fd, blob("abcd")) == Ok(4L)) in
+  let _ = check("lseek", Builtin.syscallLseek(fd, 0, 0) == Ok(0L)) in
   let _ = check("read", Builtin.syscallRead(fd, 4) == Ok (blob("abcd"))) in
   let _ = check("pread", Builtin.syscallPread(fd, 2, 1) == Ok (blob("bc"))) in
-  let _ = check("pwrite", Builtin.syscallPwrite(fd, blob("Z"), 1) == Ok 1L) in
+  let _ = check("pwrite", Builtin.syscallPwrite(fd, blob("Z"), 1) == Ok(1L)) in
   let _ = check("ftruncate", Builtin.syscallFtruncate(fd, 3) == Ok ()) in
   let _ = check("positioned write and truncate", Builtin.syscallPread(fd, 8, 0) == Ok (blob("aZc"))) in
   let _ = check("fsync", Builtin.syscallFsync(fd) == Ok ()) in
@@ -27,10 +27,10 @@ let descriptorChecks(fd: BigInt): Unit =
     | Error errno -> Stdlib.Bool.not(mac) && errno == 38L) in
   let clone = Builtin.syscallFclonefileAt(fd, "clone", 0) in
   let _ = check("fclonefileat", match clone with
-    | Ok () -> Stdlib.Cli.File.readText("clone") == Ok "aZc"
+    | Ok () -> Stdlib.Cli.File.readText("clone") == Ok("aZc")
     | Error errno -> errno == (if Stdlib.Cli.__Posix.__mac() then 45L else 38L)
     | _ -> false) in
-  check("close", Builtin.syscallClose(fd) == Ok () && Builtin.syscallRead(fd, 1) == Error 9)
+  check("close", Builtin.syscallClose(fd) == Ok () && Builtin.syscallRead(fd, 1) == Error(9))
 
 let pathChecks(): Unit =
   let _ = check("mkdirat", Builtin.syscallMkdir("sub", 448) == Ok ()) in
@@ -55,15 +55,15 @@ let pathChecks(): Unit =
         | _ -> false) in
       let _ = Builtin.syscallClose(fd) in ()
     | _ -> check("open directory", false) in
-  check("unlinkat", Builtin.syscallUnlinkAt("link", 0) == Ok () && Builtin.syscallReadlinkAt("link", 64) == Error 2)
+  check("unlinkat", Builtin.syscallUnlinkAt("link", 0) == Ok () && Builtin.syscallReadlinkAt("link", 64) == Error(2))
 
 let hostChecks(): Unit =
   let null = __word_to_rawptr(0) in
   let mac = Stdlib.Cli.__Posix.__mac() in
   let _ = check("host", Stdlib.Cli.OS.getOS() == Ok (if mac then MacOS else Linux) &&
     Builtin.syscallGetpid() > 0L && Builtin.syscallGetuid() >= 0L && Builtin.__getppid() > 0L) in
-  let _ = check("argv", Stdlib.Cli.__argv(0L) == Some "syscall-smoke") in
-  let _ = check("environment", Stdlib.Cli.Env.get("DARK_SYSCALL_SMOKE") == Some "ok") in
+  let _ = check("argv", Stdlib.Cli.__argv(0L) == Some("syscall-smoke")) in
+  let _ = check("environment", Stdlib.Cli.Env.get("DARK_SYSCALL_SMOKE") == Some("ok")) in
   let architecture = Builtin.runtimeTargetArchitecture() in
   let _ = check("architecture", architecture == "arm64" || architecture == "x64") in
   let _ = check("executable path", Stdlib.String.startsWith(Builtin.runtimeExecutablePath(), "/")) in
@@ -97,19 +97,19 @@ let darwinChecks(): Unit =
     | _ -> false) in
   let _ = match Builtin.syscallKqueue() with
     | Ok queue ->
-      let _ = check("kevent", Builtin.syscallKeventVnode(queue, [], 1, 0) == Ok Stdlib.Blob.empty) in
+      let _ = check("kevent", Builtin.syscallKeventVnode(queue, [], 1, 0) == Ok(Stdlib.Blob.empty)) in
       let _ = Builtin.syscallClose(queue) in ()
     | _ -> check("kqueue", false) in
   let null = __word_to_rawptr(0) in
-  let _ = check("getcwd", Builtin.syscallGetcwd(16) == Error 78) in
+  let _ = check("getcwd", Builtin.syscallGetcwd(16) == Error(78)) in
   let _ = check("fchmodat2", Stdlib.Cli.__Posix.__chmodAt2(-1, null, 0, 0) == -78L) in
   let _ = check("utimensat", Stdlib.Cli.__Posix.__utimesAt(-1, null, null, 0) == -78L) in
-  let _ = check("copy_file_range", Builtin.syscallCopyFileRange(-1z, -1z, 1) == Error 78) in
-  let _ = check("uname", Builtin.syscallUname() == Error 78) in
-  let _ = check("sched_getaffinity", Builtin.syscallSchedGetaffinity(0, 8) == Error 78) in
+  let _ = check("copy_file_range", Builtin.syscallCopyFileRange(-1z, -1z, 1) == Error(78)) in
+  let _ = check("uname", Builtin.syscallUname() == Error(78)) in
+  let _ = check("sched_getaffinity", Builtin.syscallSchedGetaffinity(0, 8) == Error(78)) in
   let _ = check("clock_gettime", Stdlib.Cli.__Posix.__clockGettime(0, null) == -78L) in
-  let _ = check("inotify_init1", Builtin.syscallInotifyInit1(0) == Error 78) in
-  let _ = check("inotify_add_watch", Builtin.syscallInotifyAddWatch(-1z, ".", 1) == Error 78) in
+  let _ = check("inotify_init1", Builtin.syscallInotifyInit1(0) == Error(78)) in
+  let _ = check("inotify_add_watch", Builtin.syscallInotifyAddWatch(-1z, ".", 1) == Error(78)) in
   let _ = check("clone", Builtin.__clone(17, 0, 0, 0, 0) == -78L) in
   let _ = check("pipe2", Builtin.__pipe2(null, 0) == -78L) in
   check("prctl", Builtin.__prctl(0, 0) == -78L)
@@ -155,9 +155,9 @@ let linuxChecks(): Unit =
       let _ = Builtin.syscallClose(fd) in ()
     | _ -> check("inotify_init1", false) in
   let _ = check("proc_info", Stdlib.Cli.__Posix.__procInfo(0, 0, 0, 0, null, 0) == -38L) in
-  let _ = check("sysctl", Builtin.syscallSysctl([1L, 1L], 32) == Error 38) in
-  let _ = check("kqueue", Builtin.syscallKqueue() == Error 38) in
-  let _ = check("kevent", Builtin.syscallKeventVnode(-1z, [], 1, 0) == Error 38) in
+  let _ = check("sysctl", Builtin.syscallSysctl([1L, 1L], 32) == Error(38)) in
+  let _ = check("kqueue", Builtin.syscallKqueue() == Error(38)) in
+  let _ = check("kevent", Builtin.syscallKeventVnode(-1z, [], 1, 0) == Error(38)) in
   let _ = check("mach_timebase_info", Stdlib.Cli.__Posix.__machTimebaseInfo(null) == -38L) in
   let _ = check("setattrlistat", Stdlib.Cli.__Posix.__setAttributesAt(-1, null, null, null, 0, 0) == -38L) in
   linuxProcessChecks()
@@ -172,7 +172,7 @@ let linuxFileChecks(): Unit =
       | Error _ -> check("open copy destination", false)
       | Ok destination ->
         let _ = check("copy_file_range", match Builtin.syscallCopyFileRange(source, destination, 3) with
-          | Ok 3L -> Stdlib.Cli.File.readText("copy") == Ok "aZc"
+          | Ok 3L -> Stdlib.Cli.File.readText("copy") == Ok("aZc")
           | Error errno -> errno == 18L || errno == 38L || errno == 95L
           | _ -> false) in
         let _ = Builtin.syscallClose(destination) in () in
