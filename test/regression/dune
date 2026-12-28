@@ -4,7 +4,7 @@
 
 (rule
  (alias runtest)
- (deps (glob_files *_regression.py) regressions.py darkc_cache.py agreement-baseline.jsonl)
+ (deps (glob_files *_regression.py) regressions.py darkc_cache.py)
  (action (run python3 %{dep:regressions.py} %{exe:../../bin/dark.exe})))
 
 (rule

@@ -1,0 +1,65 @@
+// Check the exact output of dark eval. Trailing comments identify the original interpreter cases.
+
+Darklang.Stdlib.BigInt.parse("9223372036854775808") = stdout="Ok(9223372036854775808z)\n" stderr="" exact_bytes=true // stdlib/ints/bigInt.dark:Darklang.Stdlib.BigInt.Tests.toStringAndParse#5
+Darklang.Stdlib.BigInt.fromInt8(127s8) = stdout="127z\n" stderr="" exact_bytes=true // stdlib/ints/bigInt.dark:Darklang.Stdlib.BigInt.Tests.fromFixedWidth#1
+Darklang.Stdlib.BigInt.fromInt16(32767s16) = stdout="32767z\n" stderr="" exact_bytes=true // stdlib/ints/bigInt.dark:Darklang.Stdlib.BigInt.Tests.fromFixedWidth#3
+Darklang.Stdlib.BigInt.fromUInt128(340282366920938463463374607431768211455u128) = stdout="340282366920938463463374607431768211455z\n" stderr="" exact_bytes=true // stdlib/ints/bigInt.dark:Darklang.Stdlib.BigInt.Tests.fromFixedWidth#6
+Darklang.Stdlib.BigInt.toInt32(2z ** 40z) = stdout="None\n" stderr="" exact_bytes=true // stdlib/ints/bigInt.dark:Darklang.Stdlib.BigInt.Tests.toFixedWidth#4
+Darklang.Stdlib.BigInt.fromFloat64(3.9) = stdout="3z\n" stderr="" exact_bytes=true // stdlib/ints/bigInt.dark:Darklang.Stdlib.BigInt.Tests.fromFloatTruncatesTowardZero#1
+(Darklang.Stdlib.List.range(1, 100)
+ |> Darklang.Stdlib.List.map(fun _ -> Darklang.Stdlib.BigInt.random(2z, 0z))
+ |> Darklang.Stdlib.List.unique
+ |> Darklang.Stdlib.List.sort) = stdout="[0z, 1z, 2z]\n" stderr="" exact_bytes=true // stdlib/ints/bigInt.dark:Darklang.Stdlib.BigInt.Tests.randomSmallRange#1
+Darklang.Stdlib.BigInt.checkedSqrt(Darklang.Stdlib.BigInt.fromInt64(4)) = stdout="Ok(2.0)\n" stderr="" exact_bytes=true // stdlib/ints/bigInt.dark:Darklang.Stdlib.BigInt.Tests.checkedSqrt#1
+
+Darklang.Stdlib.Int128.checkedRemainder(15s128, 6s128) = stdout="Ok(3s128)\n" stderr="" exact_bytes=true // stdlib/ints/int128.dark:Darklang.Stdlib.Int128.Tests.remainder#1
+Darklang.Stdlib.Int128.sqrt(4s128) = stdout="2.0\n" stderr="" exact_bytes=true // stdlib/ints/int128.dark:Darklang.Stdlib.Int128.Tests.sqrt#1
+Darklang.Stdlib.Int128.fromUInt8(0u8) = stdout="0s128\n" stderr="" exact_bytes=true // stdlib/ints/int128.dark:Darklang.Stdlib.Int128.Tests.fromUInt8#1
+Darklang.Stdlib.Int128.fromInt32(0s32) = stdout="0s128\n" stderr="" exact_bytes=true // stdlib/ints/int128.dark:Darklang.Stdlib.Int128.Tests.fromInt32#1
+Darklang.Stdlib.Int128.fromUInt64(0u64) = stdout="0s128\n" stderr="" exact_bytes=true // stdlib/ints/int128.dark:Darklang.Stdlib.Int128.Tests.fromUInt64#1
+Darklang.Stdlib.Int128.checkedSubtract(-170141183460469231731687303715884105728s128, 1s128) = stdout="Error(Stdlib.Math.Overflow.Overflow)\n" stderr="" exact_bytes=true // stdlib/ints/int128.dark:Darklang.Stdlib.Int128.Tests.checkedSubtract#1
+Darklang.Stdlib.Int128.checkedAbsoluteValue(-170141183460469231731687303715884105728s128) = stdout="Error(Stdlib.Math.Overflow.Overflow)\n" stderr="" exact_bytes=true // stdlib/ints/int128.dark:Darklang.Stdlib.Int128.Tests.checkedAbsoluteValue#1
+Darklang.Stdlib.Int128.checkedSqrt(4s128) = stdout="Ok(2.0)\n" stderr="" exact_bytes=true // stdlib/ints/int128.dark:Darklang.Stdlib.Int128.Tests.checkedSqrt#1
+
+Darklang.Stdlib.Int16.toFloat64(2s16) = stdout="2.0\n" stderr="" exact_bytes=true // stdlib/ints/int16.dark:Darklang.Stdlib.Int16.Tests.toFloat64#1
+Darklang.Stdlib.Int16.fromUInt8(0u8) = stdout="0s16\n" stderr="" exact_bytes=true // stdlib/ints/int16.dark:Darklang.Stdlib.Int16.Tests.fromUInt8#1
+Darklang.Stdlib.Int16.fromUInt32(0u32) = stdout="Some(0s16)\n" stderr="" exact_bytes=true // stdlib/ints/int16.dark:Darklang.Stdlib.Int16.Tests.fromUInt32#1
+Darklang.Stdlib.Int16.fromInt128(0s128) = stdout="Some(0s16)\n" stderr="" exact_bytes=true // stdlib/ints/int16.dark:Darklang.Stdlib.Int16.Tests.fromInt128#1
+Darklang.Stdlib.Int16.checkedAdd(32767s16, 1s16) = stdout="Error(Stdlib.Math.Overflow.Overflow)\n" stderr="" exact_bytes=true // stdlib/ints/int16.dark:Darklang.Stdlib.Int16.Tests.checkedAdd#1
+Darklang.Stdlib.Int16.checkedNegate(-32768s16) = stdout="Error(Stdlib.Math.Overflow.Overflow)\n" stderr="" exact_bytes=true // stdlib/ints/int16.dark:Darklang.Stdlib.Int16.Tests.checkedNegate#1
+Darklang.Stdlib.Int16.checkedDivide(17s16, 3s16) = stdout="Ok(5s16)\n" stderr="" exact_bytes=true // stdlib/ints/int16.dark:Darklang.Stdlib.Int16.Tests.divisionResults#1
+Darklang.Stdlib.Int16.checkedSqrt(4s16) = stdout="Ok(2.0)\n" stderr="" exact_bytes=true // stdlib/ints/int16.dark:Darklang.Stdlib.Int16.Tests.checkedSqrt#1
+
+Darklang.Stdlib.Int32.toFloat64(2s32) = stdout="2.0\n" stderr="" exact_bytes=true // stdlib/ints/int32.dark:Darklang.Stdlib.Int32.Tests.toFloat64#1
+Darklang.Stdlib.Int32.fromUInt8(0u8) = stdout="0s32\n" stderr="" exact_bytes=true // stdlib/ints/int32.dark:Darklang.Stdlib.Int32.Tests.fromUInt8#1
+Darklang.Stdlib.Int32.fromUInt32(0u32) = stdout="Some(0s32)\n" stderr="" exact_bytes=true // stdlib/ints/int32.dark:Darklang.Stdlib.Int32.Tests.fromUInt32#1
+Darklang.Stdlib.Int32.fromUInt64(0u64) = stdout="Some(0s32)\n" stderr="" exact_bytes=true // stdlib/ints/int32.dark:Darklang.Stdlib.Int32.Tests.fromUInt64#1
+Darklang.Stdlib.Int32.checkedAdd(2147483647s32, 1s32) = stdout="Error(Stdlib.Math.Overflow.Overflow)\n" stderr="" exact_bytes=true // stdlib/ints/int32.dark:Darklang.Stdlib.Int32.Tests.checkedAdd#1
+Darklang.Stdlib.Int32.checkedNegate(-2147483648s32) = stdout="Error(Stdlib.Math.Overflow.Overflow)\n" stderr="" exact_bytes=true // stdlib/ints/int32.dark:Darklang.Stdlib.Int32.Tests.checkedNegate#1
+Darklang.Stdlib.Int32.checkedDivide(17s32, 3s32) = stdout="Ok(5s32)\n" stderr="" exact_bytes=true // stdlib/ints/int32.dark:Darklang.Stdlib.Int32.Tests.divisionResults#1
+Darklang.Stdlib.Int32.checkedSqrt(4s32) = stdout="Ok(2.0)\n" stderr="" exact_bytes=true // stdlib/ints/int32.dark:Darklang.Stdlib.Int32.Tests.checkedSqrt#1
+
+(Darklang.Stdlib.List.map(Darklang.Stdlib.List.range(-5, 5), fun v -> (v % 4))) = stdout="[-1, 0, -3, -2, -1, 0, 1, 2, 3, 0, 1]\n" stderr="" exact_bytes=true // stdlib/ints/int64.dark:Darklang.Stdlib.Int64.Tests.modulo#7
+Darklang.Stdlib.Int64.fromFloat64(3.9) = stdout="Ok(3)\n" stderr="" exact_bytes=true // stdlib/ints/int64.dark:Darklang.Stdlib.Int64.Tests.fromFloat64#1
+Darklang.Stdlib.Int64.parse("0") = stdout="Ok(0)\n" stderr="" exact_bytes=true // stdlib/ints/int64.dark:Darklang.Stdlib.Int64.Tests.parse#1
+Darklang.Stdlib.Int64.fromInt16(0s16) = stdout="0\n" stderr="" exact_bytes=true // stdlib/ints/int64.dark:Darklang.Stdlib.Int64.Tests.fromInt16#1
+Darklang.Stdlib.Int64.fromUInt32(0u32) = stdout="0\n" stderr="" exact_bytes=true // stdlib/ints/int64.dark:Darklang.Stdlib.Int64.Tests.fromUInt32#1
+Darklang.Stdlib.Int64.fromUInt128(0u128) = stdout="Some(0)\n" stderr="" exact_bytes=true // stdlib/ints/int64.dark:Darklang.Stdlib.Int64.Tests.fromUInt128#1
+Darklang.Stdlib.Int64.checkedSubtract(-9223372036854775808, 1) = stdout="Error(Stdlib.Math.Overflow.Overflow)\n" stderr="" exact_bytes=true // stdlib/ints/int64.dark:Darklang.Stdlib.Int64.Tests.checkedSubtract#1
+Darklang.Stdlib.Int64.checkedAbsoluteValue(-9223372036854775808) = stdout="Error(Stdlib.Math.Overflow.Overflow)\n" stderr="" exact_bytes=true // stdlib/ints/int64.dark:Darklang.Stdlib.Int64.Tests.checkedAbsoluteValue#1
+Darklang.Stdlib.Int64.checkedMod(15, 6) = stdout="Ok(3)\n" stderr="" exact_bytes=true // stdlib/ints/int64.dark:Darklang.Stdlib.Int64.Tests.divisionResults#9
+
+Darklang.Stdlib.Int8.checkedRemainder(15s8, 6s8) = stdout="Ok(3s8)\n" stderr="" exact_bytes=true // stdlib/ints/int8.dark:Darklang.Stdlib.Int8.Tests.remainder#1
+Darklang.Stdlib.Int8.parse("0") = stdout="Ok(0s8)\n" stderr="" exact_bytes=true // stdlib/ints/int8.dark:Darklang.Stdlib.Int8.Tests.parse#1
+Darklang.Stdlib.Int8.fromUInt16(0u16) = stdout="Some(0s8)\n" stderr="" exact_bytes=true // stdlib/ints/int8.dark:Darklang.Stdlib.Int8.Tests.fromUInt16#1
+Darklang.Stdlib.Int8.fromInt64(0) = stdout="Some(0s8)\n" stderr="" exact_bytes=true // stdlib/ints/int8.dark:Darklang.Stdlib.Int8.Tests.fromInt64#1
+Darklang.Stdlib.Int8.fromInt128(0s128) = stdout="Some(0s8)\n" stderr="" exact_bytes=true // stdlib/ints/int8.dark:Darklang.Stdlib.Int8.Tests.fromInt128#1
+Darklang.Stdlib.Int8.checkedSubtract(-128s8, 1s8) = stdout="Error(Stdlib.Math.Overflow.Overflow)\n" stderr="" exact_bytes=true // stdlib/ints/int8.dark:Darklang.Stdlib.Int8.Tests.checkedSubtract#1
+Darklang.Stdlib.Int8.checkedAbsoluteValue(-128s8) = stdout="Error(Stdlib.Math.Overflow.Overflow)\n" stderr="" exact_bytes=true // stdlib/ints/int8.dark:Darklang.Stdlib.Int8.Tests.checkedAbsoluteValue#1
+Darklang.Stdlib.Int8.checkedDivide(17s8, 3s8) = stdout="Ok(5s8)\n" stderr="" exact_bytes=true // stdlib/ints/int8.dark:Darklang.Stdlib.Int8.Tests.divisionResults#1
+
+Darklang.Stdlib.BigInt.fromInt128(0s128) = stdout="0z\n" stderr="" exact_bytes=true // gen:Darklang.Stdlib.BigInt.fromInt128#1
+Darklang.Stdlib.BigInt.sqrt(0z) = stdout="0.0\n" stderr="" exact_bytes=true // gen:Darklang.Stdlib.BigInt.sqrt#1
+Darklang.Stdlib.BigInt.toUInt16(0z) = stdout="Some(0u16)\n" stderr="" exact_bytes=true // gen:Darklang.Stdlib.BigInt.toUInt16#1
+Darklang.Stdlib.BigInt.toUInt64(0z) = stdout="Some(0u64)\n" stderr="" exact_bytes=true // gen:Darklang.Stdlib.BigInt.toUInt64#1
+Darklang.Stdlib.Int16.sqrt(0s16) = stdout="0.0\n" stderr="" exact_bytes=true // gen:Darklang.Stdlib.Int16.sqrt#1

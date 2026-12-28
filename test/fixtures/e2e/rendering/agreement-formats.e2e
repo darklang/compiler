@@ -1,0 +1,38 @@
+// Check the exact output of dark eval. Trailing comments identify the original interpreter cases.
+
+Darklang.Stdlib.AltJson.Builder.addOptionalInt64([], "n", Some(9007199254740993)) = stdout="[(\"n\", Stdlib.AltJson.Json.Integer(9007199254740993))]\n" stderr="" exact_bytes=true // stdlib/altJson.dark:Darklang.Stdlib.AltJson.Tests.intBuilder#3
+
+Darklang.Stdlib.Diff.lines("a\nb\nc", "a\nb\nc") = stdout="[\n  Stdlib.Diff.DiffLine.Same(\"a\"),\n  Stdlib.Diff.DiffLine.Same(\"b\"),\n  Stdlib.Diff.DiffLine.Same(\"c\")\n]\n" stderr="" exact_bytes=true // stdlib/diff.dark:Darklang.Stdlib.Diff.Tests.lines#1
+
+Darklang.Stdlib.Html.style([ ("color", "red"), ("font-size", "14px") ]) = stdout="(\"style\", Some(\"color: red; font-size: 14px\"))\n" stderr="" exact_bytes=true // stdlib/html.dark:Darklang.Stdlib.Html.Tests.attributeHelpers#2
+
+(Darklang.Stdlib.Json.parse<Float>("\"NaN\"")) |> Darklang.Stdlib.Result.map(Darklang.Stdlib.Float64.isNaN) = stdout="Ok(true)\n" stderr="" exact_bytes=true // stdlib/json.dark:Darklang.Stdlib.Json.Tests.Float.Values.parse#3
+Darklang.Stdlib.Json.serialize<Dict<String, String>>(Darklang.Stdlib.Dict.singleton("a", "b")) = stdout="{\"a\":\"b\"}\n" stderr="" exact_bytes=true // stdlib/json.dark:Darklang.Stdlib.Json.Tests.Dict.serialize#1
+
+(Darklang.Stdlib.Net.Port.fromInt64(8080)) |> Darklang.Stdlib.Result.map(Darklang.Stdlib.Net.Port.toInt64) = stdout="Ok(8080)\n" stderr="" exact_bytes=true // stdlib/net.dark:Darklang.Stdlib.Net.Tests.portFromInt64#1
+Darklang.Stdlib.Net.Port.fromInt64(-1) |> Darklang.Stdlib.Result.isError = stdout="true\n" stderr="" exact_bytes=true // stdlib/net.dark:Darklang.Stdlib.Net.Tests.portFromInt64#5
+Darklang.Stdlib.Net.Port.fromInt64(65536)
+|> Darklang.Stdlib.Result.mapError(Darklang.Stdlib.display) = stdout="Error(\"65536 is not a valid port (0 to 65535)\")\n" stderr="" exact_bytes=true // stdlib/net.dark:Darklang.Stdlib.Net.Tests.outOfRangeToString#1
+
+Darklang.Stdlib.String.displayWidth("日本語") = stdout="6\n" stderr="" exact_bytes=true // stdlib/pretty.dark:Darklang.Stdlib.Pretty.Tests.Width.measuredInColumns#2
+
+Darklang.Stdlib.Url.parse("localhost:8080")
+|> Darklang.Stdlib.Result.map(fun u -> (u.scheme, u.host, u.path)) = stdout="Ok((Some(\"localhost\"), None, \"8080\"))\n" stderr="" exact_bytes=true // stdlib/url.dark:Darklang.Stdlib.Url.Tests.parseWithoutAuthority#8
+Darklang.Stdlib.Url.parseReference("../a/b?q#f") = stdout="Ok(\n  Stdlib.Url.Url {\n    scheme: None,\n    userinfo: None,\n    host: None,\n    port: None,\n    path: \"../a/b\",\n    query: Some(\"q\"),\n    fragment: Some(\"f\")\n  }\n)\n" stderr="" exact_bytes=true // stdlib/url.dark:Darklang.Stdlib.Url.Tests.parseReference#1
+Darklang.Stdlib.Url.parseLenient("http://x:port/") = stdout="Error(Stdlib.Url.ParseError.InvalidPort(\"port\"))\n" stderr="" exact_bytes=true // stdlib/url.dark:Darklang.Stdlib.Url.Tests.parseLenient#3
+
+Darklang.Stdlib.X509.pemCertificatePublicKey("") = stdout="Error(\"No certificates\")\n" stderr="" exact_bytes=true // stdlib/x509.dark:Darklang.Stdlib.X509.Tests.errors#1
+
+Darklang.Stdlib.AltJson.Parse.codepointText(-1) = stdout="None\n" stderr="" exact_bytes=true // gen:Darklang.Stdlib.AltJson.Parse.codepointText#3
+Darklang.Stdlib.AltJson.Parse.skipComments([ "" ]) = stdout="[\"\"]\n" stderr="" exact_bytes=true // gen:Darklang.Stdlib.AltJson.Parse.skipComments#2
+Darklang.Stdlib.Url.isHexDigit('a') = stdout="true\n" stderr="" exact_bytes=true // gen:Darklang.Stdlib.Url.isHexDigit#1
+Darklang.Stdlib.Url.isSubDelim('a') = stdout="false\n" stderr="" exact_bytes=true // gen:Darklang.Stdlib.Url.isSubDelim#1
+Darklang.Stdlib.Url.parseIPLiteral("") = stdout="None\n" stderr="" exact_bytes=true // gen:Darklang.Stdlib.Url.parseIPLiteral#1
+
+Darklang.Stdlib.Http.notFound() = stdout="Stdlib.Http.Response {\n  statusCode: 404,\n  headers: List<_> [],\n  body: <Bytes: 0 bytes>\n}\n" stderr="" exact_bytes=true // stdlib/http.dark:Darklang.Stdlib.Http.Tests.responseBuilders#4
+
+Darklang.Stdlib.Json.parse<List<Int64>>("[]") = stdout="Ok(List<_> [])\n" stderr="" exact_bytes=true // stdlib/json.dark:Darklang.Stdlib.Json.Tests.List.parse#1
+
+Darklang.Stdlib.Html.a([ ("", None), ("a", Some("a")), ("héllo 👍🏽 é", None) ], []) = stdout="Stdlib.Html.Node.HtmlTag(\n  Stdlib.Html.HtmlTag {\n    name: \"a\",\n    attrs: [(\"\", None), (\"a\", Some(\"a\")), (\"héllo 👍🏽 é\", None)],\n    children: List<_> []\n  }\n)\n" stderr="" exact_bytes=true // gen+ct:Darklang.Stdlib.Html.a#3
+
+Darklang.Stdlib.HttpServer.matchRoute("", "a") = stdout="Stdlib.HttpServer.RouteMatch { matched: false, vars: List<_> [] }\n" stderr="" exact_bytes=true // fx:Darklang.Stdlib.HttpServer.matchRoute#1

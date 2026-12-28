@@ -1,0 +1,47 @@
+// Check the exact output of dark eval. Trailing comments identify the original interpreter cases.
+
+(let fn = (fun(a, b) -> Darklang.Stdlib.max(a, b))
+ fn(3, 7)) = stdout="7\n" stderr="" exact_bytes=true // language/apply.dark:Darklang.Language.Tests.Apply.lambdasAndOperators#3
+
+(Dict { "a": 5 } |> Darklang.Stdlib.Dict.get("a")) = stdout="Some(5)\n" stderr="" exact_bytes=true // language/collections.dark:Darklang.Language.Tests.Collections.dictLiterals#1
+
+((Darklang.Stdlib.DateTime.parse("2019-07-28T22:42:36Z"))
+ == (Darklang.Stdlib.DateTime.parse("2019-07-28T22:42:36Z"))) = stdout="true\n" stderr="" exact_bytes=true // language/equality.dark:Darklang.Language.Tests.Equality.bytesDatesAndUuids#2
+Darklang.Stdlib.notEquals(1s128, 1s128) = stdout="false\n" stderr="" exact_bytes=true // language/equality.dark:Darklang.Language.Tests.Equality.stdlibNotEquals#1
+
+(Darklang.Stdlib.List.repeat(348, 1)
+ |> Darklang.Stdlib.List.map(fun _f -> 1)
+ |> Darklang.Stdlib.List.length) = stdout="348\n" stderr="" exact_bytes=true // language/interpreter.dark:Darklang.Language.Tests.Interpreter.mapsRepeatedListWithoutOverflow#1
+
+(Darklang.Stdlib.String.join(
+  (Darklang.Stdlib.List.map(Darklang.Stdlib.String.toList("some string"), fun var ->
+    Darklang.Stdlib.String.toUppercase(Darklang.Stdlib.String.fromChar(var)))),
+  "")) = stdout="SOME STRING\n" stderr="" exact_bytes=true // language/lambdas.dark:Darklang.Language.Tests.Lambdas.stringJoinOfMap#1
+
+(match 6.5 with
+ | var -> $"pass: {Darklang.Stdlib.display(var)}"
+ | 6.5 -> "fail"
+ | 5.5 -> "fail") = stdout="pass: 6.5\n" stderr="" exact_bytes=true // language/matchExpressions.dark:Darklang.Language.Tests.MatchExpressions.floatPatterns#3
+
+((Darklang.Stdlib.Option.Option.Some(3))
+ |> Darklang.Stdlib.Option.withDefault(0)
+ |> (fun v -> v + 3)) = stdout="6\n" stderr="" exact_bytes=true // language/pipe.dark:Darklang.Language.Tests.Pipe.constructorsAndOptions#8
+(let x =
+  fun x ->
+    Darklang.Stdlib.Option.andThen(Darklang.Stdlib.Option.Option.Some(x), fun x ->
+      Darklang.Stdlib.Option.Option.Some(1 + x))
+
+ 3 |> x) = stdout="Some(4)\n" stderr="" exact_bytes=true // language/pipe.dark:Darklang.Language.Tests.Pipe.constructorsAndOptions#12
+
+Darklang.Stdlib.String.append(Darklang.Stdlib.String.fromChar('\''), Darklang.Stdlib.String.fromChar('}')) = stdout="'}\n" stderr="" exact_bytes=true // language/stringInterpolation.dark:Darklang.Language.Tests.StringInterpolation.bracesAndEscapes#3
+
+Darklang.Stdlib.min("apple", "banana") = stdout="apple\n" stderr="" exact_bytes=true // language/traits.dark:Darklang.Language.Tests.Traits.Rendering.compareOnStringsAndChars#1
+Darklang.Stdlib.abs(-5) = stdout="5\n" stderr="" exact_bytes=true // language/traits.dark:Darklang.Language.Tests.Traits.Rendering.abs#1
+
+[] = stdout="List<_> []\n" stderr="" exact_bytes=true // language/collections.dark:Darklang.Language.Tests.Collections.listLiterals#1
+
+(
+let split(args: List<String>): (List<String> * List<String>) =
+  Darklang.Cli.Run.splitArguments(args)
+split([])
+) = stdout="(List<_> [], List<_> [])\n" stderr="" exact_bytes=true // cli/evalAndRun.dark:Darklang.Cli.Tests.EvalAndRun.splitArgumentsLikeTheHost#1

@@ -1,0 +1,44 @@
+// Check the exact output of dark eval. Trailing comments identify the original interpreter cases.
+
+Darklang.Stdlib.Bool.xor(false, false) = stdout="false\n" stderr="" exact_bytes=true // stdlib/bool.dark:Darklang.Stdlib.Bool.Tests.xorTruthTable#1
+
+1095379198 |> Darklang.Stdlib.DateTime.fromSeconds |> Darklang.Stdlib.DateTime.toSeconds = stdout="1095379198\n" stderr="" exact_bytes=true // stdlib/dateTime.dark:Darklang.Stdlib.DateTime.Tests.secondsRoundTrip#1
+
+[ 0, 1, 59, 60, 61, 3600, 5400, 86400, 90000, -60, -86400 ]
+|> Darklang.Stdlib.List.map(fun n ->
+  Darklang.Stdlib.Duration.parse(Darklang.Stdlib.display(Darklang.Stdlib.Duration.fromSeconds(n)))
+  |> Darklang.Stdlib.Result.map(Darklang.Stdlib.Duration.toSeconds)) = stdout="[\n  Ok(0),\n  Ok(1),\n  Ok(59),\n  Ok(60),\n  Ok(61),\n  Ok(3600),\n  Ok(5400),\n  Ok(86400),\n  Ok(90000),\n  Ok(-60),\n  Ok(-86400)\n]\n" stderr="" exact_bytes=true // stdlib/duration.dark:Darklang.Stdlib.Duration.Tests.displayParsesBack#1
+
+Darklang.Stdlib.Option.andThen4(
+  Some(5),
+  Some(6),
+  Some(7),
+  Some(8),
+  fun(w, x, y, z) -> Some(w + x + y + z)) = stdout="Some(26)\n" stderr="" exact_bytes=true // stdlib/option.dark:Darklang.Stdlib.Option.Tests.andThen4#1
+Darklang.Stdlib.Option.map3(Some(10), Some(1), Some(2), fun(x, y, z) -> x - y - z) = stdout="Some(7)\n" stderr="" exact_bytes=true // stdlib/option.dark:Darklang.Stdlib.Option.Tests.map3#1
+Darklang.Stdlib.Option.mapWithDefault(Some(5), 6, fun x -> x + 1) = stdout="6\n" stderr="" exact_bytes=true // stdlib/option.dark:Darklang.Stdlib.Option.Tests.mapWithDefault#1
+Darklang.Stdlib.Option.toResult(Some(6), 5) = stdout="Ok(6)\n" stderr="" exact_bytes=true // stdlib/option.dark:Darklang.Stdlib.Option.Tests.toResult#1
+Darklang.Stdlib.Option.or(Some(6), Some(5)) = stdout="Some(6)\n" stderr="" exact_bytes=true // stdlib/option.dark:Darklang.Stdlib.Option.Tests.or#1
+Darklang.Stdlib.Option.combine([ Some(6), Some(5), Some(4), Some(3) ]) = stdout="Some([6, 5, 4, 3])\n" stderr="" exact_bytes=true // stdlib/option.dark:Darklang.Stdlib.Option.Tests.combine#1
+
+Darklang.Stdlib.Result.map2(Error("error1"), Error("error2"), fun(x, y) -> x - y) = stdout="Error(\"error1\")\n" stderr="" exact_bytes=true // stdlib/result.dark:Darklang.Stdlib.Result.Tests.map2#1
+Darklang.Stdlib.Result.map5(
+  Error("error1"),
+  Error("error2"),
+  Error("error3"),
+  Error("error4"),
+  Error("error5"),
+  fun(v, w, x, y, z) -> v - w - x - y - z) = stdout="Error(\"error1\")\n" stderr="" exact_bytes=true // stdlib/result.dark:Darklang.Stdlib.Result.Tests.map5#1
+Darklang.Stdlib.Result.mapError(
+  Error("test"),
+  fun x -> Darklang.Stdlib.String.append(x, "-appended")) = stdout="Error(\"test-appended\")\n" stderr="" exact_bytes=true // stdlib/result.dark:Darklang.Stdlib.Result.Tests.mapError#1
+Darklang.Stdlib.Result.toOption(Ok("test")) = stdout="Some(\"test\")\n" stderr="" exact_bytes=true // stdlib/result.dark:Darklang.Stdlib.Result.Tests.toOption#1
+Darklang.Stdlib.Result.toList(Ok("test")) = stdout="[\"test\"]\n" stderr="" exact_bytes=true // stdlib/result.dark:Darklang.Stdlib.Result.Tests.toList#1
+Darklang.Stdlib.Result.join(Ok(Ok("test"))) = stdout="Ok(\"test\")\n" stderr="" exact_bytes=true // stdlib/result.dark:Darklang.Stdlib.Result.Tests.join#1
+Darklang.Stdlib.Result.values([ Ok(1), Ok(2), Ok(3) ]) = stdout="Ok([1, 2, 3])\n" stderr="" exact_bytes=true // stdlib/result.dark:Darklang.Stdlib.Result.Tests.values#1
+
+Darklang.Stdlib.DateTime.zeroPadded(0, 1) = stdout="0\n" stderr="" exact_bytes=true // gen:Darklang.Stdlib.DateTime.zeroPadded#1
+
+Darklang.Stdlib.Option.toList(None) = stdout="List<_> []\n" stderr="" exact_bytes=true // stdlib/option.dark:Darklang.Stdlib.Option.Tests.toList#2
+
+Darklang.Stdlib.Result.collect([]) = stdout="Ok(List<_> [])\n" stderr="" exact_bytes=true // stdlib/result.dark:Darklang.Stdlib.Result.Tests.collect#5

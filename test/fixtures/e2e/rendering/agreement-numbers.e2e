@@ -1,0 +1,40 @@
+// Check the exact output of dark eval. Trailing comments identify the original interpreter cases.
+
+Darklang.Stdlib.Decimal.scale(1.10dec) = stdout="2\n" stderr="" exact_bytes=true // stdlib/decimal.dark:Darklang.Stdlib.Decimal.Tests.scaleIsKeptButIgnoredByEquality#3
+Darklang.Stdlib.Decimal.toParts(1.10dec) = stdout="(110z, 2)\n" stderr="" exact_bytes=true // stdlib/decimal.dark:Darklang.Stdlib.Decimal.Tests.parts#1
+Darklang.Stdlib.Decimal.truncate(1dec, 29) = stdout="Error(Stdlib.Decimal.RoundError.PlacesOutOfRange)\n" stderr="" exact_bytes=true // stdlib/decimal.dark:Darklang.Stdlib.Decimal.Tests.roundRefusesBadPlaces#3
+Darklang.Stdlib.Decimal.toFloat64(0.5dec) = stdout="0.5\n" stderr="" exact_bytes=true // stdlib/decimal.dark:Darklang.Stdlib.Decimal.Tests.conversions#4
+Darklang.Stdlib.Json.serialize<Decimal>(19.90dec) = stdout="19.90\n" stderr="" exact_bytes=true // stdlib/decimal.dark:Darklang.Stdlib.Decimal.Tests.json#1
+Darklang.Stdlib.Decimal.ceiling(2.1dec) = stdout="3dec\n" stderr="" exact_bytes=true // stdlib/decimal.dark:Darklang.Stdlib.Decimal.Tests.floorAndCeiling#3
+Darklang.Stdlib.display(Darklang.Stdlib.Decimal.power(1.10dec, 2)) = stdout="1.2100\n" stderr="" exact_bytes=true // stdlib/decimal.dark:Darklang.Stdlib.Decimal.Tests.power#2
+Darklang.Stdlib.Decimal.checkedMod(-0.5dec, 2dec) = stdout="Ok(1.5dec)\n" stderr="" exact_bytes=true // stdlib/decimal.dark:Darklang.Stdlib.Decimal.Tests.divisionResults#3
+
+Darklang.Stdlib.Float64.roundUp(1.3) = stdout="2\n" stderr="" exact_bytes=true // stdlib/float64.dark:Darklang.Stdlib.Float64.Tests.roundUp#1
+Darklang.Stdlib.Float64.round(-2147483647.8) = stdout="-2147483648\n" stderr="" exact_bytes=true // stdlib/float64.dark:Darklang.Stdlib.Float64.Tests.round#1
+Darklang.Stdlib.Float64.clampRefusingNaN(-2.0, -5.0, 5.0) = stdout="Ok(-2.0)\n" stderr="" exact_bytes=true // stdlib/float64.dark:Darklang.Stdlib.Float64.Tests.clamp#10
+Darklang.Stdlib.Float64.roundTowardsZero(-2367.9267) = stdout="-2367\n" stderr="" exact_bytes=true // stdlib/float64.dark:Darklang.Stdlib.Float64.Tests.roundTowardsZero#1
+Darklang.Stdlib.Float64.toInt64(3.0) = stdout="3\n" stderr="" exact_bytes=true // stdlib/float64.dark:Darklang.Stdlib.Float64.Tests.toInt64#1
+Darklang.Stdlib.Float64.checkedAdd(1.5, 2.0) = stdout="Ok(3.5)\n" stderr="" exact_bytes=true // stdlib/float64.dark:Darklang.Stdlib.Float64.Tests.checkedArithmetic#1
+Darklang.Stdlib.Float64.checkedMultiply(3.0, -2.0) = stdout="Ok(-6.0)\n" stderr="" exact_bytes=true // stdlib/float64.dark:Darklang.Stdlib.Float64.Tests.checkedArithmetic#5
+Darklang.Stdlib.Float64.checkedSqrt(9.0) = stdout="Ok(3.0)\n" stderr="" exact_bytes=true // stdlib/float64.dark:Darklang.Stdlib.Float64.Tests.checkedSqrt#1
+
+3.4028235e38f32 |> Darklang.Stdlib.Float32.toBits = stdout="2139095039u32\n" stderr="" exact_bytes=true // stdlib/float32.dark:Darklang.Stdlib.Float32.Tests.literals#5
+Darklang.Stdlib.Float32.roundUp(1.3f32) = stdout="2\n" stderr="" exact_bytes=true // stdlib/float32.dark:Darklang.Stdlib.Float32.Tests.rounding#2
+Darklang.Stdlib.Float32.roundDown(-1.5f32) = stdout="-2\n" stderr="" exact_bytes=true // stdlib/float32.dark:Darklang.Stdlib.Float32.Tests.rounding#4
+Darklang.Stdlib.Float32.truncate(-1.9f32) = stdout="-1\n" stderr="" exact_bytes=true // stdlib/float32.dark:Darklang.Stdlib.Float32.Tests.rounding#7
+Darklang.Stdlib.Float32.isNaN(1.0f32) = stdout="false\n" stderr="" exact_bytes=true // stdlib/float32.dark:Darklang.Stdlib.Float32.Tests.isNaNAndIsFinite#2
+Darklang.Stdlib.Float32.clampRefusingNaN(5.0f32, 1.0f32, 3.0f32) = stdout="Ok(3.0f32)\n" stderr="" exact_bytes=true // stdlib/float32.dark:Darklang.Stdlib.Float32.Tests.clampRefusingNaN#1
+Darklang.Stdlib.Float32.isNaN(Darklang.Stdlib.Float32.fromBits(2143289344u32)) = stdout="true\n" stderr="" exact_bytes=true // stdlib/float32.dark:Darklang.Stdlib.Float32.Tests.bits#8
+Darklang.Stdlib.Float32.toBits(Darklang.Stdlib.Float32.fromInt64(9223372036854775807)) = stdout="1593835520u32\n" stderr="" exact_bytes=true // stdlib/float32.dark:Darklang.Stdlib.Float32.Tests.fromInt64#5
+Darklang.Stdlib.Float32.isNaN(Darklang.Stdlib.Float32.sqrt(-1.0f32)) = stdout="true\n" stderr="" exact_bytes=true // stdlib/float32.dark:Darklang.Stdlib.Float32.Tests.nanAndInfinities#5
+Darklang.Stdlib.Float32.fromFloat64(0.0 / 0.0) |> Darklang.Stdlib.Float32.isNaN = stdout="true\n" stderr="" exact_bytes=true // stdlib/float32.dark:Darklang.Stdlib.Float32.Tests.nanAndInfinities#13
+Darklang.Stdlib.Float32.checkedMultiply(3.0f32, -2.0f32) = stdout="Ok(-6.0f32)\n" stderr="" exact_bytes=true // stdlib/float32.dark:Darklang.Stdlib.Float32.Tests.checkedArithmetic#5
+Darklang.Stdlib.Float32.checkedSqrt(9.0f32) = stdout="Ok(3.0f32)\n" stderr="" exact_bytes=true // stdlib/float32.dark:Darklang.Stdlib.Float32.Tests.checkedSqrt#1
+Darklang.Stdlib.Float32.checkedFromFloat64(1.5) = stdout="Ok(1.5f32)\n" stderr="" exact_bytes=true // stdlib/float32.dark:Darklang.Stdlib.Float32.Tests.checkedFromFloat64#1
+
+Darklang.Stdlib.Math.degrees(-180.0) = stdout="-3.141592653589793\n" stderr="" exact_bytes=true // stdlib/math.dark:Darklang.Stdlib.Math.Tests.degreesAndRadians#1
+Darklang.Stdlib.Math.cos(0.0) = stdout="1.0\n" stderr="" exact_bytes=true // stdlib/math.dark:Darklang.Stdlib.Math.Tests.trigonometry#3
+Darklang.Stdlib.Math.asin(0.0) = stdout="Some(0.0)\n" stderr="" exact_bytes=true // stdlib/math.dark:Darklang.Stdlib.Math.Tests.inverseTrigonometry#1
+Darklang.Stdlib.Math.atan2(-1.0, -1.0) = stdout="-2.356194490192345\n" stderr="" exact_bytes=true // stdlib/math.dark:Darklang.Stdlib.Math.Tests.atan2#1
+Darklang.Stdlib.Math.tanh(0.0) = stdout="0.0\n" stderr="" exact_bytes=true // stdlib/math.dark:Darklang.Stdlib.Math.Tests.hyperbolic#4
+Darklang.Stdlib.Math.checkedSinh(0.0) = stdout="Ok(0.0)\n" stderr="" exact_bytes=true // stdlib/math.dark:Darklang.Stdlib.Math.Tests.checkedOverflow#3

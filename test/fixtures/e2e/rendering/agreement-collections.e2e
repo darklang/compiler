@@ -1,0 +1,81 @@
+// Check the exact output of dark eval. Trailing comments identify the original interpreter cases.
+
+Darklang.Stdlib.List.uniqueBy([ "c", "a", "b", "a" ], fun x -> x) = stdout="[\"c\", \"a\", \"b\"]\n" stderr="" exact_bytes=true // scm/conflicts.dark:Darklang.SCM.Tests.Conflicts.OrderPreservingDedup.uniqueKeepsOrder#2
+
+Darklang.Stdlib.Dict.filter(
+  Dict { "key1": "val1", "key2": "val2" },
+  fun(k, v) -> k == "key1") = stdout="{ \"key1\": \"val1\" }\n" stderr="" exact_bytes=true // stdlib/dict.dark:Darklang.Stdlib.Dict.Tests.filter#1
+Darklang.Stdlib.Dict.map(
+  Dict { "key1": 5, "key2": 3, "key3": 3 },
+  fun(k, x) ->
+    Darklang.Stdlib.Bool.and(
+      x >= 1,
+      x <= 4)) = stdout="{ \"key1\": false, \"key2\": true, \"key3\": true }\n" stderr="" exact_bytes=true // stdlib/dict.dark:Darklang.Stdlib.Dict.Tests.map#3
+Darklang.Stdlib.Dict.merge(Dict { }, Dict { }) = stdout="{}\n" stderr="" exact_bytes=true // stdlib/dict.dark:Darklang.Stdlib.Dict.Tests.merge#1
+Darklang.Stdlib.Dict.singleton("one", 1) = stdout="{ \"one\": 1 }\n" stderr="" exact_bytes=true // stdlib/dict.dark:Darklang.Stdlib.Dict.Tests.singleton#1
+Darklang.Stdlib.Dict.fromList([ ("a", 1), ("b", 2), ("a", 3) ]) = stdout="{ \"a\": 3, \"b\": 2 }\n" stderr="" exact_bytes=true // stdlib/dict.dark:Darklang.Stdlib.Dict.Tests.listAliases#2
+Darklang.Stdlib.Dict.remove(Dict { "key1": "val1", "key2": "val2" }, "key1") = stdout="{ \"key2\": \"val2\" }\n" stderr="" exact_bytes=true // stdlib/dict.dark:Darklang.Stdlib.Dict.Tests.remove#1
+(
+let d =
+  Darklang.Stdlib.List.fold(Darklang.Stdlib.List.reverse(Darklang.Stdlib.List.range(1, 40)), Dict { }, fun(acc, i) ->
+    Darklang.Stdlib.Dict.set(acc, (i % 2 == 0, "k" + (Darklang.Stdlib.display(i))), i))
+let firstKeys = [ (false, "k1"), (false, "k11"), (false, "k13") ]
+Darklang.Stdlib.List.last(Darklang.Stdlib.Dict.toList(d))
+) = stdout="Some(((true, \"k8\"), 8))\n" stderr="" exact_bytes=true // stdlib/dict.dark:Darklang.Stdlib.Dict.Tests.traversalsPastTwentyFourGoInKeyOrder#3
+
+Darklang.Stdlib.List.isEmpty([ 1 ]) = stdout="false\n" stderr="" exact_bytes=true // stdlib/list.dark:Darklang.Stdlib.List.Tests.isEmpty#1
+Darklang.Stdlib.List.concat([ 1, 2, 3 ], [ 4, 5, 6 ]) = stdout="[1, 2, 3, 4, 5, 6]\n" stderr="" exact_bytes=true // stdlib/list.dark:Darklang.Stdlib.List.Tests.concat#1
+Darklang.Stdlib.List.drop(Darklang.Stdlib.List.range(0, 99), 60) = stdout="[\n  60,\n  61,\n  62,\n  63,\n  64,\n  65,\n  66,\n  67,\n  68,\n  69,\n  70,\n  71,\n  72,\n  73,\n  74,\n  75,\n  76,\n  77,\n  78,\n  79,\n  80,\n  81,\n  82,\n  83,\n  84,\n  85,\n  86,\n  87,\n  88,\n  89,\n  90,\n  91,\n  92,\n  93,\n  94,\n  95,\n  96,\n  97,\n  98,\n  99\n]\n" stderr="" exact_bytes=true // stdlib/list.dark:Darklang.Stdlib.List.Tests.drop#14
+Darklang.Stdlib.List.findFirst([ 1, 2, 3 ], fun x -> x > 5) = stdout="None\n" stderr="" exact_bytes=true // stdlib/list.dark:Darklang.Stdlib.List.Tests.findFirst#1
+Darklang.Stdlib.List.indexOf([], 1) = stdout="None\n" stderr="" exact_bytes=true // stdlib/list.dark:Darklang.Stdlib.List.Tests.indexOf#1
+Darklang.Stdlib.List.flatten([ [ 1 ], [ 2 ], [ 3 ] ]) = stdout="[1, 2, 3]\n" stderr="" exact_bytes=true // stdlib/list.dark:Darklang.Stdlib.List.Tests.flatten#1
+Darklang.Stdlib.List.setAt([ 1, 2, 3 ], 0, 9) = stdout="Ok([9, 2, 3])\n" stderr="" exact_bytes=true // stdlib/list.dark:Darklang.Stdlib.List.Tests.setAt#1
+Darklang.Stdlib.List.indexedMap([ 3, 2, 1 ], fun(index, value) ->
+  value - index) = stdout="[3, 1, -1]\n" stderr="" exact_bytes=true // stdlib/list.dark:Darklang.Stdlib.List.Tests.indexedMap#1
+Darklang.Stdlib.List.interpose([ 1, 2, 3 ], 5) = stdout="[1, 5, 2, 5, 3]\n" stderr="" exact_bytes=true // stdlib/list.dark:Darklang.Stdlib.List.Tests.interpose#1
+Darklang.Stdlib.List.partition([ -20, 5, 9 ], fun x -> x > 0) = stdout="([5, 9], [-20])\n" stderr="" exact_bytes=true // stdlib/list.dark:Darklang.Stdlib.List.Tests.partition#1
+Darklang.Stdlib.List.range(-1, 0) = stdout="[-1, 0]\n" stderr="" exact_bytes=true // stdlib/list.dark:Darklang.Stdlib.List.Tests.range#1
+Darklang.Stdlib.List.repeat(1, "a") = stdout="[\"a\"]\n" stderr="" exact_bytes=true // stdlib/list.dark:Darklang.Stdlib.List.Tests.repeat#2
+Darklang.Stdlib.List.maxBy([], fun x -> Darklang.Stdlib.String.length(x)) = stdout="None\n" stderr="" exact_bytes=true // stdlib/list.dark:Darklang.Stdlib.List.Tests.maxBy#1
+Darklang.Stdlib.List.minBy([ 6, 2, 8, 3 ], fun x -> 0 - x) = stdout="Some(8)\n" stderr="" exact_bytes=true // stdlib/list.dark:Darklang.Stdlib.List.Tests.minBy#4
+Darklang.Stdlib.List.tail([ 10, 20, 30, 40 ]) = stdout="Some([20, 30, 40])\n" stderr="" exact_bytes=true // stdlib/list.dark:Darklang.Stdlib.List.Tests.tail#1
+Darklang.Stdlib.List.takeWhile([ 1, 2, 3, 4 ], fun item -> item < 3) = stdout="[1, 2]\n" stderr="" exact_bytes=true // stdlib/list.dark:Darklang.Stdlib.List.Tests.takeWhile#2
+Darklang.Stdlib.List.unzip([ (1, 10), (2, 20), (3, 30) ]) = stdout="([1, 2, 3], [10, 20, 30])\n" stderr="" exact_bytes=true // stdlib/list.dark:Darklang.Stdlib.List.Tests.unzip#1
+Darklang.Stdlib.List.groupBy([ 1, 2, 3, 4, 5 ], fun x ->
+  (x % 2)) = stdout="[(1, [1, 3, 5]), (0, [2, 4])]\n" stderr="" exact_bytes=true // stdlib/list.dark:Darklang.Stdlib.List.Tests.groupBy#1
+Darklang.Stdlib.List.chunkBySize([ 1, 2, 3, 4, 5 ], 2) = stdout="Ok([[1, 2], [3, 4], [5]])\n" stderr="" exact_bytes=true // stdlib/list.dark:Darklang.Stdlib.List.Tests.chunkBySize#1
+
+(
+let naturals =
+  Darklang.Stdlib.Stream.unfold(0, fun n -> Darklang.Stdlib.Option.Option.Some((n + 1, n + 1)))
+let evens = Darklang.Stdlib.Stream.filter(naturals, fun n -> n % 2 == 0)
+let doubled = Darklang.Stdlib.Stream.map(evens, fun n -> n * 2)
+Darklang.Stdlib.Stream.toList(Darklang.Stdlib.Stream.take(doubled, 3))
+) = stdout="[4, 8, 12]\n" stderr="" exact_bytes=true // stdlib/stream.dark:Darklang.Stdlib.Stream.Tests.composedTransformsOverUnboundedSourceAreLazy#1
+
+Darklang.Stdlib.Tuple2.create("one", 2) = stdout="(\"one\", 2)\n" stderr="" exact_bytes=true // stdlib/tuple.dark:Darklang.Stdlib.Tuple.Tests.tuple2#1
+Darklang.Stdlib.Tuple2.swap(("one", 2)) = stdout="(2, \"one\")\n" stderr="" exact_bytes=true // stdlib/tuple.dark:Darklang.Stdlib.Tuple.Tests.tuple2#7
+Darklang.Stdlib.Tuple2.mapSecond(("one", 2), fun x -> x - 2) = stdout="(\"one\", 0)\n" stderr="" exact_bytes=true // stdlib/tuple.dark:Darklang.Stdlib.Tuple.Tests.tuple2#12
+Darklang.Stdlib.Tuple3.create("one", 2, "pi") = stdout="(\"one\", 2, \"pi\")\n" stderr="" exact_bytes=true // stdlib/tuple.dark:Darklang.Stdlib.Tuple.Tests.tuple3#1
+Darklang.Stdlib.Tuple3.second((1, "two", 3.14)) = stdout="two\n" stderr="" exact_bytes=true // stdlib/tuple.dark:Darklang.Stdlib.Tuple.Tests.tuple3#5
+Darklang.Stdlib.Tuple3.mapFirst((1, "two", 3.14), fun x -> x - 2) = stdout="(-1, \"two\", 3.14)\n" stderr="" exact_bytes=true // stdlib/tuple.dark:Darklang.Stdlib.Tuple.Tests.tuple3#10
+Darklang.Stdlib.Tuple3.mapThird(("one", 2, "pi"), fun x -> Darklang.Stdlib.String.toUppercase(x)) = stdout="(\"one\", 2, \"PI\")\n" stderr="" exact_bytes=true // stdlib/tuple.dark:Darklang.Stdlib.Tuple.Tests.tuple3#13
+Darklang.Stdlib.Tuple3.mapAllThree(
+  (1, "two", 3.14),
+  (fun x -> x - 2),
+  (fun x -> Darklang.Stdlib.String.toUppercase(x)),
+  fun x -> Darklang.Stdlib.Float64.roundDown(x)) = stdout="(-1, \"TWO\", 3)\n" stderr="" exact_bytes=true // stdlib/tuple.dark:Darklang.Stdlib.Tuple.Tests.tuple3MapsAllThree#2
+
+Darklang.Stdlib.Dict.keys(Dict { [ 2 ]: 1, [ 1, 9 ]: 2, []: 3 }) = stdout="[List<_> [], [1, 9], [2]]\n" stderr="" exact_bytes=true // stdlib/dict.dark:Darklang.Stdlib.Dict.Tests.nonStringKeysKeyOrdering#6
+
+Darklang.Stdlib.List.map([], fun x -> x + 1) = stdout="List<_> []\n" stderr="" exact_bytes=true // stdlib/list.dark:Darklang.Stdlib.List.Tests.map#4
+Darklang.Stdlib.List.filter([], fun item -> true) = stdout="List<_> []\n" stderr="" exact_bytes=true // stdlib/list.dark:Darklang.Stdlib.List.Tests.filter#2
+Darklang.Stdlib.List.flatten([ [ [] ] ]) = stdout="[List<_> []]\n" stderr="" exact_bytes=true // stdlib/list.dark:Darklang.Stdlib.List.Tests.flatten#2
+Darklang.Stdlib.List.partition([], fun _ -> true) = stdout="(List<_> [], List<_> [])\n" stderr="" exact_bytes=true // stdlib/list.dark:Darklang.Stdlib.List.Tests.partition#2
+Darklang.Stdlib.List.append([ [ 1 ] ], []) = stdout="[[1], List<_> []]\n" stderr="" exact_bytes=true // stdlib/list.dark:Darklang.Stdlib.List.Tests.append#3
+Darklang.Stdlib.List.repeat(3, []) = stdout="[List<_> [], List<_> [], List<_> []]\n" stderr="" exact_bytes=true // stdlib/list.dark:Darklang.Stdlib.List.Tests.repeat#10
+Darklang.Stdlib.List.take([], 4) = stdout="List<_> []\n" stderr="" exact_bytes=true // stdlib/list.dark:Darklang.Stdlib.List.Tests.take#7
+Darklang.Stdlib.List.zip([], []) = stdout="Ok(List<_> [])\n" stderr="" exact_bytes=true // stdlib/list.dark:Darklang.Stdlib.List.Tests.zip#4
+
+Darklang.Stdlib.Stream.fromList([ 0, 1, -1 ]) = stdout="<stream: stub>\n" stderr="" exact_bytes=true // fx:Darklang.Stdlib.Stream.fromList#3
+Darklang.Stdlib.Stream.unfold(1, (fun x0 -> None)) = stdout="<stream: stub>\n" stderr="" exact_bytes=true // fx:Darklang.Stdlib.Stream.unfold#2
