@@ -23,14 +23,12 @@ let testTargetForRepresentsSupportedPairs () =
            (Platform.ARM64Backend Platform.LinuxARM64)) (fun () ->
           expectTarget Platform.Linux Platform.X86_64 Platform.LinuxX86_64))
 
-let testTargetForRejectsMacOSX86_64 () =
-  match Platform.targetFor Platform.MacOS Platform.X86_64 with
-  | Error _ -> Ok ()
-  | Ok _ -> Error "Expected macOS x86_64 to be rejected"
+let testTargetForMacOSX86_64 () =
+  expectTarget Platform.MacOS Platform.X86_64 Platform.MacOSX86_64
 
 let tests =
   [
     ( "targetFor represents supported pairs",
       testTargetForRepresentsSupportedPairs );
-    ("targetFor rejects macOS x86_64", testTargetForRejectsMacOSX86_64);
+    ("targetFor accepts macOS x86_64", testTargetForMacOSX86_64);
   ]

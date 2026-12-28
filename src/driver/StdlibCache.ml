@@ -5,10 +5,7 @@
    stdlib sources are both inside it, so any rebuild misses the cache, and a
    value is only ever read back by the exact code that wrote it. *)
 
-let targetName = function
-  | Platform.LinuxX86_64 -> "linux-x86_64"
-  | Platform.ARM64Backend Platform.LinuxARM64 -> "linux-arm64"
-  | Platform.ARM64Backend Platform.MacOSARM64 -> "macos-arm64"
+let targetName = Platform.targetName
 
 (* Hashing the executable costs more than the rest of a small compile, so
    the digest is kept next to the cache under the executable's identity

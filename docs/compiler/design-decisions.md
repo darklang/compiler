@@ -119,7 +119,7 @@ not in filename prefixes.
 
 ## Native Backend Targets
 
-**Decision**: Support ARM64 on macOS/Linux and x86-64 on Linux, with ARM64 remaining the primary development target.
+**Decision**: Support ARM64 and x86-64 on macOS and Linux, with ARM64 remaining the primary development target.
 
 **Rationale**:
 - **Development hardware**: Primary development on Apple Silicon Macs

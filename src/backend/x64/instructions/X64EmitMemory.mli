@@ -19,13 +19,17 @@ val emitHeapLoad :
   (X86_64.instr list, string) result
 
 val emitMappedAlloc :
+  Platform.os ->
   X64CodeGenTypes.funcCtx ->
   LIR.reg ->
   LIR.reg ->
   (X86_64.instr list, string) result
 
 val emitMappedFree :
-  X64CodeGenTypes.funcCtx -> LIR.reg -> (X86_64.instr list, string) result
+  Platform.os ->
+  X64CodeGenTypes.funcCtx ->
+  LIR.reg ->
+  (X86_64.instr list, string) result
 
 val emitRawAlloc :
   X64CodeGenTypes.funcCtx ->

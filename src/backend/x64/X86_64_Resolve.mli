@@ -13,13 +13,21 @@ val patchRel32 : bytes -> int -> int -> unit
 val collectStringPool : X86_64.instr list -> LiteralPool.stringPool
 
 val dataLabelOffsets :
-  int -> int -> LiteralPool.stringPool -> int StringOrder.Map.t
+  ?os:Platform.os ->
+  int ->
+  int ->
+  LiteralPool.stringPool ->
+  int StringOrder.Map.t
 
-val resolveAndEncode : X86_64.instr list -> (resolveResult, string) result
+val resolveAndEncode :
+  ?os:Platform.os -> X86_64.instr list -> (resolveResult, string) result
 
 (* Encoding templates are copied before fixups; the encoder may reuse buffers. *)
 val resolveAndEncodeWith :
-  (X86_64.instr -> bytes) -> X86_64.instr list -> (resolveResult, string) result
+  ?os:Platform.os ->
+  (X86_64.instr -> bytes) ->
+  X86_64.instr list ->
+  (resolveResult, string) result
 
 val patchDataLabels :
   resolveResult ->

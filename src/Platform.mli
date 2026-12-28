@@ -3,7 +3,10 @@ type os = MacOS | Linux
 
 type arch = ARM64 | X86_64
 type arm64Target = MacOSARM64 | LinuxARM64
-type target = ARM64Backend of arm64Target | LinuxX86_64
+type target = ARM64Backend of arm64Target | LinuxX86_64 | MacOSX86_64
+
+val targetName : target -> string
+val targets : target list
 
 type syscallNumbers = {
   write : int;

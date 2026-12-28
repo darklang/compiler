@@ -15,6 +15,16 @@ val calculateCommandsSize : Binary.machOBinary -> int32
 val serializeMachO : Binary.machOBinary -> bytes
 val createFloatData : LiteralPool.floatPool -> bytes
 val createStringData : LiteralPool.stringPool -> bytes * int StringOrder.Map.t
+val codeFileOffset : hasData:bool -> int
+
+val createExecutableFromBytes :
+  Platform.arch ->
+  int ->
+  bytes ->
+  LiteralPool.stringPool ->
+  LiteralPool.floatPool ->
+  bool ->
+  bytes
 
 val createExecutableWithPools :
   int32 array ->
@@ -24,3 +34,4 @@ val createExecutableWithPools :
   bytes
 
 val writeToFile : string -> bytes -> (unit, string) result
+val writeUnsignedToFile : string -> bytes -> (unit, string) result

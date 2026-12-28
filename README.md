@@ -1,8 +1,7 @@
 # Darklang Compiler
 
-A native OCaml compiler for Darklang. It emits native ARM64 (macOS and
-Linux) and Linux x86_64 binaries directly, without an external assembler or
-linker.
+A native OCaml compiler for Darklang. It emits macOS and Linux executables
+for ARM64 and x86-64 directly, without an external assembler or linker.
 
 Start with the [documentation index](docs/index.md). It routes CLI use,
 development environment, contributor workflow, verification, architecture,

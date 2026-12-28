@@ -55,6 +55,10 @@ starts at the previous branch revision or the first parent when the push base is
 unavailable. Static release builds cover both targets on `main` and on branches
 that change `tools/static/` or `dependencies.lock`.
 
+The Linux ARM64 job cross-compiles Mach-O executables with `--target macos-arm64`
+and `--target macos-x86_64`. The `smoke-macos` job signs both on an Apple Silicon
+runner and checks their exit status and stdout. Rosetta runs the x86-64 executable.
+
 The benchmark command compares the retained measurements with the snapshot
 stored by the task branch's upstream merge-base and reports the aggregate
 `current/parent` ratio. Its default parent is

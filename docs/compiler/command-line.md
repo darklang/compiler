@@ -23,6 +23,18 @@ darkc --entry HASH --package-server URL --cache-dir DIR -q -o OUTPUT [--json]
 - darkc writes the argv and exit wiring itself; Dark sends no source text.
 - `-r` instead of `-o OUTPUT` compiles to a temporary file and runs it.
 
+## Selecting a native target
+
+`--target` accepts `linux-arm64`, `linux-x86_64`, `macos-arm64`, and
+`macos-x86_64`. The compiler defaults to its host target. For example, on Linux:
+
+```bash
+darkc --target macos-x86_64 program.dark -o program-macos-x86_64
+```
+
+A Linux build writes unsigned Mach-O. On macOS, run `codesign --sign - PROGRAM`
+before executing it. `-r` uses the host target.
+
 ## Profiling an executable
 
 ```bash

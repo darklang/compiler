@@ -51,7 +51,7 @@ let finalizeArm64GenericHelperIds ?session
     match func.LIR.codegenFacts with
     | None -> func
     | Some facts when M.is_empty facts.LIR.arm64GenericHelperIds -> func
-    | Some facts ->
+    | Some facts -> (
         let localIds = facts.LIR.arm64GenericHelperIds in
         let helperIds = M.mapi (fun label _ -> finalizedId label) localIds in
         (* Group caches reuse immutable function objects. Keep the original
@@ -103,7 +103,7 @@ let finalizeArm64GenericHelperIds ?session
           match session with
           | Some (current : CompilationSession.compilationSession) ->
               current#finalizeArm64LirFunction func helperIds finalize
-          | None -> finalize ()
+          | None -> finalize ())
   in
   let finalized = List.map finalizeFunction functions in
   let byId =
@@ -200,13 +200,18 @@ let generateBinary target verbosity (options : CompilerOptions.compilerOptions)
     PipelineDiagnostics.recordPassTiming recorder name duration
   in
   match target with
-  | Platform.LinuxX86_64 ->
+  | (Platform.ARM64Backend Platform.MacOSARM64 | Platform.MacOSX86_64)
+    when Option.is_some options.CompilerOptions.profile ->
+      Error "--profile needs Linux"
+  | Platform.LinuxX86_64 | Platform.MacOSX86_64 ->
       (* x86-64 backend *)
+      let os = Platform.osFor target in
       if verbosity >= 1 then Output.println codegenLabel;
       let start = elapsed () in
       let* instructions =
-        CodeGen_X86_64.translateProgram ?profile:options.CompilerOptions.profile
-          allocatedProgram options.CompilerOptions.enableLeakCheck
+        CodeGen_X86_64.translateProgram ~os
+          ?profile:options.CompilerOptions.profile allocatedProgram
+          options.CompilerOptions.enableLeakCheck
         |> Result.map_error (fun error ->
             "x86-64 code generation error: " ^ error)
       in
@@ -221,7 +226,10 @@ let generateBinary target verbosity (options : CompilerOptions.compilerOptions)
               ("  " ^ string_of_int index ^ ": " ^ MachineDiagnostic.x64 instr))
           instructions;
         Output.println "");
-      if verbosity >= 1 then Output.println (formatLabel emitLabel "ELF");
+      let format =
+        match os with Platform.Linux -> "ELF" | Platform.MacOS -> "Mach-O"
+      in
+      if verbosity >= 1 then Output.println (formatLabel emitLabel format);
       let start = elapsed () in
       let pool = X86_64_Resolve.collectStringPool instructions in
       let encode =
@@ -231,16 +239,21 @@ let generateBinary target verbosity (options : CompilerOptions.compilerOptions)
         | None -> X86_64_Encoding.encodeInstruction
       in
       let* resolved =
-        X86_64_Resolve.resolveAndEncodeWith encode instructions
+        X86_64_Resolve.resolveAndEncodeWith ~os encode instructions
         |> Result.map_error (fun error -> "x86-64 resolve error: " ^ error)
       in
       (* Patch data labels (e.g., leak counter) if there are deferred fixups. *)
       let* resolved =
         (if resolved.X86_64_Resolve.deferredFixups = [] then Ok resolved
          else
-           let offset = 64 + 56 in
+           let offset =
+             match os with
+             | Platform.Linux -> 64 + 56
+             | Platform.MacOS ->
+                 Binary_Generation_MachO.codeFileOffset ~hasData:true
+           in
            let size = Bytes.length resolved.X86_64_Resolve.machineCode in
-           let labels = X86_64_Resolve.dataLabelOffsets offset size pool in
+           let labels = X86_64_Resolve.dataLabelOffsets ~os offset size pool in
            X86_64_Resolve.patchDataLabels resolved labels offset)
         |> Result.map_error (fun error -> "x86-64 data label error: " ^ error)
       in
@@ -250,34 +263,40 @@ let generateBinary target verbosity (options : CompilerOptions.compilerOptions)
         |> Result.map_error (fun error -> "x86-64 resolve error: " ^ error)
       in
       let binary =
-        Binary_Generation_ELF_X86_64.createExecutableWithPools
-          resolved.X86_64_Resolve.machineCode pool LiteralPool.emptyFloatPool
-          options.CompilerOptions.enableLeakCheck entry
-      in
-      let (LIR.Program (functions, _, _)) = allocatedProgram in
-      let labelPositions = resolved.X86_64_Resolve.labelPositions in
-      let functionSymbols =
-        List.filter_map
-          (fun name ->
-            Option.map
-              (fun offset -> (name, offset))
-              (StringOrder.Map.find_opt name labelPositions))
-          ("_start"
-          :: List.map (fun (func : LIR.functionDef) -> func.LIR.name) functions)
-      in
-      let binary =
-        Binary_Generation_ELF_X86_64.withFunctionSymbols binary
-          (Bytes.length resolved.X86_64_Resolve.machineCode)
-          (functionSymbols
-          @ helperSymbols instructions labelPositions functionSymbols)
+        match os with
+        | Platform.MacOS ->
+            Binary_Generation_MachO.createExecutableFromBytes Platform.X86_64
+              entry resolved.X86_64_Resolve.machineCode pool
+              LiteralPool.emptyFloatPool options.CompilerOptions.enableLeakCheck
+        | Platform.Linux ->
+            let binary =
+              Binary_Generation_ELF_X86_64.createExecutableWithPools
+                resolved.X86_64_Resolve.machineCode pool
+                LiteralPool.emptyFloatPool
+                options.CompilerOptions.enableLeakCheck entry
+            in
+            let (LIR.Program (functions, _, _)) = allocatedProgram in
+            let labelPositions = resolved.X86_64_Resolve.labelPositions in
+            let functionSymbols =
+              List.filter_map
+                (fun name ->
+                  Option.map
+                    (fun offset -> (name, offset))
+                    (StringOrder.Map.find_opt name labelPositions))
+                ("_start"
+                :: List.map
+                     (fun (func : LIR.functionDef) -> func.LIR.name)
+                     functions)
+            in
+            Binary_Generation_ELF_X86_64.withFunctionSymbols binary
+              (Bytes.length resolved.X86_64_Resolve.machineCode)
+              (functionSymbols
+              @ helperSymbols instructions labelPositions functionSymbols)
       in
       let duration = elapsed () -. start in
       record "x86-64 Emit" duration;
       elapsedDetail verbosity duration;
       Ok binary
-  | Platform.ARM64Backend Platform.MacOSARM64
-    when Option.is_some options.CompilerOptions.profile ->
-      Error "--profile needs Linux"
   | Platform.ARM64Backend armTarget ->
       (* ARM64 backend (original) *)
       let allocatedProgram, functionGroups, metadataGroups =
@@ -294,14 +313,14 @@ let generateBinary target verbosity (options : CompilerOptions.compilerOptions)
           profileDirectory = options.CompilerOptions.profile;
           profileIds =
             (match options.CompilerOptions.profile with
-            | None -> []
-            | Some _ ->
-                let (LIR.Program (functions, _, _)) = allocatedProgram in
-                functions
-                |> List.map (fun (func : LIR.functionDef) -> func.LIR.name)
-                |> List.filter ProfiledFns.isProfiled
-                |> List.sort_uniq compare
-                |> List.mapi (fun id name -> (name, id)))
+              | None -> []
+              | Some _ ->
+                  let (LIR.Program (functions, _, _)) = allocatedProgram in
+                  functions
+                  |> List.map (fun (func : LIR.functionDef) -> func.LIR.name)
+                  |> List.filter ProfiledFns.isProfiled
+                  |> List.sort_uniq compare
+                  |> List.mapi (fun id name -> (name, id)))
             |> StringOrder.Map.of_list;
         }
       in
@@ -315,8 +334,7 @@ let generateBinary target verbosity (options : CompilerOptions.compilerOptions)
             group.G.functions)
         metadataGroups;
       let reusableSession =
-        if Option.is_some options.CompilerOptions.profile then None
-        else session
+        if Option.is_some options.CompilerOptions.profile then None else session
       in
       let functionCache =
         Option.map

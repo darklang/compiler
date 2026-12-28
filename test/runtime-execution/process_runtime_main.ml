@@ -3598,7 +3598,7 @@ let x64MemoryChecks () =
         (setup
         @ X64Operands.loadImm64 X.RDX (Int64.of_int size)
         @ checked
-            (E.emitMappedAlloc ctx (LIR.Physical LIR.X19) (LIR.Physical LIR.X7))
+            (E.emitMappedAlloc Platform.Linux ctx (LIR.Physical LIR.X19) (LIR.Physical LIR.X7))
         @ X64Operands.loadImm64 X.RAX (-42L)
         @ [ X.XOR_reg (X.RDI, X.RDI) ]
         @ checked
@@ -3608,7 +3608,7 @@ let x64MemoryChecks () =
             (E.emitRawGet ctx (LIR.Physical LIR.X0) (LIR.Physical LIR.X19)
                (LIR.Physical LIR.X1))
         @ compare X.RAX (-42L)
-        @ checked (E.emitMappedFree ctx (LIR.Physical LIR.X19)))
+        @ checked (E.emitMappedFree Platform.Linux ctx (LIR.Physical LIR.X19)))
         [])
     [ 8; 4096; 65536 ];
   List.iter
@@ -4389,7 +4389,7 @@ let x64NativeEffectChecks () =
     (fun physical ->
       let dest = LIR.Physical physical
       and reg = X64Operands.lirRegToX86 physical in
-      let cli op args = checked (E.emitCliNative ctx dest op args) in
+      let cli op args = checked (E.emitCliNative Platform.Linux ctx dest op args) in
       let saved =
         [ X.RAX; X.RDI; X.RSI; X.RDX; X.RCX; X.R11 ]
         |> List.filter (fun r -> r <> reg)
@@ -4401,9 +4401,9 @@ let x64NativeEffectChecks () =
           (List.filter (fun r -> r <> X.RAX && r <> X.RDX) saved)
       in
       check "P"
-        (init @ checked (E.emitRandomInt64 ctx dest) @ preservation @ pass);
+        (init @ checked (E.emitRandomInt64 Platform.Linux ctx dest) @ preservation @ pass);
       check "P"
-        (checked (E.emitDateTimeNow ctx dest)
+        (checked (E.emitDateTimeNow Platform.Linux ctx dest)
         @ [ X.CMP_imm (reg, 0l); X.Jcc (X.LE, "failed") ]
         @ pass);
       List.iter
@@ -4423,7 +4423,7 @@ let x64NativeEffectChecks () =
         (fun socket ->
           let created = cli socket [] in
           let closed =
-            checked (E.emitCliNative ctx dest LIR.SocketClose [ LIR.Reg dest ])
+            checked (E.emitCliNative Platform.Linux ctx dest LIR.SocketClose [ LIR.Reg dest ])
           in
           check "P"
             (created
@@ -4462,14 +4462,14 @@ let x64NativeEffectChecks () =
           check "P"
             (X64Operands.loadImm64 X.RAX bits
             @ [ X.MOVQ_from_gp (reg, X.RAX) ]
-            @ checked (E.emitSleep ctx 0 delay)
+            @ checked (E.emitSleep Platform.Linux ctx 0 delay)
             @ [ X.MOVQ_to_gp (X.RAX, reg) ]
             @ compare X.RAX bits @ pass))
         [ -1.; 0.; 0.1; 2. ])
     [ LIR.D0; LIR.D14; LIR.D15 ];
   check "P"
     (checked
-       (E.emitCliNative ctx (LIR.Physical LIR.X19) LIR.Kill
+       (E.emitCliNative Platform.Linux ctx (LIR.Physical LIR.X19) LIR.Kill
           [ LIR.Imm 2147483647L; LIR.Imm 0L ])
     @ [ X.MOV_load (X.RAX, X.RBX, 0l) ]
     @ compare X.RAX 1L @ pass);
@@ -4496,7 +4496,7 @@ let x64ProcessChecks () =
   let checked = function Ok xs -> xs | Error e -> failwith e in
   let dest = LIR.Physical LIR.X19 in
   let emit op args =
-    checked (X64EmitNativeEffects.emitCliNative ctx dest op args)
+    checked (X64EmitNativeEffects.emitCliNative Platform.Linux ctx dest op args)
   in
   let literal = X64Operands.emitStringLiteral and imm = X64Operands.loadImm64 in
   let compare reg value =
@@ -4512,8 +4512,8 @@ let x64ProcessChecks () =
     P.generateCliArgvHelper ()
     @ P.generateCliEnvironmentPackedHelper false
     @ P.generateCliGetEnvHelper false
-    @ P.generateChildLaunchHelper ()
-    @ P.generateChildCleanupHelper false
+    @ P.generateChildLaunchHelper Platform.Linux
+    @ P.generateChildCleanupHelper Platform.Linux false
     @ X64Operands.genOomHandler ()
     @ X64Operands.genRuntimeErrorHandler ()
   in

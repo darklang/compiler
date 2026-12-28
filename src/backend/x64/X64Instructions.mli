@@ -1,4 +1,5 @@
 val translateInstr :
+  Platform.os ->
   X64InstructionContext.comparisonContext option ->
   X64CodeGenTypes.funcCtx ->
   LIR.instr ->

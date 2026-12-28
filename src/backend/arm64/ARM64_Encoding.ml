@@ -1850,30 +1850,12 @@ let computeCodeFileOffset os (stringPool : LiteralPool.stringPool)
   match os with
   | Platform.Linux -> 64 + 56
   | Platform.MacOS ->
-      let headerSize = 32 in
-      let pageZeroCommandSize = 72 in
       let hasData =
         Array.length stringPool.LiteralPool.strings <> 0
         || Array.length floatPool.LiteralPool.floats <> 0
         || enableLeakCheck
       in
-      let numTextSections = if hasData then 2 else 1 in
-      let textSegmentCommandSize = 72 + (80 * numTextSections) in
-      let linkeditSegmentCommandSize = 72 in
-      let dylinkerCommandSize = 32 in
-      let dylibCommandSize = 56 in
-      let symtabCommandSize = 24 in
-      let dysymtabCommandSize = 80 in
-      let uuidCommandSize = 24 in
-      let buildVersionCommandSize = 24 in
-      let mainCommandSize = 24 in
-      let commandsSize =
-        pageZeroCommandSize + textSegmentCommandSize
-        + linkeditSegmentCommandSize + dylinkerCommandSize + dylibCommandSize
-        + symtabCommandSize + dysymtabCommandSize + uuidCommandSize
-        + buildVersionCommandSize + mainCommandSize
-      in
-      Stdlib.( land ) (headerSize + commandsSize + 200 + 7) (lnot 7)
+      Binary_Generation_MachO.codeFileOffset ~hasData
 
 (*
    Compute leak counter label position

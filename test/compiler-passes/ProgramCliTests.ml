@@ -31,6 +31,7 @@ let targetValue = function
           [
             (match value with
             | Platform.LinuxX86_64 -> V.Union ("LinuxX86_64", [])
+            | Platform.MacOSX86_64 -> V.Union ("MacOSX86_64", [])
             | Platform.ARM64Backend Platform.LinuxARM64 ->
                 V.Union ("ARM64Backend", [ V.Union ("LinuxARM64", []) ])
             | Platform.ARM64Backend Platform.MacOSARM64 ->

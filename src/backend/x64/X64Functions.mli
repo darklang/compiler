@@ -1,4 +1,5 @@
 val translateFunction :
+  ?os:Platform.os ->
   bool ->
   int StringOrder.Map.t option ->
   LIR.recordRegistry ->

@@ -3,7 +3,7 @@
    Defines OS and CPU architecture types, detection helpers, and
    per-(OS, Arch) syscall number tables.
    Supports:
-   - macOS ARM64 (Mach-O binaries, BSD syscalls)
+   - macOS ARM64 and x86_64 (Mach-O binaries, BSD syscalls)
    - Linux ARM64 (ELF binaries, Linux syscalls)
    - Linux x86_64 (ELF binaries, Linux syscalls)
    Supported target platforms
@@ -18,7 +18,7 @@ type os = MacOS | Linux
 *)
 type arch = ARM64 | X86_64
 type arm64Target = MacOSARM64 | LinuxARM64
-type target = ARM64Backend of arm64Target | LinuxX86_64
+type target = ARM64Backend of arm64Target | LinuxX86_64 | MacOSX86_64
 
 (*
    Get the current operating system
@@ -50,7 +50,7 @@ let targetFor os arch =
   | MacOS, ARM64 -> Ok (ARM64Backend MacOSARM64)
   | Linux, ARM64 -> Ok (ARM64Backend LinuxARM64)
   | Linux, X86_64 -> Ok LinuxX86_64
-  | MacOS, X86_64 -> Error "Unsupported target: macOS x86_64"
+  | MacOS, X86_64 -> Ok MacOSX86_64
 
 (*
    Detect and validate the host target once at compiler initialization.
@@ -63,10 +63,21 @@ let detectHostTarget () =
   | Ok os, Ok arch -> targetFor os arch
 
 let osFor = function
-  | ARM64Backend MacOSARM64 -> MacOS
+  | ARM64Backend MacOSARM64 | MacOSX86_64 -> MacOS
   | ARM64Backend LinuxARM64 | LinuxX86_64 -> Linux
 
-let archFor = function ARM64Backend _ -> ARM64 | LinuxX86_64 -> X86_64
+let archFor = function
+  | ARM64Backend _ -> ARM64
+  | LinuxX86_64 | MacOSX86_64 -> X86_64
+
+let targetName = function
+  | ARM64Backend MacOSARM64 -> "macos-arm64"
+  | MacOSX86_64 -> "macos-x86_64"
+  | ARM64Backend LinuxARM64 -> "linux-arm64"
+  | LinuxX86_64 -> "linux-x86_64"
+
+let targets =
+  [ ARM64Backend MacOSARM64; MacOSX86_64; ARM64Backend LinuxARM64; LinuxX86_64 ]
 
 (*
    Syscall numbers for a specific (OS, Arch) pair.
@@ -223,7 +234,7 @@ let linuxX86_64SyscallNumbers : syscallNumbers =
    Get syscall numbers for the given (OS, Arch) pair.
 *)
 let syscallNumbersFor = function
-  | ARM64Backend MacOSARM64 -> macOSARM64SyscallNumbers
+  | ARM64Backend MacOSARM64 | MacOSX86_64 -> macOSARM64SyscallNumbers
   | ARM64Backend LinuxARM64 -> linuxARM64SyscallNumbers
   | LinuxX86_64 -> linuxX86_64SyscallNumbers
 

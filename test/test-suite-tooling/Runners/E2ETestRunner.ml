@@ -1192,7 +1192,7 @@ let tryExecuteBinary target arguments environment stdin binary =
   in
   match Platform.detectHostTarget () with
   | Error error -> Error error
-  | Ok host when Platform.archFor host = Platform.archFor target -> (
+  | Ok host when host = target -> (
       try
         Ok
           (CompilerExecution.executeCapturedWithArgumentsAndEnvironment target 0
@@ -1205,8 +1205,10 @@ let tryExecuteBinary target arguments environment stdin binary =
           | _ -> Printexc.to_string exn))
   | Ok _ -> (
       match target with
-      | Platform.ARM64Backend Platform.MacOSARM64 ->
-          Error "Cross-target execution is unavailable for MacOSARM64"
+      | Platform.ARM64Backend Platform.MacOSARM64 | Platform.MacOSX86_64 ->
+          Error
+            ("Cross-target execution is unavailable for "
+           ^ Platform.targetName target)
       | Platform.ARM64Backend Platform.LinuxARM64 | Platform.LinuxX86_64 ->
           let qemu =
             match target with

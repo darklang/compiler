@@ -1,0 +1,5 @@
+let suffix =
+  match Stdlib.Cli.OS.getOS () with
+  | Ok MacOS when Stdlib.Cli.Sys.currentPid () > 0L -> Stdlib.Int64.toString (6L * 7L)
+  | _ -> "FAILED"
+Stdlib.printLine ("Darklang macOS smoke " + (if suffix == "42" then "OK" else suffix))

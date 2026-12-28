@@ -153,17 +153,20 @@ let genPrintInt64AndExit srcReg =
 
 (* Reserve the heap: mmap(NULL, size, READ|WRITE, PRIVATE|ANONYMOUS|NORESERVE),
    halving the size while the system refuses, down to 64 MiB. *)
-let genHeapInit () =
+let genHeapInit ?(os = Platform.Linux) () =
   let retryLabel = freshLabel "mmap_retry" in
   let okLabel = freshLabel "mmap_ok" in
   loadImm64 X.RSI heapReserveBytes
-  @ [ X.Label retryLabel ]
-  @ loadImm64 X.RDI 0L @ loadImm64 X.RDX 3L @ loadImm64 X.R10 0x4022L
+  @ [ X.Label retryLabel ] @ loadImm64 X.RDI 0L @ loadImm64 X.RDX 3L
+  @ loadImm64 X.R10
+      (match os with Platform.Linux -> 0x4022L | Platform.MacOS -> 0x1002L)
   @ [ X.MOV_imm32 (X.R8, -1l) ]
   @ loadImm64 X.R9 0L
-  @ loadImm64 X.RAX (Int64.of_int syscalls.Platform.mmap)
+  @ genSyscall os
+      (match os with
+      | Platform.Linux -> syscalls.Platform.mmap
+      | Platform.MacOS -> 197)
   @ [
-      X.SYSCALL;
       X.CMP_imm (X.RAX, -4096l);
       X.Jcc (X.BE, okLabel);
       X.SHR_imm (X.RSI, 1);
