@@ -219,6 +219,14 @@ let encodeMemImm operation baseAddr offset imm =
     let mem = encodeMemoryOperand [| 0x81 |] operation baseAddr offset in
     concat [| rex true false false mem.baseExt; mem.blob; imm32Bytes imm |]
 
+let encodeScalarFloatMemory opcode register baseAddr offset =
+  let regEnc, regExt = fregEncoding register in
+  let mem = encodeMemoryOperand [| 0x0F; opcode |] regEnc baseAddr offset in
+  let rexByte =
+    if regExt || mem.baseExt then rex false regExt false mem.baseExt else [||]
+  in
+  concat [| [| 0xF2 |]; rexByte; mem.blob |]
+
 let encodeInstructionBytes instr =
   match instr with
   | MOV_imm (dest, imm) ->
@@ -428,6 +436,14 @@ let encodeInstructionBytes instr =
           [| 0xC1; modRM 3 5 destEnc |];
           imm8Bytes shift;
         |]
+  | BTC_imm (dest, bit) ->
+      let destEnc, destExt = regEncoding dest in
+      concat
+        [|
+          rex true false false destExt;
+          [| 0x0F; 0xBA; modRM 3 7 destEnc |];
+          imm8Bytes bit;
+        |]
   | SAR_imm (dest, shift) ->
       let destEnc, destExt = regEncoding dest in
       concat
@@ -548,31 +564,11 @@ let encodeInstructionBytes instr =
   | RDTSC -> [| 0x0F; 0x31 |]
   | Label _ -> [||]
   | MOVSD_load (dest, baseAddr, offset) ->
-      let destEnc, destExt = fregEncoding dest in
-      let mem = encodeMemoryOperand [| 0x0F; 0x10 |] destEnc baseAddr offset in
-      let rexByte =
-        if destExt || mem.baseExt then
-          [|
-            (0x40
-            lor (if destExt then 0x04 else 0x00)
-            lor if mem.baseExt then 0x01 else 0x00);
-          |]
-        else [||]
-      in
-      concat [| [| 0xF2 |]; rexByte; mem.blob |]
+      encodeScalarFloatMemory 0x10 dest baseAddr offset
   | MOVSD_store (baseAddr, offset, src) ->
-      let srcEnc, srcExt = fregEncoding src in
-      let mem = encodeMemoryOperand [| 0x0F; 0x11 |] srcEnc baseAddr offset in
-      let rexByte =
-        if srcExt || mem.baseExt then
-          [|
-            (0x40
-            lor (if srcExt then 0x04 else 0x00)
-            lor if mem.baseExt then 0x01 else 0x00);
-          |]
-        else [||]
-      in
-      concat [| [| 0xF2 |]; rexByte; mem.blob |]
+      encodeScalarFloatMemory 0x11 src baseAddr offset
+  | DIVSD_load (dest, baseAddr, offset) ->
+      encodeScalarFloatMemory 0x5E dest baseAddr offset
   | MOVSD_reg (dest, src) ->
       let destEnc, destExt = fregEncoding dest in
       let srcEnc, srcExt = fregEncoding src in

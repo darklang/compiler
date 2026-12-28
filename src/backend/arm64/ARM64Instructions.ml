@@ -16,6 +16,8 @@ let rec convertInstr (ctx : codeGenContext) (instr : LIR.instr) :
       ARM64EmitInteger.emitSdiv ctx dest left right
   | LIR.Udiv (dest, left, right) ->
       ARM64EmitInteger.emitUdiv ctx dest left right
+  | LIR.X64Rem _ ->
+      Crash.crash "x64 remainder reached ARM64 instruction emission"
   | LIR.Msub (dest, mulLeft, mulRight, sub) ->
       ARM64EmitInteger.emitMsub ctx dest mulLeft mulRight sub
   | LIR.Madd (dest, mulLeft, mulRight, add) ->

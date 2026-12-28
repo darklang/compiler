@@ -308,6 +308,7 @@ let isCallInstr instr =
 *)
 let isPureLoopInstr instr =
   match instr with
+  | X64Rem _ -> true
   | Mov _ | Phi _ | FPhi _ | Add _ | Sub _ | Mul _ | Sdiv _ | Msub _ | Madd _
   | Cmp _ | Cset _ | Select _ | And _ | And_imm _ | Orr _ | Eor _ | Lsl _
   | Lsr _ | Asr _ | Lsl_imm _ | Lsr_imm _ | Asr_imm _ | Neg _ | Mvn _ | PopCount64 _ | Sxtb _
@@ -806,6 +807,7 @@ let foldRegUses folder state instr =
   | Mul (_, left, right)
   | Sdiv (_, left, right)
   | Udiv (_, left, right)
+  | X64Rem (_, _, left, right)
   | And (_, left, right)
   | Orr (_, left, right)
   | Eor (_, left, right)

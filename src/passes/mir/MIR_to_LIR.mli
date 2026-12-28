@@ -42,6 +42,7 @@ val usesNativeVariableShiftMask : AST.semanticType -> bool
 val comparisonCondition : AST.semanticType -> MIR.binOp -> LIR.condition
 
 val buildIntegerModuloParts :
+  Platform.arch ->
   LIR.reg ->
   MIR.operand ->
   MIR.operand ->

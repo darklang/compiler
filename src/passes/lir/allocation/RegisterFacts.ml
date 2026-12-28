@@ -31,6 +31,7 @@ let getUsedVRegs instr =
   | LIR.Mul (_, left, right)
   | LIR.Sdiv (_, left, right)
   | LIR.Udiv (_, left, right)
+  | LIR.X64Rem (_, _, left, right)
   | LIR.And (_, left, right)
   | LIR.Orr (_, left, right)
   | LIR.Eor (_, left, right)
@@ -170,6 +171,7 @@ let getDefinedVReg instr =
   | LIR.Mul (dest, _, _)
   | LIR.Sdiv (dest, _, _)
   | LIR.Udiv (dest, _, _)
+  | LIR.X64Rem (_, dest, _, _)
   | LIR.Msub (dest, _, _, _)
   | LIR.Madd (dest, _, _, _) ->
       regToVReg dest

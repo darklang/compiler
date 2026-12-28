@@ -10,10 +10,10 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "4635e1340878d76e8625ddea643585651f10892e3c57fcb7c05ce159852ac545",
-  "generated_at": "2026-12-28T21:25:47+00:00",
+  "generated_at": "2026-12-28T22:07:21+00:00",
   "compiler": {
-    "commit": "241030a90ba0eaec1d55a5104444ec67051f3de0",
-    "subject": "Trim x64 dictionary retain and release helpers"
+    "commit": "b9d608588f87d7be7f2b275a744047e75e0b9924",
+    "subject": "Use x64 hardware remainder for fixed-width integers"
   },
   "benchmarks": [
     {
@@ -30,7 +30,7 @@
     },
     {
       "name": "edigits",
-      "instructions": 29926124
+      "instructions": 29737724
     },
     {
       "name": "factorial",
@@ -42,11 +42,11 @@
     },
     {
       "name": "fasta",
-      "instructions": 6769110
+      "instructions": 6493098
     },
     {
       "name": "fft",
-      "instructions": 2490034
+      "instructions": 2480286
     },
     {
       "name": "fib",
@@ -54,11 +54,11 @@
     },
     {
       "name": "huffman",
-      "instructions": 102056632
+      "instructions": 101562778
     },
     {
       "name": "leibniz",
-      "instructions": 43002671
+      "instructions": 25002671
     },
     {
       "name": "mandelbrot",
@@ -66,19 +66,19 @@
     },
     {
       "name": "matmul",
-      "instructions": 44574644
+      "instructions": 44554960
     },
     {
       "name": "merkletrees",
-      "instructions": 3771950
+      "instructions": 3771935
     },
     {
       "name": "myers_diff",
-      "instructions": 3158373
+      "instructions": 3151863
     },
     {
       "name": "nbody",
-      "instructions": 11473577
+      "instructions": 11473558
     },
     {
       "name": "nqueen",
@@ -90,27 +90,27 @@
     },
     {
       "name": "pisum",
-      "instructions": 1504534
+      "instructions": 1104534
     },
     {
       "name": "primes",
-      "instructions": 3022722
+      "instructions": 2377542
     },
     {
       "name": "quicksort",
-      "instructions": 59977581
+      "instructions": 59857582
     },
     {
       "name": "raytracer",
-      "instructions": 43498375
+      "instructions": 43233023
     },
     {
       "name": "regex_lite",
-      "instructions": 649444
+      "instructions": 649343
     },
     {
       "name": "spectral_norm",
-      "instructions": 175802972
+      "instructions": 175802968
     },
     {
       "name": "string_equality",
@@ -126,11 +126,11 @@
     },
     {
       "name": "tinytemplate",
-      "instructions": 51684263
+      "instructions": 51676355
     },
     {
       "name": "warden",
-      "instructions": 515031
+      "instructions": 514949
     }
   ]
 }

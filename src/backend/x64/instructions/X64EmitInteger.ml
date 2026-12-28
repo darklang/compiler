@@ -343,6 +343,40 @@ let emitUdiv (_ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg) (left : LIR.reg)
               @ [ X.XOR_reg (X.RDX, X.RDX); X.DIV divisor ]
               @ divisionResult destReg)))
 
+let emitRemainder signedness dest left right =
+  let ( let* ) = Result.bind in
+  let ( let+ ) result map = Result.map map result in
+  let* destReg = resolveReg dest in
+  let* leftReg = resolveReg left in
+  let+ rightReg = resolveReg right in
+  let divisor, setup = divisionOperands leftReg rightReg in
+  let saveRdx, result =
+    if destReg = X.RDX then ([], [])
+    else
+      ( [ X.MOV_store (X.RSP, -8l, X.RDX) ],
+        [ X.MOV_reg (destReg, X.RDX); X.MOV_load (X.RDX, X.RSP, -8l) ] )
+  in
+  let divide =
+    match signedness with
+    | LIR.Unsigned -> [ X.XOR_reg (X.RDX, X.RDX); X.DIV divisor ]
+    | LIR.Signed ->
+        (* Every dividend has remainder zero with divisor -1, including
+           INT64_MIN, which IDIV cannot divide by -1 without trapping. *)
+        let zero = freshLabel "idiv_remainder_zero" in
+        let doneLabel = freshLabel "idiv_remainder_done" in
+        [
+          X.CMP_imm (divisor, -1l);
+          X.Jcc (X.EQ, zero);
+          X.CQO;
+          X.IDIV divisor;
+          X.JMP doneLabel;
+          X.Label zero;
+          X.XOR_reg (X.RDX, X.RDX);
+          X.Label doneLabel;
+        ]
+  in
+  saveRdx @ setup @ divide @ result
+
 let emitMsub (_ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg)
     (mulLeft : LIR.reg) (mulRight : LIR.reg) (sub : LIR.reg) =
   (*  dest = sub - mulLeft * mulRight *)

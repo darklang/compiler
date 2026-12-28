@@ -81,6 +81,7 @@ type instr =
   | OR_reg of reg * reg
   | SHL_imm of reg * int
   | SHR_imm of reg * int
+  | BTC_imm of reg * int
   | SAR_imm of reg * int
   | SHL_cl of reg
   | SHR_cl of reg
@@ -104,6 +105,7 @@ type instr =
   | SUBSD of fReg * fReg
   | MULSD of fReg * fReg
   | DIVSD of fReg * fReg
+  | DIVSD_load of fReg * reg * int32
   | XORPD of fReg * fReg
   | SQRTSD of fReg * fReg
   | UCOMISD of fReg * fReg
