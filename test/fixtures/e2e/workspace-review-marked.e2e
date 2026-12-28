@@ -1,0 +1,91 @@
+// Marking a change works with the workspace state already in memory.
+module Darklang.WorkspaceReviewRegression =
+  let change(name: String): Cli.Workspace.ReviewChange =
+    Cli.Workspace.ReviewChange
+      { name = name
+        group = Cli.Workspace.ReviewGroup.Separate
+        kind = "fn"
+        change = "edited"
+        was = ""
+        isNew = false
+        followsOnly = false
+        diff = ["+1"]
+        diffText = "+1"
+        usedBy = []
+        tests = []
+        folded = []
+        results = [] }
+
+  let mode(changes: List<Cli.Workspace.ReviewChange>): Cli.Workspace.ReviewMode =
+    Cli.Workspace.ReviewMode
+      { draftIds = []
+        changes = changes
+        filter = Cli.Workspace.ReviewFilter.AllChanges
+        testResults = Stdlib.Dict.empty
+        failureView = Cli.Workspace.ReviewFailureView.Closed
+        collapsed = []
+        at = 0L
+        conflicts = []
+        commits = []
+        other = Some(Cli.Workspace.ReviewOther.OnCommit(0L))
+        otherLines = ["stale details"]
+        commit = None
+        find = None
+        scroll = 8L
+        confirming = Cli.Workspace.ReviewAsk.DiscardIt
+        message = None
+        pausedMessage = None
+        note = "" }
+
+  let state(): Cli.Workspace.State =
+    Cli.Workspace.State
+      { editing = None
+        accountId = None
+        instanceName = "test"
+        message = ""
+        messageKind = Cli.Workspace.MessageKind.Succeeded
+        testRun = None
+        traceResume = None
+        scmStatus = Cli.Workspace.ScmStatus
+          { branchName = "main"
+            wipNames = []
+            changed = 0L
+            authored = 0L
+            followed = 0L
+            needsYou = 0L
+            conflicts = []
+            unsetSecrets = []
+            commits = 0L
+            lastCommit = ""
+            ops = 0L
+            loaded = false }
+        repl = Cli.Workspace.emptyRepl()
+        ux = Cli.Workspace.Ux.Workspace
+        workspace = Cli.Workspace.emptyWorkspace()
+        tour = Cli.Workspace.emptyTour()
+        prompt = Cli.Workspace.emptyPrompt()
+        focus = Cli.Workspace.PaneFocus.Prompt
+        selection = None
+        resizing = None
+        hovering = None
+        branchId = SCM.Branch.mainBranchId }
+
+  let outcome(at: Int64): Bool * Bool * Int64 * Bool =
+    let first = change("Me.first")
+    let second = change("Me.second")
+    let review = { mode([first, second]) with at = at }
+    let marked = Cli.Workspace.reviewMarked(state(), review)
+    let position =
+      match marked.workspace.review with
+      | Some(moved) ->
+        let reset =
+          moved.other == None && moved.otherLines == [] && moved.scroll == 0L
+          && moved.confirming == Cli.Workspace.ReviewAsk.Nothing
+        (moved.at, reset)
+      | None -> (-1L, false)
+    (Cli.Workspace.reviewIsReviewed(marked, first),
+     Cli.Workspace.reviewIsReviewed(marked, second), position.1, position.2)
+
+Darklang.WorkspaceReviewRegression.outcome(0L) = (true, false, 1L, true)
+Darklang.WorkspaceReviewRegression.outcome(1L) = (false, true, 0L, true)
+Darklang.WorkspaceReviewRegression.outcome(2L) = (false, false, -1L, false)

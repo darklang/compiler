@@ -309,6 +309,7 @@ read or construct their two fixed-width limbs.
 | `packages/darklang/stdlib/cli/tui/terminalSupport.dark` | `Darklang.Stdlib.Cli.Tui.TerminalSupport` | `packages/darklang/stdlib/cli/tui/terminalSupport.dark` |
 | `packages/darklang/cli/terminal/size.dark` | `Darklang.Cli.Terminal` | Public getSize fragment of `packages/darklang/cli/utils/terminal.dark` |
 | `packages/darklang/cli/terminal/color.dark` | `Darklang.Cli.Terminal` | Public colorEnabled fragment of `packages/darklang/cli/utils/terminal.dark` |
+| `packages/darklang/cli/workspace/review.dark` | `Darklang.Cli.Workspace` | Public `reviewMarked` fragment of `packages/darklang/cli/workspace/review.dark` at `c1ec6185`. Specializes the in-memory change-selection path so it can compile without the interpreter SCM store. |
 | `packages/darklang/stdlib/cli/tui/text/__escape.dark` | `Darklang.Stdlib.Cli.Tui.Text`  | Private escape-scanning fragment of Cli.Tui.Text; package defined in `packages/darklang/stdlib/cli/tui/text.dark` |
 | `packages/darklang/stdlib/cli/tui/text/__width.dark` | `Darklang.Stdlib.Cli.Tui.Text`  | Private width fragment of Cli.Tui.Text; package defined in `packages/darklang/stdlib/cli/tui/text.dark` |
 | `packages/darklang/stdlib/cli/tui/text/__clip.dark` | `Darklang.Stdlib.Cli.Tui.Text`  | Private clipping fragment of Cli.Tui.Text; package defined in `packages/darklang/stdlib/cli/tui/text.dark` |
