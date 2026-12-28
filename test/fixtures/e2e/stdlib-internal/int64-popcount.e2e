@@ -1,4 +1,4 @@
 // The physical HAMT bitmap may use any of the 64 bits.
-let bits (n: Int64) : Int64 = Stdlib.Int64.__popcount n
+let bits (n: Int64) : Int64 = Stdlib.Int64.__popcount(n)
 
-(bits 0L, bits (-1L), bits (-9223372036854775808L), bits 1229782938247303441L) = (0L, 64L, 1L, 16L)
+(bits(0L), bits(-1L), bits(-9223372036854775808L), bits(1229782938247303441L)) = (0L, 64L, 1L, 16L)
