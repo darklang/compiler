@@ -326,7 +326,13 @@ let __powerLoop(base: BigInt, exponent: BigInt, result: BigInt): BigInt =
         Stdlib.BigInt.__powerLoop(Stdlib.BigInt.__multiply(base, base), Stdlib.BigInt.__shiftRightMagnitudeByInt64(exponent, 1), next)
 
 let __power(base: BigInt, exponent: BigInt): BigInt =
-    if Stdlib.BigInt.__isNegative(exponent) then Builtin.crash("Cannot raise an BigInt to a negative exponent")
+    if Stdlib.BigInt.__isNegative(exponent) then Builtin.crash("Cannot raise a BigInt to a negative exponent")
+    // A single 31-bit limb fits the shift count. Build the one set bit
+    // directly instead of squaring increasingly sparse limb arrays.
+    else if Stdlib.BigInt.__equals(base, Stdlib.BigInt.__small(2)) && Stdlib.BigInt.__absCount(exponent) <= 1 then
+        let count = Stdlib.BigInt.__limb(exponent, 0) in
+        if count < 62 then Stdlib.BigInt.__small(Stdlib.BigInt.__pow2Int64(count))
+        else Stdlib.BigInt.__shiftLeftByInt64(Stdlib.BigInt.__one(), count)
     else Stdlib.BigInt.__powerLoop(base, exponent, Stdlib.BigInt.__one())
 
 let __bitwisePositiveAt(op: Int64, a: BigInt, b: BigInt, ptr: RawPtr, index: Int64, count: Int64): Unit =
