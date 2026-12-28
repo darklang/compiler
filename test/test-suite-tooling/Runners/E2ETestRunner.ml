@@ -301,7 +301,8 @@ let tryPrepareBatchTest (test : e2eTest) =
     match sourceToExecute allowInternal test with
     | Error _ -> None
     | Ok equalityProgram
-      when equalityProgram.WT.declarations = []
+      when (equalityProgram.WT.declarations = []
+           || Option.is_some test.upstreamTestName)
            && List.length equalityProgram.WT.exprsToEval = 1 ->
         Some { test; equalityProgram }
     | Ok _ -> None
@@ -326,6 +327,17 @@ let sourceFileGroups tests =
       collect !next (Array.sub tests start (!next - start) :: groups)
   in
   collect 0 []
+
+(* Keep isolated names from interrupting otherwise compatible batches.
+   Individual runs (including repinning trials) retain discovery order. *)
+let orderImportedFile ~batchSize tests =
+  if batchSize = 1 || not (Array.exists (fun test -> test.isolated) tests) then
+    tests
+  else
+    let candidates, isolated =
+      List.partition (fun test -> not test.isolated) (Array.to_list tests)
+    in
+    Array.of_list (candidates @ isolated)
 
 let comparePreambleContextKey (a, b) (c, d) =
   let n = StringOrder.compare a c in
@@ -1240,6 +1252,17 @@ let tryExecuteBinary target arguments environment stdin binary =
 let executeBinaryForTarget target binary =
   tryExecuteBinary target [] [] Closed binary
 
+let runBinary target arguments environment stdin binary compileTime =
+  match tryExecuteBinary target arguments environment stdin binary with
+  | Ok output ->
+      Ran
+        ( output.CompilerOptions.exitCode,
+          output.CompilerOptions.stdout,
+          output.CompilerOptions.stderr,
+          compileTime,
+          output.CompilerOptions.runtimeTime )
+  | Error error -> Ran (-1, "", "Execution failed: " ^ error, compileTime, 0L)
+
 let compileAndRun ?writtenSources arguments environment stdin request =
   let report =
     match writtenSources with
@@ -1248,31 +1271,18 @@ let compileAndRun ?writtenSources arguments environment stdin request =
   in
   match report.CompilerOptions.result with
   | Error error -> CompileFailed (1, error, report.CompilerOptions.compileTime)
-  | Ok binary -> (
-      match
-        tryExecuteBinary report.CompilerOptions.target arguments environment
-          stdin binary
-      with
-      | Ok output ->
-          Ran
-            ( output.CompilerOptions.exitCode,
-              output.CompilerOptions.stdout,
-              output.CompilerOptions.stderr,
-              report.CompilerOptions.compileTime,
-              output.CompilerOptions.runtimeTime )
-      | Error error ->
-          Ran
-            ( -1,
-              "",
-              "Execution failed: " ^ error,
-              report.CompilerOptions.compileTime,
-              0L ))
+  | Ok binary ->
+      runBinary report.CompilerOptions.target arguments environment stdin binary
+        report.CompilerOptions.compileTime
+
+let named test = Option.is_some test.test.upstreamTestName
 
 let canBatchTogether left right =
   comparePreambleContextKey
     (preambleContextKeyForTest left.test)
     (preambleContextKeyForTest right.test)
   = 0
+  && named left = named right
   && left.test.modulePath = right.test.modulePath
   && isInternalTestFile left.test.sourceFile
      = isInternalTestFile right.test.sourceFile
@@ -1326,7 +1336,7 @@ let batchBindingPrefix tests =
 
 (* Only fixed harness scaffolding is generated as text. User comparison trees
    are inserted by buildBatchProgram after this scaffolding is parsed. *)
-let buildBatchSource tests =
+let buildMaskSource tests =
   let prefix = batchBindingPrefix tests in
   let checkFunctions =
     List.mapi
@@ -1382,10 +1392,24 @@ let buildBatchSource tests =
   in
   checkFunctions ^ "\n\n" ^ vector
 
+(* Named tests already have typed functions. Dispatch to one per process so
+   counters, output and failures stay local to the selected test. Only cases
+   with closed stdin are eligible, and consuming the selector leaves EOF. *)
+let buildBatchSource = function
+  | first :: _ as tests when named first ->
+      let arms =
+        List.mapi
+          (fun index _ -> Printf.sprintf "| \"%d\" -> false" index)
+          tests
+      in
+      "match Builtin.stdinReadLine () with\n" ^ String.concat "\n" arms
+      ^ "\n| _ -> false"
+  | tests -> buildMaskSource tests
+
 (* Parse the harness-only scaffolding, then insert each comparison tree into its
    result binding. User expressions and literal contents are never reprinted. *)
-let buildBatchProgram tests =
-  let* scaffold = parseWritten (buildBatchSource tests) in
+let buildBatchProgram source tests =
+  let* scaffold = parseWritten source in
   let comparisons =
     List.map
       (fun prepared ->
@@ -1407,11 +1431,28 @@ let buildBatchProgram tests =
     | rest, [] -> rest
     | _ -> Crash.crash "Batch scaffold and assertion counts differ"
   in
-  Ok
-    {
-      scaffold with
-      WT.declarations = replace scaffold.WT.declarations comparisons;
-    }
+  match scaffold.WT.exprsToEval with
+  | [ WT.EMatch (range, selector, cases, keyword, withKeyword) ] ->
+      let rec fill cases comparisons =
+        match (cases, comparisons) with
+        | [ fallback ], [] -> [ fallback ]
+        | case :: rest, rhs :: remaining ->
+            { case with WT.rhs } :: fill rest remaining
+        | _ -> Crash.crash "Batch selector and assertion counts differ"
+      in
+      let declarations =
+        List.concat_map (fun item -> item.equalityProgram.WT.declarations) tests
+      in
+      let dispatch =
+        WT.EMatch (range, selector, fill cases comparisons, keyword, withKeyword)
+      in
+      Ok { scaffold with WT.declarations; exprsToEval = [ dispatch ] }
+  | _ ->
+      Ok
+        {
+          scaffold with
+          WT.declarations = replace scaffold.WT.declarations comparisons;
+        }
 
 let tryParseInteger64 source =
   let n = String.length source in
@@ -1569,6 +1610,68 @@ let packageManagerForFile path =
     Some (Lazy.force packageManagerFixture)
   else None
 
+let batchResults tests aggregateRun =
+  let count = List.length tests in
+  let results =
+    match aggregateRun with
+    | Ran (0, stdout, _, _, _) -> (
+        match tryParseBatchBoolResults count stdout with
+        | Some values ->
+            List.mapi
+              (fun i prepared ->
+                let passed = List.nth values i in
+                let caseStdout = if passed then "true\n" else "false\n" in
+                let run = splitRun count i caseStdout aggregateRun in
+                (prepared.test, evaluateExpectations prepared.test run))
+              tests
+        | None ->
+            List.mapi
+              (fun i prepared ->
+                let run = splitRun count i stdout aggregateRun in
+                ( prepared.test,
+                  failRun run
+                    ("Batch returned an invalid result vector for "
+                   ^ string_of_int count ^ " tests. Last stdout: "
+                   ^ visibleOutput stdout) ))
+              tests)
+    | _ ->
+        let message =
+          match aggregateRun with
+          | CompileFailed (_, error, _) -> "Batch compilation failed: " ^ error
+          | Ran (code, _, stderr, _, _) ->
+              let detail = Text.trim stderr in
+              "Batch execution failed with exit code " ^ string_of_int code
+              ^ if detail = "" then "" else ": " ^ detail
+        in
+        List.mapi
+          (fun i prepared ->
+            let run = splitRun count i "" aggregateRun in
+            (prepared.test, failRun run message))
+          tests
+  in
+  { aggregateRun; results }
+
+(* A successful dispatch yields an individual result even if the selected
+   program exits abnormally. Only compilation failures need batch splitting. *)
+let runNamedBatch tests target binary compileTime =
+  let count = List.length tests in
+  let runtime = ref 0L in
+  let results =
+    List.mapi
+      (fun index prepared ->
+        let input = Bytes (string_of_int index ^ "\n") in
+        let run =
+          runBinary target [] [] input binary
+            (splitDuration count index compileTime)
+        in
+        (match run with
+        | Ran (_, _, _, _, duration) -> runtime := Int64.add !runtime duration
+        | CompileFailed _ -> Crash.crash "A compiled test failed to compile");
+        (prepared.test, evaluateExpectations prepared.test run))
+      tests
+  in
+  { aggregateRun = Ran (0, "", "", compileTime, !runtime); results }
+
 let runE2ETestBatchWithPreambleContext stdlib preambleCtx session tests
     passTimingRecorder =
   match tests with
@@ -1577,8 +1680,7 @@ let runE2ETestBatchWithPreambleContext stdlib preambleCtx session tests
         aggregateRun = CompileFailed (1, "Cannot execute an empty E2E batch", 0L);
         results = [];
       }
-  | first :: _ ->
-      let count = List.length tests in
+  | first :: _ -> (
       let source = buildBatchSource tests in
       let request =
         {
@@ -1600,53 +1702,23 @@ let runE2ETestBatchWithPreambleContext stdlib preambleCtx session tests
           session;
         }
       in
-      let aggregateRun =
-        match buildBatchProgram tests with
-        | Error error -> CompileFailed (1, error, 0L)
-        | Ok program ->
-            compileAndRun
-              ~writtenSources:[ programInModule first.test.modulePath program ]
-              [] [] Closed request
-      in
-      let results =
-        match aggregateRun with
-        | Ran (0, stdout, _, _, _) -> (
-            match tryParseBatchBoolResults count stdout with
-            | Some values ->
-                List.mapi
-                  (fun i prepared ->
-                    let passed = List.nth values i in
-                    let caseStdout = if passed then "true\n" else "false\n" in
-                    let run = splitRun count i caseStdout aggregateRun in
-                    (prepared.test, evaluateExpectations prepared.test run))
-                  tests
-            | None ->
-                List.mapi
-                  (fun i prepared ->
-                    let run = splitRun count i stdout aggregateRun in
-                    ( prepared.test,
-                      failRun run
-                        ("Batch returned an invalid result vector for "
-                       ^ string_of_int count ^ " tests. Last stdout: "
-                       ^ visibleOutput stdout) ))
-                  tests)
-        | _ ->
-            let message =
-              match aggregateRun with
-              | CompileFailed (_, error, _) ->
-                  "Batch compilation failed: " ^ error
-              | Ran (code, _, stderr, _, _) ->
-                  let detail = Text.trim stderr in
-                  "Batch execution failed with exit code " ^ string_of_int code
-                  ^ if detail = "" then "" else ": " ^ detail
-            in
-            List.mapi
-              (fun i prepared ->
-                let run = splitRun count i "" aggregateRun in
-                (prepared.test, failRun run message))
-              tests
-      in
-      { aggregateRun; results }
+      match buildBatchProgram source tests with
+      | Error error -> batchResults tests (CompileFailed (1, error, 0L))
+      | Ok program -> (
+          let report =
+            CompilerLibrary.compileWritten request
+              [ programInModule first.test.modulePath program ]
+          in
+          let compileTime = report.CompilerOptions.compileTime in
+          let target = report.CompilerOptions.target in
+          match report.CompilerOptions.result with
+          | Error error ->
+              batchResults tests (CompileFailed (1, error, compileTime))
+          | Ok binary when named first ->
+              runNamedBatch tests target binary compileTime
+          | Ok binary ->
+              batchResults tests
+                (runBinary target [] [] Closed binary compileTime)))
 
 let tryBuildReducedPreambleForTest allowInternal preamble testSource =
   match parsePreambleAsProgram allowInternal preamble with
