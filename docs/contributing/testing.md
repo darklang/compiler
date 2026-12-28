@@ -56,6 +56,8 @@ when the target differs from the host. The macOS CI job runs Mach-O executables
 exported from the same fixture and uses its declared process expectations.
 The exporter takes `TARGET CACHE_DIR FIXTURE OUTPUT` and reuses the E2E
 prepared stdlib cache for that target.
+Linux E2E runs check for leaks. macOS exports use the production Mach-O
+layout because dyld requires a read-execute text segment.
 
 ## Native memory-layout fixtures
 

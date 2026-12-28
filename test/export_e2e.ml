@@ -53,7 +53,12 @@ let export target cache fixture output =
     | Some context -> Ok context
     | None -> Error ("Missing compiled preamble for " ^ fixture)
   in
-  let* binary = E2ETestRunner.exportE2ETest stdlib preamble test in
+  (* dyld requires read-execute text. Leak instrumentation stores its
+     writable counter in the Mach-O text segment. *)
+  let* binary =
+    E2ETestRunner.exportE2ETest stdlib preamble
+      { test with disableLeakCheck = true }
+  in
   let* () = Binary_Generation_MachO.writeUnsignedToFile output binary in
   Yojson.Safe.to_file (output ^ ".json") (launchSpec test stdout stderr);
   Ok ()
