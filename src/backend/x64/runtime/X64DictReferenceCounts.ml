@@ -38,7 +38,7 @@ let generateDictRefCountIncHelper () =
   let helperRet = label "ret" in
   let internalTag = label "internal" in
   let leafTag = label "leaf" in
-  let haveOffset = label "have_offset" in
+  let increment = label "increment" in
 
   [
     X86_64.Label dictRefCountIncHelperLabel;
@@ -47,7 +47,6 @@ let generateDictRefCountIncHelper () =
     X86_64.Jcc (X86_64.EQ, helperRet);
     X86_64.MOV_reg (X86_64.RCX, X86_64.RAX);
     X86_64.AND_imm (X86_64.RCX, 3l);
-    X86_64.TEST_reg (X86_64.RCX, X86_64.RCX);
     X86_64.Jcc (X86_64.EQ, helperRet);
     X86_64.AND_imm (X86_64.RAX, -8l);
     X86_64.CMP_reg (X86_64.RAX, freeListBase);
@@ -61,28 +60,24 @@ let generateDictRefCountIncHelper () =
     (* collision: refcount after the count word and two words per entry *)
     X86_64.MOV_load (X86_64.RCX, X86_64.RAX, 0l);
     X86_64.SHL_imm (X86_64.RCX, 4);
-    X86_64.ADD_imm (X86_64.RCX, 8l);
-    X86_64.JMP haveOffset;
+    X86_64.LEA_index (X86_64.RAX, X86_64.RAX, X86_64.RCX, 1, 8l);
+    X86_64.JMP increment;
     X86_64.Label leafTag;
-    X86_64.MOV_imm32 (X86_64.RCX, 16l);
-    X86_64.JMP haveOffset;
+    X86_64.ADD_mem_imm (X86_64.RAX, 16l, 1l);
+    X86_64.RET;
     X86_64.Label internalTag;
     X86_64.MOV_load (X86_64.RCX, X86_64.RAX, 0l);
     X86_64.PUSH X86_64.RDI;
   ]
   @ popcount X86_64.RCX X86_64.RDX X86_64.RDI
   @ [
-    X86_64.POP X86_64.RDI;
-    X86_64.SHL_imm (X86_64.RCX, 3);
-    X86_64.ADD_imm (X86_64.RCX, 8l);
-    X86_64.Label haveOffset;
-    X86_64.ADD_reg (X86_64.RAX, X86_64.RCX);
-    X86_64.MOV_load (X86_64.RCX, X86_64.RAX, 0l);
-    X86_64.ADD_imm (X86_64.RCX, 1l);
-    X86_64.MOV_store (X86_64.RAX, 0l, X86_64.RCX);
-    X86_64.Label helperRet;
-    X86_64.RET;
-  ]
+      X86_64.POP X86_64.RDI;
+      X86_64.LEA_index (X86_64.RAX, X86_64.RAX, X86_64.RCX, 8, 8l);
+      X86_64.Label increment;
+      X86_64.ADD_mem_imm (X86_64.RAX, 0l, 1l);
+      X86_64.Label helperRet;
+      X86_64.RET;
+    ]
 
 let generateDictRefCountDecHelper helperLabel keyReleasePlan
     releaseLeafDynamicValue releaseLeafListValue releaseLeafRootValueHelper
@@ -98,6 +93,8 @@ let generateDictRefCountDecHelper helperLabel keyReleasePlan
   let haveOffset = label "have_offset" in
   let collectInternal = label "collect_internal" in
   let collectLoop = label "collect_loop" in
+  let pushChild = label "push_child" in
+  let nextChild = label "next_child" in
   let freeNode = label "free_node" in
   let nextNode = label "next_node" in
   let skipFreeList = label "skip_freelist" in
@@ -120,34 +117,6 @@ let generateDictRefCountDecHelper helperLabel keyReleasePlan
     }
   in
   let leakDec = genLeakCounterDec helperCtx in
-  let addChild suffix =
-    let doneLabel = label ("child_done_" ^ suffix) in
-    let pushLabel = label ("child_push_" ^ suffix) in
-    [
-      X86_64.TEST_reg (X86_64.R10, X86_64.R10);
-      X86_64.Jcc (X86_64.EQ, doneLabel);
-      X86_64.MOV_reg (X86_64.R11, X86_64.R10);
-      X86_64.AND_imm (X86_64.R11, 3l);
-      X86_64.TEST_reg (X86_64.R11, X86_64.R11);
-      X86_64.Jcc (X86_64.EQ, doneLabel);
-      X86_64.CMP_imm (X86_64.R11, 3l);
-      X86_64.Jcc (X86_64.GT, doneLabel);
-      X86_64.MOV_reg (X86_64.R11, X86_64.R10);
-      X86_64.AND_imm (X86_64.R11, -8l);
-      X86_64.CMP_reg (X86_64.R11, freeListBase);
-      X86_64.Jcc (X86_64.B, doneLabel);
-      X86_64.CMP_reg (X86_64.R11, heapPtr);
-      X86_64.Jcc (X86_64.AE, doneLabel);
-      X86_64.TEST_reg (X86_64.RAX, X86_64.RAX);
-      X86_64.Jcc (X86_64.NE, pushLabel);
-      X86_64.MOV_reg (X86_64.RAX, X86_64.R10);
-      X86_64.JMP doneLabel;
-      X86_64.Label pushLabel;
-      X86_64.PUSH X86_64.R10;
-      X86_64.ADD_imm (X86_64.RCX, 1l);
-      X86_64.Label doneLabel;
-    ]
-  in
   let saveRegs =
     [ X.RAX; X.RCX; X.RDX; X.RDI; X.RSI; X.R8; X.R9; X.R10; X.R11; scratch ]
   in
@@ -326,16 +295,12 @@ let generateDictRefCountDecHelper helperLabel keyReleasePlan
   [
     X86_64.Label helperLabel;
     X86_64.XOR_reg (X86_64.RCX, X86_64.RCX);
-    X86_64.JMP loopCheck;
     X86_64.Label loopCheck;
     X86_64.TEST_reg (X86_64.RAX, X86_64.RAX);
     X86_64.Jcc (X86_64.EQ, popOrRet);
     X86_64.MOV_reg (X86_64.RDX, X86_64.RAX);
     X86_64.AND_imm (X86_64.RDX, 3l);
-    X86_64.TEST_reg (X86_64.RDX, X86_64.RDX);
     X86_64.Jcc (X86_64.EQ, popOrRet);
-    X86_64.CMP_imm (X86_64.RDX, 3l);
-    X86_64.Jcc (X86_64.GT, popOrRet);
     X86_64.MOV_reg (X86_64.RDI, X86_64.RAX);
     X86_64.AND_imm (X86_64.RDI, -8l);
     X86_64.CMP_reg (X86_64.RDI, freeListBase);
@@ -362,36 +327,38 @@ let generateDictRefCountDecHelper helperLabel keyReleasePlan
   ]
   @ popcount X86_64.R8 X86_64.R9 X86_64.R10
   @ [
-    X86_64.MOV_reg (X86_64.RSI, X86_64.R8);
-    X86_64.SHL_imm (X86_64.RSI, 3);
-    X86_64.ADD_imm (X86_64.RSI, 8l);
-    X86_64.Label haveOffset;
-    X86_64.MOV_reg (X86_64.R9, X86_64.RDI);
-    X86_64.ADD_reg (X86_64.R9, X86_64.RSI);
-    X86_64.MOV_load (X86_64.R10, X86_64.R9, 0l);
-    X86_64.SUB_imm (X86_64.R10, 1l);
-    X86_64.MOV_store (X86_64.R9, 0l, X86_64.R10);
-    X86_64.TEST_reg (X86_64.R10, X86_64.R10);
-    X86_64.Jcc (X86_64.NE, popOrRet);
-    X86_64.CMP_imm (X86_64.RDX, 1l);
-    X86_64.Jcc (X86_64.EQ, collectInternal);
-    X86_64.JMP freeNode;
-    X86_64.Label collectInternal;
-    X86_64.XOR_reg (X86_64.RAX, X86_64.RAX);
-    X86_64.XOR_reg (X86_64.R9, X86_64.R9);
-    X86_64.Label collectLoop;
-    X86_64.CMP_reg (X86_64.R9, X86_64.R8);
-    X86_64.Jcc (X86_64.GE, freeNode);
-    X86_64.MOV_reg (X86_64.R10, X86_64.R9);
-    X86_64.SHL_imm (X86_64.R10, 3);
-    X86_64.ADD_imm (X86_64.R10, 8l);
-    X86_64.ADD_reg (X86_64.R10, X86_64.RDI);
-    X86_64.MOV_load (X86_64.R10, X86_64.R10, 0l);
-  ]
-  @ addChild "internal"
-  @ [
-      X86_64.ADD_imm (X86_64.R9, 1l);
-      X86_64.JMP collectLoop;
+      X86_64.MOV_reg (X86_64.RSI, X86_64.R8);
+      X86_64.SHL_imm (X86_64.RSI, 3);
+      X86_64.ADD_imm (X86_64.RSI, 8l);
+      X86_64.Label haveOffset;
+      X86_64.LEA_index (X86_64.R9, X86_64.RDI, X86_64.RSI, 1, 0l);
+      X86_64.SUB_mem_imm (X86_64.R9, 0l, 1l);
+      X86_64.Jcc (X86_64.NE, popOrRet);
+      X86_64.CMP_imm (X86_64.RDX, 1l);
+      X86_64.Jcc (X86_64.EQ, collectInternal);
+      X86_64.JMP freeNode;
+      X86_64.Label collectInternal;
+      X86_64.XOR_reg (X86_64.RAX, X86_64.RAX);
+      X86_64.LEA (X86_64.R9, X86_64.RDI, 8l);
+      X86_64.TEST_reg (X86_64.R8, X86_64.R8);
+      X86_64.Jcc (X86_64.EQ, freeNode);
+      (* Queue child slots in order. The traversal validates each candidate
+       before reading its header or refcount. *)
+      X86_64.Label collectLoop;
+      X86_64.MOV_load (X86_64.R10, X86_64.R9, 0l);
+      X86_64.TEST_reg (X86_64.R10, X86_64.R10);
+      X86_64.Jcc (X86_64.EQ, nextChild);
+      X86_64.TEST_reg (X86_64.RAX, X86_64.RAX);
+      X86_64.Jcc (X86_64.NE, pushChild);
+      X86_64.MOV_reg (X86_64.RAX, X86_64.R10);
+      X86_64.JMP nextChild;
+      X86_64.Label pushChild;
+      X86_64.PUSH X86_64.R10;
+      X86_64.ADD_imm (X86_64.RCX, 1l);
+      X86_64.Label nextChild;
+      X86_64.ADD_imm (X86_64.R9, 8l);
+      X86_64.SUB_imm (X86_64.R8, 1l);
+      X86_64.Jcc (X86_64.NE, collectLoop);
       X86_64.Label freeNode;
     ]
   @ releaseLeafValueInstrs @ releaseCollisionValueInstrs
