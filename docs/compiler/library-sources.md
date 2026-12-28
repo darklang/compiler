@@ -116,7 +116,7 @@ read or construct their two fixed-width limbs.
 | `packages/darklang/stdlib/result.dark` | `Darklang.Stdlib.Result`  | `packages/darklang/stdlib/result.dark` |
 | `packages/darklang/stdlib/option.dark` | `Darklang.Stdlib.Option`  | `packages/darklang/stdlib/option.dark` |
 | `packages/darklang/stdlib/list/sortByComparatorHelpers.dark` | `Darklang.Stdlib.List.SortByComparatorHelpers`  | `packages/darklang/stdlib/list.dark` |
-| `packages/darklang/stdlib/list.dark` | `Darklang.Stdlib.List`  | `packages/darklang/stdlib/list.dark`. The pinned `List.setAt` is selected directly and calls native `Builtin.listSetAt`. |
+| `packages/darklang/stdlib/list.dark` | `Darklang.Stdlib.List`  | `packages/darklang/stdlib/list.dark`. The compiler's `List.setAt` checks bounds once and calls the native update helper directly. |
 | `packages/darklang/stdlib/__print.dark` | `Darklang.Stdlib`  | `packages/darklang/stdlib/print.dark` |
 | `packages/darklang/stdlib/float64.dark` | `Darklang.Stdlib.Float64`  | `packages/darklang/stdlib/float64.dark` |
 | `packages/darklang/stdlib/float32.dark` | `Darklang.Stdlib.Float32` | `packages/darklang/stdlib/float32.dark`. The pinned `Float32.parse` returns a `Result` using the option returned by native `Builtin.float32Parse`. |
@@ -330,4 +330,4 @@ read or construct their two fixed-width limbs.
 | `packages/darklang/stdlib/json/__parseError.dark` | `Darklang.Stdlib.Json.ParseError` | Path helpers for compiler-generated decoders. The interpreter supplies the error types and formatters in `packages/darklang/stdlib/json.dark`. |
 | `packages/darklang/stdlib/json.dark` | `Darklang.Stdlib.Json`  | `packages/darklang/stdlib/json.dark` |
 | `packages/darklang/stdlib/test.dark` | `Darklang.Stdlib.Test` | Native runtime-error and equality assertions with statically generated value diagnostics; original Result, pass, fail, expect and all come from the imported source |
-| `packages/darklang/stdlib/__builtin/__stdlib.dark` | `Builtin` | Interpreter builtin declarations backed by compiler implementations. Pinned public functions such as `List.setAt` and `Float32.parse` use the builtin results to provide their own public APIs. |
+| `packages/darklang/stdlib/__builtin/__stdlib.dark` | `Builtin` | Interpreter builtin declarations backed by compiler implementations. `Builtin.listSetAt` returns the original list when the index is out of bounds. |
