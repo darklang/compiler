@@ -32,3 +32,24 @@ let patternFloat (xs: List<Float>) : Float =
   | [] -> 0.0
 
 let xs = Stdlib.List.map (Stdlib.List.range 1L 65L) Stdlib.Int64.toFloat64 in patternFloat (Stdlib.List.drop xs 32L) = 33.0
+
+// Dropping an element from a slice must leave a shared root's window unchanged.
+let patternRest (xs: List<PatternItem>) : List<PatternItem> =
+  match xs with
+  | _ :: rest -> rest
+  | [] -> []
+
+let xs = patternSlice () in let ys = patternRest xs in ((patternChoose xs true).label, (patternChoose ys true).label) = ("item-32", "item-33")
+patternTotal (patternRest (patternSlice ())) 0L = 1617L
+patternTotal (patternRest [patternItem 1L, patternItem 2L, patternItem 3L]) 0L = 5L
+patternRest [patternItem 1L] = []
+
+// A scalar loop owns its successive tails. Its input may still be shared
+// with the caller, including when it starts inside the second vector leaf.
+let patternWordSum (xs: List<Int64>) (acc: Int64) : Int64 =
+  match xs with
+  | [] -> acc
+  | h :: t -> patternWordSum t (acc + h)
+
+let xs = Stdlib.List.drop (Stdlib.List.range 1L 65L) 32L in let total = patternWordSum xs 0L in (total, Stdlib.List.head xs) = (1617L, Some 33L)
+patternWordSum (Stdlib.List.drop (Stdlib.List.range 1L 65L) 32L) 0L = 1617L

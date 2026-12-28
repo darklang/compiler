@@ -286,8 +286,8 @@ let functionIdString id =
    Keep per-name queues so duplicate function names (e.g. lifted __closure_N from
    different compilation units) preserve distinct bodies in original order.
 *)
-let lowerToAllocatedLirWithKnownGroups externalSummaries target verbosity
-    (options : compilerOptions) elapsed passTimingRecorder
+let lowerToAllocatedLirWithKnownGroups ?afterTailCalls externalSummaries target
+    verbosity (options : compilerOptions) elapsed passTimingRecorder
     releasePlanSummaryCache stageSuffix functionGroups
     (registries : R.registries) projectedMirRegistries externalReturnTypes =
   let suffix = if stageSuffix = "" then "" else " (" ^ stageSuffix ^ ")" in
@@ -329,7 +329,7 @@ let lowerToAllocatedLirWithKnownGroups externalSummaries target verbosity
               Result.map
                 (fun (mir, variants, records) ->
                   (prior @ mir, variants, records))
-                (ANF_to_MIR.toMIRSSAFunctionsOnlyWithTrace
+                (ANF_to_MIR.toMIRSSAFunctionsOnlyWithTrace ?afterTailCalls
                    (timingRecorder passTimingRecorder)
                    projectedMirRegistries registries.R.recursiveMembers
                    (not options.disableTCO) groupFunctions typeMap

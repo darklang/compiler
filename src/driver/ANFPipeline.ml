@@ -439,6 +439,11 @@ let buildAnf ?compiledApart verbosity (options : compilerOptions) elapsed
   in
   if verbosity >= 1 then
     Output.println "  [anf.reference-counts] Reference Count Insertion...";
+  (* Only user units run list pattern specialization after this pass. *)
+  let ownListWalks =
+    specializeInternalSignatures
+    && not (options.disableInlining || options.disableTCO)
+  in
   let rcStart = elapsed () in
   let ssaAfterRC =
     List.concat_map
@@ -447,16 +452,16 @@ let buildAnf ?compiledApart verbosity (options : compilerOptions) elapsed
         match FunctionIdMap.tryFind ssa.SSAANF.id owningEntries with
         | None ->
             [
-              RcSSARefCountInsertion.insertBlockLocal ctx frontierParams
+              RcSSARefCountInsertion.insertBlockLocal ~ownListWalks ctx frontierParams
                 RcSSARefCountInsertion.Plain ssa;
             ]
         | Some owning ->
             let owningParams = paramsOf owningFrontiers ssa in
             let borrowing =
-              RcSSARefCountInsertion.insertBlockLocal ctx frontierParams
+              RcSSARefCountInsertion.insertBlockLocal ~ownListWalks ctx frontierParams
                 (RcSSARefCountInsertion.RedirectTo
                    ( owning.SSAANF.id,
-                     RcSSARefCountInsertion.ownedParams ctx owningParams ssa ))
+                     RcSSARefCountInsertion.ownedParams ~ownListWalks ctx owningParams ssa ))
                 ssa
             in
             if
@@ -466,7 +471,7 @@ let buildAnf ?compiledApart verbosity (options : compilerOptions) elapsed
             then
               [
                 borrowing;
-                RcSSARefCountInsertion.insertBlockLocal ctx owningParams
+                RcSSARefCountInsertion.insertBlockLocal ~ownListWalks ctx owningParams
                   (RcSSARefCountInsertion.OwningEntry ssa.SSAANF.id)
                   owning;
               ]

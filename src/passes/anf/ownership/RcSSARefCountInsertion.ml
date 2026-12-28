@@ -89,7 +89,8 @@ let isEmptyListCall reg = function
 let listHeadSource = SSAListPatterns.borrowedHead
 
 (* An owning entry's self calls name the borrowing entry: `alsoSelf`. *)
-let definitions ?(alsoSelf = fun _ -> false) ctx frontier (func : S.functionDef)
+let definitions ?(alsoSelf = fun _ -> false) ~ownListWalks ctx frontier
+    (func : S.functionDef)
     =
   let types = func.S.freshValueTypes in
   let operations =
@@ -250,13 +251,47 @@ let definitions ?(alsoSelf = fun _ -> false) ctx frontier (func : S.functionDef)
              selfArguments
     | _ -> false
   in
+  (* A scalar walk can also own its current list. It retains the incoming
+     list once, then transfers each new tail into the next iteration. Keep
+     this separate from update loops that carry other managed state. *)
+  let traversesList index (param : A.typedParam) =
+    match param.A.typ with
+    | AST.TList elem when EscapeAnalysisFacts.isScalarType elem ->
+        selfArguments <> []
+        && List.for_all
+             (fun (other : A.typedParam) ->
+               other.A.id = param.A.id
+               || EscapeAnalysisFacts.isScalarType other.A.typ)
+             func.S.typedParams
+        && M.for_all
+             (fun id operation ->
+               match operation with
+               | A.Call (target, _) when target = func.S.id || alsoSelf target ->
+                   exists (Set.mem id) (M.find_opt id returned.Ret.afterDefinition)
+               | _ -> true)
+             operations
+        && List.for_all
+             (fun args ->
+               match List.nth_opt args index with
+               | Some (A.Var value) -> (
+                   match M.find_opt (root value) operations with
+                   | Some (A.Call (target, [ A.Var source ])) ->
+                       root source = param.A.id
+                       && named ctx.F.funcReg target
+                            (String.equal "Darklang.Stdlib.List.__tail_i64")
+                   | _ -> false)
+               | _ -> false)
+             selfArguments
+    | _ -> false
+  in
   let accumulator index (param : A.typedParam) =
     returningSelf
     && (accumulates index
         && (match param.A.typ with
            | AST.TString | AST.TList _ | AST.TDict _ -> true
            | _ -> false)
-       || updatedList index param)
+       || updatedList index param
+       || ownListWalks && traversesList index param)
   in
   (* Loop state and returned records or tuples are owned on their own. *)
   let ownedState (param : A.typedParam) =
@@ -493,18 +528,21 @@ let descending owners =
    The successor owns a retained borrowed projection.
    Its aggregate source no longer needs to survive the edge.
 *)
-let ownedParams ctx frontier (func : S.functionDef) =
-  (definitions (F.withTempTypes ctx func.S.freshValueTypes) frontier func)
+let ownedParams ?(ownListWalks = false) ctx frontier (func : S.functionDef) =
+  (definitions ~ownListWalks
+     (F.withTempTypes ctx func.S.freshValueTypes)
+     frontier func)
     .ownedParams
 
-let insertBlockLocalOperations ctx frontier selfTail (func : S.functionDef) =
+let insertBlockLocalOperations ~ownListWalks ctx frontier selfTail
+    (func : S.functionDef) =
   let alsoSelf target =
     match selfTail with
     | OwningEntry borrowing -> target = borrowing
     | _ -> false
   in
   let definitions =
-    definitions ~alsoSelf
+    definitions ~alsoSelf ~ownListWalks
       (F.withTempTypes ctx func.S.freshValueTypes)
       frontier func
   in
@@ -1205,6 +1243,6 @@ let markUniqueSets reg (func : S.functionDef) =
         func.S.blocks;
   }
 
-let insertBlockLocal ctx frontier selfTail func =
+let insertBlockLocal ?(ownListWalks = false) ctx frontier selfTail func =
   markUniqueSets ctx.F.funcReg
-    (insertBlockLocalOperations ctx frontier selfTail func)
+    (insertBlockLocalOperations ~ownListWalks ctx frontier selfTail func)

@@ -2066,9 +2066,9 @@ let toMIRFunctionsOnlyInternal phaseRecorder projectedRegistries tailCallConfig
    Lower functions whose ownership operations have already been inserted on
    SSA ANF blocks. No ANF or MIR SSA reconstruction is performed here.
 *)
-let toMIRSSAFunctionsOnlyWithTrace phaseRecorder projectedRegistries
-    recursiveMembers enableTCO functions typeMap typeReg variantLookup
-    typeRegForRecords returnTypeReg functionNames =
+let toMIRSSAFunctionsOnlyWithTrace ?(afterTailCalls = Fun.id) phaseRecorder
+    projectedRegistries recursiveMembers enableTCO functions typeMap typeReg
+    variantLookup typeRegForRecords returnTypeReg functionNames =
   let withTailCalls =
     if enableTCO then
       List.map (SSATailCallDetection.detect recursiveMembers) functions
@@ -2078,7 +2078,7 @@ let toMIRSSAFunctionsOnlyWithTrace phaseRecorder projectedRegistries
     ResultList.mapResults
       (fun func ->
         convertSSAANFFunction func typeMap typeReg returnTypeReg functionNames)
-      withTailCalls
+      (afterTailCalls withTailCalls)
   in
   Option.iter
     (fun record -> record "SSA ANF -> MIR Function Conversion" 0.0)

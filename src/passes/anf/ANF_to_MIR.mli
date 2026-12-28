@@ -130,6 +130,7 @@ val toMIRFunctionsOnlyWithTrace :
   result
 
 val toMIRSSAFunctionsOnlyWithTrace :
+  ?afterTailCalls:(SSAANF.functionDef list -> SSAANF.functionDef list) ->
   (string -> float -> unit) option ->
   (MIR.variantRegistry * MIR.recordRegistry) option ->
   AST.loweredRecursiveMember FunctionIdMap.t ->
