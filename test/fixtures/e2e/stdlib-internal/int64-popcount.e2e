@@ -6,3 +6,7 @@ let bits (n: Int64) : Int64 = Stdlib.Int64.__popcount(n)
 // Read a bitmap at runtime and count a second bitmap in the same process.
 let countRuntimeBitmap (text: String) : Int64 = match Stdlib.Int64.parse(text) with | Ok(value) -> bits(value) | Error(_) -> Builtin.crash("invalid bitmap")
 (match Stdlib.Env.get("POPCOUNT_BITMAP") with | Some(text) -> (countRuntimeBitmap(text), bits(-1s64)) | None -> Builtin.crash("missing bitmap")) = (1s64, 64s64) env="POPCOUNT_BITMAP=-9223372036854775808"
+
+// Child indices count the set bits below the selected bitmap position.
+let childIndex (bitmap: Int64) (bit: Int64) : Int64 = Stdlib.Dict.__childIndex(bitmap, bit)
+(childIndex(-1s64, 0s64), childIndex(-1s64, 63s64), childIndex(-9223372036854775807s64, 63s64), childIndex(5s64, 3s64) + 2s64) = (0s64, 63s64, 1s64, 4s64) disable_opt_inline=true

@@ -765,6 +765,41 @@ let directReturnMoves dest typ =
       | L.Physical L.X0 -> []
       | _ -> [ L.Mov (reg, L.Reg (L.Physical L.X0)) ] )
 
+let popCountId = AST.namedFunctionId "Darklang.Stdlib.Int64.__popcount"
+let dictChildIndexId = AST.namedFunctionId "Darklang.Stdlib.Dict.__childIndex"
+
+type arm64BitCount =
+  | CountBits of M.operand
+  | CountBitsBelow of M.operand * M.operand
+
+let arm64BitCount arch name args argTypes returnType =
+  match (arch, args, argTypes, returnType) with
+  | Platform.ARM64, [ value ], [ AST.TInt64 ], AST.TInt64 when name = popCountId ->
+      Some (CountBits value)
+  | Platform.ARM64, [ bitmap; bit ], [ AST.TInt64; AST.TInt64 ], AST.TInt64
+    when name = dictChildIndexId ->
+      Some (CountBitsBelow (bitmap, bit))
+  | _ -> None
+
+let selectArm64BitCount dest operation state =
+  match operation with
+  | CountBits value ->
+      let+ loads, reg, next = ensureInRegister value state in
+      (loads @ [ L.PopCount64 (dest, reg) ], next)
+  | CountBitsBelow (bitmap, bit) ->
+      let* bitmapLoads, bitmap, afterBitmap = ensureInRegister bitmap state in
+      let+ bitLoads, bit, afterBit = ensureInRegister bit afterBitmap in
+      let mask, next = freshTempReg afterBit in
+      ( bitmapLoads @ bitLoads
+        @ [
+            L.Mov (mask, L.Imm 1L);
+            L.Lsl (mask, mask, bit);
+            L.Sub (mask, mask, L.Imm 1L);
+            L.And (mask, bitmap, mask);
+            L.PopCount64 (dest, mask);
+          ],
+        next )
+
 let selectDirectCall dest name args argTypes returnType state =
   let lirDest = vregToLIRReg dest in
   let save = [ L.SaveRegs ([], []) ] in
@@ -1285,8 +1320,10 @@ let selectInstr arch instr variantRegistry recordRegistry printRcContext
   | M.BinOp (dest, op, left, right, typ) ->
       selectBinOp arch dest op left right typ state
   | M.UnaryOp (dest, op, src) -> selectUnaryOp dest op src state
-  | M.Call (dest, name, args, argTypes, ret) ->
-      selectDirectCall dest name args argTypes ret state
+  | M.Call (dest, name, args, argTypes, ret) -> (
+      match arm64BitCount arch name args argTypes ret with
+      | Some operation -> selectArm64BitCount (vregToLIRReg dest) operation state
+      | None -> selectDirectCall dest name args argTypes ret state)
   | M.TailCall (name, args, argTypes, _) ->
       selectTailCall name args argTypes state
   | M.IndirectCall (dest, func, args, _, ret) ->
@@ -1892,7 +1929,27 @@ let selectBlocksWithModuloChecks arch (_functionName : string)
   let rec loop instrs counter currentLabel currentInstrsRev blocksRev
       currentState =
     match instrs with
-    | [] -> Ok (blocksRev, counter, currentLabel, currentInstrsRev, currentState)
+    | [] ->
+        Ok (blocksRev, currentLabel, currentInstrsRev, currentState, false)
+    | [ M.TailCall (name, args, argTypes, ret) ]
+      when (match block.M.terminator with M.Ret _ -> true | _ -> false) ->
+        let* instrs, next, returnsResult =
+          match arm64BitCount arch name args argTypes ret with
+          | Some operation ->
+              let+ instrs, next =
+                selectArm64BitCount (L.Physical L.X0) operation currentState
+              in
+              (instrs, next, true)
+          | None ->
+              let+ instrs, next = selectTailCall name args argTypes currentState in
+              (instrs, next, false)
+        in
+        Ok
+          ( blocksRev,
+            currentLabel,
+            List.rev_append instrs currentInstrsRev,
+            next,
+            returnsResult )
     | instr :: rest -> (
         match instr with
         | M.BinOp (_, M.Div, _, M.Int64Const divisor, typ)
@@ -1970,14 +2027,15 @@ let selectBlocksWithModuloChecks arch (_functionName : string)
             in
             match instr with
             | M.RuntimeError _ | M.RuntimeErrorString _ ->
-                Ok (blocksRev, counter, currentLabel, reversed, next)
+                Ok (blocksRev, currentLabel, reversed, next, false)
             | _ -> loop rest counter currentLabel reversed blocksRev next))
   in
-  let* blocksRev, _, currentLabel, reversed, after =
+  let* blocksRev, currentLabel, reversed, after, returnsResult =
     loop block.M.instrs 0 (convertLabel block.M.label) [] [] state
   in
   let+ termInstrs, terminator, next =
-    selectTerminator block.M.terminator returnType after
+    if returnsResult then Ok ([], L.Ret, after)
+    else selectTerminator block.M.terminator returnType after
   in
   let final : L.basicBlock =
     {
