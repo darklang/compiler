@@ -891,7 +891,6 @@ Darklang.Language.Tests.Apply.InvalidFnCalls.wrongReturnTypeRaises
 Darklang.Language.Tests.Apply.InvalidFnCalls.wrongTypedReturnRaises
 Darklang.Language.Tests.Apply.NamedCallbacks.returnChecked
 Darklang.Language.Tests.Apply.TypedFnValues.argsCheckedAgainstTheTypeArgs
-Darklang.Language.Tests.Apply.TypedFnValues.passedToAnotherFn
 Darklang.Language.Tests.Apply.TypedFnValues.typeArgsCannotBeGivenTwice
 Darklang.Language.Tests.Apply.TypedFnValues.wrongNumberOfTypeArgsRaises
 Darklang.Language.Tests.Apply.aListOfTuplesThatDoesNotFitRaises

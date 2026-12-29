@@ -42,6 +42,17 @@ let create owner symbols =
     earlyReturns = [];
   }
 
+(* A let continuation may constrain the initializer during a speculative
+   check. Keep its inference variables, but check bindings and obligations
+   in source order using the original state. *)
+let withInferredTypes ~from state =
+  {
+    state with
+    substitution = from.substitution;
+    flexible = from.flexible;
+    nextVariable = from.nextVariable;
+  }
+
 let resolve state = Types.applySubst state.substitution
 
 let isFlexible state = function

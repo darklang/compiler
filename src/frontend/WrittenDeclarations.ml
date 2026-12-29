@@ -342,6 +342,18 @@ let checkTypeDeclaration internalAccess types colliding symbols path
    the restricted resolver as type declarations are brought into this path. *)
 let builtinFunctions = [ "Builtin.crash" ]
 
+(* The interpreter invokes an applicable value with the arguments at the
+   call site. If a tuple-annotated callback is only called with the tuple
+   components separately, check the declaration and its callers with that
+   native calling convention. A packed call or an escaped callback still
+   uses its declared tuple signature. *)
+let[@warning "-4"] callbackParameter body name = function
+  | AST.TFunction ([ AST.TTuple fields ], return)
+    when WrittenLetSupport.directCallArity name body = Some (List.length fields)
+    ->
+      AST.TFunction (fields, return)
+  | typ -> typ
+
 let[@warning "-4"] predeclareFunctions internalAccess types items symbols =
   let builtinFunctions, builtinSymbols =
     List.fold_left
@@ -411,12 +423,17 @@ let[@warning "-4"] predeclareFunctions internalAccess types items symbols =
                   @@ bind
                     (ResultList.traverse
                        (function
-                         | WT.FPUnit _ -> Ok AST.TUnit
-                         | WT.FPNormal (_, _, typ, _, _, _, _) ->
-                             resolveWrittenType internalAccess types path
-                               typeParams typ)
+                         | WT.FPUnit _ -> Ok ("", AST.TUnit)
+                         | WT.FPNormal (_, identifier, typ, _, _, _, _) ->
+                             let name = identifier.WT.name in
+                             map
+                               (fun typ ->
+                                 (name, callbackParameter fn.WT.body name typ))
+                               (resolveWrittenType internalAccess types path
+                                  typeParams typ))
                        fn.WT.parameters)
                     (fun parameters ->
+                      let parameterNames, parameters = List.split parameters in
                       map
                         (fun return ->
                           let id, symbols = C.internFunction name symbols in
@@ -429,14 +446,7 @@ let[@warning "-4"] predeclareFunctions internalAccess types items symbols =
                                 allowsExplicitTypeArgs =
                                   path <> [ "Builtin" ] || explicitParams <> [];
                                 parameters;
-                                parameterNames =
-                                  List.map
-                                    (function
-                                      | WT.FPUnit _ -> ""
-                                      | WT.FPNormal (_, identifier, _, _, _, _, _)
-                                        ->
-                                          identifier.WT.name)
-                                    fn.WT.parameters;
+                                parameterNames;
                                 return;
                               }
                               functions,

@@ -9,6 +9,7 @@ val returnScope :
   AST.bindingId -> AST.semanticType -> CheckedAST.expr -> t -> CheckedAST.expr
 
 val symbols : t -> CheckedAST.symbols
+val withInferredTypes : from:t -> t -> t
 val resolve : t -> AST.semanticType -> AST.semanticType
 val isFlexible : t -> AST.semanticType -> bool
 val resolveExpression : t -> CheckedAST.expr -> CheckedAST.expr

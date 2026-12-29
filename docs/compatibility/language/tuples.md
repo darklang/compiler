@@ -26,5 +26,14 @@ that left-to-right order. Tuple types use `A * B`; projection accepts numeric po
 `value.1` and `value.1.2`, destructuring, or `Stdlib.Tuple2`/`Stdlib.Tuple3`.
 
 Generated compiler AST retains `TupleAccess` as an AOT-only typed lowering
-operation used by compiler-owned sources. Multi-argument function types use
-`A -> B -> C`.
+operation used by compiler-owned sources. `(A, B) -> C` takes two arguments,
+and `(A * B) -> C` takes one tuple.
+
+The interpreter invokes a callback with the arguments written at the call
+site. The compiler supports a function such as `TypedFnValues.twice` whose
+callback annotation takes one tuple and whose body always calls that parameter
+directly with the tuple's components as separate arguments. The compiler
+checks the callback's argument and result types using that call shape. A
+callback that takes an actual tuple still needs a packed call such as
+`f((a, b))`. The pinned `passedToAnotherFn` test and
+`tuple-annotated-callback.e2e` cover both calling conventions.

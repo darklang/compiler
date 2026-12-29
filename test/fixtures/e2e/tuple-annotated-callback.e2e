@@ -1,0 +1,20 @@
+// Tuple-annotated parameters used as multi-argument callbacks retain the supplied callable's arity.
+let twice(f: (List<Int64> * (Int64 -> Int64)) -> List<Int64>): List<Int64> =
+  f(f([1, 2], fun x -> x + 1), fun x -> x * 10)
+
+let callTuple(f: (Int64 * Int64) -> Int64): Int64 =
+  f((20, 22))
+
+let tupleSum(values: (Int64 * Int64)): Int64 =
+  let (a, b) = values
+  a + b
+
+let callSplitWithShadow(f: (Int64 * Int64) -> Int64): Int64 =
+  let subtotal = 20 |> f(21)
+  let f = fun pair -> tupleSum(pair)
+  subtotal + f((0, 1))
+
+twice(Stdlib.List.map<Int64, Int64>) = [20, 30]
+callTuple(tupleSum) = 42
+callSplitWithShadow(fun(a, b) -> a + b) = 42
+callSplitWithShadow(tupleSum) = compileerror="TTuple"
