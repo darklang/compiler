@@ -11,21 +11,46 @@ module T = MIRLoopTopology
 *)
 let isScalarReturnType = MIRUnrolling.isScalarValueType
 
-(*
-   Check if an instruction is safe to hoist out of a loop.
-*)
-let isHoistableInstrWithEffectFreeCalls functions = function
+let isHoistableInstr purity = function
+  | BinOp (_, (Div | Mod), _, divisor, typ) when typ <> AST.TFloat64 -> (
+      match divisor with Int64Const value -> value <> 0L | _ -> false)
   | BinOp _ | UnaryOp _ | HeapLoad _ | FloatSqrt _ | FloatAbs _ | FloatNeg _
   | Int64ToFloat _ | FloatToInt64 _ | FloatToBits _ ->
       true
   | Call (_, fn, _, _, typ) ->
-      SpecializationIdentity.FunctionSet.mem fn functions
-      && isScalarReturnType typ
+      isScalarReturnType typ
+      && Option.exists
+           (fun summary ->
+             not
+               (summary.F.observableEffects || summary.F.mayTrap
+              || summary.F.mayDiverge))
+           (FunctionIdMap.tryFind fn purity)
   | _ -> false
 
-let isHoistableInstr instr =
-  isHoistableInstrWithEffectFreeCalls SpecializationIdentity.FunctionSet.empty
-    instr
+let canCacheCall purity fn typ =
+  isScalarReturnType typ
+  && Option.exists
+       (fun summary ->
+         (not (summary.F.observableEffects || summary.F.readsMutableState))
+         && (summary.F.mayTrap || summary.F.mayDiverge))
+       (FunctionIdMap.tryFind fn purity)
+
+let loopPreservesMemory purity cfg blocks =
+  let preserves = function
+    | Call (_, fn, _, _, _) | TailCall (fn, _, _, _) ->
+        Option.exists
+          (fun summary -> not summary.F.observableEffects)
+          (FunctionIdMap.tryFind fn purity)
+    | RuntimeError _ | RuntimeErrorString _ -> true
+    | BinOp _ -> true
+    | instr -> not (F.hasSideEffects instr)
+  in
+  LabelSet.for_all
+    (fun label ->
+      match LabelMap.find_opt label cfg.blocks with
+      | Some block -> List.for_all preserves block.instrs
+      | None -> Crash.crash "LICM loop contains a missing block")
+    blocks
 
 let nextInt value = Int32.to_int (Int32.add (Int32.of_int value) 1l)
 let compareLabel (Label a) (Label b) = StringOrder.compare a b
@@ -61,8 +86,7 @@ let loopDefs (cfg : cfg) blocks =
    edges to one block and preserves SSA by merging each header phi's outside values
    in a new preheader phi.  Existing simple preheaders are deliberately unchanged.
 *)
-let canonicalizeLoopPreheaders functions (topology : T.loopTopology) (cfg : cfg)
-    =
+let canonicalizeLoopPreheaders purity (topology : T.loopTopology) (cfg : cfg) =
   let fresh (cfg : cfg) (Label header) =
     let rec choose index =
       let suffix =
@@ -128,7 +152,7 @@ let canonicalizeLoopPreheaders functions (topology : T.loopTopology) (cfg : cfg)
                       match F.getInstrDest instr with
                       | None -> false
                       | Some _ ->
-                          isHoistableInstrWithEffectFreeCalls functions instr
+                          isHoistableInstr purity instr
                           && VRegSet.for_all
                                (fun used -> not (VRegSet.mem used defs))
                                (F.getInstrUses instr))
@@ -244,15 +268,75 @@ let resolveInvariantOperand invariants operand =
   in
   resolve VRegSet.empty operand
 
+let findInvariantPhis cfg blocks defs resolveOp =
+  let rec find current =
+    let next =
+      LabelSet.fold
+        (fun label current ->
+          match LabelMap.find_opt label cfg.blocks with
+          | None -> current
+          | Some block ->
+              List.fold_left
+                (fun current instr ->
+                  match instr with
+                  | Phi (dest, sources, _) -> (
+                      let sources =
+                        List.map
+                          (fun (op, label) ->
+                            ( resolveInvariantOperand current (resolveOp op),
+                              label ))
+                          sources
+                      in
+                      let outside =
+                        List.filter
+                          (fun (_, label) -> not (LabelSet.mem label blocks))
+                          sources
+                      and inside =
+                        List.filter
+                          (fun (_, label) -> LabelSet.mem label blocks)
+                          sources
+                      in
+                      match outside with
+                      | [] -> current
+                      | (operand, _) :: rest ->
+                          if List.for_all (fun (op, _) -> op = operand) rest
+                          then
+                            let invariant =
+                              match operand with
+                              | Register reg ->
+                                  (not (VRegSet.mem reg defs))
+                                  || VRegMap.mem reg current
+                              | _ -> true
+                            in
+                            let insideOk =
+                              List.for_all
+                                (fun (op, _) ->
+                                  match op with
+                                  | Register reg when reg = dest -> true
+                                  | _ -> op = operand)
+                                inside
+                            in
+                            if invariant && insideOk then
+                              VRegMap.add dest operand current
+                            else current
+                          else current)
+                  | _ -> current)
+                current block.instrs)
+        blocks current
+    in
+    if VRegMap.equal ( = ) next current then current else find next
+  in
+  find VRegMap.empty
+
 (*
    Apply loop-invariant code motion for loops with a simple preheader.
    Discovery can find a consumer in an earlier block on a later
    pass. Schedule the collected instructions by dependency before
    moving them together into the preheader.
 *)
-let applyLoopInvariantCodeMotionWithEffectFreeCalls functions
-    (topology : T.loopTopology) (cfg : cfg) =
-  let cfg, canonicalized = canonicalizeLoopPreheaders functions topology cfg in
+let hoistSpeculatableInstructions purity (topology : T.loopTopology) (cfg : cfg)
+    =
+  let cfg, canonicalized = canonicalizeLoopPreheaders purity topology cfg in
   let topology =
     if canonicalized then
       match T.tryBuildLoopTopology cfg with
@@ -323,72 +407,7 @@ let applyLoopInvariantCodeMotionWithEffectFreeCalls functions
                  |> List.sort compareLabel)
             in
             let resolveOp = resolveCopyForLicm copies in
-            let rec findInvariantPhis current =
-              let next =
-                LabelSet.fold
-                  (fun label current ->
-                    match LabelMap.find_opt label cfg.blocks with
-                    | None -> current
-                    | Some block ->
-                        List.fold_left
-                          (fun current instr ->
-                            match instr with
-                            | Phi (dest, sources, _) -> (
-                                let sources =
-                                  List.map
-                                    (fun (op, label) ->
-                                      ( resolveInvariantOperand current
-                                          (resolveOp op),
-                                        label ))
-                                    sources
-                                in
-                                let outside =
-                                  List.filter
-                                    (fun (_, label) ->
-                                      not (LabelSet.mem label blocks))
-                                    sources
-                                and inside =
-                                  List.filter
-                                    (fun (_, label) ->
-                                      LabelSet.mem label blocks)
-                                    sources
-                                in
-                                match outside with
-                                | [] -> current
-                                | (operand, _) :: rest ->
-                                    if
-                                      List.for_all
-                                        (fun (op, _) -> op = operand)
-                                        rest
-                                    then
-                                      let invariant =
-                                        match operand with
-                                        | Register reg ->
-                                            (not (VRegSet.mem reg defs))
-                                            || VRegMap.mem reg current
-                                        | _ -> true
-                                      in
-                                      let insideOk =
-                                        List.for_all
-                                          (fun (op, _) ->
-                                            match op with
-                                            | Register reg when reg = dest ->
-                                                true
-                                            | _ -> op = operand)
-                                          inside
-                                      in
-                                      if invariant && insideOk then
-                                        VRegMap.add dest operand current
-                                      else current
-                                    else current)
-                            | _ -> current)
-                          current block.instrs)
-                  blocks current
-              in
-              if VRegMap.equal ( = ) next current then current
-              else findInvariantPhis next
-            in
-            let invariantPhis = findInvariantPhis VRegMap.empty in
+            let invariantPhis = findInvariantPhis cfg blocks defs resolveOp in
             let invariantRegs =
               VRegSet.of_list (List.map fst (VRegMap.bindings invariantPhis))
             in
@@ -414,6 +433,7 @@ let applyLoopInvariantCodeMotionWithEffectFreeCalls functions
               | FloatToBits (dest, src) -> FloatToBits (dest, sub src)
               | _ -> instr
             in
+            let stableMemory = lazy (loopPreservesMemory purity cfg blocks) in
             let rec findHoistable invariants hoists =
               let invariants, hoists, changed =
                 List.fold_left
@@ -437,14 +457,20 @@ let applyLoopInvariantCodeMotionWithEffectFreeCalls functions
                                   if VRegSet.mem dest invariants then
                                     (found, invariants, changed)
                                   else if
-                                    isHoistableInstrWithEffectFreeCalls
-                                      functions instr
+                                    isHoistableInstr purity instr
                                     && usesInvariant
-                                    && (match instr with
-                                       | HeapLoad (_, addr, _, _) ->
-                                           runsEveryIteration label
-                                           || VRegSet.mem addr fixedLayout
-                                       | _ -> true)
+                                    &&
+                                    match instr with
+                                    | Call (_, fn, _, _, _) ->
+                                        Option.exists
+                                          (fun summary ->
+                                            (not summary.F.readsMutableState)
+                                            || Lazy.force stableMemory)
+                                          (FunctionIdMap.tryFind fn purity)
+                                    | HeapLoad (_, addr, _, _) ->
+                                        runsEveryIteration label
+                                        || VRegSet.mem addr fixedLayout
+                                    | _ -> true
                                   then
                                     ( found @ [ instr ],
                                       VRegSet.add dest invariants,
@@ -533,12 +559,401 @@ let applyLoopInvariantCodeMotionWithEffectFreeCalls functions
   in
   (optimized, changed, topology)
 
+let replaceBackedge cfg header latch =
+  let instrs =
+    List.map
+      (function
+        | Phi (reg, sources, typ) ->
+            Phi
+              ( reg,
+                List.filter (fun (_, pred) -> pred <> latch.label) sources,
+                typ )
+        | instr -> instr)
+      header.instrs
+  in
+  let blocks =
+    cfg.blocks
+    |> LabelMap.add header.label { header with instrs }
+    |> LabelMap.add latch.label latch
+  in
+  { cfg with blocks }
+
+(* After the first successful comparison, adding one reaches a signed upper
+   bound without overflow. A lower-bound guard remains true as the index rises. *)
+let tryReturnCountingBound (topology : T.loopTopology) cfg =
+  let copies = lazy (resolveCopyForLicm (buildCopyMapForLicm cfg)) in
+  let find header blocks =
+    match LabelSet.elements (LabelSet.remove header blocks) with
+    | [ latch ] -> (
+        match
+          ( LabelMap.find_opt header cfg.blocks,
+            LabelMap.find_opt latch cfg.blocks )
+        with
+        | Some head, Some body -> (
+            match (head.terminator, body.terminator) with
+            | Branch (Register condition, enter, exit), Jump back
+              when enter = latch && back = header && header <> cfg.entry
+                   && Option.exists
+                        (fun preds -> List.length preds = 2)
+                        (LabelMap.find_opt header topology.T.predecessors) -> (
+                match LabelMap.find_opt exit cfg.blocks with
+                | Some { instrs = []; terminator = Ret (Register counter); _ }
+                  ->
+                    let boundComparison = function
+                      | BinOp (test, Lt, Register index, bound, AST.TInt64)
+                        when index = counter ->
+                          Some (test, bound)
+                      | _ -> None
+                    in
+                    let copies = Lazy.force copies in
+                    let defs = loopDefs cfg blocks in
+                    let phis = findInvariantPhis cfg blocks defs copies in
+                    let outside operand =
+                      match resolveInvariantOperand phis (copies operand) with
+                      | Register reg -> not (VRegSet.mem reg defs)
+                      | _ -> true
+                    in
+                    let stringPointers =
+                      List.fold_left
+                        (fun pointers -> function
+                          | StringToRawPtr (dest, value) when outside value ->
+                              VRegSet.add dest pointers
+                          | _ -> pointers)
+                        VRegSet.empty head.instrs
+                    in
+                    let lengthReads, guard =
+                      head.instrs
+                      |> List.filter (function
+                        | Phi _ | Mov _ -> false
+                        | StringToRawPtr (dest, _) ->
+                            not (VRegSet.mem dest stringPointers)
+                        | _ -> true)
+                      |> List.partition (F.isStringLengthRead stringPointers)
+                    in
+                    let invariant operand =
+                      outside operand
+                      || List.exists
+                           (fun instr ->
+                             match (copies operand, F.getInstrDest instr) with
+                             | Register reg, Some dest -> reg = dest
+                             | _ -> false)
+                           lengthReads
+                    in
+                    let bound =
+                      match guard with
+                      | [ upper ] ->
+                          Option.bind (boundComparison upper)
+                            (fun (test, bound) ->
+                              if condition = test then Some (bound, [])
+                              else None)
+                      | [
+                       BinOp (lowerTest, Gte, Register index, lower, AST.TInt64);
+                       upper;
+                       BinOp
+                         ( conjunction,
+                           And,
+                           Register left,
+                           Register right,
+                           AST.TBool );
+                      ]
+                        when index = counter && condition = conjunction ->
+                          Option.bind (boundComparison upper)
+                            (fun (upperTest, bound) ->
+                              if
+                                (lowerTest = left && upperTest = right)
+                                || (lowerTest = right && upperTest = left)
+                              then Some (bound, [ lower ])
+                              else None)
+                      | _ -> None
+                    in
+                    Option.bind bound (fun (bound, extra) ->
+                        let bound = copies bound in
+                        let next =
+                          List.find_map
+                            (function
+                              | Phi (reg, sources, Some AST.TInt64)
+                                when reg = counter ->
+                                  List.find_map
+                                    (fun (op, pred) ->
+                                      match copies op with
+                                      | Register next when pred = latch ->
+                                          Some next
+                                      | _ -> None)
+                                    sources
+                              | _ -> None)
+                            head.instrs
+                        in
+                        match next with
+                        | Some next when List.for_all invariant (bound :: extra)
+                          ->
+                            let increments =
+                              MIRInduction.isIncrementByOne AST.TInt64 counter
+                                next
+                            in
+                            if
+                              List.exists increments body.instrs
+                              && List.for_all
+                                   (function
+                                     | Mov _ -> true | instr -> increments instr)
+                                   body.instrs
+                            then
+                              Some
+                                (replaceBackedge cfg head
+                                   {
+                                     body with
+                                     instrs = [];
+                                     terminator = Ret bound;
+                                   })
+                            else None
+                        | _ -> None)
+                | _ -> None)
+            | _ -> None)
+        | _ -> Crash.crash "LICM loop contains a missing block")
+    | _ -> None
+  in
+  LabelMap.bindings topology.T.loops
+  |> List.find_map (fun (header, blocks) -> find header blocks)
+
+(* A countdown whose only work replaces its result with the same call has
+   the same result after the first successful iteration. Keep the entry guard
+   and the original call, including any trap or divergence it can produce. *)
+let finishInvariantCallLoop cfg header site dest =
+  let headerBlock =
+    match LabelMap.find_opt header cfg.blocks with
+    | Some block -> block
+    | None -> Crash.crash "LICM loop header is missing"
+  in
+  let phis, guard =
+    List.partition (function Phi _ -> true | _ -> false) headerBlock.instrs
+  in
+  let copy = resolveCopyForLicm (buildCopyMapForLicm cfg) in
+  let backedge reg =
+    List.find_map
+      (function
+        | Phi (target, sources, _) when target = reg ->
+            List.find_map
+              (fun (op, pred) ->
+                if pred = site.label then Some (copy op) else None)
+              sources
+        | _ -> None)
+      phis
+  in
+  match (guard, headerBlock.terminator, site.terminator) with
+  | ( [ BinOp (condition, Lte, Register count, Int64Const 0L, AST.TInt64) ],
+      Branch (Register test, exit, body),
+      Jump target )
+    when condition = test && target = header && body = site.label -> (
+      match LabelMap.find_opt exit cfg.blocks with
+      | Some { instrs = []; terminator = Ret (Register acc); _ }
+        when backedge acc = Some (Register dest) ->
+          let safeBody =
+            List.for_all
+              (function
+                | Mov _ -> true
+                | Call (result, _, _, _, _) -> result = dest
+                | BinOp (next, Sub, Register current, Int64Const 1L, AST.TInt64)
+                  ->
+                    current = count && backedge count = Some (Register next)
+                | _ -> false)
+              site.instrs
+          in
+          let decrements =
+            List.exists
+              (function
+                | BinOp (next, Sub, Register current, Int64Const 1L, AST.TInt64)
+                  ->
+                    current = count && backedge count = Some (Register next)
+                | _ -> false)
+              site.instrs
+          in
+          if safeBody && decrements then
+            Some
+              (replaceBackedge cfg headerBlock
+                 { site with terminator = Ret (Register dest) })
+          else None
+      | _ -> None)
+  | _ -> None
+
+(* Split the original call site. A previously computed result becomes
+   available on a backedge only after the call has returned on that path. *)
+let cacheCall cfg header preheader backedges site prefix dest fn args types typ
+    suffix =
+  let fresh suffix =
+    let (Label name) = site.label in
+    let rec choose index =
+      let label = Label (name ^ suffix ^ string_of_int index) in
+      if LabelMap.mem label cfg.blocks then choose (nextInt index) else label
+    in
+    choose 0
+  in
+  let compute = fresh "_licm_compute_" in
+  let resume = fresh "_licm_resume_" in
+  let next = MIRInduction.nextRegisterId cfg in
+  let ready = VReg next in
+  let cached = VReg (nextInt next) in
+  let computed = VReg (nextInt (nextInt next)) in
+  let initial =
+    match typ with
+    | AST.TBool -> BoolConst false
+    | AST.TFloat64 -> FloatSymbol 0.
+    | _ -> Int64Const 0L
+  in
+  let successors = T.getSuccessors site in
+  let blocks =
+    LabelMap.mapi
+      (fun label block ->
+        let instrs =
+          if List.mem label successors then
+            List.map
+              (function
+                | Phi (reg, sources, typ) ->
+                    let sources =
+                      List.map
+                        (fun (op, pred) ->
+                          (op, if pred = site.label then resume else pred))
+                        sources
+                    in
+                    Phi (reg, sources, typ)
+                | instr -> instr)
+              block.instrs
+          else block.instrs
+        in
+        if label = header then
+          let alongBackedges initial previous value =
+            (initial, preheader)
+            :: List.map
+                 (fun (pred, computed) ->
+                   ( (if computed then value else previous),
+                     if pred = site.label then resume else pred ))
+                 backedges
+          in
+          {
+            block with
+            instrs =
+              Phi
+                ( ready,
+                  alongBackedges (BoolConst false) (Register ready)
+                    (BoolConst true),
+                  Some AST.TBool )
+              :: Phi
+                   ( cached,
+                     alongBackedges initial (Register cached) (Register dest),
+                     Some typ )
+              :: instrs;
+          }
+        else { block with instrs })
+      cfg.blocks
+    |> LabelMap.add site.label
+         {
+           site with
+           instrs = prefix;
+           terminator = Branch (Register ready, resume, compute);
+         }
+    |> LabelMap.add compute
+         {
+           label = compute;
+           instrs = [ Call (computed, fn, args, types, typ) ];
+           terminator = Jump resume;
+         }
+    |> LabelMap.add resume
+         {
+           label = resume;
+           instrs =
+             Phi
+               ( dest,
+                 [ (Register cached, site.label); (Register computed, compute) ],
+                 Some typ )
+             :: suffix;
+           terminator = site.terminator;
+         }
+  in
+  { cfg with blocks }
+
+let tryCacheInvariantCall purity (topology : T.loopTopology) cfg =
+  let dominators = lazy (T.buildDominatorTopology cfg).T.immediateDominators in
+  LabelMap.bindings topology.T.loops
+  |> List.find_map (fun (header, blocks) ->
+      let incoming =
+        Option.value ~default:[]
+          (LabelMap.find_opt header topology.T.predecessors)
+        |> distinctLabels
+      in
+      match
+        List.partition (fun label -> LabelSet.mem label blocks) incoming
+      with
+      | (_ :: _ as backedges), [ preheader ] ->
+          let invariance =
+            lazy
+              (let defs = loopDefs cfg blocks in
+               let resolve = resolveCopyForLicm (buildCopyMapForLicm cfg) in
+               let phis = findInvariantPhis cfg blocks defs resolve in
+               let substitute operand =
+                 resolveInvariantOperand phis (resolve operand)
+               in
+               (defs, substitute))
+          in
+          LabelSet.elements (LabelSet.remove header blocks)
+          |> List.find_map (fun label ->
+              match LabelMap.find_opt label cfg.blocks with
+              | None -> Crash.crash "LICM loop contains a missing block"
+              | Some site ->
+                  let rec find prefix = function
+                    | [] -> None
+                    | (Call (dest, fn, args, types, typ) as instr) :: suffix
+                      when canCacheCall purity fn typ -> (
+                        let defs, substitute = Lazy.force invariance in
+                        let args = List.map substitute args in
+                        let invariant = function
+                          | Register reg -> not (VRegSet.mem reg defs)
+                          | _ -> true
+                        in
+                        if not (List.for_all invariant args) then
+                          find (instr :: prefix) suffix
+                        else
+                          let available =
+                            List.map
+                              (fun pred ->
+                                ( pred,
+                                  T.dominates cfg.entry (Lazy.force dominators)
+                                    label pred ))
+                              backedges
+                          in
+                          if not (List.exists snd available) then
+                            find (instr :: prefix) suffix
+                          else
+                            let finished =
+                              if LabelSet.cardinal blocks = 2 then
+                                finishInvariantCallLoop cfg header site dest
+                              else None
+                            in
+                            match finished with
+                            | Some cfg -> Some cfg
+                            | None ->
+                                Some
+                                  (cacheCall cfg header preheader available site
+                                     (List.rev prefix) dest fn args types typ
+                                     suffix))
+                    | instr :: suffix -> find (instr :: prefix) suffix
+                  in
+                  find [] site.instrs)
+      | _ -> None)
+
+let applyLoopInvariantCodeMotionWithPurity purity topology cfg =
+  let cfg, changed, topology =
+    hoistSpeculatableInstructions purity topology cfg
+  in
+  match tryReturnCountingBound topology cfg with
+  | Some cfg -> (cfg, true, T.tryBuildLoopTopology cfg)
+  | None -> (
+      match tryCacheInvariantCall purity topology cfg with
+      | None -> (cfg, changed, Some topology)
+      | Some cfg -> (cfg, true, T.tryBuildLoopTopology cfg))
+
 let applyLoopInvariantCodeMotion cfg =
   match T.tryBuildLoopTopology cfg with
   | None -> (cfg, false)
   | Some topology ->
       let cfg, changed, _ =
-        applyLoopInvariantCodeMotionWithEffectFreeCalls
-          SpecializationIdentity.FunctionSet.empty topology cfg
+        applyLoopInvariantCodeMotionWithPurity FunctionIdMap.empty topology cfg
       in
       (cfg, changed)

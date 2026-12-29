@@ -42,9 +42,9 @@ let elapsedDetail verbosity duration =
    functions through allocation and tree shaking, so each executable
    only unions metadata for its reachable compilation unit.
 *)
-let compileMirToLir arch knownEffectFree knownRemovable knownTypedConstants
-    verbosity (options : compilerOptions) elapsed passTimingRecorder
-    (registries : R.registries) stageSuffix
+let compileMirToLir arch knownEffectFree purity knownRemovable
+    knownTypedConstants verbosity (options : compilerOptions) elapsed
+    passTimingRecorder (registries : R.registries) stageSuffix
     (MIR.Program (functions, variants, records)) =
   let suffix = if stageSuffix = "" then "" else " (" ^ stageSuffix ^ ")" in
   let rewriteCall = function
@@ -114,8 +114,8 @@ let compileMirToLir arch knownEffectFree knownRemovable knownTypedConstants
       addTicks "MIR Effect Analysis"
         (Int64.sub (Mtime_clock.elapsed_ns ()) start);
       let optimizeFunction func =
-        MIR_Optimize.optimizeFunctionWithEffectFreeCallsAndTickTrace
-          tickRecorder effectFree mirOptions func
+        MIR_Optimize.optimizeFunctionWithCallFactsAndTickTrace tickRecorder
+          effectFree purity mirOptions func
       in
       let (MIR.Program (functions, variants, records)) = ssaProgram in
       let optimized =
@@ -329,6 +329,12 @@ let lowerToAllocatedLirWithKnownGroups ?afterTailCalls externalSummaries target
       let duration = elapsed () -. mirStart in
       recordPassTiming passTimingRecorder "SSA -> MIR" duration;
       elapsedDetail verbosity duration;
+      let mirOptions = buildMIROptimizeOptions options in
+      let mirFuncs =
+        List.map
+          (MIR_Optimize.eliminateDeadCodeBeforePurity mirOptions)
+          mirFuncs
+      in
       let scheduleStart = elapsed () in
       let components = CallGraphSchedule.calleeFirst mirFuncs in
       let expectedNodes = I.of_list (List.init (List.length mirFuncs) Fun.id) in
@@ -434,10 +440,11 @@ let lowerToAllocatedLirWithKnownGroups ?afterTailCalls externalSummaries target
               (List.length directCalls) known unresolved));
       recordPassTiming passTimingRecorder "Call Graph Setup"
         (elapsed () -. graphSetupStart);
-      let compileComponent knownEffectFree knownRemovable knownTypedConstants
-          knownWrites catalog (group : CallGraphSchedule.component) =
+      let compileComponent knownEffectFree purity knownRemovable
+          knownTypedConstants knownWrites catalog
+          (group : CallGraphSchedule.component) =
         let* lirFuncs, typedConstants =
-          compileMirToLir arch knownEffectFree knownRemovable
+          compileMirToLir arch knownEffectFree purity knownRemovable
             knownTypedConstants verbosity options elapsed passTimingRecorder
             registries stageSuffix
             (MIR.Program
@@ -727,8 +734,9 @@ let lowerToAllocatedLirWithKnownGroups ?afterTailCalls externalSummaries target
                   if MIROptimizationFacts.isPure summary then Some id else None)
               |> F.of_list
             in
+            let knownPurity = FunctionIdMap.merge knownPurity purity in
             let* allocated, typedConstants, callWrites =
-              compileComponent batchEffectFree knownRemovable
+              compileComponent batchEffectFree knownPurity knownRemovable
                 knownTypedConstants knownWrites catalog group
             in
             let visits =
@@ -814,7 +822,6 @@ let lowerToAllocatedLirWithKnownGroups ?afterTailCalls externalSummaries target
             in
             let published = FunctionIdMap.merge published batchSummaries in
             let catalog = FunctionIdMap.merge catalog batchSummaries in
-            let knownPurity = FunctionIdMap.merge knownPurity purity in
             let knownEffectFree = batchEffectFree in
             let knownRemovable = F.union newlyRemovable knownRemovable in
             compile knownPurity knownEffectFree knownRemovable

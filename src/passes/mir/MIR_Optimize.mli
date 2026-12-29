@@ -7,12 +7,16 @@ val optimizeCFGWithOptions :
 
 val optimizeCFG : MIR.cfg -> MIR.cfg
 
+val eliminateDeadCodeBeforePurity :
+  MIROptimizationFacts.optimizeOptions -> MIR.functionDef -> MIR.functionDef
+
 val optimizeFunctionWithOptions :
   MIROptimizationFacts.optimizeOptions -> MIR.functionDef -> MIR.functionDef
 
-val optimizeFunctionWithEffectFreeCallsAndTickTrace :
+val optimizeFunctionWithCallFactsAndTickTrace :
   (string -> int64 -> unit) option ->
   SpecializationIdentity.FunctionSet.t ->
+  MIROptimizationFacts.puritySummary FunctionIdMap.t ->
   MIROptimizationFacts.optimizeOptions ->
   MIR.functionDef ->
   MIR.functionDef

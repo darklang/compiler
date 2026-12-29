@@ -1,0 +1,75 @@
+// Recursive invariant calls and trapping arithmetic execute only on their original paths.
+let guardedRemainder (depth: Int64) (divisor: Int64) : Int64 =
+    if depth <= 0s64 then 17s64 % divisor
+    else guardedRemainder((depth - 1s64), divisor)
+
+let runLicmLoop (n: Int64) (depth: Int64) (divisor: Int64) (acc: Int64) : Int64 =
+    if n <= 0s64 then acc
+    else runLicmLoop((n - 1s64), depth, divisor, (acc + guardedRemainder(depth, divisor)))
+
+let runLicmDivision (n: Int64) (divisor: Int64) (acc: Int64) : Int64 =
+    if n <= 0s64 then acc
+    else runLicmDivision((n - 1s64), divisor, (acc + 17s64 / divisor))
+
+let runLicmReplace (n: Int64) (depth: Int64) (divisor: Int64) (acc: Int64) : Int64 =
+    if n <= 0s64 then acc
+    else runLicmReplace((n - 1s64), depth, divisor, guardedRemainder(depth, divisor))
+
+let runLicmConditional (n: Int64) (divisor: Int64) (acc: Int64) : Int64 =
+    if n <= 0s64 then acc
+    else if n % 2s64 != 0s64 then runLicmConditional((n - 1s64), divisor, acc)
+    else runLicmConditional((n - 1s64), divisor, (acc + guardedRemainder(2s64, divisor)))
+
+let runLicmWithEffect (n: Int64) (divisor: Int64) (acc: Int64) : Int64 =
+    if n <= 0s64 then acc
+    else
+        let _ = Stdlib.printLine("entered") in
+        runLicmWithEffect((n - 1s64), divisor, (acc + guardedRemainder(2s64, divisor)))
+
+runLicmLoop(0s64, 2s64, 0s64, 123s64) = 123s64
+runLicmLoop(3s64, 2s64, 5s64, 123s64) = 129s64
+runLicmDivision(0s64, 0s64, 123s64) = 123s64
+runLicmDivision(3s64, 5s64, 123s64) = 132s64
+runLicmReplace(0s64, 2s64, 0s64, 123s64) = 123s64
+runLicmReplace(3s64, 2s64, 5s64, 123s64) = 2s64
+runLicmConditional(1s64, 0s64, 123s64) = 123s64
+runLicmConditional(5s64, 5s64, 123s64) = 127s64
+runLicmWithEffect(1s64, 0s64, 123s64) = exit=1 stdout="entered\n" stderr="Cannot take the remainder of a division by 0"
+
+let countLicmBytes (text: String) (index: Int64) : Int64 =
+    match Stdlib.String.getByteAt(text, index) with
+    | None -> index
+    | Some(_) -> countLicmBytes(text, (index + 1s64))
+
+let countLicmUp (index: Int64) (limit: Int64) : Int64 =
+    if index < limit then countLicmUp((index + 1s64), limit) else index
+
+countLicmBytes("aéz", 1s64) = 4s64
+countLicmBytes("aéz", -1s64) = -1s64
+countLicmBytes("aéz", 7s64) = 7s64
+countLicmUp(9223372036854775806s64, 9223372036854775807s64) = 9223372036854775807s64
+countLicmUp(10s64, 3s64) = 10s64
+
+let licmFactorial (value: Int64) : Int64 =
+    if value <= 1s64 then 1s64 else value * licmFactorial((value - 1s64))
+
+let repeatLicmFactorial (remaining: Int64) (value: Int64) (result: Int64) : Int64 =
+    if remaining <= 0s64 then result
+    else repeatLicmFactorial((remaining - 1s64), value, licmFactorial(value))
+
+let licmIsEven (value: Int64) : Bool =
+    if value <= 0s64 then true else licmIsOdd((value - 1s64))
+
+let licmIsOdd (value: Int64) : Bool =
+    if value <= 0s64 then false else licmIsEven((value - 1s64))
+
+let countLicmEven (remaining: Int64) (value: Int64) (acc: Int64) : Int64 =
+    if remaining <= 0s64 then acc
+    else
+        let next = if licmIsEven(value) then acc + 1s64 else acc in
+        countLicmEven((remaining - 1s64), value, next)
+
+repeatLicmFactorial(0s64, 5s64, 17s64) = 17s64
+repeatLicmFactorial(3s64, 5s64, 17s64) = 120s64
+countLicmEven(3s64, 8s64, 17s64) = 20s64
+countLicmEven(3s64, 9s64, 17s64) = 17s64
