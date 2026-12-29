@@ -163,6 +163,8 @@ let recordWithField globals fieldName =
   in
   match candidates with [ canonical ] -> Some canonical | _ -> None
 
+let unresolvedReceiver = "Field access requires a record value"
+
 let access check literal globals locals symbols expected record fieldName =
   bind (check globals locals symbols None record) (fun (typ, record, symbols) ->
       let typ = WrittenCheckingState.resolve symbols typ in
@@ -210,7 +212,7 @@ let access check literal globals locals symbols expected record fieldName =
                       in
                       literal expected symbols typ (C.RecordAccess (record, id)))
           )
-      | _ -> Error "Field access requires a record value")
+      | _ -> Error unresolvedReceiver)
 
 let update check literal globals locals symbols expected record updates =
   bind (check globals locals symbols None record) (fun (typ, record, symbols) ->

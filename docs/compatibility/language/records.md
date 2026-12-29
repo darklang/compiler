@@ -23,6 +23,13 @@ sibling modules. The pinned interpreter tests in
 `upstream/packages/darklang/tests/language/{aliases,records}.dark` cover
 alias resolution, field access and updates.
 
+A later use can constrain a field receiver in a let initializer. In
+`Review.bottomUp`, concatenating the initially empty accumulator with
+`List<Item>` gives the earlier `i.name` projection its record type. When
+there is no such constraint and multiple records declare the same field,
+the compiler rejects the ambiguous access. The regression is
+`fold-record-field-inference.e2e`.
+
 The local `test/fixtures/e2e/upstream/language/custom-data/` fixtures retain
 compiler-specific cases, including missing fields in `record-field-acess.dark`
 and duplicate fields in `records.dark`. The regressions in `records.e2e` and

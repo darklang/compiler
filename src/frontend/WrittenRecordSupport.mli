@@ -10,6 +10,8 @@ val record :
   (WrittenTypes.range * (WrittenTypes.range * string) * WrittenTypes.expr) list ->
   (WrittenTypeSupport.checkedExpression, string) result
 
+val unresolvedReceiver : string
+
 val access :
   WrittenLambdaSupport.expressionChecker ->
   WrittenCallSupport.literalChecker ->

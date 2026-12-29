@@ -694,7 +694,6 @@ packages/darklang/cli/scm/ops.dark	Darklang.Cli.Ops.executeList	blocked: upstrea
 packages/darklang/cli/scm/ops.dark	Darklang.Cli.Ops.executeShow	blocked: upstream-dependency diagnostic="Requires Darklang.PrettyPrinter.ProgramTypes.PackageOp.packageOp"
 packages/darklang/cli/scm/ops.dark	Darklang.Cli.Ops.summaryRow	blocked: upstream-dependency diagnostic="Requires Darklang.Cli.Ops.describe"
 packages/darklang/cli/scm/propagate.dark	Darklang.Cli.PropagateCmd.cascadeAndForce	blocked: upstream-dependency diagnostic="Requires Darklang.SCM.Propagation.repointDependents"
-packages/darklang/cli/scm/review.dark	Darklang.Cli.Review.bottomUp	blocked: compiler-gap diagnostic="Darklang.Cli.Review.bottomUp: Field access requires a record value"
 packages/darklang/cli/scm/review.dark	Darklang.Cli.Review.calleesOf	blocked: upstream-dependency diagnostic="Requires Darklang.SCM.Deps.dependencyEdges"
 packages/darklang/cli/scm/review.dark	Darklang.Cli.Review.complete	blocked: upstream-dependency diagnostic="Requires Darklang.Cli.Branch.complete"
 packages/darklang/cli/scm/review.dark	Darklang.Cli.Review.draftEntries	blocked: upstream-dependency diagnostic="Requires Darklang.SCM.PackageOps.docEdits"

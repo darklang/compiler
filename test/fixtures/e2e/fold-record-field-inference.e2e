@@ -1,0 +1,19 @@
+// A fold body constrains the initially empty accumulator through its return value.
+type DependencyItem = { name: String, uses: List<String> }
+type OtherNamedItem = { name: Int64 }
+
+let dependencyOrder(items: List<DependencyItem>): List<DependencyItem> =
+  let (ordered, rest) =
+    items
+    |> Stdlib.List.fold(([], items), fun(acc, _) ->
+      let (done, left) = acc
+      let names = done |> Stdlib.List.map(fun i -> i.name)
+      let (now, later) =
+        left |> Stdlib.List.partition(fun i ->
+          Stdlib.List.all(i.uses, fun n -> n == i.name || Stdlib.List.contains(names, n)))
+      (Stdlib.List.concat(done, now), later))
+  Stdlib.List.concat(ordered, rest)
+
+Stdlib.List.map(dependencyOrder([DependencyItem { name = "child", uses = ["base"] }, DependencyItem { name = "base", uses = [] }]), fun item -> item.name) = ["base", "child"]
+dependencyOrder([]) = []
+(let names = Stdlib.List.map([], fun i -> i.name) in Stdlib.List.length(names)) = compileerror="Field access requires a record value"

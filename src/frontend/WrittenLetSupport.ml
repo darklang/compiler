@@ -429,6 +429,35 @@ let check checkExpression (globals : globals) locals symbols expected
               WrittenCheckingState.freshenType globals.typeParams used symbols)
     | _ -> None
   in
+  let checkBody symbols valueType =
+    bind (WrittenPatternSupport.checkLetPattern pattern valueType symbols)
+      (fun (pattern, bindings, symbols) ->
+        map
+          (fun (typ, checked, symbols) -> (typ, pattern, checked, symbols))
+          (checkExpression globals
+             (M.fold M.add bindings locals)
+             symbols expected body))
+  in
+  (* An empty fold accumulator may be constrained by the fold result, after
+     an earlier initializer has tried to read a field of an element. Check
+     the continuation with provisional bindings to learn those constraints,
+     then elaborate the entire let in source order. *)
+  let checkWithContinuation () =
+    let provisional, initial =
+      match pattern with
+      | WT.LPUnit _ -> (AST.TUnit, symbols)
+      | _ ->
+          WrittenCheckingState.freshenType globals.typeParams
+            (AST.TInferenceVar ("t$let_value", "t$let_value"))
+            symbols
+    in
+    bind (checkBody initial provisional) (fun (_, _, _, inferred) ->
+        let valueType = WrittenCheckingState.resolve inferred provisional in
+        let inferred =
+          WrittenCheckingState.withInferredTypes ~from:inferred symbols
+        in
+        check inferred (Some valueType) value)
+  in
   match (pattern, value) with
   | ( WT.LPVariable (_, name),
       WT.ELambda (_, parameters, lambdaBody, keywordFun, _) )
@@ -535,25 +564,23 @@ let check checkExpression (globals : globals) locals symbols expected
         match check symbols valueExpected value with
         | Ok _ as checked -> checked
         | Error _ as failed when Option.is_some annotation -> failed
-        | Error _ as failed -> (
+        | Error message as failed -> (
             match fromUses () with
             | Some (used, usedSymbols) -> (
                 match check usedSymbols (Some used) value with
                 | Ok _ as checked -> checked
                 | Error _ -> failed)
+            | None when message = WrittenRecordSupport.unresolvedReceiver -> (
+                match checkWithContinuation () with
+                | Ok _ as checked -> checked
+                | Error _ -> failed)
             | None -> failed)
       in
       bind checkedValue (fun (valueType, checkedValue, afterValue) ->
-          bind
-            (WrittenPatternSupport.checkLetPattern pattern valueType afterValue)
-            (fun (pattern, bindings, afterPattern) ->
-              let bodyLocals =
-                M.union (fun _ _ newer -> Some newer) locals bindings
-              in
-              map
-                (fun (typ, body, symbols) ->
-                  (typ, C.Let (pattern, checkedValue, body), symbols))
-                (checkExpression globals bodyLocals afterPattern expected body)))
+          map
+            (fun (typ, pattern, body, symbols) ->
+              (typ, C.Let (pattern, checkedValue, body), symbols))
+            (checkBody afterValue valueType))
       |> function
       | Error _ as failed when Option.is_some annotation -> failed
       | Error _ as failed -> (
