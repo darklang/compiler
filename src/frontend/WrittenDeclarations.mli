@@ -48,6 +48,7 @@ val attachRecursiveGroups : CheckedAST.program -> CheckedAST.program
 val checkItems :
   ?only:(string -> bool) ->
   ?savedMethods:HostedTraitCalls.methodCall list ->
+  ?savedBounds:HostedTraitCalls.boundCall list ->
   expressionChecker ->
   environment option ->
   bool ->

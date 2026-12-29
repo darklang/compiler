@@ -15,6 +15,12 @@ val checkBounds :
   TraitCatalog.obligation list ->
   (unit, string) result
 
+val unsavedBounds :
+  TraitCatalog.t ->
+  string ->
+  TraitCatalog.obligation list ->
+  TraitCatalog.obligation list
+
 val functionBounds :
   TraitCatalog.t ->
   TraitCatalog.obligation list ->

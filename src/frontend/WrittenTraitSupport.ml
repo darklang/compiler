@@ -829,6 +829,7 @@ let catalog (globals : globals) symbols =
           TraitCatalog.dispatches;
           implementations;
           functionBounds;
+          savedBounds = M.empty;
           typeBounds;
           sameTypes;
         }
@@ -902,6 +903,101 @@ let installSavedMethods globals catalog symbols calls =
             Error (call.caller ^ ": cannot bind saved trait method "
                    ^ call.methodName ^ " to " ^ call.target.hash)))
     (Ok (globals, C.withTraitCatalog catalog symbols)) calls
+
+let installSavedBounds (globals : globals) symbols calls =
+  let signature (signature : functionSignature) : TraitCatalog.methodSignature =
+    {
+      TraitCatalog.typeParams = signature.typeParams;
+      parameters = signature.parameters;
+      return = signature.return;
+    }
+  in
+  let catalog = C.traitCatalog symbols in
+  let install result (call : HostedTraitCalls.boundCall) =
+    bind result (fun savedBounds ->
+        let instance = call.HostedTraitCalls.instance in
+        match M.find_opt instance globals.functions with
+        | None -> Error ("Missing saved generic function " ^ instance)
+        | Some fn ->
+            let covered =
+              List.fold_left
+                (fun result (binding : HostedTraitCalls.boundMethod) ->
+                  bind result (fun entries ->
+                      let traitName = binding.HostedTraitCalls.traitName in
+                      let methodCall = binding.HostedTraitCalls.methodCall in
+                      let candidates =
+                        List.filter
+                          (function
+                            | name, AST.TVar param :: _ ->
+                                name = traitName
+                                && param = binding.HostedTraitCalls.parameter
+                            | _ -> false)
+                          fn.bounds
+                      in
+                      match
+                        ( candidates,
+                          M.find_opt methodCall.HostedTraitCalls.methodName
+                            globals.functions,
+                          M.find_opt methodCall.HostedTraitCalls.targetName
+                            globals.functions )
+                      with
+                      | [ obligation ], Some expected, Some target ->
+                          let selected =
+                            {
+                              TraitCatalog.call = methodCall;
+                              expected = signature expected;
+                              target = signature target;
+                            }
+                          in
+                          let methods =
+                            Option.value ~default:[]
+                              (List.assoc_opt obligation entries)
+                          in
+                          if
+                            List.exists
+                              (fun (method_ : TraitCatalog.savedMethod) ->
+                                method_.TraitCatalog.call
+                                  .HostedTraitCalls.methodName
+                                = methodCall.HostedTraitCalls.methodName)
+                              methods
+                          then
+                            Error
+                              (methodCall.HostedTraitCalls.caller
+                             ^ ": duplicate saved bounded method "
+                             ^ methodCall.HostedTraitCalls.methodName)
+                          else
+                            Ok
+                              ((obligation, selected :: methods)
+                              :: List.remove_assoc obligation entries)
+                      | _ ->
+                          Error
+                            (methodCall.HostedTraitCalls.caller
+                           ^ ": saved trait method "
+                           ^ methodCall.HostedTraitCalls.methodName
+                           ^ " does not match a bound of " ^ instance)))
+                (Ok []) call.HostedTraitCalls.bindings
+            in
+            map
+              (fun covered ->
+                let covered =
+                  List.map
+                    (fun (((traitName, _) as obligation), methods) ->
+                      let complete =
+                        match M.find_opt traitName globals.traits with
+                        | None -> false
+                        | Some trait_ ->
+                            List.length methods = M.cardinal trait_.methods
+                      in
+                      { TraitCatalog.obligation; methods; complete })
+                    covered
+                in
+                M.add instance covered savedBounds)
+              covered)
+  in
+  map
+    (fun savedBounds ->
+      C.withTraitCatalog { catalog with TraitCatalog.savedBounds } symbols)
+    (List.fold_left install (Ok catalog.TraitCatalog.savedBounds) calls)
 
 let namedMethod range traitName methodName : WT.qualifiedFnIdentifier =
   {

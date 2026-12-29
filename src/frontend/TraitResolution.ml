@@ -109,18 +109,7 @@ let checkBounds catalog available substitution bounds =
           check catalog available (substitute substitution obligation)))
     (Ok ()) bounds
 
-let functionBounds catalog available name types =
-  match M.find_opt name catalog.T.functionBounds with
-  | None -> Ok ()
-  | Some (params, bounds) ->
-      if List.length params <> List.length types then
-        Error "Trait-bound type argument count mismatch"
-      else
-        checkBounds catalog available
-          (M.of_list (List.combine params types))
-          bounds
-
-let selectSaved catalog (saved : T.savedMethod) types =
+let savedTypeArguments (saved : T.savedMethod) types =
   let open T in
   let call = saved.call in
   let context =
@@ -144,10 +133,60 @@ let selectSaved catalog (saved : T.savedMethod) types =
         if List.map (Types.applySubst substitution) target.parameters <> parameters
            || Types.applySubst substitution target.return <> return
         then fail "the saved function has a different parameter or return type"
-        else
-          bind
-            (functionBounds catalog [] call.HostedTraitCalls.targetName inferred)
-            (fun () -> Ok (call.HostedTraitCalls.targetName, inferred))
+        else Ok inferred
+
+let savedBounds catalog name =
+  Option.value ~default:[] (M.find_opt name catalog.T.savedBounds)
+
+let unsavedBounds catalog name bounds =
+  let recorded = savedBounds catalog name in
+  List.filter
+    (fun obligation ->
+      not
+        (List.exists
+           (fun (bound : T.savedBound) ->
+             bound.T.complete && bound.T.obligation = obligation)
+           recorded))
+    bounds
+
+let functionBounds catalog available name types =
+  match M.find_opt name catalog.T.functionBounds with
+  | None -> Ok ()
+  | Some (params, bounds) ->
+      if List.length params <> List.length types then
+        Error "Trait-bound type argument count mismatch"
+      else
+        let substitution = M.of_list (List.combine params types) in
+        let recorded = savedBounds catalog name in
+        let checked =
+          List.fold_left
+            (fun result (bound : T.savedBound) ->
+              bind result (fun () ->
+                  let _, args = substitute substitution bound.T.obligation in
+                  List.fold_left
+                    (fun result (method_ : T.savedMethod) ->
+                      bind result (fun () ->
+                          let methodArgs =
+                            List.filteri
+                              (fun index _ -> index >= List.length args)
+                              method_.T.expected.T.typeParams
+                            |> List.map (fun param -> AST.TVar param)
+                          in
+                          Result.map
+                            (fun _ -> ())
+                            (savedTypeArguments method_ (args @ methodArgs))))
+                    (Ok ()) bound.T.methods))
+            (Ok ()) recorded
+        in
+        bind checked (fun () ->
+            checkBounds catalog available substitution
+              (unsavedBounds catalog name bounds))
+
+let selectSaved catalog (saved : T.savedMethod) types =
+  bind (savedTypeArguments saved types) (fun inferred ->
+      let target = saved.T.call.HostedTraitCalls.targetName in
+      bind (functionBounds catalog [] target inferred) (fun () ->
+          Ok (target, inferred)))
 
 let rec select catalog (dispatch : T.dispatch) types =
   match dispatch.T.saved with

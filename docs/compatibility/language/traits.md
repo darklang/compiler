@@ -95,7 +95,12 @@ body, the compiler fetches the saved method function by hash, checks its
 signature, and resolves a direct call to that revision. Different revisions
 of the same method can appear in one binary. Ordinary calls use the available
 implementation catalog. Saved `EFnName.boundImpls` and `EPipeFnCall.boundImpls`
-on calls to bounded generics are a separate part of hosted trait resolution.
+supply a method per type parameter and trait to the bounded generic. A generic
+callee can forward those choices to its own callees. The compiler validates
+the supplied methods against the instantiated bound signatures and gives each
+distinct choice set its own generic function identity. For example, two
+recorded calls to `describe<Int64>` can use different saved `Display` methods
+in one executable.
 
 The pinned interpreter tests live in `upstream/packages/darklang/tests/language/traits.dark`
 and `upstream/packages/darklang/tests/stdlib/`. The local

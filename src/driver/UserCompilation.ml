@@ -78,9 +78,9 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
         |> fun original ->
         Result.bind original (fun parsed ->
             match plan.P.packageManager with
-            | None -> Ok (parsed, [])
+            | None -> Ok (parsed, [], [])
             | Some config -> (
-                let* packages, savedMethods =
+                let* packages, savedMethods, savedBounds =
                   PackageManager.resolveWritten
                     ~packageLocations:
                       (Option.fold ~none:S.empty
@@ -129,7 +129,8 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
                           List.map (fun _ -> None) packages @ originals)
                         writtenSources
                     in
-                    Result.map (fun parsed -> (parsed, savedMethods))
+                    Result.map
+                      (fun parsed -> (parsed, savedMethods, savedBounds))
                       (P.parseWrittenSourceProgram ?writtenSources
                          plan.P.allowInternal true sources)
                 | None ->
@@ -138,13 +139,13 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
       let parseTime = elapsed () in
       record "Parse" parseTime;
       detail plan.P.verbosity parseTime;
-      let* parsed, savedMethods =
+      let* parsed, savedMethods, savedBounds =
         Result.map_error (fun error -> "Parse error: " ^ error) parseResult
       in
       (* Pass 1.5: Type Checking (user code with base TypeCheckEnv). *)
       log plan.P.verbosity 1 plan.P.labels.P.typeCheck;
       let checking =
-        WrittenChecking.checkSourceUnitsWithBase ~savedMethods
+        WrittenChecking.checkSourceUnitsWithBase ~savedMethods ~savedBounds
           plan.P.baseContext.X.writtenEnvironment plan.P.allowInternal true
           parsed
         |> Result.map (fun (typ, program, _) ->

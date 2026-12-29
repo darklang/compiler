@@ -249,14 +249,18 @@ let traits compiler rows =
   in
   check offline
 
-let savedTraitTargets compiler rows =
+let savedTraitCalls compiler rows ~expression ~hashes =
   let compile server =
     ignore
       (dark compiler
          [
-           "-q"; "--package-server"; server; "-e";
-           {|SavedTrait.old(1) + "|" + SavedTrait.current(1)|};
-           "-o"; "saved-targets";
+           "-q";
+           "--package-server";
+           server;
+           "-e";
+           expression;
+           "-o";
+           "saved-targets";
          ]);
     require (stdoutOf "./saved-targets" [] = "old|current\n")
       "Saved trait methods changed with the active package revision"
@@ -269,7 +273,7 @@ let savedTraitTargets compiler rows =
             require
               (List.mem ("/function/get/with-location/" ^ hash) (requested ()))
               ("Saved trait method was not fetched by hash: " ^ hash))
-          [ "saved-method-v1"; "saved-method-v2" ];
+          hashes;
         server)
   in
   compile offline
@@ -279,7 +283,14 @@ let test compiler directory =
   reads compiler (F.responses (rows "browse"));
   reports compiler (F.responses (rows "syntax"));
   traits compiler (rows "traits");
-  savedTraitTargets compiler (rows "saved-trait-targets");
+  savedTraitCalls compiler
+    (rows "saved-trait-targets")
+    ~expression:{|SavedTrait.old(1) + "|" + SavedTrait.current(1)|}
+    ~hashes:[ "saved-method-v1"; "saved-method-v2" ];
+  savedTraitCalls compiler
+    (rows "saved-trait-bounds")
+    ~expression:{|SavedGeneric.old(1) + "|" + SavedGeneric.current(1)|}
+    ~hashes:[ "generic-method-v1"; "generic-method-v2" ];
   serve
     (F.responses (rows "embedded"))
     (fun server ->

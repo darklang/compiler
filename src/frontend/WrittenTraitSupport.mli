@@ -69,6 +69,12 @@ val selectCall :
   AST.semanticType list ->
   (AST.functionId * AST.semanticType list, string) result
 
+val installSavedBounds :
+  WrittenTypeSupport.globals ->
+  CheckedAST.symbols ->
+  HostedTraitCalls.boundCall list ->
+  (CheckedAST.symbols, string) result
+
 val namedMethod :
   WrittenTypes.range -> string -> string -> WrittenTypes.qualifiedFnIdentifier
 

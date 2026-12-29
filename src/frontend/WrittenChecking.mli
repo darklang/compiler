@@ -21,6 +21,7 @@ val checkSimpleProgram :
 val checkSourceUnitsWithBase :
   ?only:(string -> bool) ->
   ?savedMethods:HostedTraitCalls.methodCall list ->
+  ?savedBounds:HostedTraitCalls.boundCall list ->
   environment option ->
   bool ->
   bool ->
