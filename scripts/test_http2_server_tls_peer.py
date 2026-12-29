@@ -31,12 +31,12 @@ let run () : Unit =
   let imported = Stdlib.Blob.fromHex("@CERT@") |> Stdlib.Result.andThen (fun certificate ->
     Stdlib.Blob.fromHex("@KEY@") |> Stdlib.Result.andThen (fun key -> Stdlib.TlsServerIdentity.create(certificate, key))) in
   match imported with
-  | Error message -> Stdlib.printLine(message)
-  | Ok identity ->
+  | Error(message) -> Stdlib.printLine(message)
+  | Ok(identity) ->
     let config = Stdlib.HttpServer.Config.Config { address = "127.0.0.1", port = Stdlib.Net.Port { __port = port }, maxBodyBytes = 80000s64, middleware = [] } in
     match Stdlib.HttpServer.Tls.serve(config, identity, handler, (fun _unit -> Stdlib.printLine("LISTENING"))) with
-    | Error message -> Stdlib.printLine(message)
-    | Ok () -> Stdlib.printLine("STOPPED")
+    | Error(message) -> Stdlib.printLine(message)
+    | Ok(()) -> Stdlib.printLine("STOPPED")
 run ()
 '''
 

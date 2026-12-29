@@ -17,8 +17,8 @@ from test_quic_tls_peer import certificates
 CLIENT = '''// client.dark - Learn same-origin HTTP/3 and consume lazy body ownership before session close.
 let run () : Unit =
   match Stdlib.Blob.fromHex("@ROOT@") with
-  | Error _ -> Stdlib.printLine("ERROR")
-  | Ok root ->
+  | Error(_) -> Stdlib.printLine("ERROR")
+  | Ok(root) ->
     let session = Stdlib.HttpClientSession.createTrustedWithRoots([root]) in
     let body = Stdlib.String.join((Stdlib.List.repeat(70, (Stdlib.String.repeat("x", 1000)))), "") |> Stdlib.String.toBlob in
     let url = "https://localhost:" + (Stdlib.Cli.__Args.get(0) |> Stdlib.Result.withDefault("0")) + "/echo" in
@@ -32,7 +32,7 @@ let run () : Unit =
           session.close ()
           third.statusCode == 200 && received == Stdlib.Blob.toList(body)))) in
     session.close ()
-    Stdlib.printLine (match result with | Ok true -> "DONE" | _ -> "ERROR")
+    Stdlib.printLine (match result with | Ok(true) -> "DONE" | _ -> "ERROR")
 run ()
 '''
 

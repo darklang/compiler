@@ -24,11 +24,11 @@ ROOT = Path(__file__).resolve().parents[1]
 SERVER = '''// server.dark - Retry, authenticated QUIC, HTTP/3 body flow and owned disposal.
 let listen (socket: Stdlib.__Datagram.Socket) (signals: Stdlib.__Network.ShutdownSignals) (identity: Stdlib.TlsServerIdentity.Identity) (secret: Blob) : Stdlib.Result.Result<Stdlib.__QuicServer.Ready, String> =
   match Stdlib.__Datagram.receive(socket, 100s64) with
-  | Error _ -> listen(socket, signals, identity, secret)
-  | Ok message -> match Stdlib.__Network.monotonicMillis () with
-    | Error _ -> Error("clock")
-    | Ok now -> match Stdlib.__QuicPacket.parse(0s64, message.payload) with
-      | Ok (Protected packet) ->
+  | Error(_) -> listen(socket, signals, identity, secret)
+  | Ok(message) -> match Stdlib.__Network.monotonicMillis () with
+    | Error(_) -> Error("clock")
+    | Ok(now) -> match Stdlib.__QuicPacket.parse(0s64, message.payload) with
+      | Ok (Protected(packet)) ->
         if packet.kind != Stdlib.__QuicPacket.Kind.Initial || Stdlib.Blob.__byteLength(message.payload) < 1200s64 then listen(socket, signals, identity, secret)
         else if Stdlib.Blob.__byteLength(packet.token) == 0s64 then
           Stdlib.Crypto.__secureRandomBytes(8s64) |> Stdlib.Result.andThen (fun source ->
@@ -39,7 +39,7 @@ let listen (socket: Stdlib.__Datagram.Socket) (signals: Stdlib.__Network.Shutdow
       | _ -> listen(socket, signals, identity, secret)
 let collect (state: Stdlib.__Http3.State) (chunks: List<Blob>) : Stdlib.Result.Result<(Stdlib.__Http3.State * Blob), String> =
   Stdlib.__Http3.receive(state) |> Stdlib.Result.andThen (fun received ->
-    let chunks = Stdlib.List.fold(received.events, chunks, (fun chunks event -> match event with | BodyChunk bytes -> Stdlib.List.push(chunks, bytes) | _ -> chunks)) in
+    let chunks = Stdlib.List.fold(received.events, chunks, (fun chunks event -> match event with | BodyChunk(bytes) -> Stdlib.List.push(chunks, bytes) | _ -> chunks)) in
     if received.finished then Ok ((received.state, Stdlib.Blob.concat (Stdlib.List.reverse(chunks)))) else collect(received.state, chunks))
 let write (state: Stdlib.__Http3.State) (bytes: Blob) (offset: Int64) : Stdlib.Result.Result<Stdlib.__Http3.State, String> =
   let length = Stdlib.Blob.__byteLength(bytes) in
@@ -53,7 +53,7 @@ let write (state: Stdlib.__Http3.State) (bytes: Blob) (offset: Int64) : Stdlib.R
         Stdlib.__Http3.write(state, frame, false) |> Stdlib.Result.andThen (fun next -> write(next, bytes, (offset + size))))
 let drain (state: Stdlib.__QuicConnection.State) (count: Int64) : Unit =
   if count == 0s64 then Stdlib.__QuicConnection.close(state)
-  else match Stdlib.__QuicConnection.poll(state, 10s64) with | Error _ -> Stdlib.__QuicConnection.close(state) | Ok next -> drain(next, (count - 1s64))
+  else match Stdlib.__QuicConnection.poll(state, 10s64) with | Error(_) -> Stdlib.__QuicConnection.close(state) | Ok(next) -> drain(next, (count - 1s64))
 let exchange (ready: Stdlib.__QuicServer.Ready) (signals: Stdlib.__Network.ShutdownSignals) : Stdlib.Result.Result<Unit, String> =
   Stdlib.__Http3.initializeServer(ready, signals, 10000s64) |> Stdlib.Result.andThen (fun state ->
     collect(state, []) |> Stdlib.Result.andThen (fun collected ->
@@ -65,13 +65,13 @@ let exchange (ready: Stdlib.__QuicServer.Ready) (signals: Stdlib.__Network.Shutd
 let run () : Unit =
   let port = Stdlib.Cli.__Args.get(0) |> Stdlib.Result.andThen (fun value -> Stdlib.Int64.parse(value) |> Stdlib.Result.mapError (fun _ -> "port")) |> Stdlib.Result.withDefault(0s64) in
   match Stdlib.Blob.fromHex("@CERT@"), Stdlib.Blob.fromHex("@KEY@"), Stdlib.__Datagram.bind4([127s64,0s64,0s64,1s64], port), Stdlib.__Network.shutdownSignals (), Stdlib.Crypto.__secureRandomBytes(32s64) with
-  | Ok certificate, Ok key, Ok socket, Ok signals, Ok secret ->
+  | Ok(certificate), Ok(key), Ok(socket), Ok(signals), Ok(secret) ->
     let result = Stdlib.TlsServerIdentity.create(certificate, key) |> Stdlib.Result.andThen (fun identity ->
       Stdlib.printLine("LISTENING")
       listen(socket, signals, identity, secret) |> Stdlib.Result.andThen (fun ready -> exchange(ready, signals))) in
     Stdlib.__Datagram.close(socket)
     Stdlib.__Network.closeShutdownSignals(signals)
-    match result with | Ok () -> Stdlib.printLine("DONE") | Error message -> Stdlib.printLine ("ERROR " + message)
+    match result with | Ok(()) -> Stdlib.printLine("DONE") | Error(message) -> Stdlib.printLine ("ERROR " + message)
   | _ -> Stdlib.printLine("initialization failed")
 run ()
 '''

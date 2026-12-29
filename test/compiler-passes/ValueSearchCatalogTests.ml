@@ -185,7 +185,7 @@ let paritySource =
 let int8Source =
   {|
         match Builtin.pmEvaluateValue<Int8> (Darklang.LanguageTools.ProgramTypes.Hash.Hash("darklang-test-values-int8Value")) with
-        | Some value -> Stdlib.printLine (Stdlib.Bool.toString (Stdlib.Int8.add(value, 5s8) == 10s8))
+        | Some(value) -> Stdlib.printLine (Stdlib.Bool.toString (Stdlib.Int8.add(value, 5s8) == 10s8))
         | None -> Stdlib.printLine("false")
         |}
 

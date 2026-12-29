@@ -73,11 +73,11 @@ def adapt_interpreter_source(source: str, arguments: tuple[str, ...]) -> str:
         r"\1<String, \2>", transformed
     )
     transformed = transformed.replace(
-        "| Ok closed ->\n"
+        "| Ok(closed) ->\n"
         "            let nextState = moveCompiler(closed.0, next, "
         "closed.0.reversed, closed.1, state.trimNext) in\n"
         "            let withGoto = emit(nextState, Goto(closed.2)) in",
-        "| Ok closedFor ->\n"
+        "| Ok(closedFor) ->\n"
         "            let nextState = moveCompiler(closedFor.0, next, "
         "closedFor.0.reversed, closedFor.1, state.trimNext) in\n"
         "            let withGoto = emit(nextState, Goto(closedFor.2)) in",
@@ -152,7 +152,7 @@ def adapt_interpreter_source(source: str, arguments: tuple[str, ...]) -> str:
         transformed = (
             "let interpreterInt64FromFloat (value: Float) : Int64 =\n"
             "    match Stdlib.Int64.fromFloat64(value) with\n"
-            "    | Some number -> number\n"
+            "    | Some(number) -> number\n"
             "    | None -> Builtin.testRuntimeError(\"float is outside Int64 range\")\n\n"
             + transformed
         )

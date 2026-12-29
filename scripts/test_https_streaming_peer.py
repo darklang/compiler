@@ -72,21 +72,21 @@ def main() -> None:
             source = directory / "client.dark"
             source.write_text(f'''// client.dark - Local HTTPS streaming interoperability probe.
 match Stdlib.Cli.FileSystem.readFile("{ca_cert}") with
-| Error _ -> Stdlib.printLine("CA read failed")
-| Ok pem ->
+| Error(_) -> Stdlib.printLine("CA read failed")
+| Ok(pem) ->
   match Stdlib.__Tls13Client.parsePemBundle(pem) with
-  | Error message -> Stdlib.printLine(message)
-  | Ok roots ->
+  | Error(message) -> Stdlib.printLine(message)
+  | Ok(roots) ->
     match Stdlib.HttpClient.__streamTrustedWithRoots(roots, "GET", "https://localhost:{port}/", [], Stdlib.Blob.empty) with
-    | Error _ -> Stdlib.printLine("Stream request failed")
-    | Ok response ->
+    | Error(_) -> Stdlib.printLine("Stream request failed")
+    | Ok(response) ->
       let bytes = Stdlib.Stream.toBlob(response.body) in
       let _ = Stdlib.Stream.close(response.body) in
       match Stdlib.Blob.toString(bytes) with
-      | Ok body ->
+      | Ok(body) ->
         if response.statusCode == 200 && body == "hello world" then Stdlib.printLine("STREAM OK")
         else Stdlib.printLine("Unexpected stream body")
-      | Error _ -> Stdlib.printLine("Stream body is not text")
+      | Error(_) -> Stdlib.printLine("Stream body is not text")
 ''')
             binary = directory / "client"
             subprocess.run([str(ROOT / "dark"), str(source), "-o", str(binary)],

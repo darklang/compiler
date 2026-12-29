@@ -19,19 +19,19 @@ CID = bytes.fromhex("8394c8f03e515708")
 SOURCE = '''// quicCrypto.dark - Pure packet protection with native ownership accounting.
 match Stdlib.Cli.__Args.get(0), Stdlib.Cli.__Args.int64(1), Stdlib.Cli.__Args.int64(2),
       Stdlib.Cli.__Args.get(3), Stdlib.Cli.__Args.get(4) with
-| Ok mode, Ok number, Ok offset, Ok a, Ok b ->
+| Ok(mode), Ok(number), Ok(offset), Ok(a), Ok(b) ->
   let cid = Stdlib.Blob.fromHex("8394C8F03E515708") |> Stdlib.Result.withDefault(Stdlib.Blob.empty) in
   match Stdlib.__QuicCrypto.initial(cid), Stdlib.Blob.fromHex(a), Stdlib.Blob.fromHex(b) with
-  | Ok initial, Ok data, Ok payload ->
+  | Ok(initial), Ok(data), Ok(payload) ->
     let keys = if Stdlib.String.startsWith(mode, "client") then initial.client else initial.server in
     if Stdlib.String.endsWith(mode, "seal") then
       match Stdlib.__QuicCrypto.seal(keys, data, payload, number, offset) with
-      | Error message -> Stdlib.printLine ("ERROR: " + message)
-      | Ok packet -> Stdlib.printLine (Stdlib.Blob.toHex(packet))
+      | Error(message) -> Stdlib.printLine ("ERROR: " + message)
+      | Ok(packet) -> Stdlib.printLine (Stdlib.Blob.toHex(packet))
     else
       match Stdlib.__QuicCrypto.openPacket(keys, data, offset, number) with
-      | Error message -> Stdlib.printLine ("ERROR: " + message)
-      | Ok opened -> Stdlib.printLine (Stdlib.Int64.toString(opened.number) + "|" + Stdlib.Blob.toHex(opened.header) + "|" + Stdlib.Blob.toHex(opened.payload))
+      | Error(message) -> Stdlib.printLine ("ERROR: " + message)
+      | Ok(opened) -> Stdlib.printLine (Stdlib.Int64.toString(opened.number) + "|" + Stdlib.Blob.toHex(opened.header) + "|" + Stdlib.Blob.toHex(opened.payload))
   | _, _, _ -> Stdlib.printLine("Invalid inputs")
 | _, _, _, _, _ -> Stdlib.printLine("Invalid arguments")
 '''

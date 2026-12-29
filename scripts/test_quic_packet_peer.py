@@ -25,28 +25,28 @@ let inspect (keys: Stdlib.__QuicCrypto.Keys) (data: Blob) : Unit =
   if Stdlib.Blob.length(data) == 0 then ()
   else
     match Stdlib.__QuicPacket.parse(8s64, data) with
-    | Error message -> Stdlib.printLine ("ERROR " + message)
-    | Ok packet ->
+    | Error(message) -> Stdlib.printLine ("ERROR " + message)
+    | Ok(packet) ->
       match packet with
-      | Protected value ->
+      | Protected(value) ->
         let kind = match value.kind with | Initial -> "0" | ZeroRtt -> "1" | Handshake -> "2" | OneRtt -> "3" in
         let _ = Stdlib.printLine ("P " + kind + " " + Stdlib.Blob.toHex(value.destination) + " " + Stdlib.Blob.toHex(value.source) + " " + Stdlib.Blob.toHex(value.token) + " " + Stdlib.Int64.toString(value.numberOffset) + " " + Stdlib.Int64.toString (Stdlib.Blob.length(value.bytes))) in
         let _ =
           match Stdlib.__QuicCrypto.openPacket(keys, value.bytes, value.numberOffset, 1073741824s64) with
-          | Error message -> Stdlib.printLine ("OPEN ERROR " + message)
-          | Ok opened -> Stdlib.printLine ("OPEN " + Stdlib.Int64.toString(opened.number) + " " + Stdlib.Blob.toHex(opened.payload)) in
+          | Error(message) -> Stdlib.printLine ("OPEN ERROR " + message)
+          | Ok(opened) -> Stdlib.printLine ("OPEN " + Stdlib.Int64.toString(opened.number) + " " + Stdlib.Blob.toHex(opened.payload)) in
         inspect(keys, value.remaining)
-      | Retry value -> Stdlib.printLine ("R " + Stdlib.Blob.toHex(value.destination) + " " + Stdlib.Blob.toHex(value.source) + " " + Stdlib.Blob.toHex(value.token))
-      | VersionNegotiation value -> Stdlib.printLine ("V " + Stdlib.Blob.toHex(value.destination) + " " + Stdlib.Blob.toHex(value.source) + " " + Stdlib.String.join((Stdlib.List.map(value.versions, Stdlib.Int64.toString)), ","))
-      | UnsupportedVersion value -> Stdlib.printLine ("U " + Stdlib.Int64.toString(value.version))
+      | Retry(value) -> Stdlib.printLine ("R " + Stdlib.Blob.toHex(value.destination) + " " + Stdlib.Blob.toHex(value.source) + " " + Stdlib.Blob.toHex(value.token))
+      | VersionNegotiation(value) -> Stdlib.printLine ("V " + Stdlib.Blob.toHex(value.destination) + " " + Stdlib.Blob.toHex(value.source) + " " + Stdlib.String.join((Stdlib.List.map(value.versions, Stdlib.Int64.toString)), ","))
+      | UnsupportedVersion(value) -> Stdlib.printLine ("U " + Stdlib.Int64.toString(value.version))
 let checkPackets () : Unit =
   match Stdlib.Blob.fromHex("000102030405060708090A0B0C0D0E0F101112131415161718191A1B1C1D1E1F") |> Stdlib.Result.andThen(Stdlib.__QuicCrypto.derive),
         Stdlib.Blob.fromHex("0001020304050607"), Stdlib.Blob.fromHex("08090A"),
         Stdlib.Cli.__Args.get(0), Stdlib.Cli.__Args.get(1), Stdlib.Cli.__Args.get(2) with
-  | Ok keys, Ok destination, Ok source, Ok mode, Ok code, Ok hex ->
+  | Ok(keys), Ok(destination), Ok(source), Ok(mode), Ok(code), Ok(hex) ->
     match Stdlib.Blob.fromHex(hex) with
-    | Error message -> Stdlib.printLine(message)
-    | Ok data ->
+    | Error(message) -> Stdlib.printLine(message)
+    | Ok(data) ->
       if mode == "inspect" then inspect(keys, data)
       else
         let kind = if code == "0" then Stdlib.__QuicPacket.Kind.Initial else if code == "1" then Stdlib.__QuicPacket.Kind.ZeroRtt else Stdlib.__QuicPacket.Kind.Handshake in
@@ -55,8 +55,8 @@ let checkPackets () : Unit =
           else if code == "3" then Stdlib.__QuicPacket.sealShort(keys, destination, false, data, 1073741825s64)
           else Stdlib.__QuicPacket.sealLong(kind, keys, destination, source, (if code == "0" then Stdlib.String.toBlob("token") else Stdlib.Blob.empty), data, 1073741825s64) in
         match result with
-        | Error message -> Stdlib.printLine ("ERROR " + message)
-        | Ok packet -> Stdlib.printLine (Stdlib.Blob.toHex(packet))
+        | Error(message) -> Stdlib.printLine ("ERROR " + message)
+        | Ok(packet) -> Stdlib.printLine (Stdlib.Blob.toHex(packet))
   | _ -> Stdlib.printLine("Bad arguments")
 checkPackets ()
 """

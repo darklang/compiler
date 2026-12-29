@@ -43,7 +43,7 @@ let exchange (socket: Stdlib.__Datagram.Socket) : Stdlib.Result.Result<Unit, Str
             else Stdlib.__QuicServer.packets(state, (input ()), 1200s64) |> Stdlib.Result.andThen (fun state ->
               match state.authenticated with
               | None -> Error("Missing authenticated keys")
-              | Some ready ->
+              | Some(ready) ->
                 if Stdlib.Bool.not(state.initialDiscarded) then Error("Initial keys retained after client Handshake")
                 else
                   Stdlib.printLine (Stdlib.Blob.toHex(ready.sendSecret))
@@ -57,7 +57,7 @@ let lifecycle = Stdlib.Stream.__new((fun _unit -> Some ()), (fun _unit -> ()))
 let socket = Stdlib.__Datagram.Socket { lifecycle = lifecycle, watch = None, receive = fun _timeout -> Error(11s64), send = emit }
 let result = exchange(socket)
 Stdlib.__Datagram.close(socket)
-match result with | Ok () -> () | Error message -> Stdlib.printLine ("ERROR " + message)
+match result with | Ok(()) -> () | Error(message) -> Stdlib.printLine ("ERROR " + message)
 '''
 
 

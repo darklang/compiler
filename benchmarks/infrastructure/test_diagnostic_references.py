@@ -19,7 +19,7 @@ class DiagnosticReferenceTests(unittest.TestCase):
         source = (
             "match (Stdlib.Cli.__Args.int64(0s64), "
             "Stdlib.Cli.__Args.int64(1)) with\n"
-            "| (Ok first, Ok second) -> first + second\n"
+            "| (Ok(first), Ok(second)) -> first + second\n"
         )
 
         transformed = inject_interpreter_arguments(source, ("4", "7"))
@@ -35,7 +35,7 @@ class DiagnosticReferenceTests(unittest.TestCase):
 
     def test_interpreter_arguments_support_the_shared_index_helper(self) -> None:
         transformed = inject_interpreter_arguments(
-            "match Stdlib.Cli.__Args.int64(index) with | Ok value -> value",
+            "match Stdlib.Cli.__Args.int64(index) with | Ok(value) -> value",
             ("4", "7"),
         )
 
@@ -60,7 +60,7 @@ class DiagnosticReferenceTests(unittest.TestCase):
         transformed = adapt_interpreter_source(
             "Stdlib.Int64.fromFloat64 (1.5)\nStdlib.Cli.Args.int64(0)", ("4",))
         self.assertIn("interpreterInt64FromFloat (1.5)", transformed)
-        self.assertIn("| Some number -> number", transformed)
+        self.assertIn("| Some(number) -> number", transformed)
         self.assertIn('| None -> Builtin.testRuntimeError("float is outside Int64 range")', transformed)
 
     def test_interpreter_adapter_translates_public_crash(self) -> None:
@@ -75,11 +75,11 @@ class DiagnosticReferenceTests(unittest.TestCase):
             "let f (values: Dict<Int64>) (pair: (Int64 * Int64)) = pair.0\n"
             "Stdlib.Dict.get<Int64>(values, \"key\")\n"
             "Stdlib.String.equals(left, right)\n"
-            "| Ok closed ->\n"
+            "| Ok(closed) ->\n"
             "            let nextState = moveCompiler(closed.0, next, "
             "closed.0.reversed, closed.1, state.trimNext) in\n"
             "            let withGoto = emit(nextState, Goto(closed.2)) in\n"
-            "| Ok closed -> use(closed.0, closed.1)\n"
+            "| Ok(closed) -> use(closed.0, closed.1)\n"
             "Stdlib.Cli.__Args.int64(0)\n"
         )
 

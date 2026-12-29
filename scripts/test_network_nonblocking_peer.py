@@ -12,32 +12,32 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = '''// nonblocking.dark - Socket polling does not inherit the ten-second read timeout.
 let readAll (connection: Stdlib.__Network.TcpConnection) (deadline: Int64) (pieces: List<Blob>) : Stdlib.Result.Result<Blob, String> =
   match Stdlib.__Network.monotonicMillis () with
-  | Error _ -> Error("Clock failed")
-  | Ok now ->
+  | Error(_) -> Error("Clock failed")
+  | Ok(now) ->
     if now >= deadline then Error("Read timed out")
     else Stdlib.__Network.pollReadTcp(connection) |> Stdlib.Result.mapError(Stdlib.Int64.toString) |> Stdlib.Result.andThen (fun available ->
       match available with
-      | Some bytes ->
+      | Some(bytes) ->
         if Stdlib.Blob.__byteLength(bytes) == 0s64 then Ok (Stdlib.Blob.concat (Stdlib.List.reverse(pieces)))
         else readAll(connection, deadline, (Stdlib.List.push(pieces, bytes)))
       | None -> match connection.watch with
         | None -> Error("Missing watch")
-        | Some watch -> Stdlib.__Network.waitSockets([Stdlib.__Network.Interest { watch = watch, readable = true, writable = false }], 100s64)
+        | Some(watch) -> Stdlib.__Network.waitSockets([Stdlib.__Network.Interest { watch = watch, readable = true, writable = false }], 100s64)
           |> Stdlib.Result.mapError(Stdlib.Int64.toString) |> Stdlib.Result.andThen (fun _events -> readAll(connection, deadline, pieces)))
 let fill (connection: Stdlib.__Network.TcpConnection) (bytes: Blob) (started: Int64) (total: Int64) (attempts: Int64) : Stdlib.Result.Result<Int64, String> =
   match Stdlib.__Network.monotonicMillis () with
-  | Error _ -> Error("Clock failed")
-  | Ok now ->
+  | Error(_) -> Error("Clock failed")
+  | Ok(now) ->
     if now - started > 2000s64 || attempts >= 4096s64 then Error("Write blocked instead of returning backpressure")
     else Stdlib.__Network.pollWriteTcp(connection, bytes) |> Stdlib.Result.mapError(Stdlib.Int64.toString) |> Stdlib.Result.andThen (fun sent ->
-      match sent with | None -> Ok(total) | Some size -> fill(connection, bytes, started, (total + size), (attempts + 1s64)))
+      match sent with | None -> Ok(total) | Some(size) -> fill(connection, bytes, started, (total + size), (attempts + 1s64)))
 let run (port: Int64) (mode: String) : Stdlib.Result.Result<Unit, String> =
   Stdlib.__Network.connectTcp4([127s64, 0s64, 0s64, 1s64], port, 10000s64) |> Stdlib.Result.mapError(Stdlib.Int64.toString) |> Stdlib.Result.andThen (fun connection ->
     let result = Stdlib.__Network.monotonicMillis () |> Stdlib.Result.mapError(Stdlib.Int64.toString) |> Stdlib.Result.andThen (fun started ->
       Stdlib.__Network.pollReadTcp(connection) |> Stdlib.Result.mapError(Stdlib.Int64.toString) |> Stdlib.Result.andThen (fun empty ->
         match Stdlib.__Network.monotonicMillis () with
-        | Error _ -> Error("Clock failed")
-        | Ok now ->
+        | Error(_) -> Error("Clock failed")
+        | Ok(now) ->
           if empty != None || now - started > 250s64 then Error("Unready socket read blocked")
           else if mode == "fill" then
             let bytes = Stdlib.String.toBlob (Stdlib.String.join((Stdlib.List.repeat(16, (Stdlib.String.repeat("y", 1000)))), "")) in
@@ -49,7 +49,7 @@ let run (port: Int64) (mode: String) : Stdlib.Result.Result<Unit, String> =
     let _ = Stdlib.__Network.closeTcp(connection) in
     if Stdlib.__Network.pollReadTcp(connection) != Error(9s64) || Stdlib.__Network.pollWriteTcp(connection, Stdlib.Blob.empty) != Error(9s64) then Error("Closed descriptor accessed") else result)
 match Stdlib.Cli.__Args.int64(0), Stdlib.Cli.__Args.get(1) with
-| Ok port, Ok mode -> match run(port, mode) with | Ok () -> Stdlib.printLine("OK") | Error message -> Stdlib.printLine(message)
+| Ok(port), Ok(mode) -> match run(port, mode) with | Ok(()) -> Stdlib.printLine("OK") | Error(message) -> Stdlib.printLine(message)
 | _, _ -> Stdlib.printLine("Bad arguments")
 '''
 

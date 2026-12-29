@@ -24,24 +24,24 @@ ROOT = Path(__file__).resolve().parents[1]
 
 CLIENT = '''// client.dark - Authenticated HTTP/2 buffering, streaming and ownership probe.
 match Stdlib.Cli.__Args.get(0), Stdlib.Cli.__Args.get(1), Stdlib.Cli.__Args.get(2) with
-| Ok port, Ok ca, Ok mode ->
+| Ok(port), Ok(ca), Ok(mode) ->
   match Stdlib.Cli.FileSystem.readFile(ca) with
-  | Error _ -> Stdlib.printLine("CA read failed")
-  | Ok pem ->
+  | Error(_) -> Stdlib.printLine("CA read failed")
+  | Ok(pem) ->
     match Stdlib.__Tls13Client.parsePemBundle(pem) with
-    | Error message -> Stdlib.printLine(message)
-    | Ok roots ->
+    | Error(message) -> Stdlib.printLine(message)
+    | Ok(roots) ->
       let url = "https://localhost:" + port + "/" + mode in
       let method = if mode == "head" then "HEAD" else "POST" in
       let requestBody = Stdlib.String.toBlob (Stdlib.String.join((Stdlib.List.repeat(70, (Stdlib.String.repeat("x", 1000)))), "")) in
       if mode == "buffered" || mode == "early-buffered" then
         match Stdlib.HttpClient.__requestTrustedWithRoots(roots, method, url, [], requestBody) with
-        | Error _ -> Stdlib.printLine("REQUEST ERROR")
-        | Ok response -> Stdlib.printLine (Stdlib.BigInt.toString(response.statusCode) + "|" + Stdlib.Int64.toString (Stdlib.Blob.length(response.body)) + "|" + Stdlib.BigInt.toString (Stdlib.List.length(response.headers)))
+        | Error(_) -> Stdlib.printLine("REQUEST ERROR")
+        | Ok(response) -> Stdlib.printLine (Stdlib.BigInt.toString(response.statusCode) + "|" + Stdlib.Int64.toString (Stdlib.Blob.length(response.body)) + "|" + Stdlib.BigInt.toString (Stdlib.List.length(response.headers)))
       else
         match Stdlib.HttpClient.__streamTrustedWithRoots(roots, method, url, [], requestBody) with
-        | Error _ -> Stdlib.printLine("REQUEST ERROR")
-        | Ok response ->
+        | Error(_) -> Stdlib.printLine("REQUEST ERROR")
+        | Ok(response) ->
           let bytes = if mode == "abandon" then Stdlib.Blob.empty else Stdlib.Stream.toBlob(response.body) in
           let _ = Stdlib.Stream.close(response.body) in
           Stdlib.printLine (Stdlib.BigInt.toString(response.statusCode) + "|" + Stdlib.Int64.toString (Stdlib.Blob.length(bytes)) + "|" + Stdlib.BigInt.toString (Stdlib.List.length(response.headers)))
@@ -54,14 +54,14 @@ let handler (req: Stdlib.Http.Request) : Stdlib.Http.Response =
   Stdlib.Http.responseWithHeaders(body, [("set-cookie", "a=1"), ("set-cookie", "b=2")], 200)
 
 match Stdlib.Cli.__Args.int64(0) with
-| Error _ -> Stdlib.printLine("Invalid port")
-| Ok port ->
+| Error(_) -> Stdlib.printLine("Invalid port")
+| Ok(port) ->
   let config = Stdlib.HttpServer.Config.Config { address = "127.0.0.1", port = Stdlib.Net.Port { __port = port },
     maxBodyBytes = 80000s64,
     middleware = [Stdlib.HttpServer.Middleware.standardHeaders (), Stdlib.HttpServer.Middleware.trustForwardedProto ()] } in
   match Stdlib.HttpServer.serve(config, handler, (fun _ -> Stdlib.printLine("LISTENING"))) with
-  | Error message -> Stdlib.printLine(message)
-  | Ok () -> Stdlib.printLine("STOPPED")
+  | Error(message) -> Stdlib.printLine(message)
+  | Ok(()) -> Stdlib.printLine("STOPPED")
 '''
 
 

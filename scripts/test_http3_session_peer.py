@@ -21,14 +21,14 @@ from test_quic_tls_peer import certificates
 ROOT = Path(__file__).resolve().parents[1]
 BLOCKED_RESET = '''// h3-blocked-reset.dark - Reset must terminate a QPACK-blocked response.
 match Stdlib.Cli.__Args.int64(0), Stdlib.Blob.fromHex("@CA@") with
-| Ok port, Ok root ->
+| Ok(port), Ok(root) ->
   match Stdlib.__QuicClient.connect((Stdlib.__Datagram.Endpoint { address = [127s64, 0s64, 0s64, 1s64], port = port }), "localhost", [root], 10000s64) with
-  | Error message -> Stdlib.printLine(message)
-  | Ok ready ->
+  | Error(message) -> Stdlib.printLine(message)
+  | Ok(ready) ->
     let url = Stdlib.__HttpWire.Url { scheme = "https", host = "localhost", port = 443s64, authority = "localhost", target = "/reset" } in
     match Stdlib.__Http3Client.stream(ready, "GET", url, [("x-shared", "café ☃")], Stdlib.Blob.empty, 3000s64) with
-    | Error message -> Stdlib.printLine (if message == "HTTP/3 response stream reset" then "OK" else message)
-    | Ok response -> let _ = Stdlib.Stream.close(response.body) in Stdlib.printLine("Unexpected response")
+    | Error(message) -> Stdlib.printLine (if message == "HTTP/3 response stream reset" then "OK" else message)
+    | Ok(response) -> let _ = Stdlib.Stream.close(response.body) in Stdlib.printLine("Unexpected response")
 | _, _ -> Stdlib.printLine("Bad arguments")
 '''
 
@@ -36,16 +36,16 @@ SOURCE = '''// h3-session.dark - Repeated requests share QUIC and dynamic QPACK 
 let check (session: Stdlib.HttpClientSession.Session) (index: Int64) : Bool =
   if index == @COUNT@L then true
   else match session.request("GET", ("https://localhost/" + Stdlib.Int64.toString(index)), [("x-shared", "café ☃")], Stdlib.Blob.empty) with
-  | Error _ -> false
-  | Ok response -> Stdlib.Blob.toHex(response.body) == Stdlib.Blob.toHex (Stdlib.String.toBlob ("/" + Stdlib.Int64.toString(index))) && check(session, (index + 1s64))
+  | Error(_) -> false
+  | Ok(response) -> Stdlib.Blob.toHex(response.body) == Stdlib.Blob.toHex (Stdlib.String.toBlob ("/" + Stdlib.Int64.toString(index))) && check(session, (index + 1s64))
 let run (port: Int64) (root: Blob) : Stdlib.Result.Result<Bool, String> =
   Stdlib.__QuicClient.connect((Stdlib.__Datagram.Endpoint { address = [127s64, 0s64, 0s64, 1s64], port = port }), "localhost", [root], 10000s64) |> Stdlib.Result.andThen (fun ready ->
     let origin = Stdlib.__HttpWire.Url { scheme = "https", host = "localhost", port = 443s64, authority = "localhost", target = "/0" } in
     match Stdlib.__Http3Pool.open(ready, "GET", origin, [("x-shared", "café ☃")], Stdlib.Blob.empty) with
-    | Error _ -> Error("First request failed")
-    | Ok completed ->
+    | Error(_) -> Error("First request failed")
+    | Ok(completed) ->
       match completed.entry, Stdlib.__Network.monotonicMillis () with
-      | Some entry, Ok now ->
+      | Some(entry), Ok(now) ->
         let pool = Stdlib.__Http3Pool.put(Stdlib.__Http3Pool.empty, entry, now) in
         let session = Stdlib.HttpClientSession.__createState((Stdlib.HttpClientSession.__State { cache = Stdlib.__AltSvcCache.empty, pool = Stdlib.__Http1Pool.empty, http2 = Stdlib.__Http2Pool.empty, http3 = pool, epoch = 0s64 }), true, (Some([root]))) in
         let valid = check(session, 1s64) in
@@ -54,7 +54,7 @@ let run (port: Int64) (root: Blob) : Stdlib.Result.Result<Bool, String> =
         let _ = session.close () in Ok(valid)
       | _, _ -> Error("First connection was not reusable"))
 match Stdlib.Cli.__Args.int64(0), Stdlib.Blob.fromHex("@CA@") with
-| Ok port, Ok root -> match run(port, root) with | Ok true -> Stdlib.printLine("OK") | Ok false -> Stdlib.printLine("FAILED") | Error message -> Stdlib.printLine(message)
+| Ok(port), Ok(root) -> match run(port, root) with | Ok(true) -> Stdlib.printLine("OK") | Ok(false) -> Stdlib.printLine("FAILED") | Error(message) -> Stdlib.printLine(message)
 | _, _ -> Stdlib.printLine("Bad arguments")
 '''
 
@@ -67,24 +67,24 @@ let check (state: Stdlib.__Http3Connection.State) (mode: String) : Stdlib.Result
     let valid = match batch.responses with
     | [first, second] ->
       match first.response, second.response with
-      | Ok first, Ok second -> mode == "interleave" && Stdlib.Blob.__byteLength(first.body) == 70000s64 && Stdlib.Blob.__byteLength(second.body) == 70000s64
-      | Error _, Ok second -> (mode == "reset" || mode == "malformed" || mode == "overflow") && Stdlib.Blob.__byteLength(second.body) == 70000s64
-      | Ok first, Error _ -> mode == "goaway" && Stdlib.Blob.__byteLength(first.body) == 70000s64
+      | Ok(first), Ok(second) -> mode == "interleave" && Stdlib.Blob.__byteLength(first.body) == 70000s64 && Stdlib.Blob.__byteLength(second.body) == 70000s64
+      | Error(_), Ok(second) -> (mode == "reset" || mode == "malformed" || mode == "overflow") && Stdlib.Blob.__byteLength(second.body) == 70000s64
+      | Ok(first), Error(_) -> mode == "goaway" && Stdlib.Blob.__byteLength(first.body) == 70000s64
       | _, _ -> false
     | _ -> false in
     let result = Stdlib.__Http3Connection.requestMany(batch.state, [request("/after")]) |> Stdlib.Result.map (fun after ->
       let _ = Stdlib.__Http3.close(after.state.wire) in
-      let followup = match after.responses with | [outcome] -> (match outcome.response with | Ok response -> Stdlib.Blob.toHex(response.body) == "2F6166746572" | Error _ -> mode == "goaway") | _ -> false in
+      let followup = match after.responses with | [outcome] -> (match outcome.response with | Ok(response) -> Stdlib.Blob.toHex(response.body) == "2F6166746572" | Error(_) -> mode == "goaway") | _ -> false in
       valid && followup) in
-    match result with | Ok result -> Ok(result) | Error message -> let _ = Stdlib.__Http3.close(batch.state.wire) in Error(message))
+    match result with | Ok(result) -> Ok(result) | Error(message) -> let _ = Stdlib.__Http3.close(batch.state.wire) in Error(message))
 match Stdlib.Cli.__Args.int64(0), Stdlib.Blob.fromHex("@CA@") with
-| Ok port, Ok root ->
+| Ok(port), Ok(root) ->
   match Stdlib.__QuicClient.connect((Stdlib.__Datagram.Endpoint { address = [127s64, 0s64, 0s64, 1s64], port = port }), "localhost", [root], 10000s64) with
-  | Error message -> Stdlib.printLine(message)
-  | Ok ready ->
+  | Error(message) -> Stdlib.printLine(message)
+  | Ok(ready) ->
     let result = Stdlib.__Http3Connection.open(ready) |> Stdlib.Result.andThen (fun state -> check(state) @MODE@) in
     let _ = Stdlib.__QuicClient.close(ready) in
-    match result with | Ok true -> Stdlib.printLine("OK") | Ok false -> Stdlib.printLine("FAILED") | Error message -> Stdlib.printLine(message)
+    match result with | Ok(true) -> Stdlib.printLine("OK") | Ok(false) -> Stdlib.printLine("FAILED") | Error(message) -> Stdlib.printLine(message)
 | _, _ -> Stdlib.printLine("Bad arguments")
 '''
 
@@ -94,21 +94,21 @@ let request (path: String) : Stdlib.HttpClientSession.Request =
   Stdlib.HttpClientSession.Request { method = "GET", url = "https://localhost" + path, headers = [("x-shared", "café ☃")], body = Stdlib.Blob.empty }
 let check (session: Stdlib.HttpClientSession.Session) (mode: String) : Bool =
   match session.requestMany([request("/one"), request("/two")]) with
-  | Error _ -> false
-  | Ok outcomes ->
+  | Error(_) -> false
+  | Ok(outcomes) ->
     let valid = match outcomes with
     | [first, second] -> first.index == 0s64 && second.index == 1s64 && (match first.response, second.response with
-      | Ok first, Ok second -> mode == "interleave" && Stdlib.Blob.__byteLength(first.body) == 70000s64 && Stdlib.Blob.__byteLength(second.body) == 70000s64
-      | Error _, Ok second -> (mode == "reset" || mode == "malformed" || mode == "overflow") && Stdlib.Blob.__byteLength(second.body) == 70000s64
-      | Ok first, Error _ -> mode == "goaway" && Stdlib.Blob.__byteLength(first.body) == 70000s64
+      | Ok(first), Ok(second) -> mode == "interleave" && Stdlib.Blob.__byteLength(first.body) == 70000s64 && Stdlib.Blob.__byteLength(second.body) == 70000s64
+      | Error(_), Ok(second) -> (mode == "reset" || mode == "malformed" || mode == "overflow") && Stdlib.Blob.__byteLength(second.body) == 70000s64
+      | Ok(first), Error(_) -> mode == "goaway" && Stdlib.Blob.__byteLength(first.body) == 70000s64
       | _, _ -> false)
     | _ -> false in
     if mode == "goaway" then valid
     else
       let after = session.request("GET", "https://localhost/after", [("x-shared", "café ☃")], Stdlib.Blob.empty) in
-      valid && (match after with | Ok response -> Stdlib.Blob.toHex(response.body) == "2F6166746572" | Error _ -> false)
+      valid && (match after with | Ok(response) -> Stdlib.Blob.toHex(response.body) == "2F6166746572" | Error(_) -> false)
 match Stdlib.Cli.__Args.int64(0), Stdlib.Blob.fromHex("@CA@"), Stdlib.__Network.monotonicMillis () with
-| Ok port, Ok root, Ok now ->
+| Ok(port), Ok(root), Ok(now) ->
   let origin = Stdlib.__HttpWire.Url { scheme = "https", host = "localhost", port = 443s64, authority = "localhost", target = "/" } in
   let cache = Stdlib.__AltSvcCache.learn(Stdlib.__AltSvcCache.empty, origin, 200, [("alt-svc", "h3=\"127.0.0.1:" + Stdlib.Int64.toString(port) + "\"; ma=60")], now, now, 0s64) in
   let session = Stdlib.HttpClientSession.__createState((Stdlib.HttpClientSession.__State { cache = cache, pool = Stdlib.__Http1Pool.empty, http2 = Stdlib.__Http2Pool.empty, http3 = Stdlib.__Http3Pool.empty, epoch = 0s64 }), true, (Some([root]))) in
@@ -193,8 +193,8 @@ def main():
             # A malformed frame is a connection error, unlike a bad message.
             check = '''let check (state: Stdlib.__Http3Connection.State) (_mode: String) : Stdlib.Result.Result<Bool, String> =
   match Stdlib.__Http3Connection.requestMany(state, [request("/one"), request("/two")]) with
-  | Error _ -> Ok(true)
-  | Ok batch -> let _ = Stdlib.__Http3.close(batch.state.wire) in Ok(false)
+  | Error(_) -> Ok(true)
+  | Ok(batch) -> let _ = Stdlib.__Http3.close(batch.state.wire) in Ok(false)
 '''
             test_source = (MULTIPLEX[:MULTIPLEX.index("let check")] + check + MULTIPLEX[MULTIPLEX.index("match Stdlib.Cli.__Args"):]).replace("@MODE@", '"' + args.multiplex + '"')
         if args.blocked_reset:

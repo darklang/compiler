@@ -16,7 +16,7 @@ let run (tcpPort: Int64) (udpPort: Int64) : Stdlib.Result.Result<Unit, String> =
     let result = Stdlib.__Datagram.bind4([127s64, 0s64, 0s64, 1s64], udpPort) |> Stdlib.Result.mapError(Stdlib.Int64.toString) |> Stdlib.Result.andThen (fun udp ->
       let result = match udp.watch with
       | None -> Error("Native UDP watch missing")
-      | Some watch ->
+      | Some(watch) ->
         Stdlib.printLine("LISTENING")
         let entries = [Stdlib.__Network.Interest { watch = listener.watch, readable = true, writable = false },
           Stdlib.__Network.Interest { watch = watch, readable = true, writable = false }] in
@@ -31,7 +31,7 @@ let run (tcpPort: Int64) (udpPort: Int64) : Stdlib.Result.Result<Unit, String> =
             Stdlib.__Network.acceptTcp(listener, 1000s64) |> Stdlib.Result.mapError(Stdlib.Int64.toString) |> Stdlib.Result.andThen (fun connection ->
               let result = match connection.watch with
               | None -> Error("Native TCP watch missing")
-              | Some watch ->
+              | Some(watch) ->
                 Stdlib.__Network.waitSockets([Stdlib.__Network.Interest { watch = watch, readable = true, writable = false }], 5000s64)
                   |> Stdlib.Result.mapError(Stdlib.Int64.toString) |> Stdlib.Result.andThen (fun ready ->
                     if Stdlib.List.length(ready) != 1 then Error("TCP payload not ready")
@@ -46,7 +46,7 @@ let run (tcpPort: Int64) (udpPort: Int64) : Stdlib.Result.Result<Unit, String> =
     result)
 match Stdlib.Cli.__Args.get(0) |> Stdlib.Result.mapError (fun _message -> ()) |> Stdlib.Result.andThen (fun text -> Stdlib.Int64.parse(text) |> Stdlib.Result.mapError (fun _error -> ())),
   Stdlib.Cli.__Args.get(1) |> Stdlib.Result.mapError (fun _message -> ()) |> Stdlib.Result.andThen (fun text -> Stdlib.Int64.parse(text) |> Stdlib.Result.mapError (fun _error -> ())) with
-| Ok tcpPort, Ok udpPort -> match run(tcpPort, udpPort) with | Ok () -> Stdlib.printLine("DONE") | Error message -> Stdlib.printLine ("ERROR " + message)
+| Ok(tcpPort), Ok(udpPort) -> match run(tcpPort, udpPort) with | Ok(()) -> Stdlib.printLine("DONE") | Error(message) -> Stdlib.printLine ("ERROR " + message)
 | _, _ -> Stdlib.printLine("ERROR ports")
 '''
 

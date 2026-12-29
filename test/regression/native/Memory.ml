@@ -50,7 +50,7 @@ let shrink (text: String) : Int64 =
   Stdlib.String.byteLength(Stdlib.List.fold(Stdlib.List.range(1s64, 1000s64), text, fun acc _ ->
     Stdlib.String.byteSlice(acc, 17s64, Stdlib.String.byteLength(acc))))
 let text = Stdlib.String.join(rows(4000s64, []), "\n") in
-let rounds = match Stdlib.Cli.__Args.int64(0s64) with | Ok n -> n | Error message -> Builtin.crash(message) in
+let rounds = match Stdlib.Cli.__Args.int64(0s64) with | Ok(n) -> n | Error(message) -> Builtin.crash(message) in
 Stdlib.List.fold(Stdlib.List.range(1s64, rounds), 0s64, fun total _ -> total + shrink(text))
 |}
     (fun n -> n * (length - (1000 * 17)));
@@ -58,7 +58,7 @@ Stdlib.List.fold(Stdlib.List.range(1s64, rounds), 0s64, fun total _ -> total + s
     {|let filler (piece: String) (n: Int64) : String =
   Stdlib.String.join(Stdlib.List.map(Stdlib.List.range(1s64, n), fun _ -> piece), "")
 let size (i: Int64) : Int64 = 5000s64 + (i * 7919s64) % 60000s64
-let rounds = match Stdlib.Cli.__Args.int64(0s64) with | Ok n -> n | Error message -> Builtin.crash(message) in
+let rounds = match Stdlib.Cli.__Args.int64(0s64) with | Ok(n) -> n | Error(message) -> Builtin.crash(message) in
 Stdlib.List.fold(Stdlib.List.range(1s64, rounds * 100s64), 0s64, fun total i ->
   let text = filler("xy", size(i)) in
   total + Stdlib.Bytes.length(Stdlib.Blob.fromString(text + "z")))
@@ -76,7 +76,7 @@ let round (r: Int64) : Int64 =
     Stdlib.Dict.set(acc, Stdlib.Int64.toString(i), filler("v", i % 300s64))) in
   let xs = Stdlib.List.map(Stdlib.List.range(1s64, 20000s64), fun x -> Stdlib.String.byteLength(big) + x) in
   Stdlib.Dict.size(d) + Stdlib.List.length(Stdlib.List.filter(xs, fun x -> x % 2s64 == 0s64))
-let rounds = match Stdlib.Cli.__Args.int64(0s64) with | Ok n -> n | Error message -> Builtin.crash(message) in
+let rounds = match Stdlib.Cli.__Args.int64(0s64) with | Ok(n) -> n | Error(message) -> Builtin.crash(message) in
 Stdlib.List.fold(Stdlib.List.range(1s64, rounds * 4s64), 0s64, fun total r -> total + round(r))
 |}
     (fun n -> n * 4 * 12000)
@@ -132,12 +132,12 @@ let handler (req: Stdlib.Http.Request) : Stdlib.Http.Response =
   Stdlib.Http.responseWithText(200s64, Stdlib.Int64.toString(Stdlib.Bytes.length(req.body)))
 
 match Stdlib.Cli.__Args.int64(0s64) with
-| Ok port ->
+| Ok(port) ->
     let config = Stdlib.HttpServer.Config.Config {
         address = "127.0.0.1", port = Stdlib.Net.Port { __port = port }, maxBodyBytes = 4194304s64, requestTimeoutMs = None, middleware = [] } in
     (match Stdlib.HttpServer.serve(config, handler, fun _ -> Stdlib.printLine("LISTENING")) with
-     | Ok () -> Stdlib.printLine("STOPPED")
-     | Error message -> Stdlib.printLine(message))
+     | Ok(()) -> Stdlib.printLine("STOPPED")
+     | Error(message) -> Stdlib.printLine(message))
 | _ -> Stdlib.printLine("usage: server PORT")
 |}
   in

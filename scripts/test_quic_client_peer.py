@@ -22,12 +22,12 @@ DARK = """// client.dark - Exercise the production QUIC client handshake and own
 let run () : Unit =
   match Stdlib.Blob.fromHex("@ROOT@"), Stdlib.Cli.__Args.get(0),
     Stdlib.Cli.__Args.get(1) |> Stdlib.Result.andThen (fun text -> Stdlib.Int64.parse(text) |> Stdlib.Result.mapError (fun _error -> "port")) with
-  | Ok root, Ok mode, Ok port ->
+  | Ok(root), Ok(mode), Ok(port) ->
     let peer = Stdlib.__Datagram.Endpoint { address = [127s64,0s64,0s64,1s64], port = port } in
     match Stdlib.__QuicClient.connect(peer, (if mode == "hostname" then "wrong.example.com" else "localhost"),
       (if mode == "untrusted" then [] else [root]), 8000s64) with
-    | Error message -> Stdlib.printLine ("ERROR " + message)
-    | Ok ready -> let _ = Stdlib.__QuicClient.close(ready) in Stdlib.printLine("AUTHENTICATED")
+    | Error(message) -> Stdlib.printLine ("ERROR " + message)
+    | Ok(ready) -> let _ = Stdlib.__QuicClient.close(ready) in Stdlib.printLine("AUTHENTICATED")
   | _ -> Stdlib.printLine("Bad arguments")
 run ()
 """
