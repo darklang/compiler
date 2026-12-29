@@ -66,8 +66,8 @@ def main():
         target.write(f"let compilerReasons = {ocaml_string(reasons)}\n")
         annotations = (root / "porting/upstream-annotations.tsv").read_bytes()
         target.write(f"let upstreamAnnotations = {ocaml_string(annotations)}\n")
-        selection = (root / "porting/upstream-selection.tsv").read_bytes()
-        target.write(f"let upstreamSelection = {ocaml_string(selection)}\n")
+        graph = (root / "porting/upstream-graph.tsv").read_bytes()
+        target.write(f"let upstreamGraph = {ocaml_string(graph)}\n")
     build_info.write_text(
         "(* BuildInfo.ml - Build-time compiler revision, shared with Builtin.getBuildHash. *)\n"
         f"let hash = {ocaml_string(build_hash.encode('ascii'))}\n", encoding="utf-8")

@@ -26,8 +26,6 @@ val choose :
   sources:(string * SourceInventory.source) list ->
   (selected, string) result
 
-val checkSignatures : selected -> (unit, string) result
-
 (* Check all selected declarations and all replacement contracts together. *)
 val check :
   selected -> (CheckedAST.program * WrittenChecking.environment, string) result

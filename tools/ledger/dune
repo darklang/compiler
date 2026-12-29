@@ -1,6 +1,6 @@
 (executables
  (names parse_sources check_sources)
- (modules parse_sources check_sources discover_selection declaration_report)
+ (modules parse_sources check_sources declaration_report)
  (libraries dark_compiler yojson)
  (flags (:standard -w @a-42 -warn-error +a-42)))
 

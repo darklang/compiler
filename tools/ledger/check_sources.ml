@@ -17,7 +17,7 @@ let lines path =
   |> List.filter (fun line ->
       line <> "" && not (String.starts_with ~prefix:"#" line))
 
-(* Only exceptions to Run are needed in the compiler input. *)
+(* The porting ledger records exceptions at pinning. Never embed this report. *)
 let decision = function
   | A.Run -> None
   | A.Replace { target; reason } ->
@@ -63,11 +63,7 @@ let check mode root =
     CompilerAnnotations.readReasons
       (Filename.concat root "porting/compiler-reasons.json")
   in
-  let* annotations =
-    match mode with
-    | Discover -> Ok (fun _ -> [])
-    | Report | Native -> Result.map A.forSource (A.readSidecar path)
-  in
+  let graphFile = Filename.concat root "porting/upstream-graph.tsv" in
   let roots =
     lines (Filename.concat root "porting/upstream-sources.list")
     |> List.filter (String.starts_with ~prefix:"packages/")
@@ -78,20 +74,23 @@ let check mode root =
     ResultList.traverse
       (fun file ->
         let* source =
-          SourceInventory.parse ~annotations:(annotations file) ~reasons
-            (read (Filename.concat root file))
+          SourceInventory.parse ~reasons (read (Filename.concat root file))
         in
         Ok (file, source))
       (roots @ supplements)
   in
-  let* sources =
+  let* graph =
     match mode with
-    | Discover -> Discover_selection.discover ~roots ~supplements sources
-    | Report | Native -> Ok sources
+    | Discover ->
+        Ok
+          (UpstreamGraph.build
+             (List.filter (fun (file, _) -> List.mem file roots) sources))
+    | Report | Native -> UpstreamGraph.decode (read graphFile)
   in
+  let* tests, annotated = U.check ~graph ~roots ~supplements sources in
   let application () =
     let ordinary file = not (U.isTestFile file) in
-    U.check
+    U.check ~graph
       ~roots:(List.filter ordinary roots)
       ~supplements
       (List.filter (fun (file, _) -> ordinary file) sources)
@@ -99,7 +98,7 @@ let check mode root =
   let rows =
     List.concat_map
       (fun (file, source) -> Declaration_report.rows file source)
-      sources
+      (annotated ())
   in
   let* () =
     match mode with
@@ -110,7 +109,20 @@ let check mode root =
         let revision =
           String.trim (read (Filename.concat root "upstream/.revision"))
         in
-        writeSelection path revision rows;
+        let temporary, channel =
+          Filename.open_temp_file
+            ~temp_dir:(Filename.dirname graphFile)
+            ~perms:0o644 "graph-" ".tsv"
+        in
+        Fun.protect
+          ~finally:(fun () ->
+            close_out_noerr channel;
+            if Sys.file_exists temporary then Sys.remove temporary)
+          (fun () ->
+            output_string channel (UpstreamGraph.encode ~revision graph);
+            close_out channel;
+            writeSelection path revision rows;
+            Sys.rename temporary graphFile);
         Ok ()
     | Native | Report -> Ok ()
   in
@@ -158,9 +170,8 @@ let check mode root =
   match mode with
   | Report | Discover -> Ok ()
   | Native ->
-      let* app = application () in
+      let* app, _ = application () in
       let* () = validate app "application library" in
-      let* tests = U.check ~roots ~supplements sources in
       validate tests "test-helper library"
 
 let () =

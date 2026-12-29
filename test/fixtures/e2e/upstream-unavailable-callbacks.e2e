@@ -1,0 +1,4 @@
+// These functions pass an unavailable upstream function as a callback.
+// They must fail at compile time, before the callback can crash at runtime.
+Darklang.LanguageTools.Permissions.parseRuleText("http-server 9090") = compileerror="Unknown function or value"
+Darklang.Cli.Docs.RenderAndCheckPages.pageReferenceNames([]) = compileerror="Unknown function or value"

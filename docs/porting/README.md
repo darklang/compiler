@@ -12,20 +12,26 @@ darklang/dark's `packages/` at that revision there, byte for byte, from a fetch
 cache in `~/.cache/darkc/dark`.
 
 After `./build --ai`, run `scripts/repin-upstream REVISION` to change the pin.
-It syncs the files, migrates test annotations and discovers which declarations
-compile before rebuilding for the test trials. Review and commit the generated
-[`upstream-selection.tsv`](../../porting/upstream-selection.tsv) with the pin.
-It lists only exceptions. For example, `Darklang.Cli.Terminal.getSize` uses
-the replacement in `packages/darklang/cli/terminal/size.dark`. An unlisted
-declaration uses its upstream body.
+It syncs the files, migrates test annotations and builds the
+[declaration graph](../../porting/upstream-graph.tsv) from the upstream syntax.
+The graph records the names each declaration uses, including callbacks,
+signature types and references to external builtins. The compiler embeds
+the graph alongside the source files.
 
-[Discovery](../../tools/ledger/discover_selection.ml) checks replacement
-contracts, tries duplicate trait implementations in order and removes failing
-imports. It retries because removing a dependency can break its callers.
-It checks both library scopes before replacing the file. A re-pin records
-new losses in [`accepted-regressions.tsv`](../../porting/accepted-regressions.tsv)
-for review. To refresh the choices after changing compiler support or a
-supplement at the same pin, run the following commands.
+Each library build resolves those references against its compiler and
+supplements. For example, adding `Builtin.pmGetFnSignature` lets the checker
+try `Darklang.LanguageTools.PackageManager.Function.getSignature` immediately.
+A caller that also requires `Builtin.pmFind` still needs that dependency.
+Improving type inference can also make a previously rejected body available
+on the next build. Neither change requires a new pin.
+
+Review and commit the graph and the
+[pinning report](../../porting/upstream-selection.tsv) with the pin. The report
+records replacements and blocked declarations for the ledger. Only the graph
+affects compilation. A re-pin records new losses in
+[`accepted-regressions.tsv`](../../porting/accepted-regressions.tsv).
+To refresh both files after changing graph extraction at the current pin,
+run the following commands.
 
 ```bash
 ./build --ai
@@ -33,11 +39,10 @@ scripts/repin-upstream --selection-only
 ./build --ai
 ```
 
-The first build supplies the discovery tool. The second embeds the new choices.
-Library preparation type-checks the selected bodies and replacement contracts
-once. A broken selection fails compilation. An excluded declaration stays out
-until the next refresh. CI reports the recorded choices without rediscovering
-them or comparing them to main.
+The first build supplies the graph generator. It checks both library scopes
+before publishing the graph. The second build embeds it. CI reports the
+pinning snapshot without regenerating the graph or comparing declaration
+availability with main. The upstream test regression check runs separately.
 
 Decisions about tests live in
 [`upstream-annotations.tsv`](../../porting/upstream-annotations.tsv), one
@@ -102,8 +107,10 @@ and their explicit binding locations remain separately maintained in
 [`builtins.yaml`](../../porting/builtins.yaml); host-language F# tests are outside
 this Dark source import.
 
-The source inventory also reports the pinned choices in
-`TestResults/porting/declarations.tsv`. For an optional local comparison,
+The source inventory reports the pinning snapshot in
+`TestResults/porting/declarations.tsv`. For a live report, run
+`_build/default/tools/ledger/check_sources.exe .` to rewrite that file
+with the current compiler. For an optional local comparison,
 run `scripts/porting-regressions MAIN_DIR` with a previous report directory.
 Use `_build/default/tools/ledger/check_sources.exe --native .` to compile
 the selected library with and without test helpers.

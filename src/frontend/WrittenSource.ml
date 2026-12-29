@@ -120,16 +120,18 @@ let qualifiedType (name : WT.qualifiedTypeIdentifier) =
        name.WT.modules
     @ [ name.WT.typ.WT.name ])
 
-let rec typeNames = function
+let rec customTypes = function
   | WT.TCustom name ->
-      qualifiedType name :: List.concat_map typeNames name.WT.typeArgs
-  | WT.TList (_, _, _, inner, _) -> typeNames inner
-  | WT.TDict (_, _, _, key, _, value, _) -> typeNames key @ typeNames value
+      name :: List.concat_map customTypes name.WT.typeArgs
+  | WT.TList (_, _, _, inner, _) -> customTypes inner
+  | WT.TDict (_, _, _, key, _, value, _) -> customTypes key @ customTypes value
   | WT.TTuple (_, first, _, second, rest, _, _) ->
-      List.concat_map typeNames (first :: second :: List.map snd rest)
+      List.concat_map customTypes (first :: second :: List.map snd rest)
   | WT.TFn (_, args, result) ->
-      List.concat_map (fun (arg, _) -> typeNames arg) args @ typeNames result
+      List.concat_map (fun (arg, _) -> customTypes arg) args @ customTypes result
   | _ -> []
+
+let typeNames typ = List.map qualifiedType (customTypes typ)
 
 let rec expressionNames expression =
   let many expressions = List.concat_map expressionNames expressions in

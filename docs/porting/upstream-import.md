@@ -65,12 +65,18 @@ and its reason available in the native inventory.
 
 ## Selecting declarations
 
-[Re-pinning](README.md) records blocked declarations and replacement targets in
-`porting/upstream-selection.tsv` using the same path and qualified name format
-as test annotations. The build embeds these decisions alongside the sources.
-`SourceSelection.choose` applies them to the parsed roots and compiler
-supplements. It discards blocked bodies and
-records the selected implementations and their replacement contracts.
+[Re-pinning](README.md) writes `porting/upstream-graph.tsv`. Each row
+identifies a source file and its qualified declaration, followed by its
+dependencies. A leading `!` marks a builtin, and `?` marks a type that needs
+an external provider. The graph follows free references, so passing a function
+as a callback creates an edge and shadowing it with a parameter does not.
+`porting/upstream-selection.tsv` records the resulting report for the ledger.
+
+`UpstreamSelection.check` matches current compiler implementations and
+supplements. When a builtin or type is missing it follows the graph backwards
+to leave out dependent imports before checking bodies. A compiler replacement
+supplies the public name even if the original body calls an unsupported builtin.
+`SourceSelection.choose` assembles these providers and their contracts.
 Targets must preserve the original public identity and
 provide a concrete implementation of the same declaration kind. Missing,
 ambiguous and duplicate definitions are errors. Compiler-only `__` helpers in
@@ -79,12 +85,18 @@ replacement files are included without implicitly importing public siblings.
 Function contracts compare resolved argument and return types, generic arity,
 and bounds. Generic binder names can differ. Type
 replacements preserve public record fields, enum cases and payloads, aliases
-and bounds. During pinning, discovery checks these signatures before diagnosing callers.
-`SourceSelection.check` checks the selected bodies and uses the resulting
-environment to compare the original and replacement `val` initializers. For
-example, if both call a module-local function, both resolve that function
-against the same selected declarations. An unsupported original initializer
-still fails validation. Only a complete check supplies the program for lowering.
+and bounds. The checker predeclares functions and checks the remaining bodies
+in one pass. A failed imported function or value removes its dependents, even
+in a cycle. The driver uses both the pinned source references and the calls
+resolved by the checker. It filters the program and lookup environment before
+forming recursive groups. Errors in compiler-owned bodies fail preparation.
+
+The completed environment supplies types and traits for contract checking and
+resolves both `val` initializers. An incompatible compiler definition remains
+a supplement and the report marks the original as unavailable. For example,
+the compiler supplies `SCM.Branch.mainBranchId` even when the upstream
+initializer needs a missing builtin. Explicit replacements supplied to
+`SourceSelection.check` must satisfy every contract.
 
 Unavailable declarations retain their names and reason tags in the selection.
 An unavailable trait/implementation member makes its container unavailable;

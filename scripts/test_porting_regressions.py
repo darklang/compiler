@@ -33,11 +33,12 @@ class Gate(unittest.TestCase):
 class Reason(unittest.TestCase):
     def test_the_reason_is_the_missing_name_at_the_end_of_the_chain(self):
         diagnostics = {
-            'M.Tests.helper': ('upstream-dependency', "M.Tests.helper: Unknown function or value 'run'"),
-            'M.Tests.run': ('upstream-dependency', "M.Tests.run: Unknown function or value 'Builtin.x'"),
+            'M.Tests.helper': ('upstream-dependency', "Requires M.Tests.run"),
+            'M.run': ('upstream-dependency', "Unknown function or value 'Builtin.other'"),
+            'M.Tests.run': ('upstream-dependency', "Unknown function or value 'Builtin.x'"),
         }
         self.assertEqual(repin.root_reason(diagnostics, 'M.Tests.helper'),
-                         "M.Tests.run: Unknown function or value 'Builtin.x'")
+                         "Unknown function or value 'Builtin.x'")
 
 
 if __name__ == '__main__':

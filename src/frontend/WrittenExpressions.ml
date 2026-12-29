@@ -11,6 +11,14 @@ open! WrittenTypeSupport
 let bind = Result.bind
 let map = Result.map
 
+let builtinLiteral = function
+  | "Builtin.testNan" | "Builtin.testNan_v0" ->
+      Some (AST.TFloat64, C.FloatLiteral (Int64.float_of_bits 0xfff8000000000000L))
+  | "Builtin.testInfinity" | "Builtin.testInfinity_v0" ->
+      Some (AST.TFloat64, C.FloatLiteral infinity)
+  | "Builtin.blobEmpty" -> Some (AST.TBlob, C.BlobLiteral "")
+  | _ -> None
+
 (*
    The success payload does not exist for these constructors.
    TNever keeps the type precise while the runtime reports the failed unwrap.
@@ -202,14 +210,9 @@ let rec checkExpression (globals : globals) locals symbols expected expression =
       match M.find_opt spelling locals with
       | Some (typ, id) -> checkedLiteral expected symbols typ (C.Local id)
       | None -> (
-          match spelling with
-          | "Builtin.testNan" | "Builtin.testNan_v0" ->
-              literal AST.TFloat64
-                (C.FloatLiteral (Int64.float_of_bits 0xfff8000000000000L))
-          | "Builtin.testInfinity" | "Builtin.testInfinity_v0" ->
-              literal AST.TFloat64 (C.FloatLiteral infinity)
-          | "Builtin.blobEmpty" -> literal AST.TBlob (C.BlobLiteral "")
-          | _ -> (
+          match builtinLiteral spelling with
+          | Some (typ, value) -> literal typ value
+          | None -> (
               match resolveFunction globals (qualifiedFnName name) with
               | Some signature -> functionValue signature symbols
               | None -> (

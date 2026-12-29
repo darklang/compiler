@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
-"""Re-pin upstream/ and record the selected declarations and test annotations.
+"""Re-pin upstream/ and record its declaration graph and test annotations.
 
 Usage: scripts/repin-upstream DARK_REV [--dark CHECKOUT] [--build-dir DIR] [--hold-unparsed] [--hold PATH]...
 
-Use scripts/repin-upstream --selection-only to refresh just the declaration choices
-at the current pin after changing compiler support or supplements.
+Use scripts/repin-upstream --selection-only to refresh the dependency graph and
+porting report at the current pin. Compiler improvements take effect immediately.
 
 Run it after ./build, in the toolchain environment. A full re-pin
 - fetches dark at the pin and at DARK_REV into CHECKOUT (a fetch cache),
 - copies DARK_REV's packages/ into upstream/ (scripts/sync-upstream.py),
 - moves annotation rows of renamed files and of items that moved to another file,
 - drops rows of items that are gone,
-- discovers which declarations compile and writes porting/upstream-selection.tsv
-  before building the test runner with those choices,
+- writes porting/upstream-graph.tsv and the porting/upstream-selection.tsv
+  report before building the test runner with the graph,
 - runs the tests without a row with --trial-upstream and blocks the ones that stop the
   test host (failing tests need no row: CI compares them with main),
 - regenerates the ledger and prints what changed. Items that ran at the old pin and
@@ -160,7 +160,7 @@ def blocked(diagnostic):
 
 
 def declarations(build_dir, *, discover=False):
-    """Read the saved choices, or replace them from source when pinning."""
+    """Check current support using the pinned graph, regenerating it only at pinning."""
     flags = ['--discover'] if discover else []
     result = run(ROOT / build_dir / 'default/tools/ledger/check_sources.exe', *flags, ROOT)
     if result.returncode:
@@ -173,22 +173,15 @@ def declarations(build_dir, *, discover=False):
 
 
 def root_reason(diagnostics, item):
-    """What <param item> fails on, following "Unknown function or value" through the
-    declarations that fail only for lack of another."""
+    """Follow exact graph edges to the first blocker recorded for this item."""
     seen = set()
     while item in diagnostics and item not in seen:
         seen.add(item)
         status, diagnostic = diagnostics[item]
-        missing = re.search(r"Unknown (?:function or value|type) '([^']+)'", diagnostic)
-        if status != 'upstream-dependency' or not missing:
+        dependency = diagnostic.removeprefix('Requires ')
+        if status != 'upstream-dependency' or dependency == diagnostic or dependency not in diagnostics:
             break
-        module = item.rsplit('.', 1)[0]
-        short = missing[1]
-        candidates = sorted((name for name in diagnostics if name == short or name.endswith('.' + short)),
-                            key=lambda name: (not name.startswith(module), len(name)))
-        if not candidates:
-            break
-        item = candidates[0]
+        item = dependency
     return diagnostics[item][1] if item in diagnostics else ''
 
 
@@ -313,7 +306,7 @@ def main():
         selected, error = declarations(args.build_dir, discover=True)
         if selected is None:
             raise SystemExit(error)
-        print(f'Updated porting/upstream-selection.tsv for {pin()[:9]} '
+        print(f'Updated porting/upstream-graph.tsv and porting/upstream-selection.tsv for {pin()[:9]} '
               f'({sum(s in COMPILES for s in selected.values())} of {len(selected)} selected)')
         return
     checkout, old = args.dark.resolve(), pin()

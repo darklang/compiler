@@ -17,12 +17,8 @@ let parseEmbedded files =
   let* reasons =
     CompilerAnnotations.parseReasons EmbeddedStdlib.compilerReasons
   in
-  let* sidecar =
-    CompilerAnnotations.parseSidecar EmbeddedStdlib.upstreamSelection
-  in
   let load (filename, text) =
     SourceInventory.parse
-      ~annotations:(CompilerAnnotations.forSource sidecar filename)
       ~reasons
       (ContentEncoding.decodeContent None text)
     |> Result.map_error (fun error ->
@@ -43,8 +39,9 @@ let upstreamSources = function
 let parse upstream () = parseEmbedded (upstream @ EmbeddedStdlib.sources)
 
 let select upstream sources =
-  U.check ~roots:(List.map fst upstream)
-    ~supplements:(List.map fst EmbeddedStdlib.sources) sources
+  let* graph = UpstreamGraph.decode EmbeddedStdlib.upstreamGraph in
+  U.check ~graph ~roots:(List.map fst upstream)
+    ~supplements:(List.map fst EmbeddedStdlib.sources) sources |> Result.map fst
 
 (* Only double-underscore names declared upstream are public in user code. *)
 let darkInternals sources =

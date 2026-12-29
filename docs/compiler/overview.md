@@ -135,9 +135,11 @@ native syscall/ABI boundary only in the selected backend. See
 
 ## Compilation order
 
-[Pinning](../porting/README.md) records which upstream declarations need
-replacements or have to be left out. The driver applies the embedded choices
-and type-checks the selected bodies and contracts together. The test runner
+[Pinning](../porting/README.md) records upstream declaration dependencies.
+The driver resolves them against the current compiler, checks the available
+bodies and contracts once, then removes dependents of failed imports. For
+example, a callback that fails checking also makes its caller unavailable.
+The test runner
 includes upstream test helpers and builds one library for unit tests, local
 E2E tests and imported tests. The checked program goes directly to lowering.
 Only imported tests can refer to upstream test helpers such as

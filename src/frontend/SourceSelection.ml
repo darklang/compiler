@@ -391,10 +391,6 @@ let choose ~roots ~supplements ~sources =
         unavailable = unavailable @ supplementalUnavailable @ supportUnavailable;
       }
 
-let checkSignatures selected =
-  SourceContracts.check SourceContracts.Signatures
-    ~sources:(List.map snd selected.units) selected.contracts
-
 (* The selected program supplies both the value lookup environment for contract
    checks and the typed declarations for lowering. Never publish a partial check. *)
 let check selected =
@@ -403,7 +399,6 @@ let check selected =
     WrittenChecking.checkSourceUnitsWithBase None true false sources
   in
   let* () =
-    SourceContracts.check (SourceContracts.Complete environment) ~sources
-      selected.contracts
+    SourceContracts.check environment selected.contracts
   in
   Ok (program, environment)

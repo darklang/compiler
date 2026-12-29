@@ -41,8 +41,9 @@ runs through `./run-tests --ai` after `./build --ai`.
 Original imported package sources live under `upstream/packages/`; the complete
 manifest is `porting/upstream-sources.list`. Imported execution tests live under
 `upstream/backend/testfiles/execution/`. [Pinning](../porting/README.md) writes
-`porting/upstream-selection.tsv` with replacement targets and blocked
-declarations. The compiler embeds it alongside the sources. The runner
+`porting/upstream-graph.tsv` with declaration dependencies. The compiler embeds
+this graph alongside the sources and resolves availability at preparation time.
+`porting/upstream-selection.tsv` is a snapshot for the porting ledger. The runner
 discovers named tests and assertions directly from the parsed syntax tree.
 
 Compiler replacement and supplemental sources live under `packages/`, matching the interpreter's

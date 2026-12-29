@@ -24,6 +24,7 @@
 type environment = WrittenDeclarations.environment
 
 let includeAllocatedFunctions = WrittenDeclarations.includeAllocatedFunctions
+let contractTypes = WrittenDeclarations.contractTypes
 let packageLocations = WrittenDeclarations.packageLocations
 let withoutDeclarations = WrittenDeclarations.withoutDeclarations
 let declareDarkInternals = WrittenDeclarations.declareDarkInternals
@@ -82,19 +83,32 @@ let checkClosedProgram validated =
              None expression)
     | _ -> Error "Closed checking requires a single unscoped entry expression")
 
+let checkItems ?savedMethods ?savedBounds base allowInternal requireEntry items =
+  WrittenDeclarations.checkItems ~optional:StringOrder.Set.empty ?savedMethods
+    ?savedBounds checkExpression base allowInternal requireEntry items
+  |> Result.map (fun (typ, program, env, _) ->
+         let graph = WrittenDeclarations.dependencies program in
+         (typ, WrittenDeclarations.attachRecursiveGroups graph program, env))
+
 let checkSimpleProgram requireEntry validated =
   Result.map
     (fun (typ, program, _) -> (typ, program))
     (Result.bind
        (WrittenSource.items validated)
-       (WrittenDeclarations.checkItems checkExpression None false requireEntry))
+       (checkItems None false requireEntry))
 
-let checkSourceUnitsWithBase ?only ?savedMethods ?savedBounds base allowInternal
+let sourceItems units =
+  Result.map List.concat (ResultList.traverse WrittenSource.items units)
+
+let checkSourceUnitsWithBase ?savedMethods ?savedBounds base allowInternal
     requireEntry units =
-  Result.bind
-    (Result.map List.concat (ResultList.traverse WrittenSource.items units))
-    (WrittenDeclarations.checkItems ?only ?savedMethods ?savedBounds
-       checkExpression base allowInternal requireEntry)
+  Result.bind (sourceItems units)
+    (checkItems ?savedMethods ?savedBounds base allowInternal requireEntry)
+
+let checkImports ~optional units =
+  Result.bind (sourceItems units)
+    (WrittenDeclarations.checkItems ~optional checkExpression None true false)
+  |> Result.map (fun (_, program, env, missing) -> (program, env, missing))
 
 let checkSourceUnits allowInternal requireEntry units =
   Result.map

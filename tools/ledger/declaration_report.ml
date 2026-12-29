@@ -12,12 +12,24 @@ let isDeclaration (node : S.node) =
   | W.DFunction _ | W.DValue _ | W.DType _ | W.DTrait _ | W.DImpl _ -> true
   | W.DModule _ | W.DTest _ | W.DAssertion _ | W.DExpr _ -> false
 
+(* Keep diagnostics on one TSV line, including multiline inferred types. *)
+let singleLine = function
+  | A.Blocked ({ diagnostic = Some text; _ } as reason) ->
+      let diagnostic =
+        String.map (function '\t' | '\r' | '\n' -> ' ' | c -> c) text
+      in
+      A.Blocked { reason with diagnostic = Some diagnostic }
+  | ( A.Run | A.Replace _ | A.Excluded _ | A.ErrorMessage _ | A.Xfail _
+    | A.Blocked { diagnostic = None; _ } ) as disposition ->
+      disposition
+
 let rows file source =
   if not (String.starts_with ~prefix:"upstream/packages/" file) then []
   else
     let path = String.sub file 9 (String.length file - 9) in
     S.nodes file source |> List.filter isDeclaration
-    |> List.map (fun (n : S.node) -> (path, n.S.name, n.S.disposition))
+    |> List.map (fun (n : S.node) ->
+        (path, n.S.name, singleLine n.S.disposition))
 
 let write path rows =
   let status = function

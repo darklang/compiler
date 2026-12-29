@@ -1,4 +1,4 @@
-(* UpstreamSelection.mli - Apply the pinned declaration choices before type checking. *)
+(* UpstreamSelection.mli - Resolve the current library against the upstream graph. *)
 type checked = {
   program : CheckedAST.program;
   environment : WrittenChecking.environment;
@@ -7,15 +7,10 @@ type checked = {
 
 val isTestFile : string -> bool
 
-(* Generated names use the implementation ordinal across all chosen sources,
-   even when the caller only needs names from some files. *)
-val implementations :
-  (string -> bool) ->
-  SourceSelection.node list ->
-  SourceSelection.node StringOrder.Map.t
-
+(* The second result supplies the pinning report only. *)
 val check :
+  graph:UpstreamGraph.t ->
   roots:string list ->
   supplements:string list ->
   (string * SourceInventory.source) list ->
-  (checked, string) result
+  (checked * (unit -> (string * SourceInventory.source) list), string) result

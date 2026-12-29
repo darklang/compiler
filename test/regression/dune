@@ -17,7 +17,8 @@
   package_decode_regression
   package_io_regression
   parser_port_regression
-  source_inventory_regression)
+  source_inventory_regression
+  upstream_graph_regression)
  (libraries dark_compiler threads.posix)
  (flags (:standard -w @a -warn-error @a)))
 
