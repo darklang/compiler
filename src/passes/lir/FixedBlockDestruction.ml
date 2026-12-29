@@ -20,8 +20,7 @@ let lirKind = function
 
 let fieldRelease field plan =
   let metadata () =
-    Some
-      { releasePlanCacheKey = None; releasePlan = Some plan; sourceType = None }
+    Some { releasePlanTypeKey = None; releasePlan = Some plan; sourceType = None }
   in
   match plan with
   | DynamicBufferRelease (DynamicStringBuffer | DynamicBlobBuffer) ->
