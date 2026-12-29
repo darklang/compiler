@@ -1,26 +1,21 @@
-(* Select upstream declarations together with the compiler's supplements. *)
+(* UpstreamSelection.mli - Apply the pinned declaration choices before type checking. *)
 type checked = {
   program : CheckedAST.program;
   environment : WrittenChecking.environment;
-}
-
-type selection = {
-  sources : (string * SourceInventory.source) list;
-  checked : checked;
   testHelpers : StringOrder.Set.t;
 }
 
-(* Resolve replacements and reject unsupported imports until the entire
-   selection, including test helpers, type checks and satisfies its contracts. *)
-val compute :
+val isTestFile : string -> bool
+
+(* Generated names use the implementation ordinal across all chosen sources,
+   even when the caller only needs names from some files. *)
+val implementations :
+  (string -> bool) ->
+  SourceSelection.node list ->
+  SourceSelection.node StringOrder.Map.t
+
+val check :
   roots:string list ->
   supplements:string list ->
   (string * SourceInventory.source) list ->
-  (selection, string) result
-
-(* Check the application scope without the test helpers. *)
-val application :
-  roots:string list ->
-  supplements:string list ->
-  selection ->
-  (selection, string) result
+  (checked, string) result

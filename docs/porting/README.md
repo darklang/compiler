@@ -9,24 +9,35 @@ Every `.dark` file under interpreter `packages/` and
 
 `upstream/` isn't committed. `./build` runs `scripts/fetch-upstream`, which puts
 darklang/dark's `packages/` at that revision there, byte for byte, from a fetch
-cache in `~/.cache/darkc/dark`. After `./build`, `scripts/repin-upstream REVISION`
-re-pins it: it moves the pin, syncs the files, moves and drops annotation rows,
-and lists the items that ran before and don't now.
+cache in `~/.cache/darkc/dark`.
 
-During standard library preparation,
-[`UpstreamSelection`](../../src/driver/UpstreamSelection.ml) determines which
-imported declarations compile. For a function, type or `val` declared by both
-packages, darkc uses its own implementation and checks the public contract.
-A mismatch leaves the import out. When several files supply the same trait
-implementation, darkc keeps the first that compiles. It removes failing imports
-and checks the remaining declarations again, since callers may have lost a
-dependency. The prepared library contains the resulting checked program.
-`tools/ledger/check_sources` writes each
-declaration's status to `TestResults/porting/declarations.tsv`, and CI fails when
-a declaration that compiled on main doesn't (`scripts/porting-regressions`). A re-pin may lose declarations
-that now need what compiled code lacks: `scripts/repin-upstream` names each in
-[`accepted-regressions.tsv`](../../porting/accepted-regressions.tsv) with its reason, the
-gate accepts exactly those, and it fails on an entry that compiles again or is gone.
+After `./build --ai`, run `scripts/repin-upstream REVISION` to change the pin.
+It syncs the files, migrates test annotations and discovers which declarations
+compile before rebuilding for the test trials. Review and commit the generated
+[`upstream-selection.tsv`](../../porting/upstream-selection.tsv) with the pin.
+It lists only exceptions. For example, `Darklang.Cli.Terminal.getSize` uses
+the replacement in `packages/darklang/cli/terminal/size.dark`. An unlisted
+declaration uses its upstream body.
+
+[Discovery](../../tools/ledger/discover_selection.ml) checks replacement
+contracts, tries duplicate trait implementations in order and removes failing
+imports. It retries because removing a dependency can break its callers.
+It checks both library scopes before replacing the file. A re-pin records
+new losses in [`accepted-regressions.tsv`](../../porting/accepted-regressions.tsv)
+for review. To refresh the choices after changing compiler support or a
+supplement at the same pin, run the following commands.
+
+```bash
+./build --ai
+scripts/repin-upstream --selection-only
+./build --ai
+```
+
+The first build supplies the discovery tool. The second embeds the new choices.
+Library preparation type-checks the selected bodies and replacement contracts
+once. A broken selection fails compilation. An excluded declaration stays out
+until the next refresh. CI reports the recorded choices without rediscovering
+them or comparing them to main.
 
 Decisions about tests live in
 [`upstream-annotations.tsv`](../../porting/upstream-annotations.tsv), one
@@ -79,10 +90,9 @@ python3 scripts/update-ledger.py --check --upstream /path/to/interpreter
 
 The check reads committed Git blobs, ignoring dirty and untracked interpreter
 files, and verifies the complete source scope. `dune runtest` runs the ledger
-and source inventory tests. `scripts/check-porting` runs the porting regression
-checks and obtains an isolated pinned checkout when none is supplied.
-The status page is the only generated ledger output and isn't committed; names,
-compiler targets and per-item dispositions remain in the annotation file.
+and source inventory tests. `scripts/check-porting` checks the source tree
+and test annotations, obtaining a pinned checkout when none is supplied.
+The generated status page and declaration report stay under `TestResults/`.
 
 Language and parser capability assessments remain in
 [`language-features.yaml`](../../porting/language-features.yaml) and
@@ -92,9 +102,11 @@ and their explicit binding locations remain separately maintained in
 [`builtins.yaml`](../../porting/builtins.yaml); host-language F# tests are outside
 this Dark source import.
 
-The native `check_sources` tool works out the selection, writes
-`declarations.tsv` and checks the selected library (natively with `--native`);
-it runs as part of ledger updates, including `scripts/check-porting`.
+The source inventory also reports the pinned choices in
+`TestResults/porting/declarations.tsv`. For an optional local comparison,
+run `scripts/porting-regressions MAIN_DIR` with a previous report directory.
+Use `_build/default/tools/ledger/check_sources.exe --native .` to compile
+the selected library with and without test helpers.
 
 When `--trial-upstream` and `--results-json=PATH` are supplied together, the
 runner runs only pending imported tests, and flushes each completed outcome to `PATH.jsonl` and logs the current

@@ -20,11 +20,10 @@ in F# are outside this Dark source import.
 
 ## Per-test compiler annotations
 
-`upstream/` holds the pinned files unchanged. Which declarations compile darkc
-works out itself (see [the README](README.md)). Test dispositions are rows of
-`porting/upstream-annotations.tsv`: the path below `upstream/`, the qualified
-test name and the disposition, separated by tabs. No row means the test runs
-normally, not that an execution has passed.
+`upstream/` holds the pinned files unchanged. Test dispositions live in
+`porting/upstream-annotations.tsv`. Each row contains the path below `upstream/`,
+the qualified test name and the disposition, separated by tabs. A test with
+no row runs normally.
 
 ```text
 packages/darklang/tests/x.dark	Darklang.Tests.X.evaluatesOnce	blocked: test-counter
@@ -66,8 +65,11 @@ and its reason available in the native inventory.
 
 ## Selecting declarations
 
-`SourceSelection.choose` applies the decisions from `UpstreamSelection` to
-the parsed roots and compiler supplements. It discards blocked bodies and
+[Re-pinning](README.md) records blocked declarations and replacement targets in
+`porting/upstream-selection.tsv` using the same path and qualified name format
+as test annotations. The build embeds these decisions alongside the sources.
+`SourceSelection.choose` applies them to the parsed roots and compiler
+supplements. It discards blocked bodies and
 records the selected implementations and their replacement contracts.
 Targets must preserve the original public identity and
 provide a concrete implementation of the same declaration kind. Missing,
@@ -77,7 +79,7 @@ replacement files are included without implicitly importing public siblings.
 Function contracts compare resolved argument and return types, generic arity,
 and bounds. Generic binder names can differ. Type
 replacements preserve public record fields, enum cases and payloads, aliases
-and bounds. The selector checks these signatures before diagnosing callers.
+and bounds. During pinning, discovery checks these signatures before diagnosing callers.
 `SourceSelection.check` checks the selected bodies and uses the resulting
 environment to compare the original and replacement `val` initializers. For
 example, if both call a module-local function, both resolve that function

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# check-porting - Verify the source-owned ledger and imported upstream bodies.
+# check-porting - Check the upstream source tree and test annotations and report the pinned declarations.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 python3 scripts/test_porting_regressions.py

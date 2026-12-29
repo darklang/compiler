@@ -18,7 +18,7 @@ let parseEmbedded files =
     CompilerAnnotations.parseReasons EmbeddedStdlib.compilerReasons
   in
   let* sidecar =
-    CompilerAnnotations.parseSidecar EmbeddedStdlib.upstreamAnnotations
+    CompilerAnnotations.parseSidecar EmbeddedStdlib.upstreamSelection
   in
   let load (filename, text) =
     SourceInventory.parse
@@ -33,16 +33,18 @@ let parseEmbedded files =
 
 type kind = Compiler | Tests
 
-let parse () =
-  parseEmbedded (EmbeddedStdlib.upstreamSources @ EmbeddedStdlib.sources)
+let upstreamSources = function
+  | Tests -> EmbeddedStdlib.upstreamSources
+  | Compiler ->
+      List.filter
+        (fun (path, _) -> not (U.isTestFile path))
+        EmbeddedStdlib.upstreamSources
 
-let select kind sources =
-  let roots = List.map fst EmbeddedStdlib.upstreamSources in
-  let supplements = List.map fst EmbeddedStdlib.sources in
-  let* selection = U.compute ~roots ~supplements sources in
-  match kind with
-  | Tests -> Ok selection
-  | Compiler -> U.application ~roots ~supplements selection
+let parse upstream () = parseEmbedded (upstream @ EmbeddedStdlib.sources)
+
+let select upstream sources =
+  U.check ~roots:(List.map fst upstream)
+    ~supplements:(List.map fst EmbeddedStdlib.sources) sources
 
 (* Only double-underscore names declared upstream are public in user code. *)
 let darkInternals sources =
@@ -65,9 +67,10 @@ let definitionNames program =
     | CheckedAST.TypeDef _ | CheckedAST.Expression _ -> None)
 
 let selectedNames () =
-  let* sources = parse () in
-  let* selected = select Compiler sources in
-  Ok (definitionNames selected.U.checked.U.program)
+  let upstream = upstreamSources Compiler in
+  let* sources = parse upstream () in
+  let* selected = select upstream sources in
+  Ok (definitionNames selected.U.program)
 
 let launchFacts functions =
   let readers =
@@ -106,8 +109,8 @@ let measure progress recorder stage name operation =
     ((Int64.to_float (Mtime_clock.elapsed_ns ()) /. 1e6) -. start);
   result
 
-let prepareChecked ~progress kind recorder darkInternals testHelpers
-    { U.program = checked; environment = written } =
+let prepareChecked ~progress kind recorder darkInternals
+    { U.program = checked; environment = written; testHelpers } =
   let testParts = kind = Tests in
   let env = WrittenChecking.typeCheckEnvironment checked in
   let symbols, tops = CheckedAST.viewProgram checked in
@@ -202,23 +205,22 @@ let prepareChecked ~progress kind recorder darkInternals testHelpers
 
 let buildCheckedStdlib ~recorder target checked =
   let* lower =
-    prepareChecked ~progress:ignore Compiler (Some recorder) S.empty S.empty checked
+    prepareChecked ~progress:ignore Compiler (Some recorder) S.empty checked
   in
   lower target
 
 let prepareStdlib ?(progress = ignore) kind recorder =
+  let upstream = upstreamSources kind in
   let* sources =
     measure progress recorder "parse"
-      "Stdlib detail: Source loading and parsing" parse
+      "Stdlib detail: Source loading and parsing" (parse upstream)
   in
   let* selection =
     measure progress recorder "type-check"
       "Stdlib detail: Selection and type checking" (fun () ->
-        select kind sources)
+        select upstream sources)
   in
-  prepareChecked ~progress kind recorder
-    (darkInternals selection.U.sources)
-    selection.U.testHelpers selection.U.checked
+  prepareChecked ~progress kind recorder (darkInternals sources) selection
 
 (* This view shares all compiled bodies and their layouts. Only lookup and
    trait dispatch differ between local and imported tests. *)

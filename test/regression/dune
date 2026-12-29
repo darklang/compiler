@@ -21,8 +21,8 @@
  (libraries dark_compiler threads.posix)
  (flags (:standard -w @a -warn-error @a)))
 
-; check-porting already checks the selected library. Compare the inventory
-; with the tests discovered by the runner independently of type checking.
+; Compare the inventory with the tests discovered by the runner independently
+; of library type checking.
 (rule
  (alias runtest)
  (deps ../../scripts/test_imported_sources.py ../../scripts/update-ledger.py ../../scripts/ledger_sources.py

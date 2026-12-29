@@ -1,4 +1,4 @@
-# Compiler decisions for tests under upstream/: path<TAB>test<TAB>decision. darkc works out which declarations compile.
+# Compiler decisions for tests under upstream/: path<TAB>test<TAB>decision. Declaration choices live in upstream-selection.tsv.
 # Decisions and reason tags: docs/porting/upstream-import.md, porting/compiler-reasons.json.
 packages/darklang/tests/cli/listing.dark	Darklang.Cli.Tests.Listing.GroupedByModule.groupedByModule	blocked: compiler-leak diagnostic="Native execution returns true but reports leaks: 5; the runner rejects leaked allocations."
 packages/darklang/tests/cli/searchDefaults.dark	Darklang.Cli.Tests.SearchDefaults.searchListsNoImplMethodAsAFunction	blocked: interpreter-fixture diagnostic="Requires an isolated interpreter CLI and store fixture (./scripts/run-cli or DARK_CLI_UNDER_TEST); the compiler test harness does not provide it."

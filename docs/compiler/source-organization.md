@@ -40,9 +40,10 @@ runs through `./run-tests --ai` after `./build --ai`.
 
 Original imported package sources live under `upstream/packages/`; the complete
 manifest is `porting/upstream-sources.list`. Imported execution tests live under
-`upstream/backend/testfiles/execution/`. Which original declarations are selected,
-replaced or left out darkc works out itself (`src/driver/UpstreamSelection.ml`), and named tests and assertion tests are
-discovered directly from the parsed syntax tree.
+`upstream/backend/testfiles/execution/`. [Pinning](../porting/README.md) writes
+`porting/upstream-selection.tsv` with replacement targets and blocked
+declarations. The compiler embeds it alongside the sources. The runner
+discovers named tests and assertions directly from the parsed syntax tree.
 
 Compiler replacement and supplemental sources live under `packages/`, matching the interpreter's
 owner directories and lower-camel-case source paths. The standard library lives

@@ -93,10 +93,6 @@ jobs:
             - upstream-tests-v1-{{ checksum "/tmp/main-sha" }}
             - upstream-tests-v2-{{ checksum "/tmp/ci-architecture" }}-
             - upstream-tests-v1-
-      - restore_cache:
-          keys:
-            - porting-results-v2-{{ checksum "/tmp/ci-architecture" }}-{{ checksum "/tmp/main-sha" }}
-            - porting-results-v1-{{ checksum "/tmp/main-sha" }}
       # Before the workspace changes owner, git still works here.
       - run:
           name: Export main's tree if its results aren't cached or the upstream pin moved
@@ -257,9 +253,6 @@ jobs:
           name: Fail on imported upstream tests that passed on main
           command: test ! -f TestResults/upstream-tests.regressed
       - run:
-          name: Imported declarations that compiled on main still compile
-          command: python3 scripts/porting-regressions /tmp/porting-results
-      - run:
           name: Check compiled programs for leaks
           command: docker exec dark-ci python3 scripts/check_compiled_leaks.py
           no_output_timeout: 30m
@@ -312,15 +305,6 @@ jobs:
       - store_artifacts:
           path: TestResults/ci/pr-benchmarks/decision.json
           destination: pr-benchmarks.json
-      - when:
-          condition:
-            equal: [main, << pipeline.git.branch >>]
-          steps:
-            - run: mkdir -p /tmp/porting-results && cp TestResults/porting/*.tsv /tmp/porting-results/
-            - save_cache:
-                key: porting-results-v2-{{ checksum "/tmp/ci-architecture" }}-{{ checksum "/tmp/main-sha" }}
-                paths:
-                  - /tmp/porting-results
       - store_artifacts:
           path: TestResults/porting/declarations.tsv
           destination: declarations.tsv

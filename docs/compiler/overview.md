@@ -135,11 +135,13 @@ native syscall/ABI boundary only in the selected backend. See
 
 ## Compilation order
 
-The driver selects upstream declarations and local supplements together.
-The test runner includes upstream test helpers in that selection and builds
-one library for unit tests, local E2E tests and imported tests. The final
-full type check supplies the program for lowering. Only imported tests can
-refer to upstream test helpers such as `Darklang.Stdlib.Float64.Tests.nan()`.
+[Pinning](../porting/README.md) records which upstream declarations need
+replacements or have to be left out. The driver applies the embedded choices
+and type-checks the selected bodies and contracts together. The test runner
+includes upstream test helpers and builds one library for unit tests, local
+E2E tests and imported tests. The checked program goes directly to lowering.
+Only imported tests can refer to upstream test helpers such as
+`Darklang.Stdlib.Float64.Tests.nan()`.
 Local tests share the same compiled functions and enum layouts. Their checker
 excludes test declarations and trait implementations, so an imported
 `Show` implementation cannot affect a local trait with the same signature.

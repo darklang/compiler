@@ -7,8 +7,9 @@ imported upstream declarations and tests. Its aggregate report, written by
 Language and standard-library documents explain semantic contracts, edge cases,
 and intentional AOT differences. Their named interpreter baselines identify the
 sources compared; they are not execution receipts for the current revision.
-darkc works out which declarations it compiles. Imported upstream tests report
-pass, fail or skip on each run; CI fails a PR for ones that passed on main.
+Re-pinning records which declarations the compiler can use. Imported upstream
+tests report pass, fail or skip on each run. CI checks for regressions in tests
+that passed on main.
 
 - [Approved adoption decisions](upstream-adoption.md)
 - [Deferred package-review decisions](package-review.md)
