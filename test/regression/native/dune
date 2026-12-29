@@ -8,13 +8,6 @@
  (flags (:standard -w @a -warn-error @a)))
 
 (test
- (name differential)
- (modules differential)
- (libraries regression_support)
- (action (run %{test} %{exe:../../../tools/differential-testing/main.exe}))
- (flags (:standard -w @a -warn-error @a)))
-
-(test
  (name integration)
  (modules Integration Cli Packages Terminal Memory)
  (libraries regression_support runner_support unix yojson)

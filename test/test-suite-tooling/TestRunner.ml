@@ -943,6 +943,10 @@ let runTestsWithProgressReporter completedTestReporter args =
           F.name = "Source Selection Tests";
           tests = SourceSelectionTests.tests stdlib;
         };
+        {
+          F.name = "Differential Reducer Tests";
+          tests = DifferentialReducerTests.tests;
+        };
       |]
     in
 

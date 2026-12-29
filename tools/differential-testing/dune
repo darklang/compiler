@@ -1,4 +1,12 @@
+(library
+ (name differential_reduction)
+ (wrapped false)
+ (modules Oracle Reducer)
+ (libraries dark_compiler process_capture)
+ (flags (:standard -w @a-4-42 -warn-error +a-4-42)))
+
 (executable
  (name main)
- (libraries dark_compiler process_capture)
+ (modules main Generator)
+ (libraries dark_compiler differential_reduction)
  (flags (:standard -w @a-4-42 -warn-error +a-4-42)))
