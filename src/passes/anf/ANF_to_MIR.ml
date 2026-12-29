@@ -1,33 +1,4 @@
-(*
-   ANF_to_MIR.ml - MIR Transformation (Pass 3)
-   Transforms ANF into MIR with Control Flow Graph (CFG).
-   Algorithm:
-   - Converts ANF expressions into MIR CFG with basic blocks
-   - Maps ANF temporary variables to MIR virtual registers
-   - Converts ANF If expressions into conditional branches with basic blocks
-   - Each basic block has a label, instructions, and a terminator
-   Example (with if):
-   if x then 10 else 20
-   →
-   entry:
-   branch x, then_block, else_block
-   then_block:
-   v0 <- 10
-   jump join_block
-   else_block:
-   v1 <- 20
-   join_block:
-   v2 <- phi(v0, v1)  // (simplified - actual implementation uses registers)
-   ret v2
-   CFG builder state - includes lookups to avoid mutable module-level state
-   which would cause race conditions in parallel test execution
-   Fresh MIR registers start above this function's source TempIds and must use ExtraTypeMap.
-   Function identity -> return type
-   For generating unique labels per function
-   Parameter VRegs for self-recursive tail call loop optimization
-   VReg IDs that hold float values
-   Closure temp -> function identity for return type lookup
-*)
+(* ANF_to_MIR.ml - Lower high-level SSA blocks and operations to typed MIR. *)
 [@@@warning "-4"]
 
 module TempMap = RcTypeFacts.TempMap
@@ -533,8 +504,6 @@ let tryGetIntrinsicReturnType name =
 
 type cfgBuilder = {
   blocks : MIR.basicBlock LM.t;
-  joins : (MIR.label * AST.semanticType) TempMap.t;
-  joinIncoming : (MIR.operand * MIR.label) list TempMap.t;
   selfTailIncoming : (MIR.label * MIR.operand list) list;
   labelGen : MIR.labelGen;
   regGen : MIR.regGen;
@@ -767,48 +736,35 @@ let inferSimpleCExprDestType builder tempId aliasType = function
   | ANF.FloatToBits _ -> Some AST.TUInt64
   | _ -> None
 
-(*
-   Get the type of an MIR operand (for generating type-specific instructions)
-   Function addresses are pointer-sized
-   Check if this VReg is known to hold a float or has a tracked type
-*)
-let operandType builder = function
-  | MIR.Int64Const _ | MIR.FuncAddr _ -> AST.TInt64
-  | MIR.BoolConst _ -> AST.TBool
-  | MIR.FloatSymbol _ -> AST.TFloat64
-  | MIR.StringSymbol _ -> AST.TString
-  | MIR.Register (MIR.VReg id) -> (
-      if IS.mem id builder.floatRegs then AST.TFloat64
-      else
-        match tryFindTypeById builder id with
-        | Some typ -> typ
-        | None ->
-            Crash.crash (Printf.sprintf "operandType: missing type for v%d" id))
-
-(*
-   Collect cleanup operations that must run before a self-tailcall loop jump.
-   Expected shape after TailCallDetection:
-   Let(callTmp, TailCall(...), Let(_, RefCountDec..., ... Return(callTmp)))
-*)
-let rec collectSelfTailCallCleanup builder callTempId = function
-  | ANF.Return (ANF.Var tid) when tid = callTempId -> Ok []
-  | ANF.Let (_, ANF.RefCountDec (ANF.Var tid, size, kind, typ), rest) ->
-      let+ instrs = collectSelfTailCallCleanup builder callTempId rest in
+(* The remainder of a self-tail block may only release values before returning
+   the call result. These releases run after argument capture in the loop. *)
+let rec collectSelfTailCallCleanup builder callTempId terminator = function
+  | [] when terminator = SSAANF.Return (ANF.Var callTempId) -> Ok []
+  | (_, ANF.RefCountDec (ANF.Var tid, size, kind, typ)) :: rest ->
+      let+ instrs =
+        collectSelfTailCallCleanup builder callTempId terminator rest
+      in
       MIR.RefCountDec (tempToVReg tid, size, rcKindToMIR kind, typ) :: instrs
-  | ANF.Let (_, ANF.RefCountDec _, _) ->
+  | (_, ANF.RefCountDec _) :: _ ->
       Error
         "Internal error: RefCountDec in self-tailcall cleanup on non-variable"
-  | ANF.Let (_, ANF.RefCountDecString atom, rest) ->
+  | (_, ANF.RefCountDecString atom) :: rest ->
       let* operand = atomToOperand builder atom in
-      let+ instrs = collectSelfTailCallCleanup builder callTempId rest in
+      let+ instrs =
+        collectSelfTailCallCleanup builder callTempId terminator rest
+      in
       MIR.RefCountDecString operand :: instrs
-  | ANF.Let (_, ANF.RefCountDecBlob atom, rest) ->
+  | (_, ANF.RefCountDecBlob atom) :: rest ->
       let* operand = atomToOperand builder atom in
-      let+ instrs = collectSelfTailCallCleanup builder callTempId rest in
+      let+ instrs =
+        collectSelfTailCallCleanup builder callTempId terminator rest
+      in
       MIR.RefCountDecBlob operand :: instrs
-  | ANF.Let (_, ANF.RefCountDecInt atom, rest) ->
+  | (_, ANF.RefCountDecInt atom) :: rest ->
       let* operand = atomToOperand builder atom in
-      let+ instrs = collectSelfTailCallCleanup builder callTempId rest in
+      let+ instrs =
+        collectSelfTailCallCleanup builder callTempId terminator rest
+      in
       MIR.RefCountDecInt operand :: instrs
   | _ ->
       Error
@@ -905,34 +861,6 @@ let transferOverlappingArgOwnership argOperands cleanupInstrs existingInstrsRev
       cleanupInstrs
   in
   (overlapIncs, cleanup)
-
-(*
-   Only value-producing exits may be redirected into an enclosing value join.
-   A terminal transfer has no result register or patchable return block.
-*)
-type exprExit = Returned of MIR.operand * MIR.label | Terminated
-
-(*
-   Redirect a value exit without inspecting a label's spelling or fabricating
-   an operand for a path that cannot reach the continuation.
-*)
-let redirectReturn joinLabel exit builder =
-  match exit with
-  | Terminated -> Ok (builder, [])
-  | Returned (operand, label) -> (
-      match LM.find_opt label builder.blocks with
-      | Some ({ MIR.terminator = MIR.Ret _; _ } as block) ->
-          Ok
-            ( {
-                builder with
-                blocks =
-                  LM.add label
-                    { block with MIR.terminator = MIR.Jump joinLabel }
-                    builder.blocks;
-              },
-              [ (operand, label) ] )
-      | Some _ -> Error "ANF to MIR: value exit does not end in a return"
-      | None -> Error "ANF to MIR: value exit block is missing")
 
 let simpleCExprInstrs builder tempId destReg destType cexpr =
   let operand = atomToOperand builder in
@@ -1197,136 +1125,18 @@ let simpleCExprInstrs builder tempId destReg destType cexpr =
   | ANF.FloatToString atom ->
       unary (fun op -> MIR.FloatToString (destReg, op)) atom
 
-(*
-   Convert ANF sequencing to CFG once, whether at function scope or in a branch.
-   Returned blocks are complete CFG blocks; an enclosing join may redirect only
-   the returned exit. Terminal transfers are never patched.
-   Return: end current block with Ret terminator
-   Self-recursive tail call: emit arg capture + cleanup + param update + Jump to loop header
-   This must come before the general Let case to take precedence
-   Phi nodes carry type info, so this works for both int and float parameters.
-   To handle register swaps correctly (e.g., swapInt(b, a, n-1)),
-   we need temps only when an argument directly references a parameter.
-   Example where temps are needed: args = [b, a] for params [a, b]
-   - Arg 0 is param b (VReg 1), needs capture before a is overwritten
-   - Arg 1 is param a (VReg 0), needs capture before b is overwritten
-   Example where temps are NOT needed: args = [n-1, acc+n] for params [n, acc]
-   - Arg 0 is a computed temp (VReg 10xxx), not a direct param reference
-   - Arg 1 is a computed temp (VReg 10xxx), not a direct param reference
-   We only need temps if ANY argument is a direct param reference AND
-   that param will be written to by another assignment.
-   Use temps to avoid swap issues
-   First capture all arg values into temps
-   The loop header phis select the captured arguments.
-   Let binding: handle based on cexpr type
-   IfValue requires control flow blocks
-   1. End current block with branch on condition
-   Both predecessor operands become sources of the join's single definition.
-   Determine the type of the if result (then/else should have same type)
-   Simple CExpr: add instruction(s) to current block, continue
-   Track if dest is float type for later builder update
-   Use the explicit type annotation (for pattern matching with correct types)
-   Comparison and boolean ops produce Bool, not the operand type
-   Use typed subtraction so sized integers are truncated correctly downstream.
-   x XOR -1 is equivalent to bitwise-not and preserves integer width via operandType.
-   Allocate closure: (func_addr, cap1, cap2, ...)
-   func_ptr + captures
-   Store function pointer at offset 0 (always int/pointer type)
-   Store captured values at offsets 8, 16, ... tracking value type for floats
-   Call through closure: extract func_ptr, call with (closure, args...)
-   Non-self-recursive tail call (self-recursive handled specially above)
-   Emits TailCall instruction with full epilogue + branch
-   Indirect tail call: no destination register
-   Closure tail call: no destination register
-   Allocate heap space: 8 bytes per element
-   Store each element at its offset, tracking value type for float handling
-   Tuple should always be a variable in ANF
-   This case is handled above; reaching here indicates a bug
-   FloatToBits copies float bits to UInt64 (produces integer, not float)
-   Update FloatRegs if this dest is a float
-*)
-let rec convertExpr resultType expr currentLabel currentInstrsRev builder =
-  match expr with
-  | ANF.Jump (target, value) -> (
-      match TempMap.find_opt target builder.joins with
-      | None ->
-          Error
-            ("ANF to MIR: jump target " ^ tempText target
-           ^ " is not in lexical scope")
-      | Some (label, _) ->
-          let+ operand = atomToOperand builder value in
-          let block : MIR.basicBlock =
-            {
-              MIR.label = currentLabel;
-              instrs = List.rev currentInstrsRev;
-              terminator = MIR.Jump label;
-            }
-          in
-          let incoming =
-            Option.value ~default:[]
-              (TempMap.find_opt target builder.joinIncoming)
-          in
-          ( Terminated,
-            {
-              builder with
-              blocks = LM.add currentLabel block builder.blocks;
-              joinIncoming =
-                TempMap.add target
-                  ((operand, currentLabel) :: incoming)
-                  builder.joinIncoming;
-            } ))
-  | ANF.Join (param, continuation, entry) -> (
-      let label, labelGen =
-        MIR.freshLabelWithPrefix builder.funcName builder.labelGen
-      in
-      let entryBuilder =
-        {
-          builder with
-          labelGen;
-          joins = TempMap.add param.ANF.id (label, param.ANF.typ) builder.joins;
-        }
-      in
-      let* exit, afterEntry =
-        convertExpr resultType entry currentLabel currentInstrsRev entryBuilder
-      in
-      match exit with
-      | Returned _ ->
-          Error
-            "ANF to MIR: a join entry must transfer control, not return a \
-             function value"
-      | Terminated ->
-          let incoming =
-            List.rev
-              (Option.value ~default:[]
-                 (TempMap.find_opt param.ANF.id afterEntry.joinIncoming))
-          in
-          let phi =
-            MIR.Phi (tempToVReg param.ANF.id, incoming, Some param.ANF.typ)
-          in
-          let continuationBuilder =
-            {
-              afterEntry with
-              joins = builder.joins;
-              extraTypeMap =
-                TempMap.add param.ANF.id param.ANF.typ afterEntry.extraTypeMap;
-            }
-          in
-          convertExpr resultType continuation label [ phi ] continuationBuilder)
-  | ANF.Return atom ->
-      let* operand = atomToOperand builder atom in
-      let block : MIR.basicBlock =
-        {
-          MIR.label = currentLabel;
-          instrs = List.rev currentInstrsRev;
-          terminator = MIR.Ret operand;
-        }
-      in
-      Ok
-        ( Returned (operand, currentLabel),
-          { builder with blocks = LM.add currentLabel block builder.blocks } )
-  | ANF.Let (callTempId, ANF.TailCall (funcName, args), rest)
+(* A select within a block can expand into MIR control flow. Return the final
+   open block so its own terminator can be emitted there. A self tail call
+   instead closes the block and records its incoming values for the loop. *)
+let rec lowerBlockOperations terminator operations currentLabel currentInstrsRev
+    builder =
+  match operations with
+  | [] -> Ok (Some (currentLabel, currentInstrsRev), builder)
+  | (callTempId, ANF.TailCall (funcName, args)) :: rest
     when funcName = builder.funcId ->
-      let* postCleanup = collectSelfTailCallCleanup builder callTempId rest in
+      let* postCleanup =
+        collectSelfTailCallCleanup builder callTempId terminator rest
+      in
       let argTypes = List.map (atomType builder) args in
       let* argOperands =
         ResultList.sequenceResults (List.map (atomToOperand builder) args)
@@ -1377,7 +1187,7 @@ let rec convertExpr resultType expr currentLabel currentInstrsRev builder =
         }
       in
       Ok
-        ( Terminated,
+        ( None,
           {
             builder with
             blocks = LM.add currentLabel block builder.blocks;
@@ -1385,12 +1195,12 @@ let rec convertExpr resultType expr currentLabel currentInstrsRev builder =
             selfTailIncoming =
               (currentLabel, loopArguments) :: builder.selfTailIncoming;
           } )
-  | ANF.Let (tempId, cexpr, rest) -> (
+  | (tempId, cexpr) :: rest -> (
       let destReg = tempToVReg tempId in
       let aliasType =
         match (cexpr, rest) with
         | ( (ANF.TupleGet _ | ANF.RecordGet _),
-            ANF.Let (_, ANF.TypedAtom (ANF.Var sourceId, typ), _) )
+            (_, ANF.TypedAtom (ANF.Var sourceId, typ)) :: _ )
           when sourceId = tempId ->
             Some typ
         | _ -> None
@@ -1447,7 +1257,7 @@ let rec convertExpr resultType expr currentLabel currentInstrsRev builder =
             MIR.Phi
               (destReg, [ (yesOp, thenLabel); (noOp, elseLabel) ], Some typ)
           in
-          convertExpr resultType rest joinLabel [ phi ] builder
+          lowerBlockOperations terminator rest joinLabel [ phi ] builder
       | _ ->
           let destType =
             inferSimpleCExprDestType builder tempId aliasType cexpr
@@ -1481,71 +1291,8 @@ let rec convertExpr resultType expr currentLabel currentInstrsRev builder =
                 { builder with floatRegs = IS.add destId builder.floatRegs }
             | _ -> builder
           in
-          convertExpr resultType rest currentLabel newInstrsRev builder)
-  | ANF.If (cond, yes, no) -> (
-      let* condOp = atomToOperand builder cond in
-      let thenLabel, gen1 =
-        MIR.freshLabelWithPrefix builder.funcName builder.labelGen
-      in
-      let elseLabel, gen2 = MIR.freshLabelWithPrefix builder.funcName gen1 in
-      let joinLabel, gen3 = MIR.freshLabelWithPrefix builder.funcName gen2 in
-      let resultReg, regGen = MIR.freshReg builder.regGen in
-      let currentBlock : MIR.basicBlock =
-        {
-          MIR.label = currentLabel;
-          instrs = List.rev currentInstrsRev;
-          terminator = MIR.Branch (condOp, thenLabel, elseLabel);
-        }
-      in
-      let branched =
-        {
-          builder with
-          blocks = LM.add currentLabel currentBlock builder.blocks;
-          labelGen = gen3;
-          regGen;
-        }
-      in
-      let* thenExit, afterThen =
-        convertExpr resultType yes thenLabel [] branched
-      in
-      let* elseExit, afterElse =
-        convertExpr resultType no elseLabel [] afterThen
-      in
-      match (thenExit, elseExit) with
-      | Terminated, Terminated -> Ok (Terminated, afterElse)
-      | _ ->
-          let* afterFirst, thenSources =
-            redirectReturn joinLabel thenExit afterElse
-          in
-          let+ redirected, elseSources =
-            redirectReturn joinLabel elseExit afterFirst
-          in
-          let result = MIR.Register resultReg in
-          let joinBlock : MIR.basicBlock =
-            {
-              MIR.label = joinLabel;
-              instrs =
-                [
-                  MIR.Phi (resultReg, thenSources @ elseSources, Some resultType);
-                ];
-              terminator = MIR.Ret result;
-            }
-          in
-          let (MIR.VReg resultId) = resultReg in
-          let joined =
-            {
-              redirected with
-              blocks = LM.add joinLabel joinBlock redirected.blocks;
-              extraTypeMap =
-                TempMap.add (ANF.TempId resultId) resultType
-                  redirected.extraTypeMap;
-              floatRegs =
-                (if resultType = AST.TFloat64 then
-                   IS.add resultId redirected.floatRegs
-                 else redirected.floatRegs);
-            }
-          in
-          (Returned (result, joinLabel), joined))
+          lowerBlockOperations terminator rest currentLabel newInstrsRev builder
+      )
 
 (*
    MIR phi sources for Float values must be registers before LIR lowering.
@@ -1593,9 +1340,7 @@ let materializeFloatPhiSources regGen floatRegs blocks =
     updatedFloats )
 
 (*
-   Lower the explicit post-ANF block graph without creating mutable MIR
-   register definitions at joins. CExpr expansion still uses convertExpr so
-   operation-specific layout stays in one place.
+   Lower high-level SSA block parameters to typed MIR phis.
    LIR reserves virtual IDs below 4000 for ABI and spill scratch values.
 *)
 let convertSSAANFFunction (ssaFunc : SSAANF.functionDef) typeById typeReg
@@ -1699,8 +1444,6 @@ let convertSSAANFFunction (ssaFunc : SSAANF.functionDef) typeById typeReg
   let initialBuilder =
     {
       regGen;
-      joins = TempMap.empty;
-      joinIncoming = TempMap.empty;
       selfTailIncoming = [];
       labelGen = MIR.initialLabelGen;
       blocks = LM.empty;
@@ -1770,58 +1513,42 @@ let convertSSAANFFunction (ssaFunc : SSAANF.functionDef) typeById typeReg
       { entryBlock with SSAANF.operations = entryOperations }
       ssaFunc.SSAANF.blocks
   in
-  let patchReturn label terminator builder =
-    match LM.find_opt label builder.blocks with
-    | Some ({ MIR.terminator = MIR.Ret _; _ } as block) ->
-        Ok
-          {
-            builder with
-            blocks = LM.add label { block with MIR.terminator } builder.blocks;
-          }
-    | Some _ -> Error "SSA ANF to MIR: block exit is not a return"
-    | None -> Error "SSA ANF to MIR: block exit is missing"
-  in
-  let lowerBlock _ block result =
+  let lowerBlock _ (block : SSAANF.block) result =
     let* builder, incoming = result in
-    let finalAtom =
-      match block.SSAANF.terminator with
-      | SSAANF.Return value -> value
-      | SSAANF.Jump _ | SSAANF.Branch _ -> ANF.UnitLiteral
-    in
-    let expr =
-      List.fold_right
-        (fun (id, operation) rest -> ANF.Let (id, operation, rest))
-        block.SSAANF.operations (ANF.Return finalAtom)
-    in
-    let* exit, after =
-      convertExpr ssaFunc.SSAANF.returnType expr
+    let* exit, builder =
+      lowerBlockOperations block.SSAANF.terminator block.SSAANF.operations
         (mirLabel block.SSAANF.label)
         [] builder
     in
-    match (block.SSAANF.terminator, exit) with
-    | SSAANF.Return _, _ -> Ok (after, incoming)
-    | SSAANF.Jump (target, args), Returned (_, exitLabel) ->
-        let* operands =
-          ResultList.sequenceResults (List.map (atomToOperand after) args)
+    match exit with
+    | None -> Ok (builder, incoming)
+    | Some (label, instrsRev) ->
+        let+ terminator, incoming =
+          match block.SSAANF.terminator with
+          | SSAANF.Return value ->
+              let+ value = atomToOperand builder value in
+              (MIR.Ret value, incoming)
+          | SSAANF.Jump (target, args) ->
+              let+ operands =
+                ResultList.mapResults (atomToOperand builder) args
+              in
+              let previous =
+                Option.value ~default:[]
+                  (SSAANF.LabelMap.find_opt target incoming)
+              in
+              ( MIR.Jump (mirLabel target),
+                SSAANF.LabelMap.add target
+                  ((label, operands) :: previous)
+                  incoming )
+          | SSAANF.Branch (condition, ifTrue, ifFalse) ->
+              let+ condition = atomToOperand builder condition in
+              ( MIR.Branch (condition, mirLabel ifTrue, mirLabel ifFalse),
+                incoming )
         in
-        let+ patched =
-          patchReturn exitLabel (MIR.Jump (mirLabel target)) after
+        let block : MIR.basicBlock =
+          { MIR.label; instrs = List.rev instrsRev; terminator }
         in
-        let current =
-          Option.value ~default:[] (SSAANF.LabelMap.find_opt target incoming)
-        in
-        ( patched,
-          SSAANF.LabelMap.add target ((exitLabel, operands) :: current) incoming
-        )
-    | SSAANF.Branch (condition, ifTrue, ifFalse), Returned (_, exitLabel) ->
-        let* operand = atomToOperand after condition in
-        let+ patched =
-          patchReturn exitLabel
-            (MIR.Branch (operand, mirLabel ifTrue, mirLabel ifFalse))
-            after
-        in
-        (patched, incoming)
-    | _ -> Error "SSA ANF to MIR: a control-flow edge has no value exit"
+        ({ builder with blocks = LM.add label block builder.blocks }, incoming)
   in
   let* lowered, incoming =
     SSAANF.LabelMap.fold lowerBlock blocksToLower
@@ -2001,68 +1728,6 @@ let toMIR (ANF.Program (functions, mainExpr)) typeMap typeReg mainExprType
   Ok (MIR.Program (allFuncs, variantRegistry, recordRegistry))
 
 (*
-   Convert ANF program to MIR (functions only, no _start)
-   Use for stdlib where there's no real main expression to convert.
-   Returns just the function list, variant registry, and record registry without wrapping in MIR.Program.
-   externalReturnTypes: return types for functions not in the program (e.g., specialized functions compiled elsewhere)
-   Each function gets its own RegGen for deterministic VReg assignment.
-*)
-let toMIRFunctionsOnlyInternal phaseRecorder projectedRegistries tailCallConfig
-    (ANF.Program (functions, _)) typeMap typeReg variantLookup typeRegForRecords
-    returnTypeReg functionNames =
-  let startPhase () =
-    Option.map
-      (fun _ -> Int64.to_float (Mtime_clock.elapsed_ns ()) /. 1e6)
-      phaseRecorder
-  in
-  let recordPhase name timer =
-    match (phaseRecorder, timer) with
-    | Some record, Some start ->
-        let elapsed =
-          (Int64.to_float (Mtime_clock.elapsed_ns ()) /. 1e6) -. start
-        in
-        record name elapsed
-    | _ -> ()
-  in
-  let members, enabled =
-    Option.value ~default:(FunctionIdMap.empty, true) tailCallConfig
-  in
-  let ssaTimer = startPhase () in
-  let ssaResult =
-    ResultList.mapResults
-      (fun func ->
-        SSAANF.convertFunction (maxTempIdInFunction func) typeMap func)
-      functions
-  in
-  recordPhase "ANF -> SSA Function Conversion" ssaTimer;
-  let* ssaFunctions = ssaResult in
-  let tailCallTimer = startPhase () in
-  let withTailCalls =
-    if enabled then List.map (SSATailCallDetection.detect members) ssaFunctions
-    else ssaFunctions
-  in
-  recordPhase "Tail Call Detection" tailCallTimer;
-  let conversionTimer = startPhase () in
-  let+ mirFuncs =
-    ResultList.mapResults
-      (fun func ->
-        convertSSAANFFunction func typeMap typeReg returnTypeReg functionNames)
-      withTailCalls
-  in
-  recordPhase "SSA ANF -> MIR Function Conversion" conversionTimer;
-  let registryTimer = startPhase () in
-  let variantRegistry, recordRegistry =
-    match projectedRegistries with
-    | Some registries -> registries
-    | None ->
-        let variants = buildVariantRegistry variantLookup in
-        let records = buildRecordRegistry typeRegForRecords in
-        (variants, records)
-  in
-  recordPhase "ANF -> MIR Registry Projection" registryTimer;
-  (mirFuncs, variantRegistry, recordRegistry)
-
-(*
    Lower functions whose ownership operations have already been inserted on
    SSA ANF blocks. No ANF or MIR SSA reconstruction is performed here.
 *)
@@ -2092,17 +1757,3 @@ let toMIRSSAFunctionsOnlyWithTrace ?(afterTailCalls = Fun.id) phaseRecorder
         (variants, records)
   in
   (mirFuncs, variantRegistry, recordRegistry)
-
-let toMIRFunctionsOnly (ANF.Program (functions, _) as program) typeMap typeReg
-    variantLookup typeRegForRecords externalReturnTypes functionNames =
-  let returnTypeReg = buildReturnTypeReg functions externalReturnTypes in
-  toMIRFunctionsOnlyInternal None None None program typeMap typeReg
-    variantLookup typeRegForRecords returnTypeReg functionNames
-
-let toMIRFunctionsOnlyWithTrace phaseRecorder projectedRegistries
-    recursiveMembers enableTCO program typeMap typeReg variantLookup
-    typeRegForRecords returnTypeReg functionNames =
-  toMIRFunctionsOnlyInternal phaseRecorder projectedRegistries
-    (Some (recursiveMembers, enableTCO))
-    program typeMap typeReg variantLookup typeRegForRecords returnTypeReg
-    functionNames

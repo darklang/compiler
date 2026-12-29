@@ -115,6 +115,15 @@ let addCalledFunctions functionIds (func : LIR.functionDef) calls =
 let getCalledFunctions functionIds func =
   addCalledFunctions functionIds func FS.empty
 
+let[@warning "-4"] readsExecutableState (func : LIR.functionDef) =
+  LIR.LabelMap.exists
+    (fun _ block ->
+      List.exists
+        (function
+          | LIR.CliNative (_, LIR.ExecutableState, _) -> true | _ -> false)
+        block.LIR.instrs)
+    func.LIR.cfg.LIR.blocks
+
 let requiresListDisplayHelpers (func : LIR.functionDef) =
   LIR.LabelMap.exists
     (fun _ block ->

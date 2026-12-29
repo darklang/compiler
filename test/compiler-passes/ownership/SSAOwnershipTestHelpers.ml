@@ -5,9 +5,10 @@ open Dark_compiler
 
 let transform ctx func =
   Result.map
-    (RcSSARefCountInsertion.insertBlockLocal ctx
-       (RefCountInsertion.ownedLoopStateParams func)
-       RcSSARefCountInsertion.Plain)
+    (fun ssa ->
+      let ordinary, _ = RcSSARefCountInsertion.loopStateParams ctx ssa in
+      RcSSARefCountInsertion.insertBlockLocal ctx ordinary
+        RcSSARefCountInsertion.Plain ssa)
     (SSAANF.convertFunctionBeforeRC
        (ANF_to_MIR.maxTempIdInFunction func)
        ctx func)

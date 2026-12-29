@@ -123,12 +123,13 @@ let atomUsesTemp tid atom =
 
 let atomsUseTemp tid atoms = List.exists (atomUsesTemp tid) atoms
 
-(* Fold every operand identity; callers can collect uses or compute maxima. *)
-let foldCExprTempIds add cexpr uses =
-  let addAtomUse atom state = foldAtomTempIds add atom state in
-  let addAtomUses atoms state =
-    List.fold_left (fun state atom -> addAtomUse atom state) state atoms
-  in
+let rec foldAtoms add atoms state =
+  match atoms with
+  | [] -> state
+  | atom :: rest -> foldAtoms add rest (add atom state)
+
+(* Fold operands in evaluation order. *)
+let foldCExprAtoms addAtomUse cexpr uses =
   match cexpr with
   | Atom a -> addAtomUse a uses
   | TypedAtom (a, _) -> addAtomUse a uses
@@ -136,24 +137,27 @@ let foldCExprTempIds add cexpr uses =
   | UnaryPrim (_, src) -> addAtomUse src uses
   | IfValue (cond, thenVal, elseVal) ->
       uses |> addAtomUse cond |> addAtomUse thenVal |> addAtomUse elseVal
-  | Call (_, args) -> addAtomUses args uses
-  | BorrowedCall (_, args) -> addAtomUses args uses
-  | TailCall (_, args) -> addAtomUses args uses
-  | IndirectCall (func, args) -> uses |> addAtomUse func |> addAtomUses args
-  | IndirectTailCall (func, args) -> uses |> addAtomUse func |> addAtomUses args
-  | ClosureAlloc (_, captures) -> addAtomUses captures uses
+  | Call (_, args) -> foldAtoms addAtomUse args uses
+  | BorrowedCall (_, args) -> foldAtoms addAtomUse args uses
+  | TailCall (_, args) -> foldAtoms addAtomUse args uses
+  | IndirectCall (func, args) ->
+      uses |> addAtomUse func |> foldAtoms addAtomUse args
+  | IndirectTailCall (func, args) ->
+      uses |> addAtomUse func |> foldAtoms addAtomUse args
+  | ClosureAlloc (_, captures) -> foldAtoms addAtomUse captures uses
   | ClosureCall (closure, args) ->
-      uses |> addAtomUse closure |> addAtomUses args
+      uses |> addAtomUse closure |> foldAtoms addAtomUse args
   | ClosureTailCall (closure, args) ->
-      uses |> addAtomUse closure |> addAtomUses args
-  | TupleAlloc elems -> addAtomUses elems uses
+      uses |> addAtomUse closure |> foldAtoms addAtomUse args
+  | TupleAlloc elems -> foldAtoms addAtomUse elems uses
   | TupleGet (tuple, _) -> addAtomUse tuple uses
-  | RecordAlloc (_, fields) -> addAtomUses fields uses
+  | RecordAlloc (_, fields) -> foldAtoms addAtomUse fields uses
   | RecordGet (_, record, _) -> addAtomUse record uses
   | RecordClone (_, record, fields) | RecordReuse (_, _, record, fields) ->
-      uses |> addAtomUse record |> addAtomUses fields
+      uses |> addAtomUse record |> foldAtoms addAtomUse fields
   | StringConcat (first, second, remaining) ->
-      uses |> addAtomUses (first :: second :: remaining)
+      uses |> addAtomUse first |> addAtomUse second
+      |> foldAtoms addAtomUse remaining
   | CanonicalBufferEq (_, left, right) ->
       uses |> addAtomUse left |> addAtomUse right
   | RefCountInc (atom, _, _, _) -> addAtomUse atom uses
@@ -203,10 +207,30 @@ let foldCExprTempIds add cexpr uses =
   | RandomInt64 -> uses (* No atoms *)
   | DateTimeNow -> uses (* No atoms *)
   | Sleep delayMs -> addAtomUse delayMs uses
-  | CliNative (_, args) -> addAtomUses args uses
+  | CliNative (_, args) -> foldAtoms addAtomUse args uses
   | FloatToString atom -> addAtomUse atom uses
   | RuntimeError _ -> uses
   | RuntimeErrorString atom -> addAtomUse atom uses
+
+let foldCExprTempIds add cexpr uses =
+  foldCExprAtoms (fun atom state -> foldAtomTempIds add atom state) cexpr uses
+
+let addAtomFunctionReference atom refs =
+  match atom with
+  | FuncRef id -> SpecializationIdentity.FunctionSet.add id refs
+  | _ -> refs
+
+let addCExprFunctionReferences cexpr refs =
+  let refs =
+    match cexpr with
+    | Call (target, _)
+    | BorrowedCall (target, _)
+    | TailCall (target, _)
+    | ClosureAlloc (target, _) ->
+        SpecializationIdentity.FunctionSet.add target refs
+    | _ -> refs
+  in
+  foldCExprAtoms addAtomFunctionReference cexpr refs
 
 let addCExprUses cexpr uses = foldCExprTempIds TempSet.add cexpr uses
 

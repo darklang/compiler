@@ -65,8 +65,10 @@ let buildCheckedContext (stdlib : X.stdlibResult)
           analysis.X.writtenEnvironment;
     }
   in
-  let* functions, ssa, typeMap =
-    ANFPipeline.buildAnf 0 options elapsed registries
+  let* functions, ssa, typeMap, () =
+    ANFPipeline.buildAnf
+      ~summarizeInitial:(fun _ -> ())
+      0 options elapsed registries
       (CheckedAST.nextFunctionOrdinal conversion.P.symbols)
       InliningCommon.defaultConfig FunctionIdMap.empty M.empty
       SpecializationIdentity.FunctionSet.empty conversion.P.functions
@@ -215,8 +217,10 @@ let buildPreambleContextFromAnalysis (stdlib : X.stdlibResult)
           analysis.X.writtenEnvironment;
     }
   in
-  let* functions, ssa, typeMap =
-    ANFPipeline.buildAnf 0 options elapsed registries
+  let* functions, ssa, typeMap, () =
+    ANFPipeline.buildAnf
+      ~summarizeInitial:(fun _ -> ())
+      0 options elapsed registries
       (CheckedAST.nextFunctionOrdinal conversion.P.symbols)
       InliningCommon.defaultConfig FunctionIdMap.empty M.empty
       SpecializationIdentity.FunctionSet.empty conversion.P.functions

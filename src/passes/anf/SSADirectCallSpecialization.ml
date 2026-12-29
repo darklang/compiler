@@ -523,27 +523,3 @@ let specializeProgramWithFunctionNames ?(compiledApart = fun _ -> false) names
              (clone.F.cloneId, clone.F.originalId))
            clones);
   }
-
-let reachableFrom roots functions =
-  let byId =
-    FunctionIdMap.ofList
-      (List.map (fun (func : S.functionDef) -> (func.S.id, func)) functions)
-  in
-  let rec visit seen = function
-    | [] -> seen
-    | id :: rest when F.FunctionSet.mem id seen -> visit seen rest
-    | id :: rest ->
-        let successors =
-          match FunctionIdMap.tryFind id byId with
-          | None -> []
-          | Some func ->
-              let analysis = analyzeProgram [ func ] in
-              List.of_seq (FunctionIdMap.keys analysis.F.directCalls)
-              @ F.FunctionSet.elements analysis.F.indirectTargets
-        in
-        visit (F.FunctionSet.add id seen) (successors @ rest)
-  in
-  let reachable = visit F.FunctionSet.empty (F.FunctionSet.elements roots) in
-  List.filter
-    (fun (func : S.functionDef) -> F.FunctionSet.mem func.S.id reachable)
-    functions

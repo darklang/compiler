@@ -272,22 +272,11 @@ type preambleAnalysis = {
   genericFuncDefs : SpecializationIdentity.genericFuncDefs;
 }
 
-(* Executable discovery must capture launch paths before user effects, so a
-   program reaching a native state read starts with the initializer. *)
-let[@warning "-4"] rec usesExecutableState = function
-  | ANF.Let (_, ANF.CliNative (ANF.ExecutableState, _), _) -> true
-  | ANF.Let (_, _, rest) -> usesExecutableState rest
-  | ANF.If (_, yes, no) | ANF.Join (_, yes, no) ->
-      usesExecutableState yes || usesExecutableState no
-  | ANF.Return _ | ANF.Jump _ -> false
-
-let stdlibFunctionFacts (functions : ANF.functionDef M.t) =
-  ( M.map (fun (func : ANF.functionDef) -> func.ANF.id) functions,
-    M.fold
-      (fun _ (func : ANF.functionDef) ids ->
-        if usesExecutableState func.ANF.body then F.add func.ANF.id ids else ids)
-      functions F.empty,
-    M.find_opt "Builtin.__initializeExecutablePath" functions )
+type launchInitializer = {
+  id : AST.functionId;
+  parameterTypes : AST.semanticType list;
+  returnType : AST.semanticType;
+}
 
 (* Result of compiling stdlib - can be reused across compilations *)
 (*
@@ -299,7 +288,7 @@ let stdlibFunctionFacts (functions : ANF.functionDef M.t) =
    Pre-reference-count bodies available to optimizations that introduce
    calls to already-monomorphized stdlib helpers.
    Pre-reference-count stdlib ANF functions available as user inlining candidates
-   Call graph at ANF level (for coverage analysis reachability)
+   Call graph at SSA construction (for coverage analysis reachability)
    TypeMap from RC insertion (needed for getReachableStdlibFunctions)
 *)
 type stdlibResult = {
@@ -312,9 +301,9 @@ type stdlibResult = {
   stdlibFunctionIds : AST.functionId M.t;
   stdlibDefinitionNames : string list;
   stdlibLaunchState : F.t;
-  stdlibLaunchInitializer : ANF.functionDef option;
+  stdlibLaunchInitializer : launchInitializer option;
   stdlibInlineCandidates : InliningCommon.functionInfo FunctionIdMap.t;
-  stdlibAnfCallGraph : F.t FunctionIdMap.t;
+  stdlibSsaCallGraph : F.t FunctionIdMap.t;
   stdlibTypeMap : ANF.typeMap;
 }
 

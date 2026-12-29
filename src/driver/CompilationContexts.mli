@@ -78,6 +78,12 @@ type preambleAnalysis = {
   genericFuncDefs : SpecializationIdentity.genericFuncDefs;
 }
 
+type launchInitializer = {
+  id : AST.functionId;
+  parameterTypes : AST.semanticType list;
+  returnType : AST.semanticType;
+}
+
 type stdlibResult = {
   typedAST : CheckedAST.program;
   context : pipelineContext;
@@ -88,21 +94,11 @@ type stdlibResult = {
   stdlibFunctionIds : AST.functionId StringOrder.Map.t;
   stdlibDefinitionNames : string list;
   stdlibLaunchState : SpecializationIdentity.FunctionSet.t;
-  stdlibLaunchInitializer : ANF.functionDef option;
+  stdlibLaunchInitializer : launchInitializer option;
   stdlibInlineCandidates : InliningCommon.functionInfo FunctionIdMap.t;
-  stdlibAnfCallGraph : SpecializationIdentity.FunctionSet.t FunctionIdMap.t;
+  stdlibSsaCallGraph : SpecializationIdentity.FunctionSet.t FunctionIdMap.t;
   stdlibTypeMap : ANF.typeMap;
 }
-
-val usesExecutableState : ANF.aExpr -> bool
-
-(* Name to id of each optimized function, the ids that read native launch
-   state, and the launch initializer. *)
-val stdlibFunctionFacts :
-  ANF.functionDef StringOrder.Map.t ->
-  AST.functionId StringOrder.Map.t
-  * SpecializationIdentity.FunctionSet.t
-  * ANF.functionDef option
 
 type compileContext =
   | StdlibOnly of stdlibResult

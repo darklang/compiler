@@ -10,10 +10,10 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "4635e1340878d76e8625ddea643585651f10892e3c57fcb7c05ce159852ac545",
-  "generated_at": "2026-12-28T20:47:25+00:00",
+  "generated_at": "2026-12-29T00:38:59+00:00",
   "compiler": {
-    "commit": "8d0daa6730236cd6b5767a7bb0042a31375d7049",
-    "subject": "Trim ARM64 dictionary retain and release helpers"
+    "commit": "b067ea6394af649c602846a05e3bc32bf6e31456",
+    "subject": "Use current integer suffixes in SSA regression fixtures"
   },
   "benchmarks": [
     {
@@ -126,7 +126,7 @@
     },
     {
       "name": "tinytemplate",
-      "instructions": 38753984
+      "instructions": 38753503
     },
     {
       "name": "warden",

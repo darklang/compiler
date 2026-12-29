@@ -19,8 +19,3 @@ val filterStdlibFunctions :
   LIR.functionDef list ->
   LIR.functionDef list ->
   LIR.functionDef list
-
-val getReachableStdlibNames :
-  SpecializationIdentity.FunctionSet.t FunctionIdMap.t ->
-  ANF.program ->
-  SpecializationIdentity.FunctionSet.t

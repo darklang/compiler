@@ -15,8 +15,3 @@ val specializeProgramWithFunctionNames :
   int64 ->
   SSAANF.functionDef list ->
   specialization
-
-val reachableFrom :
-  DirectCallFacts.FunctionSet.t ->
-  SSAANF.functionDef list ->
-  SSAANF.functionDef list

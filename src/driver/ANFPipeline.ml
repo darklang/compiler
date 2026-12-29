@@ -6,6 +6,7 @@ open PipelineDiagnostics
 module F = SpecializationIdentity.FunctionSet
 
 let ( let* ) = Result.bind
+let ( let+ ) value f = Result.map f value
 
 let buildConversionResult (ANF.Program (functions, _) as program)
     (registries : AST_to_ANF.registries) ownershipContracts =
@@ -43,11 +44,11 @@ let stdlibInliningConfig =
   }
 
 (* Lower accumulator helpers, construct SSA, then optimize and elaborate ownership. *)
-let buildAnf ?compiledApart verbosity (options : compilerOptions) elapsed
-    (registries : AST_to_ANF.registries) nextFunctionOrdinal inliningConfig
-    externalInlineCandidates externalOptimizationFunctions
-    nonInlineableFunctionNames functions ownershipContracts
-    specializeInternalSignatures passTimingRecorder =
+let buildAnf ?compiledApart ?resultOutput ~summarizeInitial verbosity
+    (options : compilerOptions) elapsed (registries : AST_to_ANF.registries)
+    nextFunctionOrdinal inliningConfig externalInlineCandidates
+    externalOptimizationFunctions nonInlineableFunctionNames functions
+    ownershipContracts specializeInternalSignatures passTimingRecorder =
   let elapsedDetail enabled duration =
     if verbosity >= 2 && enabled then
       let scaled = duration *. 10. in
@@ -139,18 +140,41 @@ let buildAnf ?compiledApart verbosity (options : compilerOptions) elapsed
     in
     Ok (List.rev reversed)
   in
-  let before =
-    let* () =
-      RefCountInsertion.verifyOwnershipContracts preSpecializationContext
-        ownershipContracts anfOptimized
-    in
-    convert preRCFunctions
-  in
   let* ssaBeforeSpecialization =
     Result.map_error
       (fun error -> "Reference count insertion error: " ^ error)
-      before
+      (convert preRCFunctions)
   in
+  let* ssaBeforeSpecialization =
+    match resultOutput with
+    | None -> Ok ssaBeforeSpecialization
+    | Some entry ->
+        if verbosity >= 1 then
+          Output.println "  [ssa.print-result] Print Insertion...";
+        let start = elapsed () in
+        let+ functions =
+          PrintInsertion.insertInEntry registries.AST_to_ANF.functionIds
+            registries.AST_to_ANF.functionNames preSpecializationContext
+            options.nativeLayoutProbe entry ssaBeforeSpecialization
+        in
+        let duration = elapsed () -. start in
+        recordPassTiming passTimingRecorder "Print Insertion" duration;
+        elapsedDetail true duration;
+        if shouldDumpIR verbosity options.dumpANF then (
+          Output.println "=== SSA (after Print insertion) ===";
+          Output.println
+            (ANFPrinter.formatSSADump registries.AST_to_ANF.functionNames
+               options.dumpFunction options.dumpIRSummary functions);
+          Output.println "");
+        functions
+  in
+  let* () =
+    RcSSAContractVerification.verify preSpecializationContext ownershipContracts
+      ssaBeforeSpecialization
+    |> Result.map_error (fun error ->
+        "Reference count insertion error: " ^ error)
+  in
+  let initialSummary = summarizeInitial ssaBeforeSpecialization in
   if verbosity >= 1 then
     Output.println ("  [ssa.optimize] " ^ ssaPassLabel ^ "...");
   let ssaOptStart = elapsed () in
@@ -173,46 +197,8 @@ let buildAnf ?compiledApart verbosity (options : compilerOptions) elapsed
     if options.disableInlining || FunctionIdMap.isEmpty externalInlineCandidates
     then Ok []
     else
-      let atomTargets = function
-        | ANF.FuncRef id -> F.singleton id
-        | _ -> F.empty
-      in
-      let operationTargets = function
-        | ANF.Call (id, arguments)
-        | ANF.BorrowedCall (id, arguments)
-        | ANF.TailCall (id, arguments) ->
-            List.fold_left
-              (fun ids atom -> F.union ids (atomTargets atom))
-              (F.singleton id) arguments
-        | ANF.ClosureAlloc (id, captures) ->
-            List.fold_left
-              (fun ids atom -> F.union ids (atomTargets atom))
-              (F.singleton id) captures
-        | ANF.Atom atom | ANF.TypedAtom (atom, _) -> atomTargets atom
-        | ANF.IfValue (_, yes, no) -> F.union (atomTargets yes) (atomTargets no)
-        | _ -> F.empty
-      in
-      let rec anfTargets = function
-        | ANF.Return atom | ANF.Jump (_, atom) -> atomTargets atom
-        | ANF.Let (_, operation, rest) ->
-            F.union (operationTargets operation) (anfTargets rest)
-        | ANF.If (condition, yes, no) ->
-            F.union (atomTargets condition)
-              (F.union (anfTargets yes) (anfTargets no))
-        | ANF.Join (_, continuation, entry) ->
-            F.union (anfTargets continuation) (anfTargets entry)
-      in
       let localTargets =
-        List.fold_left
-          (fun ids (func : SSAANF.functionDef) ->
-            SSAANF.LabelMap.fold
-              (fun _ (block : SSAANF.block) current ->
-                List.fold_left
-                  (fun found (_, operation) ->
-                    F.union found (operationTargets operation))
-                  current block.SSAANF.operations)
-              func.SSAANF.blocks ids)
-          F.empty ssaBeforeSpecialization
+        SSACallGraph.referencesFromFunctions ssaBeforeSpecialization
       in
       let rec relevant seen = function
         | [] -> seen
@@ -222,7 +208,9 @@ let buildAnf ?compiledApart verbosity (options : compilerOptions) elapsed
             | None -> relevant seen rest
             | Some (info : InliningCommon.functionInfo) ->
                 relevant (F.add id seen)
-                  (F.elements (anfTargets info.InliningCommon.func.ANF.body)
+                  (F.elements
+                     (ANFDeadCodeElimination.getCalledFunctions
+                        info.InliningCommon.func)
                   @ rest))
       in
       F.elements (relevant F.empty (F.elements localTargets))
@@ -336,55 +324,23 @@ let buildAnf ?compiledApart verbosity (options : compilerOptions) elapsed
           registry)
       convResult.AST_to_ANF.funcReg ssaAfterEscape
   in
-  let sourceId id =
-    let id =
-      Option.value ~default:id
-        (FunctionIdMap.tryFind id
-           specialization.SSADirectCallSpecialization.cloneOrigins)
-    in
-    Option.value ~default:id
-      (FunctionIdMap.tryFind id
-         higherOrder.SSAHigherOrderSpecialization.cloneOrigins)
+  let ctx =
+    RcTypeFacts.createContext
+      { convResult with AST_to_ANF.funcReg = specializedRegistry }
   in
-  let localTemplates =
-    FunctionIdMap.ofList
-      (List.map
-         (fun (func : ANF.functionDef) -> (func.ANF.id, func))
-         preRCFunctions)
-  in
-  let frontiersBy params =
+  if verbosity >= 1 then
+    Output.println "  [anf.reference-counts] Reference Count Insertion...";
+  let rcStart = elapsed () in
+  let loopStates =
     List.map
-      (fun (func : SSAANF.functionDef) -> sourceId func.SSAANF.id)
-      ssaAfterEscape
-    |> F.of_list
-    |> fun ids ->
-    F.fold
-      (fun id frontiers ->
-        let template =
-          match FunctionIdMap.tryFind id localTemplates with
-          | Some _ as found -> found
-          | None ->
-              Option.map
-                (fun (info : InliningCommon.functionInfo) ->
-                  info.InliningCommon.func)
-                (FunctionIdMap.tryFind id externalInlineCandidates)
+      (fun ssa ->
+        let ordinary, owning =
+          if options.disableTCO then
+            (RcReturnAnalysis.TempSet.empty, RcReturnAnalysis.TempSet.empty)
+          else RcSSARefCountInsertion.loopStateParams ctx ssa
         in
-        match template with
-        | None -> frontiers
-        | Some func ->
-            FunctionIdMap.add id (params func) frontiers)
-      ids FunctionIdMap.empty
-  in
-  let originalFrontiers = frontiersBy RefCountInsertion.ownedLoopStateParams in
-  let owningFrontiers = frontiersBy RefCountInsertion.owningEntryParams in
-  let paramsOf frontiers (ssa : SSAANF.functionDef) =
-    Option.value ~default:RcReturnAnalysis.TempSet.empty
-      (FunctionIdMap.tryFind (sourceId ssa.SSAANF.id) frontiers)
-    |> RcReturnAnalysis.TempSet.inter
-         (RcReturnAnalysis.TempSet.of_list
-            (List.map
-               (fun (parameter : ANF.typedParam) -> parameter.ANF.id)
-               ssa.SSAANF.typedParams))
+        (ssa, ordinary, owning))
+      ssaAfterEscape
   in
   let selfTailCalls target (block : SSAANF.block) =
     match block.SSAANF.terminator with
@@ -397,58 +353,36 @@ let buildAnf ?compiledApart verbosity (options : compilerOptions) elapsed
           block.SSAANF.operations
     | _ -> false
   in
-  (* A function whose self tail call hands on a borrowed value gets a second,
-     owning entry for its loop; ordinary calls keep the borrowing one. *)
-  let owningCandidates =
-    List.filter
-      (fun (ssa : SSAANF.functionDef) ->
-        (not (RcReturnAnalysis.TempSet.is_empty (paramsOf owningFrontiers ssa)))
-        && SSAANF.LabelMap.exists
-             (fun _ block -> selfTailCalls ssa.SSAANF.id block)
-             ssa.SSAANF.blocks)
-      ssaAfterEscape
-  in
-  (* Its identity is derived from the function's own, in a range that
-     ordinals don't reach, so separately compiled units agree on it. *)
-  let owningEntries =
+  (* An owning entry has a stable identity across separately compiled units.
+     Ordinary callers keep using the borrowing entry. *)
+  let owningEntries, funcReg =
     List.fold_left
-      (fun entries (ssa : SSAANF.functionDef) ->
-        let id = AST.owningFunctionId ssa.SSAANF.id in
-        FunctionIdMap.add ssa.SSAANF.id
-          { ssa with SSAANF.id; name = ssa.SSAANF.name ^ "__owning" }
-          entries)
-      FunctionIdMap.empty owningCandidates
+      (fun (entries, registry) ((ssa : SSAANF.functionDef), _, owning) ->
+        if RcReturnAnalysis.TempSet.is_empty owning then (entries, registry)
+        else
+          let id = AST.owningFunctionId ssa.SSAANF.id in
+          let name = ssa.SSAANF.name ^ "__owning" in
+          let signature =
+            AST.TFunction
+              ( List.map
+                  (fun (param : ANF.typedParam) -> param.ANF.typ)
+                  ssa.SSAANF.typedParams,
+                ssa.SSAANF.returnType )
+          in
+          ( FunctionIdMap.add ssa.SSAANF.id { ssa with SSAANF.id; name } entries,
+            FunctionIdMap.add id (name, signature) registry ))
+      (FunctionIdMap.empty, specializedRegistry)
+      loopStates
   in
-  let ctx =
-    RcTypeFacts.createContext
-      {
-        convResult with
-        AST_to_ANF.funcReg =
-          FunctionIdMap.fold
-            (fun registry _ (entry : SSAANF.functionDef) ->
-              FunctionIdMap.add entry.SSAANF.id
-                ( entry.SSAANF.name,
-                  AST.TFunction
-                    ( List.map
-                        (fun (parameter : ANF.typedParam) -> parameter.ANF.typ)
-                        entry.SSAANF.typedParams,
-                      entry.SSAANF.returnType ) )
-                registry)
-            specializedRegistry owningEntries;
-      }
-  in
-  if verbosity >= 1 then
-    Output.println "  [anf.reference-counts] Reference Count Insertion...";
+  let ctx = { ctx with RcTypeFacts.funcReg } in
   (* Only user units run list pattern specialization after this pass. *)
   let ownListWalks =
     specializeInternalSignatures
     && not (options.disableInlining || options.disableTCO)
   in
-  let rcStart = elapsed () in
   let ssaAfterRC =
     List.concat_map
-      (fun (ssa : SSAANF.functionDef) ->
-        let frontierParams = paramsOf originalFrontiers ssa in
+      (fun ((ssa : SSAANF.functionDef), frontierParams, owningParams) ->
         match FunctionIdMap.tryFind ssa.SSAANF.id owningEntries with
         | None ->
             [
@@ -456,7 +390,6 @@ let buildAnf ?compiledApart verbosity (options : compilerOptions) elapsed
                 RcSSARefCountInsertion.Plain ssa;
             ]
         | Some owning ->
-            let owningParams = paramsOf owningFrontiers ssa in
             let borrowing =
               RcSSARefCountInsertion.insertBlockLocal ~ownListWalks ctx frontierParams
                 (RcSSARefCountInsertion.RedirectTo
@@ -476,7 +409,7 @@ let buildAnf ?compiledApart verbosity (options : compilerOptions) elapsed
                   owning;
               ]
             else [ borrowing ])
-      ssaAfterEscape
+      loopStates
   in
   let typeMap =
     List.concat_map
@@ -488,4 +421,4 @@ let buildAnf ?compiledApart verbosity (options : compilerOptions) elapsed
   let rcElapsed = elapsed () -. rcStart in
   recordPassTiming passTimingRecorder "Reference Count Insertion" rcElapsed;
   elapsedDetail true rcElapsed;
-  Ok (preRCFunctions, ssaAfterRC, typeMap)
+  Ok (preRCFunctions, ssaAfterRC, typeMap, initialSummary)

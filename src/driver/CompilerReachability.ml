@@ -57,21 +57,18 @@ let getReachableStdlibFunctionsFromStdlib (stdlib : X.stdlibResult) source =
     R.synthesizeEntryFunction entryId "_start" boundary user.R.mainExpr
   in
   let registries = R.registriesOfUserOnly user in
-  let* printed =
-    PrintInsertion.insertPrintInEntry user.R.functionIds "_start" boundary
-      (entry :: user.R.userFunctions)
-    |> Result.map_error (fun error -> "Print insertion error: " ^ error)
-  in
-  let* functions, _, _ =
-    ANFPipeline.buildAnf 0 options elapsed registries
+  let* _, _, _, references =
+    ANFPipeline.buildAnf ~resultOutput:entryId
+      ~summarizeInitial:SSACallGraph.referencesFromFunctions 0 options elapsed
+      registries
       (CheckedAST.nextFunctionOrdinal symbols)
       InliningCommon.defaultConfig FunctionIdMap.empty M.empty
-      user.R.nonInlineableFunctionNames printed user.R.ownershipContracts false
-      None
+      user.R.nonInlineableFunctionNames
+      (entry :: user.R.userFunctions)
+      user.R.ownershipContracts false None
   in
   let reachable =
-    ANFDeadCodeElimination.getReachableStdlib stdlib.X.stdlibAnfCallGraph
-      functions
+    CallGraphReachability.findReachable stdlib.X.stdlibSsaCallGraph references
   in
   let names =
     M.bindings stdlib.X.stdlibFunctionIds

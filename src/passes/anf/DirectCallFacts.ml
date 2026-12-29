@@ -185,85 +185,20 @@ let analyzeAtom atom analysis =
       }
   | _ -> analysis
 
-let analyzeAtoms atoms analysis =
-  List.fold_left (fun state atom -> analyzeAtom atom state) analysis atoms
-
 let analyzeCExpr operation analysis =
-  match operation with
-  | A.Atom atom
-  | A.TypedAtom (atom, _)
-  | A.UnaryPrim (_, atom)
-  | A.RefCountInc (atom, _, _, _)
-  | A.RefCountDec (atom, _, _, _)
-  | A.Print (atom, _)
-  | A.StdoutWrite (atom, _)
-  | A.FloatSqrt atom
-  | A.FloatAbs atom
-  | A.FloatNeg atom
-  | A.Int64ToFloat atom
-  | A.FloatToInt64 atom
-  | A.FloatToBits atom
-  | A.RawAlloc atom
-  | A.MappedAlloc atom
-  | A.RawFree atom
-  | A.MappedFree atom
-  | A.RawGetByte (atom, _)
-  | A.StringToRawPtr atom
-  | A.RawPtrToString atom
-  | A.BlobToRawPtr atom
-  | A.RawPtrToBlob atom
-  | A.RawPtrToInt128 atom
-  | A.RawPtrToUInt128 atom
-  | A.DictToRawPtr atom
-  | A.ListToRawPtr atom
-  | A.FixedBlockToRawPtr atom
-  | A.RefCountIncString atom
-  | A.RefCountDecString atom
-  | A.RefCountIncBlob atom
-  | A.RefCountDecBlob atom
-  | A.RefCountIncInt atom
-  | A.RefCountDecInt atom
-  | A.FloatToString atom
-  | A.Sleep atom
-  | A.RuntimeErrorString atom ->
-      analyzeAtom atom analysis
-  | A.StringConcat (first, second, remaining) ->
-      analyzeAtoms (first :: second :: remaining) analysis
-  | A.RawFreeSized (ptr, size) -> analyzeAtoms [ ptr; size ] analysis
-  | A.Prim (_, left, right)
-  | A.CanonicalBufferEq (_, left, right)
-  | A.RawGet (left, right, _)
-  | A.RawTake (left, right, _)
-  | A.RawPtrToDict (left, right, _)
-  | A.RawPtrToList (left, right, _) ->
-      analyzeAtoms [ left; right ] analysis
-  | A.IfValue (condition, yes, no) ->
-      analyzeAtoms [ condition; yes; no ] analysis
-  | A.Call (name, args) | A.BorrowedCall (name, args) | A.TailCall (name, args)
-    ->
-      analyzeAtoms args (addDirectCall name args analysis)
-  | A.IndirectCall (func, args)
-  | A.IndirectTailCall (func, args)
-  | A.ClosureCall (func, args)
-  | A.ClosureTailCall (func, args) ->
-      analyzeAtoms (func :: args) analysis
-  | A.ClosureAlloc (name, captures) ->
-      analyzeAtoms captures
+  let analysis =
+    match operation with
+    | A.Call (name, args) | A.BorrowedCall (name, args) | A.TailCall (name, args)
+      ->
+        addDirectCall name args analysis
+    | A.ClosureAlloc (name, _) ->
         {
           analysis with
           indirectTargets = FunctionSet.add name analysis.indirectTargets;
         }
-  | A.TupleAlloc atoms | A.RecordAlloc (_, atoms) | A.CliNative (_, atoms) ->
-      analyzeAtoms atoms analysis
-  | A.RecordClone (_, record, fields) | A.RecordReuse (_, _, record, fields) ->
-      analyzeAtoms (record :: fields) analysis
-  | A.TupleGet (tuple, _) | A.RecordGet (_, tuple, _) ->
-      analyzeAtom tuple analysis
-  | A.RawWriteWord (first, second, third)
-  | A.RawWriteByte (first, second, third)
-  | A.RawSlotInit (first, second, third, _) ->
-      analyzeAtoms [ first; second; third ] analysis
-  | A.RandomInt64 | A.DateTimeNow | A.RuntimeError _ -> analysis
+    | _ -> analysis
+  in
+  ANFEffects.foldCExprAtoms analyzeAtom operation analysis
 
 let scalarLiteralAtom = function
   | A.UnitLiteral -> Some UnitScalar
