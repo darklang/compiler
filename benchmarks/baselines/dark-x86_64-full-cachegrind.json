@@ -10,10 +10,10 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "4635e1340878d76e8625ddea643585651f10892e3c57fcb7c05ce159852ac545",
-  "generated_at": "2026-12-28T22:43:15+00:00",
+  "generated_at": "2026-12-29T00:32:16+00:00",
   "compiler": {
-    "commit": "73c98527bffb57d2d17a56828d1ba5a7bb0bf98c",
-    "subject": "Load typed x64 Float heap fields directly into XMM registers"
+    "commit": "acf853eb3526dbc8a49e919821e2f861e2749c8a",
+    "subject": "Use x64 hardware population count with a portable fallback"
   },
   "benchmarks": [
     {
@@ -54,7 +54,7 @@
     },
     {
       "name": "huffman",
-      "instructions": 101562778
+      "instructions": 100641263
     },
     {
       "name": "leibniz",
@@ -66,7 +66,7 @@
     },
     {
       "name": "matmul",
-      "instructions": 44554960
+      "instructions": 41386772
     },
     {
       "name": "merkletrees",
@@ -74,7 +74,7 @@
     },
     {
       "name": "myers_diff",
-      "instructions": 3151863
+      "instructions": 3037329
     },
     {
       "name": "nbody",
@@ -86,7 +86,7 @@
     },
     {
       "name": "nsieve",
-      "instructions": 44935809
+      "instructions": 40139667
     },
     {
       "name": "pisum",
@@ -126,11 +126,11 @@
     },
     {
       "name": "tinytemplate",
-      "instructions": 51676355
+      "instructions": 51675951
     },
     {
       "name": "warden",
-      "instructions": 514949
+      "instructions": 491078
     }
   ]
 }

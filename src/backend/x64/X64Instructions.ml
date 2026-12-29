@@ -31,7 +31,7 @@ let translateInstr os comparisonContext (ctx : X64CodeGenTypes.funcCtx) instr =
       X64EmitInteger.emitAsr_imm ctx dest src shift
   | LIR.Neg (dest, src) -> X64EmitInteger.emitNeg ctx dest src
   | LIR.Mvn (dest, src) -> X64EmitInteger.emitMvn ctx dest src
-  | LIR.PopCount64 _ -> Error "ARM64 population count reached x64 lowering"
+  | LIR.PopCount64 (dest, src) -> X64PopCount.emitLir dest src
   | LIR.Sxtb (dest, src) -> X64EmitInteger.emitSxtb ctx dest src
   | LIR.Sxth (dest, src) -> X64EmitInteger.emitSxth ctx dest src
   | LIR.Sxtw (dest, src) -> X64EmitInteger.emitSxtw ctx dest src
