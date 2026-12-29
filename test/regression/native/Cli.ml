@@ -328,11 +328,9 @@ run()
         "Empty allocation profile"
   | [] -> failwith "Empty profile"
 
-let executable compiler =
-  let flags = [ "--allow-internal"; "--leak-check"; "--emit-result" ] in
-  let path =
-    compile compiler flags "identity"
-      {|let ready = Builtin.__launchWord(Builtin.__executableState (), 0s64) in
+let executablePrograms () =
+  let identity =
+    {|let ready = Builtin.__launchWord(Builtin.__executableState (), 0s64) in
 let cached = Builtin.__cachedExecutablePath () in
 let _ = Stdlib.Cli.Dir.setCurrent("/") in
 let first = Builtin.runtimeExecutablePath () in
@@ -344,6 +342,24 @@ if ready == 1s64 && fallbackMatches && first == second && first == small && firs
 else Builtin.crash("Executable path results differ")
 |}
   in
+  let fallback =
+    Printf.sprintf
+      {|let root = %S in
+let expected = Some (root + "/second/program") in
+Builtin.__selectExecutableFallback(root + "/second/program", "/missing", "/", None) == expected &&
+Builtin.__selectExecutableFallback("/missing", "./relative-link", root, None) == expected &&
+Builtin.__selectExecutableFallback("", "program", root, Some(root + "/first:" + root + "/second")) == expected &&
+Builtin.__selectExecutableFallback("", "relative-link", root, Some(":/missing")) == expected &&
+Builtin.__resolveExecutableCandidate(root + "/loop", "/") == None &&
+Builtin.__resolveExecutableCandidate(root + "/second", "/") == None &&
+Builtin.__selectExecutableFallback("", "missing", "/", None) == None
+|}
+      (Sys.getcwd ())
+  in
+  [ Expression ("executable", identity); Expression ("fallback", fallback) ]
+
+let executable () =
+  let path = "./executable" in
   let check path argv0 =
     let fd =
       Unix.openfile "report" [ Unix.O_WRONLY; Unix.O_CREAT; Unix.O_TRUNC ] 0o600
@@ -385,22 +401,7 @@ else Builtin.crash("Executable path results differ")
   copy path "second/program";
   Unix.symlink "second/program" "relative-link";
   Unix.symlink "loop" "loop";
-  let source =
-    Printf.sprintf
-      {|let root = %S in
-let expected = Some (root + "/second/program") in
-Builtin.__selectExecutableFallback(root + "/second/program", "/missing", "/", None) == expected &&
-Builtin.__selectExecutableFallback("/missing", "./relative-link", root, None) == expected &&
-Builtin.__selectExecutableFallback("", "program", root, Some(root + "/first:" + root + "/second")) == expected &&
-Builtin.__selectExecutableFallback("", "relative-link", root, Some(":/missing")) == expected &&
-Builtin.__resolveExecutableCandidate(root + "/loop", "/") == None &&
-Builtin.__resolveExecutableCandidate(root + "/second", "/") == None &&
-Builtin.__selectExecutableFallback("", "missing", "/", None) == None
-|}
-      (Sys.getcwd ())
-  in
-  let fallback = compile compiler flags "fallback" source in
-  require (stdoutOf fallback [] = "true\n") "Executable fallback selection"
+  require (stdoutOf "./fallback" [] = "true\n") "Executable fallback selection"
 
 let dumpSSA compiler =
   ignore
@@ -425,5 +426,4 @@ let test compiler =
   libraryScope compiler;
   manifests compiler;
   note compiler;
-  if linux then profile compiler;
-  executable compiler
+  if linux then profile compiler

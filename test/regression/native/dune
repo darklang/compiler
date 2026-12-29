@@ -4,7 +4,7 @@
  (name regression_support)
  (wrapped false)
  (modules Support Peer)
- (libraries dark_compiler process_capture bos mtime.clock.os tls-lwt lwt.unix)
+ (libraries dark_compiler process_capture yojson bos mtime.clock.os tls-lwt lwt.unix)
  (flags (:standard -w @a -warn-error @a)))
 
 (test

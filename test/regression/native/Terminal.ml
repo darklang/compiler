@@ -110,19 +110,7 @@ let zero = Stdlib.List.length([1s64]) - 1s64 in
     ("invalid", {|let _ = Builtin.stdinReadExactly(-1s64) in 0s64|});
     ("overflow", {|let _ = Builtin.stdinReadExactly(2147483648s64) in 0s64|});
   ]
-
-let prepare compiler =
-  let files =
-    List.concat_map
-      (fun (name, src) ->
-        let path = name ^ ".dark" in
-        write path src;
-        [ path; name ])
-      programs
-  in
-  ignore
-    (dark compiler
-       ([ "--batch"; "--allow-internal"; "--leak-check"; "-q"; "--" ] @ files))
+  |> List.map (fun (name, source) -> Source (name, source))
 
 let identity () =
   let uid = Unix.getuid () in
@@ -444,8 +432,7 @@ let streams () =
       require (contains err "out-of-range" && not (contains err "leaks:")) err)
     [ "invalid"; "overflow" ]
 
-let test compiler =
-  prepare compiler;
+let test () =
   identity ();
   streams ();
   descriptors ();
