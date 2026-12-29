@@ -97,7 +97,7 @@ let accountsForOverhead name =
              "TypeCheck: ";
              "AST -> SSA Preparation: ";
              "AST -> SSA ";
-             "ANF -> MIR ";
+             "SSA -> MIR ";
              "SSA: ";
              "MIR -> LIR ";
              "RegAlloc: ";
@@ -288,7 +288,7 @@ let buildPassTimingColumns passTimings _passTimingOrder unaccountedTime =
       ("SSA Escape Analysis", "2.6", "Escape Analysis");
       ("Reference Count Insertion", "2.7", "Ref Count Insertion");
       ("Tail Call Detection", "2.8", "Tail Call Optimization");
-      ("ANF -> MIR", "3.1", "SSA to MIR");
+      ("SSA -> MIR", "3.1", "SSA to MIR");
       ("MIR Optimizations", "3.5", "MIR Optimizations");
       ("MIR -> LIR", "4", "MIR to LIR");
       ("LIR Peephole", "4.5", "LIR Peephole");
