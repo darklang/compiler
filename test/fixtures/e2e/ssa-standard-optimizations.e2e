@@ -52,3 +52,9 @@ let chooseZero (choose: Bool) : Float =
   if choose then 0.0 else -0.0
 
 (Stdlib.Float64.toBits(chooseZero(true)), Stdlib.Float64.toBits(chooseZero(false))) = (0u64, 9223372036854775808u64) disable_opt_inline=true
+
+// A loop's stay edge can target the header itself. Its exit guard still runs.
+let retainGuard (bound: Int64) (value: Int64) : Int64 =
+  if value >= bound then value else retainGuard(bound, value)
+
+(retainGuard(7s64, 7s64), retainGuard(7s64, 8s64)) = (7s64, 8s64) disable_opt_inline=true

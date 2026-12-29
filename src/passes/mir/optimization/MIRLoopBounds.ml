@@ -48,7 +48,7 @@ let apply (topology : T.loopTopology) dominators (cfg : cfg) =
         | _ -> [])
     | _ -> []
   in
-  let nonnegative header body blocks index sources =
+  let nonnegative body blocks index sources =
     let hasEntry =
       List.exists (fun (_, pred) -> not (LabelSet.mem pred blocks)) sources
     in
@@ -67,7 +67,6 @@ let apply (topology : T.loopTopology) dominators (cfg : cfg) =
                | _ -> false)
            | _ -> false)
          sources
-    && body <> header
   in
   let loopBounds header blocks =
     match LabelMap.find_opt header cfg.blocks with
@@ -78,23 +77,33 @@ let apply (topology : T.loopTopology) dominators (cfg : cfg) =
                 instrs ->
         let truth = LabelSet.mem yes blocks in
         let body = if truth then yes else no in
-        comparisons truth condition
-        |> List.filter_map (fun (index, limit) ->
-            List.find_map
-              (function
-                | Phi (dest, sources, Some AST.TInt64) when dest = index ->
-                    (* The guard gives index < limit <= max_int, so adding
+        let guardedEntry =
+          body <> header
+          && List.for_all
+               (fun from ->
+                 from = header
+                 || T.dominates cfg.entry (Lazy.force dominators) body from)
+               (Option.value ~default:[]
+                  (LabelMap.find_opt body topology.T.predecessors))
+        in
+        if not guardedEntry then []
+        else
+          comparisons truth condition
+          |> List.filter_map (fun (index, limit) ->
+              List.find_map
+                (function
+                  | Phi (dest, sources, Some AST.TInt64) when dest = index ->
+                      (* The guard gives index < limit <= max_int, so adding
                         one on a backedge cannot wrap a nonnegative index. *)
-                    Some
-                      {
-                        index;
-                        limit;
-                        body;
-                        nonnegative =
-                          nonnegative header body blocks index sources;
-                      }
-                | _ -> None)
-              instrs)
+                      Some
+                        {
+                          index;
+                          limit;
+                          body;
+                          nonnegative = nonnegative body blocks index sources;
+                        }
+                  | _ -> None)
+                instrs)
     | _ -> []
   in
   let prove label bound op left right =
