@@ -39,7 +39,7 @@ runLicmWithEffect(1s64, 0s64, 123s64) = exit=1 stdout="entered\n" stderr="Cannot
 let countLicmBytes (text: String) (index: Int64) : Int64 =
     match Stdlib.String.getByteAt(text, index) with
     | None -> index
-    | Some _ -> countLicmBytes(text, (index + 1s64))
+    | Some(_) -> countLicmBytes(text, (index + 1s64))
 
 let countLicmUp (index: Int64) (limit: Int64) : Int64 =
     if index < limit then countLicmUp((index + 1s64), limit) else index
