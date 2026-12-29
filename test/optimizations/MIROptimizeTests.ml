@@ -315,6 +315,12 @@ let testCseReusesDominatingExpressions () =
            [ (r 0, AST.TInt64); (r 1, AST.TInt64) ]
            AST.TInt64 cfg))
 
+let matchesSinglePhi dest sources typ = function
+  | [ Phi (actualDest, actualSources, actualType) ] ->
+      actualDest = dest && actualType = typ
+      && List.sort compare actualSources = List.sort compare sources
+  | _ -> false
+
 let testUnaryPartialRedundancyEliminationCompletesMissingPath () =
   let entry = label "unary_pre_entry"
   and left = label "unary_pre_left"
@@ -337,7 +343,9 @@ let testUnaryPartialRedundancyEliminationCompletesMissingPath () =
     match (find right cfg, find join cfg) with
     | Some rightBlock, Some joinBlock ->
         rightBlock.instrs = [ expression (r 4) ]
-        && joinBlock.instrs = [ Phi (r 3, [ (v 4, right); (v 2, left) ], None) ]
+        && matchesSinglePhi (r 3)
+             [ (v 4, right); (v 2, left) ]
+             None joinBlock.instrs
     | _ -> false)
     "Expected unary PRE to insert BitNot on the missing path and merge both \
      values with a phi"
@@ -364,8 +372,9 @@ let testPartialRedundancyEliminationCompletesMissingPath () =
     match (find right cfg, find join cfg) with
     | Some rightBlock, Some joinBlock ->
         rightBlock.instrs = [ expression (r 5) ]
-        && joinBlock.instrs
-           = [ Phi (r 4, [ (v 5, right); (v 3, left) ], Some AST.TInt64) ]
+        && matchesSinglePhi (r 4)
+             [ (v 5, right); (v 3, left) ]
+             (Some AST.TInt64) joinBlock.instrs
     | _ -> false)
     ("Expected PRE to insert the missing expression and replace the join \
       computation with a phi.\n\
@@ -1292,8 +1301,9 @@ let testPartialRedundancyEliminationSupportsFloatAndNarrowValues () =
         | Some rightBlock, Some joinBlock ->
             changed
             && rightBlock.instrs = [ expression (r 5) ]
-            && joinBlock.instrs
-               = [ Phi (r 4, [ (v 5, right); (v 3, left) ], Some typ) ]
+            && matchesSinglePhi (r 4)
+                 [ (v 5, right); (v 3, left) ]
+                 (Some typ) joinBlock.instrs
         | _ -> false)
         ("Expected PRE to complete a partially redundant "
         ^ StructuralFormat.semanticType typ
