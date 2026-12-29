@@ -347,13 +347,6 @@ let lowerMatch (toANFCore : LoweringCallbacks.expressionLowerer)
     (toANFBoundAtomCore : LoweringCallbacks.boundAtomLowerer) functionIds sums
     typeNames inert scrutinee cases gen env registry variants functions names
     modules =
-  let constructorTag id =
-    match R.tryFindConstructorTag id typeNames with
-    | Some tag -> tag
-    | None ->
-        Crash.crash
-          "Checked constructor identity is absent from layout metadata"
-  in
   let functionId name =
     match M.find_opt name functionIds with
     | Some id -> id
@@ -420,8 +413,7 @@ let lowerMatch (toANFCore : LoweringCallbacks.expressionLowerer)
     match variant id typ with
     | None ->
         Error
-          ("Unknown constructor tag '"
-          ^ string_of_int (constructorTag id)
+          ("Unknown constructor '" ^ AST.qualifiedConstructorName id
           ^ "' in pattern")
     | Some (_, params, _, fields) ->
         let fields =
@@ -764,13 +756,9 @@ let lowerMatch (toANFCore : LoweringCallbacks.expressionLowerer)
             match variant id typ with
             | None ->
                 Error
-                  ("Constructor tag '"
-                  ^ string_of_int (constructorTag id)
+                  ("Constructor '" ^ AST.qualifiedConstructorName id
                   ^ "' not found in variant lookup for scrutinee type '"
-                  ^ showType typ ^ "' and constructor '"
-                  ^ StructuralFormat.format
-                      (AST.DiagnosticFormatting.constructor id)
-                  ^ "'")
+                  ^ showType typ ^ "'")
             | Some _ ->
                 let raw, gen = A.freshVar gen in
                 let typed, gen = A.freshVar gen in
@@ -1037,8 +1025,7 @@ let lowerMatch (toANFCore : LoweringCallbacks.expressionLowerer)
         match variant id typ with
         | None ->
             Error
-              ("Unknown constructor tag in pattern: "
-              ^ string_of_int (constructorTag id))
+              ("Unknown constructor in pattern: " ^ AST.qualifiedConstructorName id)
         | Some (name, params, tag, fields) -> (
             let fields =
               match typ with
@@ -1992,19 +1979,17 @@ let lowerMatch (toANFCore : LoweringCallbacks.expressionLowerer)
     | C.TupleLiteral values -> sequence "(" ")" (C.tupleElementsToList values)
     | C.ListLiteral values -> sequence "[" "]" values
     | C.Constructor (reference, fields) ->
-        let name =
-          Option.value ~default:"<unknown-type>"
-            (P.tryFindSumTypeNameById reference.C.typeId typeNames)
-        in
-        let tag = constructorTag reference.C.constructorId in
+        (* Preserve the first spelling in registry order without scanning
+           every variant for a matching runtime tag. *)
+        let qualified = AST.qualifiedConstructorName reference.C.constructorId in
+        let bare = AST.constructorIdValue reference.C.constructorId in
         let fullName =
-          match
-            List.find_opt
-              (fun (_, (owner, _, tag', _)) -> owner = name && tag = tag')
-              (M.bindings variants)
-          with
-          | Some (name, _) -> name
-          | None -> name ^ ".<tag " ^ string_of_int tag ^ ">"
+          match M.find_opt bare variants with
+          | Some (owner, _, _, _)
+            when AST.typeId owner = reference.C.typeId
+                 && StringOrder.compare bare qualified < 0 ->
+              bare
+          | Some _ | None -> qualified
         in
         if fields = [] then Some fullName
         else sequence (fullName ^ "(") ")" fields
@@ -2023,8 +2008,7 @@ let lowerMatch (toANFCore : LoweringCallbacks.expressionLowerer)
           K.return (A.Var id) ),
       gen )
   in
-  let resultType =
-    lazy
+  let resultType () =
       (match
          LoweringTypeInference.inferTypeCore sums typeNames
            (C.Match (scrutinee, NonEmptyList.fromList cases))
@@ -2180,7 +2164,7 @@ let lowerMatch (toANFCore : LoweringCallbacks.expressionLowerer)
     let* arm, gen = compile (K.jump (placeholder, A.UnitLiteral)) gen in
     match
       if K.jumpsTo placeholder arm < 2 || K.isSmall 8 elseExpr then None
-      else Lazy.force resultType
+      else resultType ()
     with
     | None -> Ok (K.replaceJumps placeholder elseExpr arm, gen)
     | Some typ ->

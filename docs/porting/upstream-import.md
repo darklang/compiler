@@ -20,11 +20,10 @@ in F# are outside this Dark source import.
 
 ## Per-test compiler annotations
 
-`upstream/` holds the pinned files unchanged. Which declarations compile darkc
-works out itself (see [the README](README.md)). Test dispositions are rows of
-`porting/upstream-annotations.tsv`: the path below `upstream/`, the qualified
-test name and the disposition, separated by tabs. No row means the test runs
-normally, not that an execution has passed.
+`upstream/` holds the pinned files unchanged. Test dispositions live in
+`porting/upstream-annotations.tsv`. Each row contains the path below `upstream/`,
+the qualified test name and the disposition, separated by tabs. A test with
+no row runs normally.
 
 ```text
 packages/darklang/tests/x.dark	Darklang.Tests.X.evaluatesOnce	blocked: test-counter
@@ -66,9 +65,19 @@ and its reason available in the native inventory.
 
 ## Selecting declarations
 
-`SourceSelection.select` receives parsed source files, root paths and a contract
-context, with the dispositions `UpstreamSelection` worked out. It discards
-blocked bodies and resolves replacement targets before body checking. Targets must preserve the original public identity and
+[Re-pinning](README.md) writes `porting/upstream-graph.tsv`. Each row
+identifies a source file and its qualified declaration, followed by its
+dependencies. A leading `!` marks a builtin, and `?` marks a type that needs
+an external provider. The graph follows free references, so passing a function
+as a callback creates an edge and shadowing it with a parameter does not.
+`porting/upstream-selection.tsv` records the resulting report for the ledger.
+
+`UpstreamSelection.check` matches current compiler implementations and
+supplements. When a builtin or type is missing it follows the graph backwards
+to leave out dependent imports before checking bodies. A compiler replacement
+supplies the public name even if the original body calls an unsupported builtin.
+`SourceSelection.choose` assembles these providers and their contracts.
+Targets must preserve the original public identity and
 provide a concrete implementation of the same declaration kind. Missing,
 ambiguous and duplicate definitions are errors. Compiler-only `__` helpers in
 replacement files are included without implicitly importing public siblings.
@@ -76,9 +85,18 @@ replacement files are included without implicitly importing public siblings.
 Function contracts compare resolved argument and return types, generic arity,
 and bounds. Generic binder names can differ. Type
 replacements preserve public record fields, enum cases and payloads, aliases
-and bounds. `val`s have no declared type: their original initializer must have
-a type the checker can establish in the supplied context. An unsupported
-intrinsic initializer cannot be accepted by assuming its replacement's type.
+and bounds. The checker predeclares functions and checks the remaining bodies
+in one pass. A failed imported function or value removes its dependents, even
+in a cycle. The driver uses both the pinned source references and the calls
+resolved by the checker. It filters the program and lookup environment before
+forming recursive groups. Errors in compiler-owned bodies fail preparation.
+
+The completed environment supplies types and traits for contract checking and
+resolves both `val` initializers. An incompatible compiler definition remains
+a supplement and the report marks the original as unavailable. For example,
+the compiler supplies `SCM.Branch.mainBranchId` even when the upstream
+initializer needs a missing builtin. Explicit replacements supplied to
+`SourceSelection.check` must satisfy every contract.
 
 Unavailable declarations retain their names and reason tags in the selection.
 An unavailable trait/implementation member makes its container unavailable;
@@ -113,8 +131,7 @@ declaration mapping and no central exclusion table. Its readiness check rejects
 pending test classifications. Compilation and execution receipts remain separate
 from the source dispositions.
 
-Application compilation selects upstream library packages. The runner builds a
-separate imported-test library that also includes the selected original test
-helpers, types and values. Each imported test uses that library context. This
-keeps unrelated test constructors and helper functions out of application scope;
-all imported tests remain discovered and controlled by their own annotations.
+Applications exclude upstream test sources. The test runner builds one
+library that includes the selected test helpers, types and values. Local and
+imported tests share the compiled functions and layouts. Only imported tests
+can resolve upstream test helpers and trait implementations.

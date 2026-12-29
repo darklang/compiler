@@ -30,14 +30,14 @@ type userCompilePlan = {
   packageValues : X.packageValueCatalog;
   packageManager : PackageManager.config option;
   passTimingRecorder : CompilerOptions.passTimingRecorder option;
-  session : CompilationSession.compilationSession option;
+  codegenProfile : CodegenProfile.t option;
   stdlib : X.stdlibResult;
   baseContext : X.pipelineContext;
   monomorphization : SourcePreparation.monomorphizationMode;
   externalInlineCandidates : SSAANF.functionDef FunctionIdMap.t;
   prebuiltSymbolicFunctions : LIR.functionDef list;
   prebuiltCallGraphSummaries :
-    CompilationCacheIdentity.functionSummary FunctionIdMap.t;
+    FunctionSummary.functionSummary FunctionIdMap.t;
   prebuiltCallGraph : F.t FunctionIdMap.t;
   skipFunctionNames : S.t;
   emitFunctionEvents : bool;

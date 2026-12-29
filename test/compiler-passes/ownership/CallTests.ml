@@ -27,7 +27,8 @@ let context funcReg : RcTypeFacts.typeContext =
     funcParams = M.empty;
     tempTypes = T.empty;
     closureFuncs = T.empty;
-    typePlanning = RcTypeFacts.createRcTypePlanningContext ();
+    recordFields = StringOrder.Map.empty;
+    recordParams = StringOrder.Map.empty;
   }
 
 let functionWith name typedParams returnType body : ANF.functionDef =
@@ -209,7 +210,7 @@ let testGenericPureEnumBindingDoesNotGetAutomaticDec () =
      not get automatic RefCountDec"
 
 let context funcReg =
-  RcTypeFacts.create M.empty M.empty M.empty funcReg M.empty
+  RcTypeFacts.create M.empty M.empty M.empty funcReg M.empty M.empty M.empty
 
 let testProgramRcFreshTempsFollowExistingProgramTemps () =
   let low = TempId 1000 and high = TempId 6000 in

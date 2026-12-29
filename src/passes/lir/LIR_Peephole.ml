@@ -39,7 +39,6 @@ end)
 
 type domBitSet = Bitset.bitset
 type dominators = { indexOf : int LabelMap.t; sets : domBitSet array }
-type dominatorCache = { succs : label list LabelMap.t; dominators : dominators }
 
 let dominatorSetsEqual left right =
   Array.length left = Array.length right
@@ -171,17 +170,10 @@ let computeDominators (cfg : cfg) preds =
 (*
    Identify natural loops via backedges (header dominates source)
 *)
-let findNaturalLoopsWithCache (cfg : cfg) domCache =
-  let preds = buildPredecessors cfg in
+let findNaturalLoops cfg =
   let succs = buildSuccessors cfg in
-  let doms, cache' =
-    match domCache with
-    | Some cache when LabelMap.equal ( = ) cache.succs succs ->
-        (cache.dominators, domCache)
-    | _ ->
-        let doms = computeDominators cfg preds in
-        (doms, Some { succs; dominators = doms })
-  in
+  let preds = buildPredecessors cfg in
+  let doms = computeDominators cfg preds in
   let dominates dominator node =
     match
       ( LabelMap.find_opt dominator doms.indexOf,
@@ -238,7 +230,7 @@ let findNaturalLoopsWithCache (cfg : cfg) domCache =
         else LabelMap.add header loopBlocks loops)
       backedges LabelMap.empty
   in
-  (loops, cache')
+  loops
 
 (*
    Check whether the CFG has any directed cycle.
@@ -322,10 +314,10 @@ let isPureLoopInstr instr =
 (*
    Hoist loop-invariant integer and float constants into simple preheaders.
 *)
-let applyLoopInvariantConstHoist (cfg : cfg) domCache =
-  if not (hasCycle cfg) then (cfg, false, domCache)
+let applyLoopInvariantConstHoist (cfg : cfg) =
+  if not (hasCycle cfg) then (cfg, false)
   else
-    let loops, cache' = findNaturalLoopsWithCache cfg domCache in
+    let loops = findNaturalLoops cfg in
     let preds = buildPredecessors cfg in
     let result =
       LabelMap.fold
@@ -415,7 +407,7 @@ let applyLoopInvariantConstHoist (cfg : cfg) domCache =
         loops (cfg, false)
     in
     let cfg', changed = result in
-    (cfg', changed, cache')
+    (cfg', changed)
 
 (*
    Optimize a single instruction (returns None to remove, Some to replace)
@@ -772,9 +764,7 @@ let foldOperandRegUse folder state operand =
 *)
 let foldRegUses folder state instr =
   match instr with
-  | Mov (_, src)
-  | RefCountIncString src
-  | RefCountDecString src ->
+  | Mov (_, src) | RefCountIncString src | RefCountDecString src ->
       foldOperandRegUse folder state src
   | RefCountIncInt src | RefCountDecInt src ->
       foldOperandRegUse folder state src
@@ -872,9 +862,8 @@ let foldRegUses folder state instr =
   | PrintFloatNoNewline _ | PrintString _ | RuntimeError _
   | RuntimeErrorString _ | PrintChars _ | FPhi _ | FMov _ | FLoad _
   | FSpillLoad _ | FSpillStore _ | FAdd _ | FSub _ | FMul _ | FMadd _ | FDiv _
-  | FNeg _ | FAbs _ | FSqrt _ | FCmp _ | FloatToInt64 _
-  | FpToGp _ | HeapAlloc _ | LoadFuncAddr _ | RandomInt64 _ | DateTimeNow _
-  | Sleep _ ->
+  | FNeg _ | FAbs _ | FSqrt _ | FCmp _ | FloatToInt64 _ | FpToGp _ | HeapAlloc _
+  | LoadFuncAddr _ | RandomInt64 _ | DateTimeNow _ | Sleep _ ->
       state
 
 let foldTerminatorRegUses folder state terminator =
@@ -1473,7 +1462,7 @@ let optimizeBlock block = optimizeBlockWithRegUseCounts false RegMap.empty block
 (*
    Optimize a CFG in a single pass (returns whether anything changed)
 *)
-let optimizeCFGOnce fuseFloatMultiplyAdd (cfg : cfg) domCache =
+let optimizeCFGOnce fuseFloatMultiplyAdd (cfg : cfg) =
   let regUseCounts = cfgRegUseCounts cfg in
   let blocks', changed =
     LabelMap.fold
@@ -1485,26 +1474,25 @@ let optimizeCFGOnce fuseFloatMultiplyAdd (cfg : cfg) domCache =
       cfg.blocks (LabelMap.empty, false)
   in
   let cfg' = { cfg with blocks = blocks' } in
-  let cfg'', hoisted, cache' = applyLoopInvariantConstHoist cfg' domCache in
-  (cfg'', changed || hoisted, cache')
+  let cfg'', hoisted = applyLoopInvariantConstHoist cfg' in
+  (cfg'', changed || hoisted)
 
 (*
    Optimize a CFG until fixed point
 *)
 let optimizeCFGWithCosts fuseFloatMultiplyAdd (cfg : cfg) =
   validateCFGShape cfg;
-  let rec loop current remaining iteration domCache =
+  let rec loop current remaining iteration =
     if remaining <= 0 then current
     else
-      let locallyOptimized, changed, nextCache =
-        optimizeCFGOnce fuseFloatMultiplyAdd current domCache
+      let locallyOptimized, changed =
+        optimizeCFGOnce fuseFloatMultiplyAdd current
       in
       let next, selectChanged = formSelectDiamonds locallyOptimized in
-      if changed || selectChanged then
-        loop next (remaining - 1) (iteration + 1) nextCache
+      if changed || selectChanged then loop next (remaining - 1) (iteration + 1)
       else next
   in
-  loop cfg 10 1 None
+  loop cfg 10 1
 
 let optimizeCFG cfg = optimizeCFGWithCosts false cfg
 
@@ -1533,7 +1521,11 @@ let formOwnedAppends cfg =
   let readsOlder fresh instr =
     foldRegUses
       (fun found used ->
-        found || match used with Virtual id -> not (List.mem id fresh) | Physical _ -> false)
+        found
+        ||
+        match used with
+        | Virtual id -> not (List.mem id fresh)
+        | Physical _ -> false)
       false instr
   in
   let rec consumedLater reg fresh = function
@@ -1541,29 +1533,46 @@ let formOwnedAppends cfg =
     | instr :: rest ->
         if readsOlder fresh instr then None
         else
-          let fresh = Option.to_list (RegisterFacts.getDefinedVReg instr) @ fresh in
-          Option.map (fun after -> instr :: after) (consumedLater reg fresh rest)
+          let fresh =
+            Option.to_list (RegisterFacts.getDefinedVReg instr) @ fresh
+          in
+          Option.map
+            (fun after -> instr :: after)
+            (consumedLater reg fresh rest)
     | [] -> None
   in
   let rec rewrite defined = function
-    | (StringConcat (dest, (Reg (Virtual id as first) as firstOp), second, remaining)
-       as concat)
+    | (StringConcat
+         (dest, (Reg (Virtual id as first) as firstOp), second, remaining) as
+       concat)
       :: rest
       when (not (List.mem id defined))
            && not (List.mem (Reg first) (second :: remaining)) -> (
-        let defined = Option.to_list (RegisterFacts.getDefinedVReg concat) @ defined in
-        match consumedLater first (Option.to_list (RegisterFacts.getDefinedVReg concat)) rest with
+        let defined =
+          Option.to_list (RegisterFacts.getDefinedVReg concat) @ defined
+        in
+        match
+          consumedLater first
+            (Option.to_list (RegisterFacts.getDefinedVReg concat))
+            rest
+        with
         | Some rest ->
-            StringAppendOwned (dest, firstOp, second, remaining) :: rewrite defined rest
+            StringAppendOwned (dest, firstOp, second, remaining)
+            :: rewrite defined rest
         | None -> concat :: rewrite defined rest)
     | instr :: rest ->
-        instr :: rewrite (Option.to_list (RegisterFacts.getDefinedVReg instr) @ defined) rest
+        instr
+        :: rewrite
+             (Option.to_list (RegisterFacts.getDefinedVReg instr) @ defined)
+             rest
     | [] -> []
   in
   {
     cfg with
     blocks =
-      LabelMap.map (fun block -> { block with instrs = rewrite [] block.instrs }) cfg.blocks;
+      LabelMap.map
+        (fun block -> { block with instrs = rewrite [] block.instrs })
+        cfg.blocks;
   }
 
 let optimizeFunctionFor arch (func : functionDef) =

@@ -220,13 +220,6 @@ let lowerExpression (toANFCore : LoweringCallbacks.expressionLowerer)
     | None ->
         Crash.crash "Checked field identity is absent from layout metadata"
   in
-  let constructorTag id =
-    match R.tryFindConstructorTag id typeNames with
-    | Some tag -> tag
-    | None ->
-        Crash.crash
-          "Checked constructor identity is absent from layout metadata"
-  in
   let functionId name =
     match M.find_opt name functionIds with
     | Some id -> id
@@ -692,14 +685,10 @@ let lowerExpression (toANFCore : LoweringCallbacks.expressionLowerer)
                      ^ expected ^ "." ^ variant))
           in
           let payload expected variant expression =
-            match (lookup expected variant, expression) with
-            | Ok (tag, _), C.Constructor (reference, [ payload ])
-              when C.TypeIdMap.find_opt reference.C.typeId
-                     typeNames.C.typeNames
-                   = Some expected
-                   && R.tryFindConstructorTag reference.C.constructorId
-                        typeNames
-                      = Some tag ->
+            match expression with
+            | C.Constructor (reference, [ payload ])
+              when P.constructorReferenceMatches expected variant reference
+                     typeNames ->
                 Some payload
             | _ -> None
           in
@@ -830,11 +819,7 @@ let lowerExpression (toANFCore : LoweringCallbacks.expressionLowerer)
         | None ->
             Crash.crash
               ("Expression lowering lost function name metadata for FunctionId "
-              ^ Z.to_string
-                  (let value = AST.functionIdValue callee in
-                   if value < 0L then
-                     Z.add (Z.of_int64 value) (Z.shift_left Z.one 64)
-                   else Z.of_int64 value))
+              ^ AST.functionIdString callee)
       in
       let rec convert remaining gen setups values =
         match remaining with
@@ -1031,12 +1016,14 @@ let lowerExpression (toANFCore : LoweringCallbacks.expressionLowerer)
             "Resolved constructor type identity is absent from the lowering \
              registry"
       | Some owner -> (
-          let tag = constructorTag reference.C.constructorId in
           match
             P.tryFindVariantByConstructorId reference.C.typeId owner
               reference.C.constructorId variants
           with
-          | None -> Error ("Unknown constructor tag: " ^ string_of_int tag)
+          | None ->
+              Error
+                ("Unknown constructor: "
+                ^ AST.qualifiedConstructorName reference.C.constructorId)
           | Some (name, params, tag, variantFields) -> (
               let args = C.semanticTypeArgs reference.C.typeArgs in
               let nullable =

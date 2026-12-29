@@ -9,7 +9,7 @@ let functionId id =
        ( "FunctionId",
          [
            StructuralFormat.Scalar
-             (Printf.sprintf "%LuUL" (AST.functionIdValue id));
+             (AST.functionIdString id ^ "UL");
          ] ))
 
 let prettyPrintFunctionName names id =

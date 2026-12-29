@@ -246,7 +246,7 @@ let assertCallsPlannedDictHelper = assertCallsHelper "__dark_dict_rc_dec_plan_"
 
 let rcMetadata typ : MemoryModel.rcMetadata =
   {
-    MemoryModel.releasePlanCacheKey = None;
+    MemoryModel.releasePlanTypeKey = None;
     releasePlan = None;
     sourceType = Some typ;
   }
@@ -254,8 +254,8 @@ let rcMetadata typ : MemoryModel.rcMetadata =
 let rcMetadataWithSumShapes sums typ : MemoryModel.rcMetadata =
   let plan = MemoryPlanning.rcReleasePlanOfTypeWithSums M.empty sums typ in
   {
-    MemoryModel.releasePlanCacheKey =
-      ReleasePlanFingerprint.rcReleasePlanCacheKey typ plan;
+    MemoryModel.releasePlanTypeKey =
+      ReleasePlanFingerprint.rcReleasePlanTypeKey typ plan;
     releasePlan = Some plan;
     sourceType = Some typ;
   }
@@ -267,8 +267,8 @@ let completeRcMetadata records = function
       Some
         {
           value with
-          MemoryModel.releasePlanCacheKey =
-            ReleasePlanFingerprint.rcReleasePlanCacheKey typ plan;
+          MemoryModel.releasePlanTypeKey =
+            ReleasePlanFingerprint.rcReleasePlanTypeKey typ plan;
           releasePlan = Some plan;
         }
   | metadata -> metadata

@@ -57,7 +57,7 @@ let check interpreter timeout stdlib source =
               packageValues = CompilationContexts.emptyPackageValueCatalog;
               packageManager = None;
               passTimingRecorder = None;
-              session = None;
+              codegenProfile = None;
             }
         in
         let compiled =

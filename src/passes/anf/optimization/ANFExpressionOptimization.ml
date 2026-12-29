@@ -69,7 +69,7 @@ let compareAtom a b =
         Int64.compare (Int64.bits_of_float a) (Int64.bits_of_float b)
     | Var (TempId a), Var (TempId b) -> Int.compare a b
     | FuncRef a, FuncRef b ->
-        Int64.unsigned_compare (AST.functionIdValue a) (AST.functionIdValue b)
+        AST.compareFunctionId a b
     | _ ->
         Crash.crash
           "ANFExpressionOptimization: equal atom ranks have different \

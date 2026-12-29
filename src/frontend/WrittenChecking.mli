@@ -2,7 +2,17 @@
 type environment
 
 val includeAllocatedFunctions : CheckedAST.symbols -> environment -> environment
+
+val contractTypes :
+  environment -> WrittenTypeSupport.typeInventory * StringOrder.Set.t
+
 val packageLocations : environment -> StringOrder.Set.t
+
+(* Restrict source lookup and trait dispatch while retaining allocated symbols. *)
+val withoutDeclarations :
+  StringOrder.Set.t ->
+  environment ->
+  (environment * TraitCatalog.t, string) result
 
 (* Mark these `__` names of a compiler-source environment as dark's own, so
    user code checked against it may reference them. *)
@@ -17,9 +27,14 @@ val checkSimpleProgram :
   Validation.validatedSourceFile ->
   (AST.semanticType * CheckedAST.program, string) result
 
-(* [only] as WrittenDeclarations.checkItems has it. *)
+(* Library-only intermediate result. Close over unavailable imports and
+   attach recursive groups before publishing the program. *)
+val checkImports :
+  optional:StringOrder.Set.t ->
+  Validation.validatedSourceFile list ->
+  (CheckedAST.program * environment * string StringOrder.Map.t, string) result
+
 val checkSourceUnitsWithBase :
-  ?only:(string -> bool) ->
   ?savedMethods:HostedTraitCalls.methodCall list ->
   ?savedBounds:HostedTraitCalls.boundCall list ->
   environment option ->

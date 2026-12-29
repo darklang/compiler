@@ -15,7 +15,8 @@ let context funcs types : F.typeContext =
     funcParams = StringOrder.Map.empty;
     tempTypes = types;
     closureFuncs = M.empty;
-    typePlanning = F.createRcTypePlanningContext ();
+    recordFields = StringOrder.Map.empty;
+    recordParams = StringOrder.Map.empty;
   }
 
 let verifyJoin body =

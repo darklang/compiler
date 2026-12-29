@@ -64,9 +64,6 @@ let tests =
       ReleasePlanningTests.testSmallGenericReleasePlanRemainsInline );
     ( "Expensive generic release is prepared as a call",
       ReleasePlanningTests.testExpensiveGenericReleaseIsPreparedAsCall );
-    ( "Generic release helper preserves cached instructions",
-      ReleasePlanningTests.testGenericReleaseHelperPreservesCachedInstructions
-    );
     ( "Outlined generic release uses allocator liveness",
       ReleasePlanningTests.testOutlinedGenericReleaseUsesAllocatorLiveness );
     ( "List tuple3 bytes/list/dict-list uses typed dict helper",

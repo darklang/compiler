@@ -2,6 +2,7 @@
 type environment
 
 type expressionChecker =
+  WrittenCheckingState.owner ->
   WrittenTypeSupport.globals ->
   WrittenTypeSupport.locals ->
   CheckedAST.symbols ->
@@ -10,11 +11,19 @@ type expressionChecker =
   (AST.semanticType * CheckedAST.expr * CheckedAST.symbols, string) result
 
 val includeAllocatedFunctions : CheckedAST.symbols -> environment -> environment
-val packageLocations : environment -> StringOrder.Set.t
-val declareDarkInternals : StringOrder.Set.t -> environment -> environment
 
-val predeclareTypes :
-  WrittenSource.item list -> (WrittenTypeSupport.typeInventory, string) result
+val contractTypes :
+  environment -> WrittenTypeSupport.typeInventory * StringOrder.Set.t
+
+val packageLocations : environment -> StringOrder.Set.t
+
+(* Restrict source lookup and trait dispatch while retaining allocated symbols. *)
+val withoutDeclarations :
+  StringOrder.Set.t ->
+  environment ->
+  (environment * TraitCatalog.t, string) result
+
+val declareDarkInternals : StringOrder.Set.t -> environment -> environment
 
 val checkTypeDeclaration :
   WrittenTypeSupport.internalAccess ->
@@ -42,11 +51,19 @@ val checkFunction :
   WrittenTypes.fnDecl ->
   (CheckedAST.functionDef * CheckedAST.symbols, string) result
 
-val attachRecursiveGroups : CheckedAST.program -> CheckedAST.program
+val dependencies : CheckedAST.program -> StringOrder.Set.t StringOrder.Map.t
 
-(* With [only], fn bodies it rejects are not checked, and the program lacks them. *)
+val attachRecursiveGroups :
+  StringOrder.Set.t StringOrder.Map.t ->
+  CheckedAST.program ->
+  CheckedAST.program
+
+val builtinFunctions : string list
+
+(* The library builder must remove dependents of failed imports before
+   attaching recursive groups and exposing the checked environment. *)
 val checkItems :
-  ?only:(string -> bool) ->
+  optional:StringOrder.Set.t ->
   ?savedMethods:HostedTraitCalls.methodCall list ->
   ?savedBounds:HostedTraitCalls.boundCall list ->
   expressionChecker ->
@@ -54,4 +71,9 @@ val checkItems :
   bool ->
   bool ->
   WrittenSource.item list ->
-  (AST.semanticType * CheckedAST.program * environment, string) result
+  ( AST.semanticType
+    * CheckedAST.program
+    * environment
+    * string StringOrder.Map.t,
+    string )
+  result

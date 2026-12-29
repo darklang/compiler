@@ -4,10 +4,13 @@
 module M = StringOrder.Map
 module S = StringOrder.Set
 
+type owner = Function of AST.functionId | Value of string | Entry
+
 type t = {
   symbols : CheckedAST.symbols;
   substitution : Types.substitution;
   flexible : S.t;
+  variablePrefix : string;
   nextVariable : int;
   integers : (AST.semanticType * int64) list;
   negations : AST.semanticType list;
@@ -16,11 +19,21 @@ type t = {
   earlyReturns : AST.bindingId list;
 }
 
-let create symbols =
+(* An unconstrained variable can survive into a specialization name.
+   Qualify the local counter by its declaration, never the number of
+   bindings checked in earlier declarations. *)
+let create owner symbols =
+  let scope =
+    match owner with
+    | Function id -> AST.functionIdString id
+    | Value name -> "value." ^ name
+    | Entry -> "entry"
+  in
   {
     symbols;
     substitution = M.empty;
     flexible = S.empty;
+    variablePrefix = "t$constraint_" ^ scope ^ "_";
     nextVariable = 0;
     integers = [];
     negations = [];
@@ -192,10 +205,7 @@ let freshenType rigid typ state =
         | Some typ -> (typ, mapping, state)
         | None ->
             let fresh =
-              "t$constraint_"
-              ^ string_of_int (CheckedAST.nextBindingOrdinal state.symbols)
-              ^ "_"
-              ^ string_of_int state.nextVariable
+              state.variablePrefix ^ string_of_int state.nextVariable
             in
             let typ = AST.TInferenceVar (fresh, fresh) in
             ( typ,
@@ -339,4 +349,3 @@ let internConstructor owner name tag =
   update (CheckedAST.internConstructor owner name tag)
 
 let nextBindingOrdinal state = CheckedAST.nextBindingOrdinal state.symbols
-let constructorInfo id state = CheckedAST.constructorInfo id state.symbols

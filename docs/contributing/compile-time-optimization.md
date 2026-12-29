@@ -9,9 +9,9 @@ but do not establish today's bottleneck.
 
 Decide which behavior is slow: a fresh CLI compilation, repeated compilation
 in one process, a particular large function, or the complete test suite.
-These workloads exercise different setup costs, caches, and graph sizes.
+These workloads exercise different setup costs and graph sizes.
 Record the commit, dirty state, source or test selection, architecture, build
-configuration, batch size, and cache state with the measurements. Keep raw
+configuration, batch size, and any prepared library inputs. Keep raw
 logs and temporary instrumentation in ignored artifacts.
 
 Build first, then collect compiler phase timings across the host suite:
@@ -25,9 +25,8 @@ Build first, then collect compiler phase timings across the host suite:
 ```
 
 Use `--filter=json`, for example, to narrow a second run to a subsystem.
-The codegen output provides per-function ARM64 metrics and cache information;
-it does not provide equivalent per-function coverage for every compiler phase
-or backend. See the [profiling options](../../benchmarks/README.md#targeted-compiler-benchmarks).
+The codegen output provides per-function ARM64 metrics. Other compiler phases
+and backends have different profiling coverage. See the [profiling options](../../benchmarks/README.md#targeted-compiler-benchmarks).
 
 For a single program, `./dark -vv program.dark -o /tmp/program` reports pass
 timings. To measure fresh-process latency with repeated samples:
@@ -74,7 +73,7 @@ especially when suites run concurrently.
 Search for the measured phase name or its implementation with `rg`, then read
 the relevant call sites and loops. Add narrowly scoped timers and counters
 when the existing phase is too broad. Useful measurements include functions,
-blocks, edges, instructions, catalog entries, iterations, cache hits/misses,
+blocks, edges, instructions, catalog entries, iterations,
 and the number of distinct bodies processed. Attribute expensive calls to a
 function or input size where possible. For a hot fixed-point pass, separately
 measure analysis, rewriting, equality checks, and iterations rather than
@@ -97,7 +96,7 @@ separately; lower allocation need not produce a proportional latency drop.
 | Repeated analysis of unchanged bodies | Ownership, lowering, or backend summary construction revisits the same function in materialization rounds or for each emitted binary. | Count visits by function and body version. Trace which dependency or body change invalidated each result; distinguish legitimate reanalysis from duplicate work. |
 | Fixed-point or worklist churn | A pass repeatedly traverses the whole CFG, reconstructs maps, compares entire IRs, or revisits nodes whose facts did not change. | Record iterations, node visits, and fact changes; time equality checks separately. Try long copy chains, loops, joins, and large batch callers to expose scaling. |
 | Analysis before applicability checks | A specialized rewrite builds predecessor, use, or dominator maps for functions with no relevant operation. | Count candidates versus successful rewrites and time rejected cases. Test a cheap necessary-condition check before building expensive supporting data. |
-| Cache misses or expensive hits | Reused functions/plans are regenerated, cache keys are costly to construct, or hit paths still rebuild substantial metadata. | Measure hits, misses, key construction, and hit-path time separately. Compare cold and warm runs and inspect why equivalent requests get different keys. |
+| Repeated library preparation | Each process independently builds the same dependencies or loads them once per input. | Count library builds and reads. Compare one batch with separate invocations using the same prepared library, and report preparation time separately. |
 | Structural allocation and copying | Persistent maps/sets are rebuilt in nested loops; identities are converted repeatedly; immutable lists are repeatedly appended or concatenated. | Follow allocation stacks to their compiler callers and count collection sizes/copies. Vary graph or instruction count to distinguish linear work from quadratic growth. |
 | Repeated representation queries | Lowering or ownership repeatedly derives the same layout or classification from a semantic type. | Count queries and distinct types within one analysis. Check whether results can be shared within that scope without crossing incompatible contexts. |
 | IR growth | Inlining, specialization, helper generation, or batching greatly increases the function or instruction count before a hot pass. | Compare IR counts before and after the expanding stage and time downstream passes against those counts. Determine whether excess work starts at expansion or in a later algorithm. |
@@ -129,7 +128,7 @@ the body, target, type arguments, or dependency facts change. Preserve semantic
 validation and diagnostics, including ahead-of-time match checking.
 
 Compare parent and candidate with the same inputs, configuration, batch size,
-and cache conditions. Alternate repeated runs when host load varies, retain
+and library inputs. Alternate repeated runs when host load varies, retain
 individual samples, and report the measured phase plus end-to-end time. Do
 not compare different test corpora as evidence for a particular improvement
 or translate historical allocation totals into predicted latency savings.

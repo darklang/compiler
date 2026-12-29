@@ -490,12 +490,12 @@ let testDiagnosticReadsPackageUnitPosition () =
         ("Unexpected location: "
         ^ Yojson.Basic.to_string (Diagnostic.toJson diagnostic))
 
-let testPrepareNeedsACacheDir () =
-  match (P.parseCommand [| "prepare" |], P.parseCommand [| "prepare"; "--cache-dir"; "/tmp/c" |]) with
+let testPrepareNeedsOutput () =
+  match (P.parseCommand [| "prepare" |], P.parseCommand [| "prepare"; "-o"; "/tmp/c" |]) with
   | Error error, Ok (P.PrepareCommand (P.HostTarget, "/tmp/c"))
-    when Text.contains error "--cache-dir" ->
+    when Text.contains error "-o" ->
       Ok ()
-  | _ -> Error "Expected prepare to need, and take, --cache-dir"
+  | _ -> Error "Expected prepare to need, and take, -o"
 
 let testBuiltinsTakesNoSource () =
   match
@@ -506,37 +506,35 @@ let testBuiltinsTakesNoSource () =
       Ok ()
   | _ -> Error "Expected --builtins to parse without a source"
 
-let testBuiltinsTheCompilerHandles () =
-  match P.builtinNames () with
-  | Error message -> Error message
-  | Ok names ->
-      let has name = List.mem name names in
-      let expected =
-        [
-          "printLine";
-          "unwrap";
-          "equals";
-          "power";
-          "float64Sqrt";
-          "jsonSerialize";
-          "streamMap";
-          "stringTrimStart";
-          "dictGet";
-          "parserKeywords";
-        ]
-      in
-      if List.for_all has expected
-         && not (List.exists has [ "reflect"; "list__walk"; "listPartition"; "bigIntSqrt";
-                "bigIntAbsoluteValue"; "dictContainsKey"; "stringTrim" ])
-      then Ok ()
-      else Error ("Unexpected builtins: " ^ String.concat ", " names)
+let testBuiltinsTheCompilerHandles stdlib () =
+  let names = P.builtinNames stdlib.CompilationContexts.stdlibDefinitionNames in
+  let has name = List.mem name names in
+  let expected =
+    [
+      "printLine";
+      "unwrap";
+      "equals";
+      "power";
+      "float64Sqrt";
+      "jsonSerialize";
+      "streamMap";
+      "stringTrimStart";
+      "dictGet";
+      "parserKeywords";
+    ]
+  in
+  if List.for_all has expected
+     && not (List.exists has [ "reflect"; "list__walk"; "listPartition"; "bigIntSqrt";
+            "bigIntAbsoluteValue"; "dictContainsKey"; "stringTrim" ])
+  then Ok ()
+  else Error ("Unexpected builtins: " ^ String.concat ", " names)
 
-let tests =
+let tests stdlib =
   [
-    ("prepare takes --cache-dir", testPrepareNeedsACacheDir);
+    ("prepare takes -o", testPrepareNeedsOutput);
     ("parse --builtins without a source", testBuiltinsTakesNoSource);
     ( "list the builtins the compiler handles itself",
-      testBuiltinsTheCompilerHandles );
+      testBuiltinsTheCompilerHandles stdlib );
     ("parse --check after shared flags", testCheckAfterSharedFlags);
     ("reject compile flags with --check", testCheckRejectsCompileFlags);
     ("parse an entry compile", testEntryParses);

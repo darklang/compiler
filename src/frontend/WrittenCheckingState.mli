@@ -1,7 +1,8 @@
 (* Immutable source-checking state: symbol allocation and flexible type constraints. *)
+type owner = Function of AST.functionId | Value of string | Entry
 type t
 
-val create : CheckedAST.symbols -> t
+val create : owner -> CheckedAST.symbols -> t
 val markEarlyReturn : AST.bindingId -> t -> t
 
 val returnScope :
@@ -42,4 +43,3 @@ val internType : string -> t -> AST.typeId * t
 val internField : string -> string -> int -> t -> AST.fieldId * t
 val internConstructor : string -> string -> int -> t -> AST.constructorId * t
 val nextBindingOrdinal : t -> int
-val constructorInfo : AST.constructorId -> t -> (string * string) option

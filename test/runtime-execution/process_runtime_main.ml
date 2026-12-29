@@ -1341,7 +1341,7 @@ let rcEmissionChecks () =
   let metadata plan =
     Some
       {
-        MemoryModel.releasePlanCacheKey = None;
+        MemoryModel.releasePlanTypeKey = None;
         releasePlan = Some plan;
         sourceType = None;
       }
@@ -1619,7 +1619,7 @@ let rcEmissionChecks () =
       let label = "outlined-release" in
       let spec =
         {
-          LIR.releasePlanMemoKeys = LIR.RcReleasePlanMemoKeySet.empty;
+          LIR.releasePlanIdentities = LIR.RcReleasePlanIdentitySet.empty;
           payloadSize = size;
           releasePlan = plan;
         }
@@ -1874,7 +1874,7 @@ let programPipelineChecks () =
   let metadata plan =
     Some
       {
-        MemoryModel.releasePlanCacheKey = None;
+        MemoryModel.releasePlanTypeKey = None;
         releasePlan = Some plan;
         sourceType = Some AST.TString;
       }
@@ -1975,41 +1975,14 @@ let programPipelineChecks () =
               ARM64CodeGenTypes.disableFreeList = mode = 2;
             }
           in
-          let functionCache _ generate = generate ()
-          and helperCache _ generate = generate ()
-          and groupCache _ _ generate = generate () in
-          let groups =
-            if mode = 2 then
-              [
-                {
-                  Backend_Arm64_CodeGen.contextIdentity = Obj.repr (ref ());
-                  reusableAcrossCompilations = true;
-                  functions;
-                };
-              ]
-            else []
-          in
           let generated =
-            match
-              Backend_Arm64_CodeGen.generateARM64WithOptionsAndCaches target
-                options None None
-                (if mode = 0 then None else Some functionCache)
-                None
-                (if mode = 2 then Some groupCache else None)
-                groups None
-                (if mode = 0 then None else Some helperCache)
-                [] None None
+            match Backend_Arm64_CodeGen.generateARM64WithOptions target options
                 (LIR.Program (functions, variants, records))
             with
             | Ok generated -> generated
             | Error error -> failwith error
           in
-          let preparePart _ generate = generate ()
-          and prepareGroup _ generate = generate () in
-          let emitted =
-            Emit.emitBinary generated Platform.Linux false (Some preparePart)
-              (Some prepareGroup) None
-          in
+          let emitted = Emit.emitBinary generated Platform.Linux false None in
           let actual = runImage emitted.Emit.binary [] "" in
           if actual <> expected then
             failwith
@@ -3285,7 +3258,7 @@ let x64RcEmissionChecks () =
   let metadata p =
     Some
       {
-        MemoryModel.releasePlanCacheKey = None;
+        MemoryModel.releasePlanTypeKey = None;
         releasePlan = Some p;
         sourceType = None;
       }
@@ -4829,7 +4802,7 @@ let x64ProgramChecks () =
   let metadata plan =
     Some
       {
-        MemoryModel.releasePlanCacheKey = None;
+        MemoryModel.releasePlanTypeKey = None;
         releasePlan = Some plan;
         sourceType = Some AST.TString;
       }

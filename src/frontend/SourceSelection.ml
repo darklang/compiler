@@ -19,6 +19,7 @@ type selected = {
   units : (string * Validation.validatedSourceFile) list;
   chosen : node list;
   unavailable : unavailable list;
+  contracts : SourceContracts.contract list;
 }
 
 let ( let* ) = Result.bind
@@ -93,7 +94,7 @@ let require selected name =
         ^ (if item.excluded then "excluded: " else "blocked: ")
         ^ item.reason ^ ")")
 
-let choose ~checkContracts ~context ~roots ~supplements ~sources =
+let choose ~roots ~supplements ~sources =
   let rec unique seen = function
     | [] -> Ok ()
     | (path, _) :: rest ->
@@ -382,16 +383,22 @@ let choose ~checkContracts ~context ~roots ~supplements ~sources =
           Ok (node.file, unit_))
         chosen
     in
-    let* () =
-      if checkContracts then
-        SourceContracts.check ~context ~sources:(List.map snd units) contracts
-      else Ok ()
-    in
     Ok
       {
         units;
         chosen;
+        contracts;
         unavailable = unavailable @ supplementalUnavailable @ supportUnavailable;
       }
 
-let select = choose ~checkContracts:true
+(* The selected program supplies both the value lookup environment for contract
+   checks and the typed declarations for lowering. Never publish a partial check. *)
+let check selected =
+  let sources = List.map snd selected.units in
+  let* _, program, environment =
+    WrittenChecking.checkSourceUnitsWithBase None true false sources
+  in
+  let* () =
+    SourceContracts.check environment selected.contracts
+  in
+  Ok (program, environment)

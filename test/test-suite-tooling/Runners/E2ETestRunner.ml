@@ -358,13 +358,10 @@ type suiteContext = {
 type preambleBuildSpec = {
   sourceFile : string;
   preamble : string;
-  functionLineMap : int SM.t;
   allowInternal : bool;
 }
 
 type preamblePlan = {
-  spec : preambleBuildSpec;
-  tests : e2eTest list;
   analysis : CC.preambleAnalysis option;
   specialization : SI.specializationResult;
   stdlibSpecs : SI.SpecSet.t;
@@ -378,23 +375,8 @@ let buildPreambleBuildSpec sourceFile tests =
     |> List.sort_uniq StringOrder.compare
   in
   match preambles with
-  | [ preamble ] -> (
-      let maps =
-        List.map
-          (fun (t : e2eTest) ->
-            SM.of_list (StringMap.bindings t.functionLineMap))
-          tests
-      in
-      match maps with
-      | first :: rest when List.for_all (SM.equal Int.equal first) rest ->
-          Ok
-            {
-              sourceFile;
-              preamble;
-              functionLineMap = first;
-              allowInternal = isInternalTestFile sourceFile;
-            }
-      | _ -> Error ("Multiple function line maps found for " ^ sourceFile))
+  | [ preamble ] ->
+      Ok { sourceFile; preamble; allowInternal = isInternalTestFile sourceFile }
   | _ -> Error ("Multiple preambles found for " ^ sourceFile)
 
 let collectTypeAppsFromProgram program =
@@ -755,8 +737,6 @@ let buildPreamblePlan (stdlib : CC.stdlibResult) (spec : preambleBuildSpec)
       in
       Ok
         {
-          spec;
-          tests;
           analysis;
           specialization;
           stdlibSpecs;
@@ -865,43 +845,25 @@ let buildSuiteContexts stdlib tests passTimingRecorder =
                       callGraphSummaries = FunctionIdMap.empty;
                       symbolicCallGraph = FunctionIdMap.empty;
                     }
-              | Some analysis when SI.SpecSet.is_empty plan.stdlibSpecs ->
+              | Some analysis ->
+                  (* Specialization adds generated function names to the shared
+                     base. Carry those identities into the checked preamble
+                     while keeping its own declarations and trait lookup. *)
+                  let symbols =
+                    CheckedAST.functionsAddedSince
+                      (Some stdlib.CC.context.CC.symbols)
+                      specialized.CC.context.CC.symbols
+                    |> List.fold_left
+                         (fun symbols (id, name) ->
+                           CheckedAST.registerGeneratedFunction name id symbols)
+                         plan.specialization.SI.symbols
+                  in
                   PreambleCompilation.buildPreambleContextFromAnalysis
-                    specialized analysis plan.specialization
-                    plan.spec.sourceFile plan.spec.functionLineMap recorder
+                    specialized analysis { plan.specialization with SI.symbols }
+                    recorder
                   |> Result.map snd
                   |> Result.map_error (fun e ->
-                      "Preamble build error (" ^ plan.spec.sourceFile ^ "): "
-                      ^ e)
-              | Some _ ->
-                  (let* analysis =
-                     analyzePreambleForPlan specialized plan.spec plan.tests
-                   in
-                   let analysis =
-                     match analysis with
-                     | Some a -> a
-                     | None ->
-                         Crash.crash
-                           "A nonempty preamble disappeared during \
-                            specialization"
-                   in
-                   let specs =
-                     SI.SpecMap.fold
-                       (fun key _ acc -> SI.SpecSet.add key acc)
-                       plan.specialization.SI.specRegistry SI.SpecSet.empty
-                   in
-                   let* specialization =
-                     Monomorphization.specializeFromSpecs
-                       (CheckedAST.programSymbols analysis.CC.typedAST)
-                       analysis.CC.genericFuncDefs specs
-                   in
-                   PreambleCompilation.buildPreambleContextFromAnalysis
-                     specialized analysis specialization plan.spec.sourceFile
-                     plan.spec.functionLineMap recorder)
-                  |> Result.map snd
-                  |> Result.map_error (fun e ->
-                      "Preamble build error (" ^ plan.spec.sourceFile ^ "): "
-                      ^ e)
+                      "Preamble build error (" ^ fst key ^ "): " ^ e)
             in
             Result.map
               (fun ctx ->
@@ -1041,8 +1003,8 @@ let evaluateNormalExpectations (test : e2eTest) run =
             ^ visibleOutput (stderrFromRun run)
             ^ "'")
 
-(* Generated declaration IDs depend on the complete embedded library. Alpha-rename
-   them for compile xfails, preserving parameter indices and declaration sharing. *)
+(* Older compile expectations used binding ordinals where the checker now
+   prints function IDs. Preserve parameter indices and declaration sharing. *)
 let normalizeConstraintIds text =
   let prefix = "t$constraint_" in
   let prefixLength = String.length prefix in
@@ -1319,11 +1281,9 @@ let batchBindingPrefix tests =
       parts
   in
   let existing =
-    List.concat_map
-      (fun prepared ->
-        StringMap.bindings prepared.test.functionLineMap |> List.map fst)
-      tests
-    |> SS.of_list
+    List.fold_left
+      (fun names prepared -> SS.union names prepared.test.preambleNames)
+      SS.empty tests
   in
   let rec pick attempt =
     let prefix =
@@ -1638,7 +1598,7 @@ let runNamedBatch tests target binary compileTime =
   in
   { aggregateRun = Ran (0, "", "", compileTime, !runtime); results }
 
-let runE2ETestBatchWithPreambleContext stdlib preambleCtx session tests
+let runE2ETestBatchWithPreambleContext stdlib preambleCtx codegenProfile tests
     passTimingRecorder =
   match tests with
   | [] ->
@@ -1665,7 +1625,7 @@ let runE2ETestBatchWithPreambleContext stdlib preambleCtx session tests
           packageValues = CC.emptyPackageValueCatalog;
           packageManager = packageManagerForFile first.test.sourceFile;
           passTimingRecorder;
-          session;
+          codegenProfile;
         }
       in
       match buildBatchProgram source tests with
@@ -1702,7 +1662,7 @@ let tryBuildReducedPreambleForTest allowInternal preamble testSource =
       Some (reducePreambleSource required preamble preambleProgram)
   | _ -> None
 
-let compileE2ETestSourceWithPreambleContext stdlib preambleCtx session
+let compileE2ETestSourceWithPreambleContext stdlib preambleCtx codegenProfile
     (test : e2eTest) program passTimingRecorder =
   let request =
     {
@@ -1721,7 +1681,7 @@ let compileE2ETestSourceWithPreambleContext stdlib preambleCtx session
       packageValues = CC.emptyPackageValueCatalog;
       packageManager = packageManagerForFile test.sourceFile;
       passTimingRecorder;
-      session;
+      codegenProfile;
     }
   in
   CompilerLibrary.compileWritten request
@@ -1733,10 +1693,10 @@ let exportE2ETest stdlib preambleCtx (test : e2eTest) =
      None)
     .CompilerOptions.result
 
-let runE2ETestSourceWithPreambleContext stdlib preambleCtx session
+let runE2ETestSourceWithPreambleContext stdlib preambleCtx codegenProfile
     (test : e2eTest) program passTimingRecorder =
   let run =
-    compileE2ETestSourceWithPreambleContext stdlib preambleCtx session test
+    compileE2ETestSourceWithPreambleContext stdlib preambleCtx codegenProfile test
       program passTimingRecorder
     |> runCompilation test.arguments test.environment test.stdin
   in
@@ -1784,7 +1744,7 @@ let runE2ETestSourceWithPreambleContext stdlib preambleCtx session
         packageValues = CC.emptyPackageValueCatalog;
         packageManager = packageManagerForFile test.sourceFile;
         passTimingRecorder;
-        session;
+        codegenProfile;
       }
     in
     let run =
@@ -1800,18 +1760,18 @@ let runE2ETestSourceWithPreambleContext stdlib preambleCtx session
     | Ok _ as success -> success
     | Error _ -> primary
 
-let runE2ETestWithPreambleContext stdlib preambleCtx session (test : e2eTest)
-    passTimingRecorder =
+let runE2ETestWithPreambleContext stdlib preambleCtx codegenProfile
+    (test : e2eTest) passTimingRecorder =
   let allowInternal = isInternalTestFile test.sourceFile in
   match sourceToExecute allowInternal test with
   | Error message ->
       let run = CompileFailed (1, message, 0L) in
       evaluateExpectations test run
   | Ok source ->
-      runE2ETestSourceWithPreambleContext stdlib preambleCtx session test source
-        passTimingRecorder
+      runE2ETestSourceWithPreambleContext stdlib preambleCtx codegenProfile test
+        source passTimingRecorder
 
-let runPreparedE2ETestWithPreambleContext stdlib preambleCtx session prepared
-    passTimingRecorder =
-  runE2ETestSourceWithPreambleContext stdlib preambleCtx session prepared.test
-    prepared.equalityProgram passTimingRecorder
+let runPreparedE2ETestWithPreambleContext stdlib preambleCtx codegenProfile
+    prepared passTimingRecorder =
+  runE2ETestSourceWithPreambleContext stdlib preambleCtx codegenProfile
+    prepared.test prepared.equalityProgram passTimingRecorder

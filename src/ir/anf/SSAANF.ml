@@ -59,6 +59,10 @@ let freshValueGenerator (func : functionDef) =
 let extendRegistry functions registry =
   List.fold_left
     (fun registry func ->
+      (match FunctionIdMap.tryFind func.id registry with
+      | Some (name, _) when name <> func.name ->
+          Crash.crash ("Conflicting SSA function IDs for " ^ name ^ " and " ^ func.name)
+      | None | Some _ -> ());
       let parameters =
         List.map (fun (param : A.typedParam) -> param.A.typ) func.typedParams
       in

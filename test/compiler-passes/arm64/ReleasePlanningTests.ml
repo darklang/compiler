@@ -1,5 +1,5 @@
 (*
-   ReleasePlanningTests.ml - Verify planned release outlining and cache behavior.
+   ReleasePlanningTests.ml - Verify planned release outlining.
    Native record descriptors are compile-time metadata. This fixture locks the
    compact payload layout at ARM64 codegen: fields begin at byte zero and no
    descriptor immediate is materialized in the heap object.
@@ -46,34 +46,6 @@ let emitsPlannedListHelperLabel instrs =
       | _ -> false)
     instrs
 
-let testSmallGenericReleasePlanRemainsInline () =
-  let valueType = AST.TTuple [ AST.TString ] in
-  let program =
-    makeSimpleProgramWithVariants
-      [
-        L.RefCountDec
-          (L.Physical L.X0, 8, L.GenericHeap, Some (rcMetadata valueType));
-      ]
-      M.empty
-    |> ARM64PrepareFunctions.prepareARM64Program
-  in
-  let generated = Queue.create () in
-  let cache (func : L.functionDef) generate =
-    Queue.add func.L.name generated;
-    generate ()
-  in
-  match
-    G.generateARM64WithOptionsAndCache target ARM64CodeGenTypes.defaultOptions
-      (Some cache) None program
-  with
-  | Error error -> Error ("Small generic release lowering failed: " ^ error)
-  | Ok _ ->
-      if List.of_seq (Queue.to_seq generated) = [ "_start" ] then Ok ()
-      else
-        Error
-          "Small generic release plan should cache only the stable entry \
-           trampoline"
-
 let requirements (func : L.functionDef) =
   Option.bind func.L.codegenFacts (fun facts ->
       facts.L.arm64RcHelperRequirements)
@@ -85,9 +57,7 @@ let helperNames func =
   |> Option.value ~default:[]
 
 let helperIds functions =
-  AST.allocateFunctionIds
-    (List.to_seq (List.map (fun (f : L.functionDef) -> f.L.id) functions))
-    (List.to_seq (List.concat_map helperNames functions))
+  FunctionIdMap.generatedIds (List.to_seq (List.concat_map helperNames functions))
 
 let instructions functions =
   List.concat_map
@@ -95,6 +65,22 @@ let instructions functions =
       L.LabelMap.bindings func.L.cfg.L.blocks
       |> List.concat_map (fun (_, block) -> block.L.instrs))
     functions
+
+let testSmallGenericReleasePlanRemainsInline () =
+  let valueType = AST.TTuple [ AST.TString ] in
+  let program =
+    makeSimpleProgramWithVariants
+      [
+        L.RefCountDec
+          (L.Physical L.X0, 8, L.GenericHeap, Some (rcMetadata valueType));
+      ]
+      M.empty
+    |> ARM64PrepareFunctions.prepareARM64Program
+  in
+  let (L.Program (functions, _, _)) = program in
+  match instructions functions with
+  | [L.RefCountDec _] -> Ok ()
+  | _ -> Error "Expected a small generic release to remain inline"
 
 let testExpensiveGenericReleaseIsPreparedAsCall () =
   let valueType = AST.TTuple (List.init 32 (fun _ -> AST.TString)) in
@@ -126,51 +112,6 @@ let testExpensiveGenericReleaseIsPreparedAsCall () =
       Error
         "Expected an expensive generic release to become one allocator-visible \
          helper call"
-
-let testGenericReleaseHelperPreservesCachedInstructions () =
-  let metadata =
-    rcMetadata (AST.TTuple (List.init 32 (fun _ -> AST.TString)))
-  in
-  let program =
-    makeSimpleProgramWithVariants
-      [
-        L.RefCountDec (L.Physical L.X0, 256, L.GenericHeap, Some metadata);
-        L.RefCountDec (L.Physical L.X0, 256, L.GenericHeap, Some metadata);
-      ]
-      M.empty
-    |> ARM64PrepareFunctions.prepareARM64Program
-  in
-  let target = ARM64.targetConfigFor Platform.LinuxARM64 in
-  let options = ARM64CodeGenTypes.defaultOptions in
-  let session = new CompilationSession.compilationSession () in
-  let context = Obj.repr program in
-  let generateWithCache () =
-    G.generateARM64WithOptionsAndCaches target options None None
-      (Some (session#codegenFunction context target options))
-      (Some session#refineArm64LirFunction)
-      None [] None
-      (Some (session#arm64Helpers context target options))
-      [] None None program
-  in
-  Fun.protect
-    ~finally:(fun () -> session#dispose)
-    (fun () ->
-      let ( let* ) = Result.bind in
-      let* uncached = G.generateARM64WithOptions target options program in
-      let* first = generateWithCache () in
-      let* repeated = generateWithCache () in
-      let instructions = G.generatedProgramInstructions in
-      if
-        instructions first <> instructions uncached
-        || instructions repeated <> instructions uncached
-      then Error "Caching changed outlined generic release instructions"
-      else if
-        session#arm64CodegenMissCount = 1
-        && session#arm64CodegenHitCount = 1
-        && session#arm64HelperMissCount = 1
-        && session#arm64HelperHitCount = 1
-      then Ok ()
-      else Error "Expected the caller and its release helpers to be reused")
 
 let testOutlinedGenericReleaseUsesAllocatorLiveness () =
   let valueType = AST.TTuple (List.init 32 (fun _ -> AST.TString)) in

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Count compiler dispositions of the imported Dark sources from porting/upstream-annotations.tsv."""
+"""Report the pinned declaration choices and test annotations for imported Dark sources."""
 from __future__ import annotations
 import argparse
 import hashlib
@@ -40,9 +40,15 @@ def inventory(root, build_dir):
     with tempfile.TemporaryDirectory(prefix='source-ledger-') as temporary:
         manifest, report = (Path(temporary) / name for name in ('manifest.json', 'inventory.json'))
         manifest.write_text(json.dumps(['upstream/' + p for p in paths]))
+        # Report both sets of recorded choices while parsing the inventory once.
+        annotations = Path(temporary) / 'annotations.tsv'
+        annotations.write_text((root / ANNOTATIONS).read_text() + '\n' +
+                               (root / 'porting/upstream-selection.tsv').read_text())
+        declarations = root / DECLARATIONS
+        declarations.parent.mkdir(parents=True, exist_ok=True)
         subprocess.run([str(adapter), str(root), str(manifest),
-                        str(root / 'porting/compiler-reasons.json'),
-                        str(root / 'porting/upstream-annotations.tsv'), str(report)], check=True, cwd=root)
+                        str(root / 'porting/compiler-reasons.json'), str(annotations), str(report),
+                        '--declarations', str(declarations)], check=True, cwd=root)
         rows = json.loads(report.read_text())['sources']
     if [r['source'] for r in rows] != ['upstream/' + p for p in paths]:
         raise ValueError('Native inventory did not account for every imported source')
@@ -161,7 +167,7 @@ def in_item_order(text, rows):
 
 
 def declarations(root):
-    """Imported declarations by status, and those left out by reason, from what check_sources wrote."""
+    """Imported declarations by status, and those left out by reason, from the source inventory."""
     statuses, reasons = Counter(), Counter()
     for line in (root / DECLARATIONS).read_text().splitlines():
         _, _, status, _ = line.split('\t', 3)
@@ -174,15 +180,15 @@ def declarations(root):
 def markdown(summary):
     lines = ['# Current compiler port status', '', '[How to read and update this ledger](../../docs/porting/README.md).', '',
              'Interpreter revision: `' + summary['upstream']['upstream_revision'] + '`.', '',
-             f"The complete corpus contains {summary['source_files']:,} source files. Items are counted from the parsed sources and [their annotations](../../porting/upstream-annotations.tsv).", '',
-             'A run disposition means selected, not a passing execution receipt. Replacement contracts are checked independently.', '',
+             f"The complete corpus contains {summary['source_files']:,} source files. Counts include [test annotations](../../porting/upstream-annotations.tsv) and [pinned declaration choices](../../porting/upstream-selection.tsv).", '',
+             'A run disposition means the item has no blocker of its own. Compilation checks replacement contracts.', '',
              '| Area | Source dispositions |', '| --- | --- |']
     for area, counts in summary['dispositions'].items():
         lines.append('| ' + area + ' | ' + ', '.join(f'{n:,} {status}' for status, n in counts.items()) + ' |')
     if 'declarations' in summary:
         declared = summary['declarations']
         lines += ['', '## Imported declarations', '',
-                  'darkc works out which compile; [declarations.tsv](declarations.tsv) lists each.', '',
+                  '[declarations.tsv](declarations.tsv) lists the choices recorded at pinning.', '',
                   '| Status | Declarations |', '| --- | ---: |']
         lines += [f'| {status} | {n:,} |' for status, n in declared['statuses'].items()]
         lines += ['', '| Left out because | Declarations |', '| --- | ---: |']
@@ -222,7 +228,6 @@ def main():
     parser.add_argument('--upstream', type=Path, help='Also verify source bodies against the pinned Git blobs')
     parser.add_argument('--check', action='store_true')
     args = parser.parse_args()
-    subprocess.run([str(ROOT / args.build_dir / 'default/tools/ledger/check_sources.exe'), str(ROOT)], check=True, cwd=ROOT)
     verify_tree(ROOT)
     rows = inventory(ROOT, args.build_dir)
     if args.upstream:

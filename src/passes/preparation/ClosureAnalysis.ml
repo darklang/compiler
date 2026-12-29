@@ -36,10 +36,7 @@ module ComparisonMap = Map.Make (struct
   type t = AST.functionId * AST.semanticType list
 
   let compare (left, leftTypes) (right, rightTypes) =
-    let order =
-      Int64.unsigned_compare (AST.functionIdValue left)
-        (AST.functionIdValue right)
-    in
+    let order = AST.compareFunctionId left right in
     if order = 0 then TypeListOrder.compare leftTypes rightTypes else order
 end)
 
@@ -47,6 +44,7 @@ module IntMap = Map.Make (Int)
 
 type liftState = {
   symbols : C.symbols;
+  owner : string;
   counter : int;
   liftedFunctions : C.functionDef list;
   comparisonFuncs : string ComparisonMap.t;
@@ -79,7 +77,10 @@ let rec findNextLiftedNameCounter state prefix counter =
     findNextLiftedNameCounter state prefix (int32Next counter)
   else counter
 
+(* Count within a declaration. A sibling declaration, including an imported
+   test helper, must not change this body's lifted identities. *)
 let freshLiftedName state prefix =
+  let prefix = prefix ^ state.owner ^ "_" in
   let counter = findNextLiftedNameCounter state prefix state.counter in
   (prefix ^ string_of_int counter, { state with counter = int32Next counter })
 
@@ -158,13 +159,12 @@ let rec freeVars expr bound =
     List.fold_left (fun bound id -> BindingSet.add id bound) bound ids
   in
   match expr with
-  | C.PendingIntegerLiteral _
-  | C.UnitLiteral | C.Int64Literal _ | C.Int128Literal _ | C.BigIntLiteral _
-  | C.Int8Literal _ | C.Int16Literal _ | C.Int32Literal _ | C.UInt8Literal _
-  | C.UInt16Literal _ | C.UInt32Literal _ | C.UInt64Literal _
-  | C.UInt128Literal _ | C.BoolLiteral _ | C.StringLiteral _ | C.BlobLiteral _
-  | C.CharLiteral _ | C.FloatLiteral _ | C.RuntimeError _ | C.FuncRef _
-  | C.GenericFuncRef _ ->
+  | C.PendingIntegerLiteral _ | C.UnitLiteral | C.Int64Literal _
+  | C.Int128Literal _ | C.BigIntLiteral _ | C.Int8Literal _ | C.Int16Literal _
+  | C.Int32Literal _ | C.UInt8Literal _ | C.UInt16Literal _ | C.UInt32Literal _
+  | C.UInt64Literal _ | C.UInt128Literal _ | C.BoolLiteral _ | C.StringLiteral _
+  | C.BlobLiteral _ | C.CharLiteral _ | C.FloatLiteral _ | C.RuntimeError _
+  | C.FuncRef _ | C.GenericFuncRef _ ->
       BindingSet.empty
   | C.Local id ->
       if BindingSet.mem id bound then BindingSet.empty

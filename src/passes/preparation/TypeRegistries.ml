@@ -114,9 +114,6 @@ type typeNameRegistry = CheckedAST.semanticMetadata
 let emptyTypeNames = { CheckedAST.typeNames = CheckedAST.TypeIdMap.empty }
 let typeNamesFromSymbols = CheckedAST.semanticMetadata
 
-let tryFindConstructorTag id (_ : typeNameRegistry) =
-  Some (AST.constructorRuntimeTag id)
-
 let tryFindFieldIndex id (_ : typeNameRegistry) =
   Some (AST.fieldRuntimeIndex id)
 

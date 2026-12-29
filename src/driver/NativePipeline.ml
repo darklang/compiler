@@ -6,7 +6,7 @@ open PipelineDiagnostics
 module F = SpecializationIdentity.FunctionSet
 module M = StringOrder.Map
 module S = StringOrder.Set
-module C = CompilationCacheIdentity
+module C = FunctionSummary
 module R = AST_to_ANF
 module I = Set.Make (Int)
 
@@ -188,37 +188,36 @@ let compileMirToLir arch knownEffectFree knownRemovable knownTypedConstants
   in
   let duration = elapsed () -. lirStart in
   recordPassTiming passTimingRecorder "MIR -> LIR" duration;
-  let lirProgramForDump =
-    lazy
-      (let variants =
-         M.map
-           (fun (info : MIR.typeVariants) ->
-             {
-               LIR.typeParams = info.MIR.typeParams;
-               variants =
-                 List.map
-                   (fun (variant : MIR.variantInfo) ->
-                     {
-                       LIR.name = variant.MIR.name;
-                       tag = variant.MIR.tag;
-                       payload = variant.MIR.payload;
-                       fieldCount = variant.MIR.fieldCount;
-                     })
-                   info.MIR.variants;
-             })
-           mirVariants
-       in
-       let records =
-         M.map
-           (List.map (fun (field : MIR.recordField) ->
-                (field.MIR.name, field.MIR.typ)))
-           mirRecords
-       in
-       LIR.Program (lirFuncs, variants, records))
+  let lirProgramForDump () =
+    let variants =
+      M.map
+        (fun (info : MIR.typeVariants) ->
+          {
+            LIR.typeParams = info.MIR.typeParams;
+            variants =
+              List.map
+                (fun (variant : MIR.variantInfo) ->
+                  {
+                    LIR.name = variant.MIR.name;
+                    tag = variant.MIR.tag;
+                    payload = variant.MIR.payload;
+                    fieldCount = variant.MIR.fieldCount;
+                  })
+                info.MIR.variants;
+          })
+        mirVariants
+    in
+    let records =
+      M.map
+        (List.map (fun (field : MIR.recordField) ->
+             (field.MIR.name, field.MIR.typ)))
+        mirRecords
+    in
+    LIR.Program (lirFuncs, variants, records)
   in
   if shouldDumpIR verbosity options.dumpLIR then
     printLIRProgram options "=== LIR (Low-level IR with CFG) ==="
-      (Lazy.force lirProgramForDump);
+      (lirProgramForDump ());
   elapsedDetail verbosity duration;
   let lirPassLabel =
     formatPassGroup "LIR Peephole"
@@ -271,30 +270,15 @@ let countIds key values =
         counts)
     FunctionIdMap.empty values
 
-let functionIdString id =
-  "FunctionId "
-  ^
-  let value = AST.functionIdValue id in
-  Z.to_string
-    (if value < 0L then Z.add (Z.of_int64 value) (Z.shift_left Z.one 64)
-     else Z.of_int64 value)
+let functionIdString id = "FunctionId " ^ AST.functionIdString id
 
 (* Run MIR+LIR passes (including register allocation) from SSA ANF functions. *)
-(*
-   completed function, rather than silently taking the
-   same fallback as an unavailable external callee.
-   Keep per-name queues so duplicate function names (e.g. lifted __closure_N from
-   different compilation units) preserve distinct bodies in original order.
-*)
 let lowerToAllocatedLirWithKnownGroups ?afterTailCalls externalSummaries target
-    verbosity (options : compilerOptions) elapsed passTimingRecorder
-    releasePlanSummaryCache stageSuffix functionGroups
-    (registries : R.registries) projectedMirRegistries externalReturnTypes =
+    verbosity (options : compilerOptions) elapsed passTimingRecorder stageSuffix
+    functionGroups (registries : R.registries) projectedMirRegistries
+    externalReturnTypes =
   let suffix = if stageSuffix = "" then "" else " (" ^ stageSuffix ^ ")" in
   let functions = List.concat_map fst functionGroups in
-  let functionOrder =
-    List.map (fun (func : SSAANF.functionDef) -> func.SSAANF.name) functions
-  in
   (* Function-affinity batches still call helpers compiled in sibling batches. Keep the complete AOT return-type plan available while lowering each one. *)
   let returnTypeReg =
     List.fold_left
@@ -314,8 +298,8 @@ let lowerToAllocatedLirWithKnownGroups ?afterTailCalls externalSummaries target
     | Platform.ARM64 -> summary.C.arm64Writes
     | Platform.X86_64 -> summary.C.x64Writes
   in
-  let compileFunctions functionsToCompile =
-    if functionsToCompile = [] then Ok ([], FunctionIdMap.empty)
+  let compileFunctions () =
+    if functions = [] then Ok FunctionIdMap.empty
     else (
       if verbosity >= 1 then
         Output.println ("  [mir.lower] ANF → MIR" ^ suffix ^ "...");
@@ -340,7 +324,7 @@ let lowerToAllocatedLirWithKnownGroups ?afterTailCalls externalSummaries target
           functionGroups
         |> Result.map_error (fun error -> "MIR conversion error: " ^ error)
       in
-      if List.length mirFuncs <> List.length functionsToCompile then
+      if List.length mirFuncs <> List.length functions then
         Crash.crash "ANF to MIR did not emit exactly one node per function";
       let duration = elapsed () -. mirStart in
       recordPassTiming passTimingRecorder "ANF -> MIR" duration;
@@ -403,35 +387,7 @@ let lowerToAllocatedLirWithKnownGroups ?afterTailCalls externalSummaries target
             F.union callees (CallGraphSchedule.directCallees func))
           F.empty mirFuncs
       in
-      (* helper identities go past every function this unit defines or calls:
-         a callee from an earlier unit can be past this unit's registry *)
-      let referencedIds = F.union localIds directCalleeIds in
-      let highestLocal =
-        if F.is_empty referencedIds then AST.functionId 0L
-        else F.max_elt referencedIds
-      in
-      let highestReservedId =
-        if FunctionIdMap.isEmpty registries.R.functionNames then highestLocal
-        else
-          let highest =
-            fst (FunctionIdMap.maxKeyValue registries.R.functionNames)
-          in
-          if
-            Int64.unsigned_compare
-              (AST.functionIdValue highestLocal)
-              (AST.functionIdValue highest)
-            >= 0
-          then highestLocal
-          else highest
-      in
-      let ambiguousLocalIds =
-        countIds (fun (func : MIR.functionDef) -> func.MIR.id) mirFuncs
-        |> FunctionIdMap.toList
-        |> List.filter_map (fun (id, count) ->
-            if count > 1 then Some id else None)
-        |> F.of_list
-      in
-      (* A current body supersedes a cached fact with the same ID. Only direct external callees can affect this unit; their summaries already include transitive facts. *)
+      (* A current body supersedes a supplied fact with the same ID. Only direct external callees can affect this unit; their summaries already include transitive facts. *)
       let externalSummaries =
         F.fold
           (fun id summaries ->
@@ -457,31 +413,29 @@ let lowerToAllocatedLirWithKnownGroups ?afterTailCalls externalSummaries target
                      block.MIR.instrs))
              mirFuncs
          in
-         let ambiguous, known, unresolved =
+         let known, unresolved =
            List.fold_left
-             (fun (ambiguous, known, unresolved) id ->
-               if F.mem id ambiguousLocalIds then
-                 (ambiguous + 1, known, unresolved)
-               else if
+             (fun (known, unresolved) id ->
+               if
                  F.mem id localIds
                  || Option.is_some
                       (Option.bind (FunctionIdMap.tryFind id externalSummaries)
                          (fun (summary : C.functionSummary) ->
                            summary.C.version))
-               then (ambiguous, known + 1, unresolved)
-               else (ambiguous, known, unresolved + 1))
-             (0, 0, 0) directCalls
+               then (known + 1, unresolved)
+               else (known, unresolved + 1))
+             (0, 0) directCalls
          in
          Output.println
            (Printf.sprintf
               "  [callgraph] functions=%d batches=%d direct=%d known=%d \
-               ambiguous=%d unresolved=%d"
+               unresolved=%d"
               (List.length mirFuncs) (List.length components)
-              (List.length directCalls) known ambiguous unresolved));
+              (List.length directCalls) known unresolved));
       recordPassTiming passTimingRecorder "Call Graph Setup"
         (elapsed () -. graphSetupStart);
       let compileComponent knownEffectFree knownRemovable knownTypedConstants
-          knownWrites catalog helperIds (group : CallGraphSchedule.component) =
+          knownWrites catalog (group : CallGraphSchedule.component) =
         let* lirFuncs, typedConstants =
           compileMirToLir arch knownEffectFree knownRemovable
             knownTypedConstants verbosity options elapsed passTimingRecorder
@@ -492,15 +446,13 @@ let lowerToAllocatedLirWithKnownGroups ?afterTailCalls externalSummaries target
                  mirRecordRegistry ))
         in
         let metadataPlanningStart = elapsed () in
-        let prepared, helperIds =
+        let prepared =
           match arch with
           | Platform.ARM64 ->
-              ARM64PrepareFunctions.prepareARM64FunctionsForAllocationWithCache
-                releasePlanSummaryCache
+              ARM64PrepareFunctions.prepareForAllocation
                 (timingRecorder passTimingRecorder)
-                registries.R.recordFieldsReg registries.R.rcSumShapeReg
-                highestReservedId helperIds lirFuncs
-          | Platform.X86_64 -> (lirFuncs, helperIds)
+                registries.R.recordFieldsReg registries.R.rcSumShapeReg lirFuncs
+          | Platform.X86_64 -> lirFuncs
         in
         recordPassTiming passTimingRecorder "ARM64 Function Metadata Planning"
           (elapsed () -. metadataPlanningStart);
@@ -555,12 +507,7 @@ let lowerToAllocatedLirWithKnownGroups ?afterTailCalls externalSummaries target
             in
             F.iter
               (fun callee ->
-                if
-                  (not (F.mem caller ambiguousLocalIds))
-                  && F.mem callee localIds
-                  && (not (F.mem callee ambiguousLocalIds))
-                  && not (F.mem callee peers)
-                then
+                if F.mem callee localIds && not (F.mem callee peers) then
                   match FunctionIdMap.tryFind callee catalog with
                   | Some (summary : C.functionSummary) -> (
                       match summary.C.version with
@@ -666,11 +613,10 @@ let lowerToAllocatedLirWithKnownGroups ?afterTailCalls externalSummaries target
         let duration = elapsed () -. allocStart in
         recordPassTiming passTimingRecorder "Register Allocation" duration;
         elapsedDetail verbosity duration;
-        Ok (allocated, typedConstants, callees, helperIds)
+        Ok (allocated, typedConstants, callees)
       in
       let rec compile knownPurity knownEffectFree knownRemovable
-          knownTypedConstants knownWrites published catalog helperIds completed
-          visits remaining =
+          knownTypedConstants knownWrites published catalog visits remaining =
         match remaining with
         | [] ->
             let expectedVisits =
@@ -683,7 +629,7 @@ let lowerToAllocatedLirWithKnownGroups ?afterTailCalls externalSummaries target
             in
             if not (Visits.equal visits expectedVisits) then
               Crash.crash "A function skipped a native compiler pipeline stage";
-            Ok (List.concat (List.rev completed), published)
+            Ok published
         | (group : CallGraphSchedule.component) :: rest ->
             (* Same-SCC calls cannot yet have final allocation facts. Every other unique local edge must resolve to a completed function. *)
             List.iter
@@ -715,10 +661,7 @@ let lowerToAllocatedLirWithKnownGroups ?afterTailCalls externalSummaries target
                                ^ func.MIR.name ^ "'s callee "
                                ^ functionIdString callee)
                           | _ -> ());
-                          (if
-                             F.mem callee localIds
-                             && not (F.mem callee ambiguousLocalIds)
-                           then
+                          (if F.mem callee localIds then
                              match summary.C.version with
                              | Some version
                                when version.C.functionId = callee
@@ -730,41 +673,38 @@ let lowerToAllocatedLirWithKnownGroups ?afterTailCalls externalSummaries target
                                    ("Call graph scheduled " ^ func.MIR.name
                                   ^ " before finalized callee "
                                   ^ functionIdString callee));
-                          if not (F.mem callee ambiguousLocalIds) then
-                            let purityMatches =
-                              FunctionIdMap.tryFind callee knownPurity
-                              = Some summary.C.purity
-                            in
-                            let constantMatches =
-                              Option.equal
-                                (fun (leftType, leftOperand)
-                                     (rightType, rightOperand) ->
-                                  leftType = rightType
-                                  && MIR_Optimize.sameReturnOperand leftOperand
-                                       rightOperand)
-                                (FunctionIdMap.tryFind callee
-                                   knownTypedConstants)
-                                summary.C.constantReturn
-                            in
-                            let writesMatch =
-                              Option.value ~default:allWrites
-                                (FunctionIdMap.tryFind callee knownWrites)
-                              = Option.value ~default:allWrites
-                                  (targetWrites summary)
-                            in
-                            if
-                              not
-                                (purityMatches && constantMatches && writesMatch)
-                            then
-                              Crash.crash
-                                (Printf.sprintf
-                                   "Call graph facts for %s's callee %s \
-                                    disagree with its saved summary \
-                                    (purity=%s, constant=%s, writes=%s)"
-                                   func.MIR.name (functionIdString callee)
-                                   (string_of_bool purityMatches)
-                                   (string_of_bool constantMatches)
-                                   (string_of_bool writesMatch))))
+                          let purityMatches =
+                            FunctionIdMap.tryFind callee knownPurity
+                            = Some summary.C.purity
+                          in
+                          let constantMatches =
+                            Option.equal
+                              (fun (leftType, leftOperand)
+                                   (rightType, rightOperand) ->
+                                leftType = rightType
+                                && MIR_Optimize.sameReturnOperand leftOperand
+                                     rightOperand)
+                              (FunctionIdMap.tryFind callee knownTypedConstants)
+                              summary.C.constantReturn
+                          in
+                          let writesMatch =
+                            Option.value ~default:allWrites
+                              (FunctionIdMap.tryFind callee knownWrites)
+                            = Option.value ~default:allWrites
+                                (targetWrites summary)
+                          in
+                          if
+                            not (purityMatches && constantMatches && writesMatch)
+                          then
+                            Crash.crash
+                              (Printf.sprintf
+                                 "Call graph facts for %s's callee %s disagree \
+                                  with its saved summary (purity=%s, \
+                                  constant=%s, writes=%s)"
+                                 func.MIR.name (functionIdString callee)
+                                 (string_of_bool purityMatches)
+                                 (string_of_bool constantMatches)
+                                 (string_of_bool writesMatch))))
                       (CallGraphSchedule.directCallees func))
                   scc)
               group.CallGraphSchedule.sccs;
@@ -772,10 +712,6 @@ let lowerToAllocatedLirWithKnownGroups ?afterTailCalls externalSummaries target
             let purity =
               MIROptimizationFacts.analyzePurityWithKnown knownPurity
                 group.CallGraphSchedule.functions
-              |> FunctionIdMap.map (fun id summary ->
-                  if F.mem id ambiguousLocalIds then
-                    MIROptimizationFacts.unknownPurity
-                  else summary)
             in
             let visits = recordStages [ "Purity" ] group visits in
             recordPassTiming passTimingRecorder "Call Graph Purity Summary"
@@ -791,9 +727,9 @@ let lowerToAllocatedLirWithKnownGroups ?afterTailCalls externalSummaries target
                   if MIROptimizationFacts.isPure summary then Some id else None)
               |> F.of_list
             in
-            let* allocated, typedConstants, callWrites, helperIds =
+            let* allocated, typedConstants, callWrites =
               compileComponent batchEffectFree knownRemovable
-                knownTypedConstants knownWrites catalog helperIds group
+                knownTypedConstants knownWrites catalog group
             in
             let visits =
               recordStages
@@ -821,28 +757,18 @@ let lowerToAllocatedLirWithKnownGroups ?afterTailCalls externalSummaries target
                 "Call graph batch did not emit every scheduled function";
             let clobberStart = elapsed () in
             let localWrites =
-              (match arch with
-                | Platform.ARM64 ->
-                    ARM64CalleeClobbers.summariesWithKnown callWrites allocated
-                | Platform.X86_64 ->
-                    X64CalleeClobbers.summariesWithKnown callWrites allocated)
-              |> FunctionIdMap.filter (fun id _ ->
-                  not (F.mem id ambiguousLocalIds))
+              match arch with
+              | Platform.ARM64 ->
+                  ARM64CalleeClobbers.summariesWithKnown callWrites allocated
+              | Platform.X86_64 ->
+                  X64CalleeClobbers.summariesWithKnown callWrites allocated
             in
-            let knownWrites =
-              FunctionIdMap.fold
-                (fun writes id value -> FunctionIdMap.add id value writes)
-                knownWrites localWrites
-            in
+            let knownWrites = FunctionIdMap.merge knownWrites localWrites in
             let visits = recordStages [ "Clobber Summary" ] group visits in
             recordPassTiming passTimingRecorder "Call Graph Clobber Summary"
               (elapsed () -. clobberStart);
             let knownTypedConstants =
-              FunctionIdMap.fold
-                (fun known id value ->
-                  if F.mem id ambiguousLocalIds then known
-                  else FunctionIdMap.add id value known)
-                knownTypedConstants typedConstants
+              FunctionIdMap.merge knownTypedConstants typedConstants
             in
             let batchSummaries =
               List.fold_left
@@ -854,17 +780,15 @@ let lowerToAllocatedLirWithKnownGroups ?afterTailCalls externalSummaries target
                         Crash.crash "Compiled function lacks a purity summary"
                   in
                   let writes =
-                    if F.mem func.LIR.id ambiguousLocalIds then None
-                    else
-                      match FunctionIdMap.tryFind func.LIR.id knownWrites with
-                      | Some value -> Some value
-                      | None ->
-                          Crash.crash
-                            (match arch with
-                            | Platform.ARM64 ->
-                                "Final ARM64 function lacks a clobber summary"
-                            | Platform.X86_64 ->
-                                "Final x64 function lacks a clobber summary")
+                    match FunctionIdMap.tryFind func.LIR.id knownWrites with
+                    | Some value -> Some value
+                    | None ->
+                        Crash.crash
+                          (match arch with
+                          | Platform.ARM64 ->
+                              "Final ARM64 function lacks a clobber summary"
+                          | Platform.X86_64 ->
+                              "Final x64 function lacks a clobber summary")
                   in
                   let summary =
                     {
@@ -885,34 +809,16 @@ let lowerToAllocatedLirWithKnownGroups ?afterTailCalls externalSummaries target
                         | Platform.ARM64 -> None);
                     }
                   in
-                  C.mergeFunctionSummaries summaries
-                    (FunctionIdMap.ofList [ (func.LIR.id, summary) ]))
+                  FunctionIdMap.add func.LIR.id summary summaries)
                 FunctionIdMap.empty allocated
             in
-            let published = C.mergeFunctionSummaries published batchSummaries in
-            let catalog = C.mergeFunctionSummaries catalog batchSummaries in
-            let knownPurity =
-              FunctionIdMap.fold
-                (fun known id value ->
-                  if F.mem id ambiguousLocalIds then known
-                  else FunctionIdMap.add id value known)
-                knownPurity purity
-            in
-            let knownEffectFree =
-              F.fold
-                (fun id known ->
-                  if F.mem id ambiguousLocalIds then known else F.add id known)
-                effectFree knownEffectFree
-            in
-            let knownRemovable =
-              F.fold
-                (fun id known ->
-                  if F.mem id ambiguousLocalIds then known else F.add id known)
-                newlyRemovable knownRemovable
-            in
+            let published = FunctionIdMap.merge published batchSummaries in
+            let catalog = FunctionIdMap.merge catalog batchSummaries in
+            let knownPurity = FunctionIdMap.merge knownPurity purity in
+            let knownEffectFree = batchEffectFree in
+            let knownRemovable = F.union newlyRemovable knownRemovable in
             compile knownPurity knownEffectFree knownRemovable
-              knownTypedConstants knownWrites published catalog helperIds
-              (allocated :: completed) visits rest
+              knownTypedConstants knownWrites published catalog visits rest
       in
       let initialFactsStart = elapsed () in
       let initialPurity =
@@ -938,62 +844,30 @@ let lowerToAllocatedLirWithKnownGroups ?afterTailCalls externalSummaries target
             Option.map (fun value -> (id, value)) (targetWrites summary))
         |> FunctionIdMap.ofList
       in
-      let initialCatalog =
-        F.fold
-          (fun id summaries -> FunctionIdMap.add id C.unknownSummary summaries)
-          ambiguousLocalIds externalSummaries
-      in
       recordPassTiming passTimingRecorder "Call Graph Initial Facts"
         (elapsed () -. initialFactsStart);
       compile initialPurity initialRemovable initialRemovable
-        initialTypedConstants initialWrites FunctionIdMap.empty initialCatalog
-        M.empty [] initialVisits components)
+        initialTypedConstants initialWrites FunctionIdMap.empty
+        externalSummaries initialVisits components)
   in
-  let compileWithTiming label funcs =
-    if funcs = [] then Ok ([], FunctionIdMap.empty)
-    else
-      let start = elapsed () in
-      Result.map
-        (fun compiled ->
-          recordPassTiming passTimingRecorder label (elapsed () -. start);
-          compiled)
-        (compileFunctions funcs)
+  let start = elapsed () in
+  let* summaries = compileFunctions () in
+  recordPassTiming passTimingRecorder "Call Graph Compilation"
+    (elapsed () -. start);
+  (* Restore input order from the bodies published by the scheduler. *)
+  let body (func : SSAANF.functionDef) =
+    match FunctionIdMap.tryFind func.SSAANF.id summaries with
+    | Some { C.version = Some version; _ }
+      when version.C.body.LIR.name = func.SSAANF.name ->
+        version.C.body
+    | _ ->
+        Crash.crash ("Missing compiled function for '" ^ func.SSAANF.name ^ "'")
   in
-  let* compiled, summaries =
-    compileWithTiming "Call Graph Compilation" functions
-  in
-  (* Keep per-name queues so duplicate function names from different compilation units preserve distinct bodies in original order. *)
-  let queues =
-    List.fold_right
-      (fun (func : LIR.functionDef) queues ->
-        let existing =
-          Option.value ~default:[] (M.find_opt func.LIR.name queues)
-        in
-        M.add func.LIR.name (func :: existing) queues)
-      compiled M.empty
-  in
-  let rec rebuildOrder names queues accumulated =
-    match names with
-    | [] -> List.rev accumulated
-    | name :: rest -> (
-        match M.find_opt name queues with
-        | Some (next :: remaining) ->
-            let queues =
-              if remaining = [] then M.remove name queues
-              else M.add name remaining queues
-            in
-            rebuildOrder rest queues (next :: accumulated)
-        | _ ->
-            Crash.crash
-              ("lowerToAllocatedLir: missing compiled function for '" ^ name
-             ^ "'"))
-  in
-  Ok (rebuildOrder functionOrder queues [], summaries)
+  Ok (List.map body functions, summaries)
 
 let lowerToAllocatedLirWithKnown externalSummaries target verbosity options
-    elapsed recorder releaseCache suffix functions typeMap registries projected
-    returnTypes =
+    elapsed recorder suffix functions typeMap registries projected returnTypes =
   lowerToAllocatedLirWithKnownGroups externalSummaries target verbosity options
-    elapsed recorder releaseCache suffix
+    elapsed recorder suffix
     [ (functions, typeMap) ]
     registries projected returnTypes

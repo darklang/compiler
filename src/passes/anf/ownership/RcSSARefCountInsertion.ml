@@ -147,7 +147,7 @@ let definitions ?(alsoSelf = fun _ -> false) ~ownListWalks ctx frontier
           (fun owned (param : A.typedParam) ->
             if
               P.rcShapeNeedsOwnedScopeRelease
-                (Shape.rcShapeForType ctx param.A.typ)
+                (Shape.outerShapeForType ctx param.A.typ)
             then Set.add param.A.id owned
             else owned)
           owned block.S.parameters)
@@ -325,7 +325,7 @@ let definitions ?(alsoSelf = fun _ -> false) ~ownListWalks ctx frontier
               || passedThrough index param
               || not
                    (P.rcShapeNeedsOwnedScopeRelease
-                      (Shape.rcShapeForType ctx param.A.typ)))
+                      (Shape.outerShapeForType ctx param.A.typ)))
             func.S.typedParams)
   in
   let ownedParams =
@@ -339,7 +339,7 @@ let definitions ?(alsoSelf = fun _ -> false) ~ownListWalks ctx frontier
                    iteration, so the next iteration can release the old ones. *)
                 || (ownsAccumulators && accumulator index param))
                 && P.rcShapeNeedsOwnedScopeRelease
-                     (Shape.rcShapeForType ctx param.A.typ)
+                     (Shape.outerShapeForType ctx param.A.typ)
               then Some param.A.id
               else None)
             func.S.typedParams))
@@ -826,7 +826,7 @@ let insertBlockLocalOperations ~ownListWalks ctx frontier selfTail
                         match M.find_opt source definitions.types with
                         | Some typ
                           when P.rcShapeNeedsBorrowedRetain
-                                 (Shape.rcShapeForType ctx typ) -> (
+                                 (Shape.outerShapeForType ctx typ) -> (
                             match ownerOf definitions source with
                             | Some owner
                               when returning
@@ -875,7 +875,7 @@ let insertBlockLocalOperations ~ownListWalks ctx frontier selfTail
                       (List.filter
                          (fun (_, typ) ->
                            P.rcShapeNeedsOwnedScopeRelease
-                             (Shape.rcShapeForType ctx typ))
+                             (Shape.outerShapeForType ctx typ))
                          (List.mapi
                             (fun index (_, typ) -> (index, typ))
                             descriptor.A.fields))
@@ -937,7 +937,7 @@ let insertBlockLocalOperations ~ownListWalks ctx frontier selfTail
                                  && exists
                                       (fun typ ->
                                         P.rcShapeNeedsBorrowedRetain
-                                          (Shape.rcShapeForType ctx typ))
+                                          (Shape.outerShapeForType ctx typ))
                                       (M.find_opt source definitions.types) ->
                               Some source
                           | _ -> None)
@@ -1195,7 +1195,7 @@ let insertBlockLocalOperations ~ownListWalks ctx frontier selfTail
             let needsRetain =
               match M.find_opt id definitions.types with
               | Some typ ->
-                  P.rcShapeNeedsBorrowedRetain (Shape.rcShapeForType ctx typ)
+                  P.rcShapeNeedsBorrowedRetain (Shape.outerShapeForType ctx typ)
                   && Option.is_none owner
               | None -> false
             in
@@ -1370,26 +1370,15 @@ let insertBlockLocalOperations ~ownListWalks ctx frontier selfTail
    flag, or the flag was specialized away as false and the call moves to the
    matching unique helper.
 *)
-let uniqueHelpers = ref None
-
 let uniqueHelperFor reg set name =
-  let byName =
-    match !uniqueHelpers with
-    | Some (known, table) when known == reg -> table
-    | _ ->
-        let table = Hashtbl.create 64 in
-        FunctionIdMap.iter
-          (fun id (candidate, _) ->
-            if List.exists (fun set -> starts set.unique candidate) uniqueSets
-            then Hashtbl.replace table candidate id)
-          reg;
-        uniqueHelpers := Some (reg, table);
-        table
-  in
-  Hashtbl.find_opt byName
-    (set.unique
-    ^ String.sub name (String.length set.helper)
-        (String.length name - String.length set.helper))
+  let helper = set.unique ^
+    String.sub name (String.length set.helper)
+      (String.length name - String.length set.helper) in
+  let id = AST.namedFunctionId helper in
+  match FunctionIdMap.tryFind id reg with
+  | None -> None
+  | Some (actual, _) when actual = helper -> Some id
+  | Some (actual, _) -> Crash.crash ("Unique helper " ^ helper ^ " conflicts with " ^ actual)
 
 let markUniqueSets reg (func : S.functionDef) =
   let setHelper target =

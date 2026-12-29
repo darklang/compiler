@@ -12,6 +12,5 @@ val removeUnusedRematerializedValues :
 val specializeProgramWithFunctionNames :
   ?compiledApart:(AST.functionId -> bool) ->
   string FunctionIdMap.t ->
-  int64 ->
   SSAANF.functionDef list ->
   specialization

@@ -15,7 +15,7 @@ val instr : LIR.instr -> StructuralValue.value
 val terminator : LIR.terminator -> StructuralValue.value
 val basicBlock : LIR.basicBlock -> StructuralValue.value
 val cfg : LIR.cfg -> StructuralValue.value
-val rcReleasePlanMemoKey : LIR.rcReleasePlanMemoKey -> StructuralValue.value
+val rcReleasePlanIdentity : LIR.rcReleasePlanIdentity -> StructuralValue.value
 
 val arm64ReleasePlanSummary :
   LIR.arm64ReleasePlanSummary -> StructuralValue.value

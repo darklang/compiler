@@ -3,7 +3,7 @@
 
 Usage: scripts/porting-regressions MAIN_DIR
 
-Compares TestResults/porting/declarations.tsv (tools/ledger/check_sources writes it) with
+Compares TestResults/porting/declarations.tsv (scripts/update-ledger.py writes it) with
 the same file from main's CI run in MAIN_DIR. Items new since main don't count; items
 gone since main don't either. Without main's file there's nothing to compare, so it passes.
 

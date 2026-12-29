@@ -7,13 +7,5 @@ val emitBinary :
   Backend_Arm64_CodeGen.generatedProgram ->
   Platform.os ->
   bool ->
-  (Symbolic.instr list ->
-  (unit -> ARM64_Encoding.preparedChunk) ->
-  ARM64_Encoding.preparedChunk)
-  option ->
-  (Symbolic.instr list list ->
-  (unit -> ARM64_Encoding.preparedChunk) ->
-  ARM64_Encoding.preparedChunk)
-  option ->
   (string -> float -> unit) option ->
   emitResult

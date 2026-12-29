@@ -28,9 +28,7 @@ module SiteOrder = struct
 
   let compare (first : t) (second : t) =
     let caller =
-      Int64.unsigned_compare
-        (AST.functionIdValue first.O.caller)
-        (AST.functionIdValue second.O.caller)
+      AST.compareFunctionId first.O.caller second.O.caller
     in
     if caller <> 0 then caller
     else

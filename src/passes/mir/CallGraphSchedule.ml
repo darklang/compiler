@@ -29,33 +29,33 @@ let directCallees (func : MIR.functionDef) =
     func.MIR.cfg.MIR.blocks Functions.empty
 
 (*
-   Every function receives a distinct graph node. A repeated canonical ID is
-   an unresolved edge: the scheduler cannot pick a body on the caller's behalf.
+   One local body must own each ID. Dropping an ambiguous edge would allow
+   a caller to run before its callee's facts are available.
    SCCs at equal dependency depth are batched to amortize stage setup.
    Nodes without incoming edges still own an empty row. Fill the
    consecutive domain once, without copying an array for every edge.
 *)
-let calleeFirst functions =
+let calleeFirst (functions : MIR.functionDef list) =
   let indexed = List.mapi (fun index func -> (index, func)) functions in
   let functionByIndex = Array.of_list functions in
   let byId =
     List.fold_left
       (fun grouped (index, (func : MIR.functionDef)) ->
-        FunctionIdMap.add func.MIR.id
-          (index
-          :: Option.value ~default:[]
-               (FunctionIdMap.tryFind func.MIR.id grouped))
-          grouped)
+        match FunctionIdMap.tryFind func.MIR.id grouped with
+        | None -> FunctionIdMap.add func.MIR.id index grouped
+        | Some previous ->
+            Crash.crash
+              (Printf.sprintf
+                 "Local functions '%s' and '%s' both define FunctionId %s"
+                 functionByIndex.(previous).MIR.name func.MIR.name
+                 (AST.functionIdString func.MIR.id)))
       FunctionIdMap.empty indexed
   in
   let graph =
     Array.map
       (fun func ->
         Functions.elements (directCallees func)
-        |> List.filter_map (fun id ->
-            match FunctionIdMap.tryFind id byId with
-            | Some [ unique ] -> Some unique
-            | _ -> None)
+        |> List.filter_map (fun id -> FunctionIdMap.tryFind id byId)
         |> Set.of_list)
       functionByIndex
   in

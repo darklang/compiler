@@ -23,38 +23,34 @@ val allocateRegistersForFunction :
 
 val lowerToAllocatedLirWithKnownGroups :
   ?afterTailCalls:(SSAANF.functionDef list -> SSAANF.functionDef list) ->
-  CompilationCacheIdentity.functionSummary FunctionIdMap.t ->
+  FunctionSummary.functionSummary FunctionIdMap.t ->
   Platform.target ->
   int ->
   CompilerOptions.compilerOptions ->
   (unit -> float) ->
   CompilerOptions.passTimingRecorder option ->
-  ARM64CodeGenTypes.releasePlanSummaryCache option ->
   string ->
   (SSAANF.functionDef list * ANF.typeMap) list ->
   AST_to_ANF.registries ->
   (MIR.variantRegistry * MIR.recordRegistry) option ->
   (string * AST.semanticType) FunctionIdMap.t ->
-  ( LIR.functionDef list
-    * CompilationCacheIdentity.functionSummary FunctionIdMap.t,
+  ( LIR.functionDef list * FunctionSummary.functionSummary FunctionIdMap.t,
     string )
   result
 
 val lowerToAllocatedLirWithKnown :
-  CompilationCacheIdentity.functionSummary FunctionIdMap.t ->
+  FunctionSummary.functionSummary FunctionIdMap.t ->
   Platform.target ->
   int ->
   CompilerOptions.compilerOptions ->
   (unit -> float) ->
   CompilerOptions.passTimingRecorder option ->
-  ARM64CodeGenTypes.releasePlanSummaryCache option ->
   string ->
   SSAANF.functionDef list ->
   ANF.typeMap ->
   AST_to_ANF.registries ->
   (MIR.variantRegistry * MIR.recordRegistry) option ->
   (string * AST.semanticType) FunctionIdMap.t ->
-  ( LIR.functionDef list
-    * CompilationCacheIdentity.functionSummary FunctionIdMap.t,
+  ( LIR.functionDef list * FunctionSummary.functionSummary FunctionIdMap.t,
     string )
   result

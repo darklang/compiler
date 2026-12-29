@@ -407,13 +407,7 @@ let buildProgram test =
     | _ -> nested
   in
   let ids =
-    AST.allocateFunctionIds
-      (List.to_seq
-         [
-           TestIds.functionIdForName "_start";
-           TestIds.functionIdForName "__dark_compiler_program_entry";
-         ])
-      (List.to_seq (closureNames typed))
+    FunctionIdMap.generatedIds (List.to_seq (closureNames typed))
   in
   let rootRegister, preserved =
     match test.placement with
@@ -441,8 +435,8 @@ let buildProgram test =
   in
   let metadata : MemoryModel.rcMetadata =
     {
-      MemoryModel.releasePlanCacheKey =
-        ReleasePlanFingerprint.rcReleasePlanCacheKey typed.typ plan;
+      MemoryModel.releasePlanTypeKey =
+        ReleasePlanFingerprint.rcReleasePlanTypeKey typed.typ plan;
       releasePlan = Some plan;
       sourceType = Some typed.typ;
     }

@@ -25,7 +25,7 @@ val testRcShapeOwnershipHelpersClassifyRecursiveRelease : unit -> testResult
 val testRcShapeReleasePlanClassifiesFieldCleanup : unit -> testResult
 val testRcSourceTypeFingerprintIsStructuralAndStable : unit -> testResult
 val testRcReleasePlanFingerprintIsCompositionalAndStable : unit -> testResult
-val testRcReleasePlanCacheKeyOnlyFingerprintsLargePlans : unit -> testResult
+val testRcReleasePlanTypeKeyOnlyFingerprintsLargePlans : unit -> testResult
 val testRcReleasePlanOfTypeUsesRecordMetadata : unit -> testResult
 val testRcReleasePlanOfTypeUsesSumPayloadMetadata : unit -> testResult
 val testRcReleasePlanOfTypeWithSumsUsesVariantMetadata : unit -> testResult

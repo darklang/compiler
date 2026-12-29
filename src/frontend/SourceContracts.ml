@@ -3,13 +3,8 @@ module W = WrittenTypes
 module M = StringOrder.Map
 module S = StringOrder.Set
 
-type context = {
-  types : WrittenTypeSupport.typeInventory;
-  traits : S.t;
-  environment : WrittenChecking.environment option;
-}
+type contract = string list * W.declaration * W.declaration
 
-let emptyContext = { types = M.empty; traits = S.empty; environment = None }
 let ( let* ) = Result.bind
 
 let parameters declared references =
@@ -172,7 +167,7 @@ let typeContract types traits path (declaration : W.typeDecl) =
   let* bounds = bounds types traits path names declaration.W.bounds in
   Ok (List.length names, shape, bounds)
 
-let initializerType context sources path body =
+let initializerType environment path body =
   let expression = W.DExpr body in
   let declarations =
     if path = [] then [ expression ]
@@ -193,118 +188,81 @@ let initializerType context sources path body =
     |> Result.map_error (fun _ -> "Invalid value contract expression")
   in
   let* typ, _, _ =
-    WrittenChecking.checkSourceUnitsWithBase context.environment true false
-      (sources @ [ unit_ ])
+    WrittenChecking.checkSourceUnitsWithBase (Some environment) true false
+      [ unit_ ]
   in
   Ok typ
 
-let check ~context ~sources contracts =
-  if contracts = [] then Ok ()
-  else
-    let* items =
-      ResultList.traverse WrittenSource.items sources |> Result.map List.concat
+let failures environment contracts =
+  let types, traits = WrittenChecking.contractTypes environment in
+  let check (path, original, replacement) =
+    let mismatch ?(detail = "") name =
+      Error
+        ("Replacement contract mismatch for "
+        ^ String.concat "." (path @ [ name ])
+        ^ detail)
     in
-    let* selectedTypes = WrittenDeclarations.predeclareTypes items in
-    let types = M.fold M.add selectedTypes context.types in
-    let traits =
-      List.fold_left
-        (fun found -> function
-          | WrittenSource.Trait (path, declaration) ->
-              S.add
-                (String.concat "." (path @ [ declaration.W.name.W.name ]))
-                found
-          | WrittenSource.Function _ | WrittenSource.Value _
-          | WrittenSource.Type _ | WrittenSource.Impl _
-          | WrittenSource.Expression _ ->
-              found)
-        context.traits items
+    let signature (_, types, _) =
+      String.concat " -> " (List.map CheckingDiagnostics.typeToString types)
     in
-    let valueContext =
-      lazy
-        (match sources with
-        | [] -> Ok context
-        | _ ->
-            let* _, _, environment =
-              WrittenChecking.checkSourceUnitsWithBase context.environment true
-                false sources
-            in
-            Ok { context with environment = Some environment })
-    in
-    let check (path, original, replacement) =
-      let mismatch ?(detail = "") name =
+    match (original, replacement) with
+    | W.DFunction original, W.DFunction replacement ->
+        let* expected = functionContract types traits path original in
+        let* actual = functionContract types traits path replacement in
+        if expected = actual then Ok ()
+        else
+          mismatch
+            ~detail:
+              (": upstream " ^ signature expected ^ ", replacement "
+             ^ signature actual)
+            original.W.name.W.name
+    | W.DType original, W.DType replacement ->
+        let* expected = typeContract types traits path original in
+        let* actual = typeContract types traits path replacement in
+        if expected = actual then Ok () else mismatch original.W.name.W.name
+    | W.DValue original, W.DValue replacement ->
+        let* expected =
+          initializerType environment path original.W.body
+          |> Result.map_error (fun message ->
+              "Cannot establish upstream val contract for "
+              ^ original.W.name.W.name ^ ": " ^ message)
+        in
+        let* actual = initializerType environment path replacement.W.body in
+        if canonicalUnknowns expected = canonicalUnknowns actual then Ok ()
+        else mismatch original.W.name.W.name
+    | ( ( W.DFunction _ | W.DType _ | W.DValue _ | W.DTrait _ | W.DImpl _
+        | W.DModule _ | W.DExpr _ | W.DAssertion _ | W.DTest _ ),
+        ( W.DFunction _ | W.DType _ | W.DValue _ | W.DTrait _ | W.DImpl _
+        | W.DModule _ | W.DExpr _ | W.DAssertion _ | W.DTest _ ) ) ->
         Error
-          ("Replacement contract mismatch for "
-          ^ String.concat "." (path @ [ name ])
-          ^ detail)
-      in
-      let signature (_, types, _) =
-        String.concat " -> " (List.map CheckingDiagnostics.typeToString types)
-      in
-      match (original, replacement) with
-      | W.DFunction original, W.DFunction replacement ->
-          let* expected = functionContract types traits path original in
-          let* actual = functionContract types traits path replacement in
-          if expected = actual then Ok ()
-          else
-            mismatch
-              ~detail:
-                (": upstream " ^ signature expected ^ ", replacement "
-               ^ signature actual)
-              original.W.name.W.name
-      | W.DType original, W.DType replacement ->
-          let* expected = typeContract types traits path original in
-          let* actual = typeContract types traits path replacement in
-          if expected = actual then Ok () else mismatch original.W.name.W.name
-      | W.DValue original, W.DValue replacement ->
-          let* context = Lazy.force valueContext in
-          let* expected =
-            initializerType context [] path original.W.body
-            |> Result.map_error (fun message ->
-                "Cannot establish upstream val contract for "
-                ^ original.W.name.W.name ^ ": " ^ message)
-          in
-          let* actual = initializerType context [] path replacement.W.body in
-          if canonicalUnknowns expected = canonicalUnknowns actual then Ok ()
-          else mismatch original.W.name.W.name
-      | ( ( W.DFunction _ | W.DType _ | W.DValue _ | W.DTrait _ | W.DImpl _
-          | W.DModule _ | W.DExpr _ | W.DAssertion _ | W.DTest _ ),
-          ( W.DFunction _ | W.DType _ | W.DValue _ | W.DTrait _ | W.DImpl _
-          | W.DModule _ | W.DExpr _ | W.DAssertion _ | W.DTest _ ) ) ->
-          Error
-            "Replacements currently require a function, type or val of the \
-             same kind"
-    in
-    let isValue (_, original, _) =
-      match original with
-      | W.DValue _ -> true
-      | W.DFunction _ | W.DType _ | W.DTrait _ | W.DImpl _ | W.DModule _
-      | W.DExpr _ | W.DAssertion _ | W.DTest _ ->
-          false
-    in
-    let values, declarations = List.partition isValue contracts in
-    (* Every mismatch is reported, so a pin move can be worked through at
+          "Replacements currently require a function, type or val of the same \
+           kind"
+  in
+  (* Every mismatch is reported, so a pin move can be worked through at
        once rather than one contract per run. *)
-    match
-      List.filter_map
-        (fun contract ->
-          match check contract with
-          | Ok () -> None
-          | Error message when String.starts_with ~prefix:"Replacement" message
-            ->
-              Some message
-          | Error message ->
-              let path, original, _ = contract in
-              let name =
-                match original with
-                | W.DFunction fn -> fn.W.name.W.name
-                | W.DType typ -> typ.W.name.W.name
-                | W.DValue value -> value.W.name.W.name
-                | W.DTrait _ | W.DImpl _ | W.DModule _ | W.DExpr _
-                | W.DAssertion _ | W.DTest _ ->
-                    ""
-              in
-              Some (String.concat "." (path @ [ name ]) ^ ": " ^ message))
-        (declarations @ values)
-    with
-    | [] -> Ok ()
-    | messages -> Error (String.concat "\n" messages)
+  List.filter_map
+    (fun ((path, original, _) as contract) ->
+      match check contract with
+      | Ok () -> None
+      | Error message ->
+          let name =
+            match original with
+            | W.DFunction fn -> fn.W.name.W.name
+            | W.DType typ -> typ.W.name.W.name
+            | W.DValue value -> value.W.name.W.name
+            | W.DTrait _ | W.DImpl _ | W.DModule _ | W.DExpr _ | W.DAssertion _
+            | W.DTest _ ->
+                Crash.crash "Invalid replacement contract"
+          in
+          let name = String.concat "." (path @ [ name ]) in
+          let diagnostic =
+            if String.starts_with ~prefix:"Replacement" message then message
+            else name ^ ": " ^ message
+          in
+          Some (name, diagnostic))
+    contracts
+
+let check environment contracts =
+  match failures environment contracts with
+  | [] -> Ok ()
+  | errors -> Error (String.concat "\n" (List.map snd errors))

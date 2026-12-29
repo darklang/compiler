@@ -2,3 +2,10 @@
 type Color = | Red | Green
 Red = Color.Red
 Darklang.Language.Tests.MatchExpressions.headTail([1s64, 2s64]) = compileerror="Unknown function or value"
+
+// An upstream trait with the same shape must not supply a local implementation.
+trait LocalShow<'a> =
+  let show(value: 'a): String
+impl LocalShow for Int64 =
+  let show(value: Int64): String = "local"
+LocalShow.show(42s64) = "local"

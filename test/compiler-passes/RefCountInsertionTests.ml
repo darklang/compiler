@@ -109,8 +109,8 @@ let tests =
       MemoryShapeTests.testRcSourceTypeFingerprintIsStructuralAndStable );
     ( "Rc release-plan fingerprints are compositional and stable",
       MemoryShapeTests.testRcReleasePlanFingerprintIsCompositionalAndStable );
-    ( "Rc release-plan cache keys are compact only for large plans",
-      MemoryShapeTests.testRcReleasePlanCacheKeyOnlyFingerprintsLargePlans );
+    ( "Rc release-plan type keys are compact only for large plans",
+      MemoryShapeTests.testRcReleasePlanTypeKeyOnlyFingerprintsLargePlans );
     ( "RcReleasePlan of type uses record metadata",
       MemoryShapeTests.testRcReleasePlanOfTypeUsesRecordMetadata );
     ( "RcReleasePlan of type uses sum payload metadata",

@@ -103,9 +103,9 @@ let translateProgram ?profile ?(os = Platform.Linux)
               | _ -> false)))
   in
   let functionNames =
-    functions
-    |> List.map (fun (func : LIR.functionDef) -> (func.LIR.id, func.LIR.name))
-    |> FunctionIdMap.ofList
+    List.fold_left (fun names (func : LIR.functionDef) ->
+      FunctionIdMap.addName func.LIR.id func.LIR.name names)
+      FunctionIdMap.empty functions
   in
   let closureCaptureTypes = closureCaptureTypesFromParams functions in
   let unionLabelSets sets =
@@ -331,7 +331,7 @@ let translateProgram ?profile ?(os = Platform.Linux)
             | LIR.ClosureHeap -> "closure:")
           ^
           match metadata with
-          | Some { MemoryModel.releasePlanCacheKey = Some key; _ } -> "t" ^ key
+          | Some { MemoryModel.releasePlanTypeKey = Some key; _ } -> "t" ^ key
           | Some { MemoryModel.releasePlan = Some plan; _ } ->
               ReleasePlanFingerprint.rcReleasePlanFingerprint plan
           | _ -> "none"

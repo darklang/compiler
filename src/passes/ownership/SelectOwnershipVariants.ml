@@ -10,7 +10,7 @@ let ( let* ) = Result.bind
 
 (*
    Canonical group boundaries exclude callee-local identities and discovery
-   order so equivalent requests share one materialization/cache identity.
+   order so equivalent requests share one materialization identity.
 *)
 type candidateIdentity =
   | CandidateIdentity of (string * O.callSignature) NonEmptyList.t

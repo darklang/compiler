@@ -628,14 +628,14 @@ let testRcReleasePlanFingerprintIsCompositionalAndStable () =
                 samples recursive)))
   else Ok ()
 
-let testRcReleasePlanCacheKeyOnlyFingerprintsLargePlans () =
+let testRcReleasePlanTypeKeyOnlyFingerprintsLargePlans () =
   let smallType = AST.TTuple [ AST.TString; AST.TInt64 ] in
   let smallPlan = rcReleasePlanOfType StringOrder.Map.empty smallType in
   let largeType = AST.TTuple (List.init 30 (fun _ -> AST.TString)) in
   let largePlan = rcReleasePlanOfType StringOrder.Map.empty largeType in
   match
-    ( rcReleasePlanCacheKey smallType smallPlan,
-      rcReleasePlanCacheKey largeType largePlan )
+    ( rcReleasePlanTypeKey smallType smallPlan,
+      rcReleasePlanTypeKey largeType largePlan )
   with
   | None, Some key when key = rcSourceTypeFingerprint largeType -> Ok ()
   | small, large ->
@@ -925,8 +925,8 @@ let tests =
       testRcSourceTypeFingerprintIsStructuralAndStable );
     ( "Rc release-plan fingerprints are compositional and stable",
       testRcReleasePlanFingerprintIsCompositionalAndStable );
-    ( "Rc release-plan cache keys are compact only for large plans",
-      testRcReleasePlanCacheKeyOnlyFingerprintsLargePlans );
+    ( "Rc release-plan type keys are compact only for large plans",
+      testRcReleasePlanTypeKeyOnlyFingerprintsLargePlans );
     ( "RcReleasePlan of type uses record metadata",
       testRcReleasePlanOfTypeUsesRecordMetadata );
     ( "RcReleasePlan of type uses sum payload metadata",

@@ -27,7 +27,7 @@ for diagnostics, generated symbols, and boundaries that still consume names.
 | `BindingId` | One lexical binder: a parameter, `let`/pattern binder, recursive local, or top-level value | Equal spelling does not imply equal binding. Shadowing, free-variable analysis, closure capture, substitution, and lowering must follow the selected declaration. | Assigned around the parsed/checked boundary and consumed when checked locals become HIR values or ANF temporaries. |
 | `FunctionId` | One canonical direct function target | Calls, function references, closures, call graphs, optimization registries, reachability, MIR/LIR calls, and backend symbol lookup must agree on the target without re-resolving its spelling. | Carried from `CheckedAST` through HIR/ANF, MIR, LIR, and code generation. |
 | `TypeId` | One nominal record, sum, or alias declaration | A checked constructor or record reference needs a declaration identity distinct from the spelling originally used, especially through aliases and imports. | Stored on checked type definitions, record references, and constructor references; current lowering translates it back through type metadata before ANF. |
-| `ConstructorId` | One case of one sum type | Case names are not globally unique. The ID prevents `A.Error` and `B.Error` from being confused and carries the already-validated runtime tag. | Stored in checked constructor expressions and patterns; lowered to the runtime tag and layout. |
+| `ConstructorId` | One case of one sum type | Case names are not globally unique. The declaring type distinguishes `A.Error` from `B.Error` even if their runtime tags coincide. | Stored in checked constructor expressions and patterns; lowered to the runtime tag and layout. |
 | `FieldId` | One field of one record type | Field names such as `name` or `value` are not globally unique. The ID records the declaring field selected by type checking and carries its physical field index. | Stored in checked record construction, update, and access; lowered to the layout index. |
 | `ScopeBoundaryId` | A lexical boundary containing recursive candidates | Same-named recursive candidates in nested scopes must not be grouped together merely because their spelling matches. | Assigned after parsing and used while resolving recursive declarations. |
 | `RecursiveMemberId` | One declaration eligible for recursive treatment | A member needs stable identity before the compiler knows whether it is ordinary, self-recursive, mutually recursive, or already completed. It also gives a singleton local-recursion group a collision-free seed. | Assigned after parsing and carried in parsed, resolved, typed, and lowered recursion evidence. |
@@ -48,21 +48,30 @@ global binding namespace or recursively rewriting either body. The recursion
 IDs remain deterministic structural IDs assigned to one parsed program and
 travel with that body's recursion evidence.
 
-`FunctionId` is a private `uint64` assigned from an immutable function catalog.
-The checker and later function-generating passes thread that catalog through
-construction. A known canonical name reuses its ID; each new function takes
-the next ordinal. Names stay in the catalog for diagnostics and emitted
-symbols. Independently allocated catalogs cannot be composed when the same
-ordinal names different functions. `TypeId` is likewise a compact integer
-allocated while constructing checked syntax. The immutable type catalog from
-a checked base is threaded into later construction, so imported names reuse
-their IDs and new type names consume the next integer.
+`FunctionId` is a private unsigned 64-bit number. The checker derives the
+low 62 bits from the canonical qualified name using the first 62 bits of
+its MD5 digest in big-endian order. The upper bits distinguish generated
+helpers and owning entries. Zero and one remain reserved for `_start` and
+the program entry. Catalog insertion, composition and code generation
+check the reverse mapping. A collision between two names is a compiler
+error. Assigning a replacement number would depend on insertion order.
 
-`ConstructorId` combines its integer `TypeId` owner and case name with the
-already-validated runtime tag. `FieldId` combines the same kind of owner with
-the physical field index; field names remain in the declaration catalog.
-Lowering reads layout directly from the ID instead of consulting a global
-tag/index map. These distinct ID types are not interchangeable raw integers.
+The same declaration gets the same number in an ordinary library and a
+library that also includes test helpers. Lifted closures use a counter
+local to the enclosing declaration. A literal specialization uses its typed
+pattern, including exact floating-point bits, independent of call frequency.
+These identities describe declarations within a linked program. A new
+body for the same name in another program can have the same ID. A function
+ID alone cannot establish that two bodies or compilation options agree.
+
+`TypeId` stores the full canonical nominal name. Catalogs still track which
+declarations are in scope. `ConstructorId` combines its `TypeId` owner and
+case name. The checker records the runtime tag in the program's layout.
+For example, adding `Other.Allow` can change the tag of `Rule.Allow` while
+its identity stays fixed. Lowering uses the destination variant registry.
+A compiled body that embeds a tag is specific to that layout. `FieldId`
+pairs its owner with the physical field index. Field names remain in the
+declaration catalog.
 
 Reusable checked units pair their syntax with a small declaration catalog.
 Composition merges those catalogs structurally and reuses the original syntax;
@@ -72,7 +81,7 @@ creates a new body.
 
 Constructor IDs needed by a checked unit are obtained from its validated
 variant lookup on demand. The immutable lookup is shared with the unit instead
-of copying every stdlib constructor into two catalog indexes for each small
+of copying every stdlib constructor into a separate index for each small
 program or generated helper. Checked top-level value references likewise keep
 their canonical binding IDs through import; materialization does not resolve
 their names again.
@@ -127,10 +136,12 @@ registries are still commonly keyed by nominal type name. `TypeId` protects
 checked nominal references, but it is not yet carried by every occurrence
 inside the compiler's type representation.
 
-The checked-program construction boundary erases any still-open inference
-identity to its stable display variable while it converts the typed AST. Thus
-separate call sites stay distinct during checking, but alpha-equivalent open
-specializations can share downstream compiled work.
+An inferred variable can remain open when its element type is irrelevant,
+as in a generic emptiness check over an empty list. Its name can then appear
+in a specialization. The checker numbers fresh variables within each body
+and qualifies the counter with the enclosing function ID, canonical value
+name, or program entry. Adding a helper before the caller leaves the same
+specialization name and function ID in both libraries.
 
 Declared type-parameter names remain locally bound variables used by
 substitution. Only a fresh instance made for a generic call has the opaque
@@ -164,8 +175,7 @@ Some strings are not substitutes for semantic identity:
 - intrinsic and runtime-helper names select compiler-provided behavior at the
   boundary where those helpers are registered;
 - dump filters and diagnostics operate on display names;
-- mangled specialization/helper names are generated symbol names and cache or
-  emission keys;
+- mangled specialization and helper names identify generated symbols at emission,
 - record field names and constructor names retained beside their IDs are used
   for source-compatible rendering and errors;
 - string and float literal-pool keys represent literal values, not declarations.

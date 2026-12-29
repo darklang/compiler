@@ -28,9 +28,9 @@ let canUseTransparentSumPayload = function
      two (`let r = f x in (r, Wrapped r)` read 0.0). It stays boxed. *)
   | TFloat64 -> false
   | TInt8 | TInt16 | TInt32 | TInt64 | TInt128 | TInt | TUInt8 | TUInt16
-  | TUInt32 | TUInt64 | TUInt128 | TBool | TDateTime | TUnit
-  | TString | TChar | TBlob | TTuple _ | TRecord _ | TSum _ | TList _ | TDict _
-  | TStream _ | TFunction _ | TInternalRawPtr ->
+  | TUInt32 | TUInt64 | TUInt128 | TBool | TDateTime | TUnit | TString | TChar
+  | TBlob | TTuple _ | TRecord _ | TSum _ | TList _ | TDict _ | TStream _
+  | TFunction _ | TInternalRawPtr ->
       true
 
 let sortedPayloads (info : rcSumShapeInfo) =
@@ -226,7 +226,9 @@ let shapeOfTypeWithSums ~shallow registry recordParams
         match (M.find_opt name registry, M.find_opt name recordParams) with
         | Some fields, Some parameters ->
             let subst = rcShapeTypeSubstitution parameters args in
-            List.map (fun (_, value) -> applyRcShapeTypeSubstitution subst value) fields
+            List.map
+              (fun (_, value) -> applyRcShapeTypeSubstitution subst value)
+              fields
         | _ when M.mem name sumReg -> fieldTypes (TSum (name, args))
         | _ -> [])
     | TSum (name, args) -> (
@@ -234,7 +236,8 @@ let shapeOfTypeWithSums ~shallow registry recordParams
         | Some info ->
             let subst = rcShapeTypeSubstitution info.typeParams args in
             List.filter_map
-              (fun (_, value) -> Option.map (applyRcShapeTypeSubstitution subst) value)
+              (fun (_, value) ->
+                Option.map (applyRcShapeTypeSubstitution subst) value)
               info.payloads
         | None when M.mem name registry -> fieldTypes (TRecord (name, args))
         | None -> [])
@@ -246,31 +249,26 @@ let shapeOfTypeWithSums ~shallow registry recordParams
   (* Whether a nominal type can reach itself through its fields, in a type
      graph big enough that spelling it out at each occurrence costs more than
      a helper call: small graphs stay inline, as before. *)
-  let cyclicTypes = Hashtbl.create 16 in
   let cyclic target =
-    match Hashtbl.find_opt cyclicTypes target with
-    | Some result -> result
-    | None ->
-        (* Types whose arguments grow as they recurse never repeat, so the
+    (* Types whose arguments grow as they recurse never repeat, so the
            search stops at a fixed depth. *)
-        let seen = Hashtbl.create 64 in
-        let found = ref false in
-        let rec visit depth typ =
-          if typ = target then found := true
-          else if depth < 64 && not (Hashtbl.mem seen typ) then (
-            Hashtbl.replace seen typ ();
-            List.iter (visit (depth + 1)) (fieldTypes typ))
-        in
-        List.iter (visit 0) (fieldTypes target);
-        let result = !found && Hashtbl.length seen > 16 in
-        Hashtbl.replace cyclicTypes target result;
-        result
+    let seen = Hashtbl.create 64 in
+    let found = ref false in
+    let rec visit depth typ =
+      if typ = target then found := true
+      else if depth < 64 && not (Hashtbl.mem seen typ) then (
+        Hashtbl.replace seen typ ();
+        List.iter (visit (depth + 1)) (fieldTypes typ))
+    in
+    List.iter (visit 0) (fieldTypes target);
+    !found && Hashtbl.length seen > 16
   in
   (* Whether a nominal type's own shape is a heap block (a record, or a sum
      with payloads that is none of the special representations below). *)
   let rec heapBlock = function
     | TRecord (name, args) ->
-        M.mem name registry || (M.mem name sumReg && heapBlock (TSum (name, args)))
+        M.mem name registry
+        || (M.mem name sumReg && heapBlock (TSum (name, args)))
     | TSum (name, args) as source -> (
         match M.find_opt name sumReg with
         | None -> M.mem name registry
@@ -279,7 +277,8 @@ let shapeOfTypeWithSums ~shallow registry recordParams
             let concrete value = applyRcShapeTypeSubstitution subst value in
             let transparent =
               match info.payloads with
-              | [ (tag, Some value) ] when IntSet.mem tag info.unaryPayloadTags ->
+              | [ (tag, Some value) ] when IntSet.mem tag info.unaryPayloadTags
+                ->
                   canUseTransparentSumPayload (concrete value)
               | _ -> false
             in
@@ -294,7 +293,9 @@ let shapeOfTypeWithSums ~shallow registry recordParams
             && Option.is_none (nullablePointerSumPayloadType sumReg source)
             && (not spareList)
             && (not (isSpareImmediateSumType sumReg source))
-            && List.exists (fun (_, value) -> Option.is_some value) info.payloads)
+            && List.exists
+                 (fun (_, value) -> Option.is_some value)
+                 info.payloads)
     | _ -> false
   in
   let rec classify expanding = function
@@ -632,40 +633,12 @@ let rcReleasePlanOfType registry typ =
 
 (*
    Release plan for a source type using record and named-sum metadata.
-   Codegen asks for the plans of the same types at every decrement, so plans
-   are kept per type while the registries stay the same. Shared plans also
-   let their fingerprints be found without walking them.
 *)
-let releasePlans :
-    (recordRegistry
-    * rcSumShapeRegistry
-    * (semanticType, rcReleasePlan) Hashtbl.t)
-    option
-    ref =
-  ref None
-
 let rcReleasePlanOfTypeWithSums registry sums typ =
-  let plans =
-    match !releasePlans with
-    | Some (knownRegistry, knownSums, plans)
-      when knownRegistry == registry && knownSums == sums ->
-        plans
-    | _ ->
-        let plans = Hashtbl.create 64 in
-        releasePlans := Some (registry, sums, plans);
-        plans
-  in
-  match Hashtbl.find_opt plans typ with
-  | Some plan -> plan
-  | None ->
-      let plan =
-        rcShapeReleasePlan
-          (rcShapeOfTypeWithSums registry
-             (inferredRecordTypeParamsRegistry registry)
-             sums typ)
-      in
-      Hashtbl.replace plans typ plan;
-      plan
+  rcShapeReleasePlan
+    (rcShapeOfTypeWithSums registry
+       (inferredRecordTypeParamsRegistry registry)
+       sums typ)
 
 (*
    Collect the concrete recursive nominal roots referenced by a finite release plan.

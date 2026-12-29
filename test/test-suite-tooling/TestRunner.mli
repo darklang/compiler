@@ -78,20 +78,6 @@ type codegenProfileSummary = {
   codegen_ms : float;
   attributed_function_ms : float;
   program_overhead_ms : float;
-  cache_hits : int;
-  cache_misses : int;
-  release_plan_summary_cache_hits : int;
-  release_plan_summary_cache_misses : int;
-  anf_dependency_cache_hits : int;
-  anf_dependency_cache_misses : int;
-  compiled_dependency_cache_hits : int;
-  compiled_dependency_cache_misses : int;
-  metadata_group_cache_hits : int;
-  metadata_group_cache_misses : int;
-  function_group_cache_hits : int;
-  function_group_cache_misses : int;
-  helper_cache_hits : int;
-  helper_cache_misses : int;
 }
 
 type codegenProfilePayload = {

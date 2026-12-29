@@ -306,12 +306,7 @@ let buildRegistriesInternal ?overlayOf phaseRecorder symbols
            List.fold_left
              (fun lookup (variant : AST.variant) ->
                let tag =
-                 match C.tryFindConstructorId name variant.AST.name symbols with
-                 | Some id -> AST.constructorRuntimeTag id
-                 | None ->
-                     Crash.crash
-                       ("Missing constructor identity for '" ^ name ^ "."
-                      ^ variant.AST.name ^ "'")
+                 C.declaredConstructorTag name variant.AST.name symbols
                in
                let info = (name, params, tag, variant.AST.fields) in
                let lookup =
@@ -385,7 +380,7 @@ let buildRegistriesInternal ?overlayOf phaseRecorder symbols
   let functionNames =
     List.fold_left
       (fun names (func : C.functionDef) ->
-        FunctionIdMap.add func.C.id func.C.name names)
+        FunctionIdMap.addName func.C.id func.C.name names)
       (C.functionNames symbols) functions
   in
   let functionIds =
@@ -502,7 +497,7 @@ let mergeRegistriesWithTrace recorder (base : registries) (overlay : registries)
   in
   let functionNames =
     measure "AST -> SSA Registry: Function Name Merge" (fun () ->
-        FunctionIdMap.merge base.functionNames overlay.functionNames)
+        FunctionIdMap.fold (fun names id name -> FunctionIdMap.addName id name names) base.functionNames overlay.functionNames)
   in
   let functionIds = merge base.functionIds overlay.functionIds in
   let scopeContracts =
@@ -544,8 +539,9 @@ let mergeRegistriesWithTrace recorder (base : registries) (overlay : registries)
 let mergeRegistries base overlay = mergeRegistriesWithTrace None base overlay
 
 let typeContext (registries : registries) =
-  RcTypeFacts.create registries.typeReg registries.variantLookup registries.rcSumShapeReg
-    registries.funcReg registries.funcParams
+  RcTypeFacts.create registries.typeReg registries.variantLookup
+    registries.rcSumShapeReg registries.funcReg registries.funcParams
+    registries.recordFieldsReg registries.recordTypeParamsReg
 
 let convertFunctionsWithOwnershipWithTrace recorder symbols
     (registries : registries) gen functions =

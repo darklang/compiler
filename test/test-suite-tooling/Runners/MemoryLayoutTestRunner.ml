@@ -114,7 +114,7 @@ let runCase stdlib path test =
         packageValues = C.emptyPackageValueCatalog;
         packageManager = None;
         passTimingRecorder = None;
-        session = None;
+        codegenProfile = None;
       }
   in
   let* binary = report.O.result in

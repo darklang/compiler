@@ -66,7 +66,7 @@ type preambleContext = {
   context : pipelineContext;
   typeMap : ANF.typeMap;
   symbolicFunctions : LIR.functionDef list;
-  callGraphSummaries : CompilationCacheIdentity.functionSummary FunctionIdMap.t;
+  callGraphSummaries : FunctionSummary.functionSummary FunctionIdMap.t;
   symbolicCallGraph : SpecializationIdentity.FunctionSet.t FunctionIdMap.t;
 }
 
@@ -87,11 +87,12 @@ type stdlibResult = {
   typedAST : CheckedAST.program;
   context : pipelineContext;
   allocatedFunctions : LIR.functionDef list;
-  callGraphSummaries : CompilationCacheIdentity.functionSummary FunctionIdMap.t;
+  callGraphSummaries : FunctionSummary.functionSummary FunctionIdMap.t;
   stdlibCallGraph : SpecializationIdentity.FunctionSet.t FunctionIdMap.t;
   stdlibSsaFunctions : SSAANF.functionDef StringOrder.Map.t;
   stdlibFunctionIds : AST.functionId StringOrder.Map.t;
   stdlibDefinitionNames : string list;
+  stdlibTestHelpers : StringOrder.Set.t;
   stdlibLaunchState : SpecializationIdentity.FunctionSet.t;
   stdlibLaunchInitializer : launchInitializer option;
   stdlibInlineCandidates : SSAANF.functionDef FunctionIdMap.t;
@@ -153,5 +154,5 @@ type compileRequest = {
   packageValues : packageValueCatalog;
   packageManager : PackageManager.config option;
   passTimingRecorder : CompilerOptions.passTimingRecorder option;
-  session : CompilationSession.compilationSession option;
+  codegenProfile : CodegenProfile.t option;
 }

@@ -117,8 +117,6 @@ let defaultOptions : compilerOptions =
     dumpIRSummary = false;
   }
 
-(*  Explicit lifetime for reuse across a bounded group of compilations (the E2E *)
-(*  runner owns one per suite). No compiler-global cache is retained. *)
 type codegenFunctionMetric = {
   functionName : string;
   elapsed : int64;

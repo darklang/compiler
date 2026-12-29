@@ -60,8 +60,9 @@ unit, consume the summaries of their direct callees. Missing, ambiguous, and
 indirect callees remain unknown. MIR may substitute a constant result after a
 returning call; it removes the call only when the callee is also proven safe to
 omit. ARM64 and x64 allocation use finalized callee writes to choose registers
-and reduce call saves. A session cache key includes the callee facts actually
-consumed by dependency compilation.
+and reduce call saves. Each local ID must identify a single body. The scheduler
+rejects duplicates before ordering calls and returns the completed bodies in
+input order by ID.
 
 An effect-free proof is weaker than a proof that a call can be removed: mutable
 reads, traps and divergence remain distinct. A typed constant return describes

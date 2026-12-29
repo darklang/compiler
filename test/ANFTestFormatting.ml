@@ -227,8 +227,8 @@ and memoryModel_rcBoxedSumVariantRelease
 and memoryModel_rcMetadata (value : MemoryModel.rcMetadata) =
   record "RcMetadata"
     [
-      ( "ReleasePlanCacheKey",
-        option (fun item -> text item) value.MemoryModel.releasePlanCacheKey );
+      ( "ReleasePlanTypeKey",
+        option (fun item -> text item) value.MemoryModel.releasePlanTypeKey );
       ( "ReleasePlan",
         option
           (fun item -> memoryModel_rcReleasePlan item)

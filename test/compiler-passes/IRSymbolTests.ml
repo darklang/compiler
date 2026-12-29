@@ -9,7 +9,7 @@ module L = LIR
 (* Test result type *)
 type testResult = (unit, string) result
 
-(* Sequential allocation distinguishes names that collided under the former
+(* Exact identity distinguishes names that collided under the former
    31-bit FNV representation. *)
 let testFunctionIdentitiesDoNotHashCollide () =
   let generated = TestIds.functionIdForName "e2eBatchde340de328b830e8_Check5" in
@@ -19,29 +19,23 @@ let testFunctionIdentitiesDoNotHashCollide () =
   if generated <> stdlib then Ok ()
   else Error "Distinct function names received the same semantic identity"
 
-(* A threaded catalog reuses a name's identity and allocates the next
-   declaration immediately after it. *)
 let testFunctionIdentitiesComposeAcrossUnits () =
   let name = "User.Module.generated<Int64>" in
-  let first, symbols =
-    CheckedAST.internFunction name (CheckedAST.emptySymbols ())
+  let first, _ = CheckedAST.internFunction name (CheckedAST.emptySymbols ()) in
+  let other, symbols =
+    CheckedAST.internFunction "User.Module.other" (CheckedAST.emptySymbols ())
   in
-  let second, symbols = CheckedAST.internFunction name symbols in
-  let next, _ = CheckedAST.internFunction "User.Module.next" symbols in
-  if
-    first = second
-    && AST.functionIdValue next = Int64.add (AST.functionIdValue first) 1L
-  then Ok ()
-  else
-    Error "Threaded function allocation did not preserve and advance identities"
+  let second, _ = CheckedAST.internFunction name symbols in
+  if first = second && first <> other then Ok ()
+  else Error "Independent function catalogs disagree"
 
-(* identities allocated after owning entries already carry the owning bit *)
 let testOwningIdentitiesStayDistinct () =
-  let plain = AST.functionId 7L in
-  let owning = AST.owningFunctionId plain in
-  let late = AST.functionId (Int64.add (AST.functionIdValue owning) 1L) in
-  let ids = [ plain; owning; late; AST.owningFunctionId late ] in
-  if List.length (List.sort_uniq compare ids) = 4 then Ok ()
+  let plain = AST.namedFunctionId "worker" in
+  let helper = AST.generatedFunctionId "worker" in
+  let ids =
+    [ plain; helper; AST.owningFunctionId plain; AST.owningFunctionId helper ]
+  in
+  if List.length (List.sort_uniq AST.compareFunctionId ids) = 4 then Ok ()
   else Error "An owning entry shares the identity of another function"
 
 let instructions func =

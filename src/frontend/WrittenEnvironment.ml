@@ -32,14 +32,7 @@ let[@warning "-4"] typeCheckEnvironment program =
               List.fold_left
                 (fun variants (variant : AST.variant) ->
                   let tag =
-                    match
-                      C.tryFindConstructorId name variant.AST.name symbols
-                    with
-                    | Some id -> AST.constructorRuntimeTag id
-                    | None ->
-                        Crash.crash
-                          ("Missing constructor identity for '" ^ name ^ "."
-                         ^ variant.AST.name ^ "'")
+                    C.declaredConstructorTag name variant.AST.name symbols
                   in
                   let info = (name, params, tag, variant.AST.fields) in
                   M.add

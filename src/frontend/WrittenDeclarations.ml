@@ -14,6 +14,7 @@ let map = Result.map
 type environment = Environment of globals * C.symbols
 
 type expressionChecker =
+  WrittenCheckingState.owner ->
   WrittenTypeSupport.globals ->
   WrittenTypeSupport.locals ->
   CheckedAST.symbols ->
@@ -23,6 +24,9 @@ type expressionChecker =
 
 let includeAllocatedFunctions allocated (Environment (globals, symbols)) =
   Environment (globals, C.includeAllocatedFunctionNames allocated symbols)
+
+let contractTypes (Environment (globals, _)) =
+  globals.types, M.fold (fun name _ traits -> S.add name traits) globals.traits S.empty
 
 let packageLocations (Environment (globals, _)) =
   let names =
@@ -63,6 +67,55 @@ let[@warning "-4"] localDarkInternals (base : globals) items =
         (M.mem name intrinsics || M.mem name base.functions
        || M.mem name base.values || M.mem name base.types))
   |> S.of_list
+
+(* Trait methods and implementation aliases can have more than one spelling.
+   Drop aliases by their defining function, then rebuild the visible catalog. *)
+let withoutDeclarations hidden (Environment (globals, symbols)) =
+  let visible name = not (S.mem name hidden) in
+  let keep name _ = visible name in
+  let visibleFunction name (signature : functionSignature) =
+    let outsideHiddenOwner name =
+      match String.rindex_opt name '.' with
+      | None -> true
+      | Some dot -> visible (String.sub name 0 dot)
+    in
+    visible name && outsideHiddenOwner name
+    &&
+    match C.functionName signature.id symbols with
+    | Some canonical -> visible canonical && outsideHiddenOwner canonical
+    | None -> Crash.crash ("Missing declared function: " ^ name)
+  in
+  let functions = M.filter visibleFunction globals.functions in
+  let values = M.filter keep globals.values in
+  let item name _ names =
+    let leaf =
+      match String.rindex_opt name '.' with
+      | None -> name
+      | Some i -> String.sub name (i + 1) (String.length name - i - 1)
+    in
+    if S.mem leaf globals.itemNames then S.add leaf names else names
+  in
+  let access = globals.internalAccess in
+  let globals =
+    {
+      globals with
+      functions;
+      values;
+      types = M.filter keep globals.types;
+      traits = M.filter keep globals.traits;
+      implementations =
+        List.filter
+          (fun (impl : traitImplementation) -> visible impl.identity)
+          globals.implementations;
+      itemNames = M.fold item functions (M.fold item values S.empty);
+      internalAccess =
+        { access with darkDeclared = S.diff access.darkDeclared hidden };
+    }
+  in
+  let globals = { globals with functions = WrittenTraitSupport.functions globals } in
+  Result.map
+    (fun traits -> (Environment (globals, C.withTraitCatalog traits symbols), traits))
+    (WrittenTraitSupport.catalog globals symbols)
 
 let duplicate names =
   let rec loop seen = function
@@ -287,6 +340,8 @@ let checkTypeDeclaration internalAccess types colliding symbols path
 (* Predeclare annotated functions before checking bodies, so calls use stable
    identities regardless of source order. The nominal registry will replace
    the restricted resolver as type declarations are brought into this path. *)
+let builtinFunctions = [ "Builtin.crash" ]
+
 let[@warning "-4"] predeclareFunctions internalAccess types items symbols =
   let builtinFunctions, builtinSymbols =
     List.fold_left
@@ -305,7 +360,7 @@ let[@warning "-4"] predeclareFunctions internalAccess types items symbols =
             }
             functions,
           symbols ))
-      (M.empty, symbols) [ "Builtin.crash" ]
+      (M.empty, symbols) builtinFunctions
   in
   let intrinsicFunctions, intrinsicSymbols =
     M.fold
@@ -461,7 +516,7 @@ let checkFunction (checkExpression : expressionChecker) globals symbols path
                        }
                         : C.functionDef),
                       symbols ))
-                  (checkExpression
+                  (checkExpression (WrittenCheckingState.Function signature.id)
                      {
                        globals with
                        returnBoundary = Some (returnTarget, signature.return);
@@ -471,29 +526,28 @@ let checkFunction (checkExpression : expressionChecker) globals symbols path
                      }
                      locals symbols (Some signature.return) fn.WT.body)))
 
-let[@warning "-4"] attachRecursiveGroups program =
+(* Include references to predeclared functions even when their bodies failed.
+   Library selection needs those edges before forming recursive groups. *)
+let dependencies program =
+  let symbols = C.programSymbols program in
+  let calls body =
+    SpecializationIdentity.directDependencies body
+    |> SpecializationIdentity.FunctionSet.elements
+    |> List.filter_map (fun id -> C.functionName id symbols)
+    |> S.of_list in
+  List.fold_left (fun graph -> function
+    | C.FunctionDef f -> M.add f.C.name (calls f.C.body) graph
+    | C.ValueDef v -> M.add v.C.name (calls v.C.body) graph
+    | C.TypeDef _ | C.Expression _ -> graph)
+    M.empty (C.programTopLevels program)
+
+let[@warning "-4"] attachRecursiveGroups graph program =
   let symbols = C.programSymbols program
   and topLevels = C.programTopLevels program in
   let functions =
     List.filter_map
       (function C.FunctionDef func -> Some func | _ -> None)
       topLevels
-  in
-  let names =
-    S.of_list (List.map (fun (func : C.functionDef) -> func.C.name) functions)
-  in
-  let graph =
-    M.of_list
-      (List.map
-         (fun (func : C.functionDef) ->
-           let dependencies =
-             SpecializationIdentity.directDependencies func.C.body
-             |> SpecializationIdentity.FunctionSet.elements
-             |> List.filter_map (fun id -> C.functionName id symbols)
-             |> S.of_list |> S.inter names
-           in
-           (func.C.name, dependencies))
-         functions)
   in
   let required key inventory =
     match M.find_opt key inventory with
@@ -515,7 +569,7 @@ let[@warning "-4"] attachRecursiveGroups program =
       (List.map
          (fun (func : C.functionDef) ->
            S.elements (required func.C.name graph)
-           |> List.map (fun name -> required name indices))
+           |> List.filter_map (fun name -> M.find_opt name indices))
          functions)
   in
   let components = StronglyConnectedComponents.classify edges in
@@ -609,28 +663,40 @@ let[@warning "-4"] attachRecursiveGroups program =
           | other -> other)
         topLevels )
 
-(* Check annotated, nongeneric functions and sequential values directly from
-   WrittenTypes. The production entry point is switched only after declaration
-   catalogs, recursion, matches, and generic checking are included. *)
-(* Package items may name a value declared after them, as the interpreter's
-   store has no order. Check the values first, each once every value it
-   names is known: retry the ones that fail while any other succeeds. *)
-let rec settleValues checkItem state pending =
-  let state, failed =
-    List.fold_left
-      (fun (state, failed) item ->
-        match checkItem state item with
-        | Ok state -> (state, failed)
-        | Error error -> (state, (item, error) :: failed))
-      (state, []) pending
+(* Only library imports may be unavailable. A failed value can still be
+   a forward reference until the other initializers have settled. *)
+let partitionFailures optional failures =
+  let collect (errors, missing) (item, error) =
+    let name =
+      match item with
+      | WS.Function (path, fn) -> Some (String.concat "." (path @ [ fn.WT.name.WT.name ]))
+      | WS.Value (path, value) -> Some (String.concat "." (path @ [ value.WT.name.WT.name ]))
+      | WS.Type _ | WS.Trait _ | WS.Impl _ | WS.Expression _ -> None
+    in
+    match name with
+    | Some name when S.mem name optional -> (errors, M.add name error missing)
+    | _ -> (error :: errors, missing)
   in
-  match List.rev failed with
-  | [] -> Ok state
-  | _ when List.length failed = List.length pending ->
-      Error (String.concat "\n" (List.map snd failed))
-  | failed -> settleValues checkItem state (List.map fst failed)
+  match List.fold_left collect ([], M.empty) failures with
+  | [], missing -> Ok missing
+  | errors, _ -> Error (String.concat "\n" errors)
 
-let checkItems ?only ?(savedMethods = []) ?(savedBounds = [])
+let checkBatch checkItem state items =
+  List.fold_left
+    (fun (state, failed) item ->
+      match checkItem state item with
+      | Ok state -> (state, failed)
+      | Error error -> (state, (item, error) :: failed))
+    (state, []) items
+
+let rec settleValues checkItem state pending =
+  let state, failed = checkBatch checkItem state pending in
+  match failed with
+  | [] -> (state, [])
+  | _ when List.length failed = List.length pending -> (state, failed)
+  | _ -> settleValues checkItem state (List.rev_map fst failed)
+
+let checkItems ~optional ?(savedMethods = []) ?(savedBounds = [])
     (checkExpression : expressionChecker) baseEnvironment allowInternal
     requireEntry items =
   bind (predeclareTypes items) (fun localTypes ->
@@ -678,7 +744,10 @@ let checkItems ?only ?(savedMethods = []) ?(savedBounds = [])
               let functions =
                 M.fold M.add localFunctions baseGlobals.functions
               in
-              let colliding = collidingCaseNames types in
+              (* Hidden library cases still determined the layout of shared code. *)
+              let colliding =
+                S.union baseGlobals.collidingCases (collidingCaseNames types)
+              in
               let initialGlobals =
                 {
                   baseGlobals with
@@ -835,7 +904,7 @@ let checkItems ?only ?(savedMethods = []) ?(savedBounds = [])
                                             symbols,
                                             C.ValueDef definition :: reversed,
                                             entryType ))
-                                        (checkExpression
+                                        (checkExpression (WrittenCheckingState.Value name)
                                            { globals with modulePath = path }
                                            M.empty symbols declared
                                            value.WT.body)))
@@ -850,7 +919,7 @@ let checkItems ?only ?(savedMethods = []) ?(savedBounds = [])
                                             symbols,
                                             C.Expression body :: reversed,
                                             Some typ ))
-                                        (checkExpression
+                                        (checkExpression WrittenCheckingState.Entry
                                            { globals with modulePath = path }
                                            M.empty symbols None expr))
                               | WS.Trait _ | WS.Impl _ ->
@@ -879,54 +948,20 @@ let checkItems ?only ?(savedMethods = []) ?(savedBounds = [])
                                     false)
                               items
                           in
-                          let result =
-                            bind
-                              (settleValues checkItem
-                                 (initialGlobals, symbols, [], None)
-                                 values)
-                              (fun state ->
-                                (* A failed item is skipped and the rest are
-                                   still checked, so every failure is named. *)
-                                let state, errors =
-                                  List.fold_left
-                                    (fun (state, errors) item ->
-                                      let skipped =
-                                        match (only, item) with
-                                        | Some only, WS.Function (path, fn) ->
-                                            not
-                                              (only
-                                                 (String.concat "."
-                                                    (path @ [ fn.WT.name.WT.name ])))
-                                        | ( _,
-                                            ( WS.Function _ | WS.Value _
-                                            | WS.Type _ | WS.Trait _ | WS.Impl _
-                                            | WS.Expression _ ) ) ->
-                                            false
-                                      in
-                                      if skipped then (state, errors)
-                                      else
-                                      match checkItem state item with
-                                      | Ok state -> (state, errors)
-                                      | Error error -> (state, error :: errors))
-                                    (state, []) rest
-                                in
-                                match errors with
-                                | [] -> Ok state
-                                | _ ->
-                                    Error (String.concat "\n" (List.rev errors)))
+                          let state, failedValues =
+                            settleValues checkItem (initialGlobals, symbols, [], None) values
                           in
-                          bind result
-                            (fun
-                              (finalGlobals, finalSymbols, reversed, entryType)
-                            ->
+                          let (finalGlobals, finalSymbols, reversed, entryType), failed =
+                            checkBatch checkItem state rest
+                          in
+                          bind (partitionFailures optional (failed @ failedValues))
+                            (fun missing ->
                               match (requireEntry, entryType) with
                               | true, None ->
                                   Error "Program requires an entry expression"
                               | _, typ ->
                                   Ok
                                     ( Option.value typ ~default:AST.TUnit,
-                                      attachRecursiveGroups
-                                        (C.programFromCheckedParts
-                                           (finalSymbols, List.rev reversed)),
-                                      Environment (finalGlobals, finalSymbols)
+                                      C.programFromCheckedParts (finalSymbols, List.rev reversed),
+                                      Environment (finalGlobals, finalSymbols), missing
                                     ))))))))

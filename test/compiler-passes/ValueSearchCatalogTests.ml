@@ -119,7 +119,7 @@ let compile ?(allowInternal = false) stdlib catalog source =
       packageValues = catalog;
       packageManager = None;
       passTimingRecorder = None;
-      session = None;
+      codegenProfile = None;
     }
 
 let execute (report : O.compileReport) binary =

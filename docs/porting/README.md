@@ -9,22 +9,40 @@ Every `.dark` file under interpreter `packages/` and
 
 `upstream/` isn't committed. `./build` runs `scripts/fetch-upstream`, which puts
 darklang/dark's `packages/` at that revision there, byte for byte, from a fetch
-cache in `~/.cache/darkc/dark`. After `./build`, `scripts/repin-upstream REVISION`
-re-pins it: it moves the pin, syncs the files, moves and drops annotation rows,
-and lists the items that ran before and don't now.
+cache in `~/.cache/darkc/dark`.
 
-darkc works out which imported declarations it compiles
-([`UpstreamSelection`](../../src/driver/UpstreamSelection.ml)): a function, type
-or `val` that darkc's own `packages/` also declares is replaced by darkc's (when
-their contracts differ, the import is left out); of one impl imported from several
-files the first is kept; everything else is kept unless checking it fails, and then it is left out, along with
-whatever then fails for lack of it. darkc does this once per build and keeps the
-result beside its prepared stdlib. `tools/ledger/check_sources` writes each
-declaration's status to `TestResults/porting/declarations.tsv`, and CI fails when
-a declaration that compiled on main doesn't (`scripts/porting-regressions`). A re-pin may lose declarations
-that now need what compiled code lacks: `scripts/repin-upstream` names each in
-[`accepted-regressions.tsv`](../../porting/accepted-regressions.tsv) with its reason, the
-gate accepts exactly those, and it fails on an entry that compiles again or is gone.
+After `./build --ai`, run `scripts/repin-upstream REVISION` to change the pin.
+It syncs the files, migrates test annotations and builds the
+[declaration graph](../../porting/upstream-graph.tsv) from the upstream syntax.
+The graph records the names each declaration uses, including callbacks,
+signature types and references to external builtins. The compiler embeds
+the graph alongside the source files.
+
+Each library build resolves those references against its compiler and
+supplements. For example, adding `Builtin.pmGetFnSignature` lets the checker
+try `Darklang.LanguageTools.PackageManager.Function.getSignature` immediately.
+A caller that also requires `Builtin.pmFind` still needs that dependency.
+Improving type inference can also make a previously rejected body available
+on the next build. Neither change requires a new pin.
+
+Review and commit the graph and the
+[pinning report](../../porting/upstream-selection.tsv) with the pin. The report
+records replacements and blocked declarations for the ledger. Only the graph
+affects compilation. A re-pin records new losses in
+[`accepted-regressions.tsv`](../../porting/accepted-regressions.tsv).
+To refresh both files after changing graph extraction at the current pin,
+run the following commands.
+
+```bash
+./build --ai
+scripts/repin-upstream --selection-only
+./build --ai
+```
+
+The first build supplies the graph generator. It checks both library scopes
+before publishing the graph. The second build embeds it. CI reports the
+pinning snapshot without regenerating the graph or comparing declaration
+availability with main. The upstream test regression check runs separately.
 
 Decisions about tests live in
 [`upstream-annotations.tsv`](../../porting/upstream-annotations.tsv), one
@@ -77,10 +95,9 @@ python3 scripts/update-ledger.py --check --upstream /path/to/interpreter
 
 The check reads committed Git blobs, ignoring dirty and untracked interpreter
 files, and verifies the complete source scope. `dune runtest` runs the ledger
-and source inventory tests. `scripts/check-porting` runs the porting regression
-checks and obtains an isolated pinned checkout when none is supplied.
-The status page is the only generated ledger output and isn't committed; names,
-compiler targets and per-item dispositions remain in the annotation file.
+and source inventory tests. `scripts/check-porting` checks the source tree
+and test annotations, obtaining a pinned checkout when none is supplied.
+The generated status page and declaration report stay under `TestResults/`.
 
 Language and parser capability assessments remain in
 [`language-features.yaml`](../../porting/language-features.yaml) and
@@ -90,9 +107,13 @@ and their explicit binding locations remain separately maintained in
 [`builtins.yaml`](../../porting/builtins.yaml); host-language F# tests are outside
 this Dark source import.
 
-The native `check_sources` tool works out the selection, writes
-`declarations.tsv` and checks the selected library (natively with `--native`);
-it runs as part of ledger updates, including `scripts/check-porting`.
+The source inventory reports the pinning snapshot in
+`TestResults/porting/declarations.tsv`. For a live report, run
+`_build/default/tools/ledger/check_sources.exe .` to rewrite that file
+with the current compiler. For an optional local comparison,
+run `scripts/porting-regressions MAIN_DIR` with a previous report directory.
+Use `_build/default/tools/ledger/check_sources.exe --native .` to compile
+the selected library with and without test helpers.
 
 When `--trial-upstream` and `--results-json=PATH` are supplied together, the
 runner runs only pending imported tests, and flushes each completed outcome to `PATH.jsonl` and logs the current

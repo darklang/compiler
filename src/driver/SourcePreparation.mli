@@ -49,7 +49,7 @@ val prepareProgramForAnf :
 
 val buildRegistriesForProgram :
   CompilerOptions.passTimingRecorder option ->
-  int64 ->
+  CheckedAST.symbols option ->
   CheckedAST.symbols ->
   bool ->
   AST.moduleRegistry ->
@@ -96,10 +96,9 @@ val convertTypedProgramToUserOnlyWithMode :
   CompilationContexts.pipelineContext ->
   monomorphizationMode ->
   Types.typeCheckEnv ->
-  CompilationSession.compilationSession option ->
   CompilerOptions.passTimingRecorder option ->
   CheckedAST.program ->
-  (AST_to_ANF.userOnlyResult * Obj.t, string) result
+  (AST_to_ANF.userOnlyResult, string) result
 
 val convertTypedProgramToUserOnly :
   CompilationContexts.pipelineContext ->

@@ -39,11 +39,7 @@ let joinTypes category mismatch preferred other =
     | Error _, Ok right -> Ok right
     | Error _, Error _ -> Error (mismatch preferred other)
 
-let ordinal id =
-  let bits = AST.functionIdValue id in
-  Z.to_string
-    (if bits < 0L then Z.add (Z.of_int64 bits) (Z.shift_left Z.one 64)
-     else Z.of_int64 bits)
+let ordinal = AST.functionIdString
 
 (*
    Type checker should have enforced completeness already.
@@ -108,13 +104,6 @@ let rec inferTypeCore sums names expr environment registry variants functions
     | Some index -> index
     | None ->
         Crash.crash "Checked field identity is absent from layout metadata"
-  in
-  let constructorTag constructor =
-    match R.tryFindConstructorTag constructor names with
-    | Some tag -> tag
-    | None ->
-        Crash.crash
-          "Checked constructor identity is absent from layout metadata"
   in
   match expr with
   | C.BoundaryRender _ | C.StringLiteral _ | C.InterpolatedString _ ->
@@ -235,12 +224,14 @@ let rec inferTypeCore sums names expr environment registry variants functions
       match P.tryFindSumTypeNameById reference.C.typeId names with
       | None -> Error "Unknown semantic constructor type"
       | Some owner -> (
-          let tag = constructorTag reference.C.constructorId in
           match
             P.tryFindVariantByConstructorId reference.C.typeId owner
               reference.C.constructorId variants
           with
-          | None -> Error ("Unknown constructor tag: " ^ string_of_int tag)
+          | None ->
+              Error
+                ("Unknown constructor: "
+                ^ AST.qualifiedConstructorName reference.C.constructorId)
           | Some (owner, parameters, _, patterns) ->
               let defaults = List.map (fun name -> AST.TVar name) parameters in
               let args = C.semanticTypeArgs reference.C.typeArgs in
@@ -434,16 +425,14 @@ let rec inferTypeCore sums names expr environment registry variants functions
                 match arg with
                 | C.Constructor (reference, [ payload ])
                   when P.constructorReferenceMatches
-                         "Darklang.Stdlib.Option.Option" "Some" reference names
-                         variants ->
+                         "Darklang.Stdlib.Option.Option" "Some" reference names ->
                     recurse payload
                 | _ -> Ok AST.TUnit)
             | AST.TSum ("Darklang.Stdlib.Result.Result", []) -> (
                 match arg with
                 | C.Constructor (reference, [ payload ])
                   when P.constructorReferenceMatches
-                         "Darklang.Stdlib.Result.Result" "Ok" reference names
-                         variants ->
+                         "Darklang.Stdlib.Result.Result" "Ok" reference names ->
                     recurse payload
                 | _ -> Ok AST.TUnit)
             | _ ->

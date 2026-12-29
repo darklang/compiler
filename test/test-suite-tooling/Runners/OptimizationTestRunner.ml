@@ -194,38 +194,7 @@ let normalizeIR ir =
               temps !ending
   in
   temps 0;
-  let arr = Text.scalars (Buffer.contents output) in
-  Buffer.clear output;
-  ids := M.empty;
-  next := 0;
-  let length = Array.length arr in
-  let rec closures pos =
-    if pos < length then (
-      if not (starts arr pos "__closure_") then (
-        appendSlice arr pos 1;
-        closures (pos + 1))
-      else
-        let digits = pos + 10 in
-        let comparison = starts arr digits "comparison_" in
-        let digitStart = digits + if comparison then 11 else 0 in
-        let ending = ref digitStart in
-        while !ending < length && Text.isDigit arr.(!ending) do
-          incr ending
-        done;
-        if !ending = digitStart then (
-          appendSlice arr pos 1;
-          closures (pos + 1))
-        else
-          let key = Text.ofScalars (Array.sub arr pos (!ending - pos)) in
-          let id = canonical key in
-          Buffer.add_string output
-            ("__closure_"
-            ^ (if comparison then "comparison_" else "")
-            ^ string_of_int id);
-          closures !ending)
-  in
-  closures 0;
-  Text.ofScalars (Text.scalars (Buffer.contents output))
+  Buffer.contents output
 
 let removeSyntheticMIREntry (MIR.Program (functions, variants, records)) =
   MIR.Program
@@ -282,7 +251,7 @@ let getStdlibSSA (stdlib : CompilationContexts.stdlibResult) name =
 let ssaPipeline printResult recorder programType
     (user : AST_to_ANF.userOnlyResult) =
   let open AST_to_ANF in
-  let entryId, symbols = CheckedAST.internFunction "_start" user.symbols in
+  let entryId = AST.namedFunctionId "_start" in
   let registries = AST_to_ANF.registriesOfUserOnly user in
   let registries =
     {
@@ -312,7 +281,6 @@ let ssaPipeline printResult recorder programType
     SSAPipeline.buildSSA ?resultOutput
       ~summarizeInitial:(fun _ -> ())
       0 options elapsed registries
-      (CheckedAST.nextFunctionOrdinal symbols)
       InliningCommon.defaultConfig FunctionIdMap.empty M.empty
       user.nonInlineableFunctionNames
       (entry :: user.userFunctions)

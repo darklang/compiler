@@ -4,22 +4,12 @@ val summarizePrecomputedReleasePlan :
 val precomputedEmptyRcHelperRequirements :
   ARM64CodeGenTypes.rcHelperRequirements
 
-val precomputedReleasePlanSummary :
-  bool ->
-  LIR.rcReleasePlanMemoKey ->
-  MemoryModel.rcReleasePlan ->
-  ARM64CodeGenTypes.rcHelperRequirements ->
-  ARM64CodeGenTypes.rcReleasePlanSummary
-  * ARM64CodeGenTypes.rcHelperRequirements
-
 val addPrecomputedReleasePlanRequirements :
   ARM64CodeGenTypes.rcReleasePlanSummary ->
   ARM64CodeGenTypes.rcHelperRequirements ->
   ARM64CodeGenTypes.rcHelperRequirements
 
 val planFunctionArm64RcRequirements :
-  ARM64CodeGenTypes.releasePlanSummaryCache option ->
-  LIR.arm64ReleasePlanSummary LIR.ReleasePlanSummaryMap.t ->
   LIR.functionCodegenFacts ->
   ARM64CodeGenTypes.rcHelperRequirements
 

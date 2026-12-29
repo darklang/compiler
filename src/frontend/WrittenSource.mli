@@ -22,3 +22,8 @@ val qualifiedNames :
   Validation.validatedSourceFile list -> (string list, string) result
 
 val qualifiedType : WrittenTypes.qualifiedTypeIdentifier -> string
+
+val customTypes :
+  WrittenTypes.typeReference -> WrittenTypes.qualifiedTypeIdentifier list
+
+val typeNames : WrittenTypes.typeReference -> string list

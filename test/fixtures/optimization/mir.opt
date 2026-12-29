@@ -1043,14 +1043,14 @@ let applyOnce (value: Int64) : Int64 =
   let increment = fun x -> x + 1s64 in
   increment (value)
 ---EXPECTED---
-Function __closure_7:
-  __closure_7_entry:
+Function __closure_fn_applyOnce_0:
+  __closure_fn_applyOnce_0_entry:
     v2 <- v1 + 1 : TInt64
     ret v2
 
 Function applyOnce:
   applyOnce_entry:
-    TailCall(__closure_7, [0, v3])
+    TailCall(__closure_fn_applyOnce_0, [0, v3])
     ret v6
 
 ---NAME---
@@ -1060,8 +1060,8 @@ let addOffset (value: Int64) (offset: Int64) : Int64 =
   let add = fun x -> x + offset in
   add (value)
 ---EXPECTED---
-Function __closure_7:
-  __closure_7_entry:
+Function __closure_fn_addOffset_0:
+  __closure_fn_addOffset_0_entry:
     v2 <- HeapLoad(v0, 8)
     v4 <- v1 + v2 : TInt64
     ret v4
@@ -1069,7 +1069,7 @@ Function __closure_7:
 Function addOffset:
   addOffset_entry:
     v7 <- HeapAlloc(16)
-    HeapStore(v7, 0, &__closure_7)
+    HeapStore(v7, 0, &__closure_fn_addOffset_0)
     HeapStore(v7, 8, v6)
     v9 <- ClosureCall(v7, [v5])
     RefCountDec(v7, size=0, kind=closure)
@@ -1082,20 +1082,20 @@ let makeIncrement () : (Int64) -> Int64 =
   let increment = fun x -> x + 1s64 in
   increment
 ---EXPECTED---
-Function __closure_7:
-  __closure_7_entry:
+Function __closure_fn_makeIncrement_0:
+  __closure_fn_makeIncrement_0_entry:
     v2 <- v1 + 1 : TInt64
     ret v2
 
-Function __closure_comparison_8:
-  __closure_comparison_8_entry:
+Function __closure_comparison_fn_makeIncrement_1:
+  __closure_comparison_fn_makeIncrement_1_entry:
     ret true
 
 Function makeIncrement:
   makeIncrement_entry:
     v6 <- HeapAlloc(16)
-    HeapStore(v6, 0, &__closure_7)
-    HeapStore(v6, 8, &__closure_comparison_8)
+    HeapStore(v6, 0, &__closure_fn_makeIncrement_0)
+    HeapStore(v6, 8, &__closure_comparison_fn_makeIncrement_1)
     ret v6
 
 ---NAME---
@@ -1106,13 +1106,13 @@ let applyTwice (value: Int64) : Int64 =
   let once = increment (value) in
   increment (once)
 ---EXPECTED---
-Function __closure_7:
-  __closure_7_entry:
+Function __closure_fn_applyTwice_0:
+  __closure_fn_applyTwice_0_entry:
     v2 <- v1 + 1 : TInt64
     ret v2
 
 Function applyTwice:
   applyTwice_entry:
-    v6 <- Call(__closure_7, [0, v3])
-    TailCall(__closure_7, [0, v6])
+    v6 <- Call(__closure_fn_applyTwice_0, [0, v3])
+    TailCall(__closure_fn_applyTwice_0, [0, v6])
     ret v8

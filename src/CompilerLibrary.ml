@@ -65,7 +65,7 @@ let buildCompilePlan (request : X.compileRequest) =
     packageValues = request.X.packageValues;
     packageManager = request.X.packageManager;
     passTimingRecorder = request.X.passTimingRecorder;
-    session = request.X.session;
+    codegenProfile = request.X.codegenProfile;
     stdlib;
     baseContext = context;
     monomorphization;

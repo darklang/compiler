@@ -14,14 +14,14 @@ type userCompilePlan = {
   packageValues : CompilationContexts.packageValueCatalog;
   packageManager : PackageManager.config option;
   passTimingRecorder : CompilerOptions.passTimingRecorder option;
-  session : CompilationSession.compilationSession option;
+  codegenProfile : CodegenProfile.t option;
   stdlib : CompilationContexts.stdlibResult;
   baseContext : CompilationContexts.pipelineContext;
   monomorphization : SourcePreparation.monomorphizationMode;
   externalInlineCandidates : SSAANF.functionDef FunctionIdMap.t;
   prebuiltSymbolicFunctions : LIR.functionDef list;
   prebuiltCallGraphSummaries :
-    CompilationCacheIdentity.functionSummary FunctionIdMap.t;
+    FunctionSummary.functionSummary FunctionIdMap.t;
   prebuiltCallGraph : SpecializationIdentity.FunctionSet.t FunctionIdMap.t;
   skipFunctionNames : StringOrder.Set.t;
   emitFunctionEvents : bool;

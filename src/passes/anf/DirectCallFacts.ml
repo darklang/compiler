@@ -127,10 +127,7 @@ let compareKnownValue left right =
       | LiteralValue left, LiteralValue right -> compareScalar left right
       | Int128Value (lf, ll, lh), Int128Value (rf, rl, rh)
       | UInt128Value (lf, ll, lh), UInt128Value (rf, rl, rh) ->
-          nextCompare
-            (Int64.unsigned_compare (AST.functionIdValue lf)
-               (AST.functionIdValue rf))
-            (fun () ->
+          nextCompare (AST.compareFunctionId lf rf) (fun () ->
               nextCompare (Int64.unsigned_compare ll rl) (fun () ->
                   Int64.unsigned_compare lh rh))
       | TupleValue left, TupleValue right ->
@@ -381,13 +378,18 @@ let boundedCloneGroups groups =
   in
   List.rev selected
 
-let buildLiteralClones nextOrdinal existingIds existingNames groups =
+let buildLiteralClones existingNames groups =
   let specs =
     List.concat_map
       (fun (id, name, patterns) ->
-        List.mapi
-          (fun index pattern ->
-            (id, name ^ "__literal_" ^ string_of_int index, pattern))
+        (* Selection ranks patterns by frequency. That rank is not part of
+           the clone's identity. Encode typed data, including raw float bits,
+           independently of physical sharing in this compiler build. *)
+        List.map
+          (fun pattern ->
+            let bytes = Marshal.to_string pattern [ Marshal.No_sharing ] in
+            let suffix = Digest.to_hex (Digest.string bytes) in
+            (id, name ^ "__literal_" ^ suffix, pattern))
           patterns)
       groups
   in
@@ -398,16 +400,9 @@ let buildLiteralClones nextOrdinal existingIds existingNames groups =
          (fun name -> not (StringOrder.Set.mem name existingNames))
          names
   then
-    let allocated =
-      AST.allocateFunctionIdsAfter nextOrdinal existingIds (List.to_seq names)
-    in
     List.map
       (fun (originalId, cloneName, pattern) ->
-        let cloneId =
-          match StringOrder.Map.find_opt cloneName allocated with
-          | Some id -> id
-          | None -> Crash.crash "Literal clone identity was not allocated"
-        in
+        let cloneId = AST.generatedFunctionId cloneName in
         { originalId; cloneId; cloneName; pattern })
       specs
   else []

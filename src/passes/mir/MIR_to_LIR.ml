@@ -275,8 +275,8 @@ let rcMetadataForPrintType ctx typ =
       typ
   in
   {
-    MemoryModel.releasePlanCacheKey =
-      ReleasePlanFingerprint.rcReleasePlanCacheKey typ releasePlan;
+    MemoryModel.releasePlanTypeKey =
+      ReleasePlanFingerprint.rcReleasePlanTypeKey typ releasePlan;
     releasePlan = Some releasePlan;
     sourceType = Some typ;
   }
@@ -2227,12 +2227,12 @@ let checkCallArgLimits functions =
         | M.Call (_, name, _, types, _) ->
             validateCall
               (fun () ->
-                Printf.sprintf "Call to '%Lu'" (AST.functionIdValue name))
+                Printf.sprintf "Call to '%s'" (AST.functionIdString name))
               types
         | M.TailCall (name, _, types, _) ->
             validateCall
               (fun () ->
-                Printf.sprintf "Tail call to '%Lu'" (AST.functionIdValue name))
+                Printf.sprintf "Tail call to '%s'" (AST.functionIdString name))
               types
         | M.IndirectCall (_, _, _, types, _) ->
             validateCall (fun () -> "Indirect call") types

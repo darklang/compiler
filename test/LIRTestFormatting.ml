@@ -589,12 +589,12 @@ and cfg (value : LIR.cfg) =
             ] ) );
     ]
 
-and rcReleasePlanMemoKey (value : LIR.rcReleasePlanMemoKey) =
+and rcReleasePlanIdentity (value : LIR.rcReleasePlanIdentity) =
   match value with
   | LIR.FingerprintedReleasePlan field0 ->
-      union "RcReleasePlanMemoKey" "FingerprintedReleasePlan" [ text field0 ]
+      union "RcReleasePlanIdentity" "FingerprintedReleasePlan" [ text field0 ]
   | LIR.StructuralReleasePlan field0 ->
-      union "RcReleasePlanMemoKey" "StructuralReleasePlan"
+      union "RcReleasePlanIdentity" "StructuralReleasePlan"
         [
           option
             (fun item -> ANFTestFormatting.memoryModel_rcReleasePlan item)
@@ -664,13 +664,13 @@ and arm64ReleasePlanSummary (value : LIR.arm64ReleasePlanSummary) =
 and arm64PlannedGenericDecHelper (value : LIR.arm64PlannedGenericDecHelper) =
   record "Arm64PlannedGenericDecHelper"
     [
-      ( "ReleasePlanMemoKeys",
+      ( "ReleasePlanIdentitys",
         Union
           ( "set",
             [
-              list rcReleasePlanMemoKey
-                (LIR.RcReleasePlanMemoKeySet.elements
-                   value.LIR.releasePlanMemoKeys);
+              list rcReleasePlanIdentity
+                (LIR.RcReleasePlanIdentitySet.elements
+                   value.LIR.releasePlanIdentities);
             ] ) );
       ("PayloadSize", int32 value.LIR.payloadSize);
       ( "ReleasePlan",
@@ -736,22 +736,6 @@ and arm64RcHelperRequirements (value : LIR.arm64RcHelperRequirements) =
       ("NeedsClosureRcIncHelper", boolean value.LIR.needsClosureRcIncHelper);
       ("NeedsClosureRcDecHelper", boolean value.LIR.needsClosureRcDecHelper);
       ("NeedsStreamRcDecHelper", boolean value.LIR.needsStreamRcDecHelper);
-      ( "ReleasePlanSummaries",
-        Union
-          ( "map",
-            [
-              list
-                (fun (key, item) ->
-                  tuple
-                    [
-                      (fun (flag, key) ->
-                        tuple [ boolean flag; rcReleasePlanMemoKey key ])
-                        key;
-                      arm64ReleasePlanSummary item;
-                    ])
-                (LIR.ReleasePlanSummaryMap.bindings
-                   value.LIR.releasePlanSummaries);
-            ] ) );
     ]
 
 and arm64SlotInitRootRetainTarget (value : LIR.arm64SlotInitRootRetainTarget) =
@@ -798,7 +782,7 @@ and functionCodegenFacts (value : LIR.functionCodegenFacts) =
                   tuple
                     [
                       (fun (kind, key) ->
-                        tuple [ rcKind kind; rcReleasePlanMemoKey key ])
+                        tuple [ rcKind kind; rcReleasePlanIdentity key ])
                         key;
                       option
                         (fun item ->

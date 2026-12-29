@@ -34,7 +34,7 @@ let compareOperand left right =
   | StringSymbol a, StringSymbol b -> StringOrder.compare a b
   | Register (VReg a), Register (VReg b) -> Int.compare a b
   | FuncAddr a, FuncAddr b ->
-      Int64.unsigned_compare (AST.functionIdValue a) (AST.functionIdValue b)
+      AST.compareFunctionId a b
   | _ -> Int.compare (tag left) (tag right)
 
 let chain comparisons =
@@ -82,8 +82,7 @@ let compareKey left right =
   | DirectCallExpr (fn, args, typ), DirectCallExpr (fn', args', typ') ->
       chain
         [
-          Int64.unsigned_compare (AST.functionIdValue fn)
-            (AST.functionIdValue fn');
+          AST.compareFunctionId fn fn';
           compareOperands args args';
           AST.compareSemanticType typ typ';
         ]

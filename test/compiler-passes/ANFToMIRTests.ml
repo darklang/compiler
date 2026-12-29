@@ -334,7 +334,8 @@ let testPreRcSsaTypesBranchLocalDefinitions () =
       funcParams = StringOrder.Map.empty;
       tempTypes = RcTypeFacts.TempMap.empty;
       closureFuncs = RcTypeFacts.TempMap.empty;
-      typePlanning = RcTypeFacts.createRcTypePlanningContext ();
+      recordFields = StringOrder.Map.empty;
+      recordParams = StringOrder.Map.empty;
     }
   in
   let* ssa = SSAANF.convertFunctionBeforeRC 2 ctx func in

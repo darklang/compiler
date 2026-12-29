@@ -559,10 +559,10 @@ let applyOnce (value: Int64) : Int64 =
   let increment = fun x -> x + 1s64 in
   increment (value)
 ---EXPECTED---
-__closure_7:
+__closure_fn_applyOnce_0:
   StackSize: 0
   UsedCalleeSaved: []
-  Label "__closure_7_entry":
+  Label "__closure_fn_applyOnce_0_entry":
     v2 <- Add(v1, Imm 1)
     X0 <- Mov(Reg v2)
     Ret
@@ -572,7 +572,7 @@ applyOnce:
   UsedCalleeSaved: []
   Label "applyOnce_entry":
     TailArgMoves(X0 <- Imm 0, X1 <- Reg v3)
-    TailCall(__closure_7, [Imm 0, Reg v3])
+    TailCall(__closure_fn_applyOnce_0, [Imm 0, Reg v3])
     X0 <- Mov(Reg v6)
     Ret
 
@@ -583,10 +583,10 @@ let addOffset (value: Int64) (offset: Int64) : Int64 =
   let add = fun x -> x + offset in
   add (value)
 ---EXPECTED---
-__closure_7:
+__closure_fn_addOffset_0:
   StackSize: 0
   UsedCalleeSaved: []
-  Label "__closure_7_entry":
+  Label "__closure_fn_addOffset_0_entry":
     v2 <- HeapLoad(v0, 8)
     v4 <- Add(v1, Reg v2)
     X0 <- Mov(Reg v4)
@@ -597,7 +597,7 @@ addOffset:
   UsedCalleeSaved: []
   Label "addOffset_entry":
     v7 <- HeapAlloc(16)
-    HeapStore(v7, 0, &__closure_7)
+    HeapStore(v7, 0, &__closure_fn_addOffset_0)
     HeapStore(v7, 8, Reg v6)
     SaveRegs([], [])
     X10 <- Mov(Reg v7)
@@ -617,18 +617,18 @@ let makeIncrement () : (Int64) -> Int64 =
   let increment = fun x -> x + 1s64 in
   increment
 ---EXPECTED---
-__closure_7:
+__closure_fn_makeIncrement_0:
   StackSize: 0
   UsedCalleeSaved: []
-  Label "__closure_7_entry":
+  Label "__closure_fn_makeIncrement_0_entry":
     v2 <- Add(v1, Imm 1)
     X0 <- Mov(Reg v2)
     Ret
 
-__closure_comparison_8:
+__closure_comparison_fn_makeIncrement_1:
   StackSize: 0
   UsedCalleeSaved: []
-  Label "__closure_comparison_8_entry":
+  Label "__closure_comparison_fn_makeIncrement_1_entry":
     X0 <- Mov(Imm 1)
     Ret
 
@@ -637,8 +637,8 @@ makeIncrement:
   UsedCalleeSaved: []
   Label "makeIncrement_entry":
     v6 <- HeapAlloc(16)
-    HeapStore(v6, 0, &__closure_7)
-    HeapStore(v6, 8, &__closure_comparison_8)
+    HeapStore(v6, 0, &__closure_fn_makeIncrement_0)
+    HeapStore(v6, 8, &__closure_comparison_fn_makeIncrement_1)
     X0 <- Mov(Reg v6)
     Ret
 
@@ -650,10 +650,10 @@ let applyTwice (value: Int64) : Int64 =
   let once = increment (value) in
   increment (once)
 ---EXPECTED---
-__closure_7:
+__closure_fn_applyTwice_0:
   StackSize: 0
   UsedCalleeSaved: []
-  Label "__closure_7_entry":
+  Label "__closure_fn_applyTwice_0_entry":
     v2 <- Add(v1, Imm 1)
     X0 <- Mov(Reg v2)
     Ret
@@ -664,10 +664,10 @@ applyTwice:
   Label "applyTwice_entry":
     SaveRegs([], [])
     ArgMoves(X0 <- Imm 0, X1 <- Reg v3)
-    v6 <- Call(__closure_7, [Imm 0, Reg v3])
+    v6 <- Call(__closure_fn_applyTwice_0, [Imm 0, Reg v3])
     RestoreRegs([], [])
     v6 <- Mov(Reg X0)
     TailArgMoves(X0 <- Imm 0, X1 <- Reg v6)
-    TailCall(__closure_7, [Imm 0, Reg v6])
+    TailCall(__closure_fn_applyTwice_0, [Imm 0, Reg v6])
     X0 <- Mov(Reg v8)
     Ret

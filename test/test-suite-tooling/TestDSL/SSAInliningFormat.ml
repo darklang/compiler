@@ -693,14 +693,14 @@ let runCase case =
       |> last
   in
   let escaped =
-    lazy (SSAEscapeAnalysis.optimizeFunction Names.empty Names.empty result)
+    if List.exists (fun assertion -> assertion.afterEscape) case.assertions then
+      SSAEscapeAnalysis.optimizeFunction Names.empty Names.empty result
+    else result
   in
   match
     List.find_map
       (fun assertion ->
-        let current =
-          if assertion.afterEscape then Lazy.force escaped else result
-        in
+        let current = if assertion.afterEscape then escaped else result in
         let actual = assertion.measure current in
         if
           if assertion.minimum then actual >= assertion.expected

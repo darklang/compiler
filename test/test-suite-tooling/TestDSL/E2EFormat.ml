@@ -28,8 +28,7 @@ If set, test is skipped with this reason
 Select the experimental native pipeline for this runner invocation.
 Compiler options for disabling optimizations
 Source file this test came from (for grouping in output)
-Maps function names to their definition line numbers in the source file
-Used for caching compiled functions across tests
+Keep preamble function names distinct from generated batch checkers.
 Optimization flags for test parsing (internal type)
 Extract function name from a definition line (e.g., "def buildTree(...)" -> "buildTree")
 Parse string literal with escape sequences (\n, \t, \\, \')
@@ -111,7 +110,6 @@ definitions and collected across the file, then prepended to every test.
 Also supports multi-line test expressions wrapped in parens:
 (expr
 continuation...) = expectations
-Track function definitions for caching: funcName -> line number
 Multi-line expression state
 Skip blank lines and comment-only lines
 Accumulating multi-line expression
@@ -131,7 +129,6 @@ Start accumulating multi-line expression
 This is a single-line test - parse it with accumulated preamble
 This is a definition line - add to preamble
 Preserve original indentation for multi-line definitions
-Track function definitions for caching
 Check for unclosed multi-line expression
 Parse E2E test from old-format file (for backward compatibility during transition)
 *)
@@ -139,7 +136,6 @@ Parse E2E test from old-format file (for backward compatibility during transitio
 [@@@warning "-4-42"]
 
 open Dark_compiler
-module StringMap = Map.Make (StringOrder)
 
 type testStdin = Closed | Bytes of string
 type outputMatch = NormalizedText | ExactBytes
@@ -184,7 +180,7 @@ type e2eTest = {
   disableFunctionTreeShaking : bool;
   disableLeakCheck : bool;
   sourceFile : string;
-  functionLineMap : int StringMap.t;
+  preambleNames : StringOrder.Set.t;
 }
 
 type optFlags = {
@@ -875,7 +871,7 @@ let parseExpectations exp =
                               None,
                               !skipReason ))))
 
-let parseTestLineWithPreamble line lineNumber filePath preamble funcLineMap =
+let parseTestLineWithPreamble line lineNumber filePath preamble preambleNames =
   let without, comment =
     match findCommentStartOutsideQuotes line with
     | Some i -> (trim (slice line 0 i), Some (trim (tail line (i + 2))))
@@ -959,13 +955,14 @@ let parseTestLineWithPreamble line lineNumber filePath preamble funcLineMap =
               disableFunctionTreeShaking = flags.disableFunctionTreeShaking;
               disableLeakCheck = flags.disableLeakCheck;
               sourceFile = filePath;
-              functionLineMap = funcLineMap;
+              preambleNames;
             })
 
-let parseMultilineTest fullText startLineNumber filePath preamble funcLineMap =
+let parseMultilineTest fullText startLineNumber filePath preamble preambleNames
+    =
   let direct () =
     parseTestLineWithPreamble fullText startLineNumber filePath preamble
-      funcLineMap
+      preambleNames
   in
   if not (starts (trimStart fullText) "(") then direct ()
   else
@@ -1141,7 +1138,7 @@ let parseLegacyE2ETestFile path raw =
     let tests = ref []
     and errors = ref directiveErrors
     and preambleLines = ref []
-    and functionLineMap = ref StringMap.empty in
+    and preambleNames = ref StringOrder.Set.empty in
     let pending = ref []
     and pendingStart = ref 0
     and pendingShift = ref 0
@@ -1228,7 +1225,7 @@ let parseLegacyE2ETestFile path raw =
               and preamble = preambleText !preambleLines in
               match
                 parseMultilineTest full !pendingStart path preamble
-                  !functionLineMap
+                  !preambleNames
               with
               | Ok test ->
                   tests := { test with modulePath = modulePath () } :: !tests;
@@ -1302,16 +1299,16 @@ let parseLegacyE2ETestFile path raw =
                   record
                     (parseMultilineTest
                        (String.concat "\n" (line :: continuation))
-                       number path preamble !functionLineMap);
+                       number path preamble !preambleNames);
                   skipUntil := next - 1)
                 else
                   record
                     (parseTestLineWithPreamble s number path preamble
-                       !functionLineMap)
+                       !preambleNames)
               else
                 record
                   (parseTestLineWithPreamble s number path preamble
-                     !functionLineMap)
+                     !preambleNames)
             else if allowIndented && (starts s "module " || starts s "module\t")
             then begin
               let name = trim (tail without 7) in
@@ -1328,7 +1325,7 @@ let parseLegacyE2ETestFile path raw =
               preambleLines := normalized :: !preambleLines;
               match extractFuncName normalized with
               | Some name ->
-                  functionLineMap := StringMap.add name number !functionLineMap
+                  preambleNames := StringOrder.Set.add name !preambleNames
               | None -> ())
     done;
     if !multiline then
@@ -1362,7 +1359,7 @@ let parseLegacyE2ETestFile path raw =
           (fun (t : e2eTest) ->
             let t =
               if keepPerTest then t
-              else { t with preamble; functionLineMap = !functionLineMap }
+              else { t with preamble; preambleNames = !preambleNames }
             in
             match IntMap.find_opt t.sourceLine overrides with
             | None -> t
@@ -1499,7 +1496,7 @@ let parseNamedE2ETestFile path raw =
             in
             match
               parseTestLineWithPreamble ("0s64 = " ^ expectation) number path ""
-                StringMap.empty
+                StringOrder.Set.empty
             with
             | Error error -> errors := error :: !errors
             | Ok test ->
@@ -1645,7 +1642,7 @@ let parseCanonicalE2ETestFile path raw (inventory : SourceInventory.source) =
       =
     let* test =
       parseTestLineWithPreamble ("0s64 = " ^ expectation) (position.T.row + 1)
-        path preamble StringMap.empty
+        path preamble StringOrder.Set.empty
     in
     Ok
       {

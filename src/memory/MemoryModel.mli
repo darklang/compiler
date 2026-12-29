@@ -68,7 +68,7 @@ and rcBoxedSumVariantRelease = {
 }
 
 type rcMetadata = {
-  releasePlanCacheKey : string option;
+  releasePlanTypeKey : string option;
   releasePlan : rcReleasePlan option;
   sourceType : AST.semanticType option;
 }

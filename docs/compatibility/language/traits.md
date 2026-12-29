@@ -104,7 +104,8 @@ in one executable.
 
 The pinned interpreter tests live in `upstream/packages/darklang/tests/language/traits.dark`
 and `upstream/packages/darklang/tests/stdlib/`. The local
-`test/fixtures/e2e/upstream/language/traits.dark` keeps additional cases,
+`test/fixtures/e2e/upstream/language/traits.dark` uses the separate module
+`Darklang.Language.Tests.CompilerTraits` for additional cases,
 including BigInt implementations and AOT diagnostic expectations. The
 original trait reference is in `test/fixtures/upstream-reference/language/traits.dark`.
 Fixture-only equality adapters omit interpreter counters and reflective

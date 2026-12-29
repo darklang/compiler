@@ -124,7 +124,7 @@ supporting APIs have explicit owners under `driver/`:
 
 - `StdlibCompilation`: stdlib prebuilding and concrete specializations.
 - `PreambleAnalysis` and `PreambleCompilation`: reusable source environments.
-- `CompilationSession`: scoped dependency and backend caches.
+- `PreparedLibrary` produces and reads explicit standard library files.
 - `CompilerExecution`: running generated binaries with target and timing.
 - `CompilerReachability`: stdlib function inventory and reachability queries.
 
@@ -133,21 +133,32 @@ CLI/process operations remain typed through ANF, MIR, and LIR and reach the
 native syscall/ABI boundary only in the selected backend. See
 [CLI/process/host/input parity](../compatibility/cli-process-host-input.md).
 
-## Compiler Cache
+## Compilation order
 
-A caller can give related programs a `CompilationSession`. The session reuses
-checked declarations converted to ANF, complete lowered dependencies, and
-backend artifacts. Disposing it drops the local entries. One-shot compilation
-works without a session. Use `./run-tests --ai --no-e2e-cache` to exercise that
-path for E2E programs. Both modes use the same prepared library and preambles.
+[Pinning](../porting/README.md) records upstream declaration dependencies.
+The driver resolves them against the current compiler, checks the available
+bodies and contracts once, then removes dependents of failed imports. For
+example, a callback that fails checking also makes its caller unavailable.
+The test runner
+includes upstream test helpers and builds one library for unit tests, local
+E2E tests and imported tests. The checked program goes directly to lowering.
+Only imported tests can refer to upstream test helpers such as
+`Darklang.Stdlib.Float64.Tests.nan()`.
+Local tests share the same compiled functions and enum layouts. Their checker
+excludes test declarations and trait implementations, so an imported
+`Show` implementation cannot affect a local trait with the same signature.
 
-Each E2E file owns its session. Files using the same loaded library can also
-share ARM64 instructions and prepared emission chunks for that library’s exact
-immutable function bodies. The ordinary and imported libraries have separate
-owners. An ordinal locates a candidate in the library’s function summaries.
-The body must be the same object, all required layout decisions must already
-be available, and the target and code generation options must match. A local
-specialization or a function rewritten with different helper IDs stays local.
+The CLI checks its application scope separately with test sources excluded.
+Each test file checks its preambles before compiling the corresponding
+batches. A preamble can request a library specialization for a local type.
+The runner adds the generated function names and IDs to the checked preamble
+and uses the local specializations it already computed.
+Lowering produces direct-call facts for later callers. Each program runs
+code generation on its reachable functions.
+
+CI runs `./run-tests --prepare-test-library=FILE` once before starting
+the host shards with `--test-library=FILE`.
+Only use products made by the same trusted executable.
 
 The `_start` trampoline calls `__dark_compiler_program_entry`. Each program
 produces fresh functions for both. Two expressions such as `0.0` and `-0.0`

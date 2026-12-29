@@ -25,7 +25,7 @@ let stdlibInliningConfig =
 
 let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
     (options : compilerOptions) elapsed (registries : AST_to_ANF.registries)
-    nextFunctionOrdinal inliningConfig externalInlineCandidates
+    inliningConfig externalInlineCandidates
     externalOptimizationFunctions nonInlineableFunctionNames functions
     ownershipContracts specializeInternalSignatures passTimingRecorder =
   let elapsedDetail enabled duration =
@@ -99,7 +99,7 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
     if anfOptions.ANFConstants.enableTailRecursionModuloOperation then (
       if verbosity >= 1 then
         Output.println "  [ssa.accumulators] SSA Accumulator Lowering...";
-      SSAAccumulatorLowering.lower nextFunctionOrdinal anfOptimizeContext
+      SSAAccumulatorLowering.lower anfOptimizeContext
         singletonRecursiveNames externalOptimizationFunctions
         ssaBeforeSpecialization)
     else ssaBeforeSpecialization
@@ -216,7 +216,7 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
     else
       SSAHigherOrderSpecialization
       .specializeProgramWithExternalFunctionsAndNames
-        registries.AST_to_ANF.functionIds nextFunctionOrdinal
+        registries.AST_to_ANF.functionIds
         (List.map snd (FunctionIdMap.toList externals))
         ssaInlined
   in
@@ -257,7 +257,7 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
       }
     else
       SSADirectCallSpecialization.specializeProgramWithFunctionNames
-        ?compiledApart registries.AST_to_ANF.functionNames nextFunctionOrdinal
+        ?compiledApart registries.AST_to_ANF.functionNames
         higherOrder.SSAHigherOrderSpecialization.functions
   in
   let specializationElapsed = elapsed () -. specializationStart in

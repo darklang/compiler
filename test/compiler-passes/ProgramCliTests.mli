@@ -14,4 +14,7 @@ val testBatchCompileParsesIndependentOutputs : unit -> testResult
 val testBatchCompileRejectsMissingOutput : unit -> testResult
 val testBatchManifestKeepGoingParses : unit -> testResult
 val testBatchCompileAllowsCompilerOwnedSources : unit -> testResult
-val tests : (string * (unit -> testResult)) list
+
+val tests :
+  Dark_compiler.CompilationContexts.stdlibResult ->
+  (string * (unit -> testResult)) list

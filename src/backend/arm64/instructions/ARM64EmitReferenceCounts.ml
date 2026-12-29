@@ -649,7 +649,7 @@ let emitRefCountDec = emitRefCountDecWithMode false
 let emitGenericDestroy ctx payloadSize releasePlan =
   let metadata : MemoryModel.rcMetadata =
     {
-      MemoryModel.releasePlanCacheKey = None;
+      MemoryModel.releasePlanTypeKey = None;
       releasePlan = Some releasePlan;
       sourceType = None;
     }

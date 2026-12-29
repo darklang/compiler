@@ -52,7 +52,7 @@ let getReachableStdlibFunctionsFromStdlib (stdlib : X.stdlibResult) source =
   let elapsed () =
     (Int64.to_float (Mtime_clock.elapsed_ns ()) /. 1e6) -. start
   in
-  let entryId, symbols = CheckedAST.internFunction "_start" user.R.symbols in
+  let entryId = AST.namedFunctionId "_start" in
   let registries = R.registriesOfUserOnly user in
   let* entry =
     R.synthesizeEntryFunction registries entryId "_start" boundary user.R.mainExpr
@@ -61,7 +61,6 @@ let getReachableStdlibFunctionsFromStdlib (stdlib : X.stdlibResult) source =
     SSAPipeline.buildSSA ~resultOutput:entryId
       ~summarizeInitial:SSACallGraph.referencesFromFunctions 0 options elapsed
       registries
-      (CheckedAST.nextFunctionOrdinal symbols)
       InliningCommon.defaultConfig FunctionIdMap.empty M.empty
       user.R.nonInlineableFunctionNames
       (entry :: user.R.userFunctions)

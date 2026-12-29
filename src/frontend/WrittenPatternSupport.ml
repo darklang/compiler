@@ -731,8 +731,7 @@ let[@warning "-4"] matchIsExhaustive globals symbols scrutineeType scrutinee
                     | Ok types ->
                         let isCase id patterns =
                           List.length patterns = List.length types
-                          && WrittenCheckingState.constructorInfo id symbols
-                             = Some (canonical, name)
+                          && id = AST.constructorId (AST.typeId canonical) name
                         in
                         (* a case whose fields are all wildcards covers every
                            witness, so the products aren't needed *)

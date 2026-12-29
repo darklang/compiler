@@ -7,6 +7,7 @@ module ComparisonMap :
 
 type liftState = {
   symbols : CheckedAST.symbols;
+  owner : string;
   counter : int;
   liftedFunctions : CheckedAST.functionDef list;
   comparisonFuncs : string ComparisonMap.t;

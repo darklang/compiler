@@ -97,7 +97,7 @@ val canBatchTogether : preparedE2EBatchTest -> preparedE2EBatchTest -> bool
 val runE2ETestBatchWithPreambleContext :
   CompilationContexts.stdlibResult ->
   CompilationContexts.preambleContext ->
-  CompilationSession.compilationSession option ->
+  CodegenProfile.t option ->
   preparedE2EBatchTest list ->
   CompilerOptions.passTimingRecorder option ->
   e2eBatchExecution
@@ -105,7 +105,7 @@ val runE2ETestBatchWithPreambleContext :
 val runE2ETestWithPreambleContext :
   CompilationContexts.stdlibResult ->
   CompilationContexts.preambleContext ->
-  CompilationSession.compilationSession option ->
+  CodegenProfile.t option ->
   e2eTest ->
   CompilerOptions.passTimingRecorder option ->
   e2eTestResult
@@ -113,7 +113,7 @@ val runE2ETestWithPreambleContext :
 val runPreparedE2ETestWithPreambleContext :
   CompilationContexts.stdlibResult ->
   CompilationContexts.preambleContext ->
-  CompilationSession.compilationSession option ->
+  CodegenProfile.t option ->
   preparedE2EBatchTest ->
   CompilerOptions.passTimingRecorder option ->
   e2eTestResult

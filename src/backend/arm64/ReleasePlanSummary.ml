@@ -46,9 +46,9 @@ let mergePrecomputedPlannedGenericHelpers left right =
           M.add label
             {
               existing with
-              releasePlanMemoKeys =
-                LIR.RcReleasePlanMemoKeySet.union existing.releasePlanMemoKeys
-                  spec.releasePlanMemoKeys;
+              releasePlanIdentities =
+                LIR.RcReleasePlanIdentitySet.union existing.releasePlanIdentities
+                  spec.releasePlanIdentities;
             }
             acc
       | None -> M.add label spec acc)
@@ -93,11 +93,11 @@ let addPrecomputedPlannedDictHelper fingerprint plan
         plannedDictDecHelpers = M.add label plan summary.plannedDictDecHelpers;
       }
 
-let addPrecomputedPlannedGenericHelper memoKey label payloadSize releasePlan
+let addPrecomputedPlannedGenericHelper identity label payloadSize releasePlan
     (requirements : rcHelperRequirements) : rcHelperRequirements =
   let spec : LIR.arm64PlannedGenericDecHelper =
     {
-      releasePlanMemoKeys = LIR.RcReleasePlanMemoKeySet.singleton memoKey;
+      releasePlanIdentities = LIR.RcReleasePlanIdentitySet.singleton identity;
       payloadSize;
       releasePlan;
     }
@@ -114,9 +114,9 @@ let addPrecomputedPlannedGenericHelper memoKey label payloadSize releasePlan
           M.add label
             {
               existing with
-              releasePlanMemoKeys =
-                LIR.RcReleasePlanMemoKeySet.union existing.releasePlanMemoKeys
-                  spec.releasePlanMemoKeys;
+              releasePlanIdentities =
+                LIR.RcReleasePlanIdentitySet.union existing.releasePlanIdentities
+                  spec.releasePlanIdentities;
             }
             requirements.plannedGenericDecHelpers;
       }
@@ -361,37 +361,7 @@ let precomputedEmptyRcHelperRequirements : rcHelperRequirements =
     needsClosureRcIncHelper = false;
     needsClosureRcDecHelper = false;
     needsStreamRcDecHelper = false;
-    releasePlanSummaries = LIR.ReleasePlanSummaryMap.empty;
   }
-
-let precomputedReleasePlanSummaryWithCache summaryCache
-    includeStaticRootDependencies memoKey releasePlan
-    (requirements : rcHelperRequirements) =
-  let key = (includeStaticRootDependencies, memoKey) in
-  match
-    LIR.ReleasePlanSummaryMap.find_opt key requirements.releasePlanSummaries
-  with
-  | Some summary -> (summary, requirements)
-  | None ->
-      let generate () =
-        summarizePrecomputedReleasePlan includeStaticRootDependencies
-          releasePlan
-      in
-      let summary =
-        match (summaryCache, memoKey) with
-        | Some cache, LIR.FingerprintedReleasePlan cacheKey ->
-            cache includeStaticRootDependencies cacheKey releasePlan generate
-        | _ -> generate ()
-      in
-      ( summary,
-        {
-          requirements with
-          releasePlanSummaries =
-            LIR.ReleasePlanSummaryMap.add key summary
-              requirements.releasePlanSummaries;
-        } )
-
-let precomputedReleasePlanSummary = precomputedReleasePlanSummaryWithCache None
 
 let addPrecomputedReleasePlanRequirements (summary : rcReleasePlanSummary)
     (requirements : rcHelperRequirements) : rcHelperRequirements =
@@ -405,8 +375,8 @@ let addPrecomputedReleasePlanRequirements (summary : rcReleasePlanSummary)
         summary.plannedDictDecHelpers;
   }
 
-let collectPrecomputedRefCountDecRequirement summaryCache
-    (requirements : rcHelperRequirements) (kind, memoKey, metadata) :
+let collectPrecomputedRefCountDecRequirement
+    (requirements : rcHelperRequirements) (kind, identity, metadata) :
     rcHelperRequirements =
   match kind with
   | LIR.TaggedList | LIR.DictHeap ->
@@ -415,10 +385,7 @@ let collectPrecomputedRefCountDecRequirement summaryCache
         else "DictHeap RefCountDec helper selection"
       in
       let plan = requiredRcMetadataReleasePlan context metadata in
-      let summary, requirements =
-        precomputedReleasePlanSummaryWithCache summaryCache false
-          (LIR.rcReleasePlanMemoKey metadata)
-          plan requirements
+      let summary = summarizePrecomputedReleasePlan false plan
       in
       let requirements =
         addPrecomputedReleasePlanRequirements summary requirements
@@ -443,10 +410,7 @@ let collectPrecomputedRefCountDecRequirement summaryCache
       match rcMetadataReleasePlan metadata with
       | None -> requirements
       | Some plan -> (
-          let summary, requirements =
-            precomputedReleasePlanSummaryWithCache summaryCache false
-              (LIR.rcReleasePlanMemoKey metadata)
-              plan requirements
+          let summary = summarizePrecomputedReleasePlan false plan
           in
           let requirements =
             addPrecomputedReleasePlanRequirements summary requirements
@@ -470,7 +434,7 @@ let collectPrecomputedRefCountDecRequirement summaryCache
           in
           match summary.expensiveGenericDecHelper with
           | Some (label, size, plan) ->
-              addPrecomputedPlannedGenericHelper memoKey label size plan
+              addPrecomputedPlannedGenericHelper identity label size plan
                 requirements
           | _ -> requirements))
   | LIR.ClosureHeap -> { requirements with needsClosureRcDecHelper = true }
@@ -484,17 +448,13 @@ let collectPrecomputedRefCountIncRequirement
   | LIR.ClosureHeap -> { requirements with needsClosureRcIncHelper = true }
   | LIR.GenericHeap | LIR.StreamHeap -> requirements
 
-let planFunctionArm64RcRequirements summaryCache releasePlanSummaries
-    (facts : LIR.functionCodegenFacts) =
-  let initialRequirements =
-    { precomputedEmptyRcHelperRequirements with releasePlanSummaries }
-  in
+let planFunctionArm64RcRequirements (facts : LIR.functionCodegenFacts) =
   let requirements =
     LIR.RefCountDecRequirementMap.fold
-      (fun (kind, memoKey) metadata requirements ->
-        collectPrecomputedRefCountDecRequirement summaryCache requirements
-          (kind, memoKey, metadata))
-      facts.refCountDecRequirements initialRequirements
+      (fun (kind, identity) metadata requirements ->
+        collectPrecomputedRefCountDecRequirement requirements
+          (kind, identity, metadata))
+      facts.refCountDecRequirements precomputedEmptyRcHelperRequirements
   in
   LIR.RcKindSet.fold
     (fun kind requirements ->
@@ -513,25 +473,6 @@ let planRawSlotInitRetainTargets recordRegistry sumShapeRegistry
          LIR.SemanticTypeMap.empty
   in
   { facts with arm64RawSlotInitRetainTargets = Some targets }
-
-let summaryEqual (left : rcReleasePlanSummary) (right : rcReleasePlanSummary) =
-  S.equal left.listDecHelperLabels right.listDecHelperLabels
-  && M.equal ( = ) left.plannedListDecHelpers right.plannedListDecHelpers
-  && left.expensiveGenericDecHelper = right.expensiveGenericDecHelper
-  && S.equal left.dictDecHelperLabels right.dictDecHelperLabels
-  && M.equal ( = ) left.plannedDictDecHelpers right.plannedDictDecHelpers
-  && left.needsClosureRcDecHelper = right.needsClosureRcDecHelper
-  && left.needsStreamRcDecHelper = right.needsStreamRcDecHelper
-
-let mergePrecomputedReleasePlanSummaries left right =
-  LIR.ReleasePlanSummaryMap.fold
-    (fun key summary acc ->
-      match LIR.ReleasePlanSummaryMap.find_opt key acc with
-      | Some existing when not (summaryEqual existing summary) ->
-          Crash.crash "ARM64 release-plan summary mismatch"
-      | Some _ -> acc
-      | None -> LIR.ReleasePlanSummaryMap.add key summary acc)
-    right left
 
 let mergePrecomputedRcHelperRequirements (left : rcHelperRequirements)
     (right : rcHelperRequirements) : rcHelperRequirements =
@@ -559,7 +500,4 @@ let mergePrecomputedRcHelperRequirements (left : rcHelperRequirements)
       left.needsClosureRcDecHelper || right.needsClosureRcDecHelper;
     needsStreamRcDecHelper =
       left.needsStreamRcDecHelper || right.needsStreamRcDecHelper;
-    releasePlanSummaries =
-      mergePrecomputedReleasePlanSummaries left.releasePlanSummaries
-        right.releasePlanSummaries;
   }

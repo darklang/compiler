@@ -22,14 +22,14 @@ matching `.ml` implementation and `.mli` interface. The Dune graph groups module
 | `src/backend/arm64/` | ARM64 selection, encoding, runtime and ELF/Mach-O output |
 | `src/backend/x64/` | Linux x64 selection, encoding and runtime |
 | `src/backend/binary/` | Shared binary structures and literal pools |
-| `src/driver/` | Compilation contexts, caches, sessions and pipeline orchestration |
+| `src/driver/` | Compilation contexts, library preparation and pipeline orchestration |
 | `packages/` | Compiler replacements and supplemental library implementations embedded at build time |
 | `upstream/` | Complete pinned interpreter package and execution-test sources, with per-test compiler annotations |
 | `tools/differential-testing/` | Typed generation, oracle comparison and syntax reduction |
 | `tools/process/` | Captured process execution shared by tests and differential testing |
 | `test/` | Production unit checks, DSL tooling and suite runner |
 | `test/fixtures/` | Language and DSL input fixtures |
-| `test/regression/` | Native allocation, cache, graph and bitset regression checks |
+| `test/regression/` | Native allocation, identity, graph and bitset regression checks |
 | `test/runtime-execution/` | Explicit native backend execution checks |
 | `test/runtime-support/` | Private test-only backend helpers |
 
@@ -40,9 +40,11 @@ runs through `./run-tests --ai` after `./build --ai`.
 
 Original imported package sources live under `upstream/packages/`; the complete
 manifest is `porting/upstream-sources.list`. Imported execution tests live under
-`upstream/backend/testfiles/execution/`. Which original declarations are selected,
-replaced or left out darkc works out itself (`src/driver/UpstreamSelection.ml`), and named tests and assertion tests are
-discovered directly from the parsed syntax tree.
+`upstream/backend/testfiles/execution/`. [Pinning](../porting/README.md) writes
+`porting/upstream-graph.tsv` with declaration dependencies. The compiler embeds
+this graph alongside the sources and resolves availability at preparation time.
+`porting/upstream-selection.tsv` is a snapshot for the porting ledger. The runner
+discovers named tests and assertions directly from the parsed syntax tree.
 
 Compiler replacement and supplemental sources live under `packages/`, matching the interpreter's
 owner directories and lower-camel-case source paths. The standard library lives

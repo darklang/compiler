@@ -2493,14 +2493,14 @@ let applyOnce (value: Int64) : Int64 =
   let increment = fun x -> x + 1s64 in
   increment (value)
 ---EXPECTED---
-Function __closure_7(t0: TTuple [TInt64], t1: TInt64): TInt64 [entry block0]
+Function __closure_fn_applyOnce_0(t0: TTuple [TInt64], t1: TInt64): TInt64 [entry block0]
 block0():
 let TempId 2 = t1 + 1
 return t2
 
 Function applyOnce(t3: TInt64): TInt64 [entry block0]
 block0():
-let TempId 6 = __closure_7((), t3)
+let TempId 6 = __closure_fn_applyOnce_0((), t3)
 return t6
 
 ---NAME---
@@ -2510,7 +2510,7 @@ let addOffset (value: Int64) (offset: Int64) : Int64 =
   let add = fun x -> x + offset in
   add (value)
 ---EXPECTED---
-Function __closure_7(t0: TTuple [TInt64; TInt64], t1: TInt64): TInt64 [entry block0]
+Function __closure_fn_addOffset_0(t0: TTuple [TInt64; TInt64], t1: TInt64): TInt64 [entry block0]
 block0():
 let TempId 2 = t0.1
 let TempId 4 = t1 + t2
@@ -2518,7 +2518,7 @@ return t4
 
 Function addOffset(t5: TInt64, t6: TInt64): TInt64 [entry block0]
 block0():
-let TempId 7 = ClosureAlloc(__closure_7, [t6])
+let TempId 7 = ClosureAlloc(__closure_fn_addOffset_0, [t6])
 let TempId 9 = ClosureCall(t7, [t5])
 let TempId 4000 = rc_dec(t7, size=0, kind=closure)
 return t9
@@ -2530,18 +2530,18 @@ let makeIncrement () : (Int64) -> Int64 =
   let increment = fun x -> x + 1s64 in
   increment
 ---EXPECTED---
-Function __closure_7(t0: TTuple [TInt64; TInternalRawPtr], t1: TInt64): TInt64 [entry block0]
+Function __closure_fn_makeIncrement_0(t0: TTuple [TInt64; TInternalRawPtr], t1: TInt64): TInt64 [entry block0]
 block0():
 let TempId 2 = t1 + 1
 return t2
 
-Function __closure_comparison_8(t3: TTuple [TInt64; TInternalRawPtr], t4: TTuple [TInt64; TInternalRawPtr]): TBool [entry block0]
+Function __closure_comparison_fn_makeIncrement_1(t3: TTuple [TInt64; TInternalRawPtr], t4: TTuple [TInt64; TInternalRawPtr]): TBool [entry block0]
 block0():
 return true
 
 Function makeIncrement(t5: TUnit): TFunction ([TInt64], TInt64) [entry block0]
 block0():
-let TempId 6 = ClosureAlloc(__closure_7, [&__closure_comparison_8])
+let TempId 6 = ClosureAlloc(__closure_fn_makeIncrement_0, [&__closure_comparison_fn_makeIncrement_1])
 return t6
 
 ---NAME---
@@ -2552,15 +2552,15 @@ let applyTwice (value: Int64) : Int64 =
   let once = increment (value) in
   increment (once)
 ---EXPECTED---
-Function __closure_7(t0: TTuple [TInt64], t1: TInt64): TInt64 [entry block0]
+Function __closure_fn_applyTwice_0(t0: TTuple [TInt64], t1: TInt64): TInt64 [entry block0]
 block0():
 let TempId 2 = t1 + 1
 return t2
 
 Function applyTwice(t3: TInt64): TInt64 [entry block0]
 block0():
-let TempId 6 = __closure_7((), t3)
-let TempId 8 = __closure_7((), t6)
+let TempId 6 = __closure_fn_applyTwice_0((), t3)
+let TempId 8 = __closure_fn_applyTwice_0((), t6)
 return t8
 
 ---NAME---

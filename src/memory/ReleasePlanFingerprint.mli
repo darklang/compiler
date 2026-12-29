@@ -10,5 +10,5 @@ val rcReleasePlanFingerprint : MemoryModel.rcReleasePlan -> string
 val rcReleasePlanExceedsNodeCount : int -> MemoryModel.rcReleasePlan -> bool
 val rcReleasePlanCompactKeyNodeThreshold : int
 
-val rcReleasePlanCacheKey :
+val rcReleasePlanTypeKey :
   AST.semanticType -> MemoryModel.rcReleasePlan -> string option

@@ -352,6 +352,7 @@ and liftLambda argument parameters annotation body state =
   let next : A.liftState =
     {
       A.symbols;
+      owner = state.A.owner;
       counter = comparisonState.A.counter;
       liftedFunctions =
         (match comparator with

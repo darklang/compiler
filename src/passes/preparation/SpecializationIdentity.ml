@@ -5,8 +5,7 @@ module M = StringOrder.Map
 module FunctionSet = Set.Make (struct
   type t = AST.functionId
 
-  let compare left right =
-    AST.compareFunctionIdKeys (AST.functionIdKey left) (AST.functionIdKey right)
+  let compare left right = AST.compareFunctionId left right
 end)
 
 type genericFunctionArtifact = {
@@ -115,12 +114,12 @@ let rec directDependencies expr =
            (function
              | C.StringExpr value -> Some value | C.StringText _ -> None)
            parts)
-  | C.PendingIntegerLiteral _
-  | C.UnitLiteral | C.Int64Literal _ | C.Int128Literal _ | C.Int8Literal _
-  | C.Int16Literal _ | C.Int32Literal _ | C.UInt8Literal _ | C.UInt16Literal _
-  | C.UInt32Literal _ | C.UInt64Literal _ | C.UInt128Literal _
-  | C.BigIntLiteral _ | C.BoolLiteral _ | C.StringLiteral _ | C.BlobLiteral _
-  | C.CharLiteral _ | C.FloatLiteral _ | C.Local _ | C.RuntimeError _ ->
+  | C.PendingIntegerLiteral _ | C.UnitLiteral | C.Int64Literal _
+  | C.Int128Literal _ | C.Int8Literal _ | C.Int16Literal _ | C.Int32Literal _
+  | C.UInt8Literal _ | C.UInt16Literal _ | C.UInt32Literal _ | C.UInt64Literal _
+  | C.UInt128Literal _ | C.BigIntLiteral _ | C.BoolLiteral _ | C.StringLiteral _
+  | C.BlobLiteral _ | C.CharLiteral _ | C.FloatLiteral _ | C.Local _
+  | C.RuntimeError _ ->
       FunctionSet.empty
 
 (* Extract generic function definitions (functions with type parameters)
@@ -145,11 +144,6 @@ let importSpecializedFunctions targetSymbols artifacts =
   let symbols, functions =
     List.fold_left
       (fun (symbols, functions) artifact ->
-        (* Specializations are produced from immutable forks of a source symbol
-     table. Equal namespace tokens therefore do not imply that ordinals
-     allocated on separate forks identify the same generated function.
-     Import each artifact through its names so the destination owns one
-     collision-free identity namespace. *)
         let symbols, imported =
           if
             C.tryFindFunctionId artifact.func.C.name symbols

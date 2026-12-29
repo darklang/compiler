@@ -170,7 +170,7 @@ let freshHelperName occupiedNames generatedNames funcName =
   in
   choose 0
 
-let planTailRecursionModuloHelpers nextFunctionOrdinal functionNames functionIds
+let planTailRecursionModuloHelpers functionNames functionIds
     eligibleFunctions =
   let originals =
     List.map
@@ -190,20 +190,8 @@ let planTailRecursionModuloHelpers nextFunctionOrdinal functionNames functionIds
       originals
   in
   let helperNames = List.rev reversed in
-  let allocated =
-    AST.allocateFunctionIdsFromOrdinal nextFunctionOrdinal
-      (List.to_seq (List.map snd helperNames))
-  in
   FunctionIdMap.ofList
-    (List.map
-       (fun (id, name) ->
-         let helperId =
-           match StringOrder.Map.find_opt name allocated with
-           | Some id -> id
-           | None -> Crash.crash "Accumulator helper identity was not allocated"
-         in
-         (id, (name, helperId)))
-       helperNames)
+    (List.map (fun (id, name) -> (id, (name, AST.namedFunctionId name))) helperNames)
 
 type fresh = { vars : varGen; types : AST.semanticType M.t }
 
@@ -671,25 +659,18 @@ let listPushKernels functions =
       else kernels)
     functions FunctionIdMap.empty
 
-let lower next (context : ANFConstants.optimizeContext) eligible
+let lower (context : ANFConstants.optimizeContext) eligible
     externalFunctions functions =
-  let eligible, next =
+  let eligible =
     List.fold_left
-      (fun (local, next) (func : S.functionDef) ->
-        let local =
-          if FS.mem func.S.id eligible then FS.add func.S.id local else local
-        in
-        let ordinal =
-          AST.nextFunctionIdOrdinal (AST.functionIdValue func.S.id)
-        in
-        ( local,
-          if Int64.unsigned_compare ordinal next > 0 then ordinal else next ))
-      (FS.empty, next) functions
+      (fun local (func : S.functionDef) ->
+        if FS.mem func.S.id eligible then FS.add func.S.id local else local)
+      FS.empty functions
   in
   if FS.is_empty eligible then functions
   else
     let helpers =
-      planTailRecursionModuloHelpers next context.ANFConstants.functionNames
+      planTailRecursionModuloHelpers context.ANFConstants.functionNames
         context.ANFConstants.functionIds eligible
     in
     let pushes = lazy (listPushKernels externalFunctions) in
