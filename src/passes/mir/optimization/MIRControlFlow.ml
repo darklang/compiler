@@ -313,3 +313,103 @@ let simplifyRetPhiJoins cfg =
     | next, false -> (next, changed)
   in
   collapse cfg false
+
+(* Equal leaf computations can share one return path. Renaming is local to
+   the two blocks, so a phi or a call is outside this comparison. *)
+let equivalentReturns left right =
+  let equalOperand left right =
+    match (left, right) with
+    | FloatSymbol a, FloatSymbol b ->
+        Int64.bits_of_float a = Int64.bits_of_float b
+    | _ -> left = right
+  in
+  let leftTerminator = left.terminator and rightTerminator = right.terminator in
+  let rec compareInstructions copies left right =
+    match (left, right) with
+    | [], [] -> (
+        match
+          (leftTerminator, C.propagateCopyTerminator copies rightTerminator)
+        with
+        | Ret left, Ret right -> equalOperand left right
+        | _ -> false)
+    | left :: leftRest, right :: rightRest -> (
+        let right = C.propagateCopyInstr copies right in
+        let pair =
+          match (left, right) with
+          | Mov (a, x, typ), Mov (b, y, other)
+            when equalOperand x y && typ = other ->
+              Some (a, b)
+          | BinOp (a, op, x, y, typ), BinOp (b, other, p, q, rightType)
+            when op = other && equalOperand x p && equalOperand y q
+                 && typ = rightType ->
+              Some (a, b)
+          | UnaryOp (a, op, x), UnaryOp (b, other, y)
+            when op = other && equalOperand x y ->
+              Some (a, b)
+          | _ -> None
+        in
+        match pair with
+        | Some (a, b) ->
+            compareInstructions
+              (VRegMap.add b (Register a) copies)
+              leftRest rightRest
+        | None -> false)
+    | _ -> false
+  in
+  match (leftTerminator, rightTerminator) with
+  | Ret _, Ret _ -> compareInstructions VRegMap.empty left.instrs right.instrs
+  | _ -> false
+
+let eliminateDeadBranches (cfg : cfg) =
+  (* An empty region can be bypassed when all paths reach the same block.
+     An empty cycle can run forever, so it deliberately has no destination. *)
+  let rec destination seen cache label =
+    match LabelMap.find_opt label cache with
+    | Some result -> (result, cache)
+    | None when LabelSet.mem label seen -> (None, cache)
+    | None ->
+        let seen = LabelSet.add label seen in
+        let result, cache =
+          match LabelMap.find_opt label cfg.blocks with
+          | Some { instrs = []; terminator = Jump target; _ } ->
+              destination seen cache target
+          | Some { instrs = []; terminator = Branch (_, yes, no); _ } ->
+              let a, cache = destination seen cache yes in
+              let b, cache = destination seen cache no in
+              ((if a = b then a else None), cache)
+          | Some { instrs = Phi _ :: _; _ } | None -> (None, cache)
+          | Some _ -> (Some label, cache)
+        in
+        (result, LabelMap.add label result cache)
+  in
+  let blocks, _, changed =
+    LabelMap.fold
+      (fun label block (blocks, cache, changed) ->
+        let target, cache =
+          match block.terminator with
+          | Branch (_, yes, no) when yes <> no -> (
+              let a, cache = destination LabelSet.empty cache yes in
+              let b, cache = destination LabelSet.empty cache no in
+              match (a, b) with
+              | Some x, Some y when x = y && x <> label -> (Some x, cache)
+              | Some x, Some y when x <> label && y <> label -> (
+                  match
+                    ( LabelMap.find_opt x cfg.blocks,
+                      LabelMap.find_opt y cfg.blocks )
+                  with
+                  | Some left, Some right when equivalentReturns left right ->
+                      (Some x, cache)
+                  | _ -> (None, cache))
+              | _ -> (None, cache))
+          | _ -> (None, cache)
+        in
+        match target with
+        | Some target ->
+            ( LabelMap.add label { block with terminator = Jump target } blocks,
+              cache,
+              true )
+        | None -> (LabelMap.add label block blocks, cache, changed))
+      cfg.blocks
+      (LabelMap.empty, LabelMap.empty, false)
+  in
+  ({ cfg with blocks }, changed)

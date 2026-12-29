@@ -99,6 +99,12 @@ let optimizeCFGOnceWithCallFacts functions purity (options : F.optimizeOptions)
           MIRDeadCode.eliminateDeadCodeWithTickTrace recordTicks cfg4)
     else (cfg4, false)
   in
+  let cfg5, controlChanged =
+    if options.F.enableSCCP && options.F.enableDCE then
+      measure "MIR Dead Branch Elimination" (fun () ->
+          MIRControlFlow.eliminateDeadBranches cfg5)
+    else (cfg5, false)
+  in
   let cfg6, changed6 =
     if options.F.enableSCCP then
       measure "MIR Simplify Return Phi Joins" (fun () ->
@@ -119,10 +125,12 @@ let optimizeCFGOnceWithCallFacts functions purity (options : F.optimizeOptions)
   in
   let changed =
     changed0 || changed1 || changed2 || changed3 || changed4 || changed5
-    || boundsChanged || memoryChanged || changed6 || changed7 || changed8
+    || boundsChanged || memoryChanged || controlChanged || changed6 || changed7
+    || changed8
   in
   let topologyChanged =
-    changed0 || changed3 || changed4 || changed6 || changed7 || changed8
+    changed0 || changed3 || changed4 || controlChanged || changed6 || changed7
+    || changed8
   in
   (cfg8, changed, if topologyChanged then None else cseTopology)
 
