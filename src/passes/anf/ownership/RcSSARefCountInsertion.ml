@@ -88,55 +88,56 @@ let isEmptyListCall reg = function
    only when it leaves the source's lifetime. *)
 let listHeadSource = SSAListPatterns.borrowedHead
 
+let indexOperations (func : S.functionDef) =
+  S.LabelMap.fold
+    (fun _ block acc ->
+      List.fold_left
+        (fun acc (id, operation) -> M.add id operation acc)
+        acc block.S.operations)
+    func.S.blocks M.empty
+
+let nonRcDefinition funcReg typ operation =
+  Shape.cexprProducesNonRcSentinel operation
+  || isEmptyListCall funcReg operation
+  ||
+  match (operation, typ) with
+  | A.Atom (A.IntLiteral (A.Int64 0L)), Some (AST.TList _ | AST.TDict _) -> true
+  | _ -> false
+
+let ownedOperation ctx types id operation =
+  match M.find_opt id types with
+  | None -> false
+  | Some typ ->
+      let shape = Shape.rcShapeForType ctx typ in
+      let adopts =
+        match operation with
+        | A.TypedAtom (A.Var source, resultType) -> (
+            M.find_opt source types = Some AST.TInternalRawPtr
+            && match resultType with AST.TStream _ -> false | _ -> true)
+        | _ -> false
+      in
+      let materializes =
+        match operation with
+        | A.BorrowedCall _ ->
+            Option.is_none (listHeadSource ctx.F.funcReg operation)
+        | A.IfValue _ -> true
+        | _ -> false
+      in
+      Shape.bindingNeedsShapeAutomaticDec ctx operation typ shape
+      && ((not (R.isBorrowingExpr operation)) || adopts || materializes)
+      && not (nonRcDefinition ctx.F.funcReg (Some typ) operation)
+
 (* An owning entry's self calls name the borrowing entry: `alsoSelf`. *)
 let definitions ?(alsoSelf = fun _ -> false) ~ownListWalks ctx frontier
     (func : S.functionDef)
     =
   let types = func.S.freshValueTypes in
-  let operations =
-    S.LabelMap.fold
-      (fun _ block acc ->
-        List.fold_left
-          (fun acc (id, operation) -> M.add id operation acc)
-          acc block.S.operations)
-      func.S.blocks M.empty
-  in
+  let operations = indexOperations func in
   let ownedOperations =
     M.fold
       (fun id operation owned ->
-        match M.find_opt id types with
-        | None -> owned
-        | Some typ ->
-            let shape = Shape.rcShapeForType ctx typ in
-            let adopts =
-              match operation with
-              | A.TypedAtom (A.Var source, resultType) -> (
-                  M.find_opt source types = Some AST.TInternalRawPtr
-                  && match resultType with AST.TStream _ -> false | _ -> true)
-              | _ -> false
-            in
-            let null =
-              match (operation, typ) with
-              | A.Atom (A.IntLiteral (A.Int64 0L)), AST.TList _
-              | A.Atom (A.IntLiteral (A.Int64 0L)), AST.TDict _ ->
-                  true
-              | _ -> false
-            in
-            let materializes =
-              match operation with
-              | A.BorrowedCall _ ->
-                  Option.is_none (listHeadSource ctx.F.funcReg operation)
-              | A.IfValue _ -> true
-              | _ -> false
-            in
-            if
-              Shape.bindingNeedsShapeAutomaticDec ctx operation typ shape
-              && ((not (R.isBorrowingExpr operation)) || adopts || materializes)
-              && (not (Shape.cexprProducesNonRcSentinel operation))
-              && (not null)
-              && not (isEmptyListCall ctx.F.funcReg operation)
-            then Set.add id owned
-            else owned)
+        if ownedOperation ctx types id operation then Set.add id owned
+        else owned)
       operations Set.empty
   in
   let ownedBlocks =
@@ -286,12 +287,13 @@ let definitions ?(alsoSelf = fun _ -> false) ~ownListWalks ctx frontier
   in
   let accumulator index (param : A.typedParam) =
     returningSelf
-    && (accumulates index
-        && (match param.A.typ with
-           | AST.TString | AST.TList _ | AST.TDict _ -> true
-           | _ -> false)
+    && ((accumulates index
+        &&
+        match param.A.typ with
+        | AST.TString | AST.TList _ | AST.TDict _ -> true
+        | _ -> false)
        || updatedList index param
-       || ownListWalks && traversesList index param)
+       || (ownListWalks && traversesList index param))
   in
   (* Loop state and returned records or tuples are owned on their own. *)
   let ownedState (param : A.typedParam) =
@@ -335,7 +337,7 @@ let definitions ?(alsoSelf = fun _ -> false) ~ownListWalks ctx frontier
                 (ownedState param
                 (* A self-recursive loop owns the values it replaces each
                    iteration, so the next iteration can release the old ones. *)
-                || ownsAccumulators && accumulator index param)
+                || (ownsAccumulators && accumulator index param))
                 && P.rcShapeNeedsOwnedScopeRelease
                      (Shape.rcShapeForType ctx param.A.typ)
               then Some param.A.id
@@ -356,10 +358,10 @@ let sourceOfAlias = R.tryOwnershipPreservingAliasSource
    Pattern lowering reuses scalar getAt wrappers for erased payload types.
    Their result can still point into the source list after the call returns.
 *)
-let borrowedSource definitions = function
-  | A.BorrowedCall _ as call -> listHeadSource definitions.funcReg call
+let borrowedSource funcReg = function
+  | A.BorrowedCall _ as call -> listHeadSource funcReg call
   | A.Call (target, A.Var source :: _)
-    when named definitions.funcReg target (fun name ->
+    when named funcReg target (fun name ->
              starts "Darklang.Stdlib.List.__getAt" name
              || starts "Builtin.listGetAt" name) ->
       Some source
@@ -398,7 +400,7 @@ let projectionOwner definitions id =
           | Some source -> follow (Set.add id visited) source
           | None ->
               Option.bind
-                (borrowedSource definitions operation)
+                (borrowedSource definitions.funcReg operation)
                 (follow (Set.add id visited)))
   in
   follow Set.empty id
@@ -408,20 +410,228 @@ let isNonRcSentinel definitions id =
     if Set.mem id visited then false
     else
       match M.find_opt id definitions.operations with
-      | Some (A.Atom (A.StringLiteral _))
-      | Some (A.TypedAtom (A.StringLiteral _, _)) ->
-          true
-      | Some (A.Atom (A.IntLiteral (A.Int64 0L))) -> (
-          match M.find_opt id definitions.types with
-          | Some (AST.TList _ | AST.TDict _) -> true
-          | _ -> false)
-      | Some operation when isEmptyListCall definitions.funcReg operation ->
+      | Some operation
+        when nonRcDefinition definitions.funcReg
+               (M.find_opt id definitions.types)
+               operation ->
           true
       | Some operation ->
           exists (follow (Set.add id visited)) (sourceOfAlias operation)
       | None -> false
   in
   follow Set.empty id
+
+let returnedCall (block : S.block) =
+  match block.S.terminator with
+  | S.Return (A.Var returned) -> (
+      match
+        List.fold_left
+          (fun _ operation -> Some operation)
+          None block.S.operations
+      with
+      | Some (id, A.Call (target, args)) when id = returned ->
+          Some (id, target, args)
+      | _ -> None)
+  | _ -> None
+
+let incomingArguments (func : S.functionDef) =
+  S.LabelMap.fold
+    (fun _ block incoming ->
+      match block.S.terminator with
+      | S.Jump (label, args) -> (
+          match S.LabelMap.find_opt label func.S.blocks with
+          | None -> Crash.crash "SSA loop state: missing jump target"
+          | Some target ->
+              if List.length target.S.parameters <> List.length args then
+                Crash.crash "SSA loop state: mismatched jump arguments";
+              List.fold_left2
+                (fun incoming (param : A.typedParam) arg ->
+                  M.update param.A.id
+                    (fun args -> Some (arg :: Option.value ~default:[] args))
+                    incoming)
+                incoming target.S.parameters args)
+      | S.Return _ | S.Branch _ -> incoming)
+    func.S.blocks M.empty
+
+(* An ordinary entry can own replaceable state when every backedge can
+   transfer it. An owning entry can also retain a projection of dying state.
+   Analyze each specialized body, including every incoming argument at a join. *)
+let loopStateParams ctx (func : S.functionDef) =
+  let candidates =
+    List.filter_map
+      (fun (index, (param : A.typedParam)) ->
+        match param.A.typ with
+        | (AST.TDict _ | AST.TTuple _ | AST.TRecord _ | AST.TSum _ | AST.TList _)
+          when param.A.typ <> func.S.returnType
+               && P.rcShapeNeedsOwnedScopeRelease
+                    (Shape.rcShapeForType ctx param.A.typ) ->
+            Some (index, param)
+        | _ -> None)
+      (List.mapi (fun index param -> (index, param)) func.S.typedParams)
+  in
+  if candidates = [] || not (TailCallDetection.isEligibleFunctionName func.S.name)
+  then (Set.empty, Set.empty)
+  else
+    let calls =
+      S.LabelMap.fold
+        (fun _ block calls ->
+          match returnedCall block with
+          | Some (_, target, args) when target = func.S.id -> args :: calls
+          | _ -> calls)
+        func.S.blocks []
+    in
+    if calls = [] then (Set.empty, Set.empty)
+    else
+      let types = func.S.freshValueTypes in
+      let ctx = F.withTempTypes ctx types in
+      let operations = indexOperations func in
+      let incoming = incomingArguments func in
+      let returned =
+        S.LabelMap.find_opt func.S.entry (Ret.analyze func).Ret.atEntry
+      in
+      let locallyOwned id =
+        exists (ownedOperation ctx types id) (M.find_opt id operations)
+      in
+      let rec allOrigins predicate visited = function
+        | A.Var id as value -> (
+            if Set.mem id visited then false
+            else
+              let visited = Set.add id visited in
+              let follow = allOrigins predicate visited in
+              match M.find_opt id incoming with
+              | Some args -> List.for_all follow args
+              | None -> (
+                  match
+                    Option.bind (M.find_opt id operations) sourceOfAlias
+                  with
+                  | Some source when not (locallyOwned id) ->
+                      follow (A.Var source)
+                  | _ -> predicate visited value))
+        | value -> predicate visited value
+      in
+      let candidates =
+        List.filter_map
+          (fun (index, (param : A.typedParam)) ->
+            let args =
+              List.map
+                (fun args ->
+                  match List.nth_opt args index with
+                  | Some arg -> arg
+                  | None ->
+                      Crash.crash "SSA loop state: missing self call argument")
+                calls
+            in
+            if
+              exists (Set.mem param.A.id) returned
+              || List.for_all
+                   (allOrigins
+                      (fun _ value -> value = A.Var param.A.id)
+                      Set.empty)
+                   args
+            then None
+            else Some (param, args))
+          candidates
+      in
+      let transferable owned _ = function
+        | A.Var id ->
+            Set.mem id owned || locallyOwned id
+            || exists
+                 (nonRcDefinition ctx.F.funcReg (M.find_opt id types))
+                 (M.find_opt id operations)
+        | _ -> true
+      in
+      let rec ownedSource owned visited = function
+        | A.Var id ->
+            locallyOwned id || Set.mem id owned
+            || exists
+                 (fun source ->
+                   allOrigins (ownedSource owned) visited (A.Var source))
+                 (Option.bind (M.find_opt id operations)
+                    (borrowedSource ctx.F.funcReg))
+        | _ -> false
+      in
+      (* Retaining several list fields of a returned aggregate pays for each
+         list where the borrowing loop releases the aggregate once. Require a
+         visible allocation to specialize multiple projected list parameters. *)
+      let listCandidates =
+        List.fold_left
+          (fun count ((param : A.typedParam), _) ->
+            match param.A.typ with AST.TList _ -> count + 1 | _ -> count)
+          0 candidates
+      in
+      let freshListParent _ = function
+        | A.Var id ->
+            locallyOwned id
+            && (listCandidates = 1
+               || exists
+                    (function
+                      | A.TupleAlloc _ | A.RecordAlloc _ | A.RecordClone _ -> true
+                      | _ -> false)
+                    (M.find_opt id operations))
+        | _ -> false
+      in
+      let projectsFresh owned ~fieldsOnly visited = function
+        | A.Var id when not (locallyOwned id) ->
+            exists
+              (fun operation ->
+                let source =
+                  if fieldsOnly then
+                    match operation with
+                    | A.TupleGet (A.Var source, _)
+                    | A.RecordGet (_, A.Var source, _) ->
+                        Some source
+                    | _ -> None
+                  else borrowedSource ctx.F.funcReg operation
+                in
+                exists
+                  (fun source ->
+                    let fromOwner =
+                      if fieldsOnly then freshListParent else ownedSource owned
+                    in
+                    allOrigins fromOwner visited (A.Var source))
+                  source)
+              (M.find_opt id operations)
+        | _ -> false
+      in
+      let settle qualifies =
+        let rec validate owned =
+          let next =
+            Set.of_list
+              (List.filter_map
+                 (fun ((param : A.typedParam), args) ->
+                   if
+                     Set.mem param.A.id owned
+                     && qualifies owned param.A.typ args
+                   then Some param.A.id
+                   else None)
+                 candidates)
+          in
+          if Set.equal next owned then owned else validate next
+        in
+        validate
+          (Set.of_list
+             (List.map
+                (fun ((param : A.typedParam), _) -> param.A.id)
+                candidates))
+      in
+      let canTransfer owned args =
+        List.for_all (allOrigins (transferable owned) Set.empty) args
+      in
+      let ordinary =
+        settle (fun owned typ args ->
+            match typ with AST.TList _ -> false | _ -> canTransfer owned args)
+      in
+      let owning =
+        settle (fun owned typ args ->
+            let fieldsOnly =
+              match typ with AST.TList _ -> true | _ -> false
+            in
+            ((not fieldsOnly) && canTransfer owned args)
+            || List.exists
+                 (allOrigins (projectsFresh owned ~fieldsOnly) Set.empty)
+                 args)
+      in
+      (ordinary, if Set.subset owning ordinary then Set.empty else owning)
 
 (* Live values often share a source, so each source is walked once. *)
 let liveOwners definitions live =
@@ -436,7 +646,7 @@ let liveOwners definitions live =
       in
       let source =
         Option.bind (M.find_opt id definitions.operations) (fun operation ->
-            match borrowedSource definitions operation with
+            match borrowedSource definitions.funcReg operation with
             | Some _ as source -> source
             | None -> sourceOfAlias operation)
       in
@@ -598,6 +808,7 @@ let insertBlockLocalOperations ~ownListWalks ctx frontier selfTail
   let blocks, next, types =
     S.LabelMap.fold
       (fun label block (blocks, next, types) ->
+        let tailCall = returnedCall block in
         let operations, next, types, deferred =
           List.fold_left
             (fun (operations, next, types, deferred)
@@ -701,15 +912,11 @@ let insertBlockLocalOperations ~ownListWalks ctx frontier selfTail
                  the borrowing entry. *)
               let ownedJump =
                 let candidate =
-                  match (selfTail, operation, block.S.terminator) with
-                  | ( RedirectTo (owning, loopState),
-                      A.Call (target, args),
-                      S.Return (A.Var returned) )
+                  match (selfTail, tailCall) with
+                  | RedirectTo (owning, loopState), Some (returned, target, args)
                     when target = func.S.id && returned = id ->
                       Some (owning, loopState, args, true)
-                  | ( OwningEntry borrowing,
-                      A.Call (target, args),
-                      S.Return (A.Var returned) )
+                  | OwningEntry borrowing, Some (returned, target, args)
                     when target = borrowing && returned = id ->
                       Some (func.S.id, definitions.ownedParams, args, false)
                   | _ -> None
@@ -818,19 +1025,23 @@ let insertBlockLocalOperations ~ownListWalks ctx frontier selfTail
                  backedge; any other self call retains at entry like a
                  caller, so this frame still releases what it passed. *)
               let frontierCandidates =
-                match (operation, block.S.terminator) with
-                | A.Call (target, args), S.Return (A.Var returned)
+                match tailCall with
+                | Some (returned, target, args)
                   when target = func.S.id && returned = id
                        && Option.is_none ownedJump ->
-                    Set.of_list
-                      (List.filter_map
-                         (fun ((param : A.typedParam), argument) ->
-                           if Set.mem param.A.id frontier then
-                             match argument with
-                             | A.Var source -> ownerOf definitions source
-                             | _ -> None
-                           else None)
-                         (List.combine func.S.typedParams args))
+                    let owners =
+                      List.filter_map
+                        (fun ((param : A.typedParam), argument) ->
+                          if Set.mem param.A.id frontier then
+                            match argument with
+                            | A.Var source -> ownerOf definitions source
+                            | _ -> None
+                          else None)
+                        (List.combine func.S.typedParams args)
+                    in
+                    let distinct = Set.of_list owners in
+                    if Set.cardinal distinct = List.length owners then distinct
+                    else Set.empty
                 | _ -> Set.empty
               in
               (* The next iteration releases its loop state once that state

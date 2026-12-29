@@ -1,0 +1,22 @@
+// ssa-loop-ownership.e2e - Observe releases of replaced loop records.
+
+// The initial record and current record share the string. The observer
+// must see two references because obsolete records are released at each
+// backedge, including when both branches produce a fresh record.
+type JoinedState = { value: Int64, shared: String }
+let readCount (s: String) : Int64 = __raw_get<Int64>((__string_to_rawptr(s)), 0L)
+let dynamicString (s: String) : String = s + "b"
+let loop (n: Int64) (state: JoinedState) : Int64 =
+  if n <= 0L then state.value * 100L + readCount(state.shared)
+  else
+    let next = if n % 2L == 0L then JoinedState { value = state.value + 1L, shared = state.shared } else JoinedState { value = state.value + 2L, shared = state.shared }
+    let a = if n % 2L == 0L then 0L else 1L
+    let b = if n % 2L == 0L then 1L else 0L
+    loop((n - a - b), next)
+let initialState () : JoinedState = JoinedState { value = 0L, shared = dynamicString("a") }
+let result = loop(20L, initialState()) in result = stdout="3002\n" stderr="" disable_opt_inline=true
+
+// With tail calls disabled, the recursive calls keep their own arguments
+// until they return. The default leak check verifies all those edges are
+// released during unwinding.
+let withoutTco (n: Int64) (state: JoinedState) : Int64 = if n <= 0L then state.value * 100L + readCount(state.shared) else let next = if n % 2L == 0L then JoinedState { value = state.value + 1L, shared = state.shared } else JoinedState { value = state.value + 2L, shared = state.shared } in let a = if n % 2L == 0L then 0L else 1L in let b = if n % 2L == 0L then 1L else 0L in withoutTco((n - a - b), next) let result = withoutTco(20L, initialState()) in result = stdout="3021\n" stderr="" disable_opt_inline=true disable_opt_tco=true

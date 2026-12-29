@@ -1,10 +1,4 @@
-(* RefCountInsertion.mli - Pre-SSA ownership proofs and legacy structured RC test support. *)
-val ownedLoopStateParams :
-  ANF.functionDef -> RcReturnAnalysis.TempSet.t
-
-val owningEntryParams :
-  ANF.functionDef -> RcReturnAnalysis.TempSet.t
-
+(* RefCountInsertion.mli - Legacy structured reference-count insertion for compiler-pass tests. *)
 val insertRCInFunction :
   RcTypeFacts.typeContext ->
   ANF.functionDef ->

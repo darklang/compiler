@@ -1,4 +1,4 @@
-(* RefCountInsertion.ml - Pre-SSA ownership proofs and legacy structured RC test support. *)
+(* RefCountInsertion.ml - Legacy structured reference-count insertion for compiler-pass tests. *)
 [@@@warning "-4"]
 
 module A = ANF
@@ -13,68 +13,6 @@ module Set = R.TempSet
 
 let ( let* ) = Result.bind
 let paramId (param : A.typedParam) = param.A.id
-
-(*
-   Fixed-size managed parameters (records, sums, tuples) and dictionaries
-   that self tail calls replace with freshly owned values become owned loop
-   state: the backedge releases the old value and transfers the new one, so
-   the call stays a jump. Lists and strings stay borrowed; their traversals
-   pay more in retain and release than they save.
-*)
-let loopStateParams ?(lists = false) qualifies (func : A.functionDef) =
-  let candidates =
-    List.filter_map
-      (fun (index, parameter) ->
-        match parameter.A.typ with
-        | AST.TDict _ | AST.TTuple _ | AST.TRecord _ | AST.TSum _ -> (
-            match C.internalOwnedTailParamKind func index parameter with
-            | Some C.NonEscapingLoopState -> Some (index, parameter)
-            | _ -> None)
-        | AST.TList _ when lists -> (
-            match C.internalOwnedTailParamKind func index parameter with
-            | Some C.NonEscapingLoopState -> Some (index, parameter)
-            | _ -> None)
-        | _ -> None)
-      (List.mapi (fun index param -> (index, param)) func.A.typedParams)
-  in
-  let rec validate ids =
-    let next =
-      Set.of_list
-        (List.filter_map
-           (fun (index, param) ->
-             if qualifies func index ids then Some (paramId param)
-             else None)
-           candidates)
-    in
-    if Set.equal next ids then ids else validate next
-  in
-  validate (Set.of_list (List.map (fun (_, param) -> paramId param) candidates))
-
-let ownedLoopStateParams = loopStateParams C.internalOwnedTailParamHasSafeReplacements
-
-(*
-   Loop state for the owning entry: also parameters whose replacement is read
-   out of a value that dies at the backedge. Only the owning entry retains them,
-   so ordinary calls keep borrowing. A list qualifies only as a field of a
-   value made in the loop body, so traversals and accumulators stay borrowed.
-*)
-let owningEntryParams func =
-  let isList index =
-    match List.nth_opt func.A.typedParams index with
-    | Some { A.typ = AST.TList _; _ } -> true
-    | _ -> false
-  in
-  let owned =
-    loopStateParams ~lists:true
-      (fun func index ids ->
-        if isList index then
-          C.internalOwnedTailParamProjectsFresh func index
-        else
-          C.internalOwnedTailParamHasSafeReplacements func index ids
-          || C.internalOwnedTailParamBorrowsFresh func index ids)
-      func
-  in
-  if Set.subset owned (ownedLoopStateParams func) then Set.empty else owned
 
 (*
    Insert RC operations into a function

@@ -4,7 +4,9 @@ The production path in `src/driver/ANFPipeline.ml` converts structured ANF
 before reference-count insertion. Expression optimization, inlining,
 higher-order/direct-call specialization, generated result output, escape
 analysis, and reference-count insertion operate on high-level SSA. Call
-ownership contracts are checked on SSA before optimization. The native launch
+ownership contracts are checked on SSA before optimization. Loop-state ownership
+is inferred from each specialized SSA body, including the values entering
+a join. The native launch
 wrapper builds its SSA block directly using reachability in SSA and prebuilt LIR. The
 [pipeline](../compiler/pipeline.md) and [IR documentation](../compiler/intermediate-representations.md)
 own the implemented architecture.
