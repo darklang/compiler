@@ -282,6 +282,7 @@ let nativeMethodAlias (globals : globals) path (fn : WT.fnDecl)
              "UInt16";
              "UInt32";
              "UInt64";
+             "Float64";
            ]
          && signature.typeParams = []
          && List.length fn.WT.parameters = List.length args
@@ -310,6 +311,9 @@ let nativeMethodAlias (globals : globals) path (fn : WT.fnDecl)
             Some ("__" ^ methodName)
         | [ "Builtin"; "int64ToString" ]
           when owner = "Int64" && methodName = "display" ->
+            Some "__toString"
+        | [ "Builtin"; "float64ToString" ]
+          when owner = "Float64" && methodName = "display" ->
             Some "__toString"
         | _ -> None
       in

@@ -82,6 +82,6 @@ trmoMultipleBranches(300000s64, true) = -450000s32
 // the prepend uses it.
 let buildComputedElements (n: Int64) : List<Int64> =
     if n <= 0s64 then []
-    else Stdlib.List.push((buildComputedElements (n - 1s64)), (n + 10s64))
+    else Stdlib.List.prepend((buildComputedElements (n - 1s64)), (n + 10s64))
 
 buildComputedElements(3s64) = [13s64, 12s64, 11s64]

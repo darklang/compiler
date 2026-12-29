@@ -9,7 +9,7 @@ Stdlib.Bytes.length(Stdlib.Utf8.encode("é")) = 2s64
 Stdlib.Blob.length(Stdlib.Bytes.empty) = compileerror="Unknown function or value 'Stdlib.Blob.length'"
 Stdlib.String.byteLength("é") = compileerror="Unknown function or value 'Stdlib.String.byteLength'"
 Stdlib.HttpClientSession.create() = compileerror="Unknown function or value 'Stdlib.HttpClientSession.create'"
-Stdlib.Negate.negate(0.0) = -0.0
+Stdlib.Float64.toBits(Stdlib.Negate.negate(0.0)) = 9223372036854775808u64
 Stdlib.Float64.negate(1.0) = compileerror="Unknown function or value 'Stdlib.Float64.negate'"
 Stdlib.BitwiseXor.bitwiseXor(18446744073709551616u128, 1u128) = 18446744073709551617u128
 Stdlib.Int64.__bitwiseXor(12s64, 10s64) = compileerror="Internal identifier not allowed in user code: Stdlib.Int64.__bitwiseXor"
@@ -18,3 +18,4 @@ Stdlib.Bytes.slice(Stdlib.Utf8.encode("abcd"), 1s64, 3s64) = Ok(Stdlib.Utf8.enco
 Stdlib.Bytes.slice(Stdlib.Utf8.encode("abcd"), -1s64, 3s64) = Error(Stdlib.Bytes.IndexError.IndexOutOfBounds)
 Stdlib.Bytes.readUInt16(Stdlib.Bytes.fromList([1u8, 2u8]), 0s64, Stdlib.Bytes.Endianness.LittleEndian) = Ok(513u16)
 let xor: (Int64 -> Int64 -> Int64) = Stdlib.BitwiseXor.bitwiseXor in xor(12s64, 10s64) = 6s64
+Stdlib.Float64.toBits(Stdlib.max(0.0, -0.0)) = 9223372036854775808u64

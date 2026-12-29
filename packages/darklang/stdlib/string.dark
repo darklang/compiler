@@ -2,6 +2,9 @@
 
 module Darklang.Stdlib.String
 
+// A Char already holds its normalized grapheme bytes in a String buffer.
+let fromChar(c: Char): String = __char_to_string(c)
+
 // Code point ordering; only the sign of the result is significant.
 let compare(left: String, right: String): Int64 = __compare(left, right)
 
