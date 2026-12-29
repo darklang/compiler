@@ -188,9 +188,9 @@ module Tuple =
 
 module Result =
   (match Stdlib.Result.Result.Error("failure") with
-   | Ok _ -> "fail"
-   | Error "success" -> "fail"
-   | Error "failure" -> "pass"
+   | Ok(_) -> "fail"
+   | Error("success") -> "fail"
+   | Error("failure") -> "pass"
    | _ -> "unmatched") = "pass"
 
 module Errors =
@@ -243,7 +243,7 @@ module TypeErrors =
   // enum with more pattern params than actual args
   #compileerror="Constructor pattern 'TypeErrors.TestType.NoArgs' has wrong field count"
   (match TestType.NoArgs with
-   | NoArgs _ -> "wrong number") = error="No matching case found for value TypeErrors.TestType.NoArgs in match expression"
+   | NoArgs(_) -> "wrong number") = error="No matching case found for value TypeErrors.TestType.NoArgs in match expression"
   // enum with fewer pattern params than actual args
   #compileerror="Constructor pattern 'TypeErrors.TestType.OneArg' has wrong field count"
   (match TestType.OneArg(1s64) with
@@ -309,8 +309,8 @@ module GuardClause =
 
   let guardedError (value: Stdlib.Result.Result<Int64, Int64>): Bool =
     match value with
-    | Ok x when x > 2s64 -> false
-    | Error _ -> true
+    | Ok(x) when x > 2s64 -> false
+    | Error(_) -> true
     | _ -> false
   guardedError (Stdlib.Result.Result.Error(5s64)) = true
 
@@ -376,11 +376,11 @@ module PatternGrouping =
    | _ -> "fail") = 1s64
 
   (match (Stdlib.Result.Result.Ok(1s64), Stdlib.Result.Result.Error("error")) with
-   | (Ok _ , Ok _) -> "pass"
-   | (Error err, Ok _) | (Ok _, Error err)  -> err
+   | (Ok(_) , Ok(_)) -> "pass"
+   | (Error(err), Ok(_)) | (Ok(_), Error(err))  -> err
    | _ -> "unmatched") = "error"
 
   (match (Stdlib.Result.Result.Error("error"), Stdlib.Result.Result.Ok(1s64)) with
-   | (Ok _ , Ok _) -> "pass"
-   | (Error err, Ok _) | (Ok _, Error err)  -> err
+   | (Ok(_) , Ok(_)) -> "pass"
+   | (Error(err), Ok(_)) | (Ok(_), Error(err))  -> err
    | _ -> "unmatched") = "error"
