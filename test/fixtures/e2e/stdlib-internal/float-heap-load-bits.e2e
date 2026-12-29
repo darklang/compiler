@@ -8,7 +8,7 @@ let floatListBits (values: List<Float>) (index: Int64) : UInt64 =
     | None -> Builtin.crash("invalid float index")
 
 let readStoredFloat (bits: UInt64) : (UInt64 * UInt64) =
-    let value = Stdlib.Float64.fromBits(bits) in
+    let value = Stdlib.Float64.__fromBits(bits) in
     (floatFieldBits(FloatPair { left = 1.0, right = value }), floatListBits([1.0, value, 2.0], 1s64))
 
 readStoredFloat(9223372036854775808u64) = (9223372036854775808u64, 9223372036854775808u64) disable_opt_inline=true
