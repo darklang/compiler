@@ -37,6 +37,8 @@ val analyzePureFunctionsWithKnown :
   MIR.functionDef list ->
   SpecializationIdentity.FunctionSet.t
 
+val stringPointerRegisters : MIR.cfg -> MIR.VRegSet.t
+val isStringLengthRead : MIR.VRegSet.t -> MIR.instr -> bool
 val getInstrDest : MIR.instr -> MIR.vReg option
 
 val foldInstrUses :

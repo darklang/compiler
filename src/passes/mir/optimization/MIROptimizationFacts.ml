@@ -229,30 +229,102 @@ let hasControlCycle (cfg : cfg) =
   in
   fst (visit LabelSet.empty LabelSet.empty cfg.entry)
 
+let stringPointerRegisters (cfg : cfg) =
+  LabelMap.fold
+    (fun _ block pointers ->
+      List.fold_left
+        (fun pointers -> function
+          | StringToRawPtr (dest, _) -> VRegSet.add dest pointers
+          | _ -> pointers)
+        pointers block.instrs)
+    cfg.blocks VRegSet.empty
+
+let isStringLengthRead stringPointers = function
+  | RawGet (_, Register ptr, Int64Const 8L, Some AST.TInt64) ->
+      VRegSet.mem ptr stringPointers
+  | _ -> false
+
+(* A canonical String's length is immutable. A nonempty List has readable
+   storage at this offset, but internal leaf views can put a reference count
+   there, so a List read still needs a memory-clobber check at its use site. *)
+let bufferLengthReads (cfg : cfg) =
+  let strings = stringPointerRegisters cfg in
+  let lists =
+    LabelMap.fold
+      (fun _ block lists ->
+        List.fold_left
+          (fun lists -> function
+            | ListToRawPtr (dest, value) -> VRegMap.add dest value lists
+            | _ -> lists)
+          lists block.instrs)
+      cfg.blocks VRegMap.empty
+  in
+  let checkedList label ptr =
+    match VRegMap.find_opt ptr lists with
+    | None -> false
+    | Some value ->
+        let edges =
+          LabelMap.fold
+            (fun _ block incoming ->
+              match block.terminator with
+              | Jump target when target = label -> false :: incoming
+              | Branch (condition, yes, no) when yes = label || no = label ->
+                  let nonempty =
+                    List.exists
+                      (function
+                        | BinOp
+                            (test, ((Eq | Neq) as op), list, Int64Const 0L, _)
+                          when condition = Register test && list = value ->
+                            if op = Eq then no = label && yes <> label
+                            else yes = label && no <> label
+                        | _ -> false)
+                      block.instrs
+                  in
+                  nonempty :: incoming
+              | _ -> incoming)
+            cfg.blocks []
+        in
+        label <> cfg.entry && edges = [ true ]
+  in
+  fun label -> function
+    | instr when isStringLengthRead strings instr -> Some noHazards
+    | RawGet (_, Register ptr, Int64Const 8L, Some AST.TInt64)
+      when checkedList label ptr ->
+        Some { noHazards with readsMutableState = true }
+    | _ -> None
+
 let localHazards (func : functionDef) =
-  let instructionHazards = function
+  let lengthRead = lazy (bufferLengthReads func.cfg) in
+  let instructionHazards label = function
     | Call _ | TailCall _ -> noHazards
     | IndirectCall _ | IndirectTailCall _ | ClosureCall _ | ClosureTailCall _ ->
         unknownHazards
-    | HeapLoad _ | RawGet _ | RawGetByte _ | CanonicalBufferEq _ ->
-        { noHazards with readsMutableState = true; mayTrap = true }
-    | BinOp (_, Div, _, _, typ) when typ <> AST.TFloat64 ->
-        { noHazards with mayTrap = true }
-    | BinOp (_, Mod, _, _, typ) when typ <> AST.TFloat64 ->
-        { noHazards with mayTrap = true }
-    | FloatToString _ | StringToRawPtr _ | RawPtrToString _ | BlobToRawPtr _
-    | RawPtrToBlob _ | DictToRawPtr _ | RawPtrToDict _ | ListToRawPtr _
-    | RawPtrToList _ ->
+    | (HeapLoad _ | RawGet _ | RawGetByte _ | CanonicalBufferEq _) as instr -> (
+        let unknownRead =
+          { noHazards with readsMutableState = true; mayTrap = true }
+        in
+        match instr with
+        | RawGet (_, _, Int64Const 8L, Some AST.TInt64) ->
+            Option.value ~default:unknownRead
+              ((Lazy.force lengthRead) label instr)
+        | _ -> unknownRead)
+    | BinOp (_, (Div | Mod), _, divisor, typ) when typ <> AST.TFloat64 -> (
+        match divisor with
+        | Int64Const divisor when divisor <> 0L -> noHazards
+        | _ -> { noHazards with mayTrap = true })
+    | StringToRawPtr _ | ListToRawPtr _ -> noHazards
+    | FloatToString _ | RawPtrToString _ | BlobToRawPtr _ | RawPtrToBlob _
+    | DictToRawPtr _ | RawPtrToDict _ | RawPtrToList _ ->
         unknownHazards
     | instruction when hasSideEffects instruction -> unknownHazards
     | _ -> noHazards
   in
   let local =
     LabelMap.fold
-      (fun _ block summary ->
+      (fun label block summary ->
         List.fold_left
           (fun summary instruction ->
-            unionHazards summary (instructionHazards instruction))
+            unionHazards summary (instructionHazards label instruction))
           summary block.instrs)
       func.cfg.blocks noHazards
   in
@@ -316,8 +388,8 @@ let analyzePurityWithKnown known functions =
   converge initial
 
 (*
-   CSE and LICM can move or reuse calls only when the full hazard profile is
-   empty. A recursive SCC remains unproven because termination is unknown.
+   An empty hazard profile permits unconditional speculation. A recursive
+   SCC remains unproven because termination is unknown.
 *)
 let analyzePureFunctionsWithKnown known functions =
   let known =

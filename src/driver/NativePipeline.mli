@@ -2,6 +2,7 @@
 val compileMirToLir :
   Platform.arch ->
   SpecializationIdentity.FunctionSet.t ->
+  MIROptimizationFacts.puritySummary FunctionIdMap.t ->
   SpecializationIdentity.FunctionSet.t ->
   (AST.semanticType * MIR.operand) FunctionIdMap.t ->
   int ->

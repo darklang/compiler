@@ -12,7 +12,7 @@ let timestamp () =
 (*
    Run all optimizations in a single pass (returns whether anything changed).
 *)
-let optimizeCFGOnceWithEffectFreeCalls functions (options : F.optimizeOptions)
+let optimizeCFGOnceWithCallFacts functions purity (options : F.optimizeOptions)
     recordTicks existingTopology cfg =
   let measure name operation =
     match recordTicks with
@@ -59,11 +59,10 @@ let optimizeCFGOnceWithEffectFreeCalls functions (options : F.optimizeOptions)
           in
           let cfg3, changed3, topology =
             measure "MIR Loop Invariant Code Motion" (fun () ->
-                MIRLoopInvariantMotion
-                .applyLoopInvariantCodeMotionWithEffectFreeCalls functions
-                  topology cfg2)
+                MIRLoopInvariantMotion.applyLoopInvariantCodeMotionWithPurity
+                  purity topology cfg2)
           in
-          (cfg2, changed2, cfg3, changed3, Some topology)
+          (cfg2, changed2, cfg3, changed3, topology)
     else (cfg1, false, cfg1, false, None)
   in
   let cfg4, changed4 =
@@ -108,19 +107,20 @@ let optimizeCFGOnceWithEffectFreeCalls functions (options : F.optimizeOptions)
 
 let optimizeCFGOnce options cfg =
   let cfg, changed, _ =
-    optimizeCFGOnceWithEffectFreeCalls Functions.empty options None None cfg
+    optimizeCFGOnceWithCallFacts Functions.empty FunctionIdMap.empty options
+      None None cfg
   in
   (cfg, changed)
 
 (*
    Run all optimizations until fixed point
 *)
-let optimizeCFGWithEffectFreeCalls functions options recordTicks cfg =
+let optimizeCFGWithCallFacts functions purity options recordTicks cfg =
   let rec loop current remaining topology =
     if remaining <= 0 then current
     else
       let next, changed, topology =
-        optimizeCFGOnceWithEffectFreeCalls functions options recordTicks
+        optimizeCFGOnceWithCallFacts functions purity options recordTicks
           topology current
       in
       if changed then loop next (remaining - 1) topology else next
@@ -128,7 +128,7 @@ let optimizeCFGWithEffectFreeCalls functions options recordTicks cfg =
   loop cfg 10 None
 
 let optimizeCFGWithOptions options cfg =
-  optimizeCFGWithEffectFreeCalls Functions.empty options None cfg
+  optimizeCFGWithCallFacts Functions.empty FunctionIdMap.empty options None cfg
 
 let optimizeCFG cfg = optimizeCFGWithOptions F.defaultOptimizeOptions cfg
 
@@ -162,20 +162,30 @@ let withOptimizedCFG (func : functionDef) cfg =
     floatRegs = IntSet.union func.floatRegs (explicitFloatRegisters cfg);
   }
 
+(* Purity describes the body that will execute. Run liveness before recording
+   call facts so dead loads do not make a callee appear to observe memory. *)
+let eliminateDeadCodeBeforePurity options (func : functionDef) =
+  if options.F.enableLICM && options.F.enableDCE then
+    match MIRDeadCode.eliminateDeadCode func.cfg with
+    | cfg, true -> { func with cfg }
+    | _, false -> func
+  else func
+
 (*
    Optimize a function
 *)
 let optimizeFunctionWithOptions options (func : functionDef) =
   withOptimizedCFG func (optimizeCFGWithOptions options func.cfg)
 
-let optimizeFunctionWithEffectFreeCalls functions options (func : functionDef) =
+let optimizeFunctionWithCallFacts functions purity options (func : functionDef)
+    =
   withOptimizedCFG func
-    (optimizeCFGWithEffectFreeCalls functions options None func.cfg)
+    (optimizeCFGWithCallFacts functions purity options None func.cfg)
 
-let optimizeFunctionWithEffectFreeCallsAndTickTrace recorder functions options
+let optimizeFunctionWithCallFactsAndTickTrace recorder functions purity options
     (func : functionDef) =
   withOptimizedCFG func
-    (optimizeCFGWithEffectFreeCalls functions options recorder func.cfg)
+    (optimizeCFGWithCallFacts functions purity options recorder func.cfg)
 
 let optimizeFunction (func : functionDef) =
   withOptimizedCFG func (optimizeCFG func.cfg)
@@ -263,14 +273,21 @@ let propagateConstantCallResults optimizeAgain (options : F.optimizeOptions)
 (*
    Optimize a program
 *)
+let loopCallPurity (options : F.optimizeOptions) functions =
+  if options.F.enableLICM then
+    F.analyzePurityWithKnown FunctionIdMap.empty functions
+  else FunctionIdMap.empty
+
 let optimizeProgramWithOptions (options : F.optimizeOptions)
     (Program (functions, variants, records)) =
+  let functions = List.map (eliminateDeadCodeBeforePurity options) functions in
   let effects =
     if options.F.enableLICM || options.F.enableCSE then
       F.analyzeEffectFreeFunctions functions
     else Functions.empty
   in
-  let optimize = optimizeFunctionWithEffectFreeCalls effects options in
+  let purity = loopCallPurity options functions in
+  let optimize = optimizeFunctionWithCallFacts effects purity options in
   let functions =
     List.map optimize functions |> propagateConstantCallResults optimize options
   in
@@ -296,15 +313,19 @@ let optimizeProgramWithOptionsAndTrace recorder (options : F.optimizeOptions)
             Hashtbl.add ticks name value
       in
       let started = timestamp () in
+      let functions =
+        List.map (eliminateDeadCodeBeforePurity options) functions
+      in
       let effects =
         if options.F.enableLICM || options.F.enableCSE then
           F.analyzeEffectFreeFunctions functions
         else Functions.empty
       in
+      let purity = loopCallPurity options functions in
       addTicks "MIR Effect Analysis" (Int64.sub (timestamp ()) started);
       let optimize (func : functionDef) =
         withOptimizedCFG func
-          (optimizeCFGWithEffectFreeCalls effects options (Some addTicks)
+          (optimizeCFGWithCallFacts effects purity options (Some addTicks)
              func.cfg)
       in
       let functions =
