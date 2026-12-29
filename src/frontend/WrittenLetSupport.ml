@@ -52,8 +52,8 @@ let rec mapChildren f expression =
           a,
           b )
   | WT.EInfix (r, op, left, right) -> WT.EInfix (r, op, f left, f right)
-  | WT.ELet (r, pattern, bound, next, a, b) ->
-      WT.ELet (r, pattern, f bound, f next, a, b)
+  | WT.ELet (r, pattern, annotation, bound, next, a, b) ->
+      WT.ELet (r, pattern, annotation, f bound, f next, a, b)
   | WT.EApply (r, target, typeArgs, args) ->
       WT.EApply (r, f target, typeArgs, List.map f args)
   | WT.EList (r, elements, a, b) ->
@@ -118,7 +118,7 @@ let rec children = function
         segments
   | WT.EInfix (_, _, left, right) | WT.EStatement (_, left, right) ->
       [ left; right ]
-  | WT.ELet (_, _, bound, next, _, _) -> [ bound; next ]
+  | WT.ELet (_, _, _, bound, next, _, _) -> [ bound; next ]
   | WT.EApply (_, target, _, args) -> target :: args
   | WT.EList (_, elements, _, _) -> List.map fst elements
   | WT.ETuple (_, first, _, second, rest, _, _) ->
@@ -147,7 +147,7 @@ let rec children = function
 (* Every name a binder in the expression introduces. *)
 let rec boundNames expression =
   (match expression with
-    | WT.ELet (_, pattern, _, _, _, _) -> letNames pattern
+    | WT.ELet (_, pattern, _, _, _, _, _) -> letNames pattern
     | WT.ELambda (_, parameters, _, _, _) -> List.concat_map letNames parameters
     | WT.EMatch (_, _, cases, _, _) ->
         List.concat_map (fun arm -> matchNames arm.WT.pat) cases
@@ -160,7 +160,7 @@ let rec freeNames expression =
   match expression with
   | WT.EVariable (_, name) -> [ name ]
   | WT.EFnName (_, called) -> [ String.concat "." (qualifiedFnName called) ]
-  | WT.ELet (_, pattern, bound, next, _, _) ->
+  | WT.ELet (_, pattern, _, bound, next, _, _) ->
       freeNames bound @ without (letNames pattern) (freeNames next)
   | WT.ELambda (_, parameters, body, _, _) ->
       without (List.concat_map letNames parameters) (freeNames body)
@@ -186,9 +186,9 @@ let inlineLambda name lambda body =
       match expression with
       | WT.EVariable (_, called) when called = name -> lambda
       | WT.EFnName (_, called) when qualifiedFnName called = [ name ] -> lambda
-      | WT.ELet (r, pattern, bound, next, a, b)
+      | WT.ELet (r, pattern, annotation, bound, next, a, b)
         when List.mem name (letNames pattern) ->
-          WT.ELet (r, pattern, substitute bound, next, a, b)
+          WT.ELet (r, pattern, annotation, substitute bound, next, a, b)
       | WT.ELambda (_, parameters, _, _, _)
         when List.mem name (List.concat_map letNames parameters) ->
           expression
@@ -216,7 +216,7 @@ let inlineLambda name lambda body =
     Some (substitute body)
 
 let check checkExpression (globals : globals) locals symbols expected
-    (range : WT.range) pattern value body =
+    (range : WT.range) pattern annotation value body =
   let check = checkExpression globals locals in
   let callsBinding name = function
     | WT.EVariable (_, called) -> called = name
@@ -272,7 +272,7 @@ let check checkExpression (globals : globals) locals symbols expected
     | WT.EPipe (pipeRange, source, segments) ->
         inferredUsageType name
           (WrittenPipeSupport.lower pipeRange source segments)
-    | WT.ELet (_, _, bound, next, _, _) | WT.EStatement (_, bound, next) ->
+    | WT.ELet (_, _, _, bound, next, _, _) | WT.EStatement (_, bound, next) ->
         orElse (inferredUsageType name bound) (fun () ->
             inferredUsageType name next)
     | WT.EIf (_, condition, yes, no, _, _, _) ->
@@ -285,8 +285,9 @@ let check checkExpression (globals : globals) locals symbols expected
     | _ -> None
   in
   let valueExpected =
-    match (pattern, value) with
-    | WT.LPVariable (_, name), (WT.ELambda _ | WT.EEnum _) ->
+    match (annotation, pattern, value) with
+    | Some _, _, _ -> annotation
+    | None, WT.LPVariable (_, name), (WT.ELambda _ | WT.EEnum _) ->
         inferredUsageType name body
     | _ -> None
   in
@@ -338,7 +339,7 @@ let check checkExpression (globals : globals) locals symbols expected
                      arm.WT.whenCondition
                   || referencesSelf name arm.WT.rhs))
              cases
-    | WT.ELet (_, pattern, bound, next, _, _) ->
+    | WT.ELet (_, pattern, _, bound, next, _, _) ->
         referencesSelf name bound
         || ((not (letBinds name pattern)) && referencesSelf name next)
     | WT.ELambda (_, parameters, body, _, _) ->
@@ -386,8 +387,8 @@ let check checkExpression (globals : globals) locals symbols expected
              segments
     | WT.EUnit _ | WT.EBool _ | WT.EInt _ | WT.EInt64 _ | WT.EInt8 _
     | WT.EUInt8 _ | WT.EInt16 _ | WT.EUInt16 _ | WT.EInt32 _ | WT.EUInt32 _
-    | WT.EUInt64 _ | WT.EInt128 _ | WT.EUInt128 _ | WT.EFloat _ | WT.EChar _
-    | WT.EError _ ->
+    | WT.EUInt64 _ | WT.EInt128 _ | WT.EUInt128 _ | WT.EFloat _ | WT.EFloat64 _
+    | WT.EChar _ | WT.EError _ ->
         false
   in
   (* A package fn's local `let shown(loc: PackageLocation) = loc.name`
@@ -397,8 +398,8 @@ let check checkExpression (globals : globals) locals symbols expected
      of the scope calls it, and check it again against those. A recursive
      one gets the same second chance. *)
   let fromUses () =
-    match (pattern, value) with
-    | WT.LPVariable (_, name), WT.ELambda (_, parameters, _, _, _) ->
+    match (annotation, pattern, value) with
+    | None, WT.LPVariable (_, name), WT.ELambda (_, parameters, _, _, _) ->
         let provisional =
           AST.TFunction
             ( List.mapi
@@ -424,7 +425,8 @@ let check checkExpression (globals : globals) locals symbols expected
             let used = WrittenCheckingState.resolve afterBody provisional in
             if WrittenCheckingState.hasPendingIntegerInType afterBody used then
               (used, afterBody)
-            else WrittenCheckingState.freshenType globals.typeParams used symbols)
+            else
+              WrittenCheckingState.freshenType globals.typeParams used symbols)
     | _ -> None
   in
   match (pattern, value) with
@@ -552,8 +554,8 @@ let check checkExpression (globals : globals) locals symbols expected
                 (checkExpression globals bodyLocals afterPattern expected body)))
       |> function
       | Error _ as failed -> (
-          match (pattern, value) with
-          | WT.LPVariable (_, name), WT.ELambda _ -> (
+          match (annotation, pattern, value) with
+          | None, WT.LPVariable (_, name), WT.ELambda _ -> (
               match inlineLambda name value body with
               | Some inlined -> (
                   match check symbols expected inlined with

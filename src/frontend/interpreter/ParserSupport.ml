@@ -461,6 +461,9 @@ let checkBareMinMagnitude state index =
       (Some ("write it negated: -" ^ text))
 [@@warning "-4"]
 
+let floatIsSuffixed state index =
+  String.ends_with ~suffix:"f64" (txt state index)
+
 (* Validate the source's decimal precision before constructing written digits.
    Both expressions and patterns use this path; formatting never determines
    literal acceptance or the decimal representation used during lowering. *)
@@ -468,7 +471,7 @@ let floatParts state index value =
   let text = txt state index in
   (* `1.5f64` is a Float spelled with its width. *)
   let text =
-    if String.ends_with ~suffix:"f64" text then
+    if floatIsSuffixed state index then
       String.sub text 0 (String.length text - 3)
     else text
   in

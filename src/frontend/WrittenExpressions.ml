@@ -110,7 +110,8 @@ let rec checkExpression (globals : globals) locals symbols expected expression =
             ("Invalid Float literal '"
             ^ (if negative then "-" else "")
             ^ whole ^ "." ^ fraction ^ "'"))
-  | WT.EFloat (_, negative, whole, fraction) -> (
+  | WT.EFloat (_, negative, whole, fraction)
+  | WT.EFloat64 (_, negative, whole, fraction) -> (
       match WrittenPatternSupport.floatLiteral negative whole fraction with
       | Some value -> literal AST.TFloat64 (C.FloatLiteral value)
       | None ->
@@ -433,9 +434,18 @@ let rec checkExpression (globals : globals) locals symbols expected expression =
                         ^ StructuralFormat.semanticType thenType
                         ^ " and "
                         ^ StructuralFormat.semanticType elseType))))
-  | WT.ELet (range, pattern, value, body, _, _) ->
-      WrittenLetSupport.check checkExpression globals locals symbols expected
-        range pattern value body
+  | WT.ELet (range, pattern, annotation, value, body, _, _) ->
+      let annotation =
+        match annotation with
+        | None -> Ok None
+        | Some typ ->
+            map Option.some
+              (resolveWrittenType globals.internalAccess globals.types
+                 globals.modulePath globals.typeParams typ)
+      in
+      bind annotation (fun annotation ->
+          WrittenLetSupport.check checkExpression globals locals symbols
+            expected range pattern annotation value body)
   | WT.EStatement (_, first, next) ->
       bind (check symbols (Some AST.TUnit) first) (fun (_, first, symbols) ->
           map

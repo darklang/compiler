@@ -148,7 +148,7 @@ let rec returnHint globals expression =
       match owner with
       | Some name when name = optionName || name = resultName -> standard name
       | _ -> None)
-  | WrittenTypes.ELet (_, _, _, body, _, _)
+  | WrittenTypes.ELet (_, _, _, _, body, _, _)
   | WrittenTypes.EStatement (_, _, body) ->
       returnHint globals body
   | WrittenTypes.EIf (_, _, yes, no, _, _, _) -> (

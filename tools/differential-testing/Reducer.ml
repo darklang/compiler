@@ -26,7 +26,7 @@ let offsets source =
 let children = function
   | W.EInfix (_, _, left, right) | W.EStatement (_, left, right) ->
       [ left; right ]
-  | W.ELet (_, _, value, body, _, _) -> [ value; body ]
+  | W.ELet (_, _, _, value, body, _, _) -> [ value; body ]
   | W.EIf (_, condition, yes, no, _, _, _) ->
       condition :: yes :: Option.to_list no
   | W.EApply (_, func, _, arguments) -> func :: arguments

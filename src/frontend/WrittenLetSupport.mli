@@ -10,6 +10,7 @@ val check :
   AST.semanticType option ->
   WrittenTypes.range ->
   WrittenTypes.letPattern ->
+  AST.semanticType option ->
   WrittenTypes.expr ->
   WrittenTypes.expr ->
   (WrittenTypeSupport.checkedExpression, string) result

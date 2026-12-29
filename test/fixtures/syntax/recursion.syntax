@@ -27,8 +27,7 @@ let countdown = fun n -> if n <= 0s64 then 0s64 else countdown (n - 1s64) in cou
 ---ROUNDTRIP---
 
 ---NAME---
-ordinary value annotation is not a recursive declaration
+ordinary value annotation roundtrips without becoming a recursive declaration
 ---SOURCE---
 let value : Int64 = 1s64 in value
----EXPECT-ERROR---
-Value annotations are not supported
+---ROUNDTRIP---

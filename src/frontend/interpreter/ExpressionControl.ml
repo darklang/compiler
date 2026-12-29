@@ -349,8 +349,6 @@ and parseIf grammar state minColumn index =
    nested function definition: `let f (x: T) (y) [: R] = body` — bind a lambda
    to the name (params lowered to untyped lambda patterns, types discarded)
    no real `fun`/`->` tokens in this sugar
-   Value annotations are not part of Dark. Consume the type for recovery,
-   but reject the source instead of silently discarding it.
    the value is an offside block, not a single expr, so a multi-statement
    binding (`let x =\n  doThing ()\n  result`) sequences instead of gluing
    the following statement onto the first as an application argument.
@@ -427,27 +425,18 @@ and parseLet grammar state index =
       ( WT.ELet
           ( span keywordLet (WT.exprRange body),
             pattern,
+            None,
             lambda,
             body,
             keywordLet,
             equals ),
         after )
   | _ ->
-      let afterAnnotation =
-        if tok state next = TColon then begin
-          state.diagnostics :=
-            {
-              code = DiagnosticCode.unexpected;
-              severity = DiagError;
-              range = rng state next;
-              message = "Value annotations are not supported";
-              related = [];
-              hint = Some "remove ': Type' from this value binding";
-            }
-            :: !(state.diagnostics);
-          snd (TypeParser.parseTypeRef state (next + 1))
-        end
-        else next
+      let annotation, afterAnnotation =
+        if tok state next = TColon then
+          let typ, after = TypeParser.parseTypeRef state (next + 1) in
+          (Some typ, after)
+        else (None, next)
       in
       let equals, valueStart =
         if tok state afterAnnotation = TEquals then
@@ -465,6 +454,7 @@ and parseLet grammar state index =
       ( WT.ELet
           ( span keywordLet (rng state (after - 1)),
             pattern,
+            annotation,
             value,
             body,
             keywordLet,

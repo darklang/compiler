@@ -37,6 +37,12 @@ let nestedAs state (pattern, next) =
   in
   more pattern next
 
+let floatPattern state index range negative value =
+  let whole, fraction = floatParts state index value in
+  if floatIsSuffixed state index then
+    WT.MPFloat64 (range, negative, whole, fraction)
+  else WT.MPFloat (range, negative, whole, fraction)
+
 let float32Pattern state index negative range text =
   let whole, fraction = float32Parts state index text in
   WT.MPEnum
@@ -231,8 +237,7 @@ and parsePatternBaseInner state index =
                 suffix ),
             index + 2 )
       | TFloat value ->
-          let whole, fraction = floatParts state (index + 1) value in
-          (WT.MPFloat (range, true, whole, fraction), index + 2)
+          (floatPattern state (index + 1) range true value, index + 2)
       | TFloat32 text ->
           (float32Pattern state (index + 1) true range text, index + 2)
       | TDecimal text ->
@@ -241,8 +246,7 @@ and parsePatternBaseInner state index =
           errExpected state index "a pattern";
           (WT.MPError (rng state index), index + 1))
   | TFloat value ->
-      let whole, fraction = floatParts state index value in
-      (WT.MPFloat (rng state index, value < 0., whole, fraction), index + 1)
+      (floatPattern state index (rng state index) (value < 0.) value, index + 1)
   | TFloat32 text ->
       (float32Pattern state index false (rng state index) text, index + 1)
   | TDecimal text ->

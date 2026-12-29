@@ -22,6 +22,9 @@ let unsigned64 value =
     Z.to_string (Z.add (Z.of_int64 value) (Z.shift_left Z.one 64))
   else Int64.to_string value
 
+let floatLiteral kind negative whole fraction =
+  union kind [ ""; string_of_bool negative; quoted whole; quoted fraction ]
+
 let rec expr (value : WrittenTypes.expr) =
   match value with
   | WrittenTypes.EUnit field0 -> union "EUnit" [ (fun _ -> "") field0 ]
@@ -114,14 +117,10 @@ let rec expr (value : WrittenTypes.expr) =
            tuple [ ""; Z.to_string value ^ "" ]);
           (fun _ -> "") field2;
         ]
-  | WrittenTypes.EFloat (field0, field1, field2, field3) ->
-      union "EFloat"
-        [
-          (fun _ -> "") field0;
-          string_of_bool field1;
-          quoted field2;
-          quoted field3;
-        ]
+  | WrittenTypes.EFloat (_, negative, whole, fraction) ->
+      floatLiteral "EFloat" negative whole fraction
+  | WrittenTypes.EFloat64 (_, negative, whole, fraction) ->
+      floatLiteral "EFloat64" negative whole fraction
   | WrittenTypes.EChar (field0, field1, field2, field3) ->
       union "EChar"
         [
@@ -156,15 +155,17 @@ let rec expr (value : WrittenTypes.expr) =
           expr field2;
           expr field3;
         ]
-  | WrittenTypes.ELet (field0, field1, field2, field3, field4, field5) ->
+  | WrittenTypes.ELet (range, pattern, annotation, value, body, keyword, equals)
+    ->
       union "ELet"
         [
-          (fun _ -> "") field0;
-          letPattern field1;
-          expr field2;
-          expr field3;
-          (fun _ -> "") field4;
-          (fun _ -> "") field5;
+          (fun _ -> "") range;
+          letPattern pattern;
+          option typeReference annotation;
+          expr value;
+          expr body;
+          (fun _ -> "") keyword;
+          (fun _ -> "") equals;
         ]
   | WrittenTypes.EApply (field0, field1, field2, field3) ->
       union "EApply"
@@ -826,14 +827,10 @@ and matchPattern (value : WrittenTypes.matchPattern) =
            tuple [ ""; Z.to_string value ^ "" ]);
           (fun _ -> "") field2;
         ]
-  | WrittenTypes.MPFloat (field0, field1, field2, field3) ->
-      union "MPFloat"
-        [
-          (fun _ -> "") field0;
-          string_of_bool field1;
-          quoted field2;
-          quoted field3;
-        ]
+  | WrittenTypes.MPFloat (_, negative, whole, fraction) ->
+      floatLiteral "MPFloat" negative whole fraction
+  | WrittenTypes.MPFloat64 (_, negative, whole, fraction) ->
+      floatLiteral "MPFloat64" negative whole fraction
   | WrittenTypes.MPBool (field0, field1) ->
       union "MPBool" [ (fun _ -> "") field0; string_of_bool field1 ]
   | WrittenTypes.MPString (field0, field1, field2, field3) ->

@@ -17,6 +17,12 @@ let upperName name =
   let units = Text.scalars name in
   Array.length units > 0 && Text.isUpper units.(0)
 
+let floatLiteral state index range negative value =
+  let whole, fraction = floatParts state index value in
+  if floatIsSuffixed state index then
+    WT.EFloat64 (range, negative, whole, fraction)
+  else WT.EFloat (range, negative, whole, fraction)
+
 let parsePrefix grammar state index builtinName =
   let operand, after = grammar.parseApp state (index + 1) in
   let range = rng state index in
@@ -106,8 +112,7 @@ let parsePrimary grammar state index =
                 suffix ),
             index + 2 )
       | TFloat value ->
-          let whole, fraction = floatParts state (index + 1) value in
-          (WT.EFloat (range, true, whole, fraction), index + 2)
+          (floatLiteral state (index + 1) range true value, index + 2)
       | TFloat32 text ->
           (float32Literal state (index + 1) true range text, index + 2)
       | TDecimal text ->
@@ -116,8 +121,7 @@ let parsePrimary grammar state index =
           parsePrefix grammar state index
             ProgramTypesShim.InfixFnName.negateBuiltinName)
   | TFloat value ->
-      let whole, fraction = floatParts state index value in
-      (WT.EFloat (rng state index, value < 0., whole, fraction), index + 1)
+      (floatLiteral state index (rng state index) (value < 0.) value, index + 1)
   | TFloat32 text ->
       (float32Literal state index false (rng state index) text, index + 1)
   | TDecimal text ->

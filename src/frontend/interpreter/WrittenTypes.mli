@@ -110,6 +110,7 @@ type matchPattern =
   | MPInt128 of range * (range * Z.t) * range
   | MPUInt128 of range * (range * Z.t) * range
   | MPFloat of range * bool * string * string
+  | MPFloat64 of range * bool * string * string
   | MPBool of range * bool
   | MPString of range * (range * string) option * range * range
   | MPChar of range * (range * string) option * range * range
@@ -151,12 +152,14 @@ and expr =
   | EInt128 of range * (range * Z.t) * range
   | EUInt128 of range * (range * Z.t) * range
   | EFloat of range * bool * string * string
+  | EFloat64 of range * bool * string * string
   | EChar of range * (range * string) option * range * range
   | EString of range * range option * stringSegment list * range * range
   | EVariable of range * string
   | EFnName of range * qualifiedFnIdentifier
   | EInfix of range * (range * infix) * expr * expr
-  | ELet of range * letPattern * expr * expr * range * range
+  | ELet of
+      range * letPattern * typeReference option * expr * expr * range * range
   | EApply of range * expr * typeReference list * expr list
   | EList of range * (expr * range option) list * range * range
   | ETuple of range * expr * range * expr * (range * expr) list * range * range

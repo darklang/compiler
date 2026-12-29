@@ -20,6 +20,8 @@ decimal literals. For example, `0x10 + 0b11` evaluates to `19`,
 `0xffu8` has type `UInt8`, and `-0x80s8` is the minimum `Int8`.
 The lexer rejects invalid digits such as those in `0b102`. Fixed-width
 integer suffixes follow the interpreter spelling, such as `s64` and `u8`.
+A bare fraction can take a contextual `Float32` type. The `f64` suffix fixes
+the type to `Float64`, so `1.5f64` fails where a `Float32` is required.
 
 The fixed-width builtins also use the pinned interpreter names. For example,
 `Builtin.int8ToInt64(-128s8)` sign-extends to `-128s64`, and

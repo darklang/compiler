@@ -241,7 +241,8 @@ let[@warning "-4"] rec checkMatchPattern ?(coverage = false) globals symbols
             ("Invalid Float pattern '"
             ^ (if negative then "-" else "")
             ^ whole ^ "." ^ fraction ^ "'"))
-  | WT.MPFloat (_, negative, whole, fraction) -> (
+  | WT.MPFloat (_, negative, whole, fraction)
+  | WT.MPFloat64 (_, negative, whole, fraction) -> (
       match floatLiteral negative whole fraction with
       | Some value -> literal AST.TFloat64 (C.PFloat value)
       | None ->
