@@ -2401,7 +2401,7 @@ return t8
 ---NAME---
 tuple_get_from_local_tuple_alloc_preserves_owned_projection
 ---INPUT---
-let f (value: Blob) : Blob =
+let f (value: Bytes) : Bytes =
   let (first, _) = (value, 1s64) in
   first
 ---EXPECTED---

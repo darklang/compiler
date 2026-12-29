@@ -33,7 +33,7 @@ let deepFunctions () =
   let int i = `Assoc [ ("EInt64", `List [ `Int 3; `Int i ]) ] in
   let add =
     json
-      {|{"EFnName":[1,{"originalName":["Stdlib","Int64","add"],"resolved":{"Error":["unresolved"]}},[]]}|}
+      {|{"EFnName":[1,{"originalName":["Stdlib","Add","add"],"resolved":{"Error":["unresolved"]}},[]]}|}
   in
   let nested =
     List.fold_left
