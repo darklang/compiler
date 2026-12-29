@@ -62,9 +62,9 @@ let closureIds source =
 let () =
   let first = "let first (x: Int64) : Int64 -> Int64 = fun y -> x + y\n" in
   let second = "let second (x: Int64) : Int64 -> Int64 = fun y -> x - y\n" in
-  let a = closureIds (first ^ "first 1L")
-  and b = closureIds (second ^ "second 1L") in
-  let both = closureIds (second ^ first ^ "first 1L") in
+  let a = closureIds (first ^ "first(1s64)")
+  and b = closureIds (second ^ "second(1s64)") in
+  let both = closureIds (second ^ first ^ "first(1s64)") in
   require
     (a <> [] && b <> [] && List.for_all (fun id -> not (List.mem id b)) a)
     "Closures in unrelated functions share an ID";
@@ -118,7 +118,7 @@ let emptyListInstances prefix body =
   let get = function Ok x -> x | Error message -> failwith message in
   let source =
     prefix
-    ^ "let choose (flag: Bool) (xs: List<'a>) : List<'a> = if flag then xs \
+    ^ "let choose(flag: Bool, xs: List<'a>) : List<'a> = if flag then xs \
        else []\n"
     ^ "let isEmpty (xs: List<'a>) : Bool = match xs with | [] -> true | _ -> \
        false\n" ^ body
@@ -151,11 +151,11 @@ let () =
       "An unrelated binding changed the IDs of open generic instances"
   in
   check 2
-    "let caller (flag: Bool) : Bool = isEmpty (choose flag [])\ncaller true";
+    "let caller (flag: Bool) : Bool = isEmpty(choose(flag, []))\ncaller(true)";
   check 4
     ("let flag (x: Bool) : Bool = x\n"
-   ^ "val answer = isEmpty (choose (flag true) [])\n"
-   ^ "answer && isEmpty (choose (flag false) [])")
+   ^ "val answer = isEmpty(choose(flag(true), []))\n"
+   ^ "answer && isEmpty(choose(flag(false), []))")
 
 (* A second enum with a case of the same spelling changes the runtime layout
    of this program. Checked references must still identify the same case. *)

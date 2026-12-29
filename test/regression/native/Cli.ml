@@ -16,6 +16,14 @@ let linux =
       false
   | Error error -> failwith error
 
+let progress output =
+  String.split_on_char '\n' output
+  |> List.filter (fun line -> line <> "")
+  |> List.map (fun line ->
+      Yojson.Safe.from_string line
+      |> Yojson.Safe.Util.member "stage"
+      |> Yojson.Safe.Util.to_string)
+
 let standalone compiler =
   let version = stdoutOf compiler [ "--version" ] in
   let build =
@@ -39,26 +47,62 @@ let standalone compiler =
   require
     (stdoutOf "env" (isolated "./dark" @ [ "--version" ]) = version)
     "Copied compiler version";
+  let _, stages =
+    run ~timeout:1800 "env"
+      (isolated "./dark" @ [ "prepare"; "--verbose=json"; "-o"; libraryPath ])
+  in
+  require
+    (progress stages
+    = [
+        "parse"; "type-check"; "convert"; "optimize"; "lower"; "write"; "ready";
+      ])
+    stages;
   write "unicode.dark"
     {|let length = Stdlib.String.length("hé🚀") in
 Stdlib.Int64.toString(length) + "|" + Builtin.getBuildHash ()|};
-  ignore
-    (run ~timeout:1800 "env"
-       (isolated "./dark" @ cache
-       @ [
-           "--allow-internal";
-           "-q";
-           "--emit-result";
-           "unicode.dark";
-           "-o";
-           "unicode";
-         ]));
+  let _, stages =
+    run ~timeout:300 "env"
+      (isolated "./dark" @ compilerInputs
+      @ [
+          "--verbose=json";
+          "--allow-internal";
+          "-q";
+          "--emit-result";
+          "unicode.dark";
+          "-o";
+          "unicode";
+        ])
+  in
+  require (progress stages = [ "ready" ]) stages;
+  require
+    (not (Sys.file_exists "cache"))
+    "Unexpected cache for offline compilation";
   match build with
   | None -> failwith "No build hash in version"
   | Some hash ->
       require
         (stdoutOf "env" (isolated "./unicode") = "3|" ^ hash ^ "\n")
         "Standalone Unicode and build hash"
+
+(* Explicit inputs are mandatory and read-only, even on failure. *)
+let invalidLibrary compiler =
+  let path = "broken.bin" in
+  let reject () =
+    let _, err =
+      run ~code:1 compiler
+        [ "--prepared-stdlib"; path; "-q"; "-e"; "1s64"; "-o"; "rejected" ]
+    in
+    require (contains err path && not (Sys.file_exists "rejected")) err
+  in
+  reject ();
+  require (not (Sys.file_exists path)) "Rebuilt missing stdlib";
+  let truncated =
+    In_channel.with_open_bin libraryPath (fun input ->
+        really_input_string input 1024)
+  in
+  write path truncated;
+  reject ();
+  require (read path = truncated) "Replaced damaged stdlib"
 
 let manifests compiler =
   List.iter
@@ -176,7 +220,13 @@ Stdlib.printLine("answer " + Stdlib.Int64.toString(twice(count(21))))
   let out, err =
     dark ~code:1 compiler
       [
-        "--verbose=json"; "--note"; "absent"; "-e"; "1s64 +"; "-o"; "missing-note";
+        "--verbose=json";
+        "--note";
+        "absent";
+        "-e";
+        "1s64 +";
+        "-o";
+        "missing-note";
       ]
   in
   require
@@ -341,6 +391,7 @@ Builtin.__selectExecutableFallback("", "missing", "/", None) == None
 
 let test compiler =
   standalone compiler;
+  invalidLibrary compiler;
   manifests compiler;
   note compiler;
   if linux then profile compiler;

@@ -38,13 +38,16 @@ let stdoutOf ?timeout ?input file args =
   require (err = "") (file ^ ": " ^ err);
   out
 
-let cache = [ "--cache-dir"; "cache" ]
+let libraryPath = "library.bin"
+
+let compilerInputs =
+  [ "--prepared-stdlib"; libraryPath; "--cache-dir"; "cache" ]
 
 let dark ?code compiler args =
   let args =
     match args with
-    | "--batch" :: rest -> ("--batch" :: cache) @ rest
-    | _ -> cache @ args
+    | "--batch" :: rest -> ("--batch" :: compilerInputs) @ rest
+    | _ -> compilerInputs @ args
   in
   run ~timeout:300 ?code compiler args
 

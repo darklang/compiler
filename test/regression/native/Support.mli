@@ -15,7 +15,8 @@ val run :
   string * string
 
 val stdoutOf : ?timeout:int -> ?input:string -> string -> string list -> string
-val cache : string list
+val libraryPath : string
+val compilerInputs : string list
 val dark : ?code:int -> string -> string list -> string * string
 val compile : string -> string list -> string -> string -> string
 val stop : int -> unit

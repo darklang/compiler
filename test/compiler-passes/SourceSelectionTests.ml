@@ -203,7 +203,7 @@ let testExecution stdlib () =
       packageValues = C.emptyPackageValueCatalog;
       packageManager = None;
       passTimingRecorder = None;
-      session = None;
+      codegenProfile = None;
     }
   in
   let report = CompilerLibrary.compileWritten request trees in

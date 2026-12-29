@@ -80,7 +80,7 @@ type batchReportItem = {
    True = expression, False = file (default)
    The positional arguments: one source, or the names --check asks about.
    Opt-in hosted package resolution. Ordinary compilation stays offline.
-   Where the prepared stdlib and package answers are kept; none keeps nothing.
+   Optional package response directory and explicit prepared stdlib input.
    Where each package server path the compile reads is appended.
    A file whose bytes are embedded in the executable as its note.
    The hash of the package fn an executable calls.
