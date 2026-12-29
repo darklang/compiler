@@ -15,6 +15,8 @@ from pathlib import Path
 REVIEWED_CALL_SYNTAX_DIFF = "281b3d745ce62f6baf4f37310a982e1edb822cf90ece4108ade86a2d440c2298"
 # The reviewed migration to explicit integer widths in the same 29 programs.
 REVIEWED_INTEGER_SUFFIX_DIFF = "e4352dcf4ad3268715e31451c897720efb699fb91d7c1966da0706b272bb6785"
+# The reviewed migration of spaced constructor patterns to parenthesized fields.
+REVIEWED_CONSTRUCTOR_PATTERN_DIFF = "e416151ae88c342e88e3dbb4b0a82b11d9ae86eb85cb8b8f26f8509173802678"
 DARK_WORKLOAD_PATHSPEC = ":(glob)benchmarks/problems/*/dark/**"
 
 
@@ -78,6 +80,7 @@ def changed_benchmark_sources(repo: Path, base: str) -> tuple[str, ...]:
         )
     if hashlib.sha256(comparison.stdout).hexdigest() in (
         REVIEWED_CALL_SYNTAX_DIFF, REVIEWED_INTEGER_SUFFIX_DIFF,
+        REVIEWED_CONSTRUCTOR_PATTERN_DIFF,
     ):
         return ()
     # With rename detection disabled, raw diff records alternate metadata and path.

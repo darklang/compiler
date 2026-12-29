@@ -34,7 +34,7 @@ let repeat (remaining: Int64) (n: Int64) (result: Int64) : Int64 =
 
 let benchmarkArg (index: Int64) : Int64 =
     match Stdlib.Cli.__Args.int64(index) with
-    | Ok value -> value
-    | Error message -> Builtin.crash(message)
+    | Ok(value) -> value
+    | Error(message) -> Builtin.crash(message)
 
 Builtin.printLine (Stdlib.Int64.toString (repeat((benchmarkArg(1s64)), (benchmarkArg(0s64)), 0s64)))

@@ -8,7 +8,7 @@ let repeat (n: Int64) (factorialInput: Int64) (acc: Int64) : Int64 =
 
 let benchmarkArg (index: Int64) : Int64 =
     match Stdlib.Cli.__Args.int64(index) with
-    | Ok value -> value
-    | Error message -> Builtin.crash(message)
+    | Ok(value) -> value
+    | Error(message) -> Builtin.crash(message)
 
 Builtin.printLine (Stdlib.Int64.toString (repeat((benchmarkArg(0s64)), (benchmarkArg(1s64)), 0s64)))

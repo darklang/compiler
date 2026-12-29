@@ -4,12 +4,12 @@
 
 let byteAt (value: String) (index: Int64) : Int64 =
     match Stdlib.String.getByteAt(value, index) with
-    | Some byte -> Stdlib.Int64.fromUInt8(byte)
+    | Some(byte) -> Stdlib.Int64.fromUInt8(byte)
     | None -> Builtin.crash("Myers byte index is out of range")
 
 let stringLengthFrom (value: String) (index: Int64) : Int64 =
     match Stdlib.String.getByteAt(value, index) with
-    | Some _ -> stringLengthFrom(value, (index + 1s64))
+    | Some(_) -> stringLengthFrom(value, (index + 1s64))
     | None -> index
 
 let stringLength (value: String) : Int64 = stringLengthFrom(value, 0s64)
@@ -20,7 +20,7 @@ let diagonalKey (value: Int64) : String = Stdlib.Int64.toString(value)
 
 let frontierGet (frontier: Dict<String, Int64>) (diagonal: Int64) : Int64 =
     match Stdlib.Dict.get(frontier, (diagonalKey(diagonal))) with
-    | Some value -> value
+    | Some(value) -> value
     | None -> Builtin.crash ("missing Myers frontier diagonal " + diagonalKey(diagonal))
 
 let snake (left: String) (right: String) (leftLength: Int64) (rightLength: Int64) (x: Int64) (y: Int64) : (Int64 * Int64) =
@@ -68,8 +68,8 @@ let run (remaining: Int64) (leftText: String) (rightText: String) (result: Int64
 
 let benchmarkArg (index: Int64) : Int64 =
     match Stdlib.Cli.__Args.int64(index) with
-    | Ok value -> value
-    | Error message -> Builtin.crash(message)
+    | Ok(value) -> value
+    | Error(message) -> Builtin.crash(message)
 
 let blocks = benchmarkArg(0s64) in
 let insertions = benchmarkArg(1s64) in

@@ -15,6 +15,7 @@ DARK_EQUIVALENT_SOURCE_HASHES = (
     "dark_int64_argv_sha256",
     "dark_parenthesized_calls_sha256",
     "dark_explicit_integer_widths_sha256",
+    "dark_constructor_patterns_sha256",
 )
 
 

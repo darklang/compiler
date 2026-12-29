@@ -5,7 +5,7 @@
 // for each of its three partitions. Keep the same source-level work here.
 let getAtOrDefault (list: List<Int64>) (index: Int64) (default_: Int64) : Int64 =
     match Stdlib.List.getAt(list, index) with
-    | Some v -> v
+    | Some(v) -> v
     | None -> default_
 
 let quicksort (arr: List<Int64>) : List<Int64> =
@@ -42,8 +42,8 @@ let checksum (arr: List<Int64>) : Int64 =
 
 let benchmarkArg (index: Int64) : Int64 =
     match Stdlib.Cli.__Args.int64(index) with
-    | Ok value -> value
-    | Error message -> Builtin.crash(message)
+    | Ok(value) -> value
+    | Error(message) -> Builtin.crash(message)
 
 let arr = generateList((benchmarkArg(0s64)), (benchmarkArg(1s64))) in
 let sortedArr = quicksort(arr) in

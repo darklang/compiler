@@ -4,7 +4,7 @@
 // Get element at index (unsafe - assumes valid index)
 let getAt (list: List<Int64>) (index: Int64) : Int64 =
     match Stdlib.List.getAt(list, index) with
-    | Some v -> v
+    | Some(v) -> v
     | None -> 0s64
 
 // Prepend values held in reverse order without constructing an intermediate.
@@ -91,7 +91,7 @@ let fannkuch (n: Int64) : Int64 =
 // The full profile runs the complete n=9 traversal in both Dark and Rust.
 let benchmarkArg (index: Int64) : Int64 =
     match Stdlib.Cli.__Args.int64(index) with
-    | Ok value -> value
-    | Error message -> Builtin.crash(message)
+    | Ok(value) -> value
+    | Error(message) -> Builtin.crash(message)
 
 Builtin.printLine (Stdlib.Int64.toString (fannkuch (benchmarkArg(0s64))))
