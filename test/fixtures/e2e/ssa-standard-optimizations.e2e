@@ -19,7 +19,7 @@ let scan (text: String) (index: Int64) (ending: Int64) (count: Int64) : Int64 =
   else
     match Stdlib.String.getByteAt(text, index) with
     | None -> count - 1s64
-    | Some _ -> scan(text, (index + 1s64), ending, (count + 1s64))
+    | Some(_) -> scan(text, (index + 1s64), ending, (count + 1s64))
 
 (scan("abc", 0s64, 3s64, 0s64), scan("abc", -1s64, 3s64, 0s64), scan("", 0s64, 1s64, 0s64)) = (3s64, -1s64, -1s64)
 
