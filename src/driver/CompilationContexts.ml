@@ -134,23 +134,23 @@ type pipelineContext = {
   packageCatalogGenericCallers : S.t;
 }
 
-let includeCompiledFunctions (functions : ANF.functionDef list)
+let includeCompiledFunctions (functions : SSAANF.functionDef list)
     (context : pipelineContext) =
   let symbols =
     List.fold_left
-      (fun symbols (func : ANF.functionDef) ->
-        CheckedAST.registerGeneratedFunction func.ANF.name func.ANF.id symbols)
+      (fun symbols (func : SSAANF.functionDef) ->
+        CheckedAST.registerGeneratedFunction func.SSAANF.name func.SSAANF.id symbols)
       context.symbols functions
   in
   let functionIds, functionNames, returnTypes, baseFuncNames =
     List.fold_left
-      (fun (ids, names, returns, baseNames) (func : ANF.functionDef) ->
-        ( M.add func.ANF.name func.ANF.id ids,
-          FunctionIdMap.add func.ANF.id func.ANF.name names,
-          FunctionIdMap.add func.ANF.id
-            (func.ANF.name, func.ANF.returnType)
+      (fun (ids, names, returns, baseNames) (func : SSAANF.functionDef) ->
+        ( M.add func.SSAANF.name func.SSAANF.id ids,
+          FunctionIdMap.add func.SSAANF.id func.SSAANF.name names,
+          FunctionIdMap.add func.SSAANF.id
+            (func.SSAANF.name, func.SSAANF.returnType)
             returns,
-          S.add func.ANF.name baseNames ))
+          S.add func.SSAANF.name baseNames ))
       ( context.registries.AST_to_ANF.functionIds,
         context.registries.AST_to_ANF.functionNames,
         context.returnTypes,
@@ -163,8 +163,7 @@ let includeCompiledFunctions (functions : ANF.functionDef list)
       AST_to_ANF.functionIds;
       functionNames;
       funcReg =
-        AST_to_ANF.extendFunctionRegistryWithConverted
-          context.registries.AST_to_ANF.funcReg functions;
+        SSAANF.extendRegistry functions context.registries.AST_to_ANF.funcReg;
     }
   in
   let lambdaLiftFunctions =
@@ -172,24 +171,24 @@ let includeCompiledFunctions (functions : ANF.functionDef list)
      their parameter and generic metadata; generated names previously
      entered the base-name catalog with an empty parameter list. *)
     List.fold_left
-      (fun (catalog : LiftFunctions.functionCatalog) (func : ANF.functionDef) ->
+      (fun (catalog : LiftFunctions.functionCatalog) (func : SSAANF.functionDef) ->
         let parameters =
-          if FunctionIdMap.containsKey func.ANF.id catalog.LiftFunctions.params
+          if FunctionIdMap.containsKey func.SSAANF.id catalog.LiftFunctions.params
           then catalog.LiftFunctions.params
-          else FunctionIdMap.add func.ANF.id [] catalog.LiftFunctions.params
+          else FunctionIdMap.add func.SSAANF.id [] catalog.LiftFunctions.params
         in
         let returnType =
           match
-            M.find_opt func.ANF.name registries.AST_to_ANF.moduleRegistry
+            M.find_opt func.SSAANF.name registries.AST_to_ANF.moduleRegistry
           with
           | Some definition -> definition.AST.returnType
-          | None -> func.ANF.returnType
+          | None -> func.SSAANF.returnType
         in
         {
           catalog with
           LiftFunctions.params = parameters;
           returnTypes =
-            FunctionIdMap.add func.ANF.id returnType
+            FunctionIdMap.add func.SSAANF.id returnType
               catalog.LiftFunctions.returnTypes;
         })
       context.lambdaLiftFunctions functions
@@ -250,14 +249,12 @@ let buildContext target symbols (typeCheckEnv : Types.typeCheckEnv)
    Preamble functions are compiled ONCE per file, then reused for all tests in that file *)
 (*
    Extended compilation context (stdlib + preamble)
-   Preamble's ANF functions (after mono, inline, lift, ANF, RC, TCO)
    Type map from RC insertion (merged with stdlib's TypeMap)
    Preamble's symbolic LIR functions after register allocation
    Direct-call summary computed once with the reusable preamble unit.
 *)
 type preambleContext = {
   context : pipelineContext;
-  anfFunctions : ANF.functionDef list;
   typeMap : ANF.typeMap;
   symbolicFunctions : LIR.functionDef list;
   callGraphSummaries : CompilationCacheIdentity.functionSummary FunctionIdMap.t;
@@ -297,12 +294,12 @@ type stdlibResult = {
   allocatedFunctions : LIR.functionDef list;
   callGraphSummaries : CompilationCacheIdentity.functionSummary FunctionIdMap.t;
   stdlibCallGraph : F.t FunctionIdMap.t;
-  stdlibAnfFunctions : ANF.functionDef M.t;
+  stdlibSsaFunctions : SSAANF.functionDef M.t;
   stdlibFunctionIds : AST.functionId M.t;
   stdlibDefinitionNames : string list;
   stdlibLaunchState : F.t;
   stdlibLaunchInitializer : launchInitializer option;
-  stdlibInlineCandidates : InliningCommon.functionInfo FunctionIdMap.t;
+  stdlibInlineCandidates : SSAANF.functionDef FunctionIdMap.t;
   stdlibSsaCallGraph : F.t FunctionIdMap.t;
   stdlibTypeMap : ANF.typeMap;
 }

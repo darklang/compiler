@@ -8,7 +8,7 @@ type testResult = (unit, string) result
 
 let ( let* ) = Result.bind
 
-let convertProgramToAnf typedAst =
+let convertProgramToSSA typedAst =
   let moduleRegistry = DarkStdlib.buildModuleRegistry () in
   let* monomorphized = PrepareFunctions.monomorphize typedAst in
   let inlined = InlineLambdas.inlineLambdasInProgram monomorphized in
@@ -23,7 +23,7 @@ let convertProgramToAnf typedAst =
     LiftFunctions.liftLambdasInProgram StringOrder.Map.empty
       StringOrder.Map.empty catalog inlined
   in
-  let* typeDefs, functions, expr = AST_to_ANF.splitTopLevels lifted in
+  let* typeDefs, functions, _ = AST_to_ANF.splitTopLevels lifted in
   let aliasReg = AST_to_ANF.buildAliasRegistry typeDefs in
   let resolvedFunctions =
     AST_to_ANF.resolveAliasesInFunctions aliasReg functions
@@ -34,11 +34,10 @@ let convertProgramToAnf typedAst =
       resolvedFunctions
   in
   let varGen = ANF.VarGen 0 in
-  let* anfFuncs, varGen1 =
+  let* functions, _ =
     AST_to_ANF.convertFunctions symbols registries varGen resolvedFunctions
   in
-  let* anfExpr, _ = AST_to_ANF.convertExprToAnf registries varGen1 expr in
-  Ok (ANF.Program (anfFuncs, anfExpr))
+  Ok functions
 
 let testLetBoundTupleReturnType () =
   let source =
@@ -51,25 +50,25 @@ let testLetBoundTupleReturnType () =
       match WrittenChecking.checkSourceUnits false true [ ast ] with
       | Error error -> Error ("Type error: " ^ error)
       | Ok (_, typedAst) -> (
-          match convertProgramToAnf typedAst with
+          match convertProgramToSSA typedAst with
           | Error error -> Error ("ANF conversion error: " ^ error)
-          | Ok (ANF.Program (functions, _)) -> (
+          | Ok functions -> (
               match
                 List.find_opt
-                  (fun (func : ANF.functionDef) ->
-                    String.starts_with ~prefix:"__closure_" func.ANF.name)
+                  (fun (func : SSAANF.functionDef) ->
+                    String.starts_with ~prefix:"__closure_" func.SSAANF.name)
                   functions
               with
               | None ->
                   Error "Expected a lifted lambda function named __closure_*"
               | Some func ->
                   let expected = AST.TTuple [ AST.TInt64; AST.TInt64 ] in
-                  if func.ANF.returnType = expected then Ok ()
+                  if func.SSAANF.returnType = expected then Ok ()
                   else
                     Error
                       ("Expected lifted lambda return type "
                       ^ CheckingDiagnostics.typeToString expected
                       ^ ", got "
-                      ^ CheckingDiagnostics.typeToString func.ANF.returnType))))
+                      ^ CheckingDiagnostics.typeToString func.SSAANF.returnType))))
 
 let tests = [ ("Let-bound tuple return type", testLetBoundTupleReturnType) ]

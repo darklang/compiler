@@ -262,22 +262,22 @@ let prepare stdlib recorder source =
         typeCheckWithStdlib stdlib ast)
   in
   let* converted =
-    measure recorder "Optimization detail: AST to ANF" (fun () ->
+    measure recorder "Optimization detail: AST to SSA" (fun () ->
         convertTypedProgram stdlib recorder typedAst)
-    |> Result.map_error (fun error -> "ANF conversion error: " ^ error)
+    |> Result.map_error (fun error -> "SSA lowering error: " ^ error)
   in
   Ok (programType, converted, synthetic)
 
-let getOptimizedStdlibANF (stdlib : CompilationContexts.stdlibResult) name =
-  match M.find_opt name stdlib.CompilationContexts.stdlibAnfFunctions with
-  | None -> Error ("Prebuilt stdlib ANF function not found: " ^ name)
+let getStdlibSSA (stdlib : CompilationContexts.stdlibResult) name =
+  match M.find_opt name stdlib.CompilationContexts.stdlibSsaFunctions with
+  | None -> Error ("Prebuilt stdlib SSA function not found: " ^ name)
   | Some func ->
       let names =
-        M.bindings stdlib.CompilationContexts.stdlibAnfFunctions
-        |> List.map (fun (_, (f : ANF.functionDef)) -> (f.ANF.id, f.ANF.name))
+        M.bindings stdlib.CompilationContexts.stdlibSsaFunctions
+        |> List.map (fun (_, (f : SSAANF.functionDef)) -> (f.SSAANF.id, f.SSAANF.name))
         |> FunctionIdMap.ofList
       in
-      Ok (ANFPrinter.formatANFFunction names func)
+      Ok (ANFPrinter.formatSSAFunctions names [ func ])
 
 let ssaPipeline printResult recorder programType
     (user : AST_to_ANF.userOnlyResult) =
@@ -292,8 +292,8 @@ let ssaPipeline printResult recorder programType
         FunctionIdMap.add entryId "_start" registries.functionNames;
     }
   in
-  let entry =
-    AST_to_ANF.synthesizeEntryFunction entryId "_start" programType
+  let* entry =
+    AST_to_ANF.synthesizeEntryFunction registries entryId "_start" programType
       user.mainExpr
   in
   let resultOutput = if printResult then Some entryId else None in
@@ -309,7 +309,7 @@ let ssaPipeline printResult recorder programType
     }
   in
   let* _, functions, typeMap, () =
-    ANFPipeline.buildAnf ?resultOutput
+    SSAPipeline.buildSSA ?resultOutput
       ~summarizeInitial:(fun _ -> ())
       0 options elapsed registries
       (CheckedAST.nextFunctionOrdinal symbols)
@@ -426,7 +426,7 @@ let runOptimizationTest stdlib recorder (test : optimizationTest) =
   let sourceIRResult =
     match (test.stage, test.input) with
     | ANF, Source source -> getOptimizedANF stdlib recorder source
-    | ANF, StdlibFunction name -> getOptimizedStdlibANF stdlib name
+    | ANF, StdlibFunction name -> getStdlibSSA stdlib name
     | MIR, Source source -> getOptimizedMIR stdlib recorder source
     | LIR, Source source -> getOptimizedLIR stdlib recorder source
     | (MIR | LIR), StdlibFunction _ ->

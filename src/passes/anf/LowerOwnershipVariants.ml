@@ -1,7 +1,8 @@
-(* LowerOwnershipVariants.ml - Preserve scheduled ownership clones and call routing in ANF. *)
+(* LowerOwnershipVariants.ml - Preserve scheduled ownership clones and call routing during checked lowering. *)
 [@@@warning "-4-42"]
 
 module A = ANF
+module G = LoweringCode
 module O = OwnedIR
 module H = HIR
 module M = MaterializeOwnershipVariants
@@ -12,7 +13,7 @@ module TM = InliningCommon.TempMap
 let ( let* ) = Result.bind
 
 type lowered = {
-  functions : A.functionDef list;
+  functions : G.definition list;
   contracts : O.callSignature F.t;
   varGen : A.varGen;
 }
@@ -64,61 +65,81 @@ let rec ownedCalls (block : ('leaf, 'id) O.block) =
     block.O.body.H.operations
 
 let rec rewriteAll targets expression =
-  let rewriteCExpr cexpr =
-    match directTarget cexpr with
-    | Some target -> (
-        match F.tryFind target targets with
-        | Some replacement -> replaceTarget replacement cexpr
-        | None -> cexpr)
-    | None -> cexpr
-  in
-  match expression with
-  | A.Return _ | A.Jump _ -> expression
-  | A.Let (id, cexpr, body) ->
-      let cexpr = rewriteCExpr cexpr in
-      let body = rewriteAll targets body in
-      A.Let (id, cexpr, body)
-  | A.If (condition, yes, no) ->
-      let yes = rewriteAll targets yes in
-      let no = rewriteAll targets no in
-      A.If (condition, yes, no)
-  | A.Join (parameter, continuation, entry) ->
-      let continuation = rewriteAll targets continuation in
-      let entry = rewriteAll targets entry in
-      A.Join (parameter, continuation, entry)
-
-(*
-   HIR structured branches enumerate the entry arms before their
-   continuation. ANF joins store the continuation first.
-*)
-let rewriteSelected caller sites replacements expression =
-  let rec rewrite pending = function
-    | (A.Return _ | A.Jump _) as expression -> (expression, pending)
-    | A.Let (id, cexpr, body) ->
-        let cexpr, afterCall =
-          match (directTarget cexpr, pending) with
-          | Some target, (site, expected) :: rest when target = expected ->
-              ( (match SiteMap.find_opt site replacements with
-                | Some replacement -> replaceTarget replacement cexpr
-                | None -> cexpr),
-                rest )
-          | _ -> (cexpr, pending)
+  G.emit
+    {
+      G.return = G.return;
+      jump = G.jump;
+      let_ = (fun (id, operation, body) ->
+        let operation =
+          match Option.bind (directTarget operation) (fun target -> F.tryFind target targets) with
+          | Some replacement -> replaceTarget replacement operation
+          | None -> operation
         in
-        let body, remaining = rewrite afterCall body in
-        (A.Let (id, cexpr, body), remaining)
-    | A.If (condition, yes, no) ->
-        let yes, afterYes = rewrite pending yes in
-        let no, afterNo = rewrite afterYes no in
-        (A.If (condition, yes, no), afterNo)
-    | A.Join (parameter, continuation, entry) ->
-        let entry, afterEntry = rewrite pending entry in
-        let continuation, remaining = rewrite afterEntry continuation in
-        (A.Join (parameter, continuation, entry), remaining)
+        G.let_ (id, operation, rewriteAll targets body));
+      branch = (fun (condition, yes, no) ->
+        G.branch (condition, rewriteAll targets yes, rewriteAll targets no));
+      join = (fun (param, continuation, entry) ->
+        G.join (param, rewriteAll targets continuation, rewriteAll targets entry));
+    }
+    expression
+
+let rewriteSelected caller sites replacements expression =
+  let rec rewrite pending expression =
+    G.emit
+      {
+        G.return = (fun atom -> (G.return atom, pending));
+        jump = (fun edge -> (G.jump edge, pending));
+        let_ = (fun (id, operation, body) ->
+          let operation, afterCall =
+            match directTarget operation, pending with
+            | Some target, (site, expected) :: rest when target = expected ->
+                ( (match SiteMap.find_opt site replacements with
+                   | Some replacement -> replaceTarget replacement operation
+                   | None -> operation), rest )
+            | _ -> (operation, pending)
+          in
+          let body, remaining = rewrite afterCall body in
+          (G.let_ (id, operation, body), remaining));
+        branch = (fun (condition, yes, no) ->
+          let yes, afterYes = rewrite pending yes in
+          let no, remaining = rewrite afterYes no in
+          (G.branch (condition, yes, no), remaining));
+        join = (fun (param, continuation, entry) ->
+          let entry, afterEntry = rewrite pending entry in
+          let continuation, remaining = rewrite afterEntry continuation in
+          (G.join (param, continuation, entry), remaining));
+      }
+      expression
   in
   let rewritten, remaining = rewrite sites expression in
   match remaining with
   | [] -> Ok rewritten
   | rest -> Error (MissingSourceCalls (caller, List.map fst rest))
+
+let rec rename mapping gen expression =
+  G.emit
+    {
+      G.return = (fun atom -> (G.return (InliningCommon.renameAtom mapping atom), gen));
+      jump = (fun (target, atom) ->
+        let target = Option.value ~default:target (TM.find_opt target mapping) in
+        (G.jump (target, InliningCommon.renameAtom mapping atom), gen));
+      let_ = (fun (id, operation, body) ->
+        let fresh, gen = A.freshVar gen in
+        let operation = InliningCommon.renameCExpr mapping operation in
+        let body, gen = rename (TM.add id fresh mapping) gen body in
+        (G.let_ (fresh, operation, body), gen));
+      branch = (fun (condition, yes, no) ->
+        let yes, gen = rename mapping gen yes in
+        let no, gen = rename mapping gen no in
+        (G.branch (InliningCommon.renameAtom mapping condition, yes, no), gen));
+      join = (fun (param, continuation, entry) ->
+        let id, gen = A.freshVar gen in
+        let mapping = TM.add param.A.id id mapping in
+        let continuation, gen = rename mapping gen continuation in
+        let entry, gen = rename mapping gen entry in
+        (G.join ({ param with A.id }, continuation, entry), gen));
+    }
+    expression
 
 module Make (Identity : O.Identity) = struct
   module Verify = VerifyOwnership.Make (Identity)
@@ -134,12 +155,12 @@ module Make (Identity : O.Identity) = struct
    explicit so RC insertion, tail-call rewriting, and later storage lowering
    share one authoritative contract registry.
 *)
-  let lower originalOwned plan originalANF varGen elidedSites =
-    let anfById =
+  let lower originalOwned plan originalsToLower varGen elidedSites =
+    let sourceById =
       F.ofList
         (List.map
-           (fun (definition : A.functionDef) -> (definition.A.id, definition))
-           originalANF)
+           (fun (definition : G.definition) -> (definition.G.id, definition))
+           originalsToLower)
     in
     let replacements =
       List.filter
@@ -181,10 +202,10 @@ module Make (Identity : O.Identity) = struct
     in
     let* originals =
       List.fold_left
-        (fun result (definition : A.functionDef) ->
+        (fun result (definition : G.definition) ->
           let* rewritten = result in
           let sites =
-            Option.value (F.tryFind definition.A.id callsByCaller) ~default:[]
+            Option.value (F.tryFind definition.G.id callsByCaller) ~default:[]
             |> List.filter (fun (site, _) -> not (SiteSet.mem site elidedSites))
           in
           if
@@ -195,11 +216,11 @@ module Make (Identity : O.Identity) = struct
           then Ok (definition :: rewritten)
           else
             let* body =
-              rewriteSelected definition.A.id sites replacements
-                definition.A.body
+              rewriteSelected definition.G.id sites replacements
+                definition.G.body
             in
-            Ok ({ definition with A.body } :: rewritten))
-        (Ok []) originalANF
+            Ok ({ definition with G.body } :: rewritten))
+        (Ok []) originalsToLower
       |> Result.map List.rev
     in
     let* clones, currentVarGen =
@@ -221,7 +242,7 @@ module Make (Identity : O.Identity) = struct
                  (memberDefinition : ('leaf, Identity.t) M.specializedFunction)
                ->
               let* clones, currentVarGen = result in
-              match F.tryFind memberDefinition.M.original anfById with
+              match F.tryFind memberDefinition.M.original sourceById with
               | None ->
                   Error (MissingSourceFunction memberDefinition.M.original)
               | Some source ->
@@ -234,17 +255,17 @@ module Make (Identity : O.Identity) = struct
                           TM.add parameter.A.id fresh mapping,
                           next ))
                       ([], TM.empty, currentVarGen)
-                      source.A.typedParams
+                      source.G.typedParams
                   in
                   let parameters = List.rev parameters in
                   let renamedBody, nextVarGen =
-                    InliningCommon.renameExpr mapping afterParameters
-                      source.A.body
+                    rename mapping afterParameters
+                      source.G.body
                   in
                   let clone =
                     {
                       source with
-                      A.id = memberDefinition.M.functionDef.O.definition.H.id;
+                      G.id = memberDefinition.M.functionDef.O.definition.H.id;
                       name = memberDefinition.M.functionDef.O.definition.H.name;
                       typedParams = parameters;
                       body = rewriteAll targets renamedBody;

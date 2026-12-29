@@ -44,7 +44,7 @@ let buildCheckedContext (stdlib : X.stdlibResult)
   in
   let names =
     List.fold_left
-      (fun names (func : ANF.functionDef) -> S.add func.ANF.name names)
+      (fun names (func : SSAANF.functionDef) -> S.add func.SSAANF.name names)
       stdlib.X.context.X.baseFuncNames conversion.P.functions
   in
   let values =
@@ -66,7 +66,7 @@ let buildCheckedContext (stdlib : X.stdlibResult)
     }
   in
   let* functions, ssa, typeMap, () =
-    ANFPipeline.buildAnf
+    SSAPipeline.buildSSA
       ~summarizeInitial:(fun _ -> ())
       0 options elapsed registries
       (CheckedAST.nextFunctionOrdinal conversion.P.symbols)
@@ -99,7 +99,6 @@ let buildCheckedContext (stdlib : X.stdlibResult)
     ( stdlib,
       {
         X.context;
-        anfFunctions = functions;
         typeMap;
         symbolicFunctions = symbolic;
         callGraphSummaries = summaries;
@@ -116,7 +115,6 @@ let buildPreambleContext allowInternal (stdlib : X.stdlibResult) preamble
       ( stdlib,
         {
           X.context = stdlib.X.context;
-          anfFunctions = [];
           typeMap = stdlib.X.stdlibTypeMap;
           symbolicFunctions = [];
           callGraphSummaries = FunctionIdMap.empty;
@@ -184,7 +182,7 @@ let buildPreambleContextFromAnalysis (stdlib : X.stdlibResult)
   in
   let names =
     List.fold_left
-      (fun names (func : ANF.functionDef) -> S.add func.ANF.name names)
+      (fun names (func : SSAANF.functionDef) -> S.add func.SSAANF.name names)
       stdlib.X.context.X.baseFuncNames conversion.P.functions
   in
   let values =
@@ -218,7 +216,7 @@ let buildPreambleContextFromAnalysis (stdlib : X.stdlibResult)
     }
   in
   let* functions, ssa, typeMap, () =
-    ANFPipeline.buildAnf
+    SSAPipeline.buildSSA
       ~summarizeInitial:(fun _ -> ())
       0 options elapsed registries
       (CheckedAST.nextFunctionOrdinal conversion.P.symbols)
@@ -250,7 +248,6 @@ let buildPreambleContextFromAnalysis (stdlib : X.stdlibResult)
     ( stdlib,
       {
         X.context;
-        anfFunctions = functions;
         typeMap;
         symbolicFunctions = symbolic;
         callGraphSummaries = summaries;

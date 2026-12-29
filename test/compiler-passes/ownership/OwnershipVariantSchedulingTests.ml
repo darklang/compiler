@@ -273,31 +273,31 @@ let testSchedulesRecursiveDemandAtomically () =
 let testLowersSpecializedCallsAndContracts () =
   let definitions, _, _ = fixture () in
   let* scheduled = run definitions in
-  let identity : A.functionDef =
+  let identity : LoweringCode.definition =
     {
-      A.id = fid "identity";
+      LoweringCode.id = fid "identity";
       name = "identity";
       typedParams = [ { A.id = A.TempId 0; typ = AST.TList AST.TInt64 } ];
       returnType = AST.TList AST.TInt64;
       returnOwnership = A.OwnedReturn;
-      body = A.Return (A.Var (A.TempId 0));
+      body = LoweringCode.return (A.Var (A.TempId 0));
     }
   in
-  let caller : A.functionDef =
+  let caller : LoweringCode.definition =
     {
-      A.id = fid "caller";
+      LoweringCode.id = fid "caller";
       name = "caller";
       typedParams = [ { A.id = A.TempId 10; typ = AST.TList AST.TInt64 } ];
       returnType = AST.TList AST.TInt64;
       returnOwnership = A.OwnedReturn;
       body =
-        A.Let
+        LoweringCode.let_
           ( A.TempId 11,
             A.Call (fid "identity", [ A.Var (A.TempId 10) ]),
-            A.Let
+            LoweringCode.let_
               ( A.TempId 12,
                 A.Call (fid "identity", [ A.Var (A.TempId 11) ]),
-                A.Return (A.Var (A.TempId 12)) ) );
+                LoweringCode.return (A.Var (A.TempId 12)) ) );
     }
   in
   let* lowered =
@@ -314,26 +314,26 @@ let testLowersSpecializedCallsAndContracts () =
   let cloneContracts =
     FunctionIdMap.toList lowered.LowerOwnershipVariants.contracts
   in
-  let rec targets = function
-    | A.Let (_, A.Call (target, _), body) -> target :: targets body
-    | A.Let (_, _, body) -> targets body
-    | A.If (_, yes, no) ->
-        let yes = targets yes in
-        let no = targets no in
-        yes @ no
-    | A.Join (_, continuation, entry) ->
-        let entry = targets entry in
-        let continuation = targets continuation in
-        entry @ continuation
-    | A.Return _ | A.Jump _ -> []
+  let rec targets body =
+    LoweringCode.emit
+      {
+        LoweringCode.let_ = (fun (_, operation, body) ->
+          match operation with A.Call (target, _) -> target :: targets body
+          | _ -> targets body);
+        branch = (fun (_, yes, no) -> targets yes @ targets no);
+        join = (fun (_, continuation, entry) -> targets entry @ targets continuation);
+        return = (fun _ -> []);
+        jump = (fun _ -> []);
+      }
+      body
   in
   let rewrittenTargets =
     match
       List.find_opt
-        (fun (definition : A.functionDef) -> definition.A.id = caller.A.id)
+        (fun (definition : LoweringCode.definition) -> definition.LoweringCode.id = caller.LoweringCode.id)
         lowered.LowerOwnershipVariants.functions
     with
-    | Some definition -> targets definition.A.body
+    | Some definition -> targets definition.LoweringCode.body
     | None -> []
   in
   match (cloneContracts, rewrittenTargets) with

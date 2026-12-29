@@ -29,6 +29,13 @@ type functionDef = {
           state. Other entry retains belong to each iteration. *)
 }
 
+val freshValueGenerator : functionDef -> ANF.varGen
+
+val extendRegistry :
+  functionDef list ->
+  TypeRegistries.functionRegistry ->
+  TypeRegistries.functionRegistry
+
 val convertFunction :
   int -> ANF.typeMap -> ANF.functionDef -> (functionDef, string) result
 
@@ -36,4 +43,10 @@ val convertFunctionBeforeRC :
   int ->
   RcTypeFacts.typeContext ->
   ANF.functionDef ->
+  (functionDef, string) result
+
+val constructFunction :
+  ANF.varGen ->
+  RcTypeFacts.typeContext ->
+  LoweringCode.definition ->
   (functionDef, string) result

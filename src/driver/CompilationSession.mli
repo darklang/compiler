@@ -13,9 +13,9 @@ object
   (* Returned instruction templates must not be mutated. *)
   method encodeX64Instruction : X86_64.instr -> bytes
 
-  method convertAnfDependencies :
+  method lowerSsaDependencies :
     Obj.t ->
-    CompilationCacheIdentity.anfDependencyKey ->
+    CompilationCacheIdentity.ssaDependencyKey ->
     (unit -> (AST_to_ANF.functionConversion, string) result) ->
     (AST_to_ANF.functionConversion * Obj.t, string) result
 
@@ -96,14 +96,14 @@ object
 
   method cachedArm64FunctionCount : int
   method cachedArm64HelperCount : int
-  method cachedAnfDependencyCount : int
+  method cachedSsaDependencyCount : int
   method cachedCompiledDependencyCount : int
   method cachedArm64MetadataGroupCount : int
   method cachedArm64FunctionGroupCount : int
   method cachedArm64EmissionChunkCount : int
   method cachedArm64ReleasePlanSummaryCount : int
-  method anfDependencyHitCount : int
-  method anfDependencyMissCount : int
+  method ssaDependencyHitCount : int
+  method ssaDependencyMissCount : int
   method compiledDependencyHitCount : int
   method compiledDependencyMissCount : int
   method arm64CodegenHitCount : int

@@ -484,13 +484,13 @@ let testSessionIsolationAndDisposal stdlib () =
   | Ok (), Ok () ->
       if
         first#cachedArm64FunctionCount = 0
-        && first#cachedAnfDependencyCount = 0
+        && first#cachedSsaDependencyCount = 0
         && first#cachedCompiledDependencyCount = 0
         && first#cachedArm64MetadataGroupCount = 0
         && first#cachedArm64FunctionGroupCount = 0
         && first#cachedArm64ReleasePlanSummaryCount = 0
         && second#cachedArm64FunctionCount > 0
-        && second#cachedAnfDependencyCount > 0
+        && second#cachedSsaDependencyCount > 0
         && second#cachedCompiledDependencyCount > 0
         && second#cachedArm64MetadataGroupCount > 0
         && second#cachedArm64FunctionGroupCount > 0
@@ -520,8 +520,8 @@ let testJsonDependenciesSegregateNominalShapes stdlib () =
       | Error error, _, _ | _, Error error, _ | _, _, Error error -> Error error
       | Ok (), Ok (), Ok () ->
           if
-            session#anfDependencyMissCount = 2
-            && session#anfDependencyHitCount = 1
+            session#ssaDependencyMissCount = 2
+            && session#ssaDependencyHitCount = 1
             && session#compiledDependencyMissCount = 2
             && session#compiledDependencyHitCount = 1
           then Ok ()
@@ -530,7 +530,7 @@ let testJsonDependenciesSegregateNominalShapes stdlib () =
               (Printf.sprintf
                  "Different record shapes must have different dependencies \
                   (ANF misses=%d, compiled misses=%d)"
-                 session#anfDependencyMissCount
+                 session#ssaDependencyMissCount
                  session#compiledDependencyMissCount))
 
 let repeatedCompilation stdlib session source =
@@ -544,7 +544,7 @@ let testJsonDependenciesAreReusedBeforeLowering stdlib () =
           "Stdlib.Json.parse<List<List<Int64>>>(\"[[1,2],[3]]\")"
       in
       if
-        session#anfDependencyHitCount > 0
+        session#ssaDependencyHitCount > 0
         && session#compiledDependencyHitCount > 0
       then Ok ()
       else
@@ -552,7 +552,7 @@ let testJsonDependenciesAreReusedBeforeLowering stdlib () =
           (Printf.sprintf
              "Expected repeated JSON dependencies to bypass conversion and \
               lowering, got ANF hits=%d, compiled hits=%d"
-             session#anfDependencyHitCount session#compiledDependencyHitCount))
+             session#ssaDependencyHitCount session#compiledDependencyHitCount))
 
 let testDependencyMetadataIsReusedCompositionally stdlib () =
   withSession (fun session ->

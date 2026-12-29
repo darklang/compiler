@@ -21,7 +21,15 @@ end)
 
 module IndexMap = ANFConstants.IntMap
 
-type candidate = { info : I.functionInfo; body : S.functionDef }
+type candidate = {
+  source : S.functionDef;
+  body : S.functionDef;
+  size : int;
+  isRecursive : bool;
+  hasClosures : bool;
+  hasTailCalls : bool;
+  isExternal : bool;
+}
 
 type state = {
   func : S.functionDef;
@@ -150,35 +158,36 @@ let boundedPrimitive = function
   | _ -> false
 
 let tryBoundedLoop candidate =
-  let source = candidate.info.I.func in
-  let rec iteration reversed = function
-    | A.Let (id, A.Call (name, args), A.Return (A.Var returned))
-      when name = source.A.id && id = returned ->
+  let source = candidate.source in
+  let block label = S.LabelMap.find_opt label source.S.blocks in
+  let iteration (body : S.block) =
+    match List.rev body.S.operations, body.S.terminator with
+    | (id, A.Call (name, args)) :: reversed, S.Return (A.Var returned)
+      when name = source.S.id && id = returned && body.S.parameters = []
+           && List.for_all (fun (_, operation) -> boundedPrimitive operation) reversed ->
         Some (List.rev reversed, args)
-    | A.Let (id, operation, rest) when boundedPrimitive operation ->
-        iteration ((id, operation) :: reversed) rest
     | _ -> None
   in
   match
     ( List.for_all
         (fun (param : A.typedParam) -> param.A.typ = AST.TInt64)
-        source.A.typedParams,
-      source.A.returnType,
-      source.A.body )
+        source.S.typedParams,
+      source.S.returnType,
+      block source.S.entry )
   with
   | ( true,
       AST.TInt64,
-      A.Let
-        ( guard,
-          A.Prim (A.Gte, A.Var induction, A.IntLiteral (A.Int64 bound)),
-          A.If (A.Var condition, A.Return exit, body) ) )
+      Some { S.operations = [ (guard, A.Prim (A.Gte, A.Var induction, A.IntLiteral (A.Int64 bound))) ];
+             terminator = S.Branch (A.Var condition, yes, no); _ } )
     when guard = condition -> (
+      match block yes, Option.bind (block no) iteration with
+      | Some { S.operations = []; parameters = []; terminator = S.Return exit; _ }, Some (bindings, args) -> (
       let parameters =
-        List.map (fun (param : A.typedParam) -> param.A.id) source.A.typedParams
+        List.map (fun (param : A.typedParam) -> param.A.id) source.S.typedParams
       in
       let index = List.find_index (( = ) induction) parameters in
-      match (index, iteration [] body) with
-      | Some index, Some (bindings, args)
+      match index with
+      | Some index
         when List.length args = List.length parameters
              &&
              match exit with
@@ -208,6 +217,7 @@ let tryBoundedLoop candidate =
                 recursiveArguments = args;
               }
           else None
+      | _ -> None)
       | _ -> None)
   | _ -> None
 
@@ -373,7 +383,6 @@ let eligibleProjectedResult candidate (config : I.inliningConfig) =
           known block.S.operations)
       candidate.body.S.blocks M.empty
   in
-  let info = candidate.info in
   match (candidate.body.S.returnType, returned) with
   | AST.TTuple elements, [ fields ] when fields <> [] ->
       let ids =
@@ -393,16 +402,16 @@ let eligibleProjectedResult candidate (config : I.inliningConfig) =
                | _ -> false)
              ids
       in
-      info.I.size <= config.I.maxProjectedTupleInlineSize
-      && (not info.I.isRecursive) && (not info.I.hasClosures)
-      && (not info.I.hasTailCalls)
+      candidate.size <= config.I.maxProjectedTupleInlineSize
+      && (not candidate.isRecursive) && (not candidate.hasClosures)
+      && (not candidate.hasTailCalls)
       && (List.for_all scalarType elements || freshRecords)
   | _ -> false
 
 let tryProjectedPlan (config : I.inliningConfig) (func : S.functionDef)
     (block : S.block) index result siteCount candidate =
   if
-    candidate.info.I.isExternal
+    candidate.isExternal
     || siteCount > config.I.maxProjectedTupleInlineSites
     || not (eligibleProjectedResult candidate config)
   then None
@@ -914,14 +923,18 @@ let countExternalCalls externals (func : S.functionDef) =
     func.S.blocks 0
 
 let mandatoryExternal candidate =
-  match (candidate.info.I.func.A.typedParams, candidate.info.I.func.A.body) with
-  | [], A.Return (A.IntLiteral _)
-  | [], A.Return (A.BoolLiteral _)
-  | [], A.Return (A.FloatLiteral _)
-  | [], A.Return (A.StringLiteral _)
-  | [], A.Return A.UnitLiteral ->
-      true
+  match candidate.source.S.typedParams,
+        S.LabelMap.find_opt candidate.source.S.entry candidate.source.S.blocks with
+  | [], Some { S.operations = []; terminator =
+        S.Return (A.IntLiteral _ | A.BoolLiteral _ | A.FloatLiteral _ |
+                  A.StringLiteral _ | A.UnitLiteral); _ } -> true
   | _ -> false
+
+let shouldInline candidate (config : I.inliningConfig) depth =
+  candidate.size <= config.I.maxFunctionSize
+  && not (String.starts_with ~prefix:"Darklang.Stdlib.Json.__" candidate.body.S.name)
+  && not (candidate.isRecursive || candidate.hasClosures || candidate.hasTailCalls)
+  && depth < config.I.maxInlineDepth
 
 let inlineFunction (config : I.inliningConfig) candidates externals
     (func : S.functionDef) =
@@ -968,14 +981,14 @@ let inlineFunction (config : I.inliningConfig) candidates externals
           ( FunctionIdMap.tryFind name candidates,
             S.LabelMap.find_opt label state.func.S.blocks )
         with
-        | Some candidate, Some block when candidate.info.I.isRecursive -> (
+        | Some candidate, Some block when candidate.isRecursive -> (
             match
               tryExpandBoundedCall config state block index id args candidate
             with
             | Some expanded -> visitNext expanded
             | None -> visitNext state)
         | Some candidate, Some block
-          when ((not candidate.info.I.isExternal)
+          when ((not candidate.isExternal)
                || useExternal
                || mandatoryExternal candidate)
                && List.length candidate.body.S.typedParams = List.length args
@@ -996,7 +1009,7 @@ let inlineFunction (config : I.inliningConfig) candidates externals
                     visitNext
                       (cloneAt state block index id args candidate depth
                          (Some projection)))
-            | None when I.shouldInline candidate.info config depth -> (
+            | None when shouldInline candidate config depth -> (
                 match
                   cloneLinearAt state block index id args candidate depth None
                 with
@@ -1029,105 +1042,100 @@ let inlineFunction (config : I.inliningConfig) candidates externals
   let state = initialState func in
   visit state (refreshCallSites state S.LabelMap.empty) state.func.S.blocks
 
-let inlineWith onlyGenerated selected config externals externalSSA excluded
+module FS = SpecializationIdentity.FunctionSet
+
+let directCalls (func : S.functionDef) =
+  S.LabelMap.fold
+    (fun _ block calls ->
+      List.fold_left
+        (fun calls (_, operation) ->
+          match operation with
+          | A.Call (target, _) | A.BorrowedCall (target, _) | A.TailCall (target, _) ->
+              FS.add target calls
+          | _ -> calls)
+        calls block.S.operations)
+    func.S.blocks FS.empty
+
+let candidate ~isExternal ~isRecursive source (body : S.functionDef) =
+  let size, hasClosures, hasTailCalls =
+    S.LabelMap.fold
+      (fun _ block facts ->
+        List.fold_left
+          (fun (size, closures, tails) (_, operation) ->
+            let closure, tail =
+              match operation with
+              | A.ClosureAlloc _ | A.ClosureCall _ -> (true, false)
+              | A.ClosureTailCall _ -> (true, true)
+              | A.TailCall _ | A.IndirectTailCall _ -> (false, true)
+              | _ -> (false, false)
+            in
+            (addInt size 1, closures || closure, tails || tail))
+          facts block.S.operations)
+      body.S.blocks (0, false, false)
+  in
+  { source; body; isExternal; isRecursive; size; hasClosures; hasTailCalls }
+
+let externalCandidates config functions =
+  List.fold_left
+    (fun templates (func : S.functionDef) ->
+      if S.LabelMap.cardinal func.S.blocks <> 1 then templates
+      else
+        match S.LabelMap.find_opt func.S.entry func.S.blocks with
+        | Some { S.terminator = S.Return _; operations; _ }
+          when List.length operations <= config.I.maxFunctionSize
+               && config.I.maxInlineDepth > 0
+               && not (String.starts_with ~prefix:"Darklang.Stdlib.Json.__" func.S.name) ->
+            let rawRead = I.isScalarRawReadReturnType func.S.returnType in
+            if List.for_all
+                 (fun (_, operation) ->
+                   if rawRead then I.isScalarRawReadExternalCExpr operation
+                   else I.isSimpleExternalCExpr operation)
+                 operations
+            then FunctionIdMap.add func.S.id func templates
+            else templates
+        | _ -> templates)
+    FunctionIdMap.empty functions
+
+let inlineWith onlyGenerated selected config externals excluded
     localSource functions =
-  let withSSAFacts (body : S.functionDef) (info : I.functionInfo) =
-    let size, closures, tails =
-      S.LabelMap.fold
-        (fun _ block facts ->
-          List.fold_left
-            (fun (size, closures, tails) (_, operation) ->
-              let closure, tail =
-                match operation with
-                | A.ClosureAlloc _ | A.ClosureCall _ -> (true, false)
-                | A.ClosureTailCall _ -> (true, true)
-                | A.TailCall _ | A.IndirectTailCall _ -> (false, true)
-                | _ -> (false, false)
-              in
-              (addInt size 1, closures || closure, tails || tail))
-            facts block.S.operations)
-        body.S.blocks (0, false, false)
-    in
-    { info with I.size; hasClosures = closures; hasTailCalls = tails }
+  let source =
+    FunctionIdMap.ofList (List.map (fun (f : S.functionDef) -> (f.S.id, f)) localSource)
   in
-  let localInfo =
-    FunctionIdMap.filter
-      (fun name _ -> not (SpecializationIdentity.FunctionSet.mem name excluded))
-      (I.buildFunctionInfoMap localSource)
+  let graph =
+    FunctionIdMap.ofList (List.map (fun (f : S.functionDef) -> (f.S.id, directCalls f)) localSource)
   in
-  let all =
-    FunctionIdMap.ofList
-      (List.map
-         (fun (func : S.functionDef) -> (func.S.id, func))
-         (externalSSA @ functions))
-  in
-  let candidates =
-    FunctionIdMap.fold
-      (fun current name body ->
-        match FunctionIdMap.tryFind name externals with
-        | Some info ->
-            FunctionIdMap.add name
-              { info = withSSAFacts body info; body }
-              current
-        | None -> current)
-      FunctionIdMap.empty all
-  in
-  let candidates =
-    FunctionIdMap.fold
-      (fun current name info ->
-        match FunctionIdMap.tryFind name all with
-        | Some body ->
-            FunctionIdMap.add name
-              { info = withSSAFacts body info; body }
-              current
-        | None -> current)
-      candidates localInfo
-  in
-  (* Functions made after ANF, such as a lambda's body specialized for its
-     known captures, have only an SSA body; describe them from it. When
-     inlining only into selected functions, only these are inlined. *)
-  let generated =
+  let names = FS.of_list (List.map (fun (f : S.functionDef) -> f.S.id) localSource) in
+  let recursive =
     List.fold_left
-      (fun current (func : S.functionDef) ->
-        if FunctionIdMap.containsKey func.S.id candidates then current
-        else
-          let calls =
-            S.LabelMap.fold
-              (fun _ block calls ->
-                List.fold_left
-                  (fun calls (_, operation) ->
-                    match operation with
-                    | A.Call (target, _) | A.TailCall (target, _) ->
-                        SpecializationIdentity.FunctionSet.add target calls
-                    | _ -> calls)
-                  calls block.S.operations)
-              func.S.blocks SpecializationIdentity.FunctionSet.empty
-          in
-          let info : I.functionInfo =
-            {
-              I.func =
-                {
-                  A.id = func.S.id;
-                  name = func.S.name;
-                  typedParams = func.S.typedParams;
-                  returnType = func.S.returnType;
-                  returnOwnership = func.S.returnOwnership;
-                  body = A.Return A.UnitLiteral;
-                };
-              calls;
-              size = 0;
-              isRecursive = SpecializationIdentity.FunctionSet.mem func.S.id calls;
-              hasClosures = false;
-              hasTailCalls = false;
-              isExternal = false;
-            }
-          in
-          FunctionIdMap.add func.S.id
-            { info = withSSAFacts func info; body = func }
-            current)
-      FunctionIdMap.empty functions
+      (fun recursive component ->
+        if FS.cardinal component > 1 then FS.union component recursive else recursive)
+      (FS.filter (fun id -> exists (FS.mem id) (FunctionIdMap.tryFind id graph)) names)
+      (I.findSCCs names graph)
   in
-  let candidates = if onlyGenerated then generated else candidates in
+  let candidates =
+    FunctionIdMap.fold
+      (fun candidates id func ->
+        FunctionIdMap.add id
+          (candidate ~isExternal:true ~isRecursive:false func func) candidates)
+      FunctionIdMap.empty externals
+  in
+  let candidates =
+    List.fold_left
+      (fun candidates (body : S.functionDef) ->
+        if FS.mem body.S.id excluded then candidates
+        else
+          match FunctionIdMap.tryFind body.S.id source with
+          | Some original when not onlyGenerated ->
+              FunctionIdMap.add body.S.id
+                (candidate ~isExternal:false ~isRecursive:(FS.mem body.S.id recursive) original body)
+                candidates
+          | None when onlyGenerated ->
+              FunctionIdMap.add body.S.id
+                (candidate ~isExternal:false ~isRecursive:(FS.mem body.S.id (directCalls body)) body body)
+                candidates
+          | _ -> candidates)
+      (if onlyGenerated then FunctionIdMap.empty else candidates) functions
+  in
   List.map
     (fun (func : S.functionDef) ->
       if selected func.S.id then inlineFunction config candidates externals func

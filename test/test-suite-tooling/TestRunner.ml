@@ -265,8 +265,8 @@ type codegenProfileSummary = {
   cache_misses : int;
   release_plan_summary_cache_hits : int;
   release_plan_summary_cache_misses : int;
-  anf_dependency_cache_hits : int;
-  anf_dependency_cache_misses : int;
+  ssa_dependency_cache_hits : int;
+  ssa_dependency_cache_misses : int;
   compiled_dependency_cache_hits : int;
   compiled_dependency_cache_misses : int;
   metadata_group_cache_hits : int;
@@ -493,10 +493,10 @@ let json_codegenProfileSummary (value : codegenProfileSummary) =
          Some
            ( "release_plan_summary_cache_misses",
              JInt value.release_plan_summary_cache_misses );
-         Some ("anf_dependency_cache_hits", JInt value.anf_dependency_cache_hits);
+         Some ("ssa_dependency_cache_hits", JInt value.ssa_dependency_cache_hits);
          Some
-           ( "anf_dependency_cache_misses",
-             JInt value.anf_dependency_cache_misses );
+           ( "ssa_dependency_cache_misses",
+             JInt value.ssa_dependency_cache_misses );
          Some
            ( "compiled_dependency_cache_hits",
              JInt value.compiled_dependency_cache_hits );
@@ -1547,8 +1547,8 @@ let runTestsWithProgressReporter completedTestReporter args =
                     session#arm64ReleasePlanSummaryHitCount );
                   ( "release_plan_summary_cache_misses",
                     session#arm64ReleasePlanSummaryMissCount );
-                  ("anf_dependency_cache_hits", session#anfDependencyHitCount);
-                  ("anf_dependency_cache_misses", session#anfDependencyMissCount);
+                  ("ssa_dependency_cache_hits", session#ssaDependencyHitCount);
+                  ("ssa_dependency_cache_misses", session#ssaDependencyMissCount);
                   ( "compiled_dependency_cache_hits",
                     session#compiledDependencyHitCount );
                   ( "compiled_dependency_cache_misses",
@@ -2357,8 +2357,8 @@ let runTestsWithProgressReporter completedTestReporter args =
             count "release_plan_summary_cache_hits";
           release_plan_summary_cache_misses =
             count "release_plan_summary_cache_misses";
-          anf_dependency_cache_hits = count "anf_dependency_cache_hits";
-          anf_dependency_cache_misses = count "anf_dependency_cache_misses";
+          ssa_dependency_cache_hits = count "ssa_dependency_cache_hits";
+          ssa_dependency_cache_misses = count "ssa_dependency_cache_misses";
           compiled_dependency_cache_hits =
             count "compiled_dependency_cache_hits";
           compiled_dependency_cache_misses =

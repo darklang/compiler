@@ -1,4 +1,4 @@
-(* ANFPipeline.ml - Construct and optimize SSA after ANF helper lowering. *)
+(* SSAPipeline.ml - Construct and optimize typed SSA for native compilation. *)
 [@@@warning "-4"]
 
 open CompilerOptions
@@ -7,26 +7,6 @@ module F = SpecializationIdentity.FunctionSet
 
 let ( let* ) = Result.bind
 let ( let+ ) value f = Result.map f value
-
-let buildConversionResult (ANF.Program (functions, _) as program)
-    (registries : AST_to_ANF.registries) ownershipContracts =
-  let funcReg =
-    AST_to_ANF.extendFunctionRegistryWithConverted registries.AST_to_ANF.funcReg
-      functions
-  in
-  {
-    AST_to_ANF.program;
-    ownershipContracts;
-    recursiveMembers = registries.AST_to_ANF.recursiveMembers;
-    typeReg = registries.AST_to_ANF.typeReg;
-    recordFieldsReg = registries.AST_to_ANF.recordFieldsReg;
-    recordTypeParamsReg = registries.AST_to_ANF.recordTypeParamsReg;
-    variantLookup = registries.AST_to_ANF.variantLookup;
-    rcSumShapeReg = registries.AST_to_ANF.rcSumShapeReg;
-    funcReg;
-    funcParams = registries.AST_to_ANF.funcParams;
-    moduleRegistry = registries.AST_to_ANF.moduleRegistry;
-  }
 
 (* The stdlib contains enough mutually connected helpers that the general user
    program policy causes excessive compile-time and ANF growth. This policy is
@@ -43,8 +23,7 @@ let stdlibInliningConfig =
     maxProjectedTupleInlineSites = 0;
   }
 
-(* Lower accumulator helpers, construct SSA, then optimize and elaborate ownership. *)
-let buildAnf ?compiledApart ?resultOutput ~summarizeInitial verbosity
+let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
     (options : compilerOptions) elapsed (registries : AST_to_ANF.registries)
     nextFunctionOrdinal inliningConfig externalInlineCandidates
     externalOptimizationFunctions nonInlineableFunctionNames functions
@@ -72,29 +51,23 @@ let buildAnf ?compiledApart ?resultOutput ~summarizeInitial verbosity
         ("strength_reduction", anfOptions.ANFConstants.enableStrengthReduction);
       ]
   in
-  if
-    verbosity >= 1 && anfOptions.ANFConstants.enableTailRecursionModuloOperation
-  then Output.println "  [anf.accumulators] ANF Accumulator Lowering...";
-  let anfProgram =
-    ANF_Intrinsics.canonicalizeProgram registries.AST_to_ANF.functionIds
-      registries.AST_to_ANF.funcReg
-      (ANF.Program (functions, ANF.Return ANF.UnitLiteral))
-    |> ConstantData.rewriteProgram registries.AST_to_ANF.functionIds
-  in
-  if shouldDumpIR verbosity options.dumpANF then
-    printANFProgram options "=== ANF (before optimization) ===" anfProgram;
-  let anfLoweringStart = elapsed () in
+  if shouldDumpIR verbosity options.dumpANF then (
+    Output.println "=== SSA (before optimization) ===";
+    Output.println
+      (ANFPrinter.formatSSADump registries.AST_to_ANF.functionNames
+         options.dumpFunction options.dumpIRSummary functions);
+    Output.println "");
   let singletonRecursiveNames =
     List.filter_map
-      (fun (func : ANF.functionDef) ->
+      (fun (func : SSAANF.functionDef) ->
         match
-          FunctionIdMap.tryFind func.ANF.id
+          FunctionIdMap.tryFind func.SSAANF.id
             registries.AST_to_ANF.recursiveMembers
         with
         | Some memberInfo
           when memberInfo.AST.typed.AST.resolved.AST.availability
                = AST.SelfRecursiveMember ->
-            Some func.ANF.id
+            Some func.SSAANF.id
         | _ -> None)
       functions
     |> F.of_list
@@ -108,46 +81,39 @@ let buildAnf ?compiledApart ?resultOutput ~summarizeInitial verbosity
       functionIds = registries.AST_to_ANF.functionIds;
     }
   in
-  let anfOptimized =
-    if anfOptions.ANFConstants.enableTailRecursionModuloOperation then
-      ANFAccumulatorLowering.lower nextFunctionOrdinal anfOptimizeContext
-        singletonRecursiveNames externalOptimizationFunctions anfProgram
-    else anfProgram
+  let preSpecializationContext =
+    AST_to_ANF.typeContext
+      { registries with AST_to_ANF.funcReg = SSAANF.extendRegistry functions registries.AST_to_ANF.funcReg }
   in
-  let anfLoweringElapsed = elapsed () -. anfLoweringStart in
-  recordPassTiming passTimingRecorder "ANF Accumulator Lowering"
-    anfLoweringElapsed;
-  elapsedDetail true anfLoweringElapsed;
-  if shouldDumpIR verbosity options.dumpANF then
-    printANFProgram options "=== ANF (after accumulator lowering) ==="
-      anfOptimized;
-  let convResult =
-    buildConversionResult anfOptimized registries ownershipContracts
+  let ssaBeforeSpecialization =
+    SSAIntrinsics.canonicalize registries.AST_to_ANF.functionIds
+      preSpecializationContext.RcTypeFacts.funcReg functions
+    |> ConstantData.rewrite registries.AST_to_ANF.functionIds
   in
-  let preSpecializationContext = RcTypeFacts.createContext convResult in
-  let (ANF.Program (preRCFunctions, _)) = anfOptimized in
-  let convert funcs =
-    let* reversed =
-      List.fold_left
-        (fun result func ->
-          let* accumulated = result in
-          Result.map
-            (fun ssa -> ssa :: accumulated)
-            (SSAANF.convertFunctionBeforeRC
-               (ANF_to_MIR.maxTempIdInFunction func)
-               preSpecializationContext func))
-        (Ok []) funcs
-    in
-    Ok (List.rev reversed)
+  let accumulatorStart = elapsed () in
+  let initialSSA =
+    if anfOptions.ANFConstants.enableTailRecursionModuloOperation then (
+      if verbosity >= 1 then Output.println "  [ssa.accumulators] SSA Accumulator Lowering...";
+      SSAAccumulatorLowering.lower nextFunctionOrdinal anfOptimizeContext
+        singletonRecursiveNames externalOptimizationFunctions ssaBeforeSpecialization)
+    else ssaBeforeSpecialization
   in
-  let* ssaBeforeSpecialization =
-    Result.map_error
-      (fun error -> "Reference count insertion error: " ^ error)
-      (convert preRCFunctions)
+  let duration = elapsed () -. accumulatorStart in
+  recordPassTiming passTimingRecorder "SSA Accumulator Lowering" duration;
+  elapsedDetail true duration;
+  if shouldDumpIR verbosity options.dumpANF then (
+    Output.println "=== SSA (after accumulator lowering) ===";
+    Output.println
+      (ANFPrinter.formatSSADump registries.AST_to_ANF.functionNames
+         options.dumpFunction options.dumpIRSummary initialSSA);
+    Output.println "");
+  let preSpecializationContext =
+    { preSpecializationContext with RcTypeFacts.funcReg =
+        SSAANF.extendRegistry initialSSA preSpecializationContext.RcTypeFacts.funcReg }
   in
   let* ssaBeforeSpecialization =
     match resultOutput with
-    | None -> Ok ssaBeforeSpecialization
+    | None -> Ok initialSSA
     | Some entry ->
         if verbosity >= 1 then
           Output.println "  [ssa.print-result] Print Insertion...";
@@ -155,7 +121,7 @@ let buildAnf ?compiledApart ?resultOutput ~summarizeInitial verbosity
         let+ functions =
           PrintInsertion.insertInEntry registries.AST_to_ANF.functionIds
             registries.AST_to_ANF.functionNames preSpecializationContext
-            options.nativeLayoutProbe entry ssaBeforeSpecialization
+            options.nativeLayoutProbe entry initialSSA
         in
         let duration = elapsed () -. start in
         recordPassTiming passTimingRecorder "Print Insertion" duration;
@@ -193,43 +159,31 @@ let buildAnf ?compiledApart ?resultOutput ~summarizeInitial verbosity
   in
   recordPassTiming passTimingRecorder "SSA Optimizations"
     (elapsed () -. ssaOptStart);
-  let externalSSAResult =
+  let externals =
     if options.disableInlining || FunctionIdMap.isEmpty externalInlineCandidates
-    then Ok []
+    then FunctionIdMap.empty
     else
-      let localTargets =
-        SSACallGraph.referencesFromFunctions ssaBeforeSpecialization
-      in
-      let rec relevant seen = function
-        | [] -> seen
-        | id :: rest when F.mem id seen -> relevant seen rest
+      let targets = SSACallGraph.referencesFromFunctions ssaBeforeSpecialization in
+      let rec relevant found = function
+        | [] -> found
+        | id :: rest when FunctionIdMap.containsKey id found -> relevant found rest
         | id :: rest -> (
             match FunctionIdMap.tryFind id externalInlineCandidates with
-            | None -> relevant seen rest
-            | Some (info : InliningCommon.functionInfo) ->
-                relevant (F.add id seen)
-                  (F.elements
-                     (ANFDeadCodeElimination.getCalledFunctions
-                        info.InliningCommon.func)
-                  @ rest))
+            | None -> relevant found rest
+            | Some template ->
+                relevant (FunctionIdMap.add id template found)
+                  (F.elements (SSACallGraph.addReferences template F.empty) @ rest))
       in
-      F.elements (relevant F.empty (F.elements localTargets))
-      |> List.filter_map (fun id ->
-          Option.map
-            (fun (info : InliningCommon.functionInfo) ->
-              info.InliningCommon.func)
-            (FunctionIdMap.tryFind id externalInlineCandidates))
-      |> convert
+      relevant FunctionIdMap.empty (F.elements targets)
   in
-  let* externalSSA = externalSSAResult in
   if verbosity >= 1 then Output.println "  [ssa.inline] SSA Inlining...";
   let inlineStart = elapsed () in
   let ssaInlined =
     if options.disableInlining then ssaBeforeSpecialization
     else
       SSAInlining.inlineProgramWithExternalCandidatesAndExclusions
-        inliningConfig externalInlineCandidates externalSSA
-        nonInlineableFunctionNames preRCFunctions ssaBeforeSpecialization
+        inliningConfig externals
+        nonInlineableFunctionNames initialSSA ssaBeforeSpecialization
   in
   let inlineElapsed = elapsed () -. inlineStart in
   recordPassTiming passTimingRecorder "SSA Inlining" inlineElapsed;
@@ -247,7 +201,8 @@ let buildAnf ?compiledApart ?resultOutput ~summarizeInitial verbosity
     else
       SSAHigherOrderSpecialization
       .specializeProgramWithExternalFunctionsAndNames
-        registries.AST_to_ANF.functionIds nextFunctionOrdinal externalSSA
+        registries.AST_to_ANF.functionIds nextFunctionOrdinal
+        (List.map snd (FunctionIdMap.toList externals))
         ssaInlined
   in
   (* A clone made for a known lambda calls the lambda's body directly; inline
@@ -265,8 +220,8 @@ let buildAnf ?compiledApart ?resultOutput ~summarizeInitial verbosity
             (fun id ->
               FunctionIdMap.containsKey id
                 higherOrder.SSAHigherOrderSpecialization.cloneOrigins)
-            inliningConfig externalInlineCandidates externalSSA
-            nonInlineableFunctionNames preRCFunctions
+            inliningConfig externals
+            nonInlineableFunctionNames initialSSA
             higherOrder.SSAHigherOrderSpecialization.functions;
       }
   in
@@ -312,24 +267,11 @@ let buildAnf ?compiledApart ?resultOutput ~summarizeInitial verbosity
     recordPassTiming passTimingRecorder "SSA Escape Analysis" escapeElapsed;
   elapsedDetail (not options.disableANFOpt) escapeElapsed;
   let specializedRegistry =
-    List.fold_left
-      (fun registry (func : SSAANF.functionDef) ->
-        FunctionIdMap.add func.SSAANF.id
-          ( func.SSAANF.name,
-            AST.TFunction
-              ( List.map
-                  (fun (parameter : ANF.typedParam) -> parameter.ANF.typ)
-                  func.SSAANF.typedParams,
-                func.SSAANF.returnType ) )
-          registry)
-      convResult.AST_to_ANF.funcReg ssaAfterEscape
+    SSAANF.extendRegistry ssaAfterEscape preSpecializationContext.RcTypeFacts.funcReg
   in
-  let ctx =
-    RcTypeFacts.createContext
-      { convResult with AST_to_ANF.funcReg = specializedRegistry }
-  in
+  let ctx = { preSpecializationContext with RcTypeFacts.funcReg = specializedRegistry } in
   if verbosity >= 1 then
-    Output.println "  [anf.reference-counts] Reference Count Insertion...";
+    Output.println "  [ssa.reference-counts] Reference Count Insertion...";
   let rcStart = elapsed () in
   let loopStates =
     List.map
@@ -421,4 +363,4 @@ let buildAnf ?compiledApart ?resultOutput ~summarizeInitial verbosity
   let rcElapsed = elapsed () -. rcStart in
   recordPassTiming passTimingRecorder "Reference Count Insertion" rcElapsed;
   elapsedDetail true rcElapsed;
-  Ok (preRCFunctions, ssaAfterRC, typeMap, initialSummary)
+  Ok (initialSSA, ssaAfterRC, typeMap, initialSummary)

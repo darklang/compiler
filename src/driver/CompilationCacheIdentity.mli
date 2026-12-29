@@ -45,15 +45,15 @@ val mergeFunctionSummaries :
   functionSummary FunctionIdMap.t ->
   functionSummary FunctionIdMap.t
 
-type anfDependencyKey
+type ssaDependencyKey
 
-val anfDependencyKey :
+val ssaDependencyKey :
   CheckedAST.functionDef list ->
   AST_to_ANF.registries ->
   SpecializationIdentity.FunctionSet.t ->
-  anfDependencyKey
+  ssaDependencyKey
 
-val anfDependencyKeyComparer : anfDependencyKey comparer
+val ssaDependencyKeyComparer : ssaDependencyKey comparer
 
 type compiledDependencyConfig = {
   target : Platform.target;

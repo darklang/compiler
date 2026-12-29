@@ -9,7 +9,7 @@ module T = TypeSubstitution
 module O = LoweringOperators
 module I = LoweringTypeInference
 module G = LoweringAggregates
-module K = Continuations
+module K = LoweringCode
 module M = StringOrder.Map
 module Indices = Map.Make (Int)
 
@@ -271,15 +271,15 @@ let lowerExpression (toANFCore : LoweringCallbacks.expressionLowerer)
     let join, gen = A.freshVar gen in
     let* rest, gen = anf rest gen in
     Ok
-      ( A.Join
+      ( LoweringCode.join
           ( { A.id = join; typ = AST.TUnit },
             rest,
-            K.bindReturns value (fun _ -> A.Jump (join, A.UnitLiteral)) ),
+            K.bindReturns value (fun _ -> LoweringCode.jump (join, A.UnitLiteral)) ),
         gen )
   in
   let finish gen cexpr =
     let id, gen = A.freshVar gen in
-    (A.Let (id, cexpr, A.Return (A.Var id)), gen)
+    (LoweringCode.let_ (id, cexpr, LoweringCode.return (A.Var id)), gen)
   in
   let sequence setups body =
     List.fold_right
@@ -304,7 +304,7 @@ let lowerExpression (toANFCore : LoweringCallbacks.expressionLowerer)
   match expr with
   | C.RecursiveLet _ ->
       Error "RecursiveLet must be lowered during lambda lifting"
-  | C.DictLiteral (_, _, []) -> Ok (A.Return (int 0L), gen)
+  | C.DictLiteral (_, _, []) -> Ok (LoweringCode.return (int 0L), gen)
   | C.DictLiteral _ ->
       Error
         "Non-empty DictLiteral must be lowered during generic specialization"
@@ -317,10 +317,10 @@ let lowerExpression (toANFCore : LoweringCallbacks.expressionLowerer)
           names modules
       in
       Ok
-        ( A.Join
+        ( LoweringCode.join
             ( { A.id = exit; typ },
-              A.Return (A.Var exit),
-              K.bindReturns body (fun value -> A.Jump (exit, value)) ),
+              LoweringCode.return (A.Var exit),
+              K.bindReturns body (fun value -> LoweringCode.jump (exit, value)) ),
           gen )
   | C.EarlyReturn (target, value) -> (
       let* value, gen = anf value gen in
@@ -329,21 +329,21 @@ let lowerExpression (toANFCore : LoweringCallbacks.expressionLowerer)
           Crash.crash
             "Checked early return lost its lexical scope during lowering"
       | Some (exit, _) ->
-          Ok (K.bindReturns value (fun value -> A.Jump (exit, value)), gen))
+          Ok (K.bindReturns value (fun value -> LoweringCode.jump (exit, value)), gen))
   | C.BoundaryRender (renderer, value) ->
       let* value, gen = anf value gen in
       let id, gen = A.freshVar gen in
       Ok
         ( K.bindReturns value (fun value ->
-              A.Let (id, A.Call (renderer, [ value ]), A.Return (A.Var id))),
+              LoweringCode.let_ (id, A.Call (renderer, [ value ]), LoweringCode.return (A.Var id))),
           gen )
   | C.RuntimeError message ->
       let id, gen = A.freshVar gen in
-      Ok (A.Let (id, A.RuntimeError message, A.Return A.UnitLiteral), gen)
-  | C.UnitLiteral -> Ok (A.Return A.UnitLiteral, gen)
+      Ok (LoweringCode.let_ (id, A.RuntimeError message, LoweringCode.return A.UnitLiteral), gen)
+  | C.UnitLiteral -> Ok (LoweringCode.return A.UnitLiteral, gen)
   | C.PendingIntegerLiteral _ ->
       Crash.crash "An unresolved integer literal reached ANF lowering"
-  | C.Int64Literal n -> Ok (A.Return (int n), gen)
+  | C.Int64Literal n -> Ok (LoweringCode.return (int n), gen)
   | C.Int128Literal n -> Ok (finish gen (P.int128Construction functionId n))
   | C.BigIntLiteral n ->
       let smallMin = Z.neg (Z.shift_left Z.one 62) in
@@ -358,23 +358,23 @@ let lowerExpression (toANFCore : LoweringCallbacks.expressionLowerer)
             ( functionId "Darklang.Stdlib.BigInt.__value",
               [ A.StringLiteral (Z.to_string n) ] )
       in
-      Ok (A.Let (id, construction, A.Return (A.Var id)), gen)
-  | C.Int8Literal n -> Ok (A.Return (A.IntLiteral (A.Int8 n)), gen)
-  | C.Int16Literal n -> Ok (A.Return (A.IntLiteral (A.Int16 n)), gen)
-  | C.Int32Literal n -> Ok (A.Return (A.IntLiteral (A.Int32 n)), gen)
-  | C.UInt8Literal n -> Ok (A.Return (A.IntLiteral (A.UInt8 n)), gen)
-  | C.UInt16Literal n -> Ok (A.Return (A.IntLiteral (A.UInt16 n)), gen)
-  | C.UInt32Literal n -> Ok (A.Return (A.IntLiteral (A.UInt32 n)), gen)
-  | C.UInt64Literal n -> Ok (A.Return (A.IntLiteral (A.UInt64 n)), gen)
+      Ok (LoweringCode.let_ (id, construction, LoweringCode.return (A.Var id)), gen)
+  | C.Int8Literal n -> Ok (LoweringCode.return (A.IntLiteral (A.Int8 n)), gen)
+  | C.Int16Literal n -> Ok (LoweringCode.return (A.IntLiteral (A.Int16 n)), gen)
+  | C.Int32Literal n -> Ok (LoweringCode.return (A.IntLiteral (A.Int32 n)), gen)
+  | C.UInt8Literal n -> Ok (LoweringCode.return (A.IntLiteral (A.UInt8 n)), gen)
+  | C.UInt16Literal n -> Ok (LoweringCode.return (A.IntLiteral (A.UInt16 n)), gen)
+  | C.UInt32Literal n -> Ok (LoweringCode.return (A.IntLiteral (A.UInt32 n)), gen)
+  | C.UInt64Literal n -> Ok (LoweringCode.return (A.IntLiteral (A.UInt64 n)), gen)
   | C.UInt128Literal n -> Ok (finish gen (P.uint128Construction functionId n))
-  | C.BoolLiteral value -> Ok (A.Return (A.BoolLiteral value), gen)
+  | C.BoolLiteral value -> Ok (LoweringCode.return (A.BoolLiteral value), gen)
   | C.StringLiteral value | C.CharLiteral value ->
-      Ok (A.Return (A.StringLiteral (Text.normalize value)), gen)
-  | C.BlobLiteral value -> Ok (A.Return (A.StringLiteral value), gen)
-  | C.FloatLiteral value -> Ok (A.Return (A.FloatLiteral value), gen)
+      Ok (LoweringCode.return (A.StringLiteral (Text.normalize value)), gen)
+  | C.BlobLiteral value -> Ok (LoweringCode.return (A.StringLiteral value), gen)
+  | C.FloatLiteral value -> Ok (LoweringCode.return (A.FloatLiteral value), gen)
   | C.Local name -> (
       match R.BindingMap.find_opt name env with
-      | Some (id, _) -> Ok (A.Return (A.Var id), gen)
+      | Some (id, _) -> Ok (LoweringCode.return (A.Var id), gen)
       | None -> Error "Undefined local binding identity")
   | C.GenericFuncRef _ ->
       Crash.crash "Unspecialized function value reached ANF lowering"
@@ -398,7 +398,7 @@ let lowerExpression (toANFCore : LoweringCallbacks.expressionLowerer)
               let id, gen = A.freshVar gen in
               let env = R.BindingMap.add name (id, valueType) env in
               let* body, gen = anf ~env body gen in
-              Ok (K.wrapBindings bindings (A.Let (id, A.Atom value, body)), gen)
+              Ok (K.wrapBindings bindings (LoweringCode.let_ (id, A.Atom value, body)), gen)
           | C.LPUnit | C.LPWildcard ->
               let* body, gen = anf body gen in
               Ok (K.wrapBindings bindings body, gen)
@@ -411,7 +411,7 @@ let lowerExpression (toANFCore : LoweringCallbacks.expressionLowerer)
               let* body, gen = anf ~env body gen in
               Ok
                 ( K.wrapBindings bindings
-                    (A.Let
+                    (LoweringCode.let_
                        ( root,
                          A.Atom value,
                          K.wrapBindings (List.rev projections) body )),
@@ -435,7 +435,7 @@ let lowerExpression (toANFCore : LoweringCallbacks.expressionLowerer)
             let* value, gen =
               if branchingDepth body >= 2 then
                 let* setup, value, gen = joined value gen in
-                Ok (K.bindReturns setup (fun _ -> A.Return value), gen)
+                Ok (K.bindReturns setup (fun _ -> LoweringCode.return value), gen)
               else anf value gen
             in
             let root, gen = A.freshVar gen in
@@ -449,19 +449,19 @@ let lowerExpression (toANFCore : LoweringCallbacks.expressionLowerer)
                continuation must not run on its placeholder result. *)
             Ok
               ( K.bindReturns value (fun value ->
-                    A.Let (root, A.Atom value, continuation)),
+                    LoweringCode.let_ (root, A.Atom value, continuation)),
                 gen ))
   | C.UnaryOp (AST.Neg, inner) -> (
       let* typ = infer inner in
       match (typ, inner) with
       | AST.TFloat64, C.FloatLiteral value ->
-          Ok (A.Return (A.FloatLiteral (-.value)), gen)
+          Ok (LoweringCode.return (A.FloatLiteral (-.value)), gen)
       | AST.TFloat64, _ ->
           let* setup, value, gen = bound inner gen in
           let body, gen = finish gen (A.FloatNeg value) in
           Ok (K.bindReturns setup (fun _ -> body), gen)
       | AST.TInt64, C.Int64Literal n when n = Int64.min_int ->
-          Ok (A.Return (int Int64.min_int), gen)
+          Ok (LoweringCode.return (int Int64.min_int), gen)
       | _, _ -> (
           let zero =
             match typ with
@@ -503,7 +503,7 @@ let lowerExpression (toANFCore : LoweringCallbacks.expressionLowerer)
         | _ -> A.UnaryPrim (A.BitNot, value)
       in
       Ok
-        ( K.bindReturns setup (fun _ -> A.Let (id, value, A.Return (A.Var id))),
+        ( K.bindReturns setup (fun _ -> LoweringCode.let_ (id, value, LoweringCode.return (A.Var id))),
           gen )
   | C.BinOp (AST.StringConcat, left, right) -> (
       let rec collect value acc =
@@ -531,14 +531,14 @@ let lowerExpression (toANFCore : LoweringCallbacks.expressionLowerer)
         List.filter (function A.StringLiteral "" -> false | _ -> true) values
       in
       match nonempty with
-      | [] -> Ok (sequence setups (A.Return (A.StringLiteral "")), gen)
-      | [ value ] -> Ok (sequence setups (A.Return value), gen)
+      | [] -> Ok (sequence setups (LoweringCode.return (A.StringLiteral "")), gen)
+      | [ value ] -> Ok (sequence setups (LoweringCode.return value), gen)
       | values ->
           let concat, result, gen = O.normalizedConcat functionId values gen in
           let body =
             List.fold_right
-              (fun (id, value) body -> A.Let (id, value, body))
-              concat (A.Return result)
+              (fun (id, value) body -> LoweringCode.let_ (id, value, body))
+              concat (LoweringCode.return result)
           in
           Ok (sequence setups body, gen))
   | C.BinOp (op, left, right) when Option.is_some (O.rewriteBinOp op left right)
@@ -553,13 +553,13 @@ let lowerExpression (toANFCore : LoweringCallbacks.expressionLowerer)
         let id, gen = A.freshVar gen in
         if op = AST.Neq then
           let neg, gen = A.freshVar gen in
-          ( A.Let
+          ( LoweringCode.let_
               ( id,
                 expression,
-                A.Let (neg, A.UnaryPrim (A.Not, A.Var id), A.Return (A.Var neg))
+                LoweringCode.let_ (neg, A.UnaryPrim (A.Not, A.Var id), LoweringCode.return (A.Var neg))
               ),
             gen )
-        else (A.Let (id, expression, A.Return (A.Var id)), gen)
+        else (LoweringCode.let_ (id, expression, LoweringCode.return (A.Var id)), gen)
       in
       let* body, gen =
         match op with
@@ -578,7 +578,7 @@ let lowerExpression (toANFCore : LoweringCallbacks.expressionLowerer)
                       gen )
                   else (value, bindings, gen)
                 in
-                Ok (K.wrapBindings bindings (A.Return value), gen)
+                Ok (K.wrapBindings bindings (LoweringCode.return value), gen)
             | Ok AST.TInt ->
                 Ok
                   (equality
@@ -649,7 +649,7 @@ let lowerExpression (toANFCore : LoweringCallbacks.expressionLowerer)
               | Some id -> A.Call (id, [ leftAtom; rightAtom ])
               | None -> A.Prim (O.convertBinOp op, leftAtom, rightAtom)
             in
-            Ok (A.Let (id, value, A.Return (A.Var id)), gen)
+            Ok (LoweringCode.let_ (id, value, LoweringCode.return (A.Var id)), gen)
       in
       Ok
         ( K.bindReturns leftSetup (fun _ ->
@@ -663,7 +663,7 @@ let lowerExpression (toANFCore : LoweringCallbacks.expressionLowerer)
       in
       let* yes, gen = anf yes gen in
       let* no, gen = anf no gen in
-      Ok (K.bindReturns setup (fun _ -> A.If (condition, yes, no)), gen)
+      Ok (K.bindReturns setup (fun _ -> LoweringCode.branch (condition, yes, no)), gen)
   | C.Sequence (first, next) when joinsDiscarded first next ->
       joinDiscarded first next gen
   | C.Sequence (first, next) ->
@@ -731,22 +731,22 @@ let lowerExpression (toANFCore : LoweringCallbacks.expressionLowerer)
             let raw, gen = A.freshVar gen in
             let typed, gen = A.freshVar gen in
             let yes =
-              A.Let
+              LoweringCode.let_
                 ( raw,
                   (if unboxed then A.Atom value else A.TupleGet (value, 1)),
-                  A.Let
+                  LoweringCode.let_
                     ( typed,
                       A.TypedAtom (A.Var raw, payloadType),
-                      A.Return (A.Var typed) ) )
+                      LoweringCode.return (A.Var typed) ) )
             in
             let print, gen = A.freshVar gen in
             let no =
-              A.Let (print, A.RuntimeError failure, A.Return A.UnitLiteral)
+              LoweringCode.let_ (print, A.RuntimeError failure, LoweringCode.return A.UnitLiteral)
             in
             Ok
               ( K.bindReturns setup (fun _ ->
                     K.wrapBindings (bindings @ tagBindings)
-                      (A.If (A.Var success, yes, no))),
+                      (LoweringCode.branch (A.Var success, yes, no))),
                 gen )
           in
           let optionName = "Darklang.Stdlib.Option.Option" in
@@ -808,12 +808,12 @@ let lowerExpression (toANFCore : LoweringCallbacks.expressionLowerer)
           match P.unwrapErrorPayloadToString message with
           | Some text ->
               let id, gen = A.freshVar gen in
-              Ok (A.Let (id, A.RuntimeError text, A.Return (A.Var id)), gen)
+              Ok (LoweringCode.let_ (id, A.RuntimeError text, LoweringCode.return (A.Var id)), gen)
           | None ->
               let* setup, value, gen = bound message gen in
               let id, gen = A.freshVar gen in
               let body =
-                A.Let (id, A.RuntimeErrorString value, A.Return (A.Var id))
+                LoweringCode.let_ (id, A.RuntimeErrorString value, LoweringCode.return (A.Var id))
               in
               Ok (K.bindReturns setup (fun _ -> body), gen))
       | values ->
@@ -846,10 +846,10 @@ let lowerExpression (toANFCore : LoweringCallbacks.expressionLowerer)
               | A.FuncRef callee ->
                   let closure, gen = A.freshVar gen in
                   ( K.bindReturns setup (fun _ ->
-                        A.Let
+                        LoweringCode.let_
                           ( closure,
                             A.ClosureAlloc (callee, []),
-                            A.Return (A.Var closure) )),
+                            LoweringCode.return (A.Var closure) )),
                     A.Var closure,
                     gen )
               | _ -> (setup, value, gen)
@@ -859,7 +859,7 @@ let lowerExpression (toANFCore : LoweringCallbacks.expressionLowerer)
       let* setups, values, gen = convert sourceArgs gen [] [] in
       let id, gen = A.freshVar gen in
       let finish value =
-        Ok (sequence setups (A.Let (id, value, A.Return (A.Var id))), gen)
+        Ok (sequence setups (LoweringCode.let_ (id, value, LoweringCode.return (A.Var id))), gen)
       in
       match P.tryPresentationIntrinsic name values with
       | Some value -> finish value
@@ -1073,7 +1073,7 @@ let lowerExpression (toANFCore : LoweringCallbacks.expressionLowerer)
                           ( int (Option.value spare ~default:0L),
                             AST.TSum (name, args) )))
               | [] when not hasPayload ->
-                  Ok (A.Return (int (Int64.of_int tag)), gen)
+                  Ok (LoweringCode.return (int (Int64.of_int tag)), gen)
               | [] ->
                   let* descriptor = descriptor () in
                   Ok
@@ -1094,7 +1094,7 @@ let lowerExpression (toANFCore : LoweringCallbacks.expressionLowerer)
                          (descriptor, [ int (Int64.of_int tag); value ]))
                   in
                   Ok (K.bindReturns setup (fun _ -> body), gen))))
-  | C.ListLiteral [] -> Ok (A.Return (int 0L), gen)
+  | C.ListLiteral [] -> Ok (LoweringCode.return (int 0L), gen)
   | C.ListLiteral values ->
       let rec convert remaining gen acc =
         match remaining with
@@ -1128,7 +1128,7 @@ let lowerExpression (toANFCore : LoweringCallbacks.expressionLowerer)
         | C.StringExpr value -> value
       in
       match parts with
-      | [] -> Ok (A.Return (A.StringLiteral ""), gen)
+      | [] -> Ok (LoweringCode.return (A.StringLiteral ""), gen)
       | [ value ] -> anf (part value) gen
       | first :: rest ->
           anf
@@ -1230,7 +1230,7 @@ let lowerExpression (toANFCore : LoweringCallbacks.expressionLowerer)
             finish gen (A.ClosureCall (A.Var closure, List.map snd results))
           in
           let body = sequence (List.map fst results) body in
-          Ok (K.wrapBindings bindings (A.Let (closure, alloc, body)), gen)
+          Ok (K.wrapBindings bindings (LoweringCode.let_ (closure, alloc, body)), gen)
       | _ ->
           let* setup, callee, gen = bound callee gen in
           let* results, gen = convertBound argsList gen [] in

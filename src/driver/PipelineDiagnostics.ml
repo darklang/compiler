@@ -66,13 +66,6 @@ let formatPassGroup (label : string) (passes : (string * bool) list) : string =
   | _ -> label ^ " (" ^ enabledNames ^ ")"
 
 (*  Print ANF program in a consistent, human-readable format *)
-let printANFProgram (options : CompilerOptions.compilerOptions) (title : string)
-    (program : ANF.program) : unit =
-  println title;
-  println (formatANFDump options.dumpFunction options.dumpIRSummary program);
-  println ""
-
-(*  Print MIR program (with CFG) in a consistent format *)
 let printMIRProgram (options : CompilerOptions.compilerOptions) (title : string)
     (program : MIR.program) : unit =
   println title;

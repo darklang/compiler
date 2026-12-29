@@ -1,10 +1,14 @@
 (* SSAInlining.mli - Inline eligible typed SSA functions at direct call sites. *)
+val externalCandidates :
+  InliningCommon.inliningConfig ->
+  SSAANF.functionDef list ->
+  SSAANF.functionDef FunctionIdMap.t
+
 val inlineProgramWithExternalCandidatesAndExclusions :
   InliningCommon.inliningConfig ->
-  InliningCommon.functionInfo FunctionIdMap.t ->
-  SSAANF.functionDef list ->
+  SSAANF.functionDef FunctionIdMap.t ->
   SpecializationIdentity.FunctionSet.t ->
-  ANF.functionDef list ->
+  SSAANF.functionDef list ->
   SSAANF.functionDef list ->
   SSAANF.functionDef list
 
@@ -13,9 +17,8 @@ val inlineProgramWithExternalCandidatesAndExclusions :
 val inlineGeneratedInto :
   (AST.functionId -> bool) ->
   InliningCommon.inliningConfig ->
-  InliningCommon.functionInfo FunctionIdMap.t ->
-  SSAANF.functionDef list ->
+  SSAANF.functionDef FunctionIdMap.t ->
   SpecializationIdentity.FunctionSet.t ->
-  ANF.functionDef list ->
+  SSAANF.functionDef list ->
   SSAANF.functionDef list ->
   SSAANF.functionDef list

@@ -3,7 +3,7 @@ type lowerScalar =
   CheckedAST.expr ->
   ANF.varGen ->
   TypeRegistries.varEnv ->
-  (ANF.aExpr * ANF.varGen, string) result
+  (LoweringCode.t * ANF.varGen, string) result
 
 val releaseRuntimeSmall : ANF.atom -> ANF.cExpr
 
@@ -13,4 +13,4 @@ val lower :
   TypeRegistries.varEnv ->
   ANF.varGen ->
   ListRegion.ownedRegion ->
-  (ANF.aExpr * ANF.varGen, string) result
+  (LoweringCode.t * ANF.varGen, string) result

@@ -48,6 +48,21 @@ type functionDef = {
           state. Other entry retains belong to each iteration. *)
 }
 
+let freshValueGenerator (func : functionDef) =
+  let maximum =
+    M.fold
+      (fun (A.TempId id) _ maximum -> max id maximum)
+      func.freshValueTypes 3999
+  in
+  A.VarGen (Int32.to_int (Int32.add (Int32.of_int maximum) 1l))
+
+let extendRegistry functions registry =
+  List.fold_left
+    (fun registry func ->
+      let parameters = List.map (fun (param : A.typedParam) -> param.A.typ) func.typedParams in
+      FunctionIdMap.add func.id (func.name, AST.TFunction (parameters, func.returnType)) registry)
+    registry functions
+
 type renaming = {
   seen : Set.t;
   next : A.varGen;
@@ -323,3 +338,103 @@ let convertFunctionBeforeRC maxSource ctx (func : A.functionDef) =
   let body = R.analyzeReturns M.empty M.empty func.A.body in
   let* body, state, _ = freshenTypedDefinitions mapping state ctx types body in
   finishFunction func params state body
+
+module G = LoweringCode
+module T = RcBindingTypeInference
+
+let rec nextUse fragment =
+  G.emit
+    {
+      G.let_ = (fun (id, operation, rest) ->
+        T.Binding (id, operation, fun () -> nextUse rest));
+      return = (fun _ -> T.Stop);
+      jump = (fun _ -> T.Stop);
+      branch = (fun (condition, _, _) -> T.Condition condition);
+      join = (fun _ -> T.Stop);
+    }
+    fragment
+
+(* Make typed blocks directly from checked lowering fragments. A continuation
+   can be emitted in more than one arm; each emission receives new identities
+   for definitions it copies. *)
+let constructFunction (A.VarGen next) ctx (func : G.definition) =
+  let entry = Label 0 in
+  let state =
+    {
+      seen = Set.of_list (List.map (fun (param : A.typedParam) -> param.A.id) func.G.typedParams);
+      next = A.VarGen (max 4000 next);
+      freshTypes = M.empty;
+    }
+  in
+  let mapping, reversed, state = parameters true func.G.typedParams state in
+  let typedParams = List.rev reversed in
+  let types =
+    List.fold_left (fun types (param : A.typedParam) -> M.add param.A.id param.A.typ types)
+      M.empty func.G.typedParams
+  in
+  let rec emit joins mapping ctx label params operations state builder fragment =
+    G.emit
+      {
+        G.let_ = (fun (id, operation, rest) ->
+          let typ = T.inferFromUse ctx id operation (nextUse rest) in
+          let operation' = I.renameCExpr mapping operation in
+          let* defined, state = define A.TypeMap.empty id (Some typ) state in
+          let types = M.add id typ ctx.F.tempTypes in
+          let freshTypes = M.add defined typ state.freshTypes in
+          let types, freshTypes =
+            match operation with
+            | A.TypedAtom (A.Var source, aliasType) ->
+                let fresh = renamedId mapping source in
+                let freshTypes =
+                  match M.find_opt fresh freshTypes with
+                  | Some (AST.TVar _ | AST.TInferenceVar _) -> M.add fresh aliasType freshTypes
+                  | _ -> freshTypes
+                in
+                (M.add source aliasType types, freshTypes)
+            | _ -> (types, freshTypes)
+          in
+          let ctx = F.withTempTypes ctx types in
+          let ctx =
+            match operation with
+            | A.ClosureAlloc (func, _) -> F.addClosureFunc ctx id func
+            | _ -> ctx
+          in
+          emit joins (M.add id defined mapping) ctx label params
+            ((defined, operation') :: operations) { state with freshTypes } builder rest);
+        return = (fun atom ->
+          let* builder = finish label params operations
+            (Return (I.renameAtom mapping atom)) builder in
+          Ok (state, builder));
+        jump = (fun (target, atom) ->
+          match M.find_opt target joins with
+          | None -> Error ("SSA lowering: jump target " ^ tempText target ^ " is outside lexical scope")
+          | Some target ->
+              let* builder = finish label params operations
+                (Jump (target, [ I.renameAtom mapping atom ])) builder in
+              Ok (state, builder));
+        branch = (fun (condition, yes, no) ->
+          let yesLabel, builder = freshLabel builder in
+          let noLabel, builder = freshLabel builder in
+          let* builder = finish label params operations
+            (Branch (I.renameAtom mapping condition, yesLabel, noLabel)) builder in
+          let* state, builder = emit joins mapping ctx yesLabel [] [] state builder yes in
+          emit joins mapping ctx noLabel [] [] state builder no);
+        join = (fun (param, continuation, incoming) ->
+          let target, builder = freshLabel builder in
+          let* defined, state = define A.TypeMap.empty param.A.id (Some param.A.typ) state in
+          let state = { state with freshTypes = M.add defined param.A.typ state.freshTypes } in
+          let* state, builder = emit (M.add param.A.id target joins) mapping ctx
+            label params operations state builder incoming in
+          let ctx = F.withTempTypes ctx (M.add param.A.id param.A.typ ctx.F.tempTypes) in
+          emit joins (M.add param.A.id defined mapping) ctx target
+            [ { param with A.id = defined } ] [] state builder continuation);
+      }
+      fragment
+  in
+  let* state, builder =
+    emit M.empty mapping (F.withTempTypes ctx types) entry [] [] state
+      { nextLabel = 1; builtBlocks = LabelMap.empty } func.G.body
+  in
+  Ok { id = func.G.id; name = func.G.name; typedParams; returnType = func.G.returnType;
+       returnOwnership = func.G.returnOwnership; entry; blocks = builder.builtBlocks;
+       freshValueTypes = state.freshTypes; entryRetained = [] }

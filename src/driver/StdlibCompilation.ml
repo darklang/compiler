@@ -202,20 +202,23 @@ let buildSourceStdlibWithTrace ?(progress = fun _ -> ()) ?(testParts = true)
   let options = CompilerOptions.defaultOptions in
   progress "optimize";
   let* functions, ssa, typeMap, ssaGraph =
-    ANFPipeline.buildAnf ~summarizeInitial:SSACallGraph.build 0 options elapsed
+    SSAPipeline.buildSSA ~summarizeInitial:SSACallGraph.build 0 options elapsed
       registries
       (CheckedAST.nextFunctionOrdinal conversion.P.symbols)
-      ANFPipeline.stdlibInliningConfig FunctionIdMap.empty M.empty F.empty
+      SSAPipeline.stdlibInliningConfig FunctionIdMap.empty M.empty F.empty
       conversion.P.functions FunctionIdMap.empty false recorder
   in
   let context = X.includeCompiledFunctions functions context in
-  let anfMap =
-    List.map (fun (func : ANF.functionDef) -> (func.ANF.name, func)) functions
+  let ssaMap =
+    List.map (fun (func : SSAANF.functionDef) -> (func.SSAANF.name, func)) conversion.P.functions
     |> M.of_list
   in
-  let ids = M.map (fun (func : ANF.functionDef) -> func.ANF.id) anfMap in
+  let ids =
+    List.map (fun (func : SSAANF.functionDef) -> (func.SSAANF.name, func.SSAANF.id)) functions
+    |> M.of_list
+  in
   let launch, launchInit = launchFacts ssa in
-  let anfMap = if testParts then anfMap else M.empty in
+  let ssaMap = if testParts then ssaMap else M.empty in
   let definitionNames =
     CheckedAST.programTopLevels typed
     |> List.filter_map (function
@@ -228,8 +231,7 @@ let buildSourceStdlibWithTrace ?(progress = fun _ -> ()) ?(testParts = true)
     else CheckedAST.programFromCheckedParts (CheckedAST.emptySymbols (), [])
   in
   let inline =
-    InliningCommon.buildExternalCandidateInfoMap InliningCommon.defaultConfig
-      conversion.P.functions
+    SSAInlining.externalCandidates InliningCommon.defaultConfig functions
   in
   progress "lower";
   let* allocated, summaries =
@@ -252,7 +254,7 @@ let buildSourceStdlibWithTrace ?(progress = fun _ -> ()) ?(testParts = true)
       allocatedFunctions = allocated;
       callGraphSummaries = summaries;
       stdlibCallGraph = callGraph;
-      stdlibAnfFunctions = anfMap;
+      stdlibSsaFunctions = ssaMap;
       stdlibFunctionIds = ids;
       stdlibDefinitionNames = definitionNames;
       stdlibLaunchState = launch;
@@ -468,7 +470,7 @@ let buildStdlibSpecializations (stdlib : X.stdlibResult) specs externalTypes
         }
       in
       let localReturns = P.extractReturnTypes local.AST_to_ANF.funcReg in
-      let* anf, _ =
+      let* preparedSSA, _ =
         AST_to_ANF.convertFunctions symbols registries (ANF.VarGen 0) functions
       in
       let options = CompilerOptions.defaultOptions in
@@ -477,15 +479,15 @@ let buildStdlibSpecializations (stdlib : X.stdlibResult) specs externalTypes
         (Int64.to_float (Mtime_clock.elapsed_ns ()) /. 1e6) -. start
       in
       let* optimized, ssa, typeMap, ssaGraph =
-        ANFPipeline.buildAnf ~summarizeInitial:SSACallGraph.build 0 options
+        SSAPipeline.buildSSA ~summarizeInitial:SSACallGraph.build 0 options
           elapsed registries
           (CheckedAST.nextFunctionOrdinal symbols)
-          ANFPipeline.stdlibInliningConfig FunctionIdMap.empty M.empty F.empty
-          anf FunctionIdMap.empty false recorder
+          SSAPipeline.stdlibInliningConfig FunctionIdMap.empty M.empty F.empty
+          preparedSSA FunctionIdMap.empty false recorder
       in
       let newMap =
         List.map
-          (fun (func : ANF.functionDef) -> (func.ANF.name, func))
+          (fun (func : SSAANF.functionDef) -> (func.SSAANF.name, func))
           optimized
         |> M.of_list
       in
@@ -497,12 +499,14 @@ let buildStdlibSpecializations (stdlib : X.stdlibResult) specs externalTypes
       in
       let allLir = stdlib.X.allocatedFunctions @ allocated in
       let typeMap = ANF.TypeMap.merge stdlib.X.stdlibTypeMap typeMap in
-      let anfMap = M.fold M.add newMap stdlib.X.stdlibAnfFunctions in
-      let newIds = M.map (fun (func : ANF.functionDef) -> func.ANF.id) newMap in
+      let ssaMap = M.fold M.add newMap stdlib.X.stdlibSsaFunctions in
+      let newIds =
+        List.map (fun (func : SSAANF.functionDef) -> (func.SSAANF.name, func.SSAANF.id)) optimized
+        |> M.of_list
+      in
       let newLaunch, newInitializer = launchFacts ssa in
       let newInline =
-        InliningCommon.buildExternalCandidateInfoMap
-          InliningCommon.defaultConfig anf
+        SSAInlining.externalCandidates InliningCommon.defaultConfig optimized
       in
       let inline =
         FunctionIdMap.fold
@@ -519,7 +523,7 @@ let buildStdlibSpecializations (stdlib : X.stdlibResult) specs externalTypes
       in
       let names =
         List.fold_left
-          (fun names (func : ANF.functionDef) -> S.add func.ANF.name names)
+          (fun names (func : SSAANF.functionDef) -> S.add func.SSAANF.name names)
           base.X.baseFuncNames optimized
       in
       let lambdaTypes, lambdaVariants =
@@ -554,7 +558,7 @@ let buildStdlibSpecializations (stdlib : X.stdlibResult) specs externalTypes
             CompilationCacheIdentity.mergeFunctionSummaries
               stdlib.X.callGraphSummaries summaries;
           stdlibCallGraph = callGraph;
-          stdlibAnfFunctions = anfMap;
+          stdlibSsaFunctions = ssaMap;
           stdlibFunctionIds = M.fold M.add newIds stdlib.X.stdlibFunctionIds;
           stdlibLaunchState = F.union newLaunch stdlib.X.stdlibLaunchState;
           stdlibLaunchInitializer =

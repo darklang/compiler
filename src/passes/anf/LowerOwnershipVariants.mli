@@ -1,6 +1,6 @@
-(* LowerOwnershipVariants.mli - Preserve scheduled ownership clones and call routing in ANF. *)
+(* LowerOwnershipVariants.mli - Preserve scheduled ownership clones and call routing during checked lowering. *)
 type lowered = {
-  functions : ANF.functionDef list;
+  functions : LoweringCode.definition list;
   contracts : OwnedIR.callSignature FunctionIdMap.t;
   varGen : ANF.varGen;
 }
@@ -16,7 +16,7 @@ module Make (Identity : OwnedIR.Identity) : sig
   val lower :
     ('leaf, Identity.t) OwnedIR.functionDef list ->
     ('leaf, Identity.t) MaterializeOwnershipVariants.plan ->
-    ANF.functionDef list ->
+    LoweringCode.definition list ->
     ANF.varGen ->
     SiteSet.t ->
     (lowered, loweringError) result

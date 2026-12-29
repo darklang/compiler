@@ -15,4 +15,4 @@ val lowerMatch :
   TypeRegistries.functionRegistry ->
   TypeRegistries.functionNameRegistry ->
   AST.moduleRegistry ->
-  (ANF.aExpr * ANF.varGen, string) result
+  (LoweringCode.t * ANF.varGen, string) result

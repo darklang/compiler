@@ -111,7 +111,7 @@ let write path prefix testParts (stdlib : CompilationContexts.stdlibResult) =
     else
       {
         stdlib with
-        CompilationContexts.stdlibAnfFunctions = StringOrder.Map.empty;
+        CompilationContexts.stdlibSsaFunctions = StringOrder.Map.empty;
         typedAST = CheckedAST.programFromCheckedParts (CheckedAST.emptySymbols (), []);
         stdlibTypeMap = ANF.TypeMap.empty;
       }

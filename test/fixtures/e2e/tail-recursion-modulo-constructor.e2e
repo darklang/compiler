@@ -77,3 +77,11 @@ trmoUInt32Multiply(13u32) = 1932053504u32
 trmoUInt64Safe(6s64) = 18446744073709551552u64
 trmoUInt16SafeSubtract(300000s64) = 27680u16
 trmoMultipleBranches(300000s64, true) = -450000s32
+
+// A list element computed after the recursive result must be evaluated before
+// the prepend uses it.
+let buildComputedElements (n: Int64) : List<Int64> =
+    if n <= 0s64 then []
+    else Stdlib.List.push((buildComputedElements (n - 1s64)), (n + 10s64))
+
+buildComputedElements(3s64) = [13s64, 12s64, 11s64]

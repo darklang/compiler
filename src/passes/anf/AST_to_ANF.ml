@@ -5,36 +5,14 @@
    Result type that includes registries needed for later passes
    Function name -> param list with types
 *)
-type conversionResult = {
-  program : ANF.program;
-  ownershipContracts : OwnedIR.callSignature FunctionIdMap.t;
-  recursiveMembers : AST.loweredRecursiveMember FunctionIdMap.t;
-  typeReg : TypeRegistries.typeRegistry;
-  recordFieldsReg : (string * AST.semanticType) list StringOrder.Map.t;
-  recordTypeParamsReg : string list StringOrder.Map.t;
-  variantLookup : LoweringPrimitives.variantLookup;
-  rcSumShapeReg : MemoryModel.rcSumShapeRegistry;
-  funcReg : TypeRegistries.functionRegistry;
-  funcParams : (string * AST.semanticType) list StringOrder.Map.t;
-  moduleRegistry : AST.moduleRegistry;
-}
-
-(*
-   Result type for user-only ANF conversion (functions not merged with stdlib)
-   Used for compiling user code separately from the prebuilt stdlib
-   Only user functions, not merged with stdlib
-   Late external specializations compiled in this unit
-   User's main expression
-   Merged registries (for lookups)
-*)
 type userOnlyResult = {
   symbols : CheckedAST.symbols;
   scopeContracts : Destruction.functionScopeContract FunctionIdMap.t;
   inertFunctionScopes : SpecializationIdentity.FunctionSet.t;
-  userFunctions : ANF.functionDef list;
+  userFunctions : SSAANF.functionDef list;
   ownershipContracts : OwnedIR.callSignature FunctionIdMap.t;
   nonInlineableFunctionNames : SpecializationIdentity.FunctionSet.t;
-  mainExpr : ANF.aExpr;
+  mainExpr : LoweringCode.t * ANF.varGen;
   typeReg : TypeRegistries.typeRegistry;
   typeNames : TypeRegistries.typeNameRegistry;
   recordFieldsReg : (string * AST.semanticType) list StringOrder.Map.t;
@@ -78,12 +56,13 @@ type registries = {
    Convert functions to ANF, returning updated VarGen
 *)
 type functionConversion = {
-  functions : ANF.functionDef list;
+  functions : SSAANF.functionDef list;
   varGen : ANF.varGen;
   ownershipContracts : OwnedIR.callSignature FunctionIdMap.t;
 }
 
 module A = ANF
+module G = LoweringCode
 module C = CheckedAST
 module R = TypeRegistries
 module P = LoweringPrimitives
@@ -102,7 +81,7 @@ let measure recorder name operation =
   Option.iter (fun record -> record name elapsed) recorder;
   result
 
-let toANFWithMetadata types expr gen env registry variants functions modules =
+let lowerExpressionWithMetadata types expr gen env registry variants functions modules =
   let names = FunctionIdMap.map (fun _ (name, _) -> name) functions in
   LoweringExpressions.toANFCore
     (R.functionIdsFromNames names)
@@ -110,8 +89,8 @@ let toANFWithMetadata types expr gen env registry variants functions modules =
     types (emptyScopes ()) expr gen env registry variants functions names
     modules
 
-let toANF expr gen env registry variants functions modules =
-  toANFWithMetadata R.emptyTypeNames expr gen env registry variants functions
+let lowerExpression expr gen env registry variants functions modules =
+  lowerExpressionWithMetadata R.emptyTypeNames expr gen env registry variants functions
     modules
 
 (*
@@ -134,10 +113,10 @@ let allocateTypedParams params gen =
    Build environment mapping param names to (TempId, Type)
    Convert body
 *)
-let convertFunctionWithSumTypeNames recordTiming symbols sums inert
+let lowerFunctionWithSumTypeNames recordTiming symbols sums inert
     (func : C.functionDef) gen registry variants functions ids names modules =
   let params, typedParams, gen, env =
-    measure recordTiming "AST -> ANF detail: Function parameter setup"
+    measure recordTiming "AST -> SSA detail: Function parameter setup"
       (fun () ->
         let params =
           S.normalizeSyntheticNullaryParams symbols
@@ -154,7 +133,7 @@ let convertFunctionWithSumTypeNames recordTiming symbols sums inert
         (params, typedParams, gen, env))
   in
   let unbound =
-    measure recordTiming "AST -> ANF detail: Function free-variable analysis"
+    measure recordTiming "AST -> SSA detail: Function free-variable analysis"
       (fun () ->
         ClosureAnalysis.freeVars func.C.body
           (ClosureAnalysis.BindingSet.of_list (List.map fst params)))
@@ -162,7 +141,7 @@ let convertFunctionWithSumTypeNames recordTiming symbols sums inert
   let* body, gen =
     if ClosureAnalysis.BindingSet.is_empty unbound then (
       let types =
-        measure recordTiming "AST -> ANF detail: Function type-name projection"
+        measure recordTiming "AST -> SSA detail: Function type-name projection"
           (fun () -> R.typeNamesFromSymbols symbols)
       in
       let start = Int64.to_float (Mtime_clock.elapsed_ns ()) /. 1e6 in
@@ -175,8 +154,8 @@ let convertFunctionWithSumTypeNames recordTiming symbols sums inert
       in
       Option.iter
         (fun record ->
-          record "AST -> ANF detail: Function expression lowering" elapsed;
-          record ("AST -> ANF function: " ^ func.C.name) elapsed)
+          record "AST -> SSA detail: Function expression lowering" elapsed;
+          record ("AST -> SSA function: " ^ func.C.name) elapsed)
         recordTiming;
       result)
     else
@@ -191,7 +170,7 @@ let convertFunctionWithSumTypeNames recordTiming symbols sums inert
   in
   Ok
     ( {
-        A.id = func.C.id;
+        G.id = func.C.id;
         name = func.C.name;
         typedParams;
         returnType = C.functionReturnType func;
@@ -200,9 +179,9 @@ let convertFunctionWithSumTypeNames recordTiming symbols sums inert
       },
       gen )
 
-let convertFunction symbols func gen registry variants functions modules =
+let lowerFunction symbols func gen registry variants functions modules =
   let names = FunctionIdMap.map (fun _ (name, _) -> name) functions in
-  convertFunctionWithSumTypeNames None symbols
+  lowerFunctionWithSumTypeNames None symbols
     (P.sumMetadataFromVariantLookup variants)
     (emptyScopes ()) func gen registry variants functions
     (R.functionIdsFromNames names)
@@ -441,7 +420,7 @@ let buildRegistriesInternal ?overlayOf phaseRecorder symbols
   in
   let sumMetadata = P.sumMetadataFromVariantLookup variants in
   let scopeContracts =
-    measure phaseRecorder "AST -> ANF Registry: Scope Contracts" (fun () ->
+    measure phaseRecorder "AST -> SSA Registry: Scope Contracts" (fun () ->
         (* An overlay's records, sums and calls may be the base context's. *)
         let registry, variants, sums, funcReg =
           match overlayOf with
@@ -522,7 +501,7 @@ let mergeRegistriesWithTrace recorder (base : registries) (overlay : registries)
     M.fold (fun key value acc -> M.add key value acc) overlay base
   in
   let functionNames =
-    measure "AST -> ANF Registry: Function Name Merge" (fun () ->
+    measure "AST -> SSA Registry: Function Name Merge" (fun () ->
         FunctionIdMap.merge base.functionNames overlay.functionNames)
   in
   let functionIds = merge base.functionIds overlay.functionIds in
@@ -530,11 +509,11 @@ let mergeRegistriesWithTrace recorder (base : registries) (overlay : registries)
     FunctionIdMap.merge base.scopeContracts overlay.scopeContracts
   in
   let localInert =
-    measure "AST -> ANF Registry: Inert Scope Analysis" (fun () ->
+    measure "AST -> SSA Registry: Inert Scope Analysis" (fun () ->
         Destruction.inertFunctionScopesWithBase base.inertFunctionScopes
           functionIds overlay.scopeContracts)
   in
-  measure "AST -> ANF Registry: Other Overlay Maps" (fun () ->
+  measure "AST -> SSA Registry: Other Overlay Maps" (fun () ->
       {
         typeReg = merge base.typeReg overlay.typeReg;
         typeNames =
@@ -564,18 +543,9 @@ let mergeRegistriesWithTrace recorder (base : registries) (overlay : registries)
 
 let mergeRegistries base overlay = mergeRegistriesWithTrace None base overlay
 
-let extendFunctionRegistryWithConverted registry functions =
-  List.fold_left
-    (fun registry (func : A.functionDef) ->
-      FunctionIdMap.add func.A.id
-        ( func.A.name,
-          AST.TFunction
-            ( List.map
-                (fun (param : A.typedParam) -> param.A.typ)
-                func.A.typedParams,
-              func.A.returnType ) )
-        registry)
-    registry functions
+let typeContext (registries : registries) =
+  RcTypeFacts.create registries.typeReg registries.variantLookup registries.rcSumShapeReg
+    registries.funcReg registries.funcParams
 
 let convertFunctionsWithOwnershipWithTrace recorder symbols
     (registries : registries) gen functions =
@@ -584,7 +554,7 @@ let convertFunctionsWithOwnershipWithTrace recorder symbols
     | [] -> Ok (List.rev acc, gen)
     | (func : C.functionDef) :: rest ->
         let* func, gen =
-          convertFunctionWithSumTypeNames recorder symbols
+          lowerFunctionWithSumTypeNames recorder symbols
             registries.sumMetadata registries.inertFunctionScopes func gen
             registries.typeReg registries.variantLookup
             conversionRegistries.funcReg conversionRegistries.functionIds
@@ -620,12 +590,12 @@ let convertFunctionsWithOwnershipWithTrace recorder symbols
       (AnalyzeFunctionOwnership.schedule analysis)
   in
   let fusion =
-    measure recorder "AST -> ANF detail: Ownership list-call fusion" (fun () ->
+    measure recorder "AST -> SSA detail: Ownership list-call fusion" (fun () ->
         FuseOwnershipListCalls.fuse registries.functionNames materialization
           functions)
   in
-  let* anfFunctions, nextGen =
-    measure recorder "AST -> ANF detail: Checked function lowering" (fun () ->
+  let* fragments, nextGen =
+    measure recorder "AST -> SSA detail: Checked function lowering" (fun () ->
         let conversionRegistries =
           List.fold_left
             (fun (regs : registries) (func : C.functionDef) ->
@@ -648,17 +618,34 @@ let convertFunctionsWithOwnershipWithTrace recorder symbols
         loop conversionRegistries fusion.FuseOwnershipListCalls.functions gen [])
   in
   let* lowered =
-    measure recorder "AST -> ANF detail: Ownership variant lowering" (fun () ->
+    measure recorder "AST -> SSA detail: Ownership variant lowering" (fun () ->
         LowerOwnership.lower
           (AnalyzeFunctionOwnership.originalFunctions analysis)
-          materialization anfFunctions nextGen
+          materialization fragments nextGen
           fusion.FuseOwnershipListCalls.fusedSites)
     |> Result.map_error (fun error ->
         "Ownership lowering failed: " ^ OwnershipDiagnostics.loweringError error)
   in
+  let funcReg =
+    List.fold_left
+      (fun registry (func : G.definition) ->
+        FunctionIdMap.add func.G.id
+          (func.G.name, AST.TFunction
+              (List.map (fun (param : A.typedParam) -> param.A.typ) func.G.typedParams,
+               func.G.returnType))
+          registry)
+      registries.funcReg lowered.LowerOwnershipVariants.functions
+  in
+  let ctx = typeContext { registries with funcReg } in
+  let* functions =
+    measure recorder "Checked AST -> SSA detail: Block construction" (fun () ->
+      ResultList.mapResults
+        (SSAANF.constructFunction lowered.LowerOwnershipVariants.varGen ctx)
+        lowered.LowerOwnershipVariants.functions)
+  in
   Ok
     {
-      functions = lowered.LowerOwnershipVariants.functions;
+      functions;
       varGen = lowered.LowerOwnershipVariants.varGen;
       ownershipContracts = lowered.LowerOwnershipVariants.contracts;
     }
@@ -674,7 +661,7 @@ let convertFunctions symbols registries gen functions =
 (*
    Convert an expression to ANF with the given VarGen
 *)
-let convertExprToAnf (regs : registries) gen expr =
+let lowerMainExpression (regs : registries) gen expr =
   LoweringExpressions.toANFCore regs.functionIds regs.sumMetadata regs.typeNames
     regs.inertFunctionScopes expr gen R.BindingMap.empty regs.typeReg
     regs.variantLookup regs.funcReg regs.functionNames regs.moduleRegistry
@@ -700,12 +687,6 @@ let registriesOfUserOnly (user : userOnlyResult) : registries =
   }
 
 (* Synthesize an entrypoint function from a main expression. *)
-let synthesizeEntryFunction id name returnType body =
-  {
-    A.id;
-    name;
-    typedParams = [];
-    returnType;
-    returnOwnership = A.OwnedReturn;
-    body;
-  }
+let synthesizeEntryFunction (registries : registries) id name returnType (body, gen) =
+  SSAANF.constructFunction gen (typeContext registries)
+    { G.id; name; returnType; typedParams = []; returnOwnership = A.OwnedReturn; body }

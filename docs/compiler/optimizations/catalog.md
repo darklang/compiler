@@ -78,9 +78,8 @@ plain-text cases in `test/fixtures/ssa-optimization/ssa.opt`. These cover:
 
 Source-based high-level fixtures in `test/fixtures/optimization/anf.opt` also
 run the production SSA pipeline, including ownership insertion, with inlining
-disabled to preserve fixture function boundaries. There is no separate
-structured-ANF optimization oracle. Accumulator helper generation remains a
-pre-SSA lowering step in `src/passes/anf/ANFAccumulatorLowering.ml`.
+disabled to preserve fixture function boundaries. Accumulator helper
+generation rewrites recursive SSA returns before general optimization.
 
 Floating-point rewrites retain NaN, signed-zero, rounding, overflow, and
 evaluation-order restrictions. Managed-value forwarding retains ownership

@@ -19,11 +19,10 @@ The Dark compiler transforms source code through a series of passes, each with a
 | 1    | Parser and validation   | `src/frontend/interpreter/Parser.ml`, `src/frontend/WrittenParsing.ml` | Source → validated `WrittenTypes` |
 | 1.5  | Type checking           | `src/frontend/WrittenChecking.ml` | `WrittenTypes` → checked AST |
 | 1.9  | Function ownership analysis | `src/passes/ownership/AnalyzeFunctionOwnership.ml` | Checked AST → verified owned HIR (analysis artifact) |
-| 2    | AST → ANF               | `src/passes/anf/AST_to_ANF.ml`                       | Checked AST → ANF                             |
-| 2 (regions) | List representation and ownership | `passes/hir/`, `passes/storage/`, `passes/ownership/`, `src/passes/anf/LowerListRegions.ml` | Closed semantic lists → storage → owned arrays → ANF |
-| 2.25 | Function reachability   | `src/passes/anf/ANFDeadCodeElimination.ml`           | ANF → reachable ANF                           |
-| 2.3  | Accumulator helper lowering | `src/passes/anf/ANFAccumulatorLowering.ml`                  | ANF → ANF with recursive helpers              |
-| 2.4  | ANF → high-level SSA    | `src/ir/anf/SSAANF.ml`                                           | ANF → typed blocks                             |
+| 2    | Checked AST → high-level SSA | `src/passes/anf/AST_to_ANF.ml`, `src/ir/anf/SSAANF.ml` | Checked expressions → typed blocks |
+| 2 (regions) | List representation and ownership | `passes/hir/`, `passes/storage/`, `passes/ownership/`, `src/passes/anf/LowerListRegions.ml` | Closed semantic lists → storage → owned arrays → SSA |
+| 2.25 | Function reachability | `src/passes/anf/SSACallGraph.ml` | SSA → reachable SSA |
+| 2.3  | Accumulator helper lowering | `src/passes/anf/optimization/SSAAccumulatorLowering.ml` | SSA → SSA with recursive helpers |
 | 2.4.0 | Generated result output | `src/passes/anf/PrintInsertion.ml`                    | SSA → SSA with output effects                  |
 | 2.4.1 | SSA optimizations     | `src/passes/anf/SSAOptimization.ml`                              | SSA → simplified SSA                           |
 | 2.4.5 | SSA inlining           | `src/passes/anf/SSAInlining.ml`                                 | SSA → SSA                                     |
@@ -47,7 +46,7 @@ Passes 1–5 are shared across targets. Passes 6–8 live under
 `Platform.Target` before stdlib construction, and `BinaryOutput.generateBinary`
 selects the backend from that explicit target.
 
-After whole-program ANF and ownership work, `NativePipeline` lowers the current
+After high-level SSA optimization and ownership work, `NativePipeline` lowers the current
 function inventory to MIR and schedules direct-call strongly connected
 components callee first. Independent components at the same dependency depth
 share a batch. Each batch proceeds through MIR optimization, LIR lowering, and
@@ -141,84 +140,32 @@ Error:  Type mismatch: expected Int64, got String in binary operator
 
 ---
 
-## Pass 2: AST to ANF (`src/passes/anf/AST_to_ANF.ml`)
+## Pass 2: Checked AST to high-level SSA
 
-**Input**: Checked AST
-**Output**: A-Normal Form (ANF)
+Checked functions, lifted closures, concrete generic instances, and the program
+entry lower into typed SSA blocks. Checked lowering composes local operation
+and return continuations, assigns each emitted definition an identity, and
+turns the entry to a shared continuation into a jump with typed arguments.
+Pattern and guard validation runs ahead of lowering. List storage selection
+and ownership planning supply the proofs used when emitting specialized list
+regions and ownership variants.
 
-### Responsibilities
-- **Schedule whole-function ownership analysis**: Construct normalized HIR,
-  infer borrow/consume boundaries across internal and recursive calls, place
-  explicit duplication and cleanup, and jointly verify typed HIR and ownership
-  before ordinary lowering. The verified artifact is not yet consumed by ANF.
-- **Flatten nested expressions**: All intermediate results get names
-- **Make evaluation order explicit**: Left-to-right evaluation visible
-- **Handle desugaring**: Convert high-level constructs to primitives
-- **Monomorphization**: Generate specialized versions of generic functions
-- **Lambda lifting**: Convert lambdas to top-level functions with closures
-  - Unresolved type variables are preserved; if hashing/equality intrinsics are needed, lowering emits an explicit runtime error expression instead of a fallback intrinsic name.
-  - Optimizations like `Dict.fromList([])` → `Dict.empty` only apply when type arguments are concrete.
+## Pass 2.25: Function Reachability (`src/passes/anf/SSACallGraph.ml`)
 
-### Key Algorithms
-- **Fresh variable generation**: VarGen creates unique temporaries
-- **Let-binding normalization**: Every complex subexpression bound to temp
-- **ADT construction**: Evaluate constructor fields once in source order, then emit one canonical-tag construction operation
-
-### Example Transformation
-```
-Input:  1 + 2 * 3
-Output: let t0 = 2 * 3 in
-        let t1 = 1 + t0 in
-        return t1
-```
-
-### Why ANF?
-- Makes evaluation order explicit (important for side effects)
-- Simplifies code generation (no nested expressions to evaluate)
-- Enables optimizations (common subexpression elimination)
-
----
-
-## Pass 2.25: Function Reachability (`src/passes/anf/ANFDeadCodeElimination.ml`)
-
-Before SSA construction, expression compilation uses an ANF reference graph
-to plan separately compiled dependencies and prune unreachable user functions.
-The compiler also uses ANF references to select external inlining templates
-while those templates retain structured bodies.
-
-After construction, `SSACallGraph` supplies the coverage call graph and repeats
-the reachability query after specialization. Direct calls, function references,
+Expression compilation uses a reference graph over the initial SSA bodies to
+plan separately compiled dependencies and prune unreachable user functions.
+External inlining templates are typed SSA functions. The compiler follows
+their references when selecting templates for a compilation unit, and follows
+SSA references again after specialization. Direct calls, function references,
 and closure allocations retain every statically named target. The launch
-initializer runs if the entry can reach an executable-state read in the current
-SSA unit or in a separately compiled LIR function, including a preamble.
-The final LIR tree-shaking pass combines fresh and prebuilt functions and selects
-reachable standard-library functions.
+initializer runs if the entry can reach an executable-state read in the
+current SSA unit or in a separately compiled LIR function.
 
----
+## Pass 2.3: Accumulator Helper Lowering
 
-## Pass 2.3: Accumulator Helper Lowering (`src/passes/anf/ANFAccumulatorLowering.ml`)
-
-**Input**: ANF
-**Output**: ANF with eligible recursive helpers
-
-The structural tail-recursion-modulo-operation rewrite creates helpers for
-addition, subtraction, multiplication, fixed constructors, and lists. It
-still consumes structured ANF and remains ahead of SSA construction until
-the direct SSA-lowering step.
-
----
-
-## Pass 2.4: ANF to high-level SSA (`src/ir/anf/SSAANF.ml`)
-
-**Input**: ANF after accumulator helper lowering
-**Output**: High-level SSA blocks with explicit edges and block parameters
-
-### Responsibilities
-- **Build CFG**: Convert structured ANF joins and branches to basic blocks
-- **Freshen values**: Give reused ANF temporaries distinct SSA definitions
-- **Carry joins**: Pass typed values on edges to block parameters
-
----
+The SSA accumulator pass recognizes recursive returns through wrapping
+arithmetic, fixed constructors, and list prepends. It rewrites those blocks
+and emits the wrapper and helper signatures in SSA before general optimization.
 
 ## Pass 2.4.0: Generated Result Output (`src/passes/anf/PrintInsertion.ml`)
 

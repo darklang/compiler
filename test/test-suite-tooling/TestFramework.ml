@@ -91,12 +91,12 @@ let accountsForOverhead name =
            (fun prefix -> starts ~prefix name)
            [
              "Ownership detail: ";
-             "AST -> ANF detail: ";
-             "AST -> ANF function: ";
+             "AST -> SSA detail: ";
+             "AST -> SSA function: ";
              "Stdlib detail: ";
              "TypeCheck: ";
-             "AST -> ANF Preparation: ";
-             "AST -> ANF ";
+             "AST -> SSA Preparation: ";
+             "AST -> SSA ";
              "ANF -> MIR ";
              "SSA: ";
              "MIR -> LIR ";
@@ -276,9 +276,9 @@ let buildPassTimingColumns passTimings _passTimingOrder unaccountedTime =
     [
       ("Parse", "1", "Parser");
       ("Type Checking", "1.5", "Type Checking");
-      ("AST -> ANF", "2", "AST to ANF");
+      ("AST -> SSA", "2", "AST to SSA");
       ("Print Insertion", "2.2", "Print Insertion");
-      ("ANF Accumulator Lowering", "2.3", "Accumulator Helper Lowering");
+      ("SSA Accumulator Lowering", "2.3", "Accumulator Helper Lowering");
       ("SSA Optimizations", "2.4.1", "SSA Optimizations");
       ("SSA Inlining", "2.4.5", "SSA Inlining");
       ( "SSA Higher-Order Specialization",

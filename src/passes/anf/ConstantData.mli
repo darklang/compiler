@@ -1,3 +1,3 @@
-(* ConstantData.mli - Build large constant values from data instead of code. *)
-val rewriteProgram :
-  TypeRegistries.functionIdRegistry -> ANF.program -> ANF.program
+(* ConstantData.mli - Build large constant SSA values from data instead of code. *)
+val rewrite :
+  TypeRegistries.functionIdRegistry -> SSAANF.functionDef list -> SSAANF.functionDef list

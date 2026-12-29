@@ -275,7 +275,7 @@ let mergeFunctionSummaries left right =
       | Some _ -> FunctionIdMap.add id unknownSummary summaries)
     left right
 
-type anfDependencyKey = {
+type ssaDependencyKey = {
   definitions : string;
   localRegistries : AST_to_ANF.registries;
   nonInlineableFunctionNames : Functions.t;
@@ -284,14 +284,14 @@ type anfDependencyKey = {
 (* OCaml structural equality equates the two floating-point zeros.
    Checked definitions are acyclic data. Their exact bytes preserve all
    literal bits, including those in patterns, independently of sharing. *)
-let anfDependencyKey functions localRegistries nonInlineableFunctionNames =
+let ssaDependencyKey functions localRegistries nonInlineableFunctionNames =
   {
     definitions = Marshal.to_string functions [ Marshal.No_sharing ];
     localRegistries;
     nonInlineableFunctionNames;
   }
 
-let anfDependencyKeyComparer : anfDependencyKey comparer =
+let ssaDependencyKeyComparer : ssaDependencyKey comparer =
   {
     equals =
       (fun left right ->

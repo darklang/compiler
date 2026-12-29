@@ -794,7 +794,7 @@ let buildSuiteContexts stdlib tests passTimingRecorder =
                     (Text.startsWith timing.CompilerOptions.pass)
                     [
                       "TypeCheck: ";
-                      "AST -> ANF Preparation: ";
+                      "AST -> SSA Preparation: ";
                       "SSA: ";
                       "RegAlloc: ";
                     ])
@@ -860,7 +860,6 @@ let buildSuiteContexts stdlib tests passTimingRecorder =
                   Ok
                     {
                       CC.context = specialized.CC.context;
-                      anfFunctions = [];
                       typeMap = specialized.CC.stdlibTypeMap;
                       symbolicFunctions = [];
                       callGraphSummaries = FunctionIdMap.empty;
