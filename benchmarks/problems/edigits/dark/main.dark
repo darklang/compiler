@@ -11,14 +11,14 @@ let divideByN (digits: List<Int64>) (n: Int64) (carry: Int64) (reversed: List<In
     | [] -> Stdlib.List.reverse(reversed)
     | digit :: tail ->
         let current = carry * 10s64 + digit in
-        divideByN(tail, n, (current % n), (Stdlib.List.push(reversed, (current / n))))
+        divideByN(tail, n, (current % n), (Stdlib.List.prepend(reversed, (current / n))))
 
 // Add the current factorial term right-to-left, matching Rust's reverse loop.
 let addReversed (e: List<Int64>) (term: List<Int64>) (carry: Int64) (result: List<Int64>) : List<Int64> =
     match (e, term) with
     | (eDigit :: eTail, termDigit :: termTail) ->
         let total = eDigit + termDigit + carry in
-        addReversed(eTail, termTail, (total / 10s64), (Stdlib.List.push(result, (total % 10s64))))
+        addReversed(eTail, termTail, (total / 10s64), (Stdlib.List.prepend(result, (total % 10s64))))
     | _ -> result
 
 let addWithCarry (e: List<Int64>) (term: List<Int64>) : List<Int64> =
@@ -32,7 +32,7 @@ let addFactorialTerms (e: List<Int64>) (term: List<Int64>) (n: Int64) : List<Int
         addFactorialTerms(newE, newTerm, (n + 1s64))
 
 let initDigits (len: Int64) : List<Int64> =
-    Stdlib.List.push((repeat(0s64, (len - 1s64))), 1s64)
+    Stdlib.List.prepend((repeat(0s64, (len - 1s64))), 1s64)
 
 let computeEDigits (numDigits: Int64) : List<Int64> =
     // Rust uses indices 0..=precision, hence numDigits + 11 elements.

@@ -32,8 +32,8 @@ let insertTree (tree: HuffmanTree) (queue: List<HuffmanTree>) : List<HuffmanTree
     match queue with
     | [] -> [tree]
     | first :: rest ->
-        if treeComesFirst(tree, first) then Stdlib.List.push(queue, tree)
-        else Stdlib.List.push((insertTree(tree, rest)), first)
+        if treeComesFirst(tree, first) then Stdlib.List.prepend(queue, tree)
+        else Stdlib.List.prepend((insertTree(tree, rest)), first)
 
 let countFrequencies (data: List<Int64>) (frequencies: Dict<Int64, Int64>) : Dict<Int64, Int64> =
     match data with
@@ -42,9 +42,9 @@ let countFrequencies (data: List<Int64>) (frequencies: Dict<Int64, Int64>) : Dic
         let key = symbolKey(symbol) in
         match Stdlib.Dict.get(frequencies, key) with
         | None ->
-            countFrequencies(rest, (Stdlib.Dict.setOverridingDuplicates(frequencies, key, 1s64)))
+            countFrequencies(rest, (Stdlib.Dict.set(frequencies, key, 1s64)))
         | Some(count) ->
-            countFrequencies(rest, (Stdlib.Dict.setOverridingDuplicates(frequencies, key, (count + 1s64))))
+            countFrequencies(rest, (Stdlib.Dict.set(frequencies, key, (count + 1s64))))
 
 let frequenciesToQueue (symbol: Int64) (frequencies: Dict<Int64, Int64>) (queue: List<HuffmanTree>) : List<HuffmanTree> =
     if symbol >= 32s64 then queue
@@ -71,7 +71,7 @@ let buildCodes (tree: HuffmanTree) (bits: Int64) (length: Int64) (codes: Dict<In
     match tree with
     | Leaf ((symbol, _)) ->
         let codeLength = if length == 0s64 then 1s64 else length in
-        Stdlib.Dict.setOverridingDuplicates(codes, (symbolKey(symbol)), (bits * 64s64 + codeLength))
+        Stdlib.Dict.set(codes, (symbolKey(symbol)), (bits * 64s64 + codeLength))
     | Branch ((_, (left, right))) ->
         let afterLeft = buildCodes(left, (bits * 2s64), (length + 1s64), codes) in
         buildCodes(right, (bits * 2s64 + 1s64), (length + 1s64), afterLeft)
@@ -87,7 +87,7 @@ let prependCodeToReversed (bits: Int64) (index: Int64) (reversed: List<Int64>) :
     if index < 0s64 then reversed
     else
         let bit = Stdlib.Int64.bitwiseAnd((Stdlib.Int64.shiftRight(bits, index)), 1s64) in
-        prependCodeToReversed(bits, (index - 1s64), (Stdlib.List.push(reversed, bit)))
+        prependCodeToReversed(bits, (index - 1s64), (Stdlib.List.prepend(reversed, bit)))
 
 let encodeReversed (data: List<Int64>) (codes: Dict<Int64, Int64>) (reversed: List<Int64>) : Stdlib.Result.Result<List<Int64>, String> =
     match data with
@@ -112,7 +112,7 @@ let decodeLoop (bits: List<Int64>) (root: HuffmanTree) (current: HuffmanTree) (r
             let next = if bit == 0s64 then left else right in
             match next with
             | Leaf ((symbol, _)) ->
-                decodeLoop(rest, root, root, (Stdlib.List.push(reversed, symbol)))
+                decodeLoop(rest, root, root, (Stdlib.List.prepend(reversed, symbol)))
             | Branch(_) -> decodeLoop(rest, root, next, reversed)
 
 let decode (bits: List<Int64>) (codec: Codec) : Stdlib.Result.Result<List<Int64>, String> =
@@ -137,7 +137,7 @@ let generateData (remaining: Int64) (state: Int64) (reversed: List<Int64>) : Lis
     if remaining <= 0s64 then Stdlib.List.reverse(reversed)
     else
         let next = (state * 1103515245s64 + 12345s64) % 2147483648s64 in
-        generateData((remaining - 1s64), next, (Stdlib.List.push(reversed, (chooseSymbol(next)))))
+        generateData((remaining - 1s64), next, (Stdlib.List.prepend(reversed, (chooseSymbol(next)))))
 
 let checksum (values: List<Int64>) (index: Int64) (result: Int64) : (Int64 * Int64) =
     match values with

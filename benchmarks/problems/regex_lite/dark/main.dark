@@ -40,12 +40,12 @@ let parsePiece (pattern: String) (index: Int64) : (Piece * Int64) =
 
 let parseAlternatives (pattern: String) (index: Int64) (reversedPieces: List<Piece>) (reversedAlternatives: List<List<Piece>>) : List<List<Piece>> =
     if index >= stringLength(pattern) then
-        Stdlib.List.reverse (Stdlib.List.push(reversedAlternatives, (Stdlib.List.reverse(reversedPieces))))
+        Stdlib.List.reverse (Stdlib.List.prepend(reversedAlternatives, (Stdlib.List.reverse(reversedPieces))))
     else if byteAt(pattern, index) == 124s64 then
-        parseAlternatives(pattern, (index + 1s64), [], (Stdlib.List.push(reversedAlternatives, (Stdlib.List.reverse(reversedPieces)))))
+        parseAlternatives(pattern, (index + 1s64), [], (Stdlib.List.prepend(reversedAlternatives, (Stdlib.List.reverse(reversedPieces)))))
     else
         let (piece, nextIndex) = parsePiece(pattern, index) in
-        parseAlternatives(pattern, nextIndex, (Stdlib.List.push(reversedPieces, piece)), reversedAlternatives)
+        parseAlternatives(pattern, nextIndex, (Stdlib.List.prepend(reversedPieces, piece)), reversedAlternatives)
 
 let atomMatches (atom: Atom) (byte: Int64) : Bool =
     match atom with
@@ -54,7 +54,7 @@ let atomMatches (atom: Atom) (byte: Int64) : Bool =
     | Range ((low, high)) -> byte >= low && byte <= high
 
 let addStarPositions (atom: Atom) (text: String) (length: Int64) (position: Int64) (reversed: List<Int64>) : List<Int64> =
-    let next = Stdlib.List.push(reversed, position) in
+    let next = Stdlib.List.prepend(reversed, position) in
     if position < length && atomMatches(atom, (byteAt(text, position))) then
         addStarPositions(atom, text, length, (position + 1s64), next)
     else next
@@ -67,14 +67,14 @@ let advancePositions (positions: List<Int64>) (piece: Piece) (text: String) (len
         | ExactlyOne ->
             let next =
                 if position < length && atomMatches(piece.atom, (byteAt(text, position))) then
-                    Stdlib.List.push(reversed, (position + 1s64))
+                    Stdlib.List.prepend(reversed, (position + 1s64))
                 else reversed in
             advancePositions(rest, piece, text, length, next)
         | ZeroOrOne ->
-            let withEmpty = Stdlib.List.push(reversed, position) in
+            let withEmpty = Stdlib.List.prepend(reversed, position) in
             let next =
                 if position < length && atomMatches(piece.atom, (byteAt(text, position))) then
-                    Stdlib.List.push(withEmpty, (position + 1s64))
+                    Stdlib.List.prepend(withEmpty, (position + 1s64))
                 else withEmpty in
             advancePositions(rest, piece, text, length, next)
         | ZeroOrMore ->

@@ -4,14 +4,14 @@
 // Mark all multiples of prime as composite
 let markMultiples (j: Int64) (step: Int64) (n: Int64) (composites: Dict<Int64, Bool>) : Dict<Int64, Bool> =
     if j > n then composites
-    else markMultiples((j + step), step, n, (Stdlib.Dict.setOverridingDuplicates(composites, j, true)))
+    else markMultiples((j + step), step, n, (Stdlib.Dict.set(composites, j, true)))
 
 // Run sieve for numbers from i to n
 let sieveLoop (i: Int64) (n: Int64) (composites: Dict<Int64, Bool>) : Dict<Int64, Bool> =
     if i > n then composites
     else
         let newComposites =
-            if Stdlib.Dict.member(composites, i) then composites
+            if Stdlib.Dict.containsKey(composites, i) then composites
             else markMultiples((i + i), i, n, composites)
         in
         sieveLoop((i + 1s64), n, newComposites)
@@ -20,7 +20,7 @@ let sieveLoop (i: Int64) (n: Int64) (composites: Dict<Int64, Bool>) : Dict<Int64
 let countPrimes (i: Int64) (n: Int64) (composites: Dict<Int64, Bool>) (count: Int64) : Int64 =
     if i > n then count
     else
-        let newCount = if Stdlib.Dict.member(composites, i) then count else count + 1s64 in
+        let newCount = if Stdlib.Dict.containsKey(composites, i) then count else count + 1s64 in
         countPrimes((i + 1s64), n, composites, newCount)
 
 let nsieve (n: Int64) : Int64 =

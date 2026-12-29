@@ -30,7 +30,7 @@ let makeCumulative (table: List<(Int64 * Float)>) (running: Float) : List<(Int64
         | None -> [(c, newRunning)]
         | Some(rest) ->
             let restCum = makeCumulative(rest, newRunning) in
-            Stdlib.List.push(restCum, ((c, newRunning)))
+            Stdlib.List.prepend(restCum, ((c, newRunning)))
 
 // Select element from cumulative table
 let selectRandom (table: List<(Int64 * Float)>) (r: Float) (idx: Int64) : Int64 =
