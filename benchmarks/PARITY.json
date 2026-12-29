@@ -148,7 +148,8 @@
       "quick": {
         "status": "comparable"
       },
-      "dark_shared_numeric_text_names_sha256": "94f1c5f17830519743be4379fd6f39c56a9872cfa431991e371fb574e11486a8"
+      "dark_shared_numeric_text_names_sha256": "94f1c5f17830519743be4379fd6f39c56a9872cfa431991e371fb574e11486a8",
+      "dark_shared_negate_trait_sha256": "996abbe1e5a6eae7491a5a0811f60b20fd2546fff22afc180d809e1a41bd4b23"
     },
     "mandelbrot": {
       "status": "comparable",
