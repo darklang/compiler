@@ -44,9 +44,9 @@ let listReverse(list: List<'a>): List<'a> =
         result
 
 let int64ToString(value: Int64): String = Stdlib.Int64.__toString(value)
-let int128ToString(value: Int128): String = Stdlib.Int128.toString(value)
-let uint64ToString(value: UInt64): String = Stdlib.UInt64.toString(value)
-let uint128ToString(value: UInt128): String = Stdlib.UInt128.toString(value)
+let int128ToString(value: Int128): String = Stdlib.Int128.__toString(value)
+let uint64ToString(value: UInt64): String = Stdlib.UInt64.__toString(value)
+let uint128ToString(value: UInt128): String = Stdlib.UInt128.__toString(value)
 
 let float64Exp(value: Float): Float = Stdlib.Float64.__expRounded(value)
 

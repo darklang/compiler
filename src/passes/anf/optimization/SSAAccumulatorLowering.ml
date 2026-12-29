@@ -643,12 +643,12 @@ let lowerList pushes (func : S.functionDef) ((_, target) as identity) calls =
             blocks state;
         ]
 
-let listPushKernels functions =
-  let pushPrefix = "Darklang.Stdlib.List.push_" in
+let listPrependKernels functions =
+  let prependPrefix = "Darklang.Stdlib.List.prepend_" in
   StringOrder.Map.fold
     (fun name id kernels ->
-      if String.starts_with ~prefix:pushPrefix name then
-        let n = String.length pushPrefix in
+      if String.starts_with ~prefix:prependPrefix name then
+        let n = String.length prependPrefix in
         let reverse =
           "Darklang.Stdlib.List.__reverseInto_"
           ^ String.sub name n (String.length name - n)
@@ -673,7 +673,7 @@ let lower (context : ANFConstants.optimizeContext) eligible
       planTailRecursionModuloHelpers context.ANFConstants.functionNames
         context.ANFConstants.functionIds eligible
     in
-    let pushes = lazy (listPushKernels externalFunctions) in
+    let pushes = lazy (listPrependKernels externalFunctions) in
     List.concat_map
       (fun (func : S.functionDef) ->
         match FunctionIdMap.tryFind func.S.id helpers with
