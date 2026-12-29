@@ -51,7 +51,7 @@ let testLetBoundTupleReturnType () =
       | Error error -> Error ("Type error: " ^ error)
       | Ok (_, typedAst) -> (
           match convertProgramToSSA typedAst with
-          | Error error -> Error ("ANF conversion error: " ^ error)
+          | Error error -> Error ("SSA lowering error: " ^ error)
           | Ok functions -> (
               match
                 List.find_opt

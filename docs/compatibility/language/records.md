@@ -12,7 +12,7 @@ The [source ledger](../../porting/README.md) owns current support and test dispo
 | Access/update | type-checker access/update and ANF projection/clone | `Interpreter.fs:1985-2002,2260-2288`; pinned fixtures | Same behavior, with earlier AOT diagnostics |
 | Patterns | parser, type checker, and lowering | pinned program/runtime pattern unions; CLI record docs | Bind the record then access fields |
 | Runtime identity | record allocation/access operations | `RuntimeTypes.fs:790-804,984-990`; `Interpreter.fs:2236-2288` | Distinct descriptor slot and record-specific ANF operations |
-| Ownership | `src/ir/anf/ANF.ml`, `src/passes/anf/RefCountInsertion.ml`, both backends | runtime `DRecord` owns its field values | Descriptor is immediate; concrete fields retain/release recursively |
+| Ownership | `src/ir/anf/ANF.ml`, `src/passes/anf/ownership/RcSSARefCountInsertion.ml`, both backends | runtime `DRecord` owns its field values | Descriptor is immediate; concrete fields retain/release recursively |
 | Equality | `src/frontend/WrittenChecking.ml`, generated equality helpers | `NoModule.fs:80-94` | Same-shape record declarations compare by named fields; aliases resolve together; nested records compare recursively |
 | Rendering | `src/frontend/ValueRendering.ml` | `prettyPrinter/runtimeTypes.dark:500-525` | Resolved name/args, ordinal keys, recursive values, 80-character layout |
 

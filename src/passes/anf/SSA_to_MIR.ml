@@ -1627,7 +1627,7 @@ let lowerFunctionsWithTrace ?(afterTailCalls = Fun.id) phaseRecorder
       (afterTailCalls withTailCalls)
   in
   Option.iter
-    (fun record -> record "SSA ANF -> MIR Function Conversion" 0.0)
+    (fun record -> record "SSA -> MIR Function Conversion" 0.0)
     phaseRecorder;
   let variantRegistry, recordRegistry =
     match projectedRegistries with

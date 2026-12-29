@@ -1500,7 +1500,7 @@ let usageLines =
     "  --dump-ir-output FILE  Write compiler IR output to FILE instead of stdout";
     "";
     "Optimization flags (for debugging):";
-    "  --disable-opt-ssa      Disable ANF-level optimizations";
+    "  --disable-opt-ssa      Disable high-level SSA optimizations";
     "  --disable-opt-inline   Disable function inlining";
     "  --disable-opt-tco      Disable tail call optimization";
     "  --disable-opt-mir      Disable MIR-level optimizations";

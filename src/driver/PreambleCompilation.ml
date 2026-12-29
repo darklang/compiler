@@ -30,7 +30,7 @@ let buildCheckedContext (stdlib : X.stdlibResult)
   let* conversion =
     P.convertTypedDeclarationsWithTrace recorder (Some stdlib.X.context)
       (P.Monomorphize (Some stdlib.X.context.X.genericFuncDefs)) env typed
-    |> Result.map_error (fun error -> "Preamble ANF conversion error: " ^ error)
+    |> Result.map_error (fun error -> "Preamble SSA lowering error: " ^ error)
   in
   let registries = conversion.P.registries in
   let options = CompilerOptions.defaultOptions in

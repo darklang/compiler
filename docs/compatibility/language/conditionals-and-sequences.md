@@ -8,9 +8,9 @@ The [source ledger](../../porting/README.md) owns current support and test dispo
 Compiler ownership is split between the canonical
 [parser](../../../src/frontend/interpreter/Parser.ml),
 [source checker](../../../src/frontend/WrittenChecking.ml), and
-[AST-to-ANF lowering](../../../src/passes/anf/AST_to_SSA.ml). The ANF `If`
-is converted to a typed shared result register and CFG join in
-[ANF-to-MIR](../../../src/passes/anf/SSA_to_MIR.ml). Runtime output support
+[AST-to-SSA lowering](../../../src/passes/anf/AST_to_SSA.ml). Conditional
+branches and their typed join are emitted in high-level SSA and carried into
+MIR by [SSA-to-MIR lowering](../../../src/passes/anf/SSA_to_MIR.ml). Runtime output support
 in [PrintValues.ml](../../../src/backend/arm64/runtime/PrintValues.ml) and
 [X64Printing.ml](../../../src/backend/x64/runtime/X64Printing.ml) makes selected results observable;
 focused failures use the existing compiler-generated runtime-error operation,
@@ -43,7 +43,7 @@ same compiler source exercised through the full language pipeline.
 | Sequence syntax | Blocks accept same-column newline or `;` separators and construct right-nested `EStatement` | Parenthesized `;` sequences construct right-nested `Sequence`; interpreter-mode trailing-let blocks now use `Sequence`, never wildcard `Match` | matched for the shared semicolon form | E2E final-value cases; same-source AST test |
 | Sequence head type | Each non-final result is checked for Unit immediately before the next expression | Every non-final expression is checked against Unit during compilation | intentional timing divergence: static compiler | E2E non-Unit-head rejection |
 | Sequence result type | The final expression supplies the runtime value | Only the final expression supplies the inferred enclosing type, recursively | matched | E2E Int64, String, nested, and conditional-branch cases |
-| Conditional evaluation | Condition runs once; only the selected branch runs | Condition ANF is bound once. Computed branches cannot use eager `IfValue`; they lower to branch blocks and a shared typed join | matched; historical eager-primitive bug resolved | E2E divide-by-zero and runtime-error skipped-arm cases; raw-pointer condition-once case |
+| Conditional evaluation | Condition runs once; only the selected branch runs | The condition is bound once. Computed branches cannot use eager `IfValue`; they lower to branch blocks and a shared typed join | matched; historical eager-primitive bug resolved | E2E divide-by-zero and runtime-error skipped-arm cases; raw-pointer condition-once case |
 | Sequence evaluation | Head, Unit check, then tail; a failing head prevents the tail | `bindReturns` orders head before tail and carries only the tail value; failure or non-termination prevents continuation | matched | E2E first-vs-second failure case and raw-pointer write-order case |
 
 The direct `WrittenTypes` checker reconciles both conditional result types before

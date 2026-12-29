@@ -33,8 +33,8 @@ non-retaining `RawWriteWord` and removes the producer's pending release.
 
 ## Ownership Insertion
 
-`src/passes/anf/RefCountInsertion.ml` verifies ownership contracts;
-`src/passes/anf/ownership/RcSSARefCountInsertion.ml` inserts retains
+`src/passes/anf/ownership/RcSSAContractVerification.ml` verifies ownership
+contracts. `src/passes/anf/ownership/RcSSARefCountInsertion.ml` inserts retains
 and releases after SSA construction and escape analysis.
 
 The `passes/anf/ownership/` modules separate type facts, return/alias analysis,

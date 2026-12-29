@@ -34,7 +34,7 @@ type compileReport = {
 type compilerOptions = {
   (*  Disable free list memory reuse (always bump allocate) *)
   disableFreeList : bool;
-  (*  Disable ANF-level optimizations (constant folding, propagation, etc.) *)
+  (*  Disable high-level SSA optimizations (constant folding, propagation, etc.) *)
   disableSSAOpt : bool;
   (*  Disable ANF constant folding (includes algebraic identities and constant branches) *)
   disableSSAConstFolding : bool;

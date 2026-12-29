@@ -19,7 +19,7 @@ For a new operator, update both the implementation and its `.mli` interface:
    the parser's precedence/normalization handling.
 2. Add the semantic operation to `src/AST` and resolve it at the written
    and checked frontend boundaries.
-3. Update checked preparation, HIR and ANF lowering where the new operation
+3. Update checked preparation, HIR and high-level SSA lowering where the new operation
    needs a distinct representation or ownership behavior.
 4. Add the corresponding MIR/LIR operation and define its use/definition facts.
 5. Update instruction selection, encoding and runtime helpers for each target

@@ -145,7 +145,7 @@ JSON extensions. There are no JSON-specific compiler-only serialized types.
   `src/CompilerLibrary.ml`.
 - Recursive ownership shapes and native release helpers:
   `src/ir/anf/ANF.ml`,
-  `src/passes/anf/RefCountInsertion.ml`, and the architecture
+  `src/passes/anf/ownership/RcSSARefCountInsertion.ml`, and the architecture
   backends.
 
 The interpreter sources revalidated for this work are

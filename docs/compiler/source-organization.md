@@ -15,7 +15,7 @@ matching `.ml` implementation and `.mli` interface. The Dune graph groups module
 | `src/passes/preparation/` | Specialization, lifting and preparation |
 | `src/passes/hir/` | HIR construction and verification |
 | `src/passes/ownership/` | Ownership inference and elaboration |
-| `src/passes/anf/` | ANF lowering, SSA transforms and reference counts |
+| `src/passes/anf/` | High-level SSA lowering, transforms and reference counts |
 | `src/passes/mir/` | MIR lowering and optimization |
 | `src/passes/lir/` | LIR lowering, liveness and register allocation |
 | `src/ir/` | IR definitions and printers |

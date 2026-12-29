@@ -369,7 +369,7 @@ let testBatchReasonNamesUnsupportedFeature () =
   in
   let* () =
     expect
-      "Compilation failed: ANF conversion error: Cannot infer specialization \
+      "Compilation failed: SSA lowering error: Cannot infer specialization \
        for function value 'Darklang.Stdlib.List.map'"
       "Stdlib.List.map is generic; compiling it needs a call with concrete \
        type arguments"

@@ -8,7 +8,7 @@ every input.
 ## Optimization fixtures
 
 Place before/after compiler fixtures in `test/fixtures/optimization/`. The file
-name selects high-level SSA (`anf`), MIR, or LIR, and each case compiles `INPUT`
+name selects high-level SSA (`ssa`), MIR, or LIR, and each case compiles `INPUT`
 through the production passes before pinning the complete optimized IR in
 `EXPECTED`. Source fixtures disable inlining to keep function boundaries stable:
 

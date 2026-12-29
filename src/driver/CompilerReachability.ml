@@ -36,10 +36,10 @@ let getReachableStdlibFunctionsFromStdlib (stdlib : X.stdlibResult) source =
           env.Types.indexedSumTypeReg typ planned,
         AST.TString )
   in
-  (* Convert to ANF. *)
+  (* Lower to high-level SSA. *)
   let* user =
     SourcePreparation.convertTypedProgramToUserOnly stdlib.X.context rendered
-    |> Result.map_error (fun error -> "ANF conversion error: " ^ error)
+    |> Result.map_error (fun error -> "SSA lowering error: " ^ error)
   in
   let options =
     {

@@ -24,7 +24,7 @@
    Run LIR→ARM64 tests
    Run ARM64 encoding tests
    Run Type Checking tests
-   Run Optimization Tests (ANF, MIR, LIR)
+   Run Optimization Tests (SSA, MIR, LIR)
    Order unit test suites so non-stdlib tests run first.
    Compute stdlib coverage only if --coverage flag is set
    Print slowest tests
@@ -773,7 +773,7 @@ let runTestsWithProgressReporter completedTestReporter args =
           F.name = "Dead Code Elimination Tests";
           tests = DeadCodeEliminationTests.tests;
         };
-        { F.name = "ANF Optimize Tests"; tests = SSAOptimizeTests.tests };
+        { F.name = "SSA Optimize Tests"; tests = SSAOptimizeTests.tests };
         { F.name = "Script Helper Tests"; tests = ScriptHelperTests.tests };
         { F.name = "Process Capture Tests"; tests = TestProcessTests.tests };
         { F.name = "Stdlib Source Tests"; tests = StdlibSourceTests.tests };
@@ -865,7 +865,7 @@ let runTestsWithProgressReporter completedTestReporter args =
           F.name = "Chordal Graph Integration Tests";
           tests = ChordalGraphTests.tests;
         };
-        { F.name = "AST to ANF Tests"; tests = ASTToSSATests.tests };
+        { F.name = "AST to SSA Tests"; tests = ASTToSSATests.tests };
         {
           F.name = "RefCount Insertion Tests";
           tests = RefCountInsertionTests.tests;

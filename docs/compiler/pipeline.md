@@ -431,7 +431,7 @@ the allocator is aware of this via `isX86_64 arch` checks.
 - **Prune unused functions**: Keep `_start` roots and reachable callees
 - **Stdlib filtering**: Include only stdlib functions called by user code
 - **Call graph helpers**: Uses `src/passes/lir/DeadCodeElimination.ml` for LIR reachability and
-  `src/passes/anf/ANFDeadCodeElimination.ml` when computing reachable stdlib names from ANF
+  `src/passes/anf/SSACallGraph.ml` for earlier reachability in high-level SSA
 
 ---
 
@@ -484,7 +484,8 @@ described in [binary generation](backend/binary-generation.md).
 | File               | Purpose                               |
 |--------------------|---------------------------------------|
 | `src/AST.ml`           | Abstract Syntax Tree types            |
-| `src/ir/anf/ANF.ml`           | A-Normal Form types                   |
+| `src/ir/anf/SSAANF.ml`        | High-level SSA blocks and functions   |
+| `src/ir/anf/ANF.ml`           | SSA instruction and operand types    |
 | `src/ir/mir/MIR.ml`           | Mid-level IR types                    |
 | `src/ir/lir/LIR.ml`           | Low-level IR types                    |
 | `src/Platform.ml`      | OS/Arch DUs and per-target syscall tables |
