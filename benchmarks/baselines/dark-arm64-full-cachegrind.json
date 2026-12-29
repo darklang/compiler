@@ -10,10 +10,10 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "4635e1340878d76e8625ddea643585651f10892e3c57fcb7c05ce159852ac545",
-  "generated_at": "2026-12-29T09:43:08+00:00",
+  "generated_at": "2026-12-29T17:20:58+00:00",
   "compiler": {
-    "commit": "c49c9a74a2a6afd40ed51093f1cfd7c87f6b5aef",
-    "subject": "Document the direct SSA and MIR boundaries"
+    "commit": "ea4d2b368f3b3e54b04013c8d5d2a57c22080700",
+    "subject": "Keep potentially trapping or diverging work behind loop guards"
   },
   "benchmarks": [
     {
@@ -34,7 +34,7 @@
     },
     {
       "name": "factorial",
-      "instructions": 53420
+      "instructions": 3422
     },
     {
       "name": "fannkuch",
@@ -74,7 +74,7 @@
     },
     {
       "name": "myers_diff",
-      "instructions": 2205239
+      "instructions": 2190056
     },
     {
       "name": "nbody",
@@ -106,7 +106,7 @@
     },
     {
       "name": "regex_lite",
-      "instructions": 460489
+      "instructions": 440026
     },
     {
       "name": "spectral_norm",
@@ -118,19 +118,19 @@
     },
     {
       "name": "sum_to_n",
-      "instructions": 53551
+      "instructions": 53053
     },
     {
       "name": "tak",
-      "instructions": 48001739
+      "instructions": 48001693
     },
     {
       "name": "tinytemplate",
-      "instructions": 38751800
+      "instructions": 37894898
     },
     {
       "name": "warden",
-      "instructions": 371814
+      "instructions": 370092
     }
   ]
 }
