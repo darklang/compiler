@@ -32,17 +32,10 @@ let flat name allowance before after =
     (after <= before + allowance)
     (Printf.sprintf "%s grew from %d to %d KiB" name before after)
 
-let reclaim compiler =
-  let workload name source expected =
-    let path =
-      compile compiler [ "--allow-internal"; "--emit-result" ] name source
-    in
-    let before = measure path 5 expected in
-    flat name (16 * 1024) before (measure path 20 expected)
-  in
+let workloads =
   let row i = Printf.sprintf "%d,row %d,x" (i + 1) (i + 1) in
   let length = String.length (String.concat "\n" (List.init 4000 row)) in
-  workload "shrink"
+  let shrink =
     {|let row (i: Int64) : String = Stdlib.Int64.toString(i) + ",row " + Stdlib.Int64.toString(i) + ",x"
 let rows (n: Int64) (acc: List<String>) : List<String> =
   if n == 0s64 then acc else rows(n - 1s64, Stdlib.List.push(acc, row(n)))
@@ -53,8 +46,8 @@ let text = Stdlib.String.join(rows(4000s64, []), "\n") in
 let rounds = match Stdlib.Cli.__Args.int64(0s64) with | Ok(n) -> n | Error(message) -> Builtin.crash(message) in
 Stdlib.List.fold(Stdlib.List.range(1s64, rounds), 0s64, fun total _ -> total + shrink(text))
 |}
-    (fun n -> n * (length - (1000 * 17)));
-  workload "blobs"
+  in
+  let blobs =
     {|let filler (piece: String) (n: Int64) : String =
   Stdlib.String.join(Stdlib.List.map(Stdlib.List.range(1s64, n), fun _ -> piece), "")
 let size (i: Int64) : Int64 = 5000s64 + (i * 7919s64) % 60000s64
@@ -63,11 +56,12 @@ Stdlib.List.fold(Stdlib.List.range(1s64, rounds * 100s64), 0s64, fun total i ->
   let text = filler("xy", size(i)) in
   total + Stdlib.Bytes.length(Stdlib.Blob.fromString(text + "z")))
 |}
-    (fun n ->
-      List.init (n * 100) (fun i ->
-          (2 * (5000 + ((i + 1) * 7919 mod 60000))) + 1)
-      |> List.fold_left ( + ) 0);
-  workload "closures"
+  in
+  let blobLength n =
+    List.init (n * 100) (fun i -> (2 * (5000 + ((i + 1) * 7919 mod 60000))) + 1)
+    |> List.fold_left ( + ) 0
+  in
+  let closures =
     {|let filler (piece: String) (n: Int64) : String =
   Stdlib.String.join(Stdlib.List.map(Stdlib.List.range(1s64, n), fun _ -> piece), "")
 let round (r: Int64) : Int64 =
@@ -79,7 +73,12 @@ let round (r: Int64) : Int64 =
 let rounds = match Stdlib.Cli.__Args.int64(0s64) with | Ok(n) -> n | Error(message) -> Builtin.crash(message) in
 Stdlib.List.fold(Stdlib.List.range(1s64, rounds * 4s64), 0s64, fun total r -> total + round(r))
 |}
-    (fun n -> n * 4 * 12000)
+  in
+  [
+    ("shrink", shrink, fun n -> n * (length - (1000 * 17)));
+    ("blobs", blobs, blobLength);
+    ("closures", closures, fun n -> n * 4 * 12000);
+  ]
 
 let rss pid =
   let path = Printf.sprintf "/proc/%d/status" pid in
@@ -124,10 +123,8 @@ let ask address requests body =
   in
   send requests
 
-let server compiler =
-  let path =
-    compile compiler [ "--allow-internal" ] "server"
-      {|
+let serverSource =
+  {|
 let handler (req: Stdlib.Http.Request) : Stdlib.Http.Response =
   Stdlib.Http.responseWithText(200s64, Stdlib.Int64.toString(Stdlib.Bytes.length(req.body)))
 
@@ -140,7 +137,9 @@ match Stdlib.Cli.__Args.int64(0s64) with
      | Error(message) -> Stdlib.printLine(message))
 | _ -> Stdlib.printLine("usage: server PORT")
 |}
-  in
+
+let server () =
+  let path = "./server" in
   let probe = Unix.socket Unix.PF_INET Unix.SOCK_STREAM 0 in
   Unix.bind probe (Unix.ADDR_INET (Unix.inet_addr_loopback, 0));
   let address = Unix.getsockname probe in
@@ -178,5 +177,19 @@ match Stdlib.Cli.__Args.int64(0s64) with
       ignore (wait pid))
 
 let test compiler =
-  reclaim compiler;
-  if Sys.file_exists "/proc/self/status" then server compiler
+  let programs =
+    List.map (fun (name, source, _) -> Expression (name, source)) workloads
+  in
+  let measureServer = Sys.file_exists "/proc/self/status" in
+  let programs =
+    if measureServer then Source ("server", serverSource) :: programs
+    else programs
+  in
+  ignore (batch compiler [ "--allow-internal" ] programs);
+  List.iter
+    (fun (name, _, expected) ->
+      let path = "./" ^ name in
+      let before = measure path 5 expected in
+      flat name (16 * 1024) before (measure path 20 expected))
+    workloads;
+  if measureServer then server ()

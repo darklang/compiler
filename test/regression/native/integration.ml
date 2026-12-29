@@ -7,6 +7,11 @@ let () =
       Support.temporary (fun () ->
           Cli.test compiler;
           Packages.test compiler fixtures;
-          Terminal.test compiler;
+          ignore
+            (Support.batch compiler
+               [ "--allow-internal"; "--leak-check" ]
+               (Cli.executablePrograms () @ Terminal.programs));
+          Cli.executable ();
+          Terminal.test ();
           Memory.test compiler)
   | _ -> failwith "Expected compiler and package fixture directory"

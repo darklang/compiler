@@ -102,15 +102,31 @@ let reads compiler paths =
         "Browsed unrelated modules";
       clear ();
       let out, _ =
-        invoke [ "--check"; "Big.App.Math.inc"; "Big.App.Math.inc" ]
+        invoke
+          [
+            "--check";
+            "Big.App.Math.inc";
+            "Big.App.Math.inc";
+            "Darklang.Stdlib.incXor";
+          ]
       in
       require
-        (out = "Big.App.Math.inc: compiles\nBig.App.Math.inc: compiles\n")
+        (out
+       = {|Big.App.Math.inc: compiles
+Big.App.Math.inc: compiles
+Darklang.Stdlib.incXor: compiles
+|}
+        )
         out;
       let paths = requested () in
       require
-        (paths <> [] && List.length paths = S.cardinal (S.of_list paths))
-        ("Duplicate reads: " ^ read "requests"))
+        (List.exists (fun path -> contains path "Big.App.Math") paths
+        && List.length paths = S.cardinal (S.of_list paths))
+        ("Unexpected reads: " ^ read "requests");
+      require
+        (List.mem "/Darklang.Stdlib.Int64" paths
+        && not (contains (read "requests") "xor-method-hash"))
+        (read "requests"))
 
 let reports compiler paths =
   serve paths (fun server ->
@@ -140,35 +156,15 @@ let reports compiler paths =
           names
       in
       require (out = String.concat "\n" expected ^ "\n") out;
-      let item name text =
-        write (name ^ ".dark") text;
-        `Assoc
-          [
-            ("kind", `String "expression");
-            ("name", `String name);
-            ("source", `String (name ^ ".dark"));
-            ("output", `String name);
-          ]
-      in
-      J.to_file "manifest.json"
-        (`List
-           [
-             item "bad" "Hosted.unknownPattern(1s64)";
-             item "missing" {|Stdlib.Dict.noSuchFunction(Dict { a: 1s64 }, "a")|};
-             item "good" "Hosted.pipePlus(2s64)";
-           ]);
       let _, err =
-        dark ~code:1 compiler
-          ([
-             "--batch";
-             "-q";
-             "--keep-going";
-             "--report";
-             "report.jsonl";
-             "--manifest";
-             "manifest.json";
-           ]
-          @ args)
+        batch ~code:1 compiler
+          ([ "--keep-going"; "--report"; "report.jsonl" ] @ args)
+          [
+            Expression ("bad", "Hosted.unknownPattern(1s64)");
+            Expression
+              ("missing", {|Stdlib.Dict.noSuchFunction(Dict { a: 1s64 }, "a")|});
+            Expression ("good", "Hosted.pipePlus(2s64)");
+          ]
       in
       require (contains err "expression bad") err;
       let reasons =
@@ -189,7 +185,7 @@ let reports compiler paths =
         (stdoutOf "./good" [] = "3\n")
         "Batch failed to continue after a bad expression")
 
-let traits compiler rows =
+let traits compiler rows saved =
   let expression = "Hosted.ToText.toText(42s64)" in
   let compile ?code server source =
     dark ?code compiler
@@ -223,13 +219,10 @@ let traits compiler rows =
         | `List [ _; `String "Hosted.Int64.ToText"; _ ] -> false | _ -> true)
       rows
   in
-  let check server =
-    ignore (compile server expression);
-    require (stdoutOf "./describe" [] = "hosted\n") "Hosted implementation"
-  in
   serve full (fun server ->
       ignore
-        (compile server {|Hosted.describe(42s64) + Hosted.stdlibDescribe(42s64)|});
+        (compile server
+           {|Hosted.describe(42s64) + Hosted.stdlibDescribe(42s64)|});
       require
         (List.mem "/Hosted.Int64" (requested ())
         && not (contains (read "requests") "stdlib-trait-hash"))
@@ -242,64 +235,55 @@ let traits compiler rows =
   serve (inventory absent) (fun server ->
       let out, err = compile ~code:1 server expression in
       require (contains (out ^ err) "No implementation of trait") (out ^ err));
+  (* All three packages have distinct names and hashes. Compile each into
+     its own binary, then repeat in a fresh process with the server gone. *)
+  let cases =
+    [
+      ("describe", expression, "hosted\n");
+      ( "saved-targets",
+        {|SavedTrait.old(1) + "|" + SavedTrait.current(1)|},
+        "old|current\n" );
+      ( "saved-bounds",
+        {|SavedGeneric.old(1) + "|" + SavedGeneric.current(1)|},
+        "old|current\n" );
+    ]
+  in
+  let check server =
+    let programs =
+      List.map (fun (name, source, _) -> Expression (name, source)) cases
+    in
+    ignore (batch compiler [ "--package-server"; server ] programs);
+    List.iter
+      (fun (name, _, expected) ->
+        let actual = stdoutOf ("./" ^ name) [] in
+        require (actual = expected) (name ^ ": " ^ actual);
+        Sys.remove name)
+      cases
+  in
   let offline =
-    serve full (fun server ->
+    serve
+      (inventory (rows @ saved))
+      (fun server ->
         check server;
+        let requests = requested () in
+        List.iter
+          (fun hash ->
+            require
+              (List.mem ("/function/get/with-location/" ^ hash) requests)
+              ("Saved trait method was not fetched by hash: " ^ hash))
+          [
+            "saved-method-v1";
+            "saved-method-v2";
+            "generic-method-v1";
+            "generic-method-v2";
+          ];
         server)
   in
   check offline
 
-let savedTraitCalls compiler rows ~expression ~hashes =
-  let compile server =
-    ignore
-      (dark compiler
-         [
-           "-q";
-           "--package-server";
-           server;
-           "-e";
-           expression;
-           "-o";
-           "saved-targets";
-         ]);
-    require (stdoutOf "./saved-targets" [] = "old|current\n")
-      "Saved trait methods changed with the active package revision"
-  in
-  let offline =
-    serve (F.responses rows) (fun server ->
-        compile server;
-        List.iter
-          (fun hash ->
-            require
-              (List.mem ("/function/get/with-location/" ^ hash) (requested ()))
-              ("Saved trait method was not fetched by hash: " ^ hash))
-          hashes;
-        server)
-  in
-  compile offline
-
 let test compiler directory =
   let rows = F.rows directory in
-  reads compiler (F.responses (rows "browse"));
+  reads compiler (F.responses (rows "browse" @ rows "embedded"));
   reports compiler (F.responses (rows "syntax"));
-  traits compiler (rows "traits");
-  savedTraitCalls compiler
-    (rows "saved-trait-targets")
-    ~expression:{|SavedTrait.old(1) + "|" + SavedTrait.current(1)|}
-    ~hashes:[ "saved-method-v1"; "saved-method-v2" ];
-  savedTraitCalls compiler
-    (rows "saved-trait-bounds")
-    ~expression:{|SavedGeneric.old(1) + "|" + SavedGeneric.current(1)|}
-    ~hashes:[ "generic-method-v1"; "generic-method-v2" ];
-  serve
-    (F.responses (rows "embedded"))
-    (fun server ->
-      let out, _ =
-        dark compiler
-          [ "--package-server"; server; "--check"; "Darklang.Stdlib.incXor" ]
-      in
-      require
-        (contains out "incXor: compiles"
-        && List.mem "/Darklang.Stdlib.Int64" (requested ())
-        && not (contains (read "requests") "xor-method-hash"))
-        (out ^ read "requests"))
+  traits compiler (rows "traits")
+    (rows "saved-trait-targets" @ rows "saved-trait-bounds")

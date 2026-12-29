@@ -19,6 +19,12 @@ val libraryPath : string
 val compilerInputs : string list
 val dark : ?code:int -> string -> string list -> string * string
 val compile : string -> string list -> string -> string -> string
+
+type program = Source of string * string | Expression of string * string
+
+val batch :
+  ?code:int -> string -> string list -> program list -> string * string
+
 val stop : int -> unit
 val wait : int -> Unix.process_status
 val await : int -> string -> (unit -> 'a option) -> 'a

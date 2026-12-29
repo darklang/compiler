@@ -57,6 +57,31 @@ let compile compiler flags name text =
   ignore (dark compiler (("-q" :: flags) @ [ path; "-o"; name ]));
   "./" ^ name
 
+(* A manifest keeps each executable independent while the compiler loads the
+   library once. Expression items print their result, like --emit-result. *)
+type program = Source of string * string | Expression of string * string
+
+let batch ?code compiler flags programs =
+  let item program =
+    let kind, name, source =
+      match program with
+      | Source (name, source) -> ("source", name, source)
+      | Expression (name, source) -> ("expression", name, source)
+    in
+    let path = name ^ ".dark" in
+    write path source;
+    `Assoc
+      [
+        ("kind", `String kind);
+        ("name", `String name);
+        ("source", `String path);
+        ("output", `String name);
+      ]
+  in
+  Yojson.Safe.to_file "manifest.json" (`List (List.map item programs));
+  dark ?code compiler
+    ([ "--batch"; "-q"; "--manifest"; "manifest.json" ] @ flags)
+
 let stop pid =
   match Unix.waitpid [ Unix.WNOHANG ] pid with
   | 0, _ ->

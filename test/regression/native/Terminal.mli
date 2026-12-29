@@ -1,2 +1,3 @@
 (* Host identity, terminal and stdin integration checks. *)
-val test : string -> unit
+val programs : Support.program list
+val test : unit -> unit
