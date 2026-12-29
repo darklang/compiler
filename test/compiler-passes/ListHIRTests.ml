@@ -209,7 +209,7 @@ let rejects expression () =
 
 let testLoweredBudget () =
   let* body, _ =
-    AST_to_ANF.lowerExpression unique A.initialVarGen B.empty M.empty M.empty functions
+    AST_to_SSA.lowerExpression unique A.initialVarGen B.empty M.empty M.empty functions
       M.empty
   in
   let rec counts body =

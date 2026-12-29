@@ -19,7 +19,7 @@ The Dark compiler transforms source code through a series of passes, each with a
 | 1    | Parser and validation   | `src/frontend/interpreter/Parser.ml`, `src/frontend/WrittenParsing.ml` | Source → validated `WrittenTypes` |
 | 1.5  | Type checking           | `src/frontend/WrittenChecking.ml` | `WrittenTypes` → checked AST |
 | 1.9  | Function ownership analysis | `src/passes/ownership/AnalyzeFunctionOwnership.ml` | Checked AST → verified owned HIR (analysis artifact) |
-| 2    | Checked AST → high-level SSA | `src/passes/anf/AST_to_ANF.ml`, `src/ir/anf/SSAANF.ml` | Checked expressions → typed blocks |
+| 2    | Checked AST → high-level SSA | `src/passes/anf/AST_to_SSA.ml`, `src/ir/anf/SSAANF.ml` | Checked expressions → typed blocks |
 | 2 (regions) | List representation and ownership | `passes/hir/`, `passes/storage/`, `passes/ownership/`, `src/passes/anf/LowerListRegions.ml` | Closed semantic lists → storage → owned arrays → SSA |
 | 2.25 | Function reachability | `src/passes/anf/SSACallGraph.ml` | SSA → reachable SSA |
 | 2.3  | Accumulator helper lowering | `src/passes/anf/optimization/SSAAccumulatorLowering.ml` | SSA → SSA with recursive helpers |
@@ -31,7 +31,7 @@ The Dark compiler transforms source code through a series of passes, each with a
 | 2.6  | Escape analysis        | `src/passes/anf/SSAEscapeAnalysis.ml`                           | SSA → scalar-replaced SSA                     |
 | 2.7  | Ref count insertion     | `src/passes/anf/ownership/RcSSARefCountInsertion.ml`              | SSA + memory ops                              |
 | 2.8  | Tail call detection     | `src/passes/anf/SSATailCallDetection.ml`                        | SSA → SSA                                     |
-| 3.1  | SSA → MIR               | `src/passes/anf/ANF_to_MIR.ml`                                   | Typed blocks → SSA-form MIR                   |
+| 3.1  | SSA → MIR               | `src/passes/anf/SSA_to_MIR.ml`                                   | Typed blocks → SSA-form MIR                   |
 | 3.5  | MIR optimizations       | `src/passes/mir/MIR_Optimize.ml`                                | MIR → MIR                                     |
 | 4    | MIR → LIR               | `src/passes/mir/MIR_to_LIR.ml`                                    | MIR → LIR (virtual regs)                      |
 | 4.5  | LIR peephole            | `src/passes/lir/LIR_Peephole.ml`                                | LIR → LIR                                     |
@@ -307,7 +307,7 @@ representation changes are outside the current scope.
 
 ---
 
-## Pass 3.1: High-level SSA to MIR (`src/passes/anf/ANF_to_MIR.ml`)
+## Pass 3.1: High-level SSA to MIR (`src/passes/anf/SSA_to_MIR.ml`)
 
 **Input**: High-level SSA blocks
 **Output**: Mid-level CFG already in SSA form

@@ -1,4 +1,4 @@
-// Exact formatting of compact ANF and LIR inputs.
+// Exact formatting of compact SSA and LIR inputs.
 
 ---NAME---
 LIR instructions and metadata
@@ -33,19 +33,23 @@ _start:
     Ret
 
 ---NAME---
-ANF UInt64 maximum
+SSA UInt64 maximum
 ---IR---
-anf
+ssa
 ---INPUT---
 return u64[18446744073709551615]
 ---EXPECTED---
+Function _start(): TUInt64 [entry block0]
+block0():
 return 18446744073709551615
 
 ---NAME---
-ANF escaped string
+SSA escaped string
 ---IR---
-anf
+ssa
 ---INPUT---
 return str[a \"quote\"\nnext\\slash]
 ---EXPECTED---
+Function _start(): TString [entry block0]
+block0():
 return "a \"quote\"\nnext\\slash"

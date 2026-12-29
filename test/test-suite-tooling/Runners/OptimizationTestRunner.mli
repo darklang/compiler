@@ -12,7 +12,7 @@ type optimizationTestResult = TestOutcome.t = {
 
 val normalizeIR : string -> string
 
-val getOptimizedANF :
+val getOptimizedSSA :
   CompilationContexts.stdlibResult ->
   CompilerOptions.passTimingRecorder option ->
   string ->

@@ -1,8 +1,6 @@
 (* RefCountInsertionTests.ml - Register memory and ANF ownership test groups. *)
 [@@@warning "-42"]
 
-open Dark_compiler
-open ANF
 open RcJoinTests
 
 let tests =
@@ -10,66 +8,8 @@ let tests =
     ( "Join cleanup releases locals at transfer and enclosing owners after \
        continuation",
       testJoinCleanupPaths );
-    ( "Join verifier accepts enclosing captures and nested outward transfers",
-      fun () ->
-        verifyJoin
-          (Let
-             ( TempId 2,
-               Atom joinValue,
-               Join
-                 ( joinParameter,
-                   Return (Var (TempId 2)),
-                   Join
-                     ( { id = TempId 3; typ = AST.TBool },
-                       Jump (TempId 1, joinValue),
-                       Jump (TempId 3, BoolLiteral true) ) ) )) );
-    ( "Join verifier accepts immediate scalar block arguments",
-      fun () ->
-        verifyJoin
-          (Join
-             ( { id = TempId 3; typ = AST.TInt8 },
-               Return joinValue,
-               Jump (TempId 3, IntLiteral (Int8 1)) )) );
-    ( "Join verifier rejects branch-local continuation capture",
-      rejectsJoin "outside lexical scope"
-        (Join
-           ( joinParameter,
-             Return (Var (TempId 2)),
-             Let (TempId 2, Atom joinValue, Jump (TempId 1, joinValue)) )) );
-    ( "Join verifier rejects parameter use in entry",
-      rejectsJoin "outside lexical scope"
-        (Join
-           ( joinParameter,
-             Return (Var (TempId 1)),
-             Jump (TempId 1, Var (TempId 1)) )) );
-    ( "Join verifier rejects recursive target",
-      rejectsJoin "target"
-        (Join
-           ( joinParameter,
-             Jump (TempId 1, joinValue),
-             Jump (TempId 1, joinValue) )) );
-    ( "Join verifier rejects mismatched argument",
-      rejectsJoin "expects"
-        (Join
-           (joinParameter, Return joinValue, Jump (TempId 1, BoolLiteral true)))
-    );
-    ( "Join verifier accepts managed string parameter",
-      fun () ->
-        verifyJoin
-          (Join
-             ( { joinParameter with typ = AST.TString },
-               Return joinValue,
-               Jump (TempId 1, StringLiteral "value") )) );
-    ( "Join verifier rejects returning entry",
-      rejectsJoin "instead of transferring"
-        (Join (joinParameter, Return joinValue, Return joinValue)) );
-    ( "Join verifier rejects target shadowing",
-      rejectsJoin "shadows"
-        (Let
-           ( TempId 1,
-             Atom joinValue,
-             Join (joinParameter, Return joinValue, Jump (TempId 1, joinValue))
-           )) );
+    ( "SSA construction rejects an undefined continuation",
+      testJumpToMissingContinuation );
     ( "RcShape supports structural construction and equality",
       MemoryShapeTests.testRcShapeConstructionAndEquality );
     ( "RcShape classifies primitives as immediate",
@@ -147,15 +87,12 @@ let tests =
       CleanupTests.testReturnedAggregateRetainsOwnershipProducingStreamAlias );
     ( "returned aggregate transfers owned value after borrowed use",
       CleanupTests.testReturnedAggregateTransfersOwnedValueAfterBorrowedUse );
-    ( "explicit release blocks later aggregate transfer",
-      CleanupTests.testExplicitReleaseBlocksLaterAggregateTransfer );
     ( "returned aggregate transfers owned value across branches",
       CleanupTests.testReturnedAggregateTransfersOwnedValueAcrossBranches );
-    ( "returned aggregate requires every branch to transfer owned value",
-      CleanupTests.testReturnedAggregateRequiresEveryBranchToTransferOwnedValue
-    );
-    ( "returned aggregate transfers nested owned aliases",
-      CleanupTests.testReturnedAggregateTransfersNestedOwnedAliases );
+    ( "aggregate transfer is local to the returning branch",
+      CleanupTests.testOnlyTransferringBranchAdoptsOwnedValue );
+    ( "returned aggregate balances nested owned aliases",
+      CleanupTests.testReturnedAggregateBalancesNestedOwnedAliases );
     ( "returned aggregate does not transfer duplicated aliases",
       CleanupTests.testReturnedAggregateDoesNotTransferDuplicatedAliases );
     ( "static string binding skips no-op RC traffic",
@@ -164,8 +101,6 @@ let tests =
       CleanupTests.testKnownEmptyListBindingSkipsNoOpRcTraffic );
     ( "aggregate skips retains for known non-RC sentinels",
       CleanupTests.testAggregateSkipsRetainsForKnownNonRcSentinels );
-    ( "aggregate skips retain for conditional static string",
-      CleanupTests.testAggregateSkipsRetainForConditionalStaticString );
     ( "non-self tailcall does not keep dec after tailcall",
       CleanupTests.testNonSelfTailCallDoesNotLeaveDecAfterTailCall );
     ( "alias return materializes ownership even for borrowed-return function",

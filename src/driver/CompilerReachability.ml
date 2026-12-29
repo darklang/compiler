@@ -2,7 +2,7 @@
 module X = CompilationContexts
 module M = StringOrder.Map
 module S = StringOrder.Set
-module R = AST_to_ANF
+module R = AST_to_SSA
 
 let ( let* ) = Result.bind
 
@@ -44,7 +44,7 @@ let getReachableStdlibFunctionsFromStdlib (stdlib : X.stdlibResult) source =
   let options =
     {
       CompilerOptions.defaultOptions with
-      CompilerOptions.disableANFOpt = true;
+      CompilerOptions.disableSSAOpt = true;
       disableInlining = true;
     }
   in

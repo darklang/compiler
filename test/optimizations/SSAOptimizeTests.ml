@@ -2,7 +2,7 @@
    These tests cover optimizer decisions that must agree with the RcShape
    metadata used by ownership insertion and backend helper selection.
 *)
-(* ANFOptimizeTests.ml - Test scalar and ownership-sensitive production SSA optimization. *)
+(* SSAOptimizeTests.ml - Test scalar and ownership-sensitive production SSA optimization. *)
 [@@@warning "-4-42"]
 
 open Dark_compiler
@@ -24,12 +24,12 @@ let dceOnlyOptions =
 
 let ( let* ) = Result.bind
 
-let optimizeFunction context options (func : functionDef) =
-  let* ssa =
-    SSAANF.convertFunction
-      (ANF_to_MIR.maxTempIdInFunction func)
-      ANF.TypeMap.empty func
+let optimizeFunction (context : optimizeContext) options func =
+  let typeContext =
+    RcTypeFacts.create StringOrder.Map.empty StringOrder.Map.empty
+      context.sumShapeReg FunctionIdMap.empty StringOrder.Map.empty
   in
+  let* ssa = SSAOwnershipTestHelpers.construct typeContext func in
   match SSAOptimization.optimizeFunctions context options [ ssa ] with
   | [ optimized ] -> Ok optimized
   | _ -> Error "SSA optimization changed the number of functions"
@@ -37,7 +37,7 @@ let optimizeFunction context options (func : functionDef) =
 let optimizeMain context expr =
   optimizeFunction context dceOnlyOptions
     {
-      id = AST.functionId 1L;
+      LoweringCode.id = AST.functionId 1L;
       name = "dce";
       typedParams = [];
       returnType = AST.TUnit;
@@ -103,7 +103,7 @@ let markerContext : optimizeContext =
 let optimizeExpression typeEnv returnType body =
   optimizeFunction markerContext defaultOptimizeOptions
     {
-      id = AST.functionId 1L;
+      LoweringCode.id = AST.functionId 1L;
       name = "expression";
       typedParams =
         List.map (fun (id, typ) -> { id; typ }) (TM.bindings typeEnv);
@@ -124,7 +124,7 @@ let expressionCalls (func : SSAANF.functionDef) =
     func.SSAANF.blocks FS.empty
 
 let formatFunction func =
-  ANFPrinter.formatSSAFunctions optimizationFunctionNames [ func ]
+  SSAPrinter.formatSSAFunctions optimizationFunctionNames [ func ]
 
 let stdlibFunction name = TestIds.functionIdForName ("Darklang.Stdlib." ^ name)
 
@@ -132,10 +132,10 @@ let testStringByteLookupCallsInt64Lookup () =
   let getByteAt = stdlibFunction "String.getByteAt"
   and getByteAtInt64 = stdlibFunction "String.__getByteAtInt64" in
   let expr =
-    Let
+    LoweringCode.let_
       ( TempId 2,
         Call (getByteAt, [ Var (TempId 1); Var (TempId 0) ]),
-        Return (Var (TempId 2)) )
+        LoweringCode.return (Var (TempId 2)) )
   in
   let* optimized =
     optimizeExpression
@@ -153,25 +153,25 @@ let testStringByteLookupCallsInt64Lookup () =
 let byteOptionMatch usePayload =
   let someBranch =
     if usePayload then
-      Let
+      LoweringCode.let_
         ( TempId 5,
           TypedAtom (Var (TempId 2), AST.TUInt8),
-          Return (Var (TempId 5)) )
-    else Return (IntLiteral (Int64 1L))
+          LoweringCode.return (Var (TempId 5)) )
+    else LoweringCode.return (IntLiteral (Int64 1L))
   in
   let noneBranch =
-    Return (IntLiteral (if usePayload then UInt8 0 else Int64 0L))
+    LoweringCode.return (IntLiteral (if usePayload then UInt8 0 else Int64 0L))
   in
   (* UInt8 options reserve 256 for None; Some carries the byte directly. *)
-  Let
+  LoweringCode.let_
     ( TempId 2,
       Call
         ( stdlibFunction "String.__getByteAtInt64",
           [ Var (TempId 0); Var (TempId 1) ] ),
-      Let
+      LoweringCode.let_
         ( TempId 4,
           Prim (Neq, Var (TempId 2), IntLiteral (Int64 256L)),
-          If (Var (TempId 4), someBranch, noneBranch) ) )
+          LoweringCode.branch (Var (TempId 4), someBranch, noneBranch) ) )
 
 let testDeadStringBytePayloadLowersToBoundsCheck () =
   let original = stdlibFunction "String.__getByteAtInt64"
@@ -210,7 +210,10 @@ let testLiveStringBytePayloadLowersToUncheckedLoad () =
 let testLiteralFloatAbsoluteValueFolds () =
   let* optimized =
     optimizeExpression TM.empty AST.TFloat64
-      (Let (TempId 0, FloatAbs (FloatLiteral (-3.5)), Return (Var (TempId 0))))
+      (LoweringCode.let_
+         ( TempId 0,
+           FloatAbs (FloatLiteral (-3.5)),
+           LoweringCode.return (Var (TempId 0)) ))
   in
   let* block = singleBlock optimized in
   match (block.SSAANF.operations, block.SSAANF.terminator) with
@@ -223,8 +226,10 @@ let testLiteralFloatAbsoluteValueFolds () =
 let testLiteralFloatToInt64Folds () =
   let* optimized =
     optimizeExpression TM.empty AST.TInt64
-      (Let
-         (TempId 0, FloatToInt64 (FloatLiteral (-3.75)), Return (Var (TempId 0))))
+      (LoweringCode.let_
+         ( TempId 0,
+           FloatToInt64 (FloatLiteral (-3.75)),
+           LoweringCode.return (Var (TempId 0)) ))
   in
   let* block = singleBlock optimized in
   match (block.SSAANF.operations, block.SSAANF.terminator) with
@@ -237,10 +242,10 @@ let testLiteralFloatToInt64Folds () =
 let testLiteralBitNotFolds () =
   let* optimized =
     optimizeExpression TM.empty AST.TInt64
-      (Let
+      (LoweringCode.let_
          ( TempId 0,
            UnaryPrim (BitNot, IntLiteral (Int64 1L)),
-           Return (Var (TempId 0)) ))
+           LoweringCode.return (Var (TempId 0)) ))
   in
   let* block = singleBlock optimized in
   match (block.SSAANF.operations, block.SSAANF.terminator) with
@@ -254,10 +259,10 @@ let testDceDropsUnusedPureGenericSumTypedAtom () =
   let markerType = AST.TSum ("Marker", [ AST.TString ]) in
   let* optimized =
     optimizeMain markerContext
-      (Let
+      (LoweringCode.let_
          ( TempId 0,
            TypedAtom (IntLiteral (Int64 0L), markerType),
-           Return UnitLiteral ))
+           LoweringCode.return UnitLiteral ))
   in
   let* block = singleBlock optimized in
   match (block.SSAANF.operations, block.SSAANF.terminator) with
@@ -265,16 +270,16 @@ let testDceDropsUnusedPureGenericSumTypedAtom () =
   | _ ->
       Error
         ("Expected unused pure generic sum TypedAtom to be removed, got "
-        ^ ANFPrinter.formatSSAFunctions FunctionIdMap.empty [ optimized ])
+        ^ SSAPrinter.formatSSAFunctions FunctionIdMap.empty [ optimized ])
 
 let testDcePreservesUnusedHeapGenericSumTypedAtom () =
   let boxType = AST.TSum ("Box", [ AST.TString ]) in
   let* optimized =
     optimizeMain markerContext
-      (Let
+      (LoweringCode.let_
          ( TempId 0,
            TypedAtom (IntLiteral (Int64 0L), boxType),
-           Return UnitLiteral ))
+           LoweringCode.return UnitLiteral ))
   in
   let* block = singleBlock optimized in
   match (block.SSAANF.operations, block.SSAANF.terminator) with
@@ -284,28 +289,28 @@ let testDcePreservesUnusedHeapGenericSumTypedAtom () =
   | _ ->
       Error
         ("Expected heap generic sum TypedAtom to be preserved, got "
-        ^ ANFPrinter.formatSSAFunctions FunctionIdMap.empty [ optimized ])
+        ^ SSAPrinter.formatSSAFunctions FunctionIdMap.empty [ optimized ])
 
 let testCseReusesFloatAbsoluteValue () =
   let parameter : typedParam = { id = TempId 0; typ = AST.TFloat64 } in
-  let func : functionDef =
+  let func : LoweringCode.definition =
     {
-      id = TestIds.functionIdForName "floatAbsCse";
+      LoweringCode.id = TestIds.functionIdForName "floatAbsCse";
       name = "floatAbsCse";
       typedParams = [ parameter ];
       returnType = AST.TTuple [ AST.TFloat64; AST.TFloat64 ];
       returnOwnership = OwnedReturn;
       body =
-        Let
+        LoweringCode.let_
           ( TempId 1,
             FloatAbs (Var parameter.id),
-            Let
+            LoweringCode.let_
               ( TempId 2,
                 FloatAbs (Var parameter.id),
-                Let
+                LoweringCode.let_
                   ( TempId 3,
                     TupleAlloc [ Var (TempId 1); Var (TempId 2) ],
-                    Return (Var (TempId 3)) ) ) );
+                    LoweringCode.return (Var (TempId 3)) ) ) );
     }
   in
   let* optimized = optimizeFunction emptyContext defaultOptimizeOptions func in
@@ -331,18 +336,18 @@ let testCanonicalBufferSelfEqualityFoldsForBothRepresentations () =
       | NullableGraphemeCluster -> AST.TSum ("NullableChar", [])
     in
     let parameter : typedParam = { id = TempId 0; typ = parameterType } in
-    let func : functionDef =
+    let func : LoweringCode.definition =
       {
-        id = TestIds.functionIdForName "bufferEquality";
+        LoweringCode.id = TestIds.functionIdForName "bufferEquality";
         name = "bufferEquality";
         typedParams = [ parameter ];
         returnType = AST.TBool;
         returnOwnership = OwnedReturn;
         body =
-          Let
+          LoweringCode.let_
             ( TempId 1,
               CanonicalBufferEq (kind, Var parameter.id, Var parameter.id),
-              Return (Var (TempId 1)) );
+              LoweringCode.return (Var (TempId 1)) );
       }
     in
     let* optimized =

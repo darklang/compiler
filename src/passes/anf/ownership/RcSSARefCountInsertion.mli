@@ -1,7 +1,7 @@
 (* RcSSARefCountInsertion.mli - Insert ownership operations directly in SSA ANF blocks. *)
 type selfTail =
   | Plain
-  | RedirectTo of AST.functionId * RcReturnAnalysis.TempSet.t
+  | RedirectTo of AST.functionId * RcValueFacts.TempSet.t
       (** self tail calls handing on a borrowed value jump to this owning
           entry, which owns the given parameters *)
   | OwningEntry of AST.functionId
@@ -11,20 +11,20 @@ type selfTail =
 val loopStateParams :
   RcTypeFacts.typeContext ->
   SSAANF.functionDef ->
-  RcReturnAnalysis.TempSet.t * RcReturnAnalysis.TempSet.t
+  RcValueFacts.TempSet.t * RcValueFacts.TempSet.t
 (** Owned state for the ordinary and optional owning entries. *)
 
 val ownedParams :
   ?ownListWalks:bool ->
   RcTypeFacts.typeContext ->
-  RcReturnAnalysis.TempSet.t ->
+  RcValueFacts.TempSet.t ->
   SSAANF.functionDef ->
-  RcReturnAnalysis.TempSet.t
+  RcValueFacts.TempSet.t
 
 val insertBlockLocal :
   ?ownListWalks:bool ->
   RcTypeFacts.typeContext ->
-  RcReturnAnalysis.TempSet.t ->
+  RcValueFacts.TempSet.t ->
   selfTail ->
   SSAANF.functionDef ->
   SSAANF.functionDef

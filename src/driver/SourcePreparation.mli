@@ -2,7 +2,7 @@
 val extractReturnTypes :
   TypeRegistries.functionRegistry -> (string * AST.semanticType) FunctionIdMap.t
 
-val emptyRegistries : AST.moduleRegistry -> AST_to_ANF.registries
+val emptyRegistries : AST.moduleRegistry -> AST_to_SSA.registries
 
 val liftLambdasWithBase :
   TypeRegistries.typeRegistry ->
@@ -35,7 +35,7 @@ val importInheritedValues :
 
 val materializeProgramValues : CheckedAST.program -> CheckedAST.program
 
-val prepareProgramForAnf :
+val prepareProgramForSSA :
   ?prepare:(CheckedAST.program -> CheckedAST.program) ->
   monomorphizationMode ->
   TypeRegistries.typeRegistry ->
@@ -53,10 +53,10 @@ val buildRegistriesForProgram :
   CheckedAST.symbols ->
   bool ->
   AST.moduleRegistry ->
-  AST_to_ANF.registries ->
+  AST_to_SSA.registries ->
   AST.typeDef list ->
   CheckedAST.functionDef list ->
-  AST_to_ANF.registries * AST_to_ANF.registries * CheckedAST.functionDef list
+  AST_to_SSA.registries * AST_to_SSA.registries * CheckedAST.functionDef list
 
 val prepareDiagnosticRenderers :
   Types.typeCheckEnv ->
@@ -69,7 +69,7 @@ val prepareDiagnosticRenderers :
 type declarationConversion = {
   symbols : CheckedAST.symbols;
   functions : SSAANF.functionDef list;
-  registries : AST_to_ANF.registries;
+  registries : AST_to_SSA.registries;
   localReturnTypes : (string * AST.semanticType) FunctionIdMap.t;
 }
 
@@ -98,18 +98,18 @@ val convertTypedProgramToUserOnlyWithMode :
   Types.typeCheckEnv ->
   CompilerOptions.passTimingRecorder option ->
   CheckedAST.program ->
-  (AST_to_ANF.userOnlyResult, string) result
+  (AST_to_SSA.userOnlyResult, string) result
 
 val convertTypedProgramToUserOnly :
   CompilationContexts.pipelineContext ->
   CheckedAST.program ->
-  (AST_to_ANF.userOnlyResult, string) result
+  (AST_to_SSA.userOnlyResult, string) result
 
 val convertTypedProgramToUserOnlyWithTrace :
   CompilationContexts.pipelineContext ->
   CompilerOptions.passTimingRecorder option ->
   CheckedAST.program ->
-  (AST_to_ANF.userOnlyResult, string) result
+  (AST_to_SSA.userOnlyResult, string) result
 
 val tryDeleteFile : string -> unit
 

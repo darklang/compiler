@@ -8,9 +8,9 @@ The [source ledger](../../porting/README.md) owns current support and test dispo
 Compiler ownership is split between the canonical
 [parser](../../../src/frontend/interpreter/Parser.ml),
 [source checker](../../../src/frontend/WrittenChecking.ml), and
-[AST-to-ANF lowering](../../../src/passes/anf/AST_to_ANF.ml). The ANF `If`
+[AST-to-ANF lowering](../../../src/passes/anf/AST_to_SSA.ml). The ANF `If`
 is converted to a typed shared result register and CFG join in
-[ANF-to-MIR](../../../src/passes/anf/ANF_to_MIR.ml). Runtime output support
+[ANF-to-MIR](../../../src/passes/anf/SSA_to_MIR.ml). Runtime output support
 in [PrintValues.ml](../../../src/backend/arm64/runtime/PrintValues.ml) and
 [X64Printing.ml](../../../src/backend/x64/runtime/X64Printing.ml) makes selected results observable;
 focused failures use the existing compiler-generated runtime-error operation,

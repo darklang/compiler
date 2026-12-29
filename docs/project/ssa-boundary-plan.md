@@ -3,7 +3,8 @@
 Checked lowering emits high-level SSA for program expressions, user
 functions, preambles, packages, and the standard library. Early dependency
 planning, external inlining templates, accumulator helper generation, and
-reference-count insertion operate on typed SSA blocks. The native launch
+reference-count insertion operate on typed SSA blocks. Tail-call detection also
+rewrites SSA blocks directly. The native launch
 wrapper also builds SSA directly. The [pipeline](../compiler/pipeline.md)
 owns the implemented architecture.
 

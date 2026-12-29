@@ -19,7 +19,7 @@
    select those expression names instead of incorrectly reporting 0/0.
    Keep known unsupported cases discoverable while running every other upstream
    test by default. Paths are suffixes so this remains independent of worktree.
-   Run ANF→MIR tests
+   Run SSA→MIR tests
    Run MIR→LIR tests
    Run LIR→ARM64 tests
    Run ARM64 encoding tests
@@ -652,8 +652,8 @@ let runTestsWithProgressReporter completedTestReporter args =
     in
     let typecheckTestFiles =
       firstShardOnly (getTestFiles "typecheck" "typecheck")
-    and anf2mirTestFiles =
-      firstShardOnly (getTestFiles "passes/anf2mir" "anf2mir")
+    and ssa2mirTestFiles =
+      firstShardOnly (getTestFiles "passes/ssa2mir" "ssa2mir")
     and mir2lirTestFiles =
       firstShardOnly (getTestFiles "passes/mir2lir" "mir2lir")
     in
@@ -765,7 +765,7 @@ let runTestsWithProgressReporter completedTestReporter args =
         };
         { F.name = "IR Symbol Tests"; tests = IRSymbolTests.tests };
         { F.name = "IR Printer Tests"; tests = IRPrinterTests.tests };
-        { F.name = "ANF to MIR Tests"; tests = ANFToMIRTests.tests };
+        { F.name = "SSA to MIR Tests"; tests = SSAToMIRTests.tests };
         { F.name = "MIR Optimize Tests"; tests = MIROptimizeTests.tests };
         { F.name = "LIR Peephole Tests"; tests = LIRPeepholeTests.tests };
         { F.name = "LIR Layout Tests"; tests = LIRLayoutTests.tests };
@@ -773,7 +773,7 @@ let runTestsWithProgressReporter completedTestReporter args =
           F.name = "Dead Code Elimination Tests";
           tests = DeadCodeEliminationTests.tests;
         };
-        { F.name = "ANF Optimize Tests"; tests = ANFOptimizeTests.tests };
+        { F.name = "ANF Optimize Tests"; tests = SSAOptimizeTests.tests };
         { F.name = "Script Helper Tests"; tests = ScriptHelperTests.tests };
         { F.name = "Process Capture Tests"; tests = TestProcessTests.tests };
         { F.name = "Stdlib Source Tests"; tests = StdlibSourceTests.tests };
@@ -865,7 +865,7 @@ let runTestsWithProgressReporter completedTestReporter args =
           F.name = "Chordal Graph Integration Tests";
           tests = ChordalGraphTests.tests;
         };
-        { F.name = "AST to ANF Tests"; tests = ASTToANFTests.tests };
+        { F.name = "AST to ANF Tests"; tests = ASTToSSATests.tests };
         {
           F.name = "RefCount Insertion Tests";
           tests = RefCountInsertionTests.tests;
@@ -1527,9 +1527,9 @@ let runTestsWithProgressReporter completedTestReporter args =
             (handlePassTestSuccess label)
             (handlePassTestError label))
     in
-    runPassSuite "ANF to MIR Test Suite Execution" "📦 ANF→MIR Tests" "ANF→MIR"
-      "ANF→MIR" anf2mirTestFiles PassTestRunner.loadANF2MIRTest
-      (fun (input, expected) -> PassTestRunner.runANF2MIRTest input expected);
+    runPassSuite "SSA to MIR Test Suite Execution" "📦 SSA→MIR Tests" "SSA→MIR"
+      "SSA→MIR" ssa2mirTestFiles PassTestRunner.loadSSA2MIRTest
+      (fun (input, expected) -> PassTestRunner.runSSA2MIRTest input expected);
     runPassSuite "MIR to LIR Test Suite Execution" "🔄 MIR→LIR Tests" "MIR→LIR"
       "MIR→LIR" mir2lirTestFiles PassTestRunner.loadMIR2LIRTest
       (fun (input, expected) -> PassTestRunner.runMIR2LIRTest input expected);
@@ -1626,10 +1626,10 @@ let runTestsWithProgressReporter completedTestReporter args =
           | ".arm64opt" -> OptimizationFormat.DirectARM64
           | ".lir2x64" -> OptimizationFormat.DirectLIR2X64
           | _ ->
-              if Text.contains lower "anf" then OptimizationFormat.ANF
+              if Text.contains lower "ssa" then OptimizationFormat.SSA
               else if Text.contains lower "mir" then OptimizationFormat.MIR
               else if Text.contains lower "lir" then OptimizationFormat.LIR
-              else OptimizationFormat.ANF
+              else OptimizationFormat.SSA
         in
         OptimizationTestRunner.runTestFile stdlib (Some recordPassTiming)
           (fun test ->

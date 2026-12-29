@@ -4,7 +4,7 @@
 module X = CompilationContexts
 module P = PackageCatalog
 module O = CompilerOptions
-module R = AST_to_ANF
+module R = AST_to_SSA
 module C = FunctionSummary
 module M = StringOrder.Map
 module S = StringOrder.Set
@@ -471,8 +471,8 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
       in
       let startSsa =
         RcSSARefCountInsertion.insertBlockLocal
-          (AST_to_ANF.typeContext startRegistry)
-          RcReturnAnalysis.TempSet.empty RcSSARefCountInsertion.Plain
+          (AST_to_SSA.typeContext startRegistry)
+          RcValueFacts.TempSet.empty RcSSARefCountInsertion.Plain
           startFunction
       in
       let startTypeMap =

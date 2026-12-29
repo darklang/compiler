@@ -35,17 +35,17 @@ type compilerOptions = {
   (*  Disable free list memory reuse (always bump allocate) *)
   disableFreeList : bool;
   (*  Disable ANF-level optimizations (constant folding, propagation, etc.) *)
-  disableANFOpt : bool;
+  disableSSAOpt : bool;
   (*  Disable ANF constant folding (includes algebraic identities and constant branches) *)
-  disableANFConstFolding : bool;
+  disableSSAConstFolding : bool;
   (*  Disable ANF constant propagation *)
-  disableANFConstProp : bool;
+  disableSSAConstProp : bool;
   (*  Disable ANF copy propagation *)
-  disableANFCopyProp : bool;
+  disableSSACopyProp : bool;
   (*  Disable ANF dead code elimination *)
-  disableANFDCE : bool;
+  disableSSADCE : bool;
   (*  Disable ANF strength reduction (pow2 mul/div/mod) *)
-  disableANFStrengthReduction : bool;
+  disableSSAStrengthReduction : bool;
   (*  Disable ANF function inlining *)
   disableInlining : bool;
   (*  Disable tail call optimization *)
@@ -75,7 +75,7 @@ type compilerOptions = {
   (*  Warning compatibility settings passed into type checking *)
   warnings : AST.warningSettings;
   (*  Dump ANF representations to stdout *)
-  dumpANF : bool;
+  dumpSSA : bool;
   (*  Dump MIR representations to stdout *)
   dumpMIR : bool;
   (*  Dump LIR representations to stdout (before and after register allocation) *)
@@ -90,12 +90,12 @@ type compilerOptions = {
 let defaultOptions : compilerOptions =
   {
     disableFreeList = false;
-    disableANFOpt = false;
-    disableANFConstFolding = false;
-    disableANFConstProp = false;
-    disableANFCopyProp = false;
-    disableANFDCE = false;
-    disableANFStrengthReduction = false;
+    disableSSAOpt = false;
+    disableSSAConstFolding = false;
+    disableSSAConstProp = false;
+    disableSSACopyProp = false;
+    disableSSADCE = false;
+    disableSSAStrengthReduction = false;
     disableInlining = false;
     disableTCO = false;
     disableMIROpt = false;
@@ -110,7 +110,7 @@ let defaultOptions : compilerOptions =
     profile = None;
     nativeLayoutProbe = NoNativeLayoutProbe;
     warnings = AST.defaultWarningSettings;
-    dumpANF = false;
+    dumpSSA = false;
     dumpMIR = false;
     dumpLIR = false;
     dumpFunction = None;

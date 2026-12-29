@@ -307,7 +307,7 @@ let buildPassTimingColumns passTimings _passTimingOrder unaccountedTime =
   let overheadDefinitions =
     [
       ("Pass Test Suite Execution", "Pass Test Suite Execution");
-      ("ANF to MIR Test Suite Execution", "ANF to MIR Test Suite Execution");
+      ("SSA to MIR Test Suite Execution", "SSA to MIR Test Suite Execution");
       ("MIR to LIR Test Suite Execution", "MIR to LIR Test Suite Execution");
       ("LIR to ARM64 Test Suite Execution", "LIR to ARM64 Test Suite Execution");
       ( "ARM64 Encoding Test Suite Execution",

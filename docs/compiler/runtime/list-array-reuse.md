@@ -191,7 +191,7 @@ costs `256` for `n <= 28`, otherwise `40 + 8*n`; copies add another buffer with
 the same extent. Here `n` is the validated, nonnegative array length, not the
 original signed count. Distinct runtime constructors retain distinct terms.
 These are piecewise budgets, not an affine approximation. Pass tests check them and
-the resulting native-memory ANF operations. `--dump-anf` exposes allocations,
+the resulting native-memory ANF operations. `--dump-ssa` exposes allocations,
 stores, calls, and cleanup.
 
 ANF has explicit lexical joins and scalar jumps. Lowering emits each shared

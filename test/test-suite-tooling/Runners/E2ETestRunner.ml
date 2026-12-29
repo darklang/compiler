@@ -693,19 +693,19 @@ let buildPreamblePlan (stdlib : CC.stdlibResult) (spec : preambleBuildSpec)
         match analysis with
         | None -> (SM.empty, SM.empty)
         | Some a -> (
-            match AST_to_ANF.splitDeclarations a.CC.typedAST with
+            match AST_to_SSA.splitDeclarations a.CC.typedAST with
             | Error _ -> (SM.empty, SM.empty)
             | Ok (types, funcs) ->
-                let aliases = AST_to_ANF.buildAliasRegistry types in
+                let aliases = AST_to_SSA.buildAliasRegistry types in
                 let funcs =
-                  AST_to_ANF.resolveAliasesInFunctions aliases funcs
+                  AST_to_SSA.resolveAliasesInFunctions aliases funcs
                 in
                 let regs =
-                  AST_to_ANF.buildRegistries
+                  AST_to_SSA.buildRegistries
                     (CheckedAST.programSymbols a.CC.typedAST)
                     SM.empty types aliases funcs
                 in
-                (regs.AST_to_ANF.typeReg, regs.AST_to_ANF.variantLookup))
+                (regs.AST_to_SSA.typeReg, regs.AST_to_SSA.variantLookup))
       in
       let generic =
         match analysis with None -> SM.empty | Some a -> a.CC.genericFuncDefs
@@ -1118,12 +1118,12 @@ let buildCompilerOptions (test : e2eTest) =
   {
     CompilerOptions.defaultOptions with
     CompilerOptions.disableFreeList = test.disableFreeList;
-    disableANFOpt = test.disableANFOpt;
-    disableANFConstFolding = test.disableANFConstFolding;
-    disableANFConstProp = test.disableANFConstProp;
-    disableANFCopyProp = test.disableANFCopyProp;
-    disableANFDCE = test.disableANFDCE;
-    disableANFStrengthReduction = test.disableANFStrengthReduction;
+    disableSSAOpt = test.disableSSAOpt;
+    disableSSAConstFolding = test.disableSSAConstFolding;
+    disableSSAConstProp = test.disableSSAConstProp;
+    disableSSACopyProp = test.disableSSACopyProp;
+    disableSSADCE = test.disableSSADCE;
+    disableSSAStrengthReduction = test.disableSSAStrengthReduction;
     disableInlining = test.disableInlining;
     disableTCO = test.disableTCO;
     disableMIROpt = test.disableMIROpt;
@@ -1138,7 +1138,7 @@ let buildCompilerOptions (test : e2eTest) =
     profile = None;
     nativeLayoutProbe = CompilerOptions.NoNativeLayoutProbe;
     warnings = CompilerOptions.defaultWarningSettings;
-    dumpANF = false;
+    dumpSSA = false;
     dumpMIR = false;
     dumpLIR = false;
   }

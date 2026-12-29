@@ -218,23 +218,6 @@ type cExpr =
   | CliNative of cliOperation * atom list
   | FloatToString of atom
 
-type aExpr =
-  | Let of tempId * cExpr * aExpr
-  | Return of atom
-  | If of atom * aExpr * aExpr
-  | Join of typedParam * aExpr * aExpr
-  | Jump of tempId * atom
-
-type functionDef = {
-  id : AST.functionId;
-  name : string;
-  typedParams : typedParam list;
-  returnType : AST.semanticType;
-  returnOwnership : returnOwnership;
-  body : aExpr;
-}
-
-type program = Program of functionDef list * aExpr
 type varGen = VarGen of int
 
 val freshVar : varGen -> tempId * varGen
@@ -248,5 +231,3 @@ module TypeMap : sig
   val ofSeq : (tempId * AST.semanticType) Seq.t -> typeMap
   val merge : typeMap -> typeMap -> typeMap
 end
-
-type typedProgram = { program : program; typeMap : typeMap }

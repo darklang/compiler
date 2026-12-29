@@ -17,7 +17,7 @@ function/value dictionaries by `backend/src/LibExecution/Builtin.fs`.
 
 The revalidated compiler gaps were the fallback functions in
 `src/DarkStdlib.ml`, `src/frontend/WrittenChecking.ml`, and
-`src/passes/anf/AST_to_ANF.ml`, plus order-dependent constructor and
+`src/passes/anf/AST_to_SSA.ml`, plus order-dependent constructor and
 declaration maps. Focused probes retained in `test/fixtures/e2e/name-resolution.e2e`
 cover implicit qualification, lexical shadowing, duplicate declarations,
 constructor collisions, exact qualification, and missing callables.

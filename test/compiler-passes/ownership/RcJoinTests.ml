@@ -1,52 +1,35 @@
-(* RcJoinTests.ml - Verify lexical join interfaces and branch cleanup. *)
+(* RcJoinTests.ml - Verify SSA join construction and branch cleanup. *)
 [@@@warning "-4-42"]
 
 open Dark_compiler
 module A = ANF
 module F = RcTypeFacts
-module M = F.TempMap
 
-let context funcs types : F.typeContext =
-  {
-    F.typeReg = StringOrder.Map.empty;
-    variantLookup = StringOrder.Map.empty;
-    sumShapeReg = StringOrder.Map.empty;
-    funcReg = funcs;
-    funcParams = StringOrder.Map.empty;
-    tempTypes = types;
-    closureFuncs = M.empty;
-    recordFields = StringOrder.Map.empty;
-    recordParams = StringOrder.Map.empty;
-  }
+let ( let* ) = Result.bind
 
-let verifyJoin body =
-  RefCountInsertion.verifyJoinInterfaces
-    (context FunctionIdMap.empty
-       (M.of_list [ (A.TempId 1, AST.TInt64); (A.TempId 2, AST.TInt64) ]))
-    (A.Program ([], body))
+let context funcs =
+  F.create StringOrder.Map.empty StringOrder.Map.empty StringOrder.Map.empty
+    funcs StringOrder.Map.empty StringOrder.Map.empty StringOrder.Map.empty
 
-let contains text part =
-  let rec at index =
-    index + String.length part <= String.length text
-    && (String.sub text index (String.length part) = part || at (index + 1))
+let testJumpToMissingContinuation () =
+  let definition : LoweringCode.definition =
+    {
+      LoweringCode.id = AST.functionId 1L;
+      name = "missingJoin";
+      typedParams = [];
+      returnType = AST.TInt64;
+      returnOwnership = A.OwnedReturn;
+      body = LoweringCode.jump (A.TempId 1, A.IntLiteral (A.Int64 7L));
+    }
   in
-  at 0
+  match
+    SSAOwnershipTestHelpers.construct (context FunctionIdMap.empty) definition
+  with
+  | Error message when Text.contains message "jump target" -> Ok ()
+  | Error error -> Error ("Unexpected SSA construction error: " ^ error)
+  | Ok _ ->
+      Error "SSA construction accepted a jump to an undefined continuation"
 
-let rejectsJoin expected body () =
-  match verifyJoin body with
-  | Error message when contains message expected -> Ok ()
-  | result ->
-      Error
-        ("Expected join-interface error '" ^ expected ^ "', got "
-        ^
-        match result with
-        | Ok () -> "Ok ()"
-        | Error error ->
-            StructuralFormat.format
-              (StructuralValue.Union ("Error", [ StructuralValue.Text error ]))
-        )
-
-let joinParameter : A.typedParam = { A.id = A.TempId 1; typ = AST.TInt64 }
 let joinValue = A.IntLiteral (A.Int64 7L)
 let tempText (A.TempId id) = "TempId " ^ string_of_int id
 
@@ -57,65 +40,51 @@ let testJoinCleanupPaths () =
     context
       (FunctionIdMap.ofList
          [ (observe, ("observe", AST.TFunction ([ AST.TInt64 ], AST.TUnit))) ])
-      M.empty
   in
   let owner = A.TempId 10
   and local = A.TempId 11
   and borrowed = A.TempId 12
   and flag = A.TempId 13 in
   let target : A.typedParam = { A.id = A.TempId 14; typ = AST.TInt64 } in
-  let definition : A.functionDef =
+  let definition : LoweringCode.definition =
     {
-      A.id = TestIds.functionIdForName "joinCleanup";
+      LoweringCode.id = TestIds.functionIdForName "joinCleanup";
       name = "joinCleanup";
       returnType = child;
       returnOwnership = A.OwnedReturn;
       typedParams =
         [ { A.id = borrowed; typ = child }; { A.id = flag; typ = AST.TBool } ];
       body =
-        A.Let
+        LoweringCode.let_
           ( owner,
             A.TupleAlloc [ joinValue ],
-            A.Join
+            LoweringCode.join
               ( target,
-                A.Let
+                LoweringCode.let_
                   ( A.TempId 15,
                     A.Call (observe, [ A.Var target.A.id ]),
-                    A.If
+                    LoweringCode.branch
                       ( A.Var flag,
-                        A.Return (A.Var owner),
-                        A.Return (A.Var borrowed) ) ),
-                A.Let
+                        LoweringCode.return (A.Var owner),
+                        LoweringCode.return (A.Var borrowed) ) ),
+                LoweringCode.let_
                   ( local,
                     A.TupleAlloc [ joinValue ],
-                    A.Jump (target.A.id, joinValue) ) ) );
+                    LoweringCode.jump (target.A.id, joinValue) ) ) );
     }
   in
-  let transformed, _, _ =
-    RefCountInsertion.insertRCInFunction ctx definition (A.VarGen 100)
+  let* transformed = SSAOwnershipTestHelpers.transform ctx definition in
+  let event = function
+    | _, A.RefCountDec (A.Var id, _, _, _) -> Some ("dec:" ^ tempText id)
+    | _, A.RefCountInc (A.Var id, _, _, _) -> Some ("inc:" ^ tempText id)
+    | _, A.Call (name, _) when name = observe -> Some "observe"
+    | _ -> None
   in
-  let rec paths joins events = function
-    | A.Return atom -> [ (List.rev events, atom) ]
-    | A.Jump (target, _) -> (
-        match M.find_opt target joins with
-        | Some body -> paths (M.remove target joins) events body
-        | None -> Crash.crash "RC cleanup test: missing join target")
-    | A.Join (parameter, continuation, entry) ->
-        paths (M.add parameter.A.id continuation joins) events entry
-    | A.If (_, yes, no) -> paths joins events yes @ paths joins events no
-    | A.Let (_, operation, body) ->
-        let event =
-          match operation with
-          | A.RefCountDec (A.Var id, _, _, _) -> Some ("dec:" ^ tempText id)
-          | A.RefCountInc (A.Var id, _, _, _) -> Some ("inc:" ^ tempText id)
-          | A.Call (name, _) when name = observe -> Some "observe"
-          | _ -> None
-        in
-        paths joins
-          (match event with Some event -> event :: events | None -> events)
-          body
+  let actual =
+    SSAOwnershipTestHelpers.returningPaths transformed
+    |> List.map (fun (operations, returned) ->
+        (List.filter_map event operations, returned))
   in
-  let actual = paths M.empty [] transformed.A.body in
   let expected =
     [
       ([ "dec:" ^ tempText local; "observe" ], A.Var owner);

@@ -1,7 +1,7 @@
 ---NAME---
 Simple binary operation
 
----INPUT-ANF---
+---INPUT-SSA---
 let t0 = 3 + 4
 return t0
 

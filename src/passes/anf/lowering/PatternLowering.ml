@@ -343,8 +343,8 @@ type collectionMode = General | TupleBody | Guard | Nested
    Pattern always matches
    Pattern match + guard: if pattern matches, bind, check guard
 *)
-let lowerMatch (toANFCore : LoweringCallbacks.expressionLowerer)
-    (toANFBoundAtomCore : LoweringCallbacks.boundAtomLowerer) functionIds sums
+let lowerMatch (lowerExpressionCore : LoweringCallbacks.expressionLowerer)
+    (lowerBoundAtomCore : LoweringCallbacks.boundAtomLowerer) functionIds sums
     typeNames inert scrutinee cases gen env registry variants functions names
     modules =
   let functionId name =
@@ -355,7 +355,7 @@ let lowerMatch (toANFCore : LoweringCallbacks.expressionLowerer)
           ("Pattern lowering function '" ^ name ^ "' is absent from registries")
   in
   let anf value gen env =
-    toANFCore sums typeNames inert value gen env registry variants functions
+    lowerExpressionCore sums typeNames inert value gen env registry variants functions
       names modules
   in
   let* scrutType =
@@ -365,7 +365,7 @@ let lowerMatch (toANFCore : LoweringCallbacks.expressionLowerer)
          (R.typeEnvFromVarEnv env) registry variants functions names modules)
   in
   let* scrutineeExpr, scrutineeAtom, gen =
-    toANFBoundAtomCore sums typeNames inert scrutinee gen env registry variants
+    lowerBoundAtomCore sums typeNames inert scrutinee gen env registry variants
       functions names modules
   in
   let hasNonEmptyListPattern =
@@ -958,7 +958,7 @@ let lowerMatch (toANFCore : LoweringCallbacks.expressionLowerer)
     else
       let* env, bindings, gen = collect Guard pat source typ env [] gen in
       let* guardExpression, condition, gen =
-        toANFBoundAtomCore sums typeNames inert guard gen env registry variants
+        lowerBoundAtomCore sums typeNames inert guard gen env registry variants
           functions names modules
       in
       let* body, gen = anf body gen env in

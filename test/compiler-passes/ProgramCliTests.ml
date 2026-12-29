@@ -61,13 +61,13 @@ let optionsValue (value : P.cliOptions) =
       ("Entry", (optional (fun value -> V.Text value)) value.P.entry);
       ("AllowInternal", boolean value.P.allowInternal);
       ("DisableFreeList", boolean value.P.disableFreeList);
-      ("DisableANFOpt", boolean value.P.disableANFOpt);
-      ("DisableANFConstFolding", boolean value.P.disableANFConstFolding);
-      ("DisableANFConstProp", boolean value.P.disableANFConstProp);
-      ("DisableANFCopyProp", boolean value.P.disableANFCopyProp);
-      ("DisableANFDCE", boolean value.P.disableANFDCE);
-      ( "DisableANFStrengthReduction",
-        boolean value.P.disableANFStrengthReduction );
+      ("DisableSSAOpt", boolean value.P.disableSSAOpt);
+      ("DisableSSAConstFolding", boolean value.P.disableSSAConstFolding);
+      ("DisableSSAConstProp", boolean value.P.disableSSAConstProp);
+      ("DisableSSACopyProp", boolean value.P.disableSSACopyProp);
+      ("DisableSSADCE", boolean value.P.disableSSADCE);
+      ( "DisableSSAStrengthReduction",
+        boolean value.P.disableSSAStrengthReduction );
       ("DisableInlining", boolean value.P.disableInlining);
       ("DisableTCO", boolean value.P.disableTCO);
       ("DisableMIROpt", boolean value.P.disableMIROpt);
@@ -78,7 +78,7 @@ let optionsValue (value : P.cliOptions) =
       ("DisableLIROpt", boolean value.P.disableLIROpt);
       ("DisableLIRPeephole", boolean value.P.disableLIRPeephole);
       ("DisableFunctionTreeShaking", boolean value.P.disableFunctionTreeShaking);
-      ("DumpANF", boolean value.P.dumpANF);
+      ("DumpSSA", boolean value.P.dumpSSA);
       ("DumpMIR", boolean value.P.dumpMIR);
       ("DumpLIR", boolean value.P.dumpLIR);
       ( "DumpFunction",
@@ -224,7 +224,7 @@ let testScopedIRDumpOptions () =
     Result.bind
       (P.parseArgs
          [|
-           "--dump-anf";
+           "--dump-ssa";
            "--dump-function=map";
            "--dump-ir-summary";
            "--dump-ir-output=artifacts/map.ir";
@@ -233,7 +233,7 @@ let testScopedIRDumpOptions () =
       P.validateOptions
   with
   | Ok options
-    when options.P.dumpANF
+    when options.P.dumpSSA
          && options.P.dumpFunction = Some "map"
          && options.P.dumpIRSummary
          && options.P.dumpIROutput = Some "artifacts/map.ir" ->
@@ -255,7 +255,7 @@ let testIRDumpModifiersRequireDumpSelection () =
       Error "Expected a dump function filter without an IR selection to fail"
 
 let testEmptyIRDumpValuesRejected () =
-  match P.parseArgs [| "--dump-anf"; "--dump-function="; "program.dark" |] with
+  match P.parseArgs [| "--dump-ssa"; "--dump-function="; "program.dark" |] with
   | Error error when Text.contains error "non-empty" -> Ok ()
   | Error error ->
       Error ("Expected non-empty dump filter guidance, got: " ^ error)

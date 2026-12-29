@@ -5,22 +5,22 @@ module M = StringOrder.Map
 module S = StringOrder.Set
 module F = SpecializationIdentity.FunctionSet
 
-let buildBaseFuncNames (registries : AST_to_ANF.registries) =
+let buildBaseFuncNames (registries : AST_to_SSA.registries) =
   M.fold
     (fun name _ acc -> S.add name acc)
-    registries.AST_to_ANF.funcParams S.empty
+    registries.AST_to_SSA.funcParams S.empty
 
-let buildLambdaLiftFunctionCatalog (registries : AST_to_ANF.registries)
+let buildLambdaLiftFunctionCatalog (registries : AST_to_SSA.registries)
     baseFuncNames returnTypes =
   let functionId name =
-    match M.find_opt name registries.AST_to_ANF.functionIds with
+    match M.find_opt name registries.AST_to_SSA.functionIds with
     | Some id -> id
     | None ->
         Crash.crash
           ("Lambda-lift function '" ^ name ^ "' has no allocated identity")
   in
   let parameters =
-    M.bindings registries.AST_to_ANF.funcParams
+    M.bindings registries.AST_to_SSA.funcParams
     |> List.map (fun (name, parameters) ->
         (functionId name, List.map snd parameters))
     |> FunctionIdMap.ofList
@@ -29,7 +29,7 @@ let buildLambdaLiftFunctionCatalog (registries : AST_to_ANF.registries)
     M.fold
       (fun name (moduleFunc : AST.moduleFunc) current ->
         FunctionIdMap.add (functionId name) moduleFunc.AST.paramTypes current)
-      registries.AST_to_ANF.moduleRegistry parameters
+      registries.AST_to_SSA.moduleRegistry parameters
   in
   let parameters =
     S.fold
@@ -40,7 +40,7 @@ let buildLambdaLiftFunctionCatalog (registries : AST_to_ANF.registries)
       baseFuncNames parameters
   in
   let genericDefs =
-    M.bindings registries.AST_to_ANF.moduleRegistry
+    M.bindings registries.AST_to_SSA.moduleRegistry
     |> List.filter_map (fun (name, (moduleFunc : AST.moduleFunc)) ->
         if moduleFunc.AST.typeParams = [] then None
         else
@@ -53,7 +53,7 @@ let buildLambdaLiftFunctionCatalog (registries : AST_to_ANF.registries)
     M.fold
       (fun name (moduleFunc : AST.moduleFunc) current ->
         FunctionIdMap.add (functionId name) moduleFunc.AST.returnType current)
-      registries.AST_to_ANF.moduleRegistry
+      registries.AST_to_SSA.moduleRegistry
       (FunctionIdMap.map (fun _ (_, typ) -> typ) returnTypes)
   in
   { LiftFunctions.params = parameters; returnTypes; genericDefs }
@@ -124,7 +124,7 @@ type pipelineContext = {
   keyFunctions : CheckedAST.functionDef FunctionIdMap.t;
   genericFuncDefs : SpecializationIdentity.genericFuncDefs;
   specRegistry : SpecializationIdentity.specRegistry;
-  registries : AST_to_ANF.registries;
+  registries : AST_to_SSA.registries;
   baseFuncNames : S.t;
   lambdaLiftFunctions : LiftFunctions.functionCatalog;
   lambdaLiftTypeReg : TypeRegistries.typeRegistry;
@@ -151,8 +151,8 @@ let includeCompiledFunctions (functions : SSAANF.functionDef list)
             (func.SSAANF.name, func.SSAANF.returnType)
             returns,
           S.add func.SSAANF.name baseNames ))
-      ( context.registries.AST_to_ANF.functionIds,
-        context.registries.AST_to_ANF.functionNames,
+      ( context.registries.AST_to_SSA.functionIds,
+        context.registries.AST_to_SSA.functionNames,
         context.returnTypes,
         context.baseFuncNames )
       functions
@@ -160,10 +160,10 @@ let includeCompiledFunctions (functions : SSAANF.functionDef list)
   let registries =
     {
       context.registries with
-      AST_to_ANF.functionIds;
+      AST_to_SSA.functionIds;
       functionNames;
       funcReg =
-        SSAANF.extendRegistry functions context.registries.AST_to_ANF.funcReg;
+        SSAANF.extendRegistry functions context.registries.AST_to_SSA.funcReg;
     }
   in
   let lambdaLiftFunctions =
@@ -179,7 +179,7 @@ let includeCompiledFunctions (functions : SSAANF.functionDef list)
         in
         let returnType =
           match
-            M.find_opt func.SSAANF.name registries.AST_to_ANF.moduleRegistry
+            M.find_opt func.SSAANF.name registries.AST_to_SSA.moduleRegistry
           with
           | Some definition -> definition.AST.returnType
           | None -> func.SSAANF.returnType
@@ -213,10 +213,10 @@ let includeCompiledFunctions (functions : SSAANF.functionDef list)
 
 let buildContext target symbols (typeCheckEnv : Types.typeCheckEnv)
     checkedValues genericFuncDefs specRegistry
-    (registries : AST_to_ANF.registries) baseFuncNames returnTypes =
+    (registries : AST_to_SSA.registries) baseFuncNames returnTypes =
   let lambdaLiftTypeReg, lambdaLiftVariantLookup =
-    LiftFunctions.prepareLambdaLiftBaseTypes registries.AST_to_ANF.typeReg
-      registries.AST_to_ANF.variantLookup
+    LiftFunctions.prepareLambdaLiftBaseTypes registries.AST_to_SSA.typeReg
+      registries.AST_to_SSA.variantLookup
   in
   {
     symbols;
@@ -238,8 +238,8 @@ let buildContext target symbols (typeCheckEnv : Types.typeCheckEnv)
     lambdaLiftTypeReg;
     lambdaLiftVariantLookup;
     projectedMirRegistries =
-      ( ANF_to_MIR.buildVariantRegistry registries.AST_to_ANF.variantLookup,
-        ANF_to_MIR.buildRecordRegistry registries.AST_to_ANF.recordFieldsReg );
+      ( SSA_to_MIR.buildVariantRegistry registries.AST_to_SSA.variantLookup,
+        SSA_to_MIR.buildRecordRegistry registries.AST_to_SSA.recordFieldsReg );
     returnTypes;
     packageCatalogGenericCallers =
       buildPackageCatalogGenericCallers genericFuncDefs;

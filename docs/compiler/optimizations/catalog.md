@@ -76,7 +76,7 @@ plain-text cases in `test/fixtures/ssa-optimization/ssa.opt`. These cover:
   uses; and
 - capture-free local closure devirtualization.
 
-Source-based high-level fixtures in `test/fixtures/optimization/anf.opt` also
+Source-based high-level fixtures in `test/fixtures/optimization/ssa.opt` also
 run the production SSA pipeline, including ownership insertion, with inlining
 disabled to preserve fixture function boundaries. Accumulator helper
 generation rewrites recursive SSA returns before general optimization.

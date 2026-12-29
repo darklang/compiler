@@ -7,7 +7,7 @@ module F = SpecializationIdentity.FunctionSet
 module M = StringOrder.Map
 module S = StringOrder.Set
 module C = FunctionSummary
-module R = AST_to_ANF
+module R = AST_to_SSA
 module I = Set.Make (Int)
 
 module Visits = Set.Make (struct
@@ -302,7 +302,7 @@ let lowerToAllocatedLirWithKnownGroups ?afterTailCalls externalSummaries target
     if functions = [] then Ok FunctionIdMap.empty
     else (
       if verbosity >= 1 then
-        Output.println ("  [mir.lower] ANF → MIR" ^ suffix ^ "...");
+        Output.println ("  [mir.lower] SSA → MIR" ^ suffix ^ "...");
       let mirStart = elapsed () in
       let* mirFuncs, variantRegistry, mirRecordRegistry =
         List.fold_left
@@ -313,7 +313,7 @@ let lowerToAllocatedLirWithKnownGroups ?afterTailCalls externalSummaries target
               Result.map
                 (fun (mir, variants, records) ->
                   (prior @ mir, variants, records))
-                (ANF_to_MIR.toMIRSSAFunctionsOnlyWithTrace ?afterTailCalls
+                (SSA_to_MIR.lowerFunctionsWithTrace ?afterTailCalls
                    (timingRecorder passTimingRecorder)
                    projectedMirRegistries registries.R.recursiveMembers
                    (not options.disableTCO) groupFunctions typeMap
@@ -325,9 +325,9 @@ let lowerToAllocatedLirWithKnownGroups ?afterTailCalls externalSummaries target
         |> Result.map_error (fun error -> "MIR conversion error: " ^ error)
       in
       if List.length mirFuncs <> List.length functions then
-        Crash.crash "ANF to MIR did not emit exactly one node per function";
+        Crash.crash "SSA to MIR did not emit exactly one node per function";
       let duration = elapsed () -. mirStart in
-      recordPassTiming passTimingRecorder "ANF -> MIR" duration;
+      recordPassTiming passTimingRecorder "SSA -> MIR" duration;
       elapsedDetail verbosity duration;
       let scheduleStart = elapsed () in
       let components = CallGraphSchedule.calleeFirst mirFuncs in
@@ -346,7 +346,7 @@ let lowerToAllocatedLirWithKnownGroups ?afterTailCalls externalSummaries target
       let pipelineStages =
         S.of_list
           [
-            "ANF -> MIR";
+            "SSA -> MIR";
             "Purity";
             "MIR Optimization";
             "MIR -> LIR";
@@ -371,7 +371,7 @@ let lowerToAllocatedLirWithKnownGroups ?afterTailCalls externalSummaries target
       in
       let initialVisits =
         List.fold_left
-          (fun visits group -> recordStages [ "ANF -> MIR" ] group visits)
+          (fun visits group -> recordStages [ "SSA -> MIR" ] group visits)
           Visits.empty components
       in
       recordPassTiming passTimingRecorder "Call Graph Scheduling"

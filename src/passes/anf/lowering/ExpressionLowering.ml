@@ -209,9 +209,9 @@ let rec branchingDepth = function
   | C.ReturnScope (_, _, body) -> branchingDepth body
   | value -> nestedBranches value
 
-let lowerExpression (toANFCore : LoweringCallbacks.expressionLowerer)
+let lowerExpression (lowerExpressionCore : LoweringCallbacks.expressionLowerer)
     (toAtomCore : LoweringCallbacks.atomLowerer)
-    (toANFBoundAtomCore : LoweringCallbacks.boundAtomLowerer)
+    (lowerBoundAtomCore : LoweringCallbacks.boundAtomLowerer)
     (toANFJoinedAtomCore : LoweringCallbacks.boundAtomLowerer) functionIds sums
     typeNames inert expr gen env registry variants functions names modules =
   let fieldIndex id =
@@ -235,7 +235,7 @@ let lowerExpression (toANFCore : LoweringCallbacks.expressionLowerer)
   in
   let functionNameIs id expected = functionName id = Some expected in
   let anf ?(env = env) value gen =
-    toANFCore sums typeNames inert value gen env registry variants functions
+    lowerExpressionCore sums typeNames inert value gen env registry variants functions
       names modules
   in
   let atom value gen =
@@ -243,7 +243,7 @@ let lowerExpression (toANFCore : LoweringCallbacks.expressionLowerer)
       names modules
   in
   let bound value gen =
-    toANFBoundAtomCore sums typeNames inert value gen env registry variants
+    lowerBoundAtomCore sums typeNames inert value gen env registry variants
       functions names modules
   in
   let joined value gen =
@@ -306,7 +306,7 @@ let lowerExpression (toANFCore : LoweringCallbacks.expressionLowerer)
       let typ = C.semanticType typ in
       let env = R.BindingMap.add target (exit, typ) env in
       let* body, gen =
-        toANFCore sums typeNames inert body gen env registry variants functions
+        lowerExpressionCore sums typeNames inert body gen env registry variants functions
           names modules
       in
       Ok
@@ -1105,7 +1105,7 @@ let lowerExpression (toANFCore : LoweringCallbacks.expressionLowerer)
         ( sequence (List.map (fun (setup, _, _) -> setup) results) allocation,
           gen )
   | C.Match (value, cases) ->
-      PatternLowering.lowerMatch toANFCore toANFBoundAtomCore functionIds sums
+      PatternLowering.lowerMatch lowerExpressionCore lowerBoundAtomCore functionIds sums
         typeNames inert value
         (NonEmptyList.toList cases)
         gen env registry variants functions names modules

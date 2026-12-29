@@ -45,12 +45,12 @@ Each IR is designed to make specific transformations easier:
   `src/CheckedAST.ml`. Required lambda types, typed recursion evidence, canonical
   nominal references, and checked value definitions are structural there,
   rather than optional phase flags.
-- Compiler preparation and ANF lowering accept only `CheckedAST.program`.
+- Compiler preparation and SSA lowering accept only `CheckedAST.program`.
 
-### ANF (A-Normal Form)
+### High-level SSA
 
 Closed scalar-list regions pass through typed collection/storage/ownership
-stages before ordinary ANF lowering. See
+stages as part of checked-to-SSA lowering. See
 [compiler-selected list arrays](runtime/list-array-reuse.md) for the supported
 boundary, storage contract, and remaining general HIR migration.
 
@@ -59,11 +59,9 @@ boundary, storage contract, and remaining general HIR migration.
 - Enables:
   - **Monomorphization**: Generate specialized code for each generic instantiation
   - **Lambda lifting**: Convert closures to top-level functions
-- Types defined in `src/ir/anf/ANF.ml`
+- Instruction and operand types are defined in `src/ir/anf/ANF.ml`
 
-### High-level SSA
-
-`src/ir/anf/SSAANF.ml` converts structured ANF into typed blocks with ordered
+`src/ir/anf/SSAANF.ml` lowers checked expressions into typed blocks with ordered
 parameters and explicit edges. Optimization, inlining, higher-order/direct-call
 specialization and escape analysis operate on those blocks. Reference-count
 insertion follows, then ownership-safe tail-call detection. The

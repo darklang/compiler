@@ -184,7 +184,6 @@ let tryItem index values = if index < 0 then None else List.nth_opt values index
    Returns unit
    Returns 1-byte value (zero-extended)
    Dynamic buffer refcount intrinsics
-   Return analysis annotation for AExpr nodes
 *)
 let inferCExprType ctx expr =
   let fixedBlockType (descriptor : A.recordDescriptor) =

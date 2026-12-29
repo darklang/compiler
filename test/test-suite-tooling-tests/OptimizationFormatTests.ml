@@ -24,7 +24,7 @@ let testParseCRLFOptimizationFile () =
      1 + 2\r\n\
      ---EXPECTED---\r\n\
      return 3" (fun path ->
-      match parseTestFile ANF path with
+      match parseTestFile SSA path with
       | Ok [ test ]
         when test.name = "fold_add"
              && test.input = Source "1 + 2"
@@ -48,7 +48,7 @@ return 3
 ---OUTPUT---
 ignored|fixture}
     (fun path ->
-      match parseTestFile ANF path with
+      match parseTestFile SSA path with
       | Error msg when Text.contains msg "Unknown optimization section: OUTPUT"
         ->
           Ok ()
@@ -64,7 +64,7 @@ Darklang.Stdlib.Int64.__powerLoop
 ---EXPECTED---
 Function(Darklang.Stdlib.Int64.__powerLoop):|fixture}
     (fun path ->
-      match parseTestFile ANF path with
+      match parseTestFile SSA path with
       | Ok [ test ]
         when test.input = StdlibFunction "Darklang.Stdlib.Int64.__powerLoop" ->
           Ok ()
@@ -86,7 +86,7 @@ Darklang.Stdlib.Int64.__powerLoop
 unused|fixture}
     (fun path ->
       match parseTestFile MIR path with
-      | Error msg when Text.contains msg "supported only for ANF" -> Ok ()
+      | Error msg when Text.contains msg "supported only for SSA" -> Ok ()
       | Ok _ -> Error "Expected a MIR stdlib-function fixture to fail"
       | Error msg -> Error ("Expected the stage diagnostic, got: " ^ msg))
 
@@ -95,7 +95,7 @@ let tests =
     ("parse CRLF optimization file", testParseCRLFOptimizationFile);
     ("unknown optimization section fails", testUnknownOptimizationSectionFails);
     ("parse stdlib function optimization", testParseStdlibFunctionOptimization);
-    ( "stdlib function optimization rejects non-ANF stage",
+    ( "stdlib function optimization rejects non-SSA stage",
       testStdlibFunctionRejectsNonANFStage );
   ]
 

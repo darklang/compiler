@@ -6,10 +6,3 @@ type use =
 
 val inferFromUse :
   RcTypeFacts.typeContext -> ANF.tempId -> ANF.cExpr -> use -> AST.semanticType
-
-val inferBindingType :
-  RcTypeFacts.typeContext ->
-  ANF.tempId ->
-  ANF.cExpr ->
-  RcReturnAnalysis.returnAnnotatedExpr ->
-  AST.semanticType

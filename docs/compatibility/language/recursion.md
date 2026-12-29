@@ -151,7 +151,7 @@ not public recursion syntax.
 - Generic call inference: `src/frontend/WrittenCallSupport.ml`
 - Constructor-growth analysis: `src/passes/preparation/SpecializationGrowth.ml`
 - Reachable native instances: `src/passes/preparation/Monomorphization.ml`
-- Closure identity and lowered group layout: `src/passes/anf/AST_to_ANF.ml`
+- Closure identity and lowered group layout: `src/passes/anf/AST_to_SSA.ml`
 - Identity-safe self-tail ownership: `src/passes/anf/TailCallDetection.ml`
 - Existing behavioral coverage: `functions.e2e`, `tailcall.e2e`,
   `tuple-recursion.e2e`, closure tests, and

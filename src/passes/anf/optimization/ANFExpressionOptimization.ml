@@ -2,7 +2,6 @@
 [@@@warning "-4"]
 
 open ANF
-open ANFEffects
 
 type scalarUnaryCSEOp =
   | PrimitiveUnary of unaryOp
@@ -222,45 +221,3 @@ let tryCSEKey = function
   | RefCountIncInt _ | RefCountDecInt _ | RandomInt64 | DateTimeNow | Sleep _
   | CliNative _ | FloatToString _ ->
       None
-
-let rec maxAExprTempId expr greatest =
-  let add (TempId id) greatest =
-    match greatest with
-    | None -> Some id
-    | Some previous -> Some (max id previous)
-  in
-  let addAtomUse atom greatest = foldAtomTempIds add atom greatest in
-  let addCExprUses expr greatest = foldCExprTempIds add expr greatest in
-  match expr with
-  | Jump (target, atom) -> greatest |> add target |> addAtomUse atom
-  | Join (parameter, continuation, entry) ->
-      greatest |> add parameter.id
-      |> maxAExprTempId continuation
-      |> maxAExprTempId entry
-  | Return atom -> addAtomUse atom greatest
-  | Let (tid, cexpr, body) ->
-      greatest |> add tid |> addCExprUses cexpr |> maxAExprTempId body
-  | If (condition, yes, no) ->
-      greatest |> addAtomUse condition |> maxAExprTempId yes
-      |> maxAExprTempId no
-
-let freshVarGenForProgram (Program (functions, main)) =
-  let greatest =
-    List.fold_left
-      (fun greatest (func : functionDef) ->
-        let greatest =
-          List.fold_left
-            (fun greatest (parameter : typedParam) ->
-              let (TempId id) = parameter.id in
-              match greatest with
-              | None -> Some id
-              | Some previous -> Some (max id previous))
-            greatest func.typedParams
-        in
-        maxAExprTempId func.body greatest)
-      None functions
-    |> maxAExprTempId main
-  in
-  match greatest with
-  | None -> initialVarGen
-  | Some id -> VarGen (Int32.to_int (Int32.add (Int32.of_int id) 1l))

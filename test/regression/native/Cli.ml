@@ -402,7 +402,24 @@ Builtin.__selectExecutableFallback("", "missing", "/", None) == None
   let fallback = compile compiler flags "fallback" source in
   require (stdoutOf fallback [] = "true\n") "Executable fallback selection"
 
+let dumpSSA compiler =
+  ignore
+    (dark compiler
+       [
+         "--dump-ssa";
+         "--dump-ir-output=program.ssa";
+         "-e";
+         "2s64 + 3s64";
+         "-o";
+         "ssa-program";
+       ]);
+  let dump = read "program.ssa" in
+  require (contains dump "=== SSA (") "Expected a high-level SSA dump";
+  let _, error = dark ~code:1 compiler [ "--dump-anf"; "-e"; "5s64" ] in
+  require (contains error "--dump-anf") "Expected the removed option to fail"
+
 let test compiler =
+  dumpSSA compiler;
   standalone compiler;
   invalidLibrary compiler;
   libraryScope compiler;

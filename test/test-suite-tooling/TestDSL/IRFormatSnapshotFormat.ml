@@ -7,7 +7,7 @@ open Dark_compiler
 module M = StringOrder.Map
 
 type irFormatInput =
-  | ANFInput of ANF.program
+  | SSAInput of SSAANF.functionDef
   | MIRInput of MIR.program
   | LIRInput of LIR.program
 
@@ -62,14 +62,14 @@ let required name sections =
 
 let parseInput kind source =
   match Text.lowerInvariant (Text.trim kind) with
-  | "anf" ->
-      Result.map (fun value -> ANFInput value) (ANFParser.parseANF source)
+  | "ssa" ->
+      Result.map (fun value -> SSAInput value) (SSAParser.parseSSA source)
   | "mir" ->
       Result.map (fun value -> MIRInput value) (MIRParser.parseMIR source)
   | "lir" ->
       Result.map (fun value -> LIRInput value) (LIRParser.parseLIR source)
   | value ->
-      Error ("Unknown IR kind '" ^ value ^ "' (expected anf, mir, or lir)")
+      Error ("Unknown IR kind '" ^ value ^ "' (expected ssa, mir, or lir)")
 
 let parseCase path sections =
   let* values = toSectionMap sections in

@@ -1,6 +1,6 @@
 (* Typed inputs for exact IR formatter snapshots. *)
 type irFormatInput =
-  | ANFInput of Dark_compiler.ANF.program
+  | SSAInput of Dark_compiler.SSAANF.functionDef
   | MIRInput of Dark_compiler.MIR.program
   | LIRInput of Dark_compiler.LIR.program
 

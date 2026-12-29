@@ -32,7 +32,6 @@ let prettyPrintLIR = LIRPrinter.formatLIR
 (*
    Pretty-print ANF program with shared formatter
 *)
-let prettyPrintANF = ANFPrinter.formatANF
 
 (*
    Rename all functions in an LIR program
@@ -117,37 +116,27 @@ let runMIR2LIRTest input expected =
           (Some (prettyPrintLIR actual))
 
 (*
-   Load ANF→MIR test from file
+   Load SSA→MIR test from file
 *)
-let loadANF2MIRTest path =
-  loadPair path "INPUT-ANF" ANFParser.parseANF "OUTPUT-MIR"
+let loadSSA2MIRTest path =
+  loadPair path "INPUT-SSA" SSAParser.parseSSA "OUTPUT-MIR"
     (MIRParser.parseMIRWithEntryLabel "_start_body")
 
-(*
-   Run ANF→MIR test
-   Pass-test ANF DSL is int-only, so map all TempIds to TInt64.
-*)
-let runANF2MIRTest input expected =
-  let maxId = ANF_to_MIR.maxTempIdInProgram input in
-  let typeMap =
-    ANF.TypeMap.ofSeq
-      (List.init (max 0 (maxId + 1)) (fun id -> (ANF.TempId id, AST.TInt64))
-      |> List.to_seq)
-  in
-  let (ANF.Program (functions, _)) = input in
-  let functionNames =
-    List.map (fun (f : ANF.functionDef) -> (f.ANF.id, f.ANF.name)) functions
-    |> FunctionIdMap.ofList
-    |> FunctionIdMap.add (AST.functionId 0L) "_start"
-  in
+let runSSA2MIRTest (input : SSAANF.functionDef) expected =
+  let names = FunctionIdMap.ofList [ (input.SSAANF.id, input.SSAANF.name) ] in
   match
-    ANF_to_MIR.toMIR input typeMap StringOrder.Map.empty AST.TInt64
-      StringOrder.Map.empty StringOrder.Map.empty FunctionIdMap.empty
-      functionNames
+    SSA_to_MIR.convertFunction input ANF.TypeMap.empty StringOrder.Map.empty
+      FunctionIdMap.empty names
   with
   | Error err ->
       failure ("MIR conversion error: " ^ err) (prettyPrintMIR expected) None
-  | Ok actual ->
+  | Ok func ->
+      let actual =
+        MIR.Program
+          ( [ func ],
+            SSA_to_MIR.buildVariantRegistry StringOrder.Map.empty,
+            SSA_to_MIR.buildRecordRegistry StringOrder.Map.empty )
+      in
       if equalMIR actual expected then success
       else
         failure "Output mismatch" (prettyPrintMIR expected)
@@ -270,7 +259,8 @@ let prettyPrintLabelRef = function
    Floating-point instructions
 *)
 let prettyPrintARM64Instr = function
-  | Symbolic.ClosurePayloadSize bytes -> Printf.sprintf "ClosurePayloadSize(%d)" bytes
+  | Symbolic.ClosurePayloadSize bytes ->
+      Printf.sprintf "ClosurePayloadSize(%d)" bytes
   | Symbolic.MOVZ (dest, imm, shift) ->
       String.concat ""
         [
@@ -1116,7 +1106,8 @@ let arm64Instructions =
     | _ -> true)
 
 let prettyPrintARM64 instrs =
-  arm64Instructions instrs |> List.map prettyPrintARM64Instr
+  arm64Instructions instrs
+  |> List.map prettyPrintARM64Instr
   |> String.concat "\n"
 
 (*

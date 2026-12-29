@@ -10,12 +10,14 @@ type testResult = (unit, string) result
 let testParsesAndRunsMultipleIRKinds () =
   let content =
     "---NAME---\n\
-     ANF return\n\
+     SSA return\n\
      ---IR---\n\
-     anf\n\
+     ssa\n\
      ---INPUT---\n\
      return 1\n\
      ---EXPECTED---\n\
+     Function _start(): TInt64 [entry block0]\n\
+     block0():\n\
      return 1\n\n\
      ---NAME---\n\
      LIR return\n\
@@ -61,7 +63,7 @@ let testRejectsUnknownIRKind () =
     "---NAME---\n\
      unknown\n\
      ---IR---\n\
-     ssa\n\
+     anf\n\
      ---INPUT---\n\
      return 1\n\
      ---EXPECTED---\n\
@@ -71,7 +73,7 @@ let testRejectsUnknownIRKind () =
     IRFormatSnapshotFormat.parseIRFormatSnapshotFileContent "bad.irformat"
       content
   with
-  | Error msg when Text.contains msg "ssa" -> Ok ()
+  | Error msg when Text.contains msg "anf" -> Ok ()
   | Error msg -> Error ("Expected unknown IR validation, got: " ^ msg)
   | Ok _ -> Error "Expected unknown IR kind to be rejected"
 

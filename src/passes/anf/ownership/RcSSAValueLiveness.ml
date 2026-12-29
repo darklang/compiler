@@ -1,7 +1,7 @@
 (* RcSSAValueLiveness.ml - Compute operation and edge liveness for SSA ownership cleanup. *)
 module A = ANF
 module S = SSAANF
-module Set = RcReturnAnalysis.TempSet
+module Set = RcValueFacts.TempSet
 module M = RcTypeFacts.TempMap
 
 type facts = {

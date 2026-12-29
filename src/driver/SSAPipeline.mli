@@ -9,7 +9,7 @@ val buildSSA :
   int ->
   CompilerOptions.compilerOptions ->
   (unit -> float) ->
-  AST_to_ANF.registries ->
+  AST_to_SSA.registries ->
   InliningCommon.inliningConfig ->
   SSAANF.functionDef FunctionIdMap.t ->
   AST.functionId StringOrder.Map.t ->

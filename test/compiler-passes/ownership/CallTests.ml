@@ -7,7 +7,7 @@ open Dark_compiler
 open ANF
 module M = StringOrder.Map
 module T = RcTypeFacts.TempMap
-module TS = RcReturnAnalysis.TempSet
+module TS = RcValueFacts.TempSet
 
 let ( let* ) = Result.bind
 let require condition error = if condition then Ok () else Error error
@@ -31,9 +31,9 @@ let context funcReg : RcTypeFacts.typeContext =
     recordParams = StringOrder.Map.empty;
   }
 
-let functionWith name typedParams returnType body : ANF.functionDef =
+let functionWith name typedParams returnType body : LoweringCode.definition =
   {
-    ANF.id = TestIds.functionIdForName name;
+    LoweringCode.id = TestIds.functionIdForName name;
     name;
     typedParams;
     returnType;
@@ -64,10 +64,13 @@ let testBorrowedCallMaterializesOwnedLocal () =
   and child = TempId 2
   and measured = TempId 3 in
   let body =
-    Let
+    LoweringCode.let_
       ( child,
         BorrowedCall (TestIds.functionIdForName project, [ Var node; Var index ]),
-        Let (measured, call measure [ Var child ], Return (Var measured)) )
+        LoweringCode.let_
+          ( measured,
+            call measure [ Var child ],
+            LoweringCode.return (Var measured) ) )
   in
   let* body =
     transform ctx
@@ -97,10 +100,10 @@ let testReturnedBorrowedCallMaterializesOwnership () =
          ])
   in
   let body =
-    Let
+    LoweringCode.let_
       ( child,
         BorrowedCall (TestIds.functionIdForName "borrowChild", [ Var node ]),
-        Return (Var child) )
+        LoweringCode.return (Var child) )
   in
   let* transformed =
     transform ctx (functionWith "project" [ param node nodeType ] nodeType body)
@@ -118,11 +121,13 @@ let testCallReturningClosureGetsAutoDecAfterUse () =
       (functionRegistry [ ("makeClosure", AST.TFunction ([], closureType)) ])
   in
   let body =
-    Let
+    LoweringCode.let_
       ( closure,
         call "makeClosure" [],
-        Let (result, ClosureCall (Var closure, [ int 5L ]), Return (Var result))
-      )
+        LoweringCode.let_
+          ( result,
+            ClosureCall (Var closure, [ int 5L ]),
+            LoweringCode.return (Var result) ) )
   in
   let* transformed = transform ctx (functionWith "caller" [] AST.TInt64 body) in
   require
@@ -143,13 +148,14 @@ let testClosureCallReturningClosureGetsAutoDecAfterUse () =
          ])
   in
   let body =
-    Let
+    LoweringCode.let_
       ( maker,
         ClosureAlloc (TestIds.functionIdForName "makeClosure", []),
-        Let
+        LoweringCode.let_
           ( returned,
             ClosureCall (Var maker, [ int 5L ]),
-            Let (result, Atom (int 0L), Return (Var result)) ) )
+            LoweringCode.let_
+              (result, Atom (int 0L), LoweringCode.return (Var result)) ) )
   in
   let* transformed = transform ctx (functionWith "caller" [] AST.TInt64 body) in
   require
@@ -184,10 +190,11 @@ let enumBinding generic =
   let enum = TempId 0 and result = TempId 1 in
   let enumType = AST.TSum (name, if generic then [ AST.TString ] else []) in
   let body =
-    Let
+    LoweringCode.let_
       ( enum,
         TypedAtom (int 0L, enumType),
-        Let (result, Atom (int 1L), Return (Var result)) )
+        LoweringCode.let_
+          (result, Atom (int 1L), LoweringCode.return (Var result)) )
   in
   let fixture =
     if generic then "genericPureEnumBinding" else "pureEnumBinding"
@@ -209,17 +216,20 @@ let testGenericPureEnumBindingDoesNotGetAutomaticDec () =
     "Generic pure enum binding should classify from variant metadata and must \
      not get automatic RefCountDec"
 
-let context funcReg =
-  RcTypeFacts.create M.empty M.empty M.empty funcReg M.empty M.empty M.empty
 
 let testProgramRcFreshTempsFollowExistingProgramTemps () =
   let low = TempId 1000 and high = TempId 6000 in
   let body =
-    Let
-      (low, Atom (int 0L), Let (high, call "makeString" [], Return UnitLiteral))
+    LoweringCode.let_
+      ( low,
+        Atom (int 0L),
+        LoweringCode.let_
+          (high, call "makeString" [], LoweringCode.return UnitLiteral) )
   in
-  let ctx = context
-      (functionRegistry [ ("makeString", AST.TFunction ([], AST.TString)) ]) in
+  let ctx =
+    context
+      (functionRegistry [ ("makeString", AST.TFunction ([], AST.TString)) ])
+  in
   let func = functionWith "freshTempBoundary" [] AST.TUnit body in
   let* transformed = transform ctx func in
   let definitions =
@@ -251,7 +261,8 @@ let testProgramRcRejectsDriftedOwnershipContract () =
   let func =
     functionWith "driftedOwnership"
       [ param (TempId 0) AST.TInt64 ]
-      AST.TInt64 (Return (Var (TempId 0)))
+      AST.TInt64
+      (LoweringCode.return (Var (TempId 0)))
   in
   let ctx =
     context
@@ -264,12 +275,9 @@ let testProgramRcRejectsDriftedOwnershipContract () =
       result = OwnedIR.UnmanagedCallResult;
     }
   in
-  let contracts = FunctionIdMap.ofList [ (func.ANF.id, signature) ] in
-  let* lowered = SSAANF.convertFunctionBeforeRC 0 ctx func in
-  match
-    RcSSAContractVerification.verify ctx contracts
-      [ lowered ]
-  with
+  let contracts = FunctionIdMap.ofList [ (func.LoweringCode.id, signature) ] in
+  let* lowered = SSAOwnershipTestHelpers.construct ctx func in
+  match RcSSAContractVerification.verify ctx contracts [ lowered ] with
   | Error message
     when Text.contains message
            "Ownership contract parameter representation changed" ->
@@ -305,8 +313,11 @@ let testBareSumTypeRefsAreCanonicalizedForRcSourceTypes () =
   in
   let dict = TempId 0 and result = TempId 1 in
   let body =
-    Let
-      (dict, call "mkDict" [], Let (result, Atom (int 1L), Return (Var result)))
+    LoweringCode.let_
+      ( dict,
+        call "mkDict" [],
+        LoweringCode.let_
+          (result, Atom (int 1L), LoweringCode.return (Var result)) )
   in
   let* transformed =
     transform ctx (functionWith "canonicalBareSum" [] AST.TInt64 body)

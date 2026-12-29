@@ -1,6 +1,6 @@
 (*
    Text fixtures for the production SSA inliner. Each function body is parsed
-   once and lowered to the ANF analysis input and the SSA transformation input.
+   once and lowered to SSA blocks.
 *)
 (* SSAInliningFormat.ml - Text fixtures for the production SSA inliner. *)
 [@@@warning "-4-42"]
@@ -18,7 +18,6 @@ type expr =
   | Branch of A.atom * expr * expr
 
 type fixture = {
-  source : A.functionDef;
   ssa : S.functionDef;
   isExternal : bool;
 }
@@ -371,11 +370,6 @@ let parseBody lines =
     problem ("unexpected line after body: '" ^ lines.(consumed) ^ "'");
   result
 
-let rec toANF = function
-  | Return value -> A.Return value
-  | Bind (id, _, operation, rest) -> A.Let (id, operation, toANF rest)
-  | Branch (condition, yes, no) -> A.If (condition, toANF yes, toANF no)
-
 type lowerState = {
   nextLabel : int;
   blocks : S.block S.LabelMap.t;
@@ -444,16 +438,6 @@ let parseFunction isExternal = function
       in
       let returnType = typ (group values 3) and body = parseBody bodyLines in
       let id = TestIds.functionIdForName name in
-      let source : A.functionDef =
-        {
-          A.id;
-          name;
-          typedParams = parameters;
-          returnType;
-          returnOwnership = A.OwnedReturn;
-          body = toANF body;
-        }
-      in
       let lowered =
         toSSA (S.Label 0) [] body
           {
@@ -479,7 +463,7 @@ let parseFunction isExternal = function
           entryRetained = [];
         }
       in
-      { source; ssa; isExternal }
+      { ssa; isExternal }
 
 let operations (func : S.functionDef) =
   S.LabelMap.bindings func.S.blocks
@@ -640,7 +624,7 @@ let parseCase raw =
     List.map (parseFunction true) raw.externals
     @ List.map (parseFunction false) raw.rawFunctions
   in
-  let names = List.map (fun fixture -> fixture.source.A.id) functions in
+  let names = List.map (fun fixture -> fixture.ssa.S.id) functions in
   if List.length names <> Functions.cardinal (Functions.of_list names) then
     problem ("case '" ^ raw.rawName ^ "' defines a function twice");
   {
@@ -663,12 +647,12 @@ let runCase case =
       functionNames =
         FunctionIdMap.ofList
           (List.map
-             (fun fixture -> (fixture.source.A.id, fixture.source.A.name))
+             (fun fixture -> (fixture.ssa.S.id, fixture.ssa.S.name))
              case.functions);
       functionIds =
         Names.of_list
           (List.map
-             (fun fixture -> (fixture.source.A.name, fixture.source.A.id))
+             (fun fixture -> (fixture.ssa.S.name, fixture.ssa.S.id))
              case.functions);
     }
   in

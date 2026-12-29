@@ -7,8 +7,8 @@
    - Handles errors and provides user feedback
    Compilation pipeline:
    1. Parser and checking: Source → parsed AST → CheckedAST
-   2. AST_to_ANF: CheckedAST → ANF
-   3. ANF_to_MIR: ANF → MIR
+   2. AST_to_SSA: CheckedAST → ANF
+   3. SSA_to_MIR: SSA → MIR
    4. MIR_to_LIR: MIR → LIR
    5. RegisterAllocation: LIR (virtual) → LIR (physical)
    6. CodeGen: LIR → target ISA instructions
@@ -111,12 +111,12 @@ type cliOptions = {
   entry : string option;
   allowInternal : bool;
   disableFreeList : bool;
-  disableANFOpt : bool;
-  disableANFConstFolding : bool;
-  disableANFConstProp : bool;
-  disableANFCopyProp : bool;
-  disableANFDCE : bool;
-  disableANFStrengthReduction : bool;
+  disableSSAOpt : bool;
+  disableSSAConstFolding : bool;
+  disableSSAConstProp : bool;
+  disableSSACopyProp : bool;
+  disableSSADCE : bool;
+  disableSSAStrengthReduction : bool;
   disableInlining : bool;
   disableTCO : bool;
   disableMIROpt : bool;
@@ -127,7 +127,7 @@ type cliOptions = {
   disableLIROpt : bool;
   disableLIRPeephole : bool;
   disableFunctionTreeShaking : bool;
-  dumpANF : bool;
+  dumpSSA : bool;
   dumpMIR : bool;
   dumpLIR : bool;
   dumpFunction : string option;
@@ -214,12 +214,12 @@ let defaultOptions : cliOptions =
     entry = None;
     allowInternal = false;
     disableFreeList = false;
-    disableANFOpt = false;
-    disableANFConstFolding = false;
-    disableANFConstProp = false;
-    disableANFCopyProp = false;
-    disableANFDCE = false;
-    disableANFStrengthReduction = false;
+    disableSSAOpt = false;
+    disableSSAConstFolding = false;
+    disableSSAConstProp = false;
+    disableSSACopyProp = false;
+    disableSSADCE = false;
+    disableSSAStrengthReduction = false;
     disableInlining = false;
     disableTCO = false;
     disableMIROpt = false;
@@ -230,7 +230,7 @@ let defaultOptions : cliOptions =
     disableLIROpt = false;
     disableLIRPeephole = false;
     disableFunctionTreeShaking = false;
-    dumpANF = false;
+    dumpSSA = false;
     dumpMIR = false;
     dumpLIR = false;
     dumpFunction = None;
@@ -307,12 +307,12 @@ let buildCompilerOptions (options : cliOptions) :
     CompilerOptions.compilerOptions =
   {
     CompilerOptions.disableFreeList = options.disableFreeList;
-    disableANFOpt = options.disableANFOpt;
-    disableANFConstFolding = options.disableANFConstFolding;
-    disableANFConstProp = options.disableANFConstProp;
-    disableANFCopyProp = options.disableANFCopyProp;
-    disableANFDCE = options.disableANFDCE;
-    disableANFStrengthReduction = options.disableANFStrengthReduction;
+    disableSSAOpt = options.disableSSAOpt;
+    disableSSAConstFolding = options.disableSSAConstFolding;
+    disableSSAConstProp = options.disableSSAConstProp;
+    disableSSACopyProp = options.disableSSACopyProp;
+    disableSSADCE = options.disableSSADCE;
+    disableSSAStrengthReduction = options.disableSSAStrengthReduction;
     disableInlining = options.disableInlining;
     disableTCO = options.disableTCO;
     disableMIROpt = options.disableMIROpt;
@@ -327,7 +327,7 @@ let buildCompilerOptions (options : cliOptions) :
     profile = options.profile;
     nativeLayoutProbe = CompilerOptions.NoNativeLayoutProbe;
     warnings = CompilerOptions.defaultWarningSettings;
-    dumpANF = options.dumpANF;
+    dumpSSA = options.dumpSSA;
     dumpMIR = options.dumpMIR;
     dumpLIR = options.dumpLIR;
     dumpFunction = options.dumpFunction;
@@ -488,7 +488,7 @@ let parseArgs argv =
     | [ "--dump-ir-output" ] -> Error "Missing value for --dump-ir-output"
     | flag :: rest when String.starts_with ~prefix:"--dump-ir-output=" flag ->
         dump `Output (String.sub flag 17 (String.length flag - 17)) rest
-    | "--dump-anf" :: rest -> resume rest { options with dumpANF = true }
+    | "--dump-ssa" :: rest -> resume rest { options with dumpSSA = true }
     | "--dump-mir" :: rest -> resume rest { options with dumpMIR = true }
     | "--dump-lir" :: rest -> resume rest { options with dumpLIR = true }
     | "--dump-ir-summary" :: rest ->
@@ -502,18 +502,18 @@ let parseArgs argv =
     | "--builtins" :: rest -> resume rest { options with builtins = true }
     | ("--no-free-list" | "--disable-opt-freelist") :: rest ->
         resume rest { options with disableFreeList = true }
-    | "--disable-opt-anf" :: rest ->
-        resume rest { options with disableANFOpt = true }
-    | "--disable-opt-anf-const-folding" :: rest ->
-        resume rest { options with disableANFConstFolding = true }
-    | "--disable-opt-anf-const-prop" :: rest ->
-        resume rest { options with disableANFConstProp = true }
-    | "--disable-opt-anf-copy-prop" :: rest ->
-        resume rest { options with disableANFCopyProp = true }
-    | "--disable-opt-anf-dce" :: rest ->
-        resume rest { options with disableANFDCE = true }
-    | "--disable-opt-anf-strength-reduction" :: rest ->
-        resume rest { options with disableANFStrengthReduction = true }
+    | "--disable-opt-ssa" :: rest ->
+        resume rest { options with disableSSAOpt = true }
+    | "--disable-opt-ssa-const-folding" :: rest ->
+        resume rest { options with disableSSAConstFolding = true }
+    | "--disable-opt-ssa-const-prop" :: rest ->
+        resume rest { options with disableSSAConstProp = true }
+    | "--disable-opt-ssa-copy-prop" :: rest ->
+        resume rest { options with disableSSACopyProp = true }
+    | "--disable-opt-ssa-dce" :: rest ->
+        resume rest { options with disableSSADCE = true }
+    | "--disable-opt-ssa-strength-reduction" :: rest ->
+        resume rest { options with disableSSAStrengthReduction = true }
     | "--disable-opt-inline" :: rest ->
         resume rest { options with disableInlining = true }
     | "--disable-opt-tco" :: rest ->
@@ -611,7 +611,7 @@ let validateOptions (options : cliOptions) =
     || options.dumpIRSummary
     || Option.is_some options.dumpIROutput)
     && not
-         (options.dumpANF || options.dumpMIR || options.dumpLIR
+         (options.dumpSSA || options.dumpMIR || options.dumpLIR
         || options.verbosity = DumpIR)
   then
     Error
@@ -1494,13 +1494,13 @@ let usageLines =
     "  --report FILE          Write one JSON object per batch result";
     "";
     "IR dumps (for debugging):";
-    "  --dump-anf, --dump-mir, --dump-lir   Dump that representation";
+    "  --dump-ssa, --dump-mir, --dump-lir   Dump high-level SSA, MIR, or LIR";
     "  --dump-function TEXT   Restrict IR dumps to matching function names";
     "  --dump-ir-summary      Emit function/block/instruction counts instead of full IR";
     "  --dump-ir-output FILE  Write compiler IR output to FILE instead of stdout";
     "";
     "Optimization flags (for debugging):";
-    "  --disable-opt-anf      Disable ANF-level optimizations";
+    "  --disable-opt-ssa      Disable ANF-level optimizations";
     "  --disable-opt-inline   Disable function inlining";
     "  --disable-opt-tco      Disable tail call optimization";
     "  --disable-opt-mir      Disable MIR-level optimizations";

@@ -1,7 +1,7 @@
 ---NAME---
 Simple return of constant
 
----INPUT-ANF---
+---INPUT-SSA---
 return 42
 
 ---OUTPUT-MIR---
