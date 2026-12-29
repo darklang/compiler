@@ -4,6 +4,7 @@
 open MIR
 module S = MIRGraphAnalysis
 module T = MIRLoopTopology
+module F = MIROptimizationFacts
 
 (*
    Common Subexpression Elimination (CSE)
@@ -189,34 +190,22 @@ let clearHeapLoadAndDirectCallAvailability available =
 type partialRedundancyCandidate = {
   block : label;
   dest : vReg;
-  key : exprKey;
   instr : instr;
   valueType : AST.semanticType option;
-  operands : operand list;
 }
 
 let tryPartialRedundancyCandidate block = function
-  | BinOp (dest, op, left, right, typ) as instr
+  | BinOp (dest, op, _, _, typ) as instr
     when isCrossBlockCSEType typ && op <> Div && op <> Mod ->
-      Some
-        {
-          block;
-          dest;
-          key = makeBinExprKey op left right typ;
-          instr;
-          valueType = Some typ;
-          operands = [ left; right ];
-        }
-  | UnaryOp (dest, op, src) as instr ->
-      Some
-        {
-          block;
-          dest;
-          key = makeUnaryExprKey op src;
-          instr;
-          valueType = None;
-          operands = [ src ];
-        }
+      let resultType =
+        match op with
+        | Eq | Neq | Lt | Gt | Lte | Gte | And | Or -> AST.TBool
+        | _ -> typ
+      in
+      Some { block; dest; instr; valueType = Some resultType }
+  | UnaryOp (dest, op, _) as instr ->
+      let valueType = if op = Not then Some AST.TBool else None in
+      Some { block; dest; instr; valueType }
   | _ -> None
 
 let replaceInstrWithPhi candidate sources block =
@@ -244,18 +233,44 @@ let withDest dest = function
   | UnaryOp (_, op, a) -> UnaryOp (dest, op, a)
   | _ -> Crash.crash "MIR PRE: candidate is not an arithmetic expression"
 
-let labelText (Label name) =
-  StructuralFormat.format
-    (StructuralFormat.Union ("Label", [ StructuralFormat.Text name ]))
-
+let labelText (Label name) = name
 let nextInt value = Int32.to_int (Int32.add (Int32.of_int value) 1l)
 
-(*
-   Complete expressions that are available on only some incoming paths. The
-   insertion boundary is an unconditional edge into the join, so PRE neither
-   speculates work onto another successor nor changes when trapping operations
-   run. Expressions depending on join-local definitions are not movable.
-*)
+(* Translate each phi operand once. A backedge can carry a different phi's
+   current value, and phi sources are simultaneous, not a series of copies. *)
+let translateCandidate definitions predecessor candidate =
+  let read value =
+    match value with
+    | Register reg -> (
+        match VRegMap.find_opt reg definitions with
+        | None -> Some value
+        | Some (Phi (_, sources, _)) ->
+            Option.map fst
+              (List.find_opt (fun (_, source) -> source = predecessor) sources)
+        | Some _ -> None)
+    | _ -> Some value
+  in
+  let ( let* ) = Option.bind in
+  match candidate.instr with
+  | BinOp (dest, op, a, b, typ) ->
+      let* left = read a in
+      let* right = read b in
+      Some (makeBinExprKey op left right typ, BinOp (dest, op, left, right, typ))
+  | UnaryOp (dest, op, a) ->
+      let* value = read a in
+      Some (makeUnaryExprKey op value, UnaryOp (dest, op, value))
+  | _ -> Crash.crash "MIR PRE: candidate is not an arithmetic expression"
+
+let edgeLabel blocks join =
+  let rec choose index =
+    let label = Label (labelText join ^ "_pre_" ^ string_of_int index) in
+    if LabelMap.mem label blocks then choose (index + 1) else label
+  in
+  choose 0
+
+(* Complete a partially available scalar expression only on edges reaching
+   its join. Splitting a conditional edge changes predecessor identities, so
+   resume from the resulting CFG on the next optimization iteration. *)
 let applyPartialRedundancyElimination exitAvailability (cfg : cfg) =
   let predecessors = S.buildPredecessors cfg in
   let candidates =
@@ -272,101 +287,144 @@ let applyPartialRedundancyElimination exitAvailability (cfg : cfg) =
           maximum)
       cfg.blocks (-1)
   in
-  let find message label blocks =
+  let find label blocks =
     match LabelMap.find_opt label blocks with
     | Some block -> block
-    | None -> Crash.crash (message ^ labelText label)
+    | None ->
+        Crash.crash ("MIR PRE: missing predecessor or join " ^ labelText label)
   in
   let rec apply remaining blocks availability nextRegId changed =
     match remaining with
     | [] -> (blocks, changed)
     | candidate :: rest ->
-        let block = find "MIR PRE: missing block " candidate.block blocks in
-        let localDefs = S.getBlockDefs block in
-        let usesJoinLocalDefinition =
-          List.exists
-            (function Register reg -> VRegSet.mem reg localDefs | _ -> false)
-            candidate.operands
+        let join = candidate.block in
+        let block = find join blocks in
+        let incoming =
+          Option.value ~default:[] (LabelMap.find_opt join predecessors)
+          |> List.sort_uniq compare
         in
-        let _, incoming =
-          List.fold_left
-            (fun (seen, result) label ->
-              if LabelSet.mem label seen then (seen, result)
-              else (LabelSet.add label seen, label :: result))
-            (LabelSet.empty, [])
-            (Option.value ~default:[]
-               (LabelMap.find_opt candidate.block predecessors))
-        in
-        let incoming = List.rev incoming in
-        let incomingAvailability =
-          List.map
-            (fun predecessor ->
-              ( predecessor,
-                Option.bind
-                  (LabelMap.find_opt predecessor availability)
-                  (tryFindAvailable candidate.key) ))
-            incoming
-        in
-        let hasAvailablePath =
-          List.exists
-            (fun (_, value) -> Option.is_some value)
-            incomingAvailability
-        in
-        let missingPathsCanInsert =
-          List.for_all
-            (fun (predecessor, value) ->
-              match (value, LabelMap.find_opt predecessor blocks) with
-              | Some _, _ -> true
-              | None, Some block -> block.terminator = Jump candidate.block
-              | None, None -> false)
-            incomingAvailability
-        in
-        if
-          List.length incoming < 2
-          || usesJoinLocalDefinition || (not hasAvailablePath)
-          || not missingPathsCanInsert
-        then apply rest blocks availability nextRegId changed
+        if List.length incoming < 2 then
+          apply rest blocks availability nextRegId changed
         else
-          let blocks, availability, nextRegId, sources =
+          let definitions =
             List.fold_left
-              (fun (blocks, availability, fresh, sources) (predecessor, value)
-                 ->
-                match value with
-                | Some reg ->
-                    ( blocks,
-                      availability,
-                      fresh,
-                      (Register reg, predecessor) :: sources )
-                | None ->
-                    let dest = VReg fresh in
-                    let block =
-                      find "MIR PRE: missing predecessor " predecessor blocks
-                    in
-                    let block =
-                      {
-                        block with
-                        instrs =
-                          block.instrs @ [ withDest dest candidate.instr ];
-                      }
-                    in
-                    let available =
-                      addAvailable candidate.key dest
-                        (Option.value ~default:emptyExprAvailability
-                           (LabelMap.find_opt predecessor availability))
-                    in
-                    ( LabelMap.add predecessor block blocks,
-                      LabelMap.add predecessor available availability,
-                      nextInt fresh,
-                      (Register dest, predecessor) :: sources ))
-              (blocks, availability, nextRegId, [])
-              incomingAvailability
+              (fun defs instruction ->
+                match F.getInstrDest instruction with
+                | Some dest -> VRegMap.add dest instruction defs
+                | None -> defs)
+              VRegMap.empty block.instrs
           in
-          let block = find "MIR PRE: missing join " candidate.block blocks in
-          apply rest
-            (LabelMap.add candidate.block
-               (replaceInstrWithPhi candidate (List.rev sources) block)
-               blocks)
-            availability nextRegId true
+          let paths =
+            List.filter_map
+              (fun predecessor ->
+                Option.map
+                  (fun (key, instruction) ->
+                    let value =
+                      Option.bind
+                        (LabelMap.find_opt predecessor availability)
+                        (tryFindAvailable key)
+                    in
+                    (predecessor, key, instruction, value))
+                  (translateCandidate definitions predecessor candidate))
+              incoming
+          in
+          let available =
+            List.exists (fun (_, _, _, value) -> Option.is_some value) paths
+          in
+          if List.length paths <> List.length incoming || not available then
+            apply rest blocks availability nextRegId changed
+          else
+            let blocks, availability, fresh, sources, redirected =
+              List.fold_left
+                (fun (blocks, availability, fresh, sources, redirected)
+                     (predecessor, key, instruction, value) ->
+                  match value with
+                  | Some reg ->
+                      ( blocks,
+                        availability,
+                        fresh,
+                        (Register reg, predecessor) :: sources,
+                        redirected )
+                  | None ->
+                      let dest = VReg fresh in
+                      let instruction = withDest dest instruction in
+                      let from = find predecessor blocks in
+                      let blocks, insertion, redirected =
+                        match from.terminator with
+                        | Jump target when target = join ->
+                            ( LabelMap.add predecessor
+                                {
+                                  from with
+                                  instrs = from.instrs @ [ instruction ];
+                                }
+                                blocks,
+                              predecessor,
+                              redirected )
+                        | Branch (condition, yes, no)
+                          when yes = join || no = join ->
+                            let edge = edgeLabel blocks join in
+                            let target label =
+                              if label = join then edge else label
+                            in
+                            let from =
+                              {
+                                from with
+                                terminator =
+                                  Branch (condition, target yes, target no);
+                              }
+                            in
+                            let edgeBlock =
+                              {
+                                label = edge;
+                                instrs = [ instruction ];
+                                terminator = Jump join;
+                              }
+                            in
+                            ( blocks
+                              |> LabelMap.add predecessor from
+                              |> LabelMap.add edge edgeBlock,
+                              edge,
+                              LabelMap.add predecessor edge redirected )
+                        | _ -> Crash.crash "MIR PRE: stale incoming edge"
+                      in
+                      let available =
+                        addAvailable key dest
+                          (Option.value ~default:emptyExprAvailability
+                             (LabelMap.find_opt predecessor availability))
+                      in
+                      ( blocks,
+                        LabelMap.add insertion available availability,
+                        nextInt fresh,
+                        (Register dest, insertion) :: sources,
+                        redirected ))
+                (blocks, availability, nextRegId, [], LabelMap.empty)
+                paths
+            in
+            let block = find join blocks in
+            let instrs =
+              List.map
+                (function
+                  | Phi (dest, sources, typ) ->
+                      let sources =
+                        List.map
+                          (fun (value, label) ->
+                            ( value,
+                              Option.value ~default:label
+                                (LabelMap.find_opt label redirected) ))
+                          sources
+                      in
+                      Phi (dest, sources, typ)
+                  | instruction -> instruction)
+                block.instrs
+            in
+            let block =
+              replaceInstrWithPhi candidate (List.rev sources)
+                { block with instrs }
+            in
+            let blocks = LabelMap.add join block blocks in
+            if LabelMap.is_empty redirected then
+              apply rest blocks availability fresh true
+            else (blocks, true)
   in
   let blocks, changed =
     apply candidates cfg.blocks exitAvailability (nextInt maximum) false
@@ -526,6 +584,11 @@ let applyCSEWithEffectFreeCallsAndTopology existingTopology effectFreeFunctions
   in
   let optimized, preChanged =
     applyPartialRedundancyElimination exits { cfg with blocks }
+  in
+  let topology =
+    if LabelMap.cardinal optimized.blocks = LabelMap.cardinal blocks then
+      topology
+    else T.buildDominatorTopology optimized
   in
   (optimized, changed || preChanged, topology)
 
