@@ -124,10 +124,10 @@ let __events(table: Stdlib.__QpackDecoder.State, id: Int64, state: Stdlib.__Http
     | Chunk((kind, data)) ->
       if kind == 1 then
         if state.parts >= 1024 then Error(Stdlib.__Http3Wire.connectionFailure(263, "Too many HTTP/3 header fragments"))
-        else Stdlib.__Http3Message.__events(table, id, { state with headers = Stdlib.List.push(state.headers, data), parts = state.parts + 1 }, rest, events, feedback)
+        else Stdlib.__Http3Message.__events(table, id, { state with headers = Stdlib.List.prepend(state.headers, data), parts = state.parts + 1 }, rest, events, feedback)
       else if kind == 0 then
         Stdlib.__Http3Message.__events(table, id, { state with received = state.received + Stdlib.Blob.__byteLength(data) },
-          rest, Stdlib.List.push(events, BodyChunk(data)), feedback)
+          rest, Stdlib.List.prepend(events, BodyChunk(data)), feedback)
       else Stdlib.__Http3Message.__events(table, id, state, rest, events, feedback)
     | End(kind) ->
       if kind != 1 then Stdlib.__Http3Message.__events(table, id, state, rest, events, feedback)
@@ -140,8 +140,8 @@ let __events(table: Stdlib.__QpackDecoder.State, id: Int64, state: Stdlib.__Http
           Stdlib.__Http3Message.__events(table, id, { state with waiting = Some(waiting), headers = [], parts = 0 }, rest, events, feedback)
         | Ok(Decoded(fields)) -> Stdlib.__Http3Message.__decodedHeaders(state, fields.fields) |> Stdlib.Result.andThen(fun parsed ->
           let (next, head) = parsed in
-          let feedback = if fields.required == 0 then feedback else Stdlib.List.push(feedback, Stdlib.__QpackDecoder.acknowledge(id)) in
-          Stdlib.__Http3Message.__events(table, id, next, rest, Stdlib.List.push(events, head), feedback))
+          let feedback = if fields.required == 0 then feedback else Stdlib.List.prepend(feedback, Stdlib.__QpackDecoder.acknowledge(id)) in
+          Stdlib.__Http3Message.__events(table, id, next, rest, Stdlib.List.prepend(events, head), feedback))
 
 let resume(table: Stdlib.__QpackDecoder.State, id: Int64, state: Stdlib.__Http3Message.State): Stdlib.Result.Result<Stdlib.__Http3Message.Received, Stdlib.__Http3Wire.Failure> =
   match state.waiting with

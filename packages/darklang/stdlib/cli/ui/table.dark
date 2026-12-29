@@ -22,7 +22,7 @@ let __columnWidths(columns: List<String>, rows: List<List<String>>, index: Int64
     | header :: rest ->
         let width =
             Stdlib.Int64.max(Stdlib.String.length(header), Stdlib.Cli.UI.Table.__maxCellLength(rows, index, 0s64)) in
-        Stdlib.List.push(Stdlib.Cli.UI.Table.__columnWidths(rest, rows, index + 1s64), width)
+        Stdlib.List.prepend(Stdlib.Cli.UI.Table.__columnWidths(rest, rows, index + 1s64), width)
 
 let __headerLine(columns: List<String>, widths: List<Int64>): String =
     match (columns, widths) with

@@ -51,7 +51,7 @@ let __executableWalk(parts: List<String>, remaining: List<String>, links: Int64)
             let parent = match parts with | [] -> [] | _ :: tail -> tail in
             Builtin.__executableWalk(parent, rest, links)
         else
-            let next = Stdlib.List.push(parts, part) in
+            let next = Stdlib.List.prepend(parts, part) in
             let path = Builtin.__executablePartsPath(next) in
             match Builtin.__executableReadlink(path) with
             | Ok(target) ->

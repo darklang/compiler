@@ -25,7 +25,7 @@ let width(value: Int64): Int64 =
 
 let __bytes(value: Int64, remaining: Int64, bytes: List<Int64>): List<Int64> =
   if remaining == 0 then bytes
-  else Stdlib.__QuicWire.__bytes(value / 256, remaining - 1, Stdlib.List.push(bytes, value % 256))
+  else Stdlib.__QuicWire.__bytes(value / 256, remaining - 1, Stdlib.List.prepend(bytes, value % 256))
 
 let integer(value: Int64): Stdlib.Result.Result<Bytes, String> =
   if value < 0 || value > 4611686018427387903 then Error("QUIC integer out of range")
@@ -35,7 +35,7 @@ let integer(value: Int64): Stdlib.Result.Result<Bytes, String> =
                       else if value < 1073741824 then (4, 128) else (8, 192) in
     match Stdlib.__QuicWire.__bytes(value, size, []) with
     | [] -> Builtin.crash("Empty QUIC integer")
-    | first :: rest -> Ok(Stdlib.Blob.__fromInt64List(Stdlib.List.push(rest, first + tag)))
+    | first :: rest -> Ok(Stdlib.Blob.__fromInt64List(Stdlib.List.prepend(rest, first + tag)))
 
 let __read(data: Bytes, position: Int64, remaining: Int64, value: Int64): Int64 =
   if remaining == 0 then value

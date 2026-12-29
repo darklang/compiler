@@ -85,7 +85,7 @@ let block(key: Bytes, nonce: Bytes, counter: Int64): Stdlib.Result.Result<Bytes,
 let __xorBlock(input: Bytes, offset: Int64, length: Int64, stream: Bytes, index: Int64, acc: List<Int64>): Bytes =
   if index == length then Stdlib.Blob.__fromInt64List(Stdlib.List.reverse(acc))
   else Stdlib.__Chacha20Poly1305.__xorBlock(input, offset, length, stream, index + 1,
-         Stdlib.List.push(acc,
+         Stdlib.List.prepend(acc,
            Stdlib.__Chacha20Poly1305.__xor(
              Stdlib.Blob.__getByte(input, offset + index),
              Stdlib.Blob.__getByte(stream, index))))
@@ -101,7 +101,7 @@ let __crypt(key: Bytes, nonce: Bytes, input: Bytes, offset: Int64, counter: Int6
       let length = if remaining > 64 then 64 else remaining in
       let chunk = Stdlib.__Chacha20Poly1305.__xorBlock(input, offset, length, stream, 0, []) in
       Stdlib.__Chacha20Poly1305.__crypt(key, nonce, input, offset + length,
-        counter + 1, Stdlib.List.push(acc, chunk))
+        counter + 1, Stdlib.List.prepend(acc, chunk))
 
 let __leInt(bytes: Bytes, index: Int64, end_: Int64, factor: BigInt, acc: BigInt): BigInt =
   if index == end_ then acc
@@ -119,7 +119,7 @@ let __clamped(key: Bytes, index: Int64, acc: List<Int64>): Bytes =
                else if index == 4 || index == 8 || index == 12 then 252
                else 255 in
     Stdlib.__Chacha20Poly1305.__clamped(key, index + 1,
-      Stdlib.List.push(acc, Stdlib.Int64.bitwiseAnd(byte, mask)))
+      Stdlib.List.prepend(acc, Stdlib.Int64.bitwiseAnd(byte, mask)))
 
 let __polyBlocks(message: Bytes, offset: Int64, r: BigInt, value: BigInt, prime: BigInt): BigInt =
   let remaining = Stdlib.Blob.__byteLength(message) - offset in
@@ -141,7 +141,7 @@ let __intBytes(value: BigInt, remaining: Int64, acc: List<Int64>): Bytes =
     | None -> Builtin.crash("Poly1305 byte is out of range")
     | Some(next) -> Stdlib.__Chacha20Poly1305.__intBytes(
                      Stdlib.BigInt.divide(value, 256z), remaining - 1,
-                     Stdlib.List.push(acc, next))
+                     Stdlib.List.prepend(acc, next))
 
 let __poly1305(key: Bytes, message: Bytes): Bytes =
   let rBytes = Stdlib.__Chacha20Poly1305.__clamped(key, 0, []) in
@@ -164,7 +164,7 @@ let __length64(length: Int64, remaining: Int64, acc: List<Int64>): Bytes =
   if remaining == 0 then Stdlib.Blob.__fromInt64List(Stdlib.List.reverse(acc))
   else Stdlib.__Chacha20Poly1305.__length64(
          Stdlib.Int64.shiftRight(length, 8), remaining - 1,
-         Stdlib.List.push(acc, Stdlib.Int64.bitwiseAnd(length, 255)))
+         Stdlib.List.prepend(acc, Stdlib.Int64.bitwiseAnd(length, 255)))
 
 let __macInput(aad: Bytes, ciphertext: Bytes): Bytes =
   let aadLength = Stdlib.Blob.__byteLength(aad) in

@@ -71,5 +71,5 @@ let segmentsToString(branchId: Uuid, segments: ErrorSegments): String =
             |> fun lines -> Stdlib.String.join(lines, "")
         | FullValue(value) -> Darklang.PrettyPrinter.RuntimeTypes.dval(branchId, value)
         | LetPattern(pattern) -> Darklang.PrettyPrinter.RuntimeTypes.letPattern(pattern) in
-      Stdlib.List.push(prevSegments, rendered)) in
+      Stdlib.List.prepend(prevSegments, rendered)) in
   Stdlib.String.join(parts, "")

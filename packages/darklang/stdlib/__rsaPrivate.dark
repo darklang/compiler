@@ -8,7 +8,7 @@ let __integers(data: Bytes, position: Int64, limit: Int64, remaining: Int64, val
   if remaining == 0 then if position == limit then Some(Stdlib.List.reverse(values)) else None
   else match Stdlib.__RsaSpki.__positiveInteger(data, position, limit) with
   | None -> None
-  | Some((value, next)) -> Stdlib.__RsaPrivate.__integers(data, next, limit, remaining - 1, Stdlib.List.push(values, value))
+  | Some((value, next)) -> Stdlib.__RsaPrivate.__integers(data, next, limit, remaining - 1, Stdlib.List.prepend(values, value))
 
 let __version(data: Bytes, position: Int64, limit: Int64): Stdlib.Option.Option<Int64> =
   match Stdlib.__RsaSpki.__tlv(data, position, limit, 2) with

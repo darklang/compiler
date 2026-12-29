@@ -67,8 +67,8 @@ let typeReference(branchId: Uuid, typ: Darklang.LanguageTools.RuntimeTypes.TypeR
         "Stream<" + Darklang.PrettyPrinter.RuntimeTypes.typeReference(branchId, inner) + ">"
     | TTuple(first, second, rest) ->
         let all =
-            Stdlib.List.push(
-                Stdlib.List.push(rest, second),
+            Stdlib.List.prepend(
+                Stdlib.List.prepend(rest, second),
                 first) in
         "(" + Stdlib.String.join(Darklang.PrettyPrinter.RuntimeTypes.__typeReferenceList(branchId, all), " * ") + ")"
     | TList(inner) ->
@@ -125,7 +125,7 @@ let knownType(branchId: Uuid, typ: Darklang.LanguageTools.RuntimeTypes.KnownType
     | KTDict(key, value) ->
         "Dict<" + Darklang.PrettyPrinter.RuntimeTypes.valueType(branchId, key) + ", " + Darklang.PrettyPrinter.RuntimeTypes.valueType(branchId, value) + ">"
     | KTFn(parameters, result) ->
-        let parts = Stdlib.List.push(parameters, result) in
+        let parts = Stdlib.List.prepend(parameters, result) in
         Stdlib.String.join(Stdlib.List.map(parts, fun item -> Darklang.PrettyPrinter.RuntimeTypes.valueType(branchId, item)), " -> ")
     | KTCustomType(name, args) ->
         let baseName = Darklang.PrettyPrinter.RuntimeTypes.typeName(branchId, name) in
@@ -167,7 +167,7 @@ let declaredKnownType(branchId: Uuid, declared: Stdlib.Option.Option<Darklang.La
                 Stdlib.List.__indexedMapInt(parameters, fun(index, item) ->
                     Darklang.PrettyPrinter.RuntimeTypes.declaredValueType(branchId, Stdlib.List.__getAtInt(parameterReferences, index), item)) in
             Stdlib.String.join(
-                Stdlib.List.push(renderedParameters,
+                Stdlib.List.prepend(renderedParameters,
                     Darklang.PrettyPrinter.RuntimeTypes.declaredValueType(branchId, Some(resultReference), result)),
                 " -> ")
         else Darklang.PrettyPrinter.RuntimeTypes.knownType(branchId, typ)

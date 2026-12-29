@@ -21,11 +21,11 @@ Stdlib.List.length ([1s64] @ []) = 1s64
 let tail = [2s64, 3s64] in match [1s64] @ tail with | [a, b, c] -> a + b + c | _ -> 0s64 = 6s64
 
 // ===================================================================
-// Stdlib.List.push - Add element to front of list
+// Stdlib.List.prepend - Add element to front of list
 // ===================================================================
 
-match Stdlib.List.push(([2s64, 3s64]), 1s64) with | [a, b, c] -> a | _ -> 0s64 = 1s64
-Stdlib.List.length (Stdlib.List.push(([1s64, 2s64]), 0s64)) = 3s64
+match Stdlib.List.prepend(([2s64, 3s64]), 1s64) with | [a, b, c] -> a | _ -> 0s64 = 1s64
+Stdlib.List.length (Stdlib.List.prepend(([1s64, 2s64]), 0s64)) = 3s64
 // ===================================================================
 // Stdlib.List.concat - Concatenate two lists
 // ===================================================================
@@ -201,7 +201,7 @@ match Stdlib.List.partition(([1s64, 2s64, 3s64, 4s64, 5s64]), (fun x -> x > 2s64
 // ===================================================================
 let memReclaimMakeHelper (n: Int64) (acc: List<Int64>) : List<Int64> =
     if n <= 0s64 then acc
-    else memReclaimMakeHelper((n - 1s64), (Stdlib.List.push(acc, n)))
+    else memReclaimMakeHelper((n - 1s64), (Stdlib.List.prepend(acc, n)))
 
 let memReclaimMake (n: Int64) : List<Int64> =
     memReclaimMakeHelper(n, [])

@@ -339,7 +339,7 @@ let __scan(data: Bytes, position: Int64, count: Int64, acc: List<Stdlib.__Tls13H
         body = Stdlib.Blob.slice(data, position + 4,
                  bodyLength) } in
       Stdlib.__Tls13Handshake.__scan(data, position + bodyLength + 4,
-        count + 1, Stdlib.List.push(acc, message))
+        count + 1, Stdlib.List.prepend(acc, message))
 
 // Feed only the handshake payload of a plaintext or authenticated TLS record.
 // The caller validates record content type and decides when to add raw message

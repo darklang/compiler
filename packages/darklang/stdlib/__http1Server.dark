@@ -87,9 +87,9 @@ let __read(context: Stdlib.__Http1Server.Context, owner: Stdlib.__Http1Server.Ow
         let owner = if held == 0 then { owner with deadline = now + 10000, started = now } else owner in
         if size > context.limit + 1048576 then Ok(Stdlib.__Http1Server.__keep(Stdlib.__Http1Server.__status(context, owner, now, 413z)))
         else if size < buffer.wanted then
-          Ok(Stdlib.__Http1Server.__keep({ owner with phase = Stdlib.__Http1Server.Phase.AwaitRequest({ buffer with chunks = Stdlib.List.push(buffer.chunks, bytes), size = size }) }))
+          Ok(Stdlib.__Http1Server.__keep({ owner with phase = Stdlib.__Http1Server.Phase.AwaitRequest({ buffer with chunks = Stdlib.List.prepend(buffer.chunks, bytes), size = size }) }))
         else
-          let pending = Stdlib.Blob.concat(Stdlib.List.push(Stdlib.List.reverse(Stdlib.List.push(buffer.chunks, bytes)), buffer.bytes)) in
+          let pending = Stdlib.Blob.concat(Stdlib.List.prepend(Stdlib.List.reverse(Stdlib.List.prepend(buffer.chunks, bytes)), buffer.bytes)) in
           if prelude && Stdlib.__Http2Wire.isPrefacePrefix(pending, 0) then
             if Stdlib.Blob.__byteLength(pending) < 24 then Ok(Stdlib.__Http1Server.__keep({ owner with phase = Stdlib.__Http1Server.Phase.Prelude(pending) }))
             else
@@ -175,7 +175,7 @@ let __round(context: Stdlib.__Http1Server.Context, now: Int64, remaining: List<S
             else match candidate.phase with
               | Http2(_) -> let _ = Stdlib.__HttpTransport.close(candidate.transport) in None
               | _ -> Some(Stdlib.__Http1Server.__status(context, owner, now, 503z)) in
-          Stdlib.__Http1Server.__round(context, now, rest, match candidate with | None -> next | Some(candidate) -> Stdlib.List.push(next, candidate))
+          Stdlib.__Http1Server.__round(context, now, rest, match candidate with | None -> next | Some(candidate) -> Stdlib.List.prepend(next, candidate))
 
 let __interest(owner: Stdlib.__Http1Server.Owner): Stdlib.Option.Option<Stdlib.__Network.Interest> =
   Stdlib.Option.map(owner.connection.watch, fun watch ->
@@ -195,7 +195,7 @@ let __loop(context: Stdlib.__Http1Server.Context, listener: Stdlib.__Network.Tcp
       else
         let accepting = Stdlib.List.__lengthInt(round.owners) < 64z in
         let first = Stdlib.__Network.Interest { watch = listener.watch, readable = accepting, writable = false } in
-        let entries = Stdlib.List.push(Stdlib.List.filterMap(round.owners, Stdlib.__Http1Server.__interest), first) in
+        let entries = Stdlib.List.prepend(Stdlib.List.filterMap(round.owners, Stdlib.__Http1Server.__interest), first) in
         let immediate = Stdlib.List.any(round.owners, fun owner -> match owner.phase with | Request(_) -> true | Http2(state) -> Stdlib.__Http2Server.immediate(state) | _ -> false) in
         match Stdlib.__Network.waitSockets(entries, if immediate then 0 else 100) with
         | Error(code) ->

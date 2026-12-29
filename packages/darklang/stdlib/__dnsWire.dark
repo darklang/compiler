@@ -79,7 +79,7 @@ let __name(blob: Bytes, position: Int64, returnPosition: Int64, depth: Int64, pa
                 if Stdlib.Bool.not(Stdlib.__DnsWire.__validLabel(label, 0, tag)) then Error("Invalid DNS name")
                 else
                     Stdlib.__DnsWire.__name(blob, position + 1 + tag, returnPosition, depth,
-                        Stdlib.List.push(parts, label), total + tag + 1)
+                        Stdlib.List.prepend(parts, label), total + tag + 1)
 
 let __records(blob: Bytes, offset: Int64, remaining: Int64, acc: List<Stdlib.__DnsWire.Record>): Stdlib.Result.Result<List<Stdlib.__DnsWire.Record>, String> =
     if remaining <= 0 then Ok(Stdlib.List.reverse(acc))
@@ -99,20 +99,20 @@ let __records(blob: Bytes, offset: Int64, remaining: Int64, acc: List<Stdlib.__D
                 else if class_ != 1 then Stdlib.__DnsWire.__records(blob, next, remaining - 1, acc)
                 else if (kind == 1 && dataLength == 4) || (kind == 28 && dataLength == 16) then
                     Stdlib.__DnsWire.__records(blob, next, remaining - 1,
-                        Stdlib.List.push(acc, Stdlib.__DnsWire.Record.Address(name, kind, dataStart, dataLength)))
+                        Stdlib.List.prepend(acc, Stdlib.__DnsWire.Record.Address(name, kind, dataStart, dataLength)))
                 else if kind == 5 then
                     match Stdlib.__DnsWire.__name(blob, dataStart, -1, 0, [], 0) with
                     | Error(message) -> Error(message)
                     | Ok((canonical, afterCanonical)) ->
                         if afterCanonical != next then Error("Malformed DNS alias")
                         else Stdlib.__DnsWire.__records(blob, next, remaining - 1,
-                                Stdlib.List.push(acc, Stdlib.__DnsWire.Record.Alias(name, canonical)))
+                                Stdlib.List.prepend(acc, Stdlib.__DnsWire.Record.Alias(name, canonical)))
                 else Stdlib.__DnsWire.__records(blob, next, remaining - 1, acc)
 
 let __addressBytes(blob: Bytes, offset: Int64, remaining: Int64, acc: List<Int64>): List<Int64> =
     if remaining <= 0 then Stdlib.List.reverse(acc)
     else Stdlib.__DnsWire.__addressBytes(blob, offset + 1, remaining - 1,
-            Stdlib.List.push(acc, Stdlib.Blob.__getByte(blob, offset)))
+            Stdlib.List.prepend(acc, Stdlib.Blob.__getByte(blob, offset)))
 
 let __addresses(blob: Bytes, records: List<Stdlib.__DnsWire.Record>, name: String, kind: Int64, acc: List<List<Int64>>): List<List<Int64>> =
     match records with
@@ -122,7 +122,7 @@ let __addresses(blob: Bytes, records: List<Stdlib.__DnsWire.Record>, name: Strin
         | Address(owner, recordKind, start, length) ->
             if Stdlib.String.toLowercase(owner) == name && recordKind == kind then
                 let bytes = Stdlib.__DnsWire.__addressBytes(blob, start, length, []) in
-                Stdlib.__DnsWire.__addresses(blob, rest, name, kind, Stdlib.List.push(acc, bytes))
+                Stdlib.__DnsWire.__addresses(blob, rest, name, kind, Stdlib.List.prepend(acc, bytes))
             else Stdlib.__DnsWire.__addresses(blob, rest, name, kind, acc)
         | Alias(_, _) -> Stdlib.__DnsWire.__addresses(blob, rest, name, kind, acc)
 
@@ -195,7 +195,7 @@ let __ipv4Parts(parts: List<String>, acc: List<Int64>): Stdlib.Option.Option<Lis
             | Error(_) -> None
             | Ok(byte) ->
                 if byte < 0 || byte > 255 then None
-                else Stdlib.__DnsWire.__ipv4Parts(rest, Stdlib.List.push(acc, byte))
+                else Stdlib.__DnsWire.__ipv4Parts(rest, Stdlib.List.prepend(acc, byte))
 
 let ipv4(value: String): Stdlib.Option.Option<List<Int64>> =
     let parts = Stdlib.String.split(value, ".") in
@@ -218,7 +218,7 @@ let __ipv6Groups(parts: List<String>, acc: List<Int64>): Stdlib.Option.Option<Li
         else
             match Stdlib.__DnsWire.__hexGroup(part, 0, length, 0) with
             | None -> None
-            | Some(group) -> Stdlib.__DnsWire.__ipv6Groups(rest, Stdlib.List.push(acc, group))
+            | Some(group) -> Stdlib.__DnsWire.__ipv6Groups(rest, Stdlib.List.prepend(acc, group))
 
 let __splitGroups(value: String): Stdlib.Option.Option<List<Int64>> =
     if value == "" then Some([])
@@ -226,14 +226,14 @@ let __splitGroups(value: String): Stdlib.Option.Option<List<Int64>> =
 
 let __zeros(count: BigInt, acc: List<Int64>): List<Int64> =
     if count <= 0z then acc
-    else Stdlib.__DnsWire.__zeros(count - 1z, Stdlib.List.push(acc, 0))
+    else Stdlib.__DnsWire.__zeros(count - 1z, Stdlib.List.prepend(acc, 0))
 
 let __groupsToBytes(groups: List<Int64>, acc: List<Int64>): List<Int64> =
     match groups with
     | [] -> Stdlib.List.reverse(acc)
     | group :: rest ->
         Stdlib.__DnsWire.__groupsToBytes(rest,
-            Stdlib.List.push(Stdlib.List.push(acc, group / 256), group % 256))
+            Stdlib.List.prepend(Stdlib.List.prepend(acc, group / 256), group % 256))
 
 let ipv6(value: String): Stdlib.Option.Option<List<Int64>> =
     match Stdlib.String.splitFirst(value, "::") with
@@ -268,7 +268,7 @@ let __hostsLines(lines: List<String>, host: String, kind: Int64, acc: List<List<
             let found = Stdlib.List.any(names, fun name -> Stdlib.String.toLowercase(name) == host) in
             if found then
                 match Stdlib.__DnsWire.__address(address, kind) with
-                | Some(bytes) -> Stdlib.__DnsWire.__hostsLines(rest, host, kind, Stdlib.List.push(acc, bytes))
+                | Some(bytes) -> Stdlib.__DnsWire.__hostsLines(rest, host, kind, Stdlib.List.prepend(acc, bytes))
                 | None -> Stdlib.__DnsWire.__hostsLines(rest, host, kind, acc)
             else Stdlib.__DnsWire.__hostsLines(rest, host, kind, acc)
         | [] -> Stdlib.__DnsWire.__hostsLines(rest, host, kind, acc)
@@ -285,7 +285,7 @@ let __nameserverLines(lines: List<String>, acc: List<String>): List<String> =
             if directive == "nameserver" &&
                 (Stdlib.Option.isSome(Stdlib.__DnsWire.ipv4(address)) ||
                  Stdlib.Option.isSome(Stdlib.__DnsWire.ipv6(address))) then
-                Stdlib.__DnsWire.__nameserverLines(rest, Stdlib.List.push(acc, address))
+                Stdlib.__DnsWire.__nameserverLines(rest, Stdlib.List.prepend(acc, address))
             else Stdlib.__DnsWire.__nameserverLines(rest, acc)
         | _ -> Stdlib.__DnsWire.__nameserverLines(rest, acc)
 

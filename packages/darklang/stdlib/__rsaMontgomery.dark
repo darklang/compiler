@@ -84,7 +84,7 @@ let __output(words: RawPtr, position: Int64, bytes: List<Int64>): Bytes =
   else
     let word = __raw_get<Int64>(words, (position / 2) * 8) in
     let byte = Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(word, (position % 2) * 8), 255) in
-    Stdlib.__RsaMontgomery.__output(words, position - 1, Stdlib.List.push(bytes, byte))
+    Stdlib.__RsaMontgomery.__output(words, position - 1, Stdlib.List.prepend(bytes, byte))
 
 let __dispose(words: RawPtr, count: Int64): Unit =
   let _ = Stdlib.__RsaMontgomery.__zero(words, 0, count) in __raw_free_sized(words, count * 8)

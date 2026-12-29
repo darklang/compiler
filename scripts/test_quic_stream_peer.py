@@ -97,7 +97,7 @@ let consume (body: Stream<UInt8>) (bytes: List<UInt8>) (count: Int64) : Unit =
     let _ = output(0s64, (Stdlib.Blob.fromList (Stdlib.List.reverse(bytes)))) in
     consume(body, [], 0)
   else match Stdlib.Stream.next(body) with
-  | Some(byte) -> consume(body, (Stdlib.List.push(bytes, byte)), (count + 1))
+  | Some(byte) -> consume(body, (Stdlib.List.prepend(bytes, byte)), (count + 1))
   | None -> if count == 0 then () else output(0s64, (Stdlib.Blob.fromList (Stdlib.List.reverse(bytes))))
 let emitBlob (body: Bytes) (position: Int64) : Unit =
   if position >= Stdlib.Blob.length(body) then ()

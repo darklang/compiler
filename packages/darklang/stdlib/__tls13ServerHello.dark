@@ -22,11 +22,11 @@ let __extensions(data: Bytes, position: Int64, seen: List<Int64>, acc: List<Stdl
     let size = Stdlib.__Tls13.__read16(data, position + 2) in
     if position + 4 + size > length || Stdlib.List.contains(seen, kind) then Error("Invalid TLS client extensions")
     else if kind == 41 && position + 4 + size != length then Error("TLS pre_shared_key must be last")
-    else Stdlib.__Tls13ServerHello.__extensions(data, position + 4 + size, Stdlib.List.push(seen, kind), Stdlib.List.push(acc, Stdlib.__Tls13ServerHello.Extension { kind = kind, data = Stdlib.__Tls13ServerHello.__slice(data, position + 4, size) }))
+    else Stdlib.__Tls13ServerHello.__extensions(data, position + 4 + size, Stdlib.List.prepend(seen, kind), Stdlib.List.prepend(acc, Stdlib.__Tls13ServerHello.Extension { kind = kind, data = Stdlib.__Tls13ServerHello.__slice(data, position + 4, size) }))
 
 let __words(data: Bytes, position: Int64, acc: List<Int64>): List<Int64> =
   if position == Stdlib.Blob.__byteLength(data) then Stdlib.List.reverse(acc)
-  else Stdlib.__Tls13ServerHello.__words(data, position + 2, Stdlib.List.push(acc, Stdlib.__Tls13.__read16(data, position)))
+  else Stdlib.__Tls13ServerHello.__words(data, position + 2, Stdlib.List.prepend(acc, Stdlib.__Tls13.__read16(data, position)))
 
 let __vector(data: Bytes, prefix: Int64): Stdlib.Result.Result<List<Int64>, String> =
   let length = Stdlib.Blob.__byteLength(data) in
@@ -49,7 +49,7 @@ let __protocols(data: Bytes, position: Int64, count: Int64, acc: List<Bytes>): S
   else
     let size = Stdlib.Blob.__getByte(data, position) in
     if size == 0 || position + 1 + size > length then Error("Invalid TLS ALPN offer")
-    else Stdlib.__Tls13ServerHello.__protocols(data, position + 1 + size, count + 1, Stdlib.List.push(acc, Stdlib.__Tls13ServerHello.__slice(data, position + 1, size)))
+    else Stdlib.__Tls13ServerHello.__protocols(data, position + 1 + size, count + 1, Stdlib.List.prepend(acc, Stdlib.__Tls13ServerHello.__slice(data, position + 1, size)))
 
 let __alpn(extensions: List<Stdlib.__Tls13ServerHello.Extension>): Stdlib.Result.Result<List<Bytes>, String> =
   match Stdlib.__Tls13ServerHello.__find(extensions, 16) with
@@ -70,7 +70,7 @@ let __shares(data: Bytes, position: Int64, groups: List<Int64>, seen: List<Int64
     else if group == 29 && size != 32 then Error("Invalid TLS X25519 key share")
     else
       let selected = if group == 29 then Some(Stdlib.__Tls13ServerHello.__slice(data, position + 4, size)) else selected in
-      Stdlib.__Tls13ServerHello.__shares(data, position + 4 + size, groups, Stdlib.List.push(seen, group), selected)
+      Stdlib.__Tls13ServerHello.__shares(data, position + 4 + size, groups, Stdlib.List.prepend(seen, group), selected)
 
 let __key(extensions: List<Stdlib.__Tls13ServerHello.Extension>, groups: List<Int64>): Stdlib.Result.Result<Stdlib.Option.Option<Bytes>, String> =
   match Stdlib.__Tls13ServerHello.__find(extensions, 51) with
@@ -94,8 +94,8 @@ let __names(data: Bytes, position: Int64, seen: List<Int64>): Stdlib.Result.Resu
       | Error(_) -> Error("Invalid TLS server_name offer")
       | Ok(name) ->
         if Stdlib.Bool.not(Stdlib.__Tls13.__hostValid(name, 0)) then Error("Invalid TLS server_name offer")
-        else Stdlib.__Tls13ServerHello.__names(data, position + 3 + size, Stdlib.List.push(seen, kind))
-    else Stdlib.__Tls13ServerHello.__names(data, position + 3 + size, Stdlib.List.push(seen, kind))
+        else Stdlib.__Tls13ServerHello.__names(data, position + 3 + size, Stdlib.List.prepend(seen, kind))
+    else Stdlib.__Tls13ServerHello.__names(data, position + 3 + size, Stdlib.List.prepend(seen, kind))
 
 let __name(extensions: List<Stdlib.__Tls13ServerHello.Extension>): Stdlib.Result.Result<Unit, String> =
   match Stdlib.__Tls13ServerHello.__find(extensions, 0) with

@@ -33,13 +33,13 @@ let __retain(entries: List<Stdlib.__Http1Pool.Entry>, count: Int64): List<Stdlib
   | entry :: rest ->
     if count >= 8 then
       let _ = Stdlib.__HttpTransport.close(entry.transport) in Stdlib.__Http1Pool.__retain(rest, count)
-    else Stdlib.List.push(Stdlib.__Http1Pool.__retain(rest, count + 1), entry)
+    else Stdlib.List.prepend(Stdlib.__Http1Pool.__retain(rest, count + 1), entry)
 
 let put(state: Stdlib.__Http1Pool.State, origin: Stdlib.__HttpWire.Url, transport: Stdlib.__HttpTransport.Transport, now: Int64): Stdlib.__Http1Pool.State =
   let remaining = Stdlib.List.filter(state.entries, fun entry ->
     if Stdlib.__Http1Pool.sameOrigin(entry.origin, origin) then let _ = Stdlib.__HttpTransport.close(entry.transport) in false else true) in
   let entry = Stdlib.__Http1Pool.Entry { origin = origin, transport = transport, idle = now } in
-  Stdlib.__Http1Pool.State { entries = Stdlib.__Http1Pool.__retain(Stdlib.List.push(remaining, entry), 0) }
+  Stdlib.__Http1Pool.State { entries = Stdlib.__Http1Pool.__retain(Stdlib.List.prepend(remaining, entry), 0) }
 
 let __closeHeader(headers: List<(String * String)>): Bool =
   Stdlib.List.any(headers, fun header -> let (name, value) = header in

@@ -13,7 +13,7 @@ let __offer(protocols: List<String>, count: Int64, length: Int64, blocks: List<B
     let size = Stdlib.String.__byteLength(protocol) in
     if size == 0 || size > 255 then Error("Invalid ALPN protocol length")
     else if count >= 16 || length + size + 1 > 4096 then Error("ALPN offer too large")
-    else Stdlib.__TlsAlpn.__offer(rest, count + 1, length + size + 1, Stdlib.List.push(blocks, Stdlib.Blob.concat([Stdlib.Blob.__fromInt64List([size]), Stdlib.Utf8.encode(protocol)])))
+    else Stdlib.__TlsAlpn.__offer(rest, count + 1, length + size + 1, Stdlib.List.prepend(blocks, Stdlib.Blob.concat([Stdlib.Blob.__fromInt64List([size]), Stdlib.Utf8.encode(protocol)])))
 
 let offer(protocols: List<String>): Stdlib.Result.Result<Bytes, String> =
   Stdlib.__TlsAlpn.__offer(protocols, 0, 0, [])

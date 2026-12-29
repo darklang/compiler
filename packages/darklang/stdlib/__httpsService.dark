@@ -20,7 +20,7 @@ let __target(data: Bytes, position: Int64, parts: List<String>, length: Int64): 
       | Error(_) -> Error("Invalid HTTPS target name")
       | Ok(label) ->
         if Stdlib.Bool.not(Stdlib.__DnsWire.__validLabel(label, 0, size)) then Error("Invalid HTTPS target name")
-        else Stdlib.__HttpsService.__target(data, position + 1 + size, Stdlib.List.push(parts, Stdlib.String.toLowercase(label)), length + size + (if parts == [] then 0 else 1))
+        else Stdlib.__HttpsService.__target(data, position + 1 + size, Stdlib.List.prepend(parts, Stdlib.String.toLowercase(label)), length + size + (if parts == [] then 0 else 1))
 
 let __alpn(data: Bytes, position: Int64, h3: Bool): Stdlib.Result.Result<Bool, String> =
   if position == Stdlib.Blob.__byteLength(data) then Ok(h3)
@@ -37,11 +37,11 @@ let __mandatory(data: Bytes, position: Int64, previous: Int64, keys: List<Int64>
   else
     let key = Stdlib.__DnsWire.__u16(data, position) in
     if key <= previous then Error("Invalid HTTPS mandatory keys")
-    else Stdlib.__HttpsService.__mandatory(data, position + 2, key, Stdlib.List.push(keys, key))
+    else Stdlib.__HttpsService.__mandatory(data, position + 2, key, Stdlib.List.prepend(keys, key))
 
 let __addresses(data: Bytes, position: Int64, width: Int64, addresses: List<List<Int64>>): List<List<Int64>> =
   if position == Stdlib.Blob.__byteLength(data) then Stdlib.List.reverse(addresses)
-  else Stdlib.__HttpsService.__addresses(data, position + width, width, Stdlib.List.push(addresses, Stdlib.Blob.__toInt64List(Stdlib.__Http2Wire.__slice(data, position, width))))
+  else Stdlib.__HttpsService.__addresses(data, position + width, width, Stdlib.List.prepend(addresses, Stdlib.Blob.__toInt64List(Stdlib.__Http2Wire.__slice(data, position, width))))
 
 let __parameter(state: Stdlib.__HttpsService.Parameters, key: Int64, data: Bytes): Stdlib.Result.Result<Stdlib.__HttpsService.Parameters, String> =
   let size = Stdlib.Blob.__byteLength(data) in
@@ -73,7 +73,7 @@ let __parameters(data: Bytes, position: Int64, previous: Int64, state: Stdlib.__
     if key <= previous then Error("Unordered HTTPS service parameters")
     else if size > Stdlib.Blob.__byteLength(data) - position - 4 then Error("Truncated HTTPS service parameter")
     else
-      let next = { state with seen = Stdlib.List.push(state.seen, key) } in
+      let next = { state with seen = Stdlib.List.prepend(state.seen, key) } in
       Stdlib.__HttpsService.__parameter(next, key, Stdlib.__Http2Wire.__slice(data, position + 4, size))
         |> Stdlib.Result.andThen(fun parameters -> Stdlib.__HttpsService.__parameters(data, position + 4 + size, key, parameters))
 

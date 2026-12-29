@@ -259,14 +259,14 @@ let __collectCollisionKeys<'k, 'v>(ptr: RawPtr, count: Int64, i: Int64, acc: Lis
     if i >= count then acc
     else
         let key = Stdlib.Dict.__getCollisionKey<k, v>(ptr, i) in
-        Stdlib.Dict.__collectCollisionKeys<k, v>(ptr, count, i + 1, Stdlib.List.push<k>(acc, key))
+        Stdlib.Dict.__collectCollisionKeys<k, v>(ptr, count, i + 1, Stdlib.List.prepend<k>(acc, key))
 
 // Collect values from collision node
 let __collectCollisionValues<'k, 'v>(ptr: RawPtr, count: Int64, i: Int64, acc: List<v>): List<v> =
     if i >= count then acc
     else
         let value = Stdlib.Dict.__getCollisionValue<k, v>(ptr, i) in
-        Stdlib.Dict.__collectCollisionValues<k, v>(ptr, count, i + 1, Stdlib.List.push<v>(acc, value))
+        Stdlib.Dict.__collectCollisionValues<k, v>(ptr, count, i + 1, Stdlib.List.prepend<v>(acc, value))
 
 // Collect entries from collision node
 let __collectCollisionEntries<'k, 'v>(ptr: RawPtr, count: Int64, i: Int64, acc: List<(k * v)>): List<(k * v)> =
@@ -274,7 +274,7 @@ let __collectCollisionEntries<'k, 'v>(ptr: RawPtr, count: Int64, i: Int64, acc: 
     else
         let key = Stdlib.Dict.__getCollisionKey<k, v>(ptr, i) in
         let value = Stdlib.Dict.__getCollisionValue<k, v>(ptr, i) in
-        Stdlib.Dict.__collectCollisionEntries<k, v>(ptr, count, i + 1, Stdlib.List.push<(k * v)>(acc, (key, value)))
+        Stdlib.Dict.__collectCollisionEntries<k, v>(ptr, count, i + 1, Stdlib.List.prepend<(k * v)>(acc, (key, value)))
 
 // Fold over collision node entries
 let __foldCollision<'k, 'v, 'a>(ptr: RawPtr, count: Int64, i: Int64, acc: a, f: a -> k -> v -> a): a =
@@ -683,7 +683,7 @@ let __keysHelper<'k, 'v>(node: Dict<k, v>, acc: List<k>): List<k> =
         let ptr = Stdlib.Dict.__clearTag<k, v>(node) in
         if tag == 2 then
             let key = __raw_get<k>(ptr, 0) in
-            Stdlib.List.push<k>(acc, key)
+            Stdlib.List.prepend<k>(acc, key)
         else if tag == 1 then
             let bitmap = __raw_get<Int64>(ptr, 0) in
             Stdlib.Dict.__collectKeysFromChildren<k, v>(ptr, bitmap, 0, acc)
@@ -710,7 +710,7 @@ let __valuesHelper<'k, 'v>(node: Dict<k, v>, acc: List<v>): List<v> =
         let ptr = Stdlib.Dict.__clearTag<k, v>(node) in
         if tag == 2 then
             let value = __raw_get<v>(ptr, 8) in
-            Stdlib.List.push<v>(acc, value)
+            Stdlib.List.prepend<v>(acc, value)
         else if tag == 1 then
             let bitmap = __raw_get<Int64>(ptr, 0) in
             Stdlib.Dict.__collectValuesFromChildren<k, v>(ptr, bitmap, 0, acc)
@@ -738,7 +738,7 @@ let __entriesHelper<'k, 'v>(node: Dict<k, v>, acc: List<(k * v)>): List<(k * v)>
         if tag == 2 then
             let key = __raw_get<k>(ptr, 0) in
             let value = __raw_get<v>(ptr, 8) in
-            Stdlib.List.push<(k * v)>(acc, (key, value))
+            Stdlib.List.prepend<(k * v)>(acc, (key, value))
         else if tag == 1 then
             let bitmap = __raw_get<Int64>(ptr, 0) in
             Stdlib.Dict.__collectEntriesFromChildren<k, v>(ptr, bitmap, 0, acc)

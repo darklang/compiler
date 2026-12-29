@@ -81,8 +81,8 @@ let __round(context: Stdlib.__TlsServer.Context, now: Int64, remaining: List<Std
             | Handshake(_) -> let _ = Stdlib.__TlsServer.__close(candidate) in None
             | Http2(_) -> let _ = Stdlib.__TlsServer.__close(candidate) in None
             | Http1(current) -> Some(Stdlib.__TlsServer.Owner.Http1(Stdlib.__Http1Server.__status(context.http, current, now, 503z))) in
-          Stdlib.__TlsServer.__round(context, now, rest, match candidate with | None -> next | Some(candidate) -> Stdlib.List.push(next, candidate))
-        else Stdlib.__TlsServer.__round(context, now, rest, Stdlib.List.push(next, candidate))
+          Stdlib.__TlsServer.__round(context, now, rest, match candidate with | None -> next | Some(candidate) -> Stdlib.List.prepend(next, candidate))
+        else Stdlib.__TlsServer.__round(context, now, rest, Stdlib.List.prepend(next, candidate))
 
 let __interest(owner: Stdlib.__TlsServer.Owner): Stdlib.Option.Option<Stdlib.__Network.Interest> =
   match owner with
@@ -112,7 +112,7 @@ let __loop(context: Stdlib.__TlsServer.Context, listener: Stdlib.__Network.TcpLi
       else
         let accepting = Stdlib.List.__lengthInt(round.owners) < 64z in
         let listenerInterest = Stdlib.__Network.Interest { watch = listener.watch, readable = accepting, writable = false } in
-        let interests = Stdlib.List.push(Stdlib.List.filterMap(round.owners, Stdlib.__TlsServer.__interest), listenerInterest) in
+        let interests = Stdlib.List.prepend(Stdlib.List.filterMap(round.owners, Stdlib.__TlsServer.__interest), listenerInterest) in
         match Stdlib.__Network.waitSockets(interests, if Stdlib.List.any(round.owners, Stdlib.__TlsServer.__immediate) then 0 else 100) with
         | Error(code) ->
           if code == 4 then Stdlib.__TlsServer.__loop(context, listener, round)

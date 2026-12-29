@@ -65,7 +65,7 @@ let __numberBytes(data: Bytes, position: Int64, remaining: Int64, value: Int64):
 let __maskedNumber(packet: Bytes, offset: Int64, length: Int64, mask: Bytes, index: Int64, bytes: List<Int64>): Bytes =
   if index == length then Stdlib.Blob.__fromInt64List(Stdlib.List.reverse(bytes))
   else Stdlib.__QuicCrypto.__maskedNumber(packet, offset, length, mask, index + 1,
-         Stdlib.List.push(bytes, Stdlib.Int64.bitwiseXor(Stdlib.Blob.__getByte(packet, offset + index),
+         Stdlib.List.prepend(bytes, Stdlib.Int64.bitwiseXor(Stdlib.Blob.__getByte(packet, offset + index),
            Stdlib.Blob.__getByte(mask, index + 1))))
 
 let __firstMask(first: Int64, mask: Bytes): Int64 =

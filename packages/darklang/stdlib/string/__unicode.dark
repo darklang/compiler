@@ -59,7 +59,7 @@ let __decode(value: String, index: Int64, acc: List<Int64>): Stdlib.Result.Resul
         match Stdlib.String.__Unicode.decodeAt(value, index) with
         | Error(error) -> Error(error)
         | Ok(decoded) ->
-            Stdlib.String.__Unicode.__decode(value, index + Stdlib.Tuple2.second(decoded), Stdlib.List.push(acc, Stdlib.Tuple2.first(decoded)))
+            Stdlib.String.__Unicode.__decode(value, index + Stdlib.Tuple2.second(decoded), Stdlib.List.prepend(acc, Stdlib.Tuple2.first(decoded)))
 
 let decode(value: String): Stdlib.Result.Result<List<Int64>, Stdlib.String.__Unicode.Utf8Error> =
     Stdlib.String.__Unicode.__decode(value, 0, [])
@@ -183,8 +183,8 @@ let __insertCanonical(codepoint: Int64, ccc: Int64, segment: List<Int64>): List<
     | [] -> [codepoint]
     | head :: rest ->
         let headClass = Stdlib.String.__Unicode.combiningClass(head) in
-        if headClass != 0 && headClass > ccc then Stdlib.List.push(segment, codepoint)
-        else Stdlib.List.push(Stdlib.String.__Unicode.__insertCanonical(codepoint, ccc, rest), head)
+        if headClass != 0 && headClass > ccc then Stdlib.List.prepend(segment, codepoint)
+        else Stdlib.List.prepend(Stdlib.String.__Unicode.__insertCanonical(codepoint, ccc, rest), head)
 
 let __reorder(codepoints: List<Int64>, segment: List<Int64>, acc: List<Int64>): List<Int64> =
     match codepoints with
@@ -217,8 +217,8 @@ let __replaceStarter(acc: List<Int64>, composed: Int64): List<Int64> =
     match acc with
     | [] -> []
     | head :: rest ->
-        if Stdlib.String.__Unicode.combiningClass(head) == 0 then Stdlib.List.push(rest, composed)
-        else Stdlib.List.push(Stdlib.String.__Unicode.__replaceStarter(rest, composed), head)
+        if Stdlib.String.__Unicode.combiningClass(head) == 0 then Stdlib.List.prepend(rest, composed)
+        else Stdlib.List.prepend(Stdlib.String.__Unicode.__replaceStarter(rest, composed), head)
 
 let __compose(codepoints: List<Int64>, starter: Stdlib.Option.Option<Int64>, lastClass: Int64, acc: List<Int64>): List<Int64> =
     match codepoints with
@@ -235,8 +235,8 @@ let __compose(codepoints: List<Int64>, starter: Stdlib.Option.Option<Int64>, las
         | Some(composed) ->
             Stdlib.String.__Unicode.__compose(rest, Some(composed), lastClass, Stdlib.String.__Unicode.__replaceStarter(acc, composed))
         | None ->
-            if ccc == 0 then Stdlib.String.__Unicode.__compose(rest, Some(codepoint), 0, Stdlib.List.push(acc, codepoint))
-            else Stdlib.String.__Unicode.__compose(rest, starter, ccc, Stdlib.List.push(acc, codepoint))
+            if ccc == 0 then Stdlib.String.__Unicode.__compose(rest, Some(codepoint), 0, Stdlib.List.prepend(acc, codepoint))
+            else Stdlib.String.__Unicode.__compose(rest, starter, ccc, Stdlib.List.prepend(acc, codepoint))
 
 let normalize(value: String): Stdlib.Result.Result<String, Stdlib.String.__Unicode.Utf8Error> =
     match Stdlib.String.__Unicode.decode(value) with
@@ -305,7 +305,7 @@ let __nfcWindows(value: String, candidate: Int64, length: Int64, windows: List<(
         let start = Stdlib.String.__Unicode.__nfcBoundaryBefore(value, candidate) in
         let stop = Stdlib.String.__Unicode.__nfcBoundaryAfter(value, candidate + Stdlib.String.__utf8Width(Stdlib.String.__byteAtUnchecked(value, candidate)), length) in
         let next = Stdlib.String.__Unicode.__firstNfcCandidate(value, stop, length) in
-        Stdlib.String.__Unicode.__nfcWindows(value, next, length, Stdlib.List.push(windows, (start, stop)))
+        Stdlib.String.__Unicode.__nfcWindows(value, next, length, Stdlib.List.prepend(windows, (start, stop)))
 
 // Where NFC pieces of `value` meet at byte `join`, the stretch around it that may change under
 // NFC, merged into `windows` (last first). Nothing changes across an NFC boundary.
@@ -318,20 +318,20 @@ let __joinWindow(value: String, join: Int64, windows: List<(Int64 * Int64)>): Li
         match windows with
         | previous :: rest ->
             if start < Stdlib.Tuple2.second(previous) then
-                Stdlib.List.push(rest, (Stdlib.Tuple2.first(previous), (if stop > Stdlib.Tuple2.second(previous) then stop else Stdlib.Tuple2.second(previous))))
-            else Stdlib.List.push(windows, (start, stop))
+                Stdlib.List.prepend(rest, (Stdlib.Tuple2.first(previous), (if stop > Stdlib.Tuple2.second(previous) then stop else Stdlib.Tuple2.second(previous))))
+            else Stdlib.List.prepend(windows, (start, stop))
         | [] -> [(start, stop)]
 
 let __renormalizeWindows(value: String, windows: List<(Int64 * Int64)>, from: Int64, pieces: List<String>): String =
     match windows with
     | [] ->
-        let all = Stdlib.List.push(pieces, Stdlib.String.__byteSlice(value, from, Stdlib.String.__byteLength(value))) in
+        let all = Stdlib.List.prepend(pieces, Stdlib.String.__byteSlice(value, from, Stdlib.String.__byteLength(value))) in
         Stdlib.String.__joinRaw(Stdlib.List.reverse(all), "")
     | window :: rest ->
         let start = Stdlib.Tuple2.first(window) in
         let stop = Stdlib.Tuple2.second(window) in
         let normalized = Stdlib.String.__Unicode.__normalizeAll(Stdlib.String.__byteSlice(value, start, stop)) in
-        Stdlib.String.__Unicode.__renormalizeWindows(value, rest, stop, Stdlib.List.push(Stdlib.List.push(pieces, Stdlib.String.__byteSlice(value, from, start)), normalized))
+        Stdlib.String.__Unicode.__renormalizeWindows(value, rest, stop, Stdlib.List.prepend(Stdlib.List.prepend(pieces, Stdlib.String.__byteSlice(value, from, start)), normalized))
 
 // `value`, built by joining NFC pieces, in NFC: only the `windows` (last first) around joins can
 // have changed. Pieces that are not NFC stay as they are, as in the interpreter.

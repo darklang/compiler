@@ -48,12 +48,12 @@ let __retain(entries: List<Stdlib.__Http3Pool.Entry>, count: Int64): List<Stdlib
   | [] -> []
   | entry :: rest ->
     if count >= 8 then let _ = Stdlib.__Http3.close(entry.state.wire) in Stdlib.__Http3Pool.__retain(rest, count)
-    else Stdlib.List.push(Stdlib.__Http3Pool.__retain(rest, count + 1), entry)
+    else Stdlib.List.prepend(Stdlib.__Http3Pool.__retain(rest, count + 1), entry)
 
 let put(state: Stdlib.__Http3Pool.State, entry: Stdlib.__Http3Pool.Entry, now: Int64): Stdlib.__Http3Pool.State =
   let remaining = Stdlib.List.filter(state.entries, fun current ->
     if Stdlib.__Http3Pool.__sameOrigin(entry.origin, current.origin) then let _ = Stdlib.__Http3.close(current.state.wire) in false else true) in
-  Stdlib.__Http3Pool.State { entries = Stdlib.__Http3Pool.__retain(Stdlib.List.push(remaining, { entry with idle = now }), 0) }
+  Stdlib.__Http3Pool.State { entries = Stdlib.__Http3Pool.__retain(Stdlib.List.prepend(remaining, { entry with idle = now }), 0) }
 
 let exchange(entry: Stdlib.__Http3Pool.Entry, method: String, url: Stdlib.__HttpWire.Url, headers: List<(String * String)>, body: Bytes): Stdlib.Result.Result<Stdlib.__Http3Pool.Completed, Stdlib.HttpClient.RequestError> =
   let result = Stdlib.__Http2Fields.requestFields(method, url, headers, body) |> Stdlib.Result.andThen(fun fields ->

@@ -68,7 +68,7 @@ let rec collectHelperTypes symbols aliases expr =
       equality for ErrorSegment here expands its recursive Dval fields. *)
         | ( Some
               ( "Darklang.Stdlib.List.reverse" | "Darklang.Stdlib.List.fold"
-              | "Darklang.Stdlib.List.push" | "Darklang.Stdlib.List.map"
+              | "Darklang.Stdlib.List.prepend" | "Darklang.Stdlib.List.map"
               | "Darklang.Stdlib.List.concat" | "Darklang.Stdlib.List.append"
               | "Darklang.Stdlib.List.head"
               | "Darklang.Stdlib.List.getAt" | "Darklang.Stdlib.List.indexedMap"

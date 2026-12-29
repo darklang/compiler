@@ -173,7 +173,7 @@ let __decode(data: Bytes, position: Int64, size: Int64, count: Int64, fields: Li
       let entry = (field.name, field.value) in
       let nextSize = size + Stdlib.__Hpack.__entrySize(entry) in
       if nextSize > 65536 then Error("QPACK header list too large")
-      else Stdlib.__Qpack.__decode(data, field.next, nextSize, count + 1, Stdlib.List.push(fields, entry))
+      else Stdlib.__Qpack.__decode(data, field.next, nextSize, count + 1, Stdlib.List.prepend(fields, entry))
 
 let decode(data: Bytes): Stdlib.Result.Result<List<(String * String)>, String> =
   if Stdlib.Blob.__byteLength(data) > 65536 then Error("QPACK field section too large")
@@ -201,7 +201,7 @@ let __staticIndex(name: String, value: String, exact: Bool, index: Int64): Stdli
 
 let __encode(fields: List<(String * String)>, size: Int64, count: Int64, blocks: List<Bytes>): Stdlib.Result.Result<Bytes, String> =
   match fields with
-  | [] -> Ok(Stdlib.Blob.concat(Stdlib.List.push(Stdlib.List.reverse(blocks), Stdlib.Blob.__fromInt64List([0, 0]))))
+  | [] -> Ok(Stdlib.Blob.concat(Stdlib.List.prepend(Stdlib.List.reverse(blocks), Stdlib.Blob.__fromInt64List([0, 0]))))
   | entry :: rest ->
     let (name, value) = entry in
     let nextSize = size + Stdlib.__Hpack.__entrySize(entry) in
@@ -221,7 +221,7 @@ let __encode(fields: List<(String * String)>, size: Int64, count: Int64, blocks:
           let bytes = if huffman then compressed else raw in
           Stdlib.Blob.concat([Stdlib.__Hpack.encodeInteger(3, (if huffman then 56 else 48), Stdlib.Blob.__byteLength(bytes)), bytes]) in
         Stdlib.Blob.concat([reference, Stdlib.__Hpack.encodeText(value)]) in
-      Stdlib.__Qpack.__encode(rest, nextSize, count + 1, Stdlib.List.push(blocks, block))
+      Stdlib.__Qpack.__encode(rest, nextSize, count + 1, Stdlib.List.prepend(blocks, block))
 
 let encode(fields: List<(String * String)>): Stdlib.Result.Result<Bytes, String> =
   Stdlib.__Qpack.__encode(fields, 0, 0, [])

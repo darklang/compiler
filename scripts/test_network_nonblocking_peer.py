@@ -19,7 +19,7 @@ let readAll (connection: Stdlib.__Network.TcpConnection) (deadline: Int64) (piec
       match available with
       | Some(bytes) ->
         if Stdlib.Blob.__byteLength(bytes) == 0s64 then Ok (Stdlib.Blob.concat (Stdlib.List.reverse(pieces)))
-        else readAll(connection, deadline, (Stdlib.List.push(pieces, bytes)))
+        else readAll(connection, deadline, (Stdlib.List.prepend(pieces, bytes)))
       | None -> match connection.watch with
         | None -> Error("Missing watch")
         | Some(watch) -> Stdlib.__Network.waitSockets([Stdlib.__Network.Interest { watch = watch, readable = true, writable = false }], 100s64)

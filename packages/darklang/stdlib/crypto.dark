@@ -86,7 +86,7 @@ let __bytesToListFrom(b: Bytes, index: Int64, len: Int64, acc: List<Int64>): Lis
         Stdlib.List.reverse(acc)
     else
         let byte = Stdlib.Blob.__getByte(b, index) in
-        Stdlib.Crypto.__bytesToListFrom(b, index + 1, len, Stdlib.List.push(acc, byte))
+        Stdlib.Crypto.__bytesToListFrom(b, index + 1, len, Stdlib.List.prepend(acc, byte))
 
 // XOR two byte lists of same length
 // Note: Using nested matches because tuple+cons patterns in recursive functions with accumulators
@@ -97,17 +97,17 @@ let __xorByteLists(a: List<Int64>, b: List<Int64>, acc: List<Int64>): List<Int64
     | x :: xs ->
         match b with
         | [] -> Stdlib.List.reverse(acc)
-        | y :: ys -> Stdlib.Crypto.__xorByteLists(xs, ys, Stdlib.List.push(acc, Stdlib.Int64.bitwiseXor(x, y)))
+        | y :: ys -> Stdlib.Crypto.__xorByteLists(xs, ys, Stdlib.List.prepend(acc, Stdlib.Int64.bitwiseXor(x, y)))
 
 // Create a list of N zeros
 let __zeros(n: Int64, acc: List<Int64>): List<Int64> =
     if n <= 0 then acc
-    else Stdlib.Crypto.__zeros(n - 1, Stdlib.List.push(acc, 0))
+    else Stdlib.Crypto.__zeros(n - 1, Stdlib.List.prepend(acc, 0))
 
 // Create a list of N copies of a byte
 let __repeat(byte: Int64, n: Int64, acc: List<Int64>): List<Int64> =
     if n <= 0 then acc
-    else Stdlib.Crypto.__repeat(byte, n - 1, Stdlib.List.push(acc, byte))
+    else Stdlib.Crypto.__repeat(byte, n - 1, Stdlib.List.prepend(acc, byte))
 
 // =============================================================================
 // MD5 Implementation
@@ -370,7 +370,7 @@ let __md5BuildPadding(dataLen: Int64): List<Int64> =
     let zeros = Stdlib.Crypto.__zeros(zerosNeeded, []) in
     // 0x80 + zeros + 8-byte little-endian length
     // Use cons and append instead of flatten to avoid compiler bug with list-of-lists
-    let part1 = Stdlib.List.push(zeros, 128) in
+    let part1 = Stdlib.List.prepend(zeros, 128) in
     Stdlib.List.concat(part1, Stdlib.Crypto.__int64ToLE(bitLen))
 
 // Copy data bytes to list
@@ -379,7 +379,7 @@ let __copyDataToList(data: Bytes, index: Int64, len: Int64, acc: List<Int64>): L
         Stdlib.List.reverse(acc)
     else
         let byte = Stdlib.Blob.__getByte(data, index) in
-        Stdlib.Crypto.__copyDataToList(data, index + 1, len, Stdlib.List.push(acc, byte))
+        Stdlib.Crypto.__copyDataToList(data, index + 1, len, Stdlib.List.prepend(acc, byte))
 
 // Process all 64-byte blocks
 let __md5ProcessBlocks(h0: Int64, h1: Int64, h2: Int64, h3: Int64, padded: Bytes, offset: Int64, totalLen: Int64): (Int64 * Int64 * Int64 * Int64) =
@@ -505,7 +505,7 @@ let __sha256BuildPadding(dataLen: Int64): List<Int64> =
     let zerosNeeded = if remainder <= 56 then 56 - remainder else 120 - remainder in
     let zeros = Stdlib.Crypto.__zeros(zerosNeeded, []) in
     // Use cons and append instead of flatten to avoid compiler bug with list-of-lists
-    let part1 = Stdlib.List.push(zeros, 128) in
+    let part1 = Stdlib.List.prepend(zeros, 128) in
     Stdlib.List.concat(part1, Stdlib.Crypto.__int64ToBE(bitLen))
 
 // Process all 64-byte blocks for SHA-1 (using paired tuples)
@@ -1010,7 +1010,7 @@ let __sha384BuildPadding(dataLen: Int64): List<Int64> =
     // 8 bytes of zeros for high 64 bits of length (we only support < 2^64 bit messages)
     let highLen = Stdlib.Crypto.__zeros(8, []) in
     // Use cons and append instead of flatten to avoid compiler bug with list-of-lists
-    let part1 = Stdlib.List.push(zeros, 128) in
+    let part1 = Stdlib.List.prepend(zeros, 128) in
     let part2 = Stdlib.List.concat(part1, highLen) in
     Stdlib.List.concat(part2, Stdlib.Crypto.__int64ToBE(bitLen))
 
@@ -1120,7 +1120,7 @@ let __secureRandomFill(buffer: RawPtr, length: Int64): Int64 = -38
 let __secureRandomRead(buffer: RawPtr, index: Int64, length: Int64, acc: List<Int64>): Bytes =
     if index == length then Stdlib.Blob.__fromInt64List(Stdlib.List.reverse(acc))
     else Stdlib.Crypto.__secureRandomRead(buffer, index + 1, length,
-           Stdlib.List.push(acc, __raw_get_byte(buffer, index)))
+           Stdlib.List.prepend(acc, __raw_get_byte(buffer, index)))
 
 let __secureRandomBytes(length: Int64): Stdlib.Result.Result<Bytes, String> =
     if length < 0 || length > 256 then

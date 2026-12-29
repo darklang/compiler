@@ -27,7 +27,7 @@ let __expandNext(key: Bytes, info: Bytes, blocksRemaining: Int64, previous: Byte
                   [previous, info, Stdlib.Blob.__fromInt64List([counter])]) in
     let block = Stdlib.Crypto.sha256hmac(key, input) in
     Stdlib.__Tls13.__expandNext(key, info, blocksRemaining - 1, block,
-      Stdlib.List.push(blocks, block), counter + 1)
+      Stdlib.List.prepend(blocks, block), counter + 1)
 
 // SHA-256 produces 32 bytes per block; RFC 5869 limits expansion to 255 blocks.
 let hkdfExpand(pseudoRandomKey: Bytes, info: Bytes, length: Int64): Stdlib.Result.Result<Bytes, String> =
@@ -46,7 +46,7 @@ let __expandNext384(key: Bytes, info: Bytes, blocksRemaining: Int64, previous: B
                   [previous, info, Stdlib.Blob.__fromInt64List([counter])]) in
     let block = Stdlib.Crypto.__sha384hmac(key, input) in
     Stdlib.__Tls13.__expandNext384(key, info, blocksRemaining - 1, block,
-      Stdlib.List.push(blocks, block), counter + 1)
+      Stdlib.List.prepend(blocks, block), counter + 1)
 
 let hkdfExpand384(pseudoRandomKey: Bytes, info: Bytes, length: Int64): Stdlib.Result.Result<Bytes, String> =
   if length < 0 || length > 12240 then Error("Invalid HKDF output length")
@@ -344,7 +344,7 @@ let __nonceBytes(iv: Bytes, sequence: Int64, index: Int64, acc: List<Int64>): By
       if index < 4 then 0
       else Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(sequence, shift), 255) in
     Stdlib.__Tls13.__nonceBytes(iv, sequence, index + 1,
-      Stdlib.List.push(acc,
+      Stdlib.List.prepend(acc,
         Stdlib.Int64.bitwiseXor(Stdlib.Blob.__getByte(iv, index), sequenceByte)))
 
 let __nextKeys(keys: Stdlib.__Tls13.TrafficKeys): Stdlib.__Tls13.TrafficKeys =

@@ -78,12 +78,12 @@ let __events(state: Stdlib.__Http3Control.State, input: List<Stdlib.__Http3Strea
     | Chunk((kind, data)) ->
       if kind != 4 && kind != 7 && kind != 13 then Stdlib.__Http3Control.__events(state, rest, events)
       else if state.parts >= 1024 then Error(Stdlib.__Http3Wire.connectionFailure(263, "Too many HTTP/3 control fragments"))
-      else Stdlib.__Http3Control.__events({ state with pieces = Stdlib.List.push(state.pieces, data), parts = state.parts + 1 }, rest, events)
+      else Stdlib.__Http3Control.__events({ state with pieces = Stdlib.List.prepend(state.pieces, data), parts = state.parts + 1 }, rest, events)
     | End(kind) ->
       match Stdlib.__Http3Control.__end(state, kind) with
       | Error(message) -> Error(message)
       | Ok((next, None)) -> Stdlib.__Http3Control.__events(next, rest, events)
-      | Ok((next, Some(item))) -> Stdlib.__Http3Control.__events(next, rest, Stdlib.List.push(events, item))
+      | Ok((next, Some(item))) -> Stdlib.__Http3Control.__events(next, rest, Stdlib.List.prepend(events, item))
 
 let feed(state: Stdlib.__Http3Control.State, data: Bytes): Stdlib.Result.Result<Stdlib.__Http3Control.Received, Stdlib.__Http3Wire.Failure> =
   match Stdlib.__Http3Stream.feed(state.framing, data) with

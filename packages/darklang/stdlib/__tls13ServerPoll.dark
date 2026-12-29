@@ -36,7 +36,7 @@ let __sealFlight(keys: Stdlib.__Tls13.TrafficKeys, data: Bytes, offset: Int64, r
   else
     let size = if remaining > 16384 then 16384 else remaining in
     Stdlib.__Tls13.sealRecord(keys, 22, Stdlib.__Http2Wire.__slice(data, offset, size)) |> Stdlib.Result.andThen(fun sealed ->
-      Stdlib.__Tls13ServerPoll.__sealFlight(sealed.nextKeys, data, offset + size, Stdlib.List.push(records, sealed.bytes)))
+      Stdlib.__Tls13ServerPoll.__sealFlight(sealed.nextKeys, data, offset + size, Stdlib.List.prepend(records, sealed.bytes)))
 
 let __flight(flight: Stdlib.__Tls13ServerHandshake.Flight, pending: Bytes): Stdlib.Result.Result<Stdlib.__Tls13ServerPoll.State, String> =
   if Stdlib.Blob.__byteLength(flight.encrypted) > 131072 then Error("TLS server flight exceeds limit")

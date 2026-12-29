@@ -92,7 +92,7 @@ let call (env : env) name values = Call (resolveFunction env name, args values)
 
 let listPush (env : env) elementType list value =
   TypeApp
-    ( resolveFunction env "Darklang.Stdlib.List.push",
+    ( resolveFunction env "Darklang.Stdlib.List.prepend",
       [ checkedType elementType ],
       args [ list; value ] )
 
@@ -1628,7 +1628,7 @@ and ensureDictDecoder (env : env) valueType (state : state) =
       in
       let withValue =
         TypeApp
-          ( resolveFunction env "Darklang.Stdlib.Dict.setOverridingDuplicates",
+          ( resolveFunction env "Darklang.Stdlib.Dict.set",
             checkedTypeArgs [ AST.TString; valueType ],
             args
               [ local "__dict" bindings; key; local "__decoded_value" bindings ]
@@ -2746,9 +2746,9 @@ let rewriteProgram ?(generics = M.empty) (env : Types.typeCheckEnv) program =
            "Darklang.Stdlib.Json.__writerSeparator";
            "Darklang.Stdlib.Json.__writerWriteRaw";
            "Darklang.Stdlib.Json.__writerWriteString";
-           "Darklang.Stdlib.List.push";
+           "Darklang.Stdlib.List.prepend";
            "Darklang.Stdlib.Dict.toList";
-           "Darklang.Stdlib.Dict.setOverridingDuplicates";
+           "Darklang.Stdlib.Dict.set";
            "Darklang.Stdlib.Dict.get";
            "Darklang.Stdlib.UInt128.toString";
            "Darklang.Stdlib.UInt16.toString";

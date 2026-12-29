@@ -193,7 +193,7 @@ let float32FromBits(bits: UInt32): Float32 =
 
 
 let dictSet<'k, 'v>(dict: Dict<k, v>, key: k, value: v): Dict<k, v> =
-    Darklang.Stdlib.Dict.__setOverwriting(dict, __dict_check_key(key), value)
+    Darklang.Stdlib.Dict.set(dict, key, value)
 
 
 let float64Sqrt(value: Float): Float =
@@ -333,7 +333,7 @@ let listUniqueBy(list: List<'a>, fn: 'a -> 'b): List<'a> =
 
 
 let listPrepend(list: List<'t>, value: 't): List<'t> =
-    Darklang.Stdlib.List.__prepend(list, value)
+    Darklang.Stdlib.List.prepend(list, value)
 
 
 let listFindFirst(list: List<'a>, fn: ('a) -> Bool): Stdlib.Option.Option<'a> =

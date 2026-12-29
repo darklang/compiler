@@ -5,7 +5,7 @@
 let joinFusionChunk (n: Int64) (value: String): String =
   if n == 0s64 then value else joinFusionChunk((n - 1s64), (value + value))
 let repeatChunk (n: Int64) (chunk: String) (chunks: List<String>): List<String> =
-  if n == 0s64 then chunks else repeatChunk((n - 1s64), chunk, (Stdlib.List.push(chunks, chunk)))
+  if n == 0s64 then chunks else repeatChunk((n - 1s64), chunk, (Stdlib.List.prepend(chunks, chunk)))
 
 // Basic string literal printing
 "hello" = "hello"
@@ -82,7 +82,7 @@ let chunk = joinFusionChunk(17s64, "x") in Stdlib.String.getByteAt((Stdlib.Strin
 Stdlib.String.join((["e", "\u0301"]), "") = "é"
 
 // Character-list construction uses the same one-allocation builder path.
-let repeatJoinChar (n: Int64) (chars: List<Char>): List<Char> = if n == 0s64 then chars else repeatJoinChar((n - 1s64), (Stdlib.List.push(chars, 'x'))); let chars = repeatJoinChar(1000s64, []) in Stdlib.String.byteLength (Stdlib.String.fromList(chars)) = 1000s64
+let repeatJoinChar (n: Int64) (chars: List<Char>): List<Char> = if n == 0s64 then chars else repeatJoinChar((n - 1s64), (Stdlib.List.prepend(chars, 'x'))); let chars = repeatJoinChar(1000s64, []) in Stdlib.String.byteLength (Stdlib.String.fromList(chars)) = 1000s64
 
 // Concatenation in let binding
 let result = "foo" + "bar" in result = "foobar"

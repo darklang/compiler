@@ -17,7 +17,7 @@ type Packet =
 
 let __versions(data: Bytes, position: Int64, versions: List<Int64>): List<Int64> =
   if position == Stdlib.Blob.__byteLength(data) then Stdlib.List.reverse(versions)
-  else Stdlib.__QuicPacket.__versions(data, position + 4, Stdlib.List.push(versions, Stdlib.__QuicCrypto.__numberBytes(data, position, 4, 0)))
+  else Stdlib.__QuicPacket.__versions(data, position + 4, Stdlib.List.prepend(versions, Stdlib.__QuicCrypto.__numberBytes(data, position, 4, 0)))
 
 let __protected(kind: Stdlib.__QuicPacket.Kind, destination: Bytes, source: Bytes, token: Bytes, data: Bytes, lengthOffset: Int64): Stdlib.Result.Result<Stdlib.__QuicPacket.Packet, String> =
   match Stdlib.__QuicWire.parseInteger(data, lengthOffset) with

@@ -274,7 +274,7 @@ let runtimeFunctionNames =
     "Darklang.Stdlib.Float32.__display";
     "Darklang.Stdlib.Blob.__evalDisplay";
     "Darklang.Stdlib.Decimal.__display";
-    "Darklang.Stdlib.List.push";
+    "Darklang.Stdlib.List.prepend";
     "Darklang.Stdlib.Pretty.concat";
     "Darklang.Stdlib.Pretty.render";
     "Darklang.Stdlib.Pretty.text";
@@ -892,7 +892,7 @@ let docBraced symbols opening closing parts =
 
 let docPush symbols list value =
   C.TypeApp
-    ( resolveFunction symbols "Darklang.Stdlib.List.push",
+    ( resolveFunction symbols "Darklang.Stdlib.List.prepend",
       C.checkedTypeArgs [ docType ],
       args [ list; value ] )
 

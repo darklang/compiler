@@ -6,7 +6,7 @@ Stdlib.Int128.toString (-170141183460469231731687303715884105728s128) = "-170141
 Stdlib.UInt128.parse("340282366920938463463374607431768211455") = Ok(340282366920938463463374607431768211455u128)
 let build (remaining: Int64) (value: UInt128) (values: List<UInt128>) : List<UInt128> =
     if remaining <= 0s64 then values
-    else build((remaining - 1s64), (Stdlib.UInt128.add(value, 1u128)), (Stdlib.List.push(values, value)))
+    else build((remaining - 1s64), (Stdlib.UInt128.add(value, 1u128)), (Stdlib.List.prepend(values, value)))
 let consume (values: List<UInt128>) (checksum: Int64) : Int64 =
     match values with
     | [] -> checksum

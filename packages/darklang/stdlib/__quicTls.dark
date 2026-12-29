@@ -48,7 +48,7 @@ let __parameters(body: Bytes, position: Int64, seen: List<Int64>, parameters: St
     else if kind == 57 && (length == 0 || length > 4096) then Error("Invalid QUIC transport parameters length")
     else
       let next = if kind == 57 then Some(Stdlib.__Http2Wire.__slice(body, position + 4, length)) else parameters in
-      Stdlib.__QuicTls.__parameters(body, position + 4 + length, Stdlib.List.push(seen, kind), next)
+      Stdlib.__QuicTls.__parameters(body, position + 4 + length, Stdlib.List.prepend(seen, kind), next)
 
 let __fromTranscript(transcript: Bytes): Stdlib.Result.Result<Bytes, String> =
   match Stdlib.__Tls13Handshake.parseHandshakeFrame(transcript) with

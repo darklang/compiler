@@ -240,7 +240,7 @@ let __headers(blob: Bytes, offset: Int64, count: Int64, start: Int64, acc: List<
                         Error(Stdlib.__HttpWire.ParseError.Invalid("Malformed HTTP header"))
                     else
                         Stdlib.__HttpWire.__headers(blob, next, count + 1, start,
-                            Stdlib.List.push(acc, (name, Stdlib.String.trim(value))))
+                            Stdlib.List.prepend(acc, (name, Stdlib.String.trim(value))))
 
 let __status(line: String): Stdlib.Result.Result<Int64, Stdlib.__HttpWire.ParseError> =
     match Stdlib.String.splitFirst(line, " ") with
@@ -341,7 +341,7 @@ let __chunksWithLimit(limit: Int64, blob: Bytes, offset: Int64, total: Int64, co
                     else
                         let chunk = Stdlib.Blob.slice(blob, dataStart, size) in
                         Stdlib.__HttpWire.__chunksWithLimit(limit, blob, dataStart + size + 2, total + size, count + 1,
-                            Stdlib.List.push(acc, chunk))
+                            Stdlib.List.prepend(acc, chunk))
 
 let __chunks(blob: Bytes, offset: Int64, total: Int64, count: Int64, acc: List<Bytes>): Stdlib.Result.Result<(Bytes * Int64), Stdlib.__HttpWire.ParseError> =
     Stdlib.__HttpWire.__chunksWithLimit(104857600, blob, offset, total, count, acc)

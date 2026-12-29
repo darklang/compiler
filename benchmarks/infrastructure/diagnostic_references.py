@@ -165,7 +165,7 @@ def adapt_interpreter_source(source: str, arguments: tuple[str, ...]) -> str:
             "(length: BigInt) (reversed: List<String>) : List<String> =\n"
             "    if index >= length then Stdlib.List.reverse(reversed)\n"
             "    else interpreterToGraphemesLoop(value, index + 1, length, "
-            "Stdlib.List.push(reversed, Stdlib.String.slice(value, index, index + 1)))\n\n"
+            "Stdlib.List.prepend(reversed, Stdlib.String.slice(value, index, index + 1)))\n\n"
             "let interpreterToGraphemes (value: String) : List<String> =\n"
             "    interpreterToGraphemesLoop(value, 0, Stdlib.String.length(value), [])\n\n"
             + transformed

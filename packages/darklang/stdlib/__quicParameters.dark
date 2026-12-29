@@ -63,7 +63,7 @@ let __entries(sender: Stdlib.__QuicParameters.Sender, data: Bytes, position: Int
             let bytes = Stdlib.__Http2Wire.__slice(data, length.next, length.value) in
             Stdlib.__QuicParameters.__entry(sender, id.value, bytes) |> Stdlib.Result.andThen(fun entry ->
               Stdlib.__QuicParameters.__entries(sender, data, length.next + length.value,
-                Stdlib.List.push(seen, id.value), Stdlib.List.push(entries, entry)))
+                Stdlib.List.prepend(seen, id.value), Stdlib.List.prepend(entries, entry)))
 
 let __number(entries: List<Stdlib.__QuicParameters.Entry>, id: Int64, fallback: Int64): Int64 =
   match entries with

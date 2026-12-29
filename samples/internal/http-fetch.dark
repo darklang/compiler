@@ -64,7 +64,7 @@ let emitTextLines (parts: List<String>) (depth: Int64) (lines: List<String>) : L
         let trimmed = Stdlib.String.trim(part) in
         let next =
             if trimmed == "" then lines
-            else Stdlib.List.push(lines, (indent(depth) + trimmed)) in
+            else Stdlib.List.prepend(lines, (indent(depth) + trimmed)) in
         emitTextLines(rest, depth, next)
 
 let emitRawLines (parts: List<String>) (depth: Int64) (lines: List<String>) : List<String> =
@@ -73,7 +73,7 @@ let emitRawLines (parts: List<String>) (depth: Int64) (lines: List<String>) : Li
     | part :: rest ->
         let next =
             if part == "" then lines
-            else Stdlib.List.push(lines, (indent(depth) + part)) in
+            else Stdlib.List.prepend(lines, (indent(depth) + part)) in
         emitRawLines(rest, depth, next)
 
 let rawClose (html: String) (position: Int64) (name: String) : Int64 =
@@ -115,7 +115,7 @@ let formatFrom (html: String) (position: Int64) (depth: Int64)
                               Stdlib.String.startsWith(tag, "<?") || name == "" in
             let selfClosing = Stdlib.String.endsWith(tag, "/>") || voidTag(name) in
             let lineDepth = if closing && depth > 0s64 then depth - 1s64 else depth in
-            let next = Stdlib.List.push(lines, (indent(lineDepth) + tag)) in
+            let next = Stdlib.List.prepend(lines, (indent(lineDepth) + tag)) in
             let nextDepth =
                 if closing then lineDepth
                 else if declaration || selfClosing || depth >= 64s64 then depth

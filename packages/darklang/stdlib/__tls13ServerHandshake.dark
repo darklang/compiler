@@ -51,7 +51,7 @@ let __flight(identity: Stdlib.TlsServerIdentity.Identity, offer: Stdlib.__Tls13S
         Stdlib.__Tls13Handshake.__deriveHandshakeSecretsTranscript(shared, Stdlib.Blob.concat([prefix, offer.raw, hello])) |> Stdlib.Result.andThen(fun secrets ->
           Stdlib.__TlsAlpn.offer(if protocol == "" then [] else [protocol]) |> Stdlib.Result.andThen(fun alpn ->
             let extensions = if protocol == "" then [] else [Stdlib.__Tls13.__extension(16, alpn)] in
-            let extensions = match parameters with | None -> extensions | Some(data) -> Stdlib.List.push(extensions, Stdlib.__Tls13.__extension(57, data)) in
+            let extensions = match parameters with | None -> extensions | Some(data) -> Stdlib.List.prepend(extensions, Stdlib.__Tls13.__extension(57, data)) in
             let extensions = Stdlib.__Tls13ServerHandshake.__message(8, Stdlib.__Tls13ServerHandshake.__extensions(extensions)) in
             let certificate = Stdlib.__Tls13ServerHandshake.__certificate(identity.certificates) in
             let transcript = Stdlib.Blob.concat([secrets.transcript, extensions, certificate]) in

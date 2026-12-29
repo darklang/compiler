@@ -22,9 +22,9 @@ let __merge(incoming: Stdlib.__QuicReassembly.Segment, segments: List<Stdlib.__Q
   match segments with
   | [] -> Ok([incoming])
   | head :: tail ->
-    if Stdlib.__QuicReassembly.__end(incoming) < head.offset then Ok(Stdlib.List.push(segments, incoming))
+    if Stdlib.__QuicReassembly.__end(incoming) < head.offset then Ok(Stdlib.List.prepend(segments, incoming))
     else if Stdlib.__QuicReassembly.__end(head) < incoming.offset then
-      Stdlib.__QuicReassembly.__merge(incoming, tail) |> Stdlib.Result.map(fun merged -> Stdlib.List.push(merged, head))
+      Stdlib.__QuicReassembly.__merge(incoming, tail) |> Stdlib.Result.map(fun merged -> Stdlib.List.prepend(merged, head))
     else
       let first = if incoming.offset < head.offset then incoming else head in
       let second = if incoming.offset < head.offset then head else incoming in

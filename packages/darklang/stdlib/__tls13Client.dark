@@ -98,7 +98,7 @@ let __serverFlight(connection: Stdlib.__Network.TcpConnection, state: Stdlib.__T
 let __entryDer(entries: List<Stdlib.__Tls13Certificate.Entry>): List<Bytes> =
   match entries with
   | [] -> []
-  | entry :: rest -> Stdlib.List.push(Stdlib.__Tls13Client.__entryDer(rest), entry.der)
+  | entry :: rest -> Stdlib.List.prepend(Stdlib.__Tls13Client.__entryDer(rest), entry.der)
 
 let __pemLine(state: Stdlib.__Tls13Client.PemState, line: String): Stdlib.Result.Result<Stdlib.__Tls13Client.PemState, String> =
   let text = Stdlib.String.trim(line) in
@@ -116,7 +116,7 @@ let __pemLine(state: Stdlib.__Tls13Client.PemState, line: String): Stdlib.Result
       | Ok(der) -> Ok(Stdlib.__Tls13Client.PemState {
         line = [], lineLength = 0, encoded = "", inside = false,
         count = state.count + 1,
-        roots = Stdlib.List.push(state.roots, der) })
+        roots = Stdlib.List.prepend(state.roots, der) })
   else if state.inside then
     if Stdlib.String.__byteLength(state.encoded) +
        Stdlib.String.__byteLength(text) > 8192 then
@@ -146,7 +146,7 @@ let __pemBytes(bundle: Bytes, index: Int64, end_: Int64, state: Stdlib.__Tls13Cl
       Error("Invalid X.509 trust bundle line")
     else
       let next = Stdlib.__Tls13Client.PemState {
-        line = Stdlib.List.push(state.line, byte),
+        line = Stdlib.List.prepend(state.line, byte),
         lineLength = state.lineLength + 1,
         encoded = state.encoded, inside = state.inside,
         count = state.count, roots = state.roots } in
@@ -361,7 +361,7 @@ let __readResponse(connection: Stdlib.__Network.TcpConnection, method: String, s
     | Ok(None) -> Ok(Stdlib.Blob.concat(Stdlib.List.reverse(records)))
     | Ok(Some(pair)) ->
       let (bytes, next) = pair in
-      let seen = Stdlib.List.push(records, bytes) in
+      let seen = Stdlib.List.prepend(records, bytes) in
       let total = size + Stdlib.Blob.__byteLength(bytes) in
       if end == -1 then
         let response = Stdlib.Blob.concat(Stdlib.List.reverse(seen)) in

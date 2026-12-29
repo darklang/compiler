@@ -10,14 +10,14 @@ let __insert(ranges: List<Stdlib.__QuicFrames.Range>, number: Int64): List<Stdli
   match ranges with
   | [] -> [Stdlib.__QuicFrames.Range { smallest = number, largest = number }]
   | first :: rest ->
-    if number > first.largest + 1 then Stdlib.List.push(ranges, Stdlib.__QuicFrames.Range { smallest = number, largest = number })
-    else if number == first.largest + 1 then Stdlib.List.push(rest, Stdlib.__QuicFrames.Range { smallest = first.smallest, largest = number })
+    if number > first.largest + 1 then Stdlib.List.prepend(ranges, Stdlib.__QuicFrames.Range { smallest = number, largest = number })
+    else if number == first.largest + 1 then Stdlib.List.prepend(rest, Stdlib.__QuicFrames.Range { smallest = first.smallest, largest = number })
     else if number >= first.smallest then ranges
     else if number == first.smallest - 1 then
       match rest with
-      | next :: tail when next.largest == number - 1 -> Stdlib.List.push(tail, Stdlib.__QuicFrames.Range { smallest = next.smallest, largest = first.largest })
-      | _ -> Stdlib.List.push(rest, Stdlib.__QuicFrames.Range { smallest = number, largest = first.largest })
-    else Stdlib.List.push(Stdlib.__QuicAck.__insert(rest, number), first)
+      | next :: tail when next.largest == number - 1 -> Stdlib.List.prepend(tail, Stdlib.__QuicFrames.Range { smallest = next.smallest, largest = first.largest })
+      | _ -> Stdlib.List.prepend(rest, Stdlib.__QuicFrames.Range { smallest = number, largest = first.largest })
+    else Stdlib.List.prepend(Stdlib.__QuicAck.__insert(rest, number), first)
 
 // Forgetting ACK ranges also raises the replay floor. Never re-process a
 // packet merely because its range was evicted from the bounded ACK state.
@@ -40,7 +40,7 @@ let __encode(ranges: List<Stdlib.__QuicFrames.Range>, previous: Int64, chunks: L
   | [] -> Ok(Stdlib.Blob.concat(Stdlib.List.reverse(chunks)))
   | range :: rest ->
     match Stdlib.__QuicWire.integer(previous - range.largest - 2), Stdlib.__QuicWire.integer(range.largest - range.smallest) with
-    | Ok(gap), Ok(length) -> Stdlib.__QuicAck.__encode(rest, range.smallest, Stdlib.List.push(Stdlib.List.push(chunks, gap), length))
+    | Ok(gap), Ok(length) -> Stdlib.__QuicAck.__encode(rest, range.smallest, Stdlib.List.prepend(Stdlib.List.prepend(chunks, gap), length))
     | _, _ -> Error("Invalid QUIC ACK state")
 
 let encode(state: Stdlib.__QuicAck.State): Stdlib.Result.Result<Bytes, String> =

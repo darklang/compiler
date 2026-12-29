@@ -46,18 +46,18 @@ let __feed(state: Stdlib.__Http3Stream.State, data: Bytes, position: Int64, even
       | Ok((kind, size)) ->
         if state.frames >= 16384 then Error(Stdlib.__Http3Wire.Failure { scope = Connection, code = 263, message = "Too many HTTP/3 frames" })
         else
-          let started = Stdlib.List.push(events, Begin((kind, size))) in
+          let started = Stdlib.List.prepend(events, Begin((kind, size))) in
           let cursor = if size == 0 then Header(Stdlib.Blob.__fromInt64List([])) else Payload((kind, size)) in
-          let nextEvents = if size == 0 then Stdlib.List.push(started, End(kind)) else started in
+          let nextEvents = if size == 0 then Stdlib.List.prepend(started, End(kind)) else started in
           Stdlib.__Http3Stream.__feed(Stdlib.__Http3Stream.State { cursor = cursor, frames = state.frames + 1 },
             data, position + 1, nextEvents))
     | Payload((kind, remaining)) ->
       let available = Stdlib.Blob.__byteLength(data) - position in
       let count = if remaining < available then remaining else available in
       let chunk = Stdlib.__Http2Wire.__slice(data, position, count) in
-      let received = Stdlib.List.push(events, Chunk((kind, chunk))) in
+      let received = Stdlib.List.prepend(events, Chunk((kind, chunk))) in
       let cursor = if remaining == count then Header(Stdlib.Blob.__fromInt64List([])) else Payload((kind, remaining - count)) in
-      let nextEvents = if remaining == count then Stdlib.List.push(received, End(kind)) else received in
+      let nextEvents = if remaining == count then Stdlib.List.prepend(received, End(kind)) else received in
       Stdlib.__Http3Stream.__feed(Stdlib.__Http3Stream.State { cursor = cursor, frames = state.frames },
         data, position + count, nextEvents)
 

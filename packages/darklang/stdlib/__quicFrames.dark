@@ -30,7 +30,7 @@ let __ranges(data: Bytes, position: Int64, remaining: Int64, smallest: Int64, ra
         else
           let largest = smallest - gap.value - 2 in
           if length.value > largest then Error(Stdlib.__QuicWire.protocol(7, "Invalid QUIC ACK range"))
-          else Stdlib.__QuicFrames.__ranges(data, length.next, remaining - 1, largest - length.value, Stdlib.List.push(ranges, Stdlib.__QuicFrames.Range { smallest = largest - length.value, largest = largest }))
+          else Stdlib.__QuicFrames.__ranges(data, length.next, remaining - 1, largest - length.value, Stdlib.List.prepend(ranges, Stdlib.__QuicFrames.Range { smallest = largest - length.value, largest = largest }))
 
 let __ack(data: Bytes, position: Int64, withEcn: Bool): Stdlib.Result.Result<Stdlib.__QuicFrames.Parsed, Stdlib.__QuicWire.Failure> =
   match Stdlib.__QuicFrames.__integer(data, position) with
@@ -127,7 +127,7 @@ let __scan(data: Bytes, position: Int64, frames: List<Stdlib.__QuicFrames.Frame>
   else
     match Stdlib.__QuicFrames.__frame(data, position) with
     | Error(failure) -> Error(failure)
-    | Ok(parsed) -> Stdlib.__QuicFrames.__scan(data, parsed.next, Stdlib.List.push(frames, parsed.frame))
+    | Ok(parsed) -> Stdlib.__QuicFrames.__scan(data, parsed.next, Stdlib.List.prepend(frames, parsed.frame))
 
 let parseHandshake(data: Bytes): Stdlib.Result.Result<List<Stdlib.__QuicFrames.Frame>, Stdlib.__QuicWire.FrameFailure> =
   if Stdlib.Blob.__byteLength(data) > 4096 then Error(Stdlib.__QuicWire.FrameFailure { kind = None, failure = Stdlib.__QuicWire.localFailure("QUIC handshake payload exceeds limit") })

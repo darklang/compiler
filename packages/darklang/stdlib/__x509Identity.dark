@@ -150,7 +150,7 @@ let __generalNames(data: Bytes, position: Int64, end_: Int64, names: List<String
               if Stdlib.Bool.not(Stdlib.__X509Identity.__validName(name, true)) then
                 Error("Invalid X.509 DNS name")
               else Stdlib.__X509Identity.__generalNames(data, entry.end_, end_,
-                     Stdlib.List.push(names, name))
+                     Stdlib.List.prepend(names, name))
         else Stdlib.__X509Identity.__generalNames(data, entry.end_, end_, names)
 
 let __san(data: Bytes, octets: Stdlib.__X509Identity.Tlv): Stdlib.Result.Result<List<String>, String> =

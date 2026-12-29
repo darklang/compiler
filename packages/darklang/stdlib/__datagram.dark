@@ -30,7 +30,7 @@ let __send(fd: Int64, ipv6: Bool, lifecycle: Stream<Unit>, peer: Stdlib.__Datagr
 
 let __addressBytes(ptr: RawPtr, index: Int64, remaining: Int64, acc: List<Int64>): List<Int64> =
   if remaining == 0 then Stdlib.List.reverse(acc)
-  else Stdlib.__Datagram.__addressBytes(ptr, index + 1, remaining - 1, Stdlib.List.push(acc, __raw_get_byte(ptr, index)))
+  else Stdlib.__Datagram.__addressBytes(ptr, index + 1, remaining - 1, Stdlib.List.prepend(acc, __raw_get_byte(ptr, index)))
 
 let __decode(ipv6: Bool, peer: RawPtr, buffer: RawPtr, size: Int64): Stdlib.Result.Result<Stdlib.__Datagram.Message, Int64> =
   let darwin = Stdlib.Cli.__hostOSCode() == 2 in

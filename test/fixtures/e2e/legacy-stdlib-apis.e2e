@@ -20,3 +20,9 @@ Stdlib.String.base64Encode("é") = compileerror="Unknown function or value 'Stdl
 Stdlib.String.base64UrlEncode("é") = compileerror="Unknown function or value 'Stdlib.String.base64UrlEncode'"
 Stdlib.Dict.fromEntries([("key", 1s64), ("key", 2s64)]) = Dict { "key": 2s64 }
 Stdlib.Dict.fromListOverwritingDuplicates([("key", 1s64)]) = compileerror="Unknown function or value 'Stdlib.Dict.fromListOverwritingDuplicates'"
+Stdlib.List.prepend([2s64], 1s64) = [1s64, 2s64]
+Stdlib.List.push([2s64], 1s64) = compileerror="Unknown function or value 'Stdlib.List.push'"
+Stdlib.Dict.containsKey(Stdlib.Dict.set(Dict { "key": 1s64 }, "key", 2s64), "key") = true
+Stdlib.Dict.set(Dict { "key": 1s64 }, "key", 2s64) = Dict { "key": 2s64 }
+Stdlib.Dict.member(Dict { "key": 1s64 }, "key") = compileerror="Unknown function or value 'Stdlib.Dict.member'"
+Stdlib.Dict.setOverridingDuplicates(Dict { "key": 1s64 }, "key", 2s64) = compileerror="Unknown function or value 'Stdlib.Dict.setOverridingDuplicates'"

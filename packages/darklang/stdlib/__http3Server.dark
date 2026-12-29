@@ -41,7 +41,7 @@ let events(request: Stdlib.__Http3Server.Request, events: List<Stdlib.__Http3Mes
     | BodyChunk(bytes) ->
       let length = request.length + Stdlib.Blob.__byteLength(bytes) in
       let oversized = request.oversized || length > limit in
-      Ok({ request with length = length, oversized = oversized, chunks = if oversized then [] else Stdlib.List.push(request.chunks, bytes) })
+      Ok({ request with length = length, oversized = oversized, chunks = if oversized then [] else Stdlib.List.prepend(request.chunks, bytes) })
     | TrailerFields(_) -> Ok(request)
     | ResponseHead(_) -> Error("Response event on HTTP/3 server request")))
 
@@ -72,7 +72,7 @@ let __dispatch(context: Stdlib.__Http3Server.Context, state: Stdlib.__Http3Serve
       Stdlib.__Http3Server.__stopUpload(state, active.id, 268) |> Stdlib.Result.andThen(fun state -> Stdlib.__Http3Server.respond(context, state, active, head.method, Stdlib.Http.responseWithText(413s64, "Request body too large"), now))
     else if Stdlib.Bool.not(finished) then Ok(state)
     else
-      let response = if Stdlib.Bool.not(Stdlib.String.startsWith(head.url, "https://")) then Stdlib.Http.badRequest("HTTP/3 requires an HTTPS URL") else context.handler (Stdlib.Http.Request { method = head.method, url = head.url, headers = Stdlib.List.push(head.headers, ("x-http-method", head.method)), body = Stdlib.Blob.concat(Stdlib.List.reverse(request.chunks)) }) in
+      let response = if Stdlib.Bool.not(Stdlib.String.startsWith(head.url, "https://")) then Stdlib.Http.badRequest("HTTP/3 requires an HTTPS URL") else context.handler (Stdlib.Http.Request { method = head.method, url = head.url, headers = Stdlib.List.prepend(head.headers, ("x-http-method", head.method)), body = Stdlib.Blob.concat(Stdlib.List.reverse(request.chunks)) }) in
       Stdlib.__Http3Server.respond(context, state, active, head.method, response, now)
 
 let __parse(context: Stdlib.__Http3Server.Context, state: Stdlib.__Http3Server.State, active: Stdlib.__Http3Server.Active, request: Stdlib.__Http3Server.Request, read: Stdlib.__QuicConnection.Read, now: Int64): Stdlib.Result.Result<Stdlib.__Http3Server.State, String> =

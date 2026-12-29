@@ -55,7 +55,7 @@ let __removeXWhitespace(codepoints: List<Int64>, reversed: List<Int64>): String 
     | [] -> Stdlib.String.__fromCodepoints(Stdlib.List.reverse(reversed))
     | codepoint :: rest ->
         Stdlib.Uuid.__removeXWhitespace(rest,
-            if Stdlib.String.__Unicode.isWhitespace(codepoint) then reversed else Stdlib.List.push(reversed, codepoint))
+            if Stdlib.String.__Unicode.isWhitespace(codepoint) then reversed else Stdlib.List.prepend(reversed, codepoint))
 
 let __xHexEnd(s: String, index: Int64): Int64 =
     if index == Stdlib.String.__byteLength(s) then index

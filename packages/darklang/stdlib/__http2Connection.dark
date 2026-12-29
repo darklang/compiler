@@ -21,11 +21,11 @@ let __replace(work: Stdlib.__Http2Connection.Work, stream: Stdlib.__Http2Connect
   { work with active = Stdlib.List.map(work.active, fun current -> if current.id == stream.id then stream else current) }
 
 let __done(work: Stdlib.__Http2Connection.Work, stream: Stdlib.__Http2Connection.Active, response: Stdlib.Result.Result<Stdlib.HttpClient.__Received, String>): Stdlib.__Http2Connection.Work =
-  { work with active = Stdlib.List.filter(work.active, fun current -> current.id != stream.id), completed = Stdlib.List.push(work.completed, Stdlib.__Http2Connection.Outcome { index = stream.index, response = response }) }
+  { work with active = Stdlib.List.filter(work.active, fun current -> current.id != stream.id), completed = Stdlib.List.prepend(work.completed, Stdlib.__Http2Connection.Outcome { index = stream.index, response = response }) }
 
 let __refuse(work: Stdlib.__Http2Connection.Work): Stdlib.__Http2Connection.Work =
   let last = match work.connection.wire.goAway with | None -> 2147483647 | Some(last) -> last in
-  let completed = Stdlib.List.fold(work.waiting, work.completed, fun(completed, pending) -> Stdlib.List.push(completed, Stdlib.__Http2Connection.Outcome { index = pending.index, response = Error("HTTP/2 connection is draining") })) in
+  let completed = Stdlib.List.fold(work.waiting, work.completed, fun(completed, pending) -> Stdlib.List.prepend(completed, Stdlib.__Http2Connection.Outcome { index = pending.index, response = Error("HTTP/2 connection is draining") })) in
   let next = { work with waiting = [], completed = completed } in
   Stdlib.List.fold(work.active, next, fun(next, stream) -> if stream.id > last then Stdlib.__Http2Connection.__done(next, stream, Error("HTTP/2 stream refused by GOAWAY")) else next)
 
@@ -118,7 +118,7 @@ let __data(transport: Stdlib.__HttpTransport.Transport, work: Stdlib.__Http2Conn
       let noBody = stream.request.method == "HEAD" || head.status == 204 || head.status == 304 in
       if (noBody && size != 0) || total > 104857600 || work.total + size > 104857600 then Error("HTTP/2 batch body limit exceeded")
       else Stdlib.__Http2.__credit(transport, stream.id, Stdlib.Blob.__byteLength(frame.payload)) |> Stdlib.Result.andThen(fun _unit ->
-        let stream = { stream with total = total, blocks = Stdlib.List.push(stream.blocks, bytes) } in
+        let stream = { stream with total = total, blocks = Stdlib.List.prepend(stream.blocks, bytes) } in
         let work = { work with total = work.total + size } in
         if Stdlib.Int64.bitwiseAnd(frame.flags, 1) != 0 then Stdlib.__Http2Connection.__finish(transport, work, stream)
         else Ok(Stdlib.__Http2Connection.__replace(work, stream)))

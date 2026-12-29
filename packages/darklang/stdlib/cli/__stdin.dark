@@ -312,10 +312,10 @@ let __stdinBurst(state: RawPtr, first: Int64, firstText: Int64, modifiers: Int64
     else
         let (key, scalar, mods) = Stdlib.Cli.__Stdin.__stdinEvent(state) in
         if firstText > 0 then
-            let appended = if scalar > 0 then (Stdlib.List.push(text, scalar)) else if key == 10 || key == 13 then (Stdlib.List.push(text, 10)) else if key == 9 then (Stdlib.List.push(text, 9)) else text in
+            let appended = if scalar > 0 then (Stdlib.List.prepend(text, scalar)) else if key == 10 || key == 13 then (Stdlib.List.prepend(text, 10)) else if key == 9 then (Stdlib.List.prepend(text, 9)) else text in
             Stdlib.Cli.__Stdin.__stdinBurst(state, (if scalar > 0 then key else first), firstText, (if scalar > 0 then mods else modifiers), appended, 1, budget - 1, deadline)
         else if key == first && mods == modifiers then
-            let appended = if key == 10 || key == 13 then Stdlib.List.push(text, 10) else if key == 9 then Stdlib.List.push(text, 9) else text in
+            let appended = if key == 10 || key == 13 then Stdlib.List.prepend(text, 10) else if key == 9 then Stdlib.List.prepend(text, 9) else text in
             Stdlib.Cli.__Stdin.__stdinBurst(state, first, firstText, modifiers, appended, repeat + 1, budget - 1, deadline)
         else
             let _ = __raw_write_word(state, 32, key) in
@@ -422,10 +422,10 @@ let __secretLoop(chunks: List<String>): String =
         else
             let text = if k.repeat > 1 then Stdlib.String.__repeatInt(k.keyChar, Stdlib.BigInt.fromInt64(k.repeat)) else k.keyChar in
             match Stdlib.String.split(text, "\n") with
-            | [whole] -> Stdlib.Cli.__Stdin.__secretLoop(Stdlib.List.push(chunks, whole))
+            | [whole] -> Stdlib.Cli.__Stdin.__secretLoop(Stdlib.List.prepend(chunks, whole))
             | beforeNewline :: _ ->
                 let _ = Stdlib.printLine("") in
-                Stdlib.String.join(Stdlib.List.reverse(Stdlib.List.push(chunks, beforeNewline)), "")
+                Stdlib.String.join(Stdlib.List.reverse(Stdlib.List.prepend(chunks, beforeNewline)), "")
             | [] -> Stdlib.Cli.__Stdin.__secretLoop(chunks)
 
 // ioTerminalMode: the terminal's mode, and the resize that ends an unbounded syscallPoll.

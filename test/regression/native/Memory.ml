@@ -38,7 +38,7 @@ let workloads =
   let shrink =
     {|let row (i: Int64) : String = Stdlib.Int64.toString(i) + ",row " + Stdlib.Int64.toString(i) + ",x"
 let rows (n: Int64) (acc: List<String>) : List<String> =
-  if n == 0s64 then acc else rows(n - 1s64, Stdlib.List.push(acc, row(n)))
+  if n == 0s64 then acc else rows(n - 1s64, Stdlib.List.prepend(acc, row(n)))
 let shrink (text: String) : Int64 =
   Stdlib.String.byteLength(Stdlib.List.fold(Stdlib.List.range(1s64, 1000s64), text, fun acc _ ->
     Stdlib.String.byteSlice(acc, 17s64, Stdlib.String.byteLength(acc))))

@@ -21,7 +21,7 @@ Stdlib.List.map((litRows ()), (fun r -> r.note)) = [Stdlib.Option.Option.None, S
 Stdlib.List.head (litRows ()) == Stdlib.Option.Option.Some (litDynamicRow("alpha")) = true // leak_check
 litRows () == litRows () = true // leak_check
 Stdlib.List.map((litRows ()), (fun r -> { r with count = r.count + 0s64 })) == litRows () = true // leak_check
-Stdlib.List.length (Stdlib.List.push((litRows ()), (litDynamicRow("zeta")))) = 7s64 // leak_check
+Stdlib.List.length (Stdlib.List.prepend((litRows ()), (litDynamicRow("zeta")))) = 7s64 // leak_check
 Stdlib.List.fold((Stdlib.List.range(1s64, 200s64)), 0s64, (fun acc _ -> acc + Stdlib.List.length (litRows ()))) = 1200s64 // leak_check
 litShow (litTree ()) = "[1 -5 '' 'a quoted \"field\"' (.,2) ['a' 'a' .] [] [[[3]]] ('left',[4 5]) .]" // leak_check
 litTree () == litTree () = true // leak_check

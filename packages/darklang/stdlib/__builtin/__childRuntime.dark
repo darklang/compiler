@@ -27,7 +27,7 @@ let __withChildArgv(args: List<String>, vector: RawPtr, offset: Int64, fn: RawPt
             Builtin.__withChildArgv(rest, vector, offset + 8, fn))
 
 let __childStartAt(program: String, args: List<String>, inheritTerminal: Bool, slot: Int64): Int64 =
-    let allArgs = Stdlib.List.push(args, program) in
+    let allArgs = Stdlib.List.prepend(args, program) in
     let vector = __mapped_alloc(Builtin.__posixInt64(Stdlib.List.__lengthInt(allArgs) + 1z) * 8) in
     let record = Builtin.__childAddress(slot) in
     let _ = __raw_write_word(record, 16, -1) in

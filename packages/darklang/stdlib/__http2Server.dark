@@ -140,7 +140,7 @@ let __headerFrames(id: Int64, bytes: Bytes, position: Int64, maximum: Int64, end
   let final = size == remaining in
   let flags = (if final then 4 else 0) + (if first && ended then 1 else 0) in
   Stdlib.__Http2Wire.serialize((if first then 1 else 9), flags, id, Stdlib.__Http2Wire.__slice(bytes, position, size)) |> Stdlib.Result.mapError(fun message -> Stdlib.__Http2Server.__connection(2, message)) |> Stdlib.Result.andThen(fun frame ->
-    let blocks = Stdlib.List.push(blocks, frame) in
+    let blocks = Stdlib.List.prepend(blocks, frame) in
     if final then Ok(Stdlib.Blob.concat(Stdlib.List.reverse(blocks)))
     else Stdlib.__Http2Server.__headerFrames(id, bytes, position + size, maximum, ended, blocks))
 
@@ -372,7 +372,7 @@ let dispatch(context: Stdlib.__Http2Server.Context, state: Stdlib.__Http2Server.
         let valid = match input.expected with | None -> true | Some(expected) -> expected == input.total in
         if Stdlib.Bool.not(valid) then Error(Stdlib.__Http2Server.__stream(id, 1, "HTTP/2 Content-Length mismatch"))
         else
-          let request = Stdlib.Http.Request { method = input.head.method, url = input.head.url, headers = Stdlib.List.push(input.head.headers, ("x-http-method", input.head.method)), body = Stdlib.Blob.concat(Stdlib.List.reverse(input.blocks)) } in
+          let request = Stdlib.Http.Request { method = input.head.method, url = input.head.url, headers = Stdlib.List.prepend(input.head.headers, ("x-http-method", input.head.method)), body = Stdlib.Blob.concat(Stdlib.List.reverse(input.blocks)) } in
           Stdlib.__Http2Server.__reply(context, state, stream, input.head.method, context.handler(request), now)
 
 let applyHeaders(context: Stdlib.__Http2Server.Context, state: Stdlib.__Http2Server.State, head: Stdlib.__Http2Server.Decoded, now: Int64): Stdlib.Result.Result<Stdlib.__Http2Server.State, Stdlib.__Http2Server.Failure> =
@@ -417,7 +417,7 @@ let __body(context: Stdlib.__Http2Server.Context, state: Stdlib.__Http2Server.St
         let valid = match input.expected with | None -> true | Some(expected) -> total <= expected in
         if Stdlib.Bool.not(valid) then Error(Stdlib.__Http2Server.__stream(stream.id, 1, "HTTP/2 Content-Length exceeded"))
         else
-          let input = { input with total = total, blocks = if size == 0 then input.blocks else Stdlib.List.push(input.blocks, bytes) } in
+          let input = { input with total = total, blocks = if size == 0 then input.blocks else Stdlib.List.prepend(input.blocks, bytes) } in
           let next = Stdlib.__Http2Server.__replace({ state with total = state.total + size }, { stream with ended = ended, message = Stdlib.__Http2Server.Message.Receiving(input) }) in
           Stdlib.__Http2Server.dispatch(context, next, stream.id, now)
 

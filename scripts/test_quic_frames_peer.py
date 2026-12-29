@@ -34,7 +34,7 @@ let assemble (state: Stdlib.__QuicReassembly.State) (frames: List<Stdlib.__QuicF
     | Error(message) -> Error(message)
     | Ok(next) ->
       let bytes = Stdlib.__QuicReassembly.available(next) in
-      assemble((Stdlib.__QuicReassembly.drain(next)), rest, (Stdlib.List.push(chunks, bytes)))
+      assemble((Stdlib.__QuicReassembly.drain(next)), rest, (Stdlib.List.prepend(chunks, bytes)))
   | _ :: rest -> assemble(state, rest, chunks)
 let checkFrames () : Unit =
   match Stdlib.Cli.__Args.get(0), Stdlib.Cli.__Args.get(1) |> Stdlib.Result.andThen(Stdlib.Blob.fromHex) with

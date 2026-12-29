@@ -4,7 +4,7 @@ let strings (n: Int64) : List<String> =
   Stdlib.List.map((Stdlib.List.range(1s64, n)), (fun i -> Stdlib.Int64.toString(i)))
 
 let pushed (n: Int64) : List<String> =
-  Stdlib.List.fold((Stdlib.List.range(1s64, n)), [], (fun acc i -> Stdlib.List.push(acc, (Stdlib.Int64.toString(i)))))
+  Stdlib.List.fold((Stdlib.List.range(1s64, n)), [], (fun acc i -> Stdlib.List.prepend(acc, (Stdlib.Int64.toString(i)))))
 
 let total (xs: List<String>) : Int64 =
   Stdlib.List.fold(xs, 0s64, (fun a s -> a + Stdlib.String.length(s)))

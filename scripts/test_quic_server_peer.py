@@ -39,7 +39,7 @@ let listen (socket: Stdlib.__Datagram.Socket) (signals: Stdlib.__Network.Shutdow
       | _ -> listen(socket, signals, identity, secret)
 let collect (state: Stdlib.__Http3.State) (chunks: List<Bytes>) : Stdlib.Result.Result<(Stdlib.__Http3.State * Bytes), String> =
   Stdlib.__Http3.receive(state) |> Stdlib.Result.andThen (fun received ->
-    let chunks = Stdlib.List.fold(received.events, chunks, (fun chunks event -> match event with | BodyChunk(bytes) -> Stdlib.List.push(chunks, bytes) | _ -> chunks)) in
+    let chunks = Stdlib.List.fold(received.events, chunks, (fun chunks event -> match event with | BodyChunk(bytes) -> Stdlib.List.prepend(chunks, bytes) | _ -> chunks)) in
     if received.finished then Ok ((received.state, Stdlib.Blob.concat (Stdlib.List.reverse(chunks)))) else collect(received.state, chunks))
 let write (state: Stdlib.__Http3.State) (bytes: Bytes) (offset: Int64) : Stdlib.Result.Result<Stdlib.__Http3.State, String> =
   let length = Stdlib.Blob.__byteLength(bytes) in

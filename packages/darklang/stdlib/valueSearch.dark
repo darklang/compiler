@@ -31,7 +31,7 @@ let __filterValues<'value>(branchId: String, namespaceParts: List<String>, value
             if Darklang.Stdlib.ValueSearch.isValueInNamespace(namespaceParts, valuePath) then
                 match Builtin.pmEvaluateValue<value>(valueHash) with
                 | Some(evaluatedValue) ->
-                    Stdlib.List.push(remaining, Darklang.Stdlib.ValueSearch.FoundValue {
+                    Stdlib.List.prepend(remaining, Darklang.Stdlib.ValueSearch.FoundValue {
                             path = Darklang.Stdlib.ValueSearch.buildPathFromLocation(location.owner, location.modules, location.name),
                             value = evaluatedValue })
                 | None -> remaining

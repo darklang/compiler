@@ -33,7 +33,7 @@ let __blockedStreams(sections: List<Stdlib.__QpackEncoder.Section>, known: Int64
   | [] -> Stdlib.List.fold(seen, 0, fun(count, _stream) -> count + 1)
   | section :: rest ->
     let next =
-      if section.required > known && Stdlib.Bool.not(Stdlib.List.any(seen, fun stream -> stream == section.stream)) then Stdlib.List.push(seen, section.stream)
+      if section.required > known && Stdlib.Bool.not(Stdlib.List.any(seen, fun stream -> stream == section.stream)) then Stdlib.List.prepend(seen, section.stream)
       else seen in
     Stdlib.__QpackEncoder.__blockedStreams(rest, known, next)
 
@@ -83,15 +83,15 @@ let __select(selected: Stdlib.__QpackEncoder.Selected, stream: Int64, fields: Li
         | None -> None
         | Some(entries) ->
           let entry = Stdlib.__QpackDecoder.Entry { index = selected.state.inserted, field = field } in
-          Some(({ selected.state with inserted = selected.state.inserted + 1, entries = Stdlib.List.push(entries, entry) }, entry.index, instruction)) in
+          Some(({ selected.state with inserted = selected.state.inserted + 1, entries = Stdlib.List.prepend(entries, entry) }, entry.index, instruction)) in
     let next = match chosen with
-    | None -> { selected with fields = Stdlib.List.push(selected.fields, Literal(Stdlib.__QpackEncoder.__literal(field))) }
+    | None -> { selected with fields = Stdlib.List.prepend(selected.fields, Literal(Stdlib.__QpackEncoder.__literal(field))) }
     | Some((state, index, instruction)) ->
       let reference = Stdlib.__QpackEncoder.__canReference(state, stream, index) in
       let encoded = if reference then Reference(index) else Literal(Stdlib.__QpackEncoder.__literal(field)) in
-      { selected with state = state, fields = Stdlib.List.push(selected.fields, encoded),
-        references = if reference then Stdlib.List.push(selected.references, index) else selected.references,
-        instructions = Stdlib.List.push(selected.instructions, instruction), budget = selected.budget - Stdlib.Blob.__byteLength(instruction) } in
+      { selected with state = state, fields = Stdlib.List.prepend(selected.fields, encoded),
+        references = if reference then Stdlib.List.prepend(selected.references, index) else selected.references,
+        instructions = Stdlib.List.prepend(selected.instructions, instruction), budget = selected.budget - Stdlib.Blob.__byteLength(instruction) } in
     Stdlib.__QpackEncoder.__select(next, stream, rest)
 
 let encode(state: Stdlib.__QpackEncoder.State, stream: Int64, fields: List<(String * String)>, budget: Int64): Stdlib.Result.Result<Stdlib.__QpackEncoder.Encoded, String> =
@@ -110,7 +110,7 @@ let encode(state: Stdlib.__QpackEncoder.State, stream: Int64, fields: List<(Stri
       let section = Stdlib.__QpackEncoder.Section { stream = stream, required = required, references = selected.references } in
       let sections = if required == 0 then selected.state.sections else Stdlib.List.concat(selected.state.sections, [section]) in
       Stdlib.__QpackEncoder.Encoded { state = { selected.state with sections = sections },
-        bytes = Stdlib.Blob.concat(Stdlib.List.push(blocks, Stdlib.Blob.concat([Stdlib.__Hpack.encodeInteger(8, 0, count), Stdlib.__Hpack.encodeInteger(7, 0, 0)]))),
+        bytes = Stdlib.Blob.concat(Stdlib.List.prepend(blocks, Stdlib.Blob.concat([Stdlib.__Hpack.encodeInteger(8, 0, count), Stdlib.__Hpack.encodeInteger(7, 0, 0)]))),
         instructions = Stdlib.Blob.concat(Stdlib.List.reverse(selected.instructions)) })
 
 // Only the transport owner can establish that no stream byte was sent. The
@@ -124,7 +124,7 @@ let __ack(sections: List<Stdlib.__QpackEncoder.Section>, stream: Int64): Stdlib.
   | [] -> Error("Unexpected QPACK section acknowledgment")
   | section :: rest ->
     if section.stream == stream then Ok((rest, section.required))
-    else Stdlib.__QpackEncoder.__ack(rest, stream) |> Stdlib.Result.map(fun result -> let (remaining, required) = result in (Stdlib.List.push(remaining, section), required))
+    else Stdlib.__QpackEncoder.__ack(rest, stream) |> Stdlib.Result.map(fun result -> let (remaining, required) = result in (Stdlib.List.prepend(remaining, section), required))
 
 let __apply(state: Stdlib.__QpackEncoder.State, first: Int64, value: Int64): Stdlib.Result.Result<Stdlib.__QpackEncoder.State, String> =
   if first >= 128 then

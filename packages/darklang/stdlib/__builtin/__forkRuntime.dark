@@ -208,7 +208,7 @@ let __forkListFrom(token: Int64, count: Int64, acc: List<(Int64 * Bool)>): List<
     else
         let entry = Builtin.__forkEntry(token) in
         let running = __raw_get<Int64>(entry, 24) == 0 && Builtin.__forkRunning(__raw_get<Int64>(entry, 0)) in
-        Builtin.__forkListFrom(token + 1, count, Stdlib.List.push(acc, (token, running)))
+        Builtin.__forkListFrom(token + 1, count, Stdlib.List.prepend(acc, (token, running)))
 
 // Every copy this process knows (the ones it started, and in a copy, those started before
 // it), each with whether it is still running.

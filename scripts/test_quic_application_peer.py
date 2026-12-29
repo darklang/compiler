@@ -43,7 +43,7 @@ let assemble (state: Stdlib.__QuicStreams.Receive) (frames: List<Stdlib.__QuicAp
   | Stream(value) :: rest ->
     match Stdlib.__QuicStreams.insert(state, value.offset, value.bytes, value.fin) |> Stdlib.Result.mapError(Stdlib.__QuicWire.message) with
     | Error(message) -> Error(message)
-    | Ok(next) -> assemble((Stdlib.__QuicStreams.drain(next)), rest, (Stdlib.List.push(chunks, (Stdlib.__QuicStreams.available(next)))))
+    | Ok(next) -> assemble((Stdlib.__QuicStreams.drain(next)), rest, (Stdlib.List.prepend(chunks, (Stdlib.__QuicStreams.available(next)))))
   | _ :: rest -> assemble(state, rest, chunks)
 let runCheck () : Unit =
   match Stdlib.Cli.__Args.get(0), Stdlib.Cli.__Args.get(1) |> Stdlib.Result.andThen(Stdlib.Blob.fromHex) with

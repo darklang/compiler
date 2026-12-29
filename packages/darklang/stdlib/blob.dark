@@ -62,7 +62,7 @@ let __fromInt64List(bytes: List<Int64>): Bytes =
 let __toInt64ListHelper(blob: Bytes, index: Int64, acc: List<Int64>): List<Int64> =
     if index < 0 then acc
     else
-        Stdlib.Blob.__toInt64ListHelper(blob, index - 1, Stdlib.List.push(acc, Stdlib.Blob.__getByte(blob, index)))
+        Stdlib.Blob.__toInt64ListHelper(blob, index - 1, Stdlib.List.prepend(acc, Stdlib.Blob.__getByte(blob, index)))
 
 let __toInt64List(blob: Bytes): List<Int64> =
     Stdlib.Blob.__toInt64ListHelper(blob, Stdlib.Blob.__byteLength(blob) - (1), [])
@@ -78,7 +78,7 @@ let __byteToHex(byte: Int64): String =
 let __hexEncode(blob: Bytes, index: Int64, acc: List<String>): List<String> =
     if index < 0 then acc
     else
-        Stdlib.Blob.__hexEncode(blob, index - 1, Stdlib.List.push(acc, Stdlib.Blob.__byteToHex(Stdlib.Blob.__getByte(blob, index))))
+        Stdlib.Blob.__hexEncode(blob, index - 1, Stdlib.List.prepend(acc, Stdlib.Blob.__byteToHex(Stdlib.Blob.__getByte(blob, index))))
 
 // A stored byte is always 0-255, so it converts without a range check.
 let __int64ToUInt8(value: Int64): UInt8 = __int64_to_uint8(value)
@@ -91,7 +91,7 @@ let length(blob: Bytes): Int64 =
 let __toList(blob: Bytes, index: Int64, acc: List<UInt8>): List<UInt8> =
     if index < 0 then acc
     else
-        Stdlib.Blob.__toList(blob, index - 1, Stdlib.List.push(acc, Stdlib.Blob.__int64ToUInt8(Stdlib.Blob.__getByte(blob, index))))
+        Stdlib.Blob.__toList(blob, index - 1, Stdlib.List.prepend(acc, Stdlib.Blob.__int64ToUInt8(Stdlib.Blob.__getByte(blob, index))))
 
 let toList(blob: Bytes): List<UInt8> =
     Stdlib.Blob.__toList(blob, Stdlib.Blob.__byteLength(blob) - (1), [])
@@ -195,7 +195,7 @@ let __fromHex(value: String, index: Int64, acc: List<Int64>): Stdlib.Result.Resu
     else
         let high = Stdlib.Blob.__hexValue(Stdlib.String.__byteAtUnchecked(value, index)) in
         let low = Stdlib.Blob.__hexValue(Stdlib.String.__byteAtUnchecked(value, index + 1)) in
-        Stdlib.Blob.__fromHex(value, index + 2, Stdlib.List.push(acc, high * 16 + low))
+        Stdlib.Blob.__fromHex(value, index + 2, Stdlib.List.prepend(acc, high * 16 + low))
 
 // The byte index of the first character of value that is not a hex digit,
 // or -1. Every byte before it is ASCII, so it starts a character.

@@ -46,7 +46,7 @@ let line(reader: Stdlib.Cli.Stdin.Reader.Reader): (Stdlib.Option.Option<String> 
 let __restFrom(chunks: List<Bytes>): Bytes =
     match Builtin.syscallRead(Stdlib.BigInt.fromInt64(0), 65536) with
     | Ok(chunk) ->
-        if Stdlib.Blob.__byteLength(chunk) > 0 then Stdlib.Cli.Stdin.Reader.__restFrom(Stdlib.List.push(chunks, chunk))
+        if Stdlib.Blob.__byteLength(chunk) > 0 then Stdlib.Cli.Stdin.Reader.__restFrom(Stdlib.List.prepend(chunks, chunk))
         else Stdlib.Blob.concat(Stdlib.List.reverse(chunks))
     | Error(e) ->
         if e == 4 then Stdlib.Cli.Stdin.Reader.__restFrom(chunks)

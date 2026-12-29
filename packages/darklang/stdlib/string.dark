@@ -184,13 +184,13 @@ let __codepointsBefore(value: String, index: Int64, acc: List<Int64>): List<Int6
     if index <= 0 then acc
     else
         let start = Stdlib.String.__codepointStartBefore(value, index - 1) in
-        Stdlib.String.__codepointsBefore(value, start, Stdlib.List.push(acc, Stdlib.String.__codepointAt(value, start)))
+        Stdlib.String.__codepointsBefore(value, start, Stdlib.List.prepend(acc, Stdlib.String.__codepointAt(value, start)))
 
 let __codepointsUInt32Before(value: String, index: Int64, acc: List<UInt32>): List<UInt32> =
     if index <= 0 then acc
     else
         let start = Stdlib.String.__codepointStartBefore(value, index - 1) in
-        Stdlib.String.__codepointsUInt32Before(value, start, Stdlib.List.push(acc, __int64_to_uint32(Stdlib.String.__codepointAt(value, start))))
+        Stdlib.String.__codepointsUInt32Before(value, start, Stdlib.List.prepend(acc, __int64_to_uint32(Stdlib.String.__codepointAt(value, start))))
 
 let __toCodepoints(value: String): List<Int64> =
     Stdlib.String.__codepointsBefore(value, Stdlib.String.__byteLength(value), [])
@@ -244,13 +244,13 @@ let __clusterEndFrom(value: String, index: Int64, length: Int64, previous: List<
         if Stdlib.String.__Unicode.__shouldBreak(previous, codepoint) then index
         else
             let width = Stdlib.String.__utf8Width(Stdlib.String.__byteAtUnchecked(value, index)) in
-            Stdlib.String.__clusterEndFrom(value, index + width, length, Stdlib.List.push(previous, codepoint))
+            Stdlib.String.__clusterEndFrom(value, index + width, length, Stdlib.List.prepend(previous, codepoint))
 
 let __clustersFrom(value: String, index: Int64, length: Int64, acc: List<String>): List<String> =
     if index >= length then Stdlib.List.reverse(acc)
     else
         let end_ = Stdlib.String.__clusterEnd(value, index, length) in
-        Stdlib.String.__clustersFrom(value, end_, length, Stdlib.List.push(acc, Stdlib.String.__byteSlice(value, index, end_)))
+        Stdlib.String.__clustersFrom(value, end_, length, Stdlib.List.prepend(acc, Stdlib.String.__byteSlice(value, index, end_)))
 
 let __toGraphemes(value: String): List<String> =
     Stdlib.String.__clustersFrom(value, 0, Stdlib.String.__byteLength(value), [])
@@ -381,7 +381,7 @@ let __charsFrom(value: String, index: Int64, length: Int64, acc: List<Char>): Li
     if index >= length then Stdlib.List.reverse(acc)
     else
         let end_ = Stdlib.String.__clusterEnd(value, index, length) in
-        Stdlib.String.__charsFrom(value, end_, length, Stdlib.List.push(acc, __string_to_char_unchecked(Stdlib.String.__byteSlice(value, index, end_))))
+        Stdlib.String.__charsFrom(value, end_, length, Stdlib.List.prepend(acc, __string_to_char_unchecked(Stdlib.String.__byteSlice(value, index, end_))))
 
 let __toList(value: String): List<Char> =
     Stdlib.String.__charsFrom(value, 0, Stdlib.String.__byteLength(value), [])
@@ -655,9 +655,9 @@ let __contains(value: String, search: String): Bool =
 
 let __splitFrom(value: String, separator: String, separatorLength: Int64, length: Int64, start: Int64, acc: List<String>): List<String> =
     let index = Stdlib.String.__clusterMatchFrom(value, separator, separatorLength, length, start, start) in
-    if index < 0 then Stdlib.List.reverse(Stdlib.List.push(acc, Stdlib.String.__byteSlice(value, start, length)))
+    if index < 0 then Stdlib.List.reverse(Stdlib.List.prepend(acc, Stdlib.String.__byteSlice(value, start, length)))
     else
-        Stdlib.String.__splitFrom(value, separator, separatorLength, length, index + separatorLength, Stdlib.List.push(acc, Stdlib.String.__byteSlice(value, start, index)))
+        Stdlib.String.__splitFrom(value, separator, separatorLength, length, index + separatorLength, Stdlib.List.prepend(acc, Stdlib.String.__byteSlice(value, start, index)))
 
 let __split(value: String, separator: String): List<String> =
     if Stdlib.String.isEmpty(separator) then Stdlib.String.__toGraphemes(value)
@@ -794,24 +794,24 @@ let __decodeBlobWithReplacement(blob: Bytes, index: Int64, acc: List<Int64>): Li
     if index >= length then Stdlib.List.reverse(acc)
     else
         let b0 = Stdlib.Blob.__getByte(blob, index) in
-        if b0 <= 127 then Stdlib.String.__decodeBlobWithReplacement(blob, index + 1, Stdlib.List.push(acc, b0))
+        if b0 <= 127 then Stdlib.String.__decodeBlobWithReplacement(blob, index + 1, Stdlib.List.prepend(acc, b0))
         else if b0 >= 194 && b0 <= 223 && index + 1 < length && Stdlib.Blob.__isContinuation(Stdlib.Blob.__getByte(blob, index + 1)) then
             let b1 = Stdlib.Blob.__getByte(blob, index + 1) in
-            Stdlib.String.__decodeBlobWithReplacement(blob, index + 2, Stdlib.List.push(acc, Stdlib.Int64.bitwiseOr(Stdlib.Int64.shiftLeft(Stdlib.Int64.bitwiseAnd(b0, 31), 6), Stdlib.Int64.bitwiseAnd(b1, 63))))
+            Stdlib.String.__decodeBlobWithReplacement(blob, index + 2, Stdlib.List.prepend(acc, Stdlib.Int64.bitwiseOr(Stdlib.Int64.shiftLeft(Stdlib.Int64.bitwiseAnd(b0, 31), 6), Stdlib.Int64.bitwiseAnd(b1, 63))))
         else if b0 >= 224 && b0 <= 239 && index + 2 < length then
             let b1 = Stdlib.Blob.__getByte(blob, index + 1) in
             let b2 = Stdlib.Blob.__getByte(blob, index + 2) in
             if Stdlib.Blob.__isContinuation(b1) && Stdlib.Blob.__isContinuation(b2) && Stdlib.Bool.not(b0 == 224 && b1 < 160) && Stdlib.Bool.not(b0 == 237 && b1 >= 160) then
-                Stdlib.String.__decodeBlobWithReplacement(blob, index + 3, Stdlib.List.push(acc, Stdlib.Int64.bitwiseOr(Stdlib.Int64.bitwiseOr(Stdlib.Int64.shiftLeft(Stdlib.Int64.bitwiseAnd(b0, 15), 12), Stdlib.Int64.shiftLeft(Stdlib.Int64.bitwiseAnd(b1, 63), 6)), Stdlib.Int64.bitwiseAnd(b2, 63))))
-            else Stdlib.String.__decodeBlobWithReplacement(blob, index + 1, Stdlib.List.push(acc, 65533))
+                Stdlib.String.__decodeBlobWithReplacement(blob, index + 3, Stdlib.List.prepend(acc, Stdlib.Int64.bitwiseOr(Stdlib.Int64.bitwiseOr(Stdlib.Int64.shiftLeft(Stdlib.Int64.bitwiseAnd(b0, 15), 12), Stdlib.Int64.shiftLeft(Stdlib.Int64.bitwiseAnd(b1, 63), 6)), Stdlib.Int64.bitwiseAnd(b2, 63))))
+            else Stdlib.String.__decodeBlobWithReplacement(blob, index + 1, Stdlib.List.prepend(acc, 65533))
         else if b0 >= 240 && b0 <= 244 && index + 3 < length then
             let b1 = Stdlib.Blob.__getByte(blob, index + 1) in
             let b2 = Stdlib.Blob.__getByte(blob, index + 2) in
             let b3 = Stdlib.Blob.__getByte(blob, index + 3) in
             if Stdlib.Blob.__isContinuation(b1) && Stdlib.Blob.__isContinuation(b2) && Stdlib.Blob.__isContinuation(b3) && Stdlib.Bool.not(b0 == 240 && b1 < 144) && Stdlib.Bool.not(b0 == 244 && b1 >= 144) then
-                Stdlib.String.__decodeBlobWithReplacement(blob, index + 4, Stdlib.List.push(acc, Stdlib.Int64.bitwiseOr(Stdlib.Int64.bitwiseOr(Stdlib.Int64.bitwiseOr(Stdlib.Int64.shiftLeft(Stdlib.Int64.bitwiseAnd(b0, 7), 18), Stdlib.Int64.shiftLeft(Stdlib.Int64.bitwiseAnd(b1, 63), 12)), Stdlib.Int64.shiftLeft(Stdlib.Int64.bitwiseAnd(b2, 63), 6)), Stdlib.Int64.bitwiseAnd(b3, 63))))
-            else Stdlib.String.__decodeBlobWithReplacement(blob, index + 1, Stdlib.List.push(acc, 65533))
-        else Stdlib.String.__decodeBlobWithReplacement(blob, index + 1, Stdlib.List.push(acc, 65533))
+                Stdlib.String.__decodeBlobWithReplacement(blob, index + 4, Stdlib.List.prepend(acc, Stdlib.Int64.bitwiseOr(Stdlib.Int64.bitwiseOr(Stdlib.Int64.bitwiseOr(Stdlib.Int64.shiftLeft(Stdlib.Int64.bitwiseAnd(b0, 7), 18), Stdlib.Int64.shiftLeft(Stdlib.Int64.bitwiseAnd(b1, 63), 12)), Stdlib.Int64.shiftLeft(Stdlib.Int64.bitwiseAnd(b2, 63), 6)), Stdlib.Int64.bitwiseAnd(b3, 63))))
+            else Stdlib.String.__decodeBlobWithReplacement(blob, index + 1, Stdlib.List.prepend(acc, 65533))
+        else Stdlib.String.__decodeBlobWithReplacement(blob, index + 1, Stdlib.List.prepend(acc, 65533))
 
 let __fromBlobWithReplacement(blob: Bytes): String =
     let copied = Stdlib.Blob.__copyToString(blob) in

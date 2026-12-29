@@ -472,7 +472,7 @@ let __collectArrayItems(src: Stdlib.Json.__Source, index: Int64, limit: Int64): 
                     match Stdlib.Json.__collectArrayItems(src, afterTrivia + 1, limit) with
                     | Some(rest) ->
                         Stdlib.Option.Option.Some(
-                            Stdlib.List.push(rest, value))
+                            Stdlib.List.prepend(rest, value))
                     | None -> Stdlib.Option.Option.None
                 else Stdlib.Option.Option.None
 
@@ -552,7 +552,7 @@ let __collectObjectFields(src: Stdlib.Json.__Source, index: Int64, limit: Int64)
                             match Stdlib.Json.__collectObjectFields(src, afterTrivia + 1, limit) with
                             | Some(rest) ->
                                 Stdlib.Option.Option.Some(
-                                    Stdlib.List.push(rest, field))
+                                    Stdlib.List.prepend(rest, field))
                             | None -> Stdlib.Option.Option.None
                         else Stdlib.Option.Option.None
 
@@ -591,7 +591,7 @@ let __collectObjectFieldMap(src: Stdlib.Json.__Source, index: Int64, limit: Int6
                         | None -> value
                         | Some(_) -> Stdlib.Json.__markDuplicate(value) in
                     let nextAcc =
-                        Stdlib.Dict.setOverridingDuplicates(acc, key, field) in
+                        Stdlib.Dict.set(acc, key, field) in
                     let afterTrivia = Stdlib.AltJson.__skipTrivia(source, afterValue, limit) in
                     if afterTrivia < 0 || afterTrivia >= limit then Stdlib.Option.Option.None
                     else
@@ -612,7 +612,7 @@ let __fieldNames(fields: List<(String * Stdlib.Json.__InternalValueView)>): List
     else
         let head = Stdlib.List.__headUnsafe(fields) in
         let tail = Stdlib.List.__tail(fields) in
-        Stdlib.List.push(Stdlib.Json.__fieldNames(tail), Stdlib.Tuple2.first(head))
+        Stdlib.List.prepend(Stdlib.Json.__fieldNames(tail), Stdlib.Tuple2.first(head))
 
 // The root scanner has already validated syntax. Optimistic enum decoding can
 // therefore borrow the bytes between the first colon and the final brace
@@ -680,7 +680,7 @@ let __isTaggedOption(src: Stdlib.Json.__Source, view: Stdlib.Json.__InternalValu
 let __writerEmpty(unitArg: Unit): List<String> = []
 
 let __writerWriteRaw(writer: List<String>, value: String): List<String> =
-    Stdlib.List.push(writer, value)
+    Stdlib.List.prepend(writer, value)
 
 let __writerWriteString(writer: List<String>, value: String): List<String> =
     Stdlib.Json.__writerWriteRaw(writer, Stdlib.AltJson.__quote(value))

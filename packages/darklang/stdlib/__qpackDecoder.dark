@@ -67,7 +67,7 @@ let __retain(entries: List<Stdlib.__QpackDecoder.Entry>, capacity: Int64): List<
   | entry :: rest ->
     let size = Stdlib.__Hpack.__entrySize(entry.field) in
     if size > capacity then []
-    else Stdlib.List.push(Stdlib.__QpackDecoder.__retain(rest, capacity - size), entry)
+    else Stdlib.List.prepend(Stdlib.__QpackDecoder.__retain(rest, capacity - size), entry)
 
 let __apply(state: Stdlib.__QpackDecoder.State, instruction: Stdlib.__QpackDecoder.Instruction): Stdlib.Result.Result<Stdlib.__QpackDecoder.State, String> =
   match instruction with
@@ -79,7 +79,7 @@ let __apply(state: Stdlib.__QpackDecoder.State, instruction: Stdlib.__QpackDecod
     else if state.inserted >= 4611686018427385855 then Error("QPACK insertion count exhausted")
     else
       let entry = Stdlib.__QpackDecoder.Entry { index = state.inserted, field = field } in
-      Ok({ state with inserted = state.inserted + 1, entries = Stdlib.__QpackDecoder.__retain(Stdlib.List.push(state.entries, entry), state.capacity) })
+      Ok({ state with inserted = state.inserted + 1, entries = Stdlib.__QpackDecoder.__retain(Stdlib.List.prepend(state.entries, entry), state.capacity) })
 
 let __instruction(state: Stdlib.__QpackDecoder.State, data: Bytes, position: Int64): Stdlib.Result.Result<Stdlib.__QpackDecoder.Parsed, Stdlib.__QpackDecoder.ParseError> =
   let first = Stdlib.Blob.__getByte(data, position) in
@@ -176,7 +176,7 @@ let __fields(state: Stdlib.__QpackDecoder.State, prefix: Stdlib.__QpackDecoder.P
   else Stdlib.__QpackDecoder.__field(state, prefix, data, position) |> Stdlib.Result.andThen(fun field ->
     let nextSize = size + Stdlib.__Hpack.__entrySize(field.field) in
     if nextSize > 65536 then Error("QPACK header list too large")
-    else Stdlib.__QpackDecoder.__fields(state, prefix, data, field.next, Stdlib.List.push(fields, field.field), count + 1, nextSize, if field.reference > reference then field.reference else reference))
+    else Stdlib.__QpackDecoder.__fields(state, prefix, data, field.next, Stdlib.List.prepend(fields, field.field), count + 1, nextSize, if field.reference > reference then field.reference else reference))
 
 let decodeReady(state: Stdlib.__QpackDecoder.State, data: Bytes, prefix: Stdlib.__QpackDecoder.Prefix): Stdlib.Result.Result<Stdlib.__QpackDecoder.Section, String> =
   if prefix.required > state.inserted then Ok(Blocked(prefix))

@@ -20,7 +20,7 @@ let __toBytes(value: BigInt, remaining: Int64, acc: List<Int64>): Bytes =
     let byte64 = match Stdlib.BigInt.toInt64(byte) with
                  | Some(b) -> b
                  | None -> Builtin.crash("RSA byte conversion failed") in
-    Stdlib.__RsaPss.__toBytes(value, remaining - 1, Stdlib.List.push(acc, byte64))
+    Stdlib.__RsaPss.__toBytes(value, remaining - 1, Stdlib.List.prepend(acc, byte64))
 
 let __mgf1(seed: Bytes, length: Int64, counter: Int64, acc: List<Bytes>): Bytes =
   if counter * 32 >= length then
@@ -31,7 +31,7 @@ let __mgf1(seed: Bytes, length: Int64, counter: Int64, acc: List<Bytes>): Bytes 
               [counter / 16777216, counter / 65536 % 256,
                counter / 256 % 256, counter % 256]) in
     Stdlib.__RsaPss.__mgf1(seed, length, counter + 1,
-      Stdlib.List.push(acc, Stdlib.Crypto.sha256(Stdlib.Blob.concat([seed, c]))))
+      Stdlib.List.prepend(acc, Stdlib.Crypto.sha256(Stdlib.Blob.concat([seed, c]))))
 
 let __unmask(masked: Bytes, mask: Bytes, index: Int64, acc: List<Int64>): Bytes =
   if index == Stdlib.Blob.__byteLength(masked) then
@@ -40,7 +40,7 @@ let __unmask(masked: Bytes, mask: Bytes, index: Int64, acc: List<Int64>): Bytes 
     let byte = Stdlib.Int64.bitwiseXor(
                  Stdlib.Blob.__getByte(masked, index),
                  Stdlib.Blob.__getByte(mask, index)) in
-    Stdlib.__RsaPss.__unmask(masked, mask, index + 1, Stdlib.List.push(acc, byte))
+    Stdlib.__RsaPss.__unmask(masked, mask, index + 1, Stdlib.List.prepend(acc, byte))
 
 let __zeroPrefix(db: Bytes, index: Int64, endIndex: Int64): Bool =
   if index == endIndex then true

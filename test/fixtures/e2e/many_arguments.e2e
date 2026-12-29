@@ -2,7 +2,7 @@
 let weigh(a: Int64, b: Int64, c: Int64, d: Int64, e: Int64, f: Int64, g: Int64, h: Int64, i: Int64, j: Int64, k: String): Int64 =
   a + b * 2 + c * 3 + d * 4 + e * 5 + f * 6 + g * 7 + h * 8 + i * 9 + j * 10 + Stdlib.String.length(k) * 11
 let countDown(n: Int64, a: Int64, b: Int64, c: Int64, d: Int64, e: Int64, f: Int64, g: Int64, h: Int64, acc: List<Int64>): List<Int64> =
-  if n == 0 then acc else countDown(n - 1, b, c, d, e, f, g, h, a, Stdlib.List.push(acc, a))
+  if n == 0 then acc else countDown(n - 1, b, c, d, e, f, g, h, a, Stdlib.List.prepend(acc, a))
 let mixed(x: Float64, a: Int64, y: Float64, b: Int64, c: Int64, d: Int64, e: Int64, f: Int64, g: Int64, h: Int64, i: String, z: Float64): String =
   Stdlib.Float64.toString(x + y + z) + "/" + Stdlib.Int64.toString(a + b + c + d + e + f + g + h) + "/" + i
 let viaLambda(base: Int64): Int64 =

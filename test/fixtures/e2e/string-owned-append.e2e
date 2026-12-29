@@ -1,7 +1,7 @@
 // A loop's String or Dict accumulator may be updated in place only when nothing else references it.
 
 let ownedBuild (acc: String) (n: Int64) : String = if n == 0s64 then acc else ownedBuild((acc + "ab"), (n - 1s64))
-let ownedKeep (acc: String) (n: Int64) (seen: List<String>) : List<String> = if n == 0s64 then seen else ownedKeep((acc + "a"), (n - 1s64), (Stdlib.List.push(seen, acc)))
+let ownedKeep (acc: String) (n: Int64) (seen: List<String>) : List<String> = if n == 0s64 then seen else ownedKeep((acc + "a"), (n - 1s64), (Stdlib.List.prepend(seen, acc)))
 let ownedPair (acc: String) (n: Int64) : (String * String) = if n == 0s64 then (acc, acc) else ownedPair((acc + "x"), (n - 1s64))
 let ownedTwice (acc: String) (n: Int64) : String = if n == 0s64 then acc else ownedTwice((acc + acc), (n - 1s64))
 let ownedMany (acc: String) (n: Int64) : String = if n == 0s64 then acc else ownedMany((acc + "a" + Stdlib.Int64.toString(n) + "é"), (n - 1s64))
@@ -10,7 +10,7 @@ let ownedSet (d: Dict<String, Int64>) (n: Int64) : Dict<String, Int64> = if n ==
 
 let ownedSetMany (d: Dict<String, String>) (n: Int64) (tag: String) : Dict<String, String> = if n == 0s64 then d else ownedSetMany((Stdlib.Dict.set(d, ("k" + Stdlib.Int64.toString (n % 50s64)), (tag + Stdlib.Int64.toString(n)))), (n - 1s64), tag)
 let ownedInsert (d: Dict<String, String>) (n: Int64) : Dict<String, String> = if n == 0s64 then d else ownedInsert((Stdlib.Dict.set(d, ("n" + Stdlib.Int64.toString(n)), (Stdlib.Int64.toString(n)))), (n - 1s64))
-let ownedSetKeep (d: Dict<String, String>) (n: Int64) (kept: List<String>) : List<String> = if n == 0s64 then kept else ownedSetKeep((Stdlib.Dict.set(d, "k", ("v" + Stdlib.Int64.toString(n)))), (n - 1s64), (Stdlib.List.push(kept, (Stdlib.Option.withDefault((Stdlib.Dict.get(d, "k")), "none")))))
+let ownedSetKeep (d: Dict<String, String>) (n: Int64) (kept: List<String>) : List<String> = if n == 0s64 then kept else ownedSetKeep((Stdlib.Dict.set(d, "k", ("v" + Stdlib.Int64.toString(n)))), (n - 1s64), (Stdlib.List.prepend(kept, (Stdlib.Option.withDefault((Stdlib.Dict.get(d, "k")), "none")))))
 
 ownedBuild("", 3s64) = "ababab"
 let s = ownedBuild("", 3s64) in let t = s + "!" in (s, t) = ("ababab", "ababab!")
@@ -23,10 +23,10 @@ ownedMany("", 3s64) = "a3éa2éa1é"
 ownedAccent("e", 2s64) = "é́"
 let s = ownedBuild("", 2000s64) in Stdlib.String.length(s) = 4000s64
 let d0 = Stdlib.Dict.singleton("k0", 100s64) in let d1 = ownedSet(d0, 4s64) in (Stdlib.Dict.get(d0, "k0"), Stdlib.Dict.get(d1, "k0"), Stdlib.Dict.size(d1)) = (Some(100s64), Some(3s64), 3s64)
-let keep = Stdlib.List.fold([1s64, 2s64, 3s64], [""], (fun seen i -> Stdlib.List.push(seen, ((Stdlib.Option.withDefault((Stdlib.List.head(seen)), "")) + "z")))) in keep = ["zzz", "zz", "z", ""]
+let keep = Stdlib.List.fold([1s64, 2s64, 3s64], [""], (fun seen i -> Stdlib.List.prepend(seen, ((Stdlib.Option.withDefault((Stdlib.List.head(seen)), "")) + "z")))) in keep = ["zzz", "zz", "z", ""]
 let base = "s" in let built = Stdlib.List.fold([1s64, 2s64, 3s64], base, (fun acc i -> acc + "a")) in (base, built) = ("s", "saaa")
 let built = Stdlib.List.fold((Stdlib.List.range(1s64, 2000s64)), "", (fun acc i -> acc + "ab")) in Stdlib.String.length(built) = 4000s64
-let seen = Stdlib.List.fold([1s64, 2s64, 3s64], [], (fun acc i -> Stdlib.List.push(acc, (Stdlib.Int64.toString(i) + "!")))) in seen = ["3!", "2!", "1!"]
+let seen = Stdlib.List.fold([1s64, 2s64, 3s64], [], (fun acc i -> Stdlib.List.prepend(acc, (Stdlib.Int64.toString(i) + "!")))) in seen = ["3!", "2!", "1!"]
 let d0 = Stdlib.Dict.singleton("k", 0s64) in let d = Stdlib.List.fold([1s64, 2s64, 3s64], d0, (fun acc i -> Stdlib.Dict.set(acc, "k", i))) in (Stdlib.Dict.get(d0, "k"), Stdlib.Dict.get(d, "k")) = (Some(0s64), Some(3s64))
 let d0 = ownedSetMany(Stdlib.Dict.empty, 100s64, "a") in let d1 = ownedSetMany(d0, 120s64, "b") in (Stdlib.Dict.get(d0, "k7"), Stdlib.Dict.get(d1, "k7"), Stdlib.Dict.size(d0), Stdlib.Dict.size(d1)) = (Some("a7"), Some("b7"), 50s64, 50s64)
 ownedSetKeep((Stdlib.Dict.singleton("k", "v0")), 3s64, []) = ["v2", "v3", "v0"]

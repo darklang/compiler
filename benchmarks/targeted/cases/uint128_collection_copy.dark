@@ -1,7 +1,7 @@
 // uint128_collection_copy.dark - Targeted compiler workload.
 let build (remaining: Int64) (value: UInt128) (values: List<UInt128>) : List<UInt128> =
     if remaining <= 0s64 then values
-    else build((remaining - 1s64), (Stdlib.UInt128.add((value), (1u128))), (Stdlib.List.push((values), (value))))
+    else build((remaining - 1s64), (Stdlib.UInt128.add((value), (1u128))), (Stdlib.List.prepend((values), (value))))
 let consume (values: List<UInt128>) (checksum: Int64) : Int64 =
     match values with
     | [] -> checksum

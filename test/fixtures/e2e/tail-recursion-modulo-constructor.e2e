@@ -3,7 +3,7 @@
 
 let buildTrmcList (remaining: Int64) : List<Int64> =
     if remaining <= 0s64 then []
-    else Stdlib.List.push<Int64>((buildTrmcList (remaining - 1s64)), remaining)
+    else Stdlib.List.prepend<Int64>((buildTrmcList (remaining - 1s64)), remaining)
 
 Stdlib.List.length (buildTrmcList(150000s64)) = 150000s64
 

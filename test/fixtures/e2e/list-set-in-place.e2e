@@ -2,7 +2,7 @@
 
 let setEach (xs: List<Int64>) (i: Int64) (n: Int64) (m: Int64) : List<Int64> = if i >= n then xs else setEach((match Stdlib.List.setAt(xs, ((i * 7s64) % m), i) with | Ok(ys) -> ys | Error(_) -> xs), (i + 1s64), n, m)
 let setSome (xs: List<Int64>) (i: Int64) (n: Int64) : List<Int64> = if i >= n then xs else if i % 1000s64 == 0s64 then setSome((Stdlib.Result.withDefault((Stdlib.List.setAt(xs, (i / 1000s64), i)), xs)), (i + 1s64), n) else setSome(xs, (i + 1s64), n)
-let setKeep (xs: List<Int64>) (i: Int64) (kept: List<List<Int64>>) : List<List<Int64>> = if i >= 3s64 then Stdlib.List.push(kept, xs) else setKeep((Stdlib.Result.withDefault((Stdlib.List.setAt(xs, 1s64, (i + 10s64))), xs)), (i + 1s64), (Stdlib.List.push(kept, xs)))
+let setKeep (xs: List<Int64>) (i: Int64) (kept: List<List<Int64>>) : List<List<Int64>> = if i >= 3s64 then Stdlib.List.prepend(kept, xs) else setKeep((Stdlib.Result.withDefault((Stdlib.List.setAt(xs, 1s64, (i + 10s64))), xs)), (i + 1s64), (Stdlib.List.prepend(kept, xs)))
 let setNames (xs: List<String>) (i: Int64) (n: Int64) : List<String> = if i >= n then xs else setNames((Stdlib.Result.withDefault((Stdlib.List.setAt(xs, (i % 5s64), ("name" + Stdlib.Int64.toString(i)))), xs)), (i + 1s64), n)
 let sum (xs: List<Int64>) : Int64 = Stdlib.List.fold(xs, 0s64, (fun a b -> a + b))
 
@@ -12,7 +12,7 @@ let xs = setEach((Stdlib.List.range(0s64, 9s64)), 0s64, 4s64, 10s64) in xs = [0s
 
 // shared: the caller still holds the list
 let a = Stdlib.List.range(0s64, 9s64) in let b = setEach(a, 0s64, 4s64, 10s64) in (a, b) = ([0s64, 1s64, 2s64, 3s64, 4s64, 5s64, 6s64, 7s64, 8s64, 9s64], [0s64, 3s64, 2s64, 3s64, 2s64, 5s64, 6s64, 1s64, 8s64, 9s64])
-let a = Stdlib.List.range(0s64, 99s64) in let b = setEach((Stdlib.List.push(a, 7s64)), 0s64, 50s64, 101s64) in (sum(a), Stdlib.List.length(b), Stdlib.List.getAt(a, 6s64), Stdlib.List.getAt(b, 7s64)) = (4950s64, 101s64, Some(6s64), Some(1s64))
+let a = Stdlib.List.range(0s64, 99s64) in let b = setEach((Stdlib.List.prepend(a, 7s64)), 0s64, 50s64, 101s64) in (sum(a), Stdlib.List.length(b), Stdlib.List.getAt(a, 6s64), Stdlib.List.getAt(b, 7s64)) = (4950s64, 101s64, Some(6s64), Some(1s64))
 setKeep([1s64, 2s64, 3s64], 0s64, []) = [[1s64, 12s64, 3s64], [1s64, 11s64, 3s64], [1s64, 10s64, 3s64], [1s64, 2s64, 3s64]]
 let a = [1s64, 2s64, 3s64] in let kept = setKeep(a, 0s64, []) in (a, Stdlib.List.length(kept)) = ([1s64, 2s64, 3s64], 4s64)
 

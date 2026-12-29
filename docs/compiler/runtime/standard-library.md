@@ -102,7 +102,7 @@ module Darklang.Stdlib.List
 let map<'a, 'b> (list: List<a>) (fn: a -> b) : List<b> =
     match list with
     | [] -> []
-    | h :: t -> Stdlib.List.push<b> (Stdlib.List.map<a, b> t fn) (fn h)
+    | h :: t -> Stdlib.List.prepend<b> (Stdlib.List.map<a, b> t fn) (fn h)
 ```
 
 ## Root prelude

@@ -23,7 +23,7 @@ let __field(limbs: List<Int64>): Stdlib.__X25519.Field =
   Stdlib.__X25519.Field { limbs = limbs }
 
 let __constant(value: Int64): Stdlib.__X25519.Field =
-  Stdlib.__X25519.__field(Stdlib.List.push(Stdlib.List.repeat(15s64, 0), value))
+  Stdlib.__X25519.__field(Stdlib.List.prepend(Stdlib.List.repeat(15s64, 0), value))
 
 let __combine(left: Stdlib.__X25519.Field, right: Stdlib.__X25519.Field, subtract: Bool): Stdlib.__X25519.Field =
   Stdlib.__X25519.__field(
@@ -53,19 +53,19 @@ let __productLimbs(left: List<Int64>, right: List<Int64>, index: Int64, acc: Lis
       if index == 15 then 0
       else 38 * Stdlib.__X25519.__convolution(left, right, index + 16, 0, 0) in
     Stdlib.__X25519.__productLimbs(left, right, index + 1,
-      Stdlib.List.push(acc, low + high))
+      Stdlib.List.prepend(acc, low + high))
 
 let __carryLimbs(source: List<Int64>, incoming: Int64, acc: List<Int64>): List<Int64> =
   match source with
   | [] ->
       match Stdlib.List.reverse(acc) with
       | [] -> Builtin.crash("Invalid X25519 field shape")
-      | head :: tail -> Stdlib.List.push(tail, head + 38 * incoming)
+      | head :: tail -> Stdlib.List.prepend(tail, head + 38 * incoming)
   | limb :: rest ->
       let value = limb + incoming + 65536 in
       let carry = (Stdlib.Int64.shiftRight(value, 16)) - 1 in
       let normalized = Stdlib.Int64.bitwiseAnd(value, 65535) in
-      Stdlib.__X25519.__carryLimbs(rest, carry, Stdlib.List.push(acc, normalized))
+      Stdlib.__X25519.__carryLimbs(rest, carry, Stdlib.List.prepend(acc, normalized))
 
 let __carry(value: Stdlib.__X25519.Field): Stdlib.__X25519.Field =
   Stdlib.__X25519.__field(Stdlib.__X25519.__carryLimbs(value.limbs, 0, []))
@@ -85,8 +85,8 @@ let __swapLimbs(left: List<Int64>, right: List<Int64>, bit: Int64, leftAcc: List
       let mask = 0 - bit in
       let difference = Stdlib.Int64.bitwiseAnd(mask, Stdlib.Int64.bitwiseXor(a, b)) in
       Stdlib.__X25519.__swapLimbs(restA, restB, bit,
-        Stdlib.List.push(leftAcc, Stdlib.Int64.bitwiseXor(a, difference)),
-        Stdlib.List.push(rightAcc, Stdlib.Int64.bitwiseXor(b, difference)))
+        Stdlib.List.prepend(leftAcc, Stdlib.Int64.bitwiseXor(a, difference)),
+        Stdlib.List.prepend(rightAcc, Stdlib.Int64.bitwiseXor(b, difference)))
   | _ -> Builtin.crash("Invalid X25519 field shape")
 
 let __swap(left: Stdlib.__X25519.Field, right: Stdlib.__X25519.Field, bit: Int64): (Stdlib.__X25519.Field * Stdlib.__X25519.Field) =
@@ -111,7 +111,7 @@ let __unpack(coordinate: Bytes, index: Int64, acc: List<Int64>): Stdlib.__X25519
     let value = Stdlib.Blob.__getByte(coordinate, index * 2) +
                 256 * Stdlib.Blob.__getByte(coordinate, index * 2 + 1) in
     let limb = if index == 15 then Stdlib.Int64.bitwiseAnd(value, 32767) else value in
-    Stdlib.__X25519.__unpack(coordinate, index + 1, Stdlib.List.push(acc, limb))
+    Stdlib.__X25519.__unpack(coordinate, index + 1, Stdlib.List.prepend(acc, limb))
 
 let __ladder(scalar: Bytes, coordinate: Stdlib.__X25519.Field, bit: Int64, state: Stdlib.__X25519.LadderState): Stdlib.__X25519.LadderState =
   if bit < 0 then
@@ -164,7 +164,7 @@ let __subtractPrime(source: List<Int64>, index: Int64, borrow: Int64, acc: List<
       let difference = limb - primeLimb - borrow in
       let nextBorrow = Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(difference, 63), 1) in
       Stdlib.__X25519.__subtractPrime(rest, index + 1, nextBorrow,
-        Stdlib.List.push(acc, Stdlib.Int64.bitwiseAnd(difference, 65535)))
+        Stdlib.List.prepend(acc, Stdlib.Int64.bitwiseAnd(difference, 65535)))
 
 let __choose(original: List<Int64>, candidate: List<Int64>, chooseCandidate: Int64): List<Int64> =
   Stdlib.List.map2Shortest(original, candidate, fun(old, replacement) ->
@@ -181,7 +181,7 @@ let __packBytes(limbs: List<Int64>, acc: List<Int64>): Bytes =
   | [] -> Stdlib.Blob.__fromInt64List(Stdlib.List.reverse(acc))
   | limb :: rest ->
       Stdlib.__X25519.__packBytes(rest,
-        Stdlib.List.push(Stdlib.List.push(acc, Stdlib.Int64.bitwiseAnd(limb, 255)),
+        Stdlib.List.prepend(Stdlib.List.prepend(acc, Stdlib.Int64.bitwiseAnd(limb, 255)),
           Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(limb, 8), 255)))
 
 let __pack(value: Stdlib.__X25519.Field): Bytes =

@@ -1,7 +1,7 @@
 // Local self-recursion is visible in match subjects, guards, and branch bodies.
 (let walk (n: Int64) : Int64 = match n with | 0s64 -> 0s64 | _ -> 1s64 + walk (n - 1s64) in walk(4s64)) = 4s64
 
-(let reverse (items: List<Int64>) (acc: List<Int64>) : List<Int64> = match items with | [] -> acc | head :: tail -> reverse(tail, (Stdlib.List.push(acc, head))) in reverse([1s64, 2s64, 3s64], [])) = [3s64, 2s64, 1s64]
+(let reverse (items: List<Int64>) (acc: List<Int64>) : List<Int64> = match items with | [] -> acc | head :: tail -> reverse(tail, (Stdlib.List.prepend(acc, head))) in reverse([1s64, 2s64, 3s64], [])) = [3s64, 2s64, 1s64]
 
 (let walk (n: Int64) : Int64 = if n == 0s64 then 0s64 else match walk (n - 1s64) with | 0s64 -> 1s64 | _ -> 0s64 in walk(4s64)) = 0s64
 

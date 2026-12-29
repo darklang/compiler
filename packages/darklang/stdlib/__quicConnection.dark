@@ -84,7 +84,7 @@ let __newId(state: Stdlib.__QuicConnection.State, id: Stdlib.__QuicApplication.C
       let obsolete = Stdlib.List.filter(history, fun previous -> previous.sequence < retired &&
         (previous.sequence >= state.ids.retiredBefore || previous.sequence == id.sequence)) in
       Stdlib.List.fold(obsolete, Ok([]), fun(result, previous) -> result |> Stdlib.Result.andThen(fun chunks ->
-        Stdlib.__QuicApplication.limit(25, previous.sequence) |> Stdlib.Result.map(fun bytes -> Stdlib.List.push(chunks, bytes))))
+        Stdlib.__QuicApplication.limit(25, previous.sequence) |> Stdlib.Result.map(fun bytes -> Stdlib.List.prepend(chunks, bytes))))
         |> Stdlib.Result.andThen(fun chunks -> Stdlib.__QuicConnection.__queue(next, Stdlib.Blob.concat(chunks)))
 
 let __ack(state: Stdlib.__QuicConnection.State, ack: Stdlib.__QuicFrames.Ack, now: Int64): Stdlib.Result.Result<Stdlib.__QuicConnection.State, String> =

@@ -217,12 +217,12 @@ let __parseArrayItems(source: String, index: Int64, length: Int64, acc: List<Std
             else
                 let separator = __raw_get_byte(__string_to_rawptr(source), afterTrivia + 16) in
                 if separator == 93 then
-                    Stdlib.AltJson.__InternalParseListResult.ParsedList(Stdlib.List.reverse(Stdlib.List.push(acc, value)), afterTrivia + 1)
+                    Stdlib.AltJson.__InternalParseListResult.ParsedList(Stdlib.List.reverse(Stdlib.List.prepend(acc, value)), afterTrivia + 1)
                 else if separator == 44 then
                     let afterComma = Stdlib.AltJson.__skipTrivia(source, afterTrivia + 1, length) in
                     if afterComma >= length || __raw_get_byte(__string_to_rawptr(source), afterComma + 16) == 93 then
                         Stdlib.AltJson.__InternalParseListResult.InvalidList
-                    else Stdlib.AltJson.__parseArrayItems(source, afterComma, length, Stdlib.List.push(acc, value))
+                    else Stdlib.AltJson.__parseArrayItems(source, afterComma, length, Stdlib.List.prepend(acc, value))
                 else Stdlib.AltJson.__InternalParseListResult.InvalidList
         | InvalidValue -> Stdlib.AltJson.__InternalParseListResult.InvalidList
 
@@ -245,12 +245,12 @@ let __parseObjectFields(source: String, index: Int64, length: Int64, acc: List<(
                     else
                         let separator = __raw_get_byte(__string_to_rawptr(source), afterTrivia + 16) in
                         if separator == 125 then
-                            Stdlib.AltJson.__InternalParseFieldsResult.ParsedFields(Stdlib.List.reverse(Stdlib.List.push(acc, (key, value))), afterTrivia + 1)
+                            Stdlib.AltJson.__InternalParseFieldsResult.ParsedFields(Stdlib.List.reverse(Stdlib.List.prepend(acc, (key, value))), afterTrivia + 1)
                         else if separator == 44 then
                             let afterComma = Stdlib.AltJson.__skipTrivia(source, afterTrivia + 1, length) in
                             if afterComma >= length || __raw_get_byte(__string_to_rawptr(source), afterComma + 16) == 125 then
                                 Stdlib.AltJson.__InternalParseFieldsResult.InvalidFields
-                            else Stdlib.AltJson.__parseObjectFields(source, afterComma, length, Stdlib.List.push(acc, (key, value)))
+                            else Stdlib.AltJson.__parseObjectFields(source, afterComma, length, Stdlib.List.prepend(acc, (key, value)))
                         else Stdlib.AltJson.__InternalParseFieldsResult.InvalidFields
                 | InvalidValue -> Stdlib.AltJson.__InternalParseFieldsResult.InvalidFields)
         | InvalidString -> Stdlib.AltJson.__InternalParseFieldsResult.InvalidFields
@@ -455,7 +455,7 @@ let __projectRawList(values: List<Stdlib.AltJson.__InternalRawJson>, acc: List<S
     | head :: tail ->
         match Stdlib.AltJson.__projectRaw(head) with
         | None -> Stdlib.Option.Option.None
-        | Some(value) -> Stdlib.AltJson.__projectRawList(tail, Stdlib.List.push(acc, value))
+        | Some(value) -> Stdlib.AltJson.__projectRawList(tail, Stdlib.List.prepend(acc, value))
 
 let __projectRawFields(values: List<(String * Stdlib.AltJson.__InternalRawJson)>, acc: List<(String * Stdlib.AltJson.Json)>): Stdlib.Option.Option<List<(String * Stdlib.AltJson.Json)>> =
     match values with
@@ -465,7 +465,7 @@ let __projectRawFields(values: List<(String * Stdlib.AltJson.__InternalRawJson)>
         let raw = Stdlib.Tuple2.second(head) in
         match Stdlib.AltJson.__projectRaw(raw) with
         | None -> Stdlib.Option.Option.None
-        | Some(value) -> Stdlib.AltJson.__projectRawFields(tail, Stdlib.List.push(acc, (key, value)))
+        | Some(value) -> Stdlib.AltJson.__projectRawFields(tail, Stdlib.List.prepend(acc, (key, value)))
 
 // As the interpreter reads a number: an Integer when it is written without a
 // fraction or exponent and fits an Int64, and otherwise a Float.

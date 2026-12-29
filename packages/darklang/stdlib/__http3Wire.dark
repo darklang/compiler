@@ -49,7 +49,7 @@ let __settings(data: Bytes, position: Int64, seen: List<Int64>, settings: List<(
         | Error(_) -> Error(Stdlib.__Http3Wire.connectionFailure(265, "Truncated HTTP/3 setting"))
         | Ok(value) ->
           if id.value == 8 && value.value > 1 then Error(Stdlib.__Http3Wire.connectionFailure(265, "Invalid HTTP/3 setting value"))
-          else Stdlib.__Http3Wire.__settings(data, value.next, Stdlib.List.push(seen, id.value), Stdlib.List.push(settings, (id.value, value.value)))
+          else Stdlib.__Http3Wire.__settings(data, value.next, Stdlib.List.prepend(seen, id.value), Stdlib.List.prepend(settings, (id.value, value.value)))
 
 let parseSettings(payload: Bytes): Stdlib.Result.Result<List<(Int64 * Int64)>, Stdlib.__Http3Wire.Failure> =
   if Stdlib.Blob.__byteLength(payload) > 4096 then Error(Stdlib.__Http3Wire.connectionFailure(263, "HTTP/3 settings too large"))
@@ -65,5 +65,5 @@ let settingsWithQpack(capacity: Int64, blocked: Int64): Stdlib.Result.Result<Byt
       let (id, value) = setting in
       result |> Stdlib.Result.andThen(fun blocks ->
         Stdlib.__QuicWire.integer(id) |> Stdlib.Result.andThen(fun name ->
-          Stdlib.__QuicWire.integer(value) |> Stdlib.Result.map(fun bytes -> Stdlib.List.push(blocks, Stdlib.Blob.concat([name, bytes]))))))
+          Stdlib.__QuicWire.integer(value) |> Stdlib.Result.map(fun bytes -> Stdlib.List.prepend(blocks, Stdlib.Blob.concat([name, bytes]))))))
       |> Stdlib.Result.map(fun blocks -> Stdlib.Blob.concat(Stdlib.List.reverse(blocks)))

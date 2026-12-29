@@ -32,7 +32,7 @@ let __extensions(data: Bytes, position: Int64, seen: List<Int64>): Bool =
     let kind = Stdlib.__Tls13.__read16(data, position) in
     let size = Stdlib.__Tls13.__read16(data, position + 2) in
     if position + 4 + size > length || Stdlib.List.contains(seen, kind) || (kind == 42 && size != 4) then false
-    else Stdlib.__Tls13KeyUpdate.__extensions(data, position + 4 + size, Stdlib.List.push(seen, kind))
+    else Stdlib.__Tls13KeyUpdate.__extensions(data, position + 4 + size, Stdlib.List.prepend(seen, kind))
 
 let __ticket(body: Bytes): Bool =
   let length = Stdlib.Blob.__byteLength(body) in

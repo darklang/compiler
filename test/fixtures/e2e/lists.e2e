@@ -352,7 +352,7 @@ let makePairs (n: Int64) : List<(Int64 * Int64)> =
     if n <= 0s64 then
         []
     else
-        Stdlib.List.push((makePairs (n - 1s64)), ((n, n + 1s64)))
+        Stdlib.List.prepend((makePairs (n - 1s64)), ((n, n + 1s64)))
 
 let pairs = makePairs(1s64) in match pairs with | [(a, b)] -> a + b | _ -> 999s64 = 3s64
 
@@ -383,7 +383,7 @@ let makeCumulative (table: List<(Int64 * Float)>) (running: Float) : List<(Int64
         let newRunning = running + p in
         match Stdlib.List.tail(table) with
         | None -> [(c, newRunning)]
-        | Some(rest) -> Stdlib.List.push((makeCumulative(rest, newRunning)), ((c, newRunning)))
+        | Some(rest) -> Stdlib.List.prepend((makeCumulative(rest, newRunning)), ((c, newRunning)))
 
 let selectRandom (table: List<(Int64 * Float)>) (r: Float) (idx: Int64) : Int64 =
     match Stdlib.List.getAt(table, idx) with

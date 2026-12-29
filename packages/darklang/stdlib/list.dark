@@ -26,11 +26,7 @@ let setAt(list: List<'a>, index: Int64, value: 'a): Result.Result<List<'a>, Inde
 
 
 // Prepend an element to a list - O(1) worst case
-let push<'t>(list: List<t>, value: t): List<t> =
-    Stdlib.List.__push<t>(list, value)
-
-// Add a value to the front of a list - O(1) worst case
-let __prepend<'t>(list: List<t>, value: t): List<t> =
+let prepend<'t>(list: List<t>, value: t): List<t> =
     Stdlib.List.__push<t>(list, value)
 
 // Add a value to the end of a list
@@ -40,7 +36,7 @@ let __append<'t>(list: List<t>, value: t): List<t> =
 let append<'t>(list: List<t>, value: t): List<t> =
     Stdlib.List.__append(list, value)
 
-// Internal: force concrete monomorphization of push for compiler-generated list literals
+// Internal: force concrete monomorphization of prepend for compiler-generated list literals
 let __pushInt64(list: List<Int64>, value: Int64): List<Int64> =
     Stdlib.List.__push(list, value)
 
@@ -106,7 +102,7 @@ let __filterByIndexHelper<'a>(list: List<a>, fn: (a) -> Bool, index: Int64, len:
         match Builtin.listGetAt(list, index) with
         | None -> Stdlib.List.reverse<a>(accRev)
         | Some(v) ->
-            let nextAccRev = if fn(v) then Stdlib.List.push<a>(accRev, v) else accRev in
+            let nextAccRev = if fn(v) then Stdlib.List.prepend<a>(accRev, v) else accRev in
             Stdlib.List.__filterByIndexHelper<a>(list, fn, index + 1, len, nextAccRev)
 
 // Concatenate two lists - O(length(list1))
@@ -236,12 +232,12 @@ let __sortCopy(buffer: RawPtr, from: Int64, fromEnd: Int64, out: Int64): Unit =
 let __sortByValues<'key, 'value>(pairs: List<(key * value)>): List<value> =
     match pairs with
     | [] -> []
-    | (key, value) :: tail -> Stdlib.List.push<value>(Stdlib.List.__sortByValues<key, value>(tail), value)
+    | (key, value) :: tail -> Stdlib.List.prepend<value>(Stdlib.List.__sortByValues<key, value>(tail), value)
 
 let __sortByPairs<'a, 'b>(list: List<a>, fn: a -> b): List<(b * a)> =
     match list with
     | [] -> []
-    | head :: tail -> Stdlib.List.push<(b * a)>(Stdlib.List.__sortByPairs<a, b>(tail, fn), (fn(head), head))
+    | head :: tail -> Stdlib.List.prepend<(b * a)>(Stdlib.List.__sortByPairs<a, b>(tail, fn), (fn(head), head))
 
 let __sortBy<'a, 'b>(list: List<a>, fn: a -> b): List<a> =
     Stdlib.List.__sortByValues<b, a>(
@@ -355,14 +351,14 @@ let __uniqueSeenInRun<'a>(buffer: RawPtr, sorted: Int64, flags: Int64, from: Int
 let __uniqueCollect<'a>(buffer: RawPtr, length: Int64, index: Int64, acc: List<a>): List<a> =
     if index < 0 then acc
     else if __raw_get<Int64>(buffer, length * 24 + index * 8) == 1 then
-        Stdlib.List.__uniqueCollect<a>(buffer, length, index - 1, Stdlib.List.push<a>(acc, __raw_get<a>(buffer, index * 8)))
+        Stdlib.List.__uniqueCollect<a>(buffer, length, index - 1, Stdlib.List.prepend<a>(acc, __raw_get<a>(buffer, index * 8)))
     else Stdlib.List.__uniqueCollect<a>(buffer, length, index - 1, acc)
 
 let __uniqueByCollect<'a>(list: List<a>, buffer: RawPtr, flagAt: Int64, acc: List<a>): List<a> =
     match list with
     | [] -> Stdlib.List.reverse<a>(acc)
     | head :: tail ->
-        let next = if __raw_get<Int64>(buffer, flagAt) == 1 then Stdlib.List.push<a>(acc, head) else acc in
+        let next = if __raw_get<Int64>(buffer, flagAt) == 1 then Stdlib.List.prepend<a>(acc, head) else acc in
         Stdlib.List.__uniqueByCollect<a>(tail, buffer, flagAt + 8, next)
 
 // Dictionary key equality is total: NaNs, including nested NaNs, compare equal.
@@ -380,7 +376,7 @@ let __dedup<'a>(remaining: List<a>, seen: List<a>, result: List<a>): List<a> =
     | [] -> result
     | head :: tail ->
         if Stdlib.List.__keyMember(seen, head) then Stdlib.List.__dedup(tail, seen, result)
-        else Stdlib.List.__dedup(tail, Stdlib.List.push(seen, head), Stdlib.List.push(result, head))
+        else Stdlib.List.__dedup(tail, Stdlib.List.prepend(seen, head), Stdlib.List.prepend(result, head))
 
 // Fold left (reduce) over a list - O(n)
 // Walks the list in place: each digit's tree value, left, right, and a vector
@@ -519,7 +515,7 @@ let __filterMap<'a, 'b>(list: List<a>, fn: a -> Stdlib.Option.Option<b>): List<b
     | [] -> []
     | head :: tail ->
         match fn(head) with
-        | Some(value) -> Stdlib.List.push<b>(Stdlib.List.__filterMap<a, b>(tail, fn), value)
+        | Some(value) -> Stdlib.List.prepend<b>(Stdlib.List.__filterMap<a, b>(tail, fn), value)
         | None -> Stdlib.List.__filterMap<a, b>(tail, fn)
 
 
@@ -528,7 +524,7 @@ let __map2Shortest<'a, 'b, 'c>(listA: List<a>, listB: List<b>, fn: a -> b -> c):
     | ([], _) -> []
     | (_, []) -> []
     | (headA :: tailA, headB :: tailB) ->
-        Stdlib.List.push(Stdlib.List.__map2Shortest(tailA, tailB, fn), fn(headA, headB))
+        Stdlib.List.prepend(Stdlib.List.__map2Shortest(tailA, tailB, fn), fn(headA, headB))
 
 // An Error with both lengths when the lists differ in length.
 let __lengthMismatch<'a, 'b>(listA: List<a>, listB: List<b>): Stdlib.Option.Option<Stdlib.List.LengthMismatch> =
@@ -542,7 +538,7 @@ let __zipShortest<'a, 'b>(listA: List<a>, listB: List<b>): List<(a * b)> =
     match (listA, listB) with
     | ([], _) -> []
     | (_, []) -> []
-    | (headA :: tailA, headB :: tailB) -> Stdlib.List.push<(a * b)>(Stdlib.List.__zipShortest<a, b>(tailA, tailB), (headA, headB))
+    | (headA :: tailA, headB :: tailB) -> Stdlib.List.prepend<(a * b)>(Stdlib.List.__zipShortest<a, b>(tailA, tailB), (headA, headB))
 
 
 let groupByWithKey<'a, 'b>(list: List<a>, fn: a -> b): List<(b * List<a>)> =
@@ -557,8 +553,8 @@ let __appendToGroup<'a, 'b>(groups: List<(b * List<a>)>, key: b, element: a): Li
     match groups with
     | [] -> []
     | (groupKey, groupElements) :: tail ->
-        if groupKey == key then Stdlib.List.push<(b * List<a>)>(tail, (groupKey, Stdlib.List.append<a>(groupElements, element)))
-        else Stdlib.List.push<(b * List<a>)>(Stdlib.List.__appendToGroup<a, b>(tail, key, element), (groupKey, groupElements))
+        if groupKey == key then Stdlib.List.prepend<(b * List<a>)>(tail, (groupKey, Stdlib.List.append<a>(groupElements, element)))
+        else Stdlib.List.prepend<(b * List<a>)>(Stdlib.List.__appendToGroup<a, b>(tail, key, element), (groupKey, groupElements))
 
 let __groupByWithKeyHelper<'a, 'b>(remaining: List<a>, fn: a -> b, groups: List<(b * List<a>)>): List<(b * List<a>)> =
     match remaining with
@@ -597,7 +593,7 @@ let chunkBySizeHelper(currentList: List<'a>, size: Int64, accum: List<List<'a>>)
       if isEmpty(taken) then
         accum
       else
-        push(accum, taken)
+        prepend(accum, taken)
 
     chunkBySizeHelper(rest, size, newAccum)
 

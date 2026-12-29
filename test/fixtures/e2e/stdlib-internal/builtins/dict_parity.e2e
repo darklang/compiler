@@ -20,12 +20,12 @@ Stdlib.Dict.isEmpty (Stdlib.Dict.singleton("a", 1s64)) = false
 Stdlib.Dict.size (Dict { "a": 1s64, "b": 2s64 }) = 2s64
 Stdlib.Dict.get((Dict { "a": 1s64 }), "a") = Some(1s64)
 Stdlib.Dict.get((Dict { "a": 1s64 }), "missing") = None
-Stdlib.Dict.member((Dict { "a": 1s64 }), "a") = true
-Stdlib.Dict.member((Dict { "a": 1s64 }), "missing") = false
+Stdlib.Dict.containsKey((Dict { "a": 1s64 }), "a") = true
+Stdlib.Dict.containsKey((Dict { "a": 1s64 }), "missing") = false
 Stdlib.Dict.remove((Dict { "a": 1s64 }), "missing") = Dict { "a": 1s64 }
 Stdlib.Dict.remove((Dict { "a": 1s64 }), "a") = Dict { }
 Stdlib.Dict.merge((Dict { "a": 1s64, "shared": 2s64 }), (Dict { "shared": 3s64, "z": 4s64 })) = Dict { "a": 1s64, "shared": 3s64, "z": 4s64 }
-Stdlib.Dict.setOverridingDuplicates((Dict { "a": 1s64 }), "a", 2s64) = Dict { "a": 2s64 }
+Stdlib.Dict.set((Dict { "a": 1s64 }), "a", 2s64) = Dict { "a": 2s64 }
 
 // set replaces an existing key's value, as in main.
 Stdlib.Dict.set((Dict { "a": 1s64 }), "a", 2s64) = Dict { "a": 2s64 }
@@ -46,7 +46,7 @@ let observed = Stdlib.Dict.iter((Dict { "b": 2s64, "a": 1s64 }), (fun key value 
 Stdlib.Dict.iter((Dict { "b": 2s64, "a": 1s64 }), (fun key value -> let ignored = Builtin.crash(key) in ())) = exit=1 stderr="a\n"
 
 // Equality and rendering are content-based and independent of HAMT shape.
-Stdlib.Dict.setOverridingDuplicates((Stdlib.Dict.singleton("b", 2s64)), "a", 1s64) == Dict { "a": 1s64, "b": 2s64 } = true
+Stdlib.Dict.set((Stdlib.Dict.singleton("b", 2s64)), "a", 1s64) == Dict { "a": 1s64, "b": 2s64 } = true
 Stdlib.Dict.fromList ([("b", 2s64), ("a", 1s64)]) == (Dict { "a": 1s64, "b": 2s64 }) = true
 Dict { "b": 2s64, "a": 1s64 } != Dict { "a": 1s64, "b": 2s64 } = false
 Dict { "nested": Dict { "b": 2s64, "a": 1s64 }, "not an identifier": Dict { } } = stdout="{ \"nested\": { \"a\": 1, \"b\": 2 }, \"not an identifier\": {} }\n" stderr=""

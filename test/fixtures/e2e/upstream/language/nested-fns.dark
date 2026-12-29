@@ -16,14 +16,14 @@
 (let reverseHelper (list: List<Int64>) (acc: List<Int64>) : List<Int64> =
    match list with
    | [] -> acc
-   | head :: tail -> reverseHelper(tail, (Stdlib.List.push(acc, head)))
+   | head :: tail -> reverseHelper(tail, (Stdlib.List.prepend(acc, head)))
  reverseHelper([ 1s64, 2s64, 3s64 ], [])) = [ 3s64, 2s64, 1s64 ]
 
 // generic type params in annotations are accepted (dropped at runtime)
 (let rev (list: List<'a>) (acc: List<'a>) : List<'a> =
    match list with
    | [] -> acc
-   | head :: tail -> rev(tail, (Stdlib.List.push(acc, head)))
+   | head :: tail -> rev(tail, (Stdlib.List.prepend(acc, head)))
  rev([ "a", "b", "c" ], [])) = [ "c", "b", "a" ]
 
 // a nested fn whose name collides with a fn in scope is rejected - the

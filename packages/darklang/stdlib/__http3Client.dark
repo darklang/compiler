@@ -103,7 +103,7 @@ let stream(ready: Stdlib.__QuicClient.Ready, method: String, url: Stdlib.__HttpW
     Ok(Stdlib.HttpClient.__StreamReceived { statusCode = reply.head.status, headers = reply.head.headers, body = body })
 
 let __buffer(state: Stdlib.__Http3.State, events: List<Stdlib.__Http3Message.Event>, finished: Bool, pieces: List<Bytes>): Stdlib.Result.Result<(Bytes * Stdlib.__Http3.State), String> =
-  let collected = Stdlib.List.fold(events, pieces, fun(pieces, event) -> match event with | BodyChunk(bytes) -> Stdlib.List.push(pieces, bytes) | _ -> pieces) in
+  let collected = Stdlib.List.fold(events, pieces, fun(pieces, event) -> match event with | BodyChunk(bytes) -> Stdlib.List.prepend(pieces, bytes) | _ -> pieces) in
   if finished then Ok((Stdlib.Blob.concat(Stdlib.List.reverse(collected)), state))
   else Stdlib.__Http3.receive(state) |> Stdlib.Result.andThen(fun received ->
     Stdlib.__Http3Client.__buffer(received.state, received.events, received.finished, collected))

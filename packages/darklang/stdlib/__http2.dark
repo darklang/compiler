@@ -405,7 +405,7 @@ let __bufferBody(transport: Stdlib.__HttpTransport.Transport, state: Stdlib.__Ht
     | Ok(part) ->
       let nextTotal = total + Stdlib.Blob.__byteLength(part.bytes) in
       if nextTotal > limit then Error("HTTP body too large")
-      else Stdlib.__Http2.__bufferBody(transport, part.state, part.ended, limit, nextTotal, Stdlib.List.push(blocks, part.bytes))
+      else Stdlib.__Http2.__bufferBody(transport, part.state, part.ended, limit, nextTotal, Stdlib.List.prepend(blocks, part.bytes))
 
 let request(transport: Stdlib.__HttpTransport.Transport, method: String, url: Stdlib.__HttpWire.Url, headers: List<(String * String)>, body: Bytes): Stdlib.Result.Result<Stdlib.HttpClient.__Received, String> =
   match Stdlib.__Http2Fields.requestFields(method, url, headers, body) with
@@ -481,5 +481,5 @@ let serve(transport: Stdlib.__HttpTransport.Transport, pending: Bytes, config: S
               let response =
                 if mismatch then Stdlib.Http.badRequest("Content-Length mismatch")
                 else handler(Stdlib.Http.Request { method = request.method, url = request.url,
-                  headers = Stdlib.List.push(request.headers, ("x-http-method", request.method)), body = body.bytes }) in
+                  headers = Stdlib.List.prepend(request.headers, ("x-http-method", request.method)), body = body.bytes }) in
               Stdlib.__Http2.__sendResponse(transport, body.state, config, request.method, response)

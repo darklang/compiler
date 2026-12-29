@@ -78,7 +78,7 @@ let __expandKey(expanded: List<Int64>, word: Int64, keyWords: Int64, roundConsta
 let __addRoundKey(state: List<Int64>, key: List<Int64>, round: Int64, index: Int64, acc: List<Int64>): List<Int64> =
   if index == 16 then Stdlib.List.reverse(acc)
   else Stdlib.__AesGcm.__addRoundKey(state, key, round, index + 1,
-         Stdlib.List.push(acc,
+         Stdlib.List.prepend(acc,
            Stdlib.__AesGcm.__xor(Stdlib.__AesGcm.__at(state, index),
              Stdlib.__AesGcm.__at(key, round * 16 + index))))
 
@@ -88,7 +88,7 @@ let __shiftRows(state: List<Int64>, index: Int64, acc: List<Int64>): List<Int64>
     let row = index % 4 in
     let column = index / 4 in
     Stdlib.__AesGcm.__shiftRows(state, index + 1,
-      Stdlib.List.push(acc, Stdlib.__AesGcm.__sbox(
+      Stdlib.List.prepend(acc, Stdlib.__AesGcm.__sbox(
         Stdlib.__AesGcm.__at(state, ((column + row) % 4) * 4 + row))))
 
 let __mixByte(state: List<Int64>, index: Int64): Int64 =
@@ -105,7 +105,7 @@ let __mixByte(state: List<Int64>, index: Int64): Int64 =
 let __mixColumns(state: List<Int64>, index: Int64, acc: List<Int64>): List<Int64> =
   if index == 16 then Stdlib.List.reverse(acc)
   else Stdlib.__AesGcm.__mixColumns(state, index + 1,
-         Stdlib.List.push(acc, Stdlib.__AesGcm.__mixByte(state, index)))
+         Stdlib.List.prepend(acc, Stdlib.__AesGcm.__mixByte(state, index)))
 
 let __aesRound(state: List<Int64>, key: List<Int64>, round: Int64, rounds: Int64): List<Int64> =
   if round == rounds then
@@ -197,7 +197,7 @@ let __xorStreamBytes(data: Bytes, stream: Bytes, offset: Int64, index: Int64, co
   else
     let inputByte = Stdlib.Blob.__getByte(data, offset + index) in
     let streamByte = Stdlib.Blob.__getByte(stream, index) in
-    let next = Stdlib.List.push(acc, Stdlib.__AesGcm.__xor(inputByte, streamByte)) in
+    let next = Stdlib.List.prepend(acc, Stdlib.__AesGcm.__xor(inputByte, streamByte)) in
     Stdlib.__AesGcm.__xorStreamBytes(data, stream, offset, index + 1, count, next)
 
 let __crypt(key: List<Int64>, nonce: Bytes, data: Bytes, offset: Int64, counter: Int64, chunks: List<Bytes>): Bytes =
@@ -209,7 +209,7 @@ let __crypt(key: List<Int64>, nonce: Bytes, data: Bytes, offset: Int64, counter:
     let chunk = Stdlib.Blob.__fromInt64List(
                   Stdlib.__AesGcm.__xorStreamBytes(data, stream, offset, 0, count, [])) in
     Stdlib.__AesGcm.__crypt(key, nonce, data, offset + count, counter + 1,
-      Stdlib.List.push(chunks, chunk))
+      Stdlib.List.prepend(chunks, chunk))
 
 let __tag(key: List<Int64>, nonce: Bytes, aad: Bytes, ciphertext: Bytes): Bytes =
   let hashKey = Stdlib.__AesGcm.__bits(

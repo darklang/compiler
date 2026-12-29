@@ -20,7 +20,7 @@ let __parameters(source: Bytes, original: Bytes): Stdlib.Result.Result<Bytes, St
   let values = [(1, 30000), (3, 1200), (4, local.data), (5, local.bidiLocal), (6, local.bidiRemote), (7, local.uni), (8, local.streamsBidi), (9, local.streamsUni), (10, 0), (11, 0), (14, 2)] in
   Stdlib.List.fold(values, Ok([]), fun(result, pair) -> result |> Stdlib.Result.andThen(fun chunks ->
     let (id, value) = pair in
-    Stdlib.__QuicWire.integer(value) |> Stdlib.Result.andThen((fun rest -> Stdlib.__QuicClient.__parameter(id, rest))) |> Stdlib.Result.map(fun bytes -> Stdlib.List.push(chunks, bytes))))
+    Stdlib.__QuicWire.integer(value) |> Stdlib.Result.andThen((fun rest -> Stdlib.__QuicClient.__parameter(id, rest))) |> Stdlib.Result.map(fun bytes -> Stdlib.List.prepend(chunks, bytes))))
     |> Stdlib.Result.andThen(fun chunks ->
       match Stdlib.__QuicClient.__parameter(0, original), Stdlib.__QuicClient.__parameter(15, source), Stdlib.__QuicClient.__parameter(16, source), Stdlib.__QuicClient.__parameter(12, Stdlib.Blob.empty) with
       | Ok(original), Ok(source), Ok(retry), Ok(migration) -> Ok(Stdlib.Blob.concat(Stdlib.List.concat(Stdlib.List.reverse(chunks), [original, source, retry, migration])))

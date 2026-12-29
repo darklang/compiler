@@ -36,7 +36,7 @@ let __entries(data: Bytes, position: Int64, end_: Int64, count: Int64, acc: List
         let extensions = Stdlib.Blob.slice(data, extensionStart,
                            extensionLength) in
         Stdlib.__Tls13Certificate.__entries(data, next, end_, count + 1,
-          Stdlib.List.push(acc, Stdlib.__Tls13Certificate.Entry { der = der, extensions = extensions }))
+          Stdlib.List.prepend(acc, Stdlib.__Tls13Certificate.Entry { der = der, extensions = extensions }))
 
 let parseCertificate(handshake: Bytes): Stdlib.Result.Result<Stdlib.__Tls13Certificate.Certificate, String> =
   let length = Stdlib.Blob.__byteLength(handshake) in

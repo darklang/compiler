@@ -221,12 +221,12 @@ let __roundOwners(context: Stdlib.HttpServer.Quic.Context, handler: Stdlib.Http.
           let _ = Stdlib.__Datagram.close(candidate.socket) in Stdlib.HttpServer.Quic.__roundOwners(context, handler, recent, datagram, rest, next)
         else match candidate.phase with
         | Closing(closing) ->
-          if Stdlib.Stream.__cellGet<List<Bytes>>(candidate.outbox) != [] then Stdlib.HttpServer.Quic.__roundOwners(context, handler, recent, datagram, rest, Stdlib.List.push(next, candidate))
+          if Stdlib.Stream.__cellGet<List<Bytes>>(candidate.outbox) != [] then Stdlib.HttpServer.Quic.__roundOwners(context, handler, recent, datagram, rest, Stdlib.List.prepend(next, candidate))
           else
             let _ = Stdlib.__Datagram.close(candidate.socket) in
             let recent = Stdlib.List.map(recent, fun entry -> if Stdlib.__QuicClient.__same(entry.source, candidate.source) then { entry with expires = if closing.deadline > entry.expires then closing.deadline else entry.expires, closing = Some(closing) } else entry) in
             Stdlib.HttpServer.Quic.__roundOwners(context, handler, recent, datagram, rest, next)
-        | _ -> Stdlib.HttpServer.Quic.__roundOwners(context, handler, recent, datagram, rest, Stdlib.List.push(next, candidate))
+        | _ -> Stdlib.HttpServer.Quic.__roundOwners(context, handler, recent, datagram, rest, Stdlib.List.prepend(next, candidate))
 
 // One routed datagram and one packet send per owner per round. Owners never
 // receive from the shared socket; unrelated CIDs and peers cannot steal input.

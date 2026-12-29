@@ -23,7 +23,7 @@ let __wire(work: Stdlib.__Http3Connection.Work, wire: Stdlib.__Http3.State): Std
   { work with connection = { work.connection with wire = { wire with stream = work.connection.wire.stream } } }
 
 let __done(work: Stdlib.__Http3Connection.Work, stream: Stdlib.__Http3Connection.Active, response: Stdlib.Result.Result<Stdlib.HttpClient.__Received, String>): Stdlib.__Http3Connection.Work =
-  { work with active = Stdlib.List.filter(work.active, fun current -> current.id != stream.id), completed = Stdlib.List.push(work.completed, Stdlib.__Http3Connection.Outcome { index = stream.index, response = response }) }
+  { work with active = Stdlib.List.filter(work.active, fun current -> current.id != stream.id), completed = Stdlib.List.prepend(work.completed, Stdlib.__Http3Connection.Outcome { index = stream.index, response = response }) }
 
 let __stop(work: Stdlib.__Http3Connection.Work, stream: Stdlib.__Http3Connection.Active, code: Int64): Stdlib.Result.Result<Stdlib.__Http3Connection.Work, String> =
   Stdlib.__Http3.__stopOutput(work.connection.wire, stream.id, code) |> Stdlib.Result.map(fun wire ->
@@ -73,7 +73,7 @@ let __sendRound(streams: List<Stdlib.__Http3Connection.Active>, work: Stdlib.__H
 let __events(stream: Stdlib.__Http3Connection.Active, events: List<Stdlib.__Http3Message.Event>): Stdlib.__Http3Connection.Active =
   Stdlib.List.fold(events, stream, fun(stream, event) -> match event with
     | ResponseHead(head) -> if head.status >= 200 then { stream with head = Some(head) } else stream
-    | BodyChunk(bytes) -> { stream with blocks = Stdlib.List.push(stream.blocks, bytes) }
+    | BodyChunk(bytes) -> { stream with blocks = Stdlib.List.prepend(stream.blocks, bytes) }
     | _ -> stream)
 
 let __drain(streams: List<Stdlib.__Http3Connection.Active>, work: Stdlib.__Http3Connection.Work): Stdlib.Result.Result<Stdlib.__Http3Connection.Work, String> =
@@ -119,7 +119,7 @@ let __run(work: Stdlib.__Http3Connection.Work): Stdlib.Result.Result<Stdlib.__Ht
     let work = Stdlib.__Http3Connection.__wire(work, wire) in
     let work = if Stdlib.Option.isNone(wire.uni.control.goAway) then work else
       { work with waiting = [], completed = Stdlib.List.fold(work.waiting, work.completed, fun(completed, pending) ->
-        Stdlib.List.push(completed, Stdlib.__Http3Connection.Outcome { index = pending.index, response = Error("HTTP/3 connection is draining") })) } in
+        Stdlib.List.prepend(completed, Stdlib.__Http3Connection.Outcome { index = pending.index, response = Error("HTTP/3 connection is draining") })) } in
     Stdlib.__Http3Connection.__drain(work.active, work) |> Stdlib.Result.andThen(Stdlib.__Http3Connection.__admit) |> Stdlib.Result.andThen(fun work ->
       if work.active == [] && work.waiting == [] then
         Stdlib.__QuicConnection.flush(work.connection.wire.connection) |> Stdlib.Result.map(fun connection ->

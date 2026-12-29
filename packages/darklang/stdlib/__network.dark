@@ -411,7 +411,7 @@ let __pollEntries(entries: List<Stdlib.__Network.Interest>, buffer: RawPtr, inde
         | None ->
             let _ = __raw_write_word(buffer, index * 8, 4294967295) in
             Stdlib.__Network.__pollEntries(rest, buffer, index + 1,
-                Stdlib.List.push(closed, Stdlib.__Network.Ready {
+                Stdlib.List.prepend(closed, Stdlib.__Network.Ready {
                     index = index, readable = false, writable = false, closed = true, failed = false }))
         | Some(_) ->
             let events = (if entry.readable then 1 else 0) + (if entry.writable then 4 else 0) in
@@ -427,7 +427,7 @@ let __pollResults(buffer: RawPtr, count: Int64, index: Int64, ready: List<Stdlib
         let writable = Stdlib.Int64.bitwiseAnd(events, 4) != 0 in
         let closed = Stdlib.Int64.bitwiseAnd(events, 16) != 0 in
         let failed = Stdlib.Int64.bitwiseAnd(events, 40) != 0 in
-        let ready = if events == 0 then ready else Stdlib.List.push(ready, Stdlib.__Network.Ready { index = index, readable = readable, writable = writable, closed = closed, failed = failed }) in
+        let ready = if events == 0 then ready else Stdlib.List.prepend(ready, Stdlib.__Network.Ready { index = index, readable = readable, writable = writable, closed = closed, failed = failed }) in
         Stdlib.__Network.__pollResults(buffer, count, index + 1, ready)
 
 // One kernel wait covers TCP listeners, accepted sockets and UDP together.

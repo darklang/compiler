@@ -187,7 +187,7 @@ let __extensions(data: Bytes, position: Int64, end_: Int64, state: Stdlib.__X509
             match Stdlib.__X509Chain.__extension(data, item, state) with
             | Error(error) -> Error(error)
             | Ok(next) -> Stdlib.__X509Chain.__extensions(data, item.end_, end_, next,
-                           Stdlib.List.push(seen, encoded))
+                           Stdlib.List.prepend(seen, encoded))
 
 let __findExtensions(data: Bytes, position: Int64, end_: Int64): Stdlib.Result.Result<Stdlib.__X509Chain.Extensions, String> =
   if position == end_ then Ok(Stdlib.__X509Chain.__emptyExtensions)

@@ -371,7 +371,7 @@ let parsePrimary grammar state index =
       if txt state index = "::" then
         err state DiagnosticCode.expected index
           "'::' is a pattern; to build a list in an expression use \
-           `Stdlib.List.push` or a literal"
+           `Stdlib.List.prepend` or a literal"
       else if tok state index = TQuestion then
         let spaced =
           index = 0 || (rng state (index - 1)).end_ <> (rng state index).start
