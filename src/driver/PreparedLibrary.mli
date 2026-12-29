@@ -1,5 +1,5 @@
 (* PreparedLibrary.mli - Explicit standard-library inputs and outputs. *)
-type kind = Compiler | Tests
+type kind = StdlibCompilation.kind = Compiler | Tests
 type progress
 
 val printJson : unit -> progress -> unit

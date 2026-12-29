@@ -1420,8 +1420,7 @@ let printVersion () = List.iter print_endline (versionLines ())
 
 (* Builtin discovery uses the same declarations, intrinsics and checker-handled
    builtins as source compilation. *)
-let builtinNames ?decisions () =
-  let* definedNames = StdlibCompilation.selectedNames ?decisions () in
+let builtinNames definedNames =
   let intrinsics =
     List.concat_map
       (fun (module_ : AST.moduleDef) ->
@@ -1439,10 +1438,8 @@ let builtinNames ?decisions () =
         | _ -> None)
       (definedNames @ intrinsics)
   in
-  Ok
-    (List.sort_uniq String.compare
-       (declared @ WrittenApplicationSupport.names
-       @ WrittenOperatorSupport.builtinNames))
+  List.sort_uniq String.compare
+    (declared @ WrittenApplicationSupport.names @ WrittenOperatorSupport.builtinNames)
 
 (*
    Print usage information
@@ -1637,7 +1634,19 @@ let main argv =
         printVersion ();
         0
     | Ok (SingleCommand options) when options.builtins -> (
-        let listed = builtinNames () in
+        let listed =
+          let* definitions =
+            match options.preparedStdlib with
+            | None -> StdlibCompilation.selectedNames ()
+            | Some _ as input ->
+                let* target = selectedTarget options.target in
+                let* library =
+                  PreparedLibrary.compile ?progress PreparedLibrary.Compiler target input
+                in
+                Ok library.CompilationContexts.stdlibDefinitionNames
+          in
+          Ok (builtinNames definitions)
+        in
         match listed with
         | Ok names ->
             if options.json then

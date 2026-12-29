@@ -128,7 +128,6 @@ val versionLines : unit -> string list
 val printVersion : unit -> unit
 val printUsage : unit -> unit
 (* The callable names used by `--builtins`. *)
-val builtinNames :
-  ?decisions:UpstreamSelection.decisions -> unit -> (string list, string) result
+val builtinNames : string list -> string list
 
 val main : string array -> int

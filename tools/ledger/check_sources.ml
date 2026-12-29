@@ -39,14 +39,8 @@ let check native root =
         Ok (file, source))
       (roots @ supplements)
   in
-  let* decisions =
-    UpstreamSelection.compute
-      ~check:(fun ?only units ->
-        Result.map ignore
-          (WrittenChecking.checkSourceUnitsWithBase ?only None true false units))
-      ~roots ~supplements sources
-  in
-  let sources = List.map (UpstreamSelection.annotate decisions) sources in
+  let* selection = UpstreamSelection.compute ~roots ~supplements sources in
+  let sources = selection.UpstreamSelection.sources in
   (* Every imported declaration, whether it compiles, and if not why. *)
   let rows =
     List.concat_map
@@ -78,13 +72,7 @@ let check native root =
   Printf.printf "%d of %d imported declarations compile; TestResults/porting/declarations.tsv lists them\n"
     (List.length (List.filter (fun (_, _, status, _) -> status = "compiles" || status = "replaced") rows))
     (List.length rows);
-  let validate roots label =
-    let* selected =
-      SourceSelection.select ~context:SourceContracts.emptyContext ~roots
-        ~supplements ~sources
-    in
-    let units = List.map snd selected.SourceSelection.units in
-    if native then (
+  let validate selection label =
       let* target = Platform.detectHostTarget () in
       Printf.eprintf "Native validation: %s\n%!" label;
       let recorder (timing : CompilerOptions.passTiming) =
@@ -92,7 +80,7 @@ let check native root =
           (Int64.to_float timing.CompilerOptions.elapsed /. 1e6)
       in
       let* stdlib =
-        StdlibCompilation.buildStdlibFromSources ~recorder target units
+        StdlibCompilation.buildCheckedStdlib ~recorder target selection.UpstreamSelection.checked
       in
       let request : X.compileRequest =
         {
@@ -115,20 +103,13 @@ let check native root =
         }
       in
       let report = CompilerLibrary.compile request in
-      Result.map (fun _ -> ()) report.CompilerOptions.result)
-    else
-      Result.map
-        (fun _ -> ())
-        (WrittenChecking.checkSourceUnitsWithBase None true false units)
+      Result.map (fun _ -> ()) report.CompilerOptions.result
   in
-  let* () =
-    if native then
-      validate
-        (List.filter (fun path -> not (Text.contains path "/tests/")) roots)
-        "application library"
-    else Ok ()
-  in
-  validate roots "test-helper library"
+  if native then (
+    let* application = UpstreamSelection.application ~roots ~supplements selection in
+    let* () = validate application "application library" in
+    validate selection "test-helper library")
+  else Ok ()
 
 let () =
   match Array.to_list Sys.argv with

@@ -1,6 +1,7 @@
 (* StdlibCompilation.ml - Build reusable standard-library functions and concrete specializations. *)
 [@@@warning "-4"]
 
+module U = UpstreamSelection
 module X = CompilationContexts
 module P = SourcePreparation
 module M = StringOrder.Map
@@ -30,82 +31,43 @@ let parseEmbedded files =
   in
   ResultList.traverse load files
 
-let upstreamLibrary includeTests =
-  List.filter
-    (fun (path, _) -> includeTests || not (Text.contains path "/tests/"))
-    EmbeddedStdlib.upstreamSources
+type kind = Compiler | Tests
 
-(* Select over both the library and its test helpers. *)
-let selection () =
-  let upstream = upstreamLibrary true in
-  let* sources = parseEmbedded (upstream @ EmbeddedStdlib.sources) in
-  UpstreamSelection.compute
-    ~check:(fun ?only units ->
-      Result.map ignore
-        (WrittenChecking.checkSourceUnitsWithBase ?only None true false units))
-    ~roots:(List.map fst upstream)
-    ~supplements:(List.map fst EmbeddedStdlib.sources)
-    sources
+let parse () =
+  parseEmbedded (EmbeddedStdlib.upstreamSources @ EmbeddedStdlib.sources)
 
-let parseSelected decisions files =
-  let* decisions =
-    match decisions with Some decisions -> Ok decisions | None -> selection ()
-  in
-  let* sources = parseEmbedded files in
-  Ok (List.map (UpstreamSelection.annotate decisions) sources)
+let select kind sources =
+  let roots = List.map fst EmbeddedStdlib.upstreamSources in
+  let supplements = List.map fst EmbeddedStdlib.sources in
+  let* selection = U.compute ~roots ~supplements sources in
+  match kind with
+  | Tests -> Ok selection
+  | Compiler -> U.application ~roots ~supplements selection
 
-(* Parse the embedded standard-library sources, including Unicode tables.
-   Returns validated interpreter source units in declaration order, and the
-   `__` names dark's own sources declare: those stay callable from user code,
-   while `__` names only darkc's sources declare stay internal. *)
-let loadStdlib ?decisions includeTests =
-  let upstream = upstreamLibrary includeTests in
-  let* sources = parseSelected decisions (upstream @ EmbeddedStdlib.sources) in
-  let* selected =
-    SourceSelection.select ~context:SourceContracts.emptyContext
-      ~roots:(List.map fst upstream)
-      ~supplements:(List.map fst EmbeddedStdlib.sources)
-      ~sources
-  in
-  let darkInternals =
-    sources
-    |> List.filter (fun (path, _) -> List.mem_assoc path upstream)
-    |> List.concat_map (fun (path, source) -> SourceSelection.nodes path source)
-    |> List.map (fun (node : SourceSelection.node) -> node.SourceSelection.name)
-    |> List.filter (fun name ->
-        List.exists
-          (String.starts_with ~prefix:"__")
-          (String.split_on_char '.' name))
-    |> S.of_list
-  in
-  Ok (List.map snd selected.SourceSelection.units, darkInternals)
+(* Only double-underscore names declared upstream are public in user code. *)
+let darkInternals sources =
+  let upstream = S.of_list (List.map fst EmbeddedStdlib.upstreamSources) in
+  sources
+  |> List.filter (fun (path, _) -> S.mem path upstream)
+  |> List.concat_map (fun (path, source) -> SourceSelection.nodes path source)
+  |> List.map (fun (node : SourceSelection.node) -> node.SourceSelection.name)
+  |> List.filter (fun name ->
+      List.exists
+        (String.starts_with ~prefix:"__")
+        (String.split_on_char '.' name))
+  |> S.of_list
 
-(* The callable names of the selected library, without building it. *)
-let selectedNames ?decisions () =
-  let upstream = upstreamLibrary false in
-  let* sources = parseSelected decisions (upstream @ EmbeddedStdlib.sources) in
-  let* selected =
-    SourceSelection.choose ~checkContracts:false
-      ~context:SourceContracts.emptyContext ~roots:(List.map fst upstream)
-      ~supplements:(List.map fst EmbeddedStdlib.sources)
-      ~sources
-  in
-  selected.SourceSelection.chosen
-  |> List.concat_map (fun (node : SourceSelection.node) ->
-      match node.SourceSelection.declaration with
-      | WrittenTypes.DFunction _ | WrittenTypes.DValue _ ->
-          [ node.SourceSelection.name ]
-      | WrittenTypes.DTrait trait_ ->
-          List.map
-            (fun (method_ : WrittenTypes.traitMethodDecl) ->
-              node.SourceSelection.name ^ "."
-              ^ method_.WrittenTypes.name.WrittenTypes.name)
-            trait_.WrittenTypes.methods
-      | WrittenTypes.DModule _ | WrittenTypes.DType _ | WrittenTypes.DImpl _
-      | WrittenTypes.DExpr _ | WrittenTypes.DAssertion _ | WrittenTypes.DTest _
-        ->
-          [])
-  |> Result.ok
+let definitionNames program =
+  CheckedAST.programTopLevels program
+  |> List.filter_map (function
+    | CheckedAST.FunctionDef fn -> Some fn.CheckedAST.name
+    | CheckedAST.ValueDef value -> Some value.CheckedAST.name
+    | CheckedAST.TypeDef _ | CheckedAST.Expression _ -> None)
+
+let selectedNames () =
+  let* sources = parse () in
+  let* selected = select Compiler sources in
+  Ok (definitionNames selected.U.checked.U.program)
 
 let launchFacts functions =
   let readers =
@@ -136,24 +98,17 @@ let launchFacts functions =
 
 (* Selection, checking and optimization are target independent. Prepare them
    eagerly so a multi-target build can supply the same SSA to each backend. *)
-let prepareSourceStdlib ?(progress = ignore) ?(testParts = true) loadSources
-    recorder =
-  let measure ?stage name operation =
-    Option.iter progress stage;
-    let start = Int64.to_float (Mtime_clock.elapsed_ns ()) /. 1e6 in
-    let result = operation () in
-    PipelineDiagnostics.recordPassTiming recorder name
-      ((Int64.to_float (Mtime_clock.elapsed_ns ()) /. 1e6) -. start);
-    result
-  in
-  let* sources, darkInternals =
-    measure ~stage:"parse" "Stdlib detail: Source loading and parsing"
-      (fun () -> loadSources ())
-  in
-  let* _, checked, written =
-    measure ~stage:"type-check" "Stdlib detail: Type checking" (fun () ->
-        WrittenChecking.checkSourceUnitsWithBase None true false sources)
-  in
+let measure progress recorder stage name operation =
+  progress stage;
+  let start = Int64.to_float (Mtime_clock.elapsed_ns ()) /. 1e6 in
+  let result = operation () in
+  PipelineDiagnostics.recordPassTiming recorder name
+    ((Int64.to_float (Mtime_clock.elapsed_ns ()) /. 1e6) -. start);
+  result
+
+let prepareChecked ~progress kind recorder darkInternals
+    { U.program = checked; environment = written } =
+  let testParts = kind = Tests in
   let env = WrittenChecking.typeCheckEnvironment checked in
   let symbols, tops = CheckedAST.viewProgram checked in
   let symbols, tops =
@@ -165,7 +120,8 @@ let prepareSourceStdlib ?(progress = ignore) ?(testParts = true) loadSources
   (* Extract generic function definitions for on-demand monomorphization. *)
   let generic = SpecializationIdentity.extractGenericFuncDefs typed in
   let* conversion =
-    measure ~stage:"convert" "Stdlib detail: Declaration conversion" (fun () ->
+    measure progress recorder "convert" "Stdlib detail: Declaration conversion"
+      (fun () ->
         P.convertTypedDeclarationsWithTrace recorder None (P.Monomorphize None)
           env typed)
   in
@@ -186,24 +142,17 @@ let prepareSourceStdlib ?(progress = ignore) ?(testParts = true) loadSources
   let options = CompilerOptions.defaultOptions in
   progress "optimize";
   let* functions, ssa, typeMap, ssaGraph =
-    SSAPipeline.buildSSA ~summarizeInitial:SSACallGraph.build 0 options elapsed
-      registries
-      ANFPipeline.stdlibInliningConfig FunctionIdMap.empty M.empty F.empty
-      conversion.P.functions FunctionIdMap.empty false recorder
+    ANFPipeline.buildAnf ~summarizeInitial:SSACallGraph.build 0 options elapsed
+      registries ANFPipeline.stdlibInliningConfig FunctionIdMap.empty M.empty
+      F.empty conversion.P.functions FunctionIdMap.empty false recorder
   in
   let anfMap =
     List.map (fun (func : ANF.functionDef) -> (func.ANF.name, func)) functions
     |> M.of_list
   in
   let launch, launchInit = launchFacts ssa in
-  let ssaMap = if testParts then ssaMap else M.empty in
-  let definitionNames =
-    CheckedAST.programTopLevels typed
-    |> List.filter_map (function
-      | CheckedAST.FunctionDef fn -> Some fn.CheckedAST.name
-      | CheckedAST.ValueDef value -> Some value.CheckedAST.name
-      | CheckedAST.TypeDef _ | CheckedAST.Expression _ -> None)
-  in
+  let anfMap = if testParts then anfMap else M.empty in
+  let definitionNames = definitionNames typed in
   let typed =
     if testParts then typed
     else CheckedAST.programFromCheckedParts (CheckedAST.emptySymbols (), [])
@@ -250,25 +199,25 @@ let prepareSourceStdlib ?(progress = ignore) ?(testParts = true) loadSources
   in
   Ok lower
 
-let buildStdlibFromSources ?recorder target sources =
-  let* lower = prepareSourceStdlib (fun () -> Ok (sources, S.empty)) recorder in
-  lower target
-
-let prepareStdlib ?progress ?testParts ?decisions ?(withTests = false) recorder
-    =
-  prepareSourceStdlib ?progress ?testParts
-    (fun () -> loadStdlib ?decisions withTests)
-    recorder
-
-let buildStdlibWithTrace ?progress ?testParts ?decisions ?withTests target
-    recorder =
+let buildCheckedStdlib ~recorder target checked =
   let* lower =
-    prepareStdlib ?progress ?testParts ?decisions ?withTests recorder
+    prepareChecked ~progress:ignore Compiler (Some recorder) S.empty checked
   in
   lower target
 
-let buildStdlib ?progress ?decisions target =
-  buildStdlibWithTrace ?progress ?decisions target None
+let prepareStdlib ?(progress = ignore) kind recorder =
+  let* sources =
+    measure progress recorder "parse"
+      "Stdlib detail: Source loading and parsing" parse
+  in
+  let* selection =
+    measure progress recorder "type-check"
+      "Stdlib detail: Selection and type checking" (fun () ->
+        select kind sources)
+  in
+  prepareChecked ~progress kind recorder
+    (darkInternals selection.U.sources)
+    selection.U.checked
 
 (* Build stdlib specializations for a spec set and merge them into the stdlib result. *)
 let buildStdlibSpecializations (stdlib : X.stdlibResult) specs externalTypes
@@ -473,10 +422,10 @@ let buildStdlibSpecializations (stdlib : X.stdlibResult) specs externalTypes
         (Int64.to_float (Mtime_clock.elapsed_ns ()) /. 1e6) -. start
       in
       let* optimized, ssa, typeMap, ssaGraph =
-        SSAPipeline.buildSSA ~summarizeInitial:SSACallGraph.build 0 options
-          elapsed registries
-          ANFPipeline.stdlibInliningConfig FunctionIdMap.empty M.empty F.empty
-          anf FunctionIdMap.empty false recorder
+        ANFPipeline.buildAnf ~summarizeInitial:SSACallGraph.build 0 options
+          elapsed registries ANFPipeline.stdlibInliningConfig
+          FunctionIdMap.empty M.empty F.empty anf FunctionIdMap.empty false
+          recorder
       in
       let newMap =
         List.map

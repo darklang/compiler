@@ -506,37 +506,35 @@ let testBuiltinsTakesNoSource () =
       Ok ()
   | _ -> Error "Expected --builtins to parse without a source"
 
-let testBuiltinsTheCompilerHandles () =
-  match P.builtinNames () with
-  | Error message -> Error message
-  | Ok names ->
-      let has name = List.mem name names in
-      let expected =
-        [
-          "printLine";
-          "unwrap";
-          "equals";
-          "power";
-          "float64Sqrt";
-          "jsonSerialize";
-          "streamMap";
-          "stringTrimStart";
-          "dictGet";
-          "parserKeywords";
-        ]
-      in
-      if List.for_all has expected
-         && not (List.exists has [ "reflect"; "list__walk"; "listPartition"; "bigIntSqrt";
-                "bigIntAbsoluteValue"; "dictContainsKey"; "stringTrim" ])
-      then Ok ()
-      else Error ("Unexpected builtins: " ^ String.concat ", " names)
+let testBuiltinsTheCompilerHandles stdlib () =
+  let names = P.builtinNames stdlib.CompilationContexts.stdlibDefinitionNames in
+  let has name = List.mem name names in
+  let expected =
+    [
+      "printLine";
+      "unwrap";
+      "equals";
+      "power";
+      "float64Sqrt";
+      "jsonSerialize";
+      "streamMap";
+      "stringTrimStart";
+      "dictGet";
+      "parserKeywords";
+    ]
+  in
+  if List.for_all has expected
+     && not (List.exists has [ "reflect"; "list__walk"; "listPartition"; "bigIntSqrt";
+            "bigIntAbsoluteValue"; "dictContainsKey"; "stringTrim" ])
+  then Ok ()
+  else Error ("Unexpected builtins: " ^ String.concat ", " names)
 
-let tests =
+let tests stdlib =
   [
     ("prepare takes -o", testPrepareNeedsOutput);
     ("parse --builtins without a source", testBuiltinsTakesNoSource);
     ( "list the builtins the compiler handles itself",
-      testBuiltinsTheCompilerHandles );
+      testBuiltinsTheCompilerHandles stdlib );
     ("parse --check after shared flags", testCheckAfterSharedFlags);
     ("reject compile flags with --check", testCheckRejectsCompileFlags);
     ("parse an entry compile", testEntryParses);

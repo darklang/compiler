@@ -7,7 +7,15 @@ module I = SourceInventory
 module S = SourceSelection
 module M = StringOrder.Map
 
-type decisions = { roots : unit M.t; chosen : A.disposition M.t }
+type checked = {
+  program : CheckedAST.program;
+  environment : WrittenChecking.environment;
+}
+
+type selection = {
+  sources : (string * SourceInventory.source) list;
+  checked : checked;
+}
 
 let key file name = file ^ "\t" ^ name
 
@@ -208,7 +216,12 @@ let bodies (node : S.node) =
 let mayName written name =
   name = written || String.ends_with ~suffix:("." ^ written) name
 
-let compute ~check ~roots ~supplements sources =
+let check ?only units =
+  WrittenChecking.checkSourceUnitsWithBase ?only None true false
+    (List.map snd units)
+  |> Result.map (fun (_, program, environment) -> { program; environment })
+
+let compute ~roots ~supplements sources =
   let nodes files =
     List.concat_map
       (fun file ->
@@ -420,25 +433,27 @@ let compute ~check ~roots ~supplements sources =
         | Error error ->
             List.filter (fun m -> Option.is_some (contract m)) (messages error)
     in
-    let failure, impls =
-      if contracts <> [] then (Some (String.concat "\n" contracts), M.empty)
+    let attempt =
+      if contracts <> [] then Error (String.concat "\n" contracts, M.empty)
       else
         match select false with
-        | Error error -> (Some error, M.empty)
+        | Error error -> Error (error, M.empty)
         | Ok selected -> (
             let impls = implementations rootSet selected.S.chosen in
-            match check ?only (List.map snd selected.S.units) with
-            | Error error -> (Some error, impls)
-            | Ok () when Option.is_some only -> (Some "", impls)
-            | Ok () -> (
+            match check ?only selected.S.units with
+            | Error error -> Error (error, impls)
+            | Ok _ when Option.is_some only -> Ok `RetryFull
+            | Ok checked -> (
+                (* Enabling contract checks only validates the same units.
+                   Only a complete check can supply a program for lowering. *)
                 match select true with
-                | Ok _ -> (None, impls)
-                | Error error -> (Some error, impls)))
+                | Ok _ -> Ok (`Complete checked)
+                | Error error -> Error (error, impls)))
     in
-    match failure with
-    | None -> Ok { roots = rootSet; chosen = decisions }
-    | Some "" -> loop settled blocked
-    | Some error ->
+    match attempt with
+    | Ok (`Complete checked) -> Ok { sources = annotated; checked }
+    | Ok `RetryFull -> loop settled blocked
+    | Error (error, impls) ->
         let before = blocked in
         (* a replacement whose contract differs leaves the import out, so
            darkc's own code keeps the shape it was written for *)
@@ -479,70 +494,15 @@ let compute ~check ~roots ~supplements sources =
   in
   loop ~only:(fun _ -> false) false M.empty
 
-let annotate decisions = annotateWith decisions.roots decisions.chosen
-
-let blocked decisions =
-  M.fold
-    (fun k disposition found ->
-      match (disposition, String.index_opt k '\t') with
-      | A.Blocked { reason; diagnostic }, Some tab ->
-          ( String.sub k 0 tab,
-            String.sub k (tab + 1) (String.length k - tab - 1),
-            reason,
-            Option.value diagnostic ~default:"" )
-          :: found
-      | _ -> found)
-    decisions.chosen []
-  |> List.rev
-
-(* One line per decision: file, item, then "blocked" with reason and
-   diagnostic, or "replace" with target and reason. *)
-let toText decisions =
-  M.fold
-    (fun k disposition lines ->
-      match disposition with
-      | A.Blocked { reason; diagnostic } ->
-          String.concat "\t"
-            [ k; "blocked"; reason; Option.value diagnostic ~default:"" ]
-          :: lines
-      | A.Replace { target; reason } ->
-          String.concat "\t" [ k; "replace"; target; reason ] :: lines
-      | A.Run | A.ErrorMessage _ | A.Excluded _ | A.Xfail _ -> lines)
-    decisions.chosen []
-  |> List.rev
-  |> fun lines ->
-  String.concat "\t" (List.map fst (M.bindings decisions.roots))
-  ^ "\n"
-  ^ String.concat "" (List.map (fun line -> line ^ "\n") lines)
-
-let ofText text =
-  match String.split_on_char '\n' text with
-  | [] -> None
-  | roots :: lines ->
-      let roots =
-        M.of_list
-          (List.map (fun root -> (root, ())) (String.split_on_char '\t' roots))
-      in
-      List.fold_left
-        (fun found line ->
-          Option.bind found (fun chosen ->
-              match String.split_on_char '\t' line with
-              | [ "" ] -> Some chosen
-              | [ file; item; "blocked"; reason; diagnostic ] ->
-                  Some
-                    (M.add (key file item)
-                       (A.Blocked
-                          {
-                            reason;
-                            diagnostic =
-                              (if diagnostic = "" then None else Some diagnostic);
-                          })
-                       chosen)
-              | [ file; item; "replace"; target; reason ] ->
-                  Some
-                    (M.add (key file item)
-                       (A.Replace { target; reason })
-                       chosen)
-              | _ -> None))
-        (Some M.empty) lines
-      |> Option.map (fun chosen -> { roots; chosen })
+(* Application code must also check in the absence of upstream test helpers.
+   Keep the same replacement decisions and the same parsed sources. *)
+let application ~roots ~supplements selection =
+  let ordinary path = not (Text.contains path "/tests/") in
+  let sources = List.filter (fun (path, _) -> ordinary path) selection.sources in
+  let ( let* ) = Result.bind in
+  let* selected =
+    S.select ~context:SourceContracts.emptyContext
+      ~roots:(List.filter ordinary roots) ~supplements ~sources
+  in
+  let* checked = check selected.S.units in
+  Ok { sources; checked }

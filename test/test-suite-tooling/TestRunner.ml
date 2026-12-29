@@ -689,7 +689,7 @@ let runTestsWithProgressReporter completedTestReporter args =
       [|
         { F.name = "Parser Tests"; tests = ParserTests.tests };
         { F.name = "Platform Tests"; tests = PlatformTests.tests };
-        { F.name = "Program CLI Tests"; tests = ProgramCliTests.tests };
+        { F.name = "Program CLI Tests"; tests = ProgramCliTests.tests stdlib };
         {
           F.name = "ValueSearch Catalog Tests";
           tests = ValueSearchCatalogTests.tests stdlib;

@@ -1,8 +1,7 @@
 (* PreparedLibrary.ml - Produce and consume explicit standard-library build products. *)
 let ( let* ) = Result.bind
 
-type kind = Compiler | Tests
-
+type kind = StdlibCompilation.kind = Compiler | Tests
 type progress = Stage of { stage : string; percent : int } | Ready
 
 (* Where each stage starts, in percent of a cold preparation's time. *)
@@ -39,11 +38,7 @@ let printJson () =
 (* Marshal is for trusted inputs only. Check both compatibility and integrity
    before decoding. The executable contains all embedded library sources. *)
 let header kind target =
-  let flavor =
-    match kind with
-    | Compiler -> "compiler"
-    | Tests -> "tests"
-  in
+  let flavor = match kind with Compiler -> "compiler" | Tests -> "tests" in
   String.concat " "
     [
       "dark-stdlib";
@@ -106,9 +101,10 @@ let stage progress name =
   progress (Stage { stage = name; percent = stagePercent name })
 
 let build ?recorder progress kind target =
-  StdlibCompilation.buildStdlibWithTrace ~progress:(stage progress)
-    ~testParts:(kind = Tests) ~withTests:(kind = Tests)
-    target recorder
+  let* lower =
+    StdlibCompilation.prepareStdlib ~progress:(stage progress) kind recorder
+  in
+  lower target
 
 let prepare ?(progress = ignore) kind target path =
   let* library = build progress kind target in

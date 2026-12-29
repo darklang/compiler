@@ -63,7 +63,7 @@ let export fixture directory =
   in
   (* The fixture and optimized library SSA are common to both exports.
      Only target lowering and the executable depend on the architecture. *)
-  let* lower = StdlibCompilation.prepareStdlib ~testParts:true None in
+  let* lower = StdlibCompilation.prepareStdlib StdlibCompilation.Tests None in
   let write target =
     let* stdlib = lower target in
     let output = Filename.concat directory (Platform.targetName target) in
