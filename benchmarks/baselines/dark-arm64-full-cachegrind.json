@@ -10,10 +10,10 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "4635e1340878d76e8625ddea643585651f10892e3c57fcb7c05ce159852ac545",
-  "generated_at": "2026-12-29T22:29:54+00:00",
+  "generated_at": "2026-12-29T23:32:28+00:00",
   "compiler": {
-    "commit": "70720cb0e9139b0c67641beb11beda06c7f16606",
-    "subject": "Use current constructor syntax in SSA optimization checks"
+    "commit": "ae2604cf7d684f477a55b23d55b77483ec378e49",
+    "subject": "Use public indexed list updates in two benchmarks"
   },
   "benchmarks": [
     {
@@ -38,7 +38,7 @@
     },
     {
       "name": "fannkuch",
-      "instructions": 117375129
+      "instructions": 110733940
     },
     {
       "name": "fasta",
@@ -110,7 +110,7 @@
     },
     {
       "name": "spectral_norm",
-      "instructions": 136354309
+      "instructions": 52774625
     },
     {
       "name": "string_equality",
@@ -126,7 +126,7 @@
     },
     {
       "name": "tinytemplate",
-      "instructions": 37858599
+      "instructions": 37858589
     },
     {
       "name": "warden",
