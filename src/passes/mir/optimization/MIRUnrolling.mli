@@ -5,3 +5,6 @@ val applyCountedLoopUnrollingWithTopology :
   MIRLoopTopology.loopTopology -> MIR.cfg -> MIR.cfg * bool
 
 val applyCountedLoopUnrolling : MIR.cfg -> MIR.cfg * bool
+
+val applyKnownBitThreading :
+  MIRLoopTopology.loopTopology -> MIR.cfg -> MIR.cfg * bool

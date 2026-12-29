@@ -1,0 +1,12 @@
+// Both incoming outcomes of the parity test preserve each logical loop step.
+let hailstoneSteps (n: Int64) (steps: Int64) : Int64 =
+    if n == 1s64 then steps
+    else if n % 2s64 == 0s64 then hailstoneSteps((n / 2s64), (steps + 1s64))
+    else hailstoneSteps((3s64 * n + 1s64), (steps + 1s64))
+
+(hailstoneSteps(1s64, 0s64), hailstoneSteps(2s64, 0s64), hailstoneSteps(3s64, 0s64), hailstoneSteps(27s64, 0s64)) = (0s64, 1s64, 7s64, 111s64) disable_opt_inline=true
+
+let guardedHalf (n: Int64) : Int64 =
+    if n % 2s64 == 0s64 then n / 2s64 else 42s64
+
+(guardedHalf(-9223372036854775808s64), guardedHalf(-6s64), guardedHalf(-5s64), guardedHalf(0s64)) = (-4611686018427387904s64, -3s64, 42s64, 0s64) disable_opt_inline=true

@@ -1,4 +1,4 @@
-(* MIRUnrolling.ml - Unroll bounded scalar counted-loop shapes. *)
+(* MIRUnrolling.ml - Unroll bounded counted loops and thread proven scalar backedges. *)
 [@@@warning "-4"]
 
 open MIR
@@ -340,3 +340,241 @@ let applyCountedLoopUnrolling cfg =
   match T.tryBuildLoopTopology cfg with
   | None -> (cfg, false)
   | Some topology -> applyCountedLoopUnrollingWithTopology topology cfg
+
+(* An incoming low-bit test can make an additional loop iteration unconditional.
+   Copy only a short scalar backedge and substitute the incoming phi operands. *)
+type integerFact = Exact of int64 | LowBit of bool | Unknown
+
+let bit value = Int64.logand value 1L = 1L
+
+let lowBit = function
+  | Exact value -> Some (bit value)
+  | LowBit value -> Some value
+  | Unknown -> None
+
+let operandFact facts = function
+  | Int64Const value -> Exact value
+  | BoolConst value -> Exact (if value then 1L else 0L)
+  | Register reg -> Option.value ~default:Unknown (VRegMap.find_opt reg facts)
+  | _ -> Unknown
+
+let bitInstruction = function
+  | Mov (_, _, Some AST.TInt64)
+  | BinOp (_, (Add | Sub | Mul | BitAnd | Eq | Neq), _, _, AST.TInt64) ->
+      true
+  | _ -> false
+
+let evaluateBitInstruction facts = function
+  | Mov (dest, operand, Some AST.TInt64) ->
+      VRegMap.add dest (operandFact facts operand) facts
+  | BinOp (dest, op, left, right, AST.TInt64) ->
+      let left = operandFact facts left and right = operandFact facts right in
+      let compare equal = Exact (if equal = (op = Eq) then 1L else 0L) in
+      let fact =
+        match (op, left, right) with
+        | Add, Exact a, Exact b -> Exact (Int64.add a b)
+        | Sub, Exact a, Exact b -> Exact (Int64.sub a b)
+        | Mul, Exact a, Exact b -> Exact (Int64.mul a b)
+        | BitAnd, Exact a, Exact b -> Exact (Int64.logand a b)
+        | BitAnd, Exact 1L, LowBit b | BitAnd, LowBit b, Exact 1L ->
+            Exact (if b then 1L else 0L)
+        | (Eq | Neq), Exact a, Exact b -> compare (a = b)
+        | _ -> (
+            match (op, lowBit left, lowBit right) with
+            | (Add | Sub), Some a, Some b -> LowBit (a <> b)
+            | (Mul | BitAnd), Some a, Some b -> LowBit (a && b)
+            | (Eq | Neq), Some a, Some b when a <> b -> compare false
+            | _ -> Unknown)
+      in
+      VRegMap.add dest fact facts
+  | _ -> facts
+
+let incomingBit cfg predecessors label =
+  let ( let* ) = Option.bind in
+  match LabelMap.find_opt label predecessors with
+  | Some [ predecessor ] -> (
+      let* block = LabelMap.find_opt predecessor cfg.blocks in
+      match block.terminator with
+      | Branch (Register condition, yes, no) when yes <> no ->
+          let* masked, equality =
+            List.find_map
+              (function
+                | BinOp
+                    ( dest,
+                      ((Eq | Neq) as op),
+                      Register reg,
+                      Int64Const 0L,
+                      AST.TInt64 )
+                | BinOp
+                    ( dest,
+                      ((Eq | Neq) as op),
+                      Int64Const 0L,
+                      Register reg,
+                      AST.TInt64 )
+                  when dest = condition ->
+                    Some (reg, op = Eq)
+                | _ -> None)
+              block.instrs
+          in
+          List.find_map
+            (function
+              | BinOp (dest, BitAnd, Register reg, Int64Const 1L, AST.TInt64)
+              | BinOp (dest, BitAnd, Int64Const 1L, Register reg, AST.TInt64)
+                when dest = masked ->
+                  Some (reg, LowBit (yes = label <> equality))
+              | _ -> None)
+            block.instrs
+      | _ -> None)
+  | _ -> None
+
+let rec bitGuardTarget cfg loopBlocks remaining facts instructions terminator =
+  let ( let* ) = Option.bind in
+  match terminator with
+  | Jump _ -> None
+  | Ret _ -> None
+  | Branch (condition, yes, no)
+    when remaining > 0 && List.for_all bitInstruction instructions -> (
+      let facts = List.fold_left evaluateBitInstruction facts instructions in
+      let target =
+        match operandFact facts condition with
+        | Exact 0L -> Some no
+        | Exact _ -> Some yes
+        | LowBit _ | Unknown -> None
+      in
+      let* target = target in
+      if not (LabelSet.mem target loopBlocks) then None
+      else
+        let* block = LabelMap.find_opt target cfg.blocks in
+        match block.terminator with
+        | Jump _ -> Some block
+        | Branch _ | Ret _ ->
+            bitGuardTarget cfg loopBlocks (remaining - 1) facts block.instrs
+              block.terminator)
+  | Branch _ -> None
+
+let knownBitBackedge cfg loopBlocks header phis guard predecessors backedge =
+  let ( let* ) = Option.bind in
+  let* backedgeBlock = LabelMap.find_opt backedge cfg.blocks in
+  if
+    backedgeBlock.terminator <> Jump header.label
+    || List.length backedgeBlock.instrs > 4
+  then None
+  else
+    let* reg, incoming = incomingBit cfg predecessors backedge in
+    let facts =
+      List.fold_left evaluateBitInstruction
+        (VRegMap.singleton reg incoming)
+        backedgeBlock.instrs
+    in
+    let phiSource label sources =
+      List.find_map
+        (fun (operand, from) -> if from = label then Some operand else None)
+        sources
+    in
+    let rec readPhis substitutions known = function
+      | [] -> Some (substitutions, known)
+      | Phi (dest, sources, Some AST.TInt64) :: rest ->
+          let* operand = phiSource backedge sources in
+          readPhis
+            (VRegMap.add dest operand substitutions)
+            (VRegMap.add dest (operandFact facts operand) known)
+            rest
+      | _ -> None
+    in
+    let* substitutions, known = readPhis VRegMap.empty VRegMap.empty phis in
+    let* next = bitGuardTarget cfg loopBlocks 2 known guard header.terminator in
+    if
+      next.label = backedge
+      || next.terminator <> Jump header.label
+      || List.length next.instrs > 3
+    then None
+    else
+      let available operands = function
+        | Register reg -> VRegSet.mem reg operands
+        | Int64Const _ -> true
+        | _ -> false
+      in
+      let rec closedBody operands = function
+        | [] -> true
+        | BinOp (dest, (Add | Sub | Mul | BitAnd), left, right, AST.TInt64)
+          :: rest
+          when available operands left && available operands right ->
+            closedBody (VRegSet.add dest operands) rest
+        | BinOp (dest, Div, left, Int64Const 2L, AST.TInt64) :: rest
+          when available operands left ->
+            closedBody (VRegSet.add dest operands) rest
+        | _ -> false
+      in
+      let inputs =
+        VRegMap.fold
+          (fun reg _ inputs -> VRegSet.add reg inputs)
+          substitutions VRegSet.empty
+      in
+      if not (closedBody inputs next.instrs) then None
+      else
+        let* cloned, substitutions, _ =
+          cloneScalarInstrs (I.nextRegisterId cfg) substitutions next.instrs
+        in
+        let rec rebuildPhis = function
+          | [] -> Some []
+          | Phi (dest, sources, typ) :: rest ->
+              let* source = phiSource next.label sources in
+              let* operand =
+                match source with
+                | Int64Const _ -> Some source
+                | Register reg -> VRegMap.find_opt reg substitutions
+                | _ -> None
+              in
+              let* rest = rebuildPhis rest in
+              let sources =
+                List.map
+                  (fun (old, from) ->
+                    ((if from = backedge then operand else old), from))
+                  sources
+              in
+              Some (Phi (dest, sources, typ) :: rest)
+          | _ -> None
+        in
+        let* phis = rebuildPhis phis in
+        let cloned =
+          List.map
+            (function
+              | BinOp (dest, Div, src, Int64Const 2L, AST.TInt64)
+                when lowBit (operandFact facts src) = Some false ->
+                  BinOp (dest, Shr, src, Int64Const 1L, AST.TInt64)
+              | instr -> instr)
+            cloned
+        in
+        Some
+          {
+            cfg with
+            blocks =
+              cfg.blocks
+              |> LabelMap.add backedge
+                   { backedgeBlock with instrs = backedgeBlock.instrs @ cloned }
+              |> LabelMap.add header.label { header with instrs = phis @ guard };
+          }
+
+let applyKnownBitThreading (topology : T.loopTopology) (cfg : cfg) =
+  let outcome =
+    LabelMap.bindings topology.T.loops
+    |> List.find_map (fun (label, loopBlocks) ->
+        let ( let* ) = Option.bind in
+        let* header = LabelMap.find_opt label cfg.blocks in
+        let rec splitPhis phis = function
+          | (Phi _ as phi) :: rest -> splitPhis (phi :: phis) rest
+          | guard -> (List.rev phis, guard)
+        in
+        let phis, guard = splitPhis [] header.instrs in
+        match header.terminator with
+        | Branch _ when phis <> [] && List.length guard <= 3 ->
+            let* incoming = LabelMap.find_opt label topology.T.predecessors in
+            incoming
+            |> List.filter (fun backedge ->
+                backedge <> label && LabelSet.mem backedge loopBlocks)
+            |> List.find_map
+                 (knownBitBackedge cfg loopBlocks header phis guard
+                    topology.T.predecessors)
+        | _ -> None)
+  in
+  match outcome with Some threaded -> (threaded, true) | None -> (cfg, false)

@@ -2138,11 +2138,7 @@ let selectCFG arch functionName (cfg : M.cfg) variants records ctx returnType
                 L.LabelMap.of_list labelsAcc,
                 currentState )
         | (_, block) :: rest ->
-            let block =
-              match arch with
-              | Platform.X86_64 -> exactSignedDivisions cfg predecessors block
-              | Platform.ARM64 -> block
-            in
+            let block = exactSignedDivisions cfg predecessors block in
             let* blocks, finalLabel, next =
               selectBlocksWithModuloChecks arch functionName block variants
                 records ctx returnType floatRegs errorLabels currentState
