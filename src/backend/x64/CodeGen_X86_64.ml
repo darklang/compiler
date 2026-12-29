@@ -991,9 +991,9 @@ let translateProgram ?profile ?(os = Platform.Linux)
          else [])
       @ genLargeBlockRoutines os @ genBufferRecycleRoutine () @ genOomHandler ()
       @ X64Process.generateTerminalRuntime os
-      @
-      match profile with
-      | None -> genRuntimeErrorHandler ()
-      | Some directory ->
-          genRuntimeErrorHandler ~first:(X64Profile.finishHook ()) ()
-          @ X64Profile.genRuntime ~directory ~commit:BuildInfo.hash profiledFns)
+      @ (match profile with
+        | None -> genRuntimeErrorHandler ()
+        | Some directory ->
+            genRuntimeErrorHandler ~first:(X64Profile.finishHook ()) ()
+            @ X64Profile.genRuntime ~directory ~commit:BuildInfo.hash profiledFns)
+      |> X64PopCount.withProbe)

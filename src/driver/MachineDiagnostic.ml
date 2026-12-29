@@ -375,6 +375,8 @@ let x64Instr (value : X86_64.instr) =
   | X86_64.NOT v0 -> union "Instr" "NOT" [ x64Reg v0 ]
   | X86_64.CQO -> union "Instr" "CQO" []
   | X86_64.XOR_reg (v0, v1) -> union "Instr" "XOR_reg" [ x64Reg v0; x64Reg v1 ]
+  | X86_64.CMP_mem_imm (v0, v1, v2) ->
+      union "Instr" "CMP_mem_imm" [ x64Reg v0; int32 v1; int32 v2 ]
   | X86_64.CMP_imm (v0, v1) -> union "Instr" "CMP_imm" [ x64Reg v0; int32 v1 ]
   | X86_64.CMP_reg (v0, v1) -> union "Instr" "CMP_reg" [ x64Reg v0; x64Reg v1 ]
   | X86_64.TEST_reg (v0, v1) ->
@@ -389,6 +391,8 @@ let x64Instr (value : X86_64.instr) =
   | X86_64.SHL_imm (v0, v1) -> union "Instr" "SHL_imm" [ x64Reg v0; hostInt v1 ]
   | X86_64.SHR_imm (v0, v1) -> union "Instr" "SHR_imm" [ x64Reg v0; hostInt v1 ]
   | X86_64.BTC_imm (v0, v1) -> union "Instr" "BTC_imm" [ x64Reg v0; hostInt v1 ]
+  | X86_64.CPUID -> union "Instr" "CPUID" []
+  | X86_64.POPCNT (v0, v1) -> union "Instr" "POPCNT" [ x64Reg v0; x64Reg v1 ]
   | X86_64.SAR_imm (v0, v1) -> union "Instr" "SAR_imm" [ x64Reg v0; hostInt v1 ]
   | X86_64.SHL_cl v0 -> union "Instr" "SHL_cl" [ x64Reg v0 ]
   | X86_64.SHR_cl v0 -> union "Instr" "SHR_cl" [ x64Reg v0 ]

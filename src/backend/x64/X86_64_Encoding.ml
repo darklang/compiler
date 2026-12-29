@@ -324,6 +324,7 @@ let encodeInstructionBytes instr =
       concat [| rex true destExt false mem.baseExt; mem.blob |]
   | ADD_mem_imm (baseAddr, offset, imm) -> encodeMemImm 0 baseAddr offset imm
   | SUB_mem_imm (baseAddr, offset, imm) -> encodeMemImm 5 baseAddr offset imm
+  | CMP_mem_imm (baseAddr, offset, imm) -> encodeMemImm 7 baseAddr offset imm
   | IMUL_reg (dest, src) ->
       let destEnc, destExt = regEncoding dest in
       let srcEnc, srcExt = regEncoding src in
@@ -435,6 +436,16 @@ let encodeInstructionBytes instr =
           rex true false false destExt;
           [| 0xC1; modRM 3 5 destEnc |];
           imm8Bytes shift;
+        |]
+  | CPUID -> [| 0x0F; 0xA2 |]
+  | POPCNT (dest, src) ->
+      let destEnc, destExt = regEncoding dest in
+      let srcEnc, srcExt = regEncoding src in
+      concat
+        [|
+          [| 0xF3 |];
+          rex true destExt false srcExt;
+          [| 0x0F; 0xB8; modRM 3 destEnc srcEnc |];
         |]
   | BTC_imm (dest, bit) ->
       let destEnc, destExt = regEncoding dest in

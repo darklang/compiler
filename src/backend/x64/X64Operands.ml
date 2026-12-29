@@ -314,6 +314,9 @@ let maxBufferBytes = 0x7FFF0000L
 let heapEndOffset = stdinStateOffset + stdinStateSize + 8192
 let heapStartOffset = heapEndOffset + 8
 
+(* Reserve the last word of the padding ahead of the heap-end word. *)
+let popCountFeatureOffset = heapEndOffset - 8
+
 let loadHeapEnd reg =
   X86_64.MOV_load (reg, freeListBase, Int32.of_int heapEndOffset)
 

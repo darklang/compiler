@@ -2298,12 +2298,12 @@ let convertFunctionsForWithTrace phaseRecorder arch functions variants records
     let tempState = initTempState func in
     let+ cfg =
       match (arch, func.M.name, func.M.typedParams, func.M.returnType) with
-      | ( Platform.ARM64,
+      | ( (Platform.ARM64 | Platform.X86_64),
           "Darklang.Stdlib.Int64.__popcount",
           [ { M.reg; typ = AST.TInt64 } ],
           AST.TInt64 ) ->
-          (* Keep the portable Dark implementation on other targets. This
-             private library definition counts all 64 bits, including the sign. *)
+          (* Both targets count all 64 bits, including the sign. The x64
+             emitter keeps a software implementation for CPUs without POPCNT. *)
           let entry = convertLabel func.M.cfg.M.entry in
           let block : L.basicBlock =
             {

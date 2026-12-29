@@ -7,31 +7,6 @@ open X64ReleaseSelection
 open FieldReferenceCounts
 module X = X86_64
 
-(* [dst] becomes the number of its set bits, without a branch; [t1] and [t2]
-   are clobbered. An internal node's refcount sits after one word per child. *)
-let popcount dst t1 t2 =
-  [
-    X86_64.MOV_reg (t1, dst);
-    X86_64.SHR_imm (t1, 1);
-    X86_64.MOV_imm (t2, 0x5555555555555555L);
-    X86_64.AND_reg (t1, t2);
-    X86_64.SUB_reg (dst, t1);
-    X86_64.MOV_reg (t1, dst);
-    X86_64.MOV_imm (t2, 0x3333333333333333L);
-    X86_64.AND_reg (dst, t2);
-    X86_64.SHR_imm (t1, 2);
-    X86_64.AND_reg (t1, t2);
-    X86_64.ADD_reg (dst, t1);
-    X86_64.MOV_reg (t1, dst);
-    X86_64.SHR_imm (t1, 4);
-    X86_64.ADD_reg (dst, t1);
-    X86_64.MOV_imm (t2, 0x0f0f0f0f0f0f0f0fL);
-    X86_64.AND_reg (dst, t2);
-    X86_64.MOV_imm (t2, 0x0101010101010101L);
-    X86_64.IMUL_reg (dst, t2);
-    X86_64.SHR_imm (dst, 56);
-  ]
-
 (* Clobbers only RAX, RCX and RDX, so call sites save just those three. *)
 let generateDictRefCountIncHelper () =
   let label name = "__dark_dict_rc_inc_" ^ name in
@@ -69,7 +44,7 @@ let generateDictRefCountIncHelper () =
     X86_64.MOV_load (X86_64.RCX, X86_64.RAX, 0l);
     X86_64.PUSH X86_64.RDI;
   ]
-  @ popcount X86_64.RCX X86_64.RDX X86_64.RDI
+  @ X64PopCount.inPlace X86_64.RCX X86_64.RDX X86_64.RDI
   @ [
       X86_64.POP X86_64.RDI;
       X86_64.LEA_index (X86_64.RAX, X86_64.RAX, X86_64.RCX, 8, 8l);
@@ -325,7 +300,7 @@ let generateDictRefCountDecHelper helperLabel keyReleasePlan
     X86_64.Label internalTag;
     X86_64.MOV_load (X86_64.R8, X86_64.RDI, 0l);
   ]
-  @ popcount X86_64.R8 X86_64.R9 X86_64.R10
+  @ X64PopCount.inPlace X86_64.R8 X86_64.R9 X86_64.R10
   @ [
       X86_64.MOV_reg (X86_64.RSI, X86_64.R8);
       X86_64.SHL_imm (X86_64.RSI, 3);

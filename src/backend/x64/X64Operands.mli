@@ -24,6 +24,7 @@ val heapReserveBytes : int64
 val maxBufferBytes : int64
 val heapEndOffset : int
 val heapStartOffset : int
+val popCountFeatureOffset : int
 val loadHeapEnd : X86_64.reg -> X86_64.instr
 val largeAllocLabel : string
 val largeFreeLabel : string

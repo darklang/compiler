@@ -2,3 +2,7 @@
 let bits (n: Int64) : Int64 = Stdlib.Int64.__popcount(n)
 
 (bits(0L), bits(-1L), bits(-9223372036854775808L), bits(1229782938247303441L)) = (0L, 64L, 1L, 16L)
+
+// Read a bitmap at runtime and count a second bitmap in the same process.
+let countRuntimeBitmap (text: String) : Int64 = match Stdlib.Int64.parse(text) with | Ok value -> bits(value) | Error _ -> Builtin.crash("invalid bitmap")
+(match Stdlib.Env.get("POPCOUNT_BITMAP") with | Some text -> (countRuntimeBitmap(text), bits(-1L)) | None -> Builtin.crash("missing bitmap")) = (1L, 64L) env="POPCOUNT_BITMAP=-9223372036854775808"
