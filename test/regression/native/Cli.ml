@@ -419,8 +419,8 @@ let dumpSSA compiler =
   require (contains error "--dump-anf") "Expected the removed option to fail"
 
 let test compiler =
-  dumpSSA compiler;
   standalone compiler;
+  dumpSSA compiler;
   invalidLibrary compiler;
   libraryScope compiler;
   manifests compiler;
