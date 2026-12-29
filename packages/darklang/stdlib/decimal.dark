@@ -188,9 +188,3 @@ let toString(d: Decimal): String =
 
 // How `dark eval` shows a Decimal: `1.10dec`.
 let __display(d: Decimal): String = Stdlib.Decimal.toString(d) + "dec"
-
-impl Stdlib.Negate for Decimal =
-  let negate = Stdlib.Decimal.negate
-
-impl Stdlib.Display for Decimal =
-  let display = Stdlib.Decimal.toString

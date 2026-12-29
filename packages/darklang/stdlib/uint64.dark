@@ -122,9 +122,6 @@ let fromUInt128(value: UInt128): Stdlib.Option.Option<UInt64> =
 
 // Trait implementations reuse the compiler's existing native operations.
 
-impl Stdlib.Display for UInt64 =
-  let display = Stdlib.UInt64.toString
-
 let fromFloatRounded(a: Float): Stdlib.Option.Option<UInt64> =
   if Float64.isFinite(a) then
     a |> Float64.__roundInt |> Stdlib.BigInt.toUInt64

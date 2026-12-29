@@ -629,8 +629,3 @@ let power(base: Float, exponent: Float): Float =
                 | None ->
                     let magnitude = Stdlib.Float64.__exp(exponent * Stdlib.Float64.__log(absBase)) in
                     if base < 0.0 && odd then 0.0 - magnitude else magnitude
-
-// Trait implementations reuse the compiler's existing native operations.
-
-impl Stdlib.Negate for Float =
-  let negate = Stdlib.Float64.negate

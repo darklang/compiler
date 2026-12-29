@@ -207,6 +207,3 @@ let __powerLoop(base: UInt128, exponent: UInt128, result: UInt128): UInt128 =
 
 let __power(base: UInt128, exponent: UInt128): UInt128 =
   Stdlib.UInt128.__powerLoop(base, exponent, 1u128)
-
-impl Stdlib.Display for UInt128 =
-  let display = Stdlib.UInt128.toString

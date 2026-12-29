@@ -2,6 +2,9 @@
 
 module Builtin
 
+// The pinned interpreter uses this UUID for BranchId.Main.
+val scmMainBranchId = UUID(1u128)
+
 // The characters from `from` up to `to_`, or None unless 0 <= from <= to_ <= length.
 let stringSlice(value: String, from: Int64, to_: Int64): Stdlib.Option.Option<String> =
     if from < 0 || to_ < from then Stdlib.Option.Option.None
@@ -41,6 +44,9 @@ let listReverse(list: List<'a>): List<'a> =
         result
 
 let int64ToString(value: Int64): String = Stdlib.Int64.toString(value)
+let int128ToString(value: Int128): String = Stdlib.Int128.toString(value)
+let uint64ToString(value: UInt64): String = Stdlib.UInt64.toString(value)
+let uint128ToString(value: UInt128): String = Stdlib.UInt128.toString(value)
 
 let float64Exp(value: Float): Float = Stdlib.Float64.__expRounded(value)
 
