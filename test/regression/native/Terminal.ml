@@ -76,6 +76,18 @@ let _ = Stdlib.Cli.Posix.fdWrite((Stdlib.Cli.Posix.Fd { __fd = 2z }), (Stdlib.St
 let _ = Stdlib.Cli.Posix.fdWrite((Stdlib.Cli.Posix.Fd { __fd = 2z }), (Stdlib.String.toBlob(value))) in
 0L|}
     );
+    ( "ask",
+      {|let answer = Stdlib.Cli.UI.Prompt.ask("Name?") in
+Stdlib.printLine(match answer with | None -> "none" | Some(text) -> "some:" + text)|}
+    );
+    ( "confirm",
+      {|let answer = Stdlib.Cli.UI.Prompt.confirm("Continue?") in
+Stdlib.printLine(Stdlib.Bool.toString(answer))|}
+    );
+    ( "select",
+      {|let answer = Stdlib.Cli.UI.Prompt.select("Pick", ["alpha", "beta"]) in
+Stdlib.printLine(match answer with | None -> "none" | Some(text) -> "some:" + text)|}
+    );
     ( "all",
       {|let value = Stdlib.Cli.Stdin.readAll () |> Stdlib.Result.withDefault("") in
 let _ = Builtin.print(value) in
@@ -131,7 +143,7 @@ let identity () =
     (actual = Printf.sprintf "%d|%b|%s" uid (uid = 0) home)
     ("UID and passwd fallback: " ^ actual)
 
-let withPty f =
+let withPty ?(setup = ignore) f =
   let master, slave = openPty () in
   Unix.set_close_on_exec master;
   Unix.set_close_on_exec slave;
@@ -140,6 +152,7 @@ let withPty f =
       Unix.close slave;
       Unix.close master)
     (fun () ->
+      setup slave;
       let initial = Unix.tcgetattr slave in
       let result = f master slave in
       require
@@ -218,6 +231,102 @@ let descriptors () =
                   size file file err "303|53";
                   setSize input 40000 65535;
                   size input file file "40000|65535"))))
+
+(* Prompts use canonical input and stderr. Disable echo and newline translation
+   so the bytes read from the master come only from the program. *)
+let setupPrompt slave =
+  let mode = Unix.tcgetattr slave in
+  Unix.tcsetattr slave Unix.TCSANOW
+    Unix.
+      {
+        mode with
+        c_opost = false;
+        c_icanon = true;
+        c_echo = false;
+        c_echonl = false;
+        c_veof = '\004';
+      }
+
+let answerPrompt master (prompt, answer) =
+  let received = Buffer.create (String.length prompt) in
+  await 15
+    ("prompt " ^ String.escaped prompt)
+    (fun () ->
+      Buffer.add_string received (drain master);
+      let actual = Buffer.contents received in
+      require
+        (String.starts_with ~prefix:actual prompt)
+        (Printf.sprintf "Expected prompt %S, got %S" prompt actual);
+      if actual = prompt then Some () else None);
+  let length = String.length answer in
+  require
+    (Unix.write_substring master answer 0 length = length)
+    "Short prompt reply"
+
+type promptSession =
+  | Interactive of (string * string) list
+  | RedirectInput
+  | RedirectError
+  | CI
+
+let runPrompt name session expected =
+  withPty ~setup:setupPrompt (fun master slave ->
+      withFile "redirected" (fun file ->
+          let stdin, stderr, ci, exchanges =
+            match session with
+            | Interactive exchanges -> (slave, slave, "0", exchanges)
+            | RedirectInput -> (file, slave, "0", [])
+            | RedirectError -> (slave, file, "0", [])
+            | CI -> (slave, slave, " true ", [])
+          in
+          let env = [| "TERM=xterm"; "CI=" ^ ci |] in
+          let status =
+            withFile "report" (fun out ->
+                launch ~env name stdin out stderr (fun _ ->
+                    List.iter (answerPrompt master) exchanges))
+          in
+          let output = read "report"
+          and extra = drain master ^ read "redirected" in
+          require
+            (status = Unix.WEXITED 0 && extra = "")
+            (Printf.sprintf "%s failed or left unexpected stderr %S" name extra);
+          require
+            (output = expected ^ "\n")
+            (Printf.sprintf "%s: expected %S, got %S" name (expected ^ "\n")
+               output)))
+
+let prompts () =
+  (* Isolate each reason canAsk can be false. The E2E cases already cover
+     fully redirected descriptors and confirm delegates to ask. *)
+  runPrompt "ask" RedirectInput "none";
+  runPrompt "ask" RedirectError "none";
+  runPrompt "ask" CI "none";
+  runPrompt "select" CI "none";
+  let once name prompt input =
+    runPrompt name (Interactive [ (prompt, input) ])
+  in
+  let ask = once "ask" "Name? " in
+  ask "Zoë\n" "some:Zoë";
+  ask "\n" "some:";
+  ask "\004" "none";
+  ask "\xff\n" "none";
+  let confirm = once "confirm" "Continue? [y/N] " in
+  confirm "  YeS  \n" "true";
+  confirm "yep\n" "false";
+  confirm "\004" "false";
+  let menu =
+    "Pick\n  \027[1m1\027[0m. alpha\n  \027[1m2\027[0m. beta\nEnter number: "
+  in
+  runPrompt "select"
+    (Interactive
+       [
+         (menu, "wat\n");
+         ("\027[31mPlease enter a number\027[0m\n" ^ menu, "3\n");
+         ("\027[31mInvalid selection\027[0m\n" ^ menu, " +2 \n");
+       ])
+    "some:beta";
+  once "select" menu "\004" "none";
+  once "select" menu "\xff\n" "none"
 
 type stimulus = Send of string list | Signal of int | Resize | NoInput
 
@@ -340,4 +449,5 @@ let test compiler =
   identity ();
   streams ();
   descriptors ();
+  prompts ();
   input ()
