@@ -264,7 +264,7 @@ let resolveBounds (globals : globals) path params bounds =
                 else Ok (name, args)))
     bounds
 
-(* A pinned integer method that forwards its parameters unchanged to a native
+(* A pinned numeric method that forwards its parameters unchanged to a native
    builtin can share the native function identity. Keep the original trait
    declaration selected and checked, including when a method is used as a value. *)
 let nativeMethodAlias (globals : globals) path (fn : WT.fnDecl)
@@ -315,6 +315,9 @@ let nativeMethodAlias (globals : globals) path (fn : WT.fnDecl)
         | [ "Builtin"; "float64ToString" ]
           when owner = "Float64" && methodName = "display" ->
             Some "__toString"
+        | [ "Builtin"; "negate" ]
+          when owner = "Float64" && methodName = "negate" ->
+            Some "__negate"
         | _ -> None
       in
       let target =
