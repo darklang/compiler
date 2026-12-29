@@ -10,127 +10,127 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "4635e1340878d76e8625ddea643585651f10892e3c57fcb7c05ce159852ac545",
-  "generated_at": "2026-12-29T21:48:29+00:00",
+  "generated_at": "2026-12-29T22:29:54+00:00",
   "compiler": {
-    "commit": "a2026ded7409a444ec31d57c86095170ef6f93bb",
-    "subject": "Record the reviewed integer Dict benchmark migration"
+    "commit": "70720cb0e9139b0c67641beb11beda06c7f16606",
+    "subject": "Use current constructor syntax in SSA optimization checks"
   },
   "benchmarks": [
     {
       "name": "ackermann",
-      "instructions": 122786162
+      "instructions": 122786146
     },
     {
       "name": "binary_trees",
-      "instructions": 10324506
+      "instructions": 10324490
     },
     {
       "name": "collatz",
-      "instructions": 70189836
+      "instructions": 70189828
     },
     {
       "name": "edigits",
-      "instructions": 23274249
+      "instructions": 23243033
     },
     {
       "name": "factorial",
-      "instructions": 3409
+      "instructions": 3393
     },
     {
       "name": "fannkuch",
-      "instructions": 117375137
+      "instructions": 117375129
     },
     {
       "name": "fasta",
-      "instructions": 4927484
+      "instructions": 4927476
     },
     {
       "name": "fft",
-      "instructions": 1577747
+      "instructions": 1573681
     },
     {
       "name": "fib",
-      "instructions": 7629078
+      "instructions": 7629070
     },
     {
       "name": "huffman",
-      "instructions": 60516664
+      "instructions": 60516640
     },
     {
       "name": "leibniz",
-      "instructions": 17002044
+      "instructions": 17002036
     },
     {
       "name": "mandelbrot",
-      "instructions": 15140409
+      "instructions": 15140393
     },
     {
       "name": "matmul",
-      "instructions": 11389888
+      "instructions": 11378736
     },
     {
       "name": "merkletrees",
-      "instructions": 3869356
+      "instructions": 3869340
     },
     {
       "name": "myers_diff",
-      "instructions": 1209225
+      "instructions": 1185098
     },
     {
       "name": "nbody",
-      "instructions": 10742914
+      "instructions": 10742906
     },
     {
       "name": "nqueen",
-      "instructions": 6924016
+      "instructions": 6924008
     },
     {
       "name": "nsieve",
-      "instructions": 27196343
+      "instructions": 27093799
     },
     {
       "name": "pisum",
-      "instructions": 803502
+      "instructions": 803486
     },
     {
       "name": "primes",
-      "instructions": 1224306
+      "instructions": 1224298
     },
     {
       "name": "quicksort",
-      "instructions": 45767198
+      "instructions": 45767182
     },
     {
       "name": "raytracer",
-      "instructions": 29538437
+      "instructions": 29489677
     },
     {
       "name": "regex_lite",
-      "instructions": 440013
+      "instructions": 439918
     },
     {
       "name": "spectral_norm",
-      "instructions": 136354325
+      "instructions": 136354309
     },
     {
       "name": "string_equality",
-      "instructions": 1168052
+      "instructions": 1168036
     },
     {
       "name": "sum_to_n",
-      "instructions": 53040
+      "instructions": 53024
     },
     {
       "name": "tak",
-      "instructions": 48001680
+      "instructions": 48001648
     },
     {
       "name": "tinytemplate",
-      "instructions": 37894885
+      "instructions": 37858599
     },
     {
       "name": "warden",
-      "instructions": 314895
+      "instructions": 314404
     }
   ]
 }
