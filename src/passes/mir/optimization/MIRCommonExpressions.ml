@@ -238,14 +238,17 @@ let nextInt value = Int32.to_int (Int32.add (Int32.of_int value) 1l)
 
 (* Translate each phi operand once. A backedge can carry a different phi's
    current value, and phi sources are simultaneous, not a series of copies. *)
-let translateCandidate definitions predecessor candidate =
+let translateCandidate copies definitions predecessor candidate =
   let read value =
     match value with
     | Register reg -> (
         match VRegMap.find_opt reg definitions with
         | None -> Some value
         | Some (Phi (_, sources, _)) ->
-            Option.map fst
+            Option.map
+              (fun (operand, _) ->
+                MIRCopyPropagation.propagateCopyOperand (Lazy.force copies)
+                  operand)
               (List.find_opt (fun (_, source) -> source = predecessor) sources)
         | Some _ -> None)
     | _ -> Some value
@@ -253,8 +256,13 @@ let translateCandidate definitions predecessor candidate =
   let ( let* ) = Option.bind in
   match candidate.instr with
   | BinOp (dest, op, a, b, typ) ->
-      let* left = read a in
-      let* right = read b in
+      let normalize = function
+        | Int64Const bits when typ = AST.TFloat64 ->
+            FloatSymbol (Int64.float_of_bits bits)
+        | operand -> operand
+      in
+      let* left = Option.map normalize (read a) in
+      let* right = Option.map normalize (read b) in
       Some (makeBinExprKey op left right typ, BinOp (dest, op, left, right, typ))
   | UnaryOp (dest, op, a) ->
       let* value = read a in
@@ -277,6 +285,10 @@ let applyPartialRedundancyElimination exitAvailability (cfg : cfg) =
     LabelMap.bindings cfg.blocks
     |> List.concat_map (fun (label, block) ->
         List.filter_map (tryPartialRedundancyCandidate label) block.instrs)
+  in
+  let copies =
+    lazy
+      (MIRCopyPropagation.resolveCopyMap (MIRCopyPropagation.buildCopyMap cfg))
   in
   let maximum =
     LabelMap.fold
@@ -325,7 +337,7 @@ let applyPartialRedundancyElimination exitAvailability (cfg : cfg) =
                         (tryFindAvailable key)
                     in
                     (predecessor, key, instruction, value))
-                  (translateCandidate definitions predecessor candidate))
+                  (translateCandidate copies definitions predecessor candidate))
               incoming
           in
           (* A split adds a jump on that path. Without profile data, require
