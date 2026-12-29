@@ -221,8 +221,8 @@ module TextField =
          (Stdlib.Option.Option.Some("\t")))))
    with
    | Ignored -> "ignored"
-   | Handled _ -> "typed a tab"
-   | Emitted _ -> "emitted") = "ignored"
+   | Handled(_) -> "typed a tab"
+   | Emitted(_) -> "emitted") = "ignored"
 
   // Enter hands the text to the parent.
   // @compiler blocked: compiler-gap
@@ -234,7 +234,7 @@ module TextField =
          (noMods ()),
          Stdlib.Option.Option.None)))
    with
-   | Emitted(_state, Submitted text) -> text
+   | Emitted(_state, Submitted(text)) -> text
    | _ -> "") = "done"
 
 
@@ -303,7 +303,7 @@ module Confirm =
   // Any other key is swallowed. A modal that let keys through would act on the thing being asked about.
   // @compiler blocked: compiler-gap
   (match Darklang.Stdlib.Cli.UI.Confirm.onKey((question ()), (key("j"))) with
-   | Handled _ -> "swallowed"
+   | Handled(_) -> "swallowed"
    | _ -> "other") = "swallowed"
 
   // Enter declines a dangerous question: the safe answer is the easy one.
@@ -345,14 +345,14 @@ module Formats =
   // OPML round-trips through the parser that didn't exist until now.
   // @compiler blocked: compiler-gap
   (match Darklang.Cli.Outliner.Export.fromOpml (Darklang.Cli.Outliner.Export.toOpml (doc ())) with
-   | Ok back -> Darklang.Cli.Outliner.Markdown.export(back)
-   | Error e -> e) = "# Trip\n\n- one\n  - [ ] two\n  - [x] three\n- four"
+   | Ok(back) -> Darklang.Cli.Outliner.Markdown.export(back)
+   | Error(e) -> e) = "# Trip\n\n- one\n  - [ ] two\n  - [x] three\n- four"
 
   // Something that isn't OPML is an error, not an empty document.
   // @compiler blocked: compiler-gap
   (match Darklang.Cli.Outliner.Export.fromOpml("hello") with
-   | Ok _ -> "parsed"
-   | Error _ -> "rejected") = "rejected"
+   | Ok(_) -> "parsed"
+   | Error(_) -> "rejected") = "rejected"
 
 
 module Persistence =
@@ -366,22 +366,22 @@ module Persistence =
 
   // @compiler blocked: compiler-gap
   (match Darklang.Cli.Outliner.Store.parse (v1 ()) with
-   | Loaded data -> (Stdlib.List.length(data.documents), data.version)
+   | Loaded(data) -> (Stdlib.List.length(data.documents), data.version)
    | Unreadable(_p, _r) -> (0, 0)) = (1, 2)
 
   // The migration rebuilds the parent pointers v1 didn't store.
   // @compiler blocked: compiler-gap
   (match Darklang.Cli.Outliner.Store.parse (v1 ()) with
-   | Loaded data ->
+   | Loaded(data) ->
      match Stdlib.List.head(data.documents) with
-     | Some doc -> Darklang.Cli.Outliner.findParentId(doc.outline, 2)
+     | Some(doc) -> Darklang.Cli.Outliner.findParentId(doc.outline, 2)
      | None -> Stdlib.Option.Option.None
    | Unreadable(_p, _r) -> Stdlib.Option.Option.None) = Stdlib.Option.Option.Some(1)
 
   // Something genuinely broken is reported, not swallowed.
   // @compiler blocked: compiler-gap
   (match Darklang.Cli.Outliner.Store.parse("{ not json") with
-   | Loaded _ -> "loaded"
+   | Loaded(_) -> "loaded"
    | Unreadable(_p, _r) -> "unreadable") = "unreadable"
 
   // What we write is what we can read back. This is the canary for a schema change: add a field to a node,
@@ -399,7 +399,7 @@ module Persistence =
      Darklang.Cli.Outliner.Store.parse
        (Stdlib.Json.serialize<Darklang.Cli.Outliner.Store.PersistedData>(saved))
    with
-   | Loaded back -> back == saved
+   | Loaded(back) -> back == saved
    | Unreadable(_p, _r) -> false) = true
 
   // Including the parts of a document that aren't its text: the fold state, the task marks, the tree.
@@ -421,9 +421,9 @@ module Persistence =
      Darklang.Cli.Outliner.Store.parse
        (Stdlib.Json.serialize<Darklang.Cli.Outliner.Store.PersistedData>(saved))
    with
-   | Loaded back ->
+   | Loaded(back) ->
      match Stdlib.List.head(back.documents) with
-     | Some doc ->
+     | Some(doc) ->
        (Darklang.Cli.Outliner.getMark(doc.outline, 2), (Darklang.Cli.Outliner.getStructure(doc.outline, 1)).collapsed)
      | None -> (Darklang.Cli.Outliner.Mark.Plain, false)
    | Unreadable(_p, _r) -> (Darklang.Cli.Outliner.Mark.Plain, false)) =

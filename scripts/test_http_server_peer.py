@@ -35,7 +35,7 @@ let handler (req: Stdlib.Http.Request) : Stdlib.Http.Response =
             [Stdlib.HttpServer.get("/ping", (fun _ -> Stdlib.Http.responseWithText("pong", 200)))], req)
 
 match Stdlib.Cli.__Args.int64(0), Stdlib.Cli.__Args.get(1) with
-| Ok port, Ok mode ->
+| Ok(port), Ok(mode) ->
     let config = Stdlib.HttpServer.Config.Config {
         address = "127.0.0.1",
         port = Stdlib.Net.Port { __port = port },
@@ -45,8 +45,8 @@ match Stdlib.Cli.__Args.int64(0), Stdlib.Cli.__Args.get(1) with
             @ (if mode == "plain" then [] else [Stdlib.HttpServer.Middleware.standardHeaders (), Stdlib.HttpServer.Middleware.trustForwardedProto ()])
     } in
     match Stdlib.HttpServer.serve(config, handler, (fun _ -> Stdlib.printLine("LISTENING"))) with
-    | Ok () -> Stdlib.printLine("STOPPED")
-    | Error message -> Stdlib.printLine(message)
+    | Ok(()) -> Stdlib.printLine("STOPPED")
+    | Error(message) -> Stdlib.printLine(message)
 | _, _ -> Stdlib.printLine("Invalid test arguments")
 '''
 

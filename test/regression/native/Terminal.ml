@@ -13,7 +13,7 @@ external resize : int -> unit = "dark_test_resize"
 let programs =
   [
     ( "identity",
-      {|let home = match Stdlib.Cli.Env.home () with | Some path -> "some:" + path | None -> "none" in
+      {|let home = match Stdlib.Cli.Env.home () with | Some(path) -> "some:" + path | None -> "none" in
 let _ = Stdlib.print (Stdlib.Int64.toString (Builtin.syscallGetuid ()) + "|" + Stdlib.Bool.toString (Stdlib.Cli.Sys.isRoot ()) + "|" + home) in
 0s64|}
     );
@@ -50,8 +50,8 @@ let _ = Stdlib.Cli.Posix.fdWrite((Stdlib.Cli.Posix.Fd { __fd = 2z }), (Stdlib.St
     );
     ( "raw",
       {|let _ = Builtin.ioTerminalMode(0s64, true, Stdlib.Option.Option.None) in
-let show (r: Stdlib.Result.Result<Blob, Int64>) : String = match r with | Ok b -> Stdlib.Blob.toHex(b) | Error e -> "E" + Stdlib.Int64.toString(e) in
-let ready (r: Stdlib.Result.Result<Blob, Int64>) : String = match r with | Ok b -> (if Stdlib.String.endsWith((Stdlib.Blob.toHex(b)), "0000") then "-" else "+") | Error e -> "E" + Stdlib.Int64.toString(e) in
+let show (r: Stdlib.Result.Result<Blob, Int64>) : String = match r with | Ok(b) -> Stdlib.Blob.toHex(b) | Error(e) -> "E" + Stdlib.Int64.toString(e) in
+let ready (r: Stdlib.Result.Result<Blob, Int64>) : String = match r with | Ok(b) -> (if Stdlib.String.endsWith((Stdlib.Blob.toHex(b)), "0000") then "-" else "+") | Error(e) -> "E" + Stdlib.Int64.toString(e) in
 let p = Builtin.syscallPoll([(0z, 1s64)], -1s64) in
 let a = Builtin.syscallRead(0z, 4096s64) in
 let q = Builtin.syscallPoll([(0z, 1s64)], -1s64) in
@@ -67,7 +67,7 @@ let _ = Stdlib.Cli.Posix.fdWrite((Stdlib.Cli.Posix.Fd { __fd = 2z }), (Stdlib.St
       {|let _ = Builtin.ioTerminalMode(0s64, true, Stdlib.Option.Option.None) in
 let a = Builtin.syscallPoll([(0z, 1s64)], -1s64) in
 let _ = Builtin.ioTerminalMode(0s64, false, Stdlib.Option.Option.None) in
-let report = (match a with | Ok _ -> "ready" | Error e -> "E" + Stdlib.Int64.toString(e)) in
+let report = (match a with | Ok(_) -> "ready" | Error(e) -> "E" + Stdlib.Int64.toString(e)) in
 let _ = Stdlib.Cli.Posix.fdWrite((Stdlib.Cli.Posix.Fd { __fd = 2z }), (Stdlib.String.toBlob(report))) in
 0s64|}
     );

@@ -55,15 +55,23 @@ let list checkExpression literal globals locals symbols expected contents =
   let initial =
     match elementExpected with
     | Some typ when not (Unification.containsTVar typ) -> Some typ
-    | _ ->
-        List.find_map
-          (fun (item, _) ->
-            match check symbols None item with
-            | Ok (typ, _, _)
-              when typ <> AST.TNever && not (Unification.containsTVar typ) ->
-                Some typ
-            | _ -> None)
-          contents
+    | _ -> (
+        let infer (item, _) =
+          match check symbols None item with
+          | Ok (typ, _, _)
+            when typ <> AST.TNever && not (Unification.containsTVar typ) ->
+              Some typ
+          | _ -> None
+        in
+        (* A bare floating literal takes its precision from a concrete
+           sibling before defaulting to Float64. *)
+        let typed (item, _) =
+          match item with WT.EFloat _ -> false | _ -> true
+        in
+        let explicit, bare = List.partition typed contents in
+        match List.find_map infer explicit with
+        | Some _ as typ -> typ
+        | None -> List.find_map infer bare)
   in
   let rec elements symbols inferred reversed = function
     | [] -> Ok (List.rev reversed, inferred, symbols)
@@ -209,7 +217,7 @@ let scrutineeName = "match'scrutinee"
 
 let rec structural = function
   | WT.MPAs _ | WT.MPRecord _ | WT.MPDecimal _ -> true
-  | WT.MPEnum (_, _, patterns) | WT.MPOr (_, patterns) ->
+  | WT.MPEnum (_, _, _, patterns) | WT.MPOr (_, patterns) ->
       List.exists structural patterns
   | WT.MPTuple (_, first, _, second, rest, _, _) ->
       List.exists structural (first :: second :: List.map snd rest)
@@ -220,7 +228,7 @@ let rec structural = function
 
 let rec containsOr = function
   | WT.MPOr _ -> true
-  | WT.MPEnum (_, _, patterns) -> List.exists containsOr patterns
+  | WT.MPEnum (_, _, _, patterns) -> List.exists containsOr patterns
   | WT.MPTuple (_, first, _, second, rest, _, _) ->
       List.exists containsOr (first :: second :: List.map snd rest)
   | WT.MPList (_, items, _, _) ->
@@ -243,8 +251,10 @@ let rec writtenAlternatives pattern =
   in
   match pattern with
   | WT.MPOr (_, choices) -> List.concat_map writtenAlternatives choices
-  | WT.MPEnum (range, name, fields) ->
-      List.map (fun fields -> WT.MPEnum (range, name, fields)) (product fields)
+  | WT.MPEnum (range, owner, name, fields) ->
+      List.map
+        (fun fields -> WT.MPEnum (range, owner, name, fields))
+        (product fields)
   | WT.MPTuple (range, first, comma, second, rest, opening, closing) ->
       List.map
         (function
@@ -330,9 +340,9 @@ let rec stripStructural pattern =
           ]
       in
       (WT.MPVariable (range, value), [ Equals (WT.EVariable (range, value), literal) ])
-  | WT.MPEnum (range, name, fields) ->
+  | WT.MPEnum (range, owner, name, fields) ->
       let fields, tests = many fields in
-      (WT.MPEnum (range, name, fields), tests)
+      (WT.MPEnum (range, owner, name, fields), tests)
   | WT.MPTuple (range, first, comma, second, rest, opening, closing) -> (
       match many (first :: second :: List.map snd rest) with
       | first :: second :: others, tests ->
@@ -478,7 +488,7 @@ let withoutStructuralTests (arms : WT.matchCase list) =
 let enumOfCases (globals : WrittenTypeSupport.globals)
     (arms : WT.matchCase list) =
   let[@warning "-4"] rec names = function
-    | WT.MPEnum (_, (_, name), _) -> [ name ]
+    | WT.MPEnum (_, _, (_, name), _) -> [ name ]
     | WT.MPOr (_, alternatives) -> List.concat_map names alternatives
     | WT.MPAs (_, pattern, _) -> names pattern
     | _ -> []

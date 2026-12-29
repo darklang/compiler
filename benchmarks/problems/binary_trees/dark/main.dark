@@ -8,7 +8,7 @@ let makeTree (depth: Int64) : Tree<Int64> =
 
 let countTree (tree: Tree<Int64>) : Int64 =
     match tree with
-    | Leaf _ -> 1s64
+    | Leaf(_) -> 1s64
     | Node ((left, right)) -> 1s64 + countTree(left) + countTree(right)
 
 let stressTest (depth: Int64) (iterations: Int64) (acc: Int64) : Int64 =
@@ -22,7 +22,7 @@ let stressTest (depth: Int64) (iterations: Int64) (acc: Int64) : Int64 =
 // Each complete binary tree of depth 15 has 2^16 - 1 = 65535 nodes
 let benchmarkArg (index: Int64) : Int64 =
     match Stdlib.Cli.__Args.int64(index) with
-    | Ok value -> value
-    | Error message -> Builtin.crash(message)
+    | Ok(value) -> value
+    | Error(message) -> Builtin.crash(message)
 
 Builtin.printLine (Stdlib.Int64.toString (stressTest((benchmarkArg(0s64)), (benchmarkArg(1s64)), 0s64)))

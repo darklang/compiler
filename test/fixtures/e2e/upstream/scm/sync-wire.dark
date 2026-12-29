@@ -12,13 +12,13 @@ module Helpers =
 
   let isError (r: Stdlib.Result.Result<Darklang.SCM.Wire.SyncBundle, String>) : Bool =
     match r with
-    | Ok _ -> false
-    | Error _ -> true
+    | Ok(_) -> false
+    | Error(_) -> true
 
   let errorText (r: Stdlib.Result.Result<Darklang.SCM.Wire.SyncBundle, String>) : String =
     match r with
-    | Ok _ -> ""
-    | Error e -> e
+    | Ok(_) -> ""
+    | Error(e) -> e
 
   /// A current-shape bundle carrying no ops. Takes the version so a wrong one can be exercised.
   let bundleAtVersion (version: String) : String =
@@ -150,8 +150,8 @@ module BothWritersAgree =
   // same way -- which the equality above would happily accept.
   // @compiler blocked: compiler-gap
   (match BothWritersAgree.native () with
-   | Ok _ -> true
-   | Error _ -> false) = true
+   | Ok(_) -> true
+   | Error(_) -> false) = true
 
 
 // The OP encoders, not only the envelope. Three ops go in through the relay's store path under an owner
@@ -187,20 +187,20 @@ module BothWritersAgreeOnOps =
     let before = Darklang.SCM.Wire.localMaxRowid ()
 
     match Darklang.SCM.Wire.storeWithOwner(owner, ops, commits) with
-    | Error e -> $"store failed: {e}"
-    | Ok stored ->
+    | Error(e) -> $"store failed: {e}"
+    | Ok(stored) ->
       // The runner runs files in parallel, so the native page is filtered to these ids rather than assumed
       // to hold only them.
       let (json, _) = Darklang.SCM.Wire.exportPageJsonSince(before)
       let nativeBundle = Darklang.SCM.Wire.wireDecode (Stdlib.String.toBlob(json))
       let native =
         match nativeBundle with
-        | Ok b -> b.ops |> Stdlib.List.filter (fun o -> Stdlib.List.contains(ids, o.id))
-        | Error _ -> []
+        | Ok(b) -> b.ops |> Stdlib.List.filter (fun o -> Stdlib.List.contains(ids, o.id))
+        | Error(_) -> []
       let nativeHasCommit =
         match nativeBundle with
-        | Ok b -> b.commits |> Stdlib.List.any (fun r -> r.hash == c && r.message == "wire test")
-        | Error _ -> false
+        | Ok(b) -> b.commits |> Stdlib.List.any (fun r -> r.hash == c && r.message == "wire test")
+        | Error(_) -> false
 
       let (owned, cursor) = Darklang.SCM.Wire.exportOwnedSince(owner, before)
       let darkBundle =
@@ -208,12 +208,12 @@ module BothWritersAgreeOnOps =
           (Stdlib.String.toBlob (Darklang.SCM.Wire.wireEncodeAt(cursor, owned)))
       let viaDark =
         match darkBundle with
-        | Ok b -> b.ops
-        | Error _ -> []
+        | Ok(b) -> b.ops
+        | Error(_) -> []
       let darkHasCommit =
         match darkBundle with
-        | Ok b -> b.commits |> Stdlib.List.any (fun r -> r.hash == c && r.message == "wire test")
-        | Error _ -> false
+        | Ok(b) -> b.commits |> Stdlib.List.any (fun r -> r.hash == c && r.message == "wire test")
+        | Error(_) -> false
 
       // Clean up before judging, so a failing assertion does not leave the rows for the next run.
       let db = Darklang.SCM.localDb ()

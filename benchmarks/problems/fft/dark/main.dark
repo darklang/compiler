@@ -69,8 +69,8 @@ let isPowerOfTwo (value: Int64) : Bool =
 
 let benchmarkArg (index: Int64) : Int64 =
     match Stdlib.Cli.__Args.int64(index) with
-    | Ok value -> value
-    | Error message -> Builtin.crash(message)
+    | Ok(value) -> value
+    | Error(message) -> Builtin.crash(message)
 
 let size = benchmarkArg(0s64) in
 let repetitions = benchmarkArg(1s64) in

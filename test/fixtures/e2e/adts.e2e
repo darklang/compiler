@@ -1,31 +1,31 @@
 // Sum type (ADT) tests with payloads for Phase 7 Milestone 4
 
 // None case - verify through pattern matching
-type MyOption = MyNone | MySome of Int64 match MyNone with | MyNone -> 0s64 | MySome x -> 1s64 = 0s64
+type MyOption = MyNone | MySome of Int64 match MyNone with | MyNone -> 0s64 | MySome(x) -> 1s64 = 0s64
 
 // Unsuffixed literals are interpreter Ints and must work in literal patterns.
 match 42s64 with | 42s64 -> true | _ -> false = true
 
 // Err case - verify through pattern matching
-type MyResult = MyOk of Int64 | MyErr match MyErr with | MyErr -> 1s64 | MyOk x -> 0s64 = 1s64
+type MyResult = MyOk of Int64 | MyErr match MyErr with | MyErr -> 1s64 | MyOk(x) -> 0s64 = 1s64
 
 // Variant ordering - A is first variant
-type Three = A | B of Int64 | C match Three.A with | A -> 0s64 | B x -> 1s64 | C -> 2s64 = 0s64
+type Three = A | B of Int64 | C match Three.A with | A -> 0s64 | B(x) -> 1s64 | C -> 2s64 = 0s64
 
 // C is third variant
-type Three = A | B of Int64 | C match Three.C with | A -> 0s64 | B x -> 1s64 | C -> 2s64 = 2s64
+type Three = A | B of Int64 | C match Three.C with | A -> 0s64 | B(x) -> 1s64 | C -> 2s64 = 2s64
 
 // Multiple payload types in let binding
-type MyOption = MyNone | MySome of Int64 let n = MyNone in match n with | MyNone -> 0s64 | MySome x -> x = 0s64
+type MyOption = MyNone | MySome of Int64 let n = MyNone in match n with | MyNone -> 0s64 | MySome(x) -> x = 0s64
 
 // Verify MySome(42) returns payload
-type MyOption = MyNone | MySome of Int64 match MySome(42s64) with | MyNone -> 0s64 | MySome x -> x = 42s64
+type MyOption = MyNone | MySome of Int64 match MySome(42s64) with | MyNone -> 0s64 | MySome(x) -> x = 42s64
 
 // Verify MyOk(100) returns payload
-type MyResult = MyOk of Int64 | MyErr match MyOk(100s64) with | MyOk v -> v | MyErr -> 0s64 = 100s64
+type MyResult = MyOk of Int64 | MyErr match MyOk(100s64) with | MyOk(v) -> v | MyErr -> 0s64 = 100s64
 
 // Verify B(77) returns payload
-type Three = A | B of Int64 | C match Three.B(77s64) with | A -> 0s64 | B x -> x | C -> 0s64 = 77s64
+type Three = A | B of Int64 | C match Three.B(77s64) with | A -> 0s64 | B(x) -> x | C -> 0s64 = 77s64
 
 // ===================================================================
 // Sum Types with String Payloads
@@ -33,12 +33,12 @@ type Three = A | B of Int64 | C match Three.B(77s64) with | A -> 0s64 | B x -> x
 
 // Sum type with string payload
 type Message = NoMessage | Text of String
-match Message.Text("hello") with | Text s -> s | NoMessage -> "none" = "hello"
-match NoMessage with | Text s -> s | NoMessage -> "none" = "none"
+match Message.Text("hello") with | Text(s) -> s | NoMessage -> "none" = "hello"
+match NoMessage with | Text(s) -> s | NoMessage -> "none" = "none"
 
 // String payload in let binding
 type Msg = NoMsg | Msg of String
-let m = Msg("world") in match m with | Msg s -> s | NoMsg -> "" = "world"
+let m = Msg("world") in match m with | Msg(s) -> s | NoMsg -> "" = "world"
 
 // ===================================================================
 // Sum Types with Float Payloads
@@ -46,12 +46,12 @@ let m = Msg("world") in match m with | Msg s -> s | NoMsg -> "" = "world"
 
 // Sum type with float payload
 type MaybeFloat = NoFloat | SomeFloat of Float
-match SomeFloat(3.14) with | SomeFloat f -> f | NoFloat -> 0.0 = 3.14
-match NoFloat with | SomeFloat f -> f | NoFloat -> 0.0 = 0.0
+match SomeFloat(3.14) with | SomeFloat(f) -> f | NoFloat -> 0.0 = 3.14
+match NoFloat with | SomeFloat(f) -> f | NoFloat -> 0.0 = 0.0
 
 // Float payload with arithmetic
 type OptFloat = NoneF | JustF of Float
-match JustF(2.5) with | JustF f -> f * 2.0 | NoneF -> 0.0 = 5.0
+match JustF(2.5) with | JustF(f) -> f * 2.0 | NoneF -> 0.0 = 5.0
 
 // ===================================================================
 // Sum Types with Bool Payloads
@@ -59,8 +59,8 @@ match JustF(2.5) with | JustF f -> f * 2.0 | NoneF -> 0.0 = 5.0
 
 // Sum type with bool payload
 type MaybeBool = NoBool | SomeBool of Bool
-match SomeBool(true) with | SomeBool b -> if b then 1s64 else 0s64 | NoBool -> -1s64 = 1s64
-match SomeBool(false) with | SomeBool b -> if b then 1s64 else 0s64 | NoBool -> -1s64 = 0s64
+match SomeBool(true) with | SomeBool(b) -> if b then 1s64 else 0s64 | NoBool -> -1s64 = 1s64
+match SomeBool(false) with | SomeBool(b) -> if b then 1s64 else 0s64 | NoBool -> -1s64 = 0s64
 
 // ===================================================================
 // Sum Types with Tuple Payloads
@@ -82,7 +82,7 @@ match MkTriple ((1s64, 2s64, 3s64)) with | MkTriple ((a, b, c)) -> a + b + c | N
 // Match payload returned as record, then access field
 type Point = { x: Int64 }
 type WrappedPoint = WrapPoint of Point | NoPoint
-let p = match WrapPoint (Point { x = 5s64 }) with | WrapPoint p -> p | NoPoint -> Point { x = 0s64 } in p.x = 5s64
+let p = match WrapPoint (Point { x = 5s64 }) with | WrapPoint(p) -> p | NoPoint -> Point { x = 0s64 } in p.x = 5s64
 
 // ===================================================================
 // Multiple Payload Variants
@@ -90,8 +90,8 @@ let p = match WrapPoint (Point { x = 5s64 }) with | WrapPoint p -> p | NoPoint -
 
 // Multiple variants with payloads
 type Value = VInt of Int64 | VString of String | VBool of Bool
-match VInt(42s64) with | VInt n -> n | VString s -> 0s64 | VBool b -> 0s64 = 42s64
-match VBool(true) with | VInt n -> 0s64 | VString s -> 0s64 | VBool b -> if b then 1s64 else 0s64 = 1s64
+match VInt(42s64) with | VInt(n) -> n | VString(s) -> 0s64 | VBool(b) -> 0s64 = 42s64
+match VBool(true) with | VInt(n) -> 0s64 | VString(s) -> 0s64 | VBool(b) -> if b then 1s64 else 0s64 = 1s64
 
 // ===================================================================
 // Result-like Types with Different Payloads
@@ -99,25 +99,25 @@ match VBool(true) with | VInt n -> 0s64 | VString s -> 0s64 | VBool b -> if b th
 
 // Result with int ok and string error
 type IntResult = IntOk of Int64 | IntErr of String
-match IntOk(42s64) with | IntOk n -> n | IntErr s -> 0s64 = 42s64
+match IntOk(42s64) with | IntOk(n) -> n | IntErr(s) -> 0s64 = 42s64
 
 // Result with both string payloads
 type StrResult = StrOk of String | StrErr of String
-match StrOk("success") with | StrOk s -> s | StrErr e -> e = "success"
-match StrErr("failed") with | StrOk s -> s | StrErr e -> e = "failed"
+match StrOk("success") with | StrOk(s) -> s | StrErr(e) -> e = "success"
+match StrErr("failed") with | StrOk(s) -> s | StrErr(e) -> e = "failed"
 
 // A uniquely local boxed sum can transfer its fixed block to the next
 // constructor while a separate payload alias preserves immutable behavior.
 type ReuseBox = ReuseBox of List<Int64>
-let oldItems = [1s64, 2s64, 3s64] in let original = ReuseBox(oldItems) in let updated = match original with | ReuseBox _ -> ReuseBox([4s64, 5s64]) in match updated with | ReuseBox newItems -> oldItems == [1s64, 2s64, 3s64] && newItems == [4s64, 5s64] = true
+let oldItems = [1s64, 2s64, 3s64] in let original = ReuseBox(oldItems) in let updated = match original with | ReuseBox(_) -> ReuseBox([4s64, 5s64]) in match updated with | ReuseBox(newItems) -> oldItems == [1s64, 2s64, 3s64] && newItems == [4s64, 5s64] = true
 
 type GenericReuseBox<'a> = GenericReuseBox of List<a>
-let oldItems = [6s64, 7s64] in let original = GenericReuseBox(oldItems) in let updated = match original with | GenericReuseBox _ -> GenericReuseBox([8s64, 9s64]) in match updated with | GenericReuseBox newItems -> oldItems == [6s64, 7s64] && newItems == [8s64, 9s64] = true
+let oldItems = [6s64, 7s64] in let original = GenericReuseBox(oldItems) in let updated = match original with | GenericReuseBox(_) -> GenericReuseBox([8s64, 9s64]) in match updated with | GenericReuseBox(newItems) -> oldItems == [6s64, 7s64] && newItems == [8s64, 9s64] = true
 
 // A regular recursive sum can reuse its unique outer block while an alias
 // keeps the displaced recursive payload alive.
 type RecursiveReuseChain = RecursiveReuseChain of List<RecursiveReuseChain>
-let leaf = RecursiveReuseChain([]) in let oldChildren = [leaf] in let original = RecursiveReuseChain(oldChildren) in let updated = match original with | RecursiveReuseChain _ -> RecursiveReuseChain([]) in match updated with | RecursiveReuseChain newChildren -> Stdlib.List.length(oldChildren) == 1s64 && Stdlib.List.length(newChildren) == 0s64 = true
+let leaf = RecursiveReuseChain([]) in let oldChildren = [leaf] in let original = RecursiveReuseChain(oldChildren) in let updated = match original with | RecursiveReuseChain(_) -> RecursiveReuseChain([]) in match updated with | RecursiveReuseChain(newChildren) -> Stdlib.List.length(oldChildren) == 1s64 && Stdlib.List.length(newChildren) == 0s64 = true
 
 // ===================================================================
 // Type Aliases to Primitive Types (must NOT be parsed as sum types)

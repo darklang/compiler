@@ -19,22 +19,22 @@ MESSAGE = b"TLS server certificate transcript"
 DARK = '''// signing.dark - Independent PSS signing, salt diversity and private-operation fault checks.
 let run () : Unit =
   match Stdlib.Cli.Args.get(0) with
-  | Error _ -> Stdlib.printLine("Invalid mode")
-  | Ok mode ->
+  | Error(_) -> Stdlib.printLine("Invalid mode")
+  | Ok(mode) ->
     let encoded = if mode == "mismatch" then "@WRONG@" else "@KEY@" in
     let parsed = Stdlib.Blob.fromHex("@CERT@") |> Stdlib.Result.andThen (fun certificate ->
       Stdlib.Blob.fromHex(encoded) |> Stdlib.Result.andThen (fun privateKey -> Stdlib.TlsServerIdentity.create(certificate, privateKey))) in
     match parsed with
-    | Error message -> Stdlib.printLine(message)
-    | Ok identity ->
+    | Error(message) -> Stdlib.printLine(message)
+    | Ok(identity) ->
       let key = identity.key in
       let selected = if mode == "fault" then { key with privateExponent = Stdlib.String.toBlob (Stdlib.String.repeat("\\u0000", 256)) } else key in
       match Stdlib.__RsaSigning.signSha256(selected, (Stdlib.String.toBlob("TLS server certificate transcript"))) with
-      | Error message -> Stdlib.printLine(message)
-      | Ok first ->
+      | Error(message) -> Stdlib.printLine(message)
+      | Ok(first) ->
         match Stdlib.__RsaSigning.signSha256(key, (Stdlib.String.toBlob("TLS server certificate transcript"))) with
-        | Error message -> Stdlib.printLine(message)
-        | Ok second ->
+        | Error(message) -> Stdlib.printLine(message)
+        | Ok(second) ->
           Stdlib.printLine (Stdlib.Blob.toHex(first))
           Stdlib.printLine (Stdlib.Blob.toHex(second))
 run ()

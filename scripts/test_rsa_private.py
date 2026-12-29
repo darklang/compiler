@@ -60,8 +60,8 @@ let check (text: String) (format: String) (valid: Bool) : Bool =
     else if format == "pkcs8" then Stdlib.__RsaPrivate.parsePkcs8(data)
     else Stdlib.__RsaPrivate.parsePem(data)) in
   match parsed with
-  | Error _ -> Stdlib.Bool.not(valid)
-  | Ok key -> valid && Stdlib.Blob.toHex(key.modulus) == "@N@" && Stdlib.Blob.toHex(key.exponent) == "010001" && Stdlib.Blob.toHex(key.privateExponent) == "@D@"
+  | Error(_) -> Stdlib.Bool.not(valid)
+  | Ok(key) -> valid && Stdlib.Blob.toHex(key.modulus) == "@N@" && Stdlib.Blob.toHex(key.exponent) == "010001" && Stdlib.Blob.toHex(key.privateExponent) == "@D@"
 ''' + '\nStdlib.printLine((if) ' + ' &&\n  '.join(checks) + ' then "DONE" else "FAILED")\n'
     source = source.replace("@N@", numbers.public_numbers.n.to_bytes(256, "big").hex().upper())
     source = source.replace("@D@", numbers.d.to_bytes(256, "big").hex().upper())

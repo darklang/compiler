@@ -18,7 +18,7 @@ let grouped () : (List<Int64> * Int64 * Int64) =
   let pool = Stdlib.__Http1Pool.put(pool, (origin("b")), (owner(writes, closes)), now) in
   let session = Stdlib.HttpClientSession.__createState((Stdlib.HttpClientSession.__State { cache = Stdlib.__AltSvcCache.empty, pool = pool, http2 = Stdlib.__Http2Pool.empty, http3 = Stdlib.__Http3Pool.empty, epoch = 0s64 }), true, None) in
   let outcomes = session.requestMany([request("http://a/one"), request("http://b/two"), request("http://a/three")]) in
-  let order = match outcomes with | Error _ -> [] | Ok outcomes -> Stdlib.List.map(outcomes, (fun outcome -> match outcome.response with | Ok response -> if response.statusCode == 200s64 then outcome.index else -1s64 | Error _ -> -1s64)) in
+  let order = match outcomes with | Error(_) -> [] | Ok(outcomes) -> Stdlib.List.map(outcomes, (fun outcome -> match outcome.response with | Ok(response) -> if response.statusCode == 200s64 then outcome.index else -1s64 | Error(_) -> -1s64)) in
   let _ = session.close () in
   let result = (order, Stdlib.Stream.__cellGet<Int64>(writes), Stdlib.Stream.__cellGet<Int64>(closes)) in
   let _ = Stdlib.Stream.__cellDispose<Int64>(writes) in

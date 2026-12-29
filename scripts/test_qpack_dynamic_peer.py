@@ -18,8 +18,8 @@ let run () : Stdlib.Result.Result<Blob, String> =
     Stdlib.Cli.__Args.get(1) |> Stdlib.Result.andThen(Stdlib.Blob.fromHex) |> Stdlib.Result.andThen (fun header ->
       Stdlib.__QpackDecoder.create(4096s64) |> Stdlib.Result.andThen (fun state -> feed(state, instructions, 0s64)) |> Stdlib.Result.andThen (fun state ->
         Stdlib.__QpackDecoder.decode(state, header) |> Stdlib.Result.andThen (fun section ->
-          match section with | Blocked _ -> Error("Blocked") | Decoded fields -> Stdlib.__Qpack.encode(fields.fields)))))
-match run () with | Error message -> Stdlib.printLine(message) | Ok bytes -> Stdlib.printLine (Stdlib.Blob.toHex(bytes))
+          match section with | Blocked(_) -> Error("Blocked") | Decoded(fields) -> Stdlib.__Qpack.encode(fields.fields)))))
+match run () with | Error(message) -> Stdlib.printLine(message) | Ok(bytes) -> Stdlib.printLine (Stdlib.Blob.toHex(bytes))
 '''
 
 

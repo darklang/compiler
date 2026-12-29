@@ -35,8 +35,8 @@ let runApi (remaining: Int64) (left: String) (equal: String) (lengthMismatch: St
 
 let benchmarkArg (index: Int64) : Int64 =
     match Stdlib.Cli.__Args.int64(index) with
-    | Ok value -> value
-    | Error message -> Builtin.crash(message)
+    | Ok(value) -> value
+    | Error(message) -> Builtin.crash(message)
 
 let iterations = benchmarkArg(0s64) in
 let token = Stdlib.Int64.toString (benchmarkArg(1s64)) in

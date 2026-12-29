@@ -26,6 +26,6 @@ type TypeGraphLevel21 = | TypeGraphLeaf21 of String | TypeGraphPair21 of TypeGra
 type TypeGraphLevel22 = | TypeGraphLeaf22 of String | TypeGraphPair22 of TypeGraphLevel23 * TypeGraphLevel23 | TypeGraphBack22 of List<TypeGraphLevel0>
 type TypeGraphLevel23 = | TypeGraphLeaf23 of String | TypeGraphPair23 of Int64 * Int64 | TypeGraphBack23 of List<TypeGraphLevel0>
 
-let typeGraphDepth (value: TypeGraphLevel0) : Int64 = match value with | TypeGraphLeaf0 _ -> 0s64 | TypeGraphPair0 (_, _) -> 1s64 | TypeGraphBack0 items -> Stdlib.List.length(items)
+let typeGraphDepth (value: TypeGraphLevel0) : Int64 = match value with | TypeGraphLeaf0(_) -> 0s64 | TypeGraphPair0 (_, _) -> 1s64 | TypeGraphBack0(items) -> Stdlib.List.length(items)
 
 typeGraphDepth (TypeGraphLevel0.TypeGraphBack0([TypeGraphLevel0.TypeGraphLeaf0("a"), TypeGraphLevel0.TypeGraphPair0 (TypeGraphLevel1.TypeGraphLeaf1("b"), TypeGraphLevel1.TypeGraphLeaf1("c"))])) = 2s64

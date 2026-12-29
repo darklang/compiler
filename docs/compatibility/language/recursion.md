@@ -27,7 +27,7 @@ binding syntax corpus, and native completion cases remain in `tailcall.e2e`.
 | Direct `let f = fun ...` self recursion | accepts only when the body occurrence resolves to the new binder | rejected before this change | parity defect closed; `localCountdown` |
 | Ordinary non-lambda value | RHS runs before binding | same | shared; ordinary `Let` remains nonrecursive |
 | Annotated local function | parameter and return annotations accepted | rejected before this change | parity defect closed; annotations remain separate from inferred types |
-| Annotated ordinary value | parsed as an annotated binding | parsed as an annotated binding | only a function body with self references can become recursive |
+| Annotated ordinary value | the annotation constrains the binding | the checker checks the RHS against the declared type | only a function body with self references can become recursive |
 | Outer binding or same-named parameter | outer/parameter occurrence wins, suppressing self recursion | not modeled | parity defect closed; copied `f` and `x` probes |
 | Same-named visible package function | rejects the ambiguous nested declaration | chose by spelling or failed late | shared rejection; `collidingSumDown` |
 | Earlier local function | captured normally | parser boundary was ambiguous | parity defect closed; copied `double`/`quadruple` probe |

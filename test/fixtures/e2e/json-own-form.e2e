@@ -8,10 +8,10 @@ impl Stdlib.Json.ToJson for JsonOwnCelsius =
 impl Stdlib.Json.FromJson for JsonOwnCelsius =
   let fromJson (json: Stdlib.AltJson.Json) : Stdlib.Result.Result<JsonOwnCelsius, String> =
     match json with
-    | String s when Stdlib.String.endsWith(s, "C") ->
+    | String(s) when Stdlib.String.endsWith(s, "C") ->
       (match Stdlib.Int64.parse (Stdlib.String.dropLast(s, 1s64)) with
-       | Ok degrees -> Stdlib.Result.Result.Ok (JsonOwnCelsius { degrees = degrees })
-       | Error _ -> Stdlib.Result.Result.Error("expected a temperature like \"21C\""))
+       | Ok(degrees) -> Stdlib.Result.Result.Ok (JsonOwnCelsius { degrees = degrees })
+       | Error(_) -> Stdlib.Result.Result.Error("expected a temperature like \"21C\""))
     | _ -> Stdlib.Result.Result.Error("expected a temperature like \"21C\"")
 Stdlib.Json.serialize<JsonOwnCelsius> (JsonOwnCelsius { degrees = 21s64 }) = "\"21C\""
 Stdlib.Json.serialize<JsonOwnRoom> (JsonOwnRoom { name = "lab", temp = JsonOwnCelsius { degrees = 21s64 }, history = [JsonOwnCelsius { degrees = 20s64 }] }) = "{\"name\":\"lab\",\"temp\":\"21C\",\"history\":[\"20C\"]}"

@@ -3,7 +3,7 @@ let owned (value: Int64) : Stdlib.Result.Result<Bool, String> =
   Ok(value) |> Stdlib.Result.andThen (fun value ->
     match Some(value) with
     | None -> Error("missing")
-    | Some value ->
+    | Some(value) ->
       let cell = Stdlib.Stream.__cellNew(value) in
       let life = Stdlib.Stream.__new((fun _unit -> Some ()), (fun _unit -> Stdlib.Stream.__cellDispose<Int64>(cell))) in
       let _ = Stdlib.Stream.close(life) in
@@ -11,7 +11,7 @@ let owned (value: Int64) : Stdlib.Result.Result<Bool, String> =
 owned(42s64) = Ok(true) // leak_check
 let passed (life: Stream<Unit>) (index: Int64) : Bool =
   if index == 1s64 then true
-  else match Stdlib.Stream.__pull(life) with | None -> false | Some _ -> passed(life, (index + 1s64))
+  else match Stdlib.Stream.__pull(life) with | None -> false | Some(_) -> passed(life, (index + 1s64))
 let argument () : Bool =
   let cell = Stdlib.Stream.__cellNew(42s64) in
   let life = Stdlib.Stream.__new((fun _unit -> Some ()), (fun _unit -> Stdlib.Stream.__cellDispose<Int64>(cell))) in

@@ -25,8 +25,8 @@ match Stdlib.__Tls13ServerHello.parse (arg(0)) |> Stdlib.Result.andThen(Stdlib._
     let (_hello, transcript) = checked in
     Stdlib.printLine (Stdlib.Blob.toHex(retry.hello))
     Stdlib.printLine (Stdlib.Blob.toHex(transcript)))) with
-| Ok () -> ()
-| Error _ -> Stdlib.printLine("ERROR")
+| Ok(()) -> ()
+| Error(_) -> Stdlib.printLine("ERROR")
 '''
 RANDOM = bytes.fromhex("CF21AD74E59A6111BE1D8C021E65B891C2A211167ABB8C5E079E09E2C8A8339C")
 

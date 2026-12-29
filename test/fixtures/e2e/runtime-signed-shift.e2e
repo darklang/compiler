@@ -5,5 +5,5 @@
 ((-1s64) >> 0s64) = -1s64
 (18446744073709551615u64 >> 1u64) = 9223372036854775807u64
 (18446744073709551615u64 >> 63u64) = 1u64
-(let amount = Stdlib.Int64.parse (Stdlib.Cli.Stdin.readLine ()) in match amount with | Ok n -> (-8s64) >> n | Error _ -> 0s64) = -2s64 stdin="2\n"
-(let amount = Stdlib.UInt64.parse (Stdlib.Cli.Stdin.readLine ()) in match amount with | Ok n -> 18446744073709551615u64 >> n | Error _ -> 0u64) = 9223372036854775807u64 stdin="1\n"
+(let amount = Stdlib.Int64.parse (Stdlib.Cli.Stdin.readLine ()) in match amount with | Ok(n) -> (-8s64) >> n | Error(_) -> 0s64) = -2s64 stdin="2\n"
+(let amount = Stdlib.UInt64.parse (Stdlib.Cli.Stdin.readLine ()) in match amount with | Ok(n) -> 18446744073709551615u64 >> n | Error(_) -> 0u64) = 9223372036854775807u64 stdin="1\n"

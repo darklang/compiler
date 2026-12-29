@@ -17,7 +17,7 @@ SOURCE = '''// session.dark - Buffered connection reuse, clear/close and no requ
 let id (response: Stdlib.HttpClient.Response) : String =
   match Stdlib.List.findFirst(response.headers, (fun header -> let (name, _value) = header in Stdlib.String.toLowercase(name) == "x-connection")) with
   | None -> ""
-  | Some header -> let (_name, value) = header in value
+  | Some(header) -> let (_name, value) = header in value
 let run (session: Stdlib.HttpClientSession.Session) (url: String) (path: String) (same: Bool) : Stdlib.Result.Result<Unit, String> =
   let method = if path == "/head" then "HEAD" else "GET" in
   let first = session.request(method, (url + path), [], Stdlib.Blob.empty) in
@@ -27,7 +27,7 @@ let run (session: Stdlib.HttpClientSession.Session) (url: String) (path: String)
   let _ = session.close () in
   let _ = session.close () in
   match first, second, third, session.request("GET", url, [], Stdlib.Blob.empty) with
-  | Ok first, Ok second, Ok third, Error _ ->
+  | Ok(first), Ok(second), Ok(third), Error(_) ->
     if id(first) == "" || id(second) == "" || (id(first) == id(second)) != same then Error ("Connection reuse failed: " + id(first) + ", " + id(second))
     else if id(third) == id(second) || Stdlib.Blob.__byteLength(third.body) != 70000s64 then Error("Clear or body framing failed")
     else Ok ()
@@ -38,18 +38,18 @@ let dropped (session: Stdlib.HttpClientSession.Session) (url: String) : Stdlib.R
   let recovered = session.request("GET", (url + "/fixed"), [], Stdlib.Blob.empty) in
   let _ = session.close () in
   match warm, failed, recovered with
-  | Ok warm, Error _error, Ok recovered -> if id(warm) != id(recovered) then Ok () else Error("Failed owner reused")
+  | Ok(warm), Error(_error), Ok(recovered) -> if id(warm) != id(recovered) then Ok () else Error("Failed owner reused")
   | _, _, _ -> Error("Dropped POST did not fail safely")
 let url = Stdlib.Cli.__Args.get(0) |> Stdlib.Result.withDefault("")
 let path = Stdlib.Cli.__Args.get(1) |> Stdlib.Result.withDefault("/fixed")
 let same = (Stdlib.Cli.__Args.get(2) |> Stdlib.Result.withDefault("same")) == "same"
 let roots = Stdlib.Blob.fromHex("@CA@") |> Stdlib.Result.andThen(Stdlib.__Tls13Client.parsePemBundle)
 match roots with
-| Error message -> Stdlib.printLine(message)
-| Ok roots ->
+| Error(message) -> Stdlib.printLine(message)
+| Ok(roots) ->
   let session = Stdlib.HttpClientSession.createTrustedWithRoots(roots) in
   let result = if path == "/drop" then dropped(session, url) else run(session, url, path, same) in
-  match result with | Error message -> Stdlib.printLine(message) | Ok _unit -> Stdlib.printLine("OK")
+  match result with | Error(message) -> Stdlib.printLine(message) | Ok(_unit) -> Stdlib.printLine("OK")
 '''
 
 

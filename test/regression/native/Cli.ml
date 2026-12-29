@@ -339,7 +339,7 @@ let first = Builtin.runtimeExecutablePath () in
 let second = Stdlib.Cli.Sys.currentExecutablePath () in
 let small = if Builtin.runtimeTargetOS () == "darwin" then first else Builtin.__linuxExecutablePath(1s64) in
 // Darwin has no AT_EXECFN fallback when argv[0] is forged and PATH is unusable.
-let fallbackMatches = match cached with | Some path -> path == first | None -> Builtin.runtimeTargetOS () == "darwin" in
+let fallbackMatches = match cached with | Some(path) -> path == first | None -> Builtin.runtimeTargetOS () == "darwin" in
 if ready == 1s64 && fallbackMatches && first == second && first == small && first == Builtin.runtimeExecutablePath () then first
 else Builtin.crash("Executable path results differ")
 |}

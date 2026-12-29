@@ -8,7 +8,7 @@ let matA (i: Int64) (j: Int64) : Float =
 // All callers prove the index is within the fixed vector length.
 let getAt (v: List<Float>) (i: Int64) : Float =
     match Stdlib.List.getAt(v, i) with
-    | Some value -> value
+    | Some(value) -> value
     | None -> Builtin.crash("Spectral vector index is out of range")
 
 let setAt (list: List<Float>) (index: Int64) (value: Float) : List<Float> =
@@ -58,7 +58,7 @@ let spectralNorm (n: Int64) (iterations: Int64) : Float =
 
 let benchmarkArg (index: Int64) : Int64 =
     match Stdlib.Cli.__Args.int64(index) with
-    | Ok value -> value
-    | Error message -> Builtin.crash(message)
+    | Ok(value) -> value
+    | Error(message) -> Builtin.crash(message)
 
 Builtin.printLine (Stdlib.Int64.toString (Builtin.unwrap (Stdlib.Int64.fromFloat64 (spectralNorm((benchmarkArg(0s64)), (benchmarkArg(1s64))) * 1000000000.0))))

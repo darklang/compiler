@@ -17,7 +17,7 @@ SOURCE = '''// tls-poll.dark - KeyUpdate replies never block a record poll or ov
 let fill (connection: Stdlib.__Network.TcpConnection) (bytes: Blob) (total: Int64) (attempts: Int64) : Stdlib.Result.Result<Int64, String> =
   if attempts >= 4096s64 then Error("Send queue did not fill")
   else Stdlib.__Network.pollWriteTcp(connection, bytes) |> Stdlib.Result.mapError(Stdlib.Int64.toString) |> Stdlib.Result.andThen (fun sent ->
-    match sent with | None -> Ok(total) | Some size -> fill(connection, bytes, (total + size), (attempts + 1s64)))
+    match sent with | None -> Ok(total) | Some(size) -> fill(connection, bytes, (total + size), (attempts + 1s64)))
 let ready (connection: Stdlib.__Network.TcpConnection) (transport: Stdlib.__HttpTransport.Transport) (deadline: Int64) : Stdlib.Result.Result<Unit, String> =
   Stdlib.__Network.monotonicMillis () |> Stdlib.Result.mapError(Stdlib.Int64.toString) |> Stdlib.Result.andThen (fun started ->
     if started >= deadline then Error("TLS poll timed out")
@@ -27,10 +27,10 @@ let ready (connection: Stdlib.__Network.TcpConnection) (transport: Stdlib.__Http
         if finished - started >= 250s64 then Error("TLS control reply blocked the poll")
         else polled |> Stdlib.Result.andThen (fun available ->
           match available with
-          | Some bytes -> if Stdlib.Blob.toString(bytes) == Ok("ready") then Ok () else Error("TLS payload changed")
+          | Some(bytes) -> if Stdlib.Blob.toString(bytes) == Ok("ready") then Ok () else Error("TLS payload changed")
           | None -> match connection.watch with
             | None -> Error("Missing watch")
-            | Some watch -> Stdlib.__Network.waitSockets([Stdlib.__Network.Interest { watch = watch, readable = true, writable = false }], 10s64)
+            | Some(watch) -> Stdlib.__Network.waitSockets([Stdlib.__Network.Interest { watch = watch, readable = true, writable = false }], 10s64)
               |> Stdlib.Result.mapError(Stdlib.Int64.toString) |> Stdlib.Result.andThen (fun _events -> ready(connection, transport, deadline)))))
 let output (connection: Stdlib.__Network.TcpConnection) (transport: Stdlib.__HttpTransport.Transport) (bytes: Blob) (position: Int64) (deadline: Int64) : Stdlib.Result.Result<Unit, String> =
   Stdlib.__Network.monotonicMillis () |> Stdlib.Result.mapError(Stdlib.Int64.toString) |> Stdlib.Result.andThen (fun started ->
@@ -44,7 +44,7 @@ let output (connection: Stdlib.__Network.TcpConnection) (transport: Stdlib.__Htt
           let (done, next) = pair in
           if done then Ok () else match connection.watch with
           | None -> Error("Missing watch")
-          | Some watch -> Stdlib.__Network.waitSockets([Stdlib.__Network.Interest { watch = watch, readable = false, writable = true }], 10s64)
+          | Some(watch) -> Stdlib.__Network.waitSockets([Stdlib.__Network.Interest { watch = watch, readable = false, writable = true }], 10s64)
             |> Stdlib.Result.mapError(Stdlib.Int64.toString) |> Stdlib.Result.andThen (fun _events -> output(connection, transport, bytes, next, deadline)))))
 let run (port: Int64) (mode: String) : Stdlib.Result.Result<Unit, String> =
   Stdlib.__Network.connectTcp4([127s64, 0s64, 0s64, 1s64], port, 10000s64) |> Stdlib.Result.mapError(Stdlib.Int64.toString) |> Stdlib.Result.andThen (fun connection ->
@@ -63,7 +63,7 @@ let run (port: Int64) (mode: String) : Stdlib.Result.Result<Unit, String> =
           let _ = Stdlib.__HttpTransport.close(transport) in result)) in
     let _ = Stdlib.__Network.closeTcp(connection) in result)
 match Stdlib.Cli.__Args.int64(0), Stdlib.Cli.__Args.get(1) with
-| Ok port, Ok mode -> match run(port, mode) with | Ok () -> Stdlib.printLine("OK") | Error message -> Stdlib.printLine(message)
+| Ok(port), Ok(mode) -> match run(port, mode) with | Ok(()) -> Stdlib.printLine("OK") | Error(message) -> Stdlib.printLine(message)
 | _, _ -> Stdlib.printLine("Bad arguments")
 '''
 

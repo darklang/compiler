@@ -94,7 +94,7 @@ Stdlib.Option.isNone (Stdlib.List.head([])) = true
 // NOTE: Needs type params because empty list default doesn't constrain type
 Stdlib.List.length (Stdlib.Option.withDefault((Stdlib.List.tail ([1s64, 2s64, 3s64])), [])) = 2s64
 Stdlib.Option.isNone (Stdlib.List.tail([])) = true
-match Stdlib.List.tail ([1s64, 2s64, 3s64]) with | Some t -> Stdlib.List.length(t) | None -> 0s64 = 2s64
+match Stdlib.List.tail ([1s64, 2s64, 3s64]) with | Some(t) -> Stdlib.List.length(t) | None -> 0s64 = 2s64
 Stdlib.List.tail ([1s64, 2s64, 3s64]) = Some ([2s64, 3s64])
 
 // ===================================================================
@@ -111,14 +111,14 @@ Stdlib.Option.withDefault((Stdlib.List.getAt(([10s64, 20s64, 30s64]), (-1s64))),
 let index = 1s64 in Stdlib.Option.withDefault((Stdlib.List.getAt(([10s64, 20s64, 30s64]), index)), 99s64) = 20s64
 let index = -1s64 in Stdlib.Option.isNone (Stdlib.List.getAt(([10s64, 20s64, 30s64]), index)) = true
 let index = 3s64 in Stdlib.Option.isNone (Stdlib.List.getAt(([10s64, 20s64, 30s64]), index)) = true
-let index = 1s64 in match Stdlib.List.getAt((["a" + "b", "c" + "d"]), index) with | Some value -> value | None -> "missing" = "cd"
+let index = 1s64 in match Stdlib.List.getAt((["a" + "b", "c" + "d"]), index) with | Some(value) -> value | None -> "missing" = "cd"
 let index = 1s64 in match Stdlib.List.getAt(([(1s64, 1.5), (2s64, 2.5)]), index) with | Some ((first, _)) -> first | None -> 0s64 = 2s64
 Stdlib.Option.withDefault((Stdlib.List.getAt(([10s64, 20s64, 30s64]), 3s64)), 99s64) = 99s64
 let selected = Stdlib.Option.withDefault((Stdlib.List.getAt(([-0.0]), 0s64)), 1.0) in Stdlib.Float64.toBits(selected) = 9223372036854775808u64
 let fallback = Stdlib.Option.withDefault((Stdlib.List.getAt(([1.0]), 1s64)), (-0.0)) in Stdlib.Float64.toBits(fallback) = 9223372036854775808u64
 
 // Float results cross the generic Option boundary without losing their type.
-let floats = [1.0, 2.0, 3.0] in match Stdlib.List.getAt(floats, 1s64) with | Some x -> Stdlib.Float64.toInt (x * 1000.0) | None -> -1z = 2000z
+let floats = [1.0, 2.0, 3.0] in match Stdlib.List.getAt(floats, 1s64) with | Some(x) -> Stdlib.Float64.toInt (x * 1000.0) | None -> -1z = 2000z
 
 // ===================================================================
 // Stdlib.List.findFirst - Find first element matching predicate

@@ -942,8 +942,33 @@ let serializeWith<'a>(options: Stdlib.Json.Options.Options, value: a): String =
 let checkedSerializeWith<'a>(options: Stdlib.Json.Options.Options, value: a): Stdlib.Result.Result<String, Stdlib.Json.SerializeError.SerializeError> =
     Builtin.crash("Json.checkedSerializeWith was not specialized")
 
-let __serialized(json: String): Stdlib.Result.Result<String, Stdlib.Json.SerializeError.SerializeError> =
-    Ok(json)
+let __finishChecked(writer: Stdlib.Result.Result<List<String>, Stdlib.Json.SerializeError.SerializeError>): Stdlib.Result.Result<String, Stdlib.Json.SerializeError.SerializeError> =
+    match writer with
+    | Ok(parts) -> Ok(Stdlib.Json.__writerFinish(parts))
+    | Error(error) -> Error(error)
+
+// Compiled package names belong to the main package snapshot.
+let __displayBranch(): Uuid = UUID(1u128)
+
+module SerializeError =
+  impl Display for Stdlib.Json.SerializeError.SerializeError =
+    let display(error: Stdlib.Json.SerializeError.SerializeError): String =
+      let branch = Stdlib.Json.__displayBranch() in
+      match error with
+      | CannotSerialize(value) ->
+        match value with
+        | DDict(key, _, _) ->
+            "Cannot serialize a dict into JSON: JSON object keys must be Strings, but this dict's keys are "
+            + Darklang.PrettyPrinter.RuntimeTypes.valueType(branch, key)
+        | DApplicable(_) -> "Cannot serialize a function into JSON"
+        | DBytes(_) -> "Cannot serialize bytes into JSON"
+        | DStreamStub(_) -> "Cannot serialize a stream into JSON"
+        | DNativeValue(TDict(key, _)) ->
+            "Cannot serialize a dict into JSON: JSON object keys must be Strings, but this dict's keys are "
+            + Darklang.PrettyPrinter.RuntimeTypes.typeReference(branch, key)
+        | DNativeValue(TFn(_, _)) -> "Cannot serialize a function into JSON"
+        | DNativeValue(TCustomType(_, _)) -> "Cannot serialize a stream into JSON"
+        | _ -> "Cannot serialize this value into JSON"
 
 // An AltJson.Json value is any JSON: serialize writes the JSON it holds, and
 // parse takes whatever JSON is there.

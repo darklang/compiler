@@ -10,7 +10,7 @@
 
 let shape (source: String) : (BigInt * BigInt) =
   match Builtin.parserParseToWrittenTypes(source) with
-  | Some(SourceFile sf) ->
+  | Some(SourceFile(sf)) ->
     (Stdlib.List.length(sf.declarations), Stdlib.List.length(sf.exprsToEval))
   | None -> ((0 - 1), (0 - 1))
 

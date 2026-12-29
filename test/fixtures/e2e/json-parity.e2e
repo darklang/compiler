@@ -8,8 +8,8 @@ type JsonParityAlias = JsonParityPerson
 
 let jsonParityError<'a> (result: Result<a, Stdlib.Json.ParseError.ParseError>): String =
     match result with
-    | Ok _ -> "unexpected success"
-    | Error error -> Stdlib.Json.ParseError.toString(Darklang.SCM.Branch.mainBranchId, error)
+    | Ok(_) -> "unexpected success"
+    | Error(error) -> Stdlib.Json.ParseError.toString(Darklang.SCM.Branch.mainBranchId, error)
 
 Darklang.PrettyPrinter.RuntimeTypes.typeReference(Darklang.SCM.Branch.mainBranchId, Darklang.LanguageTools.RuntimeTypes.TypeReference.TBytes) = "Bytes"
 Stdlib.Json.serialize<Unit> (()) = "null"

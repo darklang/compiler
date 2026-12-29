@@ -234,6 +234,7 @@ let[@warning "-4"] rec checkMatchPattern ?(coverage = false) globals symbols
           checkMatchPattern ~coverage globals symbols prebound expected
             (WT.MPEnum
                ( range,
+                 None,
                  (range, "FLOAT32"),
                  [ WT.MPFloat (range, negative, whole, fraction) ] ))
       | None ->
@@ -327,7 +328,29 @@ let[@warning "-4"] rec checkMatchPattern ?(coverage = false) globals symbols
                       (C.PListCons ([ head ], tail), bindings, symbols))
                     (mergePatternBindings headBindings tailBindings)))
       | None -> Error "List cons pattern requires a list scrutinee")
-  | WT.MPEnum (_, (_, caseName), fields)
+  | WT.MPEnum (range, Some owner, name, fields) ->
+      bind (findNamedType globals owner) (fun (_, entry) ->
+          let genericArgs = List.map (fun name -> AST.TVar name) entry.params in
+          bind
+            (resolveNamedType globals (Some expected) owner (Some genericArgs))
+            (fun (canonical, resolved, args) ->
+              match resolved.kind with
+              | SumKind ->
+                  let typ, symbols =
+                    WrittenCheckingState.freshenType globals.typeParams
+                      (AST.TSum (canonical, args))
+                      symbols
+                  in
+                  bind (WrittenCheckingState.constrain expected typ symbols)
+                    (fun symbols ->
+                      let typ = WrittenCheckingState.resolve symbols typ in
+                      checkMatchPattern ~coverage globals symbols prebound typ
+                        (WT.MPEnum (range, None, name, fields)))
+              | _ ->
+                  Error
+                    ("Constructor pattern requires an enum type, got '"
+                   ^ canonical ^ "'")))
+  | WT.MPEnum (_, None, (_, caseName), fields)
     when WrittenCheckingState.isFlexible symbols expected
          && not (WrittenCheckingState.hasPendingInteger symbols expected) -> (
       (* A nested constructor can supply the owner of an unresolved field.
@@ -353,7 +376,7 @@ let[@warning "-4"] rec checkMatchPattern ?(coverage = false) globals symbols
             (fun symbols ->
               checkMatchPattern ~coverage globals symbols prebound typ pattern)
       | _ -> Error "Constructor pattern requires an enum scrutinee")
-  | WT.MPEnum (_, (_, caseName), fields) -> (
+  | WT.MPEnum (_, None, (_, caseName), fields) -> (
       match expected with
       | AST.TSum (canonical, args) -> (
           match M.find_opt canonical globals.types with
@@ -515,6 +538,7 @@ let[@warning "-4"] rec checkMatchPattern ?(coverage = false) globals symbols
       checkMatchPattern ~coverage globals symbols prebound expected
         (WT.MPEnum
            ( range,
+             None,
              (range, "DECIMAL"),
              [
                WT.MPInt (range, (range, unscaled));
@@ -522,10 +546,6 @@ let[@warning "-4"] rec checkMatchPattern ?(coverage = false) globals symbols
              ] ))
   | WT.MPAs _ | WT.MPRecord _ | WT.MPDecimal _ ->
       Crash.crash "a structural pattern reached checking without its guard"
-  | WT.MPUnsupported (_, feature) ->
-      Error
-        ("can't compile: uses " ^ feature
-       ^ ", which this compiler does not support")
   | WT.MPError _ -> Error "Invalid recovery pattern in validated source"
 
 let[@warning "-4"] rec patternAlternatives = function

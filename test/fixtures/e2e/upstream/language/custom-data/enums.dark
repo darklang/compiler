@@ -23,10 +23,10 @@ module Errors =
     MyEnum.D = compileerror="Unknown constructor 'Errors.User.MyEnum.D'"
     MyEnum.C = compileerror="Constructor 'Errors.User.MyEnum.C' expects 1 fields"
     MyEnum.B(5s64) = compileerror="Constructor 'Errors.User.MyEnum.B' expects 0 fields"
-    (match MyEnum.C("test") with | C v -> v | _ -> "unmatched") = "test"
-    (match MyEnum.C("test") with | 5z -> "unmatched because it's not an int" | C v -> v) = compileerror="Expected TInt, got TSum (\"Errors.User.MyEnum\", [])"
+    (match MyEnum.C("test") with | C(v) -> v | _ -> "unmatched") = "test"
+    (match MyEnum.C("test") with | 5z -> "unmatched because it's not an int" | C(v) -> v) = compileerror="Expected TInt, got TSum (\"Errors.User.MyEnum\", [])"
     (match MyEnum.C("test") with | C -> "unmatched because we didn't provide a space for the field") = compileerror="Constructor pattern 'Errors.User.MyEnum.C' has wrong field count"
-    (match MyEnum.C("test") with | D -> "unmatched because case name does not exist" | C _ -> 2z) = compileerror="Unknown constructor 'Errors.User.MyEnum.D' in pattern"
+    (match MyEnum.C("test") with | D -> "unmatched because case name does not exist" | C(_) -> 2z) = compileerror="Unknown constructor 'Errors.User.MyEnum.D' in pattern"
 
     (MyEnum.C(5s64)) = compileerror="Expected TString, got TInt64"
 module Simple =
@@ -57,7 +57,7 @@ module MixedCases =
       EnumOfMixedCases.Y(5s64)
       EnumOfMixedCases.Z("testZ", 2s64) ]
   match Stdlib.List.getAt(values, 3s64) with
-  | Some z -> Stdlib.Result.Result.Ok(z)
+  | Some(z) -> Stdlib.Result.Result.Ok(z)
   | None -> Stdlib.Result.Result.Error("Failure")) =
     Darklang.Stdlib.Result.Result.Ok(EnumOfMixedCases.Z("testZ", 2s64))
 
@@ -67,9 +67,9 @@ module MixedCases =
      EnumOfMixedCases.Z("testZ", 2s64) ]
   |> Stdlib.List.map (fun v ->
     match v with
-    | X s -> "X " + s
+    | X(s) -> "X " + s
     | Z(s, _i) -> "Z " + s
-    | Y y -> "Y " + (Stdlib.Int64.toString(y))
+    | Y(y) -> "Y " + (Stdlib.Int64.toString(y))
     | W -> "a simple W")) = [ "a simple W", "X testX", "Y 5", "Z testZ" ]
 
 module TuplesVsNonTuples =

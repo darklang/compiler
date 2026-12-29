@@ -15,8 +15,8 @@ let buildTrmcSum (remaining: Int64) : TrmcChain =
 
 let countTrmcSum (chain: TrmcChain) (count: Int64) : Int64 =
     match chain with
-    | TrmcEnd _ -> count
-    | TrmcNext next -> countTrmcSum(next, (count + 1s64))
+    | TrmcEnd(_) -> count
+    | TrmcNext(next) -> countTrmcSum(next, (count + 1s64))
 
 countTrmcSum((buildTrmcSum(100000s64)), 0s64) = 100000s64
 
@@ -29,7 +29,7 @@ let buildTrmcRecord (remaining: Int64) : TrmcRecord =
 let countTrmcRecord (record: TrmcRecord) (count: Int64) : Int64 =
     match record.next with
     | None -> count
-    | Some next -> countTrmcRecord(next, (count + 1s64))
+    | Some(next) -> countTrmcRecord(next, (count + 1s64))
 
 countTrmcRecord((buildTrmcRecord(100000s64)), 0s64) = 100000s64
 

@@ -5,4 +5,4 @@
 
 // Its result type, settled only once the body is checked, still decides
 // whether a match on it is exhaustive.
-(let walk = (fun items -> match items with | [] -> Stdlib.Result.Result.Ok(0s64) | x :: rest -> if x == 0s64 then Stdlib.Result.Result.Error("zero") else walk(rest)) in (match walk([1s64, 0s64]) with | Error e -> e | Ok _ -> "ok")) = "zero"
+(let walk = (fun items -> match items with | [] -> Stdlib.Result.Result.Ok(0s64) | x :: rest -> if x == 0s64 then Stdlib.Result.Result.Error("zero") else walk(rest)) in (match walk([1s64, 0s64]) with | Error(e) -> e | Ok(_) -> "ok")) = "zero"

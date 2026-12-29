@@ -80,7 +80,7 @@ let x = 100s64 in match 1s64 with | 1s64 -> x | _ -> 0s64 = 100s64
 let x = 10s64 in match (1s64, 2s64) with | (a, b) -> x + a + b = 13s64
 
 // ADT match with outer scope values
-type MyOption = MyNone | MySome of Int64 let x = 100s64 in match MySome(42s64) with | MySome n -> x + n | MyNone -> 0s64 = 142s64
+type MyOption = MyNone | MySome of Int64 let x = 100s64 in match MySome(42s64) with | MySome(n) -> x + n | MyNone -> 0s64 = 142s64
 
 
 // ===================================================================

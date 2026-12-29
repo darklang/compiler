@@ -11,8 +11,8 @@ let jsonOptionNulls () : Stdlib.Json.Options.Options =
 
 let jsonOptionError<'a> (result: Result<a, Stdlib.Json.ParseError.ParseError>): String =
     match result with
-    | Ok _ -> "unexpected success"
-    | Error error -> Stdlib.Json.ParseError.toString(Darklang.SCM.Branch.mainBranchId, error)
+    | Ok(_) -> "unexpected success"
+    | Error(error) -> Stdlib.Json.ParseError.toString(Darklang.SCM.Branch.mainBranchId, error)
 
 Stdlib.Json.serialize<Option<Int64>>(None) = "null"
 Stdlib.Json.serialize<List<Option<Int64>>>([Some(1s64), None]) = "[1,null]"

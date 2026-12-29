@@ -15,11 +15,11 @@ Stdlib.Option.isSome (int16Identity (Some(-32768s16))) = true
 Stdlib.Option.isSome (uint16Identity (Some(65535u16))) = true
 Stdlib.Option.isSome (int32Identity (Some(-2147483648s32))) = true
 Stdlib.Option.isSome (uint32Identity (Some(4294967295u32))) = true
-match int8Identity (Some(-128s8)) with | Some value -> value == -128s8 | None -> false = true
-match uint32Identity(None) with | Some _ -> false | None -> true = true
+match int8Identity (Some(-128s8)) with | Some(value) -> value == -128s8 | None -> false = true
+match uint32Identity(None) with | Some(_) -> false | None -> true = true
 Builtin.unwrap (Some(255u8)) = 255u8
 Builtin.unwrap (Some ()) = ()
-let nested (value: Stdlib.Option.Option<Stdlib.Option.Option<Bool>>): Bool = match value with | Some None -> true | _ -> false
+let nested (value: Stdlib.Option.Option<Stdlib.Option.Option<Bool>>): Bool = match value with | Some(None) -> true | _ -> false
 nested (Some(None)) = true // leak_check
-let listOption (value: Stdlib.Option.Option<List<Int64>>): Bool = match value with | Some [] -> true | _ -> false
+let listOption (value: Stdlib.Option.Option<List<Int64>>): Bool = match value with | Some([]) -> true | _ -> false
 listOption (Some([])) = true // leak_check

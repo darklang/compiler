@@ -17,7 +17,7 @@ module Shadowing =
   // @compiler blocked: compiler-gap
   (let x = 35s64
    match Stdlib.Result.Result.Ok(6s64) with
-   | Ok x -> x
+   | Ok(x) -> x
    | _ -> Builtin.testRuntimeError("unexpected Result.Error")) = 6s64
 
   (let x = 35s64
@@ -27,7 +27,7 @@ module Shadowing =
   // @compiler blocked: compiler-gap
   (let x = 35s64
    match Stdlib.Result.Result.Ok(6s64) with
-   | Ok x -> (Stdlib.List.map([ 1s64, 2s64, 3s64, 4s64 ], (fun x -> x + 2s64)))
+   | Ok(x) -> (Stdlib.List.map([ 1s64, 2s64, 3s64, 4s64 ], (fun x -> x + 2s64)))
    | _ -> Builtin.testRuntimeError("unexpected Result.Error")) =
      [ 3s64, 4s64, 5s64, 6s64 ]
 
@@ -35,19 +35,19 @@ module Shadowing =
   (Stdlib.List.map([ 1s64, 2s64, 3s64, 4s64 ], (fun x ->
     (let x = 35s64
      match Stdlib.Result.Result.Ok(6s64) with
-     | Ok x -> x + 2s64
+     | Ok(x) -> x + 2s64
      | _ -> Builtin.testRuntimeError("unexpected Result.Error"))))) = [ 8s64, 8s64, 8s64, 8s64 ]
 
   // @compiler blocked: compiler-gap
   (Stdlib.List.map([ 1s64, 2s64, 3s64, 4s64 ], (fun x ->
     match Stdlib.Result.Result.Ok(6s64) with
-    | Ok x -> let x = 9s64 in x + 2s64
+    | Ok(x) -> let x = 9s64 in x + 2s64
     | _ -> Builtin.testRuntimeError("unexpected Result.Error")))) = [ 11s64, 11s64, 11s64, 11s64 ]
 
   // @compiler blocked: compiler-gap
   (Stdlib.List.map([ 1s64, 2s64, 3s64, 4s64 ], (fun x ->
     (match Stdlib.Result.Result.Ok(Stdlib.Result.Result.Ok(6s64)) with
-     | Ok(Ok x) -> let x = 9s64 in x + 2s64
+     | Ok(Ok(x)) -> let x = 9s64 in x + 2s64
      | _ -> Builtin.testRuntimeError("unexpected Result.Error"))))) = [ 11s64, 11s64, 11s64, 11s64 ]
 
 module Wildcard =

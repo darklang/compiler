@@ -3,7 +3,7 @@
 type LeakPiece = { value: Int64 }
 
 let leakParsePiece (pattern: String) (index: Int64) : (LeakPiece * Int64) =
-    let value = match Stdlib.String.getByteAt(pattern, index) with | Some byte -> Stdlib.Int64.fromUInt8(byte) | None -> 0s64 in
+    let value = match Stdlib.String.getByteAt(pattern, index) with | Some(byte) -> Stdlib.Int64.fromUInt8(byte) | None -> 0s64 in
     (LeakPiece { value = value }, index + 1s64)
 
 let leakParsePieces (pattern: String) (index: Int64) (reversed: List<LeakPiece>) : List<LeakPiece> =
@@ -16,7 +16,7 @@ Stdlib.List.length (leakParsePieces("a", 0s64, [])) = stdout="1\n" stderr=""
 Stdlib.List.length ([LeakPiece { value = 1s64 }]) = stdout="1\n" stderr=""
 Stdlib.List.length ([[LeakPiece { value = 1s64 }]]) = stdout="1\n" stderr=""
 
-let d = Stdlib.Dict.setOverridingDuplicates(Stdlib.Dict.empty, (Stdlib.Int64.toString(0s64)), 1s64) in match Stdlib.Dict.get(d, "0") with | Some value -> value | None -> 0s64 = stdout="1\n" stderr=""
+let d = Stdlib.Dict.setOverridingDuplicates(Stdlib.Dict.empty, (Stdlib.Int64.toString(0s64)), 1s64) in match Stdlib.Dict.get(d, "0") with | Some(value) -> value | None -> 0s64 = stdout="1\n" stderr=""
 
 let leakPair (value: Int64) : (Int64 * Int64) = (value, value + 1s64)
 let leakPairLoop (remaining: Int64) (sum: Int64) : Int64 =

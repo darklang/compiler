@@ -22,7 +22,7 @@ let sumCollatzRange (i: Int64) (limit: Int64) (total: Int64) : Int64 =
 // Sum steps for numbers 1 to 100000
 let benchmarkArg (index: Int64) : Int64 =
     match Stdlib.Cli.__Args.int64(index) with
-    | Ok value -> value
-    | Error message -> Builtin.crash(message)
+    | Ok(value) -> value
+    | Error(message) -> Builtin.crash(message)
 
 Builtin.printLine (Stdlib.Int64.toString (sumCollatzRange(1s64, (benchmarkArg(0s64)), 0s64)))

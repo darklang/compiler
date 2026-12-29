@@ -10,7 +10,7 @@ let pollTls (update: Bool) (eof: Bool) : Stdlib.Result.Result<String, String> =
         let connection = Stdlib.__Network.TcpConnection { lifecycle = lifecycle, watch = None, read = fun _length -> Error(11s64), write = fun _bytes -> Ok () } in
         let secure = Stdlib.__Tls13Client.SecureKeys { client = keys, server = keys, clientSecret = secret, serverSecret = secret, pending = Stdlib.Blob.concat([prefix, sealed.bytes]) } in
         let transport = Stdlib.__HttpTransport.secure(connection, secure) in
-        let result = transport.poll () |> Stdlib.Result.map (fun available -> match available with | None -> "not ready" | Some bytes -> if Stdlib.Blob.__byteLength(bytes) == 0s64 then "EOF" else Stdlib.Blob.toString(bytes) |> Stdlib.Result.withDefault("invalid")) in
+        let result = transport.poll () |> Stdlib.Result.map (fun available -> match available with | None -> "not ready" | Some(bytes) -> if Stdlib.Blob.__byteLength(bytes) == 0s64 then "EOF" else Stdlib.Blob.toString(bytes) |> Stdlib.Result.withDefault("invalid")) in
         let _ = Stdlib.__HttpTransport.close(transport) in result))) |> Stdlib.Result.andThen (fun result -> result))
 pollTls(false, false) = Ok("ready")
 pollTls(true, false) = Ok("ready")
@@ -29,7 +29,7 @@ let pollServer (update: Bool) (eof: Bool) : Stdlib.Result.Result<String, String>
           let ready = Stdlib.__Tls13ServerHandshake.Ready { receive = keys, send = keys, protocol = "h2", receiveSecret = secret, sendSecret = secret } in
           let accepted = Stdlib.__Tls13ServerTcp.Accepted { ready = ready, pending = Stdlib.Blob.concat([prefix, sealed.bytes]) } in
           let transport = Stdlib.__Tls13ServerTcp.transport(connection, signals, None, accepted) in
-          let result = transport.poll () |> Stdlib.Result.map (fun available -> match available with | None -> "not ready" | Some bytes -> if Stdlib.Blob.__byteLength(bytes) == 0s64 then "EOF" else Stdlib.Blob.toString(bytes) |> Stdlib.Result.withDefault("invalid")) in
+          let result = transport.poll () |> Stdlib.Result.map (fun available -> match available with | None -> "not ready" | Some(bytes) -> if Stdlib.Blob.__byteLength(bytes) == 0s64 then "EOF" else Stdlib.Blob.toString(bytes) |> Stdlib.Result.withDefault("invalid")) in
           let _ = Stdlib.__HttpTransport.close(transport) in
           let _ = Stdlib.__Network.closeShutdownSignals(signals) in result)))) |> Stdlib.Result.andThen (fun result -> result))
 pollServer(false, false) = Ok("ready") // leak_check

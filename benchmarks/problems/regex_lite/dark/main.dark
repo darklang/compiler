@@ -3,12 +3,12 @@
 
 let byteAt (value: String) (index: Int64) : Int64 =
     match Stdlib.String.getByteAt(value, index) with
-    | Some byte -> Stdlib.Int64.fromUInt8(byte)
+    | Some(byte) -> Stdlib.Int64.fromUInt8(byte)
     | None -> Builtin.crash("Regex byte index is out of range")
 
 let stringLengthFrom (value: String) (index: Int64) : Int64 =
     match Stdlib.String.getByteAt(value, index) with
-    | Some _ -> stringLengthFrom(value, (index + 1s64))
+    | Some(_) -> stringLengthFrom(value, (index + 1s64))
     | None -> index
 
 let stringLength (value: String) : Int64 = stringLengthFrom(value, 0s64)
@@ -49,7 +49,7 @@ let parseAlternatives (pattern: String) (index: Int64) (reversedPieces: List<Pie
 
 let atomMatches (atom: Atom) (byte: Int64) : Bool =
     match atom with
-    | Literal expected -> byte == expected
+    | Literal(expected) -> byte == expected
     | AnyByte -> true
     | Range ((low, high)) -> byte >= low && byte <= high
 
@@ -115,8 +115,8 @@ let run (remaining: Int64) (alternatives: List<List<Piece>>) (text: String) (res
 
 let benchmarkArg (index: Int64) : Int64 =
     match Stdlib.Cli.__Args.int64(index) with
-    | Ok value -> value
-    | Error message -> Builtin.crash(message)
+    | Ok(value) -> value
+    | Error(message) -> Builtin.crash(message)
 
 let blocks = benchmarkArg(0s64) in
 let repetitions = benchmarkArg(1s64) in

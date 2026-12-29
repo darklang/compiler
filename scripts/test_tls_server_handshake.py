@@ -41,20 +41,20 @@ let verify () : Stdlib.Result.Result<Unit, String> =
   let secrets = Stdlib.__Tls13ServerHandshake.Secrets { handshakeClient = Stdlib.Blob.empty, handshakeServer = Stdlib.Blob.empty, applicationClient = Stdlib.Blob.empty, applicationServer = Stdlib.Blob.empty } in
   let flight = Stdlib.__Tls13ServerHandshake.Flight { hello = Stdlib.Blob.empty, encrypted = Stdlib.Blob.empty, transcript = Stdlib.Blob.empty, handshakeReceive = receive, handshakeSend = receive, clientFinished = bytes(3s64), applicationReceive = application, applicationSend = application, protocol = "h2", secrets = secrets } in
   match Stdlib.__Tls13.parseRecord (bytes(6s64)) with
-  | Error _ -> Error("Invalid client record")
-  | Ok record -> Stdlib.__Tls13.openRecord(receive, record) |> Stdlib.Result.andThen (fun opened ->
+  | Error(_) -> Error("Invalid client record")
+  | Ok(record) -> Stdlib.__Tls13.openRecord(receive, record) |> Stdlib.Result.andThen (fun opened ->
     if opened.contentType != 22s64 then Error("Invalid client handshake content type")
     else Stdlib.__Tls13ServerHandshake.finish(flight, opened.content) |> Stdlib.Result.andThen (fun ready ->
       let changed = Stdlib.Blob.concat([Stdlib.Blob.slice(opened.content, 0, 35), Stdlib.Blob.__fromInt64List([Stdlib.Int64.bitwiseXor((Stdlib.Blob.__getByte(opened.content, 35s64)), 1s64)])]) in
-      let rejects = match Stdlib.__Tls13ServerHandshake.finish(flight, changed) with | Error _ -> true | Ok _ -> false in
-      let truncates = match Stdlib.__Tls13ServerHandshake.finish(flight, (Stdlib.Blob.slice(opened.content, 0, 35))) with | Error _ -> true | Ok _ -> false in
+      let rejects = match Stdlib.__Tls13ServerHandshake.finish(flight, changed) with | Error(_) -> true | Ok(_) -> false in
+      let truncates = match Stdlib.__Tls13ServerHandshake.finish(flight, (Stdlib.Blob.slice(opened.content, 0, 35))) with | Error(_) -> true | Ok(_) -> false in
       match Stdlib.__Tls13.parseRecord(record.remaining) with
-      | Error _ -> Error("Missing client application data")
-      | Ok data -> Stdlib.__Tls13.openRecord(ready.receive, data) |> Stdlib.Result.map (fun chunk ->
+      | Error(_) -> Error("Missing client application data")
+      | Ok(data) -> Stdlib.__Tls13.openRecord(ready.receive, data) |> Stdlib.Result.map (fun chunk ->
         Stdlib.printLine (if rejects && truncates && chunk.contentType == 23s64 && Stdlib.Blob.toHex(chunk.content) == Stdlib.Blob.toHex (Stdlib.String.toBlob("client application bytes")) then "DONE" else "FAILED"))))
 match (if arg(0s64) == "start" then start () else verify ()) with
-| Error message -> Stdlib.printLine(message)
-| Ok () -> ()
+| Error(message) -> Stdlib.printLine(message)
+| Ok(()) -> ()
 '''
 
 

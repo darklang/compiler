@@ -4,7 +4,7 @@ Builtin.__resolveExecutableCandidate("/definitely/missing/dark-executable", "/")
 Builtin.__resolveExecutableCandidate("README.md", "/definitely/missing") = None
 Builtin.__resolveExecutableCandidate("bin/sh", "/") == Builtin.__resolveExecutableCandidate("/bin/sh", "/") = true
 let path = Builtin.runtimeExecutablePath () in Builtin.__resolveExecutableCandidate((Stdlib.String.dropFirst(path, 1s64)), "/") == Some(path) = true
-match Builtin.__resolveExecutableCandidate("/bin/sh", "/") with | Some path -> Builtin.__resolveExecutableCandidate(path, "/") == Some(path) | None -> false = true
+match Builtin.__resolveExecutableCandidate("/bin/sh", "/") with | Some(path) -> Builtin.__resolveExecutableCandidate(path, "/") == Some(path) | None -> false = true
 Builtin.__selectExecutableFallback("/bin/sh", "/bin/ls", "/", None) == Builtin.__resolveExecutableCandidate("/bin/sh", "/") = true
 Builtin.__selectExecutableFallback("/missing/execfn", "/bin/sh", "/", None) == Builtin.__resolveExecutableCandidate("/bin/sh", "/") = true
 Builtin.__selectExecutableFallback("", "sh", "/", (Some("/missing:/bin"))) == Builtin.__resolveExecutableCandidate("/bin/sh", "/") = true

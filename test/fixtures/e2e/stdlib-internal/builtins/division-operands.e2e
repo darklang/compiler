@@ -2,17 +2,17 @@
 // nothing is folded at compile time. Expected values and error words are the
 // interpreter's.
 
-let envInt8 (name: String) : Int8 = match Stdlib.Env.get(name) with | Some text -> (match Stdlib.Int8.parse(text) with | Ok value -> value | Error _ -> Builtin.crash("bad operand")) | None -> Builtin.crash("missing operand")
-let envInt16 (name: String) : Int16 = match Stdlib.Env.get(name) with | Some text -> (match Stdlib.Int16.parse(text) with | Ok value -> value | Error _ -> Builtin.crash("bad operand")) | None -> Builtin.crash("missing operand")
-let envInt32 (name: String) : Int32 = match Stdlib.Env.get(name) with | Some text -> (match Stdlib.Int32.parse(text) with | Ok value -> value | Error _ -> Builtin.crash("bad operand")) | None -> Builtin.crash("missing operand")
-let envInt64 (name: String) : Int64 = match Stdlib.Env.get(name) with | Some text -> (match Stdlib.Int64.parse(text) with | Ok value -> value | Error _ -> Builtin.crash("bad operand")) | None -> Builtin.crash("missing operand")
-let envInt128 (name: String) : Int128 = match Stdlib.Env.get(name) with | Some text -> (match Stdlib.Int128.parse(text) with | Ok value -> value | Error _ -> Builtin.crash("bad operand")) | None -> Builtin.crash("missing operand")
-let envUInt8 (name: String) : UInt8 = match Stdlib.Env.get(name) with | Some text -> (match Stdlib.UInt8.parse(text) with | Ok value -> value | Error _ -> Builtin.crash("bad operand")) | None -> Builtin.crash("missing operand")
-let envUInt16 (name: String) : UInt16 = match Stdlib.Env.get(name) with | Some text -> (match Stdlib.UInt16.parse(text) with | Ok value -> value | Error _ -> Builtin.crash("bad operand")) | None -> Builtin.crash("missing operand")
-let envUInt32 (name: String) : UInt32 = match Stdlib.Env.get(name) with | Some text -> (match Stdlib.UInt32.parse(text) with | Ok value -> value | Error _ -> Builtin.crash("bad operand")) | None -> Builtin.crash("missing operand")
-let envUInt64 (name: String) : UInt64 = match Stdlib.Env.get(name) with | Some text -> (match Stdlib.UInt64.parse(text) with | Ok value -> value | Error _ -> Builtin.crash("bad operand")) | None -> Builtin.crash("missing operand")
-let envUInt128 (name: String) : UInt128 = match Stdlib.Env.get(name) with | Some text -> (match Stdlib.UInt128.parse(text) with | Ok value -> value | Error _ -> Builtin.crash("bad operand")) | None -> Builtin.crash("missing operand")
-let envBigInt (name: String) : BigInt = match Stdlib.Env.get(name) with | Some text -> (match Stdlib.BigInt.parse(text) with | Ok value -> value | Error _ -> Builtin.crash("bad operand")) | None -> Builtin.crash("missing operand")
+let envInt8 (name: String) : Int8 = match Stdlib.Env.get(name) with | Some(text) -> (match Stdlib.Int8.parse(text) with | Ok(value) -> value | Error(_) -> Builtin.crash("bad operand")) | None -> Builtin.crash("missing operand")
+let envInt16 (name: String) : Int16 = match Stdlib.Env.get(name) with | Some(text) -> (match Stdlib.Int16.parse(text) with | Ok(value) -> value | Error(_) -> Builtin.crash("bad operand")) | None -> Builtin.crash("missing operand")
+let envInt32 (name: String) : Int32 = match Stdlib.Env.get(name) with | Some(text) -> (match Stdlib.Int32.parse(text) with | Ok(value) -> value | Error(_) -> Builtin.crash("bad operand")) | None -> Builtin.crash("missing operand")
+let envInt64 (name: String) : Int64 = match Stdlib.Env.get(name) with | Some(text) -> (match Stdlib.Int64.parse(text) with | Ok(value) -> value | Error(_) -> Builtin.crash("bad operand")) | None -> Builtin.crash("missing operand")
+let envInt128 (name: String) : Int128 = match Stdlib.Env.get(name) with | Some(text) -> (match Stdlib.Int128.parse(text) with | Ok(value) -> value | Error(_) -> Builtin.crash("bad operand")) | None -> Builtin.crash("missing operand")
+let envUInt8 (name: String) : UInt8 = match Stdlib.Env.get(name) with | Some(text) -> (match Stdlib.UInt8.parse(text) with | Ok(value) -> value | Error(_) -> Builtin.crash("bad operand")) | None -> Builtin.crash("missing operand")
+let envUInt16 (name: String) : UInt16 = match Stdlib.Env.get(name) with | Some(text) -> (match Stdlib.UInt16.parse(text) with | Ok(value) -> value | Error(_) -> Builtin.crash("bad operand")) | None -> Builtin.crash("missing operand")
+let envUInt32 (name: String) : UInt32 = match Stdlib.Env.get(name) with | Some(text) -> (match Stdlib.UInt32.parse(text) with | Ok(value) -> value | Error(_) -> Builtin.crash("bad operand")) | None -> Builtin.crash("missing operand")
+let envUInt64 (name: String) : UInt64 = match Stdlib.Env.get(name) with | Some(text) -> (match Stdlib.UInt64.parse(text) with | Ok(value) -> value | Error(_) -> Builtin.crash("bad operand")) | None -> Builtin.crash("missing operand")
+let envUInt128 (name: String) : UInt128 = match Stdlib.Env.get(name) with | Some(text) -> (match Stdlib.UInt128.parse(text) with | Ok(value) -> value | Error(_) -> Builtin.crash("bad operand")) | None -> Builtin.crash("missing operand")
+let envBigInt (name: String) : BigInt = match Stdlib.Env.get(name) with | Some(text) -> (match Stdlib.BigInt.parse(text) with | Ok(value) -> value | Error(_) -> Builtin.crash("bad operand")) | None -> Builtin.crash("missing operand")
 
 // Int8
 (envInt8("A")) / (envInt8("B")) = exit=1 stderr="Cannot divide by 0" env="A=7" env="B=0"

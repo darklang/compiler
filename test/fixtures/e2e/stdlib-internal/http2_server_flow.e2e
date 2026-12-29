@@ -9,8 +9,8 @@ let summary (result: Stdlib.Result.Result<Stdlib.__Http2Server.State, Stdlib.__H
   result |> Stdlib.Result.map (fun state -> (state.wire.sendConnection, Stdlib.List.map(state.streams, (fun stream -> stream.window))))
 let failure (result: Stdlib.Result.Result<Stdlib.__Http2Server.State, Stdlib.__Http2Server.Failure>) : (Int64 * Int64) =
   match result with
-  | Ok _ -> (-1s64, -1s64)
-  | Error error -> let id = match error.scope with | Connection -> 0s64 | Stream id -> id in (id, error.code)
+  | Ok(_) -> (-1s64, -1s64)
+  | Error(error) -> let id = match error.scope with | Connection -> 0s64 | Stream(id) -> id in (id, error.code)
 summary (Stdlib.__Http2Server.windowUpdate((state ()), 1s64, 5s64)) = Ok ((65535s64, [15s64, 20s64])) // leak_check
 summary (Stdlib.__Http2Server.windowUpdate((state ()), 0s64, 100s64)) = Ok ((65635s64, [10s64, 20s64])) // leak_check
 failure (Stdlib.__Http2Server.windowUpdate((state ()), 1s64, 2147483647s64)) = (1s64, 3s64) // leak_check
@@ -29,9 +29,9 @@ let scheduled () : Stdlib.Result.Result<(Int64 * List<Int64> * Int64 * String), 
   let initial = state () in
   let initial = { initial with streams = [stream(1s64, 3s64), stream(3s64, 4s64)], wire = { initial.wire with sendConnection = 5s64 } } in
   Stdlib.__Http2Server.scheduleData(initial, 1s64) |> Stdlib.Result.andThen (fun first ->
-    let length = match first.current with | None -> -1s64 | Some output -> Stdlib.Blob.__byteLength(output.bytes) in
+    let length = match first.current with | None -> -1s64 | Some(output) -> Stdlib.Blob.__byteLength(output.bytes) in
     Stdlib.__Http2Server.scheduleData({ first with current = None }, 3s64) |> Stdlib.Result.map (fun next ->
-      let payload = match next.current with | None -> "missing" | Some output -> Stdlib.Result.withDefault((Stdlib.Blob.toString (Stdlib.__Http2Wire.__slice(output.bytes, 9s64, 2s64))), "invalid") in
+      let payload = match next.current with | None -> "missing" | Some(output) -> Stdlib.Result.withDefault((Stdlib.Blob.toString (Stdlib.__Http2Wire.__slice(output.bytes, 9s64, 2s64))), "invalid") in
       (next.wire.sendConnection, Stdlib.List.map(next.streams, (fun stream -> stream.window)), length, payload)))
 scheduled () = Ok ((0s64, [0s64, 2s64], 12s64, "ab")) // leak_check
 Stdlib.__Http2Server.reset((state ()), 1s64) |> Stdlib.Result.map (fun state -> (Stdlib.List.map(state.streams, (fun stream -> stream.id)), state.total)) = Ok (([3s64], 6s64)) // leak_check
@@ -40,8 +40,8 @@ failure (Stdlib.__Http2Server.reset((state ()), 5s64)) = (0s64, 1s64) // leak_ch
 let outputProgress (size: Int64) : Stdlib.Result.Result<(Int64 * Int64 * Int64), Stdlib.__Http2Server.Failure> =
   Stdlib.__Http2Server.scheduleData((state ()), 1s64) |> Stdlib.Result.andThen (fun scheduled ->
     Stdlib.__Http2Server.pollOutput(scheduled, (fun _bytes -> if size < 0s64 then Ok(None) else Ok (Some(size))), (fun _unit -> Builtin.crash("Flush before plaintext accepted"))) |> Stdlib.Result.map (fun next ->
-      let offset = match next.current with | None -> -1s64 | Some output -> output.offset in
-      let position = match Stdlib.__Http2Server.__find(next, 1s64) with | None -> -1s64 | Some stream -> match stream.message with | Receiving _ -> -1s64 | Responding reply -> reply.position in
+      let offset = match next.current with | None -> -1s64 | Some(output) -> output.offset in
+      let position = match Stdlib.__Http2Server.__find(next, 1s64) with | None -> -1s64 | Some(stream) -> match stream.message with | Receiving(_) -> -1s64 | Responding(reply) -> reply.position in
       (offset, next.wire.sendConnection, position)))
 outputProgress(-1s64) = Ok ((0s64, 65529s64, 6s64)) // leak_check
 outputProgress(3s64) = Ok ((3s64, 65529s64, 6s64)) // leak_check
@@ -61,17 +61,17 @@ let sharedHeaders () : Stdlib.Result.Result<Bool, Stdlib.__Http2Server.Failure> 
   let streams = Stdlib.List.map(initial.streams, (fun stream -> { stream with message = Stdlib.__Http2Server.Message.Responding (Stdlib.__Http2Server.Reply { method = "GET", fields = fields, body = Stdlib.Blob.empty, position = 0s64, headers = false }) })) in
   let initial = { initial with streams = streams, total = 0s64 } in
   Stdlib.__Http2Server.scheduleHeaders(initial, 1s64) |> Stdlib.Result.andThen (fun first ->
-    let firstLength = match first.current with | None -> -1s64 | Some output -> Stdlib.Blob.__byteLength(output.bytes) in
+    let firstLength = match first.current with | None -> -1s64 | Some(output) -> Stdlib.Blob.__byteLength(output.bytes) in
     Stdlib.__Http2Server.pollOutput(first, (fun bytes -> Ok (Some (Stdlib.Blob.__byteLength(bytes)))), (fun _unit -> Ok(true))) |> Stdlib.Result.andThen (fun accepted ->
       Stdlib.__Http2Server.pollOutput(accepted, (fun _bytes -> Builtin.crash("Replayed headers")), (fun _unit -> Ok(true))) |> Stdlib.Result.andThen (fun flushed ->
         Stdlib.__Http2Server.scheduleHeaders(flushed, 3s64) |> Stdlib.Result.map (fun second ->
-          let secondLength = match second.current with | None -> -1s64 | Some output -> Stdlib.Blob.__byteLength(output.bytes) in
+          let secondLength = match second.current with | None -> -1s64 | Some(output) -> Stdlib.Blob.__byteLength(output.bytes) in
           firstLength > secondLength && secondLength > 9s64))))
 sharedHeaders () = Ok(true) // leak_check
 let selected (window: Int64) : Stdlib.Result.Result<(Int64 * List<Int64>), Stdlib.__Http2Server.Failure> =
   let initial = state () in
   Stdlib.__Http2Server.schedule({ initial with streams = [stream(1s64, window), stream(3s64, 20s64)] }) |> Stdlib.Result.map (fun next ->
-    let id = match next.current with | None -> -1s64 | Some output -> output.stream in
+    let id = match next.current with | None -> -1s64 | Some(output) -> output.stream in
     (id, Stdlib.List.map(next.streams, (fun stream -> stream.id))))
 selected(0s64) = Ok ((3s64, [1s64, 3s64])) // leak_check
 selected(10s64) = Ok ((1s64, [3s64, 1s64])) // leak_check
@@ -85,8 +85,8 @@ let maximumFrame () : Stdlib.Result.Result<(Int64 * Int64 * Int64), Stdlib.__Htt
   Stdlib.__Http2Server.scheduleData({ initial with streams = [active], total = 16384s64 }, 1s64) |> Stdlib.Result.andThen (fun scheduled ->
     let writer = fun bytes -> if Stdlib.Blob.__byteLength(bytes) > 16384s64 then Error("Native write limit") else Ok (Some (Stdlib.Blob.__byteLength(bytes))) in
     Stdlib.__Http2Server.pollOutput(scheduled, writer, (fun _unit -> Builtin.crash("Premature flush"))) |> Stdlib.Result.andThen (fun first ->
-      let offset = match first.current with | None -> -1s64 | Some output -> output.offset in
+      let offset = match first.current with | None -> -1s64 | Some(output) -> output.offset in
       Stdlib.__Http2Server.pollOutput(first, writer, (fun _unit -> Builtin.crash("Premature flush"))) |> Stdlib.Result.map (fun second ->
-        let complete = match second.current with | None -> -1s64 | Some output -> output.offset in
+        let complete = match second.current with | None -> -1s64 | Some(output) -> output.offset in
         (offset, complete, second.wire.sendConnection))))
 maximumFrame () = Ok ((16384s64, 16393s64, 49151s64)) // leak_check

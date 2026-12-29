@@ -44,7 +44,7 @@ let closestHit (spheres: List<Sphere>) (ray: Ray) (maximum: Float) (closest: Std
     | [] -> closest
     | sphere :: rest ->
         match raySphere(ray, sphere) with
-        | Some distance when distance < maximum ->
+        | Some(distance) when distance < maximum ->
             closestHit(rest, ray, distance, (Some (Hit { distance = distance, sphere = sphere })))
         | _ -> closestHit(rest, ray, maximum, closest)
 
@@ -54,7 +54,7 @@ let isShadowed (spheres: List<Sphere>) (point: Vec3) (light: Vec3) : Bool =
     let shadowRay = Ray { origin = point, direction = scale(towardLight, (1.0 / lightDistance)) } in
     match closestHit(spheres, shadowRay, lightDistance, None) with
     | None -> false
-    | Some _ -> true
+    | Some(_) -> true
 
 let shade (spheres: List<Sphere>) (ray: Ray) (hit: Hit) (light: Vec3) : Color =
     let point = add(ray.origin, (scale(ray.direction, hit.distance))) in
@@ -70,7 +70,7 @@ let trace (spheres: List<Sphere>) (ray: Ray) (light: Vec3) : Color =
     | None ->
         let blend = 0.5 * (ray.direction.y + 1.0) in
         color((0.08 + 0.12 * blend), (0.10 + 0.18 * blend), (0.16 + 0.30 * blend))
-    | Some hit -> shade(spheres, ray, hit, light)
+    | Some(hit) -> shade(spheres, ray, hit, light)
 
 let pixelColor (spheres: List<Sphere>) (light: Vec3) (size: Int64) (x: Int64) (y: Int64) : Color =
     let denominator = Stdlib.Int64.toFloat64 (size - 1s64) in
@@ -102,8 +102,8 @@ let repeatRender (remaining: Int64) (spheres: List<Sphere>) (light: Vec3) (size:
 
 let benchmarkArg (index: Int64) : Int64 =
     match Stdlib.Cli.__Args.int64(index) with
-    | Ok value -> value
-    | Error message -> Builtin.crash(message)
+    | Ok(value) -> value
+    | Error(message) -> Builtin.crash(message)
 
 let size = benchmarkArg(0s64) in
 let repetitions = benchmarkArg(1s64) in

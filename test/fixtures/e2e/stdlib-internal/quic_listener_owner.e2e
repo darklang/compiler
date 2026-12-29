@@ -9,10 +9,10 @@ let queued (blocked: Bool) : Bool =
   let identity = Stdlib.TlsServerIdentity.Identity { certificates = [], key = Stdlib.__RsaPrivate.Key { modulus = Stdlib.Blob.empty, exponent = Stdlib.Blob.empty, privateExponent = Stdlib.Blob.empty } } in
   let config = Stdlib.HttpServer.Config.Config { address = "127.0.0.1", port = Stdlib.Net.Port.https, maxBodyBytes = 1024s64, requestTimeoutMs = None, middleware = [] } in
   match Stdlib.__Network.shutdownSignals () with
-  | Error _ -> let _ = Stdlib.__Datagram.close(child) in
+  | Error(_) -> let _ = Stdlib.__Datagram.close(child) in
     let _ = Stdlib.__Datagram.close(parent) in
     false
-  | Ok signals ->
+  | Ok(signals) ->
     let context = Stdlib.HttpServer.Quic.Context { config = config, identity = identity, signals = signals, socket = parent, secret = Stdlib.Blob.empty, limit = 1024s64 } in
     let keys = Stdlib.__QuicCrypto.Keys { key = Stdlib.Blob.empty, iv = Stdlib.Blob.empty, hp = Stdlib.Blob.empty } in
     let closing = Stdlib.__QuicConnection.Closing { reason = Stdlib.__QuicConnection.CloseReason.ApplicationCloseReason(256s64), peer = peer, source = Stdlib.Blob.empty, destination = Stdlib.Blob.empty, keys = keys, phase = false, deadline = 100s64, number = 2s64, lastSent = 0s64 } in

@@ -6,7 +6,7 @@ type JoinPair = { low: Int64, high: Int64 }
 
 let joinAt (xs: List<Int64>) (i: Int64) : Int64 =
   match Stdlib.List.getAt(xs, i) with
-  | Some c -> c
+  | Some(c) -> c
   | None -> 0s64
 
 let joinMatches (n: Int64) : Int64 =

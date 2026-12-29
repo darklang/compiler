@@ -16,7 +16,7 @@ module SameB =
   type Wrap<'t> = { item: t }
   type Diff = { w: Int64 }
 
-  let text (h: Hash) : String = match h with | HashOf s -> s
+  let text (h: Hash) : String = match h with | HashOf(s) -> s
   let sum (p: Point) : Int64 = p.x + p.y
   let first (xs: Ints) : Int64 = match xs with | More (n, _) -> n | Done -> 0s64
   let unwrap (w: Wrap<String>) : String = w.item

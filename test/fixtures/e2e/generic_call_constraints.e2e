@@ -2,7 +2,7 @@
 type Box<'a> = Box of 'a
 let wrap (value: 'a) : Box<'a> = Box.Box(value)
 let requireIntBox (value: Box<Int64>) : Int64 = 0s64
-let unbox (value: Box<'a>) : 'a = match value with | Box item -> item
+let unbox (value: Box<'a>) : 'a = match value with | Box(item) -> item
 let explicitWrap<'a> (value: 'a) : Box<'a> = Box.Box(value)
 let first (left: 'a) (right: 'a) : 'a = left
 let empty () : List<'a> = []

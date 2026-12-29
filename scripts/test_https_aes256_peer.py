@@ -77,8 +77,8 @@ def main() -> None:
         if response_mode == "stream":
             operation = f'''    let authorities = if host == "badroot" then [] else roots in
     match Stdlib.HttpClient.__streamTrustedWithRoots(authorities, "GET", "https://localhost:{port}/", [], Stdlib.Blob.empty) with
-    | Error _ -> Stdlib.printLine("TLS failed: stream request")
-    | Ok response ->
+    | Error(_) -> Stdlib.printLine("TLS failed: stream request")
+    | Ok(response) ->
       let bytes = Stdlib.Stream.toBlob(response.body) in
       let _ = Stdlib.Stream.close(response.body) in
       if response.statusCode == 200 && Stdlib.Blob.length(bytes) > 0 then
@@ -87,17 +87,17 @@ def main() -> None:
 '''
         else:
             operation = f'''    match Stdlib.__Network.connectTcp4([127s64, 0s64, 0s64, 1s64], {port}s64, 2000s64) with
-    | Error _ -> Stdlib.printLine("TCP connect failed")
-    | Ok connection ->
+    | Error(_) -> Stdlib.printLine("TCP connect failed")
+    | Ok(connection) ->
       let request = Stdlib.String.toBlob("GET / HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n") in
       let response = Stdlib.__Tls13Client.exchange(connection, host, "GET", roots, request) in
       let _ = Stdlib.__Network.closeTcp(connection) in
       match response with
-      | Error message -> Stdlib.printLine ("TLS failed: " + message)
-      | Ok bytes ->
+      | Error(message) -> Stdlib.printLine ("TLS failed: " + message)
+      | Ok(bytes) ->
         match Stdlib.Blob.toString(bytes) with
-        | Error _ -> Stdlib.printLine("Response is not text")
-        | Ok text ->
+        | Error(_) -> Stdlib.printLine("Response is not text")
+        | Ok(text) ->
           if Stdlib.String.contains(text, "HTTP/1.0 200") ||
              Stdlib.String.contains(text, "HTTP/1.1 200") then
             Stdlib.printLine("TLS OK")
@@ -105,14 +105,14 @@ def main() -> None:
 '''
         source.write_text(f'''// client.dark - Local TLS cipher interoperability probe.
 let host = match Stdlib.Cli.__Args.get(0) with
-           | Ok value -> value
-           | Error _ -> "localhost" in
+           | Ok(value) -> value
+           | Error(_) -> "localhost" in
 match Stdlib.Cli.FileSystem.readFile("{ca_cert}") with
-| Error _ -> Stdlib.printLine("CA read failed")
-| Ok pem ->
+| Error(_) -> Stdlib.printLine("CA read failed")
+| Ok(pem) ->
   match Stdlib.__Tls13Client.parsePemBundle(pem) with
-  | Error message -> Stdlib.printLine(message)
-  | Ok roots ->
+  | Error(message) -> Stdlib.printLine(message)
+  | Ok(roots) ->
 {operation}
 ''')
         binary = directory / "client"

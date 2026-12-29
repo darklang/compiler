@@ -27,10 +27,10 @@ BODY = b"alternative" * 7000
 DARK = '''// session.dark - Learn, use, invalidate and relearn an authenticated alternative.
 let run () : Unit =
   match Stdlib.Cli.__Args.get(0), Stdlib.Cli.__Args.get(1) with
-  | Ok port, Ok ca ->
+  | Ok(port), Ok(ca) ->
     match Stdlib.Cli.FileSystem.readFile(ca) |> Stdlib.Result.mapError (fun _error -> "CA read failed") |> Stdlib.Result.andThen(Stdlib.__Tls13Client.parsePemBundle) with
-    | Error message -> Stdlib.printLine(message)
-    | Ok roots ->
+    | Error(message) -> Stdlib.printLine(message)
+    | Ok(roots) ->
       let session = Stdlib.HttpClientSession.createTrustedWithRoots(roots) in
       let url = "https://localhost:" + port + "/session" in
       let result = session.request("GET", url, [], Stdlib.Blob.empty) |> Stdlib.Result.andThen((fun first ->
@@ -46,7 +46,7 @@ let run () : Unit =
               fourth.statusCode == 200 && Stdlib.Blob.length(bytes) == @(FOURTH_SIZE)@)))) in
       let _ = session.close () in
       let _ = session.close () in
-      match result with | Ok true -> Stdlib.printLine("DONE") | _ -> Stdlib.printLine("FAILED")
+      match result with | Ok(true) -> Stdlib.printLine("DONE") | _ -> Stdlib.printLine("FAILED")
   | _, _ -> Stdlib.printLine("Invalid arguments")
 run ()
 '''

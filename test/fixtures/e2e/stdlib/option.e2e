@@ -125,7 +125,7 @@ let x = None in Stdlib.Option.isSome (Stdlib.Option.withDefault(x, (Some(42s64))
 let x = None in Stdlib.Result.isOk (Stdlib.Option.withDefault(x, (Ok(42s64)))) = true
 
 // Large combines follow the interpreter's stack-safe fold implementation.
-let options = Stdlib.List.repeat(100000s64, (Some(1s64))) in match Stdlib.Option.combine(options) with | Some values -> Stdlib.List.length(values) | None -> 0s64 = 100000s64 isolated=true
+let options = Stdlib.List.repeat(100000s64, (Some(1s64))) in match Stdlib.Option.combine(options) with | Some(values) -> Stdlib.List.length(values) | None -> 0s64 = 100000s64 isolated=true
 
 // Large value extraction follows the interpreter's filterMap implementation.
 let options = Stdlib.List.repeat(100000s64, (Some(1s64))) in Stdlib.List.length (Stdlib.Option.values(options)) = 100000s64 isolated=true

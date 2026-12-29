@@ -5,12 +5,12 @@
 
 let byteAt (value: String) (index: Int64) : Int64 =
     match Stdlib.String.getByteAt(value, index) with
-    | Some byte -> Stdlib.Int64.fromUInt8(byte)
+    | Some(byte) -> Stdlib.Int64.fromUInt8(byte)
     | None -> Builtin.crash("Warden byte index is out of range")
 
 let stringLengthFrom (value: String) (index: Int64) : Int64 =
     match Stdlib.String.getByteAt(value, index) with
-    | Some _ -> stringLengthFrom(value, (index + 1s64))
+    | Some(_) -> stringLengthFrom(value, (index + 1s64))
     | None -> index
 
 let stringLength (value: String) : Int64 = stringLengthFrom(value, 0s64)
@@ -19,7 +19,7 @@ let sliceFrom (value: String) (index: Int64) (end_: Int64) (reversed: List<Char>
     if index >= end_ then Stdlib.String.fromList (Stdlib.List.reverse(reversed))
     else
         match Stdlib.Char.fromCodepoint (Builtin.unwrap (Stdlib.UInt32.fromInt64 (byteAt(value, index)))) with
-        | Some char -> sliceFrom(value, (index + 1s64), end_, (Stdlib.List.push(reversed, char)))
+        | Some(char) -> sliceFrom(value, (index + 1s64), end_, (Stdlib.List.push(reversed, char)))
         | None -> Builtin.crash("Warden source is not ASCII")
 
 let slice (value: String) (start_: Int64) (end_: Int64) : String =
@@ -33,7 +33,7 @@ let tokenKey (index: Int64) : String = Stdlib.Int64.toString(index)
 
 let tokenAt (tokens: Dict<String, Int64>) (index: Int64) : Int64 =
     match Stdlib.Dict.get(tokens, (tokenKey(index))) with
-    | Some token -> token
+    | Some(token) -> token
     | None -> Builtin.crash("missing token in Warden token arena")
 
 let scanNumber (source: String) (index: Int64) (length: Int64) (value: Int64) : (Int64 * Int64) =

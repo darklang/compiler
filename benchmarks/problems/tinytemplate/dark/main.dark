@@ -75,12 +75,12 @@ type RenderEnvironment = {
 
 let byteAt (value: String) (index: Int64) : Int64 =
     match Stdlib.String.getByteAt(value, index) with
-    | Some byte -> Stdlib.Int64.fromUInt8(byte)
+    | Some(byte) -> Stdlib.Int64.fromUInt8(byte)
     | None -> Builtin.crash("Template byte index is out of range")
 
 let byteLengthFrom (value: String) (index: Int64) : Int64 =
     match Stdlib.String.getByteAt(value, index) with
-    | Some _ -> byteLengthFrom(value, (index + 1s64))
+    | Some(_) -> byteLengthFrom(value, (index + 1s64))
     | None -> index
 
 let byteLength (value: String) : Int64 = byteLengthFrom(value, 0s64)
@@ -89,7 +89,7 @@ let sliceFrom (value: String) (index: Int64) (end_: Int64) (reversed: List<Char>
     if index >= end_ then Stdlib.String.fromList (Stdlib.List.reverse(reversed))
     else
         match Stdlib.Char.fromCodepoint (Builtin.unwrap (Stdlib.UInt32.fromInt64 (byteAt(value, index)))) with
-        | Some char -> sliceFrom(value, (index + 1s64), end_, (Stdlib.List.push(reversed, char)))
+        | Some(char) -> sliceFrom(value, (index + 1s64), end_, (Stdlib.List.push(reversed, char)))
         | None -> Builtin.crash("Template source is not ASCII")
 
 let slice (value: String) (start_: Int64) (end_: Int64) : String =
@@ -103,7 +103,7 @@ let findFrom (source: String) (needle: String) (position: Int64) : Stdlib.Option
     let remaining = slice(source, position, (byteLength(source))) in
     match Stdlib.String.indexOf(remaining, needle) with
     | None -> None
-    | Some index -> Some (position + index)
+    | Some(index) -> Some (position + index)
 
 let offsetLoop (source: String) (position: Int64) (index: Int64) (line: Int64) (column: Int64) : (Int64 * Int64) =
     if index >= position then (line, column)
@@ -122,7 +122,7 @@ let errorMessage (error: TemplateError) : String =
     match error with
     | ParseError ((message, line, column)) -> "parse " + Stdlib.Int64.toString(line) + ":" + Stdlib.Int64.toString(column) + ": " + message
     | RenderError ((message, line, column)) -> "render " + Stdlib.Int64.toString(line) + ":" + Stdlib.Int64.toString(column) + ": " + message
-    | GenericError message -> message
+    | GenericError(message) -> message
     | CalledTemplateError ((name, inner)) -> "template " + name + ": " + errorMessage(inner)
     | CalledFormatterError ((name, inner)) -> "formatter " + name + ": " + errorMessage(inner)
 
@@ -139,18 +139,18 @@ let validPath (text: String) : Bool =
 let splitAt (text: String) (separator: String) : Stdlib.Option.Option<(String * String)> =
     match findFrom(text, separator, 0s64) with
     | None -> None
-    | Some index -> Some ((slice(text, 0s64, index), slice(text, (index + byteLength(separator)), (byteLength(text)))))
+    | Some(index) -> Some ((slice(text, 0s64, index), slice(text, (index + byteLength(separator)), (byteLength(text)))))
 
 let firstWord (text: String) : (String * String) =
     match splitAt(text, " ") with
     | None -> (text, "")
-    | Some parts -> let (firstPart, secondPart) = parts in (Stdlib.String.trim (firstPart), Stdlib.String.trim (secondPart))
+    | Some(parts) -> let (firstPart, secondPart) = parts in (Stdlib.String.trim (firstPart), Stdlib.String.trim (secondPart))
 
 let trimLastLiteral (instructions: List<Instruction>) : List<Instruction> =
     match instructions with
     | instruction :: rest ->
         match instruction with
-        | Literal text -> Stdlib.List.push(rest, (Literal (Stdlib.String.trimEnd(text))))
+        | Literal(text) -> Stdlib.List.push(rest, (Literal (Stdlib.String.trimEnd(text))))
         | _ -> instructions
     | [] -> instructions
 
@@ -165,7 +165,7 @@ let normalizeTag (text: String) (instructions: List<Instruction>) : (String * Li
 let scanText (source: String) (position: Int64) (accumulated: String) : (String * Int64) =
     match findFrom(source, "{", position) with
     | None -> (accumulated + slice(source, position, (byteLength(source))), byteLength(source))
-    | Some open_ ->
+    | Some(open_) ->
         if open_ > position && byteAt(source, (open_ - 1s64)) == 92s64 then
             scanText(source, (open_ + 1s64), (accumulated + slice(source, position, (open_ - 1s64)) + "{"))
         else (accumulated + slice(source, position, open_), open_)
@@ -173,9 +173,9 @@ let scanText (source: String) (position: Int64) (accumulated: String) : (String 
 let closePosition (source: String) (position: Int64) (close: String) : Stdlib.Result.Result<Int64, TemplateError> =
     match findFrom(source, close, position) with
     | None -> Error (parseError(source, position, ("Expected closing '" + close + "'")))
-    | Some found ->
+    | Some(found) ->
         match findFrom(source, "\n", position) with
-        | Some newline -> if newline < found then Error (parseError(source, position, "Template tags may not cross a line")) else Ok(found)
+        | Some(newline) -> if newline < found then Error (parseError(source, position, "Template tags may not cross a line")) else Ok(found)
         | None -> Ok(found)
 
 let instructionCount (instructions: List<Instruction>) : Int64 =
@@ -201,29 +201,29 @@ let patchReversed (source: String) (position: Int64) (instructions: List<Instruc
             let patched =
                 match instruction with
                 | Branch ((path, invert, _)) -> Branch ((path, invert, target))
-                | Goto _ -> Goto(target)
-                | Iterate _ -> Iterate(target)
+                | Goto(_) -> Goto(target)
+                | Iterate(_) -> Iterate(target)
                 | _ -> instruction in
             Ok (Stdlib.List.push(rest, patched))
         else
             match patchReversed(source, position, rest, (index - 1s64), target) with
-            | Error error -> Error(error)
-            | Ok patchedRest -> Ok (Stdlib.List.push(patchedRest, instruction))
+            | Error(error) -> Error(error)
+            | Ok(patchedRest) -> Ok (Stdlib.List.push(patchedRest, instruction))
 
 let patchInstruction (state: CompilerState) (forwardIndex: Int64) (target: Int64) : Stdlib.Result.Result<CompilerState, TemplateError> =
     let count = instructionCount(state.reversed) in
     match patchReversed(state.source, state.position, state.reversed, (count - forwardIndex - 1s64), target) with
-    | Error error -> Error(error)
-    | Ok patched -> Ok (moveCompiler(state, state.position, patched, state.blocks, state.trimNext))
+    | Error(error) -> Error(error)
+    | Ok(patched) -> Ok (moveCompiler(state, state.position, patched, state.blocks, state.trimNext))
 
 let closeBranch (state: CompilerState) (target: Int64) : Stdlib.Result.Result<(CompilerState * List<Block>), TemplateError> =
     match state.blocks with
     | block :: rest ->
         match block with
-        | BranchBlock index ->
+        | BranchBlock(index) ->
             match patchInstruction(state, index, target) with
-            | Error error -> Error(error)
-            | Ok patched -> Ok ((patched, rest))
+            | Error(error) -> Error(error)
+            | Ok(patched) -> Ok ((patched, rest))
         | _ -> Error (parseError(state.source, state.position, "Closing endif or else does not match a preceding if"))
     | [] -> Error (parseError(state.source, state.position, "Closing endif or else does not match a preceding if"))
 
@@ -231,10 +231,10 @@ let closeFor (state: CompilerState) (target: Int64) : Stdlib.Result.Result<(Comp
     match state.blocks with
     | block :: rest ->
         match block with
-        | ForBlock index ->
+        | ForBlock(index) ->
             match patchInstruction(state, index, target) with
-            | Error error -> Error(error)
-            | Ok patched -> Ok ((patched, rest, index))
+            | Error(error) -> Error(error)
+            | Ok(patched) -> Ok ((patched, rest, index))
         | _ -> Error (parseError(state.source, state.position, "Closing endfor does not match a preceding for"))
     | [] -> Error (parseError(state.source, state.position, "Closing endfor does not match a preceding for"))
 
@@ -254,8 +254,8 @@ let compileElse (state: CompilerState) (next: Int64) (text: String) : Stdlib.Res
     else
         let count = instructionCount(state.reversed) in
         match closeBranch(state, (count + 1s64)) with
-        | Error error -> Error(error)
-        | Ok closed ->
+        | Error(error) -> Error(error)
+        | Ok(closed) ->
             let (closedState, closedBlocks) = closed in
             let blocks = Stdlib.List.push<Block>(closedBlocks, (BranchBlock(count))) in
             let nextState = moveCompiler(closedState, next, closedState.reversed, blocks, state.trimNext) in
@@ -265,15 +265,15 @@ let compileEndIf (state: CompilerState) (next: Int64) (text: String) : Stdlib.Re
     if text != "" then Error (parseError(state.source, state.position, "Unexpected text after endif"))
     else
         match closeBranch(state, (instructionCount(state.reversed))) with
-        | Error error -> Error(error)
-        | Ok closed ->
+        | Error(error) -> Error(error)
+        | Ok(closed) ->
             let (closedState, closedBlocks) = closed in
             compileLoop (moveCompiler(closedState, next, closedState.reversed, closedBlocks, state.trimNext))
 
 let compileWith (state: CompilerState) (next: Int64) (text: String) : Stdlib.Result.Result<CompilerState, TemplateError> =
     match splitAt(text, " as ") with
     | None -> Error (parseError(state.source, state.position, "Expected 'as <name>' in with block"))
-    | Some parts -> let (firstPart, secondPart) = parts in
+    | Some(parts) -> let (firstPart, secondPart) = parts in
         let path = Stdlib.String.trim (firstPart) in
         if Stdlib.Bool.not (validPath(path)) then Error (parseError(state.source, state.position, ("Invalid keyword name '" + path + "'")))
         else
@@ -297,7 +297,7 @@ let compileEndWith (state: CompilerState) (next: Int64) (text: String) : Stdlib.
 let compileFor (state: CompilerState) (next: Int64) (text: String) : Stdlib.Result.Result<CompilerState, TemplateError> =
     match splitAt(text, " in ") with
     | None -> Error (parseError(state.source, state.position, "Unable to parse for block"))
-    | Some parts -> let (firstPart, secondPart) = parts in
+    | Some(parts) -> let (firstPart, secondPart) = parts in
         let path = Stdlib.String.trim (secondPart) in
         if Stdlib.Bool.not (validPath(path)) then Error (parseError(state.source, state.position, ("Invalid keyword name '" + path + "'")))
         else
@@ -312,8 +312,8 @@ let compileEndFor (state: CompilerState) (next: Int64) (text: String) : Stdlib.R
     if text != "" then Error (parseError(state.source, state.position, "Unexpected text after endfor"))
     else
         match closeFor(state, (instructionCount(state.reversed) + 1s64)) with
-        | Error error -> Error(error)
-        | Ok closed ->
+        | Error(error) -> Error(error)
+        | Ok(closed) ->
             let (closedState, closedBlocks, restartIndex) = closed in
             let nextState = moveCompiler(closedState, next, closedState.reversed, closedBlocks, state.trimNext) in
             let withGoto = emit(nextState, (Goto(restartIndex))) in
@@ -322,7 +322,7 @@ let compileEndFor (state: CompilerState) (next: Int64) (text: String) : Stdlib.R
 let compileCall (state: CompilerState) (next: Int64) (text: String) : Stdlib.Result.Result<CompilerState, TemplateError> =
     match splitAt(text, " with ") with
     | None -> Error (parseError(state.source, state.position, "Unable to parse call block"))
-    | Some parts -> let (firstPart, secondPart) = parts in
+    | Some(parts) -> let (firstPart, secondPart) = parts in
         let path = Stdlib.String.trim (secondPart) in
         if Stdlib.Bool.not (validPath(path)) then Error (parseError(state.source, state.position, ("Invalid keyword name '" + path + "'")))
         else
@@ -352,18 +352,18 @@ let compileLoop (state: CompilerState) : Stdlib.Result.Result<CompilerState, Tem
         else Error (parseError(state.source, state.position, "Expected block-closing tag, but reached the end of input"))
     else if startsAt(state.source, state.position, "{#") then
         match closePosition(state.source, (state.position + 2s64), "#}") with
-        | Error error -> Error(error)
-        | Ok close ->
+        | Error(error) -> Error(error)
+        | Ok(close) ->
             let (normalizedText, normalizedInstructions, normalizedTrimNext) = normalizeTag((slice(state.source, (state.position + 2s64), close)), state.reversed) in
             compileLoop (moveCompiler(state, (close + 2s64), (normalizedInstructions), state.blocks, (normalizedTrimNext)))
     else if startsAt(state.source, state.position, "{{") then
         match closePosition(state.source, (state.position + 2s64), "}}") with
-        | Error error -> Error(error)
-        | Ok close -> compileBlock(state, close)
+        | Error(error) -> Error(error)
+        | Ok(close) -> compileBlock(state, close)
     else if startsAt(state.source, state.position, "{") then
         match closePosition(state.source, (state.position + 1s64), "}") with
-        | Error error -> Error(error)
-        | Ok close ->
+        | Error(error) -> Error(error)
+        | Ok(close) ->
             let (normalizedText, normalizedInstructions, normalizedTrimNext) = normalizeTag((slice(state.source, (state.position + 1s64), close)), state.reversed) in
             let nextState = moveCompiler(state, (close + 1s64), (normalizedInstructions), state.blocks, (normalizedTrimNext)) in
             let reference = (state.position + 1s64, close) in
@@ -377,8 +377,8 @@ let compileLoop (state: CompilerState) : Stdlib.Result.Result<CompilerState, Tem
 let compile (source: String) : Stdlib.Result.Result<Template, TemplateError> =
     let initial = CompilerState { source = source, position = 0s64, reversed = [], blocks = [], trimNext = false } in
     match compileLoop(initial) with
-    | Error error -> Error(error)
-    | Ok state -> Ok (Template { source = source, instructions = Stdlib.List.reverse(state.reversed) })
+    | Error(error) -> Error(error)
+    | Ok(state) -> Ok (Template { source = source, instructions = Stdlib.List.reverse(state.reversed) })
 let escapeParts (parts: List<Char>) (output: String) : String =
     match parts with
     | [] -> output
@@ -398,21 +398,21 @@ let escape (value: String) : String = escapeParts((Stdlib.String.toList(value)),
 let format (value: Value) : Stdlib.Result.Result<String, TemplateError> =
     match value with
     | NullValue -> Ok("")
-    | BoolValue boolean -> Ok (if boolean then "true" else "false")
-    | IntValue number -> Ok (Stdlib.Int64.toString(number))
-    | FloatValue number -> Ok (Stdlib.Float64.toString(number))
-    | StringValue text -> Ok (escape(text))
-    | ArrayValue _ -> Error (GenericError("Expected a printable value but found array or object."))
-    | ObjectValue _ -> Error (GenericError("Expected a printable value but found array or object."))
+    | BoolValue(boolean) -> Ok (if boolean then "true" else "false")
+    | IntValue(number) -> Ok (Stdlib.Int64.toString(number))
+    | FloatValue(number) -> Ok (Stdlib.Float64.toString(number))
+    | StringValue(text) -> Ok (escape(text))
+    | ArrayValue(_) -> Error (GenericError("Expected a printable value but found array or object."))
+    | ObjectValue(_) -> Error (GenericError("Expected a printable value but found array or object."))
 
 let formatUnescaped (value: Value) : Stdlib.Result.Result<String, TemplateError> =
     match value with
-    | StringValue text -> Ok(text)
+    | StringValue(text) -> Ok(text)
     | _ -> format(value)
 
 let formatCurrency (value: Value) : Stdlib.Result.Result<String, TemplateError> =
     match value with
-    | IntValue number -> Ok ("$" + Stdlib.Int64.toString(number) + ".00")
+    | IntValue(number) -> Ok ("$" + Stdlib.Int64.toString(number) + ".00")
     | _ -> format(value)
 
 let runFormatter (formatter: Formatter) (value: Value) : Stdlib.Result.Result<String, TemplateError> =
@@ -441,8 +441,8 @@ let templateGet (templates: List<(String * Template)>) (name: String) : Stdlib.O
 
 let addTemplate (engine: TinyTemplate) (name: String) (source: String) : Stdlib.Result.Result<TinyTemplate, TemplateError> =
     match compile(source) with
-    | Error error -> Error(error)
-    | Ok template -> Ok (TinyTemplate { templates = Stdlib.List.push(engine.templates, ((name, template))), formatters = engine.formatters, defaultFormatter = engine.defaultFormatter })
+    | Error(error) -> Error(error)
+    | Ok(template) -> Ok (TinyTemplate { templates = Stdlib.List.push(engine.templates, ((name, template))), formatters = engine.formatters, defaultFormatter = engine.defaultFormatter })
 
 let listGet (values: List<Value>) (index: Int64) : Stdlib.Option.Option<Value> =
     match values with
@@ -462,32 +462,32 @@ let collectionGet (collections: List<(Int64 * Collection)>) (id: Int64) : Stdlib
 let pathHead (path: String) (index: Int64) : PathHead =
     match findFrom(path, ".", index) with
     | None -> FinalPathHead (slice(path, index, (byteLength(path))))
-    | Some separator -> NestedPathHead ((slice(path, index, separator), separator + 1s64))
+    | Some(separator) -> NestedPathHead ((slice(path, index, separator), separator + 1s64))
 
 let lookupStep (collections: List<(Int64 * Collection)>) (value: Value) (step: String) : Stdlib.Option.Option<Value> =
     match (parseUnsignedAt(step, 0s64, 0s64), value) with
-    | (Some index, ArrayValue id) ->
+    | (Some(index), ArrayValue(id)) ->
         match collectionGet(collections, id) with
-        | Some (ArrayCollection values) -> listGet(values, index)
+        | Some (ArrayCollection(values)) -> listGet(values, index)
         | _ -> None
-    | (Some _, ObjectValue id) ->
+    | (Some(_), ObjectValue(id)) ->
         match collectionGet(collections, id) with
-        | Some (ObjectCollection fields) -> objectGet(fields, step)
+        | Some (ObjectCollection(fields)) -> objectGet(fields, step)
         | _ -> None
-    | (None, ObjectValue id) ->
+    | (None, ObjectValue(id)) ->
         match collectionGet(collections, id) with
-        | Some (ObjectCollection fields) -> objectGet(fields, step)
+        | Some (ObjectCollection(fields)) -> objectGet(fields, step)
         | _ -> None
     | _ -> None
 
 let lookupInAt (collections: List<(Int64 * Collection)>) (source: String) (fullPath: String) (path: String) (index: Int64) (value: Value) : Stdlib.Result.Result<Value, TemplateError> =
     let head = pathHead(path, index) in
-    let step = match head with | FinalPathHead name -> name | NestedPathHead ((name, _)) -> name in
+    let step = match head with | FinalPathHead(name) -> name | NestedPathHead ((name, _)) -> name in
     match lookupStep(collections, value, step) with
     | None -> Error (renderError(source, 0s64, ("Failed to find value from path '" + fullPath + "'.")))
-    | Some next ->
+    | Some(next) ->
         match head with
-        | FinalPathHead _ -> Ok(next)
+        | FinalPathHead(_) -> Ok(next)
         | NestedPathHead ((_, nextIndex)) -> lookupInAt(collections, source, fullPath, path, nextIndex, next)
 
 let lookupPath (collections: List<(Int64 * Collection)>) (scopes: List<ContextElement>) (source: String) (path: String) : Stdlib.Result.Result<Value, TemplateError> =
@@ -495,19 +495,19 @@ let lookupPath (collections: List<(Int64 * Collection)>) (scopes: List<ContextEl
     | [] -> Error (GenericError("Attempted lookup with an empty context stack."))
     | scope :: rest ->
         match scope with
-        | RootContext value -> lookupInAt(collections, source, path, path, 0s64, value)
+        | RootContext(value) -> lookupInAt(collections, source, path, path, 0s64, value)
         | NamedContext (name, value) ->
             match pathHead(path, 0s64) with
-            | FinalPathHead first -> if first == name then Ok(value) else lookupPath(collections, rest, source, path)
+            | FinalPathHead(first) -> if first == name then Ok(value) else lookupPath(collections, rest, source, path)
             | NestedPathHead ((first, nextIndex)) -> if first == name then lookupInAt(collections, source, path, path, nextIndex, value) else lookupPath(collections, rest, source, path)
         | IterationContext (name, arrayId, index, _) ->
             let current =
                 match collectionGet(collections, arrayId) with
-                | Some (ArrayCollection values) -> listGet(values, index)
+                | Some (ArrayCollection(values)) -> listGet(values, index)
                 | _ -> None in
             match (pathHead(path, 0s64), current) with
-            | (FinalPathHead first, Some value) -> if first == name then Ok(value) else lookupPath(collections, rest, source, path)
-            | (NestedPathHead ((first, nextIndex)), Some value) -> if first == name then lookupInAt(collections, source, path, path, nextIndex, value) else lookupPath(collections, rest, source, path)
+            | (FinalPathHead(first), Some(value)) -> if first == name then Ok(value) else lookupPath(collections, rest, source, path)
+            | (NestedPathHead ((first, nextIndex)), Some(value)) -> if first == name then lookupInAt(collections, source, path, path, nextIndex, value) else lookupPath(collections, rest, source, path)
             | (_, None) -> Error (GenericError("Malformed TinyTemplate iteration context."))
             | _ -> Error (GenericError("Malformed TinyTemplate iteration context."))
         | _ -> Error (GenericError("Malformed TinyTemplate context."))
@@ -517,7 +517,7 @@ let lookupRoot (scopes: List<ContextElement>) : Stdlib.Result.Result<Value, Temp
     | [] -> Error (GenericError("Attempted root lookup with an empty context stack."))
     | scope :: rest ->
         match scope with
-        | RootContext value -> Ok(value)
+        | RootContext(value) -> Ok(value)
         | NamedContext (_, _) -> lookupRoot(rest)
         | IterationContext (_, _, _, _) -> lookupRoot(rest)
         | _ -> Error (GenericError("Malformed TinyTemplate context."))
@@ -528,30 +528,30 @@ let lookupIteration (scopes: List<ContextElement>) : Stdlib.Result.Result<(Int64
     | scope :: rest ->
         match scope with
         | IterationContext (_, _, index, length) -> Ok ((index, length))
-        | RootContext _ -> lookupIteration(rest)
+        | RootContext(_) -> lookupIteration(rest)
         | NamedContext (_, _) -> lookupIteration(rest)
         | _ -> Error (GenericError("Malformed TinyTemplate context."))
 
 let specialPath (collections: List<(Int64 * Collection)>) (scopes: List<ContextElement>) (source: String) (path: String) : Stdlib.Result.Result<Value, TemplateError> =
     match path with
     | "@root" -> lookupRoot(scopes)
-    | "@index" -> (match lookupIteration(scopes) with | Ok state -> let (index, _) = state in Ok (IntValue(index)) | Error error -> Error(error))
-    | "@first" -> (match lookupIteration(scopes) with | Ok state -> let (index, _) = state in Ok (BoolValue (index == 0s64)) | Error error -> Error(error))
-    | "@last" -> (match lookupIteration(scopes) with | Ok state -> let (index, length) = state in Ok (BoolValue (index == length - 1s64)) | Error error -> Error(error))
+    | "@index" -> (match lookupIteration(scopes) with | Ok(state) -> let (index, _) = state in Ok (IntValue(index)) | Error(error) -> Error(error))
+    | "@first" -> (match lookupIteration(scopes) with | Ok(state) -> let (index, _) = state in Ok (BoolValue (index == 0s64)) | Error(error) -> Error(error))
+    | "@last" -> (match lookupIteration(scopes) with | Ok(state) -> let (index, length) = state in Ok (BoolValue (index == length - 1s64)) | Error(error) -> Error(error))
     | _ -> lookupPath(collections, scopes, source, path)
 
 let truthy (collections: List<(Int64 * Collection)>) (value: Value) : Bool =
     match value with
     | NullValue -> false
-    | BoolValue boolean -> boolean
-    | IntValue number -> number != 0s64
-    | FloatValue number -> number != 0.0
-    | StringValue text -> byteLength(text) != 0s64
-    | ArrayValue id ->
+    | BoolValue(boolean) -> boolean
+    | IntValue(number) -> number != 0s64
+    | FloatValue(number) -> number != 0.0
+    | StringValue(text) -> byteLength(text) != 0s64
+    | ArrayValue(id) ->
         match collectionGet(collections, id) with
-        | Some (ArrayCollection values) -> Stdlib.Bool.not (Stdlib.List.isEmpty(values))
+        | Some (ArrayCollection(values)) -> Stdlib.Bool.not (Stdlib.List.isEmpty(values))
         | _ -> false
-    | ObjectValue _ -> true
+    | ObjectValue(_) -> true
 
 let listLength (values: List<Value>) : Int64 =
     match values with | [] -> 0s64 | _ :: rest -> 1s64 + listLength(rest)
@@ -581,9 +581,9 @@ let renderIterationValue (instructions: List<Instruction>) (counter: Int64) (sco
                 else if keyword == "@first" then BoolValue (index == 0s64)
                 else BoolValue (index == length - 1s64) in
             (match runFormatter(environment.defaultFormatter, value) with
-             | Error error -> Error(error)
-             | Ok text -> renderProgram(instructions, (counter + 1s64), scopes, environment, (output + text)))
-        | RootContext _ -> renderIterationValue(instructions, counter, rest, environment, output, keyword)
+             | Error(error) -> Error(error)
+             | Ok(text) -> renderProgram(instructions, (counter + 1s64), scopes, environment, (output + text)))
+        | RootContext(_) -> renderIterationValue(instructions, counter, rest, environment, output, keyword)
         | NamedContext (_, _) -> renderIterationValue(instructions, counter, rest, environment, output, keyword)
         | _ -> Error (GenericError("Malformed TinyTemplate context."))
 
@@ -593,100 +593,100 @@ let renderValueInstruction (instructions: List<Instruction>) (counter: Int64) (s
         renderIterationValue(instructions, counter, scopes, environment, output, path)
     else
         match specialPath(environment.collections, scopes, environment.source, path) with
-        | Error error -> Error(error)
-        | Ok value ->
+        | Error(error) -> Error(error)
+        | Ok(value) ->
             match runFormatter(environment.defaultFormatter, value) with
-            | Error error -> Error(error)
-            | Ok text -> renderProgram(instructions, (counter + 1s64), scopes, environment, (output + text))
+            | Error(error) -> Error(error)
+            | Ok(text) -> renderProgram(instructions, (counter + 1s64), scopes, environment, (output + text))
 
 let renderFormattedInstruction (instructions: List<Instruction>) (counter: Int64) (scopes: List<ContextElement>) (environment: RenderEnvironment) (output: String) (reference: SourceRef) : Stdlib.Result.Result<String, TemplateError> =
     match splitAt((referenceContent(environment.source, reference)), "|") with
     | None -> Error (GenericError("Malformed formatted-value instruction."))
-    | Some parts -> let (firstPart, secondPart) = parts in
+    | Some(parts) -> let (firstPart, secondPart) = parts in
         let path = Stdlib.String.trim (firstPart) in
         let name = Stdlib.String.trim (secondPart) in
         match lookupPath(environment.collections, scopes, environment.source, path) with
-        | Error error -> Error(error)
-        | Ok value ->
+        | Error(error) -> Error(error)
+        | Ok(value) ->
             match Stdlib.Dict.get(environment.formatters, name) with
             | None -> Error (renderError(environment.source, 0s64, ("Tried to call an unknown formatter '" + name + "'")))
-            | Some formatter ->
+            | Some(formatter) ->
                 match runFormatter(formatter, value) with
-                | Error error -> Error (CalledFormatterError ((name, error)))
-                | Ok text -> renderProgram(instructions, (counter + 1s64), scopes, environment, (output + text))
+                | Error(error) -> Error (CalledFormatterError ((name, error)))
+                | Ok(text) -> renderProgram(instructions, (counter + 1s64), scopes, environment, (output + text))
 
 let renderBranchInstruction (instructions: List<Instruction>) (counter: Int64) (scopes: List<ContextElement>) (environment: RenderEnvironment) (output: String) (reference: SourceRef) (invert: Bool) (target: Int64) : Stdlib.Result.Result<String, TemplateError> =
     let text = blockRest(environment.source, reference) in
     let path = if Stdlib.String.startsWith(text, "not ") then Stdlib.String.trim (slice(text, 4s64, (byteLength(text)))) else text in
     match specialPath(environment.collections, scopes, environment.source, path) with
-    | Error error -> Error(error)
-    | Ok value ->
+    | Error(error) -> Error(error)
+    | Ok(value) ->
         let condition = if invert then Stdlib.Bool.not (truthy(environment.collections, value)) else truthy(environment.collections, value) in
         renderProgram(instructions, (if condition then target else counter + 1s64), scopes, environment, output)
 
 let renderNamedInstruction (instructions: List<Instruction>) (counter: Int64) (scopes: List<ContextElement>) (environment: RenderEnvironment) (output: String) (reference: SourceRef) : Stdlib.Result.Result<String, TemplateError> =
     match splitAt((blockRest(environment.source, reference)), " as ") with
     | None -> Error (GenericError("Malformed with instruction."))
-    | Some parts -> let (firstPart, secondPart) = parts in
+    | Some(parts) -> let (firstPart, secondPart) = parts in
         let path = Stdlib.String.trim (firstPart) in
         let name = Stdlib.String.trim (secondPart) in
         match lookupPath(environment.collections, scopes, environment.source, path) with
-        | Error error -> Error(error)
-        | Ok value ->
+        | Error(error) -> Error(error)
+        | Ok(value) ->
             let nextScopes = Stdlib.List.push(scopes, (NamedContext(name, value))) in
             renderProgram(instructions, (counter + 1s64), nextScopes, environment, output)
 
 let renderIterationInstruction (instructions: List<Instruction>) (counter: Int64) (scopes: List<ContextElement>) (environment: RenderEnvironment) (output: String) (reference: SourceRef) : Stdlib.Result.Result<String, TemplateError> =
     match splitAt((blockRest(environment.source, reference)), " in ") with
     | None -> Error (GenericError("Malformed for instruction."))
-    | Some parts -> let (firstPart, secondPart) = parts in
+    | Some(parts) -> let (firstPart, secondPart) = parts in
         let name = Stdlib.String.trim (firstPart) in
         let path = Stdlib.String.trim (secondPart) in
         match specialPath(environment.collections, scopes, environment.source, path) with
-        | Error error -> Error(error)
-        | Ok (ArrayValue id) ->
+        | Error(error) -> Error(error)
+        | Ok (ArrayValue(id)) ->
             match collectionGet(environment.collections, id) with
-            | Some (ArrayCollection values) ->
+            | Some (ArrayCollection(values)) ->
                 let context = IterationContext(name, id, (-1s64), (listLength(values))) in
                 renderProgram(instructions, (counter + 1s64), (Stdlib.List.push(scopes, context)), environment, output)
             | _ -> Error (GenericError("Array value referred to a missing collection."))
-        | Ok _ -> Error (renderError(environment.source, 0s64, "Expected an array but found a non-iterable value."))
+        | Ok(_) -> Error (renderError(environment.source, 0s64, "Expected an array but found a non-iterable value."))
 
 let renderCallInstruction (instructions: List<Instruction>) (counter: Int64) (scopes: List<ContextElement>) (environment: RenderEnvironment) (output: String) (reference: SourceRef) : Stdlib.Result.Result<String, TemplateError> =
     match splitAt((blockRest(environment.source, reference)), " with ") with
     | None -> Error (GenericError("Malformed call instruction."))
-    | Some parts -> let (firstPart, secondPart) = parts in
+    | Some(parts) -> let (firstPart, secondPart) = parts in
         let name = Stdlib.String.trim (firstPart) in
         let path = Stdlib.String.trim (secondPart) in
         match lookupPath(environment.collections, scopes, environment.source, path) with
-        | Error error -> Error(error)
-        | Ok value ->
+        | Error(error) -> Error(error)
+        | Ok(value) ->
             match templateGet(environment.templates, name) with
             | None -> Error (renderError(environment.source, 0s64, ("Tried to call an unknown template '" + name + "'")))
-            | Some template ->
+            | Some(template) ->
                 let calledEnvironment = RenderEnvironment { source = template.source, templates = environment.templates, formatters = environment.formatters, defaultFormatter = environment.defaultFormatter, collections = environment.collections } in
                 match renderProgram(template.instructions, 0s64, ([RootContext(value)]), calledEnvironment, output) with
-                | Error error -> Error (CalledTemplateError ((name, error)))
-                | Ok nextOutput -> renderProgram(instructions, (counter + 1s64), scopes, environment, nextOutput)
+                | Error(error) -> Error (CalledTemplateError ((name, error)))
+                | Ok(nextOutput) -> renderProgram(instructions, (counter + 1s64), scopes, environment, nextOutput)
 
 let renderProgram (instructions: List<Instruction>) (counter: Int64) (scopes: List<ContextElement>) (environment: RenderEnvironment) (output: String) : Stdlib.Result.Result<String, TemplateError> =
     match instructionGet(instructions, counter) with
     | None -> Ok(output)
-    | Some instruction ->
+    | Some(instruction) ->
         match instruction with
-        | Literal text -> renderProgram(instructions, (counter + 1s64), scopes, environment, (output + text))
-        | ValueInstruction reference ->
+        | Literal(text) -> renderProgram(instructions, (counter + 1s64), scopes, environment, (output + text))
+        | ValueInstruction(reference) ->
             if Stdlib.String.contains((referenceContent(environment.source, reference)), "|") then
                 renderFormattedInstruction(instructions, counter, scopes, environment, output, reference)
             else renderValueInstruction(instructions, counter, scopes, environment, output, reference)
         | Branch ((reference, invert, target)) -> renderBranchInstruction(instructions, counter, scopes, environment, output, reference, invert, target)
-        | PushNamedContext reference -> renderNamedInstruction(instructions, counter, scopes, environment, output, reference)
-        | PushIterationContext reference -> renderIterationInstruction(instructions, counter, scopes, environment, output, reference)
+        | PushNamedContext(reference) -> renderNamedInstruction(instructions, counter, scopes, environment, output, reference)
+        | PushIterationContext(reference) -> renderIterationInstruction(instructions, counter, scopes, environment, output, reference)
         | PopContext ->
             match scopes with
             | [] -> Error (GenericError("Attempted to pop an empty context stack."))
             | _ :: rest -> renderProgram(instructions, (counter + 1s64), rest, environment, output)
-        | Iterate target ->
+        | Iterate(target) ->
             match scopes with
             | [] -> Error (GenericError("Malformed TinyTemplate iteration context."))
             | scope :: rest ->
@@ -696,15 +696,15 @@ let renderProgram (instructions: List<Instruction>) (counter: Int64) (scopes: Li
                     else
                         let advanced = IterationContext(name, arrayId, (index + 1s64), length) in
                         renderProgram(instructions, (counter + 1s64), (Stdlib.List.push(rest, advanced)), environment, output)
-                 | RootContext _ -> Error (GenericError("Malformed TinyTemplate iteration context."))
+                 | RootContext(_) -> Error (GenericError("Malformed TinyTemplate iteration context."))
                  | NamedContext (_, _) -> Error (GenericError("Malformed TinyTemplate iteration context."))
                  | _ -> Error (GenericError("Malformed TinyTemplate context.")))
-        | Goto target -> renderProgram(instructions, target, scopes, environment, output)
-        | Call reference -> renderCallInstruction(instructions, counter, scopes, environment, output, reference)
+        | Goto(target) -> renderProgram(instructions, target, scopes, environment, output)
+        | Call(reference) -> renderCallInstruction(instructions, counter, scopes, environment, output, reference)
 let render (engine: TinyTemplate) (name: String) (document: Document) : Stdlib.Result.Result<String, TemplateError> =
     match templateGet(engine.templates, name) with
     | None -> Error (GenericError ("Unknown template '" + name + "'"))
-    | Some template ->
+    | Some(template) ->
         let environment = RenderEnvironment { source = template.source, templates = engine.templates, formatters = engine.formatters, defaultFormatter = engine.defaultFormatter, collections = document.collections } in
         renderProgram(template.instructions, 0s64, ([RootContext(document.root)]), environment, "")
 
@@ -756,28 +756,28 @@ let benchmark (engine: TinyTemplate) (report: Document) (remaining: Int64) (tota
     if remaining == 0s64 then Ok(total)
     else
         match render(engine, "page", report) with
-        | Error error -> Error(error)
-        | Ok rendered -> benchmark(engine, report, (remaining - 1s64), ((total + checksumAt(rendered, 0s64, (byteLength(rendered)), 0s64)) % 1000000007s64))
+        | Error(error) -> Error(error)
+        | Ok(rendered) -> benchmark(engine, report, (remaining - 1s64), ((total + checksumAt(rendered, 0s64, (byteLength(rendered)), 0s64)) % 1000000007s64))
 
 let pageTemplate = "{# TinyTemplate application benchmark #}<main>\n<h1>{ title }</h1>\n{{ if not empty }}<section>{{ for row in rows -}}\n{{ call row with row }}\n{{- endfor }}</section>{{ else }}<p>No inventory.</p>{{ endif }}\n{{ call footer with footer }}\n</main>" in
 let rowTemplate = "<article class=\"{{ if featured }}featured{{ else }}standard{{ endif }}\">\n<h2>{ name }</h2>\n{{ with details as detail }}<p>{ detail.category }: { detail.price | currency }</p>{{ endwith }}\n<ul>{{ for tag in tags }}<li data-first=\"{ @first }\" data-last=\"{ @last }\">{ @index }:{ tag }</li>{{ endfor }}</ul>\n<div>{ raw_html | unescaped }</div>\n</article>" in
 let footerTemplate = "<footer>{ @root }</footer>" in
 let configured = addFormatter((newTinyTemplate ()), "currency", CurrencyFormatter) in
 match (Stdlib.Cli.__Args.int64(0s64), Stdlib.Cli.__Args.int64(1s64)) with
-| (Error message, _) -> Builtin.crash(message)
-| (_, Error message) -> Builtin.crash(message)
-| (Ok rowCount, Ok runs) ->
+| (Error(message), _) -> Builtin.crash(message)
+| (_, Error(message)) -> Builtin.crash(message)
+| (Ok(rowCount), Ok(runs)) ->
     match compile(pageTemplate) with
-    | Error error -> Builtin.crash (errorMessage(error))
-    | Ok page ->
+    | Error(error) -> Builtin.crash (errorMessage(error))
+    | Ok(page) ->
         match compile(rowTemplate) with
-        | Error error -> Builtin.crash (errorMessage(error))
-        | Ok row ->
+        | Error(error) -> Builtin.crash (errorMessage(error))
+        | Ok(row) ->
             match compile(footerTemplate) with
-            | Error error -> Builtin.crash (errorMessage(error))
-            | Ok footer ->
+            | Error(error) -> Builtin.crash (errorMessage(error))
+            | Ok(footer) ->
                 let templates = [("footer", footer), ("row", row), ("page", page)] in
                 let engine = TinyTemplate { templates = templates, formatters = configured.formatters, defaultFormatter = configured.defaultFormatter } in
                 match benchmark(engine, (makeReport(rowCount)), runs, 0s64) with
-                | Error error -> Builtin.crash (errorMessage(error))
-                | Ok total -> Builtin.printLine (Stdlib.Int64.toString(total))
+                | Error(error) -> Builtin.crash (errorMessage(error))
+                | Ok(total) -> Builtin.printLine (Stdlib.Int64.toString(total))

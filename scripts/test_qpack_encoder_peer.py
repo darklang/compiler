@@ -24,8 +24,8 @@ let run (state: Stdlib.__QpackEncoder.State) (index: Int64) (count: Int64) : Std
 let maximum = Stdlib.Cli.__Args.get(0) |> Stdlib.Result.withDefault("4096") |> Stdlib.Int64.parse |> Stdlib.Result.withDefault(0s64)
 let count = Stdlib.Cli.__Args.get(1) |> Stdlib.Result.withDefault("560") |> Stdlib.Int64.parse |> Stdlib.Result.withDefault(0s64)
 match Stdlib.__QpackEncoder.create(maximum, 1s64) |> Stdlib.Result.andThen (fun state -> run(state, 0s64, count)) with
-| Error message -> Stdlib.printLine(message)
-| Ok _unit -> Stdlib.printLine("done")
+| Error(message) -> Stdlib.printLine(message)
+| Ok(_unit) -> Stdlib.printLine("done")
 '''
 
 

@@ -25,9 +25,9 @@ module Blobs =
    let _ = Stdlib.Sqlite.execP(db, "INSERT INTO t (id, name) VALUES (@p0, @p1)", [ "1", "hi" ])
 
    match Stdlib.Sqlite.query(db, "SELECT CAST(name AS BLOB) AS b FROM t") with
-   | Ok [ row ] ->
+   | Ok([ row ]) ->
      match Stdlib.Dict.get(row, "b") with
-     | Some v ->
+     | Some(v) ->
        Stdlib.Sqlite.asBytes(v)
        |> Stdlib.Option.map (fun b -> Stdlib.String.fromBytesWithReplacement (Stdlib.Blob.toList(b)))
      | None -> Stdlib.Option.Option.None
@@ -70,7 +70,7 @@ module Row =
    let _ = Stdlib.Sqlite.exec(db, "CREATE TABLE t (id INTEGER PRIMARY KEY, name TEXT)")
    let _ = Stdlib.Sqlite.execP(db, "INSERT INTO t (id, name) VALUES (@p0, @p1)", [ "2", "bob" ])
    match Stdlib.Sqlite.queryOneP(db, "SELECT id, name FROM t WHERE id = @p0", [ "2" ]) with
-   | Some r -> (Stdlib.Sqlite.textField(r, "name"), Stdlib.Sqlite.intField(r, "id"))
+   | Some(r) -> (Stdlib.Sqlite.textField(r, "name"), Stdlib.Sqlite.intField(r, "id"))
    | None -> (Stdlib.Option.Option.None, Stdlib.Option.Option.None))
    = (Stdlib.Option.Option.Some("bob"), Stdlib.Option.Option.Some(2s64))
 

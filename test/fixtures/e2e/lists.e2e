@@ -377,18 +377,18 @@ match [("a", 0.5)] with | [(_, second)] -> if second < 0.6 then 1s64 else 0s64 |
 let makeCumulative (table: List<(Int64 * Float)>) (running: Float) : List<(Int64 * Float)> =
     match Stdlib.List.head(table) with
     | None -> []
-    | Some item ->
+    | Some(item) ->
         let c = Stdlib.Tuple2.first(item) in
         let p = Stdlib.Tuple2.second(item) in
         let newRunning = running + p in
         match Stdlib.List.tail(table) with
         | None -> [(c, newRunning)]
-        | Some rest -> Stdlib.List.push((makeCumulative(rest, newRunning)), ((c, newRunning)))
+        | Some(rest) -> Stdlib.List.push((makeCumulative(rest, newRunning)), ((c, newRunning)))
 
 let selectRandom (table: List<(Int64 * Float)>) (r: Float) (idx: Int64) : Int64 =
     match Stdlib.List.getAt(table, idx) with
     | None -> 0s64
-    | Some item ->
+    | Some(item) ->
         let c = Stdlib.Tuple2.first(item) in
         let p = Stdlib.Tuple2.second(item) in
         if r < p then c

@@ -22,7 +22,7 @@ let fakeType () : Darklang.LanguageTools.RuntimeTypes.FQTypeName.FQTypeName =
 
 // --- literals ---
 // @compiler excluded: runtime-reflection
-(match promote(Darklang.LanguageTools.RuntimeTypes.Dval.DUnit) with | Ok (EUnit _) -> true | _ -> false) = true
+(match promote(Darklang.LanguageTools.RuntimeTypes.Dval.DUnit) with | Ok (EUnit(_)) -> true | _ -> false) = true
 
 // @compiler excluded: runtime-reflection
 (match promote (Darklang.LanguageTools.RuntimeTypes.Dval.DBool(true)) with | Ok (EBool(_, b)) -> b | _ -> false) = true
@@ -50,7 +50,7 @@ let fakeType () : Darklang.LanguageTools.RuntimeTypes.FQTypeName.FQTypeName =
 
 // @compiler excluded: runtime-reflection
 (match promote (Darklang.LanguageTools.RuntimeTypes.Dval.DString("hi")) with
- | Ok (EString(_, [ StringText s ])) -> s
+ | Ok (EString(_, [ StringText(s) ])) -> s
  | _ -> "FAIL") = "hi"
 
 // A float with no plain-decimal form has no literal syntax. This matters beyond looking wrong: the REPL

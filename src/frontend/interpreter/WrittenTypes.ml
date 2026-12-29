@@ -173,7 +173,11 @@ type matchPattern =
   | MPString of range * (range * string) option * range * range
   | MPChar of range * (range * string) option * range * range
   | MPUnit of range
-  | MPEnum of range * (range * string) * matchPattern list
+  | MPEnum of
+      range
+      * qualifiedTypeIdentifier option
+      * (range * string)
+      * matchPattern list
   | MPTuple of
       range
       * matchPattern
@@ -195,7 +199,6 @@ type matchPattern =
   (* A pattern the interpreter accepts and this compiler cannot lower yet,
      named by its feature, e.g. "a qualified enum case pattern".
      It parses, so its file can be read; compiling it is refused. *)
-  | MPUnsupported of range * string
   | MPError of range
 
 type stringSegment =
@@ -560,7 +563,7 @@ let mpRange (p : matchPattern) =
   | MPString (r, _, _, _)
   | MPChar (r, _, _, _)
   | MPUnit r
-  | MPEnum (r, _, _)
+  | MPEnum (r, _, _, _)
   | MPTuple (r, _, _, _, _, _, _)
   | MPList (r, _, _, _)
   | MPListCons (r, _, _, _)
@@ -568,7 +571,6 @@ let mpRange (p : matchPattern) =
   | MPAs (r, _, _)
   | MPRecord (r, _)
   | MPDecimal (r, _, _)
-  | MPUnsupported (r, _)
   | MPError r ->
       r
 

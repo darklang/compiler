@@ -6,7 +6,7 @@
 
 let guardedNestedLiteral (o: Option<Stdlib.AltJson.Json>) : Int64 =
   match o with
-  | Some(String "2.0") -> 1s64
+  | Some(String("2.0")) -> 1s64
   | None -> 2s64
   | Some(_) -> 3s64
 guardedNestedLiteral (Some(Stdlib.AltJson.Json.String("2.0"))) = 1s64
@@ -17,7 +17,7 @@ guardedNestedLiteral (Some(Stdlib.AltJson.Json.String("3"))) = 3s64
 type GuardedErr = | Missing | Invalid of Stdlib.AltJson.Json
 let guardedTuplePayload (fields: List<(String * Stdlib.AltJson.Json)>) : Result<Unit, GuardedErr> =
   match Stdlib.List.findFirst(fields, (fun (k, v) -> k == "jsonrpc")) with
-  | Some((_, String "2.0")) -> Ok ()
+  | Some((_, String("2.0"))) -> Ok ()
   | None -> Error(GuardedErr.Missing)
   | Some((_, invalid)) -> Error(GuardedErr.Invalid(invalid))
 guardedTuplePayload([("jsonrpc", Stdlib.AltJson.Json.String("2.0"))]) = Ok ()
@@ -26,9 +26,9 @@ guardedTuplePayload([("jsonrpc", Stdlib.AltJson.Json.Float(1.0))]) = Error(Guard
 
 let guardedDeep (o: Option<(Int64 * Option<String>)>) : Int64 =
   match o with
-  | Some((1s64, Some "a")) -> 1s64
+  | Some((1s64, Some("a"))) -> 1s64
   | Some((_, None)) -> 2s64
-  | Some((n, Some _)) when n > 5s64 -> 3s64
+  | Some((n, Some(_))) when n > 5s64 -> 3s64
   | _ -> 4s64
 guardedDeep (Some((1s64, Some("a")))) = 1s64
 guardedDeep (Some((2s64, None))) = 2s64
@@ -61,7 +61,7 @@ let listHeadsAtTop (xs: List<String>) : BigInt =
 // `Ctor x :: rest` is `(Ctor x) :: rest`.
 let consHeadConstructor (xs: List<Stdlib.AltJson.Json>) : Int64 =
   match xs with
-  | [String s] -> Stdlib.String.length(s)
-  | Float n :: _ -> 100s64
+  | [String(s)] -> Stdlib.String.length(s)
+  | Float(n) :: _ -> 100s64
   | _ -> 0s64
 [consHeadConstructor([Stdlib.AltJson.Json.String("abc")]), consHeadConstructor([Stdlib.AltJson.Json.Float(1.0), Stdlib.AltJson.Json.Null]), consHeadConstructor([]), consHeadConstructor([Stdlib.AltJson.Json.Null])] = [3s64, 100s64, 0s64, 0s64]

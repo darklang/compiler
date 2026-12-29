@@ -85,13 +85,13 @@ let check (text: String) (now: Int64) (address: List<Int64>) (port: Int64) (dest
   let peer = Stdlib.__Datagram.Endpoint { address = address, port = port } in
   let packet = Stdlib.__QuicPacket.Protected { kind = kind, destination = destination, source = source, token = bytes(text), bytes = Stdlib.Blob.empty, numberOffset = 0s64, remaining = Stdlib.Blob.empty } in
   match Stdlib.__QuicServerRetry.validate((bytes("@SECRET@")), peer, packet, now) with
-  | Error _ -> None
-  | Ok original -> Some (Stdlib.Blob.toHex(original))
+  | Error(_) -> None
+  | Ok(original) -> Some (Stdlib.Blob.toHex(original))
 let run () : Unit =
   if (Stdlib.Cli.Args.get(0) |> Stdlib.Result.withDefault("")) == "create" then
     match Stdlib.__QuicServerRetry.create((bytes("@SECRET@")), (Stdlib.__Datagram.Endpoint { address = [127s64,0s64,0s64,1s64], port = 443s64 }), (bytes("@ORIGINAL@")), (bytes("@CLIENT@")), (bytes("@RETRY@")), 123456789s64) with
-    | Error message -> Stdlib.printLine(message)
-    | Ok wire -> Stdlib.printLine (Stdlib.Blob.toHex(wire))
+    | Error(message) -> Stdlib.printLine(message)
+    | Ok(wire) -> Stdlib.printLine (Stdlib.Blob.toHex(wire))
   else Stdlib.printLine((if @CHECKS@) then "DONE" else "FAILED")
 run ()
 '''

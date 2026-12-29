@@ -110,7 +110,7 @@ let both_int<'a, 'b> (a: a) (b: b) : a = a; both_int<Int64, Int64>(42s64, 99s64)
 // Use result in expression
 // Sum payloads with multiple type parameters should preserve float results
 type Result2<'t, 'e> = Ok2 of t | Err2 of e
-let doubleOk (r: Result2<Float, Int64>) : Float = match r with | Ok2 v -> v + v | Err2 _ -> 0.0
+let doubleOk (r: Result2<Float, Int64>) : Float = match r with | Ok2(v) -> v + v | Err2(_) -> 0.0
 doubleOk (Ok2(2.5)) = 5.0
 
 let fst2<'a, 'b> (a: a) (b: b) : a = a; fst2<Int64, Bool>(40s64, true) + 2s64 = 42s64
@@ -126,21 +126,21 @@ let phantom<'a, 'b> (x: a) : a = x; phantom<Int64, Bool>(1s64) = 1s64
 // =====================================================
 
 // If with generic Option - Some on then, None on else
-type Option1<'t> = None1 | Some1 of t match (if true then Some1(42s64) else None1) with | Some1 x -> x | None1 -> 0s64 = 42s64
+type Option1<'t> = None1 | Some1 of t match (if true then Some1(42s64) else None1) with | Some1(x) -> x | None1 -> 0s64 = 42s64
 
 // If with generic Option - None on then, Some on else
-type Option2<'t> = None2 | Some2 of t match (if false then None2 else Some2(99s64)) with | Some2 x -> x | None2 -> 0s64 = 99s64
+type Option2<'t> = None2 | Some2 of t match (if false then None2 else Some2(99s64)) with | Some2(x) -> x | None2 -> 0s64 = 99s64
 
 // If with generic Option - variable holding None
-type Option3<'t> = None3 | Some3 of t let n = None3 in match (if true then Some3(55s64) else n) with | Some3 x -> x | None3 -> 0s64 = 55s64
+type Option3<'t> = None3 | Some3 of t let n = None3 in match (if true then Some3(55s64) else n) with | Some3(x) -> x | None3 -> 0s64 = 55s64
 
 // If with generic Result type
 // NOTE: Using Int64 for error type. String fails in the test suite
 // but works in manual execution. Needs investigation.
-type Result1<'t, 'e> = Ok1 of t | Err1 of e match (if true then Ok1(42s64) else Err1(99s64)) with | Ok1 x -> x | Err1 _ -> 0s64 = 42s64
+type Result1<'t, 'e> = Ok1 of t | Err1 of e match (if true then Ok1(42s64) else Err1(99s64)) with | Ok1(x) -> x | Err1(_) -> 0s64 = 42s64
 
 // Nested if with generic types
-type Option4<'t> = None4 | Some4 of t match (if true then (if false then None4 else Some4(42s64)) else None4) with | Some4 x -> x | None4 -> 0s64 = 42s64
+type Option4<'t> = None4 | Some4 of t match (if true then (if false then None4 else Some4(42s64)) else None4) with | Some4(x) -> x | None4 -> 0s64 = 42s64
 
 // =====================================================
 // Lambda Capturing Generic Function Results (Explicit TypeApp)
@@ -192,22 +192,22 @@ match gen_match_string<String>("hello") with | s -> if s == ("he" + "llo") then 
 type GenOpt<'t> = GenNone | GenSome of t
 
 // Match on GenSome with Int64 payload - tests type substitution in pattern binding
-match GenSome(42s64) with | GenSome x -> x + 8s64 | GenNone -> 0s64 = 50s64
+match GenSome(42s64) with | GenSome(x) -> x + 8s64 | GenNone -> 0s64 = 50s64
 
 // Match on GenSome with nested arithmetic to verify correct type inference
-match GenSome(10s64) with | GenSome x -> x * x + x | GenNone -> 0s64 = 110s64
+match GenSome(10s64) with | GenSome(x) -> x * x + x | GenNone -> 0s64 = 110s64
 
 // Generic Result-like type with two type parameters
 type GenRes<'t, 'e> = GenOk of t | GenErr of e
 
 // Match with multiple type params - verify type substitution for both params
-match GenOk(7s64) with | GenOk x -> x * 6s64 | GenErr e -> 0s64 = 42s64
+match GenOk(7s64) with | GenOk(x) -> x * 6s64 | GenErr(e) -> 0s64 = 42s64
 
 // Match on error branch to verify second type param substitution (using Int64 error to avoid string comparison)
-match GenErr(99s64) with | GenOk x -> x | GenErr e -> if e == 99s64 then 42s64 else 0s64 = 42s64
+match GenErr(99s64) with | GenOk(x) -> x | GenErr(e) -> if e == 99s64 then 42s64 else 0s64 = 42s64
 
 // Nested generic types - GenOpt containing GenRes
-match GenSome (GenOk(21s64)) with | GenSome inner -> (match inner with | GenOk v -> v * 2s64 | GenErr _ -> 0s64) | GenNone -> 0s64 = 42s64
+match GenSome (GenOk(21s64)) with | GenSome(inner) -> (match inner with | GenOk(v) -> v * 2s64 | GenErr(_) -> 0s64) | GenNone -> 0s64 = 42s64
 
 // =====================================================
 // Mutation #218: consolidateBindings TVar preference order
@@ -234,7 +234,7 @@ match wrapList218<Int64>(42s64) with | [v] -> v | _ -> 0s64 = 42s64
 
 // Type inference with generic Option - binding TVar to concrete type via pattern match
 type Opt218<'t> = None218 | Some218 of t
-let unwrapOpt218<'t> (opt: Opt218<t>) (default: t) : t = match opt with | Some218 v -> v | None218 -> default
+let unwrapOpt218<'t> (opt: Opt218<t>) (default: t) : t = match opt with | Some218(v) -> v | None218 -> default
 unwrapOpt218<Int64>((Some218(42s64)), 0s64) = 42s64
 
 // Two type parameters with different concrete types

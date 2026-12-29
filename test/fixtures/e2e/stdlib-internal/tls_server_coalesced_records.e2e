@@ -2,7 +2,7 @@
 let coalescedRecords (split: Bool) : Bool =
   let secret = Stdlib.String.toBlob("01234567890123456789012345678901") in
   match Stdlib.__Tls13.trafficKeys(secret), Stdlib.__Network.monotonicMillis (), Stdlib.__Network.shutdownSignals () with
-  | Ok keys, Ok now, Ok signals ->
+  | Ok(keys), Ok(now), Ok(signals) ->
     let finished = Stdlib.Blob.concat([Stdlib.Blob.__fromInt64List([20s64,0s64,0s64,32s64]), secret]) in
     let data = Stdlib.String.toBlob (Stdlib.__Http2Wire.preface ()) in
     let result = Stdlib.__Tls13.sealRecord(keys, 22s64, finished) |> Stdlib.Result.andThen (fun handshake ->

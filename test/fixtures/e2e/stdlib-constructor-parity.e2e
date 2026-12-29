@@ -18,7 +18,7 @@ type Key = Other | None match Key.None with | Other -> false | None -> true = tr
 type Color = Red | Blue Red = Red
 
 // Expected payload types disambiguate nested constructors.
-type Detail = Invalid of String let make (): Result<Int64, Detail> = Error (Invalid("x")) match make () with | Ok _ -> false | Error (Invalid _) -> true = true
+type Detail = Invalid of String let make (): Result<Int64, Detail> = Error (Invalid("x")) match make () with | Ok(_) -> false | Error (Invalid(_)) -> true = true
 
 // An expected keyboard-like enum cannot capture the standard bare None.
 type Key = Other | None let key (): Key = None let value = key () in value = compileerror="Expected TSum"
