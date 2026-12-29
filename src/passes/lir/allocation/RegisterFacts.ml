@@ -102,7 +102,7 @@ let getUsedVRegs instr =
         | _ -> Option.to_list (operandToVReg src)
       in
       a @ s
-  | LIR.HeapLoad (_, addr, _) | LIR.X64FloatHeapLoad (_, addr, _) ->
+  | LIR.HeapLoad (_, addr, _) | LIR.FloatHeapLoad (_, addr, _) ->
       regToVReg addr |> Option.to_list
   | LIR.RefCountInc (addr, _, _, _) -> regToVReg addr |> Option.to_list
   | LIR.RefCountDec (addr, _, _, _) -> regToVReg addr |> Option.to_list
@@ -291,7 +291,7 @@ let getDefinedFVReg instr =
       fregToId dest
   | LIR.FLoad (dest, _) -> fregToId dest
   | LIR.Int64ToFloat (dest, _) -> fregToId dest
-  | LIR.GpToFp (dest, _) | LIR.X64FloatHeapLoad (dest, _, _) -> fregToId dest
+  | LIR.GpToFp (dest, _) | LIR.FloatHeapLoad (dest, _, _) -> fregToId dest
   | LIR.FPhi (dest, _) -> fregToId dest
   | _ -> None
 

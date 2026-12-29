@@ -1357,8 +1357,9 @@ let selectInstr arch instr variantRegistry recordRegistry printRcContext
   | M.HeapLoad (dest, addr, offset, valueType) -> (
       let addr = vregToLIRReg addr in
       match valueType with
-      | Some AST.TFloat64 when arch = Platform.X86_64 ->
-          pure (L.X64FloatHeapLoad (vregToLIRFReg dest, addr, offset))
+      | Some AST.TFloat64
+        when arch = Platform.X86_64 || fixedOffset (Int64.of_int offset) ->
+          pure (L.FloatHeapLoad (vregToLIRFReg dest, addr, offset))
       | Some AST.TFloat64 ->
           let temp = L.Physical L.X9 in
           Ok
@@ -1436,6 +1437,11 @@ let selectInstr arch instr variantRegistry recordRegistry printRcContext
       let+ loads, reg, next = ensure ptr state in
       ( loads @ [ L.SaveRegs ([], []); L.MappedFree reg; L.RestoreRegs ([], []) ],
         next )
+  | M.RawGet (dest, ptr, M.Int64Const offset, Some AST.TFloat64)
+    when arch = Platform.ARM64 && fixedOffset offset ->
+      integerUnary
+        (fun p -> L.FloatHeapLoad (vregToLIRFReg dest, p, Int64.to_int offset))
+        ptr
   | M.RawGet (dest, ptr, M.Int64Const offset, valueType)
     when valueType <> Some AST.TFloat64 && fixedOffset offset ->
       integerUnary

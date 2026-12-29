@@ -242,7 +242,7 @@ type instr =
   | Int64ToFloat of fReg * reg
   | FloatToInt64 of reg * fReg
   | GpToFp of fReg * reg
-  | X64FloatHeapLoad of fReg * reg * int
+  | FloatHeapLoad of fReg * reg * int
   | FpToGp of reg * fReg
   | HeapAlloc of reg * int
   | HeapStore of reg * int * operand * AST.semanticType option
