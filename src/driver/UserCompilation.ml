@@ -52,17 +52,31 @@ let roundOne value =
 let detail verbosity value =
   log verbosity 2 ("        " ^ FloatFormat.roundTrip (roundOne value) ^ "ms")
 
-(*
-   Compile a user/test program against a prebuilt stdlib/preamble context
-   Pass 1: Parse user code only
-   Concrete helper and Stdlib specialization names encode their
-   complete type arguments. A user unit can request a function already
-   supplied by the prebuilt stdlib, with context-specific lowering
-   making the allocated bodies differ. Keep the stdlib copy, which is
-   first and has the complete stdlib registries. The same holds for a
-   user unit that declares a function the stdlib carries under a
-   non-Stdlib name (Darklang.LanguageTools.* is in both).
-*)
+(* Full programs optimize concrete generic bodies together with their callers.
+   A direct call to a shared equality dependency (e.g. the list tail used
+   in a match) uses its library implementation. If another specialization
+   needs that dependency, keep it in the same optimization group as the
+   equality helpers below. Test expressions use the prepared library. *)
+let programSpecializations bodies shared functions entry =
+  let rec visit seen acc = function
+    | [] -> acc
+    | id :: pending when F.mem id seen -> visit seen acc pending
+    | id :: pending -> (
+        let seen = F.add id seen in
+        match FunctionIdMap.tryFind id bodies with
+        | None -> visit seen acc pending
+        | Some func ->
+            let calls = SSACallGraph.addReferences func F.empty in
+            visit seen (func :: acc) (F.elements calls @ pending))
+  in
+  let local =
+    List.fold_left
+      (fun ids (func : SSAANF.functionDef) -> F.add func.SSAANF.id ids)
+      F.empty functions
+  in
+  let roots = SSACallGraph.referencesFromFunctions (entry :: functions) in
+  visit local [] (F.elements (F.diff roots shared))
+
 let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
   let start = Int64.to_float (Mtime_clock.elapsed_ns ()) /. 1e6 in
   let elapsed () =
@@ -227,12 +241,30 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
             not (S.mem func.SSAANF.name plan.P.skipFunctionNames))
           user.R.userFunctions
       in
+      let entryName = "__dark_compiler_program_entry" in
+      let entryId = AST.namedFunctionId entryName in
+      let startId = AST.namedFunctionId "_start" in
+      let registry = R.registriesOfUserOnly user in
+      let* entry =
+        R.synthesizeEntryFunction registry entryId entryName boundary
+          user.R.mainExpr
+      in
+      let functions =
+        match plan.P.mode with
+        | O.TestExpression -> functions
+        | O.FullProgram ->
+            programSpecializations plan.P.stdlib.X.specializationBodies
+              plan.P.stdlib.X.equalityDependencies functions entry
+            @ functions
+      in
       let roots =
         List.filter_map
           (fun (func : SSAANF.functionDef) ->
             if
               Text.startsWith func.SSAANF.name "__dark_json_"
               || Text.startsWith func.SSAANF.name "__dark_eq_"
+              || plan.P.mode = O.FullProgram
+                 && F.mem func.SSAANF.id plan.P.stdlib.X.equalityDependencies
               || F.mem func.SSAANF.id user.R.nonInlineableFunctionNames
             then Some func.SSAANF.id
             else None)
@@ -258,15 +290,11 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
           (fun (func : SSAANF.functionDef) ->
             Output.println ("    - " ^ func.SSAANF.name))
           functions);
-      let entryName = "__dark_compiler_program_entry" in
-      let entryId = AST.namedFunctionId entryName in
-      let startId = AST.namedFunctionId "_start" in
       let reserved =
         List.exists
           (fun (func : SSAANF.functionDef) -> func.SSAANF.name = entryName)
           functions
       in
-      let registry = R.registriesOfUserOnly user in
       let returns =
         X.mergeReturnTypes plan.P.baseContext.X.returnTypes
           user.R.localReturnTypes
@@ -355,10 +383,6 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
               (worker.SSAANF.name, worker.SSAANF.returnType)
               returns)
           returns workers
-      in
-      let* entry =
-        R.synthesizeEntryFunction registry entryId entryName boundary
-          user.R.mainExpr
       in
       let prune functions =
         if
@@ -621,7 +645,26 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
           (fun (left : LIR.functionDef) (right : LIR.functionDef) ->
             StringOrder.compare left.LIR.name right.LIR.name)
       in
-      let stdlib = byName stdlib in
+      (* A caller-optimized instance retains its library ABI. Emit just that
+         body when it survived optimization and tree shaking. *)
+      let stdlib =
+        let specialized =
+          List.fold_left
+            (fun ids (func : LIR.functionDef) ->
+              if
+                FunctionIdMap.containsKey func.LIR.id
+                  plan.P.stdlib.X.specializationBodies
+                || Text.startsWith func.LIR.name "__dark_eq_"
+                || Text.startsWith func.LIR.name "__dark_compare_"
+              then F.add func.LIR.id ids
+              else ids)
+            F.empty finalUser
+        in
+        List.filter
+          (fun (func : LIR.functionDef) -> not (F.mem func.LIR.id specialized))
+          stdlib
+        |> byName
+      in
       let finalUser = byName finalUser in
       let deduplicate functions =
         let prebuilt = X.addFunctionNames S.empty stdlib in
@@ -646,8 +689,8 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
         in
         List.rev retained
       in
-      (* x64 emits one symbol per function name, so discard duplicate specializations there.
-     ARM64 emission has historically retained the user copies; preserving that selection also preserves specialization. *)
+      (* x64 additionally requires a single symbol for overlapping source
+         declarations, e.g. a package also carried by the library. *)
       let all =
         match plan.P.baseContext.X.target with
         | Platform.LinuxX86_64 | Platform.MacOSX86_64 -> deduplicate (stdlib @ finalUser)

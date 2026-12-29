@@ -10,7 +10,7 @@ let ( let* ) = Result.bind
 
 let convertProgramToSSA typedAst =
   let moduleRegistry = DarkStdlib.buildModuleRegistry () in
-  let* monomorphized = PrepareFunctions.monomorphize typedAst in
+  let* monomorphized, _ = PrepareFunctions.monomorphize typedAst in
   let inlined = InlineLambdas.inlineLambdasInProgram monomorphized in
   let records, variants =
     LiftFunctions.prepareLambdaLiftBaseTypes StringOrder.Map.empty

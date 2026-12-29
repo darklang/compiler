@@ -83,7 +83,6 @@ let collectLocalSpecs genericDefs program =
 type monomorphizationMode =
   | Monomorphize of SpecializationIdentity.genericFuncDefs option
   | ReplaceTypeApps of SpecializationIdentity.specRegistry
-  | SpecializeLocalAndReplace of SpecializationIdentity.specRegistry
 
 (* Import inherited checked values before specialization so their bodies cross
    every preparation boundary together with local declarations. *)
@@ -692,59 +691,38 @@ let missingInheritedValues inheritedValues program =
       && M.exists (fun name _ -> AST.topLevelValueId name = id) inheritedValues)
     used
 
-let rec specializeProgram ?prepare ?(seed = BS.empty) mode inheritedValues
-    recorder original =
+let rec specializeProgram ?prepare ?(seed = BS.empty) ~available mode
+    inheritedValues recorder original =
   let program =
     measure recorder "AST -> SSA Preparation: Value Import" (fun () ->
         importInheritedValuesWith seed recorder inheritedValues original)
   in
   (* Specializing a stdlib generic can bring in a body naming a value nothing
      imported yet (Dict.isEmpty's Dict.empty): import it and specialize again. *)
-  let* specialized = specializeOnce ?prepare mode recorder program in
+  let* specialized, specs =
+    specializeOnce ?prepare ~available mode recorder program
+  in
   let missing =
     BS.diff (missingInheritedValues inheritedValues specialized) seed
   in
-  if BS.is_empty missing then Ok specialized
+  if BS.is_empty missing then Ok (specialized, specs)
   else
-    specializeProgram ?prepare ~seed:(BS.union seed missing) mode
+    specializeProgram ?prepare ~available ~seed:(BS.union seed missing) mode
       inheritedValues recorder original
 
-and specializeOnce ?prepare mode recorder program =
+and specializeOnce ?prepare ~available mode recorder program =
   measure recorder "AST -> SSA Preparation: Monomorphization" (fun () ->
       match mode with
       | Monomorphize None -> PrepareFunctions.monomorphize ?prepare program
       | Monomorphize (Some defs) ->
-          PrepareFunctions.monomorphizeWithExternalDefs ?prepare defs program
+          PrepareFunctions.monomorphizeWithExternalDefs ?prepare ~available defs
+            program
       | ReplaceTypeApps registry ->
-          Monomorphization.replaceTypeAppsInProgramWithRegistry registry program
-      | SpecializeLocalAndReplace registry ->
-          let genericDefs =
-            SpecializationIdentity.extractGenericFuncDefs program
-          in
-          if M.is_empty genericDefs then
+          let* program =
             Monomorphization.replaceTypeAppsInProgramWithRegistry registry
               program
-          else
-            let localSpecs = collectLocalSpecs genericDefs program in
-            let* specialization =
-              Monomorphization.specializeFromSpecs (C.programSymbols program)
-                genericDefs localSpecs
-            in
-            let combined =
-              mergeSpecRegistries registry
-                specialization.SpecializationIdentity.specRegistry
-            in
-            let _, items = C.viewProgram program in
-            let symbols, specializedFunctions =
-              SpecializationIdentity.importSpecializedFunctions
-                specialization.SpecializationIdentity.symbols
-                specialization.SpecializationIdentity.specializedFuncs
-            in
-            let topLevels =
-              List.map (fun func -> C.FunctionDef func) specializedFunctions
-            in
-            Monomorphization.replaceTypeAppsInProgramWithRegistry combined
-              (C.programFromCheckedParts (symbols, topLevels @ items)))
+          in
+          Ok (program, registry))
 
 let prepareSpecializedProgramForSSA baseTypeReg baseVariantLookup baseFuncNames
     baseFunctions recorder monomorphized =
@@ -775,10 +753,10 @@ let prepareSpecializedProgramForSSA baseTypeReg baseVariantLookup baseFuncNames
           inlined)
   else Ok monomorphized
 
-let prepareProgramForSSA ?prepare mode baseTypeReg baseVariantLookup
+let prepareProgramForSSA ?prepare ~available mode baseTypeReg baseVariantLookup
     baseFuncNames baseFunctions inheritedValues recorder program =
-  let* monomorphized =
-    specializeProgram ?prepare mode inheritedValues recorder program
+  let* monomorphized, _ =
+    specializeProgram ?prepare ~available mode inheritedValues recorder program
   in
   prepareSpecializedProgramForSSA baseTypeReg baseVariantLookup baseFuncNames
     baseFunctions recorder monomorphized
@@ -787,7 +765,7 @@ let prepareProgramForSSA ?prepare mode baseTypeReg baseVariantLookup
    expression is compiled. Close their generated collection dependencies here,
    before lambda lowering or reusable native code can preserve the placeholder. *)
 let prepareDiagnosticRenderers env definitions isCompiled registry program =
-  let rec materialize registry program =
+  let rec materialize registry externalSpecs program =
     let symbols, tops =
       ValueRendering.rewriteDiagnosticRenderers env.Types.indexedTypeReg
         env.Types.indexedSumTypeReg program
@@ -795,7 +773,7 @@ let prepareDiagnosticRenderers env definitions isCompiled registry program =
     in
     let symbols, tops =
       CheckedMaterializeHelpers.materializeEqHelpersInTopLevelsWithIndexedSums
-        symbols env.Types.aliasReg env.Types.indexedTypeReg
+        ~isCompiled symbols env.Types.aliasReg env.Types.indexedTypeReg
         env.Types.variantLookup env.Types.indexedSumTypeReg tops
     in
     let tops =
@@ -808,13 +786,23 @@ let prepareDiagnosticRenderers env definitions isCompiled registry program =
     let requested =
       collectLocalSpecs definitions program
       |> K.filter (fun key ->
-          not (SpecializationIdentity.SpecMap.mem key registry))
+          not
+            (SpecializationIdentity.SpecMap.mem key registry
+            || K.mem key externalSpecs))
     in
     if K.is_empty requested then
-      Monomorphization.replaceTypeAppsInProgramWithRegistry registry program
+      let replacements =
+        Monomorphization.registryWithExternalSpecs registry externalSpecs
+      in
+      let* program =
+        Monomorphization.replaceTypeAppsInProgramWithRegistry replacements
+          program
+      in
+      Ok (program, registry)
     else
       let* specialization =
-        Monomorphization.specializeFromSpecs symbols definitions requested
+        Monomorphization.specializeFromSpecs ~available:registry symbols
+          definitions requested
       in
       let symbols, functions =
         SpecializationIdentity.importSpecializedFunctions
@@ -834,20 +822,12 @@ let prepareDiagnosticRenderers env definitions isCompiled registry program =
             else Some (C.FunctionDef func))
           functions
       in
-      let registry =
-        K.fold
-          (fun (name, types) registry ->
-            SpecializationIdentity.SpecMap.add (name, types)
-              (SpecializationIdentity.specName name types)
-              registry)
-          specialization.SpecializationIdentity.externalSpecs
-          (mergeSpecRegistries registry
-             specialization.SpecializationIdentity.specRegistry)
-      in
-      materialize registry
+      materialize specialization.SpecializationIdentity.specRegistry
+        (K.union externalSpecs
+           specialization.SpecializationIdentity.externalSpecs)
         (C.programFromCheckedParts (symbols, newFunctions @ tops))
   in
-  materialize registry program
+  materialize registry K.empty program
 
 let buildRegistriesForProgram recorder baseSymbols symbols
     baseProvidesModuleFunctionParams moduleRegistry baseRegistries typeDefs
@@ -904,6 +884,7 @@ let buildRegistriesForProgram recorder baseSymbols symbols
   (merged, localRegistries, resolvedFunctions)
 
 type declarationConversion = {
+  specRegistry : SpecializationIdentity.specRegistry;
   symbols : C.symbols;
   functions : SSAANF.functionDef list;
   registries : AST_to_SSA.registries;
@@ -956,18 +937,13 @@ let convertTypedDeclarationsWithTrace recorder baseContext mode env typedProgram
     | None -> emptyRegistries moduleRegistry
   in
   let symbols = C.programSymbols typedProgram in
+  (* Composing the checked declarations already merged the two catalogs. *)
   let baseRegistries =
-    let inherited = Option.map (fun context -> context.X.symbols) baseContext in
-    List.fold_left
-      (fun (r : AST_to_SSA.registries) (id, name) ->
-        {
-          r with
-          AST_to_SSA.functionIds = M.add name id r.AST_to_SSA.functionIds;
-          functionNames =
-            FunctionIdMap.addName id name r.AST_to_SSA.functionNames;
-        })
-      baseRegistries
-      (C.functionsAddedSince inherited symbols)
+    {
+      baseRegistries with
+      AST_to_SSA.functionIds = C.functionIds symbols;
+      functionNames = C.functionNames symbols;
+    }
   in
   let baseFuncNames =
     match baseContext with
@@ -1001,22 +977,28 @@ let convertTypedDeclarationsWithTrace recorder baseContext mode env typedProgram
     | Some context -> M.fold M.add local context.X.genericFuncDefs
     | None -> local
   in
+  let isCompiled name = S.mem name baseFuncNames in
   let prepare program =
     let symbols, tops = CheckedAST.viewProgram program in
     let symbols, tops =
       CheckedMaterializeHelpers.materializeEqHelpersInTopLevelsWithIndexedSums
-        symbols env.Types.aliasReg env.Types.indexedTypeReg
-        env.Types.variantLookup env.Types.indexedSumTypeReg tops
+        ~isCompiled symbols env.Types.aliasReg
+        env.Types.indexedTypeReg env.Types.variantLookup
+        env.Types.indexedSumTypeReg tops
     in
     CheckedAST.programFromCheckedParts (symbols, tops)
   in
-  let* specialized =
-    specializeProgram ~prepare mode inheritedValues recorder typedProgram
+  let available =
+    match baseContext with
+    | None -> SpecializationIdentity.SpecMap.empty
+    | Some context -> context.X.specRegistry
   in
-  let* specialized =
-    prepareDiagnosticRenderers env definitions
-      (fun name -> S.mem name baseFuncNames)
-      SpecializationIdentity.SpecMap.empty specialized
+  let* specialized, specs =
+    specializeProgram ~prepare ~available mode inheritedValues recorder
+      typedProgram
+  in
+  let* specialized, specRegistry =
+    prepareDiagnosticRenderers env definitions isCompiled specs specialized
   in
   let* liftedProgram =
     prepareSpecializedProgramForSSA baseTypeReg baseVariantLookup baseFuncNames
@@ -1076,6 +1058,7 @@ let convertTypedDeclarationsWithTrace recorder baseContext mode env typedProgram
   Ok
     {
       symbols;
+      specRegistry;
       functions = converted.AST_to_SSA.functions;
       registries;
       localReturnTypes = extractReturnTypes localRegistries.AST_to_SSA.funcReg;
@@ -1120,37 +1103,36 @@ let convertTypedProgramToUserOnlyWithMode (baseContext : X.pipelineContext) mode
     just those missing specializations into the user compilation unit. *)
   let* typedProgram, mode, nonInlineableFunctionNames =
     measure recorder "AST -> SSA Dependency Planning" (fun () ->
-        let addMissing baseRegistry rebuildMode =
-          (* A local generic function's body may instantiate a stdlib generic
-      only once the local one is itself specialized (a fold over
-      Parser<a> inside choice<'a>, called as choice<String>), so
-      specialize the local generics first and request what their
-      specialized bodies reach: specializeFromSpecs reports those as
-      ExternalSpecs. The later local specialization repeats this work
-      on the same input and lands on the same names. *)
-          let localGenericDefs =
+        let addMissing baseRegistry =
+          (* Keep the concrete local bodies that exposed library requests.
+             They and their callers must use the same specialization names. *)
+          let generic =
             SpecializationIdentity.extractGenericFuncDefs typedProgram
           in
-          let* reachedThroughLocalGenerics =
-            if M.is_empty localGenericDefs then Ok K.empty
+          let* typedProgram, baseRegistry =
+            if M.is_empty generic then Ok (typedProgram, baseRegistry)
             else
-              let localSpecs =
-                collectLocalSpecs localGenericDefs typedProgram
-              in
-              let* specialization =
-                Monomorphization.specializeFromSpecs
+              let* local =
+                Monomorphization.specializeFromSpecs ~available:baseRegistry
                   (C.programSymbols typedProgram)
-                  localGenericDefs localSpecs
+                  generic
+                  (collectLocalSpecs generic typedProgram)
+              in
+              let symbols, functions =
+                SpecializationIdentity.importSpecializedFunctions
+                  local.SpecializationIdentity.symbols
+                  local.SpecializationIdentity.specializedFuncs
+              in
+              let tops =
+                List.map (fun func -> C.FunctionDef func) functions
+                @ C.programTopLevels typedProgram
               in
               Ok
-                (K.filter
-                   (fun (name, _) -> M.mem name baseContext.X.genericFuncDefs)
-                   specialization.SpecializationIdentity.externalSpecs)
+                ( C.programFromCheckedParts (symbols, tops),
+                  local.SpecializationIdentity.specRegistry )
           in
           let requested =
-            K.union
-              (collectLocalSpecs baseContext.X.genericFuncDefs typedProgram)
-              reachedThroughLocalGenerics
+            collectLocalSpecs baseContext.X.genericFuncDefs typedProgram
           in
           let initialSymbols, items = C.viewProgram typedProgram in
           let localNames =
@@ -1172,12 +1154,11 @@ let convertTypedProgramToUserOnlyWithMode (baseContext : X.pipelineContext) mode
             if K.is_empty missing then Ok (registry, accFunctions, symbols)
             else
               let* specialization =
-                Monomorphization.specializeFromSpecs symbols
+                Monomorphization.specializeFromSpecs ~available:registry symbols
                   baseContext.X.genericFuncDefs missing
               in
               let combined =
-                mergeSpecRegistries registry
-                  specialization.SpecializationIdentity.specRegistry
+                specialization.SpecializationIdentity.specRegistry
               in
               let symbols, specializedFunctions =
                 SpecializationIdentity.importSpecializedFunctions
@@ -1241,14 +1222,10 @@ let convertTypedProgramToUserOnlyWithMode (baseContext : X.pipelineContext) mode
             List.map (fun (fn : C.functionDef) -> fn.C.id) newFunctions
             |> F.of_list
           in
-          Ok (program, rebuildMode combined, names)
+          Ok (program, ReplaceTypeApps combined, names)
         in
         match mode with
-        | ReplaceTypeApps registry ->
-            addMissing registry (fun registry -> ReplaceTypeApps registry)
-        | SpecializeLocalAndReplace registry ->
-            addMissing registry (fun registry ->
-                SpecializeLocalAndReplace registry)
+        | ReplaceTypeApps registry -> addMissing registry
         | Monomorphize _ -> Ok (typedProgram, mode, F.empty))
   in
   let typedProgram =
@@ -1297,10 +1274,10 @@ let convertTypedProgramToUserOnlyWithMode (baseContext : X.pipelineContext) mode
   in
   let* liftedProgram =
     measure recorder "AST -> SSA Program Preparation" (fun () ->
-        prepareProgramForSSA ~prepare mode baseContext.X.lambdaLiftTypeReg
-          baseContext.X.lambdaLiftVariantLookup baseContext.X.baseFuncNames
-          baseContext.X.lambdaLiftFunctions baseContext.X.checkedValues recorder
-          typedProgram)
+        prepareProgramForSSA ~prepare ~available:baseContext.X.specRegistry mode
+          baseContext.X.lambdaLiftTypeReg baseContext.X.lambdaLiftVariantLookup
+          baseContext.X.baseFuncNames baseContext.X.lambdaLiftFunctions
+          baseContext.X.checkedValues recorder typedProgram)
   in
   let* ( symbols,
          registries,

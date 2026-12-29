@@ -1,6 +1,7 @@
 (* PrepareFunctions.ml - Expose whole-program generic preparation entry points. *)
 let monomorphize ?prepare program =
   Monomorphization.monomorphizeWithGenericFuncDefs ?prepare
+    ~available:SpecializationIdentity.SpecMap.empty
     (SpecializationIdentity.extractGenericFuncDefs program)
     program
 
@@ -9,12 +10,13 @@ let monomorphize ?prepare program =
    function bodies are passed in as externalGenericDefs so they can be specialized
    without merging the full stdlib AST with user code.
    Uses iterative approach: keep specializing until no new concrete TypeApps are found *)
-let monomorphizeWithExternalDefs ?prepare externalDefs program =
+let monomorphizeWithExternalDefs ?prepare ~available externalDefs program =
   let local = SpecializationIdentity.extractGenericFuncDefs program in
   (* Merge external defs with local defs (local takes precedence) *)
   let definitions =
     StringOrder.Map.fold StringOrder.Map.add local externalDefs
   in
-  Monomorphization.monomorphizeWithGenericFuncDefs ?prepare definitions program
+  Monomorphization.monomorphizeWithGenericFuncDefs ?prepare ~available
+    definitions program
 (* Convert CheckedAST.BinOp to ANF.BinOp
    Note: StringConcat is handled separately as ANF.StringConcat CExpr *)

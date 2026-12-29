@@ -11,6 +11,7 @@ val collectCalledFunctions :
   CheckedAST.expr -> SpecializationIdentity.FunctionSet.t
 
 val specializeFromSpecs :
+  ?available:SpecializationIdentity.specRegistry ->
   CheckedAST.symbols ->
   SpecializationIdentity.genericFuncDefs ->
   SpecializationIdentity.SpecSet.t ->
@@ -38,10 +39,16 @@ val replaceTypeAppsInProgramWithRegistry :
   CheckedAST.program ->
   (CheckedAST.program, string) result
 
+val registryWithExternalSpecs :
+  SpecializationIdentity.specRegistry ->
+  SpecializationIdentity.SpecSet.t ->
+  SpecializationIdentity.specRegistry
+
 val monomorphizeWithGenericFuncDefs :
   ?prepare:(CheckedAST.program -> CheckedAST.program) ->
+  available:SpecializationIdentity.specRegistry ->
   SpecializationIdentity.genericFuncDefs ->
   CheckedAST.program ->
-  (CheckedAST.program, string) result
+  (CheckedAST.program * SpecializationIdentity.specRegistry, string) result
 
 val programNeedsLambdaLowering : StringOrder.Set.t -> CheckedAST.program -> bool

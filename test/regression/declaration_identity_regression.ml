@@ -157,8 +157,10 @@ let emptyListInstances prefix body =
   let ast = get (WrittenParsing.parse Validation.Script source) in
   let _, program = get (WrittenChecking.checkSourceUnits false true [ ast ]) in
   let definitions = SpecializationIdentity.extractGenericFuncDefs program in
-  let specialized =
-    get (Monomorphization.monomorphizeWithGenericFuncDefs definitions program)
+  let specialized, _ =
+    get
+      (Monomorphization.monomorphizeWithGenericFuncDefs
+         ~available:SpecializationIdentity.SpecMap.empty definitions program)
   in
   C.programTopLevels specialized
   |> List.filter_map (function
@@ -187,6 +189,53 @@ let () =
     ("let flag (x: Bool) : Bool = x\n"
    ^ "val answer = isEmpty(choose(flag(true), []))\n"
    ^ "answer && isEmpty(choose(flag(false), []))")
+
+(* A client asks for one inherited instance directly and through a generic
+   wrapper. A different type argument must still produce a distinct identity. *)
+let () =
+  let module S = SpecializationIdentity in
+  let get = function Ok x -> x | Error message -> failwith message in
+  let source =
+    "let identity(x: 'a) : 'a = x\n" ^ "let wrap(x: 'a) : 'a = identity(x)\n"
+    ^ "wrap(1s64)"
+  in
+  let ast = get (WrittenParsing.parse Validation.Script source) in
+  let _, program = get (WrittenChecking.checkSourceUnits false true [ ast ]) in
+  let definitions = S.extractGenericFuncDefs program in
+  let key = ("identity", [ AST.TInt64 ]) in
+  let library =
+    get
+      (Monomorphization.specializeFromSpecs (C.programSymbols program)
+         definitions (S.SpecSet.singleton key))
+  in
+  let extend requests =
+    get
+      (Monomorphization.specializeFromSpecs ~available:library.S.specRegistry
+         library.S.symbols definitions
+         (S.SpecSet.of_list requests))
+  in
+  let requests = [ ("wrap", [ AST.TInt64 ]); ("identity", [ AST.TBool ]) ] in
+  let check result =
+    let ids =
+      List.map (fun artifact -> artifact.S.func.C.id) result.S.specializedFuncs
+      |> List.sort AST.compareFunctionId
+    in
+    let expected =
+      List.map
+        (fun (name, args) -> AST.namedFunctionId (S.specName name args))
+        requests
+      |> List.sort AST.compareFunctionId
+    in
+    require
+      (S.SpecSet.is_empty result.S.externalSpecs)
+      "An inherited instance became an unresolved external";
+    require
+      (S.SpecMap.cardinal result.S.specRegistry = 3)
+      "Extending a specialization registry lost an instance";
+    require (ids = expected) "Client and library do not own disjoint instances"
+  in
+  check (extend requests);
+  check (extend (key :: requests))
 
 (* A second enum with a case of the same spelling changes the runtime layout
    of this program. Checked references must still identify the same case. *)

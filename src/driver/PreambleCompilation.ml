@@ -3,7 +3,6 @@ module X = CompilationContexts
 module P = SourcePreparation
 module M = StringOrder.Map
 module S = StringOrder.Set
-module K = SpecializationIdentity.SpecMap
 
 let ( let* ) = Result.bind
 
@@ -56,8 +55,8 @@ let buildCheckedContext (stdlib : X.stdlibResult)
     X.buildContext
       ~parent:
         (stdlib.X.context, conversion.P.localReturnTypes, conversion.P.functions)
-      stdlib.X.context.X.target conversion.P.symbols env values merged K.empty
-      registries names returns
+      stdlib.X.context.X.target conversion.P.symbols env values merged
+      conversion.P.specRegistry registries names returns
   in
   let context =
     {
@@ -179,7 +178,7 @@ let buildPreambleContextFromAnalysis (stdlib : X.stdlibResult)
       ~parent:
         (stdlib.X.context, conversion.P.localReturnTypes, conversion.P.functions)
       stdlib.X.context.X.target conversion.P.symbols analysis.X.typeCheckEnv
-      values generic specs registries names returns
+      values generic conversion.P.specRegistry registries names returns
   in
   let context =
     {

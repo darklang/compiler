@@ -49,7 +49,7 @@ let buildCompilePlan (request : X.compileRequest) =
     | O.FullProgram ->
         SourcePreparation.Monomorphize (Some context.X.genericFuncDefs)
     | O.TestExpression ->
-        SourcePreparation.SpecializeLocalAndReplace context.X.specRegistry
+        SourcePreparation.ReplaceTypeApps context.X.specRegistry
   in
   {
     P.allowInternal = request.X.allowInternal;
