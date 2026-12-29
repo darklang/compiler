@@ -109,7 +109,7 @@ Stdlib.Result.isError (promote (Darklang.LanguageTools.RuntimeTypes.Dval.DFloat(
       fakeType (),
       fakeType (),
       [],
-      Stdlib.Dict.fromListOverwritingDuplicates(
+      Stdlib.Dict.fromEntries(
         [ ("a", int(1)), ("b", Darklang.LanguageTools.RuntimeTypes.Dval.DBool(true)) ])))
  with
  | Ok (ERecord(_, _, _, fields)) -> Stdlib.List.length(fields)

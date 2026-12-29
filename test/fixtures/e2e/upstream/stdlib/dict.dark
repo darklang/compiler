@@ -34,20 +34,20 @@ module Filter =
   // @compiler error-message runtime: "Darklang.Stdlib.Dict.filter's 2nd parameter `fn` returned Int64 (2), but should return Bool" reason=diagnostic-difference
   Stdlib.Dict.filter((Dict { "a": 1s64, "b": 2s64, "c": 3s64 }), (fun k v -> 2s64)) = error="Encountered a condition that must be a Bool, but got an Int64 (2)"
 module FromListOverwritingDuplicates =
-  Stdlib.Dict.fromListOverwritingDuplicates([]) = (Dict { })
+  Stdlib.Dict.fromEntries([]) = (Dict { })
 
-  (Stdlib.Dict.fromListOverwritingDuplicates([ ("duplicate_key", 1s64), ("b", 2s64), ("duplicate_key", 3s64) ])) =
+  (Stdlib.Dict.fromEntries([ ("duplicate_key", 1s64), ("b", 2s64), ("duplicate_key", 3s64) ])) =
     (Dict { "b": 2s64, "duplicate_key": 3s64 })
 
-  Stdlib.Dict.fromListOverwritingDuplicates([ ("a", 1s64), ("b", 2s64), ("c", 3s64) ]) =
+  Stdlib.Dict.fromEntries([ ("a", 1s64), ("b", 2s64), ("c", 3s64) ]) =
     (Dict { "c": 3s64, "b": 2s64, "a": 1s64 })
 
   // @compiler blocked: compiler-gap
-  Stdlib.Dict.fromListOverwritingDuplicates([ Builtin.testRuntimeError("err") ]) = error="Uncaught exception: err"
-  Stdlib.Dict.fromListOverwritingDuplicates([ (1s64, 2s64) ]) = Dict { 1s64: 2s64 }
+  Stdlib.Dict.fromEntries([ Builtin.testRuntimeError("err") ]) = error="Uncaught exception: err"
+  Stdlib.Dict.fromEntries([ (1s64, 2s64) ]) = Dict { 1s64: 2s64 }
 
 #compileerror="Expected TList"
-  Stdlib.Dict.fromListOverwritingDuplicates([ 1s64 ]) = error="Darklang.Stdlib.Dict.fromListOverwritingDuplicates's 1st parameter `entries` expects List<(_ * _)>, but got List<Int64> ([1])"
+  Stdlib.Dict.fromEntries([ 1s64 ]) = error="Darklang.Stdlib.Dict.fromEntries's 1st parameter `entries` expects List<(_ * _)>, but got List<Int64> ([1])"
 module FromList =
   Stdlib.Dict.fromList([]) = (Dict { })
 
@@ -145,7 +145,7 @@ module NonStringKeys =
 
 #compileerror="Expected TInt64, got TString"
     Stdlib.Dict.set(
-      (Stdlib.Dict.fromListOverwritingDuplicates([ (1s64, "a") ])),
+      (Stdlib.Dict.fromEntries([ (1s64, "a") ])),
       "b",
       "c") = error="Darklang.Stdlib.Dict.set's 2nd parameter `key` expects Int64, but got String (\"b\")"
 

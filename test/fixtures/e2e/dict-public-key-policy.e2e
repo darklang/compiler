@@ -6,7 +6,7 @@ Stdlib.Dict.size (Stdlib.Dict.singleton([Stdlib.Blob.fromString("ok")], "value")
 Stdlib.Dict.size (Stdlib.Dict.singleton((Some (Stdlib.Blob.fromString("ok"))), "value")) = 1s64
 Stdlib.Dict.size (Stdlib.Dict.singleton((OpaqueKey { payload = Stdlib.Blob.fromString("ok") }), "value")) = 1s64
 Stdlib.Dict.size (Stdlib.Dict.fromList([(Stdlib.Blob.fromString("ok"), "value")])) = 1s64
-Stdlib.Dict.size (Stdlib.Dict.fromListOverwritingDuplicates([(Stdlib.Blob.fromString("ok"), "value")])) = 1s64
+Stdlib.Dict.size (Stdlib.Dict.fromEntries([(Stdlib.Blob.fromString("ok"), "value")])) = 1s64
 Stdlib.Dict.get((Dict { (Stdlib.Blob.fromString("ok")): "value" }), (Stdlib.Blob.fromString("ok"))) = Some("value")
 let absentBlob () : Stdlib.Option.Option<Bytes> = None
 Stdlib.Dict.get((Stdlib.Dict.singleton((absentBlob ()), "empty")), (absentBlob ())) = Some("empty")

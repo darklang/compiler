@@ -545,7 +545,7 @@ let dictToEntries(dict: Dict<'k, 'v>): List<('k * 'v)> =
 
 
 let dictFromEntries<'k, 'v>(entries: List<(k * v)>): Dict<k, v> =
-    Darklang.Stdlib.Dict.fromListOverwritingDuplicates(entries)
+    Darklang.Stdlib.Dict.fromEntries(entries)
 
 
 let mathCos(value: Float): Float =

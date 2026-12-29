@@ -130,12 +130,12 @@ module Collections =
   // @compiler blocked: compiler-gap
   pp (Stdlib.Dict.empty) = "{}"
   // @compiler blocked: compiler-gap
-  pp (Stdlib.Dict.fromListOverwritingDuplicates([ ("a", 1), ("b", 2) ])) = "{ \"a\": 1, \"b\": 2 }"
+  pp (Stdlib.Dict.fromEntries([ ("a", 1), ("b", 2) ])) = "{ \"a\": 1, \"b\": 2 }"
 
   // @compiler blocked: compiler-gap
-  pp (Stdlib.Dict.fromListOverwritingDuplicates([ ("has-hyphen", 1) ])) = "{ \"has-hyphen\": 1 }"
+  pp (Stdlib.Dict.fromEntries([ ("has-hyphen", 1) ])) = "{ \"has-hyphen\": 1 }"
   // @compiler blocked: compiler-gap
-  pp (Stdlib.Dict.fromListOverwritingDuplicates([ ("type", 1) ])) = "{ \"type\": 1 }"
+  pp (Stdlib.Dict.fromEntries([ ("type", 1) ])) = "{ \"type\": 1 }"
   // @compiler blocked: compiler-gap
   pp (Dict { 1s64: "one", 2s64: "two" }) = "{ 1: \"one\", 2: \"two\" }"
   // @compiler blocked: compiler-gap

@@ -87,20 +87,20 @@ Stdlib.Http.responseWithJson(200s64, "test") =
 // parseQueryString: ports the old _middleware.dark fixture.
 module ParseQueryString =
   Stdlib.Http.parseQueryString("https://darklang.com?x=6&x=7&myString=todo") =
-    Stdlib.Dict.fromListOverwritingDuplicates([ ("x", "7"), ("myString", "todo") ])
+    Stdlib.Dict.fromEntries([ ("x", "7"), ("myString", "todo") ])
 
   // Bare keys (no `=`) get empty-string values.
   Stdlib.Http.parseQueryString("https://darklang.com?flag") =
-    Stdlib.Dict.fromListOverwritingDuplicates([ ("flag", "") ])
+    Stdlib.Dict.fromEntries([ ("flag", "") ])
 
   // `=` inside a value is preserved.
   Stdlib.Http.parseQueryString("https://x?token=a=b") =
-    Stdlib.Dict.fromListOverwritingDuplicates([ ("token", "a=b") ])
+    Stdlib.Dict.fromEntries([ ("token", "a=b") ])
 
   // Keys and values are both decoded.
   // @compiler blocked: compiler-gap
   Stdlib.Http.parseQueryString("https://x?q=List+map&n=A%2FB") =
-    Stdlib.Dict.fromListOverwritingDuplicates([ ("q", "List map"), ("n", "A/B") ])
+    Stdlib.Dict.fromEntries([ ("q", "List map"), ("n", "A/B") ])
 
 module UrlDecode =
   // What an HTML form sends for a space in a GET.
@@ -206,17 +206,17 @@ module RequestHeader =
     "Accept")) = Stdlib.Option.Option.Some("one")
 
 module ParseHeaders =
-  Stdlib.Http.parseHeaders("x: y") = Stdlib.Dict.fromListOverwritingDuplicates([ ("x", "y") ])
+  Stdlib.Http.parseHeaders("x: y") = Stdlib.Dict.fromEntries([ ("x", "y") ])
 
   // Multi-line, CRLF-tolerant.
   Stdlib.Http.parseHeaders("Content-Type: text/plain\r\nContent-Length: 42") =
-    Stdlib.Dict.fromListOverwritingDuplicates(
+    Stdlib.Dict.fromEntries(
       [ ("Content-Type", "text/plain"), ("Content-Length", "42") ])
 
   // `:` inside the value is preserved.
   Stdlib.Http.parseHeaders("X-Url: https://x?a=b") =
-    Stdlib.Dict.fromListOverwritingDuplicates([ ("X-Url", "https://x?a=b") ])
+    Stdlib.Dict.fromEntries([ ("X-Url", "https://x?a=b") ])
 
   // Blank lines + whitespace tolerance.
   Stdlib.Http.parseHeaders("\n  Foo:  bar  \n\n") =
-    Stdlib.Dict.fromListOverwritingDuplicates([ ("Foo", "bar") ])
+    Stdlib.Dict.fromEntries([ ("Foo", "bar") ])

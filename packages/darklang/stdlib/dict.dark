@@ -157,7 +157,7 @@ let __fromListOverwritingPublic<'k, 'v>(entries: List<(k * v)>, dict: Dict<k, v>
     | (key, value) :: tail ->
         Stdlib.Dict.__fromListOverwritingPublic<k, v>(tail, Stdlib.Dict.__setOverwriting(dict, __dict_check_key(key), value))
 
-let fromListOverwritingDuplicates<'k, 'v>(entries: List<(k * v)>): Dict<k, v> =
+let fromEntries<'k, 'v>(entries: List<(k * v)>): Dict<k, v> =
     Stdlib.Dict.__fromListOverwritingPublic<k, v>(entries, Stdlib.Dict.__empty<k, v>())
 
 let __fromListRejecting<'k, 'v>(entries: List<(k * v)>, dict: Dict<k, v>): Stdlib.Option.Option<Dict<k, v>> =

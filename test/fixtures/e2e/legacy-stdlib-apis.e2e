@@ -18,3 +18,5 @@ Stdlib.Base64.encodeText("é") = "w6k="
 Stdlib.Base64.urlEncodeTextUnpadded("é") = "w6k"
 Stdlib.String.base64Encode("é") = compileerror="Unknown function or value 'Stdlib.String.base64Encode'"
 Stdlib.String.base64UrlEncode("é") = compileerror="Unknown function or value 'Stdlib.String.base64UrlEncode'"
+Stdlib.Dict.fromEntries([("key", 1s64), ("key", 2s64)]) = Dict { "key": 2s64 }
+Stdlib.Dict.fromListOverwritingDuplicates([("key", 1s64)]) = compileerror="Unknown function or value 'Stdlib.Dict.fromListOverwritingDuplicates'"

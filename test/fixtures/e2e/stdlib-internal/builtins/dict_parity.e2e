@@ -32,7 +32,7 @@ Stdlib.Dict.set((Dict { "a": 1s64 }), "a", 2s64) = Dict { "a": 2s64 }
 let key = "d" + "ynamic" in Stdlib.Dict.set((Dict { "dynamic": 1s64 }), key, 2s64) = Dict { "dynamic": 2s64 }
 Stdlib.Dict.fromList ([("a", 1s64), ("b", 2s64)]) = (Dict { "a": 1s64, "b": 2s64 })
 Stdlib.Dict.fromList ([("a", 1s64), ("a", 2s64)]) = (Dict { "a": 2s64 })
-Stdlib.Dict.fromListOverwritingDuplicates ([("a", 1s64), ("b", 2s64), ("a", 3s64)]) = Dict { "a": 3s64, "b": 2s64 }
+Stdlib.Dict.fromEntries ([("a", 1s64), ("b", 2s64), ("a", 3s64)]) = Dict { "a": 3s64, "b": 2s64 }
 
 // All traversal-based operations use String ordering and key-then-value callbacks.
 Stdlib.Dict.keys (Dict { "c": 3s64, "a": 1s64, "b": 2s64 }) = ["a", "b", "c"]

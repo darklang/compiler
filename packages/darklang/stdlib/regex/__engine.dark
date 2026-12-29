@@ -598,7 +598,7 @@ let run(vm: Stdlib.Regex.__Engine.Vm, threads: List<(Int64 * Dict<Int64, Int64>)
     let current =
         match best with
         | Some(_) -> threads
-        | None -> Stdlib.List.reverse((Stdlib.Regex.__Engine.addThread(vm, 0, Stdlib.Dict.empty, Stdlib.Regex.__Engine.Step { cursor = cur, visited = Stdlib.Dict.fromListOverwritingDuplicates(Stdlib.List.map(threads, fun t -> let (pc, _) = t in (pc, true))), threads = Stdlib.List.reverse(threads) })).threads) in
+        | None -> Stdlib.List.reverse((Stdlib.Regex.__Engine.addThread(vm, 0, Stdlib.Dict.empty, Stdlib.Regex.__Engine.Step { cursor = cur, visited = Stdlib.Dict.fromEntries(Stdlib.List.map(threads, fun t -> let (pc, _) = t in (pc, true))), threads = Stdlib.List.reverse(threads) })).threads) in
     let following =
         match cur.rest with
         | c :: rest -> Stdlib.Regex.__Engine.Cursor { rest = rest, pos = cur.pos + 1, prev = Stdlib.Option.Option.Some(c) }
@@ -688,7 +688,7 @@ let found(t: Stdlib.Regex.__Engine.Text, parser: Stdlib.Regex.__Engine.Parser, m
         range = Stdlib.Regex.__Engine.range(t, start, end_),
         codepointRange = Stdlib.Regex.__Engine.codepointRange(t, start, end_),
         captures = Stdlib.List.map(Stdlib.List.range(1, parser.unnamed), (fun rest -> Stdlib.Regex.__Engine.capture(t, caps, rest))),
-        namedCaptures = Stdlib.Dict.fromListOverwritingDuplicates(Stdlib.List.map(Stdlib.List.range(1, Stdlib.List.length(names)), (fun rest -> Stdlib.Regex.__Engine.namedEntry(t, caps, names, rest))))
+        namedCaptures = Stdlib.Dict.fromEntries(Stdlib.List.map(Stdlib.List.range(1, Stdlib.List.length(names)), (fun rest -> Stdlib.Regex.__Engine.namedEntry(t, caps, names, rest))))
     }
 
 let pieces(t: Stdlib.Regex.__Engine.Text, matches: List<(Int64 * Int64 * Dict<Int64, (Int64 * Int64)>)>, last: Int64, acc: List<String>): List<String> =
@@ -704,7 +704,7 @@ let scan(pattern: String, caseInsensitive: Bool, multiline: Bool, input: String,
         let options = Stdlib.Regex.__Engine.Options { caseInsensitive = caseInsensitive || flag('i'), multiline = multiline || flag('m') } in
         let body = Stdlib.Regex.__Engine.compileAlternatives(alts, 1, parser.unnamed) in
         let code = [Stdlib.Regex.__Engine.Instr.Save(0)] @ body @ [Stdlib.Regex.__Engine.Instr.Save(1), Stdlib.Regex.__Engine.Instr.Match] in
-        let program = Stdlib.Dict.fromListOverwritingDuplicates(Stdlib.List.indexedMap(code, fun(i, instr) -> (i, instr))) in
+        let program = Stdlib.Dict.fromEntries(Stdlib.List.indexedMap(code, fun(i, instr) -> (i, instr))) in
         let vm = Stdlib.Regex.__Engine.Vm { program = program, options = options, unnamed = parser.unnamed } in
         let keys = Stdlib.List.range(1, parser.unnamed) @ Stdlib.List.map(Stdlib.List.range(1, Stdlib.List.length(parser.names)), fun j -> 0 - j) in
         let t = Stdlib.Regex.__Engine.text(input) in

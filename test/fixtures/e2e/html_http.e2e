@@ -28,10 +28,10 @@ Stdlib.List.map(([Stdlib.Html.br (), Stdlib.Html.html(([]), ([])), Stdlib.Html.b
 
 // Request records and parser edge behavior.
 let req = Stdlib.Http.Request { method = "GET", url = "https://x?a=1&a=2&bare&bad=a=b&&q=?", headers = [("X", "1")], body = Stdlib.Utf8.encode("body") } in req.url = "https://x?a=1&a=2&bare&bad=a=b&&q=?"
-Stdlib.Http.parseQueryString("https://x?x=1&&x=2&bare&token=a=b&q=?") = Stdlib.Dict.fromListOverwritingDuplicates ([("x", "2"), ("bare", ""), ("token", "a=b"), ("q", "?")])
-Stdlib.Http.parseQueryString("https://x?a+b=%2F") = Stdlib.Dict.fromListOverwritingDuplicates ([("a b", "/")])
-Stdlib.Http.parseQueryString("https://x?q=List+map&word=%C3%A9&bad=%GG&trailing=%") = Stdlib.Dict.fromListOverwritingDuplicates ([("q", "List map"), ("word", "é"), ("bad", "%GG"), ("trailing", "%")])
-Stdlib.Http.parseHeaders(" A : one\r\nmalformed\r\nA: two:three\r\n : blank-name ") = Stdlib.Dict.fromListOverwritingDuplicates ([("A", "two:three"), ("", "blank-name")])
+Stdlib.Http.parseQueryString("https://x?x=1&&x=2&bare&token=a=b&q=?") = Stdlib.Dict.fromEntries ([("x", "2"), ("bare", ""), ("token", "a=b"), ("q", "?")])
+Stdlib.Http.parseQueryString("https://x?a+b=%2F") = Stdlib.Dict.fromEntries ([("a b", "/")])
+Stdlib.Http.parseQueryString("https://x?q=List+map&word=%C3%A9&bad=%GG&trailing=%") = Stdlib.Dict.fromEntries ([("q", "List map"), ("word", "é"), ("bad", "%GG"), ("trailing", "%")])
+Stdlib.Http.parseHeaders(" A : one\r\nmalformed\r\nA: two:three\r\n : blank-name ") = Stdlib.Dict.fromEntries ([("A", "two:three"), ("", "blank-name")])
 
 // Request accessors decode query fields and split on the first equals sign.
 let req = Stdlib.Http.Request { method = "GET", url = "https://x", headers = [], body = Stdlib.Blob.empty } in Stdlib.Http.Request.queryParams(req) = []
