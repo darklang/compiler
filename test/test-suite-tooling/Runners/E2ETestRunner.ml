@@ -1296,14 +1296,29 @@ let buildBatchProgram tests =
     let number n = WT.EInt64 (range, (range, n), range) in
     let bit index prepared =
       let mask = number (Int64.shift_left 1L index) in
-      WT.EIf
+      (* Give each branching comparison a local join before adding the
+         next bit. Otherwise a JSON parse's success and error paths can
+         each acquire a copy of the remaining checks. The binding is
+         visible only to the generated conditional. *)
+      let result = "e2eComparison" in
+      let value =
+        WT.EIf
+          ( range,
+            WT.EVariable (range, result),
+            mask,
+            Some (number 0L),
+            range,
+            range,
+            Some range )
+      in
+      WT.ELet
         ( range,
+          WT.LPVariable (range, result),
+          None,
           comparison prepared,
-          mask,
-          Some (number 0L),
+          value,
           range,
-          range,
-          Some range )
+          range )
     in
     let add left right =
       WT.EInfix (range, (range, WT.InfixFnCall WT.ArithmeticPlus), left, right)
