@@ -29,6 +29,11 @@ let optimizeCFGOnceWithCallFacts functions purity (options : F.optimizeOptions)
           MIRSparseConditionalConstants.applySparseConditionalSimplification cfg)
     else (cfg, false)
   in
+  let cfg0, memoryChanged =
+    if options.F.enableCSE then
+      measure "MIR Memory Forwarding" (fun () -> MIRMemoryForwarding.apply cfg0)
+    else (cfg0, false)
+  in
   let topologyForCse = if changed0 then None else existingTopology in
   let cfg1, changed1, cseTopology =
     if options.F.enableCSE then
@@ -114,7 +119,7 @@ let optimizeCFGOnceWithCallFacts functions purity (options : F.optimizeOptions)
   in
   let changed =
     changed0 || changed1 || changed2 || changed3 || changed4 || changed5
-    || boundsChanged || changed6 || changed7 || changed8
+    || boundsChanged || memoryChanged || changed6 || changed7 || changed8
   in
   let topologyChanged =
     changed0 || changed3 || changed4 || changed6 || changed7 || changed8
