@@ -61,7 +61,7 @@ let shade (spheres: List<Sphere>) (ray: Ray) (hit: Hit) (light: Vec3) : Color =
     let normal = normalize (subtract(point, hit.sphere.center)) in
     let surface = add(point, (scale(normal, 0.001))) in
     let lightDirection = normalize (subtract(light, surface)) in
-    let diffuse = Stdlib.Float64.max(0.0, (dot(normal, lightDirection))) in
+    let diffuse = Stdlib.max(0.0, (dot(normal, lightDirection))) in
     let intensity = if isShadowed(spheres, surface, light) then 0.12 else 0.12 + 0.88 * diffuse in
     color((hit.sphere.color.red * intensity), (hit.sphere.color.green * intensity), (hit.sphere.color.blue * intensity))
 
@@ -115,4 +115,4 @@ else
         Sphere { center = vector(1.35, 0.15, 1.0), radius = 0.80, color = color(0.18, 0.38, 0.92) },
         Sphere { center = vector(0.0, (-101.0), 1.5), radius = 100.0, color = color(0.72, 0.70, 0.62) }
     ] in
-    Builtin.printLine (Stdlib.Int64.toString (repeatRender(repetitions, spheres, (vector((-4.0), 5.0, (-3.0))), size, 0s64)))
+    Builtin.printLine (Stdlib.display (repeatRender(repetitions, spheres, (vector((-4.0), 5.0, (-3.0))), size, 0s64)))

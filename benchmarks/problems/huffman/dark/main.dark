@@ -61,7 +61,7 @@ let mergeMinimumTrees (queue: List<HuffmanTree>) : Stdlib.Option.Option<HuffmanT
         let combined =
             Branch (((
                 treeWeight(first) + treeWeight(second),
-                Stdlib.Int64.min((treeMinimumSymbol(first)), (treeMinimumSymbol(second)))),
+                Stdlib.min((treeMinimumSymbol(first)), (treeMinimumSymbol(second)))),
                 (first, second))) in
         mergeMinimumTrees (insertTree(combined, tail))
 
@@ -86,7 +86,7 @@ let buildCodec (data: List<Int64>) : Stdlib.Option.Option<Codec> =
 let prependCodeToReversed (bits: Int64) (index: Int64) (reversed: List<Int64>) : List<Int64> =
     if index < 0s64 then reversed
     else
-        let bit = Stdlib.Int64.bitwiseAnd((Stdlib.Int64.shiftRight(bits, index)), 1s64) in
+        let bit = Stdlib.BitwiseAnd.bitwiseAnd((Stdlib.ShiftRight.shiftRight(bits, index)), 1s64) in
         prependCodeToReversed(bits, (index - 1s64), (Stdlib.List.prepend(reversed, bit)))
 
 let encodeReversed (data: List<Int64>) (codes: Dict<Int64, Int64>) (reversed: List<Int64>) : Stdlib.Result.Result<List<Int64>, String> =
@@ -178,4 +178,4 @@ else
     match buildCodec(data) with
     | None -> Builtin.crash("Huffman codec requires non-empty input")
     | Some(codec) ->
-        Builtin.printLine (Stdlib.Int64.toString (runIterations(repetitions, data, codec, expectedChecksum, 0s64)))
+        Builtin.printLine (Stdlib.display (runIterations(repetitions, data, codec, expectedChecksum, 0s64)))

@@ -65,7 +65,7 @@ let run (remaining: Int64) (input: List<Complex>) (size: Int64) (result: Int64) 
         run((remaining - 1s64), input, size, ((result + checksum(transformed, 0s64, 0s64)) % 1000000007s64))
 
 let isPowerOfTwo (value: Int64) : Bool =
-    value > 0s64 && Stdlib.Int64.bitwiseAnd(value, (value - 1s64)) == 0s64
+    value > 0s64 && Stdlib.BitwiseAnd.bitwiseAnd(value, (value - 1s64)) == 0s64
 
 let benchmarkArg (index: Int64) : Int64 =
     match Stdlib.Cli.__Args.int64(index) with
@@ -78,4 +78,4 @@ if Stdlib.Bool.not (isPowerOfTwo(size)) || repetitions <= 0s64 then
     Builtin.crash("FFT size must be a positive power of two and repetitions must be positive")
 else
     let input = generateInput(size, 0s64, []) in
-    Builtin.printLine (Stdlib.Int64.toString (run(repetitions, input, size, 0s64)))
+    Builtin.printLine (Stdlib.display (run(repetitions, input, size, 0s64)))

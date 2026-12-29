@@ -120,8 +120,8 @@ let renderError (source: String) (position: Int64) (message: String) : TemplateE
 
 let errorMessage (error: TemplateError) : String =
     match error with
-    | ParseError ((message, line, column)) -> "parse " + Stdlib.Int64.toString(line) + ":" + Stdlib.Int64.toString(column) + ": " + message
-    | RenderError ((message, line, column)) -> "render " + Stdlib.Int64.toString(line) + ":" + Stdlib.Int64.toString(column) + ": " + message
+    | ParseError ((message, line, column)) -> "parse " + Stdlib.display(line) + ":" + Stdlib.display(column) + ": " + message
+    | RenderError ((message, line, column)) -> "render " + Stdlib.display(line) + ":" + Stdlib.display(column) + ": " + message
     | GenericError(message) -> message
     | CalledTemplateError ((name, inner)) -> "template " + name + ": " + errorMessage(inner)
     | CalledFormatterError ((name, inner)) -> "formatter " + name + ": " + errorMessage(inner)
@@ -390,7 +390,7 @@ let escapeParts (parts: List<Char>) (output: String) : String =
             | '&' -> "&amp;"
             | '\'' -> "&#39;"
             | '\"' -> "&quot;"
-            | _ -> Stdlib.Char.toString(part) in
+            | _ -> Stdlib.String.fromChar(part) in
         escapeParts(rest, (output + escaped))
 
 let escape (value: String) : String = escapeParts((Stdlib.String.toList(value)), "")
@@ -399,8 +399,8 @@ let format (value: Value) : Stdlib.Result.Result<String, TemplateError> =
     match value with
     | NullValue -> Ok("")
     | BoolValue(boolean) -> Ok (if boolean then "true" else "false")
-    | IntValue(number) -> Ok (Stdlib.Int64.toString(number))
-    | FloatValue(number) -> Ok (Stdlib.Float64.toString(number))
+    | IntValue(number) -> Ok (Stdlib.display(number))
+    | FloatValue(number) -> Ok (Stdlib.display(number))
     | StringValue(text) -> Ok (escape(text))
     | ArrayValue(_) -> Error (GenericError("Expected a printable value but found array or object."))
     | ObjectValue(_) -> Error (GenericError("Expected a printable value but found array or object."))
@@ -412,7 +412,7 @@ let formatUnescaped (value: Value) : Stdlib.Result.Result<String, TemplateError>
 
 let formatCurrency (value: Value) : Stdlib.Result.Result<String, TemplateError> =
     match value with
-    | IntValue(number) -> Ok ("$" + Stdlib.Int64.toString(number) + ".00")
+    | IntValue(number) -> Ok ("$" + Stdlib.display(number) + ".00")
     | _ -> format(value)
 
 let runFormatter (formatter: Formatter) (value: Value) : Stdlib.Result.Result<String, TemplateError> =
@@ -709,9 +709,9 @@ let render (engine: TinyTemplate) (name: String) (document: Document) : Stdlib.R
         renderProgram(template.instructions, 0s64, ([RootContext(document.root)]), environment, "")
 
 let padded3 (value: Int64) : String =
-    if value < 10s64 then "00" + Stdlib.Int64.toString(value)
-    else if value < 100s64 then "0" + Stdlib.Int64.toString(value)
-    else Stdlib.Int64.toString(value)
+    if value < 10s64 then "00" + Stdlib.display(value)
+    else if value < 100s64 then "0" + Stdlib.display(value)
+    else Stdlib.display(value)
 
 let makeRows (index: Int64) (count: Int64) : (List<Value> * List<(Int64 * Collection)>) =
     if index >= count then ([], [])
@@ -721,9 +721,9 @@ let makeRows (index: Int64) (count: Int64) : (List<Value> * List<(Int64 * Collec
         let tagsId = detailsId + 1s64 in
         let rowId = detailsId + 2s64 in
         let details = ObjectCollection ([("category", StringValue(category)), ("price", IntValue ((index + 1s64) * 7s64))]) in
-        let tags = ArrayCollection ([StringValue("stable"), StringValue ("batch-" + Stdlib.Int64.toString (index % 4s64)), StringValue("ready & tested")]) in
+        let tags = ArrayCollection ([StringValue("stable"), StringValue ("batch-" + Stdlib.display (index % 4s64)), StringValue("ready & tested")]) in
         let row = ObjectCollection ([
-            ("name", StringValue ("Item <" + Stdlib.Int64.toString(index) + ">")),
+            ("name", StringValue ("Item <" + Stdlib.display(index) + ">")),
             ("featured", BoolValue (index % 3s64 == 0s64)),
             ("details", ObjectValue(detailsId)),
             ("tags", ArrayValue(tagsId)),
@@ -780,4 +780,4 @@ match (Stdlib.Cli.__Args.int64(0s64), Stdlib.Cli.__Args.int64(1s64)) with
                 let engine = TinyTemplate { templates = templates, formatters = configured.formatters, defaultFormatter = configured.defaultFormatter } in
                 match benchmark(engine, (makeReport(rowCount)), runs, 0s64) with
                 | Error(error) -> Builtin.crash (errorMessage(error))
-                | Ok(total) -> Builtin.printLine (Stdlib.Int64.toString(total))
+                | Ok(total) -> Builtin.printLine (Stdlib.display(total))

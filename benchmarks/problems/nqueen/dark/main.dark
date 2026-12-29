@@ -10,21 +10,21 @@
 let nqueenSolve (allOnes: Int64) (cols: Int64) (diag1: Int64) (diag2: Int64) (avail: Int64) (count: Int64) : Int64 =
     if avail == 0s64 then count
     else
-        let pos = Stdlib.Int64.bitwiseAnd(avail, (0s64 - avail)) in
+        let pos = Stdlib.BitwiseAnd.bitwiseAnd(avail, (0s64 - avail)) in
         let newAvail = avail - pos in
-        let newCols = Stdlib.Int64.bitwiseOr(cols, pos) in
+        let newCols = Stdlib.BitwiseOr.bitwiseOr(cols, pos) in
         let subCount =
             if newCols == allOnes then 1s64
             else
-                let newDiag1 = Stdlib.Int64.shiftLeft((Stdlib.Int64.bitwiseOr(diag1, pos)), 1s64) in
-                let newDiag2 = Stdlib.Int64.shiftRight((Stdlib.Int64.bitwiseOr(diag2, pos)), 1s64) in
-                let blocked = Stdlib.Int64.bitwiseOr((Stdlib.Int64.bitwiseOr(newCols, newDiag1)), newDiag2) in
-                let nextRowAvail = Stdlib.Int64.bitwiseAnd(allOnes, (Stdlib.Int64.bitwiseNot(blocked))) in
+                let newDiag1 = Stdlib.ShiftLeft.shiftLeft((Stdlib.BitwiseOr.bitwiseOr(diag1, pos)), 1s64) in
+                let newDiag2 = Stdlib.ShiftRight.shiftRight((Stdlib.BitwiseOr.bitwiseOr(diag2, pos)), 1s64) in
+                let blocked = Stdlib.BitwiseOr.bitwiseOr((Stdlib.BitwiseOr.bitwiseOr(newCols, newDiag1)), newDiag2) in
+                let nextRowAvail = Stdlib.BitwiseAnd.bitwiseAnd(allOnes, (Stdlib.BitwiseNot.bitwiseNot(blocked))) in
                 nqueenSolve(allOnes, newCols, newDiag1, newDiag2, nextRowAvail, 0s64) in
         nqueenSolve(allOnes, cols, diag1, diag2, newAvail, (count + subCount))
 
 let nqueen (n: Int64) : Int64 =
-    let shifted = Stdlib.Int64.shiftLeft(1s64, n) in
+    let shifted = Stdlib.ShiftLeft.shiftLeft(1s64, n) in
     let allOnes = shifted - 1s64 in
     nqueenSolve(allOnes, 0s64, 0s64, 0s64, allOnes, 0s64)
 
@@ -34,4 +34,4 @@ let benchmarkArg (index: Int64) : Int64 =
     | Ok(value) -> value
     | Error(message) -> Builtin.crash(message)
 
-Builtin.printLine (Stdlib.Int64.toString (nqueen (benchmarkArg(0s64))))
+Builtin.printLine (Stdlib.display (nqueen (benchmarkArg(0s64))))

@@ -47,4 +47,4 @@ let benchmarkArg (index: Int64) : Int64 =
 
 let arr = generateList((benchmarkArg(0s64)), (benchmarkArg(1s64))) in
 let sortedArr = quicksort(arr) in
-Builtin.printLine (Stdlib.Int64.toString (checksum(sortedArr)))
+Builtin.printLine (Stdlib.display (checksum(sortedArr)))

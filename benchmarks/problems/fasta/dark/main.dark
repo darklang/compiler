@@ -76,4 +76,4 @@ let seed2 = Stdlib.Tuple2.second(result2) in
 let result3 = makeRandomFasta((n * 5s64), homoCum, seed2, 0s64, 0s64) in
 let c3 = Stdlib.Tuple2.first(result3) in
 let total = (c1 + c2 + c3) % 1000000007s64 in
-Builtin.printLine (Stdlib.Int64.toString(total))
+Builtin.printLine (Stdlib.display(total))

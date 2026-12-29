@@ -21,6 +21,8 @@ REVIEWED_CONSTRUCTOR_PATTERN_DIFF = "e416151ae88c342e88e3dbb4b0a82b11d9ae86eb85c
 REVIEWED_INTEGER_DICT_KEY_DIFF = "9b71eaba184342f68d6f104dd94030587c333b225d8b0a68bfb22bbaf3648ec5"
 # The reviewed migration of legacy collection calls to their shared APIs.
 REVIEWED_COLLECTION_NAMES_DIFF = "a3f9ca8881460d79ced6b5eb686a20942b3501b7830226ecf91ec29d78d8d30a"
+# The reviewed collection, numeric, and text API migrations together.
+REVIEWED_SHARED_STDLIB_NAMES_DIFF = "58411fcbf7cb17fb5cc53be0f27b3bd4b50930e6254dfbb8b2811d23c9fedde5"
 DARK_WORKLOAD_PATHSPEC = ":(glob)benchmarks/problems/*/dark/**"
 
 
@@ -86,6 +88,7 @@ def changed_benchmark_sources(repo: Path, base: str) -> tuple[str, ...]:
         REVIEWED_CALL_SYNTAX_DIFF, REVIEWED_INTEGER_SUFFIX_DIFF,
         REVIEWED_CONSTRUCTOR_PATTERN_DIFF, REVIEWED_INTEGER_DICT_KEY_DIFF,
         REVIEWED_COLLECTION_NAMES_DIFF,
+        REVIEWED_SHARED_STDLIB_NAMES_DIFF,
     ):
         return ()
     # With rename detection disabled, raw diff records alternate metadata and path.

@@ -150,4 +150,4 @@ else
     let statement = "x * x + y * 3 + (x + y) * (x - y) + x / 2;\n" in
     let source = Stdlib.String.repeat(statement, expressionCount) in
     let lexed = lex(source, 0s64, (stringLength(source)), 0s64, Stdlib.Dict.empty) in
-    Builtin.printLine (Stdlib.Int64.toString (run(repetitions, 0s64, lexed.tokens, lexed.count, 0s64)))
+    Builtin.printLine (Stdlib.display (run(repetitions, 0s64, lexed.tokens, lexed.count, 0s64)))

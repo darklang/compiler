@@ -126,4 +126,4 @@ else
     let alternatives = parseAlternatives(pattern, 0s64, [], []) in
     let unit = "darklang darkxxlang compiler42 compiler ab ab7 nope DARKlang compilerx\n" in
     let text = Stdlib.String.repeat(unit, blocks) in
-    Builtin.printLine (Stdlib.Int64.toString (run(repetitions, alternatives, text, 0s64)))
+    Builtin.printLine (Stdlib.display (run(repetitions, alternatives, text, 0s64)))
