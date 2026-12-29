@@ -27,8 +27,18 @@
 <!-- Run ./benchmarks/run_benchmarks.sh --verify-parent --parent "$(git merge-base HEAD origin/main)" full. Include the target, base SHA, and current/parent instruction ratio. List any workloads that used more instructions, including those below 0.1%, and explain the cause when known. Link benchmark-comparison.md from the CircleCI test job's Artifacts tab when available. -->
 
 - Local command and result —
+- Before (parent) multiplier vs Rust —
+- After (PR) multiplier vs Rust —
 - Workload changes —
 - CircleCI comparison —
+
+<!--
+Report both multipliers as Darklang divided by Rust, for example 5.2x before
+and 4.8x after. Use the same target, profile, workload set, metric, and Rust
+reference for both. For suite-wide results, use the geometric mean of the
+per-workload ratios. Label elapsed-time multipliers as runtime and Cachegrind
+multipliers as instructions. Use "unavailable" if matching Rust data is incomplete.
+-->
 
 ## Notes
 
