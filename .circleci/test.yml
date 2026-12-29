@@ -136,9 +136,9 @@ jobs:
               touch "$dir/$name.running"
               timeout --kill-after=10s 20m "$@" > "$dir/$name.log" 2>&1 & names[$!]=$name
             }
-            libraries=$(mktemp -d) || exit 1
-            trap 'rm -rf "$libraries"' EXIT
-            start prepare-libraries ./run-tests --prepare-test-libraries="$libraries"
+            library=$(mktemp) || exit 1
+            trap 'rm -f "$library"' EXIT
+            start prepare-library ./run-tests --prepare-test-library="$library"
             start check-porting bash scripts/check-porting
             start runtest dune runtest
             start cross-division ./run-tests --ai --target="$cross_target" --filter=division-operands
@@ -157,9 +157,9 @@ jobs:
               rm -f "$dir/$name.running"
               if [ "$code" = 0 ]; then
                 echo "done: $name in ${SECONDS}s (pass)"
-                if [ "$name" = prepare-libraries ]; then
+                if [ "$name" = prepare-library ]; then
                   for k in $(seq 6); do
-                    start shard-$k ./run-tests --test-libraries="$libraries" --ai --shard=$k/6
+                    start shard-$k ./run-tests --test-library="$library" --ai --shard=$k/6
                   done
                 fi
               else
@@ -195,10 +195,10 @@ jobs:
               cd /tmp/main-base
               ./build --ai > /tmp/main-build.log 2>&1 || { tail -40 /tmp/main-build.log; exit 1; }
               library_args=()
-              if ./run-tests --help | grep -q -- --prepare-test-libraries; then
-                libraries=$(mktemp -d)
-                ./run-tests --prepare-test-libraries="$libraries"
-                library_args=(--test-libraries="$libraries")
+              if ./run-tests --help | grep -q -- --prepare-test-library; then
+                library=$(mktemp)
+                ./run-tests --prepare-test-library="$library"
+                library_args=(--test-library="$library")
               fi
               pids=()
               for k in $(seq 6); do

@@ -135,15 +135,16 @@ native syscall/ABI boundary only in the selected backend. See
 
 ## Compilation order
 
-The driver builds a library before compiling its clients. The test runner
-selects declarations once, builds the ordinary library and builds the library
-with upstream test declarations when imported tests run. For each file it
-prepares specializations and preambles before the corresponding batches.
+The driver selects upstream declarations and local supplements together.
+The test runner includes upstream test helpers in that selection and builds
+one library for unit tests, local E2E tests and imported tests. The CLI
+excludes test sources. Each test file prepares its own specializations and
+preambles before the corresponding batches.
 Lowering produces direct-call facts for later callers. Each program runs
 code generation on its reachable functions.
 
-CI runs `./run-tests --prepare-test-libraries=DIR` once with an existing
-directory before starting the host shards with `--test-libraries=DIR`.
+CI runs `./run-tests --prepare-test-library=FILE` once before starting
+the host shards with `--test-library=FILE`.
 Only use products made by the same trusted executable.
 
 The `_start` trampoline calls `__dark_compiler_program_entry`. Each program

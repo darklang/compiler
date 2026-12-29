@@ -1,5 +1,5 @@
 (* PreparedLibrary.mli - Explicit standard-library inputs and outputs. *)
-type kind = Compiler | HostTests | ImportedTests
+type kind = Compiler | Tests
 type progress
 
 val printJson : unit -> progress -> unit
@@ -7,7 +7,6 @@ val printJson : unit -> progress -> unit
 (* Always build, then publish the complete product at the requested path. *)
 val prepare :
   ?progress:(progress -> unit) ->
-  ?decisions:UpstreamSelection.decisions ->
   kind ->
   Platform.target ->
   string ->
@@ -17,7 +16,6 @@ val prepare :
    Without one, compile from embedded sources without filesystem side effects. *)
 val compile :
   ?progress:(progress -> unit) ->
-  ?decisions:UpstreamSelection.decisions ->
   ?recorder:CompilerOptions.passTimingRecorder ->
   kind ->
   Platform.target ->

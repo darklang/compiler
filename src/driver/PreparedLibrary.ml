@@ -1,7 +1,7 @@
 (* PreparedLibrary.ml - Produce and consume explicit standard-library build products. *)
 let ( let* ) = Result.bind
 
-type kind = Compiler | HostTests | ImportedTests
+type kind = Compiler | Tests
 
 type progress = Stage of { stage : string; percent : int } | Ready
 
@@ -42,8 +42,7 @@ let header kind target =
   let flavor =
     match kind with
     | Compiler -> "compiler"
-    | HostTests -> "host"
-    | ImportedTests -> "imported"
+    | Tests -> "tests"
   in
   String.concat " "
     [
@@ -106,13 +105,13 @@ let write kind target path (library : CompilationContexts.stdlibResult) =
 let stage progress name =
   progress (Stage { stage = name; percent = stagePercent name })
 
-let build ?decisions ?recorder progress kind target =
+let build ?recorder progress kind target =
   StdlibCompilation.buildStdlibWithTrace ~progress:(stage progress)
-    ~testParts:(kind <> Compiler) ~withTests:(kind = ImportedTests) ?decisions
+    ~testParts:(kind = Tests) ~withTests:(kind = Tests)
     target recorder
 
-let prepare ?(progress = ignore) ?decisions kind target path =
-  let* library = build ?decisions progress kind target in
+let prepare ?(progress = ignore) kind target path =
+  let* library = build progress kind target in
   (* Release front-end and allocation scratch space before Marshal allocates
      its sharing table for the entire library. *)
   Gc.compact ();
@@ -121,10 +120,10 @@ let prepare ?(progress = ignore) ?decisions kind target path =
   progress Ready;
   Ok ()
 
-let compile ?(progress = ignore) ?decisions ?recorder kind target input =
+let compile ?(progress = ignore) ?recorder kind target input =
   let* library =
     match input with
-    | None -> build ?decisions ?recorder progress kind target
+    | None -> build ?recorder progress kind target
     | Some path -> read kind target path
   in
   progress Ready;

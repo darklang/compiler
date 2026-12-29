@@ -137,9 +137,8 @@ let printHelp () =
        (default/max 8192; 1 disables)";
       "  --target=TARGET     Validate host (default), linux-x86_64 or \
        linux-arm64";
-      "  --prepare-test-libraries=DIR   Build both host test libraries in DIR \
-       and exit";
-      "  --test-libraries=DIR           Require the prepared libraries from DIR";
+      "  --prepare-test-library=FILE   Build the host test library and exit";
+      "  --test-library=FILE           Require a prepared test library";
       "  --shard=K/N         Run the K-th of N disjoint slices of the tests";
       "  --timings-json=PATH  Write machine-readable timing data to PATH";
       "  --results-json=PATH  Write individual E2E outcomes for ledger updates";
@@ -1027,20 +1026,13 @@ let runTestsWithProgressReporter completedTestReporter args =
       run ();
       recordPhaseOverhead name (elapsed start) before (passTimingTotal ())
     in
-    let directory = get (TestRunnerArgs.parsePath "--test-libraries" args) in
-    let decisions =
-      match directory with
-      | Some _ -> None
-      | None -> Some (get (StdlibCompilation.selection ()))
-    in
-    let loadStdlib kind name =
-      let input = Option.map (fun dir -> Filename.concat dir name) directory in
+    let input = get (TestRunnerArgs.parsePath "--test-library" args) in
+    let before = passTimingTotal () and start = now () in
+    let stdlib =
       get
-        (PreparedLibrary.compile ?decisions ~recorder:recordPassTiming kind
+        (PreparedLibrary.compile ~recorder:recordPassTiming PreparedLibrary.Tests
            target input)
     in
-    let before = passTimingTotal () and start = now () in
-    let stdlib = loadStdlib PreparedLibrary.HostTests "host.bin" in
     Gc.compact ();
     let stdlibElapsed = elapsed start in
     recordPhaseOverhead "Stdlib Build Overhead" stdlibElapsed before
@@ -1459,28 +1451,17 @@ let runTestsWithProgressReporter completedTestReporter args =
       end
     in
 
-    let runE2ESuite unitsDone baseStdlib suiteName progressLabel testsArray =
-      (* Build preambles one file at a time to bound retained memory. *)
-      let imported, plain =
-        List.filteri (fun i _ -> inShard i) (R.sourceFileGroups testsArray)
-        |> List.partition (Array.exists isImportedTest)
-      in
-      let runFiles (stdlib : CompilationContexts.stdlibResult) order files =
-        List.iter
-          (fun tests -> runE2EFile stdlib suiteName progressLabel (order tests))
-          files
-      in
-      runFiles baseStdlib Fun.id plain;
-      if imported <> [] then begin
-        (* imported tests use only the library with upstream's tests. once the
-           unit tests are done nothing holds the plain one, so I free it
-           before loading the other: holding both is a shard's peak. *)
-        Lazy.force unitsDone;
-        Gc.compact ();
-        let stdlib = loadStdlib PreparedLibrary.ImportedTests "imported.bin" in
-        Gc.compact ();
-        runFiles stdlib (R.orderImportedFile ~batchSize:e2eBatchSize) imported
-      end
+    let runE2ESuite suiteName progressLabel testsArray =
+      (* Preambles are local to a file. Every file sees the same library. *)
+      R.sourceFileGroups testsArray
+      |> List.iteri (fun i tests ->
+          if inShard i then
+            let tests =
+              if Array.exists isImportedTest tests then
+                R.orderImportedFile ~batchSize:e2eBatchSize tests
+              else tests
+            in
+            runE2EFile stdlib suiteName progressLabel tests)
     in
 
     let runPassTestFile load run path = Result.map run (load path) in
@@ -1732,8 +1713,8 @@ let runTestsWithProgressReporter completedTestReporter args =
       Array.of_list
         (List.filteri (fun i _ -> inShard i) (withoutStdlib @ withStdlib))
     in
-    let runE2EAndVerification unitsDone baseStdlib =
-      let runSection baseStdlib suite title parseTiming suiteTiming showStdlib
+    let runE2EAndVerification () =
+      let runSection suite title parseTiming suiteTiming showStdlib
           files =
         if Array.length files > 0 then begin
           let start = now () in
@@ -1801,7 +1782,7 @@ let runTestsWithProgressReporter completedTestReporter args =
                 println
                   ("  " ^ C.gray ^ "(Stdlib compiled in "
                  ^ F.formatTime stdlibElapsed ^ ")" ^ C.reset);
-              runE2ESuite unitsDone baseStdlib suite suite tests
+              runE2ESuite suite suite tests
             end
           end;
           let duration = elapsed start in
@@ -1812,10 +1793,10 @@ let runTestsWithProgressReporter completedTestReporter args =
           println ""
         end
       in
-      runSection baseStdlib "E2E" "🚀 E2E Tests" "E2E Test Parse"
+      runSection "E2E" "🚀 E2E Tests" "E2E Test Parse"
         "E2E Suite Execution" true e2eTestFiles;
       if verificationEnabled then
-        runSection baseStdlib "Verification" "🔬 Verification Tests"
+        runSection "Verification" "🔬 Verification Tests"
           "Verification Test Parse" "Verification Suite Execution" false
           verificationTestFiles
     in
@@ -1840,9 +1821,8 @@ let runTestsWithProgressReporter completedTestReporter args =
                with ex -> Error ex))
         ()
     in
-    let unitsDone = lazy (Thread.join unitThread) in
-    runE2EAndVerification unitsDone stdlib;
-    Lazy.force unitsDone;
+    runE2EAndVerification ();
+    Thread.join unitThread;
     let unitState =
       match !unitResult with
       | Some (Ok state) -> state
@@ -2601,25 +2581,18 @@ let runAiMode args =
   end;
   result.exitCode
 
-let prepareTestLibraries directory =
+let prepareTestLibrary path =
   let ( let* ) = Result.bind in
   let* target = Platform.detectHostTarget () in
-  let* decisions = StdlibCompilation.selection () in
-  let* () =
-    PreparedLibrary.prepare ~decisions PreparedLibrary.HostTests target
-      (Filename.concat directory "host.bin")
-  in
-  Gc.compact ();
-  PreparedLibrary.prepare ~decisions PreparedLibrary.ImportedTests target
-    (Filename.concat directory "imported.bin")
+  PreparedLibrary.prepare PreparedLibrary.Tests target path
 
 let main args =
-  match TestRunnerArgs.parsePath "--prepare-test-libraries" args with
+  match TestRunnerArgs.parsePath "--prepare-test-library" args with
   | Error message ->
       prerr_endline message;
       1
-  | Ok (Some directory) -> (
-      match prepareTestLibraries directory with
+  | Ok (Some path) -> (
+      match prepareTestLibrary path with
       | Ok () -> 0
       | Error message ->
           prerr_endline message;
