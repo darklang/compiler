@@ -49,6 +49,19 @@ val checkSignatureBounds :
   AST.semanticType list ->
   (WrittenCheckingState.t, string) result
 
+val installSavedMethods :
+  WrittenTypeSupport.globals ->
+  TraitCatalog.t ->
+  CheckedAST.symbols ->
+  HostedTraitCalls.methodCall list ->
+  (WrittenTypeSupport.globals * CheckedAST.symbols, string) result
+
+val selectNamedCall :
+  CheckedAST.symbols ->
+  string ->
+  AST.semanticType list ->
+  (AST.functionId * AST.semanticType list, string) result
+
 val selectCall :
   CheckedAST.symbols ->
   string ->

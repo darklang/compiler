@@ -7,7 +7,24 @@ type methodTarget = {
   methodParams : string list;
 }
 
-type dispatch = { traitName : string; methodName : string; arity : int }
+type methodSignature = {
+  typeParams : string list;
+  parameters : AST.semanticType list;
+  return : AST.semanticType;
+}
+
+type savedMethod = {
+  call : HostedTraitCalls.methodCall;
+  expected : methodSignature;
+  target : methodSignature;
+}
+
+type dispatch = {
+  traitName : string;
+  methodName : string;
+  arity : int;
+  saved : savedMethod option;
+}
 
 type implementation = {
   identity : string;

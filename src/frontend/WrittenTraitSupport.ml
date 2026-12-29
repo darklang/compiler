@@ -761,6 +761,7 @@ let catalog (globals : globals) symbols =
                 TraitCatalog.traitName = trait_.identity;
                 methodName;
                 arity = List.length trait_.traitParams;
+                saved = None;
               }
               catalog)
           trait_.methods catalog)
@@ -860,13 +861,9 @@ let checkSignatureBounds (globals : globals) state
              (TraitResolution.substitute substitution obligation)))
       (Ok state) signature.bounds
 
-let selectCall symbols traitName methodName types =
-  match
-    M.find_opt
-      (traitName ^ "." ^ methodName)
-      (C.traitCatalog symbols).TraitCatalog.dispatches
-  with
-  | None -> Error ("Unknown trait method '" ^ traitName ^ "." ^ methodName ^ "'")
+let selectNamedCall symbols name types =
+  match M.find_opt name (C.traitCatalog symbols).TraitCatalog.dispatches with
+  | None -> Error ("Unknown trait method '" ^ name ^ "'")
   | Some dispatch ->
       bind
         (TraitResolution.select (C.traitCatalog symbols) dispatch types)
@@ -874,6 +871,37 @@ let selectCall symbols traitName methodName types =
           match C.tryFindFunctionId name symbols with
           | None -> Error ("Unresolved implementation method '" ^ name ^ "'")
           | Some id -> Ok (id, args))
+
+let selectCall symbols traitName methodName types =
+  selectNamedCall symbols (traitName ^ "." ^ methodName) types
+
+let installSavedMethods globals catalog symbols calls =
+  let signature (signature : functionSignature) : TraitCatalog.methodSignature =
+    { TraitCatalog.typeParams = signature.typeParams; parameters = signature.parameters; return = signature.return }
+  in
+  List.fold_left
+    (fun result (call : HostedTraitCalls.methodCall) ->
+      bind result (fun ((globals : globals), symbols) ->
+        let open HostedTraitCalls in
+        let catalog = C.traitCatalog symbols in
+        match
+          (M.find_opt call.methodName globals.functions,
+           M.find_opt call.methodName catalog.TraitCatalog.dispatches,
+           M.find_opt call.targetName globals.functions)
+        with
+        | Some expected, Some dispatch, Some target ->
+            let id, symbols = C.internFunction call.marker symbols in
+            let functions = M.add call.marker { expected with id } globals.functions in
+            let saved = Some { TraitCatalog.call; expected = signature expected; target = signature target } in
+            let catalog =
+              { catalog with
+                TraitCatalog.dispatches = M.add call.marker { dispatch with TraitCatalog.saved } catalog.TraitCatalog.dispatches }
+            in
+            Ok ({ globals with functions }, C.withTraitCatalog catalog symbols)
+        | _ ->
+            Error (call.caller ^ ": cannot bind saved trait method "
+                   ^ call.methodName ^ " to " ^ call.target.hash)))
+    (Ok (globals, C.withTraitCatalog catalog symbols)) calls
 
 let namedMethod range traitName methodName : WT.qualifiedFnIdentifier =
   {

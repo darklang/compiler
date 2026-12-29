@@ -333,17 +333,17 @@ let locationName element =
       String.concat "." ((owner :: modules) @ [ leaf ])
   | _ -> Error ("Invalid package location: " ^ Yojson.Raw.to_string element)
 
+let writtenBuiltin element =
+  match Option.map arrayItems (tryField "originalName" element) with
+  | Some [ owner; name ] -> (
+      match (stringValue owner, stringValue name) with
+      | Ok "Builtin", Ok name -> Some ("Builtin." ^ name)
+      | _ -> None)
+  | _ -> None
+
 let resolvedName element =
-  let writtenBuiltin =
-    match Option.map arrayItems (tryField "originalName" element) with
-    | Some [ owner; name ] -> (
-        match (stringValue owner, stringValue name) with
-        | Ok "Builtin", Ok name -> Some ("Builtin." ^ name)
-        | _ -> None)
-    | _ -> None
-  in
   match
-    ( writtenBuiltin,
+    ( writtenBuiltin element,
       tryField "resolved" element,
       tryField "originalName" element )
   with
@@ -388,6 +388,35 @@ let resolvedName element =
       )
   | _ ->
       Error ("Invalid package name resolution: " ^ Yojson.Raw.to_string element)
+
+let recordedTarget = function
+  | None -> Ok None
+  | Some choice -> (
+      let* kind, fields = enumCase choice in
+      match kind, fields with
+      | "Unknown", [] | "FromTypeParam", [ _ ] -> Ok None
+      | "Chosen", [ resolved ] -> (
+          match tryField "name" resolved with
+          | None -> Error "Saved trait method is missing its function hash"
+          | Some name ->
+              let* hash = parseHashJson (Yojson.Raw.to_string name) in
+              let+ location =
+                match tryField "location" resolved with
+                | None | Some `Null -> Ok None
+                | Some location -> Result.map Option.some (locationName location)
+              in
+              Some { HostedTraitCalls.hash; location })
+      | _ -> Error "Invalid saved trait method choice")
+
+let nameChoice element =
+  if Option.is_some (writtenBuiltin element) then None
+  else
+    match Option.map enumCase (tryField "resolved" element) with
+    | Some (Ok ("Ok", [ resolved ])) -> (
+        match Option.map enumCase (tryField "name" resolved) with
+        | Some (Ok ("TraitMethod", [ method_ ])) -> tryField "implFn" method_
+        | _ -> None)
+    | _ -> None
 
 let rec renderType element =
   let* name, fields = enumCase element in
@@ -542,38 +571,49 @@ let rec renderMatchPattern element =
       String.concat " | " values
   | _ -> unsupportedFeature ("the match pattern " ^ name)
 
-let infixText element =
+let infixInfo element =
   let* name, fields = enumCase element in
   match (name, fields) with
   | "BinOp", [ operation ] -> (
-      let* name, fields = enumCase operation in
-      match (name, fields) with
-      | "BinOpAnd", [] -> Ok "&&"
-      | "BinOpOr", [] -> Ok "||"
-      | _ -> unsupportedFeature ("the binary operation " ^ name))
+      match enumCase operation with
+      | Ok ("BinOpAnd", []) -> Ok ("&&", None)
+      | Ok ("BinOpOr", []) -> Ok ("||", None)
+      | Ok (name, _) -> unsupportedFeature ("the binary operation " ^ name)
+      | Error error -> Error error)
   | "InfixFnCall", [ operation ] -> (
+      let open WrittenTypes in
       let* name, _ = enumCase operation in
-      match name with
-      | "ArithmeticPlus" -> Ok "+"
-      | "ArithmeticMinus" -> Ok "-"
-      | "ArithmeticMultiply" -> Ok "*"
-      | "ArithmeticDivide" -> Ok "/"
-      | "ArithmeticModulo" -> Ok "%"
-      | "ArithmeticPower" -> Ok "**"
-      | "BitwiseAnd" -> Ok "&"
-      | "BitwiseOr" -> Ok "|"
-      | "BitwiseXor" -> Ok "^"
-      | "ShiftLeft" -> Ok "<<"
-      | "ShiftRight" -> Ok ">>"
-      | "ComparisonGreaterThan" -> Ok ">"
-      | "ComparisonGreaterThanOrEqual" -> Ok ">="
-      | "ComparisonLessThan" -> Ok "<"
-      | "ComparisonLessThanOrEqual" -> Ok "<="
-      | "ComparisonEquals" -> Ok "=="
-      | "ComparisonNotEquals" -> Ok "!="
-      | "StringConcat" -> Ok "+"
-      | _ -> unsupportedFeature ("the infix operator " ^ name))
+      let* text, infix =
+        match name with
+        | "ArithmeticPlus" -> Ok ("+", Some ArithmeticPlus)
+        | "ArithmeticMinus" -> Ok ("-", Some ArithmeticMinus)
+        | "ArithmeticMultiply" -> Ok ("*", Some ArithmeticMultiply)
+        | "ArithmeticDivide" -> Ok ("/", Some ArithmeticDivide)
+        | "ArithmeticModulo" -> Ok ("%", Some ArithmeticModulo)
+        | "ArithmeticPower" -> Ok ("**", Some ArithmeticPower)
+        | "BitwiseAnd" -> Ok ("&", Some BitwiseAnd)
+        | "BitwiseOr" -> Ok ("|", Some BitwiseOr)
+        | "BitwiseXor" -> Ok ("^", Some BitwiseXor)
+        | "ShiftLeft" -> Ok ("<<", Some ShiftLeft)
+        | "ShiftRight" -> Ok (">>", Some ShiftRight)
+        | "ComparisonGreaterThan" -> Ok (">", Some ComparisonGreaterThan)
+        | "ComparisonGreaterThanOrEqual" -> Ok (">=", Some ComparisonGreaterThanOrEqual)
+        | "ComparisonLessThan" -> Ok ("<", Some ComparisonLessThan)
+        | "ComparisonLessThanOrEqual" -> Ok ("<=", Some ComparisonLessThanOrEqual)
+        | "ComparisonEquals" -> Ok ("==", None)
+        | "ComparisonNotEquals" -> Ok ("!=", None)
+        | "StringConcat" -> Ok ("+", None)
+        | _ -> unsupportedFeature ("the infix operator " ^ name)
+      in
+      let methodName =
+        Option.bind infix (fun infix ->
+            WrittenOperatorSupport.traitMethod (InfixFnCall infix))
+        |> Option.map (fun (trait_, method_) -> trait_ ^ "." ^ method_)
+      in
+      Ok (text, methodName))
   | _ -> unsupportedFeature ("the infix " ^ name)
+
+let infixText element = Result.map fst (infixInfo element)
 
 (* The field counts renderExpr reads for each expression case, so a case whose
    shape changed upstream is reported as that, not as an unknown expression. *)
@@ -634,8 +674,39 @@ let unreadExpression name fields =
             else string_of_int low ^ "–" ^ string_of_int high))
   | None -> unsupportedFeature ("the expression " ^ name)
 
-let rec renderExpr parameters selfName element =
-  let recurse = renderExpr parameters selfName in
+let packageFunctionRef element =
+  match Option.map enumCase (tryField "resolved" element) with
+  | Some (Ok ("Ok", [ resolved ])) -> (
+      match Option.map enumCase (tryField "name" resolved) with
+      | Some (Ok ("Package", [ hash ])) ->
+          let* hash = parseHashJson (Yojson.Raw.to_string hash) in
+          let+ location =
+            match tryField "location" resolved with
+            | None | Some `Null -> Ok None
+            | Some location -> Result.map Option.some (locationName location)
+          in
+          let target = { HostedTraitCalls.hash; location } in
+          Some target
+      | _ -> Ok None)
+  | _ -> Ok None
+
+let rec renderExprWithSaved saved reference parameters selfName element =
+  let recurse = renderExprWithSaved saved reference parameters selfName in
+  let named callee =
+    let* name = resolvedName callee in
+    let* target = recordedTarget (nameChoice callee) in
+    match target with None -> reference callee name | Some target -> saved name target
+  in
+  let infix operator choice =
+    let* text, methodName = infixInfo operator in
+    let* target = recordedTarget choice in
+    match methodName, target with
+    | _, None -> Ok (text, None)
+    | Some methodName, Some target ->
+        let+ name = saved methodName target in
+        (text, Some name)
+    | None, Some _ -> Error "Saved trait choice on an operator without a trait"
+  in
   let renderMany = ResultList.mapResults recurse in
   let typedName name typeArgs =
     let+ types = ResultList.mapResults renderType (arrayItems typeArgs) in
@@ -691,7 +762,17 @@ let rec renderExpr parameters selfName element =
                is written doubled. *)
             escapedStringContents text |> replace "{" "{{" |> replace "}" "}}"
         | "StringInterpolation", [ expr ] ->
-            let+ text = recurse (implicitDisplayArgument expr) in
+            let choice =
+              match enumCase expr with
+              | Ok ("EApply", [ _; fn; _; _ ]) -> (
+                  match enumCase fn with
+                  | Ok ("EFnName", _ :: callee :: _) -> nameChoice callee
+                  | _ -> None)
+              | _ -> None
+            in
+            let* chosen = recordedTarget choice in
+            let value = match chosen with None -> implicitDisplayArgument expr | Some _ -> expr in
+            let+ text = recurse value in
             "{" ^ text ^ "}"
         | _ -> unsupportedFeature ("the string segment " ^ name)
       in
@@ -706,11 +787,10 @@ let rec renderExpr parameters selfName element =
           else Error ("Invalid package argument index " ^ string_of_int index)
       | None -> Error "Invalid package argument index")
   | "ESelf", [ _ ] -> Ok selfName
-  | "EFnName", [ _; name ] | "EFnName", [ _; name; _ ] | "EValue", [ _; name ]
-    ->
-      resolvedName name
+  | "EValue", [ _; name ] -> resolvedName name
+  | "EFnName", [ _; name ] | "EFnName", [ _; name; _ ] -> named name
   | "EFnName", [ _; name; _; typeArgs ] ->
-      let* name = resolvedName name in
+      let* name = named name in
       typedName name typeArgs
   | "EList", [ _; values ] ->
       let+ values = renderMany (arrayItems values) in
@@ -759,20 +839,19 @@ let rec renderExpr parameters selfName element =
       in
       let+ text = chain element in
       "(" ^ text ^ ")"
-  (* The trailing field is the saved trait-implementation choice. Operators on
-     the compiler's own types resolve natively, so the choice is not needed. *)
-  | "EInfix", [ _; infix; left; right ] | "EInfix", [ _; infix; left; right; _ ]
-    ->
-      let* op = infixText infix in
+  | "EInfix", _ :: operator :: left :: right :: choice ->
+      let* op, methodName = infix operator (List.nth_opt choice 0) in
       let* left = recurse left in
       let+ right = recurse right in
-      "(" ^ left ^ " " ^ op ^ " " ^ right ^ ")"
+      (match methodName with
+      | None -> "(" ^ left ^ " " ^ op ^ " " ^ right ^ ")"
+      | Some name -> name ^ "(" ^ left ^ ", " ^ right ^ ")")
   | "EApply", [ _; fn; typeArgs; args ] ->
       let* name, fields = enumCase fn in
       let* callee =
         match (name, fields) with
         | "EFnName", ([ _; name ] | [ _; name; _ ] | [ _; name; _; _ ]) ->
-            resolvedName name
+            named name
         | _ -> Result.map (fun fn -> "(" ^ fn ^ ")") (recurse fn)
       in
       application callee typeArgs args
@@ -864,14 +943,15 @@ let rec renderExpr parameters selfName element =
             in
             let+ body = recurse body in
             "fun " ^ String.concat " " patterns ^ " -> " ^ body
-        | "EPipeInfix", [ _; infix; argument ]
-        | "EPipeInfix", [ _; infix; argument; _ ] ->
-            let* op = infixText infix in
+        | "EPipeInfix", _ :: operator :: argument :: choice ->
+            let* op, methodName = infix operator (List.nth_opt choice 0) in
             let+ argument = recurse argument in
-            "(" ^ op ^ ") (" ^ argument ^ ")"
+            (match methodName with
+            | None -> "(" ^ op ^ ") (" ^ argument ^ ")"
+            | Some name -> name ^ "(" ^ argument ^ ")")
         | "EPipeFnCall", [ _; name; typeArgs; args ]
         | "EPipeFnCall", [ _; name; typeArgs; args; _ ] ->
-            let* name = resolvedName name in
+            let* name = named name in
             if arrayItems args = [] then typedName name typeArgs
             else application name typeArgs args
         | "EPipeEnum", [ _; name; caseName; values ] ->
@@ -891,6 +971,9 @@ let rec renderExpr parameters selfName element =
         (Ok initial) (arrayItems parts)
   | _ -> unreadExpression name fields
 
+let renderExpr parameters selfName element =
+  renderExprWithSaved (fun name _ -> Ok name) (fun _ name -> Ok name) parameters selfName element
+
 let parseLocatedEntity kind hash json =
   try
     let root = parse json in
@@ -906,16 +989,17 @@ let parseLocatedEntity kind hash json =
 
 let tryPackageHash element =
   match (tryField "name" element, tryField "location" element) with
-  | Some name, Some location -> (
-      match (enumCase name, location) with
-      | Ok ("Package", [ hash ]), (`Assoc _ as location) -> (
-          match (enumCase hash, locationName location) with
-          | Ok ("Hash", [ hash ]), Ok name ->
-              Option.map
-                (fun hash -> (hash, name))
-                (Result.to_option (stringValue hash))
-          | _ -> None)
-      | _ -> None)
+  | Some name, Some (`Assoc _ as location) -> (
+      let hash =
+        match enumCase name with
+        | Ok ("Package", [ hash ]) -> Some hash
+        | Ok ("TraitMethod", [ method_ ]) -> tryField "trait_" method_
+        | _ -> None
+      in
+      Option.bind hash (fun hash ->
+          match (parseHashJson (Yojson.Raw.to_string hash), locationName location) with
+          | Ok hash, Ok name -> Some (hash, name)
+          | _ -> None))
   | _ -> None
 
 let distinct values =
@@ -931,7 +1015,8 @@ let dependencyRefs json =
   try
     let rec collect element =
       let own = Option.to_list (tryPackageHash element) in
-      match element with
+      if Option.is_some (writtenBuiltin element) then []
+      else match element with
       | `Assoc fields ->
           own @ List.concat_map (fun (_, value) -> collect value) fields
       | `List values -> own @ List.concat_map collect values
@@ -939,6 +1024,48 @@ let dependencyRefs json =
     in
     Ok (distinct (collect (parse json)))
   with ex -> Error ("Could not inspect package dependencies: " ^ message ex)
+
+let recordedDependencies json =
+  let rec collect element =
+    if Option.is_some (writtenBuiltin element) then Ok []
+    else
+      match element with
+      | `Assoc [ ("Chosen", _) ] ->
+          Result.map Option.to_list (recordedTarget (Some element))
+      | _ ->
+          let children =
+            match element with
+            | `Assoc fields -> List.map snd fields
+            | `List children -> children
+            | _ -> []
+          in
+          Result.map List.concat (ResultList.mapResults collect children)
+  in
+  try Result.map distinct (collect (parse json))
+  with ex -> Error ("Invalid saved trait choices: " ^ message ex)
+
+let retainedFunctionDependencies json =
+  let rec collect element =
+    let reference =
+      match element with
+      | `Assoc [ ("EFnName", `List (_ :: name :: _)) ]
+      | `Assoc [ ("EPipeFnCall", `List (_ :: name :: _)) ]
+        when Option.is_none (writtenBuiltin name) ->
+          packageFunctionRef name
+      | _ -> Ok None
+    in
+    let* reference = reference in
+    let children =
+      match element with
+      | `Assoc fields -> List.map snd fields
+      | `List children -> children
+      | _ -> []
+    in
+    let+ dependencies = ResultList.mapResults collect children in
+    Option.to_list reference @ List.concat dependencies
+  in
+  try Result.map distinct (collect (parse json))
+  with ex -> Error ("Invalid saved function references: " ^ message ex)
 
 let renderTraitRef value =
   match (tryField "trait_" value, tryField "typeArgs" value) with
@@ -1005,7 +1132,7 @@ let checkTraitMethodVersion method_ =
   | None | Some `Null -> Ok ()
   | Some _ -> unsupportedFeature "a historical trait method permission ceiling"
 
-let renderEntity entity =
+let renderEntityWithSaved saved reference entity =
   try
     let root = parse entity.json in
     match tryField "entity" root with
@@ -1127,7 +1254,7 @@ let renderEntity entity =
                     in
                     let* result = renderType returnType in
                     let+ body =
-                      renderExpr (List.map fst parameters) entity.location body
+                      renderExprWithSaved saved reference (List.map fst parameters) entity.location body
                     in
                     prefix
                       ("let " ^ leaf ^ types ^ " "
@@ -1137,7 +1264,7 @@ let renderEntity entity =
             | PackageValue -> (
                 match tryField "body" value with
                 | Some body ->
-                    let+ body = renderExpr [] entity.location body in
+                    let+ body = renderExprWithSaved saved reference [] entity.location body in
                     prefix ("val " ^ leaf ^ " = " ^ body)
                 | None -> Error ("Invalid package value " ^ entity.location))
             | PackageType -> (
@@ -1213,6 +1340,9 @@ let renderEntity entity =
                     ))))
   with ex ->
     Error ("Could not render package " ^ entity.location ^ ": " ^ message ex)
+
+let renderEntity entity =
+  renderEntityWithSaved (fun name _ -> Ok name) (fun _ name -> Ok name) entity
 
 let candidatePrefixes isKnownName names =
   names
@@ -1540,22 +1670,26 @@ let resolveNames config resolutionEnv knownTraits packageLocations names =
           | Some (Error error) -> Error error
           | _ -> Ok []
       in
-      let rec load pending visited queued browsed inventory loaded =
+      let rec load pending visited queued browsed inventory loaded saved =
         match pending with
-        | [] -> Ok (List.rev loaded)
-        | (_, hash, _) :: rest when StringOrder.Set.mem hash visited ->
-            load rest visited queued browsed inventory loaded
-        | (kind, hash, name) :: rest -> (
+        | [] -> Ok (List.rev loaded, saved)
+        | (_, hash, _, caller) :: rest
+          when (match caller with
+                | None -> StringOrder.Set.mem hash visited
+                | Some _ -> StringOrder.Map.mem hash saved) ->
+            load rest visited queued browsed inventory loaded saved
+        | (kind, hash, name, caller) :: rest -> (
             let* browsed, inventory =
-              match name with
-              | Some name when not (StringOrder.Map.mem hash inventory) ->
+              match name, caller with
+              | Some name, None when not (StringOrder.Map.mem hash inventory) ->
                   browse [ (packageModule name, 0) ] browsed inventory
               | _ -> Ok (browsed, inventory)
             in
             let* entity =
-              match StringOrder.Map.find_opt hash inventory with
-              | Some entity -> Ok (Some entity)
-              | None -> (
+              match caller, StringOrder.Map.find_opt hash inventory with
+              | Some _, _ -> fetchLocated PackageFunction hash
+              | None, Some entity -> Ok (Some entity)
+              | None, None -> (
                   match kind with
                   | Some kind -> fetchLocated kind hash
                   | None ->
@@ -1576,9 +1710,43 @@ let resolveNames config resolutionEnv knownTraits packageLocations names =
                            ]))
             in
             match entity with
-            | None -> Error ("Package dependency " ^ hash ^ " was not found")
+            | None -> (
+                match caller with
+                | None -> Error ("Package dependency " ^ hash ^ " was not found")
+                | Some caller ->
+                    Error (caller ^ ": saved trait method " ^ hash ^ " was not found"))
             | Some entity ->
+                let* () =
+                  match caller with
+                  | None -> Ok ()
+                  | Some caller ->
+                      let reported =
+                        Option.bind (tryField "entity" (parse entity.json)) (tryField "hash")
+                      in
+                      match Option.map (fun value -> parseHashJson (Yojson.Raw.to_string value)) reported with
+                      | Some (Ok reported) when reported = hash -> Ok ()
+                      | _ -> Error (caller ^ ": server returned a different function for saved trait method " ^ hash)
+                in
                 let* dependencies = dependencyRefs entity.json in
+                let* targets = recordedDependencies entity.json in
+                let* functionDependencies =
+                  match caller with
+                  | None -> Ok []
+                  | Some _ -> retainedFunctionDependencies entity.json
+                in
+                let retainedHashes =
+                  List.fold_left
+                    (fun hashes (target : HostedTraitCalls.target) ->
+                      StringOrder.Set.add target.HostedTraitCalls.hash hashes)
+                    StringOrder.Set.empty functionDependencies
+                in
+                let savedRequests =
+                  List.map
+                    (fun (target : HostedTraitCalls.target) ->
+                      (Some PackageFunction, target.HostedTraitCalls.hash, target.HostedTraitCalls.location,
+                       Some (entity.location ^ "@" ^ entity.hash)))
+                    (targets @ functionDependencies)
+                in
                 let next =
                   List.filter_map
                     (fun (hash, name) ->
@@ -1586,8 +1754,9 @@ let resolveNames config resolutionEnv knownTraits packageLocations names =
                          helpers included: one only darkc declares is then
                          a compile error in the hosted code, not a silent
                          stand-in. *)
-                      if isKnownName name then None
-                      else Some (None, hash, Some name))
+                      if isKnownName name || StringOrder.Set.mem hash retainedHashes
+                      then None
+                      else Some (None, hash, Some name, None))
                     dependencies
                 in
                 (* A trait or impl already pending stays where it is. *)
@@ -1598,18 +1767,21 @@ let resolveNames config resolutionEnv knownTraits packageLocations names =
                         discoverable entity
                         && (not (StringOrder.Set.mem hash visited))
                         && not (StringOrder.Set.mem hash queued)
-                      then Some (Some entity.kind, hash, Some entity.location)
+                      then Some (Some entity.kind, hash, Some entity.location, None)
                       else None)
                 in
                 let queued =
                   List.fold_left
-                    (fun queued (_, hash, _) -> StringOrder.Set.add hash queued)
+                    (fun queued (_, hash, _, _) -> StringOrder.Set.add hash queued)
                     queued discovered
                 in
-                load
-                  (next @ rest @ discovered)
-                  (StringOrder.Set.add hash visited)
-                  queued browsed inventory (entity :: loaded))
+                let visited, loaded, saved =
+                  match caller with
+                  | None -> (StringOrder.Set.add hash visited, entity :: loaded, saved)
+                  | Some _ -> (visited, loaded, StringOrder.Map.add hash entity saved)
+                in
+                load (savedRequests @ next @ rest @ discovered)
+                  visited queued browsed inventory loaded saved)
       in
       let candidates =
         candidatePrefixes isKnownName names
@@ -1659,17 +1831,18 @@ let resolveNames config resolutionEnv knownTraits packageLocations names =
         StringOrder.Map.bindings inventory
         |> List.filter_map (fun (hash, entity) ->
             if discoverable entity then
-              Some (Some entity.kind, hash, Some entity.location)
+              Some (Some entity.kind, hash, Some entity.location, None)
             else None)
       in
-      let* entities =
+      let* entities, saved =
         load
           (List.map
              (fun entity ->
-               (Some entity.kind, entity.hash, Some entity.location))
+               (Some entity.kind, entity.hash, Some entity.location, None))
              rootEntities
           @ discovered)
           StringOrder.Set.empty StringOrder.Set.empty browsed inventory []
+          StringOrder.Map.empty
       in
       (* Trait implementations are loaded by discovery, beside whatever the
          roots need; one of them over a type this compiler lacks (an impl for
@@ -1696,18 +1869,57 @@ let resolveNames config resolutionEnv knownTraits packageLocations names =
                 reach seen (next @ rest))
       in
       let needed =
-        reach StringOrder.Set.empty
-          (List.map (fun entity -> entity.hash) rootEntities)
+        let roots = List.map (fun entity -> entity.hash) rootEntities in
+        let savedDependencies =
+          StringOrder.Map.bindings saved
+          |> List.concat_map (fun (_, entity) ->
+              match dependencyRefs entity.json with
+              | Ok refs -> List.map fst refs
+              | Error _ -> [])
+        in
+        reach StringOrder.Set.empty (roots @ savedDependencies)
+      in
+      let methods = ref [] and methodCount = ref 0 in
+      let render ?(retained = false) entity =
+        let caller = entity.location ^ "@" ^ entity.hash in
+        let savedName hash =
+          match StringOrder.Map.find_opt hash saved with
+          | None -> Error (caller ^ ": missing saved function " ^ hash)
+          | Some entity -> Ok (HostedTraitCalls.targetName entity.location hash)
+        in
+        let reference reference name =
+          if not retained || Option.is_some (writtenBuiltin reference) then Ok name
+          else
+            let* target = packageFunctionRef reference in
+            match target with None -> Ok name | Some target -> savedName target.HostedTraitCalls.hash
+        in
+        let mark methodName (target : HostedTraitCalls.target) =
+          let+ targetName = savedName target.HostedTraitCalls.hash in
+          let marker = HostedTraitCalls.marker !methodCount in
+          incr methodCount;
+          methods := { HostedTraitCalls.marker; methodName; target; targetName; caller } :: !methods;
+          marker
+        in
+        renderEntityWithSaved mark reference entity
       in
       let* rendered =
         ResultList.mapResults
           (fun entity ->
-            match renderEntity entity with
+            let before = !methods in
+            match render entity with
             | Ok source -> Ok (Some source)
             | Error _ when not (StringOrder.Set.mem entity.hash needed) ->
+                methods := before;
                 Ok None
             | Error message -> Error message)
           entities
+      in
+      let* savedSources =
+        ResultList.mapResults
+          (fun (hash, entity) ->
+            let location = HostedTraitCalls.targetName entity.location hash in
+            render ~retained:true { entity with location })
+          (StringOrder.Map.bindings saved)
       in
       (* Equal type declarations share a hash, so one hash can have several
          names: ProgramTypes.TypeDeclaration.RecordField and
@@ -1751,7 +1963,7 @@ let resolveNames config resolutionEnv knownTraits packageLocations names =
               String.concat "." (List.rev (List.tl (List.rev parts)))
             in
             if target.kind = PackageFunction then
-              renderEntity { target with location = name }
+              render { target with location = name }
             else if target.kind = PackageValue then
               Ok
                 {
@@ -1782,7 +1994,7 @@ let resolveNames config resolutionEnv knownTraits packageLocations names =
                 })
           aliases
       in
-      Ok (List.filter_map Fun.id rendered @ aliasSources))
+      Ok (List.filter_map Fun.id rendered @ aliasSources @ savedSources, List.rev !methods))
 
 let resolveWritten ~knownTraits ~packageLocations config resolutionEnv units =
   let* names = WrittenSource.qualifiedNames units in

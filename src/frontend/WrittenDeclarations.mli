@@ -47,6 +47,7 @@ val attachRecursiveGroups : CheckedAST.program -> CheckedAST.program
 (* With [only], fn bodies it rejects are not checked, and the program lacks them. *)
 val checkItems :
   ?only:(string -> bool) ->
+  ?savedMethods:HostedTraitCalls.methodCall list ->
   expressionChecker ->
   environment option ->
   bool ->

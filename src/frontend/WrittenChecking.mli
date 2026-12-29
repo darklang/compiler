@@ -20,6 +20,7 @@ val checkSimpleProgram :
 (* [only] as WrittenDeclarations.checkItems has it. *)
 val checkSourceUnitsWithBase :
   ?only:(string -> bool) ->
+  ?savedMethods:HostedTraitCalls.methodCall list ->
   environment option ->
   bool ->
   bool ->
