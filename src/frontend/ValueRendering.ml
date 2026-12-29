@@ -1358,8 +1358,8 @@ let rewriteProgram ?(probe = false) recordMetadata sumMetadata programType
     C.programFromCheckedParts (symbols, List.map render tops)
   in
   match programType with
-  | TBool when not probe -> scalar "Darklang.Stdlib.Bool.toString"
-  | TInt64 when not probe -> scalar "Darklang.Stdlib.Int64.toString"
+  | TBool when not probe -> scalar "Darklang.Stdlib.Bool.__toString"
+  | TInt64 when not probe -> scalar "Darklang.Stdlib.Int64.__toString"
   | _ -> rewriteDocument recordMetadata sumMetadata programType program
 
 (* Stdlib.inspect: the type's Inspect impl when it has one, otherwise the
