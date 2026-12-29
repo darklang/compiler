@@ -630,10 +630,11 @@ let __containsHelper<'k, 'v>(node: Dict<k, v>, key: k, keyHash: Int64, level: In
             let storedKey = __raw_get<k>(ptr, 0) in
             __key_eq<k>(storedKey, key)
         else if tag == 1 then
-            // Internal node
-            let chunk = Stdlib.Dict.__hashChunk(keyHash, level) in
+            // Keep the bitmap arithmetic in the lookup loop. These two
+            // calls otherwise save live registers at each node on x86-64.
+            let chunk = (keyHash >> (level * 6)) & 63 in
             let bitmap = __raw_get<Int64>(ptr, 0) in
-            if Stdlib.Dict.__hasBit(bitmap, chunk) then
+            if ((bitmap >> chunk) & 1) == 1 then
                 let idx = Stdlib.Dict.__childIndex(bitmap, chunk) in
                 let child = __raw_get<Dict<k, v>>(ptr, 8 + (idx * 8)) in
                 Stdlib.Dict.__containsHelper<k, v>(child, key, keyHash, level + 1)
