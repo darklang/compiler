@@ -530,7 +530,7 @@ let listLeafPayloadNeedsDictDecHelper
   match leafPayloadRelease with
   | DictLeafPayload -> true
   | FixedBlockPlannedLeafPayload (_, releasePlan) ->
-      rcReleasePlanContains
+      MemoryModel.releasePlanContains
         (releasePlanIsRootKind MemoryModel.DictHeap)
         releasePlan
   | RecursivePlannedLeafPayload _ -> false
@@ -546,7 +546,7 @@ let listLeafPayloadNeedsDictListValueDecHelper
   | DictListLeafPayload -> true
   | PlannedDictLeafPayload _ -> false
   | FixedBlockPlannedLeafPayload (_, releasePlan) ->
-      rcReleasePlanContains releasePlanIsDictWithListValue releasePlan
+      MemoryModel.releasePlanContains releasePlanIsDictWithListValue releasePlan
   | RecursivePlannedLeafPayload _ -> false
   | NoLeafPayloadRelease | ListLeafPayload | PlannedListLeafPayload _
   | ClosureLeafPayload | DictLeafPayload | DynamicBufferLeafPayload
@@ -558,7 +558,7 @@ let listLeafPayloadNeedsClosureDecHelper
   match leafPayloadRelease with
   | ClosureLeafPayload -> true
   | FixedBlockPlannedLeafPayload (_, releasePlan) ->
-      rcReleasePlanContains
+      MemoryModel.releasePlanContains
         (releasePlanIsRootKind MemoryModel.ClosureHeap)
         releasePlan
   | RecursivePlannedLeafPayload _ -> false

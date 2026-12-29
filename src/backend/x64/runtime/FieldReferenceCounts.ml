@@ -140,6 +140,27 @@ let metadataFreeHelper (metadata : MemoryModel.rcMetadata option) payloadSize
          metadata.MemoryModel.releasePlanCacheKey))
     payloadSize releasePlan
 
+let recycleFixedBlock ctx addr temp payloadSize =
+  let size = Int32.of_int payloadSize in
+  (if payloadSize >= 0 && payloadSize < freeListSize then
+     [
+       X.MOV_load (temp, freeListBase, size);
+       X.MOV_store (addr, 0l, temp);
+       X.MOV_store (freeListBase, size, addr);
+     ]
+   else [])
+  @ genLeakCounterDec ctx
+
+let emitRecycleFixedBlock ctx addr payloadSize =
+  resolveReg addr
+  |> Result.map (fun addrReg ->
+      if addrReg = scratch then
+        [ X.PUSH X.RCX ]
+        @ recycleFixedBlock ctx addrReg X.RCX payloadSize
+        @ [ X.POP X.RCX ]
+      else if addrReg = X.RDX then recycleFixedBlock ctx addrReg X.RCX payloadSize
+      else recycleFixedBlock ctx addrReg scratch payloadSize)
+
 let rec genFieldReleases freeHelper recursiveHelperLabel preserveRegisters ctx
     fieldReleases =
   List.concat_map
@@ -288,17 +309,17 @@ and genRefCountDecGenericWithPlanUsing ~outlineTop freeHelper
 (* Release the fields of the block in RDX, then return it to the free list. *)
 and genFreeBlock freeHelper recursiveHelperLabel preserveRegisters ctx
     payloadSize releasePlan =
-  let size = Int32.of_int payloadSize in
   genFixedBlockFieldReleases freeHelper recursiveHelperLabel preserveRegisters
     ctx releasePlan
-  @ (if payloadSize >= 0 && payloadSize < freeListSize then
-       [
-         X.MOV_load (X.RCX, freeListBase, size);
-         X.MOV_store (X.RDX, 0l, X.RCX);
-         X.MOV_store (freeListBase, size, X.RDX);
-       ]
-     else [])
-  @ genLeakCounterDec ctx
+  @ recycleFixedBlock ctx X.RDX X.RCX payloadSize
+
+let emitRefCountDecField ctx base offset plan =
+  resolveReg base
+  |> Result.map (fun baseReg ->
+      if baseReg <> X.RDX then
+        Crash.crash "x64 fixed-block destruction must receive its root in RDX";
+      genFieldReleases freeHelperLabel recursiveNominalRefCountDecHelperLabel
+        true ctx [ MemoryModel.FieldRelease (offset, plan) ])
 
 let noFreeHelper _ _ = None
 

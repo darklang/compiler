@@ -128,13 +128,6 @@ let releasePlanDynamicOperationAt (fieldOffset : int)
       true
   | _ -> false
 
-let dictPayloadReleaseNeedsPlannedHelper
-    (keyRelease : MemoryModel.rcReleasePlan)
-    (valueRelease : MemoryModel.rcReleasePlan) : bool =
-  match (keyRelease, valueRelease) with
-  | MemoryModel.NoReleasePlan, MemoryModel.NoReleasePlan -> false
-  | _ -> true
-
 let listDecHelperForElementRelease (elementFingerprint : string)
     (elementRelease : MemoryModel.rcReleasePlan) : string =
   match elementRelease with
@@ -169,7 +162,7 @@ let listDecHelperForElementRelease (elementFingerprint : string)
       ( _,
         MemoryModel.DictHeap,
         MemoryModel.DictPayloadRelease (keyRelease, valueRelease) )
-    when dictPayloadReleaseNeedsPlannedHelper keyRelease valueRelease ->
+    when MemoryModel.dictPayloadNeedsRelease keyRelease valueRelease ->
       plannedListDecHelperLabelForFingerprint elementFingerprint
   | MemoryModel.RootRelease (_, MemoryModel.DictHeap, _) ->
       listRefCountDecDictHelperLabel
@@ -210,7 +203,7 @@ let dictDecHelperForReleasePlanWithFingerprint (releasePlanFingerprint : string)
       ( _,
         MemoryModel.DictHeap,
         MemoryModel.DictPayloadRelease (keyRelease, valueRelease) )
-    when dictPayloadReleaseNeedsPlannedHelper keyRelease valueRelease ->
+    when MemoryModel.dictPayloadNeedsRelease keyRelease valueRelease ->
       plannedDictDecHelperLabelForFingerprint releasePlanFingerprint
   | MemoryModel.RootRelease
       (_, MemoryModel.DictHeap, MemoryModel.DictPayloadRelease (_, valueRelease))

@@ -550,6 +550,11 @@ let prettyPrintLIRInstr functionNames instr =
   | LIR.RawFreeSized (ptr, size) ->
       "RawFreeSized(" ^ prettyPrintLIRReg ptr ^ ", " ^ prettyPrintLIRReg size
       ^ ")"
+  | LIR.RefCountDecField (base, offset, _) ->
+      "RefCountDecField(" ^ prettyPrintLIRReg base ^ ", " ^ string_of_int offset ^ ")"
+  | LIR.RecycleFixedBlock (ptr, size) ->
+      "RecycleFixedBlock(" ^ prettyPrintLIRReg ptr ^ ", " ^ string_of_int size
+      ^ ")"
   | LIR.MappedFree ptr -> "MappedFree(" ^ prettyPrintLIRReg ptr ^ ")"
   | LIR.RawGet (dest, ptr, byteOffset) ->
       prettyPrintLIRReg dest ^ " <- RawGet(" ^ prettyPrintLIRReg ptr ^ ", "

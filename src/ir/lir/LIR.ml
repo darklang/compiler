@@ -321,6 +321,8 @@ type instr =
   | MappedAlloc of reg * reg
   | RawFree of reg
   | RawFreeSized of reg * reg
+  | RefCountDecField of reg * int * MemoryModel.rcReleasePlan
+  | RecycleFixedBlock of reg * int
   | MappedFree of reg
   | RawGet of reg * reg * reg
   | RawGetByte of reg * reg * reg

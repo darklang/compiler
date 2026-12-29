@@ -133,33 +133,52 @@ let addPrecomputedPlannedGenericHelper memoKey label payloadSize releasePlan
    identity, so fingerprint their disjoint subtrees without collecting
    the same requirements twice.
 *)
-let rec collectPrecomputedReleasePlanSummary includeStaticRootDependencies
-    collectListLabels collectPlannedListHelpers collectDictLabels
-    collectPlannedDictHelpers collectClosureNeed
-    (summary : rcReleasePlanSummary) releasePlan =
+type collectionContext = {
+  listLabels : bool;
+  plannedLists : bool;
+  dictLabels : bool;
+  plannedDicts : bool;
+  closureNeed : bool;
+}
+
+let childCollectionContext includeStaticRootDependencies context = function
+  | MemoryModel.RootRelease (_, _, MemoryModel.TaggedListPayloadRelease _)
+  | MemoryModel.RootRelease (_, _, MemoryModel.ClosurePayloadRelease _) ->
+      { context with closureNeed = false }
+  | MemoryModel.RootRelease (_, kind, MemoryModel.DictPayloadRelease _) ->
+      {
+        context with
+        dictLabels =
+          context.dictLabels
+          && (includeStaticRootDependencies || kind <> MemoryModel.DictHeap);
+        closureNeed = false;
+      }
+  | MemoryModel.RootRelease
+      ( _,
+        kind,
+        ( MemoryModel.FixedBlockPayloadRelease _
+        | MemoryModel.BoxedSumPayloadRelease _ ) ) ->
+      let generic = kind = MemoryModel.GenericHeap in
+      let collectStaticOrGeneric = includeStaticRootDependencies || generic in
+      {
+        listLabels = context.listLabels && collectStaticOrGeneric;
+        plannedLists = context.plannedLists && generic;
+        dictLabels = context.dictLabels && collectStaticOrGeneric;
+        plannedDicts = context.plannedDicts && generic;
+        closureNeed = context.closureNeed && generic;
+      }
+  | _ -> context
+
+let collectPrecomputedReleasePlanSummary includeStaticRootDependencies context
+    (summary : rcReleasePlanSummary) releasePlan children =
   let summary =
     match releasePlan with
     | MemoryModel.RootRelease (_, MemoryModel.ClosureHeap, _)
-      when collectClosureNeed ->
+      when context.closureNeed ->
         { summary with needsClosureRcDecHelper = true }
     | MemoryModel.RootRelease (_, MemoryModel.StreamHeap, _) ->
         { summary with needsStreamRcDecHelper = true }
     | _ -> summary
-  in
-  let collectFields childListLabels childPlannedListHelpers childDictLabels
-      childPlannedDictHelpers childClosureNeed initialSummary fieldReleases =
-    let collectedSummary, fingerprints =
-      List.fold_left
-        (fun (summary, rev) (MemoryModel.FieldRelease (_, plan)) ->
-          let next, fingerprint =
-            collectPrecomputedReleasePlanSummary includeStaticRootDependencies
-              childListLabels childPlannedListHelpers childDictLabels
-              childPlannedDictHelpers childClosureNeed summary plan
-          in
-          (next, fingerprint :: rev))
-        (initialSummary, []) fieldReleases
-    in
-    (collectedSummary, List.rev fingerprints)
   in
   let hash children =
     ReleasePlanFingerprint.rcReleasePlanFingerprintHashFromChildren releasePlan
@@ -168,17 +187,17 @@ let rec collectPrecomputedReleasePlanSummary includeStaticRootDependencies
   match releasePlan with
   | MemoryModel.RootRelease
       (_, _, MemoryModel.TaggedListPayloadRelease elementRelease) ->
-      let summary, elementFingerprint =
-        collectPrecomputedReleasePlanSummary includeStaticRootDependencies
-          collectListLabels collectPlannedListHelpers collectDictLabels
-          collectPlannedDictHelpers false summary elementRelease
+      let elementFingerprint =
+        match children with
+        | [ fingerprint ] -> fingerprint
+        | _ -> Crash.crash "A list release plan must have one element plan"
       in
-      let fingerprint = hash [ elementFingerprint ] in
+      let fingerprint = hash children in
       let fingerprintString =
         ReleasePlanFingerprint.rcReleasePlanFingerprintString elementFingerprint
       in
       let summary =
-        if collectListLabels then
+        if context.listLabels then
           {
             summary with
             listDecHelperLabels =
@@ -189,7 +208,7 @@ let rec collectPrecomputedReleasePlanSummary includeStaticRootDependencies
         else summary
       in
       let summary =
-        match (collectPlannedListHelpers, elementRelease) with
+        match (context.plannedLists, elementRelease) with
         | true, MemoryModel.RootRelease (_, MemoryModel.TaggedList, _) ->
             addPrecomputedPlannedListHelper 8 fingerprintString elementRelease
               summary
@@ -216,7 +235,7 @@ let rec collectPrecomputedReleasePlanSummary includeStaticRootDependencies
               ( size,
                 MemoryModel.DictHeap,
                 MemoryModel.DictPayloadRelease (keyRelease, valueRelease) ) )
-          when dictPayloadReleaseNeedsPlannedHelper keyRelease valueRelease ->
+          when MemoryModel.dictPayloadNeedsRelease keyRelease valueRelease ->
             addPrecomputedPlannedListHelper size fingerprintString
               elementRelease summary
         | true, MemoryModel.RecursiveRelease _ ->
@@ -227,7 +246,7 @@ let rec collectPrecomputedReleasePlanSummary includeStaticRootDependencies
       (summary, fingerprint)
   | MemoryModel.RootRelease
       (_, kind, MemoryModel.DictPayloadRelease (keyRelease, valueRelease)) ->
-      if collectPlannedDictHelpers && kind <> MemoryModel.DictHeap then
+      if context.plannedDicts && kind <> MemoryModel.DictHeap then
         Crash.crash
           ("ARM64 planned dict dependency collection saw DictPayloadRelease \
             for non-dict kind "
@@ -239,23 +258,12 @@ let rec collectPrecomputedReleasePlanSummary includeStaticRootDependencies
           | MemoryModel.DictHeap -> "DictHeap"
           | MemoryModel.ClosureHeap -> "ClosureHeap")
       else
-        let childDictLabels =
-          collectDictLabels
-          && (includeStaticRootDependencies || kind <> MemoryModel.DictHeap)
-        in
-        let collectChild summary child =
-          collectPrecomputedReleasePlanSummary includeStaticRootDependencies
-            collectListLabels collectPlannedListHelpers childDictLabels
-            collectPlannedDictHelpers false summary child
-        in
-        let summary, keyFingerprint = collectChild summary keyRelease in
-        let summary, valueFingerprint = collectChild summary valueRelease in
-        let fingerprint = hash [ keyFingerprint; valueFingerprint ] in
+        let fingerprint = hash children in
         let fingerprintString =
           ReleasePlanFingerprint.rcReleasePlanFingerprintString fingerprint
         in
         let summary =
-          if collectDictLabels && kind = MemoryModel.DictHeap then
+          if context.dictLabels && kind = MemoryModel.DictHeap then
             {
               summary with
               dictDecHelperLabels =
@@ -268,8 +276,8 @@ let rec collectPrecomputedReleasePlanSummary includeStaticRootDependencies
         in
         let summary =
           if
-            collectPlannedDictHelpers
-            && dictPayloadReleaseNeedsPlannedHelper keyRelease valueRelease
+            context.plannedDicts
+            && MemoryModel.dictPayloadNeedsRelease keyRelease valueRelease
           then
             addPrecomputedPlannedDictHelper fingerprintString releasePlan
               summary
@@ -277,34 +285,7 @@ let rec collectPrecomputedReleasePlanSummary includeStaticRootDependencies
         in
         (summary, fingerprint)
   | MemoryModel.RootRelease
-      (_, kind, MemoryModel.FixedBlockPayloadRelease (_, fields)) ->
-      let collectStaticOrGeneric =
-        includeStaticRootDependencies || kind = MemoryModel.GenericHeap
-      in
-      let summary, fingerprints =
-        collectFields
-          (collectListLabels && collectStaticOrGeneric)
-          (collectPlannedListHelpers && kind = MemoryModel.GenericHeap)
-          (collectDictLabels && collectStaticOrGeneric)
-          (collectPlannedDictHelpers && kind = MemoryModel.GenericHeap)
-          (collectClosureNeed && kind = MemoryModel.GenericHeap)
-          summary fields
-      in
-      (summary, hash fingerprints)
-  | MemoryModel.RootRelease
-      (_, kind, MemoryModel.BoxedSumPayloadRelease (_, fields, variants)) ->
-      let collectStaticOrGeneric =
-        includeStaticRootDependencies || kind = MemoryModel.GenericHeap
-      in
-      let summary, fingerprints =
-        collectFields
-          (collectListLabels && collectStaticOrGeneric)
-          (collectPlannedListHelpers && kind = MemoryModel.GenericHeap)
-          (collectDictLabels && collectStaticOrGeneric)
-          (collectPlannedDictHelpers && kind = MemoryModel.GenericHeap)
-          (collectClosureNeed && kind = MemoryModel.GenericHeap)
-          summary fields
-      in
+      (_, _, MemoryModel.BoxedSumPayloadRelease (_, _, variants)) ->
       let variantFingerprints =
         List.concat_map
           (fun (variant : MemoryModel.rcBoxedSumVariantRelease) ->
@@ -314,15 +295,9 @@ let rec collectPrecomputedReleasePlanSummary includeStaticRootDependencies
               variant.MemoryModel.fieldReleases)
           variants
       in
-      (summary, hash (fingerprints @ variantFingerprints))
-  | MemoryModel.RootRelease (_, _, MemoryModel.ClosurePayloadRelease fields) ->
-      let summary, fingerprints =
-        collectFields collectListLabels collectPlannedListHelpers
-          collectDictLabels collectPlannedDictHelpers false summary fields
-      in
-      (summary, hash fingerprints)
+      (summary, hash (children @ variantFingerprints))
   | MemoryModel.RootRelease (_, MemoryModel.DictHeap, _)
-    when collectDictLabels && not includeStaticRootDependencies ->
+    when context.dictLabels && not includeStaticRootDependencies ->
       let fingerprint =
         ReleasePlanFingerprint.rcReleasePlanFingerprintHash releasePlan
       in
@@ -338,12 +313,22 @@ let rec collectPrecomputedReleasePlanSummary includeStaticRootDependencies
               summary.dictDecHelperLabels;
         },
         fingerprint )
-  | _ -> (summary, hash [])
+  | _ -> (summary, hash children)
 
 let summarizePrecomputedReleasePlan includeStaticRootDependencies releasePlan =
   let summary, fingerprint =
-    collectPrecomputedReleasePlanSummary includeStaticRootDependencies true true
-      true true true precomputedEmptyReleasePlanSummary releasePlan
+    MemoryModel.foldReleasePlan
+      ~childContext:(childCollectionContext includeStaticRootDependencies)
+      ~visit:
+        (collectPrecomputedReleasePlanSummary includeStaticRootDependencies)
+      {
+        listLabels = true;
+        plannedLists = true;
+        dictLabels = true;
+        plannedDicts = true;
+        closureNeed = true;
+      }
+      precomputedEmptyReleasePlanSummary releasePlan
   in
   match releasePlan with
   | MemoryModel.RootRelease

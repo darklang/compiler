@@ -10,14 +10,20 @@ open X64Blocks
 (* Translate a LIR function to x86-64 instructions. *)
 (* [profileIds] gives each profiled fn's id when the program is built with
    --profile (X64Profile). *)
-let translateFunction ?(os = Platform.Linux) enableLeakCheck profileIds
-    recordRegistry sumShapeRegistry functionNames (func : LIR.functionDef) =
+let translateFunction ?(os = Platform.Linux) ?(destructionHelper = false)
+    enableLeakCheck profileIds recordRegistry sumShapeRegistry functionNames
+    (func : LIR.functionDef) =
   let profile = Option.is_some profileIds in
   let profileId =
     Option.bind profileIds (StringOrder.Map.find_opt func.LIR.name)
   in
   let epilogueLabel = "_epilogue_" ^ func.LIR.name in
-  let prologue = genPrologue func.LIR.stackSize func.LIR.usedCalleeSaved in
+  let frameless =
+    destructionHelper && func.LIR.stackSize = 0 && func.LIR.usedCalleeSaved = []
+  in
+  let prologue =
+    if frameless then [] else genPrologue func.LIR.stackSize func.LIR.usedCalleeSaved
+  in
   (* Float parameter setup: the register allocator inserts FMov instructions
     at the start of the entry block (e.g., "D1 <- FMov(D0)"). These are
     handled by the FMov case in translateInstr. No extra codegen needed. *)
@@ -79,10 +85,9 @@ let translateFunction ?(os = Platform.Linux) enableLeakCheck profileIds
               X64Profile.exitHook )
       in
       let funcLabel =
-        [
-          X64ClosureReferenceCounts.payloadMarker func;
-          X86_64.Label func.LIR.name;
-        ]
+        let label = X86_64.Label func.LIR.name in
+        if destructionHelper then [ label ]
+        else [ X64ClosureReferenceCounts.payloadMarker func; label ]
       in
       (* Generate leak check report for _start exit. *)
       let leakReport =
@@ -93,7 +98,7 @@ let translateFunction ?(os = Platform.Linux) enableLeakCheck profileIds
       let epilogue =
         [ X86_64.Label epilogueLabel ]
         @ exitHook
-        @ genEpilogue func.LIR.stackSize func.LIR.usedCalleeSaved
+        @ (if frameless then [] else genEpilogue func.LIR.stackSize func.LIR.usedCalleeSaved)
         @
         if func.LIR.name = "_start" then
           (* _start: report leaks then exit(0). *)

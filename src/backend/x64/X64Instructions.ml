@@ -137,6 +137,10 @@ let translateInstr os comparisonContext (ctx : X64CodeGenTypes.funcCtx) instr =
   | LIR.RawAlloc (dest, numBytes) ->
       X64EmitMemory.emitRawAlloc ctx dest numBytes
   | LIR.RawFree ptr -> X64EmitMemory.emitRawFree ctx ptr
+  | LIR.RefCountDecField (base, offset, plan) ->
+      FieldReferenceCounts.emitRefCountDecField ctx base offset plan
+  | LIR.RecycleFixedBlock (ptr, size) ->
+      FieldReferenceCounts.emitRecycleFixedBlock ctx ptr size
   | LIR.RawFreeSized (ptr, size) -> X64EmitMemory.emitRawFreeSized ctx ptr size
   | LIR.RawGet (dest, ptr, byteOffset) ->
       X64EmitMemory.emitRawGet ctx dest ptr byteOffset

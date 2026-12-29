@@ -59,9 +59,10 @@ let addCallsFromInstr functionIds instr calls =
   | LIR.FSub _ | LIR.FMul _ | LIR.FMadd _ | LIR.FDiv _ | LIR.FNeg _ | LIR.FAbs _
   | LIR.FSqrt _
   | LIR.FCmp _ | LIR.Int64ToFloat _ | LIR.FloatToInt64 _ | LIR.HeapLoad _
-  | LIR.RefCountInc _ | LIR.RefCountDec _ | LIR.GpToFp _ | LIR.FpToGp _
+  | LIR.RefCountInc _ | LIR.RefCountDec _ | LIR.RefCountDecField _ | LIR.GpToFp _ | LIR.FpToGp _
   | LIR.HeapAlloc _ | LIR.PrintHeapString _ | LIR.RawAlloc _ | LIR.MappedAlloc _
-  | LIR.RawFree _ | LIR.RawFreeSized _ | LIR.MappedFree _ | LIR.RawGet _
+  | LIR.RawFree _ | LIR.RawFreeSized _ | LIR.RecycleFixedBlock _
+  | LIR.MappedFree _ | LIR.RawGet _
   | LIR.RawGetByte _ | LIR.RawWriteWord _ | LIR.RawWriteByte _
   | LIR.RawSlotInit _ | LIR.RandomInt64 _ | LIR.DateTimeNow _ | LIR.Sleep _
   | LIR.FloatToString _ ->

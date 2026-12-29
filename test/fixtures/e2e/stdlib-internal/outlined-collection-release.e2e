@@ -1,4 +1,4 @@
-// Large collection payloads release nested records, lists, and dictionaries while preserving returned aliases.
+// Outlined destruction releases nested records, lists, and dictionaries while preserving returned aliases.
 type OutlinedPart = { first: String, second: String, third: String, fourth: String }
 type OutlinedEntry = { head: OutlinedPart, items: List<OutlinedPart>, index: Dict<Int64, OutlinedPart> }
 
@@ -11,3 +11,12 @@ let outlinedFromLeaf (n: Int64): String = outlinedLookup(n, (Stdlib.Dict.singlet
 let outlinedFromCollision (n: Int64): String = outlinedLookup((n + 1s64), (Stdlib.Dict.__allocCollision(n, (outlinedEntry(n)), (n + 1s64), (outlinedEntry (n + 1s64)))))
 
 (outlinedFromList(10s64), outlinedFromLeaf(20s64), outlinedFromCollision(30s64)) = ("10d", "20d", "31d") isolated=true disable_opt_inline=true
+
+let outlinedFromRecord (n: Int64): String =
+  let entry = outlinedEntry(n)
+  let alias = entry.head.fourth
+  let anotherOwner = [entry]
+  let fromList = match anotherOwner with | copy :: _ -> copy.head.first | [] -> "missing"
+  alias + fromList + entry.head.second
+
+outlinedFromRecord(40s64) = "40d40a40b" isolated=true disable_opt_inline=true

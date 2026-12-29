@@ -48,3 +48,13 @@ val recursiveReleaseTypesInFunctions :
   LIR.functionDef list -> MemoryPlanning.SemanticTypeSet.t
 
 val genRefCountIncGeneric : X86_64.reg -> int -> X86_64.instr list
+
+val emitRecycleFixedBlock :
+  X64CodeGenTypes.funcCtx ->
+  LIR.reg ->
+  int ->
+  (X86_64.instr list, string) result
+
+val emitRefCountDecField :
+  X64CodeGenTypes.funcCtx -> LIR.reg -> int -> MemoryModel.rcReleasePlan ->
+  (X86_64.instr list, string) result

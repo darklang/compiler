@@ -9,9 +9,6 @@ val listDecHelperForElementRelease :
 
 val listDecHelperForReleasePlan : MemoryModel.rcReleasePlan -> string
 
-val dictPayloadReleaseNeedsPlannedHelper :
-  MemoryModel.rcReleasePlan -> MemoryModel.rcReleasePlan -> bool
-
 val dictDecHelperForReleasePlanWithFingerprint :
   string -> MemoryModel.rcReleasePlan -> string
 

@@ -506,6 +506,10 @@ and instr (value : LIR.instr) =
   | LIR.RawFree field0 -> union "Instr" "RawFree" [ reg field0 ]
   | LIR.RawFreeSized (ptr, size) ->
       union "Instr" "RawFreeSized" [ reg ptr; reg size ]
+  | LIR.RefCountDecField (base, offset, plan) ->
+      union "Instr" "RefCountDecField" [ reg base; int32 offset; ANFTestFormatting.memoryModel_rcReleasePlan plan ]
+  | LIR.RecycleFixedBlock (ptr, size) ->
+      union "Instr" "RecycleFixedBlock" [ reg ptr; int32 size ]
   | LIR.MappedFree field0 -> union "Instr" "MappedFree" [ reg field0 ]
   | LIR.RawGet (field0, field1, field2) ->
       union "Instr" "RawGet" [ reg field0; reg field1; reg field2 ]
