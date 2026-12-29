@@ -14,8 +14,8 @@ Snapshots are independent. Stale values are retained for provenance and excluded
 
 | Language             | Version / compiler commit                                                          | Measured                         | Current rows | Audited current rows | Build flags                                              | Runtime flags       |
 | -------------------- | ---------------------------------------------------------------------------------- | -------------------------------- | ------------ | -------------------- | -------------------------------------------------------- | ------------------- |
-| Darklang             | 70720cb0e9139b0c67641beb11beda06c7f16606                                           | 2026-12-29T22:29:54+00:00        | 29/29        | 29/29                | not recorded                                             | not recorded        |
-| Rust                 | rustc 1.98.0 (88d9e12ae 2026-08-18)                                                | 2026-09-30T22:49:24.673286+00:00 | 29/29        | 29/29                | rustc -C opt-level=3; Cargo --release --locked --offline | not recorded        |
+| Darklang             | 70720cb0e9139b0c67641beb11beda06c7f16606                                           | 2026-12-29T22:29:54+00:00        | 29/29        | 0/29                 | not recorded                                             | not recorded        |
+| Rust                 | rustc 1.98.0 (88d9e12ae 2026-08-18)                                                | 2026-09-30T22:49:24.673286+00:00 | 29/29        | 0/29                 | rustc -C opt-level=3; Cargo --release --locked --offline | not recorded        |
 | Haskell              | The Glorious Glasgow Haskell Compilation System, version 9.10.3                    | 2026-09-30T23:16:41.656847+00:00 | 29/29        | 0/29                 | -O2, -j1, -fno-full-laziness                             | not recorded        |
 | Python               | Python 3.14.4                                                                      | 2026-09-30T22:51:43.939609+00:00 | 29/29        | 0/29                 | not recorded                                             | not recorded        |
 | Node                 | v26.10.0                                                                           | 2026-09-30T22:53:19.949001+00:00 | 29/29        | 0/29                 | not recorded                                             | --stack-size=400000 |
@@ -116,8 +116,8 @@ Geometric means are informational unless every included row is audited.
 
 | Language             | Instructions / Rust | Total instructions | Current rows | Parity     |
 | -------------------- | ------------------: | -----------------: | -----------: | ---------- |
-| Darklang             |              1.850x |        680,833,730 |        21/21 | audited    |
-| Rust                 |              1.000x |        685,608,709 |        21/21 | audited    |
+| Darklang             |              1.850x |        680,833,730 |        21/21 | unaudited  |
+| Rust                 |              1.000x |        685,608,709 |        21/21 | unaudited  |
 | Haskell              |              4.454x |      1,533,730,856 |        21/21 | unaudited  |
 | Python               |            101.944x |     36,679,612,660 |        21/21 | unaudited  |
 | Node                 |            198.014x |     20,464,844,193 |        21/21 | unaudited  |
@@ -132,8 +132,8 @@ Geometric means are informational unless every included row is audited.
 
 | Language             | Instructions / Rust | Total instructions | Current rows | Parity     |
 | -------------------- | ------------------: | -----------------: | -----------: | ---------- |
-| Darklang             |              2.310x |        813,379,783 |        29/29 | audited    |
-| Rust                 |              1.000x |        696,060,478 |        29/29 | audited    |
+| Darklang             |              2.310x |        813,379,783 |        29/29 | unaudited  |
+| Rust                 |              1.000x |        696,060,478 |        29/29 | unaudited  |
 | Haskell              |              4.808x |      1,799,447,198 |        29/29 | unaudited  |
 | Python               |            107.159x |     39,090,682,729 |        29/29 | unaudited  |
 | Node                 |            285.527x |     25,768,590,662 |        29/29 | unaudited  |

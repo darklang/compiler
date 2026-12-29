@@ -14,8 +14,8 @@ Snapshots are independent. Stale values are retained for provenance and excluded
 
 | Language             | Version / compiler commit                | Measured                         | Current rows | Audited current rows | Build flags  | Runtime flags |
 | -------------------- | ---------------------------------------- | -------------------------------- | ------------ | -------------------- | ------------ | ------------- |
-| Darklang             | b08718d7c3b85b9d3ad7ee6ccff0a5d6c972ff62 | 2026-12-26T18:56:52.808746+00:00 | 29/29        | 29/29                | not recorded | not recorded  |
-| Rust                 | b08718d7c3b85b9d3ad7ee6ccff0a5d6c972ff62 | 2026-12-26T18:56:52.808746+00:00 | 29/29        | 29/29                | not recorded | not recorded  |
+| Darklang             | b08718d7c3b85b9d3ad7ee6ccff0a5d6c972ff62 | 2026-12-26T18:56:52.808746+00:00 | 29/29        | 0/29                 | not recorded | not recorded  |
+| Rust                 | b08718d7c3b85b9d3ad7ee6ccff0a5d6c972ff62 | 2026-12-26T18:56:52.808746+00:00 | 29/29        | 0/29                 | not recorded | not recorded  |
 | Haskell              | not recorded                             | not recorded                     | 0/29         | 0/0                  | not recorded | not recorded  |
 | Python               | not recorded                             | not recorded                     | 0/29         | 0/0                  | not recorded | not recorded  |
 | Node                 | not recorded                             | not recorded                     | 0/29         | 0/0                  | not recorded | not recorded  |
@@ -108,8 +108,8 @@ Geometric means are informational unless every included row is audited.
 
 | Language             | Instructions / Rust | Total instructions | Current rows | Parity     |
 | -------------------- | ------------------: | -----------------: | -----------: | ---------- |
-| Darklang             |              0.658x |         70,853,475 |        21/21 | audited    |
-| Rust                 |              1.000x |         57,496,749 |        21/21 | audited    |
+| Darklang             |              0.658x |         70,853,475 |        21/21 | unaudited  |
+| Rust                 |              1.000x |         57,496,749 |        21/21 | unaudited  |
 | Haskell              |         unavailable |        unavailable |         0/21 | incomplete |
 | Python               |         unavailable |        unavailable |         0/21 | incomplete |
 | Node                 |         unavailable |        unavailable |         0/21 | incomplete |
@@ -124,8 +124,8 @@ Geometric means are informational unless every included row is audited.
 
 | Language             | Instructions / Rust | Total instructions | Current rows | Parity     |
 | -------------------- | ------------------: | -----------------: | -----------: | ---------- |
-| Darklang             |              1.078x |        180,185,620 |        29/29 | audited    |
-| Rust                 |              1.000x |         61,380,880 |        29/29 | audited    |
+| Darklang             |              1.078x |        180,185,620 |        29/29 | unaudited  |
+| Rust                 |              1.000x |         61,380,880 |        29/29 | unaudited  |
 | Haskell              |         unavailable |        unavailable |         0/29 | incomplete |
 | Python               |         unavailable |        unavailable |         0/29 | incomplete |
 | Node                 |         unavailable |        unavailable |         0/29 | incomplete |

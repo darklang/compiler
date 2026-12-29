@@ -14,8 +14,8 @@ Snapshots are independent. Stale values are retained for provenance and excluded
 
 | Language             | Version / compiler commit                | Measured                         | Current rows | Audited current rows | Build flags                                              | Runtime flags |
 | -------------------- | ---------------------------------------- | -------------------------------- | ------------ | -------------------- | -------------------------------------------------------- | ------------- |
-| Darklang             | acf853eb3526dbc8a49e919821e2f861e2749c8a | 2026-12-29T00:32:16+00:00        | 29/29        | 29/29                | not recorded                                             | not recorded  |
-| Rust                 | rustc 1.98.0 (88d9e12ae 2026-08-18)      | 2026-11-29T23:12:18.135765+00:00 | 29/29        | 29/29                | rustc -C opt-level=3; Cargo --release --locked --offline | not recorded  |
+| Darklang             | acf853eb3526dbc8a49e919821e2f861e2749c8a | 2026-12-29T00:32:16+00:00        | 29/29        | 0/29                 | not recorded                                             | not recorded  |
+| Rust                 | rustc 1.98.0 (88d9e12ae 2026-08-18)      | 2026-11-29T23:12:18.135765+00:00 | 29/29        | 0/29                 | rustc -C opt-level=3; Cargo --release --locked --offline | not recorded  |
 | Haskell              | not recorded                             | not recorded                     | 0/29         | 0/0                  | not recorded                                             | not recorded  |
 | Python               | not recorded                             | not recorded                     | 0/29         | 0/0                  | not recorded                                             | not recorded  |
 | Node                 | not recorded                             | not recorded                     | 0/29         | 0/0                  | not recorded                                             | not recorded  |
@@ -108,8 +108,8 @@ Geometric means are informational unless every included row is audited.
 
 | Language             | Instructions / Rust | Total instructions | Current rows | Parity     |
 | -------------------- | ------------------: | -----------------: | -----------: | ---------- |
-| Darklang             |              2.445x |        938,986,401 |        21/21 | audited    |
-| Rust                 |              1.000x |        748,371,702 |        21/21 | audited    |
+| Darklang             |              2.445x |        938,986,401 |        21/21 | unaudited  |
+| Rust                 |              1.000x |        748,371,702 |        21/21 | unaudited  |
 | Haskell              |         unavailable |        unavailable |         0/21 | incomplete |
 | Python               |         unavailable |        unavailable |         0/21 | incomplete |
 | Node                 |         unavailable |        unavailable |         0/21 | incomplete |
@@ -124,8 +124,8 @@ Geometric means are informational unless every included row is audited.
 
 | Language             | Instructions / Rust | Total instructions | Current rows | Parity     |
 | -------------------- | ------------------: | -----------------: | -----------: | ---------- |
-| Darklang             |              3.127x |      1,140,428,944 |        29/29 | audited    |
-| Rust                 |              1.000x |        760,559,007 |        29/29 | audited    |
+| Darklang             |              3.127x |      1,140,428,944 |        29/29 | unaudited  |
+| Rust                 |              1.000x |        760,559,007 |        29/29 | unaudited  |
 | Haskell              |         unavailable |        unavailable |         0/29 | incomplete |
 | Python               |         unavailable |        unavailable |         0/29 | incomplete |
 | Node                 |         unavailable |        unavailable |         0/29 | incomplete |
