@@ -1,23 +1,4 @@
-(*
-   ANF.ml - A-Normal Form Intermediate Representation
-   Defines the ANF (A-Normal Form) data structures.
-   ANF is an intermediate representation where:
-   - All intermediate computations are named with temporary variables
-   - All operands to operations are simple (variables or literals, called "atoms")
-   - Evaluation order is completely explicit through let-bindings
-   This representation simplifies subsequent compiler passes by eliminating
-   nested expressions.
-   Example ANF for "2 + 3 * 4":
-   let tmp0 = 3
-   let tmp1 = 4
-   let tmp2 = tmp0 * tmp1
-   let tmp3 = 2
-   let tmp4 = tmp3 + tmp2
-   return tmp4
-   ANF function definition
-   Parameter IDs with their types bundled
-*)
-(* Complete A-normal form data and frozen type tables. *)
+(* A-normal instructions, operands, and frozen type tables shared by SSA lowering and MIR. *)
 [@@@warning "-30"]
 
 (*
@@ -354,36 +335,8 @@ type cExpr =
   | CliNative of cliOperation * atom list
   | FloatToString of atom
 
-(*
-   ANF expressions with explicit sequencing
-   Nonrecursive lexical continuation with one immediate block argument.
-   The parameter identity names the target in entry and binds its value
-   only in continuation. The continuation may target enclosing joins.
-*)
-type aExpr =
-  | Let of tempId * cExpr * aExpr
-  | Return of atom
-  | If of atom * aExpr * aExpr
-  | Join of typedParam * aExpr * aExpr
-  | Jump of tempId * atom
+(* Fresh temporary allocator. *)
 
-type functionDef = {
-  id : AST.functionId;
-  name : string;
-  typedParams : typedParam list;
-  returnType : AST.semanticType;
-  returnOwnership : returnOwnership;
-  body : aExpr;
-}
-
-(*
-   ANF program (functions and main expression)
-*)
-type program = Program of functionDef list * aExpr
-
-(*
-   Fresh variable generator (functional style)
-*)
 type varGen = VarGen of int
 
 (*
@@ -450,11 +403,6 @@ module TypeMap = struct
               | None -> tryFind id earlier);
       }
 end
-
-(*
-   Program with type information for reference counting
-*)
-type typedProgram = { program : program; typeMap : typeMap }
 
 (*
    Convert a SizedInt to the signed 64-bit payload used by MIR integer constants.

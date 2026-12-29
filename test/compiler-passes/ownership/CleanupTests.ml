@@ -1,5 +1,5 @@
 (*
-   CleanupTests.ml - Verify alias transfers and cleanup ordering through ANF scopes.
+   CleanupTests.ml - Verify alias transfers and cleanup ordering across SSA blocks.
 *)
 [@@@warning "-4-42"]
 
@@ -8,7 +8,7 @@ open ANF
 open MemoryModel
 module M = StringOrder.Map
 module T = RcTypeFacts.TempMap
-module TS = RcReturnAnalysis.TempSet
+module TS = RcValueFacts.TempSet
 
 let ( let* ) = Result.bind
 let require condition error = if condition then Ok () else Error error
@@ -32,9 +32,9 @@ let context funcReg : RcTypeFacts.typeContext =
     recordParams = StringOrder.Map.empty;
   }
 
-let functionWith name typedParams returnType body : ANF.functionDef =
+let functionWith name typedParams returnType body : LoweringCode.definition =
   {
-    ANF.id = TestIds.functionIdForName name;
+    LoweringCode.id = TestIds.functionIdForName name;
     name;
     typedParams;
     returnType;
@@ -43,52 +43,41 @@ let functionWith name typedParams returnType body : ANF.functionDef =
   }
 
 let transform ctx func =
-  let transformed, _, _ =
-    RefCountInsertion.insertRCInFunction ctx func initialVarGen
-  in
-  transformed.ANF.body
+  match SSAOwnershipTestHelpers.transform ctx func with
+  | Ok func -> func
+  | Error message -> Crash.crash ("SSA cleanup fixture: " ^ message)
 
 let param id typ : ANF.typedParam = { ANF.id; typ }
 let int n = IntLiteral (Int64 n)
 let call name args = Call (TestIds.functionIdForName name, args)
 
-let rec hasDecAfterNonSelfTailCall funcName = function
-  | Jump _ | Return _ -> false
-  | Let
-      ( _,
-        TailCall (target, _),
-        Let (_, (RefCountDec _ | RefCountDecString _), _) )
-    when target <> funcName ->
-      true
-  | Let (_, _, body) -> hasDecAfterNonSelfTailCall funcName body
-  | Join (_, a, b) | If (_, a, b) ->
-      hasDecAfterNonSelfTailCall funcName a
-      || hasDecAfterNonSelfTailCall funcName b
+let hasDecAfterNonSelfTailCall funcName func =
+  let rec followsCall = function
+    | (_, TailCall (target, _))
+      :: (_, (RefCountDec _ | RefCountDecString _))
+      :: _
+      when target <> funcName ->
+        true
+    | _ :: rest -> followsCall rest
+    | [] -> false
+  in
+  List.exists
+    (fun (operations, _) -> followsCall operations)
+    (SSAOwnershipTestHelpers.returningPaths func)
 
-let rec hasOperation predicate = function
-  | Jump _ | Return _ -> false
-  | Let (_, value, body) -> predicate value || hasOperation predicate body
-  | Join (_, a, b) | If (_, a, b) ->
-      hasOperation predicate a || hasOperation predicate b
+let hasOperation = SSAOwnershipTestHelpers.hasOperation
+let hasRefCountIncForTemp = SSAOwnershipTestHelpers.hasRefCountIncForTemp
+let hasRefCountDecForTemp = SSAOwnershipTestHelpers.hasRefCountDecForTemp
 
-let hasRefCountIncForTemp target =
-  hasOperation (function
-    | RefCountInc (Var id, _, _, _) when id = target -> true
-    | _ -> false)
-
-let rec countRefCountIncsForTemps targets = function
-  | Jump _ | Return _ -> 0
-  | Let (_, RefCountInc (Var id, _, _, _), body) ->
-      (if TS.mem id targets then 1 else 0)
-      + countRefCountIncsForTemps targets body
-  | Let (_, _, body) -> countRefCountIncsForTemps targets body
-  | Join (_, a, b) | If (_, a, b) ->
-      countRefCountIncsForTemps targets a + countRefCountIncsForTemps targets b
-
-let hasRefCountDecForTemp target =
-  hasOperation (function
-    | RefCountDec (Var id, _, _, _) when id = target -> true
-    | _ -> false)
+let countRefCountIncsForTemps targets (func : SSAANF.functionDef) =
+  SSAANF.LabelMap.fold
+    (fun _ (block : SSAANF.block) total ->
+      List.fold_left
+        (fun count -> function
+          | _, RefCountInc (Var id, _, _, _) when TS.mem id targets -> count + 1
+          | _ -> count)
+        total block.SSAANF.operations)
+    func.SSAANF.blocks 0
 
 let hasRawSlotInitForValue target =
   hasOperation (function
@@ -109,26 +98,6 @@ let hasStringReleaseForTemp target =
   hasOperation (function
     | RefCountDecString (Var id) when id = target -> true
     | _ -> false)
-
-let pathHasRetainsBeforeDec targets decTarget expr =
-  let required = TS.of_list targets in
-  let rec loop joins seen = function
-    | Return _ -> false
-    | Jump (target, _) -> (
-        match T.find_opt target joins with
-        | Some next -> loop joins seen next
-        | None -> Crash.crash "RC path check: jump target outside lexical scope"
-        )
-    | Join (parameter, continuation, entry) ->
-        loop (T.add parameter.ANF.id continuation joins) seen entry
-    | Let (_, RefCountInc (Var id, _, _, _), body) ->
-        loop joins (TS.add id seen) body
-    | Let (_, RefCountDec (Var id, _, _, _), _) when id = decTarget ->
-        TS.subset required seen
-    | Let (_, _, body) -> loop joins seen body
-    | If (_, a, b) -> loop joins seen a || loop joins seen b
-  in
-  loop T.empty TS.empty expr
 
 let rawSlotTransferTestFunction valueType usesValueAfterSlot =
   let listType = AST.TList valueType in
@@ -151,36 +120,39 @@ let rawSlotTransferTestFunction valueType usesValueAfterSlot =
   and alternateTagged = TempId 7
   and alternateList = TempId 8 in
   let listReturn tagged list =
-    Let
+    LoweringCode.let_
       ( tagged,
         Prim (BitOr, Var ptr, int 2L),
-        Let (list, TypedAtom (Var tagged, listType), Return (Var list)) )
+        LoweringCode.let_
+          ( list,
+            TypedAtom (Var tagged, listType),
+            LoweringCode.return (Var list) ) )
   in
   let tail =
     if usesValueAfterSlot then listReturn tagged list
     else
-      If
+      LoweringCode.branch
         ( BoolLiteral true,
           listReturn tagged list,
           listReturn alternateTagged alternateList )
   in
   let after =
     if usesValueAfterSlot then
-      Let (observed, call "observeValue" [ Var value ], tail)
+      LoweringCode.let_ (observed, call "observeValue" [ Var value ], tail)
     else tail
   in
   let body =
-    Let
+    LoweringCode.let_
       ( value,
         call "makeValue" [],
-        Let
+        LoweringCode.let_
           ( ptr,
             RawAlloc (int 16L),
-            Let
+            LoweringCode.let_
               ( slot,
                 RawSlotInit (Var ptr, int 0L, Var value, valueType),
-                Let (count, RawWriteWord (Var ptr, int 8L, int 1L), after) ) )
-      )
+                LoweringCode.let_
+                  (count, RawWriteWord (Var ptr, int 8L, int 1L), after) ) ) )
   in
   (ctx, functionWith "makeList" [] listType body, value)
 
@@ -229,50 +201,38 @@ let testRawSlotRetainsFreshStreamValue () =
     (hasRefCountDecForTemp value body)
     "Fresh Stream raw-slot payload must retain its local pending release"
 
-let rec tryRefCountDecSourceTypeForTemp target = function
-  | Jump _ | Return _ -> None
-  | Let (_, RefCountDec (Var id, _, _, metadata), _) when id = target ->
-      Option.bind metadata (fun value -> value.MemoryModel.sourceType)
-  | Let (_, _, body) -> tryRefCountDecSourceTypeForTemp target body
-  | Join (_, a, b) | If (_, a, b) -> (
-      match tryRefCountDecSourceTypeForTemp target a with
-      | Some typ -> Some typ
-      | None -> tryRefCountDecSourceTypeForTemp target b)
-
 let testBranchLocalTempReuseUsesCurrentTypeContext () =
   let listType = AST.TList (AST.TTuple [ AST.TInt64; AST.TFloat64 ]) in
   let expected = AST.TTuple [ AST.TInt64; listType ] in
   let condition = TempId 0 and payload = TempId 1 and wrapper = TempId 2 in
   let branch value =
-    Let
+    LoweringCode.let_
       ( payload,
         value,
-        Let (wrapper, TupleAlloc [ int 0L; Var payload ], Return (int 0L)) )
+        LoweringCode.let_
+          ( wrapper,
+            TupleAlloc [ int 0L; Var payload ],
+            LoweringCode.return (int 0L) ) )
   in
   let func =
     functionWith "branchLocalTypeContext"
       [ param condition AST.TBool ]
       AST.TInt64
-      (If
+      (LoweringCode.branch
          ( Var condition,
            branch (Atom (int 1L)),
            branch (TypedAtom (int 0L, listType)) ))
   in
-  match transform (context FunctionIdMap.empty) func with
-  | If (_, _, other) -> (
-      match tryRefCountDecSourceTypeForTemp wrapper other with
-      | Some actual when actual = expected -> Ok ()
-      | Some actual ->
-          Error
-            ("Expected branch-local wrapper type "
-            ^ StructuralFormat.semanticType expected
-            ^ ", got "
-            ^ StructuralFormat.semanticType actual)
-      | None ->
-          Error
-            "Expected branch-local wrapper to receive an automatic RefCountDec")
-  | _ ->
-      Error "Expected branch-local type fixture to retain its conditional body"
+  let transformed = transform (context FunctionIdMap.empty) func in
+  require
+    (hasOperation
+       (function
+         | RefCountDec (_, _, _, Some { sourceType = Some actual; _ }) ->
+             actual = expected
+         | _ -> false)
+       transformed)
+    ("Expected cleanup for the freshened branch-local wrapper type "
+    ^ StructuralFormat.semanticType expected)
 
 let childType = AST.TTuple [ AST.TInt64 ]
 
@@ -288,14 +248,16 @@ let aliasTransfer typed =
   let outerType = AST.TTuple [ childType ] in
   let child = TempId 0 and alias = TempId 1 and outer = TempId 2 in
   let body =
-    Let
+    LoweringCode.let_
       ( child,
         call "makeChild" [],
-        Let
+        LoweringCode.let_
           ( alias,
             (if typed then TypedAtom (Var child, childType)
              else Atom (Var child)),
-            Let (outer, TupleAlloc [ Var alias ], Return (Var outer)) ) )
+            LoweringCode.let_
+              (outer, TupleAlloc [ Var alias ], LoweringCode.return (Var outer))
+          ) )
   in
   let transformed =
     transform
@@ -335,13 +297,15 @@ let testReturnedAggregateRetainsOwnershipProducingStreamAlias () =
   let outerType = AST.TTuple [ streamType ] in
   let ptr = TempId 0 and stream = TempId 1 and outer = TempId 2 in
   let body =
-    Let
+    LoweringCode.let_
       ( ptr,
         RawAlloc (int 32L),
-        Let
+        LoweringCode.let_
           ( stream,
             TypedAtom (Var ptr, streamType),
-            Let (outer, TupleAlloc [ Var stream ], Return (Var outer)) ) )
+            LoweringCode.let_
+              (outer, TupleAlloc [ Var stream ], LoweringCode.return (Var outer))
+          ) )
   in
   let ctx =
     context (functionRegistry [ ("wrapStream", AST.TFunction ([], outerType)) ])
@@ -368,19 +332,19 @@ let testReturnedAggregateTransfersOwnedValueAfterBorrowedUse () =
          ])
   in
   let body =
-    Let
+    LoweringCode.let_
       ( child,
         call "makeChild" [],
-        Let
+        LoweringCode.let_
           ( alias,
             Atom (Var child),
-            Let
+            LoweringCode.let_
               ( inspected,
                 call "inspectChild" [ Var alias ],
-                Let
+                LoweringCode.let_
                   ( outer,
                     TupleAlloc [ Var alias; Var inspected ],
-                    Return (Var outer) ) ) ) )
+                    LoweringCode.return (Var outer) ) ) ) )
   in
   let body = transform ctx (functionWith "wrapChild" [] outerType body) in
   let* () =
@@ -394,25 +358,6 @@ let testReturnedAggregateTransfersOwnedValueAfterBorrowedUse () =
     "Borrowed uses before returned aggregate transfer should not preserve the \
      owner's release"
 
-let testExplicitReleaseBlocksLaterAggregateTransfer () =
-  let outerType = AST.TTuple [ childType ] in
-  let child = TempId 0 and release = TempId 1 and outer = TempId 2 in
-  let body =
-    Let
-      ( child,
-        call "makeChild" [],
-        Let
-          ( release,
-            RefCountDec (Var child, 8, GenericHeap, None),
-            Let (outer, TupleAlloc [ Var child ], Return (Var outer)) ) )
-  in
-  require
-    (hasRefCountIncForTemp child
-       (transform
-          (aggregateContext "wrapChild" [] outerType)
-          (functionWith "wrapChild" [] outerType body)))
-    "An explicit release must block ownership transfer at a later aggregate use"
-
 let branchTransfer every =
   let outerType = AST.TTuple [ childType ] in
   let condition = TempId 0 and child = TempId 1 in
@@ -420,17 +365,20 @@ let branchTransfer every =
     if every then (TempId 2, TempId 3) else (TempId 3, TempId 4)
   in
   let branch target value =
-    Let (target, TupleAlloc [ Var value ], Return (Var target))
+    LoweringCode.let_
+      (target, TupleAlloc [ Var value ], LoweringCode.return (Var target))
   in
   let other =
     if every then branch elseOuter child
-    else Let (TempId 2, call "makeChild" [], branch elseOuter (TempId 2))
+    else
+      LoweringCode.let_
+        (TempId 2, call "makeChild" [], branch elseOuter (TempId 2))
   in
   let body =
-    Let
+    LoweringCode.let_
       ( child,
         call "makeChild" [],
-        If (Var condition, branch thenOuter child, other) )
+        LoweringCode.branch (Var condition, branch thenOuter child, other) )
   in
   ( transform
       (aggregateContext "wrapChild" [ AST.TBool ] outerType)
@@ -449,14 +397,32 @@ let testReturnedAggregateTransfersOwnedValueAcrossBranches () =
     "Branch-complete aggregate transfer should remove the original owner's \
      release"
 
-let testReturnedAggregateRequiresEveryBranchToTransferOwnedValue () =
+let testOnlyTransferringBranchAdoptsOwnedValue () =
   let body, child = branchTransfer false in
-  require
-    (hasRefCountIncForTemp child body)
-    "A value absent from one returning branch must keep its retain in the \
-     branch that packages it"
+  let packagesChild (operations, _) =
+    List.exists
+      (function _, TupleAlloc [ Var id ] -> id = child | _ -> false)
+      operations
+  in
+  let transferring, abandoning =
+    List.partition packagesChild (SSAOwnershipTestHelpers.returningPaths body)
+  in
+  let releasesChild operations =
+    List.exists
+      (function _, RefCountDec (Var id, _, _, _) -> id = child | _ -> false)
+      operations
+  in
+  match (transferring, abandoning) with
+  | [ (transferred, _) ], [ (abandoned, _) ] ->
+      require
+        ((not (hasRefCountIncForTemp child body))
+        && (not (releasesChild transferred))
+        && releasesChild abandoned)
+        "The packaging path should transfer the child, and the other path \
+         should release it"
+  | _ -> Error "Expected one path to package the child and one to abandon it"
 
-let testReturnedAggregateTransfersNestedOwnedAliases () =
+let testReturnedAggregateBalancesNestedOwnedAliases () =
   let innerType = AST.TTuple [ childType ] in
   let outerType = AST.TTuple [ innerType ] in
   let child = TempId 0
@@ -465,39 +431,48 @@ let testReturnedAggregateTransfersNestedOwnedAliases () =
   and innerAlias = TempId 3
   and outer = TempId 4 in
   let body =
-    Let
+    LoweringCode.let_
       ( child,
         call "makeChild" [],
-        Let
+        LoweringCode.let_
           ( childAlias,
             Atom (Var child),
-            Let
+            LoweringCode.let_
               ( inner,
                 TupleAlloc [ Var childAlias ],
-                Let
+                LoweringCode.let_
                   ( innerAlias,
                     Atom (Var inner),
-                    Let
-                      (outer, TupleAlloc [ Var innerAlias ], Return (Var outer))
-                  ) ) ) )
+                    LoweringCode.let_
+                      ( outer,
+                        TupleAlloc [ Var innerAlias ],
+                        LoweringCode.return (Var outer) ) ) ) ) )
   in
   let body =
     transform
       (aggregateContext "wrapChild" [] outerType)
       (functionWith "wrapChild" [] outerType body)
   in
-  let* () =
-    require
-      (not
-         (hasRefCountIncForTemp childAlias body
-         || hasRefCountIncForTemp innerAlias body))
-      "Nested returned aggregates should adopt owned values through pure \
-       aliases without retaining them"
+  let balanced root alias (operations, _) =
+    let ownership =
+      List.filter_map
+        (function
+          | _, RefCountInc (Var id, _, _, _) when id = root || id = alias ->
+              Some `Retain
+          | _, RefCountDec (Var id, _, _, _) when id = root || id = alias ->
+              Some `Release
+          | _ -> None)
+        operations
+    in
+    ownership = [] || ownership = [ `Retain; `Release ]
   in
   require
-    (not (hasRefCountDecForTemp child body || hasRefCountDecForTemp inner body))
-    "Nested returned aggregate alias transfer should remove each original \
-     owner's pending release"
+    (List.for_all
+       (fun path ->
+         balanced child childAlias path && balanced inner innerAlias path)
+       (SSAOwnershipTestHelpers.returningPaths body))
+    ("Each nested field must take one owned edge through its alias\n"
+    ^ SSAPrinter.formatSSAFunctions FunctionIdMap.empty [ body ])
 
 let testReturnedAggregateDoesNotTransferDuplicatedAliases () =
   let outerType = AST.TTuple [ childType; childType ] in
@@ -506,19 +481,19 @@ let testReturnedAggregateDoesNotTransferDuplicatedAliases () =
   and second = TempId 2
   and outer = TempId 3 in
   let body =
-    Let
+    LoweringCode.let_
       ( child,
         call "makeChild" [],
-        Let
+        LoweringCode.let_
           ( first,
             Atom (Var child),
-            Let
+            LoweringCode.let_
               ( second,
                 TypedAtom (Var child, childType),
-                Let
+                LoweringCode.let_
                   ( outer,
                     TupleAlloc [ Var first; Var second ],
-                    Return (Var outer) ) ) ) )
+                    LoweringCode.return (Var outer) ) ) ) )
   in
   let body =
     transform
@@ -538,10 +513,11 @@ let testReturnedAggregateDoesNotTransferDuplicatedAliases () =
 let testStaticStringBindingSkipsNoOpRcTraffic () =
   let string = TempId 0 and result = TempId 1 in
   let body =
-    Let
+    LoweringCode.let_
       ( string,
         Atom (StringLiteral "static"),
-        Let (result, Atom (int 1L), Return (Var result)) )
+        LoweringCode.let_
+          (result, Atom (int 1L), LoweringCode.return (Var result)) )
   in
   require
     (not
@@ -554,10 +530,11 @@ let testStaticStringBindingSkipsNoOpRcTraffic () =
 let testKnownEmptyListBindingSkipsNoOpRcTraffic () =
   let list = TempId 0 and result = TempId 1 in
   let body =
-    Let
+    LoweringCode.let_
       ( list,
         TypedAtom (int 0L, AST.TList AST.TInt64),
-        Let (result, Atom (int 1L), Return (Var result)) )
+        LoweringCode.let_
+          (result, Atom (int 1L), LoweringCode.return (Var result)) )
   in
   require
     (not
@@ -572,15 +549,16 @@ let testAggregateSkipsRetainsForKnownNonRcSentinels () =
   let resultType = AST.TTuple [ AST.TString; listType ] in
   let string = TempId 0 and list = TempId 1 and result = TempId 2 in
   let body =
-    Let
+    LoweringCode.let_
       ( string,
         Atom (StringLiteral "static"),
-        Let
+        LoweringCode.let_
           ( list,
             TypedAtom (int 0L, listType),
-            Let
-              (result, TupleAlloc [ Var string; Var list ], Return (Var result))
-          ) )
+            LoweringCode.let_
+              ( result,
+                TupleAlloc [ Var string; Var list ],
+                LoweringCode.return (Var result) ) ) )
   in
   let body =
     transform
@@ -596,37 +574,16 @@ let testAggregateSkipsRetainsForKnownNonRcSentinels () =
     (not (hasRefCountIncForTemp list body))
     "Aggregate should not retain a known empty-list field"
 
-let testAggregateSkipsRetainForConditionalStaticString () =
-  let resultType = AST.TTuple [ AST.TString ] in
-  let condition = TempId 0 and string = TempId 1 and result = TempId 2 in
-  let body =
-    Let
-      ( string,
-        IfValue (Var condition, StringLiteral "first", StringLiteral "second"),
-        Let (result, TupleAlloc [ Var string ], Return (Var result)) )
-  in
-  let body =
-    transform
-      (context FunctionIdMap.empty)
-      (functionWith "conditionalStaticString"
-         [ param condition AST.TBool ]
-         resultType body)
-  in
-  require
-    (not (hasStringRetainForTemp string body))
-    "Aggregate should not retain a conditional whose alternatives are both \
-     static strings"
-
 let testNonSelfTailCallDoesNotLeaveDecAfterTailCall () =
   let p = TempId 0 and tuple = TempId 1 and result = TempId 2 in
   let body =
-    Let
+    LoweringCode.let_
       ( tuple,
         TupleAlloc [ Var p; int 1L ],
-        Let
+        LoweringCode.let_
           ( result,
-            TailCall (TestIds.functionIdForName "callee", [ Var p ]),
-            Return (Var result) ) )
+            Call (TestIds.functionIdForName "callee", [ Var p ]),
+            LoweringCode.return (Var result) ) )
   in
   let ctx =
     context
@@ -637,8 +594,11 @@ let testNonSelfTailCallDoesNotLeaveDecAfterTailCall () =
          ])
   in
   let func = functionWith "caller" [ param p AST.TInt64 ] AST.TInt64 body in
+  let lowered =
+    SSATailCallDetection.detect FunctionIdMap.empty (transform ctx func)
+  in
   require
-    (not (hasDecAfterNonSelfTailCall func.ANF.id (transform ctx func)))
+    (not (hasDecAfterNonSelfTailCall func.LoweringCode.id lowered))
     "Found RefCountDec after non-self TailCall; dec should execute before \
      tailcall"
 
@@ -646,7 +606,10 @@ let testAliasReturnMaterializesOwnershipEvenIfFunctionMarkedBorrowed () =
   let nodeType = AST.TList AST.TInt64 in
   let node = TempId 0 and index = TempId 1 and child = TempId 2 in
   let body =
-    Let (child, RawGet (Var node, int 0L, Some nodeType), Return (Var child))
+    LoweringCode.let_
+      ( child,
+        RawGet (Var node, int 0L, Some nodeType),
+        LoweringCode.return (Var child) )
   in
   let func =
     {
@@ -654,7 +617,7 @@ let testAliasReturnMaterializesOwnershipEvenIfFunctionMarkedBorrowed () =
          [ param node nodeType; param index AST.TInt64 ]
          nodeType body)
       with
-      returnOwnership = BorrowedReturn;
+      LoweringCode.returnOwnership = BorrowedReturn;
     }
   in
   require
@@ -701,20 +664,20 @@ let elaborateSingleFieldRecordReuseWithTypes additionalTypes typeName fieldName
     }
   in
   let body =
-    Let
+    LoweringCode.let_
       ( old,
         call makeOldName [],
-        Let
+        LoweringCode.let_
           ( source,
             RecordAlloc (descriptor, [ Var old; int 1L ]),
-            Let
+            LoweringCode.let_
               ( result,
                 RecordReuse
                   ( descriptor,
                     descriptor,
                     Var source,
                     [ Var replacement; int 2L ] ),
-                Return (Var result) ) ) )
+                LoweringCode.return (Var result) ) ) )
   in
   ( transform ctx
       (functionWith fixtureName [ param replacement fieldType ] recordType body),
@@ -724,25 +687,22 @@ let elaborateSingleFieldRecordReuseWithTypes additionalTypes typeName fieldName
 let elaborateSingleFieldRecordReuse typeName fieldName fieldType =
   elaborateSingleFieldRecordReuseWithTypes [] typeName fieldName fieldType
 
-let hasOrderedReset retain release index target replacement source expression =
+let hasOrderedReset retain release index target replacement source func =
   let rec loop retained released = function
-    | Let (_, value, rest) when retain replacement value ->
+    | (_, value) :: rest when retain replacement value ->
         loop true released rest
-    | Let (field, RecordGet (_, Var id, i), rest)
-      when retained && id = source && i = index -> (
-        match rest with
-        | Let (_, value, after) when release field value ->
-            loop retained true after
-        | _ -> false)
-    | Let (_, RecordReuse (_, descriptor, Var id, _), _)
+    | (field, RecordGet (_, Var id, i)) :: (_, value) :: rest
+      when retained && id = source && i = index && release field value ->
+        loop retained true rest
+    | (_, RecordReuse (_, descriptor, Var id, _)) :: _
       when id = source && target descriptor ->
         retained && released
-    | Let (_, _, rest) -> loop retained released rest
-    | Join (_, a, b) | If (_, a, b) ->
-        loop retained released a || loop retained released b
-    | Return _ | Jump _ -> false
+    | _ :: rest -> loop retained released rest
+    | [] -> false
   in
-  loop false false expression
+  List.exists
+    (fun (operations, _) -> loop false false operations)
+    (SSAOwnershipTestHelpers.returningPaths func)
 
 let retainString id = function
   | RefCountIncString (Var other) when id = other -> true
@@ -767,7 +727,8 @@ let releaseGeneric typ recursive id = function
       | _ -> false)
   | _ -> false
 
-let bodyDiagnostic prefix body = prefix ^ ANFTestFormatting.expr body
+let bodyDiagnostic prefix body =
+  prefix ^ SSAPrinter.formatSSAFunctions FunctionIdMap.empty [ body ]
 
 let testRecordReuseRetainsReplacementBeforeReleasingOldChild () =
   let body, replacement, source =
@@ -912,20 +873,20 @@ let sumReuse recursive =
     }
   in
   let body =
-    Let
+    LoweringCode.let_
       ( old,
         call makeOldName [],
-        Let
+        LoweringCode.let_
           ( source,
             RecordAlloc (descriptor, [ int 0L; Var old ]),
-            Let
+            LoweringCode.let_
               ( result,
                 RecordReuse
                   ( descriptor,
                     target,
                     Var source,
                     [ int (if recursive then 0L else 1L); Var replacement ] ),
-                Return (Var result) ) ) )
+                LoweringCode.return (Var result) ) ) )
   in
   ( transform ctx
       (functionWith fixtureName

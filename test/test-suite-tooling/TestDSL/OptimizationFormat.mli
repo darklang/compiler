@@ -24,7 +24,7 @@
    Parse multiple tests from a single file
    Tests are separated by ---NAME--- sections
 *)
-type irStage = ANF | MIR | LIR | DirectLIR | DirectARM64 | DirectLIR2X64
+type irStage = SSA | MIR | LIR | DirectLIR | DirectARM64 | DirectLIR2X64
 type optimizationInput = Source of string | StdlibFunction of string
 
 type optimizationTest = {

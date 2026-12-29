@@ -118,9 +118,9 @@ let displayId describe id = StructuralFormat.format (describe id)
    Closure call in atom position
    General function-expression application in atom position.
 *)
-let lowerAtom (toANFCore : LoweringCallbacks.expressionLowerer)
+let lowerAtom (lowerExpressionCore : LoweringCallbacks.expressionLowerer)
     (toAtomCore : LoweringCallbacks.atomLowerer)
-    (_toANFBoundAtomCore : LoweringCallbacks.boundAtomLowerer) functionIds sums
+    (_lowerBoundAtomCore : LoweringCallbacks.boundAtomLowerer) functionIds sums
     typeNames inert expr gen env registry variants functions names modules =
   let fieldIndex id =
     match R.tryFindFieldIndex id typeNames with
@@ -756,7 +756,7 @@ let lowerAtom (toANFCore : LoweringCallbacks.expressionLowerer)
             gen)
   | C.Match (scrutinee, cases) ->
       let* _matchExpr, _gen =
-        toANFCore sums typeNames inert
+        lowerExpressionCore sums typeNames inert
           (C.Match (scrutinee, cases))
           gen env registry variants functions names modules
       in

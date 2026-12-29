@@ -60,12 +60,12 @@ type cliOptions = {
   entry : string option;
   allowInternal : bool;
   disableFreeList : bool;
-  disableANFOpt : bool;
-  disableANFConstFolding : bool;
-  disableANFConstProp : bool;
-  disableANFCopyProp : bool;
-  disableANFDCE : bool;
-  disableANFStrengthReduction : bool;
+  disableSSAOpt : bool;
+  disableSSAConstFolding : bool;
+  disableSSAConstProp : bool;
+  disableSSACopyProp : bool;
+  disableSSADCE : bool;
+  disableSSAStrengthReduction : bool;
   disableInlining : bool;
   disableTCO : bool;
   disableMIROpt : bool;
@@ -76,7 +76,7 @@ type cliOptions = {
   disableLIROpt : bool;
   disableLIRPeephole : bool;
   disableFunctionTreeShaking : bool;
-  dumpANF : bool;
+  dumpSSA : bool;
   dumpMIR : bool;
   dumpLIR : bool;
   dumpFunction : string option;

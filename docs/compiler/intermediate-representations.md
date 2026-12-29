@@ -174,7 +174,7 @@ predecessor blocks.
 Use the CLI to dump textual IRs while compiling:
 
 ```bash
-./dark --dump-anf prog.dark
+./dark --dump-ssa prog.dark
 ./dark --dump-mir prog.dark
 ./dark --dump-lir prog.dark
 ```
@@ -184,7 +184,7 @@ Use the CLI to dump textual IRs while compiling:
 Large programs should normally use a scoped dump:
 
 ```bash
-./dark --dump-anf --dump-function=List.map prog.dark
+./dark --dump-ssa --dump-function=List.map prog.dark
 ./dark --dump-mir --dump-function=List.map --dump-ir-summary prog.dark
 ./dark --dump-lir --dump-function=List.map --dump-ir-output=/tmp/list-map.lir prog.dark
 ```
@@ -254,7 +254,7 @@ type cfg = {entry : label; blocks : basicBlock LabelMap.t}
 
 ### High-level SSA to MIR
 
-Key transformations in `src/passes/anf/ANF_to_MIR.ml`:
+Key transformations in `src/passes/anf/SSA_to_MIR.ml`:
 
 1. **SSA bindings** → MIR instructions
 2. **Branch terminators** → Conditional CFG edges
@@ -428,7 +428,7 @@ according to the backend's calling convention and reserved-register rules.
 |------|---------|
 | `src/ir/mir/MIR.ml` | MIR types |
 | `src/ir/lir/LIR.ml` | LIR types |
-| `src/passes/anf/ANF_to_MIR.ml` | High-level SSA → MIR |
+| `src/passes/anf/SSA_to_MIR.ml` | High-level SSA → MIR |
 | `src/passes/mir/MIR_to_LIR.ml` | MIR → LIR |
 | `src/passes/mir/MIRGraphAnalysis.ml` | Control-flow and dominance analyses |
 | `src/passes/mir/MIR_Optimize.ml` | MIR optimizations |

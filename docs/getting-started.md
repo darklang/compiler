@@ -142,12 +142,12 @@ individual failures. Complete JSONL results go to
 ## Dump intermediate representations
 
 ```bash
-./dark --dump-anf prog.dark    # ANF stages
+./dark --dump-ssa prog.dark    # high-level SSA
 ./dark --dump-mir prog.dark    # MIR CFG
 ./dark --dump-lir prog.dark    # LIR before and after register allocation
 ./dark --dump-lir --dump-function=List.map prog.dark
 ./dark --dump-mir --dump-function=List.map --dump-ir-summary prog.dark
-./dark --dump-anf --dump-function=List.map --dump-ir-output=/tmp/list-map.anf prog.dark
+./dark --dump-ssa --dump-function=List.map --dump-ir-output=/tmp/list-map.ssa prog.dark
 ./dark -vvv prog.dark          # Dump everything
 ```
 
@@ -155,7 +155,7 @@ individual failures. Complete JSONL results go to
 formatting the selected representations. `--dump-ir-summary` reports only
 function, block, and instruction counts. `--dump-ir-output=FILE` writes the
 compiler's requested IR output to a file instead of stdout. These modifiers
-require `--dump-anf`, `--dump-mir`, `--dump-lir`, or `-vvv`.
+require `--dump-ssa`, `--dump-mir`, `--dump-lir`, or `-vvv`.
 
 ## Clean
 

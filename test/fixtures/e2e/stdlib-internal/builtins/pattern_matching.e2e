@@ -402,7 +402,7 @@ match (1s64, 2s64) with | (x, 0s64) | ([x], _) -> x | _ -> 99s64 = compileerror=
 // Integer literal pattern on non-int scrutinee should be rejected
 match true with | 1s64 -> 42s64 | _ -> 0s64 = compileerror="Expected TInt64, got TBool"
 
-// List cons pattern on non-list type should be rejected (prevents TInt64 fallback in AST_to_ANF)
+// List cons pattern on non-list type should be rejected (prevents TInt64 fallback in AST_to_SSA)
 // The type checker prevents this - without this check, the compiler would silently assume
 // TInt64 element type which would produce incorrect code
 match 42s64 with | h :: t -> h | _ -> 0s64 = compileerror="List cons pattern requires a list scrutinee"

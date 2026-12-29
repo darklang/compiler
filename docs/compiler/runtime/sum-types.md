@@ -160,7 +160,7 @@ operands once, and produces `false` for `==` (`true` for `!=`).
 | `src/AST.ml` | Enum field shape, unresolved/resolved references, canonical runtime identity |
 | `src/frontend/WrittenChecking.ml` | Pure declaration validation, nominal resolution, generic/recursive typing, arity, equality |
 | `src/frontend/ValueRendering.ml` | Public enum rendering |
-| `src/passes/anf/AST_to_ANF.ml` | Resolved construction and once-only ordered payload evaluation |
+| `src/passes/anf/AST_to_SSA.ml` | Resolved construction and once-only ordered payload evaluation |
 | `src/backend/arm64/runtime/PrintValues.ml`, `src/backend/x64/runtime/X64Printing.ml` | Native generated rendering support |
 | `src/backend/arm64/Backend_Arm64_CodeGen.ml` | ARM64 consumption of shared sum metadata |
 | `src/backend/x64/CodeGen_X86_64.ml` | x64 consumption of shared sum metadata |

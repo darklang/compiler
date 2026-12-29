@@ -30,7 +30,14 @@ let return atom = { emit = (fun handlers -> handlers.return atom) }
 let jump edge = { emit = (fun handlers -> handlers.jump edge) }
 let branch condition = { emit = (fun handlers -> handlers.branch condition) }
 let join continuation = { emit = (fun handlers -> handlers.join continuation) }
-let isSupportedJoinArgumentType = Continuations.isSupportedJoinArgumentType
+let isSupportedJoinArgumentType = function
+  | AST.TInt8 | AST.TInt16 | AST.TInt32 | AST.TInt64 | AST.TUInt8 | AST.TUInt16
+  | AST.TUInt32 | AST.TUInt64 | AST.TBool | AST.TDateTime | AST.TUnit
+  | AST.TInternalRawPtr | AST.TString | AST.TSum _ | AST.TTuple _
+  | AST.TRecord _ | AST.TInt | AST.TInt128 | AST.TUInt128 | AST.TFloat64
+  | AST.TChar | AST.TBlob | AST.TList _ | AST.TDict _ | AST.TFunction _ ->
+      true
+  | _ -> false
 
 let mapReturns ~includeErrors fragment continuation =
   let rec map fragment =

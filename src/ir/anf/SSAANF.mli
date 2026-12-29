@@ -36,15 +36,6 @@ val extendRegistry :
   TypeRegistries.functionRegistry ->
   TypeRegistries.functionRegistry
 
-val convertFunction :
-  int -> ANF.typeMap -> ANF.functionDef -> (functionDef, string) result
-
-val convertFunctionBeforeRC :
-  int ->
-  RcTypeFacts.typeContext ->
-  ANF.functionDef ->
-  (functionDef, string) result
-
 val constructFunction :
   ANF.varGen ->
   RcTypeFacts.typeContext ->

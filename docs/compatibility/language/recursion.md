@@ -71,7 +71,7 @@ Completed and imported groups retain ordinary instantiation. Lambda lifting
 uses binding identity to construct a fixed closure environment, rewrites self
 calls to the lifted code reference, and does not capture an ordinary closure
 value back into itself. The lowered recursion registry carries member identity
-and group-environment index beside ANF. Tail ownership transfer compares those
+and group-environment index beside SSA. Tail ownership transfer compares those
 binding identities; native symbol strings are presentation keys, not recursion
 markers.
 
@@ -151,8 +151,8 @@ not public recursion syntax.
 - Generic call inference: `src/frontend/WrittenCallSupport.ml`
 - Constructor-growth analysis: `src/passes/preparation/SpecializationGrowth.ml`
 - Reachable native instances: `src/passes/preparation/Monomorphization.ml`
-- Closure identity and lowered group layout: `src/passes/anf/AST_to_ANF.ml`
-- Identity-safe self-tail ownership: `src/passes/anf/TailCallDetection.ml`
+- Closure identity and lowered group layout: `src/passes/anf/AST_to_SSA.ml`
+- Identity-safe self-tail ownership: `src/passes/anf/SSATailCallDetection.ml`
 - Existing behavioral coverage: `functions.e2e`, `tailcall.e2e`,
   `tuple-recursion.e2e`, closure tests, and
   `test/compiler-passes/TailCallDetectionTests.ml`

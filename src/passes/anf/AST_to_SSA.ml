@@ -1,4 +1,4 @@
-(* AST_to_ANF.ml - Assemble typed function conversion and declaration registries. *)
+(* AST_to_SSA.ml - Assemble typed function conversion and declaration registries. *)
 [@@@warning "-4-30"]
 
 (*
@@ -83,7 +83,7 @@ let measure recorder name operation =
 
 let lowerExpressionWithMetadata types expr gen env registry variants functions modules =
   let names = FunctionIdMap.map (fun _ (name, _) -> name) functions in
-  LoweringExpressions.toANFCore
+  LoweringExpressions.lowerExpressionCore
     (R.functionIdsFromNames names)
     (P.sumMetadataFromVariantLookup variants)
     types (emptyScopes ()) expr gen env registry variants functions names
@@ -146,7 +146,7 @@ let lowerFunctionWithSumTypeNames recordTiming symbols sums inert
       in
       let start = Int64.to_float (Mtime_clock.elapsed_ns ()) /. 1e6 in
       let result =
-        LoweringExpressions.toANFCore ids sums types inert func.C.body gen env
+        LoweringExpressions.lowerExpressionCore ids sums types inert func.C.body gen env
           registry variants functions names modules
       in
       let elapsed =
@@ -658,7 +658,7 @@ let convertFunctions symbols registries gen functions =
    Convert an expression to ANF with the given VarGen
 *)
 let lowerMainExpression (regs : registries) gen expr =
-  LoweringExpressions.toANFCore regs.functionIds regs.sumMetadata regs.typeNames
+  LoweringExpressions.lowerExpressionCore regs.functionIds regs.sumMetadata regs.typeNames
     regs.inertFunctionScopes expr gen R.BindingMap.empty regs.typeReg
     regs.variantLookup regs.funcReg regs.functionNames regs.moduleRegistry
 

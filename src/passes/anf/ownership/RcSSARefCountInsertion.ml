@@ -4,7 +4,7 @@
 module A = ANF
 module S = SSAANF
 module F = RcTypeFacts
-module R = RcReturnAnalysis
+module R = RcValueFacts
 module Shape = RcShapePlanning
 module C = RcCleanup
 module P = MemoryPlanning
@@ -469,7 +469,7 @@ let loopStateParams ctx (func : S.functionDef) =
         | _ -> None)
       (List.mapi (fun index param -> (index, param)) func.S.typedParams)
   in
-  if candidates = [] || not (TailCallDetection.isEligibleFunctionName func.S.name)
+  if candidates = [] || not (SSATailCallDetection.isEligibleFunctionName func.S.name)
   then (Set.empty, Set.empty)
   else
     let calls =

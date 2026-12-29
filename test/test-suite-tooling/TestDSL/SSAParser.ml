@@ -1,15 +1,9 @@
-(*
-   ANFParser.ml - Parser for ANF (A-Normal Form) DSL
-   Parses human-readable ANF text into ANF.Program data structures.
-   Example ANF:
-   let t0 = 3 * 4
-   let t1 = 2 + t0
-   return t1
-*)
-(* Parse the original ANF text grammar without changing fixture acceptance or errors. *)
+(* SSAParser.ml - Parse compact, single-block SSA fixtures. *)
 open Dark_compiler
 open ANF
 open DSLPattern
+module S = SSAANF
+module F = RcTypeFacts
 
 let ( let* ) = Result.bind
 
@@ -107,11 +101,11 @@ let parseCExpr text =
   | None -> Result.map (fun atom -> Atom atom) (parseAtom text)
 
 (*
-   Parse ANF expression recursively
+   Parse a single SSA block
    Try return pattern: "return t0"
    Try let pattern: "let t0 = 3 + 4"
 *)
-let rec parseAExpr lineNum = function
+let rec parseBlock lineNum operationsRev = function
   | [] -> Error "Unexpected end of input (expected 'return')"
   | line :: rest -> (
       let line = Text.trim line in
@@ -125,7 +119,9 @@ let rec parseAExpr lineNum = function
           | [] ->
               Result.map_error
                 (fun e -> Printf.sprintf "Line %d: %s" lineNum e)
-                (Result.map (fun atom -> Return atom) (parseAtom groups.(1))))
+                (Result.map
+                   (fun atom -> (List.rev operationsRev, atom))
+                   (parseAtom groups.(1))))
       | None -> (
           match
             matched
@@ -144,18 +140,58 @@ let rec parseAExpr lineNum = function
               let prefix e = Printf.sprintf "Line %d: %s" lineNum e in
               let* tid = Result.map_error prefix (parseTempId groups.(1)) in
               let* cexpr = Result.map_error prefix (parseCExpr groups.(2)) in
-              let* body = parseAExpr (lineNum + 1) rest in
-              Ok (Let (tid, cexpr, body))
+              parseBlock (lineNum + 1) ((tid, cexpr) :: operationsRev) rest
           | None ->
               Error
                 (Printf.sprintf "Line %d: Expected 'let' or 'return', got: %s"
                    lineNum line)))
 
-(*
-   Parse ANF program from text
-   No functions, just main expression
-*)
-let parseANF text =
-  Result.map
-    (fun expr -> Program ([], expr))
-    (parseAExpr 1 (Common.stripCommentsAndEmpty text))
+let parseSSA text =
+  let* operations, returned =
+    parseBlock 1 [] (Common.stripCommentsAndEmpty text)
+  in
+  let context =
+    F.create StringOrder.Map.empty StringOrder.Map.empty StringOrder.Map.empty
+      FunctionIdMap.empty StringOrder.Map.empty
+      StringOrder.Map.empty StringOrder.Map.empty
+  in
+  let* context =
+    List.fold_left
+      (fun result ((TempId id as binding), operation) ->
+        let* context = result in
+        if F.TempMap.mem binding context.F.tempTypes then
+          Error (Printf.sprintf "Duplicate SSA definition t%d" id)
+        else
+          match F.inferCExprType context operation with
+          | Some typ ->
+              Ok
+                (F.withTempTypes context
+                   (F.TempMap.add binding typ context.F.tempTypes))
+          | None ->
+              Error (Printf.sprintf "Missing type for SSA definition t%d" id))
+      (Ok context) operations
+  in
+  match F.inferAtomType context returned with
+  | None -> Error "Missing type for SSA return value"
+  | Some returnType ->
+      let entry = S.Label 0 in
+      let block : S.block =
+        {
+          S.label = entry;
+          parameters = [];
+          operations;
+          terminator = S.Return returned;
+        }
+      in
+      Ok
+        {
+          S.id = AST.functionId 0L;
+          name = "_start";
+          typedParams = [];
+          returnType;
+          returnOwnership = OwnedReturn;
+          entry;
+          blocks = S.LabelMap.singleton entry block;
+          freshValueTypes = context.F.tempTypes;
+          entryRetained = [];
+        }

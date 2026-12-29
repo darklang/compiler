@@ -3,7 +3,6 @@
 
 module A = ANF
 module F = RcTypeFacts
-module R = RcReturnAnalysis
 module S = RcShapePlanning
 
 let tryItem index values = if index < 0 then None else List.nth_opt values index
@@ -79,11 +78,3 @@ let inferFromUse ctx tempId cexpr bodyInfo =
           Option.value ~default:rawType (inferAliasedVarTypeFromUse id (body ()))
       | A.RawGet (_, _, None), _ -> rawType
       | _ -> AST.TVar ("inferred_" ^ string_of_int index))
-
-let inferBindingType ctx id operation body =
-  let rec use = function
-    | R.RLet (id, operation, rest, _) -> Binding (id, operation, fun () -> use rest)
-    | R.RIf (condition, _, _, _) -> Condition condition
-    | _ -> Stop
-  in
-  inferFromUse ctx id operation (use body)

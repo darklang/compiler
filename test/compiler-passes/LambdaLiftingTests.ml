@@ -1,6 +1,6 @@
 [@@@warning "-4-42"]
 
-(* LambdaLiftingTests.ml - Unit tests for lambda lifting in AST_to_ANF
+(* LambdaLiftingTests.ml - Unit tests for lambda lifting in AST_to_SSA
    Ensures lambda return types are preserved when lifting closures with let-bound bodies. *)
 open Dark_compiler
 
@@ -23,19 +23,19 @@ let convertProgramToSSA typedAst =
     LiftFunctions.liftLambdasInProgram StringOrder.Map.empty
       StringOrder.Map.empty catalog inlined
   in
-  let* typeDefs, functions, _ = AST_to_ANF.splitTopLevels lifted in
-  let aliasReg = AST_to_ANF.buildAliasRegistry typeDefs in
+  let* typeDefs, functions, _ = AST_to_SSA.splitTopLevels lifted in
+  let aliasReg = AST_to_SSA.buildAliasRegistry typeDefs in
   let resolvedFunctions =
-    AST_to_ANF.resolveAliasesInFunctions aliasReg functions
+    AST_to_SSA.resolveAliasesInFunctions aliasReg functions
   in
   let symbols = CheckedAST.programSymbols lifted in
   let registries =
-    AST_to_ANF.buildRegistries symbols moduleRegistry typeDefs aliasReg
+    AST_to_SSA.buildRegistries symbols moduleRegistry typeDefs aliasReg
       resolvedFunctions
   in
   let varGen = ANF.VarGen 0 in
   let* functions, _ =
-    AST_to_ANF.convertFunctions symbols registries varGen resolvedFunctions
+    AST_to_SSA.convertFunctions symbols registries varGen resolvedFunctions
   in
   Ok functions
 
@@ -51,7 +51,7 @@ let testLetBoundTupleReturnType () =
       | Error error -> Error ("Type error: " ^ error)
       | Ok (_, typedAst) -> (
           match convertProgramToSSA typedAst with
-          | Error error -> Error ("ANF conversion error: " ^ error)
+          | Error error -> Error ("SSA lowering error: " ^ error)
           | Ok functions -> (
               match
                 List.find_opt

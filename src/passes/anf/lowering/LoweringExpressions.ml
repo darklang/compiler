@@ -7,7 +7,7 @@ module K = LoweringCode
 
 let ( let* ) = Result.bind
 
-let rec toANFCore ids sums typeNames inert expr gen env registry variants
+let rec lowerExpressionCore ids sums typeNames inert expr gen env registry variants
     functions names modules =
   let resolveFunction name =
     match StringOrder.Map.find_opt name ids with
@@ -48,14 +48,14 @@ let rec toANFCore ids sums typeNames inert expr gen env registry variants
 
 and toANFUnplannedCore ids sums typeNames inert expr gen env registry variants
     functions names modules =
-  ExpressionLowering.lowerExpression (toANFCore ids) (toAtomCore ids)
-    (toANFBoundAtomCore ids) (toANFJoinedAtomCore ids) ids sums typeNames inert
+  ExpressionLowering.lowerExpression (lowerExpressionCore ids) (toAtomCore ids)
+    (lowerBoundAtomCore ids) (toANFJoinedAtomCore ids) ids sums typeNames inert
     expr gen env registry variants functions names modules
 
 and toAtomCore ids sums typeNames inert expr gen env registry variants functions
     names modules =
-  AtomLowering.lowerAtom (toANFCore ids) (toAtomCore ids)
-    (toANFBoundAtomCore ids) ids sums typeNames inert expr gen env registry
+  AtomLowering.lowerAtom (lowerExpressionCore ids) (toAtomCore ids)
+    (lowerBoundAtomCore ids) ids sums typeNames inert expr gen env registry
     variants functions names modules
 
 (*
@@ -69,7 +69,7 @@ and toAtomCore ids sums typeNames inert expr gen env registry variants functions
    Internal representation expressions that lack recoverable types retain
    their existing branch-local lowering.
 *)
-and toANFBoundAtomCore ids sums typeNames inert expr gen env registry variants
+and lowerBoundAtomCore ids sums typeNames inert expr gen env registry variants
     functions names modules =
   boundAtom false ids sums typeNames inert expr gen env registry variants
     functions names modules
@@ -93,7 +93,7 @@ and boundAtom always ids sums typeNames inert expr gen env registry variants
       let lowerWithBranchLocalBinding () =
         let bound, gen = A.freshVar gen in
         let* expr, gen =
-          toANFCore ids sums typeNames inert expr gen env registry variants
+          lowerExpressionCore ids sums typeNames inert expr gen env registry variants
             functions names modules
         in
         Ok
@@ -122,7 +122,7 @@ and boundAtom always ids sums typeNames inert expr gen env registry variants
             if K.isSupportedJoinArgumentType resultType then
               let bound, gen = A.freshVar gen in
               let* expr, gen =
-                toANFCore ids sums typeNames inert expr gen env registry
+                lowerExpressionCore ids sums typeNames inert expr gen env registry
                   variants functions names modules
               in
               let entry, gen =

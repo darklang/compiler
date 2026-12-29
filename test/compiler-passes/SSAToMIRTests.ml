@@ -1,22 +1,22 @@
 (*
-   ANFToMIRTests.ml - Unit tests for ANF to MIR lowering behavior.
+   SSAToMIRTests.ml - Unit tests for SSA to MIR lowering behavior.
    Covers pass-local edge cases that are not reachable from public E2E programs.
 *)
-(* Unit tests for ANF to MIR lowering behavior. *)
+(* Unit tests for SSA to MIR lowering behavior. *)
 [@@@warning "-4-42"]
 
 open Dark_compiler
 module A = ANF
 module M = MIR
 module S = SSAANF
-module R = ANF_to_MIR
+module R = SSA_to_MIR
 
 type testResult = (unit, string) result
 
 let ( let* ) = Result.bind
 
 let sameSet expected actual =
-  Option.equal RcReturnAnalysis.TempSet.equal expected actual
+  Option.equal RcValueFacts.TempSet.equal expected actual
 
 let contains message fragment =
   let length = String.length fragment in
@@ -65,51 +65,49 @@ let testRecordAllocationStartsFieldsAtOffsetZero () =
       valueType = AST.TRecord ("LayoutRecord", []);
     }
   in
-  let program =
-    A.Program
-      ( [],
-        A.Let
-          ( A.TempId 0,
+  let value = A.TempId 0 in
+  let name = "_start" and identity = AST.functionId 0L in
+  let returnType = AST.TRecord ("LayoutRecord", []) in
+  let func : LoweringCode.definition =
+    {
+      LoweringCode.id = identity;
+      name;
+      typedParams = [];
+      returnType;
+      returnOwnership = A.OwnedReturn;
+      body =
+        LoweringCode.let_
+          ( value,
             A.RecordAlloc
               ( descriptor,
                 [ A.IntLiteral (A.Int64 10L); A.IntLiteral (A.Int64 20L) ] ),
-            A.Return (A.Var (A.TempId 0)) ) )
+            LoweringCode.return (A.Var value) );
+    }
   in
-  let types =
-    A.TypeMap.ofSeq
-      (List.to_seq [ (A.TempId 0, AST.TRecord ("LayoutRecord", [])) ])
+  let ctx =
+    RcTypeFacts.create StringOrder.Map.empty StringOrder.Map.empty
+      StringOrder.Map.empty FunctionIdMap.empty StringOrder.Map.empty
+      StringOrder.Map.empty StringOrder.Map.empty
   in
-  match
-    R.toMIR program types StringOrder.Map.empty
-      (AST.TRecord ("LayoutRecord", []))
-      StringOrder.Map.empty StringOrder.Map.empty FunctionIdMap.empty
-      (FunctionIdMap.ofList [ (AST.functionId 0L, "_start") ])
-  with
-  | Error message -> Error ("Unexpected record lowering error: " ^ message)
-  | Ok (M.Program (functions, _, _)) -> (
-      match
-        List.find_opt
-          (fun (func : M.functionDef) -> func.M.name = "_start")
-          functions
-      with
-      | None -> Error "Expected synthetic _start function"
-      | Some start -> (
-          match
-            M.LabelMap.find_opt start.M.cfg.M.entry start.M.cfg.M.blocks
-          with
-          | None -> Error "Expected _start entry block"
-          | Some block -> (
-              match block.M.instrs with
-              | [
-               M.HeapAlloc (_, 16);
-               M.HeapStore (_, 0, M.Int64Const 10L, None);
-               M.HeapStore (_, 8, M.Int64Const 20L, None);
-              ] ->
-                  Ok ()
-              | _ ->
-                  Error
-                    "Expected a 16-byte record with fields at offsets 0 and 8"))
-      )
+  let* ssa = SSAOwnershipTestHelpers.construct ctx func in
+  let* lowered =
+    R.convertFunction ssa A.TypeMap.empty StringOrder.Map.empty
+      (FunctionIdMap.ofList [ (identity, returnType) ])
+      (FunctionIdMap.ofList [ (identity, name) ])
+  in
+  match M.LabelMap.find_opt lowered.M.cfg.M.entry lowered.M.cfg.M.blocks with
+  | Some
+      {
+        M.instrs =
+          [
+            M.HeapAlloc (_, 16);
+            M.HeapStore (_, 0, M.Int64Const 10L, None);
+            M.HeapStore (_, 8, M.Int64Const 20L, None);
+          ];
+        _;
+      } ->
+      Ok ()
+  | _ -> Error "Expected a 16-byte record with fields at offsets 0 and 8"
 
 (*
    Nested branches whose alternatives both loop cannot reach an enclosing
@@ -122,14 +120,14 @@ let testNestedTerminalBranchesHaveNoInventedReturn () =
   let second = A.TempId 1 in
   let identity = TestIds.functionIdForName name in
   let loop id =
-    A.Let
+    LoweringCode.let_
       ( A.TempId id,
         A.TailCall (identity, [ A.BoolLiteral false; A.Var first ]),
-        A.Return (A.Var (A.TempId id)) )
+        LoweringCode.return (A.Var (A.TempId id)) )
   in
-  let func : A.functionDef =
+  let func : LoweringCode.definition =
     {
-      A.id = identity;
+      LoweringCode.id = identity;
       name;
       typedParams =
         [
@@ -138,24 +136,27 @@ let testNestedTerminalBranchesHaveNoInventedReturn () =
       returnType = AST.TFloat64;
       returnOwnership = A.OwnedReturn;
       body =
-        A.If
+        LoweringCode.branch
           ( A.Var first,
-            A.If (A.Var second, loop 2, loop 3),
-            A.Return (A.FloatLiteral 3.5) );
+            LoweringCode.branch (A.Var second, loop 2, loop 3),
+            LoweringCode.return (A.FloatLiteral 3.5) );
     }
   in
-  let types =
-    A.TypeMap.ofSeq
-      (List.to_seq
-         [
-           (first, AST.TBool);
-           (second, AST.TBool);
-           (A.TempId 2, AST.TFloat64);
-           (A.TempId 3, AST.TFloat64);
-         ])
+  let contexts =
+    FunctionIdMap.ofList
+      [
+        ( identity,
+          (name, AST.TFunction ([ AST.TBool; AST.TBool ], AST.TFloat64)) );
+      ]
   in
+  let ctx =
+    RcTypeFacts.create StringOrder.Map.empty StringOrder.Map.empty
+      StringOrder.Map.empty contexts StringOrder.Map.empty
+      StringOrder.Map.empty StringOrder.Map.empty
+  in
+  let* ssa = SSAOwnershipTestHelpers.construct ctx func in
   let* lowered =
-    R.convertANFFunction func types StringOrder.Map.empty
+    R.convertFunction ssa A.TypeMap.empty StringOrder.Map.empty
       (FunctionIdMap.ofList [ (identity, AST.TFloat64) ])
       (FunctionIdMap.ofList [ (identity, name) ])
   in
@@ -303,24 +304,24 @@ let testPreRcSsaTypesBranchLocalDefinitions () =
   let identity = TestIds.functionIdForName name in
   let condition = A.TempId 0 in
   let reused = A.TempId 2 in
-  let func : A.functionDef =
+  let func : LoweringCode.definition =
     {
-      A.id = identity;
+      LoweringCode.id = identity;
       name;
       typedParams = [ { A.id = condition; typ = AST.TBool } ];
       returnType = AST.TInt64;
       returnOwnership = A.OwnedReturn;
       body =
-        A.If
+        LoweringCode.branch
           ( A.Var condition,
-            A.Let
+            LoweringCode.let_
               ( reused,
                 A.TypedAtom (A.FloatLiteral 1., AST.TFloat64),
-                A.Return (A.IntLiteral (A.Int64 0L)) ),
-            A.Let
+                LoweringCode.return (A.IntLiteral (A.Int64 0L)) ),
+            LoweringCode.let_
               ( reused,
                 A.TypedAtom (A.BoolLiteral true, AST.TBool),
-                A.Return (A.IntLiteral (A.Int64 0L)) ) );
+                LoweringCode.return (A.IntLiteral (A.Int64 0L)) ) );
     }
   in
   let ctx : RcTypeFacts.typeContext =
@@ -338,9 +339,9 @@ let testPreRcSsaTypesBranchLocalDefinitions () =
       recordParams = StringOrder.Map.empty;
     }
   in
-  let* ssa = SSAANF.convertFunctionBeforeRC 2 ctx func in
+  let* ssa = SSAOwnershipTestHelpers.construct ctx func in
   let* mir =
-    R.convertSSAANFFunction ssa
+    R.convertFunction ssa
       (A.TypeMap.ofSeq (List.to_seq [ (A.TempId 0, AST.TBool) ]))
       StringOrder.Map.empty
       (FunctionIdMap.ofList [ (identity, AST.TInt64) ])
@@ -391,29 +392,29 @@ let testSsaReturnFlowAcrossJoinAndLoop () =
   let expected =
     S.LabelMap.of_list
       [
-        (label 0, RcReturnAnalysis.TempSet.singleton (id 1));
-        (label 1, RcReturnAnalysis.TempSet.singleton (id 1));
-        (label 2, RcReturnAnalysis.TempSet.empty);
-        (label 3, RcReturnAnalysis.TempSet.singleton (id 3));
-        (label 4, RcReturnAnalysis.TempSet.singleton (id 4));
-        (label 5, RcReturnAnalysis.TempSet.singleton (id 4));
+        (label 0, RcValueFacts.TempSet.singleton (id 1));
+        (label 1, RcValueFacts.TempSet.singleton (id 1));
+        (label 2, RcValueFacts.TempSet.empty);
+        (label 3, RcValueFacts.TempSet.singleton (id 3));
+        (label 4, RcValueFacts.TempSet.singleton (id 4));
+        (label 5, RcValueFacts.TempSet.singleton (id 4));
       ]
   in
   if
     not
-      (S.LabelMap.equal RcReturnAnalysis.TempSet.equal
+      (S.LabelMap.equal RcValueFacts.TempSet.equal
          facts.RcSSAReturnAnalysis.atEntry expected)
   then Error "Unexpected SSA return flow"
   else if
     not
       (sameSet
-         (Some (RcReturnAnalysis.TempSet.of_list [ id 0; id 3 ]))
+         (Some (RcValueFacts.TempSet.of_list [ id 0; id 3 ]))
          (S.LabelMap.find_opt (label 3) live.RcSSAValueLiveness.atEntry))
   then Error "Unexpected liveness at loop header"
   else if
     not
       (sameSet
-         (Some (RcReturnAnalysis.TempSet.of_list [ id 0; id 4 ]))
+         (Some (RcValueFacts.TempSet.of_list [ id 0; id 4 ]))
          (RcTypeFacts.TempMap.find_opt (id 4)
             live.RcSSAValueLiveness.afterDefinition))
   then Error "Unexpected liveness after loop alias"
@@ -462,7 +463,7 @@ let testSsaReturnFlowThroughSwappedParameters () =
   in
   let returned = RcSSAReturnAnalysis.analyze func in
   let live = RcSSAValueLiveness.analyze func in
-  let both = RcReturnAnalysis.TempSet.of_list [ id 3; id 4 ] in
+  let both = RcValueFacts.TempSet.of_list [ id 3; id 4 ] in
   if
     not
       (sameSet (Some both)
@@ -471,7 +472,7 @@ let testSsaReturnFlowThroughSwappedParameters () =
   else if
     not
       (sameSet
-         (Some (RcReturnAnalysis.TempSet.add (id 0) both))
+         (Some (RcValueFacts.TempSet.add (id 0) both))
          (S.LabelMap.find_opt (label 2) live.RcSSAValueLiveness.atEntry))
   then Error "Swapped live parameters were lost"
   else Ok ()
@@ -558,7 +559,7 @@ let testSsaExpansionRegistersAvoidUnusedHighParameters () =
       }
     in
     let* lowered =
-      R.convertSSAANFFunction func A.TypeMap.empty StringOrder.Map.empty
+      R.convertFunction func A.TypeMap.empty StringOrder.Map.empty
         (FunctionIdMap.ofList [ (identity, typ) ])
         (FunctionIdMap.ofList [ (identity, func.S.name) ])
     in
@@ -621,7 +622,7 @@ let testSsaPhiParametersPreserveEdgeValuesAndTypes () =
     }
   in
   let* lowered =
-    R.convertSSAANFFunction func A.TypeMap.empty StringOrder.Map.empty
+    R.convertFunction func A.TypeMap.empty StringOrder.Map.empty
       (FunctionIdMap.ofList [ (identity, AST.TFloat64) ])
       (FunctionIdMap.ofList [ (identity, name) ])
   in

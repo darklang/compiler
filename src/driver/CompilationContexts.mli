@@ -1,10 +1,10 @@
 (* CompilationContexts.mli - Define stdlib, preamble, and user-compilation interfaces. *)
 [@@@warning "-30"]
 
-val buildBaseFuncNames : AST_to_ANF.registries -> StringOrder.Set.t
+val buildBaseFuncNames : AST_to_SSA.registries -> StringOrder.Set.t
 
 val buildLambdaLiftFunctionCatalog :
-  AST_to_ANF.registries ->
+  AST_to_SSA.registries ->
   StringOrder.Set.t ->
   (string * AST.semanticType) FunctionIdMap.t ->
   LiftFunctions.functionCatalog
@@ -37,7 +37,7 @@ type pipelineContext = {
   keyFunctions : CheckedAST.functionDef FunctionIdMap.t;
   genericFuncDefs : SpecializationIdentity.genericFuncDefs;
   specRegistry : SpecializationIdentity.specRegistry;
-  registries : AST_to_ANF.registries;
+  registries : AST_to_SSA.registries;
   baseFuncNames : StringOrder.Set.t;
   lambdaLiftFunctions : LiftFunctions.functionCatalog;
   lambdaLiftTypeReg : TypeRegistries.typeRegistry;
@@ -57,7 +57,7 @@ val buildContext :
   checkedValueArtifact StringOrder.Map.t ->
   SpecializationIdentity.genericFuncDefs ->
   SpecializationIdentity.specRegistry ->
-  AST_to_ANF.registries ->
+  AST_to_SSA.registries ->
   StringOrder.Set.t ->
   (string * AST.semanticType) FunctionIdMap.t ->
   pipelineContext

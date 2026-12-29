@@ -1,7 +1,7 @@
 (* RcSSAReturnAnalysis.ml - Track values that flow to a return across SSA block edges. *)
 module A = ANF
 module S = SSAANF
-module Set = RcReturnAnalysis.TempSet
+module Set = RcValueFacts.TempSet
 module M = RcTypeFacts.TempMap
 
 type facts = {
@@ -50,7 +50,7 @@ let beforeDefinition returned (id, operation) =
   let source =
     if Set.mem id returned then
       Option.fold ~none:Set.empty ~some:Set.singleton
-        (RcReturnAnalysis.tryOwnershipPreservingAliasSource operation)
+        (RcValueFacts.tryOwnershipPreservingAliasSource operation)
     else Set.empty
   in
   Set.union (Set.remove id returned) source

@@ -170,7 +170,7 @@ let cliOperation = function
   | MIR.PosixPrctl -> "PosixPrctl"
   | MIR.PosixGetppid -> "PosixGetppid"
 
-let prettyPrintCanonicalBufferKind = ANFPrinter.prettyPrintCanonicalBufferKind
+let prettyPrintCanonicalBufferKind = SSAPrinter.prettyPrintCanonicalBufferKind
 
 (*
    Pretty-print MIR instruction

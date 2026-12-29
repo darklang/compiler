@@ -29,9 +29,9 @@ let context funcReg : RcTypeFacts.typeContext =
     recordParams = StringOrder.Map.empty;
   }
 
-let functionWith name typedParams returnType body : ANF.functionDef =
+let functionWith name typedParams returnType body : LoweringCode.definition =
   {
-    ANF.id = fid name;
+    LoweringCode.id = fid name;
     name;
     typedParams;
     returnType;
@@ -58,13 +58,13 @@ let testBorrowedProjectionFromParameterSelfRecursiveCallStaysBorrowed () =
          [ ("loop", AST.TFunction ([ parentType; childType ], childType)) ])
   in
   let body =
-    Let
+    LoweringCode.let_
       ( projected,
         TupleGet (Var parent, 0),
-        Let
+        LoweringCode.let_
           ( result,
             call "loop" [ Var parent; Var projected ],
-            Return (Var result) ) )
+            LoweringCode.return (Var result) ) )
   in
   let* transformed =
     transform ctx
@@ -100,7 +100,8 @@ let testMapHelperClosureSourceToValueKeepsSourceBorrowed () =
            param mapper mapperType;
            param acc mappedType;
          ]
-         mappedType (Return (Var acc)))
+         mappedType
+         (LoweringCode.return (Var acc)))
   in
   let* () =
     require
@@ -132,15 +133,16 @@ let testClosurePushBackRetainsImmediateClosureCallResult () =
   and list = TempId 2
   and pushed = TempId 3 in
   let body =
-    Let
+    LoweringCode.let_
       ( maker,
         ClosureAlloc (fid "makeClosure", []),
-        Let
+        LoweringCode.let_
           ( returned,
             ClosureCall (Var maker, [ int 5L ]),
-            Let
-              (pushed, call push [ Var list; Var returned ], Return (Var pushed))
-          ) )
+            LoweringCode.let_
+              ( pushed,
+                call push [ Var list; Var returned ],
+                LoweringCode.return (Var pushed) ) ) )
   in
   let* transformed =
     transform ctx (functionWith "caller" [ param list listType ] listType body)

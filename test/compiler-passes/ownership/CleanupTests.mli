@@ -1,12 +1,4 @@
-(* Alias transfer checks and shared ownership-path scanners. *)
-open Dark_compiler
-
-val hasRefCountIncForTemp : ANF.tempId -> ANF.aExpr -> bool
-val hasRefCountDecForTemp : ANF.tempId -> ANF.aExpr -> bool
-val pathHasRetainsBeforeDec : ANF.tempId list -> ANF.tempId -> ANF.aExpr -> bool
-
-val tryRefCountDecSourceTypeForTemp :
-  ANF.tempId -> ANF.aExpr -> AST.semanticType option
+(* SSA cleanup and ownership transfer unit tests. *)
 
 val testFreshOwnedValueTransfersIntoRawSlot : unit -> (unit, string) result
 
@@ -30,16 +22,12 @@ val testReturnedAggregateRetainsOwnershipProducingStreamAlias :
 val testReturnedAggregateTransfersOwnedValueAfterBorrowedUse :
   unit -> (unit, string) result
 
-val testExplicitReleaseBlocksLaterAggregateTransfer :
-  unit -> (unit, string) result
-
 val testReturnedAggregateTransfersOwnedValueAcrossBranches :
   unit -> (unit, string) result
 
-val testReturnedAggregateRequiresEveryBranchToTransferOwnedValue :
-  unit -> (unit, string) result
+val testOnlyTransferringBranchAdoptsOwnedValue : unit -> (unit, string) result
 
-val testReturnedAggregateTransfersNestedOwnedAliases :
+val testReturnedAggregateBalancesNestedOwnedAliases :
   unit -> (unit, string) result
 
 val testReturnedAggregateDoesNotTransferDuplicatedAliases :
@@ -49,9 +37,6 @@ val testStaticStringBindingSkipsNoOpRcTraffic : unit -> (unit, string) result
 val testKnownEmptyListBindingSkipsNoOpRcTraffic : unit -> (unit, string) result
 
 val testAggregateSkipsRetainsForKnownNonRcSentinels :
-  unit -> (unit, string) result
-
-val testAggregateSkipsRetainForConditionalStaticString :
   unit -> (unit, string) result
 
 val testNonSelfTailCallDoesNotLeaveDecAfterTailCall :
@@ -69,10 +54,10 @@ val testCompositeRecordReuseCarriesRecursiveReleasePlan :
 val testNestedRecordReuseCarriesRecursiveReleasePlan :
   unit -> (unit, string) result
 
-val testBoxedSumReuseReleasesSourceVariantBeforeOverwrite :
+val testRecursiveRecordReuseCarriesTypedBackEdgeReleasePlan :
   unit -> (unit, string) result
 
-val testRecursiveRecordReuseCarriesTypedBackEdgeReleasePlan :
+val testBoxedSumReuseReleasesSourceVariantBeforeOverwrite :
   unit -> (unit, string) result
 
 val testRecursiveBoxedSumReuseCarriesTypedBackEdgeReleasePlan :

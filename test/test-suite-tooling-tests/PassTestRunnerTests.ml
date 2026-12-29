@@ -96,8 +96,8 @@ let testMIRParserAcceptsNegativeMoveLiteral () =
   | Error msg ->
       Error ("Expected parseMIR to accept a negative move literal, got: " ^ msg)
 
-let testANFParserRejectsOutOfRangeTempId () =
-  match ANFParser.parseTempId "t999999999999999999999999999999999999999" with
+let testSSAParserRejectsOutOfRangeTempId () =
+  match SSAParser.parseTempId "t999999999999999999999999999999999999999" with
   | Error msg when Text.contains msg "Invalid temp id" -> Ok ()
   | Error msg -> Error ("Expected invalid temp id error, got: " ^ msg)
   | Ok (ANF.TempId id) ->
@@ -106,11 +106,11 @@ let testANFParserRejectsOutOfRangeTempId () =
            "Expected parseTempId to reject out-of-range temp id, got: TempId %d"
            id)
 
-let testANFParserRejectsTrailingLinesAfterReturn () =
-  match ANFParser.parseANF "return 1\nlet t0 = 2 + 3" with
+let testSSAParserRejectsTrailingLinesAfterReturn () =
+  match SSAParser.parseSSA "return 1\nlet t0 = 2 + 3" with
   | Error msg when Text.contains msg "after return" -> Ok ()
   | Error msg -> Error ("Expected trailing line error after return, got: " ^ msg)
-  | Ok _ -> Error "Expected parseANF to reject trailing lines after return"
+  | Ok _ -> Error "Expected parseSSA to reject trailing lines after return"
 
 let checkErrors cases =
   List.fold_left
@@ -283,9 +283,9 @@ let tests =
     ( "MIR parser accepts negative move literal",
       testMIRParserAcceptsNegativeMoveLiteral );
     ( "ANF parser rejects out-of-range temp id",
-      testANFParserRejectsOutOfRangeTempId );
+      testSSAParserRejectsOutOfRangeTempId );
     ( "ANF parser rejects trailing lines after return",
-      testANFParserRejectsTrailingLinesAfterReturn );
+      testSSAParserRejectsTrailingLinesAfterReturn );
     ( "LIR parser rejects out-of-range numeric fields",
       testLIRParserRejectsOutOfRangeNumericFields );
     ( "ARM64 parsers reject out-of-range numeric fields",

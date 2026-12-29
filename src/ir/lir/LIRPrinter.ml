@@ -243,7 +243,7 @@ let prettyPrintLIRRcKind = function
   | LIR.DictHeap -> "dict"
   | LIR.ClosureHeap -> "closure"
 
-let prettyPrintCanonicalBufferKind = ANFPrinter.prettyPrintCanonicalBufferKind
+let prettyPrintCanonicalBufferKind = SSAPrinter.prettyPrintCanonicalBufferKind
 
 (*
    Pretty-print LIR instruction

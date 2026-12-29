@@ -24,7 +24,7 @@ let stdlibInliningConfig =
   }
 
 let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
-    (options : compilerOptions) elapsed (registries : AST_to_ANF.registries)
+    (options : compilerOptions) elapsed (registries : AST_to_SSA.registries)
     inliningConfig externalInlineCandidates
     externalOptimizationFunctions nonInlineableFunctionNames functions
     ownershipContracts specializeInternalSignatures passTimingRecorder =
@@ -51,10 +51,10 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
         ("strength_reduction", anfOptions.ANFConstants.enableStrengthReduction);
       ]
   in
-  if shouldDumpIR verbosity options.dumpANF then (
+  if shouldDumpIR verbosity options.dumpSSA then (
     Output.println "=== SSA (before optimization) ===";
     Output.println
-      (ANFPrinter.formatSSADump registries.AST_to_ANF.functionNames
+      (SSAPrinter.formatSSADump registries.AST_to_SSA.functionNames
          options.dumpFunction options.dumpIRSummary functions);
     Output.println "");
   let singletonRecursiveNames =
@@ -62,7 +62,7 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
       (fun (func : SSAANF.functionDef) ->
         match
           FunctionIdMap.tryFind func.SSAANF.id
-            registries.AST_to_ANF.recursiveMembers
+            registries.AST_to_SSA.recursiveMembers
         with
         | Some memberInfo
           when memberInfo.AST.typed.AST.resolved.AST.availability
@@ -74,25 +74,25 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
   in
   let anfOptimizeContext =
     {
-      ANFConstants.typeReg = registries.AST_to_ANF.recordFieldsReg;
-      recordTypeParams = registries.AST_to_ANF.recordTypeParamsReg;
-      sumShapeReg = registries.AST_to_ANF.rcSumShapeReg;
-      functionNames = registries.AST_to_ANF.functionNames;
-      functionIds = registries.AST_to_ANF.functionIds;
+      ANFConstants.typeReg = registries.AST_to_SSA.recordFieldsReg;
+      recordTypeParams = registries.AST_to_SSA.recordTypeParamsReg;
+      sumShapeReg = registries.AST_to_SSA.rcSumShapeReg;
+      functionNames = registries.AST_to_SSA.functionNames;
+      functionIds = registries.AST_to_SSA.functionIds;
     }
   in
   let preSpecializationContext =
-    AST_to_ANF.typeContext
+    AST_to_SSA.typeContext
       {
         registries with
-        AST_to_ANF.funcReg =
-          SSAANF.extendRegistry functions registries.AST_to_ANF.funcReg;
+        AST_to_SSA.funcReg =
+          SSAANF.extendRegistry functions registries.AST_to_SSA.funcReg;
       }
   in
   let ssaBeforeSpecialization =
-    SSAIntrinsics.canonicalize registries.AST_to_ANF.functionIds
+    SSAIntrinsics.canonicalize registries.AST_to_SSA.functionIds
       preSpecializationContext.RcTypeFacts.funcReg functions
-    |> ConstantData.rewrite registries.AST_to_ANF.functionIds
+    |> ConstantData.rewrite registries.AST_to_SSA.functionIds
   in
   let accumulatorStart = elapsed () in
   let initialSSA =
@@ -107,10 +107,10 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
   let duration = elapsed () -. accumulatorStart in
   recordPassTiming passTimingRecorder "SSA Accumulator Lowering" duration;
   elapsedDetail true duration;
-  if shouldDumpIR verbosity options.dumpANF then (
+  if shouldDumpIR verbosity options.dumpSSA then (
     Output.println "=== SSA (after accumulator lowering) ===";
     Output.println
-      (ANFPrinter.formatSSADump registries.AST_to_ANF.functionNames
+      (SSAPrinter.formatSSADump registries.AST_to_SSA.functionNames
          options.dumpFunction options.dumpIRSummary initialSSA);
     Output.println "");
   let preSpecializationContext =
@@ -129,17 +129,17 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
           Output.println "  [ssa.print-result] Print Insertion...";
         let start = elapsed () in
         let+ functions =
-          PrintInsertion.insertInEntry registries.AST_to_ANF.functionIds
-            registries.AST_to_ANF.functionNames preSpecializationContext
+          PrintInsertion.insertInEntry registries.AST_to_SSA.functionIds
+            registries.AST_to_SSA.functionNames preSpecializationContext
             options.nativeLayoutProbe entry initialSSA
         in
         let duration = elapsed () -. start in
         recordPassTiming passTimingRecorder "Print Insertion" duration;
         elapsedDetail true duration;
-        if shouldDumpIR verbosity options.dumpANF then (
+        if shouldDumpIR verbosity options.dumpSSA then (
           Output.println "=== SSA (after Print insertion) ===";
           Output.println
-            (ANFPrinter.formatSSADump registries.AST_to_ANF.functionNames
+            (SSAPrinter.formatSSADump registries.AST_to_SSA.functionNames
                options.dumpFunction options.dumpIRSummary functions);
           Output.println "");
         functions
@@ -216,7 +216,7 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
     else
       SSAHigherOrderSpecialization
       .specializeProgramWithExternalFunctionsAndNames
-        registries.AST_to_ANF.functionIds
+        registries.AST_to_SSA.functionIds
         (List.map snd (FunctionIdMap.toList externals))
         ssaInlined
   in
@@ -257,7 +257,7 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
       }
     else
       SSADirectCallSpecialization.specializeProgramWithFunctionNames
-        ?compiledApart registries.AST_to_ANF.functionNames
+        ?compiledApart registries.AST_to_SSA.functionNames
         higherOrder.SSAHigherOrderSpecialization.functions
   in
   let specializationElapsed = elapsed () -. specializationStart in
@@ -265,22 +265,22 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
     recordPassTiming passTimingRecorder "SSA Direct-Call Specialization"
       specializationElapsed;
   elapsedDetail specializeInternalSignatures specializationElapsed;
-  if verbosity >= 1 && not options.disableANFOpt then
+  if verbosity >= 1 && not options.disableSSAOpt then
     Output.println "  [ssa.escape-analysis] SSA Escape Analysis...";
   let escapeStart = elapsed () in
   let ssaAfterEscape =
     List.map
       (fun ssa ->
-        if options.disableANFOpt then ssa
+        if options.disableSSAOpt then ssa
         else
-          SSAEscapeAnalysis.optimizeFunction registries.AST_to_ANF.typeReg
-            registries.AST_to_ANF.rcSumShapeReg ssa)
+          SSAEscapeAnalysis.optimizeFunction registries.AST_to_SSA.typeReg
+            registries.AST_to_SSA.rcSumShapeReg ssa)
       specialization.SSADirectCallSpecialization.functions
   in
   let escapeElapsed = elapsed () -. escapeStart in
-  if not options.disableANFOpt then
+  if not options.disableSSAOpt then
     recordPassTiming passTimingRecorder "SSA Escape Analysis" escapeElapsed;
-  elapsedDetail (not options.disableANFOpt) escapeElapsed;
+  elapsedDetail (not options.disableSSAOpt) escapeElapsed;
   let specializedRegistry =
     SSAANF.extendRegistry ssaAfterEscape
       preSpecializationContext.RcTypeFacts.funcReg
@@ -296,7 +296,7 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
       (fun ssa ->
         let ordinary, owning =
           if options.disableTCO then
-            (RcReturnAnalysis.TempSet.empty, RcReturnAnalysis.TempSet.empty)
+            (RcValueFacts.TempSet.empty, RcValueFacts.TempSet.empty)
           else RcSSARefCountInsertion.loopStateParams ctx ssa
         in
         (ssa, ordinary, owning))
@@ -318,7 +318,7 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
   let owningEntries, funcReg =
     List.fold_left
       (fun (entries, registry) ((ssa : SSAANF.functionDef), _, owning) ->
-        if RcReturnAnalysis.TempSet.is_empty owning then (entries, registry)
+        if RcValueFacts.TempSet.is_empty owning then (entries, registry)
         else
           let id = AST.owningFunctionId ssa.SSAANF.id in
           let name = ssa.SSAANF.name ^ "__owning" in

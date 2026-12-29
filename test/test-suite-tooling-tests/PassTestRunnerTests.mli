@@ -6,8 +6,8 @@ val testParseLIRRejectsNonFinalTerminator : unit -> testResult
 val testParseLIRRejectsMissingTerminator : unit -> testResult
 val testMIRParserRejectsOutOfRangeVirtualRegister : unit -> testResult
 val testMIRParserAcceptsNegativeMoveLiteral : unit -> testResult
-val testANFParserRejectsOutOfRangeTempId : unit -> testResult
-val testANFParserRejectsTrailingLinesAfterReturn : unit -> testResult
+val testSSAParserRejectsOutOfRangeTempId : unit -> testResult
+val testSSAParserRejectsTrailingLinesAfterReturn : unit -> testResult
 val testLIRParserRejectsOutOfRangeNumericFields : unit -> testResult
 val testARM64ParserRejectsOutOfRangeNumericFields : unit -> testResult
 val testARM64ParsersAcceptAllGeneralPurposeRegisters : unit -> testResult

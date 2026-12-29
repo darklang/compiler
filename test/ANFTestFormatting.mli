@@ -44,8 +44,4 @@ val aNF_returnOwnership : ANF.returnOwnership -> StructuralValue.value
 val aNF_cliOperation : ANF.cliOperation -> StructuralValue.value
 val aNF_recordDescriptor : ANF.recordDescriptor -> StructuralValue.value
 val aNF_cExpr : ANF.cExpr -> StructuralValue.value
-val aNF_aExpr : ANF.aExpr -> StructuralValue.value
-val aNF_functionDef : ANF.functionDef -> StructuralValue.value
-val aNF_program : ANF.program -> StructuralValue.value
 val aNF_varGen : ANF.varGen -> StructuralValue.value
-val expr : ANF.aExpr -> string

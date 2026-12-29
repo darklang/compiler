@@ -16,15 +16,15 @@ let shouldDumpIR (verbosity : int) (enabled : bool) : bool =
 
 let buildANFOptimizeOptions (options : CompilerOptions.compilerOptions) :
     ANFConstants.optimizeOptions =
-  let enabled = not options.disableANFOpt in
+  let enabled = not options.disableSSAOpt in
   {
     ANFConstants.enableConstFolding =
-      enabled && not options.disableANFConstFolding;
-    enableConstProp = enabled && not options.disableANFConstProp;
-    enableCopyProp = enabled && not options.disableANFCopyProp;
-    enableDCE = enabled && not options.disableANFDCE;
+      enabled && not options.disableSSAConstFolding;
+    enableConstProp = enabled && not options.disableSSAConstProp;
+    enableCopyProp = enabled && not options.disableSSACopyProp;
+    enableDCE = enabled && not options.disableSSADCE;
     enableCSE = enabled;
-    enableStrengthReduction = enabled && not options.disableANFStrengthReduction;
+    enableStrengthReduction = enabled && not options.disableSSAStrengthReduction;
     enableTailRecursionModuloOperation = enabled && not options.disableTCO;
   }
 

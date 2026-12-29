@@ -25,12 +25,12 @@ type e2eTest = {
   skipReason : string option;
   compilerDisposition : Dark_compiler.CompilerAnnotations.disposition;
   disableFreeList : bool;
-  disableANFOpt : bool;
-  disableANFConstFolding : bool;
-  disableANFConstProp : bool;
-  disableANFCopyProp : bool;
-  disableANFDCE : bool;
-  disableANFStrengthReduction : bool;
+  disableSSAOpt : bool;
+  disableSSAConstFolding : bool;
+  disableSSAConstProp : bool;
+  disableSSACopyProp : bool;
+  disableSSADCE : bool;
+  disableSSAStrengthReduction : bool;
   disableInlining : bool;
   disableTCO : bool;
   disableMIROpt : bool;

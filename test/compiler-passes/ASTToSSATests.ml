@@ -1,5 +1,5 @@
 (*
-   ASTToANFTests.ml - Unit tests for AST to ANF conversion behavior
+   ASTToSSATests.ml - Unit tests for AST to ANF conversion behavior
    Covers targeted AST-to-ANF regression cases that are easier to express
    directly at the pass boundary than through end-to-end language tests.
 *)
@@ -37,7 +37,7 @@ let testMissingVariantPayloadTypeErrors () =
       in
       let expr = C.Match (C.Local xId, NonEmptyList.singleton matchCase) in
       match
-        AST_to_ANF.lowerExpressionWithMetadata
+        AST_to_SSA.lowerExpressionWithMetadata
           (TypeRegistries.typeNamesFromSymbols symbols)
           expr ANF.initialVarGen env emptyTypeReg emptyVariantLookup
           emptyFuncReg emptyModuleRegistry
@@ -178,7 +178,7 @@ let lowerTwoElementListPattern elementType =
     |> FunctionIdMap.ofList
   in
   Result.map fst
-    (AST_to_ANF.lowerExpression expr ANF.initialVarGen env emptyTypeReg emptyVariantLookup
+    (AST_to_SSA.lowerExpression expr ANF.initialVarGen env emptyTypeReg emptyVariantLookup
        functions emptyModuleRegistry)
 
 let testErasedListHeadPatternLowersToBorrowedCall () =
@@ -260,7 +260,7 @@ let testSyntheticNullaryCallLowersToZeroArgs () =
       ]
   in
   match
-    AST_to_ANF.lowerExpression expr ANF.initialVarGen B.empty emptyTypeReg
+    AST_to_SSA.lowerExpression expr ANF.initialVarGen B.empty emptyTypeReg
       emptyVariantLookup funcReg emptyModuleRegistry
   with
   | Error err -> Error ("Unexpected conversion error: " ^ err)
@@ -296,7 +296,7 @@ let testSyntheticUnitParamLowersFunctionToZeroParams () =
       ]
   in
   match
-    AST_to_ANF.lowerFunction symbols funcDef ANF.initialVarGen emptyTypeReg
+    AST_to_SSA.lowerFunction symbols funcDef ANF.initialVarGen emptyTypeReg
       emptyVariantLookup funcReg emptyModuleRegistry
   with
   | Error err -> Error ("Unexpected conversion error: " ^ err)
@@ -325,7 +325,7 @@ let testTypedParamAllocationPreservesOrder () =
     ]
   in
   let typedParams, nextVarGen =
-    AST_to_ANF.allocateTypedParams loweredParams ANF.initialVarGen
+    AST_to_SSA.allocateTypedParams loweredParams ANF.initialVarGen
   in
   match (typedParams, nextVarGen) with
   | ( [
@@ -377,17 +377,17 @@ let testOverlayFunctionIdsContainOnlyLocalDefinitions () =
     }
   in
   let base =
-    AST_to_ANF.buildRegistries baseSymbols emptyModuleRegistry [] M.empty
+    AST_to_SSA.buildRegistries baseSymbols emptyModuleRegistry [] M.empty
       [ baseFunction ]
   in
   let overlay =
-    AST_to_ANF.buildOverlayRegistries overlaySymbols emptyModuleRegistry []
+    AST_to_SSA.buildOverlayRegistries overlaySymbols emptyModuleRegistry []
       M.empty [ localFunction ]
   in
-  let merged = AST_to_ANF.mergeRegistries base overlay in
+  let merged = AST_to_SSA.mergeRegistries base overlay in
   if
     not
-      (M.equal ( = ) overlay.AST_to_ANF.functionIds
+      (M.equal ( = ) overlay.AST_to_SSA.functionIds
          (M.of_list [ ("Test.localFunction", localId) ]))
   then
     Error
@@ -398,7 +398,7 @@ let testOverlayFunctionIdsContainOnlyLocalDefinitions () =
              ( "map",
                [
                  StructuralValue.Sequence
-                   (M.bindings overlay.AST_to_ANF.functionIds
+                   (M.bindings overlay.AST_to_SSA.functionIds
                    |> List.map (fun (name, id) ->
                        StructuralValue.Tuple
                          [
@@ -407,10 +407,10 @@ let testOverlayFunctionIdsContainOnlyLocalDefinitions () =
                          ]));
                ] )))
   else if
-    M.find_opt "Test.baseFunction" merged.AST_to_ANF.functionIds <> Some baseId
+    M.find_opt "Test.baseFunction" merged.AST_to_SSA.functionIds <> Some baseId
   then Error "Merged function index lost the base definition"
   else if
-    M.find_opt "Test.localFunction" merged.AST_to_ANF.functionIds
+    M.find_opt "Test.localFunction" merged.AST_to_SSA.functionIds
     <> Some localId
   then Error "Merged function index lost the local definition"
   else Ok ()

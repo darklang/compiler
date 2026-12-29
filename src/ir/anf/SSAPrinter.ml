@@ -1,4 +1,4 @@
-(* ANFPrinter.ml - Format structured ANF and its typed SSA control-flow form. *)
+(* SSAPrinter.ml - Format typed high-level SSA blocks and their operations. *)
 [@@@warning "-4"]
 
 open IRPrinting
@@ -358,54 +358,6 @@ let prettyPrintANFCExpr functionNames expression =
 (*
    Pretty-print ANF expression
 *)
-let rec prettyPrintANFExpr functionNames expression =
-  let prettyPrintANFAtom = prettyPrintANFAtomWithNames functionNames in
-  let recurse = prettyPrintANFExpr functionNames in
-  match expression with
-  | ANF.Return atom -> "return " ^ prettyPrintANFAtom atom
-  | ANF.Jump (target, atom) ->
-      "jump " ^ tempId target ^ "(" ^ prettyPrintANFAtom atom ^ ")"
-  | ANF.Join (parameter, continuation, entry) ->
-      "join " ^ tempId parameter.ANF.id ^ ": "
-      ^ StructuralFormat.semanticType parameter.ANF.typ
-      ^ " =\n" ^ recurse continuation ^ "\nin\n" ^ recurse entry
-  | ANF.Let (var, cexpr, body) ->
-      let cexprStr = prettyPrintANFCExpr functionNames cexpr in
-      let bodyStr = recurse body in
-      "let " ^ tempId var ^ " = " ^ cexprStr ^ "\n" ^ bodyStr
-  | ANF.If (cond, thenBranch, elseBranch) ->
-      let condStr = prettyPrintANFAtom cond in
-      let thenStr = recurse thenBranch in
-      let elseStr = recurse elseBranch in
-      "if " ^ condStr ^ " then\n" ^ thenStr ^ "\nelse\n" ^ elseStr
-
-(*
-   Format ANF program in a pinned format
-*)
-let formatANF (ANF.Program (functions, mainExpr)) =
-  let names =
-    FunctionIdMap.ofList
-      (List.map
-         (fun (func : ANF.functionDef) -> (func.ANF.id, func.ANF.name))
-         functions)
-  in
-  let texts =
-    List.map
-      (fun (func : ANF.functionDef) ->
-        "Function " ^ func.ANF.name ^ ":\n"
-        ^ prettyPrintANFExpr names func.ANF.body)
-      functions
-    |> String.concat "\n\n"
-  in
-  let main = prettyPrintANFExpr names mainExpr in
-  if functions = [] then main else texts ^ "\n\nMain:\n" ^ main
-
-(*
-   Format one ANF function while resolving calls against the supplied names.
-*)
-let formatANFFunction names (func : ANF.functionDef) =
-  "Function " ^ func.ANF.name ^ ":\n" ^ prettyPrintANFExpr names func.ANF.body
-
 let formatSSAFunctions names functions =
   let label (SSAANF.Label id) = "block" ^ string_of_int id in
   let atom = prettyPrintANFAtomWithNames names in
@@ -446,22 +398,8 @@ let formatSSAFunctions names functions =
   |> String.concat "\n\n"
 
 (*
-   Format only matching ANF functions, optionally as a compact inventory.
+   Format only matching SSA functions, optionally as a compact inventory.
 *)
-let formatANFDump filter summary (ANF.Program (functions, mainExpr)) =
-  let selected =
-    List.filter
-      (fun (func : ANF.functionDef) -> functionNameMatches filter func.ANF.name)
-      functions
-  in
-  match (selected, summary) with
-  | [], _ when Option.is_some filter -> noFunctionMatchText filter
-  | _, true ->
-      String.concat "\n"
-        (("Functions: " ^ string_of_int (List.length selected))
-        :: List.map (fun (func : ANF.functionDef) -> func.ANF.name) selected)
-  | _, false -> formatANF (ANF.Program (selected, mainExpr))
-
 let formatSSADump names filter summary functions =
   let selected =
     List.filter

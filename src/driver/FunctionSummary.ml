@@ -158,7 +158,7 @@ let mergeMirRegistryOverlay baseRegistry overlay =
 
 let projectMirRegistryOverlay (baseVariants, baseRecords) localVariantLookup
     localRecordFields =
-  let localVariants = ANF_to_MIR.buildVariantRegistry localVariantLookup in
-  let localRecords = ANF_to_MIR.buildRecordRegistry localRecordFields in
+  let localVariants = SSA_to_MIR.buildVariantRegistry localVariantLookup in
+  let localRecords = SSA_to_MIR.buildRecordRegistry localRecordFields in
   ( mergeMirRegistryOverlay baseVariants localVariants,
     mergeMirRegistryOverlay baseRecords localRecords )

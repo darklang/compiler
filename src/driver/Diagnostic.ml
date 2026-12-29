@@ -108,7 +108,7 @@ let lineAndColumn text =
   scan 0
 
 let stages =
-  [ "Compilation failed: "; "Parse error: "; "ANF conversion error: " ]
+  [ "Compilation failed: "; "Parse error: "; "SSA lowering error: " ]
 
 let rec withoutStages text =
   match

@@ -3,15 +3,15 @@
 
 open Dark_compiler
 
+let construct ctx func = SSAANF.constructFunction (ANF.VarGen 10000) ctx func
+
 let transform ctx func =
   Result.map
     (fun ssa ->
       let ordinary, _ = RcSSARefCountInsertion.loopStateParams ctx ssa in
       RcSSARefCountInsertion.insertBlockLocal ctx ordinary
         RcSSARefCountInsertion.Plain ssa)
-    (SSAANF.convertFunctionBeforeRC
-       (ANF_to_MIR.maxTempIdInFunction func)
-       ctx func)
+    (construct ctx func)
 
 let hasOperation predicate (func : SSAANF.functionDef) =
   SSAANF.LabelMap.exists
@@ -40,3 +40,20 @@ let tryRefCountDecSourceTypeForTemp target (func : SSAANF.functionDef) =
               Option.bind metadata (fun value -> value.MemoryModel.sourceType)
           | _ -> None)
         block.SSAANF.operations)
+
+let returningPaths (func : SSAANF.functionDef) =
+  let rec follow visited operations label =
+    if SSAANF.LabelMap.mem label visited then
+      Crash.crash "Unexpected loop in ownership fixture";
+    let visited = SSAANF.LabelMap.add label () visited in
+    match SSAANF.LabelMap.find_opt label func.SSAANF.blocks with
+    | None -> Crash.crash "Missing block in ownership fixture"
+    | Some block -> (
+        let operations = List.rev_append block.SSAANF.operations operations in
+        match block.SSAANF.terminator with
+        | SSAANF.Return value -> [ (List.rev operations, value) ]
+        | SSAANF.Jump (target, _) -> follow visited operations target
+        | SSAANF.Branch (_, yes, no) ->
+            follow visited operations yes @ follow visited operations no)
+  in
+  follow SSAANF.LabelMap.empty [] func.SSAANF.entry

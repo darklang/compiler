@@ -8,7 +8,7 @@ every input.
 ## Optimization fixtures
 
 Place before/after compiler fixtures in `test/fixtures/optimization/`. The file
-name selects high-level SSA (`anf`), MIR, or LIR, and each case compiles `INPUT`
+name selects high-level SSA (`ssa`), MIR, or LIR, and each case compiles `INPUT`
 through the production passes before pinning the complete optimized IR in
 `EXPECTED`. Source fixtures disable inlining to keep function boundaries stable:
 
@@ -25,7 +25,7 @@ return 3
 
 Additional focused cases for the production high-level optimizer live in
 `test/fixtures/ssa-optimization/ssa.opt` and use typed functions with operation
-counts instead of exact ANF snapshots:
+counts instead of exact SSA snapshots:
 
 ```text
 ---NAME---
@@ -184,10 +184,9 @@ all pending classifications.
 ## Optimization fixtures
 
 Source-based `.opt` files under `test/fixtures/optimization/` compile Dark source
-through the stage named by the filename (`anf` for typed SSA, `mir`, or `lir`)
+through the stage named by the filename (`ssa` for high-level SSA, `mir`, or `lir`)
 and compare the complete optimized IR. The `STDLIB-FUNCTION` form inspects an
-embedded structured-ANF function before the SSA pipeline; it does not run a
-separate optimizer. Use source fixtures when a source construct and the normal
+embedded stdlib function immediately after checked-to-SSA lowering. Use source fixtures when a source construct and the normal
 pipeline are important parts of the proof.
 
 Three direct formats use the same repeatable `NAME`, `INPUT`, and `EXPECTED`
@@ -281,17 +280,19 @@ compact input parser with `IR`, then pin the complete pretty-printed result:
 
 ```text
 ---NAME---
-ANF UInt64 maximum
+SSA UInt64 maximum
 ---IR---
-anf
+ssa
 ---INPUT---
 return u64[18446744073709551615]
 ---EXPECTED---
+Function _start(): TUInt64 [entry block0]
+block0():
 return 18446744073709551615
 ```
 
-`IR` accepts `anf`, `mir`, or `lir`. Compact string literals use
-`str[...]` with `\\`, `\"`, `\n`, `\r`, and `\t` escapes; ANF also accepts
+`IR` accepts `ssa`, `mir`, or `lir`. Compact string literals use
+`str[...]` with `\\`, `\"`, `\n`, `\r`, and `\t` escapes; SSA also accepts
 `u64[...]`. Use direct OCaml construction when a formatting assertion depends on
 multi-block CFG ordering or an IR shape the compact parsers intentionally do
 not model.

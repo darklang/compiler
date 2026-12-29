@@ -130,7 +130,7 @@ let prepareChecked ~progress kind recorder darkInternals
     (Int64.to_float (Mtime_clock.elapsed_ns ()) /. 1e6) -. start
   in
   let registries = conversion.P.registries in
-  let returns = P.extractReturnTypes registries.AST_to_ANF.funcReg in
+  let returns = P.extractReturnTypes registries.AST_to_SSA.funcReg in
   let names = X.buildBaseFuncNames registries in
   let symbols = conversion.P.symbols in
   let values = X.checkedValueArtifacts typed in
@@ -292,7 +292,7 @@ let buildStdlibSpecializations (stdlib : X.stdlibResult) specs externalTypes
     if newFunctions = [] then
       Ok { stdlib with X.context = { base with X.specRegistry = initialSpecs } }
     else
-      let* typeDefs, _ = AST_to_ANF.splitDeclarations stdlib.X.typedAST in
+      let* typeDefs, _ = AST_to_SSA.splitDeclarations stdlib.X.typedAST in
       let symbols, functions =
         SpecializationIdentity.importSpecializedFunctions
           specialization.SpecializationIdentity.symbols newFunctions
@@ -390,55 +390,55 @@ let buildStdlibSpecializations (stdlib : X.stdlibResult) specs externalTypes
           existing combined program
       in
       let* prepared =
-        P.prepareProgramForAnf (P.ReplaceTypeApps combined)
+        P.prepareProgramForSSA (P.ReplaceTypeApps combined)
           base.X.lambdaLiftTypeReg base.X.lambdaLiftVariantLookup
           base.X.baseFuncNames base.X.lambdaLiftFunctions base.X.checkedValues
           recorder program
       in
-      let* typeDefs, functions = AST_to_ANF.splitDeclarations prepared in
+      let* typeDefs, functions = AST_to_SSA.splitDeclarations prepared in
       let symbols = CheckedAST.programSymbols prepared in
       let registries, local, functions =
         P.buildRegistriesForProgram recorder (Some base.X.symbols) symbols true
-          base.X.registries.AST_to_ANF.moduleRegistry base.X.registries typeDefs
+          base.X.registries.AST_to_SSA.moduleRegistry base.X.registries typeDefs
           functions
       in
       let registries =
         {
           registries with
-          AST_to_ANF.functionIds =
+          AST_to_SSA.functionIds =
             M.fold M.add
               (CheckedAST.functionIds symbols)
-              registries.AST_to_ANF.functionIds;
+              registries.AST_to_SSA.functionIds;
           functionNames =
             FunctionIdMap.fold
               (fun values id name -> FunctionIdMap.add id name values)
-              registries.AST_to_ANF.functionNames
+              registries.AST_to_SSA.functionNames
               (CheckedAST.functionNames symbols);
-          typeReg = M.fold M.add externalTypes registries.AST_to_ANF.typeReg;
+          typeReg = M.fold M.add externalTypes registries.AST_to_SSA.typeReg;
           recordFieldsReg =
             M.fold M.add
               (TypeRegistries.recordFieldsRegistry externalTypes)
-              registries.AST_to_ANF.recordFieldsReg;
+              registries.AST_to_SSA.recordFieldsReg;
           recordTypeParamsReg =
             M.fold M.add
               (TypeRegistries.recordTypeParamsRegistry externalTypes)
-              registries.AST_to_ANF.recordTypeParamsReg;
+              registries.AST_to_SSA.recordTypeParamsReg;
           variantLookup =
-            M.fold M.add externalVariants registries.AST_to_ANF.variantLookup;
+            M.fold M.add externalVariants registries.AST_to_SSA.variantLookup;
           sumMetadata =
             LoweringPrimitives.mergeSumMetadata
-              registries.AST_to_ANF.sumMetadata
+              registries.AST_to_SSA.sumMetadata
               (LoweringPrimitives.sumMetadataFromVariantLookup externalVariants);
           rcSumShapeReg =
             M.fold M.add
               (TypeRegistries.rcSumShapeRegistryFromVariantLookup
                  externalVariants)
-              registries.AST_to_ANF.rcSumShapeReg;
+              registries.AST_to_SSA.rcSumShapeReg;
         }
       in
-      let localReturns = P.extractReturnTypes local.AST_to_ANF.funcReg in
+      let localReturns = P.extractReturnTypes local.AST_to_SSA.funcReg in
       let* preparedSSA, _ =
-        AST_to_ANF.convertFunctions symbols registries (ANF.VarGen 0) functions
+        AST_to_SSA.convertFunctions symbols registries (ANF.VarGen 0) functions
       in
       let options = CompilerOptions.defaultOptions in
       let start = Int64.to_float (Mtime_clock.elapsed_ns ()) /. 1e6 in
@@ -493,8 +493,8 @@ let buildStdlibSpecializations (stdlib : X.stdlibResult) specs externalTypes
           base.X.baseFuncNames optimized
       in
       let lambdaTypes, lambdaVariants =
-        LiftFunctions.prepareLambdaLiftBaseTypes registries.AST_to_ANF.typeReg
-          registries.AST_to_ANF.variantLookup
+        LiftFunctions.prepareLambdaLiftBaseTypes registries.AST_to_SSA.typeReg
+          registries.AST_to_SSA.variantLookup
       in
       let context =
         {

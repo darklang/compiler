@@ -1,4 +1,4 @@
-(* AST_to_ANF.mli - Assemble typed function conversion and declaration registries. *)
+(* AST_to_SSA.mli - Assemble typed function conversion and declaration registries. *)
 [@@@warning "-30"]
 
 type userOnlyResult = {

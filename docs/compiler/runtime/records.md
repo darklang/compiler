@@ -113,7 +113,7 @@ ownership planning do not add record syntax.
 | `src/frontend/interpreter/Parser.ml` | canonical interpreter-compatible grammar |
 | `src/frontend/WrittenChecking.ml` | metadata, substitution, validation |
 | `src/frontend/ValueRendering.ml` | record rendering |
-| `src/passes/anf/AST_to_ANF.ml` | record allocation, clone, and projection |
+| `src/passes/anf/AST_to_SSA.ml` | record allocation, clone, and projection |
 | `src/ir/anf/ANF.ml` | descriptors and ownership shapes |
 | `test/fixtures/e2e/records.e2e` | public behavior regressions |
 

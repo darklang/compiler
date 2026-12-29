@@ -162,12 +162,12 @@ type e2eTest = {
   skipReason : string option;
   compilerDisposition : CompilerAnnotations.disposition;
   disableFreeList : bool;
-  disableANFOpt : bool;
-  disableANFConstFolding : bool;
-  disableANFConstProp : bool;
-  disableANFCopyProp : bool;
-  disableANFDCE : bool;
-  disableANFStrengthReduction : bool;
+  disableSSAOpt : bool;
+  disableSSAConstFolding : bool;
+  disableSSAConstProp : bool;
+  disableSSACopyProp : bool;
+  disableSSADCE : bool;
+  disableSSAStrengthReduction : bool;
   disableInlining : bool;
   disableTCO : bool;
   disableMIROpt : bool;
@@ -185,12 +185,12 @@ type e2eTest = {
 
 type optFlags = {
   disableFreeList : bool;
-  disableANFOpt : bool;
-  disableANFConstFolding : bool;
-  disableANFConstProp : bool;
-  disableANFCopyProp : bool;
-  disableANFDCE : bool;
-  disableANFStrengthReduction : bool;
+  disableSSAOpt : bool;
+  disableSSAConstFolding : bool;
+  disableSSAConstProp : bool;
+  disableSSACopyProp : bool;
+  disableSSADCE : bool;
+  disableSSAStrengthReduction : bool;
   disableInlining : bool;
   disableTCO : bool;
   disableMIROpt : bool;
@@ -212,12 +212,12 @@ type optFlags = {
 let defaultOptFlags : optFlags =
   {
     disableFreeList = false;
-    disableANFOpt = false;
-    disableANFConstFolding = false;
-    disableANFConstProp = false;
-    disableANFCopyProp = false;
-    disableANFDCE = false;
-    disableANFStrengthReduction = false;
+    disableSSAOpt = false;
+    disableSSAConstFolding = false;
+    disableSSAConstProp = false;
+    disableSSACopyProp = false;
+    disableSSADCE = false;
+    disableSSAStrengthReduction = false;
     disableInlining = false;
     disableTCO = false;
     disableMIROpt = false;
@@ -775,21 +775,21 @@ let parseExpectations exp =
                               boolean (fun f b ->
                                   { f with disableFreeList = b })
                           | "disable_opt_anf" ->
-                              boolean (fun f b -> { f with disableANFOpt = b })
+                              boolean (fun f b -> { f with disableSSAOpt = b })
                           | "disable_opt_anf_const_folding" ->
                               boolean (fun f b ->
-                                  { f with disableANFConstFolding = b })
+                                  { f with disableSSAConstFolding = b })
                           | "disable_opt_anf_const_prop" ->
                               boolean (fun f b ->
-                                  { f with disableANFConstProp = b })
+                                  { f with disableSSAConstProp = b })
                           | "disable_opt_anf_copy_prop" ->
                               boolean (fun f b ->
-                                  { f with disableANFCopyProp = b })
+                                  { f with disableSSACopyProp = b })
                           | "disable_opt_anf_dce" ->
-                              boolean (fun f b -> { f with disableANFDCE = b })
+                              boolean (fun f b -> { f with disableSSADCE = b })
                           | "disable_opt_anf_strength_reduction" ->
                               boolean (fun f b ->
-                                  { f with disableANFStrengthReduction = b })
+                                  { f with disableSSAStrengthReduction = b })
                           | "disable_opt_inline" ->
                               boolean (fun f b ->
                                   { f with disableInlining = b })
@@ -937,12 +937,12 @@ let parseTestLineWithPreamble line lineNumber filePath preamble preambleNames =
               skipReason;
               compilerDisposition = CompilerAnnotations.Run;
               disableFreeList = flags.disableFreeList;
-              disableANFOpt = flags.disableANFOpt;
-              disableANFConstFolding = flags.disableANFConstFolding;
-              disableANFConstProp = flags.disableANFConstProp;
-              disableANFCopyProp = flags.disableANFCopyProp;
-              disableANFDCE = flags.disableANFDCE;
-              disableANFStrengthReduction = flags.disableANFStrengthReduction;
+              disableSSAOpt = flags.disableSSAOpt;
+              disableSSAConstFolding = flags.disableSSAConstFolding;
+              disableSSAConstProp = flags.disableSSAConstProp;
+              disableSSACopyProp = flags.disableSSACopyProp;
+              disableSSADCE = flags.disableSSADCE;
+              disableSSAStrengthReduction = flags.disableSSAStrengthReduction;
               disableInlining = flags.disableInlining;
               disableTCO = flags.disableTCO;
               disableMIROpt = flags.disableMIROpt;

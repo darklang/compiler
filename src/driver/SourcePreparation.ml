@@ -32,7 +32,7 @@ let extractReturnTypes funcReg =
 
 let emptyRegistries moduleRegistry =
   {
-    AST_to_ANF.scopeContracts = FunctionIdMap.empty;
+    AST_to_SSA.scopeContracts = FunctionIdMap.empty;
     inertFunctionScopes = F.empty;
     typeReg = M.empty;
     typeNames = TypeRegistries.emptyTypeNames;
@@ -746,7 +746,7 @@ and specializeOnce ?prepare mode recorder program =
             Monomorphization.replaceTypeAppsInProgramWithRegistry combined
               (C.programFromCheckedParts (symbols, topLevels @ items)))
 
-let prepareSpecializedProgramForAnf baseTypeReg baseVariantLookup baseFuncNames
+let prepareSpecializedProgramForSSA baseTypeReg baseVariantLookup baseFuncNames
     baseFunctions recorder monomorphized =
   let monomorphized =
     measure recorder "AST -> SSA Preparation: Value Materialization" (fun () ->
@@ -775,12 +775,12 @@ let prepareSpecializedProgramForAnf baseTypeReg baseVariantLookup baseFuncNames
           inlined)
   else Ok monomorphized
 
-let prepareProgramForAnf ?prepare mode baseTypeReg baseVariantLookup
+let prepareProgramForSSA ?prepare mode baseTypeReg baseVariantLookup
     baseFuncNames baseFunctions inheritedValues recorder program =
   let* monomorphized =
     specializeProgram ?prepare mode inheritedValues recorder program
   in
-  prepareSpecializedProgramForAnf baseTypeReg baseVariantLookup baseFuncNames
+  prepareSpecializedProgramForSSA baseTypeReg baseVariantLookup baseFuncNames
     baseFunctions recorder monomorphized
 
 (* Declaration compilation can create concrete diagnostic renderers before any entry
@@ -859,8 +859,8 @@ let buildRegistriesForProgram recorder baseSymbols symbols
   in
   let aliasReg, resolvedFunctions =
     measure "AST -> SSA Registry: Alias Resolution" (fun () ->
-        let aliasReg = AST_to_ANF.buildAliasRegistry typeDefs in
-        (aliasReg, AST_to_ANF.resolveAliasesInFunctions aliasReg functions))
+        let aliasReg = AST_to_SSA.buildAliasRegistry typeDefs in
+        (aliasReg, AST_to_SSA.resolveAliasesInFunctions aliasReg functions))
   in
   let phaseRecorder =
     Option.map
@@ -876,27 +876,27 @@ let buildRegistriesForProgram recorder baseSymbols symbols
   let localRegistries =
     measure "AST -> SSA Registry: Local Construction" (fun () ->
         if baseProvidesModuleFunctionParams then
-          AST_to_ANF.buildOverlayRegistriesWithTrace ~base:baseRegistries
+          AST_to_SSA.buildOverlayRegistriesWithTrace ~base:baseRegistries
             phaseRecorder symbols moduleRegistry typeDefs aliasReg
             resolvedFunctions
         else
-          AST_to_ANF.buildRegistriesWithTrace phaseRecorder symbols
+          AST_to_SSA.buildRegistriesWithTrace phaseRecorder symbols
             moduleRegistry typeDefs aliasReg resolvedFunctions)
   in
   let merged =
     measure "AST -> SSA Registry: Base Overlay Merge" (fun () ->
-        AST_to_ANF.mergeRegistriesWithTrace phaseRecorder baseRegistries
+        AST_to_SSA.mergeRegistriesWithTrace phaseRecorder baseRegistries
           localRegistries)
   in
   let merged =
     List.fold_left
-      (fun (registries : AST_to_ANF.registries) (id, name) ->
+      (fun (registries : AST_to_SSA.registries) (id, name) ->
         {
           registries with
-          AST_to_ANF.functionIds =
-            M.add name id registries.AST_to_ANF.functionIds;
+          AST_to_SSA.functionIds =
+            M.add name id registries.AST_to_SSA.functionIds;
           functionNames =
-            FunctionIdMap.addName id name registries.AST_to_ANF.functionNames;
+            FunctionIdMap.addName id name registries.AST_to_SSA.functionNames;
         })
       merged
       (C.functionsAddedSince baseSymbols symbols)
@@ -906,7 +906,7 @@ let buildRegistriesForProgram recorder baseSymbols symbols
 type declarationConversion = {
   symbols : C.symbols;
   functions : SSAANF.functionDef list;
-  registries : AST_to_ANF.registries;
+  registries : AST_to_SSA.registries;
   localReturnTypes : (string * AST.semanticType) FunctionIdMap.t;
 }
 
@@ -947,7 +947,7 @@ let convertTypedDeclarationsWithTrace recorder baseContext mode env typedProgram
   in
   let moduleRegistry =
     match baseContext with
-    | Some context -> context.X.registries.AST_to_ANF.moduleRegistry
+    | Some context -> context.X.registries.AST_to_SSA.moduleRegistry
     | None -> DarkStdlib.buildModuleRegistry ()
   in
   let baseRegistries =
@@ -959,13 +959,13 @@ let convertTypedDeclarationsWithTrace recorder baseContext mode env typedProgram
   let baseRegistries =
     {
       baseRegistries with
-      AST_to_ANF.functionIds =
+      AST_to_SSA.functionIds =
         M.fold M.add (C.functionIds symbols)
-          baseRegistries.AST_to_ANF.functionIds;
+          baseRegistries.AST_to_SSA.functionIds;
       functionNames =
         FunctionIdMap.fold
           (fun names id name -> FunctionIdMap.add id name names)
-          baseRegistries.AST_to_ANF.functionNames (C.functionNames symbols);
+          baseRegistries.AST_to_SSA.functionNames (C.functionNames symbols);
     }
   in
   let baseFuncNames =
@@ -978,7 +978,7 @@ let convertTypedDeclarationsWithTrace recorder baseContext mode env typedProgram
     | Some context -> context.X.lambdaLiftFunctions
     | None ->
         X.buildLambdaLiftFunctionCatalog baseRegistries baseFuncNames
-          (extractReturnTypes baseRegistries.AST_to_ANF.funcReg)
+          (extractReturnTypes baseRegistries.AST_to_SSA.funcReg)
   in
   let baseTypeReg, baseVariantLookup =
     match baseContext with
@@ -986,8 +986,8 @@ let convertTypedDeclarationsWithTrace recorder baseContext mode env typedProgram
         (context.X.lambdaLiftTypeReg, context.X.lambdaLiftVariantLookup)
     | None ->
         LiftFunctions.prepareLambdaLiftBaseTypes
-          baseRegistries.AST_to_ANF.typeReg
-          baseRegistries.AST_to_ANF.variantLookup
+          baseRegistries.AST_to_SSA.typeReg
+          baseRegistries.AST_to_SSA.variantLookup
   in
   let inheritedValues =
     match baseContext with
@@ -1017,7 +1017,7 @@ let convertTypedDeclarationsWithTrace recorder baseContext mode env typedProgram
       SpecializationIdentity.SpecMap.empty specialized
   in
   let* liftedProgram =
-    prepareSpecializedProgramForAnf baseTypeReg baseVariantLookup baseFuncNames
+    prepareSpecializedProgramForSSA baseTypeReg baseVariantLookup baseFuncNames
       baseFunctions recorder specialized
   in
   let* typeDefs, functions = splitDeclarations liftedProgram in
@@ -1032,7 +1032,7 @@ let convertTypedDeclarationsWithTrace recorder baseContext mode env typedProgram
     PipelineDiagnostics.recordPassTiming recorder name elapsed
   in
   let* converted =
-    AST_to_ANF.convertFunctionsWithOwnershipWithTrace (Some ownershipTiming)
+    AST_to_SSA.convertFunctionsWithOwnershipWithTrace (Some ownershipTiming)
       (C.programSymbols liftedProgram)
       registries (ANF.VarGen 0) resolvedFunctions
   in
@@ -1041,23 +1041,23 @@ let convertTypedDeclarationsWithTrace recorder baseContext mode env typedProgram
       (fun symbols (func : SSAANF.functionDef) ->
         C.registerGeneratedFunction func.SSAANF.name func.SSAANF.id symbols)
       (C.programSymbols liftedProgram)
-      converted.AST_to_ANF.functions
+      converted.AST_to_SSA.functions
   in
   let registries =
     {
       registries with
-      AST_to_ANF.functionIds =
+      AST_to_SSA.functionIds =
         List.fold_left
           (fun ids (func : SSAANF.functionDef) ->
             M.add func.SSAANF.name func.SSAANF.id ids)
-          registries.AST_to_ANF.functionIds converted.AST_to_ANF.functions;
+          registries.AST_to_SSA.functionIds converted.AST_to_SSA.functions;
       functionNames =
         List.fold_left
           (fun names (func : SSAANF.functionDef) ->
             FunctionIdMap.add func.SSAANF.id func.SSAANF.name names)
-          registries.AST_to_ANF.functionNames converted.AST_to_ANF.functions;
+          registries.AST_to_SSA.functionNames converted.AST_to_SSA.functions;
       funcReg =
-        SSAANF.extendRegistry converted.AST_to_ANF.functions registries.AST_to_ANF.funcReg;
+        SSAANF.extendRegistry converted.AST_to_SSA.functions registries.AST_to_SSA.funcReg;
       funcParams =
         List.fold_left
           (fun parameters (func : SSAANF.functionDef) ->
@@ -1068,15 +1068,15 @@ let convertTypedDeclarationsWithTrace recorder baseContext mode env typedProgram
                 func.SSAANF.typedParams
             in
             M.add func.SSAANF.name args parameters)
-          registries.AST_to_ANF.funcParams converted.AST_to_ANF.functions;
+          registries.AST_to_SSA.funcParams converted.AST_to_SSA.functions;
     }
   in
   Ok
     {
       symbols;
-      functions = converted.AST_to_ANF.functions;
+      functions = converted.AST_to_SSA.functions;
       registries;
-      localReturnTypes = extractReturnTypes localRegistries.AST_to_ANF.funcReg;
+      localReturnTypes = extractReturnTypes localRegistries.AST_to_SSA.funcReg;
     }
 
 let convertTypedDeclarations baseContext mode env program =
@@ -1295,7 +1295,7 @@ let convertTypedProgramToUserOnlyWithMode (baseContext : X.pipelineContext) mode
   in
   let* liftedProgram =
     measure recorder "AST -> SSA Program Preparation" (fun () ->
-        prepareProgramForAnf ~prepare mode baseContext.X.lambdaLiftTypeReg
+        prepareProgramForSSA ~prepare mode baseContext.X.lambdaLiftTypeReg
           baseContext.X.lambdaLiftVariantLookup baseContext.X.baseFuncNames
           baseContext.X.lambdaLiftFunctions baseContext.X.checkedValues recorder
           typedProgram)
@@ -1308,13 +1308,13 @@ let convertTypedProgramToUserOnlyWithMode (baseContext : X.pipelineContext) mode
          expr ) =
     measure recorder "AST -> SSA Registry Construction" (fun () ->
         let* typeDefs, functions, expr =
-          AST_to_ANF.splitTopLevels liftedProgram
+          AST_to_SSA.splitTopLevels liftedProgram
         in
         let registries, localRegistries, resolvedFunctions =
           buildRegistriesForProgram recorder
             (Some baseContext.X.symbols)
             (C.programSymbols liftedProgram)
-            true baseContext.X.registries.AST_to_ANF.moduleRegistry
+            true baseContext.X.registries.AST_to_SSA.moduleRegistry
             baseContext.X.registries typeDefs functions
         in
         Ok
@@ -1322,7 +1322,7 @@ let convertTypedProgramToUserOnlyWithMode (baseContext : X.pipelineContext) mode
             registries,
             localRegistries,
             resolvedFunctions,
-            extractReturnTypes localRegistries.AST_to_ANF.funcReg,
+            extractReturnTypes localRegistries.AST_to_SSA.funcReg,
             expr ))
   in
   let* converted =
@@ -1330,15 +1330,15 @@ let convertTypedProgramToUserOnlyWithMode (baseContext : X.pipelineContext) mode
         let ownershipTiming name elapsed =
           PipelineDiagnostics.recordPassTiming recorder name elapsed
         in
-        AST_to_ANF.convertFunctionsWithOwnershipWithTrace (Some ownershipTiming)
+        AST_to_SSA.convertFunctionsWithOwnershipWithTrace (Some ownershipTiming)
           symbols registries (ANF.VarGen 0) resolvedFunctions)
   in
   let* mainExpr =
     measure recorder "AST -> SSA Expression Conversion" (fun () ->
-        AST_to_ANF.lowerMainExpression registries converted.AST_to_ANF.varGen expr)
+        AST_to_SSA.lowerMainExpression registries converted.AST_to_SSA.varGen expr)
   in
   let convertedFuncReg =
-    SSAANF.extendRegistry converted.AST_to_ANF.functions registries.AST_to_ANF.funcReg
+    SSAANF.extendRegistry converted.AST_to_SSA.functions registries.AST_to_SSA.funcReg
   in
   let convertedReturnTypes =
     List.fold_left
@@ -1346,38 +1346,38 @@ let convertTypedProgramToUserOnlyWithMode (baseContext : X.pipelineContext) mode
         FunctionIdMap.add func.SSAANF.id
           (func.SSAANF.name, func.SSAANF.returnType)
           returns)
-      localReturnTypes converted.AST_to_ANF.functions
+      localReturnTypes converted.AST_to_SSA.functions
   in
   let nonInlineableFunctionNames =
     F.union nonInlineableFunctionNames
-      (FunctionIdMap.keys converted.AST_to_ANF.ownershipContracts
+      (FunctionIdMap.keys converted.AST_to_SSA.ownershipContracts
       |> List.of_seq |> F.of_list)
   in
   Ok
     {
-      AST_to_ANF.symbols;
-      userFunctions = converted.AST_to_ANF.functions;
-      ownershipContracts = converted.AST_to_ANF.ownershipContracts;
-      scopeContracts = registries.AST_to_ANF.scopeContracts;
-      inertFunctionScopes = registries.AST_to_ANF.inertFunctionScopes;
+      AST_to_SSA.symbols;
+      userFunctions = converted.AST_to_SSA.functions;
+      ownershipContracts = converted.AST_to_SSA.ownershipContracts;
+      scopeContracts = registries.AST_to_SSA.scopeContracts;
+      inertFunctionScopes = registries.AST_to_SSA.inertFunctionScopes;
       nonInlineableFunctionNames;
       mainExpr;
-      typeReg = registries.AST_to_ANF.typeReg;
-      typeNames = registries.AST_to_ANF.typeNames;
-      recordFieldsReg = registries.AST_to_ANF.recordFieldsReg;
-      recordTypeParamsReg = registries.AST_to_ANF.recordTypeParamsReg;
-      variantLookup = registries.AST_to_ANF.variantLookup;
-      sumMetadata = registries.AST_to_ANF.sumMetadata;
-      localRecordFieldsReg = localRegistries.AST_to_ANF.recordFieldsReg;
-      localVariantLookup = localRegistries.AST_to_ANF.variantLookup;
-      rcSumShapeReg = registries.AST_to_ANF.rcSumShapeReg;
+      typeReg = registries.AST_to_SSA.typeReg;
+      typeNames = registries.AST_to_SSA.typeNames;
+      recordFieldsReg = registries.AST_to_SSA.recordFieldsReg;
+      recordTypeParamsReg = registries.AST_to_SSA.recordTypeParamsReg;
+      variantLookup = registries.AST_to_SSA.variantLookup;
+      sumMetadata = registries.AST_to_SSA.sumMetadata;
+      localRecordFieldsReg = localRegistries.AST_to_SSA.recordFieldsReg;
+      localVariantLookup = localRegistries.AST_to_SSA.variantLookup;
+      rcSumShapeReg = registries.AST_to_SSA.rcSumShapeReg;
       funcReg = convertedFuncReg;
-      functionIds = registries.AST_to_ANF.functionIds;
-      functionNames = registries.AST_to_ANF.functionNames;
+      functionIds = registries.AST_to_SSA.functionIds;
+      functionNames = registries.AST_to_SSA.functionNames;
       localReturnTypes = convertedReturnTypes;
-      funcParams = registries.AST_to_ANF.funcParams;
-      moduleRegistry = registries.AST_to_ANF.moduleRegistry;
-      recursiveMembers = registries.AST_to_ANF.recursiveMembers;
+      funcParams = registries.AST_to_SSA.funcParams;
+      moduleRegistry = registries.AST_to_SSA.moduleRegistry;
+      recursiveMembers = registries.AST_to_SSA.recursiveMembers;
     }
 
 let convertTypedProgramToUserOnly context program =

@@ -10,7 +10,7 @@ let runIRFormatSnapshotTest (test : irFormatSnapshotTest) =
   let actual =
     Common.normalizeLineEndings
       (match test.input with
-      | ANFInput program -> ANFPrinter.formatANF program
+      | SSAInput program -> SSAPrinter.formatSSAFunctions FunctionIdMap.empty [ program ]
       | MIRInput program -> MIRPrinter.formatMIR program
       | LIRInput program -> LIRPrinter.formatLIR program)
   in

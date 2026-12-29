@@ -1,4 +1,4 @@
-(* ANF_to_MIR.ml - Lower high-level SSA blocks and operations to typed MIR. *)
+(* SSA_to_MIR.ml - Lower high-level SSA blocks and operations to typed MIR. *)
 [@@@warning "-4"]
 
 module TempMap = RcTypeFacts.TempMap
@@ -115,11 +115,11 @@ let buildVariantRegistry (variantLookup : LoweringPrimitives.variantLookup) =
       match entries with
       | [] ->
           Crash.crash
-            ("ANF_to_MIR: variant group for type '" ^ name ^ "' had no variants")
+            ("SSA_to_MIR: variant group for type '" ^ name ^ "' had no variants")
       | (_, typeParams, _) :: rest ->
           if List.exists (fun (_, other, _) -> other <> typeParams) rest then
             Crash.crash
-              ("ANF_to_MIR: inconsistent type parameters in variant registry \
+              ("SSA_to_MIR: inconsistent type parameters in variant registry \
                 for type: " ^ name)
           else
             let variants =
@@ -379,46 +379,6 @@ let maxTempIdInCExpr (cexpr : ANF.cExpr) =
   | ANF.CliNative (_, args) -> maxTempIdInAtoms args
   | ANF.FloatToString atom -> maxTempIdInAtom atom
 
-(*
-   Find the maximum TempId in an AExpr
-*)
-let rec maxTempIdInAExpr = function
-  | ANF.Let (ANF.TempId id, cexpr, body) ->
-      max id (max (maxTempIdInCExpr cexpr) (maxTempIdInAExpr body))
-  | ANF.Return atom -> maxTempIdInAtom atom
-  | ANF.Jump (ANF.TempId target, atom) -> max target (maxTempIdInAtom atom)
-  | ANF.Join (param, continuation, entry) ->
-      let (ANF.TempId id) = param.ANF.id in
-      max id (max (maxTempIdInAExpr continuation) (maxTempIdInAExpr entry))
-  | ANF.If (cond, yes, no) ->
-      max (maxTempIdInAtom cond)
-        (max (maxTempIdInAExpr yes) (maxTempIdInAExpr no))
-
-(*
-   Find the maximum TempId in a function
-*)
-let maxTempIdInFunction (func : ANF.functionDef) =
-  max
-    (List.fold_left
-       (fun largest (param : ANF.typedParam) ->
-         let (ANF.TempId id) = param.ANF.id in
-         max largest id)
-       (-1) func.ANF.typedParams)
-    (maxTempIdInAExpr func.ANF.body)
-
-(*
-   Find the maximum TempId in an ANF program
-*)
-let maxTempIdInProgram (ANF.Program (functions, main)) =
-  max
-    (List.fold_left
-       (fun largest func -> max largest (maxTempIdInFunction func))
-       (-1) functions)
-    (maxTempIdInAExpr main)
-
-(*
-   Helper to check if an atom is a float value
-*)
 let isFloatAtom floatRegs = function
   | ANF.FloatLiteral _ -> true
   | ANF.Var (ANF.TempId id) -> IS.mem id floatRegs
@@ -457,16 +417,6 @@ let cexprProducesFloat floatRegs returnTypeReg = function
    ANF functions are already typed, so their declared return types are authoritative.
    externalReturnTypes: return types for functions not in `functions` (e.g., specialized functions compiled elsewhere)
 *)
-let buildReturnTypeReg functions externalTypes =
-  List.fold_left
-    (fun map (func : ANF.functionDef) ->
-      FunctionIdMap.add func.ANF.id func.ANF.returnType map)
-    (FunctionIdMap.map (fun _ (_, typ) -> typ) externalTypes)
-    functions
-
-(*
-   Return type for monomorphized intrinsics not tracked in the return type registry
-*)
 let tryGetIntrinsicReturnType name =
   if name = "Builtin.pmFindValuesByValueType" then
     Some (AST.TList (AST.TSum ("Darklang.LanguageTools.ProgramTypes.Hash", [])))
@@ -476,11 +426,11 @@ let tryGetIntrinsicReturnType name =
          (AST.TRecord ("Darklang.LanguageTools.ProgramTypes.ItemLocation", [])))
   else if String.starts_with ~prefix:"__raw_get_" name then
     Crash.crash
-      ("ANF_to_MIR: monomorphized raw_get return type missing from registry: "
+      ("SSA_to_MIR: monomorphized raw_get return type missing from registry: "
      ^ name)
   else if String.starts_with ~prefix:"__raw_take_" name then
     Crash.crash
-      ("ANF_to_MIR: monomorphized raw_take return type missing from registry: "
+      ("SSA_to_MIR: monomorphized raw_take return type missing from registry: "
      ^ name)
   else
     List.find_map
@@ -560,7 +510,7 @@ let rcKindToMIR = function
    Get the type of an ANF Atom (for generating type-specific instructions)
    Use the actual type from SizedInt
    Check if this VReg is known to hold a float
-   TypeMap is populated by RefCountInsertion. If we reach
+   SSA construction and ownership insertion populate the value type table. If we reach
    here, a later pass created a TempId without tracking it.
    Function addresses are pointer-sized
 *)
@@ -664,7 +614,7 @@ let directCallReturnType builder funcName =
           AST.TSum ("Darklang.Stdlib.Option.Option", [ typ ])
       | None ->
           Crash.crash
-            ("ANF_to_MIR: Return type not found for function identity " ^ name))
+            ("SSA_to_MIR: Return type not found for function identity " ^ name))
 
 (*
    List is a Cons cell: (tag, head, tail) - index 1 is head
@@ -1343,7 +1293,7 @@ let materializeFloatPhiSources regGen floatRegs blocks =
    Lower high-level SSA block parameters to typed MIR phis.
    LIR reserves virtual IDs below 4000 for ABI and spill scratch values.
 *)
-let convertSSAANFFunction (ssaFunc : SSAANF.functionDef) typeById typeReg
+let convertFunction (ssaFunc : SSAANF.functionDef) typeById typeReg
     returnTypeReg functionNames =
   let mirLabel (SSAANF.Label id) =
     MIR.Label
@@ -1417,7 +1367,7 @@ let convertSSAANFFunction (ssaFunc : SSAANF.functionDef) typeById typeReg
     match TempMap.find_opt id inputsById with
     | Some reg -> reg
     | None ->
-        Crash.crash ("SSA ANF to MIR: missing parameter input " ^ tempText id)
+        Crash.crash ("SSA to MIR: missing parameter input " ^ tempText id)
   in
   let parameterFloatRegs =
     SSAANF.LabelMap.fold
@@ -1503,7 +1453,7 @@ let convertSSAANFFunction (ssaFunc : SSAANF.functionDef) typeById typeReg
       SSAANF.LabelMap.find_opt ssaFunc.SSAANF.entry ssaFunc.SSAANF.blocks
     with
     | Some block -> block
-    | None -> Crash.crash "SSA ANF to MIR: missing entry block"
+    | None -> Crash.crash "SSA to MIR: missing entry block"
   in
   let entryRetains, entryOperations =
     splitEntryRetains entryRetained entryBlock.SSAANF.operations
@@ -1558,7 +1508,7 @@ let convertSSAANFFunction (ssaFunc : SSAANF.functionDef) typeById typeReg
     let* blocks = result in
     let label = mirLabel block.SSAANF.label in
     match LM.find_opt label blocks with
-    | None -> Error ("SSA ANF to MIR: missing lowered block " ^ labelText label)
+    | None -> Error ("SSA to MIR: missing lowered block " ^ labelText label)
     | Some mirBlock ->
         let sources =
           List.rev
@@ -1572,7 +1522,7 @@ let convertSSAANFFunction (ssaFunc : SSAANF.functionDef) typeById typeReg
             sources
         then
           Error
-            ("SSA ANF to MIR: edge arguments do not match " ^ labelText label)
+            ("SSA to MIR: edge arguments do not match " ^ labelText label)
         else
           let phis =
             List.mapi
@@ -1584,7 +1534,7 @@ let convertSSAANFFunction (ssaFunc : SSAANF.functionDef) typeById typeReg
                       | Some arg -> (arg, fromLabel)
                       | None ->
                           Crash.crash
-                            "SSA ANF to MIR: verified edge lost an argument")
+                            "SSA to MIR: verified edge lost an argument")
                     sources
                 in
                 MIR.Phi (tempToVReg param.ANF.id, phiSources, Some param.ANF.typ))
@@ -1606,7 +1556,7 @@ let convertSSAANFFunction (ssaFunc : SSAANF.functionDef) typeById typeReg
       let header =
         match LM.find_opt bodyEntryLabel withBlockParameters with
         | Some block -> block
-        | None -> Crash.crash "SSA ANF to MIR: missing loop header"
+        | None -> Crash.crash "SSA to MIR: missing loop header"
       in
       let backedges = List.rev lowered.selfTailIncoming in
       let phis =
@@ -1620,7 +1570,7 @@ let convertSSAANFFunction (ssaFunc : SSAANF.functionDef) typeById typeReg
                      | Some arg -> (arg, fromLabel)
                      | None ->
                          Crash.crash
-                           "SSA ANF to MIR: missing self-tail argument")
+                           "SSA to MIR: missing self-tail argument")
                    backedges
             in
             MIR.Phi (bodyReg, sources, Some param.ANF.typ))
@@ -1662,76 +1612,7 @@ let convertSSAANFFunction (ssaFunc : SSAANF.functionDef) typeById typeReg
    }
     : MIR.functionDef)
 
-let convertANFFunctionWithTailCalls (anfFunc : ANF.functionDef) typeMap typeReg
-    returnTypeReg functionNames recursiveMembers enableTCO =
-  let* ssaFunc =
-    SSAANF.convertFunction (maxTempIdInFunction anfFunc) typeMap anfFunc
-  in
-  let withTailCalls =
-    if enableTCO then SSATailCallDetection.detect recursiveMembers ssaFunc
-    else ssaFunc
-  in
-  convertSSAANFFunction withTailCalls typeMap typeReg returnTypeReg
-    functionNames
-
-let convertANFFunction anfFunc typeMap typeReg returnTypeReg functionNames =
-  convertANFFunctionWithTailCalls anfFunc typeMap typeReg returnTypeReg
-    functionNames FunctionIdMap.empty true
-
-(*
-   Convert ANF program to MIR program
-   mainExprType: the type of the main expression (used for _start's return type)
-   variantLookup: mapping from variant names to type info (for enum printing)
-   typeReg: mapping from record type names to field info (for record printing, converted to RecordRegistry)
-   externalReturnTypes: return types for functions not in the program (e.g., specialized functions compiled elsewhere)
-   Each function gets its own RegGen for deterministic VReg assignment.
-   Build return type registry for all functions (needed for caller to know return type)
-   Phase 2: Convert all functions to MIR
-   Each function gets its own RegGen starting from (maxTempId + 1) for deterministic compilation
-   The main expression uses the same SSA boundary as named functions.
-   Build recordRegistry from typeRegForRecords (converts tuples to RecordField records)
-*)
-let toMIR (ANF.Program (functions, mainExpr)) typeMap typeReg mainExprType
-    variantLookup typeRegForRecords externalReturnTypes functionNames =
-  let returnTypeReg = buildReturnTypeReg functions externalReturnTypes in
-  let startId =
-    match
-      Seq.find_map
-        (fun (id, name) -> if name = "_start" then Some id else None)
-        (FunctionIdMap.toSeq functionNames)
-    with
-    | Some id -> id
-    | None -> Crash.crash "MIR start function has no allocated identity"
-  in
-  let* mirFuncs =
-    ResultList.mapResults
-      (fun func ->
-        convertANFFunction func typeMap typeReg returnTypeReg functionNames)
-      functions
-  in
-  let startFuncANF : ANF.functionDef =
-    {
-      ANF.id = startId;
-      name = "_start";
-      typedParams = [];
-      returnType = mainExprType;
-      returnOwnership = ANF.OwnedReturn;
-      body = mainExpr;
-    }
-  in
-  let* startFunc =
-    convertANFFunction startFuncANF typeMap typeReg returnTypeReg functionNames
-  in
-  let allFuncs = mirFuncs @ [ startFunc ] in
-  let variantRegistry = buildVariantRegistry variantLookup in
-  let recordRegistry = buildRecordRegistry typeRegForRecords in
-  Ok (MIR.Program (allFuncs, variantRegistry, recordRegistry))
-
-(*
-   Lower functions whose ownership operations have already been inserted on
-   SSA ANF blocks. No ANF or MIR SSA reconstruction is performed here.
-*)
-let toMIRSSAFunctionsOnlyWithTrace ?(afterTailCalls = Fun.id) phaseRecorder
+let lowerFunctionsWithTrace ?(afterTailCalls = Fun.id) phaseRecorder
     projectedRegistries recursiveMembers enableTCO functions typeMap typeReg
     variantLookup typeRegForRecords returnTypeReg functionNames =
   let withTailCalls =
@@ -1742,11 +1623,11 @@ let toMIRSSAFunctionsOnlyWithTrace ?(afterTailCalls = Fun.id) phaseRecorder
   let+ mirFuncs =
     ResultList.mapResults
       (fun func ->
-        convertSSAANFFunction func typeMap typeReg returnTypeReg functionNames)
+        convertFunction func typeMap typeReg returnTypeReg functionNames)
       (afterTailCalls withTailCalls)
   in
   Option.iter
-    (fun record -> record "SSA ANF -> MIR Function Conversion" 0.0)
+    (fun record -> record "SSA -> MIR Function Conversion" 0.0)
     phaseRecorder;
   let variantRegistry, recordRegistry =
     match projectedRegistries with

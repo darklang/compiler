@@ -28,7 +28,7 @@
 
 open Dark_compiler
 
-type irStage = ANF | MIR | LIR | DirectLIR | DirectARM64 | DirectLIR2X64
+type irStage = SSA | MIR | LIR | DirectLIR | DirectARM64 | DirectLIR2X64
 type optimizationInput = Source of string | StdlibFunction of string
 
 type optimizationTest = {
@@ -78,7 +78,7 @@ let parseTest stage filePath sections =
           stage;
           sourceFile = filePath;
         }
-  | Some name, None, Some functionName, Some expected when stage = ANF ->
+  | Some name, None, Some functionName, Some expected when stage = SSA ->
       Ok
         {
           name = Text.trim name;
@@ -89,8 +89,8 @@ let parseTest stage filePath sections =
         }
   | None, _, _, _ -> Error "Missing NAME section"
   | _, Some _, Some _, _ -> Error "INPUT and STDLIB-FUNCTION cannot be combined"
-  | _, None, Some _, _ when stage <> ANF ->
-      Error "STDLIB-FUNCTION is supported only for ANF optimization tests"
+  | _, None, Some _, _ when stage <> SSA ->
+      Error "STDLIB-FUNCTION is supported only for SSA optimization tests"
   | _, None, None, _ -> Error "Missing INPUT or STDLIB-FUNCTION section"
   | _, _, _, None -> Error "Missing EXPECTED section"
   | _, _, _, _ -> Error "Invalid optimization test sections"

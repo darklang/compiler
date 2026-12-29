@@ -31,18 +31,18 @@ type compileReport = {
 type compilerOptions = {
   (*  Disable free list memory reuse (always bump allocate) *)
   disableFreeList : bool;
-  (*  Disable ANF-level optimizations (constant folding, propagation, etc.) *)
-  disableANFOpt : bool;
+  (*  Disable high-level SSA optimizations (constant folding, propagation, etc.) *)
+  disableSSAOpt : bool;
   (*  Disable ANF constant folding (includes algebraic identities and constant branches) *)
-  disableANFConstFolding : bool;
+  disableSSAConstFolding : bool;
   (*  Disable ANF constant propagation *)
-  disableANFConstProp : bool;
+  disableSSAConstProp : bool;
   (*  Disable ANF copy propagation *)
-  disableANFCopyProp : bool;
+  disableSSACopyProp : bool;
   (*  Disable ANF dead code elimination *)
-  disableANFDCE : bool;
+  disableSSADCE : bool;
   (*  Disable ANF strength reduction (pow2 mul/div/mod) *)
-  disableANFStrengthReduction : bool;
+  disableSSAStrengthReduction : bool;
   (*  Disable ANF function inlining *)
   disableInlining : bool;
   (*  Disable tail call optimization *)
@@ -72,7 +72,7 @@ type compilerOptions = {
   (*  Warning compatibility settings passed into type checking *)
   warnings : AST.warningSettings;
   (*  Dump ANF representations to stdout *)
-  dumpANF : bool;
+  dumpSSA : bool;
   (*  Dump MIR representations to stdout *)
   dumpMIR : bool;
   (*  Dump LIR representations to stdout (before and after register allocation) *)

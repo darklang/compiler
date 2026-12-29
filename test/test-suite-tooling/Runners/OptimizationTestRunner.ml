@@ -246,23 +246,23 @@ let getStdlibSSA (stdlib : CompilationContexts.stdlibResult) name =
         |> List.map (fun (_, (f : SSAANF.functionDef)) -> (f.SSAANF.id, f.SSAANF.name))
         |> FunctionIdMap.ofList
       in
-      Ok (ANFPrinter.formatSSAFunctions names [ func ])
+      Ok (SSAPrinter.formatSSAFunctions names [ func ])
 
 let ssaPipeline printResult recorder programType
-    (user : AST_to_ANF.userOnlyResult) =
-  let open AST_to_ANF in
+    (user : AST_to_SSA.userOnlyResult) =
+  let open AST_to_SSA in
   let entryId = AST.namedFunctionId "_start" in
-  let registries = AST_to_ANF.registriesOfUserOnly user in
+  let registries = AST_to_SSA.registriesOfUserOnly user in
   let registries =
     {
       registries with
-      AST_to_ANF.functionIds = M.add "_start" entryId registries.functionIds;
+      AST_to_SSA.functionIds = M.add "_start" entryId registries.functionIds;
       functionNames =
         FunctionIdMap.add entryId "_start" registries.functionNames;
     }
   in
   let* entry =
-    AST_to_ANF.synthesizeEntryFunction registries entryId "_start" programType
+    AST_to_SSA.synthesizeEntryFunction registries entryId "_start" programType
       user.mainExpr
   in
   let resultOutput = if printResult then Some entryId else None in
@@ -294,7 +294,7 @@ let ssaPipeline printResult recorder programType
   in
   Ok (functions, typeMap, names)
 
-let getOptimizedANF stdlib recorder source =
+let getOptimizedSSA stdlib recorder source =
   let* typ, converted, synthetic = prepare stdlib recorder source in
   let* functions, _, names = ssaPipeline false recorder typ converted in
   let functions =
@@ -305,10 +305,10 @@ let getOptimizedANF stdlib recorder source =
     else functions
   in
   measure recorder "Optimization detail: IR formatting" (fun () ->
-      Ok (ANFPrinter.formatSSAFunctions names functions))
+      Ok (SSAPrinter.formatSSAFunctions names functions))
 
-let mirPipeline stdlib recorder programType (user : AST_to_ANF.userOnlyResult) =
-  let open AST_to_ANF in
+let mirPipeline stdlib recorder programType (user : AST_to_SSA.userOnlyResult) =
+  let open AST_to_SSA in
   let* functions, typeMap, functionNames =
     ssaPipeline true recorder programType user
   in
@@ -322,7 +322,7 @@ let mirPipeline stdlib recorder programType (user : AST_to_ANF.userOnlyResult) =
       functions
   in
   let* functions, variants, records =
-    ANF_to_MIR.toMIRSSAFunctionsOnlyWithTrace None None user.recursiveMembers
+    SSA_to_MIR.lowerFunctionsWithTrace None None user.recursiveMembers
       true functions typeMap user.funcParams user.variantLookup
       user.recordFieldsReg returns names
     |> Result.map_error (fun error -> "MIR conversion error: " ^ error)
@@ -393,12 +393,12 @@ let success =
 let runOptimizationTest stdlib recorder (test : optimizationTest) =
   let sourceIRResult =
     match (test.stage, test.input) with
-    | ANF, Source source -> getOptimizedANF stdlib recorder source
-    | ANF, StdlibFunction name -> getStdlibSSA stdlib name
+    | SSA, Source source -> getOptimizedSSA stdlib recorder source
+    | SSA, StdlibFunction name -> getStdlibSSA stdlib name
     | MIR, Source source -> getOptimizedMIR stdlib recorder source
     | LIR, Source source -> getOptimizedLIR stdlib recorder source
     | (MIR | LIR), StdlibFunction _ ->
-        Error "STDLIB-FUNCTION is supported only for ANF optimization tests"
+        Error "STDLIB-FUNCTION is supported only for SSA optimization tests"
     | (DirectLIR | DirectARM64 | DirectLIR2X64), _ ->
         Error "Direct optimization stages use structural comparison"
   in
@@ -486,7 +486,7 @@ let runOptimizationTest stdlib recorder (test : optimizationTest) =
           | Ok _, Ok _ -> Error "INPUT LIR must contain exactly one function")
     | (DirectLIR | DirectARM64 | DirectLIR2X64), StdlibFunction _ ->
         Some (Error "Direct optimization stages require an INPUT section")
-    | (ANF | MIR | LIR), _ -> None
+    | (SSA | MIR | LIR), _ -> None
   in
   let failure message expected actual =
     { success = false; message; expected = Some expected; actual }

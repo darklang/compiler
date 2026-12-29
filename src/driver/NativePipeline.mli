@@ -8,7 +8,7 @@ val compileMirToLir :
   CompilerOptions.compilerOptions ->
   (unit -> float) ->
   CompilerOptions.passTimingRecorder option ->
-  AST_to_ANF.registries ->
+  AST_to_SSA.registries ->
   string ->
   MIR.program ->
   ( LIR.functionDef list * (AST.semanticType * MIR.operand) FunctionIdMap.t,
@@ -31,7 +31,7 @@ val lowerToAllocatedLirWithKnownGroups :
   CompilerOptions.passTimingRecorder option ->
   string ->
   (SSAANF.functionDef list * ANF.typeMap) list ->
-  AST_to_ANF.registries ->
+  AST_to_SSA.registries ->
   (MIR.variantRegistry * MIR.recordRegistry) option ->
   (string * AST.semanticType) FunctionIdMap.t ->
   ( LIR.functionDef list * FunctionSummary.functionSummary FunctionIdMap.t,
@@ -48,7 +48,7 @@ val lowerToAllocatedLirWithKnown :
   string ->
   SSAANF.functionDef list ->
   ANF.typeMap ->
-  AST_to_ANF.registries ->
+  AST_to_SSA.registries ->
   (MIR.variantRegistry * MIR.recordRegistry) option ->
   (string * AST.semanticType) FunctionIdMap.t ->
   ( LIR.functionDef list * FunctionSummary.functionSummary FunctionIdMap.t,

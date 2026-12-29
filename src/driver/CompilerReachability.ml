@@ -2,7 +2,7 @@
 module X = CompilationContexts
 module M = StringOrder.Map
 module S = StringOrder.Set
-module R = AST_to_ANF
+module R = AST_to_SSA
 
 let ( let* ) = Result.bind
 
@@ -36,15 +36,15 @@ let getReachableStdlibFunctionsFromStdlib (stdlib : X.stdlibResult) source =
           env.Types.indexedSumTypeReg typ planned,
         AST.TString )
   in
-  (* Convert to ANF. *)
+  (* Lower to high-level SSA. *)
   let* user =
     SourcePreparation.convertTypedProgramToUserOnly stdlib.X.context rendered
-    |> Result.map_error (fun error -> "ANF conversion error: " ^ error)
+    |> Result.map_error (fun error -> "SSA lowering error: " ^ error)
   in
   let options =
     {
       CompilerOptions.defaultOptions with
-      CompilerOptions.disableANFOpt = true;
+      CompilerOptions.disableSSAOpt = true;
       disableInlining = true;
     }
   in

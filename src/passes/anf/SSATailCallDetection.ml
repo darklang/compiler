@@ -1,11 +1,262 @@
 (* SSATailCallDetection.ml - Preserve ownership-safe tail calls on SSA ANF blocks. *)
 [@@@warning "-4"]
 
+open ANF
 module A = ANF
 module S = SSAANF
-module T = TailCallDetection
 module M = RcTypeFacts.TempMap
-module Set = RcReturnAnalysis.TempSet
+module Set = RcValueFacts.TempSet
+
+let isRefCountDec = function
+  | RefCountDec _ | RefCountDecString _ | RefCountDecBlob _ | RefCountDecInt _
+    ->
+      true
+  | _ -> false
+
+let convertToTailCall = function
+  | Call (name, args) | BorrowedCall (name, args) -> TailCall (name, args)
+  | IndirectCall (func, args) -> IndirectTailCall (func, args)
+  | ClosureCall (closure, args) -> ClosureTailCall (closure, args)
+  | cexpr -> cexpr
+
+let isCallExpr = function
+  | Call _ | BorrowedCall _ | IndirectCall _ | ClosureCall _ -> true
+  | _ -> false
+
+(*
+   extendAliasRoots canonicalizes the source before insertion, so every map
+   value is already a root rather than another link in an alias chain.
+*)
+let canonicalTempId aliasRoots tempId =
+  Option.value ~default:tempId (M.find_opt tempId aliasRoots)
+
+let extendAliasRoots aliasRoots tempId = function
+  | Atom (Var tid) | TypedAtom (Var tid, _) ->
+      M.add tempId (canonicalTempId aliasRoots tid) aliasRoots
+  | _ -> aliasRoots
+
+(*
+   The temps a projection's result borrows from: a field or element read, a
+   backing pointer, or a call that returns a value aliased into its arguments.
+   Such a result is only valid while its sources are, so a release of a source
+   cannot move ahead of a tail call that passes the result.
+*)
+let borrowSources cexpr =
+  let ofAtom = function Var tid -> [ tid ] | _ -> [] in
+  match cexpr with
+  | TupleGet (source, _)
+  | RecordGet (_, source, _)
+  | RawGet (source, _, _)
+  | StringToRawPtr source
+  | BlobToRawPtr source
+  | DictToRawPtr source
+  | ListToRawPtr source ->
+      ofAtom source
+  | BorrowedCall (_, args) -> List.concat_map ofAtom args
+  | _ -> []
+
+let extendBorrowRoots aliasRoots borrowRoots tempId cexpr =
+  let roots =
+    List.fold_left
+      (fun acc source ->
+        let root = canonicalTempId aliasRoots source in
+        let inherited =
+          Option.value ~default:Set.empty (M.find_opt root borrowRoots)
+        in
+        Set.union inherited (Set.add root acc))
+      Set.empty (borrowSources cexpr)
+  in
+  let inheritedByAlias =
+    match cexpr with
+    | Atom (Var tid) | TypedAtom (Var tid, _) ->
+        Option.value ~default:Set.empty
+          (M.find_opt (canonicalTempId aliasRoots tid) borrowRoots)
+    | _ -> Set.empty
+  in
+  let all = Set.union roots inheritedByAlias in
+  if Set.is_empty all then borrowRoots else M.add tempId all borrowRoots
+
+let tailCallArgTempIds aliasRoots borrowRoots retainedBorrowRoots cexpr =
+  let addAtom temps = function
+    | Var tid ->
+        let root = canonicalTempId aliasRoots tid in
+        let borrowed =
+          if Set.mem root retainedBorrowRoots then Set.empty
+          else
+            Option.value ~default:Set.empty
+              (match M.find_opt tid borrowRoots with
+              | Some _ as value -> value
+              | None -> M.find_opt root borrowRoots)
+        in
+        Set.union borrowed (Set.add root temps)
+    | _ -> temps
+  in
+  match cexpr with
+  | TailCall (_, args) -> List.fold_left addAtom Set.empty args
+  | IndirectTailCall (func, args) | ClosureTailCall (func, args) ->
+      List.fold_left addAtom (addAtom Set.empty func) args
+  | _ -> Set.empty
+
+let atomOverlapsTailArgs aliasRoots tailArgTemps = function
+  | Var tid -> Set.mem (canonicalTempId aliasRoots tid) tailArgTemps
+  | _ -> false
+
+let rec collectMovableDecPrefix aliasRoots tailArgTemps = function
+  | ((_, RefCountDec (Var released, _, _, _)) as binding) :: rest ->
+      let movable, remaining =
+        collectMovableDecPrefix aliasRoots tailArgTemps rest
+      in
+      if Set.mem (canonicalTempId aliasRoots released) tailArgTemps then
+        (movable, binding :: remaining)
+      else (binding :: movable, remaining)
+  | ((_, (RefCountDecString atom | RefCountDecBlob atom | RefCountDecInt atom))
+     as binding)
+    :: rest ->
+      let movable, remaining =
+        collectMovableDecPrefix aliasRoots tailArgTemps rest
+      in
+      if atomOverlapsTailArgs aliasRoots tailArgTemps atom then
+        (movable, binding :: remaining)
+      else (binding :: movable, remaining)
+  | remaining -> ([], remaining)
+
+let rec leadingRetainedParams paramIds = function
+  | ( _,
+      ( RefCountInc (Var tid, _, _, _)
+      | RefCountIncString (Var tid)
+      | RefCountIncBlob (Var tid) ) )
+    :: rest
+    when Set.mem tid paramIds ->
+      Set.add tid (leadingRetainedParams paramIds rest)
+  | _ -> Set.empty
+
+(*
+   Transfer the owned replacement record into the next loop iteration. RC
+   insertion marks this shape by retaining the initial parameter and releasing
+   the previous parameter before the call. The post-call release belongs to the
+   ordinary recursive frame; a loop instead adopts that argument's ownership.
+   A call whose only cleanup releases an owned list parameter it hands on unchanged
+   is the same shape: the next iteration keeps that parameter's ownership.
+*)
+let canTransferOwnedSelfTailArguments aliasRoots borrowRoots ownedParams
+    releasedTemps typedParams tailCall operations =
+  let cleanups =
+    if
+      List.for_all
+        (function
+          | _, (RefCountDec _ | RefCountDecString _) -> true | _ -> false)
+        operations
+    then Some operations
+    else None
+  in
+  let handsOnItself = function
+    | Some
+        [
+          ( _,
+            ( RefCountDec (Var released, _, _, _)
+            | RefCountDecString (Var released) ) );
+        ] -> (
+        match tailCall with
+        | TailCall (_, args) ->
+            List.exists2
+              (fun (param : typedParam) arg ->
+                arg = Var released && param.id = released
+                && (match param.typ with AST.TList _ -> true | _ -> false)
+                && Set.mem param.id ownedParams)
+              typedParams args
+        | _ -> false)
+    | _ -> false
+  in
+  if
+    (List.length typedParams
+    = match tailCall with TailCall (_, args) -> List.length args | _ -> -1)
+    && handsOnItself cleanups
+  then true
+  else
+    match (tailCall, cleanups) with
+    | TailCall (_, args), Some cleanups -> (
+        let cleanupRoots =
+          List.map
+            (fun (_, cleanup) ->
+              match cleanup with
+              | RefCountDec (Var tid, _, _, _) | RefCountDecString (Var tid) ->
+                  canonicalTempId aliasRoots tid
+              | _ ->
+                  Crash.crash "SSA tail-call detection: unexpected cleanup kind")
+            cleanups
+        in
+        let cleanupRootSet = Set.of_list cleanupRoots in
+        let rec matchingOwnedParams paramsRemaining argsRemaining =
+          match (paramsRemaining, argsRemaining) with
+          | [], [] -> Some []
+          | (param : typedParam) :: paramsRest, arg :: argsRest ->
+              Option.map
+                (fun matches ->
+                  match arg with
+                  | Var argTemp
+                    when Set.mem
+                           (canonicalTempId aliasRoots argTemp)
+                           cleanupRootSet
+                         && Set.mem param.id ownedParams
+                         && Set.mem
+                              (canonicalTempId aliasRoots param.id)
+                              releasedTemps ->
+                      (param.id, canonicalTempId aliasRoots argTemp) :: matches
+                  | _ -> matches)
+                (matchingOwnedParams paramsRest argsRest)
+          | _ -> None
+        in
+        match matchingOwnedParams typedParams args with
+        | Some matches ->
+            let matchedRoots = List.map snd matches in
+            let everyCleanupTransferredExactlyOnce =
+              cleanupRoots <> []
+              && List.length cleanupRoots = Set.cardinal cleanupRootSet
+              && List.length matchedRoots = List.length cleanupRoots
+              && Set.equal (Set.of_list matchedRoots) cleanupRootSet
+            in
+            (* The next iteration releases its loop state once that state is
+             dead, which may come before another argument's last use, so no
+             other argument may point into a transferred value. *)
+            let borrowsTransferred = function
+              | Var tid ->
+                  let root = canonicalTempId aliasRoots tid in
+                  (not (Set.mem root cleanupRootSet))
+                  && not
+                       (Set.disjoint cleanupRootSet
+                          (Option.value ~default:Set.empty
+                             (match M.find_opt tid borrowRoots with
+                             | Some _ as sources -> sources
+                             | None -> M.find_opt root borrowRoots)))
+              | _ -> false
+            in
+            everyCleanupTransferredExactlyOnce
+            && not (List.exists borrowsTransferred args)
+        | None -> false)
+    | _ -> false
+
+let isEligibleFunctionName name =
+  let starts prefix = String.starts_with ~prefix name in
+  let isJsonOwnershipBoundary =
+    starts "Darklang.Stdlib.Json.__view"
+    || List.mem name
+         [
+           "Darklang.Stdlib.Json.__stripLeadingZeroes";
+           "Darklang.Stdlib.Json.__shiftIntegerDigits";
+           "Darklang.Stdlib.Json.__applyIntegerExponent";
+           "Darklang.Stdlib.Json.__unsignedIntegerLexeme";
+           "Darklang.Stdlib.Json.__normalizeIntegerMagnitude";
+           "Darklang.Stdlib.Json.__integerLexeme";
+         ]
+  in
+  let isGeneratedJsonRootDecoder =
+    starts "__dark_json_decode_"
+    && (not (starts "__dark_json_decode_list_"))
+    && not (starts "__dark_json_decode_dict_")
+  in
+  name <> "_start"
+  && (not isJsonOwnershipBoundary)
+  && not isGeneratedJsonRootDecoder
 
 type facts = {
   aliases : A.tempId M.t;
@@ -23,7 +274,7 @@ let emptyFacts =
   }
 
 let advance facts (id, operation) =
-  let root = T.canonicalTempId facts.aliases in
+  let root = canonicalTempId facts.aliases in
   let retained, released =
     match operation with
     | A.RefCountInc (A.Var value, _, _, _)
@@ -40,8 +291,8 @@ let advance facts (id, operation) =
     | _ -> (facts.retained, facts.released)
   in
   {
-    aliases = T.extendAliasRoots facts.aliases id operation;
-    borrows = T.extendBorrowRoots facts.aliases facts.borrows id operation;
+    aliases = extendAliasRoots facts.aliases id operation;
+    borrows = extendBorrowRoots facts.aliases facts.borrows id operation;
     retained;
     released;
   }
@@ -78,7 +329,7 @@ let addEdgeParameters (target : S.block) args facts =
     (fun current (param : A.typedParam) arg ->
       match arg with
       | A.Var source ->
-          let root = T.canonicalTempId current.aliases source in
+          let root = canonicalTempId current.aliases source in
           let inherited =
             Option.value ~default:Set.empty
               (match M.find_opt source current.borrows with
@@ -185,8 +436,38 @@ let incomingFacts (func : S.functionDef) =
   in
   settle (S.LabelMap.singleton func.S.entry emptyFacts) (Pending.singleton 0)
 
+let rewriteReturningBlock isCurrentMember typedParams owned returned facts
+    operations =
+  let rec rewrite facts = function
+    | [] -> []
+    | ((id, operation) as binding) :: rest ->
+        if
+          isCallExpr operation && returned = A.Var id
+          && List.for_all (fun (_, operation) -> isRefCountDec operation) rest
+        then
+          let tailCall = convertToTailCall operation in
+          let arguments =
+            tailCallArgTempIds facts.aliases facts.borrows facts.retained
+              tailCall
+          in
+          let movable, remaining =
+            collectMovableDecPrefix facts.aliases arguments rest
+          in
+          let transfers =
+            match tailCall with
+            | TailCall (target, _) when isCurrentMember target ->
+                canTransferOwnedSelfTailArguments facts.aliases facts.borrows
+                  owned facts.released typedParams tailCall remaining
+            | _ -> false
+          in
+          if remaining = [] || transfers then movable @ [ (id, tailCall) ]
+          else binding :: rewrite (advance facts binding) rest
+        else binding :: rewrite (advance facts binding) rest
+  in
+  rewrite facts operations
+
 let detect recursiveMembers (func : S.functionDef) =
-  if not (T.isEligibleFunctionName func.S.name) then func
+  if not (isEligibleFunctionName func.S.name) then func
   else
     let facts = incomingFacts func in
     let params =
@@ -198,15 +479,7 @@ let detect recursiveMembers (func : S.functionDef) =
       | Some block -> block
       | None -> Crash.crash "SSA tail-call detection: missing entry block"
     in
-    let wrap operations body =
-      List.fold_right
-        (fun (id, operation) body -> A.Let (id, operation, body))
-        operations body
-    in
-    let owned =
-      T.leadingRetainedParams params
-        (wrap entry.S.operations (A.Return A.UnitLiteral))
-    in
+    let owned = leadingRetainedParams params entry.S.operations in
     let isCurrentMember target =
       match
         ( FunctionIdMap.tryFind func.S.id recursiveMembers,
@@ -221,23 +494,11 @@ let detect recursiveMembers (func : S.functionDef) =
     let transform label (block : S.block) =
       match (block.S.terminator, S.LabelMap.find_opt label facts) with
       | S.Return value, Some facts ->
-          let converted =
-            T.detectTailCalls func.S.id isCurrentMember func.S.typedParams owned
-              facts.released true facts.aliases facts.borrows facts.retained
-              (wrap block.S.operations (A.Return value))
+          let operations =
+            rewriteReturningBlock isCurrentMember func.S.typedParams owned value
+              facts block.S.operations
           in
-          let rec unpack operations = function
-            | A.Let (id, operation, rest) ->
-                unpack ((id, operation) :: operations) rest
-            | A.Return result ->
-                {
-                  block with
-                  S.operations = List.rev operations;
-                  terminator = S.Return result;
-                }
-            | _ -> Crash.crash "SSA tail-call detection changed a block exit"
-          in
-          unpack [] converted
+          { block with S.operations }
       | _ -> block
     in
     { func with S.blocks = S.LabelMap.mapi transform func.S.blocks }

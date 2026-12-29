@@ -612,40 +612,6 @@ and aNF_cExpr (value : ANF.cExpr) =
   | ANF.FloatToString field0 ->
       union "CExpr" "FloatToString" [ aNF_atom field0 ]
 
-and aNF_aExpr (value : ANF.aExpr) =
-  match value with
-  | ANF.Let (field0, field1, field2) ->
-      union "AExpr" "Let"
-        [ aNF_tempId field0; aNF_cExpr field1; aNF_aExpr field2 ]
-  | ANF.Return field0 -> union "AExpr" "Return" [ aNF_atom field0 ]
-  | ANF.If (field0, field1, field2) ->
-      union "AExpr" "If" [ aNF_atom field0; aNF_aExpr field1; aNF_aExpr field2 ]
-  | ANF.Join (field0, field1, field2) ->
-      union "AExpr" "Join"
-        [ aNF_typedParam field0; aNF_aExpr field1; aNF_aExpr field2 ]
-  | ANF.Jump (field0, field1) ->
-      union "AExpr" "Jump" [ aNF_tempId field0; aNF_atom field1 ]
-
-and aNF_functionDef (value : ANF.functionDef) =
-  record "Function"
-    [
-      ("Id", functionId value.ANF.id);
-      ("Name", text value.ANF.name);
-      ( "TypedParams",
-        list (fun item -> aNF_typedParam item) value.ANF.typedParams );
-      ("ReturnType", StructuralFormat.semanticValue value.ANF.returnType);
-      ("ReturnOwnership", aNF_returnOwnership value.ANF.returnOwnership);
-      ("Body", aNF_aExpr value.ANF.body);
-    ]
-
-and aNF_program (value : ANF.program) =
-  match value with
-  | ANF.Program (field0, field1) ->
-      union "Program" "Program"
-        [ list (fun item -> aNF_functionDef item) field0; aNF_aExpr field1 ]
-
 and aNF_varGen (value : ANF.varGen) =
   match value with
   | ANF.VarGen field0 -> union "VarGen" "VarGen" [ int32 field0 ]
-
-let expr value = StructuralFormat.format (aNF_aExpr value)
