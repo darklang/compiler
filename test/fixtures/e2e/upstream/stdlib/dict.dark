@@ -106,7 +106,7 @@ module ToList =
 
 module NonStringKeys =
   module BigInt =
-    Stdlib.Dict.`member`((Dict { 1s64: "one" }), 1s64) = true
+    Stdlib.Dict.containsKey((Dict { 1s64: "one" }), 1s64) = true
 
   module FloatKeys =
     (let nan = Stdlib.Float64.sqrt(-1.0)
@@ -163,15 +163,15 @@ module NonStringKeys =
   module IdentityMatchesEquality =
     (Point { x = 1s64, y = 2s64 }) == (PointAlias { x = 1s64, y = 2s64 }) = true
 
-    Stdlib.Dict.`member`(
+    Stdlib.Dict.containsKey(
       (Dict { Point { x = 1s64, y = 2s64 }: "p" }),
       (PointAlias { x = 1s64, y = 2s64 })) = true
 
-    Stdlib.Dict.`member`((Dict { Colour.Blue(1s64): "c" }), (ColourAlias.Blue(1s64))) = true
+    Stdlib.Dict.containsKey((Dict { Colour.Blue(1s64): "c" }), (ColourAlias.Blue(1s64))) = true
 
     (Point { x = 1s64, y = 2s64 }) == (SameShape { x = 1s64, y = 2s64 }) = true
 
-    Stdlib.Dict.`member`(
+    Stdlib.Dict.containsKey(
       (Dict { Point { x = 1s64, y = 2s64 }: "p" }),
       (SameShape { x = 1s64, y = 2s64 })) = true
 
@@ -181,26 +181,26 @@ module NonStringKeys =
   module RecordFieldOrder =
     (Point { x = 1s64, y = 2s64 }) == (Point { y = 2s64, x = 1s64 }) = true
 
-    Stdlib.Dict.`member`(
+    Stdlib.Dict.containsKey(
       (Dict { Point { x = 1s64, y = 2s64 }: "p" }),
       (Point { y = 2s64, x = 1s64 })) = true
 
   module NestedDictOrder =
-    Stdlib.Dict.`member`(
+    Stdlib.Dict.containsKey(
       (Dict { (Stdlib.Dict.set((Stdlib.Dict.set(Stdlib.Dict.empty, "a", 1s64)), "b", 2s64)): "x" }),
       (Stdlib.Dict.set((Stdlib.Dict.set(Stdlib.Dict.empty, "b", 2s64)), "a", 1s64))) = true
 
   module DeepComposites =
-    Stdlib.Dict.`member`(
+    Stdlib.Dict.containsKey(
       (Dict { ([ Point { x = 1s64, y = 2s64 } ], "s"): "d" }),
       (([ Point { x = 1s64, y = 2s64 } ], "s"))) = true
 
-    Stdlib.Dict.`member`(
+    Stdlib.Dict.containsKey(
       (Dict { ([ Point { x = 1s64, y = 2s64 } ], "s"): "d" }),
       (([ Point { x = 1s64, y = 9s64 } ], "s"))) = false
 
-    Stdlib.Dict.`member`((Dict { [ [ 1s64 ] ]: "a" }), [ [ 1s64 ], [] ]) = false
-    Stdlib.Dict.`member`((Dict { [ [ 1s64 ], [] ]: "a" }), [ [ 1s64 ] ]) = false
+    Stdlib.Dict.containsKey((Dict { [ [ 1s64 ] ]: "a" }), [ [ 1s64 ], [] ]) = false
+    Stdlib.Dict.containsKey((Dict { [ [ 1s64 ], [] ]: "a" }), [ [ 1s64 ] ]) = false
 
   module RecursiveAdmissibility =
 #compileerror="Functions cannot be used as dictionary keys"
@@ -232,7 +232,7 @@ module NonStringKeys =
     Stdlib.Dict.set((Dict { 1s64: "a" }), (fun x -> x), "b") = error="Cannot use (lambda) as a dict key. Functions, streams, database references, blobs, and values containing them cannot be keys."
 
 #compileerror="Lambda requires an expected function type"
-    Stdlib.Dict.`member`((Dict { 1s64: "a" }), (fun x -> x)) = error="Cannot use (lambda) as a dict key. Functions, streams, database references, blobs, and values containing them cannot be keys."
+    Stdlib.Dict.containsKey((Dict { 1s64: "a" }), (fun x -> x)) = error="Cannot use (lambda) as a dict key. Functions, streams, database references, blobs, and values containing them cannot be keys."
 
 #compileerror="Lambda requires an expected function type"
     Stdlib.Dict.remove((Dict { 1s64: "a" }), (fun x -> x)) = error="Cannot use (lambda) as a dict key. Functions, streams, database references, blobs, and values containing them cannot be keys."
