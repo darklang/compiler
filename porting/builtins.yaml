@@ -110,6 +110,7 @@ files:
     scmCurrentBranch_v0: missing
     scmHealth_v0: unassessed
     scmInvalidateCaches_v0: missing
+    scmMainBranchId_v0: present
   Builtins.Matter/Libs/PM/PackageTests.fs:
     pmExecuteTest_v0: missing
     pmTestRaiseRuntimeError_v0: missing
@@ -298,7 +299,7 @@ files:
     float64ToString_v0: unassessed
   Builtins.Pure/Libs/Int128.fs:
     int128ToFloat64_v0: unassessed
-    int128ToString_v0: unassessed
+    int128ToString_v0: present
   Builtins.Pure/Libs/Int16.fs:
     int16ToFloat64_v0: unassessed
     int16ToString_v0: unassessed
@@ -412,7 +413,7 @@ files:
     stringTrimStart_v0: unassessed
   Builtins.Pure/Libs/UInt128.fs:
     uint128ToFloat64_v0: unassessed
-    uint128ToString_v0: unassessed
+    uint128ToString_v0: present
   Builtins.Pure/Libs/UInt16.fs:
     uint16ToFloat64_v0: unassessed
     uint16ToString_v0: unassessed
@@ -421,7 +422,7 @@ files:
     uint32ToString_v0: unassessed
   Builtins.Pure/Libs/UInt64.fs:
     uint64ToFloat64_v0: unassessed
-    uint64ToString_v0: unassessed
+    uint64ToString_v0: present
   Builtins.Pure/Libs/UInt8.fs:
     uint8ToFloat64_v0: unassessed
     uint8ToString_v0: unassessed
@@ -443,3 +444,11 @@ bindings:
   - src/frontend/WrittenApplicationSupport.ml
   builtins:backend/src/Builtins/Builtins.Pure/Libs/NoModule.fs#fn/bitwiseNot/v0:
   - src/frontend/WrittenApplicationSupport.ml
+  builtins:backend/src/Builtins/Builtins.Matter/Libs/PM/PackageOps.fs#value/scmMainBranchId/v0:
+  - packages/darklang/stdlib/__builtin.dark
+  builtins:backend/src/Builtins/Builtins.Pure/Libs/Int128.fs#fn/int128ToString/v0:
+  - packages/darklang/stdlib/__builtin.dark
+  builtins:backend/src/Builtins/Builtins.Pure/Libs/UInt128.fs#fn/uint128ToString/v0:
+  - packages/darklang/stdlib/__builtin.dark
+  builtins:backend/src/Builtins/Builtins.Pure/Libs/UInt64.fs#fn/uint64ToString/v0:
+  - packages/darklang/stdlib/__builtin.dark

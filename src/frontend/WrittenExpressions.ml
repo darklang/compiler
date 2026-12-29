@@ -64,6 +64,20 @@ let rec checkExpression (globals : globals) locals symbols expected expression =
   in
   let literal = checkedLiteral expected symbols in
   let check = checkExpression globals locals in
+  let globalValue segments =
+    Option.bind (valueName globals segments) (fun canonical ->
+        Option.map
+          (fun (typ, id) ->
+            (* Like a dictionary literal, the shared empty value has fresh
+               key and value types at each use. Keep the global value itself. *)
+            let typ, symbols =
+              if canonical = "Darklang.Stdlib.Dict.empty" then
+                WrittenCheckingState.freshenType S.empty typ symbols
+              else (typ, symbols)
+            in
+            checkedLiteral expected symbols typ (C.Local id))
+          (M.find_opt canonical globals.values))
+  in
   match expression with
   | WT.EVariable (_, name)
     when (not (M.mem name locals))
@@ -183,11 +197,11 @@ let rec checkExpression (globals : globals) locals symbols expected expression =
   | WT.EVariable (_, name) -> (
       let value =
         match M.find_opt name locals with
-        | Some _ as found -> found
-        | None -> resolveValue globals [ name ]
+        | Some (typ, id) -> Some (literal typ (C.Local id))
+        | None -> globalValue [ name ]
       in
       match value with
-      | Some (typ, id) -> checkedLiteral expected symbols typ (C.Local id)
+      | Some result -> result
       | None -> (
           match resolveFunction globals [ name ] with
           | Some signature -> functionValue signature symbols
@@ -216,9 +230,8 @@ let rec checkExpression (globals : globals) locals symbols expected expression =
               match resolveFunction globals (qualifiedFnName name) with
               | Some signature -> functionValue signature symbols
               | None -> (
-                  match resolveValue globals (qualifiedFnName name) with
-                  | Some (typ, id) ->
-                      checkedLiteral expected symbols typ (C.Local id)
+                  match globalValue (qualifiedFnName name) with
+                  | Some result -> result
                   | None ->
                       Error ("Unknown function or value '" ^ spelling ^ "'")))))
   | WT.EApply (range, WT.EFnName (nameRange, name), typeArgs, args)

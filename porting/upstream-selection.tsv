@@ -1279,7 +1279,6 @@ packages/darklang/languageTools/formatter.dark	Darklang.LanguageTools.Formatter.
 packages/darklang/languageTools/formatter.dark	Darklang.LanguageTools.Formatter.implBlock	blocked: upstream-dependency diagnostic="Requires Darklang.PrettyPrinter.ProgramTypes.packageFnNamed"
 packages/darklang/languageTools/formatter.dark	Darklang.LanguageTools.Formatter.meaningChange	blocked: upstream-dependency diagnostic="Requires Darklang.LanguageTools.Formatter.parse"
 packages/darklang/languageTools/formatter.dark	Darklang.LanguageTools.Formatter.parse	blocked: upstream-dependency diagnostic="Unknown function or value 'Builtin.formatterParse'"
-packages/darklang/languageTools/formatter.dark	Darklang.LanguageTools.Formatter.placeComments	blocked: compiler-gap diagnostic="Darklang.LanguageTools.Formatter.placeComments: Expected TTuple [TString; TInt64], got TList (TInferenceVar  (\"t$constraint_2078759258888213453_79\", \"t$constraint_2078759258888213453_79\"))"
 packages/darklang/languageTools/formatter.dark	Darklang.LanguageTools.Formatter.source	blocked: upstream-dependency diagnostic="Requires Darklang.LanguageTools.AtRestTypeChecker.Suffixes.droppable"
 packages/darklang/languageTools/formatter.dark	Darklang.LanguageTools.Formatter.stored	blocked: upstream-dependency diagnostic="Requires Darklang.LanguageTools.PackageManager.resolveTraitCalls"
 packages/darklang/languageTools/live.dark	Darklang.LanguageTools.Live.Router.start	blocked: upstream-dependency diagnostic="Requires Darklang.LanguageTools.Live.refresh"
@@ -1410,12 +1409,12 @@ packages/darklang/languageTools/permissions.dark	Darklang.LanguageTools.Permissi
 packages/darklang/languageTools/permissions.dark	Darklang.LanguageTools.Permissions.pathWideHttpRule	blocked: upstream-dependency diagnostic="Requires Darklang.LanguageTools.Permissions.parseRuleText"
 packages/darklang/languageTools/permissions.dark	Darklang.LanguageTools.Permissions.raiseSites	blocked: upstream-dependency diagnostic="Unknown function or value 'Builtin.pmFnRaiseSites'"
 packages/darklang/languageTools/runtimeTypes.dark	Darklang.LanguageTools.RuntimeTypes.ApplicableLambda	replace: packages/darklang/languageTools/runtimeTypes/dval.dark#Darklang.LanguageTools.RuntimeTypes.ApplicableLambda reason=compiler-implementation
-packages/darklang/languageTools/runtimeTypes.dark	Darklang.LanguageTools.RuntimeTypes.Dval	blocked: compiler-gap diagnostic="Replacement contract mismatch for Darklang.LanguageTools.RuntimeTypes.Dval"
+packages/darklang/languageTools/runtimeTypes.dark	Darklang.LanguageTools.RuntimeTypes.Dval	replace: packages/darklang/languageTools/runtimeTypes/dval.dark#Darklang.LanguageTools.RuntimeTypes.Dval reason=compiler-implementation
 packages/darklang/languageTools/runtimeTypes.dark	Darklang.LanguageTools.RuntimeTypes.FQTraitName.FQTraitName	replace: packages/darklang/languageTools/runtimeTypes/fqTraitName.dark#Darklang.LanguageTools.RuntimeTypes.FQTraitName.FQTraitName reason=compiler-implementation
 packages/darklang/languageTools/runtimeTypes.dark	Darklang.LanguageTools.RuntimeTypes.FQTypeName.FQTypeName	replace: packages/darklang/languageTools/runtimeTypes/fqTypeName.dark#Darklang.LanguageTools.RuntimeTypes.FQTypeName.FQTypeName reason=compiler-implementation
 packages/darklang/languageTools/runtimeTypes.dark	Darklang.LanguageTools.RuntimeTypes.FQValueName.FQValueName	replace: packages/darklang/languageTools/runtimeTypes/fqValueName.dark#Darklang.LanguageTools.RuntimeTypes.FQValueName.FQValueName reason=compiler-implementation
-packages/darklang/languageTools/runtimeTypes.dark	Darklang.LanguageTools.RuntimeTypes.KnownType	blocked: compiler-gap diagnostic="Replacement contract mismatch for Darklang.LanguageTools.RuntimeTypes.KnownType"
-packages/darklang/languageTools/runtimeTypes.dark	Darklang.LanguageTools.RuntimeTypes.LetPattern	blocked: compiler-gap diagnostic="Replacement contract mismatch for Darklang.LanguageTools.RuntimeTypes.LetPattern"
+packages/darklang/languageTools/runtimeTypes.dark	Darklang.LanguageTools.RuntimeTypes.KnownType	replace: packages/darklang/languageTools/runtimeTypes/valueType.dark#Darklang.LanguageTools.RuntimeTypes.KnownType reason=compiler-implementation
+packages/darklang/languageTools/runtimeTypes.dark	Darklang.LanguageTools.RuntimeTypes.LetPattern	replace: packages/darklang/languageTools/runtimeTypes/dval.dark#Darklang.LanguageTools.RuntimeTypes.LetPattern reason=compiler-implementation
 packages/darklang/languageTools/runtimeTypes.dark	Darklang.LanguageTools.RuntimeTypes.TypeReference	replace: packages/darklang/languageTools/runtimeTypes/typeReference.dark#Darklang.LanguageTools.RuntimeTypes.TypeReference reason=compiler-implementation
 packages/darklang/languageTools/runtimeTypes.dark	Darklang.LanguageTools.RuntimeTypes.reflect	blocked: upstream-dependency diagnostic="Unknown function or value 'Builtin.reflect'"
 packages/darklang/languageTools/runtimeTypesToProgramTypes.dark	Darklang.LanguageTools.RuntimeTypesToProgramTypes.dvalToExpr	blocked: upstream-dependency diagnostic="Requires Darklang.LanguageTools.RuntimeTypesToProgramTypes.dvalToExprWith"
@@ -1539,7 +1538,7 @@ packages/darklang/prettyPrinter/programTypes.dark	Darklang.PrettyPrinter.Program
 packages/darklang/prettyPrinter/programTypes.dark	Darklang.PrettyPrinter.ProgramTypes.typeReferenceFlat	blocked: upstream-dependency diagnostic="Requires Darklang.PrettyPrinter.ProgramTypes.typeReferenceFlatAtPrecedence"
 packages/darklang/prettyPrinter/programTypes.dark	Darklang.PrettyPrinter.ProgramTypes.typeReferenceFlatAtPrecedence	blocked: upstream-dependency diagnostic="Requires Darklang.PrettyPrinter.ProgramTypes.NameResolution.typeName"
 packages/darklang/prettyPrinter/programTypes.dark	Darklang.PrettyPrinter.ProgramTypes.withBareNumbers	blocked: upstream-dependency diagnostic="Requires Darklang.LanguageTools.AtRestTypeChecker.Suffixes.droppable"
-packages/darklang/prettyPrinter/runtimeError.dark	Darklang.PrettyPrinter.RuntimeTypes.RuntimeError.ErrorSegment	blocked: compiler-gap diagnostic="Replacement contract mismatch for Darklang.PrettyPrinter.RuntimeTypes.RuntimeError.ErrorSegment"
+packages/darklang/prettyPrinter/runtimeError.dark	Darklang.PrettyPrinter.RuntimeTypes.RuntimeError.ErrorSegment	replace: packages/darklang/prettyPrinter/runtimeTypes/runtimeError.dark#Darklang.PrettyPrinter.RuntimeTypes.RuntimeError.ErrorSegment reason=compiler-implementation
 packages/darklang/prettyPrinter/runtimeError.dark	Darklang.PrettyPrinter.RuntimeTypes.RuntimeError.__json	blocked: compiler-gap diagnostic="Darklang.PrettyPrinter.RuntimeTypes.RuntimeError.__json: No implementation of trait 'Darklang.Stdlib.Display' for Darklang.Stdlib.Json.SerializeError.SerializeError"
 packages/darklang/prettyPrinter/runtimeError.dark	Darklang.PrettyPrinter.RuntimeTypes.RuntimeError.segmentsToString	replace: packages/darklang/prettyPrinter/runtimeTypes/runtimeError.dark#Darklang.PrettyPrinter.RuntimeTypes.RuntimeError.segmentsToString reason=compiler-implementation
 packages/darklang/prettyPrinter/runtimeError.dark	Darklang.PrettyPrinter.RuntimeTypes.RuntimeError.toErrorMessage	blocked: upstream-dependency diagnostic="Requires Darklang.PrettyPrinter.RuntimeTypes.RuntimeError.toString"
@@ -1581,7 +1580,6 @@ packages/darklang/scm/branch.dark	Darklang.SCM.Branch.delete	blocked: upstream-d
 packages/darklang/scm/branch.dark	Darklang.SCM.Branch.get	blocked: upstream-dependency diagnostic="Requires Darklang.SCM.Branch.list"
 packages/darklang/scm/branch.dark	Darklang.SCM.Branch.getByName	blocked: upstream-dependency diagnostic="Requires Darklang.SCM.Branch.get"
 packages/darklang/scm/branch.dark	Darklang.SCM.Branch.list	blocked: upstream-dependency diagnostic="Requires Darklang.SCM.Branches.list"
-packages/darklang/scm/branch.dark	Darklang.SCM.Branch.mainBranchId	blocked: compiler-gap diagnostic="Darklang.SCM.Branch.mainBranchId: Cannot establish upstream val contract for mainBranchId: Darklang.SCM.Branch.<entry>: Unknown function or value 'Builtin.scmMainBranchId'"
 packages/darklang/scm/branch.dark	Darklang.SCM.Branch.rename	blocked: upstream-dependency diagnostic="Requires Darklang.SCM.Actions.branch"
 packages/darklang/scm/branches.dark	Darklang.SCM.Branches.activeChildNames	blocked: upstream-dependency diagnostic="Requires Darklang.SCM.Branches.query"
 packages/darklang/scm/branches.dark	Darklang.SCM.Branches.baseRecords	blocked: upstream-dependency diagnostic="Requires Darklang.SCM.Branches.query"
@@ -1790,8 +1788,6 @@ packages/darklang/stdlib/crypto.dark	Darklang.Stdlib.Crypto.sha256hmac	replace: 
 packages/darklang/stdlib/crypto.dark	Darklang.Stdlib.Crypto.sha384	replace: packages/darklang/stdlib/crypto.dark#Darklang.Stdlib.Crypto.sha384 reason=compiler-implementation
 packages/darklang/stdlib/decimal.dark	Darklang.Stdlib.Decimal.checkedMod	replace: packages/darklang/stdlib/decimal.dark#Darklang.Stdlib.Decimal.checkedMod reason=compiler-implementation
 packages/darklang/stdlib/decimal.dark	Darklang.Stdlib.Decimal.fromParts	replace: packages/darklang/stdlib/decimal.dark#Darklang.Stdlib.Decimal.fromParts reason=compiler-implementation
-packages/darklang/stdlib/decimal.dark	Darklang.Stdlib.Decimal.impl Display for Decimal	blocked: duplicate diagnostic="Already selected from packages/darklang/stdlib/decimal.dark"
-packages/darklang/stdlib/decimal.dark	Darklang.Stdlib.Decimal.impl Negate for Decimal	blocked: duplicate diagnostic="Already selected from packages/darklang/stdlib/decimal.dark"
 packages/darklang/stdlib/decimal.dark	Darklang.Stdlib.Decimal.mod	replace: packages/darklang/stdlib/decimal.dark#Darklang.Stdlib.Decimal.mod reason=compiler-implementation
 packages/darklang/stdlib/decimal.dark	Darklang.Stdlib.Decimal.toParts	replace: packages/darklang/stdlib/decimal.dark#Darklang.Stdlib.Decimal.toParts reason=compiler-implementation
 packages/darklang/stdlib/dict.dark	Darklang.Stdlib.Dict.get	replace: packages/darklang/stdlib/dict.dark#Darklang.Stdlib.Dict.get reason=compiler-implementation
@@ -1815,7 +1811,6 @@ packages/darklang/stdlib/float32.dark	Darklang.Stdlib.Float32.fromInt64	replace:
 packages/darklang/stdlib/float32.dark	Darklang.Stdlib.Float32.sqrt	replace: packages/darklang/stdlib/float32.dark#Darklang.Stdlib.Float32.sqrt reason=compiler-implementation
 packages/darklang/stdlib/float32.dark	Darklang.Stdlib.Float32.toBits	replace: packages/darklang/stdlib/float32.dark#Darklang.Stdlib.Float32.toBits reason=compiler-implementation
 packages/darklang/stdlib/float32.dark	Darklang.Stdlib.Float32.toFloat64	replace: packages/darklang/stdlib/float32.dark#Darklang.Stdlib.Float32.toFloat64 reason=compiler-implementation
-packages/darklang/stdlib/float64.dark	Darklang.Stdlib.Float64.impl Negate for Float64	blocked: duplicate diagnostic="Already selected from packages/darklang/stdlib/float64.dark"
 packages/darklang/stdlib/float64.dark	Darklang.Stdlib.Float64.toBits	replace: packages/darklang/stdlib/float64.dark#Darklang.Stdlib.Float64.toBits reason=compiler-implementation
 packages/darklang/stdlib/float64.dark	Darklang.Stdlib.Float64.truncate	replace: packages/darklang/stdlib/float64.dark#Darklang.Stdlib.Float64.truncate reason=compiler-implementation
 packages/darklang/stdlib/hostAwait.dark	Darklang.Stdlib.Host.await	blocked: upstream-dependency diagnostic="Requires Darklang.LanguageTools.Live.poll"
@@ -1845,7 +1840,6 @@ packages/darklang/stdlib/int128.dark	Darklang.Stdlib.Int128.fromUInt16	replace: 
 packages/darklang/stdlib/int128.dark	Darklang.Stdlib.Int128.fromUInt32	replace: packages/darklang/stdlib/int128.dark#Darklang.Stdlib.Int128.fromUInt32 reason=compiler-implementation
 packages/darklang/stdlib/int128.dark	Darklang.Stdlib.Int128.fromUInt64	replace: packages/darklang/stdlib/int128.dark#Darklang.Stdlib.Int128.fromUInt64 reason=compiler-implementation
 packages/darklang/stdlib/int128.dark	Darklang.Stdlib.Int128.fromUInt8	replace: packages/darklang/stdlib/int128.dark#Darklang.Stdlib.Int128.fromUInt8 reason=compiler-implementation
-packages/darklang/stdlib/int128.dark	Darklang.Stdlib.Int128.impl Display for Int128	blocked: duplicate diagnostic="Already selected from packages/darklang/stdlib/int128.dark"
 packages/darklang/stdlib/int128.dark	Darklang.Stdlib.Int128.mod	replace: packages/darklang/stdlib/int128.dark#Darklang.Stdlib.Int128.mod reason=compiler-implementation
 packages/darklang/stdlib/int128.dark	Darklang.Stdlib.Int128.parse	replace: packages/darklang/stdlib/int128.dark#Darklang.Stdlib.Int128.parse reason=compiler-implementation
 packages/darklang/stdlib/int128.dark	Darklang.Stdlib.Int128.sqrt	replace: packages/darklang/stdlib/int128.dark#Darklang.Stdlib.Int128.sqrt reason=compiler-implementation
@@ -1964,7 +1958,6 @@ packages/darklang/stdlib/uint128.dark	Darklang.Stdlib.UInt128.fromUInt16	replace
 packages/darklang/stdlib/uint128.dark	Darklang.Stdlib.UInt128.fromUInt32	replace: packages/darklang/stdlib/uint128.dark#Darklang.Stdlib.UInt128.fromUInt32 reason=compiler-implementation
 packages/darklang/stdlib/uint128.dark	Darklang.Stdlib.UInt128.fromUInt64	replace: packages/darklang/stdlib/uint128.dark#Darklang.Stdlib.UInt128.fromUInt64 reason=compiler-implementation
 packages/darklang/stdlib/uint128.dark	Darklang.Stdlib.UInt128.fromUInt8	replace: packages/darklang/stdlib/uint128.dark#Darklang.Stdlib.UInt128.fromUInt8 reason=compiler-implementation
-packages/darklang/stdlib/uint128.dark	Darklang.Stdlib.UInt128.impl Display for UInt128	blocked: duplicate diagnostic="Already selected from packages/darklang/stdlib/uint128.dark"
 packages/darklang/stdlib/uint128.dark	Darklang.Stdlib.UInt128.mod	replace: packages/darklang/stdlib/uint128.dark#Darklang.Stdlib.UInt128.mod reason=compiler-implementation
 packages/darklang/stdlib/uint128.dark	Darklang.Stdlib.UInt128.parse	replace: packages/darklang/stdlib/uint128.dark#Darklang.Stdlib.UInt128.parse reason=compiler-implementation
 packages/darklang/stdlib/uint128.dark	Darklang.Stdlib.UInt128.sqrt	replace: packages/darklang/stdlib/uint128.dark#Darklang.Stdlib.UInt128.sqrt reason=compiler-implementation
@@ -2001,7 +1994,6 @@ packages/darklang/stdlib/uint64.dark	Darklang.Stdlib.UInt64.fromUInt128	replace:
 packages/darklang/stdlib/uint64.dark	Darklang.Stdlib.UInt64.fromUInt16	replace: packages/darklang/stdlib/uint64.dark#Darklang.Stdlib.UInt64.fromUInt16 reason=compiler-implementation
 packages/darklang/stdlib/uint64.dark	Darklang.Stdlib.UInt64.fromUInt32	replace: packages/darklang/stdlib/uint64.dark#Darklang.Stdlib.UInt64.fromUInt32 reason=compiler-implementation
 packages/darklang/stdlib/uint64.dark	Darklang.Stdlib.UInt64.fromUInt8	replace: packages/darklang/stdlib/uint64.dark#Darklang.Stdlib.UInt64.fromUInt8 reason=compiler-implementation
-packages/darklang/stdlib/uint64.dark	Darklang.Stdlib.UInt64.impl Display for UInt64	blocked: duplicate diagnostic="Already selected from packages/darklang/stdlib/uint64.dark"
 packages/darklang/stdlib/uint64.dark	Darklang.Stdlib.UInt64.parse	replace: packages/darklang/stdlib/uint64.dark#Darklang.Stdlib.UInt64.parse reason=compiler-implementation
 packages/darklang/stdlib/uint64.dark	Darklang.Stdlib.UInt64.random	replace: packages/darklang/stdlib/uint64.dark#Darklang.Stdlib.UInt64.random reason=compiler-implementation
 packages/darklang/stdlib/uint8.dark	Darklang.Stdlib.UInt8.fromInt128	replace: packages/darklang/stdlib/uint8.dark#Darklang.Stdlib.UInt8.fromInt128 reason=compiler-implementation

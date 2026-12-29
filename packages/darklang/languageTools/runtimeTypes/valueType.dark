@@ -28,7 +28,9 @@ type KnownType =
   | KTStream of Darklang.LanguageTools.RuntimeTypes.ValueType
   | KTTuple of Darklang.LanguageTools.RuntimeTypes.ValueType * Darklang.LanguageTools.RuntimeTypes.ValueType * List<Darklang.LanguageTools.RuntimeTypes.ValueType>
   | KTList of Darklang.LanguageTools.RuntimeTypes.ValueType
-  | KTDict of Darklang.LanguageTools.RuntimeTypes.ValueType * Darklang.LanguageTools.RuntimeTypes.ValueType
+  | KTDict(
+    key: Darklang.LanguageTools.RuntimeTypes.ValueType,
+    value: Darklang.LanguageTools.RuntimeTypes.ValueType)
   | KTFn of List<Darklang.LanguageTools.RuntimeTypes.ValueType> * Darklang.LanguageTools.RuntimeTypes.ValueType
   | KTCustomType of
     Darklang.LanguageTools.RuntimeTypes.FQTypeName.FQTypeName *

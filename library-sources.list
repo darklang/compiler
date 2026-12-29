@@ -138,7 +138,6 @@ packages/darklang/prettyPrinter/runtimeTypes/runtimeError.dark
 packages/darklang/languageTools/runtimeTypes/__valueTypeSupport.dark
 packages/darklang/languageTools/__packageManager.dark
 packages/darklang/languageTools/packageManager/pickContext.dark
-packages/darklang/scm/branch.dark
 packages/darklang/stdlib/valueSearch.dark
 packages/darklang/stdlib/dateTime.dark
 packages/darklang/stdlib/blob.dark

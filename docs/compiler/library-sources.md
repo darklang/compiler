@@ -205,7 +205,6 @@ read or construct their two fixed-width limbs.
 | `packages/darklang/prettyPrinter/runtimeTypes/runtimeError.dark` | `Darklang.PrettyPrinter.RuntimeTypes.RuntimeError`  | `packages/darklang/prettyPrinter/runtimeError.dark` |
 | `packages/darklang/languageTools/__packageManager.dark` | `Darklang.LanguageTools.PackageManager`  | Compiler helpers for package location selection. Upstream package in `packages/darklang/languageTools/packageManager.dark` |
 | `packages/darklang/languageTools/packageManager/pickContext.dark` | `Darklang.LanguageTools.PackageManager.PickContext`  | `packages/darklang/languageTools/packageManager.dark` |
-| `packages/darklang/scm/branch.dark` | `Darklang.SCM.Branch`  | `packages/darklang/scm/branch.dark` |
 | `packages/darklang/stdlib/valueSearch.dark` | `Darklang.Stdlib.ValueSearch`  | `packages/darklang/stdlib/valueSearch.dark` |
 | `packages/darklang/stdlib/dateTime.dark` | `Darklang.Stdlib.DateTime`  | `packages/darklang/stdlib/dateTime.dark` |
 | `packages/darklang/stdlib/blob.dark` | `Darklang.Stdlib.Blob`  | `packages/darklang/stdlib/blob.dark` |

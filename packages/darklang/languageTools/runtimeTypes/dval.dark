@@ -6,7 +6,7 @@ type LetPattern =
   | LPVariable of reg: Int32 * name: String
   | LPWildcard
   | LPUnit
-  | LPTuple of LetPattern * LetPattern * List<LetPattern>
+  | LPTuple(first: LetPattern, second: LetPattern, theRest: List<LetPattern>)
 
 type ApplicableLambda =
   { exprId: UInt64,
@@ -36,10 +36,19 @@ type Dval =
   | DUuid of Uuid
   | DTuple of Dval * Dval * List<Dval>
   | DList of ValueType * List<Dval>
-  | DDict of ValueType * ValueType * Dict<Dval, Dval>
-  | DRecord of Darklang.LanguageTools.RuntimeTypes.FQTypeName.FQTypeName * Darklang.LanguageTools.RuntimeTypes.FQTypeName.FQTypeName * List<ValueType> * Dict<String, Dval>
-  | DEnum of Darklang.LanguageTools.RuntimeTypes.FQTypeName.FQTypeName * Darklang.LanguageTools.RuntimeTypes.FQTypeName.FQTypeName * List<ValueType> * String * List<Dval>
+  | DDict(keyType: ValueType, valueType: ValueType, entries: Dict<Dval, Dval>)
+  | DRecord(
+    sourceTypeName: Darklang.LanguageTools.RuntimeTypes.FQTypeName.FQTypeName,
+    runtimeTypeName: Darklang.LanguageTools.RuntimeTypes.FQTypeName.FQTypeName,
+    typeArgs: List<ValueType>,
+    fields: Dict<String, Dval>)
+  | DEnum(
+    sourceTypeName: Darklang.LanguageTools.RuntimeTypes.FQTypeName.FQTypeName,
+    runtimeTypeName: Darklang.LanguageTools.RuntimeTypes.FQTypeName.FQTypeName,
+    typeArgs: List<ValueType>,
+    caseName: String,
+    fields: List<Dval>)
   | DApplicable of Applicable
   | DBytes of Bytes
-  | DStreamStub of ValueType
+  | DStreamStub(elemType: ValueType)
   | DSecret of name: String * key: Uuid

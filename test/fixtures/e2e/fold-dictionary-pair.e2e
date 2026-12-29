@@ -1,0 +1,13 @@
+// Each empty dictionary in a tuple accumulator has its own value type.
+
+let collectRanges(ranges: List<(String * Int64)>): Bool =
+  let (starts, ends) =
+    Stdlib.List.fold(ranges, (Stdlib.Dict.empty, Stdlib.Dict.empty), fun(acc, entry) ->
+      let (starts, ends) = acc
+      let start = Stdlib.Dict.set(starts, "start", entry)
+      let earlier = Stdlib.Dict.get(ends, "end") |> Stdlib.Option.withDefault([])
+      let ending = Stdlib.Dict.set(ends, "end", Stdlib.List.append(earlier, entry))
+      (start, ending))
+  (starts == Dict { "start": ("two", 2s64) }) && (ends == Dict { "end": [("one", 1s64), ("two", 2s64)] })
+
+collectRanges([("one", 1s64), ("two", 2s64)]) = true
