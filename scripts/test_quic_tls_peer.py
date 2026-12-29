@@ -54,7 +54,7 @@ let collect (state: Stdlib.__QuicReassembly.State) (frames: List<Stdlib.__QuicFr
 let packets (state: Exchange) (bytes: Blob) : Stdlib.Result.Result<Exchange, String> =
   if Stdlib.Blob.length(bytes) == 0 then Ok(state)
   else
-    match Stdlib.__QuicPacket.parse(8L, bytes) with
+    match Stdlib.__QuicPacket.parse(8s64, bytes) with
     | Error message -> Error(message)
     | Ok (Protected packet) ->
       if Stdlib.Blob.toHex(packet.destination) != "08090A0B0C0D0E0F" then Error("Wrong destination")
@@ -65,7 +65,7 @@ let packets (state: Exchange) (bytes: Blob) : Stdlib.Result.Result<Exchange, Str
             match Stdlib.__QuicCrypto.openPacket(state.keys.server, packet.bytes, packet.numberOffset, state.largestInitial) with
             | Error message -> Error(message)
             | Ok opened ->
-              if state.largestInitial >= 0L && Stdlib.Blob.toHex(packet.source) != Stdlib.Blob.toHex(state.destination) then
+              if state.largestInitial >= 0s64 && Stdlib.Blob.toHex(packet.source) != Stdlib.Blob.toHex(state.destination) then
                 Error("QUIC Initial source connection ID changed")
               else
               match Stdlib.__QuicFrames.parseHandshake(opened.payload) |> Stdlib.Result.mapError(Stdlib.__QuicWire.frameMessage) |> Stdlib.Result.andThen (collect(state.initial)) with
@@ -104,23 +104,23 @@ let receive (connection: Stdlib.__Datagram.Socket) (state: Exchange) (remaining:
   : Stdlib.Result.Result<Exchange, String> =
   let complete = match state.tls with | Some tls -> tls.flight.phase == Stdlib.__Tls13Handshake.FlightPhase.ServerFinished | None -> false in
   if complete then Ok(state)
-  else if remaining == 0L then Error("Too many handshake datagrams")
+  else if remaining == 0s64 then Error("Too many handshake datagrams")
   else
-    match Stdlib.__Datagram.receive(connection, 1000L) with
+    match Stdlib.__Datagram.receive(connection, 1000s64) with
     | Error _ -> Error("QUIC handshake receive failed")
-    | Ok datagram -> packets(state, datagram.payload) |> Stdlib.Result.andThen (fun next -> receive(connection, next, (remaining - 1L)))
+    | Ok datagram -> packets(state, datagram.payload) |> Stdlib.Result.andThen (fun next -> receive(connection, next, (remaining - 1s64)))
 let exchange (connection: Stdlib.__Datagram.Socket) (peer: Stdlib.__Datagram.Endpoint) (state: Exchange)
   (source: Blob) (roots: List<Blob>) (host: String) : Stdlib.Result.Result<Unit, String> =
-  match Stdlib.__QuicFrames.crypto(0L, state.hello) with
+  match Stdlib.__QuicFrames.crypto(0s64, state.hello) with
   | Error message -> Error(message)
   | Ok frame ->
-    match Stdlib.__QuicPacket.sealLong(Stdlib.__QuicPacket.Kind.Initial, state.keys.client, state.destination, source, Stdlib.Blob.empty, frame, 0L) with
+    match Stdlib.__QuicPacket.sealLong(Stdlib.__QuicPacket.Kind.Initial, state.keys.client, state.destination, source, Stdlib.Blob.empty, frame, 0s64) with
     | Error message -> Error(message)
     | Ok packet ->
-      match Stdlib.__Datagram.send(connection, peer, packet, 1000L) with
+      match Stdlib.__Datagram.send(connection, peer, packet, 1000s64) with
       | Error _ -> Error("QUIC Initial send failed")
       | Ok () ->
-        match receive(connection, state, 16L) with
+        match receive(connection, state, 16s64) with
         | Error message -> Error(message)
         | Ok received ->
           match received.tls with
@@ -131,25 +131,25 @@ let exchange (connection: Stdlib.__Datagram.Socket) (peer: Stdlib.__Datagram.End
             match Stdlib.__QuicTls.authenticate(tls, host, roots, ids) with
             | Error message -> Error(message)
             | Ok authenticated ->
-              match Stdlib.__QuicFrames.crypto(0L, authenticated.finished), Stdlib.__QuicFrames.acknowledge(received.largestHandshake) with
+              match Stdlib.__QuicFrames.crypto(0s64, authenticated.finished), Stdlib.__QuicFrames.acknowledge(received.largestHandshake) with
               | Ok finished, Ok ack ->
-                match Stdlib.__QuicPacket.sealLong(Stdlib.__QuicPacket.Kind.Handshake, tls.send, received.destination, source, Stdlib.Blob.empty, (Stdlib.Blob.concat([ack, finished])), 0L) with
+                match Stdlib.__QuicPacket.sealLong(Stdlib.__QuicPacket.Kind.Handshake, tls.send, received.destination, source, Stdlib.Blob.empty, (Stdlib.Blob.concat([ack, finished])), 0s64) with
                 | Error message -> Error(message)
                 | Ok packet ->
-                  match Stdlib.__Datagram.send(connection, peer, packet, 1000L) with
+                  match Stdlib.__Datagram.send(connection, peer, packet, 1000s64) with
                   | Error _ -> Error("QUIC Finished send failed")
                   | Ok () -> Ok ()
               | _, _ -> Error("QUIC Finished framing failed")
 let runExchange () : Unit =
   match Stdlib.Blob.fromHex("@PARAMETERS@"), Stdlib.Blob.fromHex("@ROOT@"),
         Stdlib.Blob.fromHex("0001020304050607"), Stdlib.Blob.fromHex("08090A0B0C0D0E0F"),
-        Stdlib.__X25519.generateKeyPair (), Stdlib.Crypto.__secureRandomBytes(32L),
+        Stdlib.__X25519.generateKeyPair (), Stdlib.Crypto.__secureRandomBytes(32s64),
         Stdlib.Cli.__Args.get(0), Stdlib.Cli.__Args.get(1) |> Stdlib.Result.andThen (fun value -> Stdlib.Int64.parse(value) |> Stdlib.Result.mapError (fun _error -> "Invalid port")) with
   | Ok parameters, Ok root, Ok destination, Ok source, Ok pair, Ok random, Ok mode, Ok port ->
-    match Stdlib.__Tls13.quicClientHello("localhost", random, pair.publicKey, parameters), Stdlib.__QuicCrypto.initial(destination), Stdlib.__QuicReassembly.create(1048576L), Stdlib.__Datagram.bind4([127L, 0L, 0L, 1L], 0L) with
+    match Stdlib.__Tls13.quicClientHello("localhost", random, pair.publicKey, parameters), Stdlib.__QuicCrypto.initial(destination), Stdlib.__QuicReassembly.create(1048576s64), Stdlib.__Datagram.bind4([127s64, 0s64, 0s64, 1s64], 0s64) with
     | Ok hello, Ok keys, Ok initial, Ok connection ->
-      let state = Exchange { initial = initial, crypto = initial, tls = None, destination = destination, privateKey = pair.privateKey, hello = hello, keys = keys, largestInitial = -1L, largestHandshake = -1L } in
-      let peer = Stdlib.__Datagram.Endpoint { address = [127L, 0L, 0L, 1L], port = port } in
+      let state = Exchange { initial = initial, crypto = initial, tls = None, destination = destination, privateKey = pair.privateKey, hello = hello, keys = keys, largestInitial = -1s64, largestHandshake = -1s64 } in
+      let peer = Stdlib.__Datagram.Endpoint { address = [127s64, 0s64, 0s64, 1s64], port = port } in
       let result = exchange(connection, peer, state, source, (if mode == "untrusted" then [] else [root]), (if mode == "hostname" then "wrong.example.com" else "localhost")) in
       let _ = Stdlib.__Datagram.close(connection) in
       match result with | Ok () -> Stdlib.printLine("AUTHENTICATED") | Error message -> Stdlib.printLine ("ERROR " + message)

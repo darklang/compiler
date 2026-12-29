@@ -4,24 +4,24 @@ trait AliasIdentity<'a> =
   let renderIdentity (renamed: 'a) : String
 impl OriginalIdentity for Int64 =
   let renderIdentity (value: Int64) : String = "shared"
-AliasIdentity.renderIdentity(42L) = "shared"
-42L.renderIdentity = "shared"
+AliasIdentity.renderIdentity(42s64) = "shared"
+42s64.renderIdentity = "shared"
 
 trait SharedDisplay<'a> =
   let display (value: 'a) : String
-SharedDisplay.display(42L) = "42"
+SharedDisplay.display(42s64) = "42"
 
 trait OrderedIdentity<'a> =
   let renderIdentity (value: 'a) : String
   let otherIdentity (value: 'a) : String
-OrderedIdentity.renderIdentity(42L) = compileerror="No implementation of trait"
+OrderedIdentity.renderIdentity(42s64) = compileerror="No implementation of trait"
 
 trait DifferentBinderIdentity<'b> =
   let renderIdentity (value: 'b) : String
-DifferentBinderIdentity.renderIdentity(42L) = compileerror="No implementation of trait"
+DifferentBinderIdentity.renderIdentity(42s64) = compileerror="No implementation of trait"
 
 (
 impl AliasIdentity for Int64 =
   let renderIdentity (value: Int64) : String = "competing"
-OriginalIdentity.renderIdentity(42L)
+OriginalIdentity.renderIdentity(42s64)
 ) = compileerror="Ambiguous implementation"

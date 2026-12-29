@@ -1,11 +1,11 @@
 // runtime-small.dark - Repeated small dynamic lengths expose allocation overhead.
 let pipeline (count: Int64) : Int64 =
-    let xs = Stdlib.List.repeat(count, 2L) in
-    let ys = Stdlib.List.map(xs, (fun x -> x + 1L)) in
-    Stdlib.List.fold((Stdlib.List.reverse(ys)), 0L, (fun acc x -> acc + x))
+    let xs = Stdlib.List.repeat(count, 2s64) in
+    let ys = Stdlib.List.map(xs, (fun x -> x + 1s64)) in
+    Stdlib.List.fold((Stdlib.List.reverse(ys)), 0s64, (fun acc x -> acc + x))
 
 let loop (n: Int64) (acc: Int64) : Int64 =
-    if n == 0L then acc
-    else loop((n - 1L), (acc + pipeline (n % 4L)))
+    if n == 0s64 then acc
+    else loop((n - 1s64), (acc + pipeline (n % 4s64)))
 
-loop(10000L, 0L)
+loop(10000s64, 0s64)

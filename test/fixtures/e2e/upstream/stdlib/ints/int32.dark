@@ -1,179 +1,179 @@
-Stdlib.Int32.absoluteValue(-5l) = 5l
-Stdlib.Int32.absoluteValue(5l) = 5l
-Stdlib.Int32.absoluteValue (-2147483648l) = -2147483648l
+Stdlib.Int32.absoluteValue(-5s32) = 5s32
+Stdlib.Int32.absoluteValue(5s32) = 5s32
+Stdlib.Int32.absoluteValue (-2147483648s32) = -2147483648s32
 
-Stdlib.Int32.max(5l, 6l) = 6l
-Stdlib.Int32.max(10l, 1l) = 10l
-Stdlib.Int32.max(-5l, 6l) = 6l
-Stdlib.Int32.max(-100l, -20000l) = -100l
-Stdlib.Int32.max(250l, -26l) = 250l
+Stdlib.Int32.max(5s32, 6s32) = 6s32
+Stdlib.Int32.max(10s32, 1s32) = 10s32
+Stdlib.Int32.max(-5s32, 6s32) = 6s32
+Stdlib.Int32.max(-100s32, -20000s32) = -100s32
+Stdlib.Int32.max(250s32, -26s32) = 250s32
 
-Stdlib.Int32.min(5l, 6l) = 5l
-Stdlib.Int32.min(50l, -10l) = -10l
-Stdlib.Int32.min(-5l, 6l) = -5l
-Stdlib.Int32.min(-100l, -20000l) = -20000l
-Stdlib.Int32.min(250l, -26l) = -26l
+Stdlib.Int32.min(5s32, 6s32) = 5s32
+Stdlib.Int32.min(50s32, -10s32) = -10s32
+Stdlib.Int32.min(-5s32, 6s32) = -5s32
+Stdlib.Int32.min(-100s32, -20000s32) = -20000s32
+Stdlib.Int32.min(250s32, -26s32) = -26s32
 
-Stdlib.Int32.clamp(-5l, -2l, 5l) = -2l // in bounds
-Stdlib.Int32.clamp(-3l, -2l, 1l) = -2l // below min
-Stdlib.Int32.clamp(-5l, 1l, 1l) = 1l // at limit
-Stdlib.Int32.clamp(1l, 2l, 1l) = 1l // above max
-Stdlib.Int32.clamp(3l, 0l, 2l) = 2l //  below in
-Stdlib.Int32.clamp(-100l, 0l, 0l) = 0l
-Stdlib.Int32.clamp(100l, 0l, 0l) = 0l
-Stdlib.Int32.clamp(-100l, 0l, -1l) = -1l
-Stdlib.Int32.clamp(100l, 0l, -1l) = 0l
-Stdlib.Int32.clamp(-100l, -1l, 0l) = -1l
-Stdlib.Int32.clamp(100l, -1l, 0l) = 0l
-Stdlib.Int32.clamp(-100l, 1l, 0l) = 0l
-Stdlib.Int32.clamp(100l, 1l, 0l) = 1l
-Stdlib.Int32.clamp(-2147483647l, 250l, -26l) = -26l
-Stdlib.Int32.clamp(2147483647l, 250l, -26l) = 250l
+Stdlib.Int32.clamp(-5s32, -2s32, 5s32) = -2s32 // in bounds
+Stdlib.Int32.clamp(-3s32, -2s32, 1s32) = -2s32 // below min
+Stdlib.Int32.clamp(-5s32, 1s32, 1s32) = 1s32 // at limit
+Stdlib.Int32.clamp(1s32, 2s32, 1s32) = 1s32 // above max
+Stdlib.Int32.clamp(3s32, 0s32, 2s32) = 2s32 //  below in
+Stdlib.Int32.clamp(-100s32, 0s32, 0s32) = 0s32
+Stdlib.Int32.clamp(100s32, 0s32, 0s32) = 0s32
+Stdlib.Int32.clamp(-100s32, 0s32, -1s32) = -1s32
+Stdlib.Int32.clamp(100s32, 0s32, -1s32) = 0s32
+Stdlib.Int32.clamp(-100s32, -1s32, 0s32) = -1s32
+Stdlib.Int32.clamp(100s32, -1s32, 0s32) = 0s32
+Stdlib.Int32.clamp(-100s32, 1s32, 0s32) = 0s32
+Stdlib.Int32.clamp(100s32, 1s32, 0s32) = 1s32
+Stdlib.Int32.clamp(-2147483647s32, 250s32, -26s32) = -26s32
+Stdlib.Int32.clamp(2147483647s32, 250s32, -26s32) = 250s32
 
-Stdlib.Int32.negate(-5l) = 5l
-Stdlib.Int32.negate(5l) = -5l
-Stdlib.Int32.negate(0l) = 0l
-Stdlib.Int32.negate(-0l) = 0l
-Stdlib.Int32.negate (-2147483648l) = -2147483648l
+Stdlib.Int32.negate(-5s32) = 5s32
+Stdlib.Int32.negate(5s32) = -5s32
+Stdlib.Int32.negate(0s32) = 0s32
+Stdlib.Int32.negate(-0s32) = 0s32
+Stdlib.Int32.negate (-2147483648s32) = -2147483648s32
 
-Stdlib.Int32.remainder(15l, 6l) = Stdlib.Result.Result.Ok(3l)
-Stdlib.Int32.remainder(20l, 8l) = Stdlib.Result.Result.Ok(4l)
-Stdlib.Int32.remainder(-20l, 8l) = Stdlib.Result.Result.Ok(-4l)
-Stdlib.Int32.remainder(-20l, -8l) = Stdlib.Result.Result.Ok(-4l)
-Stdlib.Int32.remainder(-15l, 6l) = Stdlib.Result.Result.Ok(-3l)
-Stdlib.Int32.remainder(5l, 0l) = Stdlib.Result.Result.Error("Cannot divide by 0")
-Stdlib.Int32.mod(15l, 5l) = 0l
-Stdlib.Int32.mod(15l, 6l) = 3l
-Stdlib.Int32.mod(0l, 15l) = 0l
-Stdlib.Int32.mod(-1l, 2l) = 1l
-Stdlib.Int32.mod(-754l, 53l) = 41l
-Stdlib.Int32.mod(222222222l, 3l) = 0l
-Stdlib.Int32.mod(5l, 0l) = error="Cannot take the remainder of a division by 0"
-Stdlib.Int32.mod(5l, -3l) = -1l
-Stdlib.Int32.mod(-5l, -3l) = -2l
-Stdlib.Int32.power(2l, 3l) = 8l
-Stdlib.Int32.power(0l, 1l) = 0l
-Stdlib.Int32.power(1l, 0l) = 1l
-Stdlib.Int32.power(0l, 0l) = 1l
-Stdlib.Int32.power(-2l, 5l) = -32l
-Stdlib.Int32.power(-1l, 5l) = -1l
-Stdlib.Int32.power(-1l, 6l) = 1l
-Stdlib.Int32.power(1l, 2147483647l) = 1l
-Stdlib.Int32.power(2l, 31l) = -2147483648l
-Stdlib.Int32.power(120l, 20l) = 0l
-Stdlib.Int32.power(2l, -3l) = error="Cannot raise integer to a negative exponent"
-Stdlib.Int32.greaterThan(20l, 1l) = true
+Stdlib.Int32.remainder(15s32, 6s32) = Stdlib.Result.Result.Ok(3s32)
+Stdlib.Int32.remainder(20s32, 8s32) = Stdlib.Result.Result.Ok(4s32)
+Stdlib.Int32.remainder(-20s32, 8s32) = Stdlib.Result.Result.Ok(-4s32)
+Stdlib.Int32.remainder(-20s32, -8s32) = Stdlib.Result.Result.Ok(-4s32)
+Stdlib.Int32.remainder(-15s32, 6s32) = Stdlib.Result.Result.Ok(-3s32)
+Stdlib.Int32.remainder(5s32, 0s32) = Stdlib.Result.Result.Error("Cannot divide by 0")
+Stdlib.Int32.mod(15s32, 5s32) = 0s32
+Stdlib.Int32.mod(15s32, 6s32) = 3s32
+Stdlib.Int32.mod(0s32, 15s32) = 0s32
+Stdlib.Int32.mod(-1s32, 2s32) = 1s32
+Stdlib.Int32.mod(-754s32, 53s32) = 41s32
+Stdlib.Int32.mod(222222222s32, 3s32) = 0s32
+Stdlib.Int32.mod(5s32, 0s32) = error="Cannot take the remainder of a division by 0"
+Stdlib.Int32.mod(5s32, -3s32) = -1s32
+Stdlib.Int32.mod(-5s32, -3s32) = -2s32
+Stdlib.Int32.power(2s32, 3s32) = 8s32
+Stdlib.Int32.power(0s32, 1s32) = 0s32
+Stdlib.Int32.power(1s32, 0s32) = 1s32
+Stdlib.Int32.power(0s32, 0s32) = 1s32
+Stdlib.Int32.power(-2s32, 5s32) = -32s32
+Stdlib.Int32.power(-1s32, 5s32) = -1s32
+Stdlib.Int32.power(-1s32, 6s32) = 1s32
+Stdlib.Int32.power(1s32, 2147483647s32) = 1s32
+Stdlib.Int32.power(2s32, 31s32) = -2147483648s32
+Stdlib.Int32.power(120s32, 20s32) = 0s32
+Stdlib.Int32.power(2s32, -3s32) = error="Cannot raise integer to a negative exponent"
+Stdlib.Int32.greaterThan(20s32, 1s32) = true
 
-Stdlib.Int32.greaterThanOrEqualTo(0l, 1l) = false
-Stdlib.Int32.greaterThanOrEqualTo(1l, 0l) = true
-Stdlib.Int32.greaterThanOrEqualTo(6l, 1l) = true
-Stdlib.Int32.greaterThanOrEqualTo(6l, 8l) = false
-Stdlib.Int32.greaterThanOrEqualTo(-5l, -20l) = true
-Stdlib.Int32.greaterThanOrEqualTo(-20l, -1l) = false
-Stdlib.Int32.greaterThanOrEqualTo(-20l, -20l) = true
+Stdlib.Int32.greaterThanOrEqualTo(0s32, 1s32) = false
+Stdlib.Int32.greaterThanOrEqualTo(1s32, 0s32) = true
+Stdlib.Int32.greaterThanOrEqualTo(6s32, 1s32) = true
+Stdlib.Int32.greaterThanOrEqualTo(6s32, 8s32) = false
+Stdlib.Int32.greaterThanOrEqualTo(-5s32, -20s32) = true
+Stdlib.Int32.greaterThanOrEqualTo(-20s32, -1s32) = false
+Stdlib.Int32.greaterThanOrEqualTo(-20s32, -20s32) = true
 
-Stdlib.Int32.lessThanOrEqualTo(6l, 8l) = true
-Stdlib.Int32.lessThanOrEqualTo(10l, 1l) = false
-Stdlib.Int32.lessThanOrEqualTo(0l, 1l) = true
-Stdlib.Int32.lessThanOrEqualTo(1l, 0l) = false
-Stdlib.Int32.lessThanOrEqualTo(-100l, 22544l) = true
-Stdlib.Int32.lessThanOrEqualTo(-999l, -9999l) = false
-Stdlib.Int32.lessThanOrEqualTo(-8888l, -8888l) = true
+Stdlib.Int32.lessThanOrEqualTo(6s32, 8s32) = true
+Stdlib.Int32.lessThanOrEqualTo(10s32, 1s32) = false
+Stdlib.Int32.lessThanOrEqualTo(0s32, 1s32) = true
+Stdlib.Int32.lessThanOrEqualTo(1s32, 0s32) = false
+Stdlib.Int32.lessThanOrEqualTo(-100s32, 22544s32) = true
+Stdlib.Int32.lessThanOrEqualTo(-999s32, -9999s32) = false
+Stdlib.Int32.lessThanOrEqualTo(-8888s32, -8888s32) = true
 
-Stdlib.Int32.lessThan(6l, 8l) = true
-Stdlib.Int32.lessThan(10l, 1l) = false
-Stdlib.Int32.lessThan(0l, 1l) = true
-Stdlib.Int32.lessThan(1l, 0l) = false
-Stdlib.Int32.lessThan(-100l, 22544l) = true
-Stdlib.Int32.lessThan(-999l, -9999l) = false
-Stdlib.Int32.lessThan(-8888l, -8888l) = false
+Stdlib.Int32.lessThan(6s32, 8s32) = true
+Stdlib.Int32.lessThan(10s32, 1s32) = false
+Stdlib.Int32.lessThan(0s32, 1s32) = true
+Stdlib.Int32.lessThan(1s32, 0s32) = false
+Stdlib.Int32.lessThan(-100s32, 22544s32) = true
+Stdlib.Int32.lessThan(-999s32, -9999s32) = false
+Stdlib.Int32.lessThan(-8888s32, -8888s32) = false
 
-Stdlib.Int32.sqrt(4l) = 2.0
-Stdlib.Int32.sqrt(100l) = 10.0
-Stdlib.Int32.sqrt(86l) = 9.273618495495704
+Stdlib.Int32.sqrt(4s32) = 2.0
+Stdlib.Int32.sqrt(100s32) = 10.0
+Stdlib.Int32.sqrt(86s32) = 9.273618495495704
 
-Stdlib.Int32.toFloat64(2l) = 2.0
-Stdlib.Int32.toFloat64(955656l) = 955656.0
-Stdlib.Int32.toFloat64(-10l) = -10.0
+Stdlib.Int32.toFloat64(2s32) = 2.0
+Stdlib.Int32.toFloat64(955656s32) = 955656.0
+Stdlib.Int32.toFloat64(-10s32) = -10.0
 
-Stdlib.Int32.add(10l, 9l) = 19l
-Stdlib.Int32.add(88l, 9l) = 97l
-Stdlib.Int32.add(-1l, 2l) = 1l
-Stdlib.Int32.add(1l, 0l) = 1l
-Stdlib.Int32.add(-55l, 55l) = 0l
-Stdlib.Int32.add(2147483646l, 1l) = 2147483647l
+Stdlib.Int32.add(10s32, 9s32) = 19s32
+Stdlib.Int32.add(88s32, 9s32) = 97s32
+Stdlib.Int32.add(-1s32, 2s32) = 1s32
+Stdlib.Int32.add(1s32, 0s32) = 1s32
+Stdlib.Int32.add(-55s32, 55s32) = 0s32
+Stdlib.Int32.add(2147483646s32, 1s32) = 2147483647s32
 
 // Overflow tests
-Stdlib.Int32.add(2147483647l, 1l) = -2147483648l
-Stdlib.Int32.add(55l, 2147483647l) = -2147483594l
-Stdlib.Int32.add(-2147483648l, -1l) = 2147483647l
+Stdlib.Int32.add(2147483647s32, 1s32) = -2147483648s32
+Stdlib.Int32.add(55s32, 2147483647s32) = -2147483594s32
+Stdlib.Int32.add(-2147483648s32, -1s32) = 2147483647s32
 
 
-Stdlib.Int32.subtract(10l, 9l) = 1l
-Stdlib.Int32.subtract(88l, 9l) = 79l
-Stdlib.Int32.subtract(0l, 1l) = -1l
-Stdlib.Int32.subtract(1l, 0l) = 1l
-Stdlib.Int32.subtract(-55l, -55l) = 0l
+Stdlib.Int32.subtract(10s32, 9s32) = 1s32
+Stdlib.Int32.subtract(88s32, 9s32) = 79s32
+Stdlib.Int32.subtract(0s32, 1s32) = -1s32
+Stdlib.Int32.subtract(1s32, 0s32) = 1s32
+Stdlib.Int32.subtract(-55s32, -55s32) = 0s32
 
-Stdlib.Int32.multiply(8l, 8l) = 64l
-Stdlib.Int32.multiply(5145l, 5145l) = 26471025l
+Stdlib.Int32.multiply(8s32, 8s32) = 64s32
+Stdlib.Int32.multiply(5145s32, 5145s32) = 26471025s32
 
-Stdlib.Int32.divide(10l, 5l) = 2l
-Stdlib.Int32.divide(17l, 3l) = 5l
-Stdlib.Int32.divide(-8l, 5l) = -1l
-Stdlib.Int32.divide(0l, 1l) = 0l
+Stdlib.Int32.divide(10s32, 5s32) = 2s32
+Stdlib.Int32.divide(17s32, 3s32) = 5s32
+Stdlib.Int32.divide(-8s32, 5s32) = -1s32
+Stdlib.Int32.divide(0s32, 1s32) = 0s32
 
-Stdlib.Int32.divide(1l, 0l) = error="Cannot divide by 0"
-Stdlib.Int32.divide((-2147483648l), -1l) = -2147483648l
-(Stdlib.List.range(1L, 5L))
-|> Stdlib.List.map (fun x -> Stdlib.Int32.random(1l, 2l))
+Stdlib.Int32.divide(1s32, 0s32) = error="Cannot divide by 0"
+Stdlib.Int32.divide((-2147483648s32), -1s32) = -2147483648s32
+(Stdlib.List.range(1s64, 5s64))
+|> Stdlib.List.map (fun x -> Stdlib.Int32.random(1s32, 2s32))
 |> Stdlib.List.map (fun x ->
-  (Stdlib.Int32.greaterThanOrEqualTo(x, 1l))
-  && (Stdlib.Int32.lessThanOrEqualTo(x, 2l))) = [ true, true, true, true, true ]
+  (Stdlib.Int32.greaterThanOrEqualTo(x, 1s32))
+  && (Stdlib.Int32.lessThanOrEqualTo(x, 2s32))) = [ true, true, true, true, true ]
 
-(Stdlib.List.range(1L, 5L))
-|> Stdlib.List.map (fun x -> Stdlib.Int32.random(10l, 20l))
+(Stdlib.List.range(1s64, 5s64))
+|> Stdlib.List.map (fun x -> Stdlib.Int32.random(10s32, 20s32))
 |> Stdlib.List.map (fun x ->
-  (Stdlib.Int32.greaterThanOrEqualTo(x, 10l))
-  && (Stdlib.Int32.lessThanOrEqualTo(x, 20l))) = [ true, true, true, true, true ]
+  (Stdlib.Int32.greaterThanOrEqualTo(x, 10s32))
+  && (Stdlib.Int32.lessThanOrEqualTo(x, 20s32))) = [ true, true, true, true, true ]
 
-(Stdlib.List.range(1L, 5L))
-|> Stdlib.List.map (fun x -> Stdlib.Int32.random(2l, 1l))
+(Stdlib.List.range(1s64, 5s64))
+|> Stdlib.List.map (fun x -> Stdlib.Int32.random(2s32, 1s32))
 |> Stdlib.List.map (fun x ->
-  (Stdlib.Int32.greaterThanOrEqualTo(x, 1l))
-  && (Stdlib.Int32.lessThanOrEqualTo(x, 2l))) = [ true, true, true, true, true ]
+  (Stdlib.Int32.greaterThanOrEqualTo(x, 1s32))
+  && (Stdlib.Int32.lessThanOrEqualTo(x, 2s32))) = [ true, true, true, true, true ]
 
-(Stdlib.List.range(1L, 5L))
-|> Stdlib.List.map (fun x -> Stdlib.Int32.random(20l, 10l))
+(Stdlib.List.range(1s64, 5s64))
+|> Stdlib.List.map (fun x -> Stdlib.Int32.random(20s32, 10s32))
 |> Stdlib.List.map (fun x ->
-  (Stdlib.Int32.greaterThanOrEqualTo(x, 10l))
-  && (Stdlib.Int32.lessThanOrEqualTo(x, 20l))) = [ true, true, true, true, true ]
+  (Stdlib.Int32.greaterThanOrEqualTo(x, 10s32))
+  && (Stdlib.Int32.lessThanOrEqualTo(x, 20s32))) = [ true, true, true, true, true ]
 
-((Stdlib.List.range(1L, 100L))
- |> Stdlib.List.map (fun x -> Stdlib.Int32.random(0l, 1l))
- |> Stdlib.List.unique |> Stdlib.List.sort) = [ 0l, 1l ]
-
-
-((Stdlib.List.range(1L, 100L))
- |> Stdlib.List.map (fun x -> Stdlib.Int32.random(0l, 2l))
- |> Stdlib.List.unique |> Stdlib.List.sort) = [ 0l, 1l, 2l ]
+((Stdlib.List.range(1s64, 100s64))
+ |> Stdlib.List.map (fun x -> Stdlib.Int32.random(0s32, 1s32))
+ |> Stdlib.List.unique |> Stdlib.List.sort) = [ 0s32, 1s32 ]
 
 
-Stdlib.Int32.sum([ 1l, 2l ]) = 3l
+((Stdlib.List.range(1s64, 100s64))
+ |> Stdlib.List.map (fun x -> Stdlib.Int32.random(0s32, 2s32))
+ |> Stdlib.List.unique |> Stdlib.List.sort) = [ 0s32, 1s32, 2s32 ]
+
+
+Stdlib.Int32.sum([ 1s32, 2s32 ]) = 3s32
 
 // ok
-Stdlib.Int32.parse("0") = Stdlib.Result.Result.Ok(0l)
-Stdlib.Int32.parse("1") = Stdlib.Result.Result.Ok(1l)
-Stdlib.Int32.parse(" 1") = Stdlib.Result.Result.Ok(1l)
-Stdlib.Int32.parse("1 ") = Stdlib.Result.Result.Ok(1l)
-Stdlib.Int32.parse("+1") = Stdlib.Result.Result.Ok(1l)
-Stdlib.Int32.parse(" +1 ") = Stdlib.Result.Result.Ok(1l)
-Stdlib.Int32.parse("-1") = Stdlib.Result.Result.Ok(-1l)
-Stdlib.Int32.parse("078") = Stdlib.Result.Result.Ok(78l) // "octal" format ignored
-Stdlib.Int32.parse("-00001") = Stdlib.Result.Result.Ok(-1l)
-Stdlib.Int32.parse("-10001") = Stdlib.Result.Result.Ok(-10001l)
-Stdlib.Int32.parse("-2147483648") = Stdlib.Result.Result.Ok(-2147483648l)
-Stdlib.Int32.parse("2147483647") = Stdlib.Result.Result.Ok(2147483647l)
+Stdlib.Int32.parse("0") = Stdlib.Result.Result.Ok(0s32)
+Stdlib.Int32.parse("1") = Stdlib.Result.Result.Ok(1s32)
+Stdlib.Int32.parse(" 1") = Stdlib.Result.Result.Ok(1s32)
+Stdlib.Int32.parse("1 ") = Stdlib.Result.Result.Ok(1s32)
+Stdlib.Int32.parse("+1") = Stdlib.Result.Result.Ok(1s32)
+Stdlib.Int32.parse(" +1 ") = Stdlib.Result.Result.Ok(1s32)
+Stdlib.Int32.parse("-1") = Stdlib.Result.Result.Ok(-1s32)
+Stdlib.Int32.parse("078") = Stdlib.Result.Result.Ok(78s32) // "octal" format ignored
+Stdlib.Int32.parse("-00001") = Stdlib.Result.Result.Ok(-1s32)
+Stdlib.Int32.parse("-10001") = Stdlib.Result.Result.Ok(-10001s32)
+Stdlib.Int32.parse("-2147483648") = Stdlib.Result.Result.Ok(-2147483648s32)
+Stdlib.Int32.parse("2147483647") = Stdlib.Result.Result.Ok(2147483647s32)
 
 // out of range
 Stdlib.Int32.parse("2147483648") = Stdlib.Result.Result.Error(Stdlib.Int32.ParseError.OutOfRange)
@@ -195,97 +195,97 @@ Stdlib.Int32.parse("one") = Stdlib.Result.Result.Error(Stdlib.Int32.ParseError.B
 Stdlib.Int32.parse("XIV") = Stdlib.Result.Result.Error(Stdlib.Int32.ParseError.BadFormat)
 
 
-Stdlib.Int32.toString(0l) = "0"
-Stdlib.Int32.toString(1l) = "1"
-Stdlib.Int32.toString(-1l) = "-1"
-Stdlib.Int32.toString(-2147483648l) = "-2147483648" // Int32 lower limit
-Stdlib.Int32.toString(2147483647l) = "2147483647" // Int32 upper limit
+Stdlib.Int32.toString(0s32) = "0"
+Stdlib.Int32.toString(1s32) = "1"
+Stdlib.Int32.toString(-1s32) = "-1"
+Stdlib.Int32.toString(-2147483648s32) = "-2147483648" // Int32 lower limit
+Stdlib.Int32.toString(2147483647s32) = "2147483647" // Int32 upper limit
 
-Stdlib.Int32.fromInt8(0y) = 0l
-Stdlib.Int32.fromInt8(1y) = 1l
-Stdlib.Int32.fromInt8(127y) = 127l
-Stdlib.Int32.fromInt8 (-128y) = -128l
+Stdlib.Int32.fromInt8(0s8) = 0s32
+Stdlib.Int32.fromInt8(1s8) = 1s32
+Stdlib.Int32.fromInt8(127s8) = 127s32
+Stdlib.Int32.fromInt8 (-128s8) = -128s32
 
-Stdlib.Int32.fromUInt8(0uy) = 0l
-Stdlib.Int32.fromUInt8(1uy) = 1l
-Stdlib.Int32.fromUInt8(255uy) = 255l
+Stdlib.Int32.fromUInt8(0u8) = 0s32
+Stdlib.Int32.fromUInt8(1u8) = 1s32
+Stdlib.Int32.fromUInt8(255u8) = 255s32
 
-Stdlib.Int32.fromInt16(0s16) = 0l
-Stdlib.Int32.fromInt16(1s16) = 1l
-Stdlib.Int32.fromInt16(32767s16) = 32767l
-Stdlib.Int32.fromInt16 (-32768s16) = -32768l
+Stdlib.Int32.fromInt16(0s16) = 0s32
+Stdlib.Int32.fromInt16(1s16) = 1s32
+Stdlib.Int32.fromInt16(32767s16) = 32767s32
+Stdlib.Int32.fromInt16 (-32768s16) = -32768s32
 
-Stdlib.Int32.fromUInt16(0us) = 0l
-Stdlib.Int32.fromUInt16(1us) = 1l
-Stdlib.Int32.fromUInt16(65535us) = 65535l
+Stdlib.Int32.fromUInt16(0u16) = 0s32
+Stdlib.Int32.fromUInt16(1u16) = 1s32
+Stdlib.Int32.fromUInt16(65535u16) = 65535s32
 
-Stdlib.Int32.fromUInt32(0ul) = Stdlib.Option.Option.Some(0l)
-Stdlib.Int32.fromUInt32(1ul) = Stdlib.Option.Option.Some(1l)
-Stdlib.Int32.fromUInt32(4294967295ul) = Stdlib.Option.Option.None
+Stdlib.Int32.fromUInt32(0u32) = Stdlib.Option.Option.Some(0s32)
+Stdlib.Int32.fromUInt32(1u32) = Stdlib.Option.Option.Some(1s32)
+Stdlib.Int32.fromUInt32(4294967295u32) = Stdlib.Option.Option.None
 
-Stdlib.Int32.fromInt64(0L) = Stdlib.Option.Option.Some(0l)
-Stdlib.Int32.fromInt64(1L) = Stdlib.Option.Option.Some(1l)
-Stdlib.Int32.fromInt64(2147483647L) = Stdlib.Option.Option.Some(2147483647l)
-Stdlib.Int32.fromInt64(2147483648L) = Stdlib.Option.Option.None
-Stdlib.Int32.fromInt64 (-1L) = Stdlib.Option.Option.Some(-1l)
-Stdlib.Int32.fromInt64 (-2147483648L) = Stdlib.Option.Option.Some(-2147483648l)
-Stdlib.Int32.fromInt64 (-2147483649L) = Stdlib.Option.Option.None
+Stdlib.Int32.fromInt64(0s64) = Stdlib.Option.Option.Some(0s32)
+Stdlib.Int32.fromInt64(1s64) = Stdlib.Option.Option.Some(1s32)
+Stdlib.Int32.fromInt64(2147483647s64) = Stdlib.Option.Option.Some(2147483647s32)
+Stdlib.Int32.fromInt64(2147483648s64) = Stdlib.Option.Option.None
+Stdlib.Int32.fromInt64 (-1s64) = Stdlib.Option.Option.Some(-1s32)
+Stdlib.Int32.fromInt64 (-2147483648s64) = Stdlib.Option.Option.Some(-2147483648s32)
+Stdlib.Int32.fromInt64 (-2147483649s64) = Stdlib.Option.Option.None
 
-Stdlib.Int32.fromUInt64(0UL) = Stdlib.Option.Option.Some(0l)
-Stdlib.Int32.fromUInt64(1UL) = Stdlib.Option.Option.Some(1l)
-Stdlib.Int32.fromUInt64(2147483647UL) = Stdlib.Option.Option.Some(2147483647l)
-Stdlib.Int32.fromUInt64(2147483648UL) = Stdlib.Option.Option.None
+Stdlib.Int32.fromUInt64(0u64) = Stdlib.Option.Option.Some(0s32)
+Stdlib.Int32.fromUInt64(1u64) = Stdlib.Option.Option.Some(1s32)
+Stdlib.Int32.fromUInt64(2147483647u64) = Stdlib.Option.Option.Some(2147483647s32)
+Stdlib.Int32.fromUInt64(2147483648u64) = Stdlib.Option.Option.None
 
-Stdlib.Int32.fromInt128(0Q) = Stdlib.Option.Option.Some(0l)
-Stdlib.Int32.fromInt128(1Q) = Stdlib.Option.Option.Some(1l)
-Stdlib.Int32.fromInt128(2147483647Q) = Stdlib.Option.Option.Some(2147483647l)
-Stdlib.Int32.fromInt128(2147483648Q) = Stdlib.Option.Option.None
-Stdlib.Int32.fromInt128 (-1Q) = Stdlib.Option.Option.Some(-1l)
-Stdlib.Int32.fromInt128 (-2147483648Q) = Stdlib.Option.Option.Some(-2147483648l)
-Stdlib.Int32.fromInt128 (-2147483649Q) = Stdlib.Option.Option.None
+Stdlib.Int32.fromInt128(0s128) = Stdlib.Option.Option.Some(0s32)
+Stdlib.Int32.fromInt128(1s128) = Stdlib.Option.Option.Some(1s32)
+Stdlib.Int32.fromInt128(2147483647s128) = Stdlib.Option.Option.Some(2147483647s32)
+Stdlib.Int32.fromInt128(2147483648s128) = Stdlib.Option.Option.None
+Stdlib.Int32.fromInt128 (-1s128) = Stdlib.Option.Option.Some(-1s32)
+Stdlib.Int32.fromInt128 (-2147483648s128) = Stdlib.Option.Option.Some(-2147483648s32)
+Stdlib.Int32.fromInt128 (-2147483649s128) = Stdlib.Option.Option.None
 
-Stdlib.Int32.fromUInt128(0Z) = Stdlib.Option.Option.Some(0l)
-Stdlib.Int32.fromUInt128(1Z) = Stdlib.Option.Option.Some(1l)
-Stdlib.Int32.fromUInt128(2147483647Z) = Stdlib.Option.Option.Some(2147483647l)
-Stdlib.Int32.fromUInt128(2147483648Z) = Stdlib.Option.Option.None
+Stdlib.Int32.fromUInt128(0u128) = Stdlib.Option.Option.Some(0s32)
+Stdlib.Int32.fromUInt128(1u128) = Stdlib.Option.Option.Some(1s32)
+Stdlib.Int32.fromUInt128(2147483647u128) = Stdlib.Option.Option.Some(2147483647s32)
+Stdlib.Int32.fromUInt128(2147483648u128) = Stdlib.Option.Option.None
 
-Stdlib.Int32.bitwiseAnd(12l, 10l) = 8l
-Stdlib.Int32.bitwiseAnd(0l, 0l) = 0l
-Stdlib.Int32.bitwiseAnd((-1l), 0l) = 0l
-Stdlib.Int32.bitwiseAnd(2147483647l, 2147483647l) = 2147483647l
-Stdlib.Int32.bitwiseAnd((-2147483648l), (-1l)) = -2147483648l
-Stdlib.Int32.bitwiseAnd(2147483647l, (-2147483648l)) = 0l
-Stdlib.Int32.bitwiseAnd((-1l), (-1l)) = -1l
+Stdlib.Int32.bitwiseAnd(12s32, 10s32) = 8s32
+Stdlib.Int32.bitwiseAnd(0s32, 0s32) = 0s32
+Stdlib.Int32.bitwiseAnd((-1s32), 0s32) = 0s32
+Stdlib.Int32.bitwiseAnd(2147483647s32, 2147483647s32) = 2147483647s32
+Stdlib.Int32.bitwiseAnd((-2147483648s32), (-1s32)) = -2147483648s32
+Stdlib.Int32.bitwiseAnd(2147483647s32, (-2147483648s32)) = 0s32
+Stdlib.Int32.bitwiseAnd((-1s32), (-1s32)) = -1s32
 
-Stdlib.Int32.bitwiseOr(12l, 10l) = 14l
-Stdlib.Int32.bitwiseOr(0l, 0l) = 0l
-Stdlib.Int32.bitwiseOr((-1l), 0l) = -1l
-Stdlib.Int32.bitwiseOr(2147483647l, 0l) = 2147483647l
-Stdlib.Int32.bitwiseOr((-2147483648l), 0l) = -2147483648l
-Stdlib.Int32.bitwiseOr(2147483647l, (-2147483648l)) = -1l
+Stdlib.Int32.bitwiseOr(12s32, 10s32) = 14s32
+Stdlib.Int32.bitwiseOr(0s32, 0s32) = 0s32
+Stdlib.Int32.bitwiseOr((-1s32), 0s32) = -1s32
+Stdlib.Int32.bitwiseOr(2147483647s32, 0s32) = 2147483647s32
+Stdlib.Int32.bitwiseOr((-2147483648s32), 0s32) = -2147483648s32
+Stdlib.Int32.bitwiseOr(2147483647s32, (-2147483648s32)) = -1s32
 
-Stdlib.Int32.bitwiseXor(12l, 10l) = 6l
-Stdlib.Int32.bitwiseXor(0l, 0l) = 0l
-Stdlib.Int32.bitwiseXor((-1l), (-1l)) = 0l
-Stdlib.Int32.bitwiseXor(2147483647l, (-1l)) = -2147483648l
-Stdlib.Int32.bitwiseXor((-2147483648l), (-1l)) = 2147483647l
-Stdlib.Int32.bitwiseXor(2147483647l, 2147483647l) = 0l
+Stdlib.Int32.bitwiseXor(12s32, 10s32) = 6s32
+Stdlib.Int32.bitwiseXor(0s32, 0s32) = 0s32
+Stdlib.Int32.bitwiseXor((-1s32), (-1s32)) = 0s32
+Stdlib.Int32.bitwiseXor(2147483647s32, (-1s32)) = -2147483648s32
+Stdlib.Int32.bitwiseXor((-2147483648s32), (-1s32)) = 2147483647s32
+Stdlib.Int32.bitwiseXor(2147483647s32, 2147483647s32) = 0s32
 
-Stdlib.Int32.bitwiseNot(0l) = -1l
-Stdlib.Int32.bitwiseNot (-1l) = 0l
-Stdlib.Int32.bitwiseNot(2147483647l) = -2147483648l
-Stdlib.Int32.bitwiseNot (-2147483648l) = 2147483647l
-Stdlib.Int32.bitwiseNot(1l) = -2l
+Stdlib.Int32.bitwiseNot(0s32) = -1s32
+Stdlib.Int32.bitwiseNot (-1s32) = 0s32
+Stdlib.Int32.bitwiseNot(2147483647s32) = -2147483648s32
+Stdlib.Int32.bitwiseNot (-2147483648s32) = 2147483647s32
+Stdlib.Int32.bitwiseNot(1s32) = -2s32
 
-Stdlib.Int32.shiftLeft(1l, 2l) = 4l
-Stdlib.Int32.shiftLeft(0l, 5l) = 0l
-Stdlib.Int32.shiftLeft(1l, 0l) = 1l
-Stdlib.Int32.shiftLeft(1l, 30l) = 1073741824l
-Stdlib.Int32.shiftLeft(5l, 3l) = 40l
+Stdlib.Int32.shiftLeft(1s32, 2s32) = 4s32
+Stdlib.Int32.shiftLeft(0s32, 5s32) = 0s32
+Stdlib.Int32.shiftLeft(1s32, 0s32) = 1s32
+Stdlib.Int32.shiftLeft(1s32, 30s32) = 1073741824s32
+Stdlib.Int32.shiftLeft(5s32, 3s32) = 40s32
 
-Stdlib.Int32.shiftRight(8l, 2l) = 2l
-Stdlib.Int32.shiftRight(0l, 5l) = 0l
-Stdlib.Int32.shiftRight(1l, 0l) = 1l
-Stdlib.Int32.shiftRight(1073741824l, 30l) = 1l
-Stdlib.Int32.shiftRight((-1l), 1l) = -1l
-Stdlib.Int32.shiftRight(40l, 3l) = 5l
+Stdlib.Int32.shiftRight(8s32, 2s32) = 2s32
+Stdlib.Int32.shiftRight(0s32, 5s32) = 0s32
+Stdlib.Int32.shiftRight(1s32, 0s32) = 1s32
+Stdlib.Int32.shiftRight(1073741824s32, 30s32) = 1s32
+Stdlib.Int32.shiftRight((-1s32), 1s32) = -1s32
+Stdlib.Int32.shiftRight(40s32, 3s32) = 5s32

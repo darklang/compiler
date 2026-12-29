@@ -4,45 +4,45 @@ module Darklang.Stdlib.Int64.Tests
 
 test abs =
   Stdlib.Test.all(
-    [ Stdlib.abs(-5L) |> Stdlib.Test.equal(5L)
-      Stdlib.abs(5L) |> Stdlib.Test.equal(5L)
-      Stdlib.abs (-9223372036854775808L) |> Stdlib.Test.equal(-9223372036854775808L) ])
+    [ Stdlib.abs(-5s64) |> Stdlib.Test.equal(5s64)
+      Stdlib.abs(5s64) |> Stdlib.Test.equal(5s64)
+      Stdlib.abs (-9223372036854775808s64) |> Stdlib.Test.equal(-9223372036854775808s64) ])
 
 // `Stdlib.max`, `min` and `clamp` are one generic over `Compare`; these check
 // that it reaches this type and that the type's own comparison holds at its
 // extremes.
 
 test max =
-  Stdlib.max(-100L, -20000L) |> Stdlib.Test.equal(-100L)
+  Stdlib.max(-100s64, -20000s64) |> Stdlib.Test.equal(-100s64)
 
 test min =
-  Stdlib.min(-100L, -20000L) |> Stdlib.Test.equal(-20000L)
+  Stdlib.min(-100s64, -20000s64) |> Stdlib.Test.equal(-20000s64)
 
 test clamp =
-  Stdlib.clamp(-2147483647L, 250L, -26L) |> Stdlib.Test.equal(-26L)
+  Stdlib.clamp(-2147483647s64, 250s64, -26s64) |> Stdlib.Test.equal(-26s64)
 
 test sum =
-  Stdlib.sum(0L, [ 1L, 2L ]) |> Stdlib.Test.equal(3L)
+  Stdlib.sum(0s64, [ 1s64, 2s64 ]) |> Stdlib.Test.equal(3s64)
 
 test toString =
   Stdlib.Test.all(
-    [ Stdlib.display(0L) |> Stdlib.Test.equal("0")
-      Stdlib.display(1L) |> Stdlib.Test.equal("1")
-      Stdlib.display(-1L) |> Stdlib.Test.equal("-1")
+    [ Stdlib.display(0s64) |> Stdlib.Test.equal("0")
+      Stdlib.display(1s64) |> Stdlib.Test.equal("1")
+      Stdlib.display(-1s64) |> Stdlib.Test.equal("-1")
       // int63 lower limit
-      Stdlib.display(-4611686018427387904L)
+      Stdlib.display(-4611686018427387904s64)
       |> Stdlib.Test.equal("-4611686018427387904")
       // past the int63 upper limit"
-      Stdlib.display(-4611686018427387905L)
+      Stdlib.display(-4611686018427387905s64)
       |> Stdlib.Test.equal("-4611686018427387905")
       // .NET lower limit
-      Stdlib.display(-9223372036854775808L)
+      Stdlib.display(-9223372036854775808s64)
       |> Stdlib.Test.equal("-9223372036854775808")
       // int63 upper limit
-      Stdlib.display(4611686018427387903L) |> Stdlib.Test.equal("4611686018427387903")
+      Stdlib.display(4611686018427387903s64) |> Stdlib.Test.equal("4611686018427387903")
       // past the int63 upper limit
-      Stdlib.display(4611686018427387904L) |> Stdlib.Test.equal("4611686018427387904")
+      Stdlib.display(4611686018427387904s64) |> Stdlib.Test.equal("4611686018427387904")
       // .NET upper limit
-      Stdlib.display(9223372036854775807L)
+      Stdlib.display(9223372036854775807s64)
       |> Stdlib.Test.equal("9223372036854775807") ])
 

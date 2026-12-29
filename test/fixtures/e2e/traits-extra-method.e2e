@@ -4,5 +4,5 @@ trait ExtraMethodShow<'a> =
 impl ExtraMethodShow for Int64 =
   let show (value: Int64) : String = "integer"
   let unexpected (value: Int64) : String = "extra"
-0L
+0s64
 ) = compileerror="Extra trait method 'unexpected'"

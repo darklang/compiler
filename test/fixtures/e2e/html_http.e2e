@@ -3,8 +3,8 @@
 // structural values, and frozen quirks absent from those fixtures.
 
 // Blob bridge preserves UTF-8 bytes and the public empty module value.
-Stdlib.Blob.toList (Stdlib.String.toBlob("Aé😀")) = [65uy, 195uy, 169uy, 240uy, 159uy, 152uy, 128uy]
-Stdlib.Blob.length(Stdlib.Blob.empty) = 0L
+Stdlib.Blob.toList (Stdlib.String.toBlob("Aé😀")) = [65u8, 195u8, 169u8, 240u8, 159u8, 152u8, 128u8]
+Stdlib.Blob.length(Stdlib.Blob.empty) = 0s64
 
 // Canonical record and recursive sum constructors are public. Constructor calls
 // throughout this file also exercise the alias-typed Attributes parameters.
@@ -43,18 +43,18 @@ let req = Stdlib.Http.Request { method = "GET", url = "https://x?a=1", headers =
 
 // Response helpers preserve status, header spelling/order, bytes, raw JSON,
 // arbitrary redirects, and duplicate ordered Set-Cookie header pairs.
-let r = Stdlib.Http.response(201L, (Stdlib.String.toBlob("ok"))) in (r.statusCode, r.headers, Stdlib.Blob.toString(r.body)) = (201L, [], Ok("ok"))
-let r = Stdlib.Http.responseWithHeaders(202L, ([("Set-Cookie", "a=1"), ("Set-Cookie", "b=2")]), (Stdlib.String.toBlob("x"))) in r.headers = [("Set-Cookie", "a=1"), ("Set-Cookie", "b=2")]
-let r = Stdlib.Http.success (Stdlib.String.toBlob("yes")) in (r.statusCode, Stdlib.Blob.toString(r.body)) = (200L, Ok("yes"))
-let r = Stdlib.Http.responseWithHtml(203L, "<b>x</b>") in (r.statusCode, r.headers, Stdlib.Blob.toString(r.body)) = (203L, [("Content-Type", "text/html; charset=utf-8")], Ok("<b>x</b>"))
-let r = Stdlib.Http.responseWithText(204L, "hello") in (r.statusCode, r.headers, Stdlib.Blob.toString(r.body)) = (204L, [("Content-Type", "text/plain; charset=utf-8")], Ok("hello"))
-let r = Stdlib.Http.responseWithJson(205L, "{\"already\":true}") in (r.statusCode, r.headers, Stdlib.Blob.toString(r.body)) = (205L, [("Content-Type", "application/json")], Ok("{\"already\":true}"))
-let r = Stdlib.Http.redirectTo("bad url") in (r.statusCode, r.headers, Stdlib.Blob.length(r.body)) = (302L, [("Location", "bad url")], 0L)
-let r = Stdlib.Http.badRequest("bad") in (r.statusCode, Stdlib.Blob.toString(r.body)) = (400L, Ok("bad"))
-let r = Stdlib.Http.notFound () in (r.statusCode, r.headers, Stdlib.Blob.length(r.body)) = (404L, [], 0L)
-let r = Stdlib.Http.unauthorized () in (r.statusCode, Stdlib.Blob.length(r.body)) = (401L, 0L)
-let r = Stdlib.Http.forbidden () in (r.statusCode, Stdlib.Blob.length(r.body)) = (403L, 0L)
-let r = Stdlib.Http.serverError("boom") in (r.statusCode, Stdlib.Blob.toString(r.body)) = (500L, Ok("boom"))
+let r = Stdlib.Http.response(201s64, (Stdlib.String.toBlob("ok"))) in (r.statusCode, r.headers, Stdlib.Blob.toString(r.body)) = (201s64, [], Ok("ok"))
+let r = Stdlib.Http.responseWithHeaders(202s64, ([("Set-Cookie", "a=1"), ("Set-Cookie", "b=2")]), (Stdlib.String.toBlob("x"))) in r.headers = [("Set-Cookie", "a=1"), ("Set-Cookie", "b=2")]
+let r = Stdlib.Http.success (Stdlib.String.toBlob("yes")) in (r.statusCode, Stdlib.Blob.toString(r.body)) = (200s64, Ok("yes"))
+let r = Stdlib.Http.responseWithHtml(203s64, "<b>x</b>") in (r.statusCode, r.headers, Stdlib.Blob.toString(r.body)) = (203s64, [("Content-Type", "text/html; charset=utf-8")], Ok("<b>x</b>"))
+let r = Stdlib.Http.responseWithText(204s64, "hello") in (r.statusCode, r.headers, Stdlib.Blob.toString(r.body)) = (204s64, [("Content-Type", "text/plain; charset=utf-8")], Ok("hello"))
+let r = Stdlib.Http.responseWithJson(205s64, "{\"already\":true}") in (r.statusCode, r.headers, Stdlib.Blob.toString(r.body)) = (205s64, [("Content-Type", "application/json")], Ok("{\"already\":true}"))
+let r = Stdlib.Http.redirectTo("bad url") in (r.statusCode, r.headers, Stdlib.Blob.length(r.body)) = (302s64, [("Location", "bad url")], 0s64)
+let r = Stdlib.Http.badRequest("bad") in (r.statusCode, Stdlib.Blob.toString(r.body)) = (400s64, Ok("bad"))
+let r = Stdlib.Http.notFound () in (r.statusCode, r.headers, Stdlib.Blob.length(r.body)) = (404s64, [], 0s64)
+let r = Stdlib.Http.unauthorized () in (r.statusCode, Stdlib.Blob.length(r.body)) = (401s64, 0s64)
+let r = Stdlib.Http.forbidden () in (r.statusCode, Stdlib.Blob.length(r.body)) = (403s64, 0s64)
+let r = Stdlib.Http.serverError("boom") in (r.statusCode, Stdlib.Blob.toString(r.body)) = (500s64, Ok("boom"))
 
 // Cookie is a structural value only at the pinned revision.
-let c = Stdlib.Http.Cookie { expires = Stdlib.DateTime.fromSeconds(0L), maxAge = 60L, domain = "example.com", path = "/", secure = true, httpOnly = true, sameSite = "Strict" } in (c.maxAge, c.secure, c.sameSite) = (60L, true, "Strict")
+let c = Stdlib.Http.Cookie { expires = Stdlib.DateTime.fromSeconds(0s64), maxAge = 60s64, domain = "example.com", path = "/", secure = true, httpOnly = true, sameSite = "Strict" } in (c.maxAge, c.secure, c.sameSite) = (60s64, true, "Strict")

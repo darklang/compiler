@@ -1194,7 +1194,7 @@ let compileBatch ?progress (options : batchCliOptions) =
 
 (* The probe references the item as a value, so the compiler must resolve,
    check and lower it and everything it calls, without needing arguments. *)
-let checkProbe name = "let packageProbe = " ^ name ^ " in 0L\n"
+let checkProbe name = "let packageProbe = " ^ name ^ " in 0s64\n"
 
 (* A generic fn referenced without a call has no type arguments, so its probe
    says nothing. It is probed again specialized to each type argument being

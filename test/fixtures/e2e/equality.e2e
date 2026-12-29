@@ -11,7 +11,7 @@
 // Integer Equality
 // ===================================================================
 
-1L != 1L = false
+1s64 != 1s64 = false
 
 // ===================================================================
 // Boolean Equality
@@ -29,55 +29,55 @@ true != true = false
 // ===================================================================
 
 // Two-element tuples
-(1L, 2L) == (1L, 2L) = true
-(1L, 2L) == (1L, 3L) = false
-(1L, 2L) == (2L, 2L) = false
-(1L, 2L) != (1L, 3L) = true
-(1L, 2L) != (1L, 2L) = false
+(1s64, 2s64) == (1s64, 2s64) = true
+(1s64, 2s64) == (1s64, 3s64) = false
+(1s64, 2s64) == (2s64, 2s64) = false
+(1s64, 2s64) != (1s64, 3s64) = true
+(1s64, 2s64) != (1s64, 2s64) = false
 
 // Three-element tuples
-(1L, 2L, 3L) == (1L, 2L, 3L) = true
-(1L, 2L, 3L) == (1L, 2L, 4L) = false
-(1L, 2L, 3L) != (1L, 2L, 4L) = true
+(1s64, 2s64, 3s64) == (1s64, 2s64, 3s64) = true
+(1s64, 2s64, 3s64) == (1s64, 2s64, 4s64) = false
+(1s64, 2s64, 3s64) != (1s64, 2s64, 4s64) = true
 
 // Tuples with booleans
 (true, false) == (true, false) = true
 (true, false) == (false, true) = false
 
 // Tuples in variables
-let a = (1L, 2L) in let b = (1L, 2L) in a == b = true
-let a = (1L, 2L) in let b = (1L, 3L) in a == b = false
+let a = (1s64, 2s64) in let b = (1s64, 2s64) in a == b = true
+let a = (1s64, 2s64) in let b = (1s64, 3s64) in a == b = false
 
 // Tuple equality in conditionals
-if (1L, 2L) == (1L, 2L) then 1L else 0L = 1L
-if (1L, 2L) == (1L, 3L) then 1L else 0L = 0L
+if (1s64, 2s64) == (1s64, 2s64) then 1s64 else 0s64 = 1s64
+if (1s64, 2s64) == (1s64, 3s64) then 1s64 else 0s64 = 0s64
 
 // ===================================================================
 // Record Equality
 // ===================================================================
 
 // Same records are equal
-type Point = { x: Int64, y: Int64 } Point { x = 1L, y = 2L } == Point { x = 1L, y = 2L } = true
+type Point = { x: Int64, y: Int64 } Point { x = 1s64, y = 2s64 } == Point { x = 1s64, y = 2s64 } = true
 
 // Different field values are not equal
-type Point = { x: Int64, y: Int64 } Point { x = 1L, y = 2L } == Point { x = 1L, y = 3L } = false
-type Point = { x: Int64, y: Int64 } Point { x = 1L, y = 2L } == Point { x = 2L, y = 2L } = false
+type Point = { x: Int64, y: Int64 } Point { x = 1s64, y = 2s64 } == Point { x = 1s64, y = 3s64 } = false
+type Point = { x: Int64, y: Int64 } Point { x = 1s64, y = 2s64 } == Point { x = 2s64, y = 2s64 } = false
 
 // Inequality
-type Point = { x: Int64, y: Int64 } Point { x = 1L, y = 2L } != Point { x = 3L, y = 4L } = true
-type Point = { x: Int64, y: Int64 } Point { x = 1L, y = 2L } != Point { x = 1L, y = 2L } = false
+type Point = { x: Int64, y: Int64 } Point { x = 1s64, y = 2s64 } != Point { x = 3s64, y = 4s64 } = true
+type Point = { x: Int64, y: Int64 } Point { x = 1s64, y = 2s64 } != Point { x = 1s64, y = 2s64 } = false
 
 // Records in variables
-type Point = { x: Int64, y: Int64 } let a = Point { x = 1L, y = 2L } in let b = Point { x = 1L, y = 2L } in a == b = true
-type Point = { x: Int64, y: Int64 } let a = Point { x = 1L, y = 2L } in let b = Point { x = 1L, y = 3L } in a == b = false
+type Point = { x: Int64, y: Int64 } let a = Point { x = 1s64, y = 2s64 } in let b = Point { x = 1s64, y = 2s64 } in a == b = true
+type Point = { x: Int64, y: Int64 } let a = Point { x = 1s64, y = 2s64 } in let b = Point { x = 1s64, y = 3s64 } in a == b = false
 
 // Three-field records
-type Vec3 = { x: Int64, y: Int64, z: Int64 } Vec3 { x = 1L, y = 2L, z = 3L } == Vec3 { x = 1L, y = 2L, z = 3L } = true
-type Vec3 = { x: Int64, y: Int64, z: Int64 } Vec3 { x = 1L, y = 2L, z = 3L } == Vec3 { x = 1L, y = 2L, z = 4L } = false
+type Vec3 = { x: Int64, y: Int64, z: Int64 } Vec3 { x = 1s64, y = 2s64, z = 3s64 } == Vec3 { x = 1s64, y = 2s64, z = 3s64 } = true
+type Vec3 = { x: Int64, y: Int64, z: Int64 } Vec3 { x = 1s64, y = 2s64, z = 3s64 } == Vec3 { x = 1s64, y = 2s64, z = 4s64 } = false
 
 // Record equality in conditionals
-type Point = { x: Int64, y: Int64 } if Point { x = 1L, y = 2L } == Point { x = 1L, y = 2L } then 1L else 0L = 1L
-type Point = { x: Int64, y: Int64 } if Point { x = 1L, y = 2L } == Point { x = 1L, y = 3L } then 1L else 0L = 0L
+type Point = { x: Int64, y: Int64 } if Point { x = 1s64, y = 2s64 } == Point { x = 1s64, y = 2s64 } then 1s64 else 0s64 = 1s64
+type Point = { x: Int64, y: Int64 } if Point { x = 1s64, y = 2s64 } == Point { x = 1s64, y = 3s64 } then 1s64 else 0s64 = 0s64
 
 // ===================================================================
 // Enum Equality (simple - no payload)
@@ -93,29 +93,29 @@ type Color = Red | Green | Blue let a = Red in let b = Red in a == b = true
 type Color = Red | Green | Blue let a = Red in let b = Blue in a == b = false
 
 // Enum in conditionals
-type Color = Red | Green | Blue if Red == Red then 1L else 0L = 1L
-type Color = Red | Green | Blue if Red == Blue then 1L else 0L = 0L
+type Color = Red | Green | Blue if Red == Red then 1s64 else 0s64 = 1s64
+type Color = Red | Green | Blue if Red == Blue then 1s64 else 0s64 = 0s64
 
 // Enum with payload equality
-type BoxedList = EmptyBox | FullBox of List<Int64> FullBox ([1L, 2L]) == FullBox ([1L, 2L]) = true
+type BoxedList = EmptyBox | FullBox of List<Int64> FullBox ([1s64, 2s64]) == FullBox ([1s64, 2s64]) = true
 
 // ===================================================================
 // Nested Structural Equality
 // ===================================================================
 
 // Tuple of tuples
-((1L, 2L), (3L, 4L)) == ((1L, 2L), (3L, 4L)) = true
-((1L, 2L), (3L, 4L)) == ((1L, 2L), (3L, 5L)) = false
+((1s64, 2s64), (3s64, 4s64)) == ((1s64, 2s64), (3s64, 4s64)) = true
+((1s64, 2s64), (3s64, 4s64)) == ((1s64, 2s64), (3s64, 5s64)) = false
 
 // Record with tuple field
-type PointPair = { p1: (Int64 * Int64), p2: (Int64 * Int64) } PointPair { p1 = (1L, 2L), p2 = (3L, 4L) } == PointPair { p1 = (1L, 2L), p2 = (3L, 4L) } = true
-type PointPair = { p1: (Int64 * Int64), p2: (Int64 * Int64) } PointPair { p1 = (1L, 2L), p2 = (3L, 4L) } == PointPair { p1 = (1L, 2L), p2 = (3L, 5L) } = false
-type PolyRecA<'t, 'u> = { first: t, second: u } PolyRecA { first = 1L, second = true } == PolyRecA { first = 1L, second = true } = true
+type PointPair = { p1: (Int64 * Int64), p2: (Int64 * Int64) } PointPair { p1 = (1s64, 2s64), p2 = (3s64, 4s64) } == PointPair { p1 = (1s64, 2s64), p2 = (3s64, 4s64) } = true
+type PointPair = { p1: (Int64 * Int64), p2: (Int64 * Int64) } PointPair { p1 = (1s64, 2s64), p2 = (3s64, 4s64) } == PointPair { p1 = (1s64, 2s64), p2 = (3s64, 5s64) } = false
+type PolyRecA<'t, 'u> = { first: t, second: u } PolyRecA { first = 1s64, second = true } == PolyRecA { first = 1s64, second = true } = true
 
 // ===================================================================
 // Deeply Nested Polymorphic Sum Equality With Records
 // ===================================================================
-type WrapEq1<'t> = WNoneEq1 | WSomeEq1 of t type EitherEq1<'a, 'b> = LeftEq1 of a | RightEq1 of b type RecEq1<'a, 'b, 'c> = { left: WrapEq1<a>, mid: EitherEq1<b, c>, right: WrapEq1<c> } let a = RecEq1 { left = WSomeEq1(1L), mid = LeftEq1(7L), right = WSomeEq1 (WSomeEq1(9L)) } in let b = RecEq1 { left = WSomeEq1(1L), mid = LeftEq1(7L), right = WSomeEq1 (WSomeEq1(9L)) } in a == b = true
-type WrapEq2<'t> = WNoneEq2 | WSomeEq2 of t type EitherEq2<'a, 'b> = LeftEq2 of a | RightEq2 of b type RecEq2<'a, 'b, 'c> = { left: WrapEq2<a>, mid: EitherEq2<b, c>, right: WrapEq2<c> } let a = RecEq2 { left = WSomeEq2(1L), mid = LeftEq2(7L), right = WSomeEq2 (WSomeEq2(9L)) } in let b = RecEq2 { left = WSomeEq2(1L), mid = LeftEq2(7L), right = WSomeEq2 (WSomeEq2(10L)) } in a == b = false
-type BoxEq3<'t> = BoxNoneEq3 | BoxSomeEq3 of t type ChoiceEq3<'a, 'b> = ChoiceLeftEq3 of a | ChoiceRightEq3 of b type RecEq3<'a, 'b, 'c> = { one: BoxEq3<a>, two: ChoiceEq3<b, c>, three: (BoxEq3<c> * ChoiceEq3<a, b>) } let a = RecEq3 { one = BoxSomeEq3(11L), two = ChoiceLeftEq3("x"), three = (BoxSomeEq3(22L), ChoiceRightEq3("x")) } in let b = RecEq3 { one = BoxSomeEq3(11L), two = ChoiceLeftEq3("x"), three = (BoxSomeEq3(22L), ChoiceRightEq3("x")) } in a == b = true
-type BoxEq4<'t> = BoxNoneEq4 | BoxSomeEq4 of t type ChoiceEq4<'a, 'b> = ChoiceLeftEq4 of a | ChoiceRightEq4 of b type RecEq4<'a, 'b, 'c> = { one: BoxEq4<a>, two: ChoiceEq4<b, c>, three: (BoxEq4<c> * ChoiceEq4<a, b>) } let a = RecEq4 { one = BoxSomeEq4(11L), two = ChoiceLeftEq4("x"), three = (BoxSomeEq4(22L), ChoiceRightEq4("x")) } in let b = RecEq4 { one = BoxSomeEq4(11L), two = ChoiceLeftEq4("x"), three = (BoxSomeEq4(22L), ChoiceRightEq4("y")) } in a != b = true
+type WrapEq1<'t> = WNoneEq1 | WSomeEq1 of t type EitherEq1<'a, 'b> = LeftEq1 of a | RightEq1 of b type RecEq1<'a, 'b, 'c> = { left: WrapEq1<a>, mid: EitherEq1<b, c>, right: WrapEq1<c> } let a = RecEq1 { left = WSomeEq1(1s64), mid = LeftEq1(7s64), right = WSomeEq1 (WSomeEq1(9s64)) } in let b = RecEq1 { left = WSomeEq1(1s64), mid = LeftEq1(7s64), right = WSomeEq1 (WSomeEq1(9s64)) } in a == b = true
+type WrapEq2<'t> = WNoneEq2 | WSomeEq2 of t type EitherEq2<'a, 'b> = LeftEq2 of a | RightEq2 of b type RecEq2<'a, 'b, 'c> = { left: WrapEq2<a>, mid: EitherEq2<b, c>, right: WrapEq2<c> } let a = RecEq2 { left = WSomeEq2(1s64), mid = LeftEq2(7s64), right = WSomeEq2 (WSomeEq2(9s64)) } in let b = RecEq2 { left = WSomeEq2(1s64), mid = LeftEq2(7s64), right = WSomeEq2 (WSomeEq2(10s64)) } in a == b = false
+type BoxEq3<'t> = BoxNoneEq3 | BoxSomeEq3 of t type ChoiceEq3<'a, 'b> = ChoiceLeftEq3 of a | ChoiceRightEq3 of b type RecEq3<'a, 'b, 'c> = { one: BoxEq3<a>, two: ChoiceEq3<b, c>, three: (BoxEq3<c> * ChoiceEq3<a, b>) } let a = RecEq3 { one = BoxSomeEq3(11s64), two = ChoiceLeftEq3("x"), three = (BoxSomeEq3(22s64), ChoiceRightEq3("x")) } in let b = RecEq3 { one = BoxSomeEq3(11s64), two = ChoiceLeftEq3("x"), three = (BoxSomeEq3(22s64), ChoiceRightEq3("x")) } in a == b = true
+type BoxEq4<'t> = BoxNoneEq4 | BoxSomeEq4 of t type ChoiceEq4<'a, 'b> = ChoiceLeftEq4 of a | ChoiceRightEq4 of b type RecEq4<'a, 'b, 'c> = { one: BoxEq4<a>, two: ChoiceEq4<b, c>, three: (BoxEq4<c> * ChoiceEq4<a, b>) } let a = RecEq4 { one = BoxSomeEq4(11s64), two = ChoiceLeftEq4("x"), three = (BoxSomeEq4(22s64), ChoiceRightEq4("x")) } in let b = RecEq4 { one = BoxSomeEq4(11s64), two = ChoiceLeftEq4("x"), three = (BoxSomeEq4(22s64), ChoiceRightEq4("y")) } in a != b = true

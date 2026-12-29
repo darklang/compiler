@@ -10,7 +10,7 @@ let freshConcatAll<'a> (xss: List<List<'a>>): List<'a> =
   Stdlib.List.fold(xss, (freshEmpty ()), (fun acc xs -> Stdlib.List.concat(acc, xs)))
 
 let freshRunConcat (): BigInt =
-  Stdlib.BigInt.fromInt64 (Stdlib.List.length (freshConcatAll([[1L, 2L], [3L]])))
+  Stdlib.BigInt.fromInt64 (Stdlib.List.length (freshConcatAll([[1s64, 2s64], [3s64]])))
 freshRunConcat () = 3z
 
 let freshPairUp<'a, 'b> (xs: List<'a>) (ys: List<'b>): List<('a * 'b)> =
@@ -20,8 +20,8 @@ let freshFirsts<'a, 'b> (xs: List<'a>) (ys: List<'b>): List<'a> =
   Stdlib.List.map((freshPairUp(xs, ys)), (fun pair -> Stdlib.Tuple2.first(pair)))
 
 let freshRunFirsts (): Int64 =
-  Stdlib.List.fold((freshFirsts([1L, 2L], ["a", "b"])), 0L, (fun acc x -> acc + x))
-freshRunFirsts () = 3L
+  Stdlib.List.fold((freshFirsts([1s64, 2s64], ["a", "b"])), 0s64, (fun acc x -> acc + x))
+freshRunFirsts () = 3s64
 
 // A fold seeded with a tuple holding an empty list: the seed binds the
 // result to (List<t>, BigInt) with t open, the lambda's arms give (List<a>, BigInt),
@@ -36,7 +36,7 @@ let freshTakeWithin<'a> (items: List<'a>) (limit: BigInt) (cost: 'a -> BigInt): 
   (shown, spent)
 
 let freshRunTakeWithin (): BigInt =
-  let (shown, spent) = freshTakeWithin([1L, 2L, 3L], 3z, (fun x -> 1z))
+  let (shown, spent) = freshTakeWithin([1s64, 2s64, 3s64], 3z, (fun x -> 1z))
   Stdlib.BigInt.fromInt64 (Stdlib.List.length(shown)) + spent
 freshRunTakeWithin () = 6z
 
@@ -51,7 +51,7 @@ let freshSecondOfPair (): String =
     (fun result ->
       let (_, (content, _)) = result
       content),
-    (1L, ("inner", 2L)))
+    (1s64, ("inner", 2s64)))
 freshSecondOfPair () = "inner"
 
 // PR #1 10e2aa2: specializing a source generic must also discover the
@@ -61,4 +61,4 @@ type Located<'a> = { entity: 'a, modules: List<String> }
 let fullPathOf<'a> (item: Located<'a>): String =
   [["root"], item.modules] |> Stdlib.List.flatten |> Stdlib.String.join(".")
 
-fullPathOf (Located { entity = 5L, modules = ["a", "b"] }) = "root.a.b"
+fullPathOf (Located { entity = 5s64, modules = ["a", "b"] }) = "root.a.b"

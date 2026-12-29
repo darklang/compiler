@@ -20,42 +20,42 @@ false = false
 // ===================================================================
 
 // Equality
-1L == 1L = true
-1L == 2L = false
-5L == 5L = true
-0L == 0L = true
-42L == 42L = true
+1s64 == 1s64 = true
+1s64 == 2s64 = false
+5s64 == 5s64 = true
+0s64 == 0s64 = true
+42s64 == 42s64 = true
 
 // Inequality
-1L != 2L = true
-5L != 5L = false
-0L != 1L = true
-42L != 0L = true
+1s64 != 2s64 = true
+5s64 != 5s64 = false
+0s64 != 1s64 = true
+42s64 != 0s64 = true
 
 // Less than
-1L < 2L = true
-2L < 1L = false
-5L < 5L = false
-0L < 1L = true
-10L < 20L = true
+1s64 < 2s64 = true
+2s64 < 1s64 = false
+5s64 < 5s64 = false
+0s64 < 1s64 = true
+10s64 < 20s64 = true
 
 // Greater than
-2L > 1L = true
-1L > 2L = false
-5L > 5L = false
-20L > 10L = true
+2s64 > 1s64 = true
+1s64 > 2s64 = false
+5s64 > 5s64 = false
+20s64 > 10s64 = true
 
 // Less than or equal
-1L <= 2L = true
-2L <= 2L = true
-3L <= 2L = false
-5L <= 10L = true
+1s64 <= 2s64 = true
+2s64 <= 2s64 = true
+3s64 <= 2s64 = false
+5s64 <= 10s64 = true
 
 // Greater than or equal
-2L >= 1L = true
-2L >= 2L = true
-1L >= 2L = false
-10L >= 5L = true
+2s64 >= 1s64 = true
+2s64 >= 2s64 = true
+1s64 >= 2s64 = false
+10s64 >= 5s64 = true
 
 
 // ===================================================================
@@ -78,16 +78,16 @@ Stdlib.Bool.not (Stdlib.Bool.not(false)) = false
 // ===================================================================
 
 // Comparisons with boolean operators
-1L == 1L && 2L == 2L = true
-1L == 1L && 1L == 2L = false
-1L == 2L || 2L == 2L = true
-1L == 2L || 3L == 4L = false
+1s64 == 1s64 && 2s64 == 2s64 = true
+1s64 == 1s64 && 1s64 == 2s64 = false
+1s64 == 2s64 || 2s64 == 2s64 = true
+1s64 == 2s64 || 3s64 == 4s64 = false
 
 // Negated comparisons
-Stdlib.Bool.not (1L == 1L) = false
-Stdlib.Bool.not (1L == 2L) = true
-Stdlib.Bool.not (5L < 3L) = true
-Stdlib.Bool.not (5L > 3L) = false
+Stdlib.Bool.not (1s64 == 1s64) = false
+Stdlib.Bool.not (1s64 == 2s64) = true
+Stdlib.Bool.not (5s64 < 3s64) = true
+Stdlib.Bool.not (5s64 > 3s64) = false
 
 
 // ===================================================================
@@ -96,20 +96,20 @@ Stdlib.Bool.not (5L > 3L) = false
 
 let x = true in x = true
 let x = false in x = false
-let x = 1L == 1L in x = true
-let x = 1L == 2L in x = false
-let x = 5L < 10L in x = true
+let x = 1s64 == 1s64 in x = true
+let x = 1s64 == 2s64 in x = false
+let x = 5s64 < 10s64 in x = true
 
 // Multiple let bindings
 let x = true in let y = false in x && y = false
 let x = true in let y = false in x || y = true
-let x = 1L < 2L in let y = 3L > 2L in x && y = true
+let x = 1s64 < 2s64 in let y = 3s64 > 2s64 in x && y = true
 
 // Boolean operations in let values
 let x = true && false in x = false
 let x = true || false in x = true
 let x = Stdlib.Bool.not(true) in x = false
-let x = Stdlib.Bool.not (1L == 2L) in x = true
+let x = Stdlib.Bool.not (1s64 == 2s64) in x = true
 
 
 // ===================================================================
@@ -122,16 +122,16 @@ true && (false || true) = true
 (true && false) || (true && true) = true
 
 // Comparisons with arithmetic
-1L + 1L == 2L = true
-3L * 4L == 12L = true
-10L - 5L == 5L = true
-8L / 2L == 4L = true
+1s64 + 1s64 == 2s64 = true
+3s64 * 4s64 == 12s64 = true
+10s64 - 5s64 == 5s64 = true
+8s64 / 2s64 == 4s64 = true
 
 // More complex
-(1L + 2L) < (4L + 5L) = true
-(10L - 3L) > (2L * 2L) = true
-(6L / 2L) == 3L = true
+(1s64 + 2s64) < (4s64 + 5s64) = true
+(10s64 - 3s64) > (2s64 * 2s64) = true
+(6s64 / 2s64) == 3s64 = true
 
 // Negation with arithmetic
-Stdlib.Bool.not (5L + 5L == 11L) = true
-Stdlib.Bool.not (3L * 3L == 9L) = false
+Stdlib.Bool.not (5s64 + 5s64 == 11s64) = true
+Stdlib.Bool.not (3s64 * 3s64 == 9s64) = false

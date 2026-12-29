@@ -9,10 +9,10 @@ let appendAccent (value: String) : String = value + "́" in "e" |> appendAccent 
 "a" + ("b" + "c") = "abc"
 let append (left: String) (right: String) : String = left + right in append("", "é") = "é"
 let add<'a> (left: a) (right: a) : a = left + right; add("e", "́") = "é"
-"a" + 1L = compileerror="Expected"
-1L + "a" = compileerror="Expected"
+"a" + 1s64 = compileerror="Expected"
+1s64 + "a" = compileerror="Expected"
 true + false = compileerror="Operator is unavailable for this type"
-let add<'a> (left: a) (right: a) : a = left + right; add(2L, 3L) = 5L
+let add<'a> (left: a) (right: a) : a = left + right; add(2s64, 3s64) = 5s64
 let add<'a> (left: a) (right: a) : a = left + right; add(true, false) = compileerror="Arithmetic operator requires numeric operands"
 let combine = (fun left right -> left + right) in combine("e", "́") = "é"
 ('a' + 'b') = compileerror="Operator is unavailable for this type"
@@ -21,13 +21,13 @@ Stdlib.Char.toString('a') + "b" = "ab"
 
 let add<'a> (a: a) (b: a) (c: a) (d: a) : a = (a + b) + (c + d); add("e", "́", "!", "?") = "é!?"
 let add<'a> (left: a) (right: a) : a = let values = (left, right) in let (a, b) = values in a + b; add("e", "́") = "é"
-let add<'a> (left: a) (right: a) : a = left + right; (add("e", "́"), add(2L, 3L)) = ("é", 5L)
+let add<'a> (left: a) (right: a) : a = left + right; (add("e", "́"), add(2s64, 3s64)) = ("é", 5s64)
 (fun value -> value + "!")("é") + "?" = "é!?"
 let prefix = "e" in (fun value -> prefix + value)("́") + "!" = "é!"
 // A long specialized chain must fuse without repeated subtree inference.
 let chain<'a> (left: a) (right: a) : a = left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right + left + right; chain("e", "́") = "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
 // Only the stretch around each join is renormalized; it may span a short middle piece.
-let e = "e" in let a = "́" in Stdlib.String.toCodepoints (e + a + a) = [233ul, 769ul]
+let e = "e" in let a = "́" in Stdlib.String.toCodepoints (e + a + a) = [233u32, 769u32]
 let e = "e" in let a = "́" in $"{e}{a}x{e}{a}" = "éxé"
 let e = "e" in $"{e}́!" = "é!"
 let e = "e" in let a = "́" in (e + "x" + a) = "ex́"

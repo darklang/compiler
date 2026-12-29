@@ -80,25 +80,25 @@ markers.
 This is valid and needs only `reset<Int64>` and `reset<Bool>`:
 
 ```dark
-let reset<'a> (_value: a) (n: Int64) : Int64 =
-  if n <= 0L then 0L else 1L + reset true (n - 1L)
-reset 1L 3L
+let reset<'a>(_value: a, n: Int64): Int64 =
+  if n <= 0s64 then 0s64 else 1s64 + reset(true, n - 1s64)
+reset(1s64, 3s64)
 ```
 
-It returns `3L` in both implementations. Parameter permutations are also
+It returns `3` in both implementations. Parameter permutations are also
 finite: `(a, b) -> (b, a)` alternates between at most two instances. Mutual
 calls, specialized function values, and explicit or inferred partial
 applications follow the same rule. Native tests also return tuples and
 tail-call between scalar/string instances to exercise concrete callee selection
 and ownership transfer.
 
-By contrast, this terminating execution returns `3L` in the interpreter but
+By contrast, this terminating execution returns `3` in the interpreter but
 cannot be expanded into a finite set of native function bodies:
 
 ```dark
-let grow<'a> (x: a) (n: Int64) : Int64 =
-  if n <= 0L then 0L else 1L + grow [x] (n - 1L)
-grow 1L 3L
+let grow<'a>(x: a, n: Int64): Int64 =
+  if n <= 0s64 then 0s64 else 1s64 + grow([x], n - 1s64)
+grow(1s64, 3s64)
 ```
 
 Every native instance references another: `Int64`, `List<Int64>`,

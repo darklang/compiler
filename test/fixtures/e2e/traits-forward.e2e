@@ -3,4 +3,4 @@ impl ForwardShow for Int64 =
   let show (value: Int64) : String = "forward"
 trait ForwardShow<'a> =
   let show (value: 'a) : String
-ForwardShow.show(42L) = "forward"
+ForwardShow.show(42s64) = "forward"

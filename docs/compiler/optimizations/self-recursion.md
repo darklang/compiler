@@ -4,8 +4,8 @@ Direct self-recursive tail calls lower to control-flow loops instead of native
 calls. This removes call overhead and keeps stack usage constant.
 
 ```dark
-let sumTo (n: Int64) (acc: Int64) : Int64 =
-  if n <= 0L then acc else sumTo (n - 1L) (acc + n)
+let sumTo(n: Int64, acc: Int64): Int64 =
+  if n <= 0s64 then acc else sumTo(n - 1s64, acc + n)
 ```
 
 ## Lowering

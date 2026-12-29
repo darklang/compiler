@@ -1,21 +1,21 @@
 // Nested matches produce values for ANF atom positions.
 
-let addOne (value: Int64): Int64 = value + 1L; addOne (match true with | true -> 41L | false -> 0L) = 42L
+let addOne (value: Int64): Int64 = value + 1s64; addOne (match true with | true -> 41s64 | false -> 0s64) = 42s64
 
-(match false with | true -> 0L | false -> 41L) + 1L = 42L
+(match false with | true -> 0s64 | false -> 41s64) + 1s64 = 42s64
 
-((match true with | true -> 40L | false -> 0L), 2L) = (40L, 2L)
+((match true with | true -> 40s64 | false -> 0s64), 2s64) = (40s64, 2s64)
 
-[(match false with | true -> 0L | false -> 42L)] = [42L]
+[(match false with | true -> 0s64 | false -> 42s64)] = [42s64]
 
 [(match true with | true -> "forty-two" | false -> "zero")] = ["forty-two"]
 
-match (match true with | true -> (40L, 2L) | false -> (0L, 0L)) with | (first, _) -> first = 40L
+match (match true with | true -> (40s64, 2s64) | false -> (0s64, 0s64)) with | (first, _) -> first = 40s64
 
-type MatchAtomRecord = { value: Int64 } (match false with | true -> MatchAtomRecord { value = 0L } | false -> MatchAtomRecord { value = 42L }).value = 42L
+type MatchAtomRecord = { value: Int64 } (match false with | true -> MatchAtomRecord { value = 0s64 } | false -> MatchAtomRecord { value = 42s64 }).value = 42s64
 
-type MatchAtomField = { value: Int64 } MatchAtomField { value = (match true with | true -> 42L | false -> 0L) }.value = 42L
+type MatchAtomField = { value: Int64 } MatchAtomField { value = (match true with | true -> 42s64 | false -> 0s64) }.value = 42s64
 
-type MatchAtomOption = MatchAtomNone | MatchAtomSome of Int64 match MatchAtomSome (match true with | true -> 42L | false -> 0L) with | MatchAtomSome value -> value | MatchAtomNone -> 0L = 42L
+type MatchAtomOption = MatchAtomNone | MatchAtomSome of Int64 match MatchAtomSome (match true with | true -> 42s64 | false -> 0s64) with | MatchAtomSome value -> value | MatchAtomNone -> 0s64 = 42s64
 
-if (match false with | true -> false | false -> true) then 42L else 0L = 42L
+if (match false with | true -> false | false -> true) then 42s64 else 0s64 = 42s64

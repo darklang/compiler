@@ -32,12 +32,26 @@ PROJECT = BENCHMARKS.parent
 INFRASTRUCTURE = BENCHMARKS / "infrastructure"
 
 
-def materialize_parent_sources(repo: Path, parent: str, problems: Path, names: list[str]) -> None:
+def materialize_parent_sources(
+    repo: Path,
+    parent: str,
+    problems: Path,
+    names: list[str],
+    exported: Path | None = None,
+) -> None:
     for name in names:
         source = Path(name) / "dark/main.dark"
-        contents = subprocess.check_output(
-            ["git", "-C", repo, "show", f"{parent}:benchmarks/problems/{source.as_posix()}"],
-        )
+        reference = f"{parent}:benchmarks/problems/{source.as_posix()}"
+        if exported is None:
+            contents = subprocess.check_output(["git", "-C", repo, "show", reference])
+        else:
+            contents = (exported / source).read_bytes()
+            expected = git(repo, "rev-parse", "--verify", reference)
+            actual = subprocess.check_output(
+                ["git", "-C", repo, "hash-object", "--stdin"], input=contents,
+            ).decode().strip()
+            if actual != expected:
+                raise BaselineError(f"Exported source does not match {reference}")
         target = problems / source
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(contents)
@@ -115,7 +129,9 @@ def render_report(
     return "\n".join(lines) + "\n"
 
 
-def verify(parent: str, parent_compiler: Path, output: Path) -> int:
+def verify(
+    parent: str, parent_compiler: Path, output: Path, exported: Path | None = None,
+) -> int:
     head = git(PROJECT, "rev-parse", "HEAD")
     names = load_profile(BENCHMARKS, "full")
     subprocess.run([sys.executable, INFRASTRUCTURE / "benchmark_parity.py", "check-profile", "full"], check=True)
@@ -123,10 +139,9 @@ def verify(parent: str, parent_compiler: Path, output: Path) -> int:
     candidate = output / "head"
     base.mkdir(parents=True)
     candidate.mkdir()
-    # The source gate permits the audited Int64 index migration. Each compiler
-    # requires the argument types from its own revision.
+    # Each compiler uses the workload sources from its own revision.
     parent_problems = base / "problems"
-    materialize_parent_sources(PROJECT, parent, parent_problems, names)
+    materialize_parent_sources(PROJECT, parent, parent_problems, names, exported)
     build_and_smoke(parent_compiler, parent, base / "binaries", names, parent_problems)
     build_and_smoke(
         PROJECT / "_build/default/bin/dark.exe", head, candidate / "binaries", names,
@@ -169,10 +184,11 @@ def main() -> int:
     parser.add_argument("--parent", required=True)
     parser.add_argument("--parent-compiler", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--parent-sources", type=Path, help="Exported parent benchmarks/problems directory")
     args = parser.parse_args()
     try:
         parent = resolve_parent(PROJECT, args.parent)
-        return verify(parent, args.parent_compiler.resolve(), args.output.resolve())
+        return verify(parent, args.parent_compiler.resolve(), args.output.resolve(), args.parent_sources)
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         print(f"Benchmark verification failed: {error}", file=sys.stderr)
         return 1

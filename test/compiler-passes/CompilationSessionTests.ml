@@ -580,8 +580,8 @@ let testLibraryReuse (stdlib : C.stdlibResult) () =
   in
   let source name =
     "let " ^ name ^ " (value: Int64) : String =\n"
-    ^ "    if value <= 0L then Stdlib.Int64.toString(value)\n    else " ^ name
-    ^ " (value - 1L)\n\n" ^ name ^ "(1L)"
+    ^ "    if value <= 0s64 then Stdlib.Int64.toString(value)\n    else " ^ name
+    ^ " (value - 1s64)\n\n" ^ name ^ "(1s64)"
   in
   let* _ = run (source "first_user_function") in
   let second = source "second_user_function" in

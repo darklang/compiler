@@ -6,66 +6,66 @@ let applicationLayoutPair (a: Int64) (b: Int64) : (Int64 * Int64) = (a, b)
  result) = "\nx"
 
 // A dedented else still belongs to the initializer's conditional.
-(let value = 20L
+(let value = 20s64
  let result =
      if true then
-         let extra = 22L in
+         let extra = 22s64 in
          value + extra
      else
-         0L
+         0s64
  in
- result) = 42L
+ result) = 42s64
 
 (let result =
      Stdlib.String.append(Stdlib.String.newline, ("x"))
  in
  result) = "\nx"
 
-(let value = 20L
- let result = Stdlib.Int64.add(value, (Stdlib.Int64.add(21L, 1L)))
- result) = 42L
+(let value = 20s64
+ let result = Stdlib.Int64.add(value, (Stdlib.Int64.add(21s64, 1s64)))
+ result) = 42s64
 
-(let value = 20L
- let result = Stdlib.Int64.add(value, (Stdlib.Int64.add(21L, 1L)))
- result + 1L) = 43L
+(let value = 20s64
+ let result = Stdlib.Int64.add(value, (Stdlib.Int64.add(21s64, 1s64)))
+ result + 1s64) = 43s64
 
-(let values = [1L, 2L, 3L]
- let result = Stdlib.List.map(values, (fun n -> n * 2L))
- result) = [2L, 4L, 6L]
+(let values = [1s64, 2s64, 3s64]
+ let result = Stdlib.List.map(values, (fun n -> n * 2s64))
+ result) = [2s64, 4s64, 6s64]
 
 // An explicit `in` inside the initializer belongs to its nested binding.
-(let values = [1L, 2L, 3L]
- let result = Stdlib.List.map(values, (fun n -> let increment = 1L in n + increment))
- result) = [2L, 3L, 4L]
+(let values = [1s64, 2s64, 3s64]
+ let result = Stdlib.List.map(values, (fun n -> let increment = 1s64 in n + increment))
+ result) = [2s64, 3s64, 4s64]
 
 // Tuple bindings use the same initializer/body boundary.
-(let value = 20L
- let (a, b) = applicationLayoutPair(value, (22L))
- a + b) = 42L
+(let value = 20s64
+ let (a, b) = applicationLayoutPair(value, (22s64))
+ a + b) = 42s64
 
 // Arguments indented past the callee continue the initializer's application.
-(let value = 20L
+(let value = 20s64
  let result = Stdlib.Int64.add(value,
-                 (Stdlib.Int64.add(21L, 1L)))
- result) = 42L
+                 (Stdlib.Int64.add(21s64, 1s64)))
+ result) = 42s64
 
 // Explicit `in` and comments retain the same binding boundary.
-(let value = 20L
- let result = Stdlib.Int64.add(value, (Stdlib.Int64.add(21L, 1L))) in
- result) = 42L
+(let value = 20s64
+ let result = Stdlib.Int64.add(value, (Stdlib.Int64.add(21s64, 1s64))) in
+ result) = 42s64
 
-(let value = 20L
- let result = Stdlib.Int64.add(value, (Stdlib.Int64.add(21L, 1L)))
+(let value = 20s64
+ let result = Stdlib.Int64.add(value, (Stdlib.Int64.add(21s64, 1s64)))
  // The body starts after this comment.
- result) = 42L
+ result) = 42s64
 
 // An initializer can begin on the following indented line.
-(let value = 20L
+(let value = 20s64
  let result =
-     Stdlib.Int64.add(value, (Stdlib.Int64.add(21L, 1L)))
- result) = 42L
+     Stdlib.Int64.add(value, (Stdlib.Int64.add(21s64, 1s64)))
+ result) = 42s64
 
-(let values = [1L, 2L, 3L]
+(let values = [1s64, 2s64, 3s64]
  let result =
-     Stdlib.List.map(values, (fun n -> n * 2L))
- result) = [2L, 4L, 6L]
+     Stdlib.List.map(values, (fun n -> n * 2s64))
+ result) = [2s64, 4s64, 6s64]

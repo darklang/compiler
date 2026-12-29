@@ -10,90 +10,90 @@
 // Build [1, 2, 3, ..., n] with O(1) prepend, then reverse once.
 let buildTree (n: Int64) (count: Int64) (tree: List<Int64>): List<Int64> =
     if n > count then Builtin.listReverse(tree)
-    else buildTree((n + 1L), count, (Stdlib.List.__push(tree, n)))
+    else buildTree((n + 1s64), count, (Stdlib.List.__push(tree, n)))
 
 // Build tree with push (front): [n, n-1, ..., 2, 1]
 let buildTreeFront (n: Int64) (count: Int64) (tree: List<Int64>): List<Int64> =
-    if n > count then tree else buildTreeFront((n + 1L), count, (Stdlib.List.__push(tree, n)))
+    if n > count then tree else buildTreeFront((n + 1s64), count, (Stdlib.List.__push(tree, n)))
 
 // Verify all indices have correct values (for pushBack-built tree)
 // Returns count of correct values
 let verifyIndices (tree: List<Int64>) (idx: Int64) (count: Int64) (correct: Int64): Int64 =
     if idx >= count then correct
     else
-        let expected = idx + 1L in
-        let actual = Stdlib.Option.withDefault((Builtin.listGetAt(tree, idx)), (-1L)) in
-        let newCorrect = if actual == expected then correct + 1L else correct in
-        verifyIndices(tree, (idx + 1L), count, newCorrect)
+        let expected = idx + 1s64 in
+        let actual = Stdlib.Option.withDefault((Builtin.listGetAt(tree, idx)), (-1s64)) in
+        let newCorrect = if actual == expected then correct + 1s64 else correct in
+        verifyIndices(tree, (idx + 1s64), count, newCorrect)
 
 // Sum all elements via getAt
 let sumTree (tree: List<Int64>) (idx: Int64) (count: Int64) (acc: Int64): Int64 =
     if idx >= count then acc
     else
-        let value = Stdlib.Option.withDefault((Builtin.listGetAt(tree, idx)), 0L) in
-        sumTree(tree, (idx + 1L), count, (acc + value))
+        let value = Stdlib.Option.withDefault((Builtin.listGetAt(tree, idx)), 0s64) in
+        sumTree(tree, (idx + 1s64), count, (acc + value))
 
 // Build tree with mixed push/pushBack
 let buildMixed (n: Int64) (count: Int64) (tree: List<Int64>): List<Int64> =
     if n > count then tree
     else
-        let newTree = if n % 2L == 0L then Stdlib.List.__push(tree, n) else Stdlib.List.__pushBack(tree, n) in
-        buildMixed((n + 1L), count, newTree)
+        let newTree = if n % 2s64 == 0s64 then Stdlib.List.__push(tree, n) else Stdlib.List.__pushBack(tree, n) in
+        buildMixed((n + 1s64), count, newTree)
 
 // ===================================================================
 // Scale Tests - Large Tree Construction
 // ===================================================================
 
 // Build 100 elements
-Stdlib.List.__length (buildTree(1L, 100L, (Stdlib.List.__empty ()))) = 100L
+Stdlib.List.__length (buildTree(1s64, 100s64, (Stdlib.List.__empty ()))) = 100s64
 
 // Build 500 elements
-Stdlib.List.__length (buildTree(1L, 500L, (Stdlib.List.__empty ()))) = 500L
+Stdlib.List.__length (buildTree(1s64, 500s64, (Stdlib.List.__empty ()))) = 500s64
 
 // Build 1000 elements
-Stdlib.List.__length (buildTree(1L, 1000L, (Stdlib.List.__empty ()))) = 1000L
+Stdlib.List.__length (buildTree(1s64, 1000s64, (Stdlib.List.__empty ()))) = 1000s64
 
 // ===================================================================
 // Index Verification - getAt returns correct values
 // ===================================================================
 
 // 100 elements: verify all indices
-verifyIndices((buildTree(1L, 100L, (Stdlib.List.__empty ()))), 0L, 100L, 0L) = 100L
+verifyIndices((buildTree(1s64, 100s64, (Stdlib.List.__empty ()))), 0s64, 100s64, 0s64) = 100s64
 
 // 500 elements: verify all indices
-verifyIndices((buildTree(1L, 500L, (Stdlib.List.__empty ()))), 0L, 500L, 0L) = 500L
+verifyIndices((buildTree(1s64, 500s64, (Stdlib.List.__empty ()))), 0s64, 500s64, 0s64) = 500s64
 
 // 1000 elements: verify all indices
-verifyIndices((buildTree(1L, 1000L, (Stdlib.List.__empty ()))), 0L, 1000L, 0L) = 1000L
+verifyIndices((buildTree(1s64, 1000s64, (Stdlib.List.__empty ()))), 0s64, 1000s64, 0s64) = 1000s64
 
 // ===================================================================
 // Sum Verification - Mathematical correctness
 // ===================================================================
 
 // Sum of 1..100 = 5050
-sumTree((buildTree(1L, 100L, (Stdlib.List.__empty ()))), 0L, 100L, 0L) = 5050L
+sumTree((buildTree(1s64, 100s64, (Stdlib.List.__empty ()))), 0s64, 100s64, 0s64) = 5050s64
 
 // Sum of 1..500 = 125250
-sumTree((buildTree(1L, 500L, (Stdlib.List.__empty ()))), 0L, 500L, 0L) = 125250L
+sumTree((buildTree(1s64, 500s64, (Stdlib.List.__empty ()))), 0s64, 500s64, 0s64) = 125250s64
 
 // Sum of 1..1000 = 500500
-sumTree((buildTree(1L, 1000L, (Stdlib.List.__empty ()))), 0L, 1000L, 0L) = 500500L
+sumTree((buildTree(1s64, 1000s64, (Stdlib.List.__empty ()))), 0s64, 1000s64, 0s64) = 500500s64
 
 // ===================================================================
 // Push/PushBack Consistency
 // ===================================================================
 
 // pushBack then head = first element
-Stdlib.Option.withDefault((Stdlib.List.__head (buildTree(1L, 100L, (Stdlib.List.__empty ())))), (-1L)) = 1L
+Stdlib.Option.withDefault((Stdlib.List.__head (buildTree(1s64, 100s64, (Stdlib.List.__empty ())))), (-1s64)) = 1s64
 
 // pushBack then last = last element pushed
-Stdlib.Option.withDefault((Stdlib.List.__last (buildTree(1L, 100L, (Stdlib.List.__empty ())))), (-1L)) = 100L
+Stdlib.Option.withDefault((Stdlib.List.__last (buildTree(1s64, 100s64, (Stdlib.List.__empty ())))), (-1s64)) = 100s64
 
 // push (front) then head = last element pushed
-Stdlib.Option.withDefault((Stdlib.List.__head (buildTreeFront(1L, 100L, (Stdlib.List.__empty ())))), (-1L)) = 100L
+Stdlib.Option.withDefault((Stdlib.List.__head (buildTreeFront(1s64, 100s64, (Stdlib.List.__empty ())))), (-1s64)) = 100s64
 
 // push (front) then last = first element pushed
-Stdlib.Option.withDefault((Stdlib.List.__last (buildTreeFront(1L, 100L, (Stdlib.List.__empty ())))), (-1L)) = 1L
+Stdlib.Option.withDefault((Stdlib.List.__last (buildTreeFront(1s64, 100s64, (Stdlib.List.__empty ())))), (-1s64)) = 1s64
 
 // ===================================================================
 // setAt Preserves Other Elements
@@ -101,69 +101,69 @@ Stdlib.Option.withDefault((Stdlib.List.__last (buildTreeFront(1L, 100L, (Stdlib.
 
 // setAt middle, check neighbors unchanged
 let testSetAt (): Int64 =
-    let t1 = buildTree(1L, 100L, (Stdlib.List.__empty ())) in
-    let t2 = Stdlib.List.__setAt(t1, 50L, 999L) in
-    let v49 = Stdlib.Option.withDefault((Builtin.listGetAt(t2, 49L)), (-1L)) in
-    let v50 = Stdlib.Option.withDefault((Builtin.listGetAt(t2, 50L)), (-1L)) in
-    let v51 = Stdlib.Option.withDefault((Builtin.listGetAt(t2, 51L)), (-1L)) in
-    v49 * 10000L + v50 * 100L + v51
+    let t1 = buildTree(1s64, 100s64, (Stdlib.List.__empty ())) in
+    let t2 = Stdlib.List.__setAt(t1, 50s64, 999s64) in
+    let v49 = Stdlib.Option.withDefault((Builtin.listGetAt(t2, 49s64)), (-1s64)) in
+    let v50 = Stdlib.Option.withDefault((Builtin.listGetAt(t2, 50s64)), (-1s64)) in
+    let v51 = Stdlib.Option.withDefault((Builtin.listGetAt(t2, 51s64)), (-1s64)) in
+    v49 * 10000s64 + v50 * 100s64 + v51
 
-testSetAt () = 599952L
+testSetAt () = 599952s64
 
 // setAt first element
-let t = Stdlib.List.__setAt((buildTree(1L, 10L, (Stdlib.List.__empty ()))), 0L, 999L) in Stdlib.Option.withDefault((Stdlib.List.__head(t)), (-1L)) = 999L
+let t = Stdlib.List.__setAt((buildTree(1s64, 10s64, (Stdlib.List.__empty ()))), 0s64, 999s64) in Stdlib.Option.withDefault((Stdlib.List.__head(t)), (-1s64)) = 999s64
 
 // setAt last element
-let t = Stdlib.List.__setAt((buildTree(1L, 10L, (Stdlib.List.__empty ()))), 9L, 999L) in Stdlib.Option.withDefault((Stdlib.List.__last(t)), (-1L)) = 999L
+let t = Stdlib.List.__setAt((buildTree(1s64, 10s64, (Stdlib.List.__empty ()))), 9s64, 999s64) in Stdlib.Option.withDefault((Stdlib.List.__last(t)), (-1s64)) = 999s64
 
 // ===================================================================
 // Concat Verification
 // ===================================================================
 
 // Concat two 50-element trees = 100 elements
-let t1 = buildTree(1L, 50L, (Stdlib.List.__empty ())) in let t2 = buildTree(51L, 100L, (Stdlib.List.__empty ())) in Stdlib.List.__length (Stdlib.List.__concat(t1, t2)) = 100L
+let t1 = buildTree(1s64, 50s64, (Stdlib.List.__empty ())) in let t2 = buildTree(51s64, 100s64, (Stdlib.List.__empty ())) in Stdlib.List.__length (Stdlib.List.__concat(t1, t2)) = 100s64
 
 // Concat preserves head from first tree
-let t1 = buildTree(1L, 50L, (Stdlib.List.__empty ())) in let t2 = buildTree(51L, 100L, (Stdlib.List.__empty ())) in Stdlib.Option.withDefault((Stdlib.List.__head (Stdlib.List.__concat(t1, t2))), (-1L)) = 1L
+let t1 = buildTree(1s64, 50s64, (Stdlib.List.__empty ())) in let t2 = buildTree(51s64, 100s64, (Stdlib.List.__empty ())) in Stdlib.Option.withDefault((Stdlib.List.__head (Stdlib.List.__concat(t1, t2))), (-1s64)) = 1s64
 
 // Concat preserves last from second tree
-let t1 = buildTree(1L, 50L, (Stdlib.List.__empty ())) in let t2 = buildTree(51L, 100L, (Stdlib.List.__empty ())) in Stdlib.Option.withDefault((Stdlib.List.__last (Stdlib.List.__concat(t1, t2))), (-1L)) = 100L
+let t1 = buildTree(1s64, 50s64, (Stdlib.List.__empty ())) in let t2 = buildTree(51s64, 100s64, (Stdlib.List.__empty ())) in Stdlib.Option.withDefault((Stdlib.List.__last (Stdlib.List.__concat(t1, t2))), (-1s64)) = 100s64
 
 // ===================================================================
 // Property: Length Invariants
 // ===================================================================
 
 // push increases length by 1
-let t = buildTree(1L, 10L, (Stdlib.List.__empty ())) in Stdlib.List.__length (Stdlib.List.__push(t, 0L)) = 11L
+let t = buildTree(1s64, 10s64, (Stdlib.List.__empty ())) in Stdlib.List.__length (Stdlib.List.__push(t, 0s64)) = 11s64
 
 // pushBack increases length by 1
-let t = buildTree(1L, 10L, (Stdlib.List.__empty ())) in Stdlib.List.__length (Stdlib.List.__pushBack(t, 11L)) = 11L
+let t = buildTree(1s64, 10s64, (Stdlib.List.__empty ())) in Stdlib.List.__length (Stdlib.List.__pushBack(t, 11s64)) = 11s64
 
 // tail decreases length by 1
-let t = buildTree(1L, 10L, (Stdlib.List.__empty ())) in Stdlib.List.__length (Stdlib.List.__tail(t)) = 9L
+let t = buildTree(1s64, 10s64, (Stdlib.List.__empty ())) in Stdlib.List.__length (Stdlib.List.__tail(t)) = 9s64
 
 // init decreases length by 1
-let t = buildTree(1L, 10L, (Stdlib.List.__empty ())) in Stdlib.List.__length (Stdlib.List.__init(t)) = 9L
+let t = buildTree(1s64, 10s64, (Stdlib.List.__empty ())) in Stdlib.List.__length (Stdlib.List.__init(t)) = 9s64
 
 // ===================================================================
 // Property: head/last Correctness
 // ===================================================================
 
 // head equals getAt(0)
-let t = buildTree(1L, 100L, (Stdlib.List.__empty ())) in let h = Stdlib.Option.withDefault((Stdlib.List.__head(t)), (-1L)) in let g = Stdlib.Option.withDefault((Builtin.listGetAt(t, 0L)), (-2L)) in h == g = true
+let t = buildTree(1s64, 100s64, (Stdlib.List.__empty ())) in let h = Stdlib.Option.withDefault((Stdlib.List.__head(t)), (-1s64)) in let g = Stdlib.Option.withDefault((Builtin.listGetAt(t, 0s64)), (-2s64)) in h == g = true
 
 // last equals getAt(length-1)
-let t = buildTree(1L, 100L, (Stdlib.List.__empty ())) in let l = Stdlib.Option.withDefault((Stdlib.List.__last(t)), (-1L)) in let len = Stdlib.List.__length(t) in let g = Stdlib.Option.withDefault((Builtin.listGetAt(t, (len - 1L))), (-2L)) in l == g = true
+let t = buildTree(1s64, 100s64, (Stdlib.List.__empty ())) in let l = Stdlib.Option.withDefault((Stdlib.List.__last(t)), (-1s64)) in let len = Stdlib.List.__length(t) in let g = Stdlib.Option.withDefault((Builtin.listGetAt(t, (len - 1s64))), (-2s64)) in l == g = true
 
 // ===================================================================
 // Property: pushBack-last and push-head
 // ===================================================================
 
 // pushBack then last returns pushed value
-Stdlib.Option.withDefault((Stdlib.List.__last (Stdlib.List.__pushBack((buildTree(1L, 10L, (Stdlib.List.__empty ()))), 999L))), (-1L)) = 999L
+Stdlib.Option.withDefault((Stdlib.List.__last (Stdlib.List.__pushBack((buildTree(1s64, 10s64, (Stdlib.List.__empty ()))), 999s64))), (-1s64)) = 999s64
 
 // push then head returns pushed value
-Stdlib.Option.withDefault((Stdlib.List.__head (Stdlib.List.__push((buildTree(1L, 10L, (Stdlib.List.__empty ()))), 999L))), (-1L)) = 999L
+Stdlib.Option.withDefault((Stdlib.List.__head (Stdlib.List.__push((buildTree(1s64, 10s64, (Stdlib.List.__empty ()))), 999s64))), (-1s64)) = 999s64
 
 // ===================================================================
 // Empty Tree Edge Cases
@@ -173,7 +173,7 @@ Stdlib.Option.withDefault((Stdlib.List.__head (Stdlib.List.__push((buildTree(1L,
 Stdlib.List.__isEmpty (Stdlib.List.__empty ()) = true
 
 // isEmpty on non-empty
-Stdlib.List.__isEmpty (Stdlib.List.__singleton(1L)) = false
+Stdlib.List.__isEmpty (Stdlib.List.__singleton(1s64)) = false
 
 // head on empty returns None
 Stdlib.Option.isNone (Stdlib.List.__head (Stdlib.List.__empty ())) = true
@@ -182,43 +182,43 @@ Stdlib.Option.isNone (Stdlib.List.__head (Stdlib.List.__empty ())) = true
 Stdlib.Option.isNone (Stdlib.List.__last (Stdlib.List.__empty ())) = true
 
 // getAt on empty returns None
-Stdlib.Option.isNone (Builtin.listGetAt((Stdlib.List.__empty ()), 0L)) = true
+Stdlib.Option.isNone (Builtin.listGetAt((Stdlib.List.__empty ()), 0s64)) = true
 
 // ===================================================================
 // Mixed Operations
 // ===================================================================
 
 // Mixed push/pushBack maintains length
-Stdlib.List.__length (buildMixed(1L, 100L, (Stdlib.List.__empty ()))) = 100L
+Stdlib.List.__length (buildMixed(1s64, 100s64, (Stdlib.List.__empty ()))) = 100s64
 
 // ===================================================================
 // Deep operation chains formerly exposed a FingerTree-specific bug.
 // ===================================================================
 
 // 3 tails + headUnsafe
-let nums = Stdlib.List.__pushBack((Stdlib.List.__pushBack((Stdlib.List.__pushBack((Stdlib.List.__pushBack((Stdlib.List.__pushBack((Stdlib.List.__empty ()), 1L)), 2L)), 3L)), 4L)), 5L) in let rest0 = Stdlib.List.__tail(nums) in let rest1 = Stdlib.List.__tail(rest0) in let rest2 = Stdlib.List.__tail(rest1) in Stdlib.List.__headUnsafe(rest2) = 4L
+let nums = Stdlib.List.__pushBack((Stdlib.List.__pushBack((Stdlib.List.__pushBack((Stdlib.List.__pushBack((Stdlib.List.__pushBack((Stdlib.List.__empty ()), 1s64)), 2s64)), 3s64)), 4s64)), 5s64) in let rest0 = Stdlib.List.__tail(nums) in let rest1 = Stdlib.List.__tail(rest0) in let rest2 = Stdlib.List.__tail(rest1) in Stdlib.List.__headUnsafe(rest2) = 4s64
 
 // Length after 4 tails
-let nums = Stdlib.List.__pushBack((Stdlib.List.__pushBack((Stdlib.List.__pushBack((Stdlib.List.__pushBack((Stdlib.List.__pushBack((Stdlib.List.__empty ()), 1L)), 2L)), 3L)), 4L)), 5L) in let rest0 = Stdlib.List.__tail(nums) in let rest1 = Stdlib.List.__tail(rest0) in let rest2 = Stdlib.List.__tail(rest1) in let rest3 = Stdlib.List.__tail(rest2) in Stdlib.List.__length(rest3) = 1L
+let nums = Stdlib.List.__pushBack((Stdlib.List.__pushBack((Stdlib.List.__pushBack((Stdlib.List.__pushBack((Stdlib.List.__pushBack((Stdlib.List.__empty ()), 1s64)), 2s64)), 3s64)), 4s64)), 5s64) in let rest0 = Stdlib.List.__tail(nums) in let rest1 = Stdlib.List.__tail(rest0) in let rest2 = Stdlib.List.__tail(rest1) in let rest3 = Stdlib.List.__tail(rest2) in Stdlib.List.__length(rest3) = 1s64
 
 // 4 tails + headUnsafe
-let nums = Stdlib.List.__pushBack((Stdlib.List.__pushBack((Stdlib.List.__pushBack((Stdlib.List.__pushBack((Stdlib.List.__pushBack((Stdlib.List.__empty ()), 1L)), 2L)), 3L)), 4L)), 5L) in let rest0 = Stdlib.List.__tail(nums) in let rest1 = Stdlib.List.__tail(rest0) in let rest2 = Stdlib.List.__tail(rest1) in let rest3 = Stdlib.List.__tail(rest2) in Stdlib.List.__headUnsafe(rest3) = 5L
+let nums = Stdlib.List.__pushBack((Stdlib.List.__pushBack((Stdlib.List.__pushBack((Stdlib.List.__pushBack((Stdlib.List.__pushBack((Stdlib.List.__empty ()), 1s64)), 2s64)), 3s64)), 4s64)), 5s64) in let rest0 = Stdlib.List.__tail(nums) in let rest1 = Stdlib.List.__tail(rest0) in let rest2 = Stdlib.List.__tail(rest1) in let rest3 = Stdlib.List.__tail(rest2) in Stdlib.List.__headUnsafe(rest3) = 5s64
 
 // 6 element tree with 5 tails
-let nums = Stdlib.List.__pushBack((Stdlib.List.__pushBack((Stdlib.List.__pushBack((Stdlib.List.__pushBack((Stdlib.List.__pushBack((Stdlib.List.__pushBack((Stdlib.List.__empty ()), 1L)), 2L)), 3L)), 4L)), 5L)), 6L) in let rest0 = Stdlib.List.__tail(nums) in let rest1 = Stdlib.List.__tail(rest0) in let rest2 = Stdlib.List.__tail(rest1) in let rest3 = Stdlib.List.__tail(rest2) in let rest4 = Stdlib.List.__tail(rest3) in Stdlib.List.__headUnsafe(rest4) = 6L
+let nums = Stdlib.List.__pushBack((Stdlib.List.__pushBack((Stdlib.List.__pushBack((Stdlib.List.__pushBack((Stdlib.List.__pushBack((Stdlib.List.__pushBack((Stdlib.List.__empty ()), 1s64)), 2s64)), 3s64)), 4s64)), 5s64)), 6s64) in let rest0 = Stdlib.List.__tail(nums) in let rest1 = Stdlib.List.__tail(rest0) in let rest2 = Stdlib.List.__tail(rest1) in let rest3 = Stdlib.List.__tail(rest2) in let rest4 = Stdlib.List.__tail(rest3) in Stdlib.List.__headUnsafe(rest4) = 6s64
 
 // ===================================================================
 // Spot Checks on Large Trees
 // ===================================================================
 
 // 10000 elements: verify length
-Stdlib.List.__length (buildTree(1L, 10000L, (Stdlib.List.__empty ()))) = 10000L
+Stdlib.List.__length (buildTree(1s64, 10000s64, (Stdlib.List.__empty ()))) = 10000s64
 
 // 10000 elements: verify head
-Stdlib.Option.withDefault((Stdlib.List.__head (buildTree(1L, 10000L, (Stdlib.List.__empty ())))), (-1L)) = 1L
+Stdlib.Option.withDefault((Stdlib.List.__head (buildTree(1s64, 10000s64, (Stdlib.List.__empty ())))), (-1s64)) = 1s64
 
 // 10000 elements: verify last
-Stdlib.Option.withDefault((Stdlib.List.__last (buildTree(1L, 10000L, (Stdlib.List.__empty ())))), (-1L)) = 10000L
+Stdlib.Option.withDefault((Stdlib.List.__last (buildTree(1s64, 10000s64, (Stdlib.List.__empty ())))), (-1s64)) = 10000s64
 
 // 10000 elements: verify middle element
-Stdlib.Option.withDefault((Builtin.listGetAt((buildTree(1L, 10000L, (Stdlib.List.__empty ()))), 4999L)), (-1L)) = 5000L
+Stdlib.Option.withDefault((Builtin.listGetAt((buildTree(1s64, 10000s64, (Stdlib.List.__empty ()))), 4999s64)), (-1s64)) = 5000s64

@@ -73,7 +73,7 @@ let trace (spheres: List<Sphere>) (ray: Ray) (light: Vec3) : Color =
     | Some hit -> shade(spheres, ray, hit, light)
 
 let pixelColor (spheres: List<Sphere>) (light: Vec3) (size: Int64) (x: Int64) (y: Int64) : Color =
-    let denominator = Stdlib.Int64.toFloat64 (size - 1L) in
+    let denominator = Stdlib.Int64.toFloat64 (size - 1s64) in
     let screenX = 2.0 * Stdlib.Int64.toFloat64(x) / denominator - 1.0 in
     let screenY = 1.0 - 2.0 * Stdlib.Int64.toFloat64(y) / denominator in
     let camera = vector(0.0, 0.0, (-5.0)) in
@@ -84,30 +84,30 @@ let addPixel (result: Int64) (index: Int64) (pixel: Color) : Int64 =
     let red = Builtin.unwrap (Stdlib.Int64.fromFloat64 (pixel.red * 1000000.0)) in
     let green = Builtin.unwrap (Stdlib.Int64.fromFloat64 (pixel.green * 1000000.0)) in
     let blue = Builtin.unwrap (Stdlib.Int64.fromFloat64 (pixel.blue * 1000000.0)) in
-    (result + (red * 3L + green * 5L + blue * 7L) * (index + 1L)) % 1000000007L
+    (result + (red * 3s64 + green * 5s64 + blue * 7s64) * (index + 1s64)) % 1000000007s64
 
 let renderRow (spheres: List<Sphere>) (light: Vec3) (size: Int64) (y: Int64) (x: Int64) (result: Int64) : Int64 =
     if x >= size then result
     else
         let index = y * size + x in
-        renderRow(spheres, light, size, y, (x + 1L), (addPixel(result, index, (pixelColor(spheres, light, size, x, y)))))
+        renderRow(spheres, light, size, y, (x + 1s64), (addPixel(result, index, (pixelColor(spheres, light, size, x, y)))))
 
 let render (spheres: List<Sphere>) (light: Vec3) (size: Int64) (y: Int64) (result: Int64) : Int64 =
     if y >= size then result
-    else render(spheres, light, size, (y + 1L), (renderRow(spheres, light, size, y, 0L, result)))
+    else render(spheres, light, size, (y + 1s64), (renderRow(spheres, light, size, y, 0s64, result)))
 
 let repeatRender (remaining: Int64) (spheres: List<Sphere>) (light: Vec3) (size: Int64) (result: Int64) : Int64 =
-    if remaining <= 0L then result
-    else repeatRender((remaining - 1L), spheres, light, size, ((result + render(spheres, light, size, 0L, 0L)) % 1000000007L))
+    if remaining <= 0s64 then result
+    else repeatRender((remaining - 1s64), spheres, light, size, ((result + render(spheres, light, size, 0s64, 0s64)) % 1000000007s64))
 
 let benchmarkArg (index: Int64) : Int64 =
     match Stdlib.Cli.__Args.int64(index) with
     | Ok value -> value
     | Error message -> Builtin.crash(message)
 
-let size = benchmarkArg(0L) in
-let repetitions = benchmarkArg(1L) in
-if size < 2L || repetitions <= 0L then Builtin.crash("ray tracer size must be at least two and repetitions must be positive")
+let size = benchmarkArg(0s64) in
+let repetitions = benchmarkArg(1s64) in
+if size < 2s64 || repetitions <= 0s64 then Builtin.crash("ray tracer size must be at least two and repetitions must be positive")
 else
     let spheres = [
         Sphere { center = vector(0.0, 0.0, 0.0), radius = 1.0, color = color(0.90, 0.22, 0.18) },
@@ -115,4 +115,4 @@ else
         Sphere { center = vector(1.35, 0.15, 1.0), radius = 0.80, color = color(0.18, 0.38, 0.92) },
         Sphere { center = vector(0.0, (-101.0), 1.5), radius = 100.0, color = color(0.72, 0.70, 0.62) }
     ] in
-    Builtin.printLine (Stdlib.Int64.toString (repeatRender(repetitions, spheres, (vector((-4.0), 5.0, (-3.0))), size, 0L)))
+    Builtin.printLine (Stdlib.Int64.toString (repeatRender(repetitions, spheres, (vector((-4.0), 5.0, (-3.0))), size, 0s64)))

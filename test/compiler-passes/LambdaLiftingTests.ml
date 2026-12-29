@@ -43,7 +43,7 @@ let convertProgramToAnf typedAst =
 let testLetBoundTupleReturnType () =
   let source =
     "let apply (f: Int64 -> (Int64 * Int64)) (x: Int64) : (Int64 * Int64) = f(x)\n"
-    ^ "apply((fun x -> let t = (x, x + 1L) in t), 1L)"
+    ^ "apply((fun x -> let t = (x, x + 1s64) in t), 1s64)"
   in
   match WrittenParsing.parse Validation.Script source with
   | Error error -> Error ("Parse error: " ^ error)

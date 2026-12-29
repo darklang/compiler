@@ -38,4 +38,4 @@ match (4611686018427387904z, -1z) with | (first, _) -> first = 46116860184273879
 let captured = 4611686018427387904z in (fun offset -> captured + offset) (-1z) = 4611686018427387903z
 
 // Large binary shifts and decimal formatting scale with limb count.
-Stdlib.String.length (Stdlib.BigInt.toString (Stdlib.BigInt.shiftLeft(1z, 100000z))) = 30103L
+Stdlib.String.length (Stdlib.BigInt.toString (Stdlib.BigInt.shiftLeft(1z, 100000z))) = 30103s64

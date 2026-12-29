@@ -10,5 +10,5 @@ Stdlib.List.map2([1.0], [2.0], (fun a b -> a - b)) = Ok([-1.0])
 let int8Differences (xs: List<Int8>) (ys: List<Int8>) : List<Int8> =
   Stdlib.List.map2Shortest(xs, ys, (fun a b -> a - b))
 int8Differences([], []) = []
-int8Differences([3y], [1y]) = [2y]
+int8Differences([3s8], [1s8]) = [2s8]
 Stdlib.Dict.mergeWith((Dict { "a": 1.5 }), (Dict { "a": 2.0 }), (fun k l r -> l + r)) = Dict { "a": 3.5 }

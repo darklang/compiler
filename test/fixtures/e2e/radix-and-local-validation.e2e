@@ -1,0 +1,20 @@
+// Pinned interpreter rules for numeric bases and uppercase local bindings.
+
+(let A = 123 in A) = compileerror="local names start with a lowercase letter: A"
+(fun (val1, Élan) -> val1) = compileerror="local names start with a lowercase letter: Élan"
+(match Some(1) with | Some(x) as Bound -> x | None -> 0) = compileerror="local names start with a lowercase letter: Bound"
+(let _Cache = 123 in _Cache) = 123
+
+0x10 + 0b11 = 19
+0Xffu8 = 255u8
+Stdlib.Int64.fromUInt16(0xff) = 255
+0x1dec = 7660
+0B101s16 = 5s16
+0x10000000000000000z = 18446744073709551616z
+-0x80s8 = -128s8
+0x80s8 = compileerror="integer literal 0x80s8 is out of range"
+(match 0b10 with | 0x2 -> true | _ -> false) = true
+0b1dec = compileerror="invalid number literal: 0b1dec"
+0x10L = compileerror="invalid number literal: 0x10L"
+0b102 = compileerror="invalid number literal: 0b102"
+0xfffs8 = compileerror="out of range for Int8: 0xfff"

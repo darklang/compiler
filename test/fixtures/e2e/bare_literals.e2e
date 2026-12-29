@@ -8,16 +8,16 @@ let lowBits () : UInt64 = (1 << 52) - 1
 val signBit : UInt64 = 1 << 63
 let nextDownFromZero () : UInt64 = signBit | 1
 
-month(12uy) = "December"
-month(5uy) = "other"
-small(1uy) = 2uy
-wide(4us) = 9us
-Stdlib.List.length([1, 2, 3]) = 3L
+month(12u8) = "December"
+month(5u8) = "other"
+small(1u8) = 2u8
+wide(4u16) = 9u16
+Stdlib.List.length([1, 2, 3]) = 3s64
 half(3.0f32) = 1.5f32
-topBit () = 9223372036854775808UL
-lowBits () = 4503599627370495UL
-nextDownFromZero () = 9223372036854775809UL
+topBit () = 9223372036854775808u64
+lowBits () = 4503599627370495u64
+nextDownFromZero () = 9223372036854775809u64
 
 // Stdlib names resolve without `Stdlib.`
-List.length([1L, 2L]) = 2L
+List.length([1s64, 2s64]) = 2s64
 String.toUppercase("ab") = "AB"

@@ -10,25 +10,25 @@ factorial (5)
 ---NAME---
 space-application self recursion
 ---SOURCE---
-let factorial (n: Int64) : Int64 = if n <= 1L then 1L else n * factorial (n - 1L)
-factorial(5L)
+let factorial (n: Int64) : Int64 = if n <= 1s64 then 1s64 else n * factorial (n - 1s64)
+factorial(5s64)
 ---ROUNDTRIP---
 
 ---NAME---
 named local recursive candidate retains annotations
 ---SOURCE---
-(let factorial (n: Int64) : Int64 = if n <= 1L then 1L else n * factorial (n - 1L)
- factorial(5L))
+(let factorial (n: Int64) : Int64 = if n <= 1s64 then 1s64 else n * factorial (n - 1s64)
+ factorial(5s64))
 
 ---NAME---
 direct lambda binding recursive candidate
 ---SOURCE---
-let countdown = fun n -> if n <= 0L then 0L else countdown (n - 1L) in countdown(5L)
+let countdown = fun n -> if n <= 0s64 then 0s64 else countdown (n - 1s64) in countdown(5s64)
 ---ROUNDTRIP---
 
 ---NAME---
 ordinary value annotation is not a recursive declaration
 ---SOURCE---
-let value : Int64 = 1L in value
+let value : Int64 = 1s64 in value
 ---EXPECT-ERROR---
 Value annotations are not supported

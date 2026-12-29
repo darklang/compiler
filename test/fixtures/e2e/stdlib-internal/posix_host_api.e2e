@@ -1,8 +1,8 @@
 // POSIX host behavior from the upstream package: descriptors, errors, paths.
-match Stdlib.Cli.Posix.fdRead((Stdlib.Cli.Posix.Fd { __fd = -1z }), 8) with | Error e -> Stdlib.Cli.__Posix.__code(e) | Ok _ -> 0L = 9L
-match Stdlib.Cli.Posix.fdRead((Stdlib.Cli.Posix.Fd { __fd = -1z }), (-1)) with | Error e -> Stdlib.Cli.__Posix.__code(e) | Ok _ -> 0L = 22L
-match Stdlib.Cli.Posix.fdClose (Stdlib.Cli.Posix.Fd { __fd = -1z }) with | Error e -> Stdlib.Cli.__Posix.__code(e) | Ok _ -> 0L = 9L
-match Stdlib.Cli.Posix.stat("/definitely/missing/dark-posix-file") with | Error e -> Stdlib.Cli.__Posix.__code(e) | Ok _ -> 0L = 2L
+match Stdlib.Cli.Posix.fdRead((Stdlib.Cli.Posix.Fd { __fd = -1z }), 8) with | Error e -> Stdlib.Cli.__Posix.__code(e) | Ok _ -> 0s64 = 9s64
+match Stdlib.Cli.Posix.fdRead((Stdlib.Cli.Posix.Fd { __fd = -1z }), (-1)) with | Error e -> Stdlib.Cli.__Posix.__code(e) | Ok _ -> 0s64 = 22s64
+match Stdlib.Cli.Posix.fdClose (Stdlib.Cli.Posix.Fd { __fd = -1z }) with | Error e -> Stdlib.Cli.__Posix.__code(e) | Ok _ -> 0s64 = 9s64
+match Stdlib.Cli.Posix.stat("/definitely/missing/dark-posix-file") with | Error e -> Stdlib.Cli.__Posix.__code(e) | Ok _ -> 0s64 = 2s64
 Stdlib.Cli.File.__globMatches("[a-c]?*.dark", "b-file.dark", false) = true
 Stdlib.Cli.File.__globMatches("*", "a/b", true) = false
 Stdlib.Cli.File.__globMatches("[!a-c]", "z", false) = true
@@ -14,10 +14,10 @@ match Stdlib.Cli.Posix.stat("/") with | Ok s -> Stdlib.Int64.bitwiseAnd((Stdlib.
 match Stdlib.Cli.Posix.getCwd () with | Ok path -> Stdlib.String.startsWith(path, "/") | Error _ -> false = true
 match Stdlib.Cli.Posix.uname () with | Ok ((os, host, machine)) -> os != "" && host != "" && machine != "" | Error _ -> false = true
 Stdlib.Cli.Posix.getenv("DARK_POSIX_ENV") = Some("value\n ") env="DARK_POSIX_ENV=value\n "
-match Stdlib.Cli.Posix.flock((Stdlib.Cli.Posix.Fd { __fd = -1z }), Stdlib.Cli.Posix.Lock.Exclusive) with | Error e -> Stdlib.Cli.__Posix.__code(e) | Ok _ -> 0L = 9L
-match Stdlib.Cli.Posix.fdSeekFromStart((Stdlib.Cli.Posix.Fd { __fd = -1z }), 0) with | Error e -> Stdlib.Cli.__Posix.__code(e) | Ok _ -> 0L = 9L
-match Stdlib.Cli.Posix.readlink("/definitely/missing/dark-posix-link") with | Error e -> Stdlib.Cli.__Posix.__code(e) | Ok _ -> 0L = 2L
-match Stdlib.Cli.Posix.listDir("/") with | Ok entries -> Stdlib.List.length(entries) > 0L | Error _ -> false = true
+match Stdlib.Cli.Posix.flock((Stdlib.Cli.Posix.Fd { __fd = -1z }), Stdlib.Cli.Posix.Lock.Exclusive) with | Error e -> Stdlib.Cli.__Posix.__code(e) | Ok _ -> 0s64 = 9s64
+match Stdlib.Cli.Posix.fdSeekFromStart((Stdlib.Cli.Posix.Fd { __fd = -1z }), 0) with | Error e -> Stdlib.Cli.__Posix.__code(e) | Ok _ -> 0s64 = 9s64
+match Stdlib.Cli.Posix.readlink("/definitely/missing/dark-posix-link") with | Error e -> Stdlib.Cli.__Posix.__code(e) | Ok _ -> 0s64 = 2s64
+match Stdlib.Cli.Posix.listDir("/") with | Ok entries -> Stdlib.List.length(entries) > 0s64 | Error _ -> false = true
 
 // directories
 Stdlib.Cli.Dir.withTemp (fun dir -> let nested = dir + "/one/two" in let created = Stdlib.Cli.Dir.createRecursive(nested) in let listed = Stdlib.Cli.Dir.list (dir + "/one") in let exists = Stdlib.Cli.Posix.isDirectory(nested) in (created, listed, exists) == (Ok (), Ok(["two"]), true)) = Ok(true) isolated=true
@@ -44,10 +44,10 @@ Stdlib.Cli.Dir.withTemp (fun dir -> let target = dir + "/target" in let link = d
 Stdlib.Cli.Dir.withTemp (fun dir -> let target = dir + "/target" in let link = dir + "/link" in let made = Stdlib.Cli.Dir.create(target) in let linked = Stdlib.Cli.File.createSymlink(target, link) in let rejected = match Stdlib.Cli.File.writeText((link + "/bad"), "x") with | Error _ -> true | Ok _ -> false in (made, linked, rejected, Stdlib.Cli.File.exists (target + "/bad")) == (Ok (), Ok (), true, false)) = Ok(true) isolated=true
 
 // recursive walk/glob/size
-Stdlib.Cli.Dir.withTemp (fun dir -> let nested = dir + "/a" in let made = Stdlib.Cli.Dir.create(nested) in let wrote = Stdlib.Cli.File.writeText((nested + "/x.dark"), "abc") in let glob = Stdlib.Cli.File.glob(dir, "**/*.dark") in let size = Stdlib.Cli.Dir.size(dir) in let walk = match Stdlib.Cli.Dir.walk(dir) with | Ok paths -> Stdlib.List.length(paths) | Error _ -> 0L in (made, wrote, glob, size, walk) == (Ok (), Ok (), Ok([nested + "/x.dark"]), Ok(3L), 2L)) = Ok(true) isolated=true
+Stdlib.Cli.Dir.withTemp (fun dir -> let nested = dir + "/a" in let made = Stdlib.Cli.Dir.create(nested) in let wrote = Stdlib.Cli.File.writeText((nested + "/x.dark"), "abc") in let glob = Stdlib.Cli.File.glob(dir, "**/*.dark") in let size = Stdlib.Cli.Dir.size(dir) in let walk = match Stdlib.Cli.Dir.walk(dir) with | Ok paths -> Stdlib.List.length(paths) | Error _ -> 0s64 in (made, wrote, glob, size, walk) == (Ok (), Ok (), Ok([nested + "/x.dark"]), Ok(3s64), 2s64)) = Ok(true) isolated=true
 
 // directory error
-Stdlib.Cli.Dir.withTemp (fun dir -> let made = Stdlib.Cli.Dir.create (dir + "/one") in let duplicate = match Stdlib.Cli.Dir.create (dir + "/one") with | Error e -> Stdlib.Cli.__Posix.__code(e) | Ok _ -> 0L in let wrote = Stdlib.Cli.File.writeText((dir + "/one/file"), "x") in let nonempty = match Stdlib.Cli.Dir.delete (dir + "/one") with | Error _ -> true | Ok _ -> false in (made, duplicate, wrote, nonempty) == (Ok (), 17L, Ok (), true)) = Ok(true) isolated=true
+Stdlib.Cli.Dir.withTemp (fun dir -> let made = Stdlib.Cli.Dir.create (dir + "/one") in let duplicate = match Stdlib.Cli.Dir.create (dir + "/one") with | Error e -> Stdlib.Cli.__Posix.__code(e) | Ok _ -> 0s64 in let wrote = Stdlib.Cli.File.writeText((dir + "/one/file"), "x") in let nonempty = match Stdlib.Cli.Dir.delete (dir + "/one") with | Error _ -> true | Ok _ -> false in (made, duplicate, wrote, nonempty) == (Ok (), 17s64, Ok (), true)) = Ok(true) isolated=true
 
 // watch stop
 Stdlib.Cli.Dir.withTemp (fun dir -> let path = dir + "/watch" in let wrote = Stdlib.Cli.File.writeText(path, "x") in let watched = Stdlib.Cli.File.watch(path, 0.0, (fun () -> true), (fun () -> ())) in (wrote, watched) == (Ok (), Ok ())) = Ok(true) isolated=true
@@ -56,7 +56,7 @@ Stdlib.Cli.Dir.withTemp (fun dir -> let path = dir + "/watch" in let wrote = Std
 Stdlib.Cli.Dir.withTemp (fun dir -> let path = dir + "/lines" in let wrote = Stdlib.Cli.File.writeText(path, "one\ntwo\nthree") in (wrote, Stdlib.Cli.File.readLastLines(path, 2), Stdlib.Cli.File.readLastLines(path, 0), Stdlib.Cli.File.readLines(path)) == (Ok (), Ok(["two", "three"]), Ok([]), Ok(["one", "two", "three"]))) = Ok(true) isolated=true
 
 // descriptor seek/eof
-Stdlib.Cli.Dir.withTemp (fun dir -> let path = dir + "/descriptor" in match Stdlib.Cli.Posix.openFile(path, (Stdlib.Int64.bitwiseOr((Stdlib.Cli.Posix.OpenFlags.rdwr ()), (Stdlib.Cli.Posix.OpenFlags.creat ()))), Stdlib.Cli.Posix.Modes.ownerOnly) with | Error _ -> false | Ok fd -> let wrote = Stdlib.Cli.Posix.fdWrite(fd, (Stdlib.Blob.fromString("a\0b"))) in let seek = Stdlib.Cli.Posix.fdSeekFromStart(fd, 1) in let bytes = Stdlib.Cli.Posix.fdRead(fd, 2) |> Stdlib.Result.map(Stdlib.Blob.toHex) in let eof = Stdlib.Cli.Posix.fdRead(fd, 2) |> Stdlib.Result.map(Stdlib.Blob.length) in let closed = Stdlib.Cli.Posix.fdClose(fd) in let invalid = match Stdlib.Cli.Posix.fdRead(fd, 1) with | Error e -> Stdlib.Cli.__Posix.__code(e) | Ok _ -> 0L in (wrote, seek, bytes, eof, closed, invalid) == (Ok(3), Ok(1), Ok("0062"), Ok(0L), Ok (), 9L)) = Ok(true) isolated=true
+Stdlib.Cli.Dir.withTemp (fun dir -> let path = dir + "/descriptor" in match Stdlib.Cli.Posix.openFile(path, (Stdlib.Int64.bitwiseOr((Stdlib.Cli.Posix.OpenFlags.rdwr ()), (Stdlib.Cli.Posix.OpenFlags.creat ()))), Stdlib.Cli.Posix.Modes.ownerOnly) with | Error _ -> false | Ok fd -> let wrote = Stdlib.Cli.Posix.fdWrite(fd, (Stdlib.Blob.fromString("a\0b"))) in let seek = Stdlib.Cli.Posix.fdSeekFromStart(fd, 1) in let bytes = Stdlib.Cli.Posix.fdRead(fd, 2) |> Stdlib.Result.map(Stdlib.Blob.toHex) in let eof = Stdlib.Cli.Posix.fdRead(fd, 2) |> Stdlib.Result.map(Stdlib.Blob.length) in let closed = Stdlib.Cli.Posix.fdClose(fd) in let invalid = match Stdlib.Cli.Posix.fdRead(fd, 1) with | Error e -> Stdlib.Cli.__Posix.__code(e) | Ok _ -> 0s64 in (wrote, seek, bytes, eof, closed, invalid) == (Ok(3), Ok(1), Ok("0062"), Ok(0s64), Ok (), 9s64)) = Ok(true) isolated=true
 
 // 64 bit seek
 Stdlib.Cli.Dir.withTemp (fun dir -> let path = dir + "/sparse" in match Stdlib.Cli.Posix.openFile(path, (Stdlib.Int64.bitwiseOr((Stdlib.Cli.Posix.OpenFlags.rdwr ()), (Stdlib.Cli.Posix.OpenFlags.creat ()))), Stdlib.Cli.Posix.Modes.ownerOnly) with | Error _ -> false | Ok fd -> let seek = Stdlib.Cli.Posix.fdSeekFromStart(fd, 4294967296) in let wrote = Stdlib.Cli.Posix.fdWrite(fd, (Stdlib.Blob.fromString("z"))) in let closed = Stdlib.Cli.Posix.fdClose(fd) in (seek, wrote, closed, Stdlib.Cli.File.size(path)) == (Ok(4294967296), Ok(1), Ok (), Ok(4294967297))) = Ok(true) isolated=true
@@ -79,4 +79,4 @@ Stdlib.Cli.Posix.OpenFlags.flag("unknown") = compileerror="Unknown function"
 Stdlib.Cli.Posix.fdClose (Stdlib.Cli.Posix.Fd { __fd = 4294967299z }) = error="Encountered an out-of-range integer value"
 
 // relative paths walk from the current directory, still refusing a symlinked folder
-Stdlib.Cli.Dir.withTemp (fun dir -> let before = Stdlib.Cli.Posix.getCwd () in let made = Stdlib.Cli.Dir.create (dir + "/sub") in let wrote = Stdlib.Cli.File.writeText((dir + "/sub/f"), "rel") in let linked = Stdlib.Cli.File.createSymlink((dir + "/sub"), (dir + "/link")) in let changed = Stdlib.Cli.Dir.setCurrent(dir) in let plain = Stdlib.Cli.File.readText("sub/f") in let dotted = Stdlib.Cli.File.readText("./sub/../sub/f") in let viaLink = match Stdlib.Cli.File.readText("link/f") with | Error e -> Stdlib.Cli.__Posix.__code(e) | Ok _ -> 0L in let restored = match before with | Ok path -> Stdlib.Cli.Dir.setCurrent(path) | Error e -> Error(e) in (made, wrote, linked, changed, plain, dotted, viaLink, restored) == (Ok (), Ok (), Ok (), Ok (), Ok("rel"), Ok("rel"), 20L, Ok ())) = Ok(true) isolated=true
+Stdlib.Cli.Dir.withTemp (fun dir -> let before = Stdlib.Cli.Posix.getCwd () in let made = Stdlib.Cli.Dir.create (dir + "/sub") in let wrote = Stdlib.Cli.File.writeText((dir + "/sub/f"), "rel") in let linked = Stdlib.Cli.File.createSymlink((dir + "/sub"), (dir + "/link")) in let changed = Stdlib.Cli.Dir.setCurrent(dir) in let plain = Stdlib.Cli.File.readText("sub/f") in let dotted = Stdlib.Cli.File.readText("./sub/../sub/f") in let viaLink = match Stdlib.Cli.File.readText("link/f") with | Error e -> Stdlib.Cli.__Posix.__code(e) | Ok _ -> 0s64 in let restored = match before with | Ok path -> Stdlib.Cli.Dir.setCurrent(path) | Error e -> Error(e) in (made, wrote, linked, changed, plain, dotted, viaLink, restored) == (Ok (), Ok (), Ok (), Ok (), Ok("rel"), Ok("rel"), 20s64, Ok ())) = Ok(true) isolated=true

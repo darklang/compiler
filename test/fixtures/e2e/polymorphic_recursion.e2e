@@ -1,49 +1,49 @@
 // Finite polymorphic recursion changes types without creating infinitely many instances.
 let resetType<'a> (_value: a) (n: Int64) : Int64 =
-  if n <= 0L then 0L else 1L + resetType<Bool>(true, (n - 1L))
+  if n <= 0s64 then 0s64 else 1s64 + resetType<Bool>(true, (n - 1s64))
 let inferredReset<'a> (_value: a) (n: Int64) : Int64 =
-  if n <= 0L then 0L else 1L + inferredReset(true, (n - 1L))
+  if n <= 0s64 then 0s64 else 1s64 + inferredReset(true, (n - 1s64))
 let swapTypes<'a, 'b> (x: a) (y: b) (n: Int64) : Int64 =
-  if n <= 0L then 0L else 1L + swapTypes(y, x, (n - 1L))
+  if n <= 0s64 then 0s64 else 1s64 + swapTypes(y, x, (n - 1s64))
 let swapRoundTrip<'a, 'b> (x: a) (y: b) (n: Int64) : (a * b) =
-  if n <= 0L then (x, y) else
-    let (nextY, nextX) = swapRoundTrip(y, x, (n - 1L)) in (nextX, nextY)
+  if n <= 0s64 then (x, y) else
+    let (nextY, nextX) = swapRoundTrip(y, x, (n - 1s64)) in (nextX, nextY)
 let tailSwapEq<'a, 'b> (x: a) (otherX: a) (y: b) (otherY: b) (n: Int64) : Bool =
-  if n <= 0L then x == otherX && y == otherY else tailSwapEq(y, otherY, x, otherX, (n - 1L))
+  if n <= 0s64 then x == otherX && y == otherY else tailSwapEq(y, otherY, x, otherX, (n - 1s64))
 let settleTypes<'a, 'b> (_x: a) (y: b) (n: Int64) : Int64 =
-  if n <= 0L then 0L else 1L + settleTypes([y], 1L, (n - 1L))
+  if n <= 0s64 then 0s64 else 1s64 + settleTypes([y], 1s64, (n - 1s64))
 let mutualLeft<'a> (_value: a) (n: Int64) : Int64 =
-  if n <= 0L then 0L else 1L + mutualRight(true, (n - 1L))
+  if n <= 0s64 then 0s64 else 1s64 + mutualRight(true, (n - 1s64))
 let mutualRight<'a> (_value: a) (n: Int64) : Int64 =
-  if n <= 0L then 0L else 1L + mutualLeft(1L, (n - 1L))
+  if n <= 0s64 then 0s64 else 1s64 + mutualLeft(1s64, (n - 1s64))
 let resetViaValue<'a> (_value: a) (n: Int64) : Int64 =
-  if n <= 0L then 0L else let next = resetViaValue<Bool> in 1L + next(true, (n - 1L))
+  if n <= 0s64 then 0s64 else let next = resetViaValue<Bool> in 1s64 + next(true, (n - 1s64))
 let resetViaPartial<'a> (_value: a) (n: Int64) : Int64 =
-  if n <= 0L then 0L else let next = fun m -> resetViaPartial<Bool>(true, m) in 1L + next (n - 1L)
+  if n <= 0s64 then 0s64 else let next = fun m -> resetViaPartial<Bool>(true, m) in 1s64 + next (n - 1s64)
 let inferredPartialReset<'a> (_value: a) (n: Int64) : Int64 =
-  if n <= 0L then 0L else let next = fun m -> inferredPartialReset(true, m) in 1L + next (n - 1L)
+  if n <= 0s64 then 0s64 else let next = fun m -> inferredPartialReset(true, m) in 1s64 + next (n - 1s64)
 
-resetType<Int64>(1L, 3L) = 3L
-inferredReset(1L, 3L) = 3L
-swapTypes(1L, "hello", 3L) = 3L
-swapRoundTrip(1L, (Stdlib.String.append("hel", "lo")), 3L) = (1L, "hello")
-tailSwapEq(1L, 1L, (Stdlib.String.append("hel", "lo")), (Stdlib.String.append("h", "ello")), 1001L) = true
-tailSwapEq(1L, 1L, (Stdlib.String.append("hel", "lo")), (Stdlib.String.append("world", "!")), 1000L) = false
-settleTypes(true, "hello", 3L) = 3L
-mutualLeft(1L, 3L) = 3L
-(let _ = Stdlib.print (Stdlib.Int64.toString (mutualLeft(1L, 3L))) in mutualLeft(1L, 3L)) = stdout="33\n"
-resetViaValue<Int64>(1L, 3L) = 3L
-resetViaPartial(1L, 3L) = 3L
-inferredPartialReset(1L, 3L) = 3L
+resetType<Int64>(1s64, 3s64) = 3s64
+inferredReset(1s64, 3s64) = 3s64
+swapTypes(1s64, "hello", 3s64) = 3s64
+swapRoundTrip(1s64, (Stdlib.String.append("hel", "lo")), 3s64) = (1s64, "hello")
+tailSwapEq(1s64, 1s64, (Stdlib.String.append("hel", "lo")), (Stdlib.String.append("h", "ello")), 1001s64) = true
+tailSwapEq(1s64, 1s64, (Stdlib.String.append("hel", "lo")), (Stdlib.String.append("world", "!")), 1000s64) = false
+settleTypes(true, "hello", 3s64) = 3s64
+mutualLeft(1s64, 3s64) = 3s64
+(let _ = Stdlib.print (Stdlib.Int64.toString (mutualLeft(1s64, 3s64))) in mutualLeft(1s64, 3s64)) = stdout="33\n"
+resetViaValue<Int64>(1s64, 3s64) = 3s64
+resetViaPartial(1s64, 3s64) = 3s64
+inferredPartialReset(1s64, 3s64) = 3s64
 
 // Even terminating executions need infinitely many native bodies for these definitions.
-let grow<'a> (x: a) (n: Int64) : Int64 = if n <= 0L then 0L else 1L + grow([x], (n - 1L)); grow(1L, 3L) = compileerror="Unbounded generic specialization"
-let growLeft<'a> (x: a) (n: Int64) : Int64 = if n <= 0L then 0L else growRight([x], (n - 1L)) let growRight<'a> (x: a) (n: Int64) : Int64 = if n <= 0L then 0L else growLeft(x, (n - 1L)); growLeft(1L, 3L) = compileerror="Unbounded generic specialization"
-let growValue<'a> (x: a) (n: Int64) : Int64 = if n <= 0L then 0L else let next = growValue<List<a>> in next([x], (n - 1L)); growValue(1L, 3L) = compileerror="Unbounded generic specialization"
-let growPartial<'a> (x: a) (n: Int64) : Int64 = if n <= 0L then 0L else let next = fun m -> growPartial<List<a>>([x], m) in next (n - 1L); growPartial(1L, 3L) = compileerror="Unbounded generic specialization"
-let growInferredPartial<'a> (x: a) (n: Int64) : Int64 = if n <= 0L then 0L else let next = fun m -> growInferredPartial([x], m) in next (n - 1L); growInferredPartial(1L, 3L) = compileerror="Unbounded generic specialization"
-let growSwap<'a, 'b> (x: a) (y: b) (n: Int64) : Int64 = if n <= 0L then 0L else growSwap(y, [x], (n - 1L)); growSwap(1L, true, 3L) = compileerror="Unbounded generic specialization"
+let grow<'a> (x: a) (n: Int64) : Int64 = if n <= 0s64 then 0s64 else 1s64 + grow([x], (n - 1s64)); grow(1s64, 3s64) = compileerror="Unbounded generic specialization"
+let growLeft<'a> (x: a) (n: Int64) : Int64 = if n <= 0s64 then 0s64 else growRight([x], (n - 1s64)) let growRight<'a> (x: a) (n: Int64) : Int64 = if n <= 0s64 then 0s64 else growLeft(x, (n - 1s64)); growLeft(1s64, 3s64) = compileerror="Unbounded generic specialization"
+let growValue<'a> (x: a) (n: Int64) : Int64 = if n <= 0s64 then 0s64 else let next = growValue<List<a>> in next([x], (n - 1s64)); growValue(1s64, 3s64) = compileerror="Unbounded generic specialization"
+let growPartial<'a> (x: a) (n: Int64) : Int64 = if n <= 0s64 then 0s64 else let next = fun m -> growPartial<List<a>>([x], m) in next (n - 1s64); growPartial(1s64, 3s64) = compileerror="Unbounded generic specialization"
+let growInferredPartial<'a> (x: a) (n: Int64) : Int64 = if n <= 0s64 then 0s64 else let next = fun m -> growInferredPartial([x], m) in next (n - 1s64); growInferredPartial(1s64, 3s64) = compileerror="Unbounded generic specialization"
+let growSwap<'a, 'b> (x: a) (y: b) (n: Int64) : Int64 = if n <= 0s64 then 0s64 else growSwap(y, [x], (n - 1s64)); growSwap(1s64, true, 3s64) = compileerror="Unbounded generic specialization"
 
 // Unreachable generic bodies require no native instances. Ordinary type errors still reject.
-let unusedGrowth<'a> (x: a) : Int64 = unusedGrowth([x]); 42L = 42L
-let badReset<'a> (_x: a) (n: Int64) : Int64 = if n <= 0L then 0L else badReset<Bool>(1L, (n - 1L)); badReset(1L, 3L) = compileerror="Expected TBool, got TInt64"
+let unusedGrowth<'a> (x: a) : Int64 = unusedGrowth([x]); 42s64 = 42s64
+let badReset<'a> (_x: a) (n: Int64) : Int64 = if n <= 0s64 then 0s64 else badReset<Bool>(1s64, (n - 1s64)); badReset(1s64, 3s64) = compileerror="Expected TBool, got TInt64"

@@ -57,7 +57,7 @@ type resolutionError =
       qualifiedName * resolutionContext * symbolIdentity list
 
 let tryQualifiedName spelling =
-  Option.bind (NameSyntax.tryParseLegacySpelling spelling) (fun parsed ->
+  Option.bind (NameSyntax.tryParseQualifiedSpelling spelling) (fun parsed ->
       let segments =
         List.map NameSyntax.identifierText (NameSyntax.segments parsed)
       in

@@ -4,8 +4,8 @@ type ReceiverPoint = { value: Int64 }
 impl ReceiverShow for ReceiverPoint =
   let show (value: ReceiverPoint) : String = "point"
 let receiverGeneric<'a: ReceiverShow> (value: 'a) : String = value.show
-(ReceiverPoint { value = 42L }).show = "point"
-receiverGeneric (ReceiverPoint { value = 42L }) = "point"
+(ReceiverPoint { value = 42s64 }).show = "point"
+receiverGeneric (ReceiverPoint { value = 42s64 }) = "point"
 
 type ReceiverField = { show: String }
 (ReceiverField { show = "field" }).show = "field"

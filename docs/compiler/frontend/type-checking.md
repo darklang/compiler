@@ -10,7 +10,7 @@ constraints. Named function declarations can carry parameter and return
 annotations; ordinary local value annotations are rejected. See the
 [binding contract](../../compatibility/language/bindings.md) for source syntax.
 
-For example, `let increment = fun x -> x + 1L in increment 2L` infers an Int64
+For example, `let increment = fun(x) -> x + 1s64 in increment(2s64)` infers an Int64
 parameter and result. Generic arithmetic requirements can also be refined by
 later uses, as covered by `forward-arithmetic-inference.e2e`.
 
@@ -130,7 +130,7 @@ a + b
 
 ### Unary Operations
 ```dark
-Stdlib.Int64.bitwiseNot x
+Stdlib.Int64.bitwiseNot(x)
 ```
 1. Check operand type
 2. Verify the operator is valid for that type
@@ -138,7 +138,7 @@ Stdlib.Int64.bitwiseNot x
 
 ### Function Calls
 ```dark
-add 1L 2L
+add(1s64, 2s64)
 ```
 1. Look up function signature
 2. Check argument types match parameter types

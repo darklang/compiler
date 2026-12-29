@@ -1,21 +1,21 @@
 // Reachable constructor-growing recursion requires infinitely many native instances.
-let polyRecurse<'a> (x: a) : Int64 = polyRecurse<List<a>> ([x]); polyRecurse<Int64>(1L) = compileerror="Unbounded generic specialization"
+let polyRecurse<'a> (x: a) : Int64 = polyRecurse<List<a>> ([x]); polyRecurse<Int64>(1s64) = compileerror="Unbounded generic specialization"
 
 // A completed generic group can be instantiated independently at many types.
 let completedIdentity<'a> (x: a) : a = x
 
-(completedIdentity<Int64>(1L) == 1L) && (completedIdentity<String>("ok") == "ok") = true
+(completedIdentity<Int64>(1s64) == 1s64) && (completedIdentity<String>("ok") == "ok") = true
 
 // Alias-only cycles reject, while nominal recursive ADTs are valid.
-type RecursiveAliasA<'a> = RecursiveAliasB<a> type RecursiveAliasB<'a> = RecursiveAliasA<a> 0L = compileerror="Cyclic type alias 'RecursiveAliasB'"
+type RecursiveAliasA<'a> = RecursiveAliasB<a> type RecursiveAliasB<'a> = RecursiveAliasA<a> 0s64 = compileerror="Cyclic type alias 'RecursiveAliasB'"
 
-type RecursiveStreamAlias = Stream<RecursiveStreamAlias> 0L = compileerror="Cyclic type alias 'RecursiveStreamAlias'"
+type RecursiveStreamAlias = Stream<RecursiveStreamAlias> 0s64 = compileerror="Cyclic type alias 'RecursiveStreamAlias'"
 
 type RecursiveTree = RecursiveLeaf of Int64 | RecursiveBranch of RecursiveTree
 
-match RecursiveBranch (RecursiveLeaf(1L)) with | RecursiveBranch inner -> 1L | _ -> 0L = 1L
+match RecursiveBranch (RecursiveLeaf(1s64)) with | RecursiveBranch inner -> 1s64 | _ -> 0s64 = 1s64
 
 // Native tail recursion must complete beyond the interpreter's stack depth.
-let recursionParityTail (n: Int64) (acc: Int64) : Int64 = if n <= 0L then acc else recursionParityTail((n - 1L), (acc + 1L))
+let recursionParityTail (n: Int64) (acc: Int64) : Int64 = if n <= 0s64 then acc else recursionParityTail((n - 1s64), (acc + 1s64))
 
-recursionParityTail(1000000L, 0L) = 1000000L
+recursionParityTail(1000000s64, 0s64) = 1000000s64

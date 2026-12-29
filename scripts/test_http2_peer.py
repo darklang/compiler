@@ -57,7 +57,7 @@ match Stdlib.Cli.__Args.int64(0) with
 | Error _ -> Stdlib.printLine("Invalid port")
 | Ok port ->
   let config = Stdlib.HttpServer.Config.Config { address = "127.0.0.1", port = Stdlib.Net.Port { __port = port },
-    maxBodyBytes = 80000L,
+    maxBodyBytes = 80000s64,
     middleware = [Stdlib.HttpServer.Middleware.standardHeaders (), Stdlib.HttpServer.Middleware.trustForwardedProto ()] } in
   match Stdlib.HttpServer.serve(config, handler, (fun _ -> Stdlib.printLine("LISTENING"))) with
   | Error message -> Stdlib.printLine(message)

@@ -23,7 +23,7 @@ return t21325
 ---NAME---
 const_fold_int_add
 ---INPUT---
-1L + 2L
+1s64 + 2s64
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -32,7 +32,7 @@ return 3
 ---NAME---
 const_fold_int_sub
 ---INPUT---
-10L - 3L
+10s64 - 3s64
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -41,7 +41,7 @@ return 7
 ---NAME---
 const_fold_int_mul
 ---INPUT---
-4L * 5L
+4s64 * 5s64
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -50,7 +50,7 @@ return 20
 ---NAME---
 const_fold_int_div
 ---INPUT---
-20L / 4L
+20s64 / 4s64
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -59,7 +59,7 @@ return 5
 ---NAME---
 const_fold_int_mod
 ---INPUT---
-10L % 3L
+10s64 % 3s64
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -68,7 +68,7 @@ return 1
 ---NAME---
 const_fold_uint64_add
 ---INPUT---
-18446744073709551615UL + 2UL
+18446744073709551615u64 + 2u64
 ---EXPECTED---
 Function _start(): TUInt64 [entry block0]
 block0():
@@ -77,7 +77,7 @@ return 1
 ---NAME---
 const_fold_uint64_sub
 ---INPUT---
-0UL - 1UL
+0u64 - 1u64
 ---EXPECTED---
 Function _start(): TUInt64 [entry block0]
 block0():
@@ -86,7 +86,7 @@ return 18446744073709551615
 ---NAME---
 const_fold_uint64_mul
 ---INPUT---
-9223372036854775808UL * 2UL
+9223372036854775808u64 * 2u64
 ---EXPECTED---
 Function _start(): TUInt64 [entry block0]
 block0():
@@ -95,7 +95,7 @@ return 0
 ---NAME---
 const_fold_uint64_div
 ---INPUT---
-20UL / 4UL
+20u64 / 4u64
 ---EXPECTED---
 Function _start(): TUInt64 [entry block0]
 block0():
@@ -104,7 +104,7 @@ return 5
 ---NAME---
 const_fold_uint64_mod
 ---INPUT---
-10UL % 3UL
+10u64 % 3u64
 ---EXPECTED---
 Function _start(): TUInt64 [entry block0]
 block0():
@@ -149,7 +149,7 @@ return 4
 ---NAME---
 const_fold_float_lt
 ---INPUT---
-if 1.5 < 2.5 then 10L else 20L
+if 1.5 < 2.5 then 10s64 else 20s64
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -158,7 +158,7 @@ return 10
 ---NAME---
 const_fold_float_eq
 ---INPUT---
-if 1.5 == 1.5 then 10L else 20L
+if 1.5 == 1.5 then 10s64 else 20s64
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -167,7 +167,7 @@ return 10
 ---NAME---
 const_fold_float_neq
 ---INPUT---
-if 1.5 != 2.5 then 10L else 20L
+if 1.5 != 2.5 then 10s64 else 20s64
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -176,7 +176,7 @@ return 10
 ---NAME---
 const_fold_float_gt
 ---INPUT---
-if 2.5 > 1.5 then 10L else 20L
+if 2.5 > 1.5 then 10s64 else 20s64
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -185,7 +185,7 @@ return 10
 ---NAME---
 const_fold_float_lte
 ---INPUT---
-if 1.5 <= 1.5 then 10L else 20L
+if 1.5 <= 1.5 then 10s64 else 20s64
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -194,7 +194,7 @@ return 10
 ---NAME---
 const_fold_float_gte
 ---INPUT---
-if 2.5 >= 1.5 then 10L else 20L
+if 2.5 >= 1.5 then 10s64 else 20s64
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -221,7 +221,7 @@ return 3
 ---NAME---
 const_fold_int64_to_float
 ---INPUT---
-let x = 42L in Stdlib.Int64.toFloat64 (x)
+let x = 42s64 in Stdlib.Int64.toFloat64 (x)
 ---EXPECTED---
 Function _start(): TFloat64 [entry block0]
 block0():
@@ -257,7 +257,7 @@ return true
 ---NAME---
 const_fold_comparison_lt
 ---INPUT---
-if 1L < 2L then 10L else 20L
+if 1s64 < 2s64 then 10s64 else 20s64
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -266,7 +266,7 @@ return 10
 ---NAME---
 const_fold_comparison_gt
 ---INPUT---
-if 2L > 1L then 10L else 20L
+if 2s64 > 1s64 then 10s64 else 20s64
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -275,7 +275,7 @@ return 10
 ---NAME---
 const_fold_comparison_eq
 ---INPUT---
-if 1L == 1L then 10L else 20L
+if 1s64 == 1s64 then 10s64 else 20s64
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -284,7 +284,7 @@ return 10
 ---NAME---
 const_fold_comparison_neq
 ---INPUT---
-if 1L != 2L then 10L else 20L
+if 1s64 != 2s64 then 10s64 else 20s64
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -293,7 +293,7 @@ return 10
 ---NAME---
 const_fold_uint64_eq
 ---INPUT---
-if 18446744073709551615UL == 0UL then 10L else 20L
+if 18446744073709551615u64 == 0u64 then 10s64 else 20s64
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -302,7 +302,7 @@ return 20
 ---NAME---
 const_fold_uint64_neq
 ---INPUT---
-if 18446744073709551615UL != 0UL then 10L else 20L
+if 18446744073709551615u64 != 0u64 then 10s64 else 20s64
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -311,7 +311,7 @@ return 10
 ---NAME---
 const_fold_uint64_lt
 ---INPUT---
-if 18446744073709551615UL < 0UL then 10L else 20L
+if 18446744073709551615u64 < 0u64 then 10s64 else 20s64
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -320,7 +320,7 @@ return 20
 ---NAME---
 const_fold_uint64_gt
 ---INPUT---
-if 18446744073709551615UL > 0UL then 10L else 20L
+if 18446744073709551615u64 > 0u64 then 10s64 else 20s64
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -329,7 +329,7 @@ return 10
 ---NAME---
 const_fold_uint64_lte
 ---INPUT---
-if 18446744073709551615UL <= 0UL then 10L else 20L
+if 18446744073709551615u64 <= 0u64 then 10s64 else 20s64
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -338,7 +338,7 @@ return 20
 ---NAME---
 const_fold_uint64_gte
 ---INPUT---
-if 18446744073709551615UL >= 0UL then 10L else 20L
+if 18446744073709551615u64 >= 0u64 then 10s64 else 20s64
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -347,7 +347,7 @@ return 10
 ---NAME---
 const_fold_bool_and_true
 ---INPUT---
-if true && true then 1L else 0L
+if true && true then 1s64 else 0s64
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -356,7 +356,7 @@ return 1
 ---NAME---
 const_fold_bool_and_false
 ---INPUT---
-if true && false then 1L else 0L
+if true && false then 1s64 else 0s64
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -365,7 +365,7 @@ return 0
 ---NAME---
 const_fold_bool_or_true
 ---INPUT---
-if false || true then 1L else 0L
+if false || true then 1s64 else 0s64
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -374,7 +374,7 @@ return 1
 ---NAME---
 const_fold_bool_or_false
 ---INPUT---
-if false || false then 1L else 0L
+if false || false then 1s64 else 0s64
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -383,7 +383,7 @@ return 0
 ---NAME---
 const_fold_int_shl
 ---INPUT---
-Stdlib.Int64.shiftLeft(8L, 3L)
+Stdlib.Int64.shiftLeft(8s64, 3s64)
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -392,7 +392,7 @@ return 64
 ---NAME---
 const_fold_int_shr
 ---INPUT---
-Stdlib.Int64.shiftRight(64L, 3L)
+Stdlib.Int64.shiftRight(64s64, 3s64)
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -401,7 +401,7 @@ return 8
 ---NAME---
 const_fold_int_bitand
 ---INPUT---
-Stdlib.Int64.bitwiseAnd(6L, 3L)
+Stdlib.Int64.bitwiseAnd(6s64, 3s64)
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -410,7 +410,7 @@ return 2
 ---NAME---
 const_fold_int_bitor
 ---INPUT---
-Stdlib.Int64.bitwiseOr(4L, 3L)
+Stdlib.Int64.bitwiseOr(4s64, 3s64)
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -419,7 +419,7 @@ return 7
 ---NAME---
 const_fold_int_bitxor
 ---INPUT---
-Stdlib.Int64.bitwiseXor(6L, 3L)
+Stdlib.Int64.bitwiseXor(6s64, 3s64)
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -428,7 +428,7 @@ return 5
 ---NAME---
 const_fold_uint64_bitand
 ---INPUT---
-Stdlib.UInt64.bitwiseAnd(18446744073709551615UL, 9223372036854775808UL)
+Stdlib.UInt64.bitwiseAnd(18446744073709551615u64, 9223372036854775808u64)
 ---EXPECTED---
 Function _start(): TUInt64 [entry block0]
 block0():
@@ -437,7 +437,7 @@ return 9223372036854775808
 ---NAME---
 const_fold_uint64_bitor
 ---INPUT---
-Stdlib.UInt64.bitwiseOr(9223372036854775808UL, 7UL)
+Stdlib.UInt64.bitwiseOr(9223372036854775808u64, 7u64)
 ---EXPECTED---
 Function _start(): TUInt64 [entry block0]
 block0():
@@ -446,7 +446,7 @@ return 9223372036854775815
 ---NAME---
 const_fold_uint64_bitxor
 ---INPUT---
-Stdlib.UInt64.bitwiseXor(18446744073709551615UL, 1UL)
+Stdlib.UInt64.bitwiseXor(18446744073709551615u64, 1u64)
 ---EXPECTED---
 Function _start(): TUInt64 [entry block0]
 block0():
@@ -455,7 +455,7 @@ return 18446744073709551614
 ---NAME---
 identity_add_zero_right
 ---INPUT---
-let x = 42L in x + 0L
+let x = 42s64 in x + 0s64
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -464,7 +464,7 @@ return 42
 ---NAME---
 identity_add_zero_left
 ---INPUT---
-let x = 42L in 0L + x
+let x = 42s64 in 0s64 + x
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -473,7 +473,7 @@ return 42
 ---NAME---
 identity_uint64_add_zero_right
 ---INPUT---
-let f (x: UInt64) : UInt64 = x + 0UL
+let f (x: UInt64) : UInt64 = x + 0u64
 ---EXPECTED---
 Function f(t0: TUInt64): TUInt64 [entry block0]
 block0():
@@ -482,7 +482,7 @@ return t0
 ---NAME---
 identity_uint64_add_zero_left
 ---INPUT---
-let f (x: UInt64) : UInt64 = 0UL + x
+let f (x: UInt64) : UInt64 = 0u64 + x
 ---EXPECTED---
 Function f(t0: TUInt64): TUInt64 [entry block0]
 block0():
@@ -501,7 +501,7 @@ return t1
 ---NAME---
 identity_sub_zero
 ---INPUT---
-let x = 42L in x - 0L
+let x = 42s64 in x - 0s64
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -510,7 +510,7 @@ return 42
 ---NAME---
 identity_uint64_sub_zero
 ---INPUT---
-let f (x: UInt64) : UInt64 = x - 0UL
+let f (x: UInt64) : UInt64 = x - 0u64
 ---EXPECTED---
 Function f(t0: TUInt64): TUInt64 [entry block0]
 block0():
@@ -519,7 +519,7 @@ return t0
 ---NAME---
 strength_reduce_sub_from_zero
 ---INPUT---
-let f (x: Int64) : Int64 = 0L - x
+let f (x: Int64) : Int64 = 0s64 - x
 ---EXPECTED---
 Function f(t0: TInt64): TInt64 [entry block0]
 block0():
@@ -529,7 +529,7 @@ return t1
 ---NAME---
 identity_mul_one_right
 ---INPUT---
-let x = 42L in x * 1L
+let x = 42s64 in x * 1s64
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -538,7 +538,7 @@ return 42
 ---NAME---
 identity_mul_one_left
 ---INPUT---
-let x = 42L in 1L * x
+let x = 42s64 in 1s64 * x
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -547,7 +547,7 @@ return 42
 ---NAME---
 identity_mul_zero_right
 ---INPUT---
-let x = 42L in x * 0L
+let x = 42s64 in x * 0s64
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -556,7 +556,7 @@ return 0
 ---NAME---
 identity_mul_zero_left
 ---INPUT---
-let x = 42L in 0L * x
+let x = 42s64 in 0s64 * x
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -565,7 +565,7 @@ return 0
 ---NAME---
 identity_div_one
 ---INPUT---
-let x = 42L in x / 1L
+let x = 42s64 in x / 1s64
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -574,8 +574,8 @@ return 42
 ---NAME---
 identity_uint64_div_one
 ---INPUT---
-let f (x: UInt64) : UInt64 = x / 1UL
-f (42UL)
+let f (x: UInt64) : UInt64 = x / 1u64
+f (42u64)
 ---EXPECTED---
 Function _start(): TUInt64 [entry block0]
 block0():
@@ -589,7 +589,7 @@ return t0
 ---NAME---
 strength_reduce_uint64_div_power_of_two
 ---INPUT---
-let f (x: UInt64) : UInt64 = x / 8UL
+let f (x: UInt64) : UInt64 = x / 8u64
 ---EXPECTED---
 Function f(t0: TUInt64): TUInt64 [entry block0]
 block0():
@@ -599,7 +599,7 @@ return t1
 ---NAME---
 strength_reduce_uint64_mul_power_of_two_right
 ---INPUT---
-let f (x: UInt64) : UInt64 = x * 8UL
+let f (x: UInt64) : UInt64 = x * 8u64
 ---EXPECTED---
 Function f(t0: TUInt64): TUInt64 [entry block0]
 block0():
@@ -609,7 +609,7 @@ return t1
 ---NAME---
 strength_reduce_uint64_mul_power_of_two_left
 ---INPUT---
-let f (x: UInt64) : UInt64 = 9223372036854775808UL * x
+let f (x: UInt64) : UInt64 = 9223372036854775808u64 * x
 ---EXPECTED---
 Function f(t0: TUInt64): TUInt64 [entry block0]
 block0():
@@ -619,7 +619,7 @@ return t1
 ---NAME---
 strength_reduce_uint64_mod_power_of_two
 ---INPUT---
-let f (x: UInt64) : UInt64 = x % 8UL
+let f (x: UInt64) : UInt64 = x % 8u64
 ---EXPECTED---
 Function f(t0: TUInt64): TUInt64 [entry block0]
 block0():
@@ -629,7 +629,7 @@ return t1
 ---NAME---
 preserve_uint64_mod_zero
 ---INPUT---
-let f (x: UInt64) : UInt64 = x % 0UL
+let f (x: UInt64) : UInt64 = x % 0u64
 ---EXPECTED---
 Function f(t0: TUInt64): TUInt64 [entry block0]
 block0():
@@ -639,7 +639,7 @@ return t1
 ---NAME---
 preserve_uint64_mod_non_power_of_two
 ---INPUT---
-let f (x: UInt64) : UInt64 = x % 6UL
+let f (x: UInt64) : UInt64 = x % 6u64
 ---EXPECTED---
 Function f(t0: TUInt64): TUInt64 [entry block0]
 block0():
@@ -649,7 +649,7 @@ return t1
 ---NAME---
 identity_uint64_mul_one_right
 ---INPUT---
-let f (x: UInt64) : UInt64 = x * 1UL
+let f (x: UInt64) : UInt64 = x * 1u64
 ---EXPECTED---
 Function f(t0: TUInt64): TUInt64 [entry block0]
 block0():
@@ -658,7 +658,7 @@ return t0
 ---NAME---
 identity_uint64_mul_one_left
 ---INPUT---
-let f (x: UInt64) : UInt64 = 1UL * x
+let f (x: UInt64) : UInt64 = 1u64 * x
 ---EXPECTED---
 Function f(t0: TUInt64): TUInt64 [entry block0]
 block0():
@@ -667,7 +667,7 @@ return t0
 ---NAME---
 identity_uint64_mul_zero_right
 ---INPUT---
-let f (x: UInt64) : UInt64 = x * 0UL
+let f (x: UInt64) : UInt64 = x * 0u64
 ---EXPECTED---
 Function f(t0: TUInt64): TUInt64 [entry block0]
 block0():
@@ -676,7 +676,7 @@ return 0
 ---NAME---
 identity_uint64_mul_zero_left
 ---INPUT---
-let f (x: UInt64) : UInt64 = 0UL * x
+let f (x: UInt64) : UInt64 = 0u64 * x
 ---EXPECTED---
 Function f(t0: TUInt64): TUInt64 [entry block0]
 block0():
@@ -685,7 +685,7 @@ return 0
 ---NAME---
 strength_reduce_div_negative_one
 ---INPUT---
-let f (x: Int64) : Int64 = x / -1L
+let f (x: Int64) : Int64 = x / -1s64
 ---EXPECTED---
 Function f(t0: TInt64): TInt64 [entry block0]
 block0():
@@ -695,8 +695,8 @@ return t1
 ---NAME---
 identity_mod_one
 ---INPUT---
-let use (x: Int64): Int64 = x % 1L
-use (42L)
+let use (x: Int64): Int64 = x % 1s64
+use (42s64)
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -710,8 +710,8 @@ return 0
 ---NAME---
 identity_mod_negative_one
 ---INPUT---
-let use (x: Int64): Int64 = x % -1L
-use (42L)
+let use (x: Int64): Int64 = x % -1s64
+use (42s64)
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -725,8 +725,8 @@ return 0
 ---NAME---
 identity_uint64_mod_one
 ---INPUT---
-let use (x: UInt64): UInt64 = x % 1UL
-use (42UL)
+let use (x: UInt64): UInt64 = x % 1u64
+use (42u64)
 ---EXPECTED---
 Function _start(): TUInt64 [entry block0]
 block0():
@@ -740,7 +740,7 @@ return 0
 ---NAME---
 dce_unused_binding
 ---INPUT---
-let unused = 1L + 2L in 42L
+let unused = 1s64 + 2s64 in 42s64
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -749,7 +749,7 @@ return 42
 ---NAME---
 dce_multiple_unused
 ---INPUT---
-let a = 1L in let b = 2L in let c = 3L in 100L
+let a = 1s64 in let b = 2s64 in let c = 3s64 in 100s64
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -758,7 +758,7 @@ return 100
 ---NAME---
 const_prop_simple
 ---INPUT---
-let x = 5L in x + 1L
+let x = 5s64 in x + 1s64
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -767,7 +767,7 @@ return 6
 ---NAME---
 const_prop_chain
 ---INPUT---
-let x = 2L in let y = x * 3L in y + 1L
+let x = 2s64 in let y = x * 3s64 in y + 1s64
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -776,7 +776,7 @@ return 7
 ---NAME---
 const_prop_multi_level
 ---INPUT---
-let x = 2L in let y = x * 3L in let z = y + 1L in z
+let x = 2s64 in let y = x * 3s64 in let z = y + 1s64 in z
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -785,7 +785,7 @@ return 7
 ---NAME---
 cond_simp_true_branch
 ---INPUT---
-if true then 1L else 2L
+if true then 1s64 else 2s64
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -794,7 +794,7 @@ return 1
 ---NAME---
 cond_simp_false_branch
 ---INPUT---
-if false then 1L else 2L
+if false then 1s64 else 2s64
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -803,7 +803,7 @@ return 2
 ---NAME---
 cond_simp_nested
 ---INPUT---
-if true then (if false then 1L else 2L) else 3L
+if true then (if false then 1s64 else 2s64) else 3s64
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -812,7 +812,7 @@ return 2
 ---NAME---
 unary_neg_int
 ---INPUT---
--(5L)
+-(5s64)
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -830,7 +830,7 @@ return -3.5
 ---NAME---
 unary_not_true
 ---INPUT---
-if Stdlib.Bool.not(true) then 1L else 2L
+if Stdlib.Bool.not(true) then 1s64 else 2s64
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -839,7 +839,7 @@ return 2
 ---NAME---
 unary_not_false
 ---INPUT---
-if Stdlib.Bool.not(false) then 1L else 2L
+if Stdlib.Bool.not(false) then 1s64 else 2s64
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -848,7 +848,7 @@ return 1
 ---NAME---
 strength_reduce_mul_2
 ---INPUT---
-let x = 5L in x * 2L
+let x = 5s64 in x * 2s64
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -857,7 +857,7 @@ return 10
 ---NAME---
 strength_reduce_2_mul
 ---INPUT---
-let x = 5L in 2L * x
+let x = 5s64 in 2s64 * x
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -866,7 +866,7 @@ return 10
 ---NAME---
 strength_reduce_mul_4
 ---INPUT---
-let x = 3L in x * 4L
+let x = 3s64 in x * 4s64
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -875,7 +875,7 @@ return 12
 ---NAME---
 strength_reduce_mul_8
 ---INPUT---
-let x = 7L in x * 8L
+let x = 7s64 in x * 8s64
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -884,7 +884,7 @@ return 56
 ---NAME---
 strength_reduce_mul_16
 ---INPUT---
-let x = 2L in x * 16L
+let x = 2s64 in x * 16s64
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -893,7 +893,7 @@ return 32
 ---NAME---
 strength_reduce_mul_neg_one_right
 ---INPUT---
-let f (x: Int64) : Int64 = x * -1L
+let f (x: Int64) : Int64 = x * -1s64
 ---EXPECTED---
 Function f(t0: TInt64): TInt64 [entry block0]
 block0():
@@ -903,7 +903,7 @@ return t1
 ---NAME---
 strength_reduce_mul_neg_one_left
 ---INPUT---
-let f (x: Int64) : Int64 = -1L * x
+let f (x: Int64) : Int64 = -1s64 * x
 ---EXPECTED---
 Function f(t0: TInt64): TInt64 [entry block0]
 block0():
@@ -1100,7 +1100,7 @@ return t0
 self_subtraction_int
 ---INPUT---
 let f (x: Int64) : Int64 = x - x
-f (42L)
+f (42s64)
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -1115,7 +1115,7 @@ return 0
 self_comparison_int_eq
 ---INPUT---
 let f (x: Int64) : Bool = x == x
-f (42L)
+f (42s64)
 ---EXPECTED---
 Function _start(): TBool [entry block0]
 block0():
@@ -1130,7 +1130,7 @@ return true
 self_comparison_int_lt
 ---INPUT---
 let f (x: Int64) : Bool = x < x
-f (42L)
+f (42s64)
 ---EXPECTED---
 Function _start(): TBool [entry block0]
 block0():
@@ -1145,7 +1145,7 @@ return false
 self_comparison_int_neq
 ---INPUT---
 let f (x: Int64) : Bool = x != x
-f (42L)
+f (42s64)
 ---EXPECTED---
 Function _start(): TBool [entry block0]
 block0():
@@ -1160,7 +1160,7 @@ return false
 self_comparison_int_gt
 ---INPUT---
 let f (x: Int64) : Bool = x > x
-f (42L)
+f (42s64)
 ---EXPECTED---
 Function _start(): TBool [entry block0]
 block0():
@@ -1175,7 +1175,7 @@ return false
 self_comparison_int_lte
 ---INPUT---
 let f (x: Int64) : Bool = x <= x
-f (42L)
+f (42s64)
 ---EXPECTED---
 Function _start(): TBool [entry block0]
 block0():
@@ -1190,7 +1190,7 @@ return true
 self_comparison_int_gte
 ---INPUT---
 let f (x: Int64) : Bool = x >= x
-f (42L)
+f (42s64)
 ---EXPECTED---
 Function _start(): TBool [entry block0]
 block0():
@@ -1204,7 +1204,7 @@ return true
 ---NAME---
 self_comparison_float_lt_eliminates_branch
 ---INPUT---
-let f (x: Float) : Int64 = if x < x then 1L else 2L
+let f (x: Float) : Int64 = if x < x then 1s64 else 2s64
 f (0.0)
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
@@ -1219,7 +1219,7 @@ return 2
 ---NAME---
 self_comparison_float_gt_eliminates_branch
 ---INPUT---
-let f (x: Float) : Int64 = if x > x then 1L else 2L
+let f (x: Float) : Int64 = if x > x then 1s64 else 2s64
 f (0.0)
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
@@ -1285,7 +1285,7 @@ return false
 identity_if_same_branches
 ---INPUT---
 let f (cond: Bool) (x: Int64) : Int64 = if cond then x else x
-f((true), (42L))
+f((true), (42s64))
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -1304,9 +1304,9 @@ return t1
 identity_if_value_same_branches_drops_condition
 ---INPUT---
 let f (x: Int64) : Int64 =
-    let cond = x > 0L in
-    (if cond then x else x) + 1L
-f (42L)
+    let cond = x > 0s64 in
+    (if cond then x else x) + 1s64
+f (42s64)
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -1392,7 +1392,7 @@ return t3
 self_comparison_uint64_eq
 ---INPUT---
 let f (x: UInt64) : Bool = x == x
-f (42UL)
+f (42u64)
 ---EXPECTED---
 Function _start(): TBool [entry block0]
 block0():
@@ -1407,7 +1407,7 @@ return true
 self_comparison_uint64_gte
 ---INPUT---
 let f (x: UInt64) : Bool = x >= x
-f (42UL)
+f (42u64)
 ---EXPECTED---
 Function _start(): TBool [entry block0]
 block0():
@@ -1422,7 +1422,7 @@ return true
 identity_bitand_self
 ---INPUT---
 let f (x: Int64) : Int64 = Stdlib.Int64.bitwiseAnd(x, x)
-f (42L)
+f (42s64)
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -1437,7 +1437,7 @@ return t0
 identity_bitor_self
 ---INPUT---
 let f (x: Int64) : Int64 = Stdlib.Int64.bitwiseOr(x, x)
-f (42L)
+f (42s64)
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -1451,7 +1451,7 @@ return t0
 ---NAME---
 identity_bitand_zero_right
 ---INPUT---
-let f (x: Int64) : Int64 = Stdlib.Int64.bitwiseAnd(x, 0L)
+let f (x: Int64) : Int64 = Stdlib.Int64.bitwiseAnd(x, 0s64)
 ---EXPECTED---
 Function f(t0: TInt64): TInt64 [entry block0]
 block0():
@@ -1460,7 +1460,7 @@ return 0
 ---NAME---
 identity_bitand_zero_left
 ---INPUT---
-let f (x: Int64) : Int64 = Stdlib.Int64.bitwiseAnd(0L, x)
+let f (x: Int64) : Int64 = Stdlib.Int64.bitwiseAnd(0s64, x)
 ---EXPECTED---
 Function f(t0: TInt64): TInt64 [entry block0]
 block0():
@@ -1469,7 +1469,7 @@ return 0
 ---NAME---
 identity_bitor_zero_right
 ---INPUT---
-let f (x: Int64) : Int64 = Stdlib.Int64.bitwiseOr(x, 0L)
+let f (x: Int64) : Int64 = Stdlib.Int64.bitwiseOr(x, 0s64)
 ---EXPECTED---
 Function f(t0: TInt64): TInt64 [entry block0]
 block0():
@@ -1478,7 +1478,7 @@ return t0
 ---NAME---
 identity_bitor_zero_left
 ---INPUT---
-let f (x: Int64) : Int64 = Stdlib.Int64.bitwiseOr(0L, x)
+let f (x: Int64) : Int64 = Stdlib.Int64.bitwiseOr(0s64, x)
 ---EXPECTED---
 Function f(t0: TInt64): TInt64 [entry block0]
 block0():
@@ -1487,7 +1487,7 @@ return t0
 ---NAME---
 identity_bitxor_zero_right
 ---INPUT---
-let f (x: Int64) : Int64 = Stdlib.Int64.bitwiseXor(x, 0L)
+let f (x: Int64) : Int64 = Stdlib.Int64.bitwiseXor(x, 0s64)
 ---EXPECTED---
 Function f(t0: TInt64): TInt64 [entry block0]
 block0():
@@ -1496,7 +1496,7 @@ return t0
 ---NAME---
 identity_bitxor_zero_left
 ---INPUT---
-let f (x: Int64) : Int64 = Stdlib.Int64.bitwiseXor(0L, x)
+let f (x: Int64) : Int64 = Stdlib.Int64.bitwiseXor(0s64, x)
 ---EXPECTED---
 Function f(t0: TInt64): TInt64 [entry block0]
 block0():
@@ -1505,7 +1505,7 @@ return t0
 ---NAME---
 identity_uint64_bitand_zero_right
 ---INPUT---
-let f (x: UInt64) : UInt64 = Stdlib.UInt64.bitwiseAnd(x, 0UL)
+let f (x: UInt64) : UInt64 = Stdlib.UInt64.bitwiseAnd(x, 0u64)
 ---EXPECTED---
 Function f(t0: TUInt64): TUInt64 [entry block0]
 block0():
@@ -1514,7 +1514,7 @@ return 0
 ---NAME---
 identity_uint64_bitand_zero_left
 ---INPUT---
-let f (x: UInt64) : UInt64 = Stdlib.UInt64.bitwiseAnd(0UL, x)
+let f (x: UInt64) : UInt64 = Stdlib.UInt64.bitwiseAnd(0u64, x)
 ---EXPECTED---
 Function f(t0: TUInt64): TUInt64 [entry block0]
 block0():
@@ -1523,7 +1523,7 @@ return 0
 ---NAME---
 identity_uint64_bitor_zero_right
 ---INPUT---
-let f (x: UInt64) : UInt64 = Stdlib.UInt64.bitwiseOr(x, 0UL)
+let f (x: UInt64) : UInt64 = Stdlib.UInt64.bitwiseOr(x, 0u64)
 ---EXPECTED---
 Function f(t0: TUInt64): TUInt64 [entry block0]
 block0():
@@ -1532,7 +1532,7 @@ return t0
 ---NAME---
 identity_uint64_bitor_zero_left
 ---INPUT---
-let f (x: UInt64) : UInt64 = Stdlib.UInt64.bitwiseOr(0UL, x)
+let f (x: UInt64) : UInt64 = Stdlib.UInt64.bitwiseOr(0u64, x)
 ---EXPECTED---
 Function f(t0: TUInt64): TUInt64 [entry block0]
 block0():
@@ -1541,7 +1541,7 @@ return t0
 ---NAME---
 identity_uint64_bitxor_zero_right
 ---INPUT---
-let f (x: UInt64) : UInt64 = Stdlib.UInt64.bitwiseXor(x, 0UL)
+let f (x: UInt64) : UInt64 = Stdlib.UInt64.bitwiseXor(x, 0u64)
 ---EXPECTED---
 Function f(t0: TUInt64): TUInt64 [entry block0]
 block0():
@@ -1550,7 +1550,7 @@ return t0
 ---NAME---
 identity_uint64_bitxor_zero_left
 ---INPUT---
-let f (x: UInt64) : UInt64 = Stdlib.UInt64.bitwiseXor(0UL, x)
+let f (x: UInt64) : UInt64 = Stdlib.UInt64.bitwiseXor(0u64, x)
 ---EXPECTED---
 Function f(t0: TUInt64): TUInt64 [entry block0]
 block0():
@@ -1559,7 +1559,7 @@ return t0
 ---NAME---
 preserve_uint64_bitand_nonzero
 ---INPUT---
-let f (x: UInt64) : UInt64 = Stdlib.UInt64.bitwiseAnd(x, 1UL)
+let f (x: UInt64) : UInt64 = Stdlib.UInt64.bitwiseAnd(x, 1u64)
 ---EXPECTED---
 Function f(t0: TUInt64): TUInt64 [entry block0]
 block0():
@@ -1569,7 +1569,7 @@ return t1
 ---NAME---
 preserve_uint64_bitor_nonzero
 ---INPUT---
-let f (x: UInt64) : UInt64 = Stdlib.UInt64.bitwiseOr(x, 1UL)
+let f (x: UInt64) : UInt64 = Stdlib.UInt64.bitwiseOr(x, 1u64)
 ---EXPECTED---
 Function f(t0: TUInt64): TUInt64 [entry block0]
 block0():
@@ -1579,7 +1579,7 @@ return t1
 ---NAME---
 preserve_uint64_bitxor_nonzero
 ---INPUT---
-let f (x: UInt64) : UInt64 = Stdlib.UInt64.bitwiseXor(x, 1UL)
+let f (x: UInt64) : UInt64 = Stdlib.UInt64.bitwiseXor(x, 1u64)
 ---EXPECTED---
 Function f(t0: TUInt64): TUInt64 [entry block0]
 block0():
@@ -1742,7 +1742,7 @@ return t5
 ---NAME---
 identity_bitand_all_ones_right
 ---INPUT---
-let f (x: Int64) : Int64 = Stdlib.Int64.bitwiseAnd(x, -1L)
+let f (x: Int64) : Int64 = Stdlib.Int64.bitwiseAnd(x, -1s64)
 ---EXPECTED---
 Function f(t0: TInt64): TInt64 [entry block0]
 block0():
@@ -1751,7 +1751,7 @@ return t0
 ---NAME---
 identity_bitand_all_ones_left
 ---INPUT---
-let f (x: Int64) : Int64 = Stdlib.Int64.bitwiseAnd(-1L, x)
+let f (x: Int64) : Int64 = Stdlib.Int64.bitwiseAnd(-1s64, x)
 ---EXPECTED---
 Function f(t0: TInt64): TInt64 [entry block0]
 block0():
@@ -1760,7 +1760,7 @@ return t0
 ---NAME---
 identity_bitor_all_ones_right
 ---INPUT---
-let f (x: Int64) : Int64 = Stdlib.Int64.bitwiseOr(x, -1L)
+let f (x: Int64) : Int64 = Stdlib.Int64.bitwiseOr(x, -1s64)
 ---EXPECTED---
 Function f(t0: TInt64): TInt64 [entry block0]
 block0():
@@ -1769,7 +1769,7 @@ return -1
 ---NAME---
 identity_bitor_all_ones_left
 ---INPUT---
-let f (x: Int64) : Int64 = Stdlib.Int64.bitwiseOr(-1L, x)
+let f (x: Int64) : Int64 = Stdlib.Int64.bitwiseOr(-1s64, x)
 ---EXPECTED---
 Function f(t0: TInt64): TInt64 [entry block0]
 block0():
@@ -1778,7 +1778,7 @@ return -1
 ---NAME---
 identity_bitxor_all_ones_right
 ---INPUT---
-let f (x: Int64) : Int64 = Stdlib.Int64.bitwiseXor(x, -1L)
+let f (x: Int64) : Int64 = Stdlib.Int64.bitwiseXor(x, -1s64)
 ---EXPECTED---
 Function f(t0: TInt64): TInt64 [entry block0]
 block0():
@@ -1788,7 +1788,7 @@ return t1
 ---NAME---
 identity_bitxor_all_ones_left
 ---INPUT---
-let f (x: Int64) : Int64 = Stdlib.Int64.bitwiseXor(-1L, x)
+let f (x: Int64) : Int64 = Stdlib.Int64.bitwiseXor(-1s64, x)
 ---EXPECTED---
 Function f(t0: TInt64): TInt64 [entry block0]
 block0():
@@ -1798,7 +1798,7 @@ return t1
 ---NAME---
 identity_shl_zero
 ---INPUT---
-let f (x: Int64) : Int64 = Stdlib.Int64.shiftLeft(x, 0L)
+let f (x: Int64) : Int64 = Stdlib.Int64.shiftLeft(x, 0s64)
 ---EXPECTED---
 Function f(t0: TInt64): TInt64 [entry block0]
 block0():
@@ -1807,7 +1807,7 @@ return t0
 ---NAME---
 identity_shr_zero
 ---INPUT---
-let f (x: Int64) : Int64 = Stdlib.Int64.shiftRight(x, 0L)
+let f (x: Int64) : Int64 = Stdlib.Int64.shiftRight(x, 0s64)
 ---EXPECTED---
 Function f(t0: TInt64): TInt64 [entry block0]
 block0():
@@ -1816,7 +1816,7 @@ return t0
 ---NAME---
 identity_shl_zero_left
 ---INPUT---
-let f (x: Int64) : Int64 = Stdlib.Int64.shiftLeft(0L, x)
+let f (x: Int64) : Int64 = Stdlib.Int64.shiftLeft(0s64, x)
 ---EXPECTED---
 Function f(t0: TInt64): TInt64 [entry block0]
 block0():
@@ -1825,7 +1825,7 @@ return 0
 ---NAME---
 identity_shr_zero_left
 ---INPUT---
-let f (x: Int64) : Int64 = Stdlib.Int64.shiftRight(0L, x)
+let f (x: Int64) : Int64 = Stdlib.Int64.shiftRight(0s64, x)
 ---EXPECTED---
 Function f(t0: TInt64): TInt64 [entry block0]
 block0():
@@ -2018,7 +2018,7 @@ return t1
 ---NAME---
 strength_reduce_sub_negative_literal
 ---INPUT---
-let f (x: Int64) : Int64 = x - -4L
+let f (x: Int64) : Int64 = x - -4s64
 ---EXPECTED---
 Function f(t0: TInt64): TInt64 [entry block0]
 block0():
@@ -2028,7 +2028,7 @@ return t1
 ---NAME---
 strength_reduce_add_negative_literal_right
 ---INPUT---
-let f (x: Int64) : Int64 = x + -4L
+let f (x: Int64) : Int64 = x + -4s64
 ---EXPECTED---
 Function f(t0: TInt64): TInt64 [entry block0]
 block0():
@@ -2038,7 +2038,7 @@ return t1
 ---NAME---
 strength_reduce_add_negative_literal_left
 ---INPUT---
-let f (x: Int64) : Int64 = -4L + x
+let f (x: Int64) : Int64 = -4s64 + x
 ---EXPECTED---
 Function f(t0: TInt64): TInt64 [entry block0]
 block0():
@@ -2087,8 +2087,8 @@ return t2
 int64_multiply_reassociation_preserves_live_intermediate
 ---INPUT---
 let f (x: Int64) : (Int64 * Int64) =
-  let scaled = x * 3L in
-  (scaled * 5L, scaled)
+  let scaled = x * 3s64 in
+  (scaled * 5s64, scaled)
 ---EXPECTED---
 Function f(t0: TInt64): TTuple [TInt64; TInt64] [entry block0]
 block0():
@@ -2112,7 +2112,7 @@ return t2
 preserve_shared_mul_add_live_product
 ---INPUT---
 let f (x: Int64) : (Int64 * Int64) =
-  let product = x * 3L in
+  let product = x * 3s64 in
   (product + x, product)
 ---EXPECTED---
 Function f(t0: TInt64): TTuple [TInt64; TInt64] [entry block0]
@@ -2170,8 +2170,8 @@ return t3
 cse_reuses_duplicate_integer_add
 ---INPUT---
 let f (x: Int64) : Int64 =
-  let y = x + 1L in
-  let z = x + 1L in
+  let y = x + 1s64 in
+  let z = x + 1s64 in
   y + z
 ---EXPECTED---
 Function f(t0: TInt64): TInt64 [entry block0]
@@ -2254,8 +2254,8 @@ return t5
 cse_reuses_commuted_integer_add
 ---INPUT---
 let f (x: Int64) : Int64 =
-  let y = x + 1L in
-  let z = 1L + x in
+  let y = x + 1s64 in
+  let z = 1s64 + x in
   y + z
 ---EXPECTED---
 Function f(t0: TInt64): TInt64 [entry block0]
@@ -2299,7 +2299,7 @@ let f (t: (Int64 * Int64)) : Int64 =
   let (a, _) = t in
   let b = a in
   a + b
-f(((1L, 2L)))
+f(((1s64, 2s64)))
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -2373,8 +2373,8 @@ return t5
 cse_does_not_merge_allocations
 ---INPUT---
 let f (x: Int64) : ((Int64 * Int64) * (Int64 * Int64)) =
-  let first = (x, 1L) in
-  let second = (x, 1L) in
+  let first = (x, 1s64) in
+  let second = (x, 1s64) in
   (first, second)
 ---EXPECTED---
 Function f(t0: TInt64): TTuple [TTuple [TInt64; TInt64]; TTuple [TInt64; TInt64]] [entry block0]
@@ -2401,7 +2401,7 @@ return t8
 tuple_get_from_local_tuple_alloc_preserves_owned_projection
 ---INPUT---
 let f (value: Blob) : Blob =
-  let (first, _) = (value, 1L) in
+  let (first, _) = (value, 1s64) in
   first
 ---EXPECTED---
 Function f(t0: TBlob): TBlob [entry block0]
@@ -2489,7 +2489,7 @@ return t0
 closure_devirtualization_capture_free_local
 ---INPUT---
 let applyOnce (value: Int64) : Int64 =
-  let increment = fun x -> x + 1L in
+  let increment = fun x -> x + 1s64 in
   increment (value)
 ---EXPECTED---
 Function __closure_7(t0: TTuple [TInt64], t1: TInt64): TInt64 [entry block0]
@@ -2526,7 +2526,7 @@ return t9
 closure_devirtualization_preserves_escaping_closure
 ---INPUT---
 let makeIncrement () : (Int64) -> Int64 =
-  let increment = fun x -> x + 1L in
+  let increment = fun x -> x + 1s64 in
   increment
 ---EXPECTED---
 Function __closure_7(t0: TTuple [TInt64; TInternalRawPtr], t1: TInt64): TInt64 [entry block0]
@@ -2547,7 +2547,7 @@ return t6
 closure_devirtualization_reuses_local_closure
 ---INPUT---
 let applyTwice (value: Int64) : Int64 =
-  let increment = fun x -> x + 1L in
+  let increment = fun x -> x + 1s64 in
   let once = increment (value) in
   increment (once)
 ---EXPECTED---
@@ -2566,12 +2566,12 @@ return t8
 hoist_identical_leading_branch_binding_preserves_effects
 ---INPUT---
 let f (x: Int64) : Int64 =
-  if x > 0L then
+  if x > 0s64 then
     let value = Stdlib.BigInt.__randomInt64Word () in
-    value + 1L
+    value + 1s64
   else
     let value = Stdlib.BigInt.__randomInt64Word () in
-    value - 1L
+    value - 1s64
 ---EXPECTED---
 Function f(t0: TInt64): TInt64 [entry block0]
 block0():
@@ -2624,8 +2624,8 @@ return t0
 tail_recursion_modulo_integer_addition
 ---INPUT---
 let fib (n: Int64) : Int64 =
-  if n <= 1L then n else fib (n - 1L) + fib (n - 2L)
-fib (10L)
+  if n <= 1s64 then n else fib (n - 1s64) + fib (n - 2s64)
+fib (10s64)
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -2656,8 +2656,8 @@ return t5
 tail_recursion_modulo_addition_excludes_float
 ---INPUT---
 let fibFloat (n: Int64) : Float =
-  if n <= 1L then 1.0 else fibFloat (n - 1L) + fibFloat (n - 2L)
-fibFloat (5L)
+  if n <= 1s64 then 1.0 else fibFloat (n - 1s64) + fibFloat (n - 2s64)
+fibFloat (5s64)
 ---EXPECTED---
 Function _start(): TFloat64 [entry block0]
 block0():
@@ -2682,8 +2682,8 @@ return t6
 tail_recursion_modulo_integer_multiplication
 ---INPUT---
 let factorial (n: Int64) : Int64 =
-  if n <= 1L then 1L else n * factorial (n - 1L)
-factorial (5L)
+  if n <= 1s64 then 1s64 else n * factorial (n - 1s64)
+factorial (5s64)
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -2735,8 +2735,8 @@ return t4
 tail_recursion_modulo_multiplication_excludes_multiple_calls
 ---INPUT---
 let productTree (n: Int64) : Int64 =
-  if n <= 1L then 1L else productTree (n - 1L) * productTree (n - 2L)
-productTree (5L)
+  if n <= 1s64 then 1s64 else productTree (n - 1s64) * productTree (n - 2s64)
+productTree (5s64)
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():

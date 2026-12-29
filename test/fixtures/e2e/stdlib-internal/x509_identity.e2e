@@ -6,7 +6,7 @@
  | Ok bytes -> Stdlib.__X509Identity.parseUnverifiedLeaf(bytes)
                |> Stdlib.Result.map (fun leaf ->
                     (leaf.notBefore, leaf.notAfter, leaf.dnsNames)))
-  = Ok ((20260927221402L, 20360924221402L, ["example.com", "*.example.org"]))
+  = Ok ((20260927221402s64, 20360924221402s64, ["example.com", "*.example.org"]))
 
 (let cert = Stdlib.Base64.decode("MIIBbTCCAR+gAwIBAgIUI+HKUqEmf1dWkRYuHnpkmlI7pLswBQYDK2VwMBoxGDAWBgNVBAMMD2lnbm9yZWQuZXhhbXBsZTAeFw0yNjA5MjcyMjE0MDJaFw0zNjA5MjQyMjE0MDJaMBoxGDAWBgNVBAMMD2lnbm9yZWQuZXhhbXBsZTAqMAUGAytlcAMhAD5OljcyAaAmbz/163oERJJdiuk4/eyhEXd/RS4yl/Jso3cwdTAdBgNVHQ4EFgQUwRkAvTmZaoiQI5YFc+spMR4gEWwwHwYDVR0jBBgwFoAUwRkAvTmZaoiQI5YFc+spMR4gEWwwJQYDVR0RBB4wHIILZXhhbXBsZS5jb22CDSouZXhhbXBsZS5vcmcwDAYDVR0TAQH/BAIwADAFBgMrZXADQQDkhtSbGgio83jEOB4vR1ximW0kJz6awXTEZVXHksuGp8jLOUbiXlMDV/NDK+5AjMoll4ECuF41CLjj0WU5vyMC")
  let date = Stdlib.DateTime.parse("2026-10-01T00:00:00Z")

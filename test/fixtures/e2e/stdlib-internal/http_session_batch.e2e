@@ -1,31 +1,31 @@
 // http_session_batch.e2e - Public batch validation, origin grouping, result order and disposal.
 let origin (host: String) : Stdlib.__HttpWire.Url =
-  Stdlib.__HttpWire.Url { scheme = "http", host = host, port = 80L, authority = host, target = "/" }
+  Stdlib.__HttpWire.Url { scheme = "http", host = host, port = 80s64, authority = host, target = "/" }
 let request (url: String) : Stdlib.HttpClientSession.Request =
   Stdlib.HttpClientSession.Request { method = "GET", url = url, headers = [], body = Stdlib.Blob.empty }
 let owner (writes: RawPtr) (closes: RawPtr) : Stdlib.__HttpTransport.Transport =
-  let life = Stdlib.Stream.__new((fun _unit -> Some ()), (fun _unit -> Stdlib.Stream.__cellSet(closes, (Stdlib.Stream.__cellGet<Int64>(closes) + 1L)))) in
+  let life = Stdlib.Stream.__new((fun _unit -> Some ()), (fun _unit -> Stdlib.Stream.__cellSet(closes, (Stdlib.Stream.__cellGet<Int64>(closes) + 1s64)))) in
   Stdlib.__HttpTransport.Transport { lifecycle = life, idle = fun _unit -> true,
     poll = fun _unit -> Ok(None),
     pollWrite = fun bytes -> Ok (Some (Stdlib.Blob.__byteLength(bytes))), flush = fun _unit -> Ok(true),
     read = fun _unit -> Ok (Stdlib.String.toBlob("HTTP/1.1 200 OK\r\nContent-Length: 1\r\n\r\nx")),
-    write = fun _bytes -> let _ = Stdlib.Stream.__cellSet(writes, (Stdlib.Stream.__cellGet<Int64>(writes) + 1L)) in Ok () }
+    write = fun _bytes -> let _ = Stdlib.Stream.__cellSet(writes, (Stdlib.Stream.__cellGet<Int64>(writes) + 1s64)) in Ok () }
 let grouped () : (List<Int64> * Int64 * Int64) =
-  let writes = Stdlib.Stream.__cellNew(0L) in
-  let closes = Stdlib.Stream.__cellNew(0L) in
-  let now = Stdlib.__Network.monotonicMillis () |> Stdlib.Result.withDefault(0L) in
+  let writes = Stdlib.Stream.__cellNew(0s64) in
+  let closes = Stdlib.Stream.__cellNew(0s64) in
+  let now = Stdlib.__Network.monotonicMillis () |> Stdlib.Result.withDefault(0s64) in
   let pool = Stdlib.__Http1Pool.put(Stdlib.__Http1Pool.empty, (origin("a")), (owner(writes, closes)), now) in
   let pool = Stdlib.__Http1Pool.put(pool, (origin("b")), (owner(writes, closes)), now) in
-  let session = Stdlib.HttpClientSession.__createState((Stdlib.HttpClientSession.__State { cache = Stdlib.__AltSvcCache.empty, pool = pool, http2 = Stdlib.__Http2Pool.empty, http3 = Stdlib.__Http3Pool.empty, epoch = 0L }), true, None) in
+  let session = Stdlib.HttpClientSession.__createState((Stdlib.HttpClientSession.__State { cache = Stdlib.__AltSvcCache.empty, pool = pool, http2 = Stdlib.__Http2Pool.empty, http3 = Stdlib.__Http3Pool.empty, epoch = 0s64 }), true, None) in
   let outcomes = session.requestMany([request("http://a/one"), request("http://b/two"), request("http://a/three")]) in
-  let order = match outcomes with | Error _ -> [] | Ok outcomes -> Stdlib.List.map(outcomes, (fun outcome -> match outcome.response with | Ok response -> if response.statusCode == 200L then outcome.index else -1L | Error _ -> -1L)) in
+  let order = match outcomes with | Error _ -> [] | Ok outcomes -> Stdlib.List.map(outcomes, (fun outcome -> match outcome.response with | Ok response -> if response.statusCode == 200s64 then outcome.index else -1s64 | Error _ -> -1s64)) in
   let _ = session.close () in
   let result = (order, Stdlib.Stream.__cellGet<Int64>(writes), Stdlib.Stream.__cellGet<Int64>(closes)) in
   let _ = Stdlib.Stream.__cellDispose<Int64>(writes) in
   let _ = Stdlib.Stream.__cellDispose<Int64>(closes) in result
-grouped () = ([0L, 1L, 2L], 3L, 2L) // leak_check
+grouped () = ([0s64, 1s64, 2s64], 3s64, 2s64) // leak_check
 let session = Stdlib.HttpClientSession.createTrusted () in let result = session.requestMany([]) in let _ = session.close () in result = Ok([]) // leak_check
 let session = Stdlib.HttpClientSession.createTrusted () in let result = session.requestMany([request("http://example.com/"), request("invalid")]) in let _ = session.close () in result = Error (Stdlib.HttpClient.RequestError.BadUrl(Stdlib.HttpClient.BadUrlDetails.InvalidUri)) // leak_check
-let session = Stdlib.HttpClientSession.createTrusted () in let result = session.requestMany (Stdlib.List.repeat(33L, (request("http://example.com/")))) in let _ = session.close () in result = Error (Stdlib.HttpClient.RequestError.BadUrl(Stdlib.HttpClient.BadUrlDetails.InvalidRequest)) // leak_check
+let session = Stdlib.HttpClientSession.createTrusted () in let result = session.requestMany (Stdlib.List.repeat(33s64, (request("http://example.com/")))) in let _ = session.close () in result = Error (Stdlib.HttpClient.RequestError.BadUrl(Stdlib.HttpClient.BadUrlDetails.InvalidRequest)) // leak_check
 let session = Stdlib.HttpClientSession.createTrusted () in let _ = session.close () in session.requestMany([]) = Error (Stdlib.HttpClient.RequestError.NetworkError (Stdlib.HttpClient.NetworkFailure.IoFailure ("session", "The session is closed"))) // leak_check
-let response = Stdlib.HttpClient.Response { statusCode = 200L, headers = [], body = Stdlib.String.toBlob("ab"), url = "https://a.test/" } in let first = Stdlib.HttpClientSession.Outcome { index = 0L, response = Ok(response) } in let second = { first with index = 1L } in let budget = Stdlib.__HttpSessionBatch.__cap(3L, (Stdlib.__HttpSessionBatch.Budget { outcomes = [], bytes = 0L, exceeded = false }), [first, second]) in (budget.bytes, budget.exceeded, Stdlib.List.map(budget.outcomes, (fun outcome -> Stdlib.Result.isOk(outcome.response)))) = (2L, true, [true, false]) // leak_check
+let response = Stdlib.HttpClient.Response { statusCode = 200s64, headers = [], body = Stdlib.String.toBlob("ab"), url = "https://a.test/" } in let first = Stdlib.HttpClientSession.Outcome { index = 0s64, response = Ok(response) } in let second = { first with index = 1s64 } in let budget = Stdlib.__HttpSessionBatch.__cap(3s64, (Stdlib.__HttpSessionBatch.Budget { outcomes = [], bytes = 0s64, exceeded = false }), [first, second]) in (budget.bytes, budget.exceeded, Stdlib.List.map(budget.outcomes, (fun outcome -> Stdlib.Result.isOk(outcome.response)))) = (2s64, true, [true, false]) // leak_check

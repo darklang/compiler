@@ -1,14 +1,14 @@
 // Float-returning calls preserve live caller registers and callee-saved registers.
-let floatCallValue (n: Int64) (x: Float) : Float = if n == 0L then x + 1.0 else floatCallValue((n - 1L), x)
-let preserveFloatsAcrossCall (n: Int64) (a: Float) (b: Float) (c: Float) (d: Float) (e: Float) (f: Float) (g: Float) (h: Float) : Float = if n == 0L then let extra = a * b in let result = floatCallValue(1L, c) in a + b + c + d + e + f + g + h + extra + result else preserveFloatsAcrossCall((n - 1L), a, b, c, d, e, f, g, h)
-let floatCalleePressure (n: Int64) (a: Float) (b: Float) (c: Float) (d: Float) (e: Float) (f: Float) (g: Float) (h: Float) : Bool = if n == 0L then let extra = a * b in a + b + c + d + e + f + g + h + extra > 0.0 else floatCalleePressure((n - 1L), a, b, c, d, e, f, g, h)
-let preserveFloatViaCallee (n: Int64) (a: Float) (b: Float) (c: Float) (d: Float) (e: Float) (f: Float) (g: Float) (h: Float) : Float = if n == 0L then let extra = a * b in let calleeValue = floatCalleePressure(0L, a, b, c, d, e, f, g, h) in if calleeValue then a + b + c + d + e + f + g + h + extra else 0.0 else preserveFloatViaCallee((n - 1L), a, b, c, d, e, f, g, h)
-preserveFloatsAcrossCall(0L, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0) = 42.0
-preserveFloatViaCallee(0L, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0) = 38.0
+let floatCallValue (n: Int64) (x: Float) : Float = if n == 0s64 then x + 1.0 else floatCallValue((n - 1s64), x)
+let preserveFloatsAcrossCall (n: Int64) (a: Float) (b: Float) (c: Float) (d: Float) (e: Float) (f: Float) (g: Float) (h: Float) : Float = if n == 0s64 then let extra = a * b in let result = floatCallValue(1s64, c) in a + b + c + d + e + f + g + h + extra + result else preserveFloatsAcrossCall((n - 1s64), a, b, c, d, e, f, g, h)
+let floatCalleePressure (n: Int64) (a: Float) (b: Float) (c: Float) (d: Float) (e: Float) (f: Float) (g: Float) (h: Float) : Bool = if n == 0s64 then let extra = a * b in a + b + c + d + e + f + g + h + extra > 0.0 else floatCalleePressure((n - 1s64), a, b, c, d, e, f, g, h)
+let preserveFloatViaCallee (n: Int64) (a: Float) (b: Float) (c: Float) (d: Float) (e: Float) (f: Float) (g: Float) (h: Float) : Float = if n == 0s64 then let extra = a * b in let calleeValue = floatCalleePressure(0s64, a, b, c, d, e, f, g, h) in if calleeValue then a + b + c + d + e + f + g + h + extra else 0.0 else preserveFloatViaCallee((n - 1s64), a, b, c, d, e, f, g, h)
+preserveFloatsAcrossCall(0s64, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0) = 42.0
+preserveFloatViaCallee(0s64, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0) = 38.0
 
 // A Float literal first used as a call argument and live after the call keeps
 // its value: the caller's save around that call must not restore a stale one.
-let floatLiteralIdent (f: Float) (n: Int64) : Float = if n == 0L then f else floatLiteralIdent((f * 1.0), (n - 1L))
+let floatLiteralIdent (f: Float) (n: Int64) : Float = if n == 0s64 then f else floatLiteralIdent((f * 1.0), (n - 1s64))
 let floatLiteralViaInt (b: UInt64) : Float = Stdlib.UInt64.toFloat64(b)
-let floatLiteralSame (f: Float) : Bool = Stdlib.Float64.toBits (floatLiteralIdent(f, 3L)) == Stdlib.Float64.toBits(f)
-$"{floatLiteralViaInt(1UL)} {floatLiteralViaInt(2UL)} {floatLiteralViaInt(3UL)} {floatLiteralViaInt(4UL)} {floatLiteralViaInt(5UL)} {floatLiteralSame(3.5)} {floatLiteralSame(3.5)} {floatLiteralSame(3.5)} {floatLiteralSame(3.5)} {floatLiteralViaInt(6UL)}" = "1.0 2.0 3.0 4.0 5.0 true true true true 6.0" isolated=true
+let floatLiteralSame (f: Float) : Bool = Stdlib.Float64.toBits (floatLiteralIdent(f, 3s64)) == Stdlib.Float64.toBits(f)
+$"{floatLiteralViaInt(1u64)} {floatLiteralViaInt(2u64)} {floatLiteralViaInt(3u64)} {floatLiteralViaInt(4u64)} {floatLiteralViaInt(5u64)} {floatLiteralSame(3.5)} {floatLiteralSame(3.5)} {floatLiteralSame(3.5)} {floatLiteralSame(3.5)} {floatLiteralViaInt(6u64)}" = "1.0 2.0 3.0 4.0 5.0 true true true true 6.0" isolated=true

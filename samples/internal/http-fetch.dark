@@ -4,7 +4,7 @@ let byteLength (value: String) : Int64 = Stdlib.String.byteLength(value)
 let byteAt (value: String) (index: Int64) : Int64 =
     match Stdlib.String.getByteAt(value, index) with
     | Some byte -> Stdlib.Int64.fromUInt8(byte)
-    | None -> -1L
+    | None -> -1s64
 let slice (value: String) (start: Int64) (end_: Int64) : String =
     let bytes = Stdlib.Blob.slice((Stdlib.String.toBlob(value)),
                     start, (end_ - start)) in
@@ -13,36 +13,36 @@ let slice (value: String) (start: Int64) (end_: Int64) : String =
     | Error _ -> "[invalid UTF-8 boundary]"
 
 let nextTag (html: String) (index: Int64) : Int64 =
-    if index >= byteLength(html) || byteAt(html, index) == 60L then index
-    else nextTag(html, (index + 1L))
+    if index >= byteLength(html) || byteAt(html, index) == 60s64 then index
+    else nextTag(html, (index + 1s64))
 
 // Attribute values may contain '>', so only an unquoted '>' ends a tag.
 let tagEnd (html: String) (index: Int64) (quote: Int64) : Int64 =
     if index >= byteLength(html) then byteLength(html)
     else
         let current = byteAt(html, index) in
-        if quote != 0L then
-            tagEnd(html, (index + 1L), (if current == quote then 0L else quote))
-        else if current == 34L || current == 39L then tagEnd(html, (index + 1L), current)
-        else if current == 62L then index + 1L
-        else tagEnd(html, (index + 1L), 0L)
+        if quote != 0s64 then
+            tagEnd(html, (index + 1s64), (if current == quote then 0s64 else quote))
+        else if current == 34s64 || current == 39s64 then tagEnd(html, (index + 1s64), current)
+        else if current == 62s64 then index + 1s64
+        else tagEnd(html, (index + 1s64), 0s64)
 
 let commentEnd (html: String) (index: Int64) : Int64 =
     let length = byteLength(html) in
-    if index + 2L >= length then length
-    else if byteAt(html, index) == 45L && byteAt(html, (index + 1L)) == 45L &&
-            byteAt(html, (index + 2L)) == 62L then index + 3L
-    else commentEnd(html, (index + 1L))
+    if index + 2s64 >= length then length
+    else if byteAt(html, index) == 45s64 && byteAt(html, (index + 1s64)) == 45s64 &&
+            byteAt(html, (index + 2s64)) == 62s64 then index + 3s64
+    else commentEnd(html, (index + 1s64))
 
 let nameEnd (tag: String) (index: Int64) : Int64 =
     if index >= byteLength(tag) then index
     else
         let current = byteAt(tag, index) in
-        if current <= 32L || current == 47L || current == 62L then index
-        else nameEnd(tag, (index + 1L))
+        if current <= 32s64 || current == 47s64 || current == 62s64 then index
+        else nameEnd(tag, (index + 1s64))
 
 let tagName (tag: String) : String =
-    let start = if Stdlib.String.startsWith(tag, "</") then 2L else 1L in
+    let start = if Stdlib.String.startsWith(tag, "</") then 2s64 else 1s64 in
     Stdlib.String.toLowercase (slice(tag, start, (nameEnd(tag, start))))
 
 let voidTag (name: String) : Bool =
@@ -79,12 +79,12 @@ let emitRawLines (parts: List<String>) (depth: Int64) (lines: List<String>) : Li
 let rawClose (html: String) (position: Int64) (name: String) : Int64 =
     let found = nextTag(html, position) in
     let length = byteLength(html) in
-    let afterName = found + 2L + byteLength(name) in
+    let afterName = found + 2s64 + byteLength(name) in
     if found >= length || afterName > length then length
     else if Stdlib.String.toLowercase (slice(html, found, afterName)) == "</" + name &&
-            (afterName == length || byteAt(html, afterName) <= 32L ||
-             byteAt(html, afterName) == 47L || byteAt(html, afterName) == 62L) then found
-    else rawClose(html, (found + 1L), name)
+            (afterName == length || byteAt(html, afterName) <= 32s64 ||
+             byteAt(html, afterName) == 47s64 || byteAt(html, afterName) == 62s64) then found
+    else rawClose(html, (found + 1s64), name)
 
 let formatFrom (html: String) (position: Int64) (depth: Int64)
     (insideRaw: String) (lines: List<String>) : List<String> =
@@ -96,17 +96,17 @@ let formatFrom (html: String) (position: Int64) (depth: Int64)
         let next = emitRawLines((Stdlib.String.splitOnNewline(content)), depth, lines) in
         if closeAt >= length then next
         else formatFrom(html, closeAt, depth, "", next)
-    else if byteAt(html, position) != 60L then
+    else if byteAt(html, position) != 60s64 then
         let end_ = nextTag(html, position) in
         let next = emitTextLines((Stdlib.String.splitOnNewline (slice(html, position, end_))), depth, lines) in
         formatFrom(html, end_, depth, "", next)
     else
         let isComment = Stdlib.String.startsWith((slice(html, position, length)), "<!--") in
         let end_ =
-            if isComment then commentEnd(html, (position + 4L))
-            else tagEnd(html, (position + 1L), 0L) in
+            if isComment then commentEnd(html, (position + 4s64))
+            else tagEnd(html, (position + 1s64), 0s64) in
         let tag = slice(html, position, end_) in
-        if end_ == length && byteAt(html, (length - 1L)) != 62L then
+        if end_ == length && byteAt(html, (length - 1s64)) != 62s64 then
             emitTextLines((Stdlib.String.splitOnNewline(tag)), depth, lines)
         else
             let name = tagName(tag) in
@@ -114,19 +114,19 @@ let formatFrom (html: String) (position: Int64) (depth: Int64)
             let declaration = Stdlib.String.startsWith(tag, "<!") ||
                               Stdlib.String.startsWith(tag, "<?") || name == "" in
             let selfClosing = Stdlib.String.endsWith(tag, "/>") || voidTag(name) in
-            let lineDepth = if closing && depth > 0L then depth - 1L else depth in
+            let lineDepth = if closing && depth > 0s64 then depth - 1s64 else depth in
             let next = Stdlib.List.push(lines, (indent(lineDepth) + tag)) in
             let nextDepth =
                 if closing then lineDepth
-                else if declaration || selfClosing || depth >= 64L then depth
-                else depth + 1L in
+                else if declaration || selfClosing || depth >= 64s64 then depth
+                else depth + 1s64 in
             let nextRaw =
                 if closing || declaration || selfClosing || Stdlib.Bool.not (rawTag(name)) then ""
                 else name in
             formatFrom(html, end_, nextDepth, nextRaw, next)
 
 let formatHtml (html: String) : String =
-    Stdlib.String.join((Stdlib.List.reverse (formatFrom(html, 0L, 0L, "", []))), "\n")
+    Stdlib.String.join((Stdlib.List.reverse (formatFrom(html, 0s64, 0s64, "", []))), "\n")
 
 let log (message: String) : Unit = Stdlib.printLine ("[http-fetch] " + message)
 
@@ -149,7 +149,7 @@ let connect4 (addresses: List<List<Int64>>) (port: Int64) : Stdlib.Result.Result
     | [] -> Error("No IPv4 address connected")
     | address :: rest ->
         let _ = log ("Connecting IPv4 " + addressText(address) + ":" + Stdlib.Int64.toString(port)) in
-        match Stdlib.__Network.connectTcp4(address, port, 1000L) with
+        match Stdlib.__Network.connectTcp4(address, port, 1000s64) with
         | Ok connection -> Ok(connection)
         | Error code ->
             let _ = log ("IPv4 connect failed: errno " + Stdlib.Int64.toString(code)) in
@@ -160,20 +160,20 @@ let connect6 (addresses: List<List<Int64>>) (port: Int64) : Stdlib.Result.Result
     | [] -> Error("No IPv6 address connected")
     | address :: rest ->
         let _ = log ("Connecting IPv6 bytes " + addressText(address) + ":" + Stdlib.Int64.toString(port)) in
-        match Stdlib.__Network.connectTcp6(address, port, 1000L) with
+        match Stdlib.__Network.connectTcp6(address, port, 1000s64) with
         | Ok connection -> Ok(connection)
         | Error code ->
             let _ = log ("IPv6 connect failed: errno " + Stdlib.Int64.toString(code)) in
             connect6(rest, port)
 
 let connectHost (host: String) (port: Int64) : Stdlib.Result.Result<Stdlib.__Network.TcpConnection, String> =
-    match Stdlib.__DnsWire.resolve(host, 1L) with
+    match Stdlib.__DnsWire.resolve(host, 1s64) with
     | Ok addresses ->
         let _ = printAddresses("A", addresses) in
         match connect4(addresses, port) with
         | Ok connection -> Ok(connection)
         | Error ipv4Error ->
-            match Stdlib.__DnsWire.resolve(host, 28L) with
+            match Stdlib.__DnsWire.resolve(host, 28s64) with
             | Ok addresses6 ->
                 let _ = printAddresses("AAAA", addresses6) in
                 match connect6(addresses6, port) with
@@ -182,7 +182,7 @@ let connectHost (host: String) (port: Int64) : Stdlib.Result.Result<Stdlib.__Net
             | Error error -> Error (ipv4Error + "; AAAA lookup failed: " + dnsError(error))
     | Error error ->
         let _ = log ("A lookup failed: " + dnsError(error)) in
-        match Stdlib.__DnsWire.resolve(host, 28L) with
+        match Stdlib.__DnsWire.resolve(host, 28s64) with
         | Ok addresses6 ->
             let _ = printAddresses("AAAA", addresses6) in
             connect6(addresses6, port)
@@ -198,7 +198,7 @@ let readResponse (connection: Stdlib.__Network.TcpConnection) (buffer: Blob)
             match error with
             | Invalid message -> Error ("HTTP framing error: " + message)
             | Incomplete ->
-                match Stdlib.__Network.readTcp(connection, 4096L) with
+                match Stdlib.__Network.readTcp(connection, 4096s64) with
                 | Error code -> Error ("TCP read failed: errno " + Stdlib.Int64.toString(code))
                 | Ok chunk ->
                     let length = Stdlib.Blob.length(chunk) in

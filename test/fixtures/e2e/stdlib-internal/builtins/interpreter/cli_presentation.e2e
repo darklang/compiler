@@ -21,10 +21,10 @@ Stdlib.printLines (["one", "", "三\n"]) = stdout="one\n\n三\n\n" stderr="" exa
 
 (let _ = Stdlib.Cli.Log.info("hello") in let _ = Stdlib.Cli.Log.warn("careful") in let _ = Stdlib.Cli.Log.error("bad") in let _ = Stdlib.Cli.Log.debug("trace") in let _ = Stdlib.Cli.Log.success("good") in ()) = stdout="\u001b[32m[INFO]\u001b[0m hello\n\u001b[33m[WARN]\u001b[0m careful\n\u001b[31m[ERROR]\u001b[0m bad\n\u001b[90m[DEBUG]\u001b[0m trace\n\u001b[32m[OK]\u001b[0m good\n" stderr="" exact_bytes=true
 
-(Stdlib.Cli.UI.Progress.bar(0L, 0L, "zero"); ()) = stdout="\r[------------------------------] 0% zero\n" stderr="" exact_bytes=true
-(Stdlib.Cli.UI.Progress.bar(1L, 3L, "load"); ()) = stdout="\r[##########--------------------] 33% load" stderr="" exact_bytes=true
-(Stdlib.Cli.UI.Progress.bar(3L, 3L, "done"); ()) = stdout="\r[##############################] 100% done\n" stderr="" exact_bytes=true
-(Stdlib.Cli.UI.Progress.bar(40L, 30L, "over"); ()) = stdout="\r[########################################] 133% over\n" stderr="" exact_bytes=true
+(Stdlib.Cli.UI.Progress.bar(0s64, 0s64, "zero"); ()) = stdout="\r[------------------------------] 0% zero\n" stderr="" exact_bytes=true
+(Stdlib.Cli.UI.Progress.bar(1s64, 3s64, "load"); ()) = stdout="\r[##########--------------------] 33% load" stderr="" exact_bytes=true
+(Stdlib.Cli.UI.Progress.bar(3s64, 3s64, "done"); ()) = stdout="\r[##############################] 100% done\n" stderr="" exact_bytes=true
+(Stdlib.Cli.UI.Progress.bar(40s64, 30s64, "over"); ()) = stdout="\r[########################################] 133% over\n" stderr="" exact_bytes=true
 
 // Redirected or closed stdin suppresses all prompts. The piped cases also check
 // that another reader can still read the original input.
@@ -35,8 +35,8 @@ Stdlib.Cli.UI.Prompt.confirm("Continue?") = stdout="false\n" stderr="" stdin=clo
 (let choice = Stdlib.Cli.UI.Prompt.select("Pick", ["alpha", "beta"]) in let unread = Builtin.stdinReadLine() in Stdlib.Option.isNone(choice) && unread == "2") = stdout="true\n" stderr="" stdin="2\n" exact_bytes=true
 Stdlib.Option.isNone(Stdlib.Cli.UI.Prompt.select("Pick", ["alpha", "beta"])) = stdout="true\n" stderr="" stdin=closed exact_bytes=true
 
-Stdlib.Cli.UI.Spinner.run("Working", (fun () -> 7L)) = stdout="Working... \u001b[32mdone\u001b[0m\n7\n" stderr="" exact_bytes=true
-Stdlib.Cli.UI.Spinner.run("Working", (fun () -> let _ = Builtin.crash("boom") in 0L)) = exit=1 stdout="Working... " stderr="boom" exact_bytes=true
+Stdlib.Cli.UI.Spinner.run("Working", (fun () -> 7s64)) = stdout="Working... \u001b[32mdone\u001b[0m\n7\n" stderr="" exact_bytes=true
+Stdlib.Cli.UI.Spinner.run("Working", (fun () -> let _ = Builtin.crash("boom") in 0s64)) = exit=1 stdout="Working... " stderr="boom" exact_bytes=true
 
 (let _ = Stdlib.Cli.UI.Table.print(["Name", "Value"], [["e\u0301", "x"], ["long"]]) in ()) = stdout="\u001b[1mName  Value\u001b[0m\n----  -----\né     x    \nlong       \n" stderr="" exact_bytes=true
 (let _ = Stdlib.Cli.UI.Table.print(["G"], [["🇺🇸"], ["가"], ["1️⃣"]]) in ()) = stdout="\u001b[1mG\u001b[0m\n-\n🇺🇸\n가\n1️⃣\n" stderr="" exact_bytes=true

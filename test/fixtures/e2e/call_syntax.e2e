@@ -3,32 +3,32 @@
 
 let callAdd (a: Int64) (b: Int64) : Int64 = a + b
 let callFirst (pair: (Int64 * Int64)) : Int64 = Stdlib.Tuple2.first(pair)
-let callAnswer (u: Unit) : Int64 = 42L
+let callAnswer (u: Unit) : Int64 = 42s64
 
-callAdd(20L, 22L) = 42L
-Stdlib.Int64.add(20L, 22L) = 42L
-Stdlib.List.map([1L, 2L], fun x -> x + 1L) = [2L, 3L]
-[1L, 2L] |> Stdlib.List.map(fun x -> x * 2L) = [2L, 4L]
-callAdd(callAdd(1L, 2L), callAdd(3L, 36L)) = 42L
-callAnswer() = 42L
+callAdd(20s64, 22s64) = 42s64
+Stdlib.Int64.add(20s64, 22s64) = 42s64
+Stdlib.List.map([1s64, 2s64], fun x -> x + 1s64) = [2s64, 3s64]
+[1s64, 2s64] |> Stdlib.List.map(fun x -> x * 2s64) = [2s64, 4s64]
+callAdd(callAdd(1s64, 2s64), callAdd(3s64, 36s64)) = 42s64
+callAnswer() = 42s64
 
 // A record field holding a function takes its paren list the same way.
 type CallEntry = { run: (Int64, Int64) -> Int64 }
-let callEntry (e: CallEntry) (x: Int64) : Int64 = e.run(x, 2L)
-callEntry((CallEntry { run = fun a b -> a * 10L + b }), 4L) = 42L
+let callEntry (e: CallEntry) (x: Int64) : Int64 = e.run(x, 2s64)
+callEntry((CallEntry { run = fun a b -> a * 10s64 + b }), 4s64) = 42s64
 
 // A tuple argument is written with its own parens, or with a space as before.
-callFirst((1L, 2L)) = 1L
-callFirst((1L, 2L)) = 1L
+callFirst((1s64, 2s64)) = 1s64
+callFirst((1s64, 2s64)) = 1s64
 
 // Juxtaposed arguments keep their meaning.
-callAdd(20L, 22L) = 42L
-callAdd((20L), (22L)) = 42L
+callAdd(20s64, 22s64) = 42s64
+callAdd((20s64), (22s64)) = 42s64
 
 // `f(x)?` unwraps the call's result, and `f(x).field` selects from it.
 type CallPoint = { x: Int64, y: Int64 }
-let callPoint (n: Int64) : CallPoint = CallPoint { x = n, y = n + 1L }
+let callPoint (n: Int64) : CallPoint = CallPoint { x = n, y = n + 1s64 }
 let callSome (n: Int64) : Stdlib.Option.Option<Int64> = Stdlib.Option.Option.Some(n)
-let callUnwrapped () : Stdlib.Option.Option<Int64> = Stdlib.Option.Option.Some (callSome(41L)? + 1L)
-callUnwrapped () = Stdlib.Option.Option.Some(42L)
-callPoint(41L).y = 42L
+let callUnwrapped () : Stdlib.Option.Option<Int64> = Stdlib.Option.Option.Some (callSome(41s64)? + 1s64)
+callUnwrapped () = Stdlib.Option.Option.Some(42s64)
+callPoint(41s64).y = 42s64

@@ -30,36 +30,36 @@ def check(directory, family):
     binary = source.with_suffix("")
     source.write_text(f"""// udp.dark - Independent peer, packet boundaries, and owned cleanup.
 let loop (connection: Stdlib.__Datagram.Socket) (remaining: Int64) : Unit =
-  if remaining == 0L then ()
+  if remaining == 0s64 then ()
   else
     let _ =
-      match Stdlib.__Datagram.receive(connection, 1000L) with
+      match Stdlib.__Datagram.receive(connection, 1000s64) with
       | Error code -> Stdlib.printLine ("ERROR " + Stdlib.Int64.toString(code))
       | Ok message ->
         let _ = Stdlib.printLine ("PEER " + Stdlib.Int64.toString(message.peer.port) + " " + Stdlib.Blob.toHex(message.payload)) in
         if message.peer.address != {address} then Stdlib.printLine("BAD ADDRESS")
         else
-          match Stdlib.__Datagram.send(connection, message.peer, message.payload, 1000L) with
+          match Stdlib.__Datagram.send(connection, message.peer, message.payload, 1000s64) with
           | Error code -> Stdlib.printLine ("SEND ERROR " + Stdlib.Int64.toString(code))
           | Ok () -> () in
-    loop(connection, (remaining - 1L))
-match Stdlib.__Datagram.{bind}({address}, {port}L) with
+    loop(connection, (remaining - 1s64))
+match Stdlib.__Datagram.{bind}({address}, {port}s64) with
 | Error code -> Stdlib.printLine ("BIND ERROR " + Stdlib.Int64.toString(code))
 | Ok connection ->
   let _ =
-    match Stdlib.__Datagram.{bind}({address}, {port}L) with
+    match Stdlib.__Datagram.{bind}({address}, {port}s64) with
     | Error _ -> Stdlib.printLine("COLLISION")
     | Ok other -> let _ = Stdlib.__Datagram.close(other) in Stdlib.printLine("BAD COLLISION") in
   let _ = Stdlib.printLine("READY") in
-  let _ = loop(connection, 7L) in
+  let _ = loop(connection, 7s64) in
   let _ =
-    match Stdlib.__Datagram.receive(connection, 30L) with
-    | Error code -> if code == 11L || code == 35L then Stdlib.printLine("TIMEOUT") else Stdlib.printLine("BAD TIMEOUT")
+    match Stdlib.__Datagram.receive(connection, 30s64) with
+    | Error code -> if code == 11s64 || code == 35s64 then Stdlib.printLine("TIMEOUT") else Stdlib.printLine("BAD TIMEOUT")
     | Ok _ -> Stdlib.printLine("BAD TIMEOUT") in
   let _ = Stdlib.__Datagram.close(connection) in
   let _ = Stdlib.__Datagram.close(connection) in
-  match Stdlib.__Datagram.receive(connection, 1000L) with
-  | Error 9L -> Stdlib.printLine("CLOSED")
+  match Stdlib.__Datagram.receive(connection, 1000s64) with
+  | Error 9s64 -> Stdlib.printLine("CLOSED")
   | _ -> Stdlib.printLine("BAD CLOSED")
 """)
     compiled = subprocess.run([str(ROOT / "dark"), str(source), "--allow-internal", "--leak-check", "-o", str(binary)],

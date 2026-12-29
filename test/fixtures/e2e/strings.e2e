@@ -3,9 +3,9 @@
 // Tests for string literal parsing, type checking, and printing
 
 let joinFusionChunk (n: Int64) (value: String): String =
-  if n == 0L then value else joinFusionChunk((n - 1L), (value + value))
+  if n == 0s64 then value else joinFusionChunk((n - 1s64), (value + value))
 let repeatChunk (n: Int64) (chunk: String) (chunks: List<String>): List<String> =
-  if n == 0L then chunks else repeatChunk((n - 1L), chunk, (Stdlib.List.push(chunks, chunk)))
+  if n == 0s64 then chunks else repeatChunk((n - 1s64), chunk, (Stdlib.List.push(chunks, chunk)))
 
 // Basic string literal printing
 "hello" = "hello"
@@ -54,11 +54,11 @@ let repeatChunk (n: Int64) (chunk: String) (chunks: List<String>): List<String> 
 "" + "" = ""
 
 // Byte-oriented parser helpers retain UTF-8 validity and avoid suffix copies.
-Stdlib.String.byteLength("aéz") = 4L
-Stdlib.String.byteSlice("aéz", 1L, 3L) = "é"
-Stdlib.String.byteRangesEqual("xxneedle", 2L, "needlezz", 0L, 6L) = true
-Stdlib.String.byteIndexOfFrom("abcabc", "bc", 3L) = Some(4L)
-Stdlib.String.byteSlice("é", 1L, 2L) = exit=1 stderr="String byte index is not a UTF-8 scalar boundary"
+Stdlib.String.byteLength("aéz") = 4s64
+Stdlib.String.byteSlice("aéz", 1s64, 3s64) = "é"
+Stdlib.String.byteRangesEqual("xxneedle", 2s64, "needlezz", 0s64, 6s64) = true
+Stdlib.String.byteIndexOfFrom("abcabc", "bc", 3s64) = Some(4s64)
+Stdlib.String.byteSlice("é", 1s64, 2s64) = exit=1 stderr="String byte index is not a UTF-8 scalar boundary"
 
 // Chained concatenation (left associative)
 "a" + "b" + "c" = "abc"
@@ -74,15 +74,15 @@ let a = "hello" in let b = "world" in let c = "!" in a + " " + b + c = "hello wo
 
 // A nonconstant ASCII concat tree allocates only its final buffer. The unfused
 // left-associated form exhausts the fixed heap by copying every prefix.
-let concatFusionChunk (n: Int64) (value: String): String = if n == 0L then value else concatFusionChunk((n - 1L), (value + value)); let chunk = concatFusionChunk(20L, "x") in Stdlib.String.getByteAt((chunk + chunk + chunk + chunk + chunk + chunk + chunk + chunk + chunk + chunk + chunk + chunk + chunk + chunk + chunk + chunk + chunk + chunk + chunk + chunk + chunk + chunk + chunk + chunk + chunk + chunk + chunk + chunk + chunk + chunk + chunk + chunk + chunk), 34603007L) = stdout="Some(120u8)\n" stderr="" isolated=true
+let concatFusionChunk (n: Int64) (value: String): String = if n == 0s64 then value else concatFusionChunk((n - 1s64), (value + value)); let chunk = concatFusionChunk(20s64, "x") in Stdlib.String.getByteAt((chunk + chunk + chunk + chunk + chunk + chunk + chunk + chunk + chunk + chunk + chunk + chunk + chunk + chunk + chunk + chunk + chunk + chunk + chunk + chunk + chunk + chunk + chunk + chunk + chunk + chunk + chunk + chunk + chunk + chunk + chunk + chunk + chunk), 34603007s64) = stdout="Some(120u8)\n" stderr="" isolated=true
 
 // Joining dynamic chunks must allocate the final string once. Repeatedly
 // concatenating the growing prefix exhausts the fixed heap for this workload.
-let chunk = joinFusionChunk(17L, "x") in Stdlib.String.getByteAt((Stdlib.String.join((repeatChunk(100L, chunk, [])), "")), 13107199L) = stdout="Some(120u8)\n" stderr="" isolated=true
+let chunk = joinFusionChunk(17s64, "x") in Stdlib.String.getByteAt((Stdlib.String.join((repeatChunk(100s64, chunk, [])), "")), 13107199s64) = stdout="Some(120u8)\n" stderr="" isolated=true
 Stdlib.String.join((["e", "\u0301"]), "") = "é"
 
 // Character-list construction uses the same one-allocation builder path.
-let repeatJoinChar (n: Int64) (chars: List<Char>): List<Char> = if n == 0L then chars else repeatJoinChar((n - 1L), (Stdlib.List.push(chars, 'x'))); let chars = repeatJoinChar(1000L, []) in Stdlib.String.byteLength (Stdlib.String.fromList(chars)) = 1000L
+let repeatJoinChar (n: Int64) (chars: List<Char>): List<Char> = if n == 0s64 then chars else repeatJoinChar((n - 1s64), (Stdlib.List.push(chars, 'x'))); let chars = repeatJoinChar(1000s64, []) in Stdlib.String.byteLength (Stdlib.String.fromList(chars)) = 1000s64
 
 // Concatenation in let binding
 let result = "foo" + "bar" in result = "foobar"
@@ -100,34 +100,34 @@ let result = "foo" + "bar" in result = "foobar"
 // Single digit conversion
 
 // Basic integer to string
-Stdlib.Int64.toString(1L) = "1"
-Stdlib.Int64.toString(9L) = "9"
-Stdlib.Int64.toString(10L) = "10"
-Stdlib.Int64.toString(100L) = "100"
-Stdlib.Int64.toString(999L) = "999"
-Stdlib.Int64.toString(1234L) = "1234"
-Stdlib.Int64.toString(12345L) = "12345"
+Stdlib.Int64.toString(1s64) = "1"
+Stdlib.Int64.toString(9s64) = "9"
+Stdlib.Int64.toString(10s64) = "10"
+Stdlib.Int64.toString(100s64) = "100"
+Stdlib.Int64.toString(999s64) = "999"
+Stdlib.Int64.toString(1234s64) = "1234"
+Stdlib.Int64.toString(12345s64) = "12345"
 
 // Negative numbers
-Stdlib.Int64.toString (-1L) = "-1"
-Stdlib.Int64.toString (-42L) = "-42"
-Stdlib.Int64.toString (-100L) = "-100"
-Stdlib.Int64.toString (-12345L) = "-12345"
+Stdlib.Int64.toString (-1s64) = "-1"
+Stdlib.Int64.toString (-42s64) = "-42"
+Stdlib.Int64.toString (-100s64) = "-100"
+Stdlib.Int64.toString (-12345s64) = "-12345"
 
 // Large numbers
-Stdlib.Int64.toString(1000000L) = "1000000"
-Stdlib.Int64.toString(2147483647L) = "2147483647"
+Stdlib.Int64.toString(1000000s64) = "1000000"
+Stdlib.Int64.toString(2147483647s64) = "2147483647"
 
 // Concatenation with toString
-"Value: " + Stdlib.Int64.toString(42L) = "Value: 42"
-"Answer is " + Stdlib.Int64.toString(42L) + "!" = "Answer is 42!"
+"Value: " + Stdlib.Int64.toString(42s64) = "Value: 42"
+"Answer is " + Stdlib.Int64.toString(42s64) + "!" = "Answer is 42!"
 
 // =============================================================================
 // Stdlib.Bool.toString Tests
 // =============================================================================
 
 "The answer is " + Stdlib.Bool.toString(true) = "The answer is true"
-"Flag: " + Stdlib.Bool.toString (1L > 0L) = "Flag: true"
+"Flag: " + Stdlib.Bool.toString (1s64 > 0s64) = "Flag: true"
 
 // =============================================================================
 // String Interpolation Tests
@@ -159,7 +159,7 @@ $"{"a" + "b"}" = "ab"
 // Nested braces in interpolation - record literal inside expression
 // Tests depth tracking for matching braces in collectExprChars
 // Catches mutations #1 (depth + 1 -> depth - 1) and #7 (depth - 1 -> depth + 1)
-type NestedBraceRec = { ``val``: String } $"{NestedBraceRec { ``val`` = "ok" }.``val``}" = "ok"
+type NestedBraceRec = { `val`: String } $"{NestedBraceRec { `val` = "ok" }.`val`}" = "ok"
 
 // Multiple interpolations lower through chained string concatenation.
 let x = "one" in let y = "two" in $"{x} and {y}" = "one and two"
@@ -169,35 +169,35 @@ let x = "one" in let y = "two" in $"{x} and {y}" = "one and two"
 // =============================================================================
 
 // Get bytes from ASCII string "abc" = 97, 98, 99
-Stdlib.String.getByteAt("abc", 0L) = Some(97uy)
-Stdlib.String.getByteAt("abc", 1L) = Some(98uy)
-Stdlib.String.getByteAt("abc", 2L) = Some(99uy)
+Stdlib.String.getByteAt("abc", 0s64) = Some(97u8)
+Stdlib.String.getByteAt("abc", 1s64) = Some(98u8)
+Stdlib.String.getByteAt("abc", 2s64) = Some(99u8)
 
 // Get bytes from uppercase "ABC" = 65, 66, 67
-Stdlib.String.getByteAt("ABC", 0L) = Some(65uy)
-Stdlib.String.getByteAt("ABC", 1L) = Some(66uy)
-Stdlib.String.getByteAt("ABC", 2L) = Some(67uy)
+Stdlib.String.getByteAt("ABC", 0s64) = Some(65u8)
+Stdlib.String.getByteAt("ABC", 1s64) = Some(66u8)
+Stdlib.String.getByteAt("ABC", 2s64) = Some(67u8)
 
 // Get byte from single character
-Stdlib.String.getByteAt("x", 0L) = Some(120uy)
+Stdlib.String.getByteAt("x", 0s64) = Some(120u8)
 
 // Get space character (ASCII 32)
-Stdlib.String.getByteAt(" ", 0L) = Some(32uy)
+Stdlib.String.getByteAt(" ", 0s64) = Some(32u8)
 
 // Get digits
-Stdlib.String.getByteAt("0", 0L) = Some(48uy)
-Stdlib.String.getByteAt("9", 0L) = Some(57uy)
-Stdlib.String.getByteAt("abc", (-1L)) = None
-Stdlib.String.getByteAt("abc", 3L) = None
+Stdlib.String.getByteAt("0", 0s64) = Some(48u8)
+Stdlib.String.getByteAt("9", 0s64) = Some(57u8)
+Stdlib.String.getByteAt("abc", (-1s64)) = None
+Stdlib.String.getByteAt("abc", 3s64) = None
 
 // Presence-only byte matches preserve negative, in-range, and end-boundary behavior.
-let hasByte (value: String) (index: Int64) : Bool = match Stdlib.String.getByteAt(value, index) with | Some _ -> true | None -> false let result = Stdlib.Bool.not (hasByte("abc", (-1L))) && hasByte("abc", 0L) && hasByte("abc", 2L) && Stdlib.Bool.not (hasByte("abc", 3L)) in result = stdout="true\n" stderr=""
+let hasByte (value: String) (index: Int64) : Bool = match Stdlib.String.getByteAt(value, index) with | Some _ -> true | None -> false let result = Stdlib.Bool.not (hasByte("abc", (-1s64))) && hasByte("abc", 0s64) && hasByte("abc", 2s64) && Stdlib.Bool.not (hasByte("abc", 3s64)) in result = stdout="true\n" stderr=""
 
 // Payload-consuming byte matches load the byte only for an in-range index.
-let byteOr (value: String) (index: Int64) (fallback: UInt8) : UInt8 = match Stdlib.String.getByteAt(value, index) with | Some byte -> byte | None -> fallback let result = byteOr("abc", (-1L), 7uy) == 7uy && byteOr("abc", 1L, 7uy) == 98uy && byteOr("abc", 3L, 7uy) == 7uy in result = stdout="true\n" stderr=""
+let byteOr (value: String) (index: Int64) (fallback: UInt8) : UInt8 = match Stdlib.String.getByteAt(value, index) with | Some byte -> byte | None -> fallback let result = byteOr("abc", (-1s64), 7u8) == 7u8 && byteOr("abc", 1s64, 7u8) == 98u8 && byteOr("abc", 3s64, 7u8) == 7u8 in result = stdout="true\n" stderr=""
 
 // The None arm comes first, so the SSA bounds predicate must reverse the branch.
-let byteOrNoneFirst (value: String) (index: Int64) : UInt8 = match Stdlib.String.getByteAt(value, index) with | None -> 7uy | Some byte -> byte let result = byteOrNoneFirst("abc", (-1L)) == 7uy && byteOrNoneFirst("abc", 1L) == 98uy && byteOrNoneFirst("abc", 3L) == 7uy in result = stdout="true\n" stderr=""
+let byteOrNoneFirst (value: String) (index: Int64) : UInt8 = match Stdlib.String.getByteAt(value, index) with | None -> 7u8 | Some byte -> byte let result = byteOrNoneFirst("abc", (-1s64)) == 7u8 && byteOrNoneFirst("abc", 1s64) == 98u8 && byteOrNoneFirst("abc", 3s64) == 7u8 in result = stdout="true\n" stderr=""
 
 // =============================================================================
 // Stdlib.String.startsWith Tests
@@ -238,28 +238,28 @@ Stdlib.String.endsWith("👱🏻", "🏻") = false
 Stdlib.String.endsWith("x\r\n", "\n") = false
 
 // Prefix and suffix checks must not materialize the complete input as graphemes.
-let boundaryCheckChunk (remaining: Int64) (value: String): String = if remaining == 0L then value else boundaryCheckChunk((remaining - 1L), (value + value)); let value = boundaryCheckChunk(24L, "x") in Stdlib.String.startsWith(value, "x") && Stdlib.String.endsWith(value, "x") = stdout="true\n" stderr="" isolated=true
+let boundaryCheckChunk (remaining: Int64) (value: String): String = if remaining == 0s64 then value else boundaryCheckChunk((remaining - 1s64), (value + value)); let value = boundaryCheckChunk(24s64, "x") in Stdlib.String.startsWith(value, "x") && Stdlib.String.endsWith(value, "x") = stdout="true\n" stderr="" isolated=true
 
 // =============================================================================
 // Stdlib.String.indexOf Tests
 // =============================================================================
 
 // Basic indexOf
-Stdlib.String.indexOf("hello world", "hello") = Some(0L)
-Stdlib.String.indexOf("hello world", "world") = Some(6L)
-Stdlib.String.indexOf("hello world", "o") = Some(4L)
-Stdlib.String.indexOf("hello world", "o w") = Some(4L)
+Stdlib.String.indexOf("hello world", "hello") = Some(0s64)
+Stdlib.String.indexOf("hello world", "world") = Some(6s64)
+Stdlib.String.indexOf("hello world", "o") = Some(4s64)
+Stdlib.String.indexOf("hello world", "o w") = Some(4s64)
 
 // Not found
 Stdlib.String.indexOf("hello world", "xyz") = None
 Stdlib.String.indexOf("abc", "d") = None
 
 // Empty string search
-Stdlib.String.indexOf("hello", "") = Some(0L)
-Stdlib.String.indexOf("", "") = Some(0L)
+Stdlib.String.indexOf("hello", "") = Some(0s64)
+Stdlib.String.indexOf("", "") = Some(0s64)
 
 // Index conversion must not allocate a prefix string and one list node per codepoint.
-let utf16IndexChunk (remaining: Int64) (value: String): String = if remaining == 0L then value else utf16IndexChunk((remaining - 1L), (value + value)); let value = utf16IndexChunk(24L, "x") + "y" in Stdlib.String.indexOf(value, "y") = stdout="Some(16777216)\n" stderr="" isolated=true
+let utf16IndexChunk (remaining: Int64) (value: String): String = if remaining == 0s64 then value else utf16IndexChunk((remaining - 1s64), (value + value)); let value = utf16IndexChunk(24s64, "x") + "y" in Stdlib.String.indexOf(value, "y") = stdout="Some(16777216)\n" stderr="" isolated=true
 
 // =============================================================================
 // Stdlib.String.contains Tests
@@ -281,55 +281,55 @@ Stdlib.String.contains("", "a") = false
 // =============================================================================
 
 // Basic slice (start, end exclusive)
-Stdlib.String.slice("hello world", 0L, 5L) = Ok("hello")
-Stdlib.String.slice("hello world", 6L, 11L) = Ok("world")
-Stdlib.String.slice("hello world", 0L, 11L) = Ok("hello world")
+Stdlib.String.slice("hello world", 0s64, 5s64) = Ok("hello")
+Stdlib.String.slice("hello world", 6s64, 11s64) = Ok("world")
+Stdlib.String.slice("hello world", 0s64, 11s64) = Ok("hello world")
 
 // Slice from middle
-Stdlib.String.slice("abcdef", 2L, 5L) = Ok("cde")
+Stdlib.String.slice("abcdef", 2s64, 5s64) = Ok("cde")
 
 // Empty result
-Stdlib.String.slice("hello", 0L, 0L) = Ok("")
-Stdlib.String.slice("hello", 5L, 5L) = Ok("")
+Stdlib.String.slice("hello", 0s64, 0s64) = Ok("")
+Stdlib.String.slice("hello", 5s64, 5s64) = Ok("")
 
 // Clamping behavior
-Stdlib.String.slice("hello", 0L, 100L) = Error(Stdlib.String.IndexError.IndexOutOfBounds)
-Stdlib.String.slice("hello", 10L, 15L) = Error(Stdlib.String.IndexError.IndexOutOfBounds)
-Stdlib.String.slice("hello", 4L, 2L) = Error(Stdlib.String.IndexError.IndexOutOfBounds)
+Stdlib.String.slice("hello", 0s64, 100s64) = Error(Stdlib.String.IndexError.IndexOutOfBounds)
+Stdlib.String.slice("hello", 10s64, 15s64) = Error(Stdlib.String.IndexError.IndexOutOfBounds)
+Stdlib.String.slice("hello", 4s64, 2s64) = Error(Stdlib.String.IndexError.IndexOutOfBounds)
 
 // =============================================================================
 // Stdlib.String.first and drop Tests
 // =============================================================================
 
 // take
-Stdlib.String.first("hello world", 5L) = "hello"
-Stdlib.String.first("hello", 0L) = ""
-Stdlib.String.first("hello", 100L) = "hello"
-Stdlib.String.first("hello", (-1L)) = ""
+Stdlib.String.first("hello world", 5s64) = "hello"
+Stdlib.String.first("hello", 0s64) = ""
+Stdlib.String.first("hello", 100s64) = "hello"
+Stdlib.String.first("hello", (-1s64)) = ""
 
 // drop
-Stdlib.String.dropFirst("hello world", 6L) = "world"
-Stdlib.String.dropFirst("hello", 0L) = "hello"
-Stdlib.String.dropFirst("hello", 100L) = ""
-Stdlib.String.dropFirst("hello", (-1L)) = "hello"
+Stdlib.String.dropFirst("hello world", 6s64) = "world"
+Stdlib.String.dropFirst("hello", 0s64) = "hello"
+Stdlib.String.dropFirst("hello", 100s64) = ""
+Stdlib.String.dropFirst("hello", (-1s64)) = "hello"
 
 // =============================================================================
 // Stdlib.String.slice Tests
 // =============================================================================
 
-Stdlib.String.slice("hello world", 0L, 5L) = Ok("hello")
-Stdlib.String.slice("hello world", 6L, 11L) = Ok("world")
+Stdlib.String.slice("hello world", 0s64, 5s64) = Ok("hello")
+Stdlib.String.slice("hello world", 6s64, 11s64) = Ok("world")
 
 // String.repeat doubles, so big counts stay cheap
-Stdlib.String.length (Stdlib.String.repeat("xy", 200001L)) = 400002L
-Stdlib.String.repeat("ab", 5L) = "ababababab"
-Stdlib.String.repeat("é", 3L) = "ééé"
-Stdlib.String.repeat("abc", 1L) = "abc"
-Stdlib.String.repeat("abc", 0L) = ""
+Stdlib.String.length (Stdlib.String.repeat("xy", 200001s64)) = 400002s64
+Stdlib.String.repeat("ab", 5s64) = "ababababab"
+Stdlib.String.repeat("é", 3s64) = "ééé"
+Stdlib.String.repeat("abc", 1s64) = "abc"
+Stdlib.String.repeat("abc", 0s64) = ""
 
 // Decoding normalizes each stretch that NFC changes, wherever it is in the text
-Stdlib.String.fromBlob (Stdlib.Blob.fromList([101uy, 204uy, 129uy, 120uy, 65uy, 204uy, 138uy, 98uy])) = Some("éxÅb")
-Stdlib.String.fromBlob (Stdlib.Blob.fromList([120uy, 101uy, 204uy, 129uy, 204uy, 163uy, 120uy, 120uy, 120uy, 120uy, 120uy, 120uy, 120uy, 120uy, 120uy, 65uy, 204uy, 138uy])) = Some("xẹ́xxxxxxxxxÅ")
+Stdlib.String.fromBlob (Stdlib.Blob.fromList([101u8, 204u8, 129u8, 120u8, 65u8, 204u8, 138u8, 98u8])) = Some("éxÅb")
+Stdlib.String.fromBlob (Stdlib.Blob.fromList([120u8, 101u8, 204u8, 129u8, 204u8, 163u8, 120u8, 120u8, 120u8, 120u8, 120u8, 120u8, 120u8, 120u8, 120u8, 65u8, 204u8, 138u8])) = Some("xẹ́xxxxxxxxxÅ")
 
 // \e is ESC (27), for terminal codes; \u{H…} takes 1 to 6 hex digits
 Stdlib.String.toBytes("\e[2J") = Stdlib.String.toBytes("\u001B[2J")

@@ -44,30 +44,30 @@ Stdlib.BigInt.parse("5.0") = Stdlib.Result.Result.Error(Stdlib.BigInt.ParseError
 Stdlib.BigInt.parse("5_000") = Stdlib.Result.Result.Error(Stdlib.BigInt.ParseError.BadFormat)
 // arbitrary precision: a value past Int64.MinValue still parses
 Stdlib.BigInt.parse("-9223372036854775809") = Stdlib.Result.Result.Ok(-9223372036854775809z)
-Stdlib.BigInt.fromInt64(5L) = 5z
+Stdlib.BigInt.fromInt64(5s64) = 5z
 
 // toInt64 relies on the invariant: a small BigInt always fits, a big BigInt never does
-Stdlib.BigInt.toInt64(5z) = Stdlib.Option.Option.Some(5L)
+Stdlib.BigInt.toInt64(5z) = Stdlib.Option.Option.Some(5s64)
 Stdlib.BigInt.toInt64(9223372036854775808z) = Stdlib.Option.Option.None
 
 
 // --- conversions from the fixed-width types (always succeed) ---
-Stdlib.BigInt.fromInt8(127y) = 127z
-Stdlib.BigInt.fromUInt8(255uy) = 255z
+Stdlib.BigInt.fromInt8(127s8) = 127z
+Stdlib.BigInt.fromUInt8(255u8) = 255z
 Stdlib.BigInt.fromInt16(32767s16) = 32767z
-Stdlib.BigInt.fromUInt32(4294967295ul) = 4294967295z
+Stdlib.BigInt.fromUInt32(4294967295u32) = 4294967295z
 // values past Int64 still convert exactly
-Stdlib.BigInt.fromUInt64(18446744073709551615UL) = 18446744073709551615z
-Stdlib.BigInt.fromUInt128(340282366920938463463374607431768211455Z) =
+Stdlib.BigInt.fromUInt64(18446744073709551615u64) = 18446744073709551615z
+Stdlib.BigInt.fromUInt128(340282366920938463463374607431768211455u128) =
   340282366920938463463374607431768211455z
 
 // --- conversions into the fixed-width types (Some if it fits, else None) ---
-Stdlib.BigInt.toInt8(100z) = Stdlib.Option.Option.Some(100y)
+Stdlib.BigInt.toInt8(100z) = Stdlib.Option.Option.Some(100s8)
 Stdlib.BigInt.toInt8(200z) = Stdlib.Option.Option.None
 Stdlib.BigInt.toUInt8 (Stdlib.BigInt.negate(1z)) = Stdlib.Option.Option.None
 Stdlib.BigInt.toInt32 (2z ** 40z) = Stdlib.Option.Option.None
 Stdlib.BigInt.toInt128 (2z ** 100z) =
-  Stdlib.Option.Option.Some(1267650600228229401496703205376Q)
+  Stdlib.Option.Option.Some(1267650600228229401496703205376s128)
 Stdlib.BigInt.toInt128 (2z ** 200z) = Stdlib.Option.Option.None
 Stdlib.BigInt.toUInt128 (2z ** 200z) = Stdlib.Option.Option.None
 

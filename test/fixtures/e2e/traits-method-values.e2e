@@ -2,10 +2,10 @@ type MethodValueCount = { value: Int64 }
 impl Stdlib.Add for MethodValueCount =
   let add (a: MethodValueCount) (b: MethodValueCount) : MethodValueCount = MethodValueCount { value = a.value + b.value }
 let addToCount (a: MethodValueCount) : MethodValueCount -> MethodValueCount = a.add
-(addToCount (MethodValueCount { value = 20L })) (MethodValueCount { value = 22L }) = MethodValueCount { value = 42L }
-let plus = (MethodValueCount { value = 20L }).add in plus (MethodValueCount { value = 22L }) = MethodValueCount { value = 42L }
-let render = Stdlib.Display.display<Int64> in render(42L) = "42"
-Stdlib.List.map([1L, 2L], Stdlib.Display.display) = ["1", "2"]
+(addToCount (MethodValueCount { value = 20s64 })) (MethodValueCount { value = 22s64 }) = MethodValueCount { value = 42s64 }
+let plus = (MethodValueCount { value = 20s64 }).add in plus (MethodValueCount { value = 22s64 }) = MethodValueCount { value = 42s64 }
+let render = Stdlib.Display.display<Int64> in render(42s64) = "42"
+Stdlib.List.map([1s64, 2s64], Stdlib.Display.display) = ["1", "2"]
 Stdlib.List.map([true, false], Stdlib.Display.display) = ["true", "false"]
 trait MethodValueOnlyInt<'a> =
   let renderInt (value: 'a) : String

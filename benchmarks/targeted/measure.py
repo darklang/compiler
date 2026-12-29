@@ -28,12 +28,12 @@ class Case:
 def json_cases():
     def case(name, payload, iterations, declarations, extract, expected):
         source = declarations + f'''let benchmark (remaining: Int64) (checksum: Int64) : Int64 =
-    if remaining <= 0L then checksum
+    if remaining <= 0s64 then checksum
     else
         match Stdlib.Json.parse<{extract[0]}> ({json.dumps(payload, ensure_ascii=False)}) with
         | Ok(value) -> {extract[1]}
-        | Error(_) -> -1L
-benchmark(__ITERATIONS__L, 0L)
+        | Error(_) -> -1s64
+benchmark(__ITERATIONS__L, 0s64)
 '''
         return Case(name, iterations, source, expected, payload)
 
@@ -43,21 +43,21 @@ benchmark(__ITERATIONS__L, 0L)
         leaf = '{"JsonBenchBranch":[' + leaf + "," + leaf + "]}"
     return [
         case("scalar", "123456789", 10000, "", ("Int64",
-             "benchmark(remaining - 1L, checksum + value)"), lambda n: n * 123456789),
+             "benchmark(remaining - 1s64, checksum + value)"), lambda n: n * 123456789),
         case("flat_record_1k", json.dumps(flat, separators=(",", ":")), 20,
              "type JsonBenchFlatRecord = { " + ", ".join(f"{key}: String" for key in flat) + " }\n",
-             ("JsonBenchFlatRecord", "benchmark(remaining - 1L, checksum + Stdlib.String.__byteLength(value.field00))"),
+             ("JsonBenchFlatRecord", "benchmark(remaining - 1s64, checksum + Stdlib.String.__byteLength(value.field00))"),
              lambda n: n * 240),
         case("collection_1k", json.dumps(list(range(256)), separators=(",", ":")), 100, "",
              ("List<Int64>", "\n            match value with\n"
-              "            | first :: _ -> benchmark(remaining - 1L, checksum + first + 1L)\n"
-              "            | [] -> -2L"), lambda n: n),
+              "            | first :: _ -> benchmark(remaining - 1s64, checksum + first + 1s64)\n"
+              "            | [] -> -2s64"), lambda n: n),
         case("nested_record_sum_64k", '{"root":' + leaf + "}", 2,
              "type JsonBenchNested = JsonBenchLeaf of String | JsonBenchBranch of JsonBenchNested * JsonBenchNested\n"
              "type JsonBenchEnvelope = { root: JsonBenchNested }\n",
              ("JsonBenchEnvelope", "\n            match value.root with\n"
-              "            | JsonBenchBranch(_, _) -> benchmark(remaining - 1L, checksum + 1L)\n"
-              "            | JsonBenchLeaf(_) -> benchmark(remaining - 1L, checksum + 1L)"), lambda n: n),
+              "            | JsonBenchBranch(_, _) -> benchmark(remaining - 1s64, checksum + 1s64)\n"
+              "            | JsonBenchLeaf(_) -> benchmark(remaining - 1s64, checksum + 1s64)"), lambda n: n),
     ]
 
 

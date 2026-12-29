@@ -8,13 +8,13 @@ type OwnedInnerRecord = { value: Int64 }
 type OwnedOuterRecord = { inner: OwnedInnerRecord }
 
 let makeOwnedInner (value: Int64) : OwnedInnerRecord =
-    if value <= 0L then OwnedInnerRecord { value = 0L }
-    else makeOwnedInner (value - 1L)
+    if value <= 0s64 then OwnedInnerRecord { value = 0s64 }
+    else makeOwnedInner (value - 1s64)
 
 let wrapOwnedInner (value: Int64) : OwnedOuterRecord =
     OwnedOuterRecord { inner = makeOwnedInner (value) }
 
-wrapOwnedInner (1L)
+wrapOwnedInner (1s64)
 ---EXPECTED---
 _start:
   StackSize: 0
@@ -73,11 +73,11 @@ type TransferTree = TransferLeaf of Int64 | TransferNode of (TransferTree * Tran
 type TransferEnvelope = { pair: (TransferTree * TransferTree) }
 
 let makeTransferChild (depth: Int64) : TransferTree =
-    if depth <= 0L then TransferLeaf (1L)
-    else makeTransferChild (depth - 1L)
+    if depth <= 0s64 then TransferLeaf (1s64)
+    else makeTransferChild (depth - 1s64)
 
 let makeTransferEnvelope (depth: Int64) : TransferEnvelope =
-    TransferEnvelope { pair = (makeTransferChild (depth), makeTransferChild (depth + 1L)) }
+    TransferEnvelope { pair = (makeTransferChild (depth), makeTransferChild (depth + 1s64)) }
 ---EXPECTED---
 makeTransferChild:
   StackSize: 0
@@ -128,8 +128,8 @@ ownership_transfer_duplicate_child_reuses_owned_edge
 type DuplicateTransferTree = DuplicateTransferLeaf of Int64 | DuplicateTransferNode of (DuplicateTransferTree * DuplicateTransferTree)
 
 let makeDuplicateTransferChild (depth: Int64) : DuplicateTransferTree =
-    if depth <= 0L then DuplicateTransferLeaf (1L)
-    else makeDuplicateTransferChild (depth - 1L)
+    if depth <= 0s64 then DuplicateTransferLeaf (1s64)
+    else makeDuplicateTransferChild (depth - 1s64)
 
 let makeDuplicateTransferPair (depth: Int64) : (DuplicateTransferTree * DuplicateTransferTree) =
     let child = makeDuplicateTransferChild (depth) in
@@ -177,12 +177,12 @@ ownership_transfer_retains_cross_level_reuse
 type ReusedTransferTree = ReusedTransferLeaf of Int64 | ReusedTransferNode of (ReusedTransferTree * ReusedTransferTree)
 
 let makeReusedTransferChild (depth: Int64) : ReusedTransferTree =
-    if depth <= 0L then ReusedTransferLeaf (1L)
-    else makeReusedTransferChild (depth - 1L)
+    if depth <= 0s64 then ReusedTransferLeaf (1s64)
+    else makeReusedTransferChild (depth - 1s64)
 
 let makeReusedTransferNested (depth: Int64) : ((ReusedTransferTree * Int64) * ReusedTransferTree) =
     let child = makeReusedTransferChild (depth) in
-    let inner = (child, 1L) in
+    let inner = (child, 1s64) in
     (inner, child)
 ---EXPECTED---
 makeReusedTransferChild:
@@ -229,7 +229,7 @@ counted_loop_unroll_by_two_generated_code
 ---INPUT---
 let loop (i: Int64) (limit: Int64) (sum: Float) (sign: Float) : Float =
     if i >= limit then sum
-    else loop((i + 1L), (limit), (sum + sign), (Stdlib.Float64.negate (sign)))
+    else loop((i + 1s64), (limit), (sum + sign), (Stdlib.Float64.negate (sign)))
 ---EXPECTED---
 loop:
   StackSize: 0
@@ -270,7 +270,7 @@ loop:
 direct_integer_negation
 ---INPUT---
 let negate (value: Int64) : Int64 =
-    0L - value
+    0s64 - value
 ---EXPECTED---
 negate:
   StackSize: 0
@@ -284,7 +284,7 @@ negate:
 constant_modulo_skips_zero_check
 ---INPUT---
 let reduce (value: Int64) : Int64 =
-    value % 10L
+    value % 10s64
 ---EXPECTED---
 reduce:
   StackSize: 0
@@ -313,8 +313,8 @@ add:
 retarget_dead_float_add_across_independent_move
 ---INPUT---
 let sum (n: Int64) (acc: Float) : Float =
-    if n == 0L then acc
-    else sum((n - 1L), (acc + 1.5))
+    if n == 0s64 then acc
+    else sum((n - 1s64), (acc + 1.5))
 ---EXPECTED---
 sum:
   StackSize: 0
@@ -338,9 +338,9 @@ sum:
 licm_hoist_loop_constant
 ---INPUT---
 let collatzSteps (n: Int64) (steps: Int64) : Int64 =
-    if n == 1L then steps
-    else if n % 2L == 0L then collatzSteps((n / 3L), (steps + 1L))
-    else collatzSteps((3L * n + 1L), (steps + 1L))
+    if n == 1s64 then steps
+    else if n % 2s64 == 0s64 then collatzSteps((n / 3s64), (steps + 1s64))
+    else collatzSteps((3s64 * n + 1s64), (steps + 1s64))
 ---EXPECTED---
 collatzSteps:
   StackSize: 0
@@ -374,8 +374,8 @@ collatzSteps:
 licm_hoist_loop_float_constant
 ---INPUT---
 let sum (n: Int64) (acc: Float) : Float =
-    if n == 0L then acc
-    else sum((n - 1L), (acc + 1.5))
+    if n == 0s64 then acc
+    else sum((n - 1s64), (acc + 1.5))
 ---EXPECTED---
 sum:
   StackSize: 0
@@ -399,36 +399,36 @@ sum:
 licm_skip_loop_with_call
 ---INPUT---
 let helper (x: Int64) : Int64 =
-    let a0 = x + 1L in
-    let a1 = a0 + 1L in
-    let a2 = a1 + 1L in
-    let a3 = a2 + 1L in
-    let a4 = a3 + 1L in
-    let a5 = a4 + 1L in
-    let a6 = a5 + 1L in
-    let a7 = a6 + 1L in
-    let a8 = a7 + 1L in
-    let a9 = a8 + 1L in
-    let a10 = a9 + 1L in
-    let a11 = a10 + 1L in
-    let a12 = a11 + 1L in
-    let a13 = a12 + 1L in
-    let a14 = a13 + 1L in
-    let a15 = a14 + 1L in
-    let a16 = a15 + 1L in
-    let a17 = a16 + 1L in
-    let a18 = a17 + 1L in
-    let a19 = a18 + 1L in
-    let a20 = a19 + 1L in
-    let a21 = a20 + 1L in
-    let a22 = a21 + 1L in
-    let a23 = a22 + 1L in
-    let a24 = a23 + 1L in
+    let a0 = x + 1s64 in
+    let a1 = a0 + 1s64 in
+    let a2 = a1 + 1s64 in
+    let a3 = a2 + 1s64 in
+    let a4 = a3 + 1s64 in
+    let a5 = a4 + 1s64 in
+    let a6 = a5 + 1s64 in
+    let a7 = a6 + 1s64 in
+    let a8 = a7 + 1s64 in
+    let a9 = a8 + 1s64 in
+    let a10 = a9 + 1s64 in
+    let a11 = a10 + 1s64 in
+    let a12 = a11 + 1s64 in
+    let a13 = a12 + 1s64 in
+    let a14 = a13 + 1s64 in
+    let a15 = a14 + 1s64 in
+    let a16 = a15 + 1s64 in
+    let a17 = a16 + 1s64 in
+    let a18 = a17 + 1s64 in
+    let a19 = a18 + 1s64 in
+    let a20 = a19 + 1s64 in
+    let a21 = a20 + 1s64 in
+    let a22 = a21 + 1s64 in
+    let a23 = a22 + 1s64 in
+    let a24 = a23 + 1s64 in
     a24
 
 let loop (n: Int64) (acc: Int64) : Int64 =
-    if n == 0L then acc
-    else loop((n - 1L), (helper (3L * acc)))
+    if n == 0s64 then acc
+    else loop((n - 1s64), (helper (3s64 * acc)))
 ---EXPECTED---
 helper:
   StackSize: 0
@@ -509,13 +509,13 @@ type PartialChoice = FirstPartial | SecondPartial of Int64
 
 let choose (value: ExhaustiveChoice) : Int64 =
     match value with
-    | ExhaustiveChoiceFirst -> 1L
+    | ExhaustiveChoiceFirst -> 1s64
     | ExhaustiveChoiceSecond (n) -> n
-    | ExhaustiveChoiceThird -> 3L
+    | ExhaustiveChoiceThird -> 3s64
 
 let choosePartial (value: PartialChoice) : Int64 =
     match value with
-    | FirstPartial -> 1L
+    | FirstPartial -> 1s64
     | SecondPartial (n) -> n
 ---EXPECTED---
 choose:
@@ -556,7 +556,7 @@ choosePartial:
 closure_devirtualization_capture_free_generated_code
 ---INPUT---
 let applyOnce (value: Int64) : Int64 =
-  let increment = fun x -> x + 1L in
+  let increment = fun x -> x + 1s64 in
   increment (value)
 ---EXPECTED---
 __closure_7:
@@ -614,7 +614,7 @@ addOffset:
 closure_devirtualization_preserves_escaping_generated_code
 ---INPUT---
 let makeIncrement () : (Int64) -> Int64 =
-  let increment = fun x -> x + 1L in
+  let increment = fun x -> x + 1s64 in
   increment
 ---EXPECTED---
 __closure_7:
@@ -646,7 +646,7 @@ makeIncrement:
 closure_devirtualization_reuses_local_generated_code
 ---INPUT---
 let applyTwice (value: Int64) : Int64 =
-  let increment = fun x -> x + 1L in
+  let increment = fun x -> x + 1s64 in
   let once = increment (value) in
   increment (once)
 ---EXPECTED---

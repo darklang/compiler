@@ -25,18 +25,18 @@ let test tester () =
       ("Failed to reduce " ^ source);
     (out, reduced)
   in
-  ignore (minimize {|let unused = "hé🚀" in if true then 4L + 1L else 99L|});
+  ignore (minimize {|let unused = "hé🚀" in if true then 4s64 + 1s64 else 99s64|});
   let _, err = invoke ~code:1 [ "--replay"; "input.min.dark" ] in
   require (contains err "result mismatch") err;
   let out, reduced =
     minimize
-      "let bad (input: Int64) : Bool = input\nif true then 4L + 1L else 99L\n"
+      "let bad (input: Int64) : Bool = input\nif true then 4s64 + 1s64 else 99s64\n"
   in
   require
     (contains reduced "let bad" && contains out "compiler rejected")
     (out ^ reduced);
   oracle "unsupported";
-  write "input.dark" "42L\n";
+  write "input.dark" "42s64\n";
   let _, err = invoke ~code:1 replay in
   require (contains err "interpreter rejected") err;
   let _, err = invoke ~interpreter:"./missing" ~code:2 replay in

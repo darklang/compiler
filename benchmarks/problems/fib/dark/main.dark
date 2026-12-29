@@ -1,10 +1,10 @@
 let fib (n: Int64) : Int64 =
-    if n <= 1L then n
-    else fib (n - 1L) + fib (n - 2L)
+    if n <= 1s64 then n
+    else fib (n - 1s64) + fib (n - 2s64)
 
 let benchmarkArg (index: Int64) : Int64 =
     match Stdlib.Cli.__Args.int64(index) with
     | Ok value -> value
     | Error message -> Builtin.crash(message)
 
-Builtin.printLine (Stdlib.Int64.toString (fib (benchmarkArg(0L))))
+Builtin.printLine (Stdlib.Int64.toString (fib (benchmarkArg(0s64))))

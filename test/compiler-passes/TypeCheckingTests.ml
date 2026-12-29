@@ -62,7 +62,7 @@ let testUInt128Literal () =
 let testSumEqualityHasBoolType () =
   let source =
     "type ChoiceTc<'a, 'b> = ChoiceLeftTc of a | ChoiceRightTc of b\n\
-     let a = ChoiceTc.ChoiceLeftTc(1L) in let b = ChoiceTc.ChoiceLeftTc(1L) in a \
+     let a = ChoiceTc.ChoiceLeftTc(1s64) in let b = ChoiceTc.ChoiceLeftTc(1s64) in a \
      == b"
   in
   let* source = WrittenParsing.parse Validation.Script source in
@@ -333,10 +333,10 @@ let testCasesOfOneSumGetDistinctTags () =
 
 let testRecursiveGroupsReceiveStableTypedIdentities () =
   let source =
-    "let groupEven (n: Int64) : Int64 = if n == 0L then 1L else groupOdd (n - \
-     1L)\n"
-    ^ "let groupOdd (n: Int64) : Int64 = if n == 0L then 0L else groupEven (n \
-       - 1L)\n" ^ "let completed (n: Int64) : Int64 = n + 1L\n\ncompleted(1L)"
+    "let groupEven (n: Int64) : Int64 = if n == 0s64 then 1s64 else groupOdd (n - \
+     1s64)\n"
+    ^ "let groupOdd (n: Int64) : Int64 = if n == 0s64 then 0s64 else groupEven (n \
+       - 1s64)\n" ^ "let completed (n: Int64) : Int64 = n + 1s64\n\ncompleted(1s64)"
   in
   let* program =
     Result.map_error
@@ -391,7 +391,7 @@ let testRecursiveGroupsReceiveStableTypedIdentities () =
 
 let testWrittenRecordRejectsRepeatedField () =
   let source =
-    "type DuplicateDeclarationField = { value: Int64, value: String }\n1L"
+    "type DuplicateDeclarationField = { value: Int64, value: String }\n1s64"
   in
   match WrittenParsing.parse Validation.Script source with
   | Error error -> Error ("Expected valid syntax, got: " ^ error)

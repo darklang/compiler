@@ -185,7 +185,7 @@ let encrypt(key: Blob, nonce: Blob, aad: Blob, plaintext: Blob): Stdlib.Result.R
   match Stdlib.__Chacha20Poly1305.block(key, nonce, 0) with
   | Error(message) -> Error(message)
   | Ok(first) ->
-    let polyKey = Stdlib.Blob.slice(first, 0L, 32L) in
+    let polyKey = Stdlib.Blob.slice(first, 0s64, 32s64) in
     match Stdlib.__Chacha20Poly1305.__crypt(key, nonce, plaintext, 0, 1, []) with
     | Error(message) -> Error(message)
     | Ok(ciphertext) ->
@@ -200,10 +200,10 @@ let decrypt(key: Blob, nonce: Blob, aad: Blob, payload: Blob): Stdlib.Result.Res
     match Stdlib.__Chacha20Poly1305.block(key, nonce, 0) with
     | Error(message) -> Error(message)
     | Ok(first) ->
-      let ciphertext = Stdlib.Blob.slice(payload, 0L, length - 16) in
-      let tag = Stdlib.Blob.slice(payload, length - 16, 16L) in
+      let ciphertext = Stdlib.Blob.slice(payload, 0s64, length - 16) in
+      let tag = Stdlib.Blob.slice(payload, length - 16, 16s64) in
       let expected = Stdlib.__Chacha20Poly1305.__poly1305(
-                       Stdlib.Blob.slice(first, 0L, 32L),
+                       Stdlib.Blob.slice(first, 0s64, 32s64),
                        Stdlib.__Chacha20Poly1305.__macInput(aad, ciphertext)) in
       if Stdlib.Bool.not(Stdlib.__Chacha20Poly1305.__same(expected, tag, 0, 0)) then
         Error("ChaCha20-Poly1305 authentication failed")

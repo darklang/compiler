@@ -1,12 +1,12 @@
 // Regressions for interpreter changes after a9d93ef, pinned at e76430be5.
-Stdlib.List.contains([1L, 2L, 3L], 2L) = true
-Stdlib.List.contains([], 1L) = false
+Stdlib.List.contains([1s64, 2s64, 3s64], 2s64) = true
+Stdlib.List.contains([], 1s64) = false
 Stdlib.List.contains(["a", "b"], "c") = false
-Stdlib.Float64.toBits(-0.0) = 9223372036854775808UL
-Stdlib.Float64.toBits(-1.0) = 13830554455654793216UL
-Stdlib.Float64.toBits (1.0 / 0.0) = 9218868437227405312UL
-Stdlib.Float64.toBits (-1.0 / 0.0) = 18442240474082181120UL
-Stdlib.Float64.toBits(0.0) = 0UL
+Stdlib.Float64.toBits(-0.0) = 9223372036854775808u64
+Stdlib.Float64.toBits(-1.0) = 13830554455654793216u64
+Stdlib.Float64.toBits (1.0 / 0.0) = 9218868437227405312u64
+Stdlib.Float64.toBits (-1.0 / 0.0) = 18442240474082181120u64
+Stdlib.Float64.toBits(0.0) = 0u64
 Stdlib.Html.nodeToString (Stdlib.Html.comment("---")) = "<!-- - - - -->"
 Stdlib.Html.nodeToString (Stdlib.Html.comment("---->")) = "<!-- - - - -> -->"
 Stdlib.Html.nodeToString (Stdlib.Html.comment(">tail")) = "<!-- >tail -->"
@@ -19,5 +19,5 @@ Stdlib.Float64.isNaN (Stdlib.Math.tanh (0.0 / 0.0)) = true
 Stdlib.Float64.absoluteValue (Stdlib.Math.tanh(1.0) - 0.7615941559557649) < 0.000000000001 = true
 Stdlib.Float64.absoluteValue (Stdlib.Math.tanh(-1.0) + 0.7615941559557649) < 0.000000000001 = true
 Stdlib.Float64.absoluteValue (Stdlib.Math.tanh(0.000000000001) - 0.000000000001) < 0.000000000000000001 = true
-Stdlib.Float64.toBits (Stdlib.Math.tanh(-0.0)) = 9223372036854775808UL
-let bits (value: Float) : UInt64 = Stdlib.Float64.toBits(value) in bits(-0.0) = 9223372036854775808UL
+Stdlib.Float64.toBits (Stdlib.Math.tanh(-0.0)) = 9223372036854775808u64
+let bits (value: Float) : UInt64 = Stdlib.Float64.toBits(value) in bits(-0.0) = 9223372036854775808u64

@@ -1,15 +1,15 @@
 // Interpreter-syntax E2E tests
 
-let inc = fun x -> Stdlib.Int64.add(x, 1L) in inc(5L) = 6L
+let inc = fun x -> Stdlib.Int64.add(x, 1s64) in inc(5s64) = 6s64
 
 type PairRec =
   { a: Int64
     b: Int64 }
 
 (PairRec
-  { a = 5L
-    b = 7L }).b = 7L
+  { a = 5s64
+    b = 7s64 }).b = 7s64
 
-((Ok(5L))
- |> Stdlib.Result.map (fun x -> x + 1L)) =
-  Ok(6L)
+((Ok(5s64))
+ |> Stdlib.Result.map (fun x -> x + 1s64)) =
+  Ok(6s64)

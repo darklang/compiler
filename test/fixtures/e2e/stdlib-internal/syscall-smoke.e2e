@@ -5,11 +5,11 @@ let check(call: String, ok: Bool): Unit =
 let blob(text: String): Blob = Stdlib.Blob.fromString(text)
 
 let descriptorChecks(fd: BigInt): Unit =
-  let _ = check("write", Builtin.syscallWrite(fd, blob("abcd")) == Ok(4L)) in
-  let _ = check("lseek", Builtin.syscallLseek(fd, 0, 0) == Ok(0L)) in
+  let _ = check("write", Builtin.syscallWrite(fd, blob("abcd")) == Ok(4s64)) in
+  let _ = check("lseek", Builtin.syscallLseek(fd, 0, 0) == Ok(0s64)) in
   let _ = check("read", Builtin.syscallRead(fd, 4) == Ok (blob("abcd"))) in
   let _ = check("pread", Builtin.syscallPread(fd, 2, 1) == Ok (blob("bc"))) in
-  let _ = check("pwrite", Builtin.syscallPwrite(fd, blob("Z"), 1) == Ok(1L)) in
+  let _ = check("pwrite", Builtin.syscallPwrite(fd, blob("Z"), 1) == Ok(1s64)) in
   let _ = check("ftruncate", Builtin.syscallFtruncate(fd, 3) == Ok ()) in
   let _ = check("positioned write and truncate", Builtin.syscallPread(fd, 8, 0) == Ok (blob("aZc"))) in
   let _ = check("fsync", Builtin.syscallFsync(fd) == Ok ()) in
@@ -18,17 +18,17 @@ let descriptorChecks(fd: BigInt): Unit =
     | _ -> false) in
   let _ = check("fchmod", Builtin.syscallFchmod(fd, 416) == Ok ()) in
   let _ = check("fchmod mode", match Stdlib.Cli.Posix.stat("data") with
-    | Ok value -> Stdlib.Cli.Posix.FileMode.toInt64(Stdlib.Cli.Posix.FileMode.permissions(value.mode)) == 416L
+    | Ok value -> Stdlib.Cli.Posix.FileMode.toInt64(Stdlib.Cli.Posix.FileMode.permissions(value.mode)) == 416s64
     | _ -> false) in
   let _ = check("flock", Builtin.syscallFlock(fd, 6) == Ok () && Builtin.syscallFlock(fd, 8) == Ok ()) in
   let mac = Stdlib.Cli.__Posix.__mac() in
   let _ = check("fcntl(F_GETPATH)", match Builtin.syscallFcntlGetPath(fd) with
     | Ok bytes -> mac && Stdlib.String.contains(Stdlib.String.fromBlobWithReplacement(bytes), "/data")
-    | Error errno -> Stdlib.Bool.not(mac) && errno == 38L) in
+    | Error errno -> Stdlib.Bool.not(mac) && errno == 38s64) in
   let clone = Builtin.syscallFclonefileAt(fd, "clone", 0) in
   let _ = check("fclonefileat", match clone with
     | Ok () -> Stdlib.Cli.File.readText("clone") == Ok("aZc")
-    | Error errno -> errno == (if Stdlib.Cli.__Posix.__mac() then 45L else 38L)
+    | Error errno -> errno == (if Stdlib.Cli.__Posix.__mac() then 45s64 else 38s64)
     | _ -> false) in
   check("close", Builtin.syscallClose(fd) == Ok () && Builtin.syscallRead(fd, 1) == Error(9))
 
@@ -38,13 +38,13 @@ let pathChecks(): Unit =
     (match Stdlib.Cli.Posix.getCwd() with
      | Ok path -> Stdlib.String.endsWith(path, "/sub")
      | _ -> false) && Builtin.syscallChdir("..") == Ok ()) in
-  let _ = match Builtin.syscallOpen("data", 2L + Stdlib.Cli.Posix.OpenFlags.creat(), 384) with
+  let _ = match Builtin.syscallOpen("data", 2s64 + Stdlib.Cli.Posix.OpenFlags.creat(), 384) with
     | Ok fd -> descriptorChecks(fd)
     | _ -> check("openat", false) in
   let _ = check("renameat", Builtin.syscallRename("data", "renamed") == Ok ()) in
   let _ = check("fchmodat", Builtin.syscallChmod("renamed", 384) == Ok ()) in
   let _ = check("faccessat", Stdlib.Cli.__Posix.__withCString("renamed", fun name ->
-    Stdlib.Cli.__Posix.__accessAt(Stdlib.Cli.__Posix.__cwdFd(), name, 4, 0)) == 0L) in
+    Stdlib.Cli.__Posix.__accessAt(Stdlib.Cli.__Posix.__cwdFd(), name, 4, 0)) == 0s64) in
   let _ = check("file timestamps", Builtin.syscallUtimensAt("renamed", 1700000000, 0, 1700000000, 0) == Ok ()) in
   let _ = check("symlinkat", Builtin.syscallSymlink("renamed", "link") == Ok ()) in
   let _ = check("readlinkat", Builtin.syscallReadlinkAt("link", 64) == Ok (blob("renamed"))) in
@@ -61,38 +61,38 @@ let hostChecks(): Unit =
   let null = __word_to_rawptr(0) in
   let mac = Stdlib.Cli.__Posix.__mac() in
   let _ = check("host", Stdlib.Cli.OS.getOS() == Ok (if mac then MacOS else Linux) &&
-    Builtin.syscallGetpid() > 0L && Builtin.syscallGetuid() >= 0L && Builtin.__getppid() > 0L) in
-  let _ = check("argv", Stdlib.Cli.__argv(0L) == Some("syscall-smoke")) in
+    Builtin.syscallGetpid() > 0s64 && Builtin.syscallGetuid() >= 0s64 && Builtin.__getppid() > 0s64) in
+  let _ = check("argv", Stdlib.Cli.__argv(0s64) == Some("syscall-smoke")) in
   let _ = check("environment", Stdlib.Cli.Env.get("DARK_SYSCALL_SMOKE") == Some("ok")) in
   let architecture = Builtin.runtimeTargetArchitecture() in
   let _ = check("architecture", architecture == "arm64" || architecture == "x64") in
   let _ = check("executable path", Stdlib.String.startsWith(Builtin.runtimeExecutablePath(), "/")) in
-  let _ = check("ioctl(FIONREAD)", Stdlib.Cli.__Posix.__ioctl(-1, (if mac then 1074030207L else 21531L), null) == -9L) in
-  let _ = check("wait4", Builtin.__childWait4(-1, null, 1, null) == -10L) in
+  let _ = check("ioctl(FIONREAD)", Stdlib.Cli.__Posix.__ioctl(-1, (if mac then 1074030207s64 else 21531s64), null) == -9s64) in
+  let _ = check("wait4", Builtin.__childWait4(-1, null, 1, null) == -10s64) in
   let _ = check("getentropy", match Builtin.syscallGetentropy(16) with
-    | Ok bytes -> Stdlib.Blob.length(bytes) == 16L
+    | Ok bytes -> Stdlib.Blob.length(bytes) == 16s64
     | _ -> false) in
   let _ = check("secure random fill", match Stdlib.Crypto.__secureRandomBytes(16) with
-    | Ok bytes -> Stdlib.Blob.length(bytes) == 16L
+    | Ok bytes -> Stdlib.Blob.length(bytes) == 16s64
     | _ -> false) in
   let first = Stdlib.BigInt.__randomInt64Word() in
   let second = Stdlib.BigInt.__randomInt64Word() in
   let _ = check("random word", first != second) in
   let _ = check("realtime clock", match Builtin.syscallClockGettime(0) with
-    | Ok bytes -> Stdlib.Blob.length(bytes) == 16L
+    | Ok bytes -> Stdlib.Blob.length(bytes) == 16s64
     | _ -> false) in
-  let _ = check("monotonic clock", match Builtin.syscallClockGettime(if mac then 8L else 1L) with
-    | Ok bytes -> Stdlib.Blob.length(bytes) == 16L
+  let _ = check("monotonic clock", match Builtin.syscallClockGettime(if mac then 8s64 else 1s64) with
+    | Ok bytes -> Stdlib.Blob.length(bytes) == 16s64
     | _ -> false) in
   let before = Stdlib.DateTime.__monotonicMilliseconds() in
   let (rc, _) = Builtin.syscallNanosleep(0, 20000000) in
   let after = Stdlib.DateTime.__monotonicMilliseconds() in
-  let _ = check("nanosleep", rc == 0L && before > 0L && after - before >= 10L) in
+  let _ = check("nanosleep", rc == 0s64 && before > 0s64 && after - before >= 10s64) in
   let _ = Stdlib.Cli.__sleep(20.0) in
-  check("sleep", Stdlib.DateTime.__monotonicMilliseconds() - after >= 10L)
+  check("sleep", Stdlib.DateTime.__monotonicMilliseconds() - after >= 10s64)
 
 let darwinChecks(): Unit =
-  let _ = check("sysctl", match Builtin.syscallSysctl([1L, 1L], 32) with
+  let _ = check("sysctl", match Builtin.syscallSysctl([1s64, 1s64], 32) with
     | Ok bytes -> Stdlib.String.startsWith(Stdlib.String.fromBlobWithReplacement(bytes), "Darwin")
     | _ -> false) in
   let _ = match Builtin.syscallKqueue() with
@@ -102,35 +102,35 @@ let darwinChecks(): Unit =
     | _ -> check("kqueue", false) in
   let null = __word_to_rawptr(0) in
   let _ = check("getcwd", Builtin.syscallGetcwd(16) == Error(78)) in
-  let _ = check("fchmodat2", Stdlib.Cli.__Posix.__chmodAt2(-1, null, 0, 0) == -78L) in
-  let _ = check("utimensat", Stdlib.Cli.__Posix.__utimesAt(-1, null, null, 0) == -78L) in
+  let _ = check("fchmodat2", Stdlib.Cli.__Posix.__chmodAt2(-1, null, 0, 0) == -78s64) in
+  let _ = check("utimensat", Stdlib.Cli.__Posix.__utimesAt(-1, null, null, 0) == -78s64) in
   let _ = check("copy_file_range", Builtin.syscallCopyFileRange(-1z, -1z, 1) == Error(78)) in
   let _ = check("uname", Builtin.syscallUname() == Error(78)) in
   let _ = check("sched_getaffinity", Builtin.syscallSchedGetaffinity(0, 8) == Error(78)) in
-  let _ = check("clock_gettime", Stdlib.Cli.__Posix.__clockGettime(0, null) == -78L) in
+  let _ = check("clock_gettime", Stdlib.Cli.__Posix.__clockGettime(0, null) == -78s64) in
   let _ = check("inotify_init1", Builtin.syscallInotifyInit1(0) == Error(78)) in
   let _ = check("inotify_add_watch", Builtin.syscallInotifyAddWatch(-1z, ".", 1) == Error(78)) in
-  let _ = check("clone", Builtin.__clone(17, 0, 0, 0, 0) == -78L) in
-  let _ = check("pipe2", Builtin.__pipe2(null, 0) == -78L) in
-  check("prctl", Builtin.__prctl(0, 0) == -78L)
+  let _ = check("clone", Builtin.__clone(17, 0, 0, 0, 0) == -78s64) in
+  let _ = check("pipe2", Builtin.__pipe2(null, 0) == -78s64) in
+  check("prctl", Builtin.__prctl(0, 0) == -78s64)
 
 let linuxProcessChecks(): Unit =
   let null = __word_to_rawptr(0) in
   let pipes = __mapped_alloc(8) in
   let pipeResult = Builtin.__pipe2(pipes, 0) in
-  let _ = check("pipe2", pipeResult == 0L) in
+  let _ = check("pipe2", pipeResult == 0s64) in
   let _ =
-    if pipeResult == 0L then
+    if pipeResult == 0s64 then
       let _ = Stdlib.Cli.__Posix.__close(Stdlib.Cli.__Posix.__unsigned(pipes, 0, 4)) in
       let _ = Stdlib.Cli.__Posix.__close(Stdlib.Cli.__Posix.__unsigned(pipes, 4, 4)) in
       ()
     else ()
   in
   let _ = __mapped_free(pipes) in
-  let _ = check("prctl", Builtin.__prctl(1, 0) == 0L) in
+  let _ = check("prctl", Builtin.__prctl(1, 0) == 0s64) in
   let child = Builtin.__clone(17, 0, 0, 0, 0) in
-  if child == 0L then Stdlib.Cli.__exit(0L)
-  else check("clone and wait4", child > 0L && Builtin.__childWait4(child, null, 0, null) == child)
+  if child == 0s64 then Stdlib.Cli.__exit(0s64)
+  else check("clone and wait4", child > 0s64 && Builtin.__childWait4(child, null, 0, null) == child)
 
 let linuxChecks(): Unit =
   let null = __word_to_rawptr(0) in
@@ -138,33 +138,33 @@ let linuxChecks(): Unit =
     | Ok bytes -> Stdlib.String.startsWith(Stdlib.String.fromBlobWithReplacement(bytes), "Linux")
     | _ -> false) in
   let _ = check("sched_getaffinity", match Builtin.syscallSchedGetaffinity(0, 128) with
-    | Ok mask -> Stdlib.Blob.length(mask) > 0L
+    | Ok mask -> Stdlib.Blob.length(mask) > 0s64
     | _ -> false) in
   let _ = check("getcwd", match Builtin.syscallGetcwd(4096) with
     | Ok bytes -> Stdlib.String.startsWith(Stdlib.String.fromBlobWithReplacement(bytes), "/")
     | _ -> false) in
   let time = __mapped_alloc(16) in
-  let _ = check("gettimeofday", Stdlib.Cli.__Posix.__gettimeofday(time, null, null) == 0L &&
-    __raw_get<Int64>(time, 0) > 0L) in
+  let _ = check("gettimeofday", Stdlib.Cli.__Posix.__gettimeofday(time, null, null) == 0s64 &&
+    __raw_get<Int64>(time, 0) > 0s64) in
   let _ = __mapped_free(time) in
   let _ = match Builtin.syscallInotifyInit1(0) with
     | Ok fd ->
       let _ = check("inotify_add_watch", match Builtin.syscallInotifyAddWatch(fd, ".", 2) with
-        | Ok watch -> watch >= 0L
+        | Ok watch -> watch >= 0s64
         | _ -> false) in
       let _ = Builtin.syscallClose(fd) in ()
     | _ -> check("inotify_init1", false) in
-  let _ = check("proc_info", Stdlib.Cli.__Posix.__procInfo(0, 0, 0, 0, null, 0) == -38L) in
-  let _ = check("sysctl", Builtin.syscallSysctl([1L, 1L], 32) == Error(38)) in
+  let _ = check("proc_info", Stdlib.Cli.__Posix.__procInfo(0, 0, 0, 0, null, 0) == -38s64) in
+  let _ = check("sysctl", Builtin.syscallSysctl([1s64, 1s64], 32) == Error(38)) in
   let _ = check("kqueue", Builtin.syscallKqueue() == Error(38)) in
   let _ = check("kevent", Builtin.syscallKeventVnode(-1z, [], 1, 0) == Error(38)) in
-  let _ = check("mach_timebase_info", Stdlib.Cli.__Posix.__machTimebaseInfo(null) == -38L) in
-  let _ = check("setattrlistat", Stdlib.Cli.__Posix.__setAttributesAt(-1, null, null, null, 0, 0) == -38L) in
+  let _ = check("mach_timebase_info", Stdlib.Cli.__Posix.__machTimebaseInfo(null) == -38s64) in
+  let _ = check("setattrlistat", Stdlib.Cli.__Posix.__setAttributesAt(-1, null, null, null, 0, 0) == -38s64) in
   linuxProcessChecks()
 
 let linuxFileChecks(): Unit =
   let _ = check("fchmodat2", Stdlib.Cli.__Posix.__withCString("renamed", fun name ->
-    let rc = Stdlib.Cli.__Posix.__chmodAt2(-100, name, 384, 0) in rc == 0L || rc == -38L)) in
+    let rc = Stdlib.Cli.__Posix.__chmodAt2(-100, name, 384, 0) in rc == 0s64 || rc == -38s64)) in
   match Builtin.syscallOpen("renamed", 0, 0) with
   | Error _ -> check("open copy source", false)
   | Ok source ->
@@ -172,8 +172,8 @@ let linuxFileChecks(): Unit =
       | Error _ -> check("open copy destination", false)
       | Ok destination ->
         let _ = check("copy_file_range", match Builtin.syscallCopyFileRange(source, destination, 3) with
-          | Ok 3L -> Stdlib.Cli.File.readText("copy") == Ok("aZc")
-          | Error errno -> errno == 18L || errno == 38L || errno == 95L
+          | Ok 3s64 -> Stdlib.Cli.File.readText("copy") == Ok("aZc")
+          | Error errno -> errno == 18s64 || errno == 38s64 || errno == 95s64
           | _ -> false) in
         let _ = Builtin.syscallClose(destination) in () in
     let _ = Builtin.syscallClose(source) in ()

@@ -10,9 +10,9 @@ let getAtOrDefault (list: List<Int64>) (index: Int64) (default_: Int64) : Int64 
 
 let quicksort (arr: List<Int64>) : List<Int64> =
     let len = Stdlib.List.length(arr) in
-    if len <= 1L then arr
+    if len <= 1s64 then arr
     else
-        let pivot = getAtOrDefault(arr, (len / 2L), 0L) in
+        let pivot = getAtOrDefault(arr, (len / 2s64), 0s64) in
         let left = Stdlib.List.filter(arr, (fun x -> x < pivot)) in
         let middle = Stdlib.List.filter(arr, (fun x -> x == pivot)) in
         let right = Stdlib.List.filter(arr, (fun x -> x > pivot)) in
@@ -20,11 +20,11 @@ let quicksort (arr: List<Int64>) : List<Int64> =
 
 // Generate pseudo-random list using LCG
 let generateListHelper (n: Int64) (x: Int64) (acc: List<Int64>) : List<Int64> =
-    if n <= 0L then Stdlib.List.reverse(acc)
+    if n <= 0s64 then Stdlib.List.reverse(acc)
     else
-        let nextX = (x * 1103515245L + 12345L) % 2147483648L in
-        let value = nextX % 10000L in
-        generateListHelper((n - 1L), nextX, (Stdlib.List.push(acc, value)))
+        let nextX = (x * 1103515245s64 + 12345s64) % 2147483648s64 in
+        let value = nextX % 10000s64 in
+        generateListHelper((n - 1s64), nextX, (Stdlib.List.push(acc, value)))
 
 let generateList (n: Int64) (seed: Int64) : List<Int64> =
     generateListHelper(n, seed, [])
@@ -34,17 +34,17 @@ let checksumHelper (arr: List<Int64>) (index: Int64) (acc: Int64) : Int64 =
     match arr with
     | [] -> acc
     | h :: t ->
-        let newAcc = (acc + (h * (index + 1L)) % 1000000007L) % 1000000007L in
-        checksumHelper(t, (index + 1L), newAcc)
+        let newAcc = (acc + (h * (index + 1s64)) % 1000000007s64) % 1000000007s64 in
+        checksumHelper(t, (index + 1s64), newAcc)
 
 let checksum (arr: List<Int64>) : Int64 =
-    checksumHelper(arr, 0L, 0L)
+    checksumHelper(arr, 0s64, 0s64)
 
 let benchmarkArg (index: Int64) : Int64 =
     match Stdlib.Cli.__Args.int64(index) with
     | Ok value -> value
     | Error message -> Builtin.crash(message)
 
-let arr = generateList((benchmarkArg(0L)), (benchmarkArg(1L))) in
+let arr = generateList((benchmarkArg(0s64)), (benchmarkArg(1s64))) in
 let sortedArr = quicksort(arr) in
 Builtin.printLine (Stdlib.Int64.toString (checksum(sortedArr)))

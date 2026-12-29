@@ -65,7 +65,7 @@ let parseOptimizationSource source =
       .WrittenTypes.exprsToEval <> []
   then Ok (parsed, false)
   else
-    WrittenParsing.parse Validation.Script (source ^ "\n\n0L")
+    WrittenParsing.parse Validation.Script (source ^ "\n\n0s64")
     |> Result.map_error (fun error -> "Parse error: " ^ error)
     |> Result.map (fun parsed -> (parsed, true))
 

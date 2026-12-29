@@ -7,146 +7,146 @@
 // Stdlib.UInt16.add - Add two integers
 // ===================================================================
 
-Stdlib.UInt16.add(0us, 0us) = 0us
-Stdlib.UInt16.add(5us, 5us) = 10us
-Stdlib.UInt16.add(100us, 200us) = 300us
+Stdlib.UInt16.add(0u16, 0u16) = 0u16
+Stdlib.UInt16.add(5u16, 5u16) = 10u16
+Stdlib.UInt16.add(100u16, 200u16) = 300u16
 
 // ===================================================================
 // Stdlib.UInt16.subtract - Subtract two integers
 // ===================================================================
 
-Stdlib.UInt16.subtract(10us, 0us) = 10us
-Stdlib.UInt16.subtract(100us, 50us) = 50us
-Stdlib.UInt16.subtract(5us, 0us) = 5us
+Stdlib.UInt16.subtract(10u16, 0u16) = 10u16
+Stdlib.UInt16.subtract(100u16, 50u16) = 50u16
+Stdlib.UInt16.subtract(5u16, 0u16) = 5u16
 
 // ===================================================================
 // Stdlib.UInt16.multiply - Multiply two integers
 // ===================================================================
 
-Stdlib.UInt16.multiply(0us, 100us) = 0us
-Stdlib.UInt16.multiply(5us, 5us) = 25us
-Stdlib.UInt16.multiply(100us, 100us) = 10000us
+Stdlib.UInt16.multiply(0u16, 100u16) = 0u16
+Stdlib.UInt16.multiply(5u16, 5u16) = 25u16
+Stdlib.UInt16.multiply(100u16, 100u16) = 10000u16
 
 // ===================================================================
 // Stdlib.UInt16.divide - Divide two integers
 // ===================================================================
 
-Stdlib.UInt16.divide(10us, 3us) = 3us
-Stdlib.UInt16.divide(100us, 10us) = 10us
-Stdlib.UInt16.divide(10us, 2us) = 5us
+Stdlib.UInt16.divide(10u16, 3u16) = 3u16
+Stdlib.UInt16.divide(100u16, 10u16) = 10u16
+Stdlib.UInt16.divide(10u16, 2u16) = 5u16
 
 // ===================================================================
 // Stdlib.UInt16.mod - Modulo operation
 // ===================================================================
 
-Stdlib.UInt16.mod(10us, 3us) = 1us
-Stdlib.UInt16.mod(100us, 7us) = 2us
-Stdlib.UInt16.mod(20us, 3us) = 2us
+Stdlib.UInt16.mod(10u16, 3u16) = 1u16
+Stdlib.UInt16.mod(100u16, 7u16) = 2u16
+Stdlib.UInt16.mod(20u16, 3u16) = 2u16
 
 // ===================================================================
 // Stdlib.UInt16.max - Maximum of two integers
 // ===================================================================
 
-Stdlib.UInt16.max(6us, 5us) = 6us
-Stdlib.UInt16.max(10us, 20us) = 20us
-Stdlib.UInt16.max(0us, 0us) = 0us
+Stdlib.UInt16.max(6u16, 5u16) = 6u16
+Stdlib.UInt16.max(10u16, 20u16) = 20u16
+Stdlib.UInt16.max(0u16, 0u16) = 0u16
 
 // ===================================================================
 // Stdlib.UInt16.min - Minimum of two integers
 // ===================================================================
 
-Stdlib.UInt16.min(6us, 5us) = 5us
-Stdlib.UInt16.min(10us, 20us) = 10us
-Stdlib.UInt16.min(0us, 0us) = 0us
+Stdlib.UInt16.min(6u16, 5u16) = 5u16
+Stdlib.UInt16.min(10u16, 20u16) = 10u16
+Stdlib.UInt16.min(0u16, 0u16) = 0u16
 
 // ===================================================================
 // Stdlib.UInt16.absoluteValue - Absolute value
 // ===================================================================
 
-5us = 5us
-0us = 0us
-100us = 100us
-1us = 1us
+5u16 = 5u16
+0u16 = 0u16
+100u16 = 100u16
+1u16 = 1u16
 
 // ===================================================================
 // Stdlib.UInt16.negate - Negate an integer
 // ===================================================================
 
-Stdlib.UInt16.subtract(0us, 0us) = 0us
-Stdlib.UInt16.subtract(0us, 1us) = 65535us
-Stdlib.UInt16.subtract(0us, 5us) = 65531us
-Stdlib.UInt16.subtract(0us, 100us) = 65436us
+Stdlib.UInt16.subtract(0u16, 0u16) = 0u16
+Stdlib.UInt16.subtract(0u16, 1u16) = 65535u16
+Stdlib.UInt16.subtract(0u16, 5u16) = 65531u16
+Stdlib.UInt16.subtract(0u16, 100u16) = 65436u16
 
 // ===================================================================
 // Stdlib.UInt16.power - Raise to a power
 // ===================================================================
 
-Stdlib.UInt16.power(8us, 4us) = 4096us
-Stdlib.UInt16.power(2us, 10us) = 1024us
-Stdlib.UInt16.power(5us, 0us) = 1us
-Stdlib.UInt16.power(5us, 1us) = 5us
-Stdlib.UInt16.power(2us, 8us) = 256us
+Stdlib.UInt16.power(8u16, 4u16) = 4096u16
+Stdlib.UInt16.power(2u16, 10u16) = 1024u16
+Stdlib.UInt16.power(5u16, 0u16) = 1u16
+Stdlib.UInt16.power(5u16, 1u16) = 5u16
+Stdlib.UInt16.power(2u16, 8u16) = 256u16
 
 // ===================================================================
 // Stdlib.UInt16.clamp - Clamp value between limits
 // ===================================================================
 
-Stdlib.UInt16.clamp(5us, 0us, 5us) = 5us
-Stdlib.UInt16.clamp(1us, 0us, 5us) = 1us
-Stdlib.UInt16.clamp(10us, 5us, 15us) = 10us
-Stdlib.UInt16.clamp(2us, 5us, 10us) = 5us
+Stdlib.UInt16.clamp(5u16, 0u16, 5u16) = 5u16
+Stdlib.UInt16.clamp(1u16, 0u16, 5u16) = 1u16
+Stdlib.UInt16.clamp(10u16, 5u16, 15u16) = 10u16
+Stdlib.UInt16.clamp(2u16, 5u16, 10u16) = 5u16
 
 // ===================================================================
 // Stdlib.UInt16.greaterThan - Greater than comparison
 // ===================================================================
 
-Stdlib.UInt16.greaterThan(1us, 20us) = false
-Stdlib.UInt16.greaterThan(5us, 5us) = false
+Stdlib.UInt16.greaterThan(1u16, 20u16) = false
+Stdlib.UInt16.greaterThan(5u16, 5u16) = false
 
 // ===================================================================
 // Stdlib.UInt16.greaterThanOrEqualTo - Greater than or equal comparison
 // ===================================================================
 
-Stdlib.UInt16.greaterThanOrEqualTo(1us, 6us) = false
-Stdlib.UInt16.greaterThanOrEqualTo(5us, 5us) = true
+Stdlib.UInt16.greaterThanOrEqualTo(1u16, 6u16) = false
+Stdlib.UInt16.greaterThanOrEqualTo(5u16, 5u16) = true
 
 // ===================================================================
 // Stdlib.UInt16.lessThan - Less than comparison
 // ===================================================================
 
-Stdlib.UInt16.lessThan(8us, 6us) = false
-Stdlib.UInt16.lessThan(5us, 5us) = false
+Stdlib.UInt16.lessThan(8u16, 6u16) = false
+Stdlib.UInt16.lessThan(5u16, 5u16) = false
 
 // ===================================================================
 // Stdlib.UInt16.lessThanOrEqualTo - Less than or equal comparison
 // ===================================================================
 
-Stdlib.UInt16.lessThanOrEqualTo(8us, 6us) = false
-Stdlib.UInt16.lessThanOrEqualTo(5us, 5us) = true
+Stdlib.UInt16.lessThanOrEqualTo(8u16, 6u16) = false
+Stdlib.UInt16.lessThanOrEqualTo(5u16, 5u16) = true
 
 // ===================================================================
 // UInt16 bitwise operations
 // ===================================================================
 
-Stdlib.UInt16.bitwiseAnd(61680us, 4080us) = 240us
-Stdlib.UInt16.bitwiseAnd(65535us, 43690us) = 43690us
-Stdlib.UInt16.bitwiseOr(61680us, 4080us) = 65520us
-Stdlib.UInt16.bitwiseOr(0us, 43690us) = 43690us
-Stdlib.UInt16.bitwiseXor(61680us, 4080us) = 65280us
-Stdlib.UInt16.bitwiseXor(65535us, 43690us) = 21845us
-Stdlib.UInt16.shiftLeft(1us, 8us) = 256us
-Stdlib.UInt16.shiftLeft(255us, 4us) = 4080us
-Stdlib.UInt16.shiftRight(65280us, 8us) = 255us
-Stdlib.UInt16.shiftRight(43690us, 1us) = 21845us
-Stdlib.UInt16.bitwiseNot(43690us) = 21845us
+Stdlib.UInt16.bitwiseAnd(61680u16, 4080u16) = 240u16
+Stdlib.UInt16.bitwiseAnd(65535u16, 43690u16) = 43690u16
+Stdlib.UInt16.bitwiseOr(61680u16, 4080u16) = 65520u16
+Stdlib.UInt16.bitwiseOr(0u16, 43690u16) = 43690u16
+Stdlib.UInt16.bitwiseXor(61680u16, 4080u16) = 65280u16
+Stdlib.UInt16.bitwiseXor(65535u16, 43690u16) = 21845u16
+Stdlib.UInt16.shiftLeft(1u16, 8u16) = 256u16
+Stdlib.UInt16.shiftLeft(255u16, 4u16) = 4080u16
+Stdlib.UInt16.shiftRight(65280u16, 8u16) = 255u16
+Stdlib.UInt16.shiftRight(43690u16, 1u16) = 21845u16
+Stdlib.UInt16.bitwiseNot(43690u16) = 21845u16
 
 // ===================================================================
 // Stdlib.UInt16.toString - Convert integer to string
 // ===================================================================
 
-Stdlib.UInt16.toString(42us) = "42"
-Stdlib.UInt16.toString(5us) = "5"
-Stdlib.UInt16.toString(12345us) = "12345"
+Stdlib.UInt16.toString(42u16) = "42"
+Stdlib.UInt16.toString(5u16) = "5"
+Stdlib.UInt16.toString(12345u16) = "12345"
 
 // ===================================================================
 // Stdlib.UInt16.isEven - Check if integer is even
@@ -162,11 +162,11 @@ Stdlib.UInt16.toString(12345us) = "12345"
 // Stdlib.UInt16.sum - Sum all integers in a list
 // ===================================================================
 
-Stdlib.UInt16.sum ([1us, 2us, 3us, 4us, 5us]) = 15us
-Stdlib.UInt16.sum([]) = 0us
-Stdlib.UInt16.sum ([100us]) = 100us
-Stdlib.UInt16.sum ([1us, 1us, 2us, 2us]) = 6us
-Stdlib.UInt16.sum ([10us, 20us, 30us]) = 60us
+Stdlib.UInt16.sum ([1u16, 2u16, 3u16, 4u16, 5u16]) = 15u16
+Stdlib.UInt16.sum([]) = 0u16
+Stdlib.UInt16.sum ([100u16]) = 100u16
+Stdlib.UInt16.sum ([1u16, 1u16, 2u16, 2u16]) = 6u16
+Stdlib.UInt16.sum ([10u16, 20u16, 30u16]) = 60u16
 
 // ===================================================================
 // NOTE: Candidate functions not covered in this module

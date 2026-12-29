@@ -39,7 +39,7 @@ match Stdlib.Cli.__Args.int64(0), Stdlib.Cli.__Args.get(1) with
     let config = Stdlib.HttpServer.Config.Config {
         address = "127.0.0.1",
         port = Stdlib.Net.Port { __port = port },
-        maxBodyBytes = 16L,
+        maxBodyBytes = 16s64,
         middleware =
             (if mode == "logging" then [Stdlib.HttpServer.Middleware.logRequests ()] else [])
             @ (if mode == "plain" then [] else [Stdlib.HttpServer.Middleware.standardHeaders (), Stdlib.HttpServer.Middleware.trustForwardedProto ()])

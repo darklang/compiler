@@ -114,7 +114,7 @@ let fromInt32(value: Int32): Stdlib.Option.Option<UInt64> =
 let fromUInt32(value: UInt32): UInt64 =
     __int64_to_uint64_bits(__uint32_to_int64(value))
 let fromInt64(value: Int64): Stdlib.Option.Option<UInt64> =
-    if value >= 0L then Some(__int64_to_uint64_bits(value)) else None
+    if value >= 0s64 then Some(__int64_to_uint64_bits(value)) else None
 let fromInt128(value: Int128): Stdlib.Option.Option<UInt64> =
     if Stdlib.Int128.__high(value) == 0u64 then Some(Stdlib.Int128.__low(value)) else None
 let fromUInt128(value: UInt128): Stdlib.Option.Option<UInt64> =

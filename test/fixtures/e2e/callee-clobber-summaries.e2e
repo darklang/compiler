@@ -1,32 +1,32 @@
 // Values live across direct, transitive, recursive, and indirect calls.
 
-let incrementClobber (x: Int64) : Int64 = x + 1L
+let incrementClobber (x: Int64) : Int64 = x + 1s64
 let twiceClobber (x: Int64) : Int64 = incrementClobber (incrementClobber(x))
 let recursiveClobber (n: Int64) : Int64 =
-    if n == 0L then 0L else incrementClobber (recursiveClobber (n - 1L))
+    if n == 0s64 then 0s64 else incrementClobber (recursiveClobber (n - 1s64))
 
 let directAcrossClobber (x: Int64) : Int64 =
-    let first = x + 17L in
-    let second = x + 29L in
+    let first = x + 17s64 in
+    let second = x + 29s64 in
     let called = incrementClobber(x) in
     first + second + called
 
 let transitiveAcrossClobber (x: Int64) : Int64 =
-    let first = x + 17L in
-    let second = x + 29L in
+    let first = x + 17s64 in
+    let second = x + 29s64 in
     let called = twiceClobber(x) in
     first + second + called
 
 let indirectAcrossClobber (x: Int64) : Int64 =
-    let first = x + 17L in
-    let second = x + 29L in
+    let first = x + 17s64 in
+    let second = x + 29s64 in
     let f = incrementClobber in
     first + second + f(x)
 
-directAcrossClobber(10L) = 77L
-transitiveAcrossClobber(10L) = 78L
-indirectAcrossClobber(10L) = 77L
-recursiveClobber(6L) = 6L
+directAcrossClobber(10s64) = 77s64
+transitiveAcrossClobber(10s64) = 78s64
+indirectAcrossClobber(10s64) = 77s64
+recursiveClobber(6s64) = 6s64
 
 let floatLeafClobber (x: Float) : Float = x + 1.0
 let floatAcrossClobber (x: Float) : Float =

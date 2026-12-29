@@ -3,12 +3,12 @@
 
 let declAdd(a: Int64, b: Int64): Int64 = a + b
 let declThree(a: Int64, b: Int64, c: Int64): Int64 = a + b + c
-let declUnit(): Int64 = 42L
+let declUnit(): Int64 = 42s64
 let declMixed (a: Int64) (b: Int64) : Int64 = a - b
 let declGeneric<'t>(value: 't, other: 't): List<'t> = [value, other]
 
-declAdd(20L, 22L) = 42L
-declThree(10L, 20L, 12L) = 42L
-declUnit() = 42L
-declMixed(50L, 8L) = 42L
-declGeneric(1L, 2L) = [1L, 2L]
+declAdd(20s64, 22s64) = 42s64
+declThree(10s64, 20s64, 12s64) = 42s64
+declUnit() = 42s64
+declMixed(50s64, 8s64) = 42s64
+declGeneric(1s64, 2s64) = [1s64, 2s64]

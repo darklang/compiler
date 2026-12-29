@@ -4,7 +4,7 @@ impl TypeBoundShow for Int64 =
   let show (value: Int64) : String = "integer"
 type ShownBox<'a: TypeBoundShow> = { value: 'a }
 let unwrapShown<'a: TypeBoundShow> (box: ShownBox<'a>) : 'a = box.value
-unwrapShown (ShownBox { value = 42L }) = 42L
+unwrapShown (ShownBox { value = 42s64 }) = 42s64
 
 (
 trait TypeBoundMissing<'a> =

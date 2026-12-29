@@ -76,11 +76,11 @@ let candidates source (parsed : W.sourceFile) =
     let literals =
       match value with
       | W.EBool _ -> [ "false"; "true" ]
-      | W.EInt64 _ -> [ "0L"; "1L" ]
+      | W.EInt64 _ -> [ "0s64"; "1s64" ]
       | W.EInt _ -> [ "0I" ]
       | W.EString _ -> [ "\"\"" ]
       | W.EUnit _ -> []
-      | _ -> [ "0L"; "false" ]
+      | _ -> [ "0s64"; "false" ]
     in
     let drops =
       match value with

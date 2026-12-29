@@ -4,5 +4,5 @@ trait TwoMethods<'a> =
 impl TwoMethods for Int64 =
   let show (value: Int64) : String = "integer"
   let number (value: Int64) : Int64 = value
-TwoMethods.show(42L) = "integer"
-TwoMethods.number(42L) = 42L
+TwoMethods.show(42s64) = "integer"
+TwoMethods.number(42s64) = 42s64

@@ -1353,7 +1353,7 @@ let buildMaskSource tests =
         "let " ^ prefix ^ "Check" ^ index ^ " (seed: Int64) : Bool =\n  let "
         ^ prefix ^ "CheckResult" ^ index ^ " =\n" ^ "    false" ^ " in\n  let "
         ^ prefix ^ "Fence" ^ index
-        ^ " = fun value -> if seed == 0L then value else false in\n  " ^ prefix
+        ^ " = fun value -> if seed == 0s64 then value else false in\n  " ^ prefix
         ^ "Fence" ^ index ^ " (" ^ prefix ^ "CheckResult" ^ index ^ ")")
       tests
     |> String.concat "\n\n"
@@ -1375,7 +1375,7 @@ let buildMaskSource tests =
             (fun (i, _) ->
               let index = string_of_int i in
               "let " ^ prefix ^ "Result" ^ index ^ " = " ^ prefix ^ "Check"
-              ^ index ^ " (0L) in")
+              ^ index ^ " (0s64) in")
             chunk
           |> String.concat "\n"
         in
@@ -1384,7 +1384,7 @@ let buildMaskSource tests =
             (fun (i, _) ->
               let bit = Int64.shift_left 1L (i mod batchResultChunkSize) in
               "(if " ^ prefix ^ "Result" ^ string_of_int i ^ " then "
-              ^ Int64.to_string bit ^ "L else 0L)")
+              ^ Int64.to_string bit ^ "s64 else 0s64)")
             chunk
           |> String.concat "\n+ "
         in

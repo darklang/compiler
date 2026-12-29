@@ -118,7 +118,7 @@ let parse(value: String): Stdlib.Result.Result<Int128, Stdlib.Int128.ParseError>
                 else Ok(Stdlib.Int128.__fromWords(low, high))
 
 let fromInt64(value: Int64): Int128 =
-    let high = if value < 0L then 18446744073709551615u64 else 0u64 in
+    let high = if value < 0s64 then 18446744073709551615u64 else 0u64 in
     Stdlib.Int128.__fromWords(__int64_to_uint64_bits(value), high)
 
 let fromUInt64(value: UInt64): Int128 = Stdlib.Int128.__fromWords(value, 0u64)

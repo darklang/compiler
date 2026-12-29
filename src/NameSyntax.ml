@@ -111,7 +111,7 @@ let isBareIdentifier = function
 let formatIdentifier = function
   | BlankIdentifier -> "___"
   | OrdinaryIdentifier text as identifier ->
-      if isBareIdentifier identifier then text else "``" ^ text ^ "``"
+      if isBareIdentifier identifier then text else "`" ^ text ^ "`"
 
 let singleton identifier = QualifiedName (NonEmptyList.singleton identifier)
 let fromNonEmptySegments value = QualifiedName value
@@ -140,16 +140,15 @@ let formatQualifiedName name =
    boundary. Keep quoted segment delimiters in that string so embedded dots are
    lossless; NameResolution parses this representation back into segments.
 *)
-let tryParseLegacySpelling spelling =
+let tryParseQualifiedSpelling spelling =
   let units = Text.scalars spelling in
   let length = Array.length units in
   let slice first last =
     Text.ofScalars (Array.sub units first (last - first))
   in
   let rec quoted first index =
-    if index + 1 >= length then None
-    else if units.(index) = 96 && units.(index + 1) = 96 then
-      Some (slice first index, index + 2)
+    if index >= length then None
+    else if units.(index) = 96 then Some (slice first index, index + 1)
     else quoted first (index + 1)
   in
   let rec bare first index =
@@ -162,8 +161,7 @@ let tryParseLegacySpelling spelling =
       Option.map fromNonEmptySegments (NonEmptyList.tryFromList (List.rev acc))
     else
       let segment =
-        if index + 1 < length && units.(index) = 96 && units.(index + 1) = 96
-        then quoted (index + 2) (index + 2)
+        if units.(index) = 96 then quoted (index + 1) (index + 1)
         else bare index index
       in
       match segment with
@@ -187,24 +185,6 @@ let scanOrdinary input start =
   let stop = ending (start + 1) in
   ( identifierFromText (Text.ofScalars (Array.sub units start (stop - start))),
     stop )
-
-let scanQuoted input start =
-  let units = Text.scalars input in
-  let rec ending index =
-    if index >= Array.length units || units.(index) = 10 || units.(index) = 13
-    then Error "Unterminated backtick identifier"
-    else if
-      index + 1 < Array.length units
-      && units.(index) = 96
-      && units.(index + 1) = 96
-    then
-      Ok
-        ( identifierFromText
-            (Text.ofScalars (Array.sub units (start + 2) (index - start - 2))),
-          index + 2 )
-    else ending (index + 1)
-  in
-  ending (start + 2)
 
 let tryExtractModuleHeader source =
   let buffer = Buffer.create (String.length source) in
@@ -276,7 +256,7 @@ let tryExtractModuleHeader source =
           in
           Option.map
             (fun name -> (name, body))
-            (tryParseLegacySpelling spelling)
+            (tryParseQualifiedSpelling spelling)
         else None
   in
   find [] (String.split_on_char '\n' (Buffer.contents buffer))

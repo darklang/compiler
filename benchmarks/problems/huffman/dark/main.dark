@@ -46,16 +46,16 @@ let countFrequencies (data: List<Int64>) (frequencies: Dict<String, Int64>) : Di
         let key = symbolKey(symbol) in
         match Stdlib.Dict.get(frequencies, key) with
         | None ->
-            countFrequencies(rest, (Stdlib.Dict.setOverridingDuplicates(frequencies, key, 1L)))
+            countFrequencies(rest, (Stdlib.Dict.setOverridingDuplicates(frequencies, key, 1s64)))
         | Some count ->
-            countFrequencies(rest, (Stdlib.Dict.setOverridingDuplicates(frequencies, key, (count + 1L))))
+            countFrequencies(rest, (Stdlib.Dict.setOverridingDuplicates(frequencies, key, (count + 1s64))))
 
 let frequenciesToQueue (symbol: Int64) (frequencies: Dict<String, Int64>) (queue: List<HuffmanTree>) : List<HuffmanTree> =
-    if symbol >= 32L then queue
+    if symbol >= 32s64 then queue
     else
         match Stdlib.Dict.get(frequencies, (symbolKey(symbol))) with
-        | None -> frequenciesToQueue((symbol + 1L), frequencies, queue)
-        | Some count -> frequenciesToQueue((symbol + 1L), frequencies, (insertTree((Leaf ((symbol, count))), queue)))
+        | None -> frequenciesToQueue((symbol + 1s64), frequencies, queue)
+        | Some count -> frequenciesToQueue((symbol + 1s64), frequencies, (insertTree((Leaf ((symbol, count))), queue)))
 
 let mergeMinimumTrees (queue: List<HuffmanTree>) : Stdlib.Option.Option<HuffmanTree> =
     match queue with
@@ -74,24 +74,24 @@ let mergeMinimumTrees (queue: List<HuffmanTree>) : Stdlib.Option.Option<HuffmanT
 let buildCodes (tree: HuffmanTree) (bits: Int64) (length: Int64) (codes: Dict<String, Int64>) : Dict<String, Int64> =
     match tree with
     | Leaf ((symbol, _)) ->
-        let codeLength = if length == 0L then 1L else length in
-        Stdlib.Dict.setOverridingDuplicates(codes, (symbolKey(symbol)), (bits * 64L + codeLength))
+        let codeLength = if length == 0s64 then 1s64 else length in
+        Stdlib.Dict.setOverridingDuplicates(codes, (symbolKey(symbol)), (bits * 64s64 + codeLength))
     | Branch ((_, (left, right))) ->
-        let afterLeft = buildCodes(left, (bits * 2L), (length + 1L), codes) in
-        buildCodes(right, (bits * 2L + 1L), (length + 1L), afterLeft)
+        let afterLeft = buildCodes(left, (bits * 2s64), (length + 1s64), codes) in
+        buildCodes(right, (bits * 2s64 + 1s64), (length + 1s64), afterLeft)
 
 let buildCodec (data: List<Int64>) : Stdlib.Option.Option<Codec> =
     let frequencies = countFrequencies(data, Stdlib.Dict.empty) in
-    let queue = frequenciesToQueue(0L, frequencies, []) in
+    let queue = frequenciesToQueue(0s64, frequencies, []) in
     match mergeMinimumTrees(queue) with
     | None -> None
-    | Some tree -> Some (Codec { tree = tree, codes = buildCodes(tree, 0L, 0L, Stdlib.Dict.empty) })
+    | Some tree -> Some (Codec { tree = tree, codes = buildCodes(tree, 0s64, 0s64, Stdlib.Dict.empty) })
 
 let prependCodeToReversed (bits: Int64) (index: Int64) (reversed: List<Int64>) : List<Int64> =
-    if index < 0L then reversed
+    if index < 0s64 then reversed
     else
-        let bit = Stdlib.Int64.bitwiseAnd((Stdlib.Int64.shiftRight(bits, index)), 1L) in
-        prependCodeToReversed(bits, (index - 1L), (Stdlib.List.push(reversed, bit)))
+        let bit = Stdlib.Int64.bitwiseAnd((Stdlib.Int64.shiftRight(bits, index)), 1s64) in
+        prependCodeToReversed(bits, (index - 1s64), (Stdlib.List.push(reversed, bit)))
 
 let encodeReversed (data: List<Int64>) (codes: Dict<String, Int64>) (reversed: List<Int64>) : Stdlib.Result.Result<List<Int64>, String> =
     match data with
@@ -100,8 +100,8 @@ let encodeReversed (data: List<Int64>) (codes: Dict<String, Int64>) (reversed: L
         match Stdlib.Dict.get(codes, (symbolKey(symbol))) with
         | None -> Error("symbol missing from Huffman code table")
         | Some code ->
-            let length = code % 64L in
-            encodeReversed(rest, codes, (prependCodeToReversed((code / 64L), (length - 1L), reversed)))
+            let length = code % 64s64 in
+            encodeReversed(rest, codes, (prependCodeToReversed((code / 64s64), (length - 1s64), reversed)))
 
 let encode (data: List<Int64>) (codec: Codec) : Stdlib.Result.Result<List<Int64>, String> =
     encodeReversed(data, codec.codes, [])
@@ -113,7 +113,7 @@ let decodeLoop (bits: List<Int64>) (root: HuffmanTree) (current: HuffmanTree) (r
         match current with
         | Leaf _ -> Error("decoder reached a leaf before consuming a bit")
         | Branch ((_, (left, right))) ->
-            let next = if bit == 0L then left else right in
+            let next = if bit == 0s64 then left else right in
             match next with
             | Leaf ((symbol, _)) ->
                 decodeLoop(rest, root, root, (Stdlib.List.push(reversed, symbol)))
@@ -126,31 +126,31 @@ let decode (bits: List<Int64>) (codec: Codec) : Stdlib.Result.Result<List<Int64>
     | Branch _ -> decodeLoop(bits, codec.tree, codec.tree, [])
 
 let chooseSymbol (random: Int64) : Int64 =
-    let roll = random % 1000L in
-    if roll < 300L then 0L
-    else if roll < 480L then 1L
-    else if roll < 610L then 2L
-    else if roll < 710L then 3L
-    else if roll < 790L then 4L
-    else if roll < 850L then 5L
-    else if roll < 900L then 6L
-    else if roll < 940L then 7L
-    else 8L + random % 24L
+    let roll = random % 1000s64 in
+    if roll < 300s64 then 0s64
+    else if roll < 480s64 then 1s64
+    else if roll < 610s64 then 2s64
+    else if roll < 710s64 then 3s64
+    else if roll < 790s64 then 4s64
+    else if roll < 850s64 then 5s64
+    else if roll < 900s64 then 6s64
+    else if roll < 940s64 then 7s64
+    else 8s64 + random % 24s64
 
 let generateData (remaining: Int64) (state: Int64) (reversed: List<Int64>) : List<Int64> =
-    if remaining <= 0L then Stdlib.List.reverse(reversed)
+    if remaining <= 0s64 then Stdlib.List.reverse(reversed)
     else
-        let next = (state * 1103515245L + 12345L) % 2147483648L in
-        generateData((remaining - 1L), next, (Stdlib.List.push(reversed, (chooseSymbol(next)))))
+        let next = (state * 1103515245s64 + 12345s64) % 2147483648s64 in
+        generateData((remaining - 1s64), next, (Stdlib.List.push(reversed, (chooseSymbol(next)))))
 
 let checksum (values: List<Int64>) (index: Int64) (result: Int64) : (Int64 * Int64) =
     match values with
     | [] -> (index, result)
     | value :: rest ->
-        checksum(rest, (index + 1L), ((result + value * (index + 1L)) % 1000000007L))
+        checksum(rest, (index + 1s64), ((result + value * (index + 1s64)) % 1000000007s64))
 
 let runIterations (remaining: Int64) (data: List<Int64>) (codec: Codec) (expectedChecksum: Int64) (result: Int64) : Int64 =
-    if remaining <= 0L then result
+    if remaining <= 0s64 then result
     else
         match encode(data, codec) with
         | Error message -> Builtin.crash(message)
@@ -158,28 +158,28 @@ let runIterations (remaining: Int64) (data: List<Int64>) (codec: Codec) (expecte
             match decode(bits, codec) with
             | Error message -> Builtin.crash(message)
             | Ok decoded ->
-                let (bitCount, bitChecksum) = checksum(bits, 0L, 0L) in
-                let (_, decodedChecksum) = checksum(decoded, 0L, 0L) in
+                let (bitCount, bitChecksum) = checksum(bits, 0s64, 0s64) in
+                let (_, decodedChecksum) = checksum(decoded, 0s64, 0s64) in
                 if decodedChecksum != expectedChecksum then
                     Builtin.crash("Huffman round trip changed the input")
                 else
-                    let contribution = (bitCount * 17L + bitChecksum + decodedChecksum) % 1000000007L in
-                    runIterations((remaining - 1L), data, codec, expectedChecksum, ((result + contribution) % 1000000007L))
+                    let contribution = (bitCount * 17s64 + bitChecksum + decodedChecksum) % 1000000007s64 in
+                    runIterations((remaining - 1s64), data, codec, expectedChecksum, ((result + contribution) % 1000000007s64))
 
 let benchmarkArg (index: Int64) : Int64 =
     match Stdlib.Cli.__Args.int64(index) with
     | Ok value -> value
     | Error message -> Builtin.crash(message)
 
-let size = benchmarkArg(0L) in
-let seed = benchmarkArg(1L) in
-let repetitions = benchmarkArg(2L) in
-if size <= 0L || repetitions <= 0L then
+let size = benchmarkArg(0s64) in
+let seed = benchmarkArg(1s64) in
+let repetitions = benchmarkArg(2s64) in
+if size <= 0s64 || repetitions <= 0s64 then
     Builtin.crash("Huffman size and repetitions must be positive")
 else
     let data = generateData(size, seed, []) in
-    let (_, expectedChecksum) = checksum(data, 0L, 0L) in
+    let (_, expectedChecksum) = checksum(data, 0s64, 0s64) in
     match buildCodec(data) with
     | None -> Builtin.crash("Huffman codec requires non-empty input")
     | Some codec ->
-        Builtin.printLine (Stdlib.Int64.toString (runIterations(repetitions, data, codec, expectedChecksum, 0L)))
+        Builtin.printLine (Stdlib.Int64.toString (runIterations(repetitions, data, codec, expectedChecksum, 0s64)))

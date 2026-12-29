@@ -10,8 +10,8 @@ let jsonGenericTwice<'t> (value: 't): String =
 let jsonGenericRoundTrip<'t> (value: 't): Result<'t, Stdlib.Json.ParseError.ParseError> =
     Stdlib.Json.parse<'t> (Stdlib.Json.serialize<'t>(value))
 
-jsonGenericEncode<JsonGenericPoint> (JsonGenericPoint { x = 1L, y = 2L }) = "{\"x\":1,\"y\":2}"
-jsonGenericTwice([1L, 2L]) = "[1,2][1,2]"
-jsonGenericRoundTrip<JsonGenericPoint> (JsonGenericPoint { x = 3L, y = 4L }) = Ok (JsonGenericPoint { x = 3L, y = 4L })
+jsonGenericEncode<JsonGenericPoint> (JsonGenericPoint { x = 1s64, y = 2s64 }) = "{\"x\":1,\"y\":2}"
+jsonGenericTwice([1s64, 2s64]) = "[1,2][1,2]"
+jsonGenericRoundTrip<JsonGenericPoint> (JsonGenericPoint { x = 3s64, y = 4s64 }) = Ok (JsonGenericPoint { x = 3s64, y = 4s64 })
 jsonGenericRoundTrip(["a", "b"]) = Ok(["a", "b"])
 Stdlib.List.map([true, false], jsonGenericEncode) = ["true", "false"]

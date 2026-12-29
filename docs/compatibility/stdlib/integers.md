@@ -20,8 +20,8 @@ conversion bounds use the interpreter's values and failure text.
 `Int128` and `UInt128` are operational managed values backed by immutable
 fixed blocks containing low and high `UInt64` limbs. Arithmetic and bitwise
 results normalize through two's-complement residue modulo 2^128. The signed
-boundary `170141183460469231731687303715884105726Q + 4Q` therefore produces
-`-170141183460469231731687303715884105726Q`; unsigned maximum plus one produces
+boundary `170141183460469231731687303715884105726s128 + 4s128` therefore produces
+`-170141183460469231731687303715884105726s128`; unsigned maximum plus one produces
 zero. Their public modules intentionally have no random function, matching the
 pinned interpreter.
 
@@ -54,10 +54,10 @@ environment before calling `Int8.add`, producing `10y`. Without an explicit host
 catalog rather than a live lookup. Its compile request receives the immutable
 `PackageValueCatalog` entry with hash `darklang-test-values-int8Value`, the
 `Darklang.Test.Values.int8Value` location, concrete `Int8` result type, and
-the available evaluator expression `5y`. Materialization generates the typed
+the available evaluator expression `5s8`. Materialization generates the typed
 `Builtin.pmEvaluateValue<Int8>` case from that entry. The focused parity test
 in `test/compiler-passes/ValueSearchCatalogTests.ml` calls that generated evaluator and supplies its
-returned `5y` to `Stdlib.Int8.add(value, 5y)`, asserting the same `10y` result.
+returned `5s8` to `Stdlib.Int8.add(value, 5s8)`, asserting the same numeric result.
 
 The executable parity corpus is the eleven files under
 `test/fixtures/e2e/upstream/stdlib/ints`, plus `integer-family.e2e`. Fixed-width integer

@@ -8,16 +8,16 @@ type Color = Red | Green | Blue
 
 // Multi-line match expression (testing multi-line syntax support)
 (match Red with
-    | Red -> 1L
-    | Green -> 2L
-    | Blue -> 3L) = 1L
+    | Red -> 1s64
+    | Green -> 2s64
+    | Blue -> 3s64) = 1s64
 
 // Multi-line with closing paren on separate line
 (match Green with
-    | Red -> 100L
-    | Green -> 200L
-    | Blue -> 300L
-) = 200L
+    | Red -> 100s64
+    | Green -> 200s64
+    | Blue -> 300s64
+) = 200s64
 
 // A dedented branch bar belongs to the outer match, not to the nested match
 // in the preceding branch body.
@@ -25,34 +25,34 @@ let nestedBranchBars (value: Bool) : Int64 =
     match value with
     | true ->
         match value with
-        | true -> 1L
-        | false -> 2L
-    | false -> 3L
+        | true -> 1s64
+        | false -> 2s64
+    | false -> 3s64
 
-nestedBranchBars(false) = 3L
+nestedBranchBars(false) = 3s64
 
 // Match on simple enum - first variant
 
 // Match on simple enum - second variant
-match Green with | Red -> 1L | Green -> 2L | Blue -> 3L = 2L
+match Green with | Red -> 1s64 | Green -> 2s64 | Blue -> 3s64 = 2s64
 
 // Match on simple enum - third variant
-match Blue with | Red -> 1L | Green -> 2L | Blue -> 3L = 3L
+match Blue with | Red -> 1s64 | Green -> 2s64 | Blue -> 3s64 = 3s64
 
 // Wildcard pattern matches anything
-match Green with | Red -> 1L | _ -> 99L = 99L
+match Green with | Red -> 1s64 | _ -> 99s64 = 99s64
 
 // Wildcard at end is catch-all
-match Blue with | Red -> 1L | Green -> 2L | _ -> 100L = 100L
+match Blue with | Red -> 1s64 | Green -> 2s64 | _ -> 100s64 = 100s64
 
 // Match on enum stored in variable
-let c = Green in match c with | Red -> 10L | Green -> 20L | Blue -> 30L = 20L
+let c = Green in match c with | Red -> 10s64 | Green -> 20s64 | Blue -> 30s64 = 20s64
 
 // Match with arithmetic in case body
-match Red with | Red -> 5L + 10L | _ -> 0L = 15L
+match Red with | Red -> 5s64 + 10s64 | _ -> 0s64 = 15s64
 
 // Match with complex body expressions
-match Red with | Red -> 2L + 3L | Green -> 10L - 5L | Blue -> 1L * 1L = 5L
+match Red with | Red -> 2s64 + 3s64 | Green -> 10s64 - 5s64 | Blue -> 1s64 * 1s64 = 5s64
 
 // =====================================================
 // Other Simple Enums
@@ -61,403 +61,403 @@ match Red with | Red -> 2L + 3L | Green -> 10L - 5L | Blue -> 1L * 1L = 5L
 // Two variant type (shadowing built-in Bool for testing)
 type Bool = True | False
 
-let b = True in match b with | True -> 100L | False -> 0L = 100L
-match False with | True -> 1L | False -> 0L = 0L
+let b = True in match b with | True -> 100s64 | False -> 0s64 = 100s64
+match False with | True -> 1s64 | False -> 0s64 = 0s64
 
 // Four variant type
 type Dir = North | East | South | West
 
-match South with | North -> 0L | East -> 1L | South -> 2L | West -> 3L = 2L
+match South with | North -> 0s64 | East -> 1s64 | South -> 2s64 | West -> 3s64 = 2s64
 
 // === Milestone 6: Payload Extraction ===
 
 type MyOption = MyNone | MySome of Int64
 
 // Extract payload from MySome variant
-match MySome(42L) with | MySome x -> x | MyNone -> 0L = 42L
+match MySome(42s64) with | MySome x -> x | MyNone -> 0s64 = 42s64
 
 // Extract and use payload in arithmetic
-match MySome(10L) with | MySome x -> x + 5L | MyNone -> 0L = 15L
+match MySome(10s64) with | MySome x -> x + 5s64 | MyNone -> 0s64 = 15s64
 
 // Match MyNone case (no extraction)
-match MyNone with | MySome x -> x | MyNone -> 99L = 99L
+match MyNone with | MySome x -> x | MyNone -> 99s64 = 99s64
 
 // Extract and multiply
-match MySome(6L) with | MySome x -> x * 7L | MyNone -> 0L = 42L
+match MySome(6s64) with | MySome x -> x * 7s64 | MyNone -> 0s64 = 42s64
 
 // Extract with wildcard fallback
-match MySome(123L) with | MySome n -> n | _ -> 0L = 123L
+match MySome(123s64) with | MySome n -> n | _ -> 0s64 = 123s64
 
 // Variable binding on whole scrutinee (uses Color from above)
-match Green with | x -> 1L = 1L
+match Green with | x -> 1s64 = 1s64
 
 // Extract payload with different variant order
 type MyResult = MyOk of Int64 | MyErr
 
-match MyOk(100L) with | MyOk v -> v | MyErr -> 0L = 100L
-match MyErr with | MyOk v -> v | MyErr -> 1L = 1L
+match MyOk(100s64) with | MyOk v -> v | MyErr -> 0s64 = 100s64
+match MyErr with | MyOk v -> v | MyErr -> 1s64 = 1s64
 
 // Multiple payload variants
 type Either = Left of Int64 | Right of Int64
 
-match Left(5L) with | Left x -> x | Right y -> y = 5L
-match Right(7L) with | Left x -> x | Right y -> y = 7L
+match Left(5s64) with | Left x -> x | Right y -> y = 5s64
+match Right(7s64) with | Left x -> x | Right y -> y = 7s64
 
 // Guard should use payload type for string equality
 type GuardWrap = GuardWrap of String | GuardEmpty
-match GuardWrap ("a" + "b") with | GuardWrap s when s == ("a" + "b") -> 1L | _ -> 0L = 1L
+match GuardWrap ("a" + "b") with | GuardWrap s when s == ("a" + "b") -> 1s64 | _ -> 0s64 = 1s64
 
 // === Integer Literal Patterns ===
 
 // Match on integer literal - first case
-match 42L with | 42L -> 1L | _ -> 0L = 1L
+match 42s64 with | 42s64 -> 1s64 | _ -> 0s64 = 1s64
 
 // Match on integer literal - fallback
-match 99L with | 42L -> 1L | _ -> 0L = 0L
+match 99s64 with | 42s64 -> 1s64 | _ -> 0s64 = 0s64
 
 // Multiple integer cases
-match 2L with | 1L -> 10L | 2L -> 20L | 3L -> 30L | _ -> 0L = 20L
+match 2s64 with | 1s64 -> 10s64 | 2s64 -> 20s64 | 3s64 -> 30s64 | _ -> 0s64 = 20s64
 
 // Integer match with variable binding
-match 7L with | 7L -> 100L | x -> x = 100L
+match 7s64 with | 7s64 -> 100s64 | x -> x = 100s64
 
 // Match on computed integer
-let x = 3L + 2L in match x with | 5L -> 1L | _ -> 0L = 1L
+let x = 3s64 + 2s64 in match x with | 5s64 -> 1s64 | _ -> 0s64 = 1s64
 
 // Large integer literal
-match 1000000L with | 1000000L -> 1L | _ -> 0L = 1L
+match 1000000s64 with | 1000000s64 -> 1s64 | _ -> 0s64 = 1s64
 
 // Zero matching
-match 0L with | 0L -> 42L | _ -> 0L = 42L
+match 0s64 with | 0s64 -> 42s64 | _ -> 0s64 = 42s64
 
 // Negative number matching
-match 0L - 5L with | 0L -> 1L | x -> x + 10L = 5L
+match 0s64 - 5s64 with | 0s64 -> 1s64 | x -> x + 10s64 = 5s64
 
 // === Boolean Patterns ===
 
 // Match on true literal
-match true with | true -> 1L | false -> 0L = 1L
+match true with | true -> 1s64 | false -> 0s64 = 1s64
 
 // Match on false literal
-match false with | true -> 1L | false -> 0L = 0L
+match false with | true -> 1s64 | false -> 0s64 = 0s64
 
 // Boolean from comparison
-match 5L > 3L with | true -> 100L | false -> 0L = 100L
+match 5s64 > 3s64 with | true -> 100s64 | false -> 0s64 = 100s64
 
 // Boolean from equality
-match 5L == 5L with | true -> 1L | false -> 0L = 1L
+match 5s64 == 5s64 with | true -> 1s64 | false -> 0s64 = 1s64
 
 // Boolean in variable
-let b = true in match b with | true -> 42L | false -> 0L = 42L
+let b = true in match b with | true -> 42s64 | false -> 0s64 = 42s64
 
 // Inverted boolean match
-match false with | false -> 99L | true -> 1L = 99L
+match false with | false -> 99s64 | true -> 1s64 = 99s64
 
 // === Tuple Patterns ===
 
 // Simple 2-tuple extraction
-match (1L, 2L) with | (a, b) -> a + b = 3L
+match (1s64, 2s64) with | (a, b) -> a + b = 3s64
 
 // Tuple patterns use the parser's parenthesized form.
 
 // 3-tuple extraction
-match (10L, 20L, 30L) with | (a, b, c) -> a + b + c = 60L
+match (10s64, 20s64, 30s64) with | (a, b, c) -> a + b + c = 60s64
 
 // 4-tuple extraction
-match (1L, 2L, 3L, 4L) with | (a, b, c, d) -> a + b + c + d = 10L
+match (1s64, 2s64, 3s64, 4s64) with | (a, b, c, d) -> a + b + c + d = 10s64
 
 // Tuple with wildcard elements
-match (100L, 200L) with | (x, _) -> x = 100L
+match (100s64, 200s64) with | (x, _) -> x = 100s64
 
 // Tuple with second element wildcard
-match (100L, 200L) with | (_, y) -> y = 200L
+match (100s64, 200s64) with | (_, y) -> y = 200s64
 
 // Nested arithmetic in tuple
-match (5L + 5L, 3L * 4L) with | (a, b) -> a * b = 120L
+match (5s64 + 5s64, 3s64 * 4s64) with | (a, b) -> a * b = 120s64
 
 // Tuple from variable
-let t = (7L, 8L) in match t with | (x, y) -> x * y = 56L
+let t = (7s64, 8s64) in match t with | (x, y) -> x * y = 56s64
 
 // Tuple with all wildcards (just structure match)
-match (1L, 2L, 3L) with | (_, _, _) -> 42L = 42L
+match (1s64, 2s64, 3s64) with | (_, _, _) -> 42s64 = 42s64
 
 // Mix of binding and wildcard
-match (1L, 2L, 3L, 4L, 5L) with | (a, _, c, _, e) -> a + c + e = 9L
+match (1s64, 2s64, 3s64, 4s64, 5s64) with | (a, _, c, _, e) -> a + c + e = 9s64
 
 // Tuple pattern with guard clause to verify element index ordering (kills mutation #68)
 // This tests the extractAndCompileBodyWithGuard.collectFromTuple code path
-match (100L, 37L) with | (a, b) when b < a -> b - a | _ -> 999L = -63L
+match (100s64, 37s64) with | (a, b) when b < a -> b - a | _ -> 999s64 = -63s64
 
 // Three-element tuple with guard to verify all element indices are correct
-match (100L, 40L, 7L) with | (a, b, c) when c < b -> a - b - c | _ -> 999L = 53L
+match (100s64, 40s64, 7s64) with | (a, b, c) when c < b -> a - b - c | _ -> 999s64 = 53s64
 
 // Tuple pattern with constructor payload typing (structural equality)
 type PairOption = PairNone | PairSome of (Int64 * Int64)
-match (PairSome ((1L, 2L)), PairSome ((1L, 2L))) with | (PairSome x, PairSome y) -> x == y | _ -> false = true
+match (PairSome ((1s64, 2s64)), PairSome ((1s64, 2s64))) with | (PairSome x, PairSome y) -> x == y | _ -> false = true
 
 // Tuple literal pattern index increment verification (kills mutation #82)
 // Tests that buildTupleComparisons correctly increments index for second element comparison
 // If index + 1 were changed to index - 1, the second comparison would re-read index 0
 // causing (5, 7) to incorrectly match pattern (5, 5) since it would compare 5==5 twice
-match (5L, 7L) with | (5L, 5L) -> 1L | _ -> 0L = 0L
+match (5s64, 7s64) with | (5s64, 5s64) -> 1s64 | _ -> 0s64 = 0s64
 
 // Three-element tuple literal pattern to verify all indices increment correctly
 // Pattern (10, 10, 10) should NOT match (10, 20, 30) - only first element matches
-match (10L, 20L, 30L) with | (10L, 10L, 10L) -> 1L | _ -> 0L = 0L
+match (10s64, 20s64, 30s64) with | (10s64, 10s64, 10s64) -> 1s64 | _ -> 0s64 = 0s64
 
 // Verify the positive case still works - pattern should match when all elements are equal
-match (5L, 5L) with | (5L, 5L) -> 1L | _ -> 0L = 1L
+match (5s64, 5s64) with | (5s64, 5s64) -> 1s64 | _ -> 0s64 = 1s64
 
 // === Record Patterns ===
 
 type Point = { x: Int64, y: Int64 }
 
 // Simple record extraction
-match Point { x = 10L, y = 20L } with | p -> p.x + p.y = 30L
+match Point { x = 10s64, y = 20s64 } with | p -> p.x + p.y = 30s64
 
 // Record with one field extracted
-match Point { x = 5L, y = 10L } with | p -> p.x = 5L
+match Point { x = 5s64, y = 10s64 } with | p -> p.x = 5s64
 
 // Record second field only
-match Point { x = 5L, y = 15L } with | p -> p.y = 15L
+match Point { x = 5s64, y = 15s64 } with | p -> p.y = 15s64
 
 // Record from variable
-let p = Point { x = 3L, y = 4L } in match p with | value -> value.x * value.x + value.y * value.y = 25L
+let p = Point { x = 3s64, y = 4s64 } in match p with | value -> value.x * value.x + value.y * value.y = 25s64
 
 // Three-field record
 type Vec3 = { x: Int64, y: Int64, z: Int64 }
 
-match Vec3 { x = 1L, y = 2L, z = 3L } with | v -> v.x + v.y + v.z = 6L
+match Vec3 { x = 1s64, y = 2s64, z = 3s64 } with | v -> v.x + v.y + v.z = 6s64
 
 // Record pattern with subtraction to verify correct field index ordering (kills mutation #62)
-match Point { x = 100L, y = 37L } with | p -> p.x - p.y = 63L
+match Point { x = 100s64, y = 37s64 } with | p -> p.x - p.y = 63s64
 
 // Three-field record with subtraction to verify field index ordering
-match Vec3 { x = 100L, y = 40L, z = 7L } with | v -> v.x - v.y - v.z = 53L
+match Vec3 { x = 100s64, y = 40s64, z = 7s64 } with | v -> v.x - v.y - v.z = 53s64
 
 // Record pattern with guard clause to verify field index ordering (kills mutation #67)
 // This tests the extractAndCompileBodyWithGuard.collectFromRecord code path
-match Point { x = 100L, y = 37L } with | p when p.y < p.x -> p.y - p.x | _ -> 999L = -63L
+match Point { x = 100s64, y = 37s64 } with | p when p.y < p.x -> p.y - p.x | _ -> 999s64 = -63s64
 
 // Three-field record with guard to verify all field indices are correct
-match Vec3 { x = 100L, y = 40L, z = 7L } with | v when v.z < v.y -> v.x - v.y - v.z | _ -> 999L = 53L
+match Vec3 { x = 100s64, y = 40s64, z = 7s64 } with | v when v.z < v.y -> v.x - v.y - v.z | _ -> 999s64 = 53s64
 
 // Record pattern with wildcard followed by field extraction (kills mutation #73)
 // Tests that fieldIdx is correctly incremented after wildcard patterns
-match Vec3 { x = 100L, y = 40L, z = 7L } with | v -> v.y - v.z = 33L
+match Vec3 { x = 100s64, y = 40s64, z = 7s64 } with | v -> v.y - v.z = 33s64
 
 // Record pattern with field extraction, wildcard, then another extraction (kills mutation #74)
 // Tests that fieldIdx is correctly incremented when wildcard appears between extractions
-match Vec3 { x = 100L, y = 40L, z = 7L } with | v -> v.x - v.z = 93L
+match Vec3 { x = 100s64, y = 40s64, z = 7s64 } with | v -> v.x - v.z = 93s64
 
 // === Nested ADT Patterns ===
 
 // Nested - testing Wrap type (MyOption already defined above)
 type Nested = Empty | Wrap of Int64
 
-match Wrap(42L) with | Wrap x -> x | Empty -> 0L = 42L
+match Wrap(42s64) with | Wrap x -> x | Empty -> 0s64 = 42s64
 
 // Deeply extract from nested variant
 type Box = Empty | Full of Int64
 
-match Full(99L) with | Full n -> n * 2L | Empty -> 0L = 198L
+match Full(99s64) with | Full n -> n * 2s64 | Empty -> 0s64 = 198s64
 
 // === Complex Combinations ===
 // Note: Uses MyOption and Point defined above
 
 // Tuple inside match case body
-match MySome(5L) with | MySome x -> let t = (x, x * 2L) in (match t with | (a, b) -> a + b) | MyNone -> 0L = 15L
+match MySome(5s64) with | MySome x -> let t = (x, x * 2s64) in (match t with | (a, b) -> a + b) | MyNone -> 0s64 = 15s64
 
 // Record access in match body
-match MySome(1L) with | MySome _ -> let p = Point { x = 10L, y = 20L } in p.x + p.y | MyNone -> 0L = 30L
+match MySome(1s64) with | MySome _ -> let p = Point { x = 10s64, y = 20s64 } in p.x + p.y | MyNone -> 0s64 = 30s64
 
 // Match on tuple element
-match (1L, 2L) with | (a, _) -> match a with | 1L -> 100L | _ -> 0L = 100L
+match (1s64, 2s64) with | (a, _) -> match a with | 1s64 -> 100s64 | _ -> 0s64 = 100s64
 
 // Chained matches (uses Color from above)
-match Red with | Red -> (match true with | true -> 42L | false -> 0L) | _ -> 0L = 42L
+match Red with | Red -> (match true with | true -> 42s64 | false -> 0s64) | _ -> 0s64 = 42s64
 
 // Match with arithmetic in result (avoid match-in-atom-position)
-match 5L with | 5L -> 100L + 1L | _ -> 0L = 101L
+match 5s64 with | 5s64 -> 100s64 + 1s64 | _ -> 0s64 = 101s64
 
 // Nested matches (avoid let x = match ... in ...)
-match 1L with | 1L -> match 2L with | 2L -> 10L + 20L | _ -> 0L | _ -> 0L = 30L
+match 1s64 with | 1s64 -> match 2s64 with | 2s64 -> 10s64 + 20s64 | _ -> 0s64 | _ -> 0s64 = 30s64
 
 // Arithmetic on extracted values
 type Pair = MkPair of Int64
 
-match MkPair(7L) with | MkPair n -> n * n + n = 56L
+match MkPair(7s64) with | MkPair n -> n * n + n = 56s64
 
 // Boolean from comparison used in match
-let x = 42L in match x == 42L with | true -> 1L | false -> 0L = 1L
+let x = 42s64 in match x == 42s64 with | true -> 1s64 | false -> 0s64 = 1s64
 
 // Tuple with computed elements
-let x = 5L in let y = 10L in match (x * 2L, y / 2L) with | (a, b) -> a + b = 15L
+let x = 5s64 in let y = 10s64 in match (x * 2s64, y / 2s64) with | (a, b) -> a + b = 15s64
 
 // === Edge Cases ===
 
 // Single element match (just variable)
-match 42L with | x -> x = 42L
+match 42s64 with | x -> x = 42s64
 
 // Empty-ish patterns with just wildcards
-match 999L with | _ -> 1L = 1L
+match 999s64 with | _ -> 1s64 = 1s64
 
 // Order of patterns matters
-match 1L with | 1L -> 100L | 2L -> 200L | _ -> 0L = 100L
+match 1s64 with | 1s64 -> 100s64 | 2s64 -> 200s64 | _ -> 0s64 = 100s64
 
 // Last pattern is fallback
-match 99L with | 1L -> 100L | 2L -> 200L | n -> n = 99L
+match 99s64 with | 1s64 -> 100s64 | 2s64 -> 200s64 | n -> n = 99s64
 
 // Multiple wildcards in different positions
 type Triple = T of Int64
 
-match (Triple.T(5L)) with | T x -> x + 1L = 6L
+match (Triple.T(5s64)) with | T x -> x + 1s64 = 6s64
 
 // Combine enum and payload extraction
 type MaybeInt = Nothing | Just of Int64
 
-match Just(10L) with | Nothing -> 0L | Just n -> n + n = 20L
+match Just(10s64) with | Nothing -> 0s64 | Just n -> n + n = 20s64
 
 // Mix patterns in same match
-match 2L with | 1L -> 10L | 2L -> 20L | x -> x * 100L = 20L
+match 2s64 with | 1s64 -> 10s64 | 2s64 -> 20s64 | x -> x * 100s64 = 20s64
 
 // Fallback captures value
-match 7L with | 1L -> 10L | 2L -> 20L | x -> x * 100L = 700L
+match 7s64 with | 1s64 -> 10s64 | 2s64 -> 20s64 | x -> x * 100s64 = 700s64
 
 // === Tuple-Returning Functions ===
 
 // Function that returns tuple, matched
-let t = (1L + 2L, 3L + 4L) in match t with | (a, b) -> a * b = 21L
+let t = (1s64 + 2s64, 3s64 + 4s64) in match t with | (a, b) -> a * b = 21s64
 
 // Tuple of booleans
-match (true, false) with | (a, _) -> match a with | true -> 1L | false -> 0L = 1L
+match (true, false) with | (a, _) -> match a with | true -> 1s64 | false -> 0s64 = 1s64
 
 // === Records with Complex Bodies ===
 // Note: Point already defined above
 
 // Complex arithmetic with record fields
-let p = Point { x = 3L, y = 4L } in match p with | value -> (value.x + value.y) * (value.x - value.y) = -7L
+let p = Point { x = 3s64, y = 4s64 } in match p with | value -> (value.x + value.y) * (value.x - value.y) = -7s64
 
 // Manhattan distance style
-match Point { x = 3L, y = 4L } with | p -> if p.x > p.y then p.x else p.y = 4L
+match Point { x = 3s64, y = 4s64 } with | p -> if p.x > p.y then p.x else p.y = 4s64
 
 // === Wild Nested Combinations ===
 
 // Tuple in ADT payload then extracted
 type BoxPair = EmptyPair | Pair of Int64
 
-match BoxPair.Pair(42L) with | Pair n -> let t = (n, n + 1L) in (match t with | (a, b) -> a + b) | EmptyPair -> 0L = 85L
+match BoxPair.Pair(42s64) with | Pair n -> let t = (n, n + 1s64) in (match t with | (a, b) -> a + b) | EmptyPair -> 0s64 = 85s64
 
 // ADT in tuple (via let)
 type Maybe = No | Yes of Int64
 
-let m = Yes(5L) in let t = (m, 10L) in match t with | (_, y) -> y = 10L
+let m = Yes(5s64) in let t = (m, 10s64) in match t with | (_, y) -> y = 10s64
 
 // Deeply nested match cascade
-match 1L with | 1L -> match 2L with | 2L -> match 3L with | 3L -> 42L | _ -> 0L | _ -> 0L | _ -> 0L = 42L
+match 1s64 with | 1s64 -> match 2s64 with | 2s64 -> match 3s64 with | 3s64 -> 42s64 | _ -> 0s64 | _ -> 0s64 | _ -> 0s64 = 42s64
 
 // Match that returns different types of numbers
-match true with | true -> 99L | false -> 0L - 1L = 99L
+match true with | true -> 99s64 | false -> 0s64 - 1s64 = 99s64
 
 // Compare result in match
-let x = 5L in let y = 5L in match x == y with | true -> 1000L | false -> 0L = 1000L
+let x = 5s64 in let y = 5s64 in match x == y with | true -> 1000s64 | false -> 0s64 = 1000s64
 
 // Boolean arithmetic in match
-match (5L > 3L) && (2L < 4L) with | true -> 1L | false -> 0L = 1L
+match (5s64 > 3s64) && (2s64 < 4s64) with | true -> 1s64 | false -> 0s64 = 1s64
 
 // Or in match condition
-match (1L > 10L) || (10L > 1L) with | true -> 42L | false -> 0L = 42L
+match (1s64 > 10s64) || (10s64 > 1s64) with | true -> 42s64 | false -> 0s64 = 42s64
 
 // === Non-exhaustive pattern match test ===
 // An incomplete match runs; when no arm matches it fails as the interpreter does.
-match 5y with | 1y -> "one" | 5y -> "five" = "five"
-match 7y with | 1y -> "one" | 5y -> "five" = error="No matching case found for 7s8. Add a case for it, or `| _ -> ...` to catch every other value"
-match [4L, 5L] with | x :: _ -> x = 4L
-match [4L] with | x :: y :: _ -> x + y = error="No matching case found for [4]. Add a case for it, or `| _ -> ...` to catch every other value"
-match Stdlib.Result.Result.Ok(3L) with | Ok x -> x = 3L
+match 5s8 with | 1s8 -> "one" | 5s8 -> "five" = "five"
+match 7s8 with | 1s8 -> "one" | 5s8 -> "five" = error="No matching case found for 7s8. Add a case for it, or `| _ -> ...` to catch every other value"
+match [4s64, 5s64] with | x :: _ -> x = 4s64
+match [4s64] with | x :: y :: _ -> x + y = error="No matching case found for [4]. Add a case for it, or `| _ -> ...` to catch every other value"
+match Stdlib.Result.Result.Ok(3s64) with | Ok x -> x = 3s64
 match Stdlib.Result.Result.Error("bad") with | Ok x -> x = error="No matching case found for Error(\"bad\"). Add a case for it, or `| _ -> ...` to catch every other value"
-match Stdlib.Option.Option.Some((1L, 2L)) with | Some((1L, y)) -> y | None -> 0L = 2L
-match Stdlib.Option.Option.Some((3L, 2L)) with | Some((1L, y)) -> y | None -> 0L = error="No matching case found for Some((3, 2)). Add a case for it, or `| _ -> ...` to catch every other value"
+match Stdlib.Option.Option.Some((1s64, 2s64)) with | Some((1s64, y)) -> y | None -> 0s64 = 2s64
+match Stdlib.Option.Option.Some((3s64, 2s64)) with | Some((1s64, y)) -> y | None -> 0s64 = error="No matching case found for Some((3, 2)). Add a case for it, or `| _ -> ...` to catch every other value"
 // A non-matching exact list pattern fails when it runs.
-match [1L, 2L, 3L] with | [a, b] -> a + b = error="No matching case found for [1, 2, 3]. Add a case for it, or `| _ -> ...` to catch every other value"
+match [1s64, 2s64, 3s64] with | [a, b] -> a + b = error="No matching case found for [1, 2, 3]. Add a case for it, or `| _ -> ...` to catch every other value"
 
 // Duplicate bindings in a single pattern should be rejected by type checking.
-match (1L, 2L) with | (x, x) -> x | _ -> 0L = compileerror="Duplicate binding 'x' in the same pattern"
+match (1s64, 2s64) with | (x, x) -> x | _ -> 0s64 = compileerror="Duplicate binding 'x' in the same pattern"
 
 // Pattern groups must bind the same names in every alternative.
-match (1L, 2L) with | (x, _) | (_, _) -> x | _ -> 0L = compileerror="Every branch of an or-pattern must bind the same names"
+match (1s64, 2s64) with | (x, _) | (_, _) -> x | _ -> 0s64 = compileerror="Every branch of an or-pattern must bind the same names"
 
 // Underscore-prefixed names bind locally and must agree across alternatives.
 match 1 with | _left | _right -> 1 = compileerror="Or-pattern binding '_right' is missing in another branch"
 
 // Grouped alternatives must reject a list pattern on an Int64 scrutinee.
-match 42L with | 0L | [_] -> 1L | _ -> 99L = compileerror="List pattern requires a list scrutinee"
+match 42s64 with | 0s64 | [_] -> 1s64 | _ -> 99s64 = compileerror="List pattern requires a list scrutinee"
 
 // Nested list patterns on non-list tuple fields fail during checking.
-match (1L, 2L) with | (x, 0L) | ([x], _) -> x | _ -> 99L = compileerror="List pattern requires a list scrutinee"
+match (1s64, 2s64) with | (x, 0s64) | ([x], _) -> x | _ -> 99s64 = compileerror="List pattern requires a list scrutinee"
 
 // Tuple alternatives with different arity are rejected before lowering.
-(match ("a" + "b", 1L) with | (x, _) | (x, _, _) -> x | _ -> "") == "ab" = compileerror="Tuple pattern does not match the scrutinee type"
+(match ("a" + "b", 1s64) with | (x, _) | (x, _, _) -> x | _ -> "") == "ab" = compileerror="Tuple pattern does not match the scrutinee type"
 
 // Integer literal pattern on non-int scrutinee should be rejected
-match true with | 1L -> 42L | _ -> 0L = compileerror="Expected TInt64, got TBool"
+match true with | 1s64 -> 42s64 | _ -> 0s64 = compileerror="Expected TInt64, got TBool"
 
 // List cons pattern on non-list type should be rejected (prevents TInt64 fallback in AST_to_ANF)
 // The type checker prevents this - without this check, the compiler would silently assume
 // TInt64 element type which would produce incorrect code
-match 42L with | h :: t -> h | _ -> 0L = compileerror="List cons pattern requires a list scrutinee"
+match 42s64 with | h :: t -> h | _ -> 0s64 = compileerror="List cons pattern requires a list scrutinee"
 
 // === Nested pattern tests ===
 
 // Record values use variable matches plus access; record destructuring is not public syntax.
-type Point = { x: Int64, y: Int64 } match Point { x = 5L, y = 10L } with | p when p.x == 5L -> p.y | _ -> 0L = 10L
+type Point = { x: Int64, y: Int64 } match Point { x = 5s64, y = 10s64 } with | p when p.x == 5s64 -> p.y | _ -> 0s64 = 10s64
 
 // Nested constructor pattern in list element
-type MyOpt = MyNone | MySome of Int64 match [MyOpt.MySome(1L)] with | [MySome x] -> x | _ -> 0L = 1L
+type MyOpt = MyNone | MySome of Int64 match [MyOpt.MySome(1s64)] with | [MySome x] -> x | _ -> 0s64 = 1s64
 
 // Nested literal pattern inside tuple inside list
-match [(1L, 2L)] with | [(1L, x)] -> x | _ -> 0L = 2L
+match [(1s64, 2s64)] with | [(1s64, x)] -> x | _ -> 0s64 = 2s64
 
 // Nested alternatives are expressed as individual interpreter-pattern branches.
-match (2L, 3L) with | (1L, x) -> x | (2L, x) -> x | _ -> 0L = 3L
+match (2s64, 3s64) with | (1s64, x) -> x | (2s64, x) -> x | _ -> 0s64 = 3s64
 
 // A failed branch must not leak its partial binding into a later guard.
-match (0L, 7L) with | (x, 0L) when x == 7L -> x | (0L, x) when x == 7L -> x | _ -> 0L = 7L
+match (0s64, 7s64) with | (x, 0s64) when x == 7s64 -> x | (0s64, x) when x == 7s64 -> x | _ -> 0s64 = 7s64
 
 // Nested constructor pattern in list cons head
-type MyOpt = | MyNone | MySome of Int64; match [MyOpt.MySome(1L), MyOpt.MySome(2L)] with | (MySome x) :: rest -> x | _ -> 0L = 1L
+type MyOpt = | MyNone | MySome of Int64; match [MyOpt.MySome(1s64), MyOpt.MySome(2s64)] with | (MySome x) :: rest -> x | _ -> 0s64 = 1s64
 
 // Nested literal pattern inside tuple inside list cons
-match [(1L, 2L), (3L, 4L)] with | (1L, x) :: rest -> x | _ -> 0L = 2L
+match [(1s64, 2s64), (3s64, 4s64)] with | (1s64, x) :: rest -> x | _ -> 0s64 = 2s64
 
 // === Literal patterns in lists (now supported) ===
 // These test that literal patterns in list elements work correctly
 
 // Literal pattern in list - match
-match [1L, 2L, 3L] with | [1L, x, 3L] -> x | _ -> 0L = 2L
+match [1s64, 2s64, 3s64] with | [1s64, x, 3s64] -> x | _ -> 0s64 = 2s64
 
 // Literal pattern in list - no match (wrong literal)
-match [1L, 2L, 4L] with | [1L, x, 3L] -> x | _ -> 0L = 0L
+match [1s64, 2s64, 4s64] with | [1s64, x, 3s64] -> x | _ -> 0s64 = 0s64
 
 // Literal pattern in list cons - match
-match [1L, 2L, 3L] with | 1L :: rest -> 42L | _ -> 0L = 42L
+match [1s64, 2s64, 3s64] with | 1s64 :: rest -> 42s64 | _ -> 0s64 = 42s64
 
 // List cons should preserve string element typing even when scrutinee type comes from an if-expression
 // with an unreachable runtime-error branch.
-match (if false then None |> Builtin.unwrap else ["a", "b"]) with | h :: t -> if h == "a" then 1L else 0L | _ -> 0L = 1L
+match (if false then None |> Builtin.unwrap else ["a", "b"]) with | h :: t -> if h == "a" then 1s64 else 0s64 | _ -> 0s64 = 1s64
 
 // Guarded list cons should preserve string element typing from inferred scrutinee types.
-match (if false then None |> Builtin.unwrap else ["a", "b"]) with | h :: t when h == "a" -> 1L | _ -> 0L = 1L
+match (if false then None |> Builtin.unwrap else ["a", "b"]) with | h :: t when h == "a" -> 1s64 | _ -> 0s64 = 1s64
 
 // Literal pattern in list cons - no match
-match [2L, 2L, 3L] with | 1L :: rest -> 42L | _ -> 0L = 0L
+match [2s64, 2s64, 3s64] with | 1s64 :: rest -> 42s64 | _ -> 0s64 = 0s64
 
 // Tuple arity mismatch in a list-cons head fails during checking.
-match [(1L, 2L)] with | (a, b, c) :: rest -> 1L | _ -> 2L = compileerror="Tuple pattern does not match the scrutinee type"
+match [(1s64, 2s64)] with | (a, b, c) :: rest -> 1s64 | _ -> 2s64 = compileerror="Tuple pattern does not match the scrutinee type"
 
 // List-cons tuple head patterns must preserve unresolved tuple element bindings instead of dropping to TInt64/defaults.
 // Regression: when the list element type arrived as TVar from ANF inferType, this failed with `Undefined variable: a`.
-let x = (match false with | true -> [] | false -> [(("a" + ""), ("b" + ""))]) in match x with | (a, b) :: rest -> (match a with | _ -> 1L) | _ -> 2L = 1L
+let x = (match false with | true -> [] | false -> [(("a" + ""), ("b" + ""))]) in match x with | (a, b) :: rest -> (match a with | _ -> 1s64) | _ -> 2s64 = 1s64
 
 // Nested list-cons heads must not default unresolved inner element types to TInt64.
 // Regression: this produced 3.0 instead of 4.0 by lowering `a`/`b` as Int64 in ANF.
@@ -465,45 +465,45 @@ let x = match false with | true -> [] | false -> [[1.5, 2.5], [3.0]] in match x 
 
 // Tuple arity mismatch inside constructor payload list pattern must not default missing tuple slots to Stdlib.Int64.
 // Regression: this previously matched and evaluated the branch body instead of surfacing the tuple arity issue.
-type TupleListBox = TupleListBox of List<(Int64 * Int64)> match TupleListBox ([(1L, 2L)]) with | TupleListBox ([(a, b, c)]) -> 1L | _ -> 2L = compileerror="Tuple pattern does not match the scrutinee type"
+type TupleListBox = TupleListBox of List<(Int64 * Int64)> match TupleListBox ([(1s64, 2s64)]) with | TupleListBox ([(a, b, c)]) -> 1s64 | _ -> 2s64 = compileerror="Tuple pattern does not match the scrutinee type"
 
 // Constructor payload patterns must match the payload type.
-match [Some(5L), Some(6L)] with | [None, _] -> 1L | [Some ((x, _)), _] -> 2L | _ -> 3L = compileerror="Tuple pattern does not match the scrutinee type"
+match [Some(5s64), Some(6s64)] with | [None, _] -> 1s64 | [Some ((x, _)), _] -> 2s64 | _ -> 3s64 = compileerror="Tuple pattern does not match the scrutinee type"
 
 // Generic constructor payload tuple destructuring must preserve unresolved tuple element bindings.
 // Regression: lowering dropped tuple bindings for `TVar` payloads and failed with `Undefined variable: x`.
-let genericPayloadTupleBinding (v: Option<(String * Int64)>) : String = match v with | Some ((x, _)) -> x | _ -> "" genericPayloadTupleBinding (Some (("a" + "", 1L))) = "a"
+let genericPayloadTupleBinding (v: Option<(String * Int64)>) : String = match v with | Some ((x, _)) -> x | _ -> "" genericPayloadTupleBinding (Some (("a" + "", 1s64))) = "a"
 
 // Generic top-level list patterns should allow unresolved scrutinee TVars.
 // Regression: type checking rejected list-pattern bindings on TVar scrutinees before lowering.
 let genericTopLevelListMatch<'t> (v: t) : Float = match v with | [a, b] -> 4.0 | _ -> 0.0; genericTopLevelListMatch<List<Float>> ([1.5, 2.5]) = 4.0
 
 // Generic tuple/list-cons patterns should preserve unresolved element bindings.
-let genericTupleListConsBinding<'t> (v: t) : String = match v with | (x :: _, _) -> x | _ -> ""; genericTupleListConsBinding<(List<String> * Int64)>(((["a" + ""], 1L))) = "a"
+let genericTupleListConsBinding<'t> (v: t) : String = match v with | (x :: _, _) -> x | _ -> ""; genericTupleListConsBinding<(List<String> * Int64)>(((["a" + ""], 1s64))) = "a"
 
 // Single literal pattern
-match [13L] with | [13L] -> 1L | _ -> 0L = 1L
+match [13s64] with | [13s64] -> 1s64 | _ -> 0s64 = 1s64
 
 // Single literal pattern - no match
-match [14L] with | [13L] -> 1L | _ -> 0L = 0L
+match [14s64] with | [13s64] -> 1s64 | _ -> 0s64 = 0s64
 
 // === Nested Bool patterns in constructors (regression tests) ===
 // These test that Option<Bool> with literal patterns work correctly
 
 // Some(false) should NOT match Some(true)
-match Some(false) with | Some true -> 100L | Some false -> 0L | None -> -1L = 0L
+match Some(false) with | Some true -> 100s64 | Some false -> 0s64 | None -> -1s64 = 0s64
 
 // Some(true) should match Some(true)
-match Some(true) with | Some true -> 100L | Some false -> 0L | None -> -1L = 100L
+match Some(true) with | Some true -> 100s64 | Some false -> 0s64 | None -> -1s64 = 100s64
 
 // Order of patterns doesn't matter for correctness
-match Some(false) with | Some false -> 0L | Some true -> 100L | None -> -1L = 0L
+match Some(false) with | Some false -> 0s64 | Some true -> 100s64 | None -> -1s64 = 0s64
 
 // Wildcard should work as fallback
-match Some(false) with | Some true -> 100L | _ -> 0L = 0L
+match Some(false) with | Some true -> 100s64 | _ -> 0s64 = 0s64
 
 // Variable binding in Some still works
-match Some(true) with | Some x -> (match x with | true -> 42L | false -> 0L) | None -> -1L = 42L
+match Some(true) with | Some x -> (match x with | true -> 42s64 | false -> 0s64) | None -> -1s64 = 42s64
 
 // === Nested tuple literal patterns in constructor payloads (kills mutation #85) ===
 // Tests that buildPatternComparison correctly handles tuple patterns with literals
@@ -515,36 +515,36 @@ type TupleBox = TupleEmpty | TupleHas of (Int64 * Int64)
 // Tuple literal pattern inside constructor - should NOT match when second element differs
 // If index + 1 were changed to index - 1, both comparisons would check the first element
 // causing (5, 7) to incorrectly match (5, 5) since it would compare 5==5 twice
-match TupleHas ((5L, 7L)) with | TupleHas ((5L, 5L)) -> 1L | _ -> 0L = 0L
+match TupleHas ((5s64, 7s64)) with | TupleHas ((5s64, 5s64)) -> 1s64 | _ -> 0s64 = 0s64
 
 // Verify positive case - should match when all elements are equal
-match TupleHas ((5L, 5L)) with | TupleHas ((5L, 5L)) -> 1L | _ -> 0L = 1L
+match TupleHas ((5s64, 5s64)) with | TupleHas ((5s64, 5s64)) -> 1s64 | _ -> 0s64 = 1s64
 
 // Three-element tuple payload to verify all indices increment correctly
 type TripleBox = TripleEmpty | TripleHas of (Int64 * Int64 * Int64)
-match TripleHas ((10L, 20L, 30L)) with | TripleHas ((10L, 10L, 10L)) -> 1L | _ -> 0L = 0L
-match TripleHas ((10L, 10L, 10L)) with | TripleHas ((10L, 10L, 10L)) -> 1L | _ -> 0L = 1L
+match TripleHas ((10s64, 20s64, 30s64)) with | TripleHas ((10s64, 10s64, 10s64)) -> 1s64 | _ -> 0s64 = 0s64
+match TripleHas ((10s64, 10s64, 10s64)) with | TripleHas ((10s64, 10s64, 10s64)) -> 1s64 | _ -> 0s64 = 1s64
 
 // === Tuple with list patterns (regression test) ===
 // Tests that tuple patterns containing list patterns correctly check each list
 
 // Tuple with empty list pattern - should NOT match when first element is non-empty
-let a = [1L, 2L] in let b = [3L, 4L] in match (a, b) with | ([], _) -> 0L | (_, []) -> 1L | _ -> 99L = 99L
+let a = [1s64, 2s64] in let b = [3s64, 4s64] in match (a, b) with | ([], _) -> 0s64 | (_, []) -> 1s64 | _ -> 99s64 = 99s64
 
 // Tuple with empty list pattern - should match when first element IS empty
-let a = [] in let b = [3L, 4L] in match (a, b) with | ([], _) -> 0L | (_, []) -> 1L | _ -> 99L = 0L
+let a = [] in let b = [3s64, 4s64] in match (a, b) with | ([], _) -> 0s64 | (_, []) -> 1s64 | _ -> 99s64 = 0s64
 
 // Tuple with empty list pattern - should match when second element is empty
-let a = [1L, 2L] in let b = [] in match (a, b) with | ([], _) -> 0L | (_, []) -> 1L | _ -> 99L = 1L
+let a = [1s64, 2s64] in let b = [] in match (a, b) with | ([], _) -> 0s64 | (_, []) -> 1s64 | _ -> 99s64 = 1s64
 
 // Both empty lists
-let a = [] in let b = [] in match (a, b) with | ([], _) -> 0L | (_, []) -> 1L | _ -> 99L = 0L
+let a = [] in let b = [] in match (a, b) with | ([], _) -> 0s64 | (_, []) -> 1s64 | _ -> 99s64 = 0s64
 
 // Record field access after a variable match preserves the field's String type.
 type PersonEq = { name: String } let p = PersonEq { name = "a" + "b" } in let extracted = match p with | value -> value.name in extracted == ("a" + "b") = true
 
 // Full pattern with list cons
-let a = [1L, 2L] in let b = [3L, 4L] in match (a, b) with | ([], _) -> 0L | (_, []) -> 1L | (x :: xs, y :: ys) -> x + y | _ -> 99L = 4L
+let a = [1s64, 2s64] in let b = [3s64, 4s64] in match (a, b) with | ([], _) -> 0s64 | (_, []) -> 1s64 | (x :: xs, y :: ys) -> x + y | _ -> 99s64 = 4s64
 
 // === Tuple+cons pattern matching with different body expressions ===
 // These tests verify tuple patterns containing list cons patterns work correctly.
@@ -556,7 +556,7 @@ let recursiveTupleConsHelper (a: List<Int64>) (b: List<Int64>) (acc: Int64) : In
     | (_, []) -> acc
     | (x :: xs, y :: ys) -> recursiveTupleConsHelper(xs, ys, (acc + x + y))
 
-recursiveTupleConsHelper(([1L, 2L, 3L]), ([4L, 5L, 6L]), 0L) = 21L
+recursiveTupleConsHelper(([1s64, 2s64, 3s64]), ([4s64, 5s64, 6s64]), 0s64) = 21s64
 
 // Single list pattern with list cons in body - works
 let singleListConsWithAcc (a: List<Int64>) (acc: List<Int64>) : List<Int64> =
@@ -564,7 +564,7 @@ let singleListConsWithAcc (a: List<Int64>) (acc: List<Int64>) : List<Int64> =
     | [] -> acc
     | x :: xs -> singleListConsWithAcc(xs, (Stdlib.List.push(acc, x)))
 
-Stdlib.List.length (singleListConsWithAcc(([1L, 2L, 3L]), [])) = 3L
+Stdlib.List.length (singleListConsWithAcc(([1s64, 2s64, 3s64]), [])) = 3s64
 
 // Workaround for tuple+cons+list-accumulator: use nested matches instead of tuple pattern
 // This is the pattern used in Stdlib.Crypto.__xorByteLists
@@ -576,7 +576,7 @@ let nestedMatchListCons (a: List<Int64>) (b: List<Int64>) (acc: List<Int64>) : L
         | [] -> acc
         | y :: ys -> nestedMatchListCons(xs, ys, (Stdlib.List.push(acc, (x + y))))
 
-Stdlib.List.length (nestedMatchListCons(([1L, 2L, 3L]), ([4L, 5L, 6L]), [])) = 3L
+Stdlib.List.length (nestedMatchListCons(([1s64, 2s64, 3s64]), ([4s64, 5s64, 6s64]), [])) = 3s64
 
 // Tuple+cons pattern with list accumulator body - now fixed with TypedAtom wrapper
 let tupleConsListAccum (a: List<Int64>) (b: List<Int64>) (acc: List<Int64>) : List<Int64> =
@@ -585,7 +585,7 @@ let tupleConsListAccum (a: List<Int64>) (b: List<Int64>) (acc: List<Int64>) : Li
     | (_, []) -> acc
     | (x :: xs, y :: ys) -> tupleConsListAccum(xs, ys, (Stdlib.List.push(acc, (x + y))))
 
-Stdlib.List.length (tupleConsListAccum(([1L, 2L, 3L]), ([4L, 5L, 6L]), [])) = 3L
+Stdlib.List.length (tupleConsListAccum(([1s64, 2s64, 3s64]), ([4s64, 5s64, 6s64]), [])) = 3s64
 
 // ===================================================================
 // Variable in scrutinee only (kills mutation #140)
@@ -596,35 +596,35 @@ Stdlib.List.length (tupleConsListAccum(([1L, 2L, 3L]), ([4L, 5L, 6L]), [])) = 3L
 // ===================================================================
 
 // Variable only appears in scrutinee - literal patterns in cases
-let scrutineeOnly = 42L in match scrutineeOnly with | 42L -> 100L | _ -> 0L = 100L
+let scrutineeOnly = 42s64 in match scrutineeOnly with | 42s64 -> 100s64 | _ -> 0s64 = 100s64
 
 // Variable in scrutinee with complex expression
-let computed = 6L * 7L in match computed with | 42L -> 1L | 0L -> 2L | _ -> 3L = 1L
+let computed = 6s64 * 7s64 in match computed with | 42s64 -> 1s64 | 0s64 -> 2s64 | _ -> 3s64 = 1s64
 
 // Int128/UInt128 literal patterns must not use UInt64/Int64 modulo behavior.
-match 18446744073709551616Q with | 0Q -> true | _ -> false = false
-match 18446744073709551616Z with | 0Z -> true | _ -> false = false
+match 18446744073709551616s128 with | 0s128 -> true | _ -> false = false
+match 18446744073709551616u128 with | 0u128 -> true | _ -> false = false
 
 // Regression: list mismatch checks must not treat 64-bit literal patterns as 128-bit.
-match [1L] with | [1L, 2L] -> 0L = error="No matching case found for [1]. Add a case for it, or `| _ -> ...` to catch every other value"
-match [1UL] with | [1UL, 2UL] -> 0UL = error="No matching case found for [1u64]. Add a case for it, or `| _ -> ...` to catch every other value"
+match [1s64] with | [1s64, 2s64] -> 0s64 = error="No matching case found for [1]. Add a case for it, or `| _ -> ...` to catch every other value"
+match [1u64] with | [1u64, 2u64] -> 0u64 = error="No matching case found for [1u64]. Add a case for it, or `| _ -> ...` to catch every other value"
 
 // Int128/UInt128 list literal length mismatch should behave consistently with other int types.
-match [1Q] with | [1Q, 2Q] -> 0Q = error="No matching case found for [1s128]. Add a case for it, or `| _ -> ...` to catch every other value"
-match [1Z] with | [1Z, 2Z] -> 0Z = error="No matching case found for [1u128]. Add a case for it, or `| _ -> ...` to catch every other value"
+match [1s128] with | [1s128, 2s128] -> 0s128 = error="No matching case found for [1s128]. Add a case for it, or `| _ -> ...` to catch every other value"
+match [1u128] with | [1u128, 2u128] -> 0u128 = error="No matching case found for [1u128]. Add a case for it, or `| _ -> ...` to catch every other value"
 
 // Int128/UInt128 pattern coverage parity with other integer literal patterns.
 type I128Wrap = I128Wrap of Int128 | I128None
 type U128Wrap = U128Wrap of UInt128 | U128None
 
-match I128Wrap (170141183460469231731687303715884105727Q) with | I128Wrap (170141183460469231731687303715884105727Q) -> true | _ -> false = true
-match U128Wrap (340282366920938463463374607431768211455Z) with | U128Wrap (340282366920938463463374607431768211455Z) -> true | _ -> false = true
+match I128Wrap (170141183460469231731687303715884105727s128) with | I128Wrap (170141183460469231731687303715884105727s128) -> true | _ -> false = true
+match U128Wrap (340282366920938463463374607431768211455u128) with | U128Wrap (340282366920938463463374607431768211455u128) -> true | _ -> false = true
 
-match [170141183460469231731687303715884105727Q, 1Q] with | 170141183460469231731687303715884105727Q :: tail -> Stdlib.List.length(tail) | _ -> 0L = 1L
-match [340282366920938463463374607431768211455Z, 1Z] with | 340282366920938463463374607431768211455Z :: tail -> Stdlib.List.length(tail) | _ -> 0L = 1L
+match [170141183460469231731687303715884105727s128, 1s128] with | 170141183460469231731687303715884105727s128 :: tail -> Stdlib.List.length(tail) | _ -> 0s64 = 1s64
+match [340282366920938463463374607431768211455u128, 1u128] with | 340282366920938463463374607431768211455u128 :: tail -> Stdlib.List.length(tail) | _ -> 0s64 = 1s64
 
-match 5Q with | 4Q | 5Q -> 1L | _ -> 0L = 1L
-match 5Z with | 4Z | 5Z -> 1L | _ -> 0L = 1L
+match 5s128 with | 4s128 | 5s128 -> 1s64 | _ -> 0s64 = 1s64
+match 5u128 with | 4u128 | 5u128 -> 1s64 | _ -> 0s64 = 1s64
 
 // A finite scrutinee with an uncovered case fails when it runs.
-match false with | true -> 1L = error="No matching case found for false. Add a case for it, or `| _ -> ...` to catch every other value"
+match false with | true -> 1s64 = error="No matching case found for false. Add a case for it, or `| _ -> ...` to catch every other value"

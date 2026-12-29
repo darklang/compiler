@@ -6,6 +6,6 @@ impl ArgumentShow for List<String> =
   let show (values: List<String>) : String = "strings"
 impl<'a> ArgumentShow for ('a) =
   let show (value: 'a) : String = "fallback"
-ArgumentShow.show([42L]) = "integers"
+ArgumentShow.show([42s64]) = "integers"
 ArgumentShow.show(["text"]) = "strings"
 ArgumentShow.show(true) = "fallback"

@@ -1,23 +1,23 @@
 // Observable semantics of direct-call facts across acyclic and recursive calls.
 
-let constantIntFact () : Int64 = 41L
+let constantIntFact () : Int64 = 41s64
 let addConstantFact (x: Int64) : Int64 = x + constantIntFact ()
-addConstantFact(1L) = 42L
+addConstantFact(1s64) = 42s64
 
 let constantFloatFact () : Float = -0.0
 let floatBitsFact () : UInt64 = Stdlib.Float64.toBits (constantFloatFact ())
-floatBitsFact () = 9223372036854775808UL
+floatBitsFact () = 9223372036854775808u64
 
-let effectfulConstantFact () : Int64 = let _ = Stdlib.print("called") in 7L
-let useEffectfulConstantFact () : Int64 = effectfulConstantFact () + 1L
+let effectfulConstantFact () : Int64 = let _ = Stdlib.print("called") in 7s64
+let useEffectfulConstantFact () : Int64 = effectfulConstantFact () + 1s64
 useEffectfulConstantFact () = stdout="called8\n" stderr="" exact_bytes=true
 
 let recursiveFact (n: Int64) : Int64 =
-    if n == 0L then 7L else recursiveFact (n - 1L)
-recursiveFact(3L) = 7L
+    if n == 0s64 then 7s64 else recursiveFact (n - 1s64)
+recursiveFact(3s64) = 7s64
 
-let preambleClosureFact (x: Int64) : Int64 = (fun y -> x + y)(2L)
-let localClosure = fun y -> y * 3L in preambleClosureFact(10L) + localClosure(4L) = 24L
+let preambleClosureFact (x: Int64) : Int64 = (fun y -> x + y)(2s64)
+let localClosure = fun y -> y * 3s64 in preambleClosureFact(10s64) + localClosure(4s64) = 24s64
 
-let constantAfterTrapFact (divisor: Int64) : Int64 = let _ = 1L / divisor in 5L
-constantAfterTrapFact(0L) = error="Cannot divide by 0"
+let constantAfterTrapFact (divisor: Int64) : Int64 = let _ = 1s64 / divisor in 5s64
+constantAfterTrapFact(0s64) = error="Cannot divide by 0"

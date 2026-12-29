@@ -1,10 +1,10 @@
 // large-unique.dark - Repeated large-array kernels with observable traversal order.
 let pipeline (seed: Int64) : Int64 =
-    let xs = [seed + 0L, seed + 1L, seed + 2L, seed + 3L, seed + 4L, seed + 5L, seed + 6L, seed + 7L, seed + 8L, seed + 9L, seed + 10L, seed + 11L, seed + 12L, seed + 13L, seed + 14L, seed + 15L, seed + 16L, seed + 17L, seed + 18L, seed + 19L, seed + 20L, seed + 21L, seed + 22L, seed + 23L, seed + 24L, seed + 25L, seed + 26L, seed + 27L, seed + 28L, seed + 29L, seed + 30L, seed + 31L, seed + 32L, seed + 33L, seed + 34L, seed + 35L, seed + 36L, seed + 37L, seed + 38L, seed + 39L, seed + 40L, seed + 41L, seed + 42L, seed + 43L, seed + 44L, seed + 45L, seed + 46L, seed + 47L, seed + 48L, seed + 49L, seed + 50L, seed + 51L, seed + 52L, seed + 53L, seed + 54L, seed + 55L, seed + 56L, seed + 57L, seed + 58L, seed + 59L, seed + 60L, seed + 61L, seed + 62L, seed + 63L] in
-    let ys = Stdlib.List.map(xs, (fun x -> x + 1L)) in
-    Stdlib.List.fold((Stdlib.List.reverse(ys)), 0L, (fun acc x -> x - acc))
+    let xs = [seed + 0s64, seed + 1s64, seed + 2s64, seed + 3s64, seed + 4s64, seed + 5s64, seed + 6s64, seed + 7s64, seed + 8s64, seed + 9s64, seed + 10s64, seed + 11s64, seed + 12s64, seed + 13s64, seed + 14s64, seed + 15s64, seed + 16s64, seed + 17s64, seed + 18s64, seed + 19s64, seed + 20s64, seed + 21s64, seed + 22s64, seed + 23s64, seed + 24s64, seed + 25s64, seed + 26s64, seed + 27s64, seed + 28s64, seed + 29s64, seed + 30s64, seed + 31s64, seed + 32s64, seed + 33s64, seed + 34s64, seed + 35s64, seed + 36s64, seed + 37s64, seed + 38s64, seed + 39s64, seed + 40s64, seed + 41s64, seed + 42s64, seed + 43s64, seed + 44s64, seed + 45s64, seed + 46s64, seed + 47s64, seed + 48s64, seed + 49s64, seed + 50s64, seed + 51s64, seed + 52s64, seed + 53s64, seed + 54s64, seed + 55s64, seed + 56s64, seed + 57s64, seed + 58s64, seed + 59s64, seed + 60s64, seed + 61s64, seed + 62s64, seed + 63s64] in
+    let ys = Stdlib.List.map(xs, (fun x -> x + 1s64)) in
+    Stdlib.List.fold((Stdlib.List.reverse(ys)), 0s64, (fun acc x -> x - acc))
 
 let loop (n: Int64) (acc: Int64) : Int64 =
-    if n == 0L then acc else loop((n - 1L), (acc + pipeline(n)))
+    if n == 0s64 then acc else loop((n - 1s64), (acc + pipeline(n)))
 
-loop(1000L, 0L)
+loop(1000s64, 0s64)

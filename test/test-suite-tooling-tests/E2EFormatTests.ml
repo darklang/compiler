@@ -80,7 +80,7 @@ let exitOne test =
 
 let testParsesMultilineExpectationOnNextLine () =
   one
-    "(if true then Builtin.crash(\"a\") else 0L) =\n\
+    "(if true then Builtin.crash(\"a\") else 0s64) =\n\
     \  error=\"Uncaught exception: a\"\n"
     "Expected multiline .dark-style test to parse" (fun test ->
       let* () =
@@ -98,7 +98,7 @@ let testParsesMultilineExpectationOnNextLine () =
       errorMessage "Uncaught exception: a" test)
 
 let testParsesSkipAttribute () =
-  one "(if true then 1L else 2L) = skip=\"temporarily unsupported\"\n"
+  one "(if true then 1s64 else 2s64) = skip=\"temporarily unsupported\"\n"
     "Expected skip attribute test to parse" (fun test ->
       match test.skipReason with
       | Some "temporarily unsupported" -> Ok ()
@@ -111,13 +111,13 @@ let testParsesSkipAttribute () =
 let testParsesIndentedMultilineDarkTestsInsideModule () =
   one
     "module Int64 =\n\
-    \  (match 6L with\n\
-    \   | 6L -> \"pass\"\n\
+    \  (match 6s64 with\n\
+    \   | 6s64 -> \"pass\"\n\
     \   | _ -> \"fail\") = \"pass\"\n"
     "Expected indented .dark multiline test to parse" (fun test ->
       let* () =
         require
-          (test.source = "(match 6L with\n | 6L -> \"pass\"\n | _ -> \"fail\")")
+          (test.source = "(match 6s64 with\n | 6s64 -> \"pass\"\n | _ -> \"fail\")")
           ("Unexpected parsed source: " ^ test.source)
       in
       let* () = value "\"pass\"" test in
@@ -125,9 +125,9 @@ let testParsesIndentedMultilineDarkTestsInsideModule () =
 
 let testParsesMultilineWithInnerDoubleEquals () =
   withTempFile
-    "(match 5L with\n\
-    \ | x when (x + 1L) == 6L -> true\n\
-    \ | 5L -> false) =\n\
+    "(match 5s64 with\n\
+    \ | x when (x + 1s64) == 6s64 -> true\n\
+    \ | 5s64 -> false) =\n\
     \  true\n" (fun path ->
       match parseE2ETestFile path with
       | Error msg ->
@@ -142,14 +142,14 @@ let testParsesMultilineWithInnerDoubleEquals () =
 
 let testParsesMultilineWithInnerLetBinding () =
   one
-    "(let x = 4L\n\
+    "(let x = 4s64\n\
     \ match x with\n\
-    \ | 1L | 2L | 3L | 4L -> \"pass\"\n\
+    \ | 1s64 | 2s64 | 3s64 | 4s64 -> \"pass\"\n\
     \ | _ -> \"fail\") = \"pass\"\n"
     "Expected multiline let-binding test to parse" (fun test ->
       let* () =
         require
-          (Text.startsWith test.source " let x = 4L")
+          (Text.startsWith test.source " let x = 4s64")
           ("Unexpected parsed source: " ^ test.source)
       in
       let* () = value "\"pass\"" test in
@@ -186,8 +186,8 @@ let testParsesExpectationWithKeywordInsideQuotedMessage () =
 
 let testParsesMultilineExpectationWithFunctionHeadAndNextLineArg () =
   one
-    "(match 1L with\n\
-    \ | 1L -> \"wrong number\") =\n\
+    "(match 1s64 with\n\
+    \ | 1s64 -> \"wrong number\") =\n\
     \  error=\"No matching case found\"\n"
     "Expected multiline function-head expectation to parse" (fun test ->
       let* () = exitOne test in
@@ -207,44 +207,44 @@ let testParsesIndentedRhsContinuationWithoutLeakingIntoPreamble () =
     "(Stdlib.Option.Option.None |> Stdlib.Option.Option.Some) = \
      Stdlib.Option.Option.Some(\n\
     \  Stdlib.Option.Option.None)\n\
-     (1L) = 1L\n"
+     (1s64) = 1s64\n"
     "Expected RHS continuation to parse" (fun first second ->
       let* () =
         value "Stdlib.Option.Option.Some(\n  Stdlib.Option.Option.None)" first
       in
       let* () = emptyPreamble first in
       let* () = emptyPreamble second in
-      value "1L" second)
+      value "1s64" second)
 
 let testParsesDottedRhsContinuationAfterBareIdentifierHead () =
   two
-    "(let _ = 1L in 2L) = Stdlib\n\
+    "(let _ = 1s64 in 2s64) = Stdlib\n\
     \  .Option\n\
     \  .Option\n\
-    \  .Some(2L)\n\
-     (3L) = 3L\n"
+    \  .Some(2s64)\n\
+     (3s64) = 3s64\n"
     "Expected dotted RHS continuation after bare identifier head"
     (fun first second ->
-      let* () = value "Stdlib\n  .Option\n  .Option\n  .Some(2L)" first in
+      let* () = value "Stdlib\n  .Option\n  .Option\n  .Some(2s64)" first in
       let* () = emptyPreamble first in
       let* () = emptyPreamble second in
-      value "3L" second)
+      value "3s64" second)
 
 let testParsesMultilinePipeBeforeSeparator () =
   one
-    "(Stdlib.List.map_v0([ 1L; 2L ], (fun x -> x + 1L)))\n\
-     |> Stdlib.List.length_v0 = 2L\n"
+    "(Stdlib.List.map_v0([ 1s64; 2s64 ], (fun x -> x + 1s64)))\n\
+     |> Stdlib.List.length_v0 = 2s64\n"
     "Expected multiline pipe test to parse" (fun test ->
       let* () =
         require
           (Text.contains test.source "|> Stdlib.List.length_v0")
           ("Expected source to preserve pipe continuation, got: " ^ test.source)
       in
-      let* () = value "2L" test in
+      let* () = value "2s64" test in
       emptyPreamble test)
 
 let testParsesMultilineWithoutLeadingParen () =
-  one "Ctor\n  { a = 1L\n    b = 2L } = Ctor\n"
+  one "Ctor\n  { a = 1s64\n    b = 2s64 } = Ctor\n"
     "Expected multiline non-paren test to parse" (fun test ->
       let* () =
         require
@@ -253,7 +253,7 @@ let testParsesMultilineWithoutLeadingParen () =
       in
       let* () =
         require
-          (Text.contains test.source "b = 2L }")
+          (Text.contains test.source "b = 2s64 }")
           ("Expected multiline record body in source, got: " ^ test.source)
       in
       let* () = value "Ctor" test in
@@ -268,7 +268,7 @@ let testParsesMultilineListRhsContinuation () =
      { name =\n\
     \                                                                                    \
      \"joe\" } ]\n\
-    \  (1L) = 1L\n"
+    \  (1s64) = 1s64\n"
     "Expected multiline list RHS continuation to parse" (fun first second ->
       let* () =
         value
@@ -280,30 +280,30 @@ let testParsesMultilineListRhsContinuation () =
           first
       in
       let* () = emptyPreamble first in
-      value "1L" second)
+      value "1s64" second)
 
 let testParsesSingleLineDottedRhsWithoutConsumingNextTest () =
-  two "module GetMany =\n  (1L) = Stdlib.Option.Option.None\n\n  (2L) = 2L\n"
+  two "module GetMany =\n  (1s64) = Stdlib.Option.Option.None\n\n  (2s64) = 2s64\n"
     "Expected single-line dotted RHS to parse without continuation"
     (fun first second ->
       let* () = value "Stdlib.Option.Option.None" first in
-      value "2L" second)
+      value "2s64" second)
 
 let testParsesMultilineDictExpectationWithoutPreambleLeakage () =
   two
     "module GetManyWithKeys =\n\
-    \  (let one = 1L\n\
-    \   let two = 2L\n\
+    \  (let one = 1s64\n\
+    \   let two = 2s64\n\
     \   one) =\n\
     \    Dict\n\
-    \      { one = 1L\n\
-    \        two = 2L }\n\n\
-    \  (3L) = 3L\n"
+    \      { one = 1s64\n\
+    \        two = 2s64 }\n\n\
+    \  (3s64) = 3s64\n"
     "Expected multiline Dict RHS to parse without preamble leakage"
     (fun first second ->
-      let* () = value "Dict\n    { one = 1L\n      two = 2L }" first in
+      let* () = value "Dict\n    { one = 1s64\n      two = 2s64 }" first in
       let* () = emptyPreamble first in
-      let* () = value "3L" second in
+      let* () = value "3s64" second in
       emptyPreamble second)
 
 let testParsesSqlErrorExpectationShorthand () =
@@ -355,7 +355,7 @@ let parsesBatch source label =
   | Ok _ -> Ok ()
 
 let testBuildsParseableUniversalBatchSource () =
-  preparedNamed "1L + 1L = 2L\n2L + 2L = 4L\n" (fun prepared ->
+  preparedNamed "1s64 + 1s64 = 2s64\n2s64 + 2s64 = 4s64\n" (fun prepared ->
       match prepared with
       | [ first; second ] ->
           let* () =
@@ -375,7 +375,7 @@ let testBuildsParseableUniversalBatchSource () =
           let* () =
             require
               (Text.contains source
-                 "fun value -> if seed == 0L then value else false")
+                 "fun value -> if seed == 0s64 then value else false")
               ("Generated batch check was not protected from inlining:\n"
              ^ source)
           in
@@ -386,7 +386,7 @@ let testBuildsParseableUniversalBatchSource () =
              ^ source)
           in
           require
-            (Text.endsWith source "then 2L else 0L)")
+            (Text.endsWith source "then 2s64 else 0s64)")
             ("Generated batch did not encode the final result bit:\n" ^ source)
       | _ ->
           Error
@@ -394,12 +394,12 @@ let testBuildsParseableUniversalBatchSource () =
             ^ string_of_int (List.length prepared)))
 
 let testBuildsParseableMultiChunkBatchSource () =
-  preparedNamed "1L + 1L = 2L\n" (function
+  preparedNamed "1s64 + 1s64 = 2s64\n" (function
     | [ prepared ] ->
         let source = buildBatchSource (List.init 33 (fun _ -> prepared)) in
         let* () = parsesBatch source "multi-chunk batch" in
         require
-          (Text.endsWith source "then 1L else 0L)))")
+          (Text.endsWith source "then 1s64 else 0s64)))")
           ("Generated batch did not encode its second result chunk:\n" ^ source)
     | prepared ->
         Error
@@ -407,7 +407,7 @@ let testBuildsParseableMultiChunkBatchSource () =
           ^ string_of_int (List.length prepared)))
 
 let testBuildsParseableLargeBatchSource () =
-  preparedNamed "1L + 1L = 2L\n" (function
+  preparedNamed "1s64 + 1s64 = 2s64\n" (function
     | [ prepared ] ->
         parsesBatch
           (buildBatchSource (List.init 220 (fun _ -> prepared)))
@@ -474,7 +474,7 @@ let testBatchesEqualityInsideExplicitResultBinding () =
 let testCompileErrorDirectiveOverridesAnyUpstreamExpectation () =
   withTempFile
     "#compileerror=\"first compile failure\"\n\
-     1L = 1L\n\
+     1s64 = 1s64\n\
      #compileerror=\"second compile failure\"\n\
      Builtin.crash \"runtime\" = error=\"runtime\"\n" (fun path ->
       match parseE2ETestFile path with
@@ -491,7 +491,7 @@ let testCompileErrorDirectiveOverridesAnyUpstreamExpectation () =
             ("Expected #compileerror overrides to parse, but got error: " ^ msg))
 
 let testCompileErrorExpectationRequiresCompileFailure () =
-  one "1L = compileerror=\"compile failure\"\n"
+  one "1s64 = compileerror=\"compile failure\"\n"
     "Expected compileerror= to parse" (fun test ->
       let runtimeFailure = Ran (1, "", "compile failure", 0L, 0L)
       and compileFailure = CompileFailed (1, "compile failure", 0L) in
@@ -518,10 +518,10 @@ let testRejectsDanglingCompileErrorDirective () =
 let testCompilerAnnotationsPreserveInventory () =
   withTempFile
     "// @compiler blocked: test-counter\n\
-     Unknown.first () = 1L\n\
+     Unknown.first () = 1s64\n\
      // @compiler excluded: runtime-reflection\n\
-     Unknown.second () = 2L\n\
-     3L = 3L\n" (fun path ->
+     Unknown.second () = 2s64\n\
+     3s64 = 3s64\n" (fun path ->
       let* tests = parseE2ETestFile path in
       match tests with
       | [ first; second; third ] ->
@@ -533,7 +533,7 @@ let testCompilerAnnotationsPreserveInventory () =
       | _ -> Error "Annotated tests were not all discovered")
 
 let testCompilerAnnotationUnknownTag () =
-  withTempFile "// @compiler blocked: typo\n1L = 1L" (fun path ->
+  withTempFile "// @compiler blocked: typo\n1s64 = 1s64" (fun path ->
       match parseE2ETestFile path with
       | Error message when Text.contains message "Unknown compiler reason tag"
         ->
@@ -545,7 +545,7 @@ let testCompilerAnnotationOverrideOrdering () =
   one
     "#compileerror=\"unknown\"\n\
      // @compiler excluded: runtime-reflection\n\
-     Unknown.fn () = 1L"
+     Unknown.fn () = 1s64"
     "Expected annotation after an override" (fun test ->
       require
         (test.skipReason = Some "excluded: runtime-reflection"
@@ -562,7 +562,7 @@ let testCompilerXfailConstraintRenumbering () =
   one
     (Printf.sprintf
        "// @compiler xfail compile: %S class=aot-rejection reason=test-counter\n\
-        Unknown.fn () = 1L"
+        Unknown.fn () = 1s64"
        diagnostic)
     "Expected compile xfail with generated constraint identifiers" (fun test ->
       let* () =
@@ -596,7 +596,7 @@ let testRuntimeXfailConstraintIdsRemainLiteral () =
   one
     "// @compiler xfail runtime: \"t$constraint_-24174_0\" \
      class=missing-support reason=test-counter\n\
-     Unknown.fn () = 1L"
+     Unknown.fn () = 1s64"
     "Expected runtime xfail with literal diagnostic text" (fun test ->
       require
         (Result.is_ok
@@ -612,7 +612,7 @@ let testCompilerXfailStrictness () =
   let check classification =
     one
       ("// @compiler xfail compile: \"known missing function\" class="
-     ^ classification ^ " reason=test-counter\nUnknown.fn () = 1L")
+     ^ classification ^ " reason=test-counter\nUnknown.fn () = 1s64")
       "Expected compile xfail"
       (fun test ->
         let expected = CompileFailed (1, "known missing function", 0L) in
@@ -687,7 +687,7 @@ let testCompilerErrorMessageOverride () =
     withTempFile
       "// @compiler error-message runtime: \"compiler diagnostic\" \
        reason=annotation-probe\n\
-       1L = 1L" (fun path ->
+       1s64 = 1s64" (fun path ->
         require
           (Result.is_error (parseE2ETestFile path))
           "Error-message annotation accepted a positive upstream test")
@@ -700,7 +700,7 @@ let testCompilerRuntimeXfailStrictness () =
     one
       ("// @compiler xfail runtime: \"known runtime failure\" class="
      ^ classification
-     ^ " reason=annotation-probe\nBuiltin.crash(\"known runtime failure\") = 1L"
+     ^ " reason=annotation-probe\nBuiltin.crash(\"known runtime failure\") = 1s64"
       )
       "Expected runtime xfail"
       (fun test ->
@@ -734,7 +734,7 @@ let testExpectedLanguageErrorIsNotAnXfail () =
             "A passing negative test incorrectly counted as an expected failure")
 
 let testSourceFileGroupsPreserveAssertions () =
-  one "1L = 1L" "Expected a template assertion" (fun test ->
+  one "1s64 = 1s64" "Expected a template assertion" (fun test ->
       let make file preamble name =
         { test with sourceFile = file; preamble; name }
       in
@@ -765,7 +765,7 @@ let testSourceFileGroupsPreserveAssertions () =
         "Singleton suite changed")
 
 let testImportedBatchOrder () =
-  one "1L = 1L" "Expected a template assertion" (fun test ->
+  one "1s64 = 1s64" "Expected a template assertion" (fun test ->
       let make name isolated =
         { test with name; upstreamTestName = Some name; isolated }
       in
@@ -784,11 +784,11 @@ let testImportedBatchOrder () =
 let testPreservesLegacyModuleScopes () =
   two
     "module First =\n\
-    \  val number = 40L\n\
-    \  First.number = 40L\n\
+    \  val number = 40s64\n\
+    \  First.number = 40s64\n\
      module Second =\n\
-    \  val number = 2L\n\
-    \  number = 2L\n"
+    \  val number = 2s64\n\
+    \  number = 2s64\n"
     "Expected scoped legacy assertions" (fun first second ->
       let* () =
         require

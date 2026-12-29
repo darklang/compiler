@@ -84,5 +84,5 @@ let startAfterRetry(identity: Stdlib.TlsServerIdentity.Identity, retry: Stdlib._
 let finish(flight: Stdlib.__Tls13ServerHandshake.Flight, message: Blob): Stdlib.Result.Result<Stdlib.__Tls13ServerHandshake.Ready, String> =
   if Stdlib.Blob.__byteLength(flight.clientFinished) != 32 then Error("Invalid TLS server Finished state")
   else if Stdlib.Blob.__byteLength(message) != 36 || Stdlib.Bool.not(Stdlib.__Tls13Handshake.__wholeHandshake(message, 20)) then Error("Expected TLS client Finished")
-  else if Stdlib.Bool.not(Stdlib.__Tls13Handshake.__sameBytes(Stdlib.Blob.slice(message, 4L, 32L), flight.clientFinished, 0, 0)) then Error("TLS client Finished verification failed")
+  else if Stdlib.Bool.not(Stdlib.__Tls13Handshake.__sameBytes(Stdlib.Blob.slice(message, 4s64, 32s64), flight.clientFinished, 0, 0)) then Error("TLS client Finished verification failed")
   else Ok(Stdlib.__Tls13ServerHandshake.Ready { receive = flight.applicationReceive, send = flight.applicationSend, protocol = flight.protocol, receiveSecret = flight.secrets.applicationClient, sendSecret = flight.secrets.applicationServer })

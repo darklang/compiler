@@ -4,7 +4,7 @@ module Darklang.Stdlib.Cli.UI.Table
 
 let __pad(value: String, width: Int64): String =
     let padding = width - Stdlib.String.length(value) in
-    if padding <= 0L then value else value + Stdlib.String.repeat(" ", padding)
+    if padding <= 0s64 then value else value + Stdlib.String.repeat(" ", padding)
 
 let __maxCellLength(rows: List<List<String>>, index: Int64, current: Int64): Int64 =
     match rows with
@@ -21,8 +21,8 @@ let __columnWidths(columns: List<String>, rows: List<List<String>>, index: Int64
     | [] -> []
     | header :: rest ->
         let width =
-            Stdlib.Int64.max(Stdlib.String.length(header), Stdlib.Cli.UI.Table.__maxCellLength(rows, index, 0L)) in
-        Stdlib.List.push(Stdlib.Cli.UI.Table.__columnWidths(rest, rows, index + 1L), width)
+            Stdlib.Int64.max(Stdlib.String.length(header), Stdlib.Cli.UI.Table.__maxCellLength(rows, index, 0s64)) in
+        Stdlib.List.push(Stdlib.Cli.UI.Table.__columnWidths(rest, rows, index + 1s64), width)
 
 let __headerLine(columns: List<String>, widths: List<Int64>): String =
     match (columns, widths) with
@@ -64,7 +64,7 @@ let __printRows(columns: List<String>, widths: List<Int64>, rows: List<List<Stri
         Stdlib.Cli.UI.Table.__printRows(columns, widths, rest)
 
 let print(columns: List<String>, rows: List<List<String>>): Unit =
-    let widths = Stdlib.Cli.UI.Table.__columnWidths(columns, rows, 0L) in
+    let widths = Stdlib.Cli.UI.Table.__columnWidths(columns, rows, 0s64) in
     let _ = Builtin.printLine(Stdlib.Cli.UI.Colors.boldText(Stdlib.Cli.UI.Table.__headerLine(columns, widths))) in
     let _ = Builtin.printLine(Stdlib.Cli.UI.Table.__separatorLine(widths)) in
     Stdlib.Cli.UI.Table.__printRows(columns, widths, rows)

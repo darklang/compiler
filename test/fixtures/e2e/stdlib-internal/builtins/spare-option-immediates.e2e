@@ -9,15 +9,15 @@ let unitIdentity (value: Stdlib.Option.Option<Unit>): Stdlib.Option.Option<Unit>
 Stdlib.Option.isNone (unitIdentity(None)) = true
 Stdlib.Option.isSome (unitIdentity (Some ())) = true
 Stdlib.Option.isNone (int8Identity(None)) = true
-Stdlib.Option.isSome (int8Identity (Some(-128y))) = true
-Stdlib.Option.isSome (uint8Identity (Some(255uy))) = true
+Stdlib.Option.isSome (int8Identity (Some(-128s8))) = true
+Stdlib.Option.isSome (uint8Identity (Some(255u8))) = true
 Stdlib.Option.isSome (int16Identity (Some(-32768s16))) = true
-Stdlib.Option.isSome (uint16Identity (Some(65535us))) = true
-Stdlib.Option.isSome (int32Identity (Some(-2147483648l))) = true
-Stdlib.Option.isSome (uint32Identity (Some(4294967295ul))) = true
-match int8Identity (Some(-128y)) with | Some value -> value == -128y | None -> false = true
+Stdlib.Option.isSome (uint16Identity (Some(65535u16))) = true
+Stdlib.Option.isSome (int32Identity (Some(-2147483648s32))) = true
+Stdlib.Option.isSome (uint32Identity (Some(4294967295u32))) = true
+match int8Identity (Some(-128s8)) with | Some value -> value == -128s8 | None -> false = true
 match uint32Identity(None) with | Some _ -> false | None -> true = true
-Builtin.unwrap (Some(255uy)) = 255uy
+Builtin.unwrap (Some(255u8)) = 255u8
 Builtin.unwrap (Some ()) = ()
 let nested (value: Stdlib.Option.Option<Stdlib.Option.Option<Bool>>): Bool = match value with | Some None -> true | _ -> false
 nested (Some(None)) = true // leak_check

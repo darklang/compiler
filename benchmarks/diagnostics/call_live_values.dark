@@ -2,22 +2,22 @@
 // The loop retains two independent Int64 values while calling a small leaf.
 
 let leaf (value: Int64) : Int64 =
-    if value < 0L then leaf (value + 1L) else value + 3L
+    if value < 0s64 then leaf (value + 1s64) else value + 3s64
 
 let throughWrapper (value: Int64) : Int64 = leaf(value)
 
 let accumulate (remaining: Int64) (left: Int64) (right: Int64) : Int64 =
-    if remaining == 0L then left + right
+    if remaining == 0s64 then left + right
     else
-        let nextLeft = left + 7L in
-        let nextRight = right + 11L in
+        let nextLeft = left + 7s64 in
+        let nextRight = right + 11s64 in
         let called = throughWrapper(remaining) in
-        accumulate((remaining - 1L), (nextLeft + called), (nextRight + called))
+        accumulate((remaining - 1s64), (nextLeft + called), (nextRight + called))
 
 let repeat (remaining: Int64) (total: Int64) : Int64 =
-    if remaining == 0L then total
+    if remaining == 0s64 then total
     else
-        let value = accumulate(1L, remaining, 2L) in
-        repeat((remaining - 1L), (total + value))
+        let value = accumulate(1s64, remaining, 2s64) in
+        repeat((remaining - 1s64), (total + value))
 
-Builtin.printLine (Stdlib.Int64.toString (repeat(100000L, 0L)))
+Builtin.printLine (Stdlib.Int64.toString (repeat(100000s64, 0s64)))

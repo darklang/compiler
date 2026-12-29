@@ -2,13 +2,13 @@
 // each element as its own argument, as it does for a named function: the
 // operator section in `(==)(a, b)` compares a and b.
 
-(==)(1L, 1L) = true
-(!=)(1L, 2L) = true
-(+)(1L, 2L) = 3L
-(<)(2L, 1L) = false
-(==)(1Q, 1Q) = true
+(==)(1s64, 1s64) = true
+(!=)(1s64, 2s64) = true
+(+)(1s64, 2s64) = 3s64
+(<)(2s64, 1s64) = false
+(==)(1s128, 1s128) = true
 (==)("a", "b") = false
-(fun(a, b) -> a * b)(6L, 7L) = 42L
-(fun a -> a + 1L)(41L) = 42L
-Stdlib.List.map([1L, 2L], fun x -> (+)(x, 1L)) = [2L, 3L]
-(Stdlib.Fun.identity(fun(a, b) -> a - b))(7L, 2L) = 5L
+(fun(a, b) -> a * b)(6s64, 7s64) = 42s64
+(fun a -> a + 1s64)(41s64) = 42s64
+Stdlib.List.map([1s64, 2s64], fun x -> (+)(x, 1s64)) = [2s64, 3s64]
+(Stdlib.Fun.identity(fun(a, b) -> a - b))(7s64, 2s64) = 5s64

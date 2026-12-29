@@ -4,40 +4,40 @@
 // Note: Currently tuples cannot be directly printed, so we access elements
 
 // 2-element tuple - first element
-let (item0, item1) = (1L, 2L) in item0 = 1L
+let (item0, item1) = (1s64, 2s64) in item0 = 1s64
 
 // 2-element tuple - second element
-let (item0, item1) = (1L, 2L) in item1 = 2L
+let (item0, item1) = (1s64, 2s64) in item1 = 2s64
 
 // 3-element tuple - all elements
-let (item0, item1, item2) = (10L, 20L, 30L) in item0 = 10L
-let (item0, item1, item2) = (10L, 20L, 30L) in item1 = 20L
-let (item0, item1, item2) = (10L, 20L, 30L) in item2 = 30L
+let (item0, item1, item2) = (10s64, 20s64, 30s64) in item0 = 10s64
+let (item0, item1, item2) = (10s64, 20s64, 30s64) in item1 = 20s64
+let (item0, item1, item2) = (10s64, 20s64, 30s64) in item2 = 30s64
 
 // Tuple with negative numbers
-let (item0, item1) = (-1L, -2L) in item0 = -1L
-let (item0, item1) = (-1L, -2L) in item1 = -2L
+let (item0, item1) = (-1s64, -2s64) in item0 = -1s64
+let (item0, item1) = (-1s64, -2s64) in item1 = -2s64
 
 // Tuple with zero
-let (item0, item1) = (0L, 1L) in item0 = 0L
-let (item0, item1) = (0L, 1L) in item1 = 1L
+let (item0, item1) = (0s64, 1s64) in item0 = 0s64
+let (item0, item1) = (0s64, 1s64) in item1 = 1s64
 
 // Nested tuple access (single level)
-let (item0, item1) = (100L, 200L) in item0 + item1 = 300L
+let (item0, item1) = (100s64, 200s64) in item0 + item1 = 300s64
 
 // Tuple with boolean values
 let (item0, item1) = (true, false) in item0 = true
 let (item0, item1) = (true, false) in item1 = false
 
 // Tuple elements in arithmetic
-let (item0, item1) = (5L, 3L) in item0 - item1 = 2L
-let (item0, item1) = (5L, 3L) in item0 * item1 = 15L
+let (item0, item1) = (5s64, 3s64) in item0 - item1 = 2s64
+let (item0, item1) = (5s64, 3s64) in item0 * item1 = 15s64
 
 // Multiple tuples
-let (a0, _) = (1L, 2L) in let (_, b1) = (3L, 4L) in a0 + b1 = 5L
+let (a0, _) = (1s64, 2s64) in let (_, b1) = (3s64, 4s64) in a0 + b1 = 5s64
 
 // Large tuple (4 elements)
-let (item0, item1, item2, item3) = (1L, 2L, 3L, 4L) in item0 + item1 + item2 + item3 = 10L
+let (item0, item1, item2, item3) = (1s64, 2s64, 3s64, 4s64) in item0 + item1 + item2 + item3 = 10s64
 
 
 // ===================================================================
@@ -45,102 +45,102 @@ let (item0, item1, item2, item3) = (1L, 2L, 3L, 4L) in item0 + item1 + item2 + i
 // ===================================================================
 
 // Basic tuple destructuring - 2 elements
-let (a, b) = (1L, 2L) in a = 1L
+let (a, b) = (1s64, 2s64) in a = 1s64
 
 // 3-element tuple destructuring
-let (a, b, c) = (1L, 2L, 3L) in a = 1L
-let (a, b, c) = (1L, 2L, 3L) in c = 3L
-let (a, b, c) = (10L, 20L, 30L) in a + b + c = 60L
+let (a, b, c) = (1s64, 2s64, 3s64) in a = 1s64
+let (a, b, c) = (1s64, 2s64, 3s64) in c = 3s64
+let (a, b, c) = (10s64, 20s64, 30s64) in a + b + c = 60s64
 
 // 4-element tuple destructuring
-let (a, b, c, d) = (1L, 2L, 3L, 4L) in a + b + c + d = 10L
+let (a, b, c, d) = (1s64, 2s64, 3s64, 4s64) in a + b + c + d = 10s64
 
 // Tuple destructuring with expressions
-let (x, y) = (3L + 4L, 5L * 2L) in x = 7L
-let (x, y) = (3L + 4L, 5L * 2L) in y = 10L
-let (x, y) = (3L + 4L, 5L * 2L) in x + y = 17L
+let (x, y) = (3s64 + 4s64, 5s64 * 2s64) in x = 7s64
+let (x, y) = (3s64 + 4s64, 5s64 * 2s64) in y = 10s64
+let (x, y) = (3s64 + 4s64, 5s64 * 2s64) in x + y = 17s64
 
 // Nested let with tuple destructuring
-let (a, b) = (1L, 2L) in let (c, d) = (3L, 4L) in a + b + c + d = 10L
+let (a, b) = (1s64, 2s64) in let (c, d) = (3s64, 4s64) in a + b + c + d = 10s64
 
 // Tuple from variable
-let t = (5L, 10L) in let (a, b) = t in a * b = 50L
+let t = (5s64, 10s64) in let (a, b) = t in a * b = 50s64
 
 // Wildcard in tuple pattern
-let (a, _) = (42L, 99L) in a = 42L
-let (_, b) = (99L, 42L) in b = 42L
-let (a, _, c) = (1L, 2L, 3L) in a + c = 4L
+let (a, _) = (42s64, 99s64) in a = 42s64
+let (_, b) = (99s64, 42s64) in b = 42s64
+let (a, _, c) = (1s64, 2s64, 3s64) in a + c = 4s64
 
 // Tuple destructuring with negative numbers
-let (a, b) = (-5L, 10L) in a + b = 5L
+let (a, b) = (-5s64, 10s64) in a + b = 5s64
 
 // Complex expression using destructured values
-let (x, y) = (6L, 4L) in x * y - x + y = 22L
+let (x, y) = (6s64, 4s64) in x * y - x + y = 22s64
 
 // ===================================================================
 // Tuple Printing
 // ===================================================================
 
 // Basic tuple printing
-(42L, 99L) = (42L, 99L)
-(0L, 0L) = (0L, 0L)
+(42s64, 99s64) = (42s64, 99s64)
+(0s64, 0s64) = (0s64, 0s64)
 
 // 3-element tuple printing
-(10L, 20L, 30L) = (10L, 20L, 30L)
+(10s64, 20s64, 30s64) = (10s64, 20s64, 30s64)
 
 // Tuple with negative numbers
-(-1L, -2L) = (-1L, -2L)
-(5L, -10L) = (5L, -10L)
+(-1s64, -2s64) = (-1s64, -2s64)
+(5s64, -10s64) = (5s64, -10s64)
 
 // Tuple with computed values
-let x = 5L in (x, x + 1L) = (5L, 6L)
-(3L + 4L, 5L * 2L) = (7L, 10L)
+let x = 5s64 in (x, x + 1s64) = (5s64, 6s64)
+(3s64 + 4s64, 5s64 * 2s64) = (7s64, 10s64)
 
 // ===================================================================
 // String Extraction from Tuples
 // ===================================================================
 
 // Extract string from first position
-match ("hello", 5L) with | (a, _) -> a = "hello"
+match ("hello", 5s64) with | (a, _) -> a = "hello"
 
 // Extract string from second position
-match (5L, "world") with | (_, b) -> b = "world"
+match (5s64, "world") with | (_, b) -> b = "world"
 
 // Extract string using let-pattern
-let (s, _) = ("test", 42L) in s = "test"
-let (_, s) = (42L, "test") in s = "test"
+let (s, _) = ("test", 42s64) in s = "test"
+let (_, s) = (42s64, "test") in s = "test"
 
 // Extract string alongside other values
-let (a, s, b) = (1L, "middle", 2L) in s = "middle"
+let (a, s, b) = (1s64, "middle", 2s64) in s = "middle"
 
 // ===================================================================
 // Tuples with Floats (GpToFp/FpToGp conversion tests)
 // ===================================================================
 
 // Float in first position
-let (part0_0, part0_1) = (3.14, 42L) in part0_0 = 3.14
-let (part0_0, part0_1) = (3.14, 42L) in part0_1 = 42L
+let (part0_0, part0_1) = (3.14, 42s64) in part0_0 = 3.14
+let (part0_0, part0_1) = (3.14, 42s64) in part0_1 = 42s64
 
 // Float in second position
-let (part0_0, part0_1) = (42L, 3.14) in part0_0 = 42L
-let (part0_0, part0_1) = (42L, 3.14) in part0_1 = 3.14
+let (part0_0, part0_1) = (42s64, 3.14) in part0_0 = 42s64
+let (part0_0, part0_1) = (42s64, 3.14) in part0_1 = 3.14
 
 // All floats
 let (part0_0, part0_1) = (1.0, 2.0) in let (part1_0, part1_1) = (1.0, 2.0) in part0_0 + part1_1 = 3.0
 
 // Mixed float/int/bool
-let (part0_0, part0_1, part0_2) = (1.5, true, 42L) in part0_0 = 1.5
-let (part0_0, part0_1, part0_2) = (1.5, true, 42L) in part0_1 = true
-let (part0_0, part0_1, part0_2) = (1.5, true, 42L) in part0_2 = 42L
+let (part0_0, part0_1, part0_2) = (1.5, true, 42s64) in part0_0 = 1.5
+let (part0_0, part0_1, part0_2) = (1.5, true, 42s64) in part0_1 = true
+let (part0_0, part0_1, part0_2) = (1.5, true, 42s64) in part0_2 = 42s64
 
 // Float in last position of 3-tuple
-let (part0_0, part0_1, part0_2) = (10L, 20L, 3.14) in part0_2 = 3.14
+let (part0_0, part0_1, part0_2) = (10s64, 20s64, 3.14) in part0_2 = 3.14
 
 // Float tuple destructuring
 let (a, b) = (1.5, 2.5) in a + b = 4.0
 
 // Mixed destructuring with float
-let (x, y, z) = (1.0, 42L, 2.0) in x + z = 3.0
+let (x, y, z) = (1.0, 42s64, 2.0) in x + z = 3.0
 
 // Float tuple in let binding
 let (item0, item1) = (3.14, 2.71) in item0 = 3.14
@@ -150,12 +150,12 @@ let (item0, item1) = (3.14, 2.71) in item1 = 2.71
 let (item0, item1) = (1.5, 2.5) in item0 * item1 = 3.75
 
 // Nested tuple with float
-let (item0, item1) = ((1.0, 2.0), 3L) in item1 = 3L
+let (item0, item1) = ((1.0, 2.0), 3s64) in item1 = 3s64
 
 // Float tuple printing
 (1.0, 2.0) = (1.0, 2.0)
-(3.14, 42L) = (3.14, 42L)
-(42L, 3.14) = (42L, 3.14)
+(3.14, 42s64) = (3.14, 42s64)
+(42s64, 3.14) = (42s64, 3.14)
 
 // ===================================================================
 // Tuple pattern index ordering (kills mutation #65)
@@ -165,13 +165,13 @@ let (item0, item1) = ((1.0, 2.0), 3L) in item1 = 3L
 
 // Verify second element gets index 1, not index -1 or 0
 // Using subtraction to detect if wrong element is bound
-let (a, b) = (100L, 37L) in b - a = -63L
+let (a, b) = (100s64, 37s64) in b - a = -63s64
 
 // Three-element tuple: verify third element uses index 2
-let (x, y, z) = (10L, 20L, 30L) in z - x = 20L
+let (x, y, z) = (10s64, 20s64, 30s64) in z - x = 20s64
 
 // Four-element tuple: verify all indices are correct
-let (a, b, c, d) = (1000L, 100L, 10L, 1L) in d - a = -999L
+let (a, b, c, d) = (1000s64, 100s64, 10s64, 1s64) in d - a = -999s64
 
 // ===================================================================
 // Tuple pattern index ordering with guards (kills mutation #66)
@@ -182,13 +182,13 @@ let (a, b, c, d) = (1000L, 100L, 10L, 1L) in d - a = -999L
 
 // Verify second element gets correct index in guard context
 // Using subtraction to detect if wrong element is bound
-match (100L, 37L) with | (a, b) when b < a -> b - a | _ -> 999L = -63L
+match (100s64, 37s64) with | (a, b) when b < a -> b - a | _ -> 999s64 = -63s64
 
 // Three-element tuple with guard: verify third element uses index 2
-match (10L, 20L, 30L) with | (x, y, z) when z > y -> z - x | _ -> 999L = 20L
+match (10s64, 20s64, 30s64) with | (x, y, z) when z > y -> z - x | _ -> 999s64 = 20s64
 
 // Four-element tuple with guard: verify all indices are correct
-match (1000L, 100L, 10L, 1L) with | (a, b, c, d) when d < c -> d - a | _ -> 999L = -999L
+match (1000s64, 100s64, 10s64, 1s64) with | (a, b, c, d) when d < c -> d - a | _ -> 999s64 = -999s64
 
 // ===================================================================
 // Tuple pattern matching with float elements (kills mutation #114)
@@ -199,13 +199,13 @@ match (1000L, 100L, 10L, 1L) with | (a, b, c, d) when d < c -> d - a | _ -> 999L
 // ===================================================================
 
 // Match tuple with float in second position - verify float arithmetic works
-match (42L, 2.5) with | (_, f) -> f * 2.0 = 5.0
+match (42s64, 2.5) with | (_, f) -> f * 2.0 = 5.0
 
 // Match tuple with float in third position - verify index 2 gets correct type
-match (1L, 2L, 3.5) with | (_, _, f) -> f + 1.5 = 5.0
+match (1s64, 2s64, 3.5) with | (_, _, f) -> f + 1.5 = 5.0
 
 // Match tuple with mixed types - extract float from middle position
-match (10L, 1.5, 20L) with | (_, f, _) -> f * 4.0 = 6.0
+match (10s64, 1.5, 20s64) with | (_, f, _) -> f * 4.0 = 6.0
 
 // Match tuple with all floats - verify all positions get float type
 match (1.0, 2.0, 3.0) with | (a, b, c) -> a + b + c = 6.0

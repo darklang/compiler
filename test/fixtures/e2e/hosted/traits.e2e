@@ -1,6 +1,6 @@
 // Hosted and embedded implementations participate in the same dispatch.
-Hosted.describe(42L) + "|" + Hosted.describePipe(42L) + "|" + Hosted.stdlibDescribe(42L) = "hosted|hosted|42"
-(Hosted.negateViaTrait(false), Darklang.Stdlib.Int64.hostedNegate(2L), Darklang.Stdlib.Int64.hostedNegate (-9223372036854775808L), Darklang.Stdlib.BigInt.Negate.negate(2z)) = (true, -2L, -9223372036854775808L, -2z)
+Hosted.describe(42s64) + "|" + Hosted.describePipe(42s64) + "|" + Hosted.stdlibDescribe(42s64) = "hosted|hosted|42"
+(Hosted.negateViaTrait(false), Darklang.Stdlib.Int64.hostedNegate(2s64), Darklang.Stdlib.Int64.hostedNegate (-9223372036854775808s64), Darklang.Stdlib.BigInt.Negate.negate(2z)) = (true, -2s64, -9223372036854775808s64, -2z)
 Darklang.Stdlib.BigInt.hostedPower(2z, 3z) = 8z
-Hosted.CeilingText.toText(42L) = compileerror="historical trait method permission ceiling"
-Hosted.ToText.toText(42L) = "hosted" isolated=true
+Hosted.CeilingText.toText(42s64) = compileerror="historical trait method permission ceiling"
+Hosted.ToText.toText(42s64) = "hosted" isolated=true

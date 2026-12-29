@@ -56,21 +56,21 @@ root = word(0)
 ---NAME---
 Some minimum Int8 option keeps its payload word
 ---INPUT---
-Some(-128y)
+Some(-128s8)
 ---EXPECTED---
 root = word(-128)
 
 ---NAME---
 Some maximum UInt8 option keeps its payload word
 ---INPUT---
-Some(255uy)
+Some(255u8)
 ---EXPECTED---
 root = word(255)
 
 ---NAME---
 Some maximum UInt32 option keeps its payload word
 ---INPUT---
-Some(4294967295ul)
+Some(4294967295u32)
 ---EXPECTED---
 root = word(4294967295)
 

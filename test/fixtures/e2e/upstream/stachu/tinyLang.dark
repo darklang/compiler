@@ -89,13 +89,13 @@ module TinyLang =
 module Literals =
   // Integer literals
   // @compiler blocked: compiler-gap
-  (Stachu.Parser.parse((TinyLang.intLiteral ()), "42")) = Stachu.Parser.ParseResult.Success(TinyLang.Expr.EInt(42L), "")
+  (Stachu.Parser.parse((TinyLang.intLiteral ()), "42")) = Stachu.Parser.ParseResult.Success(TinyLang.Expr.EInt(42s64), "")
 
   // @compiler blocked: compiler-gap
-  (Stachu.Parser.parse((TinyLang.intLiteral ()), "0")) = Stachu.Parser.ParseResult.Success(TinyLang.Expr.EInt(0L), "")
+  (Stachu.Parser.parse((TinyLang.intLiteral ()), "0")) = Stachu.Parser.ParseResult.Success(TinyLang.Expr.EInt(0s64), "")
 
   // @compiler blocked: compiler-gap
-  (Stachu.Parser.parse((TinyLang.intLiteral ()), "-123 rest")) = Stachu.Parser.ParseResult.Success(TinyLang.Expr.EInt(-123L), " rest")
+  (Stachu.Parser.parse((TinyLang.intLiteral ()), "-123 rest")) = Stachu.Parser.ParseResult.Success(TinyLang.Expr.EInt(-123s64), " rest")
 
   // Boolean literals
   // @compiler blocked: compiler-gap
@@ -138,7 +138,7 @@ module SimpleBinOp =
   // Parse "1 + 2" manually step by step
   // First, parse the left operand
   // @compiler blocked: compiler-gap
-  (Stachu.Parser.parse((TinyLang.intLiteral ()), "1 + 2")) = Stachu.Parser.ParseResult.Success(TinyLang.Expr.EInt(1L), " + 2")
+  (Stachu.Parser.parse((TinyLang.intLiteral ()), "1 + 2")) = Stachu.Parser.ParseResult.Success(TinyLang.Expr.EInt(1s64), " + 2")
 
   // Parse operator with surrounding whitespace
   // @compiler blocked: compiler-gap
@@ -154,7 +154,7 @@ module SimpleBinOp =
       (Stachu.Parser.andThen(
         (Stachu.Parser.between((TinyLang.ws ()), (TinyLang.ws ()), (TinyLang.binOp ()))),
         (TinyLang.intLiteral ()))))),
-    "1 + 2")) = Stachu.Parser.ParseResult.Success((TinyLang.Expr.EInt(1L), (TinyLang.BinOp.Add, TinyLang.Expr.EInt(2L))), "")
+    "1 + 2")) = Stachu.Parser.ParseResult.Success((TinyLang.Expr.EInt(1s64), (TinyLang.BinOp.Add, TinyLang.Expr.EInt(2s64))), "")
 
   // Build full BinOp expression using map
   // @compiler blocked: compiler-gap
@@ -168,7 +168,7 @@ module SimpleBinOp =
         (Stachu.Parser.andThen(
           (Stachu.Parser.between((TinyLang.ws ()), (TinyLang.ws ()), (TinyLang.binOp ()))),
           (TinyLang.intLiteral ()))))))),
-    "1 + 2")) = Stachu.Parser.ParseResult.Success(TinyLang.Expr.EBinOp(TinyLang.Expr.EInt(1L), TinyLang.BinOp.Add, TinyLang.Expr.EInt(2L)), "")
+    "1 + 2")) = Stachu.Parser.ParseResult.Success(TinyLang.Expr.EBinOp(TinyLang.Expr.EInt(1s64), TinyLang.BinOp.Add, TinyLang.Expr.EInt(2s64)), "")
 
   // More binary operations
   // @compiler blocked: compiler-gap
@@ -182,7 +182,7 @@ module SimpleBinOp =
         (Stachu.Parser.andThen(
           (Stachu.Parser.between((TinyLang.ws ()), (TinyLang.ws ()), (TinyLang.binOp ()))),
           (TinyLang.intLiteral ()))))))),
-    "10 * 5")) = Stachu.Parser.ParseResult.Success(TinyLang.Expr.EBinOp(TinyLang.Expr.EInt(10L), TinyLang.BinOp.Mul, TinyLang.Expr.EInt(5L)), "")
+    "10 * 5")) = Stachu.Parser.ParseResult.Success(TinyLang.Expr.EBinOp(TinyLang.Expr.EInt(10s64), TinyLang.BinOp.Mul, TinyLang.Expr.EInt(5s64)), "")
 
   // @compiler blocked: compiler-gap
   (Stachu.Parser.parse(
@@ -195,7 +195,7 @@ module SimpleBinOp =
         (Stachu.Parser.andThen(
           (Stachu.Parser.between((TinyLang.ws ()), (TinyLang.ws ()), (TinyLang.binOp ()))),
           (TinyLang.intLiteral ()))))))),
-    "100 / 4")) = Stachu.Parser.ParseResult.Success(TinyLang.Expr.EBinOp(TinyLang.Expr.EInt(100L), TinyLang.BinOp.Div, TinyLang.Expr.EInt(4L)), "")
+    "100 / 4")) = Stachu.Parser.ParseResult.Success(TinyLang.Expr.EBinOp(TinyLang.Expr.EInt(100s64), TinyLang.BinOp.Div, TinyLang.Expr.EInt(4s64)), "")
 
 
 module VarBinOp =
@@ -211,7 +211,7 @@ module VarBinOp =
         (Stachu.Parser.andThen(
           (Stachu.Parser.between((TinyLang.ws ()), (TinyLang.ws ()), (TinyLang.binOp ()))),
           (TinyLang.intLiteral ()))))))),
-    "x + 1")) = Stachu.Parser.ParseResult.Success(TinyLang.Expr.EBinOp(TinyLang.Expr.EVar("x"), TinyLang.BinOp.Add, TinyLang.Expr.EInt(1L)), "")
+    "x + 1")) = Stachu.Parser.ParseResult.Success(TinyLang.Expr.EBinOp(TinyLang.Expr.EVar("x"), TinyLang.BinOp.Add, TinyLang.Expr.EInt(1s64)), "")
 
   // "a * b"
   // @compiler blocked: compiler-gap
@@ -253,7 +253,7 @@ module ListExpr =
         (Stachu.Parser.sepBy(
           (TinyLang.intLiteral ()),
           (Stachu.Parser.between((TinyLang.ws ()), (TinyLang.ws ()), (Stachu.Parser.string(",")))))))))),
-    "[42]")) = Stachu.Parser.ParseResult.Success(TinyLang.Expr.EList([ TinyLang.Expr.EInt(42L) ]), "")
+    "[42]")) = Stachu.Parser.ParseResult.Success(TinyLang.Expr.EList([ TinyLang.Expr.EInt(42s64) ]), "")
 
   // Multiple element list
   // @compiler blocked: compiler-gap
@@ -266,7 +266,7 @@ module ListExpr =
         (Stachu.Parser.sepBy(
           (TinyLang.intLiteral ()),
           (Stachu.Parser.between((TinyLang.ws ()), (TinyLang.ws ()), (Stachu.Parser.string(",")))))))))),
-    "[1, 2, 3]")) = Stachu.Parser.ParseResult.Success(TinyLang.Expr.EList([ TinyLang.Expr.EInt(1L), TinyLang.Expr.EInt(2L), TinyLang.Expr.EInt(3L) ]), "")
+    "[1, 2, 3]")) = Stachu.Parser.ParseResult.Success(TinyLang.Expr.EList([ TinyLang.Expr.EInt(1s64), TinyLang.Expr.EInt(2s64), TinyLang.Expr.EInt(3s64) ]), "")
 
 
 module BoolListExpr =

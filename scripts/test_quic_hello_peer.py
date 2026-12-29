@@ -30,7 +30,7 @@ DESTINATION, SOURCE = bytes(range(8)), bytes(range(8, 16))
 def dark_source(port, parameters):
     return f"""// initial.dark - Fresh X25519 ClientHello and live UDP server Initial, with owned cleanup.
 match Stdlib.Blob.fromHex("{parameters.hex()}"), Stdlib.Blob.fromHex("{DESTINATION.hex()}"), Stdlib.Blob.fromHex("{SOURCE.hex()}"),
-      Stdlib.__X25519.generateKeyPair (), Stdlib.Crypto.__secureRandomBytes(32L) with
+      Stdlib.__X25519.generateKeyPair (), Stdlib.Crypto.__secureRandomBytes(32s64) with
 | Ok parameters, Ok destination, Ok source, Ok pair, Ok random ->
   match Stdlib.__Tls13.quicClientHello("localhost", random, pair.publicKey, parameters), Stdlib.__QuicCrypto.initial(destination) with
   | Ok hello, Ok keys ->
@@ -40,23 +40,23 @@ match Stdlib.Blob.fromHex("{parameters.hex()}"), Stdlib.Blob.fromHex("{DESTINATI
     | _, Error message -> Stdlib.printLine(message)
     | Ok length, Ok prefix ->
       let frame = Stdlib.Blob.concat([prefix, length, hello]) in
-      match Stdlib.__QuicPacket.sealLong(Stdlib.__QuicPacket.Kind.Initial, keys.client, destination, source, Stdlib.Blob.empty, frame, 0L),
-            Stdlib.__Datagram.bind4([127L, 0L, 0L, 1L], 0L) with
+      match Stdlib.__QuicPacket.sealLong(Stdlib.__QuicPacket.Kind.Initial, keys.client, destination, source, Stdlib.Blob.empty, frame, 0s64),
+            Stdlib.__Datagram.bind4([127s64, 0s64, 0s64, 1s64], 0s64) with
       | Ok packet, Ok connection ->
         let result =
-          match Stdlib.__Datagram.send(connection, (Stdlib.__Datagram.Endpoint {{ address = [127L, 0L, 0L, 1L], port = {port}L }}), packet, 1000L) with
+          match Stdlib.__Datagram.send(connection, (Stdlib.__Datagram.Endpoint {{ address = [127s64, 0s64, 0s64, 1s64], port = {port}s64 }}), packet, 1000s64) with
           | Error _ -> Error("UDP send failed")
           | Ok () ->
-            match Stdlib.__Datagram.receive(connection, 1000L) with
+            match Stdlib.__Datagram.receive(connection, 1000s64) with
             | Error _ -> Error("UDP receive failed")
             | Ok datagram ->
-              if datagram.peer.address != [127L, 0L, 0L, 1L] || datagram.peer.port != {port}L then Error("Wrong QUIC peer")
+              if datagram.peer.address != [127s64, 0s64, 0s64, 1s64] || datagram.peer.port != {port}s64 then Error("Wrong QUIC peer")
               else
-                match Stdlib.__QuicPacket.parse(8L, datagram.payload) with
+                match Stdlib.__QuicPacket.parse(8s64, datagram.payload) with
                 | Error message -> Error(message)
                 | Ok (Protected received) ->
                   if received.kind != Stdlib.__QuicPacket.Kind.Initial || Stdlib.Blob.toHex(received.destination) != Stdlib.Blob.toHex(source) then Error("Wrong Initial connection")
-                  else Stdlib.__QuicCrypto.openPacket(keys.server, received.bytes, received.numberOffset, -1L) |> Stdlib.Result.map (fun opened -> opened.payload)
+                  else Stdlib.__QuicCrypto.openPacket(keys.server, received.bytes, received.numberOffset, -1s64) |> Stdlib.Result.map (fun opened -> opened.payload)
                 | Ok _ -> Error("Expected server Initial") in
         let _ = Stdlib.__Datagram.close(connection) in
         match result with

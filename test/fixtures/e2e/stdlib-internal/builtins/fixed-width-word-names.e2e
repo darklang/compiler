@@ -1,0 +1,19 @@
+// The pinned builtins widen, truncate, or preserve bits according to their names.
+Builtin.int8ToInt64(-128s8) = -128s64
+Builtin.uint8ToInt64(255u8) = 255s64
+Builtin.int16ToInt64(-32768s16) = -32768s64
+Builtin.uint16ToInt64(65535u16) = 65535s64
+Builtin.int32ToInt64(-2147483648s32) = -2147483648s64
+Builtin.uint32ToInt64(4294967295u32) = 4294967295s64
+Builtin.int64ToInt8(255s64) = -1s8
+Builtin.int64ToUInt8(-1s64) = 255u8
+Builtin.int64ToInt16(65535s64) = -1s16
+Builtin.int64ToUInt16(-1s64) = 65535u16
+Builtin.int64ToInt32(4294967295s64) = -1s32
+Builtin.int64ToUInt32(-1s64) = 4294967295u32
+Builtin.uint64ToInt64Bits(Builtin.int64ToUInt64Bits(-1s64)) = -1s64
+Builtin.int128High(Builtin.int128FromWords(1u64, 9223372036854775808u64)) = 9223372036854775808u64
+Builtin.int128Low(Builtin.int128FromWords(1u64, 9223372036854775808u64)) = 1u64
+Builtin.uint128High(Builtin.uint128FromWords(18446744073709551615u64, 7u64)) = 7u64
+Builtin.uint128Low(Builtin.uint128FromWords(18446744073709551615u64, 7u64)) = 18446744073709551615u64
+Builtin.int64FromInt8(1s8) = compileerror="int64FromInt8"

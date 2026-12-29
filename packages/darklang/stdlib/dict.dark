@@ -90,7 +90,7 @@ let __isIdentifierAt(key: String, index: Int64): Bool =
 let __renderKey(key: String): String =
     if key == "" then "___"
     else if key != "___" && Stdlib.Dict.__isIdentifierStart(Stdlib.String.__byteAtUnchecked(key, 0)) && Stdlib.Dict.__isIdentifierAt(key, 1) then "" + key
-    else "``" + key + "``"
+    else "`" + key + "`"
 
 let __copyKey(key: String): String =
     Stdlib.String.__byteSlice(key, 0, Stdlib.String.__byteLength(key))

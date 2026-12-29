@@ -4,50 +4,50 @@
 // matching the separate multiplication and checksum stages in Rust.
 
 let nextRand (x: Int64) : Int64 =
-    (x * 1103515245L + 12345L) % 2147483648L
+    (x * 1103515245s64 + 12345s64) % 2147483648s64
 
 let generateMatrixValues (remaining: Int64) (index: Int64) (seed: Int64) (values: Dict<String, Int64>) : Dict<String, Int64> =
-    if remaining <= 0L then values
+    if remaining <= 0s64 then values
     else
         let next = nextRand(seed) in
-        generateMatrixValues((remaining - 1L), (index + 1L), next, (Stdlib.Dict.setOverridingDuplicates(values, (Stdlib.Int64.toString(index)), (next % 100L))))
+        generateMatrixValues((remaining - 1s64), (index + 1s64), next, (Stdlib.Dict.setOverridingDuplicates(values, (Stdlib.Int64.toString(index)), (next % 100s64))))
 
 let matrixValue (values: Dict<String, Int64>) (index: Int64) : Int64 =
     match Stdlib.Dict.get(values, (Stdlib.Int64.toString(index))) with
     | Some value -> value
-    | None -> 0L
+    | None -> 0s64
 
 let dotCell (a: Dict<String, Int64>) (b: Dict<String, Int64>) (n: Int64) (i: Int64) (j: Int64) (k: Int64) (acc: Int64) : Int64 =
     if k >= n then acc
     else
         let aValue = matrixValue(a, (i * n + k)) in
         let bValue = matrixValue(b, (k * n + j)) in
-        dotCell(a, b, n, i, j, (k + 1L), (acc + aValue * bValue))
+        dotCell(a, b, n, i, j, (k + 1s64), (acc + aValue * bValue))
 
 let multiplyCells (a: Dict<String, Int64>) (b: Dict<String, Int64>) (n: Int64) (i: Int64) (j: Int64) (result: Dict<String, Int64>) : Dict<String, Int64> =
     if i >= n then result
-    else if j >= n then multiplyCells(a, b, n, (i + 1L), 0L, result)
+    else if j >= n then multiplyCells(a, b, n, (i + 1s64), 0s64, result)
     else
-        let cell = dotCell(a, b, n, i, j, 0L, 0L) in
+        let cell = dotCell(a, b, n, i, j, 0s64, 0s64) in
         let index = i * n + j in
         let updated = Stdlib.Dict.setOverridingDuplicates(result, (Stdlib.Int64.toString(index)), cell) in
-        multiplyCells(a, b, n, i, (j + 1L), updated)
+        multiplyCells(a, b, n, i, (j + 1s64), updated)
 
 let checksumCells (result: Dict<String, Int64>) (total: Int64) (index: Int64) (acc: Int64) : Int64 =
     if index >= total then acc
     else
         let cell = matrixValue(result, index) in
-        checksumCells(result, total, (index + 1L), ((acc + cell * (index + 1L)) % 1000000007L))
+        checksumCells(result, total, (index + 1s64), ((acc + cell * (index + 1s64)) % 1000000007s64))
 
 let matmulChecksum (n: Int64) : Int64 =
-    let a = generateMatrixValues((n * n), 0L, 42L, Stdlib.Dict.empty) in
-    let b = generateMatrixValues((n * n), 0L, 123L, Stdlib.Dict.empty) in
-    let result = multiplyCells(a, b, n, 0L, 0L, Stdlib.Dict.empty) in
-    checksumCells(result, (n * n), 0L, 0L)
+    let a = generateMatrixValues((n * n), 0s64, 42s64, Stdlib.Dict.empty) in
+    let b = generateMatrixValues((n * n), 0s64, 123s64, Stdlib.Dict.empty) in
+    let result = multiplyCells(a, b, n, 0s64, 0s64, Stdlib.Dict.empty) in
+    checksumCells(result, (n * n), 0s64, 0s64)
 
 let benchmarkArg (index: Int64) : Int64 =
     match Stdlib.Cli.__Args.int64(index) with
     | Ok value -> value
     | Error message -> Builtin.crash(message)
 
-Builtin.printLine (Stdlib.Int64.toString (matmulChecksum (benchmarkArg(0L))))
+Builtin.printLine (Stdlib.Int64.toString (matmulChecksum (benchmarkArg(0s64))))

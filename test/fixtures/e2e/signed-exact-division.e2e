@@ -1,20 +1,20 @@
 // A branch can establish that truncating signed division equals a shift.
-let halfWhenEven (value: Int64) : Int64 = if value % 2L == 0L then value / 2L else value
-halfWhenEven(-6L) = -3L disable_opt_inline=true
-halfWhenEven(-9223372036854775808L) = -4611686018427387904L disable_opt_inline=true
-halfWhenEven(-7L) = -7L disable_opt_inline=true
+let halfWhenEven (value: Int64) : Int64 = if value % 2s64 == 0s64 then value / 2s64 else value
+halfWhenEven(-6s64) = -3s64 disable_opt_inline=true
+halfWhenEven(-9223372036854775808s64) = -4611686018427387904s64 disable_opt_inline=true
+halfWhenEven(-7s64) = -7s64 disable_opt_inline=true
 
-let halfWhenNotOdd (value: Int64) : Int64 = if value % 2L != 0L then value else value / 2L
-halfWhenNotOdd(-6L) = -3L disable_opt_inline=true
-halfWhenNotOdd(-7L) = -7L disable_opt_inline=true
+let halfWhenNotOdd (value: Int64) : Int64 = if value % 2s64 != 0s64 then value else value / 2s64
+halfWhenNotOdd(-6s64) = -3s64 disable_opt_inline=true
+halfWhenNotOdd(-7s64) = -7s64 disable_opt_inline=true
 
 // Evenness does not prove divisibility by four or establish a fact about another value.
-let quarterWhenEven (value: Int64) : Int64 = if value % 2L == 0L then value / 4L else value
-quarterWhenEven(-6L) = -1L disable_opt_inline=true
-let halfOther (checkedValue: Int64) (other: Int64) : Int64 = if checkedValue % 2L == 0L then other / 2L else other
-halfOther(-2L, -3L) = -1L disable_opt_inline=true
+let quarterWhenEven (value: Int64) : Int64 = if value % 2s64 == 0s64 then value / 4s64 else value
+quarterWhenEven(-6s64) = -1s64 disable_opt_inline=true
+let halfOther (checkedValue: Int64) (other: Int64) : Int64 = if checkedValue % 2s64 == 0s64 then other / 2s64 else other
+halfOther(-2s64, -3s64) = -1s64 disable_opt_inline=true
 
 // A bypass around the check can reach the same division with an odd value.
-let halfWhenEvenOrBypassed (value: Int64) (bypass: Bool) : Int64 = if bypass || value % 2L == 0L then value / 2L else value
-halfWhenEvenOrBypassed(-7L, true) = -3L disable_opt_inline=true
-halfWhenEvenOrBypassed(-7L, false) = -7L disable_opt_inline=true
+let halfWhenEvenOrBypassed (value: Int64) (bypass: Bool) : Int64 = if bypass || value % 2s64 == 0s64 then value / 2s64 else value
+halfWhenEvenOrBypassed(-7s64, true) = -3s64 disable_opt_inline=true
+halfWhenEvenOrBypassed(-7s64, false) = -7s64 disable_opt_inline=true

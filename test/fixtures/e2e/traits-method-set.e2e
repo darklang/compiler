@@ -4,5 +4,5 @@ trait MethodSetShow<'a> =
   let describe (value: 'a) : String
 impl MethodSetShow for Int64 =
   let show (value: Int64) : String = "integer"
-0L
+0s64
 ) = compileerror="Missing trait method 'describe'"

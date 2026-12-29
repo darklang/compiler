@@ -33,7 +33,7 @@ coverage when changing optimizer rules or sharing library code.
 | String addition | NFC-normalized `+`, including generic specializations; resolve additions bottom-up before ANF flattening. See [text](stdlib/text.md). |
 | Tuple and List helper arguments | Tuple precedes mapping callbacks; lists/values precede the comparator in sort helpers; list precedes size in `chunkBySizeHelper`. Original bodies and focused callers pin the order. |
 | Char | `toAsciiCode` accepts only a single ASCII scalar. `isAlphanumeric` follows letters or decimal digits, excluding superscript digits and Roman numerals. See [text](stdlib/text.md). |
-| Float | `toBits` returns `UInt64` (negative zero: `9223372036854775808UL`); `clampRefusingNaN` replaces `clamp`; `isFinite` rejects NaN/infinity. See [Float/Math](stdlib/floats-and-math.md). |
+| Float | `toBits` returns `UInt64` (negative zero: `9223372036854775808u64`); `clampRefusingNaN` replaces `clamp`; `isFinite` rejects NaN/infinity. See [Float/Math](stdlib/floats-and-math.md). |
 | Math | `tanh` computes hyperbolic tangent, superseding the old interpreter `Sinh` bug. |
 | Float-to-integer conversion | `Int64.fromFloat64`/`UInt64.fromFloat64` and rounded variants return `Some` only for finite in-range inputs. |
 | String comparison | Ordinal UTF-16 comparison; only the result sign is significant. |

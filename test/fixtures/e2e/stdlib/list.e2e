@@ -9,82 +9,82 @@
 // Stdlib.List.singleton - Create a single-element list
 // ===================================================================
 
-Stdlib.List.length (Stdlib.List.singleton(42L)) = 1L
-match Stdlib.List.singleton(5L) with | [x] -> x | _ -> 0L = 5L
+Stdlib.List.length (Stdlib.List.singleton(42s64)) = 1s64
+match Stdlib.List.singleton(5s64) with | [x] -> x | _ -> 0s64 = 5s64
 
 // ===================================================================
 // List append syntax
 // ===================================================================
 
-let rest = [3L, 4L, 5L] in Stdlib.List.length ([1L, 2L] @ rest) = 5L
-Stdlib.List.length ([1L] @ []) = 1L
-let tail = [2L, 3L] in match [1L] @ tail with | [a, b, c] -> a + b + c | _ -> 0L = 6L
+let rest = [3s64, 4s64, 5s64] in Stdlib.List.length ([1s64, 2s64] @ rest) = 5s64
+Stdlib.List.length ([1s64] @ []) = 1s64
+let tail = [2s64, 3s64] in match [1s64] @ tail with | [a, b, c] -> a + b + c | _ -> 0s64 = 6s64
 
 // ===================================================================
 // Stdlib.List.push - Add element to front of list
 // ===================================================================
 
-match Stdlib.List.push(([2L, 3L]), 1L) with | [a, b, c] -> a | _ -> 0L = 1L
-Stdlib.List.length (Stdlib.List.push(([1L, 2L]), 0L)) = 3L
+match Stdlib.List.push(([2s64, 3s64]), 1s64) with | [a, b, c] -> a | _ -> 0s64 = 1s64
+Stdlib.List.length (Stdlib.List.push(([1s64, 2s64]), 0s64)) = 3s64
 // ===================================================================
 // Stdlib.List.concat - Concatenate two lists
 // ===================================================================
 
-Stdlib.List.length (Stdlib.List.concat(([1L, 2L, 3L]), ([4L, 5L, 6L]))) = 6L
-match Stdlib.List.concat(([1L, 2L]), ([3L, 4L])) with | [a, b, c, d] -> a + b + c + d | _ -> 0L = 10L
+Stdlib.List.length (Stdlib.List.concat(([1s64, 2s64, 3s64]), ([4s64, 5s64, 6s64]))) = 6s64
+match Stdlib.List.concat(([1s64, 2s64]), ([3s64, 4s64])) with | [a, b, c, d] -> a + b + c + d | _ -> 0s64 = 10s64
 
 // ===================================================================
 // Stdlib.List.pushBack - Add element to end of list
 // ===================================================================
 
-match Stdlib.List.pushBack(([1L, 2L]), 3L) with | [a, b, c] -> c | _ -> 0L = 3L
+match Stdlib.List.pushBack(([1s64, 2s64]), 3s64) with | [a, b, c] -> c | _ -> 0s64 = 3s64
 
 // ===================================================================
 // Stdlib.List.reverse - Reverse a list
 // ===================================================================
 
-match Stdlib.List.reverse ([1L, 2L, 3L]) with | [a, b, c] -> a | _ -> 0L = 3L
+match Stdlib.List.reverse ([1s64, 2s64, 3s64]) with | [a, b, c] -> a | _ -> 0s64 = 3s64
 
 // ===================================================================
 // Stdlib.List.map - Apply a function to each element
 // ===================================================================
 
-match Stdlib.List.map(([1L, 2L, 3L]), (fun x -> x + 1L)) with | [a, b, c] -> a + b + c | _ -> 0L = 9L
-Stdlib.List.length (Stdlib.List.map(([1L, 2L, 3L, 4L]), (fun x -> x * 2L))) = 4L
-let add = Stdlib.Int64.add in match Stdlib.List.map(([1L, 2L, 3L]), (fun x -> add(x, 1L))) with | [a, b, c] -> a + b + c | _ -> 0L = 9L
+match Stdlib.List.map(([1s64, 2s64, 3s64]), (fun x -> x + 1s64)) with | [a, b, c] -> a + b + c | _ -> 0s64 = 9s64
+Stdlib.List.length (Stdlib.List.map(([1s64, 2s64, 3s64, 4s64]), (fun x -> x * 2s64))) = 4s64
+let add = Stdlib.Int64.add in match Stdlib.List.map(([1s64, 2s64, 3s64]), (fun x -> add(x, 1s64))) with | [a, b, c] -> a + b + c | _ -> 0s64 = 9s64
 
 // ===================================================================
 // Stdlib.List.filter - Keep elements that match predicate
 // ===================================================================
 
-Stdlib.List.length (Stdlib.List.filter(([1L, 2L, 3L, 4L, 5L]), (fun x -> x > 2L))) = 3L
-let filterThreshold = 3L in match Stdlib.List.filter(([1L, 2L, 3L, 4L, 5L]), (fun x -> x < filterThreshold)) with | [a, b] -> a * 10L + b | _ -> 0L = 12L
+Stdlib.List.length (Stdlib.List.filter(([1s64, 2s64, 3s64, 4s64, 5s64]), (fun x -> x > 2s64))) = 3s64
+let filterThreshold = 3s64 in match Stdlib.List.filter(([1s64, 2s64, 3s64, 4s64, 5s64]), (fun x -> x < filterThreshold)) with | [a, b] -> a * 10s64 + b | _ -> 0s64 = 12s64
 // ===================================================================
 // Stdlib.List.fold - Reduce list with accumulator
 // ===================================================================
 
-Stdlib.List.fold(([1L, 2L, 3L, 4L, 5L]), 0L, (fun acc x -> acc + x)) = 15L
-Stdlib.List.fold(([1L, 2L, 3L, 4L]), 1L, (fun acc x -> acc * x)) = 24L
+Stdlib.List.fold(([1s64, 2s64, 3s64, 4s64, 5s64]), 0s64, (fun acc x -> acc + x)) = 15s64
+Stdlib.List.fold(([1s64, 2s64, 3s64, 4s64]), 1s64, (fun acc x -> acc * x)) = 24s64
 
 // ===================================================================
 // Stdlib.List.drop - Drop first n elements
 // ===================================================================
 
-Stdlib.List.length (Stdlib.List.drop(([1L, 2L, 3L, 4L, 5L]), 2L)) = 3L
-Stdlib.List.length (Stdlib.List.drop(([1L, 2L, 3L]), 0L)) = 3L
-Stdlib.List.length (Stdlib.List.drop(([1L, 2L, 3L]), 10L)) = 0L
+Stdlib.List.length (Stdlib.List.drop(([1s64, 2s64, 3s64, 4s64, 5s64]), 2s64)) = 3s64
+Stdlib.List.length (Stdlib.List.drop(([1s64, 2s64, 3s64]), 0s64)) = 3s64
+Stdlib.List.length (Stdlib.List.drop(([1s64, 2s64, 3s64]), 10s64)) = 0s64
 // ===================================================================
 // Stdlib.List.take - Take first n elements
 // ===================================================================
 
-Stdlib.List.length (Stdlib.List.take(([1L, 2L, 3L, 4L, 5L]), 3L)) = 3L
-Stdlib.List.length (Stdlib.List.take(([1L, 2L, 3L]), 0L)) = 0L
-Stdlib.List.length (Stdlib.List.take(([1L, 2L]), 10L)) = 2L
+Stdlib.List.length (Stdlib.List.take(([1s64, 2s64, 3s64, 4s64, 5s64]), 3s64)) = 3s64
+Stdlib.List.length (Stdlib.List.take(([1s64, 2s64, 3s64]), 0s64)) = 0s64
+Stdlib.List.length (Stdlib.List.take(([1s64, 2s64]), 10s64)) = 2s64
 // ===================================================================
 // Stdlib.List.head - Get first element or None
 // ===================================================================
 
-Stdlib.Option.withDefault((Stdlib.List.head ([1L, 2L, 3L])), 0L) = 1L
+Stdlib.Option.withDefault((Stdlib.List.head ([1s64, 2s64, 3s64])), 0s64) = 1s64
 Stdlib.Option.isNone (Stdlib.List.head([])) = true
 
 // ===================================================================
@@ -92,105 +92,105 @@ Stdlib.Option.isNone (Stdlib.List.head([])) = true
 // ===================================================================
 
 // NOTE: Needs type params because empty list default doesn't constrain type
-Stdlib.List.length (Stdlib.Option.withDefault((Stdlib.List.tail ([1L, 2L, 3L])), [])) = 2L
+Stdlib.List.length (Stdlib.Option.withDefault((Stdlib.List.tail ([1s64, 2s64, 3s64])), [])) = 2s64
 Stdlib.Option.isNone (Stdlib.List.tail([])) = true
-match Stdlib.List.tail ([1L, 2L, 3L]) with | Some t -> Stdlib.List.length(t) | None -> 0L = 2L
-Stdlib.List.tail ([1L, 2L, 3L]) = Some ([2L, 3L])
+match Stdlib.List.tail ([1s64, 2s64, 3s64]) with | Some t -> Stdlib.List.length(t) | None -> 0s64 = 2s64
+Stdlib.List.tail ([1s64, 2s64, 3s64]) = Some ([2s64, 3s64])
 
 // ===================================================================
 // Stdlib.List.getAt - Get element at index
 // ===================================================================
 
-Stdlib.Option.withDefault((Stdlib.List.getAt(([10L, 20L, 30L]), 0L)), 0L) = 10L
-Stdlib.Option.withDefault((Stdlib.List.getAt(([10L, 20L, 30L]), 2L)), 0L) = 30L
-Stdlib.Option.isNone (Stdlib.List.getAt(([1L, 2L, 3L]), 10L)) = true
+Stdlib.Option.withDefault((Stdlib.List.getAt(([10s64, 20s64, 30s64]), 0s64)), 0s64) = 10s64
+Stdlib.Option.withDefault((Stdlib.List.getAt(([10s64, 20s64, 30s64]), 2s64)), 0s64) = 30s64
+Stdlib.Option.isNone (Stdlib.List.getAt(([1s64, 2s64, 3s64]), 10s64)) = true
 
 // Compose the upstream Option-returning getAt with a default value.
-Stdlib.Option.withDefault((Stdlib.List.getAt(([10L, 20L, 30L]), 1L)), 99L) = 20L
-Stdlib.Option.withDefault((Stdlib.List.getAt(([10L, 20L, 30L]), (-1L))), 99L) = 99L
-let index = 1L in Stdlib.Option.withDefault((Stdlib.List.getAt(([10L, 20L, 30L]), index)), 99L) = 20L
-let index = -1L in Stdlib.Option.isNone (Stdlib.List.getAt(([10L, 20L, 30L]), index)) = true
-let index = 3L in Stdlib.Option.isNone (Stdlib.List.getAt(([10L, 20L, 30L]), index)) = true
-let index = 1L in match Stdlib.List.getAt((["a" + "b", "c" + "d"]), index) with | Some value -> value | None -> "missing" = "cd"
-let index = 1L in match Stdlib.List.getAt(([(1L, 1.5), (2L, 2.5)]), index) with | Some ((first, _)) -> first | None -> 0L = 2L
-Stdlib.Option.withDefault((Stdlib.List.getAt(([10L, 20L, 30L]), 3L)), 99L) = 99L
-let selected = Stdlib.Option.withDefault((Stdlib.List.getAt(([-0.0]), 0L)), 1.0) in Stdlib.Float64.toBits(selected) = 9223372036854775808UL
-let fallback = Stdlib.Option.withDefault((Stdlib.List.getAt(([1.0]), 1L)), (-0.0)) in Stdlib.Float64.toBits(fallback) = 9223372036854775808UL
+Stdlib.Option.withDefault((Stdlib.List.getAt(([10s64, 20s64, 30s64]), 1s64)), 99s64) = 20s64
+Stdlib.Option.withDefault((Stdlib.List.getAt(([10s64, 20s64, 30s64]), (-1s64))), 99s64) = 99s64
+let index = 1s64 in Stdlib.Option.withDefault((Stdlib.List.getAt(([10s64, 20s64, 30s64]), index)), 99s64) = 20s64
+let index = -1s64 in Stdlib.Option.isNone (Stdlib.List.getAt(([10s64, 20s64, 30s64]), index)) = true
+let index = 3s64 in Stdlib.Option.isNone (Stdlib.List.getAt(([10s64, 20s64, 30s64]), index)) = true
+let index = 1s64 in match Stdlib.List.getAt((["a" + "b", "c" + "d"]), index) with | Some value -> value | None -> "missing" = "cd"
+let index = 1s64 in match Stdlib.List.getAt(([(1s64, 1.5), (2s64, 2.5)]), index) with | Some ((first, _)) -> first | None -> 0s64 = 2s64
+Stdlib.Option.withDefault((Stdlib.List.getAt(([10s64, 20s64, 30s64]), 3s64)), 99s64) = 99s64
+let selected = Stdlib.Option.withDefault((Stdlib.List.getAt(([-0.0]), 0s64)), 1.0) in Stdlib.Float64.toBits(selected) = 9223372036854775808u64
+let fallback = Stdlib.Option.withDefault((Stdlib.List.getAt(([1.0]), 1s64)), (-0.0)) in Stdlib.Float64.toBits(fallback) = 9223372036854775808u64
 
 // Float results cross the generic Option boundary without losing their type.
-let floats = [1.0, 2.0, 3.0] in match Stdlib.List.getAt(floats, 1L) with | Some x -> Stdlib.Float64.toInt (x * 1000.0) | None -> -1z = 2000z
+let floats = [1.0, 2.0, 3.0] in match Stdlib.List.getAt(floats, 1s64) with | Some x -> Stdlib.Float64.toInt (x * 1000.0) | None -> -1z = 2000z
 
 // ===================================================================
 // Stdlib.List.findFirst - Find first element matching predicate
 // ===================================================================
 
-Stdlib.Option.withDefault((Stdlib.List.findFirst(([1L, 2L, 3L, 4L]), (fun x -> x > 2L))), 0L) = 3L
-Stdlib.Option.isNone (Stdlib.List.findFirst(([1L, 2L, 3L]), (fun x -> x > 10L))) = true
+Stdlib.Option.withDefault((Stdlib.List.findFirst(([1s64, 2s64, 3s64, 4s64]), (fun x -> x > 2s64))), 0s64) = 3s64
+Stdlib.Option.isNone (Stdlib.List.findFirst(([1s64, 2s64, 3s64]), (fun x -> x > 10s64))) = true
 
 // ===================================================================
 // Stdlib.List.all - Check if all elements satisfy predicate
 // ===================================================================
 
-Stdlib.List.all(([1L, 2L, 3L]), (fun x -> x > 0L)) = true
-Stdlib.List.all(([1L, 2L, 3L]), (fun x -> x > 2L)) = false
-Stdlib.List.all([], (fun x -> x > 0L)) = true
+Stdlib.List.all(([1s64, 2s64, 3s64]), (fun x -> x > 0s64)) = true
+Stdlib.List.all(([1s64, 2s64, 3s64]), (fun x -> x > 2s64)) = false
+Stdlib.List.all([], (fun x -> x > 0s64)) = true
 
 // ===================================================================
 // Stdlib.List.any - Check if any element satisfies predicate
 // ===================================================================
 
-Stdlib.List.any(([1L, 2L, 3L]), (fun x -> x > 2L)) = true
-Stdlib.List.any(([1L, 2L, 3L]), (fun x -> x > 10L)) = false
-Stdlib.List.any([], (fun x -> x > 0L)) = false
+Stdlib.List.any(([1s64, 2s64, 3s64]), (fun x -> x > 2s64)) = true
+Stdlib.List.any(([1s64, 2s64, 3s64]), (fun x -> x > 10s64)) = false
+Stdlib.List.any([], (fun x -> x > 0s64)) = false
 
 // ===================================================================
 // Stdlib.List.last - Get last element or None
 // ===================================================================
 
-Stdlib.Option.withDefault((Stdlib.List.last ([1L, 2L, 3L])), 0L) = 3L
-Stdlib.Option.withDefault((Stdlib.List.last ([42L])), 0L) = 42L
+Stdlib.Option.withDefault((Stdlib.List.last ([1s64, 2s64, 3s64])), 0s64) = 3s64
+Stdlib.Option.withDefault((Stdlib.List.last ([42s64])), 0s64) = 42s64
 Stdlib.Option.isNone (Stdlib.List.last([])) = true
 
 // ===================================================================
 // Stdlib.List.dropLast - Remove last element
 // ===================================================================
 
-Stdlib.List.length (Stdlib.List.dropLast ([1L, 2L, 3L, 4L, 5L])) = 4L
-Stdlib.List.length (Stdlib.List.dropLast ([1L])) = 0L
-Stdlib.List.length (Stdlib.List.dropLast([])) = 0L
-match Stdlib.List.dropLast ([1L, 2L, 3L]) with | [a, b] -> a + b | _ -> 0L = 3L
+Stdlib.List.length (Stdlib.List.dropLast ([1s64, 2s64, 3s64, 4s64, 5s64])) = 4s64
+Stdlib.List.length (Stdlib.List.dropLast ([1s64])) = 0s64
+Stdlib.List.length (Stdlib.List.dropLast([])) = 0s64
+match Stdlib.List.dropLast ([1s64, 2s64, 3s64]) with | [a, b] -> a + b | _ -> 0s64 = 3s64
 
 // ===================================================================
 // Stdlib.List.range - Generate list of integers
 // ===================================================================
 
-Stdlib.List.length (Stdlib.List.range(0L, 5L)) = 6L
-Stdlib.List.length (Stdlib.List.range(0L, 0L)) = 1L
-Stdlib.List.length (Stdlib.List.range(5L, 3L)) = 0L
-match Stdlib.List.range(1L, 3L) with | [a, b, c] -> a + b + c | _ -> 0L = 6L
+Stdlib.List.length (Stdlib.List.range(0s64, 5s64)) = 6s64
+Stdlib.List.length (Stdlib.List.range(0s64, 0s64)) = 1s64
+Stdlib.List.length (Stdlib.List.range(5s64, 3s64)) = 0s64
+match Stdlib.List.range(1s64, 3s64) with | [a, b, c] -> a + b + c | _ -> 0s64 = 6s64
 
 // ===================================================================
 // Stdlib.List.repeat - Repeat value n times
 // ===================================================================
 
-Stdlib.List.length (Stdlib.List.repeat(5L, 42L)) = 5L
-Stdlib.List.length (Stdlib.List.repeat(0L, 1L)) = 0L
-match Stdlib.List.repeat(3L, 7L) with | [a, b, c] -> a + b + c | _ -> 0L = 21L
+Stdlib.List.length (Stdlib.List.repeat(5s64, 42s64)) = 5s64
+Stdlib.List.length (Stdlib.List.repeat(0s64, 1s64)) = 0s64
+match Stdlib.List.repeat(3s64, 7s64) with | [a, b, c] -> a + b + c | _ -> 0s64 = 21s64
 
 // ===================================================================
 // Stdlib.List.indexedMap - Map with index
 // ===================================================================
 
 // Sum of index + value for [10, 20, 30] = (0+10) + (1+20) + (2+30) = 63
-Stdlib.List.fold((Stdlib.List.indexedMap(([10L, 20L, 30L]), (fun i x -> let index = i in Stdlib.Int64.add(x, index)))), 0L, (fun acc x -> acc + x)) = 63L
-Stdlib.List.length (Stdlib.List.indexedMap(([1L, 2L, 3L, 4L]), (fun i x -> x))) = 4L
-let target = 10L in Stdlib.List.length (Stdlib.List.indexedMap(([1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L, 9L, 10L, 11L]), (fun i x -> if i == target then 99L else x))) = stdout="11\n" stderr="" disable_opt_inline=true
+Stdlib.List.fold((Stdlib.List.indexedMap(([10s64, 20s64, 30s64]), (fun i x -> let index = i in Stdlib.Int64.add(x, index)))), 0s64, (fun acc x -> acc + x)) = 63s64
+Stdlib.List.length (Stdlib.List.indexedMap(([1s64, 2s64, 3s64, 4s64]), (fun i x -> x))) = 4s64
+let target = 10s64 in Stdlib.List.length (Stdlib.List.indexedMap(([1s64, 2s64, 3s64, 4s64, 5s64, 6s64, 7s64, 8s64, 9s64, 10s64, 11s64]), (fun i x -> if i == target then 99s64 else x))) = stdout="11\n" stderr="" disable_opt_inline=true
 // ===================================================================
 // Stdlib.List.partition - Split list by predicate
 // ===================================================================
 
-match Stdlib.List.partition(([1L, 2L, 3L, 4L, 5L]), (fun x -> x > 2L)) with | (trues, falses) -> Stdlib.List.length(trues) | _ -> 0L = 3L
-match Stdlib.List.partition(([1L, 2L, 3L, 4L, 5L]), (fun x -> x > 2L)) with | (trues, falses) -> Stdlib.List.length(falses) | _ -> 0L = 2L
+match Stdlib.List.partition(([1s64, 2s64, 3s64, 4s64, 5s64]), (fun x -> x > 2s64)) with | (trues, falses) -> Stdlib.List.length(trues) | _ -> 0s64 = 3s64
+match Stdlib.List.partition(([1s64, 2s64, 3s64, 4s64, 5s64]), (fun x -> x > 2s64)) with | (trues, falses) -> Stdlib.List.length(falses) | _ -> 0s64 = 2s64
 // ===================================================================
 // Stdlib.List.all - Check if all satisfy predicate (alias for forAll)
 // ===================================================================
@@ -200,33 +200,33 @@ match Stdlib.List.partition(([1L, 2L, 3L, 4L, 5L]), (fun x -> x > 2L)) with | (t
 // List memory reclamation regression
 // ===================================================================
 let memReclaimMakeHelper (n: Int64) (acc: List<Int64>) : List<Int64> =
-    if n <= 0L then acc
-    else memReclaimMakeHelper((n - 1L), (Stdlib.List.push(acc, n)))
+    if n <= 0s64 then acc
+    else memReclaimMakeHelper((n - 1s64), (Stdlib.List.push(acc, n)))
 
 let memReclaimMake (n: Int64) : List<Int64> =
     memReclaimMakeHelper(n, [])
 
 let memReclaimBurn (iters: Int64) (total: Int64) : Int64 =
-    if iters <= 0L then total
+    if iters <= 0s64 then total
     else
-        let l = memReclaimMake(400L) in
+        let l = memReclaimMake(400s64) in
         let len = Stdlib.List.length(l) in
-        memReclaimBurn((iters - 1L), (total + len))
+        memReclaimBurn((iters - 1s64), (total + len))
 
-memReclaimBurn(10000L, 0L) = stdout="4000000\n" stderr=""
+memReclaimBurn(10000s64, 0s64) = stdout="4000000\n" stderr=""
 
 // ===================================================================
 // Stdlib.List.append in a loop, on shared and dropped lists; long filters
 // ===================================================================
 
-let xs = Stdlib.List.fold((Stdlib.List.range(1L, 5000L)), [], (fun acc x -> Stdlib.List.append(acc, x))) in Stdlib.List.length(xs) + Stdlib.List.fold(xs, 0L, (fun a b -> a + b)) = 12507500L
-let xs = Stdlib.List.fold((Stdlib.List.range(1L, 5000L)), [], (fun acc x -> Stdlib.List.append(acc, x))) in Stdlib.List.getAt(xs, 4999L) = Some(5000L)
-let xs = Stdlib.List.fold((Stdlib.List.range(1L, 1200L)), [], (fun acc x -> Stdlib.List.append(acc, x))) in xs = Stdlib.List.range(1L, 1200L)
-let base = Stdlib.List.range(1L, 100L) in let more = Stdlib.List.append(base, 101L) in let other = Stdlib.List.append(base, 0L) in Stdlib.List.length(base) * 10000L + Stdlib.List.length(more) * 100L + Stdlib.List.length(other) = 1010201L
-let base = Stdlib.List.range(1L, 100L) in let more = Stdlib.List.append(base, 101L) in let other = Stdlib.List.append(base, 0L) in (Stdlib.List.getAt(more, 100L), Stdlib.List.getAt(other, 100L), Stdlib.List.getAt(base, 99L)) = (Some(101L), Some(0L), Some(100L))
-let xs = Stdlib.List.drop((Stdlib.List.range(1L, 1100L)), 1000L) in Stdlib.List.append(xs, 7L) = Stdlib.List.append((Stdlib.List.range(1001L, 1100L)), 7L)
-Stdlib.List.filter((Stdlib.List.range(1L, 1000L)), (fun x -> x % 250L == 0L)) = [250L, 500L, 750L, 1000L]
-Stdlib.List.length (Stdlib.List.filter((Stdlib.List.map((Stdlib.List.range(1L, 1000L)), (fun x -> Stdlib.Int64.toString(x)))), (fun s -> Stdlib.String.length(s) == 2L))) = 90L
+let xs = Stdlib.List.fold((Stdlib.List.range(1s64, 5000s64)), [], (fun acc x -> Stdlib.List.append(acc, x))) in Stdlib.List.length(xs) + Stdlib.List.fold(xs, 0s64, (fun a b -> a + b)) = 12507500s64
+let xs = Stdlib.List.fold((Stdlib.List.range(1s64, 5000s64)), [], (fun acc x -> Stdlib.List.append(acc, x))) in Stdlib.List.getAt(xs, 4999s64) = Some(5000s64)
+let xs = Stdlib.List.fold((Stdlib.List.range(1s64, 1200s64)), [], (fun acc x -> Stdlib.List.append(acc, x))) in xs = Stdlib.List.range(1s64, 1200s64)
+let base = Stdlib.List.range(1s64, 100s64) in let more = Stdlib.List.append(base, 101s64) in let other = Stdlib.List.append(base, 0s64) in Stdlib.List.length(base) * 10000s64 + Stdlib.List.length(more) * 100s64 + Stdlib.List.length(other) = 1010201s64
+let base = Stdlib.List.range(1s64, 100s64) in let more = Stdlib.List.append(base, 101s64) in let other = Stdlib.List.append(base, 0s64) in (Stdlib.List.getAt(more, 100s64), Stdlib.List.getAt(other, 100s64), Stdlib.List.getAt(base, 99s64)) = (Some(101s64), Some(0s64), Some(100s64))
+let xs = Stdlib.List.drop((Stdlib.List.range(1s64, 1100s64)), 1000s64) in Stdlib.List.append(xs, 7s64) = Stdlib.List.append((Stdlib.List.range(1001s64, 1100s64)), 7s64)
+Stdlib.List.filter((Stdlib.List.range(1s64, 1000s64)), (fun x -> x % 250s64 == 0s64)) = [250s64, 500s64, 750s64, 1000s64]
+Stdlib.List.length (Stdlib.List.filter((Stdlib.List.map((Stdlib.List.range(1s64, 1000s64)), (fun x -> Stdlib.Int64.toString(x)))), (fun s -> Stdlib.String.length(s) == 2s64))) = 90s64
 
 // ===================================================================
 // NOTE: Functions disabled due to compiler bugs

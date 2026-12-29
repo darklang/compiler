@@ -25,8 +25,8 @@ let branchyDetails (change: BranchyChange) (codeOnly: Bool) : List<String> =
     if Stdlib.List.isEmpty(change.usedBy) then [ branchyDim("  nothing") ]
     else
       let shown = change.usedBy |> Stdlib.List.map (fun n -> "  " + branchyName(n)) in
-      let more = Stdlib.List.length(change.usedBy) - 3L in
-      if more > 0L then Stdlib.List.append(shown, (branchyDim("more"))) else shown in
+      let more = Stdlib.List.length(change.usedBy) - 3s64 in
+      if more > 0s64 then Stdlib.List.append(shown, (branchyDim("more"))) else shown in
   let tests =
     if codeOnly && Stdlib.List.isEmpty(change.results) then []
     else if isTest && Stdlib.List.isEmpty(change.tests) then []

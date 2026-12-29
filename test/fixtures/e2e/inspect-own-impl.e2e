@@ -4,7 +4,7 @@ type InspectOwnPort = { number: Int64 }
 type InspectOwnPair = { left: InspectOwnPort, right: Int64 }
 impl Stdlib.Inspect for InspectOwnPort =
   let inspect (p: InspectOwnPort) : String = "Port(" + Stdlib.Int64.toString(p.number) + ")"
-Stdlib.inspect (InspectOwnPort { number = 80L }) = "Port(80)"
-Stdlib.inspect([InspectOwnPort { number = 80L }]) = "[Port(80)]"
-Stdlib.inspect (Stdlib.Option.Option.Some (InspectOwnPort { number = 443L })) = "Some(Port(443))"
-Stdlib.String.contains((Stdlib.inspect (InspectOwnPair { left = InspectOwnPort { number = 1L }, right = 2L })), "left: Port(1)") = true
+Stdlib.inspect (InspectOwnPort { number = 80s64 }) = "Port(80)"
+Stdlib.inspect([InspectOwnPort { number = 80s64 }]) = "[Port(80)]"
+Stdlib.inspect (Stdlib.Option.Option.Some (InspectOwnPort { number = 443s64 })) = "Some(Port(443))"
+Stdlib.String.contains((Stdlib.inspect (InspectOwnPair { left = InspectOwnPort { number = 1s64 }, right = 2s64 })), "left: Port(1)") = true

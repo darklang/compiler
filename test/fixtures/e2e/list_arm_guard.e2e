@@ -27,9 +27,9 @@ let guardedListArm (xs: List<Int64>): String =
   | [a, b] when a < b -> "ascending pair"
   | [_, _] -> "pair"
   | _ -> "other"
-guardedListArm([2L, 1L]) = "pair"
-guardedListArm([1L, 2L]) = "ascending pair"
-guardedListArm([1L]) = "other"
+guardedListArm([2s64, 1s64]) = "pair"
+guardedListArm([1s64, 2s64]) = "ascending pair"
+guardedListArm([1s64]) = "other"
 
 let guardedConsBinds (xs: List<BigInt>): BigInt =
   match xs with

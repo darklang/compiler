@@ -8,45 +8,45 @@
 // - If with complex conditions
 
 // Simple if/else with boolean literals
-if true then 42L else 0L = 42L
-if false then 0L else 99L = 99L
+if true then 42s64 else 0s64 = 42s64
+if false then 0s64 else 99s64 = 99s64
 
 // If with comparisons
-if 5L > 3L then 1L else 2L = 1L
-if 1L > 10L then 100L else 200L = 200L
+if 5s64 > 3s64 then 1s64 else 2s64 = 1s64
+if 1s64 > 10s64 then 100s64 else 200s64 = 200s64
 
 // If with arithmetic in branches
-if true then 10L + 5L else 20L - 3L = 15L
+if true then 10s64 + 5s64 else 20s64 - 3s64 = 15s64
 
 // Nested if expressions
-if true then (if false then 1L else 2L) else 3L = 2L
+if true then (if false then 1s64 else 2s64) else 3s64 = 2s64
 
 // If with let bindings
-let x = 10L in if x > 5L then 100L else 0L = 100L
-let y = 3L in if y > 5L then 100L else 50L = 50L
+let x = 10s64 in if x > 5s64 then 100s64 else 0s64 = 100s64
+let y = 3s64 in if y > 5s64 then 100s64 else 50s64 = 50s64
 
 // Complex conditions
-if 2L + 3L == 5L then 42L else 0L = 42L
+if 2s64 + 3s64 == 5s64 then 42s64 else 0s64 = 42s64
 
 // Boolean operators in conditions
-if true && false then 1L else 2L = 2L
-if true || false then 10L else 20L = 10L
+if true && false then 1s64 else 2s64 = 2s64
+if true || false then 10s64 else 20s64 = 10s64
 
 // Multiple operations
-let x = 5L in let y = 3L in if x > y then x + y else x - y = 8L
+let x = 5s64 in let y = 3s64 in if x > y then x + y else x - y = 8s64
 
 // If-expressions in atom position (sub-expressions)
-(if true then 5L else 10L) + 3L = 8L
-(if false then 5L else 10L) + 3L = 13L
-2L * (if true then 3L else 4L) = 6L
-(if 1L < 2L then 100L else 200L) - 50L = 50L
+(if true then 5s64 else 10s64) + 3s64 = 8s64
+(if false then 5s64 else 10s64) + 3s64 = 13s64
+2s64 * (if true then 3s64 else 4s64) = 6s64
+(if 1s64 < 2s64 then 100s64 else 200s64) - 50s64 = 50s64
 
 // If in both operands
-(if true then 1L else 2L) + (if false then 3L else 4L) = 5L
+(if true then 1s64 else 2s64) + (if false then 3s64 else 4s64) = 5s64
 
 // Nested if in atom position
-(if true then (if false then 1L else 2L) else 3L) + 10L = 12L
+(if true then (if false then 1s64 else 2s64) else 3s64) + 10s64 = 12s64
 
 // Let binding with if in atom position
-let x = if true then 42L else 99L in x = 42L
-let y = (if false then 10L else 20L) + 5L in y = 25L
+let x = if true then 42s64 else 99s64 in x = 42s64
+let y = (if false then 10s64 else 20s64) + 5s64 in y = 25s64

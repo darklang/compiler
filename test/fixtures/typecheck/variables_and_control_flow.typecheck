@@ -1,35 +1,35 @@
 // Variable and control flow type checking tests
 
 // Let bindings - integers
-let x = 5L in x : int
-let x = 2L in let y = 3L in x + y : int
-let x = 10L in x * 2L : int
+let x = 5s64 in x : int
+let x = 2s64 in let y = 3s64 in x + y : int
+let x = 10s64 in x * 2s64 : int
 
 // Let bindings - booleans
 let x = true in x : bool
 let x = false in x : bool
-let x = 1L == 1L in x : bool
+let x = 1s64 == 1s64 in x : bool
 let x = true in let y = false in x && y : bool
 
 // Shadowing
-let x = 5L in let x = 10L in x : int
+let x = 5s64 in let x = 10s64 in x : int
 let x = true in let x = false in x : bool
 
 // If expressions - same type in both branches
-if true then 42L else 0L : int
-if false then 10L else 20L : int
-if 5L > 3L then 1L else 2L : int
+if true then 42s64 else 0s64 : int
+if false then 10s64 else 20s64 : int
+if 5s64 > 3s64 then 1s64 else 2s64 : int
 
 // If with booleans
 if true then true else false : bool
-if 1L == 2L then false else true : bool
+if 1s64 == 2s64 then false else true : bool
 
 // Nested if
-if true then (if false then 1L else 2L) else 3L : int
+if true then (if false then 1s64 else 2s64) else 3s64 : int
 
 // If with let bindings
-let x = 10L in if x > 5L then 100L else 0L : int
-let x = true in if x then 1L else 0L : int
+let x = 10s64 in if x > 5s64 then 100s64 else 0s64 : int
+let x = true in if x then 1s64 else 0s64 : int
 
 // Complex control flow
-let x = 5L in let y = 3L in if x > y then x + y else x - y : int
+let x = 5s64 in let y = 3s64 in if x > y then x + y else x - y : int

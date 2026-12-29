@@ -133,14 +133,14 @@ let __point(spki: Blob): Stdlib.Result.Result<Stdlib.__P256.Affine, String> =
     | Some((start, end_)) ->
       if end_ != length then Error("Invalid P-256 SubjectPublicKeyInfo")
       else
-        let algorithm = Stdlib.Blob.slice(spki, start, 21L) in
+        let algorithm = Stdlib.Blob.slice(spki, start, 21s64) in
         if Stdlib.Blob.toHex(algorithm) !=
            "301306072A8648CE3D020106082A8648CE3D030107" ||
-           Stdlib.Blob.toHex(Stdlib.Blob.slice(spki, 23L, 4L)) != "03420004" then
+           Stdlib.Blob.toHex(Stdlib.Blob.slice(spki, 23s64, 4s64)) != "03420004" then
           Error("Invalid P-256 SubjectPublicKeyInfo")
         else
-          let x = Stdlib.__P256.__fromBytes(Stdlib.Blob.slice(spki, 27L, 32L), 0, 0z) in
-          let y = Stdlib.__P256.__fromBytes(Stdlib.Blob.slice(spki, 59L, 32L), 0, 0z) in
+          let x = Stdlib.__P256.__fromBytes(Stdlib.Blob.slice(spki, 27s64, 32s64), 0, 0z) in
+          let y = Stdlib.__P256.__fromBytes(Stdlib.Blob.slice(spki, 59s64, 32s64), 0, 0z) in
           let point = Stdlib.__P256.Affine { x = x, y = y } in
           if Stdlib.__P256.__onCurve(point, Stdlib.__P256.__p()) then Ok(point)
           else Error("P-256 public point is not on curve")

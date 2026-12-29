@@ -1,18 +1,18 @@
 // Verifies that interpreter-style top-level values initialize once and are available to expressions.
 
-val parityAnswer = 41L
+val parityAnswer = 41s64
 val parityWords = ["compiler", "interpreter"]
 val parityWordCount = Stdlib.List.length(parityWords)
-val initializedOnce = Stdlib.Int64.random((-9223372036854775808L), 9223372036854775807L)
-val parityOffset = 40L
-val scopedRandom = Stdlib.Int64.random((-9223372036854775808L), 9223372036854775807L)
+val initializedOnce = Stdlib.Int64.random((-9223372036854775808s64), 9223372036854775807s64)
+val parityOffset = 40s64
+val scopedRandom = Stdlib.Int64.random((-9223372036854775808s64), 9223372036854775807s64)
 let addParityOffset (value: Int64): Int64 = parityOffset + value
 let parityIdentity<'a> (value: a): a = value
 let observesOneScopedValue (ignored: Unit): Bool = scopedRandom == scopedRandom
 
-parityAnswer + 1L = 42L
-parityWordCount = 2L
+parityAnswer + 1s64 = 42s64
+parityWordCount = 2s64
 initializedOnce == initializedOnce = true
-addParityOffset(2L) = 42L
-parityIdentity<Int64>(parityAnswer) = 41L
+addParityOffset(2s64) = 42s64
+parityIdentity<Int64>(parityAnswer) = 41s64
 observesOneScopedValue () = true

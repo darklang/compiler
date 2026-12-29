@@ -51,7 +51,7 @@
  | Ok s -> Stdlib.__Tls13.trafficKeys(s)
            |> Stdlib.Result.map (fun keys ->
                 (Stdlib.Blob.toHex(keys.key), Stdlib.Blob.toHex(keys.iv), keys.sequence)))
-  = Ok (("CBEE7571C611039CA327A2E879DFCD45", "3F22FBB61C1412E692986D64", 0L))
+  = Ok (("CBEE7571C611039CA327A2E879DFCD45", "3F22FBB61C1412E692986D64", 0s64))
 
 (let secret = Stdlib.Blob.fromHex("0000000000000000000000000000000000000000000000000000000000000000")
  match secret with
@@ -60,7 +60,7 @@
      match Stdlib.__Tls13.trafficKeys(s) with
      | Error message -> Error(message)
      | Ok keys ->
-         match Stdlib.__Tls13.sealRecord(keys, 23L, (Stdlib.String.toBlob("hello"))) with
+         match Stdlib.__Tls13.sealRecord(keys, 23s64, (Stdlib.String.toBlob("hello"))) with
          | Error message -> Error(message)
          | Ok sealed ->
              match Stdlib.__Tls13.parseRecord(sealed.bytes) with
@@ -70,7 +70,7 @@
                  |> Stdlib.Result.map (fun opened ->
                       (opened.contentType, Stdlib.Blob.toHex(opened.content),
                        opened.nextKeys.sequence, sealed.nextKeys.sequence)))
-  = Ok ((23L, "68656C6C6F", 1L, 1L))
+  = Ok ((23s64, "68656C6C6F", 1s64, 1s64))
 
 (let secret = Stdlib.Blob.fromHex("0000000000000000000000000000000000000000000000000000000000000000")
  match secret with
@@ -79,7 +79,7 @@
      match Stdlib.__Tls13.trafficKeys(s) with
      | Error message -> Error(message)
      | Ok keys ->
-         match Stdlib.__Tls13.sealRecord(keys, 22L, (Stdlib.String.toBlob("hello"))) with
+         match Stdlib.__Tls13.sealRecord(keys, 22s64, (Stdlib.String.toBlob("hello"))) with
          | Error message -> Error(message)
          | Ok sealed ->
              match Stdlib.__Tls13.parseRecord(sealed.bytes) with

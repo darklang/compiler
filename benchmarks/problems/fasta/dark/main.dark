@@ -6,17 +6,17 @@
 
 // Get element from ALU at position i (mod 287)
 let getAlu (aluBytes: List<Int64>) (i: Int64) : Int64 =
-    match Stdlib.List.getAt(aluBytes, (i % 287L)) with
+    match Stdlib.List.getAt(aluBytes, (i % 287s64)) with
     | Some v -> v
-    | None -> 0L
+    | None -> 0s64
 
 // Generate repeat fasta checksum
 let makeRepeatFasta (aluBytes: List<Int64>) (n: Int64) (i: Int64) (checksum: Int64) : Int64 =
     if i >= n then checksum
     else
         let c = getAlu(aluBytes, i) in
-        let newChecksum = (checksum + c * (i + 1L)) % 1000000007L in
-        makeRepeatFasta(aluBytes, n, (i + 1L), newChecksum)
+        let newChecksum = (checksum + c * (i + 1s64)) % 1000000007s64 in
+        makeRepeatFasta(aluBytes, n, (i + 1s64), newChecksum)
 
 // Convert probability table to cumulative distribution
 let makeCumulative (table: List<(Int64 * Float)>) (running: Float) : List<(Int64 * Float)> =
@@ -35,24 +35,24 @@ let makeCumulative (table: List<(Int64 * Float)>) (running: Float) : List<(Int64
 // Select element from cumulative table
 let selectRandom (table: List<(Int64 * Float)>) (r: Float) (idx: Int64) : Int64 =
     match Stdlib.List.getAt(table, idx) with
-    | None -> 0L
+    | None -> 0s64
     | Some item ->
         let c = Stdlib.Tuple2.first(item) in
         let p = Stdlib.Tuple2.second(item) in
         if r < p then c
         else
-            if idx + 1L >= Stdlib.List.length(table) then c
-            else selectRandom(table, r, (idx + 1L))
+            if idx + 1s64 >= Stdlib.List.length(table) then c
+            else selectRandom(table, r, (idx + 1s64))
 
 // Generate random fasta checksum - returns (checksum, seed)
 let makeRandomFasta (n: Int64) (table: List<(Int64 * Float)>) (seed: Int64) (i: Int64) (checksum: Int64) : (Int64 * Int64) =
     if i >= n then (checksum, seed)
     else
-        let newSeed = (seed * 3877L + 29573L) % 139968L in
+        let newSeed = (seed * 3877s64 + 29573s64) % 139968s64 in
         let r = Stdlib.Int64.toFloat64(newSeed) / 139968.0 in
-        let c = selectRandom(table, r, 0L) in
-        let newChecksum = (checksum + c * (i + 1L)) % 1000000007L in
-        makeRandomFasta(n, table, newSeed, (i + 1L), newChecksum)
+        let c = selectRandom(table, r, 0s64) in
+        let newChecksum = (checksum + c * (i + 1s64)) % 1000000007s64 in
+        makeRandomFasta(n, table, newSeed, (i + 1s64), newChecksum)
 
 // Full size: n=100000
 // 2n=200000 repeat, 3n=300000 random iub, 5n=500000 random homo
@@ -63,17 +63,17 @@ let benchmarkArg (index: Int64) : Int64 =
     | Error message -> Builtin.crash(message)
 
 // ALU sequence bytes (287 chars)
-let aluBytes = [71L, 71L, 67L, 67L, 71L, 71L, 71L, 67L, 71L, 67L, 71L, 71L, 84L, 71L, 71L, 67L, 84L, 67L, 65L, 67L, 71L, 67L, 67L, 84L, 71L, 84L, 65L, 65L, 84L, 67L, 67L, 67L, 65L, 71L, 67L, 65L, 67L, 84L, 84L, 84L, 71L, 71L, 71L, 65L, 71L, 71L, 67L, 67L, 71L, 65L, 71L, 71L, 67L, 71L, 71L, 71L, 67L, 71L, 71L, 65L, 84L, 67L, 65L, 67L, 67L, 84L, 71L, 65L, 71L, 71L, 84L, 67L, 65L, 71L, 71L, 65L, 71L, 84L, 84L, 67L, 71L, 65L, 71L, 65L, 67L, 67L, 65L, 71L, 67L, 67L, 84L, 71L, 71L, 67L, 67L, 65L, 65L, 67L, 65L, 84L, 71L, 71L, 84L, 71L, 65L, 65L, 65L, 67L, 67L, 67L, 67L, 71L, 84L, 67L, 84L, 67L, 84L, 65L, 67L, 84L, 65L, 65L, 65L, 65L, 65L, 84L, 65L, 67L, 65L, 65L, 65L, 65L, 65L, 84L, 84L, 65L, 71L, 67L, 67L, 71L, 71L, 71L, 67L, 71L, 84L, 71L, 71L, 84L, 71L, 71L, 67L, 71L, 67L, 71L, 67L, 71L, 67L, 67L, 84L, 71L, 84L, 65L, 65L, 84L, 67L, 67L, 67L, 65L, 71L, 67L, 84L, 65L, 67L, 84L, 67L, 71L, 71L, 71L, 65L, 71L, 71L, 67L, 84L, 71L, 65L, 71L, 71L, 67L, 65L, 71L, 71L, 65L, 71L, 65L, 65L, 84L, 67L, 71L, 67L, 84L, 84L, 71L, 65L, 65L, 67L, 67L, 67L, 71L, 71L, 71L, 65L, 71L, 71L, 67L, 71L, 71L, 65L, 71L, 71L, 84L, 84L, 71L, 67L, 65L, 71L, 84L, 71L, 65L, 71L, 67L, 67L, 71L, 65L, 71L, 65L, 84L, 67L, 71L, 67L, 71L, 67L, 67L, 65L, 67L, 84L, 71L, 67L, 65L, 67L, 84L, 67L, 67L, 65L, 71L, 67L, 67L, 84L, 71L, 71L, 71L, 67L, 71L, 65L, 67L, 65L, 71L, 65L, 71L, 67L, 71L, 65L, 71L, 65L, 67L, 84L, 67L, 67L, 71L, 84L, 67L, 84L, 67L, 65L, 65L, 65L, 65L, 65L] in
-let n = benchmarkArg(0L) in
-let iub = [(97L, 0.27), (99L, 0.12), (103L, 0.12), (116L, 0.27), (66L, 0.02), (68L, 0.02), (72L, 0.02), (75L, 0.02), (77L, 0.02), (78L, 0.02), (82L, 0.02), (83L, 0.02), (86L, 0.02), (87L, 0.02), (89L, 0.02)] in
-let homosapiens = [(97L, 0.3029549426680), (99L, 0.1979883004921), (103L, 0.1975473066391), (116L, 0.3015094502008)] in
+let aluBytes = [71s64, 71s64, 67s64, 67s64, 71s64, 71s64, 71s64, 67s64, 71s64, 67s64, 71s64, 71s64, 84s64, 71s64, 71s64, 67s64, 84s64, 67s64, 65s64, 67s64, 71s64, 67s64, 67s64, 84s64, 71s64, 84s64, 65s64, 65s64, 84s64, 67s64, 67s64, 67s64, 65s64, 71s64, 67s64, 65s64, 67s64, 84s64, 84s64, 84s64, 71s64, 71s64, 71s64, 65s64, 71s64, 71s64, 67s64, 67s64, 71s64, 65s64, 71s64, 71s64, 67s64, 71s64, 71s64, 71s64, 67s64, 71s64, 71s64, 65s64, 84s64, 67s64, 65s64, 67s64, 67s64, 84s64, 71s64, 65s64, 71s64, 71s64, 84s64, 67s64, 65s64, 71s64, 71s64, 65s64, 71s64, 84s64, 84s64, 67s64, 71s64, 65s64, 71s64, 65s64, 67s64, 67s64, 65s64, 71s64, 67s64, 67s64, 84s64, 71s64, 71s64, 67s64, 67s64, 65s64, 65s64, 67s64, 65s64, 84s64, 71s64, 71s64, 84s64, 71s64, 65s64, 65s64, 65s64, 67s64, 67s64, 67s64, 67s64, 71s64, 84s64, 67s64, 84s64, 67s64, 84s64, 65s64, 67s64, 84s64, 65s64, 65s64, 65s64, 65s64, 65s64, 84s64, 65s64, 67s64, 65s64, 65s64, 65s64, 65s64, 65s64, 84s64, 84s64, 65s64, 71s64, 67s64, 67s64, 71s64, 71s64, 71s64, 67s64, 71s64, 84s64, 71s64, 71s64, 84s64, 71s64, 71s64, 67s64, 71s64, 67s64, 71s64, 67s64, 71s64, 67s64, 67s64, 84s64, 71s64, 84s64, 65s64, 65s64, 84s64, 67s64, 67s64, 67s64, 65s64, 71s64, 67s64, 84s64, 65s64, 67s64, 84s64, 67s64, 71s64, 71s64, 71s64, 65s64, 71s64, 71s64, 67s64, 84s64, 71s64, 65s64, 71s64, 71s64, 67s64, 65s64, 71s64, 71s64, 65s64, 71s64, 65s64, 65s64, 84s64, 67s64, 71s64, 67s64, 84s64, 84s64, 71s64, 65s64, 65s64, 67s64, 67s64, 67s64, 71s64, 71s64, 71s64, 65s64, 71s64, 71s64, 67s64, 71s64, 71s64, 65s64, 71s64, 71s64, 84s64, 84s64, 71s64, 67s64, 65s64, 71s64, 84s64, 71s64, 65s64, 71s64, 67s64, 67s64, 71s64, 65s64, 71s64, 65s64, 84s64, 67s64, 71s64, 67s64, 71s64, 67s64, 67s64, 65s64, 67s64, 84s64, 71s64, 67s64, 65s64, 67s64, 84s64, 67s64, 67s64, 65s64, 71s64, 67s64, 67s64, 84s64, 71s64, 71s64, 71s64, 67s64, 71s64, 65s64, 67s64, 65s64, 71s64, 65s64, 71s64, 67s64, 71s64, 65s64, 71s64, 65s64, 67s64, 84s64, 67s64, 67s64, 71s64, 84s64, 67s64, 84s64, 67s64, 65s64, 65s64, 65s64, 65s64, 65s64] in
+let n = benchmarkArg(0s64) in
+let iub = [(97s64, 0.27), (99s64, 0.12), (103s64, 0.12), (116s64, 0.27), (66s64, 0.02), (68s64, 0.02), (72s64, 0.02), (75s64, 0.02), (77s64, 0.02), (78s64, 0.02), (82s64, 0.02), (83s64, 0.02), (86s64, 0.02), (87s64, 0.02), (89s64, 0.02)] in
+let homosapiens = [(97s64, 0.3029549426680), (99s64, 0.1979883004921), (103s64, 0.1975473066391), (116s64, 0.3015094502008)] in
 let iubCum = makeCumulative(iub, 0.0) in
 let homoCum = makeCumulative(homosapiens, 0.0) in
-let c1 = makeRepeatFasta(aluBytes, (n * 2L), 0L, 0L) in
-let result2 = makeRandomFasta((n * 3L), iubCum, 42L, 0L, 0L) in
+let c1 = makeRepeatFasta(aluBytes, (n * 2s64), 0s64, 0s64) in
+let result2 = makeRandomFasta((n * 3s64), iubCum, 42s64, 0s64, 0s64) in
 let c2 = Stdlib.Tuple2.first(result2) in
 let seed2 = Stdlib.Tuple2.second(result2) in
-let result3 = makeRandomFasta((n * 5L), homoCum, seed2, 0L, 0L) in
+let result3 = makeRandomFasta((n * 5s64), homoCum, seed2, 0s64, 0s64) in
 let c3 = Stdlib.Tuple2.first(result3) in
-let total = (c1 + c2 + c3) % 1000000007L in
+let total = (c1 + c2 + c3) % 1000000007s64 in
 Builtin.printLine (Stdlib.Int64.toString(total))

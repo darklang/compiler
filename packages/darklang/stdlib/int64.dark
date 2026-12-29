@@ -167,7 +167,7 @@ let fromUInt64(value: UInt64): Stdlib.Option.Option<Int64> =
     if value <= 9223372036854775807u64 then Some(__uint64_to_int64_bits(value)) else None
 let fromInt128(value: Int128): Stdlib.Option.Option<Int64> =
     let low = __uint64_to_int64_bits(Stdlib.Int128.__low(value)) in
-    let signExtension = if low < 0L then 18446744073709551615u64 else 0u64 in
+    let signExtension = if low < 0s64 then 18446744073709551615u64 else 0u64 in
     if Stdlib.Int128.__high(value) == signExtension then Some(low) else None
 let fromUInt128(value: UInt128): Stdlib.Option.Option<Int64> =
     if Stdlib.UInt128.__high(value) == 0u64 then Stdlib.Int64.fromUInt64(Stdlib.UInt128.__low(value)) else None

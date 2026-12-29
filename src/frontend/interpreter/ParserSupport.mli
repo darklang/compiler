@@ -78,7 +78,7 @@ val advancePos : Tokenizer.pos -> string -> int -> Tokenizer.pos
 val splitTrailingRange :
   parserState -> int -> int -> Tokenizer.tokenRange * Tokenizer.tokenRange
 
-val int64Ranges :
+val integerRanges :
   parserState -> int -> Tokenizer.tokenRange * Tokenizer.tokenRange
 
 val literalTextRanges :

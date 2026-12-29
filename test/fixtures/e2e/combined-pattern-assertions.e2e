@@ -1,33 +1,33 @@
 // Combining pattern assertions must keep compilation bounded.
 let nestedListPatterns () : Stdlib.Test.Result =
   Stdlib.Test.all(
-    [ (match [ [ 1L, 2L ], [ 3L, 4L ] ] with
+    [ (match [ [ 1s64, 2s64 ], [ 3s64, 4s64 ] ] with
        | [] -> "fail"
-       | [ [ 1L, 2L ], [ 3L, 4L ] ] -> "pass"
+       | [ [ 1s64, 2s64 ], [ 3s64, 4s64 ] ] -> "pass"
        | var -> "fail")
       |> Stdlib.Test.equal("pass")
-      (match [ [ 1L, 2L ], [ 3L, 4L ] ] with
-       | [ [ 1L, 2L ], [ 3L, 4L ] ] -> "pass"
+      (match [ [ 1s64, 2s64 ], [ 3s64, 4s64 ] ] with
+       | [ [ 1s64, 2s64 ], [ 3s64, 4s64 ] ] -> "pass"
        | [] -> "fail"
        | var -> "fail")
       |> Stdlib.Test.equal("pass")
-      (match [ [ 1L, 2L ], [ 3L, 4L ] ] with
+      (match [ [ 1s64, 2s64 ], [ 3s64, 4s64 ] ] with
        | [ a, b ] -> $"pass"
        | [] -> "fail")
       |> Stdlib.Test.equal("pass")
-      (match [ [ 1L, 2L ], [] ] with
+      (match [ [ 1s64, 2s64 ], [] ] with
        | [ [], _ ] -> "fail"
-       | [ [ 1L, 2L ], _ ] -> "pass"
+       | [ [ 1s64, 2s64 ], _ ] -> "pass"
        | _ -> "fail")
       |> Stdlib.Test.equal("pass")
-      (match [ [ 1L, 2L ], [ 3L, 4L, 5L ] ] with
-       | [ [ 1L, 2L ], [ _ ] ] -> "fail"
-       | [ [ 1L, 2L ], [ _, _ ] ] -> "fail"
-       | [ [ 1L, 2L ], [ _, _, _ ] ] -> "pass")
+      (match [ [ 1s64, 2s64 ], [ 3s64, 4s64, 5s64 ] ] with
+       | [ [ 1s64, 2s64 ], [ _ ] ] -> "fail"
+       | [ [ 1s64, 2s64 ], [ _, _ ] ] -> "fail"
+       | [ [ 1s64, 2s64 ], [ _, _, _ ] ] -> "pass")
       |> Stdlib.Test.equal("pass")
-      (match [ [ 1L, 2L ], [ 3L, 4L ] ] with
-       | [ [ 1L, 2L, 3L ], [ 4L, 5L, 6L ] ] -> "fail"
-       | [ _, [ 3L, _ ] ] -> "pass"
+      (match [ [ 1s64, 2s64 ], [ 3s64, 4s64 ] ] with
+       | [ [ 1s64, 2s64, 3s64 ], [ 4s64, 5s64, 6s64 ] ] -> "fail"
+       | [ _, [ 3s64, _ ] ] -> "pass"
        | _ -> "fail")
       |> Stdlib.Test.equal("pass") ])
 
@@ -35,14 +35,14 @@ nestedListPatterns () = Stdlib.Test.Result.Pass
 
 let optionPatterns () : Stdlib.Test.Result =
   Stdlib.Test.all(
-    [ (match Stdlib.Option.Option.Some(5L) with
-       | Some 6L -> "fail"
+    [ (match Stdlib.Option.Option.Some(5s64) with
+       | Some 6s64 -> "fail"
        | None -> "fail"
-       | Some 5L -> "pass"
+       | Some 5s64 -> "pass"
        | var -> "fail")
       |> Stdlib.Test.equal("pass")
-      (match Stdlib.Option.Option.Some(5L) with
-       | Some 5L -> "pass"
+      (match Stdlib.Option.Option.Some(5s64) with
+       | Some 5s64 -> "pass"
        | None -> "fail"
        | var -> "fail")
       |> Stdlib.Test.equal("pass")
@@ -55,15 +55,15 @@ let optionPatterns () : Stdlib.Test.Result =
        | None -> "fail"
        | Some msg -> $"pass: {msg}")
       |> Stdlib.Test.equal("pass: hello")
-      (match Stdlib.Option.Option.Some([ 1L, 2L, 3L ]) with
-       | Some [ 1L, 2L, 3L, 4L ] -> "fail"
+      (match Stdlib.Option.Option.Some([ 1s64, 2s64, 3s64 ]) with
+       | Some [ 1s64, 2s64, 3s64, 4s64 ] -> "fail"
        | None -> "fail"
-       | Some [ 1L, 2L, 3L ] -> "pass"
+       | Some [ 1s64, 2s64, 3s64 ] -> "pass"
        | _ -> "fail")
       |> Stdlib.Test.equal("pass")
-      (match Stdlib.Option.Option.Some((1L, 'a')) with
-       | Some((2L, 'b')) -> "fail"
-       | Some((1L, 'a')) -> "pass"
+      (match Stdlib.Option.Option.Some((1s64, 'a')) with
+       | Some((2s64, 'b')) -> "fail"
+       | Some((1s64, 'a')) -> "pass"
        | _ -> "fail")
       |> Stdlib.Test.equal("pass")
       (match Stdlib.Option.Option.Some(5.0) with
@@ -78,6 +78,6 @@ optionPatterns () = Stdlib.Test.Result.Pass
 let joinStringResult (chooseFirst: Bool) (value: Int64) : String =
   "value:" + (match chooseFirst with
               | true -> Stdlib.Int64.toString(value)
-              | false -> Stdlib.Int64.toString (value + 1L))
-joinStringResult(true, 42L) = "value:42"
-joinStringResult(false, 42L) = "value:43"
+              | false -> Stdlib.Int64.toString (value + 1s64))
+joinStringResult(true, 42s64) = "value:42"
+joinStringResult(false, 42s64) = "value:43"

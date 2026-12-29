@@ -7,27 +7,27 @@ module Darklang.Stdlib.UInt16.Tests
 // extremes.
 
 test max =
-  Stdlib.max(65535us, 0us) |> Stdlib.Test.equal(65535us)
+  Stdlib.max(65535u16, 0u16) |> Stdlib.Test.equal(65535u16)
 
 test min =
-  Stdlib.min(65535us, 0us) |> Stdlib.Test.equal(0us)
+  Stdlib.min(65535u16, 0u16) |> Stdlib.Test.equal(0u16)
 
 test clamp =
-  Stdlib.clamp(100us, 0us, 0us) |> Stdlib.Test.equal(0us)
+  Stdlib.clamp(100u16, 0u16, 0u16) |> Stdlib.Test.equal(0u16)
 
 /// Wraps on overflow.
 test toString =
   Stdlib.Test.all(
-    [ Stdlib.display(120us) |> Stdlib.Test.equal("120")
-      Stdlib.display(1us) |> Stdlib.Test.equal("1")
+    [ Stdlib.display(120u16) |> Stdlib.Test.equal("120")
+      Stdlib.display(1u16) |> Stdlib.Test.equal("1")
       // UInt16 lower limit
-      Stdlib.display(0us) |> Stdlib.Test.equal("0")
+      Stdlib.display(0u16) |> Stdlib.Test.equal("0")
       // UInt16 upper limit
-      Stdlib.display(65535us) |> Stdlib.Test.equal("65535") ])
+      Stdlib.display(65535u16) |> Stdlib.Test.equal("65535") ])
 
 test sum =
   Stdlib.Test.all(
-    [ Stdlib.sum(0us, [ 1us, 2us ]) |> Stdlib.Test.equal(3us)
+    [ Stdlib.sum(0u16, [ 1u16, 2u16 ]) |> Stdlib.Test.equal(3u16)
       // wraps on overflow
-      Stdlib.sum(0us, [ 1us, 65535us ]) |> Stdlib.Test.equal(0us) ])
+      Stdlib.sum(0u16, [ 1u16, 65535u16 ]) |> Stdlib.Test.equal(0u16) ])
 

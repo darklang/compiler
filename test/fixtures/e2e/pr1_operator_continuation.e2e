@@ -5,17 +5,17 @@ let layoutOperatorContinuation (a: Int64) (b: Int64): Int64 =
   let total =
     a
     + b
-  total * 2L
+  total * 2s64
 
-layoutOperatorContinuation(1L, 2L) = 6L
+layoutOperatorContinuation(1s64, 2s64) = 6s64
 
 // An inline initializer can also continue when the operator aligns with it.
-(let total = 1L
-             + 2L
- total * 2L) = 6L
+(let total = 1s64
+             + 2s64
+ total * 2s64) = 6s64
 
 // The original F# fixture put '+' left of the initializer's anchor. The
 // current interpreter grammar rejects that spelling before native compilation.
-(let total = 1L
-    + 2L
- total * 2L) = compileerror="expected an expression, found '+'"
+(let total = 1s64
+    + 2s64
+ total * 2s64) = compileerror="expected an expression, found '+'"

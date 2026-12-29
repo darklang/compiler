@@ -5,27 +5,27 @@
 // =====================================================
 
 // Generic identity function with int
-let identity<'t> (x: t) : t = x; identity<Int64>(42L) = 42L
+let identity<'t> (x: t) : t = x; identity<Int64>(42s64) = 42s64
 
 // Identity with bool
 let id<'t> (x: t) : t = x; id<Bool>(true) = true
 
 // Identity with different int value
-let ident<'t> (x: t) : t = x; ident<Int64>(100L) = 100L
+let ident<'t> (x: t) : t = x; ident<Int64>(100s64) = 100s64
 
 // =====================================================
 // Multiple Instantiations
 // =====================================================
 
 // Using identity with different types in same expression
-let myid<'t> (x: t) : t = x; myid<Int64>(40L) + myid<Int64>(2L) = 42L
+let myid<'t> (x: t) : t = x; myid<Int64>(40s64) + myid<Int64>(2s64) = 42s64
 
 // =====================================================
 // Generic Functions with Expressions
 // =====================================================
 
 // Generic function that uses its parameter
-let return_it<'t> (value: t) : t = value; return_it<Int64>(42L) = 42L
+let return_it<'t> (value: t) : t = value; return_it<Int64>(42s64) = 42s64
 
 let ret<'t> (v: t) : t = v; ret<Bool>(false) = false
 
@@ -34,78 +34,78 @@ let ret<'t> (v: t) : t = v; ret<Bool>(false) = false
 // =====================================================
 
 // Use generic result in arithmetic
-let i<'t> (x: t) : t = x; i<Int64>(6L) * i<Int64>(7L) = 42L
+let i<'t> (x: t) : t = x; i<Int64>(6s64) * i<Int64>(7s64) = 42s64
 
-let j<'t> (x: t) : t = x; j<Int64>(10L) + 32L = 42L
+let j<'t> (x: t) : t = x; j<Int64>(10s64) + 32s64 = 42s64
 
 // =====================================================
 // Generic with Let Bindings
 // =====================================================
 
 // Use generic in let binding
-let k<'t> (x: t) : t = x; let x = k<Int64>(21L) in x * 2L = 42L
+let k<'t> (x: t) : t = x; let x = k<Int64>(21s64) in x * 2s64 = 42s64
 
-let l<'t> (x: t) : t = x; let a = l<Int64>(10L) in let b = l<Int64>(32L) in a + b = 42L
+let l<'t> (x: t) : t = x; let a = l<Int64>(10s64) in let b = l<Int64>(32s64) in a + b = 42s64
 
 // =====================================================
 // Type Inference at Call Sites
 // =====================================================
 
 // Basic inference - int inferred from argument
-let inf_id<'t> (x: t) : t = x; inf_id<Int64>(42L) = 42L
+let inf_id<'t> (x: t) : t = x; inf_id<Int64>(42s64) = 42s64
 
 // Bool inference
 let inf_bool<'t> (x: t) : t = x; inf_bool<Bool>(true) = true
 
 // Inference with different int value
-let inf_int2<'t> (x: t) : t = x; inf_int2<Int64>(100L) = 100L
+let inf_int2<'t> (x: t) : t = x; inf_int2<Int64>(100s64) = 100s64
 
 // Multiple calls with inference in expression
-let inf_mult<'t> (x: t) : t = x; inf_mult<Int64>(40L) + inf_mult<Int64>(2L) = 42L
+let inf_mult<'t> (x: t) : t = x; inf_mult<Int64>(40s64) + inf_mult<Int64>(2s64) = 42s64
 
 // Inference with operations on result
-let inf_op<'t> (x: t) : t = x; inf_op<Int64>(6L) * inf_op<Int64>(7L) = 42L
+let inf_op<'t> (x: t) : t = x; inf_op<Int64>(6s64) * inf_op<Int64>(7s64) = 42s64
 
 // Inference with let binding
-let inf_let<'t> (x: t) : t = x; let y = inf_let<Int64>(21L) in y * 2L = 42L
+let inf_let<'t> (x: t) : t = x; let y = inf_let<Int64>(21s64) in y * 2s64 = 42s64
 
 // Mixed explicit and inferred - explicit still works
-let mixed<'t> (x: t) : t = x; mixed<Int64>(20L) + mixed<Int64>(22L) = 42L
+let mixed<'t> (x: t) : t = x; mixed<Int64>(20s64) + mixed<Int64>(22s64) = 42s64
 
 // Inference with bool in conditional
-let inf_cond<'t> (x: t) : t = x; if inf_cond<Bool>(true) then 42L else 0L = 42L
+let inf_cond<'t> (x: t) : t = x; if inf_cond<Bool>(true) then 42s64 else 0s64 = 42s64
 
 // =====================================================
 // Multiple Type Parameters
 // =====================================================
 
 // Two type parameters - return first
-let first<'a, 'b> (a: a) (b: b) : a = a; first<Int64, Bool>(42L, true) = 42L
+let first<'a, 'b> (a: a) (b: b) : a = a; first<Int64, Bool>(42s64, true) = 42s64
 
 // Two type parameters - return second
-let second<'a, 'b> (a: a) (b: b) : b = b; second<Int64, Bool>(42L, true) = true
+let second<'a, 'b> (a: a) (b: b) : b = b; second<Int64, Bool>(42s64, true) = true
 
 // Three type parameters
-let pick1<'a, 'b, 'c> (a: a) (b: b) (c: c) : a = a; pick1<Int64, Bool, Int64>(42L, false, 99L) = 42L
+let pick1<'a, 'b, 'c> (a: a) (b: b) (c: c) : a = a; pick1<Int64, Bool, Int64>(42s64, false, 99s64) = 42s64
 
-let pick2<'a, 'b, 'c> (a: a) (b: b) (c: c) : b = b; pick2<Int64, Bool, Int64>(99L, true, 99L) = true
+let pick2<'a, 'b, 'c> (a: a) (b: b) (c: c) : b = b; pick2<Int64, Bool, Int64>(99s64, true, 99s64) = true
 
-let pick3<'a, 'b, 'c> (a: a) (b: b) (c: c) : c = c; pick3<Int64, Bool, Int64>(99L, false, 42L) = 42L
+let pick3<'a, 'b, 'c> (a: a) (b: b) (c: c) : c = c; pick3<Int64, Bool, Int64>(99s64, false, 42s64) = 42s64
 
 // Type inference with multiple type parameters
-let fst<'a, 'b> (a: a) (b: b) : a = a; fst<Int64, Bool>(10L, true) = 10L
+let fst<'a, 'b> (a: a) (b: b) : a = a; fst<Int64, Bool>(10s64, true) = 10s64
 
-let snd<'a, 'b> (a: a) (b: b) : b = b; snd<Int64, Bool>(10L, false) = false
+let snd<'a, 'b> (a: a) (b: b) : b = b; snd<Int64, Bool>(10s64, false) = false
 
 // Inference with three parameters
-let get1<'a, 'b, 'c> (a: a) (b: b) (c: c) : a = a; get1<Int64, Bool, Bool>(42L, true, false) = 42L
+let get1<'a, 'b, 'c> (a: a) (b: b) (c: c) : a = a; get1<Int64, Bool, Bool>(42s64, true, false) = 42s64
 
-let get2<'a, 'b, 'c> (a: a) (b: b) (c: c) : b = b; get2<Int64, Bool, Bool>(99L, true, false) = true
+let get2<'a, 'b, 'c> (a: a) (b: b) (c: c) : b = b; get2<Int64, Bool, Bool>(99s64, true, false) = true
 
-let get3<'a, 'b, 'c> (a: a) (b: b) (c: c) : c = c; get3<Int64, Bool, Bool>(99L, true, false) = false
+let get3<'a, 'b, 'c> (a: a) (b: b) (c: c) : c = c; get3<Int64, Bool, Bool>(99s64, true, false) = false
 
 // Multiple params with same type
-let both_int<'a, 'b> (a: a) (b: b) : a = a; both_int<Int64, Int64>(42L, 99L) = 42L
+let both_int<'a, 'b> (a: a) (b: b) : a = a; both_int<Int64, Int64>(42s64, 99s64) = 42s64
 
 // Use result in expression
 // Sum payloads with multiple type parameters should preserve float results
@@ -113,70 +113,70 @@ type Result2<'t, 'e> = Ok2 of t | Err2 of e
 let doubleOk (r: Result2<Float, Int64>) : Float = match r with | Ok2 v -> v + v | Err2 _ -> 0.0
 doubleOk (Ok2(2.5)) = 5.0
 
-let fst2<'a, 'b> (a: a) (b: b) : a = a; fst2<Int64, Bool>(40L, true) + 2L = 42L
+let fst2<'a, 'b> (a: a) (b: b) : a = a; fst2<Int64, Bool>(40s64, true) + 2s64 = 42s64
 
 // Multiple params in let binding
-let getfst<'a, 'b> (a: a) (b: b) : a = a; let x = getfst<Int64, Bool>(21L, false) in x * 2L = 42L
+let getfst<'a, 'b> (a: a) (b: b) : a = a; let x = getfst<Int64, Bool>(21s64, false) in x * 2s64 = 42s64
 
 // Missing type argument inference (unused type parameter)
-let phantom<'a, 'b> (x: a) : a = x; phantom<Int64, Bool>(1L) = 1L
+let phantom<'a, 'b> (x: a) : a = x; phantom<Int64, Bool>(1s64) = 1s64
 
 // =====================================================
 // Generic Type Unification in If Expressions
 // =====================================================
 
 // If with generic Option - Some on then, None on else
-type Option1<'t> = None1 | Some1 of t match (if true then Some1(42L) else None1) with | Some1 x -> x | None1 -> 0L = 42L
+type Option1<'t> = None1 | Some1 of t match (if true then Some1(42s64) else None1) with | Some1 x -> x | None1 -> 0s64 = 42s64
 
 // If with generic Option - None on then, Some on else
-type Option2<'t> = None2 | Some2 of t match (if false then None2 else Some2(99L)) with | Some2 x -> x | None2 -> 0L = 99L
+type Option2<'t> = None2 | Some2 of t match (if false then None2 else Some2(99s64)) with | Some2 x -> x | None2 -> 0s64 = 99s64
 
 // If with generic Option - variable holding None
-type Option3<'t> = None3 | Some3 of t let n = None3 in match (if true then Some3(55L) else n) with | Some3 x -> x | None3 -> 0L = 55L
+type Option3<'t> = None3 | Some3 of t let n = None3 in match (if true then Some3(55s64) else n) with | Some3 x -> x | None3 -> 0s64 = 55s64
 
 // If with generic Result type
 // NOTE: Using Int64 for error type. String fails in the test suite
 // but works in manual execution. Needs investigation.
-type Result1<'t, 'e> = Ok1 of t | Err1 of e match (if true then Ok1(42L) else Err1(99L)) with | Ok1 x -> x | Err1 _ -> 0L = 42L
+type Result1<'t, 'e> = Ok1 of t | Err1 of e match (if true then Ok1(42s64) else Err1(99s64)) with | Ok1 x -> x | Err1 _ -> 0s64 = 42s64
 
 // Nested if with generic types
-type Option4<'t> = None4 | Some4 of t match (if true then (if false then None4 else Some4(42L)) else None4) with | Some4 x -> x | None4 -> 0L = 42L
+type Option4<'t> = None4 | Some4 of t match (if true then (if false then None4 else Some4(42s64)) else None4) with | Some4 x -> x | None4 -> 0s64 = 42s64
 
 // =====================================================
 // Lambda Capturing Generic Function Results (Explicit TypeApp)
 // =====================================================
 
 // Lambda captures result of explicit TypeApp - tests TypeApp return type instantiation (c4d-zts)
-let gen_capture_explicit<'t> (x: t) : t = x; let captured = gen_capture_explicit<Int64>(42L) in (fun y -> captured + y)(10L) = 52L
+let gen_capture_explicit<'t> (x: t) : t = x; let captured = gen_capture_explicit<Int64>(42s64) in (fun y -> captured + y)(10s64) = 52s64
 
 // Lambda captures TypeApp result used in stored closure
-let gen_store_explicit<'t> (x: t) : t = x; let ``val`` = gen_store_explicit<Int64>(100L) in let f = fun x -> ``val`` + x in f(5L) = 105L
+let gen_store_explicit<'t> (x: t) : t = x; let `val` = gen_store_explicit<Int64>(100s64) in let f = fun x -> `val` + x in f(5s64) = 105s64
 
 // Multiple type params with explicit TypeApp - capture first result
-let gen_fst_explicit<'a, 'b> (x: a) (y: b) : a = x; let r = gen_fst_explicit<Int64, Bool>(20L, true) in (fun z -> r + z)(22L) = 42L
+let gen_fst_explicit<'a, 'b> (x: a) (y: b) : a = x; let r = gen_fst_explicit<Int64, Bool>(20s64, true) in (fun z -> r + z)(22s64) = 42s64
 
 // Capture Bool result from explicit TypeApp - exposes TVar default bug (c4d-zts)
-let gen_bool<'t> (x: t) : t = x; let flag = gen_bool<Bool>(true) in (fun y -> if flag then y else 0L)(42L) = 42L
+let gen_bool<'t> (x: t) : t = x; let flag = gen_bool<Bool>(true) in (fun y -> if flag then y else 0s64)(42s64) = 42s64
 
 // Capture String result from explicit TypeApp - exposes TVar default bug (c4d-zts)
-let gen_string<'t> (x: t) : t = x; let s = gen_string<String>("hello") in (fun x -> if s == "hello" then x else 0L)(42L) = 42L
+let gen_string<'t> (x: t) : t = x; let s = gen_string<String>("hello") in (fun x -> if s == "hello" then x else 0s64)(42s64) = 42s64
 
 // TypeApp call inside lambda with captured outer value (c4d-zts)
-let gen_inner<'t> (x: t) : t = x; let outer = 10L in (fun x -> gen_inner<Int64>(outer) + x)(32L) = 42L
+let gen_inner<'t> (x: t) : t = x; let outer = 10s64 in (fun x -> gen_inner<Int64>(outer) + x)(32s64) = 42s64
 
 // Checked lambda parameter types survive generic specialization and tuple-pattern lowering
-let checked_ast_pair_id<'t> (value: t) : t = value; let pair = checked_ast_pair_id<(Int64 * Int64)>((20L, 22L)) in (fun (left, right) -> left + right)(pair) = 42L
+let checked_ast_pair_id<'t> (value: t) : t = value; let pair = checked_ast_pair_id<(Int64 * Int64)>((20s64, 22s64)) in (fun (left, right) -> left + right)(pair) = 42s64
 
 // =====================================================
 // Tuple Types as Type Arguments (3+ elements)
 // =====================================================
 
 // 3-element tuple type as generic type argument - tests parseTypeArgType tuple validation
-let tuple3_id<'t> (x: t) : t = x; let tuple = (1L, 2L, 3L) in let (a, b, c) = tuple3_id<(Int64 * Int64 * Int64)>(tuple) in a + b + c = 6L
+let tuple3_id<'t> (x: t) : t = x; let tuple = (1s64, 2s64, 3s64) in let (a, b, c) = tuple3_id<(Int64 * Int64 * Int64)>(tuple) in a + b + c = 6s64
 
 // Match scrutinee from explicit TypeApp preserves payload type (string equality)
 let gen_match_string<'t> (x: t) : t = x
-match gen_match_string<String>("hello") with | s -> if s == ("he" + "llo") then 1L else 0L = 1L
+match gen_match_string<String>("hello") with | s -> if s == ("he" + "llo") then 1s64 else 0s64 = 1s64
 
 // =====================================================
 // Mutation #131: Generic Pattern Variable Type Substitution
@@ -192,22 +192,22 @@ match gen_match_string<String>("hello") with | s -> if s == ("he" + "llo") then 
 type GenOpt<'t> = GenNone | GenSome of t
 
 // Match on GenSome with Int64 payload - tests type substitution in pattern binding
-match GenSome(42L) with | GenSome x -> x + 8L | GenNone -> 0L = 50L
+match GenSome(42s64) with | GenSome x -> x + 8s64 | GenNone -> 0s64 = 50s64
 
 // Match on GenSome with nested arithmetic to verify correct type inference
-match GenSome(10L) with | GenSome x -> x * x + x | GenNone -> 0L = 110L
+match GenSome(10s64) with | GenSome x -> x * x + x | GenNone -> 0s64 = 110s64
 
 // Generic Result-like type with two type parameters
 type GenRes<'t, 'e> = GenOk of t | GenErr of e
 
 // Match with multiple type params - verify type substitution for both params
-match GenOk(7L) with | GenOk x -> x * 6L | GenErr e -> 0L = 42L
+match GenOk(7s64) with | GenOk x -> x * 6s64 | GenErr e -> 0s64 = 42s64
 
 // Match on error branch to verify second type param substitution (using Int64 error to avoid string comparison)
-match GenErr(99L) with | GenOk x -> x | GenErr e -> if e == 99L then 42L else 0L = 42L
+match GenErr(99s64) with | GenOk x -> x | GenErr e -> if e == 99s64 then 42s64 else 0s64 = 42s64
 
 // Nested generic types - GenOpt containing GenRes
-match GenSome (GenOk(21L)) with | GenSome inner -> (match inner with | GenOk v -> v * 2L | GenErr _ -> 0L) | GenNone -> 0L = 42L
+match GenSome (GenOk(21s64)) with | GenSome inner -> (match inner with | GenOk v -> v * 2s64 | GenErr _ -> 0s64) | GenNone -> 0s64 = 42s64
 
 // =====================================================
 // Mutation #218: consolidateBindings TVar preference order
@@ -226,25 +226,25 @@ match GenSome (GenOk(21L)) with | GenSome inner -> (match inner with | GenOk v -
 // Generic function with explicit type application that exercises binding consolidation
 // The identity function is specialized with explicit type, then used with concrete value
 let genId218<'t> (x: t) : t = x
-genId218<Int64>(42L) + 8L = 50L
+genId218<Int64>(42s64) + 8s64 = 50s64
 
 // Generic wrapper that exercises type bindings with List
 let wrapList218<'t> (x: t) : List<t> = [x]
-match wrapList218<Int64>(42L) with | [v] -> v | _ -> 0L = 42L
+match wrapList218<Int64>(42s64) with | [v] -> v | _ -> 0s64 = 42s64
 
 // Type inference with generic Option - binding TVar to concrete type via pattern match
 type Opt218<'t> = None218 | Some218 of t
 let unwrapOpt218<'t> (opt: Opt218<t>) (default: t) : t = match opt with | Some218 v -> v | None218 -> default
-unwrapOpt218<Int64>((Some218(42L)), 0L) = 42L
+unwrapOpt218<Int64>((Some218(42s64)), 0s64) = 42s64
 
 // Two type parameters with different concrete types
 let pair218<'a, 'b> (x: a) (y: b) : (a * b) = (x, y)
-let (first, _) = pair218<Int64, Bool>(42L, true) in first = 42L
+let (first, _) = pair218<Int64, Bool>(42s64, true) in first = 42s64
 
 // Type inference where TVar is bound from multiple sources (argument and return)
 let returnFirst218<'a, 'b> (x: a) (y: b) : a = x
-returnFirst218<Int64, String>(50L, "ignored") - (8L) = 42L
+returnFirst218<Int64, String>(50s64, "ignored") - (8s64) = 42s64
 
 // Generic function body must satisfy declared return type for all type params.
 // This should fail because `x` has type `t`, but return type is unrelated `u`.
-let badReturn<'t, 'u> (x: t): u = x; badReturn<Int64, String>(42L) = compileerror="Expected type parameter 'u', got 't'"
+let badReturn<'t, 'u> (x: t): u = x; badReturn<Int64, String>(42s64) = compileerror="Expected type parameter 'u', got 't'"

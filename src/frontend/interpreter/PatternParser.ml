@@ -30,7 +30,8 @@ let nestedAs state (pattern, next) =
     | TIdent "as", TIdent name ->
         let nameRange = rng state (next + 1) in
         more
-          (WT.MPAs (span (WT.mpRange pattern) nameRange, pattern, (nameRange, name)))
+          (WT.MPAs
+             (span (WT.mpRange pattern) nameRange, pattern, (nameRange, name)))
           (next + 2)
     | _ -> (pattern, next)
   in
@@ -38,7 +39,10 @@ let nestedAs state (pattern, next) =
 
 let float32Pattern state index negative range text =
   let whole, fraction = float32Parts state index text in
-  WT.MPEnum (range, (range, "FLOAT32"), [ WT.MPFloat (range, negative, whole, fraction) ])
+  WT.MPEnum
+    ( range,
+      (range, "FLOAT32"),
+      [ WT.MPFloat (range, negative, whole, fraction) ] )
 
 let decimalPattern state index negative range text =
   let unscaled, scale = decimalParts state index text in
@@ -162,65 +166,65 @@ and parsePatternBaseInner state index =
   | TInt value ->
       (WT.MPInt (rng state index, (rng state index, value)), index + 1)
   | TInt64 value ->
-      let digits, suffix = int64Ranges state index in
+      let digits, suffix = integerRanges state index in
       (WT.MPInt64 (rng state index, (digits, value), suffix), index + 1)
   | TInt32 value ->
-      let digits, suffix = splitTrailingRange state index 1 in
+      let digits, suffix = integerRanges state index in
       (WT.MPInt32 (rng state index, (digits, value), suffix), index + 1)
   | TInt8 value ->
-      let digits, suffix = splitTrailingRange state index 1 in
+      let digits, suffix = integerRanges state index in
       (WT.MPInt8 (rng state index, (digits, value), suffix), index + 1)
   | TUInt8 value ->
-      let digits, suffix = splitTrailingRange state index 2 in
+      let digits, suffix = integerRanges state index in
       (WT.MPUInt8 (rng state index, (digits, value), suffix), index + 1)
   | TInt16 value ->
-      let digits, suffix = splitTrailingRange state index 1 in
+      let digits, suffix = integerRanges state index in
       (WT.MPInt16 (rng state index, (digits, value), suffix), index + 1)
   | TUInt16 value ->
-      let digits, suffix = splitTrailingRange state index 2 in
+      let digits, suffix = integerRanges state index in
       (WT.MPUInt16 (rng state index, (digits, value), suffix), index + 1)
   | TUInt32 value ->
-      let digits, suffix = splitTrailingRange state index 2 in
+      let digits, suffix = integerRanges state index in
       (WT.MPUInt32 (rng state index, (digits, value), suffix), index + 1)
   | TUInt64 value ->
-      let digits, suffix = splitTrailingRange state index 2 in
+      let digits, suffix = integerRanges state index in
       (WT.MPUInt64 (rng state index, (digits, value), suffix), index + 1)
   | TInt128 value ->
-      let digits, suffix = splitTrailingRange state index 1 in
+      let digits, suffix = integerRanges state index in
       (WT.MPInt128 (rng state index, (digits, value), suffix), index + 1)
   | TUInt128 value ->
-      let digits, suffix = splitTrailingRange state index 1 in
+      let digits, suffix = integerRanges state index in
       (WT.MPUInt128 (rng state index, (digits, value), suffix), index + 1)
   | TMinus -> (
       let range = span (rng state index) (rng state (index + 1)) in
       match tok state (index + 1) with
       | TInt value -> (WT.MPInt (range, (range, Z.neg value)), index + 2)
       | TInt64 value ->
-          let digits, suffix = int64Ranges state (index + 1) in
+          let digits, suffix = integerRanges state (index + 1) in
           ( WT.MPInt64
               (range, (span (rng state index) digits, Int64.neg value), suffix),
             index + 2 )
       | TInt32 value ->
-          let digits, suffix = splitTrailingRange state (index + 1) 1 in
+          let digits, suffix = integerRanges state (index + 1) in
           ( WT.MPInt32
               (range, (span (rng state index) digits, Int32.neg value), suffix),
             index + 2 )
       | TInt8 value ->
-          let digits, suffix = splitTrailingRange state (index + 1) 1 in
+          let digits, suffix = integerRanges state (index + 1) in
           ( WT.MPInt8
               ( range,
                 (span (rng state index) digits, FixedInteger.negateInt8 value),
                 suffix ),
             index + 2 )
       | TInt16 value ->
-          let digits, suffix = splitTrailingRange state (index + 1) 1 in
+          let digits, suffix = integerRanges state (index + 1) in
           ( WT.MPInt16
               ( range,
                 (span (rng state index) digits, FixedInteger.negateInt16 value),
                 suffix ),
             index + 2 )
       | TInt128 value ->
-          let digits, suffix = splitTrailingRange state (index + 1) 1 in
+          let digits, suffix = integerRanges state (index + 1) in
           ( WT.MPInt128
               ( range,
                 (span (rng state index) digits, FixedInteger.negateInt128 value),
@@ -250,9 +254,7 @@ and parsePatternBaseInner state index =
       and current = ref (index + 1)
       and scanning = ref true in
       while
-        !scanning
-        && tok state !current <> TRBrace
-        && tok state !current <> TEOF
+        !scanning && tok state !current <> TRBrace && tok state !current <> TEOF
       do
         match tok state !current with
         | TIdent field ->
@@ -303,7 +305,9 @@ and parsePatternBaseInner state index =
         (WT.MPUnit (span (rng state index) (rng state (index + 1))), index + 2)
       else
         let opening = rng state index in
-        let inner, next = nestedAs state (parseMatchPattern state (index + 1)) in
+        let inner, next =
+          nestedAs state (parseMatchPattern state (index + 1))
+        in
         let closing, stop =
           if tok state next = TRParen then (rng state next, next + 1)
           else begin
@@ -323,7 +327,7 @@ and parsePatternBaseInner state index =
                   closing ),
               stop )
         | _ -> (inner, stop))
-  | TLBracket ->
+  | TLBracket -> (
       let opening = rng state index in
       let elements = RevBuffer.create ()
       and current = ref (index + 1)
@@ -336,8 +340,7 @@ and parsePatternBaseInner state index =
       do
         (* `[x, ...rest]` (darklang/dark@0781818): the last element may be a
            rest pattern, which means what `x :: rest` meant. *)
-        if tok state !current = TDotDotDot && RevBuffer.length elements > 0
-        then begin
+        if tok state !current = TDotDotDot && RevBuffer.length elements > 0 then begin
           (* A bare `...` ignores the rest: `[first, ...]`. *)
           let pattern, stop =
             if tok state (!current + 1) = TRBracket then
@@ -350,30 +353,30 @@ and parsePatternBaseInner state index =
           scanning := false
         end
         else
-        (* An element may be an or-pattern, `[x, 1 | 2]`, as in the
+          (* An element may be an or-pattern, `[x, 1 | 2]`, as in the
            interpreter. *)
-        let pattern, stop = nestedAs state (parsePatternOr state !current) in
-        if stop = !current then begin
-          err state DiagnosticCode.unexpected !current
-            ("unexpected " ^ foundDesc state !current ^ " in list pattern");
-          scanning := false
-        end
-        else if tok state stop = TComma then begin
-          RevBuffer.add elements (pattern, Some (rng state stop));
-          current := stop + 1
-        end
-        else if tok state stop = TSemicolon then begin
-          errCollectionSemicolon state stop "list-pattern elements";
-          RevBuffer.add elements (pattern, Some (rng state stop));
-          current := stop + 1
-        end
-        else begin
-          RevBuffer.add elements (pattern, None);
-          if tok state stop <> TRBracket then
-            requireElementSeparator state (WT.mpRange pattern) stop
-              "a comma or newline between list-pattern elements";
-          current := stop
-        end
+          let pattern, stop = nestedAs state (parsePatternOr state !current) in
+          if stop = !current then begin
+            err state DiagnosticCode.unexpected !current
+              ("unexpected " ^ foundDesc state !current ^ " in list pattern");
+            scanning := false
+          end
+          else if tok state stop = TComma then begin
+            RevBuffer.add elements (pattern, Some (rng state stop));
+            current := stop + 1
+          end
+          else if tok state stop = TSemicolon then begin
+            errCollectionSemicolon state stop "list-pattern elements";
+            RevBuffer.add elements (pattern, Some (rng state stop));
+            current := stop + 1
+          end
+          else begin
+            RevBuffer.add elements (pattern, None);
+            if tok state stop <> TRBracket then
+              requireElementSeparator state (WT.mpRange pattern) stop
+                "a comma or newline between list-pattern elements";
+            current := stop
+          end
       done;
       let closing, stop =
         if tok state !current = TRBracket then (rng state !current, !current + 1)
@@ -382,7 +385,7 @@ and parsePatternBaseInner state index =
           (zeroWidthAtEnd (rng state !current), !current)
         end
       in
-      (match !rest with
+      match !rest with
       | None ->
           ( WT.MPList
               (span opening closing, RevBuffer.toList elements, opening, closing),

@@ -162,7 +162,7 @@ let parse(value: String): Stdlib.Result.Result<UInt128, Stdlib.UInt128.ParseErro
                 else Error(Stdlib.UInt128.ParseError.OutOfRange)
 
 let fromInt64(value: Int64): Stdlib.Option.Option<UInt128> =
-    if value >= 0L then Some(Stdlib.UInt128.__fromWords(__int64_to_uint64_bits(value), 0u64)) else None
+    if value >= 0s64 then Some(Stdlib.UInt128.__fromWords(__int64_to_uint64_bits(value), 0u64)) else None
 
 let fromUInt64(value: UInt64): UInt128 = Stdlib.UInt128.__fromWords(value, 0u64)
 let fromInt8(value: Int8): Stdlib.Option.Option<UInt128> = Stdlib.UInt128.fromInt64(__int8_to_int64(value))

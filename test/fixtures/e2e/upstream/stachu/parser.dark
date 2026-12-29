@@ -64,13 +64,13 @@ module BuiltInParsers =
 module NumberParsers =
   // Int64 parser
   // @compiler blocked: compiler-gap
-  (Stachu.Parser.parse((Stachu.Parser.int64 ()), "42 rest")) = Stachu.Parser.ParseResult.Success(42L, " rest")
+  (Stachu.Parser.parse((Stachu.Parser.int64 ()), "42 rest")) = Stachu.Parser.ParseResult.Success(42s64, " rest")
 
   // @compiler blocked: compiler-gap
-  (Stachu.Parser.parse((Stachu.Parser.int64 ()), "-123abc")) = Stachu.Parser.ParseResult.Success(-123L, "abc")
+  (Stachu.Parser.parse((Stachu.Parser.int64 ()), "-123abc")) = Stachu.Parser.ParseResult.Success(-123s64, "abc")
 
   // @compiler blocked: compiler-gap
-  (Stachu.Parser.parse((Stachu.Parser.int64 ()), "0")) = Stachu.Parser.ParseResult.Success(0L, "")
+  (Stachu.Parser.parse((Stachu.Parser.int64 ()), "0")) = Stachu.Parser.ParseResult.Success(0s64, "")
 
   // Float parser
   // @compiler blocked: compiler-gap
@@ -83,7 +83,7 @@ module NumberParsers =
 module Combinators =
   module Succeed =
     // @compiler blocked: compiler-gap
-    (Stachu.Parser.parse((Stachu.Parser.succeed(42L)), "anything")) = Stachu.Parser.ParseResult.Success(42L, "anything")
+    (Stachu.Parser.parse((Stachu.Parser.succeed(42s64)), "anything")) = Stachu.Parser.ParseResult.Success(42s64, "anything")
 
     // @compiler blocked: compiler-gap
     (Stachu.Parser.parse((Stachu.Parser.succeed("value")), "")) = Stachu.Parser.ParseResult.Success("value", "")
@@ -104,8 +104,8 @@ module Combinators =
     // Map with number conversion
     // @compiler blocked: compiler-gap
     (Stachu.Parser.parse(
-      (Stachu.Parser.map((fun n -> n * 2L), (Stachu.Parser.int64 ()))),
-      "21 rest")) = Stachu.Parser.ParseResult.Success(42L, " rest")
+      (Stachu.Parser.map((fun n -> n * 2s64), (Stachu.Parser.int64 ()))),
+      "21 rest")) = Stachu.Parser.ParseResult.Success(42s64, " rest")
 
 
   module AndThen =
@@ -288,7 +288,7 @@ module RealWorldExamples =
           (Stachu.Parser.optionalWhitespace ()),
           (Stachu.Parser.string("=")))),
         (Stachu.Parser.int64 ()))))),
-    "x = 42")) = Stachu.Parser.ParseResult.Success(("x", 42L), "")
+    "x = 42")) = Stachu.Parser.ParseResult.Success(("x", 42s64), "")
 
 
   // Parse a list of numbers: [1, 2, 3] - using inline expression
@@ -307,7 +307,7 @@ module RealWorldExamples =
           (Stachu.Parser.optionalWhitespace ()),
           (Stachu.Parser.optionalWhitespace ()),
           (Stachu.Parser.string(",")))))))),
-    "[1, 2, 3]")) = Stachu.Parser.ParseResult.Success([ 1L, 2L, 3L ], "")
+    "[1, 2, 3]")) = Stachu.Parser.ParseResult.Success([ 1s64, 2s64, 3s64 ], "")
 
 
   // Parse email-like pattern using regex

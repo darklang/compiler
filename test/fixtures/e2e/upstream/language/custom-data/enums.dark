@@ -26,13 +26,13 @@ module Errors =
 
     MyEnum.D = compileerror="Unknown constructor 'Errors.User.MyEnum.D'"
     MyEnum.C = compileerror="Constructor 'Errors.User.MyEnum.C' expects 1 fields"
-    MyEnum.B(5L) = compileerror="Constructor 'Errors.User.MyEnum.B' expects 0 fields"
+    MyEnum.B(5s64) = compileerror="Constructor 'Errors.User.MyEnum.B' expects 0 fields"
     (match MyEnum.C("test") with | C v -> v | _ -> "unmatched") = "test"
     (match MyEnum.C("test") with | 5z -> "unmatched because it's not an int" | C v -> v) = compileerror="Expected TInt, got TSum (\"Errors.User.MyEnum\", [])"
     (match MyEnum.C("test") with | C -> "unmatched because we didn't provide a space for the field") = compileerror="Constructor pattern 'Errors.User.MyEnum.C' has wrong field count"
     (match MyEnum.C("test") with | D -> "unmatched because case name does not exist" | C _ -> 2z) = compileerror="Unknown constructor 'Errors.User.MyEnum.D' in pattern"
 
-    (MyEnum.C(5L)) = compileerror="Expected TString, got TInt64"
+    (MyEnum.C(5s64)) = compileerror="Expected TString, got TInt64"
 module Simple =
   type AorB = | A | B
 
@@ -54,7 +54,7 @@ module Simple =
       | C of Int64
       | D of AorB
 
-    (CorD.C(5L) != CorD.D(AorB.B)) = true
+    (CorD.C(5s64) != CorD.D(AorB.B)) = true
     (CorD.D(AorB.A) == CorD.D(AorB.A)) = true
 
 module MixedCases =
@@ -64,14 +64,14 @@ module MixedCases =
     | Y of i: Int64
     | Z of c: String * i: Int64
 
-  (EnumOfMixedCases.W == (EnumOfMixedCases.Y(1L))) = false
-  (EnumOfMixedCases.Y(1L) == EnumOfMixedCases.Y(1L)) = true
+  (EnumOfMixedCases.W == (EnumOfMixedCases.Y(1s64))) = false
+  (EnumOfMixedCases.Y(1s64) == EnumOfMixedCases.Y(1s64)) = true
 
-  EnumOfMixedCases.X(1L) = compileerror="Expected TString, got TInt64"
+  EnumOfMixedCases.X(1s64) = compileerror="Expected TString, got TInt64"
 
   EnumOfMixedCases.Y("test") = compileerror="Expected TInt64, got TString"
 
-  EnumOfMixedCases.Z(1L) = compileerror="Constructor 'MixedCases.EnumOfMixedCases.Z' expects 2 fields"
+  EnumOfMixedCases.Z(1s64) = compileerror="Constructor 'MixedCases.EnumOfMixedCases.Z' expects 2 fields"
 
   // Test ordering of evaluation
   // @compiler blocked: compiler-gap
@@ -80,17 +80,17 @@ module MixedCases =
   (let values =
     [ EnumOfMixedCases.W
       EnumOfMixedCases.X("testX")
-      EnumOfMixedCases.Y(5L)
-      EnumOfMixedCases.Z("testZ", 2L) ]
-  match Stdlib.List.getAt(values, 3L) with
+      EnumOfMixedCases.Y(5s64)
+      EnumOfMixedCases.Z("testZ", 2s64) ]
+  match Stdlib.List.getAt(values, 3s64) with
   | Some z -> Stdlib.Result.Result.Ok(z)
   | None -> Stdlib.Result.Result.Error("Failure")) =
-    Darklang.Stdlib.Result.Result.Ok(EnumOfMixedCases.Z("testZ", 2L))
+    Darklang.Stdlib.Result.Result.Ok(EnumOfMixedCases.Z("testZ", 2s64))
 
   ([ EnumOfMixedCases.W
      EnumOfMixedCases.X("testX")
-     EnumOfMixedCases.Y(5L)
-     EnumOfMixedCases.Z("testZ", 2L) ]
+     EnumOfMixedCases.Y(5s64)
+     EnumOfMixedCases.Z("testZ", 2s64) ]
   |> Stdlib.List.map (fun v ->
     match v with
     | X s -> "X " + s
@@ -104,18 +104,18 @@ module TuplesVsNonTuples =
     | NotTuple of String * Int64
     | Tuple of (String * Int64)
 
-  (match Tuples.NotTuple("printer broke", 7L) with
-   | NotTuple(reason, 7L) -> reason) = "printer broke"
+  (match Tuples.NotTuple("printer broke", 7s64) with
+   | NotTuple(reason, 7s64) -> reason) = "printer broke"
 
   #compileerror="Constructor 'TuplesVsNonTuples.Tuples.NotTuple' expects 2 fields"
-  (Tuples.NotTuple(("printer broke", 7L))) = error="Expected 2 fields in TuplesVsNonTuples.Tuples.`NotTuple`, but got 1"
+  (Tuples.NotTuple(("printer broke", 7s64))) = error="Expected 2 fields in TuplesVsNonTuples.Tuples.`NotTuple`, but got 1"
 
-  (match Tuples.Tuple(("printer broke", 7L)) with
-   | Tuple((reason, 7L)) -> reason
+  (match Tuples.Tuple(("printer broke", 7s64)) with
+   | Tuple((reason, 7s64)) -> reason
    | _ -> "unmatched") = "printer broke"
 
   #compileerror="Constructor 'TuplesVsNonTuples.Tuples.Tuple' expects 1 fields"
-  Tuples.Tuple("printer broke", 7L) = error="Expected 1 fields in TuplesVsNonTuples.Tuples.`Tuple`, but got 2"
+  Tuples.Tuple("printer broke", 7s64) = error="Expected 1 fields in TuplesVsNonTuples.Tuples.`Tuple`, but got 2"
 
 
 module Recursive =
@@ -146,9 +146,9 @@ module Polymorphism =
       // tuple-pipe thing
       let c = (value, v) |> cmp
 
-      if c < 0L then
+      if c < 0s64 then
         RBTree.Node(color, insert'(left, value, cmp), v, right)
-      elif c > 0L then
+      elif c > 0s64 then
         RBTree.Node(color, left, v, insert'(right, value, cmp))
       else
         RBTree.Node(color, left, value, right)
@@ -170,8 +170,8 @@ module Polymorphism =
 
   (let intCmp =
     fun (x, y) ->
-      if x < y then -1L
-      elif x > y then 1L
-      else 0L
-  ([ 1L, -2L, 5L, 3L ] |> ofList(intCmp) |> toList)
-  == ([ 3L, 5L, -2L, 1L ] |> ofList(intCmp) |> toList)) = true
+      if x < y then -1s64
+      elif x > y then 1s64
+      else 0s64
+  ([ 1s64, -2s64, 5s64, 3s64 ] |> ofList(intCmp) |> toList)
+  == ([ 3s64, 5s64, -2s64, 1s64 ] |> ofList(intCmp) |> toList)) = true

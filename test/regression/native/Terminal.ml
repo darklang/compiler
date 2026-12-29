@@ -15,66 +15,66 @@ let programs =
     ( "identity",
       {|let home = match Stdlib.Cli.Env.home () with | Some path -> "some:" + path | None -> "none" in
 let _ = Stdlib.print (Stdlib.Int64.toString (Builtin.syscallGetuid ()) + "|" + Stdlib.Bool.toString (Stdlib.Cli.Sys.isRoot ()) + "|" + home) in
-0L|}
+0s64|}
     );
     ( "session",
       {|let facts = Stdlib.Cli.Tui.TerminalSupport.currentFacts () in
 let report = $"{Stdlib.Bool.toString(facts.inputIsTerminal)}|{Stdlib.Bool.toString(facts.outputIsTerminal)}|{facts.terminalName}|{Stdlib.Bool.toString (Stdlib.Cli.Stdin.isInteractive ())}|{Stdlib.Bool.toString (Darklang.Cli.Terminal.colorEnabled ())}" in
 let _ = Stdlib.Cli.Posix.fdWrite((Stdlib.Cli.Posix.Fd { __fd = 2z }), (Stdlib.String.toBlob(report))) in
-0L|}
+0s64|}
     );
     ( "size",
       {|let (columns, rows) = Darklang.Cli.Terminal.getSize () in
-let _ = Stdlib.print (Stdlib.Int64.toString(columns) + "|" + Stdlib.Int64.toString(rows)) in 0L|}
+let _ = Stdlib.print (Stdlib.Int64.toString(columns) + "|" + Stdlib.Int64.toString(rows)) in 0s64|}
     );
     ( "key",
       {|let k = Builtin.stdinReadKey () in
 let report = $"{Stdlib.Cli.Stdin.KeyRead.toString(k)}|{k.keyChar}|{Stdlib.Int64.toString(k.repeat)}" in
 let _ = Stdlib.Cli.Posix.fdWrite((Stdlib.Cli.Posix.Fd { __fd = 2z }), (Stdlib.String.toBlob(report))) in
-0L|}
+0s64|}
     );
     ( "keys",
       {|let (a, pending) = Stdlib.Cli.Stdin.readKey (Stdlib.Cli.Stdin.Input.nothing ()) in
 let (b, _) = Stdlib.Cli.Stdin.readKey(pending) in
 let report = $"{Stdlib.Cli.Stdin.KeyRead.toString(a)}:{Stdlib.Int64.toString(a.repeat)}|{Stdlib.Cli.Stdin.KeyRead.toString(b)}:{Stdlib.Int64.toString(b.repeat)}" in
 let _ = Stdlib.Cli.Posix.fdWrite((Stdlib.Cli.Posix.Fd { __fd = 2z }), (Stdlib.String.toBlob(report))) in
-0L|}
+0s64|}
     );
     ( "input",
-      {|let a = Builtin.stdinReadInput(-1L) in
-let b = Builtin.stdinReadInput(-1L) in
-let c = Builtin.stdinReadInput(200L) in
+      {|let a = Builtin.stdinReadInput(-1s64) in
+let b = Builtin.stdinReadInput(-1s64) in
+let c = Builtin.stdinReadInput(200s64) in
 let report = $"{Stdlib.Blob.toHex(a)}|{Stdlib.Blob.toHex(b)}|{Stdlib.Blob.toHex(c)}" in
 let _ = Stdlib.Cli.Posix.fdWrite((Stdlib.Cli.Posix.Fd { __fd = 2z }), (Stdlib.String.toBlob(report))) in
-0L|}
+0s64|}
     );
     ( "raw",
-      {|let _ = Builtin.ioTerminalMode(0L, true, Stdlib.Option.Option.None) in
+      {|let _ = Builtin.ioTerminalMode(0s64, true, Stdlib.Option.Option.None) in
 let show (r: Stdlib.Result.Result<Blob, Int64>) : String = match r with | Ok b -> Stdlib.Blob.toHex(b) | Error e -> "E" + Stdlib.Int64.toString(e) in
 let ready (r: Stdlib.Result.Result<Blob, Int64>) : String = match r with | Ok b -> (if Stdlib.String.endsWith((Stdlib.Blob.toHex(b)), "0000") then "-" else "+") | Error e -> "E" + Stdlib.Int64.toString(e) in
-let p = Builtin.syscallPoll([(0z, 1L)], -1L) in
-let a = Builtin.syscallRead(0z, 4096L) in
-let q = Builtin.syscallPoll([(0z, 1L)], -1L) in
-let b = Builtin.syscallRead(0z, 1L) in
-let c = Builtin.syscallRead(0z, 4096L) in
-let d = Builtin.syscallPoll([(0z, 1L)], 50L) in
-let _ = Builtin.ioTerminalMode(0L, false, Stdlib.Option.Option.None) in
+let p = Builtin.syscallPoll([(0z, 1s64)], -1s64) in
+let a = Builtin.syscallRead(0z, 4096s64) in
+let q = Builtin.syscallPoll([(0z, 1s64)], -1s64) in
+let b = Builtin.syscallRead(0z, 1s64) in
+let c = Builtin.syscallRead(0z, 4096s64) in
+let d = Builtin.syscallPoll([(0z, 1s64)], 50s64) in
+let _ = Builtin.ioTerminalMode(0s64, false, Stdlib.Option.Option.None) in
 let report = ready(p) + show(a) + "|" + ready(q) + show(b) + "|" + show(c) + "|" + ready(d) in
 let _ = Stdlib.Cli.Posix.fdWrite((Stdlib.Cli.Posix.Fd { __fd = 2z }), (Stdlib.String.toBlob(report))) in
-0L|}
+0s64|}
     );
     ( "rawresize",
-      {|let _ = Builtin.ioTerminalMode(0L, true, Stdlib.Option.Option.None) in
-let a = Builtin.syscallPoll([(0z, 1L)], -1L) in
-let _ = Builtin.ioTerminalMode(0L, false, Stdlib.Option.Option.None) in
+      {|let _ = Builtin.ioTerminalMode(0s64, true, Stdlib.Option.Option.None) in
+let a = Builtin.syscallPoll([(0z, 1s64)], -1s64) in
+let _ = Builtin.ioTerminalMode(0s64, false, Stdlib.Option.Option.None) in
 let report = (match a with | Ok _ -> "ready" | Error e -> "E" + Stdlib.Int64.toString(e)) in
 let _ = Stdlib.Cli.Posix.fdWrite((Stdlib.Cli.Posix.Fd { __fd = 2z }), (Stdlib.String.toBlob(report))) in
-0L|}
+0s64|}
     );
     ( "secret",
       {|let value = Stdlib.Cli.Stdin.readSecret () in
 let _ = Stdlib.Cli.Posix.fdWrite((Stdlib.Cli.Posix.Fd { __fd = 2z }), (Stdlib.String.toBlob(value))) in
-0L|}
+0s64|}
     );
     ( "ask",
       {|let answer = Stdlib.Cli.UI.Prompt.ask("Name?") in
@@ -91,24 +91,24 @@ Stdlib.printLine(match answer with | None -> "none" | Some(text) -> "some:" + te
     ( "all",
       {|let value = Stdlib.Cli.Stdin.readAll () |> Stdlib.Result.withDefault("") in
 let _ = Builtin.print(value) in
-0L|}
+0s64|}
     );
     ( "held",
-      {|let _ = Builtin.ioTerminalMode(1L, true, (Stdlib.Option.Option.Some (Stdlib.String.toBlob("<bye>")))) in
-let _ = Builtin.syscallPoll([(0z, 1L)], -1L) in
-0L|}
+      {|let _ = Builtin.ioTerminalMode(1s64, true, (Stdlib.Option.Option.Some (Stdlib.String.toBlob("<bye>")))) in
+let _ = Builtin.syscallPoll([(0z, 1s64)], -1s64) in
+0s64|}
     );
     ( "heldexit",
-      {|let _ = Builtin.ioTerminalMode(1L, true, (Stdlib.Option.Option.Some (Stdlib.String.toBlob("<bye>")))) in
-0L|}
+      {|let _ = Builtin.ioTerminalMode(1s64, true, (Stdlib.Option.Option.Some (Stdlib.String.toBlob("<bye>")))) in
+0s64|}
     );
     ( "heldcrash",
-      {|let _ = Builtin.ioTerminalMode(1L, true, (Stdlib.Option.Option.Some (Stdlib.String.toBlob("<bye>")))) in
-let zero = Stdlib.List.length([1L]) - 1L in
-1L / zero|}
+      {|let _ = Builtin.ioTerminalMode(1s64, true, (Stdlib.Option.Option.Some (Stdlib.String.toBlob("<bye>")))) in
+let zero = Stdlib.List.length([1s64]) - 1s64 in
+1s64 / zero|}
     );
-    ("invalid", {|let _ = Builtin.stdinReadExactly(-1L) in 0L|});
-    ("overflow", {|let _ = Builtin.stdinReadExactly(2147483648L) in 0L|});
+    ("invalid", {|let _ = Builtin.stdinReadExactly(-1s64) in 0s64|});
+    ("overflow", {|let _ = Builtin.stdinReadExactly(2147483648s64) in 0s64|});
   ]
 
 let prepare compiler =

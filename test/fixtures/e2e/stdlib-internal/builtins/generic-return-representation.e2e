@@ -1,11 +1,11 @@
 // Generic return specializations must preserve the body's runtime representation.
-let constantReturn<'a> () : 'a = 5L
+let constantReturn<'a> () : 'a = 5s64
 
-constantReturn<Int64> () = 5L
+constantReturn<Int64> () = 5s64
 constantReturn<String> () = compileerror="Expected TString, got TInt64"
 
-let constantTupleReturn<'a> () : 'a = (5L, true)
-constantTupleReturn<(Int64 * Bool)> () = (5L, true)
+let constantTupleReturn<'a> () : 'a = (5s64, true)
+constantTupleReturn<(Int64 * Bool)> () = (5s64, true)
 constantTupleReturn<String> () = compileerror="Expected TString, got TTuple"
 
 let neverReturns<'a> () : 'a = Builtin.crash("generic return failure")

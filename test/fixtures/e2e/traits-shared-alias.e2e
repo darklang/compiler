@@ -5,5 +5,5 @@ impl SharedAlias for Int64 =
   let show = sharedAliasTarget
 impl SharedAlias for String =
   let show = sharedAliasTarget
-SharedAlias.show(42L) = "shared"
+SharedAlias.show(42s64) = "shared"
 SharedAlias.show("text") = "shared"

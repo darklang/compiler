@@ -4,30 +4,30 @@ module Darklang.Stdlib.Int8.Tests
 
 test abs =
   Stdlib.Test.all(
-    [ Stdlib.abs(-5y) |> Stdlib.Test.equal(5y)
-      Stdlib.abs(5y) |> Stdlib.Test.equal(5y)
-      Stdlib.abs(-128y) |> Stdlib.Test.equal(-128y) ])
+    [ Stdlib.abs(-5s8) |> Stdlib.Test.equal(5s8)
+      Stdlib.abs(5s8) |> Stdlib.Test.equal(5s8)
+      Stdlib.abs(-128s8) |> Stdlib.Test.equal(-128s8) ])
 
 // `Stdlib.max`, `min` and `clamp` are one generic over `Compare`; these check
 // that it reaches this type and that the type's own comparison holds at its
 // extremes.
 
 test max =
-  Stdlib.max(127y, -128y) |> Stdlib.Test.equal(127y)
+  Stdlib.max(127s8, -128s8) |> Stdlib.Test.equal(127s8)
 
 test min =
-  Stdlib.min(127y, -128y) |> Stdlib.Test.equal(-128y)
+  Stdlib.min(127s8, -128s8) |> Stdlib.Test.equal(-128s8)
 
 test clamp =
-  Stdlib.clamp(-100y, 0y, -1y) |> Stdlib.Test.equal(-1y)
+  Stdlib.clamp(-100s8, 0s8, -1s8) |> Stdlib.Test.equal(-1s8)
 
 test toString =
   Stdlib.Test.all(
-    [ Stdlib.display(0y) |> Stdlib.Test.equal("0")
-      Stdlib.display(1y) |> Stdlib.Test.equal("1")
-      Stdlib.display(-1y) |> Stdlib.Test.equal("-1")
+    [ Stdlib.display(0s8) |> Stdlib.Test.equal("0")
+      Stdlib.display(1s8) |> Stdlib.Test.equal("1")
+      Stdlib.display(-1s8) |> Stdlib.Test.equal("-1")
       // Int8 lower limit
-      Stdlib.display(-128y) |> Stdlib.Test.equal("-128")
+      Stdlib.display(-128s8) |> Stdlib.Test.equal("-128")
       // Int8 upper limit
-      Stdlib.display(127y) |> Stdlib.Test.equal("127") ])
+      Stdlib.display(127s8) |> Stdlib.Test.equal("127") ])
 

@@ -6,12 +6,16 @@ schema: 2
 groups:
   Lexing:
     Comments: supported
-    Identifiers and escaped identifiers: supported
+    Identifiers and escaped identifiers:
+      status: supported
+      notes: Quoted source names use a single backtick on each side and exclude whitespace.
     Numeric literals:
       status: partial
       notes: Float literals now preserve the decimal precision specified by their source, reject overflow
         and nonzero underflow, and normalize independently of host formatting. This intentional policy
         change matches merged interpreter PR darklang/dark#5985 and the pinned interpreter revision.
+        Hexadecimal and binary integers use the pinned interpreter suffixes and ranges.
+        Decimal, hexadecimal, and binary integers use the current width suffixes.
     Character literals:
       status: supported
       notes: Malformed quoted characters stay one token in type contexts; character validation reports the error
@@ -19,6 +23,7 @@ groups:
     Quoted strings: supported
     Triple-quoted strings: supported
   Expressions:
+    Local binding capitalization: supported
     Function application and precedence: supported
     Pipelines: supported
     Collection literals: supported

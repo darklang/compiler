@@ -246,8 +246,9 @@ full benchmark gate.
 `PARITY.json` records whether each Dark/Rust source pair is comparable and locks
 the SHA-256 hashes of the audited sources. Entries also record the exact
 sources after moving positional argument indexes to `Int64`
-(`dark_int64_argv_sha256`) and migrating calls to parenthesized argument
-lists (`dark_parenthesized_calls_sha256`). These reviewed versions share
+(`dark_int64_argv_sha256`), migrating calls to parenthesized argument
+lists (`dark_parenthesized_calls_sha256`), and spelling integer widths explicitly
+(`dark_explicit_integer_widths_sha256`). These reviewed versions share
 the same workload contract. `profiles.json` is the single
 authority for ordered suite membership, positional argv workloads, and expected
 stdout for the `full`, `quick`, and `quick-fast` profiles. Every implementation

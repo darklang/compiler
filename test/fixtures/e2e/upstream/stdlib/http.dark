@@ -26,7 +26,7 @@ Stdlib.Http.badRequest("Your request resulted in an error") =
       body = Stdlib.String.toBlob("Your request resulted in an error") }
 
 // @compiler blocked: compiler-gap
-Stdlib.Http.response(200L, (Stdlib.String.toBlob("test"))) =
+Stdlib.Http.response(200s64, (Stdlib.String.toBlob("test"))) =
   Stdlib.Http.Response
     { statusCode = 200
       headers = []
@@ -34,7 +34,7 @@ Stdlib.Http.response(200L, (Stdlib.String.toBlob("test"))) =
 
 // @compiler blocked: compiler-gap
 Stdlib.Http.responseWithHeaders(
-  200L,
+  200s64,
   [ ("Content-Type", "text/html; charset=utf-8") ],
   (Stdlib.String.toBlob("test"))) =
     Stdlib.Http.Response
@@ -42,48 +42,48 @@ Stdlib.Http.responseWithHeaders(
         headers = [ ("Content-Type", "text/html; charset=utf-8") ]
         body = Stdlib.String.toBlob("test") }
 
-Stdlib.Http.notFound () = Stdlib.Http.response(404L, Stdlib.Blob.empty)
+Stdlib.Http.notFound () = Stdlib.Http.response(404s64, Stdlib.Blob.empty)
 
-Stdlib.Http.unauthorized () = Stdlib.Http.response(401L, Stdlib.Blob.empty)
+Stdlib.Http.unauthorized () = Stdlib.Http.response(401s64, Stdlib.Blob.empty)
 
-Stdlib.Http.forbidden () = Stdlib.Http.response(403L, Stdlib.Blob.empty)
+Stdlib.Http.forbidden () = Stdlib.Http.response(403s64, Stdlib.Blob.empty)
 
 // @compiler blocked: compiler-gap
 Stdlib.Http.success (Stdlib.String.toBlob("test")) =
-  Stdlib.Http.response(200L, (Stdlib.String.toBlob("test")))
+  Stdlib.Http.response(200s64, (Stdlib.String.toBlob("test")))
 
 // @compiler blocked: compiler-gap
-Stdlib.Http.responseWithHtml(200L, "test") =
+Stdlib.Http.responseWithHtml(200s64, "test") =
   Stdlib.Http.responseWithHeaders(
-    200L,
+    200s64,
     [ ("Content-Type", "text/html; charset=utf-8") ],
     (Stdlib.String.toBlob("test")))
 
 // @compiler blocked: compiler-gap
-Stdlib.Http.responseWithText(200L, "test") =
+Stdlib.Http.responseWithText(200s64, "test") =
   Stdlib.Http.responseWithHeaders(
-    200L,
+    200s64,
     [ ("Content-Type", "text/plain; charset=utf-8") ],
     (Stdlib.String.toBlob("test")))
 
 // @compiler blocked: compiler-gap
-Stdlib.Http.responseWithJson(200L, "test") =
+Stdlib.Http.responseWithJson(200s64, "test") =
   (Stdlib.Http.responseWithHeaders(
-    200L,
+    200s64,
     [ ("Content-Type", "application/json") ],
     (Stdlib.String.toBlob("test"))))
 
 (Stdlib.Http.redirectTo("")) =
-  Stdlib.Http.responseWithHeaders(302L, [ ("Location", "") ], Stdlib.Blob.empty)
+  Stdlib.Http.responseWithHeaders(302s64, [ ("Location", "") ], Stdlib.Blob.empty)
 
 (Stdlib.Http.redirectTo("bad url")) =
-  Stdlib.Http.responseWithHeaders(302L, [ ("Location", "bad url") ], Stdlib.Blob.empty)
+  Stdlib.Http.responseWithHeaders(302s64, [ ("Location", "bad url") ], Stdlib.Blob.empty)
 
 (Stdlib.Http.redirectTo("http://someothersite.com")) =
-  Stdlib.Http.responseWithHeaders(302L, [ ("Location", "http://someothersite.com") ], Stdlib.Blob.empty)
+  Stdlib.Http.responseWithHeaders(302s64, [ ("Location", "http://someothersite.com") ], Stdlib.Blob.empty)
 
 (Stdlib.Http.redirectTo("/relativeUrl")) =
-  Stdlib.Http.responseWithHeaders(302L, [ ("Location", "/relativeUrl") ], Stdlib.Blob.empty)
+  Stdlib.Http.responseWithHeaders(302s64, [ ("Location", "/relativeUrl") ], Stdlib.Blob.empty)
 
 
 // parseQueryString: ports the old _middleware.dark fixture.

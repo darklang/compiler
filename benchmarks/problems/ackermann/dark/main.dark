@@ -5,9 +5,9 @@
 // A(3, n) creates exponentially many recursive calls.
 
 let ackermann (m: Int64) (n: Int64) : Int64 =
-    if m == 0L then n + 1L
-    else if n == 0L then ackermann((m - 1L), 1L)
-    else ackermann((m - 1L), (ackermann(m, (n - 1L))))
+    if m == 0s64 then n + 1s64
+    else if n == 0s64 then ackermann((m - 1s64), 1s64)
+    else ackermann((m - 1s64), (ackermann(m, (n - 1s64))))
 
 // A(3, 12) = 32765
 // This creates millions of recursive calls
@@ -16,4 +16,4 @@ let benchmarkArg (index: Int64) : Int64 =
     | Ok value -> value
     | Error message -> Builtin.crash(message)
 
-Builtin.printLine (Stdlib.Int64.toString (ackermann((benchmarkArg(0L)), (benchmarkArg(1L)))))
+Builtin.printLine (Stdlib.Int64.toString (ackermann((benchmarkArg(0s64)), (benchmarkArg(1s64)))))

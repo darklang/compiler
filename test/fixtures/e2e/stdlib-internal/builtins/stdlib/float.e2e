@@ -32,17 +32,17 @@ Stdlib.Float64.toInt(0.0) = 0z
 Stdlib.Float64.toInt(100.99) = 100z
 
 // The shared interpreter API returns None for non-finite or out-of-range inputs.
-Stdlib.Int64.fromFloat64(3.9) = Ok(3L)
-Stdlib.Int64.fromFloat64 (-3.9) = Ok(-3L)
-Stdlib.Int64.fromFloat64 (-9223372036854775808.0) = Ok(-9223372036854775808L)
+Stdlib.Int64.fromFloat64(3.9) = Ok(3s64)
+Stdlib.Int64.fromFloat64 (-3.9) = Ok(-3s64)
+Stdlib.Int64.fromFloat64 (-9223372036854775808.0) = Ok(-9223372036854775808s64)
 Stdlib.Int64.fromFloat64(9223372036854775808.0) = Error(Stdlib.Math.NonFinite.Overflow)
 Stdlib.Int64.fromFloat64(Builtin.testNan) = Error(Stdlib.Math.NonFinite.NotANumber)
 Stdlib.Int64.fromFloat64(Builtin.testInfinity) = Error(Stdlib.Math.NonFinite.Overflow)
 
 // Stdlib.Int64.toFloat64
-Stdlib.Int64.toFloat64(42L) = 42.0
-Stdlib.Int64.toFloat64(0L) = 0.0
-Stdlib.Int64.toFloat64 (-100L) = -100.0
+Stdlib.Int64.toFloat64(42s64) = 42.0
+Stdlib.Int64.toFloat64(0s64) = 0.0
+Stdlib.Int64.toFloat64 (-100s64) = -100.0
 
 // Combined operations
 Stdlib.Float64.sqrt (Stdlib.Float64.absoluteValue (-16.0)) = 4.0
@@ -57,9 +57,9 @@ Stdlib.Float64.absoluteValue (-5.0) > 4.0 = true
 
 // Stdlib.Float64.toBits - IEEE 754 bit representation
 // Public bits use the upstream signed Int64 interpretation, returned as Int.
-Stdlib.Float64.toBits(1.0) = 4607182418800017408UL
-Stdlib.Float64.toBits (-1.0) = 13830554455654793216UL
-Stdlib.Float64.toBits(0.0) = 0UL
+Stdlib.Float64.toBits(1.0) = 4607182418800017408u64
+Stdlib.Float64.toBits (-1.0) = 13830554455654793216u64
+Stdlib.Float64.toBits(0.0) = 0u64
 
 // Stdlib.Float64.toString - special cases
 // -0.0 correctly displays as "-0.0" (IEEE 754 signed zero)
@@ -67,14 +67,14 @@ Stdlib.Float64.toString(0.0) = "0.0"
 Stdlib.Float64.toString (-0.0) = "-0.0"
 
 // Interpreter parity: arbitrary-precision directed and nearest rounding
-Stdlib.Float64.ceiling(1.25) = 2L
-Stdlib.Float64.roundUp (-1.25) = -1L
-Stdlib.Float64.floor (-1.25) = -2L
-Stdlib.Float64.roundDown(1.25) = 1L
-Stdlib.Float64.round(2.5) = 2L
-Stdlib.Float64.round(3.5) = 4L
-Stdlib.Float64.roundTowardsZero (-1.75) = -1L
-Stdlib.Float64.truncate (-1.75) = -1L
+Stdlib.Float64.ceiling(1.25) = 2s64
+Stdlib.Float64.roundUp (-1.25) = -1s64
+Stdlib.Float64.floor (-1.25) = -2s64
+Stdlib.Float64.roundDown(1.25) = 1s64
+Stdlib.Float64.round(2.5) = 2s64
+Stdlib.Float64.round(3.5) = 4s64
+Stdlib.Float64.roundTowardsZero (-1.75) = -1s64
+Stdlib.Float64.truncate (-1.75) = -1s64
 Stdlib.Float64.toInt(100000000000000000000.0) = 100000000000000000000z
 Stdlib.Float64.ceiling (1.0 / 0.0) = error="Encountered an out-of-range integer value"
 
@@ -89,7 +89,7 @@ Stdlib.Float64.clampRefusingNaN(0.0, Builtin.testNan, 1.0) = Error("clampRefusin
 Stdlib.Float64.parse(" +.5\t") = Ok(0.5)
 Stdlib.Float64.parse("1.0000000000000002") = Ok(1.0000000000000002)
 Stdlib.Float64.parse("5e-324") = Ok (5e-324)
-Stdlib.Float64.toBits (Stdlib.Result.withDefault((Stdlib.Float64.parse("-0")), 1.0)) = 9223372036854775808UL
+Stdlib.Float64.toBits (Stdlib.Result.withDefault((Stdlib.Float64.parse("-0")), 1.0)) = 9223372036854775808u64
 Stdlib.Float64.parse("") = Error(Stdlib.Float64.ParseError.BadFormat)
 Stdlib.Float64.parse("1e") = Error(Stdlib.Float64.ParseError.BadFormat)
 Stdlib.Float64.parse("1.8e308") = Ok (1.0 / 0.0)
@@ -142,7 +142,7 @@ Stdlib.Float64.toString (3.0 * 0.37) = "1.1099999999999999"
 Stdlib.Float64.power(4.0, (-0.5)) = 0.5
 Stdlib.Float64.power((-2.0), 3.0) = -8.0
 Stdlib.Float64.isNaN (Stdlib.Float64.power((-2.0), 0.5)) = true
-Stdlib.Float64.toBits (Stdlib.Float64.power((-0.0), 3.0)) = 9223372036854775808UL
+Stdlib.Float64.toBits (Stdlib.Float64.power((-0.0), 3.0)) = 9223372036854775808u64
 Stdlib.Float64.power((1e308), 2.0) = 1.0 / 0.0
 Stdlib.Float64.power((1e-300), 2.0) = 0.0
-Stdlib.Float64.toBits (Stdlib.Float64.power(2.0, 0.5)) = 4609047870845172685UL
+Stdlib.Float64.toBits (Stdlib.Float64.power(2.0, 0.5)) = 4609047870845172685u64

@@ -130,7 +130,7 @@ let __responseBytesFor(method: String, config: Stdlib.HttpServer.Config.Config, 
             else
                 match Stdlib.__HttpWire.parseResponseHead("HEAD", bytes) with
                 | Error(_) -> Error("Invalid HTTP response headers")
-                | Ok(head) -> Ok(Stdlib.Blob.slice(bytes, 0L,
+                | Ok(head) -> Ok(Stdlib.Blob.slice(bytes, 0s64,
                     Stdlib.Blob.__byteLength(bytes) - Stdlib.Blob.__byteLength(head.remaining)))
 
 let __responseBytes(method: String, config: Stdlib.HttpServer.Config.Config, response: Stdlib.Http.Response): Stdlib.Result.Result<Blob, String> =

@@ -103,7 +103,7 @@ let check native root =
               {
                 X.name = "native-source-reuse";
                 purpose = NameSyntax.SourceUnitPurpose.Executable;
-                source = "0L";
+                source = "0s64";
               };
           allowInternal = true;
           verbosity = 0;

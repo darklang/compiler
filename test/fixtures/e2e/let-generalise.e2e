@@ -1,9 +1,9 @@
 // let-generalise.e2e - a let-bound lambda used at two types, as the interpreter runs it.
 
-(let id = fun x -> x in (id(1L), id("a"))) = (1L, "a")
-(let first = fun t -> t.1 in (first((1L, "a")), first(("b", 2L, true)))) = (1L, "b")
-(let x = 1L in let pair = fun y -> (x, y) in (pair("a"), pair(true))) = ((1L, "a"), (1L, true))
-(let id = fun x -> x in (Stdlib.List.map([1L, 2L], id), Stdlib.List.map(["a"], id))) = ([1L, 2L], ["a"])
-(let id = fun x -> x in (1L |> id, "a" |> id)) = (1L, "a")
-(let f = fun x -> x in let g = fun f -> f(1L) in (g (fun y -> y + 1L), f("a"))) = (2L, "a")
-(let f = fun x -> x in match 3L with | f -> (f, "a")) = (3L, "a")
+(let id = fun x -> x in (id(1s64), id("a"))) = (1s64, "a")
+(let first = fun t -> t.1 in (first((1s64, "a")), first(("b", 2s64, true)))) = (1s64, "b")
+(let x = 1s64 in let pair = fun y -> (x, y) in (pair("a"), pair(true))) = ((1s64, "a"), (1s64, true))
+(let id = fun x -> x in (Stdlib.List.map([1s64, 2s64], id), Stdlib.List.map(["a"], id))) = ([1s64, 2s64], ["a"])
+(let id = fun x -> x in (1s64 |> id, "a" |> id)) = (1s64, "a")
+(let f = fun x -> x in let g = fun f -> f(1s64) in (g (fun y -> y + 1s64), f("a"))) = (2s64, "a")
+(let f = fun x -> x in match 3s64 with | f -> (f, "a")) = (3s64, "a")

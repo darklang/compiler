@@ -18,16 +18,16 @@ module SameB =
 
   let text (h: Hash) : String = match h with | HashOf s -> s
   let sum (p: Point) : Int64 = p.x + p.y
-  let first (xs: Ints) : Int64 = match xs with | More (n, _) -> n | Done -> 0L
+  let first (xs: Ints) : Int64 = match xs with | More (n, _) -> n | Done -> 0s64
   let unwrap (w: Wrap<String>) : String = w.item
   let width (d: Diff) : Int64 = d.w
 
   (text (SameA.Hash.HashOf("abc"))) = "abc"
-  (sum (SameA.Point { x = 1L, y = 2L })) = 3L
-  (first (SameA.Ints.More (1L, SameA.Ints.Done))) = 1L
+  (sum (SameA.Point { x = 1s64, y = 2s64 })) = 3s64
+  (first (SameA.Ints.More (1s64, SameA.Ints.Done))) = 1s64
   (unwrap (SameA.Wrap { item = "w" })) = "w"
   #compileerror="SameB.Diff"
-  (width (SameA.Diff { v = 1L })) = 0L
+  (width (SameA.Diff { v = 1s64 })) = 0s64
 
 module SameC =
   type Left = { a: String }

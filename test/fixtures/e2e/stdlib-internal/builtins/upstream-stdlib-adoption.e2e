@@ -1,15 +1,15 @@
 // Public StdLib regressions for the approved upstream compatibility adoption.
-Stdlib.Tuple2.mapFirst(("one", 2L), (fun x -> Stdlib.String.toUppercase(x))) = ("ONE", 2L)
-Stdlib.Tuple2.mapSecond(("one", 2L), (fun x -> x + 1L)) = ("one", 3L)
-Stdlib.Tuple2.mapBoth(("one", 2L), (fun x -> Stdlib.String.toUppercase(x)), (fun x -> x + 1L)) = ("ONE", 3L)
-Stdlib.Tuple3.mapFirst(("one", 2L, true), (fun x -> Stdlib.String.toUppercase(x))) = ("ONE", 2L, true)
-Stdlib.Tuple3.mapSecond(("one", 2L, true), (fun x -> x + 1L)) = ("one", 3L, true)
-Stdlib.Tuple3.mapThird(("one", 2L, true), (fun x -> !x)) = ("one", 2L, false)
-Stdlib.Tuple3.mapAllThree(("one", 2L, true), (fun x -> Stdlib.String.toUppercase(x)), (fun x -> x + 1L), (fun x -> !x)) = ("ONE", 3L, false)
-Stdlib.List.SortByComparatorHelpers.validate(1L, 2L, (fun a b -> if a < b then -1z else 0z)) = Ok(-1z)
-Stdlib.List.SortByComparatorHelpers.merge([1L, 3L], [2L, 4L], (fun a b -> if a < b then -1z else if a == b then 0z else 1z)) = Ok([1L, 2L, 3L, 4L])
-Stdlib.List.SortByComparatorHelpers.mergeSort([3L, 1L, 2L], (fun a b -> if a < b then -1z else if a == b then 0z else 1z)) = Ok([1L, 2L, 3L])
-Stdlib.List.chunkBySizeHelper([1L, 2L, 3L], 2L, []) = [[1L, 2L], [3L]]
+Stdlib.Tuple2.mapFirst(("one", 2s64), (fun x -> Stdlib.String.toUppercase(x))) = ("ONE", 2s64)
+Stdlib.Tuple2.mapSecond(("one", 2s64), (fun x -> x + 1s64)) = ("one", 3s64)
+Stdlib.Tuple2.mapBoth(("one", 2s64), (fun x -> Stdlib.String.toUppercase(x)), (fun x -> x + 1s64)) = ("ONE", 3s64)
+Stdlib.Tuple3.mapFirst(("one", 2s64, true), (fun x -> Stdlib.String.toUppercase(x))) = ("ONE", 2s64, true)
+Stdlib.Tuple3.mapSecond(("one", 2s64, true), (fun x -> x + 1s64)) = ("one", 3s64, true)
+Stdlib.Tuple3.mapThird(("one", 2s64, true), (fun x -> !x)) = ("one", 2s64, false)
+Stdlib.Tuple3.mapAllThree(("one", 2s64, true), (fun x -> Stdlib.String.toUppercase(x)), (fun x -> x + 1s64), (fun x -> !x)) = ("ONE", 3s64, false)
+Stdlib.List.SortByComparatorHelpers.validate(1s64, 2s64, (fun a b -> if a < b then -1z else 0z)) = Ok(-1z)
+Stdlib.List.SortByComparatorHelpers.merge([1s64, 3s64], [2s64, 4s64], (fun a b -> if a < b then -1z else if a == b then 0z else 1z)) = Ok([1s64, 2s64, 3s64, 4s64])
+Stdlib.List.SortByComparatorHelpers.mergeSort([3s64, 1s64, 2s64], (fun a b -> if a < b then -1z else if a == b then 0z else 1z)) = Ok([1s64, 2s64, 3s64])
+Stdlib.List.chunkBySizeHelper([1s64, 2s64, 3s64], 2s64, []) = [[1s64, 2s64], [3s64]]
 Stdlib.Char.toAsciiCode('é') = None
 Stdlib.Char.toAsciiCode('ä͖̭̈̇') = None
 Stdlib.Char.toAsciiCode('a') = Some(97u8)
@@ -20,49 +20,49 @@ Stdlib.Float64.isFinite (1.0 / 0.0) = false
 Stdlib.Float64.isFinite (0.0 / 0.0) = false
 Stdlib.Float64.clampRefusingNaN(3.0, 2.0, 1.0) = Ok(2.0)
 Stdlib.Float64.clampRefusingNaN(1.0, (0.0 / 0.0), 2.0) = Error("clampRefusingNaN requires limits that are numbers")
-Stdlib.String.compare("a", "b") < 0L = true
-Stdlib.String.compare("😀", "\uE000") > 0L = true
-Stdlib.String.compare("é", "é") = 0L
-Stdlib.List.setAt([1L, 2L, 3L], -1L, 9L) = Error(Stdlib.List.IndexError.IndexOutOfBounds)
-Stdlib.List.setAt([1L, 2L, 3L], 0L, 9L) = Ok([9L, 2L, 3L])
-Stdlib.List.setAt([1L, 2L, 3L], -3L, 9L) = Error(Stdlib.List.IndexError.IndexOutOfBounds)
-Stdlib.List.setAt([1L, 2L, 3L], -4L, 9L) = Error(Stdlib.List.IndexError.IndexOutOfBounds)
-Stdlib.List.setAt([], 0L, 9L) = Error(Stdlib.List.IndexError.IndexOutOfBounds)
+Stdlib.String.compare("a", "b") < 0s64 = true
+Stdlib.String.compare("😀", "\uE000") > 0s64 = true
+Stdlib.String.compare("é", "é") = 0s64
+Stdlib.List.setAt([1s64, 2s64, 3s64], -1s64, 9s64) = Error(Stdlib.List.IndexError.IndexOutOfBounds)
+Stdlib.List.setAt([1s64, 2s64, 3s64], 0s64, 9s64) = Ok([9s64, 2s64, 3s64])
+Stdlib.List.setAt([1s64, 2s64, 3s64], -3s64, 9s64) = Error(Stdlib.List.IndexError.IndexOutOfBounds)
+Stdlib.List.setAt([1s64, 2s64, 3s64], -4s64, 9s64) = Error(Stdlib.List.IndexError.IndexOutOfBounds)
+Stdlib.List.setAt([], 0s64, 9s64) = Error(Stdlib.List.IndexError.IndexOutOfBounds)
 Stdlib.Char.isAlphanumeric('²') = false
 Stdlib.Char.isAlphanumeric('Ⅳ') = false
 Stdlib.Char.isAlphanumeric('٢') = true
 Stdlib.Char.isAlphanumeric('𐐀') = true
-Stdlib.List.dedup([3L, 1L, 3L, 2L, 1L]) = [3L, 1L, 2L]
+Stdlib.List.dedup([3s64, 1s64, 3s64, 2s64, 1s64]) = [3s64, 1s64, 2s64]
 Stdlib.List.dedup([3z, 1z, 3z, 2z, 1z]) = [3z, 1z, 2z]
 Stdlib.List.dedup(["b", "a", "b", "c", "a"]) = ["b", "a", "c"]
-Stdlib.List.dedup([("b", 2L), ("a", 1L), ("b", 2L)]) = [("b", 2L), ("a", 1L)]
-let nan = 0.0 / 0.0 in Stdlib.List.length (Stdlib.List.dedup([nan, nan])) = 1L
-let fn = (fun x -> x + 1L) in Stdlib.List.length (Stdlib.List.dedup([fn, fn])) = compileerror="cannot be used as a Dict key"
-let first = Stdlib.String.toBlob("same") in let second = Stdlib.String.toBlob("same") in Stdlib.List.length (Stdlib.List.dedup([first, second, first])) = 1L
-Stdlib.List.setAt([1L, 2L, 3L], 3L, 9L) = Error(Stdlib.List.IndexError.IndexOutOfBounds)
-Stdlib.List.setAt(["a", "b", "c"], -1L, "replacement") = Error(Stdlib.List.IndexError.IndexOutOfBounds)
+Stdlib.List.dedup([("b", 2s64), ("a", 1s64), ("b", 2s64)]) = [("b", 2s64), ("a", 1s64)]
+let nan = 0.0 / 0.0 in Stdlib.List.length (Stdlib.List.dedup([nan, nan])) = 1s64
+let fn = (fun x -> x + 1s64) in Stdlib.List.length (Stdlib.List.dedup([fn, fn])) = compileerror="cannot be used as a Dict key"
+let first = Stdlib.String.toBlob("same") in let second = Stdlib.String.toBlob("same") in Stdlib.List.length (Stdlib.List.dedup([first, second, first])) = 1s64
+Stdlib.List.setAt([1s64, 2s64, 3s64], 3s64, 9s64) = Error(Stdlib.List.IndexError.IndexOutOfBounds)
+Stdlib.List.setAt(["a", "b", "c"], -1s64, "replacement") = Error(Stdlib.List.IndexError.IndexOutOfBounds)
 Stdlib.Float64.isFinite (-1.0 / 0.0) = false
 Stdlib.Float64.isFinite(-0.0) = true
 Stdlib.Float64.isNaN (Builtin.unwrap (Stdlib.Float64.clampRefusingNaN((0.0 / 0.0), 1.0, 2.0))) = true
-Stdlib.Float64.toBits(-0.0) = 9223372036854775808UL
-Stdlib.Float64.toBits (-1.0) = 13830554455654793216UL
+Stdlib.Float64.toBits(-0.0) = 9223372036854775808u64
+Stdlib.Float64.toBits (-1.0) = 13830554455654793216u64
 
 // Key equality is total, including NaNs nested inside comparable values.
-let nan = 0.0 / 0.0 in Stdlib.List.length (Stdlib.List.dedup([(nan, 1L), (nan, 1L)])) = 1L
-let nan = 0.0 / 0.0 in Stdlib.List.length (Stdlib.List.dedup([[nan], [nan]])) = 1L
+let nan = 0.0 / 0.0 in Stdlib.List.length (Stdlib.List.dedup([(nan, 1s64), (nan, 1s64)])) = 1s64
+let nan = 0.0 / 0.0 in Stdlib.List.length (Stdlib.List.dedup([[nan], [nan]])) = 1s64
 Stdlib.List.dedup([0.0, -0.0]) = [0.0]
 Stdlib.List.uniqueBy([3z, 1z, 2z, 3z], (fun value -> value)) = [3z, 1z, 2z]
-let nan = 0.0 / 0.0 in Stdlib.List.uniqueBy([3L, 1L, 2L], (fun _ -> nan)) = error="Cannot use NaN as a dict key. NaN is not equal to itself, so a key holding it could never be found."
-let nan = 0.0 / 0.0 in Stdlib.List.uniqueBy([3L, 1L, 2L], (fun _ -> (nan, 1L))) = error="Cannot use (NaN, 1) as a dict key. NaN is not equal to itself, so a key holding it could never be found."
-Stdlib.List.uniqueBy([3L, 1L], (fun _ -> Stdlib.String.toBlob("key"))) = [3L]
+let nan = 0.0 / 0.0 in Stdlib.List.uniqueBy([3s64, 1s64, 2s64], (fun _ -> nan)) = error="Cannot use NaN as a dict key. NaN is not equal to itself, so a key holding it could never be found."
+let nan = 0.0 / 0.0 in Stdlib.List.uniqueBy([3s64, 1s64, 2s64], (fun _ -> (nan, 1s64))) = error="Cannot use (NaN, 1) as a dict key. NaN is not equal to itself, so a key holding it could never be found."
+Stdlib.List.uniqueBy([3s64, 1s64], (fun _ -> Stdlib.String.toBlob("key"))) = [3s64]
 Stdlib.Float64.clamp(1.0, 0.0, 2.0) = compileerror="Unknown function"
 Stdlib.Float64.clampRefusingNaN(0.5, 1.0, (0.0 / 0.0)) = Error("clampRefusingNaN requires limits that are numbers")
 Stdlib.Float64.clampRefusingNaN((1.0 / 0.0), -1.0, 0.5) = Ok(0.5)
 Stdlib.Float64.clampRefusingNaN((-1.0 / 0.0), -1.0, 0.5) = Ok(-1.0)
-let dedup<'a> (values: List<a>) : List<a> = Stdlib.List.dedup(values); let fn = (fun x -> x + 1L) in dedup([fn, fn]) = compileerror="cannot be used as a Dict key"
-let dedup<'a> (values: List<a>) : List<a> = Stdlib.List.dedup(values); Stdlib.List.length (dedup([Stdlib.String.toBlob("key"), Stdlib.String.toBlob("key")])) = 1L
-type Key = { value: Float }; let nan = 0.0 / 0.0 in Stdlib.List.length (Stdlib.List.dedup([Key { value = nan }, Key { value = nan }])) = 1L
-type Key = { value: Blob }; Stdlib.List.length (Stdlib.List.dedup([Key { value = Stdlib.String.toBlob("key") }, Key { value = Stdlib.String.toBlob("key") }])) = 1L
-Stdlib.List.dedup([Stdlib.Stream.fromList([1L])]) = compileerror="cannot be used as a Dict key"
-type Key = Value of Float | Empty; let nan = 0.0 / 0.0 in Stdlib.List.length (Stdlib.List.dedup([Key.Value(nan), Key.Value(nan), Key.Empty])) = 2L
-type Key = Value of Blob | Empty; Stdlib.List.length (Stdlib.List.dedup([Key.Value (Stdlib.String.toBlob("key")), Key.Value (Stdlib.String.toBlob("key")), Key.Empty])) = 2L
+let dedup<'a> (values: List<a>) : List<a> = Stdlib.List.dedup(values); let fn = (fun x -> x + 1s64) in dedup([fn, fn]) = compileerror="cannot be used as a Dict key"
+let dedup<'a> (values: List<a>) : List<a> = Stdlib.List.dedup(values); Stdlib.List.length (dedup([Stdlib.String.toBlob("key"), Stdlib.String.toBlob("key")])) = 1s64
+type Key = { value: Float }; let nan = 0.0 / 0.0 in Stdlib.List.length (Stdlib.List.dedup([Key { value = nan }, Key { value = nan }])) = 1s64
+type Key = { value: Blob }; Stdlib.List.length (Stdlib.List.dedup([Key { value = Stdlib.String.toBlob("key") }, Key { value = Stdlib.String.toBlob("key") }])) = 1s64
+Stdlib.List.dedup([Stdlib.Stream.fromList([1s64])]) = compileerror="cannot be used as a Dict key"
+type Key = Value of Float | Empty; let nan = 0.0 / 0.0 in Stdlib.List.length (Stdlib.List.dedup([Key.Value(nan), Key.Value(nan), Key.Empty])) = 2s64
+type Key = Value of Blob | Empty; Stdlib.List.length (Stdlib.List.dedup([Key.Value (Stdlib.String.toBlob("key")), Key.Value (Stdlib.String.toBlob("key")), Key.Empty])) = 2s64

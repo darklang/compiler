@@ -1,2 +1,2 @@
 // The unused Shout implementation beside answer has a malformed method.
-Darklang.Probe.answer(0L) = 42L
+Darklang.Probe.answer(0s64) = 42s64

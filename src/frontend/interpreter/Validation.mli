@@ -3,6 +3,7 @@ type mode = Script | Package | Test
 
 type issueCode =
   | DuplicateBinder
+  | UppercaseLocal
   | OrBindingMismatch
   | EmptyOrPattern
   | RecoveryHole

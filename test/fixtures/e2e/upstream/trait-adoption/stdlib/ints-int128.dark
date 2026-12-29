@@ -4,33 +4,33 @@ module Darklang.Stdlib.Int128.Tests
 
 test abs =
   Stdlib.Test.all(
-    [ Stdlib.abs(-5Q) |> Stdlib.Test.equal(5Q)
-      Stdlib.abs(5Q) |> Stdlib.Test.equal(5Q)
-      Stdlib.abs(-170141183460469231731687303715884105728Q)
-      |> Stdlib.Test.equal(-170141183460469231731687303715884105728Q) ])
+    [ Stdlib.abs(-5s128) |> Stdlib.Test.equal(5s128)
+      Stdlib.abs(5s128) |> Stdlib.Test.equal(5s128)
+      Stdlib.abs(-170141183460469231731687303715884105728s128)
+      |> Stdlib.Test.equal(-170141183460469231731687303715884105728s128) ])
 
 // `Stdlib.max`, `min` and `clamp` are one generic over `Compare`; these check
 // that it reaches this type and that the type's own comparison holds at its
 // extremes.
 
 test max =
-  Stdlib.max(170141183460469231731687303715884105727Q, -170141183460469231731687303715884105728Q)
-  |> Stdlib.Test.equal(170141183460469231731687303715884105727Q)
+  Stdlib.max(170141183460469231731687303715884105727s128, -170141183460469231731687303715884105728s128)
+  |> Stdlib.Test.equal(170141183460469231731687303715884105727s128)
 
 test min =
-  Stdlib.min(170141183460469231731687303715884105727Q, -170141183460469231731687303715884105728Q)
-  |> Stdlib.Test.equal(-170141183460469231731687303715884105728Q)
+  Stdlib.min(170141183460469231731687303715884105727s128, -170141183460469231731687303715884105728s128)
+  |> Stdlib.Test.equal(-170141183460469231731687303715884105728s128)
 
 test clamp =
-  Stdlib.clamp(-100Q, 0Q, -1Q) |> Stdlib.Test.equal(-1Q)
+  Stdlib.clamp(-100s128, 0s128, -1s128) |> Stdlib.Test.equal(-1s128)
 
 test toString =
   Stdlib.Test.all(
-    [ Stdlib.display(0Q) |> Stdlib.Test.equal("0")
-      Stdlib.display(1Q) |> Stdlib.Test.equal("1")
-      Stdlib.display(-1Q) |> Stdlib.Test.equal("-1")
-      Stdlib.display(-170141183460469231731687303715884105728Q)
+    [ Stdlib.display(0s128) |> Stdlib.Test.equal("0")
+      Stdlib.display(1s128) |> Stdlib.Test.equal("1")
+      Stdlib.display(-1s128) |> Stdlib.Test.equal("-1")
+      Stdlib.display(-170141183460469231731687303715884105728s128)
       |> Stdlib.Test.equal("-170141183460469231731687303715884105728")
-      Stdlib.display(170141183460469231731687303715884105727Q)
+      Stdlib.display(170141183460469231731687303715884105727s128)
       |> Stdlib.Test.equal("170141183460469231731687303715884105727") ])
 

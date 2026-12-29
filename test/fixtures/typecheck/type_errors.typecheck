@@ -1,17 +1,17 @@
 // Type error tests - expressions that should fail type checking
 
 // Arithmetic with booleans
-1L + true : error
-false - 5L : error
+1s64 + true : error
+false - 5s64 : error
 true * false : error
 
 // Boolean operators with integers
-Stdlib.Bool.not(42L) : error
+Stdlib.Bool.not(42s64) : error
 
 // If with mismatched branch types
-if true then 10L else false : error
-if false then true else 5L : error
+if true then 10s64 else false : error
+if false then true else 5s64 : error
 
 // Comparison of incompatible types
-true == 5L : error
-10L < false : error
+true == 5s64 : error
+10s64 < false : error

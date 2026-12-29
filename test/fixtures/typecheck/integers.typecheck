@@ -1,25 +1,25 @@
 // Integer type checking tests
 
 // Integer literals
-42L : int
-0L : int
-255L : int
--10L : int
+42s64 : int
+0s64 : int
+255s64 : int
+-10s64 : int
 
 // Arithmetic operations
-2L + 3L : int
-10L - 5L : int
-7L * 6L : int
-20L / 4L : int
+2s64 + 3s64 : int
+10s64 - 5s64 : int
+7s64 * 6s64 : int
+20s64 / 4s64 : int
 
 // Negation
--42L : int
--(5L + 3L) : int
+-42s64 : int
+-(5s64 + 3s64) : int
 
 // Nested operations
-2L + 3L * 4L : int  // precedence
-(2L + 3L) * 4L : int
-10L + 20L - 5L : int
+2s64 + 3s64 * 4s64 : int  // precedence
+(2s64 + 3s64) * 4s64 : int
+10s64 + 20s64 - 5s64 : int
 
 // Complex expressions
-(10L + 20L) * (30L - 15L) / 2L : int
+(10s64 + 20s64) * (30s64 - 15s64) / 2s64 : int

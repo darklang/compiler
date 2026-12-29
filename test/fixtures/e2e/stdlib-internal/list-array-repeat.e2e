@@ -1,29 +1,29 @@
 // list-array-repeat.e2e - Source-level runtime lengths, aliases, and effect order.
-let runtimeRepeatedPipeline (count: Int64) (value: Int64) : Int64 = let xs = Stdlib.List.repeat(count, value) in let ys = Stdlib.List.map(xs, (fun x -> x + 1L)) in Stdlib.List.fold((Stdlib.List.reverse(ys)), 9L, (fun acc x -> acc + x))
-let sharedRepeatedPipeline (count: Int64) : Int64 = let xs = Stdlib.List.repeat(count, 2L) in let alias = xs in let ys = Stdlib.List.map(xs, (fun x -> x + 3L)) in let old = Stdlib.List.fold(alias, 0L, (fun acc x -> acc + x)) in let fresh = Stdlib.List.fold(ys, 0L, (fun acc x -> acc + x)) in old * 10L + fresh
-let repeatedRuntimePipelines (n: Int64) (acc: Int64) : Int64 = if n == 0L then acc else repeatedRuntimePipelines((n - 1L), (acc + runtimeRepeatedPipeline((n % 65L), 2L)))
-let printedCount () : Int64 = let _ = Builtin.printLine("count") in 3L
-let printedValue () : Int64 = let _ = Builtin.printLine("value") in 7L
-let capturedRepeatControl (xs: List<Int64>) : Int64 = let ys = Stdlib.List.map(xs, (fun x -> x + Stdlib.Option.withDefault((Stdlib.List.getAt(xs, 0L)), 0L))) in Stdlib.List.fold(ys, 0L, (fun acc x -> acc + x))
+let runtimeRepeatedPipeline (count: Int64) (value: Int64) : Int64 = let xs = Stdlib.List.repeat(count, value) in let ys = Stdlib.List.map(xs, (fun x -> x + 1s64)) in Stdlib.List.fold((Stdlib.List.reverse(ys)), 9s64, (fun acc x -> acc + x))
+let sharedRepeatedPipeline (count: Int64) : Int64 = let xs = Stdlib.List.repeat(count, 2s64) in let alias = xs in let ys = Stdlib.List.map(xs, (fun x -> x + 3s64)) in let old = Stdlib.List.fold(alias, 0s64, (fun acc x -> acc + x)) in let fresh = Stdlib.List.fold(ys, 0s64, (fun acc x -> acc + x)) in old * 10s64 + fresh
+let repeatedRuntimePipelines (n: Int64) (acc: Int64) : Int64 = if n == 0s64 then acc else repeatedRuntimePipelines((n - 1s64), (acc + runtimeRepeatedPipeline((n % 65s64), 2s64)))
+let printedCount () : Int64 = let _ = Builtin.printLine("count") in 3s64
+let printedValue () : Int64 = let _ = Builtin.printLine("value") in 7s64
+let capturedRepeatControl (xs: List<Int64>) : Int64 = let ys = Stdlib.List.map(xs, (fun x -> x + Stdlib.Option.withDefault((Stdlib.List.getAt(xs, 0s64)), 0s64))) in Stdlib.List.fold(ys, 0s64, (fun acc x -> acc + x))
 
-runtimeRepeatedPipeline(0L, 2L) = stdout="9\n" stderr=""
-runtimeRepeatedPipeline(1L, 2L) = 12L
-runtimeRepeatedPipeline(28L, 2L) = 93L
-runtimeRepeatedPipeline(29L, 2L) = 96L
-runtimeRepeatedPipeline(513L, 2L) = stdout="1548\n" stderr=""
-runtimeRepeatedPipeline((-9223372036854775808L), 2L) = stdout="9\n" stderr=""
-sharedRepeatedPipeline(65L) = stdout="1625\n" stderr=""
-sharedRepeatedPipeline(0L) = stdout="0\n" stderr=""
-sharedRepeatedPipeline(3L) = stdout="75\n" stderr=""
-sharedRepeatedPipeline(28L) = 700L
-sharedRepeatedPipeline(29L) = 725L
-repeatedRuntimePipelines(650L, 0L) = stdout="68250\n" stderr=""
-let count = 3L in let xs = Stdlib.List.repeat(count, 7L) in let count = 100L in let ys = Stdlib.List.map(xs, (fun x -> x + count)) in Stdlib.List.fold(ys, 0L, (fun acc x -> acc + x)) = 321L
-let xs = Stdlib.List.repeat((printedCount ()), (printedValue ())) in let ys = Stdlib.List.map(xs, (fun x -> let _ = Builtin.printLine("map") in x + 1L)) in Stdlib.List.fold(ys, 0L, (fun acc x -> let _ = Builtin.printLine("fold") in acc + x)) = stdout="count\nvalue\nmap\nmap\nmap\nfold\nfold\nfold\n24\n" stderr=""
-let xs = Stdlib.List.repeat(0L, (printedValue ())) in Stdlib.List.fold(xs, 5L, (fun acc x -> let _ = Builtin.printLine("unexpected") in acc + x)) = stdout="value\n5\n" stderr=""
-Stdlib.List.repeat(3L, 7L) = [7L, 7L, 7L]
-capturedRepeatControl (Stdlib.List.repeat(3L, 7L)) = 42L
-runtimeRepeatedPipeline(1152921504606846971L, 2L) = exit=1 stderr="Out of heap memory"
-let xs = Stdlib.List.repeat(9223372036854775807L, (printedValue ())) in Stdlib.List.fold(xs, 0L, (fun acc x -> acc + x)) = exit=1 stdout="value\n" stderr="Out of heap memory"
-let xs = Stdlib.List.repeat(3L, 2L) in let ys = Stdlib.List.map(xs, (fun x -> x + 1L)) in let zs = Stdlib.List.map(ys, (fun x -> x + 2L)) in let old = Stdlib.List.fold(ys, 0L, (fun acc x -> acc + x)) in let fresh = Stdlib.List.fold(zs, 0L, (fun acc x -> acc + x)) in old * 10L + fresh = 105L
-let xs = Stdlib.List.repeat(3L, 7L) in let ys = Stdlib.List.repeat(29L, 2L) in let old = Stdlib.List.fold(xs, 0L, (fun acc x -> acc + x)) in let fresh = Stdlib.List.fold(ys, 0L, (fun acc x -> acc + x)) in old * 10L + fresh = 268L
+runtimeRepeatedPipeline(0s64, 2s64) = stdout="9\n" stderr=""
+runtimeRepeatedPipeline(1s64, 2s64) = 12s64
+runtimeRepeatedPipeline(28s64, 2s64) = 93s64
+runtimeRepeatedPipeline(29s64, 2s64) = 96s64
+runtimeRepeatedPipeline(513s64, 2s64) = stdout="1548\n" stderr=""
+runtimeRepeatedPipeline((-9223372036854775808s64), 2s64) = stdout="9\n" stderr=""
+sharedRepeatedPipeline(65s64) = stdout="1625\n" stderr=""
+sharedRepeatedPipeline(0s64) = stdout="0\n" stderr=""
+sharedRepeatedPipeline(3s64) = stdout="75\n" stderr=""
+sharedRepeatedPipeline(28s64) = 700s64
+sharedRepeatedPipeline(29s64) = 725s64
+repeatedRuntimePipelines(650s64, 0s64) = stdout="68250\n" stderr=""
+let count = 3s64 in let xs = Stdlib.List.repeat(count, 7s64) in let count = 100s64 in let ys = Stdlib.List.map(xs, (fun x -> x + count)) in Stdlib.List.fold(ys, 0s64, (fun acc x -> acc + x)) = 321s64
+let xs = Stdlib.List.repeat((printedCount ()), (printedValue ())) in let ys = Stdlib.List.map(xs, (fun x -> let _ = Builtin.printLine("map") in x + 1s64)) in Stdlib.List.fold(ys, 0s64, (fun acc x -> let _ = Builtin.printLine("fold") in acc + x)) = stdout="count\nvalue\nmap\nmap\nmap\nfold\nfold\nfold\n24\n" stderr=""
+let xs = Stdlib.List.repeat(0s64, (printedValue ())) in Stdlib.List.fold(xs, 5s64, (fun acc x -> let _ = Builtin.printLine("unexpected") in acc + x)) = stdout="value\n5\n" stderr=""
+Stdlib.List.repeat(3s64, 7s64) = [7s64, 7s64, 7s64]
+capturedRepeatControl (Stdlib.List.repeat(3s64, 7s64)) = 42s64
+runtimeRepeatedPipeline(1152921504606846971s64, 2s64) = exit=1 stderr="Out of heap memory"
+let xs = Stdlib.List.repeat(9223372036854775807s64, (printedValue ())) in Stdlib.List.fold(xs, 0s64, (fun acc x -> acc + x)) = exit=1 stdout="value\n" stderr="Out of heap memory"
+let xs = Stdlib.List.repeat(3s64, 2s64) in let ys = Stdlib.List.map(xs, (fun x -> x + 1s64)) in let zs = Stdlib.List.map(ys, (fun x -> x + 2s64)) in let old = Stdlib.List.fold(ys, 0s64, (fun acc x -> acc + x)) in let fresh = Stdlib.List.fold(zs, 0s64, (fun acc x -> acc + x)) in old * 10s64 + fresh = 105s64
+let xs = Stdlib.List.repeat(3s64, 7s64) in let ys = Stdlib.List.repeat(29s64, 2s64) in let old = Stdlib.List.fold(xs, 0s64, (fun acc x -> acc + x)) in let fresh = Stdlib.List.fold(ys, 0s64, (fun acc x -> acc + x)) in old * 10s64 + fresh = 268s64

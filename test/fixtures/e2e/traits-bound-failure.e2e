@@ -1,11 +1,11 @@
 (
 trait RequiredShow<'a> =
   let show (value: 'a) : String
-let ignoreBound<'a: RequiredShow> (value: 'a) : Int64 = 1L
-ignoreBound(42L)
+let ignoreBound<'a: RequiredShow> (value: 'a) : Int64 = 1s64
+ignoreBound(42s64)
 ) = compileerror="No implementation of trait 'RequiredShow'"
 
 (
-let missingTraitBound<'a: UnresolvedBound> (value: 'a) : Int64 = 1L
-missingTraitBound(42L)
+let missingTraitBound<'a: UnresolvedBound> (value: 'a) : Int64 = 1s64
+missingTraitBound(42s64)
 ) = compileerror="Unknown trait 'UnresolvedBound'"

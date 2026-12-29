@@ -3,14 +3,14 @@ module Darklang.Stdlib.Option
 
 /// If <param option1> is {{Some _}}, then returns the value of <param option2>.
 /// Otherwise, returns {{None}}.
-let ``and``(option1: Stdlib.Option.Option<'a>, option2: Stdlib.Option.Option<'b>): Stdlib.Option.Option<'b> =
+let `and`(option1: Stdlib.Option.Option<'a>, option2: Stdlib.Option.Option<'b>): Stdlib.Option.Option<'b> =
   match option1 with
   | Some(_) -> option2
   | None -> Stdlib.Option.Option.None
 
 
 /// Returns <param option1> if it is {{Some _}}. Otherwise, returns <param option2>.
-let ``or``(option1: Stdlib.Option.Option<'a>, option2: Stdlib.Option.Option<'a>): Stdlib.Option.Option<'a> =
+let `or`(option1: Stdlib.Option.Option<'a>, option2: Stdlib.Option.Option<'a>): Stdlib.Option.Option<'a> =
   match option1 with
   | Some(_) -> option1
   | None -> option2

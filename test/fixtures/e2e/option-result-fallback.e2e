@@ -14,9 +14,9 @@ module Acme.LocalResolutionProbe =
   let optionIdentity (value: Option.Option<Int64>) : Option.Option<Int64> = value
   let resultIdentity (value: Result.Result<Int64, String>) : Result.Result<Int64, String> = value
 
-Acme.PackageResolutionProbe.optionIdentity (Some(3L)) = Some(3L)
-Acme.PackageResolutionProbe.resultIdentity (Ok(4L)) = Ok(4L)
-Acme.PackageResolutionProbe.bareOptionIdentity (Some(5L)) = Some(5L)
+Acme.PackageResolutionProbe.optionIdentity (Some(3s64)) = Some(3s64)
+Acme.PackageResolutionProbe.resultIdentity (Ok(4s64)) = Ok(4s64)
+Acme.PackageResolutionProbe.bareOptionIdentity (Some(5s64)) = Some(5s64)
 Acme.PackageResolutionProbe.bareResultIdentity (Error("detail")) = Error("detail")
-Acme.LocalResolutionProbe.optionIdentity (Acme.LocalResolutionProbe.Option.Option.Present(6L)) = Acme.LocalResolutionProbe.Option.Option.Present(6L)
+Acme.LocalResolutionProbe.optionIdentity (Acme.LocalResolutionProbe.Option.Option.Present(6s64)) = Acme.LocalResolutionProbe.Option.Option.Present(6s64)
 Acme.LocalResolutionProbe.resultIdentity (Acme.LocalResolutionProbe.Result.Result.Failure("local")) = Acme.LocalResolutionProbe.Result.Result.Failure("local")

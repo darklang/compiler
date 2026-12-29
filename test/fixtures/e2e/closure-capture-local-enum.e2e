@@ -5,9 +5,9 @@ type Shape =
   | Ok of Int64 * List<Int64>
 let shifted (shape: Shape) : List<Int64> =
   match shape with
-  | Some(id) -> Stdlib.List.map([1L, 2L], (fun x -> x + id))
+  | Some(id) -> Stdlib.List.map([1s64, 2s64], (fun x -> x + id))
   | Ok(id, xs) ->
-    let k = id * 2L in
+    let k = id * 2s64 in
     Stdlib.List.map(xs, (fun x -> x + k))
-shifted (Shape.Some(10L)) = [11L, 12L]
-shifted (Shape.Ok (5L, [1L])) = [11L]
+shifted (Shape.Some(10s64)) = [11s64, 12s64]
+shifted (Shape.Ok (5s64, [1s64])) = [11s64]

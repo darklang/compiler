@@ -1,131 +1,131 @@
-Stdlib.UInt8.max(5uy, 6uy) = 6uy
-Stdlib.UInt8.max(10uy, 1uy) = 10uy
-Stdlib.UInt8.max(0uy, 6uy) = 6uy
-Stdlib.UInt8.max(255uy, 0uy) = 255uy
+Stdlib.UInt8.max(5u8, 6u8) = 6u8
+Stdlib.UInt8.max(10u8, 1u8) = 10u8
+Stdlib.UInt8.max(0u8, 6u8) = 6u8
+Stdlib.UInt8.max(255u8, 0u8) = 255u8
 
-Stdlib.UInt8.min(5uy, 6uy) = 5uy
-Stdlib.UInt8.min(10uy, 10uy) = 10uy
-Stdlib.UInt8.min(255uy, 0uy) = 0uy
+Stdlib.UInt8.min(5u8, 6u8) = 5u8
+Stdlib.UInt8.min(10u8, 10u8) = 10u8
+Stdlib.UInt8.min(255u8, 0u8) = 0u8
 
-Stdlib.UInt8.clamp(1uy, 2uy, 1uy) = 1uy
-Stdlib.UInt8.clamp(3uy, 0uy, 2uy) = 2uy
-Stdlib.UInt8.clamp(100uy, 0uy, 0uy) = 0uy
-Stdlib.UInt8.clamp(100uy, 0uy, 1uy) = 1uy
-Stdlib.UInt8.clamp(100uy, 1uy, 0uy) = 1uy
+Stdlib.UInt8.clamp(1u8, 2u8, 1u8) = 1u8
+Stdlib.UInt8.clamp(3u8, 0u8, 2u8) = 2u8
+Stdlib.UInt8.clamp(100u8, 0u8, 0u8) = 0u8
+Stdlib.UInt8.clamp(100u8, 0u8, 1u8) = 1u8
+Stdlib.UInt8.clamp(100u8, 1u8, 0u8) = 1u8
 
 
-Stdlib.UInt8.add(10uy, 9uy) = 19uy
-Stdlib.UInt8.add(88uy, 9uy) = 97uy
-Stdlib.UInt8.add(1uy, 0uy) = 1uy
-Stdlib.UInt8.add(254uy, 1uy) = 255uy
+Stdlib.UInt8.add(10u8, 9u8) = 19u8
+Stdlib.UInt8.add(88u8, 9u8) = 97u8
+Stdlib.UInt8.add(1u8, 0u8) = 1u8
+Stdlib.UInt8.add(254u8, 1u8) = 255u8
 
-Stdlib.UInt8.add(255uy, 1uy) = 0uy
-Stdlib.UInt8.subtract(10uy, 9uy) = 1uy
-Stdlib.UInt8.subtract(88uy, 9uy) = 79uy
+Stdlib.UInt8.add(255u8, 1u8) = 0u8
+Stdlib.UInt8.subtract(10u8, 9u8) = 1u8
+Stdlib.UInt8.subtract(88u8, 9u8) = 79u8
 
-Stdlib.UInt8.subtract(0uy, 1uy) = 255uy
-Stdlib.UInt8.subtract(1uy, 0uy) = 1uy
-Stdlib.UInt8.subtract(255uy, 1uy) = 254uy
+Stdlib.UInt8.subtract(0u8, 1u8) = 255u8
+Stdlib.UInt8.subtract(1u8, 0u8) = 1u8
+Stdlib.UInt8.subtract(255u8, 1u8) = 254u8
 
-Stdlib.UInt8.multiply(8uy, 8uy) = 64uy
-Stdlib.UInt8.multiply(8uy, 0uy) = 0uy
-Stdlib.UInt8.multiply(127uy, 2uy) = 254uy
+Stdlib.UInt8.multiply(8u8, 8u8) = 64u8
+Stdlib.UInt8.multiply(8u8, 0u8) = 0u8
+Stdlib.UInt8.multiply(127u8, 2u8) = 254u8
 
-Stdlib.UInt8.multiply(128uy, 2uy) = 0uy
-Stdlib.UInt8.multiply(255uy, 2uy) = 254uy
-Stdlib.UInt8.power(2uy, 3uy) = 8uy
-Stdlib.UInt8.power(0uy, 1uy) = 0uy
-Stdlib.UInt8.power(1uy, 0uy) = 1uy
-Stdlib.UInt8.power(0uy, 0uy) = 1uy
-Stdlib.UInt8.power(1uy, 255uy) = 1uy
+Stdlib.UInt8.multiply(128u8, 2u8) = 0u8
+Stdlib.UInt8.multiply(255u8, 2u8) = 254u8
+Stdlib.UInt8.power(2u8, 3u8) = 8u8
+Stdlib.UInt8.power(0u8, 1u8) = 0u8
+Stdlib.UInt8.power(1u8, 0u8) = 1u8
+Stdlib.UInt8.power(0u8, 0u8) = 1u8
+Stdlib.UInt8.power(1u8, 255u8) = 1u8
 
-Stdlib.UInt8.power(16uy, 2uy) = 0uy
-Stdlib.UInt8.divide(10uy, 5uy) = 2uy
-Stdlib.UInt8.divide(17uy, 3uy) = 5uy
-Stdlib.UInt8.divide(8uy, 5uy) = 1uy
-Stdlib.UInt8.divide(0uy, 1uy) = 0uy
-Stdlib.UInt8.divide(255uy, 2uy) = 127uy
+Stdlib.UInt8.power(16u8, 2u8) = 0u8
+Stdlib.UInt8.divide(10u8, 5u8) = 2u8
+Stdlib.UInt8.divide(17u8, 3u8) = 5u8
+Stdlib.UInt8.divide(8u8, 5u8) = 1u8
+Stdlib.UInt8.divide(0u8, 1u8) = 0u8
+Stdlib.UInt8.divide(255u8, 2u8) = 127u8
 
-Stdlib.UInt8.divide(1uy, 0uy) = error="Cannot divide by 0"
-Stdlib.UInt8.greaterThan(20uy, 1uy) = true
+Stdlib.UInt8.divide(1u8, 0u8) = error="Cannot divide by 0"
+Stdlib.UInt8.greaterThan(20u8, 1u8) = true
 
-Stdlib.UInt8.greaterThanOrEqualTo(0uy, 1uy) = false
-Stdlib.UInt8.greaterThanOrEqualTo(1uy, 0uy) = true
-Stdlib.UInt8.greaterThanOrEqualTo(6uy, 1uy) = true
-Stdlib.UInt8.greaterThanOrEqualTo(6uy, 8uy) = false
-Stdlib.UInt8.greaterThanOrEqualTo(255uy, 0uy) = true
-Stdlib.UInt8.greaterThanOrEqualTo(0uy, 255uy) = false
+Stdlib.UInt8.greaterThanOrEqualTo(0u8, 1u8) = false
+Stdlib.UInt8.greaterThanOrEqualTo(1u8, 0u8) = true
+Stdlib.UInt8.greaterThanOrEqualTo(6u8, 1u8) = true
+Stdlib.UInt8.greaterThanOrEqualTo(6u8, 8u8) = false
+Stdlib.UInt8.greaterThanOrEqualTo(255u8, 0u8) = true
+Stdlib.UInt8.greaterThanOrEqualTo(0u8, 255u8) = false
 
-Stdlib.UInt8.lessThanOrEqualTo(6uy, 8uy) = true
-Stdlib.UInt8.lessThanOrEqualTo(10uy, 1uy) = false
-Stdlib.UInt8.lessThanOrEqualTo(0uy, 1uy) = true
-Stdlib.UInt8.lessThanOrEqualTo(1uy, 0uy) = false
-Stdlib.UInt8.lessThanOrEqualTo(255uy, 0uy) = false
-Stdlib.UInt8.lessThanOrEqualTo(0uy, 255uy) = true
-Stdlib.UInt8.lessThanOrEqualTo(255uy, 255uy) = true
+Stdlib.UInt8.lessThanOrEqualTo(6u8, 8u8) = true
+Stdlib.UInt8.lessThanOrEqualTo(10u8, 1u8) = false
+Stdlib.UInt8.lessThanOrEqualTo(0u8, 1u8) = true
+Stdlib.UInt8.lessThanOrEqualTo(1u8, 0u8) = false
+Stdlib.UInt8.lessThanOrEqualTo(255u8, 0u8) = false
+Stdlib.UInt8.lessThanOrEqualTo(0u8, 255u8) = true
+Stdlib.UInt8.lessThanOrEqualTo(255u8, 255u8) = true
 
-Stdlib.UInt8.lessThan(6uy, 8uy) = true
-Stdlib.UInt8.lessThan(10uy, 1uy) = false
-Stdlib.UInt8.lessThan(0uy, 1uy) = true
-Stdlib.UInt8.lessThan(1uy, 0uy) = false
-Stdlib.UInt8.lessThan(0uy, 255uy) = true
-Stdlib.UInt8.lessThan(255uy, 255uy) = false
+Stdlib.UInt8.lessThan(6u8, 8u8) = true
+Stdlib.UInt8.lessThan(10u8, 1u8) = false
+Stdlib.UInt8.lessThan(0u8, 1u8) = true
+Stdlib.UInt8.lessThan(1u8, 0u8) = false
+Stdlib.UInt8.lessThan(0u8, 255u8) = true
+Stdlib.UInt8.lessThan(255u8, 255u8) = false
 
-Stdlib.UInt8.toString(120uy) = "120"
-Stdlib.UInt8.toString(1uy) = "1"
-Stdlib.UInt8.toString(0uy) = "0" // UInt8 lower limit
-Stdlib.UInt8.toString(255uy) = "255" // UInt8 upper limit
+Stdlib.UInt8.toString(120u8) = "120"
+Stdlib.UInt8.toString(1u8) = "1"
+Stdlib.UInt8.toString(0u8) = "0" // UInt8 lower limit
+Stdlib.UInt8.toString(255u8) = "255" // UInt8 upper limit
 
-Stdlib.UInt8.toFloat64(2uy) = 2.0
-Stdlib.UInt8.toFloat64(0uy) = 0.0
+Stdlib.UInt8.toFloat64(2u8) = 2.0
+Stdlib.UInt8.toFloat64(0u8) = 0.0
 
-Stdlib.UInt8.sqrt(4uy) = 2.0
-Stdlib.UInt8.sqrt(100uy) = 10.0
-Stdlib.UInt8.sqrt(86uy) = 9.273618495495704
+Stdlib.UInt8.sqrt(4u8) = 2.0
+Stdlib.UInt8.sqrt(100u8) = 10.0
+Stdlib.UInt8.sqrt(86u8) = 9.273618495495704
 
-Stdlib.UInt8.mod(15uy, 5uy) = 0uy
-Stdlib.UInt8.mod(15uy, 6uy) = 3uy
-Stdlib.UInt8.mod(0uy, 15uy) = 0uy
-Stdlib.UInt8.mod(1uy, 2uy) = 1uy
-Stdlib.UInt8.mod(128uy, 53uy) = 22uy
-Stdlib.UInt8.mod(255uy, 3uy) = 0uy
+Stdlib.UInt8.mod(15u8, 5u8) = 0u8
+Stdlib.UInt8.mod(15u8, 6u8) = 3u8
+Stdlib.UInt8.mod(0u8, 15u8) = 0u8
+Stdlib.UInt8.mod(1u8, 2u8) = 1u8
+Stdlib.UInt8.mod(128u8, 53u8) = 22u8
+Stdlib.UInt8.mod(255u8, 3u8) = 0u8
 
-Stdlib.UInt8.mod(5uy, 0uy) = error="Cannot take the remainder of a division by 0"
-(Stdlib.List.range(1L, 5L))
-|> Stdlib.List.map (fun x -> Stdlib.UInt8.random(1uy, 2uy))
+Stdlib.UInt8.mod(5u8, 0u8) = error="Cannot take the remainder of a division by 0"
+(Stdlib.List.range(1s64, 5s64))
+|> Stdlib.List.map (fun x -> Stdlib.UInt8.random(1u8, 2u8))
 |> Stdlib.List.map (fun x ->
-  (Stdlib.UInt8.greaterThanOrEqualTo(x, 1uy))
-  && (Stdlib.UInt8.lessThanOrEqualTo(x, 2uy))) = [ true, true, true, true, true ]
+  (Stdlib.UInt8.greaterThanOrEqualTo(x, 1u8))
+  && (Stdlib.UInt8.lessThanOrEqualTo(x, 2u8))) = [ true, true, true, true, true ]
 
-(Stdlib.List.range(1L, 5L))
-|> Stdlib.List.map (fun x -> Stdlib.UInt8.random(10uy, 20uy))
+(Stdlib.List.range(1s64, 5s64))
+|> Stdlib.List.map (fun x -> Stdlib.UInt8.random(10u8, 20u8))
 |> Stdlib.List.map (fun x ->
-  (Stdlib.UInt8.greaterThanOrEqualTo(x, 10uy))
-  && (Stdlib.UInt8.lessThanOrEqualTo(x, 20uy))) = [ true, true, true, true, true ]
+  (Stdlib.UInt8.greaterThanOrEqualTo(x, 10u8))
+  && (Stdlib.UInt8.lessThanOrEqualTo(x, 20u8))) = [ true, true, true, true, true ]
 
-(Stdlib.List.range(1L, 5L))
-|> Stdlib.List.map (fun x -> Stdlib.UInt8.random(2uy, 1uy))
+(Stdlib.List.range(1s64, 5s64))
+|> Stdlib.List.map (fun x -> Stdlib.UInt8.random(2u8, 1u8))
 |> Stdlib.List.map (fun x ->
-  (Stdlib.UInt8.greaterThanOrEqualTo(x, 1uy))
-  && (Stdlib.UInt8.lessThanOrEqualTo(x, 2uy))) = [ true, true, true, true, true ]
+  (Stdlib.UInt8.greaterThanOrEqualTo(x, 1u8))
+  && (Stdlib.UInt8.lessThanOrEqualTo(x, 2u8))) = [ true, true, true, true, true ]
 
-(Stdlib.List.range(1L, 5L))
-|> Stdlib.List.map (fun x -> Stdlib.UInt8.random(20uy, 10uy))
+(Stdlib.List.range(1s64, 5s64))
+|> Stdlib.List.map (fun x -> Stdlib.UInt8.random(20u8, 10u8))
 |> Stdlib.List.map (fun x ->
-  (Stdlib.UInt8.greaterThanOrEqualTo(x, 10uy))
-  && (Stdlib.UInt8.lessThanOrEqualTo(x, 20uy))) = [ true, true, true, true, true ]
+  (Stdlib.UInt8.greaterThanOrEqualTo(x, 10u8))
+  && (Stdlib.UInt8.lessThanOrEqualTo(x, 20u8))) = [ true, true, true, true, true ]
 
-((Stdlib.List.range(1L, 100L))
- |> Stdlib.List.map (fun x -> Stdlib.UInt8.random(0uy, 1uy))
- |> Stdlib.List.unique |> Stdlib.List.sort) = [ 0uy, 1uy ]
+((Stdlib.List.range(1s64, 100s64))
+ |> Stdlib.List.map (fun x -> Stdlib.UInt8.random(0u8, 1u8))
+ |> Stdlib.List.unique |> Stdlib.List.sort) = [ 0u8, 1u8 ]
 
-((Stdlib.List.range(1L, 100L))
- |> Stdlib.List.map (fun x -> Stdlib.UInt8.random(0uy, 2uy))
- |> Stdlib.List.unique |> Stdlib.List.sort) = [ 0uy, 1uy, 2uy ]
+((Stdlib.List.range(1s64, 100s64))
+ |> Stdlib.List.map (fun x -> Stdlib.UInt8.random(0u8, 2u8))
+ |> Stdlib.List.unique |> Stdlib.List.sort) = [ 0u8, 1u8, 2u8 ]
 
-Stdlib.UInt8.sum([ 1uy, 2uy ]) = 3uy
+Stdlib.UInt8.sum([ 1u8, 2u8 ]) = 3u8
 
-Stdlib.UInt8.sum([ 1uy, 255uy ]) = 0uy // wraps on overflow
+Stdlib.UInt8.sum([ 1u8, 255u8 ]) = 0u8 // wraps on overflow
 Stdlib.UInt8.parse("-129") = Stdlib.Result.Result.Error(Stdlib.UInt8.ParseError.OutOfRange)
 Stdlib.UInt8.parse("256") = Stdlib.Result.Result.Error(Stdlib.UInt8.ParseError.OutOfRange)
 
@@ -146,80 +146,80 @@ Stdlib.UInt8.parse("one") = Stdlib.Result.Result.Error(Stdlib.UInt8.ParseError.B
 Stdlib.UInt8.parse("XIV") = Stdlib.Result.Result.Error(Stdlib.UInt8.ParseError.BadFormat)
 
 
-Stdlib.UInt8.fromInt8(0y) = Stdlib.Option.Option.Some(0uy)
-Stdlib.UInt8.fromInt8(1y) = Stdlib.Option.Option.Some(1uy)
-Stdlib.UInt8.fromInt8(127y) = Stdlib.Option.Option.Some(127uy)
-Stdlib.UInt8.fromInt8 (-128y) = Stdlib.Option.Option.None
+Stdlib.UInt8.fromInt8(0s8) = Stdlib.Option.Option.Some(0u8)
+Stdlib.UInt8.fromInt8(1s8) = Stdlib.Option.Option.Some(1u8)
+Stdlib.UInt8.fromInt8(127s8) = Stdlib.Option.Option.Some(127u8)
+Stdlib.UInt8.fromInt8 (-128s8) = Stdlib.Option.Option.None
 
-Stdlib.UInt8.fromInt16(0s16) = Stdlib.Option.Option.Some(0uy)
-Stdlib.UInt8.fromInt16(1s16) = Stdlib.Option.Option.Some(1uy)
-Stdlib.UInt8.fromInt16(255s16) = Stdlib.Option.Option.Some(255uy)
+Stdlib.UInt8.fromInt16(0s16) = Stdlib.Option.Option.Some(0u8)
+Stdlib.UInt8.fromInt16(1s16) = Stdlib.Option.Option.Some(1u8)
+Stdlib.UInt8.fromInt16(255s16) = Stdlib.Option.Option.Some(255u8)
 Stdlib.UInt8.fromInt16(256s16) = Stdlib.Option.Option.None
 Stdlib.UInt8.fromInt16 (-1s16) = Stdlib.Option.Option.None
 
-Stdlib.UInt8.fromUInt16(0us) = Stdlib.Option.Option.Some(0uy)
-Stdlib.UInt8.fromUInt16(1us) = Stdlib.Option.Option.Some(1uy)
-Stdlib.UInt8.fromUInt16(255us) = Stdlib.Option.Option.Some(255uy)
-Stdlib.UInt8.fromUInt16(256us) = Stdlib.Option.Option.None
+Stdlib.UInt8.fromUInt16(0u16) = Stdlib.Option.Option.Some(0u8)
+Stdlib.UInt8.fromUInt16(1u16) = Stdlib.Option.Option.Some(1u8)
+Stdlib.UInt8.fromUInt16(255u16) = Stdlib.Option.Option.Some(255u8)
+Stdlib.UInt8.fromUInt16(256u16) = Stdlib.Option.Option.None
 
-Stdlib.UInt8.fromInt32(0l) = Stdlib.Option.Option.Some(0uy)
-Stdlib.UInt8.fromInt32(1l) = Stdlib.Option.Option.Some(1uy)
-Stdlib.UInt8.fromInt32(255l) = Stdlib.Option.Option.Some(255uy)
-Stdlib.UInt8.fromInt32(256l) = Stdlib.Option.Option.None
-Stdlib.UInt8.fromInt32 (-1l) = Stdlib.Option.Option.None
+Stdlib.UInt8.fromInt32(0s32) = Stdlib.Option.Option.Some(0u8)
+Stdlib.UInt8.fromInt32(1s32) = Stdlib.Option.Option.Some(1u8)
+Stdlib.UInt8.fromInt32(255s32) = Stdlib.Option.Option.Some(255u8)
+Stdlib.UInt8.fromInt32(256s32) = Stdlib.Option.Option.None
+Stdlib.UInt8.fromInt32 (-1s32) = Stdlib.Option.Option.None
 
-Stdlib.UInt8.fromUInt32(0ul) = Stdlib.Option.Option.Some(0uy)
-Stdlib.UInt8.fromUInt32(1ul) = Stdlib.Option.Option.Some(1uy)
-Stdlib.UInt8.fromUInt32(255ul) = Stdlib.Option.Option.Some(255uy)
-Stdlib.UInt8.fromUInt32(256ul) = Stdlib.Option.Option.None
+Stdlib.UInt8.fromUInt32(0u32) = Stdlib.Option.Option.Some(0u8)
+Stdlib.UInt8.fromUInt32(1u32) = Stdlib.Option.Option.Some(1u8)
+Stdlib.UInt8.fromUInt32(255u32) = Stdlib.Option.Option.Some(255u8)
+Stdlib.UInt8.fromUInt32(256u32) = Stdlib.Option.Option.None
 
-Stdlib.UInt8.fromInt64(0L) = Stdlib.Option.Option.Some(0uy)
-Stdlib.UInt8.fromInt64(1L) = Stdlib.Option.Option.Some(1uy)
-Stdlib.UInt8.fromInt64(255L) = Stdlib.Option.Option.Some(255uy)
-Stdlib.UInt8.fromInt64(256L) = Stdlib.Option.Option.None
-Stdlib.UInt8.fromInt64 (-1L) = Stdlib.Option.Option.None
+Stdlib.UInt8.fromInt64(0s64) = Stdlib.Option.Option.Some(0u8)
+Stdlib.UInt8.fromInt64(1s64) = Stdlib.Option.Option.Some(1u8)
+Stdlib.UInt8.fromInt64(255s64) = Stdlib.Option.Option.Some(255u8)
+Stdlib.UInt8.fromInt64(256s64) = Stdlib.Option.Option.None
+Stdlib.UInt8.fromInt64 (-1s64) = Stdlib.Option.Option.None
 
-Stdlib.UInt8.fromUInt64(0UL) = Stdlib.Option.Option.Some(0uy)
-Stdlib.UInt8.fromUInt64(1UL) = Stdlib.Option.Option.Some(1uy)
-Stdlib.UInt8.fromUInt64(255UL) = Stdlib.Option.Option.Some(255uy)
-Stdlib.UInt8.fromUInt64(256UL) = Stdlib.Option.Option.None
+Stdlib.UInt8.fromUInt64(0u64) = Stdlib.Option.Option.Some(0u8)
+Stdlib.UInt8.fromUInt64(1u64) = Stdlib.Option.Option.Some(1u8)
+Stdlib.UInt8.fromUInt64(255u64) = Stdlib.Option.Option.Some(255u8)
+Stdlib.UInt8.fromUInt64(256u64) = Stdlib.Option.Option.None
 
-Stdlib.UInt8.fromInt128(0Q) = Stdlib.Option.Option.Some(0uy)
-Stdlib.UInt8.fromInt128(1Q) = Stdlib.Option.Option.Some(1uy)
-Stdlib.UInt8.fromInt128(255Q) = Stdlib.Option.Option.Some(255uy)
-Stdlib.UInt8.fromInt128(256Q) = Stdlib.Option.Option.None
-Stdlib.UInt8.fromInt128 (-1Q) = Stdlib.Option.Option.None
+Stdlib.UInt8.fromInt128(0s128) = Stdlib.Option.Option.Some(0u8)
+Stdlib.UInt8.fromInt128(1s128) = Stdlib.Option.Option.Some(1u8)
+Stdlib.UInt8.fromInt128(255s128) = Stdlib.Option.Option.Some(255u8)
+Stdlib.UInt8.fromInt128(256s128) = Stdlib.Option.Option.None
+Stdlib.UInt8.fromInt128 (-1s128) = Stdlib.Option.Option.None
 
-Stdlib.UInt8.fromUInt128(0Z) = Stdlib.Option.Option.Some(0uy)
-Stdlib.UInt8.fromUInt128(1Z) = Stdlib.Option.Option.Some(1uy)
-Stdlib.UInt8.fromUInt128(255Z) = Stdlib.Option.Option.Some(255uy)
-Stdlib.UInt8.fromUInt128(256Z) = Stdlib.Option.Option.None
+Stdlib.UInt8.fromUInt128(0u128) = Stdlib.Option.Option.Some(0u8)
+Stdlib.UInt8.fromUInt128(1u128) = Stdlib.Option.Option.Some(1u8)
+Stdlib.UInt8.fromUInt128(255u128) = Stdlib.Option.Option.Some(255u8)
+Stdlib.UInt8.fromUInt128(256u128) = Stdlib.Option.Option.None
 
-Stdlib.UInt8.bitwiseAnd(12uy, 10uy) = 8uy
-Stdlib.UInt8.bitwiseAnd(0uy, 0uy) = 0uy
-Stdlib.UInt8.bitwiseAnd(255uy, 0uy) = 0uy
-Stdlib.UInt8.bitwiseAnd(255uy, 255uy) = 255uy
+Stdlib.UInt8.bitwiseAnd(12u8, 10u8) = 8u8
+Stdlib.UInt8.bitwiseAnd(0u8, 0u8) = 0u8
+Stdlib.UInt8.bitwiseAnd(255u8, 0u8) = 0u8
+Stdlib.UInt8.bitwiseAnd(255u8, 255u8) = 255u8
 
-Stdlib.UInt8.bitwiseOr(12uy, 10uy) = 14uy
-Stdlib.UInt8.bitwiseOr(0uy, 0uy) = 0uy
-Stdlib.UInt8.bitwiseOr(255uy, 0uy) = 255uy
+Stdlib.UInt8.bitwiseOr(12u8, 10u8) = 14u8
+Stdlib.UInt8.bitwiseOr(0u8, 0u8) = 0u8
+Stdlib.UInt8.bitwiseOr(255u8, 0u8) = 255u8
 
-Stdlib.UInt8.bitwiseXor(12uy, 10uy) = 6uy
-Stdlib.UInt8.bitwiseXor(0uy, 0uy) = 0uy
-Stdlib.UInt8.bitwiseXor(255uy, 255uy) = 0uy
+Stdlib.UInt8.bitwiseXor(12u8, 10u8) = 6u8
+Stdlib.UInt8.bitwiseXor(0u8, 0u8) = 0u8
+Stdlib.UInt8.bitwiseXor(255u8, 255u8) = 0u8
 
-Stdlib.UInt8.bitwiseNot(0uy) = 255uy
-Stdlib.UInt8.bitwiseNot(255uy) = 0uy
-Stdlib.UInt8.bitwiseNot(1uy) = 254uy
+Stdlib.UInt8.bitwiseNot(0u8) = 255u8
+Stdlib.UInt8.bitwiseNot(255u8) = 0u8
+Stdlib.UInt8.bitwiseNot(1u8) = 254u8
 
-Stdlib.UInt8.shiftLeft(1uy, 2uy) = 4uy
-Stdlib.UInt8.shiftLeft(0uy, 5uy) = 0uy
-Stdlib.UInt8.shiftLeft(1uy, 0uy) = 1uy
-Stdlib.UInt8.shiftLeft(1uy, 7uy) = 128uy
-Stdlib.UInt8.shiftLeft(5uy, 3uy) = 40uy
+Stdlib.UInt8.shiftLeft(1u8, 2u8) = 4u8
+Stdlib.UInt8.shiftLeft(0u8, 5u8) = 0u8
+Stdlib.UInt8.shiftLeft(1u8, 0u8) = 1u8
+Stdlib.UInt8.shiftLeft(1u8, 7u8) = 128u8
+Stdlib.UInt8.shiftLeft(5u8, 3u8) = 40u8
 
-Stdlib.UInt8.shiftRight(8uy, 2uy) = 2uy
-Stdlib.UInt8.shiftRight(0uy, 5uy) = 0uy
-Stdlib.UInt8.shiftRight(1uy, 0uy) = 1uy
-Stdlib.UInt8.shiftRight(128uy, 7uy) = 1uy
-Stdlib.UInt8.shiftRight(40uy, 3uy) = 5uy
+Stdlib.UInt8.shiftRight(8u8, 2u8) = 2u8
+Stdlib.UInt8.shiftRight(0u8, 5u8) = 0u8
+Stdlib.UInt8.shiftRight(1u8, 0u8) = 1u8
+Stdlib.UInt8.shiftRight(128u8, 7u8) = 1u8
+Stdlib.UInt8.shiftRight(40u8, 3u8) = 5u8

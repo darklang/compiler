@@ -30,7 +30,7 @@ let finish (handshake: Stdlib.__QuicServerTls.Handshake) : Stdlib.Result.Result<
       print(ready.receive.iv)
       print(ready.receive.hp)
       print(ready.parameters.initialSource)
-      let changed = Stdlib.Blob.concat([Stdlib.Blob.slice(message, 0, 35), Stdlib.Blob.__fromInt64List([Stdlib.Int64.bitwiseXor((Stdlib.Blob.__getByte(message, 35L)), 1L)])]) in
+      let changed = Stdlib.Blob.concat([Stdlib.Blob.slice(message, 0, 35), Stdlib.Blob.__fromInt64List([Stdlib.Int64.bitwiseXor((Stdlib.Blob.__getByte(message, 35s64)), 1s64)])]) in
       let rejects = match Stdlib.__QuicServerTls.finish(handshake, changed) with | Error _ -> true | Ok _ -> false in
       Stdlib.printLine (if rejects then "DONE" else "FAILED")))
 let run () : Stdlib.Result.Result<Unit, String> =

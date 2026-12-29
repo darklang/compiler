@@ -3,11 +3,11 @@
 (false || true) = true
 (false || false) = false
 
-(true || 5L) = true
+(true || 5s64) = true
 // @compiler error-message runtime: "`||` only works on Bools, but its right side is an Int64" reason=diagnostic-difference
-(false || 5L) = error="|| only supports Booleans"
+(false || 5s64) = error="|| only supports Booleans"
 // @compiler error-message runtime: "`||` only works on Bools, but its left side is an Int64" reason=diagnostic-difference
-(5L || true) = error="|| only supports Booleans"
+(5s64 || true) = error="|| only supports Booleans"
 (true |> (||) true) = true
 (true |> (||) false) = true
 (false |> (||) true) = true

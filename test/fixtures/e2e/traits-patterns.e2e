@@ -7,16 +7,16 @@ impl<'a, 'b> PatternShow for ('a * 'b) =
   let show (value: ('a * 'b)) : String = "tuple"
 impl<'a> PatternShow for Dict<String, 'a> =
   let show (value: Dict<String, 'a>) : String = "dict"
-PatternShow.show (PatternBox { value = 42L }) = "box"
-PatternShow.show((42L, "text")) = "tuple"
-PatternShow.show (Dict { "value": 42L }) = "dict"
+PatternShow.show (PatternBox { value = 42s64 }) = "box"
+PatternShow.show((42s64, "text")) = "tuple"
+PatternShow.show (Dict { "value": 42s64 }) = "dict"
 
 (
 trait SamePair<'a> =
   let samePair (value: 'a) : String
 impl<'a> SamePair for ('a * 'a) =
   let samePair (value: ('a * 'a)) : String = "same"
-SamePair.samePair((42L, "different"))
+SamePair.samePair((42s64, "different"))
 ) = compileerror="No implementation of trait 'SamePair'"
 
 (
@@ -24,5 +24,5 @@ trait CircularShow<'a> =
   let circularShow (value: 'a) : String
 impl<'a: CircularShow> CircularShow for ('a) =
   let circularShow (value: 'a) : String = "cycle"
-CircularShow.circularShow(42L)
+CircularShow.circularShow(42s64)
 ) = compileerror="Cyclic trait obligation 'CircularShow'"

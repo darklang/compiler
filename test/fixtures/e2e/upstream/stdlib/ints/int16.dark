@@ -105,35 +105,35 @@ Stdlib.Int16.toString(32767s16) = "32767" // Int16 upper limit
 Stdlib.Int16.toFloat64(2s16) = 2.0
 Stdlib.Int16.toFloat64(-10s16) = -10.0
 
-(Stdlib.List.range(1L, 5L))
+(Stdlib.List.range(1s64, 5s64))
 |> Stdlib.List.map (fun x -> Stdlib.Int16.random(1s16, 2s16))
 |> Stdlib.List.map (fun x ->
   (Stdlib.Int16.greaterThanOrEqualTo(x, 1s16))
   && (Stdlib.Int16.lessThanOrEqualTo(x, 2s16))) = [ true, true, true, true, true ]
 
-(Stdlib.List.range(1L, 5L))
+(Stdlib.List.range(1s64, 5s64))
 |> Stdlib.List.map (fun x -> Stdlib.Int16.random(10s16, 20s16))
 |> Stdlib.List.map (fun x ->
   (Stdlib.Int16.greaterThanOrEqualTo(x, 10s16))
   && (Stdlib.Int16.lessThanOrEqualTo(x, 20s16))) = [ true, true, true, true, true ]
 
-(Stdlib.List.range(1L, 5L))
+(Stdlib.List.range(1s64, 5s64))
 |> Stdlib.List.map (fun x -> Stdlib.Int16.random(2s16, 1s16))
 |> Stdlib.List.map (fun x ->
   (Stdlib.Int16.greaterThanOrEqualTo(x, 1s16))
   && (Stdlib.Int16.lessThanOrEqualTo(x, 2s16))) = [ true, true, true, true, true ]
 
-(Stdlib.List.range(1L, 5L))
+(Stdlib.List.range(1s64, 5s64))
 |> Stdlib.List.map (fun x -> Stdlib.Int16.random(20s16, 10s16))
 |> Stdlib.List.map (fun x ->
   (Stdlib.Int16.greaterThanOrEqualTo(x, 10s16))
   && (Stdlib.Int16.lessThanOrEqualTo(x, 20s16))) = [ true, true, true, true, true ]
 
-((Stdlib.List.range(1L, 100L))
+((Stdlib.List.range(1s64, 100s64))
  |> Stdlib.List.map (fun x -> Stdlib.Int16.random(0s16, 1s16))
  |> Stdlib.List.unique |> Stdlib.List.sort) = [ 0s16, 1s16 ]
 
-((Stdlib.List.range(1L, 100L))
+((Stdlib.List.range(1s64, 100s64))
  |> Stdlib.List.map (fun x -> Stdlib.Int16.random(0s16, 2s16))
  |> Stdlib.List.unique |> Stdlib.List.sort) = [ 0s16, 1s16, 2s16 ]
 
@@ -168,57 +168,57 @@ Stdlib.Int16.parse("one") = Stdlib.Result.Result.Error(Stdlib.Int16.ParseError.B
 Stdlib.Int16.parse("XIV") = Stdlib.Result.Result.Error(Stdlib.Int16.ParseError.BadFormat)
 
 
-Stdlib.Int16.fromInt8(0y) = 0s16
-Stdlib.Int16.fromInt8(1y) = 1s16
-Stdlib.Int16.fromInt8(127y) = 127s16
-Stdlib.Int16.fromInt8 (-1y) = -1s16
-Stdlib.Int16.fromInt8 (-128y) = -128s16
-Stdlib.Int16.fromUInt8(0uy) = 0s16
-Stdlib.Int16.fromUInt8(1uy) = 1s16
-Stdlib.Int16.fromUInt8(255uy) = 255s16
+Stdlib.Int16.fromInt8(0s8) = 0s16
+Stdlib.Int16.fromInt8(1s8) = 1s16
+Stdlib.Int16.fromInt8(127s8) = 127s16
+Stdlib.Int16.fromInt8 (-1s8) = -1s16
+Stdlib.Int16.fromInt8 (-128s8) = -128s16
+Stdlib.Int16.fromUInt8(0u8) = 0s16
+Stdlib.Int16.fromUInt8(1u8) = 1s16
+Stdlib.Int16.fromUInt8(255u8) = 255s16
 
-Stdlib.Int16.fromUInt16(0us) = Stdlib.Option.Option.Some(0s16)
-Stdlib.Int16.fromUInt16(1us) = Stdlib.Option.Option.Some(1s16)
-Stdlib.Int16.fromUInt16(32767us) = Stdlib.Option.Option.Some(32767s16)
+Stdlib.Int16.fromUInt16(0u16) = Stdlib.Option.Option.Some(0s16)
+Stdlib.Int16.fromUInt16(1u16) = Stdlib.Option.Option.Some(1s16)
+Stdlib.Int16.fromUInt16(32767u16) = Stdlib.Option.Option.Some(32767s16)
 
-Stdlib.Int16.fromInt32(0l) = Stdlib.Option.Option.Some(0s16)
-Stdlib.Int16.fromInt32(1l) = Stdlib.Option.Option.Some(1s16)
-Stdlib.Int16.fromInt32(32767l) = Stdlib.Option.Option.Some(32767s16)
-Stdlib.Int16.fromInt32(32768l) = Stdlib.Option.Option.None
-Stdlib.Int16.fromInt32 (-1l) = Stdlib.Option.Option.Some(-1s16)
-Stdlib.Int16.fromInt32 (-32768l) = Stdlib.Option.Option.Some(-32768s16)
-Stdlib.Int16.fromInt32 (-32769l) = Stdlib.Option.Option.None
+Stdlib.Int16.fromInt32(0s32) = Stdlib.Option.Option.Some(0s16)
+Stdlib.Int16.fromInt32(1s32) = Stdlib.Option.Option.Some(1s16)
+Stdlib.Int16.fromInt32(32767s32) = Stdlib.Option.Option.Some(32767s16)
+Stdlib.Int16.fromInt32(32768s32) = Stdlib.Option.Option.None
+Stdlib.Int16.fromInt32 (-1s32) = Stdlib.Option.Option.Some(-1s16)
+Stdlib.Int16.fromInt32 (-32768s32) = Stdlib.Option.Option.Some(-32768s16)
+Stdlib.Int16.fromInt32 (-32769s32) = Stdlib.Option.Option.None
 
-Stdlib.Int16.fromUInt32(0ul) = Stdlib.Option.Option.Some(0s16)
-Stdlib.Int16.fromUInt32(1ul) = Stdlib.Option.Option.Some(1s16)
-Stdlib.Int16.fromUInt32(32767ul) = Stdlib.Option.Option.Some(32767s16)
-Stdlib.Int16.fromUInt32(32768ul) = Stdlib.Option.Option.None
+Stdlib.Int16.fromUInt32(0u32) = Stdlib.Option.Option.Some(0s16)
+Stdlib.Int16.fromUInt32(1u32) = Stdlib.Option.Option.Some(1s16)
+Stdlib.Int16.fromUInt32(32767u32) = Stdlib.Option.Option.Some(32767s16)
+Stdlib.Int16.fromUInt32(32768u32) = Stdlib.Option.Option.None
 
-Stdlib.Int16.fromInt64(0L) = Stdlib.Option.Option.Some(0s16)
-Stdlib.Int16.fromInt64(1L) = Stdlib.Option.Option.Some(1s16)
-Stdlib.Int16.fromInt64(32767L) = Stdlib.Option.Option.Some(32767s16)
-Stdlib.Int16.fromInt64(32768L) = Stdlib.Option.Option.None
-Stdlib.Int16.fromInt64 (-1L) = Stdlib.Option.Option.Some(-1s16)
-Stdlib.Int16.fromInt64 (-32768L) = Stdlib.Option.Option.Some(-32768s16)
-Stdlib.Int16.fromInt64 (-32769L) = Stdlib.Option.Option.None
+Stdlib.Int16.fromInt64(0s64) = Stdlib.Option.Option.Some(0s16)
+Stdlib.Int16.fromInt64(1s64) = Stdlib.Option.Option.Some(1s16)
+Stdlib.Int16.fromInt64(32767s64) = Stdlib.Option.Option.Some(32767s16)
+Stdlib.Int16.fromInt64(32768s64) = Stdlib.Option.Option.None
+Stdlib.Int16.fromInt64 (-1s64) = Stdlib.Option.Option.Some(-1s16)
+Stdlib.Int16.fromInt64 (-32768s64) = Stdlib.Option.Option.Some(-32768s16)
+Stdlib.Int16.fromInt64 (-32769s64) = Stdlib.Option.Option.None
 
-Stdlib.Int16.fromUInt64(0UL) = Stdlib.Option.Option.Some(0s16)
-Stdlib.Int16.fromUInt64(1UL) = Stdlib.Option.Option.Some(1s16)
-Stdlib.Int16.fromUInt64(32767UL) = Stdlib.Option.Option.Some(32767s16)
-Stdlib.Int16.fromUInt64(32768UL) = Stdlib.Option.Option.None
+Stdlib.Int16.fromUInt64(0u64) = Stdlib.Option.Option.Some(0s16)
+Stdlib.Int16.fromUInt64(1u64) = Stdlib.Option.Option.Some(1s16)
+Stdlib.Int16.fromUInt64(32767u64) = Stdlib.Option.Option.Some(32767s16)
+Stdlib.Int16.fromUInt64(32768u64) = Stdlib.Option.Option.None
 
-Stdlib.Int16.fromInt128(0Q) = Stdlib.Option.Option.Some(0s16)
-Stdlib.Int16.fromInt128(1Q) = Stdlib.Option.Option.Some(1s16)
-Stdlib.Int16.fromInt128(32767Q) = Stdlib.Option.Option.Some(32767s16)
-Stdlib.Int16.fromInt128(32768Q) = Stdlib.Option.Option.None
-Stdlib.Int16.fromInt128 (-1Q) = Stdlib.Option.Option.Some(-1s16)
-Stdlib.Int16.fromInt128 (-32768Q) = Stdlib.Option.Option.Some(-32768s16)
-Stdlib.Int16.fromInt128 (-32769Q) = Stdlib.Option.Option.None
+Stdlib.Int16.fromInt128(0s128) = Stdlib.Option.Option.Some(0s16)
+Stdlib.Int16.fromInt128(1s128) = Stdlib.Option.Option.Some(1s16)
+Stdlib.Int16.fromInt128(32767s128) = Stdlib.Option.Option.Some(32767s16)
+Stdlib.Int16.fromInt128(32768s128) = Stdlib.Option.Option.None
+Stdlib.Int16.fromInt128 (-1s128) = Stdlib.Option.Option.Some(-1s16)
+Stdlib.Int16.fromInt128 (-32768s128) = Stdlib.Option.Option.Some(-32768s16)
+Stdlib.Int16.fromInt128 (-32769s128) = Stdlib.Option.Option.None
 
-Stdlib.Int16.fromUInt128(0Z) = Stdlib.Option.Option.Some(0s16)
-Stdlib.Int16.fromUInt128(1Z) = Stdlib.Option.Option.Some(1s16)
-Stdlib.Int16.fromUInt128(32767Z) = Stdlib.Option.Option.Some(32767s16)
-Stdlib.Int16.fromUInt128(32768Z) = Stdlib.Option.Option.None
+Stdlib.Int16.fromUInt128(0u128) = Stdlib.Option.Option.Some(0s16)
+Stdlib.Int16.fromUInt128(1u128) = Stdlib.Option.Option.Some(1s16)
+Stdlib.Int16.fromUInt128(32767u128) = Stdlib.Option.Option.Some(32767s16)
+Stdlib.Int16.fromUInt128(32768u128) = Stdlib.Option.Option.None
 
 Stdlib.Int16.bitwiseAnd(12s16, 10s16) = 8s16
 Stdlib.Int16.bitwiseAnd(0s16, 0s16) = 0s16
