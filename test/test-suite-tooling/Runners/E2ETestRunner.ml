@@ -1353,8 +1353,8 @@ let buildMaskSource tests =
         "let " ^ prefix ^ "Check" ^ index ^ " (seed: Int64) : Bool =\n  let "
         ^ prefix ^ "CheckResult" ^ index ^ " =\n" ^ "    false" ^ " in\n  let "
         ^ prefix ^ "Fence" ^ index
-        ^ " = fun value -> if seed == 0s64 then value else false in\n  " ^ prefix
-        ^ "Fence" ^ index ^ " (" ^ prefix ^ "CheckResult" ^ index ^ ")")
+        ^ " = fun value -> if seed == 0s64 then value else false in\n  "
+        ^ prefix ^ "Fence" ^ index ^ " (" ^ prefix ^ "CheckResult" ^ index ^ ")")
       tests
     |> String.concat "\n\n"
   in
@@ -1431,8 +1431,9 @@ let buildBatchProgram source tests =
     | WT.DFunction fn :: rest, comparison :: remaining ->
         let body =
           match fn.WT.body with
-          | WT.ELet (range, pattern, _, body, keyword, equals) ->
-              WT.ELet (range, pattern, comparison, body, keyword, equals)
+          | WT.ELet (range, pattern, annotation, _, body, keyword, equals) ->
+              WT.ELet
+                (range, pattern, annotation, comparison, body, keyword, equals)
           | _ -> Crash.crash "Batch scaffold must start with a result binding"
         in
         WT.DFunction { fn with WT.body } :: replace rest remaining

@@ -6,8 +6,9 @@ This document describes the type checking pass in the Dark compiler.
 
 The compiler checks declared function signatures and infers local bindings,
 unannotated lambda parameters and generic uses from bodies and contextual
-constraints. Named function declarations can carry parameter and return
-annotations; ordinary local value annotations are rejected. See the
+constraints. A local annotation checks the initializer and provides its expected
+type. For example, `let n: UInt8 = 255 in n` types the bare literal as `UInt8`.
+Named function declarations can carry parameter and return annotations. See the
 [binding contract](../../compatibility/language/bindings.md) for source syntax.
 
 For example, `let increment = fun(x) -> x + 1s64 in increment(2s64)` infers an Int64

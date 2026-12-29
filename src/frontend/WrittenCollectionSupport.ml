@@ -410,7 +410,13 @@ let withoutStructuralTests (arms : WT.matchCase list) =
         | WT.MPVariable (_, "_") -> inner
         | WT.MPVariable (bindingRange, name) ->
             WT.ELet
-              (range, WT.LPVariable (bindingRange, name), value, inner, range, range)
+              ( range,
+                WT.LPVariable (bindingRange, name),
+                None,
+                value,
+                inner,
+                range,
+                range )
         | pattern ->
             let arm pat rhs =
               { WT.barRange = range; pat; arrowRange = range; whenCondition = None; rhs }

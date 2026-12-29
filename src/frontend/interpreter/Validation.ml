@@ -100,8 +100,9 @@ let rec matchBindings = function
   | WT.MPOr (_, [])
   | WT.MPUnit _ | WT.MPBool _ | WT.MPInt _ | WT.MPInt64 _ | WT.MPInt8 _
   | WT.MPUInt8 _ | WT.MPInt16 _ | WT.MPUInt16 _ | WT.MPInt32 _ | WT.MPUInt32 _
-  | WT.MPUInt64 _ | WT.MPInt128 _ | WT.MPUInt128 _ | WT.MPFloat _ | WT.MPChar _
-  | WT.MPString _ | WT.MPDecimal _ | WT.MPUnsupported _ | WT.MPError _ ->
+  | WT.MPUInt64 _ | WT.MPInt128 _ | WT.MPUInt128 _ | WT.MPFloat _
+  | WT.MPFloat64 _ | WT.MPChar _ | WT.MPString _ | WT.MPDecimal _
+  | WT.MPUnsupported _ | WT.MPError _ ->
       []
 
 module Names = Set.Make (String)
@@ -199,7 +200,7 @@ let rec structuralPatternIssues = function
   | WT.MPUnit _ | WT.MPVariable _ | WT.MPBool _ | WT.MPInt _ | WT.MPInt64 _
   | WT.MPInt8 _ | WT.MPUInt8 _ | WT.MPInt16 _ | WT.MPUInt16 _ | WT.MPInt32 _
   | WT.MPUInt32 _ | WT.MPUInt64 _ | WT.MPInt128 _ | WT.MPUInt128 _
-  | WT.MPFloat _ | WT.MPChar _ | WT.MPString _ | WT.MPDecimal _
+  | WT.MPFloat _ | WT.MPFloat64 _ | WT.MPChar _ | WT.MPString _ | WT.MPDecimal _
   | WT.MPUnsupported _ ->
       []
 
@@ -220,7 +221,7 @@ let rec exprIssues insideFunction expression =
       lambdaRequired range patterns
       @ bindingIssues (List.concat_map letBindings patterns)
       @ exprIssues true body
-  | WT.ELet (_, pattern, value, body, _, _) ->
+  | WT.ELet (_, pattern, _, value, body, _, _) ->
       bindingIssues (letBindings pattern) @ recurse value @ recurse body
   | WT.EMatch (range, value, cases, _, _) ->
       (if cases = [] then
@@ -295,8 +296,8 @@ let rec exprIssues insideFunction expression =
       recurse first @ List.concat_map (fun (_, part) -> pipeIssues part) parts
   | WT.EUnit _ | WT.EBool _ | WT.EInt _ | WT.EInt64 _ | WT.EInt8 _ | WT.EUInt8 _
   | WT.EInt16 _ | WT.EUInt16 _ | WT.EInt32 _ | WT.EUInt32 _ | WT.EUInt64 _
-  | WT.EInt128 _ | WT.EUInt128 _ | WT.EFloat _ | WT.EChar _ | WT.EVariable _
-  | WT.EFnName _ ->
+  | WT.EInt128 _ | WT.EUInt128 _ | WT.EFloat _ | WT.EFloat64 _ | WT.EChar _
+  | WT.EVariable _ | WT.EFnName _ ->
       []
 
 let rec declarationStructureIssues = function

@@ -106,6 +106,7 @@ val errUnclosed :
 val outOfFuel : parserState -> int -> bool
 val tooDeep : parserState -> int -> bool
 val checkBareMinMagnitude : parserState -> int -> unit
+val floatIsSuffixed : parserState -> int -> bool
 val floatParts : parserState -> int -> float -> string * string
 val exactFloatParts : float -> string * string
 

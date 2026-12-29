@@ -1,0 +1,13 @@
+// Hosted bodies retain their type annotations, enum arguments, and literal widths.
+HostedTyping.annotatedLet(true) = 0u8
+HostedTyping.invalidLet(true) = compileerror="UInt8"
+HostedTyping.enumTypeArgs(true) = HostedTyping.Box<UInt8>.Wrap(8u8)
+HostedTyping.invalidEnum(true) = compileerror="UInt8"
+HostedTyping.bareInteger(true) = 8u8
+HostedTyping.suffixedInteger(true) = compileerror="UInt8"
+HostedTyping.bareFloat(true) = 1.5f32
+HostedTyping.suffixedFloat(true) = compileerror="Float32"
+HostedTyping.bareIntPattern(8u8) = true
+HostedTyping.suffixedIntPattern(8u8) = compileerror="Int64"
+HostedTyping.bareFloatPattern(1.5f32) = true
+HostedTyping.suffixedFloatPattern(1.5f32) = compileerror="Float"

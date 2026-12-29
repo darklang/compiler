@@ -162,7 +162,8 @@ let keepsParens = function
 let isUnit = function W.EUnit _ -> true | _ -> false
 
 let subexprs = function
-  | W.EInfix (_, _, a, b) | W.EStatement (_, a, b) | W.ELet (_, _, a, b, _, _) -> [ a; b ]
+  | W.EInfix (_, _, a, b) | W.EStatement (_, a, b)
+  | W.ELet (_, _, _, a, b, _, _) -> [ a; b ]
   | W.EApply (_, fn, _, args) -> fn :: args
   | W.EList (_, items, _, _) -> List.map fst items
   | W.ETuple (_, a, _, b, rest, _, _) -> a :: b :: List.map snd rest
@@ -301,13 +302,15 @@ let rec expr ctx e =
   match e with
   | W.EUnit _ | W.EBool _ | W.EInt _ | W.EInt64 _ | W.EInt8 _ | W.EUInt8 _ | W.EInt16 _
   | W.EUInt16 _ | W.EInt32 _ | W.EUInt32 _ | W.EUInt64 _ | W.EInt128 _ | W.EUInt128 _
-  | W.EFloat _ | W.EChar _ | W.EVariable _ | W.EFnName _ | W.EError _ -> []
+  | W.EFloat _ | W.EFloat64 _
+  | W.EChar _ | W.EVariable _ | W.EFnName _ | W.EError _ -> []
   | W.EString _ -> []
   | W.EInfix (_, _, a, b) | W.EStatement (_, a, b) -> go a @ go b
-  | W.ELet (_, W.LPVariable _, W.ELambda (lambdaRange, _, body, keyword, _), rest, _, _)
+  | W.ELet
+      (_, W.LPVariable _, _, W.ELambda (lambdaRange, _, body, keyword, _), rest, _, _)
     when keyword.T.start = keyword.T.end_ ->
       header ctx (nextTok ctx (at ctx lambdaRange.T.start)) @ go body @ go rest
-  | W.ELet (_, _, value, body, _, _) -> go value @ go body
+  | W.ELet (_, _, _, value, body, _, _) -> go value @ go body
   | W.EApply (_, fn, _, args) ->
       go fn @ List.concat_map go args
       @ if written ctx fn then call ctx (List.map (exprArg ctx) args) else []

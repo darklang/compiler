@@ -140,7 +140,8 @@ let rec expressionNames expression =
       expressionNames target @ List.concat_map typeNames types @ many args
   | WT.EInfix (_, _, left, right) | WT.EStatement (_, left, right) ->
       many [ left; right ]
-  | WT.ELet (_, _, value, body, _, _) -> many [ value; body ]
+  | WT.ELet (_, _, annotation, value, body, _, _) ->
+      Option.fold ~none:[] ~some:typeNames annotation @ many [ value; body ]
   | WT.EIf (_, condition, yes, no, _, _, _) ->
       many ([ condition; yes ] @ Option.to_list no)
   | WT.EList (_, elements, _, _) -> many (List.map fst elements)

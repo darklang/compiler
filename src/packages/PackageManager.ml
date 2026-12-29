@@ -476,16 +476,17 @@ let rec renderMatchPattern element =
   | "MPUInt16", [ _; value ] -> scalar "u16" value
   | "MPInt32", [ _; value ] -> scalar "s32" value
   | "MPUInt32", [ _; value ] -> scalar "u32" value
-  | "MPInt64", [ _; value ] | "MPInt64Suffixed", [ _; value ] ->
-      scalar "s64" value
+  | "MPInt64", [ _; value ] -> numberText value
+  | "MPInt64Suffixed", [ _; value ] -> scalar "s64" value
   | "MPUInt64", [ _; value ] -> scalar "u64" value
   | "MPInt128", [ _; value ] -> scalar "s128" value
   | "MPUInt128", [ _; value ] -> scalar "u128" value
   (* `z` keeps a BigInt a BigInt under either reading of a bare integer. *)
   | "MPInt", [ _; value ] | "MPBigInt", [ _; value ] -> scalar "z" value
-  | "MPFloat64", [ _; sign; whole; part ]
+  | "MPFloat64", [ _; sign; whole; part ] -> floatText sign whole part
   | "MPFloat64Suffixed", [ _; sign; whole; part ] ->
-      floatText sign whole part
+      let+ text = floatText sign whole part in
+      text ^ "f64"
   | "MPFloat32", [ _; sign; whole; part ] ->
       let+ text = floatText sign whole part in
       text ^ "f32"
@@ -609,7 +610,7 @@ let expressionFieldCounts =
       ("EFloat64", (4, 4));
       ("EFloat32", (4, 4));
       ("ETuple", (4, 4));
-      ("ELet", (4, 5));
+      ("ELet", (5, 5));
       ("EInfix", (4, 5));
       ("EApply", (4, 4));
       ("ELambda", (3, 3));
@@ -657,15 +658,16 @@ let rec renderExpr parameters selfName element =
   | "EUInt16", [ _; value ] -> scalar "u16" value
   | "EInt32", [ _; value ] -> scalar "s32" value
   | "EUInt32", [ _; value ] -> scalar "u32" value
-  | "EInt64", [ _; value ] | "EInt64Suffixed", [ _; value ] ->
-      scalar "s64" value
+  | "EInt64", [ _; value ] -> numberText value
+  | "EInt64Suffixed", [ _; value ] -> scalar "s64" value
   | "EUInt64", [ _; value ] -> scalar "u64" value
   | "EInt128", [ _; value ] -> scalar "s128" value
   | "EUInt128", [ _; value ] -> scalar "u128" value
   | "EBigInt", [ _; value ] -> scalar "z" value
-  | "EFloat64", [ _; sign; whole; part ]
+  | "EFloat64", [ _; sign; whole; part ] -> floatText sign whole part
   | "EFloat64Suffixed", [ _; sign; whole; part ] ->
-      floatText sign whole part
+      let+ text = floatText sign whole part in
+      text ^ "f64"
   | "EFloat32", [ _; sign; whole; part ] ->
       let+ text = floatText sign whole part in
       "(" ^ text ^ "f32)"
@@ -727,12 +729,18 @@ let rec renderExpr parameters selfName element =
       in
       let+ entries = ResultList.mapResults entry (arrayItems entries) in
       "Dict { " ^ String.concat ", " entries ^ " }"
-  (* a let's type annotation (5 fields) checks nothing at run time *)
-  | "ELet", ([ _; pattern; value; body ] | [ _; pattern; _; value; body ]) ->
+  | "ELet", [ _; pattern; annotation; value; body ] ->
       let* pattern = renderLetPattern pattern in
+      let* annotation =
+        match annotation with
+        | `Null -> Ok ""
+        | annotation ->
+            let+ typ = renderType annotation in
+            ": " ^ typ
+      in
       let* value = recurse value in
       let+ body = recurse body in
-      "(let " ^ pattern ^ " = " ^ value ^ " in " ^ body ^ ")"
+      "(let " ^ pattern ^ annotation ^ " = " ^ value ^ " in " ^ body ^ ")"
   | "EIf", _ ->
       (* An else-if chain is written as one, not as nested parentheses, so
          a long chain (Posix.__fromErrno's) stays within the parser's
@@ -806,8 +814,9 @@ let rec renderExpr parameters selfName element =
       let* record = recurse record in
       let+ updates = ResultList.mapResults update (arrayItems updates) in
       "{ " ^ record ^ " with " ^ String.concat ", " updates ^ " }"
-  | "EEnum", [ _; name; _typeArgs; enumName; values ] ->
+  | "EEnum", [ _; name; typeArgs; enumName; values ] ->
       let* name = resolvedName name in
+      let* name = typedName name typeArgs in
       let* leaf = stringValue enumName in
       let+ values = renderMany (arrayItems values) in
       name ^ "." ^ leaf
