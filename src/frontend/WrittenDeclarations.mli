@@ -12,6 +12,10 @@ type expressionChecker =
 
 val includeAllocatedFunctions : CheckedAST.symbols -> environment -> environment
 val packageLocations : environment -> StringOrder.Set.t
+
+(* Restrict source lookup and trait dispatch while retaining allocated symbols. *)
+val withoutDeclarations :
+  StringOrder.Set.t -> environment -> (environment * TraitCatalog.t, string) result
 val declareDarkInternals : StringOrder.Set.t -> environment -> environment
 
 val predeclareTypes :

@@ -4,6 +4,10 @@ type environment
 val includeAllocatedFunctions : CheckedAST.symbols -> environment -> environment
 val packageLocations : environment -> StringOrder.Set.t
 
+(* Restrict source lookup and trait dispatch while retaining allocated symbols. *)
+val withoutDeclarations :
+  StringOrder.Set.t -> environment -> (environment * TraitCatalog.t, string) result
+
 (* Mark these `__` names of a compiler-source environment as dark's own, so
    user code checked against it may reference them. *)
 val declareDarkInternals : StringOrder.Set.t -> environment -> environment

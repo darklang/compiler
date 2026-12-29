@@ -65,6 +65,55 @@ let[@warning "-4"] localDarkInternals (base : globals) items =
        || M.mem name base.values || M.mem name base.types))
   |> S.of_list
 
+(* Trait methods and implementation aliases can have more than one spelling.
+   Drop aliases by their defining function, then rebuild the visible catalog. *)
+let withoutDeclarations hidden (Environment (globals, symbols)) =
+  let visible name = not (S.mem name hidden) in
+  let keep name _ = visible name in
+  let visibleFunction name (signature : functionSignature) =
+    let outsideHiddenOwner name =
+      match String.rindex_opt name '.' with
+      | None -> true
+      | Some dot -> visible (String.sub name 0 dot)
+    in
+    visible name && outsideHiddenOwner name
+    &&
+    match C.functionName signature.id symbols with
+    | Some canonical -> visible canonical && outsideHiddenOwner canonical
+    | None -> Crash.crash ("Missing declared function: " ^ name)
+  in
+  let functions = M.filter visibleFunction globals.functions in
+  let values = M.filter keep globals.values in
+  let item name _ names =
+    let leaf =
+      match String.rindex_opt name '.' with
+      | None -> name
+      | Some i -> String.sub name (i + 1) (String.length name - i - 1)
+    in
+    if S.mem leaf globals.itemNames then S.add leaf names else names
+  in
+  let access = globals.internalAccess in
+  let globals =
+    {
+      globals with
+      functions;
+      values;
+      types = M.filter keep globals.types;
+      traits = M.filter keep globals.traits;
+      implementations =
+        List.filter
+          (fun (impl : traitImplementation) -> visible impl.identity)
+          globals.implementations;
+      itemNames = M.fold item functions (M.fold item values S.empty);
+      internalAccess =
+        { access with darkDeclared = S.diff access.darkDeclared hidden };
+    }
+  in
+  let globals = { globals with functions = WrittenTraitSupport.functions globals } in
+  Result.map
+    (fun traits -> (Environment (globals, C.withTraitCatalog traits symbols), traits))
+    (WrittenTraitSupport.catalog globals symbols)
+
 let duplicate names =
   let rec loop seen = function
     | [] -> None
@@ -679,7 +728,10 @@ let checkItems ?only ?(savedMethods = []) ?(savedBounds = [])
               let functions =
                 M.fold M.add localFunctions baseGlobals.functions
               in
-              let colliding = collidingCaseNames types in
+              (* Hidden library cases still determined the layout of shared code. *)
+              let colliding =
+                S.union baseGlobals.collidingCases (collidingCaseNames types)
+              in
               let initialGlobals =
                 {
                   baseGlobals with

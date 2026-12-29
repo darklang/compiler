@@ -92,6 +92,7 @@ type stdlibResult = {
   stdlibSsaFunctions : SSAANF.functionDef StringOrder.Map.t;
   stdlibFunctionIds : AST.functionId StringOrder.Map.t;
   stdlibDefinitionNames : string list;
+  stdlibTestHelpers : StringOrder.Set.t;
   stdlibLaunchState : SpecializationIdentity.FunctionSet.t;
   stdlibLaunchInitializer : launchInitializer option;
   stdlibInlineCandidates : SSAANF.functionDef FunctionIdMap.t;

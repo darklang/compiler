@@ -65,7 +65,8 @@ let export fixture directory =
      Only target lowering and the executable depend on the architecture. *)
   let* lower = StdlibCompilation.prepareStdlib StdlibCompilation.Tests None in
   let write target =
-    let* stdlib = lower target in
+    let* shared = lower target in
+    let* stdlib = StdlibCompilation.forLocalTests shared in
     let output = Filename.concat directory (Platform.targetName target) in
     writeCase stdlib test stdout stderr output
   in

@@ -297,6 +297,7 @@ type stdlibResult = {
   stdlibSsaFunctions : SSAANF.functionDef M.t;
   stdlibFunctionIds : AST.functionId M.t;
   stdlibDefinitionNames : string list;
+  stdlibTestHelpers : StringOrder.Set.t;
   stdlibLaunchState : F.t;
   stdlibLaunchInitializer : launchInitializer option;
   stdlibInlineCandidates : SSAANF.functionDef FunctionIdMap.t;

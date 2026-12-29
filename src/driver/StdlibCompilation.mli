@@ -21,6 +21,10 @@ val prepareStdlib :
 
 val selectedNames : unit -> (string list, string) result
 
+val forLocalTests :
+  CompilationContexts.stdlibResult ->
+  (CompilationContexts.stdlibResult, string) result
+
 val buildStdlibSpecializations :
   CompilationContexts.stdlibResult ->
   SpecializationIdentity.SpecSet.t ->

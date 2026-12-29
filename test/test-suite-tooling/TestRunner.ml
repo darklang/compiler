@@ -1028,11 +1028,12 @@ let runTestsWithProgressReporter completedTestReporter args =
     in
     let input = get (TestRunnerArgs.parsePath "--test-library" args) in
     let before = passTimingTotal () and start = now () in
-    let stdlib =
+    let importedStdlib =
       get
         (PreparedLibrary.compile ~recorder:recordPassTiming PreparedLibrary.Tests
            target input)
     in
+    let stdlib = get (StdlibCompilation.forLocalTests importedStdlib) in
     Gc.compact ();
     let stdlibElapsed = elapsed start in
     recordPhaseOverhead "Stdlib Build Overhead" stdlibElapsed before
@@ -1452,16 +1453,15 @@ let runTestsWithProgressReporter completedTestReporter args =
     in
 
     let runE2ESuite suiteName progressLabel testsArray =
-      (* Preambles are local to a file. Every file sees the same library. *)
+      (* Each file has its own preambles. Only upstream files can name the
+         upstream helpers in the shared library. *)
       R.sourceFileGroups testsArray
       |> List.iteri (fun i tests ->
           if inShard i then
-            let tests =
-              if Array.exists isImportedTest tests then
-                R.orderImportedFile ~batchSize:e2eBatchSize tests
-              else tests
-            in
-            runE2EFile stdlib suiteName progressLabel tests)
+            if Array.exists isImportedTest tests then
+              runE2EFile importedStdlib suiteName progressLabel
+                (R.orderImportedFile ~batchSize:e2eBatchSize tests)
+            else runE2EFile stdlib suiteName progressLabel tests)
     in
 
     let runPassTestFile load run path = Result.map run (load path) in

@@ -106,7 +106,7 @@ let measure progress recorder stage name operation =
     ((Int64.to_float (Mtime_clock.elapsed_ns ()) /. 1e6) -. start);
   result
 
-let prepareChecked ~progress kind recorder darkInternals
+let prepareChecked ~progress kind recorder darkInternals testHelpers
     { U.program = checked; environment = written } =
   let testParts = kind = Tests in
   let env = WrittenChecking.typeCheckEnvironment checked in
@@ -190,6 +190,7 @@ let prepareChecked ~progress kind recorder darkInternals
         stdlibAnfFunctions = anfMap;
         stdlibFunctionIds = ids;
         stdlibDefinitionNames = definitionNames;
+        stdlibTestHelpers = testHelpers;
         stdlibLaunchState = launch;
         stdlibLaunchInitializer = launchInit;
         stdlibInlineCandidates = inline;
@@ -201,7 +202,7 @@ let prepareChecked ~progress kind recorder darkInternals
 
 let buildCheckedStdlib ~recorder target checked =
   let* lower =
-    prepareChecked ~progress:ignore Compiler (Some recorder) S.empty checked
+    prepareChecked ~progress:ignore Compiler (Some recorder) S.empty S.empty checked
   in
   lower target
 
@@ -217,7 +218,23 @@ let prepareStdlib ?(progress = ignore) kind recorder =
   in
   prepareChecked ~progress kind recorder
     (darkInternals selection.U.sources)
-    selection.U.checked
+    selection.U.testHelpers selection.U.checked
+
+(* This view shares all compiled bodies and their layouts. Only lookup and
+   trait dispatch differ between local and imported tests. *)
+let forLocalTests (library : X.stdlibResult) =
+  let context = library.X.context in
+  match context.X.writtenEnvironment with
+  | None -> Crash.crash "Missing standard library environment"
+  | Some environment ->
+      let* local, traits =
+        WrittenChecking.withoutDeclarations library.X.stdlibTestHelpers environment
+      in
+      let context =
+        { context with X.writtenEnvironment = Some local;
+                       symbols = CheckedAST.withTraitCatalog traits context.X.symbols }
+      in
+      Ok { library with X.context }
 
 (* Build stdlib specializations for a spec set and merge them into the stdlib result. *)
 let buildStdlibSpecializations (stdlib : X.stdlibResult) specs externalTypes

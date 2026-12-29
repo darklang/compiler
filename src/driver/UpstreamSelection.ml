@@ -15,6 +15,7 @@ type checked = {
 type selection = {
   sources : (string * SourceInventory.source) list;
   checked : checked;
+  testHelpers : StringOrder.Set.t;
 }
 
 let key file name = file ^ "\t" ^ name
@@ -220,6 +221,21 @@ let check ?only units =
   WrittenChecking.checkSourceUnitsWithBase ?only None true false
     (List.map snd units)
   |> Result.map (fun (_, program, environment) -> { program; environment })
+
+let isTestFile path = Text.contains path "/tests/"
+
+(* Use selected source origins, including the actual generated implementation
+   paths. A module named Tests is not by itself a visibility boundary. *)
+let testHelpers chosen impls =
+  let add file name names =
+    if isTestFile file then StringOrder.Set.add name names else names
+  in
+  let names =
+    List.fold_left
+      (fun names (node : S.node) -> add node.S.file node.S.name names)
+      StringOrder.Set.empty chosen
+  in
+  M.fold (fun name (node : S.node) -> add node.S.file name) impls names
 
 let compute ~roots ~supplements sources =
   let nodes files =
@@ -447,11 +463,12 @@ let compute ~roots ~supplements sources =
                 (* Enabling contract checks only validates the same units.
                    Only a complete check can supply a program for lowering. *)
                 match select true with
-                | Ok _ -> Ok (`Complete checked)
+                | Ok _ -> Ok (`Complete (checked, testHelpers selected.S.chosen impls))
                 | Error error -> Error (error, impls)))
     in
     match attempt with
-    | Ok (`Complete checked) -> Ok { sources = annotated; checked }
+    | Ok (`Complete (checked, testHelpers)) ->
+        Ok { sources = annotated; checked; testHelpers }
     | Ok `RetryFull -> loop settled blocked
     | Error (error, impls) ->
         let before = blocked in
@@ -497,7 +514,7 @@ let compute ~roots ~supplements sources =
 (* Application code must also check in the absence of upstream test helpers.
    Keep the same replacement decisions and the same parsed sources. *)
 let application ~roots ~supplements selection =
-  let ordinary path = not (Text.contains path "/tests/") in
+  let ordinary path = not (isTestFile path) in
   let sources = List.filter (fun (path, _) -> ordinary path) selection.sources in
   let ( let* ) = Result.bind in
   let* selected =
@@ -505,4 +522,4 @@ let application ~roots ~supplements selection =
       ~roots:(List.filter ordinary roots) ~supplements ~sources
   in
   let* checked = check selected.S.units in
-  Ok { sources; checked }
+  Ok { sources; checked; testHelpers = StringOrder.Set.empty }

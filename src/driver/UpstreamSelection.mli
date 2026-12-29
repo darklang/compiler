@@ -7,6 +7,7 @@ type checked = {
 type selection = {
   sources : (string * SourceInventory.source) list;
   checked : checked;
+  testHelpers : StringOrder.Set.t;
 }
 
 (* Resolve replacements and reject unsupported imports until the entire
