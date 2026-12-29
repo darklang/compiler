@@ -27,7 +27,7 @@ let __bytes(value: Int64, remaining: Int64, bytes: List<Int64>): List<Int64> =
   if remaining == 0 then bytes
   else Stdlib.__QuicWire.__bytes(value / 256, remaining - 1, Stdlib.List.push(bytes, value % 256))
 
-let integer(value: Int64): Stdlib.Result.Result<Blob, String> =
+let integer(value: Int64): Stdlib.Result.Result<Bytes, String> =
   if value < 0 || value > 4611686018427387903 then Error("QUIC integer out of range")
   else
     let (size, tag) = if value < 64 then (1, 0)
@@ -37,11 +37,11 @@ let integer(value: Int64): Stdlib.Result.Result<Blob, String> =
     | [] -> Builtin.crash("Empty QUIC integer")
     | first :: rest -> Ok(Stdlib.Blob.__fromInt64List(Stdlib.List.push(rest, first + tag)))
 
-let __read(data: Blob, position: Int64, remaining: Int64, value: Int64): Int64 =
+let __read(data: Bytes, position: Int64, remaining: Int64, value: Int64): Int64 =
   if remaining == 0 then value
   else Stdlib.__QuicWire.__read(data, position + 1, remaining - 1, value * 256 + Stdlib.Blob.__getByte(data, position))
 
-let parseInteger(data: Blob, position: Int64): Stdlib.Result.Result<Stdlib.__QuicWire.Number, Stdlib.__QuicWire.ParseError> =
+let parseInteger(data: Bytes, position: Int64): Stdlib.Result.Result<Stdlib.__QuicWire.Number, Stdlib.__QuicWire.ParseError> =
   if position < 0 then Error(Invalid("Invalid QUIC integer offset"))
   else if position >= Stdlib.Blob.__byteLength(data) then Error(Incomplete)
   else

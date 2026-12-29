@@ -1,22 +1,22 @@
 // __QuicApplication.dark - Bounded QUIC 1-RTT frame codecs and stream-control fields.
 module Darklang.Stdlib.__QuicApplication
 
-type StreamData = { id: Int64, offset: Int64, bytes: Blob, fin: Bool }
+type StreamData = { id: Int64, offset: Int64, bytes: Bytes, fin: Bool }
 type Reset = { id: Int64, code: Int64, finalSize: Int64 }
 type StreamLimit = { id: Int64, value: Int64 }
-type ConnectionId = { sequence: Int64, retirePriorTo: Int64, id: Blob, resetToken: Blob }
+type ConnectionId = { sequence: Int64, retirePriorTo: Int64, id: Bytes, resetToken: Bytes }
 type Frame =
   Handshake of Stdlib.__QuicFrames.Frame | Stream of Stdlib.__QuicApplication.StreamData
   | ResetStream of Stdlib.__QuicApplication.Reset | StopSending of Stdlib.__QuicApplication.StreamLimit
-  | NewToken of Blob | MaxData of Int64 | MaxStreamData of Stdlib.__QuicApplication.StreamLimit
+  | NewToken of Bytes | MaxData of Int64 | MaxStreamData of Stdlib.__QuicApplication.StreamLimit
   | MaxStreamsBidi of Int64 | MaxStreamsUni of Int64 | DataBlocked of Int64
   | StreamDataBlocked of Stdlib.__QuicApplication.StreamLimit | StreamsBlockedBidi of Int64 | StreamsBlockedUni of Int64
   | NewConnectionId of Stdlib.__QuicApplication.ConnectionId | RetireConnectionId of Int64
-  | PathChallenge of Blob | PathResponse of Blob | ApplicationClose of Stdlib.__QuicFrames.Close | HandshakeDone
+  | PathChallenge of Bytes | PathResponse of Bytes | ApplicationClose of Stdlib.__QuicFrames.Close | HandshakeDone
 type Parsed = { frame: Stdlib.__QuicApplication.Frame, next: Int64 }
 type Received = { kind: Int64, frame: Stdlib.__QuicApplication.Frame }
 
-let __stream(data: Blob, kind: Int64, position: Int64): Stdlib.Result.Result<Stdlib.__QuicApplication.Parsed, Stdlib.__QuicWire.Failure> =
+let __stream(data: Bytes, kind: Int64, position: Int64): Stdlib.Result.Result<Stdlib.__QuicApplication.Parsed, Stdlib.__QuicWire.Failure> =
   match Stdlib.__QuicFrames.__integer(data, position) with
   | Error(failure) -> Error(failure)
   | Ok(id) ->
@@ -36,7 +36,7 @@ let __stream(data: Blob, kind: Int64, position: Int64): Stdlib.Result.Result<Std
           frame = Stream(Stdlib.__QuicApplication.StreamData { id = id.value, offset = offset.value,
             fin = kind % 2 == 1, bytes = Stdlib.__Http2Wire.__slice(data, length.next, length.value) }) })
 
-let __limit(data: Blob, kind: Int64, position: Int64): Stdlib.Result.Result<Stdlib.__QuicApplication.Parsed, Stdlib.__QuicWire.Failure> =
+let __limit(data: Bytes, kind: Int64, position: Int64): Stdlib.Result.Result<Stdlib.__QuicApplication.Parsed, Stdlib.__QuicWire.Failure> =
   match Stdlib.__QuicFrames.__integer(data, position) with
   | Error(failure) -> Error(failure)
   | Ok(value) ->
@@ -52,7 +52,7 @@ let __limit(data: Blob, kind: Int64, position: Int64): Stdlib.Result.Result<Stdl
                   else RetireConnectionId(value.value) in
       Ok(Stdlib.__QuicApplication.Parsed { frame = frame, next = value.next })
 
-let __streamLimit(data: Blob, kind: Int64, position: Int64): Stdlib.Result.Result<Stdlib.__QuicApplication.Parsed, Stdlib.__QuicWire.Failure> =
+let __streamLimit(data: Bytes, kind: Int64, position: Int64): Stdlib.Result.Result<Stdlib.__QuicApplication.Parsed, Stdlib.__QuicWire.Failure> =
   match Stdlib.__QuicFrames.__integer(data, position) with
   | Error(failure) -> Error(failure)
   | Ok(id) ->
@@ -63,7 +63,7 @@ let __streamLimit(data: Blob, kind: Int64, position: Int64): Stdlib.Result.Resul
       let frame = if kind == 5 then StopSending(limit) else if kind == 17 then MaxStreamData(limit) else StreamDataBlocked(limit) in
       Ok(Stdlib.__QuicApplication.Parsed { frame = frame, next = value.next })
 
-let __newId(data: Blob, position: Int64): Stdlib.Result.Result<Stdlib.__QuicApplication.Parsed, Stdlib.__QuicWire.Failure> =
+let __newId(data: Bytes, position: Int64): Stdlib.Result.Result<Stdlib.__QuicApplication.Parsed, Stdlib.__QuicWire.Failure> =
   match Stdlib.__QuicFrames.__integer(data, position) with
   | Error(failure) -> Error(failure)
   | Ok(sequence) ->
@@ -82,7 +82,7 @@ let __newId(data: Blob, position: Int64): Stdlib.Result.Result<Stdlib.__QuicAppl
             id = Stdlib.__Http2Wire.__slice(data, retire.next + 1, size),
             resetToken = Stdlib.__Http2Wire.__slice(data, retire.next + 1 + size, 16) }) })
 
-let __body(fromServer: Bool, data: Blob, position: Int64, kind: Stdlib.__QuicWire.Number): Stdlib.Result.Result<Stdlib.__QuicApplication.Parsed, Stdlib.__QuicWire.Failure> =
+let __body(fromServer: Bool, data: Bytes, position: Int64, kind: Stdlib.__QuicWire.Number): Stdlib.Result.Result<Stdlib.__QuicApplication.Parsed, Stdlib.__QuicWire.Failure> =
   if kind.next - position != Stdlib.__QuicWire.width(kind.value) then Error(Stdlib.__QuicWire.protocol(7, "Non-minimal QUIC frame type"))
   else if kind.value <= 3 || kind.value == 6 || kind.value == 28 then
     Stdlib.__QuicFrames.__body(data, position, kind) |> Stdlib.Result.map(fun parsed ->
@@ -139,25 +139,25 @@ let __body(fromServer: Bool, data: Blob, position: Int64, kind: Stdlib.__QuicWir
     result
   else Error(Stdlib.__QuicWire.protocol(7, "Unknown QUIC frame type"))
 
-let __frame(fromServer: Bool, data: Blob, position: Int64): Stdlib.Result.Result<Stdlib.__QuicApplication.Parsed, Stdlib.__QuicWire.FrameFailure> =
+let __frame(fromServer: Bool, data: Bytes, position: Int64): Stdlib.Result.Result<Stdlib.__QuicApplication.Parsed, Stdlib.__QuicWire.FrameFailure> =
   match Stdlib.__QuicFrames.__integer(data, position) with
   | Error(failure) -> Error(Stdlib.__QuicWire.FrameFailure { kind = None, failure = failure })
   | Ok(kind) -> Stdlib.__QuicApplication.__body(fromServer, data, position, kind) |> Stdlib.Result.mapError(fun failure ->
       Stdlib.__QuicWire.FrameFailure { kind = Some(kind.value), failure = failure })
 
-let __scan(fromServer: Bool, data: Blob, position: Int64, frames: List<Stdlib.__QuicApplication.Received>): Stdlib.Result.Result<List<Stdlib.__QuicApplication.Received>, Stdlib.__QuicWire.FrameFailure> =
+let __scan(fromServer: Bool, data: Bytes, position: Int64, frames: List<Stdlib.__QuicApplication.Received>): Stdlib.Result.Result<List<Stdlib.__QuicApplication.Received>, Stdlib.__QuicWire.FrameFailure> =
   if position == Stdlib.Blob.__byteLength(data) then Ok(Stdlib.List.reverse(frames))
   else if Stdlib.List.__lengthInt(frames) >= 1024z then Error(Stdlib.__QuicWire.FrameFailure { kind = None, failure = Stdlib.__QuicWire.localFailure("Too many QUIC application frames") })
   else Stdlib.__QuicApplication.__frame(fromServer, data, position) |> Stdlib.Result.andThen(fun parsed ->
     Stdlib.__QuicApplication.__scan(fromServer, data, parsed.next, Stdlib.List.push(frames,
       Stdlib.__QuicApplication.Received { kind = Stdlib.Blob.__getByte(data, position), frame = parsed.frame })))
 
-let parse(fromServer: Bool, data: Blob): Stdlib.Result.Result<List<Stdlib.__QuicApplication.Received>, Stdlib.__QuicWire.FrameFailure> =
+let parse(fromServer: Bool, data: Bytes): Stdlib.Result.Result<List<Stdlib.__QuicApplication.Received>, Stdlib.__QuicWire.FrameFailure> =
   if Stdlib.Blob.__byteLength(data) == 0 then Error(Stdlib.__QuicWire.FrameFailure { kind = None, failure = Stdlib.__QuicWire.protocol(10, "Invalid QUIC application payload length") })
   else if Stdlib.Blob.__byteLength(data) > 4096 then Error(Stdlib.__QuicWire.FrameFailure { kind = None, failure = Stdlib.__QuicWire.localFailure("Invalid QUIC application payload length") })
   else Stdlib.__QuicApplication.__scan(fromServer, data, 0, [])
 
-let stream(id: Int64, offset: Int64, bytes: Blob, fin: Bool): Stdlib.Result.Result<Blob, String> =
+let stream(id: Int64, offset: Int64, bytes: Bytes, fin: Bool): Stdlib.Result.Result<Bytes, String> =
   let size = Stdlib.Blob.__byteLength(bytes) in
   if id < 0 || id > 4611686018427387903 || offset < 0 || size > 4096 || offset > 4611686018427387903 - size then
     Error("Invalid QUIC STREAM range")
@@ -167,35 +167,35 @@ let stream(id: Int64, offset: Int64, bytes: Blob, fin: Bool): Stdlib.Result.Resu
       Ok(Stdlib.Blob.concat([Stdlib.Blob.__fromInt64List([if fin then 15 else 14]), encodedId, encodedOffset, encodedSize, bytes]))
     | _, _, _ -> Error("Invalid QUIC STREAM range")
 
-let limit(kind: Int64, value: Int64): Stdlib.Result.Result<Blob, String> =
+let limit(kind: Int64, value: Int64): Stdlib.Result.Result<Bytes, String> =
   if kind != 16 && kind != 18 && kind != 19 && kind != 20 && kind != 22 && kind != 23 && kind != 25 then
     Error("Invalid QUIC limit frame type")
   else if (kind == 18 || kind == 19 || kind == 22 || kind == 23) && value > 1152921504606846976 then
     Error("QUIC stream count exceeds 2^60")
   else Stdlib.__QuicWire.integer(value) |> Stdlib.Result.map(fun bytes -> Stdlib.Blob.concat([Stdlib.Blob.__fromInt64List([kind]), bytes]))
 
-let streamLimit(kind: Int64, id: Int64, value: Int64): Stdlib.Result.Result<Blob, String> =
+let streamLimit(kind: Int64, id: Int64, value: Int64): Stdlib.Result.Result<Bytes, String> =
   if kind != 5 && kind != 17 && kind != 21 then Error("Invalid QUIC stream limit frame type")
   else match Stdlib.__QuicWire.integer(id), Stdlib.__QuicWire.integer(value) with
     | Ok(stream), Ok(limit) -> Ok(Stdlib.Blob.concat([Stdlib.Blob.__fromInt64List([kind]), stream, limit]))
     | _, _ -> Error("Invalid QUIC stream limit")
 
-let reset(id: Int64, code: Int64, finalSize: Int64): Stdlib.Result.Result<Blob, String> =
+let reset(id: Int64, code: Int64, finalSize: Int64): Stdlib.Result.Result<Bytes, String> =
   match Stdlib.__QuicWire.integer(id), Stdlib.__QuicWire.integer(code), Stdlib.__QuicWire.integer(finalSize) with
   | Ok(stream), Ok(error), Ok(size) -> Ok(Stdlib.Blob.concat([Stdlib.Blob.__fromInt64List([4]), stream, error, size]))
   | _, _, _ -> Error("Invalid QUIC RESET_STREAM")
 
-let pathResponse(bytes: Blob): Stdlib.Result.Result<Blob, String> =
+let pathResponse(bytes: Bytes): Stdlib.Result.Result<Bytes, String> =
   if Stdlib.Blob.__byteLength(bytes) != 8 then Error("Invalid QUIC path validation data")
   else Ok(Stdlib.Blob.concat([Stdlib.Blob.__fromInt64List([27]), bytes]))
 
-let close(code: Int64, reason: Blob): Stdlib.Result.Result<Blob, String> =
+let close(code: Int64, reason: Bytes): Stdlib.Result.Result<Bytes, String> =
   if Stdlib.Blob.__byteLength(reason) > 1024 then Error("QUIC close reason exceeds limit")
   else match Stdlib.__QuicWire.integer(code), Stdlib.__QuicWire.integer(Stdlib.Blob.__byteLength(reason)) with
     | Ok(error), Ok(size) -> Ok(Stdlib.Blob.concat([Stdlib.Blob.__fromInt64List([29]), error, size, reason]))
     | _, _ -> Error("Invalid QUIC application close code")
 
-let transportClose(code: Int64, kind: Int64, reason: Blob): Stdlib.Result.Result<Blob, String> =
+let transportClose(code: Int64, kind: Int64, reason: Bytes): Stdlib.Result.Result<Bytes, String> =
   if Stdlib.Blob.__byteLength(reason) > 1024 then Error("QUIC close reason exceeds limit")
   else match Stdlib.__QuicWire.integer(code), Stdlib.__QuicWire.integer(kind), Stdlib.__QuicWire.integer(Stdlib.Blob.__byteLength(reason)) with
     | Ok(error), Ok(frame), Ok(size) -> Ok(Stdlib.Blob.concat([Stdlib.Blob.__fromInt64List([28]), error, frame, size, reason]))

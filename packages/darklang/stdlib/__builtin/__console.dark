@@ -1,12 +1,12 @@
 // Console output for interpreter package APIs: one write for stdout and stderr.
 module Builtin
 
-let __consoleHasEscape(bytes: Blob, index: Int64, length: Int64): Bool =
+let __consoleHasEscape(bytes: Bytes, index: Int64, length: Int64): Bool =
     if index >= length then false
     else if Stdlib.Blob.__getByte(bytes, index) == 27 then true
     else Builtin.__consoleHasEscape(bytes, index + 1, length)
 
-let __consoleWriteAll(fd: BigInt, bytes: Blob): Stdlib.Result.Result<Unit, Int64> =
+let __consoleWriteAll(fd: BigInt, bytes: Bytes): Stdlib.Result.Result<Unit, Int64> =
     let length = Stdlib.Blob.__byteLength(bytes) in
     if length == 0 then Ok()
     else
@@ -18,17 +18,17 @@ let __consoleWriteAll(fd: BigInt, bytes: Blob): Stdlib.Result.Result<Unit, Int64
             else Builtin.__consoleWriteAll(fd, Stdlib.Blob.slice(bytes, written, length - written))
 
 // Escape sequences go the way the stream's text would unless asWritten.
-let consoleWrite(stream: Int64, bytes: Blob, asWritten: Bool): Stdlib.Result.Result<Unit, Int64> =
+let consoleWrite(stream: Int64, bytes: Bytes, asWritten: Bool): Stdlib.Result.Result<Unit, Int64> =
     if stream != 1 && stream != 2 then Error(9)
     else
         let bytes =
             if asWritten || Stdlib.Bool.not(Builtin.__consoleHasEscape(bytes, 0, Stdlib.Blob.__byteLength(bytes))) then bytes
-            else Stdlib.String.toBlob(Stdlib.__Console.forFd(stream, Stdlib.String.fromBlobWithReplacement(bytes))) in
+            else Stdlib.Utf8.encode(Stdlib.__Console.forFd(stream, Stdlib.Utf8.decodeWithReplacement(bytes))) in
         Builtin.__consoleWriteAll(Stdlib.BigInt.fromInt64(stream), bytes)
 
 // dark's Stderr.write and printErrorLine still call these
 let printError(text: String): Unit =
-    let _ = Builtin.consoleWrite(2, Stdlib.String.toBlob(text), false) in
+    let _ = Builtin.consoleWrite(2, Stdlib.Utf8.encode(text), false) in
     ()
 
 let printErrorLine(text: String): Unit = Builtin.printError(text + "\n")

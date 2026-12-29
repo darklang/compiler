@@ -1,4 +1,4 @@
-Stdlib.Int64.add(5s64, 3s64) = 8s64
+Stdlib.Add.add(5s64, 3s64) = 8s64
 
 // Float has no Modulo implementation in the current upstream operator contract.
 7.5 % 2.0 = compileerror="Operator is unavailable for this type"
@@ -43,7 +43,7 @@ Stdlib.Int64.add(5s64, 3s64) = 8s64
 
 ~0z = -1z
 ~(-1z) = 0z
-~(Stdlib.Int64.add(2s64, 3s64)) = -6s64
+~(Stdlib.Add.add(2s64, 3s64)) = -6s64
 
 // bitwise operators reject Float
 #compileerror="Operator is unavailable for this type"

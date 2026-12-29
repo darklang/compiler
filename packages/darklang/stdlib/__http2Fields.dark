@@ -97,7 +97,7 @@ let __outgoing(headers: List<(String * String)>): Stdlib.Result.Result<List<(Str
       | Error(message) -> Error(message)
       | Ok(fields) -> Ok(Stdlib.List.push(fields, (lower, value)))
 
-let requestFields(method: String, url: Stdlib.__HttpWire.Url, headers: List<(String * String)>, body: Blob): Stdlib.Result.Result<List<(String * String)>, String> =
+let requestFields(method: String, url: Stdlib.__HttpWire.Url, headers: List<(String * String)>, body: Bytes): Stdlib.Result.Result<List<(String * String)>, String> =
   match Stdlib.__Http2Fields.__outgoing(headers) with
   | Error(message) -> Error(message)
   | Ok(fields) ->

@@ -6,7 +6,7 @@ type State = { entries: List<Stdlib.__Http2Pool.Entry> }
 type Lease = { state: Stdlib.__Http2Pool.State, entry: Stdlib.Option.Option<Stdlib.__Http2Pool.Entry> }
 type Completed = { response: Stdlib.HttpClient.__Received, entry: Stdlib.Option.Option<Stdlib.__Http2Pool.Entry> }
 type StreamReady = { work: Stdlib.__Http2Connection.Work, head: Stdlib.__Http2Fields.ResponseHead }
-type Body = { work: Stdlib.__Http2Connection.Work, bytes: Blob, position: Int64, finished: Bool }
+type Body = { work: Stdlib.__Http2Connection.Work, bytes: Bytes, position: Int64, finished: Bool }
 type BodyLease = { entry: Stdlib.__Http2Pool.Entry, cell: RawPtr, lifecycle: Stream<Unit>, returnOwner: Stdlib.__Http2Pool.Entry -> Bool }
 
 val empty = Stdlib.__Http2Pool.State { entries = [] }
@@ -47,7 +47,7 @@ let put(state: Stdlib.__Http2Pool.State, entry: Stdlib.__Http2Pool.Entry, now: I
     if Stdlib.__Http2Pool.__sameOrigin(entry.origin, current.origin) then let _ = Stdlib.__HttpTransport.close(current.transport) in false else true) in
   Stdlib.__Http2Pool.State { entries = Stdlib.__Http2Pool.__retain(Stdlib.List.push(remaining, { entry with idle = now }), 0) }
 
-let exchange(entry: Stdlib.__Http2Pool.Entry, method: String, url: Stdlib.__HttpWire.Url, headers: List<(String * String)>, body: Blob): Stdlib.Result.Result<Stdlib.__Http2Pool.Completed, Stdlib.HttpClient.RequestError> =
+let exchange(entry: Stdlib.__Http2Pool.Entry, method: String, url: Stdlib.__HttpWire.Url, headers: List<(String * String)>, body: Bytes): Stdlib.Result.Result<Stdlib.__Http2Pool.Completed, Stdlib.HttpClient.RequestError> =
   let result = Stdlib.__Http2Fields.requestFields(method, url, headers, body) |> Stdlib.Result.andThen(fun fields ->
     Stdlib.__Http2Connection.requestMany(entry.transport, entry.state, [Stdlib.__Http2Connection.Request { method = method, fields = fields, body = body }])) in
   match result with
@@ -118,7 +118,7 @@ let __bodyClose(lease: Stdlib.__Http2Pool.BodyLease): Unit =
   let _ = if returned then () else Stdlib.__HttpTransport.close(lease.entry.transport) in
   Stdlib.Stream.__cellDispose<Stdlib.__Http2Pool.Body>(lease.cell)
 
-let stream(entry: Stdlib.__Http2Pool.Entry, prepared: Stdlib.HttpClient.__Prepared, headers: List<(String * String)>, bytes: Blob, lifecycle: Stream<Unit>, returnOwner: Stdlib.__Http2Pool.Entry -> Bool): Stdlib.Result.Result<Stdlib.HttpClient.__StreamReceived, Stdlib.HttpClient.RequestError> =
+let stream(entry: Stdlib.__Http2Pool.Entry, prepared: Stdlib.HttpClient.__Prepared, headers: List<(String * String)>, bytes: Bytes, lifecycle: Stream<Unit>, returnOwner: Stdlib.__Http2Pool.Entry -> Bool): Stdlib.Result.Result<Stdlib.HttpClient.__StreamReceived, Stdlib.HttpClient.RequestError> =
   let result = Stdlib.__Http2Fields.requestFields(prepared.method, prepared.url, headers, bytes) |> Stdlib.Result.andThen(fun fields ->
     let state = { entry.state with wire = { entry.state.wire with frames = 0 } } in
     Stdlib.__Http2Connection.prepare(entry.transport, state) |> Stdlib.Result.andThen(fun state ->

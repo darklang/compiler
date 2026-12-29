@@ -5,17 +5,17 @@ val receiveLimits = Stdlib.__QuicFlow.Limits { data = 262144, bidiLocal = 65536,
 
 type Flight = {
   identity: Stdlib.TlsServerIdentity.Identity, routing: Stdlib.__QuicHandshakePacket.Routing,
-  token: Blob, parameters: Blob, keys: Stdlib.__QuicCrypto.Initial,
+  token: Bytes, parameters: Bytes, keys: Stdlib.__QuicCrypto.Initial,
   initial: Stdlib.__QuicSpace.State, handshake: Stdlib.__QuicSpace.State,
   tls: Stdlib.Option.Option<Stdlib.__QuicServerTls.Handshake>,
   retry: Stdlib.Option.Option<Stdlib.__Tls13ServerRetry.State>,
   authenticated: Stdlib.Option.Option<Stdlib.__QuicServerTls.Ready>,
-  initialDiscarded: Bool, pending: List<Blob>, invalid: Int64
+  initialDiscarded: Bool, pending: List<Bytes>, invalid: Int64
 }
-type Ready = { socket: Stdlib.__Datagram.Socket, peer: Stdlib.__Datagram.Endpoint, routing: Stdlib.__QuicHandshakePacket.Routing, authenticated: Stdlib.__QuicServerTls.Ready, pending: List<Blob> }
+type Ready = { socket: Stdlib.__Datagram.Socket, peer: Stdlib.__Datagram.Endpoint, routing: Stdlib.__QuicHandshakePacket.Routing, authenticated: Stdlib.__QuicServerTls.Ready, pending: List<Bytes> }
 type Progress = Waiting of Stdlib.__QuicServer.Flight | Complete of Stdlib.__QuicServer.Ready
 
-let __parameters(source: Blob, original: Blob): Stdlib.Result.Result<Blob, String> =
+let __parameters(source: Bytes, original: Bytes): Stdlib.Result.Result<Bytes, String> =
   let local = Stdlib.__QuicServer.receiveLimits in
   let values = [(1, 30000), (3, 1200), (4, local.data), (5, local.bidiLocal), (6, local.bidiRemote), (7, local.uni), (8, local.streamsBidi), (9, local.streamsUni), (10, 0), (11, 0), (14, 2)] in
   Stdlib.List.fold(values, Ok([]), fun(result, pair) -> result |> Stdlib.Result.andThen(fun chunks ->
@@ -26,7 +26,7 @@ let __parameters(source: Blob, original: Blob): Stdlib.Result.Result<Blob, Strin
       | Ok(original), Ok(source), Ok(retry), Ok(migration) -> Ok(Stdlib.Blob.concat(Stdlib.List.concat(Stdlib.List.reverse(chunks), [original, source, retry, migration])))
       | _, _, _, _ -> Error("QUIC server transport parameter encoding failed"))
 
-let __queueCrypto(space: Stdlib.__QuicSpace.State, bytes: Blob, base: Int64, offset: Int64): Stdlib.Result.Result<Stdlib.__QuicSpace.State, String> =
+let __queueCrypto(space: Stdlib.__QuicSpace.State, bytes: Bytes, base: Int64, offset: Int64): Stdlib.Result.Result<Stdlib.__QuicSpace.State, String> =
   let length = Stdlib.Blob.__byteLength(bytes) in
   if offset == length then Ok(space)
   else
@@ -87,7 +87,7 @@ let __handshake(state: Stdlib.__QuicServer.Flight, packet: Stdlib.__QuicPacket.P
           if Stdlib.Blob.__byteLength(finished) < 36 then Ok(next)
           else Stdlib.__QuicServerTls.finish(tls, finished) |> Stdlib.Result.map(fun ready -> { next with authenticated = Some(ready) })))
 
-let packets(state: Stdlib.__QuicServer.Flight, bytes: Blob, now: Int64): Stdlib.Result.Result<Stdlib.__QuicServer.Flight, String> =
+let packets(state: Stdlib.__QuicServer.Flight, bytes: Bytes, now: Int64): Stdlib.Result.Result<Stdlib.__QuicServer.Flight, String> =
   if Stdlib.Blob.__byteLength(bytes) == 0 then Ok(state)
   else match Stdlib.__QuicPacket.parse(Stdlib.Blob.__byteLength(state.routing.source), bytes) with
   | Ok(Protected(packet)) ->
@@ -103,7 +103,7 @@ let packets(state: Stdlib.__QuicServer.Flight, bytes: Blob, now: Int64): Stdlib.
       next |> Stdlib.Result.andThen(fun next -> Stdlib.__QuicServer.packets(next, packet.remaining, now))
   | _ -> Ok(state)
 
-let start(identity: Stdlib.TlsServerIdentity.Identity, secret: Blob, datagram: Stdlib.__Datagram.Message, now: Int64): Stdlib.Result.Result<Stdlib.__QuicServer.Flight, String> =
+let start(identity: Stdlib.TlsServerIdentity.Identity, secret: Bytes, datagram: Stdlib.__Datagram.Message, now: Int64): Stdlib.Result.Result<Stdlib.__QuicServer.Flight, String> =
   if Stdlib.Blob.__byteLength(datagram.payload) < 1200 then Error("QUIC client Initial datagram is undersized")
   else match Stdlib.__QuicPacket.parse(0, datagram.payload) with
   | Ok(Protected(packet)) ->

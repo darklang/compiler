@@ -2,12 +2,12 @@
 module Darklang.Stdlib.__Http2Connection
 
 type State = { wire: Stdlib.__Http2.State, next: Int64 }
-type Request = { method: String, fields: List<(String * String)>, body: Blob }
+type Request = { method: String, fields: List<(String * String)>, body: Bytes }
 type Pending = { index: Int64, request: Stdlib.__Http2Connection.Request }
 type Active = {
   index: Int64, id: Int64, request: Stdlib.__Http2Connection.Request,
   window: Int64, position: Int64, head: Stdlib.Option.Option<Stdlib.__Http2Fields.ResponseHead>,
-  informational: Int64, total: Int64, blocks: List<Blob>
+  informational: Int64, total: Int64, blocks: List<Bytes>
 }
 type Outcome = { index: Int64, response: Stdlib.Result.Result<Stdlib.HttpClient.__Received, String> }
 type Work = { connection: Stdlib.__Http2Connection.State, waiting: List<Stdlib.__Http2Connection.Pending>, active: List<Stdlib.__Http2Connection.Active>, completed: List<Stdlib.__Http2Connection.Outcome>, total: Int64 }

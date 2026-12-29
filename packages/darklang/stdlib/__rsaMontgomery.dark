@@ -8,7 +8,7 @@ let __zero(words: RawPtr, position: Int64, count: Int64): Unit =
   if position == count then ()
   else let _ = __raw_write_word(words, position * 8, 0) in Stdlib.__RsaMontgomery.__zero(words, position + 1, count)
 
-let __load(words: RawPtr, bytes: Blob, position: Int64, count: Int64): Unit =
+let __load(words: RawPtr, bytes: Bytes, position: Int64, count: Int64): Unit =
   if position == count then ()
   else
     let low = Stdlib.Blob.__byteLength(bytes) - position * 2 - 1 in
@@ -79,7 +79,7 @@ let __power(modulus: Stdlib.__RsaMontgomery.Modulus, base: RawPtr, accumulator: 
     let _ = Stdlib.__RsaMontgomery.__multiply(modulus, base, base, base, temporary) in
     Stdlib.__RsaMontgomery.__power(modulus, base, accumulator, temporary, Stdlib.Int64.shiftRight(exponent, 1))
 
-let __output(words: RawPtr, position: Int64, bytes: List<Int64>): Blob =
+let __output(words: RawPtr, position: Int64, bytes: List<Int64>): Bytes =
   if position < 0 then Stdlib.Blob.__fromInt64List(Stdlib.List.reverse(bytes))
   else
     let word = __raw_get<Int64>(words, (position / 2) * 8) in
@@ -91,7 +91,7 @@ let __dispose(words: RawPtr, count: Int64): Unit =
 
 // Bound all allocations by the public modulus width, not intermediate products.
 // Callers validate RSA signature range and encoding before this operation.
-let publicPow(baseBytes: Blob, exponentBytes: Blob, modulusBytes: Blob): Stdlib.Result.Result<Blob, String> =
+let publicPow(baseBytes: Bytes, exponentBytes: Bytes, modulusBytes: Bytes): Stdlib.Result.Result<Bytes, String> =
   let length = Stdlib.Blob.__byteLength(modulusBytes) in
   let exponentLength = Stdlib.Blob.__byteLength(exponentBytes) in
   if length < 1 || length > 1024 || Stdlib.Blob.__getByte(modulusBytes, 0) == 0 ||

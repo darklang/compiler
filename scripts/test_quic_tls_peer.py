@@ -34,12 +34,12 @@ SUCCESS_MODES = ("trusted", "reordered", "unknown")
 DARK = """// handshake.dark - Exercise authenticated Initial/Handshake CRYPTO streams over UDP.
 type Exchange = {
   initial: Stdlib.__QuicReassembly.State, crypto: Stdlib.__QuicReassembly.State,
-  tls: Stdlib.Option.Option<Stdlib.__QuicTls.Handshake>, destination: Blob,
-  privateKey: Blob, hello: Blob, keys: Stdlib.__QuicCrypto.Initial,
+  tls: Stdlib.Option.Option<Stdlib.__QuicTls.Handshake>, destination: Bytes,
+  privateKey: Bytes, hello: Bytes, keys: Stdlib.__QuicCrypto.Initial,
   largestInitial: Int64, largestHandshake: Int64
 }
 let update (state: Exchange) (initial: Stdlib.__QuicReassembly.State) (crypto: Stdlib.__QuicReassembly.State)
-  (tls: Stdlib.Option.Option<Stdlib.__QuicTls.Handshake>) (destination: Blob) (largestInitial: Int64) (largestHandshake: Int64) : Exchange =
+  (tls: Stdlib.Option.Option<Stdlib.__QuicTls.Handshake>) (destination: Bytes) (largestInitial: Int64) (largestHandshake: Int64) : Exchange =
   Exchange { initial = initial, crypto = crypto, tls = tls, destination = destination,
     privateKey = state.privateKey, hello = state.hello, keys = state.keys,
     largestInitial = largestInitial, largestHandshake = largestHandshake }
@@ -51,7 +51,7 @@ let collect (state: Stdlib.__QuicReassembly.State) (frames: List<Stdlib.__QuicFr
     Stdlib.__QuicReassembly.insert(state, frame.offset, frame.bytes) |> Stdlib.Result.andThen (fun next -> collect(next, tail))
   | Close(_) :: _ -> Error("Peer closed QUIC")
   | _ :: tail -> collect(state, tail)
-let packets (state: Exchange) (bytes: Blob) : Stdlib.Result.Result<Exchange, String> =
+let packets (state: Exchange) (bytes: Bytes) : Stdlib.Result.Result<Exchange, String> =
   if Stdlib.Blob.length(bytes) == 0 then Ok(state)
   else
     match Stdlib.__QuicPacket.parse(8s64, bytes) with
@@ -110,7 +110,7 @@ let receive (connection: Stdlib.__Datagram.Socket) (state: Exchange) (remaining:
     | Error(_) -> Error("QUIC handshake receive failed")
     | Ok(datagram) -> packets(state, datagram.payload) |> Stdlib.Result.andThen (fun next -> receive(connection, next, (remaining - 1s64)))
 let exchange (connection: Stdlib.__Datagram.Socket) (peer: Stdlib.__Datagram.Endpoint) (state: Exchange)
-  (source: Blob) (roots: List<Blob>) (host: String) : Stdlib.Result.Result<Unit, String> =
+  (source: Bytes) (roots: List<Bytes>) (host: String) : Stdlib.Result.Result<Unit, String> =
   match Stdlib.__QuicFrames.crypto(0s64, state.hello) with
   | Error(message) -> Error(message)
   | Ok(frame) ->

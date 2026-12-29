@@ -60,7 +60,7 @@
      match Stdlib.__Tls13.trafficKeys(s) with
      | Error(message) -> Error(message)
      | Ok(keys) ->
-         match Stdlib.__Tls13.sealRecord(keys, 23s64, (Stdlib.String.toBlob("hello"))) with
+         match Stdlib.__Tls13.sealRecord(keys, 23s64, (Stdlib.Utf8.encode("hello"))) with
          | Error(message) -> Error(message)
          | Ok(sealed) ->
              match Stdlib.__Tls13.parseRecord(sealed.bytes) with
@@ -79,7 +79,7 @@
      match Stdlib.__Tls13.trafficKeys(s) with
      | Error(message) -> Error(message)
      | Ok(keys) ->
-         match Stdlib.__Tls13.sealRecord(keys, 22s64, (Stdlib.String.toBlob("hello"))) with
+         match Stdlib.__Tls13.sealRecord(keys, 22s64, (Stdlib.Utf8.encode("hello"))) with
          | Error(message) -> Error(message)
          | Ok(sealed) ->
              match Stdlib.__Tls13.parseRecord(sealed.bytes) with

@@ -1,5 +1,5 @@
 // http3_control.e2e - Initial SETTINGS, critical-stream closure, and control identifier monotonicity.
-let controlFeed (state: Stdlib.__Http3Control.State) (bytes: Blob) : Stdlib.Result.Result<Stdlib.__Http3Control.Received, String> =
+let controlFeed (state: Stdlib.__Http3Control.State) (bytes: Bytes) : Stdlib.Result.Result<Stdlib.__Http3Control.Received, String> =
   Stdlib.__Http3Control.feed(state, bytes) |> Stdlib.Result.mapError (fun error -> error.message)
 let controlFinish (state: Stdlib.__Http3Control.State) : Stdlib.Result.Result<Unit, String> =
   Stdlib.__Http3Control.finish(state) |> Stdlib.Result.mapError (fun error -> error.message)

@@ -1,8 +1,8 @@
 // quic_transport_close.e2e - Authenticated stream violations close from the post-send packet state.
 let transportClose (mode: Int64) : Bool =
-  let secret = Stdlib.String.toBlob (Stdlib.String.repeat("s", 32s64)) in
+  let secret = Stdlib.Utf8.encode (Stdlib.String.repeat("s", 32s64)) in
   let keys = match Stdlib.__QuicCrypto.derive(secret) with | Ok(keys) -> keys | Error(_) -> Builtin.crash("Test keys") in
-  let encode = fun id offset bytes fin -> match Stdlib.__QuicApplication.stream(id, offset, (Stdlib.String.toBlob(bytes)), fin) with | Ok(frame) -> frame | Error(_) -> Builtin.crash("Test frame") in
+  let encode = fun id offset bytes fin -> match Stdlib.__QuicApplication.stream(id, offset, (Stdlib.Utf8.encode(bytes)), fin) with | Ok(frame) -> frame | Error(_) -> Builtin.crash("Test frame") in
   let payload =
     if mode == 0s64 then Stdlib.Blob.concat([encode(0s64, 0s64, "abc", true), encode(0s64, 2s64, "", true)])
     else if mode == 1s64 then encode(0s64, 65536s64, "a", false)
@@ -10,23 +10,23 @@ let transportClose (mode: Int64) : Bool =
     else if mode == 3s64 then encode(128s64, 0s64, "a", false)
     else if mode == 4s64 then encode(3s64, 0s64, "a", false)
     else Stdlib.Blob.concat([encode(0s64, 0s64, "abc", true), encode(0s64, 0s64, "abc", true)]) in
-  let wire = match Stdlib.__QuicPacket.sealShort(keys, (Stdlib.String.toBlob("serverID")), false, payload, 0s64) with | Ok(wire) -> wire | Error(_) -> Builtin.crash("Test packet") in
+  let wire = match Stdlib.__QuicPacket.sealShort(keys, (Stdlib.Utf8.encode("serverID")), false, payload, 0s64) with | Ok(wire) -> wire | Error(_) -> Builtin.crash("Test packet") in
   let peer = Stdlib.__Datagram.Endpoint { address = [127s64, 0s64, 0s64, 1s64], port = 443s64 } in
-  let packets = Stdlib.Stream.__cellNew<List<Blob>>([]) in
+  let packets = Stdlib.Stream.__cellNew<List<Bytes>>([]) in
   let life = Stdlib.Stream.__new((fun _unit -> Some ()), (fun _unit -> ())) in
   let socket = Stdlib.__Datagram.Socket { lifecycle = life, watch = None,
-    send = fun _peer bytes _timeout -> let previous = Stdlib.Stream.__cellGet<List<Blob>>(packets) in Stdlib.Stream.__cellSet(packets, (previous @ [bytes])); Ok (),
+    send = fun _peer bytes _timeout -> let previous = Stdlib.Stream.__cellGet<List<Bytes>>(packets) in Stdlib.Stream.__cellSet(packets, (previous @ [bytes])); Ok (),
     receive = fun _timeout -> Ok (Stdlib.__Datagram.Message { peer = peer, payload = wire }) } in
-  let parameters = Stdlib.__QuicParameters.Parameters { originalDestination = None, initialSource = Stdlib.String.toBlob("clientID"), retrySource = None, resetToken = None,
+  let parameters = Stdlib.__QuicParameters.Parameters { originalDestination = None, initialSource = Stdlib.Utf8.encode("clientID"), retrySource = None, resetToken = None,
     idleTimeout = 0s64, maxUdpPayload = 1200s64, maxData = 262144s64, maxStreamDataBidiLocal = 65536s64, maxStreamDataBidiRemote = 65536s64, maxStreamDataUni = 65536s64,
     maxStreamsBidi = 32s64, maxStreamsUni = 3s64, ackDelayExponent = 3s64, maxAckDelay = 25s64, disableActiveMigration = true, activeConnectionIdLimit = 2s64, preferredAddress = None } in
-  let ready = Stdlib.__QuicServer.Ready { socket = socket, peer = peer, routing = Stdlib.__QuicHandshakePacket.Routing { source = Stdlib.String.toBlob("serverID"), destination = Stdlib.String.toBlob("clientID"), token = Stdlib.Blob.empty },
+  let ready = Stdlib.__QuicServer.Ready { socket = socket, peer = peer, routing = Stdlib.__QuicHandshakePacket.Routing { source = Stdlib.Utf8.encode("serverID"), destination = Stdlib.Utf8.encode("clientID"), token = Stdlib.Blob.empty },
     authenticated = Stdlib.__QuicServerTls.Ready { send = keys, receive = keys, sendSecret = secret, receiveSecret = secret, parameters = parameters }, pending = [] } in
   let initial = match Stdlib.__QuicConnection.fromServer(ready, (Stdlib.__Network.ShutdownSignals { lifecycle = life })) with | Ok(state) -> state | Error(_) -> Builtin.crash("Test connection") in
   let initial = if mode == 2s64 then { initial with flow = { initial.flow with credit = 4s64 } } else initial in
   let initial = if mode == 4s64 then match Stdlib.__QuicConnection.openStream(initial, 3s64) with | Ok(state) -> state | Error(_) -> Builtin.crash("Test stream") else initial in
   let result = Stdlib.__QuicConnection.poll(initial, 1s64) in
-  let sent = Stdlib.Stream.__cellGet<List<Blob>>(packets) in
+  let sent = Stdlib.Stream.__cellGet<List<Bytes>>(packets) in
   let closed = Stdlib.Option.isNone (Stdlib.Stream.__pull(life)) in
   let valid =
     if mode == 5s64 then Stdlib.Result.isOk(result) && Stdlib.Bool.not(closed) && Stdlib.List.length(sent) == 1s64
@@ -41,7 +41,7 @@ let transportClose (mode: Int64) : Bool =
       Stdlib.Result.isError(result) && closed && decoded
     | _ -> false in
   Stdlib.__Datagram.close(socket)
-  Stdlib.Stream.__cellDispose<List<Blob>>(packets)
+  Stdlib.Stream.__cellDispose<List<Bytes>>(packets)
   valid
 transportClose(0s64) = true // leak_check
 transportClose(1s64) = true // leak_check

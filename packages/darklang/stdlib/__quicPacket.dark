@@ -3,23 +3,23 @@ module Darklang.Stdlib.__QuicPacket
 
 type Kind = Initial | ZeroRtt | Handshake | OneRtt
 type Protected = {
-  kind: Stdlib.__QuicPacket.Kind, destination: Blob, source: Blob, token: Blob,
-  numberOffset: Int64, bytes: Blob, remaining: Blob
+  kind: Stdlib.__QuicPacket.Kind, destination: Bytes, source: Bytes, token: Bytes,
+  numberOffset: Int64, bytes: Bytes, remaining: Bytes
 }
-type Negotiation = { destination: Blob, source: Blob, versions: List<Int64> }
-type RetryPacket = { destination: Blob, source: Blob, token: Blob, bytes: Blob }
-type OtherVersion = { version: Int64, destination: Blob, source: Blob }
+type Negotiation = { destination: Bytes, source: Bytes, versions: List<Int64> }
+type RetryPacket = { destination: Bytes, source: Bytes, token: Bytes, bytes: Bytes }
+type OtherVersion = { version: Int64, destination: Bytes, source: Bytes }
 type Packet =
   | Protected of Stdlib.__QuicPacket.Protected
   | VersionNegotiation of Stdlib.__QuicPacket.Negotiation
   | Retry of Stdlib.__QuicPacket.RetryPacket
   | UnsupportedVersion of Stdlib.__QuicPacket.OtherVersion
 
-let __versions(data: Blob, position: Int64, versions: List<Int64>): List<Int64> =
+let __versions(data: Bytes, position: Int64, versions: List<Int64>): List<Int64> =
   if position == Stdlib.Blob.__byteLength(data) then Stdlib.List.reverse(versions)
   else Stdlib.__QuicPacket.__versions(data, position + 4, Stdlib.List.push(versions, Stdlib.__QuicCrypto.__numberBytes(data, position, 4, 0)))
 
-let __protected(kind: Stdlib.__QuicPacket.Kind, destination: Blob, source: Blob, token: Blob, data: Blob, lengthOffset: Int64): Stdlib.Result.Result<Stdlib.__QuicPacket.Packet, String> =
+let __protected(kind: Stdlib.__QuicPacket.Kind, destination: Bytes, source: Bytes, token: Bytes, data: Bytes, lengthOffset: Int64): Stdlib.Result.Result<Stdlib.__QuicPacket.Packet, String> =
   match Stdlib.__QuicWire.parseInteger(data, lengthOffset) with
   | Error(_) -> Error("Truncated QUIC packet length")
   | Ok(length) ->
@@ -34,7 +34,7 @@ let __protected(kind: Stdlib.__QuicPacket.Kind, destination: Blob, source: Blob,
         numberOffset = length.next, bytes = Stdlib.__Http2Wire.__slice(data, 0, end_),
         remaining = Stdlib.__Http2Wire.__slice(data, end_, Stdlib.Blob.__byteLength(data) - end_) }))
 
-let __long(data: Blob, version: Int64, destination: Blob, source: Blob, position: Int64): Stdlib.Result.Result<Stdlib.__QuicPacket.Packet, String> =
+let __long(data: Bytes, version: Int64, destination: Bytes, source: Bytes, position: Int64): Stdlib.Result.Result<Stdlib.__QuicPacket.Packet, String> =
   let size = Stdlib.Blob.__byteLength(data) in
   let first = Stdlib.Blob.__getByte(data, 0) in
   if version == 0 then
@@ -63,7 +63,7 @@ let __long(data: Blob, version: Int64, destination: Blob, source: Blob, position
 
 // Unsupported versions use only version-invariant fields, including 8-bit
 // CID lengths. Their payload format must not be interpreted as QUIC v1.
-let parse(shortIdLength: Int64, data: Blob): Stdlib.Result.Result<Stdlib.__QuicPacket.Packet, String> =
+let parse(shortIdLength: Int64, data: Bytes): Stdlib.Result.Result<Stdlib.__QuicPacket.Packet, String> =
   let size = Stdlib.Blob.__byteLength(data) in
   if size == 0 then Error("Empty QUIC datagram")
   else if size > 4096 then Error("QUIC datagram exceeds limit")
@@ -89,7 +89,7 @@ let parse(shortIdLength: Int64, data: Blob): Stdlib.Result.Result<Stdlib.__QuicP
       else if sourceSize > size - sourceOffset - 1 then Error("Truncated QUIC connection ID")
       else Stdlib.__QuicPacket.__long(data, version, Stdlib.__Http2Wire.__slice(data, 6, destinationSize), Stdlib.__Http2Wire.__slice(data, sourceOffset + 1, sourceSize), sourceOffset + 1 + sourceSize)
 
-let __longPrefix(kind: Stdlib.__QuicPacket.Kind, destination: Blob, source: Blob, token: Blob): Stdlib.Result.Result<Blob, String> =
+let __longPrefix(kind: Stdlib.__QuicPacket.Kind, destination: Bytes, source: Bytes, token: Bytes): Stdlib.Result.Result<Bytes, String> =
   if Stdlib.Blob.__byteLength(destination) > 20 || Stdlib.Blob.__byteLength(source) > 20 then
     Error("QUIC connection ID exceeds 20 bytes")
   else
@@ -107,7 +107,7 @@ let __longPrefix(kind: Stdlib.__QuicPacket.Kind, destination: Blob, source: Blob
         | Error(message) -> Error(message)
         | Ok(length) -> Ok(Stdlib.Blob.concat([prefix, length, token]))
 
-let __sealLong(keys: Stdlib.__QuicCrypto.Keys, prefix: Blob, payload: Blob, number: Int64): Stdlib.Result.Result<Blob, String> =
+let __sealLong(keys: Stdlib.__QuicCrypto.Keys, prefix: Bytes, payload: Bytes, number: Int64): Stdlib.Result.Result<Bytes, String> =
   let size = Stdlib.Blob.__byteLength(payload) + 20 in
   // Packet Length may use non-minimal varints. Fix its width at two bytes,
   // so large Initial tokens cannot invalidate the padding calculation.
@@ -120,7 +120,7 @@ let __sealLong(keys: Stdlib.__QuicCrypto.Keys, prefix: Blob, payload: Blob, numb
 
 // Four-byte PN fields keep the sample available even for an empty payload.
 // Initial packets are padded to >=1200; coalescing can relax this later.
-let sealLong(kind: Stdlib.__QuicPacket.Kind, keys: Stdlib.__QuicCrypto.Keys, destination: Blob, source: Blob, token: Blob, payload: Blob, number: Int64): Stdlib.Result.Result<Blob, String> =
+let sealLong(kind: Stdlib.__QuicPacket.Kind, keys: Stdlib.__QuicCrypto.Keys, destination: Bytes, source: Bytes, token: Bytes, payload: Bytes, number: Int64): Stdlib.Result.Result<Bytes, String> =
   if number < 0 || number > 4611686018427387903 then Error("Invalid QUIC packet number")
   else if Stdlib.Blob.__byteLength(token) > 2048 || Stdlib.Blob.__byteLength(payload) > 4000 then
     Error("QUIC packet exceeds datagram limit")
@@ -137,7 +137,7 @@ let sealLong(kind: Stdlib.__QuicPacket.Kind, keys: Stdlib.__QuicCrypto.Keys, des
       | Error(message) -> Error(message)
       | Ok(packet) -> if Stdlib.Blob.__byteLength(packet) > 4096 then Error("QUIC packet exceeds datagram limit") else Ok(packet)
 
-let sealShort(keys: Stdlib.__QuicCrypto.Keys, destination: Blob, keyPhase: Bool, payload: Blob, number: Int64): Stdlib.Result.Result<Blob, String> =
+let sealShort(keys: Stdlib.__QuicCrypto.Keys, destination: Bytes, keyPhase: Bool, payload: Bytes, number: Int64): Stdlib.Result.Result<Bytes, String> =
   if Stdlib.Blob.__byteLength(destination) > 20 then Error("QUIC connection ID exceeds 20 bytes")
   else if Stdlib.Blob.__byteLength(payload) > 4000 then Error("QUIC packet exceeds datagram limit")
   else if number < 0 || number > 4611686018427387903 then Error("Invalid QUIC packet number")

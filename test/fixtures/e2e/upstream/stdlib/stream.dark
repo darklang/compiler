@@ -24,7 +24,7 @@
  let first = Stdlib.Stream.toList(s)
  (first, Stdlib.Stream.toList(s))) = ([ 1s64, 2s64, 3s64 ], [ 1s64, 2s64, 3s64 ])
 
-// toBlob drains a Stream<UInt8> into a Blob
+// toBlob drains a Stream<UInt8> into a Bytes
 (let s = Stdlib.Stream.fromList([ 104u8, 105u8 ])
  let b = Stdlib.Stream.toBlob(s)
  Stdlib.Blob.toString(b)) = Stdlib.Result.Result.Ok("hi")
@@ -147,7 +147,7 @@
  let taken = Stdlib.Stream.take(filtered, 5s64)
  Stdlib.Stream.toList(taken)) = []
 
-// Stream<Blob> round-trips via fromList/toList
+// Stream<Bytes> round-trips via fromList/toList
 (let b1 = Stdlib.Blob.fromString("hi")
  let b2 = Stdlib.Blob.fromString("there")
  let s = Stdlib.Stream.fromList([ b1, b2 ])

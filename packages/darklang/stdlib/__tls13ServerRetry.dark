@@ -1,8 +1,8 @@
 // __Tls13ServerRetry.dark - Single X25519 HelloRetryRequest and immutable second ClientHello validation.
 module Darklang.Stdlib.__Tls13ServerRetry
 
-type State = { first: Stdlib.__Tls13ServerHello.Hello, hello: Blob }
-type Psk = { identity: Blob, size: Int64 }
+type State = { first: Stdlib.__Tls13ServerHello.Hello, hello: Bytes }
+type Psk = { identity: Bytes, size: Int64 }
 
 let create(first: Stdlib.__Tls13ServerHello.Hello): Stdlib.Result.Result<Stdlib.__Tls13ServerRetry.State, String> =
   if Stdlib.Option.isSome(first.keyShare) then Error("TLS retry requested an already offered share")
@@ -12,7 +12,7 @@ let create(first: Stdlib.__Tls13ServerHello.Hello): Stdlib.Result.Result<Stdlib.
     let hello = Stdlib.__Tls13ServerHandshake.__message(2, Stdlib.Blob.concat([Stdlib.Blob.__fromInt64List([3,3]), random, Stdlib.Blob.__fromInt64List([Stdlib.Blob.__byteLength(first.session)]), first.session, Stdlib.Blob.__fromInt64List([19,1,0]), extensions])) in
     Stdlib.__Tls13ServerRetry.State { first = first, hello = hello })
 
-let __prefix(hello: Stdlib.__Tls13ServerHello.Hello): Blob =
+let __prefix(hello: Stdlib.__Tls13ServerHello.Hello): Bytes =
   // parse has already checked all prefix lengths and compression framing.
   let cipherStart = 39 + Stdlib.Blob.__getByte(hello.raw, 38) in
   let end_ = cipherStart + 2 + Stdlib.__Tls13.__read16(hello.raw, cipherStart) + 2 in
@@ -27,13 +27,13 @@ let __same(first: List<Stdlib.__Tls13ServerHello.Extension>, second: List<Stdlib
   | a :: rest, b :: tail -> a.kind == b.kind && Stdlib.__X509Chain.__same(a.data, b.data) && Stdlib.__Tls13ServerRetry.__same(rest, tail)
   | _, _ -> false
 
-let __zero(data: Blob, position: Int64): Bool =
+let __zero(data: Bytes, position: Int64): Bool =
   if position == Stdlib.Blob.__byteLength(data) then true else Stdlib.Blob.__getByte(data, position) == 0 && Stdlib.__Tls13ServerRetry.__zero(data, position + 1)
 
 let __padding(hello: Stdlib.__Tls13ServerHello.Hello): Bool =
   match Stdlib.__Tls13ServerHello.__find(hello.extensions, 21) with | None -> true | Some(data) -> Stdlib.__Tls13ServerRetry.__zero(data, 0)
 
-let __identities(data: Blob, position: Int64, end_: Int64, items: List<Blob>): Stdlib.Result.Result<List<Blob>, String> =
+let __identities(data: Bytes, position: Int64, end_: Int64, items: List<Bytes>): Stdlib.Result.Result<List<Bytes>, String> =
   if position == end_ then Ok(Stdlib.List.reverse(items))
   else if position + 2 > end_ || Stdlib.List.__lengthInt(items) >= 64z then Error("Invalid TLS PSK identities")
   else
@@ -41,7 +41,7 @@ let __identities(data: Blob, position: Int64, end_: Int64, items: List<Blob>): S
     if size == 0 || position + 2 + size + 4 > end_ then Error("Invalid TLS PSK identity")
     else Stdlib.__Tls13ServerRetry.__identities(data, position + 2 + size + 4, end_, Stdlib.List.push(items, Stdlib.__Http2Wire.__slice(data, position + 2, size)))
 
-let __binders(data: Blob, position: Int64, identities: List<Blob>, items: List<Stdlib.__Tls13ServerRetry.Psk>): Stdlib.Result.Result<List<Stdlib.__Tls13ServerRetry.Psk>, String> =
+let __binders(data: Bytes, position: Int64, identities: List<Bytes>, items: List<Stdlib.__Tls13ServerRetry.Psk>): Stdlib.Result.Result<List<Stdlib.__Tls13ServerRetry.Psk>, String> =
   let length = Stdlib.Blob.__byteLength(data) in
   match identities with
   | [] -> if position == length then Ok(Stdlib.List.reverse(items)) else Error("Invalid TLS PSK binder count")
@@ -52,7 +52,7 @@ let __binders(data: Blob, position: Int64, identities: List<Blob>, items: List<S
       if size < 32 || position + 1 + size > length then Error("Invalid TLS PSK binder")
       else Stdlib.__Tls13ServerRetry.__binders(data, position + 1 + size, rest, Stdlib.List.push(items, Stdlib.__Tls13ServerRetry.Psk { identity = identity, size = size }))
 
-let __psk(data: Blob): Stdlib.Result.Result<List<Stdlib.__Tls13ServerRetry.Psk>, String> =
+let __psk(data: Bytes): Stdlib.Result.Result<List<Stdlib.__Tls13ServerRetry.Psk>, String> =
   let length = Stdlib.Blob.__byteLength(data) in
   if length < 11 || length > 8192 then Error("Invalid TLS PSK extension")
   else
@@ -80,7 +80,7 @@ let __pskChanges(first: Stdlib.__Tls13ServerHello.Hello, second: Stdlib.__Tls13S
       let second = match b with | None -> Ok([]) | Some(data) -> Stdlib.__Tls13ServerRetry.__psk(data) in
       second |> Stdlib.Result.andThen(fun second -> if Stdlib.__Tls13ServerRetry.__subset(first, second) then Ok() else Error("TLS retry changed compatible PSK identities")))
 
-let validate(state: Stdlib.__Tls13ServerRetry.State, raw: Blob): Stdlib.Result.Result<(Stdlib.__Tls13ServerHello.Hello * Blob), String> =
+let validate(state: Stdlib.__Tls13ServerRetry.State, raw: Bytes): Stdlib.Result.Result<(Stdlib.__Tls13ServerHello.Hello * Bytes), String> =
   Stdlib.__Tls13ServerHello.parse(raw) |> Stdlib.Result.andThen(fun second ->
     let share = Stdlib.__Tls13ServerHello.__find(second.extensions, 51) in
     let singleShare = match share with | Some(data) -> Stdlib.Blob.__byteLength(data) == 38 && Stdlib.__Tls13.__read16(data, 0) == 36 && Stdlib.__Tls13.__read16(data, 2) == 29 && Stdlib.__Tls13.__read16(data, 4) == 32 | None -> false in

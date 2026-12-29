@@ -2,8 +2,8 @@
 // provide the constructor-by-constructor surface; these cases pin AOT syntax,
 // structural values, and frozen quirks absent from those fixtures.
 
-// Blob bridge preserves UTF-8 bytes and the public empty module value.
-Stdlib.Blob.toList (Stdlib.String.toBlob("Aé😀")) = [65u8, 195u8, 169u8, 240u8, 159u8, 152u8, 128u8]
+// Bytes bridge preserves UTF-8 bytes and the public empty module value.
+Stdlib.Blob.toList (Stdlib.Utf8.encode("Aé😀")) = [65u8, 195u8, 169u8, 240u8, 159u8, 152u8, 128u8]
 Stdlib.Blob.length(Stdlib.Blob.empty) = 0s64
 
 // Canonical record and recursive sum constructors are public. Constructor calls
@@ -27,7 +27,7 @@ Stdlib.List.map(([Stdlib.Html.br (), Stdlib.Html.html(([]), ([])), Stdlib.Html.b
   ["<br>", "<html></html>", "<body></body>", "<head></head>", "<title></title>", "<a></a>", "<div></div>", "<span></span>", "<h1></h1>", "<h2></h2>", "<h3></h3>", "<h4></h4>", "<h5></h5>", "<h6></h6>", "<p></p>", "<ul></ul>", "<ol></ol>", "<li></li>", "<table></table>", "<tr></tr>", "<td></td>", "<th></th>", "<tbody></tbody>", "<thead></thead>", "<tfoot></tfoot>", "<caption></caption>", "<colgroup></colgroup>", "<col>", "<button></button>", "<img>", "<svg></svg>", "<path></path>", "<meta>", "<link>", "<script></script>", "<input>", "<label></label>", "<form></form>", "<section></section>", "<i></i>", "<code></code>", "<pre></pre>", "<nav></nav>", "<footer></footer>", "<article></article>", "<aside></aside>", "<header></header>", "<main></main>", "<figure></figure>", "<figcaption></figcaption>", "<video></video>", "<audio></audio>", "<picture></picture>", "<strong></strong>", "<em></em>", "<b></b>", "<u></u>", "<small></small>", "<mark></mark>", "<del></del>", "<ins></ins>", "<dl></dl>", "<dt></dt>", "<dd></dd>", "<textarea></textarea>", "<select></select>", "<option></option>", "<fieldset></fieldset>", "<legend></legend>", "<details></details>", "<summary></summary>", "<dialog></dialog>"]
 
 // Request records and parser edge behavior.
-let req = Stdlib.Http.Request { method = "GET", url = "https://x?a=1&a=2&bare&bad=a=b&&q=?", headers = [("X", "1")], body = Stdlib.String.toBlob("body") } in req.url = "https://x?a=1&a=2&bare&bad=a=b&&q=?"
+let req = Stdlib.Http.Request { method = "GET", url = "https://x?a=1&a=2&bare&bad=a=b&&q=?", headers = [("X", "1")], body = Stdlib.Utf8.encode("body") } in req.url = "https://x?a=1&a=2&bare&bad=a=b&&q=?"
 Stdlib.Http.parseQueryString("https://x?x=1&&x=2&bare&token=a=b&q=?") = Stdlib.Dict.fromListOverwritingDuplicates ([("x", "2"), ("bare", ""), ("token", "a=b"), ("q", "?")])
 Stdlib.Http.parseQueryString("https://x?a+b=%2F") = Stdlib.Dict.fromListOverwritingDuplicates ([("a b", "/")])
 Stdlib.Http.parseQueryString("https://x?q=List+map&word=%C3%A9&bad=%GG&trailing=%") = Stdlib.Dict.fromListOverwritingDuplicates ([("q", "List map"), ("word", "é"), ("bad", "%GG"), ("trailing", "%")])
@@ -43,9 +43,9 @@ let req = Stdlib.Http.Request { method = "GET", url = "https://x?a=1", headers =
 
 // Response helpers preserve status, header spelling/order, bytes, raw JSON,
 // arbitrary redirects, and duplicate ordered Set-Cookie header pairs.
-let r = Stdlib.Http.response(201s64, (Stdlib.String.toBlob("ok"))) in (r.statusCode, r.headers, Stdlib.Blob.toString(r.body)) = (201s64, [], Ok("ok"))
-let r = Stdlib.Http.responseWithHeaders(202s64, ([("Set-Cookie", "a=1"), ("Set-Cookie", "b=2")]), (Stdlib.String.toBlob("x"))) in r.headers = [("Set-Cookie", "a=1"), ("Set-Cookie", "b=2")]
-let r = Stdlib.Http.success (Stdlib.String.toBlob("yes")) in (r.statusCode, Stdlib.Blob.toString(r.body)) = (200s64, Ok("yes"))
+let r = Stdlib.Http.response(201s64, (Stdlib.Utf8.encode("ok"))) in (r.statusCode, r.headers, Stdlib.Blob.toString(r.body)) = (201s64, [], Ok("ok"))
+let r = Stdlib.Http.responseWithHeaders(202s64, ([("Set-Cookie", "a=1"), ("Set-Cookie", "b=2")]), (Stdlib.Utf8.encode("x"))) in r.headers = [("Set-Cookie", "a=1"), ("Set-Cookie", "b=2")]
+let r = Stdlib.Http.success (Stdlib.Utf8.encode("yes")) in (r.statusCode, Stdlib.Blob.toString(r.body)) = (200s64, Ok("yes"))
 let r = Stdlib.Http.responseWithHtml(203s64, "<b>x</b>") in (r.statusCode, r.headers, Stdlib.Blob.toString(r.body)) = (203s64, [("Content-Type", "text/html; charset=utf-8")], Ok("<b>x</b>"))
 let r = Stdlib.Http.responseWithText(204s64, "hello") in (r.statusCode, r.headers, Stdlib.Blob.toString(r.body)) = (204s64, [("Content-Type", "text/plain; charset=utf-8")], Ok("hello"))
 let r = Stdlib.Http.responseWithJson(205s64, "{\"already\":true}") in (r.statusCode, r.headers, Stdlib.Blob.toString(r.body)) = (205s64, [("Content-Type", "application/json")], Ok("{\"already\":true}"))

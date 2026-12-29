@@ -1,32 +1,32 @@
 // __Http2Wire.dark - Bounded RFC 9113 frame encoding and incremental decoding.
 module Darklang.Stdlib.__Http2Wire
 
-type Frame = { kind: Int64, flags: Int64, streamId: Int64, payload: Blob }
-type Parsed = { frame: Stdlib.__Http2Wire.Frame, remaining: Blob }
+type Frame = { kind: Int64, flags: Int64, streamId: Int64, payload: Bytes }
+type Parsed = { frame: Stdlib.__Http2Wire.Frame, remaining: Bytes }
 type ParseError = Incomplete | Invalid of String
 
 let preface(): String = "PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n"
 
-let isPrefacePrefix(pending: Blob, offset: Int64): Bool =
+let isPrefacePrefix(pending: Bytes, offset: Int64): Bool =
   if offset < 0 || offset > 24 || offset > Stdlib.Blob.__byteLength(pending) then false
   else if offset == 24 || offset == Stdlib.Blob.__byteLength(pending) then true
   else if Stdlib.Blob.__getByte(pending, offset) != Stdlib.String.__byteAtUnchecked(Stdlib.__Http2Wire.preface(), offset) then false
   else Stdlib.__Http2Wire.isPrefacePrefix(pending, offset + 1)
 
-let __slice(data: Blob, start: Int64, length: Int64): Blob =
+let __slice(data: Bytes, start: Int64, length: Int64): Bytes =
   Stdlib.Blob.slice(data, start, length)
 
-let __read32(data: Blob, start: Int64): Int64 =
+let __read32(data: Bytes, start: Int64): Int64 =
   Stdlib.Blob.__getByte(data, start) * 16777216 +
   Stdlib.Blob.__getByte(data, start + 1) * 65536 +
   Stdlib.Blob.__getByte(data, start + 2) * 256 +
   Stdlib.Blob.__getByte(data, start + 3)
 
-let __u32(value: Int64): Blob =
+let __u32(value: Int64): Bytes =
   Stdlib.Blob.__fromInt64List([value / 16777216, (value / 65536) % 256,
                             (value / 256) % 256, value % 256])
 
-let __settingsValid(payload: Blob, position: Int64): Bool =
+let __settingsValid(payload: Bytes, position: Int64): Bool =
   if position == Stdlib.Blob.__byteLength(payload) then true
   else
     let id = Stdlib.Blob.__getByte(payload, position) * 256 +
@@ -83,7 +83,7 @@ let validate(frame: Stdlib.__Http2Wire.Frame): Stdlib.Result.Result<Unit, String
     else Ok()
   else Ok()
 
-let serialize(kind: Int64, flags: Int64, streamId: Int64, payload: Blob): Stdlib.Result.Result<Blob, String> =
+let serialize(kind: Int64, flags: Int64, streamId: Int64, payload: Bytes): Stdlib.Result.Result<Bytes, String> =
   let length = Stdlib.Blob.__byteLength(payload) in
   if length > 16777215 then Error("HTTP/2 frame too large")
   else
@@ -95,7 +95,7 @@ let serialize(kind: Int64, flags: Int64, streamId: Int64, payload: Blob): Stdlib
       Ok(Stdlib.Blob.concat([Stdlib.Blob.__fromInt64List([length / 65536, (length / 256) % 256, length % 256, kind, flags]),
         Stdlib.__Http2Wire.__u32(streamId), payload]))
 
-let parse(maximum: Int64, data: Blob): Stdlib.Result.Result<Stdlib.__Http2Wire.Parsed, Stdlib.__Http2Wire.ParseError> =
+let parse(maximum: Int64, data: Bytes): Stdlib.Result.Result<Stdlib.__Http2Wire.Parsed, Stdlib.__Http2Wire.ParseError> =
   if maximum < 16384 || maximum > 16777215 then
     Error(Invalid("Invalid HTTP/2 frame limit"))
   else if Stdlib.Blob.__byteLength(data) < 9 then Error(Incomplete)
@@ -115,7 +115,7 @@ let parse(maximum: Int64, data: Blob): Stdlib.Result.Result<Stdlib.__Http2Wire.P
           remaining = Stdlib.__Http2Wire.__slice(data, length + 9,
                         Stdlib.Blob.__byteLength(data) - length - 9) })
 
-let content(frame: Stdlib.__Http2Wire.Frame): Blob =
+let content(frame: Stdlib.__Http2Wire.Frame): Bytes =
   let padded = (frame.kind == 0 || frame.kind == 1 || frame.kind == 5) &&
                Stdlib.Int64.bitwiseAnd(frame.flags, 8) != 0 in
   let offset = if padded then 1 else 0 in

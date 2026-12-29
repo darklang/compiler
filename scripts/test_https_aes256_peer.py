@@ -89,7 +89,7 @@ def main() -> None:
             operation = f'''    match Stdlib.__Network.connectTcp4([127s64, 0s64, 0s64, 1s64], {port}s64, 2000s64) with
     | Error(_) -> Stdlib.printLine("TCP connect failed")
     | Ok(connection) ->
-      let request = Stdlib.String.toBlob("GET / HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n") in
+      let request = Stdlib.Utf8.encode("GET / HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n") in
       let response = Stdlib.__Tls13Client.exchange(connection, host, "GET", roots, request) in
       let _ = Stdlib.__Network.closeTcp(connection) in
       match response with

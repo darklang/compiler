@@ -1,6 +1,6 @@
 // qpack_blocked_message.e2e - HEADERS wait for insertions without dispatching later DATA or FIN.
 let finish (state: Stdlib.__Http3Message.State) : Stdlib.Result.Result<Unit, String> = Stdlib.__Http3Message.finish(state) |> Stdlib.Result.mapError (fun failure -> failure.message)
-let bytes (hex: String) : Blob = Stdlib.Blob.fromHex(hex) |> Stdlib.Result.withDefault(Stdlib.Blob.empty)
+let bytes (hex: String) : Bytes = Stdlib.Blob.fromHex(hex) |> Stdlib.Result.withDefault(Stdlib.Blob.empty)
 let emptyTable () : Stdlib.__QpackDecoder.State = match Stdlib.__QpackDecoder.create(64s64) with | Ok(state) -> state | Error(message) -> Builtin.crash(message)
 let blocked () : Stdlib.Result.Result<Stdlib.__Http3Message.Received, String> = Stdlib.__Http3Message.feedWithTable((emptyTable ()), 0s64, (Stdlib.__Http3Message.create (Response(false))), (bytes("01040200D9800003616263"))) |> Stdlib.Result.mapError (fun failure -> failure.message)
 blocked () |> Stdlib.Result.map (fun received -> Stdlib.List.length(received.events)) = Ok(0s64)

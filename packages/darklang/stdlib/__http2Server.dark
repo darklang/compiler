@@ -4,13 +4,13 @@ module Darklang.Stdlib.__Http2Server
 type Scope = Connection | Stream of Int64
 type Failure = { scope: Stdlib.__Http2Server.Scope, code: Int64, message: String }
 type Context = { config: Stdlib.HttpServer.Config.Config, handler: Stdlib.Http.Request -> Stdlib.Http.Response, limit: Int64 }
-type Incoming = { head: Stdlib.__Http2Fields.RequestHead, expected: Stdlib.Option.Option<Int64>, blocks: List<Blob>, total: Int64 }
-type Reply = { method: String, fields: List<(String * String)>, body: Blob, position: Int64, headers: Bool }
+type Incoming = { head: Stdlib.__Http2Fields.RequestHead, expected: Stdlib.Option.Option<Int64>, blocks: List<Bytes>, total: Int64 }
+type Reply = { method: String, fields: List<(String * String)>, body: Bytes, position: Int64, headers: Bool }
 type Message = Receiving of Stdlib.__Http2Server.Incoming | Responding of Stdlib.__Http2Server.Reply
 type Active = { id: Int64, window: Int64, receiveWindow: Int64, ended: Bool, deadline: Int64, message: Stdlib.__Http2Server.Message }
-type Block = { id: Int64, bytes: Blob, ended: Bool, fresh: Bool }
+type Block = { id: Int64, bytes: Bytes, ended: Bool, fresh: Bool }
 type Action = Nothing | Credit of (Int64 * Int64) | Headers of (Int64 * Bool) | Finish of Int64 | Stop
-type Output = { stream: Int64, bytes: Blob, offset: Int64, after: Stdlib.__Http2Server.Action }
+type Output = { stream: Int64, bytes: Bytes, offset: Int64, after: Stdlib.__Http2Server.Action }
 type State = {
   wire: Stdlib.__Http2.State, preface: Bool, streams: List<Stdlib.__Http2Server.Active>,
   last: Int64, accepted: Int64, opened: Int64, continuation: Stdlib.Option.Option<Stdlib.__Http2Server.Block>,
@@ -20,7 +20,7 @@ type State = {
 type Next = { frame: Stdlib.__Http2Wire.Frame, state: Stdlib.__Http2Server.State }
 type Decoded = { id: Int64, fields: List<(String * String)>, ended: Bool, fresh: Bool }
 
-let initial(pending: Blob): Stdlib.__Http2Server.State =
+let initial(pending: Bytes): Stdlib.__Http2Server.State =
   Stdlib.__Http2Server.State { wire = { Stdlib.__Http2.initial(0) with pending = pending }, preface = true,
     streams = [], last = 0, accepted = 0, opened = 0, continuation = None, outputs = [], current = None,
     total = 0, receiveConnection = 65535, draining = false, stopped = false }
@@ -35,7 +35,7 @@ let __find(state: Stdlib.__Http2Server.State, id: Int64): Stdlib.Option.Option<S
   Stdlib.List.findFirst(state.streams, fun stream -> stream.id == id)
 
 // Duplicate settings apply in wire order; a reduced initial window may be negative.
-let __settings(state: Stdlib.__Http2Server.State, payload: Blob, position: Int64): Stdlib.Result.Result<Stdlib.__Http2Server.State, Stdlib.__Http2Server.Failure> =
+let __settings(state: Stdlib.__Http2Server.State, payload: Bytes, position: Int64): Stdlib.Result.Result<Stdlib.__Http2Server.State, Stdlib.__Http2Server.Failure> =
   if position == Stdlib.Blob.__byteLength(payload) then Ok({ state with wire = { state.wire with settingsSeen = true } })
   else
     let id = Stdlib.__TlsAlpn.__read16(payload, position) in
@@ -52,11 +52,11 @@ let __settings(state: Stdlib.__Http2Server.State, payload: Blob, position: Int64
       else Ok(state) in
     next |> Stdlib.Result.andThen(fun next -> Stdlib.__Http2Server.__settings(next, payload, position + 6))
 
-let __badWindowSetting(payload: Blob, position: Int64): Bool =
+let __badWindowSetting(payload: Bytes, position: Int64): Bool =
   if position < 0 || position > Stdlib.Blob.__byteLength(payload) - 6 then false
   else if Stdlib.__TlsAlpn.__read16(payload, position) == 4 && Stdlib.__Http2Wire.__read32(payload, position + 2) > 2147483647 then true
   else Stdlib.__Http2Server.__badWindowSetting(payload, position + 6)
-let applySettings(state: Stdlib.__Http2Server.State, payload: Blob): Stdlib.Result.Result<Stdlib.__Http2Server.State, Stdlib.__Http2Server.Failure> =
+let applySettings(state: Stdlib.__Http2Server.State, payload: Bytes): Stdlib.Result.Result<Stdlib.__Http2Server.State, Stdlib.__Http2Server.Failure> =
   if Stdlib.Blob.__byteLength(payload) % 6 != 0 then Error(Stdlib.__Http2Server.__connection(6, "Invalid HTTP/2 SETTINGS length"))
   else if Stdlib.__Http2Server.__badWindowSetting(payload, 0) then Error(Stdlib.__Http2Server.__connection(3, "Invalid HTTP/2 initial window"))
   else if Stdlib.Bool.not(Stdlib.__Http2Wire.__settingsValid(payload, 0)) then Error(Stdlib.__Http2Server.__connection(1, "Invalid HTTP/2 SETTINGS value"))
@@ -99,7 +99,7 @@ let __response(config: Stdlib.HttpServer.Config.Config, method: String, response
         let body = if method == "HEAD" || status == 204 || status == 304 then Stdlib.Blob.empty else response.body in
         Stdlib.__Http2Server.Reply { method = method, fields = [(":status", Stdlib.Int64.toString(status))] @ headers @ length, body = body, position = 0, headers = false })
 
-let __frame(kind: Int64, flags: Int64, id: Int64, payload: Blob, after: Stdlib.__Http2Server.Action): Stdlib.Result.Result<Stdlib.__Http2Server.Output, Stdlib.__Http2Server.Failure> =
+let __frame(kind: Int64, flags: Int64, id: Int64, payload: Bytes, after: Stdlib.__Http2Server.Action): Stdlib.Result.Result<Stdlib.__Http2Server.Output, Stdlib.__Http2Server.Failure> =
   Stdlib.__Http2Wire.serialize(kind, flags, id, payload) |> Stdlib.Result.mapError(fun message -> Stdlib.__Http2Server.__connection(2, message)) |> Stdlib.Result.map(fun bytes ->
     Stdlib.__Http2Server.Output { stream = id, bytes = bytes, offset = 0, after = after })
 let __queuedBytes(outputs: List<Stdlib.__Http2Server.Output>): Int64 = Stdlib.List.fold(outputs, 0, fun(total, output) -> total + Stdlib.Blob.__byteLength(output.bytes))
@@ -133,7 +133,7 @@ let scheduleData(state: Stdlib.__Http2Server.State, id: Int64): Stdlib.Result.Re
 
 // Serialize the whole header block before publishing its shared encoder state.
 // A partial write must finish every CONTINUATION before another stream's frame.
-let __headerFrames(id: Int64, bytes: Blob, position: Int64, maximum: Int64, ended: Bool, blocks: List<Blob>): Stdlib.Result.Result<Blob, Stdlib.__Http2Server.Failure> =
+let __headerFrames(id: Int64, bytes: Bytes, position: Int64, maximum: Int64, ended: Bool, blocks: List<Bytes>): Stdlib.Result.Result<Bytes, Stdlib.__Http2Server.Failure> =
   let remaining = Stdlib.Blob.__byteLength(bytes) - position in
   let size = if remaining < maximum then remaining else maximum in
   let first = position == 0 in
@@ -198,7 +198,7 @@ let __completed(state: Stdlib.__Http2Server.State, after: Stdlib.__Http2Server.A
 
 // Count accepted plaintext, not TLS ciphertext. Publish completion/receive credit
 // only after the transport flushes; no input may be processed before that action.
-let pollOutput(state: Stdlib.__Http2Server.State, writer: Blob -> Stdlib.Result.Result<Stdlib.Option.Option<Int64>, String>, flush: Unit -> Stdlib.Result.Result<Bool, String>): Stdlib.Result.Result<Stdlib.__Http2Server.State, Stdlib.__Http2Server.Failure> =
+let pollOutput(state: Stdlib.__Http2Server.State, writer: Bytes -> Stdlib.Result.Result<Stdlib.Option.Option<Int64>, String>, flush: Unit -> Stdlib.Result.Result<Bool, String>): Stdlib.Result.Result<Stdlib.__Http2Server.State, Stdlib.__Http2Server.Failure> =
   match state.current with
   | None -> Ok(state)
   | Some(output) ->
@@ -404,7 +404,7 @@ let __credit(state: Stdlib.__Http2Server.State, id: Int64, size: Int64): Stdlib.
   if size == 0 then Ok(state)
   else Stdlib.__Http2Server.__frame(8, 0, id, Stdlib.__Http2Wire.__u32(size), Stdlib.__Http2Server.Action.Credit((id, size))) |> Stdlib.Result.andThen(fun output -> Stdlib.__Http2Server.__queue(state, output))
 
-let __body(context: Stdlib.__Http2Server.Context, state: Stdlib.__Http2Server.State, stream: Stdlib.__Http2Server.Active, bytes: Blob, ended: Bool, now: Int64): Stdlib.Result.Result<Stdlib.__Http2Server.State, Stdlib.__Http2Server.Failure> =
+let __body(context: Stdlib.__Http2Server.Context, state: Stdlib.__Http2Server.State, stream: Stdlib.__Http2Server.Active, bytes: Bytes, ended: Bool, now: Int64): Stdlib.Result.Result<Stdlib.__Http2Server.State, Stdlib.__Http2Server.Failure> =
   if stream.ended then Error(Stdlib.__Http2Server.__stream(stream.id, 5, "HTTP/2 DATA after request end"))
   else match stream.message with
     | Responding(_) -> Ok(Stdlib.__Http2Server.__replace(state, { stream with ended = ended }))

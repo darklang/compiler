@@ -107,12 +107,12 @@ let staticEntry(index: Int64): Stdlib.Option.Option<(String * String)> =
   | 98 -> Some(("x-frame-options", "sameorigin"))
   | _ -> None
 
-let __value(name: String, data: Blob, position: Int64): Stdlib.Result.Result<Stdlib.__Qpack.Field, String> =
+let __value(name: String, data: Bytes, position: Int64): Stdlib.Result.Result<Stdlib.__Qpack.Field, String> =
   match Stdlib.__Hpack.text(data, position) with
   | Error(message) -> Error(message)
   | Ok(text) -> Ok(Stdlib.__Qpack.Field { name = name, value = text.value, next = text.next })
 
-let __nameReference(data: Blob, position: Int64): Stdlib.Result.Result<Stdlib.__Qpack.Field, String> =
+let __nameReference(data: Bytes, position: Int64): Stdlib.Result.Result<Stdlib.__Qpack.Field, String> =
   let first = Stdlib.Blob.__getByte(data, position) in
   if Stdlib.Int64.bitwiseAnd(first, 16) == 0 then Error("Dynamic QPACK references are disabled")
   else
@@ -123,7 +123,7 @@ let __nameReference(data: Blob, position: Int64): Stdlib.Result.Result<Stdlib.__
       | None -> Error("Invalid QPACK static index")
       | Some(pair) -> let (name, _) = pair in Stdlib.__Qpack.__value(name, data, number.next)
 
-let __literalName(data: Blob, position: Int64): Stdlib.Result.Result<Stdlib.__Hpack.Text, String> =
+let __literalName(data: Bytes, position: Int64): Stdlib.Result.Result<Stdlib.__Hpack.Text, String> =
   match Stdlib.__Hpack.integer(data, position, 3) with
   | Error(message) -> Error(message)
   | Ok(number) ->
@@ -143,7 +143,7 @@ let __literalName(data: Blob, position: Int64): Stdlib.Result.Result<Stdlib.__Hp
           if name == "" then Error("Empty HTTP header name")
           else Ok(Stdlib.__Hpack.Text { value = name, next = number.next + number.value })
 
-let __field(data: Blob, position: Int64): Stdlib.Result.Result<Stdlib.__Qpack.Field, String> =
+let __field(data: Bytes, position: Int64): Stdlib.Result.Result<Stdlib.__Qpack.Field, String> =
   let first = Stdlib.Blob.__getByte(data, position) in
   if first >= 128 then
     if Stdlib.Int64.bitwiseAnd(first, 64) == 0 then Error("Dynamic QPACK references are disabled")
@@ -163,7 +163,7 @@ let __field(data: Blob, position: Int64): Stdlib.Result.Result<Stdlib.__Qpack.Fi
     | Ok(name) -> Stdlib.__Qpack.__value(name.value, data, name.next)
   else Error("Dynamic QPACK references are disabled")
 
-let __decode(data: Blob, position: Int64, size: Int64, count: Int64, fields: List<(String * String)>): Stdlib.Result.Result<List<(String * String)>, String> =
+let __decode(data: Bytes, position: Int64, size: Int64, count: Int64, fields: List<(String * String)>): Stdlib.Result.Result<List<(String * String)>, String> =
   if position == Stdlib.Blob.__byteLength(data) then Ok(Stdlib.List.reverse(fields))
   else if count >= 256 then Error("QPACK header list too large")
   else
@@ -175,7 +175,7 @@ let __decode(data: Blob, position: Int64, size: Int64, count: Int64, fields: Lis
       if nextSize > 65536 then Error("QPACK header list too large")
       else Stdlib.__Qpack.__decode(data, field.next, nextSize, count + 1, Stdlib.List.push(fields, entry))
 
-let decode(data: Blob): Stdlib.Result.Result<List<(String * String)>, String> =
+let decode(data: Bytes): Stdlib.Result.Result<List<(String * String)>, String> =
   if Stdlib.Blob.__byteLength(data) > 65536 then Error("QPACK field section too large")
   else
     match Stdlib.__Hpack.integer(data, 0, 8) with
@@ -199,7 +199,7 @@ let __staticIndex(name: String, value: String, exact: Bool, index: Int64): Stdli
     if entryName == name && (Stdlib.Bool.not(exact) || entryValue == value) then Some(index)
     else Stdlib.__Qpack.__staticIndex(name, value, exact, index + 1)
 
-let __encode(fields: List<(String * String)>, size: Int64, count: Int64, blocks: List<Blob>): Stdlib.Result.Result<Blob, String> =
+let __encode(fields: List<(String * String)>, size: Int64, count: Int64, blocks: List<Bytes>): Stdlib.Result.Result<Bytes, String> =
   match fields with
   | [] -> Ok(Stdlib.Blob.concat(Stdlib.List.push(Stdlib.List.reverse(blocks), Stdlib.Blob.__fromInt64List([0, 0]))))
   | entry :: rest ->
@@ -215,7 +215,7 @@ let __encode(fields: List<(String * String)>, size: Int64, count: Int64, blocks:
         let reference = match Stdlib.__Qpack.__staticIndex(name, value, false, 0) with
         | Some(index) -> Stdlib.__Hpack.encodeInteger(4, 112, index)
         | None ->
-          let raw = Stdlib.String.toBlob(name) in
+          let raw = Stdlib.Utf8.encode(name) in
           let compressed = Stdlib.__Hpack.__encodeHuffman(raw, 0, 0, 0, []) in
           let huffman = Stdlib.Blob.__byteLength(compressed) < Stdlib.Blob.__byteLength(raw) in
           let bytes = if huffman then compressed else raw in
@@ -223,12 +223,12 @@ let __encode(fields: List<(String * String)>, size: Int64, count: Int64, blocks:
         Stdlib.Blob.concat([reference, Stdlib.__Hpack.encodeText(value)]) in
       Stdlib.__Qpack.__encode(rest, nextSize, count + 1, Stdlib.List.push(blocks, block))
 
-let encode(fields: List<(String * String)>): Stdlib.Result.Result<Blob, String> =
+let encode(fields: List<(String * String)>): Stdlib.Result.Result<Bytes, String> =
   Stdlib.__Qpack.__encode(fields, 0, 0, [])
 
 // Zero capacity permits only the one-byte capacity-zero instruction. Every
 // other capacity has a nonzero prefix, so it can be rejected immediately.
-let encoderInstructions(data: Blob, position: Int64): Stdlib.Result.Result<Int64, String> =
+let encoderInstructions(data: Bytes, position: Int64): Stdlib.Result.Result<Int64, String> =
   if position < 0 || position > Stdlib.Blob.__byteLength(data) then Error("Invalid QPACK instruction offset")
   else if position == Stdlib.Blob.__byteLength(data) then Ok(position)
   else

@@ -115,7 +115,7 @@ let __request(config: Stdlib.HttpServer.Config.Config, parsed: Stdlib.__HttpWire
     | Ok(_) ->
         Ok(Stdlib.Http.Request { method = parsed.method, url = "http://" + authority + parsed.target, headers = headers, body = parsed.body })
 
-let __responseBytesFor(method: String, config: Stdlib.HttpServer.Config.Config, response: Stdlib.Http.Response, persistent: Bool): Stdlib.Result.Result<Blob, String> =
+let __responseBytesFor(method: String, config: Stdlib.HttpServer.Config.Config, response: Stdlib.Http.Response, persistent: Bool): Stdlib.Result.Result<Bytes, String> =
     let headers = Stdlib.List.filter(Stdlib.HttpServer.__standardHeaders(response.headers), fun pair -> let (name, _) = pair in
             let lower = Stdlib.String.toLowercase(name) in
             lower != "content-length" && lower != "transfer-encoding" && lower != "connection") in
@@ -133,7 +133,7 @@ let __responseBytesFor(method: String, config: Stdlib.HttpServer.Config.Config, 
                 | Ok(head) -> Ok(Stdlib.Blob.slice(bytes, 0s64,
                     Stdlib.Blob.__byteLength(bytes) - Stdlib.Blob.__byteLength(head.remaining)))
 
-let __responseBytes(method: String, config: Stdlib.HttpServer.Config.Config, response: Stdlib.Http.Response): Stdlib.Result.Result<Blob, String> =
+let __responseBytes(method: String, config: Stdlib.HttpServer.Config.Config, response: Stdlib.Http.Response): Stdlib.Result.Result<Bytes, String> =
     Stdlib.HttpServer.__responseBytesFor(method, config, response, false)
 
 let __http2Handler(handler: Stdlib.Http.Request -> Stdlib.Http.Response, request: Stdlib.Http.Request): Stdlib.Http.Response =
@@ -151,7 +151,7 @@ type __ReadError =
 
 // A valid start line can precede an invalid or oversized body. Keep its method
 // so HEAD suppresses bodies even when request decoding cannot finish.
-let __statusError(status: BigInt, buffer: Blob): Stdlib.HttpServer.__ReadError =
+let __statusError(status: BigInt, buffer: Bytes): Stdlib.HttpServer.__ReadError =
     let method =
         match Stdlib.__HttpWire.__line(buffer, 0) with
         | Error(_) -> None
@@ -161,7 +161,7 @@ let __statusError(status: BigInt, buffer: Blob): Stdlib.HttpServer.__ReadError =
             | Ok((method, _, _)) -> Some(method) in
     Stdlib.HttpServer.__ReadError.Status((status, method))
 
-let __expectContinue(buffer: Blob): Stdlib.Result.Result<Bool, String> =
+let __expectContinue(buffer: Bytes): Stdlib.Result.Result<Bool, String> =
     match Stdlib.__HttpWire.__line(buffer, 0) with
     | Error(_) -> Ok(false)
     | Ok((_, afterLine)) ->
@@ -174,7 +174,7 @@ let __expectContinue(buffer: Blob): Stdlib.Result.Result<Bool, String> =
                 Stdlib.String.toLowercase(value) != "100-continue") then Error("Unsupported expectation")
             else Ok(Stdlib.List.__lengthInt(expectations) > 0z)
 
-let __readRequest(transport: Stdlib.__HttpTransport.Transport, signals: Stdlib.__Network.ShutdownSignals, limit: Int64, deadline: Int64, continued: Bool, buffer: Blob): Stdlib.Result.Result<Stdlib.__HttpWire.ParsedRequest, Stdlib.HttpServer.__ReadError> =
+let __readRequest(transport: Stdlib.__HttpTransport.Transport, signals: Stdlib.__Network.ShutdownSignals, limit: Int64, deadline: Int64, continued: Bool, buffer: Bytes): Stdlib.Result.Result<Stdlib.__HttpWire.ParsedRequest, Stdlib.HttpServer.__ReadError> =
     match Stdlib.__Network.shutdownRequested(signals) with
     | Error(code) -> Error(Stdlib.HttpServer.__ReadError.Transport("Shutdown check failed: " + Stdlib.Int64.toString(code)))
     | Ok(true) -> Error(Stdlib.HttpServer.__ReadError.Shutdown)
@@ -196,7 +196,7 @@ let __readRequest(transport: Stdlib.__HttpTransport.Transport, signals: Stdlib._
                     | Ok(expect) ->
                         let acknowledged =
                             if expect && Stdlib.Bool.not(continued) then
-                                transport.write (Stdlib.String.toBlob("HTTP/1.1 100 Continue\r\n\r\n"))
+                                transport.write (Stdlib.Utf8.encode("HTTP/1.1 100 Continue\r\n\r\n"))
                             else Ok() in
                         match acknowledged with
                         | Error(message) -> Error(Stdlib.HttpServer.__ReadError.Transport(message))
@@ -214,7 +214,7 @@ let __readRequest(transport: Stdlib.__HttpTransport.Transport, signals: Stdlib._
                                 if Stdlib.Blob.__byteLength(chunk) == 0 then Error(Stdlib.HttpServer.__statusError(400z, buffer))
                                 else Stdlib.HttpServer.__readRequest(transport, signals, limit, deadline, continued || expect, Stdlib.Blob.concat([buffer, chunk]))
 
-let __handleHttp1Transport(config: Stdlib.HttpServer.Config.Config, handler: Stdlib.Http.Request -> Stdlib.Http.Response, signals: Stdlib.__Network.ShutdownSignals, transport: Stdlib.__HttpTransport.Transport, limit: Int64, pending: Blob): Stdlib.Result.Result<Bool, String> =
+let __handleHttp1Transport(config: Stdlib.HttpServer.Config.Config, handler: Stdlib.Http.Request -> Stdlib.Http.Response, signals: Stdlib.__Network.ShutdownSignals, transport: Stdlib.__HttpTransport.Transport, limit: Int64, pending: Bytes): Stdlib.Result.Result<Bool, String> =
     match Stdlib.__Network.monotonicMillis() with
     | Error(code) -> Error("Monotonic clock failed: " + Stdlib.Int64.toString(code))
     | Ok(started) ->
@@ -250,7 +250,7 @@ let __handleHttp1Transport(config: Stdlib.HttpServer.Config.Config, handler: Std
                 | Error(_) ->
                     let head = "HTTP/1.1 500 Internal Server Error\r\nConnection: close\r\nContent-Length: 21\r\n\r\n" in
                     let message = if method == "HEAD" then head else head + "Internal server error" in
-                    (Stdlib.String.toBlob(message), 500) in
+                    (Stdlib.Utf8.encode(message), 500) in
             let _ = transport.write(bytes) in
             // A response the server writes itself is logged whatever the middleware.
             let _ =
@@ -262,7 +262,7 @@ let __handleHttp1Transport(config: Stdlib.HttpServer.Config.Config, handler: Std
                 else () in
             Ok(false)
 
-let __handleHttp1(config: Stdlib.HttpServer.Config.Config, handler: Stdlib.Http.Request -> Stdlib.Http.Response, signals: Stdlib.__Network.ShutdownSignals, connection: Stdlib.__Network.TcpConnection, limit: Int64, pending: Blob): Stdlib.Result.Result<Bool, String> =
+let __handleHttp1(config: Stdlib.HttpServer.Config.Config, handler: Stdlib.Http.Request -> Stdlib.Http.Response, signals: Stdlib.__Network.ShutdownSignals, connection: Stdlib.__Network.TcpConnection, limit: Int64, pending: Bytes): Stdlib.Result.Result<Bool, String> =
     match Stdlib.__Network.monotonicMillis() with
     | Error(_) -> Error("HTTP server clock failed")
     | Ok(now) -> Stdlib.HttpServer.__handleHttp1Transport(config, handler, signals, Stdlib.__HttpTransport.plainWithDeadline(connection, signals, now + 10000), limit, pending)
@@ -288,7 +288,7 @@ let __drainHttp2(connection: Stdlib.__Network.TcpConnection, signals: Stdlib.__N
                     else Stdlib.HttpServer.__drainHttp2(connection, signals, deadline, remaining - size)
         | _, _ -> false
 
-let __dispatchPrelude(config: Stdlib.HttpServer.Config.Config, handler: Stdlib.Http.Request -> Stdlib.Http.Response, signals: Stdlib.__Network.ShutdownSignals, connection: Stdlib.__Network.TcpConnection, limit: Int64, deadline: Int64, pending: Blob): Stdlib.Result.Result<Bool, String> =
+let __dispatchPrelude(config: Stdlib.HttpServer.Config.Config, handler: Stdlib.Http.Request -> Stdlib.Http.Response, signals: Stdlib.__Network.ShutdownSignals, connection: Stdlib.__Network.TcpConnection, limit: Int64, deadline: Int64, pending: Bytes): Stdlib.Result.Result<Bool, String> =
     if Stdlib.Bool.not(Stdlib.__Http2Wire.isPrefacePrefix(pending, 0)) then
         Stdlib.HttpServer.__handleHttp1(config, handler, signals, connection, limit, pending)
     else if Stdlib.Blob.__byteLength(pending) >= 24 then

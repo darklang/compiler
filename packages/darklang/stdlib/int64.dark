@@ -7,8 +7,6 @@ module Darklang.Stdlib.Int64
 
 // Stdlib.Int64 - Integer operations
 
-let add(a: Int64, b: Int64): Int64 = a + b
-
 // Interpreter public names for the existing arithmetic operations.
 let subtract(a: Int64, b: Int64): Int64 = a - b
 

@@ -2,12 +2,12 @@
 module Darklang.Stdlib.__Http3Stream
 
 type Cursor =
-  | Header of Blob
+  | Header of Bytes
   | Payload of (Int64 * Int64)
 type State = { cursor: Stdlib.__Http3Stream.Cursor, frames: Int64 }
 type Event =
   | Begin of (Int64 * Int64)
-  | Chunk of (Int64 * Blob)
+  | Chunk of (Int64 * Bytes)
   | End of Int64
 type Received = { state: Stdlib.__Http3Stream.State, events: List<Stdlib.__Http3Stream.Event> }
 type HeaderError = Pending | Invalid of Stdlib.__Http3Wire.Failure
@@ -15,13 +15,13 @@ type HeaderError = Pending | Invalid of Stdlib.__Http3Wire.Failure
 val empty = Stdlib.__Http3Stream.State { cursor = Header(Stdlib.Blob.__fromInt64List([])), frames = 0 }
 
 // Only the two varints are retained between network reads (at most sixteen bytes).
-let __integer(data: Blob, position: Int64): Stdlib.Result.Result<Stdlib.__QuicWire.Number, Stdlib.__Http3Stream.HeaderError> =
+let __integer(data: Bytes, position: Int64): Stdlib.Result.Result<Stdlib.__QuicWire.Number, Stdlib.__Http3Stream.HeaderError> =
   match Stdlib.__QuicWire.parseInteger(data, position) with
   | Error(Incomplete) -> Error(Pending)
   | Error(Invalid(message)) -> Error(Invalid(Stdlib.__Http3Wire.Failure { scope = Connection, code = 262, message = message }))
   | Ok(value) -> Ok(value)
 
-let __header(data: Blob): Stdlib.Result.Result<(Int64 * Int64), Stdlib.__Http3Stream.HeaderError> =
+let __header(data: Bytes): Stdlib.Result.Result<(Int64 * Int64), Stdlib.__Http3Stream.HeaderError> =
   match Stdlib.__Http3Stream.__integer(data, 0) with
   | Error(error) -> Error(error)
   | Ok(kind) ->
@@ -31,7 +31,7 @@ let __header(data: Blob): Stdlib.Result.Result<(Int64 * Int64), Stdlib.__Http3St
       | Error(error) -> Error(error)
       | Ok(size) -> Ok((kind.value, size.value))
 
-let __feed(state: Stdlib.__Http3Stream.State, data: Blob, position: Int64, events: List<Stdlib.__Http3Stream.Event>): Stdlib.Result.Result<Stdlib.__Http3Stream.Received, Stdlib.__Http3Wire.Failure> =
+let __feed(state: Stdlib.__Http3Stream.State, data: Bytes, position: Int64, events: List<Stdlib.__Http3Stream.Event>): Stdlib.Result.Result<Stdlib.__Http3Stream.Received, Stdlib.__Http3Wire.Failure> =
   if position == Stdlib.Blob.__byteLength(data) then
     Ok(Stdlib.__Http3Stream.Received { state = state, events = Stdlib.List.reverse(events) })
   else
@@ -62,7 +62,7 @@ let __feed(state: Stdlib.__Http3Stream.State, data: Blob, position: Int64, event
         data, position + count, nextEvents)
 
 // Bound work and event ownership per read; frame sizes themselves remain RFC varints.
-let feed(state: Stdlib.__Http3Stream.State, data: Blob): Stdlib.Result.Result<Stdlib.__Http3Stream.Received, Stdlib.__Http3Wire.Failure> =
+let feed(state: Stdlib.__Http3Stream.State, data: Bytes): Stdlib.Result.Result<Stdlib.__Http3Stream.Received, Stdlib.__Http3Wire.Failure> =
   if Stdlib.Blob.__byteLength(data) > 65536 then Error(Stdlib.__Http3Wire.Failure { scope = Connection, code = 263, message = "HTTP/3 read exceeds limit" })
   else Stdlib.__Http3Stream.__feed(state, data, 0, [])
 

@@ -1,13 +1,13 @@
 // http_session_stream_h2.e2e - Leased scheduler state survives DATA and terminal trailers.
-let frame (kind: Int64) (flags: Int64) (id: Int64) (bytes: Blob) : Blob =
+let frame (kind: Int64) (flags: Int64) (id: Int64) (bytes: Bytes) : Bytes =
   match Stdlib.__Http2Wire.serialize(kind, flags, id, bytes) with | Ok(bytes) -> bytes | Error(message) -> Builtin.crash(message)
-let fields (values: List<(String * String)>) : Blob =
+let fields (values: List<(String * String)>) : Bytes =
   Stdlib.__Hpack.encode(values) |> Stdlib.Result.withDefault(Stdlib.Blob.empty)
 let check (mode: String) (trailers: Bool) : (String * Int64 * Int64) =
   let closes = Stdlib.Stream.__cellNew(0s64) in
   let origin = match Stdlib.__HttpWire.parseUrl("https://example.com/") with | Ok(url) -> url | Error(message) -> Builtin.crash(message) in
   let ending = if trailers then frame(1s64, 5s64, 1s64, (fields([("x-end", "yes")]))) else frame(0s64, 1s64, 1s64, Stdlib.Blob.empty) in
-  let chunks = Stdlib.Stream.fromList([frame(1s64, 4s64, 1s64, (fields([(":status", "200"), ("content-length", "3")]))), frame(0s64, 0s64, 1s64, (Stdlib.String.toBlob("abc"))), ending]) in
+  let chunks = Stdlib.Stream.fromList([frame(1s64, 4s64, 1s64, (fields([(":status", "200"), ("content-length", "3")]))), frame(0s64, 0s64, 1s64, (Stdlib.Utf8.encode("abc"))), ending]) in
   let life = Stdlib.Stream.__new((fun _unit -> Some ()), (fun _unit -> let _ = Stdlib.Stream.close(chunks) in Stdlib.Stream.__cellSet(closes, (Stdlib.Stream.__cellGet<Int64>(closes) + 1s64)))) in
   let transport = Stdlib.__HttpTransport.Transport { lifecycle = life, idle = fun _unit -> true, poll = fun _unit -> Ok(None), pollWrite = fun bytes -> Ok (Some (Stdlib.Blob.__byteLength(bytes))), flush = fun _unit -> Ok(true), read = fun _unit -> Ok (Stdlib.Stream.__pull(chunks) |> Stdlib.Option.withDefault(Stdlib.Blob.empty)), write = fun _bytes -> Ok () } in
   let state = Stdlib.__Http2Connection.State { wire = { Stdlib.__Http2.initial(0s64) with settingsSeen = true }, next = 1s64 } in

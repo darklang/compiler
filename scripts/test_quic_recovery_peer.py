@@ -17,7 +17,7 @@ let sendPackets (state: Stdlib.__QuicRecovery.State) (number: Int64) (count: Int
   : Stdlib.Result.Result<Stdlib.__QuicRecovery.State, String> =
   if number == count then Ok(state)
   else Stdlib.__QuicRecovery.sent(state, (Stdlib.__QuicRecovery.Packet {
-    number = number, at = 100s64 + number, size = 1200s64, token = number, payload = Stdlib.String.toBlob("x") }), true, false)
+    number = number, at = 100s64 + number, size = 1200s64, token = number, payload = Stdlib.Utf8.encode("x") }), true, false)
     |> Stdlib.Result.andThen (fun next -> sendPackets(next, (number + 1s64), count))
 let check (count: Int64) (ack: Stdlib.__QuicFrames.Ack) (now: Int64) : Unit =
   let result = Stdlib.__QuicRecovery.create(1200s64) |> Stdlib.Result.andThen (fun state -> sendPackets(state, 0s64, count))

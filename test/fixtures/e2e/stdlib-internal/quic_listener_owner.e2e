@@ -4,7 +4,7 @@ let queued (blocked: Bool) : Bool =
   let (child, outbox) = Stdlib.HttpServer.Quic.__socket(peer) in
   let life = Stdlib.Stream.__new((fun _unit -> Some ()), (fun _unit -> ())) in
   let parent = Stdlib.__Datagram.Socket { lifecycle = life, watch = Some (Stdlib.__Network.Watch { descriptor = -1s64, lifecycle = life }),
-    send = fun target bytes timeout -> if target != peer || Stdlib.Bool.not (Stdlib.__QuicClient.__same(bytes, (Stdlib.String.toBlob("sealed packet")))) || timeout != 0s64 then Error(22s64) else if blocked then Error(11s64) else Ok (),
+    send = fun target bytes timeout -> if target != peer || Stdlib.Bool.not (Stdlib.__QuicClient.__same(bytes, (Stdlib.Utf8.encode("sealed packet")))) || timeout != 0s64 then Error(22s64) else if blocked then Error(11s64) else Ok (),
     receive = fun _timeout -> Builtin.crash("Owner stole listener input") } in
   let identity = Stdlib.TlsServerIdentity.Identity { certificates = [], key = Stdlib.__RsaPrivate.Key { modulus = Stdlib.Blob.empty, exponent = Stdlib.Blob.empty, privateExponent = Stdlib.Blob.empty } } in
   let config = Stdlib.HttpServer.Config.Config { address = "127.0.0.1", port = Stdlib.Net.Port.https, maxBodyBytes = 1024s64, requestTimeoutMs = None, middleware = [] } in
@@ -17,9 +17,9 @@ let queued (blocked: Bool) : Bool =
     let keys = Stdlib.__QuicCrypto.Keys { key = Stdlib.Blob.empty, iv = Stdlib.Blob.empty, hp = Stdlib.Blob.empty } in
     let closing = Stdlib.__QuicConnection.Closing { reason = Stdlib.__QuicConnection.CloseReason.ApplicationCloseReason(256s64), peer = peer, source = Stdlib.Blob.empty, destination = Stdlib.Blob.empty, keys = keys, phase = false, deadline = 100s64, number = 2s64, lastSent = 0s64 } in
     let owner = Stdlib.HttpServer.Quic.__Owner { source = Stdlib.Blob.empty, peer = peer, socket = child, outbox = outbox, phase = Stdlib.HttpServer.Quic.__Phase.Closing(closing) } in
-    let sent = Stdlib.__Datagram.send(child, peer, (Stdlib.String.toBlob("sealed packet")), 1000s64) in
+    let sent = Stdlib.__Datagram.send(child, peer, (Stdlib.Utf8.encode("sealed packet")), 1000s64) in
     let flushed = Stdlib.HttpServer.Quic.__flush(context, owner) in
-    let pending = Stdlib.Stream.__cellGet<List<Blob>>(outbox) in
+    let pending = Stdlib.Stream.__cellGet<List<Bytes>>(outbox) in
     let expected = if blocked then ["7365616C6564207061636B6574"] else [] in
     let result = sent == Ok () && flushed == Ok () && Stdlib.List.map(pending, Stdlib.Blob.toHex) == expected in
     let _ = Stdlib.__Datagram.close(child) in

@@ -219,7 +219,7 @@ let fromList<'a> (items: List<a>) : Stream<a>
 let unfold<'state, 'a> (initial: state) (step: state -> Option<(a * state)>) : Stream<a>
 let next<'a> (stream: Stream<a>) : Option<(a * Stream<a>)>
 let toList<'a> (stream: Stream<a>) : List<a>
-let toBlob (stream: Stream<UInt8>) : Blob
+let toBlob (stream: Stream<UInt8>) : Bytes
 let close<'a> (stream: Stream<a>) : Unit
 let map<'a, 'b> (stream: Stream<a>) (fn: a -> b) : Stream<b>
 let filter<'a> (stream: Stream<a>) (predicate: a -> Bool) : Stream<a>

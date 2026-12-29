@@ -1,7 +1,7 @@
 // __QuicKeys.dark - QUIC application traffic-secret rotation and authenticated key-phase selection.
 module Darklang.Stdlib.__QuicKeys
 
-type Generation = { secret: Blob, keys: Stdlib.__QuicCrypto.Keys, phase: Bool }
+type Generation = { secret: Bytes, keys: Stdlib.__QuicCrypto.Keys, phase: Bool }
 type Previous = { generation: Stdlib.__QuicKeys.Generation, boundary: Int64, largest: Int64, until: Int64 }
 type State = {
   current: Stdlib.__QuicKeys.Generation, next: Stdlib.__QuicKeys.Generation,
@@ -15,7 +15,7 @@ let __next(generation: Stdlib.__QuicKeys.Generation): Stdlib.Result.Result<Stdli
       secret = secret, keys = Stdlib.__QuicCrypto.Keys { key = keys.key, iv = keys.iv, hp = generation.keys.hp },
       phase = Stdlib.Bool.not(generation.phase) }))
 
-let create(secret: Blob): Stdlib.Result.Result<Stdlib.__QuicKeys.State, String> =
+let create(secret: Bytes): Stdlib.Result.Result<Stdlib.__QuicKeys.State, String> =
   Stdlib.__QuicCrypto.derive(secret) |> Stdlib.Result.andThen(fun keys ->
     let current = Stdlib.__QuicKeys.Generation { secret = secret, keys = keys, phase = false } in
     Stdlib.__QuicKeys.__next(current) |> Stdlib.Result.map(fun next -> Stdlib.__QuicKeys.State {
@@ -32,7 +32,7 @@ let expire(state: Stdlib.__QuicKeys.State, now: Int64): Stdlib.__QuicKeys.State 
 
 let __phase(packet: Stdlib.__QuicCrypto.Opened): Bool = Stdlib.Int64.bitwiseAnd(Stdlib.Blob.__getByte(packet.header, 0), 4) != 0
 
-let __old(state: Stdlib.__QuicKeys.State, data: Blob, offset: Int64, now: Int64): Stdlib.Result.Result<Stdlib.__QuicKeys.Opened, String> =
+let __old(state: Stdlib.__QuicKeys.State, data: Bytes, offset: Int64, now: Int64): Stdlib.Result.Result<Stdlib.__QuicKeys.Opened, String> =
   match state.previous with
   | None -> Error("QUIC application authentication failed")
   | Some(previous) ->
@@ -51,7 +51,7 @@ let __old(state: Stdlib.__QuicKeys.State, data: Blob, offset: Int64, now: Int64)
 
 // Header protection retains the original key across updates (RFC 9001).
 // AEAD attempts use the same header key and only commit after authentication.
-let openPacket(state: Stdlib.__QuicKeys.State, data: Blob, offset: Int64, now: Int64, pto: Int64, confirmed: Bool): Stdlib.Result.Result<Stdlib.__QuicKeys.Opened, String> =
+let openPacket(state: Stdlib.__QuicKeys.State, data: Bytes, offset: Int64, now: Int64, pto: Int64, confirmed: Bool): Stdlib.Result.Result<Stdlib.__QuicKeys.Opened, String> =
   if now < 0 || now > 4611686018427387903 || pto < 1 || pto > 60000 then Error("Invalid QUIC key timing")
   else
     match Stdlib.__QuicCrypto.openPacket(state.current.keys, data, offset, state.largest) with

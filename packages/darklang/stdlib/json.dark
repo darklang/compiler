@@ -224,7 +224,7 @@ let __skipContainer(source: String, index: Int64, length: Int64, depth: Int64, i
 // them, and they theirs, so each byte was read once per container around it.
 // `ends` is a hash table by start: each 8-byte slot holds (start + 1) << 32 | end, bit 31 set
 // for an object with one field.
-type __Source = { text: String, ends: Blob }
+type __Source = { text: String, ends: Bytes }
 
 let __sourceOf(text: String, root: Stdlib.Json.__InternalValueView): Stdlib.Json.__Source =
     let length = Stdlib.String.__byteLength(text) in

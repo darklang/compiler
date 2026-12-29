@@ -21,15 +21,15 @@ let handler (req: Stdlib.Http.Request) : Stdlib.Http.Response =
     else if path == "/inspect" then
         Stdlib.Http.responseWithText((req.url + "|" + Stdlib.HttpServer.getMethod(req)), 200)
     else if path == "/headers" then
-        Stdlib.Http.responseWithHeaders((Stdlib.String.toBlob("headers")),
+        Stdlib.Http.responseWithHeaders((Stdlib.Utf8.encode("headers")),
             [("sErVeR", "custom"), ("strict-transport-security", "custom-hsts"),
              ("Set-Cookie", "a=1"), ("Set-Cookie", "b=2")], 200)
     else if path == "/invalid" then
         Stdlib.Http.responseWithHeaders(Stdlib.Blob.empty, [("X-Bad", "unsafe\\r\\nvalue")], 200)
     else if path == "/big" then
-        Stdlib.Http.success (Stdlib.String.toBlob (Stdlib.String.join((Stdlib.List.repeat(70, (Stdlib.String.repeat("b", 1000)))), "")))
+        Stdlib.Http.success (Stdlib.Utf8.encode (Stdlib.String.join((Stdlib.List.repeat(70, (Stdlib.String.repeat("b", 1000)))), "")))
     else if path == "/close" then
-        Stdlib.Http.responseWithHeaders((Stdlib.String.toBlob("bye")), [("Connection", "keep-alive, ClOsE")], 200)
+        Stdlib.Http.responseWithHeaders((Stdlib.Utf8.encode("bye")), [("Connection", "keep-alive, ClOsE")], 200)
     else
         Stdlib.HttpServer.routeRequest(
             [Stdlib.HttpServer.get("/ping", (fun _ -> Stdlib.Http.responseWithText("pong", 200)))], req)

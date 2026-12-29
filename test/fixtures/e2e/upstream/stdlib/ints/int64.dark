@@ -127,17 +127,17 @@ Stdlib.Int64.lessThan(-100s64, 22544s64) = true
 Stdlib.Int64.lessThan(-999s64, -9999s64) = false
 Stdlib.Int64.lessThan(-8888s64, -8888s64) = false
 
-Stdlib.Int64.add(10s64, 9s64) = 19s64
-Stdlib.Int64.add(88s64, 9s64) = 97s64
-Stdlib.Int64.add(-1s64, 2s64) = 1s64
-Stdlib.Int64.add(1s64, 0s64) = 1s64
-Stdlib.Int64.add(-55s64, 55s64) = 0s64
-Stdlib.Int64.add(9223372036854775806s64, 1s64) = 9223372036854775807s64
+Stdlib.Add.add(10s64, 9s64) = 19s64
+Stdlib.Add.add(88s64, 9s64) = 97s64
+Stdlib.Add.add(-1s64, 2s64) = 1s64
+Stdlib.Add.add(1s64, 0s64) = 1s64
+Stdlib.Add.add(-55s64, 55s64) = 0s64
+Stdlib.Add.add(9223372036854775806s64, 1s64) = 9223372036854775807s64
 
 // Overflow tests
-Stdlib.Int64.add(9223372036854775807s64, 1s64) = -9223372036854775808s64
-Stdlib.Int64.add(55s64, 9223372036854775807s64) = -9223372036854775754s64
-Stdlib.Int64.add((-9223372036854775808s64), (-1s64)) = 9223372036854775807s64
+Stdlib.Add.add(9223372036854775807s64, 1s64) = -9223372036854775808s64
+Stdlib.Add.add(55s64, 9223372036854775807s64) = -9223372036854775754s64
+Stdlib.Add.add((-9223372036854775808s64), (-1s64)) = 9223372036854775807s64
 
 Stdlib.Int64.subtract(10s64, 9s64) = 1s64
 Stdlib.Int64.subtract(88s64, 9s64) = 79s64

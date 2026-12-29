@@ -2,7 +2,7 @@
 let check(call: String, ok: Bool): Unit =
   if ok then () else Stdlib.printLine("FAIL: " + call)
 
-let blob(text: String): Blob = Stdlib.Blob.fromString(text)
+let blob(text: String): Bytes = Stdlib.Blob.fromString(text)
 
 let descriptorChecks(fd: BigInt): Unit =
   let _ = check("write", Builtin.syscallWrite(fd, blob("abcd")) == Ok(4s64)) in
@@ -23,7 +23,7 @@ let descriptorChecks(fd: BigInt): Unit =
   let _ = check("flock", Builtin.syscallFlock(fd, 6) == Ok () && Builtin.syscallFlock(fd, 8) == Ok ()) in
   let mac = Stdlib.Cli.__Posix.__mac() in
   let _ = check("fcntl(F_GETPATH)", match Builtin.syscallFcntlGetPath(fd) with
-    | Ok(bytes) -> mac && Stdlib.String.contains(Stdlib.String.fromBlobWithReplacement(bytes), "/data")
+    | Ok(bytes) -> mac && Stdlib.String.contains(Stdlib.Utf8.decodeWithReplacement(bytes), "/data")
     | Error(errno) -> Stdlib.Bool.not(mac) && errno == 38s64) in
   let clone = Builtin.syscallFclonefileAt(fd, "clone", 0) in
   let _ = check("fclonefileat", match clone with
@@ -51,7 +51,7 @@ let pathChecks(): Unit =
   let _ = match Builtin.syscallOpen(".", Stdlib.Cli.Posix.__abiOpenDirectory(), 0) with
     | Ok(fd) ->
       let _ = check("directory entries", match Builtin.syscallGetdents(fd, 4096) with
-        | Ok(bytes) -> Stdlib.String.contains(Stdlib.String.fromBlobWithReplacement(bytes), "renamed")
+        | Ok(bytes) -> Stdlib.String.contains(Stdlib.Utf8.decodeWithReplacement(bytes), "renamed")
         | _ -> false) in
       let _ = Builtin.syscallClose(fd) in ()
     | _ -> check("open directory", false) in
@@ -93,7 +93,7 @@ let hostChecks(): Unit =
 
 let darwinChecks(): Unit =
   let _ = check("sysctl", match Builtin.syscallSysctl([1s64, 1s64], 32) with
-    | Ok(bytes) -> Stdlib.String.startsWith(Stdlib.String.fromBlobWithReplacement(bytes), "Darwin")
+    | Ok(bytes) -> Stdlib.String.startsWith(Stdlib.Utf8.decodeWithReplacement(bytes), "Darwin")
     | _ -> false) in
   let _ = match Builtin.syscallKqueue() with
     | Ok(queue) ->
@@ -135,13 +135,13 @@ let linuxProcessChecks(): Unit =
 let linuxChecks(): Unit =
   let null = __word_to_rawptr(0) in
   let _ = check("uname", match Builtin.syscallUname() with
-    | Ok(bytes) -> Stdlib.String.startsWith(Stdlib.String.fromBlobWithReplacement(bytes), "Linux")
+    | Ok(bytes) -> Stdlib.String.startsWith(Stdlib.Utf8.decodeWithReplacement(bytes), "Linux")
     | _ -> false) in
   let _ = check("sched_getaffinity", match Builtin.syscallSchedGetaffinity(0, 128) with
     | Ok(mask) -> Stdlib.Blob.length(mask) > 0s64
     | _ -> false) in
   let _ = check("getcwd", match Builtin.syscallGetcwd(4096) with
-    | Ok(bytes) -> Stdlib.String.startsWith(Stdlib.String.fromBlobWithReplacement(bytes), "/")
+    | Ok(bytes) -> Stdlib.String.startsWith(Stdlib.Utf8.decodeWithReplacement(bytes), "/")
     | _ -> false) in
   let time = __mapped_alloc(16) in
   let _ = check("gettimeofday", Stdlib.Cli.__Posix.__gettimeofday(time, null, null) == 0s64 &&

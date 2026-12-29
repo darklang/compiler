@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = '''// nonblocking.dark - Socket polling does not inherit the ten-second read timeout.
-let readAll (connection: Stdlib.__Network.TcpConnection) (deadline: Int64) (pieces: List<Blob>) : Stdlib.Result.Result<Blob, String> =
+let readAll (connection: Stdlib.__Network.TcpConnection) (deadline: Int64) (pieces: List<Bytes>) : Stdlib.Result.Result<Bytes, String> =
   match Stdlib.__Network.monotonicMillis () with
   | Error(_) -> Error("Clock failed")
   | Ok(now) ->
@@ -24,7 +24,7 @@ let readAll (connection: Stdlib.__Network.TcpConnection) (deadline: Int64) (piec
         | None -> Error("Missing watch")
         | Some(watch) -> Stdlib.__Network.waitSockets([Stdlib.__Network.Interest { watch = watch, readable = true, writable = false }], 100s64)
           |> Stdlib.Result.mapError(Stdlib.Int64.toString) |> Stdlib.Result.andThen (fun _events -> readAll(connection, deadline, pieces)))
-let fill (connection: Stdlib.__Network.TcpConnection) (bytes: Blob) (started: Int64) (total: Int64) (attempts: Int64) : Stdlib.Result.Result<Int64, String> =
+let fill (connection: Stdlib.__Network.TcpConnection) (bytes: Bytes) (started: Int64) (total: Int64) (attempts: Int64) : Stdlib.Result.Result<Int64, String> =
   match Stdlib.__Network.monotonicMillis () with
   | Error(_) -> Error("Clock failed")
   | Ok(now) ->
@@ -40,10 +40,10 @@ let run (port: Int64) (mode: String) : Stdlib.Result.Result<Unit, String> =
         | Ok(now) ->
           if empty != None || now - started > 250s64 then Error("Unready socket read blocked")
           else if mode == "fill" then
-            let bytes = Stdlib.String.toBlob (Stdlib.String.join((Stdlib.List.repeat(16, (Stdlib.String.repeat("y", 1000)))), "")) in
+            let bytes = Stdlib.Utf8.encode (Stdlib.String.join((Stdlib.List.repeat(16, (Stdlib.String.repeat("y", 1000)))), "")) in
             fill(connection, bytes, now, 0s64, 0s64) |> Stdlib.Result.andThen (fun total ->
               if total == 0s64 then Error("Write made no progress") else let _ = Stdlib.printLine ("BLOCKED " + Stdlib.Int64.toString(total)) in Ok ())
-          else Stdlib.__Network.pollWriteTcp(connection, (Stdlib.String.toBlob("HELLO"))) |> Stdlib.Result.mapError(Stdlib.Int64.toString) |> Stdlib.Result.andThen (fun sent ->
+          else Stdlib.__Network.pollWriteTcp(connection, (Stdlib.Utf8.encode("HELLO"))) |> Stdlib.Result.mapError(Stdlib.Int64.toString) |> Stdlib.Result.andThen (fun sent ->
             if sent != Some(5s64) then Error("Small write failed")
             else readAll(connection, (now + 5000s64), []) |> Stdlib.Result.andThen (fun bytes -> if Stdlib.Blob.toString(bytes) == Ok("packet") then Ok () else Error("Payload changed"))))) in
     let _ = Stdlib.__Network.closeTcp(connection) in

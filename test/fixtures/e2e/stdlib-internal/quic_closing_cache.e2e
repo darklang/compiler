@@ -1,10 +1,10 @@
 // quic_closing_cache.e2e - Retain minimal closing keys across listener steps; discard a failed send's nonce state.
 let checkClosingCache (mode: Int64) : Bool =
-  match Stdlib.__Network.monotonicMillis (), Stdlib.__Network.shutdownSignals (), Stdlib.__QuicCrypto.derive (Stdlib.String.toBlob("01234567890123456789012345678901")) with
+  match Stdlib.__Network.monotonicMillis (), Stdlib.__Network.shutdownSignals (), Stdlib.__QuicCrypto.derive (Stdlib.Utf8.encode("01234567890123456789012345678901")) with
   | Ok(now), Ok(signals), Ok(keys) ->
-    let source = Stdlib.String.toBlob("serverid") in
+    let source = Stdlib.Utf8.encode("serverid") in
     let peer = Stdlib.__Datagram.Endpoint { address = [127s64,0s64,0s64,1s64], port = 12345s64 } in
-    let destination = if mode == 5s64 then Stdlib.String.toBlob("othercid") else source in
+    let destination = if mode == 5s64 then Stdlib.Utf8.encode("othercid") else source in
     let sender = if mode == 4s64 then { peer with port = 12346s64 } else peer in
     let result = Stdlib.__QuicPacket.sealShort(keys, destination, false, (Stdlib.Blob.__fromInt64List([1s64])), 1s64) |> Stdlib.Result.map (fun wire ->
       let lifecycle = Stdlib.Stream.__new((fun _unit -> Some ()), (fun _unit -> ())) in
@@ -17,11 +17,11 @@ let checkClosingCache (mode: Int64) : Bool =
           if Stdlib.Result.withDefault(valid, false) then Ok () else Error(5s64) in
       let socket = Stdlib.__Datagram.Socket { lifecycle = lifecycle, watch = None, send = send, receive = fun _timeout -> Ok (Stdlib.__Datagram.Message { peer = sender, payload = wire }) } in
       let reason = if mode == 8s64 then Stdlib.__QuicConnection.CloseReason.TransportCloseReason ((6s64, 15s64)) else Stdlib.__QuicConnection.CloseReason.ApplicationCloseReason (if mode == 7s64 then 262s64 else 256s64) in
-      let closing = Stdlib.__QuicConnection.Closing { reason = reason, peer = peer, source = source, destination = Stdlib.String.toBlob("clientid"), keys = keys, phase = false, deadline = if mode == 3s64 then now - 1000s64 else now + 30000s64, number = 10s64, lastSent = if mode == 2s64 then now else now - 1000s64 } in
+      let closing = Stdlib.__QuicConnection.Closing { reason = reason, peer = peer, source = source, destination = Stdlib.Utf8.encode("clientid"), keys = keys, phase = false, deadline = if mode == 3s64 then now - 1000s64 else now + 30000s64, number = 10s64, lastSent = if mode == 2s64 then now else now - 1000s64 } in
       let recent = [Stdlib.HttpServer.Quic.Recent { source = source, expires = if mode == 6s64 then now - 1000s64 else now + 30000s64, closing = Some(closing) }] in
       let identity = Stdlib.TlsServerIdentity.Identity { certificates = [], key = Stdlib.__RsaPrivate.Key { modulus = Stdlib.Blob.empty, exponent = Stdlib.Blob.empty, privateExponent = Stdlib.Blob.empty } } in
       let config = Stdlib.HttpServer.Config.Config { address = "127.0.0.1", port = Stdlib.Net.Port { __port = 1000s64 }, maxBodyBytes = 1024s64, requestTimeoutMs = None, middleware = [] } in
-      let context = Stdlib.HttpServer.Quic.Context { config = config, identity = identity, signals = signals, socket = socket, secret = Stdlib.String.toBlob("01234567890123456789012345678901"), limit = 1024s64 } in
+      let context = Stdlib.HttpServer.Quic.Context { config = config, identity = identity, signals = signals, socket = socket, secret = Stdlib.Utf8.encode("01234567890123456789012345678901"), limit = 1024s64 } in
       let result = Stdlib.HttpServer.Quic.__step(context, (fun _request -> Stdlib.Http.responseWithText(200s64, "unused")), (Stdlib.HttpServer.Quic.__Runtime { recent = recent, owners = [] }), 1s64) in
       Stdlib.__Datagram.close(socket)
       match result with

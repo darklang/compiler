@@ -153,7 +153,7 @@ let __powerOfTwo(exponent: Int64): BigInt =
 
 let __shiftLeftDecimal(value: BigInt, exponent: Int64): BigInt =
     if exponent == 0 then value
-    else Stdlib.BigInt.multiply(value, Stdlib.Float64.__powerOfTwo(exponent))
+    else Stdlib.Multiply.multiply(value, Stdlib.Float64.__powerOfTwo(exponent))
 
 let __ratioAtLeastPowerOfTwo(numerator: BigInt, denominator: BigInt, exponent: Int64): Bool =
     if exponent >= 0 then
@@ -173,7 +173,7 @@ let __roundedQuotient(numerator: BigInt, denominator: BigInt): BigInt =
     match Stdlib.BigInt.remainder(numerator, denominator) with
     | Error(message) -> Builtin.crash(message)
     | Ok(remainder) ->
-        let doubled = Stdlib.BigInt.multiply(remainder, Stdlib.BigInt.fromInt64(2)) in
+        let doubled = Stdlib.Multiply.multiply(remainder, Stdlib.BigInt.fromInt64(2)) in
         let comparison = if doubled < denominator then -1 else if doubled > denominator then 1 else 0 in
         if comparison > 0 || (comparison == 0 && Stdlib.Float64.__isOdd(quotient)) then
             Stdlib.BigInt.add(quotient, Stdlib.BigInt.fromInt64(1))

@@ -375,7 +375,7 @@ let __readKey(): Stdlib.Cli.Stdin.KeyRead.KeyRead =
     else Stdlib.Cli.__Stdin.__stdinRaw(fun state -> Stdlib.Cli.__Stdin.__stdinKeyRead(state))
 
 // buffered bytes go out first without a syscall; None means the terminal closed.
-let __stdinTake(state: RawPtr): Stdlib.Option.Option<Blob> =
+let __stdinTake(state: RawPtr): Stdlib.Option.Option<Bytes> =
     let pending = Stdlib.Cli.__Stdin.__stdinWord(state, 0) in
     let cursor = Stdlib.Cli.__Stdin.__stdinWord(state, 64) in
     let length = Stdlib.Cli.__Stdin.__stdinWord(state, 72) in
@@ -392,13 +392,13 @@ let __stdinTake(state: RawPtr): Stdlib.Option.Option<Blob> =
         let _ = if rc < 0 && rc != -4 then __raw_write_word(state, 80, 0 - rc) else () in
         if rc == 0 then None else Some(bytes)
 
-let __stdinInput(state: RawPtr, waitMs: Int64): Stdlib.Option.Option<Blob> =
+let __stdinInput(state: RawPtr, waitMs: Int64): Stdlib.Option.Option<Bytes> =
     let ready = if waitMs < 0 then Stdlib.Cli.__Stdin.__stdinAwait(state) else Stdlib.Cli.__Stdin.__stdinReady(state, waitMs) in
     if ready then Stdlib.Cli.__Stdin.__stdinTake(state) else Some(Stdlib.Blob.empty)
 
 // raw terminal bytes, one read; empty on timeout or a resize. Redirected stdin is never
 // waited on: unbounded gives ESC (quit), bounded gives nothing.
-let __readInput(waitMs: Int64): Blob =
+let __readInput(waitMs: Int64): Bytes =
     if Stdlib.Bool.not(Builtin.__isTerminal(0)) then
         if waitMs < 0 then Stdlib.Blob.__fromInt64List([27]) else Stdlib.Blob.empty
     else
@@ -464,7 +464,7 @@ let __ioFlags(termios: RawPtr, before: RawPtr, mac: Bool, input: Int64, local: I
 
 // The bytes to write to <fd> when the program ends, in place of any before; empty for none.
 // The length goes last, so a signal on the way writes nothing rather than half.
-let __ioAtExit(fd: Int64, bytes: Blob): Stdlib.Result.Result<Unit, Int64> =
+let __ioAtExit(fd: Int64, bytes: Bytes): Stdlib.Result.Result<Unit, Int64> =
     let length = Stdlib.Blob.__byteLength(bytes) in
     if length > 512 then Error(7)
     else
@@ -525,7 +525,7 @@ let __ioSetMode(fd: Int64, raw: Bool): Stdlib.Result.Result<Unit, Int64> =
     let _ = __mapped_free(before) in
     result
 
-let __ioTerminalMode(fd: Int64, raw: Bool, atExit: Stdlib.Option.Option<Blob>): Stdlib.Result.Result<Unit, Int64> =
+let __ioTerminalMode(fd: Int64, raw: Bool, atExit: Stdlib.Option.Option<Bytes>): Stdlib.Result.Result<Unit, Int64> =
     let stored =
         match atExit with
         | Some(bytes) -> Stdlib.Cli.__Stdin.__ioAtExit(fd, bytes)

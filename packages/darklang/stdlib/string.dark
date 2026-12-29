@@ -764,16 +764,6 @@ let articleFor(nextWord: String): String =
     else
       "a"
 
-let pluralize(word: String): String =
-  if (String.endsWith(word, "ch"))
-     || (String.endsWith(word, "sh"))
-     || (String.endsWith(word, "s"))
-     || (String.endsWith(word, "x"))
-     || (String.endsWith(word, "z")) then
-    $"{word}es"
-  else
-    $"{word}s"
-
 let toOrdinal(n: BigInt): String =
   // `%` keeps n's sign, so drop it first
   let lastTwoDigits = (Stdlib.abs(n)) % 100z
@@ -791,33 +781,15 @@ let toOrdinal(n: BigInt): String =
   (Stdlib.display(n)) + suffix
 
 
-let htmlEscape(html: String): String =
-  html
-  |> String.toList
-  |> List.map(fun c ->
-    match c with
-    | '<' -> "&lt;"
-    | '>' -> "&gt;"
-    | '&' -> "&amp;"
-    // include these for html-attribute-escaping
-    // even though they're not strictly necessary
-    // for html-escaping proper.
-    | '"' -> "&quot;"
-    // &apos; doesn't work in IE....
-    | ''' -> "&#x27;"
-    | _ -> String.fromChar(c))
-  |> String.join("")
-
-let toBlob(value: String): Blob = Stdlib.Blob.fromString(value)
 let toBytes(str: String): List<UInt8> =
-  Blob.toList(toBlob(str))
+  Stdlib.Blob.toList(Stdlib.Utf8.encode(str))
 
-let fromBlob(blob: Blob): Stdlib.Option.Option<String> =
+let fromBlob(blob: Bytes): Stdlib.Option.Option<String> =
     match Stdlib.Blob.toString(blob) with
     | Ok(value) -> Some(Stdlib.String.__Unicode.normalizeValid(value))
     | Error(_) -> None
 
-let __decodeBlobWithReplacement(blob: Blob, index: Int64, acc: List<Int64>): List<Int64> =
+let __decodeBlobWithReplacement(blob: Bytes, index: Int64, acc: List<Int64>): List<Int64> =
     let length = Stdlib.Blob.__byteLength(blob) in
     if index >= length then Stdlib.List.reverse(acc)
     else
@@ -841,7 +813,7 @@ let __decodeBlobWithReplacement(blob: Blob, index: Int64, acc: List<Int64>): Lis
             else Stdlib.String.__decodeBlobWithReplacement(blob, index + 1, Stdlib.List.push(acc, 65533))
         else Stdlib.String.__decodeBlobWithReplacement(blob, index + 1, Stdlib.List.push(acc, 65533))
 
-let fromBlobWithReplacement(blob: Blob): String =
+let __fromBlobWithReplacement(blob: Bytes): String =
     let copied = Stdlib.Blob.__copyToString(blob) in
     if Stdlib.String.__isAscii(copied) then copied
     else Stdlib.String.__Unicode.normalizeValid(Stdlib.String.__fromCodepointsRaw(Stdlib.String.__decodeBlobWithReplacement(blob, 0, [])))
@@ -850,17 +822,7 @@ let fromBytes(bytes: List<UInt8>): Stdlib.Option.Option<String> =
     Stdlib.String.fromBlob(Stdlib.Blob.fromList(bytes))
 
 let fromBytesWithReplacement(bytes: List<UInt8>): String =
-  fromBlobWithReplacement(Blob.fromList(bytes))
-
-let base64Encode(s: String): String =
-  // String.toBytes returns List<UInt8> for Http compatibility;
-  // Base64.encode takes Blob, so we go through Blob.fromString.
-  s |> Blob.fromString |> Base64.encode
-
-let base64UrlEncode(s: String): String =
-  let encoded = s |> Blob.fromString |> Base64.urlEncode
-
-  String.replaceAll(encoded, "=", "")
+  __fromBlobWithReplacement(Blob.fromList(bytes))
 
 let base64Decode(s: String): Result.Result<String, String> =
   match Base64.decode(s) with

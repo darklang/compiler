@@ -32,7 +32,7 @@ let __not32(x: Int64): Int64 =
 // =============================================================================
 
 // Read 32-bit big-endian word from bytes at offset
-let __getBE32(b: Blob, offset: Int64): Int64 =
+let __getBE32(b: Bytes, offset: Int64): Int64 =
     let b0 = Stdlib.Blob.__getByte(b, offset) in
     let b1 = Stdlib.Blob.__getByte(b, offset + 1) in
     let b2 = Stdlib.Blob.__getByte(b, offset + 2) in
@@ -40,7 +40,7 @@ let __getBE32(b: Blob, offset: Int64): Int64 =
     Stdlib.Int64.bitwiseOr(Stdlib.Int64.bitwiseOr(Stdlib.Int64.bitwiseOr(Stdlib.Int64.shiftLeft(b0, 24), Stdlib.Int64.shiftLeft(b1, 16)), Stdlib.Int64.shiftLeft(b2, 8)), b3)
 
 // Read 32-bit little-endian word from bytes at offset
-let __getLE32(b: Blob, offset: Int64): Int64 =
+let __getLE32(b: Bytes, offset: Int64): Int64 =
     let b0 = Stdlib.Blob.__getByte(b, offset) in
     let b1 = Stdlib.Blob.__getByte(b, offset + 1) in
     let b2 = Stdlib.Blob.__getByte(b, offset + 2) in
@@ -48,7 +48,7 @@ let __getLE32(b: Blob, offset: Int64): Int64 =
     Stdlib.Int64.bitwiseOr(Stdlib.Int64.bitwiseOr(Stdlib.Int64.bitwiseOr(b0, Stdlib.Int64.shiftLeft(b1, 8)), Stdlib.Int64.shiftLeft(b2, 16)), Stdlib.Int64.shiftLeft(b3, 24))
 
 // Read 64-bit big-endian word from bytes at offset
-let __getBE64(b: Blob, offset: Int64): Int64 =
+let __getBE64(b: Bytes, offset: Int64): Int64 =
     let hi = Stdlib.Crypto.__getBE32(b, offset) in
     let lo = Stdlib.Crypto.__getBE32(b, offset + 4) in
     Stdlib.Int64.bitwiseOr(Stdlib.Int64.shiftLeft(hi, 32), lo)
@@ -77,11 +77,11 @@ let __listGet(list: List<Int64>, index: Int64): Int64 =
     | None -> 0
 
 // =============================================================================
-// Blob Utilities
+// Bytes Utilities
 // =============================================================================
 
 // Copy bytes to list starting at index
-let __bytesToListFrom(b: Blob, index: Int64, len: Int64, acc: List<Int64>): List<Int64> =
+let __bytesToListFrom(b: Bytes, index: Int64, len: Int64, acc: List<Int64>): List<Int64> =
     if index >= len then
         Stdlib.List.reverse(acc)
     else
@@ -325,11 +325,11 @@ let __md5F(i: Int64, b: Int64, c: Int64, d: Int64): Int64 =
         Stdlib.Int64.bitwiseAnd(Stdlib.Int64.bitwiseXor(c, Stdlib.Int64.bitwiseOr(b, Stdlib.Crypto.__not32(d))), Stdlib.Crypto.__mask32())
 
 // MD5 reads 16 words from a 64-byte block
-let __md5GetWord(block: Blob, blockOffset: Int64, wordIndex: Int64): Int64 =
+let __md5GetWord(block: Bytes, blockOffset: Int64, wordIndex: Int64): Int64 =
     Stdlib.Crypto.__getLE32(block, blockOffset + wordIndex * 4)
 
 // MD5 single round step
-let __md5Step(a: Int64, b: Int64, c: Int64, d: Int64, i: Int64, block: Blob, blockOffset: Int64): (Int64 * Int64 * Int64 * Int64) =
+let __md5Step(a: Int64, b: Int64, c: Int64, d: Int64, i: Int64, block: Bytes, blockOffset: Int64): (Int64 * Int64 * Int64 * Int64) =
     let f = Stdlib.Crypto.__md5F(i, b, c, d) in
     let g = Stdlib.Crypto.__md5G(i) in
     let m = Stdlib.Crypto.__md5GetWord(block, blockOffset, g) in
@@ -340,7 +340,7 @@ let __md5Step(a: Int64, b: Int64, c: Int64, d: Int64, i: Int64, block: Blob, blo
     (d, newB, b, c)
 
 // Run 64 MD5 rounds
-let __md5Rounds(a: Int64, b: Int64, c: Int64, d: Int64, i: Int64, block: Blob, blockOffset: Int64): (Int64 * Int64 * Int64 * Int64) =
+let __md5Rounds(a: Int64, b: Int64, c: Int64, d: Int64, i: Int64, block: Bytes, blockOffset: Int64): (Int64 * Int64 * Int64 * Int64) =
     if i >= 64 then
         (a, b, c, d)
     else
@@ -349,7 +349,7 @@ let __md5Rounds(a: Int64, b: Int64, c: Int64, d: Int64, i: Int64, block: Blob, b
         | (na, nb, nc, nd) -> Stdlib.Crypto.__md5Rounds(na, nb, nc, nd, i + 1, block, blockOffset)
 
 // Process one 64-byte block of MD5
-let __md5ProcessBlock(h0: Int64, h1: Int64, h2: Int64, h3: Int64, block: Blob, blockOffset: Int64): (Int64 * Int64 * Int64 * Int64) =
+let __md5ProcessBlock(h0: Int64, h1: Int64, h2: Int64, h3: Int64, block: Bytes, blockOffset: Int64): (Int64 * Int64 * Int64 * Int64) =
     let result = Stdlib.Crypto.__md5Rounds(h0, h1, h2, h3, 0, block, blockOffset) in
     match result with
     | (a, b, c, d) ->
@@ -374,7 +374,7 @@ let __md5BuildPadding(dataLen: Int64): List<Int64> =
     Stdlib.List.concat(part1, Stdlib.Crypto.__int64ToLE(bitLen))
 
 // Copy data bytes to list
-let __copyDataToList(data: Blob, index: Int64, len: Int64, acc: List<Int64>): List<Int64> =
+let __copyDataToList(data: Bytes, index: Int64, len: Int64, acc: List<Int64>): List<Int64> =
     if index >= len then
         Stdlib.List.reverse(acc)
     else
@@ -382,7 +382,7 @@ let __copyDataToList(data: Blob, index: Int64, len: Int64, acc: List<Int64>): Li
         Stdlib.Crypto.__copyDataToList(data, index + 1, len, Stdlib.List.push(acc, byte))
 
 // Process all 64-byte blocks
-let __md5ProcessBlocks(h0: Int64, h1: Int64, h2: Int64, h3: Int64, padded: Blob, offset: Int64, totalLen: Int64): (Int64 * Int64 * Int64 * Int64) =
+let __md5ProcessBlocks(h0: Int64, h1: Int64, h2: Int64, h3: Int64, padded: Bytes, offset: Int64, totalLen: Int64): (Int64 * Int64 * Int64 * Int64) =
     if offset >= totalLen then
         (h0, h1, h2, h3)
     else
@@ -392,7 +392,7 @@ let __md5ProcessBlocks(h0: Int64, h1: Int64, h2: Int64, h3: Int64, padded: Blob,
             Stdlib.Crypto.__md5ProcessBlocks(nh0, nh1, nh2, nh3, padded, offset + 64, totalLen)
 
 // MD5 hash function
-let md5(data: Blob): Blob =
+let md5(data: Bytes): Bytes =
     // Initial hash values
     let h0 = 1732584193 in   // 0x67452301
     let h1 = 4023233417 in   // 0xEFCDAB89
@@ -449,15 +449,15 @@ let __sha1ExpandWord(w: List<Int64>, i: Int64): Int64 =
     Stdlib.Crypto.__rotl32(Stdlib.Int64.bitwiseXor(Stdlib.Int64.bitwiseXor(Stdlib.Int64.bitwiseXor(w3, w8), w14), w16), 1)
 
 // Build the full 80-word message schedule from 64-byte block
-let __sha1Schedule(block: Blob, blockOffset: Int64, w: List<Int64>, i: Int64): List<Int64> =
+let __sha1Schedule(block: Bytes, blockOffset: Int64, w: List<Int64>, i: Int64): List<Int64> =
     if i >= 80 then
         w
     else if i < 16 then
         let word = Stdlib.Crypto.__getBE32(block, blockOffset + i * 4) in
-        Stdlib.Crypto.__sha1Schedule(block, blockOffset, Stdlib.List.pushBack(w, word), i + 1)
+        Stdlib.Crypto.__sha1Schedule(block, blockOffset, Stdlib.List.append(w, word), i + 1)
     else
         let word = Stdlib.Crypto.__sha1ExpandWord(w, i) in
-        Stdlib.Crypto.__sha1Schedule(block, blockOffset, Stdlib.List.pushBack(w, word), i + 1)
+        Stdlib.Crypto.__sha1Schedule(block, blockOffset, Stdlib.List.append(w, word), i + 1)
 
 // SHA-1 single round - uses paired tuples to avoid 5-tuple issues
 // state1 = (a, b, c), state2 = (d, e)
@@ -481,7 +481,7 @@ let __sha1Rounds(state1: (Int64 * Int64 * Int64), state2: (Int64 * Int64), i: In
         | (ns1, ns2) -> Stdlib.Crypto.__sha1Rounds(ns1, ns2, i + 1, w)
 
 // Process one 64-byte block of SHA-1
-let __sha1ProcessBlock(state1: (Int64 * Int64 * Int64), state2: (Int64 * Int64), block: Blob, blockOffset: Int64): ((Int64 * Int64 * Int64) * (Int64 * Int64)) =
+let __sha1ProcessBlock(state1: (Int64 * Int64 * Int64), state2: (Int64 * Int64), block: Bytes, blockOffset: Int64): ((Int64 * Int64 * Int64) * (Int64 * Int64)) =
     let w = Stdlib.Crypto.__sha1Schedule(block, blockOffset, [], 0) in
     let result = Stdlib.Crypto.__sha1Rounds(state1, state2, 0, w) in
     // Destructure sequentially to avoid complex nested pattern match
@@ -509,7 +509,7 @@ let __sha256BuildPadding(dataLen: Int64): List<Int64> =
     Stdlib.List.concat(part1, Stdlib.Crypto.__int64ToBE(bitLen))
 
 // Process all 64-byte blocks for SHA-1 (using paired tuples)
-let __sha1ProcessBlocks(state1: (Int64 * Int64 * Int64), state2: (Int64 * Int64), padded: Blob, offset: Int64, totalLen: Int64): ((Int64 * Int64 * Int64) * (Int64 * Int64)) =
+let __sha1ProcessBlocks(state1: (Int64 * Int64 * Int64), state2: (Int64 * Int64), padded: Bytes, offset: Int64, totalLen: Int64): ((Int64 * Int64 * Int64) * (Int64 * Int64)) =
     if offset >= totalLen then
         (state1, state2)
     else
@@ -518,7 +518,7 @@ let __sha1ProcessBlocks(state1: (Int64 * Int64 * Int64), state2: (Int64 * Int64)
         | (ns1, ns2) -> Stdlib.Crypto.__sha1ProcessBlocks(ns1, ns2, padded, offset + 64, totalLen)
 
 // SHA-1 hash function
-let __sha1(data: Blob): Blob =
+let __sha1(data: Bytes): Bytes =
     // Initial hash values
     let state1 = (1732584193, 4023233417, 2562383102) in   // h0, h1, h2
     let state2 = (271733878, 3285377520) in                // h3, h4
@@ -644,7 +644,7 @@ let __sha256InitK(work: RawPtr, i: Int64): Unit =
         let _ = Stdlib.Crypto.__sha256Set(work, 0, i, Stdlib.Crypto.__sha256K(i)) in
         Stdlib.Crypto.__sha256InitK(work, i + 1)
 
-let __sha256LoadWords(work: RawPtr, data: Blob, blockOffset: Int64, i: Int64): Unit =
+let __sha256LoadWords(work: RawPtr, data: Bytes, blockOffset: Int64, i: Int64): Unit =
     if i >= 16 then ()
     else
         let bytes = __blob_to_rawptr(data) in
@@ -724,7 +724,7 @@ let __sha256AddState(work: RawPtr, j: Int64): Unit =
         let _ = Stdlib.Crypto.__sha256Set(work, 1088, 7 - j, value) in
         Stdlib.Crypto.__sha256AddState(work, j + 1)
 
-let __sha256Blocks(work: RawPtr, data: Blob, offset: Int64, end: Int64): Unit =
+let __sha256Blocks(work: RawPtr, data: Bytes, offset: Int64, end: Int64): Unit =
     if offset >= end then ()
     else
         let _ = Stdlib.Crypto.__sha256LoadWords(work, data, offset, 0) in
@@ -743,7 +743,7 @@ let __sha256InitState(work: RawPtr, j: Int64, values: List<Int64>): Unit =
 
 // The last partial block, the 0x80 marker and the big-endian bit length,
 // as one or two blocks.
-let __sha256Tail(data: Blob, start: Int64, dataLen: Int64): Blob =
+let __sha256Tail(data: Bytes, start: Int64, dataLen: Int64): Bytes =
     let remaining = dataLen - start in
     let tailLen = if remaining < 56 then 64 else 128 in
     let tail = Stdlib.Blob.__createZeroed(tailLen) in
@@ -766,7 +766,7 @@ let __sha256Digest(work: RawPtr, out: RawPtr, j: Int64): Unit =
         Stdlib.Crypto.__sha256Digest(work, out, j + 1)
 
 // SHA-256 hash function
-let sha256(data: Blob): Blob =
+let sha256(data: Bytes): Bytes =
     let ptr = __raw_alloc(1664) in
     let _ = Stdlib.Crypto.__sha256InitK(ptr, 0) in
     // Initial hash values (first 32 bits of fractional parts of square roots of first 8 primes)
@@ -933,7 +933,7 @@ let __sha512Maj(x: Int64, y: Int64, z: Int64): Int64 =
     Stdlib.Int64.bitwiseXor(Stdlib.Int64.bitwiseXor(Stdlib.Int64.bitwiseAnd(x, y), Stdlib.Int64.bitwiseAnd(x, z)), Stdlib.Int64.bitwiseAnd(y, z))
 
 // Read 64-bit big-endian word from bytes
-let __sha384GetWord(block: Blob, offset: Int64): Int64 =
+let __sha384GetWord(block: Bytes, offset: Int64): Int64 =
     Stdlib.Crypto.__getBE64(block, offset)
 
 // SHA-384/512 message schedule expansion
@@ -945,15 +945,15 @@ let __sha512ExpandWord(w: List<Int64>, i: Int64): Int64 =
     Stdlib.Crypto.__add64(Stdlib.Crypto.__add64(Stdlib.Crypto.__add64(Stdlib.Crypto.__sha512sigma1(w2), w7), Stdlib.Crypto.__sha512sigma0(w15)), w16)
 
 // Build 80-word message schedule from 128-byte block
-let __sha512Schedule(block: Blob, blockOffset: Int64, w: List<Int64>, i: Int64): List<Int64> =
+let __sha512Schedule(block: Bytes, blockOffset: Int64, w: List<Int64>, i: Int64): List<Int64> =
     if i >= 80 then
         w
     else if i < 16 then
         let word = Stdlib.Crypto.__sha384GetWord(block, blockOffset + i * 8) in
-        Stdlib.Crypto.__sha512Schedule(block, blockOffset, Stdlib.List.pushBack(w, word), i + 1)
+        Stdlib.Crypto.__sha512Schedule(block, blockOffset, Stdlib.List.append(w, word), i + 1)
     else
         let word = Stdlib.Crypto.__sha512ExpandWord(w, i) in
-        Stdlib.Crypto.__sha512Schedule(block, blockOffset, Stdlib.List.pushBack(w, word), i + 1)
+        Stdlib.Crypto.__sha512Schedule(block, blockOffset, Stdlib.List.append(w, word), i + 1)
 
 // SHA-384/512 single round - uses two 4-tuples for state (ARM64 8-param limit)
 let __sha512Round(state1: (Int64 * Int64 * Int64 * Int64), state2: (Int64 * Int64 * Int64 * Int64), i: Int64, w: List<Int64>): ((Int64 * Int64 * Int64 * Int64) * (Int64 * Int64 * Int64 * Int64)) =
@@ -981,7 +981,7 @@ let __sha512Rounds(state1: (Int64 * Int64 * Int64 * Int64), state2: (Int64 * Int
         | (ns1, ns2) -> Stdlib.Crypto.__sha512Rounds(ns1, ns2, i + 1, w)
 
 // Process one 128-byte block of SHA-384 (using tuples for state)
-let __sha384ProcessBlock(state1: (Int64 * Int64 * Int64 * Int64), state2: (Int64 * Int64 * Int64 * Int64), block: Blob, blockOffset: Int64): ((Int64 * Int64 * Int64 * Int64) * (Int64 * Int64 * Int64 * Int64)) =
+let __sha384ProcessBlock(state1: (Int64 * Int64 * Int64 * Int64), state2: (Int64 * Int64 * Int64 * Int64), block: Bytes, blockOffset: Int64): ((Int64 * Int64 * Int64 * Int64) * (Int64 * Int64 * Int64 * Int64)) =
     let w = Stdlib.Crypto.__sha512Schedule(block, blockOffset, [], 0) in
     let result = Stdlib.Crypto.__sha512Rounds(state1, state2, 0, w) in
     // Destructure sequentially to avoid complex nested pattern match
@@ -1015,7 +1015,7 @@ let __sha384BuildPadding(dataLen: Int64): List<Int64> =
     Stdlib.List.concat(part2, Stdlib.Crypto.__int64ToBE(bitLen))
 
 // Process all 128-byte blocks for SHA-384 (using tuples for state)
-let __sha384ProcessBlocks(state1: (Int64 * Int64 * Int64 * Int64), state2: (Int64 * Int64 * Int64 * Int64), padded: Blob, offset: Int64, totalLen: Int64): ((Int64 * Int64 * Int64 * Int64) * (Int64 * Int64 * Int64 * Int64)) =
+let __sha384ProcessBlocks(state1: (Int64 * Int64 * Int64 * Int64), state2: (Int64 * Int64 * Int64 * Int64), padded: Bytes, offset: Int64, totalLen: Int64): ((Int64 * Int64 * Int64 * Int64) * (Int64 * Int64 * Int64 * Int64)) =
     if offset >= totalLen then
         (state1, state2)
     else
@@ -1024,7 +1024,7 @@ let __sha384ProcessBlocks(state1: (Int64 * Int64 * Int64 * Int64), state2: (Int6
         | (ns1, ns2) -> Stdlib.Crypto.__sha384ProcessBlocks(ns1, ns2, padded, offset + 128, totalLen)
 
 // SHA-384 hash function
-let sha384(data: Blob): Blob =
+let sha384(data: Bytes): Bytes =
     // SHA-384 initial hash values (different from SHA-512)
     let state1 = ((-3766243637369397544), 7105036623409894663, (-7973340178411365097), 1526699215303891257) in   // h0-h3
     let state2 = (7436329637833083697, (-8163818279084223215), (-2662702644619276377), 5167115440072839076) in   // h4-h7
@@ -1055,7 +1055,7 @@ let sha384(data: Blob): Blob =
 // Block size: 64 bytes for MD5/SHA-1/SHA-256, 128 bytes for SHA-384
 
 // Pad or hash key to block size
-let __hmacPrepareKey(key: Blob, blockSize: Int64, hashFn: Blob -> Blob): List<Int64> =
+let __hmacPrepareKey(key: Bytes, blockSize: Int64, hashFn: Bytes -> Bytes): List<Int64> =
     let keyLen = Stdlib.Blob.__byteLength(key) in
     if keyLen > blockSize then
         // Hash the key if it's too long
@@ -1078,7 +1078,7 @@ let __hmacCreatePad(padByte: Int64, size: Int64): List<Int64> =
     Stdlib.Crypto.__repeat(padByte, size, [])
 
 // Generic HMAC implementation
-let __hmac(key: Blob, data: Blob, blockSize: Int64, hashFn: Blob -> Blob): Blob =
+let __hmac(key: Bytes, data: Bytes, blockSize: Int64, hashFn: Bytes -> Bytes): Bytes =
     let keyPadded = Stdlib.Crypto.__hmacPrepareKey(key, blockSize, hashFn) in
     let ipad = Stdlib.Crypto.__hmacCreatePad(54, blockSize) in  // 0x36
     let opad = Stdlib.Crypto.__hmacCreatePad(92, blockSize) in  // 0x5c
@@ -1097,13 +1097,13 @@ let __hmac(key: Blob, data: Blob, blockSize: Int64, hashFn: Blob -> Blob): Blob 
     hashFn(outerInput)
 
 // HMAC-SHA256
-let sha256hmac(key: Blob, data: Blob): Blob =
+let sha256hmac(key: Bytes, data: Bytes): Bytes =
     Stdlib.Crypto.__hmac(key, data, 64, Stdlib.Crypto.sha256)
 
-let __sha384hmac(key: Blob, data: Blob): Blob =
+let __sha384hmac(key: Bytes, data: Bytes): Bytes =
     Stdlib.Crypto.__hmac(key, data, 128, Stdlib.Crypto.sha384)
 
-let __digest(algorithm: Stdlib.Crypto.DigestAlgorithm, data: Blob): Blob =
+let __digest(algorithm: Stdlib.Crypto.DigestAlgorithm, data: Bytes): Bytes =
     match algorithm with
     | Md5 -> Stdlib.Crypto.md5(data)
     | Sha1 -> Stdlib.Crypto.__sha1(data)
@@ -1111,18 +1111,18 @@ let __digest(algorithm: Stdlib.Crypto.DigestAlgorithm, data: Blob): Blob =
     | Sha384 -> Stdlib.Crypto.sha384(data)
 
 // HMAC-SHA1
-let sha1hmac(key: Blob, data: Blob): Blob =
+let sha1hmac(key: Bytes, data: Bytes): Bytes =
     Stdlib.Crypto.__hmac(key, data, 64, Stdlib.Crypto.__sha1)
 
 // Native lowering fills at most 256 bytes through getrandom/getentropy.
 let __secureRandomFill(buffer: RawPtr, length: Int64): Int64 = -38
 
-let __secureRandomRead(buffer: RawPtr, index: Int64, length: Int64, acc: List<Int64>): Blob =
+let __secureRandomRead(buffer: RawPtr, index: Int64, length: Int64, acc: List<Int64>): Bytes =
     if index == length then Stdlib.Blob.__fromInt64List(Stdlib.List.reverse(acc))
     else Stdlib.Crypto.__secureRandomRead(buffer, index + 1, length,
            Stdlib.List.push(acc, __raw_get_byte(buffer, index)))
 
-let __secureRandomBytes(length: Int64): Stdlib.Result.Result<Blob, String> =
+let __secureRandomBytes(length: Int64): Stdlib.Result.Result<Bytes, String> =
     if length < 0 || length > 256 then
         Error("Secure random length must be between 0 and 256")
     else if length == 0 then Ok(Stdlib.Blob.empty)

@@ -20,7 +20,7 @@ let _ = Stdlib.print (Stdlib.Int64.toString (Builtin.syscallGetuid ()) + "|" + S
     ( "session",
       {|let facts = Stdlib.Cli.Tui.TerminalSupport.currentFacts () in
 let report = $"{Stdlib.Bool.toString(facts.inputIsTerminal)}|{Stdlib.Bool.toString(facts.outputIsTerminal)}|{facts.terminalName}|{Stdlib.Bool.toString (Stdlib.Cli.Stdin.isInteractive ())}|{Stdlib.Bool.toString (Darklang.Cli.Terminal.colorEnabled ())}" in
-let _ = Stdlib.Cli.Posix.fdWrite((Stdlib.Cli.Posix.Fd { __fd = 2z }), (Stdlib.String.toBlob(report))) in
+let _ = Stdlib.Cli.Posix.fdWrite((Stdlib.Cli.Posix.Fd { __fd = 2z }), (Stdlib.Utf8.encode(report))) in
 0s64|}
     );
     ( "size",
@@ -30,14 +30,14 @@ let _ = Stdlib.print (Stdlib.Int64.toString(columns) + "|" + Stdlib.Int64.toStri
     ( "key",
       {|let k = Builtin.stdinReadKey () in
 let report = $"{Stdlib.Cli.Stdin.KeyRead.toString(k)}|{k.keyChar}|{Stdlib.Int64.toString(k.repeat)}" in
-let _ = Stdlib.Cli.Posix.fdWrite((Stdlib.Cli.Posix.Fd { __fd = 2z }), (Stdlib.String.toBlob(report))) in
+let _ = Stdlib.Cli.Posix.fdWrite((Stdlib.Cli.Posix.Fd { __fd = 2z }), (Stdlib.Utf8.encode(report))) in
 0s64|}
     );
     ( "keys",
       {|let (a, pending) = Stdlib.Cli.Stdin.readKey (Stdlib.Cli.Stdin.Input.nothing ()) in
 let (b, _) = Stdlib.Cli.Stdin.readKey(pending) in
 let report = $"{Stdlib.Cli.Stdin.KeyRead.toString(a)}:{Stdlib.Int64.toString(a.repeat)}|{Stdlib.Cli.Stdin.KeyRead.toString(b)}:{Stdlib.Int64.toString(b.repeat)}" in
-let _ = Stdlib.Cli.Posix.fdWrite((Stdlib.Cli.Posix.Fd { __fd = 2z }), (Stdlib.String.toBlob(report))) in
+let _ = Stdlib.Cli.Posix.fdWrite((Stdlib.Cli.Posix.Fd { __fd = 2z }), (Stdlib.Utf8.encode(report))) in
 0s64|}
     );
     ( "input",
@@ -45,13 +45,13 @@ let _ = Stdlib.Cli.Posix.fdWrite((Stdlib.Cli.Posix.Fd { __fd = 2z }), (Stdlib.St
 let b = Builtin.stdinReadInput(-1s64) in
 let c = Builtin.stdinReadInput(200s64) in
 let report = $"{Stdlib.Blob.toHex(a)}|{Stdlib.Blob.toHex(b)}|{Stdlib.Blob.toHex(c)}" in
-let _ = Stdlib.Cli.Posix.fdWrite((Stdlib.Cli.Posix.Fd { __fd = 2z }), (Stdlib.String.toBlob(report))) in
+let _ = Stdlib.Cli.Posix.fdWrite((Stdlib.Cli.Posix.Fd { __fd = 2z }), (Stdlib.Utf8.encode(report))) in
 0s64|}
     );
     ( "raw",
       {|let _ = Builtin.ioTerminalMode(0s64, true, Stdlib.Option.Option.None) in
-let show (r: Stdlib.Result.Result<Blob, Int64>) : String = match r with | Ok(b) -> Stdlib.Blob.toHex(b) | Error(e) -> "E" + Stdlib.Int64.toString(e) in
-let ready (r: Stdlib.Result.Result<Blob, Int64>) : String = match r with | Ok(b) -> (if Stdlib.String.endsWith((Stdlib.Blob.toHex(b)), "0000") then "-" else "+") | Error(e) -> "E" + Stdlib.Int64.toString(e) in
+let show (r: Stdlib.Result.Result<Bytes, Int64>) : String = match r with | Ok(b) -> Stdlib.Blob.toHex(b) | Error(e) -> "E" + Stdlib.Int64.toString(e) in
+let ready (r: Stdlib.Result.Result<Bytes, Int64>) : String = match r with | Ok(b) -> (if Stdlib.String.endsWith((Stdlib.Blob.toHex(b)), "0000") then "-" else "+") | Error(e) -> "E" + Stdlib.Int64.toString(e) in
 let p = Builtin.syscallPoll([(0z, 1s64)], -1s64) in
 let a = Builtin.syscallRead(0z, 4096s64) in
 let q = Builtin.syscallPoll([(0z, 1s64)], -1s64) in
@@ -60,7 +60,7 @@ let c = Builtin.syscallRead(0z, 4096s64) in
 let d = Builtin.syscallPoll([(0z, 1s64)], 50s64) in
 let _ = Builtin.ioTerminalMode(0s64, false, Stdlib.Option.Option.None) in
 let report = ready(p) + show(a) + "|" + ready(q) + show(b) + "|" + show(c) + "|" + ready(d) in
-let _ = Stdlib.Cli.Posix.fdWrite((Stdlib.Cli.Posix.Fd { __fd = 2z }), (Stdlib.String.toBlob(report))) in
+let _ = Stdlib.Cli.Posix.fdWrite((Stdlib.Cli.Posix.Fd { __fd = 2z }), (Stdlib.Utf8.encode(report))) in
 0s64|}
     );
     ( "rawresize",
@@ -68,12 +68,12 @@ let _ = Stdlib.Cli.Posix.fdWrite((Stdlib.Cli.Posix.Fd { __fd = 2z }), (Stdlib.St
 let a = Builtin.syscallPoll([(0z, 1s64)], -1s64) in
 let _ = Builtin.ioTerminalMode(0s64, false, Stdlib.Option.Option.None) in
 let report = (match a with | Ok(_) -> "ready" | Error(e) -> "E" + Stdlib.Int64.toString(e)) in
-let _ = Stdlib.Cli.Posix.fdWrite((Stdlib.Cli.Posix.Fd { __fd = 2z }), (Stdlib.String.toBlob(report))) in
+let _ = Stdlib.Cli.Posix.fdWrite((Stdlib.Cli.Posix.Fd { __fd = 2z }), (Stdlib.Utf8.encode(report))) in
 0s64|}
     );
     ( "secret",
       {|let value = Stdlib.Cli.Stdin.readSecret () in
-let _ = Stdlib.Cli.Posix.fdWrite((Stdlib.Cli.Posix.Fd { __fd = 2z }), (Stdlib.String.toBlob(value))) in
+let _ = Stdlib.Cli.Posix.fdWrite((Stdlib.Cli.Posix.Fd { __fd = 2z }), (Stdlib.Utf8.encode(value))) in
 0s64|}
     );
     ( "ask",
@@ -94,16 +94,16 @@ let _ = Builtin.print(value) in
 0s64|}
     );
     ( "held",
-      {|let _ = Builtin.ioTerminalMode(1s64, true, (Stdlib.Option.Option.Some (Stdlib.String.toBlob("<bye>")))) in
+      {|let _ = Builtin.ioTerminalMode(1s64, true, (Stdlib.Option.Option.Some (Stdlib.Utf8.encode("<bye>")))) in
 let _ = Builtin.syscallPoll([(0z, 1s64)], -1s64) in
 0s64|}
     );
     ( "heldexit",
-      {|let _ = Builtin.ioTerminalMode(1s64, true, (Stdlib.Option.Option.Some (Stdlib.String.toBlob("<bye>")))) in
+      {|let _ = Builtin.ioTerminalMode(1s64, true, (Stdlib.Option.Option.Some (Stdlib.Utf8.encode("<bye>")))) in
 0s64|}
     );
     ( "heldcrash",
-      {|let _ = Builtin.ioTerminalMode(1s64, true, (Stdlib.Option.Option.Some (Stdlib.String.toBlob("<bye>")))) in
+      {|let _ = Builtin.ioTerminalMode(1s64, true, (Stdlib.Option.Option.Some (Stdlib.Utf8.encode("<bye>")))) in
 let zero = Stdlib.List.length([1s64]) - 1s64 in
 1s64 / zero|}
     );

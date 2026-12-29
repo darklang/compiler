@@ -3,16 +3,16 @@ module Darklang.Stdlib.__Http1Server
 
 type Context = { config: Stdlib.HttpServer.Config.Config, handler: Stdlib.Http.Request -> Stdlib.Http.Response, signals: Stdlib.__Network.ShutdownSignals, limit: Int64 }
 // chunks (newest first) wait unjoined while fewer than wanted bytes are in
-type RequestBuffer = { bytes: Blob, chunks: List<Blob>, size: Int64, wanted: Int64, continued: Bool }
-type After = Close | Request of Blob | Continue of Blob
+type RequestBuffer = { bytes: Bytes, chunks: List<Bytes>, size: Int64, wanted: Int64, continued: Bool }
+type After = Close | Request of Bytes | Continue of Bytes
 type Log = { method: String, target: String, status: Int64, started: Int64 }
-type Output = { bytes: Blob, offset: Int64, after: Stdlib.__Http1Server.After, log: Stdlib.Option.Option<Stdlib.__Http1Server.Log> }
-type Phase = Prelude of Blob | Request of Stdlib.__Http1Server.RequestBuffer | AwaitRequest of Stdlib.__Http1Server.RequestBuffer | Output of Stdlib.__Http1Server.Output | Http2 of Stdlib.__Http2Server.State
+type Output = { bytes: Bytes, offset: Int64, after: Stdlib.__Http1Server.After, log: Stdlib.Option.Option<Stdlib.__Http1Server.Log> }
+type Phase = Prelude of Bytes | Request of Stdlib.__Http1Server.RequestBuffer | AwaitRequest of Stdlib.__Http1Server.RequestBuffer | Output of Stdlib.__Http1Server.Output | Http2 of Stdlib.__Http2Server.State
 type Owner = { connection: Stdlib.__Network.TcpConnection, transport: Stdlib.__HttpTransport.Transport, phase: Stdlib.__Http1Server.Phase, deadline: Int64, started: Int64, requests: Int64 }
 type Step = { owner: Stdlib.Option.Option<Stdlib.__Http1Server.Owner>, stopped: Bool }
 type Round = { owners: List<Stdlib.__Http1Server.Owner>, stopped: Bool }
 
-let buffer(bytes: Blob, continued: Bool): Stdlib.__Http1Server.RequestBuffer =
+let buffer(bytes: Bytes, continued: Bool): Stdlib.__Http1Server.RequestBuffer =
   Stdlib.__Http1Server.RequestBuffer { bytes = bytes, chunks = [], size = Stdlib.Blob.__byteLength(bytes), wanted = 0, continued = continued }
 
 let __bufferSize(buffer: Stdlib.__Http1Server.RequestBuffer): Int64 = buffer.size
@@ -40,7 +40,7 @@ let __output(context: Stdlib.__Http1Server.Context, owner: Stdlib.__Http1Server.
     | Ok(bytes) -> (bytes, response.statusCode, after, serverWritten)
     | Error(_) ->
       let head = "HTTP/1.1 500 Internal Server Error\r\nConnection: close\r\nContent-Length: 21\r\n\r\n" in
-      (Stdlib.String.toBlob(if method == "HEAD" then head else head + "Internal server error"), 500, Stdlib.__Http1Server.After.Close, true) in
+      (Stdlib.Utf8.encode(if method == "HEAD" then head else head + "Internal server error"), 500, Stdlib.__Http1Server.After.Close, true) in
   // A response the server writes itself is logged whatever the middleware.
   let log = if serverWritten then Some(Stdlib.__Http1Server.Log { method = method, target = target, status = status, started = owner.started }) else None in
   { owner with phase = Stdlib.__Http1Server.Phase.Output(Stdlib.__Http1Server.Output { bytes = bytes, offset = 0, after = after, log = log }), deadline = now + 30000 }
@@ -62,7 +62,7 @@ let prepare(context: Stdlib.__Http1Server.Context, owner: Stdlib.__Http1Server.O
     | Error(_) -> Stdlib.__Http1Server.__status(context, owner, now, 417z)
     | Ok(expect) ->
       if expect && Stdlib.Bool.not(buffer.continued) then
-        let output = Stdlib.__Http1Server.Output { bytes = Stdlib.String.toBlob("HTTP/1.1 100 Continue\r\n\r\n"), offset = 0, after = Stdlib.__Http1Server.After.Continue(buffer.bytes), log = None } in
+        let output = Stdlib.__Http1Server.Output { bytes = Stdlib.Utf8.encode("HTTP/1.1 100 Continue\r\n\r\n"), offset = 0, after = Stdlib.__Http1Server.After.Continue(buffer.bytes), log = None } in
         { owner with phase = Stdlib.__Http1Server.Phase.Output(output) }
       else { owner with phase = Stdlib.__Http1Server.Phase.AwaitRequest({ buffer with wanted = Stdlib.__HttpWire.requestSize(buffer.bytes) }) }
   | Ok(request) ->

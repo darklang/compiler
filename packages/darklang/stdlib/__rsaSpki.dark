@@ -2,16 +2,16 @@
 
 module Darklang.Stdlib.__RsaSpki
 
-type PublicKey = { modulus: Blob, exponent: Blob }
+type PublicKey = { modulus: Bytes, exponent: Bytes }
 
-let __lengthBytes(data: Blob, index: Int64, remaining: Int64, limit: Int64, value: Int64): Stdlib.Option.Option<(Int64 * Int64)> =
+let __lengthBytes(data: Bytes, index: Int64, remaining: Int64, limit: Int64, value: Int64): Stdlib.Option.Option<(Int64 * Int64)> =
   if remaining == 0 then Some((index, value))
   else if index >= limit || value > 1048576 then None
   else Stdlib.__RsaSpki.__lengthBytes(data, index + 1, remaining - 1,
          limit, value * 256 + Stdlib.Blob.__getByte(data, index))
 
 // Returns the content start and exclusive end, bounded by the containing TLV.
-let __tlv(data: Blob, offset: Int64, limit: Int64, tag: Int64): Stdlib.Option.Option<(Int64 * Int64)> =
+let __tlv(data: Bytes, offset: Int64, limit: Int64, tag: Int64): Stdlib.Option.Option<(Int64 * Int64)> =
   if offset < 0 || limit > Stdlib.Blob.__byteLength(data)
      || offset + 2 > limit || Stdlib.Blob.__getByte(data, offset) != tag then None
   else
@@ -30,7 +30,7 @@ let __tlv(data: Blob, offset: Int64, limit: Int64, tag: Int64): Stdlib.Option.Op
          || (first >= 128 && length < 128) then None
       else Some((start, start + length))
 
-let __algorithm(data: Blob, start: Int64, end_: Int64): Bool =
+let __algorithm(data: Bytes, start: Int64, end_: Int64): Bool =
   match Stdlib.__RsaSpki.__tlv(data, start, end_, 6) with
   | None -> false
   | Some((oidStart, oidEnd)) ->
@@ -42,7 +42,7 @@ let __algorithm(data: Blob, start: Int64, end_: Int64): Bool =
       | Some((nullStart, nullEnd)) -> nullStart == nullEnd && nullEnd == end_
       | None -> false
 
-let __positiveInteger(data: Blob, offset: Int64, limit: Int64): Stdlib.Option.Option<(Blob * Int64)> =
+let __positiveInteger(data: Bytes, offset: Int64, limit: Int64): Stdlib.Option.Option<(Bytes * Int64)> =
   match Stdlib.__RsaSpki.__tlv(data, offset, limit, 2) with
   | None -> None
   | Some((start, end_)) ->
@@ -59,7 +59,7 @@ let __positiveInteger(data: Blob, offset: Int64, limit: Int64): Stdlib.Option.Op
       else Some((Stdlib.Blob.slice(data, contentStart,
                     end_ - contentStart), end_))
 
-let __rsaKey(data: Blob, offset: Int64, limit: Int64): Stdlib.Option.Option<Stdlib.__RsaSpki.PublicKey> =
+let __rsaKey(data: Bytes, offset: Int64, limit: Int64): Stdlib.Option.Option<Stdlib.__RsaSpki.PublicKey> =
   match Stdlib.__RsaSpki.__tlv(data, offset, limit, 48) with
   | None -> None
   | Some((start, end_)) ->
@@ -82,7 +82,7 @@ let __rsaKey(data: Blob, offset: Int64, limit: Int64): Stdlib.Option.Option<Stdl
              || (eLength == 1 && Stdlib.Blob.__getByte(exponent, 0) < 3) then None
           else Some(Stdlib.__RsaSpki.PublicKey { modulus = modulus, exponent = exponent })
 
-let parse(spki: Blob): Stdlib.Result.Result<Stdlib.__RsaSpki.PublicKey, String> =
+let parse(spki: Bytes): Stdlib.Result.Result<Stdlib.__RsaSpki.PublicKey, String> =
   let length = Stdlib.Blob.__byteLength(spki) in
   if length > 1100 then Error("Invalid RSA SubjectPublicKeyInfo")
   else

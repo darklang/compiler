@@ -1,11 +1,11 @@
 // __QuicCrypto.dark - QUIC v1 AES-128 packet protection and initial key derivation.
 module Darklang.Stdlib.__QuicCrypto
 
-type Keys = { key: Blob, iv: Blob, hp: Blob }
+type Keys = { key: Bytes, iv: Bytes, hp: Bytes }
 type Initial = { client: Stdlib.__QuicCrypto.Keys, server: Stdlib.__QuicCrypto.Keys }
-type Opened = { header: Blob, payload: Blob, number: Int64 }
+type Opened = { header: Bytes, payload: Bytes, number: Int64 }
 
-let derive(secret: Blob): Stdlib.Result.Result<Stdlib.__QuicCrypto.Keys, String> =
+let derive(secret: Bytes): Stdlib.Result.Result<Stdlib.__QuicCrypto.Keys, String> =
   if Stdlib.Blob.__byteLength(secret) != 32 then Error("QUIC SHA-256 traffic secret must have 32 bytes")
   else
     match Stdlib.__Tls13.hkdfExpandLabel(secret, "quic key", Stdlib.Blob.empty, 16),
@@ -14,7 +14,7 @@ let derive(secret: Blob): Stdlib.Result.Result<Stdlib.__QuicCrypto.Keys, String>
     | Ok(key), Ok(iv), Ok(hp) -> Ok(Stdlib.__QuicCrypto.Keys { key = key, iv = iv, hp = hp })
     | _, _, _ -> Error("QUIC key derivation failed")
 
-let initial(connectionId: Blob): Stdlib.Result.Result<Stdlib.__QuicCrypto.Initial, String> =
+let initial(connectionId: Bytes): Stdlib.Result.Result<Stdlib.__QuicCrypto.Initial, String> =
   if Stdlib.Blob.__byteLength(connectionId) > 20 then Error("QUIC connection ID exceeds 20 bytes")
   else
     let salt = Stdlib.Blob.__fromInt64List([56, 118, 44, 247, 245, 89, 52, 179,
@@ -28,12 +28,12 @@ let initial(connectionId: Blob): Stdlib.Result.Result<Stdlib.__QuicCrypto.Initia
       | _, _ -> Error("QUIC initial key derivation failed")
     | _, _ -> Error("QUIC initial secret derivation failed")
 
-let nonce(iv: Blob, number: Int64): Stdlib.Result.Result<Blob, String> =
+let nonce(iv: Bytes, number: Int64): Stdlib.Result.Result<Bytes, String> =
   if Stdlib.Blob.__byteLength(iv) != 12 then Error("QUIC IV must have 12 bytes")
   else if number < 0 || number > 4611686018427387903 then Error("Invalid QUIC packet number")
   else Ok(Stdlib.__Tls13.__nonceBytes(iv, number, 0, []))
 
-let headerMask(key: Blob, sample: Blob): Stdlib.Result.Result<Blob, String> =
+let headerMask(key: Bytes, sample: Bytes): Stdlib.Result.Result<Bytes, String> =
   if Stdlib.Blob.__byteLength(key) != 16 || Stdlib.Blob.__byteLength(sample) != 16 then
     Error("QUIC AES-128 header protection requires 16-byte key and sample")
   else
@@ -57,22 +57,22 @@ let packetNumber(truncated: Int64, bytes: Int64, largest: Int64): Stdlib.Result.
         else candidate in
       if number > 4611686018427387903 then Error("Invalid QUIC packet number") else Ok(number)
 
-let __numberBytes(data: Blob, position: Int64, remaining: Int64, value: Int64): Int64 =
+let __numberBytes(data: Bytes, position: Int64, remaining: Int64, value: Int64): Int64 =
   if remaining == 0 then value
   else Stdlib.__QuicCrypto.__numberBytes(data, position + 1, remaining - 1,
          value * 256 + Stdlib.Blob.__getByte(data, position))
 
-let __maskedNumber(packet: Blob, offset: Int64, length: Int64, mask: Blob, index: Int64, bytes: List<Int64>): Blob =
+let __maskedNumber(packet: Bytes, offset: Int64, length: Int64, mask: Bytes, index: Int64, bytes: List<Int64>): Bytes =
   if index == length then Stdlib.Blob.__fromInt64List(Stdlib.List.reverse(bytes))
   else Stdlib.__QuicCrypto.__maskedNumber(packet, offset, length, mask, index + 1,
          Stdlib.List.push(bytes, Stdlib.Int64.bitwiseXor(Stdlib.Blob.__getByte(packet, offset + index),
            Stdlib.Blob.__getByte(mask, index + 1))))
 
-let __firstMask(first: Int64, mask: Blob): Int64 =
+let __firstMask(first: Int64, mask: Bytes): Int64 =
   let bits = if first >= 128 then 15 else 31 in
   Stdlib.Int64.bitwiseXor(first, Stdlib.Int64.bitwiseAnd(Stdlib.Blob.__getByte(mask, 0), bits))
 
-let __header(packet: Blob, offset: Int64, length: Int64, mask: Blob, first: Int64): Blob =
+let __header(packet: Bytes, offset: Int64, length: Int64, mask: Bytes, first: Int64): Bytes =
   Stdlib.Blob.concat([Stdlib.Blob.__fromInt64List([first]),
     Stdlib.__Http2Wire.__slice(packet, 1, offset - 1),
     Stdlib.__QuicCrypto.__maskedNumber(packet, offset, length, mask, 0, [])])
@@ -83,7 +83,7 @@ let __reserved(first: Int64): Bool =
 // The caller constructs a complete header, maintains unique packet numbers,
 // and applies congestion/AEAD usage limits. These pure helpers do not own a
 // connection, retransmission state, TLS authentication, or replay filtering.
-let seal(keys: Stdlib.__QuicCrypto.Keys, header: Blob, payload: Blob, number: Int64, offset: Int64): Stdlib.Result.Result<Blob, String> =
+let seal(keys: Stdlib.__QuicCrypto.Keys, header: Bytes, payload: Bytes, number: Int64, offset: Int64): Stdlib.Result.Result<Bytes, String> =
   let size = Stdlib.Blob.__byteLength(header) in
   if size == 0 || offset < 1 || offset >= size || size + Stdlib.Blob.__byteLength(payload) + 16 > 16624 then
     Error("Invalid QUIC packet bounds")
@@ -110,7 +110,7 @@ let seal(keys: Stdlib.__QuicCrypto.Keys, header: Blob, payload: Blob, number: In
 
 // The packet boundary and packet-number offset must be parsed from invariant
 // fields first; coalesced datagrams must be split before calling this helper.
-let openPacket(keys: Stdlib.__QuicCrypto.Keys, packet: Blob, offset: Int64, largest: Int64): Stdlib.Result.Result<Stdlib.__QuicCrypto.Opened, String> =
+let openPacket(keys: Stdlib.__QuicCrypto.Keys, packet: Bytes, offset: Int64, largest: Int64): Stdlib.Result.Result<Stdlib.__QuicCrypto.Opened, String> =
   let size = Stdlib.Blob.__byteLength(packet) in
   if offset < 1 || size > 16624 || offset > size - 20 then Error("Invalid QUIC packet bounds")
   else if Stdlib.Int64.bitwiseAnd(Stdlib.Blob.__getByte(packet, 0), 64) == 0 then Error("Invalid QUIC fixed bit")
@@ -138,7 +138,7 @@ let openPacket(keys: Stdlib.__QuicCrypto.Keys, packet: Blob, offset: Int64, larg
 
 // Retry uses public fixed keys: integrity binds it to the original connection
 // ID, but does not authenticate a server. TLS must still authenticate the peer.
-let retryTag(originalId: Blob, retry: Blob): Stdlib.Result.Result<Blob, String> =
+let retryTag(originalId: Bytes, retry: Bytes): Stdlib.Result.Result<Bytes, String> =
   let idLength = Stdlib.Blob.__byteLength(originalId) in
   let size = Stdlib.Blob.__byteLength(retry) in
   if idLength > 20 || size < 7 || size > 4096 then Error("Invalid QUIC Retry bounds")
@@ -157,7 +157,7 @@ let retryTag(originalId: Blob, retry: Blob): Stdlib.Result.Result<Blob, String> 
         let pseudo = Stdlib.Blob.concat([Stdlib.Blob.__fromInt64List([idLength]), originalId, retry]) in
         Stdlib.__AesGcm.encrypt(key, iv, pseudo, Stdlib.Blob.empty)
 
-let verifyRetry(originalId: Blob, packet: Blob): Stdlib.Result.Result<Bool, String> =
+let verifyRetry(originalId: Bytes, packet: Bytes): Stdlib.Result.Result<Bool, String> =
   let size = Stdlib.Blob.__byteLength(packet) in
   if size < 23 || size > 4112 then Error("Invalid QUIC Retry bounds")
   else

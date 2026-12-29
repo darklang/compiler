@@ -40,7 +40,7 @@ let __loop(context: Stdlib.HttpServer.Quic.Context, tls: Stdlib.__TlsServer.Cont
         | None -> abort("Secure HTTP listener has no native readiness watch")
         | Some(udp) ->
           let accepting = Stdlib.List.__lengthInt(round.owners) < 64z in
-          let writable = Stdlib.List.any(step.state.owners, fun owner -> Stdlib.Stream.__cellGet<List<Blob>>(owner.outbox) != []) in
+          let writable = Stdlib.List.any(step.state.owners, fun owner -> Stdlib.Stream.__cellGet<List<Bytes>>(owner.outbox) != []) in
           let listeners = [Stdlib.__Network.Interest { watch = listener.watch, readable = accepting, writable = false }, Stdlib.__Network.Interest { watch = udp, readable = true, writable = writable }] in
           let interests = listeners @ Stdlib.List.filterMap(round.owners, Stdlib.__TlsServer.__interest) in
           let timeout = if Stdlib.List.any(round.owners, Stdlib.__TlsServer.__immediate) then 0 else if step.state.owners != [] then 10 else 100 in

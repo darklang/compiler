@@ -1,5 +1,5 @@
 // small-buffer-reuse.e2e - Repeated temporary buffers must not consume the whole heap; live aliases stay immutable.
-let temporaryBuffer (byte: Int64) : Blob =
+let temporaryBuffer (byte: Int64) : Bytes =
   let pointer = __raw_alloc(256s64) in
   let _ = __raw_write_word(pointer, 0s64, 1s64) in
   let _ = __raw_write_word(pointer, 8s64, 240s64) in
@@ -44,7 +44,7 @@ let integerChurn (remaining: Int64) (total: Int64) : Int64 =
 
 integerChurn(1100000s64, 0s64) = stdout="55550000\n" stderr="" disable_opt_inline=true
 
-let largestBuffer () : Blob =
+let largestBuffer () : Bytes =
   let pointer = __raw_alloc(8192s64) in
   let _ = __raw_write_word(pointer, 0s64, 1s64) in
   let _ = __raw_write_word(pointer, 8s64, 8176s64) in
@@ -70,7 +70,7 @@ let retainedInteger (negative: Bool) (byte: Int64) : BigInt =
 
 let first = retainedInteger(false, 41s64) in let second = retainedInteger(true, 42s64) in let aliases = (first, [second]) in let _ = integerChurn(10000s64, 0s64) in let (positive, rest) = aliases in Stdlib.BigInt.__limb(positive, 0s64) + (match rest with | [negative] -> Stdlib.BigInt.__limb(negative, 0s64) + Stdlib.BigInt.__signedCount(negative) | _ -> -1s64) = stdout="80\n" stderr="" disable_opt_inline=true
 
-let largeBuffer (length: Int64) (byte: Int64) : Blob =
+let largeBuffer (length: Int64) (byte: Int64) : Bytes =
   let pointer = __raw_alloc (length + 16s64) in
   let _ = __raw_write_word(pointer, 0s64, 1s64) in
   let _ = __raw_write_word(pointer, 8s64, length) in

@@ -9,7 +9,7 @@
 
 (let prk = Stdlib.Blob.fromHex("9EC1ACCF6E69AF659370F3FDE47A6CCE33177DB448D4788EBF7A0AD44A171B6664DD69D9359E260653EF7099A93ECA74") in
  match prk with
- | Ok(key) -> Stdlib.__Tls13.hkdfExpand384(key, (Stdlib.String.toBlob("dark tls sha384")), 42s64)
+ | Ok(key) -> Stdlib.__Tls13.hkdfExpand384(key, (Stdlib.Utf8.encode("dark tls sha384")), 42s64)
              |> Stdlib.Result.map(Stdlib.Blob.toHex)
  | Error(_) -> Error("bad fixture"))
   = Ok("1000115B73C016818B74A92B2E28468249557DFD7B6D0638FC7C425046DC0277026EDA588E357766F0B4")
@@ -21,7 +21,7 @@
    match Stdlib.__Tls13.trafficKeys384(s) with
    | Error(message) -> Error(message)
    | Ok(keys) ->
-     match Stdlib.__Tls13.sealRecord(keys, 23s64, (Stdlib.String.toBlob("sha384 record"))) with
+     match Stdlib.__Tls13.sealRecord(keys, 23s64, (Stdlib.Utf8.encode("sha384 record"))) with
      | Error(message) -> Error(message)
      | Ok(sealed) ->
        match Stdlib.__Tls13.parseRecord(sealed.bytes) with

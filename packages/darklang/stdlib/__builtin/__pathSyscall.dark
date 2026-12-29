@@ -33,7 +33,7 @@ let syscallUtimensAt(path: String, a: Int64, an: Int64, m: Int64, mn: Int64): St
                 else Stdlib.Cli.__Posix.__unitResult(rc)))
         |> Stdlib.Result.mapError(fun error -> Stdlib.Cli.__Posix.__code(error))
 
-let syscallGetcwd(count: Int64): Stdlib.Result.Result<Blob, Int64> =
+let syscallGetcwd(count: Int64): Stdlib.Result.Result<Bytes, Int64> =
     let count = Builtin.__posixWidth32(count) in
     if count <= 0 then Error(22)
     else
@@ -44,7 +44,7 @@ let syscallGetcwd(count: Int64): Stdlib.Result.Result<Blob, Int64> =
         let _ = __mapped_free(buffer) in
         result
 
-let syscallFcntlGetPath(fd: BigInt): Stdlib.Result.Result<Blob, Int64> =
+let syscallFcntlGetPath(fd: BigInt): Stdlib.Result.Result<Bytes, Int64> =
     let fd = Builtin.__posixInt32(fd) in
     let buffer = __mapped_alloc(1024) in
     let rc = Stdlib.Cli.__Posix.__fcntlGetPath(fd, 50, buffer) in
@@ -53,7 +53,7 @@ let syscallFcntlGetPath(fd: BigInt): Stdlib.Result.Result<Blob, Int64> =
     let _ = __mapped_free(buffer) in
     result
 
-let syscallReadlinkAt(path: String, count: Int64): Stdlib.Result.Result<Blob, Int64> =
+let syscallReadlinkAt(path: String, count: Int64): Stdlib.Result.Result<Bytes, Int64> =
     let count = Builtin.__posixWidth32(count) in
     if count <= 0 then Error(22)
     else

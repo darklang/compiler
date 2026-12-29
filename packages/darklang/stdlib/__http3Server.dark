@@ -2,8 +2,8 @@
 module Darklang.Stdlib.__Http3Server
 
 type Context = { config: Stdlib.HttpServer.Config.Config, handler: Stdlib.Http.Request -> Stdlib.Http.Response, limit: Int64 }
-type Request = { message: Stdlib.__Http3Message.State, head: Stdlib.Option.Option<Stdlib.__Http2Fields.RequestHead>, chunks: List<Blob>, length: Int64, oversized: Bool }
-type Reply = { fields: List<(String * String)>, body: Blob, bytes: Blob, offset: Int64, position: Int64, encoded: Bool }
+type Request = { message: Stdlib.__Http3Message.State, head: Stdlib.Option.Option<Stdlib.__Http2Fields.RequestHead>, chunks: List<Bytes>, length: Int64, oversized: Bool }
+type Reply = { fields: List<(String * String)>, body: Bytes, bytes: Bytes, offset: Int64, position: Int64, encoded: Bool }
 type Message = RequestInput of Stdlib.__Http3Server.Request | ResponseOutput of Stdlib.__Http3Server.Reply
 type Active = { id: Int64, message: Stdlib.__Http3Server.Message, deadline: Int64 }
 type State = { wire: Stdlib.__Http3.State, streams: List<Stdlib.__Http3Server.Active>, seen: List<Int64>, granted: List<Int64>, total: Int64, deadline: Int64, goAwaySent: Bool }

@@ -1,5 +1,5 @@
 // Nullable pointer representations must preserve Option behavior and ownership.
-let identity (value: Stdlib.Option.Option<Blob>): Stdlib.Option.Option<Blob> = value
+let identity (value: Stdlib.Option.Option<Bytes>): Stdlib.Option.Option<Bytes> = value
 Stdlib.Option.isNone (identity(None)) = true // leak_check
 Stdlib.Option.isSome (identity (Some (Stdlib.Blob.fromString("ab")))) = true // leak_check
 match identity (Some (Stdlib.Blob.fromString("ab"))) with | Some(value) -> Stdlib.Blob.toString(value) | None -> Error("missing") = Ok("ab") // leak_check

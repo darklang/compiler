@@ -5,7 +5,7 @@ module ESelfTests =
     if Stdlib.BigInt.lessThanOrEqualTo(n, 1) then
       1
     else
-      Stdlib.BigInt.multiply(n, (factorial (Stdlib.BigInt.subtract(n, 1))))
+      Stdlib.Multiply.multiply(n, (factorial (Stdlib.BigInt.subtract(n, 1))))
 
 
   let fibonacci (n: BigInt): BigInt =
@@ -30,7 +30,7 @@ module ShadowingTest =
       ("base_case", 1)
     else
       let factorialWithShadowing = "shadowed"
-      let result = Stdlib.BigInt.multiply(n, ((ShadowingTest.factorialWithShadowing (Stdlib.BigInt.subtract(n, 1))) |> Stdlib.Tuple2.second))
+      let result = Stdlib.Multiply.multiply(n, ((ShadowingTest.factorialWithShadowing (Stdlib.BigInt.subtract(n, 1))) |> Stdlib.Tuple2.second))
       (factorialWithShadowing , result)
 
   let factorialWithShadowingError (n: BigInt): (String * BigInt) =
@@ -38,7 +38,7 @@ module ShadowingTest =
       ("base_case", 1)
     else
       let factorialWithShadowingError = "shadowed"
-      let result = Stdlib.BigInt.multiply(n, ((factorialWithShadowingError (Stdlib.BigInt.subtract(n, 1))) |> Stdlib.Tuple2.second))
+      let result = Stdlib.Multiply.multiply(n, ((factorialWithShadowingError (Stdlib.BigInt.subtract(n, 1))) |> Stdlib.Tuple2.second))
       (factorialWithShadowingError , result)
 
 

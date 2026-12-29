@@ -36,15 +36,15 @@ let __add(a: BigInt, b: BigInt, p: BigInt): BigInt =
 let __sub(a: BigInt, b: BigInt, p: BigInt): BigInt =
   Stdlib.__P256.__mod(Stdlib.BigInt.subtract(a, b), p)
 let __mul(a: BigInt, b: BigInt, p: BigInt): BigInt =
-  Stdlib.__P256.__mod(Stdlib.BigInt.multiply(a, b), p)
+  Stdlib.__P256.__mod(Stdlib.Multiply.multiply(a, b), p)
 let __scale(a: BigInt, factor: BigInt, p: BigInt): BigInt =
   Stdlib.__P256.__mul(a, factor, p)
 
-let __fromBytes(bytes: Blob, index: Int64, value: BigInt): BigInt =
+let __fromBytes(bytes: Bytes, index: Int64, value: BigInt): BigInt =
   if index == Stdlib.Blob.__byteLength(bytes) then value
   else
     Stdlib.__P256.__fromBytes(bytes, index + 1,
-      Stdlib.BigInt.add(Stdlib.BigInt.multiply(value, 256z),
+      Stdlib.BigInt.add(Stdlib.Multiply.multiply(value, 256z),
         Stdlib.BigInt.fromInt64(Stdlib.Blob.__getByte(bytes, index))))
 
 let __powMod(base: BigInt, exponent: BigInt, modulus: BigInt, acc: BigInt): BigInt =
@@ -125,7 +125,7 @@ let __onCurve(point: Stdlib.__P256.Affine, p: BigInt): Bool =
                   Stdlib.__P256.__b(), p) in
     left == right
 
-let __point(spki: Blob): Stdlib.Result.Result<Stdlib.__P256.Affine, String> =
+let __point(spki: Bytes): Stdlib.Result.Result<Stdlib.__P256.Affine, String> =
   let length = Stdlib.Blob.__byteLength(spki) in
   if length != 91 then Error("Invalid P-256 SubjectPublicKeyInfo")
   else
@@ -146,7 +146,7 @@ let __point(spki: Blob): Stdlib.Result.Result<Stdlib.__P256.Affine, String> =
           else Error("P-256 public point is not on curve")
     | None -> Error("Invalid P-256 SubjectPublicKeyInfo")
 
-let __signature(signature: Blob): Stdlib.Result.Result<(BigInt * BigInt), String> =
+let __signature(signature: Bytes): Stdlib.Result.Result<(BigInt * BigInt), String> =
   let length = Stdlib.Blob.__byteLength(signature) in
   if length < 70 || length > 72 then Error("Invalid P-256 ECDSA signature")
   else
@@ -192,7 +192,7 @@ let __multiplyBoth(u: BigInt, v: BigInt, g: Stdlib.__P256.Affine, q: Stdlib.__P2
       else doubled in
     Stdlib.__P256.__multiplyBoth(u, v, g, q, gq, index - 1, next, p)
 
-let verifySha256(spki: Blob, message: Blob, signature: Blob): Stdlib.Result.Result<Bool, String> =
+let verifySha256(spki: Bytes, message: Bytes, signature: Bytes): Stdlib.Result.Result<Bool, String> =
   match Stdlib.__P256.__point(spki) with
   | Error(error) -> Error(error)
   | Ok(q) ->

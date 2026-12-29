@@ -1,7 +1,7 @@
 // server.dark - four request handlers for the compiled-server benchmark.
 type Item = { id: Int64, name: String, tags: List<String>, score: Float }
 
-let echoJson (body: Blob) : String =
+let echoJson (body: Bytes) : String =
     match Stdlib.Json.parse<Item> (Stdlib.Result.withDefault((Stdlib.Blob.toString(body)), "")) with
     | Ok(item) -> Stdlib.Json.serialize<Item>({ item with id = item.id + 1s64 })
     | Error(_) -> "bad json"
@@ -19,7 +19,7 @@ let page (unit: Unit) : String =
                 [ Stdlib.Html.h1([], [ Stdlib.Html.text("Inventory") ]),
                   Stdlib.Html.htmlTagNode("table", [], (Stdlib.List.map((Stdlib.List.range(1s64, 200s64)), row))) ]) ]))
 
-let csvSum (body: Blob) : String =
+let csvSum (body: Bytes) : String =
     let lines = Stdlib.String.split((Stdlib.Result.withDefault((Stdlib.Blob.toString(body)), "")), "\n") in
     let total =
         Stdlib.List.fold(lines, 0s64, (fun acc line ->
@@ -35,7 +35,7 @@ let sortList (unit: Unit) : String =
     | Some(a), Some(b) -> Stdlib.Int64.toString(a) + " " + Stdlib.Int64.toString(b)
     | _, _ -> "empty"
 
-let answer (path: String) (body: Blob) : String =
+let answer (path: String) (body: Bytes) : String =
     if path == "/json" then echoJson(body)
     else if path == "/html" then page ()
     else if path == "/csv" then csvSum(body)
@@ -44,7 +44,7 @@ let answer (path: String) (body: Blob) : String =
     else "unknown"
 
 // c-trial: the answer is computed in a forked copy that is thrown away afterwards.
-let forked (path: String) (body: Blob) : String =
+let forked (path: String) (body: Bytes) : String =
     match Builtin.runtimeForkStart (fun () -> answer(path, body)) with
     | Ok(t) -> (match Builtin.runtimeForkResult(t, (-1s64)) with | Ok (Some(s)) -> s | _ -> "fork failed")
     | Error(_) -> "fork failed"

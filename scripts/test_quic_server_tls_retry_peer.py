@@ -25,8 +25,8 @@ from test_tls_server_hello import extension, hello, u16
 
 ROOT = Path(__file__).resolve().parents[1]
 PROBE = '''// server.dark - Exercise real server packet spaces through one TLS retry and Finished.
-let bytes (text: String) : Blob = Stdlib.Blob.fromHex(text) |> Stdlib.Result.withDefault(Stdlib.Blob.empty)
-let input () : Blob = bytes (Builtin.stdinReadLine (()))
+let bytes (text: String) : Bytes = Stdlib.Blob.fromHex(text) |> Stdlib.Result.withDefault(Stdlib.Blob.empty)
+let input () : Bytes = bytes (Builtin.stdinReadLine (()))
 let flush (socket: Stdlib.__Datagram.Socket) (peer: Stdlib.__Datagram.Endpoint) (state: Stdlib.__QuicServer.Flight) (now: Int64) (count: Int64) : Stdlib.Result.Result<Stdlib.__QuicServer.Flight, String> =
   if count == 0s64 then Ok(state) else Stdlib.__QuicServer.__flush(socket, peer, state, now) |> Stdlib.Result.andThen (fun next -> flush(socket, peer, next, (now + 10s64), (count - 1s64)))
 let exchange (socket: Stdlib.__Datagram.Socket) : Stdlib.Result.Result<Unit, String> =
@@ -50,7 +50,7 @@ let exchange (socket: Stdlib.__Datagram.Socket) : Stdlib.Result.Result<Unit, Str
                   Stdlib.printLine (Stdlib.Blob.toHex(ready.receiveSecret))
                   Stdlib.printLine("DONE")
                   Ok ()))))))
-let emit (_peer: Stdlib.__Datagram.Endpoint) (packet: Blob) (_timeout: Int64) : Stdlib.Result.Result<Unit, Int64> =
+let emit (_peer: Stdlib.__Datagram.Endpoint) (packet: Bytes) (_timeout: Int64) : Stdlib.Result.Result<Unit, Int64> =
   Stdlib.printLine ("PACKET " + Stdlib.Blob.toHex(packet))
   Ok ()
 let lifecycle = Stdlib.Stream.__new((fun _unit -> Some ()), (fun _unit -> ()))

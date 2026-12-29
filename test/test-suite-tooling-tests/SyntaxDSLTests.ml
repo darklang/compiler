@@ -73,9 +73,9 @@ let testRunsFormattingAndRoundtripChecks () =
   let testCase =
     {
       name = "canonical formatting";
-      source = "let x = 5 in Stdlib.Int64.add(x, 1)";
+      source = "let x = 5 in Stdlib.Add.add(x, 1)";
       expectedError = None;
-      expectedFormat = Some "let x = 5 in Stdlib.Int64.add(x, 1)";
+      expectedFormat = Some "let x = 5 in Stdlib.Add.add(x, 1)";
       roundtrip = true;
       sourceFile = "syntax.syntax";
     }

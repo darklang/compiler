@@ -3,12 +3,12 @@
 module Darklang.Stdlib.__Tls13Handshake
 
 type HandshakeSecrets = {
-  client: Blob,
-  server: Blob,
-  transcript: Blob
+  client: Bytes,
+  server: Bytes,
+  transcript: Bytes
 }
 
-type HandshakeFrame = { kind: Int64, body: Blob, raw: Blob, remaining: Blob }
+type HandshakeFrame = { kind: Int64, body: Bytes, raw: Bytes, remaining: Bytes }
 
 type FlightPhase =
   | AwaitExtensions
@@ -22,27 +22,27 @@ type FlightPhase =
 type ServerFlight = {
   cipherSuite: Int64,
   serverKeys: Stdlib.__Tls13.TrafficKeys,
-  clientHandshakeSecret: Blob,
-  serverHandshakeSecret: Blob,
-  transcript: Blob,
-  pending: Blob,
+  clientHandshakeSecret: Bytes,
+  serverHandshakeSecret: Bytes,
+  transcript: Bytes,
+  pending: Bytes,
   phase: Stdlib.__Tls13Handshake.FlightPhase,
-  unverifiedCertificate: Stdlib.Option.Option<Blob>,
-  unverifiedCertificateVerify: Stdlib.Option.Option<Blob>
+  unverifiedCertificate: Stdlib.Option.Option<Bytes>,
+  unverifiedCertificateVerify: Stdlib.Option.Option<Bytes>
 }
 
-let __wholeHandshake(message: Blob, kind: Int64): Bool =
+let __wholeHandshake(message: Bytes, kind: Int64): Bool =
   let length = Stdlib.Blob.__byteLength(message) in
   length >= 4 && Stdlib.Blob.__getByte(message, 0) == kind &&
   Stdlib.__Tls13.__read24(message, 1) == length - 4
 
-let __or32(bytes: Blob, index: Int64, acc: Int64): Int64 =
+let __or32(bytes: Bytes, index: Int64, acc: Int64): Int64 =
   if index == 32 then acc
   else Stdlib.__Tls13Handshake.__or32(bytes, index + 1,
          Stdlib.Int64.bitwiseOr(acc, Stdlib.Blob.__getByte(bytes, index)))
 
 // RFC 8446, §7.1: early_secret -> derived -> handshake_secret.
-let __deriveHandshakeSecretsTranscript(sharedSecret: Blob, transcript: Blob): Stdlib.Result.Result<Stdlib.__Tls13Handshake.HandshakeSecrets, String> =
+let __deriveHandshakeSecretsTranscript(sharedSecret: Bytes, transcript: Bytes): Stdlib.Result.Result<Stdlib.__Tls13Handshake.HandshakeSecrets, String> =
   if Stdlib.Blob.__byteLength(sharedSecret) != 32 then
     Error("TLS X25519 shared secret must be 32 bytes")
   else if Stdlib.__Tls13Handshake.__or32(sharedSecret, 0, 0) == 0 then
@@ -67,13 +67,13 @@ let __deriveHandshakeSecretsTranscript(sharedSecret: Blob, transcript: Blob): St
                 Ok(Stdlib.__Tls13Handshake.HandshakeSecrets {
                   client = client, server = server, transcript = transcript })
 
-let deriveHandshakeSecrets(sharedSecret: Blob, clientHello: Blob, serverHello: Blob): Stdlib.Result.Result<Stdlib.__Tls13Handshake.HandshakeSecrets, String> =
+let deriveHandshakeSecrets(sharedSecret: Bytes, clientHello: Bytes, serverHello: Bytes): Stdlib.Result.Result<Stdlib.__Tls13Handshake.HandshakeSecrets, String> =
   if Stdlib.Blob.__byteLength(sharedSecret) != 32 then Error("TLS X25519 shared secret must be 32 bytes")
   else if Stdlib.__Tls13Handshake.__or32(sharedSecret, 0, 0) == 0 then Error("TLS X25519 shared secret is zero")
   else if Stdlib.Bool.not(Stdlib.__Tls13Handshake.__wholeHandshake(clientHello, 1)) || Stdlib.Bool.not(Stdlib.__Tls13Handshake.__wholeHandshake(serverHello, 2)) then Error("TLS handshake transcript requires complete ClientHello and ServerHello")
   else Stdlib.__Tls13Handshake.__deriveHandshakeSecretsTranscript(sharedSecret, Stdlib.Blob.concat([clientHello, serverHello]))
 
-let deriveHandshakeSecrets384(sharedSecret: Blob, clientHello: Blob, serverHello: Blob): Stdlib.Result.Result<Stdlib.__Tls13Handshake.HandshakeSecrets, String> =
+let deriveHandshakeSecrets384(sharedSecret: Bytes, clientHello: Bytes, serverHello: Bytes): Stdlib.Result.Result<Stdlib.__Tls13Handshake.HandshakeSecrets, String> =
   if Stdlib.Blob.__byteLength(sharedSecret) != 32 then
     Error("TLS X25519 shared secret must be 32 bytes")
   else if Stdlib.__Tls13Handshake.__or32(sharedSecret, 0, 0) == 0 then
@@ -100,7 +100,7 @@ let deriveHandshakeSecrets384(sharedSecret: Blob, clientHello: Blob, serverHello
                 Ok(Stdlib.__Tls13Handshake.HandshakeSecrets {
                   client = client, server = server, transcript = transcript })
 
-let finishedVerifyData(trafficSecret: Blob, transcript: Blob): Stdlib.Result.Result<Blob, String> =
+let finishedVerifyData(trafficSecret: Bytes, transcript: Bytes): Stdlib.Result.Result<Bytes, String> =
   if Stdlib.Blob.__byteLength(trafficSecret) != 32 then
     Error("TLS handshake traffic secret must be 32 bytes")
   else
@@ -109,7 +109,7 @@ let finishedVerifyData(trafficSecret: Blob, transcript: Blob): Stdlib.Result.Res
     | Ok(key) ->
         Ok(Stdlib.Crypto.sha256hmac(key, Stdlib.Crypto.sha256(transcript)))
 
-let finishedVerifyData384(trafficSecret: Blob, transcript: Blob): Stdlib.Result.Result<Blob, String> =
+let finishedVerifyData384(trafficSecret: Bytes, transcript: Bytes): Stdlib.Result.Result<Bytes, String> =
   if Stdlib.Blob.__byteLength(trafficSecret) != 48 then
     Error("TLS SHA-384 handshake traffic secret must be 48 bytes")
   else
@@ -118,14 +118,14 @@ let finishedVerifyData384(trafficSecret: Blob, transcript: Blob): Stdlib.Result.
     | Ok(key) ->
         Ok(Stdlib.Crypto.__sha384hmac(key, Stdlib.Crypto.sha384(transcript)))
 
-let __sameBytes(a: Blob, b: Blob, index: Int64, difference: Int64): Bool =
+let __sameBytes(a: Bytes, b: Bytes, index: Int64, difference: Int64): Bool =
   if index == Stdlib.Blob.__byteLength(a) then difference == 0
   else Stdlib.__Tls13Handshake.__sameBytes(a, b, index + 1,
          Stdlib.Int64.bitwiseOr(difference,
            Stdlib.Int64.bitwiseXor(Stdlib.Blob.__getByte(a, index),
              Stdlib.Blob.__getByte(b, index))))
 
-let parseHandshakeFrame(data: Blob): Stdlib.Result.Result<Stdlib.__Tls13Handshake.HandshakeFrame, Stdlib.__Tls13.RecordError> =
+let parseHandshakeFrame(data: Bytes): Stdlib.Result.Result<Stdlib.__Tls13Handshake.HandshakeFrame, Stdlib.__Tls13.RecordError> =
   let length = Stdlib.Blob.__byteLength(data) in
   if length < 4 then Error(Stdlib.__Tls13.RecordError.Incomplete)
   else
@@ -141,7 +141,7 @@ let parseHandshakeFrame(data: Blob): Stdlib.Result.Result<Stdlib.__Tls13Handshak
         remaining = Stdlib.Blob.slice(data, bodyLength + 4,
                       length - bodyLength - 4) })
 
-let startServerFlightForSuite(sharedSecret: Blob, clientHello: Blob, serverHello: Blob, cipherSuite: Int64): Stdlib.Result.Result<Stdlib.__Tls13Handshake.ServerFlight, String> =
+let startServerFlightForSuite(sharedSecret: Bytes, clientHello: Bytes, serverHello: Bytes, cipherSuite: Int64): Stdlib.Result.Result<Stdlib.__Tls13Handshake.ServerFlight, String> =
   let secrets =
     if cipherSuite == 4865 || cipherSuite == 4867 then
       Stdlib.__Tls13Handshake.deriveHandshakeSecrets(sharedSecret, clientHello, serverHello)
@@ -168,10 +168,10 @@ let startServerFlightForSuite(sharedSecret: Blob, clientHello: Blob, serverHello
             unverifiedCertificate = None,
             unverifiedCertificateVerify = None })
 
-let startServerFlight(sharedSecret: Blob, clientHello: Blob, serverHello: Blob): Stdlib.Result.Result<Stdlib.__Tls13Handshake.ServerFlight, String> =
+let startServerFlight(sharedSecret: Bytes, clientHello: Bytes, serverHello: Bytes): Stdlib.Result.Result<Stdlib.__Tls13Handshake.ServerFlight, String> =
   Stdlib.__Tls13Handshake.startServerFlightForSuite(sharedSecret, clientHello, serverHello, 4865)
 
-let __advance(state: Stdlib.__Tls13Handshake.ServerFlight, phase: Stdlib.__Tls13Handshake.FlightPhase, message: Stdlib.__Tls13Handshake.HandshakeFrame, certificate: Stdlib.Option.Option<Blob>, certificateVerify: Stdlib.Option.Option<Blob>): Stdlib.__Tls13Handshake.ServerFlight =
+let __advance(state: Stdlib.__Tls13Handshake.ServerFlight, phase: Stdlib.__Tls13Handshake.FlightPhase, message: Stdlib.__Tls13Handshake.HandshakeFrame, certificate: Stdlib.Option.Option<Bytes>, certificateVerify: Stdlib.Option.Option<Bytes>): Stdlib.__Tls13Handshake.ServerFlight =
   Stdlib.__Tls13Handshake.ServerFlight {
     cipherSuite = state.cipherSuite,
     serverKeys = state.serverKeys,
@@ -231,7 +231,7 @@ let __processFrame(state: Stdlib.__Tls13Handshake.ServerFlight, frame: Stdlib.__
   | ServerFinished ->
       Error("Unexpected TLS handshake message after Finished")
 
-let __withPending(state: Stdlib.__Tls13Handshake.ServerFlight, pending: Blob): Stdlib.__Tls13Handshake.ServerFlight =
+let __withPending(state: Stdlib.__Tls13Handshake.ServerFlight, pending: Bytes): Stdlib.__Tls13Handshake.ServerFlight =
   Stdlib.__Tls13Handshake.ServerFlight {
     cipherSuite = state.cipherSuite,
     serverKeys = state.serverKeys,
@@ -255,7 +255,7 @@ let __withKeys(state: Stdlib.__Tls13Handshake.ServerFlight, keys: Stdlib.__Tls13
     unverifiedCertificate = state.unverifiedCertificate,
     unverifiedCertificateVerify = state.unverifiedCertificateVerify }
 
-let __consumeFrames(state: Stdlib.__Tls13Handshake.ServerFlight, buffer: Blob): Stdlib.Result.Result<Stdlib.__Tls13Handshake.ServerFlight, String> =
+let __consumeFrames(state: Stdlib.__Tls13Handshake.ServerFlight, buffer: Bytes): Stdlib.Result.Result<Stdlib.__Tls13Handshake.ServerFlight, String> =
   if Stdlib.Blob.__byteLength(buffer) > 1048580 then
     Error("TLS handshake buffer exceeds size limit")
   else if Stdlib.Blob.__byteLength(buffer) == 0 then Ok(state)
@@ -275,7 +275,7 @@ let __consumeFrames(state: Stdlib.__Tls13Handshake.ServerFlight, buffer: Blob): 
 
 // QUIC supplies CRYPTO bytes after packet authentication and stream ordering.
 // It has no TLS record encryption or record sequence counters.
-let consumeServerHandshake(state: Stdlib.__Tls13Handshake.ServerFlight, bytes: Blob): Stdlib.Result.Result<Stdlib.__Tls13Handshake.ServerFlight, String> =
+let consumeServerHandshake(state: Stdlib.__Tls13Handshake.ServerFlight, bytes: Bytes): Stdlib.Result.Result<Stdlib.__Tls13Handshake.ServerFlight, String> =
   if state.phase == Stdlib.__Tls13Handshake.FlightPhase.ServerFinished then
     Error("TLS server handshake already finished")
   else
@@ -298,19 +298,19 @@ let consumeServerRecord(state: Stdlib.__Tls13Handshake.ServerFlight, record: Std
               opened.nextKeys), buffered)
 
 // Reassemble plaintext or authenticated handshake fragments across records.
-type Message = { kind: Int64, bytes: Blob, body: Blob }
-type Decoder = { pending: Blob }
+type Message = { kind: Int64, bytes: Bytes, body: Bytes }
+type Decoder = { pending: Bytes }
 type Feed = { messages: List<Stdlib.__Tls13Handshake.Message>, next: Stdlib.__Tls13Handshake.Decoder }
 
 val empty =
   Stdlib.__Tls13Handshake.Decoder { pending = Stdlib.Blob.empty }
 
-let __read24(data: Blob, offset: Int64): Int64 =
+let __read24(data: Bytes, offset: Int64): Int64 =
   Stdlib.Blob.__getByte(data, offset) * 65536
   + Stdlib.Blob.__getByte(data, offset + 1) * 256
   + Stdlib.Blob.__getByte(data, offset + 2)
 
-let __scan(data: Blob, position: Int64, count: Int64, acc: List<Stdlib.__Tls13Handshake.Message>): Stdlib.Result.Result<Stdlib.__Tls13Handshake.Feed, String> =
+let __scan(data: Bytes, position: Int64, count: Int64, acc: List<Stdlib.__Tls13Handshake.Message>): Stdlib.Result.Result<Stdlib.__Tls13Handshake.Feed, String> =
   let remaining = Stdlib.Blob.__byteLength(data) - position in
   if remaining == 0 then
     Ok(Stdlib.__Tls13Handshake.Feed {
@@ -344,7 +344,7 @@ let __scan(data: Blob, position: Int64, count: Int64, acc: List<Stdlib.__Tls13Ha
 // Feed only the handshake payload of a plaintext or authenticated TLS record.
 // The caller validates record content type and decides when to add raw message
 // bytes to the transcript; unverified messages must not advance authentication.
-let feed(decoder: Stdlib.__Tls13Handshake.Decoder, fragment: Blob): Stdlib.Result.Result<Stdlib.__Tls13Handshake.Feed, String> =
+let feed(decoder: Stdlib.__Tls13Handshake.Decoder, fragment: Bytes): Stdlib.Result.Result<Stdlib.__Tls13Handshake.Feed, String> =
   let fragmentLength = Stdlib.Blob.__byteLength(fragment) in
   let pendingLength = Stdlib.Blob.__byteLength(decoder.pending) in
   if fragmentLength > 16384 || pendingLength > 524291 then

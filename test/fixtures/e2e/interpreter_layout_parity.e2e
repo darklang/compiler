@@ -150,4 +150,4 @@ let armBodyWithLaterMatch (json: Stdlib.AltJson.Json): Int64 =
 let spacedMinus (parts: List<String>) : Int64 =
   Stdlib.List.length(parts) - 1s64
 [spacedMinus(["a", "b"]), spacedMinus([])] = [1s64, -1s64]
-Stdlib.Int64.add(1s64, -1s64) = 0s64
+Stdlib.Add.add(1s64, -1s64) = 0s64

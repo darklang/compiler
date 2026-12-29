@@ -1,14 +1,14 @@
 // __QuicSpace.dark - Pure per-encryption-level replay, CRYPTO, ACK and retransmission ownership.
 module Darklang.Stdlib.__QuicSpace
 
-type Transmission = { token: Int64, payload: Blob, probe: Bool }
+type Transmission = { token: Int64, payload: Bytes, probe: Bool }
 type State = {
   received: Stdlib.__QuicAck.State, recovery: Stdlib.__QuicRecovery.State,
   crypto: Stdlib.__QuicReassembly.State, queued: List<Stdlib.__QuicSpace.Transmission>,
   nextToken: Int64, ackPending: Bool
 }
 type Receipt = { state: Stdlib.__QuicSpace.State, fresh: Bool }
-type Plan = { payload: Blob, reliable: Blob, token: Int64, probe: Bool, queued: Bool, ackEliciting: Bool }
+type Plan = { payload: Bytes, reliable: Bytes, token: Int64, probe: Bool, queued: Bool, ackEliciting: Bool }
 
 let __state(state: Stdlib.__QuicSpace.State, received: Stdlib.__QuicAck.State, recovery: Stdlib.__QuicRecovery.State, crypto: Stdlib.__QuicReassembly.State, queued: List<Stdlib.__QuicSpace.Transmission>, nextToken: Int64, ackPending: Bool): Stdlib.__QuicSpace.State =
   Stdlib.__QuicSpace.State { received = received, recovery = recovery, crypto = crypto,
@@ -21,7 +21,7 @@ let create(): Stdlib.Result.Result<Stdlib.__QuicSpace.State, String> =
       queued = [], nextToken = 0, ackPending = false })
   | _, _ -> Error("QUIC packet space creation failed")
 
-let queue(state: Stdlib.__QuicSpace.State, payload: Blob): Stdlib.Result.Result<Stdlib.__QuicSpace.State, String> =
+let queue(state: Stdlib.__QuicSpace.State, payload: Bytes): Stdlib.Result.Result<Stdlib.__QuicSpace.State, String> =
   if Stdlib.Blob.__byteLength(payload) == 0 || Stdlib.Blob.__byteLength(payload) > 1000 then Error("Invalid QUIC reliable frame size")
   else if Stdlib.List.__lengthInt(state.queued) >= 2048z || state.nextToken == 4611686018427387903 then Error("QUIC send queue exhausted")
   else Ok(Stdlib.__QuicSpace.__state(state, state.received, state.recovery, state.crypto,

@@ -1,6 +1,6 @@
 // lambda_record_field_ownership.e2e - Infer concrete record-field constraints on callback parameters before ownership lowering.
 type WrappedWords = { words: List<String>, stopped: Bool }
-type WrappedBytes = { bytes: Blob, stopped: Bool }
+type WrappedBytes = { bytes: Bytes, stopped: Bool }
 type GenericWords<'a> = { words: List<a> }
 type ConcreteWords = GenericWords<String>
 let wrapFreshWords (choose: Bool) : Stdlib.Result.Result<WrappedWords, String> =
@@ -9,7 +9,7 @@ let wrapFreshWords (choose: Bool) : Stdlib.Result.Result<WrappedWords, String> =
   if choose then again(words) else again([])
 let wrapFreshBytes (choose: Bool) : WrappedBytes =
   let again = fun bytes -> WrappedBytes { bytes = bytes, stopped = false } in
-  let bytes = Stdlib.String.toBlob("fresh retained bytes") in
+  let bytes = Stdlib.Utf8.encode("fresh retained bytes") in
   if choose then again(bytes) else again(Stdlib.Blob.empty)
 let wrapAliasWords (choose: Bool) : ConcreteWords =
   let again = fun words -> ConcreteWords { words = words } in
@@ -17,6 +17,6 @@ let wrapAliasWords (choose: Bool) : ConcreteWords =
   if choose then again(words) else again([])
 match wrapFreshWords(true) with | Ok(value) -> value.words | Error(_) -> [] = ["fresh", "retained", "words"]
 match wrapFreshWords(false) with | Ok(value) -> value.words | Error(_) -> ["error"] = []
-Stdlib.Blob.toList((wrapFreshBytes(true)).bytes) = Stdlib.Blob.toList (Stdlib.String.toBlob("fresh retained bytes"))
+Stdlib.Blob.toList((wrapFreshBytes(true)).bytes) = Stdlib.Blob.toList (Stdlib.Utf8.encode("fresh retained bytes"))
 Stdlib.Blob.length((wrapFreshBytes(false)).bytes) = 0s64
 (wrapAliasWords(true)).words = ["fresh", "retained", "words"]

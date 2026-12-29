@@ -7,7 +7,7 @@ type Lease = { state: Stdlib.__Http1Pool.State, transport: Stdlib.Option.Option<
 type Read = { response: Stdlib.HttpClient.__Received, reusable: Bool }
 type Reusable = Http1 of Stdlib.__HttpTransport.Transport | Http2 of Stdlib.__Http2Pool.Entry | Http3 of Stdlib.__Http3Pool.Entry
 type Completed = { response: Stdlib.HttpClient.__Received, reusable: Stdlib.Option.Option<Stdlib.__Http1Pool.Reusable> }
-type StreamHead = { head: Stdlib.__HttpWire.ParsedResponseHead, wire: Blob }
+type StreamHead = { head: Stdlib.__HttpWire.ParsedResponseHead, wire: Bytes }
 type StreamOpened = Http1 of Stdlib.__HttpTransport.Transport | Http2 of Stdlib.__Http2Pool.Entry | Http3 of Stdlib.__Http3Pool.Entry
 
 val empty = Stdlib.__Http1Pool.State { entries = [] }
@@ -45,7 +45,7 @@ let __closeHeader(headers: List<(String * String)>): Bool =
   Stdlib.List.any(headers, fun header -> let (name, value) = header in
     Stdlib.String.toLowercase(name) == "connection" && Stdlib.List.any(Stdlib.String.split(value, ","), fun token -> Stdlib.String.toLowercase(Stdlib.String.trim(token)) == "close"))
 
-let reusable(method: String, wire: Blob, remaining: Blob): Bool =
+let reusable(method: String, wire: Bytes, remaining: Bytes): Bool =
   if method == "CONNECT" || Stdlib.Blob.__byteLength(remaining) != 0 then false
   else match Stdlib.__HttpWire.__line(wire, 0), Stdlib.__HttpWire.parseResponseHead(method, wire) with
   | Ok((line, _next)), Ok(head) ->
@@ -56,7 +56,7 @@ let reusable(method: String, wire: Blob, remaining: Blob): Bool =
 let __error(message: String): Stdlib.HttpClient.RequestError =
   Stdlib.HttpClient.__failure(message)
 
-let streamHead(transport: Stdlib.__HttpTransport.Transport, method: String, buffer: Blob, informational: Int64): Stdlib.Result.Result<Stdlib.__Http1Pool.StreamHead, Stdlib.HttpClient.RequestError> =
+let streamHead(transport: Stdlib.__HttpTransport.Transport, method: String, buffer: Bytes, informational: Int64): Stdlib.Result.Result<Stdlib.__Http1Pool.StreamHead, Stdlib.HttpClient.RequestError> =
   if Stdlib.Blob.__byteLength(buffer) > 65536 || informational > 8 then Error(Stdlib.HttpClient.__ioFailure("Response head is too large"))
   else match Stdlib.__HttpWire.parseResponseHead(method, buffer) with
   | Ok(head) ->
@@ -68,7 +68,7 @@ let streamHead(transport: Stdlib.__HttpTransport.Transport, method: String, buff
     if Stdlib.Blob.__byteLength(bytes) == 0 then Error(Stdlib.HttpClient.__ioFailure("Connection closed before the response head"))
     else Stdlib.__Http1Pool.streamHead(transport, method, Stdlib.Blob.concat([buffer, bytes]), informational))
 
-let openStream(trusted: Bool, roots: Stdlib.Option.Option<List<Blob>>, alternatives: List<Stdlib.__HttpsService.Service>, prepared: Stdlib.HttpClient.__Prepared, headers: List<(String * String)>, body: Blob): Stdlib.Result.Result<Stdlib.__Http1Pool.StreamOpened, Stdlib.HttpClient.RequestError> =
+let openStream(trusted: Bool, roots: Stdlib.Option.Option<List<Bytes>>, alternatives: List<Stdlib.__HttpsService.Service>, prepared: Stdlib.HttpClient.__Prepared, headers: List<(String * String)>, body: Bytes): Stdlib.Result.Result<Stdlib.__Http1Pool.StreamOpened, Stdlib.HttpClient.RequestError> =
   Stdlib.HttpClient.__connectAlternatives(prepared.url, trusted, roots, alternatives) |> Stdlib.Result.andThen(fun connected ->
     match connected with
     | Quic(ready) ->
@@ -91,7 +91,7 @@ let openStream(trusted: Bool, roots: Stdlib.Option.Option<List<Blob>>, alternati
 let __response(parsed: Stdlib.__HttpWire.ParsedResponse): Stdlib.HttpClient.__Received =
   Stdlib.HttpClient.__Received { statusCode = parsed.statusCode, headers = parsed.headers, body = parsed.body }
 
-let __read(transport: Stdlib.__HttpTransport.Transport, method: String, buffer: Blob, informational: Int64): Stdlib.Result.Result<Stdlib.__Http1Pool.Read, Stdlib.HttpClient.RequestError> =
+let __read(transport: Stdlib.__HttpTransport.Transport, method: String, buffer: Bytes, informational: Int64): Stdlib.Result.Result<Stdlib.__Http1Pool.Read, Stdlib.HttpClient.RequestError> =
   if Stdlib.Blob.__byteLength(buffer) > 104923136 || informational > 8 then Error(Stdlib.HttpClient.__ioFailure("Response is too large"))
   else match Stdlib.__HttpWire.parseResponse(method, false, buffer) with
   | Ok(parsed) ->
@@ -116,7 +116,7 @@ let __exchange(transport: Stdlib.__HttpTransport.Transport, prepared: Stdlib.Htt
     if read.reusable && transport.idle () then Ok(Stdlib.__Http1Pool.Completed { response = read.response, reusable = Some(Http1(transport)) })
     else let _ = Stdlib.__HttpTransport.close(transport) in Ok(Stdlib.__Http1Pool.Completed { response = read.response, reusable = None })
 
-let perform(loan: Stdlib.Option.Option<Stdlib.__HttpTransport.Transport>, trusted: Bool, roots: Stdlib.Option.Option<List<Blob>>, alternatives: List<Stdlib.__HttpsService.Service>, prepared: Stdlib.HttpClient.__Prepared, headers: List<(String * String)>, body: Blob): Stdlib.Result.Result<Stdlib.__Http1Pool.Completed, Stdlib.HttpClient.RequestError> =
+let perform(loan: Stdlib.Option.Option<Stdlib.__HttpTransport.Transport>, trusted: Bool, roots: Stdlib.Option.Option<List<Bytes>>, alternatives: List<Stdlib.__HttpsService.Service>, prepared: Stdlib.HttpClient.__Prepared, headers: List<(String * String)>, body: Bytes): Stdlib.Result.Result<Stdlib.__Http1Pool.Completed, Stdlib.HttpClient.RequestError> =
   match loan with
   | Some(transport) -> Stdlib.__Http1Pool.__exchange(transport, prepared)
   | None ->

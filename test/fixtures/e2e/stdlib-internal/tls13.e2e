@@ -41,7 +41,7 @@
      | Ok(value) -> Stdlib.Blob.toHex(value))
   = "CBEE7571C611039CA327A2E879DFCD45"
 
-(Stdlib.__Tls13.serializePlaintext(22s64, (Stdlib.String.toBlob("abc")))
+(Stdlib.__Tls13.serializePlaintext(22s64, (Stdlib.Utf8.encode("abc")))
  |> Stdlib.Result.map(Stdlib.Blob.toHex))
   = Ok("1603030003616263")
 

@@ -33,7 +33,7 @@ match Stdlib.Cli.__Args.get(0), Stdlib.Cli.__Args.get(1), Stdlib.Cli.__Args.get(
     | Ok(roots) ->
       let url = "https://localhost:" + port + "/" + mode in
       let method = if mode == "head" then "HEAD" else "POST" in
-      let requestBody = Stdlib.String.toBlob (Stdlib.String.join((Stdlib.List.repeat(70, (Stdlib.String.repeat("x", 1000)))), "")) in
+      let requestBody = Stdlib.Utf8.encode (Stdlib.String.join((Stdlib.List.repeat(70, (Stdlib.String.repeat("x", 1000)))), "")) in
       if mode == "buffered" || mode == "early-buffered" then
         match Stdlib.HttpClient.__requestTrustedWithRoots(roots, method, url, [], requestBody) with
         | Error(_) -> Stdlib.printLine("REQUEST ERROR")
@@ -50,7 +50,7 @@ match Stdlib.Cli.__Args.get(0), Stdlib.Cli.__Args.get(1), Stdlib.Cli.__Args.get(
 
 SERVER = '''// server.dark - HTTP/1.1 and prior-knowledge HTTP/2 share routing and ownership.
 let handler (req: Stdlib.Http.Request) : Stdlib.Http.Response =
-  let body = if Stdlib.String.endsWith(req.url, "/big") then Stdlib.String.toBlob (Stdlib.String.join((Stdlib.List.repeat(70, (Stdlib.String.repeat("b", 1000)))), "")) else req.body in
+  let body = if Stdlib.String.endsWith(req.url, "/big") then Stdlib.Utf8.encode (Stdlib.String.join((Stdlib.List.repeat(70, (Stdlib.String.repeat("b", 1000)))), "")) else req.body in
   Stdlib.Http.responseWithHeaders(body, [("set-cookie", "a=1"), ("set-cookie", "b=2")], 200)
 
 match Stdlib.Cli.__Args.int64(0) with

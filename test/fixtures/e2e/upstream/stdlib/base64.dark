@@ -1,4 +1,4 @@
-// Stdlib.Base64 — decode returns Result<Blob, String>;
+// Stdlib.Base64 — decode returns Result<Bytes, String>;
 // encode / urlEncode take Blob.
 
 // TODO: try decoding values with incorrect padding

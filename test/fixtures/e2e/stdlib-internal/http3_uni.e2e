@@ -1,5 +1,5 @@
 // http3_uni.e2e - Critical stream uniqueness independent of QUIC stream numbers.
-let uniReceive (state: Stdlib.__Http3Uni.State) (id: Int64) (bytes: Blob) (finished: Bool) (reset: Bool) : Stdlib.Result.Result<Stdlib.__Http3Uni.Received, String> =
+let uniReceive (state: Stdlib.__Http3Uni.State) (id: Int64) (bytes: Bytes) (finished: Bool) (reset: Bool) : Stdlib.Result.Result<Stdlib.__Http3Uni.Received, String> =
   Stdlib.__Http3Uni.receive(state, id, bytes, finished, reset) |> Stdlib.Result.mapError (fun error -> error.message)
 uniReceive((Stdlib.__Http3Uni.create(true)), 2s64, Stdlib.Blob.empty, false, false) = Error("Invalid peer HTTP/3 unidirectional stream")
 uniReceive((Stdlib.__Http3Uni.create(true)), 3s64, (Stdlib.Blob.fromHex("000400") |> Stdlib.Result.withDefault(Stdlib.Blob.empty)), false, false) |> Stdlib.Result.map (fun received -> (received.state.controlId, received.events)) = Ok ((Some(3s64), [Settings([])]))

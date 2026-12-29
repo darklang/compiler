@@ -3,10 +3,10 @@
 module Darklang.Stdlib.__QpackEncoder
 
 type Section = { stream: Int64, required: Int64, references: List<Int64> }
-type State = { maximum: Int64, capacity: Int64, blocked: Int64, known: Int64, inserted: Int64, entries: List<Stdlib.__QpackDecoder.Entry>, sections: List<Stdlib.__QpackEncoder.Section>, pending: Blob, instructions: Blob }
-type Encoded = { state: Stdlib.__QpackEncoder.State, bytes: Blob, instructions: Blob }
-type Field = Literal of Blob | Reference of Int64
-type Selected = { state: Stdlib.__QpackEncoder.State, fields: List<Stdlib.__QpackEncoder.Field>, references: List<Int64>, instructions: List<Blob>, budget: Int64 }
+type State = { maximum: Int64, capacity: Int64, blocked: Int64, known: Int64, inserted: Int64, entries: List<Stdlib.__QpackDecoder.Entry>, sections: List<Stdlib.__QpackEncoder.Section>, pending: Bytes, instructions: Bytes }
+type Encoded = { state: Stdlib.__QpackEncoder.State, bytes: Bytes, instructions: Bytes }
+type Field = Literal of Bytes | Reference of Int64
+type Selected = { state: Stdlib.__QpackEncoder.State, fields: List<Stdlib.__QpackEncoder.Field>, references: List<Int64>, instructions: List<Bytes>, budget: Int64 }
 
 let create(maximum: Int64, blocked: Int64): Stdlib.Result.Result<Stdlib.__QpackEncoder.State, String> =
   if maximum < 0 || maximum > 4611686018427387903 || blocked < 0 || blocked > 4611686018427387903 then Error("Invalid QPACK encoder settings")
@@ -43,18 +43,18 @@ let __canReference(state: Stdlib.__QpackEncoder.State, stream: Int64, index: Int
       (Stdlib.List.any(state.sections, fun section -> section.stream == stream && section.required > state.known) ||
         Stdlib.__QpackEncoder.__blockedStreams(state.sections, state.known, []) < state.blocked))
 
-let __literal(field: (String * String)): Blob =
+let __literal(field: (String * String)): Bytes =
   // The stateless encoder validates and preserves the never-indexed policy.
   match Stdlib.__Qpack.encode([field]) with
   | Error(_) -> Builtin.crash("Validated QPACK field rejected")
   | Ok(bytes) -> Stdlib.__Http2Wire.__slice(bytes, 2, Stdlib.Blob.__byteLength(bytes) - 2)
 
-let __insertBytes(field: (String * String)): Blob =
+let __insertBytes(field: (String * String)): Bytes =
   let (name, value) = field in
   let reference = match Stdlib.__Qpack.__staticIndex(name, value, false, 0) with
   | Some(index) -> Stdlib.__Hpack.encodeInteger(6, 192, index)
   | None ->
-    let raw = Stdlib.String.toBlob(name) in
+    let raw = Stdlib.Utf8.encode(name) in
     let compressed = Stdlib.__Hpack.__encodeHuffman(raw, 0, 0, 0, []) in
     let huffman = Stdlib.Blob.__byteLength(compressed) < Stdlib.Blob.__byteLength(raw) in
     let bytes = if huffman then compressed else raw in
@@ -135,7 +135,7 @@ let __apply(state: Stdlib.__QpackEncoder.State, first: Int64, value: Int64): Std
   else if value == 0 || value > state.inserted - state.known then Error("Invalid QPACK insert count increment")
   else Ok({ state with known = state.known + value })
 
-let __feed(state: Stdlib.__QpackEncoder.State, data: Blob, position: Int64): Stdlib.Result.Result<Stdlib.__QpackEncoder.State, String> =
+let __feed(state: Stdlib.__QpackEncoder.State, data: Bytes, position: Int64): Stdlib.Result.Result<Stdlib.__QpackEncoder.State, String> =
   if position == Stdlib.Blob.__byteLength(data) then Ok({ state with pending = Stdlib.Blob.empty })
   else
     let first = Stdlib.Blob.__getByte(data, position) in
@@ -144,6 +144,6 @@ let __feed(state: Stdlib.__QpackEncoder.State, data: Blob, position: Int64): Std
     | Error(Invalid(message)) -> Error(message)
     | Ok(number) -> Stdlib.__QpackEncoder.__apply(state, first, number.value) |> Stdlib.Result.andThen(fun next -> Stdlib.__QpackEncoder.__feed(next, data, number.next))
 
-let feed(state: Stdlib.__QpackEncoder.State, data: Blob): Stdlib.Result.Result<Stdlib.__QpackEncoder.State, String> =
+let feed(state: Stdlib.__QpackEncoder.State, data: Bytes): Stdlib.Result.Result<Stdlib.__QpackEncoder.State, String> =
   if Stdlib.Blob.__byteLength(data) > 65536 || Stdlib.Blob.__byteLength(state.pending) + Stdlib.Blob.__byteLength(data) > 65552 then Error("QPACK decoder feedback exceeds limit")
   else Stdlib.__QpackEncoder.__feed(state, Stdlib.Blob.concat([state.pending, data]), 0)

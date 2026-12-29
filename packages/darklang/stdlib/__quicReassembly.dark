@@ -1,7 +1,7 @@
 // __QuicReassembly.dark - Immutable, bounded CRYPTO stream reassembly.
 module Darklang.Stdlib.__QuicReassembly
 
-type Segment = { offset: Int64, bytes: Blob }
+type Segment = { offset: Int64, bytes: Bytes }
 type State = { maximum: Int64, consumed: Int64, segments: List<Stdlib.__QuicReassembly.Segment> }
 
 let create(maximum: Int64): Stdlib.Result.Result<Stdlib.__QuicReassembly.State, String> =
@@ -11,7 +11,7 @@ let create(maximum: Int64): Stdlib.Result.Result<Stdlib.__QuicReassembly.State, 
 let __end(segment: Stdlib.__QuicReassembly.Segment): Int64 =
   segment.offset + Stdlib.Blob.__byteLength(segment.bytes)
 
-let __same(a: Blob, aOffset: Int64, b: Blob, bOffset: Int64, remaining: Int64): Bool =
+let __same(a: Bytes, aOffset: Int64, b: Bytes, bOffset: Int64, remaining: Int64): Bool =
   if remaining == 0 then true
   else if Stdlib.Blob.__getByte(a, aOffset) != Stdlib.Blob.__getByte(b, bOffset) then false
   else Stdlib.__QuicReassembly.__same(a, aOffset + 1, b, bOffset + 1, remaining - 1)
@@ -38,7 +38,7 @@ let __merge(incoming: Stdlib.__QuicReassembly.Segment, segments: List<Stdlib.__Q
           first.bytes, Stdlib.__Http2Wire.__slice(second.bytes, firstEnd - second.offset, secondEnd - firstEnd) ]) in
         Stdlib.__QuicReassembly.__merge(Stdlib.__QuicReassembly.Segment { offset = first.offset, bytes = bytes }, tail)
 
-let insert(state: Stdlib.__QuicReassembly.State, offset: Int64, bytes: Blob): Stdlib.Result.Result<Stdlib.__QuicReassembly.State, String> =
+let insert(state: Stdlib.__QuicReassembly.State, offset: Int64, bytes: Bytes): Stdlib.Result.Result<Stdlib.__QuicReassembly.State, String> =
   let size = Stdlib.Blob.__byteLength(bytes) in
   if offset < 0 || offset > 4611686018427387903 - size then Error("Invalid QUIC CRYPTO range")
   else if size == 0 then Ok(state)
@@ -56,7 +56,7 @@ let insert(state: Stdlib.__QuicReassembly.State, offset: Int64, bytes: Blob): St
         if Stdlib.List.__lengthInt(segments) > 256z then Error("Too many QUIC CRYPTO fragments")
         else Ok(Stdlib.__QuicReassembly.State { maximum = state.maximum, consumed = state.consumed, segments = segments })
 
-let available(state: Stdlib.__QuicReassembly.State): Blob =
+let available(state: Stdlib.__QuicReassembly.State): Bytes =
   match state.segments with
   | head :: _ -> if head.offset == state.consumed then head.bytes else Stdlib.Blob.empty
   | [] -> Stdlib.Blob.empty

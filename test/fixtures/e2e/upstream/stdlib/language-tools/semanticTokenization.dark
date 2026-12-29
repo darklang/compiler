@@ -757,7 +757,7 @@ module TokenizePipeExpression =
       (TokenType.EnumMember, (0, 27), (0, 29)) ]
 
   // @compiler blocked: compiler-gap
-  ("1L |> Stdlib.Int64.add 2L" |> tokenize) =
+  ("1L |> Stdlib.Add.add 2L" |> tokenize) =
     [ (TokenType.Number, (0, 0), (0, 1))
       (TokenType.Symbol, (0, 1), (0, 2))
       (TokenType.Operator, (0, 3), (0, 5))

@@ -14,7 +14,7 @@ from cryptography.hazmat.primitives.kdf.hkdf import HKDFExpand
 from test_network_nonblocking_peer import ROOT, line
 
 SOURCE = '''// tls-poll.dark - KeyUpdate replies never block a record poll or overtake application data.
-let fill (connection: Stdlib.__Network.TcpConnection) (bytes: Blob) (total: Int64) (attempts: Int64) : Stdlib.Result.Result<Int64, String> =
+let fill (connection: Stdlib.__Network.TcpConnection) (bytes: Bytes) (total: Int64) (attempts: Int64) : Stdlib.Result.Result<Int64, String> =
   if attempts >= 4096s64 then Error("Send queue did not fill")
   else Stdlib.__Network.pollWriteTcp(connection, bytes) |> Stdlib.Result.mapError(Stdlib.Int64.toString) |> Stdlib.Result.andThen (fun sent ->
     match sent with | None -> Ok(total) | Some(size) -> fill(connection, bytes, (total + size), (attempts + 1s64)))
@@ -32,7 +32,7 @@ let ready (connection: Stdlib.__Network.TcpConnection) (transport: Stdlib.__Http
             | None -> Error("Missing watch")
             | Some(watch) -> Stdlib.__Network.waitSockets([Stdlib.__Network.Interest { watch = watch, readable = true, writable = false }], 10s64)
               |> Stdlib.Result.mapError(Stdlib.Int64.toString) |> Stdlib.Result.andThen (fun _events -> ready(connection, transport, deadline)))))
-let output (connection: Stdlib.__Network.TcpConnection) (transport: Stdlib.__HttpTransport.Transport) (bytes: Blob) (position: Int64) (deadline: Int64) : Stdlib.Result.Result<Unit, String> =
+let output (connection: Stdlib.__Network.TcpConnection) (transport: Stdlib.__HttpTransport.Transport) (bytes: Bytes) (position: Int64) (deadline: Int64) : Stdlib.Result.Result<Unit, String> =
   Stdlib.__Network.monotonicMillis () |> Stdlib.Result.mapError(Stdlib.Int64.toString) |> Stdlib.Result.andThen (fun started ->
     if started >= deadline then Error("TLS output timed out")
     else
@@ -51,15 +51,15 @@ let run (port: Int64) (mode: String) : Stdlib.Result.Result<Unit, String> =
     let result =
       let secret = Stdlib.Blob.__fromInt64List (Stdlib.List.repeat(32, 0s64)) in
       Stdlib.__Tls13.trafficKeys(secret) |> Stdlib.Result.andThen (fun keys ->
-        let bytes = Stdlib.String.toBlob (Stdlib.String.join((Stdlib.List.repeat(16, (Stdlib.String.repeat("y", 1000)))), "")) in
+        let bytes = Stdlib.Utf8.encode (Stdlib.String.join((Stdlib.List.repeat(16, (Stdlib.String.repeat("y", 1000)))), "")) in
         fill(connection, bytes, 0s64, 0s64) |> Stdlib.Result.andThen (fun total ->
           let transport = Stdlib.__HttpTransport.secure(connection, (Stdlib.__Tls13Client.SecureKeys { client = keys, server = keys, clientSecret = secret, serverSecret = secret, pending = Stdlib.Blob.empty })) in
           let _ = Stdlib.printLine ("BLOCKED " + Stdlib.Int64.toString(total)) in
           let result = Stdlib.__Network.monotonicMillis () |> Stdlib.Result.mapError(Stdlib.Int64.toString) |> Stdlib.Result.andThen (fun started ->
             ready(connection, transport, (started + 5000s64)) |> Stdlib.Result.andThen (fun _unit ->
               let _ = Stdlib.printLine("POLLED") in
-              if mode == "poll" then output(connection, transport, (Stdlib.String.toBlob("after")), 0s64, (started + 10000s64))
-              else transport.write (Stdlib.String.toBlob("after")))) in
+              if mode == "poll" then output(connection, transport, (Stdlib.Utf8.encode("after")), 0s64, (started + 10000s64))
+              else transport.write (Stdlib.Utf8.encode("after")))) in
           let _ = Stdlib.__HttpTransport.close(transport) in result)) in
     let _ = Stdlib.__Network.closeTcp(connection) in result)
 match Stdlib.Cli.__Args.int64(0), Stdlib.Cli.__Args.get(1) with

@@ -117,9 +117,9 @@ To ask whether particular package functions or values compile, and why not,
 name them after `--check`. One prepared standard library serves every name:
 
 ```bash
-./dark --check --package-server http://127.0.0.1:9090 Hosted.price Stdlib.Int64.add
+./dark --check --package-server http://127.0.0.1:9090 Hosted.price Stdlib.Utf8.encode
 # Hosted.price: can't compile: uses the Decimal type, which this compiler does not support
-# Stdlib.Int64.add: compiles
+# Stdlib.Utf8.encode: compiles
 ./dark --check --json Stdlib.List.map   # one JSON object per name: name, status, typeArguments, diagnostic
 ```
 

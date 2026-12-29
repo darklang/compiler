@@ -1,7 +1,7 @@
 // __HttpSessionBatch.dark - Public session batches grouped by origin and multiplexed by negotiated protocol.
 module Darklang.Stdlib.__HttpSessionBatch
 
-type Context = { cell: RawPtr, life: Stream<Unit>, trusted: Bool, roots: Stdlib.Option.Option<List<Blob>> }
+type Context = { cell: RawPtr, life: Stream<Unit>, trusted: Bool, roots: Stdlib.Option.Option<List<Bytes>> }
 type Budget = { outcomes: List<Stdlib.HttpClientSession.Outcome>, bytes: Int64, exceeded: Bool }
 type Pending = { index: Int64, request: Stdlib.HttpClientSession.Request, prepared: Stdlib.HttpClient.__Prepared }
 
@@ -90,7 +90,7 @@ let __openH3(cell: RawPtr, ready: Stdlib.__QuicClient.Ready, origin: Stdlib.__Ht
   | Error(message) -> let _ = Stdlib.__QuicClient.close(ready) in Stdlib.__HttpSessionBatch.__failure(pending, Stdlib.HttpClient.__failure(message))
   | Ok(state) -> Stdlib.__HttpSessionBatch.__h3(cell, Stdlib.__Http3Pool.Entry { origin = origin, state = state, idle = started }, pending, started)
 
-let __tls(context: Stdlib.__HttpSessionBatch.Context, connection: Stdlib.__Network.TcpConnection, authorities: List<Blob>, origin: Stdlib.__HttpWire.Url, pending: List<Stdlib.__HttpSessionBatch.Pending>, started: Int64): List<Stdlib.HttpClientSession.Outcome> =
+let __tls(context: Stdlib.__HttpSessionBatch.Context, connection: Stdlib.__Network.TcpConnection, authorities: List<Bytes>, origin: Stdlib.__HttpWire.Url, pending: List<Stdlib.__HttpSessionBatch.Pending>, started: Int64): List<Stdlib.HttpClientSession.Outcome> =
   match Stdlib.__Tls13Client.handshakeWithProtocols(connection, origin.host, authorities, ["h2", "http/1.1"]) with
   | Error(message) -> let _ = Stdlib.__Network.closeTcp(connection) in Stdlib.__HttpSessionBatch.__failure(pending, Stdlib.HttpClient.RequestError.TlsError(message))
   | Ok(negotiated) ->
@@ -98,7 +98,7 @@ let __tls(context: Stdlib.__HttpSessionBatch.Context, connection: Stdlib.__Netwo
     if negotiated.protocol == "h2" then Stdlib.__HttpSessionBatch.__openH2(context.cell, transport, origin, pending, started)
     else Stdlib.__HttpSessionBatch.__tcp(context, transport, origin, pending, started)
 
-let __connectedTcp(context: Stdlib.__HttpSessionBatch.Context, connection: Stdlib.__Network.TcpConnection, authorities: Stdlib.Option.Option<List<Blob>>, origin: Stdlib.__HttpWire.Url, pending: List<Stdlib.__HttpSessionBatch.Pending>, started: Int64): List<Stdlib.HttpClientSession.Outcome> =
+let __connectedTcp(context: Stdlib.__HttpSessionBatch.Context, connection: Stdlib.__Network.TcpConnection, authorities: Stdlib.Option.Option<List<Bytes>>, origin: Stdlib.__HttpWire.Url, pending: List<Stdlib.__HttpSessionBatch.Pending>, started: Int64): List<Stdlib.HttpClientSession.Outcome> =
   match authorities with
   | None -> Stdlib.__HttpSessionBatch.__tcp(context, Stdlib.__HttpTransport.plain(connection), origin, pending, started)
   | Some(authorities) -> Stdlib.__HttpSessionBatch.__tls(context, connection, authorities, origin, pending, started)
@@ -153,7 +153,7 @@ let __groups(context: Stdlib.__HttpSessionBatch.Context, pending: List<Stdlib.__
     let outcomes = Stdlib.__HttpSessionBatch.__group(context, group, first.prepared.url, first.request.url) in
     Stdlib.__HttpSessionBatch.__groups(context, rest, Stdlib.__HttpSessionBatch.__cap(104857600, budget, outcomes))
 
-let requestMany(cell: RawPtr, life: Stream<Unit>, trusted: Bool, roots: Stdlib.Option.Option<List<Blob>>, requests: List<Stdlib.HttpClientSession.Request>): Stdlib.Result.Result<List<Stdlib.HttpClientSession.Outcome>, Stdlib.HttpClient.RequestError> =
+let requestMany(cell: RawPtr, life: Stream<Unit>, trusted: Bool, roots: Stdlib.Option.Option<List<Bytes>>, requests: List<Stdlib.HttpClientSession.Request>): Stdlib.Result.Result<List<Stdlib.HttpClientSession.Outcome>, Stdlib.HttpClient.RequestError> =
   let context = Stdlib.__HttpSessionBatch.Context { cell = cell, life = life, trusted = trusted, roots = roots } in
   match Stdlib.Stream.__pull(life) with
   | None -> Error(Stdlib.HttpClient.RequestError.NetworkError(Stdlib.HttpClient.NetworkFailure.IoFailure("session", "The session is closed")))

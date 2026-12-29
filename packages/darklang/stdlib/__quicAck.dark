@@ -35,7 +35,7 @@ let receive(state: Stdlib.__QuicAck.State, number: Int64): Stdlib.Result.Result<
     let floor = if Stdlib.List.__lengthInt(ranges) == 128z then (match Stdlib.List.reverse(ranges) with | last :: _ -> if last.smallest > floor then last.smallest else floor | [] -> floor) else floor in
     Ok(Stdlib.__QuicAck.Received { fresh = true, state = Stdlib.__QuicAck.State { largest = largest, floor = floor, ranges = ranges } })
 
-let __encode(ranges: List<Stdlib.__QuicFrames.Range>, previous: Int64, chunks: List<Blob>): Stdlib.Result.Result<Blob, String> =
+let __encode(ranges: List<Stdlib.__QuicFrames.Range>, previous: Int64, chunks: List<Bytes>): Stdlib.Result.Result<Bytes, String> =
   match ranges with
   | [] -> Ok(Stdlib.Blob.concat(Stdlib.List.reverse(chunks)))
   | range :: rest ->
@@ -43,7 +43,7 @@ let __encode(ranges: List<Stdlib.__QuicFrames.Range>, previous: Int64, chunks: L
     | Ok(gap), Ok(length) -> Stdlib.__QuicAck.__encode(rest, range.smallest, Stdlib.List.push(Stdlib.List.push(chunks, gap), length))
     | _, _ -> Error("Invalid QUIC ACK state")
 
-let encode(state: Stdlib.__QuicAck.State): Stdlib.Result.Result<Blob, String> =
+let encode(state: Stdlib.__QuicAck.State): Stdlib.Result.Result<Bytes, String> =
   match Stdlib.List.__takeInt(state.ranges, 8z) with
   | [] -> Error("No QUIC packets to acknowledge")
   | first :: rest ->

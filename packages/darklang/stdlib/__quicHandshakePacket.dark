@@ -1,7 +1,7 @@
 // __QuicHandshakePacket.dark - Shared client/server packet-space transmission with reserved packet numbers.
 module Darklang.Stdlib.__QuicHandshakePacket
 
-type Routing = { source: Blob, destination: Blob, token: Blob }
+type Routing = { source: Bytes, destination: Bytes, token: Bytes }
 
 let send(socket: Stdlib.__Datagram.Socket, peer: Stdlib.__Datagram.Endpoint, identity: Stdlib.__QuicHandshakePacket.Routing, space: Stdlib.__QuicSpace.State, keys: Stdlib.__QuicCrypto.Keys, kind: Stdlib.__QuicPacket.Kind, now: Int64, budget: (Int64 * Int64)): Stdlib.Result.Result<Stdlib.__QuicSpace.State, String> =
   let padded = kind == Stdlib.__QuicPacket.Kind.Initial in

@@ -7,7 +7,7 @@
 (Stdlib.UInt16.add(1u16, 1u16)) = 2u16
 (Stdlib.Int32.add(1s32, 1s32)) = 2s32
 (Stdlib.UInt32.add(1u32, 1u32)) = 2u32
-(Stdlib.Int64.add(20s64, 22s64)) = 42s64
+(Stdlib.Add.add(20s64, 22s64)) = 42s64
 (Stdlib.UInt64.add(20u64, 22u)) = 42u64
 -128s8 = -128s8
 12345678901234567890z * 2z = 24691357802469135780z

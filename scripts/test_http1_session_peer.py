@@ -34,7 +34,7 @@ let run (session: Stdlib.HttpClientSession.Session) (url: String) (path: String)
   | _, _, _, _ -> Error("Session request or lifecycle failed")
 let dropped (session: Stdlib.HttpClientSession.Session) (url: String) : Stdlib.Result.Result<Unit, String> =
   let warm = session.request("GET", (url + "/fixed"), [], Stdlib.Blob.empty) in
-  let failed = session.request("POST", (url + "/drop"), [], (Stdlib.String.toBlob("do-not-replay"))) in
+  let failed = session.request("POST", (url + "/drop"), [], (Stdlib.Utf8.encode("do-not-replay"))) in
   let recovered = session.request("GET", (url + "/fixed"), [], Stdlib.Blob.empty) in
   let _ = session.close () in
   match warm, failed, recovered with
@@ -173,7 +173,7 @@ def main():
         if args.stream:
             program = program.replace("session.request", "exchange session")
             program = '''// stream-exchange.dark - Fully consume each lazy response before the next request.
-let exchange (session: Stdlib.HttpClientSession.Session) (method: String) (url: String) (headers: List<(String * String)>) (body: Blob)
+let exchange (session: Stdlib.HttpClientSession.Session) (method: String) (url: String) (headers: List<(String * String)>) (body: Bytes)
   : Stdlib.Result.Result<Stdlib.HttpClient.Response, Stdlib.HttpClient.RequestError> =
   session.stream(method, url, headers, body) |> Stdlib.Result.map (fun response ->
     Stdlib.HttpClient.Response { statusCode = response.statusCode, headers = response.headers, body = Stdlib.Stream.toBlob(response.body) })

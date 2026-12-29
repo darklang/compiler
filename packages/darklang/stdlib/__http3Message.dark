@@ -3,7 +3,7 @@ module Darklang.Stdlib.__Http3Message
 
 type Mode = Request | Response of Bool
 type Phase = AwaitHead | Body | Trailers
-type Waiting = { bytes: Blob, prefix: Stdlib.__QpackDecoder.Prefix }
+type Waiting = { bytes: Bytes, prefix: Stdlib.__QpackDecoder.Prefix }
 type State = {
   framing: Stdlib.__Http3Stream.State,
   mode: Stdlib.__Http3Message.Mode,
@@ -12,7 +12,7 @@ type State = {
   received: Int64,
   noBody: Bool,
   informational: Int64,
-  headers: List<Blob>,
+  headers: List<Bytes>,
   parts: Int64,
   waiting: Stdlib.Option.Option<Stdlib.__Http3Message.Waiting>,
   deferred: List<Stdlib.__Http3Stream.Event>
@@ -20,9 +20,9 @@ type State = {
 type Event =
   | RequestHead of Stdlib.__Http2Fields.RequestHead
   | ResponseHead of Stdlib.__Http2Fields.ResponseHead
-  | BodyChunk of Blob
+  | BodyChunk of Bytes
   | TrailerFields of List<(String * String)>
-type Received = { state: Stdlib.__Http3Message.State, events: List<Stdlib.__Http3Message.Event>, feedback: Blob }
+type Received = { state: Stdlib.__Http3Message.State, events: List<Stdlib.__Http3Message.Event>, feedback: Bytes }
 
 let create(mode: Stdlib.__Http3Message.Mode): Stdlib.__Http3Message.State =
   Stdlib.__Http3Message.State { framing = Stdlib.__Http3Stream.empty, mode = mode, phase = AwaitHead,
@@ -110,7 +110,7 @@ let __buffer(state: Stdlib.__Http3Message.State, input: List<Stdlib.__Http3Strea
   if Stdlib.List.__lengthInt(deferred) > 1024z || size > 65536 then Error(Stdlib.__Http3Wire.connectionFailure(263, "HTTP/3 blocked message buffer exceeds limit"))
   else Ok({ state with deferred = deferred })
 
-let __events(table: Stdlib.__QpackDecoder.State, id: Int64, state: Stdlib.__Http3Message.State, input: List<Stdlib.__Http3Stream.Event>, events: List<Stdlib.__Http3Message.Event>, feedback: List<Blob>): Stdlib.Result.Result<Stdlib.__Http3Message.Received, Stdlib.__Http3Wire.Failure> =
+let __events(table: Stdlib.__QpackDecoder.State, id: Int64, state: Stdlib.__Http3Message.State, input: List<Stdlib.__Http3Stream.Event>, events: List<Stdlib.__Http3Message.Event>, feedback: List<Bytes>): Stdlib.Result.Result<Stdlib.__Http3Message.Received, Stdlib.__Http3Wire.Failure> =
   if Stdlib.Option.isSome(state.waiting) then
     Stdlib.__Http3Message.__buffer(state, input) |> Stdlib.Result.map(fun state -> Stdlib.__Http3Message.Received { state = state, events = Stdlib.List.reverse(events), feedback = Stdlib.Blob.concat(Stdlib.List.reverse(feedback)) })
   else match input with
@@ -155,13 +155,13 @@ let resume(table: Stdlib.__QpackDecoder.State, id: Int64, state: Stdlib.__Http3M
         let feedback = if fields.required == 0 then [] else [Stdlib.__QpackDecoder.acknowledge(id)] in
         Stdlib.__Http3Message.__events(table, id, next, state.deferred, [head], feedback)))
 
-let feedWithTable(table: Stdlib.__QpackDecoder.State, id: Int64, state: Stdlib.__Http3Message.State, data: Blob): Stdlib.Result.Result<Stdlib.__Http3Message.Received, Stdlib.__Http3Wire.Failure> =
+let feedWithTable(table: Stdlib.__QpackDecoder.State, id: Int64, state: Stdlib.__Http3Message.State, data: Bytes): Stdlib.Result.Result<Stdlib.__Http3Message.Received, Stdlib.__Http3Wire.Failure> =
   Stdlib.__Http3Message.resume(table, id, state) |> Stdlib.Result.andThen(fun resumed ->
     Stdlib.__Http3Stream.feed(resumed.state.framing, data) |> Stdlib.Result.andThen(fun received ->
       Stdlib.__Http3Message.__events(table, id, { resumed.state with framing = received.state }, received.events, [], [])
         |> Stdlib.Result.map(fun next -> { next with events = resumed.events @ next.events, feedback = Stdlib.Blob.concat([resumed.feedback, next.feedback]) })))
 
-let feed(state: Stdlib.__Http3Message.State, data: Blob): Stdlib.Result.Result<Stdlib.__Http3Message.Received, Stdlib.__Http3Wire.Failure> =
+let feed(state: Stdlib.__Http3Message.State, data: Bytes): Stdlib.Result.Result<Stdlib.__Http3Message.Received, Stdlib.__Http3Wire.Failure> =
   Stdlib.__QpackDecoder.create(0) |> Stdlib.Result.mapError((fun rest -> Stdlib.__Http3Wire.connectionFailure(512, rest))) |> Stdlib.Result.andThen(fun table -> Stdlib.__Http3Message.feedWithTable(table, 0, state, data))
 
 let finish(state: Stdlib.__Http3Message.State): Stdlib.Result.Result<Unit, Stdlib.__Http3Wire.Failure> =

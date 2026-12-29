@@ -4,33 +4,33 @@ module Darklang.Stdlib.__QuicClient
 val receiveLimits = Stdlib.__QuicFlow.Limits { data = 262144, bidiLocal = 65536, bidiRemote = 65536, uni = 65536, streamsBidi = 0, streamsUni = 3 }
 
 type Identity = {
-  source: Blob, original: Blob, destination: Blob, token: Blob,
-  retrySource: Stdlib.Option.Option<Blob>, keys: Stdlib.__QuicCrypto.Initial, observed: Bool
+  source: Bytes, original: Bytes, destination: Bytes, token: Bytes,
+  retrySource: Stdlib.Option.Option<Bytes>, keys: Stdlib.__QuicCrypto.Initial, observed: Bool
 }
 type Flight = {
   identity: Stdlib.__QuicClient.Identity, initial: Stdlib.__QuicSpace.State, handshake: Stdlib.__QuicSpace.State,
-  tls: Stdlib.Option.Option<Stdlib.__QuicTls.Handshake>, privateKey: Blob, hello: Blob, pending: List<Blob>
+  tls: Stdlib.Option.Option<Stdlib.__QuicTls.Handshake>, privateKey: Bytes, hello: Bytes, pending: List<Bytes>
 }
 type Ready = {
   socket: Stdlib.__Datagram.Socket, peer: Stdlib.__Datagram.Endpoint,
   identity: Stdlib.__QuicClient.Identity, handshake: Stdlib.__QuicSpace.State,
-  tls: Stdlib.__QuicTls.Handshake, authenticated: Stdlib.__QuicTls.Authenticated, pending: List<Blob>
+  tls: Stdlib.__QuicTls.Handshake, authenticated: Stdlib.__QuicTls.Authenticated, pending: List<Bytes>
 }
 
-let __same(a: Blob, b: Blob): Bool =
+let __same(a: Bytes, b: Bytes): Bool =
   if Stdlib.Blob.__byteLength(a) != Stdlib.Blob.__byteLength(b) then false
   else Stdlib.__QuicReassembly.__same(a, 0, b, 0, Stdlib.Blob.__byteLength(a))
 
-let __flight(state: Stdlib.__QuicClient.Flight, identity: Stdlib.__QuicClient.Identity, initial: Stdlib.__QuicSpace.State, handshake: Stdlib.__QuicSpace.State, tls: Stdlib.Option.Option<Stdlib.__QuicTls.Handshake>, pending: List<Blob>): Stdlib.__QuicClient.Flight =
+let __flight(state: Stdlib.__QuicClient.Flight, identity: Stdlib.__QuicClient.Identity, initial: Stdlib.__QuicSpace.State, handshake: Stdlib.__QuicSpace.State, tls: Stdlib.Option.Option<Stdlib.__QuicTls.Handshake>, pending: List<Bytes>): Stdlib.__QuicClient.Flight =
   Stdlib.__QuicClient.Flight { identity = identity, initial = initial, handshake = handshake,
     tls = tls, privateKey = state.privateKey, hello = state.hello, pending = pending }
 
-let __parameter(id: Int64, bytes: Blob): Stdlib.Result.Result<Blob, String> =
+let __parameter(id: Int64, bytes: Bytes): Stdlib.Result.Result<Bytes, String> =
   match Stdlib.__QuicWire.integer(id), Stdlib.__QuicWire.integer(Stdlib.Blob.__byteLength(bytes)) with
   | Ok(kind), Ok(size) -> Ok(Stdlib.Blob.concat([kind, size, bytes]))
   | _, _ -> Error("QUIC local transport parameter encoding failed")
 
-let __parameters(source: Blob): Stdlib.Result.Result<Blob, String> =
+let __parameters(source: Bytes): Stdlib.Result.Result<Bytes, String> =
   let local = Stdlib.__QuicClient.receiveLimits in
   let values = [(1, 30000), (3, 1200), (4, local.data), (5, local.bidiLocal),
     (6, local.bidiRemote), (7, local.uni), (8, local.streamsBidi), (9, local.streamsUni), (10, 0), (11, 0), (14, 2)] in
@@ -103,7 +103,7 @@ let __retry(state: Stdlib.__QuicClient.Flight, packet: Stdlib.__QuicPacket.Retry
             Stdlib.__QuicClient.__flight(state, identity, initial, state.handshake, None, state.pending))
         | _, _, _ -> Error("QUIC Retry initialization failed")
 
-let __packets(state: Stdlib.__QuicClient.Flight, bytes: Blob, now: Int64): Stdlib.Result.Result<Stdlib.__QuicClient.Flight, String> =
+let __packets(state: Stdlib.__QuicClient.Flight, bytes: Bytes, now: Int64): Stdlib.Result.Result<Stdlib.__QuicClient.Flight, String> =
   if Stdlib.Blob.__byteLength(bytes) == 0 then Ok(state)
   else
     match Stdlib.__QuicPacket.parse(8, bytes) with
@@ -175,7 +175,7 @@ let __receive(socket: Stdlib.__Datagram.Socket, peer: Stdlib.__Datagram.Endpoint
         | Error(message), _ -> Error(message)
         | _, Error(message) -> Error(message)
 
-let __exchange(socket: Stdlib.__Datagram.Socket, peer: Stdlib.__Datagram.Endpoint, host: String, roots: List<Blob>, timeout: Int64): Stdlib.Result.Result<Stdlib.__QuicClient.Ready, String> =
+let __exchange(socket: Stdlib.__Datagram.Socket, peer: Stdlib.__Datagram.Endpoint, host: String, roots: List<Bytes>, timeout: Int64): Stdlib.Result.Result<Stdlib.__QuicClient.Ready, String> =
   match Stdlib.Crypto.__secureRandomBytes(8), Stdlib.Crypto.__secureRandomBytes(8),
         Stdlib.__X25519.generateKeyPair(), Stdlib.Crypto.__secureRandomBytes(32),
         Stdlib.__QuicSpace.create(), Stdlib.__QuicSpace.create(), Stdlib.__Network.monotonicMillis() with
@@ -205,7 +205,7 @@ let __exchange(socket: Stdlib.__Datagram.Socket, peer: Stdlib.__Datagram.Endpoin
     | _, _ -> Error("QUIC handshake initialization failed")
   | _, _, _, _, _, _, _ -> Error("QUIC entropy, clock or packet space initialization failed")
 
-let connect(peer: Stdlib.__Datagram.Endpoint, host: String, roots: List<Blob>, timeout: Int64): Stdlib.Result.Result<Stdlib.__QuicClient.Ready, String> =
+let connect(peer: Stdlib.__Datagram.Endpoint, host: String, roots: List<Bytes>, timeout: Int64): Stdlib.Result.Result<Stdlib.__QuicClient.Ready, String> =
   if timeout < 1 || timeout > 60000 then Error("Invalid QUIC handshake timeout")
   else
     let bound = if Stdlib.List.__lengthInt(peer.address) == 16z then Stdlib.__Datagram.bind6([0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0], 0)

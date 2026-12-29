@@ -2,25 +2,25 @@
 
 module Darklang.Stdlib.__Tls13
 
-type Record = { contentType: Int64, payload: Blob, remaining: Blob }
+type Record = { contentType: Int64, payload: Bytes, remaining: Bytes }
 
-type ServerHello = { random: Blob, keyShare: Blob, cipherSuite: Int64, remaining: Blob }
+type ServerHello = { random: Bytes, keyShare: Bytes, cipherSuite: Int64, remaining: Bytes }
 
-type TrafficKeys = { key: Blob, iv: Blob, sequence: Int64, cipherSuite: Int64 }
-type OpenedRecord = { contentType: Int64, content: Blob, nextKeys: Stdlib.__Tls13.TrafficKeys }
-type SealedRecord = { bytes: Blob, nextKeys: Stdlib.__Tls13.TrafficKeys }
+type TrafficKeys = { key: Bytes, iv: Bytes, sequence: Int64, cipherSuite: Int64 }
+type OpenedRecord = { contentType: Int64, content: Bytes, nextKeys: Stdlib.__Tls13.TrafficKeys }
+type SealedRecord = { bytes: Bytes, nextKeys: Stdlib.__Tls13.TrafficKeys }
 
 type RecordError =
   | Incomplete
   | Invalid of String
 
-let hkdfExtract(salt: Blob, inputKeyMaterial: Blob): Blob =
+let hkdfExtract(salt: Bytes, inputKeyMaterial: Bytes): Bytes =
   Stdlib.Crypto.sha256hmac(salt, inputKeyMaterial)
 
-let hkdfExtract384(salt: Blob, inputKeyMaterial: Blob): Blob =
+let hkdfExtract384(salt: Bytes, inputKeyMaterial: Bytes): Bytes =
   Stdlib.Crypto.__sha384hmac(salt, inputKeyMaterial)
 
-let __expandNext(key: Blob, info: Blob, blocksRemaining: Int64, previous: Blob, blocks: List<Blob>, counter: Int64): Blob =
+let __expandNext(key: Bytes, info: Bytes, blocksRemaining: Int64, previous: Bytes, blocks: List<Bytes>, counter: Int64): Bytes =
   if blocksRemaining == 0 then Stdlib.Blob.concat(Stdlib.List.reverse(blocks))
   else
     let input = Stdlib.Blob.concat(
@@ -30,7 +30,7 @@ let __expandNext(key: Blob, info: Blob, blocksRemaining: Int64, previous: Blob, 
       Stdlib.List.push(blocks, block), counter + 1)
 
 // SHA-256 produces 32 bytes per block; RFC 5869 limits expansion to 255 blocks.
-let hkdfExpand(pseudoRandomKey: Blob, info: Blob, length: Int64): Stdlib.Result.Result<Blob, String> =
+let hkdfExpand(pseudoRandomKey: Bytes, info: Bytes, length: Int64): Stdlib.Result.Result<Bytes, String> =
   if length < 0 || length > 8160 then Error("Invalid HKDF output length")
   else if length == 0 then Ok(Stdlib.Blob.empty)
   else
@@ -39,7 +39,7 @@ let hkdfExpand(pseudoRandomKey: Blob, info: Blob, length: Int64): Stdlib.Result.
                      Stdlib.Blob.empty, [], 1) in
     Ok(Stdlib.Blob.slice(expanded, 0s64, length))
 
-let __expandNext384(key: Blob, info: Blob, blocksRemaining: Int64, previous: Blob, blocks: List<Blob>, counter: Int64): Blob =
+let __expandNext384(key: Bytes, info: Bytes, blocksRemaining: Int64, previous: Bytes, blocks: List<Bytes>, counter: Int64): Bytes =
   if blocksRemaining == 0 then Stdlib.Blob.concat(Stdlib.List.reverse(blocks))
   else
     let input = Stdlib.Blob.concat(
@@ -48,7 +48,7 @@ let __expandNext384(key: Blob, info: Blob, blocksRemaining: Int64, previous: Blo
     Stdlib.__Tls13.__expandNext384(key, info, blocksRemaining - 1, block,
       Stdlib.List.push(blocks, block), counter + 1)
 
-let hkdfExpand384(pseudoRandomKey: Blob, info: Blob, length: Int64): Stdlib.Result.Result<Blob, String> =
+let hkdfExpand384(pseudoRandomKey: Bytes, info: Bytes, length: Int64): Stdlib.Result.Result<Bytes, String> =
   if length < 0 || length > 12240 then Error("Invalid HKDF output length")
   else if length == 0 then Ok(Stdlib.Blob.empty)
   else
@@ -57,7 +57,7 @@ let hkdfExpand384(pseudoRandomKey: Blob, info: Blob, length: Int64): Stdlib.Resu
                      Stdlib.Blob.empty, [], 1) in
     Ok(Stdlib.Blob.slice(expanded, 0s64, length))
 
-let hkdfExpandLabel(secret: Blob, label: String, context: Blob, length: Int64): Stdlib.Result.Result<Blob, String> =
+let hkdfExpandLabel(secret: Bytes, label: String, context: Bytes, length: Int64): Stdlib.Result.Result<Bytes, String> =
   let fullLabel = "tls13 " + label in
   let labelLength = Stdlib.String.__byteLength(fullLabel) in
   let contextLength = Stdlib.Blob.__byteLength(context) in
@@ -68,11 +68,11 @@ let hkdfExpandLabel(secret: Blob, label: String, context: Blob, length: Int64): 
   else
     let info = Stdlib.Blob.concat([
       Stdlib.Blob.__fromInt64List([length / 256, length % 256, labelLength]),
-      Stdlib.String.toBlob(fullLabel),
+      Stdlib.Utf8.encode(fullLabel),
       Stdlib.Blob.__fromInt64List([contextLength]), context ]) in
     Stdlib.__Tls13.hkdfExpand(secret, info, length)
 
-let hkdfExpandLabel384(secret: Blob, label: String, context: Blob, length: Int64): Stdlib.Result.Result<Blob, String> =
+let hkdfExpandLabel384(secret: Bytes, label: String, context: Bytes, length: Int64): Stdlib.Result.Result<Bytes, String> =
   let fullLabel = "tls13 " + label in
   let labelLength = Stdlib.String.__byteLength(fullLabel) in
   let contextLength = Stdlib.Blob.__byteLength(context) in
@@ -83,22 +83,22 @@ let hkdfExpandLabel384(secret: Blob, label: String, context: Blob, length: Int64
   else
     let info = Stdlib.Blob.concat([
       Stdlib.Blob.__fromInt64List([length / 256, length % 256, labelLength]),
-      Stdlib.String.toBlob(fullLabel),
+      Stdlib.Utf8.encode(fullLabel),
       Stdlib.Blob.__fromInt64List([contextLength]), context ]) in
     Stdlib.__Tls13.hkdfExpand384(secret, info, length)
 
-let __read16(data: Blob, offset: Int64): Int64 =
+let __read16(data: Bytes, offset: Int64): Int64 =
   Stdlib.Blob.__getByte(data, offset) * 256 +
   Stdlib.Blob.__getByte(data, offset + 1)
 
-let __read24(data: Blob, offset: Int64): Int64 =
+let __read24(data: Bytes, offset: Int64): Int64 =
   Stdlib.__Tls13.__read16(data, offset) * 256 +
   Stdlib.Blob.__getByte(data, offset + 2)
 
-let __u16(value: Int64): Blob =
+let __u16(value: Int64): Bytes =
   Stdlib.Blob.__fromInt64List([value / 256, value % 256])
 
-let __extension(kind: Int64, payload: Blob): Blob =
+let __extension(kind: Int64, payload: Bytes): Bytes =
   Stdlib.Blob.concat([Stdlib.__Tls13.__u16(kind),
                       Stdlib.__Tls13.__u16(Stdlib.Blob.__byteLength(payload)), payload])
 
@@ -111,13 +111,13 @@ let __hostValid(host: String, index: Int64): Bool =
       Stdlib.__Tls13.__hostValid(host, index + 1)
     else false
 
-let __allZero(bytes: Blob, index: Int64): Bool =
+let __allZero(bytes: Bytes, index: Int64): Bool =
   if index >= Stdlib.Blob.__byteLength(bytes) then true
   else if Stdlib.Blob.__getByte(bytes, index) != 0 then false
   else Stdlib.__Tls13.__allZero(bytes, index + 1)
 
 // The caller supplies fresh cryptographic random bytes and an X25519 public key.
-let __clientHello(host: String, random: Blob, keyShare: Blob, protocols: List<String>, quicParameters: Stdlib.Option.Option<Blob>): Stdlib.Result.Result<Blob, String> =
+let __clientHello(host: String, random: Bytes, keyShare: Bytes, protocols: List<String>, quicParameters: Stdlib.Option.Option<Bytes>): Stdlib.Result.Result<Bytes, String> =
   let hostLength = Stdlib.String.__byteLength(host) in
   if Stdlib.Blob.__byteLength(random) != 32 || Stdlib.Blob.__byteLength(keyShare) != 32 then
     Error("TLS ClientHello requires 32-byte random and key share")
@@ -129,7 +129,7 @@ let __clientHello(host: String, random: Blob, keyShare: Blob, protocols: List<St
   else
     let sniEntry = Stdlib.Blob.concat([
       Stdlib.Blob.__fromInt64List([0]), Stdlib.__Tls13.__u16(hostLength),
-      Stdlib.String.toBlob(host) ]) in
+      Stdlib.Utf8.encode(host) ]) in
     let sni = Stdlib.__Tls13.__extension(0,
                 Stdlib.Blob.concat([Stdlib.__Tls13.__u16(hostLength + 3), sniEntry])) in
     let versions = Stdlib.__Tls13.__extension(43,
@@ -172,12 +172,12 @@ let __clientHello(host: String, random: Blob, keyShare: Blob, protocols: List<St
         body ]) in
       Stdlib.__Tls13.serializePlaintext(22, handshake)
 
-let clientHelloWithProtocols(host: String, random: Blob, keyShare: Blob, protocols: List<String>): Stdlib.Result.Result<Blob, String> =
+let clientHelloWithProtocols(host: String, random: Bytes, keyShare: Bytes, protocols: List<String>): Stdlib.Result.Result<Bytes, String> =
   Stdlib.__Tls13.__clientHello(host, random, keyShare, protocols, None)
 
 // RFC 9001: CRYPTO carries TLS handshake bytes without the TLS record layer.
 // The owning QUIC connection must validate transport-parameter semantics.
-let quicClientHello(host: String, random: Blob, keyShare: Blob, parameters: Blob): Stdlib.Result.Result<Blob, String> =
+let quicClientHello(host: String, random: Bytes, keyShare: Bytes, parameters: Bytes): Stdlib.Result.Result<Bytes, String> =
   if Stdlib.Blob.__byteLength(parameters) == 0 || Stdlib.Blob.__byteLength(parameters) > 4096 then
     Error("QUIC transport parameters must have 1..4096 bytes")
   else
@@ -188,10 +188,10 @@ let quicClientHello(host: String, random: Blob, keyShare: Blob, parameters: Blob
       | Error(_) -> Error("Invalid locally generated QUIC ClientHello")
       | Ok(record) -> Ok(record.payload)
 
-let clientHello(host: String, random: Blob, keyShare: Blob): Stdlib.Result.Result<Blob, String> =
+let clientHello(host: String, random: Bytes, keyShare: Bytes): Stdlib.Result.Result<Bytes, String> =
   Stdlib.__Tls13.clientHelloWithProtocols(host, random, keyShare, [])
 
-let __parseServerExtensions(data: Blob, position: Int64, end_: Int64, versionSeen: Bool, keyShare: Stdlib.Option.Option<Blob>): Stdlib.Result.Result<Blob, String> =
+let __parseServerExtensions(data: Bytes, position: Int64, end_: Int64, versionSeen: Bool, keyShare: Stdlib.Option.Option<Bytes>): Stdlib.Result.Result<Bytes, String> =
   if position == end_ then
     if Stdlib.Bool.not(versionSeen) then Error("TLS 1.3 version missing")
     else
@@ -224,7 +224,7 @@ let __parseServerExtensions(data: Blob, position: Int64, end_: Int64, versionSee
             else Stdlib.__Tls13.__parseServerExtensions(data, next, end_, versionSeen, Some(share))
     else Error("Unexpected ServerHello extension")
 
-let parseServerHello(data: Blob): Stdlib.Result.Result<Stdlib.__Tls13.ServerHello, Stdlib.__Tls13.RecordError> =
+let parseServerHello(data: Bytes): Stdlib.Result.Result<Stdlib.__Tls13.ServerHello, Stdlib.__Tls13.RecordError> =
   let length = Stdlib.Blob.__byteLength(data) in
   if length < 4 then Error(Stdlib.__Tls13.RecordError.Incomplete)
   else if Stdlib.Blob.__getByte(data, 0) != 2 then
@@ -267,7 +267,7 @@ let parseServerHello(data: Blob): Stdlib.Result.Result<Stdlib.__Tls13.ServerHell
                 remaining = Stdlib.Blob.slice(data, bodyEnd,
                               length - bodyEnd) })
 
-let serializePlaintext(contentType: Int64, payload: Blob): Stdlib.Result.Result<Blob, String> =
+let serializePlaintext(contentType: Int64, payload: Bytes): Stdlib.Result.Result<Bytes, String> =
   let payloadLength = Stdlib.Blob.__byteLength(payload) in
   if contentType != 21 && contentType != 22 && contentType != 23 then
     Error("Invalid TLS record content type")
@@ -278,7 +278,7 @@ let serializePlaintext(contentType: Int64, payload: Blob): Stdlib.Result.Result<
                                      payloadLength / 256, payloadLength % 256]),
       payload ]))
 
-let parseRecord(data: Blob): Stdlib.Result.Result<Stdlib.__Tls13.Record, Stdlib.__Tls13.RecordError> =
+let parseRecord(data: Bytes): Stdlib.Result.Result<Stdlib.__Tls13.Record, Stdlib.__Tls13.RecordError> =
   let dataLength = Stdlib.Blob.__byteLength(data) in
   if dataLength < 5 then Error(Stdlib.__Tls13.RecordError.Incomplete)
   else
@@ -303,7 +303,7 @@ let parseRecord(data: Blob): Stdlib.Result.Result<Stdlib.__Tls13.Record, Stdlib.
 
 // Each traffic secret supplies a fresh AEAD key and static IV. Sequence numbers
 // belong to one traffic direction and reset when the traffic secret changes.
-let trafficKeys(secret: Blob): Stdlib.Result.Result<Stdlib.__Tls13.TrafficKeys, String> =
+let trafficKeys(secret: Bytes): Stdlib.Result.Result<Stdlib.__Tls13.TrafficKeys, String> =
   if Stdlib.Blob.__byteLength(secret) != 32 then Error("TLS traffic secret must be 32 bytes")
   else
     match Stdlib.__Tls13.hkdfExpandLabel(secret, "key", Stdlib.Blob.empty, 16) with
@@ -314,7 +314,7 @@ let trafficKeys(secret: Blob): Stdlib.Result.Result<Stdlib.__Tls13.TrafficKeys, 
         | Ok(iv) -> Ok(Stdlib.__Tls13.TrafficKeys { key = key, iv = iv, sequence = 0,
                                                   cipherSuite = 4865 })
 
-let trafficKeys384(secret: Blob): Stdlib.Result.Result<Stdlib.__Tls13.TrafficKeys, String> =
+let trafficKeys384(secret: Bytes): Stdlib.Result.Result<Stdlib.__Tls13.TrafficKeys, String> =
   if Stdlib.Blob.__byteLength(secret) != 48 then Error("TLS SHA-384 traffic secret must be 48 bytes")
   else
     match Stdlib.__Tls13.hkdfExpandLabel384(secret, "key", Stdlib.Blob.empty, 32) with
@@ -325,7 +325,7 @@ let trafficKeys384(secret: Blob): Stdlib.Result.Result<Stdlib.__Tls13.TrafficKey
       | Ok(iv) -> Ok(Stdlib.__Tls13.TrafficKeys { key = key, iv = iv, sequence = 0,
                                                 cipherSuite = 4866 })
 
-let trafficKeysChaCha(secret: Blob): Stdlib.Result.Result<Stdlib.__Tls13.TrafficKeys, String> =
+let trafficKeysChaCha(secret: Bytes): Stdlib.Result.Result<Stdlib.__Tls13.TrafficKeys, String> =
   if Stdlib.Blob.__byteLength(secret) != 32 then Error("TLS ChaCha20 traffic secret must be 32 bytes")
   else
     match Stdlib.__Tls13.hkdfExpandLabel(secret, "key", Stdlib.Blob.empty, 32) with
@@ -336,7 +336,7 @@ let trafficKeysChaCha(secret: Blob): Stdlib.Result.Result<Stdlib.__Tls13.Traffic
       | Ok(iv) -> Ok(Stdlib.__Tls13.TrafficKeys { key = key, iv = iv, sequence = 0,
                                                 cipherSuite = 4867 })
 
-let __nonceBytes(iv: Blob, sequence: Int64, index: Int64, acc: List<Int64>): Blob =
+let __nonceBytes(iv: Bytes, sequence: Int64, index: Int64, acc: List<Int64>): Bytes =
   if index == 12 then Stdlib.Blob.__fromInt64List(Stdlib.List.reverse(acc))
   else
     let shift = (11 - index) * 8 in
@@ -352,7 +352,7 @@ let __nextKeys(keys: Stdlib.__Tls13.TrafficKeys): Stdlib.__Tls13.TrafficKeys =
     key = keys.key, iv = keys.iv, sequence = keys.sequence + 1,
     cipherSuite = keys.cipherSuite }
 
-let sealRecord(keys: Stdlib.__Tls13.TrafficKeys, contentType: Int64, content: Blob): Stdlib.Result.Result<Stdlib.__Tls13.SealedRecord, String> =
+let sealRecord(keys: Stdlib.__Tls13.TrafficKeys, contentType: Int64, content: Bytes): Stdlib.Result.Result<Stdlib.__Tls13.SealedRecord, String> =
   let length = Stdlib.Blob.__byteLength(content) in
   if contentType != 21 && contentType != 22 && contentType != 23 then
     Error("Invalid TLS inner content type")
@@ -382,7 +382,7 @@ let sealRecord(keys: Stdlib.__Tls13.TrafficKeys, contentType: Int64, content: Bl
           bytes = Stdlib.Blob.concat([header, payload]),
           nextKeys = Stdlib.__Tls13.__nextKeys(keys) })
 
-let __innerType(inner: Blob, index: Int64): Int64 =
+let __innerType(inner: Bytes, index: Int64): Int64 =
   if index < 0 then -1
   else if Stdlib.Blob.__getByte(inner, index) == 0 then
     Stdlib.__Tls13.__innerType(inner, index - 1)

@@ -11,7 +11,7 @@ let __syscallInt64Result(rc: Int64): Stdlib.Result.Result<Int64, Int64> =
 let __syscallUnitResult(rc: Int64): Stdlib.Result.Result<Unit, Int64> =
     if rc < 0 then Error(0 - rc) else Ok()
 
-let syscallRead(fd: BigInt, count: Int64): Stdlib.Result.Result<Blob, Int64> =
+let syscallRead(fd: BigInt, count: Int64): Stdlib.Result.Result<Bytes, Int64> =
     let fd = Builtin.__posixInt32(fd) in
     let count = Builtin.__posixWidth32(count) in
     if count < 0 then Error(22)
@@ -27,7 +27,7 @@ let syscallRead(fd: BigInt, count: Int64): Stdlib.Result.Result<Blob, Int64> =
         let _ = if small then __raw_free_sized(ptr, size) else __mapped_free(ptr) in
         result
 
-let syscallWrite(fd: BigInt, bytes: Blob): Stdlib.Result.Result<Int64, Int64> =
+let syscallWrite(fd: BigInt, bytes: Bytes): Stdlib.Result.Result<Int64, Int64> =
     let fd = Builtin.__posixInt32(fd) in
     let count = Stdlib.Blob.__byteLength(bytes) in
     let ptr = __mapped_alloc(if count == 0 then 1 else count) in
@@ -37,7 +37,7 @@ let syscallWrite(fd: BigInt, bytes: Blob): Stdlib.Result.Result<Int64, Int64> =
     Builtin.__syscallInt64Result(rc)
 
 // The bytes as they are, in as many writes as stdout takes, like print.
-let stdoutWriteBytes(bytes: Blob): Unit =
+let stdoutWriteBytes(bytes: Bytes): Unit =
     let length = Stdlib.Blob.__byteLength(bytes) in
     if length == 0 then ()
     else

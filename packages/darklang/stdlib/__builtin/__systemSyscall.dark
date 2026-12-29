@@ -1,7 +1,7 @@
 // Typed byte-record adapters for host-fact syscalls; no decoding or retries.
 module Builtin
 
-let syscallUname(): Stdlib.Result.Result<Blob, Int64> =
+let syscallUname(): Stdlib.Result.Result<Bytes, Int64> =
     let buffer = __mapped_alloc(390) in
     let rc = Stdlib.Cli.__Posix.__uname(buffer) in
     let result =
@@ -18,7 +18,7 @@ let __writeMib(mib: List<Int64>, buffer: RawPtr, offset: Int64): Unit =
         let _ = __raw_write_word(buffer, offset, Builtin.__posixWidth32(key)) in
         Builtin.__writeMib(rest, buffer, offset + 4)
 
-let syscallSysctl(mib: List<Int64>, count: Int64): Stdlib.Result.Result<Blob, Int64> =
+let syscallSysctl(mib: List<Int64>, count: Int64): Stdlib.Result.Result<Bytes, Int64> =
     let count = Builtin.__posixWidth32(count) in
     let length = Stdlib.BigInt.toInt64(Stdlib.List.__lengthInt(mib)) |> Builtin.unwrap in
     if count <= 0 || length == 0 then Error(22)
@@ -39,7 +39,7 @@ let syscallSysctl(mib: List<Int64>, count: Int64): Stdlib.Result.Result<Blob, In
         let _ = __mapped_free(keys) in
         result
 
-let syscallSchedGetaffinity(pid: Int64, count: Int64): Stdlib.Result.Result<Blob, Int64> =
+let syscallSchedGetaffinity(pid: Int64, count: Int64): Stdlib.Result.Result<Bytes, Int64> =
     let pid = Builtin.__posixWidth32(pid) in
     let count = Builtin.__posixWidth32(count) in
     if count <= 0 then Error(22)

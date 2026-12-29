@@ -109,10 +109,6 @@ let __filterByIndexHelper<'a>(list: List<a>, fn: (a) -> Bool, index: Int64, len:
             let nextAccRev = if fn(v) then Stdlib.List.push<a>(accRev, v) else accRev in
             Stdlib.List.__filterByIndexHelper<a>(list, fn, index + 1, len, nextAccRev)
 
-// Append an element to the end of a list - O(n)
-let pushBack<'a>(list: List<a>, value: a): List<a> =
-    Stdlib.List.__pushBackHelper<a>(list, value, false)
-
 // Concatenate two lists - O(length(list1))
 let concat<'a>(list1: List<a>, list2: List<a>): List<a> =
     Stdlib.List.__concat<a>(list1, list2)
@@ -253,7 +249,7 @@ let __sortBy<'a, 'b>(list: List<a>, fn: a -> b): List<a> =
 
 // The first of each value, in list order. Positions are sorted by the values' hash, so equal
 // values sit together; `==` then decides within each run, which keeps every NaN as the
-// interpreter does. O(n log n) where values hash (Int64, Bool, Float, String, Blob).
+// interpreter does. O(n log n) where values hash (Int64, Bool, Float, String, Bytes).
 let __unique<'a>(list: List<a>): List<a> =
     match list with
     | [] -> []
@@ -561,7 +557,7 @@ let __appendToGroup<'a, 'b>(groups: List<(b * List<a>)>, key: b, element: a): Li
     match groups with
     | [] -> []
     | (groupKey, groupElements) :: tail ->
-        if groupKey == key then Stdlib.List.push<(b * List<a>)>(tail, (groupKey, Stdlib.List.pushBack<a>(groupElements, element)))
+        if groupKey == key then Stdlib.List.push<(b * List<a>)>(tail, (groupKey, Stdlib.List.append<a>(groupElements, element)))
         else Stdlib.List.push<(b * List<a>)>(Stdlib.List.__appendToGroup<a, b>(tail, key, element), (groupKey, groupElements))
 
 let __groupByWithKeyHelper<'a, 'b>(remaining: List<a>, fn: a -> b, groups: List<(b * List<a>)>): List<(b * List<a>)> =
@@ -580,7 +576,7 @@ let __groupByWithKeyHelper<'a, 'b>(remaining: List<a>, fn: a -> b, groups: List<
         else
             match (retainedGroups, retainedKey, retainedElement) with
             | ([rootedGroups], [rootedKey], [rootedElement]) ->
-                Stdlib.List.__groupByWithKeyHelper<a, b>(tail, fn, Stdlib.List.pushBack<(b * List<a>)>(rootedGroups, (rootedKey, [rootedElement])))
+                Stdlib.List.__groupByWithKeyHelper<a, b>(tail, fn, Stdlib.List.append<(b * List<a>)>(rootedGroups, (rootedKey, [rootedElement])))
             | _ -> Builtin.crash("groupByWithKey retained state was empty")
 
 

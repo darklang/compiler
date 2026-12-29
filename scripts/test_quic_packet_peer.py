@@ -21,7 +21,7 @@ NUMBER = 1073741825
 KINDS = [QuicPacketType.INITIAL, QuicPacketType.ZERO_RTT, QuicPacketType.HANDSHAKE, QuicPacketType.ONE_RTT]
 
 DARK = """// quic_packets.dark - Packet framing and authenticated peer payloads with leak checks.
-let inspect (keys: Stdlib.__QuicCrypto.Keys) (data: Blob) : Unit =
+let inspect (keys: Stdlib.__QuicCrypto.Keys) (data: Bytes) : Unit =
   if Stdlib.Blob.length(data) == 0 then ()
   else
     match Stdlib.__QuicPacket.parse(8s64, data) with
@@ -53,7 +53,7 @@ let checkPackets () : Unit =
         let result =
           if mode == "token" then Stdlib.__QuicPacket.sealLong(Stdlib.__QuicPacket.Kind.Initial, keys, destination, source, data, Stdlib.Blob.empty, 1073741825s64)
           else if code == "3" then Stdlib.__QuicPacket.sealShort(keys, destination, false, data, 1073741825s64)
-          else Stdlib.__QuicPacket.sealLong(kind, keys, destination, source, (if code == "0" then Stdlib.String.toBlob("token") else Stdlib.Blob.empty), data, 1073741825s64) in
+          else Stdlib.__QuicPacket.sealLong(kind, keys, destination, source, (if code == "0" then Stdlib.Utf8.encode("token") else Stdlib.Blob.empty), data, 1073741825s64) in
         match result with
         | Error(message) -> Stdlib.printLine ("ERROR " + message)
         | Ok(packet) -> Stdlib.printLine (Stdlib.Blob.toHex(packet))

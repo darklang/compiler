@@ -80,8 +80,8 @@ def main():
         expected = f'Some "{original.hex().upper()}"' if valid else "None"
         checks.append(f'check("{data.hex()}", {now}s64, {endpoint}, {port}s64, {blob(destination)}, {blob(source)}, Stdlib.__QuicPacket.Kind.{kind}) == {expected}')
     source = '''// retry.dark - Expiring Retry token oracle and malformed authenticated-field rejection.
-let bytes (text: String) : Blob = Stdlib.Blob.fromHex(text) |> Stdlib.Result.withDefault(Stdlib.Blob.empty)
-let check (text: String) (now: Int64) (address: List<Int64>) (port: Int64) (destination: Blob) (source: Blob) (kind: Stdlib.__QuicPacket.Kind) : Stdlib.Option.Option<String> =
+let bytes (text: String) : Bytes = Stdlib.Blob.fromHex(text) |> Stdlib.Result.withDefault(Stdlib.Blob.empty)
+let check (text: String) (now: Int64) (address: List<Int64>) (port: Int64) (destination: Bytes) (source: Bytes) (kind: Stdlib.__QuicPacket.Kind) : Stdlib.Option.Option<String> =
   let peer = Stdlib.__Datagram.Endpoint { address = address, port = port } in
   let packet = Stdlib.__QuicPacket.Protected { kind = kind, destination = destination, source = source, token = bytes(text), bytes = Stdlib.Blob.empty, numberOffset = 0s64, remaining = Stdlib.Blob.empty } in
   match Stdlib.__QuicServerRetry.validate((bytes("@SECRET@")), peer, packet, now) with

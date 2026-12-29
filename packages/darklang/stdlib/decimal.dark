@@ -57,7 +57,7 @@ let __fit(unscaled: BigInt, scale: Int64): Stdlib.Option.Option<Decimal> =
 
 let __scaledTo(d: Decimal, scale: Int64): BigInt =
     let (unscaled, own) = Stdlib.Decimal.toParts(d) in
-    Stdlib.BigInt.multiply(unscaled, Stdlib.Float64.__pow10(scale - own))
+    Stdlib.Multiply.multiply(unscaled, Stdlib.Float64.__pow10(scale - own))
 
 let __commonScale(a: Decimal, b: Decimal): Int64 =
     let (_, sa) = Stdlib.Decimal.toParts(a) in
@@ -75,7 +75,7 @@ let __subtract(a: Decimal, b: Decimal): Stdlib.Option.Option<Decimal> =
 let __multiply(a: Decimal, b: Decimal): Stdlib.Option.Option<Decimal> =
     let (ua, sa) = Stdlib.Decimal.toParts(a) in
     let (ub, sb) = Stdlib.Decimal.toParts(b) in
-    Stdlib.Decimal.__fit(Stdlib.BigInt.multiply(ua, ub), sa + sb)
+    Stdlib.Decimal.__fit(Stdlib.Multiply.multiply(ua, ub), sa + sb)
 
 let add(a: Decimal, b: Decimal): Decimal = Stdlib.Decimal.__inRange(Stdlib.Decimal.__add(a, b))
 let subtract(a: Decimal, b: Decimal): Decimal = Stdlib.Decimal.__inRange(Stdlib.Decimal.__subtract(a, b))
@@ -86,8 +86,8 @@ let multiply(a: Decimal, b: Decimal): Decimal = Stdlib.Decimal.__inRange(Stdlib.
 let __divideFrom(ua: BigInt, sa: Int64, ub: BigInt, sb: Int64, scale: Int64): Stdlib.Option.Option<Decimal> =
     // ua / 10**sa / (ub / 10**sb) * 10**scale = ua * 10**(scale - sa + sb) / ub
     let shift = scale - sa + sb in
-    let numerator = if shift >= 0 then Stdlib.BigInt.multiply(ua, Stdlib.Float64.__pow10(shift)) else ua in
-    let denominator = if shift >= 0 then ub else Stdlib.BigInt.multiply(ub, Stdlib.Float64.__pow10(0 - shift)) in
+    let numerator = if shift >= 0 then Stdlib.Multiply.multiply(ua, Stdlib.Float64.__pow10(shift)) else ua in
+    let denominator = if shift >= 0 then ub else Stdlib.Multiply.multiply(ub, Stdlib.Float64.__pow10(0 - shift)) in
     let quotient = Stdlib.BigInt.divide(numerator, denominator) in
     let exact =
         match Stdlib.BigInt.remainder(numerator, denominator) with
@@ -102,8 +102,8 @@ let __divideFrom(ua: BigInt, sa: Int64, ub: BigInt, sb: Int64, scale: Int64): St
 
 let __roundedQuotientAt(ua: BigInt, sa: Int64, ub: BigInt, sb: Int64, scale: Int64): Stdlib.Option.Option<Decimal> =
     let shift = scale - sa + sb in
-    let numerator = if shift >= 0 then Stdlib.BigInt.multiply(ua, Stdlib.Float64.__pow10(shift)) else ua in
-    let denominator = if shift >= 0 then ub else Stdlib.BigInt.multiply(ub, Stdlib.Float64.__pow10(0 - shift)) in
+    let numerator = if shift >= 0 then Stdlib.Multiply.multiply(ua, Stdlib.Float64.__pow10(shift)) else ua in
+    let denominator = if shift >= 0 then ub else Stdlib.Multiply.multiply(ub, Stdlib.Float64.__pow10(0 - shift)) in
     let negative = Stdlib.BigInt.lessThan(denominator, Stdlib.Decimal.__zero()) in
     let rounded =
         Stdlib.Decimal.__divideRounded(

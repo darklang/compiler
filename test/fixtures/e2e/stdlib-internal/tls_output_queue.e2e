@@ -5,7 +5,7 @@ let queuedUpdate () : Stdlib.Result.Result<(String * Int64 * Int64), String> =
     Stdlib.__Tls13.sealRecord(keys, 22s64, (Stdlib.Blob.__fromInt64List([24s64, 0s64, 0s64, 1s64, 1s64]))) |> Stdlib.Result.andThen (fun update ->
       Stdlib.__Tls13KeyUpdate.__next(secret, keys.cipherSuite) |> Stdlib.Result.andThen (fun pair ->
         let (_secret, receive) = pair in
-        Stdlib.__Tls13.sealRecord(receive, 23s64, (Stdlib.String.toBlob("ready"))) |> Stdlib.Result.andThen (fun data ->
+        Stdlib.__Tls13.sealRecord(receive, 23s64, (Stdlib.Utf8.encode("ready"))) |> Stdlib.Result.andThen (fun data ->
           let state = Stdlib.__Tls13Client.applicationState (Stdlib.__Tls13Client.SecureKeys { client = keys, server = keys, clientSecret = secret, serverSecret = secret, pending = Stdlib.Blob.concat([update.bytes, data.bytes]) }) in
           let cell = Stdlib.Stream.__cellNew(state) in
           let life = Stdlib.Stream.__new((fun _unit -> Some ()), (fun _unit -> ())) in
@@ -24,7 +24,7 @@ let flushOutput (size: Int64) : Stdlib.Result.Result<(Bool * String * Int64), St
   let secret = Stdlib.Blob.__fromInt64List (Stdlib.List.repeat(32s64, 0s64)) in
   Stdlib.__Tls13.trafficKeys(secret) |> Stdlib.Result.andThen (fun keys ->
     let state = Stdlib.__Tls13Client.applicationState (Stdlib.__Tls13Client.SecureKeys { client = keys, server = keys, clientSecret = secret, serverSecret = secret, pending = Stdlib.Blob.empty }) in
-    let cell = Stdlib.Stream.__cellNew({ state with outgoing = Stdlib.String.toBlob("abcdef"), outgoingOffset = 1s64 }) in
+    let cell = Stdlib.Stream.__cellNew({ state with outgoing = Stdlib.Utf8.encode("abcdef"), outgoingOffset = 1s64 }) in
     let result = Stdlib.__HttpTransport.__pollOutput(cell, (fun bytes ->
       if Stdlib.Blob.toString(bytes) != Ok("bcdef") then Error("Wrong write suffix")
       else if size < 0s64 then Ok(None) else Ok (Some(size)))) |> Stdlib.Result.andThen (fun done ->
@@ -43,8 +43,8 @@ let queuedApplication (partial: Bool) : Stdlib.Result.Result<(Int64 * Int64 * In
     let state = Stdlib.__Tls13Client.applicationState (Stdlib.__Tls13Client.SecureKeys { client = keys, server = keys, clientSecret = secret, serverSecret = secret, pending = Stdlib.Blob.empty }) in
     let cell = Stdlib.Stream.__cellNew(state) in
     let writer = fun _bytes -> if partial then Ok (Some(3s64)) else Ok(None) in
-    let result = Stdlib.__HttpTransport.__pollWriteSecureStep(cell, (Stdlib.String.toBlob("hello")), writer) |> Stdlib.Result.andThen (fun accepted ->
-      let again = Stdlib.__HttpTransport.__pollWriteSecureStep(cell, (Stdlib.String.toBlob("second")), (fun _bytes -> Ok(None))) in
+    let result = Stdlib.__HttpTransport.__pollWriteSecureStep(cell, (Stdlib.Utf8.encode("hello")), writer) |> Stdlib.Result.andThen (fun accepted ->
+      let again = Stdlib.__HttpTransport.__pollWriteSecureStep(cell, (Stdlib.Utf8.encode("second")), (fun _bytes -> Ok(None))) in
       if again != Ok(None) then Error("Accepted another record before flushing")
       else
         let state = Stdlib.Stream.__cellGet<Stdlib.__Tls13Client.ApplicationState>(cell) in
@@ -64,5 +64,5 @@ let closedOutput () : Stdlib.Result.Result<Bool, String> =
     let connection = Stdlib.__Network.TcpConnection { lifecycle = life, watch = None, read = fun _length -> Builtin.crash("Closed read"), write = fun _bytes -> Builtin.crash("Closed write") } in
     let transport = Stdlib.__HttpTransport.secure(connection, (Stdlib.__Tls13Client.SecureKeys { client = keys, server = keys, clientSecret = secret, serverSecret = secret, pending = Stdlib.Blob.empty })) in
     let _ = Stdlib.__HttpTransport.close(transport) in
-    transport.pollWrite (Stdlib.String.toBlob("after close")) == Error("HTTP transport is closed") && transport.flush () == Error("HTTP transport is closed"))
+    transport.pollWrite (Stdlib.Utf8.encode("after close")) == Error("HTTP transport is closed") && transport.flush () == Error("HTTP transport is closed"))
 closedOutput () = Ok(true) // leak_check

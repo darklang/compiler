@@ -56,7 +56,7 @@ let displayId describe id = StructuralFormat.format (describe id)
    If an argument is a function reference, wrap it in a trivial closure for uniform calling convention
    Function reference needs to be wrapped in a closure.
    Wrap function references in closures for uniform calling convention.
-   Regular function call (including module functions like Stdlib.Int64.add)
+   Regular function call (including module functions like Stdlib.Add.add)
    Bind call result to fresh variable
    Check if funcName is a variable (indirect call) or a defined function (direct call)
    Not a variable - check explicit presentation effects first.

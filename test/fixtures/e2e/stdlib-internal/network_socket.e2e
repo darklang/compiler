@@ -2,8 +2,8 @@
 
 Stdlib.__Network.openTcp4 () |> Stdlib.Result.map(Stdlib.__Network.close) = stdout="Ok(())\n" stderr=""
 Stdlib.__Network.openUdp4 () |> Stdlib.Result.map(Stdlib.__Network.closeUdp) = stdout="Ok(())\n" stderr=""
-Stdlib.__Network.openUdp4 () |> Stdlib.Result.andThen (fun socket -> let result = Stdlib.__Network.exchangeUdp4(socket, [127s64, 0s64, 0s64], 53s64, (Stdlib.String.toBlob("query")), 100s64) in let _ = Stdlib.__Network.closeUdp(socket) in result) = Error(22s64)
-Stdlib.__Network.openUdp4 () |> Stdlib.Result.andThen (fun socket -> let _ = Stdlib.__Network.closeUdp(socket) in Stdlib.__Network.exchangeUdp4(socket, [127s64, 0s64, 0s64, 1s64], 53s64, (Stdlib.String.toBlob("query")), 100s64)) = Error(9s64)
+Stdlib.__Network.openUdp4 () |> Stdlib.Result.andThen (fun socket -> let result = Stdlib.__Network.exchangeUdp4(socket, [127s64, 0s64, 0s64], 53s64, (Stdlib.Utf8.encode("query")), 100s64) in let _ = Stdlib.__Network.closeUdp(socket) in result) = Error(22s64)
+Stdlib.__Network.openUdp4 () |> Stdlib.Result.andThen (fun socket -> let _ = Stdlib.__Network.closeUdp(socket) in Stdlib.__Network.exchangeUdp4(socket, [127s64, 0s64, 0s64, 1s64], 53s64, (Stdlib.Utf8.encode("query")), 100s64)) = Error(9s64)
 Stdlib.__Network.openUdp6 () |> Stdlib.Result.map(Stdlib.__Network.closeUdp6) = stdout="Ok(())\n" stderr=""
 let descriptor = Stdlib.__Network.__tcp6Socket () in if descriptor < 0s64 then false else Stdlib.__Network.__close(descriptor) == 0s64 = true
 Stdlib.__Network.connectTcp4([127s64, 0s64, 0s64], 80s64, 100s64) = Error(22s64)

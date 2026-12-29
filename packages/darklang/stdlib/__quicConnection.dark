@@ -1,11 +1,11 @@
 // __QuicConnection.dark - Owned authenticated QUIC application packets and bounded reliable stream delivery.
 module Darklang.Stdlib.__QuicConnection
 
-type Transport = { socket: Stdlib.__Datagram.Socket, peer: Stdlib.__Datagram.Endpoint, source: Blob, parameters: Stdlib.__QuicParameters.Parameters, signals: Stdlib.Option.Option<Stdlib.__Network.ShutdownSignals> }
+type Transport = { socket: Stdlib.__Datagram.Socket, peer: Stdlib.__Datagram.Endpoint, source: Bytes, parameters: Stdlib.__QuicParameters.Parameters, signals: Stdlib.Option.Option<Stdlib.__Network.ShutdownSignals> }
 type Handshake = { identity: Stdlib.__QuicClient.Identity, send: Stdlib.__QuicCrypto.Keys, receive: Stdlib.__QuicCrypto.Keys, space: Stdlib.__QuicSpace.State }
 type Sending = { generation: Stdlib.__QuicKeys.Generation, first: Int64, count: Int64, acked: Bool }
-type Ids = { sequence: Int64, destination: Blob, retiredBefore: Int64, history: List<Stdlib.__QuicApplication.ConnectionId> }
-type Meta = { idle: Stdlib.__QuicIdle.State, handshake: Stdlib.Option.Option<Stdlib.__QuicConnection.Handshake>, ticketBytes: Blob, tickets: Int64, invalid: Int64, closed: Stdlib.Option.Option<Int64> }
+type Ids = { sequence: Int64, destination: Bytes, retiredBefore: Int64, history: List<Stdlib.__QuicApplication.ConnectionId> }
+type Meta = { idle: Stdlib.__QuicIdle.State, handshake: Stdlib.Option.Option<Stdlib.__QuicConnection.Handshake>, ticketBytes: Bytes, tickets: Int64, invalid: Int64, closed: Stdlib.Option.Option<Int64> }
 type State = {
   transport: Stdlib.__QuicConnection.Transport, space: Stdlib.__QuicSpace.State, flow: Stdlib.__QuicFlow.State,
   receiveKeys: Stdlib.__QuicKeys.State, sending: Stdlib.__QuicConnection.Sending, ids: Stdlib.__QuicConnection.Ids, meta: Stdlib.__QuicConnection.Meta
@@ -13,14 +13,14 @@ type State = {
 type Failure = TransportFailure of (Stdlib.__QuicConnection.State * Int64 * Stdlib.__QuicWire.TransportError) | OpaqueFailure of String
 type CloseReason = ApplicationCloseReason of Int64 | TransportCloseReason of (Int64 * Int64)
 
-type Read = { state: Stdlib.__QuicConnection.State, bytes: Blob, finished: Bool, reset: Stdlib.Option.Option<Int64> }
+type Read = { state: Stdlib.__QuicConnection.State, bytes: Bytes, finished: Bool, reset: Stdlib.Option.Option<Int64> }
 
 let __opaque(message: String): Stdlib.__QuicConnection.Failure = OpaqueFailure(message)
 
 let __copy(state: Stdlib.__QuicConnection.State, space: Stdlib.__QuicSpace.State, flow: Stdlib.__QuicFlow.State, receive: Stdlib.__QuicKeys.State, send: Stdlib.__QuicConnection.Sending, ids: Stdlib.__QuicConnection.Ids, meta: Stdlib.__QuicConnection.Meta): Stdlib.__QuicConnection.State =
   Stdlib.__QuicConnection.State { transport = state.transport, space = space, flow = flow, receiveKeys = receive, sending = send, ids = ids, meta = meta }
 
-let __discard(state: Stdlib.__QuicConnection.State, bytes: Blob): Stdlib.Result.Result<Stdlib.__QuicConnection.State, String> =
+let __discard(state: Stdlib.__QuicConnection.State, bytes: Bytes): Stdlib.Result.Result<Stdlib.__QuicConnection.State, String> =
   let size = Stdlib.Blob.__byteLength(bytes) in
   if size < 21 then Ok(state)
   else
@@ -31,7 +31,7 @@ let __discard(state: Stdlib.__QuicConnection.State, bytes: Blob): Stdlib.Result.
 let __flow(state: Stdlib.__QuicConnection.State, flow: Stdlib.__QuicFlow.State): Stdlib.__QuicConnection.State =
   Stdlib.__QuicConnection.__copy(state, state.space, flow, state.receiveKeys, state.sending, state.ids, state.meta)
 
-let __queue(state: Stdlib.__QuicConnection.State, bytes: Blob): Stdlib.Result.Result<Stdlib.__QuicConnection.State, String> =
+let __queue(state: Stdlib.__QuicConnection.State, bytes: Bytes): Stdlib.Result.Result<Stdlib.__QuicConnection.State, String> =
   if Stdlib.Blob.__byteLength(bytes) == 0 then Ok(state)
   else Stdlib.__QuicSpace.queue(state.space, bytes) |> Stdlib.Result.map(fun space ->
     Stdlib.__QuicConnection.__copy(state, space, state.flow, state.receiveKeys, state.sending, state.ids, state.meta))
@@ -41,7 +41,7 @@ let __ackDelay(value: Int64, exponent: Int64): Int64 =
   // Clamp before multiplication: peer varints must not overflow signed Int64.
   if value > 16384000 / factor then 16384 else value * factor / 1000
 
-let __tickets(bytes: Blob, count: Int64): Stdlib.Result.Result<(Blob * Int64), String> =
+let __tickets(bytes: Bytes, count: Int64): Stdlib.Result.Result<(Bytes * Int64), String> =
   if Stdlib.Blob.__byteLength(bytes) == 0 then Ok((bytes, count))
   else if count >= 64 then Error("Too many QUIC session tickets")
   else match Stdlib.__Tls13Handshake.parseHandshakeFrame(bytes) with
@@ -169,7 +169,7 @@ let __application(state: Stdlib.__QuicConnection.State, packet: Stdlib.__QuicPac
               let next = Stdlib.__QuicConnection.__copy(authenticated, receipt.state, authenticated.flow, authenticated.receiveKeys, authenticated.sending, authenticated.ids, authenticated.meta) in
               if receipt.fresh then Stdlib.__QuicConnection.__frames(next, frames, now) else Ok(next)))))
 
-let __packets(state: Stdlib.__QuicConnection.State, bytes: Blob, now: Int64): Stdlib.Result.Result<Stdlib.__QuicConnection.State, Stdlib.__QuicConnection.Failure> =
+let __packets(state: Stdlib.__QuicConnection.State, bytes: Bytes, now: Int64): Stdlib.Result.Result<Stdlib.__QuicConnection.State, Stdlib.__QuicConnection.Failure> =
   if Stdlib.Blob.__byteLength(bytes) == 0 || Stdlib.Option.isSome(state.meta.closed) then Ok(state)
   else match Stdlib.__QuicPacket.parse(Stdlib.Blob.__byteLength(state.transport.source), bytes) with
   | Error(_) -> Stdlib.__QuicConnection.__discard(state, bytes) |> Stdlib.Result.mapError(Stdlib.__QuicConnection.__opaque)
@@ -240,7 +240,7 @@ let __shutdown(state: Stdlib.__QuicConnection.State): Stdlib.Result.Result<Unit,
 let openStream(state: Stdlib.__QuicConnection.State, id: Int64): Stdlib.Result.Result<Stdlib.__QuicConnection.State, String> =
   Stdlib.__QuicFlow.openStream(state.flow, id) |> Stdlib.Result.map((fun rest -> Stdlib.__QuicConnection.__flow(state, rest)))
 
-let write(state: Stdlib.__QuicConnection.State, id: Int64, bytes: Blob, fin: Bool): Stdlib.Result.Result<Stdlib.__QuicConnection.State, String> =
+let write(state: Stdlib.__QuicConnection.State, id: Int64, bytes: Bytes, fin: Bool): Stdlib.Result.Result<Stdlib.__QuicConnection.State, String> =
   Stdlib.__QuicFlow.write(state.flow, id, bytes, fin) |> Stdlib.Result.andThen(fun written ->
     Stdlib.__QuicConnection.__queue(Stdlib.__QuicConnection.__flow(state, written.state), written.frames))
 
@@ -348,10 +348,10 @@ let __closing(state: Stdlib.__QuicConnection.State, deadline: Int64, number: Int
     Stdlib.__QuicConnection.close(state)
     match result with | Error("HTTP server shutting down") -> true | _ -> false
 
-type Closing = { peer: Stdlib.__Datagram.Endpoint, source: Blob, destination: Blob, keys: Stdlib.__QuicCrypto.Keys, phase: Bool, deadline: Int64, number: Int64, lastSent: Int64, reason: Stdlib.__QuicConnection.CloseReason }
+type Closing = { peer: Stdlib.__Datagram.Endpoint, source: Bytes, destination: Bytes, keys: Stdlib.__QuicCrypto.Keys, phase: Bool, deadline: Int64, number: Int64, lastSent: Int64, reason: Stdlib.__QuicConnection.CloseReason }
 type Finished = { closing: Option<Stdlib.__QuicConnection.Closing>, stopped: Bool }
 
-let __closeFrame(reason: Stdlib.__QuicConnection.CloseReason): Stdlib.Result.Result<Blob, String> =
+let __closeFrame(reason: Stdlib.__QuicConnection.CloseReason): Stdlib.Result.Result<Bytes, String> =
   match reason with
   | ApplicationCloseReason(code) -> Stdlib.__QuicApplication.close(code, Stdlib.Blob.empty)
   | TransportCloseReason((code, kind)) -> Stdlib.__QuicApplication.transportClose(code, kind, Stdlib.Blob.empty)

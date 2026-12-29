@@ -537,7 +537,7 @@ let functions (globals : globals) =
     | AST.TBool -> Some "Bool"
     | AST.TString -> Some "String"
     | AST.TChar -> Some "Char"
-    | AST.TBlob -> Some "Blob"
+    | AST.TBlob -> Some "Bytes"
     | AST.TDateTime -> Some "DateTime"
     | AST.TUnit -> Some "Unit"
     | AST.TList _ -> Some "List"

@@ -2,19 +2,19 @@
 
 module Darklang.Stdlib.__RsaPkcs1
 
-let __same(a: Blob, b: Blob, index: Int64, difference: Int64): Bool =
+let __same(a: Bytes, b: Bytes, index: Int64, difference: Int64): Bool =
   if index == Stdlib.Blob.__byteLength(a) then difference == 0
   else Stdlib.__RsaPkcs1.__same(a, b, index + 1,
          Stdlib.Int64.bitwiseOr(difference,
            Stdlib.Int64.bitwiseXor(Stdlib.Blob.__getByte(a, index),
              Stdlib.Blob.__getByte(b, index))))
 
-let __padding(em: Blob, index: Int64, end_: Int64): Bool =
+let __padding(em: Bytes, index: Int64, end_: Int64): Bool =
   if index == end_ then true
   else if Stdlib.Blob.__getByte(em, index) != 255 then false
   else Stdlib.__RsaPkcs1.__padding(em, index + 1, end_)
 
-let __digestInfo(algorithm: Int64, message: Blob): Stdlib.Result.Result<Blob, String> =
+let __digestInfo(algorithm: Int64, message: Bytes): Stdlib.Result.Result<Bytes, String> =
   if algorithm == 256 then
     Ok(Stdlib.Blob.concat([
       Stdlib.Blob.__fromInt64List(
@@ -29,7 +29,7 @@ let __digestInfo(algorithm: Int64, message: Blob): Stdlib.Result.Result<Blob, St
       Stdlib.Crypto.sha384(message)]))
   else Error("Unsupported RSA certificate signature algorithm")
 
-let verify(algorithm: Int64, modulus: Blob, exponent: Blob, message: Blob, signature: Blob): Stdlib.Result.Result<Bool, String> =
+let verify(algorithm: Int64, modulus: Bytes, exponent: Bytes, message: Bytes, signature: Bytes): Stdlib.Result.Result<Bool, String> =
   let length = Stdlib.Blob.__byteLength(modulus) in
   if length < 256 || length > 1024 ||
      Stdlib.Blob.__byteLength(signature) != length then Ok(false)

@@ -6,7 +6,7 @@ let byteAt (value: String) (index: Int64) : Int64 =
     | Some(byte) -> Stdlib.Int64.fromUInt8(byte)
     | None -> -1s64
 let slice (value: String) (start: Int64) (end_: Int64) : String =
-    let bytes = Stdlib.Blob.slice((Stdlib.String.toBlob(value)),
+    let bytes = Stdlib.Blob.slice((Stdlib.Utf8.encode(value)),
                     start, (end_ - start)) in
     match Stdlib.Blob.toString(bytes) with
     | Ok(text) -> text
@@ -188,7 +188,7 @@ let connectHost (host: String) (port: Int64) : Stdlib.Result.Result<Stdlib.__Net
             connect6(addresses6, port)
         | Error(error6) -> Error ("AAAA lookup failed: " + dnsError(error6))
 
-let readResponse (connection: Stdlib.__Network.TcpConnection) (buffer: Blob)
+let readResponse (connection: Stdlib.__Network.TcpConnection) (buffer: Bytes)
     : Stdlib.Result.Result<Stdlib.__HttpWire.ParsedResponse, String> =
     if Stdlib.Blob.length(buffer) > 104923136 then Error("HTTP response exceeded the buffer limit")
     else
@@ -229,7 +229,7 @@ let sendRequest (connectHostName: String) (connectPort: Int64)
         let _ = log("Connection header: close") in
         let _ = log ("Sending " + Stdlib.Int64.toString (Stdlib.String.byteLength(request)) + " bytes") in
         let result =
-            match Stdlib.__Network.writeTcp(connection, (Stdlib.String.toBlob(request))) with
+            match Stdlib.__Network.writeTcp(connection, (Stdlib.Utf8.encode(request))) with
             | Error(code) -> Error ("TCP write failed: errno " + Stdlib.Int64.toString(code))
             | Ok () -> readResponse(connection, Stdlib.Blob.empty) in
         let _ = Stdlib.__Network.closeTcp(connection) in
@@ -256,7 +256,7 @@ let sendSecureRequest (origin: Stdlib.__HttpWire.Url)
                 let _ = log ("Loaded " + Stdlib.BigInt.toString (Stdlib.List.length(roots)) + " system CA certificates") in
                 let _ = log ("Starting TLS 1.3 for " + origin.host) in
                 match Stdlib.__Tls13Client.exchange(connection, origin.host, "GET",
-                        roots, (Stdlib.String.toBlob(request))) with
+                        roots, (Stdlib.Utf8.encode(request))) with
                 | Error(message) -> Error ("TLS: " + message)
                 | Ok(response) ->
                     let _ = log ("Authenticated response bytes: " + Stdlib.Int64.toString (Stdlib.Blob.length(response))) in
@@ -303,7 +303,7 @@ let proxyFor (host: String) : Stdlib.Option.Option<String> =
 let printHeaders (headers: List<(String * String)>) : Unit =
     Stdlib.List.iter(headers, (fun (name, value) -> log ("Header: " + name + ": " + value)))
 
-let display (status: String) (headers: List<(String * String)>) (body: Blob) : Unit =
+let display (status: String) (headers: List<(String * String)>) (body: Bytes) : Unit =
     let _ = log ("Response status: " + status) in
     let _ = printHeaders(headers) in
     let _ = log ("Body bytes: " + Stdlib.Int64.toString (Stdlib.Blob.length(body))) in

@@ -1,4 +1,4 @@
-(let fn = Stdlib.Int64.add
+(let fn = Stdlib.Add.add
  fn(3s64, 4s64)) = 7s64
 
 (let fn = Stdlib.Int64.max

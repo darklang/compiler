@@ -7,7 +7,7 @@ type Value =
   | Int of Int64
   | Real of Float
   | Text of String
-  | Bytes of Blob
+  | Bytes of Bytes
 
 let asText(v: Value): Stdlib.Option.Option<String> =
   match v with
@@ -19,7 +19,7 @@ let asInt(v: Value): Stdlib.Option.Option<Int64> =
   | Int(i) -> Stdlib.Option.Option.Some(i)
   | _ -> Stdlib.Option.Option.None
 
-let asBytes(v: Value): Stdlib.Option.Option<Blob> =
+let asBytes(v: Value): Stdlib.Option.Option<Bytes> =
   match v with
   | Bytes(b) -> Stdlib.Option.Option.Some(b)
   | _ -> Stdlib.Option.Option.None
@@ -34,7 +34,7 @@ let intField(row: Dict<String, Value>, col: String): Stdlib.Option.Option<Int64>
   | Some(v) -> asInt(v)
   | None -> Stdlib.Option.Option.None
 
-let bytesField(row: Dict<String, Value>, col: String): Stdlib.Option.Option<Blob> =
+let bytesField(row: Dict<String, Value>, col: String): Stdlib.Option.Option<Bytes> =
   match Stdlib.Dict.get(row, col) with
   | Some(v) -> asBytes(v)
   | None -> Stdlib.Option.Option.None

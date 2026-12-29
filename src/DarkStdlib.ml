@@ -400,7 +400,7 @@ let allModules =
 
 (*
    Build the module registry from all modules
-   Maps qualified function names (e.g., "Darklang.Stdlib.Int64.add") to their definitions
+   Maps qualified function names (e.g., "Darklang.Stdlib.Add.add") to their definitions
    Add raw memory intrinsics directly (no module prefix)
 *)
 let buildModuleRegistry () =

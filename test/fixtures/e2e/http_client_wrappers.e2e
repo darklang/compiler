@@ -1,13 +1,13 @@
 // http_client_wrappers.e2e - Validate upstream HTTP method wrapper signatures and request errors without external network access.
 
-Stdlib.HttpClient.post("", [], (Stdlib.String.toBlob("payload"))) = Error (Stdlib.HttpClient.RequestError.BadUrl(Stdlib.HttpClient.BadUrlDetails.InvalidUri))
-Stdlib.HttpClient.put("", [], (Stdlib.String.toBlob("payload"))) = Error (Stdlib.HttpClient.RequestError.BadUrl(Stdlib.HttpClient.BadUrlDetails.InvalidUri))
+Stdlib.HttpClient.post("", [], (Stdlib.Utf8.encode("payload"))) = Error (Stdlib.HttpClient.RequestError.BadUrl(Stdlib.HttpClient.BadUrlDetails.InvalidUri))
+Stdlib.HttpClient.put("", [], (Stdlib.Utf8.encode("payload"))) = Error (Stdlib.HttpClient.RequestError.BadUrl(Stdlib.HttpClient.BadUrlDetails.InvalidUri))
 Stdlib.HttpClient.options("") = Error (Stdlib.HttpClient.RequestError.BadUrl(Stdlib.HttpClient.BadUrlDetails.InvalidUri))
 Stdlib.HttpClient.delete("") = Error (Stdlib.HttpClient.RequestError.BadUrl(Stdlib.HttpClient.BadUrlDetails.InvalidUri))
 Stdlib.HttpClient.head("") = Error (Stdlib.HttpClient.RequestError.BadUrl(Stdlib.HttpClient.BadUrlDetails.InvalidUri))
 
-Stdlib.HttpClient.post("http://example.com/", [("", "value")], (Stdlib.String.toBlob("payload"))) = Error (Stdlib.HttpClient.RequestError.BadHeader(Stdlib.HttpClient.BadHeader.EmptyKey))
-Stdlib.HttpClient.put("http://example.com/", [("", "value")], (Stdlib.String.toBlob("payload"))) = Error (Stdlib.HttpClient.RequestError.BadHeader(Stdlib.HttpClient.BadHeader.EmptyKey))
+Stdlib.HttpClient.post("http://example.com/", [("", "value")], (Stdlib.Utf8.encode("payload"))) = Error (Stdlib.HttpClient.RequestError.BadHeader(Stdlib.HttpClient.BadHeader.EmptyKey))
+Stdlib.HttpClient.put("http://example.com/", [("", "value")], (Stdlib.Utf8.encode("payload"))) = Error (Stdlib.HttpClient.RequestError.BadHeader(Stdlib.HttpClient.BadHeader.EmptyKey))
 
 Stdlib.HttpClient.post("http://127.0.0.1/", [], Stdlib.Blob.empty) = Error (Stdlib.HttpClient.RequestError.BadUrl(Stdlib.HttpClient.BadUrlDetails.Loopback))
 Stdlib.HttpClient.put("http://127.0.0.1/", [], Stdlib.Blob.empty) = Error (Stdlib.HttpClient.RequestError.BadUrl(Stdlib.HttpClient.BadUrlDetails.Loopback))

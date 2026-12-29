@@ -11,7 +11,7 @@ import pylsqpack
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = '''// encoder.dark - Outgoing tables survive sections and fragmented decoder feedback.
-let feed (state: Stdlib.__QpackEncoder.State) (bytes: Blob) (offset: Int64) : Stdlib.Result.Result<Stdlib.__QpackEncoder.State, String> =
+let feed (state: Stdlib.__QpackEncoder.State) (bytes: Bytes) (offset: Int64) : Stdlib.Result.Result<Stdlib.__QpackEncoder.State, String> =
   if offset == Stdlib.Blob.__byteLength(bytes) then Ok(state)
   else Stdlib.__QpackEncoder.feed(state, (Stdlib.__Http2Wire.__slice(bytes, offset, 1s64))) |> Stdlib.Result.andThen (fun next -> feed(next, bytes, (offset + 1s64)))
 let run (state: Stdlib.__QpackEncoder.State) (index: Int64) (count: Int64) : Stdlib.Result.Result<Unit, String> =

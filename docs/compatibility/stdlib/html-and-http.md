@@ -18,7 +18,7 @@ live in `packages/darklang/stdlib/__html.dark`.
 | Html structural types | `Attribute` and `Attributes` are identical list aliases; `HtmlTag` is a name/attributes/children record; `Node` is the recursive `String | HtmlTag` sum (`html.dark:47-64`) | Same public types and recursive value representation (`Html.dark:5-14`) | Parity |
 | Html serialization | Fixed `&`, `<`, `>`, `"`, `'` escape order; raw String nodes; escaped attribute values; comments repeatedly break `--` runs; ordered and boolean attributes; case-sensitive void detection; ignored void children; explicit non-void closing tags; exact `<!DOCTYPE html>` prefix (`html.dark:67-212,438-455`) | Ported as pure Dark code (`Html.dark:16-97,175-179`) | Parity |
 | Html constructors | `br` and all declared document, text, grouping, table, form, media, semantic, and metadata constructors retain their childless/child-taking arities (`html.dark:215-435`) | Complete family (`Html.dark:101-173`) | Parity |
-| Blob bridge | Http bodies use `Blob`; `String.toBlob` and the bare `Blob.empty` value supply UTF-8 and empty bodies (`http.dark:4-7,91-208`) | `Blob` uses the compiler's dynamic-buffer layout; `String.toBlob` delegates to Blob and bare module values are materialized by AOT lowering | Parity dependency; no duplicate runtime layout |
+| Blob bridge | HTTP bodies use `Bytes`; `Utf8.encode` and `Bytes.empty` supply UTF-8 and empty bodies | `Bytes` uses the compiler's dynamic-buffer layout and bare module values are materialized by AOT lowering | Parity dependency; no duplicate runtime layout |
 | Query parser | The query runs from the first `?` to the fragment; last duplicate wins; empty segments ignored; bare keys get empty values; split at the first `=`; `+` becomes space and percent escapes decode as bytes, with invalid escapes preserved | The interpreter's own `parseQueryString` | Parity |
 | Header parser | CRLF normalized; blank/malformed lines omitted; names/values trimmed; extra colons preserved; original name casing retained; last duplicate wins (`http.dark:35-54`) | Direct immutable Dict accumulation preserves those results (`Http.dark:39-66`) | Parity |
 | Request accessors | Parameters split at the first `=` and keys/values are decoded; order and duplicates remain; empty segments are skipped; duplicate lookup values join with commas | The interpreter's own `Request.queryParams` | Parity |
@@ -49,7 +49,7 @@ E2E harness normally evaluates expected expressions as Dark equality; therefore
 the focused `html_http.e2e` fixture compares response fields and decoded body
 bytes instead of constructing a second fresh Blob for expected values. This adapts
 the test oracle without changing Blob or Http semantics: the pinned interpreter
-creates a new ephemeral Blob identity for each `String.toBlob` call
+creates a new ephemeral Blob identity for each `Utf8.encode` call
 (`backend/src/Builtins/Builtins.Pure/Libs/String.fs:402-411`), represents that
 identity in `backend/src/LibExecution/RuntimeTypes.fs:678-700`, and compares Blob
 identities in `backend/src/Builtins/Builtins.Pure/Libs/NoModule.fs:119-130`.

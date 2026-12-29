@@ -2,7 +2,7 @@
 module Darklang.Stdlib.__QpackDecoder
 
 type Entry = { index: Int64, field: (String * String) }
-type State = { maximum: Int64, capacity: Int64, inserted: Int64, entries: List<Stdlib.__QpackDecoder.Entry>, pending: Blob }
+type State = { maximum: Int64, capacity: Int64, inserted: Int64, entries: List<Stdlib.__QpackDecoder.Entry>, pending: Bytes }
 type Received = { state: Stdlib.__QpackDecoder.State, increment: Int64 }
 type ParseError = Incomplete | Invalid of String
 type Number = { value: Int64, next: Int64 }
@@ -18,7 +18,7 @@ let create(maximum: Int64): Stdlib.Result.Result<Stdlib.__QpackDecoder.State, St
   if maximum < 0 || maximum > 65536 then Error("Invalid QPACK decoder capacity")
   else Ok(Stdlib.__QpackDecoder.State { maximum = maximum, capacity = 0, inserted = 0, entries = [], pending = Stdlib.Blob.empty })
 
-let __integerRest(data: Blob, position: Int64, value: Int64, factor: Int64): Stdlib.Result.Result<Stdlib.__QpackDecoder.Number, Stdlib.__QpackDecoder.ParseError> =
+let __integerRest(data: Bytes, position: Int64, value: Int64, factor: Int64): Stdlib.Result.Result<Stdlib.__QpackDecoder.Number, Stdlib.__QpackDecoder.ParseError> =
   if position >= Stdlib.Blob.__byteLength(data) then Error(Incomplete)
   else
     let byte = Stdlib.Blob.__getByte(data, position) in
@@ -30,7 +30,7 @@ let __integerRest(data: Blob, position: Int64, value: Int64, factor: Int64): Std
       else if factor > 36028797018963968 then Error(Invalid("QPACK integer overflow"))
       else Stdlib.__QpackDecoder.__integerRest(data, position + 1, next, factor * 128)
 
-let __integer(data: Blob, position: Int64, prefix: Int64): Stdlib.Result.Result<Stdlib.__QpackDecoder.Number, Stdlib.__QpackDecoder.ParseError> =
+let __integer(data: Bytes, position: Int64, prefix: Int64): Stdlib.Result.Result<Stdlib.__QpackDecoder.Number, Stdlib.__QpackDecoder.ParseError> =
   if position >= Stdlib.Blob.__byteLength(data) then Error(Incomplete)
   else
     let mask = Stdlib.__Hpack.__pow2(prefix) - 1 in
@@ -38,7 +38,7 @@ let __integer(data: Blob, position: Int64, prefix: Int64): Stdlib.Result.Result<
     if value < mask then Ok(Stdlib.__QpackDecoder.Number { value = value, next = position + 1 })
     else Stdlib.__QpackDecoder.__integerRest(data, position + 1, value, 1)
 
-let __text(data: Blob, position: Int64, prefix: Int64, huffmanFlag: Int64): Stdlib.Result.Result<Stdlib.__QpackDecoder.Text, Stdlib.__QpackDecoder.ParseError> =
+let __text(data: Bytes, position: Int64, prefix: Int64, huffmanFlag: Int64): Stdlib.Result.Result<Stdlib.__QpackDecoder.Text, Stdlib.__QpackDecoder.ParseError> =
   Stdlib.__QpackDecoder.__integer(data, position, prefix) |> Stdlib.Result.andThen(fun number ->
     if number.value > 65536 then Error(Invalid("QPACK string too large"))
     else if number.value > Stdlib.Blob.__byteLength(data) - number.next then Error(Incomplete)
@@ -81,7 +81,7 @@ let __apply(state: Stdlib.__QpackDecoder.State, instruction: Stdlib.__QpackDecod
       let entry = Stdlib.__QpackDecoder.Entry { index = state.inserted, field = field } in
       Ok({ state with inserted = state.inserted + 1, entries = Stdlib.__QpackDecoder.__retain(Stdlib.List.push(state.entries, entry), state.capacity) })
 
-let __instruction(state: Stdlib.__QpackDecoder.State, data: Blob, position: Int64): Stdlib.Result.Result<Stdlib.__QpackDecoder.Parsed, Stdlib.__QpackDecoder.ParseError> =
+let __instruction(state: Stdlib.__QpackDecoder.State, data: Bytes, position: Int64): Stdlib.Result.Result<Stdlib.__QpackDecoder.Parsed, Stdlib.__QpackDecoder.ParseError> =
   let first = Stdlib.Blob.__getByte(data, position) in
   if first >= 128 then
     Stdlib.__QpackDecoder.__integer(data, position, 6) |> Stdlib.Result.andThen(fun number ->
@@ -103,7 +103,7 @@ let __instruction(state: Stdlib.__QpackDecoder.State, data: Blob, position: Int6
       else Stdlib.__QpackDecoder.__relative(state, state.inserted, number.value) |> Stdlib.Result.mapError(fun message -> Invalid(message))
         |> Stdlib.Result.map(fun field -> Stdlib.__QpackDecoder.Parsed { instruction = Insert(field), next = number.next }))
 
-let __feed(state: Stdlib.__QpackDecoder.State, data: Blob, position: Int64): Stdlib.Result.Result<Stdlib.__QpackDecoder.State, String> =
+let __feed(state: Stdlib.__QpackDecoder.State, data: Bytes, position: Int64): Stdlib.Result.Result<Stdlib.__QpackDecoder.State, String> =
   if position == Stdlib.Blob.__byteLength(data) then Ok({ state with pending = Stdlib.Blob.empty })
   else
     match Stdlib.__QpackDecoder.__instruction(state, data, position) with
@@ -111,7 +111,7 @@ let __feed(state: Stdlib.__QpackDecoder.State, data: Blob, position: Int64): Std
     | Error(Invalid(message)) -> Error(message)
     | Ok(parsed) -> Stdlib.__QpackDecoder.__apply(state, parsed.instruction) |> Stdlib.Result.andThen(fun next -> Stdlib.__QpackDecoder.__feed(next, data, parsed.next))
 
-let feed(state: Stdlib.__QpackDecoder.State, data: Blob): Stdlib.Result.Result<Stdlib.__QpackDecoder.Received, String> =
+let feed(state: Stdlib.__QpackDecoder.State, data: Bytes): Stdlib.Result.Result<Stdlib.__QpackDecoder.Received, String> =
   if Stdlib.Blob.__byteLength(data) > 65536 || Stdlib.Blob.__byteLength(state.pending) + Stdlib.Blob.__byteLength(data) > 131088 then Error("QPACK instruction buffer exceeds limit")
   else Stdlib.__QpackDecoder.__feed(state, Stdlib.Blob.concat([state.pending, data]), 0) |> Stdlib.Result.map(fun next ->
     Stdlib.__QpackDecoder.Received { state = next, increment = next.inserted - state.inserted })
@@ -131,7 +131,7 @@ let __required(state: Stdlib.__QpackDecoder.State, encoded: Int64): Stdlib.Resul
 let __complete<'a>(result: Stdlib.Result.Result<a, Stdlib.__QpackDecoder.ParseError>): Stdlib.Result.Result<a, String> =
   result |> Stdlib.Result.mapError(fun error -> match error with | Incomplete -> "Truncated QPACK field section" | Invalid(message) -> message)
 
-let __prefix(state: Stdlib.__QpackDecoder.State, data: Blob): Stdlib.Result.Result<Stdlib.__QpackDecoder.Prefix, String> =
+let __prefix(state: Stdlib.__QpackDecoder.State, data: Bytes): Stdlib.Result.Result<Stdlib.__QpackDecoder.Prefix, String> =
   Stdlib.__QpackDecoder.__complete(Stdlib.__QpackDecoder.__integer(data, 0, 8)) |> Stdlib.Result.andThen(fun count ->
     Stdlib.__QpackDecoder.__required(state, count.value) |> Stdlib.Result.andThen(fun required ->
       Stdlib.__QpackDecoder.__complete(Stdlib.__QpackDecoder.__integer(data, count.next, 7)) |> Stdlib.Result.andThen(fun delta ->
@@ -144,7 +144,7 @@ let __reference(state: Stdlib.__QpackDecoder.State, prefix: Stdlib.__QpackDecode
   if (post && index > 4611686018427387903 - prefix.base) || absolute < 0 || absolute >= prefix.required then Error("Invalid QPACK dynamic index")
   else Stdlib.__QpackDecoder.__lookup(state, absolute) |> Stdlib.Result.map(fun field -> Stdlib.__QpackDecoder.Entry { index = absolute, field = field })
 
-let __field(state: Stdlib.__QpackDecoder.State, prefix: Stdlib.__QpackDecoder.Prefix, data: Blob, position: Int64): Stdlib.Result.Result<Stdlib.__QpackDecoder.Field, String> =
+let __field(state: Stdlib.__QpackDecoder.State, prefix: Stdlib.__QpackDecoder.Prefix, data: Bytes, position: Int64): Stdlib.Result.Result<Stdlib.__QpackDecoder.Field, String> =
   let first = Stdlib.Blob.__getByte(data, position) in
   if first >= 32 && first < 64 then
     Stdlib.__QpackDecoder.__complete(Stdlib.__QpackDecoder.__text(data, position, 3, 8)) |> Stdlib.Result.andThen(fun name ->
@@ -168,7 +168,7 @@ let __field(state: Stdlib.__QpackDecoder.State, prefix: Stdlib.__QpackDecoder.Pr
           Stdlib.__QpackDecoder.__complete(Stdlib.__QpackDecoder.__text(data, number.next, 7, 128)) |> Stdlib.Result.map(fun value ->
             Stdlib.__QpackDecoder.Field { field = (name, value.value), next = value.next, reference = reference })))
 
-let __fields(state: Stdlib.__QpackDecoder.State, prefix: Stdlib.__QpackDecoder.Prefix, data: Blob, position: Int64, fields: List<(String * String)>, count: Int64, size: Int64, reference: Int64): Stdlib.Result.Result<Stdlib.__QpackDecoder.Fields, String> =
+let __fields(state: Stdlib.__QpackDecoder.State, prefix: Stdlib.__QpackDecoder.Prefix, data: Bytes, position: Int64, fields: List<(String * String)>, count: Int64, size: Int64, reference: Int64): Stdlib.Result.Result<Stdlib.__QpackDecoder.Fields, String> =
   if position == Stdlib.Blob.__byteLength(data) then
     if reference != prefix.required then Error("Invalid QPACK required insert count")
     else Ok(Stdlib.__QpackDecoder.Fields { fields = Stdlib.List.reverse(fields), required = prefix.required })
@@ -178,13 +178,13 @@ let __fields(state: Stdlib.__QpackDecoder.State, prefix: Stdlib.__QpackDecoder.P
     if nextSize > 65536 then Error("QPACK header list too large")
     else Stdlib.__QpackDecoder.__fields(state, prefix, data, field.next, Stdlib.List.push(fields, field.field), count + 1, nextSize, if field.reference > reference then field.reference else reference))
 
-let decodeReady(state: Stdlib.__QpackDecoder.State, data: Blob, prefix: Stdlib.__QpackDecoder.Prefix): Stdlib.Result.Result<Stdlib.__QpackDecoder.Section, String> =
+let decodeReady(state: Stdlib.__QpackDecoder.State, data: Bytes, prefix: Stdlib.__QpackDecoder.Prefix): Stdlib.Result.Result<Stdlib.__QpackDecoder.Section, String> =
   if prefix.required > state.inserted then Ok(Blocked(prefix))
   else Stdlib.__QpackDecoder.__fields(state, prefix, data, prefix.next, [], 0, 0, 0) |> Stdlib.Result.map(fun fields -> Decoded(fields))
 
-let decode(state: Stdlib.__QpackDecoder.State, data: Blob): Stdlib.Result.Result<Stdlib.__QpackDecoder.Section, String> =
+let decode(state: Stdlib.__QpackDecoder.State, data: Bytes): Stdlib.Result.Result<Stdlib.__QpackDecoder.Section, String> =
   if Stdlib.Blob.__byteLength(data) > 65536 then Error("QPACK field section too large")
   else Stdlib.__QpackDecoder.__prefix(state, data) |> Stdlib.Result.andThen((fun rest -> Stdlib.__QpackDecoder.decodeReady(state, data, rest)))
 
-let acknowledge(id: Int64): Blob = Stdlib.__Hpack.encodeInteger(7, 128, id)
-let cancel(id: Int64): Blob = Stdlib.__Hpack.encodeInteger(6, 64, id)
+let acknowledge(id: Int64): Bytes = Stdlib.__Hpack.encodeInteger(7, 128, id)
+let cancel(id: Int64): Bytes = Stdlib.__Hpack.encodeInteger(6, 64, id)

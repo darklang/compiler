@@ -4,7 +4,7 @@
 // Tests that try to make requests to the internet
 
 // ... but first, some helpers
-let get (url: String) (headers: List<String * String>): Stdlib.Result.Result<Stdlib.HttpClient.Response<Blob>, Stdlib.HttpClient.RequestError> =
+let get (url: String) (headers: List<String * String>): Stdlib.Result.Result<Stdlib.HttpClient.Response<Bytes>, Stdlib.HttpClient.RequestError> =
   Stdlib.HttpClient.get(url, headers)
 
 val errInvalidHost = Stdlib.Result.Result.Error(Stdlib.HttpClient.RequestError.BadUrl(Stdlib.HttpClient.BadUrlDetails.InvalidHost))

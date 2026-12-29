@@ -5,7 +5,7 @@ module Equality =
   "👨‍❤️‍💋‍👨👩‍👩‍👧‍👦🏳️‍⚧️‍️🇵🇷" = "👨‍❤️‍💋‍👨👩‍👩‍👧‍👦🏳️‍⚧️‍️🇵🇷"
 
 module Join =
-  (Stdlib.String.join([ "a", "̂" ], "")) |> Stdlib.String.base64UrlEncode = "w6I"
+  (Stdlib.String.join([ "a", "̂" ], "")) |> Stdlib.Base64.urlEncodeTextUnpadded = "w6I"
 
 module ToBytes =
   Stdlib.List.length (Stdlib.String.toBytes("🧑🏽‍🦰🧑🏼‍💻🧑🏻‍🍼✋✋🏻✋🏿")) = 62s64
@@ -19,9 +19,9 @@ module ToBytes =
   Stdlib.List.length (Stdlib.String.toBytes("Z̤͔ͧ̑̓ä͖̭̈̇lͮ̒ͫǧ̗͚̚o̙̔ͮ̇͐̇")) = 49s64
 
 // `Stdlib.String.{fromBytes, fromBytesWithReplacement, toBytes}` still
-// operate on `List<UInt8>` rather than `Blob` — Http, CLI file ops, and
+// operate on `List<UInt8>` rather than `Bytes` — Http, CLI file ops, and
 // the LSP logger all consume the List shape, and migrating them was
-// out of scope. So we bridge from Blob via `Stdlib.Blob.toList` here.
+// out of scope. So we bridge from Bytes via `Stdlib.Blob.toList` here.
 
 module FromBytesWithReplacement =
   ((Stdlib.Base64.decode("w6I"))
@@ -152,40 +152,40 @@ module Base64Decode =
   Stdlib.String.base64Decode("5Sk") = Stdlib.Result.Result.Error("Invalid UTF-8 string")
 
 module Base64UrlEncode =
-  Stdlib.String.base64UrlEncode("+") = "Kw"
-  Stdlib.String.base64UrlEncode("Ⱥ") = "yLo"
-  Stdlib.String.base64UrlEncode("żółw") = "xbzDs8WCdw"
-  Stdlib.String.base64UrlEncode("/*-+(&@98521") = "LyotKygmQDk4NTIx"
-  Stdlib.String.base64UrlEncode("") = ""
-  Stdlib.String.base64UrlEncode("f") = "Zg"
-  Stdlib.String.base64UrlEncode("fo") = "Zm8"
-  Stdlib.String.base64UrlEncode("foo") = "Zm9v"
-  Stdlib.String.base64UrlEncode("foob") = "Zm9vYg"
-  Stdlib.String.base64UrlEncode("fooba") = "Zm9vYmE"
-  Stdlib.String.base64UrlEncode("foobar") = "Zm9vYmFy"
-  Stdlib.String.base64UrlEncode("Hello World") = "SGVsbG8gV29ybGQ"
+  Stdlib.Base64.urlEncodeTextUnpadded("+") = "Kw"
+  Stdlib.Base64.urlEncodeTextUnpadded("Ⱥ") = "yLo"
+  Stdlib.Base64.urlEncodeTextUnpadded("żółw") = "xbzDs8WCdw"
+  Stdlib.Base64.urlEncodeTextUnpadded("/*-+(&@98521") = "LyotKygmQDk4NTIx"
+  Stdlib.Base64.urlEncodeTextUnpadded("") = ""
+  Stdlib.Base64.urlEncodeTextUnpadded("f") = "Zg"
+  Stdlib.Base64.urlEncodeTextUnpadded("fo") = "Zm8"
+  Stdlib.Base64.urlEncodeTextUnpadded("foo") = "Zm9v"
+  Stdlib.Base64.urlEncodeTextUnpadded("foob") = "Zm9vYg"
+  Stdlib.Base64.urlEncodeTextUnpadded("fooba") = "Zm9vYmE"
+  Stdlib.Base64.urlEncodeTextUnpadded("foobar") = "Zm9vYmFy"
+  Stdlib.Base64.urlEncodeTextUnpadded("Hello World") = "SGVsbG8gV29ybGQ"
 
-  Stdlib.String.base64UrlEncode("from=06/07/2013 query=\"Καλώς ορίσατε\"") = "ZnJvbT0wNi8wNy8yMDEzIHF1ZXJ5PSLOms6xzrvPjs-CIM6_z4HOr8-DzrHPhM61Ig"
+  Stdlib.Base64.urlEncodeTextUnpadded("from=06/07/2013 query=\"Καλώς ορίσατε\"") = "ZnJvbT0wNi8wNy8yMDEzIHF1ZXJ5PSLOms6xzrvPjs-CIM6_z4HOr8-DzrHPhM61Ig"
 
-  Stdlib.String.base64UrlEncode("👱👱🏻👱🏼👱🏽👱🏾👱🏿") = "8J-RsfCfkbHwn4-78J-RsfCfj7zwn5Gx8J-PvfCfkbHwn4--8J-RsfCfj78"
+  Stdlib.Base64.urlEncodeTextUnpadded("👱👱🏻👱🏼👱🏽👱🏾👱🏿") = "8J-RsfCfkbHwn4-78J-RsfCfj7zwn5Gx8J-PvfCfkbHwn4--8J-RsfCfj78"
 
 module Base64Encode =
-  Stdlib.String.base64Encode("+") = "Kw=="
-  Stdlib.String.base64Encode("Ⱥ") = "yLo="
-  Stdlib.String.base64Encode("żółw") = "xbzDs8WCdw=="
-  Stdlib.String.base64Encode("/*-+(&@98521") = "LyotKygmQDk4NTIx"
-  Stdlib.String.base64Encode("") = ""
-  Stdlib.String.base64Encode("f") = "Zg=="
-  Stdlib.String.base64Encode("fo") = "Zm8="
-  Stdlib.String.base64Encode("foo") = "Zm9v"
-  Stdlib.String.base64Encode("foob") = "Zm9vYg=="
-  Stdlib.String.base64Encode("fooba") = "Zm9vYmE="
-  Stdlib.String.base64Encode("foobar") = "Zm9vYmFy"
-  Stdlib.String.base64Encode("Hello World") = "SGVsbG8gV29ybGQ="
+  Stdlib.Base64.encodeText("+") = "Kw=="
+  Stdlib.Base64.encodeText("Ⱥ") = "yLo="
+  Stdlib.Base64.encodeText("żółw") = "xbzDs8WCdw=="
+  Stdlib.Base64.encodeText("/*-+(&@98521") = "LyotKygmQDk4NTIx"
+  Stdlib.Base64.encodeText("") = ""
+  Stdlib.Base64.encodeText("f") = "Zg=="
+  Stdlib.Base64.encodeText("fo") = "Zm8="
+  Stdlib.Base64.encodeText("foo") = "Zm9v"
+  Stdlib.Base64.encodeText("foob") = "Zm9vYg=="
+  Stdlib.Base64.encodeText("fooba") = "Zm9vYmE="
+  Stdlib.Base64.encodeText("foobar") = "Zm9vYmFy"
+  Stdlib.Base64.encodeText("Hello World") = "SGVsbG8gV29ybGQ="
 
-  Stdlib.String.base64Encode("from=06/07/2013 query=\"Καλώς ορίσατε\"") = "ZnJvbT0wNi8wNy8yMDEzIHF1ZXJ5PSLOms6xzrvPjs+CIM6/z4HOr8+DzrHPhM61Ig=="
+  Stdlib.Base64.encodeText("from=06/07/2013 query=\"Καλώς ορίσατε\"") = "ZnJvbT0wNi8wNy8yMDEzIHF1ZXJ5PSLOms6xzrvPjs+CIM6/z4HOr8+DzrHPhM61Ig=="
 
-  Stdlib.String.base64Encode("👱👱🏻👱🏼👱🏽👱🏾👱🏿") = "8J+RsfCfkbHwn4+78J+RsfCfj7zwn5Gx8J+PvfCfkbHwn4++8J+RsfCfj78="
+  Stdlib.Base64.encodeText("👱👱🏻👱🏼👱🏽👱🏾👱🏿") = "8J+RsfCfkbHwn4+78J+RsfCfj7zwn5Gx8J+PvfCfkbHwn4++8J+RsfCfj78="
 
 module Digest =
   Stdlib.String.digest("") = "OLBgp1GsljhM2TJ-sbHjaiH9txEUvgdDTAzHv2P24donTt6_529l-9Ua0vFImLlb"
@@ -206,22 +206,22 @@ module Random =
   Stdlib.String.length (Stdlib.String.random(5s64)) = 5s64
 
 module HtmlEscape =
-  Stdlib.String.htmlEscape("test<>&\"") = "test&lt;&gt;&amp;&quot;" // HTML escaping works reasonably
+  Stdlib.Html.escapeHtml("test<>&\"") = "test&lt;&gt;&amp;&quot;" // HTML escaping works reasonably
 
-  Stdlib.String.htmlEscape(
+  Stdlib.Html.escapeHtml(
     "<html><head></head><body><h1>This is f#</h1></body></html>") = "&lt;html&gt;&lt;head&gt;&lt;/head&gt;&lt;body&gt;&lt;h1&gt;This is f#&lt;/h1&gt;&lt;/body&gt;&lt;/html&gt;" // HTML escaping works reasonably
 
-  Stdlib.String.htmlEscape(
+  Stdlib.Html.escapeHtml(
     "<html><head><!-- head definitions go here --></head><body><!-- the content goes here --></body></html>") = "&lt;html&gt;&lt;head&gt;&lt;!-- head definitions go here --&gt;&lt;/head&gt;&lt;body&gt;&lt;!-- the content goes here --&gt;&lt;/body&gt;&lt;/html&gt;"
 
-  Stdlib.String.htmlEscape("") = ""
-  Stdlib.String.htmlEscape("😄") = "😄"
-  Stdlib.String.htmlEscape("Z̤͔ͧ̑̓ä͖̭̈̇lͮ̒ͫǧ̗͚̚o̙̔ͮ̇͐̇") = "Z̤͔ͧ̑̓ä͖̭̈̇lͮ̒ͫǧ̗͚̚o̙̔ͮ̇͐̇"
+  Stdlib.Html.escapeHtml("") = ""
+  Stdlib.Html.escapeHtml("😄") = "😄"
+  Stdlib.Html.escapeHtml("Z̤͔ͧ̑̓ä͖̭̈̇lͮ̒ͫǧ̗͚̚o̙̔ͮ̇͐̇") = "Z̤͔ͧ̑̓ä͖̭̈̇lͮ̒ͫǧ̗͚̚o̙̔ͮ̇͐̇"
 
-  Stdlib.String.htmlEscape("<html><head></head><body><h1>﷽﷽﷽﷽﷽</h1></body></html>") = "&lt;html&gt;&lt;head&gt;&lt;/head&gt;&lt;body&gt;&lt;h1&gt;﷽﷽﷽﷽﷽&lt;/h1&gt;&lt;/body&gt;&lt;/html&gt;"
+  Stdlib.Html.escapeHtml("<html><head></head><body><h1>﷽﷽﷽﷽﷽</h1></body></html>") = "&lt;html&gt;&lt;head&gt;&lt;/head&gt;&lt;body&gt;&lt;h1&gt;﷽﷽﷽﷽﷽&lt;/h1&gt;&lt;/body&gt;&lt;/html&gt;"
 
-  Stdlib.String.htmlEscape("<head>🧟‍♀️🧟‍♂️</head>") = "&lt;head&gt;🧟‍♀️🧟‍♂️&lt;/head&gt;"
-  Stdlib.String.htmlEscape("👨‍❤️‍💋‍👨👩‍👩‍👧‍👦🏳️‍⚧️‍️🇵🇷") = "👨‍❤️‍💋‍👨👩‍👩‍👧‍👦🏳️‍⚧️‍️🇵🇷"
+  Stdlib.Html.escapeHtml("<head>🧟‍♀️🧟‍♂️</head>") = "&lt;head&gt;🧟‍♀️🧟‍♂️&lt;/head&gt;"
+  Stdlib.Html.escapeHtml("👨‍❤️‍💋‍👨👩‍👩‍👧‍👦🏳️‍⚧️‍️🇵🇷") = "👨‍❤️‍💋‍👨👩‍👩‍👧‍👦🏳️‍⚧️‍️🇵🇷"
 
 module FromList =
   Stdlib.String.fromList([ '👩‍👩‍👧‍👦', '🏳️‍⚧️‍️', '👱🏾', 'Z̤͔ͧ̑̓' ]) =

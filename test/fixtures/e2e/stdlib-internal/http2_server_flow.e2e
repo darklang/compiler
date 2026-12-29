@@ -1,7 +1,7 @@
 // Server stream windows are independent; connection credit and compression are shared.
 let stream (id: Int64) (window: Int64) : Stdlib.__Http2Server.Active =
   Stdlib.__Http2Server.Active { id = id, window = window, receiveWindow = 65535s64, ended = true, deadline = 0s64,
-    message = Stdlib.__Http2Server.Message.Responding (Stdlib.__Http2Server.Reply { method = "GET", fields = [], body = Stdlib.String.toBlob("abcdef"), position = 0s64, headers = true }) }
+    message = Stdlib.__Http2Server.Message.Responding (Stdlib.__Http2Server.Reply { method = "GET", fields = [], body = Stdlib.Utf8.encode("abcdef"), position = 0s64, headers = true }) }
 let state () : Stdlib.__Http2Server.State =
   let initial = Stdlib.__Http2Server.initial(Stdlib.Blob.empty) in
   { initial with streams = [stream(1s64, 10s64), stream(3s64, 20s64)], last = 3s64, opened = 2s64, total = 12s64 }
@@ -20,7 +20,7 @@ failure (Stdlib.__Http2Server.windowUpdate((state ()), 0s64, 0s64)) = (0s64, 1s6
 failure (Stdlib.__Http2Server.windowUpdate((state ()), 5s64, 1s64)) = (0s64, 1s64) // leak_check
 summary (Stdlib.__Http2Server.reset((state ()), 1s64) |> Stdlib.Result.andThen (fun state -> Stdlib.__Http2Server.windowUpdate(state, 1s64, 5s64))) = Ok ((65535s64, [20s64])) // leak_check
 failure (Stdlib.__Http2Server.reset((state ()), 1s64) |> Stdlib.Result.andThen (fun state -> Stdlib.__Http2Server.windowUpdate(state, 1s64, 0s64))) = (1s64, 1s64) // leak_check
-let setting (value: Int64) : Blob = Stdlib.Blob.concat([Stdlib.Blob.__fromInt64List([0s64, 4s64]), Stdlib.__Http2Wire.__u32(value)])
+let setting (value: Int64) : Bytes = Stdlib.Blob.concat([Stdlib.Blob.__fromInt64List([0s64, 4s64]), Stdlib.__Http2Wire.__u32(value)])
 summary (Stdlib.__Http2Server.applySettings((state ()), (setting(0s64)))) = Ok ((65535s64, [-65525s64, -65515s64])) // leak_check
 summary (Stdlib.__Http2Server.applySettings((state ()), (Stdlib.Blob.concat([setting(0s64), setting(65535s64)])))) = Ok ((65535s64, [10s64, 20s64])) // leak_check
 failure (Stdlib.__Http2Server.applySettings((state ()), (setting(2147483648s64)))) = (0s64, 3s64) // leak_check
@@ -79,7 +79,7 @@ selected(10s64) = Ok ((1s64, [3s64, 1s64])) // leak_check
 // A maximum DATA payload plus its nine-byte frame header spans native writes.
 let maximumFrame () : Stdlib.Result.Result<(Int64 * Int64 * Int64), Stdlib.__Http2Server.Failure> =
   let initial = state () in
-  let body = Stdlib.String.toBlob (Stdlib.String.join((Stdlib.List.repeat(16s64, (Stdlib.String.repeat("x", 1024s64)))), "")) in
+  let body = Stdlib.Utf8.encode (Stdlib.String.join((Stdlib.List.repeat(16s64, (Stdlib.String.repeat("x", 1024s64)))), "")) in
   let active = stream(1s64, 65535s64) in
   let active = { active with message = Stdlib.__Http2Server.Message.Responding (Stdlib.__Http2Server.Reply { method = "GET", fields = [], body = body, position = 0s64, headers = true }) } in
   Stdlib.__Http2Server.scheduleData({ initial with streams = [active], total = 16384s64 }, 1s64) |> Stdlib.Result.andThen (fun scheduled ->

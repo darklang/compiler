@@ -22,7 +22,7 @@ from test_quic_tls_peer import certificates
 
 ROOT = Path(__file__).resolve().parents[1]
 SERVER = '''// server.dark - Retry, authenticated QUIC, HTTP/3 body flow and owned disposal.
-let listen (socket: Stdlib.__Datagram.Socket) (signals: Stdlib.__Network.ShutdownSignals) (identity: Stdlib.TlsServerIdentity.Identity) (secret: Blob) : Stdlib.Result.Result<Stdlib.__QuicServer.Ready, String> =
+let listen (socket: Stdlib.__Datagram.Socket) (signals: Stdlib.__Network.ShutdownSignals) (identity: Stdlib.TlsServerIdentity.Identity) (secret: Bytes) : Stdlib.Result.Result<Stdlib.__QuicServer.Ready, String> =
   match Stdlib.__Datagram.receive(socket, 100s64) with
   | Error(_) -> listen(socket, signals, identity, secret)
   | Ok(message) -> match Stdlib.__Network.monotonicMillis () with
@@ -37,11 +37,11 @@ let listen (socket: Stdlib.__Datagram.Socket) (signals: Stdlib.__Network.Shutdow
               listen(socket, signals, identity, secret)))
         else Stdlib.__QuicServer.start(identity, secret, message, now) |> Stdlib.Result.andThen (fun flight -> Stdlib.__QuicServer.accept(socket, message.peer, signals, flight, (now + 10000s64), 4096s64))
       | _ -> listen(socket, signals, identity, secret)
-let collect (state: Stdlib.__Http3.State) (chunks: List<Blob>) : Stdlib.Result.Result<(Stdlib.__Http3.State * Blob), String> =
+let collect (state: Stdlib.__Http3.State) (chunks: List<Bytes>) : Stdlib.Result.Result<(Stdlib.__Http3.State * Bytes), String> =
   Stdlib.__Http3.receive(state) |> Stdlib.Result.andThen (fun received ->
     let chunks = Stdlib.List.fold(received.events, chunks, (fun chunks event -> match event with | BodyChunk(bytes) -> Stdlib.List.push(chunks, bytes) | _ -> chunks)) in
     if received.finished then Ok ((received.state, Stdlib.Blob.concat (Stdlib.List.reverse(chunks)))) else collect(received.state, chunks))
-let write (state: Stdlib.__Http3.State) (bytes: Blob) (offset: Int64) : Stdlib.Result.Result<Stdlib.__Http3.State, String> =
+let write (state: Stdlib.__Http3.State) (bytes: Bytes) (offset: Int64) : Stdlib.Result.Result<Stdlib.__Http3.State, String> =
   let length = Stdlib.Blob.__byteLength(bytes) in
   if offset == length then Stdlib.__Http3.write(state, Stdlib.Blob.empty, true)
   else

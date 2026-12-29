@@ -1,42 +1,42 @@
-# Blob, Base64, Crypto, and X509 parity
+# Bytes, Base64, Crypto, and X509 parity
 
 Semantic comparison baseline: `darklang/dark@0b3888d8e4f30d48ecd738f5cbe5cc2b8d958460`.
 The [source ledger](../../porting/README.md) owns current support and test dispositions.
 
 ## Public contract
 
-`Blob` is the only binary runtime type. It is an immutable, managed handle with
+`Bytes` is the only binary runtime type. It is an immutable, managed handle with
 the existing length/data/padding/refcount allocation layout. Strings and Blobs
 have distinct source and IR ownership identities even though their variable-size
 allocation shapes are deliberately similar.
 
 | Name | Exact signature |
 | --- | --- |
-| `Blob.empty` | `Blob` value |
-| `Blob.length` | `Blob -> Int64` |
-| `Blob.concat` | `List<Blob> -> Blob` |
-| `Blob.slice` | `Blob -> Int64 -> Int64 -> Blob` |
-| `Blob.toHex` | `Blob -> String` |
-| `Blob.fromHex` | `String -> Result<Blob, String>` |
-| `Blob.toBase64` | `Blob -> String` |
-| `Blob.fromBase64` | `String -> Result<Blob, String>` |
-| `Blob.toString` | `Blob -> Result<String, String>` |
-| `Blob.fromString` | `String -> Blob` |
-| `Blob.toList` | `Blob -> List<UInt8>` |
-| `Blob.fromList` | `List<UInt8> -> Blob` |
-| `Base64.decode` | `String -> Result<Blob, String>` |
-| `Base64.encode` | `Blob -> String` |
-| `Base64.urlEncode` | `Blob -> String` |
-| `Crypto.md5` | `Blob -> Blob` |
-| `Crypto.sha256` | `Blob -> Blob` |
-| `Crypto.sha384` | `Blob -> Blob` |
-| `Crypto.sha256hmac` | `Blob -> Blob -> Blob` (key, then data) |
-| `Crypto.sha1hmac` | `Blob -> Blob -> Blob` (key, then data) |
+| `Blob.empty` | `Bytes` value |
+| `Blob.length` | `Bytes -> Int64` |
+| `Blob.concat` | `List<Bytes> -> Bytes` |
+| `Blob.slice` | `Bytes -> Int64 -> Int64 -> Bytes` |
+| `Blob.toHex` | `Bytes -> String` |
+| `Blob.fromHex` | `String -> Result<Bytes, String>` |
+| `Blob.toBase64` | `Bytes -> String` |
+| `Blob.fromBase64` | `String -> Result<Bytes, String>` |
+| `Blob.toString` | `Bytes -> Result<String, String>` |
+| `Blob.fromString` | `String -> Bytes` |
+| `Blob.toList` | `Bytes -> List<UInt8>` |
+| `Blob.fromList` | `List<UInt8> -> Bytes` |
+| `Base64.decode` | `String -> Result<Bytes, String>` |
+| `Base64.encode` | `Bytes -> String` |
+| `Base64.urlEncode` | `Bytes -> String` |
+| `Crypto.md5` | `Bytes -> Bytes` |
+| `Crypto.sha256` | `Bytes -> Bytes` |
+| `Crypto.sha384` | `Bytes -> Bytes` |
+| `Crypto.sha256hmac` | `Bytes -> Bytes -> Bytes` (key, then data) |
+| `Crypto.sha1hmac` | `Bytes -> Bytes -> Bytes` (key, then data) |
 | `X509.pemCertificatePublicKey` | `String -> Result<String, String>` |
 
 All constructors and transformations return fresh handles, including empty
 `concat`, `slice`, codec results, and list/string conversions. Rebinding or
-passing a Blob preserves its handle. `Blob.empty` is the one immortal canonical
+passing a `Bytes` value preserves its handle. `Blob.empty` is the one immortal canonical
 empty handle. Equality compares handles: two fresh equal payloads are unequal,
 the same rebound handle is equal, and repeated `Blob.empty` references are
 equal. Container equality applies that rule recursively. Native value rendering
@@ -62,7 +62,7 @@ process-local address.
 
 The legacy `Base64.urlDecode` and all `Crypto.debug*` compiler APIs were
 removed. Blob parity operations use private byte-layout helpers within the Blob
-module; there is no separate Bytes type or namespace.
+module. The source type is `Bytes`; the shared `Stdlib.Bytes` module uses those same native buffers.
 
 ## Source evidence and probes
 

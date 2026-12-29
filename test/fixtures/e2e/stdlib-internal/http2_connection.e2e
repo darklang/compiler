@@ -1,11 +1,11 @@
 // http2_connection.e2e - Shared compression, ordered outcomes and isolated flow/reset state.
-let wireFrame (kind: Int64) (flags: Int64) (id: Int64) (bytes: Blob) : Blob =
+let wireFrame (kind: Int64) (flags: Int64) (id: Int64) (bytes: Bytes) : Bytes =
   match Stdlib.__Http2Wire.serialize(kind, flags, id, bytes) with | Ok(bytes) -> bytes | Error(message) -> Builtin.crash(message)
-let response (id: Int64) (body: String) : Blob =
+let response (id: Int64) (body: String) : Bytes =
   let head = Stdlib.__Hpack.encode([(":status", "200"), ("content-length", Stdlib.Int64.toString (Stdlib.String.__byteLength(body)))]) |> Stdlib.Result.withDefault(Stdlib.Blob.empty) in
-  Stdlib.Blob.concat([wireFrame(1s64, 4s64, id, head), wireFrame(0s64, 1s64, id, (Stdlib.String.toBlob(body)))])
+  Stdlib.Blob.concat([wireFrame(1s64, 4s64, id, head), wireFrame(0s64, 1s64, id, (Stdlib.Utf8.encode(body)))])
 let request () : Stdlib.__Http2Connection.Request = Stdlib.__Http2Connection.Request { method = "GET", fields = [(":method", "GET"), (":scheme", "https"), (":authority", "example.com"), (":path", "/")], body = Stdlib.Blob.empty }
-let multiplex (limit: Int64) (input: Blob) : Stdlib.Result.Result<(List<String> * Int64), String> =
+let multiplex (limit: Int64) (input: Bytes) : Stdlib.Result.Result<(List<String> * Int64), String> =
   let bytes = Stdlib.Stream.fromList([input]) in
   let lifecycle = Stdlib.Stream.__new((fun _unit -> Some ()), (fun _unit -> Stdlib.Stream.close(bytes))) in
   let transport = Stdlib.__HttpTransport.Transport { lifecycle = lifecycle, idle = fun _unit -> true, poll = fun _unit -> Ok(None), pollWrite = fun bytes -> Ok (Some (Stdlib.Blob.__byteLength(bytes))), flush = fun _unit -> Ok(true), read = fun _unit -> Ok (Stdlib.Stream.__pull(bytes) |> Stdlib.Option.withDefault(Stdlib.Blob.empty)), write = fun _bytes -> Ok () } in
@@ -20,7 +20,7 @@ let goAway () : Stdlib.Result.Result<(List<String> * Int64), String> =
   multiplex(2s64, (Stdlib.Blob.concat([wireFrame(7s64, 0s64, 0s64, (Stdlib.Blob.concat([Stdlib.__Http2Wire.__u32(1s64), Stdlib.__Http2Wire.__u32(0s64)]))), response(1s64, "first")])))
 goAway () = Ok ((["first", "reset"], 5s64))
 Stdlib.__Http2.__settings((Stdlib.__Http2.initial(1s64)), (Stdlib.Blob.fromHex("000300000002") |> Stdlib.Result.withDefault(Stdlib.Blob.empty)), 0s64) |> Stdlib.Result.map (fun state -> state.concurrent) = Ok(2s64)
-let active (id: Int64) : Stdlib.__Http2Connection.Active = Stdlib.__Http2Connection.Active { index = id, id = id, request = { request () with body = Stdlib.String.toBlob("abcdef") }, window = 3s64, position = 0s64, head = None, informational = 0s64, total = 0s64, blocks = [] }
+let active (id: Int64) : Stdlib.__Http2Connection.Active = Stdlib.__Http2Connection.Active { index = id, id = id, request = { request () with body = Stdlib.Utf8.encode("abcdef") }, window = 3s64, position = 0s64, head = None, informational = 0s64, total = 0s64, blocks = [] }
 let flow () : Stdlib.Result.Result<(List<(Int64 * Int64)> * Int64), String> =
   let owner = Stdlib.Stream.__new((fun _unit -> Some ()), (fun _unit -> ())) in
   let transport = Stdlib.__HttpTransport.Transport { lifecycle = owner, idle = fun _unit -> true, poll = fun _unit -> Ok(None), pollWrite = fun bytes -> Ok (Some (Stdlib.Blob.__byteLength(bytes))), flush = fun _unit -> Ok(true), read = fun _unit -> Error("Unexpected read"), write = fun _bytes -> Ok () } in
@@ -66,5 +66,5 @@ let lateCompression () : Stdlib.Result.Result<(List<String> * Int64), String> =
   Stdlib.__Hpack.encodeDynamic((Stdlib.__Hpack.encoder ()), fields) |> Stdlib.Result.andThen (fun first ->
     Stdlib.__Hpack.encodeDynamic(first.state, fields) |> Stdlib.Result.andThen (fun second ->
       multiplex(2s64, (Stdlib.Blob.concat([wireFrame(3s64, 0s64, 1s64, (Stdlib.__Http2Wire.__u32(8s64))), wireFrame(1s64, 4s64, 1s64, first.bytes),
-        wireFrame(1s64, 4s64, 3s64, second.bytes), wireFrame(0s64, 1s64, 3s64, (Stdlib.String.toBlob("second")))])))))
+        wireFrame(1s64, 4s64, 3s64, second.bytes), wireFrame(0s64, 1s64, 3s64, (Stdlib.Utf8.encode("second")))])))))
 lateCompression () = Ok ((["reset", "second"], 5s64))

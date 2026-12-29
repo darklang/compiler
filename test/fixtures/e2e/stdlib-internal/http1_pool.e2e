@@ -60,7 +60,7 @@ Stdlib.__Http1Pool.sameOrigin((origin("a")), { origin("a") with target = "/other
 Stdlib.__Http1Pool.sameOrigin((origin("a")), (origin("b"))) = false
 Stdlib.__Http1Pool.sameOrigin((origin("a")), { origin("a") with port = 81s64 }) = false
 Stdlib.__Http1Pool.sameOrigin((origin("a")), { origin("a") with scheme = "https" }) = false
-let reuse (method: String) (wire: String) : Bool = Stdlib.__Http1Pool.reusable(method, (Stdlib.String.toBlob(wire)), Stdlib.Blob.empty)
+let reuse (method: String) (wire: String) : Bool = Stdlib.__Http1Pool.reusable(method, (Stdlib.Utf8.encode(wire)), Stdlib.Blob.empty)
 reuse("GET", "HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n") = true
 reuse("HEAD", "HTTP/1.1 200 OK\r\nContent-Length: 50\r\n\r\n") = true
 reuse("GET", "HTTP/1.1 204 No Content\r\n\r\n") = true
@@ -70,6 +70,6 @@ reuse("GET", "HTTP/1.0 200 OK\r\nContent-Length: 0\r\n\r\n") = false
 reuse("GET", "HTTP/1.1 200 OK\r\n\r\n") = false
 reuse("CONNECT", "HTTP/1.1 200 OK\r\n\r\n") = false
 reuse("GET", "HTTP/1.1 101 Switching Protocols\r\n\r\n") = false
-Stdlib.__Http1Pool.reusable("GET", (Stdlib.String.toBlob("HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n")), (Stdlib.String.toBlob("unsolicited"))) = false
+Stdlib.__Http1Pool.reusable("GET", (Stdlib.Utf8.encode("HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n")), (Stdlib.Utf8.encode("unsolicited"))) = false
 let session = Stdlib.HttpClientSession.createTrusted () in let _ = session.clear () in let _ = session.close () in true = true // leak_check
 clear () = (1s64, 1s64) // leak_check

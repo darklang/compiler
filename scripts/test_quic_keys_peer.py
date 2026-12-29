@@ -11,7 +11,7 @@ from aioquic.tls import CipherSuite
 ROOT = Path(__file__).resolve().parents[1]
 SECRET = b"01234567890123456789012345678901"
 DARK = """// keys.dark - Check peer-generated key updates, delayed old packets and authenticated violations.
-let opened (state: Stdlib.__QuicKeys.State) (bytes: Blob) (now: Int64) (confirmed: Bool)
+let opened (state: Stdlib.__QuicKeys.State) (bytes: Bytes) (now: Int64) (confirmed: Bool)
   : Stdlib.Result.Result<Stdlib.__QuicKeys.State, String> =
   Stdlib.__QuicKeys.openPacket(state, bytes, 1s64, now, 100s64, confirmed) |> Stdlib.Result.map (fun opened -> opened.state)
 let report (result: Stdlib.Result.Result<Stdlib.__QuicKeys.State, String>) : Unit =

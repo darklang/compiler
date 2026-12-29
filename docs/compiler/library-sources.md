@@ -112,7 +112,7 @@ read or construct their two fixed-width limbs.
 | `packages/darklang/stdlib/__builtin/__forkRuntime.dark` | `Builtin` | Copies of the program by fork, each answering one function's text; no interpreter origin (the interpreter answers ENOSYS) |
 | `packages/darklang/stdlib/__builtin/__buildInfo.dark` | `Builtin` | Compiler revision substituted at build time, corresponding to interpreter `getBuildHash` (`backend/src/Builtins/Builtins.Cli/Libs/Environment.fs`) |
 | `packages/darklang/stdlib/__builtin/__executable.dark` | `Builtin` | Runtime executable path via Linux readlinkat or Darwin proc_info, with captured AT_EXECFN/argv/cwd/PATH fallbacks (`backend/src/Builtins/Builtins.Cli/Libs/Directory.fs`) |
-| `packages/darklang/stdlib/__builtin/__bytes.dark` | `Builtin` | Interpreter Bytes builtins over the native Blob (`backend/src/Builtins/Builtins.Pure/Libs/Bytes.fs`) |
+| `packages/darklang/stdlib/__builtin/__bytes.dark` | `Builtin` | Interpreter `Bytes` builtins over the native byte buffer (`backend/src/Builtins/Builtins.Pure/Libs/Bytes.fs`) |
 | `packages/darklang/stdlib/__builtin/__httpClient.dark` | `Builtin` | Interpreter HttpClient request and stream builtins: redirects, retries and the deadline over the native client (`backend/src/Builtins/Builtins.Http.Client/Libs/HttpClient.fs`) |
 | `packages/darklang/stdlib/result.dark` | `Darklang.Stdlib.Result`  | `packages/darklang/stdlib/result.dark` |
 | `packages/darklang/stdlib/option.dark` | `Darklang.Stdlib.Option`  | `packages/darklang/stdlib/option.dark` |
@@ -208,7 +208,7 @@ read or construct their two fixed-width limbs.
 | `packages/darklang/languageTools/packageManager/pickContext.dark` | `Darklang.LanguageTools.PackageManager.PickContext`  | `packages/darklang/languageTools/packageManager.dark` |
 | `packages/darklang/stdlib/valueSearch.dark` | `Darklang.Stdlib.ValueSearch`  | `packages/darklang/stdlib/valueSearch.dark` |
 | `packages/darklang/stdlib/dateTime.dark` | `Darklang.Stdlib.DateTime`  | `packages/darklang/stdlib/dateTime.dark` |
-| `packages/darklang/stdlib/blob.dark` | `Darklang.Stdlib.Blob`  | `packages/darklang/stdlib/blob.dark` |
+| `packages/darklang/stdlib/blob.dark` | `Darklang.Stdlib.Blob` | Compiler binary helpers and legacy module over `Bytes` |
 | `packages/darklang/stdlib/__utf8.dark` | `Darklang.Stdlib.Utf8` | Compiler helpers for UTF-8 encoding, decoding and error locations. Upstream package in `packages/darklang/stdlib/utf8.dark` |
 | `packages/darklang/stdlib/stream.dark` | `Darklang.Stdlib.Stream`  | `packages/darklang/stdlib/stream.dark` |
 | `packages/darklang/stdlib/__html.dark` | `Darklang.Stdlib.Html`  | Compiler helpers for HTML rendering and construction. Upstream package in `packages/darklang/stdlib/html.dark` |

@@ -16,9 +16,9 @@ from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 ROOT = Path(__file__).resolve().parents[1]
 DARK = '''// flight.dark - Independent TLS server transcript, Finished and application key probe.
 let arg (index: Int64) : String = Stdlib.Cli.Args.get (Stdlib.BigInt.fromInt64(index)) |> Stdlib.Result.withDefault("")
-let bytes (index: Int64) : Blob = Stdlib.Blob.fromHex (arg(index)) |> Stdlib.Result.withDefault(Stdlib.Blob.empty)
+let bytes (index: Int64) : Bytes = Stdlib.Blob.fromHex (arg(index)) |> Stdlib.Result.withDefault(Stdlib.Blob.empty)
 let keys (index: Int64) : Stdlib.__Tls13.TrafficKeys = Stdlib.__Tls13.TrafficKeys { key = bytes(index), iv = bytes (index + 1s64), sequence = 0s64, cipherSuite = 4865s64 }
-let print (data: Blob) : Unit = Stdlib.printLine (Stdlib.Blob.toHex(data))
+let print (data: Bytes) : Unit = Stdlib.printLine (Stdlib.Blob.toHex(data))
 let start () : Stdlib.Result.Result<Unit, String> =
   Stdlib.Blob.fromHex("@CERT@") |> Stdlib.Result.andThen (fun certificate ->
     Stdlib.Blob.fromHex("@KEY@") |> Stdlib.Result.andThen (fun key ->
@@ -26,7 +26,7 @@ let start () : Stdlib.Result.Result<Unit, String> =
         Stdlib.__Tls13ServerHandshake.start(identity, (bytes(1s64)), ["h2", "http/1.1"], None) |> Stdlib.Result.andThen (fun flight ->
           Stdlib.__Tls13.serializePlaintext(22s64, flight.hello) |> Stdlib.Result.andThen (fun hello ->
             Stdlib.__Tls13.sealRecord(flight.handshakeSend, 22s64, flight.encrypted) |> Stdlib.Result.andThen (fun encrypted ->
-              Stdlib.__Tls13.sealRecord(flight.applicationSend, 23s64, (Stdlib.String.toBlob("server application bytes"))) |> Stdlib.Result.map (fun application ->
+              Stdlib.__Tls13.sealRecord(flight.applicationSend, 23s64, (Stdlib.Utf8.encode("server application bytes"))) |> Stdlib.Result.map (fun application ->
                 print(hello)
                 print(encrypted.bytes)
                 print(application.bytes)
@@ -51,7 +51,7 @@ let verify () : Stdlib.Result.Result<Unit, String> =
       match Stdlib.__Tls13.parseRecord(record.remaining) with
       | Error(_) -> Error("Missing client application data")
       | Ok(data) -> Stdlib.__Tls13.openRecord(ready.receive, data) |> Stdlib.Result.map (fun chunk ->
-        Stdlib.printLine (if rejects && truncates && chunk.contentType == 23s64 && Stdlib.Blob.toHex(chunk.content) == Stdlib.Blob.toHex (Stdlib.String.toBlob("client application bytes")) then "DONE" else "FAILED"))))
+        Stdlib.printLine (if rejects && truncates && chunk.contentType == 23s64 && Stdlib.Blob.toHex(chunk.content) == Stdlib.Blob.toHex (Stdlib.Utf8.encode("client application bytes")) then "DONE" else "FAILED"))))
 match (if arg(0s64) == "start" then start () else verify ()) with
 | Error(message) -> Stdlib.printLine(message)
 | Ok(()) -> ()

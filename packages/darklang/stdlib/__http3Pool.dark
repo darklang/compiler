@@ -55,7 +55,7 @@ let put(state: Stdlib.__Http3Pool.State, entry: Stdlib.__Http3Pool.Entry, now: I
     if Stdlib.__Http3Pool.__sameOrigin(entry.origin, current.origin) then let _ = Stdlib.__Http3.close(current.state.wire) in false else true) in
   Stdlib.__Http3Pool.State { entries = Stdlib.__Http3Pool.__retain(Stdlib.List.push(remaining, { entry with idle = now }), 0) }
 
-let exchange(entry: Stdlib.__Http3Pool.Entry, method: String, url: Stdlib.__HttpWire.Url, headers: List<(String * String)>, body: Blob): Stdlib.Result.Result<Stdlib.__Http3Pool.Completed, Stdlib.HttpClient.RequestError> =
+let exchange(entry: Stdlib.__Http3Pool.Entry, method: String, url: Stdlib.__HttpWire.Url, headers: List<(String * String)>, body: Bytes): Stdlib.Result.Result<Stdlib.__Http3Pool.Completed, Stdlib.HttpClient.RequestError> =
   let result = Stdlib.__Http2Fields.requestFields(method, url, headers, body) |> Stdlib.Result.andThen(fun fields ->
     Stdlib.__Http3Connection.requestMany(entry.state, [Stdlib.__Http3Connection.Request { method = method, fields = fields, body = body }])) in
   match result with
@@ -73,7 +73,7 @@ let exchange(entry: Stdlib.__Http3Pool.Entry, method: String, url: Stdlib.__Http
         else let _ = Stdlib.__Http3.close(batch.state.wire) in Ok(Stdlib.__Http3Pool.Completed { response = response, entry = None })
     | _ -> Builtin.crash("Singleton HTTP/3 exchange returned wrong response count")
 
-let open(ready: Stdlib.__QuicClient.Ready, method: String, url: Stdlib.__HttpWire.Url, headers: List<(String * String)>, body: Blob): Stdlib.Result.Result<Stdlib.__Http3Pool.Completed, Stdlib.HttpClient.RequestError> =
+let open(ready: Stdlib.__QuicClient.Ready, method: String, url: Stdlib.__HttpWire.Url, headers: List<(String * String)>, body: Bytes): Stdlib.Result.Result<Stdlib.__Http3Pool.Completed, Stdlib.HttpClient.RequestError> =
   match Stdlib.__Http3Connection.open(ready) with
   | Error(message) -> let _ = Stdlib.__QuicClient.close(ready) in Error(Stdlib.HttpClient.__failure(message))
   | Ok(state) -> Stdlib.__Http3Pool.exchange(Stdlib.__Http3Pool.Entry { origin = url, state = state, idle = 0 }, method, url, headers, body)
@@ -105,7 +105,7 @@ let __bodyClose(lease: Stdlib.__Http3Pool.BodyLease): Unit =
   let _ = if returned then () else Stdlib.__Http3.close(body.state) in
   Stdlib.Stream.__cellDispose<Stdlib.__Http3Client.Body>(lease.cell)
 
-let stream(entry: Stdlib.__Http3Pool.Entry, prepared: Stdlib.HttpClient.__Prepared, headers: List<(String * String)>, body: Blob, lifecycle: Stream<Unit>, returnOwner: Stdlib.__Http3Pool.Entry -> Bool): Stdlib.Result.Result<Stdlib.HttpClient.__StreamReceived, Stdlib.HttpClient.RequestError> =
+let stream(entry: Stdlib.__Http3Pool.Entry, prepared: Stdlib.HttpClient.__Prepared, headers: List<(String * String)>, body: Bytes, lifecycle: Stream<Unit>, returnOwner: Stdlib.__Http3Pool.Entry -> Bool): Stdlib.Result.Result<Stdlib.HttpClient.__StreamReceived, Stdlib.HttpClient.RequestError> =
   let opened =
     if entry.state.next == 0 then
       match Stdlib.__Network.monotonicMillis() with

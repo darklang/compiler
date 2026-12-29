@@ -223,7 +223,7 @@ let __toList<'a>(stream: Stream<a>, acc: List<a>): List<a> =
 let toList<'a>(stream: Stream<a>): List<a> =
     Stdlib.Stream.__toList<a>(stream, [])
 
-let toBlob(stream: Stream<UInt8>): Blob =
+let toBlob(stream: Stream<UInt8>): Bytes =
     Stdlib.Blob.fromList(Stdlib.Stream.toList(stream))
 
 let __mapRead<'a, 'b>(source: Stream<a>, fn: a -> b): Bool -> Stdlib.Option.Option<(b * Stream<b>)> =

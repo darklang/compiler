@@ -10,10 +10,10 @@ import pylsqpack
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = '''// decoder.dark - Fragmented encoder instructions and dynamic header sections.
-let feed (state: Stdlib.__QpackDecoder.State) (bytes: Blob) (offset: Int64) : Stdlib.Result.Result<Stdlib.__QpackDecoder.State, String> =
+let feed (state: Stdlib.__QpackDecoder.State) (bytes: Bytes) (offset: Int64) : Stdlib.Result.Result<Stdlib.__QpackDecoder.State, String> =
   if offset == Stdlib.Blob.__byteLength(bytes) then Ok(state)
   else Stdlib.__QpackDecoder.feed(state, (Stdlib.__Http2Wire.__slice(bytes, offset, 1s64))) |> Stdlib.Result.andThen (fun received -> feed(received.state, bytes, (offset + 1s64)))
-let run () : Stdlib.Result.Result<Blob, String> =
+let run () : Stdlib.Result.Result<Bytes, String> =
   Stdlib.Cli.__Args.get(0) |> Stdlib.Result.andThen(Stdlib.Blob.fromHex) |> Stdlib.Result.andThen (fun instructions ->
     Stdlib.Cli.__Args.get(1) |> Stdlib.Result.andThen(Stdlib.Blob.fromHex) |> Stdlib.Result.andThen (fun header ->
       Stdlib.__QpackDecoder.create(4096s64) |> Stdlib.Result.andThen (fun state -> feed(state, instructions, 0s64)) |> Stdlib.Result.andThen (fun state ->

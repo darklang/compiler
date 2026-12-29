@@ -36,7 +36,7 @@ let printFrame (frame: Stdlib.__QuicApplication.Frame) : Unit =
   | Handshake(_) -> Stdlib.printLine("HANDSHAKE")
 let printFrames (frames: List<Stdlib.__QuicApplication.Frame>) : Unit =
   match frames with | [] -> () | frame :: rest -> let _ = printFrame(frame) in printFrames(rest)
-let assemble (state: Stdlib.__QuicStreams.Receive) (frames: List<Stdlib.__QuicApplication.Frame>) (chunks: List<Blob>)
+let assemble (state: Stdlib.__QuicStreams.Receive) (frames: List<Stdlib.__QuicApplication.Frame>) (chunks: List<Bytes>)
   : Stdlib.Result.Result<String, String> =
   match frames with
   | [] -> Ok (Stdlib.Blob.toHex (Stdlib.Blob.concat (Stdlib.List.reverse(chunks))) + " " + boolean (Stdlib.__QuicStreams.complete(state)) + " " + number(state.highest))

@@ -1,0 +1,20 @@
+// Bytes is the shared source type and UTF-8 conversion uses the shared API.
+Stdlib.Bytes.length(Stdlib.Utf8.encode("é")) = 2s64
+Stdlib.Option.isSome<Blob>(Some(Stdlib.Bytes.empty)) = compileerror="Unknown type 'Blob'"
+Stdlib.Utf8.decodeWithReplacement(Stdlib.Bytes.fromList([97u8, 255u8])) = "a�"
+Stdlib.String.toBlob("a") = compileerror="Unknown function or value 'Stdlib.String.toBlob'"
+Stdlib.String.fromBlobWithReplacement(Stdlib.Bytes.empty) = compileerror="Unknown function or value 'Stdlib.String.fromBlobWithReplacement'"
+Stdlib.String.htmlEscape("<") = compileerror="Unknown function or value 'Stdlib.String.htmlEscape'"
+Stdlib.String.pluralize("box") = compileerror="Unknown function or value 'Stdlib.String.pluralize'"
+Stdlib.Html.escapeHtml("<'&") = "&lt;&#x27;&amp;"
+Stdlib.English.pluralize("box") = "boxes"
+Stdlib.List.append([1s64], 2s64) = [1s64, 2s64]
+Stdlib.List.pushBack([1s64], 2s64) = compileerror="Unknown function or value 'Stdlib.List.pushBack'"
+Stdlib.Int64.add(1s64, 2s64) = compileerror="Unknown function or value 'Stdlib.Int64.add'"
+Stdlib.BigInt.multiply(3z, 4z) = compileerror="Unknown function or value 'Stdlib.BigInt.multiply'"
+Stdlib.Add.add(1s64, 2s64) = 3s64
+999999999999999999999z * 3z = 2999999999999999999997z
+Stdlib.Base64.encodeText("é") = "w6k="
+Stdlib.Base64.urlEncodeTextUnpadded("é") = "w6k"
+Stdlib.String.base64Encode("é") = compileerror="Unknown function or value 'Stdlib.String.base64Encode'"
+Stdlib.String.base64UrlEncode("é") = compileerror="Unknown function or value 'Stdlib.String.base64UrlEncode'"

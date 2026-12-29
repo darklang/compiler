@@ -1,13 +1,13 @@
 // __Tls13KeyUpdate.dark - Pure bounded post-handshake TLS messages and directional traffic-secret updates.
 module Darklang.Stdlib.__Tls13KeyUpdate
 
-type State = { receiveSecret: Blob, sendSecret: Blob, send: Stdlib.__Tls13.TrafficKeys, pending: Blob, fromServer: Bool, tickets: Int64, ticketBytes: Int64, updates: Int64 }
-type Processed = { state: Stdlib.__Tls13KeyUpdate.State, receive: Stdlib.__Tls13.TrafficKeys, data: Stdlib.Option.Option<Blob>, closed: Bool, reply: Stdlib.Option.Option<Blob> }
+type State = { receiveSecret: Bytes, sendSecret: Bytes, send: Stdlib.__Tls13.TrafficKeys, pending: Bytes, fromServer: Bool, tickets: Int64, ticketBytes: Int64, updates: Int64 }
+type Processed = { state: Stdlib.__Tls13KeyUpdate.State, receive: Stdlib.__Tls13.TrafficKeys, data: Stdlib.Option.Option<Bytes>, closed: Bool, reply: Stdlib.Option.Option<Bytes> }
 
-let create(receive: Blob, send: Blob, keys: Stdlib.__Tls13.TrafficKeys, fromServer: Bool): Stdlib.__Tls13KeyUpdate.State =
+let create(receive: Bytes, send: Bytes, keys: Stdlib.__Tls13.TrafficKeys, fromServer: Bool): Stdlib.__Tls13KeyUpdate.State =
   Stdlib.__Tls13KeyUpdate.State { receiveSecret = receive, sendSecret = send, send = keys, pending = Stdlib.Blob.empty, fromServer = fromServer, tickets = 0, ticketBytes = 0, updates = 0 }
 
-let __next(secret: Blob, suite: Int64): Stdlib.Result.Result<(Blob * Stdlib.__Tls13.TrafficKeys), String> =
+let __next(secret: Bytes, suite: Int64): Stdlib.Result.Result<(Bytes * Stdlib.__Tls13.TrafficKeys), String> =
   let expand = if suite == 4866 then Stdlib.__Tls13.hkdfExpandLabel384 else Stdlib.__Tls13.hkdfExpandLabel in
   let traffic = if suite == 4866 then Stdlib.__Tls13.trafficKeys384 else if suite == 4867 then Stdlib.__Tls13.trafficKeysChaCha else Stdlib.__Tls13.trafficKeys in
   if (suite != 4865 && suite != 4866 && suite != 4867) || Stdlib.Blob.__byteLength(secret) != (if suite == 4866 then 48 else 32) then Error("Invalid TLS update secret or cipher suite")
@@ -24,7 +24,7 @@ let __updated(state: Stdlib.__Tls13KeyUpdate.State, keys: Stdlib.__Tls13.Traffic
         let (secret, send) = sending in
         Stdlib.__Tls13KeyUpdate.Processed { state = { next with sendSecret = secret, send = send }, receive = receive, data = None, closed = false, reply = Some(sealed.bytes) })))
 
-let __extensions(data: Blob, position: Int64, seen: List<Int64>): Bool =
+let __extensions(data: Bytes, position: Int64, seen: List<Int64>): Bool =
   let length = Stdlib.Blob.__byteLength(data) in
   if position == length then true
   else if position + 4 > length || Stdlib.List.__lengthInt(seen) >= 64z then false
@@ -34,7 +34,7 @@ let __extensions(data: Blob, position: Int64, seen: List<Int64>): Bool =
     if position + 4 + size > length || Stdlib.List.contains(seen, kind) || (kind == 42 && size != 4) then false
     else Stdlib.__Tls13KeyUpdate.__extensions(data, position + 4 + size, Stdlib.List.push(seen, kind))
 
-let __ticket(body: Blob): Bool =
+let __ticket(body: Bytes): Bool =
   let length = Stdlib.Blob.__byteLength(body) in
   if length < 13 then false
   else
@@ -46,7 +46,7 @@ let __ticket(body: Blob): Bool =
       if size == 0 || extensionOffset + 2 > length || Stdlib.__Tls13.__read16(body, extensionOffset) != length - extensionOffset - 2 then false
       else Stdlib.__Tls13KeyUpdate.__extensions(Stdlib.__Http2Wire.__slice(body, extensionOffset + 2, length - extensionOffset - 2), 0, [])
 
-let __messages(state: Stdlib.__Tls13KeyUpdate.State, keys: Stdlib.__Tls13.TrafficKeys, bytes: Blob): Stdlib.Result.Result<Stdlib.__Tls13KeyUpdate.Processed, String> =
+let __messages(state: Stdlib.__Tls13KeyUpdate.State, keys: Stdlib.__Tls13.TrafficKeys, bytes: Bytes): Stdlib.Result.Result<Stdlib.__Tls13KeyUpdate.Processed, String> =
   if Stdlib.Blob.__byteLength(bytes) == 0 then Ok(Stdlib.__Tls13KeyUpdate.Processed { state = { state with pending = bytes }, receive = keys, data = None, closed = false, reply = None })
   else if Stdlib.Blob.__byteLength(bytes) > 1048576 then Error("TLS post-handshake buffer exhausted")
   else match Stdlib.__Tls13Handshake.parseHandshakeFrame(bytes) with

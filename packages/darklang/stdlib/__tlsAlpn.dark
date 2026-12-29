@@ -1,11 +1,11 @@
 // __TlsAlpn.dark - RFC 7301 offers and authenticated EncryptedExtensions ALPN.
 module Darklang.Stdlib.__TlsAlpn
 
-let __u16(value: Int64): Blob = Stdlib.Blob.__fromInt64List([value / 256, value % 256])
-let __read16(data: Blob, offset: Int64): Int64 =
+let __u16(value: Int64): Bytes = Stdlib.Blob.__fromInt64List([value / 256, value % 256])
+let __read16(data: Bytes, offset: Int64): Int64 =
   Stdlib.Blob.__getByte(data, offset) * 256 + Stdlib.Blob.__getByte(data, offset + 1)
 
-let __offer(protocols: List<String>, count: Int64, length: Int64, blocks: List<Blob>): Stdlib.Result.Result<Blob, String> =
+let __offer(protocols: List<String>, count: Int64, length: Int64, blocks: List<Bytes>): Stdlib.Result.Result<Bytes, String> =
   match protocols with
   | [] -> Ok(Stdlib.Blob.concat([Stdlib.__TlsAlpn.__u16(length),
                                  Stdlib.Blob.concat(Stdlib.List.reverse(blocks))]))
@@ -13,9 +13,9 @@ let __offer(protocols: List<String>, count: Int64, length: Int64, blocks: List<B
     let size = Stdlib.String.__byteLength(protocol) in
     if size == 0 || size > 255 then Error("Invalid ALPN protocol length")
     else if count >= 16 || length + size + 1 > 4096 then Error("ALPN offer too large")
-    else Stdlib.__TlsAlpn.__offer(rest, count + 1, length + size + 1, Stdlib.List.push(blocks, Stdlib.Blob.concat([Stdlib.Blob.__fromInt64List([size]), Stdlib.String.toBlob(protocol)])))
+    else Stdlib.__TlsAlpn.__offer(rest, count + 1, length + size + 1, Stdlib.List.push(blocks, Stdlib.Blob.concat([Stdlib.Blob.__fromInt64List([size]), Stdlib.Utf8.encode(protocol)])))
 
-let offer(protocols: List<String>): Stdlib.Result.Result<Blob, String> =
+let offer(protocols: List<String>): Stdlib.Result.Result<Bytes, String> =
   Stdlib.__TlsAlpn.__offer(protocols, 0, 0, [])
 
 let __offered(protocols: List<String>, selected: String): Bool =
@@ -23,7 +23,7 @@ let __offered(protocols: List<String>, selected: String): Bool =
   | [] -> false
   | protocol :: rest -> protocol == selected || Stdlib.__TlsAlpn.__offered(rest, selected)
 
-let __selected(offered: List<String>, data: Blob, position: Int64, selection: Stdlib.Option.Option<String>): Stdlib.Result.Result<Stdlib.Option.Option<String>, String> =
+let __selected(offered: List<String>, data: Bytes, position: Int64, selection: Stdlib.Option.Option<String>): Stdlib.Result.Result<Stdlib.Option.Option<String>, String> =
   let length = Stdlib.Blob.__byteLength(data) in
   if position == length then Ok(selection)
   else if position + 4 > length then Error("Truncated TLS extension")
@@ -48,14 +48,14 @@ let __selected(offered: List<String>, data: Blob, position: Int64, selection: St
               Error("TLS selected an unoffered ALPN protocol")
             else Stdlib.__TlsAlpn.__selected(offered, data, next, Some(protocol))
 
-let selected(offered: List<String>, extensions: Blob): Stdlib.Result.Result<Stdlib.Option.Option<String>, String> =
+let selected(offered: List<String>, extensions: Bytes): Stdlib.Result.Result<Stdlib.Option.Option<String>, String> =
   let length = Stdlib.Blob.__byteLength(extensions) in
   if length < 2 || Stdlib.__TlsAlpn.__read16(extensions, 0) != length - 2 then
     Error("Invalid TLS EncryptedExtensions")
   else Stdlib.__TlsAlpn.__selected(offered, extensions, 2, None)
 
 // Call only after authenticating the complete TLS transcript and Finished.
-let fromTranscript(offered: List<String>, transcript: Blob): Stdlib.Result.Result<Stdlib.Option.Option<String>, String> =
+let fromTranscript(offered: List<String>, transcript: Bytes): Stdlib.Result.Result<Stdlib.Option.Option<String>, String> =
   match Stdlib.__Tls13Handshake.parseHandshakeFrame(transcript) with
   | Error(_) -> Error("Invalid TLS ClientHello transcript")
   | Ok(client) ->

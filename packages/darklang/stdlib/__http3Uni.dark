@@ -1,7 +1,7 @@
 // __Http3Uni.dark - Peer critical streams, control grammar and connection-owned QPACK decoding.
 module Darklang.Stdlib.__Http3Uni
 
-type Stream = { id: Int64, prefix: Blob, kind: Stdlib.Option.Option<Int64>, finished: Bool }
+type Stream = { id: Int64, prefix: Bytes, kind: Stdlib.Option.Option<Int64>, finished: Bool }
 type State = {
   fromServer: Bool,
   streams: List<Stdlib.__Http3Uni.Stream>,
@@ -12,7 +12,7 @@ type State = {
   table: Stdlib.__QpackDecoder.State,
   outgoing: Stdlib.__QpackEncoder.State
 }
-type Received = { state: Stdlib.__Http3Uni.State, events: List<Stdlib.__Http3Control.Event>, feedback: Blob }
+type Received = { state: Stdlib.__Http3Uni.State, events: List<Stdlib.__Http3Control.Event>, feedback: Bytes }
 
 let createWithCapacity(fromServer: Bool, maximum: Int64): Stdlib.Result.Result<Stdlib.__Http3Uni.State, String> =
   Stdlib.__QpackEncoder.create(0, 0) |> Stdlib.Result.andThen(fun outgoing ->
@@ -50,7 +50,7 @@ let __replace(state: Stdlib.__Http3Uni.State, stream: Stdlib.__Http3Uni.Stream):
     else Stdlib.List.concat(state.streams, [stream]) in
   { state with streams = streams }
 
-let __payload(state: Stdlib.__Http3Uni.State, stream: Stdlib.__Http3Uni.Stream, kind: Int64, data: Blob, finished: Bool, reset: Bool): Stdlib.Result.Result<Stdlib.__Http3Uni.Received, Stdlib.__Http3Wire.Failure> =
+let __payload(state: Stdlib.__Http3Uni.State, stream: Stdlib.__Http3Uni.Stream, kind: Int64, data: Bytes, finished: Bool, reset: Bool): Stdlib.Result.Result<Stdlib.__Http3Uni.Received, Stdlib.__Http3Wire.Failure> =
   if (kind == 0 || kind == 2 || kind == 3) && (finished || reset) then
     Error(Stdlib.__Http3Wire.connectionFailure(260, "Closed critical HTTP/3 stream"))
   else
@@ -71,7 +71,7 @@ let __payload(state: Stdlib.__Http3Uni.State, stream: Stdlib.__Http3Uni.Stream, 
         Stdlib.__Http3Uni.Received { state = { next with outgoing = outgoing }, events = [], feedback = Stdlib.Blob.empty })
     else Ok(Stdlib.__Http3Uni.Received { state = next, events = [], feedback = Stdlib.Blob.empty })
 
-let receive(state: Stdlib.__Http3Uni.State, id: Int64, data: Blob, finished: Bool, reset: Bool): Stdlib.Result.Result<Stdlib.__Http3Uni.Received, Stdlib.__Http3Wire.Failure> =
+let receive(state: Stdlib.__Http3Uni.State, id: Int64, data: Bytes, finished: Bool, reset: Bool): Stdlib.Result.Result<Stdlib.__Http3Uni.Received, Stdlib.__Http3Wire.Failure> =
   if id < 0 || id > 4611686018427387903 || id % 4 != (if state.fromServer then 3 else 2) then
     Error(Stdlib.__Http3Wire.connectionFailure(259, "Invalid peer HTTP/3 unidirectional stream"))
   else if Stdlib.Blob.__byteLength(data) > 65536 then Error(Stdlib.__Http3Wire.connectionFailure(263, "HTTP/3 read exceeds limit"))

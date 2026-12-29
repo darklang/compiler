@@ -1,12 +1,12 @@
 // __QuicServerRetry.dark - Expiring address-bound Retry tokens and QUIC v1 integrity tags.
 module Darklang.Stdlib.__QuicServerRetry
 
-let __endpoint(peer: Stdlib.__Datagram.Endpoint): Stdlib.Result.Result<Blob, String> =
+let __endpoint(peer: Stdlib.__Datagram.Endpoint): Stdlib.Result.Result<Bytes, String> =
   let length = Stdlib.List.__lengthInt(peer.address) in
   if (length != 4z && length != 16z) || peer.port < 1 || peer.port > 65535 || Stdlib.Bool.not(Stdlib.__Network.__validAddress(length == 16z, peer.address)) then Error("Invalid QUIC Retry peer")
   else Ok(Stdlib.Blob.concat([Stdlib.Blob.__fromInt64List([if length == 4z then 4 else 16]), Stdlib.Blob.__fromInt64List(peer.address), Stdlib.__Tls13.__u16(peer.port)]))
 
-let __id(data: Blob, position: Int64): Stdlib.Result.Result<(Blob * Int64), String> =
+let __id(data: Bytes, position: Int64): Stdlib.Result.Result<(Bytes * Int64), String> =
   let length = Stdlib.Blob.__byteLength(data) in
   if position >= length then Error("Invalid QUIC Retry token")
   else
@@ -14,7 +14,7 @@ let __id(data: Blob, position: Int64): Stdlib.Result.Result<(Blob * Int64), Stri
     if size > 20 || position + 1 + size > length then Error("Invalid QUIC Retry token")
     else Ok((Stdlib.__Http2Wire.__slice(data, position + 1, size), position + 1 + size))
 
-let token(secret: Blob, peer: Stdlib.__Datagram.Endpoint, original: Blob, client: Blob, retry: Blob, now: Int64): Stdlib.Result.Result<Blob, String> =
+let token(secret: Bytes, peer: Stdlib.__Datagram.Endpoint, original: Bytes, client: Bytes, retry: Bytes, now: Int64): Stdlib.Result.Result<Bytes, String> =
   let originalLength = Stdlib.Blob.__byteLength(original) in
   let clientLength = Stdlib.Blob.__byteLength(client) in
   let retryLength = Stdlib.Blob.__byteLength(retry) in
@@ -26,7 +26,7 @@ let token(secret: Blob, peer: Stdlib.__Datagram.Endpoint, original: Blob, client
 // The authenticator is checked before interpreting any token-controlled fields.
 // CID and endpoint binding prevents moving a returned token to another path or
 // connection. The listener owns a fresh key; tokens expire after 30 seconds.
-let validate(secret: Blob, peer: Stdlib.__Datagram.Endpoint, packet: Stdlib.__QuicPacket.Protected, now: Int64): Stdlib.Result.Result<Blob, String> =
+let validate(secret: Bytes, peer: Stdlib.__Datagram.Endpoint, packet: Stdlib.__QuicPacket.Protected, now: Int64): Stdlib.Result.Result<Bytes, String> =
   let length = Stdlib.Blob.__byteLength(packet.token) in
   if Stdlib.Blob.__byteLength(secret) != 32 || now < 0 || packet.kind != Stdlib.__QuicPacket.Kind.Initial || length < 42 || length > 107 then Error("Invalid QUIC Retry token")
   else
@@ -48,7 +48,7 @@ let validate(secret: Blob, peer: Stdlib.__Datagram.Endpoint, packet: Stdlib.__Qu
               if Stdlib.Blob.__byteLength(original) < 8 || Stdlib.Blob.__byteLength(retry) == 0 || Stdlib.Bool.not(Stdlib.__QuicClient.__same(client, packet.source)) || Stdlib.Bool.not(Stdlib.__QuicClient.__same(retry, packet.destination)) || Stdlib.Bool.not(Stdlib.__QuicClient.__same(endpoint, Stdlib.__Http2Wire.__slice(material, position, Stdlib.Blob.__byteLength(material) - position))) then Error("QUIC Retry token identity mismatch")
               else Ok(original)))))
 
-let create(secret: Blob, peer: Stdlib.__Datagram.Endpoint, original: Blob, client: Blob, retry: Blob, now: Int64): Stdlib.Result.Result<Blob, String> =
+let create(secret: Bytes, peer: Stdlib.__Datagram.Endpoint, original: Bytes, client: Bytes, retry: Bytes, now: Int64): Stdlib.Result.Result<Bytes, String> =
   Stdlib.__QuicServerRetry.token(secret, peer, original, client, retry, now) |> Stdlib.Result.andThen(fun token ->
     Stdlib.Crypto.__secureRandomBytes(1) |> Stdlib.Result.andThen(fun random ->
       let header = Stdlib.Blob.concat([Stdlib.Blob.__fromInt64List([240 + Stdlib.Blob.__getByte(random, 0) % 16, 0, 0, 0, 1, Stdlib.Blob.__byteLength(client)]), client, Stdlib.Blob.__fromInt64List([Stdlib.Blob.__byteLength(retry)]), retry, token]) in

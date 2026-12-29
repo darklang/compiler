@@ -3,7 +3,7 @@
 // HttpClient.sendRaw and streamRaw call them with the request whole.
 module Builtin
 
-type __HttpHop = { method: String, url: String, headers: List<(String * String)>, body: Blob }
+type __HttpHop = { method: String, url: String, headers: List<(String * String)>, body: Bytes }
 
 type __HttpPolicy = { deadline: Stdlib.Option.Option<Int64>, redirects: Int64, retries: Int64, retryDelayMs: Int64 }
 
@@ -209,7 +209,7 @@ let __httpExchange(req: Stdlib.HttpClient.Request, send: Builtin.__HttpHop -> St
 
 // Builtin.httpClientRequest, taking the request whole: its nine arguments are
 // more than a native call passes in registers.
-let __httpClientRequest(req: Stdlib.HttpClient.Request): Stdlib.Result.Result<Stdlib.HttpClient.Response<Blob>, Stdlib.HttpClient.RequestError> =
+let __httpClientRequest(req: Stdlib.HttpClient.Request): Stdlib.Result.Result<Stdlib.HttpClient.Response<Bytes>, Stdlib.HttpClient.RequestError> =
   Builtin.__httpExchange(req,
     (fun hop -> Stdlib.HttpClient.__request(false, None, hop.method, hop.url, hop.headers, hop.body)),
     (fun received -> (received.statusCode, received.headers)),

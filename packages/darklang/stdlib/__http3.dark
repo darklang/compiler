@@ -7,11 +7,11 @@ type State = {
   message: Stdlib.__Http3Message.State,
   stream: Int64,
   deadline: Int64,
-  feedback: Blob
+  feedback: Bytes
 }
 type Received = { state: Stdlib.__Http3.State, events: List<Stdlib.__Http3Message.Event>, finished: Bool }
 type Failure = Protocol of (Stdlib.__Http3.State * Stdlib.__Http3Wire.Failure) | Fatal of String
-type Headers = { state: Stdlib.__Http3.State, bytes: Blob }
+type Headers = { state: Stdlib.__Http3.State, bytes: Bytes }
 
 let __fatal(message: String): Stdlib.__Http3.Failure = Fatal(message)
 let __failureMessage(failure: Stdlib.__Http3.Failure): String =
@@ -31,7 +31,7 @@ let __capacity(connection: Stdlib.__QuicConnection.State, deadline: Int64): Stdl
     if now >= deadline then Error("HTTP/3 initial stream credit timed out")
     else Stdlib.__QuicConnection.poll(connection, 10) |> Stdlib.Result.andThen(fun next -> Stdlib.__Http3.__capacity(next, deadline))
 
-let __initialBytes(connection: Stdlib.__QuicConnection.State, id: Int64, bytes: Blob, offset: Int64, deadline: Int64): Stdlib.Result.Result<Stdlib.__QuicConnection.State, String> =
+let __initialBytes(connection: Stdlib.__QuicConnection.State, id: Int64, bytes: Bytes, offset: Int64, deadline: Int64): Stdlib.Result.Result<Stdlib.__QuicConnection.State, String> =
   if offset == Stdlib.Blob.__byteLength(bytes) then Ok(connection)
   else match Stdlib.__Network.monotonicMillis() with
   | Error(_) -> Error("HTTP/3 clock failed")
@@ -93,7 +93,7 @@ let initializeServer(ready: Stdlib.__QuicServer.Ready, signals: Stdlib.__Network
 
 // Decoder feedback is flow-controlled like any other critical stream. Retain
 // bounded unsent bytes rather than failing when the peer's credit is exhausted.
-let __feedback(state: Stdlib.__Http3.State, bytes: Blob): Stdlib.Result.Result<Stdlib.__Http3.State, String> =
+let __feedback(state: Stdlib.__Http3.State, bytes: Bytes): Stdlib.Result.Result<Stdlib.__Http3.State, String> =
   let pending = Stdlib.Blob.concat([state.feedback, bytes]) in
   if Stdlib.Blob.__byteLength(pending) > 65536 then Error("QPACK feedback buffer exceeds limit")
   else if Stdlib.Blob.__byteLength(pending) == 0 then Ok(state)
@@ -156,7 +156,7 @@ let __controls(state: Stdlib.__Http3.State): Stdlib.Result.Result<Stdlib.__Http3
           |> Stdlib.Result.andThen(fun received -> Stdlib.__Http3.__feedback({ current with connection = read.state, uni = received.state }, received.feedback) |> Stdlib.Result.mapError(Stdlib.__Http3.__fatal)))))
     |> Stdlib.Result.andThen(fun current -> Stdlib.__Http3.__feedback(current, Stdlib.Blob.empty) |> Stdlib.Result.mapError(Stdlib.__Http3.__fatal))
 
-let __encoderBytes(state: Stdlib.__Http3.State, id: Int64, bytes: Blob, offset: Int64): Stdlib.Result.Result<Stdlib.__Http3.State, String> =
+let __encoderBytes(state: Stdlib.__Http3.State, id: Int64, bytes: Bytes, offset: Int64): Stdlib.Result.Result<Stdlib.__Http3.State, String> =
   if offset == Stdlib.Blob.__byteLength(bytes) then Ok(state)
   else
     let remaining = Stdlib.Blob.__byteLength(bytes) - offset in
@@ -262,7 +262,7 @@ let sendCredit(state: Stdlib.__Http3.State): Int64 =
         let available = if stream < connection then stream else connection in
         if available > 900 then 900 else available
 
-let write(state: Stdlib.__Http3.State, bytes: Blob, finished: Bool): Stdlib.Result.Result<Stdlib.__Http3.State, String> =
+let write(state: Stdlib.__Http3.State, bytes: Bytes, finished: Bool): Stdlib.Result.Result<Stdlib.__Http3.State, String> =
   if state.connection.flow.role == Stdlib.__QuicFlow.Role.Client && Stdlib.__Http3.rejected(state) then Error("HTTP/3 request rejected by GOAWAY")
   else Stdlib.__QuicConnection.write(state.connection, state.stream, bytes, finished)
     |> Stdlib.Result.andThen(fun connection -> Stdlib.__QuicConnection.flush(connection))

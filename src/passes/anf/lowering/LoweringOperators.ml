@@ -174,6 +174,7 @@ let integerFunctionForBinOp resolve typ op =
     match op with
     | AST.Add -> Some "add"
     | AST.Sub -> Some "subtract"
+    | AST.Mul when typ = AST.TInt -> Some "__multiply"
     | AST.Mul -> Some "multiply"
     | AST.Div -> Some "divide"
     | AST.Mod -> Some "modulo"

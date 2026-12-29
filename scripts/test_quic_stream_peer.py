@@ -24,7 +24,7 @@ from test_quic_tls_peer import certificates
 ROOT = Path(__file__).resolve().parents[1]
 BODY = bytes(range(256)) * 280
 DARK = """// streams.dark - Use production QUIC streams for an HTTP/3 request and ordered response bytes.
-let emit (bytes: Blob) (offset: Int64) : Unit =
+let emit (bytes: Bytes) (offset: Int64) : Unit =
   if offset >= Stdlib.Blob.length bytes then ()
   else
     let part = Stdlib.Blob.slice bytes offset 512 in
@@ -39,7 +39,7 @@ let initialize (ready: Stdlib.__QuicClient.Ready) : Stdlib.Result.Result<Stdlib.
       match Stdlib.__Http3Wire.serialize 4s64 (Stdlib.__Http3Wire.settings ()),
         Stdlib.__Qpack.encode [(":method", "GET"), (":scheme", "https"), (":authority", "localhost"), (":path", "/streams")] |> Stdlib.Result.andThen (Stdlib.__Http3Wire.serialize 1s64) with
       | Ok(settings), Ok(request) ->
-        Stdlib.__QuicConnection.write state 2s64 (Stdlib.Blob.concat [Stdlib.String.toBlob "\\0", settings]) false |> Stdlib.Result.andThen (fun state ->
+        Stdlib.__QuicConnection.write state 2s64 (Stdlib.Blob.concat [Stdlib.Utf8.encode "\\0", settings]) false |> Stdlib.Result.andThen (fun state ->
         Stdlib.Blob.fromHex "02" |> Stdlib.Result.andThen (fun marker -> Stdlib.__QuicConnection.write state 6s64 marker false) |> Stdlib.Result.andThen (fun state ->
         Stdlib.Blob.fromHex "03" |> Stdlib.Result.andThen (fun marker -> Stdlib.__QuicConnection.write state 10s64 marker false) |> Stdlib.Result.andThen (fun state ->
         Stdlib.__QuicConnection.write state 0s64 request true)))
@@ -88,7 +88,7 @@ run ()
 
 
 HTTP_CLIENT_DARK = """// client.dark - Exercise lazy HTTP/3 response ownership and early close.
-let output (kind: Int64) (bytes: Blob) : Unit =
+let output (kind: Int64) (bytes: Bytes) : Unit =
   match Stdlib.__Http3Wire.serialize(kind, bytes) with
   | Error(message) -> Stdlib.printLine ("ERROR " + message)
   | Ok(wire) -> Stdlib.printLine (Stdlib.Blob.toHex(wire))
@@ -99,7 +99,7 @@ let consume (body: Stream<UInt8>) (bytes: List<UInt8>) (count: Int64) : Unit =
   else match Stdlib.Stream.next(body) with
   | Some(byte) -> consume(body, (Stdlib.List.push(bytes, byte)), (count + 1))
   | None -> if count == 0 then () else output(0s64, (Stdlib.Blob.fromList (Stdlib.List.reverse(bytes))))
-let emitBlob (body: Blob) (position: Int64) : Unit =
+let emitBlob (body: Bytes) (position: Int64) : Unit =
   if position >= Stdlib.Blob.length(body) then ()
   else
     let _ = output(0s64, (Stdlib.Blob.slice(body, position, 512))) in
@@ -125,12 +125,12 @@ run ()
 """
 
 HTTP_OWNER_DARK = """// owner.dark - Exercise the production HTTP/3 connection owner and event parser.
-let emit (bytes: Blob) (offset: Int64) : Unit =
+let emit (bytes: Bytes) (offset: Int64) : Unit =
   if offset >= Stdlib.Blob.length(bytes) then ()
   else
     let _ = Stdlib.printLine (Stdlib.Blob.toHex (Stdlib.Blob.slice(bytes, offset, 512))) in
     emit(bytes, (offset + 512))
-let frame (kind: Int64) (bytes: Blob) : Unit =
+let frame (kind: Int64) (bytes: Bytes) : Unit =
   match Stdlib.__Http3Wire.serialize(kind, bytes) with
   | Error(message) -> Stdlib.printLine ("ERROR " + message)
   | Ok(bytes) -> emit(bytes, 0)
@@ -192,7 +192,7 @@ def main():
         source, binary = Path(temporary) / "streams.dark", Path(temporary) / "streams"
         program = HTTP_CLIENT_DARK if options.http_client else HTTP_OWNER_DARK if options.http_owner else DARK
         if options.discovery:
-            helper = '''let advertised (root: Blob) (port: Int64) : Stdlib.Result.Result<Stdlib.__QuicClient.Ready, String> =
+            helper = '''let advertised (root: Bytes) (port: Int64) : Stdlib.Result.Result<Stdlib.__QuicClient.Ready, String> =
   Stdlib.Blob.fromHex("000103616C74076578616D706C6507696E76616C69640000010003026833000400047F000001")
     |> Stdlib.Result.andThen (fun wire -> Stdlib.__HttpsService.parse("localhost", port, wire))
     |> Stdlib.Result.andThen (fun record -> match record with

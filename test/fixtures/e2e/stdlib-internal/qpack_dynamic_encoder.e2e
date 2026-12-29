@@ -1,5 +1,5 @@
 // Outgoing dynamic QPACK: budgets, sensitive fields, acknowledgments and eviction pins.
-let bytes (hex: String) : Blob = Stdlib.Blob.fromHex(hex) |> Stdlib.Result.withDefault(Stdlib.Blob.empty)
+let bytes (hex: String) : Bytes = Stdlib.Blob.fromHex(hex) |> Stdlib.Result.withDefault(Stdlib.Blob.empty)
 let first (maximum: Int64) (blocked: Int64) : Stdlib.Result.Result<Stdlib.__QpackEncoder.Encoded, String> =
   Stdlib.__QpackEncoder.create(maximum, blocked) |> Stdlib.Result.andThen (fun state -> Stdlib.__QpackEncoder.encode(state, 0s64, [("x", "y")], 65536s64))
 first(64s64, 1s64) |> Stdlib.Result.map (fun encoded -> (Stdlib.Blob.toHex(encoded.instructions), Stdlib.Blob.toHex(encoded.bytes))) = Ok (("3F2141780179", "020080"))

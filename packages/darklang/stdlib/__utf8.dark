@@ -1,13 +1,13 @@
-// Stdlib.Utf8.dark - the interpreter's Utf8 module over the String/Blob conversions.
+// Stdlib.Utf8.dark - the interpreter's Utf8 module over the String/Bytes conversions.
 
 module Darklang.Stdlib.Utf8
 
 /// Encodes <param s> as UTF-8.
-let __encode(s: String): Blob = Stdlib.String.toBlob(s)
+let __encode(s: String): Bytes = Stdlib.Blob.fromString(s)
 
 /// Decodes <param bytes> as UTF-8, or an Error naming where the first invalid
 /// sequence starts and its bytes in hex: `Invalid UTF-8 at byte 1: E2 82`.
-let __decode(bytes: Blob): Stdlib.Result.Result<String, String> =
+let __decode(bytes: Bytes): Stdlib.Result.Result<String, String> =
     match Stdlib.String.fromBlob(bytes) with
     | Some(s) -> Ok(s)
     | None ->
@@ -29,7 +29,7 @@ let __hexDigit(value: Int64): String =
     | 15 -> "F"
     | _ -> Stdlib.Int64.toString(value)
 
-let __spacedBytes(bytes: Blob, index: Int64, stop: Int64): String =
+let __spacedBytes(bytes: Bytes, index: Int64, stop: Int64): String =
     if index >= stop then ""
     else
         let byte = Stdlib.Blob.__getByte(bytes, index) in
@@ -55,13 +55,13 @@ let __firstHigh(lead: Int64): Int64 =
 
 // How many bytes from index form the longest start of a well-formed sequence
 // (the maximal subpart), and whether that is the whole sequence.
-let __validPrefix(bytes: Blob, index: Int64, size: Int64): Int64 =
+let __validPrefix(bytes: Bytes, index: Int64, size: Int64): Int64 =
     let lead = Stdlib.Blob.__getByte(bytes, index) in
     let needed = Stdlib.Utf8.__continuations(lead) in
     if needed <= 0 then 1
     else Stdlib.Utf8.__countContinuations(bytes, lead, index + 1, size, needed, 1)
 
-let __countContinuations(bytes: Blob, lead: Int64, index: Int64, size: Int64, needed: Int64, taken: Int64): Int64 =
+let __countContinuations(bytes: Bytes, lead: Int64, index: Int64, size: Int64, needed: Int64, taken: Int64): Int64 =
     if taken > needed || index >= size then taken
     else
         let byte = Stdlib.Blob.__getByte(bytes, index) in
@@ -71,7 +71,7 @@ let __countContinuations(bytes: Blob, lead: Int64, index: Int64, size: Int64, ne
         else Stdlib.Utf8.__countContinuations(bytes, lead, index + 1, size, needed, taken + 1)
 
 // The index of the first byte that does not start a well-formed sequence.
-let __firstInvalid(bytes: Blob, index: Int64, size: Int64): Int64 =
+let __firstInvalid(bytes: Bytes, index: Int64, size: Int64): Int64 =
     if index >= size then size
     else
         let lead = Stdlib.Blob.__getByte(bytes, index) in
@@ -82,4 +82,4 @@ let __firstInvalid(bytes: Blob, index: Int64, size: Int64): Int64 =
             if length == needed + 1 then Stdlib.Utf8.__firstInvalid(bytes, index + length, size) else index
 
 /// Decodes <param bytes> as UTF-8, replacing invalid sequences with U+FFFD.
-let __decodeWithReplacement(bytes: Blob): String = Stdlib.String.fromBlobWithReplacement(bytes)
+let __decodeWithReplacement(bytes: Bytes): String = Stdlib.String.__fromBlobWithReplacement(bytes)

@@ -12,7 +12,7 @@ let __label(label: String, position: Int64): Bool =
     let byte = Stdlib.String.__byteAtUnchecked(label, position) in
     (byte == 95 || Stdlib.__DnsWire.__labelByte(byte)) && Stdlib.__HttpsDns.__label(label, position + 1)
 
-let __name(data: Blob, position: Int64, returnPosition: Int64, depth: Int64, parts: List<String>, size: Int64): Stdlib.Result.Result<(String * Int64), String> =
+let __name(data: Bytes, position: Int64, returnPosition: Int64, depth: Int64, parts: List<String>, size: Int64): Stdlib.Result.Result<(String * Int64), String> =
   if position >= Stdlib.Blob.__byteLength(data) || depth > 16 || size > 253 then Error("Invalid HTTPS DNS name")
   else
     let tag = Stdlib.Blob.__getByte(data, position) in
@@ -38,21 +38,21 @@ let originName(host: String, port: Int64): Stdlib.Result.Result<String, String> 
     let name = if port == 443 then canonical else "_" + Stdlib.Int64.toString(port) + "._https." + canonical in
     if Stdlib.String.__byteLength(name) > 253 then Error("HTTPS DNS question name too long") else Ok(name))
 
-let __labels(labels: List<String>, pieces: List<Blob>): Stdlib.Result.Result<Blob, String> =
+let __labels(labels: List<String>, pieces: List<Bytes>): Stdlib.Result.Result<Bytes, String> =
   match labels with
   | [] -> Ok(Stdlib.Blob.concat(Stdlib.List.reverse(Stdlib.List.push(pieces, Stdlib.Blob.__fromInt64List([0])))))
   | label :: rest ->
     let size = Stdlib.String.__byteLength(label) in
     if size < 1 || size > 63 || Stdlib.Bool.not(Stdlib.__HttpsDns.__label(label, 0)) then Error("Invalid HTTPS DNS question name")
-    else Stdlib.__HttpsDns.__labels(rest, Stdlib.List.push(pieces, Stdlib.Blob.concat([Stdlib.Blob.__fromInt64List([size]), Stdlib.String.toBlob(label)])))
+    else Stdlib.__HttpsDns.__labels(rest, Stdlib.List.push(pieces, Stdlib.Blob.concat([Stdlib.Blob.__fromInt64List([size]), Stdlib.Utf8.encode(label)])))
 
-let query(identifier: Int64, name: String): Stdlib.Result.Result<Blob, String> =
+let query(identifier: Int64, name: String): Stdlib.Result.Result<Bytes, String> =
   if identifier < 0 || identifier > 65535 || name == "" || Stdlib.String.__byteLength(name) > 253 then Error("Invalid HTTPS DNS question")
   else Stdlib.__HttpsDns.__labels(Stdlib.String.split(name, "."), []) |> Stdlib.Result.map(fun encoded ->
     Stdlib.Blob.concat([Stdlib.Blob.__fromInt64List([identifier / 256, identifier % 256, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0]),
       encoded, Stdlib.Blob.__fromInt64List([0, 65, 0, 1])]))
 
-let __records(data: Blob, position: Int64, count: Int64, port: Int64, accept: Bool, records: List<Stdlib.__HttpsDns.Record>): Stdlib.Result.Result<Stdlib.__HttpsDns.Records, String> =
+let __records(data: Bytes, position: Int64, count: Int64, port: Int64, accept: Bool, records: List<Stdlib.__HttpsDns.Record>): Stdlib.Result.Result<Stdlib.__HttpsDns.Records, String> =
   if count == 0 then Ok(Stdlib.__HttpsDns.Records { next = position, records = Stdlib.List.reverse(records) })
   else Stdlib.__HttpsDns.__name(data, position, -1, 0, [], 0) |> Stdlib.Result.andThen(fun name ->
     let (owner, start) = name in
@@ -98,7 +98,7 @@ let __resolve(records: List<Stdlib.__HttpsDns.Record>, name: String, hops: Int64
       let services = if Stdlib.List.any(matching, fun record -> record.entry == Unavailable) then [] else Stdlib.List.sortBy(available, fun service -> service.priority) in
       Ok(Stdlib.__HttpsDns.Answer { services = services, alias = None, ttl = lifetime })
 
-let answers(data: Blob, identifier: Int64, name: String, port: Int64): Stdlib.Result.Result<Stdlib.__HttpsDns.Answer, String> =
+let answers(data: Bytes, identifier: Int64, name: String, port: Int64): Stdlib.Result.Result<Stdlib.__HttpsDns.Answer, String> =
   if port < 1 || port > 65535 then Error("Invalid HTTPS DNS port")
   else if Stdlib.Blob.__byteLength(data) < 12 || Stdlib.Blob.__byteLength(data) > 4096 then Error("Invalid HTTPS DNS packet size")
   else if identifier < 0 || identifier > 65535 || Stdlib.__DnsWire.__u16(data, 0) != identifier then Error("HTTPS DNS transaction mismatch")

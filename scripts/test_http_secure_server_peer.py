@@ -20,7 +20,7 @@ let run () : Unit =
   | Error(_) -> Stdlib.printLine("ERROR")
   | Ok(root) ->
     let session = Stdlib.HttpClientSession.createTrustedWithRoots([root]) in
-    let body = Stdlib.String.join((Stdlib.List.repeat(70, (Stdlib.String.repeat("x", 1000)))), "") |> Stdlib.String.toBlob in
+    let body = Stdlib.String.join((Stdlib.List.repeat(70, (Stdlib.String.repeat("x", 1000)))), "") |> Stdlib.Utf8.encode in
     let url = "https://localhost:" + (Stdlib.Cli.__Args.get(0) |> Stdlib.Result.withDefault("0")) + "/echo" in
     let result = session.request("POST", url, [], body) |> Stdlib.Result.andThen (fun first ->
       if first.statusCode != 200 || Stdlib.Blob.toList(first.body) != Stdlib.Blob.toList(body) then Error(Stdlib.HttpClient.RequestError.NetworkError)

@@ -1,4 +1,4 @@
-// Blob parity tests: immutable binary values and interpreter-compatible codecs.
+// Bytes parity tests: immutable binary values and interpreter-compatible codecs.
 
 Stdlib.Blob.length(Stdlib.Blob.empty) = 0s64
 Stdlib.Blob.toHex (Stdlib.Blob.fromList ([0u8, 15u8, 255u8])) = "000FFF"

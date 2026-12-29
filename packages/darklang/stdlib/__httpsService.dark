@@ -9,7 +9,7 @@ type Parameters = {
 }
 
 // TargetName is never compressed, including when it is the root name.
-let __target(data: Blob, position: Int64, parts: List<String>, length: Int64): Stdlib.Result.Result<(String * Int64), String> =
+let __target(data: Bytes, position: Int64, parts: List<String>, length: Int64): Stdlib.Result.Result<(String * Int64), String> =
   if position >= Stdlib.Blob.__byteLength(data) || length > 253 then Error("Invalid HTTPS target name")
   else
     let size = Stdlib.Blob.__getByte(data, position) in
@@ -22,7 +22,7 @@ let __target(data: Blob, position: Int64, parts: List<String>, length: Int64): S
         if Stdlib.Bool.not(Stdlib.__DnsWire.__validLabel(label, 0, size)) then Error("Invalid HTTPS target name")
         else Stdlib.__HttpsService.__target(data, position + 1 + size, Stdlib.List.push(parts, Stdlib.String.toLowercase(label)), length + size + (if parts == [] then 0 else 1))
 
-let __alpn(data: Blob, position: Int64, h3: Bool): Stdlib.Result.Result<Bool, String> =
+let __alpn(data: Bytes, position: Int64, h3: Bool): Stdlib.Result.Result<Bool, String> =
   if position == Stdlib.Blob.__byteLength(data) then Ok(h3)
   else
     let size = Stdlib.Blob.__getByte(data, position) in
@@ -32,18 +32,18 @@ let __alpn(data: Blob, position: Int64, h3: Bool): Stdlib.Result.Result<Bool, St
         Stdlib.Blob.__getByte(data, position + 1) == 104 && Stdlib.Blob.__getByte(data, position + 2) == 51 in
       Stdlib.__HttpsService.__alpn(data, position + 1 + size, h3 || selected)
 
-let __mandatory(data: Blob, position: Int64, previous: Int64, keys: List<Int64>): Stdlib.Result.Result<List<Int64>, String> =
+let __mandatory(data: Bytes, position: Int64, previous: Int64, keys: List<Int64>): Stdlib.Result.Result<List<Int64>, String> =
   if position == Stdlib.Blob.__byteLength(data) then Ok(Stdlib.List.reverse(keys))
   else
     let key = Stdlib.__DnsWire.__u16(data, position) in
     if key <= previous then Error("Invalid HTTPS mandatory keys")
     else Stdlib.__HttpsService.__mandatory(data, position + 2, key, Stdlib.List.push(keys, key))
 
-let __addresses(data: Blob, position: Int64, width: Int64, addresses: List<List<Int64>>): List<List<Int64>> =
+let __addresses(data: Bytes, position: Int64, width: Int64, addresses: List<List<Int64>>): List<List<Int64>> =
   if position == Stdlib.Blob.__byteLength(data) then Stdlib.List.reverse(addresses)
   else Stdlib.__HttpsService.__addresses(data, position + width, width, Stdlib.List.push(addresses, Stdlib.Blob.__toInt64List(Stdlib.__Http2Wire.__slice(data, position, width))))
 
-let __parameter(state: Stdlib.__HttpsService.Parameters, key: Int64, data: Blob): Stdlib.Result.Result<Stdlib.__HttpsService.Parameters, String> =
+let __parameter(state: Stdlib.__HttpsService.Parameters, key: Int64, data: Bytes): Stdlib.Result.Result<Stdlib.__HttpsService.Parameters, String> =
   let size = Stdlib.Blob.__byteLength(data) in
   if key == 0 then
     if size == 0 || size % 2 != 0 || size > 128 then Error("Invalid HTTPS mandatory keys")
@@ -63,7 +63,7 @@ let __parameter(state: Stdlib.__HttpsService.Parameters, key: Int64, data: Blob)
       if key == 4 then Ok({ state with ipv4 = addresses }) else Ok({ state with ipv6 = addresses })
   else Ok(state)
 
-let __parameters(data: Blob, position: Int64, previous: Int64, state: Stdlib.__HttpsService.Parameters): Stdlib.Result.Result<Stdlib.__HttpsService.Parameters, String> =
+let __parameters(data: Bytes, position: Int64, previous: Int64, state: Stdlib.__HttpsService.Parameters): Stdlib.Result.Result<Stdlib.__HttpsService.Parameters, String> =
   if position == Stdlib.Blob.__byteLength(data) then Ok(state)
   else if Stdlib.List.__lengthInt(state.seen) >= 64z then Error("Too many HTTPS service parameters")
   else if Stdlib.Blob.__byteLength(data) - position < 4 then Error("Truncated HTTPS service parameter")
@@ -79,7 +79,7 @@ let __parameters(data: Blob, position: Int64, previous: Int64, state: Stdlib.__H
 
 // Malformed RDATA rejects the RRset; unknown mandatory keys only make this RR incompatible.
 // An absent ALPN or one advertising h2/http1 alone never triggers a QUIC probe.
-let parse(owner: String, port: Int64, data: Blob): Stdlib.Result.Result<Stdlib.Option.Option<Stdlib.__HttpsService.Record>, String> =
+let parse(owner: String, port: Int64, data: Bytes): Stdlib.Result.Result<Stdlib.Option.Option<Stdlib.__HttpsService.Record>, String> =
   if port < 1 || port > 65535 || owner == "" then Error("Invalid HTTPS service origin")
   else if Stdlib.Blob.__byteLength(data) < 3 || Stdlib.Blob.__byteLength(data) > 4096 then Error("Invalid HTTPS service record size")
   else

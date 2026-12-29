@@ -45,7 +45,7 @@ match roots with
 
 MULTIPLEX = '''// multiplex.dark - Interleaved responses and flow credit share one TLS owner.
 let request (path: String) (upload: Bool) : Stdlib.__Http2Connection.Request =
-  let body = if upload then Stdlib.String.toBlob (Stdlib.String.join((Stdlib.List.repeat(70, (Stdlib.String.repeat("u", 1000)))), "")) else Stdlib.Blob.empty in
+  let body = if upload then Stdlib.Utf8.encode (Stdlib.String.join((Stdlib.List.repeat(70, (Stdlib.String.repeat("u", 1000)))), "")) else Stdlib.Blob.empty in
   Stdlib.__Http2Connection.Request { method = if upload then "POST" else "GET", fields = [(":method", if upload then "POST" else "GET"), (":scheme", "https"), (":authority", "localhost"), (":path", path), ("content-length", Stdlib.Int64.toString (Stdlib.Blob.__byteLength(body)))], body = body }
 let check (transport: Stdlib.__HttpTransport.Transport) (state: Stdlib.__Http2Connection.State) (mode: String) : Stdlib.Result.Result<Bool, String> =
   let upload = mode == "upload" || mode == "early" in
@@ -63,7 +63,7 @@ let check (transport: Stdlib.__HttpTransport.Transport) (state: Stdlib.__Http2Co
       | [outcome] -> (match outcome.response with | Ok(response) -> mode != "goaway" && Stdlib.Blob.toHex(response.body) == "2F6166746572" | Error(_) -> mode == "goaway")
       | _ -> false in
       valid && followup))
-let run (port: Int64) (roots: List<Blob>) (mode: String) : Stdlib.Result.Result<Bool, String> =
+let run (port: Int64) (roots: List<Bytes>) (mode: String) : Stdlib.Result.Result<Bool, String> =
   Stdlib.__Network.connectTcp4([127s64, 0s64, 0s64, 1s64], port, 10000s64) |> Stdlib.Result.mapError (fun _error -> "Connect failed") |> Stdlib.Result.andThen (fun connection ->
     let result = Stdlib.__Tls13Client.handshakeWithProtocols(connection, "localhost", roots, ["h2"]) |> Stdlib.Result.andThen (fun negotiated ->
       let transport = Stdlib.__HttpTransport.secure(connection, negotiated.keys) in
@@ -80,7 +80,7 @@ match Stdlib.Cli.__Args.int64(0), roots with
 
 PUBLIC_MULTIPLEX = '''// session-batch.dark - Public batches use one negotiated HTTP/2 owner.
 let request (url: String) (upload: Bool) : Stdlib.HttpClientSession.Request =
-  let body = if upload then Stdlib.String.toBlob (Stdlib.String.join((Stdlib.List.repeat(70, (Stdlib.String.repeat("u", 1000)))), "")) else Stdlib.Blob.empty in
+  let body = if upload then Stdlib.Utf8.encode (Stdlib.String.join((Stdlib.List.repeat(70, (Stdlib.String.repeat("u", 1000)))), "")) else Stdlib.Blob.empty in
   Stdlib.HttpClientSession.Request { method = if upload then "POST" else "GET", url = url, headers = [], body = body }
 let check (session: Stdlib.HttpClientSession.Session) (url: String) (mode: String) : Bool =
   let upload = mode == "upload" || mode == "early" in
@@ -237,7 +237,7 @@ def main():
         if args.stream:
             program = program.replace("session.request", "exchange session").replace('Stdlib.Blob.toHex(first.body) == "2F61" && Stdlib.Blob.toHex(second.body) == "2F62"', 'Stdlib.Blob.__byteLength(first.body) == 70000s64 && Stdlib.Blob.__byteLength(second.body) == 70000L')
             program = '''// lazy-h2.dark - Fully consumed lazy responses return the HTTP/2 owner.
-let exchange (session: Stdlib.HttpClientSession.Session) (method: String) (url: String) (headers: List<(String * String)>) (body: Blob)
+let exchange (session: Stdlib.HttpClientSession.Session) (method: String) (url: String) (headers: List<(String * String)>) (body: Bytes)
   : Stdlib.Result.Result<Stdlib.HttpClient.Response, Stdlib.HttpClient.RequestError> =
   session.stream(method, url, headers, body) |> Stdlib.Result.map (fun response ->
     Stdlib.HttpClient.Response { statusCode = response.statusCode, headers = response.headers, body = Stdlib.Stream.toBlob(response.body) })

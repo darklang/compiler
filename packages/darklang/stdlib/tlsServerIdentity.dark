@@ -1,9 +1,9 @@
 // TlsServerIdentity.dark - Bind a bounded PEM certificate chain to its imported server signing key.
 module Darklang.Stdlib.TlsServerIdentity
 
-type Identity = { certificates: List<Blob>, key: Stdlib.__RsaPrivate.Key }
+type Identity = { certificates: List<Bytes>, key: Stdlib.__RsaPrivate.Key }
 
-let __certificates(certificates: List<Blob>, remaining: Int64, bytes: Int64): Stdlib.Result.Result<Unit, String> =
+let __certificates(certificates: List<Bytes>, remaining: Int64, bytes: Int64): Stdlib.Result.Result<Unit, String> =
   match certificates with
   | [] -> Ok()
   | certificate :: rest ->
@@ -11,7 +11,7 @@ let __certificates(certificates: List<Blob>, remaining: Int64, bytes: Int64): St
     if remaining == 0 || total > 65536 then Error("TLS server certificate chain exceeds size limit")
     else Stdlib.__X509Chain.parse(certificate) |> Stdlib.Result.andThen(fun _parsed -> Stdlib.TlsServerIdentity.__certificates(rest, remaining - 1, total))
 
-let create(certificatePem: Blob, privateKeyPem: Blob): Stdlib.Result.Result<Stdlib.TlsServerIdentity.Identity, String> =
+let create(certificatePem: Bytes, privateKeyPem: Bytes): Stdlib.Result.Result<Stdlib.TlsServerIdentity.Identity, String> =
   Stdlib.__Tls13Client.parsePemBundle(certificatePem) |> Stdlib.Result.andThen(fun certificates ->
     Stdlib.TlsServerIdentity.__certificates(certificates, 8, 0) |> Stdlib.Result.andThen(fun _unit ->
       Stdlib.__RsaPrivate.parsePem(privateKeyPem) |> Stdlib.Result.andThen(fun key ->

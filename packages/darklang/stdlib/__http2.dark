@@ -2,18 +2,18 @@
 module Darklang.Stdlib.__Http2
 
 type State = {
-  pending: Blob, deferred: List<Stdlib.__Http2Wire.Frame>, decoder: Stdlib.__Hpack.State, encoder: Stdlib.__Hpack.Encoder, fieldLimit: Stdlib.Option.Option<Int64>,
+  pending: Bytes, deferred: List<Stdlib.__Http2Wire.Frame>, decoder: Stdlib.__Hpack.State, encoder: Stdlib.__Hpack.Encoder, fieldLimit: Stdlib.Option.Option<Int64>,
   sendConnection: Int64, sendStream: Int64, initialWindow: Int64,
   maximum: Int64, concurrent: Int64, goAway: Stdlib.Option.Option<Int64>, settingsSeen: Bool, frames: Int64, streamId: Int64
 }
 type Next = { frame: Stdlib.__Http2Wire.Frame, state: Stdlib.__Http2.State }
 type Head = { fields: List<(String * String)>, ended: Bool, state: Stdlib.__Http2.State }
-type Block = { bytes: Blob, state: Stdlib.__Http2.State }
-type Part = { bytes: Blob, ended: Bool, state: Stdlib.__Http2.State }
+type Block = { bytes: Bytes, state: Stdlib.__Http2.State }
+type Part = { bytes: Bytes, ended: Bool, state: Stdlib.__Http2.State }
 type Reply = { head: Stdlib.__Http2Fields.ResponseHead, ended: Bool, state: Stdlib.__Http2.State }
 type Body = {
   transport: Stdlib.__HttpTransport.Transport, state: Stdlib.__Http2.State,
-  bytes: Blob, position: Int64, total: Int64, ended: Bool,
+  bytes: Bytes, position: Int64, total: Int64, ended: Bool,
   expected: Stdlib.Option.Option<Int64>, noBody: Bool
 }
 
@@ -22,7 +22,7 @@ let initial(streamId: Int64): Stdlib.__Http2.State =
     decoder = Stdlib.__Hpack.initial(), encoder = Stdlib.__Hpack.encoder(), fieldLimit = None, sendConnection = 65535, sendStream = 65535,
     initialWindow = 65535, maximum = 16384, concurrent = 4294967295, goAway = None, settingsSeen = false, frames = 0, streamId = streamId }
 
-let __copy(state: Stdlib.__Http2.State, pending: Blob, deferred: List<Stdlib.__Http2Wire.Frame>, decoder: Stdlib.__Hpack.State, flow: (Int64 * Int64 * Int64 * Int64 * Bool * Int64 * Int64)): Stdlib.__Http2.State =
+let __copy(state: Stdlib.__Http2.State, pending: Bytes, deferred: List<Stdlib.__Http2Wire.Frame>, decoder: Stdlib.__Hpack.State, flow: (Int64 * Int64 * Int64 * Int64 * Bool * Int64 * Int64)): Stdlib.__Http2.State =
   let (connection, stream, initial, maximum, seen, frames, streamId) = flow in
   { state with pending = pending, deferred = deferred, decoder = decoder,
     sendConnection = connection, sendStream = stream, initialWindow = initial,
@@ -56,12 +56,12 @@ let __next(transport: Stdlib.__HttpTransport.Transport, state: Stdlib.__Http2.St
     let next = Stdlib.__Http2.__copy(state, state.pending, rest, state.decoder, (state.sendConnection, state.sendStream, state.initialWindow, state.maximum, state.settingsSeen, state.frames, state.streamId)) in
     Ok(Stdlib.__Http2.Next { frame = frame, state = next })
 
-let __writeFrame(transport: Stdlib.__HttpTransport.Transport, kind: Int64, flags: Int64, streamId: Int64, payload: Blob): Stdlib.Result.Result<Unit, String> =
+let __writeFrame(transport: Stdlib.__HttpTransport.Transport, kind: Int64, flags: Int64, streamId: Int64, payload: Bytes): Stdlib.Result.Result<Unit, String> =
   match Stdlib.__Http2Wire.serialize(kind, flags, streamId, payload) with
   | Error(message) -> Error(message)
   | Ok(bytes) -> transport.write(bytes)
 
-let __settings(state: Stdlib.__Http2.State, payload: Blob, position: Int64): Stdlib.Result.Result<Stdlib.__Http2.State, String> =
+let __settings(state: Stdlib.__Http2.State, payload: Bytes, position: Int64): Stdlib.Result.Result<Stdlib.__Http2.State, String> =
   if position == Stdlib.Blob.__byteLength(payload) then Ok(state)
   else
     let id = Stdlib.__TlsAlpn.__read16(payload, position) in
@@ -119,23 +119,23 @@ let __awaitSettings(transport: Stdlib.__HttpTransport.Transport, state: Stdlib._
   | Error(message) -> Error(message)
   | Ok(received) -> Stdlib.__Http2.__control(transport, received.state, received.frame)
 
-let __localSettings(client: Bool): Blob =
+let __localSettings(client: Bool): Bytes =
   let common = Stdlib.Blob.__fromInt64List([0, 3, 0, 0, 0, 1, 0, 6, 0, 1, 0, 0]) in
   if client then Stdlib.Blob.concat([Stdlib.Blob.__fromInt64List([0, 2, 0, 0, 0, 0]), common])
   else common
 
 let openClient(transport: Stdlib.__HttpTransport.Transport): Stdlib.Result.Result<Stdlib.__Http2.State, String> =
-  match transport.write (Stdlib.String.toBlob(Stdlib.__Http2Wire.preface())) with
+  match transport.write (Stdlib.Utf8.encode(Stdlib.__Http2Wire.preface())) with
   | Error(message) -> Error(message)
   | Ok() ->
     match Stdlib.__Http2.__writeFrame(transport, 4, 0, 0, Stdlib.__Http2.__localSettings(true)) with
     | Error(message) -> Error(message)
     | Ok() -> Stdlib.__Http2.__awaitSettings(transport, Stdlib.__Http2.initial(1))
 
-let __readPreface(transport: Stdlib.__HttpTransport.Transport, pending: Blob): Stdlib.Result.Result<Blob, String> =
+let __readPreface(transport: Stdlib.__HttpTransport.Transport, pending: Bytes): Stdlib.Result.Result<Bytes, String> =
   if Stdlib.Blob.__byteLength(pending) >= 24 then
     if Stdlib.Blob.toHex(Stdlib.__Http2Wire.__slice(pending, 0, 24)) !=
-       Stdlib.Blob.toHex(Stdlib.String.toBlob(Stdlib.__Http2Wire.preface())) then Error("Invalid HTTP/2 preface")
+       Stdlib.Blob.toHex(Stdlib.Utf8.encode(Stdlib.__Http2Wire.preface())) then Error("Invalid HTTP/2 preface")
     else Ok(Stdlib.__Http2Wire.__slice(pending, 24, Stdlib.Blob.__byteLength(pending) - 24))
   else
     match transport.read () with
@@ -144,7 +144,7 @@ let __readPreface(transport: Stdlib.__HttpTransport.Transport, pending: Blob): S
       if Stdlib.Blob.__byteLength(bytes) == 0 then Error("Truncated HTTP/2 preface")
       else Stdlib.__Http2.__readPreface(transport, Stdlib.Blob.concat([pending, bytes]))
 
-let openServer(transport: Stdlib.__HttpTransport.Transport, pending: Blob): Stdlib.Result.Result<Stdlib.__Http2.State, String> =
+let openServer(transport: Stdlib.__HttpTransport.Transport, pending: Bytes): Stdlib.Result.Result<Stdlib.__Http2.State, String> =
   match Stdlib.__Http2.__readPreface(transport, pending) with
   | Error(message) -> Error(message)
   | Ok(remaining) ->
@@ -155,7 +155,7 @@ let openServer(transport: Stdlib.__HttpTransport.Transport, pending: Blob): Stdl
       let next = Stdlib.__Http2.__copy(state, remaining, [], state.decoder, (65535, 65535, 65535, 16384, false, 0, 0)) in
       Stdlib.__Http2.__awaitSettings(transport, next)
 
-let __headerFragments(transport: Stdlib.__HttpTransport.Transport, state: Stdlib.__Http2.State, block: Blob, offset: Int64, endStream: Bool): Stdlib.Result.Result<Unit, String> =
+let __headerFragments(transport: Stdlib.__HttpTransport.Transport, state: Stdlib.__Http2.State, block: Bytes, offset: Int64, endStream: Bool): Stdlib.Result.Result<Unit, String> =
   let remaining = Stdlib.Blob.__byteLength(block) - offset in
   let length = if remaining > state.maximum then state.maximum else remaining in
   let first = offset == 0 in
@@ -174,7 +174,7 @@ let sendHeaders(transport: Stdlib.__HttpTransport.Transport, state: Stdlib.__Htt
   | Error(message) -> Error(message)
   | Ok(block) -> Stdlib.__Http2.__headerFragments(transport, state, block.bytes, 0, ended) |> Stdlib.Result.map(fun _unit -> { state with encoder = block.state })
 
-let __sendBody(transport: Stdlib.__HttpTransport.Transport, state: Stdlib.__Http2.State, body: Blob, offset: Int64): Stdlib.Result.Result<Stdlib.__Http2.State, String> =
+let __sendBody(transport: Stdlib.__HttpTransport.Transport, state: Stdlib.__Http2.State, body: Bytes, offset: Int64): Stdlib.Result.Result<Stdlib.__Http2.State, String> =
   let remaining = Stdlib.Blob.__byteLength(body) - offset in
   if remaining == 0 then Ok(state)
   else if state.sendConnection <= 0 || state.sendStream <= 0 then
@@ -201,14 +201,14 @@ let __sendBody(transport: Stdlib.__HttpTransport.Transport, state: Stdlib.__Http
       let next = Stdlib.__Http2.__copy(state, state.pending, state.deferred, state.decoder, (state.sendConnection - size, state.sendStream - size, state.initialWindow, state.maximum, state.settingsSeen, state.frames, state.streamId)) in
       Stdlib.__Http2.__sendBody(transport, next, body, offset + size)
 
-let sendMessage(transport: Stdlib.__HttpTransport.Transport, state: Stdlib.__Http2.State, fields: List<(String * String)>, body: Blob): Stdlib.Result.Result<Stdlib.__Http2.State, String> =
+let sendMessage(transport: Stdlib.__HttpTransport.Transport, state: Stdlib.__Http2.State, fields: List<(String * String)>, body: Bytes): Stdlib.Result.Result<Stdlib.__Http2.State, String> =
   if Stdlib.Blob.__byteLength(body) > 104857600 then Error("HTTP body too large")
   else
     match Stdlib.__Http2.sendHeaders(transport, state, fields, Stdlib.Blob.__byteLength(body) == 0) with
     | Error(message) -> Error(message)
     | Ok(next) -> Stdlib.__Http2.__sendBody(transport, next, body, 0)
 
-let __continuations(transport: Stdlib.__HttpTransport.Transport, state: Stdlib.__Http2.State, bytes: Blob): Stdlib.Result.Result<Stdlib.__Http2.Block, String> =
+let __continuations(transport: Stdlib.__HttpTransport.Transport, state: Stdlib.__Http2.State, bytes: Bytes): Stdlib.Result.Result<Stdlib.__Http2.Block, String> =
   if Stdlib.Blob.__byteLength(bytes) > 65536 then Error("HTTP/2 header block too large")
   else
     match Stdlib.__Http2.__next(transport, state) with
@@ -331,7 +331,7 @@ let __readReply(transport: Stdlib.__HttpTransport.Transport, state: Stdlib.__Htt
 // A final response can arrive while request DATA is blocked on flow credit.
 // Decode it immediately, preserving HPACK state across informational replies,
 // and stop the upload. The response producer owns closing this connection.
-let __uploadBody(transport: Stdlib.__HttpTransport.Transport, state: Stdlib.__Http2.State, body: Blob, offset: Int64, informational: Int64): Stdlib.Result.Result<Stdlib.__Http2.Reply, String> =
+let __uploadBody(transport: Stdlib.__HttpTransport.Transport, state: Stdlib.__Http2.State, body: Bytes, offset: Int64, informational: Int64): Stdlib.Result.Result<Stdlib.__Http2.Reply, String> =
   let remaining = Stdlib.Blob.__byteLength(body) - offset in
   if informational > 8 then Error("Too many informational HTTP/2 responses")
   else if remaining == 0 then Stdlib.__Http2.__readReply(transport, state, informational)
@@ -366,7 +366,7 @@ let __uploadBody(transport: Stdlib.__HttpTransport.Transport, state: Stdlib.__Ht
       let next = Stdlib.__Http2.__copy(state, state.pending, state.deferred, state.decoder, (state.sendConnection - size, state.sendStream - size, state.initialWindow, state.maximum, state.settingsSeen, state.frames, state.streamId)) in
       Stdlib.__Http2.__uploadBody(transport, next, body, offset + size, informational)
 
-let sendRequest(transport: Stdlib.__HttpTransport.Transport, state: Stdlib.__Http2.State, fields: List<(String * String)>, body: Blob): Stdlib.Result.Result<Stdlib.__Http2.Reply, String> =
+let sendRequest(transport: Stdlib.__HttpTransport.Transport, state: Stdlib.__Http2.State, fields: List<(String * String)>, body: Bytes): Stdlib.Result.Result<Stdlib.__Http2.Reply, String> =
   if Stdlib.Blob.__byteLength(body) > 104857600 then Error("HTTP body too large")
   else
     match Stdlib.__Http2.sendHeaders(transport, state, fields, Stdlib.Blob.__byteLength(body) == 0) with
@@ -386,7 +386,7 @@ let __responseHead(transport: Stdlib.__HttpTransport.Transport, reply: Stdlib.__
     Ok(Stdlib.HttpClient.__StreamReceived { statusCode = response.status,
       headers = response.headers, body = body })
 
-let stream(transport: Stdlib.__HttpTransport.Transport, method: String, url: Stdlib.__HttpWire.Url, headers: List<(String * String)>, body: Blob): Stdlib.Result.Result<Stdlib.HttpClient.__StreamReceived, String> =
+let stream(transport: Stdlib.__HttpTransport.Transport, method: String, url: Stdlib.__HttpWire.Url, headers: List<(String * String)>, body: Bytes): Stdlib.Result.Result<Stdlib.HttpClient.__StreamReceived, String> =
   match Stdlib.__Http2Fields.requestFields(method, url, headers, body) with
   | Error(message) -> Error(message)
   | Ok(fields) ->
@@ -397,7 +397,7 @@ let stream(transport: Stdlib.__HttpTransport.Transport, method: String, url: Std
       | Error(message) -> Error(message)
       | Ok(next) -> Stdlib.__Http2.__responseHead(transport, next, method)
 
-let __bufferBody(transport: Stdlib.__HttpTransport.Transport, state: Stdlib.__Http2.State, ended: Bool, limit: Int64, total: Int64, blocks: List<Blob>): Stdlib.Result.Result<Stdlib.__Http2.Block, String> =
+let __bufferBody(transport: Stdlib.__HttpTransport.Transport, state: Stdlib.__Http2.State, ended: Bool, limit: Int64, total: Int64, blocks: List<Bytes>): Stdlib.Result.Result<Stdlib.__Http2.Block, String> =
   if ended then Ok(Stdlib.__Http2.Block { bytes = Stdlib.Blob.concat(Stdlib.List.reverse(blocks)), state = state })
   else
     match Stdlib.__Http2.receivePart(transport, state) with
@@ -407,7 +407,7 @@ let __bufferBody(transport: Stdlib.__HttpTransport.Transport, state: Stdlib.__Ht
       if nextTotal > limit then Error("HTTP body too large")
       else Stdlib.__Http2.__bufferBody(transport, part.state, part.ended, limit, nextTotal, Stdlib.List.push(blocks, part.bytes))
 
-let request(transport: Stdlib.__HttpTransport.Transport, method: String, url: Stdlib.__HttpWire.Url, headers: List<(String * String)>, body: Blob): Stdlib.Result.Result<Stdlib.HttpClient.__Received, String> =
+let request(transport: Stdlib.__HttpTransport.Transport, method: String, url: Stdlib.__HttpWire.Url, headers: List<(String * String)>, body: Bytes): Stdlib.Result.Result<Stdlib.HttpClient.__Received, String> =
   match Stdlib.__Http2Fields.requestFields(method, url, headers, body) with
   | Error(message) -> Error(message)
   | Ok(fields) ->
@@ -452,7 +452,7 @@ let __sendResponse(transport: Stdlib.__HttpTransport.Transport, state: Stdlib.__
         | Ok(_) -> Stdlib.__Http2.__writeFrame(transport, 7, 0, 0, Stdlib.Blob.concat([Stdlib.__Http2Wire.__u32(state.streamId), Stdlib.__Http2Wire.__u32(0)]))
 
 // One request per connection until shared-connection multiplexing is introduced.
-let serve(transport: Stdlib.__HttpTransport.Transport, pending: Blob, config: Stdlib.HttpServer.Config.Config, handler: Stdlib.Http.Request -> Stdlib.Http.Response): Stdlib.Result.Result<Unit, String> =
+let serve(transport: Stdlib.__HttpTransport.Transport, pending: Bytes, config: Stdlib.HttpServer.Config.Config, handler: Stdlib.Http.Request -> Stdlib.Http.Response): Stdlib.Result.Result<Unit, String> =
   let limit = config.maxBodyBytes in
   match Stdlib.__Http2.openServer(transport, pending) with
   | Error(message) -> Error(message)

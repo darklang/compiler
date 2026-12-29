@@ -1,4 +1,4 @@
-// The interpreter's Bytes builtins with no Blob counterpart before, at its Int64 indexes.
+// The interpreter's Bytes builtins with no Bytes counterpart before, at its Int64 indexes.
 Stdlib.Blob.getAt((Stdlib.Blob.fromString("abc")), 1s64) = Some(98u8)
 Stdlib.Blob.getAt((Stdlib.Blob.fromString("abc")), 3s64) = None
 Stdlib.Blob.indexOf((Stdlib.Blob.fromString("abcb")), 98u8, 2s64) = Some(3s64)

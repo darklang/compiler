@@ -35,7 +35,7 @@ let __writeQuad(ptr: RawPtr, out: Int64, bits: Int64, count: Int64, urlSafe: Boo
     let _ = __raw_write_byte(ptr, out + 2, if count < 2 then 61 else Stdlib.Base64.__encodeDigit(Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(bits, 6), 63), urlSafe)) in
     __raw_write_byte(ptr, out + 3, if count < 3 then 61 else Stdlib.Base64.__encodeDigit(Stdlib.Int64.bitwiseAnd(bits, 63), urlSafe))
 
-let __encodeInto(b: Blob, ptr: RawPtr, index: Int64, len: Int64, out: Int64, urlSafe: Bool): Unit =
+let __encodeInto(b: Bytes, ptr: RawPtr, index: Int64, len: Int64, out: Int64, urlSafe: Bool): Unit =
     let remaining = len - index in
     if remaining <= 0 then ()
     else
@@ -47,7 +47,7 @@ let __encodeInto(b: Blob, ptr: RawPtr, index: Int64, len: Int64, out: Int64, url
         let _ = Stdlib.Base64.__writeQuad(ptr, out, bits, count, urlSafe) in
         Stdlib.Base64.__encodeInto(b, ptr, index + 3, len, out + 4, urlSafe)
 
-let __encode(bytes: Blob, urlSafe: Bool): String =
+let __encode(bytes: Bytes, urlSafe: Bool): String =
     let len = Stdlib.Blob.__byteLength(bytes) in
     if len == 0 then ""
     else
@@ -84,7 +84,7 @@ let __decodeInto(s: String, ptr: RawPtr, index: Int64, len: Int64, out: Int64): 
                         Stdlib.Base64.__decodeInto(s, ptr, index + 4, len, out + 3)
 
 // The bytes of padded base64 text, written straight into the Blob.
-let __decodeBlob(text: String): Stdlib.Option.Option<Blob> =
+let __decodeBlob(text: String): Stdlib.Option.Option<Bytes> =
     let length = Stdlib.String.__byteLength(text) in
     if length == 0 then Some(Stdlib.Blob.__createZeroed(0))
     else if length % 4 != 0 then None
@@ -104,7 +104,7 @@ let __decodeBlob(text: String): Stdlib.Option.Option<Blob> =
             Some(__rawptr_to_blob(ptr))
 
 // Decode base64 string to bytes
-let __decode(s: String): Stdlib.Result.Result<Blob, String> =
+let __decode(s: String): Stdlib.Result.Result<Bytes, String> =
     let len = Stdlib.String.__byteLength(s) in
     let remainder = len % 4 in
     if len == 0 then

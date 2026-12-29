@@ -14,13 +14,13 @@ module Helpers =
     Stdlib.Http.Request
       { url = url
         headers = []
-        body = Stdlib.String.toBlob("") }
+        body = Stdlib.Utf8.encode("") }
 
   let status (url: String) (h: Darklang.Matter.HttpRequest -> Darklang.Matter.HttpResponse) : BigInt =
     (h (req(url))).statusCode
 
   let body (url: String) (h: Darklang.Matter.HttpRequest -> Darklang.Matter.HttpResponse) : String =
-    Stdlib.String.fromBlobWithReplacement((h (req(url))).body)
+    Stdlib.Utf8.decodeWithReplacement((h (req(url))).body)
 
   let bodyHas (url: String) (h: Darklang.Matter.HttpRequest -> Darklang.Matter.HttpResponse) (needle: String) : Bool =
     Stdlib.String.contains((body(url, h)), needle)

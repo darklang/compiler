@@ -63,7 +63,7 @@ let rec formatType = function
   | TBool -> "Bool"
   | TFloat64 -> "Float"
   | TString -> "String"
-  | TBlob -> "Blob"
+  | TBlob -> "Bytes"
   | TChar -> "Char"
   | TDateTime -> "DateTime"
   | TUnit -> "Unit"

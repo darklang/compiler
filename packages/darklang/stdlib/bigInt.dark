@@ -7,7 +7,6 @@ module Darklang.Stdlib.BigInt
 
 let add(a: BigInt, b: BigInt): BigInt = Stdlib.BigInt.__add(a, b)
 let subtract(a: BigInt, b: BigInt): BigInt = Stdlib.BigInt.__subtract(a, b)
-let multiply(a: BigInt, b: BigInt): BigInt = Stdlib.BigInt.__multiply(a, b)
 let divide(a: BigInt, b: BigInt): BigInt = Stdlib.BigInt.__divide(a, b)
 let negate(value: BigInt): BigInt = Stdlib.BigInt.__negate(value)
 let absoluteValue(value: BigInt): BigInt =

@@ -1,7 +1,7 @@
 // Transparent wrappers retain nominal behavior while sharing managed roots.
 type ListEnvelope = ListEnvelope of List<Int64>
 type DictEnvelope = DictEnvelope of Dict<String, Int64>
-type BlobEnvelope = BlobEnvelope of Blob
+type BlobEnvelope = BlobEnvelope of Bytes
 let value = ListEnvelope([1s64, 2s64]) in match value with | ListEnvelope(items) -> Stdlib.List.length(items) == 2s64 = true // leak_check
 let value = ListEnvelope([]) in match value with | ListEnvelope(items) -> Stdlib.List.isEmpty(items) = true // leak_check
 let value = DictEnvelope (Stdlib.Dict.singleton("key", 7s64)) in match value with | DictEnvelope(dict) -> Stdlib.Dict.get(dict, "key") == Some(7s64) = true // leak_check

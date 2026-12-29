@@ -6,16 +6,16 @@ module Darklang.Stdlib.Cli.Stdin.Reader
 let start(): Stdlib.Cli.Stdin.Reader.Reader =
     Stdlib.Cli.Stdin.Reader.Reader { held = Stdlib.Blob.empty, at = 0, ended = false }
 
-let __slice(blob: Blob, start: Int64, count: Int64): Blob =
+let __slice(blob: Bytes, start: Int64, count: Int64): Bytes =
     Stdlib.Blob.slice(blob, start, count)
 
-let __withoutLast(blob: Blob, byte: Int64): Blob =
+let __withoutLast(blob: Bytes, byte: Int64): Bytes =
     let length = Stdlib.Blob.__byteLength(blob) in
     if length > 0 && Stdlib.Blob.__getByte(blob, length - 1) == byte then Stdlib.Cli.Stdin.Reader.__slice(blob, 0, length - 1)
     else blob
 
 // the next line through its ending, or what is left at the end
-let __next(reader: Stdlib.Cli.Stdin.Reader.Reader): (Stdlib.Option.Option<Blob> * Stdlib.Cli.Stdin.Reader.Reader) =
+let __next(reader: Stdlib.Cli.Stdin.Reader.Reader): (Stdlib.Option.Option<Bytes> * Stdlib.Cli.Stdin.Reader.Reader) =
     let held = reader.held in
     let at = reader.at in
     let length = Stdlib.Blob.__byteLength(held) in
@@ -43,7 +43,7 @@ let line(reader: Stdlib.Cli.Stdin.Reader.Reader): (Stdlib.Option.Option<String> 
     | Some(bytes) -> (Some(Stdlib.Utf8.decodeWithReplacement(Stdlib.Cli.Stdin.Reader.__withoutLast(Stdlib.Cli.Stdin.Reader.__withoutLast(bytes, 10), 13))), reader)
     | None -> (None, reader)
 
-let __restFrom(chunks: List<Blob>): Blob =
+let __restFrom(chunks: List<Bytes>): Bytes =
     match Builtin.syscallRead(Stdlib.BigInt.fromInt64(0), 65536) with
     | Ok(chunk) ->
         if Stdlib.Blob.__byteLength(chunk) > 0 then Stdlib.Cli.Stdin.Reader.__restFrom(Stdlib.List.push(chunks, chunk))

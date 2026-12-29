@@ -1,9 +1,9 @@
 // Check current syntax and the exact printed results of dark eval.
 
 // Bare integers are Int64. Explicit integer suffixes still work.
-Stdlib.Int64.add(20, 22) = stdout="42\n" stderr="" exact_bytes=true
+Stdlib.Add.add(20, 22) = stdout="42\n" stderr="" exact_bytes=true
 Stdlib.List.map([1, 2], fun(x) -> x * 2) = stdout="[2, 4]\n" stderr="" exact_bytes=true
-Stdlib.Int64.add(20s64, 22s64) = stdout="42\n" stderr="" exact_bytes=true
+Stdlib.Add.add(20s64, 22s64) = stdout="42\n" stderr="" exact_bytes=true
 
 // Nested values keep their type suffixes and string quoting.
 12345678901234567890z * 2z = stdout="24691357802469135780z\n" stderr="" exact_bytes=true

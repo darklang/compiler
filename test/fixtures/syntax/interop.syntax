@@ -3,9 +3,9 @@
 ---NAME---
 canonical BigInt syntax formats explicitly
 ---SOURCE---
-let x = 5 in Stdlib.Int64.add((x), (1))
+let x = 5 in Stdlib.Add.add((x), (1))
 ---EXPECTED---
-let x = 5 in Stdlib.Int64.add(x, 1)
+let x = 5 in Stdlib.Add.add(x, 1)
 ---ROUNDTRIP---
 
 ---NAME---
@@ -19,9 +19,9 @@ Builtin.unwrap(Stdlib.List.head(xs))
 ---NAME---
 explicit Int64 syntax remains explicit
 ---SOURCE---
-let x = 5s64 in Stdlib.Int64.add(x, 1s64)
+let x = 5s64 in Stdlib.Add.add(x, 1s64)
 ---EXPECTED---
-let x = 5s64 in Stdlib.Int64.add(x, 1s64)
+let x = 5s64 in Stdlib.Add.add(x, 1s64)
 ---ROUNDTRIP---
 
 ---NAME---

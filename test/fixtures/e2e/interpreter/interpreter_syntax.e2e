@@ -1,6 +1,6 @@
 // Interpreter-syntax E2E tests
 
-let inc = fun x -> Stdlib.Int64.add(x, 1s64) in inc(5s64) = 6s64
+let inc = fun x -> Stdlib.Add.add(x, 1s64) in inc(5s64) = 6s64
 
 type PairRec =
   { a: Int64

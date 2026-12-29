@@ -32,7 +32,7 @@ Stdlib.Base64.encode (Stdlib.Blob.fromList ([65u8, 66u8, 67u8])) = "QUJD"
 // ===================================================================
 
 // Test that + and / are replaced with - and _
-// Blob that would produce + in standard encoding
+// Bytes that would produce + in standard encoding
 Stdlib.Base64.urlEncode (Stdlib.Blob.fromList ([251u8])) = "-w=="
 
 // ===================================================================

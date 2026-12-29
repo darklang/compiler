@@ -141,7 +141,7 @@ let runtimeForkResult(token: Int64, waitMs: Int64): Stdlib.Result.Result<Stdlib.
         if __raw_get<Int64>(entry, 24) == 2 then Error(10)
         else
             let answer = __word_to_rawptr(__raw_get<Int64>(entry, 16)) in
-            Ok(Some(Stdlib.String.fromBlobWithReplacement(Stdlib.Blob.__fromBuffer(answer, 9, __raw_get<Int64>(answer, 0) - 1))))
+            Ok(Some(Stdlib.Utf8.decodeWithReplacement(Stdlib.Blob.__fromBuffer(answer, 9, __raw_get<Int64>(answer, 0) - 1))))
 
 let __forkFinished(token: Int64): Bool =
     __raw_get<Int64>(Builtin.__forkEntry(token), 24) != 0
@@ -158,7 +158,7 @@ let __forkPoll(tokens: List<Int64>, waitMs: Int64): Int64 =
         | Error(_) -> 0
         | Ok(records) -> Builtin.__forkFirstReady(tokens, records, 0, waitMs)
 
-let __forkFirstReady(tokens: List<Int64>, records: Blob, index: Int64, waitMs: Int64): Int64 =
+let __forkFirstReady(tokens: List<Int64>, records: Bytes, index: Int64, waitMs: Int64): Int64 =
     match tokens with
     | [] -> if waitMs < 0 then -1 else 0
     | token :: rest ->
@@ -199,7 +199,7 @@ let __forkRunning(pid: Int64): Bool =
         match read with
         | Error(_) -> false
         | Ok(bytes) ->
-            match Stdlib.List.reverse(Stdlib.String.split(Stdlib.String.fromBlobWithReplacement(bytes), ") ")) with
+            match Stdlib.List.reverse(Stdlib.String.split(Stdlib.Utf8.decodeWithReplacement(bytes), ") ")) with
             | last :: _ -> Stdlib.Bool.not(Stdlib.String.startsWith(last, "Z"))
             | [] -> false
 

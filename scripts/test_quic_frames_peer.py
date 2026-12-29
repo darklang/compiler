@@ -25,8 +25,8 @@ let printFrame (frame: Stdlib.__QuicFrames.Frame) : Unit =
     Stdlib.printLine ("ACK " + Stdlib.Int64.toString(value.delay) + " " + Stdlib.String.join(ranges, ",") + " " + ecn)
 let printFrames (frames: List<Stdlib.__QuicFrames.Frame>) : Unit =
   match frames with | [] -> () | frame :: rest -> let _ = printFrame(frame) in printFrames(rest)
-let assemble (state: Stdlib.__QuicReassembly.State) (frames: List<Stdlib.__QuicFrames.Frame>) (chunks: List<Blob>)
-  : Stdlib.Result.Result<Blob, String> =
+let assemble (state: Stdlib.__QuicReassembly.State) (frames: List<Stdlib.__QuicFrames.Frame>) (chunks: List<Bytes>)
+  : Stdlib.Result.Result<Bytes, String> =
   match frames with
   | [] -> Ok (Stdlib.Blob.concat (Stdlib.List.reverse(chunks)))
   | Crypto(frame) :: rest ->

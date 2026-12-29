@@ -1,19 +1,19 @@
 // __Tls13ServerHello.dark - Bounded TLS 1.3 client offers shared by TCP and QUIC servers.
 module Darklang.Stdlib.__Tls13ServerHello
 
-type Extension = { kind: Int64, data: Blob }
-type Hello = { raw: Blob, session: Blob, keyShare: Stdlib.Option.Option<Blob>, protocols: List<Blob>, extensions: List<Stdlib.__Tls13ServerHello.Extension> }
+type Extension = { kind: Int64, data: Bytes }
+type Hello = { raw: Bytes, session: Bytes, keyShare: Stdlib.Option.Option<Bytes>, protocols: List<Bytes>, extensions: List<Stdlib.__Tls13ServerHello.Extension> }
 
-let __slice(data: Blob, start: Int64, length: Int64): Blob = Stdlib.Blob.slice(data, start, length)
+let __slice(data: Bytes, start: Int64, length: Int64): Bytes = Stdlib.Blob.slice(data, start, length)
 
-let __find(extensions: List<Stdlib.__Tls13ServerHello.Extension>, kind: Int64): Stdlib.Option.Option<Blob> =
+let __find(extensions: List<Stdlib.__Tls13ServerHello.Extension>, kind: Int64): Stdlib.Option.Option<Bytes> =
   match extensions with
   | [] -> None
   | extension :: rest -> if extension.kind == kind then Some(extension.data) else Stdlib.__Tls13ServerHello.__find(rest, kind)
 
 // Unknown extensions remain opaque, but duplicate types and trailing bytes are
 // rejected before cryptography or identity-dependent work begins.
-let __extensions(data: Blob, position: Int64, seen: List<Int64>, acc: List<Stdlib.__Tls13ServerHello.Extension>): Stdlib.Result.Result<List<Stdlib.__Tls13ServerHello.Extension>, String> =
+let __extensions(data: Bytes, position: Int64, seen: List<Int64>, acc: List<Stdlib.__Tls13ServerHello.Extension>): Stdlib.Result.Result<List<Stdlib.__Tls13ServerHello.Extension>, String> =
   let length = Stdlib.Blob.__byteLength(data) in
   if position == length then Ok(Stdlib.List.reverse(acc))
   else if position + 4 > length || Stdlib.List.__lengthInt(seen) >= 64z then Error("Invalid TLS client extensions")
@@ -24,11 +24,11 @@ let __extensions(data: Blob, position: Int64, seen: List<Int64>, acc: List<Stdli
     else if kind == 41 && position + 4 + size != length then Error("TLS pre_shared_key must be last")
     else Stdlib.__Tls13ServerHello.__extensions(data, position + 4 + size, Stdlib.List.push(seen, kind), Stdlib.List.push(acc, Stdlib.__Tls13ServerHello.Extension { kind = kind, data = Stdlib.__Tls13ServerHello.__slice(data, position + 4, size) }))
 
-let __words(data: Blob, position: Int64, acc: List<Int64>): List<Int64> =
+let __words(data: Bytes, position: Int64, acc: List<Int64>): List<Int64> =
   if position == Stdlib.Blob.__byteLength(data) then Stdlib.List.reverse(acc)
   else Stdlib.__Tls13ServerHello.__words(data, position + 2, Stdlib.List.push(acc, Stdlib.__Tls13.__read16(data, position)))
 
-let __vector(data: Blob, prefix: Int64): Stdlib.Result.Result<List<Int64>, String> =
+let __vector(data: Bytes, prefix: Int64): Stdlib.Result.Result<List<Int64>, String> =
   let length = Stdlib.Blob.__byteLength(data) in
   if length < prefix + 2 || (length - prefix) % 2 != 0 then Error("Invalid TLS client algorithm vector")
   else
@@ -42,7 +42,7 @@ let __required(extensions: List<Stdlib.__Tls13ServerHello.Extension>, kind: Int6
   | Some(data) -> Stdlib.__Tls13ServerHello.__vector(data, prefix)
 
 // ALPN names are opaque byte strings. Unknown names need not be UTF-8.
-let __protocols(data: Blob, position: Int64, count: Int64, acc: List<Blob>): Stdlib.Result.Result<List<Blob>, String> =
+let __protocols(data: Bytes, position: Int64, count: Int64, acc: List<Bytes>): Stdlib.Result.Result<List<Bytes>, String> =
   let length = Stdlib.Blob.__byteLength(data) in
   if position == length then Ok(Stdlib.List.reverse(acc))
   else if count >= 64 then Error("TLS ALPN offer exceeds limit")
@@ -51,7 +51,7 @@ let __protocols(data: Blob, position: Int64, count: Int64, acc: List<Blob>): Std
     if size == 0 || position + 1 + size > length then Error("Invalid TLS ALPN offer")
     else Stdlib.__Tls13ServerHello.__protocols(data, position + 1 + size, count + 1, Stdlib.List.push(acc, Stdlib.__Tls13ServerHello.__slice(data, position + 1, size)))
 
-let __alpn(extensions: List<Stdlib.__Tls13ServerHello.Extension>): Stdlib.Result.Result<List<Blob>, String> =
+let __alpn(extensions: List<Stdlib.__Tls13ServerHello.Extension>): Stdlib.Result.Result<List<Bytes>, String> =
   match Stdlib.__Tls13ServerHello.__find(extensions, 16) with
   | None -> Ok([])
   | Some(data) ->
@@ -59,7 +59,7 @@ let __alpn(extensions: List<Stdlib.__Tls13ServerHello.Extension>): Stdlib.Result
     if length < 4 || length > 4096 || Stdlib.__Tls13.__read16(data, 0) != length - 2 then Error("Invalid TLS ALPN offer")
     else Stdlib.__Tls13ServerHello.__protocols(data, 2, 0, [])
 
-let __shares(data: Blob, position: Int64, groups: List<Int64>, seen: List<Int64>, selected: Stdlib.Option.Option<Blob>): Stdlib.Result.Result<Stdlib.Option.Option<Blob>, String> =
+let __shares(data: Bytes, position: Int64, groups: List<Int64>, seen: List<Int64>, selected: Stdlib.Option.Option<Bytes>): Stdlib.Result.Result<Stdlib.Option.Option<Bytes>, String> =
   let length = Stdlib.Blob.__byteLength(data) in
   if position == length then Ok(selected)
   else if position + 4 > length || Stdlib.List.__lengthInt(seen) >= 64z then Error("Invalid TLS client key shares")
@@ -72,7 +72,7 @@ let __shares(data: Blob, position: Int64, groups: List<Int64>, seen: List<Int64>
       let selected = if group == 29 then Some(Stdlib.__Tls13ServerHello.__slice(data, position + 4, size)) else selected in
       Stdlib.__Tls13ServerHello.__shares(data, position + 4 + size, groups, Stdlib.List.push(seen, group), selected)
 
-let __key(extensions: List<Stdlib.__Tls13ServerHello.Extension>, groups: List<Int64>): Stdlib.Result.Result<Stdlib.Option.Option<Blob>, String> =
+let __key(extensions: List<Stdlib.__Tls13ServerHello.Extension>, groups: List<Int64>): Stdlib.Result.Result<Stdlib.Option.Option<Bytes>, String> =
   match Stdlib.__Tls13ServerHello.__find(extensions, 51) with
   | None -> Error("Missing TLS client key shares")
   | Some(data) ->
@@ -80,7 +80,7 @@ let __key(extensions: List<Stdlib.__Tls13ServerHello.Extension>, groups: List<In
     if length < 2 || Stdlib.__Tls13.__read16(data, 0) != length - 2 then Error("Invalid TLS client key shares")
     else Stdlib.__Tls13ServerHello.__shares(data, 2, groups, [], None)
 
-let __names(data: Blob, position: Int64, seen: List<Int64>): Stdlib.Result.Result<Unit, String> =
+let __names(data: Bytes, position: Int64, seen: List<Int64>): Stdlib.Result.Result<Unit, String> =
   let length = Stdlib.Blob.__byteLength(data) in
   if position == length then Ok()
   else if position + 3 > length then Error("Invalid TLS server_name offer")
@@ -105,7 +105,7 @@ let __name(extensions: List<Stdlib.__Tls13ServerHello.Extension>): Stdlib.Result
     if length < 6 || Stdlib.__Tls13.__read16(data, 0) != length - 2 then Error("Invalid TLS server_name offer")
     else Stdlib.__Tls13ServerHello.__names(data, 2, [])
 
-let __negotiate(raw: Blob, session: Blob, extensions: List<Stdlib.__Tls13ServerHello.Extension>): Stdlib.Result.Result<Stdlib.__Tls13ServerHello.Hello, String> =
+let __negotiate(raw: Bytes, session: Bytes, extensions: List<Stdlib.__Tls13ServerHello.Extension>): Stdlib.Result.Result<Stdlib.__Tls13ServerHello.Hello, String> =
   Stdlib.__Tls13ServerHello.__name(extensions) |> Stdlib.Result.andThen(fun _ ->
   Stdlib.__Tls13ServerHello.__required(extensions, 43, 1) |> Stdlib.Result.andThen(fun versions ->
     if Stdlib.Bool.not(Stdlib.List.contains(versions, 772)) then Error("TLS 1.3 not offered")
@@ -117,7 +117,7 @@ let __negotiate(raw: Blob, session: Blob, extensions: List<Stdlib.__Tls13ServerH
           Stdlib.__Tls13ServerHello.__alpn(extensions) |> Stdlib.Result.map(fun protocols ->
             Stdlib.__Tls13ServerHello.Hello { raw = raw, session = session, keyShare = share, protocols = protocols, extensions = extensions }))))))
 
-let __body(raw: Blob, body: Blob): Stdlib.Result.Result<Stdlib.__Tls13ServerHello.Hello, String> =
+let __body(raw: Bytes, body: Bytes): Stdlib.Result.Result<Stdlib.__Tls13ServerHello.Hello, String> =
   let length = Stdlib.Blob.__byteLength(body) in
   if length < 41 || Stdlib.__Tls13.__read16(body, 0) != 771 then Error("Invalid TLS ClientHello")
   else
@@ -137,7 +137,7 @@ let __body(raw: Blob, body: Blob): Stdlib.Result.Result<Stdlib.__Tls13ServerHell
         else Stdlib.__Tls13ServerHello.__extensions(Stdlib.__Tls13ServerHello.__slice(body, extensionStart, length - extensionStart), 0, [], []) |> Stdlib.Result.andThen(fun extensions ->
           Stdlib.__Tls13ServerHello.__negotiate(raw, Stdlib.__Tls13ServerHello.__slice(body, 35, sessionLength), extensions))
 
-let parse(raw: Blob): Stdlib.Result.Result<Stdlib.__Tls13ServerHello.Hello, String> =
+let parse(raw: Bytes): Stdlib.Result.Result<Stdlib.__Tls13ServerHello.Hello, String> =
   if Stdlib.Blob.__byteLength(raw) > 32768 then Error("TLS ClientHello exceeds limit")
   else match Stdlib.__Tls13Handshake.parseHandshakeFrame(raw) with
   | Error(_) -> Error("Incomplete TLS ClientHello")
@@ -145,7 +145,7 @@ let parse(raw: Blob): Stdlib.Result.Result<Stdlib.__Tls13ServerHello.Hello, Stri
     if frame.kind != 1 || Stdlib.Blob.__byteLength(frame.remaining) != 0 then Error("Invalid TLS ClientHello framing")
     else Stdlib.__Tls13ServerHello.__body(raw, frame.body)
 
-let __containsProtocol(protocols: List<Blob>, protocol: Blob): Bool =
+let __containsProtocol(protocols: List<Bytes>, protocol: Bytes): Bool =
   match protocols with
   | [] -> false
   | head :: rest -> Stdlib.__X509Chain.__same(head, protocol) || Stdlib.__Tls13ServerHello.__containsProtocol(rest, protocol)
@@ -154,5 +154,5 @@ let selectProtocol(hello: Stdlib.__Tls13ServerHello.Hello, preferred: List<Strin
   match preferred with
   | [] -> if Stdlib.List.__lengthInt(hello.protocols) == 0z then Ok("") else Error("No common TLS ALPN protocol")
   | protocol :: rest ->
-    if Stdlib.__Tls13ServerHello.__containsProtocol(hello.protocols, Stdlib.String.toBlob(protocol)) then Ok(protocol)
+    if Stdlib.__Tls13ServerHello.__containsProtocol(hello.protocols, Stdlib.Utf8.encode(protocol)) then Ok(protocol)
     else Stdlib.__Tls13ServerHello.selectProtocol(hello, rest)

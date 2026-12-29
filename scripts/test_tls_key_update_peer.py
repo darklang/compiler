@@ -19,8 +19,8 @@ from test_quic_tls_peer import certificates
 
 ROOT = Path(__file__).resolve().parents[1]
 PROBE = '''// probe.dark - Authenticated post-handshake traffic state and response nonce accounting.
-type Report = { current: Stdlib.__Tls13KeyUpdate.Processed, replies: List<Blob> }
-let arg (index: Int64) : Blob = Stdlib.Cli.__Args.get(index) |> Stdlib.Result.andThen(Stdlib.Blob.fromHex) |> Stdlib.Result.withDefault(Stdlib.Blob.empty)
+type Report = { current: Stdlib.__Tls13KeyUpdate.Processed, replies: List<Bytes> }
+let arg (index: Int64) : Bytes = Stdlib.Cli.__Args.get(index) |> Stdlib.Result.andThen(Stdlib.Blob.fromHex) |> Stdlib.Result.withDefault(Stdlib.Blob.empty)
 let run () : Stdlib.Result.Result<Unit, String> =
   let suite = Stdlib.Cli.__Args.get(0) |> Stdlib.Result.withDefault("4865") |> Stdlib.Int64.parse |> Stdlib.Result.withDefault(4865s64) in
   let traffic = if suite == 4866s64 then Stdlib.__Tls13.trafficKeys384 else if suite == 4867s64 then Stdlib.__Tls13.trafficKeysChaCha else Stdlib.__Tls13.trafficKeys in
@@ -49,8 +49,8 @@ let run () : Stdlib.Result.Result<Unit, String> =
 match run () with | Ok(()) -> () | Error(_) -> Stdlib.printLine("ERROR")
 '''
 FAULT = '''// fault.dark - Failed server replies and client EOF cannot reuse an application send nonce.
-let arg (index: Int64) : Blob = Stdlib.Cli.__Args.get(index) |> Stdlib.Result.andThen(Stdlib.Blob.fromHex) |> Stdlib.Result.withDefault(Stdlib.Blob.empty)
-let write (lifecycle: Stream<Unit>) (cell: RawPtr) (fail: Bool) (bytes: Blob) : Stdlib.Result.Result<Unit, Int64> =
+let arg (index: Int64) : Bytes = Stdlib.Cli.__Args.get(index) |> Stdlib.Result.andThen(Stdlib.Blob.fromHex) |> Stdlib.Result.withDefault(Stdlib.Blob.empty)
+let write (lifecycle: Stream<Unit>) (cell: RawPtr) (fail: Bool) (bytes: Bytes) : Stdlib.Result.Result<Unit, Int64> =
   match Stdlib.Stream.next(lifecycle) with
   | None -> Error(9s64)
   | Some(()) ->
@@ -73,7 +73,7 @@ let run () : Unit =
     Stdlib.printLine (match read with | Error(_) -> "READ ERROR" | Ok(bytes) -> if Stdlib.Blob.__byteLength(bytes) == 0s64 then "READ EMPTY" else "READ DATA")
     Stdlib.__HttpTransport.close(transport)
     Stdlib.__HttpTransport.close(transport)
-    Stdlib.printLine (match transport.write (Stdlib.String.toBlob("unused")) with | Error(_) -> "WRITE CLOSED" | Ok(()) -> "WRITE OPEN")
+    Stdlib.printLine (match transport.write (Stdlib.Utf8.encode("unused")) with | Error(_) -> "WRITE CLOSED" | Ok(()) -> "WRITE OPEN")
     Stdlib.__Network.closeShutdownSignals(signals)
   | _, _, _ -> Stdlib.printLine("initialization failed")
 run ()

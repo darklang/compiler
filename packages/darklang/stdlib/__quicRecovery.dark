@@ -3,7 +3,7 @@ module Darklang.Stdlib.__QuicRecovery
 
 type Rtt = { latest: Int64, minimum: Int64, smoothed: Int64, variance: Int64 }
 type Congestion = { window: Int64, threshold: Int64, inFlight: Int64, recoveryStart: Int64 }
-type Packet = { number: Int64, at: Int64, size: Int64, token: Int64, payload: Blob }
+type Packet = { number: Int64, at: Int64, size: Int64, token: Int64, payload: Bytes }
 type State = {
   mtu: Int64, rtt: Stdlib.__QuicRecovery.Rtt, congestion: Stdlib.__QuicRecovery.Congestion,
   largestSent: Int64, largestAcked: Int64, clock: Int64, lastSent: Int64, ptoCount: Int64,

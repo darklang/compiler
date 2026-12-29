@@ -15,10 +15,10 @@ let __gzLimit(): Int64 = 104857600
 
 let __gzWindow(): Int64 = 32768
 
-let __gzByte(input: Blob, length: Int64, pos: Int64): Int64 =
+let __gzByte(input: Bytes, length: Int64, pos: Int64): Int64 =
     if pos < length then Stdlib.Blob.__getByte(input, pos) else 0
 
-let __gzRefill(input: Blob, length: Int64, b: Builtin.__GzBits, need: Int64): Builtin.__GzBits =
+let __gzRefill(input: Bytes, length: Int64, b: Builtin.__GzBits, need: Int64): Builtin.__GzBits =
     if b.cnt >= need then b
     else
         let byte = Builtin.__gzByte(input, length, b.pos) in
@@ -30,7 +30,7 @@ let __gzRefill(input: Blob, length: Int64, b: Builtin.__GzBits, need: Int64): Bu
                 over = b.over || b.pos >= length },
             need)
 
-let __gzBits(input: Blob, length: Int64, b: Builtin.__GzBits, need: Int64): (Int64 * Builtin.__GzBits) =
+let __gzBits(input: Bytes, length: Int64, b: Builtin.__GzBits, need: Int64): (Int64 * Builtin.__GzBits) =
     if need == 0 then (0, b)
     else
         let b = Builtin.__gzRefill(input, length, b, need) in
@@ -88,7 +88,7 @@ let __gzHuffman(lengths: RawPtr, start: Int64, n: Int64): RawPtr =
     let _ = Builtin.__gzSetWord(code, 0, 0) in
     code
 
-let __gzDecodeFrom(input: Blob, length: Int64, b: Builtin.__GzBits, code: RawPtr, value: Int64, first: Int64, index: Int64, len: Int64): (Int64 * Builtin.__GzBits) =
+let __gzDecodeFrom(input: Bytes, length: Int64, b: Builtin.__GzBits, code: RawPtr, value: Int64, first: Int64, index: Int64, len: Int64): (Int64 * Builtin.__GzBits) =
     if len > 15 then (-1, b)
     else
         let (bit, b) = Builtin.__gzBits(input, length, b, 1) in
@@ -100,7 +100,7 @@ let __gzDecodeFrom(input: Blob, length: Int64, b: Builtin.__GzBits, code: RawPtr
                 Stdlib.Int64.shiftLeft(first + count, 1), index + count, len + 1)
 
 // A symbol, or -1 for a code that is too long.
-let __gzDecode(input: Blob, length: Int64, b: Builtin.__GzBits, code: RawPtr): (Int64 * Builtin.__GzBits) =
+let __gzDecode(input: Bytes, length: Int64, b: Builtin.__GzBits, code: RawPtr): (Int64 * Builtin.__GzBits) =
     Builtin.__gzDecodeFrom(input, length, b, code, 0, 0, 0, 1)
 
 let __gzLengthExtra(s: Int64): Int64 = if s < 8 || s == 28 then 0 else (s - 4) / 4
@@ -136,7 +136,7 @@ let __gzCopy(ptr: RawPtr, from: Int64, to: Int64, count: Int64): Unit =
         Builtin.__gzCopy(ptr, from + 1, to + 1, count - 1)
 
 // Status: 0 the block ended, 1 the input ran out, 2 corrupt, 3 too large.
-let __gzCodes(input: Blob, length: Int64, b: Builtin.__GzBits, out: Builtin.__GzOut, windowLen: Int64, lengths: RawPtr, distances: RawPtr): (Int64 * Builtin.__GzBits * Builtin.__GzOut) =
+let __gzCodes(input: Bytes, length: Int64, b: Builtin.__GzBits, out: Builtin.__GzOut, windowLen: Int64, lengths: RawPtr, distances: RawPtr): (Int64 * Builtin.__GzBits * Builtin.__GzOut) =
     let (symbol, b) = Builtin.__gzDecode(input, length, b, lengths) in
     if b.over then (1, b, out)
     else if symbol < 0 then (2, b, out)
@@ -166,7 +166,7 @@ let __gzCodes(input: Blob, length: Int64, b: Builtin.__GzBits, out: Builtin.__Gz
                     if out.len - windowLen > Builtin.__gzLimit() then (3, b, out)
                     else Builtin.__gzCodes(input, length, b, out, windowLen, lengths, distances)
 
-let __gzStored(input: Blob, length: Int64, b: Builtin.__GzBits, out: Builtin.__GzOut): (Int64 * Builtin.__GzBits * Builtin.__GzOut) =
+let __gzStored(input: Bytes, length: Int64, b: Builtin.__GzBits, out: Builtin.__GzOut): (Int64 * Builtin.__GzBits * Builtin.__GzOut) =
     let pos = b.pos in
     let b = Builtin.__GzBits { pos = pos, buf = 0, cnt = 0, over = b.over } in
     if pos + 4 > length then (1, b, out)
@@ -203,7 +203,7 @@ let __gzOrder(i: Int64): Int64 =
     | 17 -> 1
     | _ -> 15
 
-let __gzCodeLengths(input: Blob, length: Int64, b: Builtin.__GzBits, lens: RawPtr, i: Int64, ncode: Int64): Builtin.__GzBits =
+let __gzCodeLengths(input: Bytes, length: Int64, b: Builtin.__GzBits, lens: RawPtr, i: Int64, ncode: Int64): Builtin.__GzBits =
     if i >= ncode then b
     else
         let (l, b) = Builtin.__gzBits(input, length, b, 3) in
@@ -217,7 +217,7 @@ let __gzFill(lengths: RawPtr, i: Int64, count: Int64, value: Int64): Unit =
         Builtin.__gzFill(lengths, i + 1, count - 1, value)
 
 // The literal/length and distance lengths, or a status when they can't be read.
-let __gzLengths(input: Blob, length: Int64, b: Builtin.__GzBits, lencode: RawPtr, lengths: RawPtr, i: Int64, total: Int64): (Int64 * Builtin.__GzBits) =
+let __gzLengths(input: Bytes, length: Int64, b: Builtin.__GzBits, lencode: RawPtr, lengths: RawPtr, i: Int64, total: Int64): (Int64 * Builtin.__GzBits) =
     if i >= total then (0, b)
     else
         let (symbol, b) = Builtin.__gzDecode(input, length, b, lencode) in
@@ -243,7 +243,7 @@ let __gzLengths(input: Blob, length: Int64, b: Builtin.__GzBits, lencode: RawPtr
                 let _ = Builtin.__gzFill(lengths, i, repeat, value) in
                 Builtin.__gzLengths(input, length, b, lencode, lengths, i + repeat, total)
 
-let __gzDynamic(input: Blob, length: Int64, b: Builtin.__GzBits, out: Builtin.__GzOut, windowLen: Int64): (Int64 * Builtin.__GzBits * Builtin.__GzOut) =
+let __gzDynamic(input: Bytes, length: Int64, b: Builtin.__GzBits, out: Builtin.__GzOut, windowLen: Int64): (Int64 * Builtin.__GzBits * Builtin.__GzOut) =
     let (nlen, b) = Builtin.__gzBits(input, length, b, 5) in
     let (ndist, b) = Builtin.__gzBits(input, length, b, 5) in
     let (ncode, b) = Builtin.__gzBits(input, length, b, 4) in
@@ -277,7 +277,7 @@ let __gzDynamic(input: Blob, length: Int64, b: Builtin.__GzBits, out: Builtin.__
         let _ = __mapped_free(lengths) in
         result
 
-let __gzFixed(input: Blob, length: Int64, b: Builtin.__GzBits, out: Builtin.__GzOut, windowLen: Int64): (Int64 * Builtin.__GzBits * Builtin.__GzOut) =
+let __gzFixed(input: Bytes, length: Int64, b: Builtin.__GzBits, out: Builtin.__GzOut, windowLen: Int64): (Int64 * Builtin.__GzBits * Builtin.__GzOut) =
     let lengths = __mapped_alloc(318 * 8) in
     let _ = Builtin.__gzFill(lengths, 0, 144, 8) in
     let _ = Builtin.__gzFill(lengths, 144, 112, 9) in
@@ -293,7 +293,7 @@ let __gzFixed(input: Blob, length: Int64, b: Builtin.__GzBits, out: Builtin.__Gz
     answer
 
 // One block: its status, and whether it was the last.
-let __gzBlock(input: Blob, length: Int64, b: Builtin.__GzBits, out: Builtin.__GzOut, windowLen: Int64): (Int64 * Bool * Builtin.__GzBits * Builtin.__GzOut) =
+let __gzBlock(input: Bytes, length: Int64, b: Builtin.__GzBits, out: Builtin.__GzOut, windowLen: Int64): (Int64 * Bool * Builtin.__GzBits * Builtin.__GzOut) =
     let (last, b) = Builtin.__gzBits(input, length, b, 1) in
     let (kind, b) = Builtin.__gzBits(input, length, b, 2) in
     if b.over then (1, false, b, out)
@@ -307,7 +307,7 @@ let __gzBlock(input: Blob, length: Int64, b: Builtin.__GzBits, out: Builtin.__Gz
 
 // Blocks until the last one, a block the input ends inside (rewound to where it began), or an
 // error: the stage, or the error's status.
-let __gzBlocks(input: Blob, length: Int64, b: Builtin.__GzBits, out: Builtin.__GzOut, windowLen: Int64): (Int64 * Bool * Builtin.__GzBits * Builtin.__GzOut) =
+let __gzBlocks(input: Bytes, length: Int64, b: Builtin.__GzBits, out: Builtin.__GzOut, windowLen: Int64): (Int64 * Bool * Builtin.__GzBits * Builtin.__GzOut) =
     let before = out.len in
     let (status, last, after, out) = Builtin.__gzBlock(input, length, b, out, windowLen) in
     if status == 0 then
@@ -329,14 +329,14 @@ let __gzCrcFrom(c: Int64, ptr: RawPtr, i: Int64, until: Int64): Int64 =
 let __gzCrc(crc: Int64, ptr: RawPtr, start: Int64, until: Int64): Int64 =
     Stdlib.Int64.bitwiseXor(Builtin.__gzCrcFrom(Stdlib.Int64.bitwiseXor(crc, 4294967295), ptr, start, until), 4294967295)
 
-let __gzZeroAfter(data: Blob, length: Int64, i: Int64): Int64 =
+let __gzZeroAfter(data: Bytes, length: Int64, i: Int64): Int64 =
     if i >= length then -1
     else if Stdlib.Blob.__getByte(data, i) == 0 then i + 1
     else Builtin.__gzZeroAfter(data, length, i + 1)
 
 // The length of a complete header at the start of <data>: -1 while it is still arriving, -2
 // for one that is not gzip, -3 for a gzip header with another compression method.
-let __gzHeader(data: Blob, length: Int64): Int64 =
+let __gzHeader(data: Bytes, length: Int64): Int64 =
     if length >= 1 && Stdlib.Blob.__getByte(data, 0) != 31 then -2
     else if length >= 2 && Stdlib.Blob.__getByte(data, 1) != 139 then -2
     else if length < 10 then -1
@@ -353,17 +353,17 @@ let __gzHeader(data: Blob, length: Int64): Int64 =
         let p = if p < 0 || Stdlib.Int64.bitwiseAnd(flags, 2) == 0 then p else p + 2 in
         if p < 0 || p > length then -1 else p
 
-let __gzState(stage: Stdlib.Compression.Gzip.Stage, pending: Blob, bits: Int64, bitCount: Int64, window: Blob, crc: Int64, size: Int64): Stdlib.Compression.Gzip.State =
+let __gzState(stage: Stdlib.Compression.Gzip.Stage, pending: Bytes, bits: Int64, bitCount: Int64, window: Bytes, crc: Int64, size: Int64): Stdlib.Compression.Gzip.State =
     Stdlib.Compression.Gzip.State {
         stage = stage, pending = pending, bits = bits, bitCount = bitCount, window = window, crc = crc, size = size }
 
-let __gzWord32(data: Blob, i: Int64): Int64 =
+let __gzWord32(data: Bytes, i: Int64): Int64 =
     Stdlib.Blob.__getByte(data, i)
     + Stdlib.Blob.__getByte(data, i + 1) * 256
     + Stdlib.Blob.__getByte(data, i + 2) * 65536
     + Stdlib.Blob.__getByte(data, i + 3) * 16777216
 
-let __gzDecodeMore(state: Stdlib.Compression.Gzip.State, input: Blob): Stdlib.Result.Result<(Stdlib.Compression.Gzip.State * Blob), Stdlib.Compression.GzipError> =
+let __gzDecodeMore(state: Stdlib.Compression.Gzip.State, input: Bytes): Stdlib.Result.Result<(Stdlib.Compression.Gzip.State * Bytes), Stdlib.Compression.GzipError> =
     let length = Stdlib.Blob.__byteLength(input) in
     let skip =
         match state.stage with
@@ -415,7 +415,7 @@ let __gzDecodeMore(state: Stdlib.Compression.Gzip.State, input: Blob): Stdlib.Re
         let _ = __mapped_free(out.ptr) in
         result
 
-let gzipDecodeChunk(state: Stdlib.Compression.Gzip.State, chunk: Blob): Stdlib.Result.Result<(Stdlib.Compression.Gzip.State * Blob), Stdlib.Compression.GzipError> =
+let gzipDecodeChunk(state: Stdlib.Compression.Gzip.State, chunk: Bytes): Stdlib.Result.Result<(Stdlib.Compression.Gzip.State * Bytes), Stdlib.Compression.GzipError> =
     match state.stage with
     | Done -> Ok((state, Stdlib.Blob.empty))
     | _ -> Builtin.__gzDecodeMore(state, Stdlib.Blob.concat([state.pending, chunk]))

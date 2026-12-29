@@ -1,5 +1,5 @@
 // http3_stream.e2e - Fragmented varints, streaming payloads, and frame-boundary FIN.
-let feed (state: Stdlib.__Http3Stream.State) (data: Blob) : Stdlib.Result.Result<Stdlib.__Http3Stream.Received, String> = Stdlib.__Http3Stream.feed(state, data) |> Stdlib.Result.mapError (fun failure -> failure.message)
+let feed (state: Stdlib.__Http3Stream.State) (data: Bytes) : Stdlib.Result.Result<Stdlib.__Http3Stream.Received, String> = Stdlib.__Http3Stream.feed(state, data) |> Stdlib.Result.mapError (fun failure -> failure.message)
 let finish (state: Stdlib.__Http3Stream.State) : Stdlib.Result.Result<Unit, String> = Stdlib.__Http3Stream.finish(state) |> Stdlib.Result.mapError (fun failure -> failure.message)
 finish(Stdlib.__Http3Stream.empty) = Ok ()
 feed(Stdlib.__Http3Stream.empty, (Stdlib.Blob.fromHex("0000") |> Stdlib.Result.withDefault(Stdlib.Blob.empty))) |> Stdlib.Result.map (fun received -> received.events) = Ok([Begin ((0s64, 0s64)), End(0s64)])

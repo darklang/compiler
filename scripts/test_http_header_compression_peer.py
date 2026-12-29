@@ -14,7 +14,7 @@ from hpack.huffman_constants import REQUEST_CODES, REQUEST_CODES_LENGTH
 ROOT = Path(__file__).resolve().parents[1]
 
 HUFFMAN = '''// huffman.dark - Encode arbitrary octets without UTF-8 interpretation.
-let emit (bytes: Blob) (offset: Int64) : Unit =
+let emit (bytes: Bytes) (offset: Int64) : Unit =
   let remaining = Stdlib.Blob.__byteLength(bytes) - offset in
   if remaining == 0s64 then ()
   else

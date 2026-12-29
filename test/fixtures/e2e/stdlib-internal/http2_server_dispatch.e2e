@@ -38,21 +38,21 @@ let fallback () : Stdlib.Result.Result<Stdlib.__Http2Server.State, Stdlib.__Http
   let config = { config with handler = fun _request -> Stdlib.Http.responseWithText(199s64, "invalid status") } in
   Stdlib.__Http2Server.applyHeaders(config, (state ()), (head("GET", true, [])), 100s64)
 summary (fallback ()) = Ok (("500", "500 Internal Server Error", true, 25s64)) // invalid_handler_response
-let data (flags: Int64) (bytes: Blob) : Stdlib.__Http2Wire.Frame =
+let data (flags: Int64) (bytes: Bytes) : Stdlib.__Http2Wire.Frame =
   Stdlib.__Http2Wire.Frame { kind = 0s64, flags = flags, streamId = 1s64, payload = bytes }
-let uploaded (flags: Int64) (bytes: Blob) : Stdlib.Result.Result<Stdlib.__Http2Server.State, Stdlib.__Http2Server.Failure> =
+let uploaded (flags: Int64) (bytes: Bytes) : Stdlib.Result.Result<Stdlib.__Http2Server.State, Stdlib.__Http2Server.Failure> =
   admitted("POST", false, [("content-length", "3")]) |> Stdlib.Result.andThen (fun state -> Stdlib.__Http2Server.receiveData((context ()), state, (data(flags, bytes)), 200s64))
-summary (uploaded(1s64, (Stdlib.String.toBlob("abc")))) = Ok (("200", "POST:abc", true, 8s64)) // buffered_body_dispatch
+summary (uploaded(1s64, (Stdlib.Utf8.encode("abc")))) = Ok (("200", "POST:abc", true, 8s64)) // buffered_body_dispatch
 let padding () : Stdlib.Result.Result<(Int64 * Int64 * Int64), Int64> =
   uploaded(9s64, (Stdlib.Blob.__fromInt64List([2s64, 97s64, 98s64, 99s64, 0s64, 0s64]))) |> Stdlib.Result.mapError (fun failure -> failure.code) |> Stdlib.Result.map (fun state ->
     let streamWindow = match state.streams with | [] -> -1s64 | stream :: _rest -> stream.receiveWindow in
     (state.receiveConnection, streamWindow, state.total))
 padding () = Ok ((65529s64, 65529s64, 8s64)) // padded_flow_credit
 let fragmented () : Stdlib.Result.Result<Stdlib.__Http2Server.State, Stdlib.__Http2Server.Failure> =
-  uploaded(0s64, (Stdlib.String.toBlob("ab"))) |> Stdlib.Result.andThen (fun state -> Stdlib.__Http2Server.receiveData((context ()), state, (data(1s64, (Stdlib.String.toBlob("c")))), 300s64))
+  uploaded(0s64, (Stdlib.Utf8.encode("ab"))) |> Stdlib.Result.andThen (fun state -> Stdlib.__Http2Server.receiveData((context ()), state, (data(1s64, (Stdlib.Utf8.encode("c")))), 300s64))
 summary (fragmented ()) = Ok (("200", "POST:abc", true, 8s64)) // fragmented_request_body
 let rejected () : Stdlib.Result.Result<(Int64 * Int64 * Int64), Int64> =
-  uploaded(1s64, (Stdlib.String.toBlob("ab"))) |> Stdlib.Result.mapError (fun failure -> failure.code) |> Stdlib.Result.map (fun state ->
+  uploaded(1s64, (Stdlib.Utf8.encode("ab"))) |> Stdlib.Result.mapError (fun failure -> failure.code) |> Stdlib.Result.map (fun state ->
     let code = match Stdlib.List.reverse(state.outputs) with | [] -> -1s64 | output :: _rest -> Stdlib.__Http2Wire.__read32(output.bytes, 9s64) in
     (state.receiveConnection, state.total, code))
 rejected () = Ok ((65533s64, 0s64, 1s64)) // malformed_body_keeps_connection_credit
@@ -60,7 +60,7 @@ summary (uploaded(1s64, Stdlib.Blob.empty)) = Ok (("missing", "", false, 0s64)) 
 let streamOverflow () : Stdlib.Result.Result<(Int64 * Int64), Int64> =
   admitted("POST", false, []) |> Stdlib.Result.andThen (fun state ->
     let state = { state with streams = Stdlib.List.map(state.streams, (fun stream -> { stream with receiveWindow = 2s64 })) } in
-    Stdlib.__Http2Server.receiveData((context ()), state, (data(1s64, (Stdlib.String.toBlob("abc")))), 200s64)) |> Stdlib.Result.mapError (fun failure -> failure.code) |> Stdlib.Result.map (fun state ->
+    Stdlib.__Http2Server.receiveData((context ()), state, (data(1s64, (Stdlib.Utf8.encode("abc")))), 200s64)) |> Stdlib.Result.mapError (fun failure -> failure.code) |> Stdlib.Result.map (fun state ->
       let code = match Stdlib.List.reverse(state.outputs) with | [] -> -1s64 | output :: _rest -> Stdlib.__Http2Wire.__read32(output.bytes, 9s64) in
       (state.receiveConnection, code))
 streamOverflow () = Ok ((65532s64, 3s64)) // independent_receive_window
@@ -78,7 +78,7 @@ polled () = Ok ((2s64, false)) // partial_poll_preserves_header_frame
 summary (admitted("POST", false, []) |> Stdlib.Result.andThen (fun state -> Stdlib.__Http2Server.__expire((context ()), state, state.streams, 10101s64))) = Ok (("408", "408 Request Timeout", false, 19s64)) // request_deadline_response
 let fullRecord () : Stdlib.Result.Result<(Bool * Int64), Int64> =
   let lifecycle = Stdlib.Stream.__new((fun _unit -> Some ()), (fun _unit -> ())) in
-  let bytes = Stdlib.Blob.concat([Stdlib.String.toBlob (Stdlib.__Http2Wire.preface ()), Stdlib.String.toBlob (Stdlib.String.repeat("x", 5000s64))]) in
+  let bytes = Stdlib.Blob.concat([Stdlib.Utf8.encode (Stdlib.__Http2Wire.preface ()), Stdlib.Utf8.encode (Stdlib.String.repeat("x", 5000s64))]) in
   let transport = Stdlib.__HttpTransport.Transport { lifecycle = lifecycle, idle = fun _unit -> false, poll = fun _unit -> Ok (Some(bytes)), pollWrite = fun _bytes -> Builtin.crash("Premature write"), flush = fun _unit -> Ok(true), read = fun _unit -> Builtin.crash("Blocking read"), write = fun _bytes -> Builtin.crash("Blocking write") } in
   let result = Stdlib.__Http2Server.poll((context ()), transport, (Stdlib.__Http2Server.initial(Stdlib.Blob.empty)), 200s64) |> Stdlib.Result.mapError (fun failure -> failure.code) |> Stdlib.Result.map (fun state -> (state.preface, Stdlib.Blob.__byteLength(state.wire.pending))) in
   let _ = Stdlib.__HttpTransport.close(transport) in result

@@ -6,7 +6,7 @@ type Receive = {
   finalSize: Stdlib.Option.Option<Int64>, resetCode: Stdlib.Option.Option<Int64>
 }
 type Send = { id: Int64, credit: Int64, offset: Int64, finished: Bool }
-type Outgoing = { state: Stdlib.__QuicStreams.Send, bytes: Blob }
+type Outgoing = { state: Stdlib.__QuicStreams.Send, bytes: Bytes }
 
 let receiver(window: Int64): Stdlib.Result.Result<Stdlib.__QuicStreams.Receive, String> =
   Stdlib.__QuicReassembly.create(window) |> Stdlib.Result.map(fun buffer ->
@@ -21,7 +21,7 @@ let __final(state: Stdlib.__QuicStreams.Receive, end_: Int64, fin: Bool): Stdlib
     if fin && end_ < state.highest then Error(Stdlib.__QuicWire.protocol(6, "QUIC stream final size is below received data"))
     else Ok(if fin then Some(end_) else None)
 
-let insert(state: Stdlib.__QuicStreams.Receive, offset: Int64, bytes: Blob, fin: Bool): Stdlib.Result.Result<Stdlib.__QuicStreams.Receive, Stdlib.__QuicWire.Failure> =
+let insert(state: Stdlib.__QuicStreams.Receive, offset: Int64, bytes: Bytes, fin: Bool): Stdlib.Result.Result<Stdlib.__QuicStreams.Receive, Stdlib.__QuicWire.Failure> =
   let size = Stdlib.Blob.__byteLength(bytes) in
   if offset < 0 || offset > 4611686018427387903 - size then Error(Stdlib.__QuicWire.protocol(7, "Invalid QUIC STREAM range"))
   else
@@ -45,7 +45,7 @@ let reset(state: Stdlib.__QuicStreams.Receive, finalSize: Int64, code: Int64): S
       maximum = state.buffer.maximum, consumed = state.buffer.consumed, segments = [] },
       credit = state.credit, highest = finalSize, finalSize = final, resetCode = Some(code) })
 
-let available(state: Stdlib.__QuicStreams.Receive): Blob =
+let available(state: Stdlib.__QuicStreams.Receive): Bytes =
   if Stdlib.Option.isSome(state.resetCode) then Stdlib.Blob.empty
   else Stdlib.__QuicReassembly.available(state.buffer)
 
@@ -74,7 +74,7 @@ let updateCredit(state: Stdlib.__QuicStreams.Send, credit: Int64): Stdlib.Result
   else Ok(Stdlib.__QuicStreams.Send { id = state.id, offset = state.offset, finished = state.finished,
     credit = if credit > state.credit then credit else state.credit })
 
-let send(state: Stdlib.__QuicStreams.Send, bytes: Blob, fin: Bool): Stdlib.Result.Result<Stdlib.__QuicStreams.Outgoing, String> =
+let send(state: Stdlib.__QuicStreams.Send, bytes: Bytes, fin: Bool): Stdlib.Result.Result<Stdlib.__QuicStreams.Outgoing, String> =
   let size = Stdlib.Blob.__byteLength(bytes) in
   if state.finished then Error("QUIC send stream is finished")
   else if size > state.credit - state.offset then Error("QUIC send stream is blocked")
