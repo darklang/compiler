@@ -1,13 +1,14 @@
 // Checked serialization uses the pinned runtime-value cases in its error payload.
 
-let bytesError(): Result<String, Bool> =
+(
   Stdlib.Json.checkedSerialize(Stdlib.Bytes.empty)
   |> Stdlib.Result.mapError(fun error ->
     match error with
     | CannotSerialize(DBytes(data)) -> Stdlib.Bytes.isEmpty(data)
     | _ -> false)
+) = Error(true)
 
-let dictionaryError(): Result<String, Bool> =
+(
   Stdlib.Json.checkedSerialize(Dict { 1s64: "x" })
   |> Stdlib.Result.mapError(fun error ->
     match error with
@@ -16,23 +17,21 @@ let dictionaryError(): Result<String, Bool> =
       | [(DInt64(1s64), DString("x"))] -> true
       | _ -> false
     | _ -> false)
+) = Error(true)
 
-let streamError(): Result<String, Bool> =
+(
   Stdlib.Json.checkedSerialize(Stdlib.Stream.fromList([1s64]))
   |> Stdlib.Result.mapError(fun error ->
     match error with
     | CannotSerialize(DStreamStub(_)) -> true
     | _ -> false)
+) = Error(true)
 
-let functionError(): Result<String, Bool> =
+(
   let offset = 1s64
   Stdlib.Json.checkedSerialize<Int64 -> Int64>(fun x -> x + offset)
   |> Stdlib.Result.mapError(fun error ->
     match error with
     | CannotSerialize(DApplicable(_)) -> true
     | _ -> false)
-
-bytesError() = Error(true)
-dictionaryError() = Error(true)
-streamError() = Error(true)
-functionError() = Error(true)
+) = Error(true)
