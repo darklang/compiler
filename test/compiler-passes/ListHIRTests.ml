@@ -209,21 +209,29 @@ let rejects expression () =
 
 let testLoweredBudget () =
   let* body, _ =
-    AST_to_ANF.toANF unique A.initialVarGen B.empty M.empty M.empty functions
+    AST_to_ANF.lowerExpression unique A.initialVarGen B.empty M.empty M.empty functions
       M.empty
   in
-  let rec counts = function
-    | A.Jump _ | A.Return _ -> (0, 0)
-    | A.Join (_, yes, no) | A.If (_, yes, no) ->
-        let a, b = counts yes in
-        let c, d = counts no in
-        (a + c, b + d)
-    | A.Let (_, operation, tail) -> (
-        let allocations, releases = counts tail in
-        match operation with
-        | A.RawAlloc _ -> (allocations + 1, releases)
-        | A.RefCountDec _ -> (allocations, releases + 1)
-        | _ -> (allocations, releases))
+  let rec counts body =
+    let combine yes no =
+      let a, b = counts yes in
+      let c, d = counts no in
+      (a + c, b + d)
+    in
+    LoweringCode.emit
+      {
+        LoweringCode.return = (fun _ -> (0, 0));
+        jump = (fun _ -> (0, 0));
+        branch = (fun (_, yes, no) -> combine yes no);
+        join = (fun (_, yes, no) -> combine yes no);
+        let_ = (fun (_, operation, tail) ->
+          let allocations, releases = counts tail in
+          match operation with
+          | A.RawAlloc _ -> (allocations + 1, releases)
+          | A.RefCountDec _ -> (allocations, releases + 1)
+          | _ -> (allocations, releases));
+      }
+      body
   in
   let actual = counts body in
   if actual = (1, 1) then Ok ()

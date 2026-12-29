@@ -192,14 +192,14 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
         Output.println
           ("Program type: " ^ CheckingDiagnostics.typeToString programType);
         Output.println "");
-      (* Pass 2: AST → ANF (user only). *)
+      (* Pass 2: AST → SSA (user only). *)
       log plan.P.verbosity 1 plan.P.labels.P.anf;
       let catalogStart = Int64.to_float (Mtime_clock.elapsed_ns ()) /. 1e6 in
       let materialized =
         P.materializePackageValueCatalog plan.P.baseContext
           plan.P.options.O.warnings plan.P.packageValues rendered
       in
-      record "AST -> ANF Package Catalog"
+      record "AST -> SSA Package Catalog"
         ((Int64.to_float (Mtime_clock.elapsed_ns ()) /. 1e6) -. catalogStart);
       let converted =
         Result.bind materialized
@@ -208,39 +208,39 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
              plan.P.passTimingRecorder)
       in
       let anfTime = elapsed () -. parseTime -. typeTime in
-      record "AST -> ANF" anfTime;
+      record "AST -> SSA" anfTime;
       detail plan.P.verbosity anfTime;
       let* user, dependencyIdentity =
         Result.map_error
-          (fun error -> "ANF conversion error: " ^ error)
+          (fun error -> "SSA lowering error: " ^ error)
           converted
       in
       let functions =
         List.filter
-          (fun (func : ANF.functionDef) ->
-            not (S.mem func.ANF.name plan.P.skipFunctionNames))
+          (fun (func : SSAANF.functionDef) ->
+            not (S.mem func.SSAANF.name plan.P.skipFunctionNames))
           user.R.userFunctions
       in
       let roots =
         List.filter_map
-          (fun (func : ANF.functionDef) ->
+          (fun (func : SSAANF.functionDef) ->
             if
-              Text.startsWith func.ANF.name "__dark_json_"
-              || Text.startsWith func.ANF.name "__dark_eq_"
-              || F.mem func.ANF.id user.R.nonInlineableFunctionNames
-            then Some func.ANF.id
+              Text.startsWith func.SSAANF.name "__dark_json_"
+              || Text.startsWith func.SSAANF.name "__dark_eq_"
+              || F.mem func.SSAANF.id user.R.nonInlineableFunctionNames
+            then Some func.SSAANF.id
             else None)
           functions
         |> F.of_list
       in
-      let sourceGraph = lazy (ANFDeadCodeElimination.buildCallGraph functions) in
+      let sourceGraph = lazy (SSACallGraph.build functions) in
       let dependencyNames =
         if F.is_empty roots then F.empty
         else CallGraphReachability.findReachable (Lazy.force sourceGraph) roots
       in
       let dependencies, programFunctions =
         List.partition
-          (fun (func : ANF.functionDef) -> F.mem func.ANF.id dependencyNames)
+          (fun (func : SSAANF.functionDef) -> F.mem func.SSAANF.id dependencyNames)
           functions
       in
       if plan.P.emitFunctionEvents && plan.P.verbosity >= 3 then (
@@ -249,8 +249,8 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
           ^ string_of_int (List.length programFunctions)
           ^ " program functions compiled fresh");
         List.iter
-          (fun (func : ANF.functionDef) ->
-            Output.println ("    - " ^ func.ANF.name))
+          (fun (func : SSAANF.functionDef) ->
+            Output.println ("    - " ^ func.SSAANF.name))
           functions);
       let entryName = "__dark_compiler_program_entry" in
       let entryId, symbols =
@@ -259,7 +259,7 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
       let startId, symbols = CheckedAST.internFunction "_start" symbols in
       let reserved =
         List.exists
-          (fun (func : ANF.functionDef) -> func.ANF.name = entryName)
+          (fun (func : SSAANF.functionDef) -> func.SSAANF.name = entryName)
           functions
       in
       let registry = R.registriesOfUserOnly user in
@@ -285,8 +285,8 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
       let merge = C.mergeFunctionSummaries in
       let direct =
         List.fold_left
-          (fun calls (func : ANF.functionDef) ->
-            match FunctionIdMap.tryFind func.ANF.id (Lazy.force sourceGraph) with
+          (fun calls (func : SSAANF.functionDef) ->
+            match FunctionIdMap.tryFind func.SSAANF.id (Lazy.force sourceGraph) with
             | Some references -> F.union calls references
             | None -> Crash.crash "Missing graph entry for a local dependency")
           F.empty dependencies
@@ -322,7 +322,7 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
       in
       let userNext =
         List.fold_left
-          (fun next (func : ANF.functionDef) -> after next func.ANF.id)
+          (fun next (func : SSAANF.functionDef) -> after next func.SSAANF.id)
           (CheckedAST.nextFunctionOrdinal symbols)
           user.R.userFunctions
       in
@@ -334,7 +334,7 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
           funcs ownership early =
         (* The stdlib's prebuilt copies of instantiated functions keep their
            signatures; the program must call them the same way. *)
-        ANFPipeline.buildAnf ~compiledApart ?resultOutput
+        SSAPipeline.buildSSA ~compiledApart ?resultOutput
           ~summarizeInitial:(fun _ -> ())
           plan.P.verbosity plan.P.options elapsed registry next
           InliningCommon.defaultConfig candidates optimizations noInline funcs
@@ -374,8 +374,8 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
                 }
                 compileDependencies
       in
-      let entry =
-        R.synthesizeEntryFunction entryId entryName boundary user.R.mainExpr
+      let* entry =
+        R.synthesizeEntryFunction registry entryId entryName boundary user.R.mainExpr
       in
       let prune functions =
         if
@@ -383,14 +383,14 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
           && not plan.P.options.O.disableFunctionTreeShaking
         then (
           let before = elapsed () in
-          let calls = ANFDeadCodeElimination.getCalledFunctions entry in
+          let calls = SSACallGraph.addReferences entry F.empty in
           let graph = FunctionIdMap.add entryId calls (Lazy.force sourceGraph) in
           let reachable =
             CallGraphReachability.findReachable graph (F.singleton entryId)
           in
           let functions =
             List.filter
-              (fun (func : ANF.functionDef) -> F.mem func.ANF.id reachable)
+              (fun (func : SSAANF.functionDef) -> F.mem func.SSAANF.id reachable)
               functions
           in
           record "Early Function Tree Shaking" (elapsed () -. before);
@@ -520,7 +520,7 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
       in
       let startSsa =
         RcSSARefCountInsertion.insertBlockLocal
-          (RcTypeFacts.createContextForRegistries startRegistry)
+          (AST_to_ANF.typeContext startRegistry)
           RcReturnAnalysis.TempSet.empty RcSSARefCountInsertion.Plain
           startFunction
       in

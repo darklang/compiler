@@ -68,7 +68,7 @@ val prepareDiagnosticRenderers :
 
 type declarationConversion = {
   symbols : CheckedAST.symbols;
-  functions : ANF.functionDef list;
+  functions : SSAANF.functionDef list;
   registries : AST_to_ANF.registries;
   localReturnTypes : (string * AST.semanticType) FunctionIdMap.t;
 }
@@ -91,11 +91,6 @@ val convertTypedDeclarations :
   Types.typeCheckEnv ->
   CheckedAST.program ->
   (declarationConversion, string) result
-
-val convertTypedProgramToConversionResult :
-  AST.moduleRegistry ->
-  CheckedAST.program ->
-  (AST_to_ANF.conversionResult, string) result
 
 val convertTypedProgramToUserOnlyWithMode :
   CompilationContexts.pipelineContext ->

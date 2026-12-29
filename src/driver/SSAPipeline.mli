@@ -1,14 +1,8 @@
-(* ANFPipeline.mli - Construct and optimize SSA after ANF helper lowering. *)
-val buildConversionResult :
-  ANF.program ->
-  AST_to_ANF.registries ->
-  OwnedIR.callSignature FunctionIdMap.t ->
-  AST_to_ANF.conversionResult
-
+(* SSAPipeline.mli - Construct and optimize typed SSA for native compilation. *)
 val stdlibInliningConfig : InliningCommon.inliningConfig
 
 (* The elapsed callback supplies the caller-owned stopwatch's milliseconds. *)
-val buildAnf :
+val buildSSA :
   ?compiledApart:(AST.functionId -> bool) ->
   ?resultOutput:AST.functionId ->
   summarizeInitial:(SSAANF.functionDef list -> 'summary) ->
@@ -18,13 +12,13 @@ val buildAnf :
   AST_to_ANF.registries ->
   int64 ->
   InliningCommon.inliningConfig ->
-  InliningCommon.functionInfo FunctionIdMap.t ->
+  SSAANF.functionDef FunctionIdMap.t ->
   AST.functionId StringOrder.Map.t ->
   SpecializationIdentity.FunctionSet.t ->
-  ANF.functionDef list ->
+  SSAANF.functionDef list ->
   OwnedIR.callSignature FunctionIdMap.t ->
   bool ->
   CompilerOptions.passTimingRecorder option ->
-  ( ANF.functionDef list * SSAANF.functionDef list * ANF.typeMap * 'summary,
+  ( SSAANF.functionDef list * SSAANF.functionDef list * ANF.typeMap * 'summary,
     string )
   result

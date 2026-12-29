@@ -37,7 +37,7 @@ let testMissingVariantPayloadTypeErrors () =
       in
       let expr = C.Match (C.Local xId, NonEmptyList.singleton matchCase) in
       match
-        AST_to_ANF.toANFWithMetadata
+        AST_to_ANF.lowerExpressionWithMetadata
           (TypeRegistries.typeNamesFromSymbols symbols)
           expr ANF.initialVarGen env emptyTypeReg emptyVariantLookup
           emptyFuncReg emptyModuleRegistry
@@ -119,23 +119,30 @@ let testMangledTypeVariableNamedLikeTuple () =
         ^ " from " ^ mangled)
   | Error err -> Error ("Expected " ^ mangled ^ " to parse, got error: " ^ err)
 
-let rec findCallArgs funcName = function
-  | ANF.Let (_, ANF.Call (name, args), _)
-    when name = TestIds.functionIdForName funcName ->
-      Some args
-  | ANF.Let (_, _, rest) -> findCallArgs funcName rest
-  | ANF.Join (_, thenBranch, elseBranch) | ANF.If (_, thenBranch, elseBranch)
-    -> (
-      match findCallArgs funcName thenBranch with
-      | Some _ as args -> args
-      | None -> findCallArgs funcName elseBranch)
-  | ANF.Jump _ | ANF.Return _ -> None
+let rec findOperation predicate body =
+  let branch (_, yes, no) =
+    match findOperation predicate yes with
+    | Some _ as result -> result
+    | None -> findOperation predicate no
+  in
+  LoweringCode.emit
+    {
+      LoweringCode.let_ = (fun (_, operation, rest) ->
+        match predicate operation with Some _ as result -> result
+          | None -> findOperation predicate rest);
+      return = (fun _ -> None);
+      jump = (fun _ -> None);
+      branch;
+      join = (fun (_, yes, no) -> branch (ANF.UnitLiteral, yes, no));
+    }
+    body
 
-let rec containsCExpr predicate = function
-  | ANF.Let (_, cexpr, rest) -> predicate cexpr || containsCExpr predicate rest
-  | ANF.Join (_, thenBranch, elseBranch) | ANF.If (_, thenBranch, elseBranch) ->
-      containsCExpr predicate thenBranch || containsCExpr predicate elseBranch
-  | ANF.Jump _ | ANF.Return _ -> false
+let findCallArgs funcName =
+  findOperation (function ANF.Call (name, args) when name = TestIds.functionIdForName funcName -> Some args
+    | _ -> None)
+
+let containsCExpr predicate body =
+  Option.is_some (findOperation (fun operation -> if predicate operation then Some () else None) body)
 
 let lowerTwoElementListPattern elementType =
   let valueId = AST.bindingId 1 and headId = AST.bindingId 2 in
@@ -168,7 +175,7 @@ let lowerTwoElementListPattern elementType =
     |> FunctionIdMap.ofList
   in
   Result.map fst
-    (AST_to_ANF.toANF expr ANF.initialVarGen env emptyTypeReg emptyVariantLookup
+    (AST_to_ANF.lowerExpression expr ANF.initialVarGen env emptyTypeReg emptyVariantLookup
        functions emptyModuleRegistry)
 
 let testErasedListHeadPatternLowersToBorrowedCall () =
@@ -250,7 +257,7 @@ let testSyntheticNullaryCallLowersToZeroArgs () =
       ]
   in
   match
-    AST_to_ANF.toANF expr ANF.initialVarGen B.empty emptyTypeReg
+    AST_to_ANF.lowerExpression expr ANF.initialVarGen B.empty emptyTypeReg
       emptyVariantLookup funcReg emptyModuleRegistry
   with
   | Error err -> Error ("Unexpected conversion error: " ^ err)
@@ -286,12 +293,12 @@ let testSyntheticUnitParamLowersFunctionToZeroParams () =
       ]
   in
   match
-    AST_to_ANF.convertFunction symbols funcDef ANF.initialVarGen emptyTypeReg
+    AST_to_ANF.lowerFunction symbols funcDef ANF.initialVarGen emptyTypeReg
       emptyVariantLookup funcReg emptyModuleRegistry
   with
   | Error err -> Error ("Unexpected conversion error: " ^ err)
   | Ok (anfFunc, _) -> (
-      match anfFunc.ANF.typedParams with
+      match anfFunc.LoweringCode.typedParams with
       | [] -> Ok ()
       | typedParams ->
           Error

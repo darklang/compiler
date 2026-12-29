@@ -18,7 +18,7 @@ val getOptimizedANF :
   string ->
   (string, string) result
 
-val getOptimizedStdlibANF :
+val getStdlibSSA :
   CompilationContexts.stdlibResult -> string -> (string, string) result
 
 val getOptimizedMIR :

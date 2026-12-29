@@ -18,7 +18,7 @@ type userCompilePlan = {
   stdlib : CompilationContexts.stdlibResult;
   baseContext : CompilationContexts.pipelineContext;
   monomorphization : SourcePreparation.monomorphizationMode;
-  externalInlineCandidates : InliningCommon.functionInfo FunctionIdMap.t;
+  externalInlineCandidates : SSAANF.functionDef FunctionIdMap.t;
   prebuiltSymbolicFunctions : LIR.functionDef list;
   prebuiltCallGraphSummaries :
     CompilationCacheIdentity.functionSummary FunctionIdMap.t;

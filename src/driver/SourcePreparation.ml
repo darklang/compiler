@@ -58,7 +58,7 @@ let measure recorder name operation =
 
 let liftLambdasWithBase baseTypeReg baseVariantLookup baseFunctions recorder
     program =
-  measure recorder "AST -> ANF Preparation: Lambda Lifting" (fun () ->
+  measure recorder "AST -> SSA Preparation: Lambda Lifting" (fun () ->
       LiftFunctions.liftLambdasInProgram baseTypeReg baseVariantLookup
         baseFunctions program)
 
@@ -175,10 +175,10 @@ let importInheritedValuesWith seed recorder inheritedValues program =
   in
   let milliseconds ticks = Int64.to_float ticks *. 1000. /. 1000000000. in
   PipelineDiagnostics.recordPassTiming recorder
-    "AST -> ANF Value Import: Binding Cursor Composition"
+    "AST -> SSA Value Import: Binding Cursor Composition"
     (milliseconds compositionTicks);
   PipelineDiagnostics.recordPassTiming recorder
-    "AST -> ANF Value Import: Definition Construction"
+    "AST -> SSA Value Import: Definition Construction"
     (milliseconds definitionTicks);
   C.programFromCheckedParts (symbols, List.rev inherited @ topLevels)
 
@@ -698,7 +698,7 @@ let missingInheritedValues inheritedValues program =
 let rec specializeProgram ?prepare ?(seed = BS.empty) mode inheritedValues
     recorder original =
   let program =
-    measure recorder "AST -> ANF Preparation: Value Import" (fun () ->
+    measure recorder "AST -> SSA Preparation: Value Import" (fun () ->
         importInheritedValuesWith seed recorder inheritedValues original)
   in
   (* Specializing a stdlib generic can bring in a body naming a value nothing
@@ -713,7 +713,7 @@ let rec specializeProgram ?prepare ?(seed = BS.empty) mode inheritedValues
       inheritedValues recorder original
 
 and specializeOnce ?prepare mode recorder program =
-  measure recorder "AST -> ANF Preparation: Monomorphization" (fun () ->
+  measure recorder "AST -> SSA Preparation: Monomorphization" (fun () ->
       match mode with
       | Monomorphize None -> PrepareFunctions.monomorphize ?prepare program
       | Monomorphize (Some defs) ->
@@ -752,11 +752,11 @@ and specializeOnce ?prepare mode recorder program =
 let prepareSpecializedProgramForAnf baseTypeReg baseVariantLookup baseFuncNames
     baseFunctions recorder monomorphized =
   let monomorphized =
-    measure recorder "AST -> ANF Preparation: Value Materialization" (fun () ->
+    measure recorder "AST -> SSA Preparation: Value Materialization" (fun () ->
         materializeProgramValues monomorphized)
   in
   let needsLowering =
-    measure recorder "AST -> ANF Preparation: Lambda Analysis" (fun () ->
+    measure recorder "AST -> SSA Preparation: Lambda Analysis" (fun () ->
         let _, topLevels = C.viewProgram monomorphized in
         let localNames =
           List.filter_map
@@ -769,9 +769,9 @@ let prepareSpecializedProgramForAnf baseTypeReg baseVariantLookup baseFuncNames
           monomorphized)
   in
   if needsLowering then
-    measure recorder "AST -> ANF Preparation: Lambda Lowering" (fun () ->
+    measure recorder "AST -> SSA Preparation: Lambda Lowering" (fun () ->
         let inlined =
-          measure recorder "AST -> ANF Preparation: Lambda Inlining" (fun () ->
+          measure recorder "AST -> SSA Preparation: Lambda Inlining" (fun () ->
               InlineLambdas.inlineLambdasInProgram monomorphized)
         in
         liftLambdasWithBase baseTypeReg baseVariantLookup baseFunctions recorder
@@ -861,7 +861,7 @@ let buildRegistriesForProgram recorder existingFunctionOrdinal symbols
     | Some _ -> measure recorder name operation
   in
   let aliasReg, resolvedFunctions =
-    measure "AST -> ANF Registry: Alias Resolution" (fun () ->
+    measure "AST -> SSA Registry: Alias Resolution" (fun () ->
         let aliasReg = AST_to_ANF.buildAliasRegistry typeDefs in
         (aliasReg, AST_to_ANF.resolveAliasesInFunctions aliasReg functions))
   in
@@ -877,7 +877,7 @@ let buildRegistriesForProgram recorder existingFunctionOrdinal symbols
       recorder
   in
   let localRegistries =
-    measure "AST -> ANF Registry: Local Construction" (fun () ->
+    measure "AST -> SSA Registry: Local Construction" (fun () ->
         if baseProvidesModuleFunctionParams then
           AST_to_ANF.buildOverlayRegistriesWithTrace ~base:baseRegistries
             phaseRecorder symbols moduleRegistry typeDefs aliasReg
@@ -887,7 +887,7 @@ let buildRegistriesForProgram recorder existingFunctionOrdinal symbols
             moduleRegistry typeDefs aliasReg resolvedFunctions)
   in
   let merged =
-    measure "AST -> ANF Registry: Base Overlay Merge" (fun () ->
+    measure "AST -> SSA Registry: Base Overlay Merge" (fun () ->
         AST_to_ANF.mergeRegistriesWithTrace phaseRecorder baseRegistries
           localRegistries)
   in
@@ -908,7 +908,7 @@ let buildRegistriesForProgram recorder existingFunctionOrdinal symbols
 
 type declarationConversion = {
   symbols : C.symbols;
-  functions : ANF.functionDef list;
+  functions : SSAANF.functionDef list;
   registries : AST_to_ANF.registries;
   localReturnTypes : (string * AST.semanticType) FunctionIdMap.t;
 }
@@ -1045,8 +1045,8 @@ let convertTypedDeclarationsWithTrace recorder baseContext mode env typedProgram
   in
   let symbols =
     List.fold_left
-      (fun symbols (func : ANF.functionDef) ->
-        C.registerGeneratedFunction func.ANF.name func.ANF.id symbols)
+      (fun symbols (func : SSAANF.functionDef) ->
+        C.registerGeneratedFunction func.SSAANF.name func.SSAANF.id symbols)
       (C.programSymbols liftedProgram)
       converted.AST_to_ANF.functions
   in
@@ -1055,27 +1055,26 @@ let convertTypedDeclarationsWithTrace recorder baseContext mode env typedProgram
       registries with
       AST_to_ANF.functionIds =
         List.fold_left
-          (fun ids (func : ANF.functionDef) ->
-            M.add func.ANF.name func.ANF.id ids)
+          (fun ids (func : SSAANF.functionDef) ->
+            M.add func.SSAANF.name func.SSAANF.id ids)
           registries.AST_to_ANF.functionIds converted.AST_to_ANF.functions;
       functionNames =
         List.fold_left
-          (fun names (func : ANF.functionDef) ->
-            FunctionIdMap.add func.ANF.id func.ANF.name names)
+          (fun names (func : SSAANF.functionDef) ->
+            FunctionIdMap.add func.SSAANF.id func.SSAANF.name names)
           registries.AST_to_ANF.functionNames converted.AST_to_ANF.functions;
       funcReg =
-        AST_to_ANF.extendFunctionRegistryWithConverted
-          registries.AST_to_ANF.funcReg converted.AST_to_ANF.functions;
+        SSAANF.extendRegistry converted.AST_to_ANF.functions registries.AST_to_ANF.funcReg;
       funcParams =
         List.fold_left
-          (fun parameters (func : ANF.functionDef) ->
+          (fun parameters (func : SSAANF.functionDef) ->
             let args =
               List.mapi
                 (fun index (param : ANF.typedParam) ->
                   ("arg" ^ string_of_int index, param.ANF.typ))
-                func.ANF.typedParams
+                func.SSAANF.typedParams
             in
-            M.add func.ANF.name args parameters)
+            M.add func.SSAANF.name args parameters)
           registries.AST_to_ANF.funcParams converted.AST_to_ANF.functions;
     }
   in
@@ -1090,41 +1089,11 @@ let convertTypedDeclarationsWithTrace recorder baseContext mode env typedProgram
 let convertTypedDeclarations baseContext mode env program =
   convertTypedDeclarationsWithTrace None baseContext mode env program
 
-let convertTypedProgramToConversionResult moduleRegistry program =
-  let baseRegistries = emptyRegistries moduleRegistry in
-  let baseFuncNames = X.buildBaseFuncNames baseRegistries in
-  let baseFunctions =
-    X.buildLambdaLiftFunctionCatalog baseRegistries baseFuncNames
-      FunctionIdMap.empty
-  in
-  let* liftedProgram =
-    prepareProgramForAnf (Monomorphize None) M.empty M.empty baseFuncNames
-      baseFunctions M.empty None program
-  in
-  let* typeDefs, functions, expr = AST_to_ANF.splitTopLevels liftedProgram in
-  let registries, _, resolvedFunctions =
-    buildRegistriesForProgram None 0L
-      (C.programSymbols liftedProgram)
-      false moduleRegistry baseRegistries typeDefs functions
-  in
-  let* converted =
-    AST_to_ANF.convertFunctionsWithOwnership
-      (C.programSymbols liftedProgram)
-      registries (ANF.VarGen 0) resolvedFunctions
-  in
-  let* anfExpr, _ =
-    AST_to_ANF.convertExprToAnf registries converted.AST_to_ANF.varGen expr
-  in
-  Ok
-    (ANFPipeline.buildConversionResult
-       (ANF.Program (converted.AST_to_ANF.functions, anfExpr))
-       registries converted.AST_to_ANF.ownershipContracts)
-
 let convertTypedProgramToUserOnlyWithMode (baseContext : X.pipelineContext) mode
     (typeCheckEnv : Types.typeCheckEnv) session recorder typedProgram =
   let sourceSymbols = C.programSymbols typedProgram in
   let symbols, topLevels =
-    measure recorder "AST -> ANF Symbol Import" (fun () ->
+    measure recorder "AST -> SSA Symbol Import" (fun () ->
         C.composeDeclaredTopLevels sourceSymbols baseContext.X.symbols
           (C.programTopLevels typedProgram))
   in
@@ -1155,7 +1124,7 @@ let convertTypedProgramToUserOnlyWithMode (baseContext : X.pipelineContext) mode
     stdlib functions after the suite preamble registry was built. Materialize
     just those missing specializations into the user compilation unit. *)
   let* typedProgram, mode, nonInlineableFunctionNames =
-    measure recorder "AST -> ANF Dependency Planning" (fun () ->
+    measure recorder "AST -> SSA Dependency Planning" (fun () ->
         let addMissing baseRegistry rebuildMode =
           (* A local generic function's body may instantiate a stdlib generic
       only once the local one is itself specialized (a fold over
@@ -1332,7 +1301,7 @@ let convertTypedProgramToUserOnlyWithMode (baseContext : X.pipelineContext) mode
     C.programFromCheckedParts (symbols, tops)
   in
   let* liftedProgram =
-    measure recorder "AST -> ANF Program Preparation" (fun () ->
+    measure recorder "AST -> SSA Program Preparation" (fun () ->
         prepareProgramForAnf ~prepare mode baseContext.X.lambdaLiftTypeReg
           baseContext.X.lambdaLiftVariantLookup baseContext.X.baseFuncNames
           baseContext.X.lambdaLiftFunctions baseContext.X.checkedValues recorder
@@ -1344,7 +1313,7 @@ let convertTypedProgramToUserOnlyWithMode (baseContext : X.pipelineContext) mode
          resolvedFunctions,
          localReturnTypes,
          expr ) =
-    measure recorder "AST -> ANF Registry Construction" (fun () ->
+    measure recorder "AST -> SSA Registry Construction" (fun () ->
         let* typeDefs, functions, expr =
           AST_to_ANF.splitTopLevels liftedProgram
         in
@@ -1364,7 +1333,7 @@ let convertTypedProgramToUserOnlyWithMode (baseContext : X.pipelineContext) mode
             expr ))
   in
   let convert () =
-    measure recorder "AST -> ANF Dependency Conversion" (fun () ->
+    measure recorder "AST -> SSA Dependency Conversion" (fun () ->
         let ownershipTiming name elapsed =
           PipelineDiagnostics.recordPassTiming recorder name elapsed
         in
@@ -1372,32 +1341,31 @@ let convertTypedProgramToUserOnlyWithMode (baseContext : X.pipelineContext) mode
           symbols registries (ANF.VarGen 0) resolvedFunctions)
   in
   let* converted, dependencyIdentity =
-    measure recorder "AST -> ANF Dependency Lookup" (fun () ->
+    measure recorder "AST -> SSA Dependency Lookup" (fun () ->
         match session with
         | Some (current : CompilationSession.compilationSession) ->
             let key =
-              CompilationCacheIdentity.anfDependencyKey resolvedFunctions
+              CompilationCacheIdentity.ssaDependencyKey resolvedFunctions
                 localRegistries nonInlineableFunctionNames
             in
-            current#convertAnfDependencies (Obj.repr baseContext) key convert
+            current#lowerSsaDependencies (Obj.repr baseContext) key convert
         | None ->
             Result.map
               (fun converted -> (converted, Obj.repr (ref ())))
               (convert ()))
   in
-  let* anfExpr, _ =
-    measure recorder "AST -> ANF Expression Conversion" (fun () ->
-        AST_to_ANF.convertExprToAnf registries converted.AST_to_ANF.varGen expr)
+  let* mainExpr =
+    measure recorder "AST -> SSA Expression Conversion" (fun () ->
+        AST_to_ANF.lowerMainExpression registries converted.AST_to_ANF.varGen expr)
   in
   let convertedFuncReg =
-    AST_to_ANF.extendFunctionRegistryWithConverted registries.AST_to_ANF.funcReg
-      converted.AST_to_ANF.functions
+    SSAANF.extendRegistry converted.AST_to_ANF.functions registries.AST_to_ANF.funcReg
   in
   let convertedReturnTypes =
     List.fold_left
-      (fun returns (func : ANF.functionDef) ->
-        FunctionIdMap.add func.ANF.id
-          (func.ANF.name, func.ANF.returnType)
+      (fun returns (func : SSAANF.functionDef) ->
+        FunctionIdMap.add func.SSAANF.id
+          (func.SSAANF.name, func.SSAANF.returnType)
           returns)
       localReturnTypes converted.AST_to_ANF.functions
   in
@@ -1414,7 +1382,7 @@ let convertTypedProgramToUserOnlyWithMode (baseContext : X.pipelineContext) mode
         scopeContracts = registries.AST_to_ANF.scopeContracts;
         inertFunctionScopes = registries.AST_to_ANF.inertFunctionScopes;
         nonInlineableFunctionNames;
-        mainExpr = anfExpr;
+        mainExpr;
         typeReg = registries.AST_to_ANF.typeReg;
         typeNames = registries.AST_to_ANF.typeNames;
         recordFieldsReg = registries.AST_to_ANF.recordFieldsReg;

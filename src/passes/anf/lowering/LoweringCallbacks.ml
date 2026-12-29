@@ -11,7 +11,7 @@ type expressionLowerer =
   TypeRegistries.functionRegistry ->
   TypeRegistries.functionNameRegistry ->
   AST.moduleRegistry ->
-  (ANF.aExpr * ANF.varGen, string) result
+  (LoweringCode.t * ANF.varGen, string) result
 
 type atomLowerer =
   LoweringPrimitives.sumMetadata ->
@@ -39,4 +39,4 @@ type boundAtomLowerer =
   TypeRegistries.functionRegistry ->
   TypeRegistries.functionNameRegistry ->
   AST.moduleRegistry ->
-  (ANF.aExpr * ANF.atom * ANF.varGen, string) result
+  (LoweringCode.t * ANF.atom * ANF.varGen, string) result

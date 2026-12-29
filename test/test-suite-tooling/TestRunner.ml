@@ -1547,8 +1547,8 @@ let runTestsWithProgressReporter completedTestReporter args =
                     session#arm64ReleasePlanSummaryHitCount );
                   ( "release_plan_summary_cache_misses",
                     session#arm64ReleasePlanSummaryMissCount );
-                  ("anf_dependency_cache_hits", session#anfDependencyHitCount);
-                  ("anf_dependency_cache_misses", session#anfDependencyMissCount);
+                  ("anf_dependency_cache_hits", session#ssaDependencyHitCount);
+                  ("anf_dependency_cache_misses", session#ssaDependencyMissCount);
                   ( "compiled_dependency_cache_hits",
                     session#compiledDependencyHitCount );
                   ( "compiled_dependency_cache_misses",

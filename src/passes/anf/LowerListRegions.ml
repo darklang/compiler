@@ -8,7 +8,7 @@ module O = OwnedIR
 module M = H.ValueMap
 module S = H.ValueSet
 module R = TypeRegistries
-module K = Continuations
+module K = LoweringCode
 
 let ( let* ) = Result.bind
 let word value = A.IntLiteral (A.Int64 (Int64.of_int value))
@@ -61,7 +61,7 @@ let wrap = K.wrapBindings
 type buffer = { pointer : A.atom; length : A.atom; layout : L.arrayLayout }
 
 type lowerScalar =
-  CheckedAST.expr -> A.varGen -> R.varEnv -> (A.aExpr * A.varGen, string) result
+  CheckedAST.expr -> A.varGen -> R.varEnv -> (LoweringCode.t * A.varGen, string) result
 
 let allocate resolve layout length gen =
   let allocateConstant count primitive =
@@ -120,7 +120,7 @@ let lower resolve (lowerScalar : lowerScalar) env gen
     let id, gen = A.freshVar gen in
     Ok
       ( bindReturns expr (fun atom ->
-            A.Let (id, A.TypedAtom (atom, value.H.typ), A.Return (A.Var id))),
+            K.let_ (id, A.TypedAtom (atom, value.H.typ), K.return (A.Var id))),
         A.Var id,
         gen )
   in
@@ -152,7 +152,7 @@ let lower resolve (lowerScalar : lowerScalar) env gen
   in
   let prepareMutation buffer ownership gen =
     match ownership with
-    | L.Consume -> (A.Return buffer.pointer, gen)
+    | L.Consume -> (K.return buffer.pointer, gen)
     | L.ConsumeOrCopy
       when match buffer.layout with L.RecycledArray _ -> true | _ -> false ->
         let length =
@@ -183,7 +183,7 @@ let lower resolve (lowerScalar : lowerScalar) env gen
                  metadata length ))
             gen
         in
-        (wrap (allocation @ copied @ released) (A.Return copy), gen)
+        (wrap (allocation @ copied @ released) (K.return copy), gen)
     | L.ConsumeOrCopy ->
         let prepared, bindings, gen =
           emit
@@ -192,7 +192,7 @@ let lower resolve (lowerScalar : lowerScalar) env gen
                  [ buffer.pointer ] ))
             gen
         in
-        (wrap bindings (A.Return prepared), gen)
+        (wrap bindings (K.return prepared), gen)
     | L.BorrowAndCopy ->
         let copy, allocation, gen =
           allocate resolve buffer.layout buffer.length gen
@@ -226,7 +226,7 @@ let lower resolve (lowerScalar : lowerScalar) env gen
                 gen (range length)
         in
         let _, initialized, gen = write copy 16 buffer.length gen in
-        ( wrap (allocation @ List.concat copied @ initialized) (A.Return copy),
+        ( wrap (allocation @ List.concat copied @ initialized) (K.return copy),
           gen )
   in
   let rec lowerBlock values buffers gen (block : L.ownedBlock) =
@@ -235,7 +235,7 @@ let lower resolve (lowerScalar : lowerScalar) env gen
     match steps with
     | [] ->
         let id, _ = L.lookup "block result" finalValue.H.id values in
-        Ok (A.Return (A.Var id), gen)
+        Ok (K.return (A.Var id), gen)
     | O.Drop value :: rest ->
         let releases, gen = release buffers [ value ] gen in
         let* body, gen = loop finalValue values buffers gen rest in
@@ -264,13 +264,13 @@ let lower resolve (lowerScalar : lowerScalar) env gen
             let* body, gen =
               lowerRest (M.add result.H.id (joined, typ) values) buffers gen
             in
-            let jump atom = A.Jump (joined, atom) in
+            let jump atom = K.jump (joined, atom) in
             let yes = bindReturns yes jump in
             let no = bindReturns no jump in
-            let entry = A.If (condition, yes, no) in
+            let entry = K.branch (condition, yes, no) in
             Ok
               ( bindReturns evaluation (fun _ ->
-                    A.Join ({ A.id = joined; typ }, body, entry)),
+                    K.join ({ A.id = joined; typ }, body, entry)),
                 gen )
         | H.ScalarBinding (result, value) -> (
             let* expr, atom, gen = lowerValue values gen value in
@@ -317,7 +317,7 @@ let lower resolve (lowerScalar : lowerScalar) env gen
         | H.Leaf (L.Construct (output, L.Literal elements)) ->
             let rec evaluate gen expressions evaluated =
               match expressions with
-              | [] -> Ok (A.Return A.UnitLiteral, List.rev evaluated, gen)
+              | [] -> Ok (K.return A.UnitLiteral, List.rev evaluated, gen)
               | value :: rest ->
                   let* expr, atom, gen = lowerValue values gen value in
                   let* body, atoms, gen =
@@ -352,7 +352,7 @@ let lower resolve (lowerScalar : lowerScalar) env gen
             let buffer = L.lookup "transform buffer" input.H.id buffers in
             let* evaluation, fn, gen =
               match operation with
-              | L.Reverse -> Ok (A.Return A.UnitLiteral, A.UnitLiteral, gen)
+              | L.Reverse -> Ok (K.return A.UnitLiteral, A.UnitLiteral, gen)
               | L.Map fn -> lowerValue values gen fn
             in
             let preparation, gen = prepareMutation buffer ownership gen in
@@ -445,7 +445,7 @@ let lower resolve (lowerScalar : lowerScalar) env gen
             Ok
               ( bindReturns evaluation (fun _ ->
                     bindReturns preparation (fun selected ->
-                        A.Let
+                        K.let_
                           ( destination,
                             A.TypedAtom (selected, AST.TInternalRawPtr),
                             wrap (List.concat mutations) body ))),
@@ -498,7 +498,7 @@ let lower resolve (lowerScalar : lowerScalar) env gen
               ( bindReturns initialExpr (fun _ ->
                     bindReturns callbackExpr (fun _ ->
                         wrap (List.concat bindings)
-                          (A.Let (id, A.TypedAtom (value, AST.TInt64), body)))),
+                          (K.let_ (id, A.TypedAtom (value, AST.TInt64), body)))),
                 gen ))
   in
   let initialValues =

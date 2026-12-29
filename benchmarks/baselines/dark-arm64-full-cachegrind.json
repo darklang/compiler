@@ -10,10 +10,10 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "4635e1340878d76e8625ddea643585651f10892e3c57fcb7c05ce159852ac545",
-  "generated_at": "2026-12-29T07:55:10+00:00",
+  "generated_at": "2026-12-29T09:43:08+00:00",
   "compiler": {
-    "commit": "69c6cb34e9a8e54aaa5b138c1e669f2eb77e8443",
-    "subject": "Keep outlined field releases on compact native paths"
+    "commit": "c49c9a74a2a6afd40ed51093f1cfd7c87f6b5aef",
+    "subject": "Document the direct SSA and MIR boundaries"
   },
   "benchmarks": [
     {
@@ -126,7 +126,7 @@
     },
     {
       "name": "tinytemplate",
-      "instructions": 38751808
+      "instructions": 38751800
     },
     {
       "name": "warden",

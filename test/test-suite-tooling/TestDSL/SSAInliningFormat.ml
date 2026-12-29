@@ -655,7 +655,6 @@ let runCase case =
   let externals, locals =
     List.partition (fun fixture -> fixture.isExternal) case.functions
   in
-  let externalSources = List.map (fun fixture -> fixture.source) externals in
   let context : ANFConstants.optimizeContext =
     {
       ANFConstants.typeReg = Names.singleton "Body" bodyDescriptor.A.fields;
@@ -686,11 +685,10 @@ let runCase case =
     else
       SSAInlining.inlineProgramWithExternalCandidatesAndExclusions
         InliningCommon.defaultConfig
-        (InliningCommon.buildExternalCandidateInfoMap
-           InliningCommon.defaultConfig externalSources)
-        (List.map (fun fixture -> fixture.ssa) externals)
+        (SSAInlining.externalCandidates InliningCommon.defaultConfig
+           (List.map (fun fixture -> fixture.ssa) externals))
         Functions.empty
-        (List.map (fun fixture -> fixture.source) locals)
+        (List.map (fun fixture -> fixture.ssa) locals)
         localSSA
       |> last
   in

@@ -1,28 +1,14 @@
 (* AST_to_ANF.mli - Assemble typed function conversion and declaration registries. *)
 [@@@warning "-30"]
 
-type conversionResult = {
-  program : ANF.program;
-  ownershipContracts : OwnedIR.callSignature FunctionIdMap.t;
-  recursiveMembers : AST.loweredRecursiveMember FunctionIdMap.t;
-  typeReg : TypeRegistries.typeRegistry;
-  recordFieldsReg : (string * AST.semanticType) list StringOrder.Map.t;
-  recordTypeParamsReg : string list StringOrder.Map.t;
-  variantLookup : LoweringPrimitives.variantLookup;
-  rcSumShapeReg : MemoryModel.rcSumShapeRegistry;
-  funcReg : TypeRegistries.functionRegistry;
-  funcParams : (string * AST.semanticType) list StringOrder.Map.t;
-  moduleRegistry : AST.moduleRegistry;
-}
-
 type userOnlyResult = {
   symbols : CheckedAST.symbols;
   scopeContracts : Destruction.functionScopeContract FunctionIdMap.t;
   inertFunctionScopes : SpecializationIdentity.FunctionSet.t;
-  userFunctions : ANF.functionDef list;
+  userFunctions : SSAANF.functionDef list;
   ownershipContracts : OwnedIR.callSignature FunctionIdMap.t;
   nonInlineableFunctionNames : SpecializationIdentity.FunctionSet.t;
-  mainExpr : ANF.aExpr;
+  mainExpr : LoweringCode.t * ANF.varGen;
   typeReg : TypeRegistries.typeRegistry;
   typeNames : TypeRegistries.typeNameRegistry;
   recordFieldsReg : (string * AST.semanticType) list StringOrder.Map.t;
@@ -60,12 +46,12 @@ type registries = {
 }
 
 type functionConversion = {
-  functions : ANF.functionDef list;
+  functions : SSAANF.functionDef list;
   varGen : ANF.varGen;
   ownershipContracts : OwnedIR.callSignature FunctionIdMap.t;
 }
 
-val toANFWithMetadata :
+val lowerExpressionWithMetadata :
   TypeRegistries.typeNameRegistry ->
   CheckedAST.expr ->
   ANF.varGen ->
@@ -74,9 +60,9 @@ val toANFWithMetadata :
   LoweringPrimitives.variantLookup ->
   TypeRegistries.functionRegistry ->
   AST.moduleRegistry ->
-  (ANF.aExpr * ANF.varGen, string) result
+  (LoweringCode.t * ANF.varGen, string) result
 
-val toANF :
+val lowerExpression :
   CheckedAST.expr ->
   ANF.varGen ->
   TypeRegistries.varEnv ->
@@ -84,14 +70,14 @@ val toANF :
   LoweringPrimitives.variantLookup ->
   TypeRegistries.functionRegistry ->
   AST.moduleRegistry ->
-  (ANF.aExpr * ANF.varGen, string) result
+  (LoweringCode.t * ANF.varGen, string) result
 
 val allocateTypedParams :
   (AST.bindingId * AST.semanticType) list ->
   ANF.varGen ->
   ANF.typedParam list * ANF.varGen
 
-val convertFunction :
+val lowerFunction :
   CheckedAST.symbols ->
   CheckedAST.functionDef ->
   ANF.varGen ->
@@ -99,7 +85,7 @@ val convertFunction :
   LoweringPrimitives.variantLookup ->
   TypeRegistries.functionRegistry ->
   AST.moduleRegistry ->
-  (ANF.functionDef * ANF.varGen, string) result
+  (LoweringCode.definition * ANF.varGen, string) result
 
 val loweredRecursiveMemberRegistry :
   CheckedAST.functionDef list -> AST.loweredRecursiveMember FunctionIdMap.t
@@ -161,10 +147,7 @@ val mergeRegistriesWithTrace :
 
 val mergeRegistries : registries -> registries -> registries
 
-val extendFunctionRegistryWithConverted :
-  TypeRegistries.functionRegistry ->
-  ANF.functionDef list ->
-  TypeRegistries.functionRegistry
+val typeContext : registries -> RcTypeFacts.typeContext
 
 val convertFunctionsWithOwnershipWithTrace :
   (string -> float -> unit) option ->
@@ -186,15 +169,20 @@ val convertFunctions :
   registries ->
   ANF.varGen ->
   CheckedAST.functionDef list ->
-  (ANF.functionDef list * ANF.varGen, string) result
+  (SSAANF.functionDef list * ANF.varGen, string) result
 
-val convertExprToAnf :
+val lowerMainExpression :
   registries ->
   ANF.varGen ->
   CheckedAST.expr ->
-  (ANF.aExpr * ANF.varGen, string) result
+  (LoweringCode.t * ANF.varGen, string) result
 
 val registriesOfUserOnly : userOnlyResult -> registries
 
 val synthesizeEntryFunction :
-  AST.functionId -> string -> AST.semanticType -> ANF.aExpr -> ANF.functionDef
+  registries ->
+  AST.functionId ->
+  string ->
+  AST.semanticType ->
+  LoweringCode.t * ANF.varGen ->
+  (SSAANF.functionDef, string) result

@@ -3,7 +3,7 @@
 
 module A = ANF
 module R = TypeRegistries
-module K = Continuations
+module K = LoweringCode
 
 let ( let* ) = Result.bind
 
@@ -88,7 +88,7 @@ and boundAtom always ids sums typeNames inert expr gen env registry variants
       names modules
   with
   | Ok (atom, bindings, gen) ->
-      Ok (K.wrapBindings bindings (A.Return atom), atom, gen)
+      Ok (K.wrapBindings bindings (K.return atom), atom, gen)
   | Error _ -> (
       let lowerWithBranchLocalBinding () =
         let bound, gen = A.freshVar gen in
@@ -98,7 +98,7 @@ and boundAtom always ids sums typeNames inert expr gen env registry variants
         in
         Ok
           ( K.bindReturns expr (fun atom ->
-                A.Let (bound, A.Atom atom, A.Return (A.Var bound))),
+                K.let_ (bound, A.Atom atom, K.return (A.Var bound))),
             A.Var bound,
             gen )
       in
@@ -129,9 +129,9 @@ and boundAtom always ids sums typeNames inert expr gen env registry variants
                 K.returnsToTypedJumps bound resultType expr gen
               in
               Ok
-                ( A.Join
+                ( K.join
                     ( { A.id = bound; typ = resultType },
-                      A.Return (A.Var bound),
+                      K.return (A.Var bound),
                       entry ),
                   A.Var bound,
                   gen )

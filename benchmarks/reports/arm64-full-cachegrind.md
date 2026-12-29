@@ -14,7 +14,7 @@ Snapshots are independent. Stale values are retained for provenance and excluded
 
 | Language             | Version / compiler commit                                                          | Measured                         | Current rows | Audited current rows | Build flags                                              | Runtime flags       |
 | -------------------- | ---------------------------------------------------------------------------------- | -------------------------------- | ------------ | -------------------- | -------------------------------------------------------- | ------------------- |
-| Darklang             | 69c6cb34e9a8e54aaa5b138c1e669f2eb77e8443                                           | 2026-12-29T07:55:10+00:00        | 29/29        | 29/29                | not recorded                                             | not recorded        |
+| Darklang             | c49c9a74a2a6afd40ed51093f1cfd7c87f6b5aef                                           | 2026-12-29T09:43:08+00:00        | 29/29        | 29/29                | not recorded                                             | not recorded        |
 | Rust                 | rustc 1.98.0 (88d9e12ae 2026-08-18)                                                | 2026-09-30T22:49:24.673286+00:00 | 29/29        | 29/29                | rustc -C opt-level=3; Cargo --release --locked --offline | not recorded        |
 | Haskell              | The Glorious Glasgow Haskell Compilation System, version 9.10.3                    | 2026-09-30T23:16:41.656847+00:00 | 29/29        | 0/29                 | -O2, -j1, -fno-full-laziness                             | not recorded        |
 | Python               | Python 3.14.4                                                                      | 2026-09-30T22:51:43.939609+00:00 | 29/29        | 0/29                 | not recorded                                             | not recorded        |
@@ -66,7 +66,7 @@ Output validation alone does not establish algorithm parity.
 | string_equality |   1,168,065 |   1,481,761 | 194,765,556 |     66,991,847 |   543,387,761 |   6,803,761 |   2,981,067 |   5,951,367 |     769,239,043 (stale source) |
 | sum_to_n        |      53,551 |     264,794 |  10,940,691 |    942,413,274 |   901,837,453 |   4,250,461 |   9,547,733 |   9,589,288 |  26,390,505,010 (stale source) |
 | tak             |  48,001,739 | 391,113,710 | 431,125,109 | 10,869,237,783 | 2,843,356,975 | 359,863,181 | 499,215,239 | 692,436,379 | 474,568,017,657 (stale source) |
-| tinytemplate    |  38,751,808 |     421,440 |   2,164,752 |     65,544,848 |   538,603,746 |   1,250,860 |   1,258,729 |   2,850,619 |   5,677,129,280 (stale source) |
+| tinytemplate    |  38,751,800 |     421,440 |   2,164,752 |     65,544,848 |   538,603,746 |   1,250,860 |   1,258,729 |   2,850,619 |   5,677,129,280 (stale source) |
 | warden          |     371,814 |     274,791 |     737,195 |     58,390,299 |   530,637,964 |     248,878 |     645,878 |     583,637 |     292,693,946 (stale source) |
 
 ## Instructions relative to Rust
@@ -132,7 +132,7 @@ Geometric means are informational unless every included row is audited.
 
 | Language             | Instructions / Rust | Total instructions | Current rows | Parity     |
 | -------------------- | ------------------: | -----------------: | -----------: | ---------- |
-| Darklang             |              2.736x |        852,321,236 |        29/29 | audited    |
+| Darklang             |              2.736x |        852,321,228 |        29/29 | audited    |
 | Rust                 |              1.000x |        696,060,478 |        29/29 | audited    |
 | Haskell              |              4.808x |      1,799,447,198 |        29/29 | unaudited  |
 | Python               |            107.159x |     39,090,682,729 |        29/29 | unaudited  |

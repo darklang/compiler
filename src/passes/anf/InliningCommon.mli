@@ -11,16 +11,6 @@ type inliningConfig = {
 
 val defaultConfig : inliningConfig
 
-type functionInfo = {
-  func : ANF.functionDef;
-  calls : SpecializationIdentity.FunctionSet.t;
-  size : int;
-  isRecursive : bool;
-  hasClosures : bool;
-  hasTailCalls : bool;
-  isExternal : bool;
-}
-
 module TempMap : Map.S with type key = ANF.tempId
 
 val buildReverseCallGraph :
@@ -46,19 +36,9 @@ val findSCCs :
   SpecializationIdentity.FunctionSet.t FunctionIdMap.t ->
   SpecializationIdentity.FunctionSet.t list
 
-val findRecursiveFunctions :
-  ANF.functionDef list ->
-  SpecializationIdentity.FunctionSet.t FunctionIdMap.t ->
-  SpecializationIdentity.FunctionSet.t
-
-val buildFunctionInfoMap : ANF.functionDef list -> functionInfo FunctionIdMap.t
 val renameAtom : ANF.tempId TempMap.t -> ANF.atom -> ANF.atom
 val renameCExpr : ANF.tempId TempMap.t -> ANF.cExpr -> ANF.cExpr
 
-val renameExpr :
-  ANF.tempId TempMap.t -> ANF.varGen -> ANF.aExpr -> ANF.aExpr * ANF.varGen
-
-val shouldInline : functionInfo -> inliningConfig -> int -> bool
-
-val buildExternalCandidateInfoMap :
-  inliningConfig -> ANF.functionDef list -> functionInfo FunctionIdMap.t
+val isSimpleExternalCExpr : ANF.cExpr -> bool
+val isScalarRawReadExternalCExpr : ANF.cExpr -> bool
+val isScalarRawReadReturnType : AST.semanticType -> bool

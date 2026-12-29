@@ -65,17 +65,6 @@ let addAtomUses atom uses = match atom with Var id -> id :: uses | _ -> uses
 let cexprUses cexpr =
   ANFEffects.foldCExprTempIds (fun id uses -> id :: uses) cexpr []
 
-let rec exprUses uses = function
-  | Let (_, cexpr, body) -> exprUses (cexprUses cexpr @ uses) body
-  | Return atom | Jump (_, atom) -> addAtomUses atom uses
-  | If (condition, yes, no) ->
-      exprUses (exprUses (addAtomUses condition uses) yes) no
-  | Join (_, body, continuation) -> exprUses (exprUses uses body) continuation
-
-let rec splitLets lets = function
-  | Let (id, cexpr, body) -> splitLets ((id, cexpr) :: lets) body
-  | tail -> (List.rev lets, tail)
-
 (* little-endian encoding *)
 let addWord buffer value =
   for i = 0 to 7 do
@@ -298,8 +287,8 @@ let rootType defs id =
   | _ -> None
 
 (* Rewrite one run of lets ending in [tail]; [fresh] numbers new temps. *)
-let rewriteRun builder fresh lets tail =
-  let defs, consumers, isConstant, writesTo = analyze lets (exprUses [] tail) in
+let rewriteRun builder fresh lets outsideUses =
+  let defs, consumers, isConstant, writesTo = analyze lets outsideUses in
   let consumedOutside id =
     List.exists
       (function None -> true | Some consumer -> not (isConstant consumer))
@@ -317,7 +306,7 @@ let rewriteRun builder fresh lets tail =
             if List.length blocks >= minObjects then
               Option.iter
                 (fun blob ->
-                  let pointer = TempId (fresh ()) in
+                  let pointer = fresh () in
                   Hashtbl.replace replacements id (pointer, blob, typ))
                 (encode defs writesTo block tag blocks))
     lets;
@@ -373,7 +362,7 @@ let rewriteRun builder fresh lets tail =
           Hashtbl.replace live id ();
           mark (uses id @ Hashtbl.find_all writesOn id @ rest)
     in
-    mark (exprUses [] tail);
+    mark outsideUses;
     mark
       (List.filter_map
          (fun ((id, _) as binding) ->
@@ -385,40 +374,73 @@ let rewriteRun builder fresh lets tail =
            (not (removable binding)) || Hashtbl.mem live id)
          rewritten)
 
-let rec rewriteExpr builder fresh expr =
-  let lets, tail = splitLets [] expr in
-  let tail =
-    match tail with
-    | If (condition, yes, no) ->
-        If
-          ( condition,
-            rewriteExpr builder fresh yes,
-            rewriteExpr builder fresh no )
-    | Join (parameter, body, continuation) ->
-        Join
-          ( parameter,
-            rewriteExpr builder fresh body,
-            rewriteExpr builder fresh continuation )
-    | other -> other
-  in
-  let lets = Option.value ~default:lets (rewriteRun builder fresh lets tail) in
-  List.fold_right (fun (id, cexpr) body -> Let (id, cexpr, body)) lets tail
+module S = SSAANF
+module M = RcTypeFacts.TempMap
 
-let rewriteFunction builder (func : functionDef) =
-  let next = ref (ANF_to_MIR.maxTempIdInFunction func) in
+let terminatorUses = function
+  | S.Return atom | S.Branch (atom, _, _) -> addAtomUses atom []
+  | S.Jump (_, args) -> List.fold_right addAtomUses args []
+
+(* A value defined in a run can be read by its terminator or by a
+   successor. Mark those consumers before replacing any operations. *)
+let rewriteFunction builder (func : S.functionDef) =
+  let definitions =
+    S.LabelMap.fold
+      (fun label block definitions ->
+        List.fold_left (fun defs (id, _) -> M.add id label defs)
+          definitions block.S.operations)
+      func.S.blocks M.empty
+  in
+  let outside =
+    S.LabelMap.fold
+      (fun label block outside ->
+        let add ~terminator id outside =
+          match M.find_opt id definitions with
+          | Some source when terminator || source <> label ->
+              S.LabelMap.update source
+                (fun uses -> Some (id :: Option.value ~default:[] uses)) outside
+          | _ -> outside
+        in
+        let outside =
+          List.fold_left
+            (fun outside (_, operation) ->
+              ANFEffects.foldCExprTempIds (add ~terminator:false) operation outside)
+            outside block.S.operations
+        in
+        List.fold_right (add ~terminator:true) (terminatorUses block.S.terminator) outside)
+      func.S.blocks S.LabelMap.empty
+  in
+  let next = ref (S.freshValueGenerator func) in
+  let added = ref M.empty in
   let fresh () =
-    incr next;
-    !next
+    let id, rest = freshVar !next in
+    next := rest;
+    added := M.add id AST.TInternalRawPtr !added;
+    id
   in
-  { func with body = rewriteExpr builder fresh func.body }
+  let blocks =
+    S.LabelMap.mapi
+      (fun label block ->
+        let uses = Option.value ~default:[] (S.LabelMap.find_opt label outside) in
+        match rewriteRun builder fresh block.S.operations uses with
+        | None -> block
+        | Some operations -> { block with S.operations })
+      func.S.blocks
+  in
+  let types = M.union (fun _ original _ -> Some original) func.S.freshValueTypes !added in
+  { func with S.blocks; freshValueTypes = types }
 
-let rewriteProgram functionIds (Program (functions, main)) =
+let rewrite functionIds functions =
   match StringOrder.Map.find_opt builderName functionIds with
-  | None -> Program (functions, main)
+  | None -> functions
   | Some builder ->
-      Program
-        ( List.map
-            (fun (func : functionDef) ->
-              if func.id = builder then func else rewriteFunction builder func)
-            functions,
-          main )
+      List.map
+        (fun (func : S.functionDef) ->
+          let largeBlock =
+            S.LabelMap.exists
+              (fun _ block -> List.compare_length_with block.S.operations minObjects >= 0)
+              func.S.blocks
+          in
+          if func.S.id = builder || not largeBlock then func
+          else rewriteFunction builder func)
+        functions

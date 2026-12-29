@@ -1,35 +1,21 @@
 # Remaining SSA boundary work
 
-The production path in `src/driver/ANFPipeline.ml` converts structured ANF
-before reference-count insertion. Expression optimization, inlining,
-higher-order/direct-call specialization, generated result output, escape
-analysis, and reference-count insertion operate on high-level SSA. Call
-ownership contracts are checked on SSA before optimization. Loop-state ownership
-is inferred from each specialized SSA body, including the values entering
-a join. The native launch
-wrapper builds its SSA block directly using reachability in SSA and prebuilt LIR. The
-[pipeline](../compiler/pipeline.md) and [IR documentation](../compiler/intermediate-representations.md)
-own the implemented architecture.
+Checked lowering emits high-level SSA for program expressions, user
+functions, preambles, packages, and the standard library. Early dependency
+planning, external inlining templates, accumulator helper generation, and
+reference-count insertion operate on typed SSA blocks. The native launch
+wrapper also builds SSA directly. The [pipeline](../compiler/pipeline.md)
+owns the implemented architecture.
 
-## Remaining migration
+## Remaining ownership verification
 
-- Complete the ownership contract for managed joins and loops. Reference-count
-  insertion already uses edge liveness to transfer managed values and retain
-  borrowed projections. Represent each edge argument as an owned transfer or a
-  verified borrow. Verify each predecessor independently and ensure a borrow's
-  owner survives through the successor's last use. Preserve
-  path-local releases, returned accumulators, record reuse, closure captures,
-  raw slots and consuming terminal output.
-- Replace the ANF graph for early dependency planning and pruning with facts
-  available at checked lowering or SSA construction. Migrate external template
-  reachability and accumulator helper work.
-  Keep the accumulator rewrite separate until direct construction can emit its
-  generated helpers. Do not run one fixed-point iteration across two IRs.
-- Construct SSA directly from checked lowering, including expressions, lambdas,
-  monomorphization, list regions and ownership variants. Remove the converter,
-  structured ANF production paths and obsolete dumps/fixtures only after all
-  compiler entry points migrate. External templates and cache identities must
-  migrate with their consumers.
+Complete the ownership contract for managed joins and loops. Reference-count
+insertion uses edge liveness to transfer managed values and retain borrowed
+projections. Represent each edge argument as an owned transfer or a verified
+borrow. Verify each predecessor independently and ensure a borrow's owner
+survives through the successor's last use. Preserve path-local releases,
+returned accumulators, record reuse, closure captures, raw slots, and
+consuming terminal output.
 
 ## Invariants and acceptance
 

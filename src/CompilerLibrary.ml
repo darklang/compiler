@@ -9,7 +9,7 @@ let labelsForMode = function
       {
         P.parse = "  [frontend.parse] Parse...";
         typeCheck = "  [frontend.type-check] Type Checking (with stdlib env)...";
-        anf = "  [anf.lower] AST → ANF (user only)...";
+        anf = "  [ssa.lower] AST → SSA (user only)...";
         stageSuffix = "user only";
       }
   | O.TestExpression ->
@@ -17,7 +17,7 @@ let labelsForMode = function
         P.parse = "  [frontend.parse] Parse (test expr only)...";
         typeCheck =
           "  [frontend.type-check] Type Checking (with preamble env)...";
-        anf = "  [anf.lower] AST → ANF (test expr only)...";
+        anf = "  [ssa.lower] AST → SSA (test expr only)...";
         stageSuffix = "";
       }
 

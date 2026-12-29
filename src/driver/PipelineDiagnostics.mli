@@ -14,9 +14,6 @@ val buildMIROptimizeOptions :
 val shouldRunMIROptimize : MIROptimizationFacts.optimizeOptions -> bool
 val formatPassGroup : string -> (string * bool) list -> string
 
-val printANFProgram :
-  CompilerOptions.compilerOptions -> string -> ANF.program -> unit
-
 val printMIRProgram :
   CompilerOptions.compilerOptions -> string -> MIR.program -> unit
 

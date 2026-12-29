@@ -62,7 +62,7 @@ let owns library (func : LIR.functionDef) =
 let independent = token ()
 
 class compilationSession ?library ?(collectCodegenMetrics = false) () =
-  let anf = scoped C.anfDependencyKeyComparer in
+  let ssa = scoped C.ssaDependencyKeyComparer in
   let compiled = scoped C.compiledDependencyConfigComparer in
   let refined = table C.callAwareLirFunctionKeyComparer in
   let finalized = table C.finalizedArm64LirFunctionKeyComparer in
@@ -99,10 +99,10 @@ class compilationSession ?library ?(collectCodegenMetrics = false) () =
       Memo.getOrCompute x64 key (fun () ->
           X86_64_Encoding.encodeInstruction key)
 
-    method convertAnfDependencies (contextIdentity : Obj.t)
-        (key : C.anfDependencyKey)
+    method lowerSsaDependencies (contextIdentity : Obj.t)
+        (key : C.ssaDependencyKey)
         (convert : unit -> (AST_to_ANF.functionConversion, string) result) =
-      Memo.getOrCompute anf (contextIdentity, key) (fun () ->
+      Memo.getOrCompute ssa (contextIdentity, key) (fun () ->
           Result.map (fun converted -> (converted, token ())) (convert ()))
 
     method compileDependencies (dependencyIdentity : Obj.t)
@@ -263,9 +263,9 @@ class compilationSession ?library ?(collectCodegenMetrics = false) () =
 
     method arm64CodegenHitCount = !arm64CodegenHitCount
     method arm64CodegenMissCount = !arm64CodegenMissCount
-    method cachedAnfDependencyCount = Memo.count anf
-    method anfDependencyHitCount = Memo.hits anf
-    method anfDependencyMissCount = Memo.misses anf
+    method cachedSsaDependencyCount = Memo.count ssa
+    method ssaDependencyHitCount = Memo.hits ssa
+    method ssaDependencyMissCount = Memo.misses ssa
     method cachedCompiledDependencyCount = Memo.count compiled
     method compiledDependencyHitCount = Memo.hits compiled
     method compiledDependencyMissCount = Memo.misses compiled
@@ -306,7 +306,7 @@ class compilationSession ?library ?(collectCodegenMetrics = false) () =
       disposed <- true;
       arm64CodegenMetrics := [];
       Hashtbl.reset arm64LirOpMetrics;
-      Memo.dispose anf;
+      Memo.dispose ssa;
       Memo.dispose compiled;
       Memo.dispose refined;
       Memo.dispose finalized;

@@ -49,102 +49,6 @@ let defaultConfig =
   }
 
 (*
-   Information about a function for inlining decisions
-   Count of TempIds (Let bindings) in body
-   Calls itself directly
-   Contains ClosureAlloc or ClosureCall
-   Contains TailCall or ClosureTailCall
-   Body is available only as an inline candidate
-*)
-type functionInfo = {
-  func : functionDef;
-  calls : FS.t;
-  size : int;
-  isRecursive : bool;
-  hasClosures : bool;
-  hasTailCalls : bool;
-  isExternal : bool;
-}
-
-(*
-   Phase 1: Analysis - Build function info map
-   Properties used by call-graph construction and inlining eligibility.
-   Collecting them together keeps function analysis to one ANF traversal.
-*)
-type functionAnalysis = {
-  calls : FS.t;
-  size : int;
-  maxTempId : int;
-  hasClosures : bool;
-  hasTailCalls : bool;
-}
-
-let emptyAnalysis : functionAnalysis =
-  {
-    calls = FS.empty;
-    size = 0;
-    maxTempId = 0;
-    hasClosures = false;
-    hasTailCalls = false;
-  }
-
-let rec analyzeExpr expr : functionAnalysis =
-  match expr with
-  | Let (TempId tempId, cexpr, body) -> (
-      let bodyAnalysis = analyzeExpr body in
-      let letAnalysis =
-        {
-          bodyAnalysis with
-          size = bodyAnalysis.size + 1;
-          maxTempId = max tempId bodyAnalysis.maxTempId;
-        }
-      in
-      match cexpr with
-      | Call (name, _) | BorrowedCall (name, _) ->
-          { letAnalysis with calls = FS.add name letAnalysis.calls }
-      | TailCall (name, _) ->
-          {
-            letAnalysis with
-            calls = FS.add name letAnalysis.calls;
-            hasTailCalls = true;
-          }
-      | ClosureTailCall _ ->
-          { letAnalysis with hasClosures = true; hasTailCalls = true }
-      | IndirectTailCall _ -> { letAnalysis with hasTailCalls = true }
-      | ClosureAlloc _ | ClosureCall _ ->
-          { letAnalysis with hasClosures = true }
-      | _ -> letAnalysis)
-  | Jump (TempId target, atom) ->
-      let value = analyzeExpr (Return atom) in
-      { value with maxTempId = max target value.maxTempId; size = 1 }
-  | Join (parameter, continuation, entry) ->
-      let body = analyzeExpr continuation in
-      let entry = analyzeExpr entry in
-      let (TempId parameterId) = parameter.id in
-      {
-        calls = FS.union body.calls entry.calls;
-        size = 1 + body.size + entry.size;
-        maxTempId = max parameterId (max body.maxTempId entry.maxTempId);
-        hasClosures = body.hasClosures || entry.hasClosures;
-        hasTailCalls = body.hasTailCalls || entry.hasTailCalls;
-      }
-  | Return (Var (TempId tempId)) -> { emptyAnalysis with maxTempId = tempId }
-  | Return _ -> emptyAnalysis
-  | If (condition, yes, no) ->
-      let yes = analyzeExpr yes in
-      let no = analyzeExpr no in
-      let conditionMaxTempId =
-        match condition with Var (TempId tempId) -> tempId | _ -> 0
-      in
-      {
-        calls = FS.union yes.calls no.calls;
-        size = yes.size + no.size;
-        maxTempId = max conditionMaxTempId (max yes.maxTempId no.maxTempId);
-        hasClosures = yes.hasClosures || no.hasClosures;
-        hasTailCalls = yes.hasTailCalls || no.hasTailCalls;
-      }
-
-(*
    Mutual Recursion Detection via SCC (Strongly Connected Components)
    Uses Kosaraju's algorithm to find SCCs in the call graph
    Build reverse call graph: Map<callee, Set<callers>>
@@ -213,87 +117,6 @@ let findSCCs names graph =
       (FS.empty, []) finishOrder
   in
   sccs
-
-(*
-   Find all functions involved in mutual recursion (in SCCs of size > 1)
-   or direct self-recursion (calls itself)
-   Functions in SCCs of size > 1 (mutual recursion)
-   Functions that call themselves (direct recursion)
-*)
-let findRecursiveFunctions funcs graph =
-  let names = FS.of_list (List.map (fun (f : functionDef) -> f.id) funcs) in
-  let sccs = findSCCs names graph in
-  let mutuallyRecursive =
-    List.fold_left FS.union FS.empty
-      (List.filter (fun scc -> FS.cardinal scc > 1) sccs)
-  in
-  let directlyRecursive =
-    List.filter
-      (fun (f : functionDef) ->
-        FS.mem f.id (Option.value (F.tryFind f.id graph) ~default:FS.empty))
-      funcs
-    |> List.map (fun (f : functionDef) -> f.id)
-    |> FS.of_list
-  in
-  FS.union mutuallyRecursive directlyRecursive
-
-(*
-   Build function info for a single function
-*)
-let buildFunctionInfo recursiveFuncs (func : functionDef)
-    (analysis : functionAnalysis) : functionInfo =
-  {
-    func;
-    calls = analysis.calls;
-    size = analysis.size;
-    isRecursive = FS.mem func.id recursiveFuncs;
-    hasClosures = analysis.hasClosures;
-    hasTailCalls = analysis.hasTailCalls;
-    isExternal = false;
-  }
-
-(*
-   Analyze all functions once, building the inlining map while also finding the
-   highest TempId needed to initialize the inliner's fresh-variable generator.
-*)
-let buildFunctionInfoMapAndMaxTempId funcs =
-  let analyzedFuncs =
-    List.map (fun (func : functionDef) -> (func, analyzeExpr func.body)) funcs
-  in
-  let graph =
-    F.ofList
-      (List.map
-         (fun ((func : functionDef), (analysis : functionAnalysis)) ->
-           (func.id, analysis.calls))
-         analyzedFuncs)
-  in
-  let recursiveFuncs = findRecursiveFunctions funcs graph in
-  let infoMap =
-    F.ofList
-      (List.map
-         (fun ((func : functionDef), analysis) ->
-           (func.id, buildFunctionInfo recursiveFuncs func analysis))
-         analyzedFuncs)
-  in
-  let maxTempId =
-    List.fold_left
-      (fun maximum ((func : functionDef), (analysis : functionAnalysis)) ->
-        let functionMax =
-          List.fold_left
-            (fun current (param : typedParam) ->
-              let (TempId id) = param.id in
-              max current id)
-            analysis.maxTempId func.typedParams
-        in
-        max maximum functionMax)
-      0 analyzedFuncs
-  in
-  (infoMap, maxTempId)
-
-(*
-   Build function info map for all functions
-*)
-let buildFunctionInfoMap funcs = fst (buildFunctionInfoMapAndMaxTempId funcs)
 
 (*
    Phase 2: TempId Renaming - Avoid variable conflicts when inlining
@@ -396,40 +219,6 @@ let renameCExpr mapping cexpr =
    Rename the CExpr (uses old mapping for references)
    Rename the body (uses new mapping including this binding)
 *)
-let rec renameExpr mapping varGen = function
-  | Let (tid, cexpr, body) ->
-      let newTid, varGen = freshVar varGen in
-      let mappingNew = TempMap.add tid newTid mapping in
-      let cexpr = renameCExpr mapping cexpr in
-      let body, varGen = renameExpr mappingNew varGen body in
-      (Let (newTid, cexpr, body), varGen)
-  | Jump (target, atom) ->
-      let target =
-        Option.value (TempMap.find_opt target mapping) ~default:target
-      in
-      (Jump (target, renameAtom mapping atom), varGen)
-  | Join (parameter, continuation, entry) ->
-      let newId, next = freshVar varGen in
-      let mapping = TempMap.add parameter.id newId mapping in
-      let body, afterBody = renameExpr mapping next continuation in
-      let entry, final = renameExpr mapping afterBody entry in
-      (Join ({ parameter with id = newId }, body, entry), final)
-  | Return atom -> (Return (renameAtom mapping atom), varGen)
-  | If (condition, yes, no) ->
-      let yes, afterYes = renameExpr mapping varGen yes in
-      let no, final = renameExpr mapping afterYes no in
-      (If (renameAtom mapping condition, yes, no), final)
-
-(*
-   Eligibility shared by SSA inlining and external candidate selection
-   Check if a function should be inlined
-*)
-let shouldInline (info : functionInfo) config depth =
-  info.size <= config.maxFunctionSize
-  && (not (String.starts_with ~prefix:"Darklang.Stdlib.Json.__" info.func.name))
-  && (not info.isRecursive) && (not info.hasClosures) && (not info.hasTailCalls)
-  && depth < config.maxInlineDepth
-
 let isSimpleExternalCExpr = function
   | Atom _ | TypedAtom _ | Prim _ | UnaryPrim _ | IfValue _ | TupleGet _
   | StringConcat _ | CanonicalBufferEq _ | FloatSqrt _ | FloatAbs _ | FloatNeg _
@@ -444,13 +233,6 @@ let isScalarRawReadExternalCExpr cexpr =
   | RawGet _ | RawGetByte _ | StringToRawPtr _ -> true
   | _ -> false
 
-let rec isExternalExprWith isAllowed = function
-  | Let (_, cexpr, body) -> isAllowed cexpr && isExternalExprWith isAllowed body
-  | Return _ -> true
-  | Jump _ | Join _ | If _ -> false
-
-let isSimpleExternalExpr expr = isExternalExprWith isSimpleExternalCExpr expr
-
 let isScalarRawReadReturnType = function
   | AST.TInt8 | AST.TInt16 | AST.TInt32 | AST.TInt64 | AST.TInt128 | AST.TInt
   | AST.TUInt8 | AST.TUInt16 | AST.TUInt32 | AST.TUInt64 | AST.TUInt128
@@ -460,22 +242,3 @@ let isScalarRawReadReturnType = function
   | AST.TTuple _ | AST.TRecord _ | AST.TSum _ | AST.TList _ | AST.TDict _
   | AST.TStream _ | AST.TVar _ | AST.TInferenceVar _ ->
       false
-
-let shouldUseExternalCandidate (info : functionInfo) config =
-  shouldInline info config 0 && FS.is_empty info.calls
-  && (isSimpleExternalExpr info.func.body
-     || isScalarRawReadReturnType info.func.returnType
-        && isExternalExprWith isScalarRawReadExternalCExpr info.func.body)
-
-(*
-   Analyze and qualify external functions once so user-program inlining can
-   reuse the metadata without traversing stdlib bodies on every compilation.
-*)
-let buildExternalCandidateInfoMap config functions =
-  F.fold
-    (fun candidates name info ->
-      if shouldUseExternalCandidate info config then
-        F.add name { info with isExternal = true } candidates
-      else candidates)
-    F.empty
-    (buildFunctionInfoMap functions)

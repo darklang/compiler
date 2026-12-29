@@ -208,20 +208,8 @@ let testGenericPureEnumBindingDoesNotGetAutomaticDec () =
     "Generic pure enum binding should classify from variant metadata and must \
      not get automatic RefCountDec"
 
-let conversion func funcReg : AST_to_ANF.conversionResult =
-  {
-    AST_to_ANF.program = Program ([ func ], Return UnitLiteral);
-    ownershipContracts = FunctionIdMap.empty;
-    recursiveMembers = FunctionIdMap.empty;
-    typeReg = M.empty;
-    recordFieldsReg = M.empty;
-    recordTypeParamsReg = M.empty;
-    variantLookup = M.empty;
-    rcSumShapeReg = M.empty;
-    funcReg;
-    funcParams = M.empty;
-    moduleRegistry = M.empty;
-  }
+let context funcReg =
+  RcTypeFacts.create M.empty M.empty M.empty funcReg M.empty
 
 let testProgramRcFreshTempsFollowExistingProgramTemps () =
   let low = TempId 1000 and high = TempId 6000 in
@@ -229,13 +217,10 @@ let testProgramRcFreshTempsFollowExistingProgramTemps () =
     Let
       (low, Atom (int 0L), Let (high, call "makeString" [], Return UnitLiteral))
   in
-  let input =
-    conversion
-      (functionWith "freshTempBoundary" [] AST.TUnit body)
-      (functionRegistry [ ("makeString", AST.TFunction ([], AST.TString)) ])
-  in
+  let ctx = context
+      (functionRegistry [ ("makeString", AST.TFunction ([], AST.TString)) ]) in
   let func = functionWith "freshTempBoundary" [] AST.TUnit body in
-  let* transformed = transform (RcTypeFacts.createContext input) func in
+  let* transformed = transform ctx func in
   let definitions =
     SSAANF.LabelMap.bindings transformed.SSAANF.blocks
     |> List.concat_map (fun (_, (block : SSAANF.block)) ->
@@ -267,8 +252,8 @@ let testProgramRcRejectsDriftedOwnershipContract () =
       [ param (TempId 0) AST.TInt64 ]
       AST.TInt64 (Return (Var (TempId 0)))
   in
-  let input =
-    conversion func
+  let ctx =
+    context
       (functionRegistry
          [ ("driftedOwnership", AST.TFunction ([ AST.TInt64 ], AST.TInt64)) ])
   in
@@ -278,17 +263,10 @@ let testProgramRcRejectsDriftedOwnershipContract () =
       result = OwnedIR.UnmanagedCallResult;
     }
   in
-  let input =
-    {
-      input with
-      AST_to_ANF.ownershipContracts =
-        FunctionIdMap.ofList [ (func.ANF.id, signature) ];
-    }
-  in
-  let ctx = RcTypeFacts.createContext input in
+  let contracts = FunctionIdMap.ofList [ (func.ANF.id, signature) ] in
   let* lowered = SSAANF.convertFunctionBeforeRC 0 ctx func in
   match
-    RcSSAContractVerification.verify ctx input.AST_to_ANF.ownershipContracts
+    RcSSAContractVerification.verify ctx contracts
       [ lowered ]
   with
   | Error message
