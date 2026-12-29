@@ -756,7 +756,7 @@ let lowerMatch (toANFCore : LoweringCallbacks.expressionLowerer)
     | C.PVariable name ->
         let id, gen = A.freshVar gen in
         let* body, gen = anf body gen (R.BindingMap.add name (id, typ) env) in
-        Ok (LoweringCode.let_ (id, A.Atom source, body), gen)
+        Ok (K.let_ (id, A.Atom source, body), gen)
     | C.PConstructor (id, pats) -> (
         match pats with
         | [] -> anf body gen env
@@ -977,7 +977,7 @@ let lowerMatch (toANFCore : LoweringCallbacks.expressionLowerer)
       Ok
         ( K.wrapBindings (List.rev bindings)
             (K.bindReturns guardExpression (fun _ ->
-                 LoweringCode.branch (condition, body, elseExpr))),
+                 K.branch (condition, body, elseExpr))),
           gen )
   in
   let rec buildPatternComparison pat source patType gen =
@@ -1235,7 +1235,7 @@ let lowerMatch (toANFCore : LoweringCallbacks.expressionLowerer)
     | [] -> (body, gen)
     | _ ->
         let condition, bindings, gen = combinedChecks conditions gen in
-        (K.wrapBindings bindings (LoweringCode.branch (condition, body, elseExpr)), gen)
+        (K.wrapBindings bindings (K.branch (condition, body, elseExpr)), gen)
   in
   let compileListPatternWithChecks pats source typ env body elseExpr gen =
     match typ with
@@ -1245,10 +1245,10 @@ let lowerMatch (toANFCore : LoweringCallbacks.expressionLowerer)
             let id, gen = A.freshVar gen in
             let* body, gen = anf body gen env in
             Ok
-              ( LoweringCode.let_
+              ( K.let_
                   ( id,
                     A.Prim (A.Eq, source, int 0L),
-                    LoweringCode.branch (A.Var id, body, elseExpr) ),
+                    K.branch (A.Var id, body, elseExpr) ),
                 gen )
         | [ pat ] ->
             let length, gen = A.freshVar gen in
@@ -1265,10 +1265,10 @@ let lowerMatch (toANFCore : LoweringCallbacks.expressionLowerer)
                   let check, gen = A.freshVar gen in
                   let* body, gen = anf body gen env in
                   Ok
-                    ( LoweringCode.let_
+                    ( K.let_
                         ( check,
                           literalComparison pat value,
-                          LoweringCode.branch (A.Var check, body, elseExpr) ),
+                          K.branch (A.Var check, body, elseExpr) ),
                       gen )
               | C.PTuple _ | C.PConstructor _ | C.PList _ | C.PListCons _ ->
                   let* env, comparisonBindings, nested, condition, gen =
@@ -1280,7 +1280,7 @@ let lowerMatch (toANFCore : LoweringCallbacks.expressionLowerer)
                     ( K.wrapBindings comparisonBindings
                         (match condition with
                         | None -> body
-                        | Some condition -> LoweringCode.branch (condition, body, elseExpr)),
+                        | Some condition -> K.branch (condition, body, elseExpr)),
                       gen )
               | _ ->
                   Error
@@ -1295,7 +1295,7 @@ let lowerMatch (toANFCore : LoweringCallbacks.expressionLowerer)
                           [ source ] ) );
                     (check, A.Prim (A.Eq, A.Var length, int 1L));
                   ]
-                  (LoweringCode.branch (A.Var check, K.wrapBindings bindings matched, elseExpr)),
+                  (K.branch (A.Var check, K.wrapBindings bindings matched, elseExpr)),
                 gen )
         | _ ->
             let length, gen = A.freshVar gen in
@@ -1380,7 +1380,7 @@ let lowerMatch (toANFCore : LoweringCallbacks.expressionLowerer)
             let body, gen = guardChecks conditions body elseExpr gen in
             Ok
               ( K.wrapBindings headers
-                  (LoweringCode.branch (A.Var check, K.wrapBindings bindings body, elseExpr)),
+                  (K.branch (A.Var check, K.wrapBindings bindings body, elseExpr)),
                 gen ))
     | _ -> Ok (elseExpr, gen)
   in
@@ -1454,7 +1454,7 @@ let lowerMatch (toANFCore : LoweringCallbacks.expressionLowerer)
             let* body, gen =
               anf body gen (R.BindingMap.add name (id, typ) env)
             in
-            Ok (LoweringCode.let_ (id, A.Atom source, body), gen)
+            Ok (K.let_ (id, A.Atom source, body), gen)
         | C.PWildcard -> anf body gen env
         | _ -> Error "Tail pattern in list cons must be variable or wildcard")
     | [ pat ]
@@ -1535,7 +1535,7 @@ let lowerMatch (toANFCore : LoweringCallbacks.expressionLowerer)
             match guard with
             | None -> body
             | Some (id, expression) ->
-                LoweringCode.let_ (id, expression, LoweringCode.branch (A.Var id, body, elseExpr))
+                K.let_ (id, expression, K.branch (A.Var id, body, elseExpr))
           in
           Ok (K.wrapBindings bindings (K.wrapBindings tupleBindings body), gen)
         in
@@ -1544,10 +1544,10 @@ let lowerMatch (toANFCore : LoweringCallbacks.expressionLowerer)
           K.wrapBindings [ (ptr, A.Prim (A.BitAnd, source, int (-8L))) ] branch
         in
         Ok
-          ( LoweringCode.let_
+          ( K.let_
               ( notEmpty,
                 A.Prim (A.Neq, source, int 0L),
-                LoweringCode.branch (A.Var notEmpty, inner, elseExpr) ),
+                K.branch (A.Var notEmpty, inner, elseExpr) ),
             gen )
     | _ ->
         let length, gen = A.freshVar gen in
@@ -1657,7 +1657,7 @@ let lowerMatch (toANFCore : LoweringCallbacks.expressionLowerer)
         in
         Ok
           ( K.wrapBindings headers
-              (LoweringCode.branch
+              (K.branch
                  ( A.Var check,
                    K.wrapBindings (headBindings @ tailBindings) body,
                    elseExpr )),
@@ -1853,21 +1853,21 @@ let lowerMatch (toANFCore : LoweringCallbacks.expressionLowerer)
     match stages with
     | [] -> (thenExpr, gen)
     | [ (bindings, condition) ] ->
-        (K.wrapBindings bindings (LoweringCode.branch (condition, thenExpr, elseExpr)), gen)
+        (K.wrapBindings bindings (K.branch (condition, thenExpr, elseExpr)), gen)
     | _ ->
         let result, gen = A.freshVar gen in
         let rec entry = function
-          | [] -> LoweringCode.jump (result, A.BoolLiteral true)
+          | [] -> K.jump (result, A.BoolLiteral true)
           | [ (bindings, condition) ] ->
-              K.wrapBindings bindings (LoweringCode.jump (result, condition))
+              K.wrapBindings bindings (K.jump (result, condition))
           | (bindings, condition) :: rest ->
               K.wrapBindings bindings
-                (LoweringCode.branch
-                   (condition, entry rest, LoweringCode.jump (result, A.BoolLiteral false)))
+                (K.branch
+                   (condition, entry rest, K.jump (result, A.BoolLiteral false)))
         in
-        ( LoweringCode.join
+        ( K.join
             ( { A.id = result; typ = AST.TBool },
-              LoweringCode.branch (A.Var result, thenExpr, elseExpr),
+              K.branch (A.Var result, thenExpr, elseExpr),
               entry stages ),
           gen )
   in
@@ -2015,12 +2015,12 @@ let lowerMatch (toANFCore : LoweringCallbacks.expressionLowerer)
       Option.value ~default:"<unknown>" (formatMatchValueForError scrutinee)
     in
     let id, gen = A.freshVar gen in
-    ( LoweringCode.let_
+    ( K.let_
         ( id,
           A.RuntimeError
             ("Non-exhaustive match: No matching case found for value " ^ value
            ^ " in match expression"),
-          LoweringCode.return (A.Var id) ),
+          K.return (A.Var id) ),
       gen )
   in
   let resultType =
@@ -2157,7 +2157,7 @@ let lowerMatch (toANFCore : LoweringCallbacks.expressionLowerer)
                   in
                   let* elseExpr, gen = buildChain rest gen in
                   Ok
-                    ( K.wrapBindings bindings (LoweringCode.branch (condition, body, elseExpr)),
+                    ( K.wrapBindings bindings (K.branch (condition, body, elseExpr)),
                       gen )
               | Some (condition, bindings, gen), Some guard ->
                   withRest rest gen @@ fun elseExpr gen ->
@@ -2166,7 +2166,7 @@ let lowerMatch (toANFCore : LoweringCallbacks.expressionLowerer)
                       scrutType env gen elseExpr
                   in
                   Ok
-                    ( K.wrapBindings bindings (LoweringCode.branch (condition, body, elseExpr)),
+                    ( K.wrapBindings bindings (K.branch (condition, body, elseExpr)),
                       gen )))
   (* an arm copies the rest of the match into each test that can fail, so n
      such arms copied the last one 2^n times. a rest that is copied and isn't
@@ -2177,7 +2177,7 @@ let lowerMatch (toANFCore : LoweringCallbacks.expressionLowerer)
        numbers its temps as before *)
     let (A.VarGen next) = gen in
     let placeholder = A.TempId (-1 - next) in
-    let* arm, gen = compile (LoweringCode.jump (placeholder, A.UnitLiteral)) gen in
+    let* arm, gen = compile (K.jump (placeholder, A.UnitLiteral)) gen in
     match
       if K.jumpsTo placeholder arm < 2 || K.isSmall 8 elseExpr then None
       else Lazy.force resultType
@@ -2187,14 +2187,14 @@ let lowerMatch (toANFCore : LoweringCallbacks.expressionLowerer)
         let join, gen = A.freshVar gen in
         let exit, gen = A.freshVar gen in
         let arm =
-          K.replaceJumps placeholder (LoweringCode.jump (join, A.UnitLiteral)) arm
+          K.replaceJumps placeholder (K.jump (join, A.UnitLiteral)) arm
         in
         let entry, gen =
           K.returnsToTypedJumps exit typ
-            (LoweringCode.join ({ A.id = join; typ = AST.TUnit }, elseExpr, arm))
+            (K.join ({ A.id = join; typ = AST.TUnit }, elseExpr, arm))
             gen
         in
-        Ok (LoweringCode.join ({ A.id = exit; typ }, LoweringCode.return (A.Var exit), entry), gen)
+        Ok (K.join ({ A.id = exit; typ }, K.return (A.Var exit), entry), gen)
   in
   let* chain, gen = buildChain cases gen in
   Ok

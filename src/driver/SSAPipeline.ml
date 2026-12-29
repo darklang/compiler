@@ -83,7 +83,11 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
   in
   let preSpecializationContext =
     AST_to_ANF.typeContext
-      { registries with AST_to_ANF.funcReg = SSAANF.extendRegistry functions registries.AST_to_ANF.funcReg }
+      {
+        registries with
+        AST_to_ANF.funcReg =
+          SSAANF.extendRegistry functions registries.AST_to_ANF.funcReg;
+      }
   in
   let ssaBeforeSpecialization =
     SSAIntrinsics.canonicalize registries.AST_to_ANF.functionIds
@@ -93,9 +97,11 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
   let accumulatorStart = elapsed () in
   let initialSSA =
     if anfOptions.ANFConstants.enableTailRecursionModuloOperation then (
-      if verbosity >= 1 then Output.println "  [ssa.accumulators] SSA Accumulator Lowering...";
+      if verbosity >= 1 then
+        Output.println "  [ssa.accumulators] SSA Accumulator Lowering...";
       SSAAccumulatorLowering.lower nextFunctionOrdinal anfOptimizeContext
-        singletonRecursiveNames externalOptimizationFunctions ssaBeforeSpecialization)
+        singletonRecursiveNames externalOptimizationFunctions
+        ssaBeforeSpecialization)
     else ssaBeforeSpecialization
   in
   let duration = elapsed () -. accumulatorStart in
@@ -108,8 +114,12 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
          options.dumpFunction options.dumpIRSummary initialSSA);
     Output.println "");
   let preSpecializationContext =
-    { preSpecializationContext with RcTypeFacts.funcReg =
-        SSAANF.extendRegistry initialSSA preSpecializationContext.RcTypeFacts.funcReg }
+    {
+      preSpecializationContext with
+      RcTypeFacts.funcReg =
+        SSAANF.extendRegistry initialSSA
+          preSpecializationContext.RcTypeFacts.funcReg;
+    }
   in
   let* ssaBeforeSpecialization =
     match resultOutput with
@@ -163,16 +173,21 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
     if options.disableInlining || FunctionIdMap.isEmpty externalInlineCandidates
     then FunctionIdMap.empty
     else
-      let targets = SSACallGraph.referencesFromFunctions ssaBeforeSpecialization in
+      let targets =
+        SSACallGraph.referencesFromFunctions ssaBeforeSpecialization
+      in
       let rec relevant found = function
         | [] -> found
-        | id :: rest when FunctionIdMap.containsKey id found -> relevant found rest
+        | id :: rest when FunctionIdMap.containsKey id found ->
+            relevant found rest
         | id :: rest -> (
             match FunctionIdMap.tryFind id externalInlineCandidates with
             | None -> relevant found rest
             | Some template ->
-                relevant (FunctionIdMap.add id template found)
-                  (F.elements (SSACallGraph.addReferences template F.empty) @ rest))
+                relevant
+                  (FunctionIdMap.add id template found)
+                  (F.elements (SSACallGraph.addReferences template F.empty)
+                  @ rest))
       in
       relevant FunctionIdMap.empty (F.elements targets)
   in
@@ -182,8 +197,8 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
     if options.disableInlining then ssaBeforeSpecialization
     else
       SSAInlining.inlineProgramWithExternalCandidatesAndExclusions
-        inliningConfig externals
-        nonInlineableFunctionNames initialSSA ssaBeforeSpecialization
+        inliningConfig externals nonInlineableFunctionNames initialSSA
+        ssaBeforeSpecialization
   in
   let inlineElapsed = elapsed () -. inlineStart in
   recordPassTiming passTimingRecorder "SSA Inlining" inlineElapsed;
@@ -210,7 +225,8 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
   let higherOrder =
     if
       options.disableInlining
-      || FunctionIdMap.isEmpty higherOrder.SSAHigherOrderSpecialization.cloneOrigins
+      || FunctionIdMap.isEmpty
+           higherOrder.SSAHigherOrderSpecialization.cloneOrigins
     then higherOrder
     else
       {
@@ -220,8 +236,7 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
             (fun id ->
               FunctionIdMap.containsKey id
                 higherOrder.SSAHigherOrderSpecialization.cloneOrigins)
-            inliningConfig externals
-            nonInlineableFunctionNames initialSSA
+            inliningConfig externals nonInlineableFunctionNames initialSSA
             higherOrder.SSAHigherOrderSpecialization.functions;
       }
   in
@@ -267,9 +282,12 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
     recordPassTiming passTimingRecorder "SSA Escape Analysis" escapeElapsed;
   elapsedDetail (not options.disableANFOpt) escapeElapsed;
   let specializedRegistry =
-    SSAANF.extendRegistry ssaAfterEscape preSpecializationContext.RcTypeFacts.funcReg
+    SSAANF.extendRegistry ssaAfterEscape
+      preSpecializationContext.RcTypeFacts.funcReg
   in
-  let ctx = { preSpecializationContext with RcTypeFacts.funcReg = specializedRegistry } in
+  let ctx =
+    { preSpecializationContext with RcTypeFacts.funcReg = specializedRegistry }
+  in
   if verbosity >= 1 then
     Output.println "  [ssa.reference-counts] Reference Count Insertion...";
   let rcStart = elapsed () in
@@ -328,15 +346,17 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
         match FunctionIdMap.tryFind ssa.SSAANF.id owningEntries with
         | None ->
             [
-              RcSSARefCountInsertion.insertBlockLocal ~ownListWalks ctx frontierParams
-                RcSSARefCountInsertion.Plain ssa;
+              RcSSARefCountInsertion.insertBlockLocal ~ownListWalks ctx
+                frontierParams RcSSARefCountInsertion.Plain ssa;
             ]
         | Some owning ->
             let borrowing =
-              RcSSARefCountInsertion.insertBlockLocal ~ownListWalks ctx frontierParams
+              RcSSARefCountInsertion.insertBlockLocal ~ownListWalks ctx
+                frontierParams
                 (RcSSARefCountInsertion.RedirectTo
                    ( owning.SSAANF.id,
-                     RcSSARefCountInsertion.ownedParams ~ownListWalks ctx owningParams ssa ))
+                     RcSSARefCountInsertion.ownedParams ~ownListWalks ctx
+                       owningParams ssa ))
                 ssa
             in
             if
@@ -346,9 +366,9 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
             then
               [
                 borrowing;
-                RcSSARefCountInsertion.insertBlockLocal ~ownListWalks ctx owningParams
-                  (RcSSARefCountInsertion.OwningEntry ssa.SSAANF.id)
-                  owning;
+                RcSSARefCountInsertion.insertBlockLocal ~ownListWalks ctx
+                  owningParams
+                  (RcSSARefCountInsertion.OwningEntry ssa.SSAANF.id) owning;
               ]
             else [ borrowing ])
       loopStates

@@ -27,7 +27,10 @@ val join : ANF.typedParam * t * t -> t
 val isSupportedJoinArgumentType : AST.semanticType -> bool
 val bindReturns : t -> (ANF.atom -> t) -> t
 val wrapBindings : (ANF.tempId * ANF.cExpr) list -> t -> t
-val returnsToTypedJumps : ANF.tempId -> AST.semanticType -> t -> ANF.varGen -> t * ANF.varGen
+
+val returnsToTypedJumps :
+  ANF.tempId -> AST.semanticType -> t -> ANF.varGen -> t * ANF.varGen
+
 val jumpsTo : ANF.tempId -> t -> int
 val replaceJumps : ANF.tempId -> t -> t -> t
 val isSmall : int -> t -> bool

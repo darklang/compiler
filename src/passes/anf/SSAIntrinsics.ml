@@ -63,26 +63,49 @@ let canonicalize functionIds functions definitions =
           let blocks =
             S.LabelMap.map
               (fun block ->
-                { block with S.operations =
-                    List.map (fun (id, operation) ->
-                        (id, canonicalizeCExpr intrinsics operation)) block.S.operations })
+                {
+                  block with
+                  S.operations =
+                    List.map
+                      (fun (id, operation) ->
+                        (id, canonicalizeCExpr intrinsics operation))
+                      block.S.operations;
+                })
               func.S.blocks
           in
           { func with S.blocks }
-      | Some intrinsic ->
+      | Some intrinsic -> (
           match func.S.typedParams with
           | [ left; right ]
-            when left.typ = intrinsic.operandType && right.typ = intrinsic.operandType
+            when left.typ = intrinsic.operandType
+                 && right.typ = intrinsic.operandType
                  && func.S.returnType = intrinsic.operandType ->
               let result, _ = freshVar (S.freshValueGenerator func) in
               let block : S.block =
-                { S.label = func.S.entry; parameters = [];
-                  operations = [ (result, Prim (intrinsic.operation, Var left.id, Var right.id)) ];
-                  terminator = S.Return (Var result) }
+                {
+                  S.label = func.S.entry;
+                  parameters = [];
+                  operations =
+                    [
+                      ( result,
+                        Prim (intrinsic.operation, Var left.id, Var right.id) );
+                    ];
+                  terminator = S.Return (Var result);
+                }
               in
-              { func with S.blocks = S.LabelMap.singleton block.S.label block;
+              {
+                func with
+                S.blocks = S.LabelMap.singleton block.S.label block;
                 freshValueTypes =
-                  M.of_list [ (left.id, left.typ); (right.id, right.typ); (result, func.S.returnType) ] }
+                  M.of_list
+                    [
+                      (left.id, left.typ);
+                      (right.id, right.typ);
+                      (result, func.S.returnType);
+                    ];
+              }
           | _ ->
-              Crash.crash ("Arithmetic intrinsic adapter " ^ func.S.name ^ " has an unexpected SSA signature"))
+              Crash.crash
+                ("Arithmetic intrinsic adapter " ^ func.S.name
+               ^ " has an unexpected SSA signature")))
     definitions

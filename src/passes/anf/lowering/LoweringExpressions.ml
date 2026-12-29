@@ -88,7 +88,7 @@ and boundAtom always ids sums typeNames inert expr gen env registry variants
       names modules
   with
   | Ok (atom, bindings, gen) ->
-      Ok (K.wrapBindings bindings (LoweringCode.return atom), atom, gen)
+      Ok (K.wrapBindings bindings (K.return atom), atom, gen)
   | Error _ -> (
       let lowerWithBranchLocalBinding () =
         let bound, gen = A.freshVar gen in
@@ -98,7 +98,7 @@ and boundAtom always ids sums typeNames inert expr gen env registry variants
         in
         Ok
           ( K.bindReturns expr (fun atom ->
-                LoweringCode.let_ (bound, A.Atom atom, LoweringCode.return (A.Var bound))),
+                K.let_ (bound, A.Atom atom, K.return (A.Var bound))),
             A.Var bound,
             gen )
       in
@@ -129,9 +129,9 @@ and boundAtom always ids sums typeNames inert expr gen env registry variants
                 K.returnsToTypedJumps bound resultType expr gen
               in
               Ok
-                ( LoweringCode.join
+                ( K.join
                     ( { A.id = bound; typ = resultType },
-                      LoweringCode.return (A.Var bound),
+                      K.return (A.Var bound),
                       entry ),
                   A.Var bound,
                   gen )
