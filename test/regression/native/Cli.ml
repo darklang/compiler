@@ -104,6 +104,19 @@ let invalidLibrary compiler =
   reject ();
   require (read path = truncated) "Replaced damaged stdlib"
 
+(* Local and imported tests share helpers. CLI clients see only the application library. *)
+let libraryScope compiler =
+  let names, stages = dark compiler [ "--builtins"; "--verbose=json" ] in
+  require (progress stages = [ "ready" ]) stages;
+  require (List.mem "printLine" (String.split_on_char '\n' names)) names;
+  let helper = "Darklang.Stdlib.Float64.Tests.nan" in
+  let out, err =
+    dark ~code:1 compiler [ "-q"; "-e"; helper ^ "()"; "-o"; "helper" ]
+  in
+  require
+    (contains (out ^ err) helper && not (Sys.file_exists "helper"))
+    (out ^ err)
+
 let manifests compiler =
   List.iter
     (fun (bad, reason) ->
@@ -392,6 +405,7 @@ Builtin.__selectExecutableFallback("", "missing", "/", None) == None
 let test compiler =
   standalone compiler;
   invalidLibrary compiler;
+  libraryScope compiler;
   manifests compiler;
   note compiler;
   if linux then profile compiler;
