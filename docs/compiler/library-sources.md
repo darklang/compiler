@@ -201,6 +201,7 @@ read or construct their two fixed-width limbs.
 | `packages/darklang/stdlib/sqlite.dark` | `Darklang.Stdlib.Sqlite` | `packages/darklang/stdlib/sqlite.dark`: Value and six pure accessors only; database operations remain unsupported |
 | `packages/darklang/stdlib/dict/__hamt.dark` | `Darklang.Stdlib.Dict`  | Compiler dictionary representation; package defined in `packages/darklang/stdlib/dict.dark` |
 | `packages/darklang/stdlib/uuid.dark` | `Darklang.Stdlib.Uuid`  | `packages/darklang/stdlib/uuid.dark` |
+| `packages/darklang/languageTools/runtimeTypes/dval.dark` | `Darklang.LanguageTools.RuntimeTypes` | Native-compatible `LetPattern` and `ApplicableLambda` declarations. `Dval` comes from the pinned interpreter source. |
 | `packages/darklang/prettyPrinter/runtimeTypes.dark` | `Darklang.PrettyPrinter.RuntimeTypes`, `Dval`  | `packages/darklang/prettyPrinter/runtimeError.dark`, `packages/darklang/prettyPrinter/runtimeTypes.dark` |
 | `packages/darklang/prettyPrinter/runtimeTypes/runtimeError.dark` | `Darklang.PrettyPrinter.RuntimeTypes.RuntimeError`  | `packages/darklang/prettyPrinter/runtimeError.dark` |
 | `packages/darklang/languageTools/__packageManager.dark` | `Darklang.LanguageTools.PackageManager`  | Compiler helpers for package location selection. Upstream package in `packages/darklang/languageTools/packageManager.dark` |

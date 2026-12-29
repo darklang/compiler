@@ -413,6 +413,128 @@ let rec typeReference (env : env) typ =
   | AST.TTuple [] | AST.TTuple [ _ ] | AST.TInternalRawPtr | AST.TNever ->
       unary "TVariable" (StringLiteral (CheckingDiagnostics.typeToString typ))
 
+let runtimeType name = "Darklang.LanguageTools.RuntimeTypes." ^ name
+
+let scalarCase = function
+  | AST.TUnit -> Some "Unit"
+  | AST.TBool -> Some "Bool"
+  | AST.TInt8 -> Some "Int8"
+  | AST.TUInt8 -> Some "UInt8"
+  | AST.TInt16 -> Some "Int16"
+  | AST.TUInt16 -> Some "UInt16"
+  | AST.TInt32 -> Some "Int32"
+  | AST.TUInt32 -> Some "UInt32"
+  | AST.TInt64 -> Some "Int64"
+  | AST.TUInt64 -> Some "UInt64"
+  | AST.TInt128 -> Some "Int128"
+  | AST.TUInt128 -> Some "UInt128"
+  | AST.TInt -> Some "BigInt"
+  | AST.TFloat64 -> Some "Float64"
+  | AST.TSum ("Float32", []) -> Some "Float32"
+  | AST.TSum ("Decimal", []) -> Some "Decimal"
+  | AST.TChar -> Some "Char"
+  | AST.TString -> Some "String"
+  | AST.TDateTime -> Some "DateTime"
+  | AST.TSum ("Uuid", []) -> Some "Uuid"
+  | AST.TBlob -> Some "Bytes"
+  | _ -> None
+
+let rec diagnosticValueType env typ =
+  let known name payload =
+    constructor env (runtimeType "ValueType") "Known"
+      (Some (constructor env (runtimeType "KnownType") ("KT" ^ name) payload))
+  in
+  let nested = diagnosticValueType env in
+  match scalarCase typ with
+  | Some name -> known name None
+  | None -> (
+      match typ with
+      | AST.TList elem -> known "List" (Some (nested elem))
+      | AST.TStream elem -> known "Stream" (Some (nested elem))
+      | AST.TDict (key, value) ->
+          known "Dict" (tuplePayload [ nested key; nested value ])
+      | AST.TTuple (first :: second :: rest) ->
+          known "Tuple"
+            (tuplePayload
+               [
+                 nested first; nested second; ListLiteral (List.map nested rest);
+               ])
+      | AST.TFunction (args, ret) ->
+          known "Fn"
+            (tuplePayload [ ListLiteral (List.map nested args); nested ret ])
+      | _ -> constructor env (runtimeType "ValueType") "Unknown" None)
+
+let diagnosticFunction env =
+  (* Native functions have no interpreter expression ID or interpreter
+     registers. Zero is the diagnostic marker for an unavailable expression ID. *)
+  let owner = runtimeType "ApplicableLambda" in
+  let field = fieldId env owner in
+  let typeReference = AST.TSum (runtimeType "TypeReference", []) in
+  let descriptor =
+    recordLiteral env owner []
+      [
+        (field "exprId", UInt64Literal 0L);
+        (field "closedRegisters", ListLiteral []);
+        ( field "typeSymbolTable",
+          DictLiteral (checkedType AST.TString, checkedType typeReference, [])
+        );
+      ]
+  in
+  constructor env dvalName "DApplicable"
+    (Some
+       (constructor env (runtimeType "Applicable") "AppLambda" (Some descriptor)))
+
+let diagnosticDictionary env keyType valueType entries state =
+  let dvalType = AST.TSum (dvalName, []) in
+  let dval = checkedType dvalType in
+  let reflect typ name value =
+    let payload = if typ = AST.TUnit then None else Some value in
+    constructor env dvalName ("D" ^ name) payload
+  in
+  let reflectedEntries, state =
+    match (scalarCase keyType, scalarCase valueType) with
+    | Some keyCase, Some valueCase ->
+        let entry, state = freshBinding "__json_diagnostic_entry" state in
+        let input = AST.TTuple [ keyType; valueType ] in
+        let output = AST.TTuple [ dvalType; dvalType ] in
+        let parameter : lambdaParameter =
+          { pattern = LPVariable entry; typ = checkedType input }
+        in
+        let body =
+          TupleLiteral
+            (tupleElementsOfList
+               [
+                 reflect keyType keyCase (TupleAccess (Local entry, 0));
+                 reflect valueType valueCase (TupleAccess (Local entry, 1));
+               ])
+        in
+        let convert =
+          Lambda (N.singleton parameter, Some (checkedType output), body)
+        in
+        let mapped =
+          TypeApp
+            ( resolveFunction env "Darklang.Stdlib.List.map",
+              checkedTypeArgs [ input; output ],
+              args [ entries; convert ] )
+        in
+        ( TypeApp
+            ( resolveFunction env "Darklang.Stdlib.Dict.fromEntries",
+              [ dval; dval ],
+              N.singleton mapped ),
+          state )
+    | _ ->
+        (* Keep the type information when entries require full reflection. *)
+        (DictLiteral (dval, dval, []), state)
+  in
+  ( constructor env dvalName "DDict"
+      (tuplePayload
+         [
+           diagnosticValueType env keyType;
+           diagnosticValueType env valueType;
+           reflectedEntries;
+         ]),
+    state )
+
 (* Decoders take no path. The part a parent puts around a child is added to
    the child's failure on its way out (ParseError.__underIndex and friends), so
    a decode that succeeds builds no path. A path here is the parts not yet
@@ -850,9 +972,6 @@ and serializeStructure (env : env) typ value writer (state : state) =
         error env (constructor env serializeError "CannotSerialize" (Some dval))
       )
   in
-  let opaque () =
-    constructor env dvalName "DNativeValue" (Some (typeReference env typ))
-  in
   match typ with
   | AST.TUnit -> Ok (writerRaw env writer (StringLiteral "null"), state)
   | AST.TBool ->
@@ -1161,24 +1280,32 @@ and serializeStructure (env : env) typ value writer (state : state) =
             checkedTypeArgs [ keyType; valueType ],
             N.singleton value )
       in
-      let failure =
+      let entriesId, state = freshBinding "__json_dictionary_entries" state in
+      let entriesRef = Local entriesId in
+      let failure, state =
         match env.failureTarget with
-        | Some target -> reject target (opaque ())
+        | Some target ->
+            let reflected, state =
+              diagnosticDictionary env keyType valueType entriesRef state
+            in
+            (reject target reflected, state)
         | None ->
-            RuntimeError
-              ("Cannot serialize dictionary into JSON: keys must be String, \
-                but this dictionary has "
-              ^ CheckingDiagnostics.typeToString keyType
-              ^ " keys")
+            ( RuntimeError
+                ("Cannot serialize dictionary into JSON: keys must be String, \
+                  but this dictionary has "
+                ^ CheckingDiagnostics.typeToString keyType
+                ^ " keys"),
+              state )
       in
-      Ok
-        ( matchExpr
-            ( entries,
-              [
-                makeCase (PList []) (writerRaw env writer (StringLiteral "{}"));
-                makeCase PWildcard failure;
-              ] ),
-          state )
+      let body =
+        matchExpr
+          ( entriesRef,
+            [
+              makeCase (PList []) (writerRaw env writer (StringLiteral "{}"));
+              makeCase PWildcard failure;
+            ] )
+      in
+      Ok (Let (LPVariable entriesId, entries, body), state)
   | AST.TFunction _ | AST.TBlob | AST.TInternalRawPtr | AST.TNever
   | AST.TStream _ | AST.TVar _ | AST.TInferenceVar _ -> (
       match (env.failureTarget, typ) with
@@ -1186,8 +1313,14 @@ and serializeStructure (env : env) typ value writer (state : state) =
           Ok
             ( reject target (constructor env dvalName "DBytes" (Some value)),
               state )
-      | Some target, (AST.TFunction _ | AST.TStream _) ->
-          Ok (reject target (opaque ()), state)
+      | Some target, AST.TFunction _ ->
+          Ok (reject target (diagnosticFunction env), state)
+      | Some target, AST.TStream elem ->
+          let stream =
+            constructor env dvalName "DStreamStub"
+              (Some (diagnosticValueType env elem))
+          in
+          Ok (reject target stream, state)
       | _ ->
           Error
             ("Unsupported type in JSON: "
