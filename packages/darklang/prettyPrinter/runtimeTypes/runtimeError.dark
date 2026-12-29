@@ -7,7 +7,7 @@ type ErrorSegment =
   | Int64 of Int64
   | Ordinal of Int64
   | IndefiniteArticle
-  | Count of Int64 * ErrorSegment * ErrorSegment
+  | Count(Int64, singular: ErrorSegment, plural: ErrorSegment)
   | FunctionName of Darklang.LanguageTools.RuntimeTypes.FQFnName.FQFnName
   | Description of String
   | ParamName of String
