@@ -24,11 +24,11 @@ module SortByComparatorHelpers =
         if result <= 0z then
           match merge(xs, right, comparator) with
           | Error(msg) -> Result.Result.Error(msg)
-          | Ok(merged) -> Result.Result.Ok(push(merged, x))
+          | Ok(merged) -> Result.Result.Ok(prepend(merged, x))
         else
           match merge(left, ys, comparator) with
           | Error(msg) -> Result.Result.Error(msg)
-          | Ok(merged) -> Result.Result.Ok(push(merged, y))
+          | Ok(merged) -> Result.Result.Ok(prepend(merged, y))
 
   let splitList(lst: List<'a>): (List<'a> * List<'a>) =
     match lst with
@@ -36,7 +36,7 @@ module SortByComparatorHelpers =
     | [ x ] -> ([ x ], [])
     | x :: y :: xs ->
       let (left, right) = splitList(xs)
-      (push(left, x), push(right, y))
+      (prepend(left, x), prepend(right, y))
 
   let mergeSort(lst: List<'a>, comparator: 'a -> 'a -> BigInt): Result.Result<List<'a>, String> =
     match lst with
