@@ -859,6 +859,108 @@ let equalCFG (left : cfg) (right : cfg) =
          && compare left.terminator right.terminator = 0)
        left.blocks right.blocks
 
+(* Thread an incoming jump past a branch whose only local definition is the
+   condition phi. Its value has no users to repair on the bypassed path. *)
+let threadPhiBranches analysis (cfg : cfg) =
+  let candidates =
+    LabelMap.bindings cfg.blocks
+    |> List.filter_map (fun (label, block) ->
+        match (block.instrs, block.terminator) with
+        | ( [ Phi (dest, _ :: _ :: _, Some AST.TBool) ],
+            Branch (Register condition, yes, no) )
+          when dest = condition && label <> yes && label <> no ->
+            Some (label, condition)
+        | _ -> None)
+  in
+  if candidates = [] then cfg
+  else
+    let users = buildRegisterUsers cfg in
+    let blocks =
+      List.fold_left
+        (fun blocks (label, condition) ->
+          match
+            (LabelMap.find_opt label blocks, VRegMap.find_opt condition users)
+          with
+          | ( Some
+                ({
+                   instrs = [ Phi (dest, (_ :: _ :: _ as sources), typ) ];
+                   terminator = Branch (_, yes, no);
+                   _;
+                 } as branch),
+              Some used )
+            when LabelSet.equal used (LabelSet.singleton label)
+                 && List.for_all
+                      (fun (value, _) -> value <> Register dest)
+                      sources -> (
+              let incoming =
+                List.find_map
+                  (fun (value, predecessor) ->
+                    match LabelMap.find_opt predecessor blocks with
+                    | Some { terminator = Jump target; _ } when target = label
+                      -> (
+                        let facts =
+                          Option.value ~default:emptyPathFacts
+                            (EdgeMap.find_opt (predecessor, label)
+                               analysis.edgeFacts)
+                        in
+                        match knownBooleanValue analysis facts value with
+                        | Some true when predecessor <> yes ->
+                            Some (predecessor, yes)
+                        | Some false when predecessor <> no ->
+                            Some (predecessor, no)
+                        | _ -> None)
+                    | _ -> None)
+                  sources
+              in
+              match incoming with
+              | None -> blocks
+              | Some (predecessor, target) ->
+                  blocks
+                  |> LabelMap.update predecessor
+                       (Option.map (fun block ->
+                            { block with terminator = Jump target }))
+                  |> LabelMap.add label
+                       {
+                         branch with
+                         instrs =
+                           [
+                             Phi
+                               ( dest,
+                                 List.filter
+                                   (fun (_, source) -> source <> predecessor)
+                                   sources,
+                                 typ );
+                           ];
+                       }
+                  |> LabelMap.update target
+                       (Option.map (fun block ->
+                            let instrs =
+                              List.map
+                                (function
+                                  | Phi (dest, sources, typ) ->
+                                      let sources =
+                                        match
+                                          List.find_opt
+                                            (fun (_, from) -> from = label)
+                                            sources
+                                        with
+                                        | Some (value, _) ->
+                                            (value, predecessor) :: sources
+                                        | None ->
+                                            Crash.crash
+                                              "Jump threading: missing \
+                                               successor phi input"
+                                      in
+                                      Phi (dest, sources, typ)
+                                  | instruction -> instruction)
+                                block.instrs
+                            in
+                            { block with instrs })))
+          | _ -> blocks)
+        cfg.blocks candidates
+    in
+    { cfg with blocks }
+
 (*
    A single unconditional block has no edge or phi facts to solve. Its
    copy-resolved instruction rewrite still folds local expressions below.
@@ -869,7 +971,7 @@ let equalCFG (left : cfg) (right : cfg) =
    Fold copied operands before Float literal bits are converted
    for lowering, preserving the earlier pass order's identities.
 *)
-let applyToCFG callResults copies (cfg : cfg) =
+let applyToCFG ~threadJumps callResults copies (cfg : cfg) =
   let straight =
     match LabelMap.find_opt cfg.entry cfg.blocks with
     | Some { terminator = Ret _; _ } when LabelMap.cardinal cfg.blocks = 1 ->
@@ -1002,6 +1104,11 @@ let applyToCFG callResults copies (cfg : cfg) =
         })
   in
   let optimized = { cfg with blocks } in
+  let optimized =
+    match analysis with
+    | Some facts when threadJumps -> threadPhiBranches facts optimized
+    | _ -> optimized
+  in
   (optimized, not (equalCFG optimized cfg))
 
 let applySparseConditionalConstantPropagationWithCallResults callResults
@@ -1012,7 +1119,9 @@ let applySparseConditionalConstantPropagationWithCallResults callResults
         match block.terminator with Branch _ -> true | Ret _ | Jump _ -> false)
       cfg.blocks
   in
-  if conditional then applyToCFG callResults VRegMap.empty cfg else (cfg, false)
+  if conditional then
+    applyToCFG ~threadJumps:false callResults VRegMap.empty cfg
+  else (cfg, false)
 
 (*
    Discover copy aliases once, then rewrite them with SCCP's constants and
@@ -1020,7 +1129,7 @@ let applySparseConditionalConstantPropagationWithCallResults callResults
 *)
 let applySparseConditionalSimplification cfg =
   let copies = C.resolveCopyMap (C.buildCopyMap cfg) in
-  applyToCFG (fun _ -> None) copies cfg
+  applyToCFG ~threadJumps:true (fun _ -> None) copies cfg
 
 let applySparseConditionalConstantPropagation cfg =
   applySparseConditionalConstantPropagationWithCallResults (fun _ -> None) cfg

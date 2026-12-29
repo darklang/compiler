@@ -43,7 +43,7 @@ let replaceableAtom typeReg sumReg types atom =
 let scalarAggregate typeReg sumReg types = function
   | A.TupleAlloc fields when List.for_all (scalarAtom types) fields ->
       Some { fields }
-  | A.RecordAlloc ({ A.valueType = AST.TSum _; _ } as descriptor, fields)
+  | A.RecordAlloc (({ A.valueType = AST.TSum _; _ } as descriptor), fields)
     when List.length descriptor.A.fields = List.length fields
          && List.for_all (replaceableAtom typeReg sumReg types) fields ->
       Some { fields }
@@ -93,7 +93,8 @@ let indexUses (func : S.functionDef) operations =
             match block.S.terminator with
             | S.Return atom | S.Branch (atom, _, _) ->
                 ANFEffects.addAtomUse atom temps
-            | S.Jump (_, args) -> List.fold_right ANFEffects.addAtomUse args temps)
+            | S.Jump (_, args) ->
+                List.fold_right ANFEffects.addAtomUse args temps)
           func.S.blocks Set.empty;
     }
     operations
@@ -150,8 +151,7 @@ let replaceScalars typeReg sumReg (func : S.functionDef) =
         Option.bind
           (scalarAggregate typeReg sumReg func.S.freshValueTypes operation)
           (fun aggregate ->
-            if aggregateHasOnlyLocalUses index id then
-              Some (id, aggregate)
+            if aggregateHasOnlyLocalUses index id then Some (id, aggregate)
             else None))
       operations
     |> M.of_list
@@ -161,8 +161,7 @@ let replaceScalars typeReg sumReg (func : S.functionDef) =
       (fun source aggregate known ->
         Set.fold
           (fun id current -> M.add id aggregate current)
-          (aliasesOf index source)
-          known)
+          (aliasesOf index source) known)
       aggregates M.empty
   in
   let rewrite (id, operation) =
@@ -193,6 +192,448 @@ let replaceScalars typeReg sumReg (func : S.functionDef) =
           })
         func.S.blocks;
   }
+
+type tupleBackedge = ForwardFields | ConstructFields of A.atom list
+
+type tupleLoop = {
+  position : int;
+  aliases : Set.t;
+  fieldTypes : AST.semanticType list;
+  backedges : tupleBackedge M.t;
+}
+
+(* Split a projection-only tuple parameter in the recursive worker. Calls
+   through the original signature still enter through a borrowing wrapper. *)
+let tupleLoop (func : S.functionDef) =
+  let candidates =
+    List.mapi
+      (fun position (param : A.typedParam) ->
+        match param.A.typ with
+        | AST.TTuple (_ :: _ :: _ as fields)
+          when List.for_all E.isScalarType fields ->
+            Some (position, param.A.id, fields)
+        | _ -> None)
+      func.S.typedParams
+    |> List.filter_map Fun.id
+  in
+  if candidates = [] then None
+  else
+    let tailCalls =
+      S.LabelMap.fold
+        (fun _ (block : S.block) calls ->
+          match (block.S.terminator, List.rev block.S.operations) with
+          | S.Return (A.Var returned), (id, A.Call (callee, args)) :: _
+            when id = returned && callee = func.S.id ->
+              M.add id args calls
+          | _ -> calls)
+        func.S.blocks M.empty
+    in
+    if M.is_empty tailCalls then None
+    else
+      let operations = allOperations func in
+      let uses = indexUses func operations in
+      let constructors =
+        List.fold_left
+          (fun known (id, operation) ->
+            match operation with
+            | A.TupleAlloc fields ->
+                Set.fold
+                  (fun alias known -> M.add alias fields known)
+                  (aliasesOf uses id) known
+            | _ -> known)
+          M.empty operations
+      in
+      List.find_map
+        (fun (position, param, fieldTypes) ->
+          let aliases = aliasesOf uses param in
+          let backedges =
+            M.filter_map
+              (fun _ args ->
+                match List.nth_opt args position with
+                | Some (A.Var arg) when Set.mem arg aliases ->
+                    Some ForwardFields
+                | Some (A.Var arg) ->
+                    Option.map
+                      (fun fields -> ConstructFields fields)
+                      (M.find_opt arg constructors)
+                | _ -> None)
+              tailCalls
+          in
+          let valid (id, operation) =
+            match operation with
+            | A.TupleGet (A.Var source, _) when Set.mem source aliases -> true
+            | (A.Atom (A.Var source) | A.TypedAtom (A.Var source, _))
+              when Set.mem source aliases ->
+                true
+            | A.Call (_, args) when M.mem id backedges ->
+                List.mapi
+                  (fun index arg ->
+                    index = position
+                    || not
+                         (Set.exists (fun alias -> atomUses alias arg) aliases))
+                  args
+                |> List.for_all Fun.id
+            | _ -> false
+          in
+          if
+            M.cardinal backedges = M.cardinal tailCalls
+            && M.exists
+                 (fun _ fields ->
+                   match fields with
+                   | ConstructFields _ -> true
+                   | ForwardFields -> false)
+                 backedges
+            && Set.for_all
+                 (fun alias ->
+                   (not (Set.mem alias uses.inTerminators))
+                   && List.for_all valid
+                        (Option.value ~default:[] (M.find_opt alias uses.users)))
+                 aliases
+          then Some { position; aliases; fieldTypes; backedges }
+          else None)
+        candidates
+
+let spliceAt position replacement values =
+  List.concat
+    (List.mapi
+       (fun index value -> if index = position then replacement else [ value ])
+       values)
+
+let splitTupleLoop (func : S.functionDef) plan workerId workerName =
+  let fields, vars =
+    List.fold_left
+      (fun (fields, vars) typ ->
+        let id, vars = A.freshVar vars in
+        (({ A.id; typ } : A.typedParam) :: fields, vars))
+      ([], S.freshValueGenerator func)
+      plan.fieldTypes
+  in
+  let fields = List.rev fields in
+  let fieldAtoms =
+    List.map (fun (param : A.typedParam) -> A.Var param.A.id) fields
+  in
+  let addParams params known =
+    List.fold_left
+      (fun known (param : A.typedParam) -> M.add param.A.id param.A.typ known)
+      known params
+  in
+  let result, _ = A.freshVar vars in
+  let params =
+    List.map (fun (param : A.typedParam) -> A.Var param.A.id) func.S.typedParams
+  in
+  let tuple =
+    match List.nth_opt params plan.position with
+    | Some value -> value
+    | None -> Crash.crash "Scalar loop parameter position is out of range"
+  in
+  let entry : S.block =
+    {
+      S.label = func.S.entry;
+      parameters = [];
+      operations =
+        List.mapi
+          (fun index (param : A.typedParam) ->
+            (param.A.id, A.TupleGet (tuple, index)))
+          fields
+        @ [
+            (result, A.Call (workerId, spliceAt plan.position fieldAtoms params));
+          ];
+      terminator = S.Return (A.Var result);
+    }
+  in
+  let wrapper =
+    {
+      func with
+      S.blocks = S.LabelMap.singleton entry.S.label entry;
+      freshValueTypes =
+        addParams
+          (func.S.typedParams @ fields)
+          (M.singleton result func.S.returnType);
+    }
+  in
+  let rewrite (id, operation) =
+    if Set.mem id plan.aliases then None
+    else
+      let operation =
+        match (operation, M.find_opt id plan.backedges) with
+        | A.Call (_, args), Some fields ->
+            let fields =
+              match fields with
+              | ForwardFields -> fieldAtoms
+              | ConstructFields fields -> fields
+            in
+            A.Call (workerId, spliceAt plan.position fields args)
+        | A.TupleGet (A.Var source, index), _ when Set.mem source plan.aliases
+          -> (
+            match List.nth_opt fieldAtoms index with
+            | Some field -> A.Atom field
+            | None -> Crash.crash "Scalar loop tuple projection is out of range"
+            )
+        | _ -> operation
+      in
+      Some (id, operation)
+  in
+  let worker =
+    {
+      func with
+      S.id = workerId;
+      name = workerName;
+      typedParams = spliceAt plan.position fields func.S.typedParams;
+      freshValueTypes =
+        addParams fields
+          (M.filter
+             (fun id _ -> not (Set.mem id plan.aliases))
+             func.S.freshValueTypes);
+      blocks =
+        S.LabelMap.map
+          (fun (block : S.block) ->
+            {
+              block with
+              S.operations = List.filter_map rewrite block.S.operations;
+            })
+          func.S.blocks;
+    }
+  in
+  [ wrapper; worker ]
+
+let scalarizeTupleLoops reservedIds functions =
+  let usedNames =
+    StringOrder.Set.of_seq
+      (Seq.append
+         (StringOrder.Map.to_seq reservedIds |> Seq.map fst)
+         (List.to_seq functions
+         |> Seq.map (fun (func : S.functionDef) -> func.S.name)))
+  in
+  let rec freshName used name =
+    if StringOrder.Set.mem name used then freshName used (name ^ "_") else name
+  in
+  let plans, _ =
+    List.fold_left
+      (fun (plans, used) (func : S.functionDef) ->
+        match tupleLoop func with
+        | None -> (plans, used)
+        | Some plan ->
+            let name = freshName used (func.S.name ^ "__scalar_loop") in
+            ( FunctionIdMap.add func.S.id (plan, name) plans,
+              StringOrder.Set.add name used ))
+      (FunctionIdMap.empty, usedNames)
+      functions
+  in
+  if FunctionIdMap.isEmpty plans then functions
+  else
+    List.concat_map
+      (fun (func : S.functionDef) ->
+        match FunctionIdMap.tryFind func.S.id plans with
+        | None -> [ func ]
+        | Some (plan, name) ->
+            splitTupleLoop func plan (AST.generatedFunctionId name) name)
+      functions
+
+type aggregateJoin = {
+  parameter : int;
+  joinFields : A.typedParam list;
+  incomingFields : A.atom list S.LabelMap.t;
+}
+
+(* Keep common fields as ordinary block arguments when every incoming value
+   is a known fixed aggregate and the merged value is only read by projection. *)
+let scalarizeAggregateJoins (func : S.functionDef) =
+  let candidates =
+    S.LabelMap.filter_map
+      (fun _ (block : S.block) ->
+        let parameters =
+          List.mapi
+            (fun index (param : A.typedParam) ->
+              match param.A.typ with
+              | AST.TTuple types when List.for_all E.isScalarType types ->
+                  Some (index, param)
+              | AST.TRecord _ -> Some (index, param)
+              | _ -> None)
+            block.S.parameters
+          |> List.filter_map Fun.id
+        in
+        if parameters = [] then None else Some parameters)
+      func.S.blocks
+  in
+  let incoming =
+    if S.LabelMap.is_empty candidates then S.LabelMap.empty
+    else
+      S.LabelMap.fold
+        (fun label (block : S.block) incoming ->
+          match block.S.terminator with
+          | S.Jump (target, args) when S.LabelMap.mem target candidates ->
+              S.LabelMap.update target
+                (fun previous ->
+                  Some ((label, args) :: Option.value ~default:[] previous))
+                incoming
+          | _ -> incoming)
+        func.S.blocks S.LabelMap.empty
+  in
+  if
+    not
+      (S.LabelMap.exists
+         (fun _ edges -> match edges with _ :: _ :: _ -> true | _ -> false)
+         incoming)
+  then func
+  else
+    let operations = allOperations func in
+    let uses = indexUses func operations in
+    let constructors =
+      List.fold_left
+        (fun known (id, operation) ->
+          let candidate =
+            match (operation, M.find_opt id func.S.freshValueTypes) with
+            | A.TupleAlloc values, Some (AST.TTuple fieldTypes) ->
+                Some (fieldTypes, values)
+            | ( A.RecordAlloc
+                  ({ A.valueType = AST.TRecord _; fields; _ }, values),
+                _ ) ->
+                Some (List.map snd fields, values)
+            | _ -> None
+          in
+          match candidate with
+          | Some (fieldTypes, values)
+            when List.for_all E.isScalarType fieldTypes ->
+              Set.fold
+                (fun alias known -> M.add alias (fieldTypes, values) known)
+                (aliasesOf uses id) known
+          | _ -> known)
+        M.empty operations
+    in
+    let plan candidates predecessorArgs =
+      List.find_map
+        (fun (parameter, (param : A.typedParam)) ->
+          let projections = aliasesOf uses param.A.id in
+          let eligible =
+            Set.for_all
+              (fun alias ->
+                (not (Set.mem alias uses.inTerminators))
+                && List.for_all
+                     (function
+                       | ( _,
+                           ( A.Atom (A.Var source)
+                           | A.TypedAtom (A.Var source, _)
+                           | A.TupleGet (A.Var source, _)
+                           | A.RecordGet (_, A.Var source, _) ) ) ->
+                           Set.mem source projections
+                       | _ -> false)
+                     (Option.value ~default:[] (M.find_opt alias uses.users)))
+              projections
+          in
+          if not eligible then None
+          else
+            let fields =
+              List.filter_map
+                (fun (label, args) ->
+                  match List.nth_opt args parameter with
+                  | Some (A.Var value) ->
+                      Option.map
+                        (fun (types, values) -> (label, types, values))
+                        (M.find_opt value constructors)
+                  | _ -> None)
+                predecessorArgs
+            in
+            match fields with
+            | (_, fieldTypes, _) :: _
+              when List.length fields = List.length predecessorArgs
+                   && List.for_all
+                        (fun (_, types, _) -> types = fieldTypes)
+                        fields ->
+                let incomingFields =
+                  List.fold_left
+                    (fun map (label, _, fields) ->
+                      S.LabelMap.add label fields map)
+                    S.LabelMap.empty fields
+                in
+                Some (parameter, fieldTypes, incomingFields, projections)
+            | _ -> None)
+        candidates
+    in
+    let plans, _, types, rewritten =
+      S.LabelMap.fold
+        (fun label parameters ((plans, vars, types, rewritten) as state) ->
+          match S.LabelMap.find_opt label incoming with
+          | Some (_ :: _ :: _ as incoming) -> (
+              match plan parameters incoming with
+              | None -> state
+              | Some (parameter, fieldTypes, incomingFields, projections) ->
+                  let fields, vars, types =
+                    List.fold_left
+                      (fun (fields, vars, types) typ ->
+                        let id, vars = A.freshVar vars in
+                        ( ({ A.id; typ } : A.typedParam) :: fields,
+                          vars,
+                          M.add id typ types ))
+                      ([], vars, types) fieldTypes
+                  in
+                  let joinFields = List.rev fields in
+                  let plan = { parameter; joinFields; incomingFields } in
+                  let rewritten =
+                    Set.fold
+                      (fun id known -> M.add id joinFields known)
+                      projections rewritten
+                  in
+                  (S.LabelMap.add label plan plans, vars, types, rewritten))
+          | _ -> state)
+        candidates
+        ( S.LabelMap.empty,
+          S.freshValueGenerator func,
+          func.S.freshValueTypes,
+          M.empty )
+    in
+    if S.LabelMap.is_empty plans then func
+    else
+      let rewrite (id, operation) =
+        if M.mem id rewritten then None
+        else
+          match operation with
+          | A.TupleGet (A.Var source, index)
+          | A.RecordGet (_, A.Var source, index) -> (
+              match M.find_opt source rewritten with
+              | None -> Some (id, operation)
+              | Some fields -> (
+                  match List.nth_opt fields index with
+                  | Some (field : A.typedParam) ->
+                      Some (id, A.Atom (A.Var field.A.id))
+                  | None ->
+                      Crash.crash "Scalar join field index is out of range"))
+          | _ -> Some (id, operation)
+      in
+      let blocks =
+        S.LabelMap.mapi
+          (fun label (block : S.block) ->
+            let parameters =
+              match S.LabelMap.find_opt label plans with
+              | Some plan ->
+                  spliceAt plan.parameter plan.joinFields block.S.parameters
+              | None -> block.S.parameters
+            in
+            let terminator =
+              match block.S.terminator with
+              | S.Jump (target, args) -> (
+                  match S.LabelMap.find_opt target plans with
+                  | Some plan -> (
+                      match S.LabelMap.find_opt label plan.incomingFields with
+                      | Some fields ->
+                          S.Jump (target, spliceAt plan.parameter fields args)
+                      | None ->
+                          Crash.crash "Scalar join is missing an incoming edge")
+                  | None -> block.S.terminator)
+              | _ -> block.S.terminator
+            in
+            {
+              block with
+              S.parameters;
+              terminator;
+              operations = List.filter_map rewrite block.S.operations;
+            })
+          func.S.blocks
+      in
+      {
+        func with
+        S.blocks;
+        freshValueTypes = M.filter (fun id _ -> not (M.mem id rewritten)) types;
+      }
 
 let usesAny ids operation =
   Set.exists (fun id -> operationUses id operation) ids
@@ -334,7 +775,7 @@ let reusesInBlock typeReg sumReg (func : S.functionDef) (block : S.block) =
   { block with S.operations = visit [] block.S.operations }
 
 let optimizeFunction typeReg sumReg func =
-  let replaced = replaceScalars typeReg sumReg func in
+  let replaced = replaceScalars typeReg sumReg (scalarizeAggregateJoins func) in
   {
     replaced with
     S.blocks =

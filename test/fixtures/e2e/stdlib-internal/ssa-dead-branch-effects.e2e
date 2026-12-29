@@ -1,0 +1,10 @@
+// A branch can be dead even though evaluating its condition has an effect.
+let observe (flag: Bool) : Bool =
+  let _ = Builtin.printLine("condition") in
+  flag
+
+let compute (flag: Bool) (x: Int64) : Int64 =
+  let unused = if observe(flag) then x - 1s64 else x + 1s64 in
+  x * 3s64
+
+compute(true, 5s64) = stdout="condition\n15\n" stderr="" disable_opt_inline=true

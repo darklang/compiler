@@ -29,6 +29,11 @@ let optimizeCFGOnceWithCallFacts functions purity (options : F.optimizeOptions)
           MIRSparseConditionalConstants.applySparseConditionalSimplification cfg)
     else (cfg, false)
   in
+  let cfg0, memoryChanged =
+    if options.F.enableCSE then
+      measure "MIR Memory Forwarding" (fun () -> MIRMemoryForwarding.apply cfg0)
+    else (cfg0, false)
+  in
   let topologyForCse = if changed0 then None else existingTopology in
   let cfg1, changed1, cseTopology =
     if options.F.enableCSE then
@@ -65,6 +70,22 @@ let optimizeCFGOnceWithCallFacts functions purity (options : F.optimizeOptions)
           (cfg2, changed2, cfg3, changed3, topology)
     else (cfg1, false, cfg1, false, None)
   in
+  let cfg3, boundsChanged =
+    match loopTopology with
+    | Some topology ->
+        measure "MIR Loop Bounds" (fun () ->
+            let dominators =
+              lazy
+                (match cseTopology with
+                | Some dom when dom.T.predecessors == topology.T.predecessors ->
+                    dom.T.immediateDominators
+                | _ ->
+                    MIRGraphAnalysis.computeDominators cfg3
+                      topology.T.predecessors)
+            in
+            MIRLoopBounds.apply topology dominators cfg3)
+    | None -> (cfg3, false)
+  in
   let cfg4, changed4 =
     match loopTopology with
     | Some topology ->
@@ -77,6 +98,12 @@ let optimizeCFGOnceWithCallFacts functions purity (options : F.optimizeOptions)
       measure "MIR Dead Code Elimination" (fun () ->
           MIRDeadCode.eliminateDeadCodeWithTickTrace recordTicks cfg4)
     else (cfg4, false)
+  in
+  let cfg5, controlChanged =
+    if options.F.enableSCCP && options.F.enableDCE then
+      measure "MIR Dead Branch Elimination" (fun () ->
+          MIRControlFlow.eliminateDeadBranches cfg5)
+    else (cfg5, false)
   in
   let cfg6, changed6 =
     if options.F.enableSCCP then
@@ -98,10 +125,12 @@ let optimizeCFGOnceWithCallFacts functions purity (options : F.optimizeOptions)
   in
   let changed =
     changed0 || changed1 || changed2 || changed3 || changed4 || changed5
-    || changed6 || changed7 || changed8
+    || boundsChanged || memoryChanged || controlChanged || changed6 || changed7
+    || changed8
   in
   let topologyChanged =
-    changed0 || changed3 || changed4 || changed6 || changed7 || changed8
+    changed0 || changed3 || changed4 || controlChanged || changed6 || changed7
+    || changed8
   in
   (cfg8, changed, if topologyChanged then None else cseTopology)
 
