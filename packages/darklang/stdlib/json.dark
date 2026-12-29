@@ -963,11 +963,6 @@ module SerializeError =
         | DApplicable(_) -> "Cannot serialize a function into JSON"
         | DBytes(_) -> "Cannot serialize bytes into JSON"
         | DStreamStub(_) -> "Cannot serialize a stream into JSON"
-        | DNativeValue(TDict(key, _)) ->
-            "Cannot serialize a dict into JSON: JSON object keys must be Strings, but this dict's keys are "
-            + Darklang.PrettyPrinter.RuntimeTypes.typeReference(branch, key)
-        | DNativeValue(TFn(_, _)) -> "Cannot serialize a function into JSON"
-        | DNativeValue(TCustomType(_, _)) -> "Cannot serialize a stream into JSON"
         | _ -> "Cannot serialize this value into JSON"
 
 // An AltJson.Json value is any JSON: serialize writes the JSON it holds, and

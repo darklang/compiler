@@ -41,8 +41,13 @@ list results. Builder fields append in call order; every optional adder omits
 
 `Json.checkedSerialize` and `Json.checkedSerializeWith` finish as `Ok` or return
 `Error(CannotSerialize(value))` at the first unsupported value visited. A bytes
-value is retained in `DBytes`. Values whose interpreter representation is
-unavailable in native code carry their type in the compiler's `DNativeValue`.
+value is retained in the pinned interpreter's `DBytes` case. Native streams
+use `DStreamStub` with their element type. A function uses a diagnostic
+`DApplicable(AppLambda(...))` with expression ID zero and empty interpreter
+metadata because native functions have no interpreter expression or registers.
+A dictionary with unsupported keys uses `DDict`. It retains scalar entries
+and reports key and value types when the compiler can describe them. Other
+entries require runtime reflection and are omitted from this diagnostic.
 Empty containers serialize normally even if their element type has no JSON
 form. Both JSON error types implement `Display` using the compiled package
 snapshot.

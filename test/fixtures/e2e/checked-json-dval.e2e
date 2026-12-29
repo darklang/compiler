@@ -1,0 +1,29 @@
+// Checked serialization uses the pinned runtime-value cases in its error payload.
+
+Stdlib.Json.checkedSerialize(Stdlib.Bytes.empty)
+|> Stdlib.Result.mapError(fun error ->
+  match error with
+  | CannotSerialize(DBytes(data)) -> Stdlib.Bytes.isEmpty(data)
+  | _ -> false) = Error(true)
+
+Stdlib.Json.checkedSerialize(Dict { 1s64: "x" })
+|> Stdlib.Result.mapError(fun error ->
+  match error with
+  | CannotSerialize(DDict(Known(KTInt64), Known(KTString), entries)) ->
+    match Stdlib.Dict.toList(entries) with
+    | [(DInt64(1s64), DString("x"))] -> true
+    | _ -> false
+  | _ -> false) = Error(true)
+
+Stdlib.Json.checkedSerialize(Stdlib.Stream.fromList([1s64]))
+|> Stdlib.Result.mapError(fun error ->
+  match error with
+  | CannotSerialize(DStreamStub(Known(KTInt64))) -> true
+  | _ -> false) = Error(true)
+
+let offset = 1s64 in
+  Stdlib.Json.checkedSerialize<Int64 -> Int64>(fun x -> x + offset)
+  |> Stdlib.Result.mapError(fun error ->
+    match error with
+    | CannotSerialize(DApplicable(_)) -> true
+    | _ -> false) = Error(true)
