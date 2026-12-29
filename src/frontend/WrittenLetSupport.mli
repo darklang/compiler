@@ -1,5 +1,6 @@
 (* The names an expression reads from outside itself. *)
 val freeNames : WrittenTypes.expr -> string list
+val directCallArity : string -> WrittenTypes.expr -> int option
 
 (* Continuation inference and local recursive bindings from WrittenLetSupport.mli. *)
 val check :

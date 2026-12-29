@@ -175,6 +175,43 @@ let rec freeNames expression =
           cases
   | _ -> List.concat_map freeNames (children expression)
 
+(* A parameter has a single call arity only when every use directly applies
+   it with that many arguments. Uses under a shadowing binder belong to
+   the inner binding. *)
+let directCallArity name expression =
+  let shadows names = List.mem name names in
+  let refersToParameter = function
+    | WT.EVariable (_, called) -> called = name
+    | WT.EFnName (_, called) -> qualifiedFnName called = [ name ]
+    | _ -> false
+  in
+  let rec uses expression =
+    match expression with
+    | WT.EApply (_, target, [], arguments) when refersToParameter target ->
+        Some (List.length arguments) :: List.concat_map uses arguments
+    | expression when refersToParameter expression -> [ None ]
+    | WT.ELet (_, pattern, _, value, body, _, _) ->
+        uses value @ if shadows (letNames pattern) then [] else uses body
+    | WT.ELambda (_, parameters, body, _, _) ->
+        if shadows (List.concat_map letNames parameters) then [] else uses body
+    | WT.EMatch (_, scrutinee, cases, _, _) ->
+        uses scrutinee
+        @ List.concat_map
+            (fun arm ->
+              if shadows (matchNames arm.WT.pat) then []
+              else
+                List.concat_map uses
+                  (Option.to_list (Option.map snd arm.WT.whenCondition)
+                  @ [ arm.WT.rhs ]))
+            cases
+    | WT.EPipe (range, value, segments) ->
+        uses (WrittenPipeSupport.lower range value segments)
+    | _ -> List.concat_map uses (children expression)
+  in
+  match uses expression with
+  | Some arity :: rest when List.for_all (( = ) (Some arity)) rest -> Some arity
+  | _ -> None
+
 (* `let f = fun x -> x` used at two types: the interpreter runs each use on
    its own, so put the lambda in place of each use and check those. Only when
    no binder in the body could capture a name the lambda reads. *)
