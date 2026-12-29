@@ -210,7 +210,7 @@ let testGenericPureEnumBindingDoesNotGetAutomaticDec () =
      not get automatic RefCountDec"
 
 let context funcReg =
-  RcTypeFacts.create M.empty M.empty M.empty funcReg M.empty
+  RcTypeFacts.create M.empty M.empty M.empty funcReg M.empty M.empty M.empty
 
 let testProgramRcFreshTempsFollowExistingProgramTemps () =
   let low = TempId 1000 and high = TempId 6000 in

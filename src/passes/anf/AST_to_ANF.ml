@@ -496,7 +496,7 @@ let mergeRegistriesWithTrace recorder (base : registries) (overlay : registries)
     M.fold (fun key value acc -> M.add key value acc) overlay base
   in
   let functionNames =
-    measure "AST -> ANF Registry: Function Name Merge" (fun () ->
+    measure "AST -> SSA Registry: Function Name Merge" (fun () ->
         FunctionIdMap.fold (fun names id name -> FunctionIdMap.addName id name names) base.functionNames overlay.functionNames)
   in
   let functionIds = merge base.functionIds overlay.functionIds in
@@ -538,22 +538,10 @@ let mergeRegistriesWithTrace recorder (base : registries) (overlay : registries)
 
 let mergeRegistries base overlay = mergeRegistriesWithTrace None base overlay
 
-let extendFunctionRegistryWithConverted registry functions =
-  List.fold_left
-    (fun registry (func : A.functionDef) ->
-      (match FunctionIdMap.tryFind func.A.id registry with
-      | Some (name, _) when name <> func.A.name ->
-          Crash.crash ("Conflicting ANF function IDs for " ^ name ^ " and " ^ func.A.name)
-      | _ -> ());
-      FunctionIdMap.add func.A.id
-        ( func.A.name,
-          AST.TFunction
-            ( List.map
-                (fun (param : A.typedParam) -> param.A.typ)
-                func.A.typedParams,
-              func.A.returnType ) )
-        registry)
-    registry functions
+let typeContext (registries : registries) =
+  RcTypeFacts.create registries.typeReg registries.variantLookup
+    registries.rcSumShapeReg registries.funcReg registries.funcParams
+    registries.recordFieldsReg registries.recordTypeParamsReg
 
 let convertFunctionsWithOwnershipWithTrace recorder symbols
     (registries : registries) gen functions =

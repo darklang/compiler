@@ -1082,36 +1082,6 @@ let convertTypedDeclarationsWithTrace recorder baseContext mode env typedProgram
 let convertTypedDeclarations baseContext mode env program =
   convertTypedDeclarationsWithTrace None baseContext mode env program
 
-let convertTypedProgramToConversionResult moduleRegistry program =
-  let baseRegistries = emptyRegistries moduleRegistry in
-  let baseFuncNames = X.buildBaseFuncNames baseRegistries in
-  let baseFunctions =
-    X.buildLambdaLiftFunctionCatalog baseRegistries baseFuncNames
-      FunctionIdMap.empty
-  in
-  let* liftedProgram =
-    prepareProgramForAnf (Monomorphize None) M.empty M.empty baseFuncNames
-      baseFunctions M.empty None program
-  in
-  let* typeDefs, functions, expr = AST_to_ANF.splitTopLevels liftedProgram in
-  let registries, _, resolvedFunctions =
-    buildRegistriesForProgram None None
-      (C.programSymbols liftedProgram)
-      false moduleRegistry baseRegistries typeDefs functions
-  in
-  let* converted =
-    AST_to_ANF.convertFunctionsWithOwnership
-      (C.programSymbols liftedProgram)
-      registries (ANF.VarGen 0) resolvedFunctions
-  in
-  let* anfExpr, _ =
-    AST_to_ANF.convertExprToAnf registries converted.AST_to_ANF.varGen expr
-  in
-  Ok
-    (ANFPipeline.buildConversionResult
-       (ANF.Program (converted.AST_to_ANF.functions, anfExpr))
-       registries converted.AST_to_ANF.ownershipContracts)
-
 let convertTypedProgramToUserOnlyWithMode (baseContext : X.pipelineContext) mode
     (typeCheckEnv : Types.typeCheckEnv) recorder typedProgram =
   let sourceSymbols = C.programSymbols typedProgram in
@@ -1356,16 +1326,16 @@ let convertTypedProgramToUserOnlyWithMode (baseContext : X.pipelineContext) mode
             expr ))
   in
   let* converted =
-    measure recorder "AST -> ANF Dependency Conversion" (fun () ->
+    measure recorder "AST -> SSA Dependency Conversion" (fun () ->
         let ownershipTiming name elapsed =
           PipelineDiagnostics.recordPassTiming recorder name elapsed
         in
         AST_to_ANF.convertFunctionsWithOwnershipWithTrace (Some ownershipTiming)
           symbols registries (ANF.VarGen 0) resolvedFunctions)
   in
-  let* anfExpr, _ =
-    measure recorder "AST -> ANF Expression Conversion" (fun () ->
-        AST_to_ANF.convertExprToAnf registries converted.AST_to_ANF.varGen expr)
+  let* mainExpr =
+    measure recorder "AST -> SSA Expression Conversion" (fun () ->
+        AST_to_ANF.lowerMainExpression registries converted.AST_to_ANF.varGen expr)
   in
   let convertedFuncReg =
     SSAANF.extendRegistry converted.AST_to_ANF.functions registries.AST_to_ANF.funcReg
@@ -1391,7 +1361,7 @@ let convertTypedProgramToUserOnlyWithMode (baseContext : X.pipelineContext) mode
       scopeContracts = registries.AST_to_ANF.scopeContracts;
       inertFunctionScopes = registries.AST_to_ANF.inertFunctionScopes;
       nonInlineableFunctionNames;
-      mainExpr = anfExpr;
+      mainExpr;
       typeReg = registries.AST_to_ANF.typeReg;
       typeNames = registries.AST_to_ANF.typeNames;
       recordFieldsReg = registries.AST_to_ANF.recordFieldsReg;

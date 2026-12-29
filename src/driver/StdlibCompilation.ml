@@ -145,16 +145,24 @@ let prepareChecked ~progress kind recorder darkInternals
   let options = CompilerOptions.defaultOptions in
   progress "optimize";
   let* functions, ssa, typeMap, ssaGraph =
-    ANFPipeline.buildAnf ~summarizeInitial:SSACallGraph.build 0 options elapsed
-      registries ANFPipeline.stdlibInliningConfig FunctionIdMap.empty M.empty
+    SSAPipeline.buildSSA ~summarizeInitial:SSACallGraph.build 0 options elapsed
+      registries SSAPipeline.stdlibInliningConfig FunctionIdMap.empty M.empty
       F.empty conversion.P.functions FunctionIdMap.empty false recorder
   in
-  let anfMap =
-    List.map (fun (func : ANF.functionDef) -> (func.ANF.name, func)) functions
+  let ssaMap =
+    List.map
+      (fun (func : SSAANF.functionDef) -> (func.SSAANF.name, func))
+      conversion.P.functions
+    |> M.of_list
+  in
+  let ids =
+    List.map
+      (fun (func : SSAANF.functionDef) -> (func.SSAANF.name, func.SSAANF.id))
+      functions
     |> M.of_list
   in
   let launch, launchInit = launchFacts ssa in
-  let anfMap = if testParts then anfMap else M.empty in
+  let ssaMap = if testParts then ssaMap else M.empty in
   let definitionNames = definitionNames typed in
   let typed =
     if testParts then typed
@@ -190,7 +198,7 @@ let prepareChecked ~progress kind recorder darkInternals
         allocatedFunctions = allocated;
         callGraphSummaries = summaries;
         stdlibCallGraph = callGraph;
-        stdlibAnfFunctions = anfMap;
+        stdlibSsaFunctions = ssaMap;
         stdlibFunctionIds = ids;
         stdlibDefinitionNames = definitionNames;
         stdlibTestHelpers = testHelpers;
@@ -441,9 +449,9 @@ let buildStdlibSpecializations (stdlib : X.stdlibResult) specs externalTypes
         (Int64.to_float (Mtime_clock.elapsed_ns ()) /. 1e6) -. start
       in
       let* optimized, ssa, typeMap, ssaGraph =
-        ANFPipeline.buildAnf ~summarizeInitial:SSACallGraph.build 0 options
-          elapsed registries ANFPipeline.stdlibInliningConfig
-          FunctionIdMap.empty M.empty F.empty anf FunctionIdMap.empty false
+        SSAPipeline.buildSSA ~summarizeInitial:SSACallGraph.build 0 options
+          elapsed registries SSAPipeline.stdlibInliningConfig
+          FunctionIdMap.empty M.empty F.empty preparedSSA FunctionIdMap.empty false
           recorder
       in
       let newMap =

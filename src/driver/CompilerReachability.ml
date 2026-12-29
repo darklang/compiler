@@ -53,9 +53,6 @@ let getReachableStdlibFunctionsFromStdlib (stdlib : X.stdlibResult) source =
     (Int64.to_float (Mtime_clock.elapsed_ns ()) /. 1e6) -. start
   in
   let entryId = AST.namedFunctionId "_start" in
-  let entry =
-    R.synthesizeEntryFunction entryId "_start" boundary user.R.mainExpr
-  in
   let registries = R.registriesOfUserOnly user in
   let* entry =
     R.synthesizeEntryFunction registries entryId "_start" boundary user.R.mainExpr

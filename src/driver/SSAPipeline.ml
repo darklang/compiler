@@ -81,11 +81,13 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
       functionIds = registries.AST_to_ANF.functionIds;
     }
   in
-  let anfOptimized =
-    if anfOptions.ANFConstants.enableTailRecursionModuloOperation then
-      ANFAccumulatorLowering.lower anfOptimizeContext singletonRecursiveNames
-        externalOptimizationFunctions anfProgram
-    else anfProgram
+  let preSpecializationContext =
+    AST_to_ANF.typeContext
+      {
+        registries with
+        AST_to_ANF.funcReg =
+          SSAANF.extendRegistry functions registries.AST_to_ANF.funcReg;
+      }
   in
   let ssaBeforeSpecialization =
     SSAIntrinsics.canonicalize registries.AST_to_ANF.functionIds
@@ -97,7 +99,7 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
     if anfOptions.ANFConstants.enableTailRecursionModuloOperation then (
       if verbosity >= 1 then
         Output.println "  [ssa.accumulators] SSA Accumulator Lowering...";
-      SSAAccumulatorLowering.lower nextFunctionOrdinal anfOptimizeContext
+      SSAAccumulatorLowering.lower anfOptimizeContext
         singletonRecursiveNames externalOptimizationFunctions
         ssaBeforeSpecialization)
     else ssaBeforeSpecialization
@@ -214,7 +216,9 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
     else
       SSAHigherOrderSpecialization
       .specializeProgramWithExternalFunctionsAndNames
-        registries.AST_to_ANF.functionIds externalSSA ssaInlined
+        registries.AST_to_ANF.functionIds
+        (List.map snd (FunctionIdMap.toList externals))
+        ssaInlined
   in
   (* A clone made for a known lambda calls the lambda's body directly; inline
      it there as any small direct call would have been. *)
@@ -278,23 +282,8 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
     recordPassTiming passTimingRecorder "SSA Escape Analysis" escapeElapsed;
   elapsedDetail (not options.disableANFOpt) escapeElapsed;
   let specializedRegistry =
-    List.fold_left
-      (fun registry (func : SSAANF.functionDef) ->
-        (match FunctionIdMap.tryFind func.SSAANF.id registry with
-        | Some (name, _) when name <> func.SSAANF.name ->
-            Crash.crash
-              ("Conflicting SSA function IDs for " ^ name ^ " and "
-             ^ func.SSAANF.name)
-        | None | Some _ -> ());
-        FunctionIdMap.add func.SSAANF.id
-          ( func.SSAANF.name,
-            AST.TFunction
-              ( List.map
-                  (fun (parameter : ANF.typedParam) -> parameter.ANF.typ)
-                  func.SSAANF.typedParams,
-                func.SSAANF.returnType ) )
-          registry)
-      convResult.AST_to_ANF.funcReg ssaAfterEscape
+    SSAANF.extendRegistry ssaAfterEscape
+      preSpecializationContext.RcTypeFacts.funcReg
   in
   let ctx =
     { preSpecializationContext with RcTypeFacts.funcReg = specializedRegistry }
@@ -377,7 +366,8 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
             then
               [
                 borrowing;
-                RcSSARefCountInsertion.insertBlockLocal ~ownListWalks ctx owningParams
+                RcSSARefCountInsertion.insertBlockLocal ~ownListWalks ctx
+                  owningParams
                   (RcSSARefCountInsertion.OwningEntry ssa.SSAANF.id) owning;
               ]
             else [ borrowing ])
