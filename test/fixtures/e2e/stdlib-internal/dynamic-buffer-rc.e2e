@@ -19,6 +19,6 @@ bufferStringProbe ("literal") = stdout="true\n" stderr="" disable_opt_inline=tru
 bufferStringProbe ("literal") = stdout="true\n" stderr="" disable_opt_inline=true disable_leak_check=true
 bufferStringProbe (Stdlib.String.append(("dy"), ("namic"))) = stdout="true\n" stderr="" disable_opt_inline=true
 bufferStringProbe (Stdlib.String.append(("dy"), ("namic"))) = stdout="true\n" stderr="" disable_opt_inline=true disable_leak_check=true
-let b = Stdlib.Blob.__createZeroed (3s64) in let retained = bufferBlobProbe (b) in retained * 10s64 + bufferBlobCount (b) = stdout="31\n" stderr="" disable_opt_inline=true
-let b = Stdlib.Blob.__createZeroed (3s64) in let retained = bufferBlobProbe (b) in retained * 10s64 + bufferBlobCount (b) = stdout="31\n" stderr="" disable_opt_inline=true disable_leak_check=true
-let b = Stdlib.Blob.__createZeroed (3s64) in let retained = bufferBlobProbeBoth (b) in retained * 10s64 + bufferBlobCount (b) = stdout="61\n" stderr="" disable_opt_inline=true
+let b = Stdlib.__Bytes.__createZeroed (3s64) in let retained = bufferBlobProbe (b) in retained * 10s64 + bufferBlobCount (b) = stdout="31\n" stderr="" disable_opt_inline=true
+let b = Stdlib.__Bytes.__createZeroed (3s64) in let retained = bufferBlobProbe (b) in retained * 10s64 + bufferBlobCount (b) = stdout="31\n" stderr="" disable_opt_inline=true disable_leak_check=true
+let b = Stdlib.__Bytes.__createZeroed (3s64) in let retained = bufferBlobProbeBoth (b) in retained * 10s64 + bufferBlobCount (b) = stdout="61\n" stderr="" disable_opt_inline=true

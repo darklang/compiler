@@ -16,7 +16,8 @@ let builtinLiteral = function
       Some (AST.TFloat64, C.FloatLiteral (Int64.float_of_bits 0xfff8000000000000L))
   | "Builtin.testInfinity" | "Builtin.testInfinity_v0" ->
       Some (AST.TFloat64, C.FloatLiteral infinity)
-  | "Builtin.blobEmpty" -> Some (AST.TBlob, C.BlobLiteral "")
+  | "Builtin.bytesEmpty" | "Builtin.bytesEmpty_v0" ->
+      Some (AST.TBlob, C.BlobLiteral "")
   | _ -> None
 
 (*

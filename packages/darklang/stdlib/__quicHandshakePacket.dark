@@ -5,9 +5,9 @@ type Routing = { source: Bytes, destination: Bytes, token: Bytes }
 
 let send(socket: Stdlib.__Datagram.Socket, peer: Stdlib.__Datagram.Endpoint, identity: Stdlib.__QuicHandshakePacket.Routing, space: Stdlib.__QuicSpace.State, keys: Stdlib.__QuicCrypto.Keys, kind: Stdlib.__QuicPacket.Kind, now: Int64, budget: (Int64 * Int64)): Stdlib.Result.Result<Stdlib.__QuicSpace.State, String> =
   let padded = kind == Stdlib.__QuicPacket.Kind.Initial in
-  let token = if padded then identity.token else Stdlib.Blob.empty in
-  let overhead = 29 + Stdlib.Blob.__byteLength(identity.source) + Stdlib.Blob.__byteLength(identity.destination) +
-    (if padded then 2 + Stdlib.Blob.__byteLength(token) else 0) in
+  let token = if padded then identity.token else Stdlib.__Bytes.empty in
+  let overhead = 29 + Stdlib.__Bytes.__byteLength(identity.source) + Stdlib.__Bytes.__byteLength(identity.destination) +
+    (if padded then 2 + Stdlib.__Bytes.__byteLength(token) else 0) in
   Stdlib.__QuicSpace.prepareShared(space, now, overhead, padded, budget) |> Stdlib.Result.andThen(fun plan ->
     match plan with
     | None -> Ok(space)
@@ -16,6 +16,6 @@ let send(socket: Stdlib.__Datagram.Socket, peer: Stdlib.__Datagram.Endpoint, ide
         |> Stdlib.Result.andThen(fun packet ->
           // Reserve before the OS send; on failure the connection is aborted,
           // so neither retrying a nonce nor forgetting a sent packet is possible.
-          Stdlib.__QuicSpace.sent(space, plan, Stdlib.Blob.__byteLength(packet), now) |> Stdlib.Result.andThen(fun next ->
+          Stdlib.__QuicSpace.sent(space, plan, Stdlib.__Bytes.__byteLength(packet), now) |> Stdlib.Result.andThen(fun next ->
             match Stdlib.__Datagram.send(socket, peer, packet, 1000) with | Error(_) -> Error("QUIC datagram send failed") | Ok() -> Ok(next))))
 

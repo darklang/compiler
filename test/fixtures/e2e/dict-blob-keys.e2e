@@ -1,10 +1,10 @@
 // Blobs are dict keys, compared by their bytes; sorting them still refuses.
-Stdlib.Dict.get((Dict { (Stdlib.Blob.fromString("hi")): "found" }), (Stdlib.Blob.fromList([104u8, 105u8]))) == Stdlib.Option.Option.Some("found") = true
-Stdlib.Dict.get((Dict { (Stdlib.Blob.fromString("hi")): "found" }), (Stdlib.Blob.fromString("ho"))) == Stdlib.Option.Option.None = true
-Stdlib.Dict.size (Stdlib.Dict.fromList([ (Stdlib.Blob.fromString("a"), 1s64), (Stdlib.Blob.fromList([97u8]), 2s64) ])) = 1s64
-let a = Stdlib.Blob.fromString("a") in let b = Stdlib.Blob.fromList([97u8]) in Dict { a: 1s64, b: 2s64 } == Dict { a: 2s64 } = true
-Stdlib.Dict.get((Stdlib.Dict.fromList([ ((1s64, Stdlib.Blob.fromString("a")), 1s64) ])), (1s64, Stdlib.Blob.fromList([97u8]))) == Stdlib.Option.Option.Some(1s64) = true
-Stdlib.Dict.keys (Dict { (Stdlib.Blob.fromString("b")): 1s64, (Stdlib.Blob.fromString("a")): 2s64, (Stdlib.Blob.fromString("cc")): 3s64, Stdlib.Blob.empty: 4s64 }) |> Stdlib.List.map (fun b -> Stdlib.Blob.toHex(b)) = ["", "62", "61", "6363"]
-Stdlib.List.uniqueBy([ Stdlib.Blob.fromString("a"), Stdlib.Blob.fromList([97u8]), Stdlib.Blob.empty ], (fun b -> b)) == [ Stdlib.Blob.fromString("a"), Stdlib.Blob.empty ] = true
-Stdlib.List.sort([ Stdlib.Blob.fromString("b"), Stdlib.Blob.fromString("a") ]) = error="Canonical sorting is not supported for type Bytes"
-Stdlib.List.map((Stdlib.List.sort([ (2s64, Stdlib.Blob.fromString("x")), (1s64, Stdlib.Blob.fromString("y")) ])), (fun p -> Stdlib.Tuple2.first(p))) = [ 1s64, 2s64 ]
+Stdlib.Dict.get((Dict { (Stdlib.Utf8.encode("hi")): "found" }), (Stdlib.Bytes.fromList([104u8, 105u8]))) == Stdlib.Option.Option.Some("found") = true
+Stdlib.Dict.get((Dict { (Stdlib.Utf8.encode("hi")): "found" }), (Stdlib.Utf8.encode("ho"))) == Stdlib.Option.Option.None = true
+Stdlib.Dict.size (Stdlib.Dict.fromList([ (Stdlib.Utf8.encode("a"), 1s64), (Stdlib.Bytes.fromList([97u8]), 2s64) ])) = 1s64
+let a = Stdlib.Utf8.encode("a") in let b = Stdlib.Bytes.fromList([97u8]) in Dict { a: 1s64, b: 2s64 } == Dict { a: 2s64 } = true
+Stdlib.Dict.get((Stdlib.Dict.fromList([ ((1s64, Stdlib.Utf8.encode("a")), 1s64) ])), (1s64, Stdlib.Bytes.fromList([97u8]))) == Stdlib.Option.Option.Some(1s64) = true
+Stdlib.Dict.keys (Dict { (Stdlib.Utf8.encode("b")): 1s64, (Stdlib.Utf8.encode("a")): 2s64, (Stdlib.Utf8.encode("cc")): 3s64, Stdlib.Bytes.empty: 4s64 }) |> Stdlib.List.map (fun b -> Stdlib.Base16.encode(b)) = ["", "62", "61", "6363"]
+Stdlib.List.uniqueBy([ Stdlib.Utf8.encode("a"), Stdlib.Bytes.fromList([97u8]), Stdlib.Bytes.empty ], (fun b -> b)) == [ Stdlib.Utf8.encode("a"), Stdlib.Bytes.empty ] = true
+Stdlib.List.sort([ Stdlib.Utf8.encode("b"), Stdlib.Utf8.encode("a") ]) = error="Canonical sorting is not supported for type Bytes"
+Stdlib.List.map((Stdlib.List.sort([ (2s64, Stdlib.Utf8.encode("x")), (1s64, Stdlib.Utf8.encode("y")) ])), (fun p -> Stdlib.Tuple2.first(p))) = [ 1s64, 2s64 ]

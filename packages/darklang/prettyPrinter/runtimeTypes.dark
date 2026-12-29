@@ -20,7 +20,7 @@ let fnName(_branchId: Uuid, name: Darklang.LanguageTools.RuntimeTypes.FQFnName.F
     match name with
     | Builtin(builtin) ->
         if builtin.version == 0s32 then "Builtin." + builtin.name
-        else "Builtin." + builtin.name + "_v" + Stdlib.Int32.toString(builtin.version)
+        else "Builtin." + builtin.name + "_v" + Stdlib.Int32.__toString(builtin.version)
     | Package(hash) -> Darklang.PrettyPrinter.RuntimeTypes.__runtimeHash(hash)
     | TraitMethod(method) ->
         Darklang.PrettyPrinter.RuntimeTypes.__runtimeHash(method.trait_) + "." + method.method_
@@ -29,7 +29,7 @@ let valueName(_branchId: Uuid, name: Darklang.LanguageTools.RuntimeTypes.FQValue
     match name with
     | Builtin(builtin) ->
         if builtin.version == 0s32 then builtin.name
-        else builtin.name + "_v" + Stdlib.Int32.toString(builtin.version)
+        else builtin.name + "_v" + Stdlib.Int32.__toString(builtin.version)
     | Package(hash) -> Darklang.PrettyPrinter.RuntimeTypes.__runtimeHash(hash)
     | Secret(hash) -> Darklang.PrettyPrinter.RuntimeTypes.__runtimeHash(hash)
 
@@ -245,24 +245,24 @@ let dval(branchId: Uuid, value: Darklang.LanguageTools.RuntimeTypes.Dval): Strin
     match value with
     | DUnit -> "()"
     | DBool(item) -> if item then "true" else "false"
-    | DInt8(item) -> Stdlib.Int8.toString(item)
-    | DUInt8(item) -> Stdlib.UInt8.toString(item)
-    | DInt16(item) -> Stdlib.Int16.toString(item)
-    | DUInt16(item) -> Stdlib.UInt16.toString(item)
-    | DInt32(item) -> Stdlib.Int32.toString(item)
-    | DUInt32(item) -> Stdlib.UInt32.toString(item)
-    | DInt64(item) -> Stdlib.Int64.toString(item)
-    | DUInt64(item) -> Stdlib.UInt64.toString(item)
-    | DInt128(item) -> Stdlib.Int128.toString(item)
-    | DUInt128(item) -> Stdlib.UInt128.toString(item)
-    | DBigInt(item) -> Stdlib.BigInt.toString(item) + "z"
-    | DFloat64(item) -> Stdlib.Float64.toString(item)
-    | DFloat32(item) -> Stdlib.Float32.toString(item)
-    | DDecimal(item) -> Stdlib.Decimal.toString(item) + "dec"
-    | DChar(item) -> "'" + Stdlib.Char.toString(item) + "'"
+    | DInt8(item) -> Stdlib.Int8.__toString(item)
+    | DUInt8(item) -> Stdlib.UInt8.__toString(item)
+    | DInt16(item) -> Stdlib.Int16.__toString(item)
+    | DUInt16(item) -> Stdlib.UInt16.__toString(item)
+    | DInt32(item) -> Stdlib.Int32.__toString(item)
+    | DUInt32(item) -> Stdlib.UInt32.__toString(item)
+    | DInt64(item) -> Stdlib.Int64.__toString(item)
+    | DUInt64(item) -> Stdlib.UInt64.__toString(item)
+    | DInt128(item) -> Stdlib.Int128.__toString(item)
+    | DUInt128(item) -> Stdlib.UInt128.__toString(item)
+    | DBigInt(item) -> Stdlib.BigInt.__toString(item) + "z"
+    | DFloat64(item) -> Stdlib.Float64.__toString(item)
+    | DFloat32(item) -> Stdlib.Float32.__toString(item)
+    | DDecimal(item) -> Stdlib.Decimal.__toString(item) + "dec"
+    | DChar(item) -> "'" + Stdlib.Char.__toString(item) + "'"
     | DString(item) -> Stdlib.AltJson.__quote(item)
-    | DDateTime(item) -> "<DateTime: " + Stdlib.DateTime.toString(item) + ">"
-    | DUuid(item) -> "<Uuid: " + Stdlib.Uuid.toString(item) + ">"
+    | DDateTime(item) -> "<DateTime: " + Stdlib.DateTime.__toString(item) + ">"
+    | DUuid(item) -> "<Uuid: " + Stdlib.Uuid.__toString(item) + ">"
     | DTuple(first, second, rest) ->
         let parts = Stdlib.List.concat([first, second], rest) in
         "(" + Stdlib.String.join(Stdlib.List.map(parts, fun item -> Darklang.PrettyPrinter.RuntimeTypes.dval(branchId, item)), ", ") + ")"
@@ -292,6 +292,6 @@ let dval(branchId: Uuid, value: Darklang.LanguageTools.RuntimeTypes.Dval): Strin
         | _ -> prefix + "(" + Stdlib.String.join(Stdlib.List.map(fields, fun item -> Darklang.PrettyPrinter.RuntimeTypes.dval(branchId, item)), ", ") + ")"
     | DApplicable(AppNamedFn(named)) -> Darklang.PrettyPrinter.RuntimeTypes.fnName(branchId, named.name)
     | DApplicable(AppLambda(_)) -> "(lambda)"
-    | DBytes(item) -> "<Bytes: " + Stdlib.Int64.toString(Stdlib.Blob.length(item)) + " bytes>"
+    | DBytes(item) -> "<Bytes: " + Stdlib.Int64.__toString(Stdlib.__Bytes.length(item)) + " bytes>"
     | DStreamStub(_) -> "<stream: stub>"
     | DSecret(name, _) -> "secret " + name

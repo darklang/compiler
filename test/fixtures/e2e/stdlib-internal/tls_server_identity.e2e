@@ -1,0 +1,2 @@
+// tls_server_identity.e2e - Server identity import reports missing certificates before creating signing state.
+Stdlib.__TlsServerIdentity.create(Stdlib.Bytes.empty, Stdlib.Bytes.empty) = Error("X.509 trust bundle contains no certificates")

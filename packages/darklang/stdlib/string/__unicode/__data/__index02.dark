@@ -56,7 +56,7 @@ let __hex(data: String, index: Int64, remaining: Int64, acc: Int64): Int64 =
     if remaining == 0 then acc
     else
         let byte = __raw_get_byte(__string_to_rawptr(data), index + 16) in
-        Stdlib.String.__Unicode.__Data.__hex(data, index + 1, remaining - 1, acc * 16 + Stdlib.Int64.bitwiseAnd(byte, 15) + 9 * Stdlib.Int64.shiftRight(byte, 6))
+        Stdlib.String.__Unicode.__Data.__hex(data, index + 1, remaining - 1, acc * 16 + Stdlib.Int64.__bitwiseAnd(byte, 15) + 9 * Stdlib.Int64.__shiftRight(byte, 6))
 
 let lookupGeneralCategory(codepoint: Int64): Stdlib.String.__Unicode.__Data.GeneralCategory = Stdlib.String.__Unicode.__Data.__categoryFromCode(Stdlib.Option.withDefault(Stdlib.String.__Unicode.__Data.__generalCategoryLookup(codepoint), 29))
 let lookupUppercaseAt(codepoint: Int64, index: Int64): Stdlib.Option.Option<Int64> = Stdlib.String.__Unicode.__Data.__uppercaseLookup(codepoint, index)

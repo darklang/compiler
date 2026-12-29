@@ -11,11 +11,11 @@ let bufferChurn (remaining: Int64) (total: Int64) : Int64 =
   if remaining == 0s64 then total
   else
     let bytes = temporaryBuffer (remaining % 200s64) in
-    let value = Stdlib.Blob.__getByte(bytes, 0s64) + Stdlib.Blob.__getByte(bytes, 239s64) in
+    let value = Stdlib.__Bytes.__getByte(bytes, 0s64) + Stdlib.__Bytes.__getByte(bytes, 239s64) in
     bufferChurn((remaining - 1s64), (total + value))
 
 bufferChurn(2200000s64, 0s64) = stdout="440000000\n" stderr="" disable_opt_inline=true
-let held = temporaryBuffer(41s64) in let aliases = (held, [held]) in let _ = bufferChurn(10000s64, 0s64) in let (first, rest) = aliases in Stdlib.Blob.__getByte(first, 0s64) + (match rest with | [second] -> Stdlib.Blob.__getByte(second, 239s64) | _ -> -1s64) = stdout="83\n" stderr="" disable_opt_inline=true
+let held = temporaryBuffer(41s64) in let aliases = (held, [held]) in let _ = bufferChurn(10000s64, 0s64) in let (first, rest) = aliases in Stdlib.__Bytes.__getByte(first, 0s64) + (match rest with | [second] -> Stdlib.__Bytes.__getByte(second, 239s64) | _ -> -1s64) = stdout="83\n" stderr="" disable_opt_inline=true
 
 let stringProbe (remaining: Int64) : Int64 =
   let index = remaining % 26s64 in
@@ -56,7 +56,7 @@ let largestBufferChurn (remaining: Int64) (total: Int64) : Int64 =
   if remaining == 0s64 then total
   else
     let bytes = largestBuffer () in
-    let value = Stdlib.Blob.__getByte(bytes, 0s64) + Stdlib.Blob.__getByte(bytes, 8175s64) in
+    let value = Stdlib.__Bytes.__getByte(bytes, 0s64) + Stdlib.__Bytes.__getByte(bytes, 8175s64) in
     largestBufferChurn((remaining - 1s64), (total + value))
 
 largestBufferChurn(70000s64, 0s64) = stdout="2450000\n" stderr="" disable_opt_inline=true
@@ -83,12 +83,12 @@ let largeBufferChurn (remaining: Int64) (mixed: Bool) (total: Int64) : Int64 =
   else
     let length = if mixed && remaining % 2s64 == 0s64 then 131073s64 else 70001s64 in
     let bytes = largeBuffer(length, 17s64) in
-    let value = Stdlib.Blob.__getByte(bytes, 0s64) + Stdlib.Blob.__getByte(bytes, (length - 1s64)) in
+    let value = Stdlib.__Bytes.__getByte(bytes, 0s64) + Stdlib.__Bytes.__getByte(bytes, (length - 1s64)) in
     largeBufferChurn((remaining - 1s64), mixed, (total + value))
 
 largeBufferChurn(9000s64, false, 0s64) = stdout="315000\n" stderr="" disable_opt_inline=true
 largeBufferChurn(9000s64, true, 0s64) = stdout="315000\n" stderr="" disable_opt_inline=true
-let held = largeBuffer(70001s64, 41s64) in let aliases = (held, [held]) in let _ = largeBufferChurn(9000s64, true, 0s64) in let (first, rest) = aliases in Stdlib.Blob.__getByte(first, 0s64) + (match rest with | [second] -> Stdlib.Blob.__getByte(second, 70000s64) | _ -> -1s64) = stdout="83\n" stderr="" disable_opt_inline=true
+let held = largeBuffer(70001s64, 41s64) in let aliases = (held, [held]) in let _ = largeBufferChurn(9000s64, true, 0s64) in let (first, rest) = aliases in Stdlib.__Bytes.__getByte(first, 0s64) + (match rest with | [second] -> Stdlib.__Bytes.__getByte(second, 70000s64) | _ -> -1s64) = stdout="83\n" stderr="" disable_opt_inline=true
 
 let rawBufferChurn (remaining: Int64) (length: Int64) (total: Int64) : Int64 =
   if remaining == 0s64 then total

@@ -71,8 +71,8 @@ let __ack(data: Bytes, position: Int64, withEcn: Bool): Stdlib.Result.Result<Std
                   result
 
 let __paddingEnd(data: Bytes, position: Int64): Int64 =
-  if position >= Stdlib.Blob.__byteLength(data) then position
-  else if Stdlib.Blob.__getByte(data, position) == 0 then
+  if position >= Stdlib.__Bytes.__byteLength(data) then position
+  else if Stdlib.__Bytes.__getByte(data, position) == 0 then
     Stdlib.__QuicFrames.__paddingEnd(data, position + 1)
   else position
 
@@ -91,7 +91,7 @@ let __body(data: Bytes, position: Int64, kind: Stdlib.__QuicWire.Number): Stdlib
         match Stdlib.__QuicFrames.__integer(data, offset.next) with
         | Error(failure) -> Error(failure)
         | Ok(length) ->
-          if length.value > Stdlib.Blob.__byteLength(data) - length.next then Error(Stdlib.__QuicWire.protocol(7, "Truncated QUIC CRYPTO frame"))
+          if length.value > Stdlib.__Bytes.__byteLength(data) - length.next then Error(Stdlib.__QuicWire.protocol(7, "Truncated QUIC CRYPTO frame"))
           else if offset.value > 4611686018427387903 - length.value then Error(Stdlib.__QuicWire.protocol(7, "Invalid QUIC CRYPTO range"))
           else Ok(Stdlib.__QuicFrames.Parsed {
             frame = Crypto(Stdlib.__QuicFrames.Crypto { offset = offset.value,
@@ -108,7 +108,7 @@ let __body(data: Bytes, position: Int64, kind: Stdlib.__QuicWire.Number): Stdlib
           match Stdlib.__QuicFrames.__integer(data, trigger.next) with
           | Error(failure) -> Error(failure)
           | Ok(length) ->
-            if length.value > Stdlib.Blob.__byteLength(data) - length.next then Error(Stdlib.__QuicWire.protocol(7, "Truncated QUIC close reason"))
+            if length.value > Stdlib.__Bytes.__byteLength(data) - length.next then Error(Stdlib.__QuicWire.protocol(7, "Truncated QUIC close reason"))
             else Ok(Stdlib.__QuicFrames.Parsed { frame = Close(Stdlib.__QuicFrames.Close {
               code = code.value, kind = trigger.value, reason = Stdlib.__Http2Wire.__slice(data, length.next, length.value) }),
               next = length.next + length.value }) in
@@ -123,23 +123,23 @@ let __frame(data: Bytes, position: Int64): Stdlib.Result.Result<Stdlib.__QuicFra
       Stdlib.__QuicWire.FrameFailure { kind = Some(kind.value), failure = failure })
 
 let __scan(data: Bytes, position: Int64, frames: List<Stdlib.__QuicFrames.Frame>): Stdlib.Result.Result<List<Stdlib.__QuicFrames.Frame>, Stdlib.__QuicWire.FrameFailure> =
-  if position == Stdlib.Blob.__byteLength(data) then Ok(Stdlib.List.reverse(frames))
+  if position == Stdlib.__Bytes.__byteLength(data) then Ok(Stdlib.List.reverse(frames))
   else
     match Stdlib.__QuicFrames.__frame(data, position) with
     | Error(failure) -> Error(failure)
     | Ok(parsed) -> Stdlib.__QuicFrames.__scan(data, parsed.next, Stdlib.List.prepend(frames, parsed.frame))
 
 let parseHandshake(data: Bytes): Stdlib.Result.Result<List<Stdlib.__QuicFrames.Frame>, Stdlib.__QuicWire.FrameFailure> =
-  if Stdlib.Blob.__byteLength(data) > 4096 then Error(Stdlib.__QuicWire.FrameFailure { kind = None, failure = Stdlib.__QuicWire.localFailure("QUIC handshake payload exceeds limit") })
-  else if Stdlib.Blob.__byteLength(data) == 0 then Error(Stdlib.__QuicWire.FrameFailure { kind = None, failure = Stdlib.__QuicWire.protocol(10, "Empty QUIC packet payload") })
+  if Stdlib.__Bytes.__byteLength(data) > 4096 then Error(Stdlib.__QuicWire.FrameFailure { kind = None, failure = Stdlib.__QuicWire.localFailure("QUIC handshake payload exceeds limit") })
+  else if Stdlib.__Bytes.__byteLength(data) == 0 then Error(Stdlib.__QuicWire.FrameFailure { kind = None, failure = Stdlib.__QuicWire.protocol(10, "Empty QUIC packet payload") })
   else Stdlib.__QuicFrames.__scan(data, 0, [])
 
 let crypto(offset: Int64, bytes: Bytes): Stdlib.Result.Result<Bytes, String> =
-  let size = Stdlib.Blob.__byteLength(bytes) in
+  let size = Stdlib.__Bytes.__byteLength(bytes) in
   if offset < 0 || size > 4096 || offset > 4611686018427387903 - size then Error("Invalid QUIC CRYPTO range")
   else
     match Stdlib.__QuicWire.integer(offset), Stdlib.__QuicWire.integer(size) with
-    | Ok(encodedOffset), Ok(length) -> Ok(Stdlib.Blob.concat([Stdlib.Blob.__fromInt64List([6]), encodedOffset, length, bytes]))
+    | Ok(encodedOffset), Ok(length) -> Ok(Stdlib.__Bytes.concat([Stdlib.__Bytes.__fromInt64List([6]), encodedOffset, length, bytes]))
     | _, _ -> Error("Invalid QUIC CRYPTO range")
 
 // A one-packet ACK never acknowledges gaps. The connection owns received
@@ -147,4 +147,4 @@ let crypto(offset: Int64, bytes: Bytes): Stdlib.Result.Result<Bytes, String> =
 let acknowledge(number: Int64): Stdlib.Result.Result<Bytes, String> =
   match Stdlib.__QuicWire.integer(number) with
   | Error(failure) -> Error(failure)
-  | Ok(encoded) -> Ok(Stdlib.Blob.concat([Stdlib.Blob.__fromInt64List([2]), encoded, Stdlib.Blob.__fromInt64List([0, 0, 0])]))
+  | Ok(encoded) -> Ok(Stdlib.__Bytes.concat([Stdlib.__Bytes.__fromInt64List([2]), encoded, Stdlib.__Bytes.__fromInt64List([0, 0, 0])]))

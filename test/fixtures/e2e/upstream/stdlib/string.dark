@@ -8,81 +8,81 @@ module Join =
   (Stdlib.String.join([ "a", "̂" ], "")) |> Stdlib.Base64.urlEncodeTextUnpadded = "w6I"
 
 module ToBytes =
-  Stdlib.List.length (Stdlib.String.toBytes("🧑🏽‍🦰🧑🏼‍💻🧑🏻‍🍼✋✋🏻✋🏿")) = 62s64
-  Stdlib.List.length (Stdlib.String.toBytes("😄APPLE🍏")) = 13s64
-  Stdlib.List.length (Stdlib.String.toBytes("Είναι προικισμένοι με λογική")) = 53s64
-  Stdlib.List.length (Stdlib.String.toBytes("")) = 0s64
-  Stdlib.List.length (Stdlib.String.toBytes("﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽")) = 48s64
-  Stdlib.List.length (Stdlib.String.toBytes("👱👱🏻👱🏼👱🏽👱🏾👱🏿")) = 44s64
-  Stdlib.List.length (Stdlib.String.toBytes("🧟‍♀️🧟‍♂️")) = 26s64
-  Stdlib.List.length (Stdlib.String.toBytes("👨‍❤️‍💋‍👨👩‍👩‍👧‍👦🏳️‍⚧️‍️🇵🇷")) = 82s64
-  Stdlib.List.length (Stdlib.String.toBytes("Z̤͔ͧ̑̓ä͖̭̈̇lͮ̒ͫǧ̗͚̚o̙̔ͮ̇͐̇")) = 49s64
+  Stdlib.Bytes.length (Stdlib.Utf8.encode("🧑🏽‍🦰🧑🏼‍💻🧑🏻‍🍼✋✋🏻✋🏿")) = 62s64
+  Stdlib.Bytes.length (Stdlib.Utf8.encode("😄APPLE🍏")) = 13s64
+  Stdlib.Bytes.length (Stdlib.Utf8.encode("Είναι προικισμένοι με λογική")) = 53s64
+  Stdlib.Bytes.length (Stdlib.Utf8.encode("")) = 0s64
+  Stdlib.Bytes.length (Stdlib.Utf8.encode("﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽")) = 48s64
+  Stdlib.Bytes.length (Stdlib.Utf8.encode("👱👱🏻👱🏼👱🏽👱🏾👱🏿")) = 44s64
+  Stdlib.Bytes.length (Stdlib.Utf8.encode("🧟‍♀️🧟‍♂️")) = 26s64
+  Stdlib.Bytes.length (Stdlib.Utf8.encode("👨‍❤️‍💋‍👨👩‍👩‍👧‍👦🏳️‍⚧️‍️🇵🇷")) = 82s64
+  Stdlib.Bytes.length (Stdlib.Utf8.encode("Z̤͔ͧ̑̓ä͖̭̈̇lͮ̒ͫǧ̗͚̚o̙̔ͮ̇͐̇")) = 49s64
 
 // `Stdlib.String.{fromBytes, fromBytesWithReplacement, toBytes}` still
 // operate on `List<UInt8>` rather than `Bytes` — Http, CLI file ops, and
 // the LSP logger all consume the List shape, and migrating them was
-// out of scope. So we bridge from Bytes via `Stdlib.Blob.toList` here.
+// out of scope. So we bridge from Bytes via `Stdlib.Bytes.toList` here.
 
 module FromBytesWithReplacement =
   ((Stdlib.Base64.decode("w6I"))
    |> Builtin.unwrap
-   |> Stdlib.Blob.toList
-   |> Stdlib.String.fromBytesWithReplacement)
+   |> Stdlib.Bytes.toList
+   |> Stdlib.Utf8.decodeWithReplacement)
     = "â"
 
   ((Stdlib.Base64.decode("aGVsbG8g8J+YgA=="))
    |> Builtin.unwrap
-   |> Stdlib.Blob.toList
-   |> Stdlib.String.fromBytesWithReplacement)
+   |> Stdlib.Bytes.toList
+   |> Stdlib.Utf8.decodeWithReplacement)
     = "hello 😀"
 
   ((Stdlib.Base64.decode("ww=="))
    |> Builtin.unwrap
-   |> Stdlib.Blob.toList
-   |> Stdlib.String.fromBytesWithReplacement)
+   |> Stdlib.Bytes.toList
+   |> Stdlib.Utf8.decodeWithReplacement)
     = "�"
 
   ((Stdlib.Base64.decode("7aCA"))
    |> Builtin.unwrap
-   |> Stdlib.Blob.toList
-   |> Stdlib.String.fromBytesWithReplacement)
+   |> Stdlib.Bytes.toList
+   |> Stdlib.Utf8.decodeWithReplacement)
     = "���"
 
   ((Stdlib.Base64.decode("aMM="))
    |> Builtin.unwrap
-   |> Stdlib.Blob.toList
-   |> Stdlib.String.fromBytesWithReplacement)
+   |> Stdlib.Bytes.toList
+   |> Stdlib.Utf8.decodeWithReplacement)
     = "h�"
 
 module FromBytes =
   ((Stdlib.Base64.decode("w6I"))
    |> Builtin.unwrap
-   |> Stdlib.Blob.toList
-   |> Stdlib.String.fromBytes)
+   |> Stdlib.Bytes.toList
+   |> Stdlib.Utf8.decode)
     = Stdlib.Option.Option.Some("â")
 
   ((Stdlib.Base64.decode("aGVsbG8g8J+YgA=="))
    |> Builtin.unwrap
-   |> Stdlib.Blob.toList
-   |> Stdlib.String.fromBytes)
+   |> Stdlib.Bytes.toList
+   |> Stdlib.Utf8.decode)
     = Stdlib.Option.Option.Some("hello 😀")
 
   ((Stdlib.Base64.decode("ww=="))
    |> Builtin.unwrap
-   |> Stdlib.Blob.toList
-   |> Stdlib.String.fromBytes)
+   |> Stdlib.Bytes.toList
+   |> Stdlib.Utf8.decode)
     = Stdlib.Option.Option.None
 
   ((Stdlib.Base64.decode("7aCA"))
    |> Builtin.unwrap
-   |> Stdlib.Blob.toList
-   |> Stdlib.String.fromBytes)
+   |> Stdlib.Bytes.toList
+   |> Stdlib.Utf8.decode)
     = Stdlib.Option.Option.None
 
   ((Stdlib.Base64.decode("aMM="))
    |> Builtin.unwrap
-   |> Stdlib.Blob.toList
-   |> Stdlib.String.fromBytes)
+   |> Stdlib.Bytes.toList
+   |> Stdlib.Utf8.decode)
     = Stdlib.Option.Option.None
 
 module Map =
@@ -113,43 +113,43 @@ module FromChar =
   Stdlib.String.fromChar('Z̤͔ͧ̑̓') = "Z̤͔ͧ̑̓"
 
 module Base64Decode =
-  Stdlib.String.base64Decode("") = Stdlib.Result.Result.Ok("") // empty case
-  Stdlib.String.base64Decode("Kw") = Stdlib.Result.Result.Ok("+")
-  Stdlib.String.base64Decode("LyotKygmQDk4NTIx") = Stdlib.Result.Result.Ok("/*-+(&@98521")
-  Stdlib.String.base64Decode("yLo") = Stdlib.Result.Result.Ok("Ⱥ")
-  Stdlib.String.base64Decode("xbzDs8WCdw") = Stdlib.Result.Result.Ok("żółw")
+  Stdlib.String.__base64Decode("") = Stdlib.Result.Result.Ok("") // empty case
+  Stdlib.String.__base64Decode("Kw") = Stdlib.Result.Result.Ok("+")
+  Stdlib.String.__base64Decode("LyotKygmQDk4NTIx") = Stdlib.Result.Result.Ok("/*-+(&@98521")
+  Stdlib.String.__base64Decode("yLo") = Stdlib.Result.Result.Ok("Ⱥ")
+  Stdlib.String.__base64Decode("xbzDs8WCdw") = Stdlib.Result.Result.Ok("żółw")
 
-  Stdlib.String.base64Decode("random string") = Stdlib.Result.Result.Error("Not a valid base64 string")
-  Stdlib.String.base64Decode("illegal chars&@:") = Stdlib.Result.Result.Error("Not a valid base64 string")
+  Stdlib.String.__base64Decode("random string") = Stdlib.Result.Result.Error("Not a valid base64 string")
+  Stdlib.String.__base64Decode("illegal chars&@:") = Stdlib.Result.Result.Error("Not a valid base64 string")
 
   // Test cases from the spec with padding added
-  Stdlib.String.base64Decode("Zg") = Stdlib.Result.Result.Ok("f")
-  Stdlib.String.base64Decode("Zg==") = Stdlib.Result.Result.Ok("f")
-  Stdlib.String.base64Decode("Zm8") = Stdlib.Result.Result.Ok("fo")
-  Stdlib.String.base64Decode("Zm8=") = Stdlib.Result.Result.Ok("fo")
-  Stdlib.String.base64Decode("Zm9v") = Stdlib.Result.Result.Ok("foo")
-  Stdlib.String.base64Decode("Zm9vYg") = Stdlib.Result.Result.Ok("foob")
-  Stdlib.String.base64Decode("Zm9vYg==") = Stdlib.Result.Result.Ok("foob")
-  Stdlib.String.base64Decode("Zm9vYmE") = Stdlib.Result.Result.Ok("fooba")
-  Stdlib.String.base64Decode("Zm9vYmE=") = Stdlib.Result.Result.Ok("fooba")
-  Stdlib.String.base64Decode("Zm9vYmFy") = Stdlib.Result.Result.Ok("foobar")
+  Stdlib.String.__base64Decode("Zg") = Stdlib.Result.Result.Ok("f")
+  Stdlib.String.__base64Decode("Zg==") = Stdlib.Result.Result.Ok("f")
+  Stdlib.String.__base64Decode("Zm8") = Stdlib.Result.Result.Ok("fo")
+  Stdlib.String.__base64Decode("Zm8=") = Stdlib.Result.Result.Ok("fo")
+  Stdlib.String.__base64Decode("Zm9v") = Stdlib.Result.Result.Ok("foo")
+  Stdlib.String.__base64Decode("Zm9vYg") = Stdlib.Result.Result.Ok("foob")
+  Stdlib.String.__base64Decode("Zm9vYg==") = Stdlib.Result.Result.Ok("foob")
+  Stdlib.String.__base64Decode("Zm9vYmE") = Stdlib.Result.Result.Ok("fooba")
+  Stdlib.String.__base64Decode("Zm9vYmE=") = Stdlib.Result.Result.Ok("fooba")
+  Stdlib.String.__base64Decode("Zm9vYmFy") = Stdlib.Result.Result.Ok("foobar")
 
   // "Impossible cases" from apache
   // https://commons.apache.org/proper/commons-codec/xref-test/org/apache/commons/codec/binary/Base64Test.html
-  Stdlib.String.base64Decode("ZE==") = Stdlib.Result.Result.Ok("d")
-  Stdlib.String.base64Decode("ZmC=") = Stdlib.Result.Result.Ok("f`")
-  Stdlib.String.base64Decode("Zm9vYE==") = Stdlib.Result.Result.Ok("foo`")
-  Stdlib.String.base64Decode("Zm9vYmC=") = Stdlib.Result.Result.Ok("foob`")
+  Stdlib.String.__base64Decode("ZE==") = Stdlib.Result.Result.Ok("d")
+  Stdlib.String.__base64Decode("ZmC=") = Stdlib.Result.Result.Ok("f`")
+  Stdlib.String.__base64Decode("Zm9vYE==") = Stdlib.Result.Result.Ok("foo`")
+  Stdlib.String.__base64Decode("Zm9vYmC=") = Stdlib.Result.Result.Ok("foob`")
 
-  Stdlib.String.base64Decode("ZnJvbT0wNi8wNy8yMDEzIHF1ZXJ5PSLOms6xzrvPjs-CIM6_z4HOr8-DzrHPhM61Ig") =
+  Stdlib.String.__base64Decode("ZnJvbT0wNi8wNy8yMDEzIHF1ZXJ5PSLOms6xzrvPjs-CIM6_z4HOr8-DzrHPhM61Ig") =
     Stdlib.Result.Result.Ok("from=06/07/2013 query=\"Καλώς ορίσατε\"")
 
-  Stdlib.String.base64Decode("8J-RsfCfkbHwn4-78J-RsfCfj7zwn5Gx8J-PvfCfkbHwn4--8J-RsfCfj78") =
+  Stdlib.String.__base64Decode("8J-RsfCfkbHwn4-78J-RsfCfj7zwn5Gx8J-PvfCfkbHwn4--8J-RsfCfj78") =
     Stdlib.Result.Result.Ok("👱👱🏻👱🏼👱🏽👱🏾👱🏿")
 
-  Stdlib.String.base64Decode("-p") = Stdlib.Result.Result.Error("Invalid UTF-8 string")
-  Stdlib.String.base64Decode("lI") = Stdlib.Result.Result.Error("Invalid UTF-8 string")
-  Stdlib.String.base64Decode("5Sk") = Stdlib.Result.Result.Error("Invalid UTF-8 string")
+  Stdlib.String.__base64Decode("-p") = Stdlib.Result.Result.Error("Invalid UTF-8 string")
+  Stdlib.String.__base64Decode("lI") = Stdlib.Result.Result.Error("Invalid UTF-8 string")
+  Stdlib.String.__base64Decode("5Sk") = Stdlib.Result.Result.Error("Invalid UTF-8 string")
 
 module Base64UrlEncode =
   Stdlib.Base64.urlEncodeTextUnpadded("+") = "Kw"
@@ -188,16 +188,16 @@ module Base64Encode =
   Stdlib.Base64.encodeText("👱👱🏻👱🏼👱🏽👱🏾👱🏿") = "8J+RsfCfkbHwn4+78J+RsfCfj7zwn5Gx8J+PvfCfkbHwn4++8J+RsfCfj78="
 
 module Digest =
-  Stdlib.String.digest("") = "OLBgp1GsljhM2TJ-sbHjaiH9txEUvgdDTAzHv2P24donTt6_529l-9Ua0vFImLlb"
-  Stdlib.String.digest("😄") = "Z2Y7YuyYHR9miKrg6mLtxSTaHRpGZuaenmGQl3QFY58pwhPCK2bIYxJQ728ChJwA"
-  Stdlib.String.digest("ελπίδα") = "j4uJEeBe6g8QrzbuxoI2roUgapGQiExE8CWEQqZao61eZVN1iSZ8cV39IM1nGqsa"
-  Stdlib.String.digest("/*-+(&@98521") = "wSGXFkLMpPufNoF2mUBAjT4YlUEb9cl0Iliy4qohwt1XFpg51PRJVTWndn5PewSr"
-  Stdlib.String.digest("👩🏻‍🚀🍇") = "hVrNUSbFOfYXwZe6zQRUFFfGPe90qr-aROG2n-hMk8kAC-xodOyHOqecLWb9HIKJ"
-  Stdlib.String.digest("🧑🏽‍🦰🧑🏼‍💻🧑🏻‍🍼✋✋🏻✋🏿") = "7Fo0ImavUzoUM_9kdjucgh6pYAHk5VovpTOUObvxacS31QoCTkcE4rpcQbJJpshE"
-  Stdlib.String.digest("﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽") = "U2v72uGbUR_UIiD5qF6L21pKzYi4B6OB76HGtbpM0o-2_4YB3ytPjJ7w9png3L9k"
-  Stdlib.String.digest("👱👱🏻👱🏼👱🏽👱🏾👱🏿") = "c1Wm67axXlBaejcJZxct80MvexdTtyyrTK9J9-_4RqgP1pf4Bk9SoMZpsnXpvLIx"
-  Stdlib.String.digest("🧟‍♀️🧟‍♂️") = "FBnrDureCzgPeGP9qOuW1BIiF2Wz5WejO5XtJWa81qCxcD6cZ4A_WAB0ZJzhOErc"
-  Stdlib.String.digest("👨‍❤️‍💋‍👨👩‍👩‍👧‍👦🏳️‍⚧️‍️🇵🇷") = "3QFqrhTPpxeje6XUNObFt2eJZZ1t0pAcX42AFdFVv42hco0bTOopQK3py4KMBT0m"
+  Stdlib.String.__digest("") = "OLBgp1GsljhM2TJ-sbHjaiH9txEUvgdDTAzHv2P24donTt6_529l-9Ua0vFImLlb"
+  Stdlib.String.__digest("😄") = "Z2Y7YuyYHR9miKrg6mLtxSTaHRpGZuaenmGQl3QFY58pwhPCK2bIYxJQ728ChJwA"
+  Stdlib.String.__digest("ελπίδα") = "j4uJEeBe6g8QrzbuxoI2roUgapGQiExE8CWEQqZao61eZVN1iSZ8cV39IM1nGqsa"
+  Stdlib.String.__digest("/*-+(&@98521") = "wSGXFkLMpPufNoF2mUBAjT4YlUEb9cl0Iliy4qohwt1XFpg51PRJVTWndn5PewSr"
+  Stdlib.String.__digest("👩🏻‍🚀🍇") = "hVrNUSbFOfYXwZe6zQRUFFfGPe90qr-aROG2n-hMk8kAC-xodOyHOqecLWb9HIKJ"
+  Stdlib.String.__digest("🧑🏽‍🦰🧑🏼‍💻🧑🏻‍🍼✋✋🏻✋🏿") = "7Fo0ImavUzoUM_9kdjucgh6pYAHk5VovpTOUObvxacS31QoCTkcE4rpcQbJJpshE"
+  Stdlib.String.__digest("﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽") = "U2v72uGbUR_UIiD5qF6L21pKzYi4B6OB76HGtbpM0o-2_4YB3ytPjJ7w9png3L9k"
+  Stdlib.String.__digest("👱👱🏻👱🏼👱🏽👱🏾👱🏿") = "c1Wm67axXlBaejcJZxct80MvexdTtyyrTK9J9-_4RqgP1pf4Bk9SoMZpsnXpvLIx"
+  Stdlib.String.__digest("🧟‍♀️🧟‍♂️") = "FBnrDureCzgPeGP9qOuW1BIiF2Wz5WejO5XtJWa81qCxcD6cZ4A_WAB0ZJzhOErc"
+  Stdlib.String.__digest("👨‍❤️‍💋‍👨👩‍👩‍👧‍👦🏳️‍⚧️‍️🇵🇷") = "3QFqrhTPpxeje6XUNObFt2eJZZ1t0pAcX42AFdFVv42hco0bTOopQK3py4KMBT0m"
 
 module Random =
   (Stdlib.String.random(5s64)) == (Stdlib.String.random(5s64)) = false
@@ -294,13 +294,13 @@ module Ellipsis =
   // Stdlib.String.head "👨‍❤️‍💋‍👨" = Stdlib.Option.Option.Some '👨‍❤️‍💋‍👨'
 
 module ArticleFor =
-  Stdlib.String.articleFor("apple") = "an"
-  Stdlib.String.articleFor("banana") = "a"
-  Stdlib.String.articleFor("🍍") = "a"
-  Stdlib.String.articleFor("🍊") = "a"
-  Stdlib.String.articleFor("") = ""
+  Stdlib.String.__articleFor("apple") = "an"
+  Stdlib.String.__articleFor("banana") = "a"
+  Stdlib.String.__articleFor("🍍") = "a"
+  Stdlib.String.__articleFor("🍊") = "a"
+  Stdlib.String.__articleFor("") = ""
 
 module GetByteAt =
   // Match the full UTF-8 encoding.
   Stdlib.String.getByteAt("héllo", 2s64) =
-    Stdlib.List.getAt((Stdlib.String.toBytes("héllo")), 2s64)
+    Stdlib.Bytes.getAt((Stdlib.Utf8.encode("héllo")), 2s64) |> Stdlib.Result.toOption

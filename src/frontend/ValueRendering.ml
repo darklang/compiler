@@ -252,27 +252,27 @@ let dictItemsRendererName = hashed "__dark_render_dict_items_"
 let runtimeFunctionNames =
   [
     "__string_concat_raw";
-    "Darklang.Stdlib.Bool.toString";
-    "Darklang.Stdlib.DateTime.toString";
+    "Darklang.Stdlib.Bool.__toString";
+    "Darklang.Stdlib.DateTime.__toString";
     "Darklang.Stdlib.Dict.__renderKey";
     "Darklang.Stdlib.Dict.toList";
-    "Darklang.Stdlib.Float64.toString";
-    "Darklang.Stdlib.BigInt.toString";
-    "Darklang.Stdlib.Int128.toString";
-    "Darklang.Stdlib.Int16.toString";
-    "Darklang.Stdlib.Int32.toString";
-    "Darklang.Stdlib.Int64.toString";
-    "Darklang.Stdlib.Int8.toString";
+    "Darklang.Stdlib.Float64.__toString";
+    "Darklang.Stdlib.BigInt.__toString";
+    "Darklang.Stdlib.Int128.__toString";
+    "Darklang.Stdlib.Int16.__toString";
+    "Darklang.Stdlib.Int32.__toString";
+    "Darklang.Stdlib.Int64.__toString";
+    "Darklang.Stdlib.Int8.__toString";
     "Darklang.Stdlib.String.length";
     "Darklang.Stdlib.String.replaceAll";
-    "Darklang.Stdlib.UInt128.toString";
-    "Darklang.Stdlib.UInt16.toString";
-    "Darklang.Stdlib.UInt32.toString";
-    "Darklang.Stdlib.UInt64.toString";
-    "Darklang.Stdlib.UInt8.toString";
-    "Darklang.Stdlib.Uuid.toString";
+    "Darklang.Stdlib.UInt128.__toString";
+    "Darklang.Stdlib.UInt16.__toString";
+    "Darklang.Stdlib.UInt32.__toString";
+    "Darklang.Stdlib.UInt64.__toString";
+    "Darklang.Stdlib.UInt8.__toString";
+    "Darklang.Stdlib.Uuid.__toString";
     "Darklang.Stdlib.Float32.__display";
-    "Darklang.Stdlib.Blob.__evalDisplay";
+    "Darklang.Stdlib.__Bytes.__evalDisplay";
     "Darklang.Stdlib.Decimal.__display";
     "Darklang.Stdlib.List.prepend";
     "Darklang.Stdlib.Pretty.concat";
@@ -563,35 +563,35 @@ and renderBody env typ value state =
   match typ with
   | TUnit -> (C.StringLiteral "()", state)
   | TBool ->
-      (call state.symbols "Darklang.Stdlib.Bool.toString" [ value ], state)
-  | TInt8 -> (suffixed state "Darklang.Stdlib.Int8.toString" "s8" value, state)
+      (call state.symbols "Darklang.Stdlib.Bool.__toString" [ value ], state)
+  | TInt8 -> (suffixed state "Darklang.Stdlib.Int8.__toString" "s8" value, state)
   | TInt16 ->
-      (suffixed state "Darklang.Stdlib.Int16.toString" "s16" value, state)
+      (suffixed state "Darklang.Stdlib.Int16.__toString" "s16" value, state)
   | TInt32 ->
-      (suffixed state "Darklang.Stdlib.Int32.toString" "s32" value, state)
+      (suffixed state "Darklang.Stdlib.Int32.__toString" "s32" value, state)
   | TInt64 ->
-      (call state.symbols "Darklang.Stdlib.Int64.toString" [ value ], state)
-  | TInt -> (suffixed state "Darklang.Stdlib.BigInt.toString" "z" value, state)
-  | TUInt8 -> (suffixed state "Darklang.Stdlib.UInt8.toString" "u8" value, state)
+      (call state.symbols "Darklang.Stdlib.Int64.__toString" [ value ], state)
+  | TInt -> (suffixed state "Darklang.Stdlib.BigInt.__toString" "z" value, state)
+  | TUInt8 -> (suffixed state "Darklang.Stdlib.UInt8.__toString" "u8" value, state)
   | TUInt16 ->
-      (suffixed state "Darklang.Stdlib.UInt16.toString" "u16" value, state)
+      (suffixed state "Darklang.Stdlib.UInt16.__toString" "u16" value, state)
   | TUInt32 ->
-      (suffixed state "Darklang.Stdlib.UInt32.toString" "u32" value, state)
+      (suffixed state "Darklang.Stdlib.UInt32.__toString" "u32" value, state)
   | TUInt64 ->
-      (suffixed state "Darklang.Stdlib.UInt64.toString" "u64" value, state)
+      (suffixed state "Darklang.Stdlib.UInt64.__toString" "u64" value, state)
   (* Fixed-block 128-bit values cross the textual boundary through their
     limb-based decimal formatters. *)
   | TInt128 ->
-      (suffixed state "Darklang.Stdlib.Int128.toString" "s128" value, state)
+      (suffixed state "Darklang.Stdlib.Int128.__toString" "s128" value, state)
   | TUInt128 ->
-      (suffixed state "Darklang.Stdlib.UInt128.toString" "u128" value, state)
+      (suffixed state "Darklang.Stdlib.UInt128.__toString" "u128" value, state)
   | TFloat64 ->
-      (call state.symbols "Darklang.Stdlib.Float64.toString" [ value ], state)
+      (call state.symbols "Darklang.Stdlib.Float64.__toString" [ value ], state)
   | TString -> (escapedString state.symbols "\"" value, state)
   | TChar -> (escapedString state.symbols "'" value, state)
   | TDateTime ->
       let text =
-        call state.symbols "Darklang.Stdlib.DateTime.toString" [ value ]
+        call state.symbols "Darklang.Stdlib.DateTime.__toString" [ value ]
       in
       ( concat state.symbols
           [ C.StringLiteral "<DateTime: "; text; C.StringLiteral ">" ],
@@ -751,7 +751,7 @@ and renderBody env typ value state =
                     long ) ),
             next ))
   | TSum ("Uuid", []) ->
-      let text = call state.symbols "Darklang.Stdlib.Uuid.toString" [ value ] in
+      let text = call state.symbols "Darklang.Stdlib.Uuid.__toString" [ value ] in
       ( concat state.symbols
           [ C.StringLiteral "<Uuid: "; text; C.StringLiteral ">" ],
         state )
@@ -850,9 +850,9 @@ and renderBody env typ value state =
   | TBlob ->
       (* As the current interpreter prints unsaved Bytes: the length and the
      first 16 bytes in hex. *)
-      (call state.symbols "Darklang.Stdlib.Blob.__evalDisplay" [ value ], state)
+      (call state.symbols "Darklang.Stdlib.__Bytes.__evalDisplay" [ value ], state)
   | TInternalRawPtr ->
-      (call state.symbols "Darklang.Stdlib.Int64.toString" [ value ], state)
+      (call state.symbols "Darklang.Stdlib.Int64.__toString" [ value ], state)
   | TNever -> (C.StringLiteral "()", state)
   | TVar name ->
       Crash.crash ("Unresolved type variable in value renderer: " ^ name)

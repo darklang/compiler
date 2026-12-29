@@ -16,7 +16,7 @@ let __send(fd: Int64, ipv6: Bool, lifecycle: Stream<Unit>, peer: Stdlib.__Datagr
   | Some(_) ->
     if Stdlib.Bool.not(Stdlib.__Network.__validAddress(ipv6, peer.address)) ||
        peer.port <= 0 || peer.port > 65535 || timeoutMs < 0 || timeoutMs > 10000 then Error(22)
-    else if Stdlib.Blob.__byteLength(payload) > 4096 then Error(90)
+    else if Stdlib.__Bytes.__byteLength(payload) > 4096 then Error(90)
     else
       match (if timeoutMs == 0 then Ok() else Stdlib.__Network.__setTimeout(fd, timeoutMs)) with
       | Error(code) -> Error(code)
@@ -25,7 +25,7 @@ let __send(fd: Int64, ipv6: Bool, lifecycle: Stream<Unit>, peer: Stdlib.__Datagr
         let sent = Stdlib.__Network.__sendToWithMode(fd, payload, address, (if ipv6 then 28 else 16), timeoutMs == 0) in
         let _ = __raw_free_sized(address, if ipv6 then 32 else 16) in
         if sent < 0 then Error(0 - sent)
-        else if sent != Stdlib.Blob.__byteLength(payload) then Error(90)
+        else if sent != Stdlib.__Bytes.__byteLength(payload) then Error(90)
         else Ok()
 
 let __addressBytes(ptr: RawPtr, index: Int64, remaining: Int64, acc: List<Int64>): List<Int64> =

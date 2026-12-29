@@ -3,6 +3,6 @@ let benchmark (remaining: Int64) (checksum: Int64) : Int64 =
     if remaining <= 0s64 then checksum
     else
         match Stdlib.Uuid.parse ("3700adbc-7a46-4ff4-81d3-45afb03f6e2d") with
-        | Ok (value) -> benchmark((remaining - 1s64), (checksum + Stdlib.String.__byteLength (Stdlib.Uuid.toString (value))))
+        | Ok (value) -> benchmark((remaining - 1s64), (checksum + Stdlib.String.__byteLength (Stdlib.display (value))))
         | Error (_) -> -1s64
 benchmark((__ITERATIONS__L), (0s64))

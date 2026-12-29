@@ -3,19 +3,19 @@
 module Darklang.Stdlib.Float64
 
 
-let add(a: Float, b: Float): Float = a + b
-let multiply(a: Float, b: Float): Float = a * b
-let absoluteValue(a: Float): Float = if a < 0.0 then a * -1.0 else a
-let subtract(a: Float, b: Float): Float = a - b
-let divide(a: Float, b: Float): Float = a / b
-let greaterThan(a: Float, b: Float): Bool = a > b
-let greaterThanOrEqualTo(a: Float, b: Float): Bool = a >= b
-let lessThan(a: Float, b: Float): Bool = a < b
-let lessThanOrEqualTo(a: Float, b: Float): Bool = a <= b
-let min(a: Float, b: Float): Float = if a < b then a else b
-let max(a: Float, b: Float): Float = if a > b then a else b
+let __add(a: Float, b: Float): Float = a + b
+let __multiply(a: Float, b: Float): Float = a * b
+let __absoluteValue(a: Float): Float = if a < 0.0 then a * -1.0 else a
+let __subtract(a: Float, b: Float): Float = a - b
+let __divide(a: Float, b: Float): Float = a / b
+let __greaterThan(a: Float, b: Float): Bool = a > b
+let __greaterThanOrEqualTo(a: Float, b: Float): Bool = a >= b
+let __lessThan(a: Float, b: Float): Bool = a < b
+let __lessThanOrEqualTo(a: Float, b: Float): Bool = a <= b
+let __min(a: Float, b: Float): Float = if a < b then a else b
+let __max(a: Float, b: Float): Float = if a > b then a else b
 
-let sum(values: List<Float>): Float = Stdlib.Float64.__sum(values, 0.0)
+let __sumFromZero(values: List<Float>): Float = Stdlib.Float64.__sum(values, 0.0)
 
 let __sum(values: List<Float>, total: Float): Float =
     match values with
@@ -35,14 +35,14 @@ let __fromBits(bits: UInt64): Float =
     let _ = __raw_free(cell) in
     value
 
-let toInt(a: Float): BigInt = Stdlib.Float64.__roundTowardsZeroInt(a)
+let __toInt(a: Float): BigInt = Stdlib.Float64.__roundTowardsZeroInt(a)
 
 
 let __isNegative(value: Float): Bool =
-    Stdlib.UInt64.shiftRight(Stdlib.Float64.__toBits(value), 63u64) == 1u64
+    Stdlib.UInt64.__shiftRight(Stdlib.Float64.__toBits(value), 63u64) == 1u64
 
 let __isInfinite(value: Float): Bool =
-    let exponent = Stdlib.UInt64.bitwiseAnd(Stdlib.UInt64.shiftRight(Stdlib.Float64.__toBits(value), 52u64), 2047u64) in
+    let exponent = Stdlib.UInt64.__bitwiseAnd(Stdlib.UInt64.__shiftRight(Stdlib.Float64.__toBits(value), 52u64), 2047u64) in
     exponent == 2047u64 && Stdlib.Bool.not(Stdlib.Float64.isNaN(value))
 
 let __infinity(): Float = 1.0 / 0.0
@@ -52,8 +52,8 @@ let __nan(): Float = 0.0 / 0.0
 let __smallUInt64ToInt64(n: UInt64): Int64 =
     if n == 0u64 then 0
     else
-        let half = Stdlib.UInt64.shiftRight(n, 1u64) in
-        let remainder = Stdlib.UInt64.bitwiseAnd(n, 1u64) in
+        let half = Stdlib.UInt64.__shiftRight(n, 1u64) in
+        let remainder = Stdlib.UInt64.__bitwiseAnd(n, 1u64) in
         Stdlib.Float64.__smallUInt64ToInt64(half) * 2 + (if remainder == 1u64 then 1 else 0)
 
 // Float rounding returns the interpreter's arbitrary-precision BigInt, not the
@@ -64,7 +64,7 @@ let __roundTowardsZeroInt(value: Float): BigInt = Stdlib.Float64.__truncateInt(v
 let __floorInt(value: Float): BigInt =
     let truncated = Stdlib.Float64.__truncateInt(value) in
     if value < Stdlib.BigInt.toFloat64(truncated) then
-        Stdlib.BigInt.subtract(truncated, Stdlib.BigInt.fromInt64(1))
+        Stdlib.BigInt.__subtract(truncated, Stdlib.BigInt.fromInt64(1))
     else truncated
 
 let __roundDownInt(value: Float): BigInt = Stdlib.Float64.__floorInt(value)
@@ -72,7 +72,7 @@ let __roundDownInt(value: Float): BigInt = Stdlib.Float64.__floorInt(value)
 let __ceilingInt(value: Float): BigInt =
     let truncated = Stdlib.Float64.__truncateInt(value) in
     if value > Stdlib.BigInt.toFloat64(truncated) then
-        Stdlib.BigInt.add(truncated, Stdlib.BigInt.fromInt64(1))
+        Stdlib.BigInt.__add(truncated, Stdlib.BigInt.fromInt64(1))
     else truncated
 
 let __roundUpInt(value: Float): BigInt = Stdlib.Float64.__ceilingInt(value)
@@ -87,11 +87,11 @@ let __round(value: Float): Int64 = Builtin.unwrap(Stdlib.BigInt.toInt64(Stdlib.F
 
 let truncate(value: Float): Int64 = Stdlib.Float64.__truncate(value)
 
-let mod(value: Float, modulus: Float): Float =
+let __mod(value: Float, modulus: Float): Float =
     value - Stdlib.BigInt.toFloat64(Stdlib.Float64.__floorInt(value / modulus)) * modulus
 
 let __isOdd(value: BigInt): Bool =
-    match Stdlib.BigInt.remainder(value, Stdlib.BigInt.fromInt64(2)) with
+    match Stdlib.BigInt.__remainder(value, Stdlib.BigInt.fromInt64(2)) with
     | Error(message) -> Builtin.crash(message)
     | Ok(remainder) -> Stdlib.Bool.not(remainder == Stdlib.BigInt.fromInt64(0))
 
@@ -157,9 +157,9 @@ let __shiftLeftDecimal(value: BigInt, exponent: Int64): BigInt =
 
 let __ratioAtLeastPowerOfTwo(numerator: BigInt, denominator: BigInt, exponent: Int64): Bool =
     if exponent >= 0 then
-        Stdlib.BigInt.greaterThanOrEqualTo(numerator, Stdlib.Float64.__shiftLeftDecimal(denominator, exponent))
+        Stdlib.BigInt.__greaterThanOrEqualTo(numerator, Stdlib.Float64.__shiftLeftDecimal(denominator, exponent))
     else
-        Stdlib.BigInt.greaterThanOrEqualTo(Stdlib.Float64.__shiftLeftDecimal(numerator, 0 - exponent), denominator)
+        Stdlib.BigInt.__greaterThanOrEqualTo(Stdlib.Float64.__shiftLeftDecimal(numerator, 0 - exponent), denominator)
 
 let __binaryExponent(numerator: BigInt, denominator: BigInt, candidate: Int64): Int64 =
     if Stdlib.Float64.__ratioAtLeastPowerOfTwo(numerator, denominator, candidate) then
@@ -169,14 +169,14 @@ let __binaryExponent(numerator: BigInt, denominator: BigInt, candidate: Int64): 
     else Stdlib.Float64.__binaryExponent(numerator, denominator, candidate - 1)
 
 let __roundedQuotient(numerator: BigInt, denominator: BigInt): BigInt =
-    let quotient = Stdlib.BigInt.divide(numerator, denominator) in
-    match Stdlib.BigInt.remainder(numerator, denominator) with
+    let quotient = Stdlib.BigInt.__divide(numerator, denominator) in
+    match Stdlib.BigInt.__remainder(numerator, denominator) with
     | Error(message) -> Builtin.crash(message)
     | Ok(remainder) ->
         let doubled = Stdlib.Multiply.multiply(remainder, Stdlib.BigInt.fromInt64(2)) in
         let comparison = if doubled < denominator then -1 else if doubled > denominator then 1 else 0 in
         if comparison > 0 || (comparison == 0 && Stdlib.Float64.__isOdd(quotient)) then
-            Stdlib.BigInt.add(quotient, Stdlib.BigInt.fromInt64(1))
+            Stdlib.BigInt.__add(quotient, Stdlib.BigInt.fromInt64(1))
         else quotient
 
 let __roundRatioAtShift(numerator: BigInt, denominator: BigInt, shift: Int64): BigInt =
@@ -195,18 +195,18 @@ let __ratioToFloat(numerator: BigInt, denominator: BigInt): Float =
     // lands within a few steps of the true exponent and avoids retaining a
     // thousand successively shifted big integers for extreme/subnormal input.
     let decimalLengthDifference =
-        Stdlib.String.__byteLength(Stdlib.BigInt.toString(numerator))
-            - Stdlib.String.__byteLength(Stdlib.BigInt.toString(denominator)) in
+        Stdlib.String.__byteLength(Stdlib.BigInt.__toString(numerator))
+            - Stdlib.String.__byteLength(Stdlib.BigInt.__toString(denominator)) in
     let estimate = decimalLengthDifference * 3322 / 1000 in
     let exponent = Stdlib.Float64.__binaryExponent(numerator, denominator, estimate) in
     if exponent > 1023 then Stdlib.Float64.__infinity()
     else if exponent >= -1022 then
         let significand = Stdlib.Float64.__roundRatioAtShift(numerator, denominator, 52 - exponent) in
         let twoTo53 = Stdlib.Float64.__powerOfTwo(53) in
-        if Stdlib.BigInt.greaterThanOrEqualTo(significand, twoTo53) then
+        if Stdlib.BigInt.__greaterThanOrEqualTo(significand, twoTo53) then
             if exponent == 1023 then Stdlib.Float64.__infinity()
             else
-                let halved = Stdlib.BigInt.shiftRight(significand, Stdlib.BigInt.fromInt64(1)) in
+                let halved = Stdlib.BigInt.__shiftRight(significand, Stdlib.BigInt.fromInt64(1)) in
                 Stdlib.Float64.__scaleByPowerOfTwo(Stdlib.BigInt.toFloat64(halved), exponent - 51)
         else Stdlib.Float64.__scaleByPowerOfTwo(Stdlib.BigInt.toFloat64(significand), exponent - 52)
     else
@@ -256,8 +256,8 @@ let __stripDecimalTrailingZeros(value: String): String =
     else value
 
 let __signedExponent(exponent: Int64): String =
-    if exponent >= 0 then "+" + Stdlib.Int64.toString(exponent)
-    else Stdlib.Int64.toString(exponent)
+    if exponent >= 0 then "+" + Stdlib.Int64.__toString(exponent)
+    else Stdlib.Int64.__toString(exponent)
 
 let __renderDecimalCandidate(digits: String, decimalExponent: Int64, negative: Bool): String =
     let sign = if negative then "-" else "" in
@@ -291,7 +291,7 @@ let __roundedSignificand(exactText: String, precision: Int64): String =
                 && (Stdlib.Float64.__hasNonzeroDigit(exactText, precision + 1)
                     || lastKeptDigit % 2 == 1)) in
         if roundsUp then
-            Stdlib.BigInt.toString(Stdlib.BigInt.add(Stdlib.BigInt.__value(prefix), Stdlib.BigInt.fromInt64(1)))
+            Stdlib.BigInt.__toString(Stdlib.BigInt.__add(Stdlib.BigInt.__value(prefix), Stdlib.BigInt.fromInt64(1)))
         else prefix
 
 // Compares two digit strings without leading zeros as numbers.
@@ -379,15 +379,15 @@ let __multiplyTextByDigit(value: String, digit: Int64, count: Int64): String =
 
 // n * 2^exponent as decimal digits, in units of 10^-max(0, -exponent)
 let __scaledText(n: UInt64, exponent: Int64): String =
-    let digits = Stdlib.UInt64.toString(n) in
+    let digits = Stdlib.UInt64.__toString(n) in
     if exponent >= 0 then Stdlib.Float64.__multiplyTextByDigit(digits, 2, exponent)
     else Stdlib.Float64.__multiplyTextByDigit(digits, 5, 0 - exponent)
 
-let toString(value: Float): String =
+let __toString(value: Float): String =
     let bits = Stdlib.Float64.__toBits(value) in
-    let negative = Stdlib.UInt64.shiftRight(bits, 63u64) == 1u64 in
-    let rawExponent = Stdlib.UInt64.bitwiseAnd(Stdlib.UInt64.shiftRight(bits, 52u64), 2047u64) in
-    let mantissa = Stdlib.UInt64.bitwiseAnd(bits, 4503599627370495u64) in
+    let negative = Stdlib.UInt64.__shiftRight(bits, 63u64) == 1u64 in
+    let rawExponent = Stdlib.UInt64.__bitwiseAnd(Stdlib.UInt64.__shiftRight(bits, 52u64), 2047u64) in
+    let mantissa = Stdlib.UInt64.__bitwiseAnd(bits, 4503599627370495u64) in
     if rawExponent == 2047u64 then
         if mantissa != 0u64 then "NaN" else if negative then "-Infinity" else "Infinity"
     else if rawExponent == 0u64 && mantissa == 0u64 then
@@ -405,13 +405,13 @@ let toString(value: Float): String =
         let lowText = Stdlib.Float64.__scaledText(lowQuarters, binaryExponent - 2) in
         let highText = Stdlib.Float64.__scaledText(quarters + 2u64, binaryExponent - 2) in
         let scale = if binaryExponent >= 2 then 0 else 2 - binaryExponent in
-        let evenSignificand = Stdlib.UInt64.bitwiseAnd(significand, 1u64) == 0u64 in
+        let evenSignificand = Stdlib.UInt64.__bitwiseAnd(significand, 1u64) == 0u64 in
         Stdlib.Float64.__shortestCandidate(exactText, lowText, highText, evenSignificand, scale, negative, 1)
 
 let __powInteger(base: Float, exponent: Int64, result: Float): Float =
     if exponent == 0 then result
     else
-        let nextResult = if Stdlib.Int64.bitwiseAnd(exponent, 1) == 1 then result * base else result in
+        let nextResult = if Stdlib.Int64.__bitwiseAnd(exponent, 1) == 1 then result * base else result in
         Stdlib.Float64.__powInteger(base * base, exponent / 2, nextResult)
 
 // base^-exponent for a positive exponent. When base^exponent overflows its
@@ -432,17 +432,17 @@ let __log(value: Float): Float =
         // so both targets round the same way as the reference algorithm.
         let subnormal = value < 2.2250738585072014e-308 in
         let bits = Stdlib.Float64.__toBits(if subnormal then value * 1.8014398509481984e16 else value) in
-        let fraction = Stdlib.UInt64.bitwiseAnd(bits, 4503599627370495u64) in
-        let hx = Stdlib.UInt64.shiftRight(fraction, 32u64) in
-        let halve = Stdlib.UInt64.bitwiseAnd(hx + 614244u64, 1048576u64) != 0u64 in
+        let fraction = Stdlib.UInt64.__bitwiseAnd(bits, 4503599627370495u64) in
+        let hx = Stdlib.UInt64.__shiftRight(fraction, 32u64) in
+        let halve = Stdlib.UInt64.__bitwiseAnd(hx + 614244u64, 1048576u64) != 0u64 in
         let k =
-            Stdlib.UInt64.toFloat64(Stdlib.UInt64.shiftRight(bits, 52u64)) - 1023.0
+            Stdlib.UInt64.toFloat64(Stdlib.UInt64.__shiftRight(bits, 52u64)) - 1023.0
                 - (if subnormal then 54.0 else 0.0) + (if halve then 1.0 else 0.0) in
         let mantissa = Stdlib.UInt64.toFloat64(fraction + 4503599627370496u64) * 2.220446049250313e-16 in
         let f = (if halve then mantissa * 0.5 else mantissa) - 1.0 in
         let ln2Hi = 0.6931471803691238 in
         let ln2Lo = 0.00000000019082149292705877 in
-        if Stdlib.UInt64.bitwiseAnd(hx + 2u64, 1048575u64) < 3u64 then
+        if Stdlib.UInt64.__bitwiseAnd(hx + 2u64, 1048575u64) < 3u64 then
             if f == 0.0 then k * ln2Hi + k * ln2Lo
             else
                 let r = f * f * (0.5 - 0.3333333333333333 * f) in
@@ -471,10 +471,10 @@ let __log10(value: Float): Float =
         let subnormal = value < 2.2250738585072014e-308 in
         let bits = Stdlib.Float64.__toBits(if subnormal then value * 1.8014398509481984e16 else value) in
         let k =
-            Stdlib.UInt64.toFloat64(Stdlib.UInt64.shiftRight(bits, 52u64)) - 1023.0
+            Stdlib.UInt64.toFloat64(Stdlib.UInt64.__shiftRight(bits, 52u64)) - 1023.0
                 - (if subnormal then 54.0 else 0.0) in
         let mantissa =
-            Stdlib.UInt64.toFloat64(Stdlib.UInt64.bitwiseAnd(bits, 4503599627370495u64) + 4503599627370496u64)
+            Stdlib.UInt64.toFloat64(Stdlib.UInt64.__bitwiseAnd(bits, 4503599627370495u64) + 4503599627370496u64)
                 * 2.220446049250313e-16 in
         let x = if k < 0.0 then mantissa * 0.5 else mantissa in
         let y = if k < 0.0 then k + 1.0 else k in
@@ -488,12 +488,12 @@ let __exp(value: Float): Float =
     else
         // fdlibm range reduction and minimax kernel. Keeping this in Dark
         // gives both native targets the same operation order and rounding.
-        let absValue = Stdlib.Float64.absoluteValue(value) in
+        let absValue = Stdlib.Float64.__absoluteValue(value) in
         let exponent =
             if absValue > 0.5 * 0.6931471805599453 then
                 if absValue < 1.5 * 0.6931471805599453 then if value > 0.0 then 1 else -1
                 else
-                    match Stdlib.BigInt.toInt64(Stdlib.Float64.toInt(1.4426950408889634 * value + (if value > 0.0 then 0.5 else -0.5))) with
+                    match Stdlib.BigInt.toInt64(Stdlib.Float64.__toInt(1.4426950408889634 * value + (if value > 0.0 then 0.5 else -0.5))) with
                     | Some(converted) -> converted
                     | None -> Builtin.crash("Internal Float exponent conversion invariant failed")
             else 0 in
@@ -595,11 +595,11 @@ let __scaleSubnormal(high: Float, low: Float, exponent: Int64): Float =
         else candidate in
     Stdlib.Float64.__scaleByPowerOfTwo(adjusted, exponent)
 
-let power(base: Float, exponent: Float): Float =
+let __power(base: Float, exponent: Float): Float =
     if exponent == 0.0 || base == 1.0 then 1.0
     else if Stdlib.Float64.isNaN(base) || Stdlib.Float64.isNaN(exponent) then Stdlib.Float64.__nan()
     else
-        let absBase = Stdlib.Float64.absoluteValue(base) in
+        let absBase = Stdlib.Float64.__absoluteValue(base) in
         if Stdlib.Float64.__isInfinite(exponent) then
             if absBase == 1.0 then 1.0
             else if (absBase > 1.0) == (exponent > 0.0) then Stdlib.Float64.__infinity()
@@ -620,7 +620,7 @@ let power(base: Float, exponent: Float): Float =
             else if Stdlib.Bool.not(isIntegral) then
                 Stdlib.Float64.__exp(exponent * Stdlib.Float64.__log(absBase))
             else
-                match Stdlib.BigInt.toInt64(if exponent < 0.0 then Stdlib.BigInt.negate(integral) else integral) with
+                match Stdlib.BigInt.toInt64(if exponent < 0.0 then Stdlib.BigInt.__negate(integral) else integral) with
                 | Some(integerExponent) ->
                     let magnitude =
                         if exponent < 0.0 then Stdlib.Float64.__powIntegerReciprocal(absBase, integerExponent)
@@ -629,3 +629,5 @@ let power(base: Float, exponent: Float): Float =
                 | None ->
                     let magnitude = Stdlib.Float64.__exp(exponent * Stdlib.Float64.__log(absBase)) in
                     if base < 0.0 && odd then 0.0 - magnitude else magnitude
+
+let __negate(value: Float): Float = Builtin.negate(value)

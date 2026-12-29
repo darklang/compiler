@@ -18,9 +18,9 @@ let decodeAt(value: String, index: Int64): Stdlib.Result.Result<(Int64 * Int64),
         else if b0 >= 194 && b0 <= 223 && index + 1 < length then
             let b1 = Stdlib.String.__byteAtUnchecked(value, index + 1) in
             if Stdlib.String.__Unicode.__isContinuation(b1) then
-                Ok((Stdlib.Int64.bitwiseOr(
-                        Stdlib.Int64.shiftLeft(Stdlib.Int64.bitwiseAnd(b0, 31), 6),
-                        Stdlib.Int64.bitwiseAnd(b1, 63)), 2))
+                Ok((Stdlib.Int64.__bitwiseOr(
+                        Stdlib.Int64.__shiftLeft(Stdlib.Int64.__bitwiseAnd(b0, 31), 6),
+                        Stdlib.Int64.__bitwiseAnd(b1, 63)), 2))
             else Error(Stdlib.String.__Unicode.Utf8Error.InvalidUtf8(index))
         else if b0 >= 224 && b0 <= 239 && index + 2 < length then
             let b1 = Stdlib.String.__byteAtUnchecked(value, index + 1) in
@@ -29,11 +29,11 @@ let decodeAt(value: String, index: Int64): Stdlib.Result.Result<(Int64 * Int64),
                 Stdlib.Bool.not(b0 == 224 && b1 < 160) &&
                 Stdlib.Bool.not(b0 == 237 && b1 > 159) in
             if validSecond && Stdlib.String.__Unicode.__isContinuation(b2) then
-                Ok((Stdlib.Int64.bitwiseOr(
-                        Stdlib.Int64.bitwiseOr(
-                            Stdlib.Int64.shiftLeft(Stdlib.Int64.bitwiseAnd(b0, 15), 12),
-                            Stdlib.Int64.shiftLeft(Stdlib.Int64.bitwiseAnd(b1, 63), 6)),
-                        Stdlib.Int64.bitwiseAnd(b2, 63)), 3))
+                Ok((Stdlib.Int64.__bitwiseOr(
+                        Stdlib.Int64.__bitwiseOr(
+                            Stdlib.Int64.__shiftLeft(Stdlib.Int64.__bitwiseAnd(b0, 15), 12),
+                            Stdlib.Int64.__shiftLeft(Stdlib.Int64.__bitwiseAnd(b1, 63), 6)),
+                        Stdlib.Int64.__bitwiseAnd(b2, 63)), 3))
             else Error(Stdlib.String.__Unicode.Utf8Error.InvalidUtf8(index))
         else if b0 >= 240 && b0 <= 244 && index + 3 < length then
             let b1 = Stdlib.String.__byteAtUnchecked(value, index + 1) in
@@ -43,13 +43,13 @@ let decodeAt(value: String, index: Int64): Stdlib.Result.Result<(Int64 * Int64),
                 Stdlib.Bool.not(b0 == 240 && b1 < 144) &&
                 Stdlib.Bool.not(b0 == 244 && b1 > 143) in
             if validSecond && Stdlib.String.__Unicode.__isContinuation(b2) && Stdlib.String.__Unicode.__isContinuation(b3) then
-                Ok((Stdlib.Int64.bitwiseOr(
-                        Stdlib.Int64.bitwiseOr(
-                            Stdlib.Int64.bitwiseOr(
-                                Stdlib.Int64.shiftLeft(Stdlib.Int64.bitwiseAnd(b0, 7), 18),
-                                Stdlib.Int64.shiftLeft(Stdlib.Int64.bitwiseAnd(b1, 63), 12)),
-                            Stdlib.Int64.shiftLeft(Stdlib.Int64.bitwiseAnd(b2, 63), 6)),
-                        Stdlib.Int64.bitwiseAnd(b3, 63)), 4))
+                Ok((Stdlib.Int64.__bitwiseOr(
+                        Stdlib.Int64.__bitwiseOr(
+                            Stdlib.Int64.__bitwiseOr(
+                                Stdlib.Int64.__shiftLeft(Stdlib.Int64.__bitwiseAnd(b0, 7), 18),
+                                Stdlib.Int64.__shiftLeft(Stdlib.Int64.__bitwiseAnd(b1, 63), 12)),
+                            Stdlib.Int64.__shiftLeft(Stdlib.Int64.__bitwiseAnd(b2, 63), 6)),
+                        Stdlib.Int64.__bitwiseAnd(b3, 63)), 4))
             else Error(Stdlib.String.__Unicode.Utf8Error.InvalidUtf8(index))
         else Error(Stdlib.String.__Unicode.Utf8Error.InvalidUtf8(index))
 
@@ -279,7 +279,7 @@ let __nfcBoundaryAfter(value: String, index: Int64, length: Int64): Int64 =
 // The first byte from `index` where a codepoint starts that is not an NFC boundary, or -1.
 let __firstNfcCandidate(value: String, index: Int64, length: Int64): Int64 =
     if index >= length then -1
-    else if index + 8 <= length && Stdlib.Int64.bitwiseAnd(__raw_get<Int64>(__string_to_rawptr(value), index + 16), -9187201950435737472) == 0 then
+    else if index + 8 <= length && Stdlib.Int64.__bitwiseAnd(__raw_get<Int64>(__string_to_rawptr(value), index + 16), -9187201950435737472) == 0 then
         Stdlib.String.__Unicode.__firstNfcCandidate(value, index + 8, length)
     else
         let byte = Stdlib.String.__byteAtUnchecked(value, index) in

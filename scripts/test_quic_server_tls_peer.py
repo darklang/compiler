@@ -18,10 +18,10 @@ from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 
 ROOT = Path(__file__).resolve().parents[1]
 DARK = '''// server-tls.dark - Live raw QUIC TLS flight and authenticated application-key release.
-let arg (index: Int64) : Bytes = Stdlib.Cli.__Args.get(index) |> Stdlib.Result.andThen(Stdlib.Blob.fromHex) |> Stdlib.Result.withDefault(Stdlib.Blob.empty)
-let print (data: Bytes) : Unit = Stdlib.printLine (Stdlib.Blob.toHex(data))
+let arg (index: Int64) : Bytes = Stdlib.Cli.__Args.get(index) |> Stdlib.Result.andThen(Stdlib.__Bytes.fromHex) |> Stdlib.Result.withDefault(Stdlib.__Bytes.empty)
+let print (data: Bytes) : Unit = Stdlib.printLine (Stdlib.__Bytes.toHex(data))
 let finish (handshake: Stdlib.__QuicServerTls.Handshake) : Stdlib.Result.Result<Unit, String> =
-  Stdlib.Blob.fromHex (Builtin.stdinReadLine (())) |> Stdlib.Result.andThen (fun message ->
+  Stdlib.__Bytes.fromHex (Builtin.stdinReadLine (())) |> Stdlib.Result.andThen (fun message ->
     Stdlib.__QuicServerTls.finish(handshake, message) |> Stdlib.Result.map (fun ready ->
       print(ready.send.key)
       print(ready.send.iv)
@@ -30,13 +30,13 @@ let finish (handshake: Stdlib.__QuicServerTls.Handshake) : Stdlib.Result.Result<
       print(ready.receive.iv)
       print(ready.receive.hp)
       print(ready.parameters.initialSource)
-      let changed = Stdlib.Blob.concat([Stdlib.Blob.slice(message, 0, 35), Stdlib.Blob.__fromInt64List([Stdlib.Int64.bitwiseXor((Stdlib.Blob.__getByte(message, 35s64)), 1s64)])]) in
+      let changed = Stdlib.__Bytes.concat([Stdlib.__Bytes.slice(message, 0, 35), Stdlib.__Bytes.__fromInt64List([Stdlib.Int64.__bitwiseXor((Stdlib.__Bytes.__getByte(message, 35s64)), 1s64)])]) in
       let rejects = match Stdlib.__QuicServerTls.finish(handshake, changed) with | Error(_) -> true | Ok(_) -> false in
       Stdlib.printLine (if rejects then "DONE" else "FAILED")))
 let run () : Stdlib.Result.Result<Unit, String> =
-  Stdlib.Blob.fromHex("@CERT@") |> Stdlib.Result.andThen (fun certificate ->
-    Stdlib.Blob.fromHex("@KEY@") |> Stdlib.Result.andThen (fun key ->
-      Stdlib.TlsServerIdentity.create(certificate, key) |> Stdlib.Result.andThen (fun identity ->
+  Stdlib.__Bytes.fromHex("@CERT@") |> Stdlib.Result.andThen (fun certificate ->
+    Stdlib.__Bytes.fromHex("@KEY@") |> Stdlib.Result.andThen (fun key ->
+      Stdlib.__TlsServerIdentity.create(certificate, key) |> Stdlib.Result.andThen (fun identity ->
         Stdlib.__QuicServerTls.start(identity, (arg(0)), (arg(1)), (arg(2))) |> Stdlib.Result.andThen (fun handshake ->
           let flight = handshake.flight in
           print(flight.hello)

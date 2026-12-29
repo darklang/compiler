@@ -11,6 +11,6 @@ Stdlib.__Http3Discovery.allowedAddress(false, [0s64,0s64,0s64,0s64,0s64,0s64,0s6
 Stdlib.__Http3Discovery.allowedAddress(false, [0s64,0s64,0s64,0s64,0s64,0s64,0s64,0s64,0s64,0s64,255s64,255s64,127s64,0s64,0s64,1s64]) = false
 Stdlib.__Http3Discovery.allowedAddress(true, [127s64]) = false
 Stdlib.__Http3Discovery.connect([], "example.com", [], false) |> Stdlib.Option.isNone = true
-Stdlib.__DnsWire.query(1s64, "_8443._https.example.com", 1s64) |> Stdlib.Result.map(Stdlib.Blob.toHex) = Ok("000101000001000000000000055F38343433065F6874747073076578616D706C6503636F6D0000010001")
-Stdlib.Blob.fromHex("000181800001000100000000055F38343433065F6874747073076578616D706C6503636F6D0000010001C00C000100010000001E000401020304") |> Stdlib.Result.andThen (fun wire -> Stdlib.__DnsWire.answers(wire, 1s64, "_8443._https.example.com", 1s64)) = Ok([[1s64,2s64,3s64,4s64]])
-Stdlib.HttpClient.request("GET", "https://127.0.0.1/", [], Stdlib.Blob.empty) = Error (Stdlib.HttpClient.RequestError.BadUrl(Stdlib.HttpClient.BadUrlDetails.Loopback))
+Stdlib.__DnsWire.query(1s64, "_8443._https.example.com", 1s64) |> Stdlib.Result.map(Stdlib.Base16.encode) = Ok("000101000001000000000000055F38343433065F6874747073076578616D706C6503636F6D0000010001")
+Stdlib.Base16.decode("000181800001000100000000055F38343433065F6874747073076578616D706C6503636F6D0000010001C00C000100010000001E000401020304") |> Stdlib.Result.andThen (fun wire -> Stdlib.__DnsWire.answers(wire, 1s64, "_8443._https.example.com", 1s64)) = Ok([[1s64,2s64,3s64,4s64]])
+Stdlib.HttpClient.request("GET", "https://127.0.0.1/", [], Stdlib.Bytes.empty) = Error (Stdlib.HttpClient.RequestError.BadUrl(Stdlib.HttpClient.BadUrlDetails.Loopback))

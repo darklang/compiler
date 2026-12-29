@@ -17,15 +17,15 @@ let toFloat64(value: Float32): Float =
 // infinity; below half the smallest subnormal is zero.
 let __ratioToFloat32(numerator: BigInt, denominator: BigInt): Float =
     let decimalLengthDifference =
-        Stdlib.String.__byteLength(Stdlib.BigInt.toString(numerator))
-            - Stdlib.String.__byteLength(Stdlib.BigInt.toString(denominator)) in
+        Stdlib.String.__byteLength(Stdlib.BigInt.__toString(numerator))
+            - Stdlib.String.__byteLength(Stdlib.BigInt.__toString(denominator)) in
     let estimate = decimalLengthDifference * 3322 / 1000 in
     let exponent = Stdlib.Float64.__binaryExponent(numerator, denominator, estimate) in
     if exponent > 127 then Stdlib.Float64.__infinity()
     else if exponent >= -126 then
         let significand = Stdlib.Float64.__roundRatioAtShift(numerator, denominator, 23 - exponent) in
         let twoTo24 = Stdlib.Float64.__powerOfTwo(24) in
-        if Stdlib.BigInt.greaterThanOrEqualTo(significand, twoTo24) then
+        if Stdlib.BigInt.__greaterThanOrEqualTo(significand, twoTo24) then
             if exponent == 127 then Stdlib.Float64.__infinity()
             else Stdlib.Float64.__scaleByPowerOfTwo(Stdlib.BigInt.toFloat64(significand), exponent - 23)
         else Stdlib.Float64.__scaleByPowerOfTwo(Stdlib.BigInt.toFloat64(significand), exponent - 23)
@@ -37,8 +37,8 @@ let __ratioToFloat32(numerator: BigInt, denominator: BigInt): Float =
 // of two): |value| = significand * 2 ** exponent.
 let __exactParts(value: Float): (BigInt * Int64) =
     let bits = Stdlib.Float64.__toBits(value) in
-    let rawExponent = Stdlib.UInt64.bitwiseAnd(Stdlib.UInt64.shiftRight(bits, 52u64), 2047u64) in
-    let mantissa = Stdlib.UInt64.bitwiseAnd(bits, 4503599627370495u64) in
+    let rawExponent = Stdlib.UInt64.__bitwiseAnd(Stdlib.UInt64.__shiftRight(bits, 52u64), 2047u64) in
+    let mantissa = Stdlib.UInt64.__bitwiseAnd(bits, 4503599627370495u64) in
     if rawExponent == 0u64 then (Stdlib.BigInt.fromUInt64(mantissa), -1074)
     else
         ( Stdlib.BigInt.fromUInt64(mantissa + 4503599627370496u64),
@@ -67,7 +67,7 @@ let fromInt64(a: Int64): Float32 =
     if a == 0 then FLOAT32(0.0)
     else
         let magnitude =
-            Stdlib.Float32.__ratioToFloat32(Stdlib.BigInt.absoluteValue(Stdlib.BigInt.fromInt64(a)), Stdlib.BigInt.fromInt64(1)) in
+            Stdlib.Float32.__ratioToFloat32(Stdlib.BigInt.__absoluteValue(Stdlib.BigInt.fromInt64(a)), Stdlib.BigInt.fromInt64(1)) in
         FLOAT32(if a < 0 then 0.0 - magnitude else magnitude)
 
 let __decimalToFloat32(digits: String, decimalExponent: Int64, negative: Bool): Float =
@@ -122,7 +122,7 @@ let __shortest(value: Float, exactText: String, scale: Int64, negative: Bool, pr
     else Stdlib.Float32.__shortest(value, exactText, scale, negative, precision + 1)
 
 /// The shortest decimal that reads back to the same Float32, e.g. `0.1`, `1e+16`.
-let toString(value: Float32): String =
+let __toString(value: Float32): String =
     let f = Stdlib.Float32.toFloat64(value) in
     if f != f then "NaN"
     else if Stdlib.Float64.__isInfinite(f) then (if f > 0.0 then "Infinity" else "-Infinity")
@@ -130,7 +130,7 @@ let toString(value: Float32): String =
     else
         let negative = Stdlib.Float64.__isNegative(f) in
         let (significand, binaryExponent) = Stdlib.Float32.__exactParts(f) in
-        let significandText = Stdlib.BigInt.toString(significand) in
+        let significandText = Stdlib.BigInt.__toString(significand) in
         let exactText =
             if binaryExponent >= 0 then Stdlib.Float64.__multiplyTextByDigit(significandText, 2, binaryExponent)
             else Stdlib.Float64.__multiplyTextByDigit(significandText, 5, 0 - binaryExponent) in
@@ -140,17 +140,17 @@ let toString(value: Float32): String =
 
 // A binary32 value's significand scaled into [2 ** 23, 2 ** 24), with its power of two.
 let __normalize(s: BigInt, e: Int64): (BigInt * Int64) =
-    if Stdlib.BigInt.greaterThanOrEqualTo(s, Stdlib.Float64.__powerOfTwo(24)) then
-        Stdlib.Float32.__normalize(Stdlib.BigInt.shiftRight(s, Stdlib.BigInt.fromInt64(1)), e + 1)
-    else if Stdlib.BigInt.lessThan(s, Stdlib.Float64.__powerOfTwo(23)) then
-        Stdlib.Float32.__normalize(Stdlib.BigInt.shiftLeft(s, Stdlib.BigInt.fromInt64(1)), e - 1)
+    if Stdlib.BigInt.__greaterThanOrEqualTo(s, Stdlib.Float64.__powerOfTwo(24)) then
+        Stdlib.Float32.__normalize(Stdlib.BigInt.__shiftRight(s, Stdlib.BigInt.fromInt64(1)), e + 1)
+    else if Stdlib.BigInt.__lessThan(s, Stdlib.Float64.__powerOfTwo(23)) then
+        Stdlib.Float32.__normalize(Stdlib.BigInt.__shiftLeft(s, Stdlib.BigInt.fromInt64(1)), e - 1)
     else (s, e)
 
 // How `dark eval` shows a Float32: `1.5f32`, and NaN and the infinities bare.
 let __display(value: Float32): String =
     let f = Stdlib.Float32.toFloat64(value) in
-    if f != f || Stdlib.Float64.__isInfinite(f) then Stdlib.Float32.toString(value)
-    else Stdlib.Float32.toString(value) + "f32"
+    if f != f || Stdlib.Float64.__isInfinite(f) then Stdlib.Float32.__toString(value)
+    else Stdlib.Float32.__toString(value) + "f32"
 
 /// The IEEE 754 binary32 bit pattern of <param a>.
 let toBits(a: Float32): UInt32 =
@@ -158,7 +158,7 @@ let toBits(a: Float32): UInt32 =
     let sign = if Stdlib.Float64.__isNegative(f) then 2147483648u32 else 0u32 in
     if f != f then
         // a Float32 NaN sits in a Float64 NaN's top 23 fraction bits, as widening puts it
-        let payload = Stdlib.UInt64.bitwiseAnd(Stdlib.UInt64.shiftRight(Stdlib.Float64.toBits(f), 29u64), 8388607u64) in
+        let payload = Stdlib.UInt64.__bitwiseAnd(Stdlib.UInt64.__shiftRight(Stdlib.Float64.toBits(f), 29u64), 8388607u64) in
         match Stdlib.UInt32.fromUInt64(if payload == 0u64 then 4194304u64 else payload) with
         | Some(p) -> 2139095040u32 + p + sign
         | None -> Builtin.crash("Float32.toBits: NaN payload out of range")
@@ -170,23 +170,23 @@ let toBits(a: Float32): UInt32 =
         let biased = e + 23 + 127 in
         let fieldValue =
             if biased >= 1 then
-                Stdlib.BigInt.add(
-                    Stdlib.BigInt.shiftLeft(Stdlib.BigInt.fromInt64(biased), Stdlib.BigInt.fromInt64(23)),
-                    Stdlib.BigInt.subtract(s, Stdlib.Float64.__powerOfTwo(23)))
-            else Stdlib.BigInt.shiftRight(s, Stdlib.BigInt.fromInt64(1 - biased)) in
+                Stdlib.BigInt.__add(
+                    Stdlib.BigInt.__shiftLeft(Stdlib.BigInt.fromInt64(biased), Stdlib.BigInt.fromInt64(23)),
+                    Stdlib.BigInt.__subtract(s, Stdlib.Float64.__powerOfTwo(23)))
+            else Stdlib.BigInt.__shiftRight(s, Stdlib.BigInt.fromInt64(1 - biased)) in
         match Stdlib.BigInt.toUInt32(fieldValue) with
         | Some(field) -> field + sign
         | None -> Builtin.crash("Float32.toBits: field out of range")
 
 /// The Float32 whose IEEE 754 binary32 bit pattern is <param bits>.
 let fromBits(bits: UInt32): Float32 =
-    let negative = Stdlib.UInt32.shiftRight(bits, 31u32) == 1u32 in
-    let rawExponent = Stdlib.UInt32.bitwiseAnd(Stdlib.UInt32.shiftRight(bits, 23u32), 255u32) in
-    let mantissa = Stdlib.BigInt.fromUInt32(Stdlib.UInt32.bitwiseAnd(bits, 8388607u32)) in
+    let negative = Stdlib.UInt32.__shiftRight(bits, 31u32) == 1u32 in
+    let rawExponent = Stdlib.UInt32.__bitwiseAnd(Stdlib.UInt32.__shiftRight(bits, 23u32), 255u32) in
+    let mantissa = Stdlib.BigInt.fromUInt32(Stdlib.UInt32.__bitwiseAnd(bits, 8388607u32)) in
     if rawExponent == 255u32 && mantissa != Stdlib.BigInt.fromInt64(0) then
         let wide = Stdlib.UInt64.fromUInt32(bits) in
-        let sign = Stdlib.UInt64.shiftLeft(Stdlib.UInt64.shiftRight(wide, 31u64), 63u64) in
-        let payload = Stdlib.UInt64.shiftLeft(Stdlib.UInt64.bitwiseAnd(wide, 8388607u64), 29u64) in
+        let sign = Stdlib.UInt64.__shiftLeft(Stdlib.UInt64.__shiftRight(wide, 31u64), 63u64) in
+        let payload = Stdlib.UInt64.__shiftLeft(Stdlib.UInt64.__bitwiseAnd(wide, 8388607u64), 29u64) in
         FLOAT32(Stdlib.Float64.fromBits(sign + 9218868437227405312u64 + payload))
     else
         let magnitude =
@@ -196,24 +196,24 @@ let fromBits(bits: UInt32): Float32 =
             else
                 let e = Stdlib.Int64.fromUInt32(rawExponent) in
                 Stdlib.Float64.__scaleByPowerOfTwo(
-                    Stdlib.BigInt.toFloat64(Stdlib.BigInt.add(mantissa, Stdlib.Float64.__powerOfTwo(23))),
+                    Stdlib.BigInt.toFloat64(Stdlib.BigInt.__add(mantissa, Stdlib.Float64.__powerOfTwo(23))),
                     e - 150) in
         FLOAT32(if negative then 0.0 - magnitude else magnitude)
 
 let sqrt(a: Float32): Float32 = Stdlib.Float32.fromFloat64(Stdlib.Float64.sqrt(Stdlib.Float32.toFloat64(a)))
 
-let add(a: Float32, b: Float32): Float32 =
+let __add(a: Float32, b: Float32): Float32 =
     Stdlib.Float32.fromFloat64(Stdlib.Float32.toFloat64(a) + Stdlib.Float32.toFloat64(b))
-let subtract(a: Float32, b: Float32): Float32 =
+let __subtract(a: Float32, b: Float32): Float32 =
     Stdlib.Float32.fromFloat64(Stdlib.Float32.toFloat64(a) - Stdlib.Float32.toFloat64(b))
-let multiply(a: Float32, b: Float32): Float32 =
+let __multiply(a: Float32, b: Float32): Float32 =
     Stdlib.Float32.fromFloat64(Stdlib.Float32.toFloat64(a) * Stdlib.Float32.toFloat64(b))
-let divide(a: Float32, b: Float32): Float32 =
+let __divide(a: Float32, b: Float32): Float32 =
     Stdlib.Float32.fromFloat64(Stdlib.Float32.toFloat64(a) / Stdlib.Float32.toFloat64(b))
-let power(a: Float32, b: Float32): Float32 =
-    Stdlib.Float32.fromFloat64(Stdlib.Float64.power(Stdlib.Float32.toFloat64(a), Stdlib.Float32.toFloat64(b)))
-let negate(a: Float32): Float32 = FLOAT32(Stdlib.Float32.toFloat64(a) * -1.0)
-let lessThan(a: Float32, b: Float32): Bool = Stdlib.Float32.toFloat64(a) < Stdlib.Float32.toFloat64(b)
-let lessThanOrEqualTo(a: Float32, b: Float32): Bool = Stdlib.Float32.toFloat64(a) <= Stdlib.Float32.toFloat64(b)
-let greaterThan(a: Float32, b: Float32): Bool = Stdlib.Float32.toFloat64(a) > Stdlib.Float32.toFloat64(b)
-let greaterThanOrEqualTo(a: Float32, b: Float32): Bool = Stdlib.Float32.toFloat64(a) >= Stdlib.Float32.toFloat64(b)
+let __power(a: Float32, b: Float32): Float32 =
+    Stdlib.Float32.fromFloat64(Stdlib.Float64.__power(Stdlib.Float32.toFloat64(a), Stdlib.Float32.toFloat64(b)))
+let __negate(a: Float32): Float32 = FLOAT32(Stdlib.Float32.toFloat64(a) * -1.0)
+let __lessThan(a: Float32, b: Float32): Bool = Stdlib.Float32.toFloat64(a) < Stdlib.Float32.toFloat64(b)
+let __lessThanOrEqualTo(a: Float32, b: Float32): Bool = Stdlib.Float32.toFloat64(a) <= Stdlib.Float32.toFloat64(b)
+let __greaterThan(a: Float32, b: Float32): Bool = Stdlib.Float32.toFloat64(a) > Stdlib.Float32.toFloat64(b)
+let __greaterThanOrEqualTo(a: Float32, b: Float32): Bool = Stdlib.Float32.toFloat64(a) >= Stdlib.Float32.toFloat64(b)

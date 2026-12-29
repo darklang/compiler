@@ -46,7 +46,7 @@ let __closeHeader(headers: List<(String * String)>): Bool =
     Stdlib.String.toLowercase(name) == "connection" && Stdlib.List.any(Stdlib.String.split(value, ","), fun token -> Stdlib.String.toLowercase(Stdlib.String.trim(token)) == "close"))
 
 let reusable(method: String, wire: Bytes, remaining: Bytes): Bool =
-  if method == "CONNECT" || Stdlib.Blob.__byteLength(remaining) != 0 then false
+  if method == "CONNECT" || Stdlib.__Bytes.__byteLength(remaining) != 0 then false
   else match Stdlib.__HttpWire.__line(wire, 0), Stdlib.__HttpWire.parseResponseHead(method, wire) with
   | Ok((line, _next)), Ok(head) ->
     let framed = match head.mode with | UntilClose -> false | _ -> true in
@@ -57,7 +57,7 @@ let __error(message: String): Stdlib.HttpClient.RequestError =
   Stdlib.HttpClient.__failure(message)
 
 let streamHead(transport: Stdlib.__HttpTransport.Transport, method: String, buffer: Bytes, informational: Int64): Stdlib.Result.Result<Stdlib.__Http1Pool.StreamHead, Stdlib.HttpClient.RequestError> =
-  if Stdlib.Blob.__byteLength(buffer) > 65536 || informational > 8 then Error(Stdlib.HttpClient.__ioFailure("Response head is too large"))
+  if Stdlib.__Bytes.__byteLength(buffer) > 65536 || informational > 8 then Error(Stdlib.HttpClient.__ioFailure("Response head is too large"))
   else match Stdlib.__HttpWire.parseResponseHead(method, buffer) with
   | Ok(head) ->
     if head.statusCode == 101 then Error(Stdlib.HttpClient.__ioFailure("Unexpected informational response"))
@@ -65,8 +65,8 @@ let streamHead(transport: Stdlib.__HttpTransport.Transport, method: String, buff
     else Ok(Stdlib.__Http1Pool.StreamHead { head = head, wire = buffer })
   | Error(Invalid(message)) -> Error(Stdlib.HttpClient.__ioFailure(message))
   | Error(Incomplete) -> transport.read () |> Stdlib.Result.mapError(Stdlib.__Http1Pool.__error) |> Stdlib.Result.andThen(fun bytes ->
-    if Stdlib.Blob.__byteLength(bytes) == 0 then Error(Stdlib.HttpClient.__ioFailure("Connection closed before the response head"))
-    else Stdlib.__Http1Pool.streamHead(transport, method, Stdlib.Blob.concat([buffer, bytes]), informational))
+    if Stdlib.__Bytes.__byteLength(bytes) == 0 then Error(Stdlib.HttpClient.__ioFailure("Connection closed before the response head"))
+    else Stdlib.__Http1Pool.streamHead(transport, method, Stdlib.__Bytes.concat([buffer, bytes]), informational))
 
 let openStream(trusted: Bool, roots: Stdlib.Option.Option<List<Bytes>>, alternatives: List<Stdlib.__HttpsService.Service>, prepared: Stdlib.HttpClient.__Prepared, headers: List<(String * String)>, body: Bytes): Stdlib.Result.Result<Stdlib.__Http1Pool.StreamOpened, Stdlib.HttpClient.RequestError> =
   Stdlib.HttpClient.__connectAlternatives(prepared.url, trusted, roots, alternatives) |> Stdlib.Result.andThen(fun connected ->
@@ -92,7 +92,7 @@ let __response(parsed: Stdlib.__HttpWire.ParsedResponse): Stdlib.HttpClient.__Re
   Stdlib.HttpClient.__Received { statusCode = parsed.statusCode, headers = parsed.headers, body = parsed.body }
 
 let __read(transport: Stdlib.__HttpTransport.Transport, method: String, buffer: Bytes, informational: Int64): Stdlib.Result.Result<Stdlib.__Http1Pool.Read, Stdlib.HttpClient.RequestError> =
-  if Stdlib.Blob.__byteLength(buffer) > 104923136 || informational > 8 then Error(Stdlib.HttpClient.__ioFailure("Response is too large"))
+  if Stdlib.__Bytes.__byteLength(buffer) > 104923136 || informational > 8 then Error(Stdlib.HttpClient.__ioFailure("Response is too large"))
   else match Stdlib.__HttpWire.parseResponse(method, false, buffer) with
   | Ok(parsed) ->
     if parsed.statusCode == 101 then Error(Stdlib.HttpClient.__ioFailure("Unexpected informational response"))
@@ -101,7 +101,7 @@ let __read(transport: Stdlib.__HttpTransport.Transport, method: String, buffer: 
   | Error(Invalid(message)) -> Error(Stdlib.HttpClient.__ioFailure(message))
   | Error(Incomplete) ->
     transport.read () |> Stdlib.Result.mapError(Stdlib.__Http1Pool.__error) |> Stdlib.Result.andThen(fun bytes ->
-      if Stdlib.Blob.__byteLength(bytes) != 0 then Stdlib.__Http1Pool.__read(transport, method, Stdlib.Blob.concat([buffer, bytes]), informational)
+      if Stdlib.__Bytes.__byteLength(bytes) != 0 then Stdlib.__Http1Pool.__read(transport, method, Stdlib.__Bytes.concat([buffer, bytes]), informational)
       else match Stdlib.__HttpWire.parseResponse(method, true, buffer) with
         | Ok(parsed) when parsed.statusCode >= 200 -> Ok(Stdlib.__Http1Pool.Read { response = Stdlib.__Http1Pool.__response(parsed), reusable = false })
         | _ -> Error(Stdlib.HttpClient.__ioFailure("Connection closed before a final response")))
@@ -109,7 +109,7 @@ let __read(transport: Stdlib.__HttpTransport.Transport, method: String, buffer: 
 let __exchange(transport: Stdlib.__HttpTransport.Transport, prepared: Stdlib.HttpClient.__Prepared): Stdlib.Result.Result<Stdlib.__Http1Pool.Completed, Stdlib.HttpClient.RequestError> =
   // Once a write is attempted, never replay a request on another connection.
   let result = transport.write(prepared.bytes) |> Stdlib.Result.mapError(Stdlib.__Http1Pool.__error)
-    |> Stdlib.Result.andThen(fun _unit -> Stdlib.__Http1Pool.__read(transport, prepared.method, Stdlib.Blob.empty, 0)) in
+    |> Stdlib.Result.andThen(fun _unit -> Stdlib.__Http1Pool.__read(transport, prepared.method, Stdlib.__Bytes.empty, 0)) in
   match result with
   | Error(error) -> let _ = Stdlib.__HttpTransport.close(transport) in Error(error)
   | Ok(read) ->

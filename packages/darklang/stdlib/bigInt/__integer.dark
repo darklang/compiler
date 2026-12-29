@@ -11,8 +11,8 @@ let __smallMax(): Int64 = 4611686018427387903
 
 let __word(value: BigInt): Int64 = __int_to_word(value)
 let __fromWord(value: Int64): BigInt = __word_to_int(value)
-let __isSmall(value: BigInt): Bool = Stdlib.Int64.bitwiseAnd(Stdlib.BigInt.__word(value), 1) == 1
-let __smallValue(value: BigInt): Int64 = Stdlib.Int64.shiftRight(Stdlib.BigInt.__word(value), 1)
+let __isSmall(value: BigInt): Bool = Stdlib.Int64.__bitwiseAnd(Stdlib.BigInt.__word(value), 1) == 1
+let __smallValue(value: BigInt): Int64 = Stdlib.Int64.__shiftRight(Stdlib.BigInt.__word(value), 1)
 let __small(value: Int64): BigInt = Stdlib.BigInt.__fromWord(value * 2 + 1)
 let __zero(): BigInt = Stdlib.BigInt.__small(0)
 let __one(): BigInt = Stdlib.BigInt.__small(1)
@@ -99,7 +99,7 @@ let __addMagnitudeAt(a: BigInt, b: BigInt, ptr: RawPtr, index: Int64, count: Int
         Stdlib.BigInt.__addMagnitudeAt(a, b, ptr, index + 1, count, total / Stdlib.BigInt.__base())
 
 let __addMagnitudes(a: BigInt, b: BigInt, negative: Bool): BigInt =
-    let count = Stdlib.Int64.max(Stdlib.BigInt.__absCount(a), Stdlib.BigInt.__absCount(b)) in
+    let count = Stdlib.Int64.__max(Stdlib.BigInt.__absCount(a), Stdlib.BigInt.__absCount(b)) in
     let ptr = Stdlib.BigInt.__allocate(negative, count + 1, count + 1) in
     let carry = Stdlib.BigInt.__addMagnitudeAt(a, b, ptr, 0, count, 0) in
     let _ = __raw_write_word(ptr, 24 + count * 8, carry) in
@@ -203,7 +203,7 @@ let __multiply(a: BigInt, b: BigInt): BigInt =
         let _ = Stdlib.BigInt.__multiplyRows(a, b, ptr, 0, ac) in
         Stdlib.BigInt.__adopt(ptr, negative, count)
 
-let __pow2Int64(amount: Int64): Int64 = Stdlib.Int64.shiftLeft(1, amount)
+let __pow2Int64(amount: Int64): Int64 = Stdlib.Int64.__shiftLeft(1, amount)
 
 let __shiftLeftWords(value: BigInt, ptr: RawPtr, wordShift: Int64, bitShift: Int64, index: Int64, count: Int64, carry: Int64): Unit =
     if index >= count then __raw_write_word(ptr, 24 + (wordShift + count) * 8, carry)
@@ -252,7 +252,7 @@ let __hasDiscardedBits(value: BigInt, count: Int64): Bool =
     let words = count / 31 in
     let bits = count % 31 in
     Stdlib.BigInt.__hasDiscardedLimbs(value, words - 1)
-    || (bits > 0 && Stdlib.Int64.bitwiseAnd(Stdlib.BigInt.__limb(value, words), Stdlib.BigInt.__pow2Int64(bits) - 1) != 0)
+    || (bits > 0 && Stdlib.Int64.__bitwiseAnd(Stdlib.BigInt.__limb(value, words), Stdlib.BigInt.__pow2Int64(bits) - 1) != 0)
 
 let __shiftRightByInt64(value: BigInt, count: Int64): BigInt =
     if count == 0 || Stdlib.BigInt.__equals(value, Stdlib.BigInt.__zero()) then value
@@ -322,7 +322,7 @@ let __powerLoop(base: BigInt, exponent: BigInt, result: BigInt): BigInt =
     if Stdlib.BigInt.__equals(exponent, Stdlib.BigInt.__zero()) then result
     else if Stdlib.BigInt.__equals(exponent, Stdlib.BigInt.__one()) then Stdlib.BigInt.__multiply(result, base)
     else
-        let next = if Stdlib.Int64.bitwiseAnd(Stdlib.BigInt.__limb(exponent, 0), 1) == 1 then Stdlib.BigInt.__multiply(result, base) else result in
+        let next = if Stdlib.Int64.__bitwiseAnd(Stdlib.BigInt.__limb(exponent, 0), 1) == 1 then Stdlib.BigInt.__multiply(result, base) else result in
         Stdlib.BigInt.__powerLoop(Stdlib.BigInt.__multiply(base, base), Stdlib.BigInt.__shiftRightMagnitudeByInt64(exponent, 1), next)
 
 let __power(base: BigInt, exponent: BigInt): BigInt =
@@ -340,12 +340,12 @@ let __bitwisePositiveAt(op: Int64, a: BigInt, b: BigInt, ptr: RawPtr, index: Int
     else
         let av = Stdlib.BigInt.__limb(a, index) in
         let bv = Stdlib.BigInt.__limb(b, index) in
-        let result = if op == 0 then Stdlib.Int64.bitwiseAnd(av, bv) else if op == 1 then Stdlib.Int64.bitwiseOr(av, bv) else Stdlib.Int64.bitwiseXor(av, bv) in
+        let result = if op == 0 then Stdlib.Int64.__bitwiseAnd(av, bv) else if op == 1 then Stdlib.Int64.__bitwiseOr(av, bv) else Stdlib.Int64.__bitwiseXor(av, bv) in
         let _ = __raw_write_word(ptr, 24 + index * 8, result) in
         Stdlib.BigInt.__bitwisePositiveAt(op, a, b, ptr, index + 1, count)
 
 let __bitwisePositive(op: Int64, a: BigInt, b: BigInt): BigInt =
-    let count = if op == 0 then Stdlib.Int64.min(Stdlib.BigInt.__absCount(a), Stdlib.BigInt.__absCount(b)) else Stdlib.Int64.max(Stdlib.BigInt.__absCount(a), Stdlib.BigInt.__absCount(b)) in
+    let count = if op == 0 then Stdlib.Int64.__min(Stdlib.BigInt.__absCount(a), Stdlib.BigInt.__absCount(b)) else Stdlib.Int64.__max(Stdlib.BigInt.__absCount(a), Stdlib.BigInt.__absCount(b)) in
     if count == 0 then Stdlib.BigInt.__zero()
     else
         let ptr = Stdlib.BigInt.__allocate(false, count, count) in
@@ -382,7 +382,7 @@ let __shiftRight(value: BigInt, count: BigInt): BigInt = Stdlib.BigInt.__shiftRi
 
 let __zeros(count: Int64, acc: String): String = if count <= 0 then acc else Stdlib.BigInt.__zeros(count - 1, __string_concat_raw("0", acc))
 let __padChunk(value: Int64): String =
-    let text = Stdlib.Int64.toString(value) in
+    let text = Stdlib.Int64.__toString(value) in
     __string_concat_raw(Stdlib.BigInt.__zeros(9 - Stdlib.String.__byteLength(text), ""), text)
 
 let __divideMagnitudeBySmallAt(value: BigInt, ptr: RawPtr, divisor: Int64, index: Int64, remainder: Int64): Int64 =
@@ -402,11 +402,11 @@ let __formatMagnitude(value: BigInt, acc: String): String =
     let step = Stdlib.BigInt.__divideMagnitudeBySmall(value, 1000000000) in
     let quotient = Stdlib.Tuple2.first(step) in
     let remainder = Stdlib.Tuple2.second(step) in
-    if Stdlib.BigInt.__equals(quotient, Stdlib.BigInt.__zero()) then __string_concat_raw(Stdlib.Int64.toString(remainder), acc)
+    if Stdlib.BigInt.__equals(quotient, Stdlib.BigInt.__zero()) then __string_concat_raw(Stdlib.Int64.__toString(remainder), acc)
     else Stdlib.BigInt.__formatMagnitude(quotient, __string_concat_raw(Stdlib.BigInt.__padChunk(remainder), acc))
 
 let __toString(value: BigInt): String =
-    if Stdlib.BigInt.__isSmall(value) then Stdlib.Int64.toString(Stdlib.BigInt.__smallValue(value))
+    if Stdlib.BigInt.__isSmall(value) then Stdlib.Int64.__toString(Stdlib.BigInt.__smallValue(value))
     else
         let text = Stdlib.BigInt.__formatMagnitude(value, "") in
         if Stdlib.BigInt.__isNegative(value) then __string_concat_raw("-", text) else text
@@ -484,9 +484,9 @@ let __fromInt64(value: Int64): BigInt =
                 __raw_write_word(ptr, 40, 2)
             else
                 let magnitude = if negative then 0 - value else value in
-                let _ = __raw_write_word(ptr, 24, Stdlib.Int64.bitwiseAnd(magnitude, 2147483647)) in
-                let _ = __raw_write_word(ptr, 32, Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(magnitude, 31), 2147483647)) in
-                __raw_write_word(ptr, 40, Stdlib.Int64.shiftRight(magnitude, 62)) in
+                let _ = __raw_write_word(ptr, 24, Stdlib.Int64.__bitwiseAnd(magnitude, 2147483647)) in
+                let _ = __raw_write_word(ptr, 32, Stdlib.Int64.__bitwiseAnd(Stdlib.Int64.__shiftRight(magnitude, 31), 2147483647)) in
+                __raw_write_word(ptr, 40, Stdlib.Int64.__shiftRight(magnitude, 62)) in
         Stdlib.BigInt.__adopt(ptr, negative, 3)
 
 let __fromUInt64(value: UInt64): BigInt =
@@ -520,9 +520,9 @@ let __toInt64Unchecked(value: BigInt): Int64 =
     else if Stdlib.BigInt.__limb(value, 2) == 2 then -9223372036854775808
     else
         let magnitude =
-            Stdlib.Int64.bitwiseOr(
-                Stdlib.Int64.bitwiseOr(Stdlib.BigInt.__limb(value, 0), Stdlib.Int64.shiftLeft(Stdlib.BigInt.__limb(value, 1), 31)),
-                Stdlib.Int64.shiftLeft(Stdlib.BigInt.__limb(value, 2), 62)) in
+            Stdlib.Int64.__bitwiseOr(
+                Stdlib.Int64.__bitwiseOr(Stdlib.BigInt.__limb(value, 0), Stdlib.Int64.__shiftLeft(Stdlib.BigInt.__limb(value, 1), 31)),
+                Stdlib.Int64.__shiftLeft(Stdlib.BigInt.__limb(value, 2), 62)) in
         if Stdlib.BigInt.__isNegative(value) then 0 - magnitude else magnitude
 
 let __toInt64(value: BigInt): Stdlib.Option.Option<Int64> =
@@ -565,22 +565,22 @@ let __toFloat(value: BigInt): Float =
         let sticky = if Stdlib.BigInt.__hasDiscardedBits(value, shift) then 1 else 0 in
         let magnitude =
             Stdlib.Float64.__scaleByPowerOfTwo(
-                Stdlib.Int64.toFloat64(Stdlib.Int64.bitwiseOr(topBits, sticky)), shift) in
+                Stdlib.Int64.toFloat64(Stdlib.Int64.__bitwiseOr(topBits, sticky)), shift) in
         if Stdlib.BigInt.__isNegative(value) then 0.0 - magnitude else magnitude
 let __fromFloat(value: Float): BigInt =
     let bits = Stdlib.Float64.__toBits(value) in
-    let rawExponent = Stdlib.UInt64.bitwiseAnd(Stdlib.UInt64.shiftRight(bits, 52u64), 2047u64) in
+    let rawExponent = Stdlib.UInt64.__bitwiseAnd(Stdlib.UInt64.__shiftRight(bits, 52u64), 2047u64) in
     if rawExponent == 2047u64 then Builtin.crash("Encountered an out-of-range integer value")
     else if rawExponent == 0u64 then Stdlib.BigInt.__zero()
     else if value >= -4611686018427387904.0 && value < 4611686018427387904.0 then
         Stdlib.BigInt.__small(Stdlib.Float64.__toInt64Unchecked(value))
     else
-        let mantissa = Stdlib.UInt64.bitwiseAnd(bits, 4503599627370495u64) in
-        let significand = Stdlib.UInt64.bitwiseOr(mantissa, 4503599627370496u64) in
+        let mantissa = Stdlib.UInt64.__bitwiseAnd(bits, 4503599627370495u64) in
+        let significand = Stdlib.UInt64.__bitwiseOr(mantissa, 4503599627370496u64) in
         let exponent = Stdlib.Float64.__smallUInt64ToInt64(rawExponent) - 1023 - 52 in
         let magnitude = Stdlib.BigInt.__fromUInt64(significand) in
         let truncated = if exponent >= 0 then Stdlib.BigInt.__shiftLeftByInt64(magnitude, exponent) else Stdlib.BigInt.__shiftRightMagnitudeByInt64(magnitude, 0 - exponent) in
-        if Stdlib.UInt64.shiftRight(bits, 63u64) == 1u64 then Stdlib.BigInt.__negate(truncated) else truncated
+        if Stdlib.UInt64.__shiftRight(bits, 63u64) == 1u64 then Stdlib.BigInt.__negate(truncated) else truncated
 
 let __randomWord(): BigInt =
     let word = Stdlib.BigInt.__randomInt64Word() in

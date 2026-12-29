@@ -28,13 +28,13 @@ let __idleSecure(connection: Stdlib.__Network.TcpConnection, cell: RawPtr, lifec
   | None -> false
   | Some(_) ->
     let state = Stdlib.Stream.__cellGet<Stdlib.__Tls13Client.ApplicationState>(cell) in
-    Stdlib.Blob.__byteLength(state.pending) == 0 && Stdlib.Blob.__byteLength(state.outgoing) == 0 && Stdlib.__HttpTransport.__idleTcp(connection)
+    Stdlib.__Bytes.__byteLength(state.pending) == 0 && Stdlib.__Bytes.__byteLength(state.outgoing) == 0 && Stdlib.__HttpTransport.__idleTcp(connection)
 
 // Ciphertext is queued after advancing its traffic keys, and retired only by
 // the actual positive send count. Never reseal a partially sent record.
 let __pollOutput(cell: RawPtr, write: Bytes -> Stdlib.Result.Result<Stdlib.Option.Option<Int64>, String>): Stdlib.Result.Result<Bool, String> =
   let state = Stdlib.Stream.__cellGet<Stdlib.__Tls13Client.ApplicationState>(cell) in
-  let remaining = Stdlib.Blob.__byteLength(state.outgoing) - state.outgoingOffset in
+  let remaining = Stdlib.__Bytes.__byteLength(state.outgoing) - state.outgoingOffset in
   if remaining == 0 then Ok(true)
   else write(Stdlib.__Http2Wire.__slice(state.outgoing, state.outgoingOffset, remaining)) |> Stdlib.Result.andThen(fun sent ->
     match sent with
@@ -43,16 +43,16 @@ let __pollOutput(cell: RawPtr, write: Bytes -> Stdlib.Result.Result<Stdlib.Optio
       if size <= 0 || size > remaining then Error("Invalid TLS write progress")
       else
         let done = size == remaining in
-        let next = if done then { state with outgoing = Stdlib.Blob.empty, outgoingOffset = 0 }
+        let next = if done then { state with outgoing = Stdlib.__Bytes.empty, outgoingOffset = 0 }
                    else { state with outgoingOffset = state.outgoingOffset + size } in
         let _ = Stdlib.Stream.__cellSet(cell, next) in Ok(done))
 
 let __drainOutput(connection: Stdlib.__Network.TcpConnection, cell: RawPtr): Stdlib.Result.Result<Unit, String> =
   let state = Stdlib.Stream.__cellGet<Stdlib.__Tls13Client.ApplicationState>(cell) in
-  let remaining = Stdlib.Blob.__byteLength(state.outgoing) - state.outgoingOffset in
+  let remaining = Stdlib.__Bytes.__byteLength(state.outgoing) - state.outgoingOffset in
   if remaining == 0 then Ok()
   else Stdlib.__Tls13Client.__send(connection, Stdlib.__Http2Wire.__slice(state.outgoing, state.outgoingOffset, remaining)) |> Stdlib.Result.map(fun _unit ->
-    Stdlib.Stream.__cellSet(cell, { state with outgoing = Stdlib.Blob.empty, outgoingOffset = 0 }))
+    Stdlib.Stream.__cellSet(cell, { state with outgoing = Stdlib.__Bytes.empty, outgoingOffset = 0 }))
 
 let __pollWriteTcp(connection: Stdlib.__Network.TcpConnection, bytes: Bytes): Stdlib.Result.Result<Stdlib.Option.Option<Int64>, String> =
   Stdlib.__Network.pollWriteTcp(connection, bytes) |> Stdlib.Result.mapError(fun _code -> "TLS application write failed")
@@ -66,7 +66,7 @@ let __pollWriteSecureStep(cell: RawPtr, bytes: Bytes, write: Bytes -> Stdlib.Res
   Stdlib.__HttpTransport.__pollOutput(cell, write) |> Stdlib.Result.andThen(fun drained ->
     if Stdlib.Bool.not(drained) then Ok(None)
     else
-      let length = Stdlib.Blob.__byteLength(bytes) in
+      let length = Stdlib.__Bytes.__byteLength(bytes) in
       if length == 0 then Ok(Some(0))
       else
         let size = if length > 2048 then 2048 else length in
@@ -109,23 +109,23 @@ let __pollSecureStep(connection: Stdlib.__Network.TcpConnection, cell: RawPtr, l
         match available with
         | None -> Ok(None)
         | Some(bytes) ->
-          if Stdlib.Blob.__byteLength(bytes) == 0 then Error("TLS peer closed without close_notify")
+          if Stdlib.__Bytes.__byteLength(bytes) == 0 then Error("TLS peer closed without close_notify")
           else
-            let _ = Stdlib.Stream.__cellSet(cell, { state with pending = Stdlib.Blob.concat([state.pending, bytes]) }) in
+            let _ = Stdlib.Stream.__cellSet(cell, { state with pending = Stdlib.__Bytes.concat([state.pending, bytes]) }) in
             Stdlib.__HttpTransport.__pollSecureStep(connection, cell, lifecycle, budget - 1, write))
     | Ok(record) ->
       Stdlib.__Tls13KeyUpdate.process(state.updates, state.keys, record) |> Stdlib.Result.andThen(fun processed ->
         let outgoing = match processed.reply with
           | None -> state.outgoing
-          | Some(bytes) -> Stdlib.Blob.concat([Stdlib.__Http2Wire.__slice(state.outgoing, state.outgoingOffset, Stdlib.Blob.__byteLength(state.outgoing) - state.outgoingOffset), bytes]) in
+          | Some(bytes) -> Stdlib.__Bytes.concat([Stdlib.__Http2Wire.__slice(state.outgoing, state.outgoingOffset, Stdlib.__Bytes.__byteLength(state.outgoing) - state.outgoingOffset), bytes]) in
         let offset = match processed.reply with | None -> state.outgoingOffset | Some(_bytes) -> 0 in
-        if Stdlib.Blob.__byteLength(outgoing) > 32768 then Error("TLS output queue exceeds limit")
+        if Stdlib.__Bytes.__byteLength(outgoing) > 32768 then Error("TLS output queue exceeds limit")
         else
           let next = { state with keys = processed.receive, pending = record.remaining, records = state.records + 1, updates = processed.state, outgoing = outgoing, outgoingOffset = offset } in
           let _ = Stdlib.Stream.__cellSet(cell, next) in
-          if processed.closed then let _ = Stdlib.Stream.close(lifecycle) in Ok(Some(Stdlib.Blob.empty))
+          if processed.closed then let _ = Stdlib.Stream.close(lifecycle) in Ok(Some(Stdlib.__Bytes.empty))
           else match processed.data with
-          | Some(bytes) when Stdlib.Blob.__byteLength(bytes) != 0 -> Ok(Some(bytes))
+          | Some(bytes) when Stdlib.__Bytes.__byteLength(bytes) != 0 -> Ok(Some(bytes))
           | _ -> Stdlib.__HttpTransport.__pollSecureStep(connection, cell, lifecycle, budget - 1, write)))
 
 let __pollSecure(connection: Stdlib.__Network.TcpConnection, cell: RawPtr, lifecycle: Stream<Unit>): Stdlib.Result.Result<Stdlib.Option.Option<Bytes>, String> =
@@ -148,7 +148,7 @@ let __readSecure(connection: Stdlib.__Network.TcpConnection, cell: RawPtr, lifec
       Error(message)
     | Ok(None) ->
       Stdlib.Stream.close(lifecycle)
-      Ok(Stdlib.Blob.empty)
+      Ok(Stdlib.__Bytes.empty)
     | Ok(Some(pair)) ->
       let (bytes, next) = pair in
       let _ = Stdlib.Stream.__cellSet(cell, next) in
@@ -159,7 +159,7 @@ let __writeSecure(connection: Stdlib.__Network.TcpConnection, cell: RawPtr, life
   | None -> Error("HTTP transport is closed")
   | Some(_) ->
     Stdlib.__HttpTransport.__drainSecure(connection, cell, lifecycle) |> Stdlib.Result.andThen(fun _unit ->
-    let remaining = Stdlib.Blob.__byteLength(bytes) - offset in
+    let remaining = Stdlib.__Bytes.__byteLength(bytes) - offset in
     if remaining == 0 then Ok()
     else
       let size = if remaining > 2048 then 2048 else remaining in

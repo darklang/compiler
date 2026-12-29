@@ -1,5 +1,5 @@
 // rsa_montgomery.e2e - Public modular powers cover carry, zero, odd width and malformed inputs.
-let power (base: String) (exponent: String) (modulus: String) : Stdlib.Result.Result<String, String> = Stdlib.Blob.fromHex(base) |> Stdlib.Result.andThen (fun base -> Stdlib.Blob.fromHex(exponent) |> Stdlib.Result.andThen (fun exponent -> Stdlib.Blob.fromHex(modulus) |> Stdlib.Result.andThen (fun modulus -> Stdlib.__RsaMontgomery.publicPow(base, exponent, modulus) |> Stdlib.Result.map(Stdlib.Blob.toHex))))
+let power (base: String) (exponent: String) (modulus: String) : Stdlib.Result.Result<String, String> = Stdlib.Base16.decode(base) |> Stdlib.Result.andThen (fun base -> Stdlib.Base16.decode(exponent) |> Stdlib.Result.andThen (fun exponent -> Stdlib.Base16.decode(modulus) |> Stdlib.Result.andThen (fun modulus -> Stdlib.__RsaMontgomery.publicPow(base, exponent, modulus) |> Stdlib.Result.map(Stdlib.Base16.encode))))
 power("02", "0A", "11") = Ok("04")
 power("0000", "010001", "FFFF") = Ok("0000")
 power("FFFE", "FFFFFFFF", "FFFF") = Ok("FFFE")

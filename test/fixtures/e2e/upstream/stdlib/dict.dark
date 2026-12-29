@@ -69,8 +69,8 @@ module Map =
     (Dict { "key1": 5s64, "key2": 3s64, "key3": 3s64 }),
     (fun k x ->
       Stdlib.Bool.and(
-        (Stdlib.Int64.greaterThanOrEqualTo(x, 1s64)),
-        (Stdlib.Int64.lessThanOrEqualTo(x, 4s64)))
+        (Stdlib.Int64.__greaterThanOrEqualTo(x, 1s64)),
+        (Stdlib.Int64.__lessThanOrEqualTo(x, 4s64)))
     ))
     )= (Dict { "key3": true, "key2": true, "key1": false })
 

@@ -2,7 +2,7 @@
 let check(call: String, ok: Bool): Unit =
   if ok then () else Stdlib.printLine("FAIL: " + call)
 
-let blob(text: String): Bytes = Stdlib.Blob.fromString(text)
+let blob(text: String): Bytes = Stdlib.Utf8.encode(text)
 
 let descriptorChecks(fd: BigInt): Unit =
   let _ = check("write", Builtin.syscallWrite(fd, blob("abcd")) == Ok(4s64)) in
@@ -70,19 +70,19 @@ let hostChecks(): Unit =
   let _ = check("ioctl(FIONREAD)", Stdlib.Cli.__Posix.__ioctl(-1, (if mac then 1074030207s64 else 21531s64), null) == -9s64) in
   let _ = check("wait4", Builtin.__childWait4(-1, null, 1, null) == -10s64) in
   let _ = check("getentropy", match Builtin.syscallGetentropy(16) with
-    | Ok(bytes) -> Stdlib.Blob.length(bytes) == 16s64
+    | Ok(bytes) -> Stdlib.Bytes.length(bytes) == 16s64
     | _ -> false) in
   let _ = check("secure random fill", match Stdlib.Crypto.__secureRandomBytes(16) with
-    | Ok(bytes) -> Stdlib.Blob.length(bytes) == 16s64
+    | Ok(bytes) -> Stdlib.Bytes.length(bytes) == 16s64
     | _ -> false) in
   let first = Stdlib.BigInt.__randomInt64Word() in
   let second = Stdlib.BigInt.__randomInt64Word() in
   let _ = check("random word", first != second) in
   let _ = check("realtime clock", match Builtin.syscallClockGettime(0) with
-    | Ok(bytes) -> Stdlib.Blob.length(bytes) == 16s64
+    | Ok(bytes) -> Stdlib.Bytes.length(bytes) == 16s64
     | _ -> false) in
   let _ = check("monotonic clock", match Builtin.syscallClockGettime(if mac then 8s64 else 1s64) with
-    | Ok(bytes) -> Stdlib.Blob.length(bytes) == 16s64
+    | Ok(bytes) -> Stdlib.Bytes.length(bytes) == 16s64
     | _ -> false) in
   let before = Stdlib.DateTime.__monotonicMilliseconds() in
   let (rc, _) = Builtin.syscallNanosleep(0, 20000000) in
@@ -97,7 +97,7 @@ let darwinChecks(): Unit =
     | _ -> false) in
   let _ = match Builtin.syscallKqueue() with
     | Ok(queue) ->
-      let _ = check("kevent", Builtin.syscallKeventVnode(queue, [], 1, 0) == Ok(Stdlib.Blob.empty)) in
+      let _ = check("kevent", Builtin.syscallKeventVnode(queue, [], 1, 0) == Ok(Stdlib.Bytes.empty)) in
       let _ = Builtin.syscallClose(queue) in ()
     | _ -> check("kqueue", false) in
   let null = __word_to_rawptr(0) in
@@ -138,7 +138,7 @@ let linuxChecks(): Unit =
     | Ok(bytes) -> Stdlib.String.startsWith(Stdlib.Utf8.decodeWithReplacement(bytes), "Linux")
     | _ -> false) in
   let _ = check("sched_getaffinity", match Builtin.syscallSchedGetaffinity(0, 128) with
-    | Ok(mask) -> Stdlib.Blob.length(mask) > 0s64
+    | Ok(mask) -> Stdlib.Bytes.length(mask) > 0s64
     | _ -> false) in
   let _ = check("getcwd", match Builtin.syscallGetcwd(4096) with
     | Ok(bytes) -> Stdlib.String.startsWith(Stdlib.Utf8.decodeWithReplacement(bytes), "/")

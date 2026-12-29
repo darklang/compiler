@@ -6,7 +6,7 @@
 (Stdlib.Stream.toList
    (Stdlib.HttpClient.Sse.parse
       (Stdlib.Stream.fromList
-         (Stdlib.List.map([ "data: hello\n\n" ], (fun c -> Stdlib.Result.Result.Ok (Stdlib.Blob.fromString(c)))))))) =
+         (Stdlib.List.map([ "data: hello\n\n" ], (fun c -> Stdlib.Result.Result.Ok (Stdlib.Utf8.encode(c)))))))) =
   [ Stdlib.Result.Result.Ok (Stdlib.HttpClient.Sse.Event { data = "hello", eventType = "", id = "" }) ]
 
 
@@ -14,7 +14,7 @@
 (Stdlib.Stream.toList
    (Stdlib.HttpClient.Sse.parse
       (Stdlib.Stream.fromList
-         (Stdlib.List.map([ "" ], (fun c -> Stdlib.Result.Result.Ok (Stdlib.Blob.fromString(c)))))))) =
+         (Stdlib.List.map([ "" ], (fun c -> Stdlib.Result.Result.Ok (Stdlib.Utf8.encode(c)))))))) =
   []
 
 
@@ -22,7 +22,7 @@
 (Stdlib.Stream.toList
    (Stdlib.HttpClient.Sse.parse
       (Stdlib.Stream.fromList
-         (Stdlib.List.map([ "data: first\n\ndata: second\n\ndata: third\n\n" ], (fun c -> Stdlib.Result.Result.Ok (Stdlib.Blob.fromString(c)))))))) =
+         (Stdlib.List.map([ "data: first\n\ndata: second\n\ndata: third\n\n" ], (fun c -> Stdlib.Result.Result.Ok (Stdlib.Utf8.encode(c)))))))) =
   [ Stdlib.Result.Result.Ok (Stdlib.HttpClient.Sse.Event { data = "first", eventType = "", id = "" }),
    Stdlib.Result.Result.Ok (Stdlib.HttpClient.Sse.Event { data = "second", eventType = "", id = "" }),
    Stdlib.Result.Result.Ok (Stdlib.HttpClient.Sse.Event { data = "third", eventType = "", id = "" }) ]
@@ -32,7 +32,7 @@
 (Stdlib.Stream.toList
    (Stdlib.HttpClient.Sse.parse
       (Stdlib.Stream.fromList
-         (Stdlib.List.map([ "event: update\nid: 42\ndata: payload\n\n" ], (fun c -> Stdlib.Result.Result.Ok (Stdlib.Blob.fromString(c)))))))) =
+         (Stdlib.List.map([ "event: update\nid: 42\ndata: payload\n\n" ], (fun c -> Stdlib.Result.Result.Ok (Stdlib.Utf8.encode(c)))))))) =
   [ Stdlib.Result.Result.Ok (Stdlib.HttpClient.Sse.Event { data = "payload", eventType = "update", id = "42" }) ]
 
 
@@ -40,7 +40,7 @@
 (Stdlib.Stream.toList
    (Stdlib.HttpClient.Sse.parse
       (Stdlib.Stream.fromList
-         (Stdlib.List.map([ "id: 42\ndata: one\n\ndata: two\n\n" ], (fun c -> Stdlib.Result.Result.Ok (Stdlib.Blob.fromString(c)))))))) =
+         (Stdlib.List.map([ "id: 42\ndata: one\n\ndata: two\n\n" ], (fun c -> Stdlib.Result.Result.Ok (Stdlib.Utf8.encode(c)))))))) =
   [ Stdlib.Result.Result.Ok (Stdlib.HttpClient.Sse.Event { data = "one", eventType = "", id = "42" }),
    Stdlib.Result.Result.Ok (Stdlib.HttpClient.Sse.Event { data = "two", eventType = "", id = "42" }) ]
 
@@ -49,7 +49,7 @@
 (Stdlib.Stream.toList
    (Stdlib.HttpClient.Sse.parse
       (Stdlib.Stream.fromList
-         (Stdlib.List.map([ ": this is a comment\ndata: hello\n\n: another comment\ndata: world\n\n" ], (fun c -> Stdlib.Result.Result.Ok (Stdlib.Blob.fromString(c)))))))) =
+         (Stdlib.List.map([ ": this is a comment\ndata: hello\n\n: another comment\ndata: world\n\n" ], (fun c -> Stdlib.Result.Result.Ok (Stdlib.Utf8.encode(c)))))))) =
   [ Stdlib.Result.Result.Ok (Stdlib.HttpClient.Sse.Event { data = "hello", eventType = "", id = "" }),
    Stdlib.Result.Result.Ok (Stdlib.HttpClient.Sse.Event { data = "world", eventType = "", id = "" }) ]
 
@@ -58,7 +58,7 @@
 (Stdlib.Stream.toList
    (Stdlib.HttpClient.Sse.parse
       (Stdlib.Stream.fromList
-         (Stdlib.List.map([ "data: line one\ndata: line two\n\n" ], (fun c -> Stdlib.Result.Result.Ok (Stdlib.Blob.fromString(c)))))))) =
+         (Stdlib.List.map([ "data: line one\ndata: line two\n\n" ], (fun c -> Stdlib.Result.Result.Ok (Stdlib.Utf8.encode(c)))))))) =
   [ Stdlib.Result.Result.Ok (Stdlib.HttpClient.Sse.Event { data = "line one\nline two", eventType = "", id = "" }) ]
 
 
@@ -66,7 +66,7 @@
 (Stdlib.Stream.toList
    (Stdlib.HttpClient.Sse.parse
       (Stdlib.Stream.fromList
-         (Stdlib.List.map([ "event: ping\n\ndata: real\n\n" ], (fun c -> Stdlib.Result.Result.Ok (Stdlib.Blob.fromString(c)))))))) =
+         (Stdlib.List.map([ "event: ping\n\ndata: real\n\n" ], (fun c -> Stdlib.Result.Result.Ok (Stdlib.Utf8.encode(c)))))))) =
   [ Stdlib.Result.Result.Ok (Stdlib.HttpClient.Sse.Event { data = "real", eventType = "", id = "" }) ]
 
 
@@ -74,7 +74,7 @@
 (Stdlib.Stream.toList
    (Stdlib.HttpClient.Sse.parse
       (Stdlib.Stream.fromList
-         (Stdlib.List.map([ "da", "ta: hel", "lo\n", "\ndata: a\nda", "ta: b\n\n", "data: tail" ], (fun c -> Stdlib.Result.Result.Ok (Stdlib.Blob.fromString(c)))))))) =
+         (Stdlib.List.map([ "da", "ta: hel", "lo\n", "\ndata: a\nda", "ta: b\n\n", "data: tail" ], (fun c -> Stdlib.Result.Result.Ok (Stdlib.Utf8.encode(c)))))))) =
   [ Stdlib.Result.Result.Ok (Stdlib.HttpClient.Sse.Event { data = "hello", eventType = "", id = "" }),
    Stdlib.Result.Result.Ok (Stdlib.HttpClient.Sse.Event { data = "a\nb", eventType = "", id = "" }),
    Stdlib.Result.Result.Ok (Stdlib.HttpClient.Sse.Event { data = "tail", eventType = "", id = "" }) ]
@@ -84,7 +84,7 @@
 (Stdlib.Stream.toList
    (Stdlib.HttpClient.Sse.parse
       (Stdlib.Stream.fromList
-         (Stdlib.List.map([ "", "data: x\n", "", "\n", "" ], (fun c -> Stdlib.Result.Result.Ok (Stdlib.Blob.fromString(c)))))))) =
+         (Stdlib.List.map([ "", "data: x\n", "", "\n", "" ], (fun c -> Stdlib.Result.Result.Ok (Stdlib.Utf8.encode(c)))))))) =
   [ Stdlib.Result.Result.Ok (Stdlib.HttpClient.Sse.Event { data = "x", eventType = "", id = "" }) ]
 
 
@@ -95,7 +95,7 @@
  Stdlib.Stream.toList
    (Stdlib.HttpClient.Sse.parse
       (Stdlib.Stream.fromList(
-         [ Stdlib.Result.Result.Ok (Stdlib.Blob.fromString("data: one\n\ndata: tw")),
+         [ Stdlib.Result.Result.Ok (Stdlib.Utf8.encode("data: one\n\ndata: tw")),
            Stdlib.Result.Result.Error(broken) ])))) =
   [ Stdlib.Result.Result.Ok (Stdlib.HttpClient.Sse.Event { data = "one", eventType = "", id = "" }),
     Stdlib.Result.Result.Error (Stdlib.HttpClient.RequestError.NetworkError

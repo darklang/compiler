@@ -1,6 +1,6 @@
-// Stdlib.Sqlite - portable cell values and pure field accessors; no database adapter.
+// Stdlib.__Sqlite - portable cell values and pure field accessors; no database adapter.
 
-module Darklang.Stdlib.Sqlite
+module Darklang.Stdlib.__Sqlite
 
 type Value =
   | Null

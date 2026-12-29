@@ -3,7 +3,7 @@ type OutlinedPart = { first: String, second: String, third: String, fourth: Stri
 type OutlinedEntry = { head: OutlinedPart, items: List<OutlinedPart>, index: Dict<Int64, OutlinedPart> }
 
 let outlinedPart (token: String): OutlinedPart = OutlinedPart { first = token + "a", second = token + "b", third = token + "c", fourth = token + "d" }
-let outlinedEntry (n: Int64): OutlinedEntry = let token = Stdlib.Int64.toString(n) in OutlinedEntry { head = outlinedPart(token), items = [outlinedPart (token + "x")], index = Stdlib.Dict.singleton(n, (outlinedPart (token + "y"))) }
+let outlinedEntry (n: Int64): OutlinedEntry = let token = Stdlib.display(n) in OutlinedEntry { head = outlinedPart(token), items = [outlinedPart (token + "x")], index = Stdlib.Dict.singleton(n, (outlinedPart (token + "y"))) }
 
 let outlinedFromList (n: Int64): String = match [outlinedEntry(n), outlinedEntry (n + 1s64)] with | value :: _ -> value.head.fourth | [] -> "missing"
 let outlinedLookup (n: Int64) (values: Dict<Int64, OutlinedEntry>): String = match Stdlib.Dict.get(values, n) with | Some(entry) -> entry.head.fourth | None -> "missing"

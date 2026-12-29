@@ -40,7 +40,7 @@ impl Stdlib.ShiftRight for OperatorCount =
 impl Stdlib.BitwiseNot for OperatorCount =
   let bitwiseNot (a: OperatorCount) : OperatorCount = OperatorCount { value = ~a.value }
 impl Stdlib.Display for OperatorCount =
-  let display (a: OperatorCount) : String = Stdlib.Int64.toString(a.value)
+  let display (a: OperatorCount) : String = Stdlib.display(a.value)
 let genericCountNegate<'a: Stdlib.Negate> (a: 'a) : 'a = -a
 let renderAnyCount<'a: Display> (a: 'a) : String = a.display
 (OperatorCount { value = 20s64 }) - (OperatorCount { value = 8s64 }) = OperatorCount { value = 12s64 }

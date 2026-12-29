@@ -25,11 +25,11 @@ let check (count: Int64) (ack: Stdlib.__QuicFrames.Ack) (now: Int64) : Unit =
   match result with
   | Error(message) -> Stdlib.printLine ("ERROR " + message)
   | Ok(update) ->
-    let numbers = Stdlib.List.map(update.retransmit, (fun packet -> Stdlib.Int64.toString(packet.number))) in
+    let numbers = Stdlib.List.map(update.retransmit, (fun packet -> Stdlib.Int64.__toString(packet.number))) in
     let rtt = update.state.rtt in
-    Stdlib.printLine (Stdlib.Int64.toString(update.state.congestion.window) + " " +
-      Stdlib.Int64.toString(update.state.congestion.inFlight) + " " + Stdlib.Int64.toString(rtt.latest) + " " +
-      Stdlib.Int64.toString(rtt.smoothed) + " " + Stdlib.Int64.toString(rtt.variance) + " " + Stdlib.String.join(numbers, ","))
+    Stdlib.printLine (Stdlib.Int64.__toString(update.state.congestion.window) + " " +
+      Stdlib.Int64.__toString(update.state.congestion.inFlight) + " " + Stdlib.Int64.__toString(rtt.latest) + " " +
+      Stdlib.Int64.__toString(rtt.smoothed) + " " + Stdlib.Int64.__toString(rtt.variance) + " " + Stdlib.String.join(numbers, ","))
 '''
 
 

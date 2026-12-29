@@ -1,28 +1,28 @@
 // tls_server_poll.e2e - Incremental handshake input, partial flight output and authenticated Finished.
-let identity () : Stdlib.TlsServerIdentity.Identity = Stdlib.TlsServerIdentity.Identity { certificates = [], key = Stdlib.__RsaPrivate.Key { modulus = Stdlib.Blob.empty, exponent = Stdlib.Blob.empty, privateExponent = Stdlib.Blob.empty } }
+let identity () : Stdlib.__TlsServerIdentity.Identity = Stdlib.__TlsServerIdentity.Identity { certificates = [], key = Stdlib.__RsaPrivate.Key { modulus = Stdlib.Bytes.empty, exponent = Stdlib.Bytes.empty, privateExponent = Stdlib.Bytes.empty } }
 let describe (state: Stdlib.__Tls13ServerPoll.State) : String =
   match state with
-  | Output(output) -> "output:" + Stdlib.Int64.toString(output.offset)
+  | Output(output) -> "output:" + Stdlib.display(output.offset)
   | Input(input) -> match input with
-    | Hello(hello) -> "hello:" + Stdlib.Int64.toString (Stdlib.Blob.__byteLength(hello.pending)) + ":" + Stdlib.Int64.toString (Stdlib.Blob.__byteLength(hello.handshake)) + ":" + Stdlib.Int64.toString(hello.records)
-    | Finished(finished) -> "finished:" + Stdlib.Int64.toString (Stdlib.Blob.__byteLength(finished.message)) + ":" + Stdlib.Int64.toString(finished.keys.sequence)
-  | Ready(ready) -> "ready:" + Stdlib.Int64.toString (Stdlib.Blob.__byteLength(ready.pending))
+    | Hello(hello) -> "hello:" + Stdlib.display (Stdlib.__Bytes.__byteLength(hello.pending)) + ":" + Stdlib.display (Stdlib.__Bytes.__byteLength(hello.handshake)) + ":" + Stdlib.display(hello.records)
+    | Finished(finished) -> "finished:" + Stdlib.display (Stdlib.__Bytes.__byteLength(finished.message)) + ":" + Stdlib.display(finished.keys.sequence)
+  | Ready(ready) -> "ready:" + Stdlib.display (Stdlib.__Bytes.__byteLength(ready.pending))
 let initialRead (bytes: Stdlib.Option.Option<Bytes>) : Stdlib.Result.Result<String, String> =
   Stdlib.__Tls13ServerPoll.step((identity ()), (Stdlib.__Tls13ServerPoll.initial ()), (fun _unit -> Ok(bytes)), (fun _bytes -> Builtin.crash("Unexpected write"))) |> Stdlib.Result.map(describe)
 initialRead(None) = Ok("hello:0:0:0") // leak_check
-initialRead (Some (Stdlib.Blob.__fromInt64List([22s64, 3s64]))) = Ok("hello:2:0:0") // leak_check
-initialRead (Some(Stdlib.Blob.empty)) = Error("TLS peer closed during handshake") // leak_check
+initialRead (Some (Stdlib.__Bytes.__fromInt64List([22s64, 3s64]))) = Ok("hello:2:0:0") // leak_check
+initialRead (Some(Stdlib.Bytes.empty)) = Error("TLS peer closed during handshake") // leak_check
 let bufferedHello (bytes: List<Int64>) (records: Int64) : Stdlib.Result.Result<String, String> =
-  let hello = Stdlib.__Tls13ServerPoll.Hello { pending = Stdlib.Blob.__fromInt64List(bytes), handshake = Stdlib.Blob.empty, records = records, retry = None } in
+  let hello = Stdlib.__Tls13ServerPoll.Hello { pending = Stdlib.__Bytes.__fromInt64List(bytes), handshake = Stdlib.Bytes.empty, records = records, retry = None } in
   Stdlib.__Tls13ServerPoll.step((identity ()), (Stdlib.__Tls13ServerPoll.State.Input (Stdlib.__Tls13ServerPoll.Input.Hello(hello))), (fun _unit -> Builtin.crash("Buffered record read")), (fun _bytes -> Builtin.crash("Unexpected write"))) |> Stdlib.Result.map(describe)
 bufferedHello([22s64, 3s64, 1s64, 0s64, 3s64, 1s64, 0s64, 0s64], 0s64) = Ok("hello:0:3:1") // leak_check
 bufferedHello([23s64, 3s64, 3s64, 0s64, 0s64], 0s64) = Error("Expected plaintext TLS handshake") // leak_check
 bufferedHello([], 65s64) = Error("TLS ClientHello exceeds limit") // leak_check
 let flightWrite (count: Int64) : Stdlib.Result.Result<String, String> =
-  let hello = Stdlib.__Tls13ServerPoll.Hello { pending = Stdlib.Blob.empty, handshake = Stdlib.Blob.empty, records = 0s64, retry = None } in
+  let hello = Stdlib.__Tls13ServerPoll.Hello { pending = Stdlib.Bytes.empty, handshake = Stdlib.Bytes.empty, records = 0s64, retry = None } in
   let output = Stdlib.__Tls13ServerPoll.Output { bytes = Stdlib.Utf8.encode("abcdef"), offset = 1s64, after = Stdlib.__Tls13ServerPoll.Input.Hello(hello) } in
   Stdlib.__Tls13ServerPoll.step((identity ()), (Stdlib.__Tls13ServerPoll.State.Output(output)), (fun _unit -> Builtin.crash("Flight read")), (fun bytes ->
-    if Stdlib.Blob.toString(bytes) != Ok("bcdef") then Error("Wrong flight suffix")
+    if Stdlib.Utf8.decode(bytes) != Ok("bcdef") then Error("Wrong flight suffix")
     else if count < 0s64 then Ok(None) else Ok (Some(count)))) |> Stdlib.Result.map(describe)
 flightWrite(-1s64) = Ok("output:1") // leak_check
 flightWrite(2s64) = Ok("output:3") // leak_check
@@ -30,14 +30,14 @@ flightWrite(5s64) = Ok("output:6") // leak_check
 flightWrite(0s64) = Error("Invalid TLS handshake write progress") // leak_check
 flightWrite(6s64) = Error("Invalid TLS handshake write progress") // leak_check
 let finished () : Stdlib.Result.Result<List<String>, String> =
-  let secret = Stdlib.Blob.__fromInt64List (Stdlib.List.repeat(32s64, 0s64)) in
+  let secret = Stdlib.__Bytes.__fromInt64List (Stdlib.List.repeat(32s64, 0s64)) in
   Stdlib.__Tls13.trafficKeys(secret) |> Stdlib.Result.andThen (fun keys ->
-    let flight = Stdlib.__Tls13ServerHandshake.Flight { hello = Stdlib.Blob.empty, encrypted = Stdlib.Blob.empty, transcript = Stdlib.Blob.empty,
+    let flight = Stdlib.__Tls13ServerHandshake.Flight { hello = Stdlib.Bytes.empty, encrypted = Stdlib.Bytes.empty, transcript = Stdlib.Bytes.empty,
       handshakeReceive = keys, handshakeSend = keys, clientFinished = secret, applicationReceive = keys, applicationSend = keys,
       protocol = "http/1.1", secrets = Stdlib.__Tls13ServerHandshake.Secrets { handshakeClient = secret, handshakeServer = secret, applicationClient = secret, applicationServer = secret } } in
-    Stdlib.__Tls13.sealRecord(keys, 22s64, (Stdlib.Blob.__fromInt64List([20s64, 0s64, 0s64, 32s64]))) |> Stdlib.Result.andThen (fun first ->
+    Stdlib.__Tls13.sealRecord(keys, 22s64, (Stdlib.__Bytes.__fromInt64List([20s64, 0s64, 0s64, 32s64]))) |> Stdlib.Result.andThen (fun first ->
       Stdlib.__Tls13.sealRecord(first.nextKeys, 22s64, secret) |> Stdlib.Result.andThen (fun second ->
-        let input = Stdlib.__Tls13ServerPoll.Finished { flight = flight, keys = keys, pending = Stdlib.Blob.concat([first.bytes, second.bytes, Stdlib.Utf8.encode("surplus")]), message = Stdlib.Blob.empty, records = 0s64 } in
+        let input = Stdlib.__Tls13ServerPoll.Finished { flight = flight, keys = keys, pending = Stdlib.Bytes.concatAll([first.bytes, second.bytes, Stdlib.Utf8.encode("surplus")]), message = Stdlib.Bytes.empty, records = 0s64 } in
         let step = fun state -> Stdlib.__Tls13ServerPoll.step((identity ()), state, (fun _unit -> Builtin.crash("Finished read")), (fun _bytes -> Builtin.crash("Finished write"))) in
         step (Stdlib.__Tls13ServerPoll.State.Input (Stdlib.__Tls13ServerPoll.Input.Finished(input))) |> Stdlib.Result.andThen (fun first ->
           step(first) |> Stdlib.Result.andThen (fun second -> step(second) |> Stdlib.Result.map (fun third -> [describe(first), describe(second), describe(third)]))))))

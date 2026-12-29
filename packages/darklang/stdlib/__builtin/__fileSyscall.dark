@@ -41,7 +41,7 @@ let syscallFsync(fd: BigInt): Stdlib.Result.Result<Unit, Int64> =
 
 let syscallFclonefileAt(source: BigInt, destination: String, flags: Int64): Stdlib.Result.Result<Unit, Int64> =
     let source = Builtin.__posixInt32(source) in
-    let flags = Stdlib.Int64.bitwiseOr(Builtin.__posixWidth32(flags), 1) in
+    let flags = Stdlib.Int64.__bitwiseOr(Builtin.__posixWidth32(flags), 1) in
     Stdlib.Cli.__Posix.__withEntry(destination, fun(parent, name) ->
         Stdlib.Cli.__Posix.__unitResult(Stdlib.Cli.__Posix.__fclonefileat(source, parent, name, flags)))
     |> Stdlib.Result.mapError(fun error -> Stdlib.Cli.__Posix.__code(error))
@@ -77,7 +77,7 @@ let syscallPread(fd: BigInt, count: Int64, offset: Int64): Stdlib.Result.Result<
 
 let syscallPwrite(fd: BigInt, bytes: Bytes, offset: Int64): Stdlib.Result.Result<Int64, Int64> =
     let fd = Builtin.__posixInt32(fd) in
-    let count = Stdlib.Blob.__byteLength(bytes) in
+    let count = Stdlib.__Bytes.__byteLength(bytes) in
     let ptr = __mapped_alloc(if count == 0 then 1 else count) in
     let _ = Stdlib.Cli.__Posix.__writeBytes(bytes, ptr, 0) in
     let rc = Stdlib.Cli.__Posix.__pwrite(fd, ptr, count, offset) in

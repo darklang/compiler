@@ -247,13 +247,9 @@ let sourceToExecute _allowInternal (test : e2eTest) =
               let name =
                 {
                   WT.range;
-                  modules =
-                    [
-                      ({ WT.range; name = "Stdlib" }, range);
-                      ({ WT.range; name = "Float64" }, range);
-                    ];
+                  modules = [ ({ WT.range; name = "Stdlib" }, range) ];
                   origin = WT.Generated;
-                  fn = { WT.range; name = "absoluteValue" };
+                  fn = { WT.range; name = "abs" };
                 }
               in
               let difference = infix WT.ArithmeticMinus actual expected in

@@ -9,16 +9,16 @@ type UnverifiedLeafIdentity = { notBefore: Int64, notAfter: Int64, dnsNames: Lis
 let __readLengthBytes(data: Bytes, index: Int64, remaining: Int64, value: Int64): Int64 =
   if remaining == 0 then value
   else Stdlib.__X509Identity.__readLengthBytes(data, index + 1, remaining - 1,
-         value * 256 + Stdlib.Blob.__getByte(data, index))
+         value * 256 + Stdlib.__Bytes.__getByte(data, index))
 
 // DER uses definite, shortest-form lengths. The limit is the enclosing value.
 let __tlv(data: Bytes, offset: Int64, limit: Int64): Stdlib.Result.Result<Stdlib.__X509Identity.Tlv, String> =
   if offset < 0 || offset + 2 > limit then Error("Truncated DER value")
   else
-    let marker = Stdlib.Blob.__getByte(data, offset + 1) in
-    let count = Stdlib.Int64.bitwiseAnd(marker, 127) in
+    let marker = Stdlib.__Bytes.__getByte(data, offset + 1) in
+    let count = Stdlib.Int64.__bitwiseAnd(marker, 127) in
     let longForm = marker >= 128 in
-    if Stdlib.Int64.bitwiseAnd(Stdlib.Blob.__getByte(data, offset), 31) == 31 then
+    if Stdlib.Int64.__bitwiseAnd(Stdlib.__Bytes.__getByte(data, offset), 31) == 31 then
       Error("Unsupported DER tag number")
     else if longForm && (count == 0 || count > 4 || offset + 2 + count > limit) then
       Error("Invalid DER length")
@@ -32,7 +32,7 @@ let __tlv(data: Bytes, offset: Int64, limit: Int64): Stdlib.Result.Result<Stdlib
       if longForm && length < minimum then Error("Non-canonical DER length")
       else if length > limit - content then Error("DER value exceeds parent")
       else Ok(Stdlib.__X509Identity.Tlv {
-        tag = Stdlib.Blob.__getByte(data, offset),
+        tag = Stdlib.__Bytes.__getByte(data, offset),
         content = content,
         end_ = content + length })
 
@@ -42,11 +42,11 @@ let __expect(data: Bytes, offset: Int64, limit: Int64, tag: Int64): Stdlib.Resul
   | Ok(item) -> if item.tag == tag then Ok(item) else Error("Unexpected DER tag")
 
 let __slice(data: Bytes, start: Int64, end_: Int64): Bytes =
-  Stdlib.Blob.slice(data, start,
+  Stdlib.__Bytes.slice(data, start,
     end_ - start)
 
 let __digit(data: Bytes, index: Int64): Int64 =
-  Stdlib.Blob.__getByte(data, index) - 48
+  Stdlib.__Bytes.__getByte(data, index) - 48
 
 let __digits(data: Bytes, start: Int64, count: Int64, index: Int64, value: Int64): Int64 =
   if index == count then value
@@ -56,7 +56,7 @@ let __digits(data: Bytes, start: Int64, count: Int64, index: Int64, value: Int64
 let __allDigits(data: Bytes, start: Int64, count: Int64, index: Int64): Bool =
   if index == count then true
   else
-    let byte = Stdlib.Blob.__getByte(data, start + index) in
+    let byte = Stdlib.__Bytes.__getByte(data, start + index) in
     byte >= 48 && byte <= 57 &&
     Stdlib.__X509Identity.__allDigits(data, start, count, index + 1)
 
@@ -75,7 +75,7 @@ let __time(data: Bytes, item: Stdlib.__X509Identity.Tlv): Stdlib.Result.Result<I
   let length = item.end_ - item.content in
   let digits = if item.tag == 23 then 12 else 14 in
   if (item.tag != 23 && item.tag != 24) || length != digits + 1 ||
-     Stdlib.Blob.__getByte(data, item.end_ - 1) != 90 ||
+     Stdlib.__Bytes.__getByte(data, item.end_ - 1) != 90 ||
      Stdlib.Bool.not(Stdlib.__X509Identity.__allDigits(data, item.content, digits, 0)) then
     Error("Invalid X.509 validity time")
   else
@@ -144,7 +144,7 @@ let __generalNames(data: Bytes, position: Int64, end_: Int64, names: List<String
     | Ok(entry) ->
         if entry.tag == 130 then
           let bytes = Stdlib.__X509Identity.__slice(data, entry.content, entry.end_) in
-          match Stdlib.String.fromBlob(bytes) with
+          match Stdlib.String.__fromBlob(bytes) with
           | None -> Error("Invalid X.509 DNS name")
           | Some(name) ->
               if Stdlib.Bool.not(Stdlib.__X509Identity.__validName(name, true)) then
@@ -162,9 +162,9 @@ let __san(data: Bytes, octets: Stdlib.__X509Identity.Tlv): Stdlib.Result.Result<
 
 let __isSanOid(data: Bytes, oid: Stdlib.__X509Identity.Tlv): Bool =
   oid.end_ - oid.content == 3 &&
-  Stdlib.Blob.__getByte(data, oid.content) == 85 &&
-  Stdlib.Blob.__getByte(data, oid.content + 1) == 29 &&
-  Stdlib.Blob.__getByte(data, oid.content + 2) == 17
+  Stdlib.__Bytes.__getByte(data, oid.content) == 85 &&
+  Stdlib.__Bytes.__getByte(data, oid.content + 1) == 29 &&
+  Stdlib.__Bytes.__getByte(data, oid.content + 2) == 17
 
 let __extension(data: Bytes, item: Stdlib.__X509Identity.Tlv): Stdlib.Result.Result<Stdlib.Option.Option<List<String>>, String> =
   match Stdlib.__X509Identity.__expect(data, item.content, item.end_, 6) with
@@ -176,7 +176,7 @@ let __extension(data: Bytes, item: Stdlib.__X509Identity.Tlv): Stdlib.Result.Res
           let valueStart = if next.tag == 1 then next.end_ else oid.end_ in
           if next.tag == 1 &&
              (next.end_ - next.content != 1 ||
-              Stdlib.Blob.__getByte(data, next.content) != 255) then
+              Stdlib.__Bytes.__getByte(data, next.content) != 255) then
             Error("Invalid X.509 critical extension flag")
           else match Stdlib.__X509Identity.__expect(data, valueStart, item.end_, 4) with
           | Error(message) -> Error(message)
@@ -228,9 +228,9 @@ let __tbs(data: Bytes, tbs: Stdlib.__X509Identity.Tlv): Stdlib.Result.Result<Std
     match Stdlib.__X509Identity.__tlv(data, tbs.content, tbs.end_) with
     | Ok(version) ->
         if version.tag == 160 && version.end_ - version.content == 3 &&
-           Stdlib.Blob.__getByte(data, version.content) == 2 &&
-           Stdlib.Blob.__getByte(data, version.content + 1) == 1 &&
-           Stdlib.Blob.__getByte(data, version.content + 2) == 2 then
+           Stdlib.__Bytes.__getByte(data, version.content) == 2 &&
+           Stdlib.__Bytes.__getByte(data, version.content + 1) == 1 &&
+           Stdlib.__Bytes.__getByte(data, version.content + 2) == 2 then
           version.end_
         else -1
     | Error(_) -> -1 in
@@ -263,7 +263,7 @@ let __tbs(data: Bytes, tbs: Stdlib.__X509Identity.Tlv): Stdlib.Result.Result<Std
                                     notBefore = before, notAfter = after, dnsNames = names })
 
 let parseUnverifiedLeaf(certificate: Bytes): Stdlib.Result.Result<Stdlib.__X509Identity.UnverifiedLeafIdentity, String> =
-  let length = Stdlib.Blob.__byteLength(certificate) in
+  let length = Stdlib.__Bytes.__byteLength(certificate) in
   if length < 16 || length > 65536 then Error("Invalid X.509 certificate size")
   else
     match Stdlib.__X509Identity.__expect(certificate, 0, length, 48) with
@@ -282,7 +282,7 @@ let parseUnverifiedLeaf(certificate: Bytes): Stdlib.Result.Result<Stdlib.__X509I
                   | Ok(signature) ->
                       if signature.end_ != outer.end_ ||
                          signature.content == signature.end_ ||
-                         Stdlib.Blob.__getByte(certificate, signature.content) != 0 then
+                         Stdlib.__Bytes.__getByte(certificate, signature.content) != 0 then
                         Error("Invalid X.509 signature field")
                       else Stdlib.__X509Identity.__tbs(certificate, tbs)
 

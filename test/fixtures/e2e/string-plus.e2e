@@ -17,7 +17,7 @@ let add<'a> (left: a) (right: a) : a = left + right; add(true, false) = compilee
 let combine = (fun left right -> left + right) in combine("e", "́") = "é"
 ('a' + 'b') = compileerror="Operator is unavailable for this type"
 "a" + 'b' = compileerror="Expected TString, got TChar"
-Stdlib.Char.toString('a') + "b" = "ab"
+Stdlib.display('a') + "b" = "ab"
 
 let add<'a> (a: a) (b: a) (c: a) (d: a) : a = (a + b) + (c + d); add("e", "́", "!", "?") = "é!?"
 let add<'a> (left: a) (right: a) : a = let values = (left, right) in let (a, b) = values in a + b; add("e", "́") = "é"

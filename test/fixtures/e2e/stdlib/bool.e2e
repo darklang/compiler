@@ -50,9 +50,9 @@ Stdlib.Bool.xor(false, true) = true
 Stdlib.Bool.xor(false, false) = false
 
 // ===================================================================
-// Stdlib.Bool.toString - Convert bool to string
+// Stdlib.display - Convert bool to string
 // Already tested in strings.e2e, but including here for completeness
 // ===================================================================
 
-Stdlib.Bool.toString(true) = "true"
-Stdlib.Bool.toString(false) = "false"
+Stdlib.display(true) = "true"
+Stdlib.display(false) = "false"

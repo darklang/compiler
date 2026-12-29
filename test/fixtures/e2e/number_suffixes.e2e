@@ -1,13 +1,13 @@
 // The interpreter's integer width suffixes since darklang/dark@1d3a109,
 // accepted beside the pinned spellings.
 
-(Stdlib.Int8.add(100s8, 27s8)) = 127s8
-(Stdlib.UInt8.add(200u8, 55u8)) = 255u8
-(Stdlib.Int16.add(1s16, 1s16)) = 2s16
-(Stdlib.UInt16.add(1u16, 1u16)) = 2u16
-(Stdlib.Int32.add(1s32, 1s32)) = 2s32
-(Stdlib.UInt32.add(1u32, 1u32)) = 2u32
+(Stdlib.Add.add(100s8, 27s8)) = 127s8
+(Stdlib.Add.add(200u8, 55u8)) = 255u8
+(Stdlib.Add.add(1s16, 1s16)) = 2s16
+(Stdlib.Add.add(1u16, 1u16)) = 2u16
+(Stdlib.Add.add(1s32, 1s32)) = 2s32
+(Stdlib.Add.add(1u32, 1u32)) = 2u32
 (Stdlib.Add.add(20s64, 22s64)) = 42s64
-(Stdlib.UInt64.add(20u64, 22u)) = 42u64
+(Stdlib.Add.add(20u64, 22u)) = 42u64
 -128s8 = -128s8
 12345678901234567890z * 2z = 24691357802469135780z

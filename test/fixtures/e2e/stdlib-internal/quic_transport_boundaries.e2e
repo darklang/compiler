@@ -2,7 +2,7 @@
 let boundaryClose (mode: Int64) : Bool =
   let secret = Stdlib.Utf8.encode (Stdlib.String.repeat("s", 32s64)) in
   let keys = match Stdlib.__QuicCrypto.derive(secret) with | Ok(keys) -> keys | Error(_) -> Builtin.crash("Test keys") in
-  let payload = Stdlib.Blob.__fromInt64List([15s64, 0s64, 0s64, 3s64, 97s64, 98s64, 99s64, 15s64, 0s64, 2s64, 0s64]) in
+  let payload = Stdlib.__Bytes.__fromInt64List([15s64, 0s64, 0s64, 3s64, 97s64, 98s64, 99s64, 15s64, 0s64, 2s64, 0s64]) in
   let generation = match Stdlib.__QuicKeys.__next (Stdlib.__QuicKeys.Generation { secret = secret, keys = keys, phase = false }) with | Ok(generation) -> generation | Error(_) -> Builtin.crash("Test update") in
   let sendingKeys = if mode == 0s64 then generation.keys else if mode == 1s64 then { keys with key = generation.keys.key } else keys in
   let wire = match Stdlib.__QuicPacket.sealShort(sendingKeys, (Stdlib.Utf8.encode("serverID")), (mode == 0s64), payload, 0s64) with | Ok(wire) -> wire | Error(_) -> Builtin.crash("Test packet") in
@@ -15,7 +15,7 @@ let boundaryClose (mode: Int64) : Bool =
   let parameters = Stdlib.__QuicParameters.Parameters { originalDestination = None, initialSource = Stdlib.Utf8.encode("clientID"), retrySource = None, resetToken = None,
     idleTimeout = 0s64, maxUdpPayload = 1200s64, maxData = 262144s64, maxStreamDataBidiLocal = 65536s64, maxStreamDataBidiRemote = 65536s64, maxStreamDataUni = 65536s64,
     maxStreamsBidi = 32s64, maxStreamsUni = 3s64, ackDelayExponent = 3s64, maxAckDelay = 25s64, disableActiveMigration = true, activeConnectionIdLimit = 2s64, preferredAddress = None } in
-  let ready = Stdlib.__QuicServer.Ready { socket = socket, peer = peer, routing = Stdlib.__QuicHandshakePacket.Routing { source = Stdlib.Utf8.encode("serverID"), destination = Stdlib.Utf8.encode("clientID"), token = Stdlib.Blob.empty },
+  let ready = Stdlib.__QuicServer.Ready { socket = socket, peer = peer, routing = Stdlib.__QuicHandshakePacket.Routing { source = Stdlib.Utf8.encode("serverID"), destination = Stdlib.Utf8.encode("clientID"), token = Stdlib.Bytes.empty },
     authenticated = Stdlib.__QuicServerTls.Ready { send = keys, receive = keys, sendSecret = secret, receiveSecret = secret, parameters = parameters }, pending = [] } in
   let initial = match Stdlib.__QuicConnection.fromServer(ready, (Stdlib.__Network.ShutdownSignals { lifecycle = life })) with | Ok(state) -> state | Error(_) -> Builtin.crash("Test connection") in
   let result = Stdlib.__QuicConnection.poll(initial, 1s64) in

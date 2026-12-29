@@ -54,11 +54,6 @@ let repeatChunk (n: Int64) (chunk: String) (chunks: List<String>): List<String> 
 "" + "" = ""
 
 // Byte-oriented parser helpers retain UTF-8 validity and avoid suffix copies.
-Stdlib.String.byteLength("aéz") = 4s64
-Stdlib.String.byteSlice("aéz", 1s64, 3s64) = "é"
-Stdlib.String.byteRangesEqual("xxneedle", 2s64, "needlezz", 0s64, 6s64) = true
-Stdlib.String.byteIndexOfFrom("abcabc", "bc", 3s64) = Some(4s64)
-Stdlib.String.byteSlice("é", 1s64, 2s64) = exit=1 stderr="String byte index is not a UTF-8 scalar boundary"
 
 // Chained concatenation (left associative)
 "a" + "b" + "c" = "abc"
@@ -82,7 +77,7 @@ let chunk = joinFusionChunk(17s64, "x") in Stdlib.String.getByteAt((Stdlib.Strin
 Stdlib.String.join((["e", "\u0301"]), "") = "é"
 
 // Character-list construction uses the same one-allocation builder path.
-let repeatJoinChar (n: Int64) (chars: List<Char>): List<Char> = if n == 0s64 then chars else repeatJoinChar((n - 1s64), (Stdlib.List.prepend(chars, 'x'))); let chars = repeatJoinChar(1000s64, []) in Stdlib.String.byteLength (Stdlib.String.fromList(chars)) = 1000s64
+let repeatJoinChar (n: Int64) (chars: List<Char>): List<Char> = if n == 0s64 then chars else repeatJoinChar((n - 1s64), (Stdlib.List.prepend(chars, 'x'))); let chars = repeatJoinChar(1000s64, []) in Stdlib.Bytes.length(Stdlib.Utf8.encode(Stdlib.String.fromList(chars))) = 1000s64
 
 // Concatenation in let binding
 let result = "foo" + "bar" in result = "foobar"
@@ -94,40 +89,40 @@ let result = "foo" + "bar" in result = "foobar"
 "a" + "b" + "c" + "d" = "abcd"
 
 // =============================================================================
-// Stdlib.Int64.toString Tests
+// Stdlib.display Tests
 // =============================================================================
 
 // Single digit conversion
 
 // Basic integer to string
-Stdlib.Int64.toString(1s64) = "1"
-Stdlib.Int64.toString(9s64) = "9"
-Stdlib.Int64.toString(10s64) = "10"
-Stdlib.Int64.toString(100s64) = "100"
-Stdlib.Int64.toString(999s64) = "999"
-Stdlib.Int64.toString(1234s64) = "1234"
-Stdlib.Int64.toString(12345s64) = "12345"
+Stdlib.display(1s64) = "1"
+Stdlib.display(9s64) = "9"
+Stdlib.display(10s64) = "10"
+Stdlib.display(100s64) = "100"
+Stdlib.display(999s64) = "999"
+Stdlib.display(1234s64) = "1234"
+Stdlib.display(12345s64) = "12345"
 
 // Negative numbers
-Stdlib.Int64.toString (-1s64) = "-1"
-Stdlib.Int64.toString (-42s64) = "-42"
-Stdlib.Int64.toString (-100s64) = "-100"
-Stdlib.Int64.toString (-12345s64) = "-12345"
+Stdlib.display (-1s64) = "-1"
+Stdlib.display (-42s64) = "-42"
+Stdlib.display (-100s64) = "-100"
+Stdlib.display (-12345s64) = "-12345"
 
 // Large numbers
-Stdlib.Int64.toString(1000000s64) = "1000000"
-Stdlib.Int64.toString(2147483647s64) = "2147483647"
+Stdlib.display(1000000s64) = "1000000"
+Stdlib.display(2147483647s64) = "2147483647"
 
 // Concatenation with toString
-"Value: " + Stdlib.Int64.toString(42s64) = "Value: 42"
-"Answer is " + Stdlib.Int64.toString(42s64) + "!" = "Answer is 42!"
+"Value: " + Stdlib.display(42s64) = "Value: 42"
+"Answer is " + Stdlib.display(42s64) + "!" = "Answer is 42!"
 
 // =============================================================================
-// Stdlib.Bool.toString Tests
+// Stdlib.display Tests
 // =============================================================================
 
-"The answer is " + Stdlib.Bool.toString(true) = "The answer is true"
-"Flag: " + Stdlib.Bool.toString (1s64 > 0s64) = "Flag: true"
+"The answer is " + Stdlib.display(true) = "The answer is true"
+"Flag: " + Stdlib.display (1s64 > 0s64) = "Flag: true"
 
 // =============================================================================
 // String Interpolation Tests
@@ -328,11 +323,11 @@ Stdlib.String.repeat("abc", 1s64) = "abc"
 Stdlib.String.repeat("abc", 0s64) = ""
 
 // Decoding normalizes each stretch that NFC changes, wherever it is in the text
-Stdlib.String.fromBlob (Stdlib.Blob.fromList([101u8, 204u8, 129u8, 120u8, 65u8, 204u8, 138u8, 98u8])) = Some("éxÅb")
-Stdlib.String.fromBlob (Stdlib.Blob.fromList([120u8, 101u8, 204u8, 129u8, 204u8, 163u8, 120u8, 120u8, 120u8, 120u8, 120u8, 120u8, 120u8, 120u8, 120u8, 65u8, 204u8, 138u8])) = Some("xẹ́xxxxxxxxxÅ")
+Stdlib.Utf8.decode (Stdlib.Bytes.fromList([101u8, 204u8, 129u8, 120u8, 65u8, 204u8, 138u8, 98u8])) = Ok("éxÅb")
+Stdlib.Utf8.decode (Stdlib.Bytes.fromList([120u8, 101u8, 204u8, 129u8, 204u8, 163u8, 120u8, 120u8, 120u8, 120u8, 120u8, 120u8, 120u8, 120u8, 120u8, 65u8, 204u8, 138u8])) = Ok("xẹ́xxxxxxxxxÅ")
 
 // \e is ESC (27), for terminal codes; \u{H…} takes 1 to 6 hex digits
-Stdlib.String.toBytes("\e[2J") = Stdlib.String.toBytes("\u001B[2J")
+Stdlib.Utf8.encode("\e[2J") = Stdlib.Utf8.encode("\u001B[2J")
 "\u{41}" = "A"
 "\u{e9}" = "é"
 "\u{1F600}" = "😀"

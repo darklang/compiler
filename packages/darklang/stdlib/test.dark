@@ -1,7 +1,7 @@
 // Test.dark - Native exception injection for imported package tests.
 module Darklang.Stdlib.Test
 
-let raiseRuntimeError<'a>(message: String): 'a =
+let __raiseRuntimeError<'a>(message: String): 'a =
   Builtin.crash(Stdlib.String.append("Uncaught exception: ", message))
 
 let __renderValue<'a>(value: 'a): String =

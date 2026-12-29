@@ -14,18 +14,18 @@ module Darklang.Stdlib.Crypto
 let __mask32(): Int64 = 4294967295
 
 let __add32(a: Int64, b: Int64): Int64 =
-    Stdlib.Int64.bitwiseAnd(a + b, Stdlib.Crypto.__mask32())
+    Stdlib.Int64.__bitwiseAnd(a + b, Stdlib.Crypto.__mask32())
 
 let __rotr32(x: Int64, n: Int64): Int64 =
-    let masked = Stdlib.Int64.bitwiseAnd(x, Stdlib.Crypto.__mask32()) in
-    Stdlib.Int64.bitwiseAnd(Stdlib.Int64.bitwiseOr(Stdlib.Int64.shiftRight(masked, n), Stdlib.Int64.shiftLeft(masked, 32 - n)), Stdlib.Crypto.__mask32())
+    let masked = Stdlib.Int64.__bitwiseAnd(x, Stdlib.Crypto.__mask32()) in
+    Stdlib.Int64.__bitwiseAnd(Stdlib.Int64.__bitwiseOr(Stdlib.Int64.__shiftRight(masked, n), Stdlib.Int64.__shiftLeft(masked, 32 - n)), Stdlib.Crypto.__mask32())
 
 let __rotl32(x: Int64, n: Int64): Int64 =
-    let masked = Stdlib.Int64.bitwiseAnd(x, Stdlib.Crypto.__mask32()) in
-    Stdlib.Int64.bitwiseAnd(Stdlib.Int64.bitwiseOr(Stdlib.Int64.shiftLeft(masked, n), Stdlib.Int64.shiftRight(masked, 32 - n)), Stdlib.Crypto.__mask32())
+    let masked = Stdlib.Int64.__bitwiseAnd(x, Stdlib.Crypto.__mask32()) in
+    Stdlib.Int64.__bitwiseAnd(Stdlib.Int64.__bitwiseOr(Stdlib.Int64.__shiftLeft(masked, n), Stdlib.Int64.__shiftRight(masked, 32 - n)), Stdlib.Crypto.__mask32())
 
 let __not32(x: Int64): Int64 =
-    Stdlib.Int64.bitwiseAnd(Stdlib.Int64.bitwiseNot(x), Stdlib.Crypto.__mask32())
+    Stdlib.Int64.__bitwiseAnd(Stdlib.Int64.__bitwiseNot(x), Stdlib.Crypto.__mask32())
 
 // =============================================================================
 // Byte Packing/Unpacking
@@ -33,43 +33,43 @@ let __not32(x: Int64): Int64 =
 
 // Read 32-bit big-endian word from bytes at offset
 let __getBE32(b: Bytes, offset: Int64): Int64 =
-    let b0 = Stdlib.Blob.__getByte(b, offset) in
-    let b1 = Stdlib.Blob.__getByte(b, offset + 1) in
-    let b2 = Stdlib.Blob.__getByte(b, offset + 2) in
-    let b3 = Stdlib.Blob.__getByte(b, offset + 3) in
-    Stdlib.Int64.bitwiseOr(Stdlib.Int64.bitwiseOr(Stdlib.Int64.bitwiseOr(Stdlib.Int64.shiftLeft(b0, 24), Stdlib.Int64.shiftLeft(b1, 16)), Stdlib.Int64.shiftLeft(b2, 8)), b3)
+    let b0 = Stdlib.__Bytes.__getByte(b, offset) in
+    let b1 = Stdlib.__Bytes.__getByte(b, offset + 1) in
+    let b2 = Stdlib.__Bytes.__getByte(b, offset + 2) in
+    let b3 = Stdlib.__Bytes.__getByte(b, offset + 3) in
+    Stdlib.Int64.__bitwiseOr(Stdlib.Int64.__bitwiseOr(Stdlib.Int64.__bitwiseOr(Stdlib.Int64.__shiftLeft(b0, 24), Stdlib.Int64.__shiftLeft(b1, 16)), Stdlib.Int64.__shiftLeft(b2, 8)), b3)
 
 // Read 32-bit little-endian word from bytes at offset
 let __getLE32(b: Bytes, offset: Int64): Int64 =
-    let b0 = Stdlib.Blob.__getByte(b, offset) in
-    let b1 = Stdlib.Blob.__getByte(b, offset + 1) in
-    let b2 = Stdlib.Blob.__getByte(b, offset + 2) in
-    let b3 = Stdlib.Blob.__getByte(b, offset + 3) in
-    Stdlib.Int64.bitwiseOr(Stdlib.Int64.bitwiseOr(Stdlib.Int64.bitwiseOr(b0, Stdlib.Int64.shiftLeft(b1, 8)), Stdlib.Int64.shiftLeft(b2, 16)), Stdlib.Int64.shiftLeft(b3, 24))
+    let b0 = Stdlib.__Bytes.__getByte(b, offset) in
+    let b1 = Stdlib.__Bytes.__getByte(b, offset + 1) in
+    let b2 = Stdlib.__Bytes.__getByte(b, offset + 2) in
+    let b3 = Stdlib.__Bytes.__getByte(b, offset + 3) in
+    Stdlib.Int64.__bitwiseOr(Stdlib.Int64.__bitwiseOr(Stdlib.Int64.__bitwiseOr(b0, Stdlib.Int64.__shiftLeft(b1, 8)), Stdlib.Int64.__shiftLeft(b2, 16)), Stdlib.Int64.__shiftLeft(b3, 24))
 
 // Read 64-bit big-endian word from bytes at offset
 let __getBE64(b: Bytes, offset: Int64): Int64 =
     let hi = Stdlib.Crypto.__getBE32(b, offset) in
     let lo = Stdlib.Crypto.__getBE32(b, offset + 4) in
-    Stdlib.Int64.bitwiseOr(Stdlib.Int64.shiftLeft(hi, 32), lo)
+    Stdlib.Int64.__bitwiseOr(Stdlib.Int64.__shiftLeft(hi, 32), lo)
 
 // Convert 32-bit value to 4-byte list (big-endian)
 let __int32ToBE(v: Int64): List<Int64> =
-    [Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(v, 24), 255), Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(v, 16), 255), Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(v, 8), 255), Stdlib.Int64.bitwiseAnd(v, 255)]
+    [Stdlib.Int64.__bitwiseAnd(Stdlib.Int64.__shiftRight(v, 24), 255), Stdlib.Int64.__bitwiseAnd(Stdlib.Int64.__shiftRight(v, 16), 255), Stdlib.Int64.__bitwiseAnd(Stdlib.Int64.__shiftRight(v, 8), 255), Stdlib.Int64.__bitwiseAnd(v, 255)]
 
 // Convert 32-bit value to 4-byte list (little-endian)
 let __int32ToLE(v: Int64): List<Int64> =
-    [Stdlib.Int64.bitwiseAnd(v, 255), Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(v, 8), 255), Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(v, 16), 255), Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(v, 24), 255)]
+    [Stdlib.Int64.__bitwiseAnd(v, 255), Stdlib.Int64.__bitwiseAnd(Stdlib.Int64.__shiftRight(v, 8), 255), Stdlib.Int64.__bitwiseAnd(Stdlib.Int64.__shiftRight(v, 16), 255), Stdlib.Int64.__bitwiseAnd(Stdlib.Int64.__shiftRight(v, 24), 255)]
 
 // Convert 64-bit value to 8-byte list (big-endian)
 let __int64ToBE(v: Int64): List<Int64> =
-    [Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(v, 56), 255), Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(v, 48), 255), Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(v, 40), 255), Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(v, 32), 255),
-     Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(v, 24), 255), Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(v, 16), 255), Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(v, 8), 255), Stdlib.Int64.bitwiseAnd(v, 255)]
+    [Stdlib.Int64.__bitwiseAnd(Stdlib.Int64.__shiftRight(v, 56), 255), Stdlib.Int64.__bitwiseAnd(Stdlib.Int64.__shiftRight(v, 48), 255), Stdlib.Int64.__bitwiseAnd(Stdlib.Int64.__shiftRight(v, 40), 255), Stdlib.Int64.__bitwiseAnd(Stdlib.Int64.__shiftRight(v, 32), 255),
+     Stdlib.Int64.__bitwiseAnd(Stdlib.Int64.__shiftRight(v, 24), 255), Stdlib.Int64.__bitwiseAnd(Stdlib.Int64.__shiftRight(v, 16), 255), Stdlib.Int64.__bitwiseAnd(Stdlib.Int64.__shiftRight(v, 8), 255), Stdlib.Int64.__bitwiseAnd(v, 255)]
 
 // Convert 64-bit value to 8-byte list (little-endian)
 let __int64ToLE(v: Int64): List<Int64> =
-    [Stdlib.Int64.bitwiseAnd(v, 255), Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(v, 8), 255), Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(v, 16), 255), Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(v, 24), 255),
-     Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(v, 32), 255), Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(v, 40), 255), Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(v, 48), 255), Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(v, 56), 255)]
+    [Stdlib.Int64.__bitwiseAnd(v, 255), Stdlib.Int64.__bitwiseAnd(Stdlib.Int64.__shiftRight(v, 8), 255), Stdlib.Int64.__bitwiseAnd(Stdlib.Int64.__shiftRight(v, 16), 255), Stdlib.Int64.__bitwiseAnd(Stdlib.Int64.__shiftRight(v, 24), 255),
+     Stdlib.Int64.__bitwiseAnd(Stdlib.Int64.__shiftRight(v, 32), 255), Stdlib.Int64.__bitwiseAnd(Stdlib.Int64.__shiftRight(v, 40), 255), Stdlib.Int64.__bitwiseAnd(Stdlib.Int64.__shiftRight(v, 48), 255), Stdlib.Int64.__bitwiseAnd(Stdlib.Int64.__shiftRight(v, 56), 255)]
 
 let __listGet(list: List<Int64>, index: Int64): Int64 =
     match Stdlib.List.__getAtInt(list, Stdlib.BigInt.fromInt64(index)) with
@@ -85,7 +85,7 @@ let __bytesToListFrom(b: Bytes, index: Int64, len: Int64, acc: List<Int64>): Lis
     if index >= len then
         Stdlib.List.reverse(acc)
     else
-        let byte = Stdlib.Blob.__getByte(b, index) in
+        let byte = Stdlib.__Bytes.__getByte(b, index) in
         Stdlib.Crypto.__bytesToListFrom(b, index + 1, len, Stdlib.List.prepend(acc, byte))
 
 // XOR two byte lists of same length
@@ -97,7 +97,7 @@ let __xorByteLists(a: List<Int64>, b: List<Int64>, acc: List<Int64>): List<Int64
     | x :: xs ->
         match b with
         | [] -> Stdlib.List.reverse(acc)
-        | y :: ys -> Stdlib.Crypto.__xorByteLists(xs, ys, Stdlib.List.prepend(acc, Stdlib.Int64.bitwiseXor(x, y)))
+        | y :: ys -> Stdlib.Crypto.__xorByteLists(xs, ys, Stdlib.List.prepend(acc, Stdlib.Int64.__bitwiseXor(x, y)))
 
 // Create a list of N zeros
 let __zeros(n: Int64, acc: List<Int64>): List<Int64> =
@@ -313,16 +313,16 @@ let __md5G(i: Int64): Int64 =
 let __md5F(i: Int64, b: Int64, c: Int64, d: Int64): Int64 =
     if i < 16 then
         // F = (B and C) or ((not B) and D)
-        Stdlib.Int64.bitwiseAnd(Stdlib.Int64.bitwiseOr(Stdlib.Int64.bitwiseAnd(b, c), Stdlib.Int64.bitwiseAnd(Stdlib.Crypto.__not32(b), d)), Stdlib.Crypto.__mask32())
+        Stdlib.Int64.__bitwiseAnd(Stdlib.Int64.__bitwiseOr(Stdlib.Int64.__bitwiseAnd(b, c), Stdlib.Int64.__bitwiseAnd(Stdlib.Crypto.__not32(b), d)), Stdlib.Crypto.__mask32())
     else if i < 32 then
         // G = (D and B) or ((not D) and C)
-        Stdlib.Int64.bitwiseAnd(Stdlib.Int64.bitwiseOr(Stdlib.Int64.bitwiseAnd(d, b), Stdlib.Int64.bitwiseAnd(Stdlib.Crypto.__not32(d), c)), Stdlib.Crypto.__mask32())
+        Stdlib.Int64.__bitwiseAnd(Stdlib.Int64.__bitwiseOr(Stdlib.Int64.__bitwiseAnd(d, b), Stdlib.Int64.__bitwiseAnd(Stdlib.Crypto.__not32(d), c)), Stdlib.Crypto.__mask32())
     else if i < 48 then
         // H = B xor C xor D
-        Stdlib.Int64.bitwiseAnd(Stdlib.Int64.bitwiseXor(Stdlib.Int64.bitwiseXor(b, c), d), Stdlib.Crypto.__mask32())
+        Stdlib.Int64.__bitwiseAnd(Stdlib.Int64.__bitwiseXor(Stdlib.Int64.__bitwiseXor(b, c), d), Stdlib.Crypto.__mask32())
     else
         // I = C xor (B or (not D))
-        Stdlib.Int64.bitwiseAnd(Stdlib.Int64.bitwiseXor(c, Stdlib.Int64.bitwiseOr(b, Stdlib.Crypto.__not32(d))), Stdlib.Crypto.__mask32())
+        Stdlib.Int64.__bitwiseAnd(Stdlib.Int64.__bitwiseXor(c, Stdlib.Int64.__bitwiseOr(b, Stdlib.Crypto.__not32(d))), Stdlib.Crypto.__mask32())
 
 // MD5 reads 16 words from a 64-byte block
 let __md5GetWord(block: Bytes, blockOffset: Int64, wordIndex: Int64): Int64 =
@@ -378,7 +378,7 @@ let __copyDataToList(data: Bytes, index: Int64, len: Int64, acc: List<Int64>): L
     if index >= len then
         Stdlib.List.reverse(acc)
     else
-        let byte = Stdlib.Blob.__getByte(data, index) in
+        let byte = Stdlib.__Bytes.__getByte(data, index) in
         Stdlib.Crypto.__copyDataToList(data, index + 1, len, Stdlib.List.prepend(acc, byte))
 
 // Process all 64-byte blocks
@@ -398,14 +398,14 @@ let md5(data: Bytes): Bytes =
     let h1 = 4023233417 in   // 0xEFCDAB89
     let h2 = 2562383102 in   // 0x98BADCFE
     let h3 = 271733878 in    // 0x10325476
-    let dataLen = Stdlib.Blob.__byteLength(data) in
+    let dataLen = Stdlib.__Bytes.__byteLength(data) in
     // Build padded message
     let dataList = Stdlib.Crypto.__copyDataToList(data, 0, dataLen, []) in
     let padding = Stdlib.Crypto.__md5BuildPadding(dataLen) in
     // Use Stdlib.List.concat instead of Stdlib.List.flatten to avoid compiler bug with list-of-lists
     let paddedList = Stdlib.List.concat(dataList, padding) in
-    let padded = Stdlib.Blob.__fromInt64List(paddedList) in
-    let paddedLen = Stdlib.Blob.__byteLength(padded) in
+    let padded = Stdlib.__Bytes.__fromInt64List(paddedList) in
+    let paddedLen = Stdlib.__Bytes.__byteLength(padded) in
     // Process all blocks
     let result = Stdlib.Crypto.__md5ProcessBlocks(h0, h1, h2, h3, padded, 0, paddedLen) in
     match result with
@@ -415,7 +415,7 @@ let md5(data: Bytes): Bytes =
         let out1 = Stdlib.List.concat(Stdlib.Crypto.__int32ToLE(rh0), Stdlib.Crypto.__int32ToLE(rh1)) in
         let out2 = Stdlib.List.concat(out1, Stdlib.Crypto.__int32ToLE(rh2)) in
         let out3 = Stdlib.List.concat(out2, Stdlib.Crypto.__int32ToLE(rh3)) in
-        Stdlib.Blob.__fromInt64List(out3)
+        Stdlib.__Bytes.__fromInt64List(out3)
 
 // =============================================================================
 // SHA-1 Implementation
@@ -431,13 +431,13 @@ let __sha1K(i: Int64): Int64 =
 // SHA-1 round function
 let __sha1F(i: Int64, b: Int64, c: Int64, d: Int64): Int64 =
     if i < 20 then
-        Stdlib.Int64.bitwiseAnd(Stdlib.Int64.bitwiseXor(Stdlib.Int64.bitwiseAnd(b, c), Stdlib.Int64.bitwiseAnd(Stdlib.Crypto.__not32(b), d)), Stdlib.Crypto.__mask32())
+        Stdlib.Int64.__bitwiseAnd(Stdlib.Int64.__bitwiseXor(Stdlib.Int64.__bitwiseAnd(b, c), Stdlib.Int64.__bitwiseAnd(Stdlib.Crypto.__not32(b), d)), Stdlib.Crypto.__mask32())
     else if i < 40 then
-        Stdlib.Int64.bitwiseAnd(Stdlib.Int64.bitwiseXor(Stdlib.Int64.bitwiseXor(b, c), d), Stdlib.Crypto.__mask32())
+        Stdlib.Int64.__bitwiseAnd(Stdlib.Int64.__bitwiseXor(Stdlib.Int64.__bitwiseXor(b, c), d), Stdlib.Crypto.__mask32())
     else if i < 60 then
-        Stdlib.Int64.bitwiseAnd(Stdlib.Int64.bitwiseXor(Stdlib.Int64.bitwiseXor(Stdlib.Int64.bitwiseAnd(b, c), Stdlib.Int64.bitwiseAnd(b, d)), Stdlib.Int64.bitwiseAnd(c, d)), Stdlib.Crypto.__mask32())
+        Stdlib.Int64.__bitwiseAnd(Stdlib.Int64.__bitwiseXor(Stdlib.Int64.__bitwiseXor(Stdlib.Int64.__bitwiseAnd(b, c), Stdlib.Int64.__bitwiseAnd(b, d)), Stdlib.Int64.__bitwiseAnd(c, d)), Stdlib.Crypto.__mask32())
     else
-        Stdlib.Int64.bitwiseAnd(Stdlib.Int64.bitwiseXor(Stdlib.Int64.bitwiseXor(b, c), d), Stdlib.Crypto.__mask32())
+        Stdlib.Int64.__bitwiseAnd(Stdlib.Int64.__bitwiseXor(Stdlib.Int64.__bitwiseXor(b, c), d), Stdlib.Crypto.__mask32())
 
 // SHA-1 message schedule - expand 16 words to 80
 let __sha1ExpandWord(w: List<Int64>, i: Int64): Int64 =
@@ -446,7 +446,7 @@ let __sha1ExpandWord(w: List<Int64>, i: Int64): Int64 =
     let w8 = Stdlib.Crypto.__listGet(w, i - 8) in
     let w14 = Stdlib.Crypto.__listGet(w, i - 14) in
     let w16 = Stdlib.Crypto.__listGet(w, i - 16) in
-    Stdlib.Crypto.__rotl32(Stdlib.Int64.bitwiseXor(Stdlib.Int64.bitwiseXor(Stdlib.Int64.bitwiseXor(w3, w8), w14), w16), 1)
+    Stdlib.Crypto.__rotl32(Stdlib.Int64.__bitwiseXor(Stdlib.Int64.__bitwiseXor(Stdlib.Int64.__bitwiseXor(w3, w8), w14), w16), 1)
 
 // Build the full 80-word message schedule from 64-byte block
 let __sha1Schedule(block: Bytes, blockOffset: Int64, w: List<Int64>, i: Int64): List<Int64> =
@@ -522,13 +522,13 @@ let __sha1(data: Bytes): Bytes =
     // Initial hash values
     let state1 = (1732584193, 4023233417, 2562383102) in   // h0, h1, h2
     let state2 = (271733878, 3285377520) in                // h3, h4
-    let dataLen = Stdlib.Blob.__byteLength(data) in
+    let dataLen = Stdlib.__Bytes.__byteLength(data) in
     let dataList = Stdlib.Crypto.__copyDataToList(data, 0, dataLen, []) in
     let padding = Stdlib.Crypto.__sha256BuildPadding(dataLen) in
     // Use Stdlib.List.concat instead of Stdlib.List.flatten to avoid compiler bug with list-of-lists
     let paddedList = Stdlib.List.concat(dataList, padding) in
-    let padded = Stdlib.Blob.__fromInt64List(paddedList) in
-    let paddedLen = Stdlib.Blob.__byteLength(padded) in
+    let padded = Stdlib.__Bytes.__fromInt64List(paddedList) in
+    let paddedLen = Stdlib.__Bytes.__byteLength(padded) in
     let result = Stdlib.Crypto.__sha1ProcessBlocks(state1, state2, padded, 0, paddedLen) in
     match result with
     | ((rh0, rh1, rh2), (rh3, rh4)) ->
@@ -537,7 +537,7 @@ let __sha1(data: Bytes): Bytes =
         let out2 = Stdlib.List.concat(out1, Stdlib.Crypto.__int32ToBE(rh2)) in
         let out3 = Stdlib.List.concat(out2, Stdlib.Crypto.__int32ToBE(rh3)) in
         let out4 = Stdlib.List.concat(out3, Stdlib.Crypto.__int32ToBE(rh4)) in
-        Stdlib.Blob.__fromInt64List(out4)
+        Stdlib.__Bytes.__fromInt64List(out4)
 
 // =============================================================================
 // SHA-256 Implementation
@@ -650,9 +650,9 @@ let __sha256LoadWords(work: RawPtr, data: Bytes, blockOffset: Int64, i: Int64): 
         let bytes = __blob_to_rawptr(data) in
         let at = blockOffset + 16 + i * 4 in
         let word =
-            Stdlib.Int64.bitwiseOr(
-                Stdlib.Int64.bitwiseOr(Stdlib.Int64.shiftLeft(__raw_get_byte(bytes, at), 24), Stdlib.Int64.shiftLeft(__raw_get_byte(bytes, at + 1), 16)),
-                Stdlib.Int64.bitwiseOr(Stdlib.Int64.shiftLeft(__raw_get_byte(bytes, at + 2), 8), __raw_get_byte(bytes, at + 3))) in
+            Stdlib.Int64.__bitwiseOr(
+                Stdlib.Int64.__bitwiseOr(Stdlib.Int64.__shiftLeft(__raw_get_byte(bytes, at), 24), Stdlib.Int64.__shiftLeft(__raw_get_byte(bytes, at + 1), 16)),
+                Stdlib.Int64.__bitwiseOr(Stdlib.Int64.__shiftLeft(__raw_get_byte(bytes, at + 2), 8), __raw_get_byte(bytes, at + 3))) in
         let _ = __raw_write_word(work, 512 + i * 8, word) in
         Stdlib.Crypto.__sha256LoadWords(work, data, blockOffset, i + 1)
 
@@ -667,18 +667,18 @@ let __sha256ExpandWords(work: RawPtr, i: Int64): Unit =
         // The stdlib inliner keeps only one-operation helpers, so the sigma
         // functions are spelled out here and in __sha256Rounds.
         let s0 =
-            Stdlib.Int64.bitwiseXor(
-                Stdlib.Int64.bitwiseXor(
-                    Stdlib.Int64.bitwiseOr(Stdlib.Int64.shiftRight(w15, 7), Stdlib.Int64.shiftLeft(w15, 25)),
-                    Stdlib.Int64.bitwiseOr(Stdlib.Int64.shiftRight(w15, 18), Stdlib.Int64.shiftLeft(w15, 14))),
-                Stdlib.Int64.shiftRight(w15, 3)) in
+            Stdlib.Int64.__bitwiseXor(
+                Stdlib.Int64.__bitwiseXor(
+                    Stdlib.Int64.__bitwiseOr(Stdlib.Int64.__shiftRight(w15, 7), Stdlib.Int64.__shiftLeft(w15, 25)),
+                    Stdlib.Int64.__bitwiseOr(Stdlib.Int64.__shiftRight(w15, 18), Stdlib.Int64.__shiftLeft(w15, 14))),
+                Stdlib.Int64.__shiftRight(w15, 3)) in
         let s1 =
-            Stdlib.Int64.bitwiseXor(
-                Stdlib.Int64.bitwiseXor(
-                    Stdlib.Int64.bitwiseOr(Stdlib.Int64.shiftRight(w2, 17), Stdlib.Int64.shiftLeft(w2, 15)),
-                    Stdlib.Int64.bitwiseOr(Stdlib.Int64.shiftRight(w2, 19), Stdlib.Int64.shiftLeft(w2, 13))),
-                Stdlib.Int64.shiftRight(w2, 10)) in
-        let word = Stdlib.Int64.bitwiseAnd(Stdlib.Int64.bitwiseAnd(s1, 4294967295) + w7 + Stdlib.Int64.bitwiseAnd(s0, 4294967295) + w16, 4294967295) in
+            Stdlib.Int64.__bitwiseXor(
+                Stdlib.Int64.__bitwiseXor(
+                    Stdlib.Int64.__bitwiseOr(Stdlib.Int64.__shiftRight(w2, 17), Stdlib.Int64.__shiftLeft(w2, 15)),
+                    Stdlib.Int64.__bitwiseOr(Stdlib.Int64.__shiftRight(w2, 19), Stdlib.Int64.__shiftLeft(w2, 13))),
+                Stdlib.Int64.__shiftRight(w2, 10)) in
+        let word = Stdlib.Int64.__bitwiseAnd(Stdlib.Int64.__bitwiseAnd(s1, 4294967295) + w7 + Stdlib.Int64.__bitwiseAnd(s0, 4294967295) + w16, 4294967295) in
         let _ = __raw_write_word(work, at, word) in
         Stdlib.Crypto.__sha256ExpandWords(work, i + 1)
 
@@ -696,23 +696,23 @@ let __sha256Rounds(work: RawPtr, i: Int64): Unit =
         let a = __raw_get<Int64>(work, at + 56) in
         let kw = __raw_get<Int64>(work, i * 8) + __raw_get<Int64>(work, 512 + i * 8) in
         let bigSigma1 =
-            Stdlib.Int64.bitwiseXor(
-                Stdlib.Int64.bitwiseXor(
-                    Stdlib.Int64.bitwiseOr(Stdlib.Int64.shiftRight(e, 6), Stdlib.Int64.shiftLeft(e, 26)),
-                    Stdlib.Int64.bitwiseOr(Stdlib.Int64.shiftRight(e, 11), Stdlib.Int64.shiftLeft(e, 21))),
-                Stdlib.Int64.bitwiseOr(Stdlib.Int64.shiftRight(e, 25), Stdlib.Int64.shiftLeft(e, 7))) in
-        let ch = Stdlib.Int64.bitwiseXor(Stdlib.Int64.bitwiseAnd(e, f), Stdlib.Int64.bitwiseAnd(Stdlib.Int64.bitwiseNot(e), g)) in
-        let t1 = h + Stdlib.Int64.bitwiseAnd(bigSigma1, 4294967295) + ch + kw in
+            Stdlib.Int64.__bitwiseXor(
+                Stdlib.Int64.__bitwiseXor(
+                    Stdlib.Int64.__bitwiseOr(Stdlib.Int64.__shiftRight(e, 6), Stdlib.Int64.__shiftLeft(e, 26)),
+                    Stdlib.Int64.__bitwiseOr(Stdlib.Int64.__shiftRight(e, 11), Stdlib.Int64.__shiftLeft(e, 21))),
+                Stdlib.Int64.__bitwiseOr(Stdlib.Int64.__shiftRight(e, 25), Stdlib.Int64.__shiftLeft(e, 7))) in
+        let ch = Stdlib.Int64.__bitwiseXor(Stdlib.Int64.__bitwiseAnd(e, f), Stdlib.Int64.__bitwiseAnd(Stdlib.Int64.__bitwiseNot(e), g)) in
+        let t1 = h + Stdlib.Int64.__bitwiseAnd(bigSigma1, 4294967295) + ch + kw in
         let bigSigma0 =
-            Stdlib.Int64.bitwiseXor(
-                Stdlib.Int64.bitwiseXor(
-                    Stdlib.Int64.bitwiseOr(Stdlib.Int64.shiftRight(a, 2), Stdlib.Int64.shiftLeft(a, 30)),
-                    Stdlib.Int64.bitwiseOr(Stdlib.Int64.shiftRight(a, 13), Stdlib.Int64.shiftLeft(a, 19))),
-                Stdlib.Int64.bitwiseOr(Stdlib.Int64.shiftRight(a, 22), Stdlib.Int64.shiftLeft(a, 10))) in
-        let maj = Stdlib.Int64.bitwiseXor(Stdlib.Int64.bitwiseXor(Stdlib.Int64.bitwiseAnd(a, b), Stdlib.Int64.bitwiseAnd(a, c)), Stdlib.Int64.bitwiseAnd(b, c)) in
-        let t2 = Stdlib.Int64.bitwiseAnd(bigSigma0, 4294967295) + maj in
-        let _ = __raw_write_word(work, at + 32, Stdlib.Int64.bitwiseAnd(d + t1, 4294967295)) in
-        let _ = __raw_write_word(work, at + 64, Stdlib.Int64.bitwiseAnd(t1 + t2, 4294967295)) in
+            Stdlib.Int64.__bitwiseXor(
+                Stdlib.Int64.__bitwiseXor(
+                    Stdlib.Int64.__bitwiseOr(Stdlib.Int64.__shiftRight(a, 2), Stdlib.Int64.__shiftLeft(a, 30)),
+                    Stdlib.Int64.__bitwiseOr(Stdlib.Int64.__shiftRight(a, 13), Stdlib.Int64.__shiftLeft(a, 19))),
+                Stdlib.Int64.__bitwiseOr(Stdlib.Int64.__shiftRight(a, 22), Stdlib.Int64.__shiftLeft(a, 10))) in
+        let maj = Stdlib.Int64.__bitwiseXor(Stdlib.Int64.__bitwiseXor(Stdlib.Int64.__bitwiseAnd(a, b), Stdlib.Int64.__bitwiseAnd(a, c)), Stdlib.Int64.__bitwiseAnd(b, c)) in
+        let t2 = Stdlib.Int64.__bitwiseAnd(bigSigma0, 4294967295) + maj in
+        let _ = __raw_write_word(work, at + 32, Stdlib.Int64.__bitwiseAnd(d + t1, 4294967295)) in
+        let _ = __raw_write_word(work, at + 64, Stdlib.Int64.__bitwiseAnd(t1 + t2, 4294967295)) in
         Stdlib.Crypto.__sha256Rounds(work, i + 1)
 
 // Add the block's result into H[j] and start the next block's S from it.
@@ -746,9 +746,9 @@ let __sha256InitState(work: RawPtr, j: Int64, values: List<Int64>): Unit =
 let __sha256Tail(data: Bytes, start: Int64, dataLen: Int64): Bytes =
     let remaining = dataLen - start in
     let tailLen = if remaining < 56 then 64 else 128 in
-    let tail = Stdlib.Blob.__createZeroed(tailLen) in
+    let tail = Stdlib.__Bytes.__createZeroed(tailLen) in
     let ptr = __blob_to_rawptr(tail) in
-    let _ = Stdlib.Blob.__copyRange(__blob_to_rawptr(data), start + 16, ptr, 16, remaining) in
+    let _ = Stdlib.__Bytes.__copyRange(__blob_to_rawptr(data), start + 16, ptr, 16, remaining) in
     let _ = __raw_write_byte(ptr, 16 + remaining, 128) in
     let _ = Stdlib.Crypto.__sha256WriteBE(ptr, 16 + tailLen - 8, dataLen * 8, 8) in
     tail
@@ -756,8 +756,8 @@ let __sha256Tail(data: Bytes, start: Int64, dataLen: Int64): Bytes =
 let __sha256WriteBE(ptr: RawPtr, offset: Int64, value: Int64, count: Int64): Unit =
     if count <= 0 then ()
     else
-        let _ = __raw_write_byte(ptr, offset + count - 1, Stdlib.Int64.bitwiseAnd(value, 255)) in
-        Stdlib.Crypto.__sha256WriteBE(ptr, offset, Stdlib.Int64.shiftRight(value, 8), count - 1)
+        let _ = __raw_write_byte(ptr, offset + count - 1, Stdlib.Int64.__bitwiseAnd(value, 255)) in
+        Stdlib.Crypto.__sha256WriteBE(ptr, offset, Stdlib.Int64.__shiftRight(value, 8), count - 1)
 
 let __sha256Digest(work: RawPtr, out: RawPtr, j: Int64): Unit =
     if j >= 8 then ()
@@ -771,12 +771,12 @@ let sha256(data: Bytes): Bytes =
     let _ = Stdlib.Crypto.__sha256InitK(ptr, 0) in
     // Initial hash values (first 32 bits of fractional parts of square roots of first 8 primes)
     let _ = Stdlib.Crypto.__sha256InitState(ptr, 0, [1779033703, 3144134277, 1013904242, 2773480762, 1359893119, 2600822924, 528734635, 1541459225]) in
-    let dataLen = Stdlib.Blob.__byteLength(data) in
+    let dataLen = Stdlib.__Bytes.__byteLength(data) in
     let fullLen = dataLen - dataLen % 64 in
     let _ = Stdlib.Crypto.__sha256Blocks(ptr, data, 0, fullLen) in
     let tail = Stdlib.Crypto.__sha256Tail(data, fullLen, dataLen) in
-    let _ = Stdlib.Crypto.__sha256Blocks(ptr, tail, 0, Stdlib.Blob.__byteLength(tail)) in
-    let out = Stdlib.Blob.__createZeroed(32) in
+    let _ = Stdlib.Crypto.__sha256Blocks(ptr, tail, 0, Stdlib.__Bytes.__byteLength(tail)) in
+    let out = Stdlib.__Bytes.__createZeroed(32) in
     let _ = Stdlib.Crypto.__sha256Digest(ptr, __blob_to_rawptr(out), 0) in
     let _ = __raw_free_sized(ptr, 1664) in
     out
@@ -795,15 +795,15 @@ let __shr64(x: Int64, n: Int64): Int64 =
     if n == 0 then x
     else
         // Create mask with (64-n) 1s at bottom to clear sign-extended bits
-        let mask = Stdlib.Int64.bitwiseNot(Stdlib.Int64.shiftLeft(-1, 64 - n)) in
-        Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(x, n), mask)
+        let mask = Stdlib.Int64.__bitwiseNot(Stdlib.Int64.__shiftLeft(-1, 64 - n)) in
+        Stdlib.Int64.__bitwiseAnd(Stdlib.Int64.__shiftRight(x, n), mask)
 
 // 64-bit right rotation with proper handling of sign extension
 let __rotr64(x: Int64, n: Int64): Int64 =
     if n == 0 then x
     else
         // Use logical shift for the right portion, then OR with left shift
-        Stdlib.Int64.bitwiseOr(Stdlib.Crypto.__shr64(x, n), Stdlib.Int64.shiftLeft(x, 64 - n))
+        Stdlib.Int64.__bitwiseOr(Stdlib.Crypto.__shr64(x, n), Stdlib.Int64.__shiftLeft(x, 64 - n))
 
 // SHA-384/512 K constants (first 64 bits of fractional parts of cube roots of first 80 primes)
 // Values from FIPS 180-4 specification
@@ -913,24 +913,24 @@ let __sha512K(i: Int64): Int64 =
 
 // SHA-384/512 sigma functions (64-bit versions)
 let __sha512Sigma0(x: Int64): Int64 =
-    Stdlib.Int64.bitwiseXor(Stdlib.Int64.bitwiseXor(Stdlib.Crypto.__rotr64(x, 28), Stdlib.Crypto.__rotr64(x, 34)), Stdlib.Crypto.__rotr64(x, 39))
+    Stdlib.Int64.__bitwiseXor(Stdlib.Int64.__bitwiseXor(Stdlib.Crypto.__rotr64(x, 28), Stdlib.Crypto.__rotr64(x, 34)), Stdlib.Crypto.__rotr64(x, 39))
 
 let __sha512Sigma1(x: Int64): Int64 =
-    Stdlib.Int64.bitwiseXor(Stdlib.Int64.bitwiseXor(Stdlib.Crypto.__rotr64(x, 14), Stdlib.Crypto.__rotr64(x, 18)), Stdlib.Crypto.__rotr64(x, 41))
+    Stdlib.Int64.__bitwiseXor(Stdlib.Int64.__bitwiseXor(Stdlib.Crypto.__rotr64(x, 14), Stdlib.Crypto.__rotr64(x, 18)), Stdlib.Crypto.__rotr64(x, 41))
 
 let __sha512sigma0(x: Int64): Int64 =
-    Stdlib.Int64.bitwiseXor(Stdlib.Int64.bitwiseXor(Stdlib.Crypto.__rotr64(x, 1), Stdlib.Crypto.__rotr64(x, 8)), Stdlib.Crypto.__shr64(x, 7))
+    Stdlib.Int64.__bitwiseXor(Stdlib.Int64.__bitwiseXor(Stdlib.Crypto.__rotr64(x, 1), Stdlib.Crypto.__rotr64(x, 8)), Stdlib.Crypto.__shr64(x, 7))
 
 let __sha512sigma1(x: Int64): Int64 =
-    Stdlib.Int64.bitwiseXor(Stdlib.Int64.bitwiseXor(Stdlib.Crypto.__rotr64(x, 19), Stdlib.Crypto.__rotr64(x, 61)), Stdlib.Crypto.__shr64(x, 6))
+    Stdlib.Int64.__bitwiseXor(Stdlib.Int64.__bitwiseXor(Stdlib.Crypto.__rotr64(x, 19), Stdlib.Crypto.__rotr64(x, 61)), Stdlib.Crypto.__shr64(x, 6))
 
 // SHA-384/512 Ch function
 let __sha512Ch(x: Int64, y: Int64, z: Int64): Int64 =
-    Stdlib.Int64.bitwiseXor(Stdlib.Int64.bitwiseAnd(x, y), Stdlib.Int64.bitwiseAnd(Stdlib.Int64.bitwiseNot(x), z))
+    Stdlib.Int64.__bitwiseXor(Stdlib.Int64.__bitwiseAnd(x, y), Stdlib.Int64.__bitwiseAnd(Stdlib.Int64.__bitwiseNot(x), z))
 
 // SHA-384/512 Maj function
 let __sha512Maj(x: Int64, y: Int64, z: Int64): Int64 =
-    Stdlib.Int64.bitwiseXor(Stdlib.Int64.bitwiseXor(Stdlib.Int64.bitwiseAnd(x, y), Stdlib.Int64.bitwiseAnd(x, z)), Stdlib.Int64.bitwiseAnd(y, z))
+    Stdlib.Int64.__bitwiseXor(Stdlib.Int64.__bitwiseXor(Stdlib.Int64.__bitwiseAnd(x, y), Stdlib.Int64.__bitwiseAnd(x, z)), Stdlib.Int64.__bitwiseAnd(y, z))
 
 // Read 64-bit big-endian word from bytes
 let __sha384GetWord(block: Bytes, offset: Int64): Int64 =
@@ -1028,13 +1028,13 @@ let sha384(data: Bytes): Bytes =
     // SHA-384 initial hash values (different from SHA-512)
     let state1 = ((-3766243637369397544), 7105036623409894663, (-7973340178411365097), 1526699215303891257) in   // h0-h3
     let state2 = (7436329637833083697, (-8163818279084223215), (-2662702644619276377), 5167115440072839076) in   // h4-h7
-    let dataLen = Stdlib.Blob.__byteLength(data) in
+    let dataLen = Stdlib.__Bytes.__byteLength(data) in
     let dataList = Stdlib.Crypto.__copyDataToList(data, 0, dataLen, []) in
     let padding = Stdlib.Crypto.__sha384BuildPadding(dataLen) in
     // Use Stdlib.List.concat instead of Stdlib.List.flatten to avoid compiler bug with list-of-lists
     let paddedList = Stdlib.List.concat(dataList, padding) in
-    let padded = Stdlib.Blob.__fromInt64List(paddedList) in
-    let paddedLen = Stdlib.Blob.__byteLength(padded) in
+    let padded = Stdlib.__Bytes.__fromInt64List(paddedList) in
+    let paddedLen = Stdlib.__Bytes.__byteLength(padded) in
     let result = Stdlib.Crypto.__sha384ProcessBlocks(state1, state2, padded, 0, paddedLen) in
     match result with
     | ((rh0, rh1, rh2, rh3), (rh4, rh5, _rh6, _rh7)) ->
@@ -1045,7 +1045,7 @@ let sha384(data: Bytes): Bytes =
         let out3 = Stdlib.List.concat(out2, Stdlib.Crypto.__int64ToBE(rh3)) in
         let out4 = Stdlib.List.concat(out3, Stdlib.Crypto.__int64ToBE(rh4)) in
         let out5 = Stdlib.List.concat(out4, Stdlib.Crypto.__int64ToBE(rh5)) in
-        Stdlib.Blob.__fromInt64List(out5)
+        Stdlib.__Bytes.__fromInt64List(out5)
 
 // =============================================================================
 // HMAC Implementation
@@ -1056,12 +1056,12 @@ let sha384(data: Bytes): Bytes =
 
 // Pad or hash key to block size
 let __hmacPrepareKey(key: Bytes, blockSize: Int64, hashFn: Bytes -> Bytes): List<Int64> =
-    let keyLen = Stdlib.Blob.__byteLength(key) in
+    let keyLen = Stdlib.__Bytes.__byteLength(key) in
     if keyLen > blockSize then
         // Hash the key if it's too long
         let hashedKey = hashFn(key) in
-        let hashedKeyList = Stdlib.Crypto.__copyDataToList(hashedKey, 0, Stdlib.Blob.__byteLength(hashedKey), []) in
-        let padding = Stdlib.Crypto.__zeros(blockSize - Stdlib.Blob.__byteLength(hashedKey), []) in
+        let hashedKeyList = Stdlib.Crypto.__copyDataToList(hashedKey, 0, Stdlib.__Bytes.__byteLength(hashedKey), []) in
+        let padding = Stdlib.Crypto.__zeros(blockSize - Stdlib.__Bytes.__byteLength(hashedKey), []) in
         // Use Stdlib.List.concat instead of Stdlib.List.flatten to avoid compiler bug with list-of-lists
         Stdlib.List.concat(hashedKeyList, padding)
     else if keyLen < blockSize then
@@ -1086,14 +1086,14 @@ let __hmac(key: Bytes, data: Bytes, blockSize: Int64, hashFn: Bytes -> Bytes): B
     let keyXorIpad = Stdlib.Crypto.__xorByteLists(keyPadded, ipad, []) in
     let keyXorOpad = Stdlib.Crypto.__xorByteLists(keyPadded, opad, []) in
     // Inner hash: H((K XOR ipad) || message)
-    let dataList = Stdlib.Crypto.__copyDataToList(data, 0, Stdlib.Blob.__byteLength(data), []) in
+    let dataList = Stdlib.Crypto.__copyDataToList(data, 0, Stdlib.__Bytes.__byteLength(data), []) in
     // Use Stdlib.List.concat instead of Stdlib.List.flatten to avoid compiler bug with list-of-lists
-    let innerInput = Stdlib.Blob.__fromInt64List(Stdlib.List.concat(keyXorIpad, dataList)) in
+    let innerInput = Stdlib.__Bytes.__fromInt64List(Stdlib.List.concat(keyXorIpad, dataList)) in
     let innerHash = hashFn(innerInput) in
     // Outer hash: H((K XOR opad) || inner_hash)
-    let innerHashList = Stdlib.Crypto.__copyDataToList(innerHash, 0, Stdlib.Blob.__byteLength(innerHash), []) in
+    let innerHashList = Stdlib.Crypto.__copyDataToList(innerHash, 0, Stdlib.__Bytes.__byteLength(innerHash), []) in
     // Use Stdlib.List.concat instead of Stdlib.List.flatten to avoid compiler bug with list-of-lists
-    let outerInput = Stdlib.Blob.__fromInt64List(Stdlib.List.concat(keyXorOpad, innerHashList)) in
+    let outerInput = Stdlib.__Bytes.__fromInt64List(Stdlib.List.concat(keyXorOpad, innerHashList)) in
     hashFn(outerInput)
 
 // HMAC-SHA256
@@ -1118,20 +1118,20 @@ let sha1hmac(key: Bytes, data: Bytes): Bytes =
 let __secureRandomFill(buffer: RawPtr, length: Int64): Int64 = -38
 
 let __secureRandomRead(buffer: RawPtr, index: Int64, length: Int64, acc: List<Int64>): Bytes =
-    if index == length then Stdlib.Blob.__fromInt64List(Stdlib.List.reverse(acc))
+    if index == length then Stdlib.__Bytes.__fromInt64List(Stdlib.List.reverse(acc))
     else Stdlib.Crypto.__secureRandomRead(buffer, index + 1, length,
            Stdlib.List.prepend(acc, __raw_get_byte(buffer, index)))
 
 let __secureRandomBytes(length: Int64): Stdlib.Result.Result<Bytes, String> =
     if length < 0 || length > 256 then
         Error("Secure random length must be between 0 and 256")
-    else if length == 0 then Ok(Stdlib.Blob.empty)
+    else if length == 0 then Ok(Stdlib.__Bytes.empty)
     else
         let buffer = __raw_alloc(length) in
         let received = Stdlib.Crypto.__secureRandomFill(buffer, length) in
         let result =
             if received < 0 then
-                Error("OS entropy errno " + Stdlib.Int64.toString(0 - received))
+                Error("OS entropy errno " + Stdlib.Int64.__toString(0 - received))
             else if received != length then
                 Error("OS entropy returned fewer bytes than requested")
             else Ok(Stdlib.Crypto.__secureRandomRead(buffer, 0, length, [])) in

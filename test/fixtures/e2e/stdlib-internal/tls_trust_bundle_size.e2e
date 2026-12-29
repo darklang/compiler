@@ -4,7 +4,7 @@
  | Error(_) -> false
  | Ok(bundle) ->
    match Stdlib.__Tls13Client.parsePemBundle(bundle) with
-   | Ok(roots) -> Stdlib.Blob.length(bundle) > 262144s64 &&
+   | Ok(roots) -> Stdlib.Bytes.length(bundle) > 262144s64 &&
                  Stdlib.List.length(roots) == 1100s64
    | Error(_) -> false)
   = true

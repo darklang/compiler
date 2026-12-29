@@ -1,6 +1,6 @@
 // ValueSearch.dark - typed package-value discovery over the compiler's AOT catalog.
 
-module Darklang.Stdlib.ValueSearch
+module Darklang.Stdlib.__ValueSearch
 
 let __emptyPickContext(): Darklang.LanguageTools.PackageManager.PickContext =
     Darklang.LanguageTools.PackageManager.PickContext.empty
@@ -20,27 +20,27 @@ let isValueInNamespace(namespaceParts: List<String>, valuePath: List<String>): B
 let buildPathFromLocation(owner: String, modules: List<String>, name: String): String =
     Stdlib.String.join(Stdlib.List.concat(Stdlib.List.concat([owner], modules), [name]), ".")
 
-let __filterValues<'value>(branchId: String, namespaceParts: List<String>, valueHashes: List<Darklang.LanguageTools.ProgramTypes.Hash>): List<Darklang.Stdlib.ValueSearch.FoundValue<value>> =
+let __filterValues<'value>(branchId: String, namespaceParts: List<String>, valueHashes: List<Darklang.LanguageTools.ProgramTypes.Hash>): List<Darklang.Stdlib.__ValueSearch.FoundValue<value>> =
     match valueHashes with
     | [] -> []
     | valueHash :: remainingHashes ->
-        let remaining = Darklang.Stdlib.ValueSearch.__filterValues<value>(branchId, namespaceParts, remainingHashes) in
-        match Darklang.LanguageTools.PackageManager.pickLocation(Darklang.Stdlib.ValueSearch.__emptyPickContext(), Builtin.pmGetLocationsByValue(branchId, valueHash)) with
+        let remaining = Darklang.Stdlib.__ValueSearch.__filterValues<value>(branchId, namespaceParts, remainingHashes) in
+        match Darklang.LanguageTools.PackageManager.pickLocation(Darklang.Stdlib.__ValueSearch.__emptyPickContext(), Builtin.pmGetLocationsByValue(branchId, valueHash)) with
         | Some(location) ->
             let valuePath = Stdlib.List.concat([location.owner], location.modules) in
-            if Darklang.Stdlib.ValueSearch.isValueInNamespace(namespaceParts, valuePath) then
+            if Darklang.Stdlib.__ValueSearch.isValueInNamespace(namespaceParts, valuePath) then
                 match Builtin.pmEvaluateValue<value>(valueHash) with
                 | Some(evaluatedValue) ->
-                    Stdlib.List.prepend(remaining, Darklang.Stdlib.ValueSearch.FoundValue {
-                            path = Darklang.Stdlib.ValueSearch.buildPathFromLocation(location.owner, location.modules, location.name),
+                    Stdlib.List.prepend(remaining, Darklang.Stdlib.__ValueSearch.FoundValue {
+                            path = Darklang.Stdlib.__ValueSearch.buildPathFromLocation(location.owner, location.modules, location.name),
                             value = evaluatedValue })
                 | None -> remaining
             else remaining
         | None -> remaining
 
 // Uuid is an ordinary UUID(UInt128) newtype in the compiler's AOT type model.
-let findByType<'value>(branchId: String, targetNamespace: String, targetTypeHash: Darklang.LanguageTools.ProgramTypes.Hash): List<Darklang.Stdlib.ValueSearch.FoundValue<value>> =
-    let namespaceParts = Darklang.Stdlib.ValueSearch.parseNamespace(targetNamespace) in
+let findByType<'value>(branchId: String, targetNamespace: String, targetTypeHash: Darklang.LanguageTools.ProgramTypes.Hash): List<Darklang.Stdlib.__ValueSearch.FoundValue<value>> =
+    let namespaceParts = Darklang.Stdlib.__ValueSearch.parseNamespace(targetNamespace) in
     let runtimeHash = Darklang.LanguageTools.RuntimeTypes.Hash.Hash(Darklang.LanguageTools.ProgramTypes.hashToString(targetTypeHash)) in
     let valueType =
         Darklang.LanguageTools.RuntimeTypes.ValueType.Known(
@@ -48,4 +48,4 @@ let findByType<'value>(branchId: String, targetNamespace: String, targetTypeHash
                 Darklang.LanguageTools.RuntimeTypes.FQTypeName.FQTypeName.Package(runtimeHash),
                 [])) in
     let valueHashes = Builtin.pmFindValuesByValueType(valueType) in
-    Darklang.Stdlib.ValueSearch.__filterValues<value>(branchId, namespaceParts, valueHashes)
+    Darklang.Stdlib.__ValueSearch.__filterValues<value>(branchId, namespaceParts, valueHashes)

@@ -1267,7 +1267,7 @@ let rec convertExpr recordFieldCounts location environment symbols expr :
         Ok (FloatLiteral (Int64.float_of_bits 0xfff8000000000000L), symbols)
       else if name = "Builtin.testInfinity" then
         Ok (FloatLiteral infinity, symbols)
-      else if name = "Builtin.blobEmpty" then Ok (BlobLiteral "", symbols)
+      else if name = "Builtin.bytesEmpty" then Ok (BlobLiteral "", symbols)
       else
         match StringOrder.Map.find_opt name environment with
         | Some id -> Ok (Local id, symbols)

@@ -29,21 +29,21 @@ match Stdlib.List.prepend((Stdlib.List.sort([3s64, 2s64])), 1s64) with | a :: b 
 
 // Managed elements: strings, records, tuples, lists.
 Stdlib.String.join((Stdlib.List.sort(["d", "b", "a", "c"])), ",") = "a,b,c,d"
-Stdlib.String.join((Stdlib.List.map((Stdlib.List.sort (Stdlib.List.map((Stdlib.List.range(1s64, 50s64)), (fun i -> Stdlib.Int64.toString (i * 7s64 % 50s64))))), (fun s -> s + "!"))), "") = Stdlib.String.join((Stdlib.List.map((Stdlib.List.sort (Stdlib.List.map((Stdlib.List.range(1s64, 50s64)), (fun i -> Stdlib.Int64.toString (i * 7s64 % 50s64))))), (fun s -> s + "!"))), "")
-Stdlib.List.length (Stdlib.List.sort (Stdlib.List.map((Stdlib.List.range(1s64, 1000s64)), (fun i -> Stdlib.Int64.toString(i))))) = 1000s64
+Stdlib.String.join((Stdlib.List.map((Stdlib.List.sort (Stdlib.List.map((Stdlib.List.range(1s64, 50s64)), (fun i -> Stdlib.display (i * 7s64 % 50s64))))), (fun s -> s + "!"))), "") = Stdlib.String.join((Stdlib.List.map((Stdlib.List.sort (Stdlib.List.map((Stdlib.List.range(1s64, 50s64)), (fun i -> Stdlib.display (i * 7s64 % 50s64))))), (fun s -> s + "!"))), "")
+Stdlib.List.length (Stdlib.List.sort (Stdlib.List.map((Stdlib.List.range(1s64, 1000s64)), (fun i -> Stdlib.display(i))))) = 1000s64
 Stdlib.List.setAt((Stdlib.List.sort(["c", "b", "a"])), 1s64, "x") = Stdlib.Result.Result.Ok(["a", "x", "c"])
-Stdlib.List.drop((Stdlib.List.sort (Stdlib.List.map((Stdlib.List.range(10s64, 50s64)), (fun i -> Stdlib.Int64.toString(i))))), 39s64) = ["49", "50"]
+Stdlib.List.drop((Stdlib.List.sort (Stdlib.List.map((Stdlib.List.range(10s64, 50s64)), (fun i -> Stdlib.display(i))))), 39s64) = ["49", "50"]
 match Stdlib.List.sort(["b", "a"]) with | h :: t -> h + Stdlib.String.join(t, "") | [] -> "" = "ab"
-Stdlib.List.sort (Stdlib.List.map((Stdlib.List.range(1s64, 40s64)), (fun i -> (40s64 - i, Stdlib.Int64.toString(i))))) |> Stdlib.List.head = Stdlib.Option.Option.Some ((0s64, "40"))
+Stdlib.List.sort (Stdlib.List.map((Stdlib.List.range(1s64, 40s64)), (fun i -> (40s64 - i, Stdlib.display(i))))) |> Stdlib.List.head = Stdlib.Option.Option.Some ((0s64, "40"))
 Stdlib.List.sort (Stdlib.List.map((Stdlib.List.range(1s64, 40s64)), (fun i -> [40s64 - i, i]))) |> Stdlib.List.last = Stdlib.Option.Option.Some([39s64, 1s64])
-type VecPoint = { x: Int64, name: String } let ps = Stdlib.List.sortBy((Stdlib.List.map((Stdlib.List.range(1s64, 40s64)), (fun i -> VecPoint { x = 40s64 - i, name = Stdlib.Int64.toString(i) }))), (fun p -> p.x)) in Stdlib.List.length(ps) = 40s64
+type VecPoint = { x: Int64, name: String } let ps = Stdlib.List.sortBy((Stdlib.List.map((Stdlib.List.range(1s64, 40s64)), (fun i -> VecPoint { x = 40s64 - i, name = Stdlib.display(i) }))), (fun p -> p.x)) in Stdlib.List.length(ps) = 40s64
 Stdlib.List.length (Stdlib.List.map((Stdlib.List.sort (Stdlib.List.map((Stdlib.List.range(1s64, 40s64)), (fun i -> [i, i])))), (fun l -> Stdlib.List.length(l)))) = 40s64
 
 // setAt in a loop updates a vector nobody else holds in place; a held one is copied.
 let loop (i: Int64) (xs: List<Int64>) : List<Int64> = if i == 0s64 then xs else loop((i - 1s64), (Stdlib.Result.withDefault((Stdlib.List.setAt(xs, (i % 1000s64), i)), []))) in Stdlib.List.fold((loop(5000s64, (Stdlib.List.range(0s64, 999s64)))), 0s64, (fun a x -> a + x)) = 500500s64
-let loop (i: Int64) (xs: List<String>) : List<String> = if i == 0s64 then xs else loop((i - 1s64), (Stdlib.Result.withDefault((Stdlib.List.setAt(xs, (i % 100s64), (Stdlib.Int64.toString(i)))), []))) in Stdlib.String.join((Stdlib.List.take((loop(300s64, (Stdlib.List.map((Stdlib.List.range(0s64, 99s64)), (fun i -> "x"))))), 3s64)), ",") = "100,1,2"
+let loop (i: Int64) (xs: List<String>) : List<String> = if i == 0s64 then xs else loop((i - 1s64), (Stdlib.Result.withDefault((Stdlib.List.setAt(xs, (i % 100s64), (Stdlib.display(i)))), []))) in Stdlib.String.join((Stdlib.List.take((loop(300s64, (Stdlib.List.map((Stdlib.List.range(0s64, 99s64)), (fun i -> "x"))))), 3s64)), ",") = "100,1,2"
 let xs = Stdlib.List.range(0s64, 99s64) in let ys = Stdlib.Result.withDefault((Stdlib.List.setAt(xs, 50s64, 0s64)), []) in Stdlib.List.fold(xs, 0s64, (fun a x -> a + x)) - Stdlib.List.fold(ys, 0s64, (fun a x -> a + x)) = 50s64
-let xs = Stdlib.List.map((Stdlib.List.range(0s64, 99s64)), (fun i -> Stdlib.Int64.toString(i))) in let ys = Stdlib.Result.withDefault((Stdlib.List.setAt(xs, 50s64, "x")), []) in (Stdlib.List.getAt(xs, 50s64), Stdlib.List.getAt(ys, 50s64)) = (Stdlib.Option.Option.Some("50"), Stdlib.Option.Option.Some("x"))
+let xs = Stdlib.List.map((Stdlib.List.range(0s64, 99s64)), (fun i -> Stdlib.display(i))) in let ys = Stdlib.Result.withDefault((Stdlib.List.setAt(xs, 50s64, "x")), []) in (Stdlib.List.getAt(xs, 50s64), Stdlib.List.getAt(ys, 50s64)) = (Stdlib.Option.Option.Some("50"), Stdlib.Option.Option.Some("x"))
 
 // A program calls the stdlib copy of a vector helper with its full signature.
 let f (x: List<Int64>) : List<Int64> = Stdlib.List.reverse(x) in let b (i: Int64) (acc: List<Int64>) : List<Int64> = if i == 0s64 then acc else b((i - 1s64), (Stdlib.List.prepend(acc, i))) in Stdlib.List.getAt((f (b(40s64, []))), 0s64) = Stdlib.Option.Option.Some(40s64)
@@ -52,14 +52,14 @@ let f (x: List<Int64>) : List<Int64> = Stdlib.List.concat(x, []) in Stdlib.List.
 // Concat keeps the elements of a temporary list it reads, here the last one,
 // even after the memory the temporary released is reused.
 let lvChunks (n: Int64) : List<Bytes> = Stdlib.List.concat((Stdlib.List.repeat(40s64, (Stdlib.Bytes.fromList([ 1u8 ])))), [ Stdlib.Bytes.fromList (Stdlib.List.repeat(n, 7u8)) ])
-let lvWords (n: Int64) : List<String> = Stdlib.List.concat((Stdlib.List.map((Stdlib.List.range(1s64, 40s64)), (fun i -> Stdlib.Int64.toString(i)))), [ Stdlib.String.join((Stdlib.List.repeat(n, "ab")), "") ])
+let lvWords (n: Int64) : List<String> = Stdlib.List.concat((Stdlib.List.map((Stdlib.List.range(1s64, 40s64)), (fun i -> Stdlib.display(i)))), [ Stdlib.String.join((Stdlib.List.repeat(n, "ab")), "") ])
 let xs = lvChunks(3000s64) in let ys = Stdlib.List.map((Stdlib.List.range(1s64, 20s64)), (fun i -> Stdlib.Bytes.fromList (Stdlib.List.repeat(3000s64, 0u8)))) in Stdlib.List.length(ys) + (match Stdlib.List.last(xs) with | Some(b) -> Stdlib.List.fold((Stdlib.Bytes.toList(b)), 0s64, (fun a x -> a + Stdlib.UInt8.toInt64(x))) | None -> 0s64) = 21020s64
 let xs = lvWords(500s64) in let ys = Stdlib.List.map((Stdlib.List.range(1s64, 20s64)), (fun i -> Stdlib.String.join((Stdlib.List.repeat(500s64, "cd")), ""))) in Stdlib.List.length(ys) + (match Stdlib.List.last(xs) with | Some(s) -> Stdlib.List.length (Stdlib.String.split(s, "ab")) | None -> 0s64) = 521s64
 
 // Folds, copies and reversals walk vectors a leaf at a time and digits tree by tree, in list order.
 let walk (xs: List<Int64>) (acc: Int64) : Int64 = match xs with | [] -> acc | h :: t -> walk(t, ((acc * 31s64 + h) % 1000003s64)) in walk((Stdlib.List.drop((Stdlib.List.range(1s64, 2000s64)), 30s64)), 0s64) = Stdlib.List.fold((Stdlib.List.drop((Stdlib.List.range(1s64, 2000s64)), 30s64)), 0s64, (fun a x -> (a * 31s64 + x) % 1000003s64))
 let walk (xs: List<Int64>) (acc: Int64) : Int64 = match xs with | [] -> acc | h :: t -> walk(t, ((acc * 31s64 + h) % 1000003s64)) in let pushed = Stdlib.List.fold((Stdlib.List.range(1s64, 200s64)), [], (fun acc x -> Stdlib.List.prepend(acc, x))) in walk(pushed, 0s64) == Stdlib.List.fold(pushed, 0s64, (fun a x -> (a * 31s64 + x) % 1000003s64)) = true
-Stdlib.List.fold((Stdlib.List.drop((Stdlib.List.map((Stdlib.List.range(1s64, 40s64)), (fun i -> Stdlib.Int64.toString(i)))), 35s64)), "", (fun a s -> a + s + ",")) = "36,37,38,39,40,"
+Stdlib.List.fold((Stdlib.List.drop((Stdlib.List.map((Stdlib.List.range(1s64, 40s64)), (fun i -> Stdlib.display(i)))), 35s64)), "", (fun a s -> a + s + ",")) = "36,37,38,39,40,"
 Stdlib.List.reverse (Stdlib.List.drop((Stdlib.List.range(1s64, 40s64)), 30s64)) = [40s64, 39s64, 38s64, 37s64, 36s64, 35s64, 34s64, 33s64, 32s64, 31s64]
 Stdlib.List.map((Stdlib.List.drop((Stdlib.List.range(1s64, 100s64)), 60s64)), (fun x -> x - 60s64)) = Stdlib.List.range(1s64, 40s64)
-Stdlib.String.join((Stdlib.List.reverse (Stdlib.List.drop((Stdlib.List.map((Stdlib.List.range(1s64, 70s64)), (fun i -> Stdlib.Int64.toString(i)))), 25s64))), "") = Stdlib.String.join((Stdlib.List.map((Stdlib.List.range(26s64, 70s64)), (fun i -> Stdlib.Int64.toString (96s64 - i)))), "")
+Stdlib.String.join((Stdlib.List.reverse (Stdlib.List.drop((Stdlib.List.map((Stdlib.List.range(1s64, 70s64)), (fun i -> Stdlib.display(i)))), 25s64))), "") = Stdlib.String.join((Stdlib.List.map((Stdlib.List.range(26s64, 70s64)), (fun i -> Stdlib.display (96s64 - i)))), "")

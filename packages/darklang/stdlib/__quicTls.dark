@@ -16,7 +16,7 @@ let start(privateKey: Bytes, clientHello: Bytes, serverHello: Bytes): Stdlib.Res
   | Error(_) -> Error("Invalid QUIC TLS ServerHello")
   | Ok(hello) ->
     if hello.cipherSuite != 4865 then Error("QUIC TLS requires AES-128-GCM/SHA-256")
-    else if Stdlib.Blob.__byteLength(hello.remaining) != 0 then Error("Unexpected QUIC ServerHello bytes")
+    else if Stdlib.__Bytes.__byteLength(hello.remaining) != 0 then Error("Unexpected QUIC ServerHello bytes")
     else
       match Stdlib.__X25519.sharedSecret(privateKey, hello.keyShare) with
       | Error(message) -> Error(message)
@@ -35,7 +35,7 @@ let feed(handshake: Stdlib.__QuicTls.Handshake, bytes: Bytes): Stdlib.Result.Res
     flight = flight, shared = handshake.shared, send = handshake.send, receive = handshake.receive })
 
 let __parameters(body: Bytes, position: Int64, seen: List<Int64>, parameters: Stdlib.Option.Option<Bytes>): Stdlib.Result.Result<Bytes, String> =
-  let size = Stdlib.Blob.__byteLength(body) in
+  let size = Stdlib.__Bytes.__byteLength(body) in
   if position == size then
     match parameters with | None -> Error("Missing QUIC transport parameters") | Some(bytes) -> Ok(bytes)
   else if size - position < 4 then Error("Truncated QUIC TLS extension")
@@ -60,8 +60,8 @@ let __fromTranscript(transcript: Bytes): Stdlib.Result.Result<Bytes, String> =
       match Stdlib.__Tls13Handshake.parseHandshakeFrame(server.remaining) with
       | Error(_) -> Error("Missing QUIC TLS EncryptedExtensions")
       | Ok(extensions) ->
-        if extensions.kind != 8 || Stdlib.Blob.__byteLength(extensions.body) < 2 ||
-           Stdlib.__Tls13.__read16(extensions.body, 0) != Stdlib.Blob.__byteLength(extensions.body) - 2 then
+        if extensions.kind != 8 || Stdlib.__Bytes.__byteLength(extensions.body) < 2 ||
+           Stdlib.__Tls13.__read16(extensions.body, 0) != Stdlib.__Bytes.__byteLength(extensions.body) - 2 then
           Error("Invalid QUIC TLS EncryptedExtensions")
         else Stdlib.__QuicTls.__parameters(extensions.body, 2, [], None)
 
@@ -70,7 +70,7 @@ let __fromTranscript(transcript: Bytes): Stdlib.Result.Result<Bytes, String> =
 // handshake connection IDs. Return application secrets only after both checks.
 let authenticate(handshake: Stdlib.__QuicTls.Handshake, host: String, roots: List<Bytes>, ids: Stdlib.__QuicParameters.ConnectionIds): Stdlib.Result.Result<Stdlib.__QuicTls.Authenticated, String> =
   if handshake.flight.phase != Stdlib.__Tls13Handshake.FlightPhase.ServerFinished ||
-     Stdlib.Blob.__byteLength(handshake.flight.pending) != 0 then Error("QUIC TLS server handshake is incomplete")
+     Stdlib.__Bytes.__byteLength(handshake.flight.pending) != 0 then Error("QUIC TLS server handshake is incomplete")
   else
     match Stdlib.__Tls13Client.__authenticate(handshake.flight, host, roots) with
     | Error(message) -> Error(message)
@@ -91,7 +91,7 @@ let authenticate(handshake: Stdlib.__QuicTls.Handshake, host: String, roots: Lis
               match Stdlib.__QuicCrypto.derive(client), Stdlib.__QuicCrypto.derive(server) with
               | Ok(send), Ok(receive) -> Ok(Stdlib.__QuicTls.Authenticated {
                 send = send, receive = receive, sendSecret = client, receiveSecret = server, parameters = parameters,
-                finished = Stdlib.Blob.concat([Stdlib.Blob.__fromInt64List([20, 0, 0, 32]), verify]) })
+                finished = Stdlib.__Bytes.concat([Stdlib.__Bytes.__fromInt64List([20, 0, 0, 32]), verify]) })
               | _, _ -> Error("QUIC application key derivation failed")
             | _, _, _ -> Error("QUIC application secret derivation failed")
       | _, Error(message) -> Error(message)

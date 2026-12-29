@@ -9,7 +9,7 @@ let __isCsiFinal(cluster: Char): Bool =
 
 let __isControl(cluster: Char): Bool =
     match Stdlib.Char.__toCodepointInt(cluster) with
-    | None -> (Stdlib.Char.toString(cluster)) == "\r\n"
+    | None -> (Stdlib.Char.__toString(cluster)) == "\r\n"
     | Some(codepoint) -> codepoint < 32z || (codepoint >= 127z && codepoint <= 159z)
 
 let __isEscape(cluster: Char): Bool =
@@ -23,14 +23,14 @@ let __scanCsi(remaining: List<Char>, validParams: Bool, sequence: String): (List
     | cluster :: rest ->
         if Stdlib.Cli.Tui.Text.__isCsiFinal(cluster) then
             let sgr =
-                if cluster == 'm' && validParams then Some(sequence + Stdlib.Char.toString(cluster))
+                if cluster == 'm' && validParams then Some(sequence + Stdlib.Char.__toString(cluster))
                 else None in
             (rest, sgr)
         else
             let valid =
                 validParams &&
                 (Stdlib.Char.isDigit(cluster) || cluster == ';' || cluster == ':') in
-            Stdlib.Cli.Tui.Text.__scanCsi(rest, valid, sequence + Stdlib.Char.toString(cluster))
+            Stdlib.Cli.Tui.Text.__scanCsi(rest, valid, sequence + Stdlib.Char.__toString(cluster))
 
 // The CSI parameters and final from byte `index` on: where the sequence ends, and whether it is an
 // SGR. Running out of text ends it with no SGR.
@@ -59,6 +59,6 @@ let __skipEscape(escape: Char, remaining: List<Char>): (List<Char> * Stdlib.Opti
     | [] -> (remaining, None)
     | first :: rest ->
         if first == '[' then
-            Stdlib.Cli.Tui.Text.__scanCsi(rest, true, Stdlib.Char.toString(escape) + "[")
+            Stdlib.Cli.Tui.Text.__scanCsi(rest, true, Stdlib.Char.__toString(escape) + "[")
         else
             (remaining, None)

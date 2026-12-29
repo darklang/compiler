@@ -35,7 +35,7 @@ type TcoRound = { owners: List<Int64>, count: Int64 } let nextRound (i: Int64) :
 
 // The same through a match, with a String accumulator: the owning entry owns
 // the accumulator as the borrowing entry does.
-type TcoFound = { before: List<Int64>, after: List<Int64> } let findZero (input: List<Int64>) : Stdlib.Option.Option<TcoFound> = match input with | [] -> Stdlib.Option.Option.None | x :: rest -> Stdlib.Option.Option.Some (TcoFound { before = [x], after = rest }) let scan (input: List<Int64>) (acc: String) : String = match findZero(input) with | None -> acc | Some(found) -> (let next = acc + Stdlib.Int64.toString (Stdlib.List.length(found.before)) in if Stdlib.List.isEmpty(found.after) then next else scan(found.after, next)) let result = scan([1s64, 0s64, 5s64], "") in result = stdout="111\n" stderr="" // leak_check
+type TcoFound = { before: List<Int64>, after: List<Int64> } let findZero (input: List<Int64>) : Stdlib.Option.Option<TcoFound> = match input with | [] -> Stdlib.Option.Option.None | x :: rest -> Stdlib.Option.Option.Some (TcoFound { before = [x], after = rest }) let scan (input: List<Int64>) (acc: String) : String = match findZero(input) with | None -> acc | Some(found) -> (let next = acc + Stdlib.display (Stdlib.List.length(found.before)) in if Stdlib.List.isEmpty(found.after) then next else scan(found.after, next)) let result = scan([1s64, 0s64, 5s64], "") in result = stdout="111\n" stderr="" // leak_check
 
 // A List that a self tail call replaces with a fresh one each pass, as a
 // round that maps the whole list: the list becomes owned loop state, so each
@@ -68,5 +68,5 @@ let tcoSetAt (i: Int64) (xs: List<Int64>) : List<Int64> = if i == 0s64 then xs e
 
 // Owned list loop state that each pass also puts in a tuple: the loop's entry
 // retains the list once, and the tuple retains it on every pass.
-let tcoTupled (xs: List<String>) (n: Int64) : Int64 = match (xs, n) with | (ys, 0s64) -> Stdlib.List.length(ys) | (ys, k) -> tcoTupled((Stdlib.List.prepend(ys, (Stdlib.Int64.toString(k)))), (k - 1s64)) let result = tcoTupled(["a"], 5s64) + tcoTupled([], 50s64) in result = stdout="56\n" stderr=""
+let tcoTupled (xs: List<String>) (n: Int64) : Int64 = match (xs, n) with | (ys, 0s64) -> Stdlib.List.length(ys) | (ys, k) -> tcoTupled((Stdlib.List.prepend(ys, (Stdlib.display(k)))), (k - 1s64)) let result = tcoTupled(["a"], 5s64) + tcoTupled([], 50s64) in result = stdout="56\n" stderr=""
 let tcoKeep (acc: String) (n: Int64) (seen: List<String>) : List<String> = if n == 0s64 then seen else tcoKeep((acc + "a"), (n - 1s64), (Stdlib.List.prepend(seen, acc))) let result = tcoKeep("", 3s64, []) in result = ["aa", "a", ""]

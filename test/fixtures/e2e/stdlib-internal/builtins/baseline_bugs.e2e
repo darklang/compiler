@@ -18,7 +18,7 @@ float4(1.0, 2.0, 3.0, 4.0) = 10.0
 // 6 float params (tests D0-D5)
 let float6 (a: Float) (b: Float) (c: Float) (d: Float) (e: Float) (f: Float) : Float = a + b + c + d + e + f
 
-Stdlib.Float64.toInt (float6(1.0, 2.0, 3.0, 4.0, 5.0, 6.0)) = 21z
+Stdlib.BigInt.fromFloat64 (float6(1.0, 2.0, 3.0, 4.0, 5.0, 6.0)) = 21z
 // 8 float params - stress all D0-D7
 // Note: Using explicit let bindings to avoid register allocation issues with chained additions
 let float8 (a: Float) (b: Float) (c: Float) (d: Float) (e: Float) (f: Float) (g: Float) (h: Float) : Float =
@@ -30,15 +30,15 @@ let float8 (a: Float) (b: Float) (c: Float) (d: Float) (e: Float) (f: Float) (g:
   let t6 = t5 + g in
   t6 + h
 
-Stdlib.Float64.toInt (float8(1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0)) = 36z
+Stdlib.BigInt.fromFloat64 (float8(1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0)) = 36z
 // Float in recursive function (live across calls)
 let floatRecurse (n: Int64) (acc: Float) : Float = if n <= 0s64 then acc else floatRecurse((n - 1s64), (acc + 1.0))
 
-Stdlib.Float64.toInt (floatRecurse(10s64, 0.0)) = 10z
+Stdlib.BigInt.fromFloat64 (floatRecurse(10s64, 0.0)) = 10z
 // Nested float operations
 let floatNested (x: Float) : Float = let a = x + 1.0 in let b = a + 2.0 in let c = b + 3.0 in a + b + c
 
-Stdlib.Float64.toInt (floatNested(0.0)) = 10z
+Stdlib.BigInt.fromFloat64 (floatNested(0.0)) = 10z
 
 // ===================================================================
 // Parallel Move Resolution Tests (Register Cycles)
@@ -65,21 +65,21 @@ rotate4(1s64, 2s64, 3s64, 4s64, 4s64) = 1s64
 // Float rotation (tests FP register parallel moves)
 let rotateFloat2 (a: Float) (b: Float) (n: Int64) : Float = if n <= 0s64 then a else rotateFloat2(b, a, (n - 1s64))
 
-Stdlib.Float64.toInt (rotateFloat2(1.0, 2.0, 1s64) * 10.0) = 20z
-Stdlib.Float64.toInt (rotateFloat2(1.0, 2.0, 2s64) * 10.0) = 10z
+Stdlib.BigInt.fromFloat64 (rotateFloat2(1.0, 2.0, 1s64) * 10.0) = 20z
+Stdlib.BigInt.fromFloat64 (rotateFloat2(1.0, 2.0, 2s64) * 10.0) = 10z
 // 3-way Float rotation (tests 3-cycle in FArgMoves)
 let rotateFloat3 (a: Float) (b: Float) (c: Float) (n: Int64) : Float = if n <= 0s64 then a else rotateFloat3(b, c, a, (n - 1s64))
 
-Stdlib.Float64.toInt (rotateFloat3(1.0, 2.0, 3.0, 0s64)) = 1z
-Stdlib.Float64.toInt (rotateFloat3(1.0, 2.0, 3.0, 1s64)) = 2z
-Stdlib.Float64.toInt (rotateFloat3(1.0, 2.0, 3.0, 2s64)) = 3z
-Stdlib.Float64.toInt (rotateFloat3(1.0, 2.0, 3.0, 3s64)) = 1z
+Stdlib.BigInt.fromFloat64 (rotateFloat3(1.0, 2.0, 3.0, 0s64)) = 1z
+Stdlib.BigInt.fromFloat64 (rotateFloat3(1.0, 2.0, 3.0, 1s64)) = 2z
+Stdlib.BigInt.fromFloat64 (rotateFloat3(1.0, 2.0, 3.0, 2s64)) = 3z
+Stdlib.BigInt.fromFloat64 (rotateFloat3(1.0, 2.0, 3.0, 3s64)) = 1z
 // 4-way Float rotation (tests 4-cycle in FArgMoves)
 let rotateFloat4 (a: Float) (b: Float) (c: Float) (d: Float) (n: Int64) : Float = if n <= 0s64 then a else rotateFloat4(b, c, d, a, (n - 1s64))
 
-Stdlib.Float64.toInt (rotateFloat4(1.0, 2.0, 3.0, 4.0, 0s64)) = 1z
-Stdlib.Float64.toInt (rotateFloat4(1.0, 2.0, 3.0, 4.0, 1s64)) = 2z
-Stdlib.Float64.toInt (rotateFloat4(1.0, 2.0, 3.0, 4.0, 4s64)) = 1z
+Stdlib.BigInt.fromFloat64 (rotateFloat4(1.0, 2.0, 3.0, 4.0, 0s64)) = 1z
+Stdlib.BigInt.fromFloat64 (rotateFloat4(1.0, 2.0, 3.0, 4.0, 1s64)) = 2z
+Stdlib.BigInt.fromFloat64 (rotateFloat4(1.0, 2.0, 3.0, 4.0, 4s64)) = 1z
 // Self-cycle (no-op move, X0 <- X0)
 let selfCycle (x: Int64) (n: Int64) : Int64 = if n <= 0s64 then x else selfCycle(x, (n - 1s64))
 
@@ -135,7 +135,7 @@ if 5000s64 > 4000s64 then 1s64 else 0s64 = 1s64
 // ===================================================================
 
 // Mixed int and float in tail call
-let mixedTail (x: Int64) (f: Float) (n: Int64) : Int64 = if n <= 0s64 then x + Builtin.unwrap (Stdlib.BigInt.toInt64 (Stdlib.Float64.toInt(f))) else mixedTail((x + 1s64), (f + 1.0), (n - 1s64))
+let mixedTail (x: Int64) (f: Float) (n: Int64) : Int64 = if n <= 0s64 then x + Builtin.unwrap (Stdlib.BigInt.toInt64 (Stdlib.BigInt.fromFloat64(f))) else mixedTail((x + 1s64), (f + 1.0), (n - 1s64))
 
 mixedTail(0s64, 0.0, 5s64) = 10s64
 
@@ -143,7 +143,7 @@ mixedTail(0s64, 0.0, 5s64) = 10s64
 let mixedNineArgs (a: Int64) (b: Int64) (c: Int64) (d: Int64) (e: Float) (f: Float) (g: Float) (h: Float) (i: Float) : Float =
   e + f + g + h + i
 
-Stdlib.Float64.toInt (mixedNineArgs(1s64, 2s64, 3s64, 4s64, 1.0, 2.0, 3.0, 4.0, 5.0)) = 15z
+Stdlib.BigInt.fromFloat64 (mixedNineArgs(1s64, 2s64, 3s64, 4s64, 1.0, 2.0, 3.0, 4.0, 5.0)) = 15z
 // Mixed GP/FP rotation (tests independent GP and FP parallel moves)
 let mixedRotate (x: Int64) (f: Float) (y: Int64) (g: Float) (n: Int64) : Int64 =
   if n <= 0s64 then x + y else mixedRotate(y, g, x, f, (n - 1s64))
@@ -156,9 +156,9 @@ mixedRotate(1s64, 2.0, 3s64, 4.0, 2s64) = 4s64
 let mixedRotateFloat (x: Int64) (f: Float) (y: Int64) (g: Float) (n: Int64) : Float =
   if n <= 0s64 then f + g else mixedRotateFloat(y, g, x, f, (n - 1s64))
 
-Stdlib.Float64.toInt (mixedRotateFloat(1s64, 2.0, 3s64, 4.0, 0s64)) = 6z
-Stdlib.Float64.toInt (mixedRotateFloat(1s64, 2.0, 3s64, 4.0, 1s64)) = 6z
-Stdlib.Float64.toInt (mixedRotateFloat(1s64, 2.0, 3s64, 4.0, 2s64)) = 6z
+Stdlib.BigInt.fromFloat64 (mixedRotateFloat(1s64, 2.0, 3s64, 4.0, 0s64)) = 6z
+Stdlib.BigInt.fromFloat64 (mixedRotateFloat(1s64, 2.0, 3s64, 4.0, 1s64)) = 6z
+Stdlib.BigInt.fromFloat64 (mixedRotateFloat(1s64, 2.0, 3s64, 4.0, 2s64)) = 6z
 // Deeply nested let bindings
 let a = 1s64 in let b = a + 1s64 in let c = b + 1s64 in let d = c + 1s64 in let e = d + 1s64 in a + b + c + d + e = 15s64
 

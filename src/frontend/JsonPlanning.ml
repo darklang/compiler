@@ -953,7 +953,7 @@ and serializeBody (env : env) typ value writer (state : state) =
   | Some name ->
       Ok
         ( writerRaw env writer
-            (call env "Darklang.Stdlib.Int64.toString"
+            (call env "Darklang.Stdlib.Int64.__toString"
                [ call env (name ^ ".toInt64") [ value ] ]),
           state )
   | None -> (
@@ -979,32 +979,32 @@ and serializeStructure (env : env) typ value writer (state : state) =
         ( writerRaw env writer
             (If (value, StringLiteral "true", StringLiteral "false")),
           state )
-  | AST.TInt8 -> raw "Darklang.Stdlib.Int8.toString"
-  | AST.TInt16 -> raw "Darklang.Stdlib.Int16.toString"
-  | AST.TInt32 -> raw "Darklang.Stdlib.Int32.toString"
-  | AST.TInt64 -> raw "Darklang.Stdlib.Int64.toString"
-  | AST.TInt -> raw "Darklang.Stdlib.BigInt.toString"
-  | AST.TUInt8 -> raw "Darklang.Stdlib.UInt8.toString"
-  | AST.TUInt16 -> raw "Darklang.Stdlib.UInt16.toString"
-  | AST.TUInt32 -> raw "Darklang.Stdlib.UInt32.toString"
-  | AST.TUInt64 -> raw "Darklang.Stdlib.UInt64.toString"
-  | AST.TInt128 -> raw "Darklang.Stdlib.Int128.toString"
-  | AST.TUInt128 -> raw "Darklang.Stdlib.UInt128.toString"
+  | AST.TInt8 -> raw "Darklang.Stdlib.Int8.__toString"
+  | AST.TInt16 -> raw "Darklang.Stdlib.Int16.__toString"
+  | AST.TInt32 -> raw "Darklang.Stdlib.Int32.__toString"
+  | AST.TInt64 -> raw "Darklang.Stdlib.Int64.__toString"
+  | AST.TInt -> raw "Darklang.Stdlib.BigInt.__toString"
+  | AST.TUInt8 -> raw "Darklang.Stdlib.UInt8.__toString"
+  | AST.TUInt16 -> raw "Darklang.Stdlib.UInt16.__toString"
+  | AST.TUInt32 -> raw "Darklang.Stdlib.UInt32.__toString"
+  | AST.TUInt64 -> raw "Darklang.Stdlib.UInt64.__toString"
+  | AST.TInt128 -> raw "Darklang.Stdlib.Int128.__toString"
+  | AST.TUInt128 -> raw "Darklang.Stdlib.UInt128.__toString"
   | AST.TFloat64 -> raw "Darklang.Stdlib.Json.__serializeFloat"
   | AST.TSum ("Float32", []) -> raw "Darklang.Stdlib.Json.__serializeFloat32"
-  | AST.TSum ("Decimal", []) -> raw "Darklang.Stdlib.Decimal.toString"
+  | AST.TSum ("Decimal", []) -> raw "Darklang.Stdlib.Decimal.__toString"
   | AST.TSum ("Darklang.Stdlib.AltJson.Json", []) ->
       Ok (call env "Darklang.Stdlib.Json.__writeTree" [ writer; value ], state)
   | AST.TString | AST.TChar -> Ok (writerString env writer value, state)
   | AST.TSum ("Uuid", []) ->
       Ok
         ( writerString env writer
-            (call env "Darklang.Stdlib.Uuid.toString" [ value ]),
+            (call env "Darklang.Stdlib.Uuid.__toString" [ value ]),
           state )
   | AST.TDateTime ->
       Ok
         ( writerString env writer
-            (call env "Darklang.Stdlib.DateTime.toString" [ value ]),
+            (call env "Darklang.Stdlib.DateTime.__toString" [ value ]),
           state )
   | AST.TTuple elementTypes ->
       let* encoded, nextState =
@@ -2690,13 +2690,13 @@ let rewriteProgram ?(generics = M.empty) (env : Types.typeCheckEnv) program =
         ([
            "Darklang.Stdlib.AltJson.format";
            "Darklang.Stdlib.AltJson.parse";
-           "Darklang.Stdlib.DateTime.toString";
-           "Darklang.Stdlib.BigInt.toString";
-           "Darklang.Stdlib.Int128.toString";
-           "Darklang.Stdlib.Int16.toString";
-           "Darklang.Stdlib.Int32.toString";
-           "Darklang.Stdlib.Int64.toString";
-           "Darklang.Stdlib.Int8.toString";
+           "Darklang.Stdlib.DateTime.__toString";
+           "Darklang.Stdlib.BigInt.__toString";
+           "Darklang.Stdlib.Int128.__toString";
+           "Darklang.Stdlib.Int16.__toString";
+           "Darklang.Stdlib.Int32.__toString";
+           "Darklang.Stdlib.Int64.__toString";
+           "Darklang.Stdlib.Int8.__toString";
            "Darklang.Stdlib.Json.ParseError.__copyPath";
            "Darklang.Stdlib.Json.ParseError.__underIndex";
            "Darklang.Stdlib.Json.ParseError.__underField";
@@ -2750,12 +2750,12 @@ let rewriteProgram ?(generics = M.empty) (env : Types.typeCheckEnv) program =
            "Darklang.Stdlib.Dict.toList";
            "Darklang.Stdlib.Dict.set";
            "Darklang.Stdlib.Dict.get";
-           "Darklang.Stdlib.UInt128.toString";
-           "Darklang.Stdlib.UInt16.toString";
-           "Darklang.Stdlib.UInt32.toString";
-           "Darklang.Stdlib.UInt64.toString";
-           "Darklang.Stdlib.UInt8.toString";
-           "Darklang.Stdlib.Uuid.toString";
+           "Darklang.Stdlib.UInt128.__toString";
+           "Darklang.Stdlib.UInt16.__toString";
+           "Darklang.Stdlib.UInt32.__toString";
+           "Darklang.Stdlib.UInt64.__toString";
+           "Darklang.Stdlib.UInt8.__toString";
+           "Darklang.Stdlib.Uuid.__toString";
          ]
         @ (if hasChecked then [ "Darklang.Stdlib.Json.__finishChecked" ] else [])
         @ List.concat_map

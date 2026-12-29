@@ -1,6 +1,6 @@
 module Equals =
-  ((Stdlib.String.toBytes("🧑🏽‍🦰🧑🏼‍💻🧑🏻‍🍼"))
-   == (Stdlib.String.toBytes("🧑🏽‍🦰🧑🏼‍💻🧑🏻‍🍼"))) = true
+  ((Stdlib.Utf8.encode("🧑🏽‍🦰🧑🏼‍💻🧑🏻‍🍼"))
+   == (Stdlib.Utf8.encode("🧑🏽‍🦰🧑🏼‍💻🧑🏻‍🍼"))) = true
 
   ((Stdlib.DateTime.parse("2019-07-28T22:42:36Z"))
    == (Stdlib.DateTime.parse("2019-07-28T22:42:36Z"))) = true

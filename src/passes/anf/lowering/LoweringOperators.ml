@@ -172,23 +172,21 @@ let integerFunctionForBinOp resolve typ op =
   in
   let name =
     match op with
-    | AST.Add -> Some "add"
-    | AST.Sub -> Some "subtract"
-    | AST.Mul when typ = AST.TInt -> Some "__multiply"
-    | AST.Mul -> Some "multiply"
-    | AST.Div -> Some "divide"
-    | AST.Mod -> Some "modulo"
-    | AST.Pow when typ = AST.TInt128 || typ = AST.TUInt128 -> Some "__power"
-    | AST.Pow -> Some "power"
-    | AST.Shl -> Some "shiftLeft"
-    | AST.Shr -> Some "shiftRight"
-    | AST.BitAnd -> Some "bitwiseAnd"
-    | AST.BitOr -> Some "bitwiseOr"
-    | AST.BitXor -> Some "bitwiseXor"
-    | AST.Lt -> Some "lessThan"
-    | AST.Gt -> Some "greaterThan"
-    | AST.Lte -> Some "lessThanOrEqualTo"
-    | AST.Gte -> Some "greaterThanOrEqualTo"
+    | AST.Add -> Some "__add"
+    | AST.Sub -> Some "__subtract"
+    | AST.Mul -> Some "__multiply"
+    | AST.Div -> Some "__divide"
+    | AST.Mod -> Some "__modulo"
+    | AST.Pow -> Some "__power"
+    | AST.Shl -> Some "__shiftLeft"
+    | AST.Shr -> Some "__shiftRight"
+    | AST.BitAnd -> Some "__bitwiseAnd"
+    | AST.BitOr -> Some "__bitwiseOr"
+    | AST.BitXor -> Some "__bitwiseXor"
+    | AST.Lt -> Some "__lessThan"
+    | AST.Gt -> Some "__greaterThan"
+    | AST.Lte -> Some "__lessThanOrEqualTo"
+    | AST.Gte -> Some "__greaterThanOrEqualTo"
     | AST.Eq | AST.Neq | AST.And | AST.Or | AST.StringConcat -> None
   in
   match (owner, name) with
@@ -254,7 +252,7 @@ let rec generateStructuralEquality resolve left right typ gen registry variants
     | AST.TInt ->
         A.Call (resolve "Darklang.Stdlib.BigInt.__equals", [ left; right ])
     | AST.TBlob ->
-        A.Call (resolve "Darklang.Stdlib.Blob.__equals", [ left; right ])
+        A.Call (resolve "Darklang.Stdlib.__Bytes.__equals", [ left; right ])
     | AST.TString -> A.CanonicalBufferEq (MemoryModel.Utf8String, left, right)
     | AST.TChar -> A.CanonicalBufferEq (MemoryModel.GraphemeCluster, left, right)
     | _ -> A.Prim (A.Eq, left, right)

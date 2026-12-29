@@ -7,4 +7,4 @@ module Darklang.Stdlib.Bool
 // Stdlib.Bool - Boolean operations
 
 
-let toString(b: Bool): String = if b then "true" else "false"
+let __toString(b: Bool): String = if b then "true" else "false"

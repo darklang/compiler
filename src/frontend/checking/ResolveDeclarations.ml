@@ -160,8 +160,7 @@ let declarationResolutionEnvironment topLevels moduleRegistry
             builtin name (N.BuiltinValue (name, 0)) name;
             builtin (name ^ "_v0") (N.BuiltinValue (name, 0)) name;
           ])
-        [ "testNan"; "testInfinity" ]
-    @ [ builtin "blobEmpty" (N.BuiltinValue ("blobEmpty", 0)) "blobEmpty" ]
+        [ "testNan"; "testInfinity"; "bytesEmpty" ]
   in
   N.addCandidates (source @ intrinsic @ builtins) N.empty
 [@@warning "-4"]

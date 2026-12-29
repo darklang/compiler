@@ -2,34 +2,34 @@
 
 module Darklang.Stdlib.Char
 
-let toString(char: Char): String = __char_to_string(char)
+let __toString(char: Char): String = __char_to_string(char)
 
 let __asChar(value: String): Char = __string_to_char_unchecked(value)
 
 let __toUppercase(char: Char): Char =
-    Stdlib.Char.__asChar(Stdlib.String.__Unicode.uppercase(Stdlib.Char.toString(char)))
+    Stdlib.Char.__asChar(Stdlib.String.__Unicode.uppercase(Stdlib.Char.__toString(char)))
 
 let __toLowercase(char: Char): Char =
-    Stdlib.Char.__asChar(Stdlib.String.__Unicode.lowercase(Stdlib.Char.toString(char)))
+    Stdlib.Char.__asChar(Stdlib.String.__Unicode.lowercase(Stdlib.Char.__toString(char)))
 
 // The byte of a one-byte (ASCII) char, else -1: case tests answer those
 // without the Unicode case tables.
 let __asciiByte(c: Char): Int64 =
-    let s = Stdlib.Char.toString(c) in
+    let s = Stdlib.Char.__toString(c) in
     if Stdlib.String.__byteLength(s) == 1 then Stdlib.String.__byteAtUnchecked(s, 0) else -1
 
 
 let __firstCodepoint(char: Char): Stdlib.Option.Option<Int64> =
-    Stdlib.List.head(Stdlib.String.__toCodepoints(Stdlib.Char.toString(char)))
+    Stdlib.List.head(Stdlib.String.__toCodepoints(Stdlib.Char.__toString(char)))
 
 
 let __toCodepointInt(char: Char): Stdlib.Option.Option<BigInt> =
-    match Stdlib.String.__toCodepoints(Stdlib.Char.toString(char)) with
+    match Stdlib.String.__toCodepoints(Stdlib.Char.__toString(char)) with
     | [codepoint] -> Some(Stdlib.BigInt.fromInt64(codepoint))
     | _ -> None
 
 let __toAsciiCodeInt(char: Char): Stdlib.Option.Option<BigInt> =
-    match Stdlib.String.__toCodepoints(Stdlib.Char.toString(char)) with
+    match Stdlib.String.__toCodepoints(Stdlib.Char.__toString(char)) with
     | [codepoint] ->
         if codepoint >= 0 && codepoint < 128 then Some(Stdlib.BigInt.fromInt64(codepoint)) else None
     | _ -> None

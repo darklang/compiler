@@ -10,7 +10,7 @@ type State = {
 type Opened = { state: Stdlib.__QuicKeys.State, packet: Stdlib.__QuicCrypto.Opened, updated: Bool }
 
 let __next(generation: Stdlib.__QuicKeys.Generation): Stdlib.Result.Result<Stdlib.__QuicKeys.Generation, String> =
-  Stdlib.__Tls13.hkdfExpandLabel(generation.secret, "quic ku", Stdlib.Blob.empty, 32) |> Stdlib.Result.andThen(fun secret ->
+  Stdlib.__Tls13.hkdfExpandLabel(generation.secret, "quic ku", Stdlib.__Bytes.empty, 32) |> Stdlib.Result.andThen(fun secret ->
     Stdlib.__QuicCrypto.derive(secret) |> Stdlib.Result.map(fun keys -> Stdlib.__QuicKeys.Generation {
       secret = secret, keys = Stdlib.__QuicCrypto.Keys { key = keys.key, iv = keys.iv, hp = generation.keys.hp },
       phase = Stdlib.Bool.not(generation.phase) }))
@@ -30,7 +30,7 @@ let expire(state: Stdlib.__QuicKeys.State, now: Int64): Stdlib.__QuicKeys.State 
   Stdlib.__QuicKeys.State { current = state.current, next = state.next, previous = previous,
     first = state.first, largest = state.largest, count = state.count, acked = state.acked }
 
-let __phase(packet: Stdlib.__QuicCrypto.Opened): Bool = Stdlib.Int64.bitwiseAnd(Stdlib.Blob.__getByte(packet.header, 0), 4) != 0
+let __phase(packet: Stdlib.__QuicCrypto.Opened): Bool = Stdlib.Int64.__bitwiseAnd(Stdlib.__Bytes.__getByte(packet.header, 0), 4) != 0
 
 let __old(state: Stdlib.__QuicKeys.State, data: Bytes, offset: Int64, now: Int64): Stdlib.Result.Result<Stdlib.__QuicKeys.Opened, String> =
   match state.previous with

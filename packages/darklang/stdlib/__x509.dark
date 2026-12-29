@@ -4,23 +4,23 @@ module Darklang.Stdlib.X509
 
 let __readLengthBytes(blob: Bytes, index: Int64, remaining: Int64, acc: Int64): Stdlib.Option.Option<(Int64 * Int64)> =
     if remaining == 0 then Some((index, acc))
-    else if index >= Stdlib.Blob.__byteLength(blob) then None
+    else if index >= Stdlib.__Bytes.__byteLength(blob) then None
     else
-        let byte = Stdlib.Blob.__getByte(blob, index) in
-        let blobLength = Stdlib.Blob.__byteLength(blob) in
+        let byte = Stdlib.__Bytes.__getByte(blob, index) in
+        let blobLength = Stdlib.__Bytes.__byteLength(blob) in
         if acc > blobLength then None
         else Stdlib.X509.__readLengthBytes(blob, index + 1, remaining - 1, acc * 256 + byte)
 
 // Returns (content offset, content length, end offset).
 let __tlv(blob: Bytes, offset: Int64): Stdlib.Option.Option<(Int64 * Int64 * Int64)> =
-    let blobLength = Stdlib.Blob.__byteLength(blob) in
+    let blobLength = Stdlib.__Bytes.__byteLength(blob) in
     if offset < 0 || offset + 2 > blobLength then None
     else
-        let firstLength = Stdlib.Blob.__getByte(blob, offset + 1) in
+        let firstLength = Stdlib.__Bytes.__getByte(blob, offset + 1) in
         let parsed =
             if firstLength < 128 then Some((offset + 2, firstLength))
             else
-                let byteCount = Stdlib.Int64.bitwiseAnd(firstLength, 127) in
+                let byteCount = Stdlib.Int64.__bitwiseAnd(firstLength, 127) in
                 if byteCount == 0 || byteCount > 8 then None
                 else Stdlib.X509.__readLengthBytes(blob, offset + 2, byteCount, 0) in
         match parsed with
@@ -43,14 +43,14 @@ let __skipFields(blob: Bytes, offset: Int64, remaining: Int64): Stdlib.Option.Op
         | Some(next) -> Stdlib.X509.__skipFields(blob, next, remaining - 1)
 
 let __subjectPublicKeyInfo(certificate: Bytes): Stdlib.Option.Option<Bytes> =
-    if Stdlib.Blob.__byteLength(certificate) < 2 || Stdlib.Blob.__getByte(certificate, 0) != 48 then None
+    if Stdlib.__Bytes.__byteLength(certificate) < 2 || Stdlib.__Bytes.__getByte(certificate, 0) != 48 then None
     else
         match Stdlib.X509.__tlv(certificate, 0) with
         | None -> None
         | Some((certificateContent, _certificateLength, certificateEnd)) ->
-            if certificateEnd != Stdlib.Blob.__byteLength(certificate)
+            if certificateEnd != Stdlib.__Bytes.__byteLength(certificate)
                || certificateContent >= certificateEnd
-               || Stdlib.Blob.__getByte(certificate, certificateContent) != 48 then None
+               || Stdlib.__Bytes.__getByte(certificate, certificateContent) != 48 then None
             else
                 match Stdlib.X509.__tlv(certificate, certificateContent) with
                 | None -> None
@@ -58,7 +58,7 @@ let __subjectPublicKeyInfo(certificate: Bytes): Stdlib.Option.Option<Bytes> =
                     if tbsEnd > certificateEnd then None
                     else
                         let fieldsStart =
-                            if tbsContent < tbsEnd && Stdlib.Blob.__getByte(certificate, tbsContent) == 160 then
+                            if tbsContent < tbsEnd && Stdlib.__Bytes.__getByte(certificate, tbsContent) == 160 then
                                 Stdlib.X509.__skip(certificate, tbsContent)
                             else Some(tbsContent) in
                         match fieldsStart with
@@ -68,20 +68,20 @@ let __subjectPublicKeyInfo(certificate: Bytes): Stdlib.Option.Option<Bytes> =
                             match Stdlib.X509.__skipFields(certificate, firstField, 5) with
                             | None -> None
                             | Some(spkiStart) ->
-                                if spkiStart >= tbsEnd || Stdlib.Blob.__getByte(certificate, spkiStart) != 48 then None
+                                if spkiStart >= tbsEnd || Stdlib.__Bytes.__getByte(certificate, spkiStart) != 48 then None
                                 else
                                     match Stdlib.X509.__tlv(certificate, spkiStart) with
                                     | None -> None
                                     | Some((_content, _length, spkiEnd)) ->
                                         if spkiEnd > tbsEnd then None
                                         else Some(
-                                            Stdlib.Blob.__fromInt64List(
-                                                Stdlib.List.__takeInt(Stdlib.List.__dropInt(Stdlib.Blob.__toInt64List(certificate), Stdlib.BigInt.fromInt64(spkiStart)), Stdlib.BigInt.fromInt64(spkiEnd - spkiStart))))
+                                            Stdlib.__Bytes.__fromInt64List(
+                                                Stdlib.List.__takeInt(Stdlib.List.__dropInt(Stdlib.__Bytes.__toInt64List(certificate), Stdlib.BigInt.fromInt64(spkiStart)), Stdlib.BigInt.fromInt64(spkiEnd - spkiStart))))
 
 let __pemLines(base64: String, offset: Int64, acc: String): String =
     if offset >= Stdlib.String.__byteLength(base64) then acc
     else
-        let end_ = Stdlib.Int64.min(offset + 64, Stdlib.String.__byteLength(base64)) in
+        let end_ = Stdlib.Int64.__min(offset + 64, Stdlib.String.__byteLength(base64)) in
         Stdlib.X509.__pemLines(base64, end_, acc + Stdlib.String.__byteSlice(base64, offset, end_) + "\n")
 
 let __publicKeyPem(spki: Bytes): String =
@@ -103,7 +103,7 @@ let __pemCertificatePublicKey(pemCertificate: String): Stdlib.Result.Result<Stri
             let encoded = Stdlib.String.__byteTake(afterBegin, endIndex) in
             // PEM whitespace is removed before Base64 normalization; this is
             // the certificate parser's contract, distinct from Blob.fromBase64.
-            match Stdlib.Base64.decode(Stdlib.Blob.__removeBase64Whitespace(encoded)) with
+            match Stdlib.Base64.decode(Stdlib.__Bytes.__removeBase64Whitespace(encoded)) with
             | Error(_) -> Error("No certificates")
             | Ok(certificate) ->
                 match Stdlib.X509.__subjectPublicKeyInfo(certificate) with

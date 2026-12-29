@@ -44,7 +44,7 @@ positiveConstantModulo(21s64) = 1s64
 
 // Test bit 0 extraction (power-of-2 mask = 1)
 let testBit0 (x: Int64) : Int64 =
-  if (Stdlib.Int64.bitwiseAnd(x, 1s64)) == 0s64 then 0s64 else 1s64
+  if (Stdlib.BitwiseAnd.bitwiseAnd(x, 1s64)) == 0s64 then 0s64 else 1s64
 testBit0(0s64) = 0s64
 testBit0(1s64) = 1s64
 testBit0(2s64) = 0s64
@@ -54,7 +54,7 @@ testBit0(255s64) = 1s64
 
 // Test bit 1 extraction (power-of-2 mask = 2)
 let testBit1 (x: Int64) : Int64 =
-  if (Stdlib.Int64.bitwiseAnd(x, 2s64)) == 0s64 then 0s64 else 1s64
+  if (Stdlib.BitwiseAnd.bitwiseAnd(x, 2s64)) == 0s64 then 0s64 else 1s64
 testBit1(0s64) = 0s64
 testBit1(1s64) = 0s64
 testBit1(2s64) = 1s64
@@ -66,7 +66,7 @@ testBit1(7s64) = 1s64
 
 // Test bit 2 extraction (power-of-2 mask = 4)
 let testBit2 (x: Int64) : Int64 =
-  if (Stdlib.Int64.bitwiseAnd(x, 4s64)) == 0s64 then 0s64 else 1s64
+  if (Stdlib.BitwiseAnd.bitwiseAnd(x, 4s64)) == 0s64 then 0s64 else 1s64
 testBit2(0s64) = 0s64
 testBit2(3s64) = 0s64
 testBit2(4s64) = 1s64
@@ -76,7 +76,7 @@ testBit2(12s64) = 1s64
 
 // Test bit 3 extraction (power-of-2 mask = 8)
 let testBit3 (x: Int64) : Int64 =
-  if (Stdlib.Int64.bitwiseAnd(x, 8s64)) == 0s64 then 0s64 else 1s64
+  if (Stdlib.BitwiseAnd.bitwiseAnd(x, 8s64)) == 0s64 then 0s64 else 1s64
 testBit3(0s64) = 0s64
 testBit3(7s64) = 0s64
 testBit3(8s64) = 1s64
@@ -86,7 +86,7 @@ testBit3(24s64) = 1s64
 
 // Test bit 4 extraction (power-of-2 mask = 16)
 let testBit4 (x: Int64) : Int64 =
-  if (Stdlib.Int64.bitwiseAnd(x, 16s64)) == 0s64 then 0s64 else 1s64
+  if (Stdlib.BitwiseAnd.bitwiseAnd(x, 16s64)) == 0s64 then 0s64 else 1s64
 testBit4(0s64) = 0s64
 testBit4(15s64) = 0s64
 testBit4(16s64) = 1s64
@@ -96,7 +96,7 @@ testBit4(48s64) = 1s64
 
 // Test higher bit positions
 let testBit7 (x: Int64) : Int64 =
-  if (Stdlib.Int64.bitwiseAnd(x, 128s64)) == 0s64 then 0s64 else 1s64
+  if (Stdlib.BitwiseAnd.bitwiseAnd(x, 128s64)) == 0s64 then 0s64 else 1s64
 testBit7(0s64) = 0s64
 testBit7(127s64) = 0s64
 testBit7(128s64) = 1s64
@@ -105,7 +105,7 @@ testBit7(256s64) = 0s64
 
 // Test bit 8 (mask = 256)
 let testBit8 (x: Int64) : Int64 =
-  if (Stdlib.Int64.bitwiseAnd(x, 256s64)) == 0s64 then 0s64 else 1s64
+  if (Stdlib.BitwiseAnd.bitwiseAnd(x, 256s64)) == 0s64 then 0s64 else 1s64
 testBit8(0s64) = 0s64
 testBit8(255s64) = 0s64
 testBit8(256s64) = 1s64
@@ -120,9 +120,9 @@ testBit8(512s64) = 0s64
 
 // Extract multiple bits and combine them
 let extractBits (x: Int64) : Int64 =
-  let b0 = if (Stdlib.Int64.bitwiseAnd(x, 1s64)) == 0s64 then 0s64 else 1s64 in
-  let b1 = if (Stdlib.Int64.bitwiseAnd(x, 2s64)) == 0s64 then 0s64 else 2s64 in
-  let b2 = if (Stdlib.Int64.bitwiseAnd(x, 4s64)) == 0s64 then 0s64 else 4s64 in
+  let b0 = if (Stdlib.BitwiseAnd.bitwiseAnd(x, 1s64)) == 0s64 then 0s64 else 1s64 in
+  let b1 = if (Stdlib.BitwiseAnd.bitwiseAnd(x, 2s64)) == 0s64 then 0s64 else 2s64 in
+  let b2 = if (Stdlib.BitwiseAnd.bitwiseAnd(x, 4s64)) == 0s64 then 0s64 else 4s64 in
   b0 + b1 + b2
 
 extractBits(0s64) = 0s64
@@ -144,7 +144,7 @@ let loopWithBitTest (mask: Int64) (n: Int64) (acc: Int64) : Int64 =
   if n <= 0s64 then acc
   else
     // Loop-invariant bit test on mask
-    let hasBit = if (Stdlib.Int64.bitwiseAnd(mask, 4s64)) == 0s64 then 0s64 else 10s64 in
+    let hasBit = if (Stdlib.BitwiseAnd.bitwiseAnd(mask, 4s64)) == 0s64 then 0s64 else 10s64 in
     loopWithBitTest(mask, (n - 1s64), (acc + hasBit))
 
 // mask=4 has bit 2 set, so hasBit=10, 5 iterations = 50
@@ -217,14 +217,14 @@ mulBy63(10s64) = 630s64
 // Power-of-2 mask values that trigger TBZ/TBNZ when isPowerOf2 works
 // These masks are: 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024
 let checkPowerOf2Mask1 (x: Int64) : Int64 =
-  if (Stdlib.Int64.bitwiseAnd(x, 1s64)) != 0s64 then 1s64 else 0s64
+  if (Stdlib.BitwiseAnd.bitwiseAnd(x, 1s64)) != 0s64 then 1s64 else 0s64
 checkPowerOf2Mask1(0s64) = 0s64
 checkPowerOf2Mask1(1s64) = 1s64
 checkPowerOf2Mask1(2s64) = 0s64
 checkPowerOf2Mask1(3s64) = 1s64
 
 let checkPowerOf2Mask512 (x: Int64) : Int64 =
-  if (Stdlib.Int64.bitwiseAnd(x, 512s64)) != 0s64 then 1s64 else 0s64
+  if (Stdlib.BitwiseAnd.bitwiseAnd(x, 512s64)) != 0s64 then 1s64 else 0s64
 checkPowerOf2Mask512(0s64) = 0s64
 checkPowerOf2Mask512(511s64) = 0s64
 checkPowerOf2Mask512(512s64) = 1s64
@@ -232,7 +232,7 @@ checkPowerOf2Mask512(1023s64) = 1s64
 checkPowerOf2Mask512(1024s64) = 0s64
 
 let checkPowerOf2Mask1024 (x: Int64) : Int64 =
-  if (Stdlib.Int64.bitwiseAnd(x, 1024s64)) != 0s64 then 1s64 else 0s64
+  if (Stdlib.BitwiseAnd.bitwiseAnd(x, 1024s64)) != 0s64 then 1s64 else 0s64
 checkPowerOf2Mask1024(0s64) = 0s64
 checkPowerOf2Mask1024(1023s64) = 0s64
 checkPowerOf2Mask1024(1024s64) = 1s64

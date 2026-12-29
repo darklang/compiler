@@ -36,7 +36,7 @@ let __find(state: Stdlib.__Http2Server.State, id: Int64): Stdlib.Option.Option<S
 
 // Duplicate settings apply in wire order; a reduced initial window may be negative.
 let __settings(state: Stdlib.__Http2Server.State, payload: Bytes, position: Int64): Stdlib.Result.Result<Stdlib.__Http2Server.State, Stdlib.__Http2Server.Failure> =
-  if position == Stdlib.Blob.__byteLength(payload) then Ok({ state with wire = { state.wire with settingsSeen = true } })
+  if position == Stdlib.__Bytes.__byteLength(payload) then Ok({ state with wire = { state.wire with settingsSeen = true } })
   else
     let id = Stdlib.__TlsAlpn.__read16(payload, position) in
     let value = Stdlib.__Http2Wire.__read32(payload, position + 2) in
@@ -53,11 +53,11 @@ let __settings(state: Stdlib.__Http2Server.State, payload: Bytes, position: Int6
     next |> Stdlib.Result.andThen(fun next -> Stdlib.__Http2Server.__settings(next, payload, position + 6))
 
 let __badWindowSetting(payload: Bytes, position: Int64): Bool =
-  if position < 0 || position > Stdlib.Blob.__byteLength(payload) - 6 then false
+  if position < 0 || position > Stdlib.__Bytes.__byteLength(payload) - 6 then false
   else if Stdlib.__TlsAlpn.__read16(payload, position) == 4 && Stdlib.__Http2Wire.__read32(payload, position + 2) > 2147483647 then true
   else Stdlib.__Http2Server.__badWindowSetting(payload, position + 6)
 let applySettings(state: Stdlib.__Http2Server.State, payload: Bytes): Stdlib.Result.Result<Stdlib.__Http2Server.State, Stdlib.__Http2Server.Failure> =
-  if Stdlib.Blob.__byteLength(payload) % 6 != 0 then Error(Stdlib.__Http2Server.__connection(6, "Invalid HTTP/2 SETTINGS length"))
+  if Stdlib.__Bytes.__byteLength(payload) % 6 != 0 then Error(Stdlib.__Http2Server.__connection(6, "Invalid HTTP/2 SETTINGS length"))
   else if Stdlib.__Http2Server.__badWindowSetting(payload, 0) then Error(Stdlib.__Http2Server.__connection(3, "Invalid HTTP/2 initial window"))
   else if Stdlib.Bool.not(Stdlib.__Http2Wire.__settingsValid(payload, 0)) then Error(Stdlib.__Http2Server.__connection(1, "Invalid HTTP/2 SETTINGS value"))
   else Stdlib.__Http2Server.__settings(state, payload, 0)
@@ -78,7 +78,7 @@ let windowUpdate(state: Stdlib.__Http2Server.State, id: Int64, increment: Int64)
       else Ok(Stdlib.__Http2Server.__replace(state, { stream with window = stream.window + increment }))
 
 let __messageSize(message: Stdlib.__Http2Server.Message): Int64 =
-  match message with | Receiving(input) -> input.total | Responding(reply) -> Stdlib.Blob.__byteLength(reply.body)
+  match message with | Receiving(input) -> input.total | Responding(reply) -> Stdlib.__Bytes.__byteLength(reply.body)
 let reset(state: Stdlib.__Http2Server.State, id: Int64): Stdlib.Result.Result<Stdlib.__Http2Server.State, Stdlib.__Http2Server.Failure> =
   if id <= 0 || id % 2 != 1 || id > state.last then Error(Stdlib.__Http2Server.__connection(1, "HTTP/2 reset on idle stream"))
   else
@@ -90,21 +90,21 @@ let __response(config: Stdlib.HttpServer.Config.Config, method: String, response
   match Stdlib.Option.Option.Some(response.statusCode) with
   | None -> Error("Invalid HTTP response status")
   | Some(status) ->
-    if status < 200 || status > 599 || Stdlib.Blob.__byteLength(response.body) > 104857600 then Error("Invalid HTTP response status or body limit")
+    if status < 200 || status > 599 || Stdlib.__Bytes.__byteLength(response.body) > 104857600 then Error("Invalid HTTP response status or body limit")
     else
       let headers = Stdlib.List.filter(Stdlib.HttpServer.__standardHeaders(response.headers), fun pair ->
         let (name, _value) = pair in let lower = Stdlib.String.toLowercase(name) in Stdlib.Bool.not(Stdlib.__Http2Fields.__connectionSpecific(lower)) && lower != "content-length") in
       Stdlib.__Http2Fields.__outgoing(headers) |> Stdlib.Result.map(fun headers ->
-        let length = if status == 204 then [] else [("content-length", Stdlib.Int64.toString(Stdlib.Blob.__byteLength(response.body)))] in
-        let body = if method == "HEAD" || status == 204 || status == 304 then Stdlib.Blob.empty else response.body in
-        Stdlib.__Http2Server.Reply { method = method, fields = [(":status", Stdlib.Int64.toString(status))] @ headers @ length, body = body, position = 0, headers = false })
+        let length = if status == 204 then [] else [("content-length", Stdlib.Int64.__toString(Stdlib.__Bytes.__byteLength(response.body)))] in
+        let body = if method == "HEAD" || status == 204 || status == 304 then Stdlib.__Bytes.empty else response.body in
+        Stdlib.__Http2Server.Reply { method = method, fields = [(":status", Stdlib.Int64.__toString(status))] @ headers @ length, body = body, position = 0, headers = false })
 
 let __frame(kind: Int64, flags: Int64, id: Int64, payload: Bytes, after: Stdlib.__Http2Server.Action): Stdlib.Result.Result<Stdlib.__Http2Server.Output, Stdlib.__Http2Server.Failure> =
   Stdlib.__Http2Wire.serialize(kind, flags, id, payload) |> Stdlib.Result.mapError(fun message -> Stdlib.__Http2Server.__connection(2, message)) |> Stdlib.Result.map(fun bytes ->
     Stdlib.__Http2Server.Output { stream = id, bytes = bytes, offset = 0, after = after })
-let __queuedBytes(outputs: List<Stdlib.__Http2Server.Output>): Int64 = Stdlib.List.fold(outputs, 0, fun(total, output) -> total + Stdlib.Blob.__byteLength(output.bytes))
+let __queuedBytes(outputs: List<Stdlib.__Http2Server.Output>): Int64 = Stdlib.List.fold(outputs, 0, fun(total, output) -> total + Stdlib.__Bytes.__byteLength(output.bytes))
 let __queue(state: Stdlib.__Http2Server.State, output: Stdlib.__Http2Server.Output): Stdlib.Result.Result<Stdlib.__Http2Server.State, Stdlib.__Http2Server.Failure> =
-  if Stdlib.List.__lengthInt(state.outputs) >= 256z || Stdlib.__Http2Server.__queuedBytes(state.outputs) + Stdlib.Blob.__byteLength(output.bytes) > 262144 then Error(Stdlib.__Http2Server.__connection(11, "HTTP/2 control output budget exhausted"))
+  if Stdlib.List.__lengthInt(state.outputs) >= 256z || Stdlib.__Http2Server.__queuedBytes(state.outputs) + Stdlib.__Bytes.__byteLength(output.bytes) > 262144 then Error(Stdlib.__Http2Server.__connection(11, "HTTP/2 control output budget exhausted"))
   else Ok({ state with outputs = state.outputs @ [output] })
 
 // Reserve credit once, keeping the same serialized frame through partial writes.
@@ -115,7 +115,7 @@ let scheduleData(state: Stdlib.__Http2Server.State, id: Int64): Stdlib.Result.Re
     | Some(stream) -> match stream.message with
       | Receiving(_) -> Ok(state)
       | Responding(reply) ->
-        let remaining = Stdlib.Blob.__byteLength(reply.body) - reply.position in
+        let remaining = Stdlib.__Bytes.__byteLength(reply.body) - reply.position in
         if Stdlib.Bool.not(reply.headers) || remaining <= 0 || stream.window <= 0 || state.wire.sendConnection <= 0 then Ok(state)
         else
           let maximum = if state.wire.maximum < 16384 then state.wire.maximum else 16384 in
@@ -134,14 +134,14 @@ let scheduleData(state: Stdlib.__Http2Server.State, id: Int64): Stdlib.Result.Re
 // Serialize the whole header block before publishing its shared encoder state.
 // A partial write must finish every CONTINUATION before another stream's frame.
 let __headerFrames(id: Int64, bytes: Bytes, position: Int64, maximum: Int64, ended: Bool, blocks: List<Bytes>): Stdlib.Result.Result<Bytes, Stdlib.__Http2Server.Failure> =
-  let remaining = Stdlib.Blob.__byteLength(bytes) - position in
+  let remaining = Stdlib.__Bytes.__byteLength(bytes) - position in
   let size = if remaining < maximum then remaining else maximum in
   let first = position == 0 in
   let final = size == remaining in
   let flags = (if final then 4 else 0) + (if first && ended then 1 else 0) in
   Stdlib.__Http2Wire.serialize((if first then 1 else 9), flags, id, Stdlib.__Http2Wire.__slice(bytes, position, size)) |> Stdlib.Result.mapError(fun message -> Stdlib.__Http2Server.__connection(2, message)) |> Stdlib.Result.andThen(fun frame ->
     let blocks = Stdlib.List.prepend(blocks, frame) in
-    if final then Ok(Stdlib.Blob.concat(Stdlib.List.reverse(blocks)))
+    if final then Ok(Stdlib.__Bytes.concat(Stdlib.List.reverse(blocks)))
     else Stdlib.__Http2Server.__headerFrames(id, bytes, position + size, maximum, ended, blocks))
 
 let scheduleHeaders(state: Stdlib.__Http2Server.State, id: Int64): Stdlib.Result.Result<Stdlib.__Http2Server.State, Stdlib.__Http2Server.Failure> =
@@ -159,7 +159,7 @@ let scheduleHeaders(state: Stdlib.__Http2Server.State, id: Int64): Stdlib.Result
           if Stdlib.Bool.not(permitted) then Error(Stdlib.__Http2Server.__stream(id, 2, "HTTP/2 peer header list limit exceeded"))
           else
             Stdlib.__Hpack.encodeDynamic(state.wire.encoder, reply.fields) |> Stdlib.Result.mapError(fun message -> Stdlib.__Http2Server.__stream(id, 2, message)) |> Stdlib.Result.andThen(fun encoded ->
-              let ended = Stdlib.Blob.__byteLength(reply.body) == 0 in
+              let ended = Stdlib.__Bytes.__byteLength(reply.body) == 0 in
               let maximum = if state.wire.maximum < 16384 then state.wire.maximum else 16384 in
               Stdlib.__Http2Server.__headerFrames(id, encoded.bytes, 0, maximum, ended, []) |> Stdlib.Result.map(fun bytes ->
                 { state with wire = { state.wire with encoder = encoded.state }, current = Some(Stdlib.__Http2Server.Output { stream = id, bytes = bytes, offset = 0, after = Stdlib.__Http2Server.Action.Headers((id, ended)) }) }))
@@ -202,7 +202,7 @@ let pollOutput(state: Stdlib.__Http2Server.State, writer: Bytes -> Stdlib.Result
   match state.current with
   | None -> Ok(state)
   | Some(output) ->
-    let length = Stdlib.Blob.__byteLength(output.bytes) in
+    let length = Stdlib.__Bytes.__byteLength(output.bytes) in
     if output.offset < 0 || output.offset > length then Error(Stdlib.__Http2Server.__connection(2, "Invalid HTTP/2 output offset"))
     else if output.offset == length then
       flush() |> Stdlib.Result.mapError(fun message -> Stdlib.__Http2Server.__connection(2, message)) |> Stdlib.Result.andThen(fun done ->
@@ -242,36 +242,36 @@ let schedule(state: Stdlib.__Http2Server.State): Stdlib.Result.Result<Stdlib.__H
 
 // Preserve wire error scope before generic validation flattens it to a string.
 let __validateFrame(frame: Stdlib.__Http2Wire.Frame): Stdlib.Result.Result<Unit, Stdlib.__Http2Server.Failure> =
-  let length = Stdlib.Blob.__byteLength(frame.payload) in
+  let length = Stdlib.__Bytes.__byteLength(frame.payload) in
   if ((frame.kind == 2 && length != 5) || (frame.kind == 3 && length != 4) || (frame.kind == 6 && length != 8) ||
       (frame.kind == 7 && length < 8) || (frame.kind == 8 && length != 4) ||
-      (frame.kind == 4 && (length % 6 != 0 || (Stdlib.Int64.bitwiseAnd(frame.flags, 1) != 0 && length != 0)))) then
+      (frame.kind == 4 && (length % 6 != 0 || (Stdlib.Int64.__bitwiseAnd(frame.flags, 1) != 0 && length != 0)))) then
     Error(Stdlib.__Http2Server.__connection(6, "Invalid HTTP/2 frame length"))
   else if frame.kind == 8 then Ok()
   else if (if frame.kind == 4 && frame.streamId == 0 then Stdlib.__Http2Server.__badWindowSetting(frame.payload, 0) else false) then
     Error(Stdlib.__Http2Server.__connection(3, "Invalid HTTP/2 initial window"))
-  else if frame.kind == 2 && frame.streamId != 0 && Stdlib.Int64.bitwiseAnd(Stdlib.__Http2Wire.__read32(frame.payload, 0), 2147483647) == frame.streamId then
+  else if frame.kind == 2 && frame.streamId != 0 && Stdlib.Int64.__bitwiseAnd(Stdlib.__Http2Wire.__read32(frame.payload, 0), 2147483647) == frame.streamId then
     Error(Stdlib.__Http2Server.__stream(frame.streamId, 1, "HTTP/2 stream depends on itself"))
   else Stdlib.__Http2Wire.validate(frame) |> Stdlib.Result.mapError(fun message -> Stdlib.__Http2Server.__connection(1, message))
 
 let parseFrame(state: Stdlib.__Http2Server.State): Stdlib.Result.Result<Stdlib.Option.Option<Stdlib.__Http2Server.Next>, Stdlib.__Http2Server.Failure> =
   let bytes = state.wire.pending in
-  let available = Stdlib.Blob.__byteLength(bytes) in
+  let available = Stdlib.__Bytes.__byteLength(bytes) in
   if state.preface || Stdlib.Option.isSome(state.current) then Ok(None)
   else if available < 9 then Ok(None)
   else
-    let length = Stdlib.Blob.__getByte(bytes, 0) * 65536 + Stdlib.Blob.__getByte(bytes, 1) * 256 + Stdlib.Blob.__getByte(bytes, 2) in
+    let length = Stdlib.__Bytes.__getByte(bytes, 0) * 65536 + Stdlib.__Bytes.__getByte(bytes, 1) * 256 + Stdlib.__Bytes.__getByte(bytes, 2) in
     if length > 16384 then Error(Stdlib.__Http2Server.__connection(6, "HTTP/2 frame exceeds receive limit"))
     else if available < length + 9 then Ok(None)
     else if state.wire.frames >= 16384 then Error(Stdlib.__Http2Server.__connection(11, "HTTP/2 frame budget exhausted"))
     else
-      let frame = Stdlib.__Http2Wire.Frame { kind = Stdlib.Blob.__getByte(bytes, 3), flags = Stdlib.Blob.__getByte(bytes, 4),
-        streamId = Stdlib.Int64.bitwiseAnd(Stdlib.__Http2Wire.__read32(bytes, 5), 2147483647), payload = Stdlib.__Http2Wire.__slice(bytes, 9, length) } in
+      let frame = Stdlib.__Http2Wire.Frame { kind = Stdlib.__Bytes.__getByte(bytes, 3), flags = Stdlib.__Bytes.__getByte(bytes, 4),
+        streamId = Stdlib.Int64.__bitwiseAnd(Stdlib.__Http2Wire.__read32(bytes, 5), 2147483647), payload = Stdlib.__Http2Wire.__slice(bytes, 9, length) } in
       let ordered = match state.continuation with
         | None -> frame.kind != 9
         | Some(block) -> frame.kind == 9 && frame.streamId == block.id in
       if Stdlib.Bool.not(ordered) then Error(Stdlib.__Http2Server.__connection(1, "Interleaved HTTP/2 header block"))
-      else if Stdlib.Bool.not(state.wire.settingsSeen) && (frame.kind != 4 || Stdlib.Int64.bitwiseAnd(frame.flags, 1) != 0) then
+      else if Stdlib.Bool.not(state.wire.settingsSeen) && (frame.kind != 4 || Stdlib.Int64.__bitwiseAnd(frame.flags, 1) != 0) then
         Error(Stdlib.__Http2Server.__connection(1, "HTTP/2 peer must start with SETTINGS"))
       else
         let next = { state with wire = { state.wire with pending = Stdlib.__Http2Wire.__slice(bytes, length + 9, available - length - 9), frames = state.wire.frames + 1 } } in
@@ -285,17 +285,17 @@ let parseFrame(state: Stdlib.__Http2Server.State): Stdlib.Result.Result<Stdlib.O
 let control(state: Stdlib.__Http2Server.State, frame: Stdlib.__Http2Wire.Frame): Stdlib.Result.Result<Stdlib.__Http2Server.State, Stdlib.__Http2Server.Failure> =
   Stdlib.__Http2Server.__validateFrame(frame) |> Stdlib.Result.andThen(fun _unit ->
     if frame.kind == 4 then
-      if Stdlib.Int64.bitwiseAnd(frame.flags, 1) != 0 then Ok(state)
+      if Stdlib.Int64.__bitwiseAnd(frame.flags, 1) != 0 then Ok(state)
       else Stdlib.__Http2Server.applySettings(state, frame.payload) |> Stdlib.Result.andThen(fun next ->
-        Stdlib.__Http2Server.__frame(4, 1, 0, Stdlib.Blob.empty, Stdlib.__Http2Server.Action.Nothing) |> Stdlib.Result.andThen(fun output -> Stdlib.__Http2Server.__queue(next, output)))
+        Stdlib.__Http2Server.__frame(4, 1, 0, Stdlib.__Bytes.empty, Stdlib.__Http2Server.Action.Nothing) |> Stdlib.Result.andThen(fun output -> Stdlib.__Http2Server.__queue(next, output)))
     else if frame.kind == 6 then
-      if Stdlib.Int64.bitwiseAnd(frame.flags, 1) != 0 then Ok(state)
+      if Stdlib.Int64.__bitwiseAnd(frame.flags, 1) != 0 then Ok(state)
       else Stdlib.__Http2Server.__frame(6, 1, 0, frame.payload, Stdlib.__Http2Server.Action.Nothing) |> Stdlib.Result.andThen(fun output -> Stdlib.__Http2Server.__queue(state, output))
-    else if frame.kind == 8 then Stdlib.__Http2Server.windowUpdate(state, frame.streamId, Stdlib.Int64.bitwiseAnd(Stdlib.__Http2Wire.__read32(frame.payload, 0), 2147483647))
+    else if frame.kind == 8 then Stdlib.__Http2Server.windowUpdate(state, frame.streamId, Stdlib.Int64.__bitwiseAnd(Stdlib.__Http2Wire.__read32(frame.payload, 0), 2147483647))
     else if frame.kind == 3 then Stdlib.__Http2Server.reset(state, frame.streamId)
     else if frame.kind == 2 then Ok(state)
     else if frame.kind == 7 then
-      let last = Stdlib.Int64.bitwiseAnd(Stdlib.__Http2Wire.__read32(frame.payload, 0), 2147483647) in
+      let last = Stdlib.Int64.__bitwiseAnd(Stdlib.__Http2Wire.__read32(frame.payload, 0), 2147483647) in
       let increased = match state.wire.goAway with | None -> false | Some(previous) -> last > previous in
       if increased then Error(Stdlib.__Http2Server.__connection(1, "HTTP/2 GOAWAY limit increased"))
       else Ok({ state with draining = true, wire = { state.wire with goAway = Some(last) } })
@@ -303,12 +303,12 @@ let control(state: Stdlib.__Http2Server.State, frame: Stdlib.__Http2Wire.Frame):
 
 let consumePreface(state: Stdlib.__Http2Server.State): Stdlib.Result.Result<Stdlib.Option.Option<Stdlib.__Http2Server.State>, Stdlib.__Http2Server.Failure> =
   let bytes = state.wire.pending in
-  let length = Stdlib.Blob.__byteLength(bytes) in
+  let length = Stdlib.__Bytes.__byteLength(bytes) in
   if Stdlib.Bool.not(state.preface) then Ok(Some(state))
   else if Stdlib.Bool.not(Stdlib.__Http2Wire.isPrefacePrefix(bytes, 0)) then Error(Stdlib.__Http2Server.__connection(1, "Invalid HTTP/2 preface"))
   else if length < 24 then Ok(None)
   else
-    let settings = Stdlib.Blob.__fromInt64List([0, 3, 0, 0, 0, 32, 0, 6, 0, 1, 0, 0]) in
+    let settings = Stdlib.__Bytes.__fromInt64List([0, 3, 0, 0, 0, 32, 0, 6, 0, 1, 0, 0]) in
     let next = { state with preface = false, wire = { state.wire with pending = Stdlib.__Http2Wire.__slice(bytes, 24, length - 24) } } in
     Stdlib.__Http2Server.__frame(4, 0, 0, settings, Stdlib.__Http2Server.Action.Nothing) |> Stdlib.Result.andThen(fun output -> Stdlib.__Http2Server.__queue(next, output)) |> Stdlib.Result.map(fun next -> Some(next))
 
@@ -321,26 +321,26 @@ let receiveHeaders(state: Stdlib.__Http2Server.State, frame: Stdlib.__Http2Wire.
       else if frame.streamId <= 0 || frame.streamId % 2 != 1 then Error(Stdlib.__Http2Server.__connection(1, "Invalid HTTP/2 client stream"))
       else Stdlib.__Http2Server.__validateFrame(frame) |> Stdlib.Result.map(fun _unit ->
         Stdlib.__Http2Server.Block { id = frame.streamId, bytes = Stdlib.__Http2Wire.content(frame),
-          ended = Stdlib.Int64.bitwiseAnd(frame.flags, 1) != 0, fresh = frame.streamId > state.last })
+          ended = Stdlib.Int64.__bitwiseAnd(frame.flags, 1) != 0, fresh = frame.streamId > state.last })
     else if frame.kind == 9 then
       match state.continuation with
       | None -> Error(Stdlib.__Http2Server.__connection(1, "Unexpected HTTP/2 CONTINUATION"))
       | Some(block) ->
         if block.id != frame.streamId then Error(Stdlib.__Http2Server.__connection(1, "Interleaved HTTP/2 header block"))
-        else Ok({ block with bytes = Stdlib.Blob.concat([block.bytes, frame.payload]) })
+        else Ok({ block with bytes = Stdlib.__Bytes.concat([block.bytes, frame.payload]) })
     else Error(Stdlib.__Http2Server.__connection(1, "Expected HTTP/2 header frame")) in
   block |> Stdlib.Result.andThen(fun block ->
-    if Stdlib.Blob.__byteLength(block.bytes) > 65536 then Error(Stdlib.__Http2Server.__connection(9, "HTTP/2 compressed header limit exceeded"))
+    if Stdlib.__Bytes.__byteLength(block.bytes) > 65536 then Error(Stdlib.__Http2Server.__connection(9, "HTTP/2 compressed header limit exceeded"))
     else
       let next = if frame.kind == 1 && block.fresh then { state with last = block.id, opened = state.opened + 1 } else state in
-      if Stdlib.Int64.bitwiseAnd(frame.flags, 4) == 0 then Ok(({ next with continuation = Some(block) }, None))
+      if Stdlib.Int64.__bitwiseAnd(frame.flags, 4) == 0 then Ok(({ next with continuation = Some(block) }, None))
       else
         Stdlib.__Hpack.decode(next.wire.decoder, block.bytes) |> Stdlib.Result.mapError(fun message -> Stdlib.__Http2Server.__connection(9, message)) |> Stdlib.Result.map(fun decoded ->
           let next = { next with continuation = None, wire = { next.wire with decoder = decoded.state } } in
           (next, Some(Stdlib.__Http2Server.Decoded { id = block.id, fields = decoded.headers, ended = block.ended, fresh = block.fresh }))))
 
 let __goAway(state: Stdlib.__Http2Server.State, code: Int64, fatal: Bool): Stdlib.Result.Result<Stdlib.__Http2Server.State, Stdlib.__Http2Server.Failure> =
-  let payload = Stdlib.Blob.concat([Stdlib.__Http2Wire.__u32(state.accepted), Stdlib.__Http2Wire.__u32(code)]) in
+  let payload = Stdlib.__Bytes.concat([Stdlib.__Http2Wire.__u32(state.accepted), Stdlib.__Http2Wire.__u32(code)]) in
   let after = if fatal then Stdlib.__Http2Server.Action.Stop else Stdlib.__Http2Server.Action.Nothing in
   let next = { state with draining = true, outputs = if fatal then [] else state.outputs } in
   Stdlib.__Http2Server.__frame(7, 0, 0, payload, after) |> Stdlib.Result.andThen(fun output -> Stdlib.__Http2Server.__queue(next, output))
@@ -357,7 +357,7 @@ let __reply(context: Stdlib.__Http2Server.Context, state: Stdlib.__Http2Server.S
     | Ok(reply) -> Ok(reply)
     | Error(_) -> Stdlib.__Http2Server.__response(context.config, method, Stdlib.Http.responseWithText(500s64, "500 Internal Server Error")) in
   reply |> Stdlib.Result.mapError(fun message -> Stdlib.__Http2Server.__connection(2, message)) |> Stdlib.Result.andThen(fun reply ->
-    let total = state.total - Stdlib.__Http2Server.__messageSize(stream.message) + Stdlib.Blob.__byteLength(reply.body) in
+    let total = state.total - Stdlib.__Http2Server.__messageSize(stream.message) + Stdlib.__Bytes.__byteLength(reply.body) in
     if total > 104857600 then Error(Stdlib.__Http2Server.__connection(11, "HTTP/2 retained body budget exhausted"))
     else Ok(Stdlib.__Http2Server.__replace({ state with total = total }, { stream with deadline = now + 30000, message = Stdlib.__Http2Server.Message.Responding(reply) })))
 
@@ -372,7 +372,7 @@ let dispatch(context: Stdlib.__Http2Server.Context, state: Stdlib.__Http2Server.
         let valid = match input.expected with | None -> true | Some(expected) -> expected == input.total in
         if Stdlib.Bool.not(valid) then Error(Stdlib.__Http2Server.__stream(id, 1, "HTTP/2 Content-Length mismatch"))
         else
-          let request = Stdlib.Http.Request { method = input.head.method, url = input.head.url, headers = Stdlib.List.prepend(input.head.headers, ("x-http-method", input.head.method)), body = Stdlib.Blob.concat(Stdlib.List.reverse(input.blocks)) } in
+          let request = Stdlib.Http.Request { method = input.head.method, url = input.head.url, headers = Stdlib.List.prepend(input.head.headers, ("x-http-method", input.head.method)), body = Stdlib.__Bytes.concat(Stdlib.List.reverse(input.blocks)) } in
           Stdlib.__Http2Server.__reply(context, state, stream, input.head.method, context.handler(request), now)
 
 let applyHeaders(context: Stdlib.__Http2Server.Context, state: Stdlib.__Http2Server.State, head: Stdlib.__Http2Server.Decoded, now: Int64): Stdlib.Result.Result<Stdlib.__Http2Server.State, Stdlib.__Http2Server.Failure> =
@@ -409,7 +409,7 @@ let __body(context: Stdlib.__Http2Server.Context, state: Stdlib.__Http2Server.St
   else match stream.message with
     | Responding(_) -> Ok(Stdlib.__Http2Server.__replace(state, { stream with ended = ended }))
     | Receiving(input) ->
-      let size = Stdlib.Blob.__byteLength(bytes) in
+      let size = Stdlib.__Bytes.__byteLength(bytes) in
       let total = input.total + size in
       if total > context.limit then Stdlib.__Http2Server.__reply(context, state, { stream with ended = ended }, input.head.method, Stdlib.Http.responseWithText(413s64, "413 Payload Too Large"), now)
       else if state.total + size > 104857600 then Error(Stdlib.__Http2Server.__connection(11, "HTTP/2 retained body budget exhausted"))
@@ -426,7 +426,7 @@ let __body(context: Stdlib.__Http2Server.Context, state: Stdlib.__Http2Server.St
 let receiveData(context: Stdlib.__Http2Server.Context, state: Stdlib.__Http2Server.State, frame: Stdlib.__Http2Wire.Frame, now: Int64): Stdlib.Result.Result<Stdlib.__Http2Server.State, Stdlib.__Http2Server.Failure> =
   if frame.kind != 0 then Error(Stdlib.__Http2Server.__connection(1, "Expected HTTP/2 DATA"))
   else Stdlib.__Http2Server.__validateFrame(frame) |> Stdlib.Result.andThen(fun _unit ->
-    let size = Stdlib.Blob.__byteLength(frame.payload) in
+    let size = Stdlib.__Bytes.__byteLength(frame.payload) in
     if frame.streamId % 2 != 1 || frame.streamId > state.last then Error(Stdlib.__Http2Server.__connection(1, "HTTP/2 DATA on idle stream"))
     else if size > state.receiveConnection then Error(Stdlib.__Http2Server.__connection(3, "HTTP/2 receive connection window exceeded"))
     else
@@ -439,7 +439,7 @@ let receiveData(context: Stdlib.__Http2Server.Context, state: Stdlib.__Http2Serv
           else
             let stream = { stream with receiveWindow = stream.receiveWindow - size } in
             let charged = Stdlib.__Http2Server.__replace(charged, stream) in
-            let ended = Stdlib.Int64.bitwiseAnd(frame.flags, 1) != 0 in
+            let ended = Stdlib.Int64.__bitwiseAnd(frame.flags, 1) != 0 in
             let received = Stdlib.__Http2Server.__body(context, charged, stream, Stdlib.__Http2Wire.content(frame), ended, now) in
             Stdlib.__Http2Server.__recover(charged, received) |> Stdlib.Result.andThen(fun next ->
               match Stdlib.__Http2Server.__find(next, stream.id) with
@@ -488,13 +488,13 @@ let __input(context: Stdlib.__Http2Server.Context, state: Stdlib.__Http2Server.S
 let immediate(state: Stdlib.__Http2Server.State): Bool =
   if Stdlib.Option.isSome(state.current) || state.stopped then false
   else if state.outputs != [] then true
-  else if state.preface then Stdlib.Blob.__byteLength(state.wire.pending) >= 24 || Stdlib.Bool.not(Stdlib.__Http2Wire.isPrefacePrefix(state.wire.pending, 0))
+  else if state.preface then Stdlib.__Bytes.__byteLength(state.wire.pending) >= 24 || Stdlib.Bool.not(Stdlib.__Http2Wire.isPrefacePrefix(state.wire.pending, 0))
   else
     let bytes = state.wire.pending in
-    if Stdlib.Blob.__byteLength(bytes) < 9 then false
+    if Stdlib.__Bytes.__byteLength(bytes) < 9 then false
     else
-      let length = Stdlib.Blob.__getByte(bytes, 0) * 65536 + Stdlib.Blob.__getByte(bytes, 1) * 256 + Stdlib.Blob.__getByte(bytes, 2) in
-      length > 16384 || Stdlib.Blob.__byteLength(bytes) >= length + 9
+      let length = Stdlib.__Bytes.__getByte(bytes, 0) * 65536 + Stdlib.__Bytes.__getByte(bytes, 1) * 256 + Stdlib.__Bytes.__getByte(bytes, 2) in
+      length > 16384 || Stdlib.__Bytes.__byteLength(bytes) >= length + 9
 
 // Flush the current frame and publish its action before reading another frame.
 let poll(context: Stdlib.__Http2Server.Context, transport: Stdlib.__HttpTransport.Transport, state: Stdlib.__Http2Server.State, now: Int64): Stdlib.Result.Result<Stdlib.__Http2Server.State, Stdlib.__Http2Server.Failure> =
@@ -507,26 +507,26 @@ let poll(context: Stdlib.__Http2Server.Context, transport: Stdlib.__HttpTranspor
       match available with
       | None -> Stdlib.__Http2Server.schedule(state)
       | Some(bytes) ->
-        let size = Stdlib.Blob.__byteLength(bytes) in
+        let size = Stdlib.__Bytes.__byteLength(bytes) in
         if size == 0 then Error(Stdlib.__Http2Server.__connection(2, "HTTP/2 connection ended"))
-        else if size > 16384 || Stdlib.Blob.__byteLength(state.wire.pending) + size > 65536 then Error(Stdlib.__Http2Server.__connection(11, "HTTP/2 input budget exceeded"))
+        else if size > 16384 || Stdlib.__Bytes.__byteLength(state.wire.pending) + size > 65536 then Error(Stdlib.__Http2Server.__connection(11, "HTTP/2 input budget exceeded"))
         else
-          let next = { state with wire = { state.wire with pending = Stdlib.Blob.concat([state.wire.pending, bytes]) } } in
+          let next = { state with wire = { state.wire with pending = Stdlib.__Bytes.concat([state.wire.pending, bytes]) } } in
           Stdlib.__Http2Server.__input(context, next, now) |> Stdlib.Result.andThen(Stdlib.__Http2Server.schedule)))
 
 let deadline(previous: Stdlib.__Http2Server.State, state: Stdlib.__Http2Server.State, deadline: Int64, now: Int64): Int64 =
   let before = match previous.current with | None -> -1 | Some(output) -> output.offset in
   let after = match state.current with | None -> -1 | Some(output) -> output.offset in
-  let progressed = before != after || state.wire.frames != previous.wire.frames || state.preface != previous.preface || Stdlib.Blob.__byteLength(state.wire.pending) != Stdlib.Blob.__byteLength(previous.wire.pending) in
+  let progressed = before != after || state.wire.frames != previous.wire.frames || state.preface != previous.preface || Stdlib.__Bytes.__byteLength(state.wire.pending) != Stdlib.__Bytes.__byteLength(previous.wire.pending) in
   if Stdlib.Bool.not(state.wire.settingsSeen) then deadline
   else if Stdlib.Option.isSome(state.continuation) then
     if Stdlib.Option.isNone(previous.continuation) then now + 10000 else deadline
   else if Stdlib.Option.isSome(previous.continuation) then now + 30000
-  else if Stdlib.Blob.__byteLength(state.wire.pending) > 0 && Stdlib.Bool.not(Stdlib.__Http2Server.immediate(state)) then
-    if Stdlib.Blob.__byteLength(previous.wire.pending) == 0 then now + 10000 else deadline
+  else if Stdlib.__Bytes.__byteLength(state.wire.pending) > 0 && Stdlib.Bool.not(Stdlib.__Http2Server.immediate(state)) then
+    if Stdlib.__Bytes.__byteLength(previous.wire.pending) == 0 then now + 10000 else deadline
   else if progressed then now + 30000 else deadline
 
 let retained(state: Stdlib.__Http2Server.State): Int64 =
-  let block = match state.continuation with | None -> 0 | Some(block) -> Stdlib.Blob.__byteLength(block.bytes) in
-  let output = match state.current with | None -> 0 | Some(output) -> Stdlib.Blob.__byteLength(output.bytes) in
-  state.total + Stdlib.Blob.__byteLength(state.wire.pending) + block + output + Stdlib.__Http2Server.__queuedBytes(state.outputs)
+  let block = match state.continuation with | None -> 0 | Some(block) -> Stdlib.__Bytes.__byteLength(block.bytes) in
+  let output = match state.current with | None -> 0 | Some(output) -> Stdlib.__Bytes.__byteLength(output.bytes) in
+  state.total + Stdlib.__Bytes.__byteLength(state.wire.pending) + block + output + Stdlib.__Http2Server.__queuedBytes(state.outputs)

@@ -76,12 +76,12 @@ def main() -> None:
         source = directory / "client.dark"
         if response_mode == "stream":
             operation = f'''    let authorities = if host == "badroot" then [] else roots in
-    match Stdlib.HttpClient.__streamTrustedWithRoots(authorities, "GET", "https://localhost:{port}/", [], Stdlib.Blob.empty) with
+    match Stdlib.HttpClient.__streamTrustedWithRoots(authorities, "GET", "https://localhost:{port}/", [], Stdlib.__Bytes.empty) with
     | Error(_) -> Stdlib.printLine("TLS failed: stream request")
     | Ok(response) ->
-      let bytes = Stdlib.Stream.toBlob(response.body) in
+      let bytes = Stdlib.Stream.__toBlob(response.body) in
       let _ = Stdlib.Stream.close(response.body) in
-      if response.statusCode == 200 && Stdlib.Blob.length(bytes) > 0 then
+      if response.statusCode == 200 && Stdlib.__Bytes.length(bytes) > 0 then
         Stdlib.printLine("TLS OK")
       else Stdlib.printLine("Unexpected HTTP response")
 '''
@@ -95,7 +95,7 @@ def main() -> None:
       match response with
       | Error(message) -> Stdlib.printLine ("TLS failed: " + message)
       | Ok(bytes) ->
-        match Stdlib.Blob.toString(bytes) with
+        match Stdlib.__Bytes.toString(bytes) with
         | Error(_) -> Stdlib.printLine("Response is not text")
         | Ok(text) ->
           if Stdlib.String.contains(text, "HTTP/1.0 200") ||

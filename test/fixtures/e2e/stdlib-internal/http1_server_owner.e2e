@@ -9,8 +9,8 @@ let prepared (input: String) (response: Stdlib.Http.Response) (count: Int64) : (
   let next = Stdlib.__Http1Server.prepare(context, owner, 1s64, buffer) in
   let result = match next.phase with
     | Output(output) ->
-      let after = match output.after with | Close -> "closed" | Request(bytes) -> Stdlib.Blob.toString(bytes) |> Stdlib.Result.withDefault("invalid") | Continue(_) -> "continue" in
-      (Stdlib.Blob.toString(output.bytes) |> Stdlib.Result.withDefault("invalid"), after, next.requests)
+      let after = match output.after with | Close -> "closed" | Request(bytes) -> Stdlib.Utf8.decode(bytes) |> Stdlib.Result.withDefault("invalid") | Continue(_) -> "continue" in
+      (Stdlib.Utf8.decode(output.bytes) |> Stdlib.Result.withDefault("invalid"), after, next.requests)
     | AwaitRequest(_) -> ("pending", "pending", next.requests)
     | _ -> ("unexpected", "unexpected", next.requests) in
   let _ = Stdlib.__Network.closeTcp(connection) in result

@@ -18,8 +18,8 @@ Stdlib.Add.add(5s64, 3s64) = 8s64
 2.0 ** 100000.0 = Builtin.testInfinity
 
 // unary `-` works on every signed integer type and Float
--(Stdlib.Int8.add(2s8, 3s8)) = -5s8
--(Stdlib.Float64.add(1.0, 1.5)) = -2.5
+-(Stdlib.Add.add(2s8, 3s8)) = -5s8
+-(Stdlib.Add.add(1.0, 1.5)) = -2.5
 // @compiler blocked: compiler-gap
 5s64 + (Builtin.testRuntimeError("error")) = error="Uncaught exception: error"
 // @compiler blocked: compiler-gap

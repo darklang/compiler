@@ -9,11 +9,11 @@ Stdlib.DateTime.fromMilliseconds (-9223372036854776s64) = error="DateTime out of
 Stdlib.DateTime.fromMilliseconds(9223372036854776s64) = error="DateTime out of range (years -290308 to 294247): 9223372036854776"
 Stdlib.DateTime.addMilliseconds((Stdlib.DateTime.fromMilliseconds(9223372036854775s64)), 1s64) = error="DateTime out of range (years -290308 to 294247): 1"
 Stdlib.DateTime.subtractMilliseconds((Stdlib.DateTime.fromMilliseconds (-9223372036854775s64)), 1s64) = error="DateTime out of range (years -290308 to 294247): -1"
-Stdlib.DateTime.add((Stdlib.DateTime.fromMicroseconds(0s64)), 1s64, 1000000s64) = Stdlib.DateTime.fromSeconds(1s64)
-Stdlib.DateTime.toString (Stdlib.DateTime.fromMicroseconds(9223372036854775807s64)) = "+294247-01-10T04:00:54.775807Z"
-Stdlib.DateTime.toString (Stdlib.DateTime.fromMicroseconds (-9223372036854775808s64)) = "-290308-12-21T19:59:05.224192Z"
-Stdlib.DateTime.toString (Stdlib.DateTime.fromSeconds (-62198755200s64)) = "-0001-01-01T00:00:00Z"
-Stdlib.DateTime.toString (Stdlib.DateTime.fromSeconds(253402300800s64)) = "+10000-01-01T00:00:00Z"
+Stdlib.DateTime.__add((Stdlib.DateTime.__fromMicroseconds(0s64)), 1s64, 1000000s64) = Stdlib.DateTime.fromSeconds(1s64)
+Stdlib.display (Stdlib.DateTime.__fromMicroseconds(9223372036854775807s64)) = "+294247-01-10T04:00:54.775807Z"
+Stdlib.display (Stdlib.DateTime.__fromMicroseconds (-9223372036854775808s64)) = "-290308-12-21T19:59:05.224192Z"
+Stdlib.display (Stdlib.DateTime.fromSeconds (-62198755200s64)) = "-0001-01-01T00:00:00Z"
+Stdlib.display (Stdlib.DateTime.fromSeconds(253402300800s64)) = "+10000-01-01T00:00:00Z"
 Stdlib.DateTime.toStringISO8601BasicDate (Stdlib.DateTime.fromSeconds (-62198755200s64)) = "-00010101"
-Stdlib.DateTime.toString (Stdlib.DateTime.fromMicroseconds(1s64)) = "1970-01-01T00:00:00.000001Z"
-Stdlib.DateTime.toMicroseconds (Builtin.unwrap (Stdlib.DateTime.parse("0000-02-29"))) = -62162121600000000s64
+Stdlib.display (Stdlib.DateTime.__fromMicroseconds(1s64)) = "1970-01-01T00:00:00.000001Z"
+Stdlib.DateTime.__toMicroseconds (Builtin.unwrap (Stdlib.DateTime.parse("0000-02-29"))) = -62162121600000000s64

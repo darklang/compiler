@@ -26,12 +26,12 @@ val __emptyExtensions = Stdlib.__X509Chain.Extensions {
   serverAuth = None, basicSeen = false, usageSeen = false, ekuSeen = false }
 
 let __sameAt(a: Bytes, b: Bytes, index: Int64): Bool =
-  if index == Stdlib.Blob.__byteLength(a) then true
-  else if Stdlib.Blob.__getByte(a, index) != Stdlib.Blob.__getByte(b, index) then false
+  if index == Stdlib.__Bytes.__byteLength(a) then true
+  else if Stdlib.__Bytes.__getByte(a, index) != Stdlib.__Bytes.__getByte(b, index) then false
   else Stdlib.__X509Chain.__sameAt(a, b, index + 1)
 
 let __same(a: Bytes, b: Bytes): Bool =
-  Stdlib.Blob.__byteLength(a) == Stdlib.Blob.__byteLength(b) &&
+  Stdlib.__Bytes.__byteLength(a) == Stdlib.__Bytes.__byteLength(b) &&
   Stdlib.__X509Chain.__sameAt(a, b, 0)
 
 let __raw(data: Bytes, start: Int64, item: Stdlib.__X509Identity.Tlv): Bytes =
@@ -41,7 +41,7 @@ let __algorithm(data: Bytes, item: Stdlib.__X509Identity.Tlv): Stdlib.Result.Res
   match Stdlib.__X509Identity.__expect(data, item.content, item.end_, 6) with
   | Error(_) -> Error("Invalid X.509 signature algorithm")
   | Ok(oid) ->
-      let encoded = Stdlib.Blob.toHex(
+      let encoded = Stdlib.__Bytes.toHex(
                       Stdlib.__X509Identity.__slice(data, oid.content, oid.end_)) in
       let hash =
         if encoded == "2A864886F70D01010B" then 256
@@ -70,7 +70,7 @@ let __basic(data: Bytes, octets: Stdlib.__X509Identity.Tlv): Stdlib.Result.Resul
         | Error(_) -> Error("Invalid X.509 basic constraints")
         | Ok(flag) ->
             if flag.end_ - flag.content != 1 ||
-               Stdlib.Blob.__getByte(data, flag.content) != 255 then
+               Stdlib.__Bytes.__getByte(data, flag.content) != 255 then
               Error("Invalid X.509 CA flag")
             else if flag.end_ == sequence.end_ then Ok((true, None))
             else
@@ -78,9 +78,9 @@ let __basic(data: Bytes, octets: Stdlib.__X509Identity.Tlv): Stdlib.Result.Resul
               | Error(_) -> Error("Invalid X.509 path length")
               | Ok(number) ->
                   if number.end_ != sequence.end_ || number.end_ - number.content != 1 ||
-                     Stdlib.Blob.__getByte(data, number.content) > 8 then
+                     Stdlib.__Bytes.__getByte(data, number.content) > 8 then
                     Error("Invalid X.509 path length")
-                  else Ok((true, Some(Stdlib.Blob.__getByte(data, number.content))))
+                  else Ok((true, Some(Stdlib.__Bytes.__getByte(data, number.content))))
 
 let __usage(data: Bytes, octets: Stdlib.__X509Identity.Tlv): Stdlib.Result.Result<(Bool * Bool), String> =
   match Stdlib.__X509Identity.__expect(data, octets.content, octets.end_, 3) with
@@ -90,15 +90,15 @@ let __usage(data: Bytes, octets: Stdlib.__X509Identity.Tlv): Stdlib.Result.Resul
       if bits.end_ != octets.end_ || length < 2 || length > 3 then
         Error("Invalid X.509 key usage")
       else
-        let unused = Stdlib.Blob.__getByte(data, bits.content) in
-        let last = Stdlib.Blob.__getByte(data, bits.end_ - 1) in
+        let unused = Stdlib.__Bytes.__getByte(data, bits.content) in
+        let last = Stdlib.__Bytes.__getByte(data, bits.end_ - 1) in
         if unused > 7 ||
-           Stdlib.Int64.bitwiseAnd(last, (Stdlib.Int64.shiftLeft(1, unused)) - 1) != 0 then
+           Stdlib.Int64.__bitwiseAnd(last, (Stdlib.Int64.__shiftLeft(1, unused)) - 1) != 0 then
           Error("Invalid X.509 key usage")
         else
-          let first = Stdlib.Blob.__getByte(data, bits.content + 1) in
-          Ok((Stdlib.Int64.bitwiseAnd(first, 128) != 0,
-               Stdlib.Int64.bitwiseAnd(first, 4) != 0))
+          let first = Stdlib.__Bytes.__getByte(data, bits.content + 1) in
+          Ok((Stdlib.Int64.__bitwiseAnd(first, 128) != 0,
+               Stdlib.Int64.__bitwiseAnd(first, 4) != 0))
 
 let __ekuEntries(data: Bytes, position: Int64, end_: Int64, server: Bool): Stdlib.Result.Result<Bool, String> =
   if position == end_ then Ok(server)
@@ -106,7 +106,7 @@ let __ekuEntries(data: Bytes, position: Int64, end_: Int64, server: Bool): Stdli
     match Stdlib.__X509Identity.__expect(data, position, end_, 6) with
     | Error(_) -> Error("Invalid X.509 extended key usage")
     | Ok(oid) ->
-        let value = Stdlib.Blob.toHex(
+        let value = Stdlib.__Bytes.toHex(
                       Stdlib.__X509Identity.__slice(data, oid.content, oid.end_)) in
         Stdlib.__X509Chain.__ekuEntries(data, oid.end_, end_,
           server || value == "2B06010505070301")
@@ -123,14 +123,14 @@ let __extension(data: Bytes, item: Stdlib.__X509Identity.Tlv, state: Stdlib.__X5
   match Stdlib.__X509Identity.__expect(data, item.content, item.end_, 6) with
   | Error(_) -> Error("Invalid X.509 extension")
   | Ok(oid) ->
-      let encoded = Stdlib.Blob.toHex(
+      let encoded = Stdlib.__Bytes.toHex(
                       Stdlib.__X509Identity.__slice(data, oid.content, oid.end_)) in
       match Stdlib.__X509Identity.__tlv(data, oid.end_, item.end_) with
       | Error(_) -> Error("Invalid X.509 extension")
       | Ok(next) ->
           let hasCritical = next.tag == 1 in
           let critical = hasCritical && next.end_ - next.content == 1 &&
-                         Stdlib.Blob.__getByte(data, next.content) == 255 in
+                         Stdlib.__Bytes.__getByte(data, next.content) == 255 in
           let valueStart = if hasCritical then next.end_ else oid.end_ in
           if hasCritical && Stdlib.Bool.not(critical) then Error("Invalid X.509 critical flag")
           else
@@ -180,7 +180,7 @@ let __extensions(data: Bytes, position: Int64, end_: Int64, state: Stdlib.__X509
         match Stdlib.__X509Identity.__expect(data, item.content, item.end_, 6) with
         | Error(error) -> Error(error)
         | Ok(oid) ->
-          let encoded = Stdlib.Blob.toHex(
+          let encoded = Stdlib.__Bytes.toHex(
                           Stdlib.__X509Identity.__slice(data, oid.content, oid.end_)) in
           if Stdlib.List.contains(seen, encoded) then Error("Duplicate X.509 extension")
           else
@@ -207,7 +207,7 @@ let __parsedTbs(data: Bytes, tbsStart: Int64, tbs: Stdlib.__X509Identity.Tlv, ou
   match Stdlib.__X509Identity.__expect(data, tbs.content, tbs.end_, 160) with
   | Error(_) -> Error("X.509 v3 certificate required")
   | Ok(version) ->
-    let encoded = Stdlib.Blob.toHex(
+    let encoded = Stdlib.__Bytes.toHex(
                     Stdlib.__X509Identity.__slice(data, version.content, version.end_)) in
     if encoded != "020102" then Error("X.509 v3 certificate required")
     else
@@ -253,7 +253,7 @@ let __parsedTbs(data: Bytes, tbsStart: Int64, tbs: Stdlib.__X509Identity.Tlv, ou
                             extensions = extensions })
 
 let parse(data: Bytes): Stdlib.Result.Result<Stdlib.__X509Chain.Certificate, String> =
-  let length = Stdlib.Blob.__byteLength(data) in
+  let length = Stdlib.__Bytes.__byteLength(data) in
   if length < 16 || length > 65536 then Error("Invalid X.509 certificate size")
   else
     match Stdlib.__X509Identity.__expect(data, 0, length, 48) with
@@ -272,7 +272,7 @@ let parse(data: Bytes): Stdlib.Result.Result<Stdlib.__X509Chain.Certificate, Str
             | Ok(signature) ->
               if signature.end_ != outer.end_ ||
                  signature.end_ - signature.content < 2 ||
-                 Stdlib.Blob.__getByte(data, signature.content) != 0 then
+                 Stdlib.__Bytes.__getByte(data, signature.content) != 0 then
                 Error("Invalid X.509 signature")
               else
                 Stdlib.__X509Chain.__parsedTbs(data, outer.content, tbs,
@@ -315,16 +315,16 @@ let __signedBy(child: Stdlib.__X509Chain.Certificate, parent: Stdlib.__X509Chain
       | Error(_) -> false
 
 let __sameRange(data: Bytes, start: Int64, end_: Int64, expected: Bytes, index: Int64): Bool =
-  if end_ - start != Stdlib.Blob.__byteLength(expected) then false
+  if end_ - start != Stdlib.__Bytes.__byteLength(expected) then false
   else if index == end_ - start then true
-  else if Stdlib.Blob.__getByte(data, start + index) !=
-          Stdlib.Blob.__getByte(expected, index) then false
+  else if Stdlib.__Bytes.__getByte(data, start + index) !=
+          Stdlib.__Bytes.__getByte(expected, index) then false
   else Stdlib.__X509Chain.__sameRange(data, start, end_, expected, index + 1)
 
 // Most trust roots cannot issue this certificate. Check only the bounded
 // subject field before allocating and validating the complete root.
 let __anchorSubjectMatches(data: Bytes, issuer: Bytes): Bool =
-  let length = Stdlib.Blob.__byteLength(data) in
+  let length = Stdlib.__Bytes.__byteLength(data) in
   match Stdlib.__X509Identity.__expect(data, 0, length, 48) with
   | Error(_) -> false
   | Ok(outer) ->

@@ -1,78 +1,78 @@
-Stdlib.UInt32.max(5u32, 6u32) = 6u32
-Stdlib.UInt32.max(10u32, 1u32) = 10u32
-Stdlib.UInt32.max(0u32, 6u32) = 6u32
-Stdlib.UInt32.max(4294967295u32, 0u32) = 4294967295u32
+Stdlib.max(5u32, 6u32) = 6u32
+Stdlib.max(10u32, 1u32) = 10u32
+Stdlib.max(0u32, 6u32) = 6u32
+Stdlib.max(4294967295u32, 0u32) = 4294967295u32
 
-Stdlib.UInt32.min(5u32, 6u32) = 5u32
-Stdlib.UInt32.min(10u32, 10u32) = 10u32
-Stdlib.UInt32.min(4294967295u32, 0u32) = 0u32
+Stdlib.min(5u32, 6u32) = 5u32
+Stdlib.min(10u32, 10u32) = 10u32
+Stdlib.min(4294967295u32, 0u32) = 0u32
 
-Stdlib.UInt32.clamp(1u32, 2u32, 1u32) = 1u32
-Stdlib.UInt32.clamp(3u32, 0u32, 2u32) = 2u32
-Stdlib.UInt32.clamp(100u32, 0u32, 0u32) = 0u32
-Stdlib.UInt32.clamp(100u32, 0u32, 1u32) = 1u32
-Stdlib.UInt32.clamp(100u32, 1u32, 0u32) = 1u32
+Stdlib.clamp(1u32, 2u32, 1u32) = 1u32
+Stdlib.clamp(3u32, 0u32, 2u32) = 2u32
+Stdlib.clamp(100u32, 0u32, 0u32) = 0u32
+Stdlib.clamp(100u32, 0u32, 1u32) = 1u32
+Stdlib.clamp(100u32, 1u32, 0u32) = 1u32
 
-Stdlib.UInt32.add(10u32, 9u32) = 19u32
-Stdlib.UInt32.add(88u32, 9u32) = 97u32
-Stdlib.UInt32.add(1u32, 0u32) = 1u32
-Stdlib.UInt32.add(4294967294u32, 1u32) = 4294967295u32
+Stdlib.Add.add(10u32, 9u32) = 19u32
+Stdlib.Add.add(88u32, 9u32) = 97u32
+Stdlib.Add.add(1u32, 0u32) = 1u32
+Stdlib.Add.add(4294967294u32, 1u32) = 4294967295u32
 
-Stdlib.UInt32.add(4294967295u32, 1u32) = 0u32
-Stdlib.UInt32.subtract(10u32, 9u32) = 1u32
-Stdlib.UInt32.subtract(88u32, 9u32) = 79u32
+Stdlib.Add.add(4294967295u32, 1u32) = 0u32
+Stdlib.Subtract.subtract(10u32, 9u32) = 1u32
+Stdlib.Subtract.subtract(88u32, 9u32) = 79u32
 
-Stdlib.UInt32.subtract(0u32, 1u32) = 4294967295u32
-Stdlib.UInt32.subtract(1u32, 0u32) = 1u32
-Stdlib.UInt32.subtract(4294967295u32, 1u32) = 4294967294u32
+Stdlib.Subtract.subtract(0u32, 1u32) = 4294967295u32
+Stdlib.Subtract.subtract(1u32, 0u32) = 1u32
+Stdlib.Subtract.subtract(4294967295u32, 1u32) = 4294967294u32
 
-Stdlib.UInt32.multiply(8u32, 8u32) = 64u32
-Stdlib.UInt32.multiply(8u32, 0u32) = 0u32
-Stdlib.UInt32.multiply(2147483647u32, 2u32) = 4294967294u32
+Stdlib.Multiply.multiply(8u32, 8u32) = 64u32
+Stdlib.Multiply.multiply(8u32, 0u32) = 0u32
+Stdlib.Multiply.multiply(2147483647u32, 2u32) = 4294967294u32
 
-Stdlib.UInt32.multiply(2147483648u32, 2u32) = 0u32
-Stdlib.UInt32.power(2u32, 3u32) = 8u32
-Stdlib.UInt32.power(0u32, 1u32) = 0u32
-Stdlib.UInt32.power(1u32, 0u32) = 1u32
-Stdlib.UInt32.power(0u32, 0u32) = 1u32
-Stdlib.UInt32.power(1u32, 255u32) = 1u32
+Stdlib.Multiply.multiply(2147483648u32, 2u32) = 0u32
+Stdlib.Power.power(2u32, 3u32) = 8u32
+Stdlib.Power.power(0u32, 1u32) = 0u32
+Stdlib.Power.power(1u32, 0u32) = 1u32
+Stdlib.Power.power(0u32, 0u32) = 1u32
+Stdlib.Power.power(1u32, 255u32) = 1u32
 
-Stdlib.UInt32.power(65536u32, 2u32) = 0u32
-Stdlib.UInt32.divide(10u32, 5u32) = 2u32
-Stdlib.UInt32.divide(17u32, 3u32) = 5u32
-Stdlib.UInt32.divide(8u32, 5u32) = 1u32
-Stdlib.UInt32.divide(0u32, 1u32) = 0u32
-Stdlib.UInt32.divide(4294967295u32, 2u32) = 2147483647u32
+Stdlib.Power.power(65536u32, 2u32) = 0u32
+Stdlib.Divide.divide(10u32, 5u32) = 2u32
+Stdlib.Divide.divide(17u32, 3u32) = 5u32
+Stdlib.Divide.divide(8u32, 5u32) = 1u32
+Stdlib.Divide.divide(0u32, 1u32) = 0u32
+Stdlib.Divide.divide(4294967295u32, 2u32) = 2147483647u32
 
-Stdlib.UInt32.divide(1u32, 0u32) = error="Cannot divide by 0"
-Stdlib.UInt32.greaterThan(20u32, 1u32) = true
+Stdlib.Divide.divide(1u32, 0u32) = error="Cannot divide by 0"
+Stdlib.UInt32.__greaterThan(20u32, 1u32) = true
 
-Stdlib.UInt32.greaterThanOrEqualTo(0u32, 1u32) = false
-Stdlib.UInt32.greaterThanOrEqualTo(1u32, 0u32) = true
-Stdlib.UInt32.greaterThanOrEqualTo(6u32, 1u32) = true
-Stdlib.UInt32.greaterThanOrEqualTo(6u32, 8u32) = false
-Stdlib.UInt32.greaterThanOrEqualTo(4294967295u32, 0u32) = true
-Stdlib.UInt32.greaterThanOrEqualTo(0u32, 4294967295u32) = false
+Stdlib.UInt32.__greaterThanOrEqualTo(0u32, 1u32) = false
+Stdlib.UInt32.__greaterThanOrEqualTo(1u32, 0u32) = true
+Stdlib.UInt32.__greaterThanOrEqualTo(6u32, 1u32) = true
+Stdlib.UInt32.__greaterThanOrEqualTo(6u32, 8u32) = false
+Stdlib.UInt32.__greaterThanOrEqualTo(4294967295u32, 0u32) = true
+Stdlib.UInt32.__greaterThanOrEqualTo(0u32, 4294967295u32) = false
 
-Stdlib.UInt32.lessThanOrEqualTo(6u32, 8u32) = true
-Stdlib.UInt32.lessThanOrEqualTo(10u32, 1u32) = false
-Stdlib.UInt32.lessThanOrEqualTo(0u32, 1u32) = true
-Stdlib.UInt32.lessThanOrEqualTo(1u32, 0u32) = false
-Stdlib.UInt32.lessThanOrEqualTo(4294967295u32, 0u32) = false
-Stdlib.UInt32.lessThanOrEqualTo(0u32, 4294967295u32) = true
-Stdlib.UInt32.lessThanOrEqualTo(4294967295u32, 4294967295u32) = true
+Stdlib.UInt32.__lessThanOrEqualTo(6u32, 8u32) = true
+Stdlib.UInt32.__lessThanOrEqualTo(10u32, 1u32) = false
+Stdlib.UInt32.__lessThanOrEqualTo(0u32, 1u32) = true
+Stdlib.UInt32.__lessThanOrEqualTo(1u32, 0u32) = false
+Stdlib.UInt32.__lessThanOrEqualTo(4294967295u32, 0u32) = false
+Stdlib.UInt32.__lessThanOrEqualTo(0u32, 4294967295u32) = true
+Stdlib.UInt32.__lessThanOrEqualTo(4294967295u32, 4294967295u32) = true
 
-Stdlib.UInt32.lessThan(6u32, 8u32) = true
-Stdlib.UInt32.lessThan(10u32, 1u32) = false
-Stdlib.UInt32.lessThan(0u32, 1u32) = true
-Stdlib.UInt32.lessThan(1u32, 0u32) = false
-Stdlib.UInt32.lessThan(0u32, 4294967295u32) = true
-Stdlib.UInt32.lessThan(4294967295u32, 4294967295u32) = false
+Stdlib.UInt32.__lessThan(6u32, 8u32) = true
+Stdlib.UInt32.__lessThan(10u32, 1u32) = false
+Stdlib.UInt32.__lessThan(0u32, 1u32) = true
+Stdlib.UInt32.__lessThan(1u32, 0u32) = false
+Stdlib.UInt32.__lessThan(0u32, 4294967295u32) = true
+Stdlib.UInt32.__lessThan(4294967295u32, 4294967295u32) = false
 
-Stdlib.UInt32.toString(120u32) = "120"
-Stdlib.UInt32.toString(1u32) = "1"
-Stdlib.UInt32.toString(0u32) = "0" // UInt32 lower limit
-Stdlib.UInt32.toString(4294967295u32) = "4294967295" // UInt32 upper limit
+Stdlib.display(120u32) = "120"
+Stdlib.display(1u32) = "1"
+Stdlib.display(0u32) = "0" // UInt32 lower limit
+Stdlib.display(4294967295u32) = "4294967295" // UInt32 upper limit
 
 Stdlib.UInt32.mod(15u32, 5u32) = 0u32
 Stdlib.UInt32.mod(0u32, 15u32) = 0u32
@@ -84,26 +84,26 @@ Stdlib.UInt32.mod(5u32, 0u32) = error="Cannot take the remainder of a division b
 (Stdlib.List.range(1s64, 5s64))
 |> Stdlib.List.map (fun x -> Stdlib.UInt32.random(1u32, 2u32))
 |> Stdlib.List.map (fun x ->
-  (Stdlib.UInt32.greaterThanOrEqualTo(x, 1u32))
-  && (Stdlib.UInt32.lessThanOrEqualTo(x, 2u32))) = [ true, true, true, true, true ]
+  (Stdlib.UInt32.__greaterThanOrEqualTo(x, 1u32))
+  && (Stdlib.UInt32.__lessThanOrEqualTo(x, 2u32))) = [ true, true, true, true, true ]
 
 (Stdlib.List.range(1s64, 5s64))
 |> Stdlib.List.map (fun x -> Stdlib.UInt32.random(10u32, 20u32))
 |> Stdlib.List.map (fun x ->
-  (Stdlib.UInt32.greaterThanOrEqualTo(x, 10u32))
-  && (Stdlib.UInt32.lessThanOrEqualTo(x, 20u32))) = [ true, true, true, true, true ]
+  (Stdlib.UInt32.__greaterThanOrEqualTo(x, 10u32))
+  && (Stdlib.UInt32.__lessThanOrEqualTo(x, 20u32))) = [ true, true, true, true, true ]
 
 (Stdlib.List.range(1s64, 5s64))
 |> Stdlib.List.map (fun x -> Stdlib.UInt32.random(2u32, 1u32))
 |> Stdlib.List.map (fun x ->
-  (Stdlib.UInt32.greaterThanOrEqualTo(x, 1u32))
-  && (Stdlib.UInt32.lessThanOrEqualTo(x, 2u32))) = [ true, true, true, true, true ]
+  (Stdlib.UInt32.__greaterThanOrEqualTo(x, 1u32))
+  && (Stdlib.UInt32.__lessThanOrEqualTo(x, 2u32))) = [ true, true, true, true, true ]
 
 (Stdlib.List.range(1s64, 5s64))
 |> Stdlib.List.map (fun x -> Stdlib.UInt32.random(20u32, 10u32))
 |> Stdlib.List.map (fun x ->
-  (Stdlib.UInt32.greaterThanOrEqualTo(x, 10u32))
-  && (Stdlib.UInt32.lessThanOrEqualTo(x, 20u32))) = [ true, true, true, true, true ]
+  (Stdlib.UInt32.__greaterThanOrEqualTo(x, 10u32))
+  && (Stdlib.UInt32.__lessThanOrEqualTo(x, 20u32))) = [ true, true, true, true, true ]
 
 ((Stdlib.List.range(1s64, 100s64))
  |> Stdlib.List.map (fun x -> Stdlib.UInt32.random(0u32, 1u32))
@@ -113,38 +113,38 @@ Stdlib.UInt32.mod(5u32, 0u32) = error="Cannot take the remainder of a division b
  |> Stdlib.List.map (fun x -> Stdlib.UInt32.random(0u32, 2u32))
  |> Stdlib.List.unique |> Stdlib.List.sort) = [ 0u32, 1u32, 2u32 ]
 
-Stdlib.UInt32.sum([ 1u32, 2u32 ]) = 3u32
+Stdlib.sum(0u32, [ 1u32, 2u32 ]) = 3u32
 
-Stdlib.UInt32.sum([ 1u32, 4294967295u32 ]) = 0u32 // wraps on overflow
+Stdlib.sum(0u32, [ 1u32, 4294967295u32 ]) = 0u32 // wraps on overflow
 
 // bad format
 Stdlib.UInt32.parse("4294967296ul") = Stdlib.Result.Result.Error(Stdlib.UInt32.ParseError.BadFormat)
 
-Stdlib.UInt32.bitwiseAnd(12u32, 10u32) = 8u32
-Stdlib.UInt32.bitwiseAnd(0u32, 0u32) = 0u32
-Stdlib.UInt32.bitwiseAnd(4294967295u32, 0u32) = 0u32
-Stdlib.UInt32.bitwiseAnd(4294967295u32, 4294967295u32) = 4294967295u32
+Stdlib.BitwiseAnd.bitwiseAnd(12u32, 10u32) = 8u32
+Stdlib.BitwiseAnd.bitwiseAnd(0u32, 0u32) = 0u32
+Stdlib.BitwiseAnd.bitwiseAnd(4294967295u32, 0u32) = 0u32
+Stdlib.BitwiseAnd.bitwiseAnd(4294967295u32, 4294967295u32) = 4294967295u32
 
-Stdlib.UInt32.bitwiseOr(12u32, 10u32) = 14u32
-Stdlib.UInt32.bitwiseOr(0u32, 0u32) = 0u32
-Stdlib.UInt32.bitwiseOr(4294967295u32, 0u32) = 4294967295u32
+Stdlib.BitwiseOr.bitwiseOr(12u32, 10u32) = 14u32
+Stdlib.BitwiseOr.bitwiseOr(0u32, 0u32) = 0u32
+Stdlib.BitwiseOr.bitwiseOr(4294967295u32, 0u32) = 4294967295u32
 
-Stdlib.UInt32.bitwiseXor(12u32, 10u32) = 6u32
-Stdlib.UInt32.bitwiseXor(0u32, 0u32) = 0u32
-Stdlib.UInt32.bitwiseXor(4294967295u32, 4294967295u32) = 0u32
+Stdlib.BitwiseXor.bitwiseXor(12u32, 10u32) = 6u32
+Stdlib.BitwiseXor.bitwiseXor(0u32, 0u32) = 0u32
+Stdlib.BitwiseXor.bitwiseXor(4294967295u32, 4294967295u32) = 0u32
 
-Stdlib.UInt32.bitwiseNot(0u32) = 4294967295u32
-Stdlib.UInt32.bitwiseNot(4294967295u32) = 0u32
-Stdlib.UInt32.bitwiseNot(1u32) = 4294967294u32
+Stdlib.BitwiseNot.bitwiseNot(0u32) = 4294967295u32
+Stdlib.BitwiseNot.bitwiseNot(4294967295u32) = 0u32
+Stdlib.BitwiseNot.bitwiseNot(1u32) = 4294967294u32
 
-Stdlib.UInt32.shiftLeft(1u32, 2u32) = 4u32
-Stdlib.UInt32.shiftLeft(0u32, 5u32) = 0u32
-Stdlib.UInt32.shiftLeft(1u32, 0u32) = 1u32
-Stdlib.UInt32.shiftLeft(1u32, 31u32) = 2147483648u32
-Stdlib.UInt32.shiftLeft(5u32, 3u32) = 40u32
+Stdlib.ShiftLeft.shiftLeft(1u32, 2u32) = 4u32
+Stdlib.ShiftLeft.shiftLeft(0u32, 5u32) = 0u32
+Stdlib.ShiftLeft.shiftLeft(1u32, 0u32) = 1u32
+Stdlib.ShiftLeft.shiftLeft(1u32, 31u32) = 2147483648u32
+Stdlib.ShiftLeft.shiftLeft(5u32, 3u32) = 40u32
 
-Stdlib.UInt32.shiftRight(8u32, 2u32) = 2u32
-Stdlib.UInt32.shiftRight(0u32, 5u32) = 0u32
-Stdlib.UInt32.shiftRight(1u32, 0u32) = 1u32
-Stdlib.UInt32.shiftRight(2147483648u32, 31u32) = 1u32
-Stdlib.UInt32.shiftRight(40u32, 3u32) = 5u32
+Stdlib.ShiftRight.shiftRight(8u32, 2u32) = 2u32
+Stdlib.ShiftRight.shiftRight(0u32, 5u32) = 0u32
+Stdlib.ShiftRight.shiftRight(1u32, 0u32) = 1u32
+Stdlib.ShiftRight.shiftRight(2147483648u32, 31u32) = 1u32
+Stdlib.ShiftRight.shiftRight(40u32, 3u32) = 5u32

@@ -2,6 +2,6 @@
 let benchmark (remaining: Int64) (value: UInt128) (checksum: Int64) : Int64 =
     if remaining <= 0s64 then checksum
     else
-        let next = Stdlib.UInt128.bitwiseXor((value), (340282366920938463463374607431768211455u128)) in
-        benchmark((remaining - 1s64), (next), (checksum + (if Stdlib.UInt128.greaterThan((next), (value)) then 1s64 else 2s64)))
+        let next = Stdlib.BitwiseXor.bitwiseXor((value), (340282366920938463463374607431768211455u128)) in
+        benchmark((remaining - 1s64), (next), (checksum + (if Stdlib.UInt128.__greaterThan((next), (value)) then 1s64 else 2s64)))
 benchmark((__ITERATIONS__L), (0u128), (0s64))

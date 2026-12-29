@@ -72,7 +72,7 @@ COMPACT_LOOKUP_SOURCE = [
     "    if remaining == 0 then acc",
     "    else",
     "        let byte = __raw_get_byte(__string_to_rawptr(data), index + 16) in",
-    "        Stdlib.String.__Unicode.__Data.__hex(data, index + 1, remaining - 1, acc * 16 + Stdlib.Int64.bitwiseAnd(byte, 15) + 9 * Stdlib.Int64.shiftRight(byte, 6))",
+    "        Stdlib.String.__Unicode.__Data.__hex(data, index + 1, remaining - 1, acc * 16 + Stdlib.Int64.__bitwiseAnd(byte, 15) + 9 * Stdlib.Int64.__shiftRight(byte, 6))",
     "",
     "let __lookupMappingValueIn(data: String, index: Int64, key: Int64, keyWidth: Int64, recordWidth: Int64, valueIndex: Int64): Stdlib.Option.Option<Int64> =",
     "    let count = Stdlib.String.__byteLength(data) / recordWidth in",

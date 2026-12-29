@@ -22,7 +22,7 @@ let __final(state: Stdlib.__QuicStreams.Receive, end_: Int64, fin: Bool): Stdlib
     else Ok(if fin then Some(end_) else None)
 
 let insert(state: Stdlib.__QuicStreams.Receive, offset: Int64, bytes: Bytes, fin: Bool): Stdlib.Result.Result<Stdlib.__QuicStreams.Receive, Stdlib.__QuicWire.Failure> =
-  let size = Stdlib.Blob.__byteLength(bytes) in
+  let size = Stdlib.__Bytes.__byteLength(bytes) in
   if offset < 0 || offset > 4611686018427387903 - size then Error(Stdlib.__QuicWire.protocol(7, "Invalid QUIC STREAM range"))
   else
     let end_ = offset + size in
@@ -46,7 +46,7 @@ let reset(state: Stdlib.__QuicStreams.Receive, finalSize: Int64, code: Int64): S
       credit = state.credit, highest = finalSize, finalSize = final, resetCode = Some(code) })
 
 let available(state: Stdlib.__QuicStreams.Receive): Bytes =
-  if Stdlib.Option.isSome(state.resetCode) then Stdlib.Blob.empty
+  if Stdlib.Option.isSome(state.resetCode) then Stdlib.__Bytes.empty
   else Stdlib.__QuicReassembly.available(state.buffer)
 
 // Sliding credit increases only after the application takes contiguous bytes.
@@ -75,7 +75,7 @@ let updateCredit(state: Stdlib.__QuicStreams.Send, credit: Int64): Stdlib.Result
     credit = if credit > state.credit then credit else state.credit })
 
 let send(state: Stdlib.__QuicStreams.Send, bytes: Bytes, fin: Bool): Stdlib.Result.Result<Stdlib.__QuicStreams.Outgoing, String> =
-  let size = Stdlib.Blob.__byteLength(bytes) in
+  let size = Stdlib.__Bytes.__byteLength(bytes) in
   if state.finished then Error("QUIC send stream is finished")
   else if size > state.credit - state.offset then Error("QUIC send stream is blocked")
   else Stdlib.__QuicApplication.stream(state.id, state.offset, bytes, fin) |> Stdlib.Result.map(fun encoded ->

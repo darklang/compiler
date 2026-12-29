@@ -106,7 +106,7 @@ let requestFields(method: String, url: Stdlib.__HttpWire.Url, headers: List<(Str
       Error("Managed HTTP/2 request header cannot be overridden")
     else Ok([(":method", method), (":scheme", url.scheme), (":authority", url.authority),
               (":path", url.target)] @ fields @
-              [("content-length", Stdlib.Int64.toString(Stdlib.Blob.__byteLength(body)))])
+              [("content-length", Stdlib.Int64.__toString(Stdlib.__Bytes.__byteLength(body)))])
 
 let length(headers: List<(String * String)>): Stdlib.Result.Result<Stdlib.Option.Option<Int64>, String> =
   match Stdlib.__HttpWire.__contentLength(headers, None) with

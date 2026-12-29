@@ -124,7 +124,7 @@ let __reverseByIndexHelper<'a>(list: List<a>, index: Int64, acc: List<a>): List<
 // split into even and odd positions and the same comparisons in the same order, so a comparator
 // that is inconsistent, or that fails partway, gives the same answer. The buffer holds the
 // elements, then two work areas of `length` words; its words borrow from `list`.
-let sortByComparator(list: List<'a>, fn: 'a -> 'a -> BigInt): Result.Result<List<'a>, String> =
+let __sortByComparator(list: List<'a>, fn: 'a -> 'a -> BigInt): Result.Result<List<'a>, String> =
     match list with
     | [] -> Ok([])
     | _ ->
@@ -368,7 +368,7 @@ let __keyMember<'a>(keys: List<a>, key: a): Bool =
     | [] -> false
     | head :: tail -> if __compare<a>(head, key) == 0 then true else Stdlib.List.__keyMember<a>(tail, key)
 
-let dedup<'a>(list: List<a>): List<a> =
+let __deduplicate<'a>(list: List<a>): List<a> =
     Stdlib.List.reverse(Stdlib.List.__dedup(list, [], []))
 
 let __dedup<'a>(remaining: List<a>, seen: List<a>, result: List<a>): List<a> =
@@ -407,7 +407,7 @@ let __foldTree<'a, 'b>(tree: List<a>, weight: Int64, acc: b, fn: b -> a -> b): b
 let __vectorFoldFrom<'a, 'b>(tree: RawPtr, shift: Int64, leaf: RawPtr, slot: Int64, end_: Int64, acc: b, fn: b -> a -> b): b =
     if slot >= end_ then acc
     else
-        let lane = Stdlib.Int64.bitwiseAnd(slot, 31) in
+        let lane = Stdlib.Int64.__bitwiseAnd(slot, 31) in
         let current = if lane == 0 then Stdlib.List.__vectorLeafAt(tree, shift, slot) else leaf in
         Stdlib.List.__vectorFoldFrom<a, b>(tree, shift, current, slot + 1, end_, fn(acc, __raw_get<a>(current, 8 + lane * 8)), fn)
 
@@ -541,7 +541,7 @@ let __zipShortest<'a, 'b>(listA: List<a>, listB: List<b>): List<(a * b)> =
     | (headA :: tailA, headB :: tailB) -> Stdlib.List.prepend<(a * b)>(Stdlib.List.__zipShortest<a, b>(tailA, tailB), (headA, headB))
 
 
-let groupByWithKey<'a, 'b>(list: List<a>, fn: a -> b): List<(b * List<a>)> =
+let __groupByWithKey<'a, 'b>(list: List<a>, fn: a -> b): List<(b * List<a>)> =
     Stdlib.List.__groupByWithKeyHelper(list, fn, [])
 
 let __groupContainsKey<'a, 'b>(groups: List<(b * List<a>)>, key: b): Bool =
@@ -577,12 +577,12 @@ let __groupByWithKeyHelper<'a, 'b>(remaining: List<a>, fn: a -> b, groups: List<
 
 
 let __randomIndex(bound: Int64): Int64 =
-    let sample = Stdlib.Int64.bitwiseAnd(Stdlib.Int64.random(-9223372036854775808, 9223372036854775807), 9223372036854775807) in
+    let sample = Stdlib.Int64.__bitwiseAnd(Stdlib.Int64.random(-9223372036854775808, 9223372036854775807), 9223372036854775807) in
     let limit = 9223372036854775807 - (9223372036854775807 % bound) in
     if sample < limit then sample % bound else Stdlib.List.__randomIndex(bound)
 
 
-let chunkBySizeHelper(currentList: List<'a>, size: Int64, accum: List<List<'a>>): List<List<'a>> =
+let __chunkBySizeHelper(currentList: List<'a>, size: Int64, accum: List<List<'a>>): List<List<'a>> =
   match currentList with
   | [] -> reverse(accum)
   | _ ->
@@ -595,7 +595,7 @@ let chunkBySizeHelper(currentList: List<'a>, size: Int64, accum: List<List<'a>>)
       else
         prepend(accum, taken)
 
-    chunkBySizeHelper(rest, size, newAccum)
+    __chunkBySizeHelper(rest, size, newAccum)
 
 
 // Convert list to display string representation: "[elem1, elem2, ...]"
@@ -613,7 +613,7 @@ let __int64sToStrings(list: List<Int64>, acc: List<String>): List<String> =
         match Stdlib.List.__head(list) with
         | None -> Builtin.listReverse(acc)
         | Some(h) ->
-            let s = Stdlib.Int64.toString(h) in
+            let s = Stdlib.Int64.__toString(h) in
             let newAcc = Stdlib.List.__push(acc, s) in
             Stdlib.List.__int64sToStrings(Stdlib.List.__tail(list), newAcc)
 
@@ -627,7 +627,7 @@ let __intsToStrings(list: List<BigInt>, acc: List<String>): List<String> =
         match Stdlib.List.__head(list) with
         | None -> Builtin.listReverse(acc)
         | Some(h) ->
-            let next = Stdlib.List.__push(acc, Stdlib.BigInt.toString(h)) in
+            let next = Stdlib.List.__push(acc, Stdlib.BigInt.__toString(h)) in
             Stdlib.List.__intsToStrings(Stdlib.List.__tail(list), next)
 
 let __toDisplayString_int(list: List<BigInt>): String =
@@ -680,10 +680,10 @@ let __charsDisplayItems(list: List<Char>, first: Bool): String =
     match list with
     | [] -> ""
     | [h] ->
-        if first then Stdlib.Char.toString(h) else ", " + Stdlib.Char.toString(h)
+        if first then Stdlib.Char.__toString(h) else ", " + Stdlib.Char.__toString(h)
     | h :: t ->
         let rest = Stdlib.List.__charsDisplayItems(t, false) in
-        if first then Stdlib.Char.toString(h) + rest else ", " + Stdlib.Char.toString(h) + rest
+        if first then Stdlib.Char.__toString(h) + rest else ", " + Stdlib.Char.__toString(h) + rest
 
 let __toDisplayString_char(list: List<Char>): String =
     "[" + Stdlib.List.__charsDisplayItems(list, true) + "]"
@@ -695,7 +695,7 @@ let __boolsToStrings(list: List<Bool>, acc: List<String>): List<String> =
         match Stdlib.List.__head(list) with
         | None -> Builtin.listReverse(acc)
         | Some(h) ->
-            let s = Stdlib.Bool.toString(h) in
+            let s = Stdlib.Bool.__toString(h) in
             let newAcc = Stdlib.List.__push(acc, s) in
             Stdlib.List.__boolsToStrings(Stdlib.List.__tail(list), newAcc)
 
@@ -709,7 +709,7 @@ let __floatsDisplayItems(list: List<Float>, first: Bool): String =
         match Stdlib.List.__head(list) with
         | None -> ""
         | Some(h) ->
-            let item = Stdlib.Float64.toString(h) in
+            let item = Stdlib.Float64.__toString(h) in
             let tail = Stdlib.List.__tail(list) in
             let rest = Stdlib.List.__floatsDisplayItems(tail, false) in
             if first then item + rest else ", " + item + rest

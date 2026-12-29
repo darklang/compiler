@@ -3,7 +3,7 @@
 module Darklang.Stdlib.Cli.Stdin
 
 /// Whether stdin or stdout is a terminal, matching the interpreter builtin.
-let isInteractive(): Bool = Builtin.stdinIsInteractive()
+let __isInteractive(): Bool = Builtin.stdinIsInteractive()
 
 let readLine(): String = Builtin.stdinReadLine()
 

@@ -1,6 +1,6 @@
 #compileerror="Unbound local variable 'one'"
 (let two = 2s64 in "test 1" == $"test {one}") = error="There is no variable named: one"
-(let one = 1s64 in $"test {Stdlib.Int64.toString(one)}") = "test 1"
+(let one = 1s64 in $"test {Stdlib.display(one)}") = "test 1"
 
 // --- interpolation scanner and brace escapes ---
 

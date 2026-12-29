@@ -14,8 +14,8 @@ let __forbidden(kind: Int64): Bool = kind == 2 || kind == 6 || kind == 8 || kind
 let serialize(kind: Int64, payload: Bytes): Stdlib.Result.Result<Bytes, String> =
   if Stdlib.__Http3Wire.__forbidden(kind) then Error("Forbidden HTTP/3 frame type")
   else
-    match Stdlib.__QuicWire.integer(kind), Stdlib.__QuicWire.integer(Stdlib.Blob.__byteLength(payload)) with
-    | Ok(encodedKind), Ok(encodedSize) -> Ok(Stdlib.Blob.concat([encodedKind, encodedSize, payload]))
+    match Stdlib.__QuicWire.integer(kind), Stdlib.__QuicWire.integer(Stdlib.__Bytes.__byteLength(payload)) with
+    | Ok(encodedKind), Ok(encodedSize) -> Ok(Stdlib.__Bytes.concat([encodedKind, encodedSize, payload]))
     | _, _ -> Error("HTTP/3 frame integer out of range")
 
 let parse(maximum: Int64, data: Bytes): Stdlib.Result.Result<Stdlib.__Http3Wire.Frame, Stdlib.__QuicWire.ParseError> =
@@ -30,13 +30,13 @@ let parse(maximum: Int64, data: Bytes): Stdlib.Result.Result<Stdlib.__Http3Wire.
         | Error(error) -> Error(error)
         | Ok(size) ->
           if size.value > maximum then Error(Invalid("HTTP/3 frame exceeds limit"))
-          else if size.value > Stdlib.Blob.__byteLength(data) - size.next then Error(Incomplete)
+          else if size.value > Stdlib.__Bytes.__byteLength(data) - size.next then Error(Incomplete)
           else Ok(Stdlib.__Http3Wire.Frame { kind = kind.value,
             payload = Stdlib.__Http2Wire.__slice(data, size.next, size.value),
-            remaining = Stdlib.__Http2Wire.__slice(data, size.next + size.value, Stdlib.Blob.__byteLength(data) - size.next - size.value) })
+            remaining = Stdlib.__Http2Wire.__slice(data, size.next + size.value, Stdlib.__Bytes.__byteLength(data) - size.next - size.value) })
 
 let __settings(data: Bytes, position: Int64, seen: List<Int64>, settings: List<(Int64 * Int64)>): Stdlib.Result.Result<List<(Int64 * Int64)>, Stdlib.__Http3Wire.Failure> =
-  if position == Stdlib.Blob.__byteLength(data) then Ok(Stdlib.List.reverse(settings))
+  if position == Stdlib.__Bytes.__byteLength(data) then Ok(Stdlib.List.reverse(settings))
   else if Stdlib.List.__lengthInt(seen) >= 64z then Error(Stdlib.__Http3Wire.connectionFailure(263, "Too many HTTP/3 settings"))
   else
     match Stdlib.__QuicWire.parseInteger(data, position) with
@@ -52,11 +52,11 @@ let __settings(data: Bytes, position: Int64, seen: List<Int64>, settings: List<(
           else Stdlib.__Http3Wire.__settings(data, value.next, Stdlib.List.prepend(seen, id.value), Stdlib.List.prepend(settings, (id.value, value.value)))
 
 let parseSettings(payload: Bytes): Stdlib.Result.Result<List<(Int64 * Int64)>, Stdlib.__Http3Wire.Failure> =
-  if Stdlib.Blob.__byteLength(payload) > 4096 then Error(Stdlib.__Http3Wire.connectionFailure(263, "HTTP/3 settings too large"))
+  if Stdlib.__Bytes.__byteLength(payload) > 4096 then Error(Stdlib.__Http3Wire.connectionFailure(263, "HTTP/3 settings too large"))
   else Stdlib.__Http3Wire.__settings(payload, 0, [], [])
 
 // No dynamic-table references or blocked header streams in the initial profile.
-let settings(): Bytes = Stdlib.Blob.__fromInt64List([1, 0, 7, 0, 6, 128, 1, 0, 0])
+let settings(): Bytes = Stdlib.__Bytes.__fromInt64List([1, 0, 7, 0, 6, 128, 1, 0, 0])
 
 let settingsWithQpack(capacity: Int64, blocked: Int64): Stdlib.Result.Result<Bytes, String> =
   if capacity < 0 || capacity > 65536 || blocked < 0 || blocked > 256 then Error("Invalid local QPACK settings")
@@ -65,5 +65,5 @@ let settingsWithQpack(capacity: Int64, blocked: Int64): Stdlib.Result.Result<Byt
       let (id, value) = setting in
       result |> Stdlib.Result.andThen(fun blocks ->
         Stdlib.__QuicWire.integer(id) |> Stdlib.Result.andThen(fun name ->
-          Stdlib.__QuicWire.integer(value) |> Stdlib.Result.map(fun bytes -> Stdlib.List.prepend(blocks, Stdlib.Blob.concat([name, bytes]))))))
-      |> Stdlib.Result.map(fun blocks -> Stdlib.Blob.concat(Stdlib.List.reverse(blocks)))
+          Stdlib.__QuicWire.integer(value) |> Stdlib.Result.map(fun bytes -> Stdlib.List.prepend(blocks, Stdlib.__Bytes.concat([name, bytes]))))))
+      |> Stdlib.Result.map(fun blocks -> Stdlib.__Bytes.concat(Stdlib.List.reverse(blocks)))

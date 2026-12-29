@@ -147,11 +147,11 @@ let expectExecution label report =
 let paritySource =
   {|
         let target = Darklang.LanguageTools.ProgramTypes.Hash.Hash ("type-error") in
-        let all = Darklang.Stdlib.ValueSearch.findByType<Stdlib.Cli.ExecutionOutcome>(("branch-main"), (""), (target)) in
-        let nested = Darklang.Stdlib.ValueSearch.findByType<Stdlib.Cli.ExecutionOutcome>(("branch-main"), ("Owner.Nested"), (target)) in
-        let deep = Darklang.Stdlib.ValueSearch.findByType<Stdlib.Cli.ExecutionOutcome>(("branch-main"), ("Owner.Nested.Deep"), (target)) in
-        let other = Darklang.Stdlib.ValueSearch.findByType<Stdlib.Cli.ExecutionOutcome>(("branch-main"), (""), (Darklang.LanguageTools.ProgramTypes.Hash.Hash ("type-other"))) in
-        let branch = Darklang.Stdlib.ValueSearch.findByType<Stdlib.Cli.ExecutionOutcome>(("branch-other"), (""), (target)) in
+        let all = Darklang.Stdlib.__ValueSearch.findByType<Stdlib.Cli.ExecutionOutcome>(("branch-main"), (""), (target)) in
+        let nested = Darklang.Stdlib.__ValueSearch.findByType<Stdlib.Cli.ExecutionOutcome>(("branch-main"), ("Owner.Nested"), (target)) in
+        let deep = Darklang.Stdlib.__ValueSearch.findByType<Stdlib.Cli.ExecutionOutcome>(("branch-main"), ("Owner.Nested.Deep"), (target)) in
+        let other = Darklang.Stdlib.__ValueSearch.findByType<Stdlib.Cli.ExecutionOutcome>(("branch-main"), (""), (Darklang.LanguageTools.ProgramTypes.Hash.Hash ("type-other"))) in
+        let branch = Darklang.Stdlib.__ValueSearch.findByType<Stdlib.Cli.ExecutionOutcome>(("branch-other"), (""), (target)) in
         let allMatches =
             match all with
             | [first, second, multiple, alternate] ->
@@ -179,18 +179,18 @@ let paritySource =
             match branch with
             | [value] -> value.path == "Other.Nested.branchValue" && value.value.exitCode == 8u8
             | _ -> false in
-        Stdlib.printLine (Stdlib.Bool.toString (allMatches && nestedMatches && deepMatches && otherMatches && branchMatches))
+        Stdlib.printLine (Stdlib.display (allMatches && nestedMatches && deepMatches && otherMatches && branchMatches))
         |}
 
 let int8Source =
   {|
         match Builtin.pmEvaluateValue<Int8> (Darklang.LanguageTools.ProgramTypes.Hash.Hash("darklang-test-values-int8Value")) with
-        | Some(value) -> Stdlib.printLine (Stdlib.Bool.toString (Stdlib.Int8.add(value, 5s8) == 10s8))
+        | Some(value) -> Stdlib.printLine (Stdlib.display (Stdlib.Add.add(value, 5s8) == 10s8))
         | None -> Stdlib.printLine("false")
         |}
 
 let testCatalogParity stdlib () =
-  compile stdlib parityCatalog paritySource
+  compile ~allowInternal:true stdlib parityCatalog paritySource
   |> expectExecution "Catalog parity program"
 
 let testCatalogRejectsIllTypedAvailableValue stdlib () =
@@ -205,9 +205,9 @@ let testCatalogRejectsIllTypedAvailableValue stdlib () =
   in
   let source =
     "let ignored = \
-     Darklang.Stdlib.ValueSearch.findByType<Stdlib.Cli.ExecutionOutcome>(\"branch-main\", \"\", (Darklang.LanguageTools.ProgramTypes.Hash.Hash(\"type-error\"))) in ()"
+     Darklang.Stdlib.__ValueSearch.findByType<Stdlib.Cli.ExecutionOutcome>(\"branch-main\", \"\", (Darklang.LanguageTools.ProgramTypes.Hash.Hash(\"type-error\"))) in ()"
   in
-  let report = compile stdlib catalog source in
+  let report = compile ~allowInternal:true stdlib catalog source in
   match report.O.result with
   | Error error
     when Text.contains error "Package value catalog validation failed" ->

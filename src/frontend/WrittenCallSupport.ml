@@ -419,7 +419,7 @@ let[@warning "-4"] checkNamed ?(receiverValue = false) checkExpression
                                 ( functionName globals (qualifiedFnName name),
                                   types )
                               with
-                              | Some "Darklang.Stdlib.List.dedup", [ key ] ->
+                              | Some "Darklang.Stdlib.List.__deduplicate", [ key ] ->
                                   Some key
                               | ( Some "Darklang.Stdlib.List.uniqueBy",
                                   [ _; key ] ) ->

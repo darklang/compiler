@@ -29,7 +29,7 @@ let slice (value: String) (start_: Int64) (end_: Int64) : String =
 // indexed access. Number tokens are encoded as 1000 + value.
 type Lexed = { tokens: Dict<String, Int64>, count: Int64 }
 
-let tokenKey (index: Int64) : String = Stdlib.Int64.toString(index)
+let tokenKey (index: Int64) : String = Stdlib.display(index)
 
 let tokenAt (tokens: Dict<String, Int64>) (index: Int64) : Int64 =
     match Stdlib.Dict.get(tokens, (tokenKey(index))) with

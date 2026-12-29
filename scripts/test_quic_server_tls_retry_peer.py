@@ -25,13 +25,13 @@ from test_tls_server_hello import extension, hello, u16
 
 ROOT = Path(__file__).resolve().parents[1]
 PROBE = '''// server.dark - Exercise real server packet spaces through one TLS retry and Finished.
-let bytes (text: String) : Bytes = Stdlib.Blob.fromHex(text) |> Stdlib.Result.withDefault(Stdlib.Blob.empty)
+let bytes (text: String) : Bytes = Stdlib.__Bytes.fromHex(text) |> Stdlib.Result.withDefault(Stdlib.__Bytes.empty)
 let input () : Bytes = bytes (Builtin.stdinReadLine (()))
 let flush (socket: Stdlib.__Datagram.Socket) (peer: Stdlib.__Datagram.Endpoint) (state: Stdlib.__QuicServer.Flight) (now: Int64) (count: Int64) : Stdlib.Result.Result<Stdlib.__QuicServer.Flight, String> =
   if count == 0s64 then Ok(state) else Stdlib.__QuicServer.__flush(socket, peer, state, now) |> Stdlib.Result.andThen (fun next -> flush(socket, peer, next, (now + 10s64), (count - 1s64)))
 let exchange (socket: Stdlib.__Datagram.Socket) : Stdlib.Result.Result<Unit, String> =
   let peer = Stdlib.__Datagram.Endpoint { address = [127s64,0s64,0s64,1s64], port = 443s64 } in
-  Stdlib.TlsServerIdentity.create((bytes("@CERT@")), (bytes("@KEY@"))) |> Stdlib.Result.andThen (fun identity ->
+  Stdlib.__TlsServerIdentity.create((bytes("@CERT@")), (bytes("@KEY@"))) |> Stdlib.Result.andThen (fun identity ->
     Stdlib.__QuicServer.start(identity, (bytes("@SECRET@")), (Stdlib.__Datagram.Message { peer = peer, payload = input () }), 1000s64) |> Stdlib.Result.andThen (fun state ->
       if Stdlib.Option.isNone(state.retry) || Stdlib.Option.isSome(state.tls) then Error("Expected initial TLS retry")
       else flush(socket, peer, state, 1000s64, 1s64) |> Stdlib.Result.andThen (fun state ->
@@ -46,12 +46,12 @@ let exchange (socket: Stdlib.__Datagram.Socket) : Stdlib.Result.Result<Unit, Str
               | Some(ready) ->
                 if Stdlib.Bool.not(state.initialDiscarded) then Error("Initial keys retained after client Handshake")
                 else
-                  Stdlib.printLine (Stdlib.Blob.toHex(ready.sendSecret))
-                  Stdlib.printLine (Stdlib.Blob.toHex(ready.receiveSecret))
+                  Stdlib.printLine (Stdlib.__Bytes.toHex(ready.sendSecret))
+                  Stdlib.printLine (Stdlib.__Bytes.toHex(ready.receiveSecret))
                   Stdlib.printLine("DONE")
                   Ok ()))))))
 let emit (_peer: Stdlib.__Datagram.Endpoint) (packet: Bytes) (_timeout: Int64) : Stdlib.Result.Result<Unit, Int64> =
-  Stdlib.printLine ("PACKET " + Stdlib.Blob.toHex(packet))
+  Stdlib.printLine ("PACKET " + Stdlib.__Bytes.toHex(packet))
   Ok ()
 let lifecycle = Stdlib.Stream.__new((fun _unit -> Some ()), (fun _unit -> ()))
 let socket = Stdlib.__Datagram.Socket { lifecycle = lifecycle, watch = None, receive = fun _timeout -> Error(11s64), send = emit }

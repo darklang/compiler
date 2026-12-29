@@ -118,7 +118,7 @@ let selected = Stdlib.Option.withDefault((Stdlib.List.getAt(([-0.0]), 0s64)), 1.
 let fallback = Stdlib.Option.withDefault((Stdlib.List.getAt(([1.0]), 1s64)), (-0.0)) in Stdlib.Float64.toBits(fallback) = 9223372036854775808u64
 
 // Float results cross the generic Option boundary without losing their type.
-let floats = [1.0, 2.0, 3.0] in match Stdlib.List.getAt(floats, 1s64) with | Some(x) -> Stdlib.Float64.toInt (x * 1000.0) | None -> -1z = 2000z
+let floats = [1.0, 2.0, 3.0] in match Stdlib.List.getAt(floats, 1s64) with | Some(x) -> Stdlib.BigInt.fromFloat64 (x * 1000.0) | None -> -1z = 2000z
 
 // ===================================================================
 // Stdlib.List.findFirst - Find first element matching predicate
@@ -226,7 +226,7 @@ let base = Stdlib.List.range(1s64, 100s64) in let more = Stdlib.List.append(base
 let base = Stdlib.List.range(1s64, 100s64) in let more = Stdlib.List.append(base, 101s64) in let other = Stdlib.List.append(base, 0s64) in (Stdlib.List.getAt(more, 100s64), Stdlib.List.getAt(other, 100s64), Stdlib.List.getAt(base, 99s64)) = (Some(101s64), Some(0s64), Some(100s64))
 let xs = Stdlib.List.drop((Stdlib.List.range(1s64, 1100s64)), 1000s64) in Stdlib.List.append(xs, 7s64) = Stdlib.List.append((Stdlib.List.range(1001s64, 1100s64)), 7s64)
 Stdlib.List.filter((Stdlib.List.range(1s64, 1000s64)), (fun x -> x % 250s64 == 0s64)) = [250s64, 500s64, 750s64, 1000s64]
-Stdlib.List.length (Stdlib.List.filter((Stdlib.List.map((Stdlib.List.range(1s64, 1000s64)), (fun x -> Stdlib.Int64.toString(x)))), (fun s -> Stdlib.String.length(s) == 2s64))) = 90s64
+Stdlib.List.length (Stdlib.List.filter((Stdlib.List.map((Stdlib.List.range(1s64, 1000s64)), (fun x -> Stdlib.display(x)))), (fun s -> Stdlib.String.length(s) == 2s64))) = 90s64
 
 // ===================================================================
 // NOTE: Functions disabled due to compiler bugs

@@ -6,7 +6,7 @@ let syscallInotifyInit1(flags: Int64): Stdlib.Result.Result<BigInt, Int64> =
 
 let syscallInotifyAddWatch(fd: BigInt, path: String, mask: Int64): Stdlib.Result.Result<Int64, Int64> =
     let fd = Builtin.__posixInt32(fd) in
-    let mask = Stdlib.Int64.bitwiseAnd(Builtin.__posixWidth32(mask), -33554433) in
+    let mask = Stdlib.Int64.__bitwiseAnd(Builtin.__posixWidth32(mask), -33554433) in
     if Stdlib.Cli.__Posix.__mac() then Error(78)
     else
         Stdlib.Cli.__Posix.__metadataPath(path, fun(_, held) ->
@@ -20,7 +20,7 @@ let __writePollDescriptors(ptr: RawPtr, offset: Int64, fds: List<(BigInt * Int64
     | [] -> ()
     | pair :: rest ->
         let (fd, events) = pair in
-        let fd = Stdlib.Int64.bitwiseAnd(Builtin.__posixInt32(fd), 4294967295) in
+        let fd = Stdlib.Int64.__bitwiseAnd(Builtin.__posixInt32(fd), 4294967295) in
         let events = Builtin.__posixWidth32(events) in
         let _ = __raw_write_word(ptr, offset, fd + events * 4294967296) in
         Builtin.__writePollDescriptors(ptr, offset + 8, rest)

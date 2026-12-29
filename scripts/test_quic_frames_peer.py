@@ -15,20 +15,20 @@ ROOT = Path(__file__).resolve().parents[1]
 DARK = """// frames.dark - Frame fields, owned ordered bytes, and independent codecs.
 let printFrame (frame: Stdlib.__QuicFrames.Frame) : Unit =
   match frame with
-  | Padding(count) -> Stdlib.printLine ("PAD " + Stdlib.Int64.toString(count))
+  | Padding(count) -> Stdlib.printLine ("PAD " + Stdlib.Int64.__toString(count))
   | Ping -> Stdlib.printLine("PING")
-  | Crypto(value) -> Stdlib.printLine ("CRYPTO " + Stdlib.Int64.toString(value.offset) + " " + Stdlib.Blob.toHex(value.bytes))
-  | Close(value) -> Stdlib.printLine ("CLOSE " + Stdlib.Int64.toString(value.code) + " " + Stdlib.Int64.toString(value.kind) + " " + Stdlib.Blob.toHex(value.reason))
+  | Crypto(value) -> Stdlib.printLine ("CRYPTO " + Stdlib.Int64.__toString(value.offset) + " " + Stdlib.__Bytes.toHex(value.bytes))
+  | Close(value) -> Stdlib.printLine ("CLOSE " + Stdlib.Int64.__toString(value.code) + " " + Stdlib.Int64.__toString(value.kind) + " " + Stdlib.__Bytes.toHex(value.reason))
   | Ack(value) ->
-    let ranges = Stdlib.List.map(value.ranges, (fun range -> Stdlib.Int64.toString(range.smallest) + ":" + Stdlib.Int64.toString(range.largest))) in
-    let ecn = match value.ecn with | None -> "-" | Some(count) -> Stdlib.Int64.toString(count.ect0) + ":" + Stdlib.Int64.toString(count.ect1) + ":" + Stdlib.Int64.toString(count.ce) in
-    Stdlib.printLine ("ACK " + Stdlib.Int64.toString(value.delay) + " " + Stdlib.String.join(ranges, ",") + " " + ecn)
+    let ranges = Stdlib.List.map(value.ranges, (fun range -> Stdlib.Int64.__toString(range.smallest) + ":" + Stdlib.Int64.__toString(range.largest))) in
+    let ecn = match value.ecn with | None -> "-" | Some(count) -> Stdlib.Int64.__toString(count.ect0) + ":" + Stdlib.Int64.__toString(count.ect1) + ":" + Stdlib.Int64.__toString(count.ce) in
+    Stdlib.printLine ("ACK " + Stdlib.Int64.__toString(value.delay) + " " + Stdlib.String.join(ranges, ",") + " " + ecn)
 let printFrames (frames: List<Stdlib.__QuicFrames.Frame>) : Unit =
   match frames with | [] -> () | frame :: rest -> let _ = printFrame(frame) in printFrames(rest)
 let assemble (state: Stdlib.__QuicReassembly.State) (frames: List<Stdlib.__QuicFrames.Frame>) (chunks: List<Bytes>)
   : Stdlib.Result.Result<Bytes, String> =
   match frames with
-  | [] -> Ok (Stdlib.Blob.concat (Stdlib.List.reverse(chunks)))
+  | [] -> Ok (Stdlib.__Bytes.concat (Stdlib.List.reverse(chunks)))
   | Crypto(frame) :: rest ->
     match Stdlib.__QuicReassembly.insert(state, frame.offset, frame.bytes) with
     | Error(message) -> Error(message)
@@ -37,14 +37,14 @@ let assemble (state: Stdlib.__QuicReassembly.State) (frames: List<Stdlib.__QuicF
       assemble((Stdlib.__QuicReassembly.drain(next)), rest, (Stdlib.List.prepend(chunks, bytes)))
   | _ :: rest -> assemble(state, rest, chunks)
 let checkFrames () : Unit =
-  match Stdlib.Cli.__Args.get(0), Stdlib.Cli.__Args.get(1) |> Stdlib.Result.andThen(Stdlib.Blob.fromHex) with
+  match Stdlib.Cli.__Args.get(0), Stdlib.Cli.__Args.get(1) |> Stdlib.Result.andThen(Stdlib.__Bytes.fromHex) with
   | Ok(mode), Ok(data) ->
     if mode == "ack" then
       let result =
         match Stdlib.__QuicWire.parseInteger(data, 0s64) with
         | Error(_) -> Error("Invalid number")
         | Ok(number) -> Stdlib.__QuicFrames.acknowledge(number.value) in
-      match result with | Error(message) -> Stdlib.printLine ("ERROR " + message) | Ok(ack) -> Stdlib.printLine (Stdlib.Blob.toHex(ack))
+      match result with | Error(message) -> Stdlib.printLine ("ERROR " + message) | Ok(ack) -> Stdlib.printLine (Stdlib.__Bytes.toHex(ack))
     else
       let result = Stdlib.__QuicFrames.parseHandshake(data) |> Stdlib.Result.mapError(Stdlib.__QuicWire.frameMessage) in
       match result with
@@ -53,7 +53,7 @@ let checkFrames () : Unit =
         if mode == "decode" then printFrames(frames)
         else
           let assembled = Stdlib.__QuicReassembly.create(4096s64) |> Stdlib.Result.andThen (fun state -> assemble(state, frames, [])) in
-          match assembled with | Error(message) -> Stdlib.printLine ("ERROR " + message) | Ok(bytes) -> Stdlib.printLine (Stdlib.Blob.toHex(bytes))
+          match assembled with | Error(message) -> Stdlib.printLine ("ERROR " + message) | Ok(bytes) -> Stdlib.printLine (Stdlib.__Bytes.toHex(bytes))
   | _ -> Stdlib.printLine("Bad arguments")
 checkFrames ()
 """

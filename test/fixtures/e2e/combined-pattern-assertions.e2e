@@ -77,7 +77,7 @@ optionPatterns () = Stdlib.Test.Result.Pass
 // Both paths transfer freshly allocated strings through a shared continuation.
 let joinStringResult (chooseFirst: Bool) (value: Int64) : String =
   "value:" + (match chooseFirst with
-              | true -> Stdlib.Int64.toString(value)
-              | false -> Stdlib.Int64.toString (value + 1s64))
+              | true -> Stdlib.display(value)
+              | false -> Stdlib.display (value + 1s64))
 joinStringResult(true, 42s64) = "value:42"
 joinStringResult(false, 42s64) = "value:43"

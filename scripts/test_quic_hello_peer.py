@@ -29,18 +29,18 @@ DESTINATION, SOURCE = bytes(range(8)), bytes(range(8, 16))
 
 def dark_source(port, parameters):
     return f"""// initial.dark - Fresh X25519 ClientHello and live UDP server Initial, with owned cleanup.
-match Stdlib.Blob.fromHex("{parameters.hex()}"), Stdlib.Blob.fromHex("{DESTINATION.hex()}"), Stdlib.Blob.fromHex("{SOURCE.hex()}"),
+match Stdlib.__Bytes.fromHex("{parameters.hex()}"), Stdlib.__Bytes.fromHex("{DESTINATION.hex()}"), Stdlib.__Bytes.fromHex("{SOURCE.hex()}"),
       Stdlib.__X25519.generateKeyPair (), Stdlib.Crypto.__secureRandomBytes(32s64) with
 | Ok(parameters), Ok(destination), Ok(source), Ok(pair), Ok(random) ->
   match Stdlib.__Tls13.quicClientHello("localhost", random, pair.publicKey, parameters), Stdlib.__QuicCrypto.initial(destination) with
   | Ok(hello), Ok(keys) ->
-    let _ = Stdlib.printLine ("HELLO " + Stdlib.Blob.toHex(hello)) in
-    match Stdlib.__QuicWire.integer (Stdlib.Blob.length(hello)), Stdlib.Blob.fromHex("0600") with
+    let _ = Stdlib.printLine ("HELLO " + Stdlib.__Bytes.toHex(hello)) in
+    match Stdlib.__QuicWire.integer (Stdlib.__Bytes.length(hello)), Stdlib.__Bytes.fromHex("0600") with
     | Error(message), _ -> Stdlib.printLine(message)
     | _, Error(message) -> Stdlib.printLine(message)
     | Ok(length), Ok(prefix) ->
-      let frame = Stdlib.Blob.concat([prefix, length, hello]) in
-      match Stdlib.__QuicPacket.sealLong(Stdlib.__QuicPacket.Kind.Initial, keys.client, destination, source, Stdlib.Blob.empty, frame, 0s64),
+      let frame = Stdlib.__Bytes.concat([prefix, length, hello]) in
+      match Stdlib.__QuicPacket.sealLong(Stdlib.__QuicPacket.Kind.Initial, keys.client, destination, source, Stdlib.__Bytes.empty, frame, 0s64),
             Stdlib.__Datagram.bind4([127s64, 0s64, 0s64, 1s64], 0s64) with
       | Ok(packet), Ok(connection) ->
         let result =
@@ -55,13 +55,13 @@ match Stdlib.Blob.fromHex("{parameters.hex()}"), Stdlib.Blob.fromHex("{DESTINATI
                 match Stdlib.__QuicPacket.parse(8s64, datagram.payload) with
                 | Error(message) -> Error(message)
                 | Ok (Protected(received)) ->
-                  if received.kind != Stdlib.__QuicPacket.Kind.Initial || Stdlib.Blob.toHex(received.destination) != Stdlib.Blob.toHex(source) then Error("Wrong Initial connection")
+                  if received.kind != Stdlib.__QuicPacket.Kind.Initial || Stdlib.__Bytes.toHex(received.destination) != Stdlib.__Bytes.toHex(source) then Error("Wrong Initial connection")
                   else Stdlib.__QuicCrypto.openPacket(keys.server, received.bytes, received.numberOffset, -1s64) |> Stdlib.Result.map (fun opened -> opened.payload)
                 | Ok(_) -> Error("Expected server Initial") in
         let _ = Stdlib.__Datagram.close(connection) in
         match result with
         | Error(message) -> Stdlib.printLine ("ERROR " + message)
-        | Ok(payload) -> Stdlib.printLine ("SERVER " + Stdlib.Blob.toHex(payload))
+        | Ok(payload) -> Stdlib.printLine ("SERVER " + Stdlib.__Bytes.toHex(payload))
       | Error(message), Ok(connection) -> let _ = Stdlib.__Datagram.close(connection) in Stdlib.printLine(message)
       | _, _ -> Stdlib.printLine("Initial setup failed")
   | _, _ -> Stdlib.printLine("TLS hello failed")

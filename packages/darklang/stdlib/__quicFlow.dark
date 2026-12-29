@@ -109,8 +109,8 @@ let reset(state: Stdlib.__QuicFlow.State, frame: Stdlib.__QuicApplication.Reset)
         |> Stdlib.Result.andThen((fun rest -> Stdlib.__QuicFlow.__received(state, channel, previous, rest))))
 
 let write(state: Stdlib.__QuicFlow.State, id: Int64, bytes: Bytes, fin: Bool): Stdlib.Result.Result<Stdlib.__QuicFlow.Write, String> =
-  if Stdlib.Blob.__byteLength(bytes) > 900 then Error("QUIC write requires a bounded chunk")
-  else if Stdlib.Blob.__byteLength(bytes) > state.peer.data - state.sent then Error("QUIC connection send credit is exhausted")
+  if Stdlib.__Bytes.__byteLength(bytes) > 900 then Error("QUIC write requires a bounded chunk")
+  else if Stdlib.__Bytes.__byteLength(bytes) > state.peer.data - state.sent then Error("QUIC connection send credit is exhausted")
   else
     match Stdlib.__QuicFlow.channel(state, id) with
     | None -> Error("QUIC stream is not open")
@@ -122,7 +122,7 @@ let write(state: Stdlib.__QuicFlow.State, id: Int64, bytes: Bytes, fin: Bool): S
           let channel = Stdlib.__QuicFlow.Channel { id = id, send = Some(outgoing.state), receive = channel.receive, stopped = channel.stopped } in
           Stdlib.__QuicFlow.Write { frames = outgoing.bytes,
             state = Stdlib.__QuicFlow.__state(state, state.peer, Stdlib.__QuicFlow.__replace(state, channel),
-              state.sent + Stdlib.Blob.__byteLength(bytes), state.received, state.consumed, state.credit) })
+              state.sent + Stdlib.__Bytes.__byteLength(bytes), state.received, state.consumed, state.credit) })
 
 let read(state: Stdlib.__QuicFlow.State, id: Int64): Stdlib.Result.Result<Stdlib.__QuicFlow.Read, String> =
   match Stdlib.__QuicFlow.channel(state, id) with
@@ -135,13 +135,13 @@ let read(state: Stdlib.__QuicFlow.State, id: Int64): Stdlib.Result.Result<Stdlib
       let next =
         if Stdlib.Option.isSome(receiver.resetCode) then
           { receiver with buffer = { receiver.buffer with consumed = receiver.highest, segments = [] } }
-        else if Stdlib.Blob.__byteLength(bytes) == 0 then receiver else Stdlib.__QuicStreams.drain(receiver) in
+        else if Stdlib.__Bytes.__byteLength(bytes) == 0 then receiver else Stdlib.__QuicStreams.drain(receiver) in
       let consumed = state.consumed + next.buffer.consumed - receiver.buffer.consumed in
       let credit = if consumed > 4611686018427387903 - state.local.data then 4611686018427387903 else consumed + state.local.data in
       let frames =
-        if consumed == state.consumed then Ok(Stdlib.Blob.empty)
+        if consumed == state.consumed then Ok(Stdlib.__Bytes.empty)
         else (match Stdlib.__QuicApplication.limit(16, credit), Stdlib.__QuicApplication.streamLimit(17, id, next.credit) with
-        | Ok(connection), Ok(stream) -> Ok(Stdlib.Blob.concat([connection, stream]))
+        | Ok(connection), Ok(stream) -> Ok(Stdlib.__Bytes.concat([connection, stream]))
         | _, _ -> Error("QUIC receive credit encoding failed")) in
       frames |> Stdlib.Result.map(fun frames ->
         let channel = Stdlib.__QuicFlow.Channel { id = id, send = channel.send, receive = Some(next), stopped = channel.stopped } in
@@ -178,7 +178,7 @@ let stop(state: Stdlib.__QuicFlow.State, frame: Stdlib.__QuicApplication.StreamL
     match channel.send with
     | None -> Error(Stdlib.__QuicWire.protocol(5, "Peer stopped a receive-only QUIC stream"))
     | Some(sender) ->
-      if sender.finished then Ok(Stdlib.__QuicFlow.Write { frames = Stdlib.Blob.empty, state = state })
+      if sender.finished then Ok(Stdlib.__QuicFlow.Write { frames = Stdlib.__Bytes.empty, state = state })
       else Stdlib.__QuicApplication.reset(frame.id, frame.value, sender.offset) |> Stdlib.Result.mapError(Stdlib.__QuicWire.localFailure) |> Stdlib.Result.map(fun frames ->
         let sender = Stdlib.__QuicStreams.Send { id = sender.id, credit = sender.credit, offset = sender.offset, finished = true } in
         let channel = Stdlib.__QuicFlow.Channel { id = channel.id, send = Some(sender), receive = channel.receive, stopped = Some(frame.value) } in

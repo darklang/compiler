@@ -37,7 +37,7 @@ let receive(state: Stdlib.__QuicAck.State, number: Int64): Stdlib.Result.Result<
 
 let __encode(ranges: List<Stdlib.__QuicFrames.Range>, previous: Int64, chunks: List<Bytes>): Stdlib.Result.Result<Bytes, String> =
   match ranges with
-  | [] -> Ok(Stdlib.Blob.concat(Stdlib.List.reverse(chunks)))
+  | [] -> Ok(Stdlib.__Bytes.concat(Stdlib.List.reverse(chunks)))
   | range :: rest ->
     match Stdlib.__QuicWire.integer(previous - range.largest - 2), Stdlib.__QuicWire.integer(range.largest - range.smallest) with
     | Ok(gap), Ok(length) -> Stdlib.__QuicAck.__encode(rest, range.smallest, Stdlib.List.prepend(Stdlib.List.prepend(chunks, gap), length))
@@ -50,5 +50,5 @@ let encode(state: Stdlib.__QuicAck.State): Stdlib.Result.Result<Bytes, String> =
     match Stdlib.__QuicWire.integer(first.largest), Stdlib.__QuicWire.integer(Stdlib.List.fold(rest, 0, fun(count, _range) -> count + 1)), Stdlib.__QuicWire.integer(first.largest - first.smallest) with
     | Ok(largest), Ok(count), Ok(length) ->
       Stdlib.__QuicAck.__encode(rest, first.smallest, []) |> Stdlib.Result.map(fun tail ->
-        Stdlib.Blob.concat([Stdlib.Blob.__fromInt64List([2]), largest, Stdlib.Blob.__fromInt64List([0]), count, length, tail]))
+        Stdlib.__Bytes.concat([Stdlib.__Bytes.__fromInt64List([2]), largest, Stdlib.__Bytes.__fromInt64List([0]), count, length, tail]))
     | _, _, _ -> Error("Invalid QUIC ACK state")

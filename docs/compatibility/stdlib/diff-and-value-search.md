@@ -5,7 +5,7 @@ The [source ledger](../../porting/README.md) owns current support and test dispo
 
 The interpreter sources used for the comparison are
 `packages/darklang/stdlib/diff.dark:1-69`,
-`packages/darklang/stdlib/valueSearch.dark:1-84`, and
+`packages/darklang/stdlib/__valueSearch.dark:1-84`, and
 `packages/darklang/languageTools/packageManager.dark:9-58`. Supporting type
 identity comes from `programTypes.dark:26-29,366-371` and
 `runtimeTypes.dark:8-16,77-110`. Package primitive behavior was rechecked at
@@ -34,7 +34,7 @@ repeated-line ties, empty strings, boundary empty lines, and mixed edits are in
 ## ValueSearch contract
 
 The public result is the nominal generic record
-`Darklang.Stdlib.ValueSearch.FoundValue<'a>` with `path` then `value` fields.
+`Darklang.Stdlib.__ValueSearch.FoundValue<'a>` with `path` then `value` fields.
 The query accepts a nominal `ProgramTypes.Hash`, converts its text into the
 distinct nominal `RuntimeTypes.Hash`, and requests exactly
 `Known(KTCustomType(Package hash, []))`. Catalog entries match only when the
@@ -61,8 +61,8 @@ Namespace and location behavior follows the interpreter source exactly:
 
 The local package-manager helpers and value search implementation are in
 `packages/darklang/languageTools/__packageManager.dark` and
-`packages/darklang/stdlib/valueSearch.dark`. Helper probes are in
-`test/fixtures/e2e/interpreter/value_search_helpers.e2e:3-13`; prefix scoring,
+`packages/darklang/stdlib/__valueSearch.dark`. Helper probes are in
+`test/fixtures/e2e/stdlib-internal/value_search_helpers.e2e:3-13`; prefix scoring,
 shortest-path selection, and stable location ties are covered at
 `test/fixtures/e2e/upstream/stdlib/language-tools/pickLocation.dark:28-159`. The
 catalog-backed native test at

@@ -22,7 +22,7 @@ Compiler evidence is anchored in:
   canonical list form, homogeneous typing, private typed equality, native
   construction, and pattern lowering;
 - `src/memory/RuntimeDataLayout.ml`, `src/DarkStdlib.ml`, `packages/darklang/stdlib/list.dark`, and
-  `packages/darklang/stdlib/list/sortByComparatorHelpers.dark` for representation, `List.empty`,
+  `packages/darklang/stdlib/list/__sortByComparatorHelpers.dark` for representation, `List.empty`,
   random selection, and the callable contract;
 - `src/frontend/ValueRendering.ml` and private `List.__toDisplayString_*` helpers
   for typed recursive rendering; and
@@ -67,8 +67,8 @@ or native implementations are retained. Type variables below are polymorphic.
 | Predicates | `all` and `any` invoke callbacks left to right, once per visited element, and stop at the first decisive result. `findFirst` and `findFirstIndex` stop at the first match. |
 | Pairwise | `map2Shortest` and `zipShortest` truncate; `map2` and `zip` return `Error (LengthMismatch { left, right })` on unequal lengths and `Ok` on equal lengths; `unzip` preserves order. |
 | Range and repetition | `range(start, end)` is inclusive and descending bounds return `[]`. `repeat(times, value)` takes an `Int64` count and returns an empty list for a nonpositive count. |
-| Sorting and uniqueness | `sort`, `sortBy`, `unique`, and `uniqueBy` use canonical typed ordering. `dedup` retains the first occurrence of each value without reordering the survivors. `dedup` and `uniqueBy` use dictionary key equality, so repeated NaNs (including nested NaNs) collapse. Function, Blob and Stream keys are rejected, including nested fields; `uniqueBy` sorts its surviving first values. `sortByComparator` is stable, accepts a `BigInt` comparator, and returns the exact error unless each result is `-1`, `0`, or `1`. |
-| Grouping and callbacks | `groupByWithKey` preserves first-key and member order and evaluates its key callback in source order. `partition` preserves output order, calls its predicate once per element, and observes the interpreter's tail-to-head callback order. `iter` calls a Unit callback left to right and returns Unit. |
+| Sorting and uniqueness | `sort` and `sortBy` use canonical typed ordering. `unique` keeps the first occurrence of each value. `uniqueBy` keeps the first value for each key. |
+| Grouping and callbacks | `groupBy` preserves first-key and member order and calls its key function in source order. `partition` preserves output order. `iter` calls a Unit callback left to right and returns Unit. |
 | Random | `randomElement : List<a> -> Option<a>` does not request entropy for `[]`; nonempty input uses rejection sampling and only returns a valid member. |
 | Chunking | Public `ChunkBySizeError.SizeMustBeGreaterThanZero`; `chunkBySize` rejects nonpositive `Int64` sizes and otherwise returns ordered chunks with a possibly short final chunk. |
 

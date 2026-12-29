@@ -1,7 +1,7 @@
 // __TlsServer.dark - Fair incremental TLS handshakes and persistent HTTP/1-2 transport owners.
 module Darklang.Stdlib.__TlsServer
 
-type Context = { http: Stdlib.__Http1Server.Context, identity: Stdlib.TlsServerIdentity.Identity }
+type Context = { http: Stdlib.__Http1Server.Context, identity: Stdlib.__TlsServerIdentity.Identity }
 type Handshake = { connection: Stdlib.__Network.TcpConnection, state: Stdlib.__Tls13ServerPoll.State, deadline: Int64 }
 type Http2 = { connection: Stdlib.__Network.TcpConnection, transport: Stdlib.__HttpTransport.Transport, state: Stdlib.__Http2Server.State, deadline: Int64 }
 type Owner = Handshake of Stdlib.__TlsServer.Handshake | Http1 of Stdlib.__Http1Server.Owner | Http2 of Stdlib.__TlsServer.Http2
@@ -41,27 +41,27 @@ let __step(context: Stdlib.__TlsServer.Context, owner: Stdlib.__TlsServer.Owner,
       | Ready(accepted) ->
         if accepted.ready.protocol == "h2" then
           let transport = Stdlib.__Tls13ServerTcp.transport(handshake.connection, context.http.signals, None, accepted) in
-          let owner = Stdlib.__TlsServer.Http2 { connection = handshake.connection, transport = transport, state = Stdlib.__Http2Server.initial(Stdlib.Blob.empty), deadline = now + 10000 } in
+          let owner = Stdlib.__TlsServer.Http2 { connection = handshake.connection, transport = transport, state = Stdlib.__Http2Server.initial(Stdlib.__Bytes.empty), deadline = now + 10000 } in
           Ok(Stdlib.__TlsServer.Step { owner = Some(Stdlib.__TlsServer.Owner.Http2(owner)), stopped = false })
         else
           let transport = Stdlib.__Tls13ServerTcp.transport(handshake.connection, context.http.signals, None, accepted) in
-          let buffer = Stdlib.__Http1Server.buffer(Stdlib.Blob.empty, false) in
+          let buffer = Stdlib.__Http1Server.buffer(Stdlib.__Bytes.empty, false) in
           let owner = Stdlib.__Http1Server.Owner { connection = handshake.connection, transport = transport, phase = Stdlib.__Http1Server.Phase.AwaitRequest(buffer), started = now, deadline = now + 10000, requests = 0 } in
           Ok(Stdlib.__TlsServer.Step { owner = Some(Stdlib.__TlsServer.Owner.Http1(owner)), stopped = false })
       | _ -> Ok(Stdlib.__TlsServer.Step { owner = Some(Stdlib.__TlsServer.Owner.Handshake({ handshake with state = state })), stopped = false })
 
 let __inputSize(input: Stdlib.__Tls13ServerPoll.Input): Int64 =
   match input with
-  | Hello(hello) -> Stdlib.Blob.__byteLength(hello.pending) + Stdlib.Blob.__byteLength(hello.handshake)
-  | Finished(finished) -> Stdlib.Blob.__byteLength(finished.pending) + Stdlib.Blob.__byteLength(finished.message) + Stdlib.Blob.__byteLength(finished.flight.encrypted) + Stdlib.Blob.__byteLength(finished.flight.transcript)
+  | Hello(hello) -> Stdlib.__Bytes.__byteLength(hello.pending) + Stdlib.__Bytes.__byteLength(hello.handshake)
+  | Finished(finished) -> Stdlib.__Bytes.__byteLength(finished.pending) + Stdlib.__Bytes.__byteLength(finished.message) + Stdlib.__Bytes.__byteLength(finished.flight.encrypted) + Stdlib.__Bytes.__byteLength(finished.flight.transcript)
 let __size(owner: Stdlib.__TlsServer.Owner): Int64 =
   match owner with
   | Http1(owner) -> Stdlib.__Http1Server.__size(owner)
   | Http2(owner) -> Stdlib.__Http2Server.retained(owner.state)
   | Handshake(handshake) -> match handshake.state with
     | Input(input) -> Stdlib.__TlsServer.__inputSize(input)
-    | Output(output) -> Stdlib.Blob.__byteLength(output.bytes) + Stdlib.__TlsServer.__inputSize(output.after)
-    | Ready(accepted) -> Stdlib.Blob.__byteLength(accepted.pending)
+    | Output(output) -> Stdlib.__Bytes.__byteLength(output.bytes) + Stdlib.__TlsServer.__inputSize(output.after)
+    | Ready(accepted) -> Stdlib.__Bytes.__byteLength(accepted.pending)
 let __total(owners: List<Stdlib.__TlsServer.Owner>): Int64 = Stdlib.List.fold(owners, 0, fun(total, owner) -> total + Stdlib.__TlsServer.__size(owner))
 
 let __round(context: Stdlib.__TlsServer.Context, now: Int64, remaining: List<Stdlib.__TlsServer.Owner>, next: List<Stdlib.__TlsServer.Owner>): Stdlib.Result.Result<Stdlib.__TlsServer.Round, String> =
@@ -134,6 +134,6 @@ let __loop(context: Stdlib.__TlsServer.Context, listener: Stdlib.__Network.TcpLi
           else Stdlib.__TlsServer.__loop(context, listener, round)
   | _, _ -> let _ = Stdlib.__TlsServer.__closeAll(owners) in Error("TLS HTTP clock or shutdown check failed")
 
-let serve(config: Stdlib.HttpServer.Config.Config, identity: Stdlib.TlsServerIdentity.Identity, handler: Stdlib.Http.Request -> Stdlib.Http.Response, signals: Stdlib.__Network.ShutdownSignals, listener: Stdlib.__Network.TcpListener, limit: Int64): Stdlib.Result.Result<Unit, String> =
-  let http = Stdlib.__Http1Server.Context { config = config, handler = fun request -> Stdlib.HttpServer.Tls.__handler(handler, request), signals = signals, limit = limit } in
+let serve(config: Stdlib.HttpServer.Config.Config, identity: Stdlib.__TlsServerIdentity.Identity, handler: Stdlib.Http.Request -> Stdlib.Http.Response, signals: Stdlib.__Network.ShutdownSignals, listener: Stdlib.__Network.TcpListener, limit: Int64): Stdlib.Result.Result<Unit, String> =
+  let http = Stdlib.__Http1Server.Context { config = config, handler = fun request -> Stdlib.HttpServer.__Tls.__handler(handler, request), signals = signals, limit = limit } in
   Stdlib.__TlsServer.__loop(Stdlib.__TlsServer.Context { http = http, identity = identity }, listener, Stdlib.__TlsServer.Round { owners = [], stopped = false })

@@ -36,9 +36,9 @@ let outputOperations resolve emit returnType value =
       in
       [ reference; snd (print value returnType) ]
   | _, AST.TList elemType -> format (displayHelper elemType)
-  | _, AST.TFloat64 -> format "Darklang.Stdlib.Float64.toString"
-  | _, AST.TDateTime -> format "Darklang.Stdlib.DateTime.toString"
-  | _, AST.TSum ("Uuid", []) -> format "Darklang.Stdlib.Uuid.toString"
+  | _, AST.TFloat64 -> format "Darklang.Stdlib.Float64.__toString"
+  | _, AST.TDateTime -> format "Darklang.Stdlib.DateTime.__toString"
+  | _, AST.TSum ("Uuid", []) -> format "Darklang.Stdlib.Uuid.__toString"
   | _, AST.TSum ("Float32", []) -> format "Darklang.Stdlib.Float32.__display"
   | _, AST.TSum ("Decimal", []) -> format "Darklang.Stdlib.Decimal.__display"
   | _ -> [ snd (print value returnType) ]

@@ -1,2 +1,2 @@
-Stdlib.Bool.toString(true) = "true"
-Stdlib.Bool.toString(false) = "false"
+Stdlib.display(true) = "true"
+Stdlib.display(false) = "false"

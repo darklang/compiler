@@ -3,7 +3,7 @@
 type PatternItem = { label: String, value: Int64 }
 
 let patternItem (n: Int64) : PatternItem =
-  PatternItem { label = "item-" + Stdlib.Int64.toString(n), value = n }
+  PatternItem { label = "item-" + Stdlib.display(n), value = n }
 
 let patternTotal (xs: List<PatternItem>) (acc: Int64) : Int64 =
   match xs with

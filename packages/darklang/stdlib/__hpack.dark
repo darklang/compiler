@@ -90,10 +90,10 @@ let __pow2(exponent: Int64): Int64 =
   if exponent == 0 then 1 else 2 * Stdlib.__Hpack.__pow2(exponent - 1)
 
 let __integerRest(data: Bytes, position: Int64, value: Int64, factor: Int64): Stdlib.Result.Result<Stdlib.__Hpack.Number, String> =
-  if position >= Stdlib.Blob.__byteLength(data) then Error("Truncated HPACK integer")
+  if position >= Stdlib.__Bytes.__byteLength(data) then Error("Truncated HPACK integer")
   else if factor > 268435456 then Error("HPACK integer overflow")
   else
-    let byte = Stdlib.Blob.__getByte(data, position) in
+    let byte = Stdlib.__Bytes.__getByte(data, position) in
     let nextValue = value + (byte % 128) * factor in
     if nextValue > 2147483647 then Error("HPACK integer overflow")
     else if byte < 128 then Ok(Stdlib.__Hpack.Number { value = nextValue, next = position + 1 })
@@ -101,10 +101,10 @@ let __integerRest(data: Bytes, position: Int64, value: Int64, factor: Int64): St
 
 let integer(data: Bytes, position: Int64, prefix: Int64): Stdlib.Result.Result<Stdlib.__Hpack.Number, String> =
   if prefix < 1 || prefix > 8 then Error("Invalid HPACK integer prefix")
-  else if position < 0 || position >= Stdlib.Blob.__byteLength(data) then Error("Truncated HPACK integer")
+  else if position < 0 || position >= Stdlib.__Bytes.__byteLength(data) then Error("Truncated HPACK integer")
   else
     let mask = Stdlib.__Hpack.__pow2(prefix) - 1 in
-    let value = Stdlib.Int64.bitwiseAnd(Stdlib.Blob.__getByte(data, position), mask) in
+    let value = Stdlib.Int64.__bitwiseAnd(Stdlib.__Bytes.__getByte(data, position), mask) in
     if value < mask then Ok(Stdlib.__Hpack.Number { value = value, next = position + 1 })
     else Stdlib.__Hpack.__integerRest(data, position + 1, value, 1)
 
@@ -433,13 +433,13 @@ let __huffmanSymbol(length: Int64, code: Int64): Stdlib.Option.Option<Int64> =
   | _ -> None
 
 let __huffman(data: Bytes, bit: Int64, code: Int64, length: Int64, bytes: List<Int64>, count: Int64): Stdlib.Result.Result<Bytes, String> =
-  if bit == Stdlib.Blob.__byteLength(data) * 8 then
+  if bit == Stdlib.__Bytes.__byteLength(data) * 8 then
     if length == 0 || (length <= 7 && code == Stdlib.__Hpack.__pow2(length) - 1) then
-      Ok(Stdlib.Blob.__fromInt64List(Stdlib.List.reverse(bytes)))
+      Ok(Stdlib.__Bytes.__fromInt64List(Stdlib.List.reverse(bytes)))
     else Error("Invalid HPACK Huffman padding")
   else if length >= 30 then Error("Invalid HPACK Huffman code")
   else
-    let byte = Stdlib.Blob.__getByte(data, bit / 8) in
+    let byte = Stdlib.__Bytes.__getByte(data, bit / 8) in
     let nextCode = code * 2 + (byte / Stdlib.__Hpack.__pow2(7 - bit % 8)) % 2 in
     let nextLength = length + 1 in
     match Stdlib.__Hpack.__huffmanSymbol(nextLength, nextCode) with
@@ -454,16 +454,16 @@ let text(data: Bytes, position: Int64): Stdlib.Result.Result<Stdlib.__Hpack.Text
   | Error(message) -> Error(message)
   | Ok(number) ->
     if number.value > 65536 then Error("HPACK string too large")
-    else if number.next + number.value > Stdlib.Blob.__byteLength(data) then Error("Truncated HPACK string")
+    else if number.next + number.value > Stdlib.__Bytes.__byteLength(data) then Error("Truncated HPACK string")
     else
       let encoded = Stdlib.__Http2Wire.__slice(data, number.next, number.value) in
-      let bytes = if Stdlib.Blob.__getByte(data, position) >= 128 then
+      let bytes = if Stdlib.__Bytes.__getByte(data, position) >= 128 then
                     Stdlib.__Hpack.__huffman(encoded, 0, 0, 0, [], 0)
                   else Ok(encoded) in
       match bytes with
       | Error(message) -> Error(message)
       | Ok(decoded) ->
-        match Stdlib.Blob.toString(decoded) with
+        match Stdlib.__Bytes.toString(decoded) with
         | Error(_) -> Error("Invalid UTF-8 in HTTP header")
         | Ok(value) -> Ok(Stdlib.__Hpack.Text { value = value, next = number.next + number.value })
 
@@ -491,11 +491,11 @@ let __add(state: Stdlib.__Hpack.State, entry: (String * String)): Stdlib.__Hpack
   Stdlib.__Hpack.State { entries = Stdlib.__Hpack.__retain(Stdlib.List.prepend(state.entries, entry), state.limit), limit = state.limit }
 
 let __decode(state: Stdlib.__Hpack.State, data: Bytes, position: Int64, headers: List<(String * String)>, size: Int64, count: Int64): Stdlib.Result.Result<Stdlib.__Hpack.Decoded, String> =
-  if position == Stdlib.Blob.__byteLength(data) then
+  if position == Stdlib.__Bytes.__byteLength(data) then
     Ok(Stdlib.__Hpack.Decoded { headers = Stdlib.List.reverse(headers), state = state })
   else if count >= 256 || size > 65536 then Error("HPACK header list too large")
   else
-    let first = Stdlib.Blob.__getByte(data, position) in
+    let first = Stdlib.__Bytes.__getByte(data, position) in
     if first >= 128 then
       match Stdlib.__Hpack.integer(data, position, 7) with
       | Error(message) -> Error(message)
@@ -545,7 +545,7 @@ let __decode(state: Stdlib.__Hpack.State, data: Bytes, position: Int64, headers:
               Stdlib.__Hpack.__decode(nextState, data, value.next, Stdlib.List.prepend(headers, entry), nextSize, count + 1)
 
 let decode(state: Stdlib.__Hpack.State, data: Bytes): Stdlib.Result.Result<Stdlib.__Hpack.Decoded, String> =
-  if state.limit < 0 || state.limit > 4096 || Stdlib.Blob.__byteLength(data) > 65536 then
+  if state.limit < 0 || state.limit > 4096 || Stdlib.__Bytes.__byteLength(data) > 65536 then
     Error("Invalid HPACK decoder bounds")
   else Stdlib.__Hpack.__decode(state, data, 0, [], 0, 0)
 
@@ -555,8 +555,8 @@ let __encodeRest(value: Int64): List<Int64> =
 
 let encodeInteger(prefix: Int64, flags: Int64, value: Int64): Bytes =
   let mask = Stdlib.__Hpack.__pow2(prefix) - 1 in
-  if value < mask then Stdlib.Blob.__fromInt64List([flags + value])
-  else Stdlib.Blob.__fromInt64List(Stdlib.List.prepend(Stdlib.__Hpack.__encodeRest(value - mask), flags + mask))
+  if value < mask then Stdlib.__Bytes.__fromInt64List([flags + value])
+  else Stdlib.__Bytes.__fromInt64List(Stdlib.List.prepend(Stdlib.__Hpack.__encodeRest(value - mask), flags + mask))
 
 // RFC 7541 Appendix B, inverse of the decoding table above.
 let __huffmanCode(byte: Int64): (Int64 * Int64) =
@@ -826,13 +826,13 @@ let __emitHuffman(bits: Int64, length: Int64, output: List<Int64>): (Int64 * Int
     Stdlib.__Hpack.__emitHuffman(bits % factor, length - 8, Stdlib.List.prepend(output, bits / factor))
 
 let __encodeHuffman(bytes: Bytes, position: Int64, bits: Int64, length: Int64, output: List<Int64>): Bytes =
-  if position == Stdlib.Blob.__byteLength(bytes) then
+  if position == Stdlib.__Bytes.__byteLength(bytes) then
     let output = if length == 0 then output else
       let padding = Stdlib.__Hpack.__pow2(8 - length) in
       Stdlib.List.prepend(output, bits * padding + padding - 1) in
-    Stdlib.Blob.__fromInt64List(Stdlib.List.reverse(output))
+    Stdlib.__Bytes.__fromInt64List(Stdlib.List.reverse(output))
   else
-    let (code, width) = Stdlib.__Hpack.__huffmanCode(Stdlib.Blob.__getByte(bytes, position)) in
+    let (code, width) = Stdlib.__Hpack.__huffmanCode(Stdlib.__Bytes.__getByte(bytes, position)) in
     let (nextBits, nextLength, nextOutput) = Stdlib.__Hpack.__emitHuffman(bits * Stdlib.__Hpack.__pow2(width) + code, length + width, output) in
     Stdlib.__Hpack.__encodeHuffman(bytes, position + 1, nextBits, nextLength, nextOutput)
 
@@ -850,13 +850,13 @@ let __staticIndex(name: String, value: String, exact: Bool, index: Int64): Stdli
 let encodeText(value: String): Bytes =
   let raw = Stdlib.Utf8.encode(value) in
   let compressed = Stdlib.__Hpack.__encodeHuffman(raw, 0, 0, 0, []) in
-  let huffman = Stdlib.Blob.__byteLength(compressed) < Stdlib.Blob.__byteLength(raw) in
+  let huffman = Stdlib.__Bytes.__byteLength(compressed) < Stdlib.__Bytes.__byteLength(raw) in
   let bytes = if huffman then compressed else raw in
-  Stdlib.Blob.concat([Stdlib.__Hpack.encodeInteger(7, (if huffman then 128 else 0), Stdlib.Blob.__byteLength(bytes)), bytes])
+  Stdlib.__Bytes.concat([Stdlib.__Hpack.encodeInteger(7, (if huffman then 128 else 0), Stdlib.__Bytes.__byteLength(bytes)), bytes])
 
 let __encode(headers: List<(String * String)>, size: Int64, count: Int64, blocks: List<Bytes>): Stdlib.Result.Result<Bytes, String> =
   match headers with
-  | [] -> Ok(Stdlib.Blob.concat(Stdlib.List.reverse(blocks)))
+  | [] -> Ok(Stdlib.__Bytes.concat(Stdlib.List.reverse(blocks)))
   | entry :: rest ->
     let (name, value) = entry in
     let nextSize = size + Stdlib.__Hpack.__entrySize(entry) in
@@ -870,8 +870,8 @@ let __encode(headers: List<(String * String)>, size: Int64, count: Int64, blocks
         // Name references still carry never-indexed values for sensitive fields.
         let reference = match Stdlib.__Hpack.__staticIndex(name, value, false, 1) with
         | Some(index) -> Stdlib.__Hpack.encodeInteger(4, 16, index)
-        | None -> Stdlib.Blob.concat([Stdlib.Blob.__fromInt64List([16]), Stdlib.__Hpack.encodeText(name)]) in
-        Stdlib.Blob.concat([reference, Stdlib.__Hpack.encodeText(value)]) in
+        | None -> Stdlib.__Bytes.concat([Stdlib.__Bytes.__fromInt64List([16]), Stdlib.__Hpack.encodeText(name)]) in
+        Stdlib.__Bytes.concat([reference, Stdlib.__Hpack.encodeText(value)]) in
       Stdlib.__Hpack.__encode(rest, nextSize, count + 1, Stdlib.List.prepend(blocks, encoded))
 
 let encode(headers: List<(String * String)>): Stdlib.Result.Result<Bytes, String> =
@@ -906,7 +906,7 @@ let __encoderIndex(table: Stdlib.__Hpack.State, name: String, value: String, exa
 
 let __encodeDynamic(state: Stdlib.__Hpack.Encoder, headers: List<(String * String)>, size: Int64, count: Int64, blocks: List<Bytes>): Stdlib.Result.Result<Stdlib.__Hpack.Encoded, String> =
   match headers with
-  | [] -> Ok(Stdlib.__Hpack.Encoded { bytes = Stdlib.Blob.concat(Stdlib.List.reverse(blocks)), state = state })
+  | [] -> Ok(Stdlib.__Hpack.Encoded { bytes = Stdlib.__Bytes.concat(Stdlib.List.reverse(blocks)), state = state })
   | entry :: rest ->
     let (name, value) = entry in
     let nextSize = size + Stdlib.__Hpack.__entrySize(entry) in
@@ -923,8 +923,8 @@ let __encodeDynamic(state: Stdlib.__Hpack.Encoder, headers: List<(String * Strin
         let flags = if indexed then 64 else 16 in
         let reference = match Stdlib.__Hpack.__encoderIndex(state.table, name, value, false) with
         | Some(index) -> Stdlib.__Hpack.encodeInteger(prefix, flags, index)
-        | None -> Stdlib.Blob.concat([Stdlib.__Hpack.encodeInteger(prefix, flags, 0), Stdlib.__Hpack.encodeText(name)]) in
-        Stdlib.Blob.concat([reference, Stdlib.__Hpack.encodeText(value)]) in
+        | None -> Stdlib.__Bytes.concat([Stdlib.__Hpack.encodeInteger(prefix, flags, 0), Stdlib.__Hpack.encodeText(name)]) in
+        Stdlib.__Bytes.concat([reference, Stdlib.__Hpack.encodeText(value)]) in
       let table = if indexed && Stdlib.Option.isNone(exact) then Stdlib.__Hpack.__add(state.table, entry) else state.table in
       Stdlib.__Hpack.__encodeDynamic({ state with table = table }, rest, nextSize, count + 1, Stdlib.List.prepend(blocks, bytes))
 

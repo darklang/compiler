@@ -79,8 +79,8 @@ module Last =
 module Map =
   Stdlib.List.map([ 1s64, 2s64, 3s64 ], (fun x ->
     Stdlib.Bool.and(
-      (Stdlib.Int64.greaterThanOrEqualTo(x, 0s64)),
-      (Stdlib.Int64.lessThanOrEqualTo(x, 4s64))))) = [ true, true, true ]
+      (Stdlib.Int64.__greaterThanOrEqualTo(x, 0s64)),
+      (Stdlib.Int64.__lessThanOrEqualTo(x, 4s64))))) = [ true, true, true ]
 
 Stdlib.List.map2<Int64, Int64, Int64>([], [], (fun a b -> a - b)) = Stdlib.Result.Result.Ok([])
 
@@ -104,22 +104,22 @@ Stdlib.List.prepend([], 1s64) = [ 1s64 ]
 Stdlib.List.randomElement([ Builtin.testRuntimeError("test") ]) = error="Uncaught exception: test"
 
 // CLEANUP: it should be a type error on the function not returning an Int64
-Stdlib.List.sortByComparator([ 3s64, 1s64, 2s64 ], (fun a b -> 0.1)) = error="Darklang.Stdlib.List.sortByComparator's 2nd parameter `fn` returned Float64 (0.1), but should return BigInt"
-Stdlib.List.sortByComparator([ 3s64, 1s64, 2s64 ], (fun a b -> 3z)) =
+Stdlib.List.__sortByComparator([ 3s64, 1s64, 2s64 ], (fun a b -> 0.1)) = error="Darklang.Stdlib.List.__sortByComparator's 2nd parameter `fn` returned Float64 (0.1), but should return BigInt"
+Stdlib.List.__sortByComparator([ 3s64, 1s64, 2s64 ], (fun a b -> 3z)) =
   Stdlib.Result.Result.Error("Expected comparator function to return -1, 0, or 1, but it returned 3")
 
 // CLEANUP: it should be a type error on the function not returning an Int64
-Stdlib.List.sortByComparator([ 1s64, 2s64, 3s64 ], (fun a b -> "㧑༷釺")) = error="Darklang.Stdlib.List.sortByComparator's 2nd parameter `fn` returned String (\"㧑༷釺\"), but should return BigInt"
-Stdlib.List.sortByComparator([ 3s64, 1s64, 2s64 ], (fun a b ->
-  if Stdlib.Int64.lessThan(a, b) then -1z else 1z)) = Stdlib.Result.Result.Ok(
+Stdlib.List.__sortByComparator([ 1s64, 2s64, 3s64 ], (fun a b -> "㧑༷釺")) = error="Darklang.Stdlib.List.__sortByComparator's 2nd parameter `fn` returned String (\"㧑༷釺\"), but should return BigInt"
+Stdlib.List.__sortByComparator([ 3s64, 1s64, 2s64 ], (fun a b ->
+  if Stdlib.Int64.__lessThan(a, b) then -1z else 1z)) = Stdlib.Result.Result.Ok(
   [ 1s64, 2s64, 3s64 ])
 
-Stdlib.List.sortByComparator([], (fun a b ->
-  if Stdlib.Int64.lessThan(a, b) then -1z else 1z)) = Stdlib.Result.Result.Ok([])
+Stdlib.List.__sortByComparator([], (fun a b ->
+  if Stdlib.Int64.__lessThan(a, b) then -1z else 1z)) = Stdlib.Result.Result.Ok([])
 
-Stdlib.List.sortByComparator(
+Stdlib.List.__sortByComparator(
   [ 3s64, 1s64, 2s64, 67s64, 3s64, -1s64, 6s64, 3s64, 5s64, 6s64, 2s64, 5s64, 63s64, 2s64, 3s64, 5s64, -1s64, -1s64, -1s64 ],
-  (fun a b -> if Stdlib.Int64.lessThan(a, b) then -1z else 1z)) =
+  (fun a b -> if Stdlib.Int64.__lessThan(a, b) then -1z else 1z)) =
   Stdlib.Result.Result.Ok([ -1s64, -1s64, -1s64, -1s64, 1s64, 2s64, 2s64, 2s64, 3s64, 3s64, 3s64, 3s64, 5s64, 5s64, 5s64, 6s64, 6s64, 63s64, 67s64 ])
 
 // CLEANUP this error message is not ideal in 2 ways:
@@ -127,7 +127,7 @@ Stdlib.List.sortByComparator(
 // - it seems to be from the perspective of the lambda
 //   (I'm a lambda and I'm expecting 2 arguments, but I got 1!!)
 //   rather than from the perspective of the function it's being used in
-// Stdlib.List.sortByComparator [ 6.0, 2.0 ] (fun x -> x) = error=
+// Stdlib.List.__sortByComparator [ 6.0, 2.0 ] (fun x -> x) = error=
 //   "Expected 1 arguments, got 2"
 
 Stdlib.List.tail<Int64>([]) = Stdlib.Option.Option.None
@@ -136,39 +136,39 @@ Stdlib.List.tail<Int64>([]) = Stdlib.Option.Option.None
 Stdlib.List.takeWhile([ 1s64, 2s64, 3s64, 4s64 ], (fun item -> 0s64 - 1s64)) = error="Darklang.Stdlib.List.takeWhile's 2nd parameter `fn` returned Int64 (-1), but should return Bool"
 
 // it isn't specified which is the right value to keep when there are duplicates
-Stdlib.List.uniqueBy([ 1s64, 2s64, 3s64, 4s64 ], (fun x -> Stdlib.Int64.divide(x, 2s64))) = [ 1s64, 2s64, 4s64 ]
+Stdlib.List.uniqueBy([ 1s64, 2s64, 3s64, 4s64 ], (fun x -> Stdlib.Divide.divide(x, 2s64))) = [ 1s64, 2s64, 4s64 ]
 Stdlib.List.uniqueBy([ 6s64, 2.0 ], (fun x -> x)) = compileerror="Expected TInt64, got TFloat64"
 
 // `dedup` keeps the FIRST occurrence where it was. Compare the `unique` cases just above:
 // same input, sorted output. That difference is the whole reason it exists.
-Stdlib.List.dedup([ 7s64, 42s64, 7s64, 2s64, 10s64 ]) = [ 7s64, 42s64, 2s64, 10s64 ]
-Stdlib.List.dedup([ 1s64, 1s64, 1s64, 1s64 ]) = [ 1s64 ]
-Stdlib.List.dedup([ 1s64, 2s64, 3s64, 4s64 ]) = [ 1s64, 2s64, 3s64, 4s64 ]
-Stdlib.List.dedup([]) = []
-Stdlib.List.dedup([ "b", "a", "b", "a" ]) = [ "b", "a" ]
+Stdlib.List.__deduplicate([ 7s64, 42s64, 7s64, 2s64, 10s64 ]) = [ 7s64, 42s64, 2s64, 10s64 ]
+Stdlib.List.__deduplicate([ 1s64, 1s64, 1s64, 1s64 ]) = [ 1s64 ]
+Stdlib.List.__deduplicate([ 1s64, 2s64, 3s64, 4s64 ]) = [ 1s64, 2s64, 3s64, 4s64 ]
+Stdlib.List.__deduplicate([]) = []
+Stdlib.List.__deduplicate([ "b", "a", "b", "a" ]) = [ "b", "a" ]
 
 module Zipping =
   // @compiler blocked: compiler-gap
   Stdlib.List.zip([ Builtin.testRuntimeError("msg") ], [ Some("") ]) = error="Uncaught exception: msg"
 module GroupByWithKey =
-  Stdlib.List.groupByWithKey([ 1s64, 2s64, 3s64, 4s64, 5s64 ], (fun x ->
+  Stdlib.List.__groupByWithKey([ 1s64, 2s64, 3s64, 4s64, 5s64 ], (fun x ->
     Stdlib.Int64.mod(x, 2s64))) = [ (1s64, [ 1s64, 3s64, 5s64 ]), (0s64, [ 2s64, 4s64 ]) ]
 
-  Stdlib.List.groupByWithKey(
+  Stdlib.List.__groupByWithKey(
     [ "apple", "banana", "avocado", "grape", "apricot" ],
     (fun s -> Stdlib.String.first(s, 1s64))) = [ ("a", [ "apple", "avocado", "apricot" ])
                                                ("b", [ "banana" ])
                                                ("g", [ "grape" ]) ]
 
-  Stdlib.List.groupByWithKey([ 'a', 'b', 'c', 'a', 'b' ], (fun c -> c)) =
+  Stdlib.List.__groupByWithKey([ 'a', 'b', 'c', 'a', 'b' ], (fun c -> c)) =
     [ ('a', [ 'a', 'a' ]), ('b', [ 'b', 'b' ]), ('c', [ 'c' ]) ]
 
-  Stdlib.List.groupByWithKey([ 1s64, 2s64, 3s64, 4s64, 5s64 ], (fun x -> Stdlib.Int64.mod(x, 2s64) == 0s64)) =
+  Stdlib.List.__groupByWithKey([ 1s64, 2s64, 3s64, 4s64, 5s64 ], (fun x -> Stdlib.Int64.mod(x, 2s64) == 0s64)) =
     [ (false, [ 1s64, 3s64, 5s64 ]), (true, [ 2s64, 4s64 ]) ]
 
-  Stdlib.List.groupByWithKey([ 1s64, 2s64, 3s64, 4s64, 5s64 ], (fun x -> ((Stdlib.Int64.mod(x, 2s64)), "test"))) =
+  Stdlib.List.__groupByWithKey([ 1s64, 2s64, 3s64, 4s64, 5s64 ], (fun x -> ((Stdlib.Int64.mod(x, 2s64)), "test"))) =
     [ ((1s64, "test"), [ 1s64, 3s64, 5s64 ]), ((0s64, "test"), [ 2s64, 4s64 ]) ]
 
-  Stdlib.List.groupByWithKey([], (fun x -> x)) = []
+  Stdlib.List.__groupByWithKey([], (fun x -> x)) = []
 
 Stdlib.List.splitLast<Int64>([]) = Stdlib.Option.Option.None

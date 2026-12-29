@@ -8,7 +8,7 @@ type Lookup = { state: Stdlib.__AltSvcCache.State, services: List<Stdlib.__Https
 val empty = Stdlib.__AltSvcCache.State { entries = [] }
 
 let origin(url: Stdlib.__HttpWire.Url): String =
-  url.scheme + "://" + Stdlib.String.toLowercase(url.host) + ":" + Stdlib.Int64.toString(url.port)
+  url.scheme + "://" + Stdlib.String.toLowercase(url.host) + ":" + Stdlib.Int64.__toString(url.port)
 
 let __trim(entries: List<Stdlib.__AltSvcCache.Entry>, remaining: Int64): List<Stdlib.__AltSvcCache.Entry> =
   if remaining == 0 then []

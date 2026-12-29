@@ -1,16 +1,16 @@
 // Integer-family parity and managed-ownership regression tests.
 
-let show(value: BigInt): String = Stdlib.BigInt.toString(value) in show(9223372036854775808z) = "9223372036854775808"
+let show(value: BigInt): String = Stdlib.display(value) in show(9223372036854775808z) = "9223372036854775808"
 Stdlib.Int.toString(1z) = compileerror="Unknown function or value 'Stdlib.Int.toString'"
 
 // Canonical signed and unsigned 128-bit wrapping boundaries.
 
 // Managed decimal buffers survive aggregates, branches, sums, and closures.
-let value = Stdlib.BigInt.power(2z, 100z) in let (first, _) = (value, value + 1z) in first = 1267650600228229401496703205376z
+let value = Stdlib.Power.power(2z, 100z) in let (first, _) = (value, value + 1z) in first = 1267650600228229401496703205376z
 let values = [170141183460469231731687303715884105727s128, -1s128] in Stdlib.List.length(values) = 2s64
 let value = 340282366920938463463374607431768211455u128 in let selected = if true then Some(value) else None in selected = Some(340282366920938463463374607431768211455u128)
-let captured = Stdlib.BigInt.power(2z, 100z) in (fun offset -> captured + offset)(1z) = 1267650600228229401496703205377z
-type IntegerOwnerBox = { arbitrary: BigInt, signed128: Int128, unsigned128: UInt128 } let box = IntegerOwnerBox { arbitrary = Stdlib.BigInt.power(2z, 100z), signed128 = -170141183460469231731687303715884105728s128, unsigned128 = 340282366920938463463374607431768211455u128 } in box.signed128 = -170141183460469231731687303715884105728s128
+let captured = Stdlib.Power.power(2z, 100z) in (fun offset -> captured + offset)(1z) = 1267650600228229401496703205377z
+type IntegerOwnerBox = { arbitrary: BigInt, signed128: Int128, unsigned128: UInt128 } let box = IntegerOwnerBox { arbitrary = Stdlib.Power.power(2z, 100z), signed128 = -170141183460469231731687303715884105728s128, unsigned128 = 340282366920938463463374607431768211455u128 } in box.signed128 = -170141183460469231731687303715884105728s128
 
 // Inclusive, order-independent randomness, including equal and full-width bounds.
 Stdlib.BigInt.random(999999999999999999999999z, 999999999999999999999999z) = 999999999999999999999999z
@@ -30,8 +30,8 @@ Stdlib.UInt64.fromUInt128(18446744073709551615u128) = Some(18446744073709551615u
 Stdlib.UInt64.fromUInt128(18446744073709551616u128) = None
 
 // Canonical Result and exact runtime-failure shapes.
-Stdlib.BigInt.remainder(5z, 0z) = Error("Cannot divide by 0")
-Stdlib.Int128.remainder(5s128, 0s128) = Error("Cannot divide by 0")
+Stdlib.BigInt.__remainder(5z, 0z) = Error("Cannot divide by 0")
+Stdlib.Int128.__remainder(5s128, 0s128) = Error("Cannot divide by 0")
 Builtin.crash("integer source crash") = error="integer source crash"
-Stdlib.Int64.divide(1s64, 0s64) = error="Cannot divide by 0"
+Stdlib.Divide.divide(1s64, 0s64) = error="Cannot divide by 0"
 Stdlib.Int64.mod(1s64, 0s64) = error="Cannot take the remainder of a division by 0"

@@ -89,11 +89,11 @@ let bigIntToUInt128(value: BigInt): Stdlib.Option.Option<UInt128> =
 
 
 let bigIntToString(value: BigInt): String =
-    Stdlib.BigInt.toString(value)
+    Stdlib.BigInt.__toString(value)
 
 
 let charToString(value: Char): String =
-    Stdlib.Char.toString(value)
+    Stdlib.Char.__toString(value)
 
 
 let charFromCodepoint(value: UInt32): Stdlib.Option.Option<Char> =
@@ -177,7 +177,7 @@ let float32FromInt64(value: Int64): Float32 =
 
 
 let float32ToString(value: Float32): String =
-    Stdlib.Float32.toString(value)
+    Stdlib.Float32.__toString(value)
 
 
 let float32Parse(value: String): Stdlib.Option.Option<Float32> =
@@ -221,7 +221,7 @@ let float64FromBits(bits: UInt64): Float =
 
 
 let float64ToString(value: Float): String =
-    Stdlib.Float64.toString(value)
+    Stdlib.Float64.__toString(value)
 
 
 let float64ToBits(value: Float): UInt64 =
@@ -529,7 +529,7 @@ let utf8DecodeWithReplacement(bytes: Bytes): String =
 
 
 let uuidToString(value: Uuid): String =
-    Stdlib.Uuid.toString(value)
+    Stdlib.Uuid.__toString(value)
 
 
 let uuidParse(value: String): Stdlib.Result.Result<Uuid, Stdlib.Uuid.ParseError> =

@@ -16,9 +16,9 @@ SOURCE = '''// qpack.dark - Decode independent field sections and re-encode with
 match Stdlib.Cli.__Args.get(0) with
 | Error(_) -> Stdlib.printLine("Missing block")
 | Ok(hex) ->
-  match Stdlib.Blob.fromHex(hex) |> Stdlib.Result.andThen(Stdlib.__Qpack.decode) |> Stdlib.Result.andThen(Stdlib.__Qpack.encode) with
+  match Stdlib.__Bytes.fromHex(hex) |> Stdlib.Result.andThen(Stdlib.__Qpack.decode) |> Stdlib.Result.andThen(Stdlib.__Qpack.encode) with
   | Error(message) -> Stdlib.printLine(message)
-  | Ok(encoded) -> Stdlib.printLine (Stdlib.Blob.toHex(encoded))
+  | Ok(encoded) -> Stdlib.printLine (Stdlib.__Bytes.toHex(encoded))
 '''
 
 

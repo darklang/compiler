@@ -137,11 +137,11 @@ type ComparisonRecordB = { value: Int64 }
 true < false = compileerror="Operator is unavailable for this type"
 "a" >= "b" = false
 1s64 < 1.0 = compileerror="Expected TInt64, got TFloat64"
-Stdlib.Blob.fromList ([]) == Stdlib.Blob.fromList ([]) = true
-let blob = Stdlib.Blob.fromList ([]) in blob == blob = true
-Stdlib.equals((Stdlib.Blob.fromList ([])), (Stdlib.Blob.fromList ([]))) = true
-let publicBlob = Stdlib.Blob.fromList ([]) in Stdlib.equals(publicBlob, publicBlob) = true
-Stdlib.notEquals((Stdlib.Blob.fromList ([])), (Stdlib.Blob.fromList ([]))) = false
+Stdlib.Bytes.fromList ([]) == Stdlib.Bytes.fromList ([]) = true
+let blob = Stdlib.Bytes.fromList ([]) in blob == blob = true
+Stdlib.equals((Stdlib.Bytes.fromList ([])), (Stdlib.Bytes.fromList ([]))) = true
+let publicBlob = Stdlib.Bytes.fromList ([]) in Stdlib.equals(publicBlob, publicBlob) = true
+Stdlib.notEquals((Stdlib.Bytes.fromList ([])), (Stdlib.Bytes.fromList ([]))) = false
 
 // Public wrapper calls retain the compiler's intentional AOT mismatch timing
 // for incompatible operand types.

@@ -1,8 +1,8 @@
-// Stdlib.List.SortByComparatorHelpers.dark - validated stable merge sorting.
+// Stdlib.List.__SortByComparatorHelpers.dark - validated stable merge sorting.
 
 module Darklang.Stdlib.List
 
-module SortByComparatorHelpers =
+module __SortByComparatorHelpers =
 
   let validate(x: 'a, y: 'a, comparator: 'a -> 'a -> BigInt): Result.Result<BigInt, String> =
     let result = comparator(x, y)

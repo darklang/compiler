@@ -4,17 +4,17 @@ let smiley () : Char =
 let hand () : Char =
   "✋🏿" |> Stdlib.String.head |> Builtin.unwrap
 
-Stdlib.Char.toString('A') = "A"
-Stdlib.Char.toString('a') = "a"
-Stdlib.Char.toString('Á') = "Á"
-Stdlib.Char.toString('3') = "3"
-Stdlib.Char.toString (smiley ()) = "😂"
-Stdlib.Char.toString('Ż') = "Ż"
-Stdlib.Char.toString('Ó') = "Ó"
-Stdlib.Char.toString('Ł') = "Ł"
-Stdlib.Char.toString (hand ()) = "✋🏿"
-Stdlib.Char.toString('Ჾ') = "Ჾ"
-Stdlib.Char.toString('ჾ') = "ჾ"
+Stdlib.display('A') = "A"
+Stdlib.display('a') = "a"
+Stdlib.display('Á') = "Á"
+Stdlib.display('3') = "3"
+Stdlib.display (smiley ()) = "😂"
+Stdlib.display('Ż') = "Ż"
+Stdlib.display('Ó') = "Ó"
+Stdlib.display('Ł') = "Ł"
+Stdlib.display (hand ()) = "✋🏿"
+Stdlib.display('Ჾ') = "Ჾ"
+Stdlib.display('ჾ') = "ჾ"
 
 Stdlib.Char.toAsciiCode('ä͖̭̈̇') = Stdlib.Option.Option.None
 Stdlib.Char.isASCII('ä͖̭̈̇') = false

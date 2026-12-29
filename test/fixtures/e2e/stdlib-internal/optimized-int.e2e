@@ -1,16 +1,16 @@
 // Optimized arbitrary-precision BigInt representation and behavior.
 
 // Tagged-immediate boundaries and promotion to limb storage.
-Stdlib.BigInt.toString(4611686018427387903z) = "4611686018427387903"
-Stdlib.BigInt.toString(4611686018427387904z) = "4611686018427387904"
-Stdlib.BigInt.toString (-4611686018427387904z) = "-4611686018427387904"
-Stdlib.BigInt.toString (-4611686018427387905z) = "-4611686018427387905"
+Stdlib.display(4611686018427387903z) = "4611686018427387903"
+Stdlib.display(4611686018427387904z) = "4611686018427387904"
+Stdlib.display (-4611686018427387904z) = "-4611686018427387904"
+Stdlib.display (-4611686018427387905z) = "-4611686018427387905"
 
 // Float conversions on both sides of the tagged-immediate boundary.
 Stdlib.BigInt.fromFloat64(4611686018427387392.0) = 4611686018427387392z
 Stdlib.BigInt.fromFloat64(4611686018427387904.0) = 4611686018427387904z
 Stdlib.BigInt.fromFloat64 (-4611686018427387904.0) = -4611686018427387904z
-Stdlib.BigInt.fromFloat64 (Stdlib.Float64.subtract((-4611686018427387904.0), 1024.0)) = -4611686018427388928z
+Stdlib.BigInt.fromFloat64 (Stdlib.Subtract.subtract((-4611686018427387904.0), 1024.0)) = -4611686018427388928z
 Stdlib.BigInt.toFloat64(4611686018427387903z) = 4611686018427387904.0
 Stdlib.BigInt.toFloat64 (-4611686018427387904z) = -4611686018427387904.0
 
@@ -19,23 +19,23 @@ Stdlib.BigInt.toFloat64 (-4611686018427387904z) = -4611686018427387904.0
 4611686018427387904z - 1z = 4611686018427387903z
 123456789z * 987654321z = 121932631112635269z
 -100z / 7z = -14z
-match Stdlib.BigInt.remainder((-100z), 7z) with | Ok(value) -> value | Error(_) -> 0z = -2z
-Stdlib.BigInt.remainder(4611686018427387903z, 4z) = Ok(3z)
-Stdlib.BigInt.remainder(100z, (-7z)) = Ok(2z)
-Stdlib.BigInt.remainder((-100z), (-7z)) = Ok(-2z)
-Stdlib.BigInt.remainder((-4611686018427387904z), (-1z)) = Ok(0z)
-Stdlib.BigInt.remainder(5z, 0z) = Error("Cannot divide by 0")
+match Stdlib.BigInt.__remainder((-100z), 7z) with | Ok(value) -> value | Error(_) -> 0z = -2z
+Stdlib.BigInt.__remainder(4611686018427387903z, 4z) = Ok(3z)
+Stdlib.BigInt.__remainder(100z, (-7z)) = Ok(2z)
+Stdlib.BigInt.__remainder((-100z), (-7z)) = Ok(-2z)
+Stdlib.BigInt.__remainder((-4611686018427387904z), (-1z)) = Ok(0z)
+Stdlib.BigInt.__remainder(5z, 0z) = Error("Cannot divide by 0")
 Stdlib.BigInt.mod((-100z), 7z) = 5z
 
 // Infinite two's-complement behavior for negative operands.
-Stdlib.BigInt.bitwiseAnd((-1z), 1180591620717411303424z) = 1180591620717411303424z
-Stdlib.BigInt.bitwiseXor((-1z), 0z) = -1z
-Stdlib.BigInt.shiftRight((-3z), 1z) = -2z
+Stdlib.BitwiseAnd.bitwiseAnd((-1z), 1180591620717411303424z) = 1180591620717411303424z
+Stdlib.BitwiseXor.bitwiseXor((-1z), 0z) = -1z
+Stdlib.ShiftRight.shiftRight((-3z), 1z) = -2z
 
 // Aggregate and closure ownership must handle both tagged and buffered values.
-Stdlib.BigInt.sum([1z, 4611686018427387904z, (-2z)]) = 4611686018427387903z
+Stdlib.sum(0z, [1z, 4611686018427387904z, (-2z)]) = 4611686018427387903z
 match (4611686018427387904z, -1z) with | (first, _) -> first = 4611686018427387904z
 let captured = 4611686018427387904z in (fun offset -> captured + offset) (-1z) = 4611686018427387903z
 
 // Large binary shifts and decimal formatting scale with limb count.
-Stdlib.String.length (Stdlib.BigInt.toString (Stdlib.BigInt.shiftLeft(1z, 100000z))) = 30103s64
+Stdlib.String.length (Stdlib.display (Stdlib.ShiftLeft.shiftLeft(1z, 100000z))) = 30103s64

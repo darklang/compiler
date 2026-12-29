@@ -50,18 +50,18 @@ let trmoUInt8Subtract (n: Int64) : UInt8 =
 
 let trmoUInt16Safe (n: Int64) : UInt16 =
     if n <= 0s64 then 65535u16
-    else Stdlib.UInt16.add((trmoUInt16Safe (n - 1s64)), (trmoUInt16Safe (n - 1s64)))
+    else Stdlib.Add.add((trmoUInt16Safe (n - 1s64)), (trmoUInt16Safe (n - 1s64)))
 
 let trmoUInt32Multiply (n: UInt32) : UInt32 =
     if n <= 1u32 then 1u32 else n * trmoUInt32Multiply (n - 1u32)
 
 let trmoUInt64Safe (n: Int64) : UInt64 =
     if n <= 0s64 then 18446744073709551615u64
-    else Stdlib.UInt64.add((trmoUInt64Safe (n - 1s64)), (trmoUInt64Safe (n - 1s64)))
+    else Stdlib.Add.add((trmoUInt64Safe (n - 1s64)), (trmoUInt64Safe (n - 1s64)))
 
 let trmoUInt16SafeSubtract (n: Int64) : UInt16 =
     if n <= 0s64 then 0u16
-    else Stdlib.UInt16.subtract((trmoUInt16SafeSubtract (n - 1s64)), 1u16)
+    else Stdlib.Subtract.subtract((trmoUInt16SafeSubtract (n - 1s64)), 1u16)
 
 let trmoMultipleBranches (n: Int64) (subtractOne: Bool) : Int32 =
     if n <= 0s64 then 0s32

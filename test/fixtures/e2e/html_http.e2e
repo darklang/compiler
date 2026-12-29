@@ -3,8 +3,8 @@
 // structural values, and frozen quirks absent from those fixtures.
 
 // Bytes bridge preserves UTF-8 bytes and the public empty module value.
-Stdlib.Blob.toList (Stdlib.Utf8.encode("Aé😀")) = [65u8, 195u8, 169u8, 240u8, 159u8, 152u8, 128u8]
-Stdlib.Blob.length(Stdlib.Blob.empty) = 0s64
+Stdlib.Bytes.toList (Stdlib.Utf8.encode("Aé😀")) = [65u8, 195u8, 169u8, 240u8, 159u8, 152u8, 128u8]
+Stdlib.Bytes.length(Stdlib.Bytes.empty) = 0s64
 
 // Canonical record and recursive sum constructors are public. Constructor calls
 // throughout this file also exercise the alias-typed Attributes parameters.
@@ -34,27 +34,27 @@ Stdlib.Http.parseQueryString("https://x?q=List+map&word=%C3%A9&bad=%GG&trailing=
 Stdlib.Http.parseHeaders(" A : one\r\nmalformed\r\nA: two:three\r\n : blank-name ") = Stdlib.Dict.fromEntries ([("A", "two:three"), ("", "blank-name")])
 
 // Request accessors decode query fields and split on the first equals sign.
-let req = Stdlib.Http.Request { method = "GET", url = "https://x", headers = [], body = Stdlib.Blob.empty } in Stdlib.Http.Request.queryParams(req) = []
-let req = Stdlib.Http.Request { method = "GET", url = "https://x?", headers = [], body = Stdlib.Blob.empty } in Stdlib.Http.Request.queryParams(req) = []
-let req = Stdlib.Http.Request { method = "GET", url = "https://x?a=1&a=2&bad=a=b&bare", headers = [], body = Stdlib.Blob.empty } in Stdlib.Http.Request.queryParams(req) = [("a", "1"), ("a", "2"), ("bad", "a=b"), ("bare", "")]
-let req = Stdlib.Http.Request { method = "GET", url = "https://x?a=1&a=2", headers = [], body = Stdlib.Blob.empty } in Stdlib.Http.Request.queryParam(req, "a") = Some("1,2")
-let req = Stdlib.Http.Request { method = "GET", url = "https://x?term=two+words&key=%C3%A9&eq=a=b", headers = [], body = Stdlib.Blob.empty } in Stdlib.Http.Request.queryParams(req) = [("term", "two words"), ("key", "é"), ("eq", "a=b")]
-let req = Stdlib.Http.Request { method = "GET", url = "https://x?a=1", headers = [], body = Stdlib.Blob.empty } in Stdlib.Http.Request.queryParam(req, "missing") = None
+let req = Stdlib.Http.Request { method = "GET", url = "https://x", headers = [], body = Stdlib.Bytes.empty } in Stdlib.Http.Request.queryParams(req) = []
+let req = Stdlib.Http.Request { method = "GET", url = "https://x?", headers = [], body = Stdlib.Bytes.empty } in Stdlib.Http.Request.queryParams(req) = []
+let req = Stdlib.Http.Request { method = "GET", url = "https://x?a=1&a=2&bad=a=b&bare", headers = [], body = Stdlib.Bytes.empty } in Stdlib.Http.Request.queryParams(req) = [("a", "1"), ("a", "2"), ("bad", "a=b"), ("bare", "")]
+let req = Stdlib.Http.Request { method = "GET", url = "https://x?a=1&a=2", headers = [], body = Stdlib.Bytes.empty } in Stdlib.Http.Request.queryParam(req, "a") = Some("1,2")
+let req = Stdlib.Http.Request { method = "GET", url = "https://x?term=two+words&key=%C3%A9&eq=a=b", headers = [], body = Stdlib.Bytes.empty } in Stdlib.Http.Request.queryParams(req) = [("term", "two words"), ("key", "é"), ("eq", "a=b")]
+let req = Stdlib.Http.Request { method = "GET", url = "https://x?a=1", headers = [], body = Stdlib.Bytes.empty } in Stdlib.Http.Request.queryParam(req, "missing") = None
 
 // Response helpers preserve status, header spelling/order, bytes, raw JSON,
 // arbitrary redirects, and duplicate ordered Set-Cookie header pairs.
-let r = Stdlib.Http.response(201s64, (Stdlib.Utf8.encode("ok"))) in (r.statusCode, r.headers, Stdlib.Blob.toString(r.body)) = (201s64, [], Ok("ok"))
+let r = Stdlib.Http.response(201s64, (Stdlib.Utf8.encode("ok"))) in (r.statusCode, r.headers, Stdlib.Utf8.decode(r.body)) = (201s64, [], Ok("ok"))
 let r = Stdlib.Http.responseWithHeaders(202s64, ([("Set-Cookie", "a=1"), ("Set-Cookie", "b=2")]), (Stdlib.Utf8.encode("x"))) in r.headers = [("Set-Cookie", "a=1"), ("Set-Cookie", "b=2")]
-let r = Stdlib.Http.success (Stdlib.Utf8.encode("yes")) in (r.statusCode, Stdlib.Blob.toString(r.body)) = (200s64, Ok("yes"))
-let r = Stdlib.Http.responseWithHtml(203s64, "<b>x</b>") in (r.statusCode, r.headers, Stdlib.Blob.toString(r.body)) = (203s64, [("Content-Type", "text/html; charset=utf-8")], Ok("<b>x</b>"))
-let r = Stdlib.Http.responseWithText(204s64, "hello") in (r.statusCode, r.headers, Stdlib.Blob.toString(r.body)) = (204s64, [("Content-Type", "text/plain; charset=utf-8")], Ok("hello"))
-let r = Stdlib.Http.responseWithJson(205s64, "{\"already\":true}") in (r.statusCode, r.headers, Stdlib.Blob.toString(r.body)) = (205s64, [("Content-Type", "application/json")], Ok("{\"already\":true}"))
-let r = Stdlib.Http.redirectTo("bad url") in (r.statusCode, r.headers, Stdlib.Blob.length(r.body)) = (302s64, [("Location", "bad url")], 0s64)
-let r = Stdlib.Http.badRequest("bad") in (r.statusCode, Stdlib.Blob.toString(r.body)) = (400s64, Ok("bad"))
-let r = Stdlib.Http.notFound () in (r.statusCode, r.headers, Stdlib.Blob.length(r.body)) = (404s64, [], 0s64)
-let r = Stdlib.Http.unauthorized () in (r.statusCode, Stdlib.Blob.length(r.body)) = (401s64, 0s64)
-let r = Stdlib.Http.forbidden () in (r.statusCode, Stdlib.Blob.length(r.body)) = (403s64, 0s64)
-let r = Stdlib.Http.serverError("boom") in (r.statusCode, Stdlib.Blob.toString(r.body)) = (500s64, Ok("boom"))
+let r = Stdlib.Http.success (Stdlib.Utf8.encode("yes")) in (r.statusCode, Stdlib.Utf8.decode(r.body)) = (200s64, Ok("yes"))
+let r = Stdlib.Http.responseWithHtml(203s64, "<b>x</b>") in (r.statusCode, r.headers, Stdlib.Utf8.decode(r.body)) = (203s64, [("Content-Type", "text/html; charset=utf-8")], Ok("<b>x</b>"))
+let r = Stdlib.Http.responseWithText(204s64, "hello") in (r.statusCode, r.headers, Stdlib.Utf8.decode(r.body)) = (204s64, [("Content-Type", "text/plain; charset=utf-8")], Ok("hello"))
+let r = Stdlib.Http.responseWithJson(205s64, "{\"already\":true}") in (r.statusCode, r.headers, Stdlib.Utf8.decode(r.body)) = (205s64, [("Content-Type", "application/json")], Ok("{\"already\":true}"))
+let r = Stdlib.Http.redirectTo("bad url") in (r.statusCode, r.headers, Stdlib.Bytes.length(r.body)) = (302s64, [("Location", "bad url")], 0s64)
+let r = Stdlib.Http.badRequest("bad") in (r.statusCode, Stdlib.Utf8.decode(r.body)) = (400s64, Ok("bad"))
+let r = Stdlib.Http.notFound () in (r.statusCode, r.headers, Stdlib.Bytes.length(r.body)) = (404s64, [], 0s64)
+let r = Stdlib.Http.unauthorized () in (r.statusCode, Stdlib.Bytes.length(r.body)) = (401s64, 0s64)
+let r = Stdlib.Http.forbidden () in (r.statusCode, Stdlib.Bytes.length(r.body)) = (403s64, 0s64)
+let r = Stdlib.Http.serverError("boom") in (r.statusCode, Stdlib.Utf8.decode(r.body)) = (500s64, Ok("boom"))
 
 // Cookie is a structural value only at the pinned revision.
 let c = Stdlib.Http.Cookie { expires = Stdlib.DateTime.fromSeconds(0s64), maxAge = 60s64, domain = "example.com", path = "/", secure = true, httpOnly = true, sameSite = "Strict" } in (c.maxAge, c.secure, c.sameSite) = (60s64, true, "Strict")

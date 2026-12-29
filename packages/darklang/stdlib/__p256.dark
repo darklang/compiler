@@ -14,38 +14,38 @@ let __gy(): BigInt = Stdlib.BigInt.__value("361342509567497957985851279195878819
 // p = 2^256 - 2^224 + 2^192 + 2^96 - 1. Folding the high bits
 // avoids the generic bit-at-a-time big-integer division in every field product.
 let __reduceP(value: BigInt, p: BigInt, two256: BigInt): BigInt =
-  if Stdlib.BigInt.lessThan(value, two256) then
-    if Stdlib.BigInt.greaterThanOrEqualTo(value, p) then Stdlib.BigInt.subtract(value, p)
+  if Stdlib.BigInt.__lessThan(value, two256) then
+    if Stdlib.BigInt.__greaterThanOrEqualTo(value, p) then Stdlib.BigInt.__subtract(value, p)
     else value
   else
-    let high = Stdlib.BigInt.shiftRight(value, 256z) in
-    let low = Stdlib.BigInt.subtract(value, Stdlib.BigInt.shiftLeft(high, 256z)) in
-    let added = Stdlib.BigInt.add(Stdlib.BigInt.add(low, high),
-                  Stdlib.BigInt.shiftLeft(high, 224z)) in
-    let sub192 = Stdlib.BigInt.subtract(added, Stdlib.BigInt.shiftLeft(high, 192z)) in
-    let folded = Stdlib.BigInt.subtract(sub192, Stdlib.BigInt.shiftLeft(high, 96z)) in
+    let high = Stdlib.BigInt.__shiftRight(value, 256z) in
+    let low = Stdlib.BigInt.__subtract(value, Stdlib.BigInt.__shiftLeft(high, 256z)) in
+    let added = Stdlib.BigInt.__add(Stdlib.BigInt.__add(low, high),
+                  Stdlib.BigInt.__shiftLeft(high, 224z)) in
+    let sub192 = Stdlib.BigInt.__subtract(added, Stdlib.BigInt.__shiftLeft(high, 192z)) in
+    let folded = Stdlib.BigInt.__subtract(sub192, Stdlib.BigInt.__shiftLeft(high, 96z)) in
     Stdlib.__P256.__reduceP(folded, p, two256)
 
 let __mod(value: BigInt, p: BigInt): BigInt =
   if p == Stdlib.__P256.__p() then
-    if Stdlib.BigInt.lessThan(value, 0z) then Stdlib.BigInt.add(value, p)
-    else Stdlib.__P256.__reduceP(value, p, Stdlib.BigInt.shiftLeft(1z, 256z))
+    if Stdlib.BigInt.__lessThan(value, 0z) then Stdlib.BigInt.__add(value, p)
+    else Stdlib.__P256.__reduceP(value, p, Stdlib.BigInt.__shiftLeft(1z, 256z))
   else Stdlib.BigInt.mod(value, p)
 let __add(a: BigInt, b: BigInt, p: BigInt): BigInt =
-  Stdlib.__P256.__mod(Stdlib.BigInt.add(a, b), p)
+  Stdlib.__P256.__mod(Stdlib.BigInt.__add(a, b), p)
 let __sub(a: BigInt, b: BigInt, p: BigInt): BigInt =
-  Stdlib.__P256.__mod(Stdlib.BigInt.subtract(a, b), p)
+  Stdlib.__P256.__mod(Stdlib.BigInt.__subtract(a, b), p)
 let __mul(a: BigInt, b: BigInt, p: BigInt): BigInt =
   Stdlib.__P256.__mod(Stdlib.Multiply.multiply(a, b), p)
 let __scale(a: BigInt, factor: BigInt, p: BigInt): BigInt =
   Stdlib.__P256.__mul(a, factor, p)
 
 let __fromBytes(bytes: Bytes, index: Int64, value: BigInt): BigInt =
-  if index == Stdlib.Blob.__byteLength(bytes) then value
+  if index == Stdlib.__Bytes.__byteLength(bytes) then value
   else
     Stdlib.__P256.__fromBytes(bytes, index + 1,
-      Stdlib.BigInt.add(Stdlib.Multiply.multiply(value, 256z),
-        Stdlib.BigInt.fromInt64(Stdlib.Blob.__getByte(bytes, index))))
+      Stdlib.BigInt.__add(Stdlib.Multiply.multiply(value, 256z),
+        Stdlib.BigInt.fromInt64(Stdlib.__Bytes.__getByte(bytes, index))))
 
 let __powMod(base: BigInt, exponent: BigInt, modulus: BigInt, acc: BigInt): BigInt =
   if exponent == 0z then acc
@@ -53,10 +53,10 @@ let __powMod(base: BigInt, exponent: BigInt, modulus: BigInt, acc: BigInt): BigI
     let nextAcc = if Stdlib.BigInt.mod(exponent, 2z) == 1z
                   then Stdlib.__P256.__mul(acc, base, modulus) else acc in
     Stdlib.__P256.__powMod(Stdlib.__P256.__mul(base, base, modulus),
-      Stdlib.BigInt.divide(exponent, 2z), modulus, nextAcc)
+      Stdlib.BigInt.__divide(exponent, 2z), modulus, nextAcc)
 
 let __inverse(value: BigInt, modulus: BigInt): BigInt =
-  Stdlib.__P256.__powMod(value, Stdlib.BigInt.subtract(modulus, 2z), modulus, 1z)
+  Stdlib.__P256.__powMod(value, Stdlib.BigInt.__subtract(modulus, 2z), modulus, 1z)
 
 let __infinity(): Stdlib.__P256.Point =
   Stdlib.__P256.Point { x = 0z, y = 1z, z = 0z }
@@ -114,8 +114,8 @@ let __affine(point: Stdlib.__P256.Point, p: BigInt): Stdlib.__P256.Affine =
     y = Stdlib.__P256.__mul(point.y, Stdlib.__P256.__mul(inverse2, inverse, p), p) }
 
 let __onCurve(point: Stdlib.__P256.Affine, p: BigInt): Bool =
-  if Stdlib.BigInt.lessThan(point.x, 0z) || Stdlib.BigInt.greaterThanOrEqualTo(point.x, p) ||
-     Stdlib.BigInt.lessThan(point.y, 0z) || Stdlib.BigInt.greaterThanOrEqualTo(point.y, p) then false
+  if Stdlib.BigInt.__lessThan(point.x, 0z) || Stdlib.BigInt.__greaterThanOrEqualTo(point.x, p) ||
+     Stdlib.BigInt.__lessThan(point.y, 0z) || Stdlib.BigInt.__greaterThanOrEqualTo(point.y, p) then false
   else
     let left = Stdlib.__P256.__mul(point.y, point.y, p) in
     let right = Stdlib.__P256.__add(
@@ -126,28 +126,28 @@ let __onCurve(point: Stdlib.__P256.Affine, p: BigInt): Bool =
     left == right
 
 let __point(spki: Bytes): Stdlib.Result.Result<Stdlib.__P256.Affine, String> =
-  let length = Stdlib.Blob.__byteLength(spki) in
+  let length = Stdlib.__Bytes.__byteLength(spki) in
   if length != 91 then Error("Invalid P-256 SubjectPublicKeyInfo")
   else
     match Stdlib.__RsaSpki.__tlv(spki, 0, length, 48) with
     | Some((start, end_)) ->
       if end_ != length then Error("Invalid P-256 SubjectPublicKeyInfo")
       else
-        let algorithm = Stdlib.Blob.slice(spki, start, 21s64) in
-        if Stdlib.Blob.toHex(algorithm) !=
+        let algorithm = Stdlib.__Bytes.slice(spki, start, 21s64) in
+        if Stdlib.__Bytes.toHex(algorithm) !=
            "301306072A8648CE3D020106082A8648CE3D030107" ||
-           Stdlib.Blob.toHex(Stdlib.Blob.slice(spki, 23s64, 4s64)) != "03420004" then
+           Stdlib.__Bytes.toHex(Stdlib.__Bytes.slice(spki, 23s64, 4s64)) != "03420004" then
           Error("Invalid P-256 SubjectPublicKeyInfo")
         else
-          let x = Stdlib.__P256.__fromBytes(Stdlib.Blob.slice(spki, 27s64, 32s64), 0, 0z) in
-          let y = Stdlib.__P256.__fromBytes(Stdlib.Blob.slice(spki, 59s64, 32s64), 0, 0z) in
+          let x = Stdlib.__P256.__fromBytes(Stdlib.__Bytes.slice(spki, 27s64, 32s64), 0, 0z) in
+          let y = Stdlib.__P256.__fromBytes(Stdlib.__Bytes.slice(spki, 59s64, 32s64), 0, 0z) in
           let point = Stdlib.__P256.Affine { x = x, y = y } in
           if Stdlib.__P256.__onCurve(point, Stdlib.__P256.__p()) then Ok(point)
           else Error("P-256 public point is not on curve")
     | None -> Error("Invalid P-256 SubjectPublicKeyInfo")
 
 let __signature(signature: Bytes): Stdlib.Result.Result<(BigInt * BigInt), String> =
-  let length = Stdlib.Blob.__byteLength(signature) in
+  let length = Stdlib.__Bytes.__byteLength(signature) in
   if length < 70 || length > 72 then Error("Invalid P-256 ECDSA signature")
   else
     match Stdlib.__RsaSpki.__tlv(signature, 0, length, 48) with
@@ -161,21 +161,21 @@ let __signature(signature: Bytes): Stdlib.Result.Result<(BigInt * BigInt), Strin
           match Stdlib.__RsaSpki.__positiveInteger(signature, second, end_) with
           | None -> Error("Invalid P-256 ECDSA signature")
           | Some((sBytes, final)) ->
-            if final != end_ || Stdlib.Blob.__byteLength(rBytes) > 32 ||
-               Stdlib.Blob.__byteLength(sBytes) > 32 then
+            if final != end_ || Stdlib.__Bytes.__byteLength(rBytes) > 32 ||
+               Stdlib.__Bytes.__byteLength(sBytes) > 32 then
               Error("Invalid P-256 ECDSA signature")
             else
               let r = Stdlib.__P256.__fromBytes(rBytes, 0, 0z) in
               let s = Stdlib.__P256.__fromBytes(sBytes, 0, 0z) in
               let n = Stdlib.__P256.__n() in
-              if r == 0z || s == 0z || Stdlib.BigInt.greaterThanOrEqualTo(r, n) ||
-                 Stdlib.BigInt.greaterThanOrEqualTo(s, n) then
+              if r == 0z || s == 0z || Stdlib.BigInt.__greaterThanOrEqualTo(r, n) ||
+                 Stdlib.BigInt.__greaterThanOrEqualTo(s, n) then
                 Error("Invalid P-256 ECDSA signature")
               else Ok((r, s))
 
 let __bit(value: BigInt, index: Int64): Bool =
-  Stdlib.BigInt.bitwiseAnd(
-    Stdlib.BigInt.shiftRight(value, Stdlib.BigInt.fromInt64(index)), 1z) == 1z
+  Stdlib.BigInt.__bitwiseAnd(
+    Stdlib.BigInt.__shiftRight(value, Stdlib.BigInt.fromInt64(index)), 1z) == 1z
 
 let __multiplyBoth(u: BigInt, v: BigInt, g: Stdlib.__P256.Affine, q: Stdlib.__P256.Affine, gq: Stdlib.Option.Option<Stdlib.__P256.Affine>, index: Int64, point: Stdlib.__P256.Point, p: BigInt): Stdlib.__P256.Point =
   if index < 0 then point

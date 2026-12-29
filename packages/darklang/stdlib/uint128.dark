@@ -40,77 +40,77 @@ let __equalsWords(value: UInt128, low: UInt64, high: UInt64): Bool =
 
 let __multiplyHigh64(x: UInt64, y: UInt64): UInt64 =
     let mask = 4294967295u64 in
-    let xLow = Stdlib.UInt64.bitwiseAnd(x, mask) in
-    let xHigh = Stdlib.UInt64.shiftRight(x, 32u64) in
-    let yLow = Stdlib.UInt64.bitwiseAnd(y, mask) in
-    let yHigh = Stdlib.UInt64.shiftRight(y, 32u64) in
+    let xLow = Stdlib.UInt64.__bitwiseAnd(x, mask) in
+    let xHigh = Stdlib.UInt64.__shiftRight(x, 32u64) in
+    let yLow = Stdlib.UInt64.__bitwiseAnd(y, mask) in
+    let yHigh = Stdlib.UInt64.__shiftRight(y, 32u64) in
     let word0 = xLow * yLow in
-    let partial = xHigh * yLow + Stdlib.UInt64.shiftRight(word0, 32u64) in
-    let word1 = Stdlib.UInt64.bitwiseAnd(partial, mask) in
-    let word2 = Stdlib.UInt64.shiftRight(partial, 32u64) in
+    let partial = xHigh * yLow + Stdlib.UInt64.__shiftRight(word0, 32u64) in
+    let word1 = Stdlib.UInt64.__bitwiseAnd(partial, mask) in
+    let word2 = Stdlib.UInt64.__shiftRight(partial, 32u64) in
     let word1WithCross = xLow * yHigh + word1 in
-    xHigh * yHigh + word2 + Stdlib.UInt64.shiftRight(word1WithCross, 32u64)
+    xHigh * yHigh + word2 + Stdlib.UInt64.__shiftRight(word1WithCross, 32u64)
 
-let add(a: UInt128, b: UInt128): UInt128 =
+let __add(a: UInt128, b: UInt128): UInt128 =
     let aLow = Stdlib.UInt128.__low(a) in
     let bLow = Stdlib.UInt128.__low(b) in
     let low = aLow + bLow in
     let carry = if low < aLow then 1u64 else 0u64 in
     Stdlib.UInt128.__fromWords(low, Stdlib.UInt128.__high(a) + Stdlib.UInt128.__high(b) + carry)
 
-let subtract(a: UInt128, b: UInt128): UInt128 =
+let __subtract(a: UInt128, b: UInt128): UInt128 =
     let aLow = Stdlib.UInt128.__low(a) in
     let bLow = Stdlib.UInt128.__low(b) in
     let low = aLow - bLow in
     let borrow = if aLow < bLow then 1u64 else 0u64 in
     Stdlib.UInt128.__fromWords(low, Stdlib.UInt128.__high(a) - Stdlib.UInt128.__high(b) - borrow)
 
-let multiply(a: UInt128, b: UInt128): UInt128 =
+let __multiply(a: UInt128, b: UInt128): UInt128 =
     let aLow = Stdlib.UInt128.__low(a) in
     let bLow = Stdlib.UInt128.__low(b) in
     let high = Stdlib.UInt128.__multiplyHigh64(aLow, bLow) + Stdlib.UInt128.__high(a) * bLow + aLow * Stdlib.UInt128.__high(b) in
     Stdlib.UInt128.__fromWords(aLow * bLow, high)
 
-let divide(a: UInt128, b: UInt128): UInt128 =
+let __divide(a: UInt128, b: UInt128): UInt128 =
     Stdlib.UInt128.__fromInt(Stdlib.BigInt.__divide(Stdlib.UInt128.__toInt(a), Stdlib.UInt128.__toInt(b)))
-let modulo(a: UInt128, b: UInt128): UInt128 =
+let __modulo(a: UInt128, b: UInt128): UInt128 =
     Stdlib.UInt128.__fromInt(Stdlib.BigInt.__modulo(Stdlib.UInt128.__toInt(a), Stdlib.UInt128.__toInt(b)))
-let mod(a: UInt128, b: UInt128): UInt128 = Stdlib.UInt128.modulo(a, b)
+let mod(a: UInt128, b: UInt128): UInt128 = Stdlib.UInt128.__modulo(a, b)
 
-let lessThan(a: UInt128, b: UInt128): Bool =
+let __lessThan(a: UInt128, b: UInt128): Bool =
     let aHigh = Stdlib.UInt128.__high(a) in
     let bHigh = Stdlib.UInt128.__high(b) in
     aHigh < bHigh || (aHigh == bHigh && Stdlib.UInt128.__low(a) < Stdlib.UInt128.__low(b))
 let __equals(a: UInt128, b: UInt128): Bool = Stdlib.UInt128.__equalsWords(a, Stdlib.UInt128.__low(b), Stdlib.UInt128.__high(b))
-let lessThanOrEqualTo(a: UInt128, b: UInt128): Bool = Stdlib.UInt128.lessThan(a, b) || Stdlib.UInt128.__equals(a, b)
-let greaterThan(a: UInt128, b: UInt128): Bool = Stdlib.UInt128.lessThan(b, a)
-let greaterThanOrEqualTo(a: UInt128, b: UInt128): Bool = Stdlib.UInt128.lessThanOrEqualTo(b, a)
+let __lessThanOrEqualTo(a: UInt128, b: UInt128): Bool = Stdlib.UInt128.__lessThan(a, b) || Stdlib.UInt128.__equals(a, b)
+let __greaterThan(a: UInt128, b: UInt128): Bool = Stdlib.UInt128.__lessThan(b, a)
+let __greaterThanOrEqualTo(a: UInt128, b: UInt128): Bool = Stdlib.UInt128.__lessThanOrEqualTo(b, a)
 
 let sqrt(value: UInt128): Float = Stdlib.BigInt.sqrt(Stdlib.UInt128.__toInt(value))
 let __toFloat64(value: UInt128): Float = Stdlib.BigInt.__toFloat(Stdlib.UInt128.__toInt(value))
-let sum(values: List<UInt128>): UInt128 = Stdlib.List.fold(values, 0u128, fun(acc, value) -> Stdlib.UInt128.add(acc, value))
-let max(a: UInt128, b: UInt128): UInt128 = if Stdlib.UInt128.greaterThan(a, b) then a else b
-let min(a: UInt128, b: UInt128): UInt128 = if Stdlib.UInt128.lessThan(a, b) then a else b
-let clamp(value: UInt128, limitA: UInt128, limitB: UInt128): UInt128 =
-    let lower = Stdlib.UInt128.min(limitA, limitB) in
-    let upper = Stdlib.UInt128.max(limitA, limitB) in
-    Stdlib.UInt128.max(lower, Stdlib.UInt128.min(upper, value))
+let __sum(values: List<UInt128>): UInt128 = Stdlib.List.fold(values, 0u128, fun(acc, value) -> Stdlib.UInt128.__add(acc, value))
+let __max(a: UInt128, b: UInt128): UInt128 = if Stdlib.UInt128.__greaterThan(a, b) then a else b
+let __min(a: UInt128, b: UInt128): UInt128 = if Stdlib.UInt128.__lessThan(a, b) then a else b
+let __clamp(value: UInt128, limitA: UInt128, limitB: UInt128): UInt128 =
+    let lower = Stdlib.UInt128.__min(limitA, limitB) in
+    let upper = Stdlib.UInt128.__max(limitA, limitB) in
+    Stdlib.UInt128.__max(lower, Stdlib.UInt128.__min(upper, value))
 
 let __toStringWords(low: UInt64, high: UInt64): String =
-    if high == 0u64 then Stdlib.UInt64.toString(low)
+    if high == 0u64 then Stdlib.UInt64.__toString(low)
     else
         let highQuotient = high / 10u64 in
         let highRemainder = high % 10u64 in
-        let lowUpper = Stdlib.UInt64.shiftRight(low, 32u64) in
-        let upperDividend = Stdlib.UInt64.shiftLeft(highRemainder, 32u64) + lowUpper in
+        let lowUpper = Stdlib.UInt64.__shiftRight(low, 32u64) in
+        let upperDividend = Stdlib.UInt64.__shiftLeft(highRemainder, 32u64) + lowUpper in
         let quotientUpper = upperDividend / 10u64 in
         let upperRemainder = upperDividend % 10u64 in
-        let lowLower = Stdlib.UInt64.bitwiseAnd(low, 4294967295u64) in
-        let lowerDividend = Stdlib.UInt64.shiftLeft(upperRemainder, 32u64) + lowLower in
-        let quotientLow = Stdlib.UInt64.shiftLeft(quotientUpper, 32u64) + (lowerDividend / 10u64) in
+        let lowLower = Stdlib.UInt64.__bitwiseAnd(low, 4294967295u64) in
+        let lowerDividend = Stdlib.UInt64.__shiftLeft(upperRemainder, 32u64) + lowLower in
+        let quotientLow = Stdlib.UInt64.__shiftLeft(quotientUpper, 32u64) + (lowerDividend / 10u64) in
         __string_concat_raw(Stdlib.UInt128.__toStringWords(quotientLow, highQuotient), Stdlib.UInt64.__digitToString(lowerDividend % 10u64))
 
-let toString(value: UInt128): String =
+let __toString(value: UInt128): String =
     Stdlib.UInt128.__toStringWords(Stdlib.UInt128.__low(value), Stdlib.UInt128.__high(value))
 
 let __digitByteToUInt64(byte: Int64): UInt64 =
@@ -176,34 +176,34 @@ let fromInt128(value: Int128): Stdlib.Option.Option<UInt128> =
     let high = Stdlib.Int128.__high(value) in
     if high <= 9223372036854775807u64 then Some(Stdlib.UInt128.__fromWords(Stdlib.Int128.__low(value), high)) else None
 
-let bitwiseAnd(a: UInt128, b: UInt128): UInt128 = Stdlib.UInt128.__fromWords(Stdlib.UInt64.bitwiseAnd(Stdlib.UInt128.__low(a), Stdlib.UInt128.__low(b)), Stdlib.UInt64.bitwiseAnd(Stdlib.UInt128.__high(a), Stdlib.UInt128.__high(b)))
-let bitwiseOr(a: UInt128, b: UInt128): UInt128 = Stdlib.UInt128.__fromWords(Stdlib.UInt64.bitwiseOr(Stdlib.UInt128.__low(a), Stdlib.UInt128.__low(b)), Stdlib.UInt64.bitwiseOr(Stdlib.UInt128.__high(a), Stdlib.UInt128.__high(b)))
-let bitwiseXor(a: UInt128, b: UInt128): UInt128 = Stdlib.UInt128.__fromWords(Stdlib.UInt64.bitwiseXor(Stdlib.UInt128.__low(a), Stdlib.UInt128.__low(b)), Stdlib.UInt64.bitwiseXor(Stdlib.UInt128.__high(a), Stdlib.UInt128.__high(b)))
-let bitwiseNot(value: UInt128): UInt128 = Stdlib.UInt128.__fromWords(18446744073709551615u64 - Stdlib.UInt128.__low(value), 18446744073709551615u64 - Stdlib.UInt128.__high(value))
+let __bitwiseAnd(a: UInt128, b: UInt128): UInt128 = Stdlib.UInt128.__fromWords(Stdlib.UInt64.__bitwiseAnd(Stdlib.UInt128.__low(a), Stdlib.UInt128.__low(b)), Stdlib.UInt64.__bitwiseAnd(Stdlib.UInt128.__high(a), Stdlib.UInt128.__high(b)))
+let __bitwiseOr(a: UInt128, b: UInt128): UInt128 = Stdlib.UInt128.__fromWords(Stdlib.UInt64.__bitwiseOr(Stdlib.UInt128.__low(a), Stdlib.UInt128.__low(b)), Stdlib.UInt64.__bitwiseOr(Stdlib.UInt128.__high(a), Stdlib.UInt128.__high(b)))
+let __bitwiseXor(a: UInt128, b: UInt128): UInt128 = Stdlib.UInt128.__fromWords(Stdlib.UInt64.__bitwiseXor(Stdlib.UInt128.__low(a), Stdlib.UInt128.__low(b)), Stdlib.UInt64.__bitwiseXor(Stdlib.UInt128.__high(a), Stdlib.UInt128.__high(b)))
+let __bitwiseNot(value: UInt128): UInt128 = Stdlib.UInt128.__fromWords(18446744073709551615u64 - Stdlib.UInt128.__low(value), 18446744073709551615u64 - Stdlib.UInt128.__high(value))
 
-let shiftLeft(value: UInt128, count: UInt128): UInt128 =
-    let amount = Stdlib.UInt64.bitwiseAnd(Stdlib.UInt128.__low(count), 127u64) in
+let __shiftLeft(value: UInt128, count: UInt128): UInt128 =
+    let amount = Stdlib.UInt64.__bitwiseAnd(Stdlib.UInt128.__low(count), 127u64) in
     let low = Stdlib.UInt128.__low(value) in
     let high = Stdlib.UInt128.__high(value) in
     if amount == 0u64 then value
-    else if amount < 64u64 then Stdlib.UInt128.__fromWords(Stdlib.UInt64.shiftLeft(low, amount), Stdlib.UInt64.bitwiseOr(Stdlib.UInt64.shiftLeft(high, amount), Stdlib.UInt64.shiftRight(low, 64u64 - amount)))
-    else Stdlib.UInt128.__fromWords(0u64, Stdlib.UInt64.shiftLeft(low, amount - 64u64))
+    else if amount < 64u64 then Stdlib.UInt128.__fromWords(Stdlib.UInt64.__shiftLeft(low, amount), Stdlib.UInt64.__bitwiseOr(Stdlib.UInt64.__shiftLeft(high, amount), Stdlib.UInt64.__shiftRight(low, 64u64 - amount)))
+    else Stdlib.UInt128.__fromWords(0u64, Stdlib.UInt64.__shiftLeft(low, amount - 64u64))
 
-let shiftRight(value: UInt128, count: UInt128): UInt128 =
-    let amount = Stdlib.UInt64.bitwiseAnd(Stdlib.UInt128.__low(count), 127u64) in
+let __shiftRight(value: UInt128, count: UInt128): UInt128 =
+    let amount = Stdlib.UInt64.__bitwiseAnd(Stdlib.UInt128.__low(count), 127u64) in
     let low = Stdlib.UInt128.__low(value) in
     let high = Stdlib.UInt128.__high(value) in
     if amount == 0u64 then value
-    else if amount < 64u64 then Stdlib.UInt128.__fromWords(Stdlib.UInt64.bitwiseOr(Stdlib.UInt64.shiftRight(low, amount), Stdlib.UInt64.shiftLeft(high, 64u64 - amount)), Stdlib.UInt64.shiftRight(high, amount))
-    else Stdlib.UInt128.__fromWords(Stdlib.UInt64.shiftRight(high, amount - 64u64), 0u64)
+    else if amount < 64u64 then Stdlib.UInt128.__fromWords(Stdlib.UInt64.__bitwiseOr(Stdlib.UInt64.__shiftRight(low, amount), Stdlib.UInt64.__shiftLeft(high, 64u64 - amount)), Stdlib.UInt64.__shiftRight(high, amount))
+    else Stdlib.UInt128.__fromWords(Stdlib.UInt64.__shiftRight(high, amount - 64u64), 0u64)
 
 // Trait implementations reuse the compiler's existing native operations.
 
 let __powerLoop(base: UInt128, exponent: UInt128, result: UInt128): UInt128 =
   if exponent == 0u128 then result
   else
-    let next = if Stdlib.UInt128.mod(exponent, 2u128) == 1u128 then Stdlib.UInt128.multiply(result, base) else result
-    Stdlib.UInt128.__powerLoop(Stdlib.UInt128.multiply(base, base), Stdlib.UInt128.divide(exponent, 2u128), next)
+    let next = if Stdlib.UInt128.mod(exponent, 2u128) == 1u128 then Stdlib.UInt128.__multiply(result, base) else result
+    Stdlib.UInt128.__powerLoop(Stdlib.UInt128.__multiply(base, base), Stdlib.UInt128.__divide(exponent, 2u128), next)
 
 let __power(base: UInt128, exponent: UInt128): UInt128 =
   Stdlib.UInt128.__powerLoop(base, exponent, 1u128)

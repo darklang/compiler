@@ -1,23 +1,23 @@
 // Named bitwise API and backend-lowering coverage.
 
-Stdlib.Int64.shiftLeft(1s64, 8s64) = 256s64
-Stdlib.Int64.shiftRight(256s64, 8s64) = 1s64
-Stdlib.Int64.bitwiseAnd(12s64, 10s64) = 8s64
-Stdlib.Int64.bitwiseOr(12s64, 10s64) = 14s64
-Stdlib.Int64.bitwiseXor(12s64, 10s64) = 6s64
-Stdlib.Int64.bitwiseNot(0s64) = -1s64
+Stdlib.ShiftLeft.shiftLeft(1s64, 8s64) = 256s64
+Stdlib.ShiftRight.shiftRight(256s64, 8s64) = 1s64
+Stdlib.BitwiseAnd.bitwiseAnd(12s64, 10s64) = 8s64
+Stdlib.BitwiseOr.bitwiseOr(12s64, 10s64) = 14s64
+Stdlib.BitwiseXor.bitwiseXor(12s64, 10s64) = 6s64
+Stdlib.BitwiseNot.bitwiseNot(0s64) = -1s64
 
-Stdlib.Int64.bitwiseXor(42s64, (Stdlib.Int64.bitwiseNot(42s64))) = -1s64
-Stdlib.Int64.bitwiseAnd(42s64, (Stdlib.Int64.bitwiseNot(42s64))) = 0s64
-Stdlib.Int64.bitwiseOr(42s64, (Stdlib.Int64.bitwiseNot(42s64))) = -1s64
+Stdlib.BitwiseXor.bitwiseXor(42s64, (Stdlib.BitwiseNot.bitwiseNot(42s64))) = -1s64
+Stdlib.BitwiseAnd.bitwiseAnd(42s64, (Stdlib.BitwiseNot.bitwiseNot(42s64))) = 0s64
+Stdlib.BitwiseOr.bitwiseOr(42s64, (Stdlib.BitwiseNot.bitwiseNot(42s64))) = -1s64
 
-Stdlib.Int8.bitwiseAnd(1s8, 3s8) = 1s8
-Stdlib.Int8.bitwiseXor(1s8, 3s8) = 2s8
-Stdlib.Int8.shiftLeft(5s8, 1s8) = 10s8
-Stdlib.Int8.shiftRight(5s8, 1s8) = 2s8
-Stdlib.Int8.bitwiseNot(1s8) = -2s8
-Stdlib.UInt8.bitwiseNot(1u8) = 254u8
-Stdlib.UInt32.bitwiseNot(0u32) = 4294967295u32
+Stdlib.BitwiseAnd.bitwiseAnd(1s8, 3s8) = 1s8
+Stdlib.BitwiseXor.bitwiseXor(1s8, 3s8) = 2s8
+Stdlib.ShiftLeft.shiftLeft(5s8, 1s8) = 10s8
+Stdlib.ShiftRight.shiftRight(5s8, 1s8) = 2s8
+Stdlib.BitwiseNot.bitwiseNot(1s8) = -2s8
+Stdlib.BitwiseNot.bitwiseNot(1u8) = 254u8
+Stdlib.BitwiseNot.bitwiseNot(0u32) = 4294967295u32
 
-let x = 12s64 in Stdlib.Int64.bitwiseAnd(x, (0s64 - x)) = 4s64
-let x = 12s64 in Stdlib.Int64.bitwiseAnd(x, (x - 1s64)) = 8s64
+let x = 12s64 in Stdlib.BitwiseAnd.bitwiseAnd(x, (0s64 - x)) = 4s64
+let x = 12s64 in Stdlib.BitwiseAnd.bitwiseAnd(x, (x - 1s64)) = 8s64

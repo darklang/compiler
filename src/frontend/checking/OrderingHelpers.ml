@@ -86,7 +86,7 @@ let buildCompareHelperExpr ?(sort = false) aliases registry _lookup sums mode
       native left right
   | EqualityHelpers.ExpandCurrent, (TString | TChar) -> string left right
   | EqualityHelpers.ExpandCurrent, TBlob when not sort ->
-      call "Darklang.Stdlib.Blob.__compareKey" [ left; right ]
+      call "Darklang.Stdlib.__Bytes.__compareKey" [ left; right ]
   | EqualityHelpers.ExpandCurrent, TDateTime ->
       compareFromPredicates
         (call "Darklang.Stdlib.DateTime.lessThan" [ left; right ])

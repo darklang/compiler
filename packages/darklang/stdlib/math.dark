@@ -47,8 +47,8 @@ let __fma(a: Float, b: Float, c: Float): Float =
     else r
 
 let __copySign(magnitude: Float, sign: Float): Float =
-    let m = Stdlib.Float64.absoluteValue(magnitude) in
-    if sign < 0.0 then Stdlib.Float64.negate(m) else m
+    let m = Stdlib.Float64.__absoluteValue(magnitude) in
+    if sign < 0.0 then Stdlib.Float64.__negate(m) else m
 
 // glibc's __sincostab: sin and cos of i/128 for i in 0..109, each as a value and
 // a correction.
@@ -1386,9 +1386,9 @@ let __taylorSin(xx: Float, x: Float, dx: Float): Float =
 
 // glibc's do_cos.
 let __doCos(x0: Float, dx0: Float): Float =
-    let dx = if x0 < 0.0 then Stdlib.Float64.negate(dx0) else dx0 in
-    let u = 52776558133248.0 + Stdlib.Float64.absoluteValue(x0) in
-    let x = Stdlib.Float64.absoluteValue(x0) - (u - 52776558133248.0) + dx in
+    let dx = if x0 < 0.0 then Stdlib.Float64.__negate(dx0) else dx0 in
+    let u = 52776558133248.0 + Stdlib.Float64.__absoluteValue(x0) in
+    let x = Stdlib.Float64.__absoluteValue(x0) - (u - 52776558133248.0) + dx in
     let xx = x * x in
     let s = Stdlib.Math.__fma(x * xx, Stdlib.Math.__fma(xx, 0.008333332142857223, -0.16666666666666488), x) in
     let c = xx * Stdlib.Math.__fma(xx, Stdlib.Math.__fma(xx, 0.001388888740079376, -0.04166666666666644), 0.5) in
@@ -1397,16 +1397,16 @@ let __doCos(x0: Float, dx0: Float): Float =
     let ssn = Stdlib.Math.__sinCosTable(k + 1) in
     let cs = Stdlib.Math.__sinCosTable(k + 2) in
     let ccs = Stdlib.Math.__sinCosTable(k + 3) in
-    let cor = Stdlib.Math.__fma(Stdlib.Float64.negate(sn), s, Stdlib.Math.__fma(Stdlib.Float64.negate(cs), c, Stdlib.Math.__fma(Stdlib.Float64.negate(s), ssn, ccs))) in
+    let cor = Stdlib.Math.__fma(Stdlib.Float64.__negate(sn), s, Stdlib.Math.__fma(Stdlib.Float64.__negate(cs), c, Stdlib.Math.__fma(Stdlib.Float64.__negate(s), ssn, ccs))) in
     cs + cor
 
 // glibc's do_sin.
 let __doSin(x0: Float, dx0: Float): Float =
-    if Stdlib.Float64.absoluteValue(x0) < 0.126 then Stdlib.Math.__taylorSin(x0 * x0, x0, dx0)
+    if Stdlib.Float64.__absoluteValue(x0) < 0.126 then Stdlib.Math.__taylorSin(x0 * x0, x0, dx0)
     else
-        let dx = if x0 <= 0.0 then Stdlib.Float64.negate(dx0) else dx0 in
-        let u = 52776558133248.0 + Stdlib.Float64.absoluteValue(x0) in
-        let x = Stdlib.Float64.absoluteValue(x0) - (u - 52776558133248.0) in
+        let dx = if x0 <= 0.0 then Stdlib.Float64.__negate(dx0) else dx0 in
+        let u = 52776558133248.0 + Stdlib.Float64.__absoluteValue(x0) in
+        let x = Stdlib.Float64.__absoluteValue(x0) - (u - 52776558133248.0) in
         let xx = x * x in
         let s = x + Stdlib.Math.__fma(x * xx, Stdlib.Math.__fma(xx, 0.008333332142857223, -0.16666666666666488), dx) in
         let c = Stdlib.Math.__fma(x, dx, xx * Stdlib.Math.__fma(xx, Stdlib.Math.__fma(xx, 0.001388888740079376, -0.04166666666666644), 0.5)) in
@@ -1415,20 +1415,20 @@ let __doSin(x0: Float, dx0: Float): Float =
         let ssn = Stdlib.Math.__sinCosTable(k + 1) in
         let cs = Stdlib.Math.__sinCosTable(k + 2) in
         let ccs = Stdlib.Math.__sinCosTable(k + 3) in
-        let cor = Stdlib.Math.__fma(cs, s, Stdlib.Math.__fma(Stdlib.Float64.negate(sn), c, Stdlib.Math.__fma(s, ccs, ssn))) in
+        let cor = Stdlib.Math.__fma(cs, s, Stdlib.Math.__fma(Stdlib.Float64.__negate(sn), c, Stdlib.Math.__fma(s, ccs, ssn))) in
         Stdlib.Math.__copySign(sn + cor, x0)
 
 // glibc's do_sincos: quadrant n of the reduced argument a + da.
 let __doSinCos(a: Float, da: Float, n: Int64): Float =
-    let value = if Stdlib.Int64.bitwiseAnd(n, 1) == 1 then Stdlib.Math.__doCos(a, da) else Stdlib.Math.__doSin(a, da) in
-    if Stdlib.Int64.bitwiseAnd(n, 2) == 2 then Stdlib.Float64.negate(value) else value
+    let value = if Stdlib.Int64.__bitwiseAnd(n, 1) == 1 then Stdlib.Math.__doCos(a, da) else Stdlib.Math.__doSin(a, da) in
+    if Stdlib.Int64.__bitwiseAnd(n, 2) == 2 then Stdlib.Float64.__negate(value) else value
 
 // glibc's reduce_sincos, then do_sincos with the quadrant moved by offset (1 for
 // cos).
 let __reduceAndEvaluate(x: Float, offset: Int64): Float =
     let t = Stdlib.Math.__fma(x, 0.6366197723675814, 6755399441055744.0) in
     let xn = t - 6755399441055744.0 in
-    let y = Stdlib.Math.__fma(Stdlib.Float64.negate(xn), -1.3909067564377153e-08, Stdlib.Math.__fma(Stdlib.Float64.negate(xn), 1.5707963407039642, x)) in
+    let y = Stdlib.Math.__fma(Stdlib.Float64.__negate(xn), -1.3909067564377153e-08, Stdlib.Math.__fma(Stdlib.Float64.__negate(xn), 1.5707963407039642, x)) in
     let n = Stdlib.Float64.__toInt64Unchecked(xn) + offset in
     let t1 = xn * -4.97899623147991e-17 in
     let t2 = y - t1 in
@@ -1669,7 +1669,7 @@ let __scaleDownBy24(value: Float, times: Int64): Float =
 
 // One half of __branred's product: x times 2/pi, as (b, bb, sum).
 let __branredHalf(x: Float): (Float * Float * Float) =
-    let exponent = Stdlib.Float64.__smallUInt64ToInt64(Stdlib.UInt64.bitwiseAnd(Stdlib.UInt64.shiftRight(Stdlib.Float64.__toBits(x), 52u64), 2047u64)) in
+    let exponent = Stdlib.Float64.__smallUInt64ToInt64(Stdlib.UInt64.__bitwiseAnd(Stdlib.UInt64.__shiftRight(Stdlib.Float64.__toBits(x), 52u64), 2047u64)) in
     let k = if exponent < 450 then 0 else (exponent - 450) / 24 in
     let gor = Stdlib.Math.__scaleDownBy24(2.4733040147310453e+173, k) in
     let r0 = x * Stdlib.Math.__twoOverPiDigit(k) * gor in
@@ -1714,7 +1714,7 @@ let __branred(x0: Float): (Int64 * Float * Float) =
     let (b2, bb2, sum2) = Stdlib.Math.__branredHalf(x2) in
     let sum = sum1 + sum2 in
     let b = b1 + b2 in
-    let bb = if Stdlib.Float64.absoluteValue(b1) > Stdlib.Float64.absoluteValue(b2) then (b1 - b) + b2 else (b2 - b) + b1 in
+    let bb = if Stdlib.Float64.__absoluteValue(b1) > Stdlib.Float64.__absoluteValue(b2) then (b1 - b) + b2 else (b2 - b) + b1 in
     let (b, sum) =
         if b > 0.5 then (b - 1.0, sum + 1.0)
         else if b < -0.5 then (b + 1.0, sum - 1.0)
@@ -1727,10 +1727,10 @@ let __branred(x0: Float): (Int64 * Float * Float) =
     let b = s * 1.5707963267948966 in
     let bb = (((t1 * 1.5707963407039642 - b) + t1 * -1.3909067675399456e-08) + t2 * 1.5707963407039642) + (t2 * -1.3909067675399456e-08 + s * 6.123233995736766e-17 + t * 1.5707963267948966) in
     let s = b + bb in
-    (Stdlib.Int64.bitwiseAnd(Stdlib.Float64.__toInt64Unchecked(sum), 3), s, (b - s) + bb)
+    (Stdlib.Int64.__bitwiseAnd(Stdlib.Float64.__toInt64Unchecked(sum), 3), s, (b - s) + bb)
 
 let sin(value: Float): Float =
-    let m = Stdlib.Float64.absoluteValue(value) in
+    let m = Stdlib.Float64.__absoluteValue(value) in
     if m < 1.4901161193847656e-08 then value
     else if m < 0.85546875 then Stdlib.Math.__doSin(value, 0.0)
     else if m < 2.4262638092041016 then Stdlib.Math.__copySign(Stdlib.Math.__doCos(1.5707963267948966 - m, 6.123233995736766e-17), value)
@@ -1741,7 +1741,7 @@ let sin(value: Float): Float =
         Stdlib.Math.__doSinCos(a, da, n)
 
 let cos(value: Float): Float =
-    let m = Stdlib.Float64.absoluteValue(value) in
+    let m = Stdlib.Float64.__absoluteValue(value) in
     if m < 7.450580596923828e-09 then 1.0
     else if m < 0.85546875 then Stdlib.Math.__doCos(value, 0.0)
     else if m < 2.4262638092041016 then
@@ -1814,14 +1814,14 @@ let __acos(value: Float): Stdlib.Option.Option<Float> =
 let __cosh(value: Float): Float =
     if Stdlib.Float64.isNaN(value) then value
     else
-        let magnitude = Stdlib.Float64.absoluteValue(value) in
+        let magnitude = Stdlib.Float64.__absoluteValue(value) in
         let positive = Stdlib.Float64.__exp(magnitude) in
         (positive + 1.0 / positive) / 2.0
 
 let __sinh(value: Float): Float =
     if value == 0.0 || Stdlib.Float64.isNaN(value) then value
     else
-        let magnitude = Stdlib.Float64.absoluteValue(value) in
+        let magnitude = Stdlib.Float64.__absoluteValue(value) in
         let positive = Stdlib.Float64.__exp(magnitude) in
         let result = (positive - 1.0 / positive) / 2.0 in
         if value < 0.0 then 0.0 - result else result
@@ -1830,7 +1830,7 @@ let __sinh(value: Float): Float =
 let __tanh(value: Float): Float =
     if value == 0.0 || Stdlib.Float64.isNaN(value) then value
     else
-        let magnitude = Stdlib.Float64.absoluteValue(value) in
+        let magnitude = Stdlib.Float64.__absoluteValue(value) in
         let result =
             if magnitude > 20.0 then 1.0
             else if magnitude < 0.00001 then

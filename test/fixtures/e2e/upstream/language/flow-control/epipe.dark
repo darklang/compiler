@@ -86,8 +86,8 @@ module FnName =
   (let fn = Stdlib.Add.add
    3s64 |> fn(4s64)) = 7s64
 
-  (let fn = Stdlib.Int64.subtract
+  (let fn = Stdlib.Subtract.subtract
    11s64 |> fn(4s64)) = 7s64
 
-  (let fn = Stdlib.Int64.max
+  (let fn = Stdlib.max
    3s64 |> fn(7s64)) = 7s64

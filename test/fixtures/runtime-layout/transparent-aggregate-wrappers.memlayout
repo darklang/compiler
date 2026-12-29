@@ -2,7 +2,7 @@
 Single-case Bytes wrapper shares its payload pointer
 ---INPUT---
 type BlobEnvelope = BlobEnvelope of Bytes
-let original = Stdlib.Blob.fromString("value") in (original, BlobEnvelope(original))
+let original = Stdlib.Utf8.encode("value") in (original, BlobEnvelope(original))
 ---EXPECTED---
 root = tuple(shared_word, shared_word)
 

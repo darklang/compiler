@@ -1568,7 +1568,7 @@ let entrySource (options : cliOptions) hash =
                 "let darkcExit(code: Int64): Unit =";
                 "  if code >= 0 && code <= 255 then Stdlib.Cli.__exit(code)";
                 "  else";
-                "    let _ = Stdlib.printErrorLine($\"Script returned {Stdlib.Int64.toString(code)}, but an exit code must be 0-255.\")";
+                "    let _ = Stdlib.printErrorLine($\"Script returned {Stdlib.display(code)}, but an exit code must be 0-255.\")";
                 "    Stdlib.Cli.__exit(1)";
                 "";
                 "";

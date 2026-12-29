@@ -1,129 +1,129 @@
-Stdlib.Int16.absoluteValue(-5s16) = 5s16
-Stdlib.Int16.absoluteValue(5s16) = 5s16
-Stdlib.Int16.absoluteValue(-32768s16) = -32768s16
-Stdlib.Int16.clamp(-5s16, -2s16, 5s16) = -2s16
-Stdlib.Int16.clamp(-3s16, -2s16, 1s16) = -2s16
-Stdlib.Int16.clamp(-5s16, 1s16, 1s16) = 1s16
-Stdlib.Int16.clamp(1s16, 2s16, 1s16) = 1s16
-Stdlib.Int16.clamp(3s16, 0s16, 2s16) = 2s16
+Stdlib.abs(-5s16) = 5s16
+Stdlib.abs(5s16) = 5s16
+Stdlib.abs(-32768s16) = -32768s16
+Stdlib.clamp(-5s16, -2s16, 5s16) = -2s16
+Stdlib.clamp(-3s16, -2s16, 1s16) = -2s16
+Stdlib.clamp(-5s16, 1s16, 1s16) = 1s16
+Stdlib.clamp(1s16, 2s16, 1s16) = 1s16
+Stdlib.clamp(3s16, 0s16, 2s16) = 2s16
 
-Stdlib.Int16.max(5s16, 6s16) = 6s16
-Stdlib.Int16.max(10s16, 1s16) = 10s16
-Stdlib.Int16.max(-5s16, 6s16) = 6s16
-Stdlib.Int16.max(32767s16, -32768s16) = 32767s16
+Stdlib.max(5s16, 6s16) = 6s16
+Stdlib.max(10s16, 1s16) = 10s16
+Stdlib.max(-5s16, 6s16) = 6s16
+Stdlib.max(32767s16, -32768s16) = 32767s16
 
-Stdlib.Int16.min(5s16, 6s16) = 5s16
-Stdlib.Int16.min(50s16, -10s16) = -10s16
-Stdlib.Int16.min(-5s16, 6s16) = -5s16
-Stdlib.Int16.min(32767s16, -32768s16) = -32768s16
+Stdlib.min(5s16, 6s16) = 5s16
+Stdlib.min(50s16, -10s16) = -10s16
+Stdlib.min(-5s16, 6s16) = -5s16
+Stdlib.min(32767s16, -32768s16) = -32768s16
 
-Stdlib.Int16.clamp(-100s16, 0s16, 0s16) = 0s16
-Stdlib.Int16.clamp(100s16, 0s16, 0s16) = 0s16
-Stdlib.Int16.clamp(-100s16, 0s16, -1s16) = -1s16
-Stdlib.Int16.clamp(100s16, 0s16, -1s16) = 0s16
-Stdlib.Int16.clamp(-100s16, -1s16, 0s16) = -1s16
-Stdlib.Int16.clamp(-100s16, 1s16, 0s16) = 0s16
-Stdlib.Int16.clamp(100s16, 1s16, 0s16) = 1s16
+Stdlib.clamp(-100s16, 0s16, 0s16) = 0s16
+Stdlib.clamp(100s16, 0s16, 0s16) = 0s16
+Stdlib.clamp(-100s16, 0s16, -1s16) = -1s16
+Stdlib.clamp(100s16, 0s16, -1s16) = 0s16
+Stdlib.clamp(-100s16, -1s16, 0s16) = -1s16
+Stdlib.clamp(-100s16, 1s16, 0s16) = 0s16
+Stdlib.clamp(100s16, 1s16, 0s16) = 1s16
 
-Stdlib.Int16.add(10s16, 9s16) = 19s16
-Stdlib.Int16.add(88s16, 9s16) = 97s16
-Stdlib.Int16.add(-1s16, 2s16) = 1s16
-Stdlib.Int16.add(1s16, 0s16) = 1s16
-Stdlib.Int16.add(-55s16, 55s16) = 0s16
-Stdlib.Int16.add(30000s16, 2767s16) = 32767s16
-Stdlib.Int16.add(-30000s16, -2768s16) = -32768s16
-Stdlib.Int16.add(-30000s16, -2769s16) = 32767s16
-Stdlib.Int16.add(30000s16, 2768s16) = -32768s16
-Stdlib.Int16.subtract(10s16, 9s16) = 1s16
-Stdlib.Int16.subtract(88s16, 9s16) = 79s16
-Stdlib.Int16.subtract(0s16, 1s16) = -1s16
-Stdlib.Int16.subtract(1s16, 0s16) = 1s16
-Stdlib.Int16.subtract(-55s16, -55s16) = 0s16
-Stdlib.Int16.subtract(-2769s16, 30000s16) = 32767s16
-Stdlib.Int16.multiply(8s16, 8s16) = 64s16
-Stdlib.Int16.multiply(1s16, 0s16) = 0s16
-Stdlib.Int16.multiply(5145s16, 5145s16) = -5519s16
-Stdlib.Int16.power(2s16, 3s16) = 8s16
-Stdlib.Int16.power(0s16, 1s16) = 0s16
-Stdlib.Int16.power(1s16, 0s16) = 1s16
-Stdlib.Int16.power(0s16, 0s16) = 1s16
-Stdlib.Int16.power(-2s16, 5s16) = -32s16
-Stdlib.Int16.power(-1s16, 5s16) = -1s16
-Stdlib.Int16.power(-1s16, 6s16) = 1s16
-Stdlib.Int16.power(1s16, 32767s16) = 1s16
-Stdlib.Int16.power(2s16, 15s16) = -32768s16
-Stdlib.Int16.power(120s16, 20s16) = 0s16
-Stdlib.Int16.power(2s16, -3s16) = error="Cannot raise integer to a negative exponent"
-Stdlib.Int16.divide(10s16, 5s16) = 2s16
-Stdlib.Int16.divide(17s16, 3s16) = 5s16
-Stdlib.Int16.divide(-8s16, 5s16) = -1s16
-Stdlib.Int16.divide(0s16, 1s16) = 0s16
-Stdlib.Int16.divide(1s16, 0s16) = error="Cannot divide by 0"
-Stdlib.Int16.divide(-32768s16, -1s16) = -32768s16
-Stdlib.Int16.divide(-32768s16, 1s16) = -32768s16
+Stdlib.Add.add(10s16, 9s16) = 19s16
+Stdlib.Add.add(88s16, 9s16) = 97s16
+Stdlib.Add.add(-1s16, 2s16) = 1s16
+Stdlib.Add.add(1s16, 0s16) = 1s16
+Stdlib.Add.add(-55s16, 55s16) = 0s16
+Stdlib.Add.add(30000s16, 2767s16) = 32767s16
+Stdlib.Add.add(-30000s16, -2768s16) = -32768s16
+Stdlib.Add.add(-30000s16, -2769s16) = 32767s16
+Stdlib.Add.add(30000s16, 2768s16) = -32768s16
+Stdlib.Subtract.subtract(10s16, 9s16) = 1s16
+Stdlib.Subtract.subtract(88s16, 9s16) = 79s16
+Stdlib.Subtract.subtract(0s16, 1s16) = -1s16
+Stdlib.Subtract.subtract(1s16, 0s16) = 1s16
+Stdlib.Subtract.subtract(-55s16, -55s16) = 0s16
+Stdlib.Subtract.subtract(-2769s16, 30000s16) = 32767s16
+Stdlib.Multiply.multiply(8s16, 8s16) = 64s16
+Stdlib.Multiply.multiply(1s16, 0s16) = 0s16
+Stdlib.Multiply.multiply(5145s16, 5145s16) = -5519s16
+Stdlib.Power.power(2s16, 3s16) = 8s16
+Stdlib.Power.power(0s16, 1s16) = 0s16
+Stdlib.Power.power(1s16, 0s16) = 1s16
+Stdlib.Power.power(0s16, 0s16) = 1s16
+Stdlib.Power.power(-2s16, 5s16) = -32s16
+Stdlib.Power.power(-1s16, 5s16) = -1s16
+Stdlib.Power.power(-1s16, 6s16) = 1s16
+Stdlib.Power.power(1s16, 32767s16) = 1s16
+Stdlib.Power.power(2s16, 15s16) = -32768s16
+Stdlib.Power.power(120s16, 20s16) = 0s16
+Stdlib.Power.power(2s16, -3s16) = error="Cannot raise integer to a negative exponent"
+Stdlib.Divide.divide(10s16, 5s16) = 2s16
+Stdlib.Divide.divide(17s16, 3s16) = 5s16
+Stdlib.Divide.divide(-8s16, 5s16) = -1s16
+Stdlib.Divide.divide(0s16, 1s16) = 0s16
+Stdlib.Divide.divide(1s16, 0s16) = error="Cannot divide by 0"
+Stdlib.Divide.divide(-32768s16, -1s16) = -32768s16
+Stdlib.Divide.divide(-32768s16, 1s16) = -32768s16
 
-Stdlib.Int16.negate(-5s16) = 5s16
-Stdlib.Int16.negate(5s16) = -5s16
-Stdlib.Int16.negate(0s16) = 0s16
-Stdlib.Int16.negate(-0s16) = 0s16
-Stdlib.Int16.negate(-32768s16) = -32768s16
-Stdlib.Int16.greaterThan(20s16, 1s16) = true
-Stdlib.Int16.greaterThan(20s16, 130s16) = false
+Stdlib.Negate.negate(-5s16) = 5s16
+Stdlib.Negate.negate(5s16) = -5s16
+Stdlib.Negate.negate(0s16) = 0s16
+Stdlib.Negate.negate(-0s16) = 0s16
+Stdlib.Negate.negate(-32768s16) = -32768s16
+Stdlib.Int16.__greaterThan(20s16, 1s16) = true
+Stdlib.Int16.__greaterThan(20s16, 130s16) = false
 
-Stdlib.Int16.greaterThanOrEqualTo(0s16, 1s16) = false
-Stdlib.Int16.greaterThanOrEqualTo(1s16, 0s16) = true
-Stdlib.Int16.greaterThanOrEqualTo(6s16, 1s16) = true
-Stdlib.Int16.greaterThanOrEqualTo(6s16, 8s16) = false
-Stdlib.Int16.greaterThanOrEqualTo(-5s16, -20s16) = true
-Stdlib.Int16.greaterThanOrEqualTo(-20s16, -1s16) = false
-Stdlib.Int16.greaterThanOrEqualTo(-20s16, -20s16) = true
-Stdlib.Int16.greaterThanOrEqualTo(-130s16, -20s16) = false
+Stdlib.Int16.__greaterThanOrEqualTo(0s16, 1s16) = false
+Stdlib.Int16.__greaterThanOrEqualTo(1s16, 0s16) = true
+Stdlib.Int16.__greaterThanOrEqualTo(6s16, 1s16) = true
+Stdlib.Int16.__greaterThanOrEqualTo(6s16, 8s16) = false
+Stdlib.Int16.__greaterThanOrEqualTo(-5s16, -20s16) = true
+Stdlib.Int16.__greaterThanOrEqualTo(-20s16, -1s16) = false
+Stdlib.Int16.__greaterThanOrEqualTo(-20s16, -20s16) = true
+Stdlib.Int16.__greaterThanOrEqualTo(-130s16, -20s16) = false
 
-Stdlib.Int16.lessThan(6s16, 8s16) = true
-Stdlib.Int16.lessThan(10s16, 1s16) = false
-Stdlib.Int16.lessThan(0s16, 1s16) = true
-Stdlib.Int16.lessThan(1s16, 0s16) = false
-Stdlib.Int16.lessThan(-100s16, 22544s16) = true
-Stdlib.Int16.lessThan(-999s16, -9999s16) = false
-Stdlib.Int16.lessThan(-8888s16, -8888s16) = false
+Stdlib.Int16.__lessThan(6s16, 8s16) = true
+Stdlib.Int16.__lessThan(10s16, 1s16) = false
+Stdlib.Int16.__lessThan(0s16, 1s16) = true
+Stdlib.Int16.__lessThan(1s16, 0s16) = false
+Stdlib.Int16.__lessThan(-100s16, 22544s16) = true
+Stdlib.Int16.__lessThan(-999s16, -9999s16) = false
+Stdlib.Int16.__lessThan(-8888s16, -8888s16) = false
 
-Stdlib.Int16.lessThanOrEqualTo(6s16, 8s16) = true
-Stdlib.Int16.lessThanOrEqualTo(10s16, 1s16) = false
-Stdlib.Int16.lessThanOrEqualTo(0s16, 1s16) = true
-Stdlib.Int16.lessThanOrEqualTo(1s16, 0s16) = false
-Stdlib.Int16.lessThanOrEqualTo(-100s16, 22544s16) = true
-Stdlib.Int16.lessThanOrEqualTo(-999s16, -9999s16) = false
-Stdlib.Int16.lessThanOrEqualTo(-8888s16, -8888s16) = true
+Stdlib.Int16.__lessThanOrEqualTo(6s16, 8s16) = true
+Stdlib.Int16.__lessThanOrEqualTo(10s16, 1s16) = false
+Stdlib.Int16.__lessThanOrEqualTo(0s16, 1s16) = true
+Stdlib.Int16.__lessThanOrEqualTo(1s16, 0s16) = false
+Stdlib.Int16.__lessThanOrEqualTo(-100s16, 22544s16) = true
+Stdlib.Int16.__lessThanOrEqualTo(-999s16, -9999s16) = false
+Stdlib.Int16.__lessThanOrEqualTo(-8888s16, -8888s16) = true
 
-Stdlib.Int16.toString(0s16) = "0"
-Stdlib.Int16.toString(1s16) = "1"
-Stdlib.Int16.toString(-1s16) = "-1"
-Stdlib.Int16.toString(-32768s16) = "-32768" // Int16 lower limit
-Stdlib.Int16.toString(32767s16) = "32767" // Int16 upper limit
+Stdlib.display(0s16) = "0"
+Stdlib.display(1s16) = "1"
+Stdlib.display(-1s16) = "-1"
+Stdlib.display(-32768s16) = "-32768" // Int16 lower limit
+Stdlib.display(32767s16) = "32767" // Int16 upper limit
 
 (Stdlib.List.range(1s64, 5s64))
 |> Stdlib.List.map (fun x -> Stdlib.Int16.random(1s16, 2s16))
 |> Stdlib.List.map (fun x ->
-  (Stdlib.Int16.greaterThanOrEqualTo(x, 1s16))
-  && (Stdlib.Int16.lessThanOrEqualTo(x, 2s16))) = [ true, true, true, true, true ]
+  (Stdlib.Int16.__greaterThanOrEqualTo(x, 1s16))
+  && (Stdlib.Int16.__lessThanOrEqualTo(x, 2s16))) = [ true, true, true, true, true ]
 
 (Stdlib.List.range(1s64, 5s64))
 |> Stdlib.List.map (fun x -> Stdlib.Int16.random(10s16, 20s16))
 |> Stdlib.List.map (fun x ->
-  (Stdlib.Int16.greaterThanOrEqualTo(x, 10s16))
-  && (Stdlib.Int16.lessThanOrEqualTo(x, 20s16))) = [ true, true, true, true, true ]
+  (Stdlib.Int16.__greaterThanOrEqualTo(x, 10s16))
+  && (Stdlib.Int16.__lessThanOrEqualTo(x, 20s16))) = [ true, true, true, true, true ]
 
 (Stdlib.List.range(1s64, 5s64))
 |> Stdlib.List.map (fun x -> Stdlib.Int16.random(2s16, 1s16))
 |> Stdlib.List.map (fun x ->
-  (Stdlib.Int16.greaterThanOrEqualTo(x, 1s16))
-  && (Stdlib.Int16.lessThanOrEqualTo(x, 2s16))) = [ true, true, true, true, true ]
+  (Stdlib.Int16.__greaterThanOrEqualTo(x, 1s16))
+  && (Stdlib.Int16.__lessThanOrEqualTo(x, 2s16))) = [ true, true, true, true, true ]
 
 (Stdlib.List.range(1s64, 5s64))
 |> Stdlib.List.map (fun x -> Stdlib.Int16.random(20s16, 10s16))
 |> Stdlib.List.map (fun x ->
-  (Stdlib.Int16.greaterThanOrEqualTo(x, 10s16))
-  && (Stdlib.Int16.lessThanOrEqualTo(x, 20s16))) = [ true, true, true, true, true ]
+  (Stdlib.Int16.__greaterThanOrEqualTo(x, 10s16))
+  && (Stdlib.Int16.__lessThanOrEqualTo(x, 20s16))) = [ true, true, true, true, true ]
 
 ((Stdlib.List.range(1s64, 100s64))
  |> Stdlib.List.map (fun x -> Stdlib.Int16.random(0s16, 1s16))
@@ -133,43 +133,43 @@ Stdlib.Int16.toString(32767s16) = "32767" // Int16 upper limit
  |> Stdlib.List.map (fun x -> Stdlib.Int16.random(0s16, 2s16))
  |> Stdlib.List.unique |> Stdlib.List.sort) = [ 0s16, 1s16, 2s16 ]
 
-Stdlib.Int16.bitwiseAnd(12s16, 10s16) = 8s16
-Stdlib.Int16.bitwiseAnd(0s16, 0s16) = 0s16
-Stdlib.Int16.bitwiseAnd((-1s16), 0s16) = 0s16
-Stdlib.Int16.bitwiseAnd(32767s16, 32767s16) = 32767s16
-Stdlib.Int16.bitwiseAnd((-32768s16), (-1s16)) = -32768s16
-Stdlib.Int16.bitwiseAnd(32767s16, (-32768s16)) = 0s16
-Stdlib.Int16.bitwiseAnd((-1s16), (-1s16)) = -1s16
+Stdlib.BitwiseAnd.bitwiseAnd(12s16, 10s16) = 8s16
+Stdlib.BitwiseAnd.bitwiseAnd(0s16, 0s16) = 0s16
+Stdlib.BitwiseAnd.bitwiseAnd((-1s16), 0s16) = 0s16
+Stdlib.BitwiseAnd.bitwiseAnd(32767s16, 32767s16) = 32767s16
+Stdlib.BitwiseAnd.bitwiseAnd((-32768s16), (-1s16)) = -32768s16
+Stdlib.BitwiseAnd.bitwiseAnd(32767s16, (-32768s16)) = 0s16
+Stdlib.BitwiseAnd.bitwiseAnd((-1s16), (-1s16)) = -1s16
 
-Stdlib.Int16.bitwiseOr(12s16, 10s16) = 14s16
-Stdlib.Int16.bitwiseOr(0s16, 0s16) = 0s16
-Stdlib.Int16.bitwiseOr((-1s16), 0s16) = -1s16
-Stdlib.Int16.bitwiseOr(32767s16, 0s16) = 32767s16
-Stdlib.Int16.bitwiseOr((-32768s16), 0s16) = -32768s16
-Stdlib.Int16.bitwiseOr(32767s16, (-32768s16)) = -1s16
+Stdlib.BitwiseOr.bitwiseOr(12s16, 10s16) = 14s16
+Stdlib.BitwiseOr.bitwiseOr(0s16, 0s16) = 0s16
+Stdlib.BitwiseOr.bitwiseOr((-1s16), 0s16) = -1s16
+Stdlib.BitwiseOr.bitwiseOr(32767s16, 0s16) = 32767s16
+Stdlib.BitwiseOr.bitwiseOr((-32768s16), 0s16) = -32768s16
+Stdlib.BitwiseOr.bitwiseOr(32767s16, (-32768s16)) = -1s16
 
-Stdlib.Int16.bitwiseXor(12s16, 10s16) = 6s16
-Stdlib.Int16.bitwiseXor(0s16, 0s16) = 0s16
-Stdlib.Int16.bitwiseXor((-1s16), (-1s16)) = 0s16
-Stdlib.Int16.bitwiseXor(32767s16, (-1s16)) = -32768s16
-Stdlib.Int16.bitwiseXor((-32768s16), (-1s16)) = 32767s16
-Stdlib.Int16.bitwiseXor(32767s16, 32767s16) = 0s16
+Stdlib.BitwiseXor.bitwiseXor(12s16, 10s16) = 6s16
+Stdlib.BitwiseXor.bitwiseXor(0s16, 0s16) = 0s16
+Stdlib.BitwiseXor.bitwiseXor((-1s16), (-1s16)) = 0s16
+Stdlib.BitwiseXor.bitwiseXor(32767s16, (-1s16)) = -32768s16
+Stdlib.BitwiseXor.bitwiseXor((-32768s16), (-1s16)) = 32767s16
+Stdlib.BitwiseXor.bitwiseXor(32767s16, 32767s16) = 0s16
 
-Stdlib.Int16.bitwiseNot(0s16) = -1s16
-Stdlib.Int16.bitwiseNot (-1s16) = 0s16
-Stdlib.Int16.bitwiseNot(32767s16) = -32768s16
-Stdlib.Int16.bitwiseNot (-32768s16) = 32767s16
-Stdlib.Int16.bitwiseNot(1s16) = -2s16
+Stdlib.BitwiseNot.bitwiseNot(0s16) = -1s16
+Stdlib.BitwiseNot.bitwiseNot (-1s16) = 0s16
+Stdlib.BitwiseNot.bitwiseNot(32767s16) = -32768s16
+Stdlib.BitwiseNot.bitwiseNot (-32768s16) = 32767s16
+Stdlib.BitwiseNot.bitwiseNot(1s16) = -2s16
 
-Stdlib.Int16.shiftLeft(1s16, 2s16) = 4s16
-Stdlib.Int16.shiftLeft(0s16, 5s16) = 0s16
-Stdlib.Int16.shiftLeft(1s16, 0s16) = 1s16
-Stdlib.Int16.shiftLeft(1s16, 14s16) = 16384s16
-Stdlib.Int16.shiftLeft(5s16, 3s16) = 40s16
+Stdlib.ShiftLeft.shiftLeft(1s16, 2s16) = 4s16
+Stdlib.ShiftLeft.shiftLeft(0s16, 5s16) = 0s16
+Stdlib.ShiftLeft.shiftLeft(1s16, 0s16) = 1s16
+Stdlib.ShiftLeft.shiftLeft(1s16, 14s16) = 16384s16
+Stdlib.ShiftLeft.shiftLeft(5s16, 3s16) = 40s16
 
-Stdlib.Int16.shiftRight(8s16, 2s16) = 2s16
-Stdlib.Int16.shiftRight(0s16, 5s16) = 0s16
-Stdlib.Int16.shiftRight(1s16, 0s16) = 1s16
-Stdlib.Int16.shiftRight(16384s16, 14s16) = 1s16
-Stdlib.Int16.shiftRight((-1s16), 1s16) = -1s16
-Stdlib.Int16.shiftRight(40s16, 3s16) = 5s16
+Stdlib.ShiftRight.shiftRight(8s16, 2s16) = 2s16
+Stdlib.ShiftRight.shiftRight(0s16, 5s16) = 0s16
+Stdlib.ShiftRight.shiftRight(1s16, 0s16) = 1s16
+Stdlib.ShiftRight.shiftRight(16384s16, 14s16) = 1s16
+Stdlib.ShiftRight.shiftRight((-1s16), 1s16) = -1s16
+Stdlib.ShiftRight.shiftRight(40s16, 3s16) = 5s16

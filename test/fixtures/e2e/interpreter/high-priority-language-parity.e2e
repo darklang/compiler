@@ -6,7 +6,7 @@ incrementWithLambda([1s64, 2s64, 3s64]) = [2s64, 3s64, 4s64]
 let multiplyWithLambda (values: List<Int64>): Int64 = let multiply = fun acc value -> acc * value in Stdlib.List.fold(values, 1s64, multiply)
 multiplyWithLambda([1s64, 2s64, 3s64, 4s64]) = 24s64
 
-let renderPairs (pairs: List<(Int64 * String)>): List<String> = let render = fun (number, text) -> $"{Stdlib.Int64.toString(number)}:{text}" in Stdlib.List.map(pairs, render)
+let renderPairs (pairs: List<(Int64 * String)>): List<String> = let render = fun (number, text) -> $"{Stdlib.display(number)}:{text}" in Stdlib.List.map(pairs, render)
 renderPairs([(1s64, "one"), (2s64, "two")]) = ["1:one", "2:two"]
 
 (3s64 |> Some) = Some(3s64)

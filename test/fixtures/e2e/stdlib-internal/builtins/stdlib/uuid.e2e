@@ -5,16 +5,16 @@
 // compiler's ordinary sum representation through its public boundaries.
 
 // Accepted Guid spellings normalize to lower-case hyphenated text.
-Stdlib.Uuid.toString (Builtin.unwrap (Stdlib.Uuid.parse("3700ADBC-7A46-4FF4-81D3-45AFB03F6E2D"))) = "3700adbc-7a46-4ff4-81d3-45afb03f6e2d"
-Stdlib.Uuid.toString (Builtin.unwrap (Stdlib.Uuid.parse("3700adbc7a464ff481d345afb03f6e2d"))) = "3700adbc-7a46-4ff4-81d3-45afb03f6e2d"
-Stdlib.Uuid.toString (Builtin.unwrap (Stdlib.Uuid.parse(" {3700adbc-7a46-4ff4-81d3-45afb03f6e2d} "))) = "3700adbc-7a46-4ff4-81d3-45afb03f6e2d"
-Stdlib.Uuid.toString (Builtin.unwrap (Stdlib.Uuid.parse("(3700adbc-7a46-4ff4-81d3-45afb03f6e2d)"))) = "3700adbc-7a46-4ff4-81d3-45afb03f6e2d"
-Stdlib.Uuid.toString (Builtin.unwrap (Stdlib.Uuid.parse("{0x3700adbc,0x7a46,0x4ff4,{0x81,0xd3,0x45,0xaf,0xb0,0x3f,0x6e,0x2d}}"))) = "3700adbc-7a46-4ff4-81d3-45afb03f6e2d"
-Stdlib.Uuid.toString (Builtin.unwrap (Stdlib.Uuid.parse("{0X3700ADBC,0X7A46,0X4FF4,{0X81,0XD3,0X45,0XAF,0XB0,0X3F,0X6E,0X2D}}"))) = "3700adbc-7a46-4ff4-81d3-45afb03f6e2d"
-Stdlib.Uuid.toString (Builtin.unwrap (Stdlib.Uuid.parse("{ 0x3700adbc , 0x7a46 , 0x4ff4 , { 0x81 , 0xd3 , 0x45 , 0xaf , 0xb0 , 0x3f , 0x6e , 0x2d } }"))) = "3700adbc-7a46-4ff4-81d3-45afb03f6e2d"
-Stdlib.Uuid.toString (Builtin.unwrap (Stdlib.Uuid.parse("{0x03700adbc,0x07a46,0x04ff4,{0x081,0x0d3,0x045,0x0af,0x0b0,0x03f,0x06e,0x02d}}"))) = "3700adbc-7a46-4ff4-81d3-45afb03f6e2d"
-Stdlib.Uuid.toString (Builtin.unwrap (Stdlib.Uuid.parse("{0x3700adbc,0xffffffff,0x10000,{0x81,0xd3,0x45,0xaf,0xb0,0x3f,0x6e,0x2d}}"))) = "3700adbc-ffff-0000-81d3-45afb03f6e2d"
-Stdlib.Uuid.toString (Builtin.unwrap (Stdlib.Uuid.parse("{0x1,0x2,0x3,{0x4,0x5,0x6,0x7,0x8,0x9,0xa,0xb}}"))) = "00000001-0002-0003-0405-060708090a0b"
+Stdlib.display (Builtin.unwrap (Stdlib.Uuid.parse("3700ADBC-7A46-4FF4-81D3-45AFB03F6E2D"))) = "3700adbc-7a46-4ff4-81d3-45afb03f6e2d"
+Stdlib.display (Builtin.unwrap (Stdlib.Uuid.parse("3700adbc7a464ff481d345afb03f6e2d"))) = "3700adbc-7a46-4ff4-81d3-45afb03f6e2d"
+Stdlib.display (Builtin.unwrap (Stdlib.Uuid.parse(" {3700adbc-7a46-4ff4-81d3-45afb03f6e2d} "))) = "3700adbc-7a46-4ff4-81d3-45afb03f6e2d"
+Stdlib.display (Builtin.unwrap (Stdlib.Uuid.parse("(3700adbc-7a46-4ff4-81d3-45afb03f6e2d)"))) = "3700adbc-7a46-4ff4-81d3-45afb03f6e2d"
+Stdlib.display (Builtin.unwrap (Stdlib.Uuid.parse("{0x3700adbc,0x7a46,0x4ff4,{0x81,0xd3,0x45,0xaf,0xb0,0x3f,0x6e,0x2d}}"))) = "3700adbc-7a46-4ff4-81d3-45afb03f6e2d"
+Stdlib.display (Builtin.unwrap (Stdlib.Uuid.parse("{0X3700ADBC,0X7A46,0X4FF4,{0X81,0XD3,0X45,0XAF,0XB0,0X3F,0X6E,0X2D}}"))) = "3700adbc-7a46-4ff4-81d3-45afb03f6e2d"
+Stdlib.display (Builtin.unwrap (Stdlib.Uuid.parse("{ 0x3700adbc , 0x7a46 , 0x4ff4 , { 0x81 , 0xd3 , 0x45 , 0xaf , 0xb0 , 0x3f , 0x6e , 0x2d } }"))) = "3700adbc-7a46-4ff4-81d3-45afb03f6e2d"
+Stdlib.display (Builtin.unwrap (Stdlib.Uuid.parse("{0x03700adbc,0x07a46,0x04ff4,{0x081,0x0d3,0x045,0x0af,0x0b0,0x03f,0x06e,0x02d}}"))) = "3700adbc-7a46-4ff4-81d3-45afb03f6e2d"
+Stdlib.display (Builtin.unwrap (Stdlib.Uuid.parse("{0x3700adbc,0xffffffff,0x10000,{0x81,0xd3,0x45,0xaf,0xb0,0x3f,0x6e,0x2d}}"))) = "3700adbc-ffff-0000-81d3-45afb03f6e2d"
+Stdlib.display (Builtin.unwrap (Stdlib.Uuid.parse("{0x1,0x2,0x3,{0x4,0x5,0x6,0x7,0x8,0x9,0xa,0xb}}"))) = "00000001-0002-0003-0405-060708090a0b"
 
 // Invalid input has the sole canonical public error case.
 Stdlib.Uuid.parse("not a uuid") = Error(Stdlib.Uuid.ParseError.BadFormat)
@@ -37,8 +37,8 @@ Builtin.unwrap (Stdlib.Uuid.parse("3700ADBC-7A46-4FF4-81D3-45AFB03F6E2D")) = std
 let uuid = Builtin.unwrap (Stdlib.Uuid.parse("3700ADBC-7A46-4FF4-81D3-45AFB03F6E2D")) in (uuid, [uuid]) = stdout="(\n  <Uuid: 3700adbc-7a46-4ff4-81d3-45afb03f6e2d>,\n  [<Uuid: 3700adbc-7a46-4ff4-81d3-45afb03f6e2d>]\n)\n"
 
 // v4 output is a UUID value whose canonical spelling has RFC-4122 bits.
-Stdlib.String.getByteAt((Stdlib.Uuid.toString (Stdlib.Uuid.generate ())), 14s64) == Some(52u8) = true
+Stdlib.String.getByteAt((Stdlib.display (Stdlib.Uuid.generate ())), 14s64) == Some(52u8) = true
 
 // Invalid canonical input is reported through the upstream parser Result.
-match Stdlib.Uuid.parse("3700adbc-7a46-4ff4-81d3-45afb03f6e2d") with | Ok(uuid) -> Stdlib.Uuid.toString(uuid) | Error(_) -> "" = "3700adbc-7a46-4ff4-81d3-45afb03f6e2d"
+match Stdlib.Uuid.parse("3700adbc-7a46-4ff4-81d3-45afb03f6e2d") with | Ok(uuid) -> Stdlib.display(uuid) | Error(_) -> "" = "3700adbc-7a46-4ff4-81d3-45afb03f6e2d"
 Stdlib.Result.isError (Stdlib.Uuid.parse("not a uuid")) = true

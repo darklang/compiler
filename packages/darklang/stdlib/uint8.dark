@@ -7,19 +7,19 @@ module Darklang.Stdlib.UInt8
 
 // Stdlib.UInt8 - Integer operations
 
-let add(a: UInt8, b: UInt8): UInt8 = a + b
+let __add(a: UInt8, b: UInt8): UInt8 = a + b
 
-let subtract(a: UInt8, b: UInt8): UInt8 = a - b
+let __subtract(a: UInt8, b: UInt8): UInt8 = a - b
 
-let multiply(a: UInt8, b: UInt8): UInt8 = a * b
+let __multiply(a: UInt8, b: UInt8): UInt8 = a * b
 
-let divide(a: UInt8, b: UInt8): UInt8 = if b == 0u8 then Builtin.crash("Cannot divide by 0") else a / b
+let __divide(a: UInt8, b: UInt8): UInt8 = if b == 0u8 then Builtin.crash("Cannot divide by 0") else a / b
 
-let max(a: UInt8, b: UInt8): UInt8 = if a > b then a else b
+let __max(a: UInt8, b: UInt8): UInt8 = if a > b then a else b
 
-let min(a: UInt8, b: UInt8): UInt8 = if a < b then a else b
+let __min(a: UInt8, b: UInt8): UInt8 = if a < b then a else b
 
-let modulo(a: UInt8, b: UInt8): UInt8 = a % b
+let __modulo(a: UInt8, b: UInt8): UInt8 = a % b
 
 
 let __powerLoop(base: UInt8, exponent: UInt8, result: UInt8): UInt8 =
@@ -27,20 +27,20 @@ let __powerLoop(base: UInt8, exponent: UInt8, result: UInt8): UInt8 =
     else
         let next = if (exponent % 2u8) == 1u8 then result * base else result in
         Stdlib.UInt8.__powerLoop(base * base, exponent / 2u8, next)
-let power(base: UInt8, exponent: UInt8): UInt8 = Stdlib.UInt8.__powerLoop(base, exponent, 1u8)
+let __power(base: UInt8, exponent: UInt8): UInt8 = Stdlib.UInt8.__powerLoop(base, exponent, 1u8)
 
-let clamp(value: UInt8, limitA: UInt8, limitB: UInt8): UInt8 =
-    let lower = Stdlib.UInt8.min(limitA, limitB) in
-    let upper = Stdlib.UInt8.max(limitA, limitB) in
-    Stdlib.UInt8.max(lower, Stdlib.UInt8.min(upper, value))
+let __clamp(value: UInt8, limitA: UInt8, limitB: UInt8): UInt8 =
+    let lower = Stdlib.UInt8.__min(limitA, limitB) in
+    let upper = Stdlib.UInt8.__max(limitA, limitB) in
+    Stdlib.UInt8.__max(lower, Stdlib.UInt8.__min(upper, value))
 
-let greaterThan(a: UInt8, b: UInt8): Bool = a > b
+let __greaterThan(a: UInt8, b: UInt8): Bool = a > b
 
-let greaterThanOrEqualTo(a: UInt8, b: UInt8): Bool = a >= b
+let __greaterThanOrEqualTo(a: UInt8, b: UInt8): Bool = a >= b
 
-let lessThan(a: UInt8, b: UInt8): Bool = a < b
+let __lessThan(a: UInt8, b: UInt8): Bool = a < b
 
-let lessThanOrEqualTo(a: UInt8, b: UInt8): Bool = a <= b
+let __lessThanOrEqualTo(a: UInt8, b: UInt8): Bool = a <= b
 
 // Count number of set bits (population count)
 // Uses parallel bit counting algorithm (SWAR)
@@ -48,9 +48,9 @@ let __popcount(x: UInt8): UInt8 =
     let mask1 = 85u8 in
     let mask2 = 51u8 in
     let mask3 = 15u8 in
-    let x = x - Stdlib.UInt8.bitwiseAnd(Stdlib.UInt8.shiftRight(x, 1u8), mask1) in
-    let x = Stdlib.UInt8.bitwiseAnd(x, mask2) + Stdlib.UInt8.bitwiseAnd(Stdlib.UInt8.shiftRight(x, 2u8), mask2) in
-    let x = Stdlib.UInt8.bitwiseAnd(x + Stdlib.UInt8.shiftRight(x, 4u8), mask3) in
+    let x = x - Stdlib.UInt8.__bitwiseAnd(Stdlib.UInt8.__shiftRight(x, 1u8), mask1) in
+    let x = Stdlib.UInt8.__bitwiseAnd(x, mask2) + Stdlib.UInt8.__bitwiseAnd(Stdlib.UInt8.__shiftRight(x, 2u8), mask2) in
+    let x = Stdlib.UInt8.__bitwiseAnd(x + Stdlib.UInt8.__shiftRight(x, 4u8), mask3) in
     x
 
 // Convert a single digit (0uy-9uy) to its string representation
@@ -69,12 +69,12 @@ let __digitToString(n: UInt8): String =
     | _ -> "?"
 
 // Convert an integer to its string representation
-let toString(n: UInt8): String =
+let __toString(n: UInt8): String =
     if n < 10u8 then Stdlib.UInt8.__digitToString(n)
-    else Stdlib.UInt8.toString(n / 10u8) + Stdlib.UInt8.__digitToString(n % 10u8)
+    else Stdlib.UInt8.__toString(n / 10u8) + Stdlib.UInt8.__digitToString(n % 10u8)
 
 // Sum all integers in a list
-let sum(list: List<UInt8>): UInt8 =
+let __sum(list: List<UInt8>): UInt8 =
     Stdlib.List.fold(list, 0u8, fun(acc, x) -> acc + x)
 
 let __fromIntUnchecked(value: BigInt): UInt8 =
@@ -111,3 +111,29 @@ let fromUInt128(value: UInt128): Stdlib.Option.Option<UInt8> =
     match Stdlib.UInt64.fromUInt128(value) with
     | Some(word) -> Stdlib.UInt8.fromUInt64(word)
     | None -> None
+
+// The pinned traits use the native word operations directly.
+let __bitwiseAnd(a: UInt8, b: UInt8): UInt8 = a & b
+let __bitwiseOr(a: UInt8, b: UInt8): UInt8 = a | b
+let __bitwiseXor(a: UInt8, b: UInt8): UInt8 = a ^ b
+let __shiftLeft(a: UInt8, b: UInt8): UInt8 = a << b
+let __shiftRight(a: UInt8, b: UInt8): UInt8 = a >> b
+let __bitwiseNot(a: UInt8): UInt8 = ~a
+
+impl Stdlib.BitwiseAnd for UInt8 =
+  let bitwiseAnd = Stdlib.UInt8.__bitwiseAnd
+
+impl Stdlib.BitwiseOr for UInt8 =
+  let bitwiseOr = Stdlib.UInt8.__bitwiseOr
+
+impl Stdlib.BitwiseXor for UInt8 =
+  let bitwiseXor = Stdlib.UInt8.__bitwiseXor
+
+impl Stdlib.BitwiseNot for UInt8 =
+  let bitwiseNot = Stdlib.UInt8.__bitwiseNot
+
+impl Stdlib.ShiftLeft for UInt8 =
+  let shiftLeft = Stdlib.UInt8.__shiftLeft
+
+impl Stdlib.ShiftRight for UInt8 =
+  let shiftRight = Stdlib.UInt8.__shiftRight

@@ -4,7 +4,7 @@ module Darklang.Stdlib.__Tls13ServerHello
 type Extension = { kind: Int64, data: Bytes }
 type Hello = { raw: Bytes, session: Bytes, keyShare: Stdlib.Option.Option<Bytes>, protocols: List<Bytes>, extensions: List<Stdlib.__Tls13ServerHello.Extension> }
 
-let __slice(data: Bytes, start: Int64, length: Int64): Bytes = Stdlib.Blob.slice(data, start, length)
+let __slice(data: Bytes, start: Int64, length: Int64): Bytes = Stdlib.__Bytes.slice(data, start, length)
 
 let __find(extensions: List<Stdlib.__Tls13ServerHello.Extension>, kind: Int64): Stdlib.Option.Option<Bytes> =
   match extensions with
@@ -14,7 +14,7 @@ let __find(extensions: List<Stdlib.__Tls13ServerHello.Extension>, kind: Int64): 
 // Unknown extensions remain opaque, but duplicate types and trailing bytes are
 // rejected before cryptography or identity-dependent work begins.
 let __extensions(data: Bytes, position: Int64, seen: List<Int64>, acc: List<Stdlib.__Tls13ServerHello.Extension>): Stdlib.Result.Result<List<Stdlib.__Tls13ServerHello.Extension>, String> =
-  let length = Stdlib.Blob.__byteLength(data) in
+  let length = Stdlib.__Bytes.__byteLength(data) in
   if position == length then Ok(Stdlib.List.reverse(acc))
   else if position + 4 > length || Stdlib.List.__lengthInt(seen) >= 64z then Error("Invalid TLS client extensions")
   else
@@ -25,14 +25,14 @@ let __extensions(data: Bytes, position: Int64, seen: List<Int64>, acc: List<Stdl
     else Stdlib.__Tls13ServerHello.__extensions(data, position + 4 + size, Stdlib.List.prepend(seen, kind), Stdlib.List.prepend(acc, Stdlib.__Tls13ServerHello.Extension { kind = kind, data = Stdlib.__Tls13ServerHello.__slice(data, position + 4, size) }))
 
 let __words(data: Bytes, position: Int64, acc: List<Int64>): List<Int64> =
-  if position == Stdlib.Blob.__byteLength(data) then Stdlib.List.reverse(acc)
+  if position == Stdlib.__Bytes.__byteLength(data) then Stdlib.List.reverse(acc)
   else Stdlib.__Tls13ServerHello.__words(data, position + 2, Stdlib.List.prepend(acc, Stdlib.__Tls13.__read16(data, position)))
 
 let __vector(data: Bytes, prefix: Int64): Stdlib.Result.Result<List<Int64>, String> =
-  let length = Stdlib.Blob.__byteLength(data) in
+  let length = Stdlib.__Bytes.__byteLength(data) in
   if length < prefix + 2 || (length - prefix) % 2 != 0 then Error("Invalid TLS client algorithm vector")
   else
-    let size = if prefix == 1 then Stdlib.Blob.__getByte(data, 0) else Stdlib.__Tls13.__read16(data, 0) in
+    let size = if prefix == 1 then Stdlib.__Bytes.__getByte(data, 0) else Stdlib.__Tls13.__read16(data, 0) in
     if size != length - prefix then Error("Invalid TLS client algorithm vector")
     else Ok(Stdlib.__Tls13ServerHello.__words(data, prefix, []))
 
@@ -43,11 +43,11 @@ let __required(extensions: List<Stdlib.__Tls13ServerHello.Extension>, kind: Int6
 
 // ALPN names are opaque byte strings. Unknown names need not be UTF-8.
 let __protocols(data: Bytes, position: Int64, count: Int64, acc: List<Bytes>): Stdlib.Result.Result<List<Bytes>, String> =
-  let length = Stdlib.Blob.__byteLength(data) in
+  let length = Stdlib.__Bytes.__byteLength(data) in
   if position == length then Ok(Stdlib.List.reverse(acc))
   else if count >= 64 then Error("TLS ALPN offer exceeds limit")
   else
-    let size = Stdlib.Blob.__getByte(data, position) in
+    let size = Stdlib.__Bytes.__getByte(data, position) in
     if size == 0 || position + 1 + size > length then Error("Invalid TLS ALPN offer")
     else Stdlib.__Tls13ServerHello.__protocols(data, position + 1 + size, count + 1, Stdlib.List.prepend(acc, Stdlib.__Tls13ServerHello.__slice(data, position + 1, size)))
 
@@ -55,12 +55,12 @@ let __alpn(extensions: List<Stdlib.__Tls13ServerHello.Extension>): Stdlib.Result
   match Stdlib.__Tls13ServerHello.__find(extensions, 16) with
   | None -> Ok([])
   | Some(data) ->
-    let length = Stdlib.Blob.__byteLength(data) in
+    let length = Stdlib.__Bytes.__byteLength(data) in
     if length < 4 || length > 4096 || Stdlib.__Tls13.__read16(data, 0) != length - 2 then Error("Invalid TLS ALPN offer")
     else Stdlib.__Tls13ServerHello.__protocols(data, 2, 0, [])
 
 let __shares(data: Bytes, position: Int64, groups: List<Int64>, seen: List<Int64>, selected: Stdlib.Option.Option<Bytes>): Stdlib.Result.Result<Stdlib.Option.Option<Bytes>, String> =
-  let length = Stdlib.Blob.__byteLength(data) in
+  let length = Stdlib.__Bytes.__byteLength(data) in
   if position == length then Ok(selected)
   else if position + 4 > length || Stdlib.List.__lengthInt(seen) >= 64z then Error("Invalid TLS client key shares")
   else
@@ -76,21 +76,21 @@ let __key(extensions: List<Stdlib.__Tls13ServerHello.Extension>, groups: List<In
   match Stdlib.__Tls13ServerHello.__find(extensions, 51) with
   | None -> Error("Missing TLS client key shares")
   | Some(data) ->
-    let length = Stdlib.Blob.__byteLength(data) in
+    let length = Stdlib.__Bytes.__byteLength(data) in
     if length < 2 || Stdlib.__Tls13.__read16(data, 0) != length - 2 then Error("Invalid TLS client key shares")
     else Stdlib.__Tls13ServerHello.__shares(data, 2, groups, [], None)
 
 let __names(data: Bytes, position: Int64, seen: List<Int64>): Stdlib.Result.Result<Unit, String> =
-  let length = Stdlib.Blob.__byteLength(data) in
+  let length = Stdlib.__Bytes.__byteLength(data) in
   if position == length then Ok()
   else if position + 3 > length then Error("Invalid TLS server_name offer")
   else
-    let kind = Stdlib.Blob.__getByte(data, position) in
+    let kind = Stdlib.__Bytes.__getByte(data, position) in
     let size = Stdlib.__Tls13.__read16(data, position + 1) in
     if size == 0 || position + 3 + size > length || Stdlib.List.contains(seen, kind) then Error("Invalid TLS server_name offer")
     else if kind == 0 && size > 253 then Error("Invalid TLS server_name offer")
     else if kind == 0 then
-      match Stdlib.Blob.toString(Stdlib.__Tls13ServerHello.__slice(data, position + 3, size)) with
+      match Stdlib.__Bytes.toString(Stdlib.__Tls13ServerHello.__slice(data, position + 3, size)) with
       | Error(_) -> Error("Invalid TLS server_name offer")
       | Ok(name) ->
         if Stdlib.Bool.not(Stdlib.__Tls13.__hostValid(name, 0)) then Error("Invalid TLS server_name offer")
@@ -101,7 +101,7 @@ let __name(extensions: List<Stdlib.__Tls13ServerHello.Extension>): Stdlib.Result
   match Stdlib.__Tls13ServerHello.__find(extensions, 0) with
   | None -> Ok()
   | Some(data) ->
-    let length = Stdlib.Blob.__byteLength(data) in
+    let length = Stdlib.__Bytes.__byteLength(data) in
     if length < 6 || Stdlib.__Tls13.__read16(data, 0) != length - 2 then Error("Invalid TLS server_name offer")
     else Stdlib.__Tls13ServerHello.__names(data, 2, [])
 
@@ -118,17 +118,17 @@ let __negotiate(raw: Bytes, session: Bytes, extensions: List<Stdlib.__Tls13Serve
             Stdlib.__Tls13ServerHello.Hello { raw = raw, session = session, keyShare = share, protocols = protocols, extensions = extensions }))))))
 
 let __body(raw: Bytes, body: Bytes): Stdlib.Result.Result<Stdlib.__Tls13ServerHello.Hello, String> =
-  let length = Stdlib.Blob.__byteLength(body) in
+  let length = Stdlib.__Bytes.__byteLength(body) in
   if length < 41 || Stdlib.__Tls13.__read16(body, 0) != 771 then Error("Invalid TLS ClientHello")
   else
-    let sessionLength = Stdlib.Blob.__getByte(body, 34) in
+    let sessionLength = Stdlib.__Bytes.__getByte(body, 34) in
     let cipherStart = 35 + sessionLength in
     if sessionLength > 32 || cipherStart + 2 > length then Error("Invalid TLS client session")
     else
       let cipherLength = Stdlib.__Tls13.__read16(body, cipherStart) in
       let compressionStart = cipherStart + 2 + cipherLength in
       if cipherLength < 2 || cipherLength % 2 != 0 || compressionStart + 4 > length then Error("Invalid TLS client cipher vector")
-      else if Stdlib.Blob.__getByte(body, compressionStart) != 1 || Stdlib.Blob.__getByte(body, compressionStart + 1) != 0 then Error("Invalid TLS client compression")
+      else if Stdlib.__Bytes.__getByte(body, compressionStart) != 1 || Stdlib.__Bytes.__getByte(body, compressionStart + 1) != 0 then Error("Invalid TLS client compression")
       else
         let ciphers = Stdlib.__Tls13ServerHello.__words(Stdlib.__Tls13ServerHello.__slice(body, cipherStart + 2, cipherLength), 0, []) in
         let extensionStart = compressionStart + 4 in
@@ -138,11 +138,11 @@ let __body(raw: Bytes, body: Bytes): Stdlib.Result.Result<Stdlib.__Tls13ServerHe
           Stdlib.__Tls13ServerHello.__negotiate(raw, Stdlib.__Tls13ServerHello.__slice(body, 35, sessionLength), extensions))
 
 let parse(raw: Bytes): Stdlib.Result.Result<Stdlib.__Tls13ServerHello.Hello, String> =
-  if Stdlib.Blob.__byteLength(raw) > 32768 then Error("TLS ClientHello exceeds limit")
+  if Stdlib.__Bytes.__byteLength(raw) > 32768 then Error("TLS ClientHello exceeds limit")
   else match Stdlib.__Tls13Handshake.parseHandshakeFrame(raw) with
   | Error(_) -> Error("Incomplete TLS ClientHello")
   | Ok(frame) ->
-    if frame.kind != 1 || Stdlib.Blob.__byteLength(frame.remaining) != 0 then Error("Invalid TLS ClientHello framing")
+    if frame.kind != 1 || Stdlib.__Bytes.__byteLength(frame.remaining) != 0 then Error("Invalid TLS ClientHello framing")
     else Stdlib.__Tls13ServerHello.__body(raw, frame.body)
 
 let __containsProtocol(protocols: List<Bytes>, protocol: Bytes): Bool =

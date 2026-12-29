@@ -1,29 +1,29 @@
 // quic_listener_owner.e2e - Atomic backpressure retains sealed packets and closes child queues independently.
 let queued (blocked: Bool) : Bool =
   let peer = Stdlib.__Datagram.Endpoint { address = [127s64, 0s64, 0s64, 1s64], port = 443s64 } in
-  let (child, outbox) = Stdlib.HttpServer.Quic.__socket(peer) in
+  let (child, outbox) = Stdlib.HttpServer.__Quic.__socket(peer) in
   let life = Stdlib.Stream.__new((fun _unit -> Some ()), (fun _unit -> ())) in
   let parent = Stdlib.__Datagram.Socket { lifecycle = life, watch = Some (Stdlib.__Network.Watch { descriptor = -1s64, lifecycle = life }),
     send = fun target bytes timeout -> if target != peer || Stdlib.Bool.not (Stdlib.__QuicClient.__same(bytes, (Stdlib.Utf8.encode("sealed packet")))) || timeout != 0s64 then Error(22s64) else if blocked then Error(11s64) else Ok (),
     receive = fun _timeout -> Builtin.crash("Owner stole listener input") } in
-  let identity = Stdlib.TlsServerIdentity.Identity { certificates = [], key = Stdlib.__RsaPrivate.Key { modulus = Stdlib.Blob.empty, exponent = Stdlib.Blob.empty, privateExponent = Stdlib.Blob.empty } } in
+  let identity = Stdlib.__TlsServerIdentity.Identity { certificates = [], key = Stdlib.__RsaPrivate.Key { modulus = Stdlib.Bytes.empty, exponent = Stdlib.Bytes.empty, privateExponent = Stdlib.Bytes.empty } } in
   let config = Stdlib.HttpServer.Config.Config { address = "127.0.0.1", port = Stdlib.Net.Port.https, maxBodyBytes = 1024s64, requestTimeoutMs = None, middleware = [] } in
   match Stdlib.__Network.shutdownSignals () with
   | Error(_) -> let _ = Stdlib.__Datagram.close(child) in
     let _ = Stdlib.__Datagram.close(parent) in
     false
   | Ok(signals) ->
-    let context = Stdlib.HttpServer.Quic.Context { config = config, identity = identity, signals = signals, socket = parent, secret = Stdlib.Blob.empty, limit = 1024s64 } in
-    let keys = Stdlib.__QuicCrypto.Keys { key = Stdlib.Blob.empty, iv = Stdlib.Blob.empty, hp = Stdlib.Blob.empty } in
-    let closing = Stdlib.__QuicConnection.Closing { reason = Stdlib.__QuicConnection.CloseReason.ApplicationCloseReason(256s64), peer = peer, source = Stdlib.Blob.empty, destination = Stdlib.Blob.empty, keys = keys, phase = false, deadline = 100s64, number = 2s64, lastSent = 0s64 } in
-    let owner = Stdlib.HttpServer.Quic.__Owner { source = Stdlib.Blob.empty, peer = peer, socket = child, outbox = outbox, phase = Stdlib.HttpServer.Quic.__Phase.Closing(closing) } in
+    let context = Stdlib.HttpServer.__Quic.Context { config = config, identity = identity, signals = signals, socket = parent, secret = Stdlib.Bytes.empty, limit = 1024s64 } in
+    let keys = Stdlib.__QuicCrypto.Keys { key = Stdlib.Bytes.empty, iv = Stdlib.Bytes.empty, hp = Stdlib.Bytes.empty } in
+    let closing = Stdlib.__QuicConnection.Closing { reason = Stdlib.__QuicConnection.CloseReason.ApplicationCloseReason(256s64), peer = peer, source = Stdlib.Bytes.empty, destination = Stdlib.Bytes.empty, keys = keys, phase = false, deadline = 100s64, number = 2s64, lastSent = 0s64 } in
+    let owner = Stdlib.HttpServer.__Quic.__Owner { source = Stdlib.Bytes.empty, peer = peer, socket = child, outbox = outbox, phase = Stdlib.HttpServer.__Quic.__Phase.Closing(closing) } in
     let sent = Stdlib.__Datagram.send(child, peer, (Stdlib.Utf8.encode("sealed packet")), 1000s64) in
-    let flushed = Stdlib.HttpServer.Quic.__flush(context, owner) in
+    let flushed = Stdlib.HttpServer.__Quic.__flush(context, owner) in
     let pending = Stdlib.Stream.__cellGet<List<Bytes>>(outbox) in
     let expected = if blocked then ["7365616C6564207061636B6574"] else [] in
-    let result = sent == Ok () && flushed == Ok () && Stdlib.List.map(pending, Stdlib.Blob.toHex) == expected in
+    let result = sent == Ok () && flushed == Ok () && Stdlib.List.map(pending, Stdlib.Base16.encode) == expected in
     let _ = Stdlib.__Datagram.close(child) in
-    let closed = Stdlib.__Datagram.send(child, peer, Stdlib.Blob.empty, 1000s64) == Error(9s64) in
+    let closed = Stdlib.__Datagram.send(child, peer, Stdlib.Bytes.empty, 1000s64) == Error(9s64) in
     let parentLive = Stdlib.Stream.__pull(parent.lifecycle) == Some () in
     let _ = Stdlib.__Datagram.close(parent) in
     let _ = Stdlib.__Network.closeShutdownSignals(signals) in

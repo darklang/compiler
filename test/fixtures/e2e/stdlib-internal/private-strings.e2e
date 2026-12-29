@@ -1,0 +1,6 @@
+// Compiler-only paths exercised with internal library access.
+Stdlib.String.__byteLength("aéz") = 4s64
+Stdlib.String.__sliceBytes("aéz", 1s64, 3s64) = "é"
+Stdlib.String.__byteRangesEqual("xxneedle", 2s64, "needlezz", 0s64, 6s64) = true
+Stdlib.String.__findBytesFrom("abcabc", "bc", 3s64) = Some(4s64)
+Stdlib.String.__sliceBytes("é", 1s64, 2s64) = exit=1 stderr="String byte index is not a UTF-8 scalar boundary"

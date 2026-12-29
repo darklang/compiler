@@ -16,7 +16,7 @@ Stdlib.List.length (leakParsePieces("a", 0s64, [])) = stdout="1\n" stderr=""
 Stdlib.List.length ([LeakPiece { value = 1s64 }]) = stdout="1\n" stderr=""
 Stdlib.List.length ([[LeakPiece { value = 1s64 }]]) = stdout="1\n" stderr=""
 
-let d = Stdlib.Dict.set(Stdlib.Dict.empty, (Stdlib.Int64.toString(0s64)), 1s64) in match Stdlib.Dict.get(d, "0") with | Some(value) -> value | None -> 0s64 = stdout="1\n" stderr=""
+let d = Stdlib.Dict.set(Stdlib.Dict.empty, (Stdlib.display(0s64)), 1s64) in match Stdlib.Dict.get(d, "0") with | Some(value) -> value | None -> 0s64 = stdout="1\n" stderr=""
 
 let leakPair (value: Int64) : (Int64 * Int64) = (value, value + 1s64)
 let leakPairLoop (remaining: Int64) (sum: Int64) : Int64 =

@@ -6,7 +6,7 @@ counted_loop_unroll_by_two_mir
 ---INPUT---
 let loop (i: Int64) (limit: Int64) (sum: Float) (sign: Float) : Float =
     if i >= limit then sum
-    else loop((i + 1s64), (limit), (sum + sign), (Stdlib.Float64.negate (sign)))
+    else loop((i + 1s64), (limit), (sum + sign), (Stdlib.Negate.negate (sign)))
 ---EXPECTED---
 Function loop:
   loop_entry:
@@ -195,7 +195,7 @@ Function loop:
 const_branch_elimination_bitand
 ---INPUT---
 let pick (n: Int64) : Int64 =
-    let masked = Stdlib.Int64.bitwiseAnd(n, 0s64) in
+    let masked = Stdlib.BitwiseAnd.bitwiseAnd(n, 0s64) in
     if masked == 0s64 then 1s64 else 2s64
 ---EXPECTED---
 Function pick:

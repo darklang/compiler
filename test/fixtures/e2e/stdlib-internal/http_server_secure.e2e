@@ -1,8 +1,8 @@
 // http_server_secure.e2e - Reject invalid secure listener configuration before touching identity or sockets.
 let invalidSecure (port: Int64) (limit: Int64) : Stdlib.Result.Result<Unit, String> =
   let config = Stdlib.HttpServer.Config.Config { address = "127.0.0.1", port = Stdlib.Net.Port { __port = port }, maxBodyBytes = limit, requestTimeoutMs = None, middleware = [] } in
-  let identity = Stdlib.TlsServerIdentity.Identity { certificates = [], key = Stdlib.__RsaPrivate.Key { modulus = Stdlib.Blob.empty, exponent = Stdlib.Blob.empty, privateExponent = Stdlib.Blob.empty } } in
-  Stdlib.HttpServer.Secure.serve(config, identity, (fun _request -> Stdlib.Http.responseWithText(200s64, "unused")), (fun _unit -> ()))
+  let identity = Stdlib.__TlsServerIdentity.Identity { certificates = [], key = Stdlib.__RsaPrivate.Key { modulus = Stdlib.Bytes.empty, exponent = Stdlib.Bytes.empty, privateExponent = Stdlib.Bytes.empty } } in
+  Stdlib.HttpServer.__Secure.serve(config, identity, (fun _request -> Stdlib.Http.responseWithText(200s64, "unused")), (fun _unit -> ()))
 invalidSecure(0s64, 1024s64) = Error("Invalid secure HTTP server configuration")
 invalidSecure(65536s64, 1024s64) = Error("Invalid secure HTTP server configuration")
 invalidSecure(443s64, (-1s64)) = Error("Invalid secure HTTP server configuration")

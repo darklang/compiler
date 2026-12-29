@@ -64,7 +64,7 @@ let unitsOf(codepoint: Int64): List<Int64> =
     else [codepoint]
 
 let charUnits(c: Char): List<Int64> =
-    Stdlib.List.flatMap(Stdlib.String.__toCodepoints(Stdlib.Char.toString(c)), Stdlib.Regex.__Engine.unitsOf)
+    Stdlib.List.flatMap(Stdlib.String.__toCodepoints(Stdlib.Char.__toString(c)), Stdlib.Regex.__Engine.unitsOf)
 
 // a literal is one node per unit, as the interpreter reads the pattern
 let literal(c: Char): Stdlib.Regex.__Engine.Node =
@@ -115,7 +115,7 @@ let slice(t: Stdlib.Regex.__Engine.Text, start: Int64, end_: Int64): String =
     Stdlib.String.__fromCodepoints(Stdlib.List.take(Stdlib.List.drop(t.codepoints, from), Stdlib.Regex.__Engine.codepointAt(t, end_) - from))
 
 let hexValue(c: Char): Stdlib.Option.Option<Int64> =
-    Stdlib.String.indexOf("0123456789abcdef", Stdlib.Char.toString(Stdlib.Char.toLowercase(c)))
+    Stdlib.String.indexOf("0123456789abcdef", Stdlib.Char.__toString(Stdlib.Char.toLowercase(c)))
 
 let hexChar(digits: List<Char>): Stdlib.Option.Option<Char> =
     let values = Stdlib.List.filterMap(digits, Stdlib.Regex.__Engine.hexValue) in
@@ -283,7 +283,7 @@ let namedGroup(p: Stdlib.Regex.__Engine.Parser, name: String, length: Int64): St
 // options a pattern is compiled with do.
 let inlineOptions(p: Stdlib.Regex.__Engine.Parser, chars: List<Char>, acc: List<Char>, length: Int64): Stdlib.Result.Result<(Stdlib.Regex.__Engine.Node * Stdlib.Regex.__Engine.Parser), Stdlib.Regex.RegexError> =
     match chars with
-    | c :: rest when Stdlib.String.contains("imnsx-", Stdlib.Char.toString(c)) -> Stdlib.Regex.__Engine.inlineOptions(p, rest, Stdlib.List.prepend(acc, c), length + 1)
+    | c :: rest when Stdlib.String.contains("imnsx-", Stdlib.Char.__toString(c)) -> Stdlib.Regex.__Engine.inlineOptions(p, rest, Stdlib.List.prepend(acc, c), length + 1)
     | c :: _ when c == ')' ->
         Ok((Stdlib.Regex.__Engine.Node.Plain([[]]), { (Stdlib.Regex.__Engine.advance(p, length + 1)) with flags = Stdlib.List.concat(p.flags, acc) }))
     | c :: _ when c == ':' ->
@@ -297,7 +297,7 @@ let group(p: Stdlib.Regex.__Engine.Parser): Stdlib.Result.Result<(Stdlib.Regex._
         else if next == '=' || next == '!' then Stdlib.Regex.__Engine.unsupported("lookahead or lookbehind")
         else if next == '>' then Stdlib.Regex.__Engine.unsupported("atomic group")
         else if next == '(' then Stdlib.Regex.__Engine.unsupported("conditional")
-        else if Stdlib.String.contains("imnsx-", Stdlib.Char.toString(next)) then Stdlib.Regex.__Engine.inlineOptions(p, Stdlib.List.drop(p.rest, 2), [], 2)
+        else if Stdlib.String.contains("imnsx-", Stdlib.Char.__toString(next)) then Stdlib.Regex.__Engine.inlineOptions(p, Stdlib.List.drop(p.rest, 2), [], 2)
         else if next == '<' || next == ''' then
             match more with
             | look :: _ when next == '<' && (look == '=' || look == '!') -> Stdlib.Regex.__Engine.unsupported("lookahead or lookbehind")

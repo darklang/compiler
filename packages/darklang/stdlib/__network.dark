@@ -93,7 +93,7 @@ let __writeAddress(ptr: RawPtr, bytes: List<Int64>, offset: Int64): Unit =
         Stdlib.__Network.__writeAddress(ptr, rest, offset + 1)
 
 let __copyReceived(ptr: RawPtr, index: Int64, length: Int64, acc: List<Int64>): Bytes =
-    Stdlib.Blob.__fromBuffer(ptr, index, length - index)
+    Stdlib.__Bytes.__fromBuffer(ptr, index, length - index)
 
 let __socketAddress(ipv6: Bool, address: List<Int64>, port: Int64): RawPtr =
     let ptr = __raw_alloc(if ipv6 then 32 else 16) in
@@ -126,7 +126,7 @@ let __writeAll(descriptor: Int64, lifecycle: Stream<Unit>, payload: Bytes): Stdl
     match Stdlib.Stream.__pull(lifecycle) with
     | None -> Error(9)
     | Some(_) ->
-        let length = Stdlib.Blob.__byteLength(payload) in
+        let length = Stdlib.__Bytes.__byteLength(payload) in
         if length == 0 then Ok()
         else
             let sent = Stdlib.__Network.__send(descriptor, payload) in
@@ -134,7 +134,7 @@ let __writeAll(descriptor: Int64, lifecycle: Stream<Unit>, payload: Bytes): Stdl
             else if sent == 0 then Error(32)
             else if sent >= length then Ok()
             else
-                let remaining = Stdlib.Blob.slice(payload, sent,
+                let remaining = Stdlib.__Bytes.slice(payload, sent,
                                     length - sent) in
                 Stdlib.__Network.__writeAll(descriptor, lifecycle, remaining)
 
@@ -220,7 +220,7 @@ let pollWriteTcp(connection: Stdlib.__Network.TcpConnection, payload: Bytes): St
     | Some(_) -> match connection.watch with
       | None -> Error(22)
       | Some(watch) ->
-        let length = Stdlib.Blob.__byteLength(payload) in
+        let length = Stdlib.__Bytes.__byteLength(payload) in
         if length > 16384 then Error(22)
         else if length == 0 then Ok(Some(0))
         else
@@ -271,7 +271,7 @@ let __consumeShutdown(seen: Bool): Stdlib.Result.Result<Bool, Int64> =
     if code < 0 then
         let _ = __raw_free(mask) in
         Error(0 - code)
-    else if Stdlib.Int64.bitwiseAnd(pending, 16386) == 0 then
+    else if Stdlib.Int64.__bitwiseAnd(pending, 16386) == 0 then
         let _ = __raw_free(mask) in
         Ok(seen)
     else
@@ -312,7 +312,7 @@ let __waitReadable(descriptor: Int64, lifecycle: Stream<Unit>): Stdlib.Result.Re
         let _ = __raw_free_sized(timeout, 16) in
         if code < 0 then Error(0 - code)
         else if code == 0 then Ok(false)
-        else if Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(events, 48), 1) == 1 then Ok(true)
+        else if Stdlib.Int64.__bitwiseAnd(Stdlib.Int64.__shiftRight(events, 48), 1) == 1 then Ok(true)
         else Error(9)
 
 let __writeUntil(descriptor: Int64, lifecycle: Stream<Unit>, deadline: Int64, payload: Bytes): Stdlib.Result.Result<Unit, Int64> =
@@ -323,16 +323,16 @@ let __writeUntil(descriptor: Int64, lifecycle: Stream<Unit>, deadline: Int64, pa
         | Error(code) -> Error(code)
         | Ok(now) ->
             if now >= deadline then Error(110)
-            else if Stdlib.Blob.__byteLength(payload) == 0 then Ok()
+            else if Stdlib.__Bytes.__byteLength(payload) == 0 then Ok()
             else
                 let sent = Stdlib.__Network.__send(descriptor, payload) in
                 if sent == -4 || sent == -11 || sent == -35 then
                     Stdlib.__Network.__writeUntil(descriptor, lifecycle, deadline, payload)
                 else if sent < 0 then Error(0 - sent)
                 else if sent == 0 then Error(32)
-                else if sent >= Stdlib.Blob.__byteLength(payload) then Ok()
+                else if sent >= Stdlib.__Bytes.__byteLength(payload) then Ok()
                 else
-                    let remaining = Stdlib.Blob.slice(payload, sent, Stdlib.Blob.__byteLength(payload) - sent) in
+                    let remaining = Stdlib.__Bytes.slice(payload, sent, Stdlib.__Bytes.__byteLength(payload) - sent) in
                     Stdlib.__Network.__writeUntil(descriptor, lifecycle, deadline, remaining)
 
 let __writeAccepted(descriptor: Int64, lifecycle: Stream<Unit>, payload: Bytes): Stdlib.Result.Result<Unit, Int64> =
@@ -422,11 +422,11 @@ let __pollResults(buffer: RawPtr, count: Int64, index: Int64, ready: List<Stdlib
     if index == count then Stdlib.List.reverse(ready)
     else
         let word = Stdlib.__Network.__word(buffer, index * 8) in
-        let events = Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(word, 48), 65535) in
-        let readable = Stdlib.Int64.bitwiseAnd(events, 1) != 0 in
-        let writable = Stdlib.Int64.bitwiseAnd(events, 4) != 0 in
-        let closed = Stdlib.Int64.bitwiseAnd(events, 16) != 0 in
-        let failed = Stdlib.Int64.bitwiseAnd(events, 40) != 0 in
+        let events = Stdlib.Int64.__bitwiseAnd(Stdlib.Int64.__shiftRight(word, 48), 65535) in
+        let readable = Stdlib.Int64.__bitwiseAnd(events, 1) != 0 in
+        let writable = Stdlib.Int64.__bitwiseAnd(events, 4) != 0 in
+        let closed = Stdlib.Int64.__bitwiseAnd(events, 16) != 0 in
+        let failed = Stdlib.Int64.__bitwiseAnd(events, 40) != 0 in
         let ready = if events == 0 then ready else Stdlib.List.prepend(ready, Stdlib.__Network.Ready { index = index, readable = readable, writable = writable, closed = closed, failed = failed }) in
         Stdlib.__Network.__pollResults(buffer, count, index + 1, ready)
 
@@ -453,7 +453,7 @@ let waitSockets(entries: List<Stdlib.__Network.Interest>, milliseconds: Int64): 
 let __udpExchange(descriptor: Int64, lifecycle: Stream<Unit>, ipv6: Bool, address: List<Int64>, port: Int64, payload: Bytes, timeoutMs: Int64): Stdlib.Result.Result<Bytes, Int64> =
     if Stdlib.Bool.not(Stdlib.__Network.__validAddress(ipv6, address)) ||
         port <= 0 || port > 65535 || timeoutMs <= 0 || timeoutMs > 10000 then Error(22)
-    else if Stdlib.Blob.__byteLength(payload) == 0 || Stdlib.Blob.__byteLength(payload) > 4096 then Error(90)
+    else if Stdlib.__Bytes.__byteLength(payload) == 0 || Stdlib.__Bytes.__byteLength(payload) > 4096 then Error(90)
     else
         match Stdlib.Stream.__pull(lifecycle) with
         | None -> Error(9)
@@ -474,7 +474,7 @@ let __udpExchange(descriptor: Int64, lifecycle: Stream<Unit>, ipv6: Bool, addres
                 else
                     let sent = Stdlib.__Network.__send(descriptor, payload) in
                     if sent < 0 then Error(0 - sent)
-                    else if sent != Stdlib.Blob.__byteLength(payload) then Error(90)
+                    else if sent != Stdlib.__Bytes.__byteLength(payload) then Error(90)
                     else
                         let buffer = __raw_alloc(4097) in
                         let received = Stdlib.__Network.__receive(descriptor, buffer, 4097) in

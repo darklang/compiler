@@ -308,26 +308,26 @@ calls ssaNormalize = 0
 ---NAME---
 eight external wrapper sites inline
 ---EXTERNAL-FUNCTION---
-Darklang.Stdlib.Int64.shiftLeft(t0:Int64) -> Int64
+Darklang.Stdlib.Int64.__shiftLeft(t0:Int64) -> Int64
 let t1:Int64 = mul(t0,2)
 return t1
 ---FUNCTION---
 ssaExternalCaller(t0:Int64) -> Int64
-call_chain Darklang.Stdlib.Int64.shiftLeft 8 from t0 at t1
+call_chain Darklang.Stdlib.Int64.__shiftLeft 8 from t0 at t1
 ---EXPECT---
-calls Darklang.Stdlib.Int64.shiftLeft = 0
+calls Darklang.Stdlib.Int64.__shiftLeft = 0
 
 ---NAME---
 nine external wrapper sites stay bounded
 ---EXTERNAL-FUNCTION---
-Darklang.Stdlib.Int64.shiftLeft(t0:Int64) -> Int64
+Darklang.Stdlib.Int64.__shiftLeft(t0:Int64) -> Int64
 let t1:Int64 = mul(t0,2)
 return t1
 ---FUNCTION---
 ssaExternalCaller(t0:Int64) -> Int64
-call_chain Darklang.Stdlib.Int64.shiftLeft 9 from t0 at t1
+call_chain Darklang.Stdlib.Int64.__shiftLeft 9 from t0 at t1
 ---EXPECT---
-calls Darklang.Stdlib.Int64.shiftLeft = 9
+calls Darklang.Stdlib.Int64.__shiftLeft = 9
 
 # fannkuch immediately projects nextPerm's three results, but nextPerm is
 # recursive. The projected-result exception must not expand this recursion.

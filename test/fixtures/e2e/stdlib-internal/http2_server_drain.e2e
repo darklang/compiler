@@ -5,7 +5,7 @@ let drainAfter (code: Int64) : Bool =
     let incoming = Stdlib.Stream.fromList([code, 0s64]) in
     let owner = Stdlib.Stream.__new((fun _unit -> Some ()), (fun _unit -> ())) in
     let connection = Stdlib.__Network.TcpConnection { lifecycle = owner, watch = None,
-      read = fun _length -> match Stdlib.Stream.__pull(incoming) with | Some(0s64) -> Ok(Stdlib.Blob.empty) | Some(error) -> Error(error) | None -> Error(9s64), write = fun _bytes -> Ok () } in
+      read = fun _length -> match Stdlib.Stream.__pull(incoming) with | Some(0s64) -> Ok(Stdlib.Bytes.empty) | Some(error) -> Error(error) | None -> Error(9s64), write = fun _bytes -> Ok () } in
     let stopped = Stdlib.HttpServer.__drainHttp2(connection, signals, (now + 1000s64), 131072s64) in
     let consumed = Stdlib.Option.isNone (Stdlib.Stream.__pull(incoming)) in
     Stdlib.__Network.closeTcp(connection)

@@ -141,7 +141,7 @@ let __hexDigitUInt64(byte: Int64): UInt64 =
 
 let __hexWordAt(digits: String, index: Int64, endIndex: Int64, value: UInt64): UInt64 =
     if index == endIndex then value
-    else Stdlib.Uuid.__hexWordAt(digits, index + 1, endIndex, Stdlib.UInt64.shiftLeft(value, 4u64) + Stdlib.Uuid.__hexDigitUInt64(Stdlib.String.__byteAtUnchecked(digits, index)))
+    else Stdlib.Uuid.__hexWordAt(digits, index + 1, endIndex, Stdlib.UInt64.__shiftLeft(value, 4u64) + Stdlib.Uuid.__hexDigitUInt64(Stdlib.String.__byteAtUnchecked(digits, index)))
 
 let __parseDigits(digits: String): Stdlib.Result.Result<Uuid, Stdlib.Uuid.ParseError> =
     let high = Stdlib.Uuid.__hexWordAt(digits, 0, 16, 0u64) in
@@ -187,10 +187,10 @@ let __nibbleToHexUInt64(n: UInt64): String =
 
 let __wordToHex(value: UInt64, remaining: Int64, acc: String): String =
     if remaining == 0 then acc
-    else Stdlib.Uuid.__wordToHex(Stdlib.UInt64.shiftRight(value, 4u64), remaining - 1, Stdlib.Uuid.__nibbleToHexUInt64(Stdlib.UInt64.bitwiseAnd(value, 15u64)) + acc)
+    else Stdlib.Uuid.__wordToHex(Stdlib.UInt64.__shiftRight(value, 4u64), remaining - 1, Stdlib.Uuid.__nibbleToHexUInt64(Stdlib.UInt64.__bitwiseAnd(value, 15u64)) + acc)
 
 /// Stringify UUID values as 8-4-4-4-12 lower-case hexadecimal digits.
-let toString(uuid: Uuid): String =
+let __toString(uuid: Uuid): String =
     match uuid with
     | UUID(value) ->
         let hex = Stdlib.Uuid.__wordToHex(Stdlib.UInt128.__high(value), 16, "") + Stdlib.Uuid.__wordToHex(Stdlib.UInt128.__low(value), 16, "") in

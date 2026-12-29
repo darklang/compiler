@@ -108,7 +108,7 @@ name`, and `Ambiguous <context> reference`.
   and builtin values resolve in the value namespace, are type-checked once, and
   are materialized once per execution scope as lexical bindings before ANF.
   Upstream constants such as
-  `Stdlib.Math.pi`, `Stdlib.List.empty`, and `Stdlib.Blob.empty` are values and
+  `Stdlib.Math.pi`, `Stdlib.List.empty`, and `Stdlib.Bytes.empty` are values and
   are referenced without `()`. Qualified values declared in nested user modules
   are inventoried by qualified name in `WrittenDeclarations.ml` and resolved
   through `WrittenTypeSupport.resolveValue`. Values are checked in source

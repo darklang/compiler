@@ -22,8 +22,8 @@ let run () : Unit =
   | Error(_) -> Stdlib.printLine("Invalid mode")
   | Ok(mode) ->
     let encoded = if mode == "mismatch" then "@WRONG@" else "@KEY@" in
-    let parsed = Stdlib.Blob.fromHex("@CERT@") |> Stdlib.Result.andThen (fun certificate ->
-      Stdlib.Blob.fromHex(encoded) |> Stdlib.Result.andThen (fun privateKey -> Stdlib.TlsServerIdentity.create(certificate, privateKey))) in
+    let parsed = Stdlib.__Bytes.fromHex("@CERT@") |> Stdlib.Result.andThen (fun certificate ->
+      Stdlib.__Bytes.fromHex(encoded) |> Stdlib.Result.andThen (fun privateKey -> Stdlib.__TlsServerIdentity.create(certificate, privateKey))) in
     match parsed with
     | Error(message) -> Stdlib.printLine(message)
     | Ok(identity) ->
@@ -35,8 +35,8 @@ let run () : Unit =
         match Stdlib.__RsaSigning.signSha256(key, (Stdlib.Utf8.encode("TLS server certificate transcript"))) with
         | Error(message) -> Stdlib.printLine(message)
         | Ok(second) ->
-          Stdlib.printLine (Stdlib.Blob.toHex(first))
-          Stdlib.printLine (Stdlib.Blob.toHex(second))
+          Stdlib.printLine (Stdlib.__Bytes.toHex(first))
+          Stdlib.printLine (Stdlib.__Bytes.toHex(second))
 run ()
 '''
 

@@ -11,7 +11,7 @@ r(80, (g (Stdlib.Pretty.concat(
           (t("x")),
           (t("y")))))) = "xy"
 
-Stdlib.Float64.absoluteValue
+Stdlib.abs
   (-1.25) = 1.25
 
 "first

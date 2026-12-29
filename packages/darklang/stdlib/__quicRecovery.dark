@@ -34,7 +34,7 @@ let sent(state: Stdlib.__QuicRecovery.State, packet: Stdlib.__QuicRecovery.Packe
   if state.largestSent == 4611686018427387903 then Error("QUIC packet numbers exhausted")
   else if packet.number != state.largestSent + 1 then Error("QUIC sent packet number is not sequential")
   else if packet.at < state.clock || packet.at > 4611686018427387903 || packet.size < 1 || packet.size > state.mtu ||
-          packet.token < 0 || packet.token > 4611686018427387903 || Stdlib.Blob.__byteLength(packet.payload) > 4096 then
+          packet.token < 0 || packet.token > 4611686018427387903 || Stdlib.__Bytes.__byteLength(packet.payload) > 4096 then
     Error("Invalid QUIC sent packet")
   else if ackEliciting && Stdlib.List.__lengthInt(state.packets) >= 2048z then Error("Too many QUIC outstanding packets")
   else if ackEliciting && Stdlib.Bool.not(probe) && packet.size > state.congestion.window - state.congestion.inFlight then
@@ -72,7 +72,7 @@ let __sample(rtt: Stdlib.__QuicRecovery.Rtt, raw: Int64, delay: Int64): Stdlib._
 
 let __clear(packet: Stdlib.__QuicRecovery.Packet, tokens: List<Int64>): Stdlib.__QuicRecovery.Packet =
   if Stdlib.List.contains(tokens, packet.token) then Stdlib.__QuicRecovery.Packet {
-    number = packet.number, at = packet.at, size = packet.size, token = packet.token, payload = Stdlib.Blob.empty }
+    number = packet.number, at = packet.at, size = packet.size, token = packet.token, payload = Stdlib.__Bytes.empty }
   else packet
 
 let __lossDelay(state: Stdlib.__QuicRecovery.State): Int64 =
@@ -138,7 +138,7 @@ let acknowledge(state: Stdlib.__QuicRecovery.State, ack: Stdlib.__QuicFrames.Ack
       let lost = Stdlib.List.filter(remaining, (fun rest -> Stdlib.__QuicRecovery.__isLost(largest, now, Stdlib.__QuicRecovery.__lossDelay(intermediate), rest))) in
       let kept = Stdlib.List.filter(remaining, fun packet -> Stdlib.Bool.not(Stdlib.__QuicRecovery.__isLost(largest, now, Stdlib.__QuicRecovery.__lossDelay(intermediate), packet))) in
       Ok(Stdlib.__QuicRecovery.Update { acknowledged = tokens, probe = false,
-        retransmit = Stdlib.List.filter(lost, fun packet -> Stdlib.Blob.__byteLength(packet.payload) > 0),
+        retransmit = Stdlib.List.filter(lost, fun packet -> Stdlib.__Bytes.__byteLength(packet.payload) > 0),
         state = Stdlib.__QuicRecovery.State { mtu = state.mtu, rtt = rtt,
           congestion = Stdlib.__QuicRecovery.__afterLoss(intermediate, now, lost, kept, newly, maxAckDelay),
           largestSent = state.largestSent, largestAcked = largest, clock = now,
@@ -148,7 +148,7 @@ let acknowledge(state: Stdlib.__QuicRecovery.State, ack: Stdlib.__QuicFrames.Ack
 let __pto(state: Stdlib.__QuicRecovery.State, maxAckDelay: Int64): Int64 =
   let base = Stdlib.__QuicRecovery.__basePto(state, maxAckDelay) in
   // Bound backoff to the connection's finite retry policy, avoiding overflow.
-  let multiplier = Stdlib.Int64.shiftLeft(1, Stdlib.__QuicRecovery.__min(state.ptoCount, 16)) in
+  let multiplier = Stdlib.Int64.__shiftLeft(1, Stdlib.__QuicRecovery.__min(state.ptoCount, 16)) in
   Stdlib.__QuicRecovery.__min(60000, base * multiplier)
 
 let pto(state: Stdlib.__QuicRecovery.State, maxAckDelay: Int64): Stdlib.Result.Result<Int64, String> =
@@ -176,8 +176,8 @@ let timeout(state: Stdlib.__QuicRecovery.State, now: Int64, maxAckDelay: Int64):
     let kept = Stdlib.List.filter(state.packets, fun packet -> Stdlib.Bool.not(Stdlib.__QuicRecovery.__isLost(state.largestAcked, now, Stdlib.__QuicRecovery.__lossDelay(state), packet))) in
     let expired = match Stdlib.__QuicRecovery.__deadline(state, maxAckDelay) with | None -> false | Some(at) -> now >= at in
     let probe = Stdlib.List.isEmpty(lost) && expired in
-    let retransmit = if probe then Stdlib.List.__takeInt(Stdlib.List.filter(kept, fun packet -> Stdlib.Blob.__byteLength(packet.payload) > 0), 2z)
-                     else Stdlib.List.filter(lost, fun packet -> Stdlib.Blob.__byteLength(packet.payload) > 0) in
+    let retransmit = if probe then Stdlib.List.__takeInt(Stdlib.List.filter(kept, fun packet -> Stdlib.__Bytes.__byteLength(packet.payload) > 0), 2z)
+                     else Stdlib.List.filter(lost, fun packet -> Stdlib.__Bytes.__byteLength(packet.payload) > 0) in
     Ok(Stdlib.__QuicRecovery.Update { probe = probe, retransmit = retransmit, acknowledged = [],
       state = Stdlib.__QuicRecovery.State { mtu = state.mtu, rtt = state.rtt,
         congestion = Stdlib.__QuicRecovery.__afterLoss(state, now, lost, kept, [], maxAckDelay),

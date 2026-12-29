@@ -28,7 +28,7 @@ let intrinsicFunctions functionIds functions =
        (fun (typeName, operandType) ->
          List.filter_map
            (fun (operationName, operation) ->
-             let name = "Darklang.Stdlib." ^ typeName ^ "." ^ operationName in
+             let name = "Darklang.Stdlib." ^ typeName ^ ".__" ^ operationName in
              Option.map
                (fun id ->
                  match FunctionIdMap.tryFind id functions with

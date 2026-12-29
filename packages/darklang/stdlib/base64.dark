@@ -30,25 +30,25 @@ let __encodeDigit(n: Int64, urlSafe: Bool): Int64 =
     else if urlSafe then 95 else 47
 
 let __writeQuad(ptr: RawPtr, out: Int64, bits: Int64, count: Int64, urlSafe: Bool): Unit =
-    let _ = __raw_write_byte(ptr, out, Stdlib.Base64.__encodeDigit(Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(bits, 18), 63), urlSafe)) in
-    let _ = __raw_write_byte(ptr, out + 1, Stdlib.Base64.__encodeDigit(Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(bits, 12), 63), urlSafe)) in
-    let _ = __raw_write_byte(ptr, out + 2, if count < 2 then 61 else Stdlib.Base64.__encodeDigit(Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(bits, 6), 63), urlSafe)) in
-    __raw_write_byte(ptr, out + 3, if count < 3 then 61 else Stdlib.Base64.__encodeDigit(Stdlib.Int64.bitwiseAnd(bits, 63), urlSafe))
+    let _ = __raw_write_byte(ptr, out, Stdlib.Base64.__encodeDigit(Stdlib.Int64.__bitwiseAnd(Stdlib.Int64.__shiftRight(bits, 18), 63), urlSafe)) in
+    let _ = __raw_write_byte(ptr, out + 1, Stdlib.Base64.__encodeDigit(Stdlib.Int64.__bitwiseAnd(Stdlib.Int64.__shiftRight(bits, 12), 63), urlSafe)) in
+    let _ = __raw_write_byte(ptr, out + 2, if count < 2 then 61 else Stdlib.Base64.__encodeDigit(Stdlib.Int64.__bitwiseAnd(Stdlib.Int64.__shiftRight(bits, 6), 63), urlSafe)) in
+    __raw_write_byte(ptr, out + 3, if count < 3 then 61 else Stdlib.Base64.__encodeDigit(Stdlib.Int64.__bitwiseAnd(bits, 63), urlSafe))
 
 let __encodeInto(b: Bytes, ptr: RawPtr, index: Int64, len: Int64, out: Int64, urlSafe: Bool): Unit =
     let remaining = len - index in
     if remaining <= 0 then ()
     else
         let count = if remaining >= 3 then 3 else remaining in
-        let b0 = Stdlib.Blob.__getByte(b, index) in
-        let b1 = if count > 1 then Stdlib.Blob.__getByte(b, index + 1) else 0 in
-        let b2 = if count > 2 then Stdlib.Blob.__getByte(b, index + 2) else 0 in
-        let bits = Stdlib.Int64.bitwiseOr(Stdlib.Int64.bitwiseOr(Stdlib.Int64.shiftLeft(b0, 16), Stdlib.Int64.shiftLeft(b1, 8)), b2) in
+        let b0 = Stdlib.__Bytes.__getByte(b, index) in
+        let b1 = if count > 1 then Stdlib.__Bytes.__getByte(b, index + 1) else 0 in
+        let b2 = if count > 2 then Stdlib.__Bytes.__getByte(b, index + 2) else 0 in
+        let bits = Stdlib.Int64.__bitwiseOr(Stdlib.Int64.__bitwiseOr(Stdlib.Int64.__shiftLeft(b0, 16), Stdlib.Int64.__shiftLeft(b1, 8)), b2) in
         let _ = Stdlib.Base64.__writeQuad(ptr, out, bits, count, urlSafe) in
         Stdlib.Base64.__encodeInto(b, ptr, index + 3, len, out + 4, urlSafe)
 
 let __encode(bytes: Bytes, urlSafe: Bool): String =
-    let len = Stdlib.Blob.__byteLength(bytes) in
+    let len = Stdlib.__Bytes.__byteLength(bytes) in
     if len == 0 then ""
     else
         let size = ((len + 2) / 3) * 4 in
@@ -74,26 +74,26 @@ let __decodeInto(s: String, ptr: RawPtr, index: Int64, len: Int64, out: Int64): 
             let v3 = Stdlib.Base64.__decodeChar(c3) in
             if v0 < 0 || v1 < 0 || v2 == -1 || v3 == -1 || (v2 == -2 && v3 != -2) then -1
             else
-                let _ = __raw_write_byte(ptr, out, Stdlib.Int64.bitwiseAnd(Stdlib.Int64.bitwiseOr(Stdlib.Int64.shiftLeft(v0, 2), Stdlib.Int64.shiftRight(v1, 4)), 255)) in
+                let _ = __raw_write_byte(ptr, out, Stdlib.Int64.__bitwiseAnd(Stdlib.Int64.__bitwiseOr(Stdlib.Int64.__shiftLeft(v0, 2), Stdlib.Int64.__shiftRight(v1, 4)), 255)) in
                 if v2 == -2 then out + 1
                 else
-                    let _ = __raw_write_byte(ptr, out + 1, Stdlib.Int64.bitwiseAnd(Stdlib.Int64.bitwiseOr(Stdlib.Int64.shiftLeft(v1, 4), Stdlib.Int64.shiftRight(v2, 2)), 255)) in
+                    let _ = __raw_write_byte(ptr, out + 1, Stdlib.Int64.__bitwiseAnd(Stdlib.Int64.__bitwiseOr(Stdlib.Int64.__shiftLeft(v1, 4), Stdlib.Int64.__shiftRight(v2, 2)), 255)) in
                     if v3 == -2 then out + 2
                     else
-                        let _ = __raw_write_byte(ptr, out + 2, Stdlib.Int64.bitwiseAnd(Stdlib.Int64.bitwiseOr(Stdlib.Int64.shiftLeft(v2, 6), v3), 255)) in
+                        let _ = __raw_write_byte(ptr, out + 2, Stdlib.Int64.__bitwiseAnd(Stdlib.Int64.__bitwiseOr(Stdlib.Int64.__shiftLeft(v2, 6), v3), 255)) in
                         Stdlib.Base64.__decodeInto(s, ptr, index + 4, len, out + 3)
 
 // The bytes of padded base64 text, written straight into the Blob.
 let __decodeBlob(text: String): Stdlib.Option.Option<Bytes> =
     let length = Stdlib.String.__byteLength(text) in
-    if length == 0 then Some(Stdlib.Blob.__createZeroed(0))
+    if length == 0 then Some(Stdlib.__Bytes.__createZeroed(0))
     else if length % 4 != 0 then None
     else
         let pads =
             (if Stdlib.String.__byteAtUnchecked(text, length - 1) == 61 then 1 else 0)
             + (if Stdlib.String.__byteAtUnchecked(text, length - 2) == 61 then 1 else 0) in
         let size = (length / 4) * 3 - pads in
-        let capacity = 16 + Stdlib.Blob.__alignedDataSize(size) in
+        let capacity = 16 + Stdlib.__Bytes.__alignedDataSize(size) in
         let ptr = __raw_alloc(capacity) in
         if Stdlib.Base64.__decodeInto(text, ptr, 0, length, 16) != 16 + size then
             let _ = __raw_free_sized(ptr, capacity) in
@@ -108,7 +108,7 @@ let __decode(s: String): Stdlib.Result.Result<Bytes, String> =
     let len = Stdlib.String.__byteLength(s) in
     let remainder = len % 4 in
     if len == 0 then
-        Ok(Stdlib.Blob.__createZeroed(0))
+        Ok(Stdlib.__Bytes.__createZeroed(0))
     else if remainder == 1 then
         Error("Not a valid base64 string")
     else

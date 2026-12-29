@@ -30,15 +30,15 @@ let __receiveRecord(connection: Stdlib.__Network.TcpConnection, pending: Bytes):
                       pending = record.remaining })
     | Error(Invalid(message)) -> Error(message)
     | Error(Incomplete) ->
-      if Stdlib.Blob.__byteLength(pending) > 16645 then
+      if Stdlib.__Bytes.__byteLength(pending) > 16645 then
         Error("TLS record buffer limit exceeded")
       else
         match Stdlib.__Network.readTcp(connection, 4096) with
         | Error(_) -> Error("TLS socket read failed")
         | Ok(bytes) ->
-          if Stdlib.Blob.__byteLength(bytes) == 0 then Error("TLS peer closed during record")
+          if Stdlib.__Bytes.__byteLength(bytes) == 0 then Error("TLS peer closed during record")
           else Stdlib.__Tls13Client.__receiveRecord(connection,
-                 Stdlib.Blob.concat([pending, bytes]))
+                 Stdlib.__Bytes.concat([pending, bytes]))
 
 let __send(connection: Stdlib.__Network.TcpConnection, bytes: Bytes): Stdlib.Result.Result<Unit, String> =
   match Stdlib.__Network.writeTcp(connection, bytes) with
@@ -61,7 +61,7 @@ let __hello(connection: Stdlib.__Network.TcpConnection, host: String, protocols:
           match Stdlib.__Tls13Client.__send(connection, wire) with
           | Error(message) -> Error(message)
           | Ok() ->
-            match Stdlib.__Tls13Client.__receiveRecord(connection, Stdlib.Blob.empty) with
+            match Stdlib.__Tls13Client.__receiveRecord(connection, Stdlib.__Bytes.empty) with
             | Error(message) -> Error(message)
             | Ok(received) ->
               if received.record.contentType != 22 then Error("Expected TLS ServerHello")
@@ -69,7 +69,7 @@ let __hello(connection: Stdlib.__Network.TcpConnection, host: String, protocols:
                 match Stdlib.__Tls13.parseServerHello(received.record.payload) with
                 | Error(_) -> Error("Invalid TLS ServerHello")
                 | Ok(hello) ->
-                  if Stdlib.Blob.__byteLength(hello.remaining) != 0 then
+                  if Stdlib.__Bytes.__byteLength(hello.remaining) != 0 then
                     Error("Unexpected bytes after TLS ServerHello")
                   else
                     match Stdlib.__X25519.sharedSecret(pair.privateKey, hello.keyShare) with
@@ -87,7 +87,7 @@ let __serverFlight(connection: Stdlib.__Network.TcpConnection, state: Stdlib.__T
     | Error(message) -> Error(message)
     | Ok(received) ->
       if received.record.contentType == 20 &&
-         Stdlib.Blob.toHex(received.record.payload) == "01" then
+         Stdlib.__Bytes.toHex(received.record.payload) == "01" then
         Stdlib.__Tls13Client.__serverFlight(connection, state, received.pending, count + 1)
       else
         match Stdlib.__Tls13Handshake.consumeServerRecord(state, received.record) with
@@ -133,10 +133,10 @@ let __pemLine(state: Stdlib.__Tls13Client.PemState, line: String): Stdlib.Result
 let __pemBytes(bundle: Bytes, index: Int64, end_: Int64, state: Stdlib.__Tls13Client.PemState): Stdlib.Result.Result<Stdlib.__Tls13Client.PemState, String> =
   if index == end_ then Ok(state)
   else
-    let byte = Stdlib.Blob.__getByte(bundle, index) in
+    let byte = Stdlib.__Bytes.__getByte(bundle, index) in
     if byte == 10 then
-      let lineBytes = Stdlib.Blob.__fromInt64List(Stdlib.List.reverse(state.line)) in
-      match Stdlib.Blob.toString(lineBytes) with
+      let lineBytes = Stdlib.__Bytes.__fromInt64List(Stdlib.List.reverse(state.line)) in
+      match Stdlib.__Bytes.toString(lineBytes) with
       | Error(_) -> Error("X.509 trust bundle is not PEM text")
       | Ok(line) ->
         match Stdlib.__Tls13Client.__pemLine(state, line) with
@@ -153,10 +153,10 @@ let __pemBytes(bundle: Bytes, index: Int64, end_: Int64, state: Stdlib.__Tls13Cl
       Stdlib.__Tls13Client.__pemBytes(bundle, index + 1, end_, next)
 
 let __pemChunks(bundle: Bytes, offset: Int64, state: Stdlib.__Tls13Client.PemState): Stdlib.Result.Result<List<Bytes>, String> =
-  let length = Stdlib.Blob.__byteLength(bundle) in
+  let length = Stdlib.__Bytes.__byteLength(bundle) in
   if offset == length then
     match Stdlib.__Tls13Client.__pemBytes(
-            Stdlib.Blob.__fromInt64List([10]), 0, 1, state) with
+            Stdlib.__Bytes.__fromInt64List([10]), 0, 1, state) with
     | Error(message) -> Error(message)
     | Ok(completed) ->
       if completed.inside then Error("Unterminated X.509 certificate in trust bundle")
@@ -170,7 +170,7 @@ let __pemChunks(bundle: Bytes, offset: Int64, state: Stdlib.__Tls13Client.PemSta
     | Ok(next) -> Stdlib.__Tls13Client.__pemChunks(bundle, offset + chunkLength, next)
 
 let parsePemBundle(contents: Bytes): Stdlib.Result.Result<List<Bytes>, String> =
-  if Stdlib.Blob.__byteLength(contents) > 1048576 then
+  if Stdlib.__Bytes.__byteLength(contents) > 1048576 then
     Error("X.509 trust bundle exceeds size limit")
   else Stdlib.__Tls13Client.__pemChunks(contents, 0,
          Stdlib.__Tls13Client.PemState {
@@ -207,12 +207,12 @@ let __authenticate(flight: Stdlib.__Tls13Handshake.ServerFlight, host: String, r
         match Stdlib.__Tls13Certificate.parseCertificateVerify(verifyBytes) with
         | Error(message) -> Error(message)
         | Ok(verify) ->
-          let length = Stdlib.Blob.__byteLength(flight.transcript) in
-          let verifyLength = Stdlib.Blob.__byteLength(verifyBytes) in
+          let length = Stdlib.__Bytes.__byteLength(flight.transcript) in
+          let verifyLength = Stdlib.__Bytes.__byteLength(verifyBytes) in
           let finishedLength = if flight.cipherSuite == 4866 then 52 else 36 in
           if length < verifyLength + finishedLength then Error("Invalid TLS handshake transcript")
           else
-            let prefix = Stdlib.Blob.slice(flight.transcript, 0s64,
+            let prefix = Stdlib.__Bytes.slice(flight.transcript, 0s64,
                            length - verifyLength - finishedLength) in
             let input = if flight.cipherSuite == 4866 then
                           Stdlib.__Tls13Certificate.certificateVerifyInput384(prefix)
@@ -232,9 +232,9 @@ let __authenticate(flight: Stdlib.__Tls13Handshake.ServerFlight, host: String, r
   | _ -> Error("TLS server certificate flight is incomplete")
 
 let __masterSecret(shared: Bytes): Stdlib.Result.Result<Bytes, String> =
-  let zero = Stdlib.Blob.__fromInt64List(Stdlib.List.repeat(32s64, 0)) in
+  let zero = Stdlib.__Bytes.__fromInt64List(Stdlib.List.repeat(32s64, 0)) in
   let early = Stdlib.__Tls13.hkdfExtract(zero, zero) in
-  let emptyHash = Stdlib.Crypto.sha256(Stdlib.Blob.empty) in
+  let emptyHash = Stdlib.Crypto.sha256(Stdlib.__Bytes.empty) in
   match Stdlib.__Tls13.hkdfExpandLabel(early, "derived", emptyHash, 32) with
   | Error(message) -> Error(message)
   | Ok(earlyDerived) ->
@@ -244,9 +244,9 @@ let __masterSecret(shared: Bytes): Stdlib.Result.Result<Bytes, String> =
     | Ok(handshakeDerived) -> Ok(Stdlib.__Tls13.hkdfExtract(handshakeDerived, zero))
 
 let __masterSecret384(shared: Bytes): Stdlib.Result.Result<Bytes, String> =
-  let zero = Stdlib.Blob.__fromInt64List(Stdlib.List.repeat(48s64, 0)) in
+  let zero = Stdlib.__Bytes.__fromInt64List(Stdlib.List.repeat(48s64, 0)) in
   let early = Stdlib.__Tls13.hkdfExtract384(zero, zero) in
-  let emptyHash = Stdlib.Crypto.sha384(Stdlib.Blob.empty) in
+  let emptyHash = Stdlib.Crypto.sha384(Stdlib.__Bytes.empty) in
   match Stdlib.__Tls13.hkdfExpandLabel384(early, "derived", emptyHash, 48) with
   | Error(message) -> Error(message)
   | Ok(earlyDerived) ->
@@ -290,8 +290,8 @@ let __finish(connection: Stdlib.__Network.TcpConnection, flight: Stdlib.__Tls13H
             match verify with
             | Error(message) -> Error(message)
             | Ok(verifyData) ->
-              let finishedHeader = Stdlib.Blob.__fromInt64List([20, 0, 0, length]) in
-              let finishedMessage = Stdlib.Blob.concat([finishedHeader, verifyData]) in
+              let finishedHeader = Stdlib.__Bytes.__fromInt64List([20, 0, 0, length]) in
+              let finishedMessage = Stdlib.__Bytes.concat([finishedHeader, verifyData]) in
               match trafficKeys(flight.clientHandshakeSecret) with
               | Error(message) -> Error(message)
               | Ok(handshakeKeys) ->
@@ -344,10 +344,10 @@ let __framedComplete(method: String, response: Bytes, informational: Int64): Boo
 let applicationState(secure: Stdlib.__Tls13Client.SecureKeys): Stdlib.__Tls13Client.ApplicationState =
   Stdlib.__Tls13Client.ApplicationState { keys = secure.server, pending = secure.pending, records = 0,
     updates = Stdlib.__Tls13KeyUpdate.create(secure.serverSecret, secure.clientSecret, secure.client, true),
-    outgoing = Stdlib.Blob.empty, outgoingOffset = 0 }
+    outgoing = Stdlib.__Bytes.empty, outgoingOffset = 0 }
 
 let __readApplication(connection: Stdlib.__Network.TcpConnection, method: String, state: Stdlib.__Tls13Client.ApplicationState, response: Bytes): Stdlib.Result.Result<Bytes, String> =
-  Stdlib.__Tls13Client.__readResponse(connection, method, state, [response], Stdlib.Blob.__byteLength(response), -1)
+  Stdlib.__Tls13Client.__readResponse(connection, method, state, [response], Stdlib.__Bytes.__byteLength(response), -1)
 
 // Records are kept newest first and joined only to read a head or to check a chunked body
 // that may have ended; with a Content-Length, the response is complete once that many bytes
@@ -358,19 +358,19 @@ let __readResponse(connection: Stdlib.__Network.TcpConnection, method: String, s
   else
     match Stdlib.__Tls13Client.readApplicationChunk(connection, state) with
     | Error(message) -> Error(message)
-    | Ok(None) -> Ok(Stdlib.Blob.concat(Stdlib.List.reverse(records)))
+    | Ok(None) -> Ok(Stdlib.__Bytes.concat(Stdlib.List.reverse(records)))
     | Ok(Some(pair)) ->
       let (bytes, next) = pair in
       let seen = Stdlib.List.prepend(records, bytes) in
-      let total = size + Stdlib.Blob.__byteLength(bytes) in
+      let total = size + Stdlib.__Bytes.__byteLength(bytes) in
       if end == -1 then
-        let response = Stdlib.Blob.concat(Stdlib.List.reverse(seen)) in
+        let response = Stdlib.__Bytes.concat(Stdlib.List.reverse(seen)) in
         let found = Stdlib.__HttpWire.__responseEnd(method, response, 0, 0) in
         if (found >= 0 && total >= found) || (found == -3 && Stdlib.__Tls13Client.__framedComplete(method, response, 0)) then Ok(response)
         else Stdlib.__Tls13Client.__readResponse(connection, method, next, [response], total, found)
-      else if end >= 0 && total >= end then Ok(Stdlib.Blob.concat(Stdlib.List.reverse(seen)))
+      else if end >= 0 && total >= end then Ok(Stdlib.__Bytes.concat(Stdlib.List.reverse(seen)))
       else if end == -3 && Stdlib.__Tls13Client.__endsWithBlankLine(seen) then
-        let response = Stdlib.Blob.concat(Stdlib.List.reverse(seen)) in
+        let response = Stdlib.__Bytes.concat(Stdlib.List.reverse(seen)) in
         if Stdlib.__Tls13Client.__framedComplete(method, response, 0) then Ok(response)
         else Stdlib.__Tls13Client.__readResponse(connection, method, next, [response], total, end)
       else Stdlib.__Tls13Client.__readResponse(connection, method, next, seen, total, end)
@@ -384,16 +384,16 @@ let __byteFromEnd(records: List<Bytes>, back: Int64): Int64 =
   match records with
   | [] -> -1
   | last :: earlier ->
-    let length = Stdlib.Blob.__byteLength(last) in
-    if back < length then Stdlib.Blob.__getByte(last, length - 1 - back)
+    let length = Stdlib.__Bytes.__byteLength(last) in
+    if back < length then Stdlib.__Bytes.__getByte(last, length - 1 - back)
     else Stdlib.__Tls13Client.__byteFromEnd(earlier, back - length)
 
 let __sendApplication(connection: Stdlib.__Network.TcpConnection, keys: Stdlib.__Tls13.TrafficKeys, request: Bytes, offset: Int64): Stdlib.Result.Result<Stdlib.__Tls13.TrafficKeys, String> =
-  let remaining = Stdlib.Blob.__byteLength(request) - offset in
+  let remaining = Stdlib.__Bytes.__byteLength(request) - offset in
   if remaining == 0 then Ok(keys)
   else
     let chunkLength = if remaining > 2048 then 2048 else remaining in
-    let chunk = Stdlib.Blob.__fromBuffer(__blob_to_rawptr(request), 16 + offset, chunkLength) in
+    let chunk = Stdlib.__Bytes.__fromBuffer(__blob_to_rawptr(request), 16 + offset, chunkLength) in
     match Stdlib.__Tls13.sealRecord(keys, 23, chunk) with
     | Error(message) -> Error(message)
     | Ok(sealed) ->
@@ -408,7 +408,7 @@ let exchange(connection: Stdlib.__Network.TcpConnection, host: String, method: S
   | Ok(secure) ->
     match Stdlib.__Tls13Client.__sendApplication(connection, secure.client, request, 0) with
     | Error(message) -> Error(message)
-    | Ok(send) -> Stdlib.__Tls13Client.__readApplication(connection, method, Stdlib.__Tls13Client.applicationState({ secure with client = send }), Stdlib.Blob.empty)
+    | Ok(send) -> Stdlib.__Tls13Client.__readApplication(connection, method, Stdlib.__Tls13Client.applicationState({ secure with client = send }), Stdlib.__Bytes.empty)
 
 let beginExchange(connection: Stdlib.__Network.TcpConnection, host: String, roots: List<Bytes>, request: Bytes): Stdlib.Result.Result<Stdlib.__Tls13Client.ApplicationState, String> =
   match Stdlib.__Tls13Client.handshake(connection, host, roots) with
@@ -430,5 +430,5 @@ let readApplicationChunk(connection: Stdlib.__Network.TcpConnection, state: Stdl
         replied |> Stdlib.Result.andThen(fun _unit ->
           if processed.closed then Ok(None)
           else match processed.data with
-          | Some(bytes) -> if Stdlib.Blob.__byteLength(bytes) != 0 then Ok(Some((bytes, next))) else Stdlib.__Tls13Client.readApplicationChunk(connection, next)
+          | Some(bytes) -> if Stdlib.__Bytes.__byteLength(bytes) != 0 then Ok(Some((bytes, next))) else Stdlib.__Tls13Client.readApplicationChunk(connection, next)
           | None -> Stdlib.__Tls13Client.readApplicationChunk(connection, next)))

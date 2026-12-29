@@ -767,6 +767,14 @@ let catalog (globals : globals) symbols =
           trait_.methods catalog)
       globals.traits M.empty
   in
+  (* The pinned display helper forwards its single argument to Display.
+     Resolve it through the same trait dispatch, including for custom types. *)
+  let dispatches =
+    match M.find_opt "Darklang.Stdlib.Display.display" dispatches with
+    | Some dispatch when M.mem "Darklang.Stdlib.display" globals.functions ->
+        M.add "Darklang.Stdlib.display" dispatch dispatches
+    | _ -> dispatches
+  in
   let nameOf id =
     match C.functionName id symbols with
     | Some name -> name

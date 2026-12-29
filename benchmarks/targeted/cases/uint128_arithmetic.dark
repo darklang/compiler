@@ -1,5 +1,5 @@
 // uint128_arithmetic.dark - Targeted compiler workload.
 let benchmark (remaining: Int64) (value: UInt128) : UInt128 =
     if remaining <= 0s64 then value
-    else benchmark((remaining - 1s64), (Stdlib.UInt128.subtract((Stdlib.UInt128.add((value), (3u128))), (2u128))))
+    else benchmark((remaining - 1s64), (Stdlib.Subtract.subtract((Stdlib.Add.add((value), (3u128))), (2u128))))
 benchmark((__ITERATIONS__L), (340282366920938463463374607431768206455u128))

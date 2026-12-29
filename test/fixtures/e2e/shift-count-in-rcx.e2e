@@ -1,11 +1,11 @@
 // A shift whose count and result share a register keeps the count.
-Stdlib.List.fold([ (2s64, 2s64, 3s64) ], (4s64, 0s64), (fun (x, n) (shift, width, mask) -> if (Stdlib.Int64.bitwiseAnd(x, mask)) == 0s64 then (Stdlib.Int64.shiftRight(x, shift), n + width) else (x, n))) = (1s64, 2s64)
-Stdlib.List.fold([ (2s64, 2s64, 3s64) ], (4s64, 0s64), (fun (x, n) (shift, width, mask) -> if (Stdlib.Int64.bitwiseAnd(x, mask)) == 0s64 then (Stdlib.Int64.shiftLeft(x, shift), n + width) else (x, n))) = (16s64, 2s64)
-Stdlib.List.fold([ (2u64, 2u64, 3u64) ], (4u64, 0u64), (fun (x, n) (shift, width, mask) -> if (Stdlib.UInt64.bitwiseAnd(x, mask)) == 0u64 then (Stdlib.UInt64.shiftRight(x, shift), n + width) else (x, n))) = (1u64, 2u64)
+Stdlib.List.fold([ (2s64, 2s64, 3s64) ], (4s64, 0s64), (fun (x, n) (shift, width, mask) -> if (Stdlib.BitwiseAnd.bitwiseAnd(x, mask)) == 0s64 then (Stdlib.ShiftRight.shiftRight(x, shift), n + width) else (x, n))) = (1s64, 2s64)
+Stdlib.List.fold([ (2s64, 2s64, 3s64) ], (4s64, 0s64), (fun (x, n) (shift, width, mask) -> if (Stdlib.BitwiseAnd.bitwiseAnd(x, mask)) == 0s64 then (Stdlib.ShiftLeft.shiftLeft(x, shift), n + width) else (x, n))) = (16s64, 2s64)
+Stdlib.List.fold([ (2u64, 2u64, 3u64) ], (4u64, 0u64), (fun (x, n) (shift, width, mask) -> if (Stdlib.BitwiseAnd.bitwiseAnd(x, mask)) == 0u64 then (Stdlib.ShiftRight.shiftRight(x, shift), n + width) else (x, n))) = (1u64, 2u64)
 Stdlib.Bits.Int64.trailingZeros(96s64) = 5s64
 Stdlib.Bits.Int64.trailingZeros(4s64) = 2s64
 
 // Int128 shiftRight by exactly 64 keeps the high word.
-Stdlib.Int128.shiftRight((Stdlib.Int128.shiftLeft(1s128, 127s128)), 64s128) = Stdlib.Int128.shiftLeft((-1s128), 63s128)
-Stdlib.Int128.shiftRight((Stdlib.Int128.shiftLeft(5s128, 70s128)), 64s128) = 320s128
-Stdlib.Int128.shiftRight(-1s128, 64s128) = -1s128
+Stdlib.ShiftRight.shiftRight((Stdlib.ShiftLeft.shiftLeft(1s128, 127s128)), 64s128) = Stdlib.ShiftLeft.shiftLeft((-1s128), 63s128)
+Stdlib.ShiftRight.shiftRight((Stdlib.ShiftLeft.shiftLeft(5s128, 70s128)), 64s128) = 320s128
+Stdlib.ShiftRight.shiftRight(-1s128, 64s128) = -1s128

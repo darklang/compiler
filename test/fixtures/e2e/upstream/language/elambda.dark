@@ -47,7 +47,7 @@
  Stdlib.List.map([ 1s64, 2s64, 3s64 ], f)) = [ 1s64, 1s64, 1s64 ]
 
 (let pairs = [ (1s64, "one"), (2s64, "two"), (3s64, "three") ]
- let transformer = fun (num, str) -> $"{Stdlib.Int64.toString(num)}:{str}"
+ let transformer = fun (num, str) -> $"{Stdlib.display(num)}:{str}"
  Stdlib.List.map(pairs, transformer)) =
   [ "1:one", "2:two", "3:three" ]
 
@@ -56,9 +56,9 @@
  let transformer =
    fun (num, str, flag) ->
      if flag then
-       $"{Stdlib.Int64.toString(num)}:{str}:TRUE"
+       $"{Stdlib.display(num)}:{str}:TRUE"
      else
-       $"{Stdlib.Int64.toString(num)}:{str}:FALSE"
+       $"{Stdlib.display(num)}:{str}:FALSE"
 
  Stdlib.List.map(triplets, transformer)
  ) = [ "1:one:TRUE", "2:two:FALSE" ]
@@ -76,16 +76,16 @@
  let transformer =
    fun ((num, str), flag) ->
      if flag then
-       $"{Stdlib.Int64.toString(num)}:{str}:TRUE"
+       $"{Stdlib.display(num)}:{str}:TRUE"
      else
-       $"{Stdlib.Int64.toString(num)}:{str}:FALSE"
+       $"{Stdlib.display(num)}:{str}:FALSE"
 
  Stdlib.List.map(triplets, transformer)) =
   [ "1:one:TRUE", "2:two:FALSE" ]
 
 #compileerror="Tuple pattern does not match the value type"
 (let triplets = [ (1s64, "one", true), (2s64, "two", false) ]
- let transformer = fun (num, str) -> $"{Stdlib.Int64.toString(num)}:{str}"
+ let transformer = fun (num, str) -> $"{Stdlib.display(num)}:{str}"
  Stdlib.List.map(triplets, transformer)) = error="Could not deconstruct value (1, \"one\", true) into pattern ([variable], [variable])"
 Stdlib.Dict.map(
   (Dict

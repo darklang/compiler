@@ -36,7 +36,7 @@
  | _ -> Error("Invalid fixture"))
   = Error("X.509 certificate is outside its validity interval")
 
-(Stdlib.Blob.fromHex("3000") |> Stdlib.Result.map(Stdlib.__X509Identity.parseUnverifiedLeaf))
+(Stdlib.Base16.decode("3000") |> Stdlib.Result.map(Stdlib.__X509Identity.parseUnverifiedLeaf))
   = Ok (Error("Invalid X.509 certificate size"))
 
 (let cert = Stdlib.Base64.decode("MIIBQDCB86ADAgECAhQb6nmSKhgawVGB5+bcNyXYLfowxzAFBgMrZXAwFjEUMBIGA1UEAwwLZXhhbXBsZS5jb20wHhcNMjYwOTI3MjIxODIwWhcNMzYwOTI0MjIxODIwWjAWMRQwEgYDVQQDDAtleGFtcGxlLmNvbTAqMAUGAytlcAMhAEVXXyGM21hjWEu32mKsf93MdLls37sJxPZzR/NAAxiro1MwUTAdBgNVHQ4EFgQUQVxuxkImqJrrv07CT24WjZewCQwwHwYDVR0jBBgwFoAUQVxuxkImqJrrv07CT24WjZewCQwwDwYDVR0TAQH/BAUwAwEB/zAFBgMrZXADQQCh0lXjHMPRhytb5SeAtovreU7J0Y+i+yUZM96qlU9+RMRjteyorOcaixeVL6VwN5KU0Bg5737h9UmpP9pcjo8M")
@@ -46,6 +46,6 @@
                |> Stdlib.Result.map (fun leaf -> leaf.dnsNames))
   = Error("X.509 subjectAltName missing")
 
-(Stdlib.Blob.fromHex("308300016D0000000000000000000000")
+(Stdlib.Base16.decode("308300016D0000000000000000000000")
  |> Stdlib.Result.map(Stdlib.__X509Identity.parseUnverifiedLeaf))
   = Ok (Error("Non-canonical DER length"))

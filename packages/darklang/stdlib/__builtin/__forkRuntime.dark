@@ -93,7 +93,7 @@ let __forkCollect(token: Int64): Unit =
         let status = __mapped_alloc(8) in
         let _ = __raw_write_word(status, 0, 0) in
         let _ = Builtin.__childWait4(__raw_get<Int64>(entry, 0), status, 0, __word_to_rawptr(0)) in
-        let exited = Stdlib.Int64.bitwiseAnd(__raw_get<Int64>(status, 0), 65535) in
+        let exited = Stdlib.Int64.__bitwiseAnd(__raw_get<Int64>(status, 0), 65535) in
         let _ = __mapped_free(status) in
         let _ = __raw_write_word(entry, 16, __rawptr_to_word(answer)) in
         __raw_write_word(entry, 24, if exited == 0 && __raw_get<Int64>(answer, 0) > 0 then 1 else 2)
@@ -106,8 +106,8 @@ let runtimeForkStart(f: Unit -> String): Stdlib.Result.Result<Int64, Int64> =
     let _ = __mapped_free(fds) in
     if piped < 0 then Error(0 - piped)
     else
-        let readFd = Stdlib.Int64.bitwiseAnd(both, 4294967295) in
-        let writeFd = Stdlib.Int64.bitwiseAnd(both / 4294967296, 4294967295) in
+        let readFd = Stdlib.Int64.__bitwiseAnd(both, 4294967295) in
+        let writeFd = Stdlib.Int64.__bitwiseAnd(both / 4294967296, 4294967295) in
         let parent = Stdlib.Cli.__getpid() in
         let pid = Builtin.__clone(17, 0, 0, 0, 0) in
         if pid == 0 then
@@ -141,7 +141,7 @@ let runtimeForkResult(token: Int64, waitMs: Int64): Stdlib.Result.Result<Stdlib.
         if __raw_get<Int64>(entry, 24) == 2 then Error(10)
         else
             let answer = __word_to_rawptr(__raw_get<Int64>(entry, 16)) in
-            Ok(Some(Stdlib.Utf8.decodeWithReplacement(Stdlib.Blob.__fromBuffer(answer, 9, __raw_get<Int64>(answer, 0) - 1))))
+            Ok(Some(Stdlib.Utf8.decodeWithReplacement(Stdlib.__Bytes.__fromBuffer(answer, 9, __raw_get<Int64>(answer, 0) - 1))))
 
 let __forkFinished(token: Int64): Bool =
     __raw_get<Int64>(Builtin.__forkEntry(token), 24) != 0
@@ -162,7 +162,7 @@ let __forkFirstReady(tokens: List<Int64>, records: Bytes, index: Int64, waitMs: 
     match tokens with
     | [] -> if waitMs < 0 then -1 else 0
     | token :: rest ->
-        if Stdlib.Blob.__getByte(records, index * 8 + 6) != 0 || Stdlib.Blob.__getByte(records, index * 8 + 7) != 0 then token
+        if Stdlib.__Bytes.__getByte(records, index * 8 + 6) != 0 || Stdlib.__Bytes.__getByte(records, index * 8 + 7) != 0 then token
         else Builtin.__forkFirstReady(rest, records, index + 1, waitMs)
 
 // The first of tokens whose copy has answered or died, waiting up to waitMs (-1: as long as
@@ -191,7 +191,7 @@ let runtimeForkStop(token: Int64, hard: Bool): Stdlib.Result.Result<Unit, Int64>
 // Whether the process pid is still running, as /proc says: a finished one nobody has
 // waited for yet is a zombie (Z), one already waited for is gone.
 let __forkRunning(pid: Int64): Bool =
-    match Builtin.syscallOpen("/proc/" + Stdlib.Int64.toString(pid) + "/stat", 524288, 0) with
+    match Builtin.syscallOpen("/proc/" + Stdlib.Int64.__toString(pid) + "/stat", 524288, 0) with
     | Error(_) -> false
     | Ok(fd) ->
         let read = Builtin.syscallRead(fd, 512) in

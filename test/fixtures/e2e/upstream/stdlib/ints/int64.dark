@@ -1,50 +1,50 @@
-Stdlib.Int64.absoluteValue(-5s64) = 5s64
-Stdlib.Int64.absoluteValue(5s64) = 5s64
-Stdlib.Int64.absoluteValue (-9223372036854775808s64) = -9223372036854775808s64
+Stdlib.abs(-5s64) = 5s64
+Stdlib.abs(5s64) = 5s64
+Stdlib.abs (-9223372036854775808s64) = -9223372036854775808s64
 
-Stdlib.Int64.max(5s64, 6s64) = 6s64
-Stdlib.Int64.max(10s64, 1s64) = 10s64
-Stdlib.Int64.max(-5s64, 6s64) = 6s64
-Stdlib.Int64.max(-100s64, -20000s64) = -100s64
-Stdlib.Int64.max(250s64, -26s64) = 250s64
+Stdlib.max(5s64, 6s64) = 6s64
+Stdlib.max(10s64, 1s64) = 10s64
+Stdlib.max(-5s64, 6s64) = 6s64
+Stdlib.max(-100s64, -20000s64) = -100s64
+Stdlib.max(250s64, -26s64) = 250s64
 
-Stdlib.Int64.min(5s64, 6s64) = 5s64
-Stdlib.Int64.min(50s64, -10s64) = -10s64
-Stdlib.Int64.min(-5s64, 6s64) = -5s64
-Stdlib.Int64.min(-100s64, -20000s64) = -20000s64
-Stdlib.Int64.min(250s64, -26s64) = -26s64
+Stdlib.min(5s64, 6s64) = 5s64
+Stdlib.min(50s64, -10s64) = -10s64
+Stdlib.min(-5s64, 6s64) = -5s64
+Stdlib.min(-100s64, -20000s64) = -20000s64
+Stdlib.min(250s64, -26s64) = -26s64
 
-Stdlib.Int64.clamp(-5s64, -2s64, 5s64) = -2s64 // in bounds
-Stdlib.Int64.clamp(-3s64, -2s64, 1s64) = -2s64 // below min
-Stdlib.Int64.clamp(-5s64, 1s64, 1s64) = 1s64 // at limit
-Stdlib.Int64.clamp(1s64, 2s64, 1s64) = 1s64 // above max
-Stdlib.Int64.clamp(3s64, 0s64, 2s64) = 2s64 //  below in
-Stdlib.Int64.clamp(-100s64, 0s64, 0s64) = 0s64
-Stdlib.Int64.clamp(100s64, 0s64, 0s64) = 0s64
-Stdlib.Int64.clamp(-100s64, 0s64, -1s64) = -1s64
-Stdlib.Int64.clamp(100s64, 0s64, -1s64) = 0s64
-Stdlib.Int64.clamp(-100s64, -1s64, 0s64) = -1s64
-Stdlib.Int64.clamp(100s64, -1s64, 0s64) = 0s64
-Stdlib.Int64.clamp(-100s64, 1s64, 0s64) = 0s64
-Stdlib.Int64.clamp(100s64, 1s64, 0s64) = 1s64
-Stdlib.Int64.clamp(-2147483647s64, 250s64, -26s64) = -26s64
-Stdlib.Int64.clamp(2147483647s64, 250s64, -26s64) = 250s64
+Stdlib.clamp(-5s64, -2s64, 5s64) = -2s64 // in bounds
+Stdlib.clamp(-3s64, -2s64, 1s64) = -2s64 // below min
+Stdlib.clamp(-5s64, 1s64, 1s64) = 1s64 // at limit
+Stdlib.clamp(1s64, 2s64, 1s64) = 1s64 // above max
+Stdlib.clamp(3s64, 0s64, 2s64) = 2s64 //  below in
+Stdlib.clamp(-100s64, 0s64, 0s64) = 0s64
+Stdlib.clamp(100s64, 0s64, 0s64) = 0s64
+Stdlib.clamp(-100s64, 0s64, -1s64) = -1s64
+Stdlib.clamp(100s64, 0s64, -1s64) = 0s64
+Stdlib.clamp(-100s64, -1s64, 0s64) = -1s64
+Stdlib.clamp(100s64, -1s64, 0s64) = 0s64
+Stdlib.clamp(-100s64, 1s64, 0s64) = 0s64
+Stdlib.clamp(100s64, 1s64, 0s64) = 1s64
+Stdlib.clamp(-2147483647s64, 250s64, -26s64) = -26s64
+Stdlib.clamp(2147483647s64, 250s64, -26s64) = 250s64
 
-Stdlib.Int64.negate(-5s64) = 5s64
-Stdlib.Int64.negate(5s64) = -5s64
-Stdlib.Int64.negate(0s64) = 0s64
-Stdlib.Int64.negate(-0s64) = 0s64
-Stdlib.Int64.negate (-9223372036854775808s64) = -9223372036854775808s64
+Stdlib.Negate.negate(-5s64) = 5s64
+Stdlib.Negate.negate(5s64) = -5s64
+Stdlib.Negate.negate(0s64) = 0s64
+Stdlib.Negate.negate(-0s64) = 0s64
+Stdlib.Negate.negate (-9223372036854775808s64) = -9223372036854775808s64
 
-Stdlib.Int64.remainder(15s64, 6s64) = Stdlib.Result.Result.Ok(3s64)
-Stdlib.Int64.remainder(20s64, 8s64) = Stdlib.Result.Result.Ok(4s64)
-Stdlib.Int64.remainder(-20s64, 8s64) = Stdlib.Result.Result.Ok(-4s64)
-Stdlib.Int64.remainder(-20s64, -8s64) = Stdlib.Result.Result.Ok(-4s64)
-Stdlib.Int64.remainder(-15s64, 6s64) = Stdlib.Result.Result.Ok(-3s64)
-Stdlib.Int64.remainder(5s64, 0s64) = Stdlib.Result.Result.Error("Cannot divide by 0")
+Stdlib.Int64.__remainder(15s64, 6s64) = Stdlib.Result.Result.Ok(3s64)
+Stdlib.Int64.__remainder(20s64, 8s64) = Stdlib.Result.Result.Ok(4s64)
+Stdlib.Int64.__remainder(-20s64, 8s64) = Stdlib.Result.Result.Ok(-4s64)
+Stdlib.Int64.__remainder(-20s64, -8s64) = Stdlib.Result.Result.Ok(-4s64)
+Stdlib.Int64.__remainder(-15s64, 6s64) = Stdlib.Result.Result.Ok(-3s64)
+Stdlib.Int64.__remainder(5s64, 0s64) = Stdlib.Result.Result.Error("Cannot divide by 0")
 (Stdlib.List.map(
   (Stdlib.List.range(-5s64, 5s64)),
-  (fun v -> Stdlib.Int64.remainder((v), -4s64)))
+  (fun v -> Stdlib.Int64.__remainder((v), -4s64)))
  ) =  [ Stdlib.Result.Result.Ok(-1s64)
         Stdlib.Result.Result.Ok(0s64)
         Stdlib.Result.Result.Ok(-3s64)
@@ -59,7 +59,7 @@ Stdlib.Int64.remainder(5s64, 0s64) = Stdlib.Result.Result.Error("Cannot divide b
 
 (Stdlib.List.map(
   (Stdlib.List.range(-5s64, 5s64)),
-  (fun v -> Stdlib.Int64.remainder((v), 4s64)))
+  (fun v -> Stdlib.Int64.__remainder((v), 4s64)))
  ) =  [ Stdlib.Result.Result.Ok(-1s64)
         Stdlib.Result.Result.Ok(0s64)
         Stdlib.Result.Result.Ok(-3s64)
@@ -85,47 +85,47 @@ Stdlib.List.map((Stdlib.List.range(-5s64, 5s64)), (fun v ->
 5s64 % 0s64 = error="Cannot take the remainder of a division by 0"
 -7s64 % 5s64 = -2s64
 
-Stdlib.Int64.power(8s64, 5s64) = 32768s64
-Stdlib.Int64.power(0s64, 1s64) = 0s64
-Stdlib.Int64.power(0s64, 0s64) = 1s64
-Stdlib.Int64.power(1s64, 0s64) = 1s64
-Stdlib.Int64.power(1000s64, 0s64) = 1s64
-Stdlib.Int64.power(-8s64, 5s64) = -32768s64
-Stdlib.Int64.power(200s64, 20s64) = 1152921504606846976s64
-Stdlib.Int64.power(200s64, 7s64) = 12800000000000000s64
-Stdlib.Int64.power(1s64, 2147483649s64) = 1s64
-Stdlib.Int64.power(-1s64, 2147483649s64) = -1s64
+Stdlib.Power.power(8s64, 5s64) = 32768s64
+Stdlib.Power.power(0s64, 1s64) = 0s64
+Stdlib.Power.power(0s64, 0s64) = 1s64
+Stdlib.Power.power(1s64, 0s64) = 1s64
+Stdlib.Power.power(1000s64, 0s64) = 1s64
+Stdlib.Power.power(-8s64, 5s64) = -32768s64
+Stdlib.Power.power(200s64, 20s64) = 1152921504606846976s64
+Stdlib.Power.power(200s64, 7s64) = 12800000000000000s64
+Stdlib.Power.power(1s64, 2147483649s64) = 1s64
+Stdlib.Power.power(-1s64, 2147483649s64) = -1s64
 // Non-trivial base with a huge (out-of-Int32-range) exponent wraps via modular
 // exponentiation, which stays cheap instead of building an enormous bigint.
-Stdlib.Int64.power(2s64, 2147483649s64) = 0s64
-Stdlib.Int64.power(2s64, 64s64) = 0s64
-Stdlib.Int64.power(2s64, -3s64) = error="Cannot raise integer to a negative exponent"
+Stdlib.Power.power(2s64, 2147483649s64) = 0s64
+Stdlib.Power.power(2s64, 64s64) = 0s64
+Stdlib.Power.power(2s64, -3s64) = error="Cannot raise integer to a negative exponent"
 
-Stdlib.Int64.greaterThan(20s64, 1s64) = true
+Stdlib.Int64.__greaterThan(20s64, 1s64) = true
 
-Stdlib.Int64.greaterThanOrEqualTo(0s64, 1s64) = false
-Stdlib.Int64.greaterThanOrEqualTo(1s64, 0s64) = true
-Stdlib.Int64.greaterThanOrEqualTo(6s64, 1s64) = true
-Stdlib.Int64.greaterThanOrEqualTo(6s64, 8s64) = false
-Stdlib.Int64.greaterThanOrEqualTo(-5s64, -20s64) = true
-Stdlib.Int64.greaterThanOrEqualTo(-20s64, -1s64) = false
-Stdlib.Int64.greaterThanOrEqualTo(-20s64, -20s64) = true
+Stdlib.Int64.__greaterThanOrEqualTo(0s64, 1s64) = false
+Stdlib.Int64.__greaterThanOrEqualTo(1s64, 0s64) = true
+Stdlib.Int64.__greaterThanOrEqualTo(6s64, 1s64) = true
+Stdlib.Int64.__greaterThanOrEqualTo(6s64, 8s64) = false
+Stdlib.Int64.__greaterThanOrEqualTo(-5s64, -20s64) = true
+Stdlib.Int64.__greaterThanOrEqualTo(-20s64, -1s64) = false
+Stdlib.Int64.__greaterThanOrEqualTo(-20s64, -20s64) = true
 
-Stdlib.Int64.lessThanOrEqualTo(6s64, 8s64) = true
-Stdlib.Int64.lessThanOrEqualTo(10s64, 1s64) = false
-Stdlib.Int64.lessThanOrEqualTo(0s64, 1s64) = true
-Stdlib.Int64.lessThanOrEqualTo(1s64, 0s64) = false
-Stdlib.Int64.lessThanOrEqualTo(-100s64, 22544s64) = true
-Stdlib.Int64.lessThanOrEqualTo(-999s64, -9999s64) = false
-Stdlib.Int64.lessThanOrEqualTo(-8888s64, -8888s64) = true
+Stdlib.Int64.__lessThanOrEqualTo(6s64, 8s64) = true
+Stdlib.Int64.__lessThanOrEqualTo(10s64, 1s64) = false
+Stdlib.Int64.__lessThanOrEqualTo(0s64, 1s64) = true
+Stdlib.Int64.__lessThanOrEqualTo(1s64, 0s64) = false
+Stdlib.Int64.__lessThanOrEqualTo(-100s64, 22544s64) = true
+Stdlib.Int64.__lessThanOrEqualTo(-999s64, -9999s64) = false
+Stdlib.Int64.__lessThanOrEqualTo(-8888s64, -8888s64) = true
 
-Stdlib.Int64.lessThan(6s64, 8s64) = true
-Stdlib.Int64.lessThan(10s64, 1s64) = false
-Stdlib.Int64.lessThan(0s64, 1s64) = true
-Stdlib.Int64.lessThan(1s64, 0s64) = false
-Stdlib.Int64.lessThan(-100s64, 22544s64) = true
-Stdlib.Int64.lessThan(-999s64, -9999s64) = false
-Stdlib.Int64.lessThan(-8888s64, -8888s64) = false
+Stdlib.Int64.__lessThan(6s64, 8s64) = true
+Stdlib.Int64.__lessThan(10s64, 1s64) = false
+Stdlib.Int64.__lessThan(0s64, 1s64) = true
+Stdlib.Int64.__lessThan(1s64, 0s64) = false
+Stdlib.Int64.__lessThan(-100s64, 22544s64) = true
+Stdlib.Int64.__lessThan(-999s64, -9999s64) = false
+Stdlib.Int64.__lessThan(-8888s64, -8888s64) = false
 
 Stdlib.Add.add(10s64, 9s64) = 19s64
 Stdlib.Add.add(88s64, 9s64) = 97s64
@@ -139,14 +139,14 @@ Stdlib.Add.add(9223372036854775807s64, 1s64) = -9223372036854775808s64
 Stdlib.Add.add(55s64, 9223372036854775807s64) = -9223372036854775754s64
 Stdlib.Add.add((-9223372036854775808s64), (-1s64)) = 9223372036854775807s64
 
-Stdlib.Int64.subtract(10s64, 9s64) = 1s64
-Stdlib.Int64.subtract(88s64, 9s64) = 79s64
-Stdlib.Int64.subtract(0s64, 1s64) = -1s64
-Stdlib.Int64.subtract(1s64, 0s64) = 1s64
-Stdlib.Int64.subtract(-55s64, -55s64) = 0s64
+Stdlib.Subtract.subtract(10s64, 9s64) = 1s64
+Stdlib.Subtract.subtract(88s64, 9s64) = 79s64
+Stdlib.Subtract.subtract(0s64, 1s64) = -1s64
+Stdlib.Subtract.subtract(1s64, 0s64) = 1s64
+Stdlib.Subtract.subtract(-55s64, -55s64) = 0s64
 
-Stdlib.Int64.multiply(8s64, 8s64) = 64s64
-Stdlib.Int64.multiply(5145s64, 5145s64) = 26471025s64
+Stdlib.Multiply.multiply(8s64, 8s64) = 64s64
+Stdlib.Multiply.multiply(5145s64, 5145s64) = 26471025s64
 
 // 1L * 1.0 = error=
 //   "int64Multiply's 2nd argument (`b`) should be an Int64. However, a Float (1.0) was passed instead.
@@ -154,13 +154,13 @@ Stdlib.Int64.multiply(5145s64, 5145s64) = 26471025s64
 // Expected: (b: Int64)
 // Actual: a Float: 1.0"
 
-Stdlib.Int64.divide(10s64, 5s64) = 2s64
-Stdlib.Int64.divide(17s64, 3s64) = 5s64
-Stdlib.Int64.divide(-8s64, 5s64) = -1s64
-Stdlib.Int64.divide(0s64, 1s64) = 0s64
+Stdlib.Divide.divide(10s64, 5s64) = 2s64
+Stdlib.Divide.divide(17s64, 3s64) = 5s64
+Stdlib.Divide.divide(-8s64, 5s64) = -1s64
+Stdlib.Divide.divide(0s64, 1s64) = 0s64
 
-Stdlib.Int64.divide(1s64, 0s64) = error="Cannot divide by 0"
-Stdlib.Int64.divide((-9223372036854775808s64), -1s64) = -9223372036854775808s64
+Stdlib.Divide.divide(1s64, 0s64) = error="Cannot divide by 0"
+Stdlib.Divide.divide((-9223372036854775808s64), -1s64) = -9223372036854775808s64
 (Stdlib.List.range(1s64, 5s64))
 |> Stdlib.List.map (fun x -> Stdlib.Int64.random(1s64, 2s64))
 |> Stdlib.List.map (fun x -> (x >= 1s64) && (x <= 2s64)) = [ true, true, true, true, true ]
@@ -185,56 +185,56 @@ Stdlib.Int64.divide((-9223372036854775808s64), -1s64) = -9223372036854775808s64
  |> Stdlib.List.map (fun x -> Stdlib.Int64.random(0s64, 2s64))
  |> Stdlib.List.unique |> Stdlib.List.sort) = [ 0s64, 1s64, 2s64 ]
 
-Stdlib.Int64.sum([ 1s64, 2s64 ]) = 3s64
+Stdlib.sum(0s64, [ 1s64, 2s64 ]) = 3s64
 
-Stdlib.Int64.toString(0s64) = "0"
-Stdlib.Int64.toString(1s64) = "1"
-Stdlib.Int64.toString(-1s64) = "-1"
-Stdlib.Int64.toString(-4611686018427387904s64) = "-4611686018427387904" // int63 lower limit
-Stdlib.Int64.toString(-4611686018427387905s64) = "-4611686018427387905" // past the int63 upper limit"
-Stdlib.Int64.toString(-9223372036854775808s64) = "-9223372036854775808" // .NET lower limit
-Stdlib.Int64.toString(4611686018427387903s64) = "4611686018427387903" // int63 upper limit
-Stdlib.Int64.toString(4611686018427387904s64) = "4611686018427387904" // past the int63 upper limit
-Stdlib.Int64.toString(9223372036854775807s64) = "9223372036854775807" // .NET upper limit
+Stdlib.display(0s64) = "0"
+Stdlib.display(1s64) = "1"
+Stdlib.display(-1s64) = "-1"
+Stdlib.display(-4611686018427387904s64) = "-4611686018427387904" // int63 lower limit
+Stdlib.display(-4611686018427387905s64) = "-4611686018427387905" // past the int63 upper limit"
+Stdlib.display(-9223372036854775808s64) = "-9223372036854775808" // .NET lower limit
+Stdlib.display(4611686018427387903s64) = "4611686018427387903" // int63 upper limit
+Stdlib.display(4611686018427387904s64) = "4611686018427387904" // past the int63 upper limit
+Stdlib.display(9223372036854775807s64) = "9223372036854775807" // .NET upper limit
 
-Stdlib.Int64.bitwiseAnd(12s64, 10s64) = 8s64
-Stdlib.Int64.bitwiseAnd(0s64, 0s64) = 0s64
-Stdlib.Int64.bitwiseAnd((-1s64), 0s64) = 0s64
-Stdlib.Int64.bitwiseAnd(9223372036854775807s64, 9223372036854775807s64) = 9223372036854775807s64
-Stdlib.Int64.bitwiseAnd((-9223372036854775808s64), (-1s64)) = -9223372036854775808s64
-Stdlib.Int64.bitwiseAnd(9223372036854775807s64, (-9223372036854775808s64)) = 0s64
-Stdlib.Int64.bitwiseAnd((-1s64), (-1s64)) = -1s64
+Stdlib.BitwiseAnd.bitwiseAnd(12s64, 10s64) = 8s64
+Stdlib.BitwiseAnd.bitwiseAnd(0s64, 0s64) = 0s64
+Stdlib.BitwiseAnd.bitwiseAnd((-1s64), 0s64) = 0s64
+Stdlib.BitwiseAnd.bitwiseAnd(9223372036854775807s64, 9223372036854775807s64) = 9223372036854775807s64
+Stdlib.BitwiseAnd.bitwiseAnd((-9223372036854775808s64), (-1s64)) = -9223372036854775808s64
+Stdlib.BitwiseAnd.bitwiseAnd(9223372036854775807s64, (-9223372036854775808s64)) = 0s64
+Stdlib.BitwiseAnd.bitwiseAnd((-1s64), (-1s64)) = -1s64
 
-Stdlib.Int64.bitwiseOr(12s64, 10s64) = 14s64
-Stdlib.Int64.bitwiseOr(0s64, 0s64) = 0s64
-Stdlib.Int64.bitwiseOr((-1s64), 0s64) = -1s64
-Stdlib.Int64.bitwiseOr(9223372036854775807s64, 0s64) = 9223372036854775807s64
-Stdlib.Int64.bitwiseOr((-9223372036854775808s64), 0s64) = -9223372036854775808s64
-Stdlib.Int64.bitwiseOr(9223372036854775807s64, (-9223372036854775808s64)) = -1s64
+Stdlib.BitwiseOr.bitwiseOr(12s64, 10s64) = 14s64
+Stdlib.BitwiseOr.bitwiseOr(0s64, 0s64) = 0s64
+Stdlib.BitwiseOr.bitwiseOr((-1s64), 0s64) = -1s64
+Stdlib.BitwiseOr.bitwiseOr(9223372036854775807s64, 0s64) = 9223372036854775807s64
+Stdlib.BitwiseOr.bitwiseOr((-9223372036854775808s64), 0s64) = -9223372036854775808s64
+Stdlib.BitwiseOr.bitwiseOr(9223372036854775807s64, (-9223372036854775808s64)) = -1s64
 
-Stdlib.Int64.bitwiseXor(12s64, 10s64) = 6s64
-Stdlib.Int64.bitwiseXor(0s64, 0s64) = 0s64
-Stdlib.Int64.bitwiseXor((-1s64), (-1s64)) = 0s64
-Stdlib.Int64.bitwiseXor(9223372036854775807s64, (-1s64)) = -9223372036854775808s64
-Stdlib.Int64.bitwiseXor((-9223372036854775808s64), (-1s64)) = 9223372036854775807s64
-Stdlib.Int64.bitwiseXor(9223372036854775807s64, 9223372036854775807s64) = 0s64
+Stdlib.BitwiseXor.bitwiseXor(12s64, 10s64) = 6s64
+Stdlib.BitwiseXor.bitwiseXor(0s64, 0s64) = 0s64
+Stdlib.BitwiseXor.bitwiseXor((-1s64), (-1s64)) = 0s64
+Stdlib.BitwiseXor.bitwiseXor(9223372036854775807s64, (-1s64)) = -9223372036854775808s64
+Stdlib.BitwiseXor.bitwiseXor((-9223372036854775808s64), (-1s64)) = 9223372036854775807s64
+Stdlib.BitwiseXor.bitwiseXor(9223372036854775807s64, 9223372036854775807s64) = 0s64
 
-Stdlib.Int64.bitwiseNot(0s64) = -1s64
-Stdlib.Int64.bitwiseNot (-1s64) = 0s64
-Stdlib.Int64.bitwiseNot(9223372036854775807s64) = -9223372036854775808s64
-Stdlib.Int64.bitwiseNot (-9223372036854775808s64) = 9223372036854775807s64
-Stdlib.Int64.bitwiseNot(1s64) = -2s64
+Stdlib.BitwiseNot.bitwiseNot(0s64) = -1s64
+Stdlib.BitwiseNot.bitwiseNot (-1s64) = 0s64
+Stdlib.BitwiseNot.bitwiseNot(9223372036854775807s64) = -9223372036854775808s64
+Stdlib.BitwiseNot.bitwiseNot (-9223372036854775808s64) = 9223372036854775807s64
+Stdlib.BitwiseNot.bitwiseNot(1s64) = -2s64
 
-Stdlib.Int64.shiftLeft(1s64, 2s64) = 4s64
-Stdlib.Int64.shiftLeft(0s64, 5s64) = 0s64
-Stdlib.Int64.shiftLeft(1s64, 0s64) = 1s64
-Stdlib.Int64.shiftLeft(1s64, 62s64) = 4611686018427387904s64
-Stdlib.Int64.shiftLeft(5s64, 3s64) = 40s64
+Stdlib.ShiftLeft.shiftLeft(1s64, 2s64) = 4s64
+Stdlib.ShiftLeft.shiftLeft(0s64, 5s64) = 0s64
+Stdlib.ShiftLeft.shiftLeft(1s64, 0s64) = 1s64
+Stdlib.ShiftLeft.shiftLeft(1s64, 62s64) = 4611686018427387904s64
+Stdlib.ShiftLeft.shiftLeft(5s64, 3s64) = 40s64
 
-Stdlib.Int64.shiftRight(8s64, 2s64) = 2s64
-Stdlib.Int64.shiftRight(0s64, 5s64) = 0s64
-Stdlib.Int64.shiftRight(1s64, 0s64) = 1s64
-Stdlib.Int64.shiftRight(4611686018427387904s64, 62s64) = 1s64
+Stdlib.ShiftRight.shiftRight(8s64, 2s64) = 2s64
+Stdlib.ShiftRight.shiftRight(0s64, 5s64) = 0s64
+Stdlib.ShiftRight.shiftRight(1s64, 0s64) = 1s64
+Stdlib.ShiftRight.shiftRight(4611686018427387904s64, 62s64) = 1s64
 // @compiler blocked: compiler-gap
-Stdlib.Int64.shiftRight((-1s64), 1s64) = -1s64
-Stdlib.Int64.shiftRight(40s64, 3s64) = 5s64
+Stdlib.ShiftRight.shiftRight((-1s64), 1s64) = -1s64
+Stdlib.ShiftRight.shiftRight(40s64, 3s64) = 5s64

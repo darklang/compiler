@@ -19,10 +19,10 @@ let report (result: Stdlib.Result.Result<Stdlib.__QuicKeys.State, String>) : Uni
   | Error(message) -> Stdlib.printLine ("ERROR " + message)
   | Ok(state) ->
     let (boundary, oldLargest) = match state.previous with | None -> (-1s64, -1s64) | Some(previous) -> (previous.boundary, previous.largest) in
-    Stdlib.printLine ((if state.current.phase then "1" else "0") + "," + Stdlib.Int64.toString(state.count) + "," +
-      Stdlib.Int64.toString(state.first) + "," + Stdlib.Int64.toString(state.largest) + "," +
-      Stdlib.Int64.toString(boundary) + "," + Stdlib.Int64.toString(oldLargest) + "," +
-      Stdlib.Blob.toHex(state.current.secret) + "," + Stdlib.Blob.toHex(state.current.keys.hp) + "," + (if state.acked then "1" else "0"))
+    Stdlib.printLine ((if state.current.phase then "1" else "0") + "," + Stdlib.Int64.__toString(state.count) + "," +
+      Stdlib.Int64.__toString(state.first) + "," + Stdlib.Int64.__toString(state.largest) + "," +
+      Stdlib.Int64.__toString(boundary) + "," + Stdlib.Int64.__toString(oldLargest) + "," +
+      Stdlib.__Bytes.toHex(state.current.secret) + "," + Stdlib.__Bytes.toHex(state.current.keys.hp) + "," + (if state.acked then "1" else "0"))
 let check () : Unit =
 @CHECKS@
   ()
@@ -44,11 +44,11 @@ def main():
         head = bytes([0x43 | (context.key_phase << 2) | (0x18 if reserved else 0)]) + number.to_bytes(4, "big")
         return context.encrypt_packet(head, b"peer-payload", number)
 
-    initial = f'Stdlib.Blob.fromHex("{SECRET.hex()}") |> Stdlib.Result.andThen(Stdlib.__QuicKeys.create)'
+    initial = f'Stdlib.__Bytes.fromHex("{SECRET.hex()}") |> Stdlib.Result.andThen(Stdlib.__QuicKeys.create)'
 
     def receive(expression, generation, number, now=0, confirmed=True, reserved=False):
         data = packet(generation, number, reserved)
-        return f'{expression} |> Stdlib.Result.andThen (fun state -> Stdlib.Blob.fromHex("{data.hex()}") |> Stdlib.Result.andThen (fun bytes -> opened(state, bytes, {now}s64, {str(confirmed).lower()})))'
+        return f'{expression} |> Stdlib.Result.andThen (fun state -> Stdlib.__Bytes.fromHex("{data.hex()}") |> Stdlib.Result.andThen (fun bytes -> opened(state, bytes, {now}s64, {str(confirmed).lower()})))'
 
     updated = receive(initial, 1, 3)
     checks = [

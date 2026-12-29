@@ -5,8 +5,8 @@ Builtin.listDrop([1s64, 2s64, 3s64], 2s64) = [3s64]
 Builtin.listReverse([1s64, 2s64, 3s64]) = [3s64, 2s64, 1s64]
 Builtin.int64ToString(-42s64) = "-42"
 Builtin.dictToEntries (Dict { "z": 1s64, "a": 2s64 }) = [("a", 2s64), ("z", 1s64)]
-Stdlib.Bytes.lastIndexOfFrom((Stdlib.Blob.fromList([97u8, 98u8, 97u8, 98u8, 97u8])), 97u8, 3s64) = Some(2s64)
-Builtin.bytesLastIndexOf((Stdlib.Blob.fromList([97u8])), 97u8, 1s64) = None
+Stdlib.Bytes.lastIndexOfFrom((Stdlib.Bytes.fromList([97u8, 98u8, 97u8, 98u8, 97u8])), 97u8, 3s64) = Some(2s64)
+Builtin.bytesLastIndexOf((Stdlib.Bytes.fromList([97u8])), 97u8, 1s64) = None
 Builtin.listSetAt([1s64, 2s64], 1s64, 4s64) = [1s64, 4s64]
 Builtin.listSetAt([1s64, 2s64], 2s64, 4s64) = [1s64, 2s64]
 Builtin.listAppend([1s64], 2s64) = compileerror="Unknown function or value 'Builtin.listAppend'"

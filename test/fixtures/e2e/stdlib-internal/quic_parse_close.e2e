@@ -12,7 +12,7 @@ let parseClose (mode: Int64) : Bool =
     else if mode == 6s64 then "40"
     else if mode == 7s64 then "01"
     else if mode == 9s64 then "020000410000" else "" in
-  let payload = match Stdlib.Blob.fromHex(hex) with | Ok(bytes) -> bytes | Error(_) -> Builtin.crash("Test payload") in
+  let payload = match Stdlib.Base16.decode(hex) with | Ok(bytes) -> bytes | Error(_) -> Builtin.crash("Test payload") in
   let expected =
     if mode == 0s64 then "1C070F00"
     else if mode == 1s64 then "1C0A1E00"
@@ -31,7 +31,7 @@ let parseClose (mode: Int64) : Bool =
   let parameters = Stdlib.__QuicParameters.Parameters { originalDestination = None, initialSource = Stdlib.Utf8.encode("clientID"), retrySource = None, resetToken = None,
     idleTimeout = 0s64, maxUdpPayload = 1200s64, maxData = 262144s64, maxStreamDataBidiLocal = 65536s64, maxStreamDataBidiRemote = 65536s64, maxStreamDataUni = 65536s64,
     maxStreamsBidi = 32s64, maxStreamsUni = 3s64, ackDelayExponent = 3s64, maxAckDelay = 25s64, disableActiveMigration = true, activeConnectionIdLimit = 2s64, preferredAddress = None } in
-  let ready = Stdlib.__QuicServer.Ready { socket = socket, peer = peer, routing = Stdlib.__QuicHandshakePacket.Routing { source = Stdlib.Utf8.encode("serverID"), destination = Stdlib.Utf8.encode("clientID"), token = Stdlib.Blob.empty },
+  let ready = Stdlib.__QuicServer.Ready { socket = socket, peer = peer, routing = Stdlib.__QuicHandshakePacket.Routing { source = Stdlib.Utf8.encode("serverID"), destination = Stdlib.Utf8.encode("clientID"), token = Stdlib.Bytes.empty },
     authenticated = Stdlib.__QuicServerTls.Ready { send = keys, receive = keys, sendSecret = secret, receiveSecret = secret, parameters = parameters }, pending = [] } in
   let initial = match Stdlib.__QuicConnection.fromServer(ready, (Stdlib.__Network.ShutdownSignals { lifecycle = life })) with | Ok(state) -> state | Error(_) -> Builtin.crash("Test connection") in
   let result = Stdlib.__QuicConnection.poll(initial, 1s64) in
@@ -43,7 +43,7 @@ let parseClose (mode: Int64) : Bool =
     | [first, last] ->
       let decoded = match Stdlib.__QuicCrypto.openPacket(keys, first, 9s64, -1s64), Stdlib.__QuicCrypto.openPacket(keys, last, 9s64, 0s64) with
       | Ok(first), Ok(last) ->
-        first.number == 0s64 && last.number == 1s64 && Stdlib.Blob.toHex(last.payload) == expected
+        first.number == 0s64 && last.number == 1s64 && Stdlib.Base16.encode(last.payload) == expected
       | _, _ -> false in
       Stdlib.Result.isError(result) && closed && decoded
     | _ -> false in

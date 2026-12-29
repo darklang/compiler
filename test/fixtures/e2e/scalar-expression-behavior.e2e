@@ -14,12 +14,12 @@ negated_integer_comparison_uses_complement(2s64, 2s64) = true disable_opt_inline
 negated_integer_comparison_uses_complement(9223372036854775807s64, (-9223372036854775808s64)) = true disable_opt_inline=true
 
 // identity_bitand_absorption
-let identity_bitand_absorption (x: Int64) (y: Int64) : Int64 = Stdlib.Int64.bitwiseAnd(x, (Stdlib.Int64.bitwiseOr(x, y)))
+let identity_bitand_absorption (x: Int64) (y: Int64) : Int64 = Stdlib.BitwiseAnd.bitwiseAnd(x, (Stdlib.BitwiseOr.bitwiseOr(x, y)))
 identity_bitand_absorption(5s64, 10s64) = 5s64 disable_opt_inline=true
 identity_bitand_absorption((-9223372036854775808s64), (-1s64)) = -9223372036854775808s64 disable_opt_inline=true
 
 // identity_bitor_absorption
-let identity_bitor_absorption (x: Int64) (y: Int64) : Int64 = Stdlib.Int64.bitwiseOr(x, (Stdlib.Int64.bitwiseAnd(x, y)))
+let identity_bitor_absorption (x: Int64) (y: Int64) : Int64 = Stdlib.BitwiseOr.bitwiseOr(x, (Stdlib.BitwiseAnd.bitwiseAnd(x, y)))
 identity_bitor_absorption(5s64, 10s64) = 5s64 disable_opt_inline=true
 identity_bitor_absorption((-9223372036854775808s64), (-1s64)) = -9223372036854775808s64 disable_opt_inline=true
 
@@ -53,44 +53,44 @@ identity_bool_or_complement_right(true) = true disable_opt_inline=true
 identity_bool_or_complement_right(false) = true disable_opt_inline=true
 
 // identity_bitwise_double_not
-let identity_bitwise_double_not (x: Int64) : Int64 = Stdlib.Int64.bitwiseNot (Stdlib.Int64.bitwiseNot(x))
+let identity_bitwise_double_not (x: Int64) : Int64 = Stdlib.BitwiseNot.bitwiseNot (Stdlib.BitwiseNot.bitwiseNot(x))
 identity_bitwise_double_not(42s64) = 42s64 disable_opt_inline=true
 identity_bitwise_double_not (-9223372036854775808s64) = -9223372036854775808s64 disable_opt_inline=true
 
 // bitwise_complement_and_right
-let bitwise_complement_and_right (x: Int64) : Int64 = Stdlib.Int64.bitwiseAnd(x, (Stdlib.Int64.bitwiseNot(x)))
+let bitwise_complement_and_right (x: Int64) : Int64 = Stdlib.BitwiseAnd.bitwiseAnd(x, (Stdlib.BitwiseNot.bitwiseNot(x)))
 bitwise_complement_and_right(42s64) = 0s64 disable_opt_inline=true
 bitwise_complement_and_right (-9223372036854775808s64) = 0s64 disable_opt_inline=true
 
 // bitwise_complement_and_left
-let bitwise_complement_and_left (x: Int64) : Int64 = Stdlib.Int64.bitwiseAnd((Stdlib.Int64.bitwiseNot(x)), x)
+let bitwise_complement_and_left (x: Int64) : Int64 = Stdlib.BitwiseAnd.bitwiseAnd((Stdlib.BitwiseNot.bitwiseNot(x)), x)
 bitwise_complement_and_left(42s64) = 0s64 disable_opt_inline=true
 bitwise_complement_and_left (-9223372036854775808s64) = 0s64 disable_opt_inline=true
 
 // bitwise_complement_or_right
-let bitwise_complement_or_right (x: Int64) : Int64 = Stdlib.Int64.bitwiseOr(x, (Stdlib.Int64.bitwiseNot(x)))
+let bitwise_complement_or_right (x: Int64) : Int64 = Stdlib.BitwiseOr.bitwiseOr(x, (Stdlib.BitwiseNot.bitwiseNot(x)))
 bitwise_complement_or_right(42s64) = -1s64 disable_opt_inline=true
 bitwise_complement_or_right (-9223372036854775808s64) = -1s64 disable_opt_inline=true
 
 // bitwise_complement_or_left
-let bitwise_complement_or_left (x: Int64) : Int64 = Stdlib.Int64.bitwiseOr((Stdlib.Int64.bitwiseNot(x)), x)
+let bitwise_complement_or_left (x: Int64) : Int64 = Stdlib.BitwiseOr.bitwiseOr((Stdlib.BitwiseNot.bitwiseNot(x)), x)
 bitwise_complement_or_left(42s64) = -1s64 disable_opt_inline=true
 bitwise_complement_or_left (-9223372036854775808s64) = -1s64 disable_opt_inline=true
 
 // bitwise_complement_xor_right
-let bitwise_complement_xor_right (x: Int64) : Int64 = Stdlib.Int64.bitwiseXor(x, (Stdlib.Int64.bitwiseNot(x)))
+let bitwise_complement_xor_right (x: Int64) : Int64 = Stdlib.BitwiseXor.bitwiseXor(x, (Stdlib.BitwiseNot.bitwiseNot(x)))
 bitwise_complement_xor_right(42s64) = -1s64 disable_opt_inline=true
 bitwise_complement_xor_right (-9223372036854775808s64) = -1s64 disable_opt_inline=true
 
 // bitwise_complement_xor_left
-let bitwise_complement_xor_left (x: Int64) : Int64 = Stdlib.Int64.bitwiseXor((Stdlib.Int64.bitwiseNot(x)), x)
+let bitwise_complement_xor_left (x: Int64) : Int64 = Stdlib.BitwiseXor.bitwiseXor((Stdlib.BitwiseNot.bitwiseNot(x)), x)
 bitwise_complement_xor_left(42s64) = -1s64 disable_opt_inline=true
 bitwise_complement_xor_left (-9223372036854775808s64) = -1s64 disable_opt_inline=true
 
 // bitwise_complement_preserves_reused_not
 let bitwise_complement_preserves_reused_not (x: Int64) : (Int64 * Int64) =
-  let complemented = Stdlib.Int64.bitwiseNot(x) in
-  (Stdlib.Int64.bitwiseAnd(x, complemented), complemented)
+  let complemented = Stdlib.BitwiseNot.bitwiseNot(x) in
+  (Stdlib.BitwiseAnd.bitwiseAnd(x, complemented), complemented)
 bitwise_complement_preserves_reused_not(42s64) = (0s64, -43s64) disable_opt_inline=true
 bitwise_complement_preserves_reused_not (-9223372036854775808s64) = (0s64, 9223372036854775807s64) disable_opt_inline=true
 

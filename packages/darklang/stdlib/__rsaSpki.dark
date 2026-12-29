@@ -8,20 +8,20 @@ let __lengthBytes(data: Bytes, index: Int64, remaining: Int64, limit: Int64, val
   if remaining == 0 then Some((index, value))
   else if index >= limit || value > 1048576 then None
   else Stdlib.__RsaSpki.__lengthBytes(data, index + 1, remaining - 1,
-         limit, value * 256 + Stdlib.Blob.__getByte(data, index))
+         limit, value * 256 + Stdlib.__Bytes.__getByte(data, index))
 
 // Returns the content start and exclusive end, bounded by the containing TLV.
 let __tlv(data: Bytes, offset: Int64, limit: Int64, tag: Int64): Stdlib.Option.Option<(Int64 * Int64)> =
-  if offset < 0 || limit > Stdlib.Blob.__byteLength(data)
-     || offset + 2 > limit || Stdlib.Blob.__getByte(data, offset) != tag then None
+  if offset < 0 || limit > Stdlib.__Bytes.__byteLength(data)
+     || offset + 2 > limit || Stdlib.__Bytes.__getByte(data, offset) != tag then None
   else
-    let first = Stdlib.Blob.__getByte(data, offset + 1) in
+    let first = Stdlib.__Bytes.__getByte(data, offset + 1) in
     let parsed =
       if first < 128 then Some((offset + 2, first))
       else
         let count = first - 128 in
         if count == 0 || count > 4 || offset + 2 + count > limit
-           || Stdlib.Blob.__getByte(data, offset + 2) == 0 then None
+           || Stdlib.__Bytes.__getByte(data, offset + 2) == 0 then None
         else Stdlib.__RsaSpki.__lengthBytes(data, offset + 2, count, limit, 0) in
     match parsed with
     | None -> None
@@ -34,9 +34,9 @@ let __algorithm(data: Bytes, start: Int64, end_: Int64): Bool =
   match Stdlib.__RsaSpki.__tlv(data, start, end_, 6) with
   | None -> false
   | Some((oidStart, oidEnd)) ->
-    let oid = Stdlib.Blob.slice(data, oidStart,
+    let oid = Stdlib.__Bytes.slice(data, oidStart,
                 oidEnd - oidStart) in
-    if Stdlib.Blob.toHex(oid) != "2A864886F70D010101" then false
+    if Stdlib.__Bytes.toHex(oid) != "2A864886F70D010101" then false
     else
       match Stdlib.__RsaSpki.__tlv(data, oidEnd, end_, 5) with
       | Some((nullStart, nullEnd)) -> nullStart == nullEnd && nullEnd == end_
@@ -48,15 +48,15 @@ let __positiveInteger(data: Bytes, offset: Int64, limit: Int64): Stdlib.Option.O
   | Some((start, end_)) ->
     if start == end_ then None
     else
-      let first = Stdlib.Blob.__getByte(data, start) in
+      let first = Stdlib.__Bytes.__getByte(data, start) in
       let contentStart =
         if first == 0 then
-          if start + 1 == end_ || Stdlib.Blob.__getByte(data, start + 1) < 128
+          if start + 1 == end_ || Stdlib.__Bytes.__getByte(data, start + 1) < 128
           then -1 else start + 1
         else if first >= 128 then -1
         else start in
       if contentStart < 0 then None
-      else Some((Stdlib.Blob.slice(data, contentStart,
+      else Some((Stdlib.__Bytes.slice(data, contentStart,
                     end_ - contentStart), end_))
 
 let __rsaKey(data: Bytes, offset: Int64, limit: Int64): Stdlib.Option.Option<Stdlib.__RsaSpki.PublicKey> =
@@ -71,19 +71,19 @@ let __rsaKey(data: Bytes, offset: Int64, limit: Int64): Stdlib.Option.Option<Std
         match Stdlib.__RsaSpki.__positiveInteger(data, exponentStart, end_) with
         | None -> None
         | Some((exponent, keyEnd)) ->
-          let nLength = Stdlib.Blob.__byteLength(modulus) in
-          let eLength = Stdlib.Blob.__byteLength(exponent) in
+          let nLength = Stdlib.__Bytes.__byteLength(modulus) in
+          let eLength = Stdlib.__Bytes.__byteLength(exponent) in
           if keyEnd != end_ || nLength < 256 || nLength > 1024
-             || Stdlib.Blob.__getByte(modulus, 0) < 128
-             || Stdlib.Blob.__getByte(modulus, nLength - 1) % 2 == 0
+             || Stdlib.__Bytes.__getByte(modulus, 0) < 128
+             || Stdlib.__Bytes.__getByte(modulus, nLength - 1) % 2 == 0
              || eLength == 0 || eLength > 4
-             || Stdlib.Blob.__getByte(exponent, 0) == 0
-             || Stdlib.Blob.__getByte(exponent, eLength - 1) % 2 == 0
-             || (eLength == 1 && Stdlib.Blob.__getByte(exponent, 0) < 3) then None
+             || Stdlib.__Bytes.__getByte(exponent, 0) == 0
+             || Stdlib.__Bytes.__getByte(exponent, eLength - 1) % 2 == 0
+             || (eLength == 1 && Stdlib.__Bytes.__getByte(exponent, 0) < 3) then None
           else Some(Stdlib.__RsaSpki.PublicKey { modulus = modulus, exponent = exponent })
 
 let parse(spki: Bytes): Stdlib.Result.Result<Stdlib.__RsaSpki.PublicKey, String> =
-  let length = Stdlib.Blob.__byteLength(spki) in
+  let length = Stdlib.__Bytes.__byteLength(spki) in
   if length > 1100 then Error("Invalid RSA SubjectPublicKeyInfo")
   else
     match Stdlib.__RsaSpki.__tlv(spki, 0, length, 48) with
@@ -101,7 +101,7 @@ let parse(spki: Bytes): Stdlib.Result.Result<Stdlib.__RsaSpki.PublicKey, String>
             | None -> Error("Invalid RSA SubjectPublicKeyInfo")
             | Some((bitStart, bitEnd)) ->
               if bitEnd != end_ || bitStart >= bitEnd
-                 || Stdlib.Blob.__getByte(spki, bitStart) != 0 then
+                 || Stdlib.__Bytes.__getByte(spki, bitStart) != 0 then
                 Error("Invalid RSA SubjectPublicKeyInfo")
               else
                 match Stdlib.__RsaSpki.__rsaKey(spki, bitStart + 1, bitEnd) with

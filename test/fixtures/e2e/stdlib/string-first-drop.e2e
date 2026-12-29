@@ -16,4 +16,4 @@ Stdlib.String.first("abc", (-1s64)) = ""
 Stdlib.String.dropFirst("abc", (-1s64)) = "abc"
 Stdlib.String.first("", 2s64) = ""
 Stdlib.String.dropFirst("", 2s64) = ""
-let text = Stdlib.String.join((Stdlib.List.map((Stdlib.List.range(1s64, 20000s64)), (fun i -> "w" + Stdlib.Int64.toString(i)))), " ") in (Stdlib.String.first(text, 5s64), Stdlib.String.length (Stdlib.String.dropFirst(text, 5s64)) == Stdlib.String.length(text) - 5s64) = ("w1 w2", true)
+let text = Stdlib.String.join((Stdlib.List.map((Stdlib.List.range(1s64, 20000s64)), (fun i -> "w" + Stdlib.display(i)))), " ") in (Stdlib.String.first(text, 5s64), Stdlib.String.length (Stdlib.String.dropFirst(text, 5s64)) == Stdlib.String.length(text) - 5s64) = ("w1 w2", true)

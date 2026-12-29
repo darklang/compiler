@@ -33,7 +33,6 @@ val isBuiltinUnwrapName : string -> bool
 val isRuntimeFailureName : string -> bool
 val isBuiltinTestNanName : string -> bool
 val isBuiltinTestInfinityName : string -> bool
-val isBuiltinBlobEmptyName : string -> bool
 val isNeverType : AST.semanticType -> bool
 val isKnownFailureConstructorExpr : AST.expr -> bool
 val isKnownUnwrapFailureExpr : AST.expr StringOrder.Map.t -> AST.expr -> bool

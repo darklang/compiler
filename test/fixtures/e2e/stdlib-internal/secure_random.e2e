@@ -1,11 +1,11 @@
 // secure_random.e2e - OS entropy returns the requested bytes or a recoverable error.
 
-(Stdlib.Crypto.__secureRandomBytes(32s64) |> Stdlib.Result.map(Stdlib.Blob.length))
+(Stdlib.Crypto.__secureRandomBytes(32s64) |> Stdlib.Result.map(Stdlib.Bytes.length))
   = Ok(32s64)
 
-(Stdlib.Crypto.__secureRandomBytes(256s64) |> Stdlib.Result.map(Stdlib.Blob.length))
+(Stdlib.Crypto.__secureRandomBytes(256s64) |> Stdlib.Result.map(Stdlib.Bytes.length))
   = Ok(256s64)
 
 Stdlib.Crypto.__secureRandomBytes (-1s64) = Error("Secure random length must be between 0 and 256")
 Stdlib.Crypto.__secureRandomBytes(257s64) = Error("Secure random length must be between 0 and 256")
-(Stdlib.Crypto.__secureRandomBytes(0s64) |> Stdlib.Result.map(Stdlib.Blob.length)) = Ok(0s64)
+(Stdlib.Crypto.__secureRandomBytes(0s64) |> Stdlib.Result.map(Stdlib.Bytes.length)) = Ok(0s64)

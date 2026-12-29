@@ -19,13 +19,13 @@ let handler (req: Stdlib.Http.Request) : Stdlib.Http.Response =
     let path = Stdlib.HttpServer.getPath(req) in
     if path == "/echo" then Stdlib.Http.success(req.body)
     else if path == "/inspect" then
-        Stdlib.Http.responseWithText((req.url + "|" + Stdlib.HttpServer.getMethod(req)), 200)
+        Stdlib.Http.responseWithText((req.url + "|" + Stdlib.HttpServer.__getMethod(req)), 200)
     else if path == "/headers" then
         Stdlib.Http.responseWithHeaders((Stdlib.Utf8.encode("headers")),
             [("sErVeR", "custom"), ("strict-transport-security", "custom-hsts"),
              ("Set-Cookie", "a=1"), ("Set-Cookie", "b=2")], 200)
     else if path == "/invalid" then
-        Stdlib.Http.responseWithHeaders(Stdlib.Blob.empty, [("X-Bad", "unsafe\\r\\nvalue")], 200)
+        Stdlib.Http.responseWithHeaders(Stdlib.__Bytes.empty, [("X-Bad", "unsafe\\r\\nvalue")], 200)
     else if path == "/big" then
         Stdlib.Http.success (Stdlib.Utf8.encode (Stdlib.String.join((Stdlib.List.repeat(70, (Stdlib.String.repeat("b", 1000)))), "")))
     else if path == "/close" then
