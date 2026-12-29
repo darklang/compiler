@@ -116,6 +116,7 @@ let getUsedVRegs instr =
   | LIR.PrintHeapString reg -> regToVReg reg |> Option.to_list
   | LIR.RawAlloc (_, numBytes) -> regToVReg numBytes |> Option.to_list
   | LIR.MappedAlloc (_, numBytes) -> regToVReg numBytes |> Option.to_list
+  | LIR.RefCountDecField (ptr, _, _)
   | LIR.RawFree ptr | LIR.RecycleFixedBlock (ptr, _) ->
       regToVReg ptr |> Option.to_list
   | LIR.RawFreeSized (ptr, size) ->
@@ -213,7 +214,7 @@ let getDefinedVReg instr =
   | LIR.RawGet (dest, _, _) -> regToVReg dest
   | LIR.RawGetByte (dest, _, _) -> regToVReg dest
   | LIR.RawFree _ -> None
-  | LIR.RawFreeSized _ | LIR.RecycleFixedBlock _ -> None
+  | LIR.RawFreeSized _ | LIR.RecycleFixedBlock _ | LIR.RefCountDecField _ -> None
   | LIR.MappedFree _ -> None
   | LIR.RawWriteWord _ -> None
   | LIR.RawWriteByte _ -> None

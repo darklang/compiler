@@ -261,6 +261,8 @@ type instr =
   | MappedAlloc of reg * reg
   | RawFree of reg
   | RawFreeSized of reg * reg
+  (* Release one field loaded from a dead fixed block. *)
+  | RefCountDecField of reg * int * MemoryModel.rcReleasePlan
   (* The payload is dead and its fields have been released. *)
   | RecycleFixedBlock of reg * int
   | MappedFree of reg

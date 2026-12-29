@@ -648,7 +648,8 @@ let translateProgram ?profile ?(os = Platform.Linux)
     |> StringOrder.Map.bindings
     |> List.concat_map (fun (label, (payloadSize, releasePlan)) ->
         match
-          FixedBlockDestruction.makeFunction label payloadSize releasePlan
+          FixedBlockDestruction.makeFunction ~physicalRoot:LIR.X7 label payloadSize
+            releasePlan
         with
         | None ->
             generateFreeHelper enableLeakCheck recordRegistry sumShapeRegistry

@@ -18,7 +18,12 @@ let translateFunction ?(os = Platform.Linux) ?(destructionHelper = false)
     Option.bind profileIds (StringOrder.Map.find_opt func.LIR.name)
   in
   let epilogueLabel = "_epilogue_" ^ func.LIR.name in
-  let prologue = genPrologue func.LIR.stackSize func.LIR.usedCalleeSaved in
+  let frameless =
+    destructionHelper && func.LIR.stackSize = 0 && func.LIR.usedCalleeSaved = []
+  in
+  let prologue =
+    if frameless then [] else genPrologue func.LIR.stackSize func.LIR.usedCalleeSaved
+  in
   (* Float parameter setup: the register allocator inserts FMov instructions
     at the start of the entry block (e.g., "D1 <- FMov(D0)"). These are
     handled by the FMov case in translateInstr. No extra codegen needed. *)
@@ -81,9 +86,7 @@ let translateFunction ?(os = Platform.Linux) ?(destructionHelper = false)
       in
       let funcLabel =
         let label = X86_64.Label func.LIR.name in
-        if destructionHelper then
-          (* Native decrement callers pass the dead block in RDX. *)
-          [ label; X86_64.MOV_reg (X86_64.RAX, X86_64.RDX) ]
+        if destructionHelper then [ label ]
         else [ X64ClosureReferenceCounts.payloadMarker func; label ]
       in
       (* Generate leak check report for _start exit. *)
@@ -95,7 +98,7 @@ let translateFunction ?(os = Platform.Linux) ?(destructionHelper = false)
       let epilogue =
         [ X86_64.Label epilogueLabel ]
         @ exitHook
-        @ genEpilogue func.LIR.stackSize func.LIR.usedCalleeSaved
+        @ (if frameless then [] else genEpilogue func.LIR.stackSize func.LIR.usedCalleeSaved)
         @
         if func.LIR.name = "_start" then
           (* _start: report leaks then exit(0). *)

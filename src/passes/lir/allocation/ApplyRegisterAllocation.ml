@@ -799,6 +799,9 @@ let applyOne arch mapping instr =
   | LIR.RawFree ptr ->
       let ptrReg, ptrLoads = loadSpilled mapping ptr LIR.X12 in
       ptrLoads @ [ LIR.RawFree ptrReg ]
+  | LIR.RefCountDecField (base, offset, plan) ->
+      let baseReg, loads = loadSpilled mapping base LIR.X12 in
+      loads @ [ LIR.RefCountDecField (baseReg, offset, plan) ]
   | LIR.RecycleFixedBlock (ptr, size) ->
       let ptrReg, ptrLoads = loadSpilled mapping ptr LIR.X12 in
       ptrLoads @ [ LIR.RecycleFixedBlock (ptrReg, size) ]

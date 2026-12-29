@@ -54,3 +54,7 @@ val emitRecycleFixedBlock :
   LIR.reg ->
   int ->
   (X86_64.instr list, string) result
+
+val emitRefCountDecField :
+  X64CodeGenTypes.funcCtx -> LIR.reg -> int -> MemoryModel.rcReleasePlan ->
+  (X86_64.instr list, string) result

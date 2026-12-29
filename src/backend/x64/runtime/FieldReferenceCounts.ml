@@ -158,6 +158,7 @@ let emitRecycleFixedBlock ctx addr payloadSize =
         [ X.PUSH X.RCX ]
         @ recycleFixedBlock ctx addrReg X.RCX payloadSize
         @ [ X.POP X.RCX ]
+      else if addrReg = X.RDX then recycleFixedBlock ctx addrReg X.RCX payloadSize
       else recycleFixedBlock ctx addrReg scratch payloadSize)
 
 let rec genFieldReleases freeHelper recursiveHelperLabel preserveRegisters ctx
@@ -311,6 +312,14 @@ and genFreeBlock freeHelper recursiveHelperLabel preserveRegisters ctx
   genFixedBlockFieldReleases freeHelper recursiveHelperLabel preserveRegisters
     ctx releasePlan
   @ recycleFixedBlock ctx X.RDX X.RCX payloadSize
+
+let emitRefCountDecField ctx base offset plan =
+  resolveReg base
+  |> Result.map (fun baseReg ->
+      if baseReg <> X.RDX then
+        Crash.crash "x64 fixed-block destruction must receive its root in RDX";
+      genFieldReleases freeHelperLabel recursiveNominalRefCountDecHelperLabel
+        true ctx [ MemoryModel.FieldRelease (offset, plan) ])
 
 let noFreeHelper _ _ = None
 

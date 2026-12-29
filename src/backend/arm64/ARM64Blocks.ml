@@ -189,6 +189,7 @@ let lirInstructionCaseNames =
     "X64Rem";
     "X64FloatHeapLoad";
     "RecycleFixedBlock";
+    "RefCountDecField";
   |]
 
 let readLirInstructionTag = function
@@ -282,6 +283,7 @@ let readLirInstructionTag = function
   | LIR.RawFree _ -> 87
   | LIR.RawFreeSized _ -> 103
   | LIR.RecycleFixedBlock _ -> 108
+  | LIR.RefCountDecField _ -> 109
   | LIR.StringAppendOwned _ -> 104
   | LIR.PopCount64 _ -> 105
   | LIR.X64Rem _ -> 106

@@ -803,7 +803,7 @@ let foldRegUses folder state instr =
       folder state src
   | Add (_, left, right) | Sub (_, left, right) | Cmp (left, right) ->
       foldOperandRegUse folder (folder state left) right
-  | RecycleFixedBlock (reg, _) -> folder state reg
+  | RefCountDecField (reg, _, _) | RecycleFixedBlock (reg, _) -> folder state reg
   | RawFreeSized (left, right) -> folder (folder state left) right
   | Mul (_, left, right)
   | Sdiv (_, left, right)

@@ -40,18 +40,18 @@ let fieldRelease field plan =
   | RecursiveRelease _ | DynamicBufferRelease (FixedSizeRoot _) ->
       Crash.crash "Unsupported field of a fixed-block LIR destroyer"
 
-let makeFunction name size = function
-  | RootRelease (payloadSize, GenericHeap, FixedBlockPayloadRelease (_, fields))
-    when payloadSize = size && List.for_all supportedField fields ->
-      let root = LIR.Virtual 0 in
-      let blockLabel suffix = LIR.Label (name ^ "_" ^ suffix) in
-      let entry = blockLabel "entry" in
-      let addBlock label instrs terminator =
-        LIR.LabelMap.add label { LIR.label; instrs; terminator }
-      in
-      let blocks, label, reversed =
-        List.fold_left
-          (fun (blocks, label, reversed) (index, FieldRelease (offset, plan)) ->
+(* ARM64 expands field releases into ordinary LIR so the allocator can keep
+   the loaded field and the surviving root live across the native operations.
+   x64 can fuse the same field operation with its existing small call sequence. *)
+let expandFields blockLabel root entry instructions =
+  let addBlock label instrs terminator =
+    LIR.LabelMap.add label { LIR.label; instrs; terminator }
+  in
+  let blocks, label, reversed =
+    List.fold_left
+      (fun (blocks, label, reversed) (index, instruction) ->
+        match instruction with
+        | LIR.RefCountDecField (_, offset, plan) -> (
             let field = LIR.Virtual (index + 1) in
             match fieldRelease field plan with
             | None -> (blocks, label, reversed)
@@ -71,13 +71,37 @@ let makeFunction name size = function
                   |> addBlock drop [ release ] (LIR.Jump next)
                 in
                 (blocks, next, []))
-          (LIR.LabelMap.empty, entry, [])
-          (List.mapi (fun index field -> (index, field)) fields)
+        | instruction -> (blocks, label, instruction :: reversed))
+      (LIR.LabelMap.empty, entry, [])
+      (List.mapi (fun index instruction -> (index, instruction)) instructions)
+  in
+  addBlock label (List.rev reversed) LIR.Ret blocks
+
+let makeFunction ?physicalRoot name size = function
+  | RootRelease (payloadSize, GenericHeap, FixedBlockPayloadRelease (_, fields))
+    when payloadSize = size && List.for_all supportedField fields ->
+      let root, typedParams =
+        match physicalRoot with
+        | None ->
+            let root = LIR.Virtual 0 in
+            (root, [ { LIR.reg = root; typ = AST.TInternalRawPtr } ])
+        | Some reg -> (LIR.Physical reg, [])
+      in
+      let blockLabel suffix = LIR.Label (name ^ "_" ^ suffix) in
+      let entry = blockLabel "entry" in
+      let instrs =
+        List.map
+          (fun (FieldRelease (offset, plan)) ->
+            LIR.RefCountDecField (root, offset, plan))
+          fields
+        @ [ LIR.RecycleFixedBlock (root, size) ]
       in
       let blocks =
-        addBlock label
-          (List.rev (LIR.RecycleFixedBlock (root, size) :: reversed))
-          LIR.Ret blocks
+        match physicalRoot with
+        | None -> expandFields blockLabel root entry instrs
+        | Some _ ->
+            LIR.LabelMap.singleton entry
+              { LIR.label = entry; instrs; terminator = LIR.Ret }
       in
       Some
         {
@@ -85,7 +109,7 @@ let makeFunction name size = function
              standalone CFGs never enter the program's function-ID table. *)
           LIR.id = AST.functionId 0L;
           name;
-          typedParams = [ { LIR.reg = root; typ = AST.TInternalRawPtr } ];
+          typedParams;
           cfg = { LIR.entry; blocks };
           stackSize = 0;
           usedCalleeSaved = [];
