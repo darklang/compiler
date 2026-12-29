@@ -87,6 +87,7 @@ let testRecordAllocationStartsFieldsAtOffsetZero () =
   let ctx =
     RcTypeFacts.create StringOrder.Map.empty StringOrder.Map.empty
       StringOrder.Map.empty FunctionIdMap.empty StringOrder.Map.empty
+      StringOrder.Map.empty StringOrder.Map.empty
   in
   let* ssa = SSAOwnershipTestHelpers.construct ctx func in
   let* lowered =
@@ -151,6 +152,7 @@ let testNestedTerminalBranchesHaveNoInventedReturn () =
   let ctx =
     RcTypeFacts.create StringOrder.Map.empty StringOrder.Map.empty
       StringOrder.Map.empty contexts StringOrder.Map.empty
+      StringOrder.Map.empty StringOrder.Map.empty
   in
   let* ssa = SSAOwnershipTestHelpers.construct ctx func in
   let* lowered =

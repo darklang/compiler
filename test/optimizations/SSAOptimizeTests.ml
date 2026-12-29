@@ -28,6 +28,7 @@ let optimizeFunction (context : optimizeContext) options func =
   let typeContext =
     RcTypeFacts.create StringOrder.Map.empty StringOrder.Map.empty
       context.sumShapeReg FunctionIdMap.empty StringOrder.Map.empty
+      StringOrder.Map.empty StringOrder.Map.empty
   in
   let* ssa = SSAOwnershipTestHelpers.construct typeContext func in
   match SSAOptimization.optimizeFunctions context options [ ssa ] with

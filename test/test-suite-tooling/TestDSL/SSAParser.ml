@@ -153,6 +153,7 @@ let parseSSA text =
   let context =
     F.create StringOrder.Map.empty StringOrder.Map.empty StringOrder.Map.empty
       FunctionIdMap.empty StringOrder.Map.empty
+      StringOrder.Map.empty StringOrder.Map.empty
   in
   let* context =
     List.fold_left
