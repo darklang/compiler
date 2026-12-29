@@ -438,28 +438,42 @@ type aggregateJoin = {
 (* Keep common fields as ordinary block arguments when every incoming value
    is a known fixed aggregate and the merged value is only read by projection. *)
 let scalarizeAggregateJoins (func : S.functionDef) =
+  let candidates =
+    S.LabelMap.filter_map
+      (fun _ (block : S.block) ->
+        let parameters =
+          List.mapi
+            (fun index (param : A.typedParam) ->
+              match param.A.typ with
+              | AST.TTuple types when List.for_all E.isScalarType types ->
+                  Some (index, param)
+              | AST.TRecord _ -> Some (index, param)
+              | _ -> None)
+            block.S.parameters
+          |> List.filter_map Fun.id
+        in
+        if parameters = [] then None else Some parameters)
+      func.S.blocks
+  in
   let incoming =
-    S.LabelMap.fold
-      (fun label (block : S.block) incoming ->
-        match block.S.terminator with
-        | S.Jump (target, args) ->
-            S.LabelMap.update target
-              (fun previous ->
-                Some ((label, args) :: Option.value ~default:[] previous))
-              incoming
-        | _ -> incoming)
-      func.S.blocks S.LabelMap.empty
+    if S.LabelMap.is_empty candidates then S.LabelMap.empty
+    else
+      S.LabelMap.fold
+        (fun label (block : S.block) incoming ->
+          match block.S.terminator with
+          | S.Jump (target, args) when S.LabelMap.mem target candidates ->
+              S.LabelMap.update target
+                (fun previous ->
+                  Some ((label, args) :: Option.value ~default:[] previous))
+                incoming
+          | _ -> incoming)
+        func.S.blocks S.LabelMap.empty
   in
   if
     not
       (S.LabelMap.exists
-         (fun label (block : S.block) ->
-           block.S.parameters <> []
-           &&
-           match S.LabelMap.find_opt label incoming with
-           | Some (_ :: _ :: _) -> true
-           | _ -> false)
-         func.S.blocks)
+         (fun _ edges -> match edges with _ :: _ :: _ -> true | _ -> false)
+         incoming)
   then func
   else
     let operations = allOperations func in
@@ -537,17 +551,10 @@ let scalarizeAggregateJoins (func : S.functionDef) =
     in
     let plans, _, types, rewritten =
       S.LabelMap.fold
-        (fun label (block : S.block) ((plans, vars, types, rewritten) as state)
-           ->
+        (fun label parameters ((plans, vars, types, rewritten) as state) ->
           match S.LabelMap.find_opt label incoming with
           | Some (_ :: _ :: _ as incoming) -> (
-              match
-                plan
-                  (List.mapi
-                     (fun index param -> (index, param))
-                     block.S.parameters)
-                  incoming
-              with
+              match plan parameters incoming with
               | None -> state
               | Some (parameter, fieldTypes, incomingFields, projections) ->
                   let fields, vars, types =
@@ -568,7 +575,7 @@ let scalarizeAggregateJoins (func : S.functionDef) =
                   in
                   (S.LabelMap.add label plan plans, vars, types, rewritten))
           | _ -> state)
-        func.S.blocks
+        candidates
         ( S.LabelMap.empty,
           S.freshValueGenerator func,
           func.S.freshValueTypes,
