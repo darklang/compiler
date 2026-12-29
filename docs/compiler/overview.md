@@ -145,8 +145,10 @@ excludes test declarations and trait implementations, so an imported
 `Show` implementation cannot affect a local trait with the same signature.
 
 The CLI checks its application scope separately with test sources excluded.
-Each test file prepares its own specializations and preambles before the
-corresponding batches.
+Each test file checks its preambles before compiling the corresponding
+batches. A preamble can request a library specialization for a local type.
+The runner adds the generated function names and IDs to the checked preamble
+and uses the local specializations it already computed.
 Lowering produces direct-call facts for later callers. Each program runs
 code generation on its reachable functions.
 

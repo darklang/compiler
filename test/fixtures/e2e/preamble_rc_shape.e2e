@@ -7,3 +7,10 @@ let preambleRecordList (): List<PreambleIdentityRecord> =
   Stdlib.List.singleton<PreambleIdentityRecord> (PreambleIdentityRecord { value = "managed" })
 
 Stdlib.List.length (preambleRecordList ()) = 1s64
+
+// A local generic can be the only caller that demands a library specialization.
+type PreambleItem = { label: String }
+let wrapPreambleItem<'a> (item: 'a) : List<'a> = Stdlib.List.singleton(item)
+let makePreambleItems () : List<PreambleItem> = wrapPreambleItem (PreambleItem { label = "kept" })
+
+match makePreambleItems () with | [item] -> item.label | _ -> "missing" = "kept"

@@ -362,8 +362,6 @@ type preambleBuildSpec = {
 }
 
 type preamblePlan = {
-  spec : preambleBuildSpec;
-  tests : e2eTest list;
   analysis : CC.preambleAnalysis option;
   specialization : SI.specializationResult;
   stdlibSpecs : SI.SpecSet.t;
@@ -739,8 +737,6 @@ let buildPreamblePlan (stdlib : CC.stdlibResult) (spec : preambleBuildSpec)
       in
       Ok
         {
-          spec;
-          tests;
           analysis;
           specialization;
           stdlibSpecs;
@@ -849,41 +845,25 @@ let buildSuiteContexts stdlib tests passTimingRecorder =
                       callGraphSummaries = FunctionIdMap.empty;
                       symbolicCallGraph = FunctionIdMap.empty;
                     }
-              | Some analysis when SI.SpecSet.is_empty plan.stdlibSpecs ->
+              | Some analysis ->
+                  (* Specialization adds generated function names to the shared
+                     base. Carry those identities into the checked preamble
+                     while keeping its own declarations and trait lookup. *)
+                  let symbols =
+                    CheckedAST.functionsAddedSince
+                      (Some stdlib.CC.context.CC.symbols)
+                      specialized.CC.context.CC.symbols
+                    |> List.fold_left
+                         (fun symbols (id, name) ->
+                           CheckedAST.registerGeneratedFunction name id symbols)
+                         plan.specialization.SI.symbols
+                  in
                   PreambleCompilation.buildPreambleContextFromAnalysis
-                    specialized analysis plan.specialization recorder
+                    specialized analysis { plan.specialization with SI.symbols }
+                    recorder
                   |> Result.map snd
                   |> Result.map_error (fun e ->
-                      "Preamble build error (" ^ plan.spec.sourceFile ^ "): "
-                      ^ e)
-              | Some _ ->
-                  (let* analysis =
-                     analyzePreambleForPlan specialized plan.spec plan.tests
-                   in
-                   let analysis =
-                     match analysis with
-                     | Some a -> a
-                     | None ->
-                         Crash.crash
-                           "A nonempty preamble disappeared during \
-                            specialization"
-                   in
-                   let specs =
-                     SI.SpecMap.fold
-                       (fun key _ acc -> SI.SpecSet.add key acc)
-                       plan.specialization.SI.specRegistry SI.SpecSet.empty
-                   in
-                   let* specialization =
-                     Monomorphization.specializeFromSpecs
-                       (CheckedAST.programSymbols analysis.CC.typedAST)
-                       analysis.CC.genericFuncDefs specs
-                   in
-                   PreambleCompilation.buildPreambleContextFromAnalysis
-                     specialized analysis specialization recorder)
-                  |> Result.map snd
-                  |> Result.map_error (fun e ->
-                      "Preamble build error (" ^ plan.spec.sourceFile ^ "): "
-                      ^ e)
+                      "Preamble build error (" ^ fst key ^ "): " ^ e)
             in
             Result.map
               (fun ctx ->
