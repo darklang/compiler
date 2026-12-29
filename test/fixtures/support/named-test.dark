@@ -11,7 +11,7 @@ module Darklang.Stdlib.Test =
     let failures = Stdlib.List.fold(tests, [], (fun messages test ->
       match test with
       | Pass -> messages
-      | Fail failures ->
+      | Fail(failures) ->
         if failures == [] then Stdlib.List.concat(messages, ["Assertion failed"])
         else Stdlib.List.concat(messages, failures)))
     if failures == [] then Result.Pass else Result.Fail(failures)

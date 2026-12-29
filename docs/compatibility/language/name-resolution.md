@@ -49,6 +49,7 @@ Candidates at the same winning precedence are sorted by rendered identity.
 | `Case` | constructor expression | cases in two declaring types | ambiguous, ordered identities | parity |
 | `T.Case` | constructor expression | exact declaring type/case | constructor identity | parity |
 | `Case` | constructor pattern | cases in several types | scrutinee type selects identity | parity |
+| `T.Case(value)` | constructor pattern | exact declaring type and case | the type must match the scrutinee | parity |
 | `T` | type | one user type identity | user type | parity |
 | `A.T` | type | exact qualified user type | user type | parity |
 | repeated function/type declaration | same category and qualified location in one source batch | direct declaration prepass | duplicate rejected | current compiler difference; `WrittenDeclarations.ml` |

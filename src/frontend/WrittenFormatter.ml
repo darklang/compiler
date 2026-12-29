@@ -858,13 +858,13 @@ and matchPattern (value : WrittenTypes.matchPattern) =
           (fun _ -> "") field3;
         ]
   | WrittenTypes.MPUnit field0 -> union "MPUnit" [ (fun _ -> "") field0 ]
-  | WrittenTypes.MPEnum (field0, field1, field2) ->
+  | WrittenTypes.MPEnum (range, owner, (nameRange, name), fields) ->
       union "MPEnum"
         [
-          (fun _ -> "") field0;
-          (let part0, part1 = field1 in
-           tuple [ (fun _ -> "") part0; quoted part1 ]);
-          list (fun item -> matchPattern item) field2;
+          (fun _ -> "") range;
+          option qualifiedTypeIdentifier owner;
+          tuple [ (fun _ -> "") nameRange; quoted name ];
+          list matchPattern fields;
         ]
   | WrittenTypes.MPTuple (field0, field1, field2, field3, field4, field5, field6)
     ->
@@ -929,8 +929,6 @@ and matchPattern (value : WrittenTypes.matchPattern) =
   | WrittenTypes.MPDecimal (field0, field1, field2) ->
       union "MPDecimal"
         [ (fun _ -> "") field0; Z.to_string field1; string_of_int field2 ]
-  | WrittenTypes.MPUnsupported (field0, field1) ->
-      union "MPUnsupported" [ (fun _ -> "") field0; quoted field1 ]
   | WrittenTypes.MPError field0 -> union "MPError" [ (fun _ -> "") field0 ]
 
 and infix (value : WrittenTypes.infix) =

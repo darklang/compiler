@@ -64,3 +64,8 @@ module ParseError =
 
   let __withOuter(path: List<Stdlib.Json.ParseError.JsonPath.Part.Part>, part: Stdlib.Json.ParseError.JsonPath.Part.Part): List<Stdlib.Json.ParseError.JsonPath.Part.Part> =
       Stdlib.List.reverse(Stdlib.List.push(Stdlib.List.reverse(path), part))
+
+
+  impl Display for Stdlib.Json.ParseError.ParseError =
+    let display(error: Stdlib.Json.ParseError.ParseError): String =
+      Stdlib.Json.ParseError.toString(Stdlib.Json.__displayBranch(), error)

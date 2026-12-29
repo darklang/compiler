@@ -7,7 +7,7 @@ val onceBase = 5s64
 val onceSum = Stdlib.List.fold(onceTable, onceBase, (fun acc i -> acc + i))
 let onceAt (i: Int64) : Int64 =
   match Stdlib.List.getAt(onceAlias, i) with
-  | Some v -> v
+  | Some(v) -> v
   | None -> -1s64
 let onceLoop (n: Int64) (acc: Int64) : Int64 =
   if n == 0s64 then acc else onceLoop((n - 1s64), (acc + onceAt (n % 8s64)))

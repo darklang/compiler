@@ -1,8 +1,8 @@
 // quic_transport_close.e2e - Authenticated stream violations close from the post-send packet state.
 let transportClose (mode: Int64) : Bool =
   let secret = Stdlib.String.toBlob (Stdlib.String.repeat("s", 32s64)) in
-  let keys = match Stdlib.__QuicCrypto.derive(secret) with | Ok keys -> keys | Error _ -> Builtin.crash("Test keys") in
-  let encode = fun id offset bytes fin -> match Stdlib.__QuicApplication.stream(id, offset, (Stdlib.String.toBlob(bytes)), fin) with | Ok frame -> frame | Error _ -> Builtin.crash("Test frame") in
+  let keys = match Stdlib.__QuicCrypto.derive(secret) with | Ok(keys) -> keys | Error(_) -> Builtin.crash("Test keys") in
+  let encode = fun id offset bytes fin -> match Stdlib.__QuicApplication.stream(id, offset, (Stdlib.String.toBlob(bytes)), fin) with | Ok(frame) -> frame | Error(_) -> Builtin.crash("Test frame") in
   let payload =
     if mode == 0s64 then Stdlib.Blob.concat([encode(0s64, 0s64, "abc", true), encode(0s64, 2s64, "", true)])
     else if mode == 1s64 then encode(0s64, 65536s64, "a", false)
@@ -10,7 +10,7 @@ let transportClose (mode: Int64) : Bool =
     else if mode == 3s64 then encode(128s64, 0s64, "a", false)
     else if mode == 4s64 then encode(3s64, 0s64, "a", false)
     else Stdlib.Blob.concat([encode(0s64, 0s64, "abc", true), encode(0s64, 0s64, "abc", true)]) in
-  let wire = match Stdlib.__QuicPacket.sealShort(keys, (Stdlib.String.toBlob("serverID")), false, payload, 0s64) with | Ok wire -> wire | Error _ -> Builtin.crash("Test packet") in
+  let wire = match Stdlib.__QuicPacket.sealShort(keys, (Stdlib.String.toBlob("serverID")), false, payload, 0s64) with | Ok(wire) -> wire | Error(_) -> Builtin.crash("Test packet") in
   let peer = Stdlib.__Datagram.Endpoint { address = [127s64, 0s64, 0s64, 1s64], port = 443s64 } in
   let packets = Stdlib.Stream.__cellNew<List<Blob>>([]) in
   let life = Stdlib.Stream.__new((fun _unit -> Some ()), (fun _unit -> ())) in
@@ -22,9 +22,9 @@ let transportClose (mode: Int64) : Bool =
     maxStreamsBidi = 32s64, maxStreamsUni = 3s64, ackDelayExponent = 3s64, maxAckDelay = 25s64, disableActiveMigration = true, activeConnectionIdLimit = 2s64, preferredAddress = None } in
   let ready = Stdlib.__QuicServer.Ready { socket = socket, peer = peer, routing = Stdlib.__QuicHandshakePacket.Routing { source = Stdlib.String.toBlob("serverID"), destination = Stdlib.String.toBlob("clientID"), token = Stdlib.Blob.empty },
     authenticated = Stdlib.__QuicServerTls.Ready { send = keys, receive = keys, sendSecret = secret, receiveSecret = secret, parameters = parameters }, pending = [] } in
-  let initial = match Stdlib.__QuicConnection.fromServer(ready, (Stdlib.__Network.ShutdownSignals { lifecycle = life })) with | Ok state -> state | Error _ -> Builtin.crash("Test connection") in
+  let initial = match Stdlib.__QuicConnection.fromServer(ready, (Stdlib.__Network.ShutdownSignals { lifecycle = life })) with | Ok(state) -> state | Error(_) -> Builtin.crash("Test connection") in
   let initial = if mode == 2s64 then { initial with flow = { initial.flow with credit = 4s64 } } else initial in
-  let initial = if mode == 4s64 then match Stdlib.__QuicConnection.openStream(initial, 3s64) with | Ok state -> state | Error _ -> Builtin.crash("Test stream") else initial in
+  let initial = if mode == 4s64 then match Stdlib.__QuicConnection.openStream(initial, 3s64) with | Ok(state) -> state | Error(_) -> Builtin.crash("Test stream") else initial in
   let result = Stdlib.__QuicConnection.poll(initial, 1s64) in
   let sent = Stdlib.Stream.__cellGet<List<Blob>>(packets) in
   let closed = Stdlib.Option.isNone (Stdlib.Stream.__pull(life)) in
@@ -33,9 +33,9 @@ let transportClose (mode: Int64) : Bool =
     else match sent with
     | [first, last] ->
       let decoded = match Stdlib.__QuicCrypto.openPacket(keys, first, 9s64, -1s64), Stdlib.__QuicCrypto.openPacket(keys, last, 9s64, 0s64) with
-      | Ok first, Ok last ->
+      | Ok(first), Ok(last) ->
         first.number == 0s64 && last.number == 1s64 && (match Stdlib.__QuicApplication.parse(true, last.payload) |> Stdlib.Result.map (fun frames -> Stdlib.List.map(frames, (fun received -> received.frame))) with
-        | Ok [Handshake (Close close)] -> close.code == (if mode == 0s64 then 6s64 else if mode == 1s64 || mode == 2s64 then 3s64 else if mode == 3s64 then 4s64 else 5s64) && close.kind == (if mode == 0s64 then 15s64 else 14s64)
+        | Ok([Handshake (Close(close))]) -> close.code == (if mode == 0s64 then 6s64 else if mode == 1s64 || mode == 2s64 then 3s64 else if mode == 3s64 then 4s64 else 5s64) && close.kind == (if mode == 0s64 then 15s64 else 14s64)
         | _ -> false)
       | _, _ -> false in
       Stdlib.Result.isError(result) && closed && decoded

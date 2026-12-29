@@ -43,22 +43,22 @@ Stdlib.Base64.urlEncode (Stdlib.Blob.fromList ([251u8])) = "-w=="
 Stdlib.Result.isOk (Stdlib.Base64.decode("")) = true
 
 // Single padded value
-match Stdlib.Base64.decode("AA==") with | Ok b -> Stdlib.Blob.length(b) | Error _ -> -1s64 = 1s64
-match Stdlib.Base64.decode("AA==") with | Ok b -> Stdlib.Blob.toList(b) | Error _ -> [] = [0u8]
+match Stdlib.Base64.decode("AA==") with | Ok(b) -> Stdlib.Blob.length(b) | Error(_) -> -1s64 = 1s64
+match Stdlib.Base64.decode("AA==") with | Ok(b) -> Stdlib.Blob.toList(b) | Error(_) -> [] = [0u8]
 
 // Two bytes
-match Stdlib.Base64.decode("AAA=") with | Ok b -> Stdlib.Blob.length(b) | Error _ -> -1s64 = 2s64
+match Stdlib.Base64.decode("AAA=") with | Ok(b) -> Stdlib.Blob.length(b) | Error(_) -> -1s64 = 2s64
 
 // Three bytes
-match Stdlib.Base64.decode("AAAA") with | Ok b -> Stdlib.Blob.length(b) | Error _ -> -1s64 = 3s64
+match Stdlib.Base64.decode("AAAA") with | Ok(b) -> Stdlib.Blob.length(b) | Error(_) -> -1s64 = 3s64
 
 // "SGVsbG8=" -> "Hello"
-match Stdlib.Base64.decode("SGVsbG8=") with | Ok b -> Stdlib.Blob.length(b) | Error _ -> -1s64 = 5s64
-match Stdlib.Base64.decode("SGVsbG8=") with | Ok b -> Stdlib.Blob.toList(b) | Error _ -> [] = [72u8, 101u8, 108u8, 108u8, 111u8]
+match Stdlib.Base64.decode("SGVsbG8=") with | Ok(b) -> Stdlib.Blob.length(b) | Error(_) -> -1s64 = 5s64
+match Stdlib.Base64.decode("SGVsbG8=") with | Ok(b) -> Stdlib.Blob.toList(b) | Error(_) -> [] = [72u8, 101u8, 108u8, 108u8, 111u8]
 
 // Unpadded final groups
-match Stdlib.Base64.decode("Kw") with | Ok b -> Stdlib.Blob.toList(b) | Error _ -> [] = [43u8]
-match Stdlib.Base64.decode("ABC") with | Ok b -> Stdlib.Blob.toList(b) | Error _ -> [] = [0u8, 16u8]
+match Stdlib.Base64.decode("Kw") with | Ok(b) -> Stdlib.Blob.toList(b) | Error(_) -> [] = [43u8]
+match Stdlib.Base64.decode("ABC") with | Ok(b) -> Stdlib.Blob.toList(b) | Error(_) -> [] = [0u8, 16u8]
 
 // Invalid base64 - a single character cannot encode a byte
 Stdlib.Result.isError (Stdlib.Base64.decode("x")) = true
@@ -71,4 +71,4 @@ Stdlib.Result.isError (Stdlib.Base64.decode("=AAA")) = true
 // ===================================================================
 
 // Encode then decode should give back original bytes
-match Stdlib.Base64.decode (Stdlib.Base64.encode (Stdlib.Blob.fromList ([1u8, 2u8, 3u8]))) with | Ok b -> Stdlib.Blob.toList(b) | Error _ -> [] = [1u8, 2u8, 3u8]
+match Stdlib.Base64.decode (Stdlib.Base64.encode (Stdlib.Blob.fromList ([1u8, 2u8, 3u8]))) with | Ok(b) -> Stdlib.Blob.toList(b) | Error(_) -> [] = [1u8, 2u8, 3u8]

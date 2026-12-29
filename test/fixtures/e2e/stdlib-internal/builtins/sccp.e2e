@@ -8,15 +8,15 @@ let choose (condition: Bool) : Int64 = let value = if condition then let _ = Bui
 // Float/String/constructor representations with integer heap sentinels.
 let mixed (condition: Bool) : String = let floating = if condition then 1.5 else 1.5 in let text = if condition then "same" else "same" in if (floating == 1.5) && (text == "same") then text else Builtin.crash("unreachable"); mixed (true) = "same"
 type Choice = | First | Second of Int64
-let constructor (condition: Bool) : Int64 = let value = if condition then Second(42s64) else Second(42s64) in match value with | First -> Builtin.crash("unreachable") | Second number -> number; constructor (false) = 42s64
+let constructor (condition: Bool) : Int64 = let value = if condition then Second(42s64) else Second(42s64) in match value with | First -> Builtin.crash("unreachable") | Second(number) -> number; constructor (false) = 42s64
 let smallResult (value: UInt8) : UInt8 = value
 let callRange (value: UInt8) : Bool = let result = smallResult(value) in if result <= 255u8 then true else Builtin.crash("unreachable"); callRange (42u8) = true
 
 // Pruning an unreachable runtime-error result must keep its integer sentinel
 // behind the register used by a float-typed continuation.
-let floatAt (values: List<Float>) (index: Int64) : Float = match Stdlib.List.getAt(values, index) with | Some value -> value | None -> Builtin.crash("missing float"); floatAt(([1.5]), (0s64)) = 1.5
-let multipliedFloatAt (values: List<Float>) (index: Int64) : Float = 2.0 * (match Stdlib.List.getAt(values, index) with | Some value -> value | None -> Builtin.crash("missing float")); multipliedFloatAt(([1.5]), (0s64)) = 3.0
-let recRow (values: List<Float>) (index: Int64) (acc: Float) : Float = if index >= 1s64 then acc else recRow(values, (index + 1s64), (acc + 2.0 * (match Stdlib.List.getAt(values, index) with | Some value -> value | None -> Builtin.crash("missing float")))); recRow(([1.5]), (0s64), (0.0)) = 3.0
+let floatAt (values: List<Float>) (index: Int64) : Float = match Stdlib.List.getAt(values, index) with | Some(value) -> value | None -> Builtin.crash("missing float"); floatAt(([1.5]), (0s64)) = 1.5
+let multipliedFloatAt (values: List<Float>) (index: Int64) : Float = 2.0 * (match Stdlib.List.getAt(values, index) with | Some(value) -> value | None -> Builtin.crash("missing float")); multipliedFloatAt(([1.5]), (0s64)) = 3.0
+let recRow (values: List<Float>) (index: Int64) (acc: Float) : Float = if index >= 1s64 then acc else recRow(values, (index + 1s64), (acc + 2.0 * (match Stdlib.List.getAt(values, index) with | Some(value) -> value | None -> Builtin.crash("missing float")))); recRow(([1.5]), (0s64), (0.0)) = 3.0
 
 // Copies and a shared phi constant must retain only the executable result.
 let foldedCopies (condition: Bool) : Int64 = let value = if condition then let _ = Builtin.print("left") in 20s64 + 22s64 else let _ = Builtin.print("right") in 6s64 * 7s64 in let copy = value in if copy == 42s64 then copy else Builtin.crash("unreachable"); foldedCopies (true) = stdout="left42\n" stderr="" exact_bytes=true

@@ -91,7 +91,7 @@ let rec matchBindings = function
   | WT.MPList (_, contents, _, _) ->
       List.concat_map (fun (pattern, _) -> matchBindings pattern) contents
   | WT.MPListCons (_, head, tail, _) -> matchBindings head @ matchBindings tail
-  | WT.MPEnum (_, _, fields) -> List.concat_map matchBindings fields
+  | WT.MPEnum (_, _, _, fields) -> List.concat_map matchBindings fields
   | WT.MPOr (_, first :: _) -> matchBindings first
   | WT.MPAs (_, pattern, (range, name)) ->
       matchBindings pattern @ [ (name, range) ]
@@ -102,7 +102,7 @@ let rec matchBindings = function
   | WT.MPUInt8 _ | WT.MPInt16 _ | WT.MPUInt16 _ | WT.MPInt32 _ | WT.MPUInt32 _
   | WT.MPUInt64 _ | WT.MPInt128 _ | WT.MPUInt128 _ | WT.MPFloat _
   | WT.MPFloat64 _ | WT.MPChar _ | WT.MPString _ | WT.MPDecimal _
-  | WT.MPUnsupported _ | WT.MPError _ ->
+  | WT.MPError _ ->
       []
 
 module Names = Set.Make (String)
@@ -191,7 +191,8 @@ let rec structuralPatternIssues = function
       @ List.concat_map
           (fun (_, pattern) -> structuralPatternIssues pattern)
           rest
-  | WT.MPEnum (_, _, fields) -> List.concat_map structuralPatternIssues fields
+  | WT.MPEnum (_, _, _, fields) ->
+      List.concat_map structuralPatternIssues fields
   | WT.MPAs (_, pattern, _) -> structuralPatternIssues pattern
   | WT.MPRecord (_, fields) ->
       List.concat_map
@@ -200,8 +201,7 @@ let rec structuralPatternIssues = function
   | WT.MPUnit _ | WT.MPVariable _ | WT.MPBool _ | WT.MPInt _ | WT.MPInt64 _
   | WT.MPInt8 _ | WT.MPUInt8 _ | WT.MPInt16 _ | WT.MPUInt16 _ | WT.MPInt32 _
   | WT.MPUInt32 _ | WT.MPUInt64 _ | WT.MPInt128 _ | WT.MPUInt128 _
-  | WT.MPFloat _ | WT.MPFloat64 _ | WT.MPChar _ | WT.MPString _ | WT.MPDecimal _
-  | WT.MPUnsupported _ ->
+  | WT.MPFloat _ | WT.MPFloat64 _ | WT.MPChar _ | WT.MPString _ | WT.MPDecimal _ ->
       []
 
 let patternIssues pattern =

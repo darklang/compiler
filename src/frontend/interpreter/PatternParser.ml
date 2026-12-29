@@ -47,6 +47,7 @@ let float32Pattern state index negative range text =
   let whole, fraction = float32Parts state index text in
   WT.MPEnum
     ( range,
+      None,
       (range, "FLOAT32"),
       [ WT.MPFloat (range, negative, whole, fraction) ] )
 
@@ -254,6 +255,9 @@ and parsePatternBaseInner state index =
   (* `{ name = p, other }`: `other` is short for `other = other`. *)
   | TLBrace ->
       let opening = rng state index in
+      if tok state (index + 1) = TRBrace then
+        err state DiagnosticCode.unexpected index
+          "a record pattern names at least one field";
       let fields = RevBuffer.create ()
       and current = ref (index + 1)
       and scanning = ref true in
@@ -402,14 +406,19 @@ and parsePatternBaseInner state index =
           (List.fold_right cons (RevBuffer.toList elements) tail, stop))
   | TIdent name when upperName name ->
       let modules, final, next = parseQualified state index in
-      (* The interpreter accepts a qualified case path
-         (`Stdlib.Result.Result.Ok(x)`); this compiler resolves a case by its
-         unqualified name against the scrutinee's type, so the path is read
-         and its compilation refused rather than truncated. *)
-      let enum range name fields =
-        if modules = [] then WT.MPEnum (range, name, fields)
-        else WT.MPUnsupported (range, "a qualified enum case pattern")
+      let owner =
+        match List.rev modules with
+        | [] -> None
+        | (typ, _) :: reversed ->
+            Some
+              {
+                WT.range = span (rng state index) typ.WT.range;
+                modules = List.rev reversed;
+                typ;
+                typeArgs = [];
+              }
       in
+      let enum range name fields = WT.MPEnum (range, owner, name, fields) in
       if tok state next = TLParen then begin
         let opening = rng state next in
         let fields = RevBuffer.create ()
@@ -465,7 +474,12 @@ and parsePatternBaseInner state index =
           current := if stop > !current then stop else !current + 1
         done;
         let endRange =
-          if RevBuffer.length fields > 0 then WT.mpRange (last fields)
+          if RevBuffer.length fields > 0 then begin
+            err state DiagnosticCode.unexpected next
+              "a constructor pattern's fields go in parentheses, separated by \
+               commas";
+            WT.mpRange (last fields)
+          end
           else final.WT.range
         in
         ( enum

@@ -54,7 +54,7 @@ layoutStatementsThenLet("abc") = stdout="abc\nsecond\n3\n"
 
 let layoutStatementsInArm (o: Option<Int64>): Int64 =
   match o with
-  | Some v ->
+  | Some(v) ->
     Stdlib.printLine("some")
     v + 1s64
   | None -> 0s64
@@ -114,13 +114,13 @@ Stdlib.List.length([Some(1s64), None]) = 2s64
 
 // A constructor with adjacent empty parentheses carries a unit payload.
 Ok() == Ok () = true
-Stdlib.printLine (match Ok() with | Ok () -> "ok" | Error _ -> "error") = stdout="ok\n"
+Stdlib.printLine (match Ok() with | Ok () -> "ok" | Error(_) -> "error") = stdout="ok\n"
 
 // A nested constructor pattern is resolved in its payload's type, not the
 // scrutinee's: `String` here is AltJson.Json's, whatever else has a `String` case.
 let nestedVariantArm (o: Option<Stdlib.AltJson.Json>) : Int64 =
   match o with
-  | Some(String _) -> 1s64
+  | Some(String(_)) -> 1s64
   | None -> 2s64
   | Some(_) -> 3s64
 [nestedVariantArm (Some(Stdlib.AltJson.Json.String("x"))), nestedVariantArm(None), nestedVariantArm (Some(Stdlib.AltJson.Json.Float(1.0)))] = [1s64, 2s64, 3s64]

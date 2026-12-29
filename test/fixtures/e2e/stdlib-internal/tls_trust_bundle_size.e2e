@@ -1,10 +1,10 @@
 // tls_trust_bundle_size.e2e - trust bundles above the old 256 KiB limit remain parseable.
 
 (match Stdlib.Cli.File.readBytes("test/fixtures/fixtures/tls_large_bundle.pem") with
- | Error _ -> false
- | Ok bundle ->
+ | Error(_) -> false
+ | Ok(bundle) ->
    match Stdlib.__Tls13Client.parsePemBundle(bundle) with
-   | Ok roots -> Stdlib.Blob.length(bundle) > 262144s64 &&
+   | Ok(roots) -> Stdlib.Blob.length(bundle) > 262144s64 &&
                  Stdlib.List.length(roots) == 1100s64
-   | Error _ -> false)
+   | Error(_) -> false)
   = true

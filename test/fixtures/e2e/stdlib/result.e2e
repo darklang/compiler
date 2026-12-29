@@ -86,7 +86,7 @@ Ok(10s64) |> Stdlib.Result.map (fun x -> x * 2s64) |> Stdlib.Result.withDefault(
 let x = Error(99s64) in Stdlib.Result.withDefault(x, 42s64) = 42s64
 
 // Large collections follow the interpreter's stack-safe fold implementation.
-let results = Stdlib.List.repeat(100000s64, (Ok(1s64))) in match Stdlib.Result.collect(results) with | Ok values -> Stdlib.List.length(values) | Error _ -> 0s64 = 100000s64 isolated=true
+let results = Stdlib.List.repeat(100000s64, (Ok(1s64))) in match Stdlib.Result.collect(results) with | Ok(values) -> Stdlib.List.length(values) | Error(_) -> 0s64 = 100000s64 isolated=true
 
 // Large value extraction follows the interpreter's fold/reverse implementation.
-let results = Stdlib.List.repeat(100000s64, (Ok(1s64))) in match Stdlib.Result.values(results) with | Ok values -> Stdlib.List.length(values) | Error _ -> 0s64 = 100000s64 isolated=true
+let results = Stdlib.List.repeat(100000s64, (Ok(1s64))) in match Stdlib.Result.values(results) with | Ok(values) -> Stdlib.List.length(values) | Error(_) -> 0s64 = 100000s64 isolated=true

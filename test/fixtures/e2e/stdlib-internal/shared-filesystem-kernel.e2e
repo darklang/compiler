@@ -1,4 +1,4 @@
 // Shared Dark filesystem algorithms, not whole-file native adapters.
 Stdlib.File.exists("/missing") = compileerror="Unknown function"
-match Stdlib.Cli.File.writeBytes("/definitely/missing/dark-parent/value", (Stdlib.Blob.fromString("bytes"))) with | Error e -> Stdlib.Cli.__Posix.__code(e) == 2s64 | Ok _ -> false = true
+match Stdlib.Cli.File.writeBytes("/definitely/missing/dark-parent/value", (Stdlib.Blob.fromString("bytes"))) with | Error(e) -> Stdlib.Cli.__Posix.__code(e) == 2s64 | Ok(_) -> false = true
 Stdlib.Cli.Dir.withTemp (fun dir -> let path = Stdlib.Cli.Path.join([dir, "data"]) in let written = Stdlib.Cli.File.writeBytes(path, (Stdlib.Blob.fromList([0u8, 255u8, 10u8]))) in let bytes = Stdlib.Cli.File.readBytes(path) |> Stdlib.Result.map(Stdlib.Blob.toList) in (written, bytes) == (Ok (), Ok([0u8, 255u8, 10u8]))) = Ok(true) isolated=true

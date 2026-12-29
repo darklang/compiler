@@ -42,7 +42,7 @@ ParityArityMany.ParityArityMany(1s64, "one", true) = compileerror="Constructor '
 
 // Constructor patterns preserve field arity instead of treating all fields as one tuple payload.
 type ParityPatternArity = | ParityPatternArity of Int64 * String
-match ParityPatternArity.ParityPatternArity(1s64, "one") with | ParityPatternArity payload -> payload = compileerror="Constructor pattern 'ParityPatternArity.ParityPatternArity' has wrong field count"
+match ParityPatternArity.ParityPatternArity(1s64, "one") with | ParityPatternArity(payload) -> payload = compileerror="Constructor pattern 'ParityPatternArity.ParityPatternArity' has wrong field count"
 
 // A case name is ambiguous when more than one visible type declares it.
 type ParityAmbiguousLeft = | SharedParityCase

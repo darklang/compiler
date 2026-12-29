@@ -130,8 +130,8 @@ module UserDefinedRecords =
   (let personMaybe = Stdlib.Json.parse<Person>("""{ "Name": "Bob", "Age": 42 }""")
 
    match personMaybe with
-   | Ok person -> person.Age
-   | Error _ -> 0z) = 42s64
+   | Ok(person) -> person.Age
+   | Error(_) -> 0z) = 42s64
 
   type People =
     { GroupName: String

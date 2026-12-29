@@ -24,8 +24,8 @@ Stdlib.__HttpWire.parseUrl("http://bad..host/") = Error("Invalid URL host")
 
 (match Stdlib.__HttpWire.parseResponseHead("GET",
        (Stdlib.String.toBlob("HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nhe"))) with
- | Error error -> Error(error)
- | Ok head -> Ok ((head.statusCode, head.mode, Stdlib.Blob.toHex(head.remaining))))
+ | Error(error) -> Error(error)
+ | Ok(head) -> Ok ((head.statusCode, head.mode, Stdlib.Blob.toHex(head.remaining))))
   = Ok ((200s64, Stdlib.__HttpWire.ResponseBodyMode.Fixed(5s64), "6865"))
 
 (Stdlib.__HttpWire.parseResponseHead("GET",

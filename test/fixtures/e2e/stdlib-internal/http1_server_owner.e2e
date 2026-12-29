@@ -8,10 +8,10 @@ let prepared (input: String) (response: Stdlib.Http.Response) (count: Int64) : (
   let owner = Stdlib.__Http1Server.Owner { connection = connection, transport = Stdlib.__HttpTransport.plain(connection), phase = Stdlib.__Http1Server.Phase.Request(buffer), started = 0s64, deadline = 10000s64, requests = count } in
   let next = Stdlib.__Http1Server.prepare(context, owner, 1s64, buffer) in
   let result = match next.phase with
-    | Output output ->
-      let after = match output.after with | Close -> "closed" | Request bytes -> Stdlib.Blob.toString(bytes) |> Stdlib.Result.withDefault("invalid") | Continue _ -> "continue" in
+    | Output(output) ->
+      let after = match output.after with | Close -> "closed" | Request(bytes) -> Stdlib.Blob.toString(bytes) |> Stdlib.Result.withDefault("invalid") | Continue(_) -> "continue" in
       (Stdlib.Blob.toString(output.bytes) |> Stdlib.Result.withDefault("invalid"), after, next.requests)
-    | AwaitRequest _ -> ("pending", "pending", next.requests)
+    | AwaitRequest(_) -> ("pending", "pending", next.requests)
     | _ -> ("unexpected", "unexpected", next.requests) in
   let _ = Stdlib.__Network.closeTcp(connection) in result
 let response () : Stdlib.Http.Response = Stdlib.Http.responseWithText(200s64, "x")

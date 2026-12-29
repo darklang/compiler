@@ -7,15 +7,15 @@ let state (bytes: Blob) : Stdlib.__Http2Server.State =
   { initial with preface = false, last = 3s64, wire = { initial.wire with settingsSeen = true } }
 let error (result: Stdlib.Result.Result<Stdlib.Option.Option<Stdlib.__Http2Server.Next>, Stdlib.__Http2Server.Failure>) : (Int64 * Int64) =
   match result with
-  | Ok _ -> (-1s64, -1s64)
-  | Error failure -> let id = match failure.scope with | Connection -> 0s64 | Stream id -> id in (id, failure.code)
+  | Ok(_) -> (-1s64, -1s64)
+  | Error(failure) -> let id = match failure.scope with | Connection -> 0s64 | Stream(id) -> id in (id, failure.code)
 let handled (bytes: Blob) : Stdlib.Result.Result<Stdlib.__Http2Server.State, Stdlib.__Http2Server.Failure> =
   Stdlib.__Http2Server.parseFrame (state(bytes)) |> Stdlib.Result.andThen (fun parsed ->
-    match parsed with | None -> Builtin.crash("Expected control frame") | Some next -> Stdlib.__Http2Server.control(next.state, next.frame))
+    match parsed with | None -> Builtin.crash("Expected control frame") | Some(next) -> Stdlib.__Http2Server.control(next.state, next.frame))
 let scoped (bytes: Blob) : (Int64 * Int64) =
   match handled(bytes) with
-  | Ok _ -> (-1s64, -1s64)
-  | Error failure -> let id = match failure.scope with | Connection -> 0s64 | Stream id -> id in (id, failure.code)
+  | Ok(_) -> (-1s64, -1s64)
+  | Error(failure) -> let id = match failure.scope with | Connection -> 0s64 | Stream(id) -> id in (id, failure.code)
 scoped (frame(8s64, 0s64, 1s64, (Stdlib.__Http2Wire.__u32(0s64)))) = (1s64, 1s64) // leak_check
 scoped (frame(8s64, 0s64, 0s64, (Stdlib.__Http2Wire.__u32(0s64)))) = (0s64, 1s64) // leak_check
 scoped (frame(8s64, 0s64, 5s64, (Stdlib.__Http2Wire.__u32(1s64)))) = (0s64, 1s64) // leak_check
@@ -40,7 +40,7 @@ Stdlib.__Http2Server.consumePreface (Stdlib.__Http2Server.initial (Stdlib.String
 let preface () : Stdlib.Result.Result<(Bool * Int64 * Int64), Stdlib.__Http2Server.Failure> =
   let settings = frame(4s64, 0s64, 0s64, Stdlib.Blob.empty) in
   Stdlib.__Http2Server.consumePreface (Stdlib.__Http2Server.initial (Stdlib.Blob.concat([Stdlib.String.toBlob (Stdlib.__Http2Wire.preface ()), settings]))) |> Stdlib.Result.map (fun available ->
-    match available with | None -> (true, -1s64, -1s64) | Some state -> (state.preface, Stdlib.Blob.__byteLength(state.wire.pending), Stdlib.List.length(state.outputs)))
+    match available with | None -> (true, -1s64, -1s64) | Some(state) -> (state.preface, Stdlib.Blob.__byteLength(state.wire.pending), Stdlib.List.length(state.outputs)))
 preface () = Ok ((false, 9s64, 1s64)) // leak_check
 
 let header (id: Int64) (kind: Int64) (flags: Int64) (bytes: Blob) : Stdlib.__Http2Wire.Frame =
@@ -54,9 +54,9 @@ let compression () : Stdlib.Result.Result<(Bool * Bool * Bool * List<(String * S
         if Stdlib.Option.isSome(decoded) then Error("Decoded incomplete header block")
         else Stdlib.__Http2Server.receiveHeaders(partial, (header(1s64, 9s64, 4s64, (Stdlib.__Http2Wire.__slice(first.bytes, 1s64, (Stdlib.Blob.__byteLength(first.bytes) - 1s64)))))) |> Stdlib.Result.mapError (fun failure -> failure.message) |> Stdlib.Result.andThen (fun completed ->
           let (next, decoded) = completed in
-          let ended = match decoded with | None -> false | Some decoded -> decoded.ended && Stdlib.Bool.not(decoded.fresh) in
+          let ended = match decoded with | None -> false | Some(decoded) -> decoded.ended && Stdlib.Bool.not(decoded.fresh) in
           Stdlib.__Http2Server.receiveHeaders(next, (header(5s64, 1s64, 5s64, second.bytes))) |> Stdlib.Result.mapError (fun failure -> failure.message) |> Stdlib.Result.map (fun received ->
             let (next, decoded) = received in
-            match decoded with | None -> (false, false, false, []) | Some decoded -> (ended, decoded.fresh, Stdlib.Option.isNone(next.continuation), decoded.fields))))))
+            match decoded with | None -> (false, false, false, []) | Some(decoded) -> (ended, decoded.fresh, Stdlib.Option.isNone(next.continuation), decoded.fields))))))
 compression () = Ok ((true, true, true, [(":method", "GET"), ("x-shared", "retired-stream-dynamic-value")])) // leak_check
 Stdlib.__Http2Server.receiveHeaders((state(Stdlib.Blob.empty)), (header(1s64, 1s64, 4s64, (Stdlib.Blob.__fromInt64List([255s64]))))) |> Stdlib.Result.mapError (fun failure -> failure.code) |> Stdlib.Result.map (fun _decoded -> true) = Error(9s64) // rejected_header_block

@@ -1,0 +1,41 @@
+// Qualified patterns resolve the scrutinee type and check the constructor fields.
+type Choice = Left(Int64) | Right(Int64)
+type Other = Left(Int64) | Right(Int64)
+type Box = { field: Int64 }
+let choose(value: Choice): Int64 = match value with | Choice.Left(n) -> n | Choice.Right(n) -> n + 1
+
+choose(Choice.Left(4)) = 4
+choose(Choice.Right(4)) = 5
+match Some(1) with | Some n -> n | None -> 0 = compileerror="constructor pattern's fields go in parentheses"
+match Choice.Left(1) with | Other.Left(n) -> n | _ -> 0 = compileerror="Expected"
+match Choice.Left(1) with | Choice.Left(n, m) -> n + m | _ -> 0 = compileerror="wrong field count"
+match Box { field = 1 } with | {} -> 1 = compileerror="a record pattern names at least one field"
+match Box { field = 1 } with | { field } -> field = 1
+
+// A binding annotation constrains its RHS and the names introduced by its pattern.
+let x: Int64 = 3 in x = 3
+let (x, y): (Int16 * String) = (7, "x") in (x, y) = (7s16, "x")
+let x: String = 3 in x = compileerror="Expected TString"
+let x: Float32 = 1.0 / 3.0 in Stdlib.Float32.toBits(x) = 1051372203u32
+let values = [-0.0, Stdlib.Float32.fromBits(1)] in Stdlib.List.map(values, Stdlib.Float32.toBits) = [2147483648u32, 1u32]
+
+// A missing program stays a recoverable error even when PATH includes directories.
+let missingKind(name: String): Stdlib.Cli.Posix.ErrorKind =
+    match Stdlib.Cli.Process.run(name, []) with
+    | Error(error) -> Stdlib.Cli.Posix.Error.kind(error)
+    | Ok(_) -> Stdlib.Cli.Posix.ErrorKind.Other
+
+missingKind("") = Stdlib.Cli.Posix.ErrorKind.NotFound
+missingKind("./dark-no-such-program-parity-test") = Stdlib.Cli.Posix.ErrorKind.NotFound
+
+// Checked serialization preserves the first unsupported value and returns it in Error.
+Stdlib.Json.checkedSerialize(Stdlib.Bytes.empty) |> Stdlib.Result.mapError(fun error -> Stdlib.display(error)) = Error("Cannot serialize bytes into JSON")
+Stdlib.Json.checkedSerialize(Dict { 1: "x" }) |> Stdlib.Result.mapError(fun error -> Stdlib.display(error)) = Error("Cannot serialize a dict into JSON: JSON object keys must be Strings, but this dict's keys are Int64")
+Stdlib.Json.checkedSerialize([1, 2]) = Ok("[1,2]")
+Stdlib.Json.parse<Int64>("1 2") |> Stdlib.Result.mapError(fun error -> Stdlib.display(error)) = Error("Not JSON at line 1, column 3")
+Stdlib.Json.checkedSerialize<List<Bytes>>([]) = Ok("[]")
+Stdlib.Json.checkedSerialize([Stdlib.Bytes.empty]) |> Stdlib.Result.mapError(fun error -> Stdlib.display(error)) = Error("Cannot serialize bytes into JSON")
+Stdlib.Json.checkedSerialize<Int64 -> Int64>(fun x -> x) |> Stdlib.Result.mapError(fun error -> Stdlib.display(error)) = Error("Cannot serialize a function into JSON")
+Stdlib.Json.checkedSerializeWith(Stdlib.Json.Options.defaults(), Stdlib.Bytes.empty) |> Stdlib.Result.mapError(fun error -> Stdlib.display(error)) = Error("Cannot serialize bytes into JSON")
+Stdlib.Json.checkedSerialize<List<Option<Bytes>>>([None, Some(Stdlib.Bytes.empty)]) |> Stdlib.Result.mapError(fun error -> Stdlib.display(error)) = Error("Cannot serialize bytes into JSON")
+let serialize: Bytes -> Result<String, Stdlib.Json.SerializeError.SerializeError> = Stdlib.Json.checkedSerialize in serialize(Stdlib.Bytes.empty) |> Stdlib.Result.isError = true

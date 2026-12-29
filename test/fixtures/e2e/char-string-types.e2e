@@ -26,4 +26,4 @@ let value = "a" + "b" in Stdlib.String.fromList (Stdlib.String.toList(value)) = 
 Stdlib.String.fromChar('a') = "a"
 Stdlib.Char.toString('a') + "b" = "ab"
 "a" + Stdlib.Char.toString('b') = "ab"
-let value = Stdlib.String.head ("a" + "b") in match value with | Some char -> (Stdlib.Char.toString(char), Stdlib.Char.toString(char)) | None -> ("", "") = ("a", "a")
+let value = Stdlib.String.head ("a" + "b") in match value with | Some(char) -> (Stdlib.Char.toString(char), Stdlib.Char.toString(char)) | None -> ("", "") = ("a", "a")

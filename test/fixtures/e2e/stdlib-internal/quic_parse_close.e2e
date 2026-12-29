@@ -1,7 +1,7 @@
 // quic_parse_close.e2e - Authenticated malformed frames emit transport codes and exact triggering types.
 let parseClose (mode: Int64) : Bool =
   let secret = Stdlib.String.toBlob (Stdlib.String.repeat("s", 32s64)) in
-  let keys = match Stdlib.__QuicCrypto.derive(secret) with | Ok keys -> keys | Error _ -> Builtin.crash("Test keys") in
+  let keys = match Stdlib.__QuicCrypto.derive(secret) with | Ok(keys) -> keys | Error(_) -> Builtin.crash("Test keys") in
   let hex =
     if mode == 0s64 then "0F00000261"
     else if mode == 1s64 then "1E"
@@ -12,7 +12,7 @@ let parseClose (mode: Int64) : Bool =
     else if mode == 6s64 then "40"
     else if mode == 7s64 then "01"
     else if mode == 9s64 then "020000410000" else "" in
-  let payload = match Stdlib.Blob.fromHex(hex) with | Ok bytes -> bytes | Error _ -> Builtin.crash("Test payload") in
+  let payload = match Stdlib.Blob.fromHex(hex) with | Ok(bytes) -> bytes | Error(_) -> Builtin.crash("Test payload") in
   let expected =
     if mode == 0s64 then "1C070F00"
     else if mode == 1s64 then "1C0A1E00"
@@ -21,7 +21,7 @@ let parseClose (mode: Int64) : Bool =
     else if mode == 4s64 then "1C070100"
     else if mode == 5s64 then "1C07404D00"
     else if mode == 6s64 then "1C070000" else "1C0A0000" in
-  let wire = match Stdlib.__QuicPacket.sealShort(keys, (Stdlib.String.toBlob("serverID")), false, payload, 0s64) with | Ok wire -> wire | Error _ -> Builtin.crash("Test packet") in
+  let wire = match Stdlib.__QuicPacket.sealShort(keys, (Stdlib.String.toBlob("serverID")), false, payload, 0s64) with | Ok(wire) -> wire | Error(_) -> Builtin.crash("Test packet") in
   let peer = Stdlib.__Datagram.Endpoint { address = [127s64, 0s64, 0s64, 1s64], port = 443s64 } in
   let packets = Stdlib.Stream.__cellNew<List<Blob>>([]) in
   let life = Stdlib.Stream.__new((fun _unit -> Some ()), (fun _unit -> ())) in
@@ -33,7 +33,7 @@ let parseClose (mode: Int64) : Bool =
     maxStreamsBidi = 32s64, maxStreamsUni = 3s64, ackDelayExponent = 3s64, maxAckDelay = 25s64, disableActiveMigration = true, activeConnectionIdLimit = 2s64, preferredAddress = None } in
   let ready = Stdlib.__QuicServer.Ready { socket = socket, peer = peer, routing = Stdlib.__QuicHandshakePacket.Routing { source = Stdlib.String.toBlob("serverID"), destination = Stdlib.String.toBlob("clientID"), token = Stdlib.Blob.empty },
     authenticated = Stdlib.__QuicServerTls.Ready { send = keys, receive = keys, sendSecret = secret, receiveSecret = secret, parameters = parameters }, pending = [] } in
-  let initial = match Stdlib.__QuicConnection.fromServer(ready, (Stdlib.__Network.ShutdownSignals { lifecycle = life })) with | Ok state -> state | Error _ -> Builtin.crash("Test connection") in
+  let initial = match Stdlib.__QuicConnection.fromServer(ready, (Stdlib.__Network.ShutdownSignals { lifecycle = life })) with | Ok(state) -> state | Error(_) -> Builtin.crash("Test connection") in
   let result = Stdlib.__QuicConnection.poll(initial, 1s64) in
   let sent = Stdlib.Stream.__cellGet<List<Blob>>(packets) in
   let closed = Stdlib.Option.isNone (Stdlib.Stream.__pull(life)) in
@@ -42,7 +42,7 @@ let parseClose (mode: Int64) : Bool =
     else match sent with
     | [first, last] ->
       let decoded = match Stdlib.__QuicCrypto.openPacket(keys, first, 9s64, -1s64), Stdlib.__QuicCrypto.openPacket(keys, last, 9s64, 0s64) with
-      | Ok first, Ok last ->
+      | Ok(first), Ok(last) ->
         first.number == 0s64 && last.number == 1s64 && Stdlib.Blob.toHex(last.payload) == expected
       | _, _ -> false in
       Stdlib.Result.isError(result) && closed && decoded

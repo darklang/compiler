@@ -6,7 +6,7 @@ let resetBytes (state: Stdlib.__QuicStreams.Receive) (size: Int64) (code: Int64)
 let parseFrames (server: Bool) (bytes: Blob) : Stdlib.Result.Result<List<Stdlib.__QuicApplication.Frame>, String> =
   Stdlib.__QuicApplication.parse(server, bytes) |> Stdlib.Result.mapError(Stdlib.__QuicWire.frameMessage) |> Stdlib.Result.map (fun frames -> Stdlib.List.map(frames, (fun received -> received.frame)))
 Stdlib.Blob.fromHex("0F0000036162631E") |> Stdlib.Result.andThen (fun rest -> parseFrames(true, rest)) |> Stdlib.Result.map (fun frames -> Stdlib.List.length(frames)) = Ok(2s64)
-Stdlib.Blob.fromHex("0800616263") |> Stdlib.Result.andThen (fun rest -> parseFrames(true, rest)) |> Stdlib.Result.map (fun frames -> match frames with | Stream value :: _ -> (value.id, value.offset, value.fin, Stdlib.Blob.toHex(value.bytes)) | _ -> (-1s64, -1s64, false, "")) = Ok ((0s64, 0s64, false, "616263"))
+Stdlib.Blob.fromHex("0800616263") |> Stdlib.Result.andThen (fun rest -> parseFrames(true, rest)) |> Stdlib.Result.map (fun frames -> match frames with | Stream(value) :: _ -> (value.id, value.offset, value.fin, Stdlib.Blob.toHex(value.bytes)) | _ -> (-1s64, -1s64, false, "")) = Ok ((0s64, 0s64, false, "616263"))
 Stdlib.Blob.fromHex("0F0000036162") |> Stdlib.Result.andThen (fun rest -> parseFrames(true, rest)) = Error("Truncated QUIC STREAM frame")
 Stdlib.Blob.fromHex("0F00FFFFFFFFFFFFFFFF0161") |> Stdlib.Result.andThen (fun rest -> parseFrames(true, rest)) = Error("Invalid QUIC STREAM range")
 Stdlib.Blob.fromHex("1E") |> Stdlib.Result.andThen (fun rest -> parseFrames(false, rest)) = Error("Client sent QUIC HANDSHAKE_DONE")

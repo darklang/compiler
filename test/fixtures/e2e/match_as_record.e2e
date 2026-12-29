@@ -35,13 +35,13 @@ match MBox { flag = MFlag.MOn, point = MPoint { x = 1s64, y = 2s64, z = 3s64 }, 
 match MPoint { x = 1s64, y = 2s64, z = 3s64 } with | { x = 1s64 } -> 0s64 = 0s64
 match MPoint { x = 1s64, y = 2s64, z = 3s64 } with | { w } -> w = compileerror="Unknown field 'w' on MPoint"
 
-match 1.5f32 with | 1.5f32 -> 1s64 | _ -> 0s64 = 1s64
-match -2.0f32 with | 1.5f32 -> 1s64 | -2.0f32 -> 2s64 | _ -> 0s64 = 2s64
-match 1.5000001f32 with | 1.5f32 -> 1s64 | _ -> 0s64 = 0s64
-match 1.5f32 with | 1.5f32 -> 1s64 = 1s64
+match 1.5f32 with |(1.5f32) -> 1s64 | _ -> 0s64 = 1s64
+match -2.0f32 with |(1.5f32) -> 1s64 |(-2.0f32) -> 2s64 | _ -> 0s64 = 2s64
+match 1.5000001f32 with |(1.5f32) -> 1s64 | _ -> 0s64 = 0s64
+match 1.5f32 with |(1.5f32) -> 1s64 = 1s64
 match 1.10dec with | 1.1dec -> "matched" | _ -> "no" = "matched"
 match -0.5dec with | 0.5dec -> 1s64 | -0.50dec -> 2s64 | _ -> 0s64 = 2s64
 match Stdlib.Option.Option.Some(2dec) with | Some(1dec) -> 1s64 | Some(2.000dec) -> 2s64 | _ -> 0s64 = 2s64
 match 1dec with | 1dec -> 1s64 = 1s64
 
-match Stdlib.Option.Option.Some(1s64) with | Stdlib.Option.Option.Some(x) -> x | _ -> 0s64 = compileerror="can't compile: uses a qualified enum case pattern"
+match Stdlib.Option.Option.Some(1s64) with | Stdlib.Option.Option.Some(x) -> x | _ -> 0s64 = 1s64

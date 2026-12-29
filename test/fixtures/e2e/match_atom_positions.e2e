@@ -16,6 +16,6 @@ type MatchAtomRecord = { value: Int64 } (match false with | true -> MatchAtomRec
 
 type MatchAtomField = { value: Int64 } MatchAtomField { value = (match true with | true -> 42s64 | false -> 0s64) }.value = 42s64
 
-type MatchAtomOption = MatchAtomNone | MatchAtomSome of Int64 match MatchAtomSome (match true with | true -> 42s64 | false -> 0s64) with | MatchAtomSome value -> value | MatchAtomNone -> 0s64 = 42s64
+type MatchAtomOption = MatchAtomNone | MatchAtomSome of Int64 match MatchAtomSome (match true with | true -> 42s64 | false -> 0s64) with | MatchAtomSome(value) -> value | MatchAtomNone -> 0s64 = 42s64
 
 if (match false with | true -> false | false -> true) then 42s64 else 0s64 = 42s64

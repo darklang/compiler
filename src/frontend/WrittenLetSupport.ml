@@ -23,7 +23,7 @@ let rec letNames = function
 
 let rec matchNames = function
   | WT.MPVariable (_, bound) -> [ bound ]
-  | WT.MPEnum (_, _, fields) | WT.MPOr (_, fields) ->
+  | WT.MPEnum (_, _, _, fields) | WT.MPOr (_, fields) ->
       List.concat_map matchNames fields
   | WT.MPTuple (_, first, _, second, rest, _, _) ->
       List.concat_map matchNames (first :: second :: List.map snd rest)
@@ -293,7 +293,7 @@ let check checkExpression (globals : globals) locals symbols expected
   in
   let rec matchBinds name = function
     | WT.MPVariable (_, bound) -> name = bound
-    | WT.MPEnum (_, _, fields) | WT.MPOr (_, fields) ->
+    | WT.MPEnum (_, _, _, fields) | WT.MPOr (_, fields) ->
         List.exists (matchBinds name) fields
     | WT.MPTuple (_, first, _, second, rest, _, _) ->
         List.exists (matchBinds name) (first :: second :: List.map snd rest)
@@ -525,6 +525,7 @@ let check checkExpression (globals : globals) locals symbols expected
              symbols)
       with
       | Ok _ as checked -> checked
+      | Error _ as failed when Option.is_some annotation -> failed
       | Error _ as failed -> (
           match Option.map recursive (fromUses ()) with
           | Some (Ok _ as checked) -> checked
@@ -533,6 +534,7 @@ let check checkExpression (globals : globals) locals symbols expected
       let checkedValue =
         match check symbols valueExpected value with
         | Ok _ as checked -> checked
+        | Error _ as failed when Option.is_some annotation -> failed
         | Error _ as failed -> (
             match fromUses () with
             | Some (used, usedSymbols) -> (
@@ -553,6 +555,7 @@ let check checkExpression (globals : globals) locals symbols expected
                   (typ, C.Let (pattern, checkedValue, body), symbols))
                 (checkExpression globals bodyLocals afterPattern expected body)))
       |> function
+      | Error _ as failed when Option.is_some annotation -> failed
       | Error _ as failed -> (
           match (annotation, pattern, value) with
           | None, WT.LPVariable (_, name), WT.ELambda _ -> (

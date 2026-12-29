@@ -9,7 +9,7 @@ stringify (Ok(4s64)) = Ok("4")
 stringify (Error("stop")) = Error("stop")
 Stdlib.List.map([Some(1s64), None, Some(3s64)], (fun v -> Some (v? + 1s64))) = [Some(2s64), None, Some(4s64)]
 let inner (v: Stdlib.Option.Option<Int64>) : Int64 =
-  let f = fun () -> Some (v? + 1s64) in match f () with | None -> 99s64 | Some n -> n
+  let f = fun () -> Some (v? + 1s64) in match f () with | None -> 99s64 | Some(n) -> n
 inner(None) = 99s64
 let skip (v: Stdlib.Option.Option<Int64>) : Stdlib.Option.Option<List<Int64>> =
   Some([v?, Builtin.unwrap(None)])
@@ -51,7 +51,7 @@ let discarded (v: Stdlib.Option.Option<Int64>) : Stdlib.Option.Option<Int64> =
   let f = fun () -> Some (v? + 1s64) in let _ = f () in Some(7s64)
 discarded(None) = Some(7s64)
 let pipeline (v: Stdlib.Option.Option<Int64>) : Int64 =
-  let r = v |> fun x -> Some (x? + 1s64) in match r with | None -> 99s64 | Some n -> n
+  let r = v |> fun x -> Some (x? + 1s64) in match r with | None -> 99s64 | Some(n) -> n
 pipeline(None) = 99s64
 pipeline (Some(3s64)) = 4s64
 let cond (v: Stdlib.Option.Option<Bool>) : Stdlib.Option.Option<Int64> =

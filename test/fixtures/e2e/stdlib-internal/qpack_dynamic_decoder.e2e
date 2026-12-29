@@ -2,7 +2,7 @@
 let bytes (hex: String) : Blob = Stdlib.Blob.fromHex(hex) |> Stdlib.Result.withDefault(Stdlib.Blob.empty)
 let table (hex: String) : Stdlib.Result.Result<Stdlib.__QpackDecoder.State, String> = Stdlib.__QpackDecoder.create(64s64) |> Stdlib.Result.andThen (fun state -> Stdlib.__QpackDecoder.feed(state, (bytes(hex)))) |> Stdlib.Result.map (fun received -> received.state)
 let decoded (state: Stdlib.__QpackDecoder.State) (hex: String) : Stdlib.Result.Result<List<(String * String)>, String> =
-  Stdlib.__QpackDecoder.decode(state, (bytes(hex))) |> Stdlib.Result.andThen (fun section -> match section with | Decoded fields -> Ok(fields.fields) | Blocked _ -> Error("Blocked"))
+  Stdlib.__QpackDecoder.decode(state, (bytes(hex))) |> Stdlib.Result.andThen (fun section -> match section with | Decoded(fields) -> Ok(fields.fields) | Blocked(_) -> Error("Blocked"))
 table("3F2141780179") |> Stdlib.Result.andThen (fun state -> decoded(state, "020080")) = Ok([("x", "y")])
 table("3F2141780179") |> Stdlib.Result.andThen (fun state -> decoded(state, "028010")) = Ok([("x", "y")])
 table("3F2141780179") |> Stdlib.Result.andThen (fun state -> decoded(state, "020040017A")) = Ok([("x", "z")])

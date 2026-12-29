@@ -17,22 +17,22 @@ type OuterEnvelope = OuterEnvelope of InnerEnvelope
 type GenericListEnvelope<'a> = GenericListEnvelope of List<'a>
 type GenericDictEnvelope<'a> = GenericDictEnvelope of Dict<String, 'a>
 type RecursiveDictEnvelope = RecursiveDictEnvelope of Dict<String, RecursiveDictEnvelope>
-match UnitEnvelope () with | UnitEnvelope value -> value = ()
-match BoolEnvelope(false) with | BoolEnvelope value -> value = false
-match Int8Envelope(7s8) with | Int8Envelope value -> value = 7s8
-match UInt8Envelope(7u8) with | UInt8Envelope value -> value = 7u8
-match Int16Envelope(7s16) with | Int16Envelope value -> value = 7s16
-match UInt16Envelope(7u16) with | UInt16Envelope value -> value = 7u16
-match Int32Envelope(7s32) with | Int32Envelope value -> value = 7s32
-match UInt32Envelope(7u32) with | UInt32Envelope value -> value = 7u32
-match IntEnvelope(7z) with | IntEnvelope value -> value = 7z
-match FloatEnvelope(1.5) with | FloatEnvelope value -> value = 1.5
+match UnitEnvelope () with | UnitEnvelope(value) -> value = ()
+match BoolEnvelope(false) with | BoolEnvelope(value) -> value = false
+match Int8Envelope(7s8) with | Int8Envelope(value) -> value = 7s8
+match UInt8Envelope(7u8) with | UInt8Envelope(value) -> value = 7u8
+match Int16Envelope(7s16) with | Int16Envelope(value) -> value = 7s16
+match UInt16Envelope(7u16) with | UInt16Envelope(value) -> value = 7u16
+match Int32Envelope(7s32) with | Int32Envelope(value) -> value = 7s32
+match UInt32Envelope(7u32) with | UInt32Envelope(value) -> value = 7u32
+match IntEnvelope(7z) with | IntEnvelope(value) -> value = 7z
+match FloatEnvelope(1.5) with | FloatEnvelope(value) -> value = 1.5
 FloatEnvelope(1.5) = stdout="FloatEnvelope.FloatEnvelope(1.5)\n" stderr=""
-match DateEnvelope (Stdlib.DateTime.fromMilliseconds(7s64)) with | DateEnvelope value -> Stdlib.DateTime.toMilliseconds(value) = 7s64
-let offset = 2s64 in match FunctionEnvelope (fun x -> x + offset) with | FunctionEnvelope fn -> fn(5s64) = 7s64 // leak_check
-match StreamEnvelope (Stdlib.Stream.fromList([1s64, 2s64])) with | StreamEnvelope stream -> Stdlib.Stream.toList(stream) = [1s64, 2s64] // leak_check
-match OuterEnvelope (InnerEnvelope(7s64)) with | OuterEnvelope (InnerEnvelope value) -> value = 7s64
-match GenericListEnvelope([1s64, 2s64]) with | GenericListEnvelope values -> Stdlib.List.length(values) = 2s64 // leak_check
-match GenericDictEnvelope (Stdlib.Dict.singleton("key", 7s64)) with | GenericDictEnvelope values -> Stdlib.Dict.get(values, "key") = Some(7s64) // leak_check
-let value = RecursiveDictEnvelope (Stdlib.Dict.singleton("leaf", (RecursiveDictEnvelope(Stdlib.Dict.empty)))) in match value with | RecursiveDictEnvelope values -> match Stdlib.Dict.get(values, "leaf") with | Some (RecursiveDictEnvelope child) -> Stdlib.Dict.isEmpty(child) | None -> false = true // leak_check
+match DateEnvelope (Stdlib.DateTime.fromMilliseconds(7s64)) with | DateEnvelope(value) -> Stdlib.DateTime.toMilliseconds(value) = 7s64
+let offset = 2s64 in match FunctionEnvelope (fun x -> x + offset) with | FunctionEnvelope(fn) -> fn(5s64) = 7s64 // leak_check
+match StreamEnvelope (Stdlib.Stream.fromList([1s64, 2s64])) with | StreamEnvelope(stream) -> Stdlib.Stream.toList(stream) = [1s64, 2s64] // leak_check
+match OuterEnvelope (InnerEnvelope(7s64)) with | OuterEnvelope (InnerEnvelope(value)) -> value = 7s64
+match GenericListEnvelope([1s64, 2s64]) with | GenericListEnvelope(values) -> Stdlib.List.length(values) = 2s64 // leak_check
+match GenericDictEnvelope (Stdlib.Dict.singleton("key", 7s64)) with | GenericDictEnvelope(values) -> Stdlib.Dict.get(values, "key") = Some(7s64) // leak_check
+let value = RecursiveDictEnvelope (Stdlib.Dict.singleton("leaf", (RecursiveDictEnvelope(Stdlib.Dict.empty)))) in match value with | RecursiveDictEnvelope(values) -> match Stdlib.Dict.get(values, "leaf") with | Some (RecursiveDictEnvelope(child)) -> Stdlib.Dict.isEmpty(child) | None -> false = true // leak_check
 let r = Stdlib.Float64.sqrt(4.0) in (r, FloatEnvelope(r)) = stdout="(2.0, FloatEnvelope.FloatEnvelope(2.0))\n" stderr=""

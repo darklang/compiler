@@ -19,8 +19,8 @@ module Kinds =
     (kind: String)
     : String =
     match Kinds.parse(item, kind) with
-    | Error e -> e
-    | Ok _ -> ""
+    | Error(e) -> e
+    | Ok(_) -> ""
 
 // Harmful is fn-only.
 // @compiler blocked: compiler-gap

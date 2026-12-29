@@ -3,8 +3,8 @@ let identity (value: Stdlib.Option.Option<Bool>): Stdlib.Option.Option<Bool> = v
 Stdlib.Option.isNone (identity(None)) = true
 Stdlib.Option.isSome (identity (Some(false))) = true // leak_check
 Stdlib.Option.isSome (identity (Some(true))) = true
-match identity (Some(false)) with | Some value -> value == false | None -> false = true
-match identity(None) with | Some _ -> false | None -> true = true
+match identity (Some(false)) with | Some(value) -> value == false | None -> false = true
+match identity(None) with | Some(_) -> false | None -> true = true
 Builtin.unwrap (Some(false)) = false
 Some(false) == Some(false) = true
 Some(false) != None = true

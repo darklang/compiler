@@ -191,13 +191,13 @@ Stdlib.String.getByteAt("abc", (-1s64)) = None
 Stdlib.String.getByteAt("abc", 3s64) = None
 
 // Presence-only byte matches preserve negative, in-range, and end-boundary behavior.
-let hasByte (value: String) (index: Int64) : Bool = match Stdlib.String.getByteAt(value, index) with | Some _ -> true | None -> false let result = Stdlib.Bool.not (hasByte("abc", (-1s64))) && hasByte("abc", 0s64) && hasByte("abc", 2s64) && Stdlib.Bool.not (hasByte("abc", 3s64)) in result = stdout="true\n" stderr=""
+let hasByte (value: String) (index: Int64) : Bool = match Stdlib.String.getByteAt(value, index) with | Some(_) -> true | None -> false let result = Stdlib.Bool.not (hasByte("abc", (-1s64))) && hasByte("abc", 0s64) && hasByte("abc", 2s64) && Stdlib.Bool.not (hasByte("abc", 3s64)) in result = stdout="true\n" stderr=""
 
 // Payload-consuming byte matches load the byte only for an in-range index.
-let byteOr (value: String) (index: Int64) (fallback: UInt8) : UInt8 = match Stdlib.String.getByteAt(value, index) with | Some byte -> byte | None -> fallback let result = byteOr("abc", (-1s64), 7u8) == 7u8 && byteOr("abc", 1s64, 7u8) == 98u8 && byteOr("abc", 3s64, 7u8) == 7u8 in result = stdout="true\n" stderr=""
+let byteOr (value: String) (index: Int64) (fallback: UInt8) : UInt8 = match Stdlib.String.getByteAt(value, index) with | Some(byte) -> byte | None -> fallback let result = byteOr("abc", (-1s64), 7u8) == 7u8 && byteOr("abc", 1s64, 7u8) == 98u8 && byteOr("abc", 3s64, 7u8) == 7u8 in result = stdout="true\n" stderr=""
 
 // The None arm comes first, so the SSA bounds predicate must reverse the branch.
-let byteOrNoneFirst (value: String) (index: Int64) : UInt8 = match Stdlib.String.getByteAt(value, index) with | None -> 7u8 | Some byte -> byte let result = byteOrNoneFirst("abc", (-1s64)) == 7u8 && byteOrNoneFirst("abc", 1s64) == 98u8 && byteOrNoneFirst("abc", 3s64) == 7u8 in result = stdout="true\n" stderr=""
+let byteOrNoneFirst (value: String) (index: Int64) : UInt8 = match Stdlib.String.getByteAt(value, index) with | None -> 7u8 | Some(byte) -> byte let result = byteOrNoneFirst("abc", (-1s64)) == 7u8 && byteOrNoneFirst("abc", 1s64) == 98u8 && byteOrNoneFirst("abc", 3s64) == 7u8 in result = stdout="true\n" stderr=""
 
 // =============================================================================
 // Stdlib.String.startsWith Tests

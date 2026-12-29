@@ -17,8 +17,8 @@ let summary (result: Stdlib.Result.Result<Stdlib.__Http2Server.State, Stdlib.__H
     match state.streams with
     | [] -> ("missing", "", false, state.total)
     | stream :: _rest -> match stream.message with
-      | Receiving _ -> ("receiving", "", stream.ended, state.total)
-      | Responding reply ->
+      | Receiving(_) -> ("receiving", "", stream.ended, state.total)
+      | Responding(reply) ->
         let status = Stdlib.__Http2Fields.__find(reply.fields, ":status") |> Stdlib.Option.withDefault("missing") in
         let body = Stdlib.Blob.toString(reply.body) |> Stdlib.Result.withDefault("invalid") in
         (status, body, stream.ended, state.total))
@@ -70,8 +70,8 @@ let polled () : Stdlib.Result.Result<(Int64 * Bool), Int64> =
   let result = admitted("GET", true, []) |> Stdlib.Result.andThen (fun state ->
     Stdlib.__Http2Server.poll((context ()), transport, state, 200s64) |> Stdlib.Result.andThen (fun selected ->
       Stdlib.__Http2Server.poll((context ()), transport, selected, 201s64) |> Stdlib.Result.map (fun next ->
-        let offset = match next.current with | None -> -1s64 | Some output -> output.offset in
-        let headers = match next.streams with | [] -> true | stream :: _rest -> match stream.message with | Receiving _ -> true | Responding reply -> reply.headers in
+        let offset = match next.current with | None -> -1s64 | Some(output) -> output.offset in
+        let headers = match next.streams with | [] -> true | stream :: _rest -> match stream.message with | Receiving(_) -> true | Responding(reply) -> reply.headers in
         (offset, headers)))) |> Stdlib.Result.mapError (fun failure -> failure.code) in
   let _ = Stdlib.__HttpTransport.close(transport) in result
 polled () = Ok ((2s64, false)) // partial_poll_preserves_header_frame

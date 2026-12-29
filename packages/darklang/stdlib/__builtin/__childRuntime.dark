@@ -77,18 +77,20 @@ let __childForget(fd: Int64, index: Int64): Unit =
         Builtin.__childForget(fd, index + 1)
 
 let runtimeChildStart(program: String, args: List<String>, inheritTerminal: Bool): Stdlib.Result.Result<(BigInt * List<BigInt>), Int64> =
-    let slot = Builtin.__childFree(1) in
-    if slot == 0 || __raw_get<Int64>(Builtin.__childState(), 0) == 9223372036854775807 then Error(24)
-    else if Stdlib.String.__containsBytes(program, "\0") || Stdlib.List.any(args, fun arg -> Stdlib.String.__containsBytes(arg, "\0")) then Error(22)
+    if program == "" then Error(2)
     else
-        let programs = if Stdlib.String.__containsBytes(program, "/") then [program]
-                       else
-                         let path = match Stdlib.Cli.Env.get("PATH") with | Some(path) -> path | None -> "/bin:/usr/bin" in
-                         Stdlib.List.map(Stdlib.String.split(path, ":"), fun directory ->
-                             if directory == "" then program else directory + "/" + program) in
-        match Builtin.__syscallIntResult(Builtin.__childCandidates(programs, args, inheritTerminal, slot)) with
-        | Error(e) -> Error(e)
-        | Ok(token) -> Ok((token, Builtin.__childPorts(Builtin.__childAddress(slot))))
+        let slot = Builtin.__childFree(1) in
+        if slot == 0 || __raw_get<Int64>(Builtin.__childState(), 0) == 9223372036854775807 then Error(24)
+        else if Stdlib.String.__containsBytes(program, "\0") || Stdlib.List.any(args, fun arg -> Stdlib.String.__containsBytes(arg, "\0")) then Error(22)
+        else
+            let programs = if Stdlib.String.__containsBytes(program, "/") then [program]
+                           else
+                             let path = match Stdlib.Cli.Env.get("PATH") with | Some(path) -> path | None -> "/bin:/usr/bin" in
+                             Stdlib.List.map(Stdlib.String.split(path, ":"), fun directory ->
+                                 if directory == "" then program else directory + "/" + program) in
+            match Builtin.__syscallIntResult(Builtin.__childCandidates(programs, args, inheritTerminal, slot)) with
+            | Error(e) -> Error(e)
+            | Ok(token) -> Ok((token, Builtin.__childPorts(Builtin.__childAddress(slot))))
 
 let runtimeChildWait(handle: BigInt, block: Bool): Stdlib.Result.Result<Stdlib.Option.Option<Int64>, Int64> =
     let slot = Builtin.__childFind(Builtin.__posixInt64(handle), 1) in

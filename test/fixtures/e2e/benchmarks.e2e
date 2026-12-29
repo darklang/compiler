@@ -88,7 +88,7 @@ let makeBenchmarkTree (depth: Int64) : BenchmarkTree<Int64> =
 
 let countBenchmarkTree (tree: BenchmarkTree<Int64>) : Int64 =
     match tree with
-    | BenchmarkLeaf _ -> 1s64
+    | BenchmarkLeaf(_) -> 1s64
     | BenchmarkNode ((left, right)) -> 1s64 + countBenchmarkTree(left) + countBenchmarkTree(right)
 
 countBenchmarkTree (makeBenchmarkTree(0s64)) = 1s64
@@ -249,7 +249,7 @@ let divideByN (digits: List<Int64>) (n: Int64) (carry: Int64) (idx: Int64) (len:
         let d = Stdlib.List.getAt(digits, idx) in
         match d with
         | None -> digits
-        | Some digit ->
+        | Some(digit) ->
             let current = carry * 10s64 + digit in
             let newDigit = current / n in
             let newCarry = current % n in
@@ -262,7 +262,7 @@ let addWithCarry (e: List<Int64>) (term: List<Int64>) (carry: Int64) (idx: Int64
         let eOpt = Stdlib.List.getAt(e, idx) in
         let termOpt = Stdlib.List.getAt(term, idx) in
         match (eOpt, termOpt) with
-        | (Some eDigit, Some termDigit) ->
+        | (Some(eDigit), Some(termDigit)) ->
             let total = eDigit + termDigit + carry in
             let newDigit = total % 10s64 in
             let newCarry = total / 10s64 in
@@ -295,7 +295,7 @@ let computeChecksum (digits: List<Int64>) (idx: Int64) (acc: Int64) (numDigits: 
         let d = Stdlib.List.getAt(digits, idx) in
         match d with
         | None -> acc
-        | Some digit ->
+        | Some(digit) ->
             let newAcc = (acc + digit * (idx + 1s64)) % 1000000007s64 in
             computeChecksum(digits, (idx + 1s64), newAcc, numDigits)
 
@@ -312,7 +312,7 @@ edigitsChecksum(5s64) = 61s64
 
 let getAlu (aluBytes: List<Int64>) (i: Int64) : Int64 =
     match Stdlib.List.getAt(aluBytes, (i % 287s64)) with
-    | Some v -> v
+    | Some(v) -> v
     | None -> 0s64
 
 let makeRepeatFasta (aluBytes: List<Int64>) (n: Int64) (i: Int64) (checksum: Int64) : Int64 =
@@ -325,20 +325,20 @@ let makeRepeatFasta (aluBytes: List<Int64>) (n: Int64) (i: Int64) (checksum: Int
 let makeCumulative (table: List<(Int64 * Float)>) (running: Float) : List<(Int64 * Float)> =
     match Stdlib.List.head(table) with
     | None -> []
-    | Some item ->
+    | Some(item) ->
         let c = Stdlib.Tuple2.first(item) in
         let p = Stdlib.Tuple2.second(item) in
         let newRunning = running + p in
         match Stdlib.List.tail(table) with
         | None -> [(c, newRunning)]
-        | Some rest ->
+        | Some(rest) ->
             let restCum = makeCumulative(rest, newRunning) in
             Stdlib.List.push(restCum, ((c, newRunning)))
 
 let selectRandom (table: List<(Int64 * Float)>) (r: Float) (idx: Int64) : Int64 =
     match Stdlib.List.getAt(table, idx) with
     | None -> 0s64
-    | Some item ->
+    | Some(item) ->
         let c = Stdlib.Tuple2.first(item) in
         let p = Stdlib.Tuple2.second(item) in
         if r < p then c

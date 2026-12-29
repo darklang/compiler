@@ -115,7 +115,11 @@ type matchPattern =
   | MPString of range * (range * string) option * range * range
   | MPChar of range * (range * string) option * range * range
   | MPUnit of range
-  | MPEnum of range * (range * string) * matchPattern list
+  | MPEnum of
+      range
+      * qualifiedTypeIdentifier option
+      * (range * string)
+      * matchPattern list
   | MPTuple of
       range
       * matchPattern
@@ -130,7 +134,6 @@ type matchPattern =
   | MPAs of range * matchPattern * (range * string)
   | MPRecord of range * ((range * string) * matchPattern) list
   | MPDecimal of range * Z.t * int
-  | MPUnsupported of range * string
   | MPError of range
 
 type stringSegment =

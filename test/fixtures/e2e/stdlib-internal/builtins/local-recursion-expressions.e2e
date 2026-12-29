@@ -10,7 +10,7 @@ type RecPair = RecPair of Int64 * Int64
 (let recur (n: Int64) : BigInt = if n == 0s64 then 0s64 else Stdlib.Dict.size (Dict { recur (n - 1s64): 1s64 }) in recur(3s64)) = 1s64
 (let recur (n: Int64) : Int64 = if n == 0s64 then 0s64 else { RecBox { value = 1s64 } with value = recur (n - 1s64) }.value in recur(3s64)) = 0s64
 (let recur (n: Int64) : RecBox = if n == 0s64 then RecBox { value = 0s64 } else { recur (n - 1s64) with value = 1s64 } in (recur(3s64)).value) = 1s64
-(let recur (n: Int64) : Int64 = if n == 0s64 then 0s64 else match RecCase (recur (n - 1s64)) with | RecCase value -> value in recur(3s64)) = 0s64
+(let recur (n: Int64) : Int64 = if n == 0s64 then 0s64 else match RecCase (recur (n - 1s64)) with | RecCase(value) -> value in recur(3s64)) = 0s64
 (let recur (n: Int64) : String = if n == 0s64 then "" else $"x{recur (n - 1s64)}" in recur(3s64)) = "xxx"
 
 // Pipes cover their source and each segment form.
@@ -18,7 +18,7 @@ type RecPair = RecPair of Int64 * Int64
 (let recur (n: Int64) : Int64 = if n == 0s64 then 0s64 else recur (n - 1s64) |> Stdlib.Int64.add(1s64) in recur(3s64)) = 3s64
 (let recur (n: Int64) : Int64 = if n == 0s64 then 0s64 else 1s64 |> (fun value -> value + recur (n - 1s64)) in recur(3s64)) = 3s64
 (let recur (n: Int64) : Int64 = if n == 0s64 then 0s64 else 1s64 |> (+) (recur (n - 1s64)) in recur(3s64)) = 3s64
-(let recur (n: Int64) : Int64 = if n == 0s64 then 0s64 else match recur (n - 1s64) |> RecCase with | RecCase value -> value in recur(3s64)) = 0s64
+(let recur (n: Int64) : Int64 = if n == 0s64 then 0s64 else match recur (n - 1s64) |> RecCase with | RecCase(value) -> value in recur(3s64)) = 0s64
 (let recur (n: Int64) : Int64 = if n == 0s64 then 0s64 else 1s64 |> Stdlib.Int64.add (recur (n - 1s64)) in recur(3s64)) = 3s64
 (let recur (n: Int64) : Int64 = if n == 0s64 then 0s64 else match 1s64 |> RecPair (recur (n - 1s64)) with | RecPair(left, right) -> left + right in recur(3s64)) = 3s64
 

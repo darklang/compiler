@@ -18,7 +18,7 @@ total (ofList([])) = 0s64
 
 // Nongeneric recursive sums use the same accumulator inference rule.
 type Spine = End | Link of Spine
-let spineLength (spine: Spine) : Int64 = match spine with | End -> 0s64 | Link rest -> 1s64 + spineLength(rest)
+let spineLength (spine: Spine) : Int64 = match spine with | End -> 0s64 | Link(rest) -> 1s64 + spineLength(rest)
 spineLength (Stdlib.List.fold([1s64, 2s64, 3s64], Spine.End, (fun spine _ -> Spine.Link(spine)))) = 3s64
 
 // An unresolved accumulator also accepts an empty nonrecursive generic sum.

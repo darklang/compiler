@@ -240,6 +240,7 @@ module Dval =
     | DBytes(_) -> "Bytes"
     | DStreamStub(typ) -> "Stream<" + Darklang.PrettyPrinter.RuntimeTypes.valueType(branchId, typ) + ">"
     | DSecret(_, _) -> "Secret"
+    | DNativeValue(typ) -> Darklang.PrettyPrinter.RuntimeTypes.typeReference(branchId, typ)
 
 let dval(branchId: Uuid, value: Darklang.LanguageTools.RuntimeTypes.Dval): String =
     match value with
@@ -295,3 +296,4 @@ let dval(branchId: Uuid, value: Darklang.LanguageTools.RuntimeTypes.Dval): Strin
     | DBytes(item) -> "<Bytes: " + Stdlib.Int64.toString(Stdlib.Blob.length(item)) + " bytes>"
     | DStreamStub(_) -> "<stream: stub>"
     | DSecret(name, _) -> "secret " + name
+    | DNativeValue(typ) -> "<" + Darklang.PrettyPrinter.RuntimeTypes.typeReference(branchId, typ) + ">"

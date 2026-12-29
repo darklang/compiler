@@ -2,13 +2,13 @@
 type ScalarWrap = ScalarWrap of Int64
 let unwrapScalar (value: ScalarWrap): Int64 =
     match value with
-    | ScalarWrap inner -> inner
+    | ScalarWrap(inner) -> inner
 
 unwrapScalar (ScalarWrap(42s64)) = 42s64
-match ScalarWrap(7s64) with | ScalarWrap 7s64 -> true | ScalarWrap _ -> false = true
+match ScalarWrap(7s64) with | ScalarWrap(7s64) -> true | ScalarWrap(_) -> false = true
 ScalarWrap(42s64) == ScalarWrap(42s64) = true
 type GenericWrap<'t> = GenericWrap of t
-let unwrapGeneric (value: GenericWrap<Int64>): Int64 = match value with | GenericWrap inner -> inner
+let unwrapGeneric (value: GenericWrap<Int64>): Int64 = match value with | GenericWrap(inner) -> inner
 unwrapGeneric (GenericWrap(42s64)) = 42s64
 type Outer = Outer of ScalarWrap
-match Outer (ScalarWrap(5s64)) with | Outer (ScalarWrap inner) -> inner = 5s64
+match Outer (ScalarWrap(5s64)) with | Outer (ScalarWrap(inner)) -> inner = 5s64

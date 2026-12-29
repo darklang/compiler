@@ -13,8 +13,8 @@ Stdlib.__Network.listenTcp4([127s64, 0s64, 0s64, 1s64], 0s64) |> Stdlib.Result.a
 
 Stdlib.__Network.listenTcp4([127s64, 0s64, 0s64], 8080s64) = Error(22s64)
 Stdlib.__Network.listenTcp4([127s64, 0s64, 0s64, 1s64], 65536s64) = Error(22s64)
-match Stdlib.__Network.monotonicMillis () with | Ok now -> now >= 0s64 | Error _ -> false = true
-match Stdlib.__Network.monotonicMillis () with | Error _ -> false | Ok before -> let _ = Stdlib.Cli.Posix.sleep(20.0) in match Stdlib.__Network.monotonicMillis () with | Ok after -> after >= before + 10s64 | Error _ -> false = true
+match Stdlib.__Network.monotonicMillis () with | Ok(now) -> now >= 0s64 | Error(_) -> false = true
+match Stdlib.__Network.monotonicMillis () with | Error(_) -> false | Ok(before) -> let _ = Stdlib.Cli.Posix.sleep(20.0) in match Stdlib.__Network.monotonicMillis () with | Ok(after) -> after >= before + 10s64 | Error(_) -> false = true
 Stdlib.__Network.shutdownSignals () |> Stdlib.Result.map(Stdlib.__Network.closeShutdownSignals) = stdout="Ok(())\n" stderr=""
 Stdlib.HttpServer.serve((Stdlib.HttpServer.Config.Config { address = "127.0.0.1", port = Stdlib.Net.Port.httpAlt, maxBodyBytes = -1s64, requestTimeoutMs = None, middleware = [Stdlib.HttpServer.Middleware.standardHeaders (), Stdlib.HttpServer.Middleware.trustForwardedProto ()] }), (fun req -> Stdlib.Http.success(req.body)), (fun _ -> Stdlib.printLine("unexpected listening"))) = Error("Invalid HTTP server configuration")
 Stdlib.HttpServer.matchRoute("/files/*path", "/files/a") = Stdlib.HttpServer.RouteMatch { matched = true, vars = [("path", "a")] }
@@ -22,7 +22,7 @@ Stdlib.HttpServer.getPathParam((Stdlib.Http.Request { method = "GET", url = "htt
 Stdlib.__HttpWire.parseRequestWithLimit(3s64, (Stdlib.String.toBlob("POST / HTTP/1.1\r\nHost: localhost\r\nTransfer-Encoding: chunked\r\n\r\n2\r\nab\r\n2\r\n"))) = Error (Stdlib.__HttpWire.ParseError.Invalid("HTTP body too large"))
 Stdlib.__HttpWire.parseRequestWithLimit(0s64, (Stdlib.String.toBlob("POST / HTTP/1.1\r\nHost: localhost\r\nContent-Length: 0\r\n\r\n"))) |> Stdlib.Result.map (fun request -> Stdlib.Blob.length(request.body)) = Ok(0s64)
 
-let pollfd = __raw_alloc(8s64) in let timeout = __raw_alloc(16s64) in let _ = __raw_write_word(pollfd, 0s64, 4294967295s64) in let _ = __raw_write_word(timeout, 0s64, 1s64) in let _ = __raw_write_word(timeout, 8s64, 30000000s64) in let before = Stdlib.__Network.monotonicMillis () in let code = Stdlib.__Network.__poll(pollfd, timeout) in let after = Stdlib.__Network.monotonicMillis () in let _ = __raw_free(pollfd) in let _ = __raw_free(timeout) in match before, after with | Ok start, Ok finish -> code == 0s64 && finish >= start + 1000s64 | _, _ -> false = true
+let pollfd = __raw_alloc(8s64) in let timeout = __raw_alloc(16s64) in let _ = __raw_write_word(pollfd, 0s64, 4294967295s64) in let _ = __raw_write_word(timeout, 0s64, 1s64) in let _ = __raw_write_word(timeout, 8s64, 30000000s64) in let before = Stdlib.__Network.monotonicMillis () in let code = Stdlib.__Network.__poll(pollfd, timeout) in let after = Stdlib.__Network.monotonicMillis () in let _ = __raw_free(pollfd) in let _ = __raw_free(timeout) in match before, after with | Ok(start), Ok(finish) -> code == 0s64 && finish >= start + 1000s64 | _, _ -> false = true
 Stdlib.HttpServer.__bindAddress("localhost") = Ok([127s64, 0s64, 0s64, 1s64])
 Stdlib.HttpServer.__bindAddress("0.0.0.0") = Ok([0s64, 0s64, 0s64, 0s64])
 Stdlib.HttpServer.__bindAddress("10.0.0.256") = Error("Invalid bind address: 10.0.0.256; use an IPv4 address or localhost")

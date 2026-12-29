@@ -210,8 +210,8 @@ let v = Vec { dx = 5s64, dy = 10s64 } in (fun scale -> v.dx * scale + v.dy)(2s64
 
 // Capture Option-like value
 type Opt = None2 | Some2 of Int64
-let opt = Some2(42s64) in (fun x -> match opt with | Some2 v -> v + x | None2 -> 0s64)(8s64) = 50s64
-let opt = None2 in (fun x -> match opt with | Some2 v -> v + x | None2 -> x)(8s64) = 8s64
+let opt = Some2(42s64) in (fun x -> match opt with | Some2(v) -> v + x | None2 -> 0s64)(8s64) = 50s64
+let opt = None2 in (fun x -> match opt with | Some2(v) -> v + x | None2 -> x)(8s64) = 8s64
 
 // =====================================================
 // Many Captures (Testing Capture Slot Limits)

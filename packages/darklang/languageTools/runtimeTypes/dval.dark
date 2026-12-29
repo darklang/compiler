@@ -52,3 +52,5 @@ type Dval =
   | DBytes of Bytes
   | DStreamStub(elemType: ValueType)
   | DSecret of name: String * key: Uuid
+  // Native values with a known type and no interpreter runtime representation.
+  | DNativeValue(TypeReference)

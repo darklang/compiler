@@ -1,11 +1,11 @@
 // quic_transport_boundaries.e2e - Close after key update, discard invalid AEAD, and abort after failed close send.
 let boundaryClose (mode: Int64) : Bool =
   let secret = Stdlib.String.toBlob (Stdlib.String.repeat("s", 32s64)) in
-  let keys = match Stdlib.__QuicCrypto.derive(secret) with | Ok keys -> keys | Error _ -> Builtin.crash("Test keys") in
+  let keys = match Stdlib.__QuicCrypto.derive(secret) with | Ok(keys) -> keys | Error(_) -> Builtin.crash("Test keys") in
   let payload = Stdlib.Blob.__fromInt64List([15s64, 0s64, 0s64, 3s64, 97s64, 98s64, 99s64, 15s64, 0s64, 2s64, 0s64]) in
-  let generation = match Stdlib.__QuicKeys.__next (Stdlib.__QuicKeys.Generation { secret = secret, keys = keys, phase = false }) with | Ok generation -> generation | Error _ -> Builtin.crash("Test update") in
+  let generation = match Stdlib.__QuicKeys.__next (Stdlib.__QuicKeys.Generation { secret = secret, keys = keys, phase = false }) with | Ok(generation) -> generation | Error(_) -> Builtin.crash("Test update") in
   let sendingKeys = if mode == 0s64 then generation.keys else if mode == 1s64 then { keys with key = generation.keys.key } else keys in
-  let wire = match Stdlib.__QuicPacket.sealShort(sendingKeys, (Stdlib.String.toBlob("serverID")), (mode == 0s64), payload, 0s64) with | Ok wire -> wire | Error _ -> Builtin.crash("Test packet") in
+  let wire = match Stdlib.__QuicPacket.sealShort(sendingKeys, (Stdlib.String.toBlob("serverID")), (mode == 0s64), payload, 0s64) with | Ok(wire) -> wire | Error(_) -> Builtin.crash("Test packet") in
   let peer = Stdlib.__Datagram.Endpoint { address = [127s64, 0s64, 0s64, 1s64], port = 443s64 } in
   let packets = Stdlib.Stream.__cellNew<List<Blob>>([]) in
   let life = Stdlib.Stream.__new((fun _unit -> Some ()), (fun _unit -> ())) in
@@ -17,7 +17,7 @@ let boundaryClose (mode: Int64) : Bool =
     maxStreamsBidi = 32s64, maxStreamsUni = 3s64, ackDelayExponent = 3s64, maxAckDelay = 25s64, disableActiveMigration = true, activeConnectionIdLimit = 2s64, preferredAddress = None } in
   let ready = Stdlib.__QuicServer.Ready { socket = socket, peer = peer, routing = Stdlib.__QuicHandshakePacket.Routing { source = Stdlib.String.toBlob("serverID"), destination = Stdlib.String.toBlob("clientID"), token = Stdlib.Blob.empty },
     authenticated = Stdlib.__QuicServerTls.Ready { send = keys, receive = keys, sendSecret = secret, receiveSecret = secret, parameters = parameters }, pending = [] } in
-  let initial = match Stdlib.__QuicConnection.fromServer(ready, (Stdlib.__Network.ShutdownSignals { lifecycle = life })) with | Ok state -> state | Error _ -> Builtin.crash("Test connection") in
+  let initial = match Stdlib.__QuicConnection.fromServer(ready, (Stdlib.__Network.ShutdownSignals { lifecycle = life })) with | Ok(state) -> state | Error(_) -> Builtin.crash("Test connection") in
   let result = Stdlib.__QuicConnection.poll(initial, 1s64) in
   if mode == 2s64 then Stdlib.__QuicConnection.reject(initial, 1s64) else ()
 
@@ -28,9 +28,9 @@ let boundaryClose (mode: Int64) : Bool =
     else match sent with
     | [first, last] ->
       let decoded = match Stdlib.__QuicCrypto.openPacket(keys, first, 9s64, -1s64), Stdlib.__QuicCrypto.openPacket((if mode == 0s64 then generation.keys else keys), last, 9s64, 0s64) with
-      | Ok first, Ok last ->
+      | Ok(first), Ok(last) ->
         first.number == 0s64 && last.number == 1s64 && (match Stdlib.__QuicApplication.parse(true, last.payload) |> Stdlib.Result.map (fun frames -> Stdlib.List.map(frames, (fun received -> received.frame))) with
-        | Ok [Handshake (Close close)] -> close.code == 6s64 && close.kind == 15s64
+        | Ok([Handshake (Close(close))]) -> close.code == 6s64 && close.kind == 15s64
         | _ -> false)
       | _, _ -> false in
       Stdlib.Result.isError(result) && closed && decoded

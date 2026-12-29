@@ -1,4 +1,4 @@
-match Builtin.syscallClockGettime (-1) with | Error e -> e == (if Stdlib.Cli.Posix.__abiMac () then 78 else 22) | Ok _ -> false = true
+match Builtin.syscallClockGettime (-1) with | Error(e) -> e == (if Stdlib.Cli.Posix.__abiMac () then 78 else 22) | Ok(_) -> false = true
 Stdlib.DateTime.__monotonicMilliseconds () > 0s64 = true
 Stdlib.DateTime.__sleepNanoseconds(0s64, 0s64) = Ok ()
 Stdlib.DateTime.__sleepNanoseconds(0s64, (-1s64)) |> Stdlib.Result.mapError(Stdlib.Cli.__Posix.__code) = Error(22s64)

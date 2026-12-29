@@ -36,3 +36,6 @@ and duplicate fields in `records.dark`. The regressions in `records.e2e` and
 - Native code stores a deterministic descriptor identity word instead of the
   interpreter's F# runtime object. Construction and field access retain nominal
   identity; equality can compare compatible records across declarations.
+
+A record pattern names at least one field. Use `_` to ignore the record.
+Constructor patterns with fields use parentheses, as in `Some(value)`.

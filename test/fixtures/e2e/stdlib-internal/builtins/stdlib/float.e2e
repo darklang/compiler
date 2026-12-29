@@ -82,7 +82,7 @@ Stdlib.Float64.ceiling (1.0 / 0.0) = error="Encountered an out-of-range integer 
 Stdlib.Float64.isNaN(Builtin.testNan) = true
 Stdlib.Float64.isNaN (1.0 / 0.0) = false
 Stdlib.Float64.clampRefusingNaN(3.0, 2.0, 1.0) = Ok(2.0)
-match Stdlib.Float64.clampRefusingNaN(Builtin.testNan, (-1.0), 1.0) with | Ok value -> Stdlib.Float64.isNaN(value) | Error _ -> false = true
+match Stdlib.Float64.clampRefusingNaN(Builtin.testNan, (-1.0), 1.0) with | Ok(value) -> Stdlib.Float64.isNaN(value) | Error(_) -> false = true
 Stdlib.Float64.clampRefusingNaN(0.0, Builtin.testNan, 1.0) = Error("clampRefusingNaN requires limits that are numbers")
 
 // Culture-independent runtime parsing, including whitespace and signed zero

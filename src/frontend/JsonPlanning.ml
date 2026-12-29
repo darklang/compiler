@@ -36,6 +36,8 @@ type env = {
   symbols : CheckedAST.symbols;
   (* serializers write a None record field as null instead of leaving it out *)
   noneAsNull : bool;
+  checkedWriter : bool;
+  failureTarget : AST.bindingId option;
 }
 
 type state = {
@@ -163,8 +165,9 @@ let namedPlan prefix typ =
   Printf.sprintf "%s%016Lx" prefix (stableHash (structuralTypeKey typ))
 
 let serializePrefix (env : env) =
-  if env.noneAsNull then "__dark_json_serialize_nulls_"
-  else "__dark_json_serialize_"
+  let mode = if env.checkedWriter then "checked_" else "" in
+  let nulls = if env.noneAsNull then "nulls_" else "" in
+  "__dark_json_serialize_" ^ mode ^ nulls
 
 let serializeName env typ = namedPlan (serializePrefix env) typ
 let listName env typ = namedPlan (serializePrefix env ^ "list_") typ
@@ -251,6 +254,48 @@ let resultType okType =
   AST.TSum ("Darklang.Stdlib.Result.Result", [ okType; jsonErrorType ])
 
 let writerType = AST.TList AST.TString
+let serializeError = "Darklang.Stdlib.Json.SerializeError.SerializeError"
+let dvalName = "Darklang.LanguageTools.RuntimeTypes.Dval"
+
+let checkedSerialization typ =
+  AST.TSum
+    ("Darklang.Stdlib.Result.Result", [ typ; AST.TSum (serializeError, []) ])
+
+let writerReturnType env =
+  if env.checkedWriter then checkedSerialization writerType else writerType
+
+let writerFunctionEnv env state =
+  if env.checkedWriter then
+    let target, state = freshBinding "__json_serialize_exit" state in
+    ({ env with symbols = state.symbols; failureTarget = Some target }, state)
+  else ({ env with symbols = state.symbols }, state)
+
+let writerResult env writer =
+  if env.checkedWriter then ok env writer else writer
+
+let writerScope env body =
+  match env.failureTarget with
+  | Some target -> ReturnScope (target, checkedType (writerReturnType env), body)
+  | None -> body
+
+let unwrapWriter env expression state =
+  match env.failureTarget with
+  | None -> (expression, state)
+  | Some target ->
+      let writer, state = freshBinding "__json_writer_ok" state in
+      let failure, state = freshBinding "__json_writer_error" state in
+      let result = "Darklang.Stdlib.Result.Result" in
+      ( matchExpr
+          ( expression,
+            [
+              makeCase
+                (constructorPattern env result "Ok" [ PVariable writer ])
+                (Local writer);
+              makeCase
+                (constructorPattern env result "Error" [ PVariable failure ])
+                (EarlyReturn (target, error env (Local failure)));
+            ] ),
+        state )
 
 let writerEmpty (env : env) =
   call env "Darklang.Stdlib.Json.__writerEmpty" [ UnitLiteral ]
@@ -568,7 +613,7 @@ let rec ensureSerializer (env : env) typ (state : state) =
   | None ->
       let functionId, state = reserveFunction name state in
       let bindings, state = freshBindings [ "__writer"; "__value" ] state in
-      let env = { env with symbols = state.symbols } in
+      let env, state = writerFunctionEnv env state in
       let writerId =
         match M.find_opt "__writer" bindings with
         | Some id -> id
@@ -586,8 +631,8 @@ let rec ensureSerializer (env : env) typ (state : state) =
           typeParams = [];
           params =
             checkedParams (args [ (writerId, writerType); (valueId, typ) ]);
-          returnType = checkedType writerType;
-          bodyType = checkedType writerType;
+          returnType = checkedType (writerReturnType env);
+          bodyType = checkedType (writerReturnType env);
           body = Local writerId;
           recursion = None;
         }
@@ -598,7 +643,9 @@ let rec ensureSerializer (env : env) typ (state : state) =
       let* body, nextState =
         serializeBody env typ (Local valueId) (Local writerId) reserved
       in
-      let completed = { placeholder with body } in
+      let completed =
+        { placeholder with body = writerScope env (writerResult env body) }
+      in
       Ok
         ( name,
           {
@@ -609,7 +656,8 @@ let rec ensureSerializer (env : env) typ (state : state) =
 and serializeCall (env : env) typ writer value (state : state) =
   let* name, nextState = ensureSerializer env typ state in
   let currentEnv = { env with symbols = nextState.symbols } in
-  Ok (call currentEnv name [ writer; value ], nextState)
+  Ok
+    (unwrapWriter currentEnv (call currentEnv name [ writer; value ]) nextState)
 
 and serializeItems (env : env) items writer (state : state) =
   let rec loop remaining currentWriter currentState =
@@ -636,7 +684,7 @@ and ensureListSerializer (env : env) elemType (state : state) =
           [ "__items"; "__writer"; "__first"; "__head"; "__tail" ]
           state
       in
-      let env = { env with symbols = state.symbols } in
+      let env, state = writerFunctionEnv env state in
       let binding name =
         match M.find_opt name bindings with
         | Some id -> id
@@ -657,8 +705,8 @@ and ensureListSerializer (env : env) elemType (state : state) =
                    (binding "__writer", writerType);
                    (binding "__first", AST.TBool);
                  ]);
-          returnType = checkedType writerType;
-          bodyType = checkedType writerType;
+          returnType = checkedType (writerReturnType env);
+          bodyType = checkedType (writerReturnType env);
           body = local "__writer" bindings;
           recursion = None;
         }
@@ -679,7 +727,7 @@ and ensureListSerializer (env : env) elemType (state : state) =
         matchExpr
           ( local "__items" bindings,
             [
-              makeCase (PList []) (local "__writer" bindings);
+              makeCase (PList []) (writerResult env (local "__writer" bindings));
               makeCase
                 (PListCons
                    ( [ patternLocal "__head" bindings ],
@@ -688,7 +736,7 @@ and ensureListSerializer (env : env) elemType (state : state) =
                    [ local "__tail" bindings; encoded; BoolLiteral false ]);
             ] )
       in
-      let completed = { placeholder with body } in
+      let completed = { placeholder with body = writerScope env body } in
       Ok
         ( name,
           {
@@ -711,7 +759,7 @@ and ensureDictSerializer (env : env) valueType (state : state) =
           [ "__entries"; "__writer"; "__first"; "__entry"; "__tail" ]
           state
       in
-      let env = { env with symbols = state.symbols } in
+      let env, state = writerFunctionEnv env state in
       let binding name =
         match M.find_opt name bindings with
         | Some id -> id
@@ -732,8 +780,8 @@ and ensureDictSerializer (env : env) valueType (state : state) =
                    (binding "__writer", writerType);
                    (binding "__first", AST.TBool);
                  ]);
-          returnType = checkedType writerType;
-          bodyType = checkedType writerType;
+          returnType = checkedType (writerReturnType env);
+          bodyType = checkedType (writerReturnType env);
           body = local "__writer" bindings;
           recursion = None;
         }
@@ -760,7 +808,7 @@ and ensureDictSerializer (env : env) valueType (state : state) =
         matchExpr
           ( local "__entries" bindings,
             [
-              makeCase (PList []) (local "__writer" bindings);
+              makeCase (PList []) (writerResult env (local "__writer" bindings));
               makeCase
                 (PListCons
                    ( [ patternLocal "__entry" bindings ],
@@ -769,7 +817,7 @@ and ensureDictSerializer (env : env) valueType (state : state) =
                    [ local "__tail" bindings; encoded; BoolLiteral false ]);
             ] )
       in
-      let completed = { placeholder with body } in
+      let completed = { placeholder with body = writerScope env body } in
       Ok
         ( name,
           {
@@ -795,6 +843,15 @@ and serializeBody (env : env) typ value writer (state : state) =
 and serializeStructure (env : env) typ value writer (state : state) =
   let raw functionName =
     Ok (writerRaw env writer (call env functionName [ value ]), state)
+  in
+  let reject target dval =
+    EarlyReturn
+      ( target,
+        error env (constructor env serializeError "CannotSerialize" (Some dval))
+      )
+  in
+  let opaque () =
+    constructor env dvalName "DNativeValue" (Some (typeReference env typ))
   in
   match typ with
   | AST.TUnit -> Ok (writerRaw env writer (StringLiteral "null"), state)
@@ -849,9 +906,11 @@ and serializeStructure (env : env) typ value writer (state : state) =
   | AST.TList elemType ->
       let* name, nextState = ensureListSerializer env elemType state in
       let currentEnv = { env with symbols = nextState.symbols } in
-      let encoded =
-        call currentEnv name
-          [ value; writerBeginArray currentEnv writer; BoolLiteral true ]
+      let encoded, nextState =
+        unwrapWriter currentEnv
+          (call currentEnv name
+             [ value; writerBeginArray currentEnv writer; BoolLiteral true ])
+          nextState
       in
       Ok (writerEndArray currentEnv encoded, nextState)
   | AST.TDict (AST.TString, valueType) ->
@@ -864,13 +923,15 @@ and serializeStructure (env : env) typ value writer (state : state) =
             checkedTypeArgs [ AST.TString; valueType ],
             N.singleton value )
       in
-      let encoded =
-        call currentEnv name
-          [
-            Local entriesId;
-            writerBeginObject currentEnv writer;
-            BoolLiteral true;
-          ]
+      let encoded, nextState =
+        unwrapWriter currentEnv
+          (call currentEnv name
+             [
+               Local entriesId;
+               writerBeginObject currentEnv writer;
+               BoolLiteral true;
+             ])
+          nextState
       in
       Ok
         ( Let (LPVariable entriesId, entries, writerEndObject currentEnv encoded),
@@ -1101,11 +1162,14 @@ and serializeStructure (env : env) typ value writer (state : state) =
             N.singleton value )
       in
       let failure =
-        RuntimeError
-          ("Cannot serialize dictionary into JSON: keys must be String, but \
-            this dictionary has "
-          ^ CheckingDiagnostics.typeToString keyType
-          ^ " keys")
+        match env.failureTarget with
+        | Some target -> reject target (opaque ())
+        | None ->
+            RuntimeError
+              ("Cannot serialize dictionary into JSON: keys must be String, \
+                but this dictionary has "
+              ^ CheckingDiagnostics.typeToString keyType
+              ^ " keys")
       in
       Ok
         ( matchExpr
@@ -1116,11 +1180,19 @@ and serializeStructure (env : env) typ value writer (state : state) =
               ] ),
           state )
   | AST.TFunction _ | AST.TBlob | AST.TInternalRawPtr | AST.TNever
-  | AST.TStream _ | AST.TVar _ | AST.TInferenceVar _ ->
-      Error
-        ("Unsupported type in JSON: "
-        ^ CheckingDiagnostics.typeToString typ
-        ^ ". Some types are not supported in Json serialization")
+  | AST.TStream _ | AST.TVar _ | AST.TInferenceVar _ -> (
+      match (env.failureTarget, typ) with
+      | Some target, AST.TBlob ->
+          Ok
+            ( reject target (constructor env dvalName "DBytes" (Some value)),
+              state )
+      | Some target, (AST.TFunction _ | AST.TStream _) ->
+          Ok (reject target (opaque ()), state)
+      | _ ->
+          Error
+            ("Unsupported type in JSON: "
+            ^ CheckingDiagnostics.typeToString typ
+            ^ ". Some types are not supported in Json serialization"))
 
 let optionDecoder (env : env) typ functionName source view path (state : state)
     =
@@ -2207,58 +2279,9 @@ let rec mapExpr rewrite symbols expr =
   in
   rewrite symbols mapped
 
-(* checkedSerialize<T> v is Ok (serialize<T> v), and likewise for the With
-   forms: a type with no JSON form is refused when serialize<T> is planned, so
-   nothing is left to check at run time. *)
-let checkedSerializeAsSerialize program =
-  let symbols, topLevels = viewProgram program in
-  let pair checked plain =
-    match
-      ( tryFindFunctionId ("Darklang.Stdlib.Json." ^ checked) symbols,
-        tryFindFunctionId ("Darklang.Stdlib.Json." ^ plain) symbols )
-    with
-    | Some checkedId, Some plainId -> [ (checkedId, plainId) ]
-    | _ -> []
-  in
-  match
-    pair "checkedSerialize" "serialize"
-    @ pair "checkedSerializeWith" "serializeWith"
-  with
-  | [] -> program
-  | pairs ->
-      let rewrite current expr =
-        match expr with
-        | TypeApp (id, typeArgs, values) when List.mem_assoc id pairs ->
-            let okId, current =
-              internFunction "Darklang.Stdlib.Json.__serialized" current
-            in
-            ( Call
-                ( okId,
-                  N.singleton (TypeApp (List.assoc id pairs, typeArgs, values))
-                ),
-              current )
-        | _ -> (expr, current)
-      in
-      let topLevels, symbols =
-        mapFold
-          (fun current topLevel ->
-            match topLevel with
-            | FunctionDef fn ->
-                let body, next = mapExpr rewrite current fn.body in
-                (FunctionDef { fn with body }, next)
-            | Expression expr ->
-                let expr, next = mapExpr rewrite current expr in
-                (Expression expr, next)
-            | other -> (other, current))
-          symbols topLevels
-      in
-      programFromCheckedParts (symbols, topLevels)
-
 let concreteType typ = not (SI.containsTypeVar (semanticType typ))
 
-(* A Json call inside a generic fn names a type variable, which has no plan.
-   Each generic fn that reaches Json is cloned per concrete instantiation
-   first, so every Json call left to plan has a concrete type. *)
+(* Specialize callers until the planner sees concrete types at the JSON boundary. *)
 let specializeJsonGenerics baseGenerics program =
   let symbols, topLevels = viewProgram program in
   let jsonNames =
@@ -2266,6 +2289,8 @@ let specializeJsonGenerics baseGenerics program =
       [
         "Darklang.Stdlib.Json.serialize";
         "Darklang.Stdlib.Json.serializeWith";
+        "Darklang.Stdlib.Json.checkedSerialize";
+        "Darklang.Stdlib.Json.checkedSerializeWith";
         "Darklang.Stdlib.Json.parse";
       ]
   in
@@ -2377,9 +2402,7 @@ let specializeJsonGenerics baseGenerics program =
     Ok (programFromCheckedParts (symbols, topLevels))
 
 let rewriteProgram ?(generics = M.empty) (env : Types.typeCheckEnv) program =
-  let* program =
-    specializeJsonGenerics generics (checkedSerializeAsSerialize program)
-  in
+  let* program = specializeJsonGenerics generics program in
   let symbols, topLevels = viewProgram program in
   let serializeId =
     tryFindFunctionId "Darklang.Stdlib.Json.serialize" symbols
@@ -2388,26 +2411,48 @@ let rewriteProgram ?(generics = M.empty) (env : Types.typeCheckEnv) program =
   let serializeWithId =
     tryFindFunctionId "Darklang.Stdlib.Json.serializeWith" symbols
   in
+  let checkedSerializeId =
+    tryFindFunctionId "Darklang.Stdlib.Json.checkedSerialize" symbols
+  in
+  let checkedSerializeWithId =
+    tryFindFunctionId "Darklang.Stdlib.Json.checkedSerializeWith" symbols
+  in
   let collect expr acc =
     let initialResult = acc in
     (* mapExpr provides a compact complete traversal; the fold result is
      threaded functionally through this local recursive collector. *)
     let rec walk current collected =
+      let serializers, parsers = collected in
       let collected =
         match current with
-        | TypeApp (id, [ typ ], _)
-          when Some id = serializeId && concreteType typ ->
-            let serializers, withNulls, parsers = collected in
-            (semanticType typ :: serializers, withNulls, parsers)
-        | TypeApp (id, [ typ ], _)
-          when Some id = serializeWithId && concreteType typ ->
-            let serializers, withNulls, parsers = collected in
-            ( semanticType typ :: serializers,
-              semanticType typ :: withNulls,
+        | GenericFuncRef (id, [ typ ], _)
+          when (Some id = checkedSerializeId || Some id = checkedSerializeWithId)
+               && concreteType typ ->
+            let modes =
+              if Some id = checkedSerializeWithId then
+                [ (true, false); (true, true) ]
+              else [ (true, false) ]
+            in
+            ( List.rev_append
+                (List.map (fun mode -> (mode, semanticType typ)) modes)
+                serializers,
               parsers )
-        | TypeApp (id, [ typ ], _) when Some id = parseId && concreteType typ ->
-            let serializers, withNulls, parsers = collected in
-            (serializers, withNulls, semanticType typ :: parsers)
+        | TypeApp (id, [ typ ], _) when concreteType typ ->
+            let modes =
+              if Some id = serializeId then [ (false, false) ]
+              else if Some id = serializeWithId then
+                [ (false, false); (false, true) ]
+              else if Some id = checkedSerializeId then [ (true, false) ]
+              else if Some id = checkedSerializeWithId then
+                [ (true, false); (true, true) ]
+              else []
+            in
+            if Some id = parseId then (serializers, semanticType typ :: parsers)
+            else
+              ( List.rev_append
+                  (List.map (fun mode -> (mode, semanticType typ)) modes)
+                  serializers,
+                parsers )
         | _ -> collected
       in
       let capture child = walk child in
@@ -2482,7 +2527,7 @@ let rewriteProgram ?(generics = M.empty) (env : Types.typeCheckEnv) program =
     in
     walk expr initialResult
   in
-  let serializers, withNulls, parsers =
+  let serializers, parsers =
     List.fold_left
       (fun acc topLevel ->
         match topLevel with
@@ -2490,7 +2535,7 @@ let rewriteProgram ?(generics = M.empty) (env : Types.typeCheckEnv) program =
         | ValueDef value -> collect (valueDefBody value) acc
         | Expression expr -> collect expr acc
         | TypeDef _ -> acc)
-      ([], [], []) topLevels
+      ([], []) topLevels
   in
   let distinct values =
     List.fold_left
@@ -2499,8 +2544,9 @@ let rewriteProgram ?(generics = M.empty) (env : Types.typeCheckEnv) program =
       [] values
     |> List.rev
   in
-  let serializerTypes, withNullsTypes, parserTypes =
-    (distinct serializers, distinct withNulls, distinct parsers)
+  let serializerTypes, parserTypes = (distinct serializers, distinct parsers) in
+  let hasChecked =
+    List.exists (fun ((checked, _), _) -> checked) serializerTypes
   in
   let hasJsonCalls = not (serializerTypes = [] && parserTypes = []) in
   let symbols =
@@ -2509,78 +2555,79 @@ let rewriteProgram ?(generics = M.empty) (env : Types.typeCheckEnv) program =
         (fun current name -> snd (internFunction name current))
         symbols
         ([
-          "Darklang.Stdlib.AltJson.format";
-          "Darklang.Stdlib.AltJson.parse";
-          "Darklang.Stdlib.DateTime.toString";
-          "Darklang.Stdlib.BigInt.toString";
-          "Darklang.Stdlib.Int128.toString";
-          "Darklang.Stdlib.Int16.toString";
-          "Darklang.Stdlib.Int32.toString";
-          "Darklang.Stdlib.Int64.toString";
-          "Darklang.Stdlib.Int8.toString";
-          "Darklang.Stdlib.Json.ParseError.__copyPath";
-          "Darklang.Stdlib.Json.ParseError.__underIndex";
-          "Darklang.Stdlib.Json.ParseError.__underField";
-          "Darklang.Stdlib.Json.ParseError.__underRoot";
-          "Darklang.Stdlib.Json.__arrayAfter";
-          "Darklang.Stdlib.Json.__arrayItems";
-          "Darklang.Stdlib.Json.__arrayNext";
-          "Darklang.Stdlib.Json.__arrayStart";
-          "Darklang.Stdlib.Json.__boolValue";
-          "Darklang.Stdlib.Json.__copyRaw";
-          "Darklang.Stdlib.Json.__enumCandidate";
-          "Darklang.Stdlib.Json.__isNull";
-          "Darklang.Stdlib.Json.__isTaggedOption";
-          "Darklang.Stdlib.Json.__objectFieldMap";
-          "Darklang.Stdlib.Json.__objectFields";
-          "Darklang.Stdlib.Json.__parseRoot";
-          "Darklang.Stdlib.Json.__sourceOf";
-          "Darklang.Stdlib.Json.__serializeFloat";
-          "Darklang.Stdlib.Json.__stringValue";
-          "Darklang.Stdlib.Json.__viewChar";
-          "Darklang.Stdlib.Json.__viewDateTime";
-          "Darklang.Stdlib.Json.__viewFieldName";
-          "Darklang.Stdlib.Json.__viewFieldValue";
-          "Darklang.Stdlib.Json.__viewFloat";
-          "Darklang.Stdlib.Json.__viewInt";
-          "Darklang.Stdlib.Json.__viewInt128";
-          "Darklang.Stdlib.Json.__viewInt16";
-          "Darklang.Stdlib.Json.__viewInt32";
-          "Darklang.Stdlib.Json.__viewInt64";
-          "Darklang.Stdlib.Json.__viewInt8";
-          "Darklang.Stdlib.Json.__viewIsDuplicate";
-          "Darklang.Stdlib.Json.__viewUInt128";
-          "Darklang.Stdlib.Json.__viewUInt16";
-          "Darklang.Stdlib.Json.__viewUInt32";
-          "Darklang.Stdlib.Json.__viewUInt64";
-          "Darklang.Stdlib.Json.__viewUInt8";
-          "Darklang.Stdlib.Json.__viewTree";
-          "Darklang.Stdlib.Json.__viewUuid";
-          "Darklang.Stdlib.Json.__writerBeginArray";
-          "Darklang.Stdlib.Json.__writerBeginObject";
-          "Darklang.Stdlib.Json.__writerEmpty";
-          "Darklang.Stdlib.Json.__writerEndArray";
-          "Darklang.Stdlib.Json.__writerEndObject";
-          "Darklang.Stdlib.Json.__writerFieldName";
-          "Darklang.Stdlib.Json.__writerFinish";
-          "Darklang.Stdlib.Json.__writeTree";
-          "Darklang.Stdlib.Json.__writerSeparator";
-          "Darklang.Stdlib.Json.__writerWriteRaw";
-          "Darklang.Stdlib.Json.__writerWriteString";
-          "Darklang.Stdlib.List.push";
-          "Darklang.Stdlib.Dict.toList";
-          "Darklang.Stdlib.Dict.setOverridingDuplicates";
-          "Darklang.Stdlib.Dict.get";
-          "Darklang.Stdlib.UInt128.toString";
-          "Darklang.Stdlib.UInt16.toString";
-          "Darklang.Stdlib.UInt32.toString";
-          "Darklang.Stdlib.UInt64.toString";
-          "Darklang.Stdlib.UInt8.toString";
-          "Darklang.Stdlib.Uuid.toString";
-        ]
-         @ List.concat_map
-             (fun name -> [ name ^ ".fromInt64"; name ^ ".toInt64" ])
-             rangedInts)
+           "Darklang.Stdlib.AltJson.format";
+           "Darklang.Stdlib.AltJson.parse";
+           "Darklang.Stdlib.DateTime.toString";
+           "Darklang.Stdlib.BigInt.toString";
+           "Darklang.Stdlib.Int128.toString";
+           "Darklang.Stdlib.Int16.toString";
+           "Darklang.Stdlib.Int32.toString";
+           "Darklang.Stdlib.Int64.toString";
+           "Darklang.Stdlib.Int8.toString";
+           "Darklang.Stdlib.Json.ParseError.__copyPath";
+           "Darklang.Stdlib.Json.ParseError.__underIndex";
+           "Darklang.Stdlib.Json.ParseError.__underField";
+           "Darklang.Stdlib.Json.ParseError.__underRoot";
+           "Darklang.Stdlib.Json.__arrayAfter";
+           "Darklang.Stdlib.Json.__arrayItems";
+           "Darklang.Stdlib.Json.__arrayNext";
+           "Darklang.Stdlib.Json.__arrayStart";
+           "Darklang.Stdlib.Json.__boolValue";
+           "Darklang.Stdlib.Json.__copyRaw";
+           "Darklang.Stdlib.Json.__enumCandidate";
+           "Darklang.Stdlib.Json.__isNull";
+           "Darklang.Stdlib.Json.__isTaggedOption";
+           "Darklang.Stdlib.Json.__objectFieldMap";
+           "Darklang.Stdlib.Json.__objectFields";
+           "Darklang.Stdlib.Json.__parseRoot";
+           "Darklang.Stdlib.Json.__sourceOf";
+           "Darklang.Stdlib.Json.__serializeFloat";
+           "Darklang.Stdlib.Json.__stringValue";
+           "Darklang.Stdlib.Json.__viewChar";
+           "Darklang.Stdlib.Json.__viewDateTime";
+           "Darklang.Stdlib.Json.__viewFieldName";
+           "Darklang.Stdlib.Json.__viewFieldValue";
+           "Darklang.Stdlib.Json.__viewFloat";
+           "Darklang.Stdlib.Json.__viewInt";
+           "Darklang.Stdlib.Json.__viewInt128";
+           "Darklang.Stdlib.Json.__viewInt16";
+           "Darklang.Stdlib.Json.__viewInt32";
+           "Darklang.Stdlib.Json.__viewInt64";
+           "Darklang.Stdlib.Json.__viewInt8";
+           "Darklang.Stdlib.Json.__viewIsDuplicate";
+           "Darklang.Stdlib.Json.__viewUInt128";
+           "Darklang.Stdlib.Json.__viewUInt16";
+           "Darklang.Stdlib.Json.__viewUInt32";
+           "Darklang.Stdlib.Json.__viewUInt64";
+           "Darklang.Stdlib.Json.__viewUInt8";
+           "Darklang.Stdlib.Json.__viewTree";
+           "Darklang.Stdlib.Json.__viewUuid";
+           "Darklang.Stdlib.Json.__writerBeginArray";
+           "Darklang.Stdlib.Json.__writerBeginObject";
+           "Darklang.Stdlib.Json.__writerEmpty";
+           "Darklang.Stdlib.Json.__writerEndArray";
+           "Darklang.Stdlib.Json.__writerEndObject";
+           "Darklang.Stdlib.Json.__writerFieldName";
+           "Darklang.Stdlib.Json.__writerFinish";
+           "Darklang.Stdlib.Json.__writeTree";
+           "Darklang.Stdlib.Json.__writerSeparator";
+           "Darklang.Stdlib.Json.__writerWriteRaw";
+           "Darklang.Stdlib.Json.__writerWriteString";
+           "Darklang.Stdlib.List.push";
+           "Darklang.Stdlib.Dict.toList";
+           "Darklang.Stdlib.Dict.setOverridingDuplicates";
+           "Darklang.Stdlib.Dict.get";
+           "Darklang.Stdlib.UInt128.toString";
+           "Darklang.Stdlib.UInt16.toString";
+           "Darklang.Stdlib.UInt32.toString";
+           "Darklang.Stdlib.UInt64.toString";
+           "Darklang.Stdlib.UInt8.toString";
+           "Darklang.Stdlib.Uuid.toString";
+         ]
+        @ (if hasChecked then [ "Darklang.Stdlib.Json.__finishChecked" ] else [])
+        @ List.concat_map
+            (fun name -> [ name ^ ".fromInt64"; name ^ ".toInt64" ])
+            rangedInts)
     else symbols
   in
   (* Every ParseError case, for the own-form decoders that report OutOfRange
@@ -2599,6 +2646,23 @@ let rewriteProgram ?(generics = M.empty) (env : Types.typeCheckEnv) program =
           symbols info.Types.variants
     | _ -> symbols
   in
+  let symbols =
+    if hasChecked then
+      List.fold_left
+        (fun symbols owner ->
+          match M.find_opt owner env.Types.indexedSumTypeReg with
+          | None -> Crash.crash ("Missing checked JSON type " ^ owner)
+          | Some info ->
+              List.fold_left
+                (fun current (variant : Types.sumVariantInfo) ->
+                  snd
+                    (internConstructor owner variant.Types.name
+                       variant.Types.tag current))
+                symbols info.Types.variants)
+        symbols
+        [ serializeError; dvalName; "Darklang.Stdlib.Result.Result" ]
+    else symbols
+  in
   let planningSymbols =
     M.fold
       (fun typeName (recordInfo : Types.recordTypeInfo) current ->
@@ -2616,21 +2680,19 @@ let rewriteProgram ?(generics = M.empty) (env : Types.typeCheckEnv) program =
       aliases = env.Types.aliasReg;
       symbols = planningSymbols;
       noneAsNull = false;
+      checkedWriter = false;
+      failureTarget = None;
     }
   in
-  let nullsEnv = { planningEnv with noneAsNull = true } in
   let planned =
-    let plan env types initial =
-      List.fold_left
-        (fun result typ ->
-          let* state = result in
-          Result.map snd (ensureSerializer env typ state))
-        initial types
-    in
     let serializersPlanned =
-      plan planningEnv serializerTypes
+      List.fold_left
+        (fun result ((checkedWriter, noneAsNull), typ) ->
+          let* state = result in
+          let env = { planningEnv with checkedWriter; noneAsNull } in
+          Result.map snd (ensureSerializer env typ state))
         (Ok { functions = M.empty; symbols = planningSymbols })
-      |> plan nullsEnv withNullsTypes
+        serializerTypes
     in
     List.fold_left
       (fun result typ ->
@@ -2645,18 +2707,68 @@ let rewriteProgram ?(generics = M.empty) (env : Types.typeCheckEnv) program =
     | Ok state ->
         let finalPlanningEnv = { planningEnv with symbols = state.symbols } in
         let serialized env typ value =
-          writerFinish env
-            (call env
-               (serializeName env (resolveJsonType env (semanticType typ)))
-               [ writerEmpty env; value ])
+          let encoded =
+            call env
+              (serializeName env (resolveJsonType env (semanticType typ)))
+              [ writerEmpty env; value ]
+          in
+          if env.checkedWriter then
+            call env "Darklang.Stdlib.Json.__finishChecked" [ encoded ]
+          else writerFinish env encoded
         in
-        let rewrite currentSymbols expr =
+        let rec rewrite currentSymbols expr =
           match expr with
+          | GenericFuncRef (id, [ typ ], signature)
+            when (Some id = checkedSerializeId
+                 || Some id = checkedSerializeWithId)
+                 && concreteType typ -> (
+              match semanticType signature with
+              | AST.TFunction (parameters, result) ->
+                  let parameters, symbols =
+                    mapFold
+                      (fun symbols typ ->
+                        let id, symbols =
+                          allocateBinding "__json_argument" symbols
+                        in
+                        ((id, typ), symbols))
+                      currentSymbols parameters
+                  in
+                  let values =
+                    args (List.map (fun (id, _) -> Local id) parameters)
+                  in
+                  let body, symbols =
+                    rewrite symbols (TypeApp (id, [ typ ], values))
+                  in
+                  let parameters =
+                    args
+                      (List.map
+                         (fun (id, typ) ->
+                           { pattern = LPVariable id; typ = checkedType typ })
+                         parameters)
+                  in
+                  (Lambda (parameters, Some (checkedType result), body), symbols)
+              | _ ->
+                  Crash.crash
+                    "Checked JSON specialization requires a function type")
           | TypeApp (id, [ typ ], values)
-            when Some id = serializeId && concreteType typ ->
-              (serialized finalPlanningEnv typ (N.head values), currentSymbols)
+            when (Some id = serializeId || Some id = checkedSerializeId)
+                 && concreteType typ ->
+              let env =
+                {
+                  finalPlanningEnv with
+                  checkedWriter = Some id = checkedSerializeId;
+                }
+              in
+              (serialized env typ (N.head values), currentSymbols)
           | TypeApp (id, [ typ ], values)
-            when Some id = serializeWithId && concreteType typ -> (
+            when (Some id = serializeWithId || Some id = checkedSerializeWithId)
+                 && concreteType typ -> (
+              let finalPlanningEnv =
+                {
+                  finalPlanningEnv with
+                  checkedWriter = Some id = checkedSerializeWithId;
+                }
+              in
               match N.toList values with
               | [ options; value ] ->
                   let optionsId, symbols1 =
@@ -2687,13 +2799,18 @@ let rewriteProgram ?(generics = M.empty) (env : Types.typeCheckEnv) program =
                         ] )
                   in
                   let target, symbols3 = allocateBinding "__join" symbols2 in
+                  let resultType =
+                    if finalPlanningEnv.checkedWriter then
+                      checkedSerialization AST.TString
+                    else AST.TString
+                  in
                   ( Let
                       ( LPVariable optionsId,
                         options,
                         Let
                           ( LPVariable valueId,
                             value,
-                            ReturnScope (target, checkedType AST.TString, written)
+                            ReturnScope (target, checkedType resultType, written)
                           ) ),
                     symbols3 )
               | _ -> Crash.crash "Json.serializeWith takes options and a value")

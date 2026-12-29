@@ -6,7 +6,7 @@ type LoopBox =
     | Small of LoopTable
     | Big of LoopTable * LoopTable
 
-let loopBoxSize (b: LoopBox) : Int64 = match b with | Small t -> t.size | Big (a, c) -> a.size * c.size
+let loopBoxSize (b: LoopBox) : Int64 = match b with | Small(t) -> t.size | Big (a, c) -> a.size * c.size
 let loopBoxSum (b: LoopBox) (n: Int64) (acc: Int64) : Int64 = if n <= 0s64 then acc else loopBoxSum(b, (n - 1s64), (acc + loopBoxSize(b)))
 let loopHeadSum (xs: List<Int64>) (n: Int64) (acc: Int64) : Int64 = if n <= 0s64 then acc else loopHeadSum(xs, (n - 1s64), (acc + (match xs with | [] -> 0s64 | h :: _ -> h)))
 

@@ -13,7 +13,7 @@ valueApply(valueIdentity) = 1s64
 (let f = Builtin.unwrap (Stdlib.List.head([valueIdentity])) in f(1s64)) = 1s64
 (let (f, n) = (valueIdentity, 1s64) in f(n)) = 1s64
 (let h = ValueHolder { callback = valueIdentity } in h.callback(1s64)) = 1s64
-(match Some(valueIdentity) with | Some f -> f(1s64) | None -> 0s64) = 1s64
+(match Some(valueIdentity) with | Some(f) -> f(1s64) | None -> 0s64) = 1s64
 (let f = Builtin.unwrap (Stdlib.Dict.get((Dict { "x": valueIdentity }), "x")) in f(1s64)) = 1s64
 (let f = if true then valueIdentity else valueIdentity in f(1s64)) = 1s64
 (let f = valueIdentity in let g (n: Int64) : Int64 = f(n) in g(1s64)) = 1s64

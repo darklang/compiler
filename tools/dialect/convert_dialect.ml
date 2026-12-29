@@ -221,7 +221,7 @@ let rec extent ctx e =
   |> balanced ctx
 
 let subpatterns = function
-  | W.MPEnum (_, _, ps) | W.MPOr (_, ps) -> ps
+  | W.MPEnum (_, _, _, ps) | W.MPOr (_, ps) -> ps
   | W.MPTuple (_, a, _, b, rest, _, _) -> a :: b :: List.map snd rest
   | W.MPList (_, items, _, _) -> List.map fst items
   | W.MPListCons (_, a, b, _) -> [ a; b ]
@@ -346,7 +346,7 @@ and pipe ctx p =
 
 and pattern ctx p =
   match p with
-  | W.MPEnum (_, _, patterns) ->
+  | W.MPEnum (_, _, _, patterns) ->
       List.concat_map (pattern ctx) patterns
       @ call ctx (List.map (fun p -> (patternExtent ctx p, false, (match p with W.MPUnit _ -> true | _ -> false))) patterns)
   | W.MPTuple (_, a, _, b, rest, _, _) ->

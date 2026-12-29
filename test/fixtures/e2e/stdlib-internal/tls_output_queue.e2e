@@ -15,7 +15,7 @@ let queuedUpdate () : Stdlib.Result.Result<(String * Int64 * Int64), String> =
             let state = Stdlib.Stream.__cellGet<Stdlib.__Tls13Client.ApplicationState>(cell) in
             match available with
             | None -> Error("Missing application bytes")
-            | Some bytes -> Stdlib.Blob.toString(bytes) |> Stdlib.Result.map (fun text -> (text, Stdlib.Blob.__byteLength(state.outgoing), state.updates.send.sequence))) in
+            | Some(bytes) -> Stdlib.Blob.toString(bytes) |> Stdlib.Result.map (fun text -> (text, Stdlib.Blob.__byteLength(state.outgoing), state.updates.send.sequence))) in
           let _ = Stdlib.Stream.__cellDispose<Stdlib.__Tls13Client.ApplicationState>(cell) in
           let _ = Stdlib.Stream.close(life) in result))))
 queuedUpdate () = Ok (("ready", 27s64, 0s64)) // leak_check

@@ -101,9 +101,9 @@ module Disallowed =
   // those /etc/hosts entries these three pass without testing anything. That was
   // true of the third-party version too. Nothing in the public API distinguishes
   // "blocked at connect" from "never resolved".
-  (match get("http://banned-loopback.dark.test", []) with | Error (NetworkError _) -> true | _ -> false) = true // 127.0.0.1
-  (match get("http://banned-zero.dark.test", []) with | Error (NetworkError _) -> true | _ -> false) = true // 0.0.0.0
-  (match get("http://banned-private.dark.test", []) with | Error (NetworkError _) -> true | _ -> false) = true // 10.0.0.1
+  (match get("http://banned-loopback.dark.test", []) with | Error (NetworkError(_)) -> true | _ -> false) = true // 127.0.0.1
+  (match get("http://banned-zero.dark.test", []) with | Error (NetworkError(_)) -> true | _ -> false) = true // 0.0.0.0
+  (match get("http://banned-private.dark.test", []) with | Error (NetworkError(_)) -> true | _ -> false) = true // 10.0.0.1
 
   // invalid headers
   // (we just happen to know that google will fail this way if we provide these headers..)
@@ -121,8 +121,8 @@ module NetworkFailures =
   // `.test` cannot resolve publicly. Depending on the DNS environment, that is
   // reported immediately as NetworkError or when the request times out.
   (match get("http://no-such-host.dark.test", []) with
-   | Error (NetworkError _) -> true
-   | Error Timeout -> true
+   | Error (NetworkError(_)) -> true
+   | Error(Timeout) -> true
    | _ -> false) = true
 
 // TODO: http2, http3

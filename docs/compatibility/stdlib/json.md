@@ -37,6 +37,16 @@ field and retain the interpreter's absent/wrong-shape `Option`, zero, and empty
 list results. Builder fields append in call order; every optional adder omits
 `None`; `Builder.empty` is a first-class empty value.
 
+## Checked serialization
+
+`Json.checkedSerialize` and `Json.checkedSerializeWith` finish as `Ok` or return
+`Error(CannotSerialize(value))` at the first unsupported value visited. A bytes
+value is retained in `DBytes`. Values whose interpreter representation is
+unavailable in native code carry their type in the compiler's `DNativeValue`.
+Empty containers serialize normally even if their element type has no JSON
+form. Both JSON error types implement `Display` using the compiled package
+snapshot.
+
 ## Typed JSON wire contract
 
 `Json.serialize<a>` and `Json.parse<a>` are AOT intrinsics. Specialization

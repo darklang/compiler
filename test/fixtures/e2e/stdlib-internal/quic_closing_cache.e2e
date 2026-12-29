@@ -1,7 +1,7 @@
 // quic_closing_cache.e2e - Retain minimal closing keys across listener steps; discard a failed send's nonce state.
 let checkClosingCache (mode: Int64) : Bool =
   match Stdlib.__Network.monotonicMillis (), Stdlib.__Network.shutdownSignals (), Stdlib.__QuicCrypto.derive (Stdlib.String.toBlob("01234567890123456789012345678901")) with
-  | Ok now, Ok signals, Ok keys ->
+  | Ok(now), Ok(signals), Ok(keys) ->
     let source = Stdlib.String.toBlob("serverid") in
     let peer = Stdlib.__Datagram.Endpoint { address = [127s64,0s64,0s64,1s64], port = 12345s64 } in
     let destination = if mode == 5s64 then Stdlib.String.toBlob("othercid") else source in
@@ -13,7 +13,7 @@ let checkClosingCache (mode: Int64) : Bool =
         else if mode != 7s64 && mode != 8s64 then Ok ()
         else
           let valid = Stdlib.__QuicCrypto.openPacket(keys, packet, 9s64, 9s64) |> Stdlib.Result.andThen (fun opened ->
-            Stdlib.__QuicApplication.parse(true, opened.payload) |> Stdlib.Result.mapError(Stdlib.__QuicWire.frameMessage) |> Stdlib.Result.map (fun frames -> opened.number == 10s64 && Stdlib.List.any(frames, (fun frame -> match frame.frame with | ApplicationClose close -> mode == 7s64 && close.code == 262s64 | Handshake (Close close) -> mode == 8s64 && close.code == 6s64 && close.kind == 15s64 | _ -> false)))) in
+            Stdlib.__QuicApplication.parse(true, opened.payload) |> Stdlib.Result.mapError(Stdlib.__QuicWire.frameMessage) |> Stdlib.Result.map (fun frames -> opened.number == 10s64 && Stdlib.List.any(frames, (fun frame -> match frame.frame with | ApplicationClose(close) -> mode == 7s64 && close.code == 262s64 | Handshake (Close(close)) -> mode == 8s64 && close.code == 6s64 && close.kind == 15s64 | _ -> false)))) in
           if Stdlib.Result.withDefault(valid, false) then Ok () else Error(5s64) in
       let socket = Stdlib.__Datagram.Socket { lifecycle = lifecycle, watch = None, send = send, receive = fun _timeout -> Ok (Stdlib.__Datagram.Message { peer = sender, payload = wire }) } in
       let reason = if mode == 8s64 then Stdlib.__QuicConnection.CloseReason.TransportCloseReason ((6s64, 15s64)) else Stdlib.__QuicConnection.CloseReason.ApplicationCloseReason (if mode == 7s64 then 262s64 else 256s64) in
@@ -25,11 +25,11 @@ let checkClosingCache (mode: Int64) : Bool =
       let result = Stdlib.HttpServer.Quic.__step(context, (fun _request -> Stdlib.Http.responseWithText(200s64, "unused")), (Stdlib.HttpServer.Quic.__Runtime { recent = recent, owners = [] }), 1s64) in
       Stdlib.__Datagram.close(socket)
       match result with
-      | Error _ -> false
-      | Ok step ->
+      | Error(_) -> false
+      | Ok(step) ->
         match step.state.recent with
         | [] -> mode == 6s64 && Stdlib.Bool.not(step.stopped)
-        | [entry] -> Stdlib.Bool.not(step.stopped) && (match entry.closing with | Some next -> next.reason == reason && next.number == (if mode == 0s64 || mode == 7s64 || mode == 8s64 then 11s64 else 10s64) && mode != 1s64 && mode != 3s64 | None -> mode == 1s64 || mode == 3s64)
+        | [entry] -> Stdlib.Bool.not(step.stopped) && (match entry.closing with | Some(next) -> next.reason == reason && next.number == (if mode == 0s64 || mode == 7s64 || mode == 8s64 then 11s64 else 10s64) && mode != 1s64 && mode != 3s64 | None -> mode == 1s64 || mode == 3s64)
         | _ -> false) in
     Stdlib.__Network.closeShutdownSignals(signals)
     Stdlib.Result.withDefault(result, false)

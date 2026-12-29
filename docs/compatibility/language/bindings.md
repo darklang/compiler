@@ -25,6 +25,9 @@ use the same pattern language. Parsed parameter annotations, inferred types,
 and the optional local-function return annotation remain distinct. Match keeps
 its more expressive `Pattern` type.
 
+An optional `: Type` after a local pattern constrains the entire RHS.
+For example, `let (x, y): (Int16 * String) = (7, "x") in x` binds `x` as `Int16`.
+
 Type checking evaluates the RHS in the incoming type environment, validates
 the entire binder structure, checks the complete tuple/unit shape, and extends
 only the continuation. ANF lowering evaluates the RHS once, prepares every
