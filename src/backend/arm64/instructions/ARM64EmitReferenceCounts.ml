@@ -115,6 +115,20 @@ let emitRefCountInc (_ctx : codeGenContext) (addr : LIR.reg) (payloadSize : int)
    Sources in X0-X9 remain directly addressable, which avoids an
    unnecessary move and preserves the established instruction shape.
 *)
+let recycleFixedBlock ctx addr payloadSize =
+  (if payloadSize >= 0 && payloadSize < freeListSize then
+     [
+       Symbolic.LDR (Symbolic.X14, Symbolic.X27, int16 payloadSize);
+       Symbolic.STR (Symbolic.X14, addr, 0);
+       Symbolic.STR (addr, Symbolic.X27, int16 payloadSize);
+     ]
+   else [])
+  @ generateLeakCounterDec ctx
+
+let emitRecycleFixedBlock ctx addr payloadSize =
+  lirRegToARM64Reg addr
+  |> Result.map (fun addrReg -> recycleFixedBlock ctx addrReg payloadSize)
+
 let emitRefCountDecWithMode destroyOnly (ctx : codeGenContext) (addr : LIR.reg)
     (payloadSize : int) (kind : LIR.rcKind)
     (metadata : MemoryModel.rcMetadata option) :
@@ -122,7 +136,6 @@ let emitRefCountDecWithMode destroyOnly (ctx : codeGenContext) (addr : LIR.reg)
   lirRegToARM64Reg addr
   |> Result.map (fun addrReg ->
       let releasePlan = rcMetadataReleasePlan metadata in
-      let leakDec = generateLeakCounterDec ctx in
       let tupleDecPath () =
         let releaseListFieldFromHelper (baseReg : Symbolic.reg)
             (fieldOffset : int) (helperLabel : string) : Symbolic.instr list =
@@ -503,15 +516,7 @@ let emitRefCountDecWithMode destroyOnly (ctx : codeGenContext) (addr : LIR.reg)
               ]
         in
         let releaseInstrs =
-          stableFieldReleaseInstrs
-          @ (if payloadSize >= 0 && payloadSize < freeListSize then
-               [
-                 Symbolic.LDR (Symbolic.X14, Symbolic.X27, int16 payloadSize);
-                 Symbolic.STR (Symbolic.X14, addrReg, 0);
-                 Symbolic.STR (addrReg, Symbolic.X27, int16 payloadSize);
-               ]
-             else [])
-          @ leakDec
+          stableFieldReleaseInstrs @ recycleFixedBlock ctx addrReg payloadSize
         in
         if destroyOnly then releaseInstrs
         else

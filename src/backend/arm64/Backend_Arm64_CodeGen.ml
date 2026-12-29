@@ -874,35 +874,11 @@ let generatePreparedARM64WithOptionsAndCache target options
             collectionSummaries
           |> unionLabelSets
         in
-        let rec rcReleasePlanContains predicate releasePlan =
-          if predicate releasePlan then true
-          else
-            match releasePlan with
-            | MemoryModel.RootRelease
-                (_, _, MemoryModel.FixedBlockPayloadRelease (_, fields))
-            | MemoryModel.RootRelease
-                (_, _, MemoryModel.BoxedSumPayloadRelease (_, fields, _))
-            | MemoryModel.RootRelease
-                (_, _, MemoryModel.ClosurePayloadRelease fields) ->
-                List.exists
-                  (fun (MemoryModel.FieldRelease (_, plan)) ->
-                    rcReleasePlanContains predicate plan)
-                  fields
-            | MemoryModel.RootRelease
-                (_, _, MemoryModel.DictPayloadRelease (keyRelease, valueRelease))
-              ->
-                rcReleasePlanContains predicate keyRelease
-                || rcReleasePlanContains predicate valueRelease
-            | MemoryModel.RootRelease
-                (_, _, MemoryModel.TaggedListPayloadRelease elementRelease) ->
-                rcReleasePlanContains predicate elementRelease
-            | _ -> false
-        in
         let selectedPlannedListHelpersNeed predicate selectedLabels =
           StringOrder.Map.bindings plannedListDecHelpers
           |> List.exists (fun (helperLabel, (_, plan)) ->
               StringOrder.Set.mem helperLabel selectedLabels
-              && rcReleasePlanContains predicate plan)
+              && MemoryModel.releasePlanContains predicate plan)
         in
         let selectedStaticListHelpersNeed directSpecNeed selectedLabels =
           List.exists
@@ -1058,7 +1034,9 @@ let generatePreparedARM64WithOptionsAndCache target options
         let plannedDictHelpersNeedClosureDecHelper =
           StringOrder.Map.exists
             (fun _ plan ->
-              rcReleasePlanContains (containsRoot MemoryModel.ClosureHeap) plan)
+              MemoryModel.releasePlanContains
+                (containsRoot MemoryModel.ClosureHeap)
+                plan)
             plannedDictDecHelpers
         in
         let selectedListHelpersNeedStreamDecHelper =
@@ -1069,7 +1047,9 @@ let generatePreparedARM64WithOptionsAndCache target options
         let plannedDictHelpersNeedStreamDecHelper =
           StringOrder.Map.exists
             (fun _ plan ->
-              rcReleasePlanContains (containsRoot MemoryModel.StreamHeap) plan)
+              MemoryModel.releasePlanContains
+                (containsRoot MemoryModel.StreamHeap)
+                plan)
             plannedDictDecHelpers
         in
         let needsClosureRcDecHelper =
@@ -1095,7 +1075,7 @@ let generatePreparedARM64WithOptionsAndCache target options
                       ctx.sumShapeRegistry captureType
                     |> Option.fold ~none:false
                          ~some:
-                           (rcReleasePlanContains
+                           (MemoryModel.releasePlanContains
                               (containsRoot MemoryModel.StreamHeap)))
                   captureTypes)
               ctx.closureCaptureTypes

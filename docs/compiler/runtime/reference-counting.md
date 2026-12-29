@@ -71,6 +71,15 @@ expression predicates still decide whether a binding is owned or borrowed.
 
 ## Backend Lowering
 
+Both backends walk the same release-plan dependencies to discover nested
+helper requirements. The targets select the corresponding helper entry points.
+
+Outlined destruction of fixed-layout blocks can use a shared LIR function.
+It receives a block whose refcount has reached zero, releases its fields, and
+recycles the block. The decrement and the collection traversal remain in the
+native backends. Direct recursive fields and boxed-sum dispatch use their
+native destruction paths.
+
 ARM64 has the most complete memory support today:
 
 - fixed-block root RC

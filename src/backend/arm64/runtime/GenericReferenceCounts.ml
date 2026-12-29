@@ -6,27 +6,52 @@ open ARM64CodeGenTypes
 let generateGenericDestroyHelper helperLabel payloadSize releasePlan
     (ctx : codeGenContext) =
   let destroyLabel = genericDestroyHelperLabel helperLabel in
-  let helperCtx =
-    { ctx with functionName = destroyLabel; instructionSite = "root" }
-  in
   match
-    ARM64EmitReferenceCounts.emitGenericDestroy helperCtx payloadSize
-      releasePlan
+    FixedBlockDestruction.makeFunction destroyLabel payloadSize releasePlan
   with
-  | Ok body ->
-      [
-        Symbolic.Label destroyLabel;
-        Symbolic.STP_pre (Symbolic.X0, Symbolic.X30, Symbolic.SP, -16);
-      ]
-      @ body
-      @ [
-          Symbolic.LDP_post (Symbolic.X0, Symbolic.X30, Symbolic.SP, 16);
-          Symbolic.RET;
-        ]
-  | Error error ->
-      Crash.crash
-        ("ARM64 generic destruction helper generation failed for " ^ helperLabel
-       ^ ": " ^ error)
+  | Some func -> (
+      let allocated =
+        RegisterAllocation.allocateRegisters Platform.ARM64 func
+      in
+      (* The collection emitters call this entry with live traversal registers.
+         Preserve the same registers as the native destruction entry. *)
+      let preserve = LIR.[ X0; X1; X2; X3; X4; X5; X6; X7; X8; X9 ] in
+      let allocated =
+        {
+          allocated with
+          LIR.usedCalleeSaved = preserve @ allocated.LIR.usedCalleeSaved;
+        }
+      in
+      match
+        ARM64Functions.convertFunction ~runtimeHelper:true [] ctx allocated
+      with
+      | Ok body -> body
+      | Error error ->
+          Crash.crash
+            ("ARM64 LIR destruction helper generation failed for " ^ helperLabel
+           ^ ": " ^ error))
+  | None -> (
+      let helperCtx =
+        { ctx with functionName = destroyLabel; instructionSite = "root" }
+      in
+      match
+        ARM64EmitReferenceCounts.emitGenericDestroy helperCtx payloadSize
+          releasePlan
+      with
+      | Ok body ->
+          [
+            Symbolic.Label destroyLabel;
+            Symbolic.STP_pre (Symbolic.X0, Symbolic.X30, Symbolic.SP, -16);
+          ]
+          @ body
+          @ [
+              Symbolic.LDP_post (Symbolic.X0, Symbolic.X30, Symbolic.SP, 16);
+              Symbolic.RET;
+            ]
+      | Error error ->
+          Crash.crash
+            ("ARM64 generic destruction helper generation failed for "
+           ^ helperLabel ^ ": " ^ error))
 
 let generatePlannedGenericRefCountDecHelper helperLabel
     (spec : LIR.arm64PlannedGenericDecHelper) ctx =

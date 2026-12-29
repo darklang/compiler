@@ -61,9 +61,6 @@ val recursiveNominalRefCountDecHelperLabel : AST.semanticType -> string
 val plannedListDecHelperLabelForReleasePlan :
   MemoryModel.rcReleasePlan -> string
 
-val rcReleasePlanContains :
-  (MemoryModel.rcReleasePlan -> bool) -> MemoryModel.rcReleasePlan -> bool
-
 val genClosureFieldRelease : int -> X86_64.instr list
 val listDecHelperForReleasePlan : MemoryModel.rcReleasePlan -> string
 
@@ -72,9 +69,6 @@ val listDecHelperForType :
   MemoryModel.rcSumShapeRegistry ->
   AST.semanticType ->
   string
-
-val dictPayloadReleaseNeedsPlannedHelper :
-  MemoryModel.rcReleasePlan -> MemoryModel.rcReleasePlan -> bool
 
 val dictDecHelperForReleasePlan : MemoryModel.rcReleasePlan -> string
 val dictTupleStringListValueReleasePlan : MemoryModel.rcReleasePlan

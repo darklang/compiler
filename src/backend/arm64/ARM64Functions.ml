@@ -28,8 +28,8 @@ open ProcessLifecycle
    can fall through. The terminating epilogue makes the overflow trap a
    cold out-of-line block reached only by explicit allocation branches.
 *)
-let convertFunction heapOverflowTrapBody (ctx : codeGenContext)
-    (func : LIR.functionDef) =
+let convertFunction ?(runtimeHelper = false) heapOverflowTrapBody
+    (ctx : codeGenContext) (func : LIR.functionDef) =
   let epilogueLabel = "_epilogue_" ^ func.LIR.name in
   let overflowLabel = heapOverflowLabelPrefix ^ func.LIR.name in
   let needsHeapOverflowTrap =
@@ -111,7 +111,7 @@ let convertFunction heapOverflowTrapBody (ctx : codeGenContext)
       in
       let functionEntryLabel =
         let entry = Symbolic.Label func.LIR.name in
-        if func.LIR.name = "_start" then [ entry ]
+        if runtimeHelper || func.LIR.name = "_start" then [ entry ]
         else
           (* The process starts at the first word of the text segment.
              All callable functions store the closure payload size just

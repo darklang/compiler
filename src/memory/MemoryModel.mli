@@ -74,3 +74,17 @@ type rcMetadata = {
 }
 
 val sharesElements : 'a list -> 'a list -> bool
+
+val foldReleasePlan :
+  childContext:('context -> rcReleasePlan -> 'context) ->
+  visit:('context -> 'state -> rcReleasePlan -> 'child list -> 'state * 'child) ->
+  'context ->
+  'state ->
+  rcReleasePlan ->
+  'state * 'child
+(** Walk the release dependencies bottom up. A node can select the context
+    inherited by its children. The children of a boxed sum are its combined
+    fields, in their declared order. *)
+
+val releasePlanContains : (rcReleasePlan -> bool) -> rcReleasePlan -> bool
+val dictPayloadNeedsRelease : rcReleasePlan -> rcReleasePlan -> bool

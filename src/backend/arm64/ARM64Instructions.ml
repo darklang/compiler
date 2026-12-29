@@ -147,6 +147,8 @@ let rec convertInstr (ctx : codeGenContext) (instr : LIR.instr) :
   | LIR.RawAlloc (dest, numBytes) ->
       ARM64EmitMemory.emitRawAlloc ctx dest numBytes
   | LIR.RawFree ptr -> ARM64EmitMemory.emitRawFree ctx ptr
+  | LIR.RecycleFixedBlock (ptr, size) ->
+      ARM64EmitReferenceCounts.emitRecycleFixedBlock ctx ptr size
   | LIR.RawFreeSized (ptr, size) ->
       ARM64EmitMemory.emitRawFreeSized ctx ptr size
   | LIR.RawGet (dest, ptr, byteOffset) ->

@@ -127,9 +127,6 @@ let translateProgram ?profile ?(os = Platform.Linux)
            | None -> Map.add helperLabel plannedHelper acc)
          left
   in
-  let unionPlannedListDecHelperMaps maps =
-    maps |> List.fold_left mergePlannedListDecHelperMaps Map.empty
-  in
   let mergePlannedDictDecHelperMaps
       (left : MemoryModel.rcReleasePlan StringOrder.Map.t)
       (right : MemoryModel.rcReleasePlan StringOrder.Map.t) :
@@ -146,174 +143,6 @@ let translateProgram ?profile ?(os = Platform.Linux)
            | None -> Map.add helperLabel releasePlan acc)
          left
   in
-  let unionPlannedDictDecHelperMaps maps =
-    maps |> List.fold_left mergePlannedDictDecHelperMaps Map.empty
-  in
-  let rec listDecHelperLabelsInReleasePlan
-      (releasePlan : MemoryModel.rcReleasePlan) : StringOrder.Set.t =
-    let labelsInFieldReleases fieldReleases =
-      fieldReleases
-      |> List.map (function MemoryModel.FieldRelease (_, fieldReleasePlan) ->
-          listDecHelperLabelsInReleasePlan fieldReleasePlan)
-      |> unionLabelSets
-    in
-    match releasePlan with
-    | MemoryModel.RootRelease
-        (_, _, MemoryModel.TaggedListPayloadRelease elementRelease) ->
-        Set.add
-          (listDecHelperForReleasePlan releasePlan)
-          (listDecHelperLabelsInReleasePlan elementRelease)
-    | MemoryModel.RootRelease
-        (_, _, MemoryModel.FixedBlockPayloadRelease (_, fieldReleases))
-    | MemoryModel.RootRelease
-        (_, _, MemoryModel.BoxedSumPayloadRelease (_, fieldReleases, _))
-    | MemoryModel.RootRelease
-        (_, _, MemoryModel.ClosurePayloadRelease fieldReleases) ->
-        labelsInFieldReleases fieldReleases
-    | MemoryModel.RootRelease
-        (_, _, MemoryModel.DictPayloadRelease (keyRelease, valueRelease)) ->
-        Set.union
-          (listDecHelperLabelsInReleasePlan keyRelease)
-          (listDecHelperLabelsInReleasePlan valueRelease)
-    | MemoryModel.RootRelease (_, _, MemoryModel.NoPayloadRelease) -> Set.empty
-    | MemoryModel.NoReleasePlan | MemoryModel.DynamicBufferRelease _
-    | MemoryModel.RecursiveRelease _ ->
-        Set.empty
-  in
-  let rec plannedListDecHelpersInReleasePlan
-      (releasePlan : MemoryModel.rcReleasePlan) :
-      (int * MemoryModel.rcReleasePlan) StringOrder.Map.t =
-    let helpersInFieldReleases fieldReleases =
-      fieldReleases
-      |> List.map (function MemoryModel.FieldRelease (_, fieldReleasePlan) ->
-          plannedListDecHelpersInReleasePlan fieldReleasePlan)
-      |> unionPlannedListDecHelperMaps
-    in
-    match releasePlan with
-    | MemoryModel.RootRelease
-        (_, _, MemoryModel.TaggedListPayloadRelease elementRelease) -> (
-        let nestedHelpers = plannedListDecHelpersInReleasePlan elementRelease in
-        match elementRelease with
-        | MemoryModel.RootRelease
-            (payloadSize, (MemoryModel.GenericHeap | MemoryModel.StreamHeap), _)
-          ->
-            Map.empty
-            |> Map.add
-                 (plannedListDecHelperLabelForReleasePlan elementRelease)
-                 (payloadSize, elementRelease)
-            |> mergePlannedListDecHelperMaps nestedHelpers
-        | MemoryModel.RootRelease (_, MemoryModel.TaggedList, _) ->
-            Map.empty
-            |> Map.add
-                 (plannedListDecHelperLabelForReleasePlan elementRelease)
-                 (8, elementRelease)
-            |> mergePlannedListDecHelperMaps nestedHelpers
-        | MemoryModel.RecursiveRelease _ ->
-            Map.empty
-            |> Map.add
-                 (plannedListDecHelperLabelForReleasePlan elementRelease)
-                 (8, elementRelease)
-            |> mergePlannedListDecHelperMaps nestedHelpers
-        | MemoryModel.RootRelease (_, MemoryModel.DictHeap, _) ->
-            Map.empty
-            |> Map.add
-                 (plannedListDecHelperLabelForReleasePlan elementRelease)
-                 (8, elementRelease)
-            |> mergePlannedListDecHelperMaps nestedHelpers
-        | _ -> nestedHelpers)
-    | MemoryModel.RootRelease
-        (_, _, MemoryModel.FixedBlockPayloadRelease (_, fieldReleases))
-    | MemoryModel.RootRelease
-        (_, _, MemoryModel.BoxedSumPayloadRelease (_, fieldReleases, _))
-    | MemoryModel.RootRelease
-        (_, _, MemoryModel.ClosurePayloadRelease fieldReleases) ->
-        helpersInFieldReleases fieldReleases
-    | MemoryModel.RootRelease
-        (_, _, MemoryModel.DictPayloadRelease (keyRelease, valueRelease)) ->
-        mergePlannedListDecHelperMaps
-          (plannedListDecHelpersInReleasePlan keyRelease)
-          (plannedListDecHelpersInReleasePlan valueRelease)
-    | MemoryModel.RootRelease (_, _, MemoryModel.NoPayloadRelease) -> Map.empty
-    | MemoryModel.NoReleasePlan | MemoryModel.DynamicBufferRelease _
-    | MemoryModel.RecursiveRelease _ ->
-        Map.empty
-  in
-  let rec plannedDictDecHelpersInReleasePlan
-      (releasePlan : MemoryModel.rcReleasePlan) :
-      MemoryModel.rcReleasePlan StringOrder.Map.t =
-    let helpersInFieldReleases fieldReleases =
-      fieldReleases
-      |> List.map (function MemoryModel.FieldRelease (_, fieldReleasePlan) ->
-          plannedDictDecHelpersInReleasePlan fieldReleasePlan)
-      |> unionPlannedDictDecHelperMaps
-    in
-    match releasePlan with
-    | MemoryModel.RootRelease
-        ( _,
-          MemoryModel.DictHeap,
-          MemoryModel.DictPayloadRelease (keyRelease, valueRelease) ) ->
-        let self =
-          if dictPayloadReleaseNeedsPlannedHelper keyRelease valueRelease then
-            Map.empty
-            |> Map.add (dictDecHelperForReleasePlan releasePlan) releasePlan
-          else Map.empty
-        in
-        self
-        |> mergePlannedDictDecHelperMaps
-             (plannedDictDecHelpersInReleasePlan keyRelease)
-        |> mergePlannedDictDecHelperMaps
-             (plannedDictDecHelpersInReleasePlan valueRelease)
-    | MemoryModel.RootRelease (_, nonDictKind, MemoryModel.DictPayloadRelease _)
-      ->
-        Crash.crash
-          ("x64 planned dict dependency collection saw DictPayloadRelease for \
-            non-dict kind " ^ kindName nonDictKind)
-    | MemoryModel.RootRelease
-        (_, _, MemoryModel.FixedBlockPayloadRelease (_, fieldReleases))
-    | MemoryModel.RootRelease
-        (_, _, MemoryModel.BoxedSumPayloadRelease (_, fieldReleases, _))
-    | MemoryModel.RootRelease
-        (_, _, MemoryModel.ClosurePayloadRelease fieldReleases) ->
-        helpersInFieldReleases fieldReleases
-    | MemoryModel.RootRelease
-        (_, _, MemoryModel.TaggedListPayloadRelease elementRelease) ->
-        plannedDictDecHelpersInReleasePlan elementRelease
-    | MemoryModel.RootRelease (_, _, MemoryModel.NoPayloadRelease) -> Map.empty
-    | MemoryModel.NoReleasePlan | MemoryModel.DynamicBufferRelease _
-    | MemoryModel.RecursiveRelease _ ->
-        Map.empty
-  in
-  let rec dictDecHelperLabelsInReleasePlan
-      (releasePlan : MemoryModel.rcReleasePlan) : StringOrder.Set.t =
-    let labelsInFieldReleases fieldReleases =
-      fieldReleases
-      |> List.map (function MemoryModel.FieldRelease (_, fieldReleasePlan) ->
-          dictDecHelperLabelsInReleasePlan fieldReleasePlan)
-      |> unionLabelSets
-    in
-    match releasePlan with
-    | MemoryModel.RootRelease (_, MemoryModel.DictHeap, _) ->
-        Set.singleton (dictDecHelperForReleasePlan releasePlan)
-    | MemoryModel.RootRelease
-        (_, _, MemoryModel.FixedBlockPayloadRelease (_, fieldReleases))
-    | MemoryModel.RootRelease
-        (_, _, MemoryModel.BoxedSumPayloadRelease (_, fieldReleases, _))
-    | MemoryModel.RootRelease
-        (_, _, MemoryModel.ClosurePayloadRelease fieldReleases) ->
-        labelsInFieldReleases fieldReleases
-    | MemoryModel.RootRelease
-        (_, _, MemoryModel.DictPayloadRelease (keyRelease, valueRelease)) ->
-        Set.union
-          (dictDecHelperLabelsInReleasePlan keyRelease)
-          (dictDecHelperLabelsInReleasePlan valueRelease)
-    | MemoryModel.RootRelease
-        (_, _, MemoryModel.TaggedListPayloadRelease elementRelease) ->
-        dictDecHelperLabelsInReleasePlan elementRelease
-    | MemoryModel.RootRelease (_, _, MemoryModel.NoPayloadRelease) -> Set.empty
-    | MemoryModel.NoReleasePlan | MemoryModel.DynamicBufferRelease _
-    | MemoryModel.RecursiveRelease _ ->
-        Set.empty
-  in
   let emptyRcHelperRequirements =
     {
       listDecHelperLabels = Set.empty;
@@ -327,41 +156,97 @@ let translateProgram ?profile ?(os = Platform.Linux)
       needsStreamRcDecHelper = false;
     }
   in
-  let collectReleasePlanRequirements releasePlan requirements =
-    {
-      requirements with
-      plannedListDecHelpers =
-        mergePlannedListDecHelperMaps requirements.plannedListDecHelpers
-          (plannedListDecHelpersInReleasePlan releasePlan);
-      plannedDictDecHelpers =
-        mergePlannedDictDecHelperMaps requirements.plannedDictDecHelpers
-          (plannedDictDecHelpersInReleasePlan releasePlan);
-    }
-  in
-  (* Every helper a release plan reaches below its root. *)
-  let collectNestedReleasePlanRequirements releasePlan requirements =
-    let withPlanRequirements =
-      collectReleasePlanRequirements releasePlan requirements
+  let collectReleasePlanRequirements ~includeNested releasePlan requirements =
+    let childContext dictLabels = function
+      | MemoryModel.RootRelease (_, MemoryModel.DictHeap, _) -> false
+      | _ -> dictLabels
     in
-    {
-      withPlanRequirements with
-      listDecHelperLabels =
-        Set.union withPlanRequirements.listDecHelperLabels
-          (listDecHelperLabelsInReleasePlan releasePlan);
-      dictDecHelperLabels =
-        Set.union withPlanRequirements.dictDecHelperLabels
-          (dictDecHelperLabelsInReleasePlan releasePlan);
-      needsClosureRcDecHelper =
-        withPlanRequirements.needsClosureRcDecHelper
-        || rcReleasePlanContains
-             (releasePlanIsRootKind MemoryModel.ClosureHeap)
-             releasePlan;
-      needsStreamRcDecHelper =
-        withPlanRequirements.needsStreamRcDecHelper
-        || rcReleasePlanContains
-             (releasePlanIsRootKind MemoryModel.StreamHeap)
-             releasePlan;
-    }
+    let visit dictLabels requirements plan _ =
+      let requirements =
+        match plan with
+        | MemoryModel.RootRelease
+            (_, _, MemoryModel.TaggedListPayloadRelease element) ->
+            let payloadSize =
+              match element with
+              | MemoryModel.RootRelease
+                  (size, (MemoryModel.GenericHeap | MemoryModel.StreamHeap), _)
+                ->
+                  Some size
+              | MemoryModel.RootRelease
+                  (_, (MemoryModel.TaggedList | MemoryModel.DictHeap), _)
+              | MemoryModel.RecursiveRelease _ ->
+                  Some 8
+              | _ -> None
+            in
+            let plannedListDecHelpers =
+              match payloadSize with
+              | None -> requirements.plannedListDecHelpers
+              | Some size ->
+                  mergePlannedListDecHelperMaps
+                    requirements.plannedListDecHelpers
+                    (Map.singleton
+                       (plannedListDecHelperLabelForReleasePlan element)
+                       (size, element))
+            in
+            let listDecHelperLabels =
+              if includeNested then
+                Set.add
+                  (listDecHelperForReleasePlan plan)
+                  requirements.listDecHelperLabels
+              else requirements.listDecHelperLabels
+            in
+            { requirements with plannedListDecHelpers; listDecHelperLabels }
+        | MemoryModel.RootRelease (_, MemoryModel.DictHeap, payload) ->
+            let plannedDictDecHelpers =
+              match payload with
+              | MemoryModel.DictPayloadRelease (key, value)
+                when MemoryModel.dictPayloadNeedsRelease key value ->
+                  mergePlannedDictDecHelperMaps
+                    requirements.plannedDictDecHelpers
+                    (Map.singleton (dictDecHelperForReleasePlan plan) plan)
+              | _ -> requirements.plannedDictDecHelpers
+            in
+            let dictDecHelperLabels =
+              if dictLabels then
+                Set.add
+                  (dictDecHelperForReleasePlan plan)
+                  requirements.dictDecHelperLabels
+              else requirements.dictDecHelperLabels
+            in
+            { requirements with plannedDictDecHelpers; dictDecHelperLabels }
+        | MemoryModel.RootRelease (_, kind, MemoryModel.DictPayloadRelease _) ->
+            Crash.crash
+              ("x64 planned dict dependency collection saw DictPayloadRelease \
+                for non-dict kind " ^ kindName kind)
+        | MemoryModel.RootRelease (_, MemoryModel.ClosureHeap, _)
+          when includeNested ->
+            { requirements with needsClosureRcDecHelper = true }
+        | MemoryModel.RootRelease (_, MemoryModel.StreamHeap, _)
+          when includeNested ->
+            { requirements with needsStreamRcDecHelper = true }
+        | _ -> requirements
+      in
+      (requirements, ())
+    in
+    MemoryModel.foldReleasePlan ~childContext ~visit includeNested requirements
+      releasePlan
+    |> fst
+  in
+  let listDecHelperLabelsInReleasePlan plan =
+    let visit () labels plan _ =
+      let labels =
+        match plan with
+        | MemoryModel.RootRelease (_, _, MemoryModel.TaggedListPayloadRelease _)
+          ->
+            Set.add (listDecHelperForReleasePlan plan) labels
+        | _ -> labels
+      in
+      (labels, ())
+    in
+    MemoryModel.foldReleasePlan
+      ~childContext:(fun () _ -> ())
+      ~visit () Set.empty plan
+    |> fst
   in
   let collectRcHelperRequirementsFromInstr requirements instr =
     match instr with
@@ -371,7 +256,8 @@ let translateProgram ?profile ?(os = Platform.Linux)
             "TaggedList RefCountDec helper selection" metadata
         in
         let withPlanRequirements =
-          collectReleasePlanRequirements releasePlan requirements
+          collectReleasePlanRequirements ~includeNested:false releasePlan
+            requirements
         in
         {
           withPlanRequirements with
@@ -386,7 +272,8 @@ let translateProgram ?profile ?(os = Platform.Linux)
             metadata
         in
         let withPlanRequirements =
-          collectReleasePlanRequirements releasePlan requirements
+          collectReleasePlanRequirements ~includeNested:false releasePlan
+            requirements
         in
         {
           withPlanRequirements with
@@ -401,7 +288,7 @@ let translateProgram ?profile ?(os = Platform.Linux)
           match rcMetadataReleasePlan metadata with
           | None -> requirements
           | Some releasePlan ->
-              collectNestedReleasePlanRequirements releasePlan requirements
+              collectReleasePlanRequirements ~includeNested:true releasePlan requirements
         in
         if kind = LIR.StreamHeap then
           { withReleasePlanRequirements with needsStreamRcDecHelper = true }
@@ -491,7 +378,7 @@ let translateProgram ?profile ?(os = Platform.Linux)
     |> snd
     |> MemoryPlanning.SemanticTypeSet.fold
          (fun sourceType requirements ->
-           collectNestedReleasePlanRequirements
+           collectReleasePlanRequirements ~includeNested:true
              (recursiveReleasePlan sourceType)
              requirements)
          recursiveReleaseTypes
@@ -503,39 +390,25 @@ let translateProgram ?profile ?(os = Platform.Linux)
     |> MemoryPlanning.SemanticTypeSet.elements
     |> List.filter_map (tryRcReleasePlanOfType recordRegistry sumShapeRegistry)
   in
-  let closureCaptureListDecHelperLabels =
-    closureCapturePlans
-    |> List.map listDecHelperLabelsInReleasePlan
-    |> unionLabelSets
-  in
-  let closureCapturePlannedListDecHelpers =
-    closureCapturePlans
-    |> List.map plannedListDecHelpersInReleasePlan
-    |> unionPlannedListDecHelperMaps
-  in
-  let closureCapturePlannedDictDecHelpers =
-    closureCapturePlans
-    |> List.map plannedDictDecHelpersInReleasePlan
-    |> unionPlannedDictDecHelperMaps
-  in
-  let closureCaptureDictDecHelperLabels =
-    closureCapturePlans
-    |> List.map dictDecHelperLabelsInReleasePlan
-    |> unionLabelSets
+  let closureCaptureRequirements =
+    List.fold_left
+      (fun requirements plan ->
+        collectReleasePlanRequirements ~includeNested:true plan requirements)
+      emptyRcHelperRequirements closureCapturePlans
   in
   let neededListDecHelperLabels =
     Set.union instructionRcHelperRequirements.listDecHelperLabels
-      closureCaptureListDecHelperLabels
+      closureCaptureRequirements.listDecHelperLabels
   in
   let neededPlannedListDecHelpers =
     mergePlannedListDecHelperMaps
       instructionRcHelperRequirements.plannedListDecHelpers
-      closureCapturePlannedListDecHelpers
+      closureCaptureRequirements.plannedListDecHelpers
   in
   let neededPlannedDictDecHelpers =
     mergePlannedDictDecHelperMaps
       instructionRcHelperRequirements.plannedDictDecHelpers
-      closureCapturePlannedDictDecHelpers
+      closureCaptureRequirements.plannedDictDecHelpers
   in
   let plannedDictDecHelpersNeedListDecHelperLabels =
     neededPlannedDictDecHelpers |> Map.toList
@@ -545,7 +418,7 @@ let translateProgram ?profile ?(os = Platform.Linux)
   in
   let neededDictDecHelperLabels =
     Set.union instructionRcHelperRequirements.dictDecHelperLabels
-      closureCaptureDictDecHelperLabels
+      closureCaptureRequirements.dictDecHelperLabels
   in
   let typedDictDecHelpersNeedListDecHelper =
     if
@@ -619,7 +492,7 @@ let translateProgram ?profile ?(os = Platform.Linux)
   let selectedPlannedListHelpersContain predicate =
     selectedPlannedListDecHelpers
     |> Map.exists (fun _ (_, releasePlan) ->
-        rcReleasePlanContains predicate releasePlan)
+        MemoryModel.releasePlanContains predicate releasePlan)
   in
   let selectedListHelpersNeedDictDecHelper =
     selectedListRefCountDecHelpersNeedDictDecHelper selectedListDecHelperLabels
@@ -640,7 +513,7 @@ let translateProgram ?profile ?(os = Platform.Linux)
   let plannedDictHelpersNeedClosureDecHelper =
     neededPlannedDictDecHelpers
     |> Map.exists (fun _ releasePlan ->
-        rcReleasePlanContains
+        MemoryModel.releasePlanContains
           (releasePlanIsRootKind MemoryModel.ClosureHeap)
           releasePlan)
   in
@@ -651,7 +524,7 @@ let translateProgram ?profile ?(os = Platform.Linux)
   let plannedDictHelpersNeedStreamDecHelper =
     neededPlannedDictDecHelpers
     |> Map.exists (fun _ releasePlan ->
-        rcReleasePlanContains
+        MemoryModel.releasePlanContains
           (releasePlanIsRootKind MemoryModel.StreamHeap)
           releasePlan)
   in
@@ -731,7 +604,7 @@ let translateProgram ?profile ?(os = Platform.Linux)
           |> List.exists (fun captureType ->
               tryRcReleasePlanOfType recordRegistry sumShapeRegistry captureType
               |> Option.exists
-                   (rcReleasePlanContains
+                   (MemoryModel.releasePlanContains
                       (releasePlanIsRootKind MemoryModel.StreamHeap))))
     else false
   in
@@ -774,8 +647,25 @@ let translateProgram ?profile ?(os = Platform.Linux)
       |> List.map recursiveReleasePlan)
     |> StringOrder.Map.bindings
     |> List.concat_map (fun (label, (payloadSize, releasePlan)) ->
-        generateFreeHelper enableLeakCheck recordRegistry sumShapeRegistry label
-          payloadSize releasePlan)
+        match
+          FixedBlockDestruction.makeFunction label payloadSize releasePlan
+        with
+        | None ->
+            generateFreeHelper enableLeakCheck recordRegistry sumShapeRegistry
+              label payloadSize releasePlan
+        | Some func -> (
+            let allocated =
+              RegisterAllocation.allocateRegisters Platform.X86_64 func
+            in
+            match
+              translateFunction ~os ~destructionHelper:true enableLeakCheck None
+                recordRegistry sumShapeRegistry functionNames allocated
+            with
+            | Ok instructions -> instructions
+            | Error error ->
+                Crash.crash
+                  ("x64 LIR destruction helper generation failed for " ^ label
+                 ^ ": " ^ error)))
   in
   let rec translateFuncs acc remaining =
     match remaining with

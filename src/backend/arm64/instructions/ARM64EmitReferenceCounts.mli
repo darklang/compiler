@@ -48,3 +48,9 @@ val emitRefCountDecInt :
   ARM64CodeGenTypes.codeGenContext ->
   LIR.operand ->
   (Symbolic.instr list, string) result
+
+val emitRecycleFixedBlock :
+  ARM64CodeGenTypes.codeGenContext ->
+  LIR.reg ->
+  int ->
+  (Symbolic.instr list, string) result

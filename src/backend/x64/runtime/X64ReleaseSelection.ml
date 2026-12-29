@@ -209,32 +209,9 @@ let plannedDictDecHelperLabelForReleasePlan releasePlan =
   plannedDictRefCountDecHelperLabelPrefix
   ^ ReleasePlanFingerprint.rcReleasePlanFingerprint releasePlan
 
-let rec rcReleasePlanContains predicate releasePlan =
-  if predicate releasePlan then true
-  else
-    match releasePlan with
-    | MemoryModel.RootRelease
-        (_, _, MemoryModel.FixedBlockPayloadRelease (_, fields))
-    | MemoryModel.RootRelease
-        (_, _, MemoryModel.BoxedSumPayloadRelease (_, fields, _))
-    | MemoryModel.RootRelease (_, _, MemoryModel.ClosurePayloadRelease fields)
-      ->
-        List.exists
-          (fun (MemoryModel.FieldRelease (_, fieldRelease)) ->
-            rcReleasePlanContains predicate fieldRelease)
-          fields
-    | MemoryModel.RootRelease
-        (_, _, MemoryModel.DictPayloadRelease (keyRelease, valueRelease)) ->
-        rcReleasePlanContains predicate keyRelease
-        || rcReleasePlanContains predicate valueRelease
-    | MemoryModel.RootRelease
-        (_, _, MemoryModel.TaggedListPayloadRelease elementRelease) ->
-        rcReleasePlanContains predicate elementRelease
-    | _ -> false
-
 let typeReleasePlanContains predicate recordRegistry sumShapeRegistry typ =
   Option.fold ~none:false
-    ~some:(rcReleasePlanContains predicate)
+    ~some:(MemoryModel.releasePlanContains predicate)
     (tryRcReleasePlanOfType recordRegistry sumShapeRegistry typ)
 [@@warning "-32"]
 
@@ -309,13 +286,6 @@ let listDecHelperForType (recordRegistry : LIR.recordRegistry)
         ("listDecHelperForType: missing RC metadata for list element type "
         ^ StructuralFormat.semanticType fieldType)
 
-let dictPayloadReleaseNeedsPlannedHelper
-    (keyRelease : MemoryModel.rcReleasePlan)
-    (valueRelease : MemoryModel.rcReleasePlan) : bool =
-  match (keyRelease, valueRelease) with
-  | MemoryModel.NoReleasePlan, MemoryModel.NoReleasePlan -> false
-  | _ -> true
-
 let dictDecHelperForReleasePlan (releasePlan : MemoryModel.rcReleasePlan) :
     string =
   match releasePlan with
@@ -323,7 +293,7 @@ let dictDecHelperForReleasePlan (releasePlan : MemoryModel.rcReleasePlan) :
       ( _,
         MemoryModel.DictHeap,
         MemoryModel.DictPayloadRelease (keyRelease, valueRelease) )
-    when dictPayloadReleaseNeedsPlannedHelper keyRelease valueRelease ->
+    when MemoryModel.dictPayloadNeedsRelease keyRelease valueRelease ->
       plannedDictDecHelperLabelForReleasePlan releasePlan
   | MemoryModel.RootRelease
       ( _,

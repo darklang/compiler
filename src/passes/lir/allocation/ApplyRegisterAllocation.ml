@@ -799,6 +799,9 @@ let applyOne arch mapping instr =
   | LIR.RawFree ptr ->
       let ptrReg, ptrLoads = loadSpilled mapping ptr LIR.X12 in
       ptrLoads @ [ LIR.RawFree ptrReg ]
+  | LIR.RecycleFixedBlock (ptr, size) ->
+      let ptrReg, ptrLoads = loadSpilled mapping ptr LIR.X12 in
+      ptrLoads @ [ LIR.RecycleFixedBlock (ptrReg, size) ]
   | LIR.RawFreeSized (ptr, size) ->
       let spilled reg =
         match reg with

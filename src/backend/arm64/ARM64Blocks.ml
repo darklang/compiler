@@ -188,6 +188,7 @@ let lirInstructionCaseNames =
     "PopCount64";
     "X64Rem";
     "X64FloatHeapLoad";
+    "RecycleFixedBlock";
   |]
 
 let readLirInstructionTag = function
@@ -280,6 +281,7 @@ let readLirInstructionTag = function
   | LIR.MappedAlloc _ -> 86
   | LIR.RawFree _ -> 87
   | LIR.RawFreeSized _ -> 103
+  | LIR.RecycleFixedBlock _ -> 108
   | LIR.StringAppendOwned _ -> 104
   | LIR.PopCount64 _ -> 105
   | LIR.X64Rem _ -> 106

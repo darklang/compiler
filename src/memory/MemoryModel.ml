@@ -122,3 +122,45 @@ type rcMetadata = {
    Walk them once and reuse the result for both lists. *)
 let sharesElements left right =
   List.compare_lengths left right = 0 && List.for_all2 ( == ) left right
+
+(* Boxed sums expose the union of their variant fields to dependency
+   discovery. A consumer that needs the variant layout can inspect it at
+   the parent without visiting each dependency twice. *)
+let foldReleasePlanChildren visit state = function
+  | RootRelease
+      ( _,
+        _,
+        ( FixedBlockPayloadRelease (_, fields)
+        | BoxedSumPayloadRelease (_, fields, _)
+        | ClosurePayloadRelease fields ) ) ->
+      List.fold_left
+        (fun state (FieldRelease (_, plan)) -> visit state plan)
+        state fields
+  | RootRelease (_, _, TaggedListPayloadRelease element) -> visit state element
+  | RootRelease (_, _, DictPayloadRelease (key, value)) ->
+      visit (visit state key) value
+  | RootRelease (_, _, NoPayloadRelease)
+  | NoReleasePlan | DynamicBufferRelease _ | RecursiveRelease _ ->
+      state
+
+let rec foldReleasePlan ~childContext ~visit context state plan =
+  let childContextValue = childContext context plan in
+  let state, reversed =
+    foldReleasePlanChildren
+      (fun (state, results) child ->
+        let state, result =
+          foldReleasePlan ~childContext ~visit childContextValue state child
+        in
+        (state, result :: results))
+      (state, []) plan
+  in
+  visit context state plan (List.rev reversed)
+
+let rec releasePlanContains predicate plan =
+  predicate plan
+  || foldReleasePlanChildren
+       (fun found child -> found || releasePlanContains predicate child)
+       false plan
+
+let dictPayloadNeedsRelease key value =
+  key <> NoReleasePlan || value <> NoReleasePlan

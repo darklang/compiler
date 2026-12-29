@@ -261,6 +261,8 @@ type instr =
   | MappedAlloc of reg * reg
   | RawFree of reg
   | RawFreeSized of reg * reg
+  (* The payload is dead and its fields have been released. *)
+  | RecycleFixedBlock of reg * int
   | MappedFree of reg
   | RawGet of reg * reg * reg
   | RawGetByte of reg * reg * reg

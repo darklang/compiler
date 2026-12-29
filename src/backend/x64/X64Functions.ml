@@ -10,8 +10,9 @@ open X64Blocks
 (* Translate a LIR function to x86-64 instructions. *)
 (* [profileIds] gives each profiled fn's id when the program is built with
    --profile (X64Profile). *)
-let translateFunction ?(os = Platform.Linux) enableLeakCheck profileIds
-    recordRegistry sumShapeRegistry functionNames (func : LIR.functionDef) =
+let translateFunction ?(os = Platform.Linux) ?(destructionHelper = false)
+    enableLeakCheck profileIds recordRegistry sumShapeRegistry functionNames
+    (func : LIR.functionDef) =
   let profile = Option.is_some profileIds in
   let profileId =
     Option.bind profileIds (StringOrder.Map.find_opt func.LIR.name)
@@ -79,10 +80,11 @@ let translateFunction ?(os = Platform.Linux) enableLeakCheck profileIds
               X64Profile.exitHook )
       in
       let funcLabel =
-        [
-          X64ClosureReferenceCounts.payloadMarker func;
-          X86_64.Label func.LIR.name;
-        ]
+        let label = X86_64.Label func.LIR.name in
+        if destructionHelper then
+          (* Native decrement callers pass the dead block in RDX. *)
+          [ label; X86_64.MOV_reg (X86_64.RAX, X86_64.RDX) ]
+        else [ X64ClosureReferenceCounts.payloadMarker func; label ]
       in
       (* Generate leak check report for _start exit. *)
       let leakReport =
