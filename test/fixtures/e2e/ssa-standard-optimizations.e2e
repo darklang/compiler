@@ -1,0 +1,48 @@
+// Exercise both incoming values to a shared branch, including the edge where it is already known.
+let threaded (flag: Bool) (other: Bool) (value: Int64) : Int64 =
+  let condition = if flag then false else other in
+  if condition then value + 7s64 else value - 11s64
+
+(threaded(true, true, 5s64), threaded(false, true, 5s64), threaded(false, false, 5s64)) = (-6s64, 12s64, -6s64) disable_opt_inline=true
+
+// Swapping loop-carried fields must use the previous iteration's values.
+let carryTuple (n: Int64) (state: (Int64 * Int64)) : Int64 =
+  let (left, right) = state in
+  if n <= 0s64 then left * 100s64 + right
+  else carryTuple((n - 1s64), (right, left + 1s64))
+
+(carryTuple(0s64, (2s64, 5s64)), carryTuple(3s64, (2s64, 5s64))) = (205s64, 604s64) disable_opt_inline=true
+
+// A bound proven on the loop path must preserve the initial negative-index case.
+let scan (text: String) (index: Int64) (ending: Int64) (count: Int64) : Int64 =
+  if index >= ending then count
+  else
+    match Stdlib.String.getByteAt(text, index) with
+    | None -> count - 1s64
+    | Some _ -> scan(text, (index + 1s64), ending, (count + 1s64))
+
+(scan("abc", 0s64, 3s64, 0s64), scan("abc", -1s64, 3s64, 0s64), scan("", 0s64, 1s64, 0s64)) = (3s64, -1s64, -1s64)
+
+// Retaining an alias must preserve the original value alongside the replacement.
+type Pair = { left: Int64, right: Int64 }
+let update (choose: Bool) (value: Int64) : Int64 =
+  let original = Pair { left = value, right = 7s64 } in
+  let next = if choose then { original with right = 11s64 } else original in
+  original.right * 100s64 + next.right
+
+(update(true, 5s64), update(false, 5s64)) = (711s64, 707s64) disable_opt_inline=true
+
+// Identical branch results may coincide even when evaluating the condition has an effect.
+let sameResult (value: Int64) : Int64 =
+  let condition = (Stdlib.Int64.toString(value) == "7") in
+  let unused = if condition then value + 3s64 else value - 5s64 in
+  value * 3s64
+
+(sameResult(7s64), sameResult(8s64)) = (21s64, 24s64) disable_opt_inline=true
+
+// Values computed before the join may correspond to different incoming operands.
+let phiTranslate (choose: Bool) (x: Int64) (y: Int64) : Int64 =
+  let (selected, extra) = if choose then (x, x + 7s64) else (y, y - 3s64) in
+  (selected + 7s64) + extra
+
+(phiTranslate(true, 5s64, 9s64), phiTranslate(false, 5s64, 9s64)) = (24s64, 22s64) disable_opt_inline=true
