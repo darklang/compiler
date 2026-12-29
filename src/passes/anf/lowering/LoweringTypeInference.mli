@@ -10,3 +10,15 @@ val inferTypeCore :
   TypeRegistries.functionNameRegistry ->
   AST.moduleRegistry ->
   (AST.semanticType, string) result
+
+val inferWithLookup :
+  LoweringPrimitives.sumMetadata ->
+  TypeRegistries.typeNameRegistry ->
+  CheckedAST.expr ->
+  AST.semanticType CheckedAST.BindingIdMap.t ->
+  TypeRegistries.typeRegistry ->
+  LoweringPrimitives.variantLookup ->
+  (AST.functionId -> (string * AST.semanticType) option) ->
+  TypeRegistries.functionNameRegistry ->
+  AST.moduleRegistry ->
+  (AST.semanticType, string) result

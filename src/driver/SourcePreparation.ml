@@ -786,7 +786,7 @@ let prepareProgramForSSA ?prepare mode baseTypeReg baseVariantLookup
 (* Declaration compilation can create concrete diagnostic renderers before any entry
    expression is compiled. Close their generated collection dependencies here,
    before lambda lowering or reusable native code can preserve the placeholder. *)
-let prepareDiagnosticRenderers env definitions compiled registry program =
+let prepareDiagnosticRenderers env definitions isCompiled registry program =
   let rec materialize registry program =
     let symbols, tops =
       ValueRendering.rewriteDiagnosticRenderers env.Types.indexedTypeReg
@@ -801,7 +801,7 @@ let prepareDiagnosticRenderers env definitions compiled registry program =
     let tops =
       List.filter
         (function
-          | C.FunctionDef func -> not (S.mem func.C.name compiled) | _ -> true)
+          | C.FunctionDef func -> not (isCompiled func.C.name) | _ -> true)
         tops
     in
     let program = C.programFromCheckedParts (symbols, tops) in
@@ -825,12 +825,12 @@ let prepareDiagnosticRenderers env definitions compiled registry program =
         List.filter_map
           (function C.FunctionDef func -> Some func.C.name | _ -> None)
           tops
-        |> S.of_list |> S.union compiled
+        |> S.of_list
       in
       let newFunctions =
         List.filter_map
           (fun (func : C.functionDef) ->
-            if S.mem func.C.name existing then None
+            if isCompiled func.C.name || S.mem func.C.name existing then None
             else Some (C.FunctionDef func))
           functions
       in
@@ -957,16 +957,17 @@ let convertTypedDeclarationsWithTrace recorder baseContext mode env typedProgram
   in
   let symbols = C.programSymbols typedProgram in
   let baseRegistries =
-    {
-      baseRegistries with
-      AST_to_SSA.functionIds =
-        M.fold M.add (C.functionIds symbols)
-          baseRegistries.AST_to_SSA.functionIds;
-      functionNames =
-        FunctionIdMap.fold
-          (fun names id name -> FunctionIdMap.add id name names)
-          baseRegistries.AST_to_SSA.functionNames (C.functionNames symbols);
-    }
+    let inherited = Option.map (fun context -> context.X.symbols) baseContext in
+    List.fold_left
+      (fun (r : AST_to_SSA.registries) (id, name) ->
+        {
+          r with
+          AST_to_SSA.functionIds = M.add name id r.AST_to_SSA.functionIds;
+          functionNames =
+            FunctionIdMap.addName id name r.AST_to_SSA.functionNames;
+        })
+      baseRegistries
+      (C.functionsAddedSince inherited symbols)
   in
   let baseFuncNames =
     match baseContext with
@@ -1013,7 +1014,8 @@ let convertTypedDeclarationsWithTrace recorder baseContext mode env typedProgram
     specializeProgram ~prepare mode inheritedValues recorder typedProgram
   in
   let* specialized =
-    prepareDiagnosticRenderers env definitions baseFuncNames
+    prepareDiagnosticRenderers env definitions
+      (fun name -> S.mem name baseFuncNames)
       SpecializationIdentity.SpecMap.empty specialized
   in
   let* liftedProgram =

@@ -1220,16 +1220,18 @@ let existingRenderers topLevels =
     topLevels
   |> M.of_list
 
-let rewriteProgram recordMetadata sumMetadata programType program =
+let rewriteDocument recordMetadata sumMetadata programType program =
   let symbols, topLevels = C.viewProgram program in
   let symbols = includeRuntimeFunctions symbols in
-  let env = renderEnv symbols recordMetadata sumMetadata in
   let existing = existingRenderers topLevels in
   let renderName, state =
-    let name, state =
-      ensureEvalRenderer env programType { functions = existing; symbols }
-    in
-    (Some name, state)
+    let initial = { functions = existing; symbols } in
+    match programType with
+    | TString | TUnit -> (None, initial)
+    | _ ->
+        let env = renderEnv symbols recordMetadata sumMetadata in
+        let name, state = ensureEvalRenderer env programType initial in
+        (Some name, state)
   in
   let rec tryNamedPartialName = function
     | C.Let (C.LPVariable capture, _, body)
@@ -1340,6 +1342,26 @@ let rewriteProgram recordMetadata sumMetadata programType program =
   in
   C.programFromCheckedParts (final.symbols, generated @ List.rev reversed)
 
+(* Bool and Int64 text fits one line and cannot contain terminal escapes.
+   Keep the same conversion functions without constructing a pretty-print
+   document or scanning its text for SGR sequences. Layout probes still
+   observe the full generated renderer. *)
+let rewriteProgram ?(probe = false) recordMetadata sumMetadata programType
+    program =
+  let scalar name =
+    let symbols, tops = C.viewProgram program in
+    let renderer, symbols = C.internFunction name symbols in
+    let render = function
+      | C.Expression expr -> C.Expression (C.BoundaryRender (renderer, expr))
+      | top -> top
+    in
+    C.programFromCheckedParts (symbols, List.map render tops)
+  in
+  match programType with
+  | TBool when not probe -> scalar "Darklang.Stdlib.Bool.toString"
+  | TInt64 when not probe -> scalar "Darklang.Stdlib.Int64.toString"
+  | _ -> rewriteDocument recordMetadata sumMetadata programType program
+
 (* Stdlib.inspect: the type's Inspect impl when it has one, otherwise the
    value renderer. *)
 let inspection env valueType value state =
@@ -1361,8 +1383,16 @@ let interpolation env valueType value state =
 
 (* Replace concrete diagnostic renderer specializations with the same
    monomorphic renderer used for eval results. *)
-let rewriteDiagnosticRenderers recordMetadata sumMetadata program =
-  let symbols, topLevels = C.viewProgram program in
+let diagnosticRenderer name =
+  List.exists (starts name)
+    [
+      "Darklang.Stdlib.Dict.__renderGenericKey_";
+      "Darklang.Stdlib.Test.__renderValue_";
+      "Darklang.Stdlib.inspect_";
+      "Darklang.Stdlib.__interpolate_";
+    ]
+
+let renderDiagnostics recordMetadata sumMetadata (symbols, topLevels) =
   let symbols = includeRuntimeFunctions symbols in
   let env = renderEnv symbols recordMetadata sumMetadata in
   let existing = existingRenderers topLevels in
@@ -1372,14 +1402,8 @@ let rewriteDiagnosticRenderers recordMetadata sumMetadata program =
       (fun (tops, state) top ->
         let top, next =
           match top with
-          | C.FunctionDef definition
-            when List.exists (starts definition.C.name)
-                   [
-                     "Darklang.Stdlib.Dict.__renderGenericKey_";
-                     "Darklang.Stdlib.Test.__renderValue_";
-                     "Darklang.Stdlib.inspect_";
-                     "Darklang.Stdlib.__interpolate_";
-                   ] -> (
+          | C.FunctionDef definition when diagnosticRenderer definition.C.name
+            -> (
               match N.toList definition.C.params with
               | [ (parameter, valueType) ] ->
                   let valueType = C.semanticType valueType in
@@ -1406,3 +1430,13 @@ let rewriteDiagnosticRenderers recordMetadata sumMetadata program =
     |> List.map (fun (_, func) -> C.FunctionDef func)
   in
   C.programFromCheckedParts (final.symbols, generated @ List.rev reversed)
+
+let rewriteDiagnosticRenderers recordMetadata sumMetadata program =
+  let ((_, tops) as parts) = C.viewProgram program in
+  let needsRenderer = function
+    | C.FunctionDef definition -> diagnosticRenderer definition.C.name
+    | _ -> false
+  in
+  if List.exists needsRenderer tops then
+    renderDiagnostics recordMetadata sumMetadata parts
+  else program

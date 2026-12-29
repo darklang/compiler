@@ -13,17 +13,42 @@ open ARM64Functions
 open Peephole
 open ReleasePlanSummary
 
+type assembled = {
+  source : LIR.functionDef;
+  symbols : (AST.functionId * string) list;
+  instructions : Symbolic.instr list;
+  template : ARM64_Encoding.preparedChunk;
+}
+
+type library = {
+  architecture : ARM64.targetConfig;
+  flags : codeGenOptions;
+  objects : assembled FunctionIdMap.t;
+}
+
+type chunk = Local of Symbolic.instr list | Library of assembled
+
 type generatedProgram = {
-  chunks : Symbolic.instr list list;
+  chunks : chunk list;
   functionNames : StringOrder.Set.t;
 }
 
-let generatedProgramChunks program = program.chunks
+let instructions = function
+  | Local code -> code
+  | Library body -> body.instructions
+
+let preparedChunks program =
+  List.map
+    (function
+      | Library body -> body.template
+      | Local code -> ARM64_Encoding.prepareSymbolicChunk code)
+    program.chunks
 
 let generatedProgramFunctionNames (program : generatedProgram) =
   program.functionNames
 
-let generatedProgramInstructions program = List.concat program.chunks
+let generatedProgramInstructions program =
+  List.concat_map instructions program.chunks
 
 let releaseKindDescription kind =
   StructuralValue.Union
@@ -126,8 +151,105 @@ let callsBlockRoutine = function
       || label = bufferRecycleLabel
   | _ -> false
 
-let generatePrepared target options preparedSumShapeRegistry profile
-    phaseRecorder (LIR.Program (functions, variantRegistry, recordRegistry)) =
+let functionContext target options sumShapeRegistry recordRegistry
+    closureCaptureTypes lirOpExpansionRecorder functions =
+  let helperIds =
+    List.fold_left
+      (fun ids (func : LIR.functionDef) ->
+        let localIds =
+          Option.map
+            (fun facts -> facts.LIR.arm64GenericHelperIds)
+            func.LIR.codegenFacts
+          |> Option.value ~default:StringOrder.Map.empty
+        in
+        StringOrder.Map.fold
+          (fun label id ids ->
+            match StringOrder.Map.find_opt label ids with
+            | Some existing when existing <> id ->
+                Crash.crash
+                  ("ARM64 generic helper '" ^ label
+                 ^ "' has conflicting identities")
+            | _ -> StringOrder.Map.add label id ids)
+          localIds ids)
+      StringOrder.Map.empty functions
+  in
+  let functionNames =
+    StringOrder.Map.fold
+      (fun name id names -> FunctionIdMap.addName id name names)
+      helperIds
+      (List.fold_left
+         (fun names (func : LIR.functionDef) ->
+           FunctionIdMap.addName func.LIR.id func.LIR.name names)
+         FunctionIdMap.empty functions)
+  in
+  {
+    target;
+    options;
+    sumShapeRegistry;
+    recordRegistry;
+    rawSlotInitRetainTargets = None;
+    closureCaptureTypes;
+    functionNames;
+    functionName = "";
+    instructionSite = "";
+    stackSize = 0;
+    usedCalleeSaved = [];
+    usedCalleeSavedF = [];
+    heapOverflowLabel = "";
+    recordLirOpExpansion = lirOpExpansionRecorder;
+  }
+
+(* Only use bodies unchanged by final save/restore refinement. The facts on
+   these bodies already contain their layout-dependent retain targets. Closure
+   and recursive release helpers are generated for each executable below. *)
+let prepareLibrary target options sums records graph writes functions work =
+  let ctx =
+    functionContext target options sums records StringOrder.Map.empty None
+      functions
+  in
+  let trap = preparedHeapOverflowTrapBody target in
+  let refined = ARM64CalleeClobbers.refineWithKnown (Some writes) functions in
+  let add objects (source : LIR.functionDef) refined =
+    match
+      (source.LIR.codegenFacts, FunctionIdMap.tryFind source.LIR.id graph)
+    with
+    | Some { LIR.arm64RawSlotInitRetainTargets = Some _; _ }, Some references
+      when source == refined && source.LIR.name <> "_start" -> (
+        let symbols =
+          SpecializationIdentity.FunctionSet.elements references
+          |> List.filter_map (fun id ->
+              Option.map
+                (fun name -> (id, name))
+                (FunctionIdMap.tryFind id ctx.functionNames))
+        in
+        if
+          List.length symbols
+          <> SpecializationIdentity.FunctionSet.cardinal references
+        then objects
+        else
+          match convertFunction trap ctx source with
+          | Error _ -> objects
+          | Ok code ->
+              let instructions = peepholeOptimize code in
+              let template = ARM64_Encoding.prepareSymbolicChunk instructions in
+              Option.iter
+                (fun report ->
+                  CompilationWork.native report "suite library" options source)
+                work;
+              FunctionIdMap.add source.LIR.id
+                { source; symbols; instructions; template }
+                objects)
+    | _ -> objects
+  in
+  {
+    architecture = target;
+    flags = options;
+    objects = List.fold_left2 add FunctionIdMap.empty functions refined;
+  }
+
+let generatePrepared libraries work target options preparedSumShapeRegistry
+    profile phaseRecorder
+    (LIR.Program (functions, variantRegistry, recordRegistry)) =
   let lirOpExpansionRecorder = Option.map CodegenProfile.recordOp profile in
   let startPhase () =
     Option.map
@@ -445,52 +567,11 @@ let generatePrepared target options preparedSumShapeRegistry profile
     rcHelperRequirements.LIR.plannedGenericDecHelpers
   in
   let plannedDictDecHelpers = rcHelperRequirements.LIR.plannedDictDecHelpers in
-  let helperIds =
-    List.fold_left
-      (fun ids (func : LIR.functionDef) ->
-        let localIds =
-          Option.map
-            (fun facts -> facts.LIR.arm64GenericHelperIds)
-            func.LIR.codegenFacts
-          |> Option.value ~default:StringOrder.Map.empty
-        in
-        StringOrder.Map.fold
-          (fun label id ids ->
-            match StringOrder.Map.find_opt label ids with
-            | Some existing when existing <> id ->
-                Crash.crash
-                  ("ARM64 generic helper '" ^ label
-                 ^ "' has conflicting identities")
-            | _ -> StringOrder.Map.add label id ids)
-          localIds ids)
-      StringOrder.Map.empty functions
-  in
-  let functionNames =
-    StringOrder.Map.fold
-      (fun name id names -> FunctionIdMap.addName id name names)
-      helperIds
-      (List.fold_left (fun names (func : LIR.functionDef) ->
-         FunctionIdMap.addName func.LIR.id func.LIR.name names)
-         FunctionIdMap.empty functions)
-  in
   let ctx =
-    {
-      target;
-      options;
-      sumShapeRegistry;
-      recordRegistry;
-      rawSlotInitRetainTargets = None;
-      closureCaptureTypes = programMetadata.facts.closureCaptureTypes;
-      functionNames;
-      functionName = "";
-      instructionSite = "";
-      stackSize = 0;
-      usedCalleeSaved = [];
-      usedCalleeSavedF = [];
-      heapOverflowLabel = "";
-      recordLirOpExpansion = lirOpExpansionRecorder;
-    }
+    functionContext target options sumShapeRegistry recordRegistry
+      programMetadata.facts.closureCaptureTypes lirOpExpansionRecorder functions
   in
+  let functionNames = ctx.functionNames in
   let recursiveReleaseSummaries =
     MemoryPlanning.SemanticTypeSet.elements
       programMetadata.facts.recursiveReleaseTypes
@@ -514,8 +595,21 @@ let generatePrepared target options preparedSumShapeRegistry profile
       plannedDictDecHelpers recursiveReleaseSummaries
   in
   recordPhase "ARM64 Codegen Metadata" metadataTimer;
-  let convert (func : LIR.functionDef) =
+  let shared =
+    if Option.is_some profile || Option.is_some options.profileDirectory then
+      None
+    else
+      List.find_opt
+        (fun library ->
+          library.architecture = target && library.flags = options)
+        libraries
+  in
+  let translate (func : LIR.functionDef) =
     let run () =
+      Option.iter
+        (fun (report, origin) ->
+          CompilationWork.native report origin options func)
+        work;
       convertFunction heapOverflowTrapBody ctx func
       |> Result.map peepholeOptimize
     in
@@ -529,6 +623,26 @@ let generatePrepared target options preparedSumShapeRegistry profile
           (Result.fold ~ok:List.length ~error:(fun _ -> 0) result);
         result
   in
+  let convert (func : LIR.functionDef) =
+    Option.iter
+      (fun (report, origin) ->
+        CompilationWork.nativeLink report origin options func)
+      work;
+    (* Two versions with one ID can coexist in one program. Check the
+       actual occurrence after refinement, including its symbol bindings. *)
+    match
+      Option.bind shared (fun library ->
+          FunctionIdMap.tryFind func.LIR.id library.objects)
+    with
+    | Some body
+      when body.source == func
+           && List.for_all
+                (fun (id, name) ->
+                  FunctionIdMap.tryFind id functionNames = Some name)
+                body.symbols ->
+        Ok (Library body)
+    | _ -> Result.map (fun code -> Local code) (translate func)
+  in
   let functionTimer = startPhase () in
   let convertedFunctionChunks = ResultList.mapResults convert sortedFunctions in
   recordPhase "ARM64 Codegen Functions" functionTimer;
@@ -537,23 +651,28 @@ let generatePrepared target options preparedSumShapeRegistry profile
       let functionChunks =
         if needsCliProcessLifecycleHelpers then
           List.map
-            (fun chunk ->
-              if List.mem (Symbolic.Label "_epilogue__start") chunk then
-                List.concat_map
-                  (fun instruction ->
-                    if instruction = Symbolic.Label "_epilogue__start" then
-                      [
-                        instruction; Symbolic.BL "__dark_cli_cleanup_processes";
-                      ]
-                    else [ instruction ])
-                  chunk
-              else chunk)
+            (function
+              | Local chunk
+                when List.mem (Symbolic.Label "_epilogue__start") chunk ->
+                  Local
+                    (List.concat_map
+                       (fun instruction ->
+                         if instruction = Symbolic.Label "_epilogue__start" then
+                           [
+                             instruction;
+                             Symbolic.BL "__dark_cli_cleanup_processes";
+                           ]
+                         else [ instruction ])
+                       chunk)
+              | chunk -> chunk)
             functionChunks
         else functionChunks
       in
       let helperTimer = startPhase () in
       let needsBlockRoutines =
-        List.exists (List.exists callsBlockRoutine) functionChunks
+        List.exists
+          (fun chunk -> List.exists callsBlockRoutine (instructions chunk))
+          functionChunks
       in
       let generateHelperInstructions () =
         let helperMetadataTimer = startPhase () in
@@ -1037,7 +1156,7 @@ let generatePrepared target options preparedSumShapeRegistry profile
       let assemblyTimer = startPhase () in
       let generated =
         {
-          chunks = functionChunks @ [ optimizedHelperInstructions ];
+          chunks = functionChunks @ [ Local optimizedHelperInstructions ];
           functionNames =
             sortedFunctions
             |> List.map (fun (func : LIR.functionDef) -> func.LIR.name)
@@ -1047,8 +1166,9 @@ let generatePrepared target options preparedSumShapeRegistry profile
       recordPhase "ARM64 Codegen Assembly" assemblyTimer;
       generated)
 
-let generateWithPlan target options preparedSumShapeRegistry knownCalleeWrites
-    profile phaseRecorder (LIR.Program (functions, variants, records)) =
+let generateWithPlan ?(libraries = []) ?work target options
+    preparedSumShapeRegistry knownCalleeWrites profile phaseRecorder
+    (LIR.Program (functions, variants, records)) =
   let refinedFunctions =
     ARM64CalleeClobbers.refineWithKnown knownCalleeWrites functions
   in
@@ -1071,8 +1191,8 @@ let generateWithPlan target options preparedSumShapeRegistry knownCalleeWrites
   match missingFacts with
   | Some error -> Error error
   | None ->
-      generatePrepared target options preparedSumShapeRegistry profile
-        phaseRecorder refinedProgram
+      generatePrepared libraries work target options preparedSumShapeRegistry
+        profile phaseRecorder refinedProgram
 
 let generateARM64WithOptions target options program =
   generateWithPlan target options None None None None program

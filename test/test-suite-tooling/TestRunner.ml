@@ -137,9 +137,10 @@ let printHelp () =
        (default/max 8192; 1 disables)";
       "  --target=TARGET     Validate host (default), linux-x86_64 or \
        linux-arm64";
-      "  --prepare-test-library=FILE   Build the host test library and exit";
+      "  --compilation-report=FILE     Count function products and links";
+      "  --prepare-test-library=FILE   Build the selected target’s test \
+       library and exit";
       "  --test-library=FILE           Require a prepared test library";
-      "  --shard=K/N         Run the K-th of N disjoint slices of the tests";
       "  --timings-json=PATH  Write machine-readable timing data to PATH";
       "  --results-json=PATH  Write individual E2E outcomes for ledger updates";
       "  --trial-upstream  Run pending imported tests to classify their actual \
@@ -198,6 +199,7 @@ type timingJsonSummary = {
   e2e_batch_eligible_tests : int;
   e2e_physical_executions : int;
   e2e_batch_executions : int;
+  e2e_batch_splits : int;
   e2e_batched_logical_tests : int;
   e2e_largest_batch : int;
 }
@@ -365,6 +367,7 @@ let json_timingJsonSummary (value : timingJsonSummary) =
          Some ("e2e_batch_eligible_tests", JInt value.e2e_batch_eligible_tests);
          Some ("e2e_physical_executions", JInt value.e2e_physical_executions);
          Some ("e2e_batch_executions", JInt value.e2e_batch_executions);
+         Some ("e2e_batch_splits", JInt value.e2e_batch_splits);
          Some ("e2e_batched_logical_tests", JInt value.e2e_batched_logical_tests);
          Some ("e2e_largest_batch", JInt value.e2e_largest_batch);
        ])
@@ -512,6 +515,7 @@ type e2eStats = {
   mutable eligibleTests : int;
   mutable executions : int;
   mutable batchExecutions : int;
+  mutable batchSplits : int;
   mutable batchedTests : int;
   mutable largestBatch : int;
 }
@@ -519,6 +523,11 @@ type e2eStats = {
 type executionUnit =
   | Single of int * E.e2eTest * R.preparedE2EBatchTest option
   | Batch of (int * R.preparedE2EBatchTest) list
+
+let testTarget args =
+  Result.bind (TestRunnerArgs.parseTargetArg args) (function
+    | TestRunnerArgs.Host -> Platform.detectHostTarget ()
+    | TestRunnerArgs.Explicit target -> Ok target)
 
 let runTestsWithProgressReporter completedTestReporter args =
   if TestRunnerArgs.hasHelpArg args then (
@@ -536,32 +545,20 @@ let runTestsWithProgressReporter completedTestReporter args =
     and showAllTestTimings = TestRunnerArgs.hasAllTestTimingsArg args
     and verbose = TestRunnerArgs.hasVerboseArg args in
     let trialUpstream = Array.exists (( = ) "--trial-upstream") args in
+    let workPath = get (TestRunnerArgs.parsePath "--compilation-report" args) in
     let timingsJsonPath = get (TestRunnerArgs.parseTimingsJsonArg args)
     and resultsJsonPath = get (TestRunnerArgs.parseResultsJsonArg args)
     and codegenProfileJsonPath =
       get (TestRunnerArgs.parseCodegenProfileJsonArg args)
-    and e2eBatchSize = get (TestRunnerArgs.parseE2EBatchSizeArg args)
-    and shard = get (TestRunnerArgs.parseShardArg args) in
+    and e2eBatchSize = get (TestRunnerArgs.parseE2EBatchSizeArg args) in
     (* Repinning needs a start receipt before compiling each pending test,
        even if that compilation terminates the host. *)
     let e2eBatchSize = if trialUpstream then 1 else e2eBatchSize in
-    let inShard = TestRunnerArgs.inShard shard in
-    let target =
-      match get (TestRunnerArgs.parseTargetArg args) with
-      | TestRunnerArgs.Explicit target -> target
-      | TestRunnerArgs.Host -> (
-          match Platform.detectHostTarget () with
-          | Ok target -> target
-          | Error err -> Crash.crash ("Host target detection failed: " ^ err))
-    in
+    let target = get (testTarget args) in
     println (C.bold ^ C.cyan ^ "🧪 Running DSL-based Tests" ^ C.reset);
     Option.iter
       (fun pattern -> println (C.gray ^ "  Filter: " ^ pattern ^ C.reset))
       filter;
-    Option.iter
-      (fun (k, n) ->
-        println (C.gray ^ Printf.sprintf "  Shard: %d/%d" (k + 1) n ^ C.reset))
-      shard;
     println
       (C.gray ^ "  Parser/pretty corpus roundtrip: enabled (default)" ^ C.reset);
     println
@@ -593,7 +590,6 @@ let runTestsWithProgressReporter completedTestReporter args =
     let getTestFiles dir suffix =
       RepositoryTestFiles.filesUnder ("test/fixtures/" ^ dir) ("." ^ suffix)
     in
-    let firstShardOnly files = if inShard 0 then files else [||] in
     let allUpstreamDarkPaths = getTestFiles "e2e/upstream" "dark" in
     Array.sort StringOrder.compare allUpstreamDarkPaths;
     let filterUpstreamDarkPaths paths =
@@ -641,34 +637,27 @@ let runTestsWithProgressReporter completedTestReporter args =
     in
     let verificationTestFiles = getTestFiles "verification" "e2e" in
     let optTestFiles =
-      firstShardOnly
-      @@ Array.concat
-           [
-             getTestFiles "optimization" "opt";
-             getTestFiles "optimization" "liropt";
-             getTestFiles "optimization" "arm64opt";
-             getTestFiles "optimization" "lir2x64";
-           ]
+      Array.concat
+        [
+          getTestFiles "optimization" "opt";
+          getTestFiles "optimization" "liropt";
+          getTestFiles "optimization" "arm64opt";
+          getTestFiles "optimization" "lir2x64";
+        ]
     in
-    let typecheckTestFiles =
-      firstShardOnly (getTestFiles "typecheck" "typecheck")
-    and ssa2mirTestFiles =
-      firstShardOnly (getTestFiles "passes/ssa2mir" "ssa2mir")
-    and mir2lirTestFiles =
-      firstShardOnly (getTestFiles "passes/mir2lir" "mir2lir")
-    in
+    let typecheckTestFiles = getTestFiles "typecheck" "typecheck"
+    and ssa2mirTestFiles = getTestFiles "passes/ssa2mir" "ssa2mir"
+    and mir2lirTestFiles = getTestFiles "passes/mir2lir" "mir2lir" in
     let isArm =
       match target with
       | Platform.ARM64Backend _ -> true
       | Platform.LinuxX86_64 | Platform.MacOSX86_64 -> false
     in
     let lir2arm64TestFiles =
-      if isArm then firstShardOnly (getTestFiles "passes/lir2arm64" "lir2arm64")
-      else [||]
+      if isArm then getTestFiles "passes/lir2arm64" "lir2arm64" else [||]
     in
     let arm64encTestFiles =
-      if isArm then firstShardOnly (getTestFiles "passes/arm64enc" "arm64enc")
-      else [||]
+      if isArm then getTestFiles "passes/arm64enc" "arm64enc" else [||]
     in
     let x64encTestFiles =
       if isArm then [||] else getTestFiles "passes/x64enc" "x64enc"
@@ -956,6 +945,7 @@ let runTestsWithProgressReporter completedTestReporter args =
         eligibleTests = 0;
         executions = 0;
         batchExecutions = 0;
+        batchSplits = 0;
         batchedTests = 0;
         largestBatch = 0;
       }
@@ -964,49 +954,6 @@ let runTestsWithProgressReporter completedTestReporter args =
     and recordResults = F.recordResults runState
     and recordPassTiming = F.recordPassTiming runState in
     let passTimingTotal () = runState.F.overheadPassTimingTotal in
-    let mergeRunState (target : F.testRunState) (source : F.testRunState) =
-      let previous = target.F.passed + target.F.failed in
-      target.F.overheadPassTimingTotal <-
-        Int64.add target.F.overheadPassTimingTotal
-          source.F.overheadPassTimingTotal;
-      target.F.passed <- target.F.passed + source.F.passed;
-      target.F.failed <- target.F.failed + source.F.failed;
-      Queue.iter
-        (fun value -> Queue.add value target.F.failedTests)
-        source.F.failedTests;
-      Queue.iter
-        (fun value -> Queue.add value target.F.timings)
-        source.F.timings;
-      Queue.iter
-        (fun name ->
-          match M.find_opt name source.F.passTimings with
-          | None -> ()
-          | Some elapsed ->
-              if not (M.mem name target.F.passTimings) then
-                Queue.add name target.F.passTimingOrder;
-              target.F.passTimings <-
-                M.add name
-                  (Int64.add
-                     (Option.value ~default:0L
-                        (M.find_opt name target.F.passTimings))
-                     elapsed)
-                  target.F.passTimings)
-        source.F.passTimingOrder;
-      target.F.passTimingCounts <-
-        M.fold
-          (fun name n acc ->
-            M.add name (n + Option.value ~default:0 (M.find_opt name acc)) acc)
-          source.F.passTimingCounts target.F.passTimingCounts;
-      Option.iter
-        (fun report ->
-          for
-            completed = previous + 1
-            to previous + source.F.passed + source.F.failed
-          do
-            report completed
-          done)
-        target.F.completedTestReporter
-    in
     let recordNonPassTiming name elapsed =
       if elapsed > 0L then recordPassTiming { O.pass = name; elapsed }
     in
@@ -1030,15 +977,33 @@ let runTestsWithProgressReporter completedTestReporter args =
     let before = passTimingTotal () and start = now () in
     let importedStdlib =
       get
-        (PreparedLibrary.compile ~recorder:recordPassTiming PreparedLibrary.Tests
-           target input)
+        (PreparedLibrary.compile ~recorder:recordPassTiming
+           PreparedLibrary.Tests target input)
+    in
+    let work =
+      Option.map (fun path -> (CompilationWork.create target, path)) workPath
+    in
+    let importedStdlib =
+      let module X = CompilationContexts in
+      Option.iter
+        (fun (report, _) ->
+          let origin =
+            if Option.is_none input then "library" else "prepared input"
+          in
+          CompilationWork.ssa report origin
+            (StringOrder.Map.bindings importedStdlib.X.stdlibSsaFunctions
+            |> List.map snd);
+          CompilationWork.allocated report origin
+            importedStdlib.X.allocatedFunctions)
+        work;
+      { importedStdlib with X.work = Option.map fst work }
     in
     let stdlib = get (StdlibCompilation.forLocalTests importedStdlib) in
     Gc.compact ();
     let stdlibElapsed = elapsed start in
     recordPhaseOverhead "Stdlib Build Overhead" stdlibElapsed before
       (passTimingTotal ());
-    let allUnitTests = Array.append (buildUnitTests stdlib) [||] in
+    let allUnitTests = buildUnitTests stdlib in
     let unitSuiteSupportsTarget name =
       let arm64 =
         [
@@ -1388,15 +1353,10 @@ let runTestsWithProgressReporter completedTestReporter args =
                                       recordLogicalResult index test result)
                                     indexedBatch execution.R.results
                               | R.Ran _ | R.CompileFailed _ ->
+                                  stats.batchSplits <- stats.batchSplits + 1;
                                   let half = batchCount / 2 in
-                                  runUnit
-                                    (List.filteri
-                                       (fun i _ -> i < half)
-                                       indexedBatch);
-                                  runUnit
-                                    (List.filteri
-                                       (fun i _ -> i >= half)
-                                       indexedBatch))
+                                  runUnit (List.take half indexedBatch);
+                                  runUnit (List.drop half indexedBatch))
                         in
                         stats.batchedTests <- stats.batchedTests + batchCount;
                         runUnit indexedBatch)))
@@ -1453,15 +1413,71 @@ let runTestsWithProgressReporter completedTestReporter args =
     in
 
     let runE2ESuite suiteName progressLabel testsArray =
+      let module X = CompilationContexts in
+      let start = now () in
+      let nativeLibraries =
+        match target with
+        | Platform.LinuxX86_64 | Platform.MacOSX86_64 -> []
+        | Platform.ARM64Backend _
+          when Option.is_some codegenProfileJsonPath
+               || Array.length testsArray < 2 ->
+            []
+        | Platform.ARM64Backend arm ->
+            (* Both views of the library refer to the same immutable output
+               routines. Plan their dependency closure once for the selected
+               suite, retaining no file-local typechecking environments. *)
+            let modes =
+              Array.to_list testsArray
+              |> List.map (fun test ->
+                  (test.E.disableFreeList, not test.E.disableLeakCheck))
+              |> List.sort_uniq compare
+            in
+            let roots =
+              List.filter_map
+                (fun name -> M.find_opt name stdlib.X.stdlibFunctionIds)
+                ValueRendering.runtimeFunctionNames
+              |> SpecializationIdentity.FunctionSet.of_list
+            in
+            let graph = stdlib.X.stdlibCallGraph in
+            let functions =
+              DeadCodeElimination.findReachable graph roots
+              |> SpecializationIdentity.FunctionSet.elements
+              |> List.filter_map (fun id ->
+                  match
+                    FunctionIdMap.tryFind id stdlib.X.callGraphSummaries
+                  with
+                  | Some { FunctionSummary.version = Some version; _ } ->
+                      Some version.FunctionSummary.body
+                  | _ -> None)
+            in
+            let registries = stdlib.X.context.X.registries in
+            List.map
+              (fun (disableFreeList, enableLeakCheck) ->
+                let flags =
+                  {
+                    ARM64CodeGenTypes.defaultOptions with
+                    ARM64CodeGenTypes.disableFreeList;
+                    enableLeakCheck;
+                  }
+                in
+                Backend_Arm64_CodeGen.prepareLibrary
+                  (ARM64.targetConfigFor arm)
+                  flags registries.AST_to_SSA.rcSumShapeReg
+                  registries.AST_to_SSA.recordFieldsReg graph
+                  stdlib.X.arm64Writes functions stdlib.X.work)
+              modes
+      in
+      recordNonPassTiming "Suite Native Library" (elapsed start);
+      let stdlib = { stdlib with X.nativeLibraries } in
+      let importedStdlib = { importedStdlib with X.nativeLibraries } in
       (* Each file has its own preambles. Only upstream files can name the
          upstream helpers in the shared library. *)
       R.sourceFileGroups testsArray
-      |> List.iteri (fun i tests ->
-          if inShard i then
-            if Array.exists isImportedTest tests then
-              runE2EFile importedStdlib suiteName progressLabel
-                (R.orderImportedFile ~batchSize:e2eBatchSize tests)
-            else runE2EFile stdlib suiteName progressLabel tests)
+      |> List.iter (fun tests ->
+          if Array.exists isImportedTest tests then
+            runE2EFile importedStdlib suiteName progressLabel
+              (R.orderImportedFile ~batchSize:e2eBatchSize tests)
+          else runE2EFile stdlib suiteName progressLabel tests)
     in
 
     let runPassTestFile load run path = Result.map run (load path) in
@@ -1709,13 +1725,9 @@ let runTestsWithProgressReporter completedTestReporter args =
           List.mem suite.F.name unitStdlibSuites)
         unitTests
     in
-    let unitTestsOrdered =
-      Array.of_list
-        (List.filteri (fun i _ -> inShard i) (withoutStdlib @ withStdlib))
-    in
+    let unitTestsOrdered = Array.of_list (withoutStdlib @ withStdlib) in
     let runE2EAndVerification () =
-      let runSection suite title parseTiming suiteTiming showStdlib
-          files =
+      let runSection suite title parseTiming suiteTiming showStdlib files =
         if Array.length files > 0 then begin
           let start = now () in
           println (C.cyan ^ title ^ C.reset);
@@ -1750,14 +1762,13 @@ let runTestsWithProgressReporter completedTestReporter args =
           reportParseErrors suite parseErrors;
           if Array.length allTests > 0 then begin
             let filtered = arrayFilter matchesE2EFilter allTests in
-            if inShard 0 then
-              Array.iter
-                (fun test ->
-                  match test.E.skipReason with
-                  | Some reason when isImportedTest test ->
-                      recordUpstream test "skip" reason
-                  | _ -> ())
-                filtered;
+            Array.iter
+              (fun test ->
+                match test.E.skipReason with
+                | Some reason when isImportedTest test ->
+                    recordUpstream test "skip" reason
+                | _ -> ())
+              filtered;
             let skipped =
               Array.fold_left
                 (fun n test ->
@@ -1800,36 +1811,16 @@ let runTestsWithProgressReporter completedTestReporter args =
           "Verification Test Parse" "Verification Suite Execution" false
           verificationTestFiles
     in
-    println (C.gray ^ "  Unit and E2E suites: running in parallel" ^ C.reset);
-    let coverageLibrary = if showCoverage then Some stdlib else None in
-    let unitResult = ref None in
-    let unitThread =
-      Thread.create
-        (fun () ->
-          unitResult :=
-            Some
-              (try
-                 let state = F.createState () and start = now () in
-                 F.runUnitTestSuites state symbols "🔧 Unit Tests" "Unit"
-                   unitTestsOrdered;
-                 F.recordPassTiming state
-                   {
-                     O.pass = "Unit Test Suite Execution";
-                     elapsed = elapsed start;
-                   };
-                 Ok state
-               with ex -> Error ex))
-        ()
-    in
+    runSuiteWithExecutionTiming "Unit Test Suite Execution" (fun () ->
+        F.runUnitTestSuites runState symbols "🔧 Unit Tests" "Unit"
+          unitTestsOrdered);
     runE2EAndVerification ();
-    Thread.join unitThread;
-    let unitState =
-      match !unitResult with
-      | Some (Ok state) -> state
-      | Some (Error ex) -> raise ex
-      | None -> Crash.crash "Missing completed unit-suite task result"
-    in
-    mergeRunState runState unitState;
+    Option.iter
+      (fun (report, path) ->
+        createDirectory (Filename.dirname path);
+        CompilationWork.write report path)
+      work;
+    let coverageLibrary = if showCoverage then Some stdlib else None in
     let coveragePercent =
       match coverageLibrary with
       | None -> None
@@ -1928,6 +1919,7 @@ let runTestsWithProgressReporter completedTestReporter args =
           e2e_batch_eligible_tests = stats.eligibleTests;
           e2e_physical_executions = stats.executions;
           e2e_batch_executions = stats.batchExecutions;
+          e2e_batch_splits = stats.batchSplits;
           e2e_batched_logical_tests = stats.batchedTests;
           e2e_largest_batch = stats.largestBatch;
         }
@@ -1963,12 +1955,7 @@ let runTestsWithProgressReporter completedTestReporter args =
              ]))
       resultsJsonPath;
     if not (Queue.is_empty upstreamResults) then begin
-      let path =
-        match shard with
-        | None -> "TestResults/upstream-tests.json"
-        | Some (k, n) ->
-            Printf.sprintf "TestResults/upstream-tests-%d-of-%d.json" (k + 1) n
-      in
+      let path = "TestResults/upstream-tests.json" in
       let rows = queueList upstreamResults |> List.sort compare in
       let count status =
         List.length (List.filter (fun (_, _, s, _) -> s = status) rows)
@@ -2581,9 +2568,9 @@ let runAiMode args =
   end;
   result.exitCode
 
-let prepareTestLibrary path =
+let prepareTestLibrary args path =
   let ( let* ) = Result.bind in
-  let* target = Platform.detectHostTarget () in
+  let* target = testTarget args in
   PreparedLibrary.prepare PreparedLibrary.Tests target path
 
 let main args =
@@ -2592,7 +2579,7 @@ let main args =
       prerr_endline message;
       1
   | Ok (Some path) -> (
-      match prepareTestLibrary path with
+      match prepareTestLibrary args path with
       | Ok () -> 0
       | Error message ->
           prerr_endline message;

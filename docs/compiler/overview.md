@@ -151,11 +151,17 @@ Each test file checks its preambles before compiling the corresponding
 batches. A preamble can request a library specialization for a local type.
 The runner adds the generated function names and IDs to the checked preamble
 and uses the local specializations it already computed.
-Lowering produces direct-call facts for later callers. Each program runs
-code generation on its reachable functions.
+Lowering produces direct-call facts for later callers. On ARM64 the test
+runner prepares relocatable instructions for shared output routines and
+their dependencies. Each executable selects its reachable functions. It can
+use a prepared body when the target, options, final body and symbol bindings
+agree. Two versions with the same ID can therefore appear in one executable.
+Each executable still plans its runtime helpers, pools and final addresses.
 
-CI runs `./run-tests --prepare-test-library=FILE` once before starting
-the host shards with `--test-library=FILE`.
+The host suite builds its library in the test process and runs unit tests and
+E2E tests in sequence. CI uses `--target=TARGET --prepare-test-library=FILE`
+once for the two cross-target checks. Each check then uses
+`--target=TARGET --test-library=FILE`.
 Only use products made by the same trusted executable.
 
 The `_start` trampoline calls `__dark_compiler_program_entry`. Each program

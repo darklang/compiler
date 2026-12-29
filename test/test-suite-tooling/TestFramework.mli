@@ -66,6 +66,7 @@ val recordPassTiming : testRunState -> CompilerOptions.passTiming -> unit
 val recordResults : testRunState -> int -> int -> failedTestInfo list -> unit
 val formatTime : int64 -> string
 val calculatePassTimingsTotal : int64 StringOrder.Map.t -> int64
+val accountsForOverhead : string -> bool
 
 val filterPassTimingsForOverhead :
   int64 StringOrder.Map.t -> int64 StringOrder.Map.t

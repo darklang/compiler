@@ -746,35 +746,13 @@ let buildSuiteContexts stdlib tests passTimingRecorder =
       (fun record -> record { CompilerOptions.pass = name; elapsed })
       passTimingRecorder
   in
-  let overlapping =
-    SS.of_list
-      [
-        "Start Function Compilation";
-        "JSON Planning";
-        "ARM64 Codegen Metadata";
-        "ARM64 Codegen Functions";
-        "ARM64 Codegen Helpers";
-        "ARM64 Codegen Assembly";
-        "ARM64 Codegen Peephole";
-      ]
-  in
   let measure name operation =
     let nested = ref 0L in
     let recorder =
       Option.map
         (fun outer (timing : CompilerOptions.passTiming) ->
-          if
-            (not (SS.mem timing.CompilerOptions.pass overlapping))
-            && not
-                 (List.exists
-                    (Text.startsWith timing.CompilerOptions.pass)
-                    [
-                      "TypeCheck: ";
-                      "AST -> SSA Preparation: ";
-                      "SSA: ";
-                      "RegAlloc: ";
-                    ])
-          then nested := Int64.add !nested timing.CompilerOptions.elapsed;
+          if TestFramework.accountsForOverhead timing.CompilerOptions.pass then
+            nested := Int64.add !nested timing.CompilerOptions.elapsed;
           outer timing)
         passTimingRecorder
     in
@@ -838,6 +816,7 @@ let buildSuiteContexts stdlib tests passTimingRecorder =
                       CC.context = specialized.CC.context;
                       typeMap = specialized.CC.stdlibTypeMap;
                       symbolicFunctions = [];
+                      symbolicNames = StringOrder.Set.empty;
                       callGraphSummaries = FunctionIdMap.empty;
                       symbolicCallGraph = FunctionIdMap.empty;
                     }
@@ -1141,6 +1120,15 @@ let buildCompilerOptions (test : e2eTest) =
 
 let stdinBytes s = Bytes.of_string (Utf8.utf8 s)
 
+let tryCapture operation =
+  try Ok (operation ())
+  with exn ->
+    Error
+      (match exn with
+      | Failure message | Sys_error message | Invalid_argument message ->
+          message
+      | _ -> Printexc.to_string exn)
+
 let tryExecuteBinary target arguments environment stdin binary =
   let input =
     match stdin with
@@ -1149,17 +1137,10 @@ let tryExecuteBinary target arguments environment stdin binary =
   in
   match Platform.detectHostTarget () with
   | Error error -> Error error
-  | Ok host when host = target -> (
-      try
-        Ok
-          (CompilerExecution.executeCapturedWithArgumentsAndEnvironment target 0
-             arguments environment input binary)
-      with exn ->
-        Error
-          (match exn with
-          | Failure message | Sys_error message | Invalid_argument message ->
-              message
-          | _ -> Printexc.to_string exn))
+  | Ok host when host = target ->
+      tryCapture (fun () ->
+          CompilerExecution.executeCapturedWithArgumentsAndEnvironment target 0
+            arguments environment input binary)
   | Ok _ -> (
       match target with
       | Platform.ARM64Backend Platform.MacOSARM64 | Platform.MacOSX86_64 ->
@@ -1213,16 +1194,19 @@ let tryExecuteBinary target arguments environment stdin binary =
 let executeBinaryForTarget target binary =
   tryExecuteBinary target [] [] Closed binary
 
-let runBinary target arguments environment stdin binary compileTime =
-  match tryExecuteBinary target arguments environment stdin binary with
+let capturedRun compileTime setup = function
   | Ok output ->
       Ran
         ( output.CompilerOptions.exitCode,
           output.CompilerOptions.stdout,
           output.CompilerOptions.stderr,
           compileTime,
-          output.CompilerOptions.runtimeTime )
-  | Error error -> Ran (-1, "", "Execution failed: " ^ error, compileTime, 0L)
+          Int64.add setup output.CompilerOptions.runtimeTime )
+  | Error error -> Ran (-1, "", "Execution failed: " ^ error, compileTime, setup)
+
+let runBinary target arguments environment stdin binary compileTime =
+  tryExecuteBinary target arguments environment stdin binary
+  |> capturedRun compileTime 0L
 
 let runCompilation arguments environment stdin
     (report : CompilerOptions.compileReport) =
@@ -1253,170 +1237,99 @@ let canBatchTogether left right =
      = isInternalTestFile right.test.sourceFile
   && buildCompilerOptions left.test = buildCompilerOptions right.test
 
-let batchBindingPrefix tests =
-  let parts =
-    List.concat_map
-      (fun prepared ->
-        [
-          prepared.test.sourceFile;
-          prepared.test.name;
-          prepared.test.source;
-          Option.value ~default:"" prepared.test.expectedValueExpr;
-        ])
-      tests
+(* Build the harness around the original comparison trees. Every bit is
+   evaluated, including those after a failed comparison. Each word contains
+   at most 32 checks, with no generated names visible to fixture code. *)
+let buildBatchProgram tests =
+  let comparison prepared =
+    match prepared.equalityProgram.WT.exprsToEval with
+    | [ expr ] -> expr
+    | _ -> Crash.crash "A prepared assertion must have one expression"
   in
-  let hash =
-    List.fold_left
-      (fun hash part ->
-        Array.fold_left
-          (fun current unit ->
-            Int64.mul (Int64.logxor current (Int64.of_int unit)) 1099511628211L)
-          (Int64.mul (Int64.logxor hash 255L) 1099511628211L)
-          (Text.scalars part))
-      (Int64.of_string "0xcbf29ce484222325")
-      parts
+  let first =
+    match tests with
+    | [] -> Crash.crash "Missing first batch assertion"
+    | first :: _ -> first
   in
-  let existing =
-    List.fold_left
-      (fun names prepared -> SS.union names prepared.test.preambleNames)
-      SS.empty tests
+  let range = first.equalityProgram.WT.range in
+  let program declarations expression =
+    { WT.range; declarations; exprsToEval = [ expression ] }
   in
-  let rec pick attempt =
-    let prefix =
-      "e2eBatch"
-      ^ Printf.sprintf "%016Lx" hash
-      ^ "_"
-      ^ if attempt = 0 then "" else string_of_int attempt ^ "_"
+  if named first then
+    (* A fresh process reads one selector and reaches EOF. Keep each named
+       test's declarations and leave its effects in the selected branch. *)
+    let read =
+      {
+        WT.range;
+        origin = WT.Explicit;
+        modules = [ ({ WT.range; name = "Builtin" }, range) ];
+        fn = { WT.range; name = "stdinReadLine" };
+      }
     in
-    if
-      List.exists
-        (fun (i, _) -> SS.mem (prefix ^ "Check" ^ string_of_int i) existing)
-        (List.mapi (fun i t -> (i, t)) tests)
-    then pick (attempt + 1)
-    else prefix
-  in
-  pick 0
-
-(* Only fixed harness scaffolding is generated as text. User comparison trees
-   are inserted by buildBatchProgram after this scaffolding is parsed. *)
-let buildMaskSource tests =
-  let prefix = batchBindingPrefix tests in
-  let checkFunctions =
-    List.mapi
-      (fun i _prepared ->
-        let index = string_of_int i in
-        "let " ^ prefix ^ "Check" ^ index ^ " (seed: Int64) : Bool =\n  let "
-        ^ prefix ^ "CheckResult" ^ index ^ " =\n" ^ "    false" ^ " in\n  let "
-        ^ prefix ^ "Fence" ^ index
-        ^ " = fun value -> if seed == 0s64 then value else false in\n  "
-        ^ prefix ^ "Fence" ^ index ^ " (" ^ prefix ^ "CheckResult" ^ index ^ ")")
-      tests
-    |> String.concat "\n\n"
-  in
-  let rec chunks xs =
-    if xs = [] then []
-    else
-      List.take (min batchResultChunkSize (List.length xs)) xs
-      :: chunks (List.drop (min batchResultChunkSize (List.length xs)) xs)
-  in
-  let masks =
-    List.mapi (fun i t -> (i, t)) tests
-    |> chunks
-    |> List.map (fun chunk ->
-        (* Bound each generated let chain by the result-word size, so a large
-           batch does not exceed the interpreter parser's nesting limit. *)
-        let bindings =
-          List.map
-            (fun (i, _) ->
-              let index = string_of_int i in
-              "let " ^ prefix ^ "Result" ^ index ^ " = " ^ prefix ^ "Check"
-              ^ index ^ " (0s64) in")
-            chunk
-          |> String.concat "\n"
-        in
-        let mask =
-          List.map
-            (fun (i, _) ->
-              let bit = Int64.shift_left 1L (i mod batchResultChunkSize) in
-              "(if " ^ prefix ^ "Result" ^ string_of_int i ^ " then "
-              ^ Int64.to_string bit ^ "s64 else 0s64)")
-            chunk
-          |> String.concat "\n+ "
-        in
-        bindings ^ "\n" ^ mask)
-  in
-  let vector =
-    match masks with
-    | [ mask ] -> mask
-    | _ ->
-        "("
-        ^ String.concat ",\n" (List.map (fun mask -> "(" ^ mask ^ ")") masks)
-        ^ ")"
-  in
-  checkFunctions ^ "\n\n" ^ vector
-
-(* Named tests already have typed functions. Dispatch to one per process so
-   counters, output and failures stay local to the selected test. Only cases
-   with closed stdin are eligible, and consuming the selector leaves EOF. *)
-let buildBatchSource = function
-  | first :: _ as tests when named first ->
-      let arms =
-        List.mapi
-          (fun index _ -> Printf.sprintf "| \"%d\" -> false" index)
-          tests
-      in
-      "match Builtin.stdinReadLine () with\n" ^ String.concat "\n" arms
-      ^ "\n| _ -> false"
-  | tests -> buildMaskSource tests
-
-(* Parse the harness-only scaffolding, then insert each comparison tree into its
-   result binding. User expressions and literal contents are never reprinted. *)
-let buildBatchProgram source tests =
-  let* scaffold = parseWritten source in
-  let comparisons =
-    List.map
-      (fun prepared ->
-        match prepared.equalityProgram.WT.exprsToEval with
-        | [ expression ] -> expression
-        | _ -> Crash.crash "Prepared assertion must have one expression")
-      tests
-  in
-  let rec replace declarations comparisons =
-    match (declarations, comparisons) with
-    | WT.DFunction fn :: rest, comparison :: remaining ->
-        let body =
-          match fn.WT.body with
-          | WT.ELet (range, pattern, annotation, _, body, keyword, equals) ->
-              WT.ELet
-                (range, pattern, annotation, comparison, body, keyword, equals)
-          | _ -> Crash.crash "Batch scaffold must start with a result binding"
-        in
-        WT.DFunction { fn with WT.body } :: replace rest remaining
-    | rest, [] -> rest
-    | _ -> Crash.crash "Batch scaffold and assertion counts differ"
-  in
-  match scaffold.WT.exprsToEval with
-  | [ WT.EMatch (range, selector, cases, keyword, withKeyword) ] ->
-      let rec fill cases comparisons =
-        match (cases, comparisons) with
-        | [ fallback ], [] -> [ fallback ]
-        | case :: rest, rhs :: remaining ->
-            { case with WT.rhs } :: fill rest remaining
-        | _ -> Crash.crash "Batch selector and assertion counts differ"
-      in
-      let declarations =
-        List.concat_map (fun item -> item.equalityProgram.WT.declarations) tests
-      in
-      let dispatch =
-        WT.EMatch (range, selector, fill cases comparisons, keyword, withKeyword)
-      in
-      Ok { scaffold with WT.declarations; exprsToEval = [ dispatch ] }
-  | _ ->
-      Ok
-        {
-          scaffold with
-          WT.declarations = replace scaffold.WT.declarations comparisons;
-        }
+    let selector =
+      WT.EApply (range, WT.EFnName (range, read), [], [ WT.EUnit range ])
+    in
+    let arm pat rhs =
+      {
+        WT.barRange = range;
+        pat;
+        arrowRange = range;
+        whenCondition = None;
+        rhs;
+      }
+    in
+    let cases =
+      List.mapi
+        (fun index prepared ->
+          arm
+            (WT.MPString (range, Some (range, string_of_int index), range, range))
+            (comparison prepared))
+        tests
+    in
+    let fallback = arm (WT.MPVariable (range, "_")) (WT.EBool (range, false)) in
+    let declarations =
+      List.concat_map (fun item -> item.equalityProgram.WT.declarations) tests
+    in
+    program declarations
+      (WT.EMatch (range, selector, cases @ [ fallback ], range, range))
+  else
+    let number n = WT.EInt64 (range, (range, n), range) in
+    let bit index prepared =
+      let mask = number (Int64.shift_left 1L index) in
+      WT.EIf
+        ( range,
+          comparison prepared,
+          mask,
+          Some (number 0L),
+          range,
+          range,
+          Some range )
+    in
+    let add left right =
+      WT.EInfix (range, (range, WT.InfixFnCall WT.ArithmeticPlus), left, right)
+    in
+    let rec words index acc rest =
+      match rest with
+      | [] -> [ acc ]
+      | next :: more when index = batchResultChunkSize ->
+          acc :: words 1 (bit 0 next) more
+      | next :: more -> words (index + 1) (add acc (bit index next)) more
+    in
+    let result =
+      match words 1 (bit 0 first) (List.drop 1 tests) with
+      | [] -> Crash.crash "No result words"
+      | [ word ] -> word
+      | left :: right :: rest ->
+          WT.ETuple
+            ( range,
+              left,
+              range,
+              right,
+              List.map (fun word -> (range, word)) rest,
+              range,
+              range )
+    in
+    program [] result
 
 let tryParseInteger64 source =
   let n = String.length source in
@@ -1540,12 +1453,11 @@ let batchResults tests aggregateRun =
         match tryParseBatchBoolResults count stdout with
         | Some values ->
             List.mapi
-              (fun i prepared ->
-                let passed = List.nth values i in
+              (fun i (prepared, passed) ->
                 let caseStdout = if passed then "true\n" else "false\n" in
                 let run = splitRun count i caseStdout aggregateRun in
                 (prepared.test, evaluateExpectations prepared.test run))
-              tests
+              (List.combine tests values)
         | None ->
             List.mapi
               (fun i prepared ->
@@ -1577,22 +1489,47 @@ let batchResults tests aggregateRun =
    program exits abnormally. Only compilation failures need batch splitting. *)
 let runNamedBatch tests target binary compileTime =
   let count = List.length tests in
-  let runtime = ref 0L in
-  let results =
+  let dispatch execute =
     List.mapi
       (fun index prepared ->
-        let input = Bytes (string_of_int index ^ "\n") in
-        let run =
-          runBinary target [] [] input binary
-            (splitDuration count index compileTime)
-        in
-        (match run with
-        | Ran (_, _, _, _, duration) -> runtime := Int64.add !runtime duration
-        | CompileFailed _ -> Crash.crash "A compiled test failed to compile");
-        (prepared.test, evaluateExpectations prepared.test run))
+        let selector = string_of_int index ^ "\n" in
+        let compile = splitDuration count index compileTime in
+        (prepared.test, execute index selector compile))
       tests
   in
-  { aggregateRun = Ran (0, "", "", compileTime, !runtime); results }
+  let runs =
+    match Platform.detectHostTarget () with
+    | Ok host when host = target -> (
+        (* Attribute an executable setup error to the batch and a process
+           error only to its selected case. Evaluate expectations outside
+           the host exception boundary. *)
+        match
+          tryCapture (fun () ->
+              CompilerExecution.withCapturedProgram target 0 binary
+                (fun setup run ->
+                  dispatch (fun index selector compile ->
+                      tryCapture (fun () ->
+                          run [] []
+                            (CompilerOptions.Bytes (stdinBytes selector)))
+                      |> capturedRun compile (splitDuration count index setup))))
+        with
+        | Ok runs -> runs
+        | Error error ->
+            dispatch (fun _ _ compile -> capturedRun compile 0L (Error error)))
+    | _ ->
+        dispatch (fun _ selector compile ->
+            runBinary target [] [] (Bytes selector) binary compile)
+  in
+  let runtime, results =
+    List.fold_left_map
+      (fun total (test, run) ->
+        match run with
+        | Ran (_, _, _, _, duration) ->
+            (Int64.add total duration, (test, evaluateExpectations test run))
+        | CompileFailed _ -> Crash.crash "A compiled test failed to compile")
+      0L runs
+  in
+  { aggregateRun = Ran (0, "", "", compileTime, runtime); results }
 
 let runE2ETestBatchWithPreambleContext stdlib preambleCtx codegenProfile tests
     passTimingRecorder =
@@ -1603,7 +1540,7 @@ let runE2ETestBatchWithPreambleContext stdlib preambleCtx codegenProfile tests
         results = [];
       }
   | first :: _ -> (
-      let source = buildBatchSource tests in
+      let program = buildBatchProgram tests in
       let request =
         {
           CC.context = CC.StdlibWithPreamble (stdlib, preambleCtx);
@@ -1613,7 +1550,7 @@ let runE2ETestBatchWithPreambleContext stdlib preambleCtx codegenProfile tests
               {
                 CC.name = first.test.sourceFile;
                 purpose = NameSyntax.SourceUnitPurpose.Executable;
-                source;
+                source = first.test.source;
               };
           allowInternal = isInternalTestFile first.test.sourceFile;
           verbosity = 0;
@@ -1624,23 +1561,19 @@ let runE2ETestBatchWithPreambleContext stdlib preambleCtx codegenProfile tests
           codegenProfile;
         }
       in
-      match buildBatchProgram source tests with
-      | Error error -> batchResults tests (CompileFailed (1, error, 0L))
-      | Ok program -> (
-          let report =
-            CompilerLibrary.compileWritten request
-              [ programInModule first.test.modulePath program ]
-          in
-          let compileTime = report.CompilerOptions.compileTime in
-          let target = report.CompilerOptions.target in
-          match report.CompilerOptions.result with
-          | Error error ->
-              batchResults tests (CompileFailed (1, error, compileTime))
-          | Ok binary when named first ->
-              runNamedBatch tests target binary compileTime
-          | Ok binary ->
-              batchResults tests
-                (runBinary target [] [] Closed binary compileTime)))
+      let report =
+        CompilerLibrary.compileWritten request
+          [ programInModule first.test.modulePath program ]
+      in
+      let compileTime = report.CompilerOptions.compileTime in
+      let target = report.CompilerOptions.target in
+      match report.CompilerOptions.result with
+      | Error error ->
+          batchResults tests (CompileFailed (1, error, compileTime))
+      | Ok binary when named first ->
+          runNamedBatch tests target binary compileTime
+      | Ok binary ->
+          batchResults tests (runBinary target [] [] Closed binary compileTime))
 
 let tryBuildReducedPreambleForTest allowInternal preamble testSource =
   match parsePreambleAsProgram allowInternal preamble with

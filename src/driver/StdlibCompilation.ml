@@ -193,6 +193,10 @@ let prepareChecked ~progress kind recorder darkInternals
         X.typedAST = typed;
         context;
         allocatedFunctions = allocated;
+        work = None;
+        nativeLibraries = [];
+        allocatedNames = X.addFunctionNames S.empty allocated;
+        arm64Writes = X.overlayWrites FunctionIdMap.empty summaries summaries;
         callGraphSummaries = summaries;
         stdlibCallGraph = callGraph;
         stdlibSsaFunctions = ssaMap;
@@ -279,14 +283,11 @@ let buildStdlibSpecializations (stdlib : X.stdlibResult) specs externalTypes
       P.mergeSpecRegistries base.X.specRegistry
         specialization.SpecializationIdentity.specRegistry
     in
-    let existing =
-      M.to_seq stdlib.X.stdlibFunctionIds |> Seq.map fst |> S.of_seq
-    in
+    let existing name = M.mem name stdlib.X.stdlibFunctionIds in
     let newFunctions =
       List.filter
         (fun (artifact : SpecializationIdentity.genericFunctionArtifact) ->
-          not
-            (S.mem artifact.SpecializationIdentity.func.CheckedAST.name existing))
+          not (existing artifact.SpecializationIdentity.func.CheckedAST.name))
         specialization.SpecializationIdentity.specializedFuncs
     in
     if newFunctions = [] then
@@ -337,7 +338,7 @@ let buildStdlibSpecializations (stdlib : X.stdlibResult) specs externalTypes
       let tops =
         helpers @ initialFunctions
         |> List.filter (fun (func : CheckedAST.functionDef) ->
-            not (S.mem func.CheckedAST.name existing))
+            not (existing func.CheckedAST.name))
         |> List.map (fun func -> CheckedAST.FunctionDef func)
       in
       let symbols, tops =
@@ -405,16 +406,8 @@ let buildStdlibSpecializations (stdlib : X.stdlibResult) specs externalTypes
       let registries =
         {
           registries with
-          AST_to_SSA.functionIds =
-            M.fold M.add
-              (CheckedAST.functionIds symbols)
-              registries.AST_to_SSA.functionIds;
-          functionNames =
-            FunctionIdMap.fold
-              (fun values id name -> FunctionIdMap.add id name values)
-              registries.AST_to_SSA.functionNames
-              (CheckedAST.functionNames symbols);
-          typeReg = M.fold M.add externalTypes registries.AST_to_SSA.typeReg;
+          AST_to_SSA.typeReg =
+            M.fold M.add externalTypes registries.AST_to_SSA.typeReg;
           recordFieldsReg =
             M.fold M.add
               (TypeRegistries.recordFieldsRegistry externalTypes)
@@ -463,6 +456,11 @@ let buildStdlibSpecializations (stdlib : X.stdlibResult) specs externalTypes
           base.X.target 0 options elapsed recorder "stdlib_specializations" ssa
           typeMap registries None returns
       in
+      Option.iter
+        (fun work ->
+          CompilationWork.ssa work "specialization" preparedSSA;
+          CompilationWork.allocated work "specialization" allocated)
+        stdlib.X.work;
       let allLir = stdlib.X.allocatedFunctions @ allocated in
       let typeMap = ANF.TypeMap.merge stdlib.X.stdlibTypeMap typeMap in
       let ssaMap = M.fold M.add newMap stdlib.X.stdlibSsaFunctions in
@@ -480,12 +478,11 @@ let buildStdlibSpecializations (stdlib : X.stdlibResult) specs externalTypes
           stdlib.X.stdlibInlineCandidates newInline
       in
       let callGraph =
-        DeadCodeElimination.buildCallGraph
-          (List.map
-             (fun (func : LIR.functionDef) -> (func.LIR.name, func.LIR.id))
-             allLir
-          |> M.of_list)
-          allLir
+        let added =
+          DeadCodeElimination.buildCallGraph registries.AST_to_SSA.functionIds
+            allocated
+        in
+        FunctionIdMap.merge stdlib.X.stdlibCallGraph added
       in
       let names =
         List.fold_left
@@ -508,21 +505,26 @@ let buildStdlibSpecializations (stdlib : X.stdlibResult) specs externalTypes
           registries;
           baseFuncNames = names;
           lambdaLiftFunctions =
-            X.buildLambdaLiftFunctionCatalog registries names returns;
+            X.extendLiftFunctions base registries localReturns optimized;
           lambdaLiftTypeReg = lambdaTypes;
           lambdaLiftVariantLookup = lambdaVariants;
           returnTypes = returns;
         }
         |> X.includeCompiledFunctions (optimized @ workers)
       in
+      let callGraphSummaries =
+        FunctionSummary.mergeFunctionSummaries stdlib.X.callGraphSummaries
+          summaries
+      in
       Ok
         {
           stdlib with
           X.context;
           allocatedFunctions = allLir;
-          callGraphSummaries =
-            FunctionSummary.mergeFunctionSummaries stdlib.X.callGraphSummaries
-              summaries;
+          allocatedNames = X.addFunctionNames stdlib.X.allocatedNames allocated;
+          arm64Writes =
+            X.overlayWrites stdlib.X.arm64Writes callGraphSummaries summaries;
+          callGraphSummaries;
           stdlibCallGraph = callGraph;
           stdlibSsaFunctions = ssaMap;
           stdlibFunctionIds = M.fold M.add newIds stdlib.X.stdlibFunctionIds;

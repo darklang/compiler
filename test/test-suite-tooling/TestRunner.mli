@@ -14,6 +14,7 @@ type timingJsonSummary = {
   e2e_batch_eligible_tests : int;
   e2e_physical_executions : int;
   e2e_batch_executions : int;
+  e2e_batch_splits : int;
   e2e_batched_logical_tests : int;
   e2e_largest_batch : int;
 }

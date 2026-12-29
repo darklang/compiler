@@ -33,6 +33,11 @@ type liftStateWithFuncs = {
   generatedWrappers : (AST.functionId * AST.functionId) FunctionIdMap.t;
 }
 
+type variantCatalog = {
+  variants : LoweringPrimitives.variantLookup;
+  metadata : LoweringPrimitives.sumMetadata;
+}
+
 type functionCatalog = {
   params : AST.semanticType list FunctionIdMap.t;
   returnTypes : AST.semanticType FunctionIdMap.t;
@@ -324,7 +329,9 @@ let canonicalRecords names registry =
 *)
 let prepareLambdaLiftBaseTypes registry variants =
   let names = sumNames variants in
-  (canonicalRecords names registry, canonicalVariants names variants)
+  let variants = canonicalVariants names variants in
+  let metadata = LoweringPrimitives.sumMetadataFromVariantLookup variants in
+  (canonicalRecords names registry, { variants; metadata })
 
 (*
    Collect function identities that are used as values (not in call position).
@@ -570,10 +577,13 @@ let liftLambdasInProgram baseRegistry baseVariants baseFunctions program =
          M.empty
   in
   let mergedRegistry = merge baseRegistry registry in
-  let rawVariants = merge baseVariants variants in
-  let names = sumNames rawVariants in
+  let rawVariants = merge baseVariants.variants variants in
+  let names =
+    if M.is_empty variants then baseVariants.metadata.LoweringPrimitives.names
+    else sumNames rawVariants
+  in
   let mergedVariants =
-    if M.is_empty variants then baseVariants
+    if M.is_empty variants then baseVariants.variants
     else canonicalVariants names rawVariants
   in
   let canonicalRegistry =
@@ -651,20 +661,13 @@ let liftLambdasInProgram baseRegistry baseVariants baseFunctions program =
       typeEnv = B.empty;
       funcParams = params;
       funcReturnTypes = runtimeReturns;
-      inferenceFunctions =
-        FunctionIdMap.map
-          (fun id result ->
-            let parameters =
-              Option.value (FunctionIdMap.tryFind id params) ~default:[]
-            in
-            let name = Option.value (C.functionName id symbols) ~default:"" in
-            (name, AST.TFunction (parameters, result)))
-          runtimeReturns;
+      liftedSignatures = FunctionIdMap.empty;
       genericFuncDefs = generic;
       typeReg = canonicalRegistry;
       variantLookup = mergedVariants;
       sumMetadata =
-        LoweringPrimitives.sumMetadataFromVariantLookup mergedVariants;
+        (if M.is_empty variants then baseVariants.metadata
+         else LoweringPrimitives.sumMetadataFromVariantLookup mergedVariants);
       recursiveSelf = None;
     }
   in

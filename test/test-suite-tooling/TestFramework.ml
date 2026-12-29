@@ -72,7 +72,8 @@ let testRuntimeTimingName = "Test Runtime"
 let accountsForOverhead name =
   let overlapTimingNames =
     [
-      "Unit Test Suite Execution";
+      "Call Graph Compilation";
+      "Call-aware Allocation and Save Pruning";
       "Start Function Compilation";
       "E2E Suite Execution";
       "Verification Suite Execution";
@@ -91,7 +92,7 @@ let accountsForOverhead name =
            (fun prefix -> starts ~prefix name)
            [
              "Ownership detail: ";
-             "AST -> SSA detail: ";
+             "Checked AST -> SSA detail: ";
              "AST -> SSA function: ";
              "Stdlib detail: ";
              "TypeCheck: ";
@@ -255,7 +256,6 @@ let calculateUnaccountedTimeBreakdown totalTime passTimings timings =
 let buildPassTimingColumns passTimings _passTimingOrder unaccountedTime =
   let hiddenTimingNames =
     [
-      "Unit Test Suite Execution";
       "Start Function Compilation";
       "JSON Planning";
       "ARM64 Codegen Metadata";
@@ -315,6 +315,8 @@ let buildPassTimingColumns passTimings _passTimingOrder unaccountedTime =
       ( "Type Checking Test Suite Execution",
         "Type Checking Test Suite Execution" );
       ("Optimization Test Suite Execution", "Optimization Test Suite Execution");
+      ("Unit Test Suite Execution", "Unit Test Suite Execution");
+      ("Suite Native Library", "Suite Native Library");
       ("Stdlib Build Overhead", "Stdlib Build Overhead");
       ("E2E Test Parse", "E2E Test Parse");
       ("Suite Context Planning", "Suite Context Planning");

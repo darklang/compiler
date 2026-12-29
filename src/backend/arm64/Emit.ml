@@ -46,10 +46,7 @@ let emitBinary program os enableLeakCheck phaseRecorder =
     | _ -> ()
   in
   let prepareTimer = startPhase () in
-  let preparedChunks =
-    Backend_Arm64_CodeGen.generatedProgramChunks program
-    |> List.map ARM64_Encoding.prepareSymbolicChunk
-  in
+  let preparedChunks = Backend_Arm64_CodeGen.preparedChunks program in
   recordPhase "ARM64 Emit Chunk Preparation" prepareTimer;
   let poolTimer = startPhase () in
   let stringPool, floatPool =

@@ -90,9 +90,9 @@ let ordinal = AST.functionIdString
    Build the final direct-payload skew-list forest for a list literal.
    Element expressions have already been evaluated into atoms in source order.
 *)
-let rec inferTypeCore sums names expr environment registry variants functions
+let rec inferWithLookup sums names expr environment registry variants functions
     functionNames modules =
-  let infer = inferTypeCore sums names in
+  let infer = inferWithLookup sums names in
   let recurse expr =
     infer expr environment registry variants functions functionNames modules
   in
@@ -409,7 +409,7 @@ let rec inferTypeCore sums names expr environment registry variants functions
   | C.Call (id, args) -> (
       let args = NonEmptyList.toList args in
       let name =
-        match FunctionIdMap.tryFind id functions with
+        match functions id with
         | Some (name, _) -> Some name
         | None -> FunctionIdMap.tryFind id functionNames
       in
@@ -452,7 +452,7 @@ let rec inferTypeCore sums names expr environment registry variants functions
                 got "
               ^ string_of_int (List.length args))
       else
-        match FunctionIdMap.tryFind id functions with
+        match functions id with
         | Some (_, AST.TFunction (_, result)) -> Ok result
         | Some (name, _) ->
             Error ("Expected function type for " ^ name ^ " in funcReg")
@@ -537,12 +537,16 @@ let rec inferTypeCore sums names expr environment registry variants functions
       | _ -> Error "Indirect apply requires a function type")
   | C.GenericFuncRef (_, _, typ) -> Ok (C.semanticType typ)
   | C.FuncRef id -> (
-      match FunctionIdMap.tryFind id functions with
+      match functions id with
       | Some (_, typ) -> Ok typ
       | None -> Error "Cannot infer type: undefined function identity")
   | C.Closure (id, _) -> (
-      match FunctionIdMap.tryFind id functions with
+      match functions id with
       | Some (_, AST.TFunction (_ :: rest, result)) ->
           Ok (AST.TFunction (rest, result))
       | Some (_, typ) -> Ok typ
       | None -> Error "Cannot infer type: undefined closure function identity")
+
+let inferTypeCore sums names expr environment registry variants functions =
+  inferWithLookup sums names expr environment registry variants (fun id ->
+      FunctionIdMap.tryFind id functions)

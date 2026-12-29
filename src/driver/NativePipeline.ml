@@ -283,9 +283,10 @@ let lowerToAllocatedLirWithKnownGroups ?afterTailCalls externalSummaries target
   let returnTypeReg =
     List.fold_left
       (fun types (func : SSAANF.functionDef) ->
-        FunctionIdMap.add func.SSAANF.id func.SSAANF.returnType types)
-      (FunctionIdMap.map (fun _ (_, typ) -> typ) externalReturnTypes)
-      functions
+        FunctionIdMap.add func.SSAANF.id
+          (func.SSAANF.name, func.SSAANF.returnType)
+          types)
+      externalReturnTypes functions
   in
   let arch = Platform.archFor target in
   let allWrites =

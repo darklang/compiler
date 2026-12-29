@@ -316,9 +316,10 @@ let mirPipeline stdlib recorder programType (user : AST_to_SSA.userOnlyResult) =
     List.fold_left
       (fun (names, returns) (func : SSAANF.functionDef) ->
         ( FunctionIdMap.add func.SSAANF.id func.SSAANF.name names,
-          FunctionIdMap.add func.SSAANF.id func.SSAANF.returnType returns ))
-      ( functionNames,
-        FunctionIdMap.map (fun _ (_, typ) -> typ) (returnTypesFor stdlib) )
+          FunctionIdMap.add func.SSAANF.id
+            (func.SSAANF.name, func.SSAANF.returnType)
+            returns ))
+      (functionNames, returnTypesFor stdlib)
       functions
   in
   let* functions, variants, records =

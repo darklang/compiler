@@ -185,38 +185,45 @@ let finished verbosity start =
       ^ FloatFormat.roundTrip (rounded /. 10.)
       ^ "ms)")
 
-(* Execute a compiled binary with positional arguments and finite stdin while
-   capturing both output streams. *)
-let executeCapturedWithArgumentsAndEnvironment target verbosity arguments
-    environment input binary =
-  let start = Int64.to_float (Mtime_clock.elapsed_ns ()) /. 1e6 in
-  let finish code stdout stderr =
-    {
-      O.exitCode = code;
-      stdout;
-      stderr;
-      runtimeTime = Int64.of_float (elapsed start *. 1e6);
-    }
-  in
+(* Write and sign once. Each call to run starts a new process with its own
+   stdin and captured output. The file lives only for the callback. *)
+let withCapturedProgram target verbosity binary use =
+  let started = Int64.to_float (Mtime_clock.elapsed_ns ()) /. 1e6 in
   beginExecution verbosity;
-  (* Write binary to temp file. *)
   let path = writeTemp binary in
-  let writeTime = elapsed start in
-  detail verbosity writeTime;
+  detail verbosity (elapsed started);
   Fun.protect
     ~finally:(fun () -> SourcePreparation.tryDeleteFile path)
     (fun () ->
-      match codeSign target verbosity start path with
-      | Some error -> finish (-1) "" error
-      | None -> (
-          if verbosity >= 1 then Output.println "    • Running binary...";
-          let execStart = elapsed start in
-          match captured (info path arguments environment) input with
-          | Error error -> finish (-1) "" ("Failed to start process: " ^ error)
-          | Ok (code, stdout, stderr) ->
-              detail verbosity (elapsed start -. execStart);
-              finished verbosity start;
-              finish code stdout stderr))
+      let signingError = codeSign target verbosity started path in
+      let run arguments environment input =
+        let start = Int64.to_float (Mtime_clock.elapsed_ns ()) /. 1e6 in
+        let finish code stdout stderr =
+          {
+            O.exitCode = code;
+            stdout;
+            stderr;
+            runtimeTime = Int64.of_float (elapsed start *. 1e6);
+          }
+        in
+        match signingError with
+        | Some error -> finish (-1) "" error
+        | None -> (
+            if verbosity >= 1 then Output.println "    • Running binary...";
+            match captured (info path arguments environment) input with
+            | Error error -> finish (-1) "" ("Failed to start process: " ^ error)
+            | Ok (code, stdout, stderr) ->
+                detail verbosity (elapsed start);
+                finished verbosity start;
+                finish code stdout stderr)
+      in
+      use (Int64.of_float (elapsed started *. 1e6)) run)
+
+let executeCapturedWithArgumentsAndEnvironment target verbosity arguments
+    environment input binary =
+  withCapturedProgram target verbosity binary (fun setup run ->
+      let result = run arguments environment input in
+      { result with O.runtimeTime = Int64.add setup result.O.runtimeTime })
 
 let executeCapturedWithArguments target verbosity arguments input binary =
   executeCapturedWithArgumentsAndEnvironment target verbosity arguments [] input

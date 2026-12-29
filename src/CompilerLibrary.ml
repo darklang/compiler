@@ -32,18 +32,12 @@ let buildCompilePlan (request : X.compileRequest) =
           FunctionIdMap.empty,
           S.empty )
     | X.StdlibWithPreamble (stdlib, preamble) ->
-        let names =
-          List.map
-            (fun (func : LIR.functionDef) -> func.LIR.name)
-            preamble.X.symbolicFunctions
-          |> S.of_list
-        in
         ( stdlib,
           preamble.X.context,
           preamble.X.symbolicFunctions,
           preamble.X.symbolicCallGraph,
           preamble.X.callGraphSummaries,
-          names )
+          preamble.X.symbolicNames )
   in
   let events, treeShake =
     match request.X.mode with

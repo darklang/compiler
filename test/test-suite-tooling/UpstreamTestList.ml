@@ -26,8 +26,8 @@ let write path names =
 let removePassing { path; names } passing =
   let fixed = Names.inter names (Names.of_list passing) in
   if not (Names.is_empty fixed) then
-    (* Shards may finish concurrently. Read the latest list under the lock so
-       one shard cannot reintroduce a passing test removed by another. *)
+    (* Filtered runs may finish concurrently. Read the latest list under the lock so
+       one run cannot reintroduce a passing test removed by another. *)
     let lock =
       RepositoryTestFiles.scriptPath "TestResults/upstream-failures.lock"
     in

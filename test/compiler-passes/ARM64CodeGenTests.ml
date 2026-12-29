@@ -3,6 +3,8 @@
 *)
 let tests =
   [
+    ( "ARM64 links different bodies with a shared identity",
+      ControlFlowTests.testSharedBodyVersions );
     ( "LIR ARM64 codegen reports missing entry block",
       ControlFlowTests.testReportsMissingEntryBlock );
     ( "Generated ARM64 code eliminates self-moves",
