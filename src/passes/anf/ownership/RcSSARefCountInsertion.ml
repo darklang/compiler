@@ -768,7 +768,7 @@ let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
         | ConsumingEntry _ -> definitions.owned
         | _ -> Set.diff definitions.owned definitions.ownedParams
       in
-      Set.inter available (RcSSAListCalls.directUses func)
+      Set.inter available (RcSSAConsumingCalls.directUses func)
   in
   let liveness = L.analyze func in
   let returned = Ret.analyze func in
@@ -917,13 +917,16 @@ let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
                  same consuming entry as on the initial call. *)
               let operation, transferred =
                 match operation with
-                | A.Call (target, (A.Var source :: _ as args))
-                  when Set.mem source movable
-                       && (not (Set.mem source needed))
-                       && not (Set.mem source transferred) -> (
+                | A.Call (target, args) when not (Set.is_empty movable) -> (
                     match FunctionIdMap.tryFind target targets with
-                    | Some worker ->
-                        (A.Call (worker, args), Set.add source transferred)
+                    | Some { RcSSAConsumingCalls.worker; consumedIndex } -> (
+                        match List.nth_opt args consumedIndex with
+                        | Some (A.Var source)
+                          when Set.mem source movable
+                               && not (Set.mem source needed)
+                               && not (Set.mem source transferred) ->
+                            (A.Call (worker, args), Set.add source transferred)
+                        | _ -> (operation, transferred))
                     | None -> (operation, transferred))
                 | _ -> (operation, transferred)
               in

@@ -90,22 +90,22 @@ let verifyTransfers (contracts : OwnedIR.callSignature FunctionIdMap.t)
   let error reason =
     Error ("Ownership transfer in " ^ func.S.name ^ ": " ^ reason)
   in
-  let consumes target =
+  let consumingIndex target =
     match FunctionIdMap.tryFind target contracts with
-    | Some
-        {
-          OwnedIR.parameters = OwnedIR.ConsumedCallParameter :: _;
-          result = OwnedIR.ProducedCallResult;
-        } ->
-        true
-    | _ -> false
+    | Some { OwnedIR.parameters; result = OwnedIR.ProducedCallResult } ->
+        List.find_index (( = ) OwnedIR.ConsumedCallParameter) parameters
+    | _ -> None
+  in
+  let consumedArgument target args =
+    Option.bind (consumingIndex target) (List.nth_opt args)
   in
   let* incoming =
-    if consumes func.S.id then
-      match func.S.typedParams with
-      | param :: _ -> Ok (Set.singleton param.A.id)
-      | [] -> error "missing consumed parameter"
-    else Ok Set.empty
+    match consumingIndex func.S.id with
+    | None -> Ok Set.empty
+    | Some index -> (
+        match List.nth_opt func.S.typedParams index with
+        | Some param -> Ok (Set.singleton param.A.id)
+        | None -> error "missing consumed parameter")
   in
   let* tracked =
     S.LabelMap.fold
@@ -114,18 +114,27 @@ let verifyTransfers (contracts : OwnedIR.callSignature FunctionIdMap.t)
           (fun result (_, operation) ->
             let* roots = result in
             match operation with
-            | A.Call (target, A.Var source :: rest) when consumes target ->
-                if List.mem (A.Var source) rest then
-                  error "repeated consumed argument"
-                else if
-                  RcTypeFacts.TempMap.find_opt source func.S.freshValueTypes
-                  <> Some (AST.TList AST.TInt64)
-                then error "wrong consumed argument type"
-                else Ok (Set.add source roots)
-            | A.Call (target, _)
-            | A.BorrowedCall (target, _)
-            | A.TailCall (target, _)
-              when consumes target ->
+            | A.Call (target, args) -> (
+                match consumingIndex target with
+                | None -> Ok roots
+                | Some index -> (
+                    match List.nth_opt args index with
+                    | Some (A.Var source) ->
+                        if
+                          List.mem (A.Var source)
+                            (List.filteri (fun i _ -> i <> index) args)
+                        then error "repeated consumed argument"
+                        else if
+                          not
+                            (Option.fold ~none:false
+                               ~some:RcSSAConsumingCalls.eligibleCollection
+                               (RcTypeFacts.TempMap.find_opt source
+                                  func.S.freshValueTypes))
+                        then error "wrong consumed argument type"
+                        else Ok (Set.add source roots)
+                    | _ -> error "missing owned argument"))
+            | (A.BorrowedCall (target, _) | A.TailCall (target, _))
+              when Option.is_some (consumingIndex target) ->
                 error "missing owned argument"
             | _ -> Ok roots)
           result block.S.operations)
@@ -163,8 +172,10 @@ let verifyTransfers (contracts : OwnedIR.callSignature FunctionIdMap.t)
           let balance =
             match operation with
             | A.RefCountDec (A.Var source, _, _, _) -> Set.remove source balance
-            | A.Call (target, A.Var source :: _) when consumes target ->
-                Set.remove source balance
+            | A.Call (target, args) -> (
+                match consumedArgument target args with
+                | Some (A.Var source) -> Set.remove source balance
+                | _ -> balance)
             | _ -> balance
           in
           if not (Set.mem id tracked) then Ok balance
