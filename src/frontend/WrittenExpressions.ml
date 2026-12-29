@@ -66,7 +66,10 @@ let rec checkExpression (globals : globals) locals symbols expected expression =
       Error (internalNameError [ name ])
   | (WT.EFnName (_, name) | WT.EApply (_, WT.EFnName (_, name), _, _))
     when hiddenBuiltin globals.internalAccess name
-         || (not (M.mem (String.concat "." (qualifiedFnName name)) locals))
+         || (name.origin = WT.Explicit && HostedTraitCalls.isInternalName (qualifiedFnName name))
+         || (not (name.origin = WT.Generated
+                  && HostedTraitCalls.isMarker (String.concat "." (qualifiedFnName name))))
+            && (not (M.mem (String.concat "." (qualifiedFnName name)) locals))
             && hiddenInternal globals.internalAccess (qualifiedFnName name)
                  (match functionName globals (qualifiedFnName name) with
                  | Some _ as found -> found

@@ -90,10 +90,12 @@ checks, not a claim about a deployed remote service.
 
 ## Scope and regression boundaries
 
-Selection finishes at compilation. The static model has no trait objects,
-runtime lookup, or persistence/history pinning. The source renderer does
-not preserve saved `EFnName.boundImpls`, `EPipeFnCall.boundImpls` or historical
-implementation choices as persistence semantics.
+Selection finishes at compilation. For a concrete recorded choice in a hosted
+body, the compiler fetches the saved method function by hash, checks its
+signature, and resolves a direct call to that revision. Different revisions
+of the same method can appear in one binary. Ordinary calls use the available
+implementation catalog. Saved `EFnName.boundImpls` and `EPipeFnCall.boundImpls`
+on calls to bounded generics are a separate part of hosted trait resolution.
 
 The pinned interpreter tests live in `upstream/packages/darklang/tests/language/traits.dark`
 and `upstream/packages/darklang/tests/stdlib/`. The local

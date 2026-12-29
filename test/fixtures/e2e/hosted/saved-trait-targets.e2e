@@ -1,0 +1,7 @@
+// Both revisions share a package location. Each saved call uses its recorded method.
+(SavedTrait.old(1), SavedTrait.current(1), SavedTrait.ToText.toText(1)) = ("old", "current", "current")
+SavedTrait.viaPipe(1) = "old"
+SavedTrait.viaValue(1) = "old"
+SavedTrait.missing(1) = compileerror="saved-method-missing"
+SavedTrait.bad(1) = compileerror="Trait method signature mismatch"
+SavedTrait.viaOperator(1) = 11s64

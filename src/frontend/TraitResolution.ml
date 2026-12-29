@@ -120,7 +120,41 @@ let functionBounds catalog available name types =
           (M.of_list (List.combine params types))
           bounds
 
-let select catalog (dispatch : T.dispatch) types =
+let selectSaved catalog (saved : T.savedMethod) types =
+  let open T in
+  let call = saved.call in
+  let context =
+    call.HostedTraitCalls.caller ^ ": " ^ call.HostedTraitCalls.methodName ^ " (" ^ call.HostedTraitCalls.target.HostedTraitCalls.hash ^ ")"
+  in
+  let fail message = Error ("Trait method signature mismatch: " ^ context ^ ": " ^ message) in
+  let expected = saved.expected and target = saved.target in
+  if List.length expected.typeParams <> List.length types then
+    fail "type argument count mismatch"
+  else
+    let expectedSubstitution = M.of_list (List.combine expected.typeParams types) in
+    let parameters = List.map (Types.applySubst expectedSubstitution) expected.parameters in
+    let return = Types.applySubst expectedSubstitution expected.return in
+    match
+      Unification.inferTypeArgs target.typeParams target.parameters parameters
+        (Some target.return) (Some return)
+    with
+    | Error error -> fail error
+    | Ok inferred ->
+        let substitution = M.of_list (List.combine target.typeParams inferred) in
+        if List.map (Types.applySubst substitution) target.parameters <> parameters
+           || Types.applySubst substitution target.return <> return
+        then fail "the saved function has a different parameter or return type"
+        else
+          bind
+            (functionBounds catalog [] call.HostedTraitCalls.targetName inferred)
+            (fun () -> Ok (call.HostedTraitCalls.targetName, inferred))
+
+let rec select catalog (dispatch : T.dispatch) types =
+  match dispatch.T.saved with
+  | Some saved -> selectSaved catalog saved types
+  | None -> selectInCatalog catalog dispatch types
+
+and selectInCatalog catalog (dispatch : T.dispatch) types =
   if List.length types < dispatch.T.arity then
     Error "Trait method type argument count mismatch"
   else

@@ -554,7 +554,10 @@ let[@warning "-4"] checkNamed ?(receiverValue = false) checkExpression
                                                     Unification.containsTVar
                                                     traitArgs
                                                 then
-                                                  map
+                                                  if HostedTraitCalls.isMarker
+                                                       (String.concat "." (qualifiedFnName name))
+                                                  then Ok (signature.id, inferredTypeArgs, symbols)
+                                                  else map
                                                     (fun symbols ->
                                                       ( signature.id,
                                                         inferredTypeArgs,
@@ -568,12 +571,14 @@ let[@warning "-4"] checkNamed ?(receiverValue = false) checkExpression
                                                   map
                                                     (fun (id, args) ->
                                                       (id, args, symbols))
-                                                    (WrittenTraitSupport
-                                                     .selectCall
-                                                       (WrittenCheckingState
-                                                        .symbols symbols)
-                                                       traitName methodName
-                                                       inferredTypeArgs))
+                                                    (let symbols = WrittenCheckingState.symbols symbols in
+                                                     let dispatch =
+                                                       Option.value
+                                                         ~default:(traitName ^ "." ^ methodName)
+                                                         (C.functionName signature.id symbols)
+                                                     in
+                                                     WrittenTraitSupport.selectNamedCall
+                                                       symbols dispatch inferredTypeArgs))
                                       in
                                       bind target
                                         (fun (id, typeArgs, symbols) ->

@@ -630,7 +630,7 @@ let rec settleValues checkItem state pending =
       Error (String.concat "\n" (List.map snd failed))
   | failed -> settleValues checkItem state (List.map fst failed)
 
-let checkItems ?only (checkExpression : expressionChecker) baseEnvironment
+let checkItems ?only ?(savedMethods = []) (checkExpression : expressionChecker) baseEnvironment
     allowInternal requireEntry items =
   bind (predeclareTypes items) (fun localTypes ->
       let baseGlobals, baseSymbols =
@@ -711,9 +711,12 @@ let checkItems ?only (checkExpression : expressionChecker) baseEnvironment
                             WrittenTraitSupport.functions initialGlobals;
                         }
                       in
-                      bind (WrittenTraitSupport.catalog initialGlobals symbols)
-                        (fun catalog ->
-                          let symbols = C.withTraitCatalog catalog symbols in
+                      bind
+                        (bind (WrittenTraitSupport.catalog initialGlobals symbols)
+                           (fun catalog ->
+                             WrittenTraitSupport.installSavedMethods initialGlobals
+                               catalog symbols savedMethods))
+                        (fun (initialGlobals, symbols) ->
                           let checkItem (globals, symbols, reversed, entryType)
                               item =
                             let itemName =

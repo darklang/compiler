@@ -249,11 +249,37 @@ let traits compiler rows =
   in
   check offline
 
+let savedTraitTargets compiler rows =
+  let compile server =
+    ignore
+      (dark compiler
+         [
+           "-q"; "--package-server"; server; "-e";
+           {|SavedTrait.old(1) + "|" + SavedTrait.current(1)|};
+           "-o"; "saved-targets";
+         ]);
+    require (stdoutOf "./saved-targets" [] = "old|current\n")
+      "Saved trait methods changed with the active package revision"
+  in
+  let offline =
+    serve (F.responses rows) (fun server ->
+        compile server;
+        List.iter
+          (fun hash ->
+            require
+              (List.mem ("/function/get/with-location/" ^ hash) (requested ()))
+              ("Saved trait method was not fetched by hash: " ^ hash))
+          [ "saved-method-v1"; "saved-method-v2" ];
+        server)
+  in
+  compile offline
+
 let test compiler directory =
   let rows = F.rows directory in
   reads compiler (F.responses (rows "browse"));
   reports compiler (F.responses (rows "syntax"));
   traits compiler (rows "traits");
+  savedTraitTargets compiler (rows "saved-trait-targets");
   serve
     (F.responses (rows "embedded"))
     (fun server ->

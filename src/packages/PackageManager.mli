@@ -64,7 +64,7 @@ val resolveWritten :
   config ->
   NameResolution.resolutionEnvironment ->
   Validation.validatedSourceFile list ->
-  (resolvedSource list, string) result
+  (resolvedSource list * HostedTraitCalls.methodCall list, string) result
 
 val entryFunction :
   config -> string -> ((string * string list * string) option, string) result
