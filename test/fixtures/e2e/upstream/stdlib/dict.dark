@@ -12,34 +12,15 @@ type Colour =
 
 type ColourAlias = Colour
 
-
 val valDict = Dict { 1s64: "a", 2s64: "b" }
 
 module ValDict =
-  Stdlib.Dict.keys(valDict) = [ 1s64, 2s64 ]
-
   Stdlib.Dict.set(valDict, "notAnInt", "c") = compileerror="Expected TInt64, got TString"
-
-
-module Empty =
-  Stdlib.Dict.empty = Dict { }
-
 
 module ConstructionErrors =
   Dict { "a": 1z, "a": 2z } = Dict { "a": 2z }
 #compileerror="Expected TInt32, got TString"
   Dict { "a": 1s32, "b": "two" } = error="Cannot add a String (\"two\") to a dict of Int32. Failed at key \"b\"."
-module FilterMap =
-  Stdlib.Dict.filterMap((Dict { }), (fun key value -> 0s64)) = (Dict { })
-
-  (Stdlib.Dict.filterMap(
-    (Dict { "a": "x", "b": "y", "c": "z" }),
-    (fun key value ->
-      if value == "y" then
-        Stdlib.Option.Option.None
-      else
-        Stdlib.Option.Option.Some(key + value)))
-  ) = (Dict { "c": "cz", "a": "ax" })
 
   // CLEANUP figure out why this isn't failing on the `false` not being an option
   // (Stdlib.Dict.filterMap
@@ -50,15 +31,6 @@ module FilterMap =
   //       Stdlib.Option.Option.Some(key ++ value))
   // ) = error="Darklang.Stdlib.Option.map's 1st argument (`option`) should be a Darklang.Stdlib.Option.Option<'a>. However, a Bool (false) was passed instead."
 module Filter =
-  (Stdlib.Dict.filter(
-    (Dict { "key1": "val1", "key2": "val2" }),
-    (fun k v -> k == "key1"))) = (Dict { "key1": "val1" })
-
-  Stdlib.Dict.filter((Dict { "key1": 1s64, "key2": 3s64 }), (fun k v -> v < 2s64)) =
-    (Dict { "key1": 1s64 })
-
-  Stdlib.Dict.filter((Dict { }), (fun k v -> 0s64)) = (Dict { })
-
   // @compiler error-message runtime: "Darklang.Stdlib.Dict.filter's 2nd parameter `fn` returned Int64 (2), but should return Bool" reason=diagnostic-difference
   Stdlib.Dict.filter((Dict { "a": 1s64, "b": 2s64, "c": 3s64 }), (fun k v -> 2s64)) = error="Encountered a condition that must be a Bool, but got an Int64 (2)"
 module FromListOverwritingDuplicates =
@@ -91,29 +63,8 @@ module FromList =
   // @compiler blocked: compiler-gap
   Stdlib.Dict.fromList([ Builtin.testRuntimeError("err") ]) = error="Uncaught exception: err"
   Stdlib.Dict.fromList([ (1s64, 1s64) ]) = (Dict { 1s64: 1s64 })
-module Get =
-  Stdlib.Dict.get((Dict { "key1": "val1" }), "key1") = Stdlib.Option.Option.Some("val1")
-
-  Stdlib.Dict.get((Dict { "key1": "val1" }), "") = Stdlib.Option.Option.None
-
-
-module IsEmpty =
-  Stdlib.Dict.isEmpty (Dict { "a": 1s64 }) = false
-  Stdlib.Dict.isEmpty (Dict { }) = true
-
-
-module Keys =
-  Stdlib.Dict.keys (Dict { "key1": "val1" }) = [ "key1" ]
-
 
 module Map =
-  Stdlib.Dict.map((Dict { }), (fun key value -> 0s64)) = (Dict { })
-
-  (Stdlib.Dict.map(
-    (Dict { "key1": "val1", "key2": "val2" }),
-    (fun k x -> k + x))
-  ) = (Dict { "key2": "key2val2", "key1": "key1val1" })
-
   (Stdlib.Dict.map(
     (Dict { "key1": 5s64, "key2": 3s64, "key3": 3s64 }),
     (fun k x ->
@@ -123,41 +74,16 @@ module Map =
     ))
     )= (Dict { "key3": true, "key2": true, "key1": false })
 
-  Stdlib.Dict.map((Dict { "a": 1s64, "b": 2s64 }), (fun k x -> x + 1s64)) =
-    (Dict { "b": 3s64, "a": 2s64 })
-
-
-
 module Member =
   Stdlib.Dict.member((Dict { "otherKey": 5s64, "someKey": 5s64 }), "someKey") = true
 
   Stdlib.Dict.member((Dict { "otherKey": 5s64 }), "someKey") = false
 
-
-module Merge =
-  Stdlib.Dict.merge((Dict { }), (Dict { })) = (Dict { })
-
-  Stdlib.Dict.merge((Dict { "key1": "val1" }), (Dict { "key2": "val2" })) = (Dict { "key2": "val2", "key1": "val1" })
-
-  Stdlib.Dict.merge((Dict { "key1": "val_l" }), (Dict { "key1": "val_r" })) = (Dict { "key1": "val_r" })
-
-
 module Set =
-  Stdlib.Dict.set((Dict { "key1": "val1" }), "key2", "val2") =
-    (Dict { "key1": "val1", "key2": "val2" })
-
-  Stdlib.Dict.set((Dict { "key1": "val1before" }), "key1", "val1after") = (Dict { "key1": "val1after" })
-  Stdlib.Dict.set((Dict { "key1": "val1", "key2": "val2" }), "key2", "newVal2") = (Dict { "key1": "val1", "key2": "newVal2" })
 #compileerror="Expected TString, got TInt64"
   Dict { "key1": "val1", "key2": 2s64 } = error="Cannot add an Int64 (2) to a dict of String. Failed at key \"key2\"."
 #compileerror="Expected TString, got TInt64"
   Stdlib.Dict.set((Dict { "key1": "val1" }), "key2", 2s64) = error="Darklang.Stdlib.Dict.set's 3rd parameter `val` expects String, but got Int64 (2)"
-  Stdlib.Dict.set((Dict { }), "key1", "val1") =
-    (Dict { "key1": "val1" })
-
-  Stdlib.Dict.set((Dict { }), "key1", 2s64) =
-    (Dict { "key1": 2s64 })
-
 
 module SetOverridingDuplicates =
   Stdlib.Dict.setOverridingDuplicates((Dict { "key1": "val1" }), "key2", "val2") =
@@ -172,81 +98,17 @@ module SetOverridingDuplicates =
   Stdlib.Dict.setOverridingDuplicates((Dict { "key1": "val1", "key2": "val2" }), "key2", "newVal2") =
     (Dict { "key1": "val1", "key2": "newVal2" })
 
-
-module Singleton =
-  Stdlib.Dict.singleton("one", 1s64) = (Dict { "one": 1s64 })
-
-  Stdlib.Dict.singleton("Content-Length", 1s64) = (Dict { "Content-Length": 1s64 })
-
-
-module Size =
-  Stdlib.Dict.size (Dict { "a": 3s64, "b": 1s64, "c": 1s64 }) = 3s64
-  Stdlib.Dict.size (Dict { }) = 0s64
-
-
 module ToList =
   Stdlib.Dict.toList (Dict { }) = []
 
   Stdlib.Dict.toList (Dict { "a": 1s64, "b": 2s64, "c": 3s64 }) =
     [ ("a", 1s64), ("b", 2s64), ("c", 3s64) ]
 
-
-
-module Values =
-  Stdlib.Dict.values (Dict { "key1": "val1" }) = [ "val1" ]
-
-
-module Remove =
-  Stdlib.Dict.remove((Dict { "key1": "val1", "key2": "val2" }), "key1") = (Dict { "key2": "val2" })
-  Stdlib.Dict.remove((Dict { "key1": "val1" }), "key1") = (Dict { })
-  Stdlib.Dict.remove((Dict { "key1": "val1" }), "key2") = (Dict { "key1": "val1" })
-  Stdlib.Dict.remove((Dict { }), "key1") = (Dict { })
-
 module NonStringKeys =
   module BigInt =
-    Stdlib.Dict.get((Dict { 1s64: "one", 2s64: "two" }), 2s64) =
-      Stdlib.Option.Option.Some("two")
-
-    Stdlib.Dict.get((Dict { 1s64: "one" }), 9s64) = Stdlib.Option.Option.None
     Stdlib.Dict.`member`((Dict { 1s64: "one" }), 1s64) = true
-    Stdlib.Dict.remove((Dict { 1s64: "one", 2s64: "two" }), 1s64) = Dict { 2s64: "two" }
-    Stdlib.Dict.keys (Dict { 2s64: "two", 1s64: "one" }) = [ 1s64, 2s64 ]
-
-  module Tuple =
-    Stdlib.Dict.get((Dict { (1s64, "a"): "first" }), ((1s64, "a"))) =
-      Stdlib.Option.Option.Some("first")
-
-    Stdlib.Dict.get((Dict { (1s64, "a"): "first" }), ((1s64, "b"))) =
-      Stdlib.Option.Option.None
-
-  module List =
-    Stdlib.Dict.get((Dict { [ 1s64, 2s64 ]: "onetwo" }), [ 1s64, 2s64 ]) =
-      Stdlib.Option.Option.Some("onetwo")
-
-  module Enum =
-    Stdlib.Dict.get(
-      (Dict { Stdlib.Option.Option.Some(1s64): "some" }),
-      (Stdlib.Option.Option.Some(1s64))) = Stdlib.Option.Option.Some("some")
-
-  module Ordering =
-    Stdlib.Dict.keys (Dict { 10s64: "a", 9s64: "b", 100s64: "c" }) = [ 9s64, 10s64, 100s64 ]
-
-  module ComputedKeys =
-    Stdlib.Dict.get((Dict { (1s64 + 1s64): "two" }), 2s64) = Stdlib.Option.Option.Some("two")
-
-    (let x = "hello"
-     Stdlib.Dict.keys (Dict { x: 1s64 })) = [ "hello" ]
-
-    (let `type` = "a value"
-     Stdlib.Dict.keys (Dict { `type`: 1s64 })) = [ "a value" ]
-
 
   module FloatKeys =
-    Stdlib.Dict.get((Dict { 0.0: "zero" }), -0.0) = Stdlib.Option.Option.Some("zero")
-
-    (let nan = Stdlib.Float64.sqrt(-1.0)
-     nan == nan) = false
-
     (let nan = Stdlib.Float64.sqrt(-1.0)
      Dict { nan: "nan" }) = error="Cannot use NaN as a dict key. NaN is not equal to itself, so a key holding it could never be found."
 
@@ -256,50 +118,8 @@ module NonStringKeys =
 
     Stdlib.Dict.get((Dict { 1.0: "one" }), (Stdlib.Float64.sqrt(-1.0))) = error="Cannot use NaN as a dict key. NaN is not equal to itself, so a key holding it could never be found."
 
-    (let inf = 1.0 / 0.0
-     Stdlib.Dict.get((Dict { inf: "inf" }), inf)) = Stdlib.Option.Option.Some("inf")
-
-    (let inf = 1.0 / 0.0
-     let ninf = -1.0 / 0.0
-     Stdlib.Dict.keys (Dict { inf: 1s64, ninf: 2s64, 0.0: 3s64 })) = [ -1.0 / 0.0, 0.0, 1.0 / 0.0 ]
-
   module EveryKeyType =
-    Stdlib.Dict.get((Dict { (): "unit" }), ()) = Stdlib.Option.Option.Some("unit")
-
-    Stdlib.Dict.get((Dict { true: "t", false: "f" }), true) =
-      Stdlib.Option.Option.Some("t")
-
-    Stdlib.Dict.get((Dict { 1s8: "i8" }), 1s8) = Stdlib.Option.Option.Some("i8")
-    Stdlib.Dict.get((Dict { 1u8: "u8" }), 1u8) = Stdlib.Option.Option.Some("u8")
-    Stdlib.Dict.get((Dict { 1s16: "i16" }), 1s16) = Stdlib.Option.Option.Some("i16")
-    Stdlib.Dict.get((Dict { 1u16: "u16" }), 1u16) = Stdlib.Option.Option.Some("u16")
-    Stdlib.Dict.get((Dict { 1s32: "i32" }), 1s32) = Stdlib.Option.Option.Some("i32")
-    Stdlib.Dict.get((Dict { 1u32: "u32" }), 1u32) = Stdlib.Option.Option.Some("u32")
-    Stdlib.Dict.get((Dict { 1s64: "i64" }), 1s64) = Stdlib.Option.Option.Some("i64")
-    Stdlib.Dict.get((Dict { 1u64: "u64" }), 1u64) = Stdlib.Option.Option.Some("u64")
-    Stdlib.Dict.get((Dict { 1s128: "i128" }), 1s128) = Stdlib.Option.Option.Some("i128")
-    Stdlib.Dict.get((Dict { 1u128: "u128" }), 1u128) = Stdlib.Option.Option.Some("u128")
     Stdlib.Dict.get((Dict { 1z: "int" }), 1z) = Stdlib.Option.Option.Some("int")
-
-    Stdlib.Dict.get((Dict { 1.5: "float" }), 1.5) = Stdlib.Option.Option.Some("float")
-    Stdlib.Dict.get((Dict { 'a': "char" }), 'a') = Stdlib.Option.Option.Some("char")
-    Stdlib.Dict.get((Dict { "s": "string" }), "s") = Stdlib.Option.Option.Some("string")
-
-    (let u = Builtin.unwrap (Stdlib.Uuid.parse("3700adbc-7a46-4ff4-81d3-45afb03f6e2d"))
-     Stdlib.Dict.get((Dict { u: "uuid" }), u)) = Stdlib.Option.Option.Some("uuid")
-
-    (let d = Builtin.unwrap (Stdlib.DateTime.parse("2026-08-31T00:00:00Z"))
-     Stdlib.Dict.get((Dict { d: "datetime" }), d)) = Stdlib.Option.Option.Some("datetime")
-
-    Stdlib.Dict.get((Dict { [ 1s64, 2s64 ]: "list" }), [ 1s64, 2s64 ]) =
-      Stdlib.Option.Option.Some("list")
-
-    Stdlib.Dict.get((Dict { (1s64, 'c', "s"): "tuple" }), ((1s64, 'c', "s"))) =
-      Stdlib.Option.Option.Some("tuple")
-
-    Stdlib.Dict.get(
-      (Dict { Stdlib.Option.Option.Some(1s64): "enum" }),
-      (Stdlib.Option.Option.Some(1s64))) = Stdlib.Option.Option.Some("enum")
 
     Stdlib.Dict.get(
       (Dict { Point { x = 1s64, y = 2s64 }: "record" }),
@@ -308,24 +128,13 @@ module NonStringKeys =
     Stdlib.Dict.get((Dict { Point { x = 1s64, y = 2s64 }: "record" }), (Point { x = 1s64, y = 9s64 })) =
       Stdlib.Option.Option.None
 
-    Stdlib.Dict.get(
-      (Dict { (Dict { 1s64: "inner" }): "dict" }),
-      (Dict { 1s64: "inner" })) = Stdlib.Option.Option.Some("dict")
-
   module KeyOrdering =
-    Stdlib.Dict.keys (Dict { true: 1s64, false: 2s64 }) = [ false, true ]
-    Stdlib.Dict.keys (Dict { 'c': 1s64, 'a': 2s64 }) = [ 'a', 'c' ]
-    Stdlib.Dict.keys (Dict { 2s64: 1s64, -3s64: 2s64, 0s64: 3s64 }) = [ -3s64, 0s64, 2s64 ]
-
     Stdlib.Dict.keys
       (Dict { 9223372036854775808z: 1s64, 9223372036854775807z: 2s64, 0z: 3s64 }) =
       [ 0z, 9223372036854775807z, 9223372036854775808z ]
 
     Stdlib.Dict.keys (Dict { -9223372036854775809z: 1s64, 0z: 2s64 }) =
       [ -9223372036854775809z, 0z ]
-
-    Stdlib.Dict.keys (Dict { [ 2s64 ]: 1s64, [ 1s64, 9s64 ]: 2s64, []: 3s64 }) =
-      [ [], [ 1s64, 9s64 ], [ 2s64 ] ]
 
   module FromListInfersTypes =
 #compileerror="Expected TInt64, got TString"
@@ -358,7 +167,6 @@ module NonStringKeys =
       (Dict { Point { x = 1s64, y = 2s64 }: "p" }),
       (PointAlias { x = 1s64, y = 2s64 })) = true
 
-    (Colour.Blue(1s64)) == (ColourAlias.Blue(1s64)) = true
     Stdlib.Dict.`member`((Dict { Colour.Blue(1s64): "c" }), (ColourAlias.Blue(1s64))) = true
 
     (Point { x = 1s64, y = 2s64 }) == (SameShape { x = 1s64, y = 2s64 }) = true
@@ -393,9 +201,6 @@ module NonStringKeys =
 
     Stdlib.Dict.`member`((Dict { [ [ 1s64 ] ]: "a" }), [ [ 1s64 ], [] ]) = false
     Stdlib.Dict.`member`((Dict { [ [ 1s64 ], [] ]: "a" }), [ [ 1s64 ] ]) = false
-
-    Stdlib.Dict.keys (Dict { [ [ 2s64 ] ]: 1s64, [ [ 1s64 ], [ 3s64 ] ]: 2s64 }) =
-      [ [ [ 1s64 ], [ 3s64 ] ], [ [ 2s64 ] ] ]
 
   module RecursiveAdmissibility =
 #compileerror="Functions cannot be used as dictionary keys"

@@ -151,15 +151,12 @@ Stdlib.UInt8.sum ([100u8]) = 100u8
 Stdlib.UInt8.sum ([1u8, 1u8, 2u8, 2u8]) = 6u8
 Stdlib.UInt8.sum ([10u8, 20u8, 30u8]) = 60u8
 
+// The largest square in UInt8 has its high bit set.
+Stdlib.UInt8.sqrt(225u8) = 15.0
+
 // ===================================================================
 // NOTE: Candidate functions not covered in this module
 // ===================================================================
-
-// Stdlib.UInt8.sqrt - not implemented
-// Stdlib.UInt8.sqrt(4) = 2.0
-
-// Stdlib.UInt8.toFloat64 - not implemented
-// Stdlib.UInt8.toFloat64(2) = 2.0
 
 // Stdlib.UInt8.parse - needs Result type (blocked by type checker bug)
 // Stdlib.UInt8.parse("1") = Ok(1)

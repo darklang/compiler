@@ -1,76 +1,7 @@
 module UserDefined =
-  val stringValue = "test"
-  stringValue = "test"
-  "test" = stringValue
-  UserDefined.stringValue = "test"
-
-  val int64Value = 5s64
-  int64Value = 5s64
-  UserDefined.int64Value = 5s64
-
-  val intValue = 5
-  intValue = 5
-  UserDefined.intValue = 5
-
-  val uint64Value = 5u64
-  uint64Value = 5u64
-  UserDefined.uint64Value = 5u64
-
-  val int32Value = 5s32
-  int32Value = 5s32
-  UserDefined.int32Value = 5s32
-
-  val uint32Value = 5u32
-  uint32Value = 5u32
-  UserDefined.uint32Value = 5u32
-
-  val int16Value = 5s
-  int16Value = 5s
-  UserDefined.int16Value = 5s
-
-  val uint16Value = 5u16
-  uint16Value = 5u16
-  UserDefined.uint16Value = 5u16
-
-  val int8Value = 5s8
-  int8Value = 5s8
-  UserDefined.int8Value = 5s8
-
-  val uint8Value = 5u8
-  uint8Value = 5u8
-  UserDefined.uint8Value = 5u8
-
-  val floatValue = 5.6
-  floatValue = 5.6
-  UserDefined.floatValue = 5.6
-
-  val boolValue = true
-  boolValue = true
-  UserDefined.boolValue = true
-
-  val tupleValue = (1s64, 2s64, 3s64)
-  tupleValue = (1s64, 2s64, 3s64)
-  UserDefined.tupleValue = (1s64, 2s64, 3s64)
-
-  val charValue = 'c'
-  charValue = 'c'
-  UserDefined.charValue = 'c'
-
-  val unitValue = ()
-  unitValue = ()
-  UserDefined.unitValue = ()
-
-  val enumValue = Stdlib.Option.Option.Some(5s64)
-  enumValue = Stdlib.Option.Option.Some(5s64)
-  UserDefined.enumValue = Stdlib.Option.Option.Some(5s64)
-
-  Ok(5s64) = Stdlib.Result.Result.Ok(5s64)
   type MyRecord = { a: Bool, b: String }
   val recordValue = MyRecord { a = true, b = "glasses" }
   (Stdlib.Bool.not(recordValue.a)) = false
-
-
-
 
 module Package =
   // @compiler blocked: compiler-gap
@@ -164,4 +95,3 @@ module Package =
   Darklang.Test.Values.enumValue = Stdlib.Option.Option.Some(5s64)
   // @compiler blocked: compiler-gap
   Darklang.Test.Values.enumValue = Stdlib.Option.Option.Some(5s64)
-

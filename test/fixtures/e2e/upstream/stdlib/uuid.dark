@@ -6,11 +6,3 @@
 (Stdlib.Uuid.parse("11111111-2222-3333-4444-555555555555"))
 |> Builtin.unwrap
 |> Stdlib.Uuid.toString = "11111111-2222-3333-4444-555555555555"
-
-// bad format
-Stdlib.Uuid.parse("👱🏼") = Stdlib.Result.Result.Error(Stdlib.Uuid.ParseError.BadFormat)
-Stdlib.Uuid.parse("1111111🍇-2222-3333-4444-555555555555") = Stdlib.Result.Result.Error(Stdlib.Uuid.ParseError.BadFormat)
-Stdlib.Uuid.parse("psp-soslsls==") = Stdlib.Result.Result.Error(Stdlib.Uuid.ParseError.BadFormat)
-Stdlib.Uuid.parse("123456") = Stdlib.Result.Result.Error(Stdlib.Uuid.ParseError.BadFormat)
-Stdlib.Uuid.parse("d388ff30-667f-11eb-ae93") = Stdlib.Result.Result.Error(Stdlib.Uuid.ParseError.BadFormat)
-Stdlib.Uuid.parse("d388ff30-667f-11eb-ae93-0242ac13000") = Stdlib.Result.Result.Error(Stdlib.Uuid.ParseError.BadFormat)

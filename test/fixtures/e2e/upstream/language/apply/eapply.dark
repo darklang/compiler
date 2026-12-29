@@ -1,6 +1,3 @@
-(let fn = (fun x -> x + 1s64)
- fn(6s64)) = 7s64
-
 (let fn = Stdlib.Int64.add
  fn(3s64, 4s64)) = 7s64
 
@@ -20,78 +17,23 @@
 //    Builtin.darkInternalInfraSchedulingRuleList ()) =
 //      (error="Unknown error")
 
-
 let stringFn (key: String) : String = key + " appended string"
 
 let fnWithTypeArgAndOneParam<'a> (arg: 'a) : 'a = arg
 
-let twoStringFn (str1: String) (str2: String) : String =
-  str1 + " appended " + str2
-
-let returnsInt () : Int64 = 5s64
-
-let returnsString () : String = "string"
-
 let shouldReturnStringButDoesNot () : String = 5s64
-
-let returnsOptionSome () : Stdlib.Option.Option<Int64> =
-  Stdlib.Option.Option.Some(5s64)
-
-let returnsOptionNone () : Stdlib.Option.Option<Int64> = Stdlib.Option.Option.None
-
-let returnsResultOk () : Stdlib.Result.Result<Int64, 'err> =
-  Stdlib.Result.Result.Ok(5s64)
 
 let throwsException () : 'a =
   Builtin.testRaiseException("throwsException message")
 
 let derrorFn (msg: String) : String = msg + Builtin.testRuntimeError(msg)
 
-let fnWithTypeArgs<'a, 'b> (a: 'a) (b: 'b) : 'a = a
-
 let fnWithTypedReturn<'a> () : 'a = 5s64 // errors unless Int64 passed for 'a
-
-type X<'a> = | A of Int64 | B of 'a
-
-let polyFn (a: X<'a>) : X<'a> = a
-let strFn (a: X<String>) : X<String> = a
-let definedPolyFn<'a> (a: X<'a>) : X<'a> = a
-
-
-
-stringFn("string") = "string appended string"
-twoStringFn("str1", "str2") = "str1 appended str2"
-returnsInt () = 5s64
-returnsString () = "string"
-returnsOptionSome () = Stdlib.Option.Option.Some(5s64)
-(returnsOptionSome ()) |> Builtin.unwrap = 5s64
-returnsOptionNone () = Stdlib.Option.Option.None
-returnsResultOk () = Stdlib.Result.Result.Ok(5s64)
-(returnsResultOk ()) |> Builtin.unwrap = 5s64
-fnWithTypeArgAndOneParam<Int64>(1s64) = 1s64
-fnWithTypeArgs<Int64, String>(5s64, "x") = 5s64
-fnWithTypedReturn<Int64> () = 5s64
-
-polyFn (X.A(5s64)) = X.A(5s64)
-polyFn (X.B("str")) = X.B("str")
-
-strFn (X.A(5s64)) = X.A(5s64)
-strFn (X.B("str")) = X.B("str")
-
-// TODO you shouldn't have to supply type arguments to definedPolyFn
-// -- we should be able to infer that based on the data passed in
-// definedPolyFn<String>(X.A 5L) = definedPolyFn (X.A 5L)
-// definedPolyFn<String>(X.B "str") = definedPolyFn (X.B "str")
-
 
 module InvalidFnCalls =
   #compileerror="Unknown function or value 'functionWhichDoesntExist'"
   (functionWhichDoesntExist(6s64)) = error="There is no variable named: functionWhichDoesntExist"
 
-
-  // errors around type args. Calling with 0 type args is allowed —
-  // inference fills `'a` in from the actual arg's ValueType.
-  fnWithTypeArgAndOneParam(1s64) = 1s64
   #compileerror="Function 'fnWithTypeArgAndOneParam' expects 1 type arguments"
   fnWithTypeArgAndOneParam<Int64, String>(1s64) = error="fnWithTypeArgAndOneParam expects 1 type argument, but got 2 type arguments"
   // errors around args
@@ -110,7 +52,6 @@ module InvalidFnCalls =
   // fnWithTypedReturn<String> () =
   // = error="fnWithTypedReturn's return value should be a String. However, an Int64 (5) was returned instead."
 
-
   // errors around type args take priority over ones about args
   #compileerror="Function 'fnWithTypeArgAndOneParam' expects 1 type arguments"
   fnWithTypeArgAndOneParam<Int64, String>(1s64, "str") = error="fnWithTypeArgAndOneParam expects 1 type argument, but got 2 type arguments"
@@ -120,7 +61,6 @@ module InvalidFnCalls =
   // (let _ = Builtin.testSetExpectedExceptionCount 1L
   //  throwsException ()) =
   // = error="Unknown error"
-
 
 // this is making sure that generic type args aren't "carried" into incorrect contexts
 // specifically, that if `'x` is resolved in one place, it won't be used in another unless appropriate
@@ -132,7 +72,6 @@ module GenericTypeArgsAreOK =
   Darklang.PrettyPrinter.RuntimeTypes.RuntimeError.segmentsToString(Darklang.SCM.Branch.mainBranchId, segments)
   ) = "ab"
 
-
   let inner<'x, 'y> (x: 'x) (_y :'y): 'x =
     x
 
@@ -140,9 +79,6 @@ module GenericTypeArgsAreOK =
     // tst: [x: Bool]
     let ignored = inner<String, Bool>("hi", true)
     x
-
-  (inner<Bool, String>(true, "ignored")) = true
-  (outer<Bool, String>(true, "ignored")) = true
 
   (let partial = inner<Bool, String>(true)
   partial("ignored")) = error="GenericTypeArgsAreOK.inner expects 2 arguments, but got 1 argument; to supply the rest later, write a lambda"

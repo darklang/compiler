@@ -26,27 +26,6 @@
    | head :: tail -> rev(tail, (Stdlib.List.push(acc, head)))
  rev([ "a", "b", "c" ], [])) = [ "c", "b", "a" ]
 
-// nested fn closes over an outer let binding AND recurses
-(let limit = 10s64
- let sumUpTo (i: Int64) : Int64 =
-   if i > limit then 0s64 else i + (sumUpTo (i + 1s64))
- sumUpTo(1s64)) = 55s64
-
-// nested fn that closes over an outer binding without recursing
-(let multiplier = 3s64
- let scale (x: Int64) : Int64 = x * multiplier
- scale(4s64)) = 12s64
-
-// rebinding a name to a lambda that references the OUTER binding captures the
-// outer value - it is not self-recursion
-(let f = 1s64
- let f = (fun x -> f + x)
- f(5s64)) = 6s64
-
-// a lambda param that shadows the binding name is the param, not recursion
-(let x = (fun x -> x * 2s64)
- x(3s64)) = 6s64
-
 // a nested fn whose name collides with a fn in scope is rejected - the
 // reference inside the body is ambiguous (recursion vs. the outer fn), so
 // it's an error rather than silently picking one

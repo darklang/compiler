@@ -14,8 +14,6 @@
 (let y = (fun msg -> Builtin.testRuntimeError(msg))
  Stdlib.List.map([ "1", "2", "3", "4" ], y)) = error="Uncaught exception: 1"
 
-(let y = (fun a b -> a + b) in y(2s64, 3s64)) = 5s64
-(let y = (fun (a, b) -> a + b) in y((2s64, 3s64))) = 5s64
 // @compiler blocked: compiler-gap
 (let y = (fun msg -> Builtin.testRuntimeError(msg)) in Stdlib.List.map([], y)) = []
 (let y = (fun a b -> a * b) in Stdlib.List.fold([ 1s64, 2s64, 3s64, 4s64 ], 1s64, y)) = 24s64
@@ -48,12 +46,10 @@
  let x = 2s64
  Stdlib.List.map([ 1s64, 2s64, 3s64 ], f)) = [ 1s64, 1s64, 1s64 ]
 
-
 (let pairs = [ (1s64, "one"), (2s64, "two"), (3s64, "three") ]
  let transformer = fun (num, str) -> $"{Stdlib.Int64.toString(num)}:{str}"
  Stdlib.List.map(pairs, transformer)) =
   [ "1:one", "2:two", "3:three" ]
-
 
 (let triplets = [ (1s64, "one", true), (2s64, "two", false) ]
 
@@ -102,12 +98,3 @@ Stdlib.Dict.map(
   (Dict { "key1": ("val11", "val12"), "key2": ("val21", "val22") }),
   (fun x (_, z) -> x + z))) =
     (Dict { "key2": "key2val22", "key1": "key1val12" })
-
-
-// Regression check: applying a function directly from a record field.
-module LambdaInRecordField =
-  type RecordWithFn = { fn: Int64 -> Int64 }
-
-  // check: can we apply a function from a record field directly?
-  (let record = RecordWithFn { fn = fun x -> x + 1s64 }
-   (record.fn(6s64))) = 7s64

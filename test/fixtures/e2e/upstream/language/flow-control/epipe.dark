@@ -1,6 +1,4 @@
 // function
-let userFn () : Int64 = 6s64
-(() |> userFn) = 6s64
 ([] |> Stdlib.List.push(2s64)) = [ 2s64 ]
 
 // nested function
@@ -39,17 +37,12 @@ type X = { y: Y }
 (let x = X { y = Y { z = Z { a = [ 1s64, 2s64, 3s64, 4s64, 5s64 ] } } }
  (x.y.z.a |> Stdlib.List.length)) = 5s64
 
-type MyEnum = A of Int64 * Int64 * Int64
-(33s64 |> MyEnum.A(21s64, 42s64)) = MyEnum.A(33s64, 21s64, 42s64)
-(33s64 |> MyEnum.A(21s64, 42s64)) = MyEnum.A(33s64, 21s64, 42s64)
-
 (3s64 |> Stdlib.Result.Result.Ok) = Stdlib.Result.Result.Ok(3s64)
 
 (4s64 |> (+) 3s64 |> Stdlib.Option.Option.Some) = Stdlib.Option.Option.Some(7s64)
 
 (Stdlib.Option.Option.None |> Stdlib.Option.Option.Some) = Stdlib.Option.Option.Some(
   Stdlib.Option.Option.None)
-
 
 (let x = Stdlib.Option.Option.Some(3s64)
 
@@ -89,11 +82,7 @@ type MyEnum = A of Int64 * Int64 * Int64
 (Stdlib.Option.Option.None |> Stdlib.Result.fromOption("test")) = Stdlib.Result.Result.Error(
   "test")
 
-
 module FnName =
-  (let fn = (fun x -> x + 1s64)
-   6s64 |> fn) = 7s64
-
   (let fn = Stdlib.Int64.add
    3s64 |> fn(4s64)) = 7s64
 

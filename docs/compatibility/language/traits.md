@@ -95,12 +95,13 @@ runtime lookup, or persistence/history pinning. The source renderer does
 not preserve saved `EFnName.boundImpls`, `EPipeFnCall.boundImpls` or historical
 implementation choices as persistence semantics.
 
-The upstream trait reference at `test/fixtures/upstream-reference/language/traits.dark`
-and selected tests under `test/fixtures/e2e/upstream/trait-adoption/` retain their
-source provenance. Adapted negative tests use AOT diagnostic expectations;
-fixture-only equality adapters do not implement interpreter counters or
-reflective mismatch rendering. Selected rendering tests provide regression
-coverage, not evidence that traits introduced primitive rendering.
+The pinned interpreter tests live in `upstream/packages/darklang/tests/language/traits.dark`
+and `upstream/packages/darklang/tests/stdlib/`. The local
+`test/fixtures/e2e/upstream/language/traits.dark` keeps additional cases,
+including BigInt implementations and AOT diagnostic expectations. The
+original trait reference is in `test/fixtures/upstream-reference/language/traits.dark`.
+Fixture-only equality adapters omit interpreter counters and reflective
+mismatch rendering. Selected rendering tests cover primitive rendering regressions.
 
 `float-callee-constants.e2e` covers NaN and signed-zero summary identity: summaries
 must compare exact Float bits, not ordinary NaN equality. Keep this boundary

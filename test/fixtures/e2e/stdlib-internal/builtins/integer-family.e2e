@@ -18,7 +18,12 @@ Stdlib.Int8.random(12s8, 12s8) = 12s8
 let value = Stdlib.Int64.random((-9223372036854775808s64), 9223372036854775807s64) in value >= -9223372036854775808s64 && value <= 9223372036854775807s64 = true
 let value = Stdlib.UInt64.random(18446744073709551615u64, 0u64) in value <= 18446744073709551615u64 = true
 
-// Float rounding and checked-conversion boundaries.
+// Explicit suffixes constrain both sides of conversions at the sign bit.
+Stdlib.BigInt.fromUInt8(128u8) = 128z
+Stdlib.BigInt.fromUInt32(2147483648u32) = 2147483648z
+Stdlib.BigInt.toInt8(-128z) = Some(-128s8)
+Stdlib.BigInt.toInt128(-170141183460469231731687303715884105728z) = Some(-170141183460469231731687303715884105728s128)
+Stdlib.BigInt.toUInt128(170141183460469231731687303715884105728z) = Some(170141183460469231731687303715884105728u128)
 Stdlib.Int8.fromInt128(127s128) = Some(127s8)
 Stdlib.Int8.fromInt128(128s128) = None
 Stdlib.UInt64.fromUInt128(18446744073709551615u128) = Some(18446744073709551615u64)

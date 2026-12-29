@@ -16,7 +16,6 @@ Stdlib.Int128.min(-5s128, 6s128) = -5s128
 Stdlib.Int128.min(170141183460469231731687303715884105727s128, -170141183460469231731687303715884105728s128) =
   -170141183460469231731687303715884105728s128
 
-
 Stdlib.Int128.clamp(-5s128, -2s128, 5s128) = -2s128
 Stdlib.Int128.clamp(-3s128, -2s128, 1s128) = -2s128
 Stdlib.Int128.clamp(-5s128, 1s128, 1s128) = 1s128
@@ -96,102 +95,21 @@ Stdlib.Int128.lessThan(10s128, 1s128) = false
 Stdlib.Int128.lessThan(0s128, 1s128) = true
 Stdlib.Int128.lessThan(1s128, 0s128) = false
 
-Stdlib.Int128.lessThan(
-  -170141183460469231731687303715884105728s128,
-  170141183460469231731687303715884105727s128) = true
-
 Stdlib.Int128.toString(0s128) = "0"
 Stdlib.Int128.toString(1s128) = "1"
 Stdlib.Int128.toString(-1s128) = "-1"
 Stdlib.Int128.toString(-170141183460469231731687303715884105728s128) = "-170141183460469231731687303715884105728"
 Stdlib.Int128.toString(170141183460469231731687303715884105727s128) = "170141183460469231731687303715884105727"
 
-Stdlib.Int128.toFloat64(2s128) = 2.0
-Stdlib.Int128.toFloat64(170141183460469231731687303715884105727s128) = 1.7014118346046923e38
-Stdlib.Int128.toFloat64(-170141183460469231731687303715884105728s128) = -170141183460469231731687303715884105728.0
-Stdlib.Int128.toFloat64(-10s128) = -10.0
-
-Stdlib.Int128.sqrt(4s128) = 2.0
-Stdlib.Int128.sqrt(100s128) = 10.0
-Stdlib.Int128.sqrt(86s128) = 9.273618495495704
-
 Stdlib.Int128.mod(15s128, 5s128) = 0s128
-Stdlib.Int128.mod(15s128, 6s128) = 3s128
 Stdlib.Int128.mod(0s128, 15s128) = 0s128
 Stdlib.Int128.mod(-1s128, 2s128) = 1s128
 Stdlib.Int128.mod(-128s128, 53s128) = 31s128
 Stdlib.Int128.mod(127s128, 3s128) = 1s128
 
 Stdlib.Int128.mod(5s128, 0s128) = error="Cannot take the remainder of a division by 0"
-Stdlib.Int128.mod(5s128, -3s128) = -1s128
-Stdlib.Int128.mod(-5s128, -3s128) = -2s128
-// parse OK
-Stdlib.Int128.parse("0") = Stdlib.Result.Result.Ok(0s128)
-Stdlib.Int128.parse("1") = Stdlib.Result.Result.Ok(1s128)
-Stdlib.Int128.parse(" 1") = Stdlib.Result.Result.Ok(1s128)
-Stdlib.Int128.parse("1 ") = Stdlib.Result.Result.Ok(1s128)
-Stdlib.Int128.parse("+1") = Stdlib.Result.Result.Ok(1s128)
-Stdlib.Int128.parse(" +1 ") = Stdlib.Result.Result.Ok(1s128)
-Stdlib.Int128.parse("-1") = Stdlib.Result.Result.Ok(-1s128)
-Stdlib.Int128.parse("078") = Stdlib.Result.Result.Ok(78s128) // "octal" format ignored
-Stdlib.Int128.parse("-00001") = Stdlib.Result.Result.Ok(-1s128)
-Stdlib.Int128.parse("170141183460469231731687303715884105727") = Stdlib.Result.Result.Ok(170141183460469231731687303715884105727s128)
-Stdlib.Int128.parse("-170141183460469231731687303715884105728") = Stdlib.Result.Result.Ok(-170141183460469231731687303715884105728s128)
 
-// out of range
-Stdlib.Int128.parse("170141183460469231731687303715884105729") = Stdlib.Result.Result.Error(Stdlib.Int128.ParseError.OutOfRange)
-Stdlib.Int128.parse("-170141183460469231731687303715884105729") = Stdlib.Result.Result.Error(Stdlib.Int128.ParseError.OutOfRange)
-
-// bad format
-Stdlib.Int128.parse("1 2 3") = Stdlib.Result.Result.Error(Stdlib.Int128.ParseError.BadFormat)
-Stdlib.Int128.parse("+ 1") = Stdlib.Result.Result.Error(Stdlib.Int128.ParseError.BadFormat)
-Stdlib.Int128.parse("- 1") = Stdlib.Result.Result.Error(Stdlib.Int128.ParseError.BadFormat)
-Stdlib.Int128.parse("0xA") = Stdlib.Result.Result.Error(Stdlib.Int128.ParseError.BadFormat)
-Stdlib.Int128.parse("0x123") = Stdlib.Result.Result.Error(Stdlib.Int128.ParseError.BadFormat)
-Stdlib.Int128.parse("0b0100") = Stdlib.Result.Result.Error(Stdlib.Int128.ParseError.BadFormat)
-Stdlib.Int128.parse("pi") = Stdlib.Result.Result.Error(Stdlib.Int128.ParseError.BadFormat)
-Stdlib.Int128.parse("Darklang.Stdlib.Math.pi") = Stdlib.Result.Result.Error(Stdlib.Int128.ParseError.BadFormat)
-Stdlib.Int128.parse("1.23E+04") = Stdlib.Result.Result.Error(Stdlib.Int128.ParseError.BadFormat)
-Stdlib.Int128.parse("") = Stdlib.Result.Result.Error(Stdlib.Int128.ParseError.BadFormat)
 Stdlib.Int128.parse("1Q") = Stdlib.Result.Result.Error(Stdlib.Int128.ParseError.BadFormat)
-Stdlib.Int128.parse("one") = Stdlib.Result.Result.Error(Stdlib.Int128.ParseError.BadFormat)
-Stdlib.Int128.parse("XQV") = Stdlib.Result.Result.Error(Stdlib.Int128.ParseError.BadFormat)
-
-Stdlib.Int128.fromInt8(0s8) = 0s128
-Stdlib.Int128.fromInt8(1s8) = 1s128
-Stdlib.Int128.fromInt8(127s8) = 127s128
-Stdlib.Int128.fromInt8(-128s8) = -128s128
-
-Stdlib.Int128.fromUInt8(0u8) = 0s128
-Stdlib.Int128.fromUInt8(1u8) = 1s128
-Stdlib.Int128.fromUInt8(255u8) = 255s128
-
-Stdlib.Int128.fromInt16(0s16) = 0s128
-Stdlib.Int128.fromInt16(1s16) = 1s128
-Stdlib.Int128.fromInt16(32767s16) = 32767s128
-Stdlib.Int128.fromInt16(-32768s16) = -32768s128
-
-Stdlib.Int128.fromUInt16(0u16) = 0s128
-Stdlib.Int128.fromUInt16(1u16) = 1s128
-Stdlib.Int128.fromUInt16(65535u16) = 65535s128
-
-Stdlib.Int128.fromInt32(0s32) = 0s128
-Stdlib.Int128.fromInt32(1s32) = 1s128
-Stdlib.Int128.fromInt32(2147483647s32) = 2147483647s128
-Stdlib.Int128.fromInt32(-2147483648s32) = -2147483648s128
-
-Stdlib.Int128.fromUInt32(0u32) = 0s128
-Stdlib.Int128.fromUInt32(1u32) = 1s128
-Stdlib.Int128.fromUInt32(4294967295u32) = 4294967295s128
-
-Stdlib.Int128.fromInt64(0s64) = 0s128
-Stdlib.Int128.fromInt64(1s64) = 1s128
-Stdlib.Int128.fromInt64(9223372036854775807s64) = 9223372036854775807s128
-Stdlib.Int128.fromInt64(-9223372036854775808s64) = -9223372036854775808s128
-
-Stdlib.Int128.fromUInt64(0u64) = 0s128
-Stdlib.Int128.fromUInt64(1u64) = 1s128
-Stdlib.Int128.fromUInt64(18446744073709551615u64) = 18446744073709551615s128
 
 Stdlib.Int128.bitwiseAnd(12s128, 10s128) = 8s128
 Stdlib.Int128.bitwiseAnd(0s128, 0s128) = 0s128
