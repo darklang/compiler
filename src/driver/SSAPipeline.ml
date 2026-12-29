@@ -268,6 +268,16 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
   if verbosity >= 1 && not options.disableSSAOpt then
     Output.println "  [ssa.escape-analysis] SSA Escape Analysis...";
   let escapeStart = elapsed () in
+  let escapeCandidates = specialization.SSADirectCallSpecialization.functions in
+  let escapeCandidates =
+    if
+      specializeInternalSignatures
+      && not (options.disableTCO || options.disableSSAOpt)
+    then
+      SSAEscapeAnalysis.scalarizeTupleLoops registries.AST_to_SSA.functionIds
+        escapeCandidates
+    else escapeCandidates
+  in
   let ssaAfterEscape =
     List.map
       (fun ssa ->
@@ -275,7 +285,7 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
         else
           SSAEscapeAnalysis.optimizeFunction registries.AST_to_SSA.typeReg
             registries.AST_to_SSA.rcSumShapeReg ssa)
-      specialization.SSADirectCallSpecialization.functions
+      escapeCandidates
   in
   let escapeElapsed = elapsed () -. escapeStart in
   if not options.disableSSAOpt then
