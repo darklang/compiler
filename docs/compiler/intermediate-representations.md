@@ -145,39 +145,28 @@ analysis processes call-graph components callee-first, derives each acyclic
 function boundary once, and confines fixed-point iteration to a recursive
 component. It treats managed results as ownership transfers and inserts `Dup`
 and `Drop` steps for consuming calls, dead results, and branch edges. Joint
-verification runs before ANF, but the artifact is not yet carried into lowering,
-so this boundary does not change emitted code or list representation selection.
+verification runs before native lowering. Verified call signatures and the
+list-region ownership plan guide SSA construction.
 
-## ANF shared continuations
+## High-level SSA
 
-ANF has nonrecursive lexical `Join(parameter, continuation, entry)` blocks and
-`Jump(target, value)` transfers. A target is visible only in its entry; its
-parameter value is visible only in its continuation. Both may capture values
-from the enclosing scope. Nested continuations can transfer to enclosing
-targets. Source lowering uses a typed continuation when a scalar match
-expression supplies an argument, operand, or aggregate element, so the
-enclosing computation is not duplicated across its return paths. ListHIR
-likewise emits one continuation per scalar branch without enumerating return
-paths. Join arguments support the immediate scalar types accepted by the ANF
-join-interface verifier; managed values retain their ownership-aware structured
-lowering.
+Checked lowering emits typed SSA blocks directly. A lowered match result can
+flow to a continuation through a typed block parameter. Each predecessor
+supplies the value on its edge, so the continuation has a single definition
+for the result and executes once per path. List regions and early returns
+use the same block interface.
 
-Fixed-width integer arithmetic has one ANF primitive per operation and type.
-The resolved fixed-width `Stdlib.BigInt*` and `Stdlib.UInt*` arithmetic direct
-calls canonicalize to the same primitive as operator syntax before ANF
-optimization. A first-class reference retains the public function identity;
-its compiled definition is a primitive-backed callable adapter. Division
-remains effectful through MIR optimization because it can raise the language's
-divide-by-zero error even when its result is unused.
+Fixed-width integer arithmetic has one SSA operation per arithmetic operator
+and operand type. Resolved fixed-width standard-library calls use those same
+operations. A first-class reference uses the callable adapter with the
+original function identity. Division remains effectful through MIR
+optimization because it can raise a divide-by-zero error.
 
-Inlining freshens block identities along with value identities. Liveness keeps
-continuation captures live; reference counting releases branch-local owners at
-a jump and defers enclosing cleanup to the continuation. The post-RC interface
-verifier checks lexical operands/targets, scalar argument types, and that join
-entries transfer rather than return. Managed arguments exist in semantic HIR
-ownership: each alternative transfers its path-local identity to one fresh
-join identity. Lowering those arguments through general ANF joins and RC
-insertion remains future work.
+Inlining freshens block and value identities. Liveness keeps captured values
+live until their last use. Reference-count insertion uses each incoming edge
+to transfer a dead owned value or retain a borrowed value before releasing
+its owner. MIR also uses SSA form, with phis for values incoming from
+predecessor blocks.
 
 ## Dumping IRs
 

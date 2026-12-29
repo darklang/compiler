@@ -1,5 +1,4 @@
 (* PipelineDiagnostics.ml - Record pass timing and format scoped IR diagnostics. *)
-open ANFPrinter
 open MIRPrinter
 open LIRPrinter
 open Output
