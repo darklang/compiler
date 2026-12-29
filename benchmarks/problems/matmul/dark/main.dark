@@ -6,34 +6,34 @@
 let nextRand (x: Int64) : Int64 =
     (x * 1103515245s64 + 12345s64) % 2147483648s64
 
-let generateMatrixValues (remaining: Int64) (index: Int64) (seed: Int64) (values: Dict<String, Int64>) : Dict<String, Int64> =
+let generateMatrixValues (remaining: Int64) (index: Int64) (seed: Int64) (values: Dict<Int64, Int64>) : Dict<Int64, Int64> =
     if remaining <= 0s64 then values
     else
         let next = nextRand(seed) in
-        generateMatrixValues((remaining - 1s64), (index + 1s64), next, (Stdlib.Dict.setOverridingDuplicates(values, (Stdlib.Int64.toString(index)), (next % 100s64))))
+        generateMatrixValues((remaining - 1s64), (index + 1s64), next, (Stdlib.Dict.setOverridingDuplicates(values, index, (next % 100s64))))
 
-let matrixValue (values: Dict<String, Int64>) (index: Int64) : Int64 =
-    match Stdlib.Dict.get(values, (Stdlib.Int64.toString(index))) with
+let matrixValue (values: Dict<Int64, Int64>) (index: Int64) : Int64 =
+    match Stdlib.Dict.get(values, index) with
     | Some(value) -> value
     | None -> 0s64
 
-let dotCell (a: Dict<String, Int64>) (b: Dict<String, Int64>) (n: Int64) (i: Int64) (j: Int64) (k: Int64) (acc: Int64) : Int64 =
+let dotCell (a: Dict<Int64, Int64>) (b: Dict<Int64, Int64>) (n: Int64) (i: Int64) (j: Int64) (k: Int64) (acc: Int64) : Int64 =
     if k >= n then acc
     else
         let aValue = matrixValue(a, (i * n + k)) in
         let bValue = matrixValue(b, (k * n + j)) in
         dotCell(a, b, n, i, j, (k + 1s64), (acc + aValue * bValue))
 
-let multiplyCells (a: Dict<String, Int64>) (b: Dict<String, Int64>) (n: Int64) (i: Int64) (j: Int64) (result: Dict<String, Int64>) : Dict<String, Int64> =
+let multiplyCells (a: Dict<Int64, Int64>) (b: Dict<Int64, Int64>) (n: Int64) (i: Int64) (j: Int64) (result: Dict<Int64, Int64>) : Dict<Int64, Int64> =
     if i >= n then result
     else if j >= n then multiplyCells(a, b, n, (i + 1s64), 0s64, result)
     else
         let cell = dotCell(a, b, n, i, j, 0s64, 0s64) in
         let index = i * n + j in
-        let updated = Stdlib.Dict.setOverridingDuplicates(result, (Stdlib.Int64.toString(index)), cell) in
+        let updated = Stdlib.Dict.setOverridingDuplicates(result, index, cell) in
         multiplyCells(a, b, n, i, (j + 1s64), updated)
 
-let checksumCells (result: Dict<String, Int64>) (total: Int64) (index: Int64) (acc: Int64) : Int64 =
+let checksumCells (result: Dict<Int64, Int64>) (total: Int64) (index: Int64) (acc: Int64) : Int64 =
     if index >= total then acc
     else
         let cell = matrixValue(result, index) in

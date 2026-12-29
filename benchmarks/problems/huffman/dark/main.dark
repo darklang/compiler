@@ -6,15 +6,11 @@ type HuffmanTree =
     | Leaf of (Int64 * Int64)
     | Branch of ((Int64 * Int64) * (HuffmanTree * HuffmanTree))
 
-type Codec = { tree: HuffmanTree, codes: Dict<String, Int64> }
+type Codec = { tree: HuffmanTree, codes: Dict<Int64, Int64> }
 
-let symbolKey (symbol: Int64) : String =
-    match Stdlib.String.getByteAt("abcdefghijklmnopqrstuvwxyzABCDEF", symbol) with
-    | None -> Builtin.crash("Huffman symbol is out of range")
-    | Some(byte) ->
-        match Stdlib.Char.fromCodepoint (Stdlib.UInt32.fromUInt8(byte)) with
-        | Some(char) -> Stdlib.Char.toString(char)
-        | None -> Builtin.crash("Huffman symbol is not ASCII")
+let symbolKey (symbol: Int64) : Int64 =
+    if symbol < 0s64 || symbol >= 32s64 then Builtin.crash("Huffman symbol is out of range")
+    else symbol
 
 let treeWeight (tree: HuffmanTree) : Int64 =
     match tree with
@@ -39,7 +35,7 @@ let insertTree (tree: HuffmanTree) (queue: List<HuffmanTree>) : List<HuffmanTree
         if treeComesFirst(tree, first) then Stdlib.List.push(queue, tree)
         else Stdlib.List.push((insertTree(tree, rest)), first)
 
-let countFrequencies (data: List<Int64>) (frequencies: Dict<String, Int64>) : Dict<String, Int64> =
+let countFrequencies (data: List<Int64>) (frequencies: Dict<Int64, Int64>) : Dict<Int64, Int64> =
     match data with
     | [] -> frequencies
     | symbol :: rest ->
@@ -50,7 +46,7 @@ let countFrequencies (data: List<Int64>) (frequencies: Dict<String, Int64>) : Di
         | Some(count) ->
             countFrequencies(rest, (Stdlib.Dict.setOverridingDuplicates(frequencies, key, (count + 1s64))))
 
-let frequenciesToQueue (symbol: Int64) (frequencies: Dict<String, Int64>) (queue: List<HuffmanTree>) : List<HuffmanTree> =
+let frequenciesToQueue (symbol: Int64) (frequencies: Dict<Int64, Int64>) (queue: List<HuffmanTree>) : List<HuffmanTree> =
     if symbol >= 32s64 then queue
     else
         match Stdlib.Dict.get(frequencies, (symbolKey(symbol))) with
@@ -71,7 +67,7 @@ let mergeMinimumTrees (queue: List<HuffmanTree>) : Stdlib.Option.Option<HuffmanT
 
 // Codes pack the bit pattern above its six-bit length so the dictionary holds
 // a primitive value. The benchmark alphabet is capped at 32 symbols.
-let buildCodes (tree: HuffmanTree) (bits: Int64) (length: Int64) (codes: Dict<String, Int64>) : Dict<String, Int64> =
+let buildCodes (tree: HuffmanTree) (bits: Int64) (length: Int64) (codes: Dict<Int64, Int64>) : Dict<Int64, Int64> =
     match tree with
     | Leaf ((symbol, _)) ->
         let codeLength = if length == 0s64 then 1s64 else length in
@@ -93,7 +89,7 @@ let prependCodeToReversed (bits: Int64) (index: Int64) (reversed: List<Int64>) :
         let bit = Stdlib.Int64.bitwiseAnd((Stdlib.Int64.shiftRight(bits, index)), 1s64) in
         prependCodeToReversed(bits, (index - 1s64), (Stdlib.List.push(reversed, bit)))
 
-let encodeReversed (data: List<Int64>) (codes: Dict<String, Int64>) (reversed: List<Int64>) : Stdlib.Result.Result<List<Int64>, String> =
+let encodeReversed (data: List<Int64>) (codes: Dict<Int64, Int64>) (reversed: List<Int64>) : Stdlib.Result.Result<List<Int64>, String> =
     match data with
     | [] -> Ok (Stdlib.List.reverse(reversed))
     | symbol :: rest ->
