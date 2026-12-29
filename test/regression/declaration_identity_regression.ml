@@ -35,6 +35,35 @@ let () =
     && C.typeName rightType combined = Some "Example.Right")
     "Composition lost type metadata"
 
+(* The checker and the compiler can both add helpers to the same parent.
+   Combining their declarations must work regardless of which fork is longer. *)
+let () =
+  let _, base = C.internFunction "Shared.root" (C.emptySymbols ()) in
+  let a, left = C.internFunction "Left.first" base in
+  let b, left = C.internFunction "Left.second" left in
+  let c, right = C.internFunction "Right.only" base in
+  let check merged =
+    require
+      (C.functionsAddedSince (Some right) merged =
+         [ (a, "Left.first"); (b, "Left.second") ]
+       && C.functionsAddedSince (Some left) merged = [ (c, "Right.only") ])
+      "A fork lost or repeated declarations";
+    require
+      (C.tryFindFunctionId "Left.first" merged = Some a
+      && C.functionName b merged = Some "Left.second"
+      && C.tryFindFunctionId "Right.only" merged = Some c)
+      "A function disappeared from one side of the merged catalog"
+  in
+  check (C.includeAllocatedFunctionNames right left);
+  check (fst (C.composeDeclaredTopLevels left right []));
+  let conflict = C.registerGeneratedFunction "Right.collision" b right in
+  match C.composeDeclaredTopLevels conflict left [] with
+  | exception Failure message
+    when Text.contains message "Left.second"
+         && Text.contains message "Right.collision" ->
+      ()
+  | _ -> failwith "A collision between independent forks was accepted"
+
 (* Inserting a closure in another declaration must not rename an existing one. *)
 let closureIds source =
   let get = function Ok x -> x | Error message -> failwith message in
