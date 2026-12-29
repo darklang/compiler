@@ -6,19 +6,20 @@ stdlib_string_ascii_whitespace_checks_only_ascii_bytes
 ---STDLIB-FUNCTION---
 Darklang.Stdlib.String.__asciiWhitespace
 ---EXPECTED---
-Function Darklang.Stdlib.String.__asciiWhitespace:
-let TempId 21315 = t21314 == 9
-let TempId 21316 = t21314 == 10
-let TempId 21317 = t21315 || t21316
-let TempId 21318 = t21314 == 11
-let TempId 21319 = t21317 || t21318
-let TempId 21320 = t21314 == 12
-let TempId 21321 = t21319 || t21320
-let TempId 21322 = t21314 == 13
-let TempId 21323 = t21321 || t21322
-let TempId 21324 = t21314 == 32
-let TempId 21325 = t21323 || t21324
-return t21325
+Function Darklang.Stdlib.String.__asciiWhitespace(t0: TInt64): TBool [entry block0]
+block0():
+let TempId 1 = t0 == 9
+let TempId 2 = t0 == 10
+let TempId 3 = t1 || t2
+let TempId 4 = t0 == 11
+let TempId 5 = t3 || t4
+let TempId 6 = t0 == 12
+let TempId 7 = t5 || t6
+let TempId 8 = t0 == 13
+let TempId 9 = t7 || t8
+let TempId 10 = t0 == 32
+let TempId 11 = t9 || t10
+return t11
 
 ---NAME---
 const_fold_int_add
