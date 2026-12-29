@@ -55,7 +55,7 @@ source hash, and compiler commit. This separates standard-library/process setup
 from work on the requested program. It is a diagnostic latency measurement
 rather than the canonical runtime-performance gate.
 
-## Closed-list array diagnostics
+## List array and fusion diagnostics
 
 The independent `list-array` comparison uses built Debug compilers from two
 worktrees and pinned QEMU instruction counts. It checks unique reuse, surviving
@@ -93,6 +93,9 @@ map/reverse helper and must retain the closed pipeline's instruction count;
 `runtime-effects` checks count/value evaluation,
 callback order, and normalization of zero and huge negative counts on both
 targets.
+
+`map-fold` maps and folds the same prebuilt 1,024-element vector 1,024 times.
+It isolates SSA fusion over an ordinary list passed into a function.
 `branch-unique` exercises consuming transformations on mutually exclusive
 paths. `branch-shared` retains the original list after a scalar join, requiring
 a copy only on the mutating path. Both alternate branches over 1,000 iterations

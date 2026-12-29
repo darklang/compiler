@@ -169,6 +169,16 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
   in
   recordPassTiming passTimingRecorder "SSA Optimizations"
     (elapsed () -. ssaOptStart);
+  let ssaBeforeSpecialization, mapFoldWorkers =
+    if options.disableSSAOpt then (ssaBeforeSpecialization, [])
+    else
+      SSAListMapFold.fuse registries.AST_to_SSA.functionIds
+        ssaBeforeSpecialization
+  in
+  (* Preambles and packages register this inventory before compiling callers.
+     Their synthesized closures need to reserve identities across units. *)
+  let initialSSA = initialSSA @ mapFoldWorkers in
+  let ssaBeforeSpecialization = ssaBeforeSpecialization @ mapFoldWorkers in
   let externals =
     if options.disableInlining || FunctionIdMap.isEmpty externalInlineCandidates
     then FunctionIdMap.empty

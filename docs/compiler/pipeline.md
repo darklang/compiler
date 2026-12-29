@@ -25,6 +25,7 @@ The Dark compiler transforms source code through a series of passes, each with a
 | 2.3  | Accumulator helper lowering | `src/passes/anf/optimization/SSAAccumulatorLowering.ml` | SSA → SSA with recursive helpers |
 | 2.4.0 | Generated result output | `src/passes/anf/PrintInsertion.ml`                    | SSA → SSA with output effects                  |
 | 2.4.1 | SSA optimizations     | `src/passes/anf/SSAOptimization.ml`                              | SSA → simplified SSA                           |
+| 2.4.4 | List map/fold fusion  | `src/passes/anf/SSAListMapFold.ml`                                | Single-use mapped lists → one fold over the original list |
 | 2.4.5 | SSA inlining           | `src/passes/anf/SSAInlining.ml`                                 | SSA → SSA                                     |
 | 2.4.6 | Known closure specialization | `src/passes/anf/SSAHigherOrderSpecialization.ml`   | SSA → specialized SSA                         |
 | 2.5  | Direct-call specialization | `src/passes/anf/SSADirectCallSpecialization.ml`             | SSA → specialized SSA                         |
@@ -199,6 +200,12 @@ and devirtualizes capture-free local closures. The string-byte and list-index
 rewrites preserve the corresponding checked-access behavior without temporary
 converted indices or Option values. Block labels are compacted before
 inlining so earlier eliminated branches do not change later block layout.
+
+After copy propagation, a fold that is the only consumer of a mapped
+`List<Int64>` can traverse the original input with a composed callback. Both
+callbacks must have capture-free, total scalar bodies, and the calls must be in
+the same block with no intervening observable operations. The existing fold
+traversal handles the input layout.
 
 ---
 
