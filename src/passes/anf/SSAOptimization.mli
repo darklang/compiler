@@ -1,4 +1,6 @@
 (* SSAOptimization.mli - Simplify typed high-level SSA before specialization. *)
+val useCounts : SSAANF.functionDef -> int ANFConstants.TempMap.t
+
 val optimizeFunctions :
   ANFConstants.optimizeContext ->
   ANFConstants.optimizeOptions ->

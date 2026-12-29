@@ -1,0 +1,10 @@
+// map-fold.dark - Fold repeatedly over mapped elements of the same radix vector.
+let mapFold (xs: List<Int64>) (initial: Int64) : Int64 =
+    let mapped = Stdlib.List.map(xs, (fun x -> x * 3s64 + 1s64)) in
+    Stdlib.List.fold(mapped, initial, (fun acc x -> acc + x))
+
+let loop (xs: List<Int64>) (remaining: Int64) (acc: Int64) : Int64 =
+    if remaining == 0s64 then acc
+    else loop(xs, remaining - 1s64, mapFold(xs, acc))
+
+loop(Stdlib.List.range(1s64, 1024s64), 1024s64, 0s64)

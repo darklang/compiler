@@ -1,0 +1,22 @@
+// list-map-fold.e2e - Preserve left-fold order, sharing, and effects when fusing list passes.
+let mapFold (xs: List<Int64>) : Int64 =
+    let mapped = Stdlib.List.map(xs, (fun x -> x + 1s64)) in
+    Stdlib.List.fold(mapped, 7s64, (fun acc x -> acc * 3s64 + x))
+
+let sharedMap (xs: List<Int64>) : (Int64 * List<Int64>) =
+    let mapped = Stdlib.List.map(xs, (fun x -> x + 1s64)) in
+    let total = Stdlib.List.fold(mapped, 0s64, (fun acc x -> acc + x)) in
+    (total, mapped)
+
+let effectfulMapFold (xs: List<Int64>) : Int64 =
+    let mapped = Stdlib.List.map(xs, (fun x ->
+        let _ = Stdlib.printLine("map") in x + 1s64)) in
+    let initial = let _ = Stdlib.printLine("initial") in 0s64 in
+    Stdlib.List.fold(mapped, initial, (fun acc x ->
+        let _ = Stdlib.printLine("fold") in acc + x))
+
+mapFold([]) = 7s64
+mapFold([1s64, 2s64, 3s64]) = 220s64
+mapFold(Stdlib.List.drop(Stdlib.List.range(1s64, 65s64), 32s64)) = 134807218738971399s64
+sharedMap([1s64, 2s64, 3s64]) = (9s64, [2s64, 3s64, 4s64])
+effectfulMapFold([1s64, 2s64]) = stdout="map\nmap\ninitial\nfold\nfold\n5\n" stderr=""
