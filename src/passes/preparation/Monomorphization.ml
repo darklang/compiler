@@ -1078,7 +1078,8 @@ let replaceTypeAppsInProgramWithRegistry registry program =
       tops
     |> List.fold_left SS.union SS.empty
   in
-  let names = SM.bindings registry |> List.map snd |> Names.of_list in
+  (* The registry includes every inherited specialization. Only this program's
+     type applications and generic references need names in its symbols. *)
   let names =
     SS.fold
       (fun ((name, types) as spec) names ->
@@ -1099,7 +1100,7 @@ let replaceTypeAppsInProgramWithRegistry registry program =
               isIntrinsicTypeAppName name || S.isGenericKeyIntrinsicName name
             then Names.add (S.specName name types) names
             else names)
-      specs names
+      specs Names.empty
   in
   let symbols =
     Names.fold
