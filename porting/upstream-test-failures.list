@@ -1728,7 +1728,6 @@ Darklang.Stdlib.Exec.Tests.selectAfterManyOthersFinish
 Darklang.Stdlib.Exec.Tests.stopARunningProcess
 Darklang.Stdlib.Exec.Tests.stopAnUnknownHandle
 Darklang.Stdlib.Float32.Tests.arithmetic
-Darklang.Stdlib.Float32.Tests.nanAndInfinities
 Darklang.Stdlib.Float32.Tests.roundRejectsInfinity
 Darklang.Stdlib.Float32.Tests.roundRejectsPastInt64
 Darklang.Stdlib.Float32.Tests.storedValuesKeepTheirBits
