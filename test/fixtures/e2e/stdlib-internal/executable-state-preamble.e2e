@@ -1,4 +1,4 @@
 // Access launch state from a separately compiled preamble function.
-let readLaunchState () : Int64 = __raw_get<Int64>(Builtin.__executableState (), 0L)
+let readLaunchState () : Int64 = __raw_get<Int64>(Builtin.__executableState (), 0s64)
 
-readLaunchState () = 1L
+readLaunchState () = 1s64
