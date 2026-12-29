@@ -552,8 +552,6 @@ Darklang.Cli.Tests.SignaturesSeveral.severalFiltersListEach
 Darklang.Cli.Tests.SignaturesSeveral.typesComeAtTheListingLevel
 Darklang.Cli.Tests.SignaturesTraitCalls.callsAreWrittenAsPeopleWriteThem
 Darklang.Cli.Tests.SignaturesTraitCalls.implLinesNameTheTrait
-Darklang.Cli.Tests.StartupMessages.aMissingHashPointsAtAStaleStore
-Darklang.Cli.Tests.StartupMessages.uncaughtErrorSaysWhatAndWhere
 Darklang.Cli.Tests.StdlibTypoRefused.aMissingNameOfYourOwnIsStillSaved
 Darklang.Cli.Tests.StdlibTypoRefused.aMissingStdlibNameRefusesTheSave
 Darklang.Cli.Tests.StdlibTypoRefused.aMissingStdlibNameWithNoNeighbourPointsAtSearch
@@ -673,7 +671,6 @@ Darklang.Cli.Tests.Traces.tracingLogAddsAFieldToTheTrace
 Darklang.Cli.Tests.Traces.unknownSubcommandsAreNamed
 Darklang.Cli.Tests.TracesRendering.Input.missingRequestFields
 Darklang.Cli.Tests.TracesRendering.Input.requestSummary
-Darklang.Cli.Tests.TracesRendering.ReplayReasons.messages
 Darklang.Cli.Tests.UnknownCommand.commandNamesAreUnique
 Darklang.Cli.Tests.UnknownCommand.findCommandSuggestsOnAMiss
 Darklang.Cli.Tests.UnknownCommand.unknownCommandSuggestsAndHelpIsRefused
@@ -1451,7 +1448,6 @@ Darklang.LanguageTools.Tests.Live.dependents
 Darklang.LanguageTools.Tests.NameResolver.bareStdlibFn
 Darklang.LanguageTools.Tests.NameResolver.bareStdlibModuleFn
 Darklang.LanguageTools.Tests.NameResolver.unknownStaysNotFound
-Darklang.PrettyPrinter.Tests.PermissionDenied.denials
 Darklang.PrettyPrinter.Tests.bytesShowAPreview
 Darklang.PrettyPrinter.Tests.collections
 Darklang.PrettyPrinter.Tests.compactDvalKeepsDepth
@@ -1464,7 +1460,6 @@ Darklang.PrettyPrinter.Tests.records
 Darklang.PrettyPrinter.Tests.scalars
 Darklang.PrettyPrinter.Tests.selfCallOutsideAFunction
 Darklang.PrettyPrinter.Tests.stdlibReferences
-Darklang.PrettyPrinter.Tests.trustedCommandRefusals
 Darklang.PrettyPrinter.Tests.widths
 Darklang.SCM.Tests.BranchIdentity.mainDisplaysAsMain
 Darklang.SCM.Tests.BranchIdentity.mainHasNoRow
@@ -1690,7 +1685,6 @@ Darklang.Stdlib.Bytes.Tests.sortOfValuesHoldingBytesRefusesOnATie
 Darklang.Stdlib.Bytes.Tests.sortRefusesBytes
 Darklang.Stdlib.Bytes.Tests.workerCarriesSharedSlice
 Darklang.Stdlib.Bytes.Tests.workerCarriesUnsavedBytes
-Darklang.Stdlib.Cli.Process.Tests.missingProgramsAreErrors
 Darklang.Stdlib.Cli.Process.Tests.timesOut
 Darklang.Stdlib.Cli.Stdin.Tests.Input.bursts
 Darklang.Stdlib.Cli.Stdin.Tests.Input.escapeSequences
@@ -1729,7 +1723,6 @@ Darklang.Stdlib.Exec.Tests.stopAnUnknownHandle
 Darklang.Stdlib.Float32.Tests.arithmetic
 Darklang.Stdlib.Float32.Tests.roundRejectsInfinity
 Darklang.Stdlib.Float32.Tests.roundRejectsPastInt64
-Darklang.Stdlib.Float32.Tests.storedValuesKeepTheirBits
 Darklang.Stdlib.Float32.Tests.truncateRejectsNan
 Darklang.Stdlib.Float64.Tests.ceilingRejectsNan
 Darklang.Stdlib.Float64.Tests.floorRejectsNegativeInfinity
@@ -1746,15 +1739,10 @@ Darklang.Stdlib.HttpClient.Tests.rejectsWrongHeaderType
 Darklang.Stdlib.HttpClient.Tests.sneakyBannedHosts
 Darklang.Stdlib.HttpServer.Tests.getPath
 Darklang.Stdlib.Int64.Tests.multiplyByFloatRaises
-Darklang.Stdlib.Json.Tests.BadTypes.checkedRejects
-Darklang.Stdlib.Json.Tests.BadTypes.checkedRejectsIntKeys
 Darklang.Stdlib.Json.Tests.BadTypes.rejects1
 Darklang.Stdlib.Json.Tests.BadTypes.rejects2
 Darklang.Stdlib.Json.Tests.List.Errors.rejects1
-Darklang.Stdlib.Json.Tests.ParseErrorToString.interpolates
-Darklang.Stdlib.Json.Tests.ParseErrorToString.toStringNeedsNoBranch
 Darklang.Stdlib.Json.Tests.RangedInts.Errors.parseErrors
-Darklang.Stdlib.Json.Tests.Tree.toTree
 Darklang.Stdlib.Json.Tests.UserDefinedAliases.rejects1
 Darklang.Stdlib.Json.Tests.UserDefinedAliases.serialize
 Darklang.Stdlib.List.Tests.IterEffects.doesNotInvokeCallbackForEmptyList
