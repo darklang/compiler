@@ -174,20 +174,21 @@ branch shapes plus the conservative call and observable-field boundaries.
 - partial-redundancy elimination for non-trapping scalar arithmetic and unary
   expressions, translating operands through join phis and placing missing
   computations on the incoming paths that need them. Conditional edges are
-  split when necessary, and path-specific results are merged with SSA phis;
+  split when reuse covers more incoming paths than the new jumps. Path-specific
+  results are merged with SSA phis.
 - barrier-aware exact scalar heap-load reuse through `FloatSqrt`, `FloatAbs`, `FloatNeg`,
   `Int64ToFloat`, `FloatToInt64`, and `FloatToBits` locally, without exporting
   availability into dominated blocks;
 - scalar store-to-load forwarding and overwritten-store elimination for
-  word-aligned slots of fresh, unescaped heap allocations within a block;
+  word-aligned slots of fresh, unescaped heap allocations within a block.
 - bounded recursive-loop unrolling, tail recursion modulo wrapping native
   integer operations or immutable constructors, effect-free call hoisting,
   affine induction reduction, and narrow counted-loop unrolling. An integer
   loop guard can also prove repeated strict upper-bound checks, and a
-  guarded increment-by-one recurrence can prove nonnegativity;
+  guarded increment-by-one recurrence can prove nonnegativity.
 - threading incoming edges through a Boolean phi branch when that edge
   determines the result. Dead branch elimination also bypasses empty
-  regions with a common destination and merges equivalent scalar returns; and
+  regions with a common destination and merges equivalent scalar returns.
 - linear basic-block merging with typed phi repair.
 
 Memory, allocation, ownership, unknown-call, managed-result, and aliasing

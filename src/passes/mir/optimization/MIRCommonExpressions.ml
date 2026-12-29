@@ -328,10 +328,20 @@ let applyPartialRedundancyElimination exitAvailability (cfg : cfg) =
                   (translateCandidate definitions predecessor candidate))
               incoming
           in
-          let available =
-            List.exists (fun (_, _, _, value) -> Option.is_some value) paths
+          (* A split adds a jump on that path. Without profile data, require
+             more reused paths than new jumps before splitting edges. *)
+          let savings =
+            List.fold_left
+              (fun savings (predecessor, _, _, value) ->
+                match value with
+                | Some _ -> savings + 1
+                | None -> (
+                    match (find predecessor blocks).terminator with
+                    | Branch _ -> savings - 1
+                    | _ -> savings))
+              0 paths
           in
-          if List.length paths <> List.length incoming || not available then
+          if List.length paths <> List.length incoming || savings <= 0 then
             apply rest blocks availability nextRegId changed
           else
             let blocks, availability, fresh, sources, redirected =
