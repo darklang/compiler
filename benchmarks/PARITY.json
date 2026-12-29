@@ -12,7 +12,8 @@
       "quick": {
         "status": "comparable"
       },
-      "dark_shared_numeric_text_names_sha256": "bd88e01f9d9ae71247a6a974a7b77224ee6961673e888651ba0d7f63c383160d"
+      "dark_shared_numeric_text_names_sha256": "bd88e01f9d9ae71247a6a974a7b77224ee6961673e888651ba0d7f63c383160d",
+      "dark_rebased_stdlib_traits_sha256": "4c8abe9baaba8627cdc143d142db153a3c0bb32d031d105d27e787ccd22632fb"
     },
     "binary_trees": {
       "status": "comparable",
@@ -25,7 +26,8 @@
       "quick": {
         "status": "comparable"
       },
-      "dark_shared_numeric_text_names_sha256": "fbdb32984d101b89652f4425dbf787eaa864eb8f28f387e25c6c83416e1e7945"
+      "dark_shared_numeric_text_names_sha256": "fbdb32984d101b89652f4425dbf787eaa864eb8f28f387e25c6c83416e1e7945",
+      "dark_rebased_stdlib_traits_sha256": "1e51ae2819c890f98a9045742758e9e29fd87d68f8ad1c7e729201a1f0fc224e"
     },
     "collatz": {
       "status": "comparable",
@@ -38,7 +40,8 @@
       "quick": {
         "status": "comparable"
       },
-      "dark_shared_numeric_text_names_sha256": "af8059ceefeb789850385a73d8f9bc2b5a617fb39eec0313596169b823b59529"
+      "dark_shared_numeric_text_names_sha256": "af8059ceefeb789850385a73d8f9bc2b5a617fb39eec0313596169b823b59529",
+      "dark_rebased_stdlib_traits_sha256": "62dfd9b4c0971d770453c9fdb857dc9823ab26e9cd8bde065cf00fba2270accb"
     },
     "edigits": {
       "status": "comparable",
@@ -52,7 +55,8 @@
         "status": "comparable"
       },
       "dark_shared_collection_names_sha256": "f1db350a3c54b6355a77ecbc6bc3d413f59ed7a26c33a4b5140fade4a7a7e590",
-      "dark_shared_numeric_text_names_sha256": "00248a1b2308a1d5b5463c17af11aba1a5aef948738cf998b5b468fb9d959576"
+      "dark_shared_numeric_text_names_sha256": "00248a1b2308a1d5b5463c17af11aba1a5aef948738cf998b5b468fb9d959576",
+      "dark_rebased_stdlib_traits_sha256": "c51635a1ff0290020af6d1696a4622d8783583740124acdc3b9617fe7c487ae7"
     },
     "factorial": {
       "status": "comparable",
@@ -65,7 +69,8 @@
       "quick": {
         "status": "comparable"
       },
-      "dark_shared_numeric_text_names_sha256": "c5adf572ed51accf2df18ceadb1229f33d4b2e9732724da17630b7679b035449"
+      "dark_shared_numeric_text_names_sha256": "c5adf572ed51accf2df18ceadb1229f33d4b2e9732724da17630b7679b035449",
+      "dark_rebased_stdlib_traits_sha256": "e3c2207d628a334251830b24438c53f4ce005e23b84b952417711aca4c9d8ceb"
     },
     "fannkuch": {
       "status": "comparable",
@@ -79,7 +84,8 @@
         "status": "comparable"
       },
       "dark_shared_collection_names_sha256": "1edd22aef7f854608f67ef936d68b6e0049caa9c9d98f3f5bdad6f2b18bb2683",
-      "dark_shared_numeric_text_names_sha256": "c7c118a2e0a7f428b81b14b632adc6c21fa2d33cfa76a29e601ed06dfab6df31"
+      "dark_shared_numeric_text_names_sha256": "c7c118a2e0a7f428b81b14b632adc6c21fa2d33cfa76a29e601ed06dfab6df31",
+      "dark_rebased_stdlib_traits_sha256": "2d046b646689733b43081b16f92f919b51e460f59b88e895c5e214a6f26c8eb8"
     },
     "fasta": {
       "status": "comparable",
@@ -93,7 +99,8 @@
         "status": "comparable"
       },
       "dark_shared_collection_names_sha256": "582b4d93b38ed7f2dd5278493976da730580bd7c6f3a690b2112e405010d0ac4",
-      "dark_shared_numeric_text_names_sha256": "55ae37802beed6b7ab450eb6523dd5f337cee5d407943f944009b89749319efc"
+      "dark_shared_numeric_text_names_sha256": "55ae37802beed6b7ab450eb6523dd5f337cee5d407943f944009b89749319efc",
+      "dark_rebased_stdlib_traits_sha256": "a1e5898363671e12505e257cca856ecc46e114df48504266a7b28ed945499247"
     },
     "fft": {
       "status": "comparable",
@@ -107,7 +114,8 @@
         "status": "comparable"
       },
       "dark_shared_collection_names_sha256": "7077c879b1326ff3c3f043a637f3b65685292bb040ee786efcefea1b7b705d41",
-      "dark_shared_numeric_text_names_sha256": "5c77f4eef341eaa762d53d3137c315707dcf8b963c55c531873cdd5c85bbc290"
+      "dark_shared_numeric_text_names_sha256": "5c77f4eef341eaa762d53d3137c315707dcf8b963c55c531873cdd5c85bbc290",
+      "dark_rebased_stdlib_traits_sha256": "c48309a5d03a5ca9c18157be7dea7739b11b19d88cc2fb4f868f734a9c16847b"
     },
     "fib": {
       "status": "comparable",
@@ -120,7 +128,8 @@
       "quick": {
         "status": "comparable"
       },
-      "dark_shared_numeric_text_names_sha256": "b3c93d712a79f5f84e9aa4d7ac08fb96d5f3f58c6e152376b9cbef6c4a623404"
+      "dark_shared_numeric_text_names_sha256": "b3c93d712a79f5f84e9aa4d7ac08fb96d5f3f58c6e152376b9cbef6c4a623404",
+      "dark_rebased_stdlib_traits_sha256": "2b6bc7d1266ed861c3f8c8313ee43d3cb5a6cd9793e7e4767ce49cf78a691c61"
     },
     "huffman": {
       "status": "comparable",
@@ -135,7 +144,8 @@
         "status": "comparable"
       },
       "dark_shared_collection_names_sha256": "3e729d037cb42b56cb853723e490f06b6923bd6ba73131d8838592555647c27f",
-      "dark_shared_numeric_text_names_sha256": "94da63d064c52adfbf2eaa0892db440d9ded2ca77bf7018de1bacb86773ed5c7"
+      "dark_shared_numeric_text_names_sha256": "94da63d064c52adfbf2eaa0892db440d9ded2ca77bf7018de1bacb86773ed5c7",
+      "dark_rebased_stdlib_traits_sha256": "cc2a4b4b9865b5b6cd6f9626663f6bc531e5a54ee718809e524b2c5e50c0f7fe"
     },
     "leibniz": {
       "status": "comparable",
@@ -149,7 +159,8 @@
         "status": "comparable"
       },
       "dark_shared_numeric_text_names_sha256": "94f1c5f17830519743be4379fd6f39c56a9872cfa431991e371fb574e11486a8",
-      "dark_shared_negate_trait_sha256": "996abbe1e5a6eae7491a5a0811f60b20fd2546fff22afc180d809e1a41bd4b23"
+      "dark_shared_negate_trait_sha256": "996abbe1e5a6eae7491a5a0811f60b20fd2546fff22afc180d809e1a41bd4b23",
+      "dark_rebased_stdlib_traits_sha256": "3bca9ba49e0911bcbaa1998a495781f26ab9c4ba4ca720371e6c02f9655d840a"
     },
     "mandelbrot": {
       "status": "comparable",
@@ -162,7 +173,8 @@
       "quick": {
         "status": "comparable"
       },
-      "dark_shared_numeric_text_names_sha256": "15a0d7d4e266359f01e548aeceee58ddc047035b589ee5ad88361c50ae96cb33"
+      "dark_shared_numeric_text_names_sha256": "15a0d7d4e266359f01e548aeceee58ddc047035b589ee5ad88361c50ae96cb33",
+      "dark_rebased_stdlib_traits_sha256": "f333927a0394fc4fdba5f4606b895e4811ca0111cbbb242ed9dedc01b5260cf1"
     },
     "matmul": {
       "status": "comparable",
@@ -177,7 +189,8 @@
         "status": "comparable"
       },
       "dark_shared_collection_names_sha256": "ba143ea9997c437ea0f99175d5152dd0ec4f3ea19df299ef3660e7ae6c6f6eb0",
-      "dark_shared_numeric_text_names_sha256": "092b31a0d189ee88b55325cf9db4f938603aca2fb1a17385789092283e0c2aae"
+      "dark_shared_numeric_text_names_sha256": "092b31a0d189ee88b55325cf9db4f938603aca2fb1a17385789092283e0c2aae",
+      "dark_rebased_stdlib_traits_sha256": "5dc9ff8b3237d0fe710ae9a178268d441df7d82a204fb9c1c7e6d624f5df33f7"
     },
     "merkletrees": {
       "status": "comparable",
@@ -190,7 +203,8 @@
       "quick": {
         "status": "comparable"
       },
-      "dark_shared_numeric_text_names_sha256": "63d6b5b88f44f3dbf384a346ebb82ff2d73ee14035f37c37a7f2d9b6e8da2355"
+      "dark_shared_numeric_text_names_sha256": "63d6b5b88f44f3dbf384a346ebb82ff2d73ee14035f37c37a7f2d9b6e8da2355",
+      "dark_rebased_stdlib_traits_sha256": "ebf46137b198fc62d64726afc098f22620e8a22f54c2422038e0a5bd259cb515"
     },
     "myers_diff": {
       "status": "comparable",
@@ -205,7 +219,8 @@
         "status": "comparable"
       },
       "dark_shared_collection_names_sha256": "49b793f4e291f1088b62c63807f54b958fc36fb4683903155998416d33fdda6a",
-      "dark_shared_numeric_text_names_sha256": "3cfbff419c081772122c035d33bb3c550a00e21328c795792037129f90b84f7d"
+      "dark_shared_numeric_text_names_sha256": "3cfbff419c081772122c035d33bb3c550a00e21328c795792037129f90b84f7d",
+      "dark_rebased_stdlib_traits_sha256": "311995a6a0cf37025cb81cd60283ea96e22c9740884986aafcd17bd434a2f2c9"
     },
     "nbody": {
       "status": "comparable",
@@ -218,7 +233,8 @@
       "quick": {
         "status": "comparable"
       },
-      "dark_shared_numeric_text_names_sha256": "6fac43a63b99652954d7f8faf9903f9d00970e294fb5a9bf2fcf0af302b89948"
+      "dark_shared_numeric_text_names_sha256": "6fac43a63b99652954d7f8faf9903f9d00970e294fb5a9bf2fcf0af302b89948",
+      "dark_rebased_stdlib_traits_sha256": "3908d80e1c3b2285dc57b231305a29f2775d9ae0677ecfedc5ca5f290769fec6"
     },
     "nqueen": {
       "status": "comparable",
@@ -231,7 +247,8 @@
       "quick": {
         "status": "comparable"
       },
-      "dark_shared_numeric_text_names_sha256": "31263f748be9747a2a123148ad0c616342a02041c49ee6971d9beaf1611bf4fe"
+      "dark_shared_numeric_text_names_sha256": "31263f748be9747a2a123148ad0c616342a02041c49ee6971d9beaf1611bf4fe",
+      "dark_rebased_stdlib_traits_sha256": "22cb26d546e6f664a83063605db1c1e14564608165c30e6d132eadb637cfba5e"
     },
     "nsieve": {
       "status": "comparable",
@@ -246,7 +263,8 @@
         "status": "comparable"
       },
       "dark_shared_collection_names_sha256": "30560350d05d2f2211be89e4635c513eb49984fd4058ec2ff3f7de158a105f1d",
-      "dark_shared_numeric_text_names_sha256": "d38d4597bdfb12bf6873ec933d19b52bc595574eca23f229dcc000dae45046ff"
+      "dark_shared_numeric_text_names_sha256": "d38d4597bdfb12bf6873ec933d19b52bc595574eca23f229dcc000dae45046ff",
+      "dark_rebased_stdlib_traits_sha256": "91d2da6b681d517ee3be51ff0fffb6e653fa76d3b3d98a0be8ae5b86b2db4e19"
     },
     "pisum": {
       "status": "comparable",
@@ -259,7 +277,8 @@
       "quick": {
         "status": "comparable"
       },
-      "dark_shared_numeric_text_names_sha256": "35866323d530624135e7691ef78b3e097e7935514b461d1507ebbe344d7f7681"
+      "dark_shared_numeric_text_names_sha256": "35866323d530624135e7691ef78b3e097e7935514b461d1507ebbe344d7f7681",
+      "dark_rebased_stdlib_traits_sha256": "495b5bea7e66f50e00ac31a8a443378c892b194dc907c7c803fffd9712cdbb40"
     },
     "primes": {
       "status": "comparable",
@@ -272,7 +291,8 @@
       "quick": {
         "status": "comparable"
       },
-      "dark_shared_numeric_text_names_sha256": "ae2efcf11cb44b6b93d93aab255b7a529cf270227fbd6bb7c13ecb773d46bf92"
+      "dark_shared_numeric_text_names_sha256": "ae2efcf11cb44b6b93d93aab255b7a529cf270227fbd6bb7c13ecb773d46bf92",
+      "dark_rebased_stdlib_traits_sha256": "20a3759ec9dff703b00ebf4704da4a21645cb88a3b278227684911aecbcc37c0"
     },
     "quicksort": {
       "status": "comparable",
@@ -286,7 +306,8 @@
         "status": "comparable"
       },
       "dark_shared_collection_names_sha256": "8d827ea893b75f2575fe8f75a6498da247043ed12807a5f6234505ce3fcd52d9",
-      "dark_shared_numeric_text_names_sha256": "f4f7a4b2549582d75740aaaaaeab3d3c66af2dfbe37d8a251332112ef192a35e"
+      "dark_shared_numeric_text_names_sha256": "f4f7a4b2549582d75740aaaaaeab3d3c66af2dfbe37d8a251332112ef192a35e",
+      "dark_rebased_stdlib_traits_sha256": "20ec77f944d50a2f645a1ae43eeb70812e0dff4395936a27b61e524763ca0f14"
     },
     "raytracer": {
       "status": "comparable",
@@ -299,7 +320,8 @@
       "quick": {
         "status": "comparable"
       },
-      "dark_shared_numeric_text_names_sha256": "cd8ed357d3779a709a0fdb52a79bbd342e49405f536d5c6be88a79397cdb70f9"
+      "dark_shared_numeric_text_names_sha256": "cd8ed357d3779a709a0fdb52a79bbd342e49405f536d5c6be88a79397cdb70f9",
+      "dark_rebased_stdlib_traits_sha256": "9c7706b087ad9d7202cdbcef13685c18d59998a3402c6d68d8a68c492f637de2"
     },
     "regex_lite": {
       "status": "comparable",
@@ -313,7 +335,8 @@
         "status": "comparable"
       },
       "dark_shared_collection_names_sha256": "370162e3118db3bb50740db3691518eb8760eb881c2d8c1d1880efbe6cc8d838",
-      "dark_shared_numeric_text_names_sha256": "3c2ca6082874062ec79858e9c3902aeb3748111bd73adca50c973c58839da16b"
+      "dark_shared_numeric_text_names_sha256": "3c2ca6082874062ec79858e9c3902aeb3748111bd73adca50c973c58839da16b",
+      "dark_rebased_stdlib_traits_sha256": "59e6ed94002421c6a3d532f160de9a1559b1a53d4c2bcead81c448ec5e7710db"
     },
     "spectral_norm": {
       "status": "comparable",
@@ -327,7 +350,8 @@
         "status": "comparable"
       },
       "dark_shared_collection_names_sha256": "66c71110fc5f477ad66ca51191ee17fc632c794568820962c112b1b301a756f0",
-      "dark_shared_numeric_text_names_sha256": "036da994d76514feb1f4703fa03d2d901a3d408f7a981efc4b9c40ff7ed99df0"
+      "dark_shared_numeric_text_names_sha256": "036da994d76514feb1f4703fa03d2d901a3d408f7a981efc4b9c40ff7ed99df0",
+      "dark_rebased_stdlib_traits_sha256": "15df9d6ef56e7a7b9168b44f5afa9f95f69997967a9f05d2b057548a782c7f71"
     },
     "string_equality": {
       "status": "comparable",
@@ -340,7 +364,8 @@
       "quick": {
         "status": "comparable"
       },
-      "dark_shared_numeric_text_names_sha256": "b04c595fabcdf2c044675b05177cabdd63a964039f31da9f0e89132a88ccec34"
+      "dark_shared_numeric_text_names_sha256": "b04c595fabcdf2c044675b05177cabdd63a964039f31da9f0e89132a88ccec34",
+      "dark_rebased_stdlib_traits_sha256": "1568e94da8f1d65049538c13e8784e12f639033be90a0979d8b85b1363e630e9"
     },
     "sum_to_n": {
       "status": "comparable",
@@ -353,7 +378,8 @@
       "quick": {
         "status": "comparable"
       },
-      "dark_shared_numeric_text_names_sha256": "077c03f1202782a780d6b65bf4f77625a666aa23b90fe8acf59156117a2295ec"
+      "dark_shared_numeric_text_names_sha256": "077c03f1202782a780d6b65bf4f77625a666aa23b90fe8acf59156117a2295ec",
+      "dark_rebased_stdlib_traits_sha256": "6d207568f4020afbeed52461659d3c3417d6d723449ca40321d27f194c0ad3be"
     },
     "tak": {
       "status": "comparable",
@@ -366,7 +392,8 @@
       "quick": {
         "status": "comparable"
       },
-      "dark_shared_numeric_text_names_sha256": "e4d60d420862578325414fad81a0194b1e2f79df6abeb94a58dfd96c25fd7fa7"
+      "dark_shared_numeric_text_names_sha256": "e4d60d420862578325414fad81a0194b1e2f79df6abeb94a58dfd96c25fd7fa7",
+      "dark_rebased_stdlib_traits_sha256": "a6cf687fcaf9717368d8ab1166f5f45089f8eab84d2ec11c4a5e9133b38daa96"
     },
     "tinytemplate": {
       "status": "comparable",
@@ -381,7 +408,8 @@
         "status": "comparable"
       },
       "dark_shared_collection_names_sha256": "5069bffd0e53c108388d34c041bd270528928b765157e4773ea0dee00c65718a",
-      "dark_shared_numeric_text_names_sha256": "b6378279ea2e722887285044f3e7edbb22867554db5092bb0dbcbe40410b383c"
+      "dark_shared_numeric_text_names_sha256": "b6378279ea2e722887285044f3e7edbb22867554db5092bb0dbcbe40410b383c",
+      "dark_rebased_stdlib_traits_sha256": "17ea551ec1604be08a8a5bb99a1ca43eb77419f71b75ad614072483d2df20437"
     },
     "warden": {
       "status": "comparable",
@@ -396,7 +424,8 @@
         "status": "comparable"
       },
       "dark_shared_collection_names_sha256": "d4c5e638ced8a7d643650f346bc40662b0404c692fb15227ee9ed8bbd0d687d6",
-      "dark_shared_numeric_text_names_sha256": "e2237e679359afa7a71f1ffdafcf59b99ed68ffb00d7d8a396eeca3894a75701"
+      "dark_shared_numeric_text_names_sha256": "e2237e679359afa7a71f1ffdafcf59b99ed68ffb00d7d8a396eeca3894a75701",
+      "dark_rebased_stdlib_traits_sha256": "bd7f0724b2b4bdb4176be113a4e2bb48912ed453ffeeeb6e02e36c880c1e249b"
     }
   }
 }
