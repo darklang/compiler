@@ -389,12 +389,15 @@ let resolvedName element =
   | _ ->
       Error ("Invalid package name resolution: " ^ Yojson.Raw.to_string element)
 
-let recordedTarget = function
+let recordedChoice = function
   | None -> Ok None
   | Some choice -> (
       let* kind, fields = enumCase choice in
       match kind, fields with
-      | "Unknown", [] | "FromTypeParam", [ _ ] -> Ok None
+      | "Unknown", [] -> Ok None
+      | "FromTypeParam", [ param ] ->
+          let+ param = stringValue param in
+          Some (HostedTraitCalls.FromTypeParam param)
       | "Chosen", [ resolved ] -> (
           match tryField "name" resolved with
           | None -> Error "Saved trait method is missing its function hash"
@@ -405,8 +408,15 @@ let recordedTarget = function
                 | None | Some `Null -> Ok None
                 | Some location -> Result.map Option.some (locationName location)
               in
-              Some { HostedTraitCalls.hash; location })
+              Some (HostedTraitCalls.Chosen { HostedTraitCalls.hash; location })
+          )
       | _ -> Error "Invalid saved trait method choice")
+
+let recordedTarget element =
+  let+ choice = recordedChoice element in
+  match choice with
+  | Some (HostedTraitCalls.Chosen target) -> Some target
+  | _ -> None
 
 let nameChoice element =
   if Option.is_some (writtenBuiltin element) then None
@@ -692,19 +702,23 @@ let packageFunctionRef element =
 
 let rec renderExprWithSaved saved reference parameters selfName element =
   let recurse = renderExprWithSaved saved reference parameters selfName in
-  let named callee =
+  let named callee bounds =
     let* name = resolvedName callee in
-    let* target = recordedTarget (nameChoice callee) in
-    match target with None -> reference callee name | Some target -> saved name target
+    let* choice = recordedChoice (nameChoice callee) in
+    match choice with
+    | None -> reference callee bounds name
+    | Some choice ->
+        let+ target = saved name choice in
+        Option.value ~default:name target
   in
   let infix operator choice =
     let* text, methodName = infixInfo operator in
-    let* target = recordedTarget choice in
-    match methodName, target with
+    let* choice = recordedChoice choice in
+    match (methodName, choice) with
     | _, None -> Ok (text, None)
-    | Some methodName, Some target ->
-        let+ name = saved methodName target in
-        (text, Some name)
+    | Some methodName, Some choice ->
+        let+ target = saved methodName choice in
+        (text, target)
     | None, Some _ -> Error "Saved trait choice on an operator without a trait"
   in
   let renderMany = ResultList.mapResults recurse in
@@ -770,7 +784,7 @@ let rec renderExprWithSaved saved reference parameters selfName element =
                   | _ -> None)
               | _ -> None
             in
-            let* chosen = recordedTarget choice in
+            let* chosen = recordedChoice choice in
             let value = match chosen with None -> implicitDisplayArgument expr | Some _ -> expr in
             let+ text = recurse value in
             "{" ^ text ^ "}"
@@ -788,9 +802,10 @@ let rec renderExprWithSaved saved reference parameters selfName element =
       | None -> Error "Invalid package argument index")
   | "ESelf", [ _ ] -> Ok selfName
   | "EValue", [ _; name ] -> resolvedName name
-  | "EFnName", [ _; name ] | "EFnName", [ _; name; _ ] -> named name
-  | "EFnName", [ _; name; _; typeArgs ] ->
-      let* name = named name in
+  | "EFnName", [ _; name ] -> named name []
+  | "EFnName", [ _; name; bounds ] -> named name (arrayItems bounds)
+  | "EFnName", [ _; name; bounds; typeArgs ] ->
+      let* name = named name (arrayItems bounds) in
       typedName name typeArgs
   | "EList", [ _; values ] ->
       let+ values = renderMany (arrayItems values) in
@@ -850,8 +865,9 @@ let rec renderExprWithSaved saved reference parameters selfName element =
       let* name, fields = enumCase fn in
       let* callee =
         match (name, fields) with
-        | "EFnName", ([ _; name ] | [ _; name; _ ] | [ _; name; _; _ ]) ->
-            named name
+        | "EFnName", [ _; name ] -> named name []
+        | "EFnName", ([ _; name; bounds ] | [ _; name; bounds; _ ]) ->
+            named name (arrayItems bounds)
         | _ -> Result.map (fun fn -> "(" ^ fn ^ ")") (recurse fn)
       in
       application callee typeArgs args
@@ -949,9 +965,9 @@ let rec renderExprWithSaved saved reference parameters selfName element =
             (match methodName with
             | None -> "(" ^ op ^ ") (" ^ argument ^ ")"
             | Some name -> name ^ "(" ^ argument ^ ")")
-        | "EPipeFnCall", [ _; name; typeArgs; args ]
-        | "EPipeFnCall", [ _; name; typeArgs; args; _ ] ->
-            let* name = named name in
+        | "EPipeFnCall", _ :: name :: typeArgs :: args :: bounds ->
+            let bounds = List.concat_map arrayItems bounds in
+            let* name = named name bounds in
             if arrayItems args = [] then typedName name typeArgs
             else application name typeArgs args
         | "EPipeEnum", [ _; name; caseName; values ] ->
@@ -972,7 +988,10 @@ let rec renderExprWithSaved saved reference parameters selfName element =
   | _ -> unreadExpression name fields
 
 let renderExpr parameters selfName element =
-  renderExprWithSaved (fun name _ -> Ok name) (fun _ name -> Ok name) parameters selfName element
+  renderExprWithSaved
+    (fun _ _ -> Ok None)
+    (fun _ _ name -> Ok name)
+    parameters selfName element
 
 let parseLocatedEntity kind hash json =
   try
@@ -1044,13 +1063,18 @@ let recordedDependencies json =
   try Result.map distinct (collect (parse json))
   with ex -> Error ("Invalid saved trait choices: " ^ message ex)
 
-let retainedFunctionDependencies json =
+let retainedFunctionDependencies ~retained json =
   let rec collect element =
     let reference =
       match element with
-      | `Assoc [ ("EFnName", `List (_ :: name :: _)) ]
-      | `Assoc [ ("EPipeFnCall", `List (_ :: name :: _)) ]
-        when Option.is_none (writtenBuiltin name) ->
+      | `Assoc [ ("EFnName", `List (_ :: name :: bounds :: _)) ]
+      | `Assoc [ ("EPipeFnCall", `List [ _; name; _; _; bounds ]) ]
+        when (retained || arrayItems bounds <> [])
+             && Option.is_none (writtenBuiltin name) ->
+          packageFunctionRef name
+      | `Assoc [ ("EFnName", `List [ _; name ]) ]
+      | `Assoc [ ("EPipeFnCall", `List [ _; name; _; _ ]) ]
+        when retained && Option.is_none (writtenBuiltin name) ->
           packageFunctionRef name
       | _ -> Ok None
     in
@@ -1066,6 +1090,62 @@ let retainedFunctionDependencies json =
   in
   try Result.map distinct (collect (parse json))
   with ex -> Error ("Invalid saved function references: " ^ message ex)
+
+type boundChoice = {
+  parameter : string;
+  traitHash : string;
+  method_ : string;
+  choice : HostedTraitCalls.choice;
+}
+
+type profileEntry = {
+  parameter : string;
+  traitHash : string;
+  method_ : string;
+  traitName : string;
+  target : HostedTraitCalls.target;
+}
+
+let boundChoice element =
+  match
+    ( tryField "param" element,
+      tryField "trait_" element,
+      tryField "method_" element )
+  with
+  | Some param, Some traitHash, Some method_ ->
+      let* parameter = stringValue param in
+      let* traitHash = parseHashJson (Yojson.Raw.to_string traitHash) in
+      let* method_ = stringValue method_ in
+      let+ choice = recordedChoice (tryField "choice" element) in
+      Option.map
+        (fun choice -> { parameter; traitHash; method_; choice })
+        choice
+  | _ -> Error "Invalid saved generic bound"
+
+let boundTraits entity =
+  match tryField "entity" (parse entity.json) with
+  | None -> []
+  | Some value ->
+      let bounds =
+        Option.fold ~none:[] ~some:arrayItems (tryField "bounds" value)
+      in
+      List.filter_map
+        (fun bound ->
+          let parameter =
+            Option.bind (tryField "param" bound) (fun value ->
+                Result.to_option (stringValue value))
+          in
+          let trait_ =
+            Option.bind (tryField "trait_" bound) (tryField "trait_")
+          in
+          let resolved = Option.bind trait_ (tryField "resolved") in
+          match (parameter, Option.map enumCase resolved) with
+          | Some parameter, Some (Ok ("Ok", [ value ])) ->
+              Option.map
+                (fun (hash, name) -> ((parameter, hash), name))
+                (tryPackageHash value)
+          | _ -> None)
+        bounds
 
 let renderTraitRef value =
   match (tryField "trait_" value, tryField "typeArgs" value) with
@@ -1342,7 +1422,7 @@ let renderEntityWithSaved saved reference entity =
     Error ("Could not render package " ^ entity.location ^ ": " ^ message ex)
 
 let renderEntity entity =
-  renderEntityWithSaved (fun name _ -> Ok name) (fun _ name -> Ok name) entity
+  renderEntityWithSaved (fun _ _ -> Ok None) (fun _ _ name -> Ok name) entity
 
 let candidatePrefixes isKnownName names =
   names
@@ -1730,9 +1810,8 @@ let resolveNames config resolutionEnv knownTraits packageLocations names =
                 let* dependencies = dependencyRefs entity.json in
                 let* targets = recordedDependencies entity.json in
                 let* functionDependencies =
-                  match caller with
-                  | None -> Ok []
-                  | Some _ -> retainedFunctionDependencies entity.json
+                  retainedFunctionDependencies ~retained:(Option.is_some caller)
+                    entity.json
                 in
                 let retainedHashes =
                   List.fold_left
@@ -1880,36 +1959,184 @@ let resolveNames config resolutionEnv knownTraits packageLocations names =
         reach StringOrder.Set.empty (roots @ savedDependencies)
       in
       let methods = ref [] and methodCount = ref 0 in
-      let render ?(retained = false) entity =
-        let caller = entity.location ^ "@" ^ entity.hash in
-        let savedName hash =
-          match StringOrder.Map.find_opt hash saved with
-          | None -> Error (caller ^ ": missing saved function " ^ hash)
-          | Some entity -> Ok (HostedTraitCalls.targetName entity.location hash)
+      let instances = ref StringOrder.Map.empty and pendingInstances = ref [] in
+      let savedBounds = ref [] in
+      let savedName caller hash =
+        match StringOrder.Map.find_opt hash saved with
+        | None -> Error (caller ^ ": missing saved function " ^ hash)
+        | Some entity -> Ok (HostedTraitCalls.targetName entity.location hash)
+      in
+      let newMethod caller methodName (target : HostedTraitCalls.target) =
+        let+ targetName = savedName caller target.HostedTraitCalls.hash in
+        let marker = HostedTraitCalls.marker !methodCount in
+        incr methodCount;
+        { HostedTraitCalls.marker; methodName; target; targetName; caller }
+      in
+      let genericInstance caller entity profile =
+        let key (entry : profileEntry) =
+          ( entry.parameter,
+            entry.traitHash,
+            entry.method_,
+            entry.target.HostedTraitCalls.hash )
         in
-        let reference reference name =
-          if not retained || Option.is_some (writtenBuiltin reference) then Ok name
+        let profile =
+          List.sort_uniq
+            (fun left right -> Stdlib.compare (key left) (key right))
+            profile
+        in
+        let parts =
+          List.map
+            (fun (entry : profileEntry) ->
+              `List
+                (List.map
+                   (fun text -> `String text)
+                   [
+                     entry.parameter;
+                     entry.traitHash;
+                     entry.method_;
+                     entry.target.HostedTraitCalls.hash;
+                   ]))
+            profile
+        in
+        let identity =
+          Yojson.Safe.to_string (`List (`String entity.hash :: parts))
+        in
+        let instance = HostedTraitCalls.instanceName entity.location identity in
+        match StringOrder.Map.find_opt instance !instances with
+        | Some existing when existing = identity -> Ok instance
+        | Some _ ->
+            Error (caller ^ ": saved trait specialization identity collision")
+        | None ->
+            let* bindings =
+              ResultList.mapResults
+                (fun (entry : profileEntry) ->
+                  let+ methodCall =
+                    newMethod caller
+                      (entry.traitName ^ "." ^ entry.method_)
+                      entry.target
+                  in
+                  {
+                    HostedTraitCalls.parameter = entry.parameter;
+                    traitName = entry.traitName;
+                    methodCall;
+                  })
+                profile
+            in
+            instances := StringOrder.Map.add instance identity !instances;
+            savedBounds :=
+              { HostedTraitCalls.instance; bindings } :: !savedBounds;
+            pendingInstances :=
+              ({ entity with location = instance }, profile)
+              :: !pendingInstances;
+            Ok instance
+      in
+      let render ?(retained = false) ?(profile = []) entity =
+        let methodSnapshot, countSnapshot = (!methods, !methodCount) in
+        let instancesSnapshot, pendingSnapshot =
+          (!instances, !pendingInstances)
+        in
+        let boundsSnapshot = !savedBounds in
+        let caller = entity.location ^ "@" ^ entity.hash in
+        let choose methodName = function
+          | HostedTraitCalls.Chosen target -> Some target
+          | HostedTraitCalls.FromTypeParam param ->
+              List.find_map
+                (fun (entry : profileEntry) ->
+                  if
+                    entry.parameter = param
+                    && entry.traitName ^ "." ^ entry.method_ = methodName
+                  then Some entry.target
+                  else None)
+                profile
+        in
+        let mark methodName choice =
+          match choose methodName choice with
+          | None -> Ok None
+          | Some target ->
+              let+ methodCall = newMethod caller methodName target in
+              methods := methodCall :: !methods;
+              Some methodCall.HostedTraitCalls.marker
+        in
+        let reference reference bounds name =
+          if
+            ((not retained) && bounds = [])
+            || Option.is_some (writtenBuiltin reference)
+          then Ok name
           else
             let* target = packageFunctionRef reference in
-            match target with None -> Ok name | Some target -> savedName target.HostedTraitCalls.hash
+            match target with
+            | None -> Ok name
+            | Some target when bounds = [] ->
+                savedName caller target.HostedTraitCalls.hash
+            | Some target -> (
+                let hash = target.HostedTraitCalls.hash in
+                match StringOrder.Map.find_opt hash saved with
+                | None ->
+                    Error (caller ^ ": missing saved generic function " ^ hash)
+                | Some callee -> (
+                    let* choices = ResultList.mapResults boundChoice bounds in
+                    let traits = boundTraits callee in
+                    let* evidence =
+                      choices |> List.filter_map Fun.id
+                      |> ResultList.mapResults (fun (choice : boundChoice) ->
+                          let target =
+                            match choice.choice with
+                            | HostedTraitCalls.Chosen target -> Some target
+                            | HostedTraitCalls.FromTypeParam outer ->
+                                List.find_map
+                                  (fun (entry : profileEntry) ->
+                                    if
+                                      entry.parameter = outer
+                                      && entry.traitHash = choice.traitHash
+                                      && entry.method_ = choice.method_
+                                    then Some entry.target
+                                    else None)
+                                  profile
+                          in
+                          match target with
+                          | None -> Ok None
+                          | Some target -> (
+                              match
+                                List.assoc_opt
+                                  (choice.parameter, choice.traitHash)
+                                  traits
+                              with
+                              | None ->
+                                  Error
+                                    (caller
+                                   ^ ": saved trait choice does not match a \
+                                      bound of " ^ name)
+                              | Some traitName ->
+                                  Ok
+                                    (Some
+                                       {
+                                         parameter = choice.parameter;
+                                         traitHash = choice.traitHash;
+                                         method_ = choice.method_;
+                                         traitName;
+                                         target;
+                                       })))
+                    in
+                    match List.filter_map Fun.id evidence with
+                    | [] -> savedName caller hash
+                    | evidence -> genericInstance caller callee evidence))
         in
-        let mark methodName (target : HostedTraitCalls.target) =
-          let+ targetName = savedName target.HostedTraitCalls.hash in
-          let marker = HostedTraitCalls.marker !methodCount in
-          incr methodCount;
-          methods := { HostedTraitCalls.marker; methodName; target; targetName; caller } :: !methods;
-          marker
-        in
-        renderEntityWithSaved mark reference entity
+        match renderEntityWithSaved mark reference entity with
+        | Ok _ as result -> result
+        | Error _ as result ->
+            methods := methodSnapshot;
+            methodCount := countSnapshot;
+            instances := instancesSnapshot;
+            pendingInstances := pendingSnapshot;
+            savedBounds := boundsSnapshot;
+            result
       in
       let* rendered =
         ResultList.mapResults
           (fun entity ->
-            let before = !methods in
             match render entity with
             | Ok source -> Ok (Some source)
             | Error _ when not (StringOrder.Set.mem entity.hash needed) ->
-                methods := before;
                 Ok None
             | Error message -> Error message)
           entities
@@ -1994,7 +2221,20 @@ let resolveNames config resolutionEnv knownTraits packageLocations names =
                 })
           aliases
       in
-      Ok (List.filter_map Fun.id rendered @ aliasSources @ savedSources, List.rev !methods))
+      let rec renderInstances sources =
+        match !pendingInstances with
+        | [] -> Ok (List.rev sources)
+        | (entity, profile) :: rest ->
+            pendingInstances := rest;
+            let* source = render ~retained:true ~profile entity in
+            renderInstances (source :: sources)
+      in
+      let* instances = renderInstances [] in
+      Ok
+        ( List.filter_map Fun.id rendered
+          @ aliasSources @ savedSources @ instances,
+          List.rev !methods,
+          List.rev !savedBounds ))
 
 let resolveWritten ~knownTraits ~packageLocations config resolutionEnv units =
   let* names = WrittenSource.qualifiedNames units in

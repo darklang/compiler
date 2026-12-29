@@ -191,6 +191,18 @@ let[@warning "-4"] checkNamed ?(receiverValue = false) checkExpression
               (C.GenericFuncRef
                  (signature.id, C.checkedTypeArgs types, C.checkedType typ)))
   | Some signature ->
+      let checkedSymbols = WrittenCheckingState.symbols symbols in
+      let signature =
+        match C.functionName signature.id checkedSymbols with
+        | None -> signature
+        | Some name ->
+            let bounds =
+              TraitResolution.unsavedBounds
+                (C.traitCatalog checkedSymbols)
+                name signature.bounds
+            in
+            { signature with bounds }
+      in
       let signature, symbols = instantiateSignature signature symbols in
       let normalizedArgs =
         match (signature.parameters, args) with

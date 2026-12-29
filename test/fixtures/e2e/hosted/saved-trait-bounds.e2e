@@ -1,0 +1,5 @@
+// Both callers specialize the same generic function at Int64 with different saved methods.
+(SavedGeneric.old(1), SavedGeneric.current(1), SavedGeneric.show(1)) = ("old", "current", "current")
+SavedGeneric.viaPipe(1) = "old"
+SavedGeneric.viaValue(1) = "old"
+SavedGeneric.bad(1) = compileerror="Trait method signature mismatch"

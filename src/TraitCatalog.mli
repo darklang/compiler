@@ -19,6 +19,12 @@ type savedMethod = {
   target : methodSignature;
 }
 
+type savedBound = {
+  obligation : obligation;
+  methods : savedMethod list;
+  complete : bool;
+}
+
 type dispatch = {
   traitName : string;
   methodName : string;
@@ -39,6 +45,7 @@ type t = {
   dispatches : dispatch StringOrder.Map.t;
   implementations : implementation StringOrder.Map.t;
   functionBounds : (string list * obligation list) StringOrder.Map.t;
+  savedBounds : savedBound list StringOrder.Map.t;
   typeBounds : (string list * obligation list) StringOrder.Map.t;
   (* A type declared with the same content as another, to that other. *)
   sameTypes : string StringOrder.Map.t;

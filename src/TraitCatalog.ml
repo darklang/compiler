@@ -21,6 +21,12 @@ type savedMethod = {
   target : methodSignature;
 }
 
+type savedBound = {
+  obligation : obligation;
+  methods : savedMethod list;
+  complete : bool;
+}
+
 type dispatch = {
   traitName : string;
   methodName : string;
@@ -41,6 +47,7 @@ type t = {
   dispatches : dispatch M.t;
   implementations : implementation M.t;
   functionBounds : (string list * obligation list) M.t;
+  savedBounds : savedBound list M.t;
   typeBounds : (string list * obligation list) M.t;
   sameTypes : string M.t;
 }
@@ -50,6 +57,7 @@ let empty =
     dispatches = M.empty;
     implementations = M.empty;
     functionBounds = M.empty;
+    savedBounds = M.empty;
     typeBounds = M.empty;
     sameTypes = M.empty;
   }
@@ -72,6 +80,7 @@ let merge source target =
     dispatches = mergeMap source.dispatches target.dispatches;
     implementations = mergeMap source.implementations target.implementations;
     functionBounds = mergeMap source.functionBounds target.functionBounds;
+    savedBounds = mergeMap source.savedBounds target.savedBounds;
     typeBounds = mergeMap source.typeBounds target.typeBounds;
     sameTypes = mergeMap source.sameTypes target.sameTypes;
   }
