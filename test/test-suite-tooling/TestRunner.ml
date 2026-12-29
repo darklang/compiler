@@ -939,6 +939,10 @@ let runTestsWithProgressReporter completedTestReporter args =
           tests = SyntaxTestRunner.tests syntaxTestFiles;
         };
         { F.name = "E2E Format Tests"; tests = E2EFormatTests.tests };
+        {
+          F.name = "Source Selection Tests";
+          tests = SourceSelectionTests.tests stdlib;
+        };
       |]
     in
 
