@@ -3,110 +3,52 @@
 This document distinguishes Dark's public dictionary contract from the native
 HAMT that implements it.
 
-## Semantic baseline
-
-The original comparison baseline is `darklang/dark@04fbe9dcc995c6188757d583e273cbd30a3e2d3d`.
-See [dictionary compatibility](../../compatibility/stdlib/dicts.md) for the
-subsequent structural-key contract and source annotations for current support.
-
-The interpreter's F# Builtins Dict module and packaged `dict.dark` define the
-language-visible contract. Ahead-of-time compilation and the HAMT layout are
-compiler implementation details.
-
-Current source evidence at the compiler comparison point is
-`packages/darklang/stdlib/dict.dark:9-216` for the public wrappers and ordered
-higher-order operations, `packages/darklang/stdlib/dict/__hamt.dark:10-60` for the
-private generic storage boundary, `src/frontend/interpreter/Parser.ml:2034-2035`
-for the empty value, `src/frontend/checking/EqualityHelpers.ml`
-for content equality, `src/frontend/ValueRendering.ml`
-for canonical rendering, and `src/DarkStdlib.ml:145-166` for the raw
-internal intrinsics. Interpreter evidence at the pinned revision is
-`packages/darklang/stdlib/dict.dark:4-127`,
-`backend/src/Builtins/Builtins.Pure/Libs/Dict.fs:18-306`, and
-`backend/testfiles/execution/stdlib/dict.dark:1-176`. The focused compiler cases
-are in `test/fixtures/e2e/stdlib-internal/builtins/dict_parity.e2e`, including an error-producing `iter`
-callback that makes first-visited-key order observable.
-
 ## Public type and literals
 
-Source programs expose only a String-keyed, one-parameter type:
+`Dict<Key, Value>` specifies a key type and a value type. For example, a
+dictionary indexed by `Int64` can pass its keys directly to `Stdlib.Dict.get`
+and `Stdlib.Dict.set`.
 
 ```dark
-Dict<Int64>
+let names: Dict<Int64, String> = Dict { 42s64: "answer", 7s64: "days" } in
+Stdlib.Dict.get(names, 42s64)
 ```
 
-`Dict<K, V>`, non-String public keys, and two-type-argument Dict calls are
-compile-time errors. The compiler retains `TDict(keyType, valueType)` internally
-because native HAMT helpers are monomorphized over both components.
+This returns `Some("answer")`. Use `Dict { }` for an empty literal and
+`Dict { "Content-Length": "0", "": "empty key" }` for String keys. Entries use
+the same key and value types throughout a dictionary. Literals evaluate entries
+in source order and keep the last value for an equal key.
 
-Dictionary literals are distinct from records:
-
-```dark
-Dict { }
-Dict { name = "dark"; ``Content-Length`` = "0"; ___ = "empty key" }
-```
-
-Backticks quote non-identifier keys and `___` spells the empty String key.
-Literal entries are evaluated in source order. Duplicate literal keys and mixed
-value types are rejected statically.
+The public API also accepts admissible structural keys, such as tuples and lists.
+JSON object conversion uses String keys.
 
 ## Public `Stdlib.Dict` surface
 
-`Stdlib.Dict.empty` is a polymorphic module value, not a function. The complete
-public callable surface is:
-
-```dark
-let isEmpty (dict: Dict<a>) : Bool
-let singleton (key: String) (value: a) : Dict<a>
-let size (dict: Dict<a>) : Int
-let get (dict: Dict<a>) (key: String) : Option<a>
-let set (dict: Dict<a>) (key: String) (value: a) : Dict<a>
-let setOverridingDuplicates (dict: Dict<a>) (key: String) (value: a) : Dict<a>
-let remove (dict: Dict<a>) (key: String) : Dict<a>
-let merge (left: Dict<a>) (right: Dict<a>) : Dict<a>
-let keys (dict: Dict<a>) : List<String>
-let values (dict: Dict<a>) : List<a>
-let toList (dict: Dict<a>) : List<(String * a)>
-let fromListOverwritingDuplicates (entries: List<(String * a)>) : Dict<a>
-let fromList (entries: List<(String * a)>) : Option<Dict<a>>
-let member (dict: Dict<a>) (key: String) : Bool
-let map (dict: Dict<a>) (fn: String -> a -> b) : Dict<b>
-let iter (dict: Dict<a>) (fn: String -> a -> Unit) : Unit
-let filter (dict: Dict<a>) (fn: String -> a -> Bool) : Dict<a>
-let filterMap (dict: Dict<a>) (fn: String -> a -> Option<b>) : Dict<b>
-```
-
-The former compiler-only public names `entries`, `fold`, and `getOrDefault`
-are not registered. Their implementation equivalents remain private where the
-compiler needs them.
+`Stdlib.Dict.empty` is a polymorphic module value. Constructors such as
+`singleton` and `fromList` infer the key and value types from their arguments.
+Lookup and update operations take keys of the dictionary's key type. `keys`
+returns a list of that type. The callbacks to `map`, `iter`, `filter`, and
+`filterMap` receive the key before the value.
 
 ## Observable behavior
 
-- `set` and `setOverridingDuplicates` replace an existing value.
-- `fromList` returns a Dict and the last occurrence of a key wins.
-- `fromListOverwritingDuplicates` returns a Dict and the last occurrence wins.
-- `merge` is right-biased; removing an absent key is a no-op.
-- `get` returns `Some(value)` or `None`.
-- traversal, rendering, equality, and higher-order callbacks all use the same
-  ordinal String-key ordering. HAMT bitmap shape, collision layout, insertion
-  history, and structural sharing are not observable.
-- equality compares entry counts, String key sets, and values using the
-  concrete value type's existing equality semantics.
-- rendering produces `Dict { key = renderedValue; ... }`, including for empty
-  and nested dictionaries.
-
-The compiler intentionally reports statically knowable key, value, generic
-arity, and callback-shape errors during AOT type checking. This differs from
-the interpreter's runtime diagnostic timing and wording. Duplicate `set` with
-a dynamic key remains language-visible at runtime and is emitted safely on
-both native architectures.
+- `set`, `setOverridingDuplicates`, `fromList`, and
+  `fromListOverwritingDuplicates` keep the last value for an equal key.
+- `merge` keeps the right-hand value where both dictionaries contain a key.
+  Removing an absent key has no effect.
+- `get` returns `Some(value)` for a present key and `None` for an absent key.
+- Public traversal and rendering use canonical key order. String keys are ordered
+  by Unicode code point.
+- Equality compares entry counts and key membership, then compares the
+  corresponding values using their ordinary equality semantics.
 
 ## Private generic HAMT
 
-`packages/darklang/stdlib/dict/__hamt.dark` remains a generic persistent Hash Array
-Mapped Trie. Compiler-owned consumers such as Unicode tables use private
-`Stdlib.Dict.__*` helpers for Int64 and other key types. User code cannot name
-these helpers.
+The public operations and compiler-owned consumers share the generic
+persistent hash array mapped trie (HAMT) in
+[`__hamt.dark`](../../../packages/darklang/stdlib/dict/__hamt.dark).
+The compiler represents a dictionary as `TDict(keyType, valueType)` and
+specializes native helpers for both types.
 
 The private representation has four root tags:
 
@@ -115,9 +57,9 @@ The private representation has four root tags:
 - `2`: leaf containing key, value, and refcount
 - `3`: full-hash collision node containing inline key/value pairs and refcount
 
-Hashes are consumed six bits at a time, giving 64-way branching. Updates copy
-only the modified path and retain shared children. Collision nodes, generic
-hash/equality specializations, and typed retain/release plans remain intact.
+Hashes are consumed six bits at a time, giving 64-way branching. Updates
+share unaffected children and copy nodes on the modified path when needed.
+Uniquely owned nodes can be updated in place.
 
 ### Native layouts
 
@@ -148,6 +90,5 @@ The contract is anchored in:
   architecture tests for private generic-key, collision, sharing, and ownership
   behavior
 
-Performance differences from the interpreter are not parity requirements
-unless they alter observable behavior. The compiler continues to use the HAMT;
-it does not replace it with the interpreter's F# `Map` representation.
+The interpreter implements dictionaries with F# `Map`. The interpreter and
+native HAMT share the language-visible dictionary semantics.
