@@ -17,6 +17,7 @@ type selfTail =
   | Plain
   | RedirectTo of AST.functionId * Set.t
   | OwningEntry of AST.functionId
+  | ConsumingEntry of AST.functionId
 
 type definitions = {
   operations : A.cExpr M.t;
@@ -744,17 +745,30 @@ let ownedParams ?(ownListWalks = false) ctx frontier (func : S.functionDef) =
      frontier func)
     .ownedParams
 
-let insertBlockLocalOperations ~ownListWalks ctx frontier selfTail
+let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
     (func : S.functionDef) =
   let alsoSelf target =
     match selfTail with
-    | OwningEntry borrowing -> target = borrowing
+    | OwningEntry borrowing | ConsumingEntry borrowing -> target = borrowing
     | _ -> false
   in
   let definitions =
     definitions ~alsoSelf ~ownListWalks
       (F.withTempTypes ctx func.S.freshValueTypes)
       frontier func
+  in
+  let movable =
+    if FunctionIdMap.isEmpty targets then Set.empty
+    else
+      (* Retains on ordinary recursive parameters are paired with cleanup
+         by tail-call detection. Only the consuming entry can move an input
+         directly. Both entries can move a newly produced accumulator. *)
+      let available =
+        match selfTail with
+        | ConsumingEntry _ -> definitions.owned
+        | _ -> Set.diff definitions.owned definitions.ownedParams
+      in
+      Set.inter available (RcSSAListCalls.directUses func)
   in
   let liveness = L.analyze func in
   let returned = Ret.analyze func in
@@ -788,11 +802,7 @@ let insertBlockLocalOperations ~ownListWalks ctx frontier selfTail
         List.exists
           (fun (_, operation) ->
             match operation with
-            | A.Call (target, _) -> (
-                target = func.S.id
-                || match selfTail with
-                   | OwningEntry borrowing -> target = borrowing
-                   | _ -> false)
+            | A.Call (target, _) -> target = func.S.id || alsoSelf target
             | _ -> false)
           block.S.operations)
       func.S.blocks
@@ -900,6 +910,22 @@ let insertBlockLocalOperations ~ownListWalks ctx frontier selfTail
                     Option.fold ~none:Set.empty ~some:Set.singleton
                       (ownerOf definitions source)
                 | _ -> Set.empty
+              in
+              (* A dying owned argument pays for the consuming entry. A live
+                 snapshot or a borrowed parameter keeps the ordinary ABI.
+                 On a backedge this redirects the original callee to the
+                 same consuming entry as on the initial call. *)
+              let operation, transferred =
+                match operation with
+                | A.Call (target, (A.Var source :: _ as args))
+                  when Set.mem source movable
+                       && (not (Set.mem source needed))
+                       && not (Set.mem source transferred) -> (
+                    match FunctionIdMap.tryFind target targets with
+                    | Some worker ->
+                        (A.Call (worker, args), Set.add source transferred)
+                    | None -> (operation, transferred))
+                | _ -> (operation, transferred)
               in
               let used =
                 liveOwners definitions (ANFEffects.cexprTempUses operation)
@@ -1340,7 +1366,7 @@ let insertBlockLocalOperations ~ownListWalks ctx frontier selfTail
   in
   let retained =
     match selfTail with
-    | OwningEntry _ -> Set.empty
+    | OwningEntry _ | ConsumingEntry _ -> Set.empty
     | _ -> definitions.ownedParams
   in
   let retains, _, types =
@@ -1443,6 +1469,8 @@ let markUniqueSets reg (func : S.functionDef) =
         func.S.blocks;
   }
 
-let insertBlockLocal ?(ownListWalks = false) ctx frontier selfTail func =
+let insertBlockLocal ?(ownListWalks = false) ?(targets = FunctionIdMap.empty)
+    ctx frontier selfTail func =
   markUniqueSets ctx.F.funcReg
-    (insertBlockLocalOperations ~ownListWalks ctx frontier selfTail func)
+    (insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
+       func)

@@ -114,3 +114,66 @@ let testJoinCleanupPaths () =
                       ANFTestFormatting.aNF_atom atom;
                     ])
                 actual)))
+
+let testConsumingCalls () =
+  let module S = SSAANF in
+  let worker = TestIds.functionIdForName "consume" in
+  let signature : OwnedIR.callSignature =
+    {
+      OwnedIR.parameters = [ OwnedIR.ConsumedCallParameter ];
+      result = OwnedIR.ProducedCallResult;
+    }
+  in
+  let contracts = FunctionIdMap.ofList [ (worker, signature) ] in
+  let input = A.TempId 1 in
+  let typ = AST.TList AST.TInt64 in
+  let block label operations terminator =
+    let label = S.Label label in
+    (label, { S.label; parameters = []; operations; terminator })
+  in
+  let check blocks =
+    let func : S.functionDef =
+      {
+        S.id = worker;
+        name = "consume";
+        typedParams = [ { A.id = input; typ } ];
+        returnType = typ;
+        returnOwnership = A.OwnedReturn;
+        entry = S.Label 0;
+        blocks = S.LabelMap.of_list blocks;
+        freshValueTypes =
+          F.TempMap.of_list
+            [ (input, typ); (A.TempId 2, typ); (A.TempId 3, typ) ];
+        entryRetained = [];
+      }
+    in
+    RcSSAContractVerification.verifyTransfers contracts func
+  in
+  let reject reason blocks =
+    match check blocks with
+    | Error message when Text.contains message reason -> Ok ()
+    | Error message -> Error ("Unexpected transfer error: " ^ message)
+    | Ok () -> Error ("Accepted invalid transfer: " ^ reason)
+  in
+  let consume id = (A.TempId id, A.Call (worker, [ A.Var input ])) in
+  let observe = TestIds.functionIdForName "length" in
+  let borrow = (A.TempId 4, A.Call (observe, [ A.Var input ])) in
+  let result = S.Return (A.Var (A.TempId 2)) in
+  let empty = S.Return (A.IntLiteral (A.Int64 0L)) in
+  let* () = check [ block 0 [ borrow; consume 2 ] result ] in
+  let* () = check [ block 0 [] (S.Return (A.Var input)) ] in
+  let* () = reject "undischarged" [ block 0 [] empty ] in
+  let* () = reject "live owner" [ block 0 [ consume 2; consume 3 ] result ] in
+  let* () = reject "live owner" [ block 0 [ consume 2; borrow ] result ] in
+  let alias = (A.TempId 6, A.Atom (A.Var input)) in
+  let useAlias = (A.TempId 7, A.Call (observe, [ A.Var (A.TempId 6) ])) in
+  let* () = reject "alias" [ block 0 [ alias; consume 2; useAlias ] result ] in
+  let join = S.Jump (S.Label 3, []) in
+  let drop = A.RefCountDec (A.Var input, 24, MemoryModel.TaggedList, None) in
+  reject "predecessors"
+    [
+      block 0 [] (S.Branch (A.BoolLiteral true, S.Label 1, S.Label 2));
+      block 1 [ (A.TempId 5, drop) ] join;
+      block 2 [] join;
+      block 3 [] empty;
+    ]

@@ -18,6 +18,7 @@ val buildSSA :
   OwnedIR.callSignature FunctionIdMap.t ->
   bool ->
   CompilerOptions.passTimingRecorder option ->
-  ( SSAANF.functionDef list * SSAANF.functionDef list * ANF.typeMap * 'summary,
+  ( SSAANF.functionDef list * SSAANF.functionDef list * ANF.typeMap * 'summary
+    * SSAANF.functionDef list,
     string )
   result

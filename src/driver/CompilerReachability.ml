@@ -57,7 +57,7 @@ let getReachableStdlibFunctionsFromStdlib (stdlib : X.stdlibResult) source =
   let* entry =
     R.synthesizeEntryFunction registries entryId "_start" boundary user.R.mainExpr
   in
-  let* _, _, _, references =
+  let* _, _, _, references, _ =
     SSAPipeline.buildSSA ~resultOutput:entryId
       ~summarizeInitial:SSACallGraph.referencesFromFunctions 0 options elapsed
       registries

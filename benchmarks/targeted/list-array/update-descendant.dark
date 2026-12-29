@@ -1,0 +1,16 @@
+// update-descendant.dark - A fresh root still shares the leaf containing slot 1.
+let replace (xs: List<Int64>) (i: Int64) (value: Int64) : List<Int64> =
+  match Stdlib.List.setAt(xs, i, value) with
+  | Ok(ys) -> ys
+  | Error(_) -> []
+
+let sum (xs: List<Int64>) : Int64 =
+  Stdlib.List.fold(xs, 0s64, (fun acc x -> acc + x))
+
+let check (size: Int64) : Int64 =
+  let xs = Stdlib.List.range(1s64, size) in
+  let ys = replace(xs, 512s64, 42s64) in
+  let zs = replace(ys, 1s64, 99s64) in
+  sum(xs) + 2s64 * sum(zs)
+
+check(1024s64)

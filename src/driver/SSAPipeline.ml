@@ -354,25 +354,29 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
       (FunctionIdMap.empty, specializedRegistry)
       loopStates
   in
+  let transfers = RcSSAListCalls.plan funcReg ssaAfterEscape in
+  let workers =
+    List.map (fun (_, _, worker) -> worker) transfers.RcSSAListCalls.workers
+  in
+  let funcReg = SSAANF.extendRegistry workers funcReg in
   let ctx = { ctx with RcTypeFacts.funcReg } in
   (* Only user units run list pattern specialization after this pass. *)
   let ownListWalks =
     specializeInternalSignatures
     && not (options.disableInlining || options.disableTCO)
   in
+  let insert =
+    RcSSARefCountInsertion.insertBlockLocal ~ownListWalks
+      ~targets:transfers.RcSSAListCalls.targets ctx
+  in
   let ssaAfterRC =
     List.concat_map
       (fun ((ssa : SSAANF.functionDef), frontierParams, owningParams) ->
         match FunctionIdMap.tryFind ssa.SSAANF.id owningEntries with
-        | None ->
-            [
-              RcSSARefCountInsertion.insertBlockLocal ~ownListWalks ctx
-                frontierParams RcSSARefCountInsertion.Plain ssa;
-            ]
+        | None -> [ insert frontierParams RcSSARefCountInsertion.Plain ssa ]
         | Some owning ->
             let borrowing =
-              RcSSARefCountInsertion.insertBlockLocal ~ownListWalks ctx
-                frontierParams
+              insert frontierParams
                 (RcSSARefCountInsertion.RedirectTo
                    ( owning.SSAANF.id,
                      RcSSARefCountInsertion.ownedParams ~ownListWalks ctx
@@ -386,12 +390,28 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
             then
               [
                 borrowing;
-                RcSSARefCountInsertion.insertBlockLocal ~ownListWalks ctx
-                  owningParams
+                insert owningParams
                   (RcSSARefCountInsertion.OwningEntry ssa.SSAANF.id) owning;
               ]
             else [ borrowing ])
       loopStates
+    @ List.map
+        (fun (original, input, worker) ->
+          insert
+            (RcValueFacts.TempSet.singleton input)
+            (RcSSARefCountInsertion.ConsumingEntry original) worker)
+        transfers.RcSSAListCalls.workers
+  in
+  let contracts = transfers.RcSSAListCalls.contracts in
+  let* () = RcSSAContractVerification.verify ctx contracts ssaAfterRC in
+  let* () =
+    if FunctionIdMap.isEmpty contracts then Ok ()
+    else
+      List.fold_left
+        (fun result func ->
+          let* () = result in
+          RcSSAContractVerification.verifyTransfers contracts func)
+        (Ok ()) ssaAfterRC
   in
   let typeMap =
     List.concat_map
@@ -403,4 +423,4 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
   let rcElapsed = elapsed () -. rcStart in
   recordPassTiming passTimingRecorder "Reference Count Insertion" rcElapsed;
   elapsedDetail true rcElapsed;
-  Ok (initialSSA, ssaAfterRC, typeMap, initialSummary)
+  Ok (initialSSA, ssaAfterRC, typeMap, initialSummary, workers)

@@ -1,0 +1,16 @@
+// update-record.dark - Replace a scalar field while retaining a list payload.
+type State = { value: Int64, data: List<Int64> }
+
+let step (state: State) : State =
+  { state with value = state.value + 1s64 }
+
+let loop (state: State) (n: Int64) : State =
+  if n <= 0s64 then state
+  else loop((step(state)), (n - 1s64))
+
+let check (size: Int64) : Int64 =
+  let initial = State { value = 0s64, data = Stdlib.List.range(1s64, size) } in
+  let result = loop(initial, 100s64) in
+  initial.value + result.value + Stdlib.List.length(result.data)
+
+check(1024s64)

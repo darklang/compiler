@@ -319,22 +319,40 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
         (* The entry and its calls are compiled separately. Their absence here
            must not make a recursive dependency's arguments appear uniform:
            shrinking its signature would change the ABI used by those callers. *)
-        let* _, ssa, typeMap, () =
+        let* _, ssa, typeMap, (), workers =
           build registry plan.P.externalInlineCandidates
             plan.P.stdlib.X.stdlibFunctionIds user.R.nonInlineableFunctionNames
             dependencies user.R.ownershipContracts false
         in
-        NativePipeline.lowerToAllocatedLirWithKnown known
-          plan.P.baseContext.X.target plan.P.verbosity plan.P.options elapsed
-          plan.P.passTimingRecorder plan.P.labels.P.stageSuffix ssa typeMap
-          registry (Some projected) returns
+        let* allocated, summaries =
+          NativePipeline.lowerToAllocatedLirWithKnown known
+            plan.P.baseContext.X.target plan.P.verbosity plan.P.options elapsed
+            plan.P.passTimingRecorder plan.P.labels.P.stageSuffix ssa typeMap
+            registry (Some projected) returns
+        in
+        Ok (allocated, summaries, workers)
       in
-      let dependencyResult =
-        if dependencies = [] then Ok ([], FunctionIdMap.empty)
+      let* allocatedDependencies, dependencySummaries, workers =
+        if dependencies = [] then Ok ([], FunctionIdMap.empty, [])
         else compileDependencies ()
       in
+      let registry =
+        {
+          registry with
+          R.funcReg = SSAANF.extendRegistry workers registry.R.funcReg;
+        }
+      in
+      let returns =
+        List.fold_left
+          (fun returns (worker : SSAANF.functionDef) ->
+            FunctionIdMap.add worker.SSAANF.id
+              (worker.SSAANF.name, worker.SSAANF.returnType)
+              returns)
+          returns workers
+      in
       let* entry =
-        R.synthesizeEntryFunction registry entryId entryName boundary user.R.mainExpr
+        R.synthesizeEntryFunction registry entryId entryName boundary
+          user.R.mainExpr
       in
       let prune functions =
         if
@@ -370,8 +388,7 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
             user.R.nonInlineableFunctionNames (prune functions)
             user.R.ownershipContracts true
       in
-      let* allocatedDependencies, dependencySummaries = dependencyResult in
-      let* _, ssa, programTypeMap, () = programResult in
+      let* _, ssa, programTypeMap, (), _ = programResult in
       let through =
         merge
           (merge plan.P.stdlib.X.callGraphSummaries

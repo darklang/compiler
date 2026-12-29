@@ -65,7 +65,7 @@ let buildCheckedContext (stdlib : X.stdlibResult)
           analysis.X.writtenEnvironment;
     }
   in
-  let* functions, ssa, typeMap, () =
+  let* functions, ssa, typeMap, (), workers =
     SSAPipeline.buildSSA
       ~summarizeInitial:(fun _ -> ())
       0 options elapsed registries
@@ -74,7 +74,7 @@ let buildCheckedContext (stdlib : X.stdlibResult)
       FunctionIdMap.empty false recorder
     |> Result.map_error preambleError
   in
-  let context = X.includeCompiledFunctions functions context in
+  let context = X.includeCompiledFunctions (functions @ workers) context in
   let* allocated, summaries =
     NativePipeline.lowerToAllocatedLirWithKnown stdlib.X.callGraphSummaries
       stdlib.X.context.X.target 0 options elapsed recorder "preamble" ssa
@@ -195,7 +195,7 @@ let buildPreambleContextFromAnalysis (stdlib : X.stdlibResult)
           analysis.X.writtenEnvironment;
     }
   in
-  let* functions, ssa, typeMap, () =
+  let* functions, ssa, typeMap, (), workers =
     SSAPipeline.buildSSA
       ~summarizeInitial:(fun _ -> ())
       0 options elapsed registries
@@ -204,7 +204,7 @@ let buildPreambleContextFromAnalysis (stdlib : X.stdlibResult)
       FunctionIdMap.empty false recorder
     |> Result.map_error preambleError
   in
-  let context = X.includeCompiledFunctions functions context in
+  let context = X.includeCompiledFunctions (functions @ workers) context in
   let* allocated, summaries =
     NativePipeline.lowerToAllocatedLirWithKnown stdlib.X.callGraphSummaries
       stdlib.X.context.X.target 0 options elapsed recorder "preamble" ssa
