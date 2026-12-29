@@ -1,0 +1,12 @@
+// Compiler-only paths exercised with internal library access.
+Stdlib.Bytes.length (Stdlib.__Bytes.slice((Stdlib.Utf8.encode("abcdef")), (-2s64), 99s64)) = 6s64
+Stdlib.Bytes.length (Stdlib.__Bytes.slice((Stdlib.Utf8.encode("abcdef")), 99s64, 3s64)) = 0s64
+(match Stdlib.__Bytes.fromBase64("Z g==") with | Ok(b) -> Stdlib.Base16.encode(b) | Error(e) -> e) = "66"
+Stdlib.__Bytes.fromBase64("Z g") = Error("Invalid base64 string: The input is not a valid Base-64 string as it contains a non-base 64 character, more than two padding characters, or an illegal character among the padding characters.")
+Stdlib.__Bytes.fromBase64("Z===") = Error("Invalid base64 string: The input is not a valid Base-64 string as it contains a non-base 64 character, more than two padding characters, or an illegal character among the padding characters.")
+Builtin.blobEmpty = compileerror="Unknown function or value 'Builtin.blobEmpty'"
+Builtin.bytesEmpty_v0 = Stdlib.Bytes.empty
+Stdlib.__Bytes.toString (Stdlib.Bytes.fromList ([192u8, 128u8])) = Error("Invalid UTF-8: Unable to translate bytes [C0] at index 0 from specified code page to Unicode.")
+Stdlib.__Bytes.toString (Stdlib.Bytes.fromList ([226u8])) = Error("Invalid UTF-8: Unable to translate bytes [E2] at index 0 from specified code page to Unicode.")
+Stdlib.__Bytes.toString (Stdlib.Bytes.fromList ([237u8, 160u8, 128u8])) = Error("Invalid UTF-8: Unable to translate bytes [ED] at index 0 from specified code page to Unicode.")
+Stdlib.__Bytes.toString (Stdlib.Bytes.fromList ([244u8, 144u8, 128u8, 128u8])) = Error("Invalid UTF-8: Unable to translate bytes [F4] at index 0 from specified code page to Unicode.")

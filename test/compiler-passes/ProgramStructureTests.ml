@@ -172,7 +172,7 @@ let tests stdlib =
 
 let isEmpty(d: Dict<String, Shape>): Bool = Stdlib.Dict.isEmpty(d)
 
-Stdlib.printLine(Stdlib.Bool.toString(isEmpty(Stdlib.Dict.singleton("a", Shape.Dot))))
+Stdlib.printLine(Stdlib.display(isEmpty(Stdlib.Dict.singleton("a", Shape.Dot))))
 |}
       "false\n";
     program O.FullProgram
@@ -181,7 +181,7 @@ Stdlib.printLine(Stdlib.Bool.toString(isEmpty(Stdlib.Dict.singleton("a", Shape.D
 
 let nestedReads(n: Int64): Int64 =
   let s = digits(n)
-  [ [ 1, 2 ], [ 3 ] ] |> Stdlib.List.iter(fun runs -> runs |> Stdlib.List.iter(fun run -> Stdlib.printLine(Stdlib.Int64.toString(Stdlib.List.getAt(s, 30) |> Stdlib.Option.withDefault(-5)))))
+  [ [ 1, 2 ], [ 3 ] ] |> Stdlib.List.iter(fun runs -> runs |> Stdlib.List.iter(fun run -> Stdlib.printLine(Stdlib.display(Stdlib.List.getAt(s, 30) |> Stdlib.Option.withDefault(-5)))))
   0
 
 nestedReads(9)

@@ -11,4 +11,4 @@ let result =
   let ys = Stdlib.List.map((Stdlib.List.range(1s64, 20s64)), (fun i -> Stdlib.Bytes.fromList (Stdlib.List.repeat(3000s64, 0u8)))) in
   Stdlib.List.length(ys) + (match Stdlib.List.last(xs) with | Some(b) -> sum(b) | None -> 0s64)
 
-Stdlib.printLine (Stdlib.Int64.toString(result))
+Stdlib.printLine (Stdlib.display(result))

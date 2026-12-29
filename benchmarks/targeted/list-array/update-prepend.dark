@@ -10,7 +10,7 @@ let updateLoop (xs: List<Int64>) (n: Int64) : List<Int64> =
 
 let build (n: Int64) (xs: List<Int64>) : List<Int64> =
   if n <= 0s64 then xs
-  else build((n - 1s64), (Stdlib.List.push(xs, n)))
+  else build((n - 1s64), (Stdlib.List.prepend(xs, n)))
 
 let checkUpdates (size: Int64) (n: Int64) : Int64 =
   let xs = build(size, []) in

@@ -374,9 +374,11 @@ let tryPresentationIntrinsic name args =
 let tryFloatIntrinsic name args =
   match (name, args) with
   | "Darklang.Stdlib.Float64.sqrt", [ xAtom ] -> Some (ANF.FloatSqrt xAtom)
-  | "Darklang.Stdlib.Float64.negate", [ xAtom ] -> Some (ANF.FloatNeg xAtom)
-  | "Darklang.Stdlib.Int64.toFloat64", [ xAtom ] -> Some (ANF.Int64ToFloat xAtom)
-  | "Darklang.Stdlib.Float64.__toBits", [ xAtom ] -> Some (ANF.FloatToBits xAtom)
+  | "Darklang.Stdlib.Float64.__negate", [ xAtom ] -> Some (ANF.FloatNeg xAtom)
+  | "Darklang.Stdlib.Int64.toFloat64", [ xAtom ] ->
+      Some (ANF.Int64ToFloat xAtom)
+  | "Darklang.Stdlib.Float64.__toBits", [ xAtom ] ->
+      Some (ANF.FloatToBits xAtom)
   | "Darklang.Stdlib.Float64.__toInt64Unchecked", [ xAtom ] ->
       Some (ANF.FloatToInt64 xAtom)
   | _ -> None
@@ -573,8 +575,7 @@ let tryParseMangledTypeWithSumTypeNames sumNames mangled =
                && String.length token > 3
                && Option.is_some
                     (Text.tryParseInt32
-                       (String.sub token 3 (String.length token - 3)))
-          -> (
+                       (String.sub token 3 (String.length token - 3))) -> (
             match
               Text.tryParseInt32 (String.sub token 3 (String.length token - 3))
             with
@@ -695,12 +696,12 @@ let tryCanonicalPrimitiveIntrinsic name args =
       if not (S.mem owner modules) then None
       else
         match (operation, args) with
-        | "bitwiseAnd", [ a; b ] -> Some (ANF.Prim (ANF.BitAnd, a, b))
-        | "bitwiseOr", [ a; b ] -> Some (ANF.Prim (ANF.BitOr, a, b))
-        | "bitwiseXor", [ a; b ] -> Some (ANF.Prim (ANF.BitXor, a, b))
-        | "shiftLeft", [ a; b ] -> Some (ANF.Prim (ANF.Shl, a, b))
-        | "shiftRight", [ a; b ] -> Some (ANF.Prim (ANF.Shr, a, b))
-        | "bitwiseNot", [ value ] -> Some (ANF.UnaryPrim (ANF.BitNot, value))
+        | "__bitwiseAnd", [ a; b ] -> Some (ANF.Prim (ANF.BitAnd, a, b))
+        | "__bitwiseOr", [ a; b ] -> Some (ANF.Prim (ANF.BitOr, a, b))
+        | "__bitwiseXor", [ a; b ] -> Some (ANF.Prim (ANF.BitXor, a, b))
+        | "__shiftLeft", [ a; b ] -> Some (ANF.Prim (ANF.Shl, a, b))
+        | "__shiftRight", [ a; b ] -> Some (ANF.Prim (ANF.Shr, a, b))
+        | "__bitwiseNot", [ value ] -> Some (ANF.UnaryPrim (ANF.BitNot, value))
         | _ -> None)
 
 let releaseRuntimeSmall pointer =

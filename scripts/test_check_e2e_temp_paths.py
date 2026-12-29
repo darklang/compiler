@@ -14,7 +14,7 @@ class E2ETempPathPolicyTests(unittest.TestCase):
 
     def test_allows_per_process_interpolated_path(self) -> None:
         source = (
-            'let path = $"/tmp/test-{Stdlib.BigInt.toString '
+            'let path = $"/tmp/test-{Stdlib.BigInt.__toString '
             '(Stdlib.Cli.Sys.currentPid ())}" in writeFile path value'
         )
         self.assertEqual(violations(source), [])

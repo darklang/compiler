@@ -59,7 +59,7 @@ let standalone compiler =
     stages;
   write "unicode.dark"
     {|let length = Stdlib.String.length("hé🚀") in
-Stdlib.Int64.toString(length) + "|" + Builtin.getBuildHash ()|};
+Stdlib.display(length) + "|" + Builtin.getBuildHash ()|};
   let _, stages =
     run ~timeout:300 "env"
       (isolated "./dark" @ compilerInputs
@@ -218,7 +218,7 @@ let note compiler =
 let count(n: Int64): Int64 =
   if n == 0 then 0 else 1 + count(n - 1)
 let twice(n: Int64): Int64 = n * 2
-Stdlib.printLine("answer " + Stdlib.Int64.toString(twice(count(21))))
+Stdlib.printLine("answer " + Stdlib.display(twice(count(21))))
 |}
       in
       require
@@ -257,7 +257,7 @@ let echo(left: Int64): Int64 =
   if left == 0 then 0
   else
     let line = Stdlib.Cli.Stdin.readLine() in
-    let _ = Stdlib.printLine(line + " " + Stdlib.Int64.toString(double(left))) in
+    let _ = Stdlib.printLine(line + " " + Stdlib.display(double(left))) in
     1 + echo(left - 1)
 
 let run(): Int64 =

@@ -11,5 +11,4 @@ Stdlib.Cli.Tui.Text.clipToWidth("a\r\nb", 2s64) = "ab"
 Stdlib.HttpClient.bearerToken("token") = ("authorization", "bearer token")
 Stdlib.HttpClient.basicAuth("username", "password") = Ok(("authorization", "basic dXNlcm5hbWU6cGFzc3dvcmQ="))
 
-let handler = Stdlib.HttpServer.get("/ping", (fun req -> Stdlib.Http.response(200s64, (Stdlib.String.toBlob(""))))) in (handler.route, handler.method) = ("/ping", "GET")
-let request = Stdlib.Http.Request { method = "GET", url = "/", headers = [("X-Http-Method", "POST")], body = Stdlib.Blob.empty } in Stdlib.HttpServer.getMethod(request) = "POST"
+let handler = Stdlib.HttpServer.get("/ping", (fun req -> Stdlib.Http.response(200s64, (Stdlib.Utf8.encode(""))))) in (handler.route, handler.method) = ("/ping", "GET")

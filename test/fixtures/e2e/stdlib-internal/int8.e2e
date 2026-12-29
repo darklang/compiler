@@ -4,36 +4,36 @@
 // Tests for Int8 module functions
 
 // ===================================================================
-// Stdlib.Int8.add - Add two integers
+// Stdlib.Add.add - Add two integers
 // ===================================================================
 
-Stdlib.Int8.add(0s8, 0s8) = 0s8
-Stdlib.Int8.add((-5s8), 5s8) = 0s8
-Stdlib.Int8.add(100s8, 20s8) = 120s8
+Stdlib.Add.add(0s8, 0s8) = 0s8
+Stdlib.Add.add((-5s8), 5s8) = 0s8
+Stdlib.Add.add(100s8, 20s8) = 120s8
 
 // ===================================================================
-// Stdlib.Int8.subtract - Subtract two integers
+// Stdlib.Subtract.subtract - Subtract two integers
 // ===================================================================
 
-Stdlib.Int8.subtract(0s8, 0s8) = 0s8
-Stdlib.Int8.subtract(100s8, 50s8) = 50s8
-Stdlib.Int8.subtract(5s8, 10s8) = -5s8
+Stdlib.Subtract.subtract(0s8, 0s8) = 0s8
+Stdlib.Subtract.subtract(100s8, 50s8) = 50s8
+Stdlib.Subtract.subtract(5s8, 10s8) = -5s8
 
 // ===================================================================
-// Stdlib.Int8.multiply - Multiply two integers
+// Stdlib.Multiply.multiply - Multiply two integers
 // ===================================================================
 
-Stdlib.Int8.multiply(0s8, 100s8) = 0s8
-Stdlib.Int8.multiply((-5s8), 5s8) = -25s8
-Stdlib.Int8.multiply(10s8, 10s8) = 100s8
+Stdlib.Multiply.multiply(0s8, 100s8) = 0s8
+Stdlib.Multiply.multiply((-5s8), 5s8) = -25s8
+Stdlib.Multiply.multiply(10s8, 10s8) = 100s8
 
 // ===================================================================
-// Stdlib.Int8.divide - Divide two integers
+// Stdlib.Divide.divide - Divide two integers
 // ===================================================================
 
-Stdlib.Int8.divide(10s8, 3s8) = 3s8
-Stdlib.Int8.divide(100s8, 10s8) = 10s8
-Stdlib.Int8.divide((-10s8), 2s8) = -5s8
+Stdlib.Divide.divide(10s8, 3s8) = 3s8
+Stdlib.Divide.divide(100s8, 10s8) = 10s8
+Stdlib.Divide.divide((-10s8), 2s8) = -5s8
 
 // ===================================================================
 // Stdlib.Int8.mod - Modulo operation
@@ -44,87 +44,87 @@ Stdlib.Int8.mod(100s8, 7s8) = 2s8
 Stdlib.Int8.mod((-10s8), 3s8) = 2s8
 
 // ===================================================================
-// Stdlib.Int8.max - Maximum of two integers
+// Stdlib.max - Maximum of two integers
 // ===================================================================
 
-Stdlib.Int8.max(6s8, 5s8) = 6s8
-Stdlib.Int8.max((-5s8), (-10s8)) = -5s8
-Stdlib.Int8.max(0s8, 0s8) = 0s8
+Stdlib.max(6s8, 5s8) = 6s8
+Stdlib.max((-5s8), (-10s8)) = -5s8
+Stdlib.max(0s8, 0s8) = 0s8
 
 // ===================================================================
-// Stdlib.Int8.min - Minimum of two integers
+// Stdlib.min - Minimum of two integers
 // ===================================================================
 
-Stdlib.Int8.min(6s8, 5s8) = 5s8
-Stdlib.Int8.min((-5s8), (-10s8)) = -10s8
-Stdlib.Int8.min(0s8, 0s8) = 0s8
+Stdlib.min(6s8, 5s8) = 5s8
+Stdlib.min((-5s8), (-10s8)) = -10s8
+Stdlib.min(0s8, 0s8) = 0s8
 
 // ===================================================================
-// Stdlib.Int8.absoluteValue - Absolute value
+// Stdlib.abs - Absolute value
 // ===================================================================
 
-Stdlib.Int8.absoluteValue(0s8) = 0s8
-Stdlib.Int8.absoluteValue (-100s8) = 100s8
+Stdlib.abs(0s8) = 0s8
+Stdlib.abs (-100s8) = 100s8
 
 // ===================================================================
-// Stdlib.Int8.negate - Negate an integer
+// Stdlib.Negate.negate - Negate an integer
 // ===================================================================
 
-Stdlib.Int8.negate(100s8) = -100s8
+Stdlib.Negate.negate(100s8) = -100s8
 
 // ===================================================================
-// Stdlib.Int8.power - Raise to a power
+// Stdlib.Power.power - Raise to a power
 // ===================================================================
 
-Stdlib.Int8.power(3s8, 4s8) = 81s8
-Stdlib.Int8.power(2s8, 6s8) = 64s8
-Stdlib.Int8.power(5s8, 0s8) = 1s8
-Stdlib.Int8.power(5s8, 1s8) = 5s8
-Stdlib.Int8.power(2s8, 5s8) = 32s8
+Stdlib.Power.power(3s8, 4s8) = 81s8
+Stdlib.Power.power(2s8, 6s8) = 64s8
+Stdlib.Power.power(5s8, 0s8) = 1s8
+Stdlib.Power.power(5s8, 1s8) = 5s8
+Stdlib.Power.power(2s8, 5s8) = 32s8
 
 // ===================================================================
-// Stdlib.Int8.clamp - Clamp value between limits
+// Stdlib.clamp - Clamp value between limits
 // ===================================================================
 
-Stdlib.Int8.clamp(1s8, 0s8, 5s8) = 1s8
-Stdlib.Int8.clamp(10s8, 5s8, 15s8) = 10s8
-Stdlib.Int8.clamp(0s8, 5s8, 10s8) = 5s8
+Stdlib.clamp(1s8, 0s8, 5s8) = 1s8
+Stdlib.clamp(10s8, 5s8, 15s8) = 10s8
+Stdlib.clamp(0s8, 5s8, 10s8) = 5s8
 
 // ===================================================================
-// Stdlib.Int8.greaterThan - Greater than comparison
+// Stdlib.Int8.__greaterThan - Greater than comparison
 // ===================================================================
 
-Stdlib.Int8.greaterThan(1s8, 20s8) = false
-Stdlib.Int8.greaterThan(5s8, 5s8) = false
+Stdlib.Int8.__greaterThan(1s8, 20s8) = false
+Stdlib.Int8.__greaterThan(5s8, 5s8) = false
 
 // ===================================================================
-// Stdlib.Int8.greaterThanOrEqualTo - Greater than or equal comparison
+// Stdlib.Int8.__greaterThanOrEqualTo - Greater than or equal comparison
 // ===================================================================
 
-Stdlib.Int8.greaterThanOrEqualTo(1s8, 6s8) = false
-Stdlib.Int8.greaterThanOrEqualTo(5s8, 5s8) = true
+Stdlib.Int8.__greaterThanOrEqualTo(1s8, 6s8) = false
+Stdlib.Int8.__greaterThanOrEqualTo(5s8, 5s8) = true
 
 // ===================================================================
-// Stdlib.Int8.lessThan - Less than comparison
+// Stdlib.Int8.__lessThan - Less than comparison
 // ===================================================================
 
-Stdlib.Int8.lessThan(8s8, 6s8) = false
-Stdlib.Int8.lessThan(5s8, 5s8) = false
+Stdlib.Int8.__lessThan(8s8, 6s8) = false
+Stdlib.Int8.__lessThan(5s8, 5s8) = false
 
 // ===================================================================
-// Stdlib.Int8.lessThanOrEqualTo - Less than or equal comparison
+// Stdlib.Int8.__lessThanOrEqualTo - Less than or equal comparison
 // ===================================================================
 
-Stdlib.Int8.lessThanOrEqualTo(8s8, 6s8) = false
-Stdlib.Int8.lessThanOrEqualTo(5s8, 5s8) = true
+Stdlib.Int8.__lessThanOrEqualTo(8s8, 6s8) = false
+Stdlib.Int8.__lessThanOrEqualTo(5s8, 5s8) = true
 
 // ===================================================================
-// Stdlib.Int8.toString - Convert integer to string
+// Stdlib.display - Convert integer to string
 // ===================================================================
 
-Stdlib.Int8.toString(42s8) = "42"
-Stdlib.Int8.toString (-5s8) = "-5"
-Stdlib.Int8.toString(120s8) = "120"
+Stdlib.display(42s8) = "42"
+Stdlib.display (-5s8) = "-5"
+Stdlib.display(120s8) = "120"
 
 // ===================================================================
 // Stdlib.Int8.isEven - Check if integer is even
@@ -137,14 +137,14 @@ Stdlib.Int8.toString(120s8) = "120"
 
 
 // ===================================================================
-// Stdlib.Int8.sum - Sum all integers in a list
+// Stdlib.Int8.__sum - Sum all integers in a list
 // ===================================================================
 
-Stdlib.Int8.sum ([1s8, 2s8, 3s8, 4s8, 5s8]) = 15s8
-Stdlib.Int8.sum ([]) = 0s8
-Stdlib.Int8.sum ([100s8]) = 100s8
-Stdlib.Int8.sum ([1s8, -1s8, 2s8, -2s8]) = 0s8
-Stdlib.Int8.sum ([10s8, 20s8, 30s8]) = 60s8
+Stdlib.sum (0s8, [1s8, 2s8, 3s8, 4s8, 5s8]) = 15s8
+Stdlib.sum (0s8, []) = 0s8
+Stdlib.sum (0s8, [100s8]) = 100s8
+Stdlib.sum (0s8, [1s8, -1s8, 2s8, -2s8]) = 0s8
+Stdlib.sum (0s8, [10s8, 20s8, 30s8]) = 60s8
 
 // The largest square in Int8 and a negative input exercise both signs.
 Stdlib.Int8.sqrt(121s8) = 11.0
@@ -157,5 +157,5 @@ Stdlib.Int8.toFloat64(-127s8) = -127.0
 // Stdlib.Int8.parse - needs Result type (blocked by type checker bug)
 // Stdlib.Int8.parse("1") = Ok(1)
 
-// Stdlib.Int8.remainder - needs Result type (blocked by type checker bug)
-// Stdlib.Int8.remainder(15, 6) = Ok(3)
+// Stdlib.Int8.__remainder - needs Result type (blocked by type checker bug)
+// Stdlib.Int8.__remainder(15, 6) = Ok(3)

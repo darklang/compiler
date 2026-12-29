@@ -2,7 +2,7 @@
 let benchmark (remaining: Int64) (checksum: Int64) : Int64 =
     if remaining <= 0s64 then checksum
     else
-        let text = Stdlib.Uuid.toString (Stdlib.Uuid.generate ()) in
+        let text = Stdlib.display (Stdlib.Uuid.generate ()) in
         let valid = Stdlib.String.__byteAtUnchecked((text), (14s64)) == 52s64 && Stdlib.String.__byteLength (text) == 36s64 in
         benchmark((remaining - 1s64), (checksum + (if valid then 1s64 else 1000s64)))
 benchmark((__ITERATIONS__L), (0s64))

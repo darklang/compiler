@@ -31,7 +31,7 @@ tailSwapEq(1s64, 1s64, (Stdlib.String.append("hel", "lo")), (Stdlib.String.appen
 tailSwapEq(1s64, 1s64, (Stdlib.String.append("hel", "lo")), (Stdlib.String.append("world", "!")), 1000s64) = false
 settleTypes(true, "hello", 3s64) = 3s64
 mutualLeft(1s64, 3s64) = 3s64
-(let _ = Stdlib.print (Stdlib.Int64.toString (mutualLeft(1s64, 3s64))) in mutualLeft(1s64, 3s64)) = stdout="33\n"
+(let _ = Stdlib.print (Stdlib.display (mutualLeft(1s64, 3s64))) in mutualLeft(1s64, 3s64)) = stdout="33\n"
 resetViaValue<Int64>(1s64, 3s64) = 3s64
 resetViaPartial(1s64, 3s64) = 3s64
 inferredPartialReset(1s64, 3s64) = 3s64

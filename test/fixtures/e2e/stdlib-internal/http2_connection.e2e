@@ -1,53 +1,53 @@
 // http2_connection.e2e - Shared compression, ordered outcomes and isolated flow/reset state.
-let wireFrame (kind: Int64) (flags: Int64) (id: Int64) (bytes: Blob) : Blob =
+let wireFrame (kind: Int64) (flags: Int64) (id: Int64) (bytes: Bytes) : Bytes =
   match Stdlib.__Http2Wire.serialize(kind, flags, id, bytes) with | Ok(bytes) -> bytes | Error(message) -> Builtin.crash(message)
-let response (id: Int64) (body: String) : Blob =
-  let head = Stdlib.__Hpack.encode([(":status", "200"), ("content-length", Stdlib.Int64.toString (Stdlib.String.__byteLength(body)))]) |> Stdlib.Result.withDefault(Stdlib.Blob.empty) in
-  Stdlib.Blob.concat([wireFrame(1s64, 4s64, id, head), wireFrame(0s64, 1s64, id, (Stdlib.String.toBlob(body)))])
-let request () : Stdlib.__Http2Connection.Request = Stdlib.__Http2Connection.Request { method = "GET", fields = [(":method", "GET"), (":scheme", "https"), (":authority", "example.com"), (":path", "/")], body = Stdlib.Blob.empty }
-let multiplex (limit: Int64) (input: Blob) : Stdlib.Result.Result<(List<String> * Int64), String> =
+let response (id: Int64) (body: String) : Bytes =
+  let head = Stdlib.__Hpack.encode([(":status", "200"), ("content-length", Stdlib.display (Stdlib.String.__byteLength(body)))]) |> Stdlib.Result.withDefault(Stdlib.Bytes.empty) in
+  Stdlib.Bytes.concatAll([wireFrame(1s64, 4s64, id, head), wireFrame(0s64, 1s64, id, (Stdlib.Utf8.encode(body)))])
+let request () : Stdlib.__Http2Connection.Request = Stdlib.__Http2Connection.Request { method = "GET", fields = [(":method", "GET"), (":scheme", "https"), (":authority", "example.com"), (":path", "/")], body = Stdlib.Bytes.empty }
+let multiplex (limit: Int64) (input: Bytes) : Stdlib.Result.Result<(List<String> * Int64), String> =
   let bytes = Stdlib.Stream.fromList([input]) in
   let lifecycle = Stdlib.Stream.__new((fun _unit -> Some ()), (fun _unit -> Stdlib.Stream.close(bytes))) in
-  let transport = Stdlib.__HttpTransport.Transport { lifecycle = lifecycle, idle = fun _unit -> true, poll = fun _unit -> Ok(None), pollWrite = fun bytes -> Ok (Some (Stdlib.Blob.__byteLength(bytes))), flush = fun _unit -> Ok(true), read = fun _unit -> Ok (Stdlib.Stream.__pull(bytes) |> Stdlib.Option.withDefault(Stdlib.Blob.empty)), write = fun _bytes -> Ok () } in
+  let transport = Stdlib.__HttpTransport.Transport { lifecycle = lifecycle, idle = fun _unit -> true, poll = fun _unit -> Ok(None), pollWrite = fun bytes -> Ok (Some (Stdlib.__Bytes.__byteLength(bytes))), flush = fun _unit -> Ok(true), read = fun _unit -> Ok (Stdlib.Stream.__pull(bytes) |> Stdlib.Option.withDefault(Stdlib.Bytes.empty)), write = fun _bytes -> Ok () } in
   let state = Stdlib.__Http2Connection.State { wire = { Stdlib.__Http2.initial(0s64) with settingsSeen = true, concurrent = limit }, next = 1s64 } in
   let result = Stdlib.__Http2Connection.requestMany(transport, state, [request (), request ()]) |> Stdlib.Result.map (fun batch ->
-    (Stdlib.List.map(batch.responses, (fun outcome -> match outcome.response with | Error(_) -> "reset" | Ok(response) -> Stdlib.Blob.toString(response.body) |> Stdlib.Result.withDefault("invalid"))), batch.state.next)) in
+    (Stdlib.List.map(batch.responses, (fun outcome -> match outcome.response with | Error(_) -> "reset" | Ok(response) -> Stdlib.Utf8.decode(response.body) |> Stdlib.Result.withDefault("invalid"))), batch.state.next)) in
   let _ = Stdlib.__HttpTransport.close(transport) in result
-multiplex(2s64, (Stdlib.Blob.concat([response(3s64, "second"), response(1s64, "first")]))) = Ok ((["first", "second"], 5s64))
-multiplex(1s64, (Stdlib.Blob.concat([response(1s64, "first"), response(3s64, "second")]))) = Ok ((["first", "second"], 5s64))
-multiplex(2s64, (Stdlib.Blob.concat([wireFrame(3s64, 0s64, 1s64, (Stdlib.__Http2Wire.__u32(8s64))), response(3s64, "second")]))) = Ok ((["reset", "second"], 5s64))
+multiplex(2s64, (Stdlib.Bytes.concatAll([response(3s64, "second"), response(1s64, "first")]))) = Ok ((["first", "second"], 5s64))
+multiplex(1s64, (Stdlib.Bytes.concatAll([response(1s64, "first"), response(3s64, "second")]))) = Ok ((["first", "second"], 5s64))
+multiplex(2s64, (Stdlib.Bytes.concatAll([wireFrame(3s64, 0s64, 1s64, (Stdlib.__Http2Wire.__u32(8s64))), response(3s64, "second")]))) = Ok ((["reset", "second"], 5s64))
 let goAway () : Stdlib.Result.Result<(List<String> * Int64), String> =
-  multiplex(2s64, (Stdlib.Blob.concat([wireFrame(7s64, 0s64, 0s64, (Stdlib.Blob.concat([Stdlib.__Http2Wire.__u32(1s64), Stdlib.__Http2Wire.__u32(0s64)]))), response(1s64, "first")])))
+  multiplex(2s64, (Stdlib.Bytes.concatAll([wireFrame(7s64, 0s64, 0s64, (Stdlib.Bytes.concatAll([Stdlib.__Http2Wire.__u32(1s64), Stdlib.__Http2Wire.__u32(0s64)]))), response(1s64, "first")])))
 goAway () = Ok ((["first", "reset"], 5s64))
-Stdlib.__Http2.__settings((Stdlib.__Http2.initial(1s64)), (Stdlib.Blob.fromHex("000300000002") |> Stdlib.Result.withDefault(Stdlib.Blob.empty)), 0s64) |> Stdlib.Result.map (fun state -> state.concurrent) = Ok(2s64)
-let active (id: Int64) : Stdlib.__Http2Connection.Active = Stdlib.__Http2Connection.Active { index = id, id = id, request = { request () with body = Stdlib.String.toBlob("abcdef") }, window = 3s64, position = 0s64, head = None, informational = 0s64, total = 0s64, blocks = [] }
+Stdlib.__Http2.__settings((Stdlib.__Http2.initial(1s64)), (Stdlib.Base16.decode("000300000002") |> Stdlib.Result.withDefault(Stdlib.Bytes.empty)), 0s64) |> Stdlib.Result.map (fun state -> state.concurrent) = Ok(2s64)
+let active (id: Int64) : Stdlib.__Http2Connection.Active = Stdlib.__Http2Connection.Active { index = id, id = id, request = { request () with body = Stdlib.Utf8.encode("abcdef") }, window = 3s64, position = 0s64, head = None, informational = 0s64, total = 0s64, blocks = [] }
 let flow () : Stdlib.Result.Result<(List<(Int64 * Int64)> * Int64), String> =
   let owner = Stdlib.Stream.__new((fun _unit -> Some ()), (fun _unit -> ())) in
-  let transport = Stdlib.__HttpTransport.Transport { lifecycle = owner, idle = fun _unit -> true, poll = fun _unit -> Ok(None), pollWrite = fun bytes -> Ok (Some (Stdlib.Blob.__byteLength(bytes))), flush = fun _unit -> Ok(true), read = fun _unit -> Error("Unexpected read"), write = fun _bytes -> Ok () } in
+  let transport = Stdlib.__HttpTransport.Transport { lifecycle = owner, idle = fun _unit -> true, poll = fun _unit -> Ok(None), pollWrite = fun bytes -> Ok (Some (Stdlib.__Bytes.__byteLength(bytes))), flush = fun _unit -> Ok(true), read = fun _unit -> Error("Unexpected read"), write = fun _bytes -> Ok () } in
   let work = Stdlib.__Http2Connection.Work { connection = Stdlib.__Http2Connection.State { wire = { Stdlib.__Http2.initial(0s64) with settingsSeen = true, sendConnection = 5s64 }, next = 5s64 }, waiting = [], active = [active(1s64), active(3s64)], completed = [], total = 0s64 } in
   let result = Stdlib.__Http2Connection.__sendRound(transport, work.active, (Stdlib.__Http2Connection.Round { work = work, progressed = false })) |> Stdlib.Result.map (fun round -> (Stdlib.List.map(round.work.active, (fun stream -> (stream.position, stream.window))), round.work.connection.wire.sendConnection)) in
   let _ = Stdlib.__HttpTransport.close(transport) in result
 flow () = Ok (([(3s64, 0s64), (2s64, 1s64)], 0s64))
 let isolated () : Stdlib.Result.Result<List<Int64>, String> =
   let owner = Stdlib.Stream.__new((fun _unit -> Some ()), (fun _unit -> ())) in
-  let transport = Stdlib.__HttpTransport.Transport { lifecycle = owner, idle = fun _unit -> true, poll = fun _unit -> Ok(None), pollWrite = fun bytes -> Ok (Some (Stdlib.Blob.__byteLength(bytes))), flush = fun _unit -> Ok(true), read = fun _unit -> Error("Unexpected read"), write = fun _bytes -> Ok () } in
+  let transport = Stdlib.__HttpTransport.Transport { lifecycle = owner, idle = fun _unit -> true, poll = fun _unit -> Ok(None), pollWrite = fun bytes -> Ok (Some (Stdlib.__Bytes.__byteLength(bytes))), flush = fun _unit -> Ok(true), read = fun _unit -> Error("Unexpected read"), write = fun _bytes -> Ok () } in
   let work = Stdlib.__Http2Connection.Work { connection = Stdlib.__Http2Connection.State { wire = { Stdlib.__Http2.initial(0s64) with settingsSeen = true }, next = 5s64 }, waiting = [], active = [active(1s64), active(3s64)], completed = [], total = 0s64 } in
   let frame = Stdlib.__Http2Wire.Frame { kind = 8s64, flags = 0s64, streamId = 3s64, payload = Stdlib.__Http2Wire.__u32(5s64) } in
   let result = Stdlib.__Http2Connection.__control(transport, work, frame) |> Stdlib.Result.map (fun work -> Stdlib.List.map(work.active, (fun stream -> stream.window))) in
   let _ = Stdlib.__HttpTransport.close(transport) in result
 isolated () = Ok([3s64, 8s64])
 let partial () : Stdlib.Result.Result<Int64, String> =
-  let chunks = Stdlib.Stream.fromList([Stdlib.Blob.__fromInt64List([0s64, 0s64])]) in
+  let chunks = Stdlib.Stream.fromList([Stdlib.__Bytes.__fromInt64List([0s64, 0s64])]) in
   let owner = Stdlib.Stream.__new((fun _unit -> Some ()), (fun _unit -> Stdlib.Stream.close(chunks))) in
-  let transport = Stdlib.__HttpTransport.Transport { lifecycle = owner, idle = fun _unit -> false, poll = fun _unit -> Ok (Stdlib.Stream.__pull(chunks)), pollWrite = fun bytes -> Ok (Some (Stdlib.Blob.__byteLength(bytes))), flush = fun _unit -> Ok(true), read = fun _unit -> Error("Partial poll blocked"), write = fun _bytes -> Ok () } in
+  let transport = Stdlib.__HttpTransport.Transport { lifecycle = owner, idle = fun _unit -> false, poll = fun _unit -> Ok (Stdlib.Stream.__pull(chunks)), pollWrite = fun bytes -> Ok (Some (Stdlib.__Bytes.__byteLength(bytes))), flush = fun _unit -> Ok(true), read = fun _unit -> Error("Partial poll blocked"), write = fun _bytes -> Ok () } in
   let state = Stdlib.__Http2Connection.State { wire = { Stdlib.__Http2.initial(0s64) with settingsSeen = true }, next = 1s64 } in
-  let result = Stdlib.__Http2Connection.prepare(transport, state) |> Stdlib.Result.map (fun state -> Stdlib.Blob.__byteLength(state.wire.pending)) in
+  let result = Stdlib.__Http2Connection.prepare(transport, state) |> Stdlib.Result.map (fun state -> Stdlib.__Bytes.__byteLength(state.wire.pending)) in
   let _ = Stdlib.__HttpTransport.close(transport) in result
 partial () = Ok(2s64)
 let pooled (now: Int64) (draining: Bool) : (Bool * Int64) =
   let counter = Stdlib.Stream.__cellNew(0s64) in
   let owner = Stdlib.Stream.__new((fun _unit -> Some ()), (fun _unit -> Stdlib.Stream.__cellSet(counter, (Stdlib.Stream.__cellGet<Int64>(counter) + 1s64)))) in
-  let transport = Stdlib.__HttpTransport.Transport { lifecycle = owner, idle = fun _unit -> true, poll = fun _unit -> Ok(None), pollWrite = fun bytes -> Ok (Some (Stdlib.Blob.__byteLength(bytes))), flush = fun _unit -> Ok(true), read = fun _unit -> Error("Unexpected read"), write = fun _bytes -> Ok () } in
+  let transport = Stdlib.__HttpTransport.Transport { lifecycle = owner, idle = fun _unit -> true, poll = fun _unit -> Ok(None), pollWrite = fun bytes -> Ok (Some (Stdlib.__Bytes.__byteLength(bytes))), flush = fun _unit -> Ok(true), read = fun _unit -> Error("Unexpected read"), write = fun _bytes -> Ok () } in
   let wire = { Stdlib.__Http2.initial(0s64) with settingsSeen = true, goAway = if draining then Some(1s64) else None } in
   let state = Stdlib.__Http2Connection.State { wire = wire, next = 3s64 } in
   let origin = Stdlib.__HttpWire.Url { scheme = "https", host = "example.com", port = 443s64, authority = "example.com", target = "/" } in
@@ -65,6 +65,6 @@ let lateCompression () : Stdlib.Result.Result<(List<String> * Int64), String> =
   let fields = [(":status", "200"), ("x-shared", "shared-dynamic-value")] in
   Stdlib.__Hpack.encodeDynamic((Stdlib.__Hpack.encoder ()), fields) |> Stdlib.Result.andThen (fun first ->
     Stdlib.__Hpack.encodeDynamic(first.state, fields) |> Stdlib.Result.andThen (fun second ->
-      multiplex(2s64, (Stdlib.Blob.concat([wireFrame(3s64, 0s64, 1s64, (Stdlib.__Http2Wire.__u32(8s64))), wireFrame(1s64, 4s64, 1s64, first.bytes),
-        wireFrame(1s64, 4s64, 3s64, second.bytes), wireFrame(0s64, 1s64, 3s64, (Stdlib.String.toBlob("second")))])))))
+      multiplex(2s64, (Stdlib.Bytes.concatAll([wireFrame(3s64, 0s64, 1s64, (Stdlib.__Http2Wire.__u32(8s64))), wireFrame(1s64, 4s64, 1s64, first.bytes),
+        wireFrame(1s64, 4s64, 3s64, second.bytes), wireFrame(0s64, 1s64, 3s64, (Stdlib.Utf8.encode("second")))])))))
 lateCompression () = Ok ((["reset", "second"], 5s64))

@@ -38,7 +38,7 @@ affineOverflow(2s64, 4s64, 9223372036854775807s64, 0s64) = 9223372036854775805s6
 // multiplication or bitwise semantics.
 let boundedHashLoop (h: Int64) (data: Int64) (i: Int64) : Int64 =
     if i >= 8s64 then h
-    else boundedHashLoop((Stdlib.Int64.bitwiseXor(h, (Stdlib.Int64.bitwiseAnd(data, 255s64))) * 1099511628211s64), data, (i + 1s64))
+    else boundedHashLoop((Stdlib.BitwiseXor.bitwiseXor(h, (Stdlib.BitwiseAnd.bitwiseAnd(data, 255s64))) * 1099511628211s64), data, (i + 1s64))
 
 // Simple tail recursion (accumulator pattern)
 // This pattern should be detected and optimized

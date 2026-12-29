@@ -312,11 +312,11 @@ let lowerAtom (lowerExpressionCore : LoweringCallbacks.expressionLowerer)
       let expression =
         match typ with
         | AST.TInt ->
-            A.Call (functionId "Darklang.Stdlib.BigInt.bitwiseNot", [ value ])
+            A.Call (functionId "Darklang.Stdlib.BigInt.__bitwiseNot", [ value ])
         | AST.TInt128 ->
-            A.Call (functionId "Darklang.Stdlib.Int128.bitwiseNot", [ value ])
+            A.Call (functionId "Darklang.Stdlib.Int128.__bitwiseNot", [ value ])
         | AST.TUInt128 ->
-            A.Call (functionId "Darklang.Stdlib.UInt128.bitwiseNot", [ value ])
+            A.Call (functionId "Darklang.Stdlib.UInt128.__bitwiseNot", [ value ])
         | _ -> A.UnaryPrim (A.BitNot, value)
       in
       Ok (A.Var id, bindings @ [ (id, expression) ], gen)
@@ -371,7 +371,7 @@ let lowerAtom (lowerExpressionCore : LoweringCallbacks.expressionLowerer)
           | Ok AST.TBlob ->
               equalityResult leftBindings rightBindings gen
                 (A.Call
-                   ( functionId "Darklang.Stdlib.Blob.__equals",
+                   ( functionId "Darklang.Stdlib.__Bytes.__equals",
                      [ leftAtom; rightAtom ] ))
           | Ok typ when Option.is_some (P.canonicalBufferKindForType typ) ->
               let kind =
@@ -405,8 +405,9 @@ let lowerAtom (lowerExpressionCore : LoweringCallbacks.expressionLowerer)
       | AST.Lte | AST.Gte | AST.And | AST.Or ->
           let id, gen = A.freshVar gen in
           let numericTarget =
-            Option.bind (Result.to_option (infer left)) (fun typ ->
-                O.integerFunctionForBinOp functionId typ op)
+            Option.bind
+              (Result.to_option (infer left))
+              (fun typ -> O.integerFunctionForBinOp functionId typ op)
           in
           let* expression =
             match numericTarget with

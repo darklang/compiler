@@ -53,7 +53,7 @@ let __refuseNaNKey<'k>(key: k): k =
 
 // Dict literals are built entry by entry with this, so a later entry replaces
 // an earlier one with the same key.
-let setOverridingDuplicates<'k, 'v>(dict: Dict<k, v>, key: k, value: v): Dict<k, v> =
+let set<'k, 'v>(dict: Dict<k, v>, key: k, value: v): Dict<k, v> =
     Stdlib.Dict.__setOverwriting<k, v>(dict, __dict_check_key(key), value)
 
 let remove<'k, 'v>(dict: Dict<k, v>, key: k): Dict<k, v> =
@@ -106,16 +106,16 @@ let __mergeSorted<'k, 'v>(left: List<(k * v)>, right: List<(k * v)>, acc: List<(
             let (leftKey, _) = leftHead in
             let (rightKey, _) = rightHead in
             if __compare<k>(rightKey, leftKey) < 0 then
-                Stdlib.Dict.__mergeSorted<k, v>(left, rightTail, Stdlib.List.push(acc, rightHead))
+                Stdlib.Dict.__mergeSorted<k, v>(left, rightTail, Stdlib.List.prepend(acc, rightHead))
             else
-                Stdlib.Dict.__mergeSorted<k, v>(leftTail, right, Stdlib.List.push(acc, leftHead))
+                Stdlib.Dict.__mergeSorted<k, v>(leftTail, right, Stdlib.List.prepend(acc, leftHead))
 
 let __mergeRunPairs<'k, 'v>(runs: List<List<(k * v)>>, merged: List<List<(k * v)>>): List<List<(k * v)>> =
     match runs with
     | [] -> merged
-    | [run] -> Stdlib.List.push(merged, run)
+    | [run] -> Stdlib.List.prepend(merged, run)
     | first :: second :: rest ->
-        Stdlib.Dict.__mergeRunPairs<k, v>(rest, Stdlib.List.push(merged, Stdlib.Dict.__mergeSorted<k, v>(first, second, [])))
+        Stdlib.Dict.__mergeRunPairs<k, v>(rest, Stdlib.List.prepend(merged, Stdlib.Dict.__mergeSorted<k, v>(first, second, [])))
 
 let __mergeRuns<'k, 'v>(runs: List<List<(k * v)>>): List<(k * v)> =
     match runs with
@@ -126,7 +126,7 @@ let __mergeRuns<'k, 'v>(runs: List<List<(k * v)>>): List<(k * v)> =
 let __singletonRuns<'k, 'v>(entries: List<(k * v)>, runs: List<List<(k * v)>>): List<List<(k * v)>> =
     match entries with
     | [] -> runs
-    | head :: tail -> Stdlib.Dict.__singletonRuns<k, v>(tail, Stdlib.List.push(runs, [head]))
+    | head :: tail -> Stdlib.Dict.__singletonRuns<k, v>(tail, Stdlib.List.prepend(runs, [head]))
 
 // Bottom-up merge sort by key.
 let __sortEntries<'k, 'v>(entries: List<(k * v)>): List<(k * v)> =
@@ -138,7 +138,7 @@ let __sortedEntries<'k, 'v>(dict: Dict<k, v>): List<(k * v)> =
 let __keysFromEntries<'k, 'v>(entries: List<(k * v)>): List<k> =
     match entries with
     | [] -> []
-    | (key, _) :: tail -> Stdlib.List.push(Stdlib.Dict.__keysFromEntries<k, v>(tail), key)
+    | (key, _) :: tail -> Stdlib.List.prepend(Stdlib.Dict.__keysFromEntries<k, v>(tail), key)
 
 let keys<'k, 'v>(dict: Dict<k, v>): List<k> =
     Stdlib.Dict.__keysFromEntries<k, v>(Stdlib.Dict.toList<k, v>(dict))
@@ -146,7 +146,7 @@ let keys<'k, 'v>(dict: Dict<k, v>): List<k> =
 let __valuesFromEntries<'k, 'v>(entries: List<(k * v)>): List<v> =
     match entries with
     | [] -> []
-    | (_, value) :: tail -> Stdlib.List.push(Stdlib.Dict.__valuesFromEntries<k, v>(tail), value)
+    | (_, value) :: tail -> Stdlib.List.prepend(Stdlib.Dict.__valuesFromEntries<k, v>(tail), value)
 
 let values<'k, 'v>(dict: Dict<k, v>): List<v> =
     Stdlib.Dict.__valuesFromEntries<k, v>(Stdlib.Dict.toList<k, v>(dict))
@@ -157,7 +157,7 @@ let __fromListOverwritingPublic<'k, 'v>(entries: List<(k * v)>, dict: Dict<k, v>
     | (key, value) :: tail ->
         Stdlib.Dict.__fromListOverwritingPublic<k, v>(tail, Stdlib.Dict.__setOverwriting(dict, __dict_check_key(key), value))
 
-let fromListOverwritingDuplicates<'k, 'v>(entries: List<(k * v)>): Dict<k, v> =
+let fromEntries<'k, 'v>(entries: List<(k * v)>): Dict<k, v> =
     Stdlib.Dict.__fromListOverwritingPublic<k, v>(entries, Stdlib.Dict.__empty<k, v>())
 
 let __fromListRejecting<'k, 'v>(entries: List<(k * v)>, dict: Dict<k, v>): Stdlib.Option.Option<Dict<k, v>> =
@@ -169,7 +169,7 @@ let __fromListRejecting<'k, 'v>(entries: List<(k * v)>, dict: Dict<k, v>): Stdli
         else
             Stdlib.Dict.__fromListRejecting<k, v>(tail, Stdlib.Dict.__setOverwriting(dict, key, value))
 
-let member<'k, 'v>(dict: Dict<k, v>, key: k): Bool =
+let containsKey<'k, 'v>(dict: Dict<k, v>, key: k): Bool =
     Stdlib.Dict.__contains<k, v>(dict, __dict_check_key(key))
 
 let __mergeEntries<'k, 'v>(entries: List<(k * v)>, result: Dict<k, v>): Dict<k, v> =

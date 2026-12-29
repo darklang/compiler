@@ -8,7 +8,7 @@ Stdlib.String.length("é") = 1s64
 "a" + "̂" = "â"
 
 // Canonical Char values and indexing operate on complete EGCs.
-Stdlib.Char.toString('👩‍👩‍👧‍👦') = "👩‍👩‍👧‍👦"
+Stdlib.display('👩‍👩‍👧‍👦') = "👩‍👩‍👧‍👦"
 Stdlib.Char.fromCodepoint(128514u32) = Some('😂')
 Stdlib.String.charAt("a👩‍👩‍👧‍👦z", 1s64) = Some('👩‍👩‍👧‍👦')
 

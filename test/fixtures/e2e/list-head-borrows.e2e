@@ -3,7 +3,7 @@
 type PatternItem = { label: String, value: Int64 }
 
 let patternItem (n: Int64) : PatternItem =
-  PatternItem { label = "item-" + Stdlib.Int64.toString(n), value = n }
+  PatternItem { label = "item-" + Stdlib.display(n), value = n }
 
 let patternTotal (xs: List<PatternItem>) (acc: Int64) : Int64 =
   match xs with
@@ -20,7 +20,7 @@ let patternSlice () : List<PatternItem> =
   Stdlib.List.drop((Stdlib.List.map((Stdlib.List.range(1s64, 65s64)), patternItem)), 31s64)
 
 patternTotal([patternItem(1s64), patternItem(2s64), patternItem(3s64), patternItem(4s64)], 0s64) = 10s64
-patternTotal((Stdlib.List.push((patternSlice ()), (patternItem(100s64)))), 0s64) = 1749s64
+patternTotal((Stdlib.List.prepend((patternSlice ()), (patternItem(100s64)))), 0s64) = 1749s64
 let a = patternChoose((patternSlice ()), false) in let b = patternChoose([patternItem(8s64)], true) in (a.label, b.label) = ("item-33", "item-8")
 let xs = patternSlice () in let f = match xs with | h :: _ -> (fun () -> h.label) | [] -> (fun () -> "") in f () = "item-32"
 let xs = patternSlice () in let h = patternChoose(xs, true) in let ys = Stdlib.Result.withDefault((Stdlib.List.setAt(xs, 0s64, (patternItem(9s64)))), []) in (h.label, (patternChoose(ys, true)).label) = ("item-32", "item-9")

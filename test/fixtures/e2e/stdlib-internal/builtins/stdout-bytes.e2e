@@ -1,6 +1,6 @@
 // stdoutWriteBytes writes its bytes as they are, escapes included. Compiled code keeps no traces, runs one process at a time, and has no late output to take.
-(let _ = Builtin.stdoutWriteBytes (Stdlib.Blob.fromString("a\u001b[1mb|")) in 1s64) = stdout="a\u001b[1mb|1\n" stderr="" exact_bytes=true
-(let _ = Builtin.stdoutWriteBytes(Stdlib.Blob.empty) in 1s64) = stdout="1\n" stderr="" exact_bytes=true
+(let _ = Builtin.stdoutWriteBytes (Stdlib.Utf8.encode("a\u001b[1mb|")) in 1s64) = stdout="a\u001b[1mb|1\n" stderr="" exact_bytes=true
+(let _ = Builtin.stdoutWriteBytes(Stdlib.Bytes.empty) in 1s64) = stdout="1\n" stderr="" exact_bytes=true
 (let _ = Builtin.tracingLog("user", 5s64) in 1s64) = stdout="1\n" stderr="" exact_bytes=true
 Builtin.tracesRecording () = false
 Builtin.execWorkerCount () = 1s64

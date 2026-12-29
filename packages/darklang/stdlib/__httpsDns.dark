@@ -12,51 +12,51 @@ let __label(label: String, position: Int64): Bool =
     let byte = Stdlib.String.__byteAtUnchecked(label, position) in
     (byte == 95 || Stdlib.__DnsWire.__labelByte(byte)) && Stdlib.__HttpsDns.__label(label, position + 1)
 
-let __name(data: Blob, position: Int64, returnPosition: Int64, depth: Int64, parts: List<String>, size: Int64): Stdlib.Result.Result<(String * Int64), String> =
-  if position >= Stdlib.Blob.__byteLength(data) || depth > 16 || size > 253 then Error("Invalid HTTPS DNS name")
+let __name(data: Bytes, position: Int64, returnPosition: Int64, depth: Int64, parts: List<String>, size: Int64): Stdlib.Result.Result<(String * Int64), String> =
+  if position >= Stdlib.__Bytes.__byteLength(data) || depth > 16 || size > 253 then Error("Invalid HTTPS DNS name")
   else
-    let tag = Stdlib.Blob.__getByte(data, position) in
+    let tag = Stdlib.__Bytes.__getByte(data, position) in
     if tag == 0 then Ok((Stdlib.String.join(Stdlib.List.reverse(parts), "."), if returnPosition < 0 then position + 1 else returnPosition))
     else if tag >= 192 then
-      if position + 1 >= Stdlib.Blob.__byteLength(data) then Error("Truncated HTTPS DNS name")
+      if position + 1 >= Stdlib.__Bytes.__byteLength(data) then Error("Truncated HTTPS DNS name")
       else
-        let target = (tag - 192) * 256 + Stdlib.Blob.__getByte(data, position + 1) in
+        let target = (tag - 192) * 256 + Stdlib.__Bytes.__getByte(data, position + 1) in
         if target >= position then Error("Invalid HTTPS DNS compression")
         else Stdlib.__HttpsDns.__name(data, target, (if returnPosition < 0 then position + 2 else returnPosition), depth + 1, parts, size)
-    else if tag > 63 || tag > Stdlib.Blob.__byteLength(data) - position - 1 then Error("Invalid HTTPS DNS name")
+    else if tag > 63 || tag > Stdlib.__Bytes.__byteLength(data) - position - 1 then Error("Invalid HTTPS DNS name")
     else
-      match Stdlib.Blob.toString(Stdlib.__Http2Wire.__slice(data, position + 1, tag)) with
+      match Stdlib.__Bytes.toString(Stdlib.__Http2Wire.__slice(data, position + 1, tag)) with
       | Error(_) -> Error("Invalid HTTPS DNS name")
       | Ok(label) ->
         if Stdlib.Bool.not(Stdlib.__HttpsDns.__label(label, 0)) then Error("Invalid HTTPS DNS name")
-        else Stdlib.__HttpsDns.__name(data, position + 1 + tag, returnPosition, depth, Stdlib.List.push(parts, Stdlib.String.toLowercase(label)), size + tag + (if parts == [] then 0 else 1))
+        else Stdlib.__HttpsDns.__name(data, position + 1 + tag, returnPosition, depth, Stdlib.List.prepend(parts, Stdlib.String.toLowercase(label)), size + tag + (if parts == [] then 0 else 1))
 
 let originName(host: String, port: Int64): Stdlib.Result.Result<String, String> =
   if port < 1 || port > 65535 then Error("Invalid HTTPS DNS port")
   else Stdlib.__DnsWire.query(0, host, 1) |> Stdlib.Result.andThen(fun _question ->
     let canonical = Stdlib.String.toLowercase(if Stdlib.String.endsWith(host, ".") then Stdlib.String.__byteSlice(host, 0, Stdlib.String.__byteLength(host) - 1) else host) in
-    let name = if port == 443 then canonical else "_" + Stdlib.Int64.toString(port) + "._https." + canonical in
+    let name = if port == 443 then canonical else "_" + Stdlib.Int64.__toString(port) + "._https." + canonical in
     if Stdlib.String.__byteLength(name) > 253 then Error("HTTPS DNS question name too long") else Ok(name))
 
-let __labels(labels: List<String>, pieces: List<Blob>): Stdlib.Result.Result<Blob, String> =
+let __labels(labels: List<String>, pieces: List<Bytes>): Stdlib.Result.Result<Bytes, String> =
   match labels with
-  | [] -> Ok(Stdlib.Blob.concat(Stdlib.List.reverse(Stdlib.List.push(pieces, Stdlib.Blob.__fromInt64List([0])))))
+  | [] -> Ok(Stdlib.__Bytes.concat(Stdlib.List.reverse(Stdlib.List.prepend(pieces, Stdlib.__Bytes.__fromInt64List([0])))))
   | label :: rest ->
     let size = Stdlib.String.__byteLength(label) in
     if size < 1 || size > 63 || Stdlib.Bool.not(Stdlib.__HttpsDns.__label(label, 0)) then Error("Invalid HTTPS DNS question name")
-    else Stdlib.__HttpsDns.__labels(rest, Stdlib.List.push(pieces, Stdlib.Blob.concat([Stdlib.Blob.__fromInt64List([size]), Stdlib.String.toBlob(label)])))
+    else Stdlib.__HttpsDns.__labels(rest, Stdlib.List.prepend(pieces, Stdlib.__Bytes.concat([Stdlib.__Bytes.__fromInt64List([size]), Stdlib.Utf8.encode(label)])))
 
-let query(identifier: Int64, name: String): Stdlib.Result.Result<Blob, String> =
+let query(identifier: Int64, name: String): Stdlib.Result.Result<Bytes, String> =
   if identifier < 0 || identifier > 65535 || name == "" || Stdlib.String.__byteLength(name) > 253 then Error("Invalid HTTPS DNS question")
   else Stdlib.__HttpsDns.__labels(Stdlib.String.split(name, "."), []) |> Stdlib.Result.map(fun encoded ->
-    Stdlib.Blob.concat([Stdlib.Blob.__fromInt64List([identifier / 256, identifier % 256, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0]),
-      encoded, Stdlib.Blob.__fromInt64List([0, 65, 0, 1])]))
+    Stdlib.__Bytes.concat([Stdlib.__Bytes.__fromInt64List([identifier / 256, identifier % 256, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0]),
+      encoded, Stdlib.__Bytes.__fromInt64List([0, 65, 0, 1])]))
 
-let __records(data: Blob, position: Int64, count: Int64, port: Int64, accept: Bool, records: List<Stdlib.__HttpsDns.Record>): Stdlib.Result.Result<Stdlib.__HttpsDns.Records, String> =
+let __records(data: Bytes, position: Int64, count: Int64, port: Int64, accept: Bool, records: List<Stdlib.__HttpsDns.Record>): Stdlib.Result.Result<Stdlib.__HttpsDns.Records, String> =
   if count == 0 then Ok(Stdlib.__HttpsDns.Records { next = position, records = Stdlib.List.reverse(records) })
   else Stdlib.__HttpsDns.__name(data, position, -1, 0, [], 0) |> Stdlib.Result.andThen(fun name ->
     let (owner, start) = name in
-    if Stdlib.Blob.__byteLength(data) - start < 10 then Error("Truncated HTTPS DNS record")
+    if Stdlib.__Bytes.__byteLength(data) - start < 10 then Error("Truncated HTTPS DNS record")
     else
       let kind = Stdlib.__DnsWire.__u16(data, start) in
       let class_ = Stdlib.__DnsWire.__u16(data, start + 2) in
@@ -64,7 +64,7 @@ let __records(data: Blob, position: Int64, count: Int64, port: Int64, accept: Bo
       let size = Stdlib.__DnsWire.__u16(data, start + 8) in
       let payload = start + 10 in
       let next = payload + size in
-      if size > Stdlib.Blob.__byteLength(data) - payload then Error("Truncated HTTPS DNS record")
+      if size > Stdlib.__Bytes.__byteLength(data) - payload then Error("Truncated HTTPS DNS record")
       else
         let entry =
           if accept == false || class_ != 1 then Ok(None)
@@ -77,7 +77,7 @@ let __records(data: Blob, position: Int64, count: Int64, port: Int64, accept: Bo
             if after != next || canonical == "" then Error("Invalid HTTPS DNS CNAME") else Ok(Some(Cname(canonical))))
           else Ok(None) in
         entry |> Stdlib.Result.andThen(fun entry ->
-          let collected = match entry with | None -> records | Some(entry) -> Stdlib.List.push(records, Stdlib.__HttpsDns.Record { owner = owner, ttl = ttl, entry = entry }) in
+          let collected = match entry with | None -> records | Some(entry) -> Stdlib.List.prepend(records, Stdlib.__HttpsDns.Record { owner = owner, ttl = ttl, entry = entry }) in
           Stdlib.__HttpsDns.__records(data, next, count - 1, port, accept, collected)))
 
 let __resolve(records: List<Stdlib.__HttpsDns.Record>, name: String, hops: Int64, ttl: Int64): Stdlib.Result.Result<Stdlib.__HttpsDns.Answer, String> =
@@ -98,25 +98,25 @@ let __resolve(records: List<Stdlib.__HttpsDns.Record>, name: String, hops: Int64
       let services = if Stdlib.List.any(matching, fun record -> record.entry == Unavailable) then [] else Stdlib.List.sortBy(available, fun service -> service.priority) in
       Ok(Stdlib.__HttpsDns.Answer { services = services, alias = None, ttl = lifetime })
 
-let answers(data: Blob, identifier: Int64, name: String, port: Int64): Stdlib.Result.Result<Stdlib.__HttpsDns.Answer, String> =
+let answers(data: Bytes, identifier: Int64, name: String, port: Int64): Stdlib.Result.Result<Stdlib.__HttpsDns.Answer, String> =
   if port < 1 || port > 65535 then Error("Invalid HTTPS DNS port")
-  else if Stdlib.Blob.__byteLength(data) < 12 || Stdlib.Blob.__byteLength(data) > 4096 then Error("Invalid HTTPS DNS packet size")
+  else if Stdlib.__Bytes.__byteLength(data) < 12 || Stdlib.__Bytes.__byteLength(data) > 4096 then Error("Invalid HTTPS DNS packet size")
   else if identifier < 0 || identifier > 65535 || Stdlib.__DnsWire.__u16(data, 0) != identifier then Error("HTTPS DNS transaction mismatch")
   else
     let flags = Stdlib.__DnsWire.__u16(data, 2) in
     let count = Stdlib.__DnsWire.__u16(data, 6) in
     let extra = Stdlib.__DnsWire.__u16(data, 8) + Stdlib.__DnsWire.__u16(data, 10) in
-    if Stdlib.Int64.bitwiseAnd(flags, 32768) == 0 || Stdlib.Int64.bitwiseAnd(flags, 30720) != 0 ||
-      Stdlib.Int64.bitwiseAnd(flags, 512) != 0 || Stdlib.__DnsWire.__u16(data, 4) != 1 || count + extra > 128 then Error("Invalid HTTPS DNS response header")
+    if Stdlib.Int64.__bitwiseAnd(flags, 32768) == 0 || Stdlib.Int64.__bitwiseAnd(flags, 30720) != 0 ||
+      Stdlib.Int64.__bitwiseAnd(flags, 512) != 0 || Stdlib.__DnsWire.__u16(data, 4) != 1 || count + extra > 128 then Error("Invalid HTTPS DNS response header")
     else Stdlib.__HttpsDns.__name(data, 12, -1, 0, [], 0) |> Stdlib.Result.andThen(fun question ->
       let (queried, after) = question in
-      if Stdlib.Blob.__byteLength(data) - after < 4 || queried != Stdlib.String.toLowercase(name) then Error("HTTPS DNS question mismatch")
+      if Stdlib.__Bytes.__byteLength(data) - after < 4 || queried != Stdlib.String.toLowercase(name) then Error("HTTPS DNS question mismatch")
       else if Stdlib.__DnsWire.__u16(data, after) != 65 || Stdlib.__DnsWire.__u16(data, after + 2) != 1 then Error("HTTPS DNS question mismatch")
       else if flags % 16 == 3 then Ok(Stdlib.__HttpsDns.Answer { services = [], alias = None, ttl = 0 })
       else if flags % 16 != 0 then Error("HTTPS DNS query failed")
       else Stdlib.__HttpsDns.__records(data, after + 4, count, port, true, []) |> Stdlib.Result.andThen(fun records ->
         Stdlib.__HttpsDns.__records(data, records.next, extra, port, false, []) |> Stdlib.Result.andThen(fun extras ->
-          if extras.next != Stdlib.Blob.__byteLength(data) then Error("Trailing HTTPS DNS packet bytes")
+          if extras.next != Stdlib.__Bytes.__byteLength(data) then Error("Trailing HTTPS DNS packet bytes")
           else Stdlib.__HttpsDns.__resolve(records.records, Stdlib.String.toLowercase(name), 0, 86400))))
 
 // A single absolute deadline bounds stray packets and every alias query together.
@@ -134,7 +134,7 @@ let __receive(socket: Stdlib.__Datagram.Socket, peer: Stdlib.__Datagram.Endpoint
         else Error("HTTPS DNS receive failed")
       | Ok(message) ->
         if message.peer.address != peer.address || message.peer.port != peer.port ||
-          Stdlib.Blob.__byteLength(message.payload) < 2 || Stdlib.__DnsWire.__u16(message.payload, 0) != identifier then
+          Stdlib.__Bytes.__byteLength(message.payload) < 2 || Stdlib.__DnsWire.__u16(message.payload, 0) != identifier then
           Stdlib.__HttpsDns.__receive(socket, peer, identifier, name, port, deadline, remaining - 1)
         else Stdlib.__HttpsDns.answers(message.payload, identifier, name, port)
 
@@ -154,7 +154,7 @@ let __lookup(socket: Stdlib.__Datagram.Socket, peer: Stdlib.__Datagram.Endpoint,
               let lifetime = if answer.ttl < ttl then answer.ttl else ttl in
               match answer.alias with
               | None -> Ok({ answer with ttl = lifetime })
-              | Some(canonical) -> Stdlib.__HttpsDns.__lookup(socket, peer, canonical, port, deadline, Stdlib.List.push(visited, name), lifetime)))
+              | Some(canonical) -> Stdlib.__HttpsDns.__lookup(socket, peer, canonical, port, deadline, Stdlib.List.prepend(visited, name), lifetime)))
     | _, _ -> Error("HTTPS DNS entropy or clock failed")
 
 let lookup(peer: Stdlib.__Datagram.Endpoint, host: String, port: Int64, timeout: Int64): Stdlib.Result.Result<Stdlib.__HttpsDns.Answer, String> =

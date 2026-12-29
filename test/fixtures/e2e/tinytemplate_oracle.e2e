@@ -12,7 +12,7 @@ let escapeParts (parts: List<Char>) : String =
     match parts with
     | [] -> ""
     | part :: rest ->
-        let escaped = match part with | '>' -> "&gt;" | '<' -> "&lt;" | '&' -> "&amp;" | '\'' -> "&#39;" | '\"' -> "&quot;" | _ -> Stdlib.Char.toString(part) in
+        let escaped = match part with | '>' -> "&gt;" | '<' -> "&lt;" | '&' -> "&amp;" | '\'' -> "&#39;" | '\"' -> "&quot;" | _ -> Stdlib.display(part) in
         escaped + escapeParts(rest)
 
 let escape (value: String) : String = escapeParts (Stdlib.String.toList(value))
@@ -20,7 +20,7 @@ let escape (value: String) : String = escapeParts (Stdlib.String.toList(value))
 let renderItems (items: List<TemplateItem>) : String =
     match items with
     | [] -> ""
-    | item :: rest -> "- " + escape(item.name) + ": " + Stdlib.Int64.toString(item.price) + "\n" + renderItems(rest)
+    | item :: rest -> "- " + escape(item.name) + ": " + Stdlib.display(item.price) + "\n" + renderItems(rest)
 
 let renderDashboard (userName: String) (isAdmin: Bool) (items: List<TemplateItem>) : String =
     let role = if isAdmin then "administrator" else "member" in
@@ -34,14 +34,14 @@ let renderTags (tags: List<String>) (index: Int64) (length: Int64) : String =
     | tag :: rest ->
         let first = if index == 0s64 then "true" else "false" in
         let last = if index == length - 1s64 then "true" else "false" in
-        "<li data-first=\"" + first + "\" data-last=\"" + last + "\">" + Stdlib.Int64.toString(index) + ":" + escape(tag) + "</li>" + renderTags(rest, (index + 1s64), length)
+        "<li data-first=\"" + first + "\" data-last=\"" + last + "\">" + Stdlib.display(index) + ":" + escape(tag) + "</li>" + renderTags(rest, (index + 1s64), length)
 
 let renderRow (row: OracleRow) : String =
     let className = if row.featured then "featured" else "standard" in
     let details = row.details in
     "<article class=\"" + className + "\">\n" +
     "<h2>" + escape(row.name) + "</h2>\n" +
-    "<p>" + escape(details.category) + ": $" + Stdlib.Int64.toString(details.price) + ".00</p>\n" +
+    "<p>" + escape(details.category) + ": $" + Stdlib.display(details.price) + ".00</p>\n" +
     "<ul>" + renderTags(row.tags, 0s64, (stringListLength(row.tags))) + "</ul>\n" +
     "<div>" + row.rawHtml + "</div>\n</article>"
 

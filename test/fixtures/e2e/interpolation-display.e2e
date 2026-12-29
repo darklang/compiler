@@ -2,7 +2,7 @@
 type InterpolationPoint = { x: Int64 }
 type InterpolationShown = { y: Int64 }
 impl Stdlib.Display for InterpolationShown =
-  let display (s: InterpolationShown) : String = "shown " + Stdlib.Int64.toString(s.y)
+  let display (s: InterpolationShown) : String = "shown " + Stdlib.display(s.y)
 let interpolationGeneric<'a> (value: 'a) : String = $"<{value}>"
 $"{1s64}|{1.5}|{true}|{'c'}|{"s"}" = "1|1.5|true|c|s"
 $"{InterpolationShown { y = 2s64 }}" = "shown 2"

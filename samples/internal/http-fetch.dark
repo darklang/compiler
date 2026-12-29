@@ -1,14 +1,14 @@
 // http-fetch.dark - Fetch an HTTP or HTTPS page and indent its HTML for inspection.
 
-let byteLength (value: String) : Int64 = Stdlib.String.byteLength(value)
+let byteLength (value: String) : Int64 = Stdlib.String.__byteLength(value)
 let byteAt (value: String) (index: Int64) : Int64 =
     match Stdlib.String.getByteAt(value, index) with
     | Some(byte) -> Stdlib.Int64.fromUInt8(byte)
     | None -> -1s64
 let slice (value: String) (start: Int64) (end_: Int64) : String =
-    let bytes = Stdlib.Blob.slice((Stdlib.String.toBlob(value)),
+    let bytes = Stdlib.__Bytes.slice((Stdlib.Utf8.encode(value)),
                     start, (end_ - start)) in
-    match Stdlib.Blob.toString(bytes) with
+    match Stdlib.Utf8.decode(bytes) with
     | Ok(text) -> text
     | Error(_) -> "[invalid UTF-8 boundary]"
 
@@ -64,7 +64,7 @@ let emitTextLines (parts: List<String>) (depth: Int64) (lines: List<String>) : L
         let trimmed = Stdlib.String.trim(part) in
         let next =
             if trimmed == "" then lines
-            else Stdlib.List.push(lines, (indent(depth) + trimmed)) in
+            else Stdlib.List.prepend(lines, (indent(depth) + trimmed)) in
         emitTextLines(rest, depth, next)
 
 let emitRawLines (parts: List<String>) (depth: Int64) (lines: List<String>) : List<String> =
@@ -73,7 +73,7 @@ let emitRawLines (parts: List<String>) (depth: Int64) (lines: List<String>) : Li
     | part :: rest ->
         let next =
             if part == "" then lines
-            else Stdlib.List.push(lines, (indent(depth) + part)) in
+            else Stdlib.List.prepend(lines, (indent(depth) + part)) in
         emitRawLines(rest, depth, next)
 
 let rawClose (html: String) (position: Int64) (name: String) : Int64 =
@@ -115,7 +115,7 @@ let formatFrom (html: String) (position: Int64) (depth: Int64)
                               Stdlib.String.startsWith(tag, "<?") || name == "" in
             let selfClosing = Stdlib.String.endsWith(tag, "/>") || voidTag(name) in
             let lineDepth = if closing && depth > 0s64 then depth - 1s64 else depth in
-            let next = Stdlib.List.push(lines, (indent(lineDepth) + tag)) in
+            let next = Stdlib.List.prepend(lines, (indent(lineDepth) + tag)) in
             let nextDepth =
                 if closing then lineDepth
                 else if declaration || selfClosing || depth >= 64s64 then depth
@@ -131,39 +131,39 @@ let formatHtml (html: String) : String =
 let log (message: String) : Unit = Stdlib.printLine ("[http-fetch] " + message)
 
 let addressText (bytes: List<Int64>) : String =
-    Stdlib.String.join((Stdlib.List.map(bytes, Stdlib.Int64.toString)), ".")
+    Stdlib.String.join((Stdlib.List.map(bytes, Stdlib.display)), ".")
 
 let dnsError (error: Stdlib.__DnsWire.ResolveError) : String =
     match error with
     | InvalidQuery(message) -> "invalid query: " + message
-    | NetworkError(code) -> "network errno " + Stdlib.Int64.toString(code)
+    | NetworkError(code) -> "network errno " + Stdlib.display(code)
     | InvalidResponse(message) -> "invalid response: " + message
     | ResolverConfig(message) -> "resolver configuration: " + message
 
 let printAddresses (family: String) (addresses: List<List<Int64>>) : Unit =
-    let _ = log (family + " answers: " + Stdlib.BigInt.toString (Stdlib.List.length(addresses))) in
+    let _ = log (family + " answers: " + Stdlib.display (Stdlib.List.length(addresses))) in
     Stdlib.List.iter(addresses, (fun address -> log ("  " + addressText(address))))
 
 let connect4 (addresses: List<List<Int64>>) (port: Int64) : Stdlib.Result.Result<Stdlib.__Network.TcpConnection, String> =
     match addresses with
     | [] -> Error("No IPv4 address connected")
     | address :: rest ->
-        let _ = log ("Connecting IPv4 " + addressText(address) + ":" + Stdlib.Int64.toString(port)) in
+        let _ = log ("Connecting IPv4 " + addressText(address) + ":" + Stdlib.display(port)) in
         match Stdlib.__Network.connectTcp4(address, port, 1000s64) with
         | Ok(connection) -> Ok(connection)
         | Error(code) ->
-            let _ = log ("IPv4 connect failed: errno " + Stdlib.Int64.toString(code)) in
+            let _ = log ("IPv4 connect failed: errno " + Stdlib.display(code)) in
             connect4(rest, port)
 
 let connect6 (addresses: List<List<Int64>>) (port: Int64) : Stdlib.Result.Result<Stdlib.__Network.TcpConnection, String> =
     match addresses with
     | [] -> Error("No IPv6 address connected")
     | address :: rest ->
-        let _ = log ("Connecting IPv6 bytes " + addressText(address) + ":" + Stdlib.Int64.toString(port)) in
+        let _ = log ("Connecting IPv6 bytes " + addressText(address) + ":" + Stdlib.display(port)) in
         match Stdlib.__Network.connectTcp6(address, port, 1000s64) with
         | Ok(connection) -> Ok(connection)
         | Error(code) ->
-            let _ = log ("IPv6 connect failed: errno " + Stdlib.Int64.toString(code)) in
+            let _ = log ("IPv6 connect failed: errno " + Stdlib.display(code)) in
             connect6(rest, port)
 
 let connectHost (host: String) (port: Int64) : Stdlib.Result.Result<Stdlib.__Network.TcpConnection, String> =
@@ -188,9 +188,9 @@ let connectHost (host: String) (port: Int64) : Stdlib.Result.Result<Stdlib.__Net
             connect6(addresses6, port)
         | Error(error6) -> Error ("AAAA lookup failed: " + dnsError(error6))
 
-let readResponse (connection: Stdlib.__Network.TcpConnection) (buffer: Blob)
+let readResponse (connection: Stdlib.__Network.TcpConnection) (buffer: Bytes)
     : Stdlib.Result.Result<Stdlib.__HttpWire.ParsedResponse, String> =
-    if Stdlib.Blob.length(buffer) > 104923136 then Error("HTTP response exceeded the buffer limit")
+    if Stdlib.Bytes.length(buffer) > 104923136 then Error("HTTP response exceeded the buffer limit")
     else
         match Stdlib.__HttpWire.parseResponse("GET", false, buffer) with
         | Ok(response) -> Ok(response)
@@ -199,10 +199,10 @@ let readResponse (connection: Stdlib.__Network.TcpConnection) (buffer: Blob)
             | Invalid(message) -> Error ("HTTP framing error: " + message)
             | Incomplete ->
                 match Stdlib.__Network.readTcp(connection, 4096s64) with
-                | Error(code) -> Error ("TCP read failed: errno " + Stdlib.Int64.toString(code))
+                | Error(code) -> Error ("TCP read failed: errno " + Stdlib.display(code))
                 | Ok(chunk) ->
-                    let length = Stdlib.Blob.length(chunk) in
-                    let _ = log ("Received " + Stdlib.Int64.toString(length) + " bytes") in
+                    let length = Stdlib.Bytes.length(chunk) in
+                    let _ = log ("Received " + Stdlib.display(length) + " bytes") in
                     if length == 0 then
                         match Stdlib.__HttpWire.parseResponse("GET", true, buffer) with
                         | Ok(response) -> Ok(response)
@@ -210,7 +210,7 @@ let readResponse (connection: Stdlib.__Network.TcpConnection) (buffer: Blob)
                             match errorAtEof with
                             | Invalid(message) -> Error ("HTTP framing error at EOF: " + message)
                             | Incomplete -> Error("Response ended before the HTTP message was complete")
-                    else readResponse(connection, (Stdlib.Blob.concat([buffer, chunk])))
+                    else readResponse(connection, (Stdlib.Bytes.concatAll([buffer, chunk])))
 
 let sendRequest (connectHostName: String) (connectPort: Int64)
     (target: String) (origin: Stdlib.__HttpWire.Url)
@@ -227,11 +227,11 @@ let sendRequest (connectHostName: String) (connectPort: Int64)
         let _ = log ("Host header: " + origin.authority) in
         let _ = log("Accept header: text/html") in
         let _ = log("Connection header: close") in
-        let _ = log ("Sending " + Stdlib.Int64.toString (Stdlib.String.byteLength(request)) + " bytes") in
+        let _ = log ("Sending " + Stdlib.display (Stdlib.String.__byteLength(request)) + " bytes") in
         let result =
-            match Stdlib.__Network.writeTcp(connection, (Stdlib.String.toBlob(request))) with
-            | Error(code) -> Error ("TCP write failed: errno " + Stdlib.Int64.toString(code))
-            | Ok () -> readResponse(connection, Stdlib.Blob.empty) in
+            match Stdlib.__Network.writeTcp(connection, (Stdlib.Utf8.encode(request))) with
+            | Error(code) -> Error ("TCP write failed: errno " + Stdlib.display(code))
+            | Ok () -> readResponse(connection, Stdlib.Bytes.empty) in
         let _ = Stdlib.__Network.closeTcp(connection) in
         let _ = log("Connection closed") in
         result
@@ -248,18 +248,18 @@ let sendSecureRequest (origin: Stdlib.__HttpWire.Url)
                       "Connection: close\r\n\r\n" in
         let _ = log ("Request line: GET " + origin.target + " HTTP/1.1") in
         let _ = log ("Host header: " + origin.authority) in
-        let _ = log ("Sending " + Stdlib.Int64.toString (Stdlib.String.byteLength(request)) + " encrypted HTTP bytes") in
+        let _ = log ("Sending " + Stdlib.display (Stdlib.String.__byteLength(request)) + " encrypted HTTP bytes") in
         let result =
             match Stdlib.__Tls13Client.loadSystemRoots () with
             | Error(message) -> Error ("Trust store: " + message)
             | Ok(roots) ->
-                let _ = log ("Loaded " + Stdlib.BigInt.toString (Stdlib.List.length(roots)) + " system CA certificates") in
+                let _ = log ("Loaded " + Stdlib.display (Stdlib.List.length(roots)) + " system CA certificates") in
                 let _ = log ("Starting TLS 1.3 for " + origin.host) in
                 match Stdlib.__Tls13Client.exchange(connection, origin.host, "GET",
-                        roots, (Stdlib.String.toBlob(request))) with
+                        roots, (Stdlib.Utf8.encode(request))) with
                 | Error(message) -> Error ("TLS: " + message)
                 | Ok(response) ->
-                    let _ = log ("Authenticated response bytes: " + Stdlib.Int64.toString (Stdlib.Blob.length(response))) in
+                    let _ = log ("Authenticated response bytes: " + Stdlib.display (Stdlib.Bytes.length(response))) in
                     match Stdlib.__HttpWire.parseResponse("GET", true, response) with
                     | Ok(parsed) -> Ok(parsed)
                     | Error (Invalid(message)) -> Error ("HTTP framing: " + message)
@@ -303,11 +303,11 @@ let proxyFor (host: String) : Stdlib.Option.Option<String> =
 let printHeaders (headers: List<(String * String)>) : Unit =
     Stdlib.List.iter(headers, (fun (name, value) -> log ("Header: " + name + ": " + value)))
 
-let display (status: String) (headers: List<(String * String)>) (body: Blob) : Unit =
+let display (status: String) (headers: List<(String * String)>) (body: Bytes) : Unit =
     let _ = log ("Response status: " + status) in
     let _ = printHeaders(headers) in
-    let _ = log ("Body bytes: " + Stdlib.Int64.toString (Stdlib.Blob.length(body))) in
-    match Stdlib.Blob.toString(body) with
+    let _ = log ("Body bytes: " + Stdlib.display (Stdlib.Bytes.length(body))) in
+    match Stdlib.Utf8.decode(body) with
     | Error(message) -> log ("Body is not UTF-8: " + message)
     | Ok(html) ->
         let _ = log("Body follows (HTML indented):") in
@@ -322,22 +322,22 @@ match Stdlib.Cli.__Args.get(0) with
     | Ok(parsed) ->
         let _ = log ("Scheme: " + parsed.scheme) in
         let _ = log ("Host: " + parsed.host) in
-        let _ = log ("Port: " + Stdlib.Int64.toString(parsed.port)) in
+        let _ = log ("Port: " + Stdlib.display(parsed.port)) in
         let _ = log ("Request target: " + parsed.target) in
         if parsed.scheme == "https" then
             let _ = log("Mode: direct Dark DNS/TCP/TLS 1.3 with system CA verification") in
             match sendSecureRequest(parsed) with
             | Error(message) -> log ("FAILED: " + message)
-            | Ok(response) -> display((Stdlib.Int64.toString(response.statusCode)), response.headers, response.body)
+            | Ok(response) -> display((Stdlib.display(response.statusCode)), response.headers, response.body)
         else
             match proxyFor(parsed.host) with
             | Some(proxy) ->
                 let _ = log("Mode: HTTP proxy") in
                 match proxyRequest(parsed, proxy) with
                 | Error(message) -> log ("FAILED: " + message)
-                | Ok(response) -> display((Stdlib.Int64.toString(response.statusCode)), response.headers, response.body)
+                | Ok(response) -> display((Stdlib.display(response.statusCode)), response.headers, response.body)
             | None ->
                 let _ = log("Mode: direct Dark DNS/TCP") in
                 match sendRequest(parsed.host, parsed.port, parsed.target, parsed) with
                 | Error(message) -> log ("FAILED: " + message)
-                | Ok(response) -> display((Stdlib.Int64.toString(response.statusCode)), response.headers, response.body)
+                | Ok(response) -> display((Stdlib.display(response.statusCode)), response.headers, response.body)

@@ -1,5 +1,5 @@
 // network_nonblocking.e2e - Per-call socket modes execute native I/O, not fallback stubs.
-Stdlib.__Network.__sendWithMode((-1s64), Stdlib.Blob.empty, true) = -9s64
-Stdlib.__Network.__sendWithMode((-1s64), Stdlib.Blob.empty, false) = -9s64
+Stdlib.__Network.__sendWithMode((-1s64), Stdlib.Bytes.empty, true) = -9s64
+Stdlib.__Network.__sendWithMode((-1s64), Stdlib.Bytes.empty, false) = -9s64
 let buffer = __raw_alloc(1s64) in let code = Stdlib.__Network.__receiveWithMode((-1s64), buffer, 1s64, true) in let _ = __raw_free(buffer) in code = -9s64 // leak_check
 let buffer = __raw_alloc(1s64) in let code = Stdlib.__Network.__receiveWithMode((-1s64), buffer, 1s64, false) in let _ = __raw_free(buffer) in code = -9s64 // leak_check

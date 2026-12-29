@@ -56,7 +56,7 @@ let displayId describe id = StructuralFormat.format (describe id)
    If an argument is a function reference, wrap it in a trivial closure for uniform calling convention
    Function reference needs to be wrapped in a closure.
    Wrap function references in closures for uniform calling convention.
-   Regular function call (including module functions like Stdlib.Int64.add)
+   Regular function call (including module functions like Stdlib.Add.add)
    Bind call result to fresh variable
    Check if funcName is a variable (indirect call) or a defined function (direct call)
    Not a variable - check explicit presentation effects first.
@@ -488,11 +488,11 @@ let lowerExpression (lowerExpressionCore : LoweringCallbacks.expressionLowerer)
       let value =
         match typ with
         | AST.TInt ->
-            A.Call (functionId "Darklang.Stdlib.BigInt.bitwiseNot", [ value ])
+            A.Call (functionId "Darklang.Stdlib.BigInt.__bitwiseNot", [ value ])
         | AST.TInt128 ->
-            A.Call (functionId "Darklang.Stdlib.Int128.bitwiseNot", [ value ])
+            A.Call (functionId "Darklang.Stdlib.Int128.__bitwiseNot", [ value ])
         | AST.TUInt128 ->
-            A.Call (functionId "Darklang.Stdlib.UInt128.bitwiseNot", [ value ])
+            A.Call (functionId "Darklang.Stdlib.UInt128.__bitwiseNot", [ value ])
         | _ -> A.UnaryPrim (A.BitNot, value)
       in
       Ok
@@ -583,7 +583,7 @@ let lowerExpression (lowerExpressionCore : LoweringCallbacks.expressionLowerer)
                 Ok
                   (equality
                      (A.Call
-                        ( functionId "Darklang.Stdlib.Blob.__equals",
+                        ( functionId "Darklang.Stdlib.__Bytes.__equals",
                           [ leftAtom; rightAtom ] ))
                      gen)
             | Ok typ when Option.is_some (P.canonicalBufferKindForType typ) ->
@@ -670,7 +670,8 @@ let lowerExpression (lowerExpressionCore : LoweringCallbacks.expressionLowerer)
           (* By the qualified name first: another type may also have an `Error` case. *)
           let lookup expected variant =
             match M.find_opt (expected ^ "." ^ variant) variants with
-            | Some (owner, _, tag, fields) when owner = expected -> Ok (tag, fields)
+            | Some (owner, _, tag, fields) when owner = expected ->
+                Ok (tag, fields)
             | Some _ | None -> (
                 match M.find_opt variant variants with
                 | Some (owner, _, tag, fields) when owner = expected ->

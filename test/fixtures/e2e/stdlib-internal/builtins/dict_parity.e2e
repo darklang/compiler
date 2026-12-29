@@ -20,33 +20,33 @@ Stdlib.Dict.isEmpty (Stdlib.Dict.singleton("a", 1s64)) = false
 Stdlib.Dict.size (Dict { "a": 1s64, "b": 2s64 }) = 2s64
 Stdlib.Dict.get((Dict { "a": 1s64 }), "a") = Some(1s64)
 Stdlib.Dict.get((Dict { "a": 1s64 }), "missing") = None
-Stdlib.Dict.member((Dict { "a": 1s64 }), "a") = true
-Stdlib.Dict.member((Dict { "a": 1s64 }), "missing") = false
+Stdlib.Dict.containsKey((Dict { "a": 1s64 }), "a") = true
+Stdlib.Dict.containsKey((Dict { "a": 1s64 }), "missing") = false
 Stdlib.Dict.remove((Dict { "a": 1s64 }), "missing") = Dict { "a": 1s64 }
 Stdlib.Dict.remove((Dict { "a": 1s64 }), "a") = Dict { }
 Stdlib.Dict.merge((Dict { "a": 1s64, "shared": 2s64 }), (Dict { "shared": 3s64, "z": 4s64 })) = Dict { "a": 1s64, "shared": 3s64, "z": 4s64 }
-Stdlib.Dict.setOverridingDuplicates((Dict { "a": 1s64 }), "a", 2s64) = Dict { "a": 2s64 }
+Stdlib.Dict.set((Dict { "a": 1s64 }), "a", 2s64) = Dict { "a": 2s64 }
 
 // set replaces an existing key's value, as in main.
 Stdlib.Dict.set((Dict { "a": 1s64 }), "a", 2s64) = Dict { "a": 2s64 }
 let key = "d" + "ynamic" in Stdlib.Dict.set((Dict { "dynamic": 1s64 }), key, 2s64) = Dict { "dynamic": 2s64 }
 Stdlib.Dict.fromList ([("a", 1s64), ("b", 2s64)]) = (Dict { "a": 1s64, "b": 2s64 })
 Stdlib.Dict.fromList ([("a", 1s64), ("a", 2s64)]) = (Dict { "a": 2s64 })
-Stdlib.Dict.fromListOverwritingDuplicates ([("a", 1s64), ("b", 2s64), ("a", 3s64)]) = Dict { "a": 3s64, "b": 2s64 }
+Stdlib.Dict.fromEntries ([("a", 1s64), ("b", 2s64), ("a", 3s64)]) = Dict { "a": 3s64, "b": 2s64 }
 
 // All traversal-based operations use String ordering and key-then-value callbacks.
 Stdlib.Dict.keys (Dict { "c": 3s64, "a": 1s64, "b": 2s64 }) = ["a", "b", "c"]
 Stdlib.Dict.values (Dict { "c": 3s64, "a": 1s64, "b": 2s64 }) = [1s64, 2s64, 3s64]
 Stdlib.Dict.toList (Dict { "c": 3s64, "a": 1s64, "b": 2s64 }) = [("a", 1s64), ("b", 2s64), ("c", 3s64)]
 Stdlib.Dict.keys (Dict { "𐀀": 1s64, "": 2s64 }) = ["", "𐀀"]
-Stdlib.Dict.map((Dict { "b": 2s64, "a": 1s64 }), (fun key value -> key + Stdlib.Int64.toString(value))) = Dict { "a": "a1", "b": "b2" }
+Stdlib.Dict.map((Dict { "b": 2s64, "a": 1s64 }), (fun key value -> key + Stdlib.display(value))) = Dict { "a": "a1", "b": "b2" }
 Stdlib.Dict.filter((Dict { "b": 2s64, "a": 1s64 }), (fun key value -> key == "b")) = Dict { "b": 2s64 }
 Stdlib.Dict.filterMap((Dict { "b": 2s64, "a": 1s64 }), (fun key value -> if key == "a" then Some (value + 10s64) else None)) = Dict { "a": 11s64 }
 let observed = Stdlib.Dict.iter((Dict { "b": 2s64, "a": 1s64 }), (fun key value -> ())) in observed = ()
 Stdlib.Dict.iter((Dict { "b": 2s64, "a": 1s64 }), (fun key value -> let ignored = Builtin.crash(key) in ())) = exit=1 stderr="a\n"
 
 // Equality and rendering are content-based and independent of HAMT shape.
-Stdlib.Dict.setOverridingDuplicates((Stdlib.Dict.singleton("b", 2s64)), "a", 1s64) == Dict { "a": 1s64, "b": 2s64 } = true
+Stdlib.Dict.set((Stdlib.Dict.singleton("b", 2s64)), "a", 1s64) == Dict { "a": 1s64, "b": 2s64 } = true
 Stdlib.Dict.fromList ([("b", 2s64), ("a", 1s64)]) == (Dict { "a": 1s64, "b": 2s64 }) = true
 Dict { "b": 2s64, "a": 1s64 } != Dict { "a": 1s64, "b": 2s64 } = false
 Dict { "nested": Dict { "b": 2s64, "a": 1s64 }, "not an identifier": Dict { } } = stdout="{ \"nested\": { \"a\": 1, \"b\": 2 }, \"not an identifier\": {} }\n" stderr=""
@@ -55,4 +55,4 @@ Dict { "nested": Dict { "b": 2s64, "a": 1s64 }, "not an identifier": Dict { } } 
 Stdlib.List.length([Stdlib.Dict.set(Stdlib.Dict.empty, 1s64, (0s64, 1s64)), Stdlib.Dict.set(Stdlib.Dict.empty, 2s64, (2s64, 3s64))]) = 2s64
 
 // A dict releases the elements of its list values.
-Stdlib.Dict.size (Stdlib.List.fold([(0s64, Stdlib.Int64.toString(5s64))], Stdlib.Dict.empty, (fun acc p -> Stdlib.Dict.set(acc, 0s64, (Stdlib.List.append([], p)))))) = 1s64
+Stdlib.Dict.size (Stdlib.List.fold([(0s64, Stdlib.display(5s64))], Stdlib.Dict.empty, (fun acc p -> Stdlib.Dict.set(acc, 0s64, (Stdlib.List.append([], p)))))) = 1s64

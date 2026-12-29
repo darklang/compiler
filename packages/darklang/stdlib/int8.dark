@@ -7,38 +7,38 @@ module Darklang.Stdlib.Int8
 
 // Stdlib.Int8 - Integer operations
 
-let add(a: Int8, b: Int8): Int8 = a + b
+let __add(a: Int8, b: Int8): Int8 = a + b
 
-let subtract(a: Int8, b: Int8): Int8 = a - b
+let __subtract(a: Int8, b: Int8): Int8 = a - b
 
-let multiply(a: Int8, b: Int8): Int8 = a * b
+let __multiply(a: Int8, b: Int8): Int8 = a * b
 
-let divide(a: Int8, b: Int8): Int8 =
+let __divide(a: Int8, b: Int8): Int8 =
     if b == 0s8 then Builtin.crash("Cannot divide by 0")
     else if a == -128s8 && b == -1s8 then -128s8
     else a / b
 
-let max(a: Int8, b: Int8): Int8 = if a > b then a else b
+let __max(a: Int8, b: Int8): Int8 = if a > b then a else b
 
-let min(a: Int8, b: Int8): Int8 = if a < b then a else b
+let __min(a: Int8, b: Int8): Int8 = if a < b then a else b
 
-let modulo(a: Int8, b: Int8): Int8 = a % b
+let __modulo(a: Int8, b: Int8): Int8 = a % b
 
 // floored: the result has b's sign
 let mod(a: Int8, b: Int8): Int8 =
     let r = a % b in
     if r != 0s8 && (r < 0s8) != (b < 0s8) then r + b else r
 
-let remainder(a: Int8, b: Int8): Stdlib.Result.Result<Int8, String> =
+let __remainder(a: Int8, b: Int8): Stdlib.Result.Result<Int8, String> =
     if b == 0s8 then Error("Cannot divide by 0")
     else if b == -1s8 then Ok(0s8)
     else Ok(a - ((a / b) * b))
 
-let absoluteValue(a: Int8): Int8 = if a < 0s8 then 0s8 - a else a
+let __absoluteValue(a: Int8): Int8 = if a < 0s8 then 0s8 - a else a
 
-let negate(a: Int8): Int8 = 0s8 - a
+let __negate(a: Int8): Int8 = 0s8 - a
 
-let power(base: Int8, exponent: Int8): Int8 =
+let __power(base: Int8, exponent: Int8): Int8 =
     if exponent < 0s8 then Builtin.crash("Cannot raise integer to a negative exponent")
     else
         let result =
@@ -47,18 +47,18 @@ let power(base: Int8, exponent: Int8): Int8 =
         | Some(value) -> value
         | None -> Builtin.crash("Internal Int8 power normalization invariant failed")
 
-let clamp(value: Int8, limitA: Int8, limitB: Int8): Int8 =
-    let lower = Stdlib.Int8.min(limitA, limitB) in
-    let upper = Stdlib.Int8.max(limitA, limitB) in
-    Stdlib.Int8.max(lower, Stdlib.Int8.min(upper, value))
+let __clamp(value: Int8, limitA: Int8, limitB: Int8): Int8 =
+    let lower = Stdlib.Int8.__min(limitA, limitB) in
+    let upper = Stdlib.Int8.__max(limitA, limitB) in
+    Stdlib.Int8.__max(lower, Stdlib.Int8.__min(upper, value))
 
-let greaterThan(a: Int8, b: Int8): Bool = a > b
+let __greaterThan(a: Int8, b: Int8): Bool = a > b
 
-let greaterThanOrEqualTo(a: Int8, b: Int8): Bool = a >= b
+let __greaterThanOrEqualTo(a: Int8, b: Int8): Bool = a >= b
 
-let lessThan(a: Int8, b: Int8): Bool = a < b
+let __lessThan(a: Int8, b: Int8): Bool = a < b
 
-let lessThanOrEqualTo(a: Int8, b: Int8): Bool = a <= b
+let __lessThanOrEqualTo(a: Int8, b: Int8): Bool = a <= b
 
 // Count number of set bits (population count)
 // Uses parallel bit counting algorithm (SWAR)
@@ -66,9 +66,9 @@ let __popcount(x: Int8): Int8 =
     let mask1 = 85s8 in
     let mask2 = 51s8 in
     let mask3 = 15s8 in
-    let x = x - Stdlib.Int8.bitwiseAnd(Stdlib.Int8.shiftRight(x, 1s8), mask1) in
-    let x = Stdlib.Int8.bitwiseAnd(x, mask2) + Stdlib.Int8.bitwiseAnd(Stdlib.Int8.shiftRight(x, 2s8), mask2) in
-    let x = Stdlib.Int8.bitwiseAnd(x + Stdlib.Int8.shiftRight(x, 4s8), mask3) in
+    let x = x - Stdlib.Int8.__bitwiseAnd(Stdlib.Int8.__shiftRight(x, 1s8), mask1) in
+    let x = Stdlib.Int8.__bitwiseAnd(x, mask2) + Stdlib.Int8.__bitwiseAnd(Stdlib.Int8.__shiftRight(x, 2s8), mask2) in
+    let x = Stdlib.Int8.__bitwiseAnd(x + Stdlib.Int8.__shiftRight(x, 4s8), mask3) in
     x
 
 // Convert a single digit (0y-9y) to its string representation
@@ -87,17 +87,17 @@ let __digitToString(n: Int8): String =
     | _ -> "?"
 
 // Convert an integer to its string representation
-let toString(n: Int8): String =
+let __toString(n: Int8): String =
     if n < 0s8 then
         if n < -9s8 then
             let quotient = n / 10s8 in
-            Stdlib.Int8.toString(quotient) + Stdlib.Int8.__digitToString(0s8 - (n - (quotient * 10s8)))
+            Stdlib.Int8.__toString(quotient) + Stdlib.Int8.__digitToString(0s8 - (n - (quotient * 10s8)))
         else "-" + Stdlib.Int8.__digitToString(0s8 - n)
     else if n < 10s8 then Stdlib.Int8.__digitToString(n)
-    else Stdlib.Int8.toString(n / 10s8) + Stdlib.Int8.__digitToString(n % 10s8)
+    else Stdlib.Int8.__toString(n / 10s8) + Stdlib.Int8.__digitToString(n % 10s8)
 
 // Sum all integers in a list
-let sum(list: List<Int8>): Int8 =
+let __sum(list: List<Int8>): Int8 =
     Stdlib.List.fold(list, 0s8, fun(acc, x) -> acc + x)
 
 let __fromIntUnchecked(value: BigInt): Int8 =
@@ -137,3 +137,11 @@ let fromUInt128(value: UInt128): Stdlib.Option.Option<Int8> =
     match Stdlib.UInt64.fromUInt128(value) with
     | Some(word) -> Stdlib.Int8.fromUInt64(word)
     | None -> None
+
+// The pinned traits use the native word operations directly.
+let __bitwiseAnd(a: Int8, b: Int8): Int8 = a & b
+let __bitwiseOr(a: Int8, b: Int8): Int8 = a | b
+let __bitwiseXor(a: Int8, b: Int8): Int8 = a ^ b
+let __shiftLeft(a: Int8, b: Int8): Int8 = a << b
+let __shiftRight(a: Int8, b: Int8): Int8 = a >> b
+let __bitwiseNot(a: Int8): Int8 = ~a

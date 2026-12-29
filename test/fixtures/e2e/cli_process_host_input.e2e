@@ -58,7 +58,7 @@ match Stdlib.Cli.Process.pipe("/usr/bin/printf", (["abc"]), "/usr/bin/tr", (["a-
 
 // The consumer creates a marker while the producer is alive. A sequential
 // implementation times out first and prints "sequential" instead.
-let marker = $"/tmp/dark-native-pipe-{Stdlib.Int64.toString (Stdlib.Cli.Sys.currentPid ())}" in let quoted = Stdlib.Cli.Process.shellQuote(marker) in let _ = Stdlib.Cli.Process.run("/bin/rm", (["-f", marker])) in match Stdlib.Cli.Process.pipe("/bin/sh", (["-c", $"marker={quoted}; count=0; while [ ! -e \"$marker\" ] && [ $count -lt 100 ]; do /bin/sleep 0.01; count=$((count + 1)); done; if [ -e \"$marker\" ]; then printf concurrent; else printf sequential; fi"]), "/bin/sh", (["-c", $"/usr/bin/touch {quoted}; /bin/cat; /bin/rm -f {quoted}"])) with | Ok(output) -> output.stdout | Error(error) -> Stdlib.display(error) = "concurrent" env="SHELL=/definitely/missing" env="PATH="
+let marker = $"/tmp/dark-native-pipe-{Stdlib.display (Stdlib.Cli.Sys.currentPid ())}" in let quoted = Stdlib.Cli.Process.shellQuote(marker) in let _ = Stdlib.Cli.Process.run("/bin/rm", (["-f", marker])) in match Stdlib.Cli.Process.pipe("/bin/sh", (["-c", $"marker={quoted}; count=0; while [ ! -e \"$marker\" ] && [ $count -lt 100 ]; do /bin/sleep 0.01; count=$((count + 1)); done; if [ -e \"$marker\" ]; then printf concurrent; else printf sequential; fi"]), "/bin/sh", (["-c", $"/usr/bin/touch {quoted}; /bin/cat; /bin/rm -f {quoted}"])) with | Ok(output) -> output.stdout | Error(error) -> Stdlib.display(error) = "concurrent" env="SHELL=/definitely/missing" env="PATH="
 
 match Stdlib.Cli.Process.runWithTimeout(0s64, "true", []) with | Error(error) -> error | Ok(_) -> "unexpected" = "timeoutMs must be positive"
 

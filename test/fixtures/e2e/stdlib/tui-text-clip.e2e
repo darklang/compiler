@@ -17,4 +17,4 @@ Stdlib.Cli.Tui.Text.styledWidth("a\u001b[2Jb\u001bxc") = 4s64
 Stdlib.Cli.Tui.Text.styledWidth("日本\u0007é") = 5s64
 Stdlib.Cli.Tui.Text.styledWidth("\u001b[1m\u001b[0m") = 0s64
 Stdlib.Cli.Tui.Text.clipMarked("\u001b[1mbold text\u001b[0m", 5s64) = "\u001b[1mbold…"
-let text = Stdlib.String.join((Stdlib.List.map((Stdlib.List.range(1s64, 20000s64)), (fun i -> "w" + Stdlib.Int64.toString(i)))), " ") in Stdlib.Cli.Tui.Text.clipToWidth(text, 7s64) = "w1 w2 w"
+let text = Stdlib.String.join((Stdlib.List.map((Stdlib.List.range(1s64, 20000s64)), (fun i -> "w" + Stdlib.display(i)))), " ") in Stdlib.Cli.Tui.Text.clipToWidth(text, 7s64) = "w1 w2 w"

@@ -18,7 +18,7 @@ let run () : Unit =
     let peer = Stdlib.__Datagram.Endpoint { address = [127s64,0s64,0s64,1s64], port = port } in
     match Stdlib.__HttpsDns.lookup(peer, "example.com", 443s64, 500s64) with
     | Error(message) -> Stdlib.printLine ("ERROR " + message)
-    | Ok(answer) -> Stdlib.printLine ("SERVICES " + Stdlib.BigInt.toString (Stdlib.List.length(answer.services)) + " TTL " + Stdlib.Int64.toString(answer.ttl))
+    | Ok(answer) -> Stdlib.printLine ("SERVICES " + Stdlib.BigInt.__toString (Stdlib.List.length(answer.services)) + " TTL " + Stdlib.Int64.__toString(answer.ttl))
 run ()
 '''
 

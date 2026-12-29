@@ -3,16 +3,16 @@ module Darklang.Stdlib.__RsaSigning
 
 // Every one of the 2048 exponent bits performs both products. Masked selection
 // uses public limb indices; the exponent never controls a branch or address.
-let __power(modulus: Stdlib.__RsaMontgomery.Modulus, base: RawPtr, accumulator: RawPtr, product: RawPtr, temporary: RawPtr, exponent: Blob, position: Int64): Unit =
+let __power(modulus: Stdlib.__RsaMontgomery.Modulus, base: RawPtr, accumulator: RawPtr, product: RawPtr, temporary: RawPtr, exponent: Bytes, position: Int64): Unit =
   if position == 2048 then ()
   else
-    let bit = Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(Stdlib.Blob.__getByte(exponent, position / 8), 7 - position % 8), 1) in
+    let bit = Stdlib.Int64.__bitwiseAnd(Stdlib.Int64.__shiftRight(Stdlib.__Bytes.__getByte(exponent, position / 8), 7 - position % 8), 1) in
     let _ = Stdlib.__RsaMontgomery.__multiply(modulus, accumulator, accumulator, accumulator, temporary) in
     let _ = Stdlib.__RsaMontgomery.__multiply(modulus, accumulator, base, product, temporary) in
     let _ = Stdlib.__RsaMontgomery.__select(product, accumulator, 0 - bit, 0, 128) in
     Stdlib.__RsaSigning.__power(modulus, base, accumulator, product, temporary, exponent, position + 1)
 
-let __private(key: Stdlib.__RsaPrivate.Key, blinded: Blob): Blob =
+let __private(key: Stdlib.__RsaPrivate.Key, blinded: Bytes): Bytes =
   let words = __raw_alloc(1024) in
   let _ = Stdlib.__RsaMontgomery.__load(words, key.modulus, 0, 128) in
   let modulus = Stdlib.__RsaMontgomery.Modulus { words = words, count = 128, inverse = Stdlib.__RsaMontgomery.__inverse(__raw_get<Int64>(words, 0), 1, 6) } in
@@ -23,7 +23,7 @@ let __private(key: Stdlib.__RsaPrivate.Key, blinded: Blob): Blob =
   let radix = __raw_alloc(1024) in
   let temporary = __raw_alloc(1040) in
   let n = Stdlib.__RsaPss.__fromBytes(key.modulus, 0, 0z) in
-  let r2 = Stdlib.BigInt.mod(Stdlib.BigInt.shiftLeft(1z, 4096z), n) in
+  let r2 = Stdlib.BigInt.mod(Stdlib.BigInt.__shiftLeft(1z, 4096z), n) in
   let _ = Stdlib.__RsaMontgomery.__load(radix, Stdlib.__RsaPss.__toBytes(r2, 256, []), 0, 128) in
   let _ = Stdlib.__RsaMontgomery.__load(base, blinded, 0, 128) in
   let _ = Stdlib.__RsaMontgomery.__zero(one, 0, 128) in
@@ -51,7 +51,7 @@ let __inverse(a: BigInt, b: BigInt, x: BigInt, y: BigInt, remaining: Int64): Std
     let quotient = a / b in
     Stdlib.__RsaSigning.__inverse(b, a % b, y, x - quotient * y, remaining - 1)
 
-let __blinded(key: Stdlib.__RsaPrivate.Key, encoded: Blob, remaining: Int64): Stdlib.Result.Result<Blob, String> =
+let __blinded(key: Stdlib.__RsaPrivate.Key, encoded: Bytes, remaining: Int64): Stdlib.Result.Result<Bytes, String> =
   if remaining == 0 then Error("RSA blinding failed")
   else Stdlib.Crypto.__secureRandomBytes(256) |> Stdlib.Result.andThen(fun random ->
     let n = Stdlib.__RsaPss.__fromBytes(key.modulus, 0, 0z) in
@@ -69,16 +69,16 @@ let __blinded(key: Stdlib.__RsaPrivate.Key, encoded: Blob, remaining: Int64): St
         Stdlib.__RsaMontgomery.publicPow(signature, key.exponent, key.modulus) |> Stdlib.Result.andThen(fun checked ->
           if Stdlib.__RsaPss.__equalBytes(checked, encoded, 0, 0) then Ok(signature) else Error("RSA private operation failed"))))
 
-let __encoded(message: Blob, salt: Blob): Blob =
-  let digest = Stdlib.Crypto.sha256(Stdlib.Blob.concat([Stdlib.Blob.__fromInt64List([0,0,0,0,0,0,0,0]), Stdlib.Crypto.sha256(message), salt])) in
-  let db = Stdlib.Blob.concat([Stdlib.Blob.__fromInt64List(Stdlib.List.repeat(190s64, 0)), Stdlib.Blob.__fromInt64List([1]), salt]) in
+let __encoded(message: Bytes, salt: Bytes): Bytes =
+  let digest = Stdlib.Crypto.sha256(Stdlib.__Bytes.concat([Stdlib.__Bytes.__fromInt64List([0,0,0,0,0,0,0,0]), Stdlib.Crypto.sha256(message), salt])) in
+  let db = Stdlib.__Bytes.concat([Stdlib.__Bytes.__fromInt64List(Stdlib.List.repeat(190s64, 0)), Stdlib.__Bytes.__fromInt64List([1]), salt]) in
   let masked = Stdlib.__RsaPss.__unmask(db, Stdlib.__RsaPss.__mgf1(digest, 223, 0, []), 0, []) in
-  Stdlib.Blob.concat([Stdlib.Blob.__fromInt64List([Stdlib.Int64.bitwiseAnd(Stdlib.Blob.__getByte(masked, 0), 127)]), Stdlib.Blob.slice(masked, 1s64, 222s64), digest, Stdlib.Blob.__fromInt64List([188])])
+  Stdlib.__Bytes.concat([Stdlib.__Bytes.__fromInt64List([Stdlib.Int64.__bitwiseAnd(Stdlib.__Bytes.__getByte(masked, 0), 127)]), Stdlib.__Bytes.slice(masked, 1s64, 222s64), digest, Stdlib.__Bytes.__fromInt64List([188])])
 
-let signSha256(key: Stdlib.__RsaPrivate.Key, message: Blob): Stdlib.Result.Result<Blob, String> =
-  let exponentLength = Stdlib.Blob.__byteLength(key.exponent) in
-  if Stdlib.Blob.__byteLength(key.modulus) != 256 || Stdlib.Blob.__byteLength(key.privateExponent) != 256 ||
-    Stdlib.Blob.__getByte(key.modulus, 0) < 128 || Stdlib.Blob.__getByte(key.modulus, 255) % 2 == 0 ||
-    exponentLength < 1 || exponentLength > 4 || Stdlib.Blob.__getByte(key.exponent, exponentLength - 1) % 2 == 0 ||
-    (exponentLength == 1 && Stdlib.Blob.__getByte(key.exponent, 0) < 3) then Error("Invalid RSA signing key")
+let signSha256(key: Stdlib.__RsaPrivate.Key, message: Bytes): Stdlib.Result.Result<Bytes, String> =
+  let exponentLength = Stdlib.__Bytes.__byteLength(key.exponent) in
+  if Stdlib.__Bytes.__byteLength(key.modulus) != 256 || Stdlib.__Bytes.__byteLength(key.privateExponent) != 256 ||
+    Stdlib.__Bytes.__getByte(key.modulus, 0) < 128 || Stdlib.__Bytes.__getByte(key.modulus, 255) % 2 == 0 ||
+    exponentLength < 1 || exponentLength > 4 || Stdlib.__Bytes.__getByte(key.exponent, exponentLength - 1) % 2 == 0 ||
+    (exponentLength == 1 && Stdlib.__Bytes.__getByte(key.exponent, 0) < 3) then Error("Invalid RSA signing key")
   else Stdlib.Crypto.__secureRandomBytes(32) |> Stdlib.Result.andThen(fun salt -> Stdlib.__RsaSigning.__blinded(key, Stdlib.__RsaSigning.__encoded(message, salt), 4))

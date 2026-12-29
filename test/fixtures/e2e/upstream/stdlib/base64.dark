@@ -1,85 +1,85 @@
-// Stdlib.Base64 — decode returns Result<Blob, String>;
+// Stdlib.Base64 — decode returns Result<Bytes, String>;
 // encode / urlEncode take Blob.
 
 // TODO: try decoding values with incorrect padding
 
 // Base64.decode
 // @compiler blocked: compiler-gap
-Stdlib.Base64.decode("") = Stdlib.Result.Result.Ok(Stdlib.Blob.fromString(""))
+Stdlib.Base64.decode("") = Stdlib.Result.Result.Ok(Stdlib.Utf8.encode(""))
 // @compiler blocked: compiler-gap
-Stdlib.Base64.decode("Kw") = Stdlib.Result.Result.Ok(Stdlib.Blob.fromString("+"))
+Stdlib.Base64.decode("Kw") = Stdlib.Result.Result.Ok(Stdlib.Utf8.encode("+"))
 // @compiler blocked: compiler-gap
-Stdlib.Base64.decode("yLo") = Stdlib.Result.Result.Ok(Stdlib.Blob.fromString("Ⱥ"))
+Stdlib.Base64.decode("yLo") = Stdlib.Result.Result.Ok(Stdlib.Utf8.encode("Ⱥ"))
 // @compiler blocked: compiler-gap
-Stdlib.Base64.decode("xbzDs8WCdw") = Stdlib.Result.Result.Ok(Stdlib.Blob.fromString("żółw"))
+Stdlib.Base64.decode("xbzDs8WCdw") = Stdlib.Result.Result.Ok(Stdlib.Utf8.encode("żółw"))
 // @compiler blocked: compiler-gap
-Stdlib.Base64.decode("LyotKygmQDk4NTIx") = Stdlib.Result.Result.Ok(Stdlib.Blob.fromString("/*-+(&@98521"))
+Stdlib.Base64.decode("LyotKygmQDk4NTIx") = Stdlib.Result.Result.Ok(Stdlib.Utf8.encode("/*-+(&@98521"))
 
 // empty case
 // Test cases from the spec with padding added
 // @compiler blocked: compiler-gap
-Stdlib.Base64.decode("Zg") = Stdlib.Result.Result.Ok(Stdlib.Blob.fromString("f"))
+Stdlib.Base64.decode("Zg") = Stdlib.Result.Result.Ok(Stdlib.Utf8.encode("f"))
 // @compiler blocked: compiler-gap
-Stdlib.Base64.decode("Zg==") = Stdlib.Result.Result.Ok(Stdlib.Blob.fromString("f"))
+Stdlib.Base64.decode("Zg==") = Stdlib.Result.Result.Ok(Stdlib.Utf8.encode("f"))
 // @compiler blocked: compiler-gap
-Stdlib.Base64.decode("Zm8") = Stdlib.Result.Result.Ok(Stdlib.Blob.fromString("fo"))
+Stdlib.Base64.decode("Zm8") = Stdlib.Result.Result.Ok(Stdlib.Utf8.encode("fo"))
 // @compiler blocked: compiler-gap
-Stdlib.Base64.decode("Zm8=") = Stdlib.Result.Result.Ok(Stdlib.Blob.fromString("fo"))
+Stdlib.Base64.decode("Zm8=") = Stdlib.Result.Result.Ok(Stdlib.Utf8.encode("fo"))
 // @compiler blocked: compiler-gap
-Stdlib.Base64.decode("Zm9v") = Stdlib.Result.Result.Ok(Stdlib.Blob.fromString("foo"))
+Stdlib.Base64.decode("Zm9v") = Stdlib.Result.Result.Ok(Stdlib.Utf8.encode("foo"))
 // @compiler blocked: compiler-gap
-Stdlib.Base64.decode("Zm9vYg") = Stdlib.Result.Result.Ok(Stdlib.Blob.fromString("foob"))
+Stdlib.Base64.decode("Zm9vYg") = Stdlib.Result.Result.Ok(Stdlib.Utf8.encode("foob"))
 // @compiler blocked: compiler-gap
-Stdlib.Base64.decode("Zm9vYg==") = Stdlib.Result.Result.Ok(Stdlib.Blob.fromString("foob"))
+Stdlib.Base64.decode("Zm9vYg==") = Stdlib.Result.Result.Ok(Stdlib.Utf8.encode("foob"))
 // @compiler blocked: compiler-gap
-Stdlib.Base64.decode("Zm9vYmE") = Stdlib.Result.Result.Ok(Stdlib.Blob.fromString("fooba"))
+Stdlib.Base64.decode("Zm9vYmE") = Stdlib.Result.Result.Ok(Stdlib.Utf8.encode("fooba"))
 // @compiler blocked: compiler-gap
-Stdlib.Base64.decode("Zm9vYmE=") = Stdlib.Result.Result.Ok(Stdlib.Blob.fromString("fooba"))
+Stdlib.Base64.decode("Zm9vYmE=") = Stdlib.Result.Result.Ok(Stdlib.Utf8.encode("fooba"))
 // @compiler blocked: compiler-gap
-Stdlib.Base64.decode("Zm9vYmFy") = Stdlib.Result.Result.Ok(Stdlib.Blob.fromString("foobar"))
+Stdlib.Base64.decode("Zm9vYmFy") = Stdlib.Result.Result.Ok(Stdlib.Utf8.encode("foobar"))
 
 // "Impossible cases" from apache
 // https://commons.apache.org/proper/commons-codec/xref-test/org/apache/commons/codec/binary/Base64Test.html
 // @compiler blocked: compiler-gap
-Stdlib.Base64.decode("ZE==") = Stdlib.Result.Result.Ok(Stdlib.Blob.fromString("d"))
+Stdlib.Base64.decode("ZE==") = Stdlib.Result.Result.Ok(Stdlib.Utf8.encode("d"))
 // @compiler blocked: compiler-gap
-Stdlib.Base64.decode("ZmC=") = Stdlib.Result.Result.Ok(Stdlib.Blob.fromString("f`"))
+Stdlib.Base64.decode("ZmC=") = Stdlib.Result.Result.Ok(Stdlib.Utf8.encode("f`"))
 // @compiler blocked: compiler-gap
-Stdlib.Base64.decode("Zm9vYE==") = Stdlib.Result.Result.Ok(Stdlib.Blob.fromString("foo`"))
+Stdlib.Base64.decode("Zm9vYE==") = Stdlib.Result.Result.Ok(Stdlib.Utf8.encode("foo`"))
 // @compiler blocked: compiler-gap
-Stdlib.Base64.decode("Zm9vYmC=") = Stdlib.Result.Result.Ok(Stdlib.Blob.fromString("foob`"))
+Stdlib.Base64.decode("Zm9vYmC=") = Stdlib.Result.Result.Ok(Stdlib.Utf8.encode("foob`"))
 
 // longer tests
 // @compiler blocked: compiler-gap
-Stdlib.Base64.decode("ZnJvbT0wNi8wNy8yMDEzIHF1ZXJ5PSLOms6xzrvPjs-CIM6_z4HOr8-DzrHPhM61Ig") = Darklang.Stdlib.Result.Result.Ok(Stdlib.Blob.fromString("from=06/07/2013 query=\"Καλώς ορίσατε\""))
+Stdlib.Base64.decode("ZnJvbT0wNi8wNy8yMDEzIHF1ZXJ5PSLOms6xzrvPjs-CIM6_z4HOr8-DzrHPhM61Ig") = Darklang.Stdlib.Result.Result.Ok(Stdlib.Utf8.encode("from=06/07/2013 query=\"Καλώς ορίσατε\""))
 // @compiler blocked: compiler-gap
-Stdlib.Base64.decode("8J-RsfCfkbHwn4-78J-RsfCfj7zwn5Gx8J-PvfCfkbHwn4--8J-RsfCfj78") = Darklang.Stdlib.Result.Result.Ok(Stdlib.Blob.fromString("👱👱🏻👱🏼👱🏽👱🏾👱🏿"))
+Stdlib.Base64.decode("8J-RsfCfkbHwn4-78J-RsfCfj7zwn5Gx8J-PvfCfkbHwn4--8J-RsfCfj78") = Darklang.Stdlib.Result.Result.Ok(Stdlib.Utf8.encode("👱👱🏻👱🏼👱🏽👱🏾👱🏿"))
 
 // These produce strings of bytes which are technically legal it seems
 // @compiler blocked: compiler-gap
-Stdlib.Base64.decode("-p") = Stdlib.Result.Result.Ok(Stdlib.Blob.fromList([ 250u8 ]))
+Stdlib.Base64.decode("-p") = Stdlib.Result.Result.Ok(Stdlib.Bytes.fromList([ 250u8 ]))
 // @compiler blocked: compiler-gap
-Stdlib.Base64.decode("lI") = Stdlib.Result.Result.Ok(Stdlib.Blob.fromList([ 148u8 ]))
+Stdlib.Base64.decode("lI") = Stdlib.Result.Result.Ok(Stdlib.Bytes.fromList([ 148u8 ]))
 // @compiler blocked: compiler-gap
-Stdlib.Base64.decode("5Sk") = Stdlib.Result.Result.Ok(Stdlib.Blob.fromList([ 229u8, 41u8 ]))
+Stdlib.Base64.decode("5Sk") = Stdlib.Result.Result.Ok(Stdlib.Bytes.fromList([ 229u8, 41u8 ]))
 // @compiler blocked: compiler-gap
-Stdlib.Base64.decode("AA") = Stdlib.Result.Result.Ok(Stdlib.Blob.fromList([ 0u8 ]))
+Stdlib.Base64.decode("AA") = Stdlib.Result.Result.Ok(Stdlib.Bytes.fromList([ 0u8 ]))
 // @compiler blocked: compiler-gap
-Stdlib.Base64.decode("_w") = Stdlib.Result.Result.Ok(Stdlib.Blob.fromList([ 255u8 ]))
+Stdlib.Base64.decode("_w") = Stdlib.Result.Result.Ok(Stdlib.Bytes.fromList([ 255u8 ]))
 
 // Base64.encode
-Stdlib.Base64.encode (Stdlib.Blob.fromString("abcdef")) = "YWJjZGVm"
-Stdlib.Base64.encode (Stdlib.Blob.fromString("Z̤͔ͧ̑̓ä͖̭̈̇lͮ̒ͫǧ̗͚̚o̙̔ͮ̇͐̇")) = "WsykzZTNp8yRzJPDpM2WzK3MiMyHbM2uzJLNq8enzJfNmsyab8yZzJTNrsyHzZDMhw=="
-Stdlib.Base64.encode (Stdlib.Blob.fromString("اختبار النص")) = "2KfYrtiq2KjYp9ixINin2YTZhti1"
-Stdlib.Base64.encode (Stdlib.Blob.fromString("﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽")) = "77e977e977e977e977e977e977e977e977e977e977e977e977e977e977e977e9"
-Stdlib.Base64.encode (Stdlib.Blob.fromString("👱👱🏻👱🏼👱🏽👱🏾👱🏿")) = "8J+RsfCfkbHwn4+78J+RsfCfj7zwn5Gx8J+PvfCfkbHwn4++8J+RsfCfj78="
-Stdlib.Base64.encode (Stdlib.Blob.fromString("👨‍❤️‍💋‍👨👩‍👩‍👧‍👦🏳️‍⚧️🇵🇷")) = "8J+RqOKAjeKdpO+4j+KAjfCfkovigI3wn5Go8J+RqeKAjfCfkanigI3wn5Gn4oCN8J+RpvCfj7PvuI/igI3imqfvuI/wn4e18J+Htw=="
+Stdlib.Base64.encode (Stdlib.Utf8.encode("abcdef")) = "YWJjZGVm"
+Stdlib.Base64.encode (Stdlib.Utf8.encode("Z̤͔ͧ̑̓ä͖̭̈̇lͮ̒ͫǧ̗͚̚o̙̔ͮ̇͐̇")) = "WsykzZTNp8yRzJPDpM2WzK3MiMyHbM2uzJLNq8enzJfNmsyab8yZzJTNrsyHzZDMhw=="
+Stdlib.Base64.encode (Stdlib.Utf8.encode("اختبار النص")) = "2KfYrtiq2KjYp9ixINin2YTZhti1"
+Stdlib.Base64.encode (Stdlib.Utf8.encode("﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽")) = "77e977e977e977e977e977e977e977e977e977e977e977e977e977e977e977e9"
+Stdlib.Base64.encode (Stdlib.Utf8.encode("👱👱🏻👱🏼👱🏽👱🏾👱🏿")) = "8J+RsfCfkbHwn4+78J+RsfCfj7zwn5Gx8J+PvfCfkbHwn4++8J+RsfCfj78="
+Stdlib.Base64.encode (Stdlib.Utf8.encode("👨‍❤️‍💋‍👨👩‍👩‍👧‍👦🏳️‍⚧️🇵🇷")) = "8J+RqOKAjeKdpO+4j+KAjfCfkovigI3wn5Go8J+RqeKAjfCfkanigI3wn5Gn4oCN8J+RpvCfj7PvuI/igI3imqfvuI/wn4e18J+Htw=="
 
-Stdlib.Base64.urlEncode (Stdlib.Blob.fromString("abcdef")) = "YWJjZGVm"
-Stdlib.Base64.urlEncode (Stdlib.Blob.fromString("Z̤͔ͧ̑̓ä͖̭̈̇lͮ̒ͫǧ̗͚̚o̙̔ͮ̇͐̇")) = "WsykzZTNp8yRzJPDpM2WzK3MiMyHbM2uzJLNq8enzJfNmsyab8yZzJTNrsyHzZDMhw=="
-Stdlib.Base64.urlEncode (Stdlib.Blob.fromString("اختبار النص")) = "2KfYrtiq2KjYp9ixINin2YTZhti1"
-Stdlib.Base64.urlEncode (Stdlib.Blob.fromString("﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽")) = "77e977e977e977e977e977e977e977e977e977e977e977e977e977e977e977e9"
-Stdlib.Base64.urlEncode (Stdlib.Blob.fromString("👱👱🏻👱🏼👱🏽👱🏾👱🏿")) = "8J-RsfCfkbHwn4-78J-RsfCfj7zwn5Gx8J-PvfCfkbHwn4--8J-RsfCfj78="
+Stdlib.Base64.urlEncode (Stdlib.Utf8.encode("abcdef")) = "YWJjZGVm"
+Stdlib.Base64.urlEncode (Stdlib.Utf8.encode("Z̤͔ͧ̑̓ä͖̭̈̇lͮ̒ͫǧ̗͚̚o̙̔ͮ̇͐̇")) = "WsykzZTNp8yRzJPDpM2WzK3MiMyHbM2uzJLNq8enzJfNmsyab8yZzJTNrsyHzZDMhw=="
+Stdlib.Base64.urlEncode (Stdlib.Utf8.encode("اختبار النص")) = "2KfYrtiq2KjYp9ixINin2YTZhti1"
+Stdlib.Base64.urlEncode (Stdlib.Utf8.encode("﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽﷽")) = "77e977e977e977e977e977e977e977e977e977e977e977e977e977e977e977e9"
+Stdlib.Base64.urlEncode (Stdlib.Utf8.encode("👱👱🏻👱🏼👱🏽👱🏾👱🏿")) = "8J-RsfCfkbHwn4-78J-RsfCfj7zwn5Gx8J-PvfCfkbHwn4--8J-RsfCfj78="
 
-Stdlib.Base64.urlEncode (Stdlib.Blob.fromString("👨‍❤️‍💋‍👨👩‍👩‍👧‍👦🏳️‍⚧️🇵🇷")) =
+Stdlib.Base64.urlEncode (Stdlib.Utf8.encode("👨‍❤️‍💋‍👨👩‍👩‍👧‍👦🏳️‍⚧️🇵🇷")) =
   "8J-RqOKAjeKdpO-4j-KAjfCfkovigI3wn5Go8J-RqeKAjfCfkanigI3wn5Gn4oCN8J-RpvCfj7PvuI_igI3imqfvuI_wn4e18J-Htw=="

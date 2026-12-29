@@ -218,13 +218,13 @@ let __toList<'a>(stream: Stream<a>, acc: List<a>): List<a> =
     | None -> Stdlib.List.reverse<a>(acc)
     | Some(pair) ->
         let (value, rest) = pair in
-        Stdlib.Stream.__toList<a>(rest, Stdlib.List.push<a>(acc, value))
+        Stdlib.Stream.__toList<a>(rest, Stdlib.List.prepend<a>(acc, value))
 
 let toList<'a>(stream: Stream<a>): List<a> =
     Stdlib.Stream.__toList<a>(stream, [])
 
-let toBlob(stream: Stream<UInt8>): Blob =
-    Stdlib.Blob.fromList(Stdlib.Stream.toList(stream))
+let __toBlob(stream: Stream<UInt8>): Bytes =
+    Stdlib.__Bytes.fromList(Stdlib.Stream.toList(stream))
 
 let __mapRead<'a, 'b>(source: Stream<a>, fn: a -> b): Bool -> Stdlib.Option.Option<(b * Stream<b>)> =
     fun closing ->

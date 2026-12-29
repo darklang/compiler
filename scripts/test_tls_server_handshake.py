@@ -16,17 +16,17 @@ from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 ROOT = Path(__file__).resolve().parents[1]
 DARK = '''// flight.dark - Independent TLS server transcript, Finished and application key probe.
 let arg (index: Int64) : String = Stdlib.Cli.Args.get (Stdlib.BigInt.fromInt64(index)) |> Stdlib.Result.withDefault("")
-let bytes (index: Int64) : Blob = Stdlib.Blob.fromHex (arg(index)) |> Stdlib.Result.withDefault(Stdlib.Blob.empty)
+let bytes (index: Int64) : Bytes = Stdlib.__Bytes.fromHex (arg(index)) |> Stdlib.Result.withDefault(Stdlib.__Bytes.empty)
 let keys (index: Int64) : Stdlib.__Tls13.TrafficKeys = Stdlib.__Tls13.TrafficKeys { key = bytes(index), iv = bytes (index + 1s64), sequence = 0s64, cipherSuite = 4865s64 }
-let print (data: Blob) : Unit = Stdlib.printLine (Stdlib.Blob.toHex(data))
+let print (data: Bytes) : Unit = Stdlib.printLine (Stdlib.__Bytes.toHex(data))
 let start () : Stdlib.Result.Result<Unit, String> =
-  Stdlib.Blob.fromHex("@CERT@") |> Stdlib.Result.andThen (fun certificate ->
-    Stdlib.Blob.fromHex("@KEY@") |> Stdlib.Result.andThen (fun key ->
-      Stdlib.TlsServerIdentity.create(certificate, key) |> Stdlib.Result.andThen (fun identity ->
+  Stdlib.__Bytes.fromHex("@CERT@") |> Stdlib.Result.andThen (fun certificate ->
+    Stdlib.__Bytes.fromHex("@KEY@") |> Stdlib.Result.andThen (fun key ->
+      Stdlib.__TlsServerIdentity.create(certificate, key) |> Stdlib.Result.andThen (fun identity ->
         Stdlib.__Tls13ServerHandshake.start(identity, (bytes(1s64)), ["h2", "http/1.1"], None) |> Stdlib.Result.andThen (fun flight ->
           Stdlib.__Tls13.serializePlaintext(22s64, flight.hello) |> Stdlib.Result.andThen (fun hello ->
             Stdlib.__Tls13.sealRecord(flight.handshakeSend, 22s64, flight.encrypted) |> Stdlib.Result.andThen (fun encrypted ->
-              Stdlib.__Tls13.sealRecord(flight.applicationSend, 23s64, (Stdlib.String.toBlob("server application bytes"))) |> Stdlib.Result.map (fun application ->
+              Stdlib.__Tls13.sealRecord(flight.applicationSend, 23s64, (Stdlib.Utf8.encode("server application bytes"))) |> Stdlib.Result.map (fun application ->
                 print(hello)
                 print(encrypted.bytes)
                 print(application.bytes)
@@ -38,20 +38,20 @@ let start () : Stdlib.Result.Result<Unit, String> =
 let verify () : Stdlib.Result.Result<Unit, String> =
   let receive = keys(1s64) in
   let application = keys(4s64) in
-  let secrets = Stdlib.__Tls13ServerHandshake.Secrets { handshakeClient = Stdlib.Blob.empty, handshakeServer = Stdlib.Blob.empty, applicationClient = Stdlib.Blob.empty, applicationServer = Stdlib.Blob.empty } in
-  let flight = Stdlib.__Tls13ServerHandshake.Flight { hello = Stdlib.Blob.empty, encrypted = Stdlib.Blob.empty, transcript = Stdlib.Blob.empty, handshakeReceive = receive, handshakeSend = receive, clientFinished = bytes(3s64), applicationReceive = application, applicationSend = application, protocol = "h2", secrets = secrets } in
+  let secrets = Stdlib.__Tls13ServerHandshake.Secrets { handshakeClient = Stdlib.__Bytes.empty, handshakeServer = Stdlib.__Bytes.empty, applicationClient = Stdlib.__Bytes.empty, applicationServer = Stdlib.__Bytes.empty } in
+  let flight = Stdlib.__Tls13ServerHandshake.Flight { hello = Stdlib.__Bytes.empty, encrypted = Stdlib.__Bytes.empty, transcript = Stdlib.__Bytes.empty, handshakeReceive = receive, handshakeSend = receive, clientFinished = bytes(3s64), applicationReceive = application, applicationSend = application, protocol = "h2", secrets = secrets } in
   match Stdlib.__Tls13.parseRecord (bytes(6s64)) with
   | Error(_) -> Error("Invalid client record")
   | Ok(record) -> Stdlib.__Tls13.openRecord(receive, record) |> Stdlib.Result.andThen (fun opened ->
     if opened.contentType != 22s64 then Error("Invalid client handshake content type")
     else Stdlib.__Tls13ServerHandshake.finish(flight, opened.content) |> Stdlib.Result.andThen (fun ready ->
-      let changed = Stdlib.Blob.concat([Stdlib.Blob.slice(opened.content, 0, 35), Stdlib.Blob.__fromInt64List([Stdlib.Int64.bitwiseXor((Stdlib.Blob.__getByte(opened.content, 35s64)), 1s64)])]) in
+      let changed = Stdlib.__Bytes.concat([Stdlib.__Bytes.slice(opened.content, 0, 35), Stdlib.__Bytes.__fromInt64List([Stdlib.Int64.__bitwiseXor((Stdlib.__Bytes.__getByte(opened.content, 35s64)), 1s64)])]) in
       let rejects = match Stdlib.__Tls13ServerHandshake.finish(flight, changed) with | Error(_) -> true | Ok(_) -> false in
-      let truncates = match Stdlib.__Tls13ServerHandshake.finish(flight, (Stdlib.Blob.slice(opened.content, 0, 35))) with | Error(_) -> true | Ok(_) -> false in
+      let truncates = match Stdlib.__Tls13ServerHandshake.finish(flight, (Stdlib.__Bytes.slice(opened.content, 0, 35))) with | Error(_) -> true | Ok(_) -> false in
       match Stdlib.__Tls13.parseRecord(record.remaining) with
       | Error(_) -> Error("Missing client application data")
       | Ok(data) -> Stdlib.__Tls13.openRecord(ready.receive, data) |> Stdlib.Result.map (fun chunk ->
-        Stdlib.printLine (if rejects && truncates && chunk.contentType == 23s64 && Stdlib.Blob.toHex(chunk.content) == Stdlib.Blob.toHex (Stdlib.String.toBlob("client application bytes")) then "DONE" else "FAILED"))))
+        Stdlib.printLine (if rejects && truncates && chunk.contentType == 23s64 && Stdlib.__Bytes.toHex(chunk.content) == Stdlib.__Bytes.toHex (Stdlib.Utf8.encode("client application bytes")) then "DONE" else "FAILED"))))
 match (if arg(0s64) == "start" then start () else verify ()) with
 | Error(message) -> Stdlib.printLine(message)
 | Ok(()) -> ()

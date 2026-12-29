@@ -1770,14 +1770,18 @@ packages/darklang/stdlib/crypto.dark	Darklang.Stdlib.Crypto.sha1hmac	replace: pa
 packages/darklang/stdlib/crypto.dark	Darklang.Stdlib.Crypto.sha256	replace: packages/darklang/stdlib/crypto.dark#Darklang.Stdlib.Crypto.sha256 reason=compiler-implementation
 packages/darklang/stdlib/crypto.dark	Darklang.Stdlib.Crypto.sha256hmac	replace: packages/darklang/stdlib/crypto.dark#Darklang.Stdlib.Crypto.sha256hmac reason=compiler-implementation
 packages/darklang/stdlib/crypto.dark	Darklang.Stdlib.Crypto.sha384	replace: packages/darklang/stdlib/crypto.dark#Darklang.Stdlib.Crypto.sha384 reason=compiler-implementation
+packages/darklang/stdlib/dateTime.dark	Darklang.Stdlib.DateTime.__add	replace: packages/darklang/stdlib/dateTime.dark#Darklang.Stdlib.DateTime.__add reason=compiler-implementation
 packages/darklang/stdlib/decimal.dark	Darklang.Stdlib.Decimal.checkedMod	replace: packages/darklang/stdlib/decimal.dark#Darklang.Stdlib.Decimal.checkedMod reason=compiler-implementation
 packages/darklang/stdlib/decimal.dark	Darklang.Stdlib.Decimal.fromParts	replace: packages/darklang/stdlib/decimal.dark#Darklang.Stdlib.Decimal.fromParts reason=compiler-implementation
 packages/darklang/stdlib/decimal.dark	Darklang.Stdlib.Decimal.mod	replace: packages/darklang/stdlib/decimal.dark#Darklang.Stdlib.Decimal.mod reason=compiler-implementation
 packages/darklang/stdlib/decimal.dark	Darklang.Stdlib.Decimal.toParts	replace: packages/darklang/stdlib/decimal.dark#Darklang.Stdlib.Decimal.toParts reason=compiler-implementation
+packages/darklang/stdlib/dict.dark	Darklang.Stdlib.Dict.containsKey	replace: packages/darklang/stdlib/dict.dark#Darklang.Stdlib.Dict.containsKey reason=compiler-implementation
+packages/darklang/stdlib/dict.dark	Darklang.Stdlib.Dict.fromEntries	replace: packages/darklang/stdlib/dict.dark#Darklang.Stdlib.Dict.fromEntries reason=compiler-implementation
 packages/darklang/stdlib/dict.dark	Darklang.Stdlib.Dict.get	replace: packages/darklang/stdlib/dict.dark#Darklang.Stdlib.Dict.get reason=compiler-implementation
 packages/darklang/stdlib/dict.dark	Darklang.Stdlib.Dict.keys	replace: packages/darklang/stdlib/dict.dark#Darklang.Stdlib.Dict.keys reason=compiler-implementation
 packages/darklang/stdlib/dict.dark	Darklang.Stdlib.Dict.merge	replace: packages/darklang/stdlib/dict.dark#Darklang.Stdlib.Dict.merge reason=compiler-implementation
 packages/darklang/stdlib/dict.dark	Darklang.Stdlib.Dict.remove	replace: packages/darklang/stdlib/dict.dark#Darklang.Stdlib.Dict.remove reason=compiler-implementation
+packages/darklang/stdlib/dict.dark	Darklang.Stdlib.Dict.set	replace: packages/darklang/stdlib/dict.dark#Darklang.Stdlib.Dict.set reason=compiler-implementation
 packages/darklang/stdlib/dict.dark	Darklang.Stdlib.Dict.size	replace: packages/darklang/stdlib/dict.dark#Darklang.Stdlib.Dict.size reason=compiler-implementation
 packages/darklang/stdlib/dict.dark	Darklang.Stdlib.Dict.values	replace: packages/darklang/stdlib/dict.dark#Darklang.Stdlib.Dict.values reason=compiler-implementation
 packages/darklang/stdlib/env.dark	Darklang.Stdlib.Env.get	replace: packages/darklang/stdlib/env.dark#Darklang.Stdlib.Env.get reason=compiler-implementation
@@ -1810,6 +1814,10 @@ packages/darklang/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.sendWithSecr
 packages/darklang/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.streamRaw	replace: packages/darklang/stdlib/httpclient.dark#Darklang.Stdlib.HttpClient.streamRaw reason=compiler-implementation
 packages/darklang/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.streamWithSecrets	blocked: upstream-dependency diagnostic="Requires Darklang.Stdlib.HttpClient.Exchange.__openWithSecrets"
 packages/darklang/stdlib/httpclient.dark	Darklang.Stdlib.HttpClient.toString	replace: packages/darklang/stdlib/httpclient.dark#Darklang.Stdlib.HttpClient.toString reason=compiler-implementation
+packages/darklang/stdlib/httpserver.dark	Darklang.Stdlib.HttpServer.__findHandler	replace: packages/darklang/stdlib/httpserver.dark#Darklang.Stdlib.HttpServer.__findHandler reason=compiler-implementation
+packages/darklang/stdlib/httpserver.dark	Darklang.Stdlib.HttpServer.__matchRouteSegments	replace: packages/darklang/stdlib/httpserver.dark#Darklang.Stdlib.HttpServer.__matchRouteSegments reason=compiler-implementation
+packages/darklang/stdlib/httpserver.dark	Darklang.Stdlib.HttpServer.__matchSegment	replace: packages/darklang/stdlib/httpserver.dark#Darklang.Stdlib.HttpServer.__matchSegment reason=compiler-implementation
+packages/darklang/stdlib/httpserver.dark	Darklang.Stdlib.HttpServer.__parseRouteSegments	replace: packages/darklang/stdlib/httpserver.dark#Darklang.Stdlib.HttpServer.__parseRouteSegments reason=compiler-implementation
 packages/darklang/stdlib/httpserver.dark	Darklang.Stdlib.HttpServer.serve	replace: packages/darklang/stdlib/httpserver.dark#Darklang.Stdlib.HttpServer.serve reason=compiler-implementation
 packages/darklang/stdlib/httpserver.dark	Darklang.Stdlib.HttpServer.serveLive	blocked: upstream-dependency diagnostic="Unknown function or value 'Builtin.httpServerServeLive'"
 packages/darklang/stdlib/int128.dark	Darklang.Stdlib.Int128.__fromWords	replace: packages/darklang/stdlib/int128.dark#Darklang.Stdlib.Int128.__fromWords reason=compiler-implementation
@@ -1886,6 +1894,7 @@ packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.concat	replace: packages
 packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.isEmpty	replace: packages/darklang/stdlib/list.dark#Darklang.Stdlib.List.isEmpty reason=compiler-implementation
 packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.length	replace: packages/darklang/stdlib/list.dark#Darklang.Stdlib.List.length reason=compiler-implementation
 packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.map	replace: packages/darklang/stdlib/list.dark#Darklang.Stdlib.List.map reason=compiler-implementation
+packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.prepend	replace: packages/darklang/stdlib/list.dark#Darklang.Stdlib.List.prepend reason=compiler-implementation
 packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.repeat	replace: packages/darklang/stdlib/list.dark#Darklang.Stdlib.List.repeat reason=compiler-implementation
 packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.setAt	replace: packages/darklang/stdlib/list.dark#Darklang.Stdlib.List.setAt reason=compiler-implementation
 packages/darklang/stdlib/list.dark	Darklang.Stdlib.List.uniqueBy	replace: packages/darklang/stdlib/list.dark#Darklang.Stdlib.List.uniqueBy reason=compiler-implementation
@@ -1916,6 +1925,7 @@ packages/darklang/stdlib/stream.dark	Darklang.Stdlib.Stream.unfold	replace: pack
 packages/darklang/stdlib/stream.dark	Darklang.Stdlib.Stream.unfoldWithRelease	replace: packages/darklang/stdlib/stream.dark#Darklang.Stdlib.Stream.unfoldWithRelease reason=compiler-implementation
 packages/darklang/stdlib/string.dark	Darklang.Stdlib.String.codepointLength	replace: packages/darklang/stdlib/string.dark#Darklang.Stdlib.String.codepointLength reason=compiler-implementation
 packages/darklang/stdlib/string.dark	Darklang.Stdlib.String.compare	replace: packages/darklang/stdlib/string.dark#Darklang.Stdlib.String.compare reason=compiler-implementation
+packages/darklang/stdlib/string.dark	Darklang.Stdlib.String.fromChar	replace: packages/darklang/stdlib/string.dark#Darklang.Stdlib.String.fromChar reason=compiler-implementation
 packages/darklang/stdlib/string.dark	Darklang.Stdlib.String.fromList	replace: packages/darklang/stdlib/string.dark#Darklang.Stdlib.String.fromList reason=compiler-implementation
 packages/darklang/stdlib/string.dark	Darklang.Stdlib.String.indexOf	replace: packages/darklang/stdlib/string.dark#Darklang.Stdlib.String.indexOf reason=compiler-implementation
 packages/darklang/stdlib/string.dark	Darklang.Stdlib.String.lastIndexOf	replace: packages/darklang/stdlib/string.dark#Darklang.Stdlib.String.lastIndexOf reason=compiler-implementation

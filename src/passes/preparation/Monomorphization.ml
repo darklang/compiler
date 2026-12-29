@@ -23,6 +23,20 @@ let resolvedFunctionId symbols name =
 (* sorting refuses what has no order (Blob); dict keys still order it *)
 let isCompareName name = name = "__compare" || name = "__sort_compare"
 
+(* The shared min/max functions use the same comparisons and tie handling as
+   these native scalar helpers. Keep those calls direct after checking Compare. *)
+let nativeScalarBound symbols name types =
+  match (name, types) with
+  | "Darklang.Stdlib.min", [ AST.TInt64 ] ->
+      C.tryFindFunctionId "Darklang.Stdlib.Int64.__min" symbols
+  | "Darklang.Stdlib.max", [ AST.TInt64 ] ->
+      C.tryFindFunctionId "Darklang.Stdlib.Int64.__max" symbols
+  | "Darklang.Stdlib.min", [ AST.TFloat64 ] ->
+      C.tryFindFunctionId "Darklang.Stdlib.Float64.__min" symbols
+  | "Darklang.Stdlib.max", [ AST.TFloat64 ] ->
+      C.tryFindFunctionId "Darklang.Stdlib.Float64.__max" symbols
+  | _ -> None
+
 let compareHelperName name typ =
   if name = "__sort_compare" then ComparisonPlanning.sortCompareHelperName typ
   else ComparisonPlanning.compareHelperName typ
@@ -239,7 +253,7 @@ let collectTypeApps symbols expr =
         if entries = [] then specs
         else
           SS.add
-            ( "Darklang.Stdlib.Dict.setOverridingDuplicates",
+            ( "Darklang.Stdlib.Dict.set",
               C.semanticTypeArgs [ keyType; valueType ] )
             specs
     | C.RecordLiteral (_, fields) ->
@@ -556,9 +570,10 @@ let replaceTypeAppsCore symbols registry expr =
               Error
                 ("Cannot infer specialization for function value '" ^ name ^ "'")
             else
-              match registry with
-              | None -> Ok (C.FuncRef (resolved specialized))
-              | Some registry -> (
+              match (nativeScalarBound symbols name types, registry) with
+              | Some target, _ -> Ok (C.FuncRef target)
+              | None, None -> Ok (C.FuncRef (resolved specialized))
+              | None, Some registry -> (
                   match SM.find_opt (name, types) registry with
                   | Some name -> Ok (C.FuncRef (resolved name))
                   | None -> Error (missingSpecMessage name types))))
@@ -664,8 +679,11 @@ let replaceTypeAppsCore symbols registry expr =
                        "Canonical comparison remained polymorphic after \
                         monomorphization")
               in
-              match registry with
-              | None ->
+              match (nativeScalarBound symbols name types, registry) with
+              | Some target, _ ->
+                  let* args = many args in
+                  Ok (C.Call (target, S.exprArgsFromList args))
+              | None, None ->
                   if name = P.eqHelperDispatchMarker then
                     let* args = many args in
                     match types with
@@ -689,7 +707,7 @@ let replaceTypeAppsCore symbols registry expr =
                     let target = resolved specialized in
                     let* args = many args in
                     Ok (C.Call (target, S.exprArgsFromList args))
-              | Some registry ->
+              | None, Some registry ->
                   let resolvedName =
                     if name = P.eqHelperDispatchMarker then
                       match types with
@@ -752,7 +770,7 @@ let replaceTypeAppsCore symbols registry expr =
               List.fold_left
                 (fun dict (keyExpr, valueExpr) ->
                   C.TypeApp
-                    ( resolved "Darklang.Stdlib.Dict.setOverridingDuplicates",
+                    ( resolved "Darklang.Stdlib.Dict.set",
                       [ key; value ],
                       NonEmptyList.fromList [ dict; keyExpr; valueExpr ] ))
                 (C.DictLiteral (key, value, []))

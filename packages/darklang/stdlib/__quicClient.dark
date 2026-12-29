@@ -4,33 +4,33 @@ module Darklang.Stdlib.__QuicClient
 val receiveLimits = Stdlib.__QuicFlow.Limits { data = 262144, bidiLocal = 65536, bidiRemote = 65536, uni = 65536, streamsBidi = 0, streamsUni = 3 }
 
 type Identity = {
-  source: Blob, original: Blob, destination: Blob, token: Blob,
-  retrySource: Stdlib.Option.Option<Blob>, keys: Stdlib.__QuicCrypto.Initial, observed: Bool
+  source: Bytes, original: Bytes, destination: Bytes, token: Bytes,
+  retrySource: Stdlib.Option.Option<Bytes>, keys: Stdlib.__QuicCrypto.Initial, observed: Bool
 }
 type Flight = {
   identity: Stdlib.__QuicClient.Identity, initial: Stdlib.__QuicSpace.State, handshake: Stdlib.__QuicSpace.State,
-  tls: Stdlib.Option.Option<Stdlib.__QuicTls.Handshake>, privateKey: Blob, hello: Blob, pending: List<Blob>
+  tls: Stdlib.Option.Option<Stdlib.__QuicTls.Handshake>, privateKey: Bytes, hello: Bytes, pending: List<Bytes>
 }
 type Ready = {
   socket: Stdlib.__Datagram.Socket, peer: Stdlib.__Datagram.Endpoint,
   identity: Stdlib.__QuicClient.Identity, handshake: Stdlib.__QuicSpace.State,
-  tls: Stdlib.__QuicTls.Handshake, authenticated: Stdlib.__QuicTls.Authenticated, pending: List<Blob>
+  tls: Stdlib.__QuicTls.Handshake, authenticated: Stdlib.__QuicTls.Authenticated, pending: List<Bytes>
 }
 
-let __same(a: Blob, b: Blob): Bool =
-  if Stdlib.Blob.__byteLength(a) != Stdlib.Blob.__byteLength(b) then false
-  else Stdlib.__QuicReassembly.__same(a, 0, b, 0, Stdlib.Blob.__byteLength(a))
+let __same(a: Bytes, b: Bytes): Bool =
+  if Stdlib.__Bytes.__byteLength(a) != Stdlib.__Bytes.__byteLength(b) then false
+  else Stdlib.__QuicReassembly.__same(a, 0, b, 0, Stdlib.__Bytes.__byteLength(a))
 
-let __flight(state: Stdlib.__QuicClient.Flight, identity: Stdlib.__QuicClient.Identity, initial: Stdlib.__QuicSpace.State, handshake: Stdlib.__QuicSpace.State, tls: Stdlib.Option.Option<Stdlib.__QuicTls.Handshake>, pending: List<Blob>): Stdlib.__QuicClient.Flight =
+let __flight(state: Stdlib.__QuicClient.Flight, identity: Stdlib.__QuicClient.Identity, initial: Stdlib.__QuicSpace.State, handshake: Stdlib.__QuicSpace.State, tls: Stdlib.Option.Option<Stdlib.__QuicTls.Handshake>, pending: List<Bytes>): Stdlib.__QuicClient.Flight =
   Stdlib.__QuicClient.Flight { identity = identity, initial = initial, handshake = handshake,
     tls = tls, privateKey = state.privateKey, hello = state.hello, pending = pending }
 
-let __parameter(id: Int64, bytes: Blob): Stdlib.Result.Result<Blob, String> =
-  match Stdlib.__QuicWire.integer(id), Stdlib.__QuicWire.integer(Stdlib.Blob.__byteLength(bytes)) with
-  | Ok(kind), Ok(size) -> Ok(Stdlib.Blob.concat([kind, size, bytes]))
+let __parameter(id: Int64, bytes: Bytes): Stdlib.Result.Result<Bytes, String> =
+  match Stdlib.__QuicWire.integer(id), Stdlib.__QuicWire.integer(Stdlib.__Bytes.__byteLength(bytes)) with
+  | Ok(kind), Ok(size) -> Ok(Stdlib.__Bytes.concat([kind, size, bytes]))
   | _, _ -> Error("QUIC local transport parameter encoding failed")
 
-let __parameters(source: Blob): Stdlib.Result.Result<Blob, String> =
+let __parameters(source: Bytes): Stdlib.Result.Result<Bytes, String> =
   let local = Stdlib.__QuicClient.receiveLimits in
   let values = [(1, 30000), (3, 1200), (4, local.data), (5, local.bidiLocal),
     (6, local.bidiRemote), (7, local.uni), (8, local.streamsBidi), (9, local.streamsUni), (10, 0), (11, 0), (14, 2)] in
@@ -38,9 +38,9 @@ let __parameters(source: Blob): Stdlib.Result.Result<Blob, String> =
     result |> Stdlib.Result.andThen(fun chunks ->
       let (id, value) = pair in
       Stdlib.__QuicWire.integer(value) |> Stdlib.Result.andThen((fun rest -> Stdlib.__QuicClient.__parameter(id, rest)))
-        |> Stdlib.Result.map(fun bytes -> Stdlib.List.push(chunks, bytes)))) in
-  match encoded, Stdlib.__QuicClient.__parameter(12, Stdlib.Blob.empty), Stdlib.__QuicClient.__parameter(15, source) with
-  | Ok(chunks), Ok(migration), Ok(source) -> Ok(Stdlib.Blob.concat(Stdlib.List.concat(Stdlib.List.reverse(chunks), [migration, source])))
+        |> Stdlib.Result.map(fun bytes -> Stdlib.List.prepend(chunks, bytes)))) in
+  match encoded, Stdlib.__QuicClient.__parameter(12, Stdlib.__Bytes.empty), Stdlib.__QuicClient.__parameter(15, source) with
+  | Ok(chunks), Ok(migration), Ok(source) -> Ok(Stdlib.__Bytes.concat(Stdlib.List.concat(Stdlib.List.reverse(chunks), [migration, source])))
   | _, _, _ -> Error("QUIC local transport parameter encoding failed")
 
 let __initial(state: Stdlib.__QuicClient.Flight, packet: Stdlib.__QuicPacket.Protected, now: Int64): Stdlib.Result.Result<Stdlib.__QuicClient.Flight, String> =
@@ -55,7 +55,7 @@ let __initial(state: Stdlib.__QuicClient.Flight, packet: Stdlib.__QuicPacket.Pro
           keys = state.identity.keys, observed = true } in
         let available = Stdlib.__QuicReassembly.available(initial.crypto) in
         match state.tls with
-        | Some(_) -> if Stdlib.Blob.__byteLength(available) != 0 then Error("Extra QUIC Initial CRYPTO bytes")
+        | Some(_) -> if Stdlib.__Bytes.__byteLength(available) != 0 then Error("Extra QUIC Initial CRYPTO bytes")
                      else Ok(Stdlib.__QuicClient.__flight(state, identity, initial, state.handshake, state.tls, state.pending))
         | None ->
           match Stdlib.__Tls13.parseServerHello(available) with
@@ -74,7 +74,7 @@ let __handshake(state: Stdlib.__QuicClient.Flight, packet: Stdlib.__QuicPacket.P
       if Stdlib.Bool.not(Stdlib.__QuicClient.__same(packet.source, state.identity.destination)) then Error("QUIC Handshake source connection ID changed")
       else Stdlib.__QuicSpace.handshake(state.handshake, opened, now) |> Stdlib.Result.andThen(fun handshake ->
         let available = Stdlib.__QuicReassembly.available(handshake.crypto) in
-        if Stdlib.Blob.__byteLength(available) == 0 then
+        if Stdlib.__Bytes.__byteLength(available) == 0 then
           Ok(Stdlib.__QuicClient.__flight(state, state.identity, state.initial, handshake, state.tls, state.pending))
         else Stdlib.__QuicTls.feed(tls, available) |> Stdlib.Result.map(fun next ->
           Stdlib.__QuicClient.__flight(state, state.identity, state.initial, Stdlib.__QuicSpace.drainCrypto(handshake), Some(next), state.pending)))
@@ -88,7 +88,7 @@ let __retry(state: Stdlib.__QuicClient.Flight, packet: Stdlib.__QuicPacket.Retry
     | Error(_) -> Ok(state)
     | Ok(false) -> Ok(state)
     | Ok(true) ->
-      if Stdlib.Blob.__byteLength(packet.token) > 512 then Error("QUIC Retry token exceeds bounded client profile")
+      if Stdlib.__Bytes.__byteLength(packet.token) > 512 then Error("QUIC Retry token exceeds bounded client profile")
       else
         match Stdlib.__QuicCrypto.initial(packet.source), Stdlib.__QuicSpace.create(), Stdlib.__QuicFrames.crypto(0, state.hello) with
         | Ok(keys), Ok(fresh), Ok(hello) ->
@@ -103,8 +103,8 @@ let __retry(state: Stdlib.__QuicClient.Flight, packet: Stdlib.__QuicPacket.Retry
             Stdlib.__QuicClient.__flight(state, identity, initial, state.handshake, None, state.pending))
         | _, _, _ -> Error("QUIC Retry initialization failed")
 
-let __packets(state: Stdlib.__QuicClient.Flight, bytes: Blob, now: Int64): Stdlib.Result.Result<Stdlib.__QuicClient.Flight, String> =
-  if Stdlib.Blob.__byteLength(bytes) == 0 then Ok(state)
+let __packets(state: Stdlib.__QuicClient.Flight, bytes: Bytes, now: Int64): Stdlib.Result.Result<Stdlib.__QuicClient.Flight, String> =
+  if Stdlib.__Bytes.__byteLength(bytes) == 0 then Ok(state)
   else
     match Stdlib.__QuicPacket.parse(8, bytes) with
     | Error(_) -> Ok(state)
@@ -114,7 +114,7 @@ let __packets(state: Stdlib.__QuicClient.Flight, bytes: Blob, now: Int64): Stdli
         let next = match packet.kind with
           | Initial -> if state.handshake.recovery.largestSent >= 0 then Ok(state) else Stdlib.__QuicClient.__initial(state, packet, now)
           | Handshake -> Stdlib.__QuicClient.__handshake(state, packet, now)
-          | OneRtt -> if Stdlib.List.fold(state.pending, 0, fun(size, bytes) -> size + Stdlib.Blob.__byteLength(bytes)) + Stdlib.Blob.__byteLength(packet.bytes) > 4096 then Ok(state)
+          | OneRtt -> if Stdlib.List.fold(state.pending, 0, fun(size, bytes) -> size + Stdlib.__Bytes.__byteLength(bytes)) + Stdlib.__Bytes.__byteLength(packet.bytes) > 4096 then Ok(state)
                       else Ok(Stdlib.__QuicClient.__flight(state, state.identity, state.initial, state.handshake, state.tls, Stdlib.List.concat(state.pending, [packet.bytes])))
           | ZeroRtt -> Ok(state) in
         next |> Stdlib.Result.andThen(fun next -> Stdlib.__QuicClient.__packets(next, packet.remaining, now))
@@ -175,7 +175,7 @@ let __receive(socket: Stdlib.__Datagram.Socket, peer: Stdlib.__Datagram.Endpoint
         | Error(message), _ -> Error(message)
         | _, Error(message) -> Error(message)
 
-let __exchange(socket: Stdlib.__Datagram.Socket, peer: Stdlib.__Datagram.Endpoint, host: String, roots: List<Blob>, timeout: Int64): Stdlib.Result.Result<Stdlib.__QuicClient.Ready, String> =
+let __exchange(socket: Stdlib.__Datagram.Socket, peer: Stdlib.__Datagram.Endpoint, host: String, roots: List<Bytes>, timeout: Int64): Stdlib.Result.Result<Stdlib.__QuicClient.Ready, String> =
   match Stdlib.Crypto.__secureRandomBytes(8), Stdlib.Crypto.__secureRandomBytes(8),
         Stdlib.__X25519.generateKeyPair(), Stdlib.Crypto.__secureRandomBytes(32),
         Stdlib.__QuicSpace.create(), Stdlib.__QuicSpace.create(), Stdlib.__Network.monotonicMillis() with
@@ -185,7 +185,7 @@ let __exchange(socket: Stdlib.__Datagram.Socket, peer: Stdlib.__Datagram.Endpoin
       Stdlib.__Tls13.quicClientHello(host, random, pair.publicKey, parameters) |> Stdlib.Result.andThen(fun hello ->
         Stdlib.__QuicFrames.crypto(0, hello) |> Stdlib.Result.andThen((fun rest -> Stdlib.__QuicSpace.queue(initial, rest))) |> Stdlib.Result.andThen(fun initial ->
           let identity = Stdlib.__QuicClient.Identity { source = source, original = original, destination = original,
-            token = Stdlib.Blob.empty, retrySource = None, keys = keys, observed = false } in
+            token = Stdlib.__Bytes.empty, retrySource = None, keys = keys, observed = false } in
           let state = Stdlib.__QuicClient.Flight { identity = identity, initial = initial, handshake = handshake,
             tls = None, privateKey = pair.privateKey, hello = hello, pending = [] } in
           Stdlib.__QuicClient.__receive(socket, peer, state, now + timeout, 4096) |> Stdlib.Result.andThen(fun received ->
@@ -205,7 +205,7 @@ let __exchange(socket: Stdlib.__Datagram.Socket, peer: Stdlib.__Datagram.Endpoin
     | _, _ -> Error("QUIC handshake initialization failed")
   | _, _, _, _, _, _, _ -> Error("QUIC entropy, clock or packet space initialization failed")
 
-let connect(peer: Stdlib.__Datagram.Endpoint, host: String, roots: List<Blob>, timeout: Int64): Stdlib.Result.Result<Stdlib.__QuicClient.Ready, String> =
+let connect(peer: Stdlib.__Datagram.Endpoint, host: String, roots: List<Bytes>, timeout: Int64): Stdlib.Result.Result<Stdlib.__QuicClient.Ready, String> =
   if timeout < 1 || timeout > 60000 then Error("Invalid QUIC handshake timeout")
   else
     let bound = if Stdlib.List.__lengthInt(peer.address) == 16z then Stdlib.__Datagram.bind6([0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0], 0)

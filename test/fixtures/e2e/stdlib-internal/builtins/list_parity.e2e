@@ -20,8 +20,8 @@ Stdlib.List.drop(([1s64, 2s64, 3s64]), 2147483648s64) = []
 
 Stdlib.List.map2Shortest(([1s64, 2s64]), ([10s64, 20s64, 30s64]), (fun a b -> a + b)) = [11s64, 22s64]
 Stdlib.List.map2Shortest(([1s64, 2s64]), ([10s64, 20s64, 30s64]), (fun a b -> a + b)) = [11s64, 22s64]
-Stdlib.List.groupByWithKey(([1s64, 2s64, 3s64, 4s64, 5s64]), (fun x -> x % 2s64)) = [(1s64, [1s64, 3s64, 5s64]), (0s64, [2s64, 4s64])]
-Stdlib.List.groupByWithKey((["apple", "ant", "bee"]), (fun value -> Stdlib.String.first(value, 1s64))) = [("a", ["apple", "ant"]), ("b", ["bee"])]
+Stdlib.List.__groupByWithKey(([1s64, 2s64, 3s64, 4s64, 5s64]), (fun x -> x % 2s64)) = [(1s64, [1s64, 3s64, 5s64]), (0s64, [2s64, 4s64])]
+Stdlib.List.__groupByWithKey((["apple", "ant", "bee"]), (fun value -> Stdlib.String.first(value, 1s64))) = [("a", ["apple", "ant"]), ("b", ["bee"])]
 
 Stdlib.List.iter(([1s64, 2s64, 3s64]), (fun x -> let ignored = if x == 2s64 then Builtin.crash("iter-second") else () in ())) = error="iter-second"
 Stdlib.List.iter([], (fun _ -> ())) = ()
@@ -29,7 +29,7 @@ Stdlib.List.randomElement([]) = None
 Stdlib.List.randomElement ([42s64]) = Some(42s64)
 
 Stdlib.List.chunkBySize(([1s64, 2s64, 3s64, 4s64, 5s64]), 2s64) = Ok ([[1s64, 2s64], [3s64, 4s64], [5s64]])
-Stdlib.List.chunkBySizeHelper(([1s64, 2s64, 3s64]), 2s64, []) = [[1s64, 2s64], [3s64]]
+Stdlib.List.__chunkBySizeHelper(([1s64, 2s64, 3s64]), 2s64, []) = [[1s64, 2s64], [3s64]]
 Stdlib.List.chunkBySize([], 4s64) = Ok([])
 Stdlib.List.chunkBySize(([1s64]), 0s64) = Error(Stdlib.List.ChunkBySizeError.SizeMustBeGreaterThanZero)
 Stdlib.List.chunkBySize(([1s64]), (-1s64)) = Error(Stdlib.List.ChunkBySizeError.SizeMustBeGreaterThanZero)
@@ -44,12 +44,12 @@ Stdlib.List.sortBy(([6s64, 2s64, 8s64, 3s64]), (fun x -> 0s64 - x)) = [8s64, 6s6
 Stdlib.List.unique ([7s64, 42s64, 7s64, 2s64, 10s64]) = [7s64, 42s64, 2s64, 10s64]
 Stdlib.List.uniqueBy(([1s64, 2s64, 3s64, 4s64]), (fun x -> x / 2s64)) = [1s64, 2s64, 4s64]
 
-Stdlib.List.SortByComparatorHelpers.validate(1s64, 2s64, (fun a b -> 3z)) = Error("Expected comparator function to return -1, 0, or 1, but it returned 3")
-Stdlib.List.SortByComparatorHelpers.splitList ([1s64, 2s64, 3s64, 4s64, 5s64]) = ([1s64, 3s64, 5s64], [2s64, 4s64])
-Stdlib.List.SortByComparatorHelpers.merge(([1s64, 3s64]), ([2s64, 4s64]), (fun a b -> if a < b then -1z else if a > b then 1z else 0z)) = Ok ([1s64, 2s64, 3s64, 4s64])
-Stdlib.List.SortByComparatorHelpers.mergeSort(([3s64, 1s64, 2s64]), (fun a b -> if a < b then -1z else if a > b then 1z else 0z)) = Ok ([1s64, 2s64, 3s64])
-Stdlib.List.sortByComparator(([3s64, 1s64, 2s64]), (fun a b -> if a < b then -1z else if a > b then 1z else 0z)) = Ok ([1s64, 2s64, 3s64])
-Stdlib.List.sortByComparator(([(1s64, "first"), (1s64, "second"), (0s64, "zero")]), (fun (a, _) (b, _) -> if a < b then -1z else if a > b then 1z else 0z)) = Ok ([(0s64, "zero"), (1s64, "first"), (1s64, "second")])
-Stdlib.List.sortByComparator(([1s64, 2s64]), (fun _ _ -> 2z)) = Error("Expected comparator function to return -1, 0, or 1, but it returned 2")
-Stdlib.List.sortByComparator(([3s64, 1s64, 2s64]), (fun a b -> if a == 3s64 && b == 2s64 then 2z else if a < b then -1z else if a > b then 1z else 0z)) = Error("Expected comparator function to return -1, 0, or 1, but it returned 2")
-Stdlib.List.sortByComparator(([1s64, 2s64]), (fun _ _ -> 0s64)) = error="Darklang.Stdlib.List.sortByComparator's 2nd parameter `fn` returned Int64 (0), but should return BigInt"
+Stdlib.List.__SortByComparatorHelpers.validate(1s64, 2s64, (fun a b -> 3z)) = Error("Expected comparator function to return -1, 0, or 1, but it returned 3")
+Stdlib.List.__SortByComparatorHelpers.splitList ([1s64, 2s64, 3s64, 4s64, 5s64]) = ([1s64, 3s64, 5s64], [2s64, 4s64])
+Stdlib.List.__SortByComparatorHelpers.merge(([1s64, 3s64]), ([2s64, 4s64]), (fun a b -> if a < b then -1z else if a > b then 1z else 0z)) = Ok ([1s64, 2s64, 3s64, 4s64])
+Stdlib.List.__SortByComparatorHelpers.mergeSort(([3s64, 1s64, 2s64]), (fun a b -> if a < b then -1z else if a > b then 1z else 0z)) = Ok ([1s64, 2s64, 3s64])
+Stdlib.List.__sortByComparator(([3s64, 1s64, 2s64]), (fun a b -> if a < b then -1z else if a > b then 1z else 0z)) = Ok ([1s64, 2s64, 3s64])
+Stdlib.List.__sortByComparator(([(1s64, "first"), (1s64, "second"), (0s64, "zero")]), (fun (a, _) (b, _) -> if a < b then -1z else if a > b then 1z else 0z)) = Ok ([(0s64, "zero"), (1s64, "first"), (1s64, "second")])
+Stdlib.List.__sortByComparator(([1s64, 2s64]), (fun _ _ -> 2z)) = Error("Expected comparator function to return -1, 0, or 1, but it returned 2")
+Stdlib.List.__sortByComparator(([3s64, 1s64, 2s64]), (fun a b -> if a == 3s64 && b == 2s64 then 2z else if a < b then -1z else if a > b then 1z else 0z)) = Error("Expected comparator function to return -1, 0, or 1, but it returned 2")
+Stdlib.List.__sortByComparator(([1s64, 2s64]), (fun _ _ -> 0s64)) = error="Darklang.Stdlib.List.__sortByComparator's 2nd parameter `fn` returned Int64 (0), but should return BigInt"

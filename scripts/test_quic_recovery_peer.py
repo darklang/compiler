@@ -17,7 +17,7 @@ let sendPackets (state: Stdlib.__QuicRecovery.State) (number: Int64) (count: Int
   : Stdlib.Result.Result<Stdlib.__QuicRecovery.State, String> =
   if number == count then Ok(state)
   else Stdlib.__QuicRecovery.sent(state, (Stdlib.__QuicRecovery.Packet {
-    number = number, at = 100s64 + number, size = 1200s64, token = number, payload = Stdlib.String.toBlob("x") }), true, false)
+    number = number, at = 100s64 + number, size = 1200s64, token = number, payload = Stdlib.Utf8.encode("x") }), true, false)
     |> Stdlib.Result.andThen (fun next -> sendPackets(next, (number + 1s64), count))
 let check (count: Int64) (ack: Stdlib.__QuicFrames.Ack) (now: Int64) : Unit =
   let result = Stdlib.__QuicRecovery.create(1200s64) |> Stdlib.Result.andThen (fun state -> sendPackets(state, 0s64, count))
@@ -25,11 +25,11 @@ let check (count: Int64) (ack: Stdlib.__QuicFrames.Ack) (now: Int64) : Unit =
   match result with
   | Error(message) -> Stdlib.printLine ("ERROR " + message)
   | Ok(update) ->
-    let numbers = Stdlib.List.map(update.retransmit, (fun packet -> Stdlib.Int64.toString(packet.number))) in
+    let numbers = Stdlib.List.map(update.retransmit, (fun packet -> Stdlib.Int64.__toString(packet.number))) in
     let rtt = update.state.rtt in
-    Stdlib.printLine (Stdlib.Int64.toString(update.state.congestion.window) + " " +
-      Stdlib.Int64.toString(update.state.congestion.inFlight) + " " + Stdlib.Int64.toString(rtt.latest) + " " +
-      Stdlib.Int64.toString(rtt.smoothed) + " " + Stdlib.Int64.toString(rtt.variance) + " " + Stdlib.String.join(numbers, ","))
+    Stdlib.printLine (Stdlib.Int64.__toString(update.state.congestion.window) + " " +
+      Stdlib.Int64.__toString(update.state.congestion.inFlight) + " " + Stdlib.Int64.__toString(rtt.latest) + " " +
+      Stdlib.Int64.__toString(rtt.smoothed) + " " + Stdlib.Int64.__toString(rtt.variance) + " " + Stdlib.String.join(numbers, ","))
 '''
 
 

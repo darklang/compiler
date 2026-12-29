@@ -16,25 +16,25 @@ let __string_hash_loop(s: String, idx: Int64, len: Int64, acc: Int64): Int64 =
         acc
     else
         let byte = Stdlib.String.__byteAtUnchecked(s, idx) in
-        let next = Stdlib.Int64.bitwiseXor(acc, byte) * __hash_prime() in
+        let next = Stdlib.Int64.__bitwiseXor(acc, byte) * __hash_prime() in
         __string_hash_loop(s, idx + 1, len, next)
 
-// FNV-1a hash over Blob payloads. Identity equality may produce collisions for
+// FNV-1a hash over Bytes payloads. Identity equality may produce collisions for
 // distinct handles with equal payloads, which the HAMT resolves with equality.
-let __blob_hash(value: Blob): Int64 =
-    let len = Stdlib.Blob.__byteLength(value) in
+let __blob_hash(value: Bytes): Int64 =
+    let len = Stdlib.__Bytes.__byteLength(value) in
     __blob_hash_loop(value, 0, len, __hash_offset())
 
-let __blob_hash_loop(value: Blob, idx: Int64, len: Int64, acc: Int64): Int64 =
+let __blob_hash_loop(value: Bytes, idx: Int64, len: Int64, acc: Int64): Int64 =
     if idx >= len then
         acc
     else
-        let byte = Stdlib.Blob.__getByte(value, idx) in
-        let next = Stdlib.Int64.bitwiseXor(acc, byte) * __hash_prime() in
+        let byte = Stdlib.__Bytes.__getByte(value, idx) in
+        let next = Stdlib.Int64.__bitwiseXor(acc, byte) * __hash_prime() in
         __blob_hash_loop(value, idx + 1, len, next)
 
-// Blob equality is handle identity, matching ordinary and recursive equality.
-let __blob_eq(left: Blob, right: Blob): Bool = left == right
+// Bytes equality is handle identity, matching ordinary and recursive equality.
+let __blob_eq(left: Bytes, right: Bytes): Bool = left == right
 
 // Hash specializations (monomorphized by compiler)
 let __hash_i64(value: Int64): Int64 = value
@@ -42,7 +42,7 @@ let __hash_bool(value: Bool): Int64 = if value then 1 else 0
 // A constant hash keeps NaN and both zero signs in the same key bucket.
 let __hash_f64(value: Float): Int64 = 0
 let __hash_str(value: String): Int64 = __string_hash(value)
-let __hash_blob(value: Blob): Int64 = __blob_hash(value)
+let __hash_blob(value: Bytes): Int64 = __blob_hash(value)
 
 // A list's hash folds its elements' hashes, FNV-style.
 let __list_hash<'a>(xs: List<a>): Int64 = __list_hash_loop<a>(xs, __hash_offset())
@@ -50,14 +50,14 @@ let __list_hash<'a>(xs: List<a>): Int64 = __list_hash_loop<a>(xs, __hash_offset(
 let __list_hash_loop<'a>(xs: List<a>, acc: Int64): Int64 =
     match xs with
     | [] -> acc
-    | x :: rest -> __list_hash_loop<a>(rest, Stdlib.Int64.bitwiseXor(acc, __hash<a>(x)) * __hash_prime())
+    | x :: rest -> __list_hash_loop<a>(rest, Stdlib.Int64.__bitwiseXor(acc, __hash<a>(x)) * __hash_prime())
 
 // Key equality specializations (monomorphized by compiler)
 let __key_eq_i64(left: Int64, right: Int64): Bool = left == right
 let __key_eq_bool(left: Bool, right: Bool): Bool = left == right
 let __key_eq_f64(left: Float, right: Float): Bool = left == right || (left != left && right != right)
 let __key_eq_str(left: String, right: String): Bool = left == right
-let __key_eq_blob(left: Blob, right: Blob): Bool = __blob_eq(left, right)
+let __key_eq_blob(left: Bytes, right: Bytes): Bool = __blob_eq(left, right)
 
 // Unresolved generic __hash/__key_eq calls are handled in compiler lowering by
 // emitting explicit runtime errors before codegen; no unknown fallback stubs live here.

@@ -1,0 +1,2 @@
+// Compiler-only paths exercised with internal library access.
+let request = Stdlib.Http.Request { method = "GET", url = "/", headers = [("X-Http-Method", "POST")], body = Stdlib.Bytes.empty } in Stdlib.HttpServer.__getMethod(request) = "POST"

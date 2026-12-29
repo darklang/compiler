@@ -76,12 +76,12 @@ def main() -> None:
         source = directory / "client.dark"
         if response_mode == "stream":
             operation = f'''    let authorities = if host == "badroot" then [] else roots in
-    match Stdlib.HttpClient.__streamTrustedWithRoots(authorities, "GET", "https://localhost:{port}/", [], Stdlib.Blob.empty) with
+    match Stdlib.HttpClient.__streamTrustedWithRoots(authorities, "GET", "https://localhost:{port}/", [], Stdlib.__Bytes.empty) with
     | Error(_) -> Stdlib.printLine("TLS failed: stream request")
     | Ok(response) ->
-      let bytes = Stdlib.Stream.toBlob(response.body) in
+      let bytes = Stdlib.Stream.__toBlob(response.body) in
       let _ = Stdlib.Stream.close(response.body) in
-      if response.statusCode == 200 && Stdlib.Blob.length(bytes) > 0 then
+      if response.statusCode == 200 && Stdlib.__Bytes.length(bytes) > 0 then
         Stdlib.printLine("TLS OK")
       else Stdlib.printLine("Unexpected HTTP response")
 '''
@@ -89,13 +89,13 @@ def main() -> None:
             operation = f'''    match Stdlib.__Network.connectTcp4([127s64, 0s64, 0s64, 1s64], {port}s64, 2000s64) with
     | Error(_) -> Stdlib.printLine("TCP connect failed")
     | Ok(connection) ->
-      let request = Stdlib.String.toBlob("GET / HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n") in
+      let request = Stdlib.Utf8.encode("GET / HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n") in
       let response = Stdlib.__Tls13Client.exchange(connection, host, "GET", roots, request) in
       let _ = Stdlib.__Network.closeTcp(connection) in
       match response with
       | Error(message) -> Stdlib.printLine ("TLS failed: " + message)
       | Ok(bytes) ->
-        match Stdlib.Blob.toString(bytes) with
+        match Stdlib.__Bytes.toString(bytes) with
         | Error(_) -> Stdlib.printLine("Response is not text")
         | Ok(text) ->
           if Stdlib.String.contains(text, "HTTP/1.0 200") ||

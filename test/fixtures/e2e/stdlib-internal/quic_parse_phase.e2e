@@ -1,36 +1,36 @@
 // quic_parse_phase.e2e - A malformed frame closes with authenticated updated keys and the post-tick nonce.
 let phaseClose () : Bool =
-  let secret = Stdlib.String.toBlob (Stdlib.String.repeat("s", 32s64)) in
+  let secret = Stdlib.Utf8.encode (Stdlib.String.repeat("s", 32s64)) in
   let keys = match Stdlib.__QuicCrypto.derive(secret) with | Ok(keys) -> keys | Error(_) -> Builtin.crash("Test keys") in
-  let payload = Stdlib.Blob.__fromInt64List([15s64, 0s64, 0s64, 2s64, 97s64]) in
+  let payload = Stdlib.__Bytes.__fromInt64List([15s64, 0s64, 0s64, 2s64, 97s64]) in
   let generation = match Stdlib.__QuicKeys.__next (Stdlib.__QuicKeys.Generation { secret = secret, keys = keys, phase = false }) with | Ok(generation) -> generation | Error(_) -> Builtin.crash("Test update") in
-  let wire = match Stdlib.__QuicPacket.sealShort(generation.keys, (Stdlib.String.toBlob("serverID")), true, payload, 0s64) with | Ok(wire) -> wire | Error(_) -> Builtin.crash("Test packet") in
+  let wire = match Stdlib.__QuicPacket.sealShort(generation.keys, (Stdlib.Utf8.encode("serverID")), true, payload, 0s64) with | Ok(wire) -> wire | Error(_) -> Builtin.crash("Test packet") in
   let peer = Stdlib.__Datagram.Endpoint { address = [127s64, 0s64, 0s64, 1s64], port = 443s64 } in
-  let packets = Stdlib.Stream.__cellNew<List<Blob>>([]) in
+  let packets = Stdlib.Stream.__cellNew<List<Bytes>>([]) in
   let life = Stdlib.Stream.__new((fun _unit -> Some ()), (fun _unit -> ())) in
   let socket = Stdlib.__Datagram.Socket { lifecycle = life, watch = None,
-    send = fun _peer bytes _timeout -> let previous = Stdlib.Stream.__cellGet<List<Blob>>(packets) in Stdlib.Stream.__cellSet(packets, (previous @ [bytes])); Ok (),
+    send = fun _peer bytes _timeout -> let previous = Stdlib.Stream.__cellGet<List<Bytes>>(packets) in Stdlib.Stream.__cellSet(packets, (previous @ [bytes])); Ok (),
     receive = fun _timeout -> Ok (Stdlib.__Datagram.Message { peer = peer, payload = wire }) } in
-  let parameters = Stdlib.__QuicParameters.Parameters { originalDestination = None, initialSource = Stdlib.String.toBlob("clientID"), retrySource = None, resetToken = None,
+  let parameters = Stdlib.__QuicParameters.Parameters { originalDestination = None, initialSource = Stdlib.Utf8.encode("clientID"), retrySource = None, resetToken = None,
     idleTimeout = 0s64, maxUdpPayload = 1200s64, maxData = 262144s64, maxStreamDataBidiLocal = 65536s64, maxStreamDataBidiRemote = 65536s64, maxStreamDataUni = 65536s64,
     maxStreamsBidi = 32s64, maxStreamsUni = 3s64, ackDelayExponent = 3s64, maxAckDelay = 25s64, disableActiveMigration = true, activeConnectionIdLimit = 2s64, preferredAddress = None } in
-  let ready = Stdlib.__QuicServer.Ready { socket = socket, peer = peer, routing = Stdlib.__QuicHandshakePacket.Routing { source = Stdlib.String.toBlob("serverID"), destination = Stdlib.String.toBlob("clientID"), token = Stdlib.Blob.empty },
+  let ready = Stdlib.__QuicServer.Ready { socket = socket, peer = peer, routing = Stdlib.__QuicHandshakePacket.Routing { source = Stdlib.Utf8.encode("serverID"), destination = Stdlib.Utf8.encode("clientID"), token = Stdlib.Bytes.empty },
     authenticated = Stdlib.__QuicServerTls.Ready { send = keys, receive = keys, sendSecret = secret, receiveSecret = secret, parameters = parameters }, pending = [] } in
   let initial = match Stdlib.__QuicConnection.fromServer(ready, (Stdlib.__Network.ShutdownSignals { lifecycle = life })) with | Ok(state) -> state | Error(_) -> Builtin.crash("Test connection") in
   let result = Stdlib.__QuicConnection.poll(initial, 1s64) in
 
-  let sent = Stdlib.Stream.__cellGet<List<Blob>>(packets) in
+  let sent = Stdlib.Stream.__cellGet<List<Bytes>>(packets) in
   let closed = Stdlib.Option.isNone (Stdlib.Stream.__pull(life)) in
   let valid =
     match sent with
     | [first, last] ->
       let decoded = match Stdlib.__QuicCrypto.openPacket(keys, first, 9s64, -1s64), Stdlib.__QuicCrypto.openPacket(generation.keys, last, 9s64, 0s64) with
       | Ok(first), Ok(last) ->
-        first.number == 0s64 && last.number == 1s64 && Stdlib.__QuicKeys.__phase(last) && Stdlib.Blob.toHex(last.payload) == "1C070F00"
+        first.number == 0s64 && last.number == 1s64 && Stdlib.__QuicKeys.__phase(last) && Stdlib.Base16.encode(last.payload) == "1C070F00"
       | _, _ -> false in
       Stdlib.Result.isError(result) && closed && decoded
     | _ -> false in
   Stdlib.__Datagram.close(socket)
-  Stdlib.Stream.__cellDispose<List<Blob>>(packets)
+  Stdlib.Stream.__cellDispose<List<Bytes>>(packets)
   valid
 phaseClose () = true // leak_check

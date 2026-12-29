@@ -1,7 +1,7 @@
 // Scalar/buffer ABI adaptation for single descriptor syscalls.
 module Builtin
 
-let syscallGetentropy(count: Int64): Stdlib.Result.Result<Blob, Int64> =
+let syscallGetentropy(count: Int64): Stdlib.Result.Result<Bytes, Int64> =
     let count = Builtin.__posixWidth32(count) in
     if count < 0 || count > 256 then Error(22)
     else
@@ -41,7 +41,7 @@ let syscallFsync(fd: BigInt): Stdlib.Result.Result<Unit, Int64> =
 
 let syscallFclonefileAt(source: BigInt, destination: String, flags: Int64): Stdlib.Result.Result<Unit, Int64> =
     let source = Builtin.__posixInt32(source) in
-    let flags = Stdlib.Int64.bitwiseOr(Builtin.__posixWidth32(flags), 1) in
+    let flags = Stdlib.Int64.__bitwiseOr(Builtin.__posixWidth32(flags), 1) in
     Stdlib.Cli.__Posix.__withEntry(destination, fun(parent, name) ->
         Stdlib.Cli.__Posix.__unitResult(Stdlib.Cli.__Posix.__fclonefileat(source, parent, name, flags)))
     |> Stdlib.Result.mapError(fun error -> Stdlib.Cli.__Posix.__code(error))
@@ -51,7 +51,7 @@ let syscallFchmod(fd: BigInt, mode: Int64): Stdlib.Result.Result<Unit, Int64> =
         Stdlib.Cli.__Posix.__fchmod(Builtin.__posixInt32(fd),
             Builtin.__posixWidth32(mode)))
 
-let syscallFstat(fd: BigInt): Stdlib.Result.Result<Blob, Int64> =
+let syscallFstat(fd: BigInt): Stdlib.Result.Result<Bytes, Int64> =
     let fd = Builtin.__posixInt32(fd) in
     let ptr = __mapped_alloc(256) in
     let _ = Stdlib.Cli.__Posix.__zeroBuffer(ptr, 256) in
@@ -62,7 +62,7 @@ let syscallFstat(fd: BigInt): Stdlib.Result.Result<Blob, Int64> =
     let _ = __mapped_free(ptr) in
     result
 
-let syscallPread(fd: BigInt, count: Int64, offset: Int64): Stdlib.Result.Result<Blob, Int64> =
+let syscallPread(fd: BigInt, count: Int64, offset: Int64): Stdlib.Result.Result<Bytes, Int64> =
     let fd = Builtin.__posixInt32(fd) in
     let count = Builtin.__posixWidth32(count) in
     if count < 0 then Error(22)
@@ -75,9 +75,9 @@ let syscallPread(fd: BigInt, count: Int64, offset: Int64): Stdlib.Result.Result<
         let _ = __mapped_free(ptr) in
         result
 
-let syscallPwrite(fd: BigInt, bytes: Blob, offset: Int64): Stdlib.Result.Result<Int64, Int64> =
+let syscallPwrite(fd: BigInt, bytes: Bytes, offset: Int64): Stdlib.Result.Result<Int64, Int64> =
     let fd = Builtin.__posixInt32(fd) in
-    let count = Stdlib.Blob.__byteLength(bytes) in
+    let count = Stdlib.__Bytes.__byteLength(bytes) in
     let ptr = __mapped_alloc(if count == 0 then 1 else count) in
     let _ = Stdlib.Cli.__Posix.__writeBytes(bytes, ptr, 0) in
     let rc = Stdlib.Cli.__Posix.__pwrite(fd, ptr, count, offset) in

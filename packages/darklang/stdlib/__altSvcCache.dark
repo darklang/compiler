@@ -8,11 +8,11 @@ type Lookup = { state: Stdlib.__AltSvcCache.State, services: List<Stdlib.__Https
 val empty = Stdlib.__AltSvcCache.State { entries = [] }
 
 let origin(url: Stdlib.__HttpWire.Url): String =
-  url.scheme + "://" + Stdlib.String.toLowercase(url.host) + ":" + Stdlib.Int64.toString(url.port)
+  url.scheme + "://" + Stdlib.String.toLowercase(url.host) + ":" + Stdlib.Int64.__toString(url.port)
 
 let __trim(entries: List<Stdlib.__AltSvcCache.Entry>, remaining: Int64): List<Stdlib.__AltSvcCache.Entry> =
   if remaining == 0 then []
-  else match entries with | [] -> [] | entry :: rest -> Stdlib.List.push(Stdlib.__AltSvcCache.__trim(rest, remaining - 1), entry)
+  else match entries with | [] -> [] | entry :: rest -> Stdlib.List.prepend(Stdlib.__AltSvcCache.__trim(rest, remaining - 1), entry)
 
 let lookup(state: Stdlib.__AltSvcCache.State, url: Stdlib.__HttpWire.Url, now: Int64): Stdlib.__AltSvcCache.Lookup =
   let live = if now < 0 then [] else Stdlib.List.filter(state.entries, fun entry -> entry.expires > now) in

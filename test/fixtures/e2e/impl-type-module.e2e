@@ -2,7 +2,7 @@
 // even when the impl sits outside that module.
 type ImplMode = { bits: Int64 }
 module ImplMode =
-  let octalOf (n: Int64) : String = Stdlib.Int64.toString(n)
+  let octalOf (n: Int64) : String = Stdlib.display(n)
 impl Stdlib.Display for ImplMode =
   let display (mode: ImplMode) : String = "0" + octalOf(mode.bits)
 

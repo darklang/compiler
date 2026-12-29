@@ -34,12 +34,12 @@ SUCCESS_MODES = ("trusted", "reordered", "unknown")
 DARK = """// handshake.dark - Exercise authenticated Initial/Handshake CRYPTO streams over UDP.
 type Exchange = {
   initial: Stdlib.__QuicReassembly.State, crypto: Stdlib.__QuicReassembly.State,
-  tls: Stdlib.Option.Option<Stdlib.__QuicTls.Handshake>, destination: Blob,
-  privateKey: Blob, hello: Blob, keys: Stdlib.__QuicCrypto.Initial,
+  tls: Stdlib.Option.Option<Stdlib.__QuicTls.Handshake>, destination: Bytes,
+  privateKey: Bytes, hello: Bytes, keys: Stdlib.__QuicCrypto.Initial,
   largestInitial: Int64, largestHandshake: Int64
 }
 let update (state: Exchange) (initial: Stdlib.__QuicReassembly.State) (crypto: Stdlib.__QuicReassembly.State)
-  (tls: Stdlib.Option.Option<Stdlib.__QuicTls.Handshake>) (destination: Blob) (largestInitial: Int64) (largestHandshake: Int64) : Exchange =
+  (tls: Stdlib.Option.Option<Stdlib.__QuicTls.Handshake>) (destination: Bytes) (largestInitial: Int64) (largestHandshake: Int64) : Exchange =
   Exchange { initial = initial, crypto = crypto, tls = tls, destination = destination,
     privateKey = state.privateKey, hello = state.hello, keys = state.keys,
     largestInitial = largestInitial, largestHandshake = largestHandshake }
@@ -51,13 +51,13 @@ let collect (state: Stdlib.__QuicReassembly.State) (frames: List<Stdlib.__QuicFr
     Stdlib.__QuicReassembly.insert(state, frame.offset, frame.bytes) |> Stdlib.Result.andThen (fun next -> collect(next, tail))
   | Close(_) :: _ -> Error("Peer closed QUIC")
   | _ :: tail -> collect(state, tail)
-let packets (state: Exchange) (bytes: Blob) : Stdlib.Result.Result<Exchange, String> =
-  if Stdlib.Blob.length(bytes) == 0 then Ok(state)
+let packets (state: Exchange) (bytes: Bytes) : Stdlib.Result.Result<Exchange, String> =
+  if Stdlib.__Bytes.length(bytes) == 0 then Ok(state)
   else
     match Stdlib.__QuicPacket.parse(8s64, bytes) with
     | Error(message) -> Error(message)
     | Ok (Protected(packet)) ->
-      if Stdlib.Blob.toHex(packet.destination) != "08090A0B0C0D0E0F" then Error("Wrong destination")
+      if Stdlib.__Bytes.toHex(packet.destination) != "08090A0B0C0D0E0F" then Error("Wrong destination")
       else
         let result =
           match packet.kind with
@@ -65,7 +65,7 @@ let packets (state: Exchange) (bytes: Blob) : Stdlib.Result.Result<Exchange, Str
             match Stdlib.__QuicCrypto.openPacket(state.keys.server, packet.bytes, packet.numberOffset, state.largestInitial) with
             | Error(message) -> Error(message)
             | Ok(opened) ->
-              if state.largestInitial >= 0s64 && Stdlib.Blob.toHex(packet.source) != Stdlib.Blob.toHex(state.destination) then
+              if state.largestInitial >= 0s64 && Stdlib.__Bytes.toHex(packet.source) != Stdlib.__Bytes.toHex(state.destination) then
                 Error("QUIC Initial source connection ID changed")
               else
               match Stdlib.__QuicFrames.parseHandshake(opened.payload) |> Stdlib.Result.mapError(Stdlib.__QuicWire.frameMessage) |> Stdlib.Result.andThen (collect(state.initial)) with
@@ -75,7 +75,7 @@ let packets (state: Exchange) (bytes: Blob) : Stdlib.Result.Result<Exchange, Str
                 let largest = if opened.number > state.largestInitial then opened.number else state.largestInitial in
                 match state.tls with
                 | Some(_) ->
-                  if Stdlib.Blob.length(available) != 0 then Error("Extra Initial CRYPTO bytes")
+                  if Stdlib.__Bytes.length(available) != 0 then Error("Extra Initial CRYPTO bytes")
                   else Ok (update(state, initial, state.crypto, state.tls, state.destination, largest, state.largestHandshake))
                 | None ->
                   match Stdlib.__Tls13.parseServerHello(available) with
@@ -95,7 +95,7 @@ let packets (state: Exchange) (bytes: Blob) : Stdlib.Result.Result<Exchange, Str
                 | Ok(crypto) ->
                   let available = Stdlib.__QuicReassembly.available(crypto) in
                   let largest = if opened.number > state.largestHandshake then opened.number else state.largestHandshake in
-                  if Stdlib.Blob.length(available) == 0 then Ok (update(state, state.initial, crypto, state.tls, state.destination, state.largestInitial, largest))
+                  if Stdlib.__Bytes.length(available) == 0 then Ok (update(state, state.initial, crypto, state.tls, state.destination, state.largestInitial, largest))
                   else Stdlib.__QuicTls.feed(tls, available) |> Stdlib.Result.map (fun next -> update(state, state.initial, (Stdlib.__QuicReassembly.drain(crypto)), (Some(next)), state.destination, state.largestInitial, largest))
           | _ -> Error("Unexpected QUIC packet level") in
         result |> Stdlib.Result.andThen (fun next -> packets(next, packet.remaining))
@@ -110,11 +110,11 @@ let receive (connection: Stdlib.__Datagram.Socket) (state: Exchange) (remaining:
     | Error(_) -> Error("QUIC handshake receive failed")
     | Ok(datagram) -> packets(state, datagram.payload) |> Stdlib.Result.andThen (fun next -> receive(connection, next, (remaining - 1s64)))
 let exchange (connection: Stdlib.__Datagram.Socket) (peer: Stdlib.__Datagram.Endpoint) (state: Exchange)
-  (source: Blob) (roots: List<Blob>) (host: String) : Stdlib.Result.Result<Unit, String> =
+  (source: Bytes) (roots: List<Bytes>) (host: String) : Stdlib.Result.Result<Unit, String> =
   match Stdlib.__QuicFrames.crypto(0s64, state.hello) with
   | Error(message) -> Error(message)
   | Ok(frame) ->
-    match Stdlib.__QuicPacket.sealLong(Stdlib.__QuicPacket.Kind.Initial, state.keys.client, state.destination, source, Stdlib.Blob.empty, frame, 0s64) with
+    match Stdlib.__QuicPacket.sealLong(Stdlib.__QuicPacket.Kind.Initial, state.keys.client, state.destination, source, Stdlib.__Bytes.empty, frame, 0s64) with
     | Error(message) -> Error(message)
     | Ok(packet) ->
       match Stdlib.__Datagram.send(connection, peer, packet, 1000s64) with
@@ -133,7 +133,7 @@ let exchange (connection: Stdlib.__Datagram.Socket) (peer: Stdlib.__Datagram.End
             | Ok(authenticated) ->
               match Stdlib.__QuicFrames.crypto(0s64, authenticated.finished), Stdlib.__QuicFrames.acknowledge(received.largestHandshake) with
               | Ok(finished), Ok(ack) ->
-                match Stdlib.__QuicPacket.sealLong(Stdlib.__QuicPacket.Kind.Handshake, tls.send, received.destination, source, Stdlib.Blob.empty, (Stdlib.Blob.concat([ack, finished])), 0s64) with
+                match Stdlib.__QuicPacket.sealLong(Stdlib.__QuicPacket.Kind.Handshake, tls.send, received.destination, source, Stdlib.__Bytes.empty, (Stdlib.__Bytes.concat([ack, finished])), 0s64) with
                 | Error(message) -> Error(message)
                 | Ok(packet) ->
                   match Stdlib.__Datagram.send(connection, peer, packet, 1000s64) with
@@ -141,8 +141,8 @@ let exchange (connection: Stdlib.__Datagram.Socket) (peer: Stdlib.__Datagram.End
                   | Ok(()) -> Ok ()
               | _, _ -> Error("QUIC Finished framing failed")
 let runExchange () : Unit =
-  match Stdlib.Blob.fromHex("@PARAMETERS@"), Stdlib.Blob.fromHex("@ROOT@"),
-        Stdlib.Blob.fromHex("0001020304050607"), Stdlib.Blob.fromHex("08090A0B0C0D0E0F"),
+  match Stdlib.__Bytes.fromHex("@PARAMETERS@"), Stdlib.__Bytes.fromHex("@ROOT@"),
+        Stdlib.__Bytes.fromHex("0001020304050607"), Stdlib.__Bytes.fromHex("08090A0B0C0D0E0F"),
         Stdlib.__X25519.generateKeyPair (), Stdlib.Crypto.__secureRandomBytes(32s64),
         Stdlib.Cli.__Args.get(0), Stdlib.Cli.__Args.get(1) |> Stdlib.Result.andThen (fun value -> Stdlib.Int64.parse(value) |> Stdlib.Result.mapError (fun _error -> "Invalid port")) with
   | Ok(parameters), Ok(root), Ok(destination), Ok(source), Ok(pair), Ok(random), Ok(mode), Ok(port) ->

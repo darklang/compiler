@@ -25,16 +25,16 @@ ROOT = Path(__file__).resolve().parents[1]
 SERVER = '''// server.dark - Public HTTP/3 shared HTTP routing and owned shutdown.
 let handler (request: Stdlib.Http.Request) : Stdlib.Http.Response =
   if Stdlib.Bool.not (Stdlib.String.startsWith(request.url, "https://localhost")) then Stdlib.Http.responseWithText("wrong scheme", 500)
-  else if Stdlib.HttpServer.getMethod(request) == "HEAD" then Stdlib.Http.responseWithText("representation", 200)
+  else if Stdlib.HttpServer.__getMethod(request) == "HEAD" then Stdlib.Http.responseWithText("representation", 200)
   else Stdlib.Http.Response { statusCode = 200, headers = [("set-cookie", "a=1"), ("set-cookie", "b=2")], body = request.body }
 let run () : Unit =
   let port = Stdlib.Cli.__Args.get(0) |> Stdlib.Result.withDefault("0") |> Stdlib.Int64.parse |> Stdlib.Result.withDefault(0s64) in
-  let identity = Stdlib.Blob.fromHex("@CERT@") |> Stdlib.Result.andThen (fun certificate -> Stdlib.Blob.fromHex("@KEY@") |> Stdlib.Result.andThen (fun key -> Stdlib.TlsServerIdentity.create(certificate, key))) in
+  let identity = Stdlib.__Bytes.fromHex("@CERT@") |> Stdlib.Result.andThen (fun certificate -> Stdlib.__Bytes.fromHex("@KEY@") |> Stdlib.Result.andThen (fun key -> Stdlib.__TlsServerIdentity.create(certificate, key))) in
   match identity with
   | Error(message) -> Stdlib.printLine(message)
   | Ok(identity) ->
     let config = Stdlib.HttpServer.Config.Config { address = "127.0.0.1", port = Stdlib.Net.Port { __port = port }, maxBodyBytes = 80000s64, middleware = [] } in
-    match Stdlib.HttpServer.Quic.serve(config, identity, handler, (fun _unit -> Stdlib.printLine("LISTENING"))) with
+    match Stdlib.HttpServer.__Quic.serve(config, identity, handler, (fun _unit -> Stdlib.printLine("LISTENING"))) with
     | Error(message) -> Stdlib.printLine(message)
     | Ok(()) -> Stdlib.printLine("STOPPED")
 run ()

@@ -6,22 +6,22 @@ let resetFrame (state: Stdlib.__QuicFlow.State) (frame: Stdlib.__QuicApplication
 let fixture () : Stdlib.__Http3Server.State =
   let life = Stdlib.Stream.__new((fun _unit -> Some ()), (fun _unit -> ())) in
   let socket = Stdlib.__Datagram.Socket { lifecycle = life, watch = None, send = fun _peer _bytes _timeout -> Ok (), receive = fun _timeout -> Builtin.crash("Scheduler attempted socket receive") } in
-  let secret = Stdlib.String.toBlob (Stdlib.String.repeat("s", 32s64)) in
+  let secret = Stdlib.Utf8.encode (Stdlib.String.repeat("s", 32s64)) in
   let keys = match Stdlib.__QuicCrypto.derive(secret) with | Ok(keys) -> keys | Error(_) -> Builtin.crash("Invalid test keys") in
-  let parameters = Stdlib.__QuicParameters.Parameters { originalDestination = None, initialSource = Stdlib.String.toBlob("clientID"), retrySource = None, resetToken = None,
+  let parameters = Stdlib.__QuicParameters.Parameters { originalDestination = None, initialSource = Stdlib.Utf8.encode("clientID"), retrySource = None, resetToken = None,
     idleTimeout = 0s64, maxUdpPayload = 1200s64, maxData = 262144s64, maxStreamDataBidiLocal = 65536s64, maxStreamDataBidiRemote = 65536s64, maxStreamDataUni = 65536s64,
     maxStreamsBidi = 32s64, maxStreamsUni = 3s64, ackDelayExponent = 3s64, maxAckDelay = 25s64, disableActiveMigration = true, activeConnectionIdLimit = 2s64, preferredAddress = None } in
-  let ready = Stdlib.__QuicServer.Ready { socket = socket, peer = Stdlib.__Datagram.Endpoint { address = [127s64, 0s64, 0s64, 1s64], port = 443s64 }, routing = Stdlib.__QuicHandshakePacket.Routing { source = Stdlib.String.toBlob("serverID"), destination = Stdlib.String.toBlob("clientID"), token = Stdlib.Blob.empty },
+  let ready = Stdlib.__QuicServer.Ready { socket = socket, peer = Stdlib.__Datagram.Endpoint { address = [127s64, 0s64, 0s64, 1s64], port = 443s64 }, routing = Stdlib.__QuicHandshakePacket.Routing { source = Stdlib.Utf8.encode("serverID"), destination = Stdlib.Utf8.encode("clientID"), token = Stdlib.Bytes.empty },
     authenticated = Stdlib.__QuicServerTls.Ready { send = keys, receive = keys, sendSecret = secret, receiveSecret = secret, parameters = parameters }, pending = [] } in
   match Stdlib.__Http3.initializeServer(ready, (Stdlib.__Network.ShutdownSignals { lifecycle = life }), 10000s64) with
   | Error(_) -> Builtin.crash("Test HTTP/3 initialization failed")
   | Ok(wire) -> Stdlib.__Http3Server.initial(wire, 0s64)
 let context () : Stdlib.__Http3Server.Context =
-  Stdlib.__Http3Server.Context { config = { Stdlib.HttpServer.Config.defaults(Stdlib.Net.Port.https) with middleware = [] }, handler = fun request -> Stdlib.Http.responseWithText(200s64, (Stdlib.Blob.toString(request.body) |> Stdlib.Result.withDefault("invalid"))), limit = 4s64 }
+  Stdlib.__Http3Server.Context { config = { Stdlib.HttpServer.Config.defaults(Stdlib.Net.Port.https) with middleware = [] }, handler = fun request -> Stdlib.Http.responseWithText(200s64, (Stdlib.Utf8.decode(request.body) |> Stdlib.Result.withDefault("invalid"))), limit = 4s64 }
 let request (state: Stdlib.__Http3Server.State) (id: Int64) (body: String) (length: Int64) (finished: Bool) : Stdlib.Result.Result<Stdlib.__Http3Server.State, String> =
-  Stdlib.__Qpack.encode([(":method", "POST"), (":scheme", "https"), (":authority", "localhost"), (":path", "/echo"), ("content-length", Stdlib.Int64.toString(length))]) |> Stdlib.Result.andThen (fun rest -> Stdlib.__Http3Wire.serialize(1s64, rest)) |> Stdlib.Result.andThen (fun headers ->
-    Stdlib.__Http3Wire.serialize(0s64, (Stdlib.String.toBlob(body))) |> Stdlib.Result.andThen (fun data ->
-      receiveFrame(state.wire.connection.flow, (Stdlib.__QuicApplication.StreamData { id = id, offset = 0s64, bytes = Stdlib.Blob.concat([headers, data]), fin = finished })) |> Stdlib.Result.map (fun flow -> { state with wire = { state.wire with connection = Stdlib.__QuicConnection.__flow(state.wire.connection, flow) } })))
+  Stdlib.__Qpack.encode([(":method", "POST"), (":scheme", "https"), (":authority", "localhost"), (":path", "/echo"), ("content-length", Stdlib.display(length))]) |> Stdlib.Result.andThen (fun rest -> Stdlib.__Http3Wire.serialize(1s64, rest)) |> Stdlib.Result.andThen (fun headers ->
+    Stdlib.__Http3Wire.serialize(0s64, (Stdlib.Utf8.encode(body))) |> Stdlib.Result.andThen (fun data ->
+      receiveFrame(state.wire.connection.flow, (Stdlib.__QuicApplication.StreamData { id = id, offset = 0s64, bytes = Stdlib.Bytes.concatAll([headers, data]), fin = finished })) |> Stdlib.Result.map (fun flow -> { state with wire = { state.wire with connection = Stdlib.__QuicConnection.__flow(state.wire.connection, flow) } })))
 let summary (state: Stdlib.__Http3Server.State) : List<(Int64 * String)> =
   Stdlib.List.map(state.streams, (fun active -> (active.id, match active.message with | RequestInput(_) -> "receiving" | ResponseOutput(_) -> "responding")))
 let owners (finished: Bool) : Stdlib.Result.Result<(List<(Int64 * String)> * Int64), String> =
@@ -59,7 +59,7 @@ let qpackBlockedCredit () : Stdlib.Result.Result<Int64, String> =
     let streams = Stdlib.List.map(state.streams, (fun active -> match active.message with
       | ResponseOutput(_) -> active
       | RequestInput(request) ->
-        let waiting = Stdlib.__Http3Message.Waiting { bytes = Stdlib.Blob.empty, prefix = Stdlib.__QpackDecoder.Prefix { required = 1s64, base = 1s64, next = 0s64 } } in
+        let waiting = Stdlib.__Http3Message.Waiting { bytes = Stdlib.Bytes.empty, prefix = Stdlib.__QpackDecoder.Prefix { required = 1s64, base = 1s64, next = 0s64 } } in
         { active with message = Stdlib.__Http3Server.Message.RequestInput({ request with message = { request.message with waiting = Some(waiting) } }) })) in
     Stdlib.__Http3Server.step((context ()), { state with streams = streams }, 2s64) |> Stdlib.Result.map (fun state -> state.wire.connection.flow.consumed)) in
   Stdlib.__Http3.close(initial.wire)
@@ -77,7 +77,7 @@ let reset () : Stdlib.Result.Result<(List<(Int64 * String)> * Int64), String> =
         else match active.message with
         | ResponseOutput(_) -> active
         | RequestInput(request) ->
-          let waiting = Stdlib.__Http3Message.Waiting { bytes = Stdlib.Blob.empty, prefix = Stdlib.__QpackDecoder.Prefix { required = 1s64, base = 1s64, next = 0s64 } } in
+          let waiting = Stdlib.__Http3Message.Waiting { bytes = Stdlib.Bytes.empty, prefix = Stdlib.__QpackDecoder.Prefix { required = 1s64, base = 1s64, next = 0s64 } } in
           { active with message = Stdlib.__Http3Server.Message.RequestInput({ request with message = { request.message with waiting = Some(waiting) } }) })) in
       let state = { state with streams = streams } in
       resetFrame(state.wire.connection.flow, (Stdlib.__QuicApplication.Reset { id = 0s64, code = 268s64, finalSize = size })) |> Stdlib.Result.andThen (fun flow ->
@@ -91,7 +91,7 @@ reset () = Ok (([(4s64, "responding")], 1s64)) // leak_check
 let blockedReceiver (blocked: Bool) (reset: Bool) : Stdlib.Result.Result<Bool, String> =
   let initial = fixture () in
   let result = request(initial, 0s64, "a", 2s64, false) |> Stdlib.Result.andThen (fun state ->
-    let waiting = Stdlib.__Http3Message.Waiting { bytes = Stdlib.Blob.empty, prefix = Stdlib.__QpackDecoder.Prefix { required = 1s64, base = 1s64, next = 0s64 } } in
+    let waiting = Stdlib.__Http3Message.Waiting { bytes = Stdlib.Bytes.empty, prefix = Stdlib.__QpackDecoder.Prefix { required = 1s64, base = 1s64, next = 0s64 } } in
     let message = { state.wire.message with waiting = if blocked then Some(waiting) else None } in
     let flow = state.wire.connection.flow in
     let updated =
@@ -129,7 +129,7 @@ let response (method: String) (status: Int64) : Stdlib.Result.Result<(Int64 * Li
         | ResponseOutput(reply) ->
           let lengths = Stdlib.List.filterMap(reply.fields, (fun field -> let (name, value) = field in if name == "content-length" then Some(value) else None)) in
           let status = Stdlib.List.fold(reply.fields, "missing", (fun status field -> let (name, value) = field in if name == ":status" then value else status)) in
-          (Stdlib.Blob.__byteLength(reply.body), lengths, status)
+          (Stdlib.__Bytes.__byteLength(reply.body), lengths, status)
       | _ -> (-1s64, [], "missing"))
     | _ -> Error("Missing test stream")) in
   Stdlib.__Http3.close(initial.wire)
@@ -153,7 +153,7 @@ draining(100s64) = Ok ((true, 4s64)) // leak_check
 // fail the connection, not merely reset this request and retain its QPACK owner.
 let malformedCompression () : Stdlib.Result.Result<Unit, String> =
   let initial = fixture () in
-  let payload = Stdlib.Blob.fromHex("0000290000") |> Stdlib.Result.withDefault(Stdlib.Blob.empty) in
+  let payload = Stdlib.Base16.decode("0000290000") |> Stdlib.Result.withDefault(Stdlib.Bytes.empty) in
   let result = Stdlib.__Http3Wire.serialize(1s64, payload) |> Stdlib.Result.andThen (fun bytes ->
     receiveFrame(initial.wire.connection.flow, (Stdlib.__QuicApplication.StreamData { id = 0s64, offset = 0s64, bytes = bytes, fin = true })) |> Stdlib.Result.andThen (fun flow ->
       Stdlib.__Http3Server.step((context ()), { initial with wire = { initial.wire with connection = Stdlib.__QuicConnection.__flow(initial.wire.connection, flow) } }, 1s64)) |> Stdlib.Result.map (fun _state -> ())) in
@@ -164,14 +164,14 @@ malformedCompression () = Error("Invalid HPACK Huffman padding") // leak_check
 // Cancelling a never-written field section must not pin the shared table.
 // Once any request-stream byte is written, only peer feedback releases it.
 let decoderFeedback (state: Stdlib.__Http3Server.State) (offset: Int64) (bytes: List<Int64>) : Stdlib.Result.Result<Stdlib.__Http3Server.State, String> =
-  receiveFrame(state.wire.connection.flow, (Stdlib.__QuicApplication.StreamData { id = 10s64, offset = offset, bytes = Stdlib.Blob.__fromInt64List(bytes), fin = false })) |> Stdlib.Result.andThen (fun flow ->
+  receiveFrame(state.wire.connection.flow, (Stdlib.__QuicApplication.StreamData { id = 10s64, offset = offset, bytes = Stdlib.__Bytes.__fromInt64List(bytes), fin = false })) |> Stdlib.Result.andThen (fun flow ->
     Stdlib.__Http3.__controls({ state.wire with connection = Stdlib.__QuicConnection.__flow(state.wire.connection, flow) }) |> Stdlib.Result.mapError(Stdlib.__Http3.__failureMessage) |> Stdlib.Result.map (fun wire -> { state with wire = wire }))
 let queuedQpackCancellation (credit: Int64) (cancelledByPeer: Bool) : Stdlib.Result.Result<(Int64 * Int64), String> =
   let initial = fixture () in
   let result = request(initial, 0s64, "", 0s64, true) |> Stdlib.Result.andThen (fun state -> Stdlib.__Http3Server.admit(state, 1s64)) |> Stdlib.Result.andThen (fun state ->
     match state.streams with
     | [active] ->
-      let response = Stdlib.Http.Response { statusCode = 200s64, headers = [("x", "y")], body = Stdlib.Blob.empty } in
+      let response = Stdlib.Http.Response { statusCode = 200s64, headers = [("x", "y")], body = Stdlib.Bytes.empty } in
       Stdlib.__Http3Server.respond((context ()), state, active, "GET", response, 1s64) |> Stdlib.Result.andThen (fun state ->
         Stdlib.__QpackEncoder.create(64s64, 1s64) |> Stdlib.Result.andThen (fun outgoing ->
           let channels = Stdlib.List.map(state.wire.connection.flow.channels, (fun channel ->
@@ -188,7 +188,7 @@ let queuedQpackCancellation (credit: Int64) (cancelledByPeer: Bool) : Stdlib.Res
           let instructions = match Stdlib.__QuicFlow.channel(encoded.state.connection.flow, 7s64) with
             | None -> -1s64
             | Some(channel) -> match channel.send with | None -> -1s64 | Some(sender) -> sender.offset in
-          (instructions, Stdlib.Blob.__getByte(encoded.bytes, 2s64)))) in
+          (instructions, Stdlib.__Bytes.__getByte(encoded.bytes, 2s64)))) in
   Stdlib.__Http3.close(initial.wire)
   result
 queuedQpackCancellation(0s64, false) = Ok ((11s64, 3s64)) // leak_check
@@ -204,10 +204,10 @@ let malformedBatch (declared: Int64) (finished: Bool) : Stdlib.Result.Result<(Li
       Stdlib.List.fold([2s64, 6s64, 10s64, 0s64], (Ok(connection)), (fun result id -> result |> Stdlib.Result.andThen (fun connection -> Stdlib.__QuicConnection.openStream(connection, id)))) |> Stdlib.Result.andThen (fun connection ->
         let wire = { seed.wire with connection = connection, uni = Stdlib.__Http3.__uni(true), message = Stdlib.__Http3Message.create (Response(false)) } in
         let fields = [(":method", "GET"), (":scheme", "https"), (":authority", "localhost"), (":path", "/")] in
-        let request = Stdlib.__Http3Connection.Request { method = "GET", fields = fields, body = Stdlib.Blob.empty } in
-        let active = fun id -> Stdlib.__Http3Connection.Active { index = id / 4s64, id = id, request = request, message = Stdlib.__Http3Message.create (Response(false)), head = None, bytes = Stdlib.Blob.empty, offset = 0s64, position = 0s64, blocks = [] } in
-        let response = fun length body -> Stdlib.__Qpack.encode([(":status", "200"), ("content-length", Stdlib.Int64.toString(length))]) |> Stdlib.Result.andThen (fun rest -> Stdlib.__Http3Wire.serialize(1s64, rest)) |> Stdlib.Result.andThen (fun head ->
-          Stdlib.__Http3Wire.serialize(0s64, (Stdlib.String.toBlob(body))) |> Stdlib.Result.map (fun data -> Stdlib.Blob.concat([head, data]))) in
+        let request = Stdlib.__Http3Connection.Request { method = "GET", fields = fields, body = Stdlib.Bytes.empty } in
+        let active = fun id -> Stdlib.__Http3Connection.Active { index = id / 4s64, id = id, request = request, message = Stdlib.__Http3Message.create (Response(false)), head = None, bytes = Stdlib.Bytes.empty, offset = 0s64, position = 0s64, blocks = [] } in
+        let response = fun length body -> Stdlib.__Qpack.encode([(":status", "200"), ("content-length", Stdlib.display(length))]) |> Stdlib.Result.andThen (fun rest -> Stdlib.__Http3Wire.serialize(1s64, rest)) |> Stdlib.Result.andThen (fun head ->
+          Stdlib.__Http3Wire.serialize(0s64, (Stdlib.Utf8.encode(body))) |> Stdlib.Result.map (fun data -> Stdlib.Bytes.concatAll([head, data]))) in
         Stdlib.__Http3.encodeHeaders(wire, 0s64, fields) |> Stdlib.Result.andThen (fun encoded -> Stdlib.__Http3.write(encoded.state, encoded.bytes, true)) |> Stdlib.Result.andThen (fun wire ->
           Stdlib.__Http3.nextRequest(wire, 4s64, false, 10000s64) |> Stdlib.Result.andThen (fun wire -> Stdlib.__Http3.encodeHeaders(wire, 4s64, fields)) |> Stdlib.Result.andThen (fun encoded -> Stdlib.__Http3.write(encoded.state, encoded.bytes, true))) |> Stdlib.Result.andThen (fun wire ->
             response(declared, "ab") |> Stdlib.Result.andThen (fun bad -> response(1s64, "B") |> Stdlib.Result.andThen (fun good ->
@@ -216,7 +216,7 @@ let malformedBatch (declared: Int64) (finished: Bool) : Stdlib.Result.Result<(Li
                   let work = Stdlib.__Http3Connection.Work { connection = Stdlib.__Http3Connection.State { wire = { wire with connection = Stdlib.__QuicConnection.__flow(wire.connection, flow) }, next = 8s64 }, waiting = [], active = [active(0s64), active(4s64)], completed = [], total = 0s64 } in
                   Stdlib.__Http3Connection.__drain(work.active, work) |> Stdlib.Result.map (fun work ->
                     let outcomes = Stdlib.List.map((Stdlib.List.sortBy(work.completed, (fun outcome -> outcome.index))), (fun outcome -> Stdlib.Result.isOk(outcome.response))) in
-                    (outcomes, work.connection.wire.connection.flow.consumed == Stdlib.Blob.__byteLength(bad) + Stdlib.Blob.__byteLength(good)))))))))) in
+                    (outcomes, work.connection.wire.connection.flow.consumed == Stdlib.__Bytes.__byteLength(bad) + Stdlib.__Bytes.__byteLength(good)))))))))) in
   Stdlib.__Http3.close(seed.wire)
   result
 malformedBatch(3s64, true) = Ok (([false, true], true)) // leak_check
@@ -225,7 +225,7 @@ malformedBatch(1s64, false) = Ok (([false, true], true)) // leak_check
 // A critical-stream failure must release its owner, not just return a string.
 let criticalOwner (kind: Int64) (reset: Bool) : Stdlib.Result.Result<Bool, String> =
   let seed = fixture () in
-  let bytes = Stdlib.Blob.__fromInt64List([kind]) in
+  let bytes = Stdlib.__Bytes.__fromInt64List([kind]) in
   let result = receiveFrame(seed.wire.connection.flow, (Stdlib.__QuicApplication.StreamData { id = 2s64, offset = 0s64, bytes = bytes, fin = Stdlib.Bool.not(reset) })) |> Stdlib.Result.andThen (fun flow ->
     let wire = { seed.wire with connection = Stdlib.__QuicConnection.__flow(seed.wire.connection, flow) } in
     // RESET discards unread payload, so identify the critical stream first.
@@ -248,7 +248,7 @@ criticalOwner(3s64, true) = Ok(true) // leak_check
 // The error owns the state after read consumed bytes and granted receive credit.
 let criticalReadState () : Stdlib.Result.Result<Bool, String> =
   let seed = fixture () in
-  let bytes = Stdlib.Blob.__fromInt64List([0s64, 33s64, 0s64]) in
+  let bytes = Stdlib.__Bytes.__fromInt64List([0s64, 33s64, 0s64]) in
   let result = receiveFrame(seed.wire.connection.flow, (Stdlib.__QuicApplication.StreamData { id = 2s64, offset = 0s64, bytes = bytes, fin = false })) |> Stdlib.Result.map (fun flow ->
     let wire = { seed.wire with connection = Stdlib.__QuicConnection.__flow(seed.wire.connection, flow) } in
     match Stdlib.__Http3.__controls(wire) with

@@ -3,7 +3,7 @@
 // HttpClient.sendRaw and streamRaw call them with the request whole.
 module Builtin
 
-type __HttpHop = { method: String, url: String, headers: List<(String * String)>, body: Blob }
+type __HttpHop = { method: String, url: String, headers: List<(String * String)>, body: Bytes }
 
 type __HttpPolicy = { deadline: Stdlib.Option.Option<Int64>, redirects: Int64, retries: Int64, retryDelayMs: Int64 }
 
@@ -55,7 +55,7 @@ let __httpRedirect(hop: Builtin.__HttpHop, status: Int64, headers: List<(String 
           method = if asGet then "GET" else hop.method,
           url = next,
           headers = kept,
-          body = if asGet then Stdlib.Blob.empty else hop.body })
+          body = if asGet then Stdlib.__Bytes.empty else hop.body })
       | _ -> None
 
 let __httpIdempotent(method: String): Bool =
@@ -89,7 +89,7 @@ let __httpBackoff(delayMs: Int64, n: Int64): Int64 =
   let half = full / 2 in
   let random =
     match Stdlib.Crypto.__secureRandomBytes(2) with
-    | Ok(bytes) -> Stdlib.Blob.__getByte(bytes, 0) * 256 + Stdlib.Blob.__getByte(bytes, 1)
+    | Ok(bytes) -> Stdlib.__Bytes.__getByte(bytes, 0) * 256 + Stdlib.__Bytes.__getByte(bytes, 1)
     | Error(_) -> 0 in
   half + (random * (half + 1)) / 65536
 
@@ -209,7 +209,7 @@ let __httpExchange(req: Stdlib.HttpClient.Request, send: Builtin.__HttpHop -> St
 
 // Builtin.httpClientRequest, taking the request whole: its nine arguments are
 // more than a native call passes in registers.
-let __httpClientRequest(req: Stdlib.HttpClient.Request): Stdlib.Result.Result<Stdlib.HttpClient.Response<Blob>, Stdlib.HttpClient.RequestError> =
+let __httpClientRequest(req: Stdlib.HttpClient.Request): Stdlib.Result.Result<Stdlib.HttpClient.Response<Bytes>, Stdlib.HttpClient.RequestError> =
   Builtin.__httpExchange(req,
     (fun hop -> Stdlib.HttpClient.__request(false, None, hop.method, hop.url, hop.headers, hop.body)),
     (fun received -> (received.statusCode, received.headers)),

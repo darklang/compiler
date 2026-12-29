@@ -17,7 +17,7 @@ let case(c: String, s: String): Unit -> Int64 =
   let big = Stdlib.List.range(1s64, 1000s64 + k - k)
   let words = Stdlib.String.split(s, " ")
   let chars = Stdlib.String.toList(s)
-  let d = Stdlib.Dict.fromList(Stdlib.List.map(xs, fun i -> (Stdlib.Int64.toString(i), i)))
+  let d = Stdlib.Dict.fromList(Stdlib.List.map(xs, fun i -> (Stdlib.display(i), i)))
   let bytes = Stdlib.Utf8.encode("\n" + s + s + s)
   let f = Stdlib.Int64.toFloat64(k) * -1.75
   let c1 = match Stdlib.List.head(chars) with
@@ -69,7 +69,7 @@ let case(c: String, s: String): Unit -> Int64 =
   | "Float64.truncate" -> fun () -> Stdlib.Float64.truncate(f)
   | "Float64.floor" -> fun () -> Stdlib.Float64.floor(f)
   | "Float64.round" -> fun () -> Stdlib.Float64.round(f)
-  | "Float64.toString" -> fun () -> Stdlib.String.length(Stdlib.Float64.toString(f))
+  | "Float64.toString" -> fun () -> Stdlib.String.length(Stdlib.display(f))
   | "Int8.toFloat64" ->
     match Stdlib.Int8.fromInt64(k) with
     | Some(v) -> fun () -> b(Stdlib.Int8.toFloat64(v) > 1.5)
@@ -81,7 +81,7 @@ let case(c: String, s: String): Unit -> Int64 =
   | "Int128.toFloat64" ->
     let v = Stdlib.Int128.fromInt64(k * 1234567s64)
     fun () -> b(Stdlib.Int128.toFloat64(v) > 1.5)
-  | "Int64.toString" -> fun () -> Stdlib.String.length(Stdlib.Int64.toString(k * 1234567s64))
+  | "Int64.toString" -> fun () -> Stdlib.String.length(Stdlib.display(k * 1234567s64))
   | "Int64.parse" ->
     fun () ->
       match Stdlib.Int64.parse("1234567") with
@@ -96,4 +96,4 @@ let n = match Stdlib.Int64.parse(Stdlib.Cli.Stdin.readLine ()) with
         | Ok(v) -> v
         | Error(_) -> 0s64
 let s = Stdlib.Cli.Stdin.readLine ()
-Stdlib.printLine(Stdlib.Int64.toString(loop(n, 0s64, case(c, s))))
+Stdlib.printLine(Stdlib.display(loop(n, 0s64, case(c, s))))

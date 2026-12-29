@@ -24,10 +24,10 @@
  let first = Stdlib.Stream.toList(s)
  (first, Stdlib.Stream.toList(s))) = ([ 1s64, 2s64, 3s64 ], [ 1s64, 2s64, 3s64 ])
 
-// toBlob drains a Stream<UInt8> into a Blob
+// toBlob drains a Stream<UInt8> into a Bytes
 (let s = Stdlib.Stream.fromList([ 104u8, 105u8 ])
- let b = Stdlib.Stream.toBlob(s)
- Stdlib.Blob.toString(b)) = Stdlib.Result.Result.Ok("hi")
+ let b = Stdlib.Stream.__toBlob(s)
+ Stdlib.Utf8.decode(b)) = Stdlib.Result.Result.Ok("hi")
 
 // close on a stream with no source changes nothing
 (let s = Stdlib.Stream.fromList([ 1s64, 2s64 ])
@@ -103,7 +103,7 @@
 
 // map can change the element type
 (let s = Stdlib.Stream.fromList([ 1s64, 2s64, 3s64 ])
- let mapped = Stdlib.Stream.map(s, (fun n -> Stdlib.Int64.toString(n)))
+ let mapped = Stdlib.Stream.map(s, (fun n -> Stdlib.display(n)))
  Stdlib.Stream.toList(mapped)) = [ "1", "2", "3" ]
 
 // take after map — the take limit applies to the mapped output
@@ -147,9 +147,9 @@
  let taken = Stdlib.Stream.take(filtered, 5s64)
  Stdlib.Stream.toList(taken)) = []
 
-// Stream<Blob> round-trips via fromList/toList
-(let b1 = Stdlib.Blob.fromString("hi")
- let b2 = Stdlib.Blob.fromString("there")
+// Stream<Bytes> round-trips via fromList/toList
+(let b1 = Stdlib.Utf8.encode("hi")
+ let b2 = Stdlib.Utf8.encode("there")
  let s = Stdlib.Stream.fromList([ b1, b2 ])
  let result = Stdlib.Stream.toList(s)
  Stdlib.List.length(result)) = 2s64

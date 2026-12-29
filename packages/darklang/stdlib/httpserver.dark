@@ -3,7 +3,7 @@
 module Darklang.Stdlib.HttpServer
 
 
-let parseRouteSegments(route: String): List<RouteSegment> =
+let __parseRouteSegments(route: String): List<RouteSegment> =
   let segments = String.split(route, "/")
 
   segments
@@ -17,7 +17,7 @@ let parseRouteSegments(route: String): List<RouteSegment> =
     else
       Option.Option.Some(RouteSegment.Literal(seg)))
 
-let matchSegment(routeSeg: RouteSegment, pathSeg: String, remainingPath: List<String>): Option.Option<List<String * String>> =
+let __matchSegment(routeSeg: RouteSegment, pathSeg: String, remainingPath: List<String>): Option.Option<List<String * String>> =
   match routeSeg with
   | Literal(expected) ->
     if expected == pathSeg then
@@ -34,13 +34,13 @@ let __matchSegments(routes: List<Stdlib.HttpServer.RouteSegment>, paths: List<St
     match routes, paths with
     | [], [] -> Stdlib.HttpServer.RouteMatch { matched = true, vars = vars }
     | route :: moreRoutes, path :: morePaths ->
-        match Stdlib.HttpServer.matchSegment(route, path, []) with
+        match Stdlib.HttpServer.__matchSegment(route, path, []) with
         | None -> Stdlib.HttpServer.RouteMatch { matched = false, vars = [] }
         | Some(newVars) -> Stdlib.HttpServer.__matchSegments(moreRoutes, morePaths, Stdlib.List.concat(vars, newVars))
     | _, _ -> Stdlib.HttpServer.RouteMatch { matched = false, vars = [] }
 
 // Upstream requires equal segment counts, including wildcard routes.
-let matchRouteSegments(routeSegs: List<RouteSegment>, pathSegs: List<String>): RouteMatch =
+let __matchRouteSegments(routeSegs: List<RouteSegment>, pathSegs: List<String>): RouteMatch =
   let routeLen = List.__lengthInt(routeSegs)
   let pathLen = List.__lengthInt(pathSegs)
 
@@ -61,7 +61,7 @@ let matchRouteSegments(routeSegs: List<RouteSegment>, pathSegs: List<String>): R
           | None -> Option.Option.None
           | Some(vars) ->
             let (routeSeg, pathSeg) = pair
-            match matchSegment(routeSeg, pathSeg, []) with
+            match __matchSegment(routeSeg, pathSeg, []) with
             | Some(newVars) ->
               Option.Option.Some(List.concat(vars, newVars))
             | None -> Option.Option.None)
@@ -71,7 +71,7 @@ let matchRouteSegments(routeSegs: List<RouteSegment>, pathSegs: List<String>): R
     | None -> RouteMatch { matched = false, vars = [] }
 
 
-let findHandler(handlers: List<Handler>, method: String, path: String): Option.Option<Handler * RouteMatch> =
+let __findHandler(handlers: List<Handler>, method: String, path: String): Option.Option<Handler * RouteMatch> =
   // Split once here rather than inside `matchRoute`, which runs per handler: the result is the
   // same every time, so splitting there scales the work with handlers tested.
   let pathSegs = splitPath(path)
@@ -82,18 +82,18 @@ let findHandler(handlers: List<Handler>, method: String, path: String): Option.O
       // Method first. The route match is the expensive half, and a handler whose method cannot
       // match never needs it -- the previous order computed it regardless.
       if (h.method == method) || (h.method == "*") then
-        let routeMatch = matchRouteSegments(parseRouteSegments(h.route), pathSegs)
+        let routeMatch = __matchRouteSegments(__parseRouteSegments(h.route), pathSegs)
         routeMatch.matched
       else
         false)
 
   match matchingHandler with
   | Some(h) ->
-    let routeMatch = matchRouteSegments(parseRouteSegments(h.route), pathSegs)
+    let routeMatch = __matchRouteSegments(__parseRouteSegments(h.route), pathSegs)
     Option.Option.Some((h, routeMatch))
   | None -> Option.Option.None
 
-let getMethod(req: Http.Request): String =
+let __getMethod(req: Http.Request): String =
   Http.Request.header(req, "x-http-method") |> Option.withDefault("GET")
 
 
@@ -109,13 +109,13 @@ let __request(config: Stdlib.HttpServer.Config.Config, parsed: Stdlib.__HttpWire
     let headers = Stdlib.List.concat([("x-http-method", parsed.method)], parsed.headers) in
     let temporary = Stdlib.Http.Request { method = parsed.method, url = "", headers = headers, body = parsed.body } in
     let authority = Stdlib.Http.Request.header(temporary, "host")
-        |> Stdlib.Option.withDefault("localhost:" + Stdlib.Int64.toString(Stdlib.Net.Port.toInt64(config.port))) in
+        |> Stdlib.Option.withDefault("localhost:" + Stdlib.Int64.__toString(Stdlib.Net.Port.toInt64(config.port))) in
     match Stdlib.__HttpWire.parseUrl("http://" + authority + "/") with
     | Error(message) -> Error(message)
     | Ok(_) ->
         Ok(Stdlib.Http.Request { method = parsed.method, url = "http://" + authority + parsed.target, headers = headers, body = parsed.body })
 
-let __responseBytesFor(method: String, config: Stdlib.HttpServer.Config.Config, response: Stdlib.Http.Response, persistent: Bool): Stdlib.Result.Result<Blob, String> =
+let __responseBytesFor(method: String, config: Stdlib.HttpServer.Config.Config, response: Stdlib.Http.Response, persistent: Bool): Stdlib.Result.Result<Bytes, String> =
     let headers = Stdlib.List.filter(Stdlib.HttpServer.__standardHeaders(response.headers), fun pair -> let (name, _) = pair in
             let lower = Stdlib.String.toLowercase(name) in
             lower != "content-length" && lower != "transfer-encoding" && lower != "connection") in
@@ -130,10 +130,10 @@ let __responseBytesFor(method: String, config: Stdlib.HttpServer.Config.Config, 
             else
                 match Stdlib.__HttpWire.parseResponseHead("HEAD", bytes) with
                 | Error(_) -> Error("Invalid HTTP response headers")
-                | Ok(head) -> Ok(Stdlib.Blob.slice(bytes, 0s64,
-                    Stdlib.Blob.__byteLength(bytes) - Stdlib.Blob.__byteLength(head.remaining)))
+                | Ok(head) -> Ok(Stdlib.__Bytes.slice(bytes, 0s64,
+                    Stdlib.__Bytes.__byteLength(bytes) - Stdlib.__Bytes.__byteLength(head.remaining)))
 
-let __responseBytes(method: String, config: Stdlib.HttpServer.Config.Config, response: Stdlib.Http.Response): Stdlib.Result.Result<Blob, String> =
+let __responseBytes(method: String, config: Stdlib.HttpServer.Config.Config, response: Stdlib.Http.Response): Stdlib.Result.Result<Bytes, String> =
     Stdlib.HttpServer.__responseBytesFor(method, config, response, false)
 
 let __http2Handler(handler: Stdlib.Http.Request -> Stdlib.Http.Response, request: Stdlib.Http.Request): Stdlib.Http.Response =
@@ -151,7 +151,7 @@ type __ReadError =
 
 // A valid start line can precede an invalid or oversized body. Keep its method
 // so HEAD suppresses bodies even when request decoding cannot finish.
-let __statusError(status: BigInt, buffer: Blob): Stdlib.HttpServer.__ReadError =
+let __statusError(status: BigInt, buffer: Bytes): Stdlib.HttpServer.__ReadError =
     let method =
         match Stdlib.__HttpWire.__line(buffer, 0) with
         | Error(_) -> None
@@ -161,7 +161,7 @@ let __statusError(status: BigInt, buffer: Blob): Stdlib.HttpServer.__ReadError =
             | Ok((method, _, _)) -> Some(method) in
     Stdlib.HttpServer.__ReadError.Status((status, method))
 
-let __expectContinue(buffer: Blob): Stdlib.Result.Result<Bool, String> =
+let __expectContinue(buffer: Bytes): Stdlib.Result.Result<Bool, String> =
     match Stdlib.__HttpWire.__line(buffer, 0) with
     | Error(_) -> Ok(false)
     | Ok((_, afterLine)) ->
@@ -174,16 +174,16 @@ let __expectContinue(buffer: Blob): Stdlib.Result.Result<Bool, String> =
                 Stdlib.String.toLowercase(value) != "100-continue") then Error("Unsupported expectation")
             else Ok(Stdlib.List.__lengthInt(expectations) > 0z)
 
-let __readRequest(transport: Stdlib.__HttpTransport.Transport, signals: Stdlib.__Network.ShutdownSignals, limit: Int64, deadline: Int64, continued: Bool, buffer: Blob): Stdlib.Result.Result<Stdlib.__HttpWire.ParsedRequest, Stdlib.HttpServer.__ReadError> =
+let __readRequest(transport: Stdlib.__HttpTransport.Transport, signals: Stdlib.__Network.ShutdownSignals, limit: Int64, deadline: Int64, continued: Bool, buffer: Bytes): Stdlib.Result.Result<Stdlib.__HttpWire.ParsedRequest, Stdlib.HttpServer.__ReadError> =
     match Stdlib.__Network.shutdownRequested(signals) with
-    | Error(code) -> Error(Stdlib.HttpServer.__ReadError.Transport("Shutdown check failed: " + Stdlib.Int64.toString(code)))
+    | Error(code) -> Error(Stdlib.HttpServer.__ReadError.Transport("Shutdown check failed: " + Stdlib.Int64.__toString(code)))
     | Ok(true) -> Error(Stdlib.HttpServer.__ReadError.Shutdown)
     | Ok(false) ->
         match Stdlib.__Network.monotonicMillis() with
-        | Error(code) -> Error(Stdlib.HttpServer.__ReadError.Transport("Monotonic clock failed: " + Stdlib.Int64.toString(code)))
+        | Error(code) -> Error(Stdlib.HttpServer.__ReadError.Transport("Monotonic clock failed: " + Stdlib.Int64.__toString(code)))
         | Ok(now) ->
             if now >= deadline then Error(Stdlib.HttpServer.__statusError(408z, buffer))
-            else if Stdlib.Blob.__byteLength(buffer) > limit + 1048576 then Error(Stdlib.HttpServer.__statusError(413z, buffer))
+            else if Stdlib.__Bytes.__byteLength(buffer) > limit + 1048576 then Error(Stdlib.HttpServer.__statusError(413z, buffer))
             else
                 match Stdlib.__HttpWire.parseRequestWithLimit(limit, buffer) with
                 | Ok(parsed) -> Ok(parsed)
@@ -196,7 +196,7 @@ let __readRequest(transport: Stdlib.__HttpTransport.Transport, signals: Stdlib._
                     | Ok(expect) ->
                         let acknowledged =
                             if expect && Stdlib.Bool.not(continued) then
-                                transport.write (Stdlib.String.toBlob("HTTP/1.1 100 Continue\r\n\r\n"))
+                                transport.write (Stdlib.Utf8.encode("HTTP/1.1 100 Continue\r\n\r\n"))
                             else Ok() in
                         match acknowledged with
                         | Error(message) -> Error(Stdlib.HttpServer.__ReadError.Transport(message))
@@ -211,12 +211,12 @@ let __readRequest(transport: Stdlib.__HttpTransport.Transport, signals: Stdlib._
                                     else Error(Stdlib.HttpServer.__ReadError.Transport(message))
                                 | _, _ -> Error(Stdlib.HttpServer.__ReadError.Transport("HTTP server clock or shutdown check failed")))
                             | Ok(chunk) ->
-                                if Stdlib.Blob.__byteLength(chunk) == 0 then Error(Stdlib.HttpServer.__statusError(400z, buffer))
-                                else Stdlib.HttpServer.__readRequest(transport, signals, limit, deadline, continued || expect, Stdlib.Blob.concat([buffer, chunk]))
+                                if Stdlib.__Bytes.__byteLength(chunk) == 0 then Error(Stdlib.HttpServer.__statusError(400z, buffer))
+                                else Stdlib.HttpServer.__readRequest(transport, signals, limit, deadline, continued || expect, Stdlib.__Bytes.concat([buffer, chunk]))
 
-let __handleHttp1Transport(config: Stdlib.HttpServer.Config.Config, handler: Stdlib.Http.Request -> Stdlib.Http.Response, signals: Stdlib.__Network.ShutdownSignals, transport: Stdlib.__HttpTransport.Transport, limit: Int64, pending: Blob): Stdlib.Result.Result<Bool, String> =
+let __handleHttp1Transport(config: Stdlib.HttpServer.Config.Config, handler: Stdlib.Http.Request -> Stdlib.Http.Response, signals: Stdlib.__Network.ShutdownSignals, transport: Stdlib.__HttpTransport.Transport, limit: Int64, pending: Bytes): Stdlib.Result.Result<Bool, String> =
     match Stdlib.__Network.monotonicMillis() with
-    | Error(code) -> Error("Monotonic clock failed: " + Stdlib.Int64.toString(code))
+    | Error(code) -> Error("Monotonic clock failed: " + Stdlib.Int64.__toString(code))
     | Ok(started) ->
         let parsed = Stdlib.HttpServer.__readRequest(transport, signals, limit, started + 10000, false, pending) in
         match parsed with
@@ -250,7 +250,7 @@ let __handleHttp1Transport(config: Stdlib.HttpServer.Config.Config, handler: Std
                 | Error(_) ->
                     let head = "HTTP/1.1 500 Internal Server Error\r\nConnection: close\r\nContent-Length: 21\r\n\r\n" in
                     let message = if method == "HEAD" then head else head + "Internal server error" in
-                    (Stdlib.String.toBlob(message), 500) in
+                    (Stdlib.Utf8.encode(message), 500) in
             let _ = transport.write(bytes) in
             // A response the server writes itself is logged whatever the middleware.
             let _ =
@@ -258,11 +258,11 @@ let __handleHttp1Transport(config: Stdlib.HttpServer.Config.Config, handler: Std
                     match Stdlib.__Network.monotonicMillis() with
                     | Error(_) -> ()
                     | Ok(finished) -> Stdlib.printErrorLine("[HttpServer] " + method + " " + target + " " +
-                        Stdlib.Int64.toString(status) + " " + Stdlib.Int64.toString(finished - started) + "ms")
+                        Stdlib.Int64.__toString(status) + " " + Stdlib.Int64.__toString(finished - started) + "ms")
                 else () in
             Ok(false)
 
-let __handleHttp1(config: Stdlib.HttpServer.Config.Config, handler: Stdlib.Http.Request -> Stdlib.Http.Response, signals: Stdlib.__Network.ShutdownSignals, connection: Stdlib.__Network.TcpConnection, limit: Int64, pending: Blob): Stdlib.Result.Result<Bool, String> =
+let __handleHttp1(config: Stdlib.HttpServer.Config.Config, handler: Stdlib.Http.Request -> Stdlib.Http.Response, signals: Stdlib.__Network.ShutdownSignals, connection: Stdlib.__Network.TcpConnection, limit: Int64, pending: Bytes): Stdlib.Result.Result<Bool, String> =
     match Stdlib.__Network.monotonicMillis() with
     | Error(_) -> Error("HTTP server clock failed")
     | Ok(now) -> Stdlib.HttpServer.__handleHttp1Transport(config, handler, signals, Stdlib.__HttpTransport.plainWithDeadline(connection, signals, now + 10000), limit, pending)
@@ -283,15 +283,15 @@ let __drainHttp2(connection: Stdlib.__Network.TcpConnection, signals: Stdlib.__N
                 | Error(code) ->
                     if code == 4 || code == 11 || code == 35 then Stdlib.HttpServer.__drainHttp2(connection, signals, deadline, remaining) else false
                 | Ok(bytes) ->
-                    let size = Stdlib.Blob.__byteLength(bytes) in
+                    let size = Stdlib.__Bytes.__byteLength(bytes) in
                     if size == 0 then false
                     else Stdlib.HttpServer.__drainHttp2(connection, signals, deadline, remaining - size)
         | _, _ -> false
 
-let __dispatchPrelude(config: Stdlib.HttpServer.Config.Config, handler: Stdlib.Http.Request -> Stdlib.Http.Response, signals: Stdlib.__Network.ShutdownSignals, connection: Stdlib.__Network.TcpConnection, limit: Int64, deadline: Int64, pending: Blob): Stdlib.Result.Result<Bool, String> =
+let __dispatchPrelude(config: Stdlib.HttpServer.Config.Config, handler: Stdlib.Http.Request -> Stdlib.Http.Response, signals: Stdlib.__Network.ShutdownSignals, connection: Stdlib.__Network.TcpConnection, limit: Int64, deadline: Int64, pending: Bytes): Stdlib.Result.Result<Bool, String> =
     if Stdlib.Bool.not(Stdlib.__Http2Wire.isPrefacePrefix(pending, 0)) then
         Stdlib.HttpServer.__handleHttp1(config, handler, signals, connection, limit, pending)
-    else if Stdlib.Blob.__byteLength(pending) >= 24 then
+    else if Stdlib.__Bytes.__byteLength(pending) >= 24 then
         let transport = Stdlib.__HttpTransport.plainWithShutdown(connection, signals) in
         let served = Stdlib.__Http2.serve(transport, pending, config, fun request -> Stdlib.HttpServer.__http2Handler(handler, request)) in
         let stopped =
@@ -314,14 +314,14 @@ let __dispatchPrelude(config: Stdlib.HttpServer.Config.Config, handler: Stdlib.H
                         Stdlib.HttpServer.__dispatchPrelude(config, handler, signals, connection, limit, deadline, pending)
                     else Ok(false)
                 | Ok(bytes) ->
-                    if Stdlib.Blob.__byteLength(bytes) == 0 then Ok(false)
-                    else Stdlib.HttpServer.__dispatchPrelude(config, handler, signals, connection, limit, deadline, Stdlib.Blob.concat([pending, bytes]))
+                    if Stdlib.__Bytes.__byteLength(bytes) == 0 then Ok(false)
+                    else Stdlib.HttpServer.__dispatchPrelude(config, handler, signals, connection, limit, deadline, Stdlib.__Bytes.concat([pending, bytes]))
         | _, _ -> Error("HTTP server clock or shutdown check failed")
 
 let __handleConnection(config: Stdlib.HttpServer.Config.Config, handler: Stdlib.Http.Request -> Stdlib.Http.Response, signals: Stdlib.__Network.ShutdownSignals, connection: Stdlib.__Network.TcpConnection, limit: Int64): Stdlib.Result.Result<Bool, String> =
     match Stdlib.__Network.monotonicMillis() with
     | Error(_) -> Error("HTTP server clock failed")
-    | Ok(now) -> Stdlib.HttpServer.__dispatchPrelude(config, handler, signals, connection, limit, now + 10000, Stdlib.Blob.empty)
+    | Ok(now) -> Stdlib.HttpServer.__dispatchPrelude(config, handler, signals, connection, limit, now + 10000, Stdlib.__Bytes.empty)
 
 /// The address to bind, as main reads config.address: localhost or a plain IPv4 address.
 let __bindAddress(address: String): Stdlib.Result.Result<List<Int64>, String> =
@@ -329,28 +329,28 @@ let __bindAddress(address: String): Stdlib.Result.Result<List<Int64>, String> =
     let parts = Stdlib.String.split(address, ".") in
     let octets = Stdlib.List.filterMap(parts, fun part ->
         match Stdlib.Int64.parse(part) with
-        | Ok(n) -> if n >= 0 && n <= 255 && Stdlib.Int64.toString(n) == part then Stdlib.Option.Option.Some(n) else Stdlib.Option.Option.None
+        | Ok(n) -> if n >= 0 && n <= 255 && Stdlib.Int64.__toString(n) == part then Stdlib.Option.Option.Some(n) else Stdlib.Option.Option.None
         | Error(_) -> Stdlib.Option.Option.None) in
     if Stdlib.List.length(parts) == 4 && Stdlib.List.length(octets) == 4 then Ok(octets)
     else Error("Invalid bind address: " + address + "; use an IPv4 address or localhost")
 
 /// Bind before announcing, serve bounded persistent HTTP/1.1 connections or one HTTP/2 exchange,
 /// and return normally after SIGINT or SIGTERM. Routing remains ordinary Dark.
-let serveOn(address: List<Int64>, config: Stdlib.HttpServer.Config.Config, handler: Stdlib.Http.Request -> Stdlib.Http.Response, onListening: Unit -> Unit): Stdlib.Result.Result<Unit, String> =
+let __serveOn(address: List<Int64>, config: Stdlib.HttpServer.Config.Config, handler: Stdlib.Http.Request -> Stdlib.Http.Response, onListening: Unit -> Unit): Stdlib.Result.Result<Unit, String> =
     let port = Stdlib.Net.Port.toInt64(config.port) in
     let limit = config.maxBodyBytes in
     let handler = Stdlib.HttpServer.Middleware.wrap(config.middleware, handler) in
     if port <= 0 || port > 65535 || limit < 0 || limit > 104857600 then Error("Invalid HTTP server configuration")
     else
         match Stdlib.__Network.monotonicMillis() with
-        | Error(code) -> Error("Monotonic clock unavailable: " + Stdlib.Int64.toString(code))
+        | Error(code) -> Error("Monotonic clock unavailable: " + Stdlib.Int64.__toString(code))
         | Ok(_) ->
             match Stdlib.__Network.shutdownSignals() with
-            | Error(code) -> Error("Shutdown setup failed: " + Stdlib.Int64.toString(code))
+            | Error(code) -> Error("Shutdown setup failed: " + Stdlib.Int64.__toString(code))
             | Ok(signals) ->
                 let result =
                     match (if Stdlib.List.__lengthInt(address) == 16z then Stdlib.__Network.listenTcp6(address, port) else Stdlib.__Network.listenTcp4(address, port)) with
-                    | Error(code) -> Error("Cannot bind HTTP server: " + Stdlib.Int64.toString(code))
+                    | Error(code) -> Error("Cannot bind HTTP server: " + Stdlib.Int64.__toString(code))
                     | Ok(listener) ->
                         let _ = onListening() in
                         let result = Stdlib.__Http1Server.serve(config, handler, signals, listener, limit) in
@@ -363,4 +363,4 @@ let serveOn(address: List<Int64>, config: Stdlib.HttpServer.Config.Config, handl
 let serve(config: Stdlib.HttpServer.Config.Config, handler: Stdlib.Http.Request -> Stdlib.Http.Response, onListening: Unit -> Unit): Stdlib.Result.Result<Unit, String> =
     match Stdlib.HttpServer.__bindAddress(config.address) with
     | Error(message) -> Error(message)
-    | Ok(address) -> Stdlib.HttpServer.serveOn(address, config, handler, onListening)
+    | Ok(address) -> Stdlib.HttpServer.__serveOn(address, config, handler, onListening)

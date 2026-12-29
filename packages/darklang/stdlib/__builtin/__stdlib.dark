@@ -10,11 +10,11 @@ let power(base: 'a, exponent: 'a): 'a =
     Builtin.__numericPower(base, exponent)
 
 
-let base64Encode(bytes: Blob): String =
+let base64Encode(bytes: Bytes): String =
     Stdlib.Base64.__encode(bytes, false)
 
 
-let base64Decode(s: String): Stdlib.Result.Result<Blob, String> =
+let base64Decode(s: String): Stdlib.Result.Result<Bytes, String> =
     Darklang.Stdlib.Base64.__decode(s)
 
 
@@ -89,11 +89,11 @@ let bigIntToUInt128(value: BigInt): Stdlib.Option.Option<UInt128> =
 
 
 let bigIntToString(value: BigInt): String =
-    Stdlib.BigInt.toString(value)
+    Stdlib.BigInt.__toString(value)
 
 
 let charToString(value: Char): String =
-    Stdlib.Char.toString(value)
+    Stdlib.Char.__toString(value)
 
 
 let charFromCodepoint(value: UInt32): Stdlib.Option.Option<Char> =
@@ -128,7 +128,7 @@ let codepointIsAlphanumeric(codepoint: UInt32): Bool =
     Darklang.Stdlib.Codepoint.__isAlphanumeric(codepoint)
 
 
-let cryptoDigest(algorithm: Stdlib.Crypto.DigestAlgorithm, data: Blob): Blob =
+let cryptoDigest(algorithm: Stdlib.Crypto.DigestAlgorithm, data: Bytes): Bytes =
     Darklang.Stdlib.Crypto.__digest(algorithm, data)
 
 
@@ -177,7 +177,7 @@ let float32FromInt64(value: Int64): Float32 =
 
 
 let float32ToString(value: Float32): String =
-    Stdlib.Float32.toString(value)
+    Stdlib.Float32.__toString(value)
 
 
 let float32Parse(value: String): Stdlib.Option.Option<Float32> =
@@ -193,7 +193,7 @@ let float32FromBits(bits: UInt32): Float32 =
 
 
 let dictSet<'k, 'v>(dict: Dict<k, v>, key: k, value: v): Dict<k, v> =
-    Darklang.Stdlib.Dict.__setOverwriting(dict, __dict_check_key(key), value)
+    Darklang.Stdlib.Dict.set(dict, key, value)
 
 
 let float64Sqrt(value: Float): Float =
@@ -221,7 +221,7 @@ let float64FromBits(bits: UInt64): Float =
 
 
 let float64ToString(value: Float): String =
-    Stdlib.Float64.toString(value)
+    Stdlib.Float64.__toString(value)
 
 
 let float64ToBits(value: Float): UInt64 =
@@ -333,7 +333,7 @@ let listUniqueBy(list: List<'a>, fn: 'a -> 'b): List<'a> =
 
 
 let listPrepend(list: List<'t>, value: 't): List<'t> =
-    Darklang.Stdlib.List.__prepend(list, value)
+    Darklang.Stdlib.List.prepend(list, value)
 
 
 let listFindFirst(list: List<'a>, fn: ('a) -> Bool): Stdlib.Option.Option<'a> =
@@ -516,20 +516,20 @@ let stringEndsWith(value: String, suffix: String): Bool =
     Darklang.Stdlib.String.__endsWith(value, suffix)
 
 
-let utf8Encode(s: String): Blob =
+let utf8Encode(s: String): Bytes =
     Darklang.Stdlib.Utf8.__encode(s)
 
 
-let utf8Decode(bytes: Blob): Stdlib.Result.Result<String, String> =
+let utf8Decode(bytes: Bytes): Stdlib.Result.Result<String, String> =
     Darklang.Stdlib.Utf8.__decode(bytes)
 
 
-let utf8DecodeWithReplacement(bytes: Blob): String =
+let utf8DecodeWithReplacement(bytes: Bytes): String =
     Darklang.Stdlib.Utf8.__decodeWithReplacement(bytes)
 
 
 let uuidToString(value: Uuid): String =
-    Stdlib.Uuid.toString(value)
+    Stdlib.Uuid.__toString(value)
 
 
 let uuidParse(value: String): Stdlib.Result.Result<Uuid, Stdlib.Uuid.ParseError> =
@@ -545,7 +545,7 @@ let dictToEntries(dict: Dict<'k, 'v>): List<('k * 'v)> =
 
 
 let dictFromEntries<'k, 'v>(entries: List<(k * v)>): Dict<k, v> =
-    Darklang.Stdlib.Dict.fromListOverwritingDuplicates(entries)
+    Darklang.Stdlib.Dict.fromEntries(entries)
 
 
 let mathCos(value: Float): Float =

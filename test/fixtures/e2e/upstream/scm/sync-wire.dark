@@ -8,7 +8,7 @@
 
 module Helpers =
   let decode (json: String) : Stdlib.Result.Result<Darklang.SCM.Wire.SyncBundle, String> =
-    Darklang.SCM.Wire.wireDecode (Stdlib.String.toBlob(json))
+    Darklang.SCM.Wire.wireDecode (Stdlib.Utf8.encode(json))
 
   let isError (r: Stdlib.Result.Result<Darklang.SCM.Wire.SyncBundle, String>) : Bool =
     match r with
@@ -100,11 +100,11 @@ module HeadCodec =
   // The cheap "are we in sync?" check. Count plus cursor, no op transfer.
   // @compiler blocked: compiler-gap
   (Darklang.SCM.Wire.headDecode
-    (Stdlib.String.toBlob (Darklang.SCM.Wire.headEncode (Darklang.SCM.Wire.SyncHead { count = 7s64, maxTs = "2026-01-02T00:00:00.000Z" })))
+    (Stdlib.Utf8.encode (Darklang.SCM.Wire.headEncode (Darklang.SCM.Wire.SyncHead { count = 7s64, maxTs = "2026-01-02T00:00:00.000Z" })))
    |> Stdlib.Result.map (fun h -> h.count)) = Stdlib.Result.Result.Ok(7s64)
 
   // @compiler blocked: compiler-gap
-  (Darklang.SCM.Wire.headDecode (Stdlib.String.toBlob("not json"))) =
+  (Darklang.SCM.Wire.headDecode (Stdlib.Utf8.encode("not json"))) =
     Stdlib.Result.Result.Error("unparseable head")
 
   // The stamp is what gets remembered between pulls, so "nothing moved" is a string compare rather than
@@ -135,11 +135,11 @@ module BothWritersAgree =
 
   let native () : Stdlib.Result.Result<Darklang.SCM.Wire.SyncBundle, String> =
     let (json, _cursor) = Darklang.SCM.Wire.exportPageJsonSince(BothWritersAgree.pastTheEnd)
-    Darklang.SCM.Wire.wireDecode (Stdlib.String.toBlob(json))
+    Darklang.SCM.Wire.wireDecode (Stdlib.Utf8.encode(json))
 
   let inDark () : Stdlib.Result.Result<Darklang.SCM.Wire.SyncBundle, String> =
     Darklang.SCM.Wire.wireDecode
-      (Stdlib.String.toBlob
+      (Stdlib.Utf8.encode
         (Darklang.SCM.Wire.wireEncodeAt(BothWritersAgree.pastTheEnd, [])))
 
   // @compiler blocked: compiler-gap
@@ -160,13 +160,13 @@ module BothWritersAgree =
 // above compares empty pages, so a writer that mangled `blobHex` or dropped `author` passed it.
 module BothWritersAgreeOnOps =
   /// A commit two of the three ops belong to where they were "authored"; the third was never committed.
-  let commitHash () : String = "c0ffee01" + (Stdlib.String.first((Stdlib.Uuid.toString (Stdlib.Uuid.generate ())), 8))
+  let commitHash () : String = "c0ffee01" + (Stdlib.String.first((Stdlib.display (Stdlib.Uuid.generate ())), 8))
 
   let op (n: Int64) (commit: String) : Darklang.SCM.Wire.SyncOp =
     Darklang.SCM.Wire.SyncOp
-      { id = Stdlib.Uuid.toString (Stdlib.Uuid.generate ())
-        blobHex = Stdlib.Blob.toHex (Stdlib.String.toBlob($"wire-op-{Stdlib.Int64.toString(n)}"))
-        ts = $"2026-01-0{Stdlib.Int64.toString(n)}T00:00:00.000Z"
+      { id = Stdlib.display (Stdlib.Uuid.generate ())
+        blobHex = Stdlib.Base16.encode (Stdlib.Utf8.encode($"wire-op-{Stdlib.display(n)}"))
+        ts = $"2026-01-0{Stdlib.display(n)}T00:00:00.000Z"
         author = ""
         commit = commit }
 
@@ -174,7 +174,7 @@ module BothWritersAgreeOnOps =
     (o.id, o.blobHex, o.ts, o.author, o.commit)
 
   let compare () : String =
-    let owner = $"wire-test-{Stdlib.Uuid.toString (Stdlib.Uuid.generate ())}"
+    let owner = $"wire-test-{Stdlib.display (Stdlib.Uuid.generate ())}"
     let c = BothWritersAgreeOnOps.commitHash ()
     let ops =
       [ BothWritersAgreeOnOps.op(1s64, c)
@@ -192,7 +192,7 @@ module BothWritersAgreeOnOps =
       // The runner runs files in parallel, so the native page is filtered to these ids rather than assumed
       // to hold only them.
       let (json, _) = Darklang.SCM.Wire.exportPageJsonSince(before)
-      let nativeBundle = Darklang.SCM.Wire.wireDecode (Stdlib.String.toBlob(json))
+      let nativeBundle = Darklang.SCM.Wire.wireDecode (Stdlib.Utf8.encode(json))
       let native =
         match nativeBundle with
         | Ok(b) -> b.ops |> Stdlib.List.filter (fun o -> Stdlib.List.contains(ids, o.id))
@@ -205,7 +205,7 @@ module BothWritersAgreeOnOps =
       let (owned, cursor) = Darklang.SCM.Wire.exportOwnedSince(owner, before)
       let darkBundle =
         Darklang.SCM.Wire.wireDecode
-          (Stdlib.String.toBlob (Darklang.SCM.Wire.wireEncodeAt(cursor, owned)))
+          (Stdlib.Utf8.encode (Darklang.SCM.Wire.wireEncodeAt(cursor, owned)))
       let viaDark =
         match darkBundle with
         | Ok(b) -> b.ops
@@ -220,19 +220,19 @@ module BothWritersAgreeOnOps =
       let _ =
         ids
         |> Stdlib.List.map (fun id ->
-          Stdlib.Sqlite.execP(db, "DELETE FROM package_ops WHERE id = @p0", [ id ]))
-      let _ = Stdlib.Sqlite.execP(db, "DELETE FROM op_owners WHERE owner = @p0", [ owner ])
-      let _ = Stdlib.Sqlite.execP(db, "DELETE FROM commits WHERE hash = @p0", [ c ])
+          Stdlib.__Sqlite.execP(db, "DELETE FROM package_ops WHERE id = @p0", [ id ]))
+      let _ = Stdlib.__Sqlite.execP(db, "DELETE FROM op_owners WHERE owner = @p0", [ owner ])
+      let _ = Stdlib.__Sqlite.execP(db, "DELETE FROM commits WHERE hash = @p0", [ c ])
 
       let n = Stdlib.List.map(native, BothWritersAgreeOnOps.fields)
       let d = Stdlib.List.map(viaDark, BothWritersAgreeOnOps.fields)
 
       if stored != 3 then
-        $"stored {Stdlib.BigInt.toString(stored)}, not 3"
+        $"stored {Stdlib.display(stored)}, not 3"
       else if (Stdlib.List.length(n)) != 3 then
-        $"native served {Stdlib.Int64.toString (Stdlib.List.length(n))} of ours"
+        $"native served {Stdlib.display (Stdlib.List.length(n))} of ours"
       else if (Stdlib.List.length(d)) != 3 then
-        $"dark served {Stdlib.Int64.toString (Stdlib.List.length(d))} of ours"
+        $"dark served {Stdlib.display (Stdlib.List.length(d))} of ours"
       else if n != d then
         let show (t: (String * String * String * String * String)) : String =
           let (i, b, ts, a, cm) = t
@@ -243,7 +243,7 @@ module BothWritersAgreeOnOps =
       else if (d |> Stdlib.List.filter (fun (_, _, _, _, cm) -> cm == c) |> Stdlib.List.length) != 2 then
         "the ops lost their commit through the relay's store"
       else if Stdlib.Bool.not (nativeHasCommit && darkHasCommit) then
-        $"the commit row travelled native={Stdlib.Bool.toString(nativeHasCommit)} dark={Stdlib.Bool.toString(darkHasCommit)}"
+        $"the commit row travelled native={Stdlib.display(nativeHasCommit)} dark={Stdlib.display(darkHasCommit)}"
       else
         "3 ops, every field agrees, author is the owner, the commit rides along"
 

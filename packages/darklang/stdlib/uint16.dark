@@ -7,19 +7,19 @@ module Darklang.Stdlib.UInt16
 
 // Stdlib.UInt16 - Integer operations
 
-let add(a: UInt16, b: UInt16): UInt16 = a + b
+let __add(a: UInt16, b: UInt16): UInt16 = a + b
 
-let subtract(a: UInt16, b: UInt16): UInt16 = a - b
+let __subtract(a: UInt16, b: UInt16): UInt16 = a - b
 
-let multiply(a: UInt16, b: UInt16): UInt16 = a * b
+let __multiply(a: UInt16, b: UInt16): UInt16 = a * b
 
-let divide(a: UInt16, b: UInt16): UInt16 = if b == 0u16 then Builtin.crash("Cannot divide by 0") else a / b
+let __divide(a: UInt16, b: UInt16): UInt16 = if b == 0u16 then Builtin.crash("Cannot divide by 0") else a / b
 
-let max(a: UInt16, b: UInt16): UInt16 = if a > b then a else b
+let __max(a: UInt16, b: UInt16): UInt16 = if a > b then a else b
 
-let min(a: UInt16, b: UInt16): UInt16 = if a < b then a else b
+let __min(a: UInt16, b: UInt16): UInt16 = if a < b then a else b
 
-let modulo(a: UInt16, b: UInt16): UInt16 = a % b
+let __modulo(a: UInt16, b: UInt16): UInt16 = a % b
 
 
 let __powerLoop(base: UInt16, exponent: UInt16, result: UInt16): UInt16 =
@@ -27,20 +27,20 @@ let __powerLoop(base: UInt16, exponent: UInt16, result: UInt16): UInt16 =
     else
         let next = if (exponent % 2u16) == 1u16 then result * base else result in
         Stdlib.UInt16.__powerLoop(base * base, exponent / 2u16, next)
-let power(base: UInt16, exponent: UInt16): UInt16 = Stdlib.UInt16.__powerLoop(base, exponent, 1u16)
+let __power(base: UInt16, exponent: UInt16): UInt16 = Stdlib.UInt16.__powerLoop(base, exponent, 1u16)
 
-let clamp(value: UInt16, limitA: UInt16, limitB: UInt16): UInt16 =
-    let lower = Stdlib.UInt16.min(limitA, limitB) in
-    let upper = Stdlib.UInt16.max(limitA, limitB) in
-    Stdlib.UInt16.max(lower, Stdlib.UInt16.min(upper, value))
+let __clamp(value: UInt16, limitA: UInt16, limitB: UInt16): UInt16 =
+    let lower = Stdlib.UInt16.__min(limitA, limitB) in
+    let upper = Stdlib.UInt16.__max(limitA, limitB) in
+    Stdlib.UInt16.__max(lower, Stdlib.UInt16.__min(upper, value))
 
-let greaterThan(a: UInt16, b: UInt16): Bool = a > b
+let __greaterThan(a: UInt16, b: UInt16): Bool = a > b
 
-let greaterThanOrEqualTo(a: UInt16, b: UInt16): Bool = a >= b
+let __greaterThanOrEqualTo(a: UInt16, b: UInt16): Bool = a >= b
 
-let lessThan(a: UInt16, b: UInt16): Bool = a < b
+let __lessThan(a: UInt16, b: UInt16): Bool = a < b
 
-let lessThanOrEqualTo(a: UInt16, b: UInt16): Bool = a <= b
+let __lessThanOrEqualTo(a: UInt16, b: UInt16): Bool = a <= b
 
 // Count number of set bits (population count)
 // Uses parallel bit counting algorithm (SWAR)
@@ -49,11 +49,11 @@ let __popcount(x: UInt16): UInt16 =
     let mask2 = 13107u16 in
     let mask3 = 3855u16 in
     let mask4 = 31u16 in
-    let x = x - Stdlib.UInt16.bitwiseAnd(Stdlib.UInt16.shiftRight(x, 1u16), mask1) in
-    let x = Stdlib.UInt16.bitwiseAnd(x, mask2) + Stdlib.UInt16.bitwiseAnd(Stdlib.UInt16.shiftRight(x, 2u16), mask2) in
-    let x = Stdlib.UInt16.bitwiseAnd(x + Stdlib.UInt16.shiftRight(x, 4u16), mask3) in
-    let x = x + Stdlib.UInt16.shiftRight(x, 8u16) in
-    Stdlib.UInt16.bitwiseAnd(x, mask4)
+    let x = x - Stdlib.UInt16.__bitwiseAnd(Stdlib.UInt16.__shiftRight(x, 1u16), mask1) in
+    let x = Stdlib.UInt16.__bitwiseAnd(x, mask2) + Stdlib.UInt16.__bitwiseAnd(Stdlib.UInt16.__shiftRight(x, 2u16), mask2) in
+    let x = Stdlib.UInt16.__bitwiseAnd(x + Stdlib.UInt16.__shiftRight(x, 4u16), mask3) in
+    let x = x + Stdlib.UInt16.__shiftRight(x, 8u16) in
+    Stdlib.UInt16.__bitwiseAnd(x, mask4)
 
 // Convert a single digit (0us-9us) to its string representation
 let __digitToString(n: UInt16): String =
@@ -71,12 +71,12 @@ let __digitToString(n: UInt16): String =
     | _ -> "?"
 
 // Convert an integer to its string representation
-let toString(n: UInt16): String =
+let __toString(n: UInt16): String =
     if n < 10u16 then Stdlib.UInt16.__digitToString(n)
-    else Stdlib.UInt16.toString(n / 10u16) + Stdlib.UInt16.__digitToString(n % 10u16)
+    else Stdlib.UInt16.__toString(n / 10u16) + Stdlib.UInt16.__digitToString(n % 10u16)
 
 // Sum all integers in a list
-let sum(list: List<UInt16>): UInt16 =
+let __sum(list: List<UInt16>): UInt16 =
     Stdlib.List.fold(list, 0u16, fun(acc, x) -> acc + x)
 
 let __fromIntUnchecked(value: BigInt): UInt16 =
@@ -113,3 +113,11 @@ let fromUInt128(value: UInt128): Stdlib.Option.Option<UInt16> =
     match Stdlib.UInt64.fromUInt128(value) with
     | Some(word) -> Stdlib.UInt16.fromUInt64(word)
     | None -> None
+
+// The pinned traits use the native word operations directly.
+let __bitwiseAnd(a: UInt16, b: UInt16): UInt16 = a & b
+let __bitwiseOr(a: UInt16, b: UInt16): UInt16 = a | b
+let __bitwiseXor(a: UInt16, b: UInt16): UInt16 = a ^ b
+let __shiftLeft(a: UInt16, b: UInt16): UInt16 = a << b
+let __shiftRight(a: UInt16, b: UInt16): UInt16 = a >> b
+let __bitwiseNot(a: UInt16): UInt16 = ~a

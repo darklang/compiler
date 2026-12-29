@@ -1,0 +1,20 @@
+// Private aggregates and bounds over the native BigInt representation.
+//
+// Target-neutral `Stdlib.BigInt.__*` helpers operate on tagged small integers and
+// reference-counted base-2^31 limb buffers.
+
+module Darklang.Stdlib.BigInt
+
+let __absoluteValue(value: BigInt): BigInt =
+    if Stdlib.BigInt.__lessThan(value, Stdlib.BigInt.__zero()) then
+        Stdlib.BigInt.__negate(value)
+    else value
+
+let __sum(values: List<BigInt>): BigInt =
+    Stdlib.List.fold(values, Stdlib.BigInt.__zero(), fun(acc, value) -> Stdlib.BigInt.__add(acc, value))
+let __max(a: BigInt, b: BigInt): BigInt = if Stdlib.BigInt.__greaterThan(a, b) then a else b
+let __min(a: BigInt, b: BigInt): BigInt = if Stdlib.BigInt.__lessThan(a, b) then a else b
+let __clamp(value: BigInt, limitA: BigInt, limitB: BigInt): BigInt =
+    let lower = Stdlib.BigInt.__min(limitA, limitB) in
+    let upper = Stdlib.BigInt.__max(limitA, limitB) in
+    Stdlib.BigInt.__max(lower, Stdlib.BigInt.__min(upper, value))

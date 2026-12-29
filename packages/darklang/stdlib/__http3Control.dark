@@ -8,7 +8,7 @@ type State = {
   parameters: List<(Int64 * Int64)>,
   goAway: Stdlib.Option.Option<Int64>,
   pushLimit: Stdlib.Option.Option<Int64>,
-  pieces: List<Blob>,
+  pieces: List<Bytes>,
   parts: Int64
 }
 type Event =
@@ -35,17 +35,17 @@ let __begin(state: Stdlib.__Http3Control.State, kind: Int64, size: Int64): Stdli
     else Ok({ state with pieces = [], parts = 0 })
   else Ok(state)
 
-let __integer(data: Blob): Stdlib.Result.Result<Int64, Stdlib.__Http3Wire.Failure> =
+let __integer(data: Bytes): Stdlib.Result.Result<Int64, Stdlib.__Http3Wire.Failure> =
   match Stdlib.__QuicWire.parseInteger(data, 0) with
   | Error(_) -> Error(Stdlib.__Http3Wire.connectionFailure(262, "Truncated HTTP/3 control integer"))
   | Ok(value) ->
-    if value.next != Stdlib.Blob.__byteLength(data) then Error(Stdlib.__Http3Wire.connectionFailure(262, "Trailing HTTP/3 control integer bytes"))
+    if value.next != Stdlib.__Bytes.__byteLength(data) then Error(Stdlib.__Http3Wire.connectionFailure(262, "Trailing HTTP/3 control integer bytes"))
     else Ok(value.value)
 
 let __end(state: Stdlib.__Http3Control.State, kind: Int64): Stdlib.Result.Result<(Stdlib.__Http3Control.State * Stdlib.Option.Option<Stdlib.__Http3Control.Event>), Stdlib.__Http3Wire.Failure> =
   if kind != 4 && kind != 7 && kind != 13 then Ok((state, None))
   else
-    let data = Stdlib.Blob.concat(Stdlib.List.reverse(state.pieces)) in
+    let data = Stdlib.__Bytes.concat(Stdlib.List.reverse(state.pieces)) in
     let cleared = { state with pieces = [], parts = 0 } in
     if kind == 4 then
       match Stdlib.__Http3Wire.parseSettings(data) with
@@ -78,14 +78,14 @@ let __events(state: Stdlib.__Http3Control.State, input: List<Stdlib.__Http3Strea
     | Chunk((kind, data)) ->
       if kind != 4 && kind != 7 && kind != 13 then Stdlib.__Http3Control.__events(state, rest, events)
       else if state.parts >= 1024 then Error(Stdlib.__Http3Wire.connectionFailure(263, "Too many HTTP/3 control fragments"))
-      else Stdlib.__Http3Control.__events({ state with pieces = Stdlib.List.push(state.pieces, data), parts = state.parts + 1 }, rest, events)
+      else Stdlib.__Http3Control.__events({ state with pieces = Stdlib.List.prepend(state.pieces, data), parts = state.parts + 1 }, rest, events)
     | End(kind) ->
       match Stdlib.__Http3Control.__end(state, kind) with
       | Error(message) -> Error(message)
       | Ok((next, None)) -> Stdlib.__Http3Control.__events(next, rest, events)
-      | Ok((next, Some(item))) -> Stdlib.__Http3Control.__events(next, rest, Stdlib.List.push(events, item))
+      | Ok((next, Some(item))) -> Stdlib.__Http3Control.__events(next, rest, Stdlib.List.prepend(events, item))
 
-let feed(state: Stdlib.__Http3Control.State, data: Blob): Stdlib.Result.Result<Stdlib.__Http3Control.Received, Stdlib.__Http3Wire.Failure> =
+let feed(state: Stdlib.__Http3Control.State, data: Bytes): Stdlib.Result.Result<Stdlib.__Http3Control.Received, Stdlib.__Http3Wire.Failure> =
   match Stdlib.__Http3Stream.feed(state.framing, data) with
   | Error(failure) -> Error(failure)
   | Ok(received) -> Stdlib.__Http3Control.__events({ state with framing = received.state }, received.events, [])

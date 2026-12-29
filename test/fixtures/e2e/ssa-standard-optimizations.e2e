@@ -34,7 +34,7 @@ let update (choose: Bool) (value: Int64) : Int64 =
 
 // An unused choice of scalar computations must preserve the common result.
 let sameResult (value: Int64) : Int64 =
-  let condition = (Stdlib.Int64.toString(value) == "7") in
+  let condition = (Stdlib.display(value) == "7") in
   let unused = if condition then value + 3s64 else value - 5s64 in
   value * 3s64
 

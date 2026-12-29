@@ -14,11 +14,11 @@
  ) = Stdlib.Option.Option.None
 
 Stdlib.Option.andThen((Stdlib.Option.Option.Some(8s64)), (fun x ->
-  Stdlib.Option.Option.Some(Stdlib.Int64.divide(x, 2s64)))) =
+  Stdlib.Option.Option.Some(Stdlib.Divide.divide(x, 2s64)))) =
   (Stdlib.Option.Option.Some(4s64))
 
 Stdlib.Option.andThen((Stdlib.Option.Option.Some(8s64)), (fun x ->
-  Stdlib.Option.Option.Some(Stdlib.Int64.divide(x, 0s64)))) = error="Cannot divide by 0"
+  Stdlib.Option.Option.Some(Stdlib.Divide.divide(x, 0s64)))) = error="Cannot divide by 0"
 
 Stdlib.Option.andThen4(
   (Stdlib.Option.Option.Some(5s64)),
@@ -64,9 +64,9 @@ Stdlib.Option.andThen4(
   (fun x y z w -> Stdlib.Option.Option.Some(x + y + z + w))) = Stdlib.Option.Option.None
 
 Stdlib.Option.map((Stdlib.Option.Option.Some(4s64)), (fun x ->
-  Stdlib.Int64.divide(x, 2s64))) = Stdlib.Option.Option.Some(2s64)
+  Stdlib.Divide.divide(x, 2s64))) = Stdlib.Option.Option.Some(2s64)
 
-Stdlib.Option.map(Stdlib.Option.Option.None, (fun x -> Stdlib.Int64.divide(x, 2s64))) = Stdlib.Option.Option.None
+Stdlib.Option.map(Stdlib.Option.Option.None, (fun x -> Stdlib.Divide.divide(x, 2s64))) = Stdlib.Option.Option.None
 
 Stdlib.Option.map2(
   (Stdlib.Option.Option.Some(10s64)),

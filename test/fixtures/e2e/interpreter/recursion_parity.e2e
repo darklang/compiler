@@ -63,7 +63,7 @@ let laterQuadruple (x: Int64) : Int64 = (completedDouble(x)) * 2s64
 laterQuadruple(3s64) = 12s64
 
 // Qualified imported references remain outside source recursion groups.
-Stdlib.Int64.add(4s64, 1s64) = 5s64
+Stdlib.Add.add(4s64, 1s64) = 5s64
 
 // Ordinary values do not acquire recursive scope. Value-annotation rejection
 // is parser-only and lives in syntax/recursion.syntax.

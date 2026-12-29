@@ -1,16 +1,16 @@
 // Public keys reject streams and functions; Blobs are keys by their contents.
-type OpaqueKey = { payload: Blob }
-Stdlib.Dict.size (Stdlib.Dict.singleton((Stdlib.Blob.fromString("ok")), "value")) = 1s64
+type OpaqueKey = { payload: Bytes }
+Stdlib.Dict.size (Stdlib.Dict.singleton((Stdlib.Utf8.encode("ok")), "value")) = 1s64
 Stdlib.Dict.singleton((Stdlib.Stream.fromList([1s64])), "value") = error="Unsupported dictionary key type"
-Stdlib.Dict.size (Stdlib.Dict.singleton([Stdlib.Blob.fromString("ok")], "value")) = 1s64
-Stdlib.Dict.size (Stdlib.Dict.singleton((Some (Stdlib.Blob.fromString("ok"))), "value")) = 1s64
-Stdlib.Dict.size (Stdlib.Dict.singleton((OpaqueKey { payload = Stdlib.Blob.fromString("ok") }), "value")) = 1s64
-Stdlib.Dict.size (Stdlib.Dict.fromList([(Stdlib.Blob.fromString("ok"), "value")])) = 1s64
-Stdlib.Dict.size (Stdlib.Dict.fromListOverwritingDuplicates([(Stdlib.Blob.fromString("ok"), "value")])) = 1s64
-Stdlib.Dict.get((Dict { (Stdlib.Blob.fromString("ok")): "value" }), (Stdlib.Blob.fromString("ok"))) = Some("value")
-let absentBlob () : Stdlib.Option.Option<Blob> = None
+Stdlib.Dict.size (Stdlib.Dict.singleton([Stdlib.Utf8.encode("ok")], "value")) = 1s64
+Stdlib.Dict.size (Stdlib.Dict.singleton((Some (Stdlib.Utf8.encode("ok"))), "value")) = 1s64
+Stdlib.Dict.size (Stdlib.Dict.singleton((OpaqueKey { payload = Stdlib.Utf8.encode("ok") }), "value")) = 1s64
+Stdlib.Dict.size (Stdlib.Dict.fromList([(Stdlib.Utf8.encode("ok"), "value")])) = 1s64
+Stdlib.Dict.size (Stdlib.Dict.fromEntries([(Stdlib.Utf8.encode("ok"), "value")])) = 1s64
+Stdlib.Dict.get((Dict { (Stdlib.Utf8.encode("ok")): "value" }), (Stdlib.Utf8.encode("ok"))) = Some("value")
+let absentBlob () : Stdlib.Option.Option<Bytes> = None
 Stdlib.Dict.get((Stdlib.Dict.singleton((absentBlob ()), "empty")), (absentBlob ())) = Some("empty")
-let emptyBlobList = if false then [Stdlib.Blob.fromString("bad")] else [] in Stdlib.Dict.get((Stdlib.Dict.singleton(emptyBlobList, "empty")), emptyBlobList) = Some("empty")
+let emptyBlobList = if false then [Stdlib.Utf8.encode("bad")] else [] in Stdlib.Dict.get((Stdlib.Dict.singleton(emptyBlobList, "empty")), emptyBlobList) = Some("empty")
 let absentStream () : List<Stream<Int64>> = []
 Stdlib.Dict.get((Stdlib.Dict.singleton((absentStream ()), "empty")), (absentStream ())) = Some("empty")
 Stdlib.Dict.singleton((fun x -> x + 1s64), "bad") = compileerror="Functions cannot be used as dictionary keys"

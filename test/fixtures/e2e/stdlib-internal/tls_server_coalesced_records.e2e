@@ -1,26 +1,26 @@
 // tls_server_coalesced_records.e2e - Preserve application records coalesced with client Finished.
 let coalescedRecords (split: Bool) : Bool =
-  let secret = Stdlib.String.toBlob("01234567890123456789012345678901") in
+  let secret = Stdlib.Utf8.encode("01234567890123456789012345678901") in
   match Stdlib.__Tls13.trafficKeys(secret), Stdlib.__Network.monotonicMillis (), Stdlib.__Network.shutdownSignals () with
   | Ok(keys), Ok(now), Ok(signals) ->
-    let finished = Stdlib.Blob.concat([Stdlib.Blob.__fromInt64List([20s64,0s64,0s64,32s64]), secret]) in
-    let data = Stdlib.String.toBlob (Stdlib.__Http2Wire.preface ()) in
+    let finished = Stdlib.Bytes.concatAll([Stdlib.__Bytes.__fromInt64List([20s64,0s64,0s64,32s64]), secret]) in
+    let data = Stdlib.Utf8.encode (Stdlib.__Http2Wire.preface ()) in
     let result = Stdlib.__Tls13.sealRecord(keys, 22s64, finished) |> Stdlib.Result.andThen (fun handshake ->
       Stdlib.__Tls13.sealRecord(keys, 23s64, data) |> Stdlib.Result.andThen (fun application ->
-        let chunks = if split then [handshake.bytes, application.bytes] else [Stdlib.Blob.concat([handshake.bytes, application.bytes])] in
+        let chunks = if split then [handshake.bytes, application.bytes] else [Stdlib.Bytes.concatAll([handshake.bytes, application.bytes])] in
         let incoming = Stdlib.Stream.fromList(chunks) in
         let owner = Stdlib.Stream.__new((fun _unit -> Some ()), (fun _unit -> ())) in
         let connection = Stdlib.__Network.TcpConnection { lifecycle = owner, watch = None,
-          read = fun _length -> Ok (Stdlib.Stream.__pull(incoming) |> Stdlib.Option.withDefault(Stdlib.Blob.empty)),
+          read = fun _length -> Ok (Stdlib.Stream.__pull(incoming) |> Stdlib.Option.withDefault(Stdlib.Bytes.empty)),
           write = fun _bytes -> Ok () } in
         let secrets = Stdlib.__Tls13ServerHandshake.Secrets { handshakeClient = secret, handshakeServer = secret, applicationClient = secret, applicationServer = secret } in
-        let flight = Stdlib.__Tls13ServerHandshake.Flight { hello = Stdlib.Blob.empty, encrypted = Stdlib.Blob.empty, transcript = Stdlib.Blob.empty,
+        let flight = Stdlib.__Tls13ServerHandshake.Flight { hello = Stdlib.Bytes.empty, encrypted = Stdlib.Bytes.empty, transcript = Stdlib.Bytes.empty,
           handshakeReceive = keys, handshakeSend = keys, clientFinished = secret, applicationReceive = keys, applicationSend = keys, protocol = "h2", secrets = secrets } in
-        let result = Stdlib.__Tls13ServerTcp.__finished(connection, signals, (now + 10000s64), flight, keys, Stdlib.Blob.empty, Stdlib.Blob.empty, 0s64) |> Stdlib.Result.andThen (fun accepted ->
+        let result = Stdlib.__Tls13ServerTcp.__finished(connection, signals, (now + 10000s64), flight, keys, Stdlib.Bytes.empty, Stdlib.Bytes.empty, 0s64) |> Stdlib.Result.andThen (fun accepted ->
           let transport = Stdlib.__Tls13ServerTcp.transport(connection, signals, None, accepted) in
           let received = transport.read () in
           Stdlib.__HttpTransport.close(transport)
-          received |> Stdlib.Result.map (fun bytes -> Stdlib.Blob.toList(bytes) == Stdlib.Blob.toList(data))) in
+          received |> Stdlib.Result.map (fun bytes -> Stdlib.Bytes.toList(bytes) == Stdlib.Bytes.toList(data))) in
         Stdlib.__Network.closeTcp(connection)
         Stdlib.Stream.close(incoming)
         result)) in

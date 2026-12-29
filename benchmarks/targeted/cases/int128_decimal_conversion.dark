@@ -3,6 +3,6 @@ let benchmark (remaining: Int64) (checksum: Int64) : Int64 =
     if remaining <= 0s64 then checksum
     else
         match Stdlib.Int128.parse ("-170141183460469231731687303715884105728") with
-        | Ok (value) -> benchmark((remaining - 1s64), (checksum + Stdlib.String.__byteLength (Stdlib.Int128.toString (value))))
+        | Ok (value) -> benchmark((remaining - 1s64), (checksum + Stdlib.String.__byteLength (Stdlib.display (value))))
         | Error (_) -> -1s64
 benchmark((__ITERATIONS__L), (0s64))

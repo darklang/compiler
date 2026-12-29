@@ -28,11 +28,11 @@ let __split(fields: List<(String * String)>, request: Bool, trailer: Bool, pseud
       if trailer || regular != [] || Stdlib.Bool.not(permitted) ||
          Stdlib.Option.isSome(Stdlib.__Http2Fields.__find(pseudo, name)) then
         Error("Invalid HTTP/2 pseudo-header")
-      else Stdlib.__Http2Fields.__split(rest, request, trailer, Stdlib.List.push(pseudo, (name, value)), regular)
+      else Stdlib.__Http2Fields.__split(rest, request, trailer, Stdlib.List.prepend(pseudo, (name, value)), regular)
     else if Stdlib.Bool.not(Stdlib.__HttpWire.__tokenValid(name, 0, Stdlib.String.__byteLength(name))) ||
             Stdlib.__Http2Fields.__connectionSpecific(name) || (name == "te" && value != "trailers") then
       Error("Forbidden HTTP/2 header field")
-    else Stdlib.__Http2Fields.__split(rest, request, trailer, pseudo, Stdlib.List.push(regular, (name, value)))
+    else Stdlib.__Http2Fields.__split(rest, request, trailer, pseudo, Stdlib.List.prepend(regular, (name, value)))
 
 let request(fields: List<(String * String)>): Stdlib.Result.Result<Stdlib.__Http2Fields.RequestHead, String> =
   match Stdlib.__Http2Fields.__split(fields, true, false, [], []) with
@@ -95,9 +95,9 @@ let __outgoing(headers: List<(String * String)>): Stdlib.Result.Result<List<(Str
     else
       match Stdlib.__Http2Fields.__outgoing(rest) with
       | Error(message) -> Error(message)
-      | Ok(fields) -> Ok(Stdlib.List.push(fields, (lower, value)))
+      | Ok(fields) -> Ok(Stdlib.List.prepend(fields, (lower, value)))
 
-let requestFields(method: String, url: Stdlib.__HttpWire.Url, headers: List<(String * String)>, body: Blob): Stdlib.Result.Result<List<(String * String)>, String> =
+let requestFields(method: String, url: Stdlib.__HttpWire.Url, headers: List<(String * String)>, body: Bytes): Stdlib.Result.Result<List<(String * String)>, String> =
   match Stdlib.__Http2Fields.__outgoing(headers) with
   | Error(message) -> Error(message)
   | Ok(fields) ->
@@ -106,7 +106,7 @@ let requestFields(method: String, url: Stdlib.__HttpWire.Url, headers: List<(Str
       Error("Managed HTTP/2 request header cannot be overridden")
     else Ok([(":method", method), (":scheme", url.scheme), (":authority", url.authority),
               (":path", url.target)] @ fields @
-              [("content-length", Stdlib.Int64.toString(Stdlib.Blob.__byteLength(body)))])
+              [("content-length", Stdlib.Int64.__toString(Stdlib.__Bytes.__byteLength(body)))])
 
 let length(headers: List<(String * String)>): Stdlib.Result.Result<Stdlib.Option.Option<Int64>, String> =
   match Stdlib.__HttpWire.__contentLength(headers, None) with

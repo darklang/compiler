@@ -17,6 +17,10 @@ DARK_EQUIVALENT_SOURCE_HASHES = (
     "dark_explicit_integer_widths_sha256",
     "dark_constructor_patterns_sha256",
     "dark_integer_dict_keys_sha256",
+    "dark_shared_collection_names_sha256",
+    "dark_shared_numeric_text_names_sha256",
+    "dark_shared_negate_trait_sha256",
+    "dark_rebased_stdlib_traits_sha256",
 )
 
 

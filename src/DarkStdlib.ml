@@ -10,22 +10,6 @@ module M = StringOrder.Map
 let fn name typeParams paramTypes returnType : AST.moduleFunc =
   { AST.name; typeParams; paramTypes; returnType }
 
-let integerBitwiseFunctions typ =
-  [
-    fn "bitwiseAnd" [] [ typ; typ ] typ;
-    fn "bitwiseOr" [] [ typ; typ ] typ;
-    fn "bitwiseXor" [] [ typ; typ ] typ;
-    fn "shiftLeft" [] [ typ; typ ] typ;
-    fn "shiftRight" [] [ typ; typ ] typ;
-    fn "bitwiseNot" [] [ typ ] typ;
-  ]
-
-let integerBitwiseModule name typ : AST.moduleDef =
-  {
-    AST.name = "Darklang.Stdlib." ^ name;
-    functions = integerBitwiseFunctions typ;
-  }
-
 (*
    Helper to create Result<T, String> type
 *)
@@ -45,8 +29,7 @@ let boolIntrinsicModule : AST.moduleDef =
 let int64IntrinsicModule : AST.moduleDef =
   {
     AST.name = "Darklang.Stdlib.Int64";
-    functions =
-      integerBitwiseFunctions TInt64 @ [ fn "toFloat64" [] [ TInt64 ] TFloat64 ];
+    functions = [ fn "toFloat64" [] [ TInt64 ] TFloat64 ];
   }
 
 (*
@@ -58,7 +41,6 @@ let floatIntrinsicModule : AST.moduleDef =
     functions =
       [
         fn "sqrt" [] [ TFloat64 ] TFloat64;
-        fn "negate" [] [ TFloat64 ] TFloat64;
         fn "__toBits" [] [ TFloat64 ] TUInt64;
         fn "__toInt64Unchecked" [] [ TFloat64 ] TInt64;
       ];
@@ -380,14 +362,7 @@ let rawMemoryIntrinsics =
 let allModules =
   [
     boolIntrinsicModule;
-    integerBitwiseModule "Int8" TInt8;
-    integerBitwiseModule "Int16" TInt16;
-    integerBitwiseModule "Int32" TInt32;
     int64IntrinsicModule;
-    integerBitwiseModule "UInt8" TUInt8;
-    integerBitwiseModule "UInt16" TUInt16;
-    integerBitwiseModule "UInt32" TUInt32;
-    integerBitwiseModule "UInt64" TUInt64;
     floatIntrinsicModule;
     cliIntrinsicModule;
     posixIntrinsicModule;
@@ -400,7 +375,7 @@ let allModules =
 
 (*
    Build the module registry from all modules
-   Maps qualified function names (e.g., "Darklang.Stdlib.Int64.add") to their definitions
+   Maps qualified function names (e.g., "Darklang.Stdlib.Add.add") to their definitions
    Add raw memory intrinsics directly (no module prefix)
 *)
 let buildModuleRegistry () =

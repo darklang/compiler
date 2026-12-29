@@ -35,8 +35,8 @@ Stdlib.Cli.UI.Prompt.confirm("Continue?") = stdout="false\n" stderr="" stdin=clo
 (let choice = Stdlib.Cli.UI.Prompt.select("Pick", ["alpha", "beta"]) in let unread = Builtin.stdinReadLine() in Stdlib.Option.isNone(choice) && unread == "2") = stdout="true\n" stderr="" stdin="2\n" exact_bytes=true
 Stdlib.Option.isNone(Stdlib.Cli.UI.Prompt.select("Pick", ["alpha", "beta"])) = stdout="true\n" stderr="" stdin=closed exact_bytes=true
 
-Stdlib.Cli.UI.Spinner.run("Working", (fun () -> 7s64)) = stdout="Working... \u001b[32mdone\u001b[0m\n7\n" stderr="" exact_bytes=true
-Stdlib.Cli.UI.Spinner.run("Working", (fun () -> let _ = Builtin.crash("boom") in 0s64)) = exit=1 stdout="Working... " stderr="boom" exact_bytes=true
+Stdlib.Cli.UI.Spinner.__run("Working", (fun () -> 7s64)) = stdout="Working... \u001b[32mdone\u001b[0m\n7\n" stderr="" exact_bytes=true
+Stdlib.Cli.UI.Spinner.__run("Working", (fun () -> let _ = Builtin.crash("boom") in 0s64)) = exit=1 stdout="Working... " stderr="boom" exact_bytes=true
 
 (let _ = Stdlib.Cli.UI.Table.print(["Name", "Value"], [["e\u0301", "x"], ["long"]]) in ()) = stdout="\u001b[1mName  Value\u001b[0m\n----  -----\né     x    \nlong       \n" stderr="" exact_bytes=true
 (let _ = Stdlib.Cli.UI.Table.print(["G"], [["🇺🇸"], ["가"], ["1️⃣"]]) in ()) = stdout="\u001b[1mG\u001b[0m\n-\n🇺🇸\n가\n1️⃣\n" stderr="" exact_bytes=true

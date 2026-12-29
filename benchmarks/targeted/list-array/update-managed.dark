@@ -5,7 +5,7 @@ let total (xs: List<List<Int64>>) : Int64 =
 let check (size: Int64) : Int64 =
   let row = Stdlib.List.range(1s64, 32s64) in
   let xs = Stdlib.List.repeat(size, row) in
-  match Stdlib.List.setAt(xs, 1s64, (Stdlib.List.push(row, 0s64))) with
+  match Stdlib.List.setAt(xs, 1s64, (Stdlib.List.prepend(row, 0s64))) with
   | Ok(ys) -> total(xs) + 2s64 * total(ys)
   | Error(_) -> -1s64
 

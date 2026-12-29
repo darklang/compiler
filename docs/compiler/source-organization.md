@@ -73,8 +73,8 @@ A package implemented in several files keeps its main file at the package
 path and its fragments in the matching directory. For example,
 `packages/darklang/stdlib/list.dark` contains the public List API, while
 `packages/darklang/stdlib/list/__skewList.dark` and `__listArray.dark` extend that same package.
-`packages/darklang/stdlib/list/sortByComparatorHelpers.dark` is a genuine nested interpreter
-module, so it retains a normal filename.
+`packages/darklang/stdlib/list/__sortByComparatorHelpers.dark` contains the
+compiler-private nested comparator module.
 
 Use `__` at the start of a filename for compiler-only support or private
 implementation fragments, including generated tables. This is a source

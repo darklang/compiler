@@ -77,12 +77,12 @@ match Stdlib.Cli.FileSystem.readFile("{ca_cert}") with
   match Stdlib.__Tls13Client.parsePemBundle(pem) with
   | Error(message) -> Stdlib.printLine(message)
   | Ok(roots) ->
-    match Stdlib.HttpClient.__streamTrustedWithRoots(roots, "GET", "https://localhost:{port}/", [], Stdlib.Blob.empty) with
+    match Stdlib.HttpClient.__streamTrustedWithRoots(roots, "GET", "https://localhost:{port}/", [], Stdlib.__Bytes.empty) with
     | Error(_) -> Stdlib.printLine("Stream request failed")
     | Ok(response) ->
-      let bytes = Stdlib.Stream.toBlob(response.body) in
+      let bytes = Stdlib.Stream.__toBlob(response.body) in
       let _ = Stdlib.Stream.close(response.body) in
-      match Stdlib.Blob.toString(bytes) with
+      match Stdlib.__Bytes.toString(bytes) with
       | Ok(body) ->
         if response.statusCode == 200 && body == "hello world" then Stdlib.printLine("STREAM OK")
         else Stdlib.printLine("Unexpected stream body")

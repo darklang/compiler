@@ -24,7 +24,7 @@ let generateListHelper (n: Int64) (x: Int64) (acc: List<Int64>) : List<Int64> =
     else
         let nextX = (x * 1103515245s64 + 12345s64) % 2147483648s64 in
         let value = nextX % 10000s64 in
-        generateListHelper((n - 1s64), nextX, (Stdlib.List.push(acc, value)))
+        generateListHelper((n - 1s64), nextX, (Stdlib.List.prepend(acc, value)))
 
 let generateList (n: Int64) (seed: Int64) : List<Int64> =
     generateListHelper(n, seed, [])
@@ -47,4 +47,4 @@ let benchmarkArg (index: Int64) : Int64 =
 
 let arr = generateList((benchmarkArg(0s64)), (benchmarkArg(1s64))) in
 let sortedArr = quicksort(arr) in
-Builtin.printLine (Stdlib.Int64.toString (checksum(sortedArr)))
+Builtin.printLine (Stdlib.display (checksum(sortedArr)))

@@ -36,12 +36,12 @@ let workloads =
   let row i = Printf.sprintf "%d,row %d,x" (i + 1) (i + 1) in
   let length = String.length (String.concat "\n" (List.init 4000 row)) in
   let shrink =
-    {|let row (i: Int64) : String = Stdlib.Int64.toString(i) + ",row " + Stdlib.Int64.toString(i) + ",x"
+    {|let row (i: Int64) : String = Stdlib.display(i) + ",row " + Stdlib.display(i) + ",x"
 let rows (n: Int64) (acc: List<String>) : List<String> =
-  if n == 0s64 then acc else rows(n - 1s64, Stdlib.List.push(acc, row(n)))
+  if n == 0s64 then acc else rows(n - 1s64, Stdlib.List.prepend(acc, row(n)))
 let shrink (text: String) : Int64 =
-  Stdlib.String.byteLength(Stdlib.List.fold(Stdlib.List.range(1s64, 1000s64), text, fun acc _ ->
-    Stdlib.String.byteSlice(acc, 17s64, Stdlib.String.byteLength(acc))))
+  Stdlib.String.__byteLength(Stdlib.List.fold(Stdlib.List.range(1s64, 1000s64), text, fun acc _ ->
+    Stdlib.String.__sliceBytes(acc, 17s64, Stdlib.String.__byteLength(acc))))
 let text = Stdlib.String.join(rows(4000s64, []), "\n") in
 let rounds = match Stdlib.Cli.__Args.int64(0s64) with | Ok(n) -> n | Error(message) -> Builtin.crash(message) in
 Stdlib.List.fold(Stdlib.List.range(1s64, rounds), 0s64, fun total _ -> total + shrink(text))
@@ -54,7 +54,7 @@ let size (i: Int64) : Int64 = 5000s64 + (i * 7919s64) % 60000s64
 let rounds = match Stdlib.Cli.__Args.int64(0s64) with | Ok(n) -> n | Error(message) -> Builtin.crash(message) in
 Stdlib.List.fold(Stdlib.List.range(1s64, rounds * 100s64), 0s64, fun total i ->
   let text = filler("xy", size(i)) in
-  total + Stdlib.Bytes.length(Stdlib.Blob.fromString(text + "z")))
+  total + Stdlib.Bytes.length(Stdlib.Utf8.encode(text + "z")))
 |}
   in
   let blobLength n =
@@ -67,8 +67,8 @@ Stdlib.List.fold(Stdlib.List.range(1s64, rounds * 100s64), 0s64, fun total i ->
 let round (r: Int64) : Int64 =
   let big = filler("q", 10000s64 + r * 13s64) in
   let d = Stdlib.List.fold(Stdlib.List.range(1s64, 2000s64), Stdlib.Dict.empty, fun acc i ->
-    Stdlib.Dict.set(acc, Stdlib.Int64.toString(i), filler("v", i % 300s64))) in
-  let xs = Stdlib.List.map(Stdlib.List.range(1s64, 20000s64), fun x -> Stdlib.String.byteLength(big) + x) in
+    Stdlib.Dict.set(acc, Stdlib.display(i), filler("v", i % 300s64))) in
+  let xs = Stdlib.List.map(Stdlib.List.range(1s64, 20000s64), fun x -> Stdlib.String.__byteLength(big) + x) in
   Stdlib.Dict.size(d) + Stdlib.List.length(Stdlib.List.filter(xs, fun x -> x % 2s64 == 0s64))
 let rounds = match Stdlib.Cli.__Args.int64(0s64) with | Ok(n) -> n | Error(message) -> Builtin.crash(message) in
 Stdlib.List.fold(Stdlib.List.range(1s64, rounds * 4s64), 0s64, fun total r -> total + round(r))
@@ -126,7 +126,7 @@ let ask address requests body =
 let serverSource =
   {|
 let handler (req: Stdlib.Http.Request) : Stdlib.Http.Response =
-  Stdlib.Http.responseWithText(200s64, Stdlib.Int64.toString(Stdlib.Bytes.length(req.body)))
+  Stdlib.Http.responseWithText(200s64, Stdlib.display(Stdlib.Bytes.length(req.body)))
 
 match Stdlib.Cli.__Args.int64(0s64) with
 | Ok(port) ->

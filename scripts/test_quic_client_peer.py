@@ -20,7 +20,7 @@ from test_quic_tls_peer import certificates
 ROOT = Path(__file__).resolve().parents[1]
 DARK = """// client.dark - Exercise the production QUIC client handshake and owned socket cleanup.
 let run () : Unit =
-  match Stdlib.Blob.fromHex("@ROOT@"), Stdlib.Cli.__Args.get(0),
+  match Stdlib.__Bytes.fromHex("@ROOT@"), Stdlib.Cli.__Args.get(0),
     Stdlib.Cli.__Args.get(1) |> Stdlib.Result.andThen (fun text -> Stdlib.Int64.parse(text) |> Stdlib.Result.mapError (fun _error -> "port")) with
   | Ok(root), Ok(mode), Ok(port) ->
     let peer = Stdlib.__Datagram.Endpoint { address = [127s64,0s64,0s64,1s64], port = port } in

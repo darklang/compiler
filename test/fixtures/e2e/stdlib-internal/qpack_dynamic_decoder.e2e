@@ -1,5 +1,5 @@
 // qpack_dynamic_decoder.e2e - Dynamic instructions, blocked sections, eviction and indexing.
-let bytes (hex: String) : Blob = Stdlib.Blob.fromHex(hex) |> Stdlib.Result.withDefault(Stdlib.Blob.empty)
+let bytes (hex: String) : Bytes = Stdlib.Base16.decode(hex) |> Stdlib.Result.withDefault(Stdlib.Bytes.empty)
 let table (hex: String) : Stdlib.Result.Result<Stdlib.__QpackDecoder.State, String> = Stdlib.__QpackDecoder.create(64s64) |> Stdlib.Result.andThen (fun state -> Stdlib.__QpackDecoder.feed(state, (bytes(hex)))) |> Stdlib.Result.map (fun received -> received.state)
 let decoded (state: Stdlib.__QpackDecoder.State) (hex: String) : Stdlib.Result.Result<List<(String * String)>, String> =
   Stdlib.__QpackDecoder.decode(state, (bytes(hex))) |> Stdlib.Result.andThen (fun section -> match section with | Decoded(fields) -> Ok(fields.fields) | Blocked(_) -> Error("Blocked"))
@@ -26,5 +26,5 @@ table("3F2141780179") |> Stdlib.Result.andThen (fun state -> decoded(state, "02"
 table("3F2141780179") |> Stdlib.Result.andThen (fun state -> decoded(state, "000021FF00")) = Error("Invalid UTF-8 in HTTP header")
 table("3FFFFFFFFFFFFFFFFFFF7F") |> Stdlib.Result.map (fun state -> state.capacity) = Error("QPACK integer overflow")
 table("3F21417801794161016241780179") |> Stdlib.Result.andThen (fun state -> decoded(state, "040080")) = Ok([("x", "y")])
-Stdlib.__QpackDecoder.acknowledge(128s64) |> Stdlib.Blob.toHex = "FF01"
-Stdlib.__QpackDecoder.cancel(64s64) |> Stdlib.Blob.toHex = "7F01"
+Stdlib.__QpackDecoder.acknowledge(128s64) |> Stdlib.Base16.encode = "FF01"
+Stdlib.__QpackDecoder.cancel(64s64) |> Stdlib.Base16.encode = "7F01"

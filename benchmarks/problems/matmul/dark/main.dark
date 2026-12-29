@@ -10,7 +10,7 @@ let generateMatrixValues (remaining: Int64) (index: Int64) (seed: Int64) (values
     if remaining <= 0s64 then values
     else
         let next = nextRand(seed) in
-        generateMatrixValues((remaining - 1s64), (index + 1s64), next, (Stdlib.Dict.setOverridingDuplicates(values, index, (next % 100s64))))
+        generateMatrixValues((remaining - 1s64), (index + 1s64), next, (Stdlib.Dict.set(values, index, (next % 100s64))))
 
 let matrixValue (values: Dict<Int64, Int64>) (index: Int64) : Int64 =
     match Stdlib.Dict.get(values, index) with
@@ -30,7 +30,7 @@ let multiplyCells (a: Dict<Int64, Int64>) (b: Dict<Int64, Int64>) (n: Int64) (i:
     else
         let cell = dotCell(a, b, n, i, j, 0s64, 0s64) in
         let index = i * n + j in
-        let updated = Stdlib.Dict.setOverridingDuplicates(result, index, cell) in
+        let updated = Stdlib.Dict.set(result, index, cell) in
         multiplyCells(a, b, n, i, (j + 1s64), updated)
 
 let checksumCells (result: Dict<Int64, Int64>) (total: Int64) (index: Int64) (acc: Int64) : Int64 =
@@ -50,4 +50,4 @@ let benchmarkArg (index: Int64) : Int64 =
     | Ok(value) -> value
     | Error(message) -> Builtin.crash(message)
 
-Builtin.printLine (Stdlib.Int64.toString (matmulChecksum (benchmarkArg(0s64))))
+Builtin.printLine (Stdlib.display (matmulChecksum (benchmarkArg(0s64))))

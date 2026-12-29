@@ -1,105 +1,105 @@
-Stdlib.Int128.absoluteValue(-5s128) = 5s128
-Stdlib.Int128.absoluteValue(5s128) = 5s128
+Stdlib.abs(-5s128) = 5s128
+Stdlib.abs(5s128) = 5s128
 
-Stdlib.Int128.absoluteValue(-170141183460469231731687303715884105728s128) = -170141183460469231731687303715884105728s128
-Stdlib.Int128.max(5s128, 6s128) = 6s128
-Stdlib.Int128.max(10s128, 1s128) = 10s128
-Stdlib.Int128.max(-5s128, 6s128) = 6s128
+Stdlib.abs(-170141183460469231731687303715884105728s128) = -170141183460469231731687303715884105728s128
+Stdlib.max(5s128, 6s128) = 6s128
+Stdlib.max(10s128, 1s128) = 10s128
+Stdlib.max(-5s128, 6s128) = 6s128
 
-Stdlib.Int128.max(170141183460469231731687303715884105727s128, -170141183460469231731687303715884105728s128) =
+Stdlib.max(170141183460469231731687303715884105727s128, -170141183460469231731687303715884105728s128) =
   170141183460469231731687303715884105727s128
 
-Stdlib.Int128.min(5s128, 6s128) = 5s128
-Stdlib.Int128.min(50s128, -10s128) = -10s128
-Stdlib.Int128.min(-5s128, 6s128) = -5s128
+Stdlib.min(5s128, 6s128) = 5s128
+Stdlib.min(50s128, -10s128) = -10s128
+Stdlib.min(-5s128, 6s128) = -5s128
 
-Stdlib.Int128.min(170141183460469231731687303715884105727s128, -170141183460469231731687303715884105728s128) =
+Stdlib.min(170141183460469231731687303715884105727s128, -170141183460469231731687303715884105728s128) =
   -170141183460469231731687303715884105728s128
 
-Stdlib.Int128.clamp(-5s128, -2s128, 5s128) = -2s128
-Stdlib.Int128.clamp(-3s128, -2s128, 1s128) = -2s128
-Stdlib.Int128.clamp(-5s128, 1s128, 1s128) = 1s128
-Stdlib.Int128.clamp(1s128, 2s128, 1s128) = 1s128
-Stdlib.Int128.clamp(3s128, 0s128, 2s128) = 2s128
-Stdlib.Int128.clamp(-100s128, 0s128, 0s128) = 0s128
-Stdlib.Int128.clamp(100s128, 0s128, 0s128) = 0s128
-Stdlib.Int128.clamp(-100s128, 0s128, -1s128) = -1s128
-Stdlib.Int128.clamp(100s128, 0s128, -1s128) = 0s128
-Stdlib.Int128.clamp(-100s128, -1s128, 0s128) = -1s128
-Stdlib.Int128.clamp(-100s128, 1s128, 0s128) = 0s128
-Stdlib.Int128.clamp(100s128, 1s128, 0s128) = 1s128
+Stdlib.clamp(-5s128, -2s128, 5s128) = -2s128
+Stdlib.clamp(-3s128, -2s128, 1s128) = -2s128
+Stdlib.clamp(-5s128, 1s128, 1s128) = 1s128
+Stdlib.clamp(1s128, 2s128, 1s128) = 1s128
+Stdlib.clamp(3s128, 0s128, 2s128) = 2s128
+Stdlib.clamp(-100s128, 0s128, 0s128) = 0s128
+Stdlib.clamp(100s128, 0s128, 0s128) = 0s128
+Stdlib.clamp(-100s128, 0s128, -1s128) = -1s128
+Stdlib.clamp(100s128, 0s128, -1s128) = 0s128
+Stdlib.clamp(-100s128, -1s128, 0s128) = -1s128
+Stdlib.clamp(-100s128, 1s128, 0s128) = 0s128
+Stdlib.clamp(100s128, 1s128, 0s128) = 1s128
 
-Stdlib.Int128.negate(-5s128) = 5s128
-Stdlib.Int128.negate(5s128) = -5s128
-Stdlib.Int128.negate(0s128) = 0s128
-Stdlib.Int128.negate(-0s128) = 0s128
+Stdlib.Negate.negate(-5s128) = 5s128
+Stdlib.Negate.negate(5s128) = -5s128
+Stdlib.Negate.negate(0s128) = 0s128
+Stdlib.Negate.negate(-0s128) = 0s128
 
-Stdlib.Int128.negate(-170141183460469231731687303715884105728s128) = -170141183460469231731687303715884105728s128
-Stdlib.Int128.remainder(15s128, 6s128) = Stdlib.Result.Result.Ok(3s128)
-Stdlib.Int128.remainder(20s128, 8s128) = Stdlib.Result.Result.Ok(4s128)
-Stdlib.Int128.remainder(-20s128, 8s128) = Stdlib.Result.Result.Ok(-4s128)
-Stdlib.Int128.remainder(-20s128, -8s128) = Stdlib.Result.Result.Ok(-4s128)
-Stdlib.Int128.remainder(-15s128, 6s128) = Stdlib.Result.Result.Ok(-3s128)
-Stdlib.Int128.remainder(5s128, 0s128) = Stdlib.Result.Result.Error("Cannot divide by 0")
-Stdlib.Int128.add(10s128, 9s128) = 19s128
-Stdlib.Int128.add(88s128, 9s128) = 97s128
-Stdlib.Int128.add(-1s128, 2s128) = 1s128
-Stdlib.Int128.add(1s128, 0s128) = 1s128
-Stdlib.Int128.add(-55s128, 55s128) = 0s128
-Stdlib.Int128.add(55s128, 55s128) = 110s128
-Stdlib.Int128.add(9223372036854775807s128, 2s128) = 9223372036854775809s128
+Stdlib.Negate.negate(-170141183460469231731687303715884105728s128) = -170141183460469231731687303715884105728s128
+Stdlib.Int128.__remainder(15s128, 6s128) = Stdlib.Result.Result.Ok(3s128)
+Stdlib.Int128.__remainder(20s128, 8s128) = Stdlib.Result.Result.Ok(4s128)
+Stdlib.Int128.__remainder(-20s128, 8s128) = Stdlib.Result.Result.Ok(-4s128)
+Stdlib.Int128.__remainder(-20s128, -8s128) = Stdlib.Result.Result.Ok(-4s128)
+Stdlib.Int128.__remainder(-15s128, 6s128) = Stdlib.Result.Result.Ok(-3s128)
+Stdlib.Int128.__remainder(5s128, 0s128) = Stdlib.Result.Result.Error("Cannot divide by 0")
+Stdlib.Add.add(10s128, 9s128) = 19s128
+Stdlib.Add.add(88s128, 9s128) = 97s128
+Stdlib.Add.add(-1s128, 2s128) = 1s128
+Stdlib.Add.add(1s128, 0s128) = 1s128
+Stdlib.Add.add(-55s128, 55s128) = 0s128
+Stdlib.Add.add(55s128, 55s128) = 110s128
+Stdlib.Add.add(9223372036854775807s128, 2s128) = 9223372036854775809s128
 
-Stdlib.Int128.add(170141183460469231731687303715884105726s128, 4s128) = -170141183460469231731687303715884105726s128
-Stdlib.Int128.subtract(10s128, 9s128) = 1s128
-Stdlib.Int128.subtract(88s128, 9s128) = 79s128
-Stdlib.Int128.subtract(0s128, 1s128) = -1s128
-Stdlib.Int128.subtract(1s128, 0s128) = 1s128
-Stdlib.Int128.subtract(-55s128, -55s128) = 0s128
+Stdlib.Add.add(170141183460469231731687303715884105726s128, 4s128) = -170141183460469231731687303715884105726s128
+Stdlib.Subtract.subtract(10s128, 9s128) = 1s128
+Stdlib.Subtract.subtract(88s128, 9s128) = 79s128
+Stdlib.Subtract.subtract(0s128, 1s128) = -1s128
+Stdlib.Subtract.subtract(1s128, 0s128) = 1s128
+Stdlib.Subtract.subtract(-55s128, -55s128) = 0s128
 
-Stdlib.Int128.subtract(-55s128, 170141183460469231731687303715884105726s128) = 170141183460469231731687303715884105675s128
-Stdlib.Int128.multiply(8s128, 8s128) = 64s128
-Stdlib.Int128.multiply(1s128, 0s128) = 0s128
+Stdlib.Subtract.subtract(-55s128, 170141183460469231731687303715884105726s128) = 170141183460469231731687303715884105675s128
+Stdlib.Multiply.multiply(8s128, 8s128) = 64s128
+Stdlib.Multiply.multiply(1s128, 0s128) = 0s128
 
-Stdlib.Int128.divide(10s128, 5s128) = 2s128
-Stdlib.Int128.divide(17s128, 3s128) = 5s128
-Stdlib.Int128.divide(-8s128, 5s128) = -1s128
-Stdlib.Int128.divide(0s128, 1s128) = 0s128
+Stdlib.Divide.divide(10s128, 5s128) = 2s128
+Stdlib.Divide.divide(17s128, 3s128) = 5s128
+Stdlib.Divide.divide(-8s128, 5s128) = -1s128
+Stdlib.Divide.divide(0s128, 1s128) = 0s128
 
-Stdlib.Int128.divide(1s128, 0s128) = error="Cannot divide by 0"
-Stdlib.Int128.divide(-170141183460469231731687303715884105728s128, -1s128) = -170141183460469231731687303715884105728s128
-Stdlib.Int128.greaterThan(20s128, 1s128) = true
+Stdlib.Divide.divide(1s128, 0s128) = error="Cannot divide by 0"
+Stdlib.Divide.divide(-170141183460469231731687303715884105728s128, -1s128) = -170141183460469231731687303715884105728s128
+Stdlib.Int128.__greaterThan(20s128, 1s128) = true
 
-Stdlib.Int128.greaterThan(20s128, 170141183460469231731687303715884105727s128) = false
+Stdlib.Int128.__greaterThan(20s128, 170141183460469231731687303715884105727s128) = false
 
-Stdlib.Int128.greaterThanOrEqualTo(0s128, 1s128) = false
-Stdlib.Int128.greaterThanOrEqualTo(1s128, 0s128) = true
-Stdlib.Int128.greaterThanOrEqualTo(6s128, 1s128) = true
-Stdlib.Int128.greaterThanOrEqualTo(6s128, 8s128) = false
-Stdlib.Int128.greaterThanOrEqualTo(-5s128, -20s128) = true
-Stdlib.Int128.greaterThanOrEqualTo(-20s128, -1s128) = false
-Stdlib.Int128.greaterThanOrEqualTo(-20s128, -20s128) = true
+Stdlib.Int128.__greaterThanOrEqualTo(0s128, 1s128) = false
+Stdlib.Int128.__greaterThanOrEqualTo(1s128, 0s128) = true
+Stdlib.Int128.__greaterThanOrEqualTo(6s128, 1s128) = true
+Stdlib.Int128.__greaterThanOrEqualTo(6s128, 8s128) = false
+Stdlib.Int128.__greaterThanOrEqualTo(-5s128, -20s128) = true
+Stdlib.Int128.__greaterThanOrEqualTo(-20s128, -1s128) = false
+Stdlib.Int128.__greaterThanOrEqualTo(-20s128, -20s128) = true
 
-Stdlib.Int128.greaterThanOrEqualTo(-170141183460469231731687303715884105728s128, -20s128) = false
+Stdlib.Int128.__greaterThanOrEqualTo(-170141183460469231731687303715884105728s128, -20s128) = false
 
-Stdlib.Int128.lessThanOrEqualTo(6s128, 8s128) = true
-Stdlib.Int128.lessThanOrEqualTo(10s128, 1s128) = false
-Stdlib.Int128.lessThanOrEqualTo(0s128, 1s128) = true
-Stdlib.Int128.lessThanOrEqualTo(1s128, 0s128) = false
+Stdlib.Int128.__lessThanOrEqualTo(6s128, 8s128) = true
+Stdlib.Int128.__lessThanOrEqualTo(10s128, 1s128) = false
+Stdlib.Int128.__lessThanOrEqualTo(0s128, 1s128) = true
+Stdlib.Int128.__lessThanOrEqualTo(1s128, 0s128) = false
 
-Stdlib.Int128.lessThan(
+Stdlib.Int128.__lessThan(
   -170141183460469231731687303715884105728s128,
   170141183460469231731687303715884105727s128) = true
 
-Stdlib.Int128.lessThan(6s128, 8s128) = true
-Stdlib.Int128.lessThan(10s128, 1s128) = false
-Stdlib.Int128.lessThan(0s128, 1s128) = true
-Stdlib.Int128.lessThan(1s128, 0s128) = false
+Stdlib.Int128.__lessThan(6s128, 8s128) = true
+Stdlib.Int128.__lessThan(10s128, 1s128) = false
+Stdlib.Int128.__lessThan(0s128, 1s128) = true
+Stdlib.Int128.__lessThan(1s128, 0s128) = false
 
-Stdlib.Int128.toString(0s128) = "0"
-Stdlib.Int128.toString(1s128) = "1"
-Stdlib.Int128.toString(-1s128) = "-1"
-Stdlib.Int128.toString(-170141183460469231731687303715884105728s128) = "-170141183460469231731687303715884105728"
-Stdlib.Int128.toString(170141183460469231731687303715884105727s128) = "170141183460469231731687303715884105727"
+Stdlib.display(0s128) = "0"
+Stdlib.display(1s128) = "1"
+Stdlib.display(-1s128) = "-1"
+Stdlib.display(-170141183460469231731687303715884105728s128) = "-170141183460469231731687303715884105728"
+Stdlib.display(170141183460469231731687303715884105727s128) = "170141183460469231731687303715884105727"
 
 Stdlib.Int128.mod(15s128, 5s128) = 0s128
 Stdlib.Int128.mod(0s128, 15s128) = 0s128
@@ -111,30 +111,30 @@ Stdlib.Int128.mod(5s128, 0s128) = error="Cannot take the remainder of a division
 
 Stdlib.Int128.parse("1Q") = Stdlib.Result.Result.Error(Stdlib.Int128.ParseError.BadFormat)
 
-Stdlib.Int128.bitwiseAnd(12s128, 10s128) = 8s128
-Stdlib.Int128.bitwiseAnd(0s128, 0s128) = 0s128
-Stdlib.Int128.bitwiseAnd((-1s128), 0s128) = 0s128
-Stdlib.Int128.bitwiseAnd((-1s128), (-1s128)) = -1s128
+Stdlib.BitwiseAnd.bitwiseAnd(12s128, 10s128) = 8s128
+Stdlib.BitwiseAnd.bitwiseAnd(0s128, 0s128) = 0s128
+Stdlib.BitwiseAnd.bitwiseAnd((-1s128), 0s128) = 0s128
+Stdlib.BitwiseAnd.bitwiseAnd((-1s128), (-1s128)) = -1s128
 
-Stdlib.Int128.bitwiseOr(12s128, 10s128) = 14s128
-Stdlib.Int128.bitwiseOr(0s128, 0s128) = 0s128
-Stdlib.Int128.bitwiseOr((-1s128), 0s128) = -1s128
+Stdlib.BitwiseOr.bitwiseOr(12s128, 10s128) = 14s128
+Stdlib.BitwiseOr.bitwiseOr(0s128, 0s128) = 0s128
+Stdlib.BitwiseOr.bitwiseOr((-1s128), 0s128) = -1s128
 
-Stdlib.Int128.bitwiseXor(12s128, 10s128) = 6s128
-Stdlib.Int128.bitwiseXor(0s128, 0s128) = 0s128
-Stdlib.Int128.bitwiseXor((-1s128), (-1s128)) = 0s128
+Stdlib.BitwiseXor.bitwiseXor(12s128, 10s128) = 6s128
+Stdlib.BitwiseXor.bitwiseXor(0s128, 0s128) = 0s128
+Stdlib.BitwiseXor.bitwiseXor((-1s128), (-1s128)) = 0s128
 
-Stdlib.Int128.bitwiseNot(0s128) = -1s128
-Stdlib.Int128.bitwiseNot (-1s128) = 0s128
-Stdlib.Int128.bitwiseNot(1s128) = -2s128
+Stdlib.BitwiseNot.bitwiseNot(0s128) = -1s128
+Stdlib.BitwiseNot.bitwiseNot (-1s128) = 0s128
+Stdlib.BitwiseNot.bitwiseNot(1s128) = -2s128
 
-Stdlib.Int128.shiftLeft(1s128, 2s128) = 4s128
-Stdlib.Int128.shiftLeft(0s128, 5s128) = 0s128
-Stdlib.Int128.shiftLeft(1s128, 0s128) = 1s128
-Stdlib.Int128.shiftLeft(5s128, 3s128) = 40s128
+Stdlib.ShiftLeft.shiftLeft(1s128, 2s128) = 4s128
+Stdlib.ShiftLeft.shiftLeft(0s128, 5s128) = 0s128
+Stdlib.ShiftLeft.shiftLeft(1s128, 0s128) = 1s128
+Stdlib.ShiftLeft.shiftLeft(5s128, 3s128) = 40s128
 
-Stdlib.Int128.shiftRight(8s128, 2s128) = 2s128
-Stdlib.Int128.shiftRight(0s128, 5s128) = 0s128
-Stdlib.Int128.shiftRight(1s128, 0s128) = 1s128
-Stdlib.Int128.shiftRight((-1s128), 1s128) = -1s128
-Stdlib.Int128.shiftRight(40s128, 3s128) = 5s128
+Stdlib.ShiftRight.shiftRight(8s128, 2s128) = 2s128
+Stdlib.ShiftRight.shiftRight(0s128, 5s128) = 0s128
+Stdlib.ShiftRight.shiftRight(1s128, 0s128) = 1s128
+Stdlib.ShiftRight.shiftRight((-1s128), 1s128) = -1s128
+Stdlib.ShiftRight.shiftRight(40s128, 3s128) = 5s128

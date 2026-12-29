@@ -10,21 +10,21 @@ type __InternalValueView = Int64
 type __InternalEnumObject = EnumNotObject | EnumNoFields | EnumOneField of String * Stdlib.Json.__InternalValueView | EnumManyFields of List<String>
 
 let __makeView(start: Int64, endIndex: Int64): Stdlib.Json.__InternalValueView =
-    Stdlib.Int64.bitwiseOr(Stdlib.Int64.shiftLeft(start, 32), endIndex)
+    Stdlib.Int64.__bitwiseOr(Stdlib.Int64.__shiftLeft(start, 32), endIndex)
 
 let __viewStart(view: Stdlib.Json.__InternalValueView): Int64 =
-    Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(view, 32), 2147483647)
+    Stdlib.Int64.__bitwiseAnd(Stdlib.Int64.__shiftRight(view, 32), 2147483647)
 
 let __viewEnd(view: Stdlib.Json.__InternalValueView): Int64 =
-    Stdlib.Int64.bitwiseAnd(view, 2147483647)
+    Stdlib.Int64.__bitwiseAnd(view, 2147483647)
 
 let __viewHasSingleField(view: Stdlib.Json.__InternalValueView): Bool = view < 0
 
 let __viewIsDuplicate(view: Stdlib.Json.__InternalValueView): Bool =
-    (Stdlib.Int64.bitwiseAnd(view, 2147483648)) != 0
+    (Stdlib.Int64.__bitwiseAnd(view, 2147483648)) != 0
 
 let __markDuplicate(view: Stdlib.Json.__InternalValueView): Stdlib.Json.__InternalValueView =
-    Stdlib.Int64.bitwiseOr(view, 2147483648)
+    Stdlib.Int64.__bitwiseOr(view, 2147483648)
 
 // A scan answers the index after what it read, or a negative number naming
 // the byte where the text stopped being JSON: `__failAt index`.
@@ -112,7 +112,7 @@ let __scanArray(source: String, index: Int64, length: Int64): Int64 =
         let scannedValue = Stdlib.Json.__scanValue(source, current, length) in
         if scannedValue < 0 then scannedValue
         else
-            let afterValue = Stdlib.Int64.bitwiseAnd(scannedValue, 4294967295) in
+            let afterValue = Stdlib.Int64.__bitwiseAnd(scannedValue, 4294967295) in
             let afterTrivia = Stdlib.Json.__skipTrivia(source, afterValue, length) in
             if afterTrivia < 0 then afterTrivia
             else if afterTrivia >= length then Stdlib.Json.__failAt(length)
@@ -127,7 +127,7 @@ let __scanArray(source: String, index: Int64, length: Int64): Int64 =
                         Stdlib.Json.__failAt(afterComma)
                     else
                         let rest = Stdlib.Json.__scanArray(source, afterComma, length) in
-                        if rest < 0 then rest else Stdlib.Int64.bitwiseAnd(rest, 4294967295)
+                        if rest < 0 then rest else Stdlib.Int64.__bitwiseAnd(rest, 4294967295)
                 else Stdlib.Json.__failAt(afterTrivia)
 
 let __scanObject(source: String, index: Int64, length: Int64): Int64 =
@@ -147,13 +147,13 @@ let __scanObject(source: String, index: Int64, length: Int64): Int64 =
                 let scannedValue = Stdlib.Json.__scanValue(source, colon + 1, length) in
                 if scannedValue < 0 then scannedValue
                 else
-                    let afterValue = Stdlib.Int64.bitwiseAnd(scannedValue, 4294967295) in
+                    let afterValue = Stdlib.Int64.__bitwiseAnd(scannedValue, 4294967295) in
                     let afterTrivia = Stdlib.Json.__skipTrivia(source, afterValue, length) in
                     if afterTrivia < 0 then afterTrivia
                     else if afterTrivia >= length then Stdlib.Json.__failAt(length)
                     else
                         let separator = __raw_get_byte(__string_to_rawptr(source), afterTrivia + 16) in
-                        if separator == 125 then Stdlib.Int64.bitwiseOr(afterTrivia + 1, 4611686018427387904)
+                        if separator == 125 then Stdlib.Int64.__bitwiseOr(afterTrivia + 1, 4611686018427387904)
                         else if separator == 44 then
                             let afterComma = Stdlib.Json.__skipTrivia(source, afterTrivia + 1, length) in
                             if afterComma < 0 then afterComma
@@ -162,7 +162,7 @@ let __scanObject(source: String, index: Int64, length: Int64): Int64 =
                                 Stdlib.Json.__failAt(afterComma)
                             else
                                 let rest = Stdlib.Json.__scanObject(source, afterComma, length) in
-                                if rest < 0 then rest else Stdlib.Int64.bitwiseAnd(rest, 4294967295)
+                                if rest < 0 then rest else Stdlib.Int64.__bitwiseAnd(rest, 4294967295)
                         else Stdlib.Json.__failAt(afterTrivia)
 
 // Decoders look inside text __parseRoot has already checked, so finding where a nested value
@@ -205,7 +205,7 @@ let __skipContainer(source: String, index: Int64, length: Int64, depth: Int64, i
             else Stdlib.Json.__skipContainer(source, after, length, depth, isObject, true, comma)
         else if byte == 93 || byte == 125 then
             if depth == 1 then
-                if isObject && content && Stdlib.Bool.not(comma) then Stdlib.Int64.bitwiseOr(index + 1, 4611686018427387904)
+                if isObject && content && Stdlib.Bool.not(comma) then Stdlib.Int64.__bitwiseOr(index + 1, 4611686018427387904)
                 else index + 1
             else Stdlib.Json.__skipContainer(source, index + 1, length, depth - 1, isObject, true, comma)
         else if byte == 91 || byte == 123 then
@@ -224,7 +224,7 @@ let __skipContainer(source: String, index: Int64, length: Int64, depth: Int64, i
 // them, and they theirs, so each byte was read once per container around it.
 // `ends` is a hash table by start: each 8-byte slot holds (start + 1) << 32 | end, bit 31 set
 // for an object with one field.
-type __Source = { text: String, ends: Blob }
+type __Source = { text: String, ends: Bytes }
 
 let __sourceOf(text: String, root: Stdlib.Json.__InternalValueView): Stdlib.Json.__Source =
     let length = Stdlib.String.__byteLength(text) in
@@ -233,7 +233,7 @@ let __sourceOf(text: String, root: Stdlib.Json.__InternalValueView): Stdlib.Json
     let table = __raw_alloc(16 + slots * 8) in
     let _ = __raw_write_word(table, 0, 1) in
     let _ = __raw_write_word(table, 8, slots * 8) in
-    let _ = Stdlib.Blob.__zeroBytes(table, 16, slots * 8) in
+    let _ = Stdlib.__Bytes.__zeroBytes(table, 16, slots * 8) in
     let byte = __raw_get_byte(__string_to_rawptr(text), start + 16) in
     let _ =
         if byte == 91 || byte == 123 then
@@ -271,12 +271,12 @@ let __indexContainer(text: String, table: RawPtr, mask: Int64, open: Int64, inde
             else Stdlib.Json.__indexContainer(text, table, mask, open, after, length, isObject, true, comma)
         else if byte == 93 || byte == 125 then
             let single = isObject && content && Stdlib.Bool.not(comma) in
-            let endIndex = if single then Stdlib.Int64.bitwiseOr(index + 1, 2147483648) else index + 1 in
-            let _ = Stdlib.Json.__storeEnd(table, mask, Stdlib.Json.__slotFor(open, mask), Stdlib.Int64.bitwiseOr(Stdlib.Int64.shiftLeft(open + 1, 32), endIndex)) in
-            if single then Stdlib.Int64.bitwiseOr(index + 1, 4611686018427387904) else index + 1
+            let endIndex = if single then Stdlib.Int64.__bitwiseOr(index + 1, 2147483648) else index + 1 in
+            let _ = Stdlib.Json.__storeEnd(table, mask, Stdlib.Json.__slotFor(open, mask), Stdlib.Int64.__bitwiseOr(Stdlib.Int64.__shiftLeft(open + 1, 32), endIndex)) in
+            if single then Stdlib.Int64.__bitwiseOr(index + 1, 4611686018427387904) else index + 1
         else if byte == 91 || byte == 123 then
             let nested = Stdlib.Json.__indexContainer(text, table, mask, index, index + 1, length, byte == 123, false, false) in
-            Stdlib.Json.__indexContainer(text, table, mask, open, Stdlib.Int64.bitwiseAnd(nested, 4294967295), length, isObject, true, comma)
+            Stdlib.Json.__indexContainer(text, table, mask, open, Stdlib.Int64.__bitwiseAnd(nested, 4294967295), length, isObject, true, comma)
         else if byte == 44 then
             Stdlib.Json.__indexContainer(text, table, mask, open, index + 1, length, isObject, content, true)
         else if byte == 47 then
@@ -286,22 +286,22 @@ let __indexContainer(text: String, table: RawPtr, mask: Int64, open: Int64, inde
         else Stdlib.Json.__indexContainer(text, table, mask, open, index + 1, length, isObject, true, comma)
 
 let __slotFor(start: Int64, mask: Int64): Int64 =
-    Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(start * -7046029254386353131, 32), mask)
+    Stdlib.Int64.__bitwiseAnd(Stdlib.Int64.__shiftRight(start * -7046029254386353131, 32), mask)
 
 let __storeEnd(table: RawPtr, mask: Int64, slot: Int64, entry: Int64): Int64 =
     if __raw_get<Int64>(table, 16 + slot * 8) == 0 then
         let _ = __raw_write_word(table, 16 + slot * 8, entry) in
         slot
-    else Stdlib.Json.__storeEnd(table, mask, Stdlib.Int64.bitwiseAnd(slot + 1, mask), entry)
+    else Stdlib.Json.__storeEnd(table, mask, Stdlib.Int64.__bitwiseAnd(slot + 1, mask), entry)
 
 let __findEnd(table: RawPtr, mask: Int64, key: Int64, slot: Int64): Int64 =
     let entry = __raw_get<Int64>(table, 16 + slot * 8) in
     if entry == 0 then -1
-    else if Stdlib.Int64.shiftRight(entry, 32) == key then
-        let endIndex = Stdlib.Int64.bitwiseAnd(entry, 2147483647) in
-        if Stdlib.Int64.bitwiseAnd(entry, 2147483648) != 0 then Stdlib.Int64.bitwiseOr(endIndex, 4611686018427387904)
+    else if Stdlib.Int64.__shiftRight(entry, 32) == key then
+        let endIndex = Stdlib.Int64.__bitwiseAnd(entry, 2147483647) in
+        if Stdlib.Int64.__bitwiseAnd(entry, 2147483648) != 0 then Stdlib.Int64.__bitwiseOr(endIndex, 4611686018427387904)
         else endIndex
-    else Stdlib.Json.__findEnd(table, mask, key, Stdlib.Int64.bitwiseAnd(slot + 1, mask))
+    else Stdlib.Json.__findEnd(table, mask, key, Stdlib.Int64.__bitwiseAnd(slot + 1, mask))
 
 // __skipValue, with containers' ends looked up instead of scanned.
 let __skipIn(src: Stdlib.Json.__Source, index: Int64, limit: Int64): Int64 =
@@ -310,7 +310,7 @@ let __skipIn(src: Stdlib.Json.__Source, index: Int64, limit: Int64): Int64 =
         let byte = __raw_get_byte(__string_to_rawptr(src.text), index + 16) in
         if byte == 91 || byte == 123 then
             let table = __blob_to_rawptr(src.ends) in
-            let mask = Stdlib.Int64.shiftRight(__raw_get<Int64>(table, 8), 3) - 1 in
+            let mask = Stdlib.Int64.__shiftRight(__raw_get<Int64>(table, 8), 3) - 1 in
             let found = Stdlib.Json.__findEnd(table, mask, index + 1, Stdlib.Json.__slotFor(index, mask)) in
             if found < 0 then Stdlib.Json.__skipValue(src.text, index, limit) else found
         else Stdlib.Json.__skipValue(src.text, index, limit)
@@ -377,14 +377,14 @@ let __parseRoot(source: String): Stdlib.Result.Result<Stdlib.Json.__InternalValu
         Stdlib.Result.Result.Error(Stdlib.Json.__notJsonAt(source, Stdlib.Json.__failureIndex(scannedValue)))
     else
         let start = Stdlib.AltJson.__skipTrivia(source, 0, length) in
-        let afterValue = Stdlib.Int64.bitwiseAnd(scannedValue, 4294967295) in
+        let afterValue = Stdlib.Int64.__bitwiseAnd(scannedValue, 4294967295) in
         let endIndex = Stdlib.Json.__skipTrivia(source, afterValue, length) in
         if endIndex < 0 then
             Stdlib.Result.Result.Error(Stdlib.Json.__notJsonAt(source, Stdlib.Json.__failureIndex(endIndex)))
         else if endIndex == length then
-            let view = Stdlib.Int64.bitwiseOr(Stdlib.Int64.shiftLeft(start, 32), afterValue) in
-            if (Stdlib.Int64.bitwiseAnd(scannedValue, 4611686018427387904)) != 0 then
-                Stdlib.Result.Result.Ok(Stdlib.Int64.bitwiseOr(view, -9223372036854775808))
+            let view = Stdlib.Int64.__bitwiseOr(Stdlib.Int64.__shiftLeft(start, 32), afterValue) in
+            if (Stdlib.Int64.__bitwiseAnd(scannedValue, 4611686018427387904)) != 0 then
+                Stdlib.Result.Result.Ok(Stdlib.Int64.__bitwiseOr(view, -9223372036854775808))
             else Stdlib.Result.Result.Ok(view)
         else Stdlib.Result.Result.Error(Stdlib.Json.__notJsonAt(source, endIndex))
 
@@ -456,11 +456,11 @@ let __collectArrayItems(src: Stdlib.Json.__Source, index: Int64, limit: Int64): 
         let scannedValue = Stdlib.Json.__skipIn(src, current, limit) in
         if scannedValue < 0 then Stdlib.Option.Option.None
         else
-            let afterValue = Stdlib.Int64.bitwiseAnd(scannedValue, 4294967295) in
-            let plainValue = Stdlib.Int64.bitwiseOr(Stdlib.Int64.shiftLeft(current, 32), afterValue) in
+            let afterValue = Stdlib.Int64.__bitwiseAnd(scannedValue, 4294967295) in
+            let plainValue = Stdlib.Int64.__bitwiseOr(Stdlib.Int64.__shiftLeft(current, 32), afterValue) in
             let value =
-                if (Stdlib.Int64.bitwiseAnd(scannedValue, 4611686018427387904)) != 0 then
-                    Stdlib.Int64.bitwiseOr(plainValue, -9223372036854775808)
+                if (Stdlib.Int64.__bitwiseAnd(scannedValue, 4611686018427387904)) != 0 then
+                    Stdlib.Int64.__bitwiseOr(plainValue, -9223372036854775808)
                 else plainValue in
             let afterTrivia = Stdlib.AltJson.__skipTrivia(source, afterValue, limit) in
             if afterTrivia < 0 || afterTrivia >= limit then Stdlib.Option.Option.None
@@ -472,7 +472,7 @@ let __collectArrayItems(src: Stdlib.Json.__Source, index: Int64, limit: Int64): 
                     match Stdlib.Json.__collectArrayItems(src, afterTrivia + 1, limit) with
                     | Some(rest) ->
                         Stdlib.Option.Option.Some(
-                            Stdlib.List.push(rest, value))
+                            Stdlib.List.prepend(rest, value))
                     | None -> Stdlib.Option.Option.None
                 else Stdlib.Option.Option.None
 
@@ -499,9 +499,9 @@ let __arrayNext(src: Stdlib.Json.__Source, arrayView: Stdlib.Json.__InternalValu
         let scannedValue = Stdlib.Json.__skipIn(src, current, limit) in
         if scannedValue < 0 then -2
         else
-            let plainView = Stdlib.Int64.bitwiseOr(Stdlib.Int64.shiftLeft(current, 32), Stdlib.Int64.bitwiseAnd(scannedValue, 4294967295)) in
-            if (Stdlib.Int64.bitwiseAnd(scannedValue, 4611686018427387904)) != 0 then
-                Stdlib.Int64.bitwiseOr(plainView, -9223372036854775808)
+            let plainView = Stdlib.Int64.__bitwiseOr(Stdlib.Int64.__shiftLeft(current, 32), Stdlib.Int64.__bitwiseAnd(scannedValue, 4294967295)) in
+            if (Stdlib.Int64.__bitwiseAnd(scannedValue, 4611686018427387904)) != 0 then
+                Stdlib.Int64.__bitwiseOr(plainView, -9223372036854775808)
             else plainView
 
 let __arrayAfter(src: Stdlib.Json.__Source, arrayView: Stdlib.Json.__InternalValueView, itemView: Stdlib.Json.__InternalValueView): Int64 =
@@ -534,11 +534,11 @@ let __collectObjectFields(src: Stdlib.Json.__Source, index: Int64, limit: Int64)
                 let scannedValue = Stdlib.Json.__skipIn(src, valueStart, limit) in
                 if scannedValue < 0 then Stdlib.Option.Option.None
                 else
-                    let afterValue = Stdlib.Int64.bitwiseAnd(scannedValue, 4294967295) in
-                    let plainValue = Stdlib.Int64.bitwiseOr(Stdlib.Int64.shiftLeft(valueStart, 32), afterValue) in
+                    let afterValue = Stdlib.Int64.__bitwiseAnd(scannedValue, 4294967295) in
+                    let plainValue = Stdlib.Int64.__bitwiseOr(Stdlib.Int64.__shiftLeft(valueStart, 32), afterValue) in
                     let value =
-                        if (Stdlib.Int64.bitwiseAnd(scannedValue, 4611686018427387904)) != 0 then
-                            Stdlib.Int64.bitwiseOr(plainValue, -9223372036854775808)
+                        if (Stdlib.Int64.__bitwiseAnd(scannedValue, 4611686018427387904)) != 0 then
+                            Stdlib.Int64.__bitwiseOr(plainValue, -9223372036854775808)
                         else plainValue in
                     let field =
                         (key, value) in
@@ -552,7 +552,7 @@ let __collectObjectFields(src: Stdlib.Json.__Source, index: Int64, limit: Int64)
                             match Stdlib.Json.__collectObjectFields(src, afterTrivia + 1, limit) with
                             | Some(rest) ->
                                 Stdlib.Option.Option.Some(
-                                    Stdlib.List.push(rest, field))
+                                    Stdlib.List.prepend(rest, field))
                             | None -> Stdlib.Option.Option.None
                         else Stdlib.Option.Option.None
 
@@ -580,18 +580,18 @@ let __collectObjectFieldMap(src: Stdlib.Json.__Source, index: Int64, limit: Int6
                 let scannedValue = Stdlib.Json.__skipIn(src, valueStart, limit) in
                 if scannedValue < 0 then Stdlib.Option.Option.None
                 else
-                    let afterValue = Stdlib.Int64.bitwiseAnd(scannedValue, 4294967295) in
-                    let plainValue = Stdlib.Int64.bitwiseOr(Stdlib.Int64.shiftLeft(valueStart, 32), afterValue) in
+                    let afterValue = Stdlib.Int64.__bitwiseAnd(scannedValue, 4294967295) in
+                    let plainValue = Stdlib.Int64.__bitwiseOr(Stdlib.Int64.__shiftLeft(valueStart, 32), afterValue) in
                     let value =
-                        if (Stdlib.Int64.bitwiseAnd(scannedValue, 4611686018427387904)) != 0 then
-                            Stdlib.Int64.bitwiseOr(plainValue, -9223372036854775808)
+                        if (Stdlib.Int64.__bitwiseAnd(scannedValue, 4611686018427387904)) != 0 then
+                            Stdlib.Int64.__bitwiseOr(plainValue, -9223372036854775808)
                         else plainValue in
                     let field =
                         match Stdlib.Dict.get(acc, key) with
                         | None -> value
                         | Some(_) -> Stdlib.Json.__markDuplicate(value) in
                     let nextAcc =
-                        Stdlib.Dict.setOverridingDuplicates(acc, key, field) in
+                        Stdlib.Dict.set(acc, key, field) in
                     let afterTrivia = Stdlib.AltJson.__skipTrivia(source, afterValue, limit) in
                     if afterTrivia < 0 || afterTrivia >= limit then Stdlib.Option.Option.None
                     else
@@ -612,7 +612,7 @@ let __fieldNames(fields: List<(String * Stdlib.Json.__InternalValueView)>): List
     else
         let head = Stdlib.List.__headUnsafe(fields) in
         let tail = Stdlib.List.__tail(fields) in
-        Stdlib.List.push(Stdlib.Json.__fieldNames(tail), Stdlib.Tuple2.first(head))
+        Stdlib.List.prepend(Stdlib.Json.__fieldNames(tail), Stdlib.Tuple2.first(head))
 
 // The root scanner has already validated syntax. Optimistic enum decoding can
 // therefore borrow the bytes between the first colon and the final brace
@@ -680,7 +680,7 @@ let __isTaggedOption(src: Stdlib.Json.__Source, view: Stdlib.Json.__InternalValu
 let __writerEmpty(unitArg: Unit): List<String> = []
 
 let __writerWriteRaw(writer: List<String>, value: String): List<String> =
-    Stdlib.List.push(writer, value)
+    Stdlib.List.prepend(writer, value)
 
 let __writerWriteString(writer: List<String>, value: String): List<String> =
     Stdlib.Json.__writerWriteRaw(writer, Stdlib.AltJson.__quote(value))
@@ -711,21 +711,21 @@ let __writerFinish(writer: List<String>): String =
 let __serializeFloat32(value: Float32): String =
     let wide = Stdlib.Float32.toFloat64(value) in
     let bits = Stdlib.Float64.__toBits(wide) in
-    if Stdlib.UInt64.bitwiseAnd(Stdlib.UInt64.shiftRight(bits, 52u64), 2047u64) == 2047u64 then
+    if Stdlib.UInt64.__bitwiseAnd(Stdlib.UInt64.__shiftRight(bits, 52u64), 2047u64) == 2047u64 then
         Stdlib.Json.__serializeFloat(wide)
-    else Stdlib.Float32.toString(value)
+    else Stdlib.Float32.__toString(value)
 
 // A Float writes as Float64.toString prints it, the shortest text that reads back to the
 // same value; NaN and the infinities write as strings.
 let __serializeFloat(value: Float): String =
     let bits = Stdlib.Float64.__toBits(value) in
-    let exponent = Stdlib.UInt64.bitwiseAnd(Stdlib.UInt64.shiftRight(bits, 52u64), 2047u64) in
-    let fraction = Stdlib.UInt64.bitwiseAnd(bits, 4503599627370495u64) in
+    let exponent = Stdlib.UInt64.__bitwiseAnd(Stdlib.UInt64.__shiftRight(bits, 52u64), 2047u64) in
+    let fraction = Stdlib.UInt64.__bitwiseAnd(bits, 4503599627370495u64) in
     if exponent == 2047u64 then
         if fraction != 0u64 then "\"NaN\""
-        else if Stdlib.UInt64.shiftRight(bits, 63u64) == 1u64 then "\"-Infinity\""
+        else if Stdlib.UInt64.__shiftRight(bits, 63u64) == 1u64 then "\"-Infinity\""
         else "\"Infinity\""
-    else Stdlib.Float64.toString(value)
+    else Stdlib.Float64.__toString(value)
 
 let __allZero(text: String, index: Int64, endIndex: Int64): Bool =
     if index >= endIndex then true
@@ -971,7 +971,7 @@ let __writeTree(writer: List<String>, tree: Stdlib.AltJson.Json): List<String> =
     match tree with
     | Null -> Stdlib.Json.__writerWriteRaw(writer, "null")
     | Bool(value) -> Stdlib.Json.__writerWriteRaw(writer, if value then "true" else "false")
-    | Integer(value) -> Stdlib.Json.__writerWriteRaw(writer, Stdlib.Int64.toString(value))
+    | Integer(value) -> Stdlib.Json.__writerWriteRaw(writer, Stdlib.Int64.__toString(value))
     | Float(value) -> Stdlib.Json.__writerWriteRaw(writer, Stdlib.Json.__serializeFloat(value))
     | String(value) -> Stdlib.Json.__writerWriteString(writer, value)
     | Array(items) ->

@@ -233,7 +233,14 @@ let[@warning "-4"] checkOperator ~builtin checkExpression checkedLiteral globals
             Option.bind (numericBuiltinModule op leftType) (fun modul ->
                 Option.map
                   (fun (_, methodName) ->
-                    [ "Darklang"; "Stdlib"; modul; methodName ])
+                    let name = "__" ^ methodName in
+                    let name =
+                      match (modul, op) with
+                      | "Decimal", (AST.Add | AST.Sub | AST.Mul | AST.Div) ->
+                          name ^ "OrRaise"
+                      | _ -> name
+                    in
+                    [ "Darklang"; "Stdlib"; modul; name ])
                   (traitMethod infix))
           in
           (* Like the interpreter's numeric fast path, infix operations on

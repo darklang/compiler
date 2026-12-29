@@ -100,7 +100,7 @@ let rec literal random typ =
           ] )
   | TRecord ("TestBox", []) ->
       box (literal random TInt64) (literal random TBool)
-  | TBlob -> call "Stdlib.Blob.fromString" [ literal random TString ]
+  | TBlob -> call "Stdlib.Utf8.encode" [ literal random TString ]
   | TDateTime -> call "Stdlib.DateTime.fromMilliseconds" [ literal random TInt ]
   | TStream TInt64 ->
       call "Stdlib.Stream.fromList" [ literal random (TList TInt64) ]
@@ -250,7 +250,7 @@ let generate random depth =
                   matched (PList []) (Int64Literal 0L);
                 ] )
         | 13, TBool ->
-            let value = call "Stdlib.Blob.length" [ child TBlob ] in
+            let value = call "Stdlib.Bytes.length" [ child TBlob ] in
             BinOp (Eq, value, value)
         | 14, TBool ->
             let value =

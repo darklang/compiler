@@ -7,11 +7,11 @@ type State = {
   message: Stdlib.__Http3Message.State,
   stream: Int64,
   deadline: Int64,
-  feedback: Blob
+  feedback: Bytes
 }
 type Received = { state: Stdlib.__Http3.State, events: List<Stdlib.__Http3Message.Event>, finished: Bool }
 type Failure = Protocol of (Stdlib.__Http3.State * Stdlib.__Http3Wire.Failure) | Fatal of String
-type Headers = { state: Stdlib.__Http3.State, bytes: Blob }
+type Headers = { state: Stdlib.__Http3.State, bytes: Bytes }
 
 let __fatal(message: String): Stdlib.__Http3.Failure = Fatal(message)
 let __failureMessage(failure: Stdlib.__Http3.Failure): String =
@@ -31,8 +31,8 @@ let __capacity(connection: Stdlib.__QuicConnection.State, deadline: Int64): Stdl
     if now >= deadline then Error("HTTP/3 initial stream credit timed out")
     else Stdlib.__QuicConnection.poll(connection, 10) |> Stdlib.Result.andThen(fun next -> Stdlib.__Http3.__capacity(next, deadline))
 
-let __initialBytes(connection: Stdlib.__QuicConnection.State, id: Int64, bytes: Blob, offset: Int64, deadline: Int64): Stdlib.Result.Result<Stdlib.__QuicConnection.State, String> =
-  if offset == Stdlib.Blob.__byteLength(bytes) then Ok(connection)
+let __initialBytes(connection: Stdlib.__QuicConnection.State, id: Int64, bytes: Bytes, offset: Int64, deadline: Int64): Stdlib.Result.Result<Stdlib.__QuicConnection.State, String> =
+  if offset == Stdlib.__Bytes.__byteLength(bytes) then Ok(connection)
   else match Stdlib.__Network.monotonicMillis() with
   | Error(_) -> Error("HTTP/3 clock failed")
   | Ok(now) ->
@@ -49,7 +49,7 @@ let __initialBytes(connection: Stdlib.__QuicConnection.State, id: Int64, bytes: 
           let credit = if streamCredit < connectionCredit then streamCredit else connectionCredit in
           if credit <= 0 then Stdlib.__QuicConnection.poll(connection, 10) |> Stdlib.Result.andThen(fun next -> Stdlib.__Http3.__initialBytes(next, id, bytes, offset, deadline))
           else
-            let remaining = Stdlib.Blob.__byteLength(bytes) - offset in
+            let remaining = Stdlib.__Bytes.__byteLength(bytes) - offset in
             let size = if remaining < credit then remaining else credit in
             Stdlib.__QuicConnection.write(connection, id, Stdlib.__Http2Wire.__slice(bytes, offset, size), false) |> Stdlib.Result.andThen(Stdlib.__QuicConnection.flush)
               |> Stdlib.Result.andThen(fun next -> Stdlib.__Http3.__initialBytes(next, id, bytes, offset + size, deadline))
@@ -67,11 +67,11 @@ let initialize(ready: Stdlib.__QuicClient.Ready, headOnly: Bool, timeout: Int64)
       Stdlib.__QuicConnection.openStream(connection, 10) |> Stdlib.Result.andThen(fun connection ->
       Stdlib.__QuicConnection.openStream(connection, 0) |> Stdlib.Result.andThen(fun connection ->
         Stdlib.__Http3Wire.settingsWithQpack(4096, 1) |> Stdlib.Result.andThen((fun rest -> Stdlib.__Http3Wire.serialize(4, rest))) |> Stdlib.Result.andThen(fun settings ->
-          Stdlib.__Http3.__initialBytes(connection, 2, Stdlib.Blob.concat([Stdlib.Blob.__fromInt64List([0]), settings]), 0, deadline)
-            |> Stdlib.Result.andThen(fun connection -> Stdlib.__Http3.__initialBytes(connection, 6, Stdlib.Blob.__fromInt64List([2]), 0, deadline))
-            |> Stdlib.Result.andThen(fun connection -> Stdlib.__Http3.__initialBytes(connection, 10, Stdlib.Blob.__fromInt64List([3]), 0, deadline))
+          Stdlib.__Http3.__initialBytes(connection, 2, Stdlib.__Bytes.concat([Stdlib.__Bytes.__fromInt64List([0]), settings]), 0, deadline)
+            |> Stdlib.Result.andThen(fun connection -> Stdlib.__Http3.__initialBytes(connection, 6, Stdlib.__Bytes.__fromInt64List([2]), 0, deadline))
+            |> Stdlib.Result.andThen(fun connection -> Stdlib.__Http3.__initialBytes(connection, 10, Stdlib.__Bytes.__fromInt64List([3]), 0, deadline))
             |> Stdlib.Result.map(fun connection -> Stdlib.__Http3.State { connection = connection,
-              uni = Stdlib.__Http3.__uni(true), stream = 0, message = Stdlib.__Http3Message.create(Response(headOnly)), deadline = deadline, feedback = Stdlib.Blob.empty }))))))))
+              uni = Stdlib.__Http3.__uni(true), stream = 0, message = Stdlib.__Http3Message.create(Response(headOnly)), deadline = deadline, feedback = Stdlib.__Bytes.empty }))))))))
 
 let initializeServer(ready: Stdlib.__QuicServer.Ready, signals: Stdlib.__Network.ShutdownSignals, timeout: Int64): Stdlib.Result.Result<Stdlib.__Http3.State, String> =
   if timeout < 1 || timeout > 60000 then Error("Invalid HTTP/3 exchange timeout")
@@ -85,18 +85,18 @@ let initializeServer(ready: Stdlib.__QuicServer.Ready, signals: Stdlib.__Network
       Stdlib.__QuicConnection.openStream(connection, 7) |> Stdlib.Result.andThen(fun connection ->
       Stdlib.__QuicConnection.openStream(connection, 11) |> Stdlib.Result.andThen(fun connection ->
         Stdlib.__Http3Wire.settingsWithQpack(4096, 1) |> Stdlib.Result.andThen((fun rest -> Stdlib.__Http3Wire.serialize(4, rest))) |> Stdlib.Result.andThen(fun settings ->
-          Stdlib.__Http3.__initialBytes(connection, 3, Stdlib.Blob.concat([Stdlib.Blob.__fromInt64List([0]), settings]), 0, deadline)
-            |> Stdlib.Result.andThen(fun connection -> Stdlib.__Http3.__initialBytes(connection, 7, Stdlib.Blob.__fromInt64List([2]), 0, deadline))
-            |> Stdlib.Result.andThen(fun connection -> Stdlib.__Http3.__initialBytes(connection, 11, Stdlib.Blob.__fromInt64List([3]), 0, deadline))
+          Stdlib.__Http3.__initialBytes(connection, 3, Stdlib.__Bytes.concat([Stdlib.__Bytes.__fromInt64List([0]), settings]), 0, deadline)
+            |> Stdlib.Result.andThen(fun connection -> Stdlib.__Http3.__initialBytes(connection, 7, Stdlib.__Bytes.__fromInt64List([2]), 0, deadline))
+            |> Stdlib.Result.andThen(fun connection -> Stdlib.__Http3.__initialBytes(connection, 11, Stdlib.__Bytes.__fromInt64List([3]), 0, deadline))
             |> Stdlib.Result.map(fun connection -> Stdlib.__Http3.State { connection = connection, uni = Stdlib.__Http3.__uni(false),
-              stream = 0, message = Stdlib.__Http3Message.create(Request), deadline = deadline, feedback = Stdlib.Blob.empty })))))))
+              stream = 0, message = Stdlib.__Http3Message.create(Request), deadline = deadline, feedback = Stdlib.__Bytes.empty })))))))
 
 // Decoder feedback is flow-controlled like any other critical stream. Retain
 // bounded unsent bytes rather than failing when the peer's credit is exhausted.
-let __feedback(state: Stdlib.__Http3.State, bytes: Blob): Stdlib.Result.Result<Stdlib.__Http3.State, String> =
-  let pending = Stdlib.Blob.concat([state.feedback, bytes]) in
-  if Stdlib.Blob.__byteLength(pending) > 65536 then Error("QPACK feedback buffer exceeds limit")
-  else if Stdlib.Blob.__byteLength(pending) == 0 then Ok(state)
+let __feedback(state: Stdlib.__Http3.State, bytes: Bytes): Stdlib.Result.Result<Stdlib.__Http3.State, String> =
+  let pending = Stdlib.__Bytes.concat([state.feedback, bytes]) in
+  if Stdlib.__Bytes.__byteLength(pending) > 65536 then Error("QPACK feedback buffer exceeds limit")
+  else if Stdlib.__Bytes.__byteLength(pending) == 0 then Ok(state)
   else
     let id = if state.connection.flow.role == Stdlib.__QuicFlow.Role.Client then 10 else 11 in
     match Stdlib.__QuicFlow.channel(state.connection.flow, id) with
@@ -108,7 +108,7 @@ let __feedback(state: Stdlib.__Http3.State, bytes: Blob): Stdlib.Result.Result<S
         let connectionCredit = state.connection.flow.peer.data - state.connection.flow.sent in
         let streamCredit = sender.credit - sender.offset in
         let credit = if streamCredit < connectionCredit then streamCredit else connectionCredit in
-        let length = Stdlib.Blob.__byteLength(pending) in
+        let length = Stdlib.__Bytes.__byteLength(pending) in
         let available = if credit < length then credit else length in
         let size = if available > 900 then 900 else available in
         if size <= 0 then Ok({ state with feedback = pending })
@@ -154,12 +154,12 @@ let __controls(state: Stdlib.__Http3.State): Stdlib.Result.Result<Stdlib.__Http3
         Stdlib.__Http3Uni.receive(current.uni, channel.id, read.bytes, read.finished, Stdlib.Option.isSome(read.reset))
           |> Stdlib.Result.mapError(fun error -> Protocol(({ current with connection = read.state }, error)))
           |> Stdlib.Result.andThen(fun received -> Stdlib.__Http3.__feedback({ current with connection = read.state, uni = received.state }, received.feedback) |> Stdlib.Result.mapError(Stdlib.__Http3.__fatal)))))
-    |> Stdlib.Result.andThen(fun current -> Stdlib.__Http3.__feedback(current, Stdlib.Blob.empty) |> Stdlib.Result.mapError(Stdlib.__Http3.__fatal))
+    |> Stdlib.Result.andThen(fun current -> Stdlib.__Http3.__feedback(current, Stdlib.__Bytes.empty) |> Stdlib.Result.mapError(Stdlib.__Http3.__fatal))
 
-let __encoderBytes(state: Stdlib.__Http3.State, id: Int64, bytes: Blob, offset: Int64): Stdlib.Result.Result<Stdlib.__Http3.State, String> =
-  if offset == Stdlib.Blob.__byteLength(bytes) then Ok(state)
+let __encoderBytes(state: Stdlib.__Http3.State, id: Int64, bytes: Bytes, offset: Int64): Stdlib.Result.Result<Stdlib.__Http3.State, String> =
+  if offset == Stdlib.__Bytes.__byteLength(bytes) then Ok(state)
   else
-    let remaining = Stdlib.Blob.__byteLength(bytes) - offset in
+    let remaining = Stdlib.__Bytes.__byteLength(bytes) - offset in
     let size = if remaining > 900 then 900 else remaining in
     Stdlib.__QuicConnection.write(state.connection, id, Stdlib.__Http2Wire.__slice(bytes, offset, size), false)
       |> Stdlib.Result.andThen(fun connection -> Stdlib.__Http3.__encoderBytes({ state with connection = connection }, id, bytes, offset + size))
@@ -262,7 +262,7 @@ let sendCredit(state: Stdlib.__Http3.State): Int64 =
         let available = if stream < connection then stream else connection in
         if available > 900 then 900 else available
 
-let write(state: Stdlib.__Http3.State, bytes: Blob, finished: Bool): Stdlib.Result.Result<Stdlib.__Http3.State, String> =
+let write(state: Stdlib.__Http3.State, bytes: Bytes, finished: Bool): Stdlib.Result.Result<Stdlib.__Http3.State, String> =
   if state.connection.flow.role == Stdlib.__QuicFlow.Role.Client && Stdlib.__Http3.rejected(state) then Error("HTTP/3 request rejected by GOAWAY")
   else Stdlib.__QuicConnection.write(state.connection, state.stream, bytes, finished)
     |> Stdlib.Result.andThen(fun connection -> Stdlib.__QuicConnection.flush(connection))

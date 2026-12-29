@@ -1,13 +1,13 @@
 // function
-([] |> Stdlib.List.push(2s64)) = [ 2s64 ]
+([] |> Stdlib.List.prepend(2s64)) = [ 2s64 ]
 
 // nested function
-([] |> Stdlib.List.push (Stdlib.Int64.add(1s64, (Stdlib.Int64.add(1s64, 3s64))))) = [ 5s64 ]
+([] |> Stdlib.List.prepend (Stdlib.Add.add(1s64, (Stdlib.Add.add(1s64, 3s64))))) = [ 5s64 ]
 
-([] |> Stdlib.List.push (Stdlib.Int64.add(1s64, ((+)(1s64, 3s64))))) = [ 5s64 ]
+([] |> Stdlib.List.prepend (Stdlib.Add.add(1s64, ((+)(1s64, 3s64))))) = [ 5s64 ]
 
 // @compiler blocked: compiler-gap
-([] |> Stdlib.List.push (Builtin.testRuntimeError("err"))) = error="Uncaught exception: err"
+([] |> Stdlib.List.prepend (Builtin.testRuntimeError("err"))) = error="Uncaught exception: err"
 
 // general
 (4s64 |> (-) 3s64) = 1s64
@@ -15,7 +15,7 @@
 ([ 5s64 ]
  |> Stdlib.List.head
  |> Builtin.unwrap
- |> Stdlib.Int64.add(1s64)
+ |> Stdlib.Add.add(1s64)
  |> (+) 3s64
  |> (fun x -> if (x + 4s64) > 1s64 then x else (1s64 + x))) = 9s64
 
@@ -83,11 +83,11 @@ type X = { y: Y }
   "test")
 
 module FnName =
-  (let fn = Stdlib.Int64.add
+  (let fn = Stdlib.Add.add
    3s64 |> fn(4s64)) = 7s64
 
-  (let fn = Stdlib.Int64.subtract
+  (let fn = Stdlib.Subtract.subtract
    11s64 |> fn(4s64)) = 7s64
 
-  (let fn = Stdlib.Int64.max
+  (let fn = Stdlib.max
    3s64 |> fn(7s64)) = 7s64

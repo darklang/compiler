@@ -562,7 +562,7 @@ recursiveTupleConsHelper(([1s64, 2s64, 3s64]), ([4s64, 5s64, 6s64]), 0s64) = 21s
 let singleListConsWithAcc (a: List<Int64>) (acc: List<Int64>) : List<Int64> =
     match a with
     | [] -> acc
-    | x :: xs -> singleListConsWithAcc(xs, (Stdlib.List.push(acc, x)))
+    | x :: xs -> singleListConsWithAcc(xs, (Stdlib.List.prepend(acc, x)))
 
 Stdlib.List.length (singleListConsWithAcc(([1s64, 2s64, 3s64]), [])) = 3s64
 
@@ -574,7 +574,7 @@ let nestedMatchListCons (a: List<Int64>) (b: List<Int64>) (acc: List<Int64>) : L
     | x :: xs ->
         match b with
         | [] -> acc
-        | y :: ys -> nestedMatchListCons(xs, ys, (Stdlib.List.push(acc, (x + y))))
+        | y :: ys -> nestedMatchListCons(xs, ys, (Stdlib.List.prepend(acc, (x + y))))
 
 Stdlib.List.length (nestedMatchListCons(([1s64, 2s64, 3s64]), ([4s64, 5s64, 6s64]), [])) = 3s64
 
@@ -583,7 +583,7 @@ let tupleConsListAccum (a: List<Int64>) (b: List<Int64>) (acc: List<Int64>) : Li
     match (a, b) with
     | ([], _) -> acc
     | (_, []) -> acc
-    | (x :: xs, y :: ys) -> tupleConsListAccum(xs, ys, (Stdlib.List.push(acc, (x + y))))
+    | (x :: xs, y :: ys) -> tupleConsListAccum(xs, ys, (Stdlib.List.prepend(acc, (x + y))))
 
 Stdlib.List.length (tupleConsListAccum(([1s64, 2s64, 3s64]), ([4s64, 5s64, 6s64]), [])) = 3s64
 

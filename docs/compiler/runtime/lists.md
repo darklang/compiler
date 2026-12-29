@@ -11,7 +11,7 @@ counting for every shared root, structural edge, and managed element payload.
 [1, 2, 3]                // comma-separated literal
 [1, 2, 3,]               // a trailing comma is accepted
 [left] @ [middle, right]  // right-associative append
-Stdlib.List.push xs x   // prepend a value
+Stdlib.List.prepend(xs, x) // prepend a value
 ```
 
 Newlines may also separate literal elements. A line aligned with or outdented
@@ -31,7 +31,7 @@ match xs with
 ```
 
 `::` is a right-associative pattern operator. It is not an expression-level
-constructor; use `List.push` to prepend and `@`/`List.append` to concatenate.
+constructor; use `List.prepend` to prepend, `List.append` to append one value, and `@` or `List.concat` to concatenate lists.
 
 ## Runtime Representation
 

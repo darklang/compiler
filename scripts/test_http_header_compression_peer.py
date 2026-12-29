@@ -14,16 +14,16 @@ from hpack.huffman_constants import REQUEST_CODES, REQUEST_CODES_LENGTH
 ROOT = Path(__file__).resolve().parents[1]
 
 HUFFMAN = '''// huffman.dark - Encode arbitrary octets without UTF-8 interpretation.
-let emit (bytes: Blob) (offset: Int64) : Unit =
-  let remaining = Stdlib.Blob.__byteLength(bytes) - offset in
+let emit (bytes: Bytes) (offset: Int64) : Unit =
+  let remaining = Stdlib.__Bytes.__byteLength(bytes) - offset in
   if remaining == 0s64 then ()
   else
     let size = if remaining > 256s64 then 256s64 else remaining in
-    Stdlib.__Http2Wire.__slice(bytes, offset, size) |> Stdlib.Blob.toHex |> Stdlib.printLine
+    Stdlib.__Http2Wire.__slice(bytes, offset, size) |> Stdlib.__Bytes.toHex |> Stdlib.printLine
     emit(bytes, (offset + size))
 match Stdlib.Cli.__Args.get(0) with
 | Error(message) -> Stdlib.printLine(message)
-| Ok(hex) -> match Stdlib.Blob.fromHex(hex) with
+| Ok(hex) -> match Stdlib.__Bytes.fromHex(hex) with
   | Error(message) -> Stdlib.printLine(message)
   | Ok(bytes) -> emit((Stdlib.__Hpack.__encodeHuffman(bytes, 0s64, 0s64, 0s64, [])), 0s64)
 '''
@@ -35,8 +35,8 @@ let fields = [(":method", "GET"), (":scheme", "https"), (":path", "/"), (":autho
   ("www-authenticate", "Basic realm=example"), ("x-custom-name", "café ☃"), ("x-empty", "")] in
 match Stdlib.__Hpack.encode(fields), Stdlib.__Qpack.encode(fields) with
 | Ok(hp), Ok(qp) ->
-  Stdlib.printLine (Stdlib.Blob.toHex(hp))
-  Stdlib.printLine (Stdlib.Blob.toHex(qp))
+  Stdlib.printLine (Stdlib.__Bytes.toHex(hp))
+  Stdlib.printLine (Stdlib.__Bytes.toHex(qp))
 | _, _ -> Stdlib.printLine("ERROR")
 '''
 
@@ -46,7 +46,7 @@ let step (state: Stdlib.__Hpack.Encoder) (updates: List<Int64>) (fields: List<(S
   match resized |> Stdlib.Result.andThen (fun current -> Stdlib.__Hpack.encodeDynamic(current, fields)) with
   | Error(message) -> Builtin.crash(message)
   | Ok(encoded) ->
-    Stdlib.printLine (Stdlib.Blob.toHex(encoded.bytes))
+    Stdlib.printLine (Stdlib.__Bytes.toHex(encoded.bytes))
     encoded.state
 let state = step((Stdlib.__Hpack.encoder ()), [], [(":method", "GET"), ("x-name", "café ☃"), ("x-name", "café ☃")]) in
 let state = step(state, [], [("x-name", "café ☃"), ("x-name", "changed"), ("authorization", "secret"), ("cookie", "a=1")]) in

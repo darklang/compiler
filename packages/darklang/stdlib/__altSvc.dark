@@ -32,9 +32,9 @@ let __quoted(text: String, position: Int64, pieces: List<String>): Stdlib.Result
       else
         let escaped = Stdlib.String.__byteAtUnchecked(text, position + 1) in
         if escaped != 9 && (escaped < 32 || escaped == 127) then Error("Invalid Alt-Svc quoted string")
-        else Stdlib.__AltSvc.__quoted(text, position + 2, Stdlib.List.push(pieces, Stdlib.String.__byteSlice(text, position + 1, position + 2)))
+        else Stdlib.__AltSvc.__quoted(text, position + 2, Stdlib.List.prepend(pieces, Stdlib.String.__byteSlice(text, position + 1, position + 2)))
     else if byte != 9 && (byte < 32 || byte == 127) then Error("Invalid Alt-Svc quoted string")
-    else Stdlib.__AltSvc.__quoted(text, position + 1, Stdlib.List.push(pieces, Stdlib.String.__byteSlice(text, position, position + 1)))
+    else Stdlib.__AltSvc.__quoted(text, position + 1, Stdlib.List.prepend(pieces, Stdlib.String.__byteSlice(text, position, position + 1)))
 
 let __value(text: String, position: Int64): Stdlib.Result.Result<Stdlib.__AltSvc.Text, String> =
   if position < Stdlib.String.__byteLength(text) && Stdlib.String.__byteAtUnchecked(text, position) == 34 then Stdlib.__AltSvc.__quoted(text, position + 1, [])
@@ -89,7 +89,7 @@ let __entries(text: String, origin: String, position: Int64, count: Int64, endpo
         Stdlib.__AltSvc.__authority(origin, authority.value, count + 1) |> Stdlib.Result.andThen(fun service ->
           Stdlib.__AltSvc.__parameters(text, authority.next, 86400, false, 32) |> Stdlib.Result.andThen(fun parameters ->
             let next = parameters.next in
-            let collected = if protocol.value == "h3" && parameters.lifetime > 0 then Stdlib.List.push(endpoints, Stdlib.__AltSvc.Endpoint { service = service, lifetime = parameters.lifetime }) else endpoints in
+            let collected = if protocol.value == "h3" && parameters.lifetime > 0 then Stdlib.List.prepend(endpoints, Stdlib.__AltSvc.Endpoint { service = service, lifetime = parameters.lifetime }) else endpoints in
             if next == Stdlib.String.__byteLength(text) then Ok(Services(Stdlib.List.reverse(collected)))
             else if Stdlib.__AltSvc.__space(text, next + 1) == Stdlib.String.__byteLength(text) then Error("Trailing Alt-Svc separator")
             else Stdlib.__AltSvc.__entries(text, origin, next + 1, count + 1, collected)))))

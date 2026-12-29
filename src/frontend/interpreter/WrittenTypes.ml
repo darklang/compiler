@@ -691,8 +691,6 @@ let primTypes =
     ("String", fun range -> TString range);
     ("DateTime", fun range -> TDateTime range);
     ("Uuid", fun range -> TUuid range);
-    ("Blob", fun range -> TBlob range);
-    (* Bytes shares the compiler's native Blob representation. *)
     ("Bytes", fun range -> TBlob range);
   ]
 

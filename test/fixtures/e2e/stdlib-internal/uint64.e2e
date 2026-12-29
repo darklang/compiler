@@ -6,36 +6,36 @@
 18446744073709551615u64 = stdout="18446744073709551615u64\n"
 
 // ===================================================================
-// Stdlib.UInt64.add - Add two integers
+// Stdlib.Add.add - Add two integers
 // ===================================================================
 
-Stdlib.UInt64.add(0u64, 0u64) = 0u64
-Stdlib.UInt64.add(5u64, 5u64) = 10u64
-Stdlib.UInt64.add(100u64, 200u64) = 300u64
+Stdlib.Add.add(0u64, 0u64) = 0u64
+Stdlib.Add.add(5u64, 5u64) = 10u64
+Stdlib.Add.add(100u64, 200u64) = 300u64
 
 // ===================================================================
-// Stdlib.UInt64.subtract - Subtract two integers
+// Stdlib.Subtract.subtract - Subtract two integers
 // ===================================================================
 
-Stdlib.UInt64.subtract(10u64, 0u64) = 10u64
-Stdlib.UInt64.subtract(100u64, 50u64) = 50u64
-Stdlib.UInt64.subtract(5u64, 0u64) = 5u64
+Stdlib.Subtract.subtract(10u64, 0u64) = 10u64
+Stdlib.Subtract.subtract(100u64, 50u64) = 50u64
+Stdlib.Subtract.subtract(5u64, 0u64) = 5u64
 
 // ===================================================================
-// Stdlib.UInt64.multiply - Multiply two integers
+// Stdlib.Multiply.multiply - Multiply two integers
 // ===================================================================
 
-Stdlib.UInt64.multiply(0u64, 100u64) = 0u64
-Stdlib.UInt64.multiply(5u64, 5u64) = 25u64
-Stdlib.UInt64.multiply(100u64, 100u64) = 10000u64
+Stdlib.Multiply.multiply(0u64, 100u64) = 0u64
+Stdlib.Multiply.multiply(5u64, 5u64) = 25u64
+Stdlib.Multiply.multiply(100u64, 100u64) = 10000u64
 
 // ===================================================================
-// Stdlib.UInt64.divide - Divide two integers
+// Stdlib.Divide.divide - Divide two integers
 // ===================================================================
 
-Stdlib.UInt64.divide(10u64, 3u64) = 3u64
-Stdlib.UInt64.divide(100u64, 10u64) = 10u64
-Stdlib.UInt64.divide(10u64, 2u64) = 5u64
+Stdlib.Divide.divide(10u64, 3u64) = 3u64
+Stdlib.Divide.divide(100u64, 10u64) = 10u64
+Stdlib.Divide.divide(10u64, 2u64) = 5u64
 
 // ===================================================================
 // Stdlib.UInt64.mod - Modulo operation
@@ -46,20 +46,20 @@ Stdlib.UInt64.mod(100u64, 7u64) = 2u64
 Stdlib.UInt64.mod(20u64, 3u64) = 2u64
 
 // ===================================================================
-// Stdlib.UInt64.max - Maximum of two integers
+// Stdlib.max - Maximum of two integers
 // ===================================================================
 
-Stdlib.UInt64.max(6u64, 5u64) = 6u64
-Stdlib.UInt64.max(10u64, 20u64) = 20u64
-Stdlib.UInt64.max(0u64, 0u64) = 0u64
+Stdlib.max(6u64, 5u64) = 6u64
+Stdlib.max(10u64, 20u64) = 20u64
+Stdlib.max(0u64, 0u64) = 0u64
 
 // ===================================================================
-// Stdlib.UInt64.min - Minimum of two integers
+// Stdlib.min - Minimum of two integers
 // ===================================================================
 
-Stdlib.UInt64.min(6u64, 5u64) = 5u64
-Stdlib.UInt64.min(10u64, 20u64) = 10u64
-Stdlib.UInt64.min(0u64, 0u64) = 0u64
+Stdlib.min(6u64, 5u64) = 5u64
+Stdlib.min(10u64, 20u64) = 10u64
+Stdlib.min(0u64, 0u64) = 0u64
 
 // ===================================================================
 // Stdlib.UInt64.absoluteValue - Absolute value
@@ -74,73 +74,73 @@ Stdlib.UInt64.min(0u64, 0u64) = 0u64
 // Stdlib.UInt64.negate - Negate an integer
 // ===================================================================
 
-Stdlib.UInt64.subtract(0u64, 0u64) = 0u64
-Stdlib.UInt64.subtract(0u64, 1u64) = 18446744073709551615u64
-Stdlib.UInt64.subtract(0u64, 5u64) = 18446744073709551611u64
-Stdlib.UInt64.subtract(0u64, 100u64) = 18446744073709551516u64
+Stdlib.Subtract.subtract(0u64, 0u64) = 0u64
+Stdlib.Subtract.subtract(0u64, 1u64) = 18446744073709551615u64
+Stdlib.Subtract.subtract(0u64, 5u64) = 18446744073709551611u64
+Stdlib.Subtract.subtract(0u64, 100u64) = 18446744073709551516u64
 
 // ===================================================================
-// Stdlib.UInt64.power - Raise to a power
+// Stdlib.Power.power - Raise to a power
 // ===================================================================
 
-Stdlib.UInt64.power(2u64, 10u64) = 1024u64
-Stdlib.UInt64.power(5u64, 0u64) = 1u64
-Stdlib.UInt64.power(5u64, 1u64) = 5u64
-Stdlib.UInt64.power(2u64, 8u64) = 256u64
+Stdlib.Power.power(2u64, 10u64) = 1024u64
+Stdlib.Power.power(5u64, 0u64) = 1u64
+Stdlib.Power.power(5u64, 1u64) = 5u64
+Stdlib.Power.power(2u64, 8u64) = 256u64
 
 // ===================================================================
 // UInt64 bitwise operations
 // ===================================================================
 
-Stdlib.UInt64.shiftLeft(1u64, 4u64) = 16u64
-Stdlib.UInt64.shiftRight(16u64, 4u64) = 1u64
+Stdlib.ShiftLeft.shiftLeft(1u64, 4u64) = 16u64
+Stdlib.ShiftRight.shiftRight(16u64, 4u64) = 1u64
 
 // ===================================================================
-// Stdlib.UInt64.clamp - Clamp value between limits
+// Stdlib.clamp - Clamp value between limits
 // ===================================================================
 
-Stdlib.UInt64.clamp(5u64, 0u64, 5u64) = 5u64
-Stdlib.UInt64.clamp(1u64, 0u64, 5u64) = 1u64
-Stdlib.UInt64.clamp(10u64, 5u64, 15u64) = 10u64
-Stdlib.UInt64.clamp(2u64, 5u64, 10u64) = 5u64
+Stdlib.clamp(5u64, 0u64, 5u64) = 5u64
+Stdlib.clamp(1u64, 0u64, 5u64) = 1u64
+Stdlib.clamp(10u64, 5u64, 15u64) = 10u64
+Stdlib.clamp(2u64, 5u64, 10u64) = 5u64
 
 // ===================================================================
-// Stdlib.UInt64.greaterThan - Greater than comparison
+// Stdlib.UInt64.__greaterThan - Greater than comparison
 // ===================================================================
 
-Stdlib.UInt64.greaterThan(1u64, 20u64) = false
-Stdlib.UInt64.greaterThan(5u64, 5u64) = false
+Stdlib.UInt64.__greaterThan(1u64, 20u64) = false
+Stdlib.UInt64.__greaterThan(5u64, 5u64) = false
 
 // ===================================================================
-// Stdlib.UInt64.greaterThanOrEqualTo - Greater than or equal comparison
+// Stdlib.UInt64.__greaterThanOrEqualTo - Greater than or equal comparison
 // ===================================================================
 
-Stdlib.UInt64.greaterThanOrEqualTo(1u64, 6u64) = false
-Stdlib.UInt64.greaterThanOrEqualTo(5u64, 5u64) = true
+Stdlib.UInt64.__greaterThanOrEqualTo(1u64, 6u64) = false
+Stdlib.UInt64.__greaterThanOrEqualTo(5u64, 5u64) = true
 
 // ===================================================================
-// Stdlib.UInt64.lessThan - Less than comparison
+// Stdlib.UInt64.__lessThan - Less than comparison
 // ===================================================================
 
-Stdlib.UInt64.lessThan(8u64, 6u64) = false
-Stdlib.UInt64.lessThan(5u64, 5u64) = false
-Stdlib.UInt64.lessThan(18446744073709551615u64, 10u64) = false
+Stdlib.UInt64.__lessThan(8u64, 6u64) = false
+Stdlib.UInt64.__lessThan(5u64, 5u64) = false
+Stdlib.UInt64.__lessThan(18446744073709551615u64, 10u64) = false
 
 // ===================================================================
-// Stdlib.UInt64.lessThanOrEqualTo - Less than or equal comparison
+// Stdlib.UInt64.__lessThanOrEqualTo - Less than or equal comparison
 // ===================================================================
 
-Stdlib.UInt64.lessThanOrEqualTo(8u64, 6u64) = false
-Stdlib.UInt64.lessThanOrEqualTo(5u64, 5u64) = true
-Stdlib.UInt64.lessThanOrEqualTo(18446744073709551615u64, 10u64) = false
+Stdlib.UInt64.__lessThanOrEqualTo(8u64, 6u64) = false
+Stdlib.UInt64.__lessThanOrEqualTo(5u64, 5u64) = true
+Stdlib.UInt64.__lessThanOrEqualTo(18446744073709551615u64, 10u64) = false
 
 // ===================================================================
-// Stdlib.UInt64.toString - Convert integer to string
+// Stdlib.display - Convert integer to string
 // ===================================================================
 
-Stdlib.UInt64.toString(42u64) = "42"
-Stdlib.UInt64.toString(5u64) = "5"
-Stdlib.UInt64.toString(1234567890u64) = "1234567890"
+Stdlib.display(42u64) = "42"
+Stdlib.display(5u64) = "5"
+Stdlib.display(1234567890u64) = "1234567890"
 
 // ===================================================================
 // Stdlib.UInt64.isEven - Check if integer is even
@@ -153,14 +153,14 @@ Stdlib.UInt64.toString(1234567890u64) = "1234567890"
 
 
 // ===================================================================
-// Stdlib.UInt64.sum - Sum all integers in a list
+// Stdlib.UInt64.__sum - Sum all integers in a list
 // ===================================================================
 
-Stdlib.UInt64.sum ([1u64, 2u64, 3u64, 4u64, 5u64]) = 15u64
-Stdlib.UInt64.sum([]) = 0u64
-Stdlib.UInt64.sum ([100u64]) = 100u64
-Stdlib.UInt64.sum ([1u64, 1u64, 2u64, 2u64]) = 6u64
-Stdlib.UInt64.sum ([10u64, 20u64, 30u64]) = 60u64
+Stdlib.sum (0u64, [1u64, 2u64, 3u64, 4u64, 5u64]) = 15u64
+Stdlib.sum(0u64, []) = 0u64
+Stdlib.sum (0u64, [100u64]) = 100u64
+Stdlib.sum (0u64, [1u64, 1u64, 2u64, 2u64]) = 6u64
+Stdlib.sum (0u64, [10u64, 20u64, 30u64]) = 60u64
 
 // The operand exceeds Int64 and its square root exceeds Int32.
 Stdlib.UInt64.sqrt(16000000000000000000u64) = 4000000000.0

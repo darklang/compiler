@@ -1,0 +1,2 @@
+// Compiler-only paths exercised with internal library access.
+Stdlib.Test.__raiseRuntimeError("native test error") = error="native test error"

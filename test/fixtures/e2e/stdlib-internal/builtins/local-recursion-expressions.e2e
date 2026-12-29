@@ -15,11 +15,11 @@ type RecPair = RecPair of Int64 * Int64
 
 // Pipes cover their source and each segment form.
 (let recur (n: Int64) : Int64 = if n == 0s64 then 0s64 else (n - 1s64) |> recur in recur(3s64)) = 0s64
-(let recur (n: Int64) : Int64 = if n == 0s64 then 0s64 else recur (n - 1s64) |> Stdlib.Int64.add(1s64) in recur(3s64)) = 3s64
+(let recur (n: Int64) : Int64 = if n == 0s64 then 0s64 else recur (n - 1s64) |> Stdlib.Add.add(1s64) in recur(3s64)) = 3s64
 (let recur (n: Int64) : Int64 = if n == 0s64 then 0s64 else 1s64 |> (fun value -> value + recur (n - 1s64)) in recur(3s64)) = 3s64
 (let recur (n: Int64) : Int64 = if n == 0s64 then 0s64 else 1s64 |> (+) (recur (n - 1s64)) in recur(3s64)) = 3s64
 (let recur (n: Int64) : Int64 = if n == 0s64 then 0s64 else match recur (n - 1s64) |> RecCase with | RecCase(value) -> value in recur(3s64)) = 0s64
-(let recur (n: Int64) : Int64 = if n == 0s64 then 0s64 else 1s64 |> Stdlib.Int64.add (recur (n - 1s64)) in recur(3s64)) = 3s64
+(let recur (n: Int64) : Int64 = if n == 0s64 then 0s64 else 1s64 |> Stdlib.Add.add (recur (n - 1s64)) in recur(3s64)) = 3s64
 (let recur (n: Int64) : Int64 = if n == 0s64 then 0s64 else match 1s64 |> RecPair (recur (n - 1s64)) with | RecPair(left, right) -> left + right in recur(3s64)) = 3s64
 
 // Passing the function itself is a recursive reference, not only direct calls.

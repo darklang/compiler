@@ -138,12 +138,12 @@ Stdlib.Result.mapWithDefault(
   (fun x -> x + 1s64)) = Stdlib.Result.Result.Error("test2")
 
 Stdlib.Result.mapError((Stdlib.Result.Result.Ok(4s64)), (fun x ->
-  Stdlib.Int64.divide(x, 2s64))) = Stdlib.Result.Result.Ok(4s64)
+  Stdlib.Divide.divide(x, 2s64))) = Stdlib.Result.Result.Ok(4s64)
 
 Stdlib.Result.map((Stdlib.Result.Result.Error("test")), (fun x ->
-  Stdlib.Int64.divide(x, 2s64))) = Stdlib.Result.Result.Error("test")
+  Stdlib.Divide.divide(x, 2s64))) = Stdlib.Result.Result.Error("test")
 
-Stdlib.Result.map((Stdlib.Result.Result.Ok(4s64)), (fun x -> Stdlib.Int64.divide(x, 2s64))) = Stdlib.Result.Result.Ok(
+Stdlib.Result.map((Stdlib.Result.Result.Ok(4s64)), (fun x -> Stdlib.Divide.divide(x, 2s64))) = Stdlib.Result.Result.Ok(
   2s64)
 
 Stdlib.Result.combine(

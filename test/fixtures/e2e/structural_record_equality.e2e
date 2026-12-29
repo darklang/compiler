@@ -9,6 +9,6 @@ type WrappedSameShape = { value: SameShape }
 Stdlib.equals((Point { x = 1s64, y = 2s64 }), (SameShape { x = 1s64, y = 2s64 })) = true
 (WrappedPoint { value = Point { x = 1s64, y = 2s64 } }) == (WrappedSameShape { value = SameShape { x = 1s64, y = 2s64 } }) = true
 (Point { x = 1s64, y = 2s64 }) == (Reordered { y = 2s64, x = 1s64 }) = true
-Stdlib.Dict.`member`((Dict { Point { x = 1s64, y = 2s64 }: "p" }), (SameShape { x = 1s64, y = 2s64 })) = true
+Stdlib.Dict.containsKey((Dict { Point { x = 1s64, y = 2s64 }: "p" }), (SameShape { x = 1s64, y = 2s64 })) = true
 Stdlib.Dict.get((Dict { Point { x = 1s64, y = 2s64 }: "p" }), (SameShape { x = 1s64, y = 2s64 })) = Stdlib.Option.Option.Some("p")
-Stdlib.Dict.`member`((Dict { Point { x = 1s64, y = 2s64 }: "p" }), (Reordered { y = 2s64, x = 1s64 })) = true
+Stdlib.Dict.containsKey((Dict { Point { x = 1s64, y = 2s64 }: "p" }), (Reordered { y = 2s64, x = 1s64 })) = true

@@ -26,11 +26,7 @@ let setAt(list: List<'a>, index: Int64, value: 'a): Result.Result<List<'a>, Inde
 
 
 // Prepend an element to a list - O(1) worst case
-let push<'t>(list: List<t>, value: t): List<t> =
-    Stdlib.List.__push<t>(list, value)
-
-// Add a value to the front of a list - O(1) worst case
-let __prepend<'t>(list: List<t>, value: t): List<t> =
+let prepend<'t>(list: List<t>, value: t): List<t> =
     Stdlib.List.__push<t>(list, value)
 
 // Add a value to the end of a list
@@ -40,7 +36,7 @@ let __append<'t>(list: List<t>, value: t): List<t> =
 let append<'t>(list: List<t>, value: t): List<t> =
     Stdlib.List.__append(list, value)
 
-// Internal: force concrete monomorphization of push for compiler-generated list literals
+// Internal: force concrete monomorphization of prepend for compiler-generated list literals
 let __pushInt64(list: List<Int64>, value: Int64): List<Int64> =
     Stdlib.List.__push(list, value)
 
@@ -106,12 +102,8 @@ let __filterByIndexHelper<'a>(list: List<a>, fn: (a) -> Bool, index: Int64, len:
         match Builtin.listGetAt(list, index) with
         | None -> Stdlib.List.reverse<a>(accRev)
         | Some(v) ->
-            let nextAccRev = if fn(v) then Stdlib.List.push<a>(accRev, v) else accRev in
+            let nextAccRev = if fn(v) then Stdlib.List.prepend<a>(accRev, v) else accRev in
             Stdlib.List.__filterByIndexHelper<a>(list, fn, index + 1, len, nextAccRev)
-
-// Append an element to the end of a list - O(n)
-let pushBack<'a>(list: List<a>, value: a): List<a> =
-    Stdlib.List.__pushBackHelper<a>(list, value, false)
 
 // Concatenate two lists - O(length(list1))
 let concat<'a>(list1: List<a>, list2: List<a>): List<a> =
@@ -132,7 +124,7 @@ let __reverseByIndexHelper<'a>(list: List<a>, index: Int64, acc: List<a>): List<
 // split into even and odd positions and the same comparisons in the same order, so a comparator
 // that is inconsistent, or that fails partway, gives the same answer. The buffer holds the
 // elements, then two work areas of `length` words; its words borrow from `list`.
-let sortByComparator(list: List<'a>, fn: 'a -> 'a -> BigInt): Result.Result<List<'a>, String> =
+let __sortByComparator(list: List<'a>, fn: 'a -> 'a -> BigInt): Result.Result<List<'a>, String> =
     match list with
     | [] -> Ok([])
     | _ ->
@@ -240,12 +232,12 @@ let __sortCopy(buffer: RawPtr, from: Int64, fromEnd: Int64, out: Int64): Unit =
 let __sortByValues<'key, 'value>(pairs: List<(key * value)>): List<value> =
     match pairs with
     | [] -> []
-    | (key, value) :: tail -> Stdlib.List.push<value>(Stdlib.List.__sortByValues<key, value>(tail), value)
+    | (key, value) :: tail -> Stdlib.List.prepend<value>(Stdlib.List.__sortByValues<key, value>(tail), value)
 
 let __sortByPairs<'a, 'b>(list: List<a>, fn: a -> b): List<(b * a)> =
     match list with
     | [] -> []
-    | head :: tail -> Stdlib.List.push<(b * a)>(Stdlib.List.__sortByPairs<a, b>(tail, fn), (fn(head), head))
+    | head :: tail -> Stdlib.List.prepend<(b * a)>(Stdlib.List.__sortByPairs<a, b>(tail, fn), (fn(head), head))
 
 let __sortBy<'a, 'b>(list: List<a>, fn: a -> b): List<a> =
     Stdlib.List.__sortByValues<b, a>(
@@ -253,7 +245,7 @@ let __sortBy<'a, 'b>(list: List<a>, fn: a -> b): List<a> =
 
 // The first of each value, in list order. Positions are sorted by the values' hash, so equal
 // values sit together; `==` then decides within each run, which keeps every NaN as the
-// interpreter does. O(n log n) where values hash (Int64, Bool, Float, String, Blob).
+// interpreter does. O(n log n) where values hash (Int64, Bool, Float, String, Bytes).
 let __unique<'a>(list: List<a>): List<a> =
     match list with
     | [] -> []
@@ -359,14 +351,14 @@ let __uniqueSeenInRun<'a>(buffer: RawPtr, sorted: Int64, flags: Int64, from: Int
 let __uniqueCollect<'a>(buffer: RawPtr, length: Int64, index: Int64, acc: List<a>): List<a> =
     if index < 0 then acc
     else if __raw_get<Int64>(buffer, length * 24 + index * 8) == 1 then
-        Stdlib.List.__uniqueCollect<a>(buffer, length, index - 1, Stdlib.List.push<a>(acc, __raw_get<a>(buffer, index * 8)))
+        Stdlib.List.__uniqueCollect<a>(buffer, length, index - 1, Stdlib.List.prepend<a>(acc, __raw_get<a>(buffer, index * 8)))
     else Stdlib.List.__uniqueCollect<a>(buffer, length, index - 1, acc)
 
 let __uniqueByCollect<'a>(list: List<a>, buffer: RawPtr, flagAt: Int64, acc: List<a>): List<a> =
     match list with
     | [] -> Stdlib.List.reverse<a>(acc)
     | head :: tail ->
-        let next = if __raw_get<Int64>(buffer, flagAt) == 1 then Stdlib.List.push<a>(acc, head) else acc in
+        let next = if __raw_get<Int64>(buffer, flagAt) == 1 then Stdlib.List.prepend<a>(acc, head) else acc in
         Stdlib.List.__uniqueByCollect<a>(tail, buffer, flagAt + 8, next)
 
 // Dictionary key equality is total: NaNs, including nested NaNs, compare equal.
@@ -376,7 +368,7 @@ let __keyMember<'a>(keys: List<a>, key: a): Bool =
     | [] -> false
     | head :: tail -> if __compare<a>(head, key) == 0 then true else Stdlib.List.__keyMember<a>(tail, key)
 
-let dedup<'a>(list: List<a>): List<a> =
+let __deduplicate<'a>(list: List<a>): List<a> =
     Stdlib.List.reverse(Stdlib.List.__dedup(list, [], []))
 
 let __dedup<'a>(remaining: List<a>, seen: List<a>, result: List<a>): List<a> =
@@ -384,7 +376,7 @@ let __dedup<'a>(remaining: List<a>, seen: List<a>, result: List<a>): List<a> =
     | [] -> result
     | head :: tail ->
         if Stdlib.List.__keyMember(seen, head) then Stdlib.List.__dedup(tail, seen, result)
-        else Stdlib.List.__dedup(tail, Stdlib.List.push(seen, head), Stdlib.List.push(result, head))
+        else Stdlib.List.__dedup(tail, Stdlib.List.prepend(seen, head), Stdlib.List.prepend(result, head))
 
 // Fold left (reduce) over a list - O(n)
 // Walks the list in place: each digit's tree value, left, right, and a vector
@@ -415,7 +407,7 @@ let __foldTree<'a, 'b>(tree: List<a>, weight: Int64, acc: b, fn: b -> a -> b): b
 let __vectorFoldFrom<'a, 'b>(tree: RawPtr, shift: Int64, leaf: RawPtr, slot: Int64, end_: Int64, acc: b, fn: b -> a -> b): b =
     if slot >= end_ then acc
     else
-        let lane = Stdlib.Int64.bitwiseAnd(slot, 31) in
+        let lane = Stdlib.Int64.__bitwiseAnd(slot, 31) in
         let current = if lane == 0 then Stdlib.List.__vectorLeafAt(tree, shift, slot) else leaf in
         Stdlib.List.__vectorFoldFrom<a, b>(tree, shift, current, slot + 1, end_, fn(acc, __raw_get<a>(current, 8 + lane * 8)), fn)
 
@@ -523,7 +515,7 @@ let __filterMap<'a, 'b>(list: List<a>, fn: a -> Stdlib.Option.Option<b>): List<b
     | [] -> []
     | head :: tail ->
         match fn(head) with
-        | Some(value) -> Stdlib.List.push<b>(Stdlib.List.__filterMap<a, b>(tail, fn), value)
+        | Some(value) -> Stdlib.List.prepend<b>(Stdlib.List.__filterMap<a, b>(tail, fn), value)
         | None -> Stdlib.List.__filterMap<a, b>(tail, fn)
 
 
@@ -532,7 +524,7 @@ let __map2Shortest<'a, 'b, 'c>(listA: List<a>, listB: List<b>, fn: a -> b -> c):
     | ([], _) -> []
     | (_, []) -> []
     | (headA :: tailA, headB :: tailB) ->
-        Stdlib.List.push(Stdlib.List.__map2Shortest(tailA, tailB, fn), fn(headA, headB))
+        Stdlib.List.prepend(Stdlib.List.__map2Shortest(tailA, tailB, fn), fn(headA, headB))
 
 // An Error with both lengths when the lists differ in length.
 let __lengthMismatch<'a, 'b>(listA: List<a>, listB: List<b>): Stdlib.Option.Option<Stdlib.List.LengthMismatch> =
@@ -546,10 +538,10 @@ let __zipShortest<'a, 'b>(listA: List<a>, listB: List<b>): List<(a * b)> =
     match (listA, listB) with
     | ([], _) -> []
     | (_, []) -> []
-    | (headA :: tailA, headB :: tailB) -> Stdlib.List.push<(a * b)>(Stdlib.List.__zipShortest<a, b>(tailA, tailB), (headA, headB))
+    | (headA :: tailA, headB :: tailB) -> Stdlib.List.prepend<(a * b)>(Stdlib.List.__zipShortest<a, b>(tailA, tailB), (headA, headB))
 
 
-let groupByWithKey<'a, 'b>(list: List<a>, fn: a -> b): List<(b * List<a>)> =
+let __groupByWithKey<'a, 'b>(list: List<a>, fn: a -> b): List<(b * List<a>)> =
     Stdlib.List.__groupByWithKeyHelper(list, fn, [])
 
 let __groupContainsKey<'a, 'b>(groups: List<(b * List<a>)>, key: b): Bool =
@@ -561,8 +553,8 @@ let __appendToGroup<'a, 'b>(groups: List<(b * List<a>)>, key: b, element: a): Li
     match groups with
     | [] -> []
     | (groupKey, groupElements) :: tail ->
-        if groupKey == key then Stdlib.List.push<(b * List<a>)>(tail, (groupKey, Stdlib.List.pushBack<a>(groupElements, element)))
-        else Stdlib.List.push<(b * List<a>)>(Stdlib.List.__appendToGroup<a, b>(tail, key, element), (groupKey, groupElements))
+        if groupKey == key then Stdlib.List.prepend<(b * List<a>)>(tail, (groupKey, Stdlib.List.append<a>(groupElements, element)))
+        else Stdlib.List.prepend<(b * List<a>)>(Stdlib.List.__appendToGroup<a, b>(tail, key, element), (groupKey, groupElements))
 
 let __groupByWithKeyHelper<'a, 'b>(remaining: List<a>, fn: a -> b, groups: List<(b * List<a>)>): List<(b * List<a>)> =
     match remaining with
@@ -580,17 +572,17 @@ let __groupByWithKeyHelper<'a, 'b>(remaining: List<a>, fn: a -> b, groups: List<
         else
             match (retainedGroups, retainedKey, retainedElement) with
             | ([rootedGroups], [rootedKey], [rootedElement]) ->
-                Stdlib.List.__groupByWithKeyHelper<a, b>(tail, fn, Stdlib.List.pushBack<(b * List<a>)>(rootedGroups, (rootedKey, [rootedElement])))
+                Stdlib.List.__groupByWithKeyHelper<a, b>(tail, fn, Stdlib.List.append<(b * List<a>)>(rootedGroups, (rootedKey, [rootedElement])))
             | _ -> Builtin.crash("groupByWithKey retained state was empty")
 
 
 let __randomIndex(bound: Int64): Int64 =
-    let sample = Stdlib.Int64.bitwiseAnd(Stdlib.Int64.random(-9223372036854775808, 9223372036854775807), 9223372036854775807) in
+    let sample = Stdlib.Int64.__bitwiseAnd(Stdlib.Int64.random(-9223372036854775808, 9223372036854775807), 9223372036854775807) in
     let limit = 9223372036854775807 - (9223372036854775807 % bound) in
     if sample < limit then sample % bound else Stdlib.List.__randomIndex(bound)
 
 
-let chunkBySizeHelper(currentList: List<'a>, size: Int64, accum: List<List<'a>>): List<List<'a>> =
+let __chunkBySizeHelper(currentList: List<'a>, size: Int64, accum: List<List<'a>>): List<List<'a>> =
   match currentList with
   | [] -> reverse(accum)
   | _ ->
@@ -601,9 +593,9 @@ let chunkBySizeHelper(currentList: List<'a>, size: Int64, accum: List<List<'a>>)
       if isEmpty(taken) then
         accum
       else
-        push(accum, taken)
+        prepend(accum, taken)
 
-    chunkBySizeHelper(rest, size, newAccum)
+    __chunkBySizeHelper(rest, size, newAccum)
 
 
 // Convert list to display string representation: "[elem1, elem2, ...]"
@@ -621,7 +613,7 @@ let __int64sToStrings(list: List<Int64>, acc: List<String>): List<String> =
         match Stdlib.List.__head(list) with
         | None -> Builtin.listReverse(acc)
         | Some(h) ->
-            let s = Stdlib.Int64.toString(h) in
+            let s = Stdlib.Int64.__toString(h) in
             let newAcc = Stdlib.List.__push(acc, s) in
             Stdlib.List.__int64sToStrings(Stdlib.List.__tail(list), newAcc)
 
@@ -635,7 +627,7 @@ let __intsToStrings(list: List<BigInt>, acc: List<String>): List<String> =
         match Stdlib.List.__head(list) with
         | None -> Builtin.listReverse(acc)
         | Some(h) ->
-            let next = Stdlib.List.__push(acc, Stdlib.BigInt.toString(h)) in
+            let next = Stdlib.List.__push(acc, Stdlib.BigInt.__toString(h)) in
             Stdlib.List.__intsToStrings(Stdlib.List.__tail(list), next)
 
 let __toDisplayString_int(list: List<BigInt>): String =
@@ -688,10 +680,10 @@ let __charsDisplayItems(list: List<Char>, first: Bool): String =
     match list with
     | [] -> ""
     | [h] ->
-        if first then Stdlib.Char.toString(h) else ", " + Stdlib.Char.toString(h)
+        if first then Stdlib.Char.__toString(h) else ", " + Stdlib.Char.__toString(h)
     | h :: t ->
         let rest = Stdlib.List.__charsDisplayItems(t, false) in
-        if first then Stdlib.Char.toString(h) + rest else ", " + Stdlib.Char.toString(h) + rest
+        if first then Stdlib.Char.__toString(h) + rest else ", " + Stdlib.Char.__toString(h) + rest
 
 let __toDisplayString_char(list: List<Char>): String =
     "[" + Stdlib.List.__charsDisplayItems(list, true) + "]"
@@ -703,7 +695,7 @@ let __boolsToStrings(list: List<Bool>, acc: List<String>): List<String> =
         match Stdlib.List.__head(list) with
         | None -> Builtin.listReverse(acc)
         | Some(h) ->
-            let s = Stdlib.Bool.toString(h) in
+            let s = Stdlib.Bool.__toString(h) in
             let newAcc = Stdlib.List.__push(acc, s) in
             Stdlib.List.__boolsToStrings(Stdlib.List.__tail(list), newAcc)
 
@@ -717,7 +709,7 @@ let __floatsDisplayItems(list: List<Float>, first: Bool): String =
         match Stdlib.List.__head(list) with
         | None -> ""
         | Some(h) ->
-            let item = Stdlib.Float64.toString(h) in
+            let item = Stdlib.Float64.__toString(h) in
             let tail = Stdlib.List.__tail(list) in
             let rest = Stdlib.List.__floatsDisplayItems(tail, false) in
             if first then item + rest else ", " + item + rest

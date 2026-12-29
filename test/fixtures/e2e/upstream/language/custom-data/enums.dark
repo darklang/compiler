@@ -69,7 +69,7 @@ module MixedCases =
     match v with
     | X(s) -> "X " + s
     | Z(s, _i) -> "Z " + s
-    | Y(y) -> "Y " + (Stdlib.Int64.toString(y))
+    | Y(y) -> "Y " + (Stdlib.display(y))
     | W -> "a simple W")) = [ "a simple W", "X testX", "Y 5", "Z testZ" ]
 
 module TuplesVsNonTuples =
@@ -123,7 +123,7 @@ module Polymorphism =
     match tree with
     | Empty -> acc
     | Node(_, left, value, right) ->
-      toList'(left, (Stdlib.List.push((toList'(right, acc)), value)))
+      toList'(left, (Stdlib.List.prepend((toList'(right, acc)), value)))
 
   let toList (tree: RBTree<'a>) : List<'a> = toList'(tree, [])
 

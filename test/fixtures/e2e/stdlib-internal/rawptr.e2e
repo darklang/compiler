@@ -27,6 +27,6 @@ let p = __raw_alloc(16s64) in let s = dynamicString("a") in let _ = __raw_slot_i
 
 // Structured values expose RawPtr views without routing through Stdlib.Int64.
 let s = "a" + "b" in __raw_get<Int64>((__string_to_rawptr(s)), 8s64) = 2s64
-let b = Stdlib.Blob.__createZeroed(3s64) in __raw_get<Int64>((__blob_to_rawptr(b)), 8s64) = 3s64
+let b = Stdlib.__Bytes.__createZeroed(3s64) in __raw_get<Int64>((__blob_to_rawptr(b)), 8s64) = 3s64
 let p = __raw_alloc(24s64) in let _ = __raw_write_word(p, 0s64, 1s64) in let _ = __raw_write_word(p, 8s64, 1s64) in let _ = __raw_write_byte(p, 16s64, 90s64) in Stdlib.String.__byteAtUnchecked((__rawptr_to_string(p)), 0s64) = 90s64
-let p = __raw_alloc(24s64) in let _ = __raw_write_word(p, 0s64, 1s64) in let _ = __raw_write_word(p, 8s64, 1s64) in let _ = __raw_write_byte(p, 16s64, 91s64) in Stdlib.Blob.__getByte((__rawptr_to_blob(p)), 0s64) = 91s64
+let p = __raw_alloc(24s64) in let _ = __raw_write_word(p, 0s64, 1s64) in let _ = __raw_write_word(p, 8s64, 1s64) in let _ = __raw_write_byte(p, 16s64, 91s64) in Stdlib.__Bytes.__getByte((__rawptr_to_blob(p)), 0s64) = 91s64

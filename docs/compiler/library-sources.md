@@ -23,12 +23,11 @@ only where it is native or uses the compiler's own representation. These
 packages use the compiler's existing native dependencies.
 Individual portable functions and types in List, Dict, String, Char, numeric,
 HTTP, HTML, Diff, and JSON modules also track that pin; engine-specific adapters
-remain native. Sqlite contains only the shared cell type and pure accessors,
-not a database adapter. Nested public fragments retain upstream module nesting
-and declaration text. The declaration ledger records exact per-item identity.
-The native implementations of `List.uniqueBy`, `List.dedup`,
-`List.groupByWithKey`, and `String.endsWith` remain in place;
-their upstream replacements did not pass execution/resource checks.
+remain native. The compiler retains its private Sqlite cell type and pure
+accessors. Nested public fragments follow the pinned interpreter module names. The declaration ledger records exact per-item identity.
+The native implementations of `List.uniqueBy` and `String.endsWith` remain
+in place. The former `List.dedup` and `List.groupByWithKey` implementations
+are compiler-private. The pinned names are `List.unique` and `List.groupBy`.
 The compatibility ledgers own API coverage and behavioral differences; this
 inventory records source placement and origin, not complete API parity.
 
@@ -71,10 +70,9 @@ It does not rename the declared module or enforce language visibility: that
 is controlled by declaration names and the frontend's internal-mode checks.
 For example, the compiler's `Cli.__Args` helpers are an extension,
 while `packages/darklang/stdlib/__builtin.dark` bridges real interpreter builtins implemented in F#.
-Public fragments such as `cli/os.dark` and
-`list/sortByComparatorHelpers.dark` retain normal filenames because their
-nested modules exist in the pinned interpreter. Private terminal-text
-fragments use `__` even where the interpreter also has private helpers.
+The public `cli/os.dark` fragment retains its upstream filename. The
+compiler comparator helpers live in `list/__sortByComparatorHelpers.dark`
+because the pinned List package has no matching public module.
 
 The fixed-width integer modules supply native replacements for the pinned
 interpreter's cross-width and signedness conversions. Conversions through 64
@@ -91,8 +89,8 @@ read or construct their two fixed-width limbs.
 | `packages/darklang/stdlib/int16.dark` | `Darklang.Stdlib.Int16`  | `packages/darklang/stdlib/int16.dark` |
 | `packages/darklang/stdlib/int32.dark` | `Darklang.Stdlib.Int32`  | `packages/darklang/stdlib/int32.dark` |
 | `packages/darklang/stdlib/int64.dark` | `Darklang.Stdlib.Int64`  | `packages/darklang/stdlib/int64.dark` |
-| `packages/darklang/stdlib/bigInt/__integer.dark` | `Darklang.Stdlib.BigInt`  | Compiler arbitrary-precision integer representation; package defined in `packages/darklang/stdlib/bigInt.dark` |
-| `packages/darklang/stdlib/bigInt.dark` | `Darklang.Stdlib.BigInt`  | `packages/darklang/stdlib/bigInt.dark` |
+| `packages/darklang/stdlib/bigInt/__integer.dark` | `Darklang.Stdlib.BigInt`  | Compiler arbitrary-precision integer representation; package defined in `packages/darklang/stdlib/bigInt/__convenience.dark` |
+| `packages/darklang/stdlib/bigInt/__convenience.dark` | `Darklang.Stdlib.BigInt` | Private aggregation and bounds helpers |
 | `packages/darklang/stdlib/int128.dark` | `Darklang.Stdlib.Int128`  | `packages/darklang/stdlib/int128.dark` |
 | `packages/darklang/stdlib/uint8.dark` | `Darklang.Stdlib.UInt8`  | `packages/darklang/stdlib/uint8.dark` |
 | `packages/darklang/stdlib/uint16.dark` | `Darklang.Stdlib.UInt16`  | `packages/darklang/stdlib/uint16.dark` |
@@ -112,11 +110,11 @@ read or construct their two fixed-width limbs.
 | `packages/darklang/stdlib/__builtin/__forkRuntime.dark` | `Builtin` | Copies of the program by fork, each answering one function's text; no interpreter origin (the interpreter answers ENOSYS) |
 | `packages/darklang/stdlib/__builtin/__buildInfo.dark` | `Builtin` | Compiler revision substituted at build time, corresponding to interpreter `getBuildHash` (`backend/src/Builtins/Builtins.Cli/Libs/Environment.fs`) |
 | `packages/darklang/stdlib/__builtin/__executable.dark` | `Builtin` | Runtime executable path via Linux readlinkat or Darwin proc_info, with captured AT_EXECFN/argv/cwd/PATH fallbacks (`backend/src/Builtins/Builtins.Cli/Libs/Directory.fs`) |
-| `packages/darklang/stdlib/__builtin/__bytes.dark` | `Builtin` | Interpreter Bytes builtins over the native Blob (`backend/src/Builtins/Builtins.Pure/Libs/Bytes.fs`) |
+| `packages/darklang/stdlib/__builtin/__bytes.dark` | `Builtin` | Interpreter `Bytes` builtins over the native byte buffer (`backend/src/Builtins/Builtins.Pure/Libs/Bytes.fs`) |
 | `packages/darklang/stdlib/__builtin/__httpClient.dark` | `Builtin` | Interpreter HttpClient request and stream builtins: redirects, retries and the deadline over the native client (`backend/src/Builtins/Builtins.Http.Client/Libs/HttpClient.fs`) |
 | `packages/darklang/stdlib/result.dark` | `Darklang.Stdlib.Result`  | `packages/darklang/stdlib/result.dark` |
 | `packages/darklang/stdlib/option.dark` | `Darklang.Stdlib.Option`  | `packages/darklang/stdlib/option.dark` |
-| `packages/darklang/stdlib/list/sortByComparatorHelpers.dark` | `Darklang.Stdlib.List.SortByComparatorHelpers`  | `packages/darklang/stdlib/list.dark` |
+| `packages/darklang/stdlib/list/__sortByComparatorHelpers.dark` | `Darklang.Stdlib.List.__SortByComparatorHelpers` | Private comparator validation and merge sort |
 | `packages/darklang/stdlib/list.dark` | `Darklang.Stdlib.List`  | `packages/darklang/stdlib/list.dark`. The compiler's `List.setAt` checks bounds once and calls the native update helper directly. |
 | `packages/darklang/stdlib/__print.dark` | `Darklang.Stdlib`  | `packages/darklang/stdlib/print.dark` |
 | `packages/darklang/stdlib/float64.dark` | `Darklang.Stdlib.Float64`  | `packages/darklang/stdlib/float64.dark` |
@@ -198,7 +196,7 @@ read or construct their two fixed-width limbs.
 | `packages/darklang/stdlib/string.dark` | `Darklang.Stdlib.String`  | `packages/darklang/stdlib/string.dark` |
 | `packages/darklang/stdlib/__hash.dark` | (root declarations) | Compiler hashing helpers |
 | `packages/darklang/stdlib/dict.dark` | `Darklang.Stdlib.Dict`  | Native dictionary support. `fromList`, `map` and `filter` come from the interpreter's `packages/darklang/stdlib/dict.dark`. |
-| `packages/darklang/stdlib/sqlite.dark` | `Darklang.Stdlib.Sqlite` | `packages/darklang/stdlib/sqlite.dark`: Value and six pure accessors only; database operations remain unsupported |
+| `packages/darklang/stdlib/__sqlite.dark` | `Darklang.Stdlib.__Sqlite` | Private SQLite cell type and pure accessors |
 | `packages/darklang/stdlib/dict/__hamt.dark` | `Darklang.Stdlib.Dict`  | Compiler dictionary representation; package defined in `packages/darklang/stdlib/dict.dark` |
 | `packages/darklang/stdlib/uuid.dark` | `Darklang.Stdlib.Uuid`  | `packages/darklang/stdlib/uuid.dark` |
 | `packages/darklang/languageTools/runtimeTypes/dval.dark` | `Darklang.LanguageTools.RuntimeTypes` | Native-compatible `LetPattern` and `ApplicableLambda` declarations. `Dval` comes from the pinned interpreter source. |
@@ -206,9 +204,9 @@ read or construct their two fixed-width limbs.
 | `packages/darklang/prettyPrinter/runtimeTypes/runtimeError.dark` | `Darklang.PrettyPrinter.RuntimeTypes.RuntimeError`  | `packages/darklang/prettyPrinter/runtimeError.dark` |
 | `packages/darklang/languageTools/__packageManager.dark` | `Darklang.LanguageTools.PackageManager`  | Compiler helpers for package location selection. Upstream package in `packages/darklang/languageTools/packageManager.dark` |
 | `packages/darklang/languageTools/packageManager/pickContext.dark` | `Darklang.LanguageTools.PackageManager.PickContext`  | `packages/darklang/languageTools/packageManager.dark` |
-| `packages/darklang/stdlib/valueSearch.dark` | `Darklang.Stdlib.ValueSearch`  | `packages/darklang/stdlib/valueSearch.dark` |
+| `packages/darklang/stdlib/__valueSearch.dark` | `Darklang.Stdlib.__ValueSearch` | Private compiler package-value lookup |
 | `packages/darklang/stdlib/dateTime.dark` | `Darklang.Stdlib.DateTime`  | `packages/darklang/stdlib/dateTime.dark` |
-| `packages/darklang/stdlib/blob.dark` | `Darklang.Stdlib.Blob`  | `packages/darklang/stdlib/blob.dark` |
+| `packages/darklang/stdlib/__bytes.dark` | `Darklang.Stdlib.__Bytes` | Native binary helpers for pinned `packages/darklang/stdlib/bytes.dark` |
 | `packages/darklang/stdlib/__utf8.dark` | `Darklang.Stdlib.Utf8` | Compiler helpers for UTF-8 encoding, decoding and error locations. Upstream package in `packages/darklang/stdlib/utf8.dark` |
 | `packages/darklang/stdlib/stream.dark` | `Darklang.Stdlib.Stream`  | `packages/darklang/stdlib/stream.dark` |
 | `packages/darklang/stdlib/__html.dark` | `Darklang.Stdlib.Html`  | Compiler helpers for HTML rendering and construction. Upstream package in `packages/darklang/stdlib/html.dark` |
@@ -266,7 +264,7 @@ read or construct their two fixed-width limbs.
 | `packages/darklang/stdlib/__http2Pool.dark` | `Darklang.Stdlib.__Http2Pool` | Compiler support: bounded persistent HTTP/2 session owners |
 | `packages/darklang/stdlib/__http3Pool.dark` | `Darklang.Stdlib.__Http3Pool` | Compiler support: bounded persistent HTTP/3 session owners |
 | `packages/darklang/stdlib/__httpSessionBatch.dark` | `Darklang.Stdlib.__HttpSessionBatch` | Compiler support: session batch protocol selection and owner checkout |
-| `packages/darklang/stdlib/httpClientSession.dark` | `Darklang.Stdlib.HttpClientSession` | Compiler extension: HTTP transport and secure server support |
+| `packages/darklang/stdlib/__httpClientSession.dark` | `Darklang.Stdlib.__HttpClientSession` | Compiler extension: HTTP transport and secure server support |
 | `packages/darklang/stdlib/__httpsService.dark` | `Darklang.Stdlib.__HttpsService` | Compiler support: HTTP/2, HTTP/3, QUIC, or TLS protocol implementation |
 | `packages/darklang/stdlib/__httpsDns.dark` | `Darklang.Stdlib.__HttpsDns` | Compiler support: HTTP/2, HTTP/3, QUIC, or TLS protocol implementation |
 | `packages/darklang/stdlib/__prettyValue.dark` | `Darklang.Stdlib.Pretty` | Compiler support: the value groups the value printer lays out with the imported Pretty |
@@ -281,7 +279,7 @@ read or construct their two fixed-width limbs.
 | `packages/darklang/stdlib/__rsaMontgomery.dark` | `Darklang.Stdlib.__RsaMontgomery` | Compiler support: HTTP/2, HTTP/3, QUIC, or TLS protocol implementation |
 | `packages/darklang/stdlib/__rsaPrivate.dark` | `Darklang.Stdlib.__RsaPrivate` | Compiler support: HTTP/2, HTTP/3, QUIC, or TLS protocol implementation |
 | `packages/darklang/stdlib/__rsaSigning.dark` | `Darklang.Stdlib.__RsaSigning` | Compiler support: HTTP/2, HTTP/3, QUIC, or TLS protocol implementation |
-| `packages/darklang/stdlib/tlsServerIdentity.dark` | `Darklang.Stdlib.TlsServerIdentity` | Compiler extension: HTTP transport and secure server support |
+| `packages/darklang/stdlib/__tlsServerIdentity.dark` | `Darklang.Stdlib.__TlsServerIdentity` | Compiler extension: HTTP transport and secure server support |
 | `packages/darklang/stdlib/__tls13ServerHello.dark` | `Darklang.Stdlib.__Tls13ServerHello` | Compiler support: HTTP/2, HTTP/3, QUIC, or TLS protocol implementation |
 | `packages/darklang/stdlib/__tls13ServerRetry.dark` | `Darklang.Stdlib.__Tls13ServerRetry` | Compiler support: HTTP/2, HTTP/3, QUIC, or TLS protocol implementation |
 | `packages/darklang/stdlib/__tls13ServerHandshake.dark` | `Darklang.Stdlib.__Tls13ServerHandshake` | Compiler support: HTTP/2, HTTP/3, QUIC, or TLS protocol implementation |
@@ -291,9 +289,9 @@ read or construct their two fixed-width limbs.
 | `packages/darklang/stdlib/__tlsServer.dark` | `Darklang.Stdlib.__TlsServer` | Compiler support: fair TLS handshake and persistent HTTP/1.1–2 transport owners |
 | `packages/darklang/stdlib/__quicServerTls.dark` | `Darklang.Stdlib.__QuicServerTls` | Compiler support: HTTP/2, HTTP/3, QUIC, or TLS protocol implementation |
 | `packages/darklang/stdlib/__quicServerRetry.dark` | `Darklang.Stdlib.__QuicServerRetry` | Compiler support: HTTP/2, HTTP/3, QUIC, or TLS protocol implementation |
-| `packages/darklang/stdlib/httpServer/tls.dark` | `Darklang.Stdlib.HttpServer.Tls` | Compiler extension: HTTP transport and secure server support |
-| `packages/darklang/stdlib/httpServer/quic.dark` | `Darklang.Stdlib.HttpServer.Quic` | Compiler extension: HTTP transport and secure server support |
-| `packages/darklang/stdlib/httpServer/secure.dark` | `Darklang.Stdlib.HttpServer.Secure` | Compiler extension: HTTP transport and secure server support |
+| `packages/darklang/stdlib/httpServer/__tls.dark` | `Darklang.Stdlib.HttpServer.__Tls` | Compiler extension: HTTP transport and secure server support |
+| `packages/darklang/stdlib/httpServer/__quic.dark` | `Darklang.Stdlib.HttpServer.__Quic` | Compiler extension: HTTP transport and secure server support |
+| `packages/darklang/stdlib/httpServer/__secure.dark` | `Darklang.Stdlib.HttpServer.__Secure` | Compiler extension: HTTP transport and secure server support |
 | `packages/darklang/stdlib/__p256.dark` | `Darklang.Stdlib.__P256`  | Compiler support: bounded P-256 ECDSA/SHA-256 verification for TLS signatures |
 | `packages/darklang/stdlib/__rsaPkcs1.dark` | `Darklang.Stdlib.__RsaPkcs1`  | Compiler support: RSA PKCS#1 v1.5 SHA-256/384 certificate signature checks |
 | `packages/darklang/stdlib/__x509Chain.dark` | `Darklang.Stdlib.__X509Chain`  | Compiler support: bounded X.509 path checks before HTTPS identity is trusted |

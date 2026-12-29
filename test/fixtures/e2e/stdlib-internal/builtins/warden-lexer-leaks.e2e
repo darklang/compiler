@@ -19,7 +19,7 @@ let sliceFrom (value: String) (index: Int64) (end_: Int64) (reversed: List<Char>
     if index >= end_ then Stdlib.String.fromList (Stdlib.List.reverse(reversed))
     else
         match Stdlib.Char.fromCodepoint (Builtin.unwrap (Stdlib.UInt32.fromInt64 (byteAt(value, index)))) with
-        | Some(char) -> sliceFrom(value, (index + 1s64), end_, (Stdlib.List.push(reversed, char)))
+        | Some(char) -> sliceFrom(value, (index + 1s64), end_, (Stdlib.List.prepend(reversed, char)))
         | None -> Builtin.crash("Warden source is not ASCII")
 
 let slice (value: String) (start_: Int64) (end_: Int64) : String =
@@ -29,7 +29,7 @@ let slice (value: String) (start_: Int64) (end_: Int64) : String =
 // indexed access. Number tokens are encoded as 1000 + value.
 type Lexed = { tokens: Dict<String, Int64>, count: Int64 }
 
-let tokenKey (index: Int64) : String = Stdlib.Int64.toString(index)
+let tokenKey (index: Int64) : String = Stdlib.display(index)
 
 let tokenAt (tokens: Dict<String, Int64>) (index: Int64) : Int64 =
     match Stdlib.Dict.get(tokens, (tokenKey(index))) with
@@ -63,12 +63,12 @@ let lex (source: String) (index: Int64) (length: Int64) (tokenIndex: Int64) (tok
         if byte == 32s64 || byte == 10s64 || byte == 13s64 || byte == 9s64 then lex(source, (index + 1s64), length, tokenIndex, tokens)
         else if byte >= 48s64 && byte <= 57s64 then
             let (number, nextIndex) = scanNumber(source, index, length, 0s64) in
-            let next = Stdlib.Dict.setOverridingDuplicates(tokens, (tokenKey(tokenIndex)), (1000s64 + number)) in
+            let next = Stdlib.Dict.set(tokens, (tokenKey(tokenIndex)), (1000s64 + number)) in
             lex(source, nextIndex, length, (tokenIndex + 1s64), next)
         else if (byte >= 97s64 && byte <= 122s64) || (byte >= 65s64 && byte <= 90s64) then
             let afterWord = scanWord(source, index, length) in
             let token = wordToken (slice(source, index, afterWord)) in
-            let next = Stdlib.Dict.setOverridingDuplicates(tokens, (tokenKey(tokenIndex)), token) in
+            let next = Stdlib.Dict.set(tokens, (tokenKey(tokenIndex)), token) in
             lex(source, afterWord, length, (tokenIndex + 1s64), next)
         else
             let token =
@@ -82,7 +82,7 @@ let lex (source: String) (index: Int64) (length: Int64) (tokenIndex: Int64) (tok
                 | 41s64 -> 8s64
                 | 59s64 -> 9s64
                 | _ -> Builtin.crash("unknown character in Warden program") in
-            let next = Stdlib.Dict.setOverridingDuplicates(tokens, (tokenKey(tokenIndex)), token) in
+            let next = Stdlib.Dict.set(tokens, (tokenKey(tokenIndex)), token) in
             lex(source, (index + 1s64), length, (tokenIndex + 1s64), next)
 
 

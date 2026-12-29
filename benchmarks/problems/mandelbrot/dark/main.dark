@@ -52,4 +52,4 @@ let benchmarkArg (index: Int64) : Int64 =
     | Error(message) -> Builtin.crash(message)
 
 let size = benchmarkArg(0s64) in
-Builtin.printLine (Stdlib.Int64.toString (countAll(0s64, size, size, (benchmarkArg(1s64)), 0s64)))
+Builtin.printLine (Stdlib.display (countAll(0s64, size, size, (benchmarkArg(1s64)), 0s64)))

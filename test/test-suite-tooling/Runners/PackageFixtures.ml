@@ -31,15 +31,15 @@ let deepFunctions () =
   let json = J.from_string in
   let arg = json {|{"EArg":[2,0]}|} in
   let int i = `Assoc [ ("EInt64", `List [ `Int 3; `Int i ]) ] in
-  let add =
+  let increment =
     json
-      {|{"EFnName":[1,{"originalName":["Stdlib","Int64","add"],"resolved":{"Error":["unresolved"]}},[]]}|}
+      {|{"EFnName":[1,{"originalName":["Hosted","pipePlus"],"resolved":{"Ok":[{"name":{"Package":[{"Hash":["pipe-hash"]}]},"location":{"owner":"Hosted","modules":[],"name":"pipePlus"}}]}},[]]}|}
   in
   let nested =
     List.fold_left
       (fun body _ ->
         `Assoc
-          [ ("EApply", `List [ `Int 2; add; `List []; `List [ body; int 1 ] ]) ])
+          [ ("EApply", `List [ `Int 2; increment; `List []; `List [ body ] ]) ])
       arg (List.init 180 Fun.id)
   in
   let chain =

@@ -7,15 +7,15 @@ let get(index: Int64): Stdlib.Result.Result<String, String> =
     else
         match Stdlib.Cli.__argv(index) with
         | Some(value) -> Ok(value)
-        | None -> Error("missing command-line argument at index " + Stdlib.Int64.toString(index))
+        | None -> Error("missing command-line argument at index " + Stdlib.Int64.__toString(index))
 
 let int64(index: Int64): Stdlib.Result.Result<Int64, String> =
     match Stdlib.Cli.__Args.get(index) with
     | Error(message) -> Error(message)
     | Ok(argument) ->
         match Stdlib.BigInt.parse(argument) with
-        | Error(_) -> Error("invalid Int64 command-line argument at index " + Stdlib.Int64.toString(index) + ": " + argument)
+        | Error(_) -> Error("invalid Int64 command-line argument at index " + Stdlib.Int64.__toString(index) + ": " + argument)
         | Ok(number) ->
             match Stdlib.BigInt.__toInt64(number) with
             | Some(value) -> Ok(value)
-            | None -> Error("Int64 command-line argument is out of range at index " + Stdlib.Int64.toString(index))
+            | None -> Error("Int64 command-line argument is out of range at index " + Stdlib.Int64.__toString(index))

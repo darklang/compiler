@@ -54,7 +54,7 @@ groups:
     String: supported
     Uuid: supported
     DateTime: supported
-    Blob: supported
+    Bytes: supported
     List<'a>: supported
     Dict<'key, 'value>: supported
     Tuple types: supported

@@ -64,7 +64,7 @@ let unitsOf(codepoint: Int64): List<Int64> =
     else [codepoint]
 
 let charUnits(c: Char): List<Int64> =
-    Stdlib.List.flatMap(Stdlib.String.__toCodepoints(Stdlib.Char.toString(c)), Stdlib.Regex.__Engine.unitsOf)
+    Stdlib.List.flatMap(Stdlib.String.__toCodepoints(Stdlib.Char.__toString(c)), Stdlib.Regex.__Engine.unitsOf)
 
 // a literal is one node per unit, as the interpreter reads the pattern
 let literal(c: Char): Stdlib.Regex.__Engine.Node =
@@ -81,7 +81,7 @@ let text(input: String): Stdlib.Regex.__Engine.Text =
     let length = Stdlib.List.length(units) in
     let (_, pairs) = Stdlib.List.fold(codepoints, (0, []), fun(acc, cp) ->
         let (at, found) = acc in
-        if cp > 65535 then (at + 2, Stdlib.List.push(found, at + 1)) else (at + 1, found)) in
+        if cp > 65535 then (at + 2, Stdlib.List.prepend(found, at + 1)) else (at + 1, found)) in
     let chars = Stdlib.String.toList(input) in
     let charwise = Stdlib.List.length(chars) == length in
     let starts =
@@ -89,7 +89,7 @@ let text(input: String): Stdlib.Regex.__Engine.Text =
         else
             let (_, found) = Stdlib.List.fold(chars, (0, []), fun(acc, c) ->
                 let (at, found) = acc in
-                (at + Stdlib.List.length(Stdlib.Regex.__Engine.charUnits(c)), Stdlib.List.push(found, at))) in
+                (at + Stdlib.List.length(Stdlib.Regex.__Engine.charUnits(c)), Stdlib.List.prepend(found, at))) in
             Stdlib.List.reverse(found) in
     Stdlib.Regex.__Engine.Text { codepoints = codepoints, units = units, length = length, pairs = Stdlib.List.reverse(pairs), starts = starts, charwise = charwise }
 
@@ -115,7 +115,7 @@ let slice(t: Stdlib.Regex.__Engine.Text, start: Int64, end_: Int64): String =
     Stdlib.String.__fromCodepoints(Stdlib.List.take(Stdlib.List.drop(t.codepoints, from), Stdlib.Regex.__Engine.codepointAt(t, end_) - from))
 
 let hexValue(c: Char): Stdlib.Option.Option<Int64> =
-    Stdlib.String.indexOf("0123456789abcdef", Stdlib.Char.toString(Stdlib.Char.toLowercase(c)))
+    Stdlib.String.indexOf("0123456789abcdef", Stdlib.Char.__toString(Stdlib.Char.toLowercase(c)))
 
 let hexChar(digits: List<Char>): Stdlib.Option.Option<Char> =
     let values = Stdlib.List.filterMap(digits, Stdlib.Regex.__Engine.hexValue) in
@@ -179,7 +179,7 @@ let classItems(p: Stdlib.Regex.__Engine.Parser, start: Int64, acc: List<Stdlib.R
         else if c == '\\' then
             match rest with
             | k :: _ when k == 'd' || k == 'w' || k == 's' || k == 'D' || k == 'W' || k == 'S' ->
-                Stdlib.Regex.__Engine.classItems(Stdlib.Regex.__Engine.advance(p, 2), start, Stdlib.List.push(acc, Stdlib.Regex.__Engine.ClassItem.Shorthand(k)), false)
+                Stdlib.Regex.__Engine.classItems(Stdlib.Regex.__Engine.advance(p, 2), start, Stdlib.List.prepend(acc, Stdlib.Regex.__Engine.ClassItem.Shorthand(k)), false)
             | k :: _ when k == 'b' ->
                 match Stdlib.Regex.__Engine.hexChar(['0', '8']) with
                 | Some(backspace) -> Stdlib.Regex.__Engine.classSingle(start, acc, Ok((backspace, Stdlib.Regex.__Engine.advance(p, 2))))
@@ -207,7 +207,7 @@ let groupName(chars: List<Char>, close: Char, acc: List<Char>): Stdlib.Option.Op
         if c == close then
             if Stdlib.List.isEmpty(acc) then Stdlib.Option.Option.None
             else Stdlib.Option.Option.Some((Stdlib.String.fromList(Stdlib.List.reverse(acc)), Stdlib.List.length(acc) + 1))
-        else if Stdlib.Char.isASCIILetter(c) || Stdlib.Char.isDigit(c) || c == '_' then Stdlib.Regex.__Engine.groupName(rest, close, Stdlib.List.push(acc, c))
+        else if Stdlib.Char.isASCIILetter(c) || Stdlib.Char.isDigit(c) || c == '_' then Stdlib.Regex.__Engine.groupName(rest, close, Stdlib.List.prepend(acc, c))
         else Stdlib.Option.Option.None
 
 let digits(chars: List<Char>, value: Int64, count: Int64): (Int64 * Int64) =
@@ -277,13 +277,13 @@ let groupBody(key: Stdlib.Option.Option<Int64>, inner: Stdlib.Regex.__Engine.Par
 
 let namedGroup(p: Stdlib.Regex.__Engine.Parser, name: String, length: Int64): Stdlib.Result.Result<(Stdlib.Regex.__Engine.Node * Stdlib.Regex.__Engine.Parser), Stdlib.Regex.RegexError> =
     if Stdlib.List.contains(p.names, name) then Stdlib.Regex.__Engine.invalid("invalid group name", p.pos)
-    else Stdlib.Regex.__Engine.groupBody(Stdlib.Option.Option.Some(0 - 1 - Stdlib.List.length(p.names)), { (Stdlib.Regex.__Engine.advance(p, 3 + length)) with names = Stdlib.List.push(p.names, name) })
+    else Stdlib.Regex.__Engine.groupBody(Stdlib.Option.Option.Some(0 - 1 - Stdlib.List.length(p.names)), { (Stdlib.Regex.__Engine.advance(p, 3 + length)) with names = Stdlib.List.prepend(p.names, name) })
 
 // (?im) and (?im:...) turn options on for the whole pattern here, as the
 // options a pattern is compiled with do.
 let inlineOptions(p: Stdlib.Regex.__Engine.Parser, chars: List<Char>, acc: List<Char>, length: Int64): Stdlib.Result.Result<(Stdlib.Regex.__Engine.Node * Stdlib.Regex.__Engine.Parser), Stdlib.Regex.RegexError> =
     match chars with
-    | c :: rest when Stdlib.String.contains("imnsx-", Stdlib.Char.toString(c)) -> Stdlib.Regex.__Engine.inlineOptions(p, rest, Stdlib.List.push(acc, c), length + 1)
+    | c :: rest when Stdlib.String.contains("imnsx-", Stdlib.Char.__toString(c)) -> Stdlib.Regex.__Engine.inlineOptions(p, rest, Stdlib.List.prepend(acc, c), length + 1)
     | c :: _ when c == ')' ->
         Ok((Stdlib.Regex.__Engine.Node.Plain([[]]), { (Stdlib.Regex.__Engine.advance(p, length + 1)) with flags = Stdlib.List.concat(p.flags, acc) }))
     | c :: _ when c == ':' ->
@@ -297,7 +297,7 @@ let group(p: Stdlib.Regex.__Engine.Parser): Stdlib.Result.Result<(Stdlib.Regex._
         else if next == '=' || next == '!' then Stdlib.Regex.__Engine.unsupported("lookahead or lookbehind")
         else if next == '>' then Stdlib.Regex.__Engine.unsupported("atomic group")
         else if next == '(' then Stdlib.Regex.__Engine.unsupported("conditional")
-        else if Stdlib.String.contains("imnsx-", Stdlib.Char.toString(next)) then Stdlib.Regex.__Engine.inlineOptions(p, Stdlib.List.drop(p.rest, 2), [], 2)
+        else if Stdlib.String.contains("imnsx-", Stdlib.Char.__toString(next)) then Stdlib.Regex.__Engine.inlineOptions(p, Stdlib.List.drop(p.rest, 2), [], 2)
         else if next == '<' || next == ''' then
             match more with
             | look :: _ when next == '<' && (look == '=' || look == '!') -> Stdlib.Regex.__Engine.unsupported("lookahead or lookbehind")
@@ -360,13 +360,13 @@ let sequence(p: Stdlib.Regex.__Engine.Parser, acc: List<Stdlib.Regex.__Engine.No
         | Ok((node, after)) ->
             match Stdlib.Regex.__Engine.quantify(node, after) with
             | Error(e) -> Error(e)
-            | Ok((node, after)) -> Stdlib.Regex.__Engine.sequence(after, Stdlib.List.push(acc, node))
+            | Ok((node, after)) -> Stdlib.Regex.__Engine.sequence(after, Stdlib.List.prepend(acc, node))
 
 let alternatives(p: Stdlib.Regex.__Engine.Parser, acc: List<List<Stdlib.Regex.__Engine.Node>>): Stdlib.Result.Result<(List<List<Stdlib.Regex.__Engine.Node>> * Stdlib.Regex.__Engine.Parser), Stdlib.Regex.RegexError> =
     match Stdlib.Regex.__Engine.sequence(p, []) with
     | Error(e) -> Error(e)
     | Ok((nodes, after)) ->
-        let acc = Stdlib.List.push(acc, nodes) in
+        let acc = Stdlib.List.prepend(acc, nodes) in
         match after.rest with
         | bar :: _ when bar == '|' -> Stdlib.Regex.__Engine.alternatives(Stdlib.Regex.__Engine.advance(after, 1), acc)
         | _ -> Ok((Stdlib.List.reverse(acc), after))
@@ -559,7 +559,7 @@ let holds(options: Stdlib.Regex.__Engine.Options, node: Stdlib.Regex.__Engine.No
 // Follow the jumps, splits, saves and assertions from pc, adding each thread
 // that stops at a consuming instruction or the match, in priority order.
 let addThread(vm: Stdlib.Regex.__Engine.Vm, pc: Int64, caps: Dict<Int64, Int64>, step: Stdlib.Regex.__Engine.Step): Stdlib.Regex.__Engine.Step =
-    if Stdlib.Dict.member(step.visited, pc) then step
+    if Stdlib.Dict.containsKey(step.visited, pc) then step
     else
         let step = { step with visited = Stdlib.Dict.set(step.visited, pc, true) } in
         match Stdlib.Dict.get(vm.program, pc) with
@@ -572,7 +572,7 @@ let addThread(vm: Stdlib.Regex.__Engine.Vm, pc: Int64, caps: Dict<Int64, Int64>,
         | Some(Assert(node)) ->
             if Stdlib.Regex.__Engine.holds(vm.options, node, step.cursor) then Stdlib.Regex.__Engine.addThread(vm, pc + 1, caps, step)
             else step
-        | Some(_) -> { step with threads = Stdlib.List.push(step.threads, (pc, caps)) }
+        | Some(_) -> { step with threads = Stdlib.List.prepend(step.threads, (pc, caps)) }
         | None -> step
 
 let startStep(cursor: Stdlib.Regex.__Engine.Cursor): Stdlib.Regex.__Engine.Step =
@@ -598,7 +598,7 @@ let run(vm: Stdlib.Regex.__Engine.Vm, threads: List<(Int64 * Dict<Int64, Int64>)
     let current =
         match best with
         | Some(_) -> threads
-        | None -> Stdlib.List.reverse((Stdlib.Regex.__Engine.addThread(vm, 0, Stdlib.Dict.empty, Stdlib.Regex.__Engine.Step { cursor = cur, visited = Stdlib.Dict.fromListOverwritingDuplicates(Stdlib.List.map(threads, fun t -> let (pc, _) = t in (pc, true))), threads = Stdlib.List.reverse(threads) })).threads) in
+        | None -> Stdlib.List.reverse((Stdlib.Regex.__Engine.addThread(vm, 0, Stdlib.Dict.empty, Stdlib.Regex.__Engine.Step { cursor = cur, visited = Stdlib.Dict.fromEntries(Stdlib.List.map(threads, fun t -> let (pc, _) = t in (pc, true))), threads = Stdlib.List.reverse(threads) })).threads) in
     let following =
         match cur.rest with
         | c :: rest -> Stdlib.Regex.__Engine.Cursor { rest = rest, pos = cur.pos + 1, prev = Stdlib.Option.Option.Some(c) }
@@ -643,11 +643,11 @@ let search(vm: Stdlib.Regex.__Engine.Vm, keys: List<Int64>, t: Stdlib.Regex.__En
         if end_ == start && Stdlib.Regex.__Engine.splitsPair(t, start) then
             Stdlib.Regex.__Engine.searchAfter(vm, keys, t, checkGroups, cur, start, end_, firstOnly, acc)
         else
-            let bounds = if checkGroups then Stdlib.List.push(Stdlib.Dict.values(groups), (start, end_)) else [(start, end_)] in
+            let bounds = if checkGroups then Stdlib.List.prepend(Stdlib.Dict.values(groups), (start, end_)) else [(start, end_)] in
             if Stdlib.List.any(bounds, fun b -> let (s, e) = b in Stdlib.Regex.__Engine.splitsPair(t, s) || Stdlib.Regex.__Engine.splitsPair(t, e)) then
                 Error(Stdlib.Regex.RegexError.InvalidUnicodeMatch)
             else
-                let acc = Stdlib.List.push(acc, (start, end_, groups)) in
+                let acc = Stdlib.List.prepend(acc, (start, end_, groups)) in
                 if firstOnly then Ok(Stdlib.List.reverse(acc))
                 else Stdlib.Regex.__Engine.searchAfter(vm, keys, t, checkGroups, cur, start, end_, firstOnly, acc)
     | None -> Ok(Stdlib.List.reverse(acc))
@@ -688,13 +688,13 @@ let found(t: Stdlib.Regex.__Engine.Text, parser: Stdlib.Regex.__Engine.Parser, m
         range = Stdlib.Regex.__Engine.range(t, start, end_),
         codepointRange = Stdlib.Regex.__Engine.codepointRange(t, start, end_),
         captures = Stdlib.List.map(Stdlib.List.range(1, parser.unnamed), (fun rest -> Stdlib.Regex.__Engine.capture(t, caps, rest))),
-        namedCaptures = Stdlib.Dict.fromListOverwritingDuplicates(Stdlib.List.map(Stdlib.List.range(1, Stdlib.List.length(names)), (fun rest -> Stdlib.Regex.__Engine.namedEntry(t, caps, names, rest))))
+        namedCaptures = Stdlib.Dict.fromEntries(Stdlib.List.map(Stdlib.List.range(1, Stdlib.List.length(names)), (fun rest -> Stdlib.Regex.__Engine.namedEntry(t, caps, names, rest))))
     }
 
 let pieces(t: Stdlib.Regex.__Engine.Text, matches: List<(Int64 * Int64 * Dict<Int64, (Int64 * Int64)>)>, last: Int64, acc: List<String>): List<String> =
     match matches with
-    | [] -> Stdlib.List.reverse(Stdlib.List.push(acc, Stdlib.Regex.__Engine.slice(t, last, t.length)))
-    | (start, end_, _) :: rest -> Stdlib.Regex.__Engine.pieces(t, rest, end_, Stdlib.List.push(acc, Stdlib.Regex.__Engine.slice(t, last, start)))
+    | [] -> Stdlib.List.reverse(Stdlib.List.prepend(acc, Stdlib.Regex.__Engine.slice(t, last, t.length)))
+    | (start, end_, _) :: rest -> Stdlib.Regex.__Engine.pieces(t, rest, end_, Stdlib.List.prepend(acc, Stdlib.Regex.__Engine.slice(t, last, start)))
 
 let scan(pattern: String, caseInsensitive: Bool, multiline: Bool, input: String, firstOnly: Bool, withMatches: Bool): Stdlib.Result.Result<(List<String> * List<Stdlib.Regex.Match>), Stdlib.Regex.RegexError> =
     match Stdlib.Regex.__Engine.parse(pattern) with
@@ -704,7 +704,7 @@ let scan(pattern: String, caseInsensitive: Bool, multiline: Bool, input: String,
         let options = Stdlib.Regex.__Engine.Options { caseInsensitive = caseInsensitive || flag('i'), multiline = multiline || flag('m') } in
         let body = Stdlib.Regex.__Engine.compileAlternatives(alts, 1, parser.unnamed) in
         let code = [Stdlib.Regex.__Engine.Instr.Save(0)] @ body @ [Stdlib.Regex.__Engine.Instr.Save(1), Stdlib.Regex.__Engine.Instr.Match] in
-        let program = Stdlib.Dict.fromListOverwritingDuplicates(Stdlib.List.indexedMap(code, fun(i, instr) -> (i, instr))) in
+        let program = Stdlib.Dict.fromEntries(Stdlib.List.indexedMap(code, fun(i, instr) -> (i, instr))) in
         let vm = Stdlib.Regex.__Engine.Vm { program = program, options = options, unnamed = parser.unnamed } in
         let keys = Stdlib.List.range(1, parser.unnamed) @ Stdlib.List.map(Stdlib.List.range(1, Stdlib.List.length(parser.names)), fun j -> 0 - j) in
         let t = Stdlib.Regex.__Engine.text(input) in

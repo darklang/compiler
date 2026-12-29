@@ -2,7 +2,7 @@
 module Darklang.Stdlib.__Http3Client
 
 type Reply = { state: Stdlib.__Http3.State, head: Stdlib.__Http2Fields.ResponseHead, events: List<Stdlib.__Http3Message.Event>, finished: Bool }
-type Body = { state: Stdlib.__Http3.State, events: List<Stdlib.__Http3Message.Event>, bytes: Blob, position: Int64, finished: Bool }
+type Body = { state: Stdlib.__Http3.State, events: List<Stdlib.__Http3Message.Event>, bytes: Bytes, position: Int64, finished: Bool }
 type Upload = { state: Stdlib.__Http3.State, events: List<Stdlib.__Http3Message.Event>, finished: Bool }
 
 let __final(events: List<Stdlib.__Http3Message.Event>): Bool =
@@ -21,8 +21,8 @@ let __head(state: Stdlib.__Http3.State, events: List<Stdlib.__Http3Message.Event
 
 // Preserve a partially sent frame when transport credit shrinks below its length.
 // Poll after every bounded write so an early final response stops the upload.
-let __send(state: Stdlib.__Http3.State, wire: Blob, position: Int64, last: Bool): Stdlib.Result.Result<Stdlib.__Http3Client.Upload, String> =
-  let remaining = Stdlib.Blob.__byteLength(wire) - position in
+let __send(state: Stdlib.__Http3.State, wire: Bytes, position: Int64, last: Bool): Stdlib.Result.Result<Stdlib.__Http3Client.Upload, String> =
+  let remaining = Stdlib.__Bytes.__byteLength(wire) - position in
   if remaining == 0 then Ok(Stdlib.__Http3Client.Upload { state = state, events = [], finished = false })
   else
     let credit = Stdlib.__Http3.sendCredit(state) in
@@ -34,8 +34,8 @@ let __send(state: Stdlib.__Http3.State, wire: Blob, position: Int64, last: Bool)
       // Informational heads are validated and counted by the message parser.
       else Stdlib.__Http3Client.__send(received.state, wire, position + size, last))
 
-let __upload(state: Stdlib.__Http3.State, body: Blob, position: Int64): Stdlib.Result.Result<Stdlib.__Http3Client.Reply, String> =
-  let remaining = Stdlib.Blob.__byteLength(body) - position in
+let __upload(state: Stdlib.__Http3.State, body: Bytes, position: Int64): Stdlib.Result.Result<Stdlib.__Http3Client.Reply, String> =
+  let remaining = Stdlib.__Bytes.__byteLength(body) - position in
   if remaining == 0 then Stdlib.__Http3Client.__head(state, [], false)
   else
     let size = if remaining > 896 then 896 else remaining in
@@ -49,8 +49,8 @@ let __upload(state: Stdlib.__Http3.State, body: Blob, position: Int64): Stdlib.R
 // bytes. Producer disposal must never encrypt a close from an older nonce.
 let __bodyNext(cell: RawPtr): Stdlib.Option.Option<UInt8> =
   let body = Stdlib.Stream.__cellGet<Stdlib.__Http3Client.Body>(cell) in
-  if body.position < Stdlib.Blob.__byteLength(body.bytes) then
-    match Stdlib.UInt8.fromInt64(Stdlib.Blob.__getByte(body.bytes, body.position)) with
+  if body.position < Stdlib.__Bytes.__byteLength(body.bytes) then
+    match Stdlib.UInt8.fromInt64(Stdlib.__Bytes.__getByte(body.bytes, body.position)) with
     | None -> Builtin.crash("Invalid HTTP/3 body byte")
     | Some(byte) ->
       let _ = Stdlib.Stream.__cellSet(cell, { body with position = body.position + 1 }) in
@@ -72,7 +72,7 @@ let __bodyNext(cell: RawPtr): Stdlib.Option.Option<UInt8> =
         Builtin.crash(message)
       | Ok(received) ->
         let _ = Stdlib.Stream.__cellSet(cell, Stdlib.__Http3Client.Body { state = received.state,
-          events = received.events, bytes = Stdlib.Blob.empty, position = 0, finished = received.finished }) in
+          events = received.events, bytes = Stdlib.__Bytes.empty, position = 0, finished = received.finished }) in
         Stdlib.__Http3Client.__bodyNext(cell)
 
 let __bodyClose(cell: RawPtr): Unit =
@@ -80,35 +80,35 @@ let __bodyClose(cell: RawPtr): Unit =
   let _ = Stdlib.__QuicConnection.finishClient(body.state.connection) in
   Stdlib.Stream.__cellDispose<Stdlib.__Http3Client.Body>(cell)
 
-let __startState(state: Stdlib.__Http3.State, method: String, url: Stdlib.__HttpWire.Url, headers: List<(String * String)>, body: Blob): Stdlib.Result.Result<Stdlib.__Http3Client.Reply, String> =
-  if Stdlib.Blob.__byteLength(body) > 104857600 then Error("HTTP/3 request body exceeds limit")
+let __startState(state: Stdlib.__Http3.State, method: String, url: Stdlib.__HttpWire.Url, headers: List<(String * String)>, body: Bytes): Stdlib.Result.Result<Stdlib.__Http3Client.Reply, String> =
+  if Stdlib.__Bytes.__byteLength(body) > 104857600 then Error("HTTP/3 request body exceeds limit")
   else Stdlib.__Http2Fields.requestFields(method, url, headers, body) |> Stdlib.Result.andThen(fun fields ->
     Stdlib.__Http3.encodeHeaders(state, state.stream, fields) |> Stdlib.Result.andThen(fun encoded ->
-      Stdlib.__Http3Client.__send(encoded.state, encoded.bytes, 0, Stdlib.Blob.__byteLength(body) == 0) |> Stdlib.Result.andThen(fun uploaded ->
+      Stdlib.__Http3Client.__send(encoded.state, encoded.bytes, 0, Stdlib.__Bytes.__byteLength(body) == 0) |> Stdlib.Result.andThen(fun uploaded ->
         if uploaded.finished || Stdlib.__Http3Client.__final(uploaded.events) then Stdlib.__Http3Client.__head(uploaded.state, uploaded.events, uploaded.finished)
         else Stdlib.__Http3Client.__upload(uploaded.state, body, 0))))
 
-let __start(ready: Stdlib.__QuicClient.Ready, method: String, url: Stdlib.__HttpWire.Url, headers: List<(String * String)>, body: Blob, timeout: Int64): Stdlib.Result.Result<Stdlib.__Http3Client.Reply, String> =
+let __start(ready: Stdlib.__QuicClient.Ready, method: String, url: Stdlib.__HttpWire.Url, headers: List<(String * String)>, body: Bytes, timeout: Int64): Stdlib.Result.Result<Stdlib.__Http3Client.Reply, String> =
   Stdlib.__Http3.initialize(ready, method == "HEAD", timeout) |> Stdlib.Result.andThen(fun state ->
     Stdlib.__Http3Client.__startState(state, method, url, headers, body))
 
-let stream(ready: Stdlib.__QuicClient.Ready, method: String, url: Stdlib.__HttpWire.Url, headers: List<(String * String)>, body: Blob, timeout: Int64): Stdlib.Result.Result<Stdlib.HttpClient.__StreamReceived, String> =
+let stream(ready: Stdlib.__QuicClient.Ready, method: String, url: Stdlib.__HttpWire.Url, headers: List<(String * String)>, body: Bytes, timeout: Int64): Stdlib.Result.Result<Stdlib.HttpClient.__StreamReceived, String> =
   match Stdlib.__Http3Client.__start(ready, method, url, headers, body, timeout) with
   | Error(message) -> let _ = Stdlib.__QuicClient.close(ready) in Error(message)
   | Ok(reply) ->
     let initial = Stdlib.__Http3Client.Body { state = reply.state, events = reply.events,
-      bytes = Stdlib.Blob.empty, position = 0, finished = reply.finished } in
+      bytes = Stdlib.__Bytes.empty, position = 0, finished = reply.finished } in
     let cell = Stdlib.Stream.__cellNew(initial) in
     let body = Stdlib.Stream.__new((fun _unit -> Stdlib.__Http3Client.__bodyNext(cell)), fun _unit -> Stdlib.__Http3Client.__bodyClose(cell)) in
     Ok(Stdlib.HttpClient.__StreamReceived { statusCode = reply.head.status, headers = reply.head.headers, body = body })
 
-let __buffer(state: Stdlib.__Http3.State, events: List<Stdlib.__Http3Message.Event>, finished: Bool, pieces: List<Blob>): Stdlib.Result.Result<(Blob * Stdlib.__Http3.State), String> =
-  let collected = Stdlib.List.fold(events, pieces, fun(pieces, event) -> match event with | BodyChunk(bytes) -> Stdlib.List.push(pieces, bytes) | _ -> pieces) in
-  if finished then Ok((Stdlib.Blob.concat(Stdlib.List.reverse(collected)), state))
+let __buffer(state: Stdlib.__Http3.State, events: List<Stdlib.__Http3Message.Event>, finished: Bool, pieces: List<Bytes>): Stdlib.Result.Result<(Bytes * Stdlib.__Http3.State), String> =
+  let collected = Stdlib.List.fold(events, pieces, fun(pieces, event) -> match event with | BodyChunk(bytes) -> Stdlib.List.prepend(pieces, bytes) | _ -> pieces) in
+  if finished then Ok((Stdlib.__Bytes.concat(Stdlib.List.reverse(collected)), state))
   else Stdlib.__Http3.receive(state) |> Stdlib.Result.andThen(fun received ->
     Stdlib.__Http3Client.__buffer(received.state, received.events, received.finished, collected))
 
-let request(ready: Stdlib.__QuicClient.Ready, method: String, url: Stdlib.__HttpWire.Url, headers: List<(String * String)>, body: Blob, timeout: Int64): Stdlib.Result.Result<Stdlib.HttpClient.__Received, String> =
+let request(ready: Stdlib.__QuicClient.Ready, method: String, url: Stdlib.__HttpWire.Url, headers: List<(String * String)>, body: Bytes, timeout: Int64): Stdlib.Result.Result<Stdlib.HttpClient.__Received, String> =
   let result = Stdlib.__Http3Client.__start(ready, method, url, headers, body, timeout) |> Stdlib.Result.andThen(fun reply ->
     Stdlib.__Http3Client.__buffer(reply.state, reply.events, reply.finished, []) |> Stdlib.Result.map(fun pair ->
       let (bytes, final) = pair in

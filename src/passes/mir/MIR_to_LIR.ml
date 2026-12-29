@@ -939,7 +939,7 @@ let selectPrint src typ variants records ctx state =
   | AST.TBool -> finish (moveTo x0 @ [ L.PrintBool x0 ])
   | AST.TDateTime ->
       Error
-        "DateTime values must be rendered through Stdlib.DateTime.toString \
+        "DateTime values must be rendered through Stdlib.DateTime.__toString \
          before print lowering"
   | AST.TStream _ ->
       Error "Stream values must be rendered opaquely before print lowering"

@@ -2,12 +2,12 @@ module WriteReadRoundtrip =
   let testContents () : String = "Test conrents"
 
   (let filename = (Stdlib.Cli.File.createTemp ()) |> Builtin.unwrap
-   let blob = Stdlib.Blob.fromString (testContents ())
+   let blob = Stdlib.Utf8.encode (testContents ())
    let _written = (Stdlib.Cli.File.writeBytes(filename, blob)) |> Builtin.unwrap
 
    let readBack =
      Stdlib.Cli.File.readBytes(filename) |> Builtin.unwrap
-   Stdlib.Blob.toString(readBack)) = Stdlib.Result.Result.Ok(testContents ())
+   Stdlib.Utf8.decode(readBack)) = Stdlib.Result.Result.Ok(testContents ())
 
 
 module MissingFile =

@@ -9,7 +9,7 @@ packages/darklang/stdlib/int16.dark
 packages/darklang/stdlib/int32.dark
 packages/darklang/stdlib/int64.dark
 packages/darklang/stdlib/bigInt/__integer.dark
-packages/darklang/stdlib/bigInt.dark
+packages/darklang/stdlib/bigInt/__convenience.dark
 packages/darklang/stdlib/int128.dark
 packages/darklang/stdlib/uint8.dark
 packages/darklang/stdlib/uint16.dark
@@ -38,7 +38,7 @@ packages/darklang/stdlib/__builtin/__buildInfo.dark
 packages/darklang/stdlib/__builtin/__executable.dark
 packages/darklang/stdlib/result.dark
 packages/darklang/stdlib/option.dark
-packages/darklang/stdlib/list/sortByComparatorHelpers.dark
+packages/darklang/stdlib/list/__sortByComparatorHelpers.dark
 packages/darklang/stdlib/list.dark
 packages/darklang/stdlib/__print.dark
 packages/darklang/stdlib/float64.dark
@@ -124,7 +124,7 @@ packages/darklang/stdlib/string/__unicode.dark
 packages/darklang/stdlib/string.dark
 packages/darklang/stdlib/__hash.dark
 packages/darklang/stdlib/dict.dark
-packages/darklang/stdlib/sqlite.dark
+packages/darklang/stdlib/__sqlite.dark
 packages/darklang/stdlib/dict/__hamt.dark
 packages/darklang/stdlib/uuid.dark
 packages/darklang/languageTools/runtimeTypes/fqTypeName.dark
@@ -138,9 +138,9 @@ packages/darklang/prettyPrinter/runtimeTypes/runtimeError.dark
 packages/darklang/languageTools/runtimeTypes/__valueTypeSupport.dark
 packages/darklang/languageTools/__packageManager.dark
 packages/darklang/languageTools/packageManager/pickContext.dark
-packages/darklang/stdlib/valueSearch.dark
+packages/darklang/stdlib/__valueSearch.dark
 packages/darklang/stdlib/dateTime.dark
-packages/darklang/stdlib/blob.dark
+packages/darklang/stdlib/__bytes.dark
 packages/darklang/stdlib/__utf8.dark
 packages/darklang/stdlib/__builtin/__bytes.dark
 packages/darklang/stdlib/stream.dark
@@ -200,7 +200,7 @@ packages/darklang/stdlib/__http1Pool.dark
 packages/darklang/stdlib/__http2Pool.dark
 packages/darklang/stdlib/__http3Pool.dark
 packages/darklang/stdlib/__httpSessionBatch.dark
-packages/darklang/stdlib/httpClientSession.dark
+packages/darklang/stdlib/__httpClientSession.dark
 packages/darklang/stdlib/__httpsService.dark
 packages/darklang/stdlib/__httpsDns.dark
 packages/darklang/stdlib/__prettyValue.dark
@@ -217,7 +217,7 @@ packages/darklang/stdlib/__rsaPss.dark
 packages/darklang/stdlib/__rsaMontgomery.dark
 packages/darklang/stdlib/__rsaPrivate.dark
 packages/darklang/stdlib/__rsaSigning.dark
-packages/darklang/stdlib/tlsServerIdentity.dark
+packages/darklang/stdlib/__tlsServerIdentity.dark
 packages/darklang/stdlib/__tls13ServerHello.dark
 packages/darklang/stdlib/__tls13ServerRetry.dark
 packages/darklang/stdlib/__tls13ServerHandshake.dark
@@ -227,9 +227,9 @@ packages/darklang/stdlib/__tls13ServerPoll.dark
 packages/darklang/stdlib/__tlsServer.dark
 packages/darklang/stdlib/__quicServerTls.dark
 packages/darklang/stdlib/__quicServerRetry.dark
-packages/darklang/stdlib/httpServer/tls.dark
-packages/darklang/stdlib/httpServer/quic.dark
-packages/darklang/stdlib/httpServer/secure.dark
+packages/darklang/stdlib/httpServer/__tls.dark
+packages/darklang/stdlib/httpServer/__quic.dark
+packages/darklang/stdlib/httpServer/__secure.dark
 packages/darklang/stdlib/__p256.dark
 packages/darklang/stdlib/__rsaPkcs1.dark
 packages/darklang/stdlib/__x509Chain.dark

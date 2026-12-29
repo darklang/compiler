@@ -16,7 +16,7 @@ type BranchyChange =
     results: List<String> }
 
 let branchyDim (s: String) : String = "<" + s + ">"
-let branchyHeading (label: String) (n: Int64) : String = branchyDim(label) + branchyDim (Stdlib.Int64.toString(n))
+let branchyHeading (label: String) (n: Int64) : String = branchyDim(label) + branchyDim (Stdlib.display(n))
 let branchyName (n: String) : String = let parts = Stdlib.String.split(n, ".") in Stdlib.String.join(parts, "/")
 
 let branchyDetails (change: BranchyChange) (codeOnly: Bool) : List<String> =

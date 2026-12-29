@@ -19,8 +19,8 @@ from test_quic_tls_peer import certificates
 
 ROOT = Path(__file__).resolve().parents[1]
 PROBE = '''// probe.dark - Authenticated post-handshake traffic state and response nonce accounting.
-type Report = { current: Stdlib.__Tls13KeyUpdate.Processed, replies: List<Blob> }
-let arg (index: Int64) : Blob = Stdlib.Cli.__Args.get(index) |> Stdlib.Result.andThen(Stdlib.Blob.fromHex) |> Stdlib.Result.withDefault(Stdlib.Blob.empty)
+type Report = { current: Stdlib.__Tls13KeyUpdate.Processed, replies: List<Bytes> }
+let arg (index: Int64) : Bytes = Stdlib.Cli.__Args.get(index) |> Stdlib.Result.andThen(Stdlib.__Bytes.fromHex) |> Stdlib.Result.withDefault(Stdlib.__Bytes.empty)
 let run () : Stdlib.Result.Result<Unit, String> =
   let suite = Stdlib.Cli.__Args.get(0) |> Stdlib.Result.withDefault("4865") |> Stdlib.Int64.parse |> Stdlib.Result.withDefault(4865s64) in
   let traffic = if suite == 4866s64 then Stdlib.__Tls13.trafficKeys384 else if suite == 4867s64 then Stdlib.__Tls13.trafficKeysChaCha else Stdlib.__Tls13.trafficKeys in
@@ -30,33 +30,33 @@ let run () : Stdlib.Result.Result<Unit, String> =
     let state = Stdlib.__Tls13KeyUpdate.create((arg(2)), (arg(3)), { send with sequence = 3s64 }, fromServer) in
     let initial = Report { current = Stdlib.__Tls13KeyUpdate.Processed { state = state, receive = receive, data = None, closed = false, reply = None }, replies = [] } in
     Stdlib.List.fold([arg(4), arg(5), arg(6)], (Ok(initial)), (fun result bytes ->
-      if Stdlib.Blob.__byteLength(bytes) == 0s64 then result
+      if Stdlib.__Bytes.__byteLength(bytes) == 0s64 then result
       else result |> Stdlib.Result.andThen (fun report ->
         Stdlib.__Tls13.parseRecord(bytes) |> Stdlib.Result.mapError (fun _error -> "record") |> Stdlib.Result.andThen (fun record ->
           Stdlib.__Tls13KeyUpdate.process(report.current.state, report.current.receive, record) |> Stdlib.Result.map (fun current ->
             let replies = match current.reply with | None -> report.replies | Some(bytes) -> Stdlib.List.append(report.replies, [bytes]) in
             Report { current = current, replies = replies }))))) |> Stdlib.Result.map (fun report ->
       let state = report.current.state in
-      Stdlib.printLine (Stdlib.Blob.toHex(state.receiveSecret))
-      Stdlib.printLine (Stdlib.Blob.toHex(state.sendSecret))
-      Stdlib.printLine (Stdlib.Int64.toString(report.current.receive.sequence))
-      Stdlib.printLine (Stdlib.Int64.toString(state.send.sequence))
-      Stdlib.printLine (Stdlib.Int64.toString(state.updates))
-      Stdlib.printLine (Stdlib.Int64.toString(state.tickets))
-      let _ = Stdlib.List.fold(report.replies, (), (fun _unit bytes -> Stdlib.printLine ("REPLY " + Stdlib.Blob.toHex(bytes)))) in
-      Stdlib.printLine (Stdlib.Blob.toHex (Stdlib.Option.withDefault(report.current.data, Stdlib.Blob.empty))))
+      Stdlib.printLine (Stdlib.__Bytes.toHex(state.receiveSecret))
+      Stdlib.printLine (Stdlib.__Bytes.toHex(state.sendSecret))
+      Stdlib.printLine (Stdlib.Int64.__toString(report.current.receive.sequence))
+      Stdlib.printLine (Stdlib.Int64.__toString(state.send.sequence))
+      Stdlib.printLine (Stdlib.Int64.__toString(state.updates))
+      Stdlib.printLine (Stdlib.Int64.__toString(state.tickets))
+      let _ = Stdlib.List.fold(report.replies, (), (fun _unit bytes -> Stdlib.printLine ("REPLY " + Stdlib.__Bytes.toHex(bytes)))) in
+      Stdlib.printLine (Stdlib.__Bytes.toHex (Stdlib.Option.withDefault(report.current.data, Stdlib.__Bytes.empty))))
   | _, _ -> Error("keys")
 match run () with | Ok(()) -> () | Error(_) -> Stdlib.printLine("ERROR")
 '''
 FAULT = '''// fault.dark - Failed server replies and client EOF cannot reuse an application send nonce.
-let arg (index: Int64) : Blob = Stdlib.Cli.__Args.get(index) |> Stdlib.Result.andThen(Stdlib.Blob.fromHex) |> Stdlib.Result.withDefault(Stdlib.Blob.empty)
-let write (lifecycle: Stream<Unit>) (cell: RawPtr) (fail: Bool) (bytes: Blob) : Stdlib.Result.Result<Unit, Int64> =
+let arg (index: Int64) : Bytes = Stdlib.Cli.__Args.get(index) |> Stdlib.Result.andThen(Stdlib.__Bytes.fromHex) |> Stdlib.Result.withDefault(Stdlib.__Bytes.empty)
+let write (lifecycle: Stream<Unit>) (cell: RawPtr) (fail: Bool) (bytes: Bytes) : Stdlib.Result.Result<Unit, Int64> =
   match Stdlib.Stream.next(lifecycle) with
   | None -> Error(9s64)
   | Some(()) ->
     let count = Stdlib.Stream.__cellGet<Int64>(cell) in
     let _ = Stdlib.Stream.__cellSet(cell, (count + 1s64)) in
-    Stdlib.printLine ("WRITE " + Stdlib.Blob.toHex(bytes))
+    Stdlib.printLine ("WRITE " + Stdlib.__Bytes.toHex(bytes))
     if fail && count == 0s64 then Error(5s64) else Ok ()
 let run () : Unit =
   let fail = (Stdlib.Cli.__Args.get(0) |> Stdlib.Result.withDefault("")) == "serverfail" in
@@ -70,10 +70,10 @@ let run () : Unit =
       if fail then Stdlib.__Tls13ServerTcp.transport(connection, signals, None, (Stdlib.__Tls13ServerTcp.Accepted { pending = arg(3), ready = Stdlib.__Tls13ServerHandshake.Ready { receive = receive, send = send, protocol = "http/1.1", receiveSecret = arg(1), sendSecret = arg(2) } }))
       else Stdlib.__HttpTransport.secure(connection, (Stdlib.__Tls13Client.SecureKeys { client = send, server = receive, clientSecret = arg(2), serverSecret = arg(1), pending = arg(3) })) in
     let read = transport.read () in
-    Stdlib.printLine (match read with | Error(_) -> "READ ERROR" | Ok(bytes) -> if Stdlib.Blob.__byteLength(bytes) == 0s64 then "READ EMPTY" else "READ DATA")
+    Stdlib.printLine (match read with | Error(_) -> "READ ERROR" | Ok(bytes) -> if Stdlib.__Bytes.__byteLength(bytes) == 0s64 then "READ EMPTY" else "READ DATA")
     Stdlib.__HttpTransport.close(transport)
     Stdlib.__HttpTransport.close(transport)
-    Stdlib.printLine (match transport.write (Stdlib.String.toBlob("unused")) with | Error(_) -> "WRITE CLOSED" | Ok(()) -> "WRITE OPEN")
+    Stdlib.printLine (match transport.write (Stdlib.Utf8.encode("unused")) with | Error(_) -> "WRITE CLOSED" | Ok(()) -> "WRITE OPEN")
     Stdlib.__Network.closeShutdownSignals(signals)
   | _, _, _ -> Stdlib.printLine("initialization failed")
 run ()

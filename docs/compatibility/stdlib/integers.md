@@ -26,8 +26,10 @@ zero. Their public modules intentionally have no random function, matching the
 pinned interpreter.
 
 The arbitrary-width implementation is in
-`packages/darklang/stdlib/bigInt/__integer.dark`; public wrappers are in `bigInt.dark`, the
-eight fixed-width module files, `Int128.dark`, and `UInt128.dark`. The 128-bit
+`packages/darklang/stdlib/bigInt/__integer.dark`; native conversion and arithmetic helpers also live in the ten fixed-width
+module files. Public arithmetic uses the pinned traits and operators. For example,
+`Stdlib.BitwiseXor.bitwiseXor(12s64, 10s64)` lowers to the native XOR and returns
+`6s64`. Aggregation uses the explicit seed in `Stdlib.sum(0s64, [1s64, 2s64])`. The 128-bit
 modules perform limb arithmetic directly and use arbitrary-width values only
 at operations and conversions that require them. Typed representation views
 are ownership-neutral, while newly computed fixed blocks are owned. `src/ir/anf/ANF.ml`
@@ -47,17 +49,17 @@ errors for source that can be rejected during type checking.
 
 ## Package-value probe
 
-The upstream expression `Stdlib.Int8.add Darklang.Test.Values.int8Value 5y`
+The upstream expression `Stdlib.Add.add(Darklang.Test.Values.int8Value, 5s8)`
 obtains the package value `Darklang.Test.Values.int8Value`, whose evaluated
 value is `5y`; the interpreter resolves that global through its package-value
-environment before calling `Int8.add`, producing `10y`. Without an explicit hosted package server, this focused probe uses an immutable
+environment before adding it, producing `10s8`. Without an explicit hosted package server, this focused probe uses an immutable
 catalog rather than a live lookup. Its compile request receives the immutable
 `PackageValueCatalog` entry with hash `darklang-test-values-int8Value`, the
 `Darklang.Test.Values.int8Value` location, concrete `Int8` result type, and
 the available evaluator expression `5s8`. Materialization generates the typed
 `Builtin.pmEvaluateValue<Int8>` case from that entry. The focused parity test
 in `test/compiler-passes/ValueSearchCatalogTests.ml` calls that generated evaluator and supplies its
-returned `5s8` to `Stdlib.Int8.add(value, 5s8)`, asserting the same numeric result.
+returned `5s8` to `Stdlib.Add.add(value, 5s8)`, asserting the same numeric result.
 
 The executable parity corpus includes the pinned suites in
 `upstream/packages/darklang/tests/stdlib/ints/`, local fixtures in

@@ -4,36 +4,36 @@
 // Tests for UInt32 module functions
 
 // ===================================================================
-// Stdlib.UInt32.add - Add two integers
+// Stdlib.Add.add - Add two integers
 // ===================================================================
 
-Stdlib.UInt32.add(0u32, 0u32) = 0u32
-Stdlib.UInt32.add(5u32, 5u32) = 10u32
-Stdlib.UInt32.add(100u32, 200u32) = 300u32
+Stdlib.Add.add(0u32, 0u32) = 0u32
+Stdlib.Add.add(5u32, 5u32) = 10u32
+Stdlib.Add.add(100u32, 200u32) = 300u32
 
 // ===================================================================
-// Stdlib.UInt32.subtract - Subtract two integers
+// Stdlib.Subtract.subtract - Subtract two integers
 // ===================================================================
 
-Stdlib.UInt32.subtract(10u32, 0u32) = 10u32
-Stdlib.UInt32.subtract(100u32, 50u32) = 50u32
-Stdlib.UInt32.subtract(5u32, 0u32) = 5u32
+Stdlib.Subtract.subtract(10u32, 0u32) = 10u32
+Stdlib.Subtract.subtract(100u32, 50u32) = 50u32
+Stdlib.Subtract.subtract(5u32, 0u32) = 5u32
 
 // ===================================================================
-// Stdlib.UInt32.multiply - Multiply two integers
+// Stdlib.Multiply.multiply - Multiply two integers
 // ===================================================================
 
-Stdlib.UInt32.multiply(0u32, 100u32) = 0u32
-Stdlib.UInt32.multiply(5u32, 5u32) = 25u32
-Stdlib.UInt32.multiply(100u32, 100u32) = 10000u32
+Stdlib.Multiply.multiply(0u32, 100u32) = 0u32
+Stdlib.Multiply.multiply(5u32, 5u32) = 25u32
+Stdlib.Multiply.multiply(100u32, 100u32) = 10000u32
 
 // ===================================================================
-// Stdlib.UInt32.divide - Divide two integers
+// Stdlib.Divide.divide - Divide two integers
 // ===================================================================
 
-Stdlib.UInt32.divide(10u32, 3u32) = 3u32
-Stdlib.UInt32.divide(100u32, 10u32) = 10u32
-Stdlib.UInt32.divide(10u32, 2u32) = 5u32
+Stdlib.Divide.divide(10u32, 3u32) = 3u32
+Stdlib.Divide.divide(100u32, 10u32) = 10u32
+Stdlib.Divide.divide(10u32, 2u32) = 5u32
 
 // ===================================================================
 // Stdlib.UInt32.mod - Modulo operation
@@ -44,20 +44,20 @@ Stdlib.UInt32.mod(100u32, 7u32) = 2u32
 Stdlib.UInt32.mod(20u32, 3u32) = 2u32
 
 // ===================================================================
-// Stdlib.UInt32.max - Maximum of two integers
+// Stdlib.max - Maximum of two integers
 // ===================================================================
 
-Stdlib.UInt32.max(6u32, 5u32) = 6u32
-Stdlib.UInt32.max(10u32, 20u32) = 20u32
-Stdlib.UInt32.max(0u32, 0u32) = 0u32
+Stdlib.max(6u32, 5u32) = 6u32
+Stdlib.max(10u32, 20u32) = 20u32
+Stdlib.max(0u32, 0u32) = 0u32
 
 // ===================================================================
-// Stdlib.UInt32.min - Minimum of two integers
+// Stdlib.min - Minimum of two integers
 // ===================================================================
 
-Stdlib.UInt32.min(6u32, 5u32) = 5u32
-Stdlib.UInt32.min(10u32, 20u32) = 10u32
-Stdlib.UInt32.min(0u32, 0u32) = 0u32
+Stdlib.min(6u32, 5u32) = 5u32
+Stdlib.min(10u32, 20u32) = 10u32
+Stdlib.min(0u32, 0u32) = 0u32
 
 // ===================================================================
 // Stdlib.UInt32.absoluteValue - Absolute value
@@ -72,65 +72,65 @@ Stdlib.UInt32.min(0u32, 0u32) = 0u32
 // Stdlib.UInt32.negate - Negate an integer
 // ===================================================================
 
-Stdlib.UInt32.subtract(0u32, 0u32) = 0u32
-Stdlib.UInt32.subtract(0u32, 1u32) = 4294967295u32
-Stdlib.UInt32.subtract(0u32, 5u32) = 4294967291u32
-Stdlib.UInt32.subtract(0u32, 100u32) = 4294967196u32
+Stdlib.Subtract.subtract(0u32, 0u32) = 0u32
+Stdlib.Subtract.subtract(0u32, 1u32) = 4294967295u32
+Stdlib.Subtract.subtract(0u32, 5u32) = 4294967291u32
+Stdlib.Subtract.subtract(0u32, 100u32) = 4294967196u32
 
 // ===================================================================
-// Stdlib.UInt32.power - Raise to a power
+// Stdlib.Power.power - Raise to a power
 // ===================================================================
 
-Stdlib.UInt32.power(8u32, 5u32) = 32768u32
-Stdlib.UInt32.power(2u32, 10u32) = 1024u32
-Stdlib.UInt32.power(5u32, 0u32) = 1u32
-Stdlib.UInt32.power(5u32, 1u32) = 5u32
-Stdlib.UInt32.power(2u32, 8u32) = 256u32
+Stdlib.Power.power(8u32, 5u32) = 32768u32
+Stdlib.Power.power(2u32, 10u32) = 1024u32
+Stdlib.Power.power(5u32, 0u32) = 1u32
+Stdlib.Power.power(5u32, 1u32) = 5u32
+Stdlib.Power.power(2u32, 8u32) = 256u32
 
 // ===================================================================
-// Stdlib.UInt32.clamp - Clamp value between limits
+// Stdlib.clamp - Clamp value between limits
 // ===================================================================
 
-Stdlib.UInt32.clamp(5u32, 0u32, 5u32) = 5u32
-Stdlib.UInt32.clamp(1u32, 0u32, 5u32) = 1u32
-Stdlib.UInt32.clamp(10u32, 5u32, 15u32) = 10u32
-Stdlib.UInt32.clamp(2u32, 5u32, 10u32) = 5u32
+Stdlib.clamp(5u32, 0u32, 5u32) = 5u32
+Stdlib.clamp(1u32, 0u32, 5u32) = 1u32
+Stdlib.clamp(10u32, 5u32, 15u32) = 10u32
+Stdlib.clamp(2u32, 5u32, 10u32) = 5u32
 
 // ===================================================================
-// Stdlib.UInt32.greaterThan - Greater than comparison
+// Stdlib.UInt32.__greaterThan - Greater than comparison
 // ===================================================================
 
-Stdlib.UInt32.greaterThan(1u32, 20u32) = false
-Stdlib.UInt32.greaterThan(5u32, 5u32) = false
+Stdlib.UInt32.__greaterThan(1u32, 20u32) = false
+Stdlib.UInt32.__greaterThan(5u32, 5u32) = false
 
 // ===================================================================
-// Stdlib.UInt32.greaterThanOrEqualTo - Greater than or equal comparison
+// Stdlib.UInt32.__greaterThanOrEqualTo - Greater than or equal comparison
 // ===================================================================
 
-Stdlib.UInt32.greaterThanOrEqualTo(1u32, 6u32) = false
-Stdlib.UInt32.greaterThanOrEqualTo(5u32, 5u32) = true
+Stdlib.UInt32.__greaterThanOrEqualTo(1u32, 6u32) = false
+Stdlib.UInt32.__greaterThanOrEqualTo(5u32, 5u32) = true
 
 // ===================================================================
-// Stdlib.UInt32.lessThan - Less than comparison
+// Stdlib.UInt32.__lessThan - Less than comparison
 // ===================================================================
 
-Stdlib.UInt32.lessThan(8u32, 6u32) = false
-Stdlib.UInt32.lessThan(5u32, 5u32) = false
+Stdlib.UInt32.__lessThan(8u32, 6u32) = false
+Stdlib.UInt32.__lessThan(5u32, 5u32) = false
 
 // ===================================================================
-// Stdlib.UInt32.lessThanOrEqualTo - Less than or equal comparison
+// Stdlib.UInt32.__lessThanOrEqualTo - Less than or equal comparison
 // ===================================================================
 
-Stdlib.UInt32.lessThanOrEqualTo(8u32, 6u32) = false
-Stdlib.UInt32.lessThanOrEqualTo(5u32, 5u32) = true
+Stdlib.UInt32.__lessThanOrEqualTo(8u32, 6u32) = false
+Stdlib.UInt32.__lessThanOrEqualTo(5u32, 5u32) = true
 
 // ===================================================================
-// Stdlib.UInt32.toString - Convert integer to string
+// Stdlib.display - Convert integer to string
 // ===================================================================
 
-Stdlib.UInt32.toString(42u32) = "42"
-Stdlib.UInt32.toString(5u32) = "5"
-Stdlib.UInt32.toString(1234567890u32) = "1234567890"
+Stdlib.display(42u32) = "42"
+Stdlib.display(5u32) = "5"
+Stdlib.display(1234567890u32) = "1234567890"
 
 // ===================================================================
 // Stdlib.UInt32.isEven - Check if integer is even
@@ -143,14 +143,14 @@ Stdlib.UInt32.toString(1234567890u32) = "1234567890"
 
 
 // ===================================================================
-// Stdlib.UInt32.sum - Sum all integers in a list
+// Stdlib.UInt32.__sum - Sum all integers in a list
 // ===================================================================
 
-Stdlib.UInt32.sum ([1u32, 2u32, 3u32, 4u32, 5u32]) = 15u32
-Stdlib.UInt32.sum([]) = 0u32
-Stdlib.UInt32.sum ([100u32]) = 100u32
-Stdlib.UInt32.sum ([1u32, 1u32, 2u32, 2u32]) = 6u32
-Stdlib.UInt32.sum ([10u32, 20u32, 30u32]) = 60u32
+Stdlib.sum (0u32, [1u32, 2u32, 3u32, 4u32, 5u32]) = 15u32
+Stdlib.sum(0u32, []) = 0u32
+Stdlib.sum (0u32, [100u32]) = 100u32
+Stdlib.sum (0u32, [1u32, 1u32, 2u32, 2u32]) = 6u32
+Stdlib.sum (0u32, [10u32, 20u32, 30u32]) = 60u32
 
 // Both operands exceed the signed 32-bit range.
 Stdlib.UInt32.sqrt(2500000000u32) = 50000.0

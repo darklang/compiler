@@ -1,79 +1,79 @@
-Stdlib.UInt16.max(5u16, 6u16) = 6u16
-Stdlib.UInt16.max(10u16, 1u16) = 10u16
-Stdlib.UInt16.max(0u16, 6u16) = 6u16
-Stdlib.UInt16.max(65535u16, 0u16) = 65535u16
+Stdlib.max(5u16, 6u16) = 6u16
+Stdlib.max(10u16, 1u16) = 10u16
+Stdlib.max(0u16, 6u16) = 6u16
+Stdlib.max(65535u16, 0u16) = 65535u16
 
-Stdlib.UInt16.min(5u16, 6u16) = 5u16
-Stdlib.UInt16.min(10u16, 10u16) = 10u16
-Stdlib.UInt16.min(65535u16, 0u16) = 0u16
+Stdlib.min(5u16, 6u16) = 5u16
+Stdlib.min(10u16, 10u16) = 10u16
+Stdlib.min(65535u16, 0u16) = 0u16
 
-Stdlib.UInt16.clamp(1u16, 2u16, 1u16) = 1u16
-Stdlib.UInt16.clamp(3u16, 0u16, 2u16) = 2u16
-Stdlib.UInt16.clamp(100u16, 0u16, 0u16) = 0u16
-Stdlib.UInt16.clamp(100u16, 0u16, 1u16) = 1u16
-Stdlib.UInt16.clamp(100u16, 1u16, 0u16) = 1u16
+Stdlib.clamp(1u16, 2u16, 1u16) = 1u16
+Stdlib.clamp(3u16, 0u16, 2u16) = 2u16
+Stdlib.clamp(100u16, 0u16, 0u16) = 0u16
+Stdlib.clamp(100u16, 0u16, 1u16) = 1u16
+Stdlib.clamp(100u16, 1u16, 0u16) = 1u16
 
-Stdlib.UInt16.add(10u16, 9u16) = 19u16
-Stdlib.UInt16.add(88u16, 9u16) = 97u16
-Stdlib.UInt16.add(1u16, 0u16) = 1u16
-Stdlib.UInt16.add(65534u16, 1u16) = 65535u16
+Stdlib.Add.add(10u16, 9u16) = 19u16
+Stdlib.Add.add(88u16, 9u16) = 97u16
+Stdlib.Add.add(1u16, 0u16) = 1u16
+Stdlib.Add.add(65534u16, 1u16) = 65535u16
 
-Stdlib.UInt16.add(65535u16, 1u16) = 0u16
-Stdlib.UInt16.subtract(10u16, 9u16) = 1u16
-Stdlib.UInt16.subtract(88u16, 9u16) = 79u16
+Stdlib.Add.add(65535u16, 1u16) = 0u16
+Stdlib.Subtract.subtract(10u16, 9u16) = 1u16
+Stdlib.Subtract.subtract(88u16, 9u16) = 79u16
 
-Stdlib.UInt16.subtract(0u16, 1u16) = 65535u16
-Stdlib.UInt16.subtract(1u16, 0u16) = 1u16
-Stdlib.UInt16.subtract(65535u16, 1u16) = 65534u16
+Stdlib.Subtract.subtract(0u16, 1u16) = 65535u16
+Stdlib.Subtract.subtract(1u16, 0u16) = 1u16
+Stdlib.Subtract.subtract(65535u16, 1u16) = 65534u16
 
-Stdlib.UInt16.multiply(8u16, 8u16) = 64u16
-Stdlib.UInt16.multiply(8u16, 0u16) = 0u16
-Stdlib.UInt16.multiply(32767u16, 2u16) = 65534u16
+Stdlib.Multiply.multiply(8u16, 8u16) = 64u16
+Stdlib.Multiply.multiply(8u16, 0u16) = 0u16
+Stdlib.Multiply.multiply(32767u16, 2u16) = 65534u16
 
-Stdlib.UInt16.multiply(32768u16, 2u16) = 0u16
-Stdlib.UInt16.multiply(65535u16, 2u16) = 65534u16
-Stdlib.UInt16.power(2u16, 3u16) = 8u16
-Stdlib.UInt16.power(0u16, 1u16) = 0u16
-Stdlib.UInt16.power(1u16, 0u16) = 1u16
-Stdlib.UInt16.power(0u16, 0u16) = 1u16
-Stdlib.UInt16.power(1u16, 255u16) = 1u16
+Stdlib.Multiply.multiply(32768u16, 2u16) = 0u16
+Stdlib.Multiply.multiply(65535u16, 2u16) = 65534u16
+Stdlib.Power.power(2u16, 3u16) = 8u16
+Stdlib.Power.power(0u16, 1u16) = 0u16
+Stdlib.Power.power(1u16, 0u16) = 1u16
+Stdlib.Power.power(0u16, 0u16) = 1u16
+Stdlib.Power.power(1u16, 255u16) = 1u16
 
-Stdlib.UInt16.power(256u16, 2u16) = 0u16
-Stdlib.UInt16.divide(10u16, 5u16) = 2u16
-Stdlib.UInt16.divide(17u16, 3u16) = 5u16
-Stdlib.UInt16.divide(8u16, 5u16) = 1u16
-Stdlib.UInt16.divide(0u16, 1u16) = 0u16
-Stdlib.UInt16.divide(65535u16, 2u16) = 32767u16
+Stdlib.Power.power(256u16, 2u16) = 0u16
+Stdlib.Divide.divide(10u16, 5u16) = 2u16
+Stdlib.Divide.divide(17u16, 3u16) = 5u16
+Stdlib.Divide.divide(8u16, 5u16) = 1u16
+Stdlib.Divide.divide(0u16, 1u16) = 0u16
+Stdlib.Divide.divide(65535u16, 2u16) = 32767u16
 
-Stdlib.UInt16.divide(1u16, 0u16) = error="Cannot divide by 0"
-Stdlib.UInt16.greaterThan(20u16, 1u16) = true
+Stdlib.Divide.divide(1u16, 0u16) = error="Cannot divide by 0"
+Stdlib.UInt16.__greaterThan(20u16, 1u16) = true
 
-Stdlib.UInt16.greaterThanOrEqualTo(0u16, 1u16) = false
-Stdlib.UInt16.greaterThanOrEqualTo(1u16, 0u16) = true
-Stdlib.UInt16.greaterThanOrEqualTo(6u16, 1u16) = true
-Stdlib.UInt16.greaterThanOrEqualTo(6u16, 8u16) = false
-Stdlib.UInt16.greaterThanOrEqualTo(65535u16, 0u16) = true
-Stdlib.UInt16.greaterThanOrEqualTo(0u16, 65535u16) = false
+Stdlib.UInt16.__greaterThanOrEqualTo(0u16, 1u16) = false
+Stdlib.UInt16.__greaterThanOrEqualTo(1u16, 0u16) = true
+Stdlib.UInt16.__greaterThanOrEqualTo(6u16, 1u16) = true
+Stdlib.UInt16.__greaterThanOrEqualTo(6u16, 8u16) = false
+Stdlib.UInt16.__greaterThanOrEqualTo(65535u16, 0u16) = true
+Stdlib.UInt16.__greaterThanOrEqualTo(0u16, 65535u16) = false
 
-Stdlib.UInt16.lessThanOrEqualTo(6u16, 8u16) = true
-Stdlib.UInt16.lessThanOrEqualTo(10u16, 1u16) = false
-Stdlib.UInt16.lessThanOrEqualTo(0u16, 1u16) = true
-Stdlib.UInt16.lessThanOrEqualTo(1u16, 0u16) = false
-Stdlib.UInt16.lessThanOrEqualTo(65535u16, 0u16) = false
-Stdlib.UInt16.lessThanOrEqualTo(0u16, 65535u16) = true
-Stdlib.UInt16.lessThanOrEqualTo(65535u16, 65535u16) = true
+Stdlib.UInt16.__lessThanOrEqualTo(6u16, 8u16) = true
+Stdlib.UInt16.__lessThanOrEqualTo(10u16, 1u16) = false
+Stdlib.UInt16.__lessThanOrEqualTo(0u16, 1u16) = true
+Stdlib.UInt16.__lessThanOrEqualTo(1u16, 0u16) = false
+Stdlib.UInt16.__lessThanOrEqualTo(65535u16, 0u16) = false
+Stdlib.UInt16.__lessThanOrEqualTo(0u16, 65535u16) = true
+Stdlib.UInt16.__lessThanOrEqualTo(65535u16, 65535u16) = true
 
-Stdlib.UInt16.lessThan(6u16, 8u16) = true
-Stdlib.UInt16.lessThan(10u16, 1u16) = false
-Stdlib.UInt16.lessThan(0u16, 1u16) = true
-Stdlib.UInt16.lessThan(1u16, 0u16) = false
-Stdlib.UInt16.lessThan(0u16, 65535u16) = true
-Stdlib.UInt16.lessThan(65535u16, 65535u16) = false
+Stdlib.UInt16.__lessThan(6u16, 8u16) = true
+Stdlib.UInt16.__lessThan(10u16, 1u16) = false
+Stdlib.UInt16.__lessThan(0u16, 1u16) = true
+Stdlib.UInt16.__lessThan(1u16, 0u16) = false
+Stdlib.UInt16.__lessThan(0u16, 65535u16) = true
+Stdlib.UInt16.__lessThan(65535u16, 65535u16) = false
 
-Stdlib.UInt16.toString(120u16) = "120"
-Stdlib.UInt16.toString(1u16) = "1"
-Stdlib.UInt16.toString(0u16) = "0" // UInt16 lower limit
-Stdlib.UInt16.toString(65535u16) = "65535" // UInt16 upper limit
+Stdlib.display(120u16) = "120"
+Stdlib.display(1u16) = "1"
+Stdlib.display(0u16) = "0" // UInt16 lower limit
+Stdlib.display(65535u16) = "65535" // UInt16 upper limit
 
 Stdlib.UInt16.mod(15u16, 5u16) = 0u16
 Stdlib.UInt16.mod(0u16, 15u16) = 0u16
@@ -85,26 +85,26 @@ Stdlib.UInt16.mod(5u16, 0u16) = error="Cannot take the remainder of a division b
 (Stdlib.List.range(1s64, 5s64))
 |> Stdlib.List.map (fun x -> Stdlib.UInt16.random(1u16, 2u16))
 |> Stdlib.List.map (fun x ->
-  (Stdlib.UInt16.greaterThanOrEqualTo(x, 1u16))
-  && (Stdlib.UInt16.lessThanOrEqualTo(x, 2u16))) = [ true, true, true, true, true ]
+  (Stdlib.UInt16.__greaterThanOrEqualTo(x, 1u16))
+  && (Stdlib.UInt16.__lessThanOrEqualTo(x, 2u16))) = [ true, true, true, true, true ]
 
 (Stdlib.List.range(1s64, 5s64))
 |> Stdlib.List.map (fun x -> Stdlib.UInt16.random(10u16, 20u16))
 |> Stdlib.List.map (fun x ->
-  (Stdlib.UInt16.greaterThanOrEqualTo(x, 10u16))
-  && (Stdlib.UInt16.lessThanOrEqualTo(x, 20u16))) = [ true, true, true, true, true ]
+  (Stdlib.UInt16.__greaterThanOrEqualTo(x, 10u16))
+  && (Stdlib.UInt16.__lessThanOrEqualTo(x, 20u16))) = [ true, true, true, true, true ]
 
 (Stdlib.List.range(1s64, 5s64))
 |> Stdlib.List.map (fun x -> Stdlib.UInt16.random(2u16, 1u16))
 |> Stdlib.List.map (fun x ->
-  (Stdlib.UInt16.greaterThanOrEqualTo(x, 1u16))
-  && (Stdlib.UInt16.lessThanOrEqualTo(x, 2u16))) = [ true, true, true, true, true ]
+  (Stdlib.UInt16.__greaterThanOrEqualTo(x, 1u16))
+  && (Stdlib.UInt16.__lessThanOrEqualTo(x, 2u16))) = [ true, true, true, true, true ]
 
 (Stdlib.List.range(1s64, 5s64))
 |> Stdlib.List.map (fun x -> Stdlib.UInt16.random(20u16, 10u16))
 |> Stdlib.List.map (fun x ->
-  (Stdlib.UInt16.greaterThanOrEqualTo(x, 10u16))
-  && (Stdlib.UInt16.lessThanOrEqualTo(x, 20u16))) = [ true, true, true, true, true ]
+  (Stdlib.UInt16.__greaterThanOrEqualTo(x, 10u16))
+  && (Stdlib.UInt16.__lessThanOrEqualTo(x, 20u16))) = [ true, true, true, true, true ]
 
 ((Stdlib.List.range(1s64, 100s64))
  |> Stdlib.List.map (fun x -> Stdlib.UInt16.random(0u16, 1u16))
@@ -114,38 +114,38 @@ Stdlib.UInt16.mod(5u16, 0u16) = error="Cannot take the remainder of a division b
  |> Stdlib.List.map (fun x -> Stdlib.UInt16.random(0u16, 2u16))
  |> Stdlib.List.unique |> Stdlib.List.sort) = [ 0u16, 1u16, 2u16 ]
 
-Stdlib.UInt16.sum([ 1u16, 2u16 ]) = 3u16
+Stdlib.sum(0u16, [ 1u16, 2u16 ]) = 3u16
 
-Stdlib.UInt16.sum([ 1u16, 65535u16 ]) = 0u16 // wraps on overflow
+Stdlib.sum(0u16, [ 1u16, 65535u16 ]) = 0u16 // wraps on overflow
 
 // bad format
 Stdlib.UInt16.parse("65536us") = Stdlib.Result.Result.Error(Stdlib.UInt16.ParseError.BadFormat)
 
-Stdlib.UInt16.bitwiseAnd(12u16, 10u16) = 8u16
-Stdlib.UInt16.bitwiseAnd(0u16, 0u16) = 0u16
-Stdlib.UInt16.bitwiseAnd(65535u16, 0u16) = 0u16
-Stdlib.UInt16.bitwiseAnd(65535u16, 65535u16) = 65535u16
+Stdlib.BitwiseAnd.bitwiseAnd(12u16, 10u16) = 8u16
+Stdlib.BitwiseAnd.bitwiseAnd(0u16, 0u16) = 0u16
+Stdlib.BitwiseAnd.bitwiseAnd(65535u16, 0u16) = 0u16
+Stdlib.BitwiseAnd.bitwiseAnd(65535u16, 65535u16) = 65535u16
 
-Stdlib.UInt16.bitwiseOr(12u16, 10u16) = 14u16
-Stdlib.UInt16.bitwiseOr(0u16, 0u16) = 0u16
-Stdlib.UInt16.bitwiseOr(65535u16, 0u16) = 65535u16
+Stdlib.BitwiseOr.bitwiseOr(12u16, 10u16) = 14u16
+Stdlib.BitwiseOr.bitwiseOr(0u16, 0u16) = 0u16
+Stdlib.BitwiseOr.bitwiseOr(65535u16, 0u16) = 65535u16
 
-Stdlib.UInt16.bitwiseXor(12u16, 10u16) = 6u16
-Stdlib.UInt16.bitwiseXor(0u16, 0u16) = 0u16
-Stdlib.UInt16.bitwiseXor(65535u16, 65535u16) = 0u16
+Stdlib.BitwiseXor.bitwiseXor(12u16, 10u16) = 6u16
+Stdlib.BitwiseXor.bitwiseXor(0u16, 0u16) = 0u16
+Stdlib.BitwiseXor.bitwiseXor(65535u16, 65535u16) = 0u16
 
-Stdlib.UInt16.bitwiseNot(0u16) = 65535u16
-Stdlib.UInt16.bitwiseNot(65535u16) = 0u16
-Stdlib.UInt16.bitwiseNot(1u16) = 65534u16
+Stdlib.BitwiseNot.bitwiseNot(0u16) = 65535u16
+Stdlib.BitwiseNot.bitwiseNot(65535u16) = 0u16
+Stdlib.BitwiseNot.bitwiseNot(1u16) = 65534u16
 
-Stdlib.UInt16.shiftLeft(1u16, 2u16) = 4u16
-Stdlib.UInt16.shiftLeft(0u16, 5u16) = 0u16
-Stdlib.UInt16.shiftLeft(1u16, 0u16) = 1u16
-Stdlib.UInt16.shiftLeft(1u16, 15u16) = 32768u16
-Stdlib.UInt16.shiftLeft(5u16, 3u16) = 40u16
+Stdlib.ShiftLeft.shiftLeft(1u16, 2u16) = 4u16
+Stdlib.ShiftLeft.shiftLeft(0u16, 5u16) = 0u16
+Stdlib.ShiftLeft.shiftLeft(1u16, 0u16) = 1u16
+Stdlib.ShiftLeft.shiftLeft(1u16, 15u16) = 32768u16
+Stdlib.ShiftLeft.shiftLeft(5u16, 3u16) = 40u16
 
-Stdlib.UInt16.shiftRight(8u16, 2u16) = 2u16
-Stdlib.UInt16.shiftRight(0u16, 5u16) = 0u16
-Stdlib.UInt16.shiftRight(1u16, 0u16) = 1u16
-Stdlib.UInt16.shiftRight(32768u16, 15u16) = 1u16
-Stdlib.UInt16.shiftRight(40u16, 3u16) = 5u16
+Stdlib.ShiftRight.shiftRight(8u16, 2u16) = 2u16
+Stdlib.ShiftRight.shiftRight(0u16, 5u16) = 0u16
+Stdlib.ShiftRight.shiftRight(1u16, 0u16) = 1u16
+Stdlib.ShiftRight.shiftRight(32768u16, 15u16) = 1u16
+Stdlib.ShiftRight.shiftRight(40u16, 3u16) = 5u16

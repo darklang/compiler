@@ -8,7 +8,7 @@ module Darklang.Stdlib.HttpClient
 type __Received =
   { statusCode: Int64
     headers: List<(String * String)>
-    body: Blob }
+    body: Bytes }
 
 // A streamed response as a transport opened it. `body` pulls bytes as they
 // arrive and releases the transport when drained or `Stdlib.Stream.close`d.
@@ -17,17 +17,17 @@ type __StreamReceived =
     headers: List<(String * String)>
     body: Stream<UInt8> }
 
-let __response(url: String, received: Stdlib.HttpClient.__Received): Stdlib.HttpClient.Response<Blob> =
+let __response(url: String, received: Stdlib.HttpClient.__Received): Stdlib.HttpClient.Response<Bytes> =
   Stdlib.HttpClient.Response { statusCode = received.statusCode, headers = received.headers, body = received.body, url = url }
 
 let __streamResponse(url: String, received: Stdlib.HttpClient.__StreamReceived): Stdlib.HttpClient.Response<Stream<UInt8>> =
   Stdlib.HttpClient.Response { statusCode = received.statusCode, headers = received.headers, body = received.body, url = url }
 
-type Connection =
-  | Tcp of (Stdlib.__Network.TcpConnection * Stdlib.Option.Option<List<Blob>>)
+type __Connection =
+  | Tcp of (Stdlib.__Network.TcpConnection * Stdlib.Option.Option<List<Bytes>>)
   | Quic of Stdlib.__QuicClient.Ready
 
-type __Prepared = { method: String, url: Stdlib.__HttpWire.Url, bytes: Blob }
+type __Prepared = { method: String, url: Stdlib.__HttpWire.Url, bytes: Bytes }
 
 
 let __errno(code: Int64): String = Stdlib.display(Stdlib.Cli.__Posix.__error(code))
@@ -49,7 +49,7 @@ let __withAuthority(url: String, error: Stdlib.HttpClient.RequestError): Stdlib.
   | NetworkError(IoFailure("", detail)) ->
     let authority =
       match Stdlib.__HttpWire.parseUrl(url) with
-      | Ok(parsed) -> parsed.host + ":" + Stdlib.Int64.toString(parsed.port)
+      | Ok(parsed) -> parsed.host + ":" + Stdlib.Int64.__toString(parsed.port)
       | Error(_) -> url in
     Stdlib.HttpClient.RequestError.NetworkError(Stdlib.HttpClient.NetworkFailure.IoFailure(authority, detail))
   | _ -> error
@@ -64,7 +64,7 @@ let __connectError(host: String, port: Int64, code: Int64): Stdlib.HttpClient.Re
   if Stdlib.HttpClient.__timedOut(code) then Stdlib.HttpClient.RequestError.Timeout
   else
     Stdlib.HttpClient.RequestError.NetworkError(
-      Stdlib.HttpClient.NetworkFailure.ConnectionFailure(Stdlib.HttpClient.NetworkTarget.Destination(host + ":" + Stdlib.Int64.toString(port)),
+      Stdlib.HttpClient.NetworkFailure.ConnectionFailure(Stdlib.HttpClient.NetworkTarget.Destination(host + ":" + Stdlib.Int64.__toString(port)),
           Some(Stdlib.HttpClient.__errno(code))))
 
 // The network guard refused a name's resolved address: as the interpreter's
@@ -165,7 +165,7 @@ let __connectHost(host: String, port: Int64, trusted: Bool): Stdlib.Result.Resul
             Stdlib.HttpClient.__connectDns6(host, port, trusted, Stdlib.HttpClient.__dnsError(host, port, error))
 
 // Fallback is confined to connection establishment, before any request bytes.
-let __connectAlternatives(url: Stdlib.__HttpWire.Url, trusted: Bool, roots: Stdlib.Option.Option<List<Blob>>, alternatives: List<Stdlib.__HttpsService.Service>): Stdlib.Result.Result<Stdlib.HttpClient.Connection, Stdlib.HttpClient.RequestError> =
+let __connectAlternatives(url: Stdlib.__HttpWire.Url, trusted: Bool, roots: Stdlib.Option.Option<List<Bytes>>, alternatives: List<Stdlib.__HttpsService.Service>): Stdlib.Result.Result<Stdlib.HttpClient.__Connection, Stdlib.HttpClient.RequestError> =
   let literal = match Stdlib.__DnsWire.ipv4(url.host) with | Some(address) -> Some(address) | None -> Stdlib.__DnsWire.ipv6(url.host) in
   let refused =
     if Stdlib.Bool.not(Stdlib.__Http3Discovery.allowedHost(trusted, url.host)) then Some(Stdlib.HttpClient.__hostRefusal(url.host))
@@ -189,7 +189,7 @@ let __connectAlternatives(url: Stdlib.__HttpWire.Url, trusted: Bool, roots: Stdl
           | Some(ready) -> Ok(Quic(ready))
           | None -> Stdlib.HttpClient.__connectHost(url.host, url.port, trusted) |> Stdlib.Result.map(fun connection -> Tcp((connection, Some(authorities))))
 
-let __connectAutomatic(url: Stdlib.__HttpWire.Url, trusted: Bool, roots: Stdlib.Option.Option<List<Blob>>): Stdlib.Result.Result<Stdlib.HttpClient.Connection, Stdlib.HttpClient.RequestError> =
+let __connectAutomatic(url: Stdlib.__HttpWire.Url, trusted: Bool, roots: Stdlib.Option.Option<List<Bytes>>): Stdlib.Result.Result<Stdlib.HttpClient.__Connection, Stdlib.HttpClient.RequestError> =
   Stdlib.HttpClient.__connectAlternatives(url, trusted, roots, [])
 
 let __emptyHeader(headers: List<(String * String)>): Bool =
@@ -226,8 +226,8 @@ let __invalidName(headers: List<(String * String)>): Bool =
     let (name, _) = header in
     Stdlib.Bool.not(Stdlib.__HttpWire.__tokenValid(name, 0, Stdlib.String.__byteLength(name))))
 
-let __readResponse(connection: Stdlib.__Network.TcpConnection, method: String, buffer: Blob, informational: Int64): Stdlib.Result.Result<Stdlib.HttpClient.__Received, Stdlib.HttpClient.RequestError> =
-  if Stdlib.Blob.__byteLength(buffer) > 104923136 then Error(Stdlib.HttpClient.__ioFailure("Response is too large"))
+let __readResponse(connection: Stdlib.__Network.TcpConnection, method: String, buffer: Bytes, informational: Int64): Stdlib.Result.Result<Stdlib.HttpClient.__Received, Stdlib.HttpClient.RequestError> =
+  if Stdlib.__Bytes.__byteLength(buffer) > 104923136 then Error(Stdlib.HttpClient.__ioFailure("Response is too large"))
   else
     match Stdlib.__HttpWire.parseResponse(method, false, buffer) with
     | Ok(parsed) ->
@@ -246,7 +246,7 @@ let __readResponse(connection: Stdlib.__Network.TcpConnection, method: String, b
             match Stdlib.__Network.readTcp(connection, 4096) with
             | Error(code) -> Error(Stdlib.HttpClient.__transportError(code))
             | Ok(chunk) ->
-                if Stdlib.Blob.__byteLength(chunk) == 0 then
+                if Stdlib.__Bytes.__byteLength(chunk) == 0 then
                   match Stdlib.__HttpWire.parseResponse(method, true, buffer) with
                   | Ok(parsed) ->
                       if parsed.statusCode < 200 then Error(Stdlib.HttpClient.__ioFailure("Connection closed before a final response"))
@@ -257,9 +257,9 @@ let __readResponse(connection: Stdlib.__Network.TcpConnection, method: String, b
                   | Error(_) -> Error(Stdlib.HttpClient.__ioFailure("Connection closed before a complete response"))
                 else
                   Stdlib.HttpClient.__readResponse(connection, method,
-                    Stdlib.Blob.concat([buffer, chunk]), informational)
+                    Stdlib.__Bytes.concat([buffer, chunk]), informational)
 
-let __parseSecureResponse(method: String, buffer: Blob, informational: Int64): Stdlib.Result.Result<Stdlib.HttpClient.__Received, Stdlib.HttpClient.RequestError> =
+let __parseSecureResponse(method: String, buffer: Bytes, informational: Int64): Stdlib.Result.Result<Stdlib.HttpClient.__Received, Stdlib.HttpClient.RequestError> =
   if informational > 8 then Error(Stdlib.HttpClient.__ioFailure("Unexpected informational response"))
   else
     match Stdlib.__HttpWire.parseResponse(method, true, buffer) with
@@ -272,7 +272,7 @@ let __parseSecureResponse(method: String, buffer: Blob, informational: Int64): S
         statusCode = parsed.statusCode,
         headers = parsed.headers, body = parsed.body })
 
-let __secureRequest(connection: Stdlib.__Network.TcpConnection, url: Stdlib.__HttpWire.Url, method: String, roots: List<Blob>, headers: List<(String * String)>, body: Blob, requestBytes: Blob): Stdlib.Result.Result<Stdlib.HttpClient.__Received, Stdlib.HttpClient.RequestError> =
+let __secureRequest(connection: Stdlib.__Network.TcpConnection, url: Stdlib.__HttpWire.Url, method: String, roots: List<Bytes>, headers: List<(String * String)>, body: Bytes, requestBytes: Bytes): Stdlib.Result.Result<Stdlib.HttpClient.__Received, Stdlib.HttpClient.RequestError> =
   match Stdlib.__Tls13Client.handshakeWithProtocols(connection, url.host, roots, ["h2", "http/1.1"]) with
   | Error(message) -> Error(Stdlib.HttpClient.RequestError.TlsError(message))
   | Ok(negotiated) ->
@@ -288,11 +288,11 @@ let __secureRequest(connection: Stdlib.__Network.TcpConnection, url: Stdlib.__Ht
       match Stdlib.__Tls13Client.__sendApplication(connection, secure.client, requestBytes, 0) with
       | Error(message) -> Error(Stdlib.HttpClient.__failure(message))
       | Ok(send) ->
-        match Stdlib.__Tls13Client.__readApplication(connection, method, Stdlib.__Tls13Client.applicationState({ secure with client = send }), Stdlib.Blob.empty) with
+        match Stdlib.__Tls13Client.__readApplication(connection, method, Stdlib.__Tls13Client.applicationState({ secure with client = send }), Stdlib.__Bytes.empty) with
         | Error(message) -> Error(Stdlib.HttpClient.__failure(message))
         | Ok(response) -> Stdlib.HttpClient.__parseSecureResponse(method, response, 0)
 
-let __prepare(method: String, urlText: String, headers: List<(String * String)>, body: Blob, close: Bool): Stdlib.Result.Result<Stdlib.HttpClient.__Prepared, Stdlib.HttpClient.RequestError> =
+let __prepare(method: String, urlText: String, headers: List<(String * String)>, body: Bytes, close: Bool): Stdlib.Result.Result<Stdlib.HttpClient.__Prepared, Stdlib.HttpClient.RequestError> =
   let normalizedMethod = Stdlib.String.toUppercase(method) in
   if method == "" || Stdlib.Bool.not(Stdlib.__HttpWire.__tokenValid(method, 0, Stdlib.String.__byteLength(method))) then
     Error(Stdlib.HttpClient.RequestError.BadMethod)
@@ -323,7 +323,7 @@ let __prepare(method: String, urlText: String, headers: List<(String * String)>,
             | Error(_) -> Error(Stdlib.HttpClient.RequestError.BadUrl(Stdlib.HttpClient.BadUrlDetails.InvalidRequest))
             | Ok(requestBytes) -> Ok(Stdlib.HttpClient.__Prepared { method = normalizedMethod, url = url, bytes = requestBytes })
 
-let __requestWithAlternatives(trusted: Bool, roots: Stdlib.Option.Option<List<Blob>>, alternatives: List<Stdlib.__HttpsService.Service>, method: String, urlText: String, headers: List<(String * String)>, body: Blob): Stdlib.Result.Result<Stdlib.HttpClient.__Received, Stdlib.HttpClient.RequestError> =
+let __requestWithAlternatives(trusted: Bool, roots: Stdlib.Option.Option<List<Bytes>>, alternatives: List<Stdlib.__HttpsService.Service>, method: String, urlText: String, headers: List<(String * String)>, body: Bytes): Stdlib.Result.Result<Stdlib.HttpClient.__Received, Stdlib.HttpClient.RequestError> =
   Stdlib.HttpClient.__prepare(method, urlText, headers, body, true) |> Stdlib.Result.andThen(fun prepared ->
     let url = prepared.url in
     let normalizedMethod = prepared.method in
@@ -344,19 +344,19 @@ let __requestWithAlternatives(trusted: Bool, roots: Stdlib.Option.Option<List<Bl
           | None ->
             match Stdlib.__Network.writeTcp(connection, requestBytes) with
             | Error(code) -> Error(Stdlib.HttpClient.__transportError(code))
-            | Ok() -> Stdlib.HttpClient.__readResponse(connection, normalizedMethod, Stdlib.Blob.empty, 0) in
+            | Ok() -> Stdlib.HttpClient.__readResponse(connection, normalizedMethod, Stdlib.__Bytes.empty, 0) in
         let _ = Stdlib.__Network.closeTcp(connection) in
         result)
 
-let __request(trusted: Bool, roots: Stdlib.Option.Option<List<Blob>>, method: String, url: String, headers: List<(String * String)>, body: Blob): Stdlib.Result.Result<Stdlib.HttpClient.__Received, Stdlib.HttpClient.RequestError> =
+let __request(trusted: Bool, roots: Stdlib.Option.Option<List<Bytes>>, method: String, url: String, headers: List<(String * String)>, body: Bytes): Stdlib.Result.Result<Stdlib.HttpClient.__Received, Stdlib.HttpClient.RequestError> =
   Stdlib.HttpClient.__requestWithAlternatives(trusted, roots, [], method, url, headers, body)
   |> Stdlib.Result.mapError((fun rest -> Stdlib.HttpClient.__withAuthority(url, rest)))
 
-let __requestTrusted(method: String, url: String, headers: List<(String * String)>, body: Blob): Stdlib.Result.Result<Stdlib.HttpClient.__Received, Stdlib.HttpClient.RequestError> =
+let __requestTrusted(method: String, url: String, headers: List<(String * String)>, body: Bytes): Stdlib.Result.Result<Stdlib.HttpClient.__Received, Stdlib.HttpClient.RequestError> =
   Stdlib.HttpClient.__request(true, None, method, url, headers, body)
 
 // Explicit trust roots are useful for a private HTTPS service and local TLS peers.
-let __requestTrustedWithRoots(roots: List<Blob>, method: String, url: String, headers: List<(String * String)>, body: Blob): Stdlib.Result.Result<Stdlib.HttpClient.__Received, Stdlib.HttpClient.RequestError> =
+let __requestTrustedWithRoots(roots: List<Bytes>, method: String, url: String, headers: List<(String * String)>, body: Bytes): Stdlib.Result.Result<Stdlib.HttpClient.__Received, Stdlib.HttpClient.RequestError> =
   Stdlib.HttpClient.__request(true, Some(roots), method, url, headers, body)
 
 type __StreamTransport =
@@ -378,8 +378,8 @@ type __StreamPhase =
 
 type __StreamBodyState = {
   source: Stdlib.HttpClient.__StreamSource,
-  onEnd: Blob -> Unit,
-  buffer: Blob,
+  onEnd: Bytes -> Unit,
+  buffer: Bytes,
   offset: Int64,
   phase: Stdlib.HttpClient.__StreamPhase,
   total: Int64,
@@ -387,7 +387,7 @@ type __StreamBodyState = {
 }
 
 type __StreamRead = {
-  bytes: Blob,
+  bytes: Bytes,
   transport: Stdlib.HttpClient.__StreamTransport
 }
 
@@ -395,7 +395,7 @@ let __plainStreamRead(connection: Stdlib.__Network.TcpConnection): Stdlib.Result
   match Stdlib.__Network.readTcp(connection, 4096) with
   | Error(code) -> Error(Stdlib.HttpClient.__transportError(code))
   | Ok(bytes) ->
-    if Stdlib.Blob.__byteLength(bytes) == 0 then Ok(None)
+    if Stdlib.__Bytes.__byteLength(bytes) == 0 then Ok(None)
     else Ok(Some(Stdlib.HttpClient.__StreamRead {
       bytes = bytes, transport = Stdlib.HttpClient.__StreamTransport.Plain }))
 
@@ -414,9 +414,9 @@ let __streamRead(connection: Stdlib.__Network.TcpConnection, transport: Stdlib.H
   | Plain -> Stdlib.HttpClient.__plainStreamRead(connection)
   | Secure(secure) -> Stdlib.HttpClient.__secureStreamRead(connection, secure)
 
-let __streamHead(connection: Stdlib.__Network.TcpConnection, transport: Stdlib.HttpClient.__StreamTransport, method: String, buffer: Blob, informational: Int64): Stdlib.Result.Result<(Stdlib.__HttpWire.ParsedResponseHead * Stdlib.HttpClient.__StreamTransport),
+let __streamHead(connection: Stdlib.__Network.TcpConnection, transport: Stdlib.HttpClient.__StreamTransport, method: String, buffer: Bytes, informational: Int64): Stdlib.Result.Result<(Stdlib.__HttpWire.ParsedResponseHead * Stdlib.HttpClient.__StreamTransport),
                          Stdlib.HttpClient.RequestError> =
-  if Stdlib.Blob.__byteLength(buffer) > 65536 || informational > 8 then
+  if Stdlib.__Bytes.__byteLength(buffer) > 65536 || informational > 8 then
     Error(Stdlib.HttpClient.__ioFailure("Response head is too large"))
   else
     match Stdlib.__HttpWire.parseResponseHead(method, buffer) with
@@ -433,18 +433,18 @@ let __streamHead(connection: Stdlib.__Network.TcpConnection, transport: Stdlib.H
       | Ok(None) -> Error(Stdlib.HttpClient.__ioFailure("Connection closed before the response head"))
       | Ok(Some(read)) ->
         Stdlib.HttpClient.__streamHead(connection, read.transport, method,
-          Stdlib.Blob.concat([buffer, read.bytes]), informational)
+          Stdlib.__Bytes.concat([buffer, read.bytes]), informational)
 
-let __streamState(previous: Stdlib.HttpClient.__StreamBodyState, source: Stdlib.HttpClient.__StreamSource, buffer: Blob, offset: Int64, phase: Stdlib.HttpClient.__StreamPhase, total: Int64, chunks: Int64): Stdlib.HttpClient.__StreamBodyState =
+let __streamState(previous: Stdlib.HttpClient.__StreamBodyState, source: Stdlib.HttpClient.__StreamSource, buffer: Bytes, offset: Int64, phase: Stdlib.HttpClient.__StreamPhase, total: Int64, chunks: Int64): Stdlib.HttpClient.__StreamBodyState =
   Stdlib.HttpClient.__StreamBodyState {
     source = source, onEnd = previous.onEnd, buffer = buffer,
     offset = offset, phase = phase, total = total, chunks = chunks }
 
 let __streamAvailable(state: Stdlib.HttpClient.__StreamBodyState): Int64 =
-  Stdlib.Blob.__byteLength(state.buffer) - state.offset
+  Stdlib.__Bytes.__byteLength(state.buffer) - state.offset
 
-let __streamRemaining(state: Stdlib.HttpClient.__StreamBodyState): Blob =
-  Stdlib.Blob.slice(state.buffer, state.offset,
+let __streamRemaining(state: Stdlib.HttpClient.__StreamBodyState): Bytes =
+  Stdlib.__Bytes.slice(state.buffer, state.offset,
     Stdlib.HttpClient.__streamAvailable(state))
 
 let __streamFetch(state: Stdlib.HttpClient.__StreamBodyState): Stdlib.Result.Result<Stdlib.Option.Option<Stdlib.HttpClient.__StreamBodyState>, String> =
@@ -453,7 +453,7 @@ let __streamFetch(state: Stdlib.HttpClient.__StreamBodyState): Stdlib.Result.Res
       Stdlib.HttpClient.__streamRead(connection, transport) |> Stdlib.Result.mapError(fun _error -> "HTTP response stream read failed")
         |> Stdlib.Result.map(fun read -> Stdlib.Option.map(read, fun read -> (read.bytes, Stdlib.HttpClient.__StreamSource.Legacy((connection, read.transport)))))
     | Owned(transport) -> transport.read () |> Stdlib.Result.map(fun bytes ->
-      if Stdlib.Blob.__byteLength(bytes) == 0 then None else Some((bytes, state.source))) in
+      if Stdlib.__Bytes.__byteLength(bytes) == 0 then None else Some((bytes, state.source))) in
   match read with
   | Error(_) -> Error("HTTP response stream read failed")
   | Ok(available) ->
@@ -462,11 +462,11 @@ let __streamFetch(state: Stdlib.HttpClient.__StreamBodyState): Stdlib.Result.Res
     | Some(pair) ->
       let (bytes, source) = pair in
       Ok(Some(Stdlib.HttpClient.__streamState(state, source,
-        Stdlib.Blob.concat([Stdlib.HttpClient.__streamRemaining(state), bytes]),
+        Stdlib.__Bytes.concat([Stdlib.HttpClient.__streamRemaining(state), bytes]),
         0, state.phase, state.total, state.chunks)))
 
 let __streamByte(state: Stdlib.HttpClient.__StreamBodyState): UInt8 =
-  match Stdlib.UInt8.fromInt64(Stdlib.Blob.__getByte(state.buffer, state.offset)) with
+  match Stdlib.UInt8.fromInt64(Stdlib.__Bytes.__getByte(state.buffer, state.offset)) with
   | Some(value) -> value
   | None -> Builtin.crash("Invalid HTTP response byte")
 
@@ -490,7 +490,7 @@ let __streamStep(state: Stdlib.HttpClient.__StreamBodyState): Stdlib.Option.Opti
     if Stdlib.HttpClient.__streamAvailable(state) == 0 then
       match Stdlib.HttpClient.__streamFetch(state) with
       | Error(message) -> Builtin.crash(message)
-      | Ok(None) -> let _ = state.onEnd(Stdlib.Blob.empty) in None
+      | Ok(None) -> let _ = state.onEnd(Stdlib.__Bytes.empty) in None
       | Ok(Some(next)) -> Stdlib.HttpClient.__streamStep(next)
     else if state.total >= 104857600 then
       Builtin.crash("HTTP body too large")
@@ -545,8 +545,8 @@ let __streamStep(state: Stdlib.HttpClient.__StreamBodyState): Stdlib.Option.Opti
       | Error(message) -> Builtin.crash(message)
       | Ok(None) -> Builtin.crash("HTTP chunk delimiter was truncated")
       | Ok(Some(next)) -> Stdlib.HttpClient.__streamStep(next)
-    else if Stdlib.Blob.__getByte(state.buffer, state.offset) != 13 ||
-            Stdlib.Blob.__getByte(state.buffer, state.offset + 1) != 10 then
+    else if Stdlib.__Bytes.__getByte(state.buffer, state.offset) != 13 ||
+            Stdlib.__Bytes.__getByte(state.buffer, state.offset + 1) != 10 then
       Builtin.crash("Malformed HTTP chunk")
     else
       Stdlib.HttpClient.__streamStep(
@@ -572,9 +572,9 @@ let __streamDispose(state: Stdlib.HttpClient.__StreamBodyState): Unit =
   | Legacy((connection, _transport)) -> Stdlib.__Network.closeTcp(connection)
   | Owned(transport) -> Stdlib.__HttpTransport.close(transport)
 
-type StreamStart = Legacy of Stdlib.HttpClient.__StreamTransport | Modern of Stdlib.HttpClient.__StreamReceived
+type __StreamStart = Legacy of Stdlib.HttpClient.__StreamTransport | Modern of Stdlib.HttpClient.__StreamReceived
 
-let __secureStream(connection: Stdlib.__Network.TcpConnection, url: Stdlib.__HttpWire.Url, method: String, roots: List<Blob>, headers: List<(String * String)>, body: Blob, requestBytes: Blob): Stdlib.Result.Result<Stdlib.HttpClient.StreamStart, Stdlib.HttpClient.RequestError> =
+let __secureStream(connection: Stdlib.__Network.TcpConnection, url: Stdlib.__HttpWire.Url, method: String, roots: List<Bytes>, headers: List<(String * String)>, body: Bytes, requestBytes: Bytes): Stdlib.Result.Result<Stdlib.HttpClient.__StreamStart, Stdlib.HttpClient.RequestError> =
   match Stdlib.__Tls13Client.handshakeWithProtocols(connection, url.host, roots, ["h2", "http/1.1"]) with
   | Error(message) -> Error(Stdlib.HttpClient.RequestError.TlsError(message))
   | Ok(negotiated) ->
@@ -585,14 +585,14 @@ let __secureStream(connection: Stdlib.__Network.TcpConnection, url: Stdlib.__Htt
       | Error(message) ->
         let _ = Stdlib.__HttpTransport.close(transport) in
         Error(Stdlib.HttpClient.__failure(message))
-      | Ok(response) -> Ok(Stdlib.HttpClient.StreamStart.Modern(response))
+      | Ok(response) -> Ok(Stdlib.HttpClient.__StreamStart.Modern(response))
     else
       match Stdlib.__Tls13Client.__sendApplication(connection, secure.client, requestBytes, 0) with
       | Error(message) -> Error(Stdlib.HttpClient.__failure(message))
-      | Ok(send) -> Ok(Stdlib.HttpClient.StreamStart.Legacy(Stdlib.HttpClient.__StreamTransport.Secure(
+      | Ok(send) -> Ok(Stdlib.HttpClient.__StreamStart.Legacy(Stdlib.HttpClient.__StreamTransport.Secure(
         Stdlib.__Tls13Client.applicationState({ secure with client = send }))))
 
-let __streamWithAlternatives(trusted: Bool, roots: Stdlib.Option.Option<List<Blob>>, alternatives: List<Stdlib.__HttpsService.Service>, method: String, urlText: String, headers: List<(String * String)>, body: Blob): Stdlib.Result.Result<Stdlib.HttpClient.__StreamReceived, Stdlib.HttpClient.RequestError> =
+let __streamWithAlternatives(trusted: Bool, roots: Stdlib.Option.Option<List<Bytes>>, alternatives: List<Stdlib.__HttpsService.Service>, method: String, urlText: String, headers: List<(String * String)>, body: Bytes): Stdlib.Result.Result<Stdlib.HttpClient.__StreamReceived, Stdlib.HttpClient.RequestError> =
   let normalizedMethod = Stdlib.String.toUppercase(method) in
   if method == "" || Stdlib.Bool.not(Stdlib.__HttpWire.__tokenValid(method, 0, Stdlib.String.__byteLength(method))) then
     Error(Stdlib.HttpClient.RequestError.BadMethod)
@@ -633,7 +633,7 @@ let __streamWithAlternatives(trusted: Bool, roots: Stdlib.Option.Option<List<Blo
             | None ->
               match Stdlib.__Network.writeTcp(connection, requestBytes) with
               | Error(code) -> Error(Stdlib.HttpClient.__transportError(code))
-              | Ok() -> Ok(Stdlib.HttpClient.StreamStart.Legacy(Stdlib.HttpClient.__StreamTransport.Plain)) in
+              | Ok() -> Ok(Stdlib.HttpClient.__StreamStart.Legacy(Stdlib.HttpClient.__StreamTransport.Plain)) in
           match opened with
           | Error(error) ->
             let _ = Stdlib.__Network.closeTcp(connection) in
@@ -641,7 +641,7 @@ let __streamWithAlternatives(trusted: Bool, roots: Stdlib.Option.Option<List<Blo
           | Ok(Modern(response)) -> Ok(response)
           | Ok(Legacy(transport)) ->
             match Stdlib.HttpClient.__streamHead(connection, transport, normalizedMethod,
-                    Stdlib.Blob.empty, 0) with
+                    Stdlib.__Bytes.empty, 0) with
             | Error(error) ->
               let _ = Stdlib.__Network.closeTcp(connection) in
               Error(error)
@@ -662,14 +662,14 @@ let __streamWithAlternatives(trusted: Bool, roots: Stdlib.Option.Option<List<Blo
                 statusCode = head.statusCode,
                 headers = head.headers, body = stream })
 
-let __stream(trusted: Bool, roots: Stdlib.Option.Option<List<Blob>>, method: String, url: String, headers: List<(String * String)>, body: Blob): Stdlib.Result.Result<Stdlib.HttpClient.__StreamReceived, Stdlib.HttpClient.RequestError> =
+let __stream(trusted: Bool, roots: Stdlib.Option.Option<List<Bytes>>, method: String, url: String, headers: List<(String * String)>, body: Bytes): Stdlib.Result.Result<Stdlib.HttpClient.__StreamReceived, Stdlib.HttpClient.RequestError> =
   Stdlib.HttpClient.__streamWithAlternatives(trusted, roots, [], method, url, headers, body)
   |> Stdlib.Result.mapError((fun rest -> Stdlib.HttpClient.__withAuthority(url, rest)))
 
-let __streamTrusted(method: String, url: String, headers: List<(String * String)>, body: Blob): Stdlib.Result.Result<Stdlib.HttpClient.__StreamReceived, Stdlib.HttpClient.RequestError> =
+let __streamTrusted(method: String, url: String, headers: List<(String * String)>, body: Bytes): Stdlib.Result.Result<Stdlib.HttpClient.__StreamReceived, Stdlib.HttpClient.RequestError> =
   Stdlib.HttpClient.__stream(true, None, method, url, headers, body)
 
-let __streamTrustedWithRoots(roots: List<Blob>, method: String, url: String, headers: List<(String * String)>, body: Blob): Stdlib.Result.Result<Stdlib.HttpClient.__StreamReceived, Stdlib.HttpClient.RequestError> =
+let __streamTrustedWithRoots(roots: List<Bytes>, method: String, url: String, headers: List<(String * String)>, body: Bytes): Stdlib.Result.Result<Stdlib.HttpClient.__StreamReceived, Stdlib.HttpClient.RequestError> =
   Stdlib.HttpClient.__stream(true, Some(roots), method, url, headers, body)
 
 // Upstream's, except that a JSON error names its types as the main branch sees
@@ -714,26 +714,26 @@ let toString(e: Stdlib.HttpClient.RequestError): String =
     "`" + origin + "` is not an origin; headerFor and bearer take a url such as https://api.example.com"
   | Secret(e) -> Stdlib.Secret.UseError.toString(e)
 
-let sendRaw(req: Stdlib.HttpClient.Request): Stdlib.Result.Result<Stdlib.HttpClient.Response<Blob>, Stdlib.HttpClient.RequestError> =
+let sendRaw(req: Stdlib.HttpClient.Request): Stdlib.Result.Result<Stdlib.HttpClient.Response<Bytes>, Stdlib.HttpClient.RequestError> =
   Builtin.__httpClientRequest(req)
 
 // Upstream's body is a stream of chunks, each an Ok; the native client reads bytes, and each
 // one goes out as its own chunk, so nothing waits for more to arrive.
-let streamRaw(req: Stdlib.HttpClient.Request): Stdlib.Result.Result<Stdlib.HttpClient.Response<Stream<Stdlib.Result.Result<Blob, Stdlib.HttpClient.RequestError>>>, Stdlib.HttpClient.RequestError> =
+let streamRaw(req: Stdlib.HttpClient.Request): Stdlib.Result.Result<Stdlib.HttpClient.Response<Stream<Stdlib.Result.Result<Bytes, Stdlib.HttpClient.RequestError>>>, Stdlib.HttpClient.RequestError> =
   Builtin.__httpClientStream(req)
   |> Stdlib.Result.map(fun response ->
     Stdlib.HttpClient.Response {
       statusCode = response.statusCode, headers = response.headers, url = response.url,
       body = Stdlib.HttpClient.__chunks(response.body) })
 
-let __chunkStep(source: Stream<UInt8>): Stdlib.Option.Option<(Stdlib.Result.Result<Blob, Stdlib.HttpClient.RequestError> * Stream<UInt8>)> =
+let __chunkStep(source: Stream<UInt8>): Stdlib.Option.Option<(Stdlib.Result.Result<Bytes, Stdlib.HttpClient.RequestError> * Stream<UInt8>)> =
   match Stdlib.Stream.next<UInt8>(source) with
   | Some(pair) ->
     let (byte, rest) = pair in
-    Some((Ok(Stdlib.Blob.fromList([byte])), rest))
+    Some((Ok(Stdlib.__Bytes.fromList([byte])), rest))
   | None -> None
 
-let __chunks(source: Stream<UInt8>): Stream<Stdlib.Result.Result<Blob, Stdlib.HttpClient.RequestError>> =
+let __chunks(source: Stream<UInt8>): Stream<Stdlib.Result.Result<Bytes, Stdlib.HttpClient.RequestError>> =
   Stdlib.Stream.__fromProducer(source,
     (fun rest -> Stdlib.HttpClient.__chunkStep(rest)),
     fun rest -> Stdlib.Stream.close<UInt8>(rest))

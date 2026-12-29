@@ -66,7 +66,7 @@ let rec typeToString = function
   | TBool -> "Bool"
   | TFloat64 -> "Float"
   | TString -> "String"
-  | TBlob -> "Blob"
+  | TBlob -> "Bytes"
   | TChar -> "Char"
   | TDateTime -> "DateTime"
   | TUnit -> "Unit"
@@ -177,30 +177,12 @@ let describeInterpolationActual expr actualType =
   | _ -> withIndefiniteArticle (typeToString actualType)
 
 let interpolationTypeMismatchMessage expr actualType =
-  let conversionModule =
-    match actualType with
-    | TInt8 -> Some "Int8"
-    | TUInt8 -> Some "UInt8"
-    | TInt16 -> Some "Int16"
-    | TUInt16 -> Some "UInt16"
-    | TInt32 -> Some "Int32"
-    | TUInt32 -> Some "UInt32"
-    | TInt64 -> Some "Int64"
-    | TUInt64 -> Some "UInt64"
-    | TInt128 -> Some "Int128"
-    | TUInt128 -> Some "UInt128"
-    | TInt -> Some "BigInt"
-    | TFloat64 -> Some "Float64"
-    | TBool -> Some "Bool"
-    | TChar -> Some "Char"
-    | TDateTime -> Some "DateTime"
-    | _ -> None
-  in
   let hint =
-    Option.fold ~none:""
-      ~some:(fun name ->
-        ". Try wrapping it with `Stdlib." ^ name ^ ".toString`.")
-      conversionModule
+    match actualType with
+    | TInt8 | TUInt8 | TInt16 | TUInt16 | TInt32 | TUInt32 | TInt64 | TUInt64
+    | TInt128 | TUInt128 | TInt | TFloat64 | TBool | TChar | TDateTime ->
+        ". Try passing it to `Stdlib.display`."
+    | _ -> ""
   in
   "Expected String in string interpolation, got "
   ^ describeInterpolationActual expr actualType
@@ -293,7 +275,6 @@ let isSourceCrashName name = name = "Builtin.crash"
 let isRuntimeFailureName name = isSourceCrashName name
 let isBuiltinTestNanName name = name = "Builtin.testNan"
 let isBuiltinTestInfinityName name = name = "Builtin.testInfinity"
-let isBuiltinBlobEmptyName name = name = "Builtin.blobEmpty"
 
 (*
    Whether a checked expression has semantic bottom type and therefore does

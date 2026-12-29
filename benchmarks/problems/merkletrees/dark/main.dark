@@ -15,7 +15,7 @@
 let hashLoop (h: Int64) (data: Int64) (i: Int64) : Int64 =
     if i >= 8s64 then h
     else
-        let h1 = Stdlib.Int64.bitwiseXor(h, (Stdlib.Int64.bitwiseAnd(data, 255s64))) * 1099511628211s64 in
+        let h1 = Stdlib.BitwiseXor.bitwiseXor(h, (Stdlib.BitwiseAnd.bitwiseAnd(data, 255s64))) * 1099511628211s64 in
         hashLoop(h1, data, (i + 1s64))
 
 let hashVal (data: Int64) : Int64 =
@@ -30,7 +30,7 @@ let hashPair (left: Int64) (right: Int64) : Int64 =
 let buildTree (depth: Int64) (leafStart: Int64) : Int64 =
     if depth == 0s64 then hashVal(leafStart)
     else
-        let leftSize = Stdlib.Int64.shiftLeft(1s64, (depth - 1s64)) in
+        let leftSize = Stdlib.ShiftLeft.shiftLeft(1s64, (depth - 1s64)) in
         let left = buildTree((depth - 1s64), leafStart) in
         let right = buildTree((depth - 1s64), (leafStart + leftSize)) in
         hashPair(left, right)
@@ -57,4 +57,4 @@ let benchmarkArg (index: Int64) : Int64 =
     | Ok(value) -> value
     | Error(message) -> Builtin.crash(message)
 
-Builtin.printLine (Stdlib.Int64.toString (benchmark((benchmarkArg(0s64)), (benchmarkArg(1s64)), 0s64, 0s64)))
+Builtin.printLine (Stdlib.display (benchmark((benchmarkArg(0s64)), (benchmarkArg(1s64)), 0s64, 0s64)))

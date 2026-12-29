@@ -39,7 +39,7 @@ let __executableWalk(parts: List<String>, remaining: List<String>, links: Int64)
         let path = Builtin.__executablePartsPath(parts) in
         match Stdlib.Cli.__Posix.__withStat(path, Stdlib.Cli.__Posix.__statMode) with
         | Ok(mode) ->
-            if Stdlib.Int64.bitwiseAnd(mode, 61440) != 32768 then None
+            if Stdlib.Int64.__bitwiseAnd(mode, 61440) != 32768 then None
             else
                 let access = Stdlib.Cli.__Posix.__withCString(path, fun name -> Stdlib.Cli.__Posix.__accessAt(Stdlib.Cli.__Posix.__cwdFd(), name, 1, 0)) in
                 if access == -4 then Builtin.__executableWalk(parts, [], links)
@@ -51,7 +51,7 @@ let __executableWalk(parts: List<String>, remaining: List<String>, links: Int64)
             let parent = match parts with | [] -> [] | _ :: tail -> tail in
             Builtin.__executableWalk(parent, rest, links)
         else
-            let next = Stdlib.List.push(parts, part) in
+            let next = Stdlib.List.prepend(parts, part) in
             let path = Builtin.__executablePartsPath(next) in
             match Builtin.__executableReadlink(path) with
             | Ok(target) ->
@@ -66,7 +66,7 @@ let __executableWalk(parts: List<String>, remaining: List<String>, links: Int64)
                     | [] -> Builtin.__executableWalk(next, [], links)
                     | _ ->
                         match Stdlib.Cli.__Posix.__withStat(path, Stdlib.Cli.__Posix.__statMode) with
-                        | Ok(mode) -> if Stdlib.Int64.bitwiseAnd(mode, 61440) == 16384 then Builtin.__executableWalk(next, rest, links) else None
+                        | Ok(mode) -> if Stdlib.Int64.__bitwiseAnd(mode, 61440) == 16384 then Builtin.__executableWalk(next, rest, links) else None
                         | Error(_) -> None
 
 let __resolveExecutableCandidate(candidate: String, cwd: String): Stdlib.Option.Option<String> =

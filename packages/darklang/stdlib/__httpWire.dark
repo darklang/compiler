@@ -180,30 +180,30 @@ type ParseError = Incomplete | Invalid of String
 type ParsedResponse = {
     statusCode: Int64,
     headers: List<(String * String)>,
-    body: Blob,
-    remaining: Blob
+    body: Bytes,
+    remaining: Bytes
 }
 
-let __lineEnd(blob: Blob, index: Int64, start: Int64, length: Int64): Stdlib.Result.Result<Int64, Stdlib.__HttpWire.ParseError> =
+let __lineEnd(blob: Bytes, index: Int64, start: Int64, length: Int64): Stdlib.Result.Result<Int64, Stdlib.__HttpWire.ParseError> =
     if index - start > 8192 then Error(Stdlib.__HttpWire.ParseError.Invalid("HTTP line too long"))
     else if index >= length then Error(Stdlib.__HttpWire.ParseError.Incomplete)
     else
-        let byte = Stdlib.Blob.__getByte(blob, index) in
+        let byte = Stdlib.__Bytes.__getByte(blob, index) in
         if byte == 13 then
             if index + 1 >= length then Error(Stdlib.__HttpWire.ParseError.Incomplete)
-            else if Stdlib.Blob.__getByte(blob, index + 1) == 10 then Ok(index)
+            else if Stdlib.__Bytes.__getByte(blob, index + 1) == 10 then Ok(index)
             else Error(Stdlib.__HttpWire.ParseError.Invalid("Malformed HTTP line ending"))
         else if byte == 10 || (byte < 32 && byte != 9) || byte > 126 then
             Error(Stdlib.__HttpWire.ParseError.Invalid("Invalid HTTP header byte"))
         else Stdlib.__HttpWire.__lineEnd(blob, index + 1, start, length)
 
-let __line(blob: Blob, offset: Int64): Stdlib.Result.Result<(String * Int64), Stdlib.__HttpWire.ParseError> =
-    let length = Stdlib.Blob.__byteLength(blob) in
+let __line(blob: Bytes, offset: Int64): Stdlib.Result.Result<(String * Int64), Stdlib.__HttpWire.ParseError> =
+    let length = Stdlib.__Bytes.__byteLength(blob) in
     match Stdlib.__HttpWire.__lineEnd(blob, offset, offset, length) with
     | Error(error) -> Error(error)
     | Ok(end_) ->
-        let bytes = Stdlib.Blob.slice(blob, offset, end_ - offset) in
-        match Stdlib.Blob.toString(bytes) with
+        let bytes = Stdlib.__Bytes.slice(blob, offset, end_ - offset) in
+        match Stdlib.__Bytes.toString(bytes) with
         | Error(_) -> Error(Stdlib.__HttpWire.ParseError.Invalid("Invalid HTTP header byte"))
         | Ok(line) -> Ok((line, end_ + 2))
 
@@ -222,7 +222,7 @@ let __tokenValid(value: String, index: Int64, length: Int64): Bool =
         Stdlib.__HttpWire.__tokenByte(Stdlib.String.__byteAtUnchecked(value, index)) &&
         Stdlib.__HttpWire.__tokenValid(value, index + 1, length)
 
-let __headers(blob: Blob, offset: Int64, count: Int64, start: Int64, acc: List<(String * String)>): Stdlib.Result.Result<(List<(String * String)> * Int64), Stdlib.__HttpWire.ParseError> =
+let __headers(blob: Bytes, offset: Int64, count: Int64, start: Int64, acc: List<(String * String)>): Stdlib.Result.Result<(List<(String * String)> * Int64), Stdlib.__HttpWire.ParseError> =
     if count > 100 || offset - start > 65536 then
         Error(Stdlib.__HttpWire.ParseError.Invalid("HTTP headers too large"))
     else
@@ -240,7 +240,7 @@ let __headers(blob: Blob, offset: Int64, count: Int64, start: Int64, acc: List<(
                         Error(Stdlib.__HttpWire.ParseError.Invalid("Malformed HTTP header"))
                     else
                         Stdlib.__HttpWire.__headers(blob, next, count + 1, start,
-                            Stdlib.List.push(acc, (name, Stdlib.String.trim(value))))
+                            Stdlib.List.prepend(acc, (name, Stdlib.String.trim(value))))
 
 let __status(line: String): Stdlib.Result.Result<Int64, Stdlib.__HttpWire.ParseError> =
     match Stdlib.String.splitFirst(line, " ") with
@@ -317,7 +317,7 @@ let __chunkSize(line: String): Stdlib.Result.Result<Int64, Stdlib.__HttpWire.Par
     if digits == "" then Error(Stdlib.__HttpWire.ParseError.Invalid("Invalid chunk size"))
     else Stdlib.__HttpWire.__chunkSizeDigits(digits, 0, Stdlib.String.__byteLength(digits), 0)
 
-let __chunksWithLimit(limit: Int64, blob: Blob, offset: Int64, total: Int64, count: Int64, acc: List<Blob>): Stdlib.Result.Result<(Blob * Int64), Stdlib.__HttpWire.ParseError> =
+let __chunksWithLimit(limit: Int64, blob: Bytes, offset: Int64, total: Int64, count: Int64, acc: List<Bytes>): Stdlib.Result.Result<(Bytes * Int64), Stdlib.__HttpWire.ParseError> =
     if count > 100000 then Error(Stdlib.__HttpWire.ParseError.Invalid("Too many HTTP chunks"))
     else
         match Stdlib.__HttpWire.__line(blob, offset) with
@@ -329,28 +329,28 @@ let __chunksWithLimit(limit: Int64, blob: Blob, offset: Int64, total: Int64, cou
                 if size == 0 then
                     match Stdlib.__HttpWire.__headers(blob, dataStart, 0, dataStart, []) with
                     | Error(error) -> Error(error)
-                    | Ok((_, next)) -> Ok((Stdlib.Blob.concat(Stdlib.List.reverse(acc)), next))
+                    | Ok((_, next)) -> Ok((Stdlib.__Bytes.concat(Stdlib.List.reverse(acc)), next))
                 else if total + size > limit then
                     Error(Stdlib.__HttpWire.ParseError.Invalid("HTTP body too large"))
                 else
-                    let length = Stdlib.Blob.__byteLength(blob) in
+                    let length = Stdlib.__Bytes.__byteLength(blob) in
                     if dataStart + size + 2 > length then Error(Stdlib.__HttpWire.ParseError.Incomplete)
-                    else if Stdlib.Blob.__getByte(blob, dataStart + size) != 13 ||
-                            Stdlib.Blob.__getByte(blob, dataStart + size + 1) != 10 then
+                    else if Stdlib.__Bytes.__getByte(blob, dataStart + size) != 13 ||
+                            Stdlib.__Bytes.__getByte(blob, dataStart + size + 1) != 10 then
                         Error(Stdlib.__HttpWire.ParseError.Invalid("Malformed HTTP chunk"))
                     else
-                        let chunk = Stdlib.Blob.slice(blob, dataStart, size) in
+                        let chunk = Stdlib.__Bytes.slice(blob, dataStart, size) in
                         Stdlib.__HttpWire.__chunksWithLimit(limit, blob, dataStart + size + 2, total + size, count + 1,
-                            Stdlib.List.push(acc, chunk))
+                            Stdlib.List.prepend(acc, chunk))
 
-let __chunks(blob: Blob, offset: Int64, total: Int64, count: Int64, acc: List<Blob>): Stdlib.Result.Result<(Blob * Int64), Stdlib.__HttpWire.ParseError> =
+let __chunks(blob: Bytes, offset: Int64, total: Int64, count: Int64, acc: List<Bytes>): Stdlib.Result.Result<(Bytes * Int64), Stdlib.__HttpWire.ParseError> =
     Stdlib.__HttpWire.__chunksWithLimit(104857600, blob, offset, total, count, acc)
 
-let __responseAt(status: Int64, headers: List<(String * String)>, body: Blob, blob: Blob, next: Int64): Stdlib.__HttpWire.ParsedResponse =
-    let length = Stdlib.Blob.__byteLength(blob) in
+let __responseAt(status: Int64, headers: List<(String * String)>, body: Bytes, blob: Bytes, next: Int64): Stdlib.__HttpWire.ParsedResponse =
+    let length = Stdlib.__Bytes.__byteLength(blob) in
     Stdlib.__HttpWire.ParsedResponse {
         statusCode = status, headers = headers, body = body,
-        remaining = Stdlib.Blob.slice(blob, next, length - next)
+        remaining = Stdlib.__Bytes.slice(blob, next, length - next)
     }
 
 type ResponseBodyMode =
@@ -363,10 +363,10 @@ type ParsedResponseHead = {
     statusCode: Int64,
     headers: List<(String * String)>,
     mode: Stdlib.__HttpWire.ResponseBodyMode,
-    remaining: Blob
+    remaining: Bytes
 }
 
-let parseResponseHead(method: String, blob: Blob): Stdlib.Result.Result<Stdlib.__HttpWire.ParsedResponseHead, Stdlib.__HttpWire.ParseError> =
+let parseResponseHead(method: String, blob: Bytes): Stdlib.Result.Result<Stdlib.__HttpWire.ParsedResponseHead, Stdlib.__HttpWire.ParseError> =
     match Stdlib.__HttpWire.__line(blob, 0) with
     | Error(error) -> Error(error)
     | Ok((statusLine, afterStatus)) ->
@@ -395,12 +395,12 @@ let parseResponseHead(method: String, blob: Blob): Stdlib.Result.Result<Stdlib._
                        | None -> Stdlib.__HttpWire.ResponseBodyMode.UntilClose in
                 Ok(Stdlib.__HttpWire.ParsedResponseHead {
                   statusCode = status, headers = headers, mode = mode,
-                  remaining = Stdlib.Blob.slice(blob, bodyStart,
-                                Stdlib.Blob.__byteLength(blob) - bodyStart) })
+                  remaining = Stdlib.__Bytes.slice(blob, bodyStart,
+                                Stdlib.__Bytes.__byteLength(blob) - bodyStart) })
 
 // Where the response at `offset` ends, from its head alone, after any 1xx responses: -1 while
 // the head is incomplete, -2 when only the end of the stream ends it, -3 when it is chunked.
-let __responseEnd(method: String, blob: Blob, offset: Int64, informational: Int64): Int64 =
+let __responseEnd(method: String, blob: Bytes, offset: Int64, informational: Int64): Int64 =
     if informational > 8 then -2
     else
         match Stdlib.__HttpWire.__line(blob, offset) with
@@ -428,7 +428,7 @@ let __responseEnd(method: String, blob: Blob, offset: Int64, informational: Int6
                                 | None -> -2
                         | _, _ -> -2
 
-let parseResponse(method: String, endOfStream: Bool, blob: Blob): Stdlib.Result.Result<Stdlib.__HttpWire.ParsedResponse, Stdlib.__HttpWire.ParseError> =
+let parseResponse(method: String, endOfStream: Bool, blob: Bytes): Stdlib.Result.Result<Stdlib.__HttpWire.ParsedResponse, Stdlib.__HttpWire.ParseError> =
     match Stdlib.__HttpWire.__line(blob, 0) with
     | Error(error) -> Error(error)
     | Ok((statusLine, afterStatus)) ->
@@ -448,7 +448,7 @@ let parseResponse(method: String, endOfStream: Bool, blob: Blob): Stdlib.Result.
                         if chunked && Stdlib.Option.isSome(maybeLength) then
                             Error(Stdlib.__HttpWire.ParseError.Invalid("Ambiguous body framing"))
                         else if noBody then
-                            Ok(Stdlib.__HttpWire.__responseAt(status, headers, Stdlib.Blob.empty, blob, bodyStart))
+                            Ok(Stdlib.__HttpWire.__responseAt(status, headers, Stdlib.__Bytes.empty, blob, bodyStart))
                         else if chunked then
                             match Stdlib.__HttpWire.__chunks(blob, bodyStart, 0, 0, []) with
                             | Error(error) -> Error(error)
@@ -456,18 +456,18 @@ let parseResponse(method: String, endOfStream: Bool, blob: Blob): Stdlib.Result.
                         else
                             match maybeLength with
                             | Some(size) ->
-                                let available = Stdlib.Blob.__byteLength(blob) - bodyStart in
+                                let available = Stdlib.__Bytes.__byteLength(blob) - bodyStart in
                                 if available < size then Error(Stdlib.__HttpWire.ParseError.Incomplete)
                                 else
-                                    let body = Stdlib.Blob.slice(blob, bodyStart, size) in
+                                    let body = Stdlib.__Bytes.slice(blob, bodyStart, size) in
                                     Ok(Stdlib.__HttpWire.__responseAt(status, headers, body, blob, bodyStart + size))
                             | None ->
                                 if Stdlib.Bool.not(endOfStream) then Error(Stdlib.__HttpWire.ParseError.Incomplete)
                                 else
-                                    let size = Stdlib.Blob.__byteLength(blob) - bodyStart in
+                                    let size = Stdlib.__Bytes.__byteLength(blob) - bodyStart in
                                     if size > 104857600 then Error(Stdlib.__HttpWire.ParseError.Invalid("HTTP body too large"))
                                     else
-                                        let body = Stdlib.Blob.slice(blob, bodyStart, size) in
+                                        let body = Stdlib.__Bytes.slice(blob, bodyStart, size) in
                                         Ok(Stdlib.__HttpWire.__responseAt(status, headers, body, blob, bodyStart + size))
 
 type ParsedRequest = {
@@ -475,8 +475,8 @@ type ParsedRequest = {
     target: String,
     version: String,
     headers: List<(String * String)>,
-    body: Blob,
-    remaining: Blob
+    body: Bytes,
+    remaining: Bytes
 }
 
 let __requestLine(line: String): Stdlib.Result.Result<(String * String * String), Stdlib.__HttpWire.ParseError> =
@@ -501,15 +501,15 @@ let __hostCount(headers: List<(String * String)>, count: Int64, empty: Bool): (I
             Stdlib.__HttpWire.__hostCount(rest, count + 1, empty || value == "")
         else Stdlib.__HttpWire.__hostCount(rest, count, empty)
 
-let __parsedRequest(method: String, target: String, version: String, headers: List<(String * String)>, body: Blob, wire: Blob, next: Int64): Stdlib.__HttpWire.ParsedRequest =
-    let length = Stdlib.Blob.__byteLength(wire) in
+let __parsedRequest(method: String, target: String, version: String, headers: List<(String * String)>, body: Bytes, wire: Bytes, next: Int64): Stdlib.__HttpWire.ParsedRequest =
+    let length = Stdlib.__Bytes.__byteLength(wire) in
     Stdlib.__HttpWire.ParsedRequest {
         method = method, target = target, version = version,
         headers = headers, body = body,
-        remaining = Stdlib.Blob.slice(wire, next, length - next)
+        remaining = Stdlib.__Bytes.slice(wire, next, length - next)
     }
 
-let parseRequestWithLimit(limit: Int64, blob: Blob): Stdlib.Result.Result<Stdlib.__HttpWire.ParsedRequest, Stdlib.__HttpWire.ParseError> =
+let parseRequestWithLimit(limit: Int64, blob: Bytes): Stdlib.Result.Result<Stdlib.__HttpWire.ParsedRequest, Stdlib.__HttpWire.ParseError> =
     match Stdlib.__HttpWire.__line(blob, 0) with
     | Error(error) -> Error(error)
     | Ok((requestLine, afterLine)) ->
@@ -544,18 +544,18 @@ let parseRequestWithLimit(limit: Int64, blob: Blob): Stdlib.Result.Result<Stdlib
                             else
                                 match maybeLength with
                                 | None ->
-                                    Ok(Stdlib.__HttpWire.__parsedRequest(method, target, version, headers, Stdlib.Blob.empty, blob, bodyStart))
+                                    Ok(Stdlib.__HttpWire.__parsedRequest(method, target, version, headers, Stdlib.__Bytes.empty, blob, bodyStart))
                                 | Some(size) ->
                                     if size > limit then
                                         Error(Stdlib.__HttpWire.ParseError.Invalid("HTTP body too large"))
-                                    else if Stdlib.Blob.__byteLength(blob) - bodyStart < size then
+                                    else if Stdlib.__Bytes.__byteLength(blob) - bodyStart < size then
                                         Error(Stdlib.__HttpWire.ParseError.Incomplete)
                                     else
-                                        let body = Stdlib.Blob.slice(blob, bodyStart, size) in
+                                        let body = Stdlib.__Bytes.slice(blob, bodyStart, size) in
                                         Ok(Stdlib.__HttpWire.__parsedRequest(method, target, version, headers, body, blob, bodyStart + size))
 
 // bytes a request needs once its head is in: head plus Content-Length, or 0 while that's unknown
-let requestSize(blob: Blob): Int64 =
+let requestSize(blob: Bytes): Int64 =
     match Stdlib.__HttpWire.__line(blob, 0) with
     | Error(_) -> 0
     | Ok((_line, afterLine)) ->
@@ -566,7 +566,7 @@ let requestSize(blob: Blob): Int64 =
             | Ok(Some(size)), Ok(false) -> bodyStart + size
             | _, _ -> 0
 
-let parseRequest(blob: Blob): Stdlib.Result.Result<Stdlib.__HttpWire.ParsedRequest, Stdlib.__HttpWire.ParseError> =
+let parseRequest(blob: Bytes): Stdlib.Result.Result<Stdlib.__HttpWire.ParsedRequest, Stdlib.__HttpWire.ParseError> =
     Stdlib.__HttpWire.parseRequestWithLimit(104857600, blob)
 
 let __headerValueValid(value: String, index: Int64, length: Int64): Bool =
@@ -590,10 +590,10 @@ let __writeHeaders(headers: List<(String * String)>, acc: String): Stdlib.Result
             Error("Managed HTTP header cannot be overridden")
         else Stdlib.__HttpWire.__writeHeaders(rest, acc + name + ": " + value + "\r\n")
 
-let serializeRequest(method: String, url: Stdlib.__HttpWire.Url, headers: List<(String * String)>, body: Blob): Stdlib.Result.Result<Blob, String> =
+let serializeRequest(method: String, url: Stdlib.__HttpWire.Url, headers: List<(String * String)>, body: Bytes): Stdlib.Result.Result<Bytes, String> =
     if method == "" || Stdlib.Bool.not(Stdlib.__HttpWire.__tokenValid(method, 0, Stdlib.String.__byteLength(method))) then
         Error("Invalid HTTP method")
-    else if Stdlib.Blob.__byteLength(body) > 104857600 then Error("HTTP body too large")
+    else if Stdlib.__Bytes.__byteLength(body) > 104857600 then Error("HTTP body too large")
     else
         match Stdlib.__HttpWire.__writeHeaders(headers, "") with
         | Error(message) -> Error(message)
@@ -601,8 +601,8 @@ let serializeRequest(method: String, url: Stdlib.__HttpWire.Url, headers: List<(
             let head =
                 method + " " + url.target + " HTTP/1.1\r\n" +
                 "Host: " + url.authority + "\r\n" + extra +
-                "Content-Length: " + Stdlib.Int64.toString(Stdlib.Blob.__byteLength(body)) + "\r\n\r\n" in
-            Ok(Stdlib.Blob.concat([Stdlib.String.toBlob(head), body]))
+                "Content-Length: " + Stdlib.Int64.__toString(Stdlib.__Bytes.__byteLength(body)) + "\r\n\r\n" in
+            Ok(Stdlib.__Bytes.concat([Stdlib.Utf8.encode(head), body]))
 
 let __reason(status: Int64): String =
     if status == 200 then "OK"
@@ -619,10 +619,10 @@ let __reason(status: Int64): String =
     else if status == 500 then "Internal Server Error"
     else ""
 
-let serializeResponse(status: Int64, headers: List<(String * String)>, body: Blob): Stdlib.Result.Result<Blob, String> =
+let serializeResponse(status: Int64, headers: List<(String * String)>, body: Bytes): Stdlib.Result.Result<Bytes, String> =
     if status < 100 || status > 599 then Error("Invalid HTTP status")
-    else if Stdlib.Blob.__byteLength(body) > 104857600 then Error("HTTP body too large")
-    else if (status < 200 || status == 204 || status == 304) && Stdlib.Blob.__byteLength(body) > 0 then
+    else if Stdlib.__Bytes.__byteLength(body) > 104857600 then Error("HTTP body too large")
+    else if (status < 200 || status == 204 || status == 304) && Stdlib.__Bytes.__byteLength(body) > 0 then
         Error("HTTP status cannot have a body")
     else
         match Stdlib.__HttpWire.__writeHeaders(headers, "") with
@@ -630,8 +630,8 @@ let serializeResponse(status: Int64, headers: List<(String * String)>, body: Blo
         | Ok(extra) ->
             let contentLength =
                 if status < 200 || status == 204 then ""
-                else "Content-Length: " + Stdlib.Int64.toString(Stdlib.Blob.__byteLength(body)) + "\r\n" in
+                else "Content-Length: " + Stdlib.Int64.__toString(Stdlib.__Bytes.__byteLength(body)) + "\r\n" in
             let head =
-                "HTTP/1.1 " + Stdlib.Int64.toString(status) + " " + Stdlib.__HttpWire.__reason(status) + "\r\n" +
+                "HTTP/1.1 " + Stdlib.Int64.__toString(status) + " " + Stdlib.__HttpWire.__reason(status) + "\r\n" +
                 extra + contentLength + "\r\n" in
-            Ok(Stdlib.Blob.concat([Stdlib.String.toBlob(head), body]))
+            Ok(Stdlib.__Bytes.concat([Stdlib.Utf8.encode(head), body]))

@@ -17,7 +17,7 @@ let sliceFrom (value: String) (index: Int64) (end_: Int64) (reversed: List<Char>
     if index >= end_ then Stdlib.String.fromList (Stdlib.List.reverse(reversed))
     else
         match Stdlib.Char.fromCodepoint (Builtin.unwrap (Stdlib.UInt32.fromInt64 (byteAt(value, index)))) with
-        | Some(char) -> sliceFrom(value, (index + 1s64), end_, (Stdlib.List.push(reversed, char)))
+        | Some(char) -> sliceFrom(value, (index + 1s64), end_, (Stdlib.List.prepend(reversed, char)))
         | None -> Builtin.crash("Warden source is not ASCII")
 
 let slice (value: String) (start_: Int64) (end_: Int64) : String =
@@ -59,12 +59,12 @@ let lex (source: String) (index: Int64) (length: Int64) (tokenIndex: Int64) (tok
         if byte == 32s64 || byte == 10s64 || byte == 13s64 || byte == 9s64 then lex(source, (index + 1s64), length, tokenIndex, tokens)
         else if byte >= 48s64 && byte <= 57s64 then
             let (number, nextIndex) = scanNumber(source, index, length, 0s64) in
-            let next = Stdlib.Dict.setOverridingDuplicates(tokens, tokenIndex, (1000s64 + number)) in
+            let next = Stdlib.Dict.set(tokens, tokenIndex, (1000s64 + number)) in
             lex(source, nextIndex, length, (tokenIndex + 1s64), next)
         else if (byte >= 97s64 && byte <= 122s64) || (byte >= 65s64 && byte <= 90s64) then
             let afterWord = scanWord(source, index, length) in
             let token = wordToken (slice(source, index, afterWord)) in
-            let next = Stdlib.Dict.setOverridingDuplicates(tokens, tokenIndex, token) in
+            let next = Stdlib.Dict.set(tokens, tokenIndex, token) in
             lex(source, afterWord, length, (tokenIndex + 1s64), next)
         else
             let token =
@@ -78,7 +78,7 @@ let lex (source: String) (index: Int64) (length: Int64) (tokenIndex: Int64) (tok
                 | 41s64 -> 8s64
                 | 59s64 -> 9s64
                 | _ -> Builtin.crash("unknown character in Warden program") in
-            let next = Stdlib.Dict.setOverridingDuplicates(tokens, tokenIndex, token) in
+            let next = Stdlib.Dict.set(tokens, tokenIndex, token) in
             lex(source, (index + 1s64), length, (tokenIndex + 1s64), next)
 
 let infix (token: Int64) : Stdlib.Option.Option<(Int64 * Int64)> =
@@ -150,4 +150,4 @@ else
     let statement = "x * x + y * 3 + (x + y) * (x - y) + x / 2;\n" in
     let source = Stdlib.String.repeat(statement, expressionCount) in
     let lexed = lex(source, 0s64, (stringLength(source)), 0s64, Stdlib.Dict.empty) in
-    Builtin.printLine (Stdlib.Int64.toString (run(repetitions, 0s64, lexed.tokens, lexed.count, 0s64)))
+    Builtin.printLine (Stdlib.display (run(repetitions, 0s64, lexed.tokens, lexed.count, 0s64)))

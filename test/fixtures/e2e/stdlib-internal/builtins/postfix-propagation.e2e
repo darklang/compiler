@@ -98,11 +98,11 @@ let once (v: Stdlib.Result.Result<Int64, String>) : Bool =
   let f = fun () -> let n = (traced(v))? in let _ = Builtin.print("after") in Ok(n) in f () == v
 once (Error("stop")) = stdout="operandtrue\n" stderr="" exact_bytes=true
 once (Ok(7s64)) = stdout="operandaftertrue\n" stderr="" exact_bytes=true
-[stringify (Error ("bad" + Stdlib.Int64.toString(4s64))), Ok("other")] = [Error("bad4"), Ok("other")]
+[stringify (Error ("bad" + Stdlib.display(4s64))), Ok("other")] = [Error("bad4"), Ok("other")]
 let keep (v: Stdlib.Option.Option<String>) : Stdlib.Option.Option<String> =
-  let prefix = "prefix" + Stdlib.Int64.toString(4s64) in Some (prefix + v?)
+  let prefix = "prefix" + Stdlib.display(4s64) in Some (prefix + v?)
 keep(None) = None
-keep (Some ("value" + Stdlib.Int64.toString(5s64))) = Some("prefix4value5")
+keep (Some ("value" + Stdlib.display(5s64))) = Some("prefix4value5")
 let viaLocal (v: Stdlib.Option.Option<Int64>) : Stdlib.Option.Option<Int64> =
   let f = fun x -> x + 1s64 in Some (f(v?))
 viaLocal(None) = None
@@ -112,7 +112,7 @@ let builtin (v: Stdlib.Option.Option<Stdlib.Option.Option<Int64>>) : Stdlib.Opti
 builtin(None) = None
 builtin (Some (Some(4s64))) = Some(4s64)
 let optionText (v: Stdlib.Option.Option<Int64>) : Stdlib.Option.Option<String> =
-  Some (Stdlib.Int64.toString(v?))
+  Some (Stdlib.display(v?))
 optionText(None) = None
 optionText (Some(4s64)) = Some("4")
 // An if whose then branch uses ? and whose type is only known from its else

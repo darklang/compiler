@@ -1,13 +1,13 @@
 // Cluster operations keep a string's bytes; NFC applies only where two pieces meet.
-let raw (bytes: List<UInt8>): String = Builtin.unwrap (Stdlib.Blob.toString (Stdlib.Blob.fromList(bytes))); Stdlib.String.toCodepoints (Stdlib.String.fromList (Stdlib.String.toList (raw([120u8, 101u8, 204u8, 129u8])))) = [120u32, 101u32, 769u32]
-let raw (bytes: List<UInt8>): String = Builtin.unwrap (Stdlib.Blob.toString (Stdlib.Blob.fromList(bytes))); Stdlib.String.length (raw([101u8, 204u8, 129u8, 120u8])) = 2s64
-let raw (bytes: List<UInt8>): String = Builtin.unwrap (Stdlib.Blob.toString (Stdlib.Blob.fromList(bytes))); Stdlib.String.codepointLength (raw([101u8, 204u8, 129u8, 120u8])) = 3s64
-let raw (bytes: List<UInt8>): String = Builtin.unwrap (Stdlib.Blob.toString (Stdlib.Blob.fromList(bytes))); Stdlib.List.map((Stdlib.String.split((raw([97u8, 101u8, 204u8, 129u8, 101u8])), "e")), Stdlib.String.toCodepoints) = [[97u32, 101u32, 769u32], []]
-let raw (bytes: List<UInt8>): String = Builtin.unwrap (Stdlib.Blob.toString (Stdlib.Blob.fromList(bytes))); Stdlib.String.contains((raw([97u8, 101u8, 204u8, 129u8])), "e") = false
-let raw (bytes: List<UInt8>): String = Builtin.unwrap (Stdlib.Blob.toString (Stdlib.Blob.fromList(bytes))); Stdlib.String.startsWith((raw([101u8, 204u8, 129u8, 120u8])), "e") = false
-let raw (bytes: List<UInt8>): String = Builtin.unwrap (Stdlib.Blob.toString (Stdlib.Blob.fromList(bytes))); Stdlib.String.endsWith((raw([101u8, 204u8, 129u8])), "́") = false
-let raw (bytes: List<UInt8>): String = Builtin.unwrap (Stdlib.Blob.toString (Stdlib.Blob.fromList(bytes))); Stdlib.String.indexOf((raw([97u8, 101u8, 204u8, 129u8, 101u8])), "e") = Some(2s64)
-let raw (bytes: List<UInt8>): String = Builtin.unwrap (Stdlib.Blob.toString (Stdlib.Blob.fromList(bytes))); Stdlib.String.dropFirst((raw([97u8, 101u8, 204u8, 129u8, 98u8])), 1s64) = raw([101u8, 204u8, 129u8, 98u8])
+let raw (bytes: List<UInt8>): String = Builtin.unwrap (Stdlib.__Bytes.toString (Stdlib.Bytes.fromList(bytes))); Stdlib.String.toCodepoints (Stdlib.String.fromList (Stdlib.String.toList (raw([120u8, 101u8, 204u8, 129u8])))) = [120u32, 101u32, 769u32]
+let raw (bytes: List<UInt8>): String = Builtin.unwrap (Stdlib.__Bytes.toString (Stdlib.Bytes.fromList(bytes))); Stdlib.String.length (raw([101u8, 204u8, 129u8, 120u8])) = 2s64
+let raw (bytes: List<UInt8>): String = Builtin.unwrap (Stdlib.__Bytes.toString (Stdlib.Bytes.fromList(bytes))); Stdlib.String.codepointLength (raw([101u8, 204u8, 129u8, 120u8])) = 3s64
+let raw (bytes: List<UInt8>): String = Builtin.unwrap (Stdlib.__Bytes.toString (Stdlib.Bytes.fromList(bytes))); Stdlib.List.map((Stdlib.String.split((raw([97u8, 101u8, 204u8, 129u8, 101u8])), "e")), Stdlib.String.toCodepoints) = [[97u32, 101u32, 769u32], []]
+let raw (bytes: List<UInt8>): String = Builtin.unwrap (Stdlib.__Bytes.toString (Stdlib.Bytes.fromList(bytes))); Stdlib.String.contains((raw([97u8, 101u8, 204u8, 129u8])), "e") = false
+let raw (bytes: List<UInt8>): String = Builtin.unwrap (Stdlib.__Bytes.toString (Stdlib.Bytes.fromList(bytes))); Stdlib.String.startsWith((raw([101u8, 204u8, 129u8, 120u8])), "e") = false
+let raw (bytes: List<UInt8>): String = Builtin.unwrap (Stdlib.__Bytes.toString (Stdlib.Bytes.fromList(bytes))); Stdlib.String.endsWith((raw([101u8, 204u8, 129u8])), "́") = false
+let raw (bytes: List<UInt8>): String = Builtin.unwrap (Stdlib.__Bytes.toString (Stdlib.Bytes.fromList(bytes))); Stdlib.String.indexOf((raw([97u8, 101u8, 204u8, 129u8, 101u8])), "e") = Some(2s64)
+let raw (bytes: List<UInt8>): String = Builtin.unwrap (Stdlib.__Bytes.toString (Stdlib.Bytes.fromList(bytes))); Stdlib.String.dropFirst((raw([97u8, 101u8, 204u8, 129u8, 98u8])), 1s64) = raw([101u8, 204u8, 129u8, 98u8])
 Stdlib.String.toCodepoints ("e" + "́") = [233u32]
 Stdlib.String.toCodepoints (Stdlib.String.join(["a", "e", "́"], "")) = [97u32, 233u32]
 Stdlib.String.toCodepoints (Stdlib.String.fromList(['a', 'b'])) = [97u32, 98u32]

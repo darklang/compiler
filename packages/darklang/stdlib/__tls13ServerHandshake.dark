@@ -3,21 +3,21 @@ module Darklang.Stdlib.__Tls13ServerHandshake
 
 // Pending application keys are not released until the client's Finished proves
 // possession of the handshake secret. TCP records and QUIC CRYPTO share this state.
-type Secrets = { handshakeClient: Blob, handshakeServer: Blob, applicationClient: Blob, applicationServer: Blob }
-type Flight = { hello: Blob, encrypted: Blob, transcript: Blob, handshakeReceive: Stdlib.__Tls13.TrafficKeys, handshakeSend: Stdlib.__Tls13.TrafficKeys, clientFinished: Blob, applicationReceive: Stdlib.__Tls13.TrafficKeys, applicationSend: Stdlib.__Tls13.TrafficKeys, protocol: String, secrets: Stdlib.__Tls13ServerHandshake.Secrets }
-type Ready = { receive: Stdlib.__Tls13.TrafficKeys, send: Stdlib.__Tls13.TrafficKeys, protocol: String, receiveSecret: Blob, sendSecret: Blob }
+type Secrets = { handshakeClient: Bytes, handshakeServer: Bytes, applicationClient: Bytes, applicationServer: Bytes }
+type Flight = { hello: Bytes, encrypted: Bytes, transcript: Bytes, handshakeReceive: Stdlib.__Tls13.TrafficKeys, handshakeSend: Stdlib.__Tls13.TrafficKeys, clientFinished: Bytes, applicationReceive: Stdlib.__Tls13.TrafficKeys, applicationSend: Stdlib.__Tls13.TrafficKeys, protocol: String, secrets: Stdlib.__Tls13ServerHandshake.Secrets }
+type Ready = { receive: Stdlib.__Tls13.TrafficKeys, send: Stdlib.__Tls13.TrafficKeys, protocol: String, receiveSecret: Bytes, sendSecret: Bytes }
 
-let __u24(value: Int64): Blob = Stdlib.Blob.__fromInt64List([value / 65536, value / 256 % 256, value % 256])
-let __message(kind: Int64, body: Blob): Blob = Stdlib.Blob.concat([Stdlib.Blob.__fromInt64List([kind]), Stdlib.__Tls13ServerHandshake.__u24(Stdlib.Blob.__byteLength(body)), body])
-let __extensions(extensions: List<Blob>): Blob =
-  let data = Stdlib.Blob.concat(extensions) in
-  Stdlib.Blob.concat([Stdlib.__Tls13.__u16(Stdlib.Blob.__byteLength(data)), data])
+let __u24(value: Int64): Bytes = Stdlib.__Bytes.__fromInt64List([value / 65536, value / 256 % 256, value % 256])
+let __message(kind: Int64, body: Bytes): Bytes = Stdlib.__Bytes.concat([Stdlib.__Bytes.__fromInt64List([kind]), Stdlib.__Tls13ServerHandshake.__u24(Stdlib.__Bytes.__byteLength(body)), body])
+let __extensions(extensions: List<Bytes>): Bytes =
+  let data = Stdlib.__Bytes.concat(extensions) in
+  Stdlib.__Bytes.concat([Stdlib.__Tls13.__u16(Stdlib.__Bytes.__byteLength(data)), data])
 
-let __certificate(certificates: List<Blob>): Blob =
-  let entries = Stdlib.Blob.concat(Stdlib.List.map(certificates, fun certificate -> Stdlib.Blob.concat([Stdlib.__Tls13ServerHandshake.__u24(Stdlib.Blob.__byteLength(certificate)), certificate, Stdlib.Blob.__fromInt64List([0, 0])]))) in
-  Stdlib.__Tls13ServerHandshake.__message(11, Stdlib.Blob.concat([Stdlib.Blob.__fromInt64List([0]), Stdlib.__Tls13ServerHandshake.__u24(Stdlib.Blob.__byteLength(entries)), entries]))
+let __certificate(certificates: List<Bytes>): Bytes =
+  let entries = Stdlib.__Bytes.concat(Stdlib.List.map(certificates, fun certificate -> Stdlib.__Bytes.concat([Stdlib.__Tls13ServerHandshake.__u24(Stdlib.__Bytes.__byteLength(certificate)), certificate, Stdlib.__Bytes.__fromInt64List([0, 0])]))) in
+  Stdlib.__Tls13ServerHandshake.__message(11, Stdlib.__Bytes.concat([Stdlib.__Bytes.__fromInt64List([0]), Stdlib.__Tls13ServerHandshake.__u24(Stdlib.__Bytes.__byteLength(entries)), entries]))
 
-let __certificateAlgorithms(certificates: List<Blob>, algorithms: List<Int64>): Stdlib.Result.Result<Unit, String> =
+let __certificateAlgorithms(certificates: List<Bytes>, algorithms: List<Int64>): Stdlib.Result.Result<Unit, String> =
   match certificates with
   | [] -> Ok()
   | raw :: rest -> Stdlib.__X509Chain.parse(raw) |> Stdlib.Result.andThen(fun certificate ->
@@ -26,11 +26,11 @@ let __certificateAlgorithms(certificates: List<Blob>, algorithms: List<Int64>): 
     if Stdlib.List.contains(algorithms, algorithm) || Stdlib.__X509Chain.__signedBy(certificate, certificate) then Stdlib.__Tls13ServerHandshake.__certificateAlgorithms(rest, algorithms)
     else Error("TLS certificate signature algorithm not offered"))
 
-let __identityAlgorithms(identity: Stdlib.TlsServerIdentity.Identity, hello: Stdlib.__Tls13ServerHello.Hello): Stdlib.Result.Result<Unit, String> =
+let __identityAlgorithms(identity: Stdlib.__TlsServerIdentity.Identity, hello: Stdlib.__Tls13ServerHello.Hello): Stdlib.Result.Result<Unit, String> =
   let kind = match Stdlib.__Tls13ServerHello.__find(hello.extensions, 50) with | None -> 13 | Some(_) -> 50 in
   Stdlib.__Tls13ServerHello.__required(hello.extensions, kind, 2) |> Stdlib.Result.andThen(fun algorithms -> Stdlib.__Tls13ServerHandshake.__certificateAlgorithms(identity.certificates, algorithms))
 
-let __finishFlight(hello: Blob, encrypted: Blob, transcript: Blob, secrets: Stdlib.__Tls13Handshake.HandshakeSecrets, shared: Blob, protocol: String): Stdlib.Result.Result<Stdlib.__Tls13ServerHandshake.Flight, String> =
+let __finishFlight(hello: Bytes, encrypted: Bytes, transcript: Bytes, secrets: Stdlib.__Tls13Handshake.HandshakeSecrets, shared: Bytes, protocol: String): Stdlib.Result.Result<Stdlib.__Tls13ServerHandshake.Flight, String> =
   Stdlib.__Tls13.trafficKeys(secrets.client) |> Stdlib.Result.andThen(fun handshakeReceive ->
     Stdlib.__Tls13.trafficKeys(secrets.server) |> Stdlib.Result.andThen(fun handshakeSend ->
       Stdlib.__Tls13Handshake.finishedVerifyData(secrets.client, transcript) |> Stdlib.Result.andThen(fun clientFinished ->
@@ -42,35 +42,35 @@ let __finishFlight(hello: Blob, encrypted: Blob, transcript: Blob, secrets: Stdl
                 Stdlib.__Tls13.trafficKeys(server) |> Stdlib.Result.map(fun applicationSend ->
                   Stdlib.__Tls13ServerHandshake.Flight { hello = hello, encrypted = encrypted, transcript = transcript, handshakeReceive = handshakeReceive, handshakeSend = handshakeSend, clientFinished = clientFinished, applicationReceive = applicationReceive, applicationSend = applicationSend, protocol = protocol, secrets = Stdlib.__Tls13ServerHandshake.Secrets { handshakeClient = secrets.client, handshakeServer = secrets.server, applicationClient = client, applicationServer = server } }))))))))
 
-let __flight(identity: Stdlib.TlsServerIdentity.Identity, offer: Stdlib.__Tls13ServerHello.Hello, protocol: String, parameters: Stdlib.Option.Option<Blob>, share: Blob, prefix: Blob): Stdlib.Result.Result<Stdlib.__Tls13ServerHandshake.Flight, String> =
+let __flight(identity: Stdlib.__TlsServerIdentity.Identity, offer: Stdlib.__Tls13ServerHello.Hello, protocol: String, parameters: Stdlib.Option.Option<Bytes>, share: Bytes, prefix: Bytes): Stdlib.Result.Result<Stdlib.__Tls13ServerHandshake.Flight, String> =
   Stdlib.__X25519.generateKeyPair() |> Stdlib.Result.andThen(fun pair ->
     Stdlib.__X25519.sharedSecret(pair.privateKey, share) |> Stdlib.Result.andThen(fun shared ->
       Stdlib.Crypto.__secureRandomBytes(32) |> Stdlib.Result.andThen(fun random ->
-        let extensions = Stdlib.__Tls13ServerHandshake.__extensions([Stdlib.__Tls13.__extension(43, Stdlib.Blob.__fromInt64List([3, 4])), Stdlib.__Tls13.__extension(51, Stdlib.Blob.concat([Stdlib.__Tls13.__u16(29), Stdlib.__Tls13.__u16(32), pair.publicKey]))]) in
-        let hello = Stdlib.__Tls13ServerHandshake.__message(2, Stdlib.Blob.concat([Stdlib.Blob.__fromInt64List([3, 3]), random, Stdlib.Blob.__fromInt64List([Stdlib.Blob.__byteLength(offer.session)]), offer.session, Stdlib.Blob.__fromInt64List([19, 1, 0]), extensions])) in
-        Stdlib.__Tls13Handshake.__deriveHandshakeSecretsTranscript(shared, Stdlib.Blob.concat([prefix, offer.raw, hello])) |> Stdlib.Result.andThen(fun secrets ->
+        let extensions = Stdlib.__Tls13ServerHandshake.__extensions([Stdlib.__Tls13.__extension(43, Stdlib.__Bytes.__fromInt64List([3, 4])), Stdlib.__Tls13.__extension(51, Stdlib.__Bytes.concat([Stdlib.__Tls13.__u16(29), Stdlib.__Tls13.__u16(32), pair.publicKey]))]) in
+        let hello = Stdlib.__Tls13ServerHandshake.__message(2, Stdlib.__Bytes.concat([Stdlib.__Bytes.__fromInt64List([3, 3]), random, Stdlib.__Bytes.__fromInt64List([Stdlib.__Bytes.__byteLength(offer.session)]), offer.session, Stdlib.__Bytes.__fromInt64List([19, 1, 0]), extensions])) in
+        Stdlib.__Tls13Handshake.__deriveHandshakeSecretsTranscript(shared, Stdlib.__Bytes.concat([prefix, offer.raw, hello])) |> Stdlib.Result.andThen(fun secrets ->
           Stdlib.__TlsAlpn.offer(if protocol == "" then [] else [protocol]) |> Stdlib.Result.andThen(fun alpn ->
             let extensions = if protocol == "" then [] else [Stdlib.__Tls13.__extension(16, alpn)] in
-            let extensions = match parameters with | None -> extensions | Some(data) -> Stdlib.List.push(extensions, Stdlib.__Tls13.__extension(57, data)) in
+            let extensions = match parameters with | None -> extensions | Some(data) -> Stdlib.List.prepend(extensions, Stdlib.__Tls13.__extension(57, data)) in
             let extensions = Stdlib.__Tls13ServerHandshake.__message(8, Stdlib.__Tls13ServerHandshake.__extensions(extensions)) in
             let certificate = Stdlib.__Tls13ServerHandshake.__certificate(identity.certificates) in
-            let transcript = Stdlib.Blob.concat([secrets.transcript, extensions, certificate]) in
+            let transcript = Stdlib.__Bytes.concat([secrets.transcript, extensions, certificate]) in
             Stdlib.__RsaSigning.signSha256(identity.key, Stdlib.__Tls13Certificate.certificateVerifyInput(transcript)) |> Stdlib.Result.andThen(fun signature ->
-              let verify = Stdlib.__Tls13ServerHandshake.__message(15, Stdlib.Blob.concat([Stdlib.__Tls13.__u16(2052), Stdlib.__Tls13.__u16(Stdlib.Blob.__byteLength(signature)), signature])) in
-              let transcript = Stdlib.Blob.concat([transcript, verify]) in
+              let verify = Stdlib.__Tls13ServerHandshake.__message(15, Stdlib.__Bytes.concat([Stdlib.__Tls13.__u16(2052), Stdlib.__Tls13.__u16(Stdlib.__Bytes.__byteLength(signature)), signature])) in
+              let transcript = Stdlib.__Bytes.concat([transcript, verify]) in
               Stdlib.__Tls13Handshake.finishedVerifyData(secrets.server, transcript) |> Stdlib.Result.andThen(fun finished ->
                 let finished = Stdlib.__Tls13ServerHandshake.__message(20, finished) in
-                Stdlib.__Tls13ServerHandshake.__finishFlight(hello, Stdlib.Blob.concat([extensions, certificate, verify, finished]), Stdlib.Blob.concat([transcript, finished]), secrets, shared, protocol))))))))
+                Stdlib.__Tls13ServerHandshake.__finishFlight(hello, Stdlib.__Bytes.concat([extensions, certificate, verify, finished]), Stdlib.__Bytes.concat([transcript, finished]), secrets, shared, protocol))))))))
 
-let start(identity: Stdlib.TlsServerIdentity.Identity, clientHello: Blob, protocols: List<String>, parameters: Stdlib.Option.Option<Blob>): Stdlib.Result.Result<Stdlib.__Tls13ServerHandshake.Flight, String> =
+let start(identity: Stdlib.__TlsServerIdentity.Identity, clientHello: Bytes, protocols: List<String>, parameters: Stdlib.Option.Option<Bytes>): Stdlib.Result.Result<Stdlib.__Tls13ServerHandshake.Flight, String> =
   Stdlib.__Tls13ServerHello.parse(clientHello) |> Stdlib.Result.andThen(fun hello ->
     Stdlib.__Tls13ServerHello.selectProtocol(hello, protocols) |> Stdlib.Result.andThen(fun protocol ->
       Stdlib.__Tls13ServerHandshake.__identityAlgorithms(identity, hello) |> Stdlib.Result.andThen(fun _ ->
         match hello.keyShare with
         | None -> Error("TLS ClientHello requires HelloRetryRequest")
-        | Some(share) -> Stdlib.__Tls13ServerHandshake.__flight(identity, hello, protocol, parameters, share, Stdlib.Blob.empty))))
+        | Some(share) -> Stdlib.__Tls13ServerHandshake.__flight(identity, hello, protocol, parameters, share, Stdlib.__Bytes.empty))))
 
-let startAfterRetry(identity: Stdlib.TlsServerIdentity.Identity, retry: Stdlib.__Tls13ServerRetry.State, clientHello: Blob, protocols: List<String>, parameters: Stdlib.Option.Option<Blob>): Stdlib.Result.Result<Stdlib.__Tls13ServerHandshake.Flight, String> =
+let startAfterRetry(identity: Stdlib.__TlsServerIdentity.Identity, retry: Stdlib.__Tls13ServerRetry.State, clientHello: Bytes, protocols: List<String>, parameters: Stdlib.Option.Option<Bytes>): Stdlib.Result.Result<Stdlib.__Tls13ServerHandshake.Flight, String> =
   Stdlib.__Tls13ServerRetry.validate(retry, clientHello) |> Stdlib.Result.andThen(fun checked ->
     let (hello, transcript) = checked in
     Stdlib.__Tls13ServerHello.selectProtocol(hello, protocols) |> Stdlib.Result.andThen(fun protocol ->
@@ -78,11 +78,11 @@ let startAfterRetry(identity: Stdlib.TlsServerIdentity.Identity, retry: Stdlib._
         match hello.keyShare with
         | None -> Error("TLS retry did not provide X25519")
         | Some(share) ->
-          let prefix = Stdlib.__Http2Wire.__slice(transcript, 0, Stdlib.Blob.__byteLength(transcript) - Stdlib.Blob.__byteLength(hello.raw)) in
+          let prefix = Stdlib.__Http2Wire.__slice(transcript, 0, Stdlib.__Bytes.__byteLength(transcript) - Stdlib.__Bytes.__byteLength(hello.raw)) in
           Stdlib.__Tls13ServerHandshake.__flight(identity, hello, protocol, parameters, share, prefix))))
 
-let finish(flight: Stdlib.__Tls13ServerHandshake.Flight, message: Blob): Stdlib.Result.Result<Stdlib.__Tls13ServerHandshake.Ready, String> =
-  if Stdlib.Blob.__byteLength(flight.clientFinished) != 32 then Error("Invalid TLS server Finished state")
-  else if Stdlib.Blob.__byteLength(message) != 36 || Stdlib.Bool.not(Stdlib.__Tls13Handshake.__wholeHandshake(message, 20)) then Error("Expected TLS client Finished")
-  else if Stdlib.Bool.not(Stdlib.__Tls13Handshake.__sameBytes(Stdlib.Blob.slice(message, 4s64, 32s64), flight.clientFinished, 0, 0)) then Error("TLS client Finished verification failed")
+let finish(flight: Stdlib.__Tls13ServerHandshake.Flight, message: Bytes): Stdlib.Result.Result<Stdlib.__Tls13ServerHandshake.Ready, String> =
+  if Stdlib.__Bytes.__byteLength(flight.clientFinished) != 32 then Error("Invalid TLS server Finished state")
+  else if Stdlib.__Bytes.__byteLength(message) != 36 || Stdlib.Bool.not(Stdlib.__Tls13Handshake.__wholeHandshake(message, 20)) then Error("Expected TLS client Finished")
+  else if Stdlib.Bool.not(Stdlib.__Tls13Handshake.__sameBytes(Stdlib.__Bytes.slice(message, 4s64, 32s64), flight.clientFinished, 0, 0)) then Error("TLS client Finished verification failed")
   else Ok(Stdlib.__Tls13ServerHandshake.Ready { receive = flight.applicationReceive, send = flight.applicationSend, protocol = flight.protocol, receiveSecret = flight.secrets.applicationClient, sendSecret = flight.secrets.applicationServer })

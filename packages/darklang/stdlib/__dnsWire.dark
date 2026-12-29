@@ -27,9 +27,9 @@ let __encodeLabels(labels: List<String>, acc: List<Int64>): Stdlib.Result.Result
             Error("Invalid DNS name")
         else
             Stdlib.__DnsWire.__encodeLabels(rest,
-                acc @ [length] @ Stdlib.Blob.__toInt64List(Stdlib.String.toBlob(label)))
+                acc @ [length] @ Stdlib.__Bytes.__toInt64List(Stdlib.Utf8.encode(label)))
 
-let query(identifier: Int64, host: String, kind: Int64): Stdlib.Result.Result<Blob, String> =
+let query(identifier: Int64, host: String, kind: Int64): Stdlib.Result.Result<Bytes, String> =
     if identifier < 0 || identifier > 65535 || (kind != 1 && kind != 28) then
         Error("Invalid DNS query")
     else if host == "" || Stdlib.String.__byteLength(host) > 253 then
@@ -42,29 +42,29 @@ let query(identifier: Int64, host: String, kind: Int64): Stdlib.Result.Result<Bl
         match Stdlib.__DnsWire.__encodeLabels(Stdlib.String.split(normalized, "."), []) with
         | Error(message) -> Error(message)
         | Ok(name) ->
-            Ok(Stdlib.Blob.__fromInt64List(
+            Ok(Stdlib.__Bytes.__fromInt64List(
                 [identifier / 256, identifier % 256, 1, 0,
                  0, 1, 0, 0, 0, 0, 0, 0] @
                 name @ [kind / 256, kind % 256, 0, 1]))
 
-let __u16(blob: Blob, offset: Int64): Int64 =
-    Stdlib.Blob.__getByte(blob, offset) * 256 + Stdlib.Blob.__getByte(blob, offset + 1)
+let __u16(blob: Bytes, offset: Int64): Int64 =
+    Stdlib.__Bytes.__getByte(blob, offset) * 256 + Stdlib.__Bytes.__getByte(blob, offset + 1)
 
-let __u32(blob: Blob, offset: Int64): Int64 =
+let __u32(blob: Bytes, offset: Int64): Int64 =
     Stdlib.__DnsWire.__u16(blob, offset) * 65536 + Stdlib.__DnsWire.__u16(blob, offset + 2)
 
-let __name(blob: Blob, position: Int64, returnPosition: Int64, depth: Int64, parts: List<String>, total: Int64): Stdlib.Result.Result<(String * Int64), String> =
-    let length = Stdlib.Blob.__byteLength(blob) in
+let __name(blob: Bytes, position: Int64, returnPosition: Int64, depth: Int64, parts: List<String>, total: Int64): Stdlib.Result.Result<(String * Int64), String> =
+    let length = Stdlib.__Bytes.__byteLength(blob) in
     if depth > 16 || position >= length || total > 253 then Error("Invalid DNS name compression")
     else
-        let tag = Stdlib.Blob.__getByte(blob, position) in
+        let tag = Stdlib.__Bytes.__getByte(blob, position) in
         if tag == 0 then
             let next = if returnPosition >= 0 then returnPosition else position + 1 in
             Ok((Stdlib.String.join(Stdlib.List.reverse(parts), "."), next))
-        else if Stdlib.Int64.bitwiseAnd(tag, 192) == 192 then
+        else if Stdlib.Int64.__bitwiseAnd(tag, 192) == 192 then
             if position + 1 >= length then Error("Truncated DNS name")
             else
-                let target = Stdlib.Int64.bitwiseAnd(tag, 63) * 256 + Stdlib.Blob.__getByte(blob, position + 1) in
+                let target = Stdlib.Int64.__bitwiseAnd(tag, 63) * 256 + Stdlib.__Bytes.__getByte(blob, position + 1) in
                 if target >= position then Error("Invalid DNS name compression")
                 else
                     let next = if returnPosition >= 0 then returnPosition else position + 2 in
@@ -72,22 +72,22 @@ let __name(blob: Blob, position: Int64, returnPosition: Int64, depth: Int64, par
         else if tag > 63 || position + 1 + tag > length then
             Error("Truncated DNS name")
         else
-            let labelBlob = Stdlib.Blob.slice(blob, position + 1, tag) in
-            match Stdlib.Blob.toString(labelBlob) with
+            let labelBlob = Stdlib.__Bytes.slice(blob, position + 1, tag) in
+            match Stdlib.__Bytes.toString(labelBlob) with
             | Error(_) -> Error("Invalid DNS name")
             | Ok(label) ->
                 if Stdlib.Bool.not(Stdlib.__DnsWire.__validLabel(label, 0, tag)) then Error("Invalid DNS name")
                 else
                     Stdlib.__DnsWire.__name(blob, position + 1 + tag, returnPosition, depth,
-                        Stdlib.List.push(parts, label), total + tag + 1)
+                        Stdlib.List.prepend(parts, label), total + tag + 1)
 
-let __records(blob: Blob, offset: Int64, remaining: Int64, acc: List<Stdlib.__DnsWire.Record>): Stdlib.Result.Result<List<Stdlib.__DnsWire.Record>, String> =
+let __records(blob: Bytes, offset: Int64, remaining: Int64, acc: List<Stdlib.__DnsWire.Record>): Stdlib.Result.Result<List<Stdlib.__DnsWire.Record>, String> =
     if remaining <= 0 then Ok(Stdlib.List.reverse(acc))
     else
         match Stdlib.__DnsWire.__name(blob, offset, -1, 0, [], 0) with
         | Error(message) -> Error(message)
         | Ok((name, afterName)) ->
-            let length = Stdlib.Blob.__byteLength(blob) in
+            let length = Stdlib.__Bytes.__byteLength(blob) in
             if afterName + 10 > length then Error("Truncated DNS record")
             else
                 let kind = Stdlib.__DnsWire.__u16(blob, afterName) in
@@ -99,22 +99,22 @@ let __records(blob: Blob, offset: Int64, remaining: Int64, acc: List<Stdlib.__Dn
                 else if class_ != 1 then Stdlib.__DnsWire.__records(blob, next, remaining - 1, acc)
                 else if (kind == 1 && dataLength == 4) || (kind == 28 && dataLength == 16) then
                     Stdlib.__DnsWire.__records(blob, next, remaining - 1,
-                        Stdlib.List.push(acc, Stdlib.__DnsWire.Record.Address(name, kind, dataStart, dataLength)))
+                        Stdlib.List.prepend(acc, Stdlib.__DnsWire.Record.Address(name, kind, dataStart, dataLength)))
                 else if kind == 5 then
                     match Stdlib.__DnsWire.__name(blob, dataStart, -1, 0, [], 0) with
                     | Error(message) -> Error(message)
                     | Ok((canonical, afterCanonical)) ->
                         if afterCanonical != next then Error("Malformed DNS alias")
                         else Stdlib.__DnsWire.__records(blob, next, remaining - 1,
-                                Stdlib.List.push(acc, Stdlib.__DnsWire.Record.Alias(name, canonical)))
+                                Stdlib.List.prepend(acc, Stdlib.__DnsWire.Record.Alias(name, canonical)))
                 else Stdlib.__DnsWire.__records(blob, next, remaining - 1, acc)
 
-let __addressBytes(blob: Blob, offset: Int64, remaining: Int64, acc: List<Int64>): List<Int64> =
+let __addressBytes(blob: Bytes, offset: Int64, remaining: Int64, acc: List<Int64>): List<Int64> =
     if remaining <= 0 then Stdlib.List.reverse(acc)
     else Stdlib.__DnsWire.__addressBytes(blob, offset + 1, remaining - 1,
-            Stdlib.List.push(acc, Stdlib.Blob.__getByte(blob, offset)))
+            Stdlib.List.prepend(acc, Stdlib.__Bytes.__getByte(blob, offset)))
 
-let __addresses(blob: Blob, records: List<Stdlib.__DnsWire.Record>, name: String, kind: Int64, acc: List<List<Int64>>): List<List<Int64>> =
+let __addresses(blob: Bytes, records: List<Stdlib.__DnsWire.Record>, name: String, kind: Int64, acc: List<List<Int64>>): List<List<Int64>> =
     match records with
     | [] -> Stdlib.List.reverse(acc)
     | record :: rest ->
@@ -122,7 +122,7 @@ let __addresses(blob: Blob, records: List<Stdlib.__DnsWire.Record>, name: String
         | Address(owner, recordKind, start, length) ->
             if Stdlib.String.toLowercase(owner) == name && recordKind == kind then
                 let bytes = Stdlib.__DnsWire.__addressBytes(blob, start, length, []) in
-                Stdlib.__DnsWire.__addresses(blob, rest, name, kind, Stdlib.List.push(acc, bytes))
+                Stdlib.__DnsWire.__addresses(blob, rest, name, kind, Stdlib.List.prepend(acc, bytes))
             else Stdlib.__DnsWire.__addresses(blob, rest, name, kind, acc)
         | Alias(_, _) -> Stdlib.__DnsWire.__addresses(blob, rest, name, kind, acc)
 
@@ -136,7 +136,7 @@ let __alias(records: List<Stdlib.__DnsWire.Record>, name: String): Stdlib.Option
             else Stdlib.__DnsWire.__alias(rest, name)
         | Address(_, _, _, _) -> Stdlib.__DnsWire.__alias(rest, name)
 
-let __resolve(blob: Blob, records: List<Stdlib.__DnsWire.Record>, name: String, kind: Int64, hops: Int64): Stdlib.Result.Result<List<List<Int64>>, String> =
+let __resolve(blob: Bytes, records: List<Stdlib.__DnsWire.Record>, name: String, kind: Int64, hops: Int64): Stdlib.Result.Result<List<List<Int64>>, String> =
     if hops > 8 then Error("DNS alias chain too long")
     else
         let addresses = Stdlib.__DnsWire.__addresses(blob, records, name, kind, []) in
@@ -147,8 +147,8 @@ let __resolve(blob: Blob, records: List<Stdlib.__DnsWire.Record>, name: String, 
             | Some(canonical) -> Stdlib.__DnsWire.__resolve(blob, records, canonical, kind, hops + 1)
         | _ -> Ok(addresses)
 
-let answers(blob: Blob, identifier: Int64, host: String, kind: Int64): Stdlib.Result.Result<List<List<Int64>>, String> =
-    let length = Stdlib.Blob.__byteLength(blob) in
+let answers(blob: Bytes, identifier: Int64, host: String, kind: Int64): Stdlib.Result.Result<List<List<Int64>>, String> =
+    let length = Stdlib.__Bytes.__byteLength(blob) in
     if length < 12 || length > 4096 then Error("Invalid DNS packet size")
     else if identifier < 0 || identifier > 65535 || Stdlib.__DnsWire.__u16(blob, 0) != identifier then
         Error("DNS transaction mismatch")
@@ -156,12 +156,12 @@ let answers(blob: Blob, identifier: Int64, host: String, kind: Int64): Stdlib.Re
         let flags = Stdlib.__DnsWire.__u16(blob, 2) in
         let questionCount = Stdlib.__DnsWire.__u16(blob, 4) in
         let answerCount = Stdlib.__DnsWire.__u16(blob, 6) in
-        if Stdlib.Int64.bitwiseAnd(flags, 32768) == 0 ||
-            Stdlib.Int64.bitwiseAnd(flags, 30720) != 0 ||
-            Stdlib.Int64.bitwiseAnd(flags, 512) != 0 ||
+        if Stdlib.Int64.__bitwiseAnd(flags, 32768) == 0 ||
+            Stdlib.Int64.__bitwiseAnd(flags, 30720) != 0 ||
+            Stdlib.Int64.__bitwiseAnd(flags, 512) != 0 ||
             questionCount != 1 || answerCount > 64 then
             Error("Invalid DNS response")
-        else if Stdlib.Int64.bitwiseAnd(flags, 15) != 0 then Error("DNS response error")
+        else if Stdlib.Int64.__bitwiseAnd(flags, 15) != 0 then Error("DNS response error")
         else
             match Stdlib.__DnsWire.__name(blob, 12, -1, 0, [], 0) with
             | Error(message) -> Error(message)
@@ -195,7 +195,7 @@ let __ipv4Parts(parts: List<String>, acc: List<Int64>): Stdlib.Option.Option<Lis
             | Error(_) -> None
             | Ok(byte) ->
                 if byte < 0 || byte > 255 then None
-                else Stdlib.__DnsWire.__ipv4Parts(rest, Stdlib.List.push(acc, byte))
+                else Stdlib.__DnsWire.__ipv4Parts(rest, Stdlib.List.prepend(acc, byte))
 
 let ipv4(value: String): Stdlib.Option.Option<List<Int64>> =
     let parts = Stdlib.String.split(value, ".") in
@@ -218,7 +218,7 @@ let __ipv6Groups(parts: List<String>, acc: List<Int64>): Stdlib.Option.Option<Li
         else
             match Stdlib.__DnsWire.__hexGroup(part, 0, length, 0) with
             | None -> None
-            | Some(group) -> Stdlib.__DnsWire.__ipv6Groups(rest, Stdlib.List.push(acc, group))
+            | Some(group) -> Stdlib.__DnsWire.__ipv6Groups(rest, Stdlib.List.prepend(acc, group))
 
 let __splitGroups(value: String): Stdlib.Option.Option<List<Int64>> =
     if value == "" then Some([])
@@ -226,14 +226,14 @@ let __splitGroups(value: String): Stdlib.Option.Option<List<Int64>> =
 
 let __zeros(count: BigInt, acc: List<Int64>): List<Int64> =
     if count <= 0z then acc
-    else Stdlib.__DnsWire.__zeros(count - 1z, Stdlib.List.push(acc, 0))
+    else Stdlib.__DnsWire.__zeros(count - 1z, Stdlib.List.prepend(acc, 0))
 
 let __groupsToBytes(groups: List<Int64>, acc: List<Int64>): List<Int64> =
     match groups with
     | [] -> Stdlib.List.reverse(acc)
     | group :: rest ->
         Stdlib.__DnsWire.__groupsToBytes(rest,
-            Stdlib.List.push(Stdlib.List.push(acc, group / 256), group % 256))
+            Stdlib.List.prepend(Stdlib.List.prepend(acc, group / 256), group % 256))
 
 let ipv6(value: String): Stdlib.Option.Option<List<Int64>> =
     match Stdlib.String.splitFirst(value, "::") with
@@ -268,7 +268,7 @@ let __hostsLines(lines: List<String>, host: String, kind: Int64, acc: List<List<
             let found = Stdlib.List.any(names, fun name -> Stdlib.String.toLowercase(name) == host) in
             if found then
                 match Stdlib.__DnsWire.__address(address, kind) with
-                | Some(bytes) -> Stdlib.__DnsWire.__hostsLines(rest, host, kind, Stdlib.List.push(acc, bytes))
+                | Some(bytes) -> Stdlib.__DnsWire.__hostsLines(rest, host, kind, Stdlib.List.prepend(acc, bytes))
                 | None -> Stdlib.__DnsWire.__hostsLines(rest, host, kind, acc)
             else Stdlib.__DnsWire.__hostsLines(rest, host, kind, acc)
         | [] -> Stdlib.__DnsWire.__hostsLines(rest, host, kind, acc)
@@ -285,7 +285,7 @@ let __nameserverLines(lines: List<String>, acc: List<String>): List<String> =
             if directive == "nameserver" &&
                 (Stdlib.Option.isSome(Stdlib.__DnsWire.ipv4(address)) ||
                  Stdlib.Option.isSome(Stdlib.__DnsWire.ipv6(address))) then
-                Stdlib.__DnsWire.__nameserverLines(rest, Stdlib.List.push(acc, address))
+                Stdlib.__DnsWire.__nameserverLines(rest, Stdlib.List.prepend(acc, address))
             else Stdlib.__DnsWire.__nameserverLines(rest, acc)
         | _ -> Stdlib.__DnsWire.__nameserverLines(rest, acc)
 

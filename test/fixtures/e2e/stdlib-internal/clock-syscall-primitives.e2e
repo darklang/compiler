@@ -5,4 +5,4 @@ Stdlib.DateTime.__sleepNanoseconds(0s64, (-1s64)) |> Stdlib.Result.mapError(Stdl
 Stdlib.DateTime.__realtimeNanoseconds () |> Stdlib.Result.map (fun pair -> let (seconds, nanos) = pair in seconds > 1700000000s64 && nanos >= 0s64 && nanos < 1000000000s64) = Ok(true)
 Builtin.timeNowMs () = compileerror="Unknown function"
 Builtin.timeSleep(1.0) = compileerror="Unknown function"
-Stdlib.DateTime.__sleepWith((fun seconds _ -> if seconds == 1 then (-4, Stdlib.Blob.fromList([0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8])) else (0, Stdlib.Blob.empty)), 1s64, 0s64) = Ok ()
+Stdlib.DateTime.__sleepWith((fun seconds _ -> if seconds == 1 then (-4, Stdlib.Bytes.fromList([0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8])) else (0, Stdlib.Bytes.empty)), 1s64, 0s64) = Ok ()

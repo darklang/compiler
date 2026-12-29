@@ -297,9 +297,9 @@ module Equality =
         ((1s64, Equality.User { id = 1s64, name = "a" })
          == (1s64, Equality.User { id = 1s64, name = "b" }))
         |> Stdlib.Test.equal(false)
-        ((Stdlib.Dict.fromListOverwritingDuplicates(
+        ((Stdlib.Dict.fromEntries(
             [ ("k", Equality.User { id = 1s64, name = "a" }) ]))
-         == (Stdlib.Dict.fromListOverwritingDuplicates(
+         == (Stdlib.Dict.fromEntries(
                [ ("k", Equality.User { id = 1s64, name = "a" }) ])))
         |> Stdlib.Test.equal(true)
         (Stdlib.Option.Option.Some(Equality.User { id = 1s64, name = "a" })

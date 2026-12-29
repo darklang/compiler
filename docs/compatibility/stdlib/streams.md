@@ -21,7 +21,6 @@ are `packages/darklang/stdlib/stream.dark`, `src/AST.ml`,
 | `unfold : 's * ('s -> Option<('a * 's)>) -> Stream<'a>` | Does not call `step` until pulled; each `Some` replaces the hidden state. | `Stream.dark:unfold`; `e2e/stdlib-internal/builtins/stream.e2e` |
 | `next : Stream<'a> -> Option<('a * Stream<'a>)>` | The head and the rest. The answer is kept, so reading again gives the same; reading never changes the stream. | `Stream.dark:next`; both Stream E2E files |
 | `toList : Stream<'a> -> List<'a>` | Tail-recursively reads every element. A second read gives the same list. | `Stream.dark:toList`; both public Stream corpora |
-| `toBlob : Stream<UInt8> -> Blob` | Drains through `Blob.fromList`. | `Stream.dark:toBlob`; upstream Stream corpus |
 | `close : Stream<'a> -> Unit` | Idempotent. It disposes hidden state once and makes future pulls empty. | `Stream.dark:close`; internal lifecycle corpus |
 | `map` | Lazy, order-preserving transformation; closing it closes the source. | `Stream.dark:map`; both Stream corpora |
 | `filter` | Pulls only as needed to find the next accepted value; closing it closes the source. | `Stream.dark:filter`; both Stream corpora |
@@ -110,8 +109,8 @@ in-process disposal.
 - **Intentional AOT divergence:** statically invalid Stream operations fail at
   compilation rather than after evaluation begins.
 - **Behavior-neutral omission:** the interpreter has a chunked byte-reading
-  fast path. The compiler implements `toBlob` by draining `UInt8` values through
-  the existing Blob constructor; performance is out of scope and observable
+  fast path. The compiler implements `__toBlob` by draining `UInt8` values through
+  the native Bytes constructor; performance is out of scope and observable
   values, pull boundaries, and close behavior are unchanged.
-- **No compiler-only public Stream operations:** the public API is the ten
+- **No compiler-only public Stream operations:** the public API is the nine
   operations in the table. Names beginning `__` are private lowering support.

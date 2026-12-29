@@ -384,7 +384,7 @@ return 0
 ---NAME---
 const_fold_int_shl
 ---INPUT---
-Stdlib.Int64.shiftLeft(8s64, 3s64)
+Stdlib.ShiftLeft.shiftLeft(8s64, 3s64)
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -393,7 +393,7 @@ return 64
 ---NAME---
 const_fold_int_shr
 ---INPUT---
-Stdlib.Int64.shiftRight(64s64, 3s64)
+Stdlib.ShiftRight.shiftRight(64s64, 3s64)
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -402,7 +402,7 @@ return 8
 ---NAME---
 const_fold_int_bitand
 ---INPUT---
-Stdlib.Int64.bitwiseAnd(6s64, 3s64)
+Stdlib.BitwiseAnd.bitwiseAnd(6s64, 3s64)
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -411,7 +411,7 @@ return 2
 ---NAME---
 const_fold_int_bitor
 ---INPUT---
-Stdlib.Int64.bitwiseOr(4s64, 3s64)
+Stdlib.BitwiseOr.bitwiseOr(4s64, 3s64)
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -420,7 +420,7 @@ return 7
 ---NAME---
 const_fold_int_bitxor
 ---INPUT---
-Stdlib.Int64.bitwiseXor(6s64, 3s64)
+Stdlib.BitwiseXor.bitwiseXor(6s64, 3s64)
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
 block0():
@@ -429,7 +429,7 @@ return 5
 ---NAME---
 const_fold_uint64_bitand
 ---INPUT---
-Stdlib.UInt64.bitwiseAnd(18446744073709551615u64, 9223372036854775808u64)
+Stdlib.BitwiseAnd.bitwiseAnd(18446744073709551615u64, 9223372036854775808u64)
 ---EXPECTED---
 Function _start(): TUInt64 [entry block0]
 block0():
@@ -438,7 +438,7 @@ return 9223372036854775808
 ---NAME---
 const_fold_uint64_bitor
 ---INPUT---
-Stdlib.UInt64.bitwiseOr(9223372036854775808u64, 7u64)
+Stdlib.BitwiseOr.bitwiseOr(9223372036854775808u64, 7u64)
 ---EXPECTED---
 Function _start(): TUInt64 [entry block0]
 block0():
@@ -447,7 +447,7 @@ return 9223372036854775815
 ---NAME---
 const_fold_uint64_bitxor
 ---INPUT---
-Stdlib.UInt64.bitwiseXor(18446744073709551615u64, 1u64)
+Stdlib.BitwiseXor.bitwiseXor(18446744073709551615u64, 1u64)
 ---EXPECTED---
 Function _start(): TUInt64 [entry block0]
 block0():
@@ -1422,7 +1422,7 @@ return true
 ---NAME---
 identity_bitand_self
 ---INPUT---
-let f (x: Int64) : Int64 = Stdlib.Int64.bitwiseAnd(x, x)
+let f (x: Int64) : Int64 = Stdlib.BitwiseAnd.bitwiseAnd(x, x)
 f (42s64)
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
@@ -1437,7 +1437,7 @@ return t0
 ---NAME---
 identity_bitor_self
 ---INPUT---
-let f (x: Int64) : Int64 = Stdlib.Int64.bitwiseOr(x, x)
+let f (x: Int64) : Int64 = Stdlib.BitwiseOr.bitwiseOr(x, x)
 f (42s64)
 ---EXPECTED---
 Function _start(): TInt64 [entry block0]
@@ -1452,7 +1452,7 @@ return t0
 ---NAME---
 identity_bitand_zero_right
 ---INPUT---
-let f (x: Int64) : Int64 = Stdlib.Int64.bitwiseAnd(x, 0s64)
+let f (x: Int64) : Int64 = Stdlib.BitwiseAnd.bitwiseAnd(x, 0s64)
 ---EXPECTED---
 Function f(t0: TInt64): TInt64 [entry block0]
 block0():
@@ -1461,7 +1461,7 @@ return 0
 ---NAME---
 identity_bitand_zero_left
 ---INPUT---
-let f (x: Int64) : Int64 = Stdlib.Int64.bitwiseAnd(0s64, x)
+let f (x: Int64) : Int64 = Stdlib.BitwiseAnd.bitwiseAnd(0s64, x)
 ---EXPECTED---
 Function f(t0: TInt64): TInt64 [entry block0]
 block0():
@@ -1470,7 +1470,7 @@ return 0
 ---NAME---
 identity_bitor_zero_right
 ---INPUT---
-let f (x: Int64) : Int64 = Stdlib.Int64.bitwiseOr(x, 0s64)
+let f (x: Int64) : Int64 = Stdlib.BitwiseOr.bitwiseOr(x, 0s64)
 ---EXPECTED---
 Function f(t0: TInt64): TInt64 [entry block0]
 block0():
@@ -1479,7 +1479,7 @@ return t0
 ---NAME---
 identity_bitor_zero_left
 ---INPUT---
-let f (x: Int64) : Int64 = Stdlib.Int64.bitwiseOr(0s64, x)
+let f (x: Int64) : Int64 = Stdlib.BitwiseOr.bitwiseOr(0s64, x)
 ---EXPECTED---
 Function f(t0: TInt64): TInt64 [entry block0]
 block0():
@@ -1488,7 +1488,7 @@ return t0
 ---NAME---
 identity_bitxor_zero_right
 ---INPUT---
-let f (x: Int64) : Int64 = Stdlib.Int64.bitwiseXor(x, 0s64)
+let f (x: Int64) : Int64 = Stdlib.BitwiseXor.bitwiseXor(x, 0s64)
 ---EXPECTED---
 Function f(t0: TInt64): TInt64 [entry block0]
 block0():
@@ -1497,7 +1497,7 @@ return t0
 ---NAME---
 identity_bitxor_zero_left
 ---INPUT---
-let f (x: Int64) : Int64 = Stdlib.Int64.bitwiseXor(0s64, x)
+let f (x: Int64) : Int64 = Stdlib.BitwiseXor.bitwiseXor(0s64, x)
 ---EXPECTED---
 Function f(t0: TInt64): TInt64 [entry block0]
 block0():
@@ -1506,7 +1506,7 @@ return t0
 ---NAME---
 identity_uint64_bitand_zero_right
 ---INPUT---
-let f (x: UInt64) : UInt64 = Stdlib.UInt64.bitwiseAnd(x, 0u64)
+let f (x: UInt64) : UInt64 = Stdlib.BitwiseAnd.bitwiseAnd(x, 0u64)
 ---EXPECTED---
 Function f(t0: TUInt64): TUInt64 [entry block0]
 block0():
@@ -1515,7 +1515,7 @@ return 0
 ---NAME---
 identity_uint64_bitand_zero_left
 ---INPUT---
-let f (x: UInt64) : UInt64 = Stdlib.UInt64.bitwiseAnd(0u64, x)
+let f (x: UInt64) : UInt64 = Stdlib.BitwiseAnd.bitwiseAnd(0u64, x)
 ---EXPECTED---
 Function f(t0: TUInt64): TUInt64 [entry block0]
 block0():
@@ -1524,7 +1524,7 @@ return 0
 ---NAME---
 identity_uint64_bitor_zero_right
 ---INPUT---
-let f (x: UInt64) : UInt64 = Stdlib.UInt64.bitwiseOr(x, 0u64)
+let f (x: UInt64) : UInt64 = Stdlib.BitwiseOr.bitwiseOr(x, 0u64)
 ---EXPECTED---
 Function f(t0: TUInt64): TUInt64 [entry block0]
 block0():
@@ -1533,7 +1533,7 @@ return t0
 ---NAME---
 identity_uint64_bitor_zero_left
 ---INPUT---
-let f (x: UInt64) : UInt64 = Stdlib.UInt64.bitwiseOr(0u64, x)
+let f (x: UInt64) : UInt64 = Stdlib.BitwiseOr.bitwiseOr(0u64, x)
 ---EXPECTED---
 Function f(t0: TUInt64): TUInt64 [entry block0]
 block0():
@@ -1542,7 +1542,7 @@ return t0
 ---NAME---
 identity_uint64_bitxor_zero_right
 ---INPUT---
-let f (x: UInt64) : UInt64 = Stdlib.UInt64.bitwiseXor(x, 0u64)
+let f (x: UInt64) : UInt64 = Stdlib.BitwiseXor.bitwiseXor(x, 0u64)
 ---EXPECTED---
 Function f(t0: TUInt64): TUInt64 [entry block0]
 block0():
@@ -1551,7 +1551,7 @@ return t0
 ---NAME---
 identity_uint64_bitxor_zero_left
 ---INPUT---
-let f (x: UInt64) : UInt64 = Stdlib.UInt64.bitwiseXor(0u64, x)
+let f (x: UInt64) : UInt64 = Stdlib.BitwiseXor.bitwiseXor(0u64, x)
 ---EXPECTED---
 Function f(t0: TUInt64): TUInt64 [entry block0]
 block0():
@@ -1560,7 +1560,7 @@ return t0
 ---NAME---
 preserve_uint64_bitand_nonzero
 ---INPUT---
-let f (x: UInt64) : UInt64 = Stdlib.UInt64.bitwiseAnd(x, 1u64)
+let f (x: UInt64) : UInt64 = Stdlib.BitwiseAnd.bitwiseAnd(x, 1u64)
 ---EXPECTED---
 Function f(t0: TUInt64): TUInt64 [entry block0]
 block0():
@@ -1570,7 +1570,7 @@ return t1
 ---NAME---
 preserve_uint64_bitor_nonzero
 ---INPUT---
-let f (x: UInt64) : UInt64 = Stdlib.UInt64.bitwiseOr(x, 1u64)
+let f (x: UInt64) : UInt64 = Stdlib.BitwiseOr.bitwiseOr(x, 1u64)
 ---EXPECTED---
 Function f(t0: TUInt64): TUInt64 [entry block0]
 block0():
@@ -1580,7 +1580,7 @@ return t1
 ---NAME---
 preserve_uint64_bitxor_nonzero
 ---INPUT---
-let f (x: UInt64) : UInt64 = Stdlib.UInt64.bitwiseXor(x, 1u64)
+let f (x: UInt64) : UInt64 = Stdlib.BitwiseXor.bitwiseXor(x, 1u64)
 ---EXPECTED---
 Function f(t0: TUInt64): TUInt64 [entry block0]
 block0():
@@ -1590,7 +1590,7 @@ return t1
 ---NAME---
 identity_bitxor_self
 ---INPUT---
-let f (x: Int64) : Int64 = Stdlib.Int64.bitwiseXor(x, x)
+let f (x: Int64) : Int64 = Stdlib.BitwiseXor.bitwiseXor(x, x)
 ---EXPECTED---
 Function f(t0: TInt64): TInt64 [entry block0]
 block0():
@@ -1743,7 +1743,7 @@ return t5
 ---NAME---
 identity_bitand_all_ones_right
 ---INPUT---
-let f (x: Int64) : Int64 = Stdlib.Int64.bitwiseAnd(x, -1s64)
+let f (x: Int64) : Int64 = Stdlib.BitwiseAnd.bitwiseAnd(x, -1s64)
 ---EXPECTED---
 Function f(t0: TInt64): TInt64 [entry block0]
 block0():
@@ -1752,7 +1752,7 @@ return t0
 ---NAME---
 identity_bitand_all_ones_left
 ---INPUT---
-let f (x: Int64) : Int64 = Stdlib.Int64.bitwiseAnd(-1s64, x)
+let f (x: Int64) : Int64 = Stdlib.BitwiseAnd.bitwiseAnd(-1s64, x)
 ---EXPECTED---
 Function f(t0: TInt64): TInt64 [entry block0]
 block0():
@@ -1761,7 +1761,7 @@ return t0
 ---NAME---
 identity_bitor_all_ones_right
 ---INPUT---
-let f (x: Int64) : Int64 = Stdlib.Int64.bitwiseOr(x, -1s64)
+let f (x: Int64) : Int64 = Stdlib.BitwiseOr.bitwiseOr(x, -1s64)
 ---EXPECTED---
 Function f(t0: TInt64): TInt64 [entry block0]
 block0():
@@ -1770,7 +1770,7 @@ return -1
 ---NAME---
 identity_bitor_all_ones_left
 ---INPUT---
-let f (x: Int64) : Int64 = Stdlib.Int64.bitwiseOr(-1s64, x)
+let f (x: Int64) : Int64 = Stdlib.BitwiseOr.bitwiseOr(-1s64, x)
 ---EXPECTED---
 Function f(t0: TInt64): TInt64 [entry block0]
 block0():
@@ -1779,7 +1779,7 @@ return -1
 ---NAME---
 identity_bitxor_all_ones_right
 ---INPUT---
-let f (x: Int64) : Int64 = Stdlib.Int64.bitwiseXor(x, -1s64)
+let f (x: Int64) : Int64 = Stdlib.BitwiseXor.bitwiseXor(x, -1s64)
 ---EXPECTED---
 Function f(t0: TInt64): TInt64 [entry block0]
 block0():
@@ -1789,7 +1789,7 @@ return t1
 ---NAME---
 identity_bitxor_all_ones_left
 ---INPUT---
-let f (x: Int64) : Int64 = Stdlib.Int64.bitwiseXor(-1s64, x)
+let f (x: Int64) : Int64 = Stdlib.BitwiseXor.bitwiseXor(-1s64, x)
 ---EXPECTED---
 Function f(t0: TInt64): TInt64 [entry block0]
 block0():
@@ -1799,7 +1799,7 @@ return t1
 ---NAME---
 identity_shl_zero
 ---INPUT---
-let f (x: Int64) : Int64 = Stdlib.Int64.shiftLeft(x, 0s64)
+let f (x: Int64) : Int64 = Stdlib.ShiftLeft.shiftLeft(x, 0s64)
 ---EXPECTED---
 Function f(t0: TInt64): TInt64 [entry block0]
 block0():
@@ -1808,7 +1808,7 @@ return t0
 ---NAME---
 identity_shr_zero
 ---INPUT---
-let f (x: Int64) : Int64 = Stdlib.Int64.shiftRight(x, 0s64)
+let f (x: Int64) : Int64 = Stdlib.ShiftRight.shiftRight(x, 0s64)
 ---EXPECTED---
 Function f(t0: TInt64): TInt64 [entry block0]
 block0():
@@ -1817,7 +1817,7 @@ return t0
 ---NAME---
 identity_shl_zero_left
 ---INPUT---
-let f (x: Int64) : Int64 = Stdlib.Int64.shiftLeft(0s64, x)
+let f (x: Int64) : Int64 = Stdlib.ShiftLeft.shiftLeft(0s64, x)
 ---EXPECTED---
 Function f(t0: TInt64): TInt64 [entry block0]
 block0():
@@ -1826,7 +1826,7 @@ return 0
 ---NAME---
 identity_shr_zero_left
 ---INPUT---
-let f (x: Int64) : Int64 = Stdlib.Int64.shiftRight(0s64, x)
+let f (x: Int64) : Int64 = Stdlib.ShiftRight.shiftRight(0s64, x)
 ---EXPECTED---
 Function f(t0: TInt64): TInt64 [entry block0]
 block0():
@@ -2227,8 +2227,8 @@ return t6
 cse_reuses_duplicate_bitwise_not
 ---INPUT---
 let f (x: Int64) : (Int64 * Int64) =
-  let first = Stdlib.Int64.bitwiseNot(x) in
-  let second = Stdlib.Int64.bitwiseNot(x) in
+  let first = Stdlib.BitwiseNot.bitwiseNot(x) in
+  let second = Stdlib.BitwiseNot.bitwiseNot(x) in
   (first, second)
 ---EXPECTED---
 Function f(t0: TInt64): TTuple [TInt64; TInt64] [entry block0]
@@ -2401,7 +2401,7 @@ return t8
 ---NAME---
 tuple_get_from_local_tuple_alloc_preserves_owned_projection
 ---INPUT---
-let f (value: Blob) : Blob =
+let f (value: Bytes) : Bytes =
   let (first, _) = (value, 1s64) in
   first
 ---EXPECTED---

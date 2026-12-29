@@ -1,13 +1,13 @@
 // HttpClientSession.dark - Owned alternative-service cache and bounded buffered HTTP/1.1–3 pools.
-module Darklang.Stdlib.HttpClientSession
+module Darklang.Stdlib.__HttpClientSession
 
-type Request = { method: String, url: String, headers: List<(String * String)>, body: Blob }
-type Outcome = { index: Int64, response: Stdlib.Result.Result<Stdlib.HttpClient.Response<Blob>, Stdlib.HttpClient.RequestError> }
+type Request = { method: String, url: String, headers: List<(String * String)>, body: Bytes }
+type Outcome = { index: Int64, response: Stdlib.Result.Result<Stdlib.HttpClient.Response<Bytes>, Stdlib.HttpClient.RequestError> }
 
 type Session = {
-  requestMany: List<Stdlib.HttpClientSession.Request> -> Stdlib.Result.Result<List<Stdlib.HttpClientSession.Outcome>, Stdlib.HttpClient.RequestError>,
-  request: String -> String -> List<(String * String)> -> Blob -> Stdlib.Result.Result<Stdlib.HttpClient.Response<Blob>, Stdlib.HttpClient.RequestError>,
-  stream: String -> String -> List<(String * String)> -> Blob -> Stdlib.Result.Result<Stdlib.HttpClient.Response<Stream<UInt8>>, Stdlib.HttpClient.RequestError>,
+  requestMany: List<Stdlib.__HttpClientSession.Request> -> Stdlib.Result.Result<List<Stdlib.__HttpClientSession.Outcome>, Stdlib.HttpClient.RequestError>,
+  request: String -> String -> List<(String * String)> -> Bytes -> Stdlib.Result.Result<Stdlib.HttpClient.Response<Bytes>, Stdlib.HttpClient.RequestError>,
+  stream: String -> String -> List<(String * String)> -> Bytes -> Stdlib.Result.Result<Stdlib.HttpClient.Response<Stream<UInt8>>, Stdlib.HttpClient.RequestError>,
   clear: Unit -> Unit,
   close: Unit -> Unit
 }
@@ -15,18 +15,18 @@ type __State = { cache: Stdlib.__AltSvcCache.State, pool: Stdlib.__Http1Pool.Sta
 
 type __BodyLease = { cell: RawPtr, lifecycle: Stream<Unit>, epoch: Int64, returned: RawPtr, origin: Stdlib.__HttpWire.Url, transport: Stdlib.__HttpTransport.Transport, reusable: Bool }
 
-let __returnBody(lease: Stdlib.HttpClientSession.__BodyLease, remaining: Blob): Unit =
-  if Stdlib.Bool.not(lease.reusable) || Stdlib.Blob.__byteLength(remaining) != 0 || Stdlib.Bool.not(lease.transport.idle ()) then ()
+let __returnBody(lease: Stdlib.__HttpClientSession.__BodyLease, remaining: Bytes): Unit =
+  if Stdlib.Bool.not(lease.reusable) || Stdlib.__Bytes.__byteLength(remaining) != 0 || Stdlib.Bool.not(lease.transport.idle ()) then ()
   else match Stdlib.Stream.__pull(lease.lifecycle), Stdlib.__Network.monotonicMillis() with
   | Some(_), Ok(now) ->
-    let current = Stdlib.Stream.__cellGet<Stdlib.HttpClientSession.__State>(lease.cell) in
+    let current = Stdlib.Stream.__cellGet<Stdlib.__HttpClientSession.__State>(lease.cell) in
     if current.epoch != lease.epoch then ()
     else
       let _ = Stdlib.Stream.__cellSet(lease.cell, { current with pool = Stdlib.__Http1Pool.put(current.pool, lease.origin, lease.transport, now) }) in
       Stdlib.Stream.__cellSet(lease.returned, true)
   | _, _ -> ()
 
-let __bodyDispose(lease: Stdlib.HttpClientSession.__BodyLease, _state: Stdlib.HttpClient.__StreamBodyState): Unit =
+let __bodyDispose(lease: Stdlib.__HttpClientSession.__BodyLease, _state: Stdlib.HttpClient.__StreamBodyState): Unit =
   let returned = Stdlib.Stream.__cellGet<Bool>(lease.returned) in
   let _ = if returned then () else Stdlib.__HttpTransport.close(lease.transport) in
   Stdlib.Stream.__cellDispose<Bool>(lease.returned)
@@ -37,7 +37,7 @@ let __bodyStep(lifecycle: Stream<Unit>, state: Stdlib.HttpClient.__StreamBodySta
 let __returnHttp3(cell: RawPtr, lifecycle: Stream<Unit>, epoch: Int64, entry: Stdlib.__Http3Pool.Entry): Bool =
   match Stdlib.Stream.__pull(lifecycle), Stdlib.__Network.monotonicMillis() with
   | Some(_), Ok(now) ->
-    let current = Stdlib.Stream.__cellGet<Stdlib.HttpClientSession.__State>(cell) in
+    let current = Stdlib.Stream.__cellGet<Stdlib.__HttpClientSession.__State>(cell) in
     if current.epoch != epoch then false
     else let _ = Stdlib.Stream.__cellSet(cell, { current with http3 = Stdlib.__Http3Pool.put(current.http3, entry, now) }) in true
   | _, _ -> false
@@ -45,29 +45,29 @@ let __returnHttp3(cell: RawPtr, lifecycle: Stream<Unit>, epoch: Int64, entry: St
 let __returnHttp2(cell: RawPtr, lifecycle: Stream<Unit>, epoch: Int64, entry: Stdlib.__Http2Pool.Entry): Bool =
   match Stdlib.Stream.__pull(lifecycle), Stdlib.__Network.monotonicMillis() with
   | Some(_), Ok(now) ->
-    let current = Stdlib.Stream.__cellGet<Stdlib.HttpClientSession.__State>(cell) in
+    let current = Stdlib.Stream.__cellGet<Stdlib.__HttpClientSession.__State>(cell) in
     if current.epoch != epoch then false
     else let _ = Stdlib.Stream.__cellSet(cell, { current with http2 = Stdlib.__Http2Pool.put(current.http2, entry, now) }) in true
   | _, _ -> false
 
 let __streamHttp1(cell: RawPtr, lifecycle: Stream<Unit>, epoch: Int64, transport: Stdlib.__HttpTransport.Transport, prepared: Stdlib.HttpClient.__Prepared): Stdlib.Result.Result<Stdlib.HttpClient.__StreamReceived, Stdlib.HttpClient.RequestError> =
   let result = transport.write(prepared.bytes) |> Stdlib.Result.mapError(Stdlib.__Http1Pool.__error)
-    |> Stdlib.Result.andThen(fun _unit -> Stdlib.__Http1Pool.streamHead(transport, prepared.method, Stdlib.Blob.empty, 0)) in
+    |> Stdlib.Result.andThen(fun _unit -> Stdlib.__Http1Pool.streamHead(transport, prepared.method, Stdlib.__Bytes.empty, 0)) in
   match result with
   | Error(error) -> let _ = Stdlib.__HttpTransport.close(transport) in Error(error)
   | Ok(received) ->
     let head = received.head in
     let phase = match head.mode with | NoBody -> Stdlib.HttpClient.__StreamPhase.Finished | Fixed(size) -> Stdlib.HttpClient.__StreamPhase.FixedBytes(size) | Chunked -> Stdlib.HttpClient.__StreamPhase.ChunkHeader | UntilClose -> Stdlib.HttpClient.__StreamPhase.UntilEof in
-    let lease = Stdlib.HttpClientSession.__BodyLease { cell = cell, lifecycle = lifecycle, epoch = epoch, returned = Stdlib.Stream.__cellNew(false), origin = prepared.url, transport = transport, reusable = Stdlib.__Http1Pool.reusable(prepared.method, received.wire, Stdlib.Blob.empty) } in
-    let initial = Stdlib.HttpClient.__StreamBodyState { source = Stdlib.HttpClient.__StreamSource.Owned(transport), onEnd = fun remaining -> Stdlib.HttpClientSession.__returnBody(lease, remaining), buffer = head.remaining, offset = 0, phase = phase, total = 0, chunks = 0 } in
-    let body = Stdlib.Stream.__fromProducer(initial, (fun state -> Stdlib.HttpClientSession.__bodyStep(lifecycle, state)), fun state -> Stdlib.HttpClientSession.__bodyDispose(lease, state)) in
+    let lease = Stdlib.__HttpClientSession.__BodyLease { cell = cell, lifecycle = lifecycle, epoch = epoch, returned = Stdlib.Stream.__cellNew(false), origin = prepared.url, transport = transport, reusable = Stdlib.__Http1Pool.reusable(prepared.method, received.wire, Stdlib.__Bytes.empty) } in
+    let initial = Stdlib.HttpClient.__StreamBodyState { source = Stdlib.HttpClient.__StreamSource.Owned(transport), onEnd = fun remaining -> Stdlib.__HttpClientSession.__returnBody(lease, remaining), buffer = head.remaining, offset = 0, phase = phase, total = 0, chunks = 0 } in
+    let body = Stdlib.Stream.__fromProducer(initial, (fun state -> Stdlib.__HttpClientSession.__bodyStep(lifecycle, state)), fun state -> Stdlib.__HttpClientSession.__bodyDispose(lease, state)) in
     Ok(Stdlib.HttpClient.__StreamReceived { statusCode = head.statusCode, headers = head.headers, body = body })
 
 let __lookup(cell: RawPtr, url: String, now: Int64): List<Stdlib.__HttpsService.Service> =
   match Stdlib.__HttpWire.parseUrl(url) with
   | Error(_) -> []
   | Ok(parsed) ->
-    let state = Stdlib.Stream.__cellGet<Stdlib.HttpClientSession.__State>(cell) in
+    let state = Stdlib.Stream.__cellGet<Stdlib.__HttpClientSession.__State>(cell) in
     let found = Stdlib.__AltSvcCache.lookup(state.cache, parsed, now) in
     let _ = Stdlib.Stream.__cellSet(cell, { state with cache = found.state }) in
     found.services
@@ -76,11 +76,11 @@ let __learn(cell: RawPtr, url: String, status: Int64, headers: List<(String * St
   match Stdlib.__HttpWire.parseUrl(url), Stdlib.__Network.monotonicMillis() with
   | Ok(parsed), Ok(now) ->
     let utc = Stdlib.DateTime.toSeconds(Stdlib.DateTime.now()) in
-    let state = Stdlib.Stream.__cellGet<Stdlib.HttpClientSession.__State>(cell) in
+    let state = Stdlib.Stream.__cellGet<Stdlib.__HttpClientSession.__State>(cell) in
     Stdlib.Stream.__cellSet(cell, { state with cache = Stdlib.__AltSvcCache.learn(state.cache, parsed, Stdlib.BigInt.fromInt64(status), headers, started, now, utc) })
   | _, _ -> ()
 
-let __request(cell: RawPtr, lifecycle: Stream<Unit>, trusted: Bool, roots: Stdlib.Option.Option<List<Blob>>, method: String, url: String, headers: List<(String * String)>, body: Blob): Stdlib.Result.Result<Stdlib.HttpClient.__Received, Stdlib.HttpClient.RequestError> =
+let __request(cell: RawPtr, lifecycle: Stream<Unit>, trusted: Bool, roots: Stdlib.Option.Option<List<Bytes>>, method: String, url: String, headers: List<(String * String)>, body: Bytes): Stdlib.Result.Result<Stdlib.HttpClient.__Received, Stdlib.HttpClient.RequestError> =
   match Stdlib.Stream.__pull(lifecycle) with
   | None -> Error(Stdlib.HttpClient.__ioFailure("The session is closed"))
   | Some(_) ->
@@ -88,8 +88,8 @@ let __request(cell: RawPtr, lifecycle: Stream<Unit>, trusted: Bool, roots: Stdli
     | Error(code) -> Error(Stdlib.HttpClient.__transportError(code))
     | Ok(started) ->
       Stdlib.HttpClient.__prepare(method, url, headers, body, false) |> Stdlib.Result.andThen(fun prepared ->
-        let alternatives = Stdlib.HttpClientSession.__lookup(cell, url, started) in
-        let state = Stdlib.Stream.__cellGet<Stdlib.HttpClientSession.__State>(cell) in
+        let alternatives = Stdlib.__HttpClientSession.__lookup(cell, url, started) in
+        let state = Stdlib.Stream.__cellGet<Stdlib.__HttpClientSession.__State>(cell) in
         let lease = Stdlib.__Http1Pool.take(state.pool, prepared.url, started) in
         let h2 = Stdlib.__Http2Pool.take(state.http2, prepared.url, started) in
         let h3 = Stdlib.__Http3Pool.take(state.http3, prepared.url, started) in
@@ -123,24 +123,24 @@ let __request(cell: RawPtr, lifecycle: Stream<Unit>, trusted: Bool, roots: Stdli
             match Stdlib.__Network.monotonicMillis() with
             | Error(_) -> Stdlib.__HttpTransport.close(transport)
             | Ok(now) ->
-              let current = Stdlib.Stream.__cellGet<Stdlib.HttpClientSession.__State>(cell) in
+              let current = Stdlib.Stream.__cellGet<Stdlib.__HttpClientSession.__State>(cell) in
               Stdlib.Stream.__cellSet(cell, { current with pool = Stdlib.__Http1Pool.put(current.pool, prepared.url, transport, now) })
           | Some(Http3(entry)) ->
             match Stdlib.__Network.monotonicMillis() with
             | Error(_) -> Stdlib.__Http3.close(entry.state.wire)
             | Ok(now) ->
-              let current = Stdlib.Stream.__cellGet<Stdlib.HttpClientSession.__State>(cell) in
+              let current = Stdlib.Stream.__cellGet<Stdlib.__HttpClientSession.__State>(cell) in
               Stdlib.Stream.__cellSet(cell, { current with http3 = Stdlib.__Http3Pool.put(current.http3, entry, now) })
           | Some(Http2(entry)) ->
             match Stdlib.__Network.monotonicMillis() with
             | Error(_) -> Stdlib.__HttpTransport.close(entry.transport)
             | Ok(now) ->
-              let current = Stdlib.Stream.__cellGet<Stdlib.HttpClientSession.__State>(cell) in
+              let current = Stdlib.Stream.__cellGet<Stdlib.__HttpClientSession.__State>(cell) in
               Stdlib.Stream.__cellSet(cell, { current with http2 = Stdlib.__Http2Pool.put(current.http2, entry, now) }) in
           let response = completed.response in
-          let _ = Stdlib.HttpClientSession.__learn(cell, url, response.statusCode, response.headers, started) in response))
+          let _ = Stdlib.__HttpClientSession.__learn(cell, url, response.statusCode, response.headers, started) in response))
 
-let __stream(cell: RawPtr, lifecycle: Stream<Unit>, trusted: Bool, roots: Stdlib.Option.Option<List<Blob>>, method: String, url: String, headers: List<(String * String)>, body: Blob): Stdlib.Result.Result<Stdlib.HttpClient.__StreamReceived, Stdlib.HttpClient.RequestError> =
+let __stream(cell: RawPtr, lifecycle: Stream<Unit>, trusted: Bool, roots: Stdlib.Option.Option<List<Bytes>>, method: String, url: String, headers: List<(String * String)>, body: Bytes): Stdlib.Result.Result<Stdlib.HttpClient.__StreamReceived, Stdlib.HttpClient.RequestError> =
   match Stdlib.Stream.__pull(lifecycle) with
   | None -> Error(Stdlib.HttpClient.__ioFailure("The session is closed"))
   | Some(_) ->
@@ -148,8 +148,8 @@ let __stream(cell: RawPtr, lifecycle: Stream<Unit>, trusted: Bool, roots: Stdlib
     | Error(code) -> Error(Stdlib.HttpClient.__transportError(code))
     | Ok(started) ->
       Stdlib.HttpClient.__prepare(method, url, headers, body, false) |> Stdlib.Result.andThen(fun prepared ->
-        let alternatives = Stdlib.HttpClientSession.__lookup(cell, url, started) in
-        let state = Stdlib.Stream.__cellGet<Stdlib.HttpClientSession.__State>(cell) in
+        let alternatives = Stdlib.__HttpClientSession.__lookup(cell, url, started) in
+        let state = Stdlib.Stream.__cellGet<Stdlib.__HttpClientSession.__State>(cell) in
         // Snapshot the generation before checkout replaces the cell's old record.
         let epoch = state.epoch in
         let lease = Stdlib.__Http1Pool.take(state.pool, prepared.url, started) in
@@ -173,32 +173,32 @@ let __stream(cell: RawPtr, lifecycle: Stream<Unit>, trusted: Bool, roots: Stdlib
                 let _ = match loan with | None -> () | Some(transport) -> Stdlib.__HttpTransport.close(transport) in
                 Stdlib.__Http1Pool.openStream(trusted, roots, alternatives, prepared, headers, body) in
         opened |> Stdlib.Result.andThen(fun opened -> match opened with
-          | Http2(entry) -> Stdlib.__Http2Pool.stream(entry, prepared, headers, body, lifecycle, fun entry -> Stdlib.HttpClientSession.__returnHttp2(cell, lifecycle, epoch, entry))
-          | Http3(entry) -> Stdlib.__Http3Pool.stream(entry, prepared, headers, body, lifecycle, fun entry -> Stdlib.HttpClientSession.__returnHttp3(cell, lifecycle, epoch, entry))
-          | Http1(transport) -> Stdlib.HttpClientSession.__streamHttp1(cell, lifecycle, epoch, transport, prepared))
-          |> Stdlib.Result.map(fun response -> let _ = Stdlib.HttpClientSession.__learn(cell, url, response.statusCode, response.headers, started) in response))
+          | Http2(entry) -> Stdlib.__Http2Pool.stream(entry, prepared, headers, body, lifecycle, fun entry -> Stdlib.__HttpClientSession.__returnHttp2(cell, lifecycle, epoch, entry))
+          | Http3(entry) -> Stdlib.__Http3Pool.stream(entry, prepared, headers, body, lifecycle, fun entry -> Stdlib.__HttpClientSession.__returnHttp3(cell, lifecycle, epoch, entry))
+          | Http1(transport) -> Stdlib.__HttpClientSession.__streamHttp1(cell, lifecycle, epoch, transport, prepared))
+          |> Stdlib.Result.map(fun response -> let _ = Stdlib.__HttpClientSession.__learn(cell, url, response.statusCode, response.headers, started) in response))
 
 let __clear(cell: RawPtr, lifecycle: Stream<Unit>): Unit =
   match Stdlib.Stream.__pull(lifecycle) with
   | None -> ()
   | Some(_) ->
-    let state = Stdlib.Stream.__cellGet<Stdlib.HttpClientSession.__State>(cell) in
+    let state = Stdlib.Stream.__cellGet<Stdlib.__HttpClientSession.__State>(cell) in
     let _ = Stdlib.__Http1Pool.close(state.pool) in
     let _ = Stdlib.__Http2Pool.close(state.http2) in
     let _ = Stdlib.__Http3Pool.close(state.http3) in
-    Stdlib.Stream.__cellSet(cell, Stdlib.HttpClientSession.__State { cache = Stdlib.__AltSvcCache.empty, pool = Stdlib.__Http1Pool.empty, http2 = Stdlib.__Http2Pool.empty, http3 = Stdlib.__Http3Pool.empty, epoch = state.epoch + 1 })
+    Stdlib.Stream.__cellSet(cell, Stdlib.__HttpClientSession.__State { cache = Stdlib.__AltSvcCache.empty, pool = Stdlib.__Http1Pool.empty, http2 = Stdlib.__Http2Pool.empty, http3 = Stdlib.__Http3Pool.empty, epoch = state.epoch + 1 })
 
 let __dispose(cell: RawPtr): Unit =
-  let state = Stdlib.Stream.__cellGet<Stdlib.HttpClientSession.__State>(cell) in
+  let state = Stdlib.Stream.__cellGet<Stdlib.__HttpClientSession.__State>(cell) in
   let _ = Stdlib.__Http1Pool.close(state.pool) in
   let _ = Stdlib.__Http2Pool.close(state.http2) in
   let _ = Stdlib.__Http3Pool.close(state.http3) in
-  Stdlib.Stream.__cellDispose<Stdlib.HttpClientSession.__State>(cell)
+  Stdlib.Stream.__cellDispose<Stdlib.__HttpClientSession.__State>(cell)
 
-let __createState(initial: Stdlib.HttpClientSession.__State, trusted: Bool, roots: Stdlib.Option.Option<List<Blob>>): Stdlib.HttpClientSession.Session =
+let __createState(initial: Stdlib.__HttpClientSession.__State, trusted: Bool, roots: Stdlib.Option.Option<List<Bytes>>): Stdlib.__HttpClientSession.Session =
   let cell = Stdlib.Stream.__cellNew(initial) in
-  let lifecycle = Stdlib.Stream.__new((fun _unit -> Some()), fun _unit -> Stdlib.HttpClientSession.__dispose(cell)) in
-  Stdlib.HttpClientSession.Session {
+  let lifecycle = Stdlib.Stream.__new((fun _unit -> Some()), fun _unit -> Stdlib.__HttpClientSession.__dispose(cell)) in
+  Stdlib.__HttpClientSession.Session {
     requestMany = fun requests ->
       Stdlib.__HttpSessionBatch.requestMany(cell, lifecycle, trusted, roots, requests)
       |> Stdlib.Result.map(fun outcomes -> Stdlib.List.map(outcomes, fun outcome ->
@@ -206,19 +206,19 @@ let __createState(initial: Stdlib.HttpClientSession.__State, trusted: Bool, root
         | Some(request) -> { outcome with response = Stdlib.Result.mapError(outcome.response, (fun rest -> Stdlib.HttpClient.__withAuthority(request.url, rest))) }
         | None -> outcome)),
     request = fun(method, url, headers, body) ->
-      Stdlib.HttpClientSession.__request(cell, lifecycle, trusted, roots, method, url, headers, body)
+      Stdlib.__HttpClientSession.__request(cell, lifecycle, trusted, roots, method, url, headers, body)
       |> Stdlib.Result.map((fun rest -> Stdlib.HttpClient.__response(url, rest)))
       |> Stdlib.Result.mapError((fun rest -> Stdlib.HttpClient.__withAuthority(url, rest))),
     stream = fun(method, url, headers, body) ->
-      Stdlib.HttpClientSession.__stream(cell, lifecycle, trusted, roots, method, url, headers, body)
+      Stdlib.__HttpClientSession.__stream(cell, lifecycle, trusted, roots, method, url, headers, body)
       |> Stdlib.Result.map((fun rest -> Stdlib.HttpClient.__streamResponse(url, rest)))
       |> Stdlib.Result.mapError((fun rest -> Stdlib.HttpClient.__withAuthority(url, rest))),
-    clear = fun _unit -> Stdlib.HttpClientSession.__clear(cell, lifecycle),
+    clear = fun _unit -> Stdlib.__HttpClientSession.__clear(cell, lifecycle),
     close = fun _unit -> Stdlib.Stream.close(lifecycle) }
 
-let __create(trusted: Bool, roots: Stdlib.Option.Option<List<Blob>>): Stdlib.HttpClientSession.Session =
-  Stdlib.HttpClientSession.__createState(Stdlib.HttpClientSession.__State { cache = Stdlib.__AltSvcCache.empty, pool = Stdlib.__Http1Pool.empty, http2 = Stdlib.__Http2Pool.empty, http3 = Stdlib.__Http3Pool.empty, epoch = 0 }, trusted, roots)
+let __create(trusted: Bool, roots: Stdlib.Option.Option<List<Bytes>>): Stdlib.__HttpClientSession.Session =
+  Stdlib.__HttpClientSession.__createState(Stdlib.__HttpClientSession.__State { cache = Stdlib.__AltSvcCache.empty, pool = Stdlib.__Http1Pool.empty, http2 = Stdlib.__Http2Pool.empty, http3 = Stdlib.__Http3Pool.empty, epoch = 0 }, trusted, roots)
 
-let create(): Stdlib.HttpClientSession.Session = Stdlib.HttpClientSession.__create(false, None)
-let createTrusted(): Stdlib.HttpClientSession.Session = Stdlib.HttpClientSession.__create(true, None)
-let createTrustedWithRoots(roots: List<Blob>): Stdlib.HttpClientSession.Session = Stdlib.HttpClientSession.__create(true, Some(roots))
+let create(): Stdlib.__HttpClientSession.Session = Stdlib.__HttpClientSession.__create(false, None)
+let createTrusted(): Stdlib.__HttpClientSession.Session = Stdlib.__HttpClientSession.__create(true, None)
+let createTrustedWithRoots(roots: List<Bytes>): Stdlib.__HttpClientSession.Session = Stdlib.__HttpClientSession.__create(true, Some(roots))

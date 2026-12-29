@@ -217,12 +217,12 @@ let __parseArrayItems(source: String, index: Int64, length: Int64, acc: List<Std
             else
                 let separator = __raw_get_byte(__string_to_rawptr(source), afterTrivia + 16) in
                 if separator == 93 then
-                    Stdlib.AltJson.__InternalParseListResult.ParsedList(Stdlib.List.reverse(Stdlib.List.push(acc, value)), afterTrivia + 1)
+                    Stdlib.AltJson.__InternalParseListResult.ParsedList(Stdlib.List.reverse(Stdlib.List.prepend(acc, value)), afterTrivia + 1)
                 else if separator == 44 then
                     let afterComma = Stdlib.AltJson.__skipTrivia(source, afterTrivia + 1, length) in
                     if afterComma >= length || __raw_get_byte(__string_to_rawptr(source), afterComma + 16) == 93 then
                         Stdlib.AltJson.__InternalParseListResult.InvalidList
-                    else Stdlib.AltJson.__parseArrayItems(source, afterComma, length, Stdlib.List.push(acc, value))
+                    else Stdlib.AltJson.__parseArrayItems(source, afterComma, length, Stdlib.List.prepend(acc, value))
                 else Stdlib.AltJson.__InternalParseListResult.InvalidList
         | InvalidValue -> Stdlib.AltJson.__InternalParseListResult.InvalidList
 
@@ -245,12 +245,12 @@ let __parseObjectFields(source: String, index: Int64, length: Int64, acc: List<(
                     else
                         let separator = __raw_get_byte(__string_to_rawptr(source), afterTrivia + 16) in
                         if separator == 125 then
-                            Stdlib.AltJson.__InternalParseFieldsResult.ParsedFields(Stdlib.List.reverse(Stdlib.List.push(acc, (key, value))), afterTrivia + 1)
+                            Stdlib.AltJson.__InternalParseFieldsResult.ParsedFields(Stdlib.List.reverse(Stdlib.List.prepend(acc, (key, value))), afterTrivia + 1)
                         else if separator == 44 then
                             let afterComma = Stdlib.AltJson.__skipTrivia(source, afterTrivia + 1, length) in
                             if afterComma >= length || __raw_get_byte(__string_to_rawptr(source), afterComma + 16) == 125 then
                                 Stdlib.AltJson.__InternalParseFieldsResult.InvalidFields
-                            else Stdlib.AltJson.__parseObjectFields(source, afterComma, length, Stdlib.List.push(acc, (key, value)))
+                            else Stdlib.AltJson.__parseObjectFields(source, afterComma, length, Stdlib.List.prepend(acc, (key, value)))
                         else Stdlib.AltJson.__InternalParseFieldsResult.InvalidFields
                 | InvalidValue -> Stdlib.AltJson.__InternalParseFieldsResult.InvalidFields)
         | InvalidString -> Stdlib.AltJson.__InternalParseFieldsResult.InvalidFields
@@ -321,29 +321,29 @@ let __parseSmallExponent(text: String, index: Int64, endIndex: Int64, acc: Int64
     else Stdlib.AltJson.__parseSmallExponent(text, index + 1, endIndex, acc * 10 + __raw_get_byte(__string_to_rawptr(text), index + 16) - (48))
 
 let __binaryExponentAboveOne(numerator: BigInt, denominator: BigInt, exponent: Int64): Int64 =
-    let doubled = Stdlib.BigInt.multiply(denominator, 2z) in
-    if Stdlib.BigInt.lessThan(numerator, doubled) then exponent
+    let doubled = Stdlib.Multiply.multiply(denominator, 2z) in
+    if Stdlib.BigInt.__lessThan(numerator, doubled) then exponent
     else Stdlib.AltJson.__binaryExponentAboveOne(numerator, doubled, exponent + 1)
 
 let __binaryExponentBelowOne(numerator: BigInt, denominator: BigInt, exponent: Int64): Int64 =
-    if Stdlib.BigInt.greaterThanOrEqualTo(numerator, denominator) then exponent
-    else Stdlib.AltJson.__binaryExponentBelowOne(Stdlib.BigInt.multiply(numerator, 2z), denominator, exponent - 1)
+    if Stdlib.BigInt.__greaterThanOrEqualTo(numerator, denominator) then exponent
+    else Stdlib.AltJson.__binaryExponentBelowOne(Stdlib.Multiply.multiply(numerator, 2z), denominator, exponent - 1)
 
 let __binaryExponent(numerator: BigInt, denominator: BigInt): Int64 =
-    if Stdlib.BigInt.greaterThanOrEqualTo(numerator, denominator) then
+    if Stdlib.BigInt.__greaterThanOrEqualTo(numerator, denominator) then
         Stdlib.AltJson.__binaryExponentAboveOne(numerator, denominator, 0)
-    else Stdlib.AltJson.__binaryExponentBelowOne(Stdlib.BigInt.multiply(numerator, 2z), denominator, -1)
+    else Stdlib.AltJson.__binaryExponentBelowOne(Stdlib.Multiply.multiply(numerator, 2z), denominator, -1)
 
 let __roundRatio(numerator: BigInt, denominator: BigInt): BigInt =
-    let quotient = Stdlib.BigInt.divide(numerator, denominator) in
-    let remainder = Stdlib.BigInt.subtract(numerator, Stdlib.BigInt.multiply(quotient, denominator)) in
-    let twiceRemainder = Stdlib.BigInt.multiply(remainder, 2z) in
+    let quotient = Stdlib.BigInt.__divide(numerator, denominator) in
+    let remainder = Stdlib.BigInt.__subtract(numerator, Stdlib.Multiply.multiply(quotient, denominator)) in
+    let twiceRemainder = Stdlib.Multiply.multiply(remainder, 2z) in
     let comparison = if twiceRemainder < denominator then -1 else if twiceRemainder > denominator then 1 else 0 in
     let quotientIsOdd =
-        match Stdlib.BigInt.remainder(quotient, 2z) with
+        match Stdlib.BigInt.__remainder(quotient, 2z) with
         | Ok(value) -> value != 0z
         | Error(_) -> false in
-    if comparison > 0 || (comparison == 0 && quotientIsOdd) then Stdlib.BigInt.add(quotient, 1z)
+    if comparison > 0 || (comparison == 0 && quotientIsOdd) then Stdlib.BigInt.__add(quotient, 1z)
     else quotient
 
 let __scaleFloatByPowerOfTwo(value: Float, exponent: Int64): Float =
@@ -359,10 +359,10 @@ let __ratioToFloat(numerator: BigInt, denominator: BigInt): Stdlib.Option.Option
         else
             let shift = if exponent < -1022 then 1074 else 52 - exponent in
             let scaledNumerator =
-                if shift >= 0 then Stdlib.BigInt.shiftLeft(numerator, Stdlib.BigInt.fromInt64(shift))
+                if shift >= 0 then Stdlib.BigInt.__shiftLeft(numerator, Stdlib.BigInt.fromInt64(shift))
                 else numerator in
             let scaledDenominator =
-                if shift < 0 then Stdlib.BigInt.shiftLeft(denominator, Stdlib.BigInt.fromInt64(0 - shift))
+                if shift < 0 then Stdlib.BigInt.__shiftLeft(denominator, Stdlib.BigInt.fromInt64(0 - shift))
                 else denominator in
             let rounded = Stdlib.AltJson.__roundRatio(scaledNumerator, scaledDenominator) in
             let asFloat = Stdlib.BigInt.toFloat64(rounded) in
@@ -407,9 +407,9 @@ let __numberToFloat(text: String): Stdlib.Option.Option<Float> =
         // decimal magnitude, so constructing it directly avoids a redundant parse Result.
         let significand = Stdlib.BigInt.__value(digits) in
         let decimalExponent = explicitExponent - fractionDigits in
-        let power = Stdlib.BigInt.power(10z, Stdlib.BigInt.fromInt64(Stdlib.Int64.absoluteValue(decimalExponent))) in
+        let power = Stdlib.BigInt.__power(10z, Stdlib.BigInt.fromInt64(Stdlib.Int64.__absoluteValue(decimalExponent))) in
         if decimalExponent >= 0 then
-            Stdlib.AltJson.__applyNumberSign(text, Stdlib.AltJson.__ratioToFloat(Stdlib.BigInt.multiply(significand, power), 1z))
+            Stdlib.AltJson.__applyNumberSign(text, Stdlib.AltJson.__ratioToFloat(Stdlib.Multiply.multiply(significand, power), 1z))
         else
             Stdlib.AltJson.__applyNumberSign(text, Stdlib.AltJson.__ratioToFloat(significand, power))
 
@@ -442,10 +442,10 @@ let __numberToDecimal(text: String): Stdlib.Option.Option<Decimal> =
     if exponentMagnitude > 1000 || scale > 28 then Stdlib.Option.Option.None
     else
         let magnitude = Stdlib.BigInt.__value(digits) in
-        let signed = if negative then Stdlib.BigInt.negate(magnitude) else magnitude in
+        let signed = if negative then Stdlib.BigInt.__negate(magnitude) else magnitude in
         if scale < 0 then
             Stdlib.Decimal.fromParts(
-                Stdlib.BigInt.multiply(signed, Stdlib.BigInt.power(10z, Stdlib.BigInt.fromInt64(0 - scale))),
+                Stdlib.Multiply.multiply(signed, Stdlib.BigInt.__power(10z, Stdlib.BigInt.fromInt64(0 - scale))),
                 0)
         else Stdlib.Decimal.fromParts(signed, scale)
 
@@ -455,7 +455,7 @@ let __projectRawList(values: List<Stdlib.AltJson.__InternalRawJson>, acc: List<S
     | head :: tail ->
         match Stdlib.AltJson.__projectRaw(head) with
         | None -> Stdlib.Option.Option.None
-        | Some(value) -> Stdlib.AltJson.__projectRawList(tail, Stdlib.List.push(acc, value))
+        | Some(value) -> Stdlib.AltJson.__projectRawList(tail, Stdlib.List.prepend(acc, value))
 
 let __projectRawFields(values: List<(String * Stdlib.AltJson.__InternalRawJson)>, acc: List<(String * Stdlib.AltJson.Json)>): Stdlib.Option.Option<List<(String * Stdlib.AltJson.Json)>> =
     match values with
@@ -465,7 +465,7 @@ let __projectRawFields(values: List<(String * Stdlib.AltJson.__InternalRawJson)>
         let raw = Stdlib.Tuple2.second(head) in
         match Stdlib.AltJson.__projectRaw(raw) with
         | None -> Stdlib.Option.Option.None
-        | Some(value) -> Stdlib.AltJson.__projectRawFields(tail, Stdlib.List.push(acc, (key, value)))
+        | Some(value) -> Stdlib.AltJson.__projectRawFields(tail, Stdlib.List.prepend(acc, (key, value)))
 
 // As the interpreter reads a number: an Integer when it is written without a
 // fraction or exponent and fits an Int64, and otherwise a Float.
@@ -533,10 +533,10 @@ let __escapeControl(byte: Int64): String =
 
 let __escapeCodeUnit(value: Int64): String =
     "\\u" +
-    Stdlib.AltJson.__hexDigit(Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(value, 12), 15)) +
-    Stdlib.AltJson.__hexDigit(Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(value, 8), 15)) +
-    Stdlib.AltJson.__hexDigit(Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(value, 4), 15)) +
-    Stdlib.AltJson.__hexDigit(Stdlib.Int64.bitwiseAnd(value, 15))
+    Stdlib.AltJson.__hexDigit(Stdlib.Int64.__bitwiseAnd(Stdlib.Int64.__shiftRight(value, 12), 15)) +
+    Stdlib.AltJson.__hexDigit(Stdlib.Int64.__bitwiseAnd(Stdlib.Int64.__shiftRight(value, 8), 15)) +
+    Stdlib.AltJson.__hexDigit(Stdlib.Int64.__bitwiseAnd(Stdlib.Int64.__shiftRight(value, 4), 15)) +
+    Stdlib.AltJson.__hexDigit(Stdlib.Int64.__bitwiseAnd(value, 15))
 
 // Json.serialize writes characters past the BMP as surrogate pairs; AltJson.format writes
 // them as themselves and escapes U+2028 and U+2029 instead.
@@ -559,8 +559,8 @@ let __escapeStringAt(value: String, index: Int64, length: Int64, acc: String, su
             let escaped =
                 if surrogates && codepoint > 65535 then
                     let supplementary = codepoint - 65536 in
-                    let high = 55296 + Stdlib.Int64.shiftRight(supplementary, 10) in
-                    let low = 56320 + Stdlib.Int64.bitwiseAnd(supplementary, 1023) in
+                    let high = 55296 + Stdlib.Int64.__shiftRight(supplementary, 10) in
+                    let low = 56320 + Stdlib.Int64.__bitwiseAnd(supplementary, 1023) in
                     Stdlib.AltJson.__escapeCodeUnit(high) + Stdlib.AltJson.__escapeCodeUnit(low)
                 else if (codepoint == 8232 || codepoint == 8233) && surrogates == false then Stdlib.AltJson.__escapeCodeUnit(codepoint)
                 else Stdlib.String.__byteSlice(value, index, index + consumed) in
@@ -594,7 +594,7 @@ let format(json: Stdlib.AltJson.Json): String =
     match json with
     | Null -> "null"
     | Bool(value) -> if value then "true" else "false"
-    | Integer(value) -> Stdlib.Int64.toString(value)
+    | Integer(value) -> Stdlib.Int64.__toString(value)
     | Float(value) -> Stdlib.AltJson.Format.floatText(value)
     | String(value) -> Stdlib.AltJson.__stringText(value)
     | Array(values) -> "[" + Stdlib.AltJson.__formatArray(values, true) + "]"

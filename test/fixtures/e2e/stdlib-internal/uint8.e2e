@@ -4,36 +4,36 @@
 // Tests for UInt8 module functions
 
 // ===================================================================
-// Stdlib.UInt8.add - Add two integers
+// Stdlib.Add.add - Add two integers
 // ===================================================================
 
-Stdlib.UInt8.add(0u8, 0u8) = 0u8
-Stdlib.UInt8.add(5u8, 5u8) = 10u8
-Stdlib.UInt8.add(100u8, 20u8) = 120u8
+Stdlib.Add.add(0u8, 0u8) = 0u8
+Stdlib.Add.add(5u8, 5u8) = 10u8
+Stdlib.Add.add(100u8, 20u8) = 120u8
 
 // ===================================================================
-// Stdlib.UInt8.subtract - Subtract two integers
+// Stdlib.Subtract.subtract - Subtract two integers
 // ===================================================================
 
-Stdlib.UInt8.subtract(10u8, 0u8) = 10u8
-Stdlib.UInt8.subtract(100u8, 50u8) = 50u8
-Stdlib.UInt8.subtract(5u8, 0u8) = 5u8
+Stdlib.Subtract.subtract(10u8, 0u8) = 10u8
+Stdlib.Subtract.subtract(100u8, 50u8) = 50u8
+Stdlib.Subtract.subtract(5u8, 0u8) = 5u8
 
 // ===================================================================
-// Stdlib.UInt8.multiply - Multiply two integers
+// Stdlib.Multiply.multiply - Multiply two integers
 // ===================================================================
 
-Stdlib.UInt8.multiply(0u8, 100u8) = 0u8
-Stdlib.UInt8.multiply(5u8, 5u8) = 25u8
-Stdlib.UInt8.multiply(10u8, 10u8) = 100u8
+Stdlib.Multiply.multiply(0u8, 100u8) = 0u8
+Stdlib.Multiply.multiply(5u8, 5u8) = 25u8
+Stdlib.Multiply.multiply(10u8, 10u8) = 100u8
 
 // ===================================================================
-// Stdlib.UInt8.divide - Divide two integers
+// Stdlib.Divide.divide - Divide two integers
 // ===================================================================
 
-Stdlib.UInt8.divide(10u8, 3u8) = 3u8
-Stdlib.UInt8.divide(100u8, 10u8) = 10u8
-Stdlib.UInt8.divide(10u8, 2u8) = 5u8
+Stdlib.Divide.divide(10u8, 3u8) = 3u8
+Stdlib.Divide.divide(100u8, 10u8) = 10u8
+Stdlib.Divide.divide(10u8, 2u8) = 5u8
 
 // ===================================================================
 // Stdlib.UInt8.mod - Modulo operation
@@ -44,20 +44,20 @@ Stdlib.UInt8.mod(100u8, 7u8) = 2u8
 Stdlib.UInt8.mod(20u8, 3u8) = 2u8
 
 // ===================================================================
-// Stdlib.UInt8.max - Maximum of two integers
+// Stdlib.max - Maximum of two integers
 // ===================================================================
 
-Stdlib.UInt8.max(6u8, 5u8) = 6u8
-Stdlib.UInt8.max(10u8, 20u8) = 20u8
-Stdlib.UInt8.max(0u8, 0u8) = 0u8
+Stdlib.max(6u8, 5u8) = 6u8
+Stdlib.max(10u8, 20u8) = 20u8
+Stdlib.max(0u8, 0u8) = 0u8
 
 // ===================================================================
-// Stdlib.UInt8.min - Minimum of two integers
+// Stdlib.min - Minimum of two integers
 // ===================================================================
 
-Stdlib.UInt8.min(6u8, 5u8) = 5u8
-Stdlib.UInt8.min(10u8, 20u8) = 10u8
-Stdlib.UInt8.min(0u8, 0u8) = 0u8
+Stdlib.min(6u8, 5u8) = 5u8
+Stdlib.min(10u8, 20u8) = 10u8
+Stdlib.min(0u8, 0u8) = 0u8
 
 // ===================================================================
 // Stdlib.UInt8.absoluteValue - Absolute value
@@ -72,64 +72,64 @@ Stdlib.UInt8.min(0u8, 0u8) = 0u8
 // Stdlib.UInt8.negate - Negate an integer
 // ===================================================================
 
-Stdlib.UInt8.subtract(0u8, 0u8) = 0u8
-Stdlib.UInt8.subtract(0u8, 1u8) = 255u8
-Stdlib.UInt8.subtract(0u8, 5u8) = 251u8
-Stdlib.UInt8.subtract(0u8, 100u8) = 156u8
+Stdlib.Subtract.subtract(0u8, 0u8) = 0u8
+Stdlib.Subtract.subtract(0u8, 1u8) = 255u8
+Stdlib.Subtract.subtract(0u8, 5u8) = 251u8
+Stdlib.Subtract.subtract(0u8, 100u8) = 156u8
 
 // ===================================================================
-// Stdlib.UInt8.power - Raise to a power
+// Stdlib.Power.power - Raise to a power
 // ===================================================================
 
-Stdlib.UInt8.power(3u8, 4u8) = 81u8
-Stdlib.UInt8.power(2u8, 6u8) = 64u8
-Stdlib.UInt8.power(5u8, 0u8) = 1u8
-Stdlib.UInt8.power(5u8, 1u8) = 5u8
-Stdlib.UInt8.power(2u8, 5u8) = 32u8
+Stdlib.Power.power(3u8, 4u8) = 81u8
+Stdlib.Power.power(2u8, 6u8) = 64u8
+Stdlib.Power.power(5u8, 0u8) = 1u8
+Stdlib.Power.power(5u8, 1u8) = 5u8
+Stdlib.Power.power(2u8, 5u8) = 32u8
 
 // ===================================================================
-// Stdlib.UInt8.clamp - Clamp value between limits
+// Stdlib.clamp - Clamp value between limits
 // ===================================================================
 
-Stdlib.UInt8.clamp(5u8, 0u8, 5u8) = 5u8
-Stdlib.UInt8.clamp(1u8, 0u8, 5u8) = 1u8
-Stdlib.UInt8.clamp(10u8, 5u8, 15u8) = 10u8
-Stdlib.UInt8.clamp(2u8, 5u8, 10u8) = 5u8
+Stdlib.clamp(5u8, 0u8, 5u8) = 5u8
+Stdlib.clamp(1u8, 0u8, 5u8) = 1u8
+Stdlib.clamp(10u8, 5u8, 15u8) = 10u8
+Stdlib.clamp(2u8, 5u8, 10u8) = 5u8
 
 // ===================================================================
-// Stdlib.UInt8.greaterThan - Greater than comparison
+// Stdlib.UInt8.__greaterThan - Greater than comparison
 // ===================================================================
 
-Stdlib.UInt8.greaterThan(1u8, 20u8) = false
-Stdlib.UInt8.greaterThan(5u8, 5u8) = false
+Stdlib.UInt8.__greaterThan(1u8, 20u8) = false
+Stdlib.UInt8.__greaterThan(5u8, 5u8) = false
 
 // ===================================================================
-// Stdlib.UInt8.greaterThanOrEqualTo - Greater than or equal comparison
+// Stdlib.UInt8.__greaterThanOrEqualTo - Greater than or equal comparison
 // ===================================================================
 
-Stdlib.UInt8.greaterThanOrEqualTo(1u8, 6u8) = false
-Stdlib.UInt8.greaterThanOrEqualTo(5u8, 5u8) = true
+Stdlib.UInt8.__greaterThanOrEqualTo(1u8, 6u8) = false
+Stdlib.UInt8.__greaterThanOrEqualTo(5u8, 5u8) = true
 
 // ===================================================================
-// Stdlib.UInt8.lessThan - Less than comparison
+// Stdlib.UInt8.__lessThan - Less than comparison
 // ===================================================================
 
-Stdlib.UInt8.lessThan(8u8, 6u8) = false
-Stdlib.UInt8.lessThan(5u8, 5u8) = false
+Stdlib.UInt8.__lessThan(8u8, 6u8) = false
+Stdlib.UInt8.__lessThan(5u8, 5u8) = false
 
 // ===================================================================
-// Stdlib.UInt8.lessThanOrEqualTo - Less than or equal comparison
+// Stdlib.UInt8.__lessThanOrEqualTo - Less than or equal comparison
 // ===================================================================
 
-Stdlib.UInt8.lessThanOrEqualTo(8u8, 6u8) = false
-Stdlib.UInt8.lessThanOrEqualTo(5u8, 5u8) = true
+Stdlib.UInt8.__lessThanOrEqualTo(8u8, 6u8) = false
+Stdlib.UInt8.__lessThanOrEqualTo(5u8, 5u8) = true
 
 // ===================================================================
-// Stdlib.UInt8.toString - Convert integer to string
+// Stdlib.display - Convert integer to string
 // ===================================================================
 
-Stdlib.UInt8.toString(42u8) = "42"
-Stdlib.UInt8.toString(5u8) = "5"
+Stdlib.display(42u8) = "42"
+Stdlib.display(5u8) = "5"
 
 // ===================================================================
 // Stdlib.UInt8.isEven - Check if integer is even
@@ -142,14 +142,14 @@ Stdlib.UInt8.toString(5u8) = "5"
 
 
 // ===================================================================
-// Stdlib.UInt8.sum - Sum all integers in a list
+// Stdlib.UInt8.__sum - Sum all integers in a list
 // ===================================================================
 
-Stdlib.UInt8.sum ([1u8, 2u8, 3u8, 4u8, 5u8]) = 15u8
-Stdlib.UInt8.sum([]) = 0u8
-Stdlib.UInt8.sum ([100u8]) = 100u8
-Stdlib.UInt8.sum ([1u8, 1u8, 2u8, 2u8]) = 6u8
-Stdlib.UInt8.sum ([10u8, 20u8, 30u8]) = 60u8
+Stdlib.sum (0u8, [1u8, 2u8, 3u8, 4u8, 5u8]) = 15u8
+Stdlib.sum(0u8, []) = 0u8
+Stdlib.sum (0u8, [100u8]) = 100u8
+Stdlib.sum (0u8, [1u8, 1u8, 2u8, 2u8]) = 6u8
+Stdlib.sum (0u8, [10u8, 20u8, 30u8]) = 60u8
 
 // The largest square in UInt8 has its high bit set.
 Stdlib.UInt8.sqrt(225u8) = 15.0

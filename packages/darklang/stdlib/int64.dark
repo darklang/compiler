@@ -7,54 +7,52 @@ module Darklang.Stdlib.Int64
 
 // Stdlib.Int64 - Integer operations
 
-let add(a: Int64, b: Int64): Int64 = a + b
-
 // Interpreter public names for the existing arithmetic operations.
-let subtract(a: Int64, b: Int64): Int64 = a - b
+let __subtract(a: Int64, b: Int64): Int64 = a - b
 
-let multiply(a: Int64, b: Int64): Int64 = a * b
+let __multiply(a: Int64, b: Int64): Int64 = a * b
 
-let divide(a: Int64, b: Int64): Int64 =
+let __divide(a: Int64, b: Int64): Int64 =
     if b == 0 then Builtin.crash("Cannot divide by 0")
     else if a == -9223372036854775808 && b == -1 then -9223372036854775808
     else a / b
 
-let max(a: Int64, b: Int64): Int64 = if a > b then a else b
+let __max(a: Int64, b: Int64): Int64 = if a > b then a else b
 
-let min(a: Int64, b: Int64): Int64 = if a < b then a else b
+let __min(a: Int64, b: Int64): Int64 = if a < b then a else b
 
-let modulo(a: Int64, b: Int64): Int64 = a % b
+let __modulo(a: Int64, b: Int64): Int64 = a % b
 
-let remainder(a: Int64, b: Int64): Stdlib.Result.Result<Int64, String> =
+let __remainder(a: Int64, b: Int64): Stdlib.Result.Result<Int64, String> =
     if b == 0 then Error("Cannot divide by 0")
     else if b == -1 then Ok(0)
     else Ok(a - ((a / b) * b))
 
-let absoluteValue(a: Int64): Int64 = if a < 0 then 0 - a else a
+let __absoluteValue(a: Int64): Int64 = if a < 0 then 0 - a else a
 
-let negate(a: Int64): Int64 = 0 - a
+let __negate(a: Int64): Int64 = 0 - a
 
 let __powerLoop(base: Int64, exponent: Int64, result: Int64): Int64 =
     if exponent == 0 then result
     else
-        let next = if Stdlib.Int64.bitwiseAnd(exponent, 1) == 1 then result * base else result in
+        let next = if Stdlib.Int64.__bitwiseAnd(exponent, 1) == 1 then result * base else result in
         Stdlib.Int64.__powerLoop(base * base, exponent / 2, next)
-let power(base: Int64, exponent: Int64): Int64 =
+let __power(base: Int64, exponent: Int64): Int64 =
     if exponent < 0 then Builtin.crash("Cannot raise integer to a negative exponent")
     else Stdlib.Int64.__powerLoop(base, exponent, 1)
 
-let clamp(value: Int64, limitA: Int64, limitB: Int64): Int64 =
-    let lower = Stdlib.Int64.min(limitA, limitB) in
-    let upper = Stdlib.Int64.max(limitA, limitB) in
-    Stdlib.Int64.max(lower, Stdlib.Int64.min(upper, value))
+let __clamp(value: Int64, limitA: Int64, limitB: Int64): Int64 =
+    let lower = Stdlib.Int64.__min(limitA, limitB) in
+    let upper = Stdlib.Int64.__max(limitA, limitB) in
+    Stdlib.Int64.__max(lower, Stdlib.Int64.__min(upper, value))
 
-let greaterThan(a: Int64, b: Int64): Bool = a > b
+let __greaterThan(a: Int64, b: Int64): Bool = a > b
 
-let greaterThanOrEqualTo(a: Int64, b: Int64): Bool = a >= b
+let __greaterThanOrEqualTo(a: Int64, b: Int64): Bool = a >= b
 
-let lessThan(a: Int64, b: Int64): Bool = a < b
+let __lessThan(a: Int64, b: Int64): Bool = a < b
 
-let lessThanOrEqualTo(a: Int64, b: Int64): Bool = a <= b
+let __lessThanOrEqualTo(a: Int64, b: Int64): Bool = a <= b
 
 // Count number of set bits (population count)
 // Uses parallel bit counting algorithm (Brian Kernighan / SWAR)
@@ -69,10 +67,10 @@ let __popcount(x: Int64): Int64 =
     let mask2 = 3689348814741910323 in
     let mask3 = 1085102592571150095 in
     let mult = 72340172838076673 in
-    let x = x - Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(x, 1), mask1) in
-    let x = Stdlib.Int64.bitwiseAnd(x, mask2) + Stdlib.Int64.bitwiseAnd(Stdlib.Int64.shiftRight(x, 2), mask2) in
-    let x = Stdlib.Int64.bitwiseAnd(x + Stdlib.Int64.shiftRight(x, 4), mask3) in
-    Stdlib.Int64.shiftRight(x * mult, 56)
+    let x = x - Stdlib.Int64.__bitwiseAnd(Stdlib.Int64.__shiftRight(x, 1), mask1) in
+    let x = Stdlib.Int64.__bitwiseAnd(x, mask2) + Stdlib.Int64.__bitwiseAnd(Stdlib.Int64.__shiftRight(x, 2), mask2) in
+    let x = Stdlib.Int64.__bitwiseAnd(x + Stdlib.Int64.__shiftRight(x, 4), mask3) in
+    Stdlib.Int64.__shiftRight(x * mult, 56)
 
 // Convert a single digit (0L-9L) to its string representation
 let __digitToString(n: Int64): String =
@@ -93,7 +91,7 @@ let __digitToString(n: Int64): String =
 // The digits are written into one buffer from the end. A 64-bit division is a library call
 // on 32-bit ARM, so it is done once per nine digits; within those, x / 10 is a multiply and
 // a shift. Digits are ASCII and therefore already closed under NFC.
-let toString(n: Int64): String =
+let __toString(n: Int64): String =
     if n >= 0 && n < 10 then Stdlib.Int64.__digitToString(n)
     else if n == -9223372036854775808 then "-9223372036854775808"
     else
@@ -127,17 +125,17 @@ let __writeDigits(ptr: RawPtr, n: Int64, last: Int64): Int64 =
 let __writeNineDigits(ptr: RawPtr, n: Int64, at: Int64, left: Int64): Int64 =
     if left == 0 then at
     else
-        let quotient = Stdlib.Int64.shiftRight(n * 3435973837, 35) in
+        let quotient = Stdlib.Int64.__shiftRight(n * 3435973837, 35) in
         let _ = __raw_write_byte(ptr, at, 48 + n - quotient * 10) in
         Stdlib.Int64.__writeNineDigits(ptr, quotient, at - 1, left - 1)
 
 let __writeSmallDigits(ptr: RawPtr, n: Int64, at: Int64): Int64 =
-    let quotient = Stdlib.Int64.shiftRight(n * 3435973837, 35) in
+    let quotient = Stdlib.Int64.__shiftRight(n * 3435973837, 35) in
     let _ = __raw_write_byte(ptr, at, 48 + n - quotient * 10) in
     if quotient == 0 then at else Stdlib.Int64.__writeSmallDigits(ptr, quotient, at - 1)
 
 // Sum all integers in a list
-let sum(list: List<Int64>): Int64 =
+let __sum(list: List<Int64>): Int64 =
     Stdlib.List.fold(list, 0, fun(acc, x) -> acc + x)
 
 let __fromIntUnchecked(value: BigInt): Int64 =
@@ -171,3 +169,11 @@ let fromInt128(value: Int128): Stdlib.Option.Option<Int64> =
     if Stdlib.Int128.__high(value) == signExtension then Some(low) else None
 let fromUInt128(value: UInt128): Stdlib.Option.Option<Int64> =
     if Stdlib.UInt128.__high(value) == 0u64 then Stdlib.Int64.fromUInt64(Stdlib.UInt128.__low(value)) else None
+
+// The pinned traits use the native word operations directly.
+let __bitwiseAnd(a: Int64, b: Int64): Int64 = a & b
+let __bitwiseOr(a: Int64, b: Int64): Int64 = a | b
+let __bitwiseXor(a: Int64, b: Int64): Int64 = a ^ b
+let __shiftLeft(a: Int64, b: Int64): Int64 = a << b
+let __shiftRight(a: Int64, b: Int64): Int64 = a >> b
+let __bitwiseNot(a: Int64): Int64 = ~a

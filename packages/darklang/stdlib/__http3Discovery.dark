@@ -12,7 +12,7 @@ let allowedAddress(trusted: Bool, address: List<Int64>): Bool =
                 else if ipv6 then Stdlib.__HttpConnect.checkGuest6(address) else Stdlib.__HttpConnect.checkGuest4(address) in
   Stdlib.Result.isOk(checked)
 
-let __addresses(addresses: List<List<Int64>>, port: Int64, origin: String, roots: List<Blob>, trusted: Bool, deadline: Int64, remaining: Int64): Stdlib.Option.Option<Stdlib.__QuicClient.Ready> =
+let __addresses(addresses: List<List<Int64>>, port: Int64, origin: String, roots: List<Bytes>, trusted: Bool, deadline: Int64, remaining: Int64): Stdlib.Option.Option<Stdlib.__QuicClient.Ready> =
   match addresses with
   | [] -> None
   | address :: rest ->
@@ -32,7 +32,7 @@ let __addresses(addresses: List<List<Int64>>, port: Int64, origin: String, roots
 let __resolved(host: String, kind: Int64): List<List<Int64>> =
   match Stdlib.__DnsWire.resolve(host, kind) with | Ok(addresses) -> addresses | Error(_) -> []
 
-let __services(services: List<Stdlib.__HttpsService.Service>, origin: String, roots: List<Blob>, trusted: Bool, deadline: Int64, remaining: Int64): Stdlib.Option.Option<Stdlib.__QuicClient.Ready> =
+let __services(services: List<Stdlib.__HttpsService.Service>, origin: String, roots: List<Bytes>, trusted: Bool, deadline: Int64, remaining: Int64): Stdlib.Option.Option<Stdlib.__QuicClient.Ready> =
   match services with
   | [] -> None
   | service :: rest ->
@@ -55,13 +55,13 @@ let __services(services: List<Stdlib.__HttpsService.Service>, origin: String, ro
 
 // Only parsed advertisements admit QUIC. TLS always uses the URL's host,
 // even when the service target or port differs from the original authority.
-let connect(services: List<Stdlib.__HttpsService.Service>, origin: String, roots: List<Blob>, trusted: Bool): Stdlib.Option.Option<Stdlib.__QuicClient.Ready> =
+let connect(services: List<Stdlib.__HttpsService.Service>, origin: String, roots: List<Bytes>, trusted: Bool): Stdlib.Option.Option<Stdlib.__QuicClient.Ready> =
   if Stdlib.Bool.not(Stdlib.__Http3Discovery.allowedHost(trusted, origin)) then None
   else match Stdlib.__Network.monotonicMillis() with
   | Error(_) -> None
   | Ok(now) -> Stdlib.__Http3Discovery.__services(Stdlib.List.sortBy(services, fun service -> service.priority), origin, roots, trusted, now + 5000, 3)
 
-let discover(url: Stdlib.__HttpWire.Url, roots: List<Blob>, trusted: Bool): Stdlib.Option.Option<Stdlib.__QuicClient.Ready> =
+let discover(url: Stdlib.__HttpWire.Url, roots: List<Bytes>, trusted: Bool): Stdlib.Option.Option<Stdlib.__QuicClient.Ready> =
   if url.scheme != "https" || Stdlib.Bool.not(Stdlib.__Http3Discovery.allowedHost(trusted, url.host)) ||
     Stdlib.Option.isSome(Stdlib.__DnsWire.ipv4(url.host)) || Stdlib.Option.isSome(Stdlib.__DnsWire.ipv6(url.host)) then None
   else match Stdlib.__HttpsDns.discover(url.host, url.port) with

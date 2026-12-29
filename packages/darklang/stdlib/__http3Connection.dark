@@ -2,12 +2,12 @@
 module Darklang.Stdlib.__Http3Connection
 
 type State = { wire: Stdlib.__Http3.State, next: Int64 }
-type Request = { method: String, fields: List<(String * String)>, body: Blob }
+type Request = { method: String, fields: List<(String * String)>, body: Bytes }
 type Pending = { index: Int64, request: Stdlib.__Http3Connection.Request }
 type Active = {
   index: Int64, id: Int64, request: Stdlib.__Http3Connection.Request,
   message: Stdlib.__Http3Message.State, head: Stdlib.Option.Option<Stdlib.__Http2Fields.ResponseHead>,
-  bytes: Blob, offset: Int64, position: Int64, blocks: List<Blob>
+  bytes: Bytes, offset: Int64, position: Int64, blocks: List<Bytes>
 }
 type Outcome = { index: Int64, response: Stdlib.Result.Result<Stdlib.HttpClient.__Received, String> }
 type Work = { connection: Stdlib.__Http3Connection.State, waiting: List<Stdlib.__Http3Connection.Pending>, active: List<Stdlib.__Http3Connection.Active>, completed: List<Stdlib.__Http3Connection.Outcome>, total: Int64 }
@@ -23,7 +23,7 @@ let __wire(work: Stdlib.__Http3Connection.Work, wire: Stdlib.__Http3.State): Std
   { work with connection = { work.connection with wire = { wire with stream = work.connection.wire.stream } } }
 
 let __done(work: Stdlib.__Http3Connection.Work, stream: Stdlib.__Http3Connection.Active, response: Stdlib.Result.Result<Stdlib.HttpClient.__Received, String>): Stdlib.__Http3Connection.Work =
-  { work with active = Stdlib.List.filter(work.active, fun current -> current.id != stream.id), completed = Stdlib.List.push(work.completed, Stdlib.__Http3Connection.Outcome { index = stream.index, response = response }) }
+  { work with active = Stdlib.List.filter(work.active, fun current -> current.id != stream.id), completed = Stdlib.List.prepend(work.completed, Stdlib.__Http3Connection.Outcome { index = stream.index, response = response }) }
 
 let __stop(work: Stdlib.__Http3Connection.Work, stream: Stdlib.__Http3Connection.Active, code: Int64): Stdlib.Result.Result<Stdlib.__Http3Connection.Work, String> =
   Stdlib.__Http3.__stopOutput(work.connection.wire, stream.id, code) |> Stdlib.Result.map(fun wire ->
@@ -51,9 +51,9 @@ let __sendRound(streams: List<Stdlib.__Http3Connection.Active>, work: Stdlib.__H
   | stream :: rest ->
     if Stdlib.Option.isSome(stream.head) then Stdlib.__Http3Connection.__sendRound(rest, work)
     else
-      let remaining = Stdlib.Blob.__byteLength(stream.request.body) - stream.position in
+      let remaining = Stdlib.__Bytes.__byteLength(stream.request.body) - stream.position in
       let prepared =
-        if stream.offset < Stdlib.Blob.__byteLength(stream.bytes) || remaining == 0 then Ok(stream)
+        if stream.offset < Stdlib.__Bytes.__byteLength(stream.bytes) || remaining == 0 then Ok(stream)
         else
           let size = if remaining > 896 then 896 else remaining in
           Stdlib.__Http3Wire.serialize(0, Stdlib.__Http2Wire.__slice(stream.request.body, stream.position, size)) |> Stdlib.Result.map(fun bytes ->
@@ -61,11 +61,11 @@ let __sendRound(streams: List<Stdlib.__Http3Connection.Active>, work: Stdlib.__H
       prepared |> Stdlib.Result.andThen(fun stream ->
         let wire = { work.connection.wire with stream = stream.id, message = stream.message } in
         let credit = Stdlib.__Http3.sendCredit(wire) in
-        let remaining = Stdlib.Blob.__byteLength(stream.bytes) - stream.offset in
+        let remaining = Stdlib.__Bytes.__byteLength(stream.bytes) - stream.offset in
         let size = if remaining < credit then remaining else credit in
         if size <= 0 then Stdlib.__Http3Connection.__sendRound(rest, Stdlib.__Http3Connection.__replace(work, stream))
         else
-          let finished = stream.position == Stdlib.Blob.__byteLength(stream.request.body) && size == remaining in
+          let finished = stream.position == Stdlib.__Bytes.__byteLength(stream.request.body) && size == remaining in
           Stdlib.__Http3.write(wire, Stdlib.__Http2Wire.__slice(stream.bytes, stream.offset, size), finished) |> Stdlib.Result.andThen(fun wire ->
             let work = Stdlib.__Http3Connection.__replace(Stdlib.__Http3Connection.__wire(work, wire), { stream with offset = stream.offset + size }) in
             Stdlib.__Http3Connection.__sendRound(rest, work)))
@@ -73,7 +73,7 @@ let __sendRound(streams: List<Stdlib.__Http3Connection.Active>, work: Stdlib.__H
 let __events(stream: Stdlib.__Http3Connection.Active, events: List<Stdlib.__Http3Message.Event>): Stdlib.__Http3Connection.Active =
   Stdlib.List.fold(events, stream, fun(stream, event) -> match event with
     | ResponseHead(head) -> if head.status >= 200 then { stream with head = Some(head) } else stream
-    | BodyChunk(bytes) -> { stream with blocks = Stdlib.List.push(stream.blocks, bytes) }
+    | BodyChunk(bytes) -> { stream with blocks = Stdlib.List.prepend(stream.blocks, bytes) }
     | _ -> stream)
 
 let __drain(streams: List<Stdlib.__Http3Connection.Active>, work: Stdlib.__Http3Connection.Work): Stdlib.Result.Result<Stdlib.__Http3Connection.Work, String> =
@@ -103,7 +103,7 @@ let __drain(streams: List<Stdlib.__Http3Connection.Active>, work: Stdlib.__Http3
       | Error(failure) -> Error(Stdlib.__Http3.__reportFailure(failure))
       | Ok(received) ->
         let stream = Stdlib.__Http3Connection.__events({ stream with message = received.state.message }, received.events) in
-        let added = Stdlib.List.fold(received.events, 0, fun(total, event) -> match event with | BodyChunk(bytes) -> total + Stdlib.Blob.__byteLength(bytes) | _ -> total) in
+        let added = Stdlib.List.fold(received.events, 0, fun(total, event) -> match event with | BodyChunk(bytes) -> total + Stdlib.__Bytes.__byteLength(bytes) | _ -> total) in
         let work = { Stdlib.__Http3Connection.__wire(work, received.state) with total = work.total + added } in
         if work.total > 104857600 then Error("HTTP/3 batch response body limit exceeded")
         else if Stdlib.Bool.not(received.finished) then Stdlib.__Http3Connection.__drain(rest, Stdlib.__Http3Connection.__replace(work, stream))
@@ -111,7 +111,7 @@ let __drain(streams: List<Stdlib.__Http3Connection.Active>, work: Stdlib.__Http3
         | None -> Error("HTTP/3 stream ended without final response")
         | Some(head) ->
           Stdlib.__Http3Connection.__stop(work, stream, 256) |> Stdlib.Result.andThen(fun work ->
-            let response = Stdlib.HttpClient.__Received { statusCode = head.status, headers = head.headers, body = Stdlib.Blob.concat(Stdlib.List.reverse(stream.blocks)) } in
+            let response = Stdlib.HttpClient.__Received { statusCode = head.status, headers = head.headers, body = Stdlib.__Bytes.concat(Stdlib.List.reverse(stream.blocks)) } in
             Stdlib.__Http3Connection.__drain(rest, Stdlib.__Http3Connection.__done(work, stream, Ok(response))))
 
 let __run(work: Stdlib.__Http3Connection.Work): Stdlib.Result.Result<Stdlib.__Http3Connection.Batch, String> =
@@ -119,7 +119,7 @@ let __run(work: Stdlib.__Http3Connection.Work): Stdlib.Result.Result<Stdlib.__Ht
     let work = Stdlib.__Http3Connection.__wire(work, wire) in
     let work = if Stdlib.Option.isNone(wire.uni.control.goAway) then work else
       { work with waiting = [], completed = Stdlib.List.fold(work.waiting, work.completed, fun(completed, pending) ->
-        Stdlib.List.push(completed, Stdlib.__Http3Connection.Outcome { index = pending.index, response = Error("HTTP/3 connection is draining") })) } in
+        Stdlib.List.prepend(completed, Stdlib.__Http3Connection.Outcome { index = pending.index, response = Error("HTTP/3 connection is draining") })) } in
     Stdlib.__Http3Connection.__drain(work.active, work) |> Stdlib.Result.andThen(Stdlib.__Http3Connection.__admit) |> Stdlib.Result.andThen(fun work ->
       if work.active == [] && work.waiting == [] then
         Stdlib.__QuicConnection.flush(work.connection.wire.connection) |> Stdlib.Result.map(fun connection ->
@@ -134,7 +134,7 @@ let __run(work: Stdlib.__Http3Connection.Work): Stdlib.Result.Result<Stdlib.__Ht
 
 let requestMany(state: Stdlib.__Http3Connection.State, requests: List<Stdlib.__Http3Connection.Request>): Stdlib.Result.Result<Stdlib.__Http3Connection.Batch, String> =
   let length = Stdlib.Int64.__fromIntUnchecked(Stdlib.List.__lengthInt(requests)) in
-  let size = Stdlib.List.fold(requests, 0, fun(total, request) -> total + Stdlib.Blob.__byteLength(request.body)) in
+  let size = Stdlib.List.fold(requests, 0, fun(total, request) -> total + Stdlib.__Bytes.__byteLength(request.body)) in
   if length > 32 || size > 104857600 || state.next / 4 + length > 1024 then Error("HTTP/3 batch exceeds bounded owner profile")
   else match Stdlib.__Network.monotonicMillis() with
   | Error(_) -> Error("HTTP/3 clock failed")

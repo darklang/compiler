@@ -5,41 +5,41 @@ Stdlib.__HttpWire.parseUrl("https://[::1]:8443?x=1#drop") |> Stdlib.Result.map (
 Stdlib.__HttpWire.parseUrl("http://example.com:99999/") = Error("Invalid URL port")
 Stdlib.__HttpWire.parseUrl("http://example.com/a%GG") = Error("Invalid URL")
 
-Stdlib.__HttpWire.parseResponse("GET", false, (Stdlib.String.toBlob("HTTP/1.1 200 OK\r\nContent-Length: 5\r\nX-A: one\r\nX-A: two\r\n\r\nhelloNEXT"))) |> Stdlib.Result.map (fun response -> (response.statusCode, response.headers, Stdlib.Blob.toHex(response.body), Stdlib.Blob.toHex(response.remaining))) = Ok ((200s64, [("Content-Length", "5"), ("X-A", "one"), ("X-A", "two")], "68656C6C6F", "4E455854"))
-Stdlib.__HttpWire.parseResponse("GET", false, (Stdlib.String.toBlob("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nhello\r\n0\r\n\r\n"))) |> Stdlib.Result.map (fun response -> Stdlib.Blob.toHex(response.body)) = Ok("68656C6C6F")
-Stdlib.__HttpWire.parseResponse("GET", false, (Stdlib.String.toBlob("HTTP/1.1 200 OK\r\nContent-Length: 5\r\nTransfer-Encoding: chunked\r\n\r\n"))) = Error (Stdlib.__HttpWire.ParseError.Invalid("Ambiguous body framing"))
-Stdlib.__HttpWire.parseResponse("GET", false, (Stdlib.String.toBlob("HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nhel"))) = Error(Stdlib.__HttpWire.ParseError.Incomplete)
-Stdlib.__HttpWire.parseResponse("GET", false, (Stdlib.String.toBlob("HTTP/1.1 204 No Content\r\nContent-Length: 5\r\nTransfer-Encoding: chunked\r\n\r\n"))) = Error (Stdlib.__HttpWire.ParseError.Invalid("Ambiguous body framing"))
-Stdlib.__HttpWire.parseRequest (Stdlib.String.toBlob("POST /upload?x=1 HTTP/1.1\r\nHost: example.com\r\nContent-Length: 3\r\n\r\nabcNEXT")) |> Stdlib.Result.map (fun request -> (request.method, request.target, Stdlib.Blob.toHex(request.body), Stdlib.Blob.toHex(request.remaining))) = Ok (("POST", "/upload?x=1", "616263", "4E455854"))
-Stdlib.__HttpWire.parseRequest (Stdlib.String.toBlob("GET / HTTP/1.1\r\n\r\n")) = Error (Stdlib.__HttpWire.ParseError.Invalid("Missing Host header"))
-Stdlib.__HttpWire.parseRequest (Stdlib.String.toBlob("POST / HTTP/1.1\r\nHost: a\r\nContent-Length: 3\r\nTransfer-Encoding: chunked\r\n\r\n")) = Error (Stdlib.__HttpWire.ParseError.Invalid("Ambiguous body framing"))
-Stdlib.__HttpWire.parseUrl("http://example.com/upload") |> Stdlib.Result.andThen (fun url -> Stdlib.__HttpWire.serializeRequest("POST", url, [("X-A", "one")], (Stdlib.String.toBlob("abc")))) |> Stdlib.Result.map(Stdlib.Blob.toHex) = Ok("504F5354202F75706C6F616420485454502F312E310D0A486F73743A206578616D706C652E636F6D0D0A582D413A206F6E650D0A436F6E74656E742D4C656E6774683A20330D0A0D0A616263")
-Stdlib.__HttpWire.serializeResponse(201s64, [("X-A", "one")], (Stdlib.String.toBlob("ok"))) |> Stdlib.Result.map (fun rest -> Stdlib.__HttpWire.parseResponse("GET", false, rest)) |> Stdlib.Result.map (fun result -> Stdlib.Result.map(result, (fun response -> (response.statusCode, Stdlib.Blob.toHex(response.body))))) = Ok (Ok ((201s64, "6F6B")))
-Stdlib.__HttpWire.serializeResponse(200s64, [("X-A", "hi\r\nInjected: yes")], Stdlib.Blob.empty) = Error("Invalid HTTP header value")
-Stdlib.__HttpWire.parseRequest (Stdlib.String.toBlob("GET / HTTP/1.1\r\nHost: a\r\nHost: b\r\n\r\n")) = Error (Stdlib.__HttpWire.ParseError.Invalid("Duplicate Host header"))
-Stdlib.__HttpWire.parseRequest (Stdlib.String.toBlob("GET / HTTP/1.1\r\nHost: \r\n\r\n")) = Error (Stdlib.__HttpWire.ParseError.Invalid("Empty Host header"))
-Stdlib.__HttpWire.serializeResponse(204s64, [], Stdlib.Blob.empty) |> Stdlib.Result.map(Stdlib.Blob.toHex) = Ok("485454502F312E3120323034204E6F20436F6E74656E740D0A0D0A")
+Stdlib.__HttpWire.parseResponse("GET", false, (Stdlib.Utf8.encode("HTTP/1.1 200 OK\r\nContent-Length: 5\r\nX-A: one\r\nX-A: two\r\n\r\nhelloNEXT"))) |> Stdlib.Result.map (fun response -> (response.statusCode, response.headers, Stdlib.Base16.encode(response.body), Stdlib.Base16.encode(response.remaining))) = Ok ((200s64, [("Content-Length", "5"), ("X-A", "one"), ("X-A", "two")], "68656C6C6F", "4E455854"))
+Stdlib.__HttpWire.parseResponse("GET", false, (Stdlib.Utf8.encode("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nhello\r\n0\r\n\r\n"))) |> Stdlib.Result.map (fun response -> Stdlib.Base16.encode(response.body)) = Ok("68656C6C6F")
+Stdlib.__HttpWire.parseResponse("GET", false, (Stdlib.Utf8.encode("HTTP/1.1 200 OK\r\nContent-Length: 5\r\nTransfer-Encoding: chunked\r\n\r\n"))) = Error (Stdlib.__HttpWire.ParseError.Invalid("Ambiguous body framing"))
+Stdlib.__HttpWire.parseResponse("GET", false, (Stdlib.Utf8.encode("HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nhel"))) = Error(Stdlib.__HttpWire.ParseError.Incomplete)
+Stdlib.__HttpWire.parseResponse("GET", false, (Stdlib.Utf8.encode("HTTP/1.1 204 No Content\r\nContent-Length: 5\r\nTransfer-Encoding: chunked\r\n\r\n"))) = Error (Stdlib.__HttpWire.ParseError.Invalid("Ambiguous body framing"))
+Stdlib.__HttpWire.parseRequest (Stdlib.Utf8.encode("POST /upload?x=1 HTTP/1.1\r\nHost: example.com\r\nContent-Length: 3\r\n\r\nabcNEXT")) |> Stdlib.Result.map (fun request -> (request.method, request.target, Stdlib.Base16.encode(request.body), Stdlib.Base16.encode(request.remaining))) = Ok (("POST", "/upload?x=1", "616263", "4E455854"))
+Stdlib.__HttpWire.parseRequest (Stdlib.Utf8.encode("GET / HTTP/1.1\r\n\r\n")) = Error (Stdlib.__HttpWire.ParseError.Invalid("Missing Host header"))
+Stdlib.__HttpWire.parseRequest (Stdlib.Utf8.encode("POST / HTTP/1.1\r\nHost: a\r\nContent-Length: 3\r\nTransfer-Encoding: chunked\r\n\r\n")) = Error (Stdlib.__HttpWire.ParseError.Invalid("Ambiguous body framing"))
+Stdlib.__HttpWire.parseUrl("http://example.com/upload") |> Stdlib.Result.andThen (fun url -> Stdlib.__HttpWire.serializeRequest("POST", url, [("X-A", "one")], (Stdlib.Utf8.encode("abc")))) |> Stdlib.Result.map(Stdlib.Base16.encode) = Ok("504F5354202F75706C6F616420485454502F312E310D0A486F73743A206578616D706C652E636F6D0D0A582D413A206F6E650D0A436F6E74656E742D4C656E6774683A20330D0A0D0A616263")
+Stdlib.__HttpWire.serializeResponse(201s64, [("X-A", "one")], (Stdlib.Utf8.encode("ok"))) |> Stdlib.Result.map (fun rest -> Stdlib.__HttpWire.parseResponse("GET", false, rest)) |> Stdlib.Result.map (fun result -> Stdlib.Result.map(result, (fun response -> (response.statusCode, Stdlib.Base16.encode(response.body))))) = Ok (Ok ((201s64, "6F6B")))
+Stdlib.__HttpWire.serializeResponse(200s64, [("X-A", "hi\r\nInjected: yes")], Stdlib.Bytes.empty) = Error("Invalid HTTP header value")
+Stdlib.__HttpWire.parseRequest (Stdlib.Utf8.encode("GET / HTTP/1.1\r\nHost: a\r\nHost: b\r\n\r\n")) = Error (Stdlib.__HttpWire.ParseError.Invalid("Duplicate Host header"))
+Stdlib.__HttpWire.parseRequest (Stdlib.Utf8.encode("GET / HTTP/1.1\r\nHost: \r\n\r\n")) = Error (Stdlib.__HttpWire.ParseError.Invalid("Empty Host header"))
+Stdlib.__HttpWire.serializeResponse(204s64, [], Stdlib.Bytes.empty) |> Stdlib.Result.map(Stdlib.Base16.encode) = Ok("485454502F312E3120323034204E6F20436F6E74656E740D0A0D0A")
 Stdlib.__HttpWire.parseUrl("http://[::garbage]/") = Error("Invalid URL host")
 Stdlib.__HttpWire.parseUrl("http://bad..host/") = Error("Invalid URL host")
 
 (match Stdlib.__HttpWire.parseResponseHead("GET",
-       (Stdlib.String.toBlob("HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nhe"))) with
+       (Stdlib.Utf8.encode("HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nhe"))) with
  | Error(error) -> Error(error)
- | Ok(head) -> Ok ((head.statusCode, head.mode, Stdlib.Blob.toHex(head.remaining))))
+ | Ok(head) -> Ok ((head.statusCode, head.mode, Stdlib.Base16.encode(head.remaining))))
   = Ok ((200s64, Stdlib.__HttpWire.ResponseBodyMode.Fixed(5s64), "6865"))
 
 (Stdlib.__HttpWire.parseResponseHead("GET",
-   (Stdlib.String.toBlob("HTTP/1.1 200 OK\r\nContent-Length: 5\r\nTransfer-Encoding: chunked\r\n\r\n")))
+   (Stdlib.Utf8.encode("HTTP/1.1 200 OK\r\nContent-Length: 5\r\nTransfer-Encoding: chunked\r\n\r\n")))
  |> Stdlib.Result.map (fun head -> head.mode))
   = Error (Stdlib.__HttpWire.ParseError.Invalid("Ambiguous body framing"))
 
 // Where a response ends, from its head: -1 head incomplete, -2 only at close, -3 chunked
-Stdlib.__HttpWire.__responseEnd("GET", (Stdlib.String.toBlob("HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nhel")), 0s64, 0s64) = 43s64
-Stdlib.__HttpWire.__responseEnd("GET", (Stdlib.String.toBlob("HTTP/1.1 100 Continue\r\n\r\nHTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nhi")), 0s64, 0s64) = 65s64
-Stdlib.__HttpWire.__responseEnd("HEAD", (Stdlib.String.toBlob("HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\n")), 0s64, 0s64) = 38s64
-Stdlib.__HttpWire.__responseEnd("GET", (Stdlib.String.toBlob("HTTP/1.1 200 OK\r\nContent-")), 0s64, 0s64) = -1s64
-Stdlib.__HttpWire.__responseEnd("GET", (Stdlib.String.toBlob("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nhel")), 0s64, 0s64) = -3s64
-Stdlib.__HttpWire.__responseEnd("GET", (Stdlib.String.toBlob("HTTP/1.1 200 OK\r\n\r\nuntil close")), 0s64, 0s64) = -2s64
-Stdlib.__HttpWire.__responseEnd("GET", (Stdlib.String.toBlob("HTTP/1.1 101 Switching Protocols\r\n\r\n")), 0s64, 0s64) = -2s64
-Stdlib.__Tls13Client.__endsWithBlankLine([ Stdlib.String.toBlob("\n"), Stdlib.String.toBlob("0\r\n\r"), Stdlib.String.toBlob("hello\r\n") ]) = true
-Stdlib.__Tls13Client.__endsWithBlankLine([ Stdlib.String.toBlob("5\r\nhello\r\n") ]) = false
+Stdlib.__HttpWire.__responseEnd("GET", (Stdlib.Utf8.encode("HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nhel")), 0s64, 0s64) = 43s64
+Stdlib.__HttpWire.__responseEnd("GET", (Stdlib.Utf8.encode("HTTP/1.1 100 Continue\r\n\r\nHTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nhi")), 0s64, 0s64) = 65s64
+Stdlib.__HttpWire.__responseEnd("HEAD", (Stdlib.Utf8.encode("HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\n")), 0s64, 0s64) = 38s64
+Stdlib.__HttpWire.__responseEnd("GET", (Stdlib.Utf8.encode("HTTP/1.1 200 OK\r\nContent-")), 0s64, 0s64) = -1s64
+Stdlib.__HttpWire.__responseEnd("GET", (Stdlib.Utf8.encode("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nhel")), 0s64, 0s64) = -3s64
+Stdlib.__HttpWire.__responseEnd("GET", (Stdlib.Utf8.encode("HTTP/1.1 200 OK\r\n\r\nuntil close")), 0s64, 0s64) = -2s64
+Stdlib.__HttpWire.__responseEnd("GET", (Stdlib.Utf8.encode("HTTP/1.1 101 Switching Protocols\r\n\r\n")), 0s64, 0s64) = -2s64
+Stdlib.__Tls13Client.__endsWithBlankLine([ Stdlib.Utf8.encode("\n"), Stdlib.Utf8.encode("0\r\n\r"), Stdlib.Utf8.encode("hello\r\n") ]) = true
+Stdlib.__Tls13Client.__endsWithBlankLine([ Stdlib.Utf8.encode("5\r\nhello\r\n") ]) = false

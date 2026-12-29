@@ -63,7 +63,7 @@ layoutStatementsInArm (Some(1s64)) = stdout="some\n2\n"
 let layoutStatementsInLambda (xs: List<Int64>): Unit =
   xs |> Stdlib.List.iter (fun x ->
     let doubled = x * 2s64
-    Stdlib.printLine (Stdlib.Int64.toString(doubled))
+    Stdlib.printLine (Stdlib.display(doubled))
     Stdlib.printLine("-"))
 layoutStatementsInLambda([1s64, 2s64]) = stdout="2\n-\n4\n-\n"
 
@@ -128,7 +128,7 @@ let nestedVariantArm (o: Option<Stdlib.AltJson.Json>) : Int64 =
 // Stdlib.Result.mapError takes the result first, as every other Result and
 // Option combinator does; it took the function first.
 (Error("e")) |> Stdlib.Result.mapError (fun err -> err + "!") = Error("e!")
-Stdlib.Result.mapError((Ok(4s64)), (fun x -> Stdlib.Int64.divide(x, 2s64))) = Ok(4s64)
+Stdlib.Result.mapError((Ok(4s64)), (fun x -> Stdlib.Divide.divide(x, 2s64))) = Ok(4s64)
 
 // An arm's body holds a match after a let: the outer match's later arms are
 // still the outer match's (the body is parenthesized wherever the nested
@@ -150,4 +150,4 @@ let armBodyWithLaterMatch (json: Stdlib.AltJson.Json): Int64 =
 let spacedMinus (parts: List<String>) : Int64 =
   Stdlib.List.length(parts) - 1s64
 [spacedMinus(["a", "b"]), spacedMinus([])] = [1s64, -1s64]
-Stdlib.Int64.add(1s64, -1s64) = 0s64
+Stdlib.Add.add(1s64, -1s64) = 0s64

@@ -1,12 +1,12 @@
 // http3_critical_failures.e2e - Critical-stream failures retain protocol scope and exact wire codes.
 let signature (failure: Stdlib.__Http3Wire.Failure) : Stdlib.Option.Option<(Stdlib.__Http3Wire.Scope * Int64)> = Some ((failure.scope, failure.code))
 let control (hex: String) : Stdlib.Option.Option<(Stdlib.__Http3Wire.Scope * Int64)> =
-  let bytes = Stdlib.Blob.fromHex(hex) |> Stdlib.Result.withDefault(Stdlib.Blob.empty) in
+  let bytes = Stdlib.Base16.decode(hex) |> Stdlib.Result.withDefault(Stdlib.Bytes.empty) in
   match Stdlib.__Http3Control.feed((Stdlib.__Http3Control.create(true)), bytes) with
   | Error(failure) -> signature(failure)
   | Ok(_) -> None
 let uni (fromServer: Bool) (hex: String) (finished: Bool) (reset: Bool) : Stdlib.Option.Option<(Stdlib.__Http3Wire.Scope * Int64)> =
-  let bytes = Stdlib.Blob.fromHex(hex) |> Stdlib.Result.withDefault(Stdlib.Blob.empty) in
+  let bytes = Stdlib.Base16.decode(hex) |> Stdlib.Result.withDefault(Stdlib.Bytes.empty) in
   match Stdlib.__Http3Uni.receive((Stdlib.__Http3Uni.create(fromServer)), (if fromServer then 3s64 else 2s64), bytes, finished, reset) with
   | Error(failure) -> signature(failure)
   | Ok(_) -> None

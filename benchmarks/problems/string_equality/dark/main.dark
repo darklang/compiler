@@ -39,7 +39,7 @@ let benchmarkArg (index: Int64) : Int64 =
     | Error(message) -> Builtin.crash(message)
 
 let iterations = benchmarkArg(0s64) in
-let token = Stdlib.Int64.toString (benchmarkArg(1s64)) in
+let token = Stdlib.display (benchmarkArg(1s64)) in
 let shortLeft = "ab" + token + "cd" in
 let shortEqual = "a" + "b" + token + "cd" in
 let shortLengthMismatch = "ab" + token + "cdx" in
@@ -54,5 +54,5 @@ let longLengthMismatch = "prefix:" + token + ":" + longMiddle + ":suffix!" in
 let longFirstMismatch = "xrefix:" + token + ":" + longMiddle + ":suffix" in
 let longLastMismatch = "prefix:" + token + ":" + longMiddle + ":suffiy" in
 Builtin.printLine (
-    Stdlib.Int64.toString (
+    Stdlib.display (
         runApi(iterations, longLeft, longEqual, longLengthMismatch, longFirstMismatch, longLastMismatch, (runOperator(iterations, shortLeft, shortEqual, shortLengthMismatch, shortFirstMismatch, shortLastMismatch, 0s64)))))

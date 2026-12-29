@@ -1,59 +1,59 @@
-Stdlib.UInt128.max(5u128, 6u128) = 6u128
-Stdlib.UInt128.max(10u128, 1u128) = 10u128
+Stdlib.max(5u128, 6u128) = 6u128
+Stdlib.max(10u128, 1u128) = 10u128
 
-Stdlib.UInt128.min(5u128, 6u128) = 5u128
-Stdlib.UInt128.min(10u128, 10u128) = 10u128
-Stdlib.UInt128.min(340282366920938463463374607431768211455u128, 0u128) = 0u128
+Stdlib.min(5u128, 6u128) = 5u128
+Stdlib.min(10u128, 10u128) = 10u128
+Stdlib.min(340282366920938463463374607431768211455u128, 0u128) = 0u128
 
-Stdlib.UInt128.clamp(1u128, 2u128, 1u128) = 1u128
-Stdlib.UInt128.clamp(3u128, 0u128, 2u128) = 2u128
-Stdlib.UInt128.clamp(100u128, 0u128, 0u128) = 0u128
-Stdlib.UInt128.clamp(100u128, 1u128, 0u128) = 1u128
+Stdlib.clamp(1u128, 2u128, 1u128) = 1u128
+Stdlib.clamp(3u128, 0u128, 2u128) = 2u128
+Stdlib.clamp(100u128, 0u128, 0u128) = 0u128
+Stdlib.clamp(100u128, 1u128, 0u128) = 1u128
 
-Stdlib.UInt128.add(10u128, 9u128) = 19u128
-Stdlib.UInt128.add(88u128, 9u128) = 97u128
-Stdlib.UInt128.add(1u128, 0u128) = 1u128
-Stdlib.UInt128.add(55u128, 55u128) = 110u128
-Stdlib.UInt128.add(9223372036854775807u128, 2u128) = 9223372036854775809u128
+Stdlib.Add.add(10u128, 9u128) = 19u128
+Stdlib.Add.add(88u128, 9u128) = 97u128
+Stdlib.Add.add(1u128, 0u128) = 1u128
+Stdlib.Add.add(55u128, 55u128) = 110u128
+Stdlib.Add.add(9223372036854775807u128, 2u128) = 9223372036854775809u128
 
-Stdlib.UInt128.add(170141183460469231731687303715884105726u128, 4u128) = 170141183460469231731687303715884105730u128
+Stdlib.Add.add(170141183460469231731687303715884105726u128, 4u128) = 170141183460469231731687303715884105730u128
 
-Stdlib.UInt128.add(340282366920938463463374607431768211455u128, 1u128) = 0u128
-Stdlib.UInt128.subtract(10u128, 9u128) = 1u128
-Stdlib.UInt128.subtract(88u128, 9u128) = 79u128
-Stdlib.UInt128.subtract(1u128, 0u128) = 1u128
+Stdlib.Add.add(340282366920938463463374607431768211455u128, 1u128) = 0u128
+Stdlib.Subtract.subtract(10u128, 9u128) = 1u128
+Stdlib.Subtract.subtract(88u128, 9u128) = 79u128
+Stdlib.Subtract.subtract(1u128, 0u128) = 1u128
 
-Stdlib.UInt128.multiply(8u128, 8u128) = 64u128
-Stdlib.UInt128.multiply(1u128, 0u128) = 0u128
+Stdlib.Multiply.multiply(8u128, 8u128) = 64u128
+Stdlib.Multiply.multiply(1u128, 0u128) = 0u128
 
-Stdlib.UInt128.multiply(340282366920938463463374607431768211455u128, 2u128) = 340282366920938463463374607431768211454u128
-Stdlib.UInt128.divide(10u128, 5u128) = 2u128
-Stdlib.UInt128.divide(17u128, 3u128) = 5u128
-Stdlib.UInt128.divide(0u128, 1u128) = 0u128
+Stdlib.Multiply.multiply(340282366920938463463374607431768211455u128, 2u128) = 340282366920938463463374607431768211454u128
+Stdlib.Divide.divide(10u128, 5u128) = 2u128
+Stdlib.Divide.divide(17u128, 3u128) = 5u128
+Stdlib.Divide.divide(0u128, 1u128) = 0u128
 
-Stdlib.UInt128.divide(1u128, 0u128) = error="Cannot divide by 0"
-Stdlib.UInt128.greaterThan(20u128, 1u128) = true
+Stdlib.Divide.divide(1u128, 0u128) = error="Cannot divide by 0"
+Stdlib.UInt128.__greaterThan(20u128, 1u128) = true
 
-Stdlib.UInt128.greaterThan((20u128), (170141183460469231731687303715884105727u128)) = false
+Stdlib.UInt128.__greaterThan((20u128), (170141183460469231731687303715884105727u128)) = false
 
-Stdlib.UInt128.greaterThanOrEqualTo(0u128, 1u128) = false
-Stdlib.UInt128.greaterThanOrEqualTo(1u128, 0u128) = true
-Stdlib.UInt128.greaterThanOrEqualTo(6u128, 1u128) = true
-Stdlib.UInt128.greaterThanOrEqualTo(6u128, 8u128) = false
+Stdlib.UInt128.__greaterThanOrEqualTo(0u128, 1u128) = false
+Stdlib.UInt128.__greaterThanOrEqualTo(1u128, 0u128) = true
+Stdlib.UInt128.__greaterThanOrEqualTo(6u128, 1u128) = true
+Stdlib.UInt128.__greaterThanOrEqualTo(6u128, 8u128) = false
 
-Stdlib.UInt128.lessThanOrEqualTo(6u128, 8u128) = true
-Stdlib.UInt128.lessThanOrEqualTo(10u128, 1u128) = false
-Stdlib.UInt128.lessThanOrEqualTo(0u128, 1u128) = true
-Stdlib.UInt128.lessThanOrEqualTo(1u128, 0u128) = false
+Stdlib.UInt128.__lessThanOrEqualTo(6u128, 8u128) = true
+Stdlib.UInt128.__lessThanOrEqualTo(10u128, 1u128) = false
+Stdlib.UInt128.__lessThanOrEqualTo(0u128, 1u128) = true
+Stdlib.UInt128.__lessThanOrEqualTo(1u128, 0u128) = false
 
-Stdlib.UInt128.lessThan(6u128, 8u128) = true
-Stdlib.UInt128.lessThan(10u128, 1u128) = false
-Stdlib.UInt128.lessThan(0u128, 1u128) = true
-Stdlib.UInt128.lessThan(1u128, 0u128) = false
+Stdlib.UInt128.__lessThan(6u128, 8u128) = true
+Stdlib.UInt128.__lessThan(10u128, 1u128) = false
+Stdlib.UInt128.__lessThan(0u128, 1u128) = true
+Stdlib.UInt128.__lessThan(1u128, 0u128) = false
 
-Stdlib.UInt128.toString(0u128) = "0"
-Stdlib.UInt128.toString(1u128) = "1"
-Stdlib.UInt128.toString(340282366920938463463374607431768211455u128) = "340282366920938463463374607431768211455"
+Stdlib.display(0u128) = "0"
+Stdlib.display(1u128) = "1"
+Stdlib.display(340282366920938463463374607431768211455u128) = "340282366920938463463374607431768211455"
 
 Stdlib.UInt128.mod(15u128, 5u128) = 0u128
 Stdlib.UInt128.mod(0u128, 15u128) = 0u128
@@ -61,29 +61,29 @@ Stdlib.UInt128.mod(127u128, 3u128) = 1u128
 
 Stdlib.UInt128.mod(5u128, 0u128) = error="Cannot take the remainder of a division by 0"
 
-Stdlib.UInt128.bitwiseAnd(12u128, 10u128) = 8u128
-Stdlib.UInt128.bitwiseAnd(0u128, 0u128) = 0u128
-Stdlib.UInt128.bitwiseAnd(255u128, 0u128) = 0u128
-Stdlib.UInt128.bitwiseAnd(255u128, 255u128) = 255u128
+Stdlib.BitwiseAnd.bitwiseAnd(12u128, 10u128) = 8u128
+Stdlib.BitwiseAnd.bitwiseAnd(0u128, 0u128) = 0u128
+Stdlib.BitwiseAnd.bitwiseAnd(255u128, 0u128) = 0u128
+Stdlib.BitwiseAnd.bitwiseAnd(255u128, 255u128) = 255u128
 
-Stdlib.UInt128.bitwiseOr(12u128, 10u128) = 14u128
-Stdlib.UInt128.bitwiseOr(0u128, 0u128) = 0u128
-Stdlib.UInt128.bitwiseOr(255u128, 0u128) = 255u128
+Stdlib.BitwiseOr.bitwiseOr(12u128, 10u128) = 14u128
+Stdlib.BitwiseOr.bitwiseOr(0u128, 0u128) = 0u128
+Stdlib.BitwiseOr.bitwiseOr(255u128, 0u128) = 255u128
 
-Stdlib.UInt128.bitwiseXor(12u128, 10u128) = 6u128
-Stdlib.UInt128.bitwiseXor(0u128, 0u128) = 0u128
-Stdlib.UInt128.bitwiseXor(255u128, 255u128) = 0u128
+Stdlib.BitwiseXor.bitwiseXor(12u128, 10u128) = 6u128
+Stdlib.BitwiseXor.bitwiseXor(0u128, 0u128) = 0u128
+Stdlib.BitwiseXor.bitwiseXor(255u128, 255u128) = 0u128
 
-Stdlib.UInt128.bitwiseNot(0u128) = 340282366920938463463374607431768211455u128
-Stdlib.UInt128.bitwiseNot(340282366920938463463374607431768211455u128) = 0u128
-Stdlib.UInt128.bitwiseNot(1u128) = 340282366920938463463374607431768211454u128
+Stdlib.BitwiseNot.bitwiseNot(0u128) = 340282366920938463463374607431768211455u128
+Stdlib.BitwiseNot.bitwiseNot(340282366920938463463374607431768211455u128) = 0u128
+Stdlib.BitwiseNot.bitwiseNot(1u128) = 340282366920938463463374607431768211454u128
 
-Stdlib.UInt128.shiftLeft(1u128, 2u128) = 4u128
-Stdlib.UInt128.shiftLeft(0u128, 5u128) = 0u128
-Stdlib.UInt128.shiftLeft(1u128, 0u128) = 1u128
-Stdlib.UInt128.shiftLeft(5u128, 3u128) = 40u128
+Stdlib.ShiftLeft.shiftLeft(1u128, 2u128) = 4u128
+Stdlib.ShiftLeft.shiftLeft(0u128, 5u128) = 0u128
+Stdlib.ShiftLeft.shiftLeft(1u128, 0u128) = 1u128
+Stdlib.ShiftLeft.shiftLeft(5u128, 3u128) = 40u128
 
-Stdlib.UInt128.shiftRight(8u128, 2u128) = 2u128
-Stdlib.UInt128.shiftRight(0u128, 5u128) = 0u128
-Stdlib.UInt128.shiftRight(1u128, 0u128) = 1u128
-Stdlib.UInt128.shiftRight(40u128, 3u128) = 5u128
+Stdlib.ShiftRight.shiftRight(8u128, 2u128) = 2u128
+Stdlib.ShiftRight.shiftRight(0u128, 5u128) = 0u128
+Stdlib.ShiftRight.shiftRight(1u128, 0u128) = 1u128
+Stdlib.ShiftRight.shiftRight(40u128, 3u128) = 5u128

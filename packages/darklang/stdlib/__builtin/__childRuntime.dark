@@ -27,7 +27,7 @@ let __withChildArgv(args: List<String>, vector: RawPtr, offset: Int64, fn: RawPt
             Builtin.__withChildArgv(rest, vector, offset + 8, fn))
 
 let __childStartAt(program: String, args: List<String>, inheritTerminal: Bool, slot: Int64): Int64 =
-    let allArgs = Stdlib.List.push(args, program) in
+    let allArgs = Stdlib.List.prepend(args, program) in
     let vector = __mapped_alloc(Builtin.__posixInt64(Stdlib.List.__lengthInt(allArgs) + 1z) * 8) in
     let record = Builtin.__childAddress(slot) in
     let _ = __raw_write_word(record, 16, -1) in
@@ -108,8 +108,8 @@ let runtimeChildWait(handle: BigInt, block: Bool): Stdlib.Result.Result<Stdlib.O
             if rc < 0 then Error(0 - rc)
             else if rc == 0 then Ok(None)
             else
-                let signal = Stdlib.Int64.bitwiseAnd(raw, 127) in
-                let exitCode = if signal == 0 then Stdlib.Int64.bitwiseAnd(raw / 256, 255) else 128 + signal in
+                let signal = Stdlib.Int64.__bitwiseAnd(raw, 127) in
+                let exitCode = if signal == 0 then Stdlib.Int64.__bitwiseAnd(raw / 256, 255) else 128 + signal in
                 let _ = __raw_write_word(record, 40, exitCode) in
                 Ok(Some(exitCode))
 

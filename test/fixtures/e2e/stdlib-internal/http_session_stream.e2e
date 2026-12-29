@@ -2,30 +2,30 @@
 let owner (reads: RawPtr) (writes: RawPtr) (closes: RawPtr) : Stdlib.__HttpTransport.Transport =
   let life = Stdlib.Stream.__new((fun _unit -> Some ()), (fun _unit -> Stdlib.Stream.__cellSet(closes, (Stdlib.Stream.__cellGet<Int64>(closes) + 1s64)))) in
   Stdlib.__HttpTransport.Transport { lifecycle = life, idle = fun _unit -> true, poll = fun _unit -> Ok(None),
-    pollWrite = fun bytes -> Ok (Some (Stdlib.Blob.__byteLength(bytes))), flush = fun _unit -> Ok(true),
-    read = fun _unit -> match Stdlib.Stream.__cellGet<List<Blob>>(reads) with
-      | [] -> Ok(Stdlib.Blob.empty)
+    pollWrite = fun bytes -> Ok (Some (Stdlib.__Bytes.__byteLength(bytes))), flush = fun _unit -> Ok(true),
+    read = fun _unit -> match Stdlib.Stream.__cellGet<List<Bytes>>(reads) with
+      | [] -> Ok(Stdlib.Bytes.empty)
       | first :: rest -> let _ = Stdlib.Stream.__cellSet(reads, rest) in Ok(first),
     write = fun _bytes -> let _ = Stdlib.Stream.__cellSet(writes, (Stdlib.Stream.__cellGet<Int64>(writes) + 1s64)) in Ok () }
 let check (wire: List<String>) (mode: String) : (String * Int64 * Int64) =
-  let reads = Stdlib.Stream.__cellNew (Stdlib.List.map(wire, Stdlib.String.toBlob)) in
+  let reads = Stdlib.Stream.__cellNew (Stdlib.List.map(wire, Stdlib.Utf8.encode)) in
   let writes = Stdlib.Stream.__cellNew(0s64) in
   let closes = Stdlib.Stream.__cellNew(0s64) in
   let url = match Stdlib.__HttpWire.parseUrl("http://example.com/") with | Ok(url) -> url | Error(message) -> Builtin.crash(message) in
   let now = Stdlib.__Network.monotonicMillis () |> Stdlib.Result.withDefault(0s64) in
   let pool = Stdlib.__Http1Pool.put(Stdlib.__Http1Pool.empty, url, (owner(reads, writes, closes)), now) in
-  let session = Stdlib.HttpClientSession.__createState((Stdlib.HttpClientSession.__State { cache = Stdlib.__AltSvcCache.empty, pool = pool, http2 = Stdlib.__Http2Pool.empty, http3 = Stdlib.__Http3Pool.empty, epoch = 0s64 }), true, None) in
-  let response = session.stream("GET", "http://example.com/", [], Stdlib.Blob.empty) in
+  let session = Stdlib.__HttpClientSession.__createState((Stdlib.__HttpClientSession.__State { cache = Stdlib.__AltSvcCache.empty, pool = pool, http2 = Stdlib.__Http2Pool.empty, http3 = Stdlib.__Http3Pool.empty, epoch = 0s64 }), true, None) in
+  let response = session.stream("GET", "http://example.com/", [], Stdlib.Bytes.empty) in
   let body = match response with
     | Error(_) -> "error"
     | Ok(response) ->
       let _ = if mode == "clear" then session.clear () else if mode == "closed" then session.close () else () in
       if mode == "abandon" then let _ = Stdlib.Stream.close(response.body) in "abandoned"
-      else Stdlib.Stream.toBlob(response.body) |> Stdlib.String.fromBlob |> Stdlib.Option.withDefault("decode error") in
+      else Stdlib.Stream.__toBlob(response.body) |> Stdlib.Utf8.decode |> Stdlib.Result.withDefault("decode error") in
   let before = Stdlib.Stream.__cellGet<Int64>(closes) in
   let _ = session.close () in
   let result = (body, before, Stdlib.Stream.__cellGet<Int64>(closes)) in
-  let _ = Stdlib.Stream.__cellDispose<List<Blob>>(reads) in
+  let _ = Stdlib.Stream.__cellDispose<List<Bytes>>(reads) in
   let _ = Stdlib.Stream.__cellDispose<Int64>(writes) in
   let _ = Stdlib.Stream.__cellDispose<Int64>(closes) in result
 check(["HTTP/1.1 200 OK\r\nContent-Length: 3\r\n\r\n", "abc"], "complete") = ("abc", 0s64, 1s64) // leak_check

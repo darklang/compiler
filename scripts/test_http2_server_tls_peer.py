@@ -25,16 +25,16 @@ ROOT = Path(__file__).resolve().parents[1]
 SERVER = '''// server.dark - TLS HTTP routing, bounded bodies and shutdown ownership.
 let handler (request: Stdlib.Http.Request) : Stdlib.Http.Response =
   if Stdlib.Bool.not (Stdlib.String.startsWith(request.url, "https://localhost")) then Stdlib.Http.responseWithText("wrong scheme", 500)
-  else Stdlib.Http.Response { statusCode = 200, headers = [("set-cookie", "a=1"), ("set-cookie", "b=2")], body = if Stdlib.String.endsWith(request.url, "/big") then Stdlib.String.toBlob (Stdlib.String.join((Stdlib.List.repeat(70, (Stdlib.String.repeat("b", 1000)))), "")) else request.body }
+  else Stdlib.Http.Response { statusCode = 200, headers = [("set-cookie", "a=1"), ("set-cookie", "b=2")], body = if Stdlib.String.endsWith(request.url, "/big") then Stdlib.Utf8.encode (Stdlib.String.join((Stdlib.List.repeat(70, (Stdlib.String.repeat("b", 1000)))), "")) else request.body }
 let run () : Unit =
   let port = Stdlib.Cli.__Args.get(0) |> Stdlib.Result.withDefault("0") |> Stdlib.Int64.parse |> Stdlib.Result.withDefault(0s64) in
-  let imported = Stdlib.Blob.fromHex("@CERT@") |> Stdlib.Result.andThen (fun certificate ->
-    Stdlib.Blob.fromHex("@KEY@") |> Stdlib.Result.andThen (fun key -> Stdlib.TlsServerIdentity.create(certificate, key))) in
+  let imported = Stdlib.__Bytes.fromHex("@CERT@") |> Stdlib.Result.andThen (fun certificate ->
+    Stdlib.__Bytes.fromHex("@KEY@") |> Stdlib.Result.andThen (fun key -> Stdlib.__TlsServerIdentity.create(certificate, key))) in
   match imported with
   | Error(message) -> Stdlib.printLine(message)
   | Ok(identity) ->
     let config = Stdlib.HttpServer.Config.Config { address = "127.0.0.1", port = Stdlib.Net.Port { __port = port }, maxBodyBytes = 80000s64, middleware = [] } in
-    match Stdlib.HttpServer.Tls.serve(config, identity, handler, (fun _unit -> Stdlib.printLine("LISTENING"))) with
+    match Stdlib.HttpServer.__Tls.serve(config, identity, handler, (fun _unit -> Stdlib.printLine("LISTENING"))) with
     | Error(message) -> Stdlib.printLine(message)
     | Ok(()) -> Stdlib.printLine("STOPPED")
 run ()

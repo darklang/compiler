@@ -9,17 +9,17 @@ let __at(bytes: List<Int64>, index: Int64): Int64 =
   | Some(value) -> value
   | None -> Builtin.crash("Invalid AES block shape")
 
-let __xor(a: Int64, b: Int64): Int64 = Stdlib.Int64.bitwiseXor(a, b)
-let __and(a: Int64, b: Int64): Int64 = Stdlib.Int64.bitwiseAnd(a, b)
+let __xor(a: Int64, b: Int64): Int64 = Stdlib.Int64.__bitwiseXor(a, b)
+let __and(a: Int64, b: Int64): Int64 = Stdlib.Int64.__bitwiseAnd(a, b)
 
 let __xtime(value: Int64): Int64 =
   Stdlib.__AesGcm.__xor(Stdlib.__AesGcm.__and(value * 2, 255),
-    Stdlib.__AesGcm.__and(0 - Stdlib.Int64.shiftRight(value, 7), 27))
+    Stdlib.__AesGcm.__and(0 - Stdlib.Int64.__shiftRight(value, 7), 27))
 
 let __gmul(a: Int64, b: Int64, bit: Int64, acc: Int64): Int64 =
   if bit == 8 then acc
   else
-    let mask = 0 - Stdlib.__AesGcm.__and(Stdlib.Int64.shiftRight(b, bit), 1) in
+    let mask = 0 - Stdlib.__AesGcm.__and(Stdlib.Int64.__shiftRight(b, bit), 1) in
     Stdlib.__AesGcm.__gmul(Stdlib.__AesGcm.__xtime(a), b, bit + 1,
       Stdlib.__AesGcm.__xor(acc, Stdlib.__AesGcm.__and(a, mask)))
 
@@ -41,10 +41,10 @@ let __sbox(x: Int64): Int64 =
   let d = Stdlib.__AesGcm.__gmul(c, x8, 0, 0) in
   let e = Stdlib.__AesGcm.__gmul(d, x4, 0, 0) in
   let inverse = Stdlib.__AesGcm.__gmul(e, x2, 0, 0) in
-  let rotate1 = Stdlib.__AesGcm.__and(inverse * 2 + Stdlib.Int64.shiftRight(inverse, 7), 255) in
-  let rotate2 = Stdlib.__AesGcm.__and(inverse * 4 + Stdlib.Int64.shiftRight(inverse, 6), 255) in
-  let rotate3 = Stdlib.__AesGcm.__and(inverse * 8 + Stdlib.Int64.shiftRight(inverse, 5), 255) in
-  let rotate4 = Stdlib.__AesGcm.__and(inverse * 16 + Stdlib.Int64.shiftRight(inverse, 4), 255) in
+  let rotate1 = Stdlib.__AesGcm.__and(inverse * 2 + Stdlib.Int64.__shiftRight(inverse, 7), 255) in
+  let rotate2 = Stdlib.__AesGcm.__and(inverse * 4 + Stdlib.Int64.__shiftRight(inverse, 6), 255) in
+  let rotate3 = Stdlib.__AesGcm.__and(inverse * 8 + Stdlib.Int64.__shiftRight(inverse, 5), 255) in
+  let rotate4 = Stdlib.__AesGcm.__and(inverse * 16 + Stdlib.Int64.__shiftRight(inverse, 4), 255) in
   Stdlib.__AesGcm.__xor(99,
     Stdlib.__AesGcm.__xor(inverse,
       Stdlib.__AesGcm.__xor(rotate1,
@@ -78,7 +78,7 @@ let __expandKey(expanded: List<Int64>, word: Int64, keyWords: Int64, roundConsta
 let __addRoundKey(state: List<Int64>, key: List<Int64>, round: Int64, index: Int64, acc: List<Int64>): List<Int64> =
   if index == 16 then Stdlib.List.reverse(acc)
   else Stdlib.__AesGcm.__addRoundKey(state, key, round, index + 1,
-         Stdlib.List.push(acc,
+         Stdlib.List.prepend(acc,
            Stdlib.__AesGcm.__xor(Stdlib.__AesGcm.__at(state, index),
              Stdlib.__AesGcm.__at(key, round * 16 + index))))
 
@@ -88,7 +88,7 @@ let __shiftRows(state: List<Int64>, index: Int64, acc: List<Int64>): List<Int64>
     let row = index % 4 in
     let column = index / 4 in
     Stdlib.__AesGcm.__shiftRows(state, index + 1,
-      Stdlib.List.push(acc, Stdlib.__AesGcm.__sbox(
+      Stdlib.List.prepend(acc, Stdlib.__AesGcm.__sbox(
         Stdlib.__AesGcm.__at(state, ((column + row) % 4) * 4 + row))))
 
 let __mixByte(state: List<Int64>, index: Int64): Int64 =
@@ -105,7 +105,7 @@ let __mixByte(state: List<Int64>, index: Int64): Int64 =
 let __mixColumns(state: List<Int64>, index: Int64, acc: List<Int64>): List<Int64> =
   if index == 16 then Stdlib.List.reverse(acc)
   else Stdlib.__AesGcm.__mixColumns(state, index + 1,
-         Stdlib.List.push(acc, Stdlib.__AesGcm.__mixByte(state, index)))
+         Stdlib.List.prepend(acc, Stdlib.__AesGcm.__mixByte(state, index)))
 
 let __aesRound(state: List<Int64>, key: List<Int64>, round: Int64, rounds: Int64): List<Int64> =
   if round == rounds then
@@ -116,18 +116,18 @@ let __aesRound(state: List<Int64>, key: List<Int64>, round: Int64, rounds: Int64
     Stdlib.__AesGcm.__aesRound(
       Stdlib.__AesGcm.__addRoundKey(mixed, key, round, 0, []), key, round + 1, rounds)
 
-let __encryptBlock(expandedKey: List<Int64>, block: Blob): Blob =
-  let state = Stdlib.__AesGcm.__addRoundKey(Stdlib.Blob.__toInt64List(block), expandedKey, 0, 0, []) in
+let __encryptBlock(expandedKey: List<Int64>, block: Bytes): Bytes =
+  let state = Stdlib.__AesGcm.__addRoundKey(Stdlib.__Bytes.__toInt64List(block), expandedKey, 0, 0, []) in
   let rounds = if Stdlib.List.__lengthInt(expandedKey) == 240z then 14 else 10 in
-  Stdlib.Blob.__fromInt64List(Stdlib.__AesGcm.__aesRound(state, expandedKey, 1, rounds))
+  Stdlib.__Bytes.__fromInt64List(Stdlib.__AesGcm.__aesRound(state, expandedKey, 1, rounds))
 
-let __bits(blob: Blob): Stdlib.__AesGcm.Bits128 =
+let __bits(blob: Bytes): Stdlib.__AesGcm.Bits128 =
   Stdlib.__AesGcm.Bits128 {
     hi = Stdlib.Crypto.__getBE64(blob, 0),
     lo = Stdlib.Crypto.__getBE64(blob, 8) }
 
-let __bitsBlob(bits: Stdlib.__AesGcm.Bits128): Blob =
-  Stdlib.Blob.__fromInt64List(
+let __bitsBlob(bits: Stdlib.__AesGcm.Bits128): Bytes =
+  Stdlib.__Bytes.__fromInt64List(
     Stdlib.List.concat(Stdlib.Crypto.__int64ToBE(bits.hi),
       Stdlib.Crypto.__int64ToBE(bits.lo)))
 
@@ -141,7 +141,7 @@ let __ghashMultiply(x: Stdlib.__AesGcm.Bits128, v: Stdlib.__AesGcm.Bits128, bit:
   else
     let xWord = if bit < 64 then x.hi else x.lo in
     let position = 63 - bit % 64 in
-    let selected = Stdlib.__AesGcm.__and(Stdlib.Int64.shiftRight(xWord, position), 1) in
+    let selected = Stdlib.__AesGcm.__and(Stdlib.Int64.__shiftRight(xWord, position), 1) in
     let mask = 0 - selected in
     let nextZ = Stdlib.__AesGcm.Bits128 {
       hi = Stdlib.__AesGcm.__xor(z.hi, Stdlib.__AesGcm.__and(v.hi, mask)),
@@ -149,109 +149,109 @@ let __ghashMultiply(x: Stdlib.__AesGcm.Bits128, v: Stdlib.__AesGcm.Bits128, bit:
     let reduction = 0 - Stdlib.__AesGcm.__and(v.lo, 1) in
     let nextV = Stdlib.__AesGcm.Bits128 {
       hi = Stdlib.__AesGcm.__xor(
-             Stdlib.__AesGcm.__and(Stdlib.Int64.shiftRight(v.hi, 1), 9223372036854775807),
-             Stdlib.__AesGcm.__and(Stdlib.Int64.shiftLeft(225, 56), reduction)),
-      lo = Stdlib.Int64.bitwiseOr(
-             Stdlib.__AesGcm.__and(Stdlib.Int64.shiftRight(v.lo, 1), 9223372036854775807),
-             Stdlib.Int64.shiftLeft(Stdlib.__AesGcm.__and(v.hi, 1), 63)) } in
+             Stdlib.__AesGcm.__and(Stdlib.Int64.__shiftRight(v.hi, 1), 9223372036854775807),
+             Stdlib.__AesGcm.__and(Stdlib.Int64.__shiftLeft(225, 56), reduction)),
+      lo = Stdlib.Int64.__bitwiseOr(
+             Stdlib.__AesGcm.__and(Stdlib.Int64.__shiftRight(v.lo, 1), 9223372036854775807),
+             Stdlib.Int64.__shiftLeft(Stdlib.__AesGcm.__and(v.hi, 1), 63)) } in
     Stdlib.__AesGcm.__ghashMultiply(x, nextV, bit + 1, nextZ)
 
 let __zeroBits(): Stdlib.__AesGcm.Bits128 = Stdlib.__AesGcm.Bits128 { hi = 0, lo = 0 }
 
-let __ghashBlock(hashKey: Stdlib.__AesGcm.Bits128, state: Stdlib.__AesGcm.Bits128, block: Blob): Stdlib.__AesGcm.Bits128 =
+let __ghashBlock(hashKey: Stdlib.__AesGcm.Bits128, state: Stdlib.__AesGcm.Bits128, block: Bytes): Stdlib.__AesGcm.Bits128 =
   Stdlib.__AesGcm.__ghashMultiply(Stdlib.__AesGcm.__xorBits(state, Stdlib.__AesGcm.__bits(block)),
     hashKey, 0, Stdlib.__AesGcm.__zeroBits())
 
-let __paddedBlock(data: Blob, offset: Int64): Blob =
-  let remaining = Stdlib.Blob.__byteLength(data) - offset in
+let __paddedBlock(data: Bytes, offset: Int64): Bytes =
+  let remaining = Stdlib.__Bytes.__byteLength(data) - offset in
   let count = if remaining < 16 then remaining else 16 in
-  let content = Stdlib.Blob.slice(data, offset,
+  let content = Stdlib.__Bytes.slice(data, offset,
                   count) in
-  let padding = Stdlib.Blob.__fromInt64List(Stdlib.List.repeat(
+  let padding = Stdlib.__Bytes.__fromInt64List(Stdlib.List.repeat(
                   16 - count, 0)) in
-  Stdlib.Blob.concat([content, padding])
+  Stdlib.__Bytes.concat([content, padding])
 
-let __ghashData(hashKey: Stdlib.__AesGcm.Bits128, data: Blob, offset: Int64, state: Stdlib.__AesGcm.Bits128): Stdlib.__AesGcm.Bits128 =
-  if offset >= Stdlib.Blob.__byteLength(data) then state
+let __ghashData(hashKey: Stdlib.__AesGcm.Bits128, data: Bytes, offset: Int64, state: Stdlib.__AesGcm.Bits128): Stdlib.__AesGcm.Bits128 =
+  if offset >= Stdlib.__Bytes.__byteLength(data) then state
   else Stdlib.__AesGcm.__ghashData(hashKey, data, offset + 16,
          Stdlib.__AesGcm.__ghashBlock(hashKey, state, Stdlib.__AesGcm.__paddedBlock(data, offset)))
 
-let __ghash(hashKey: Stdlib.__AesGcm.Bits128, aad: Blob, ciphertext: Blob): Stdlib.__AesGcm.Bits128 =
+let __ghash(hashKey: Stdlib.__AesGcm.Bits128, aad: Bytes, ciphertext: Bytes): Stdlib.__AesGcm.Bits128 =
   let first = Stdlib.__AesGcm.__ghashData(hashKey, aad, 0, Stdlib.__AesGcm.__zeroBits()) in
   let second = Stdlib.__AesGcm.__ghashData(hashKey, ciphertext, 0, first) in
-  let lengths = (Stdlib.Blob.__fromInt64List(
-    Stdlib.List.concat(Stdlib.Crypto.__int64ToBE(Stdlib.Blob.__byteLength(aad) * 8),
-      Stdlib.Crypto.__int64ToBE(Stdlib.Blob.__byteLength(ciphertext) * 8)))) in
+  let lengths = (Stdlib.__Bytes.__fromInt64List(
+    Stdlib.List.concat(Stdlib.Crypto.__int64ToBE(Stdlib.__Bytes.__byteLength(aad) * 8),
+      Stdlib.Crypto.__int64ToBE(Stdlib.__Bytes.__byteLength(ciphertext) * 8)))) in
   Stdlib.__AesGcm.__ghashBlock(hashKey, second, lengths)
 
-let __counterBlock(nonce: Blob, counter: Int64): Blob =
-  let tail = (Stdlib.Blob.__fromInt64List(
-    [Stdlib.__AesGcm.__and(Stdlib.Int64.shiftRight(counter, 24), 255),
-     Stdlib.__AesGcm.__and(Stdlib.Int64.shiftRight(counter, 16), 255),
-     Stdlib.__AesGcm.__and(Stdlib.Int64.shiftRight(counter, 8), 255),
+let __counterBlock(nonce: Bytes, counter: Int64): Bytes =
+  let tail = (Stdlib.__Bytes.__fromInt64List(
+    [Stdlib.__AesGcm.__and(Stdlib.Int64.__shiftRight(counter, 24), 255),
+     Stdlib.__AesGcm.__and(Stdlib.Int64.__shiftRight(counter, 16), 255),
+     Stdlib.__AesGcm.__and(Stdlib.Int64.__shiftRight(counter, 8), 255),
      Stdlib.__AesGcm.__and(counter, 255)])) in
-  Stdlib.Blob.concat([nonce, tail])
+  Stdlib.__Bytes.concat([nonce, tail])
 
-let __xorStreamBytes(data: Blob, stream: Blob, offset: Int64, index: Int64, count: Int64, acc: List<Int64>): List<Int64> =
+let __xorStreamBytes(data: Bytes, stream: Bytes, offset: Int64, index: Int64, count: Int64, acc: List<Int64>): List<Int64> =
   if index == count then Stdlib.List.reverse(acc)
   else
-    let inputByte = Stdlib.Blob.__getByte(data, offset + index) in
-    let streamByte = Stdlib.Blob.__getByte(stream, index) in
-    let next = Stdlib.List.push(acc, Stdlib.__AesGcm.__xor(inputByte, streamByte)) in
+    let inputByte = Stdlib.__Bytes.__getByte(data, offset + index) in
+    let streamByte = Stdlib.__Bytes.__getByte(stream, index) in
+    let next = Stdlib.List.prepend(acc, Stdlib.__AesGcm.__xor(inputByte, streamByte)) in
     Stdlib.__AesGcm.__xorStreamBytes(data, stream, offset, index + 1, count, next)
 
-let __crypt(key: List<Int64>, nonce: Blob, data: Blob, offset: Int64, counter: Int64, chunks: List<Blob>): Blob =
-  if offset >= Stdlib.Blob.__byteLength(data) then Stdlib.Blob.concat(Stdlib.List.reverse(chunks))
+let __crypt(key: List<Int64>, nonce: Bytes, data: Bytes, offset: Int64, counter: Int64, chunks: List<Bytes>): Bytes =
+  if offset >= Stdlib.__Bytes.__byteLength(data) then Stdlib.__Bytes.concat(Stdlib.List.reverse(chunks))
   else
-    let remaining = Stdlib.Blob.__byteLength(data) - offset in
+    let remaining = Stdlib.__Bytes.__byteLength(data) - offset in
     let count = if remaining < 16 then remaining else 16 in
     let stream = Stdlib.__AesGcm.__encryptBlock(key, Stdlib.__AesGcm.__counterBlock(nonce, counter)) in
-    let chunk = Stdlib.Blob.__fromInt64List(
+    let chunk = Stdlib.__Bytes.__fromInt64List(
                   Stdlib.__AesGcm.__xorStreamBytes(data, stream, offset, 0, count, [])) in
     Stdlib.__AesGcm.__crypt(key, nonce, data, offset + count, counter + 1,
-      Stdlib.List.push(chunks, chunk))
+      Stdlib.List.prepend(chunks, chunk))
 
-let __tag(key: List<Int64>, nonce: Blob, aad: Blob, ciphertext: Blob): Blob =
+let __tag(key: List<Int64>, nonce: Bytes, aad: Bytes, ciphertext: Bytes): Bytes =
   let hashKey = Stdlib.__AesGcm.__bits(
                   Stdlib.__AesGcm.__encryptBlock(key,
-                    Stdlib.Blob.__fromInt64List(Stdlib.List.repeat(16s64, 0)))) in
+                    Stdlib.__Bytes.__fromInt64List(Stdlib.List.repeat(16s64, 0)))) in
   let hash = Stdlib.__AesGcm.__ghash(hashKey, aad, ciphertext) in
   let encryptedCounter = Stdlib.__AesGcm.__bits(
                            Stdlib.__AesGcm.__encryptBlock(key,
                              Stdlib.__AesGcm.__counterBlock(nonce, 1))) in
   Stdlib.__AesGcm.__bitsBlob(Stdlib.__AesGcm.__xorBits(hash, encryptedCounter))
 
-let __sameTag(expected: Blob, actual: Blob, index: Int64, difference: Int64): Bool =
+let __sameTag(expected: Bytes, actual: Bytes, index: Int64, difference: Int64): Bool =
   if index == 16 then difference == 0
   else Stdlib.__AesGcm.__sameTag(expected, actual, index + 1,
          Stdlib.__AesGcm.__xor(difference,
-           Stdlib.__AesGcm.__xor(Stdlib.Blob.__getByte(expected, index),
-             Stdlib.Blob.__getByte(actual, index))))
+           Stdlib.__AesGcm.__xor(Stdlib.__Bytes.__getByte(expected, index),
+             Stdlib.__Bytes.__getByte(actual, index))))
 
-let encrypt(key: Blob, nonce: Blob, aad: Blob, plaintext: Blob): Stdlib.Result.Result<Blob, String> =
-  let keyLength = Stdlib.Blob.__byteLength(key) in
-  if (keyLength != 16 && keyLength != 32) || Stdlib.Blob.__byteLength(nonce) != 12 then
+let encrypt(key: Bytes, nonce: Bytes, aad: Bytes, plaintext: Bytes): Stdlib.Result.Result<Bytes, String> =
+  let keyLength = Stdlib.__Bytes.__byteLength(key) in
+  if (keyLength != 16 && keyLength != 32) || Stdlib.__Bytes.__byteLength(nonce) != 12 then
     Error("AES-GCM requires a 16- or 32-byte key and 12-byte nonce")
-  else if Stdlib.Blob.__byteLength(plaintext) > 16624 then
+  else if Stdlib.__Bytes.__byteLength(plaintext) > 16624 then
     Error("AES-GCM plaintext exceeds TLS record size")
   else
     let keyWords = keyLength / 4 in
-    let expanded = Stdlib.__AesGcm.__expandKey(Stdlib.Blob.__toInt64List(key), keyWords, keyWords, 1) in
+    let expanded = Stdlib.__AesGcm.__expandKey(Stdlib.__Bytes.__toInt64List(key), keyWords, keyWords, 1) in
     let ciphertext = Stdlib.__AesGcm.__crypt(expanded, nonce, plaintext, 0, 2, []) in
-    Ok(Stdlib.Blob.concat([ciphertext, Stdlib.__AesGcm.__tag(expanded, nonce, aad, ciphertext)]))
+    Ok(Stdlib.__Bytes.concat([ciphertext, Stdlib.__AesGcm.__tag(expanded, nonce, aad, ciphertext)]))
 
-let decrypt(key: Blob, nonce: Blob, aad: Blob, sealed: Blob): Stdlib.Result.Result<Blob, String> =
-  let length = Stdlib.Blob.__byteLength(sealed) in
-  let keyLength = Stdlib.Blob.__byteLength(key) in
-  if (keyLength != 16 && keyLength != 32) || Stdlib.Blob.__byteLength(nonce) != 12 then
+let decrypt(key: Bytes, nonce: Bytes, aad: Bytes, sealed: Bytes): Stdlib.Result.Result<Bytes, String> =
+  let length = Stdlib.__Bytes.__byteLength(sealed) in
+  let keyLength = Stdlib.__Bytes.__byteLength(key) in
+  if (keyLength != 16 && keyLength != 32) || Stdlib.__Bytes.__byteLength(nonce) != 12 then
     Error("AES-GCM requires a 16- or 32-byte key and 12-byte nonce")
   else if length < 16 || length > 16640 then
     Error("Invalid AES-GCM ciphertext length")
   else
     let keyWords = keyLength / 4 in
-    let expanded = Stdlib.__AesGcm.__expandKey(Stdlib.Blob.__toInt64List(key), keyWords, keyWords, 1) in
-    let ciphertext = Stdlib.Blob.slice(sealed, 0s64, length - 16) in
-    let actual = Stdlib.Blob.slice(sealed, length - 16, 16s64) in
+    let expanded = Stdlib.__AesGcm.__expandKey(Stdlib.__Bytes.__toInt64List(key), keyWords, keyWords, 1) in
+    let ciphertext = Stdlib.__Bytes.slice(sealed, 0s64, length - 16) in
+    let actual = Stdlib.__Bytes.slice(sealed, length - 16, 16s64) in
     let expected = Stdlib.__AesGcm.__tag(expanded, nonce, aad, ciphertext) in
     if Stdlib.Bool.not(Stdlib.__AesGcm.__sameTag(expected, actual, 0, 0)) then
       Error("AES-GCM authentication failed")

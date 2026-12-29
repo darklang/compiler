@@ -181,11 +181,10 @@ let check knownFunctions symbols aliases records sums tops =
             | ( Some
                   ( "Darklang.Stdlib.Dict.singleton" | "Dict.singleton"
                   | "Darklang.Stdlib.Dict.get" | "Darklang.Stdlib.Dict.set"
-                  | "Darklang.Stdlib.Dict.setOverridingDuplicates"
                   | "Darklang.Stdlib.Dict.remove"
-                  | "Darklang.Stdlib.Dict.member"
+                  | "Darklang.Stdlib.Dict.containsKey"
                   | "Darklang.Stdlib.Dict.fromList"
-                  | "Darklang.Stdlib.Dict.fromListOverwritingDuplicates" ),
+                  | "Darklang.Stdlib.Dict.fromEntries" ),
                 key :: _ )
               when hasFunction key ->
                 Error functionKeyError
@@ -203,13 +202,12 @@ let check knownFunctions symbols aliases records sums tops =
               value :: _ ) ->
               require env key value
           | ( ( "Darklang.Stdlib.Dict.get" | "Darklang.Stdlib.Dict.set"
-              | "Darklang.Stdlib.Dict.setOverridingDuplicates"
-              | "Darklang.Stdlib.Dict.remove" | "Darklang.Stdlib.Dict.member" ),
+              | "Darklang.Stdlib.Dict.remove" | "Darklang.Stdlib.Dict.containsKey" ),
               key :: _,
               _ :: value :: _ ) ->
               require env key value
           | ( ( "Darklang.Stdlib.Dict.fromList"
-              | "Darklang.Stdlib.Dict.fromListOverwritingDuplicates" ),
+              | "Darklang.Stdlib.Dict.fromEntries" ),
               key :: _,
               [ entries ] ) ->
               require env (AST.TList (AST.TTuple [ key; AST.TUnit ])) entries

@@ -2,7 +2,7 @@
 // Test.raiseRuntimeError prints it as an uncaught exception. The retired
 // interpreter test builtin is rejected.
 Builtin.crash("literal failure") = exit=1 stderr="literal failure"
-1s64 + Stdlib.Test.raiseRuntimeError("raised") = exit=1 stderr="Uncaught exception: raised"
+1s64 + Stdlib.Test.__raiseRuntimeError("raised") = exit=1 stderr="Uncaught exception: raised"
 let message = Stdlib.String.append("dynamic ", "failure") in Builtin.crash(message) = error="dynamic failure"
 (if true then Builtin.crash("branch failure") else 7s64) = error="branch failure"
 let fail (message: String) = Builtin.crash(message) in fail("local failure") = error="local failure"

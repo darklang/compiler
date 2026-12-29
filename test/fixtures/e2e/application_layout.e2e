@@ -22,11 +22,11 @@ let applicationLayoutPair (a: Int64) (b: Int64) : (Int64 * Int64) = (a, b)
  result) = "\nx"
 
 (let value = 20s64
- let result = Stdlib.Int64.add(value, (Stdlib.Int64.add(21s64, 1s64)))
+ let result = Stdlib.Add.add(value, (Stdlib.Add.add(21s64, 1s64)))
  result) = 42s64
 
 (let value = 20s64
- let result = Stdlib.Int64.add(value, (Stdlib.Int64.add(21s64, 1s64)))
+ let result = Stdlib.Add.add(value, (Stdlib.Add.add(21s64, 1s64)))
  result + 1s64) = 43s64
 
 (let values = [1s64, 2s64, 3s64]
@@ -45,24 +45,24 @@ let applicationLayoutPair (a: Int64) (b: Int64) : (Int64 * Int64) = (a, b)
 
 // Arguments indented past the callee continue the initializer's application.
 (let value = 20s64
- let result = Stdlib.Int64.add(value,
-                 (Stdlib.Int64.add(21s64, 1s64)))
+ let result = Stdlib.Add.add(value,
+                 (Stdlib.Add.add(21s64, 1s64)))
  result) = 42s64
 
 // Explicit `in` and comments retain the same binding boundary.
 (let value = 20s64
- let result = Stdlib.Int64.add(value, (Stdlib.Int64.add(21s64, 1s64))) in
+ let result = Stdlib.Add.add(value, (Stdlib.Add.add(21s64, 1s64))) in
  result) = 42s64
 
 (let value = 20s64
- let result = Stdlib.Int64.add(value, (Stdlib.Int64.add(21s64, 1s64)))
+ let result = Stdlib.Add.add(value, (Stdlib.Add.add(21s64, 1s64)))
  // The body starts after this comment.
  result) = 42s64
 
 // An initializer can begin on the following indented line.
 (let value = 20s64
  let result =
-     Stdlib.Int64.add(value, (Stdlib.Int64.add(21s64, 1s64)))
+     Stdlib.Add.add(value, (Stdlib.Add.add(21s64, 1s64)))
  result) = 42s64
 
 (let values = [1s64, 2s64, 3s64]

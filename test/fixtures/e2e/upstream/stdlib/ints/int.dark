@@ -27,10 +27,10 @@
   = 1606938044258990275541962092341162602522202993782792835301376z
 
 // --- round-trips (stringify / parse / Int64 conversions) ---
-Stdlib.BigInt.toString(5z) = "5"
-Stdlib.BigInt.toString(9223372036854775808z) = "9223372036854775808"
+Stdlib.display(5z) = "5"
+Stdlib.display(9223372036854775808z) = "9223372036854775808"
 
-Stdlib.BigInt.toUInt8 (Stdlib.BigInt.negate(1z)) = Stdlib.Option.Option.None
+Stdlib.BigInt.toUInt8 (Stdlib.Negate.negate(1z)) = Stdlib.Option.Option.None
 
 Stdlib.BigInt.fromFloat64 (0.0 / 0.0) =
   error="Encountered an out-of-range integer value"
@@ -40,14 +40,14 @@ Stdlib.BigInt.fromFloat64 (-1.0 / 0.0) =
   error="Encountered an out-of-range integer value"
 
 // --- remainder: Result<BigInt>; sign follows the dividend; Error only if divisor is 0 ---
-Stdlib.BigInt.remainder(15z, 6z) = Stdlib.Result.Result.Ok(3z)
-Stdlib.BigInt.remainder(20z, 8z) = Stdlib.Result.Result.Ok(4z)
-Stdlib.BigInt.remainder(-20z, 8z) = Stdlib.Result.Result.Ok(-4z)
-Stdlib.BigInt.remainder(-20z, -8z) = Stdlib.Result.Result.Ok(-4z)
-Stdlib.BigInt.remainder(-15z, 6z) = Stdlib.Result.Result.Ok(-3z)
-Stdlib.BigInt.remainder(5z, 0z) = Stdlib.Result.Result.Error("Cannot divide by 0")
+Stdlib.BigInt.__remainder(15z, 6z) = Stdlib.Result.Result.Ok(3z)
+Stdlib.BigInt.__remainder(20z, 8z) = Stdlib.Result.Result.Ok(4z)
+Stdlib.BigInt.__remainder(-20z, 8z) = Stdlib.Result.Result.Ok(-4z)
+Stdlib.BigInt.__remainder(-20z, -8z) = Stdlib.Result.Result.Ok(-4z)
+Stdlib.BigInt.__remainder(-15z, 6z) = Stdlib.Result.Result.Ok(-3z)
+Stdlib.BigInt.__remainder(5z, 0z) = Stdlib.Result.Result.Error("Cannot divide by 0")
 // arbitrary precision: 2^100 mod 7 == 2, with a dividend well past Int64
-Stdlib.BigInt.remainder((2z ** 100z), 7z) = Stdlib.Result.Result.Ok(2z)
+Stdlib.BigInt.__remainder((2z ** 100z), 7z) = Stdlib.Result.Result.Ok(2z)
 
 // --- mod: wraps into [0, b); RTE if b <= 0 ---
 Stdlib.BigInt.mod(15z, 5z) = 0z
@@ -61,10 +61,10 @@ Stdlib.BigInt.mod(5z, 0z) = error="Cannot take the remainder of a division by 0"
 -7z % 5z = -2z
 
 // --- shiftLeft / shiftRight: count must fit Int32, else OutOfRange ---
-Stdlib.BigInt.shiftLeft(1z, 4z) = 16z
-Stdlib.BigInt.shiftLeft(1z, 64z) = 18446744073709551616z
-Stdlib.BigInt.shiftRight(256z, 4z) = 16z
-Stdlib.BigInt.shiftLeft(1z, (2z ** 40z)) =
+Stdlib.ShiftLeft.shiftLeft(1z, 4z) = 16z
+Stdlib.ShiftLeft.shiftLeft(1z, 64z) = 18446744073709551616z
+Stdlib.ShiftRight.shiftRight(256z, 4z) = 16z
+Stdlib.ShiftLeft.shiftLeft(1z, (2z ** 40z)) =
   error="Encountered an out-of-range integer value"
-Stdlib.BigInt.shiftRight(1z, (2z ** 40z)) =
+Stdlib.ShiftRight.shiftRight(1z, (2z ** 40z)) =
   error="Encountered an out-of-range integer value"

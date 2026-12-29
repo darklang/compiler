@@ -9,11 +9,11 @@ let n = nanValue () in Dict { n: "value" } = exit=1 stderr="Cannot use NaN as a 
 let n = nanValue () in Stdlib.Dict.get((Dict { [1.0]: "list" }), [1.0, n]) = exit=1 stderr="Cannot use [1.0, NaN] as a dict key. NaN is not equal to itself, so a key holding it could never be found.\n"
 let n = nanValue () in Stdlib.Dict.set((Dict { (1s64, 0.0): "tuple" }), (1s64, n), "nan") = exit=1 stderr="Cannot use (1, NaN) as a dict key. NaN is not equal to itself, so a key holding it could never be found.\n"
 let n = nanValue () in Stdlib.Dict.set((Dict { }), (ParityKey { number = n, label = "key" }), "record") = error="as a dict key. NaN is not equal to itself, so a key holding it could never be found."
-let n = nanValue () in Stdlib.Dict.member((Dict { ParitySum (1.0, "key"): "sum" }), (ParitySum (n, "key"))) = error="as a dict key. NaN is not equal to itself, so a key holding it could never be found."
+let n = nanValue () in Stdlib.Dict.containsKey((Dict { ParitySum (1.0, "key"): "sum" }), (ParitySum (n, "key"))) = error="as a dict key. NaN is not equal to itself, so a key holding it could never be found."
 let n = nanValue () in Stdlib.Dict.remove((Dict { Some(1.0): "option" }), (Some(n))) = error="as a dict key. NaN is not equal to itself, so a key holding it could never be found."
 let n = nanValue () in Stdlib.Dict.fromList([(Dict { 1s64: n }, "dict")]) = error="as a dict key. NaN is not equal to itself, so a key holding it could never be found."
 Stdlib.Dict.get((Dict { [1.0]: "one" }), [2.0]) = None
-Stdlib.List.map((Stdlib.Dict.keys (Stdlib.Dict.fromList([(1.5, 1s64), (-2.5, 2s64), (0.0, 3s64), (-0.0, 4s64)]))), (fun k -> Stdlib.Float64.toString(k))) = ["-2.5", "-0.0", "1.5"]
-Stdlib.List.map((Stdlib.Dict.keys (Stdlib.Dict.set((Stdlib.Dict.fromList([(1.0, 1s64), (2.0, 2s64), (-0.0, 3s64)])), 0.0, 4s64))), (fun k -> Stdlib.Float64.toString(k))) = ["0.0", "1.0", "2.0"]
+Stdlib.List.map((Stdlib.Dict.keys (Stdlib.Dict.fromList([(1.5, 1s64), (-2.5, 2s64), (0.0, 3s64), (-0.0, 4s64)]))), (fun k -> Stdlib.display(k))) = ["-2.5", "-0.0", "1.5"]
+Stdlib.List.map((Stdlib.Dict.keys (Stdlib.Dict.set((Stdlib.Dict.fromList([(1.0, 1s64), (2.0, 2s64), (-0.0, 3s64)])), 0.0, 4s64))), (fun k -> Stdlib.display(k))) = ["0.0", "1.0", "2.0"]
 Stdlib.Dict.get((Stdlib.Dict.fromList([(1.0, 1s64), (2.0, 2s64), (-0.0, 3s64), (0.0, 4s64)])), -0.0) = Some(4s64)
 Stdlib.Dict.toList (Stdlib.Dict.fromList([([1.0], "a"), ([2.0], "b"), ([0.0], "c"), ([-0.0], "d")])) = [([-0.0], "d"), ([1.0], "a"), ([2.0], "b")]

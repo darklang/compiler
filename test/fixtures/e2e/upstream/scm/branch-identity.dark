@@ -12,10 +12,10 @@ Darklang.SCM.PackageOps.currentBranch () = Darklang.SCM.Branch.mainBranchId
 // An ID is not a NAME. That is the property the type carries: while an id spells the same as a name,
 // passing one where the other belongs is correct by accident. With a uuid, anything printing the id
 // where it means the name reads as a raw uuid, visibly.
-(Stdlib.Uuid.toString(Darklang.SCM.Branch.mainBranchId) == Darklang.SCM.Branch.mainBranchName) = false
+(Stdlib.display(Darklang.SCM.Branch.mainBranchId) == Darklang.SCM.Branch.mainBranchName) = false
 
 // ...and it is a Uuid, which is a different TYPE from a name, not merely a differently-shaped string.
-Stdlib.String.length (Stdlib.Uuid.toString(Darklang.SCM.Branch.mainBranchId)) = 36s64
+Stdlib.String.length (Stdlib.display(Darklang.SCM.Branch.mainBranchId)) = 36s64
 
 // Main is not a row in `branches`: it needs no registration, so `get` finds nothing for it.
 // @compiler blocked: compiler-gap
@@ -35,4 +35,4 @@ Darklang.SCM.PackageOps.branchName(Darklang.SCM.Branch.mainBranchId) = "main"
 // @compiler blocked: compiler-gap
 Darklang.Cli.Branch.lookupRef("main") = Stdlib.Option.Option.Some(Darklang.SCM.Branch.mainBranchId)
 // @compiler blocked: compiler-gap
-Darklang.Cli.Branch.lookupRef (Stdlib.Uuid.toString(Darklang.SCM.Branch.mainBranchId)) = Stdlib.Option.Option.Some(Darklang.SCM.Branch.mainBranchId)
+Darklang.Cli.Branch.lookupRef (Stdlib.display(Darklang.SCM.Branch.mainBranchId)) = Stdlib.Option.Option.Some(Darklang.SCM.Branch.mainBranchId)

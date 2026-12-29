@@ -19,7 +19,7 @@ let __posixInt32(value: BigInt): Int64 =
 let __checkedOpen(path: String, flags: Int64, mode: Int64): Stdlib.Result.Result<BigInt, Stdlib.Cli.Posix.Error> =
     let flags = Builtin.__posixWidth32(flags) in
     let mode = Builtin.__posixWidth32(mode) in
-    let openAt = fun(fd, name) -> Stdlib.Cli.__Posix.__intResult(Stdlib.Cli.__Posix.__openAt(fd, name, Stdlib.Int64.bitwiseOr(flags, Stdlib.Cli.__Posix.__nofollow()), mode)) in
+    let openAt = fun(fd, name) -> Stdlib.Cli.__Posix.__intResult(Stdlib.Cli.__Posix.__openAt(fd, name, Stdlib.Int64.__bitwiseOr(flags, Stdlib.Cli.__Posix.__nofollow()), mode)) in
     if path != "" && Stdlib.String.replaceAll(path, "/", "") == "" then
         Stdlib.Cli.__Posix.__withCString("/", fun ptr -> openAt(Stdlib.Cli.__Posix.__cwdFd(), ptr))
     else Stdlib.Cli.__Posix.__withEntry(path, openAt)

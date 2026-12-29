@@ -1,24 +1,24 @@
 // Named fixed-width arithmetic and operators share observable behavior.
-Stdlib.Int64.add(2s64, 3s64) = 2s64 + 3s64
-Stdlib.Int64.subtract(9s64, 4s64) = 9s64 - 4s64
-Stdlib.Int64.multiply(6s64, 7s64) = 6s64 * 7s64
-Stdlib.Int64.divide(21s64, 3s64) = 21s64 / 3s64
+Stdlib.Add.add(2s64, 3s64) = 2s64 + 3s64
+Stdlib.Subtract.subtract(9s64, 4s64) = 9s64 - 4s64
+Stdlib.Multiply.multiply(6s64, 7s64) = 6s64 * 7s64
+Stdlib.Divide.divide(21s64, 3s64) = 21s64 / 3s64
 
-let operation = Stdlib.Int64.add in operation(2s64, 3s64) = 5s64
-let operation = Stdlib.Int64.divide in operation(21s64, 3s64) = 7s64
-let operation = Stdlib.Int64.divide in operation(1s64, 0s64) = error="Cannot divide by 0"
-Stdlib.List.map([1s64, 2s64, 3s64], (fun x -> Stdlib.Int64.add(4s64, x))) = [5s64, 6s64, 7s64]
-let operation = Stdlib.Int8.add in operation(120s8, 10s8) = 120s8 + 10s8
-let operation = Stdlib.Int16.subtract in operation(9s16, 4s16) = 9s16 - 4s16
-let operation = Stdlib.Int32.multiply in operation(6s32, 7s32) = 6s32 * 7s32
-let operation = Stdlib.UInt8.add in operation(250u8, 10u8) = 250u8 + 10u8
-let operation = Stdlib.UInt16.subtract in operation(4u16, 9u16) = 4u16 - 9u16
-let operation = Stdlib.UInt32.multiply in operation(6u32, 7u32) = 6u32 * 7u32
-let operation = Stdlib.UInt64.divide in operation(21u64, 3u64) = 21u64 / 3u64
+let operation = Stdlib.Add.add in operation(2s64, 3s64) = 5s64
+let operation = Stdlib.Divide.divide in operation(21s64, 3s64) = 7s64
+let operation = Stdlib.Divide.divide in operation(1s64, 0s64) = error="Cannot divide by 0"
+Stdlib.List.map([1s64, 2s64, 3s64], (fun x -> Stdlib.Add.add(4s64, x))) = [5s64, 6s64, 7s64]
+let operation = Stdlib.Add.add in operation(120s8, 10s8) = 120s8 + 10s8
+let operation = Stdlib.Subtract.subtract in operation(9s16, 4s16) = 9s16 - 4s16
+let operation = Stdlib.Multiply.multiply in operation(6s32, 7s32) = 6s32 * 7s32
+let operation = Stdlib.Add.add in operation(250u8, 10u8) = 250u8 + 10u8
+let operation = Stdlib.Subtract.subtract in operation(4u16, 9u16) = 4u16 - 9u16
+let operation = Stdlib.Multiply.multiply in operation(6u32, 7u32) = 6u32 * 7u32
+let operation = Stdlib.Divide.divide in operation(21u64, 3u64) = 21u64 / 3u64
 
-Stdlib.Int64.divide(1s64, 0s64) = error="Cannot divide by 0"
+Stdlib.Divide.divide(1s64, 0s64) = error="Cannot divide by 0"
 1s64 / 0s64 = error="Cannot divide by 0"
-let ignored = Stdlib.Int64.divide(1s64, 0s64) in 42s64 = error="Cannot divide by 0"
+let ignored = Stdlib.Divide.divide(1s64, 0s64) in 42s64 = error="Cannot divide by 0"
 let ignored = 1s64 / 0s64 in 42s64 = error="Cannot divide by 0"
-Stdlib.Int64.divide((-9223372036854775808s64), (-1s64)) = -9223372036854775808s64
+Stdlib.Divide.divide((-9223372036854775808s64), (-1s64)) = -9223372036854775808s64
 (-9223372036854775808s64) / (-1s64) = -9223372036854775808s64

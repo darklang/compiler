@@ -12,7 +12,7 @@ let __maxCellLength(rows: List<List<String>>, index: Int64, current: Int64): Int
     | row :: rest ->
         let next =
             match Stdlib.List.getAt(row, index) with
-            | Some(cell) -> Stdlib.Int64.max(current, Stdlib.String.length(cell))
+            | Some(cell) -> Stdlib.Int64.__max(current, Stdlib.String.length(cell))
             | None -> current in
         Stdlib.Cli.UI.Table.__maxCellLength(rest, index, next)
 
@@ -21,8 +21,8 @@ let __columnWidths(columns: List<String>, rows: List<List<String>>, index: Int64
     | [] -> []
     | header :: rest ->
         let width =
-            Stdlib.Int64.max(Stdlib.String.length(header), Stdlib.Cli.UI.Table.__maxCellLength(rows, index, 0s64)) in
-        Stdlib.List.push(Stdlib.Cli.UI.Table.__columnWidths(rest, rows, index + 1s64), width)
+            Stdlib.Int64.__max(Stdlib.String.length(header), Stdlib.Cli.UI.Table.__maxCellLength(rows, index, 0s64)) in
+        Stdlib.List.prepend(Stdlib.Cli.UI.Table.__columnWidths(rest, rows, index + 1s64), width)
 
 let __headerLine(columns: List<String>, widths: List<Int64>): String =
     match (columns, widths) with

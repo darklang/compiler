@@ -6,6 +6,6 @@ trait WorkShow<'a> =
 type WorkPoint = { x: Int64 }
 
 impl WorkShow for WorkPoint =
-  let show (point: WorkPoint) : String = Stdlib.Int64.toString(point.x)
+  let show (point: WorkPoint) : String = Stdlib.display(point.x)
 
 WorkShow.show (WorkPoint { x = 42s64 }) = "42"

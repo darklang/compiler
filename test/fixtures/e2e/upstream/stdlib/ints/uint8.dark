@@ -1,79 +1,79 @@
-Stdlib.UInt8.max(5u8, 6u8) = 6u8
-Stdlib.UInt8.max(10u8, 1u8) = 10u8
-Stdlib.UInt8.max(0u8, 6u8) = 6u8
-Stdlib.UInt8.max(255u8, 0u8) = 255u8
+Stdlib.max(5u8, 6u8) = 6u8
+Stdlib.max(10u8, 1u8) = 10u8
+Stdlib.max(0u8, 6u8) = 6u8
+Stdlib.max(255u8, 0u8) = 255u8
 
-Stdlib.UInt8.min(5u8, 6u8) = 5u8
-Stdlib.UInt8.min(10u8, 10u8) = 10u8
-Stdlib.UInt8.min(255u8, 0u8) = 0u8
+Stdlib.min(5u8, 6u8) = 5u8
+Stdlib.min(10u8, 10u8) = 10u8
+Stdlib.min(255u8, 0u8) = 0u8
 
-Stdlib.UInt8.clamp(1u8, 2u8, 1u8) = 1u8
-Stdlib.UInt8.clamp(3u8, 0u8, 2u8) = 2u8
-Stdlib.UInt8.clamp(100u8, 0u8, 0u8) = 0u8
-Stdlib.UInt8.clamp(100u8, 0u8, 1u8) = 1u8
-Stdlib.UInt8.clamp(100u8, 1u8, 0u8) = 1u8
+Stdlib.clamp(1u8, 2u8, 1u8) = 1u8
+Stdlib.clamp(3u8, 0u8, 2u8) = 2u8
+Stdlib.clamp(100u8, 0u8, 0u8) = 0u8
+Stdlib.clamp(100u8, 0u8, 1u8) = 1u8
+Stdlib.clamp(100u8, 1u8, 0u8) = 1u8
 
-Stdlib.UInt8.add(10u8, 9u8) = 19u8
-Stdlib.UInt8.add(88u8, 9u8) = 97u8
-Stdlib.UInt8.add(1u8, 0u8) = 1u8
-Stdlib.UInt8.add(254u8, 1u8) = 255u8
+Stdlib.Add.add(10u8, 9u8) = 19u8
+Stdlib.Add.add(88u8, 9u8) = 97u8
+Stdlib.Add.add(1u8, 0u8) = 1u8
+Stdlib.Add.add(254u8, 1u8) = 255u8
 
-Stdlib.UInt8.add(255u8, 1u8) = 0u8
-Stdlib.UInt8.subtract(10u8, 9u8) = 1u8
-Stdlib.UInt8.subtract(88u8, 9u8) = 79u8
+Stdlib.Add.add(255u8, 1u8) = 0u8
+Stdlib.Subtract.subtract(10u8, 9u8) = 1u8
+Stdlib.Subtract.subtract(88u8, 9u8) = 79u8
 
-Stdlib.UInt8.subtract(0u8, 1u8) = 255u8
-Stdlib.UInt8.subtract(1u8, 0u8) = 1u8
-Stdlib.UInt8.subtract(255u8, 1u8) = 254u8
+Stdlib.Subtract.subtract(0u8, 1u8) = 255u8
+Stdlib.Subtract.subtract(1u8, 0u8) = 1u8
+Stdlib.Subtract.subtract(255u8, 1u8) = 254u8
 
-Stdlib.UInt8.multiply(8u8, 8u8) = 64u8
-Stdlib.UInt8.multiply(8u8, 0u8) = 0u8
-Stdlib.UInt8.multiply(127u8, 2u8) = 254u8
+Stdlib.Multiply.multiply(8u8, 8u8) = 64u8
+Stdlib.Multiply.multiply(8u8, 0u8) = 0u8
+Stdlib.Multiply.multiply(127u8, 2u8) = 254u8
 
-Stdlib.UInt8.multiply(128u8, 2u8) = 0u8
-Stdlib.UInt8.multiply(255u8, 2u8) = 254u8
-Stdlib.UInt8.power(2u8, 3u8) = 8u8
-Stdlib.UInt8.power(0u8, 1u8) = 0u8
-Stdlib.UInt8.power(1u8, 0u8) = 1u8
-Stdlib.UInt8.power(0u8, 0u8) = 1u8
-Stdlib.UInt8.power(1u8, 255u8) = 1u8
+Stdlib.Multiply.multiply(128u8, 2u8) = 0u8
+Stdlib.Multiply.multiply(255u8, 2u8) = 254u8
+Stdlib.Power.power(2u8, 3u8) = 8u8
+Stdlib.Power.power(0u8, 1u8) = 0u8
+Stdlib.Power.power(1u8, 0u8) = 1u8
+Stdlib.Power.power(0u8, 0u8) = 1u8
+Stdlib.Power.power(1u8, 255u8) = 1u8
 
-Stdlib.UInt8.power(16u8, 2u8) = 0u8
-Stdlib.UInt8.divide(10u8, 5u8) = 2u8
-Stdlib.UInt8.divide(17u8, 3u8) = 5u8
-Stdlib.UInt8.divide(8u8, 5u8) = 1u8
-Stdlib.UInt8.divide(0u8, 1u8) = 0u8
-Stdlib.UInt8.divide(255u8, 2u8) = 127u8
+Stdlib.Power.power(16u8, 2u8) = 0u8
+Stdlib.Divide.divide(10u8, 5u8) = 2u8
+Stdlib.Divide.divide(17u8, 3u8) = 5u8
+Stdlib.Divide.divide(8u8, 5u8) = 1u8
+Stdlib.Divide.divide(0u8, 1u8) = 0u8
+Stdlib.Divide.divide(255u8, 2u8) = 127u8
 
-Stdlib.UInt8.divide(1u8, 0u8) = error="Cannot divide by 0"
-Stdlib.UInt8.greaterThan(20u8, 1u8) = true
+Stdlib.Divide.divide(1u8, 0u8) = error="Cannot divide by 0"
+Stdlib.UInt8.__greaterThan(20u8, 1u8) = true
 
-Stdlib.UInt8.greaterThanOrEqualTo(0u8, 1u8) = false
-Stdlib.UInt8.greaterThanOrEqualTo(1u8, 0u8) = true
-Stdlib.UInt8.greaterThanOrEqualTo(6u8, 1u8) = true
-Stdlib.UInt8.greaterThanOrEqualTo(6u8, 8u8) = false
-Stdlib.UInt8.greaterThanOrEqualTo(255u8, 0u8) = true
-Stdlib.UInt8.greaterThanOrEqualTo(0u8, 255u8) = false
+Stdlib.UInt8.__greaterThanOrEqualTo(0u8, 1u8) = false
+Stdlib.UInt8.__greaterThanOrEqualTo(1u8, 0u8) = true
+Stdlib.UInt8.__greaterThanOrEqualTo(6u8, 1u8) = true
+Stdlib.UInt8.__greaterThanOrEqualTo(6u8, 8u8) = false
+Stdlib.UInt8.__greaterThanOrEqualTo(255u8, 0u8) = true
+Stdlib.UInt8.__greaterThanOrEqualTo(0u8, 255u8) = false
 
-Stdlib.UInt8.lessThanOrEqualTo(6u8, 8u8) = true
-Stdlib.UInt8.lessThanOrEqualTo(10u8, 1u8) = false
-Stdlib.UInt8.lessThanOrEqualTo(0u8, 1u8) = true
-Stdlib.UInt8.lessThanOrEqualTo(1u8, 0u8) = false
-Stdlib.UInt8.lessThanOrEqualTo(255u8, 0u8) = false
-Stdlib.UInt8.lessThanOrEqualTo(0u8, 255u8) = true
-Stdlib.UInt8.lessThanOrEqualTo(255u8, 255u8) = true
+Stdlib.UInt8.__lessThanOrEqualTo(6u8, 8u8) = true
+Stdlib.UInt8.__lessThanOrEqualTo(10u8, 1u8) = false
+Stdlib.UInt8.__lessThanOrEqualTo(0u8, 1u8) = true
+Stdlib.UInt8.__lessThanOrEqualTo(1u8, 0u8) = false
+Stdlib.UInt8.__lessThanOrEqualTo(255u8, 0u8) = false
+Stdlib.UInt8.__lessThanOrEqualTo(0u8, 255u8) = true
+Stdlib.UInt8.__lessThanOrEqualTo(255u8, 255u8) = true
 
-Stdlib.UInt8.lessThan(6u8, 8u8) = true
-Stdlib.UInt8.lessThan(10u8, 1u8) = false
-Stdlib.UInt8.lessThan(0u8, 1u8) = true
-Stdlib.UInt8.lessThan(1u8, 0u8) = false
-Stdlib.UInt8.lessThan(0u8, 255u8) = true
-Stdlib.UInt8.lessThan(255u8, 255u8) = false
+Stdlib.UInt8.__lessThan(6u8, 8u8) = true
+Stdlib.UInt8.__lessThan(10u8, 1u8) = false
+Stdlib.UInt8.__lessThan(0u8, 1u8) = true
+Stdlib.UInt8.__lessThan(1u8, 0u8) = false
+Stdlib.UInt8.__lessThan(0u8, 255u8) = true
+Stdlib.UInt8.__lessThan(255u8, 255u8) = false
 
-Stdlib.UInt8.toString(120u8) = "120"
-Stdlib.UInt8.toString(1u8) = "1"
-Stdlib.UInt8.toString(0u8) = "0" // UInt8 lower limit
-Stdlib.UInt8.toString(255u8) = "255" // UInt8 upper limit
+Stdlib.display(120u8) = "120"
+Stdlib.display(1u8) = "1"
+Stdlib.display(0u8) = "0" // UInt8 lower limit
+Stdlib.display(255u8) = "255" // UInt8 upper limit
 
 Stdlib.UInt8.mod(15u8, 5u8) = 0u8
 Stdlib.UInt8.mod(0u8, 15u8) = 0u8
@@ -85,26 +85,26 @@ Stdlib.UInt8.mod(5u8, 0u8) = error="Cannot take the remainder of a division by 0
 (Stdlib.List.range(1s64, 5s64))
 |> Stdlib.List.map (fun x -> Stdlib.UInt8.random(1u8, 2u8))
 |> Stdlib.List.map (fun x ->
-  (Stdlib.UInt8.greaterThanOrEqualTo(x, 1u8))
-  && (Stdlib.UInt8.lessThanOrEqualTo(x, 2u8))) = [ true, true, true, true, true ]
+  (Stdlib.UInt8.__greaterThanOrEqualTo(x, 1u8))
+  && (Stdlib.UInt8.__lessThanOrEqualTo(x, 2u8))) = [ true, true, true, true, true ]
 
 (Stdlib.List.range(1s64, 5s64))
 |> Stdlib.List.map (fun x -> Stdlib.UInt8.random(10u8, 20u8))
 |> Stdlib.List.map (fun x ->
-  (Stdlib.UInt8.greaterThanOrEqualTo(x, 10u8))
-  && (Stdlib.UInt8.lessThanOrEqualTo(x, 20u8))) = [ true, true, true, true, true ]
+  (Stdlib.UInt8.__greaterThanOrEqualTo(x, 10u8))
+  && (Stdlib.UInt8.__lessThanOrEqualTo(x, 20u8))) = [ true, true, true, true, true ]
 
 (Stdlib.List.range(1s64, 5s64))
 |> Stdlib.List.map (fun x -> Stdlib.UInt8.random(2u8, 1u8))
 |> Stdlib.List.map (fun x ->
-  (Stdlib.UInt8.greaterThanOrEqualTo(x, 1u8))
-  && (Stdlib.UInt8.lessThanOrEqualTo(x, 2u8))) = [ true, true, true, true, true ]
+  (Stdlib.UInt8.__greaterThanOrEqualTo(x, 1u8))
+  && (Stdlib.UInt8.__lessThanOrEqualTo(x, 2u8))) = [ true, true, true, true, true ]
 
 (Stdlib.List.range(1s64, 5s64))
 |> Stdlib.List.map (fun x -> Stdlib.UInt8.random(20u8, 10u8))
 |> Stdlib.List.map (fun x ->
-  (Stdlib.UInt8.greaterThanOrEqualTo(x, 10u8))
-  && (Stdlib.UInt8.lessThanOrEqualTo(x, 20u8))) = [ true, true, true, true, true ]
+  (Stdlib.UInt8.__greaterThanOrEqualTo(x, 10u8))
+  && (Stdlib.UInt8.__lessThanOrEqualTo(x, 20u8))) = [ true, true, true, true, true ]
 
 ((Stdlib.List.range(1s64, 100s64))
  |> Stdlib.List.map (fun x -> Stdlib.UInt8.random(0u8, 1u8))
@@ -114,38 +114,38 @@ Stdlib.UInt8.mod(5u8, 0u8) = error="Cannot take the remainder of a division by 0
  |> Stdlib.List.map (fun x -> Stdlib.UInt8.random(0u8, 2u8))
  |> Stdlib.List.unique |> Stdlib.List.sort) = [ 0u8, 1u8, 2u8 ]
 
-Stdlib.UInt8.sum([ 1u8, 2u8 ]) = 3u8
+Stdlib.sum(0u8, [ 1u8, 2u8 ]) = 3u8
 
-Stdlib.UInt8.sum([ 1u8, 255u8 ]) = 0u8 // wraps on overflow
+Stdlib.sum(0u8, [ 1u8, 255u8 ]) = 0u8 // wraps on overflow
 
 // bad format
 Stdlib.UInt8.parse("256uy") = Stdlib.Result.Result.Error(Stdlib.UInt8.ParseError.BadFormat)
 
-Stdlib.UInt8.bitwiseAnd(12u8, 10u8) = 8u8
-Stdlib.UInt8.bitwiseAnd(0u8, 0u8) = 0u8
-Stdlib.UInt8.bitwiseAnd(255u8, 0u8) = 0u8
-Stdlib.UInt8.bitwiseAnd(255u8, 255u8) = 255u8
+Stdlib.BitwiseAnd.bitwiseAnd(12u8, 10u8) = 8u8
+Stdlib.BitwiseAnd.bitwiseAnd(0u8, 0u8) = 0u8
+Stdlib.BitwiseAnd.bitwiseAnd(255u8, 0u8) = 0u8
+Stdlib.BitwiseAnd.bitwiseAnd(255u8, 255u8) = 255u8
 
-Stdlib.UInt8.bitwiseOr(12u8, 10u8) = 14u8
-Stdlib.UInt8.bitwiseOr(0u8, 0u8) = 0u8
-Stdlib.UInt8.bitwiseOr(255u8, 0u8) = 255u8
+Stdlib.BitwiseOr.bitwiseOr(12u8, 10u8) = 14u8
+Stdlib.BitwiseOr.bitwiseOr(0u8, 0u8) = 0u8
+Stdlib.BitwiseOr.bitwiseOr(255u8, 0u8) = 255u8
 
-Stdlib.UInt8.bitwiseXor(12u8, 10u8) = 6u8
-Stdlib.UInt8.bitwiseXor(0u8, 0u8) = 0u8
-Stdlib.UInt8.bitwiseXor(255u8, 255u8) = 0u8
+Stdlib.BitwiseXor.bitwiseXor(12u8, 10u8) = 6u8
+Stdlib.BitwiseXor.bitwiseXor(0u8, 0u8) = 0u8
+Stdlib.BitwiseXor.bitwiseXor(255u8, 255u8) = 0u8
 
-Stdlib.UInt8.bitwiseNot(0u8) = 255u8
-Stdlib.UInt8.bitwiseNot(255u8) = 0u8
-Stdlib.UInt8.bitwiseNot(1u8) = 254u8
+Stdlib.BitwiseNot.bitwiseNot(0u8) = 255u8
+Stdlib.BitwiseNot.bitwiseNot(255u8) = 0u8
+Stdlib.BitwiseNot.bitwiseNot(1u8) = 254u8
 
-Stdlib.UInt8.shiftLeft(1u8, 2u8) = 4u8
-Stdlib.UInt8.shiftLeft(0u8, 5u8) = 0u8
-Stdlib.UInt8.shiftLeft(1u8, 0u8) = 1u8
-Stdlib.UInt8.shiftLeft(1u8, 7u8) = 128u8
-Stdlib.UInt8.shiftLeft(5u8, 3u8) = 40u8
+Stdlib.ShiftLeft.shiftLeft(1u8, 2u8) = 4u8
+Stdlib.ShiftLeft.shiftLeft(0u8, 5u8) = 0u8
+Stdlib.ShiftLeft.shiftLeft(1u8, 0u8) = 1u8
+Stdlib.ShiftLeft.shiftLeft(1u8, 7u8) = 128u8
+Stdlib.ShiftLeft.shiftLeft(5u8, 3u8) = 40u8
 
-Stdlib.UInt8.shiftRight(8u8, 2u8) = 2u8
-Stdlib.UInt8.shiftRight(0u8, 5u8) = 0u8
-Stdlib.UInt8.shiftRight(1u8, 0u8) = 1u8
-Stdlib.UInt8.shiftRight(128u8, 7u8) = 1u8
-Stdlib.UInt8.shiftRight(40u8, 3u8) = 5u8
+Stdlib.ShiftRight.shiftRight(8u8, 2u8) = 2u8
+Stdlib.ShiftRight.shiftRight(0u8, 5u8) = 0u8
+Stdlib.ShiftRight.shiftRight(1u8, 0u8) = 1u8
+Stdlib.ShiftRight.shiftRight(128u8, 7u8) = 1u8
+Stdlib.ShiftRight.shiftRight(40u8, 3u8) = 5u8

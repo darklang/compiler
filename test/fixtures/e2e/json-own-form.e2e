@@ -4,7 +4,7 @@ type JsonOwnCelsius = { degrees: Int64 }
 type JsonOwnRoom = { name: String, temp: JsonOwnCelsius, history: List<JsonOwnCelsius> }
 type JsonOwnServer = { port: Stdlib.Net.Port, status: Stdlib.Http.Status }
 impl Stdlib.Json.ToJson for JsonOwnCelsius =
-  let toJson (c: JsonOwnCelsius) : Stdlib.AltJson.Json = Stdlib.AltJson.Json.String (Stdlib.Int64.toString(c.degrees) + "C")
+  let toJson (c: JsonOwnCelsius) : Stdlib.AltJson.Json = Stdlib.AltJson.Json.String (Stdlib.display(c.degrees) + "C")
 impl Stdlib.Json.FromJson for JsonOwnCelsius =
   let fromJson (json: Stdlib.AltJson.Json) : Stdlib.Result.Result<JsonOwnCelsius, String> =
     match json with

@@ -228,7 +228,7 @@ let buildEqExprForType aliases lookup typ left right =
   | TInt -> call "Darklang.Stdlib.BigInt.__equals"
   | TInt128 -> call "Darklang.Stdlib.Int128.__equals"
   | TUInt128 -> call "Darklang.Stdlib.UInt128.__equals"
-  | TBlob -> call "Darklang.Stdlib.Blob.__equals"
+  | TBlob -> call "Darklang.Stdlib.__Bytes.__equals"
   | TList inner -> dispatch (TList (Types.resolveType aliases inner))
   | TInt8 | TInt16 | TInt32 | TInt64 | TUInt8 | TUInt16 | TUInt32 | TUInt64
   | TBool | TFloat64 | TChar | TDateTime | TUnit | TNever | TInternalRawPtr
@@ -443,10 +443,10 @@ let classifyComparison aliases registry _lookup sums op left right =
        ^ StructuralFormat.binOp op)
 
 let orderingFunctionName = function
-  | Lt -> "Darklang.Stdlib.BigInt.lessThan"
-  | Gt -> "Darklang.Stdlib.BigInt.greaterThan"
-  | Lte -> "Darklang.Stdlib.BigInt.lessThanOrEqualTo"
-  | Gte -> "Darklang.Stdlib.BigInt.greaterThanOrEqualTo"
+  | Lt -> "Darklang.Stdlib.BigInt.__lessThan"
+  | Gt -> "Darklang.Stdlib.BigInt.__greaterThan"
+  | Lte -> "Darklang.Stdlib.BigInt.__lessThanOrEqualTo"
+  | Gte -> "Darklang.Stdlib.BigInt.__greaterThanOrEqualTo"
   | ( Add | Sub | Mul | Div | Mod | Pow | Shl | Shr | BitAnd | BitOr | BitXor
     | StringConcat | Eq | Neq | And | Or ) as op ->
       Crash.crash

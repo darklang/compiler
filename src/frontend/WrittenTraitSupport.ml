@@ -264,6 +264,77 @@ let resolveBounds (globals : globals) path params bounds =
                 else Ok (name, args)))
     bounds
 
+(* A pinned numeric method that forwards its parameters unchanged to a native
+   builtin can share the native function identity. Keep the original trait
+   declaration selected and checked, including when a method is used as a value. *)
+let nativeMethodAlias (globals : globals) path (fn : WT.fnDecl)
+    (signature : functionSignature) =
+  match (path, fn.WT.body) with
+  | ( [ "Darklang"; "Stdlib"; owner ],
+      WT.EApply (_, WT.EFnName (_, callee), [], args) )
+    when List.mem owner
+           [
+             "Int8";
+             "Int16";
+             "Int32";
+             "Int64";
+             "UInt8";
+             "UInt16";
+             "UInt32";
+             "UInt64";
+             "Float64";
+           ]
+         && signature.typeParams = []
+         && List.length fn.WT.parameters = List.length args
+         && List.for_all2
+              (fun parameter argument ->
+                match (parameter, argument) with
+                | ( WT.FPNormal (_, parameter, _, _, _, _, _),
+                    WT.EVariable (_, name) ) ->
+                    parameter.WT.name = name
+                | _ -> false)
+              fn.WT.parameters args -> (
+      let methodName = fn.WT.name.WT.name in
+      let target =
+        match qualifiedFnName callee with
+        | [ "Builtin"; builtin ]
+          when builtin = methodName
+               && List.mem builtin
+                    [
+                      "bitwiseAnd";
+                      "bitwiseOr";
+                      "bitwiseXor";
+                      "bitwiseNot";
+                      "shiftLeft";
+                      "shiftRight";
+                    ] ->
+            Some ("__" ^ methodName)
+        | [ "Builtin"; "int64ToString" ]
+          when owner = "Int64" && methodName = "display" ->
+            Some "__toString"
+        | [ "Builtin"; "float64ToString" ]
+          when owner = "Float64" && methodName = "display" ->
+            Some "__toString"
+        | [ "Builtin"; "negate" ]
+          when owner = "Float64" && methodName = "negate" ->
+            Some "__negate"
+        | _ -> None
+      in
+      let target =
+        Option.bind target (fun methodName ->
+            M.find_opt
+              (String.concat "." (path @ [ methodName ]))
+              globals.functions)
+      in
+      match target with
+      | Some native
+        when native.parameters = signature.parameters
+             && native.return = signature.return
+             && native.typeParams = [] && native.bounds = [] ->
+          { signature with id = native.id }
+      | _ -> signature)
+  | _ -> signature
+
 let validate (globals : globals) implementations =
   foldNamed
     (fun (_, methodPath, _) -> Some (String.concat "." methodPath))
@@ -327,7 +398,8 @@ let validate (globals : globals) implementations =
                                                M.find_opt
                                                  (String.concat "."
                                                     (methodPath @ [ name ]))
-                                                 globals.functions )
+                                                 globals.functions
+                                               |> Option.map (nativeMethodAlias globals path fn) )
                                          | WT.IAlias value ->
                                              let source =
                                                match value.WT.body with
@@ -537,7 +609,7 @@ let functions (globals : globals) =
     | AST.TBool -> Some "Bool"
     | AST.TString -> Some "String"
     | AST.TChar -> Some "Char"
-    | AST.TBlob -> Some "Blob"
+    | AST.TBlob -> Some "Bytes"
     | AST.TDateTime -> Some "DateTime"
     | AST.TUnit -> Some "Unit"
     | AST.TList _ -> Some "List"
@@ -766,6 +838,14 @@ let catalog (globals : globals) symbols =
               catalog)
           trait_.methods catalog)
       globals.traits M.empty
+  in
+  (* The pinned display helper forwards its single argument to Display.
+     Resolve it through the same trait dispatch, including for custom types. *)
+  let dispatches =
+    match M.find_opt "Darklang.Stdlib.Display.display" dispatches with
+    | Some dispatch when M.mem "Darklang.Stdlib.display" globals.functions ->
+        M.add "Darklang.Stdlib.display" dispatch dispatches
+    | _ -> dispatches
   in
   let nameOf id =
     match C.functionName id symbols with

@@ -78,7 +78,7 @@ def main():
               for data, valid, selected, has_share in vectors]
     source = '''// hello.dark - Independent client negotiation and bounded malformed-input cleanup.
 let check (text: String) (valid: Bool) (selected: String) (hasShare: Bool) : Bool =
-  match Stdlib.Blob.fromHex(text) |> Stdlib.Result.andThen(Stdlib.__Tls13ServerHello.parse) with
+  match Stdlib.__Bytes.fromHex(text) |> Stdlib.Result.andThen(Stdlib.__Tls13ServerHello.parse) with
   | Error(_) -> Stdlib.Bool.not(valid)
   | Ok(hello) ->
     let share = match hello.keyShare with | None -> false | Some(_) -> true in

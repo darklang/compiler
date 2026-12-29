@@ -15,8 +15,8 @@ let setAt (list: List<Float>) (index: Int64) (value: Float) : List<Float> =
     match list with
     | [] -> []
     | head :: tail ->
-        if index == 0s64 then Stdlib.List.push(tail, value)
-        else Stdlib.List.push((setAt(tail, (index - 1s64), value)), head)
+        if index == 0s64 then Stdlib.List.prepend(tail, value)
+        else Stdlib.List.prepend((setAt(tail, (index - 1s64), value)), head)
 
 let repeat (value: Float) (count: Int64) : List<Float> =
     Stdlib.List.repeat(count, value)
@@ -61,4 +61,4 @@ let benchmarkArg (index: Int64) : Int64 =
     | Ok(value) -> value
     | Error(message) -> Builtin.crash(message)
 
-Builtin.printLine (Stdlib.Int64.toString (Builtin.unwrap (Stdlib.Int64.fromFloat64 (spectralNorm((benchmarkArg(0s64)), (benchmarkArg(1s64))) * 1000000000.0))))
+Builtin.printLine (Stdlib.display (Builtin.unwrap (Stdlib.Int64.fromFloat64 (spectralNorm((benchmarkArg(0s64)), (benchmarkArg(1s64))) * 1000000000.0))))

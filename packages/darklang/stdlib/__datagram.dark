@@ -2,21 +2,21 @@
 module Darklang.Stdlib.__Datagram
 
 type Endpoint = { address: List<Int64>, port: Int64 }
-type Message = { peer: Stdlib.__Datagram.Endpoint, payload: Blob }
+type Message = { peer: Stdlib.__Datagram.Endpoint, payload: Bytes }
 type Socket = {
   lifecycle: Stream<Unit>,
   watch: Option<Stdlib.__Network.Watch>,
-  send: Stdlib.__Datagram.Endpoint -> Blob -> Int64 -> Stdlib.Result.Result<Unit, Int64>,
+  send: Stdlib.__Datagram.Endpoint -> Bytes -> Int64 -> Stdlib.Result.Result<Unit, Int64>,
   receive: Int64 -> Stdlib.Result.Result<Stdlib.__Datagram.Message, Int64>
 }
 
-let __send(fd: Int64, ipv6: Bool, lifecycle: Stream<Unit>, peer: Stdlib.__Datagram.Endpoint, payload: Blob, timeoutMs: Int64): Stdlib.Result.Result<Unit, Int64> =
+let __send(fd: Int64, ipv6: Bool, lifecycle: Stream<Unit>, peer: Stdlib.__Datagram.Endpoint, payload: Bytes, timeoutMs: Int64): Stdlib.Result.Result<Unit, Int64> =
   match Stdlib.Stream.__pull(lifecycle) with
   | None -> Error(9)
   | Some(_) ->
     if Stdlib.Bool.not(Stdlib.__Network.__validAddress(ipv6, peer.address)) ||
        peer.port <= 0 || peer.port > 65535 || timeoutMs < 0 || timeoutMs > 10000 then Error(22)
-    else if Stdlib.Blob.__byteLength(payload) > 4096 then Error(90)
+    else if Stdlib.__Bytes.__byteLength(payload) > 4096 then Error(90)
     else
       match (if timeoutMs == 0 then Ok() else Stdlib.__Network.__setTimeout(fd, timeoutMs)) with
       | Error(code) -> Error(code)
@@ -25,12 +25,12 @@ let __send(fd: Int64, ipv6: Bool, lifecycle: Stream<Unit>, peer: Stdlib.__Datagr
         let sent = Stdlib.__Network.__sendToWithMode(fd, payload, address, (if ipv6 then 28 else 16), timeoutMs == 0) in
         let _ = __raw_free_sized(address, if ipv6 then 32 else 16) in
         if sent < 0 then Error(0 - sent)
-        else if sent != Stdlib.Blob.__byteLength(payload) then Error(90)
+        else if sent != Stdlib.__Bytes.__byteLength(payload) then Error(90)
         else Ok()
 
 let __addressBytes(ptr: RawPtr, index: Int64, remaining: Int64, acc: List<Int64>): List<Int64> =
   if remaining == 0 then Stdlib.List.reverse(acc)
-  else Stdlib.__Datagram.__addressBytes(ptr, index + 1, remaining - 1, Stdlib.List.push(acc, __raw_get_byte(ptr, index)))
+  else Stdlib.__Datagram.__addressBytes(ptr, index + 1, remaining - 1, Stdlib.List.prepend(acc, __raw_get_byte(ptr, index)))
 
 let __decode(ipv6: Bool, peer: RawPtr, buffer: RawPtr, size: Int64): Stdlib.Result.Result<Stdlib.__Datagram.Message, Int64> =
   let darwin = Stdlib.Cli.__hostOSCode() == 2 in
@@ -115,7 +115,7 @@ let poll(socket: Stdlib.__Datagram.Socket): Stdlib.Result.Result<Stdlib.Option.O
 
 // A datagram is atomic. False retains the caller's sealed packet unchanged;
 // retrying does not reserve another packet number or encrypt it again.
-let pollSend(socket: Stdlib.__Datagram.Socket, peer: Stdlib.__Datagram.Endpoint, payload: Blob): Stdlib.Result.Result<Bool, Int64> =
+let pollSend(socket: Stdlib.__Datagram.Socket, peer: Stdlib.__Datagram.Endpoint, payload: Bytes): Stdlib.Result.Result<Bool, Int64> =
   match Stdlib.Stream.__pull(socket.lifecycle) with
   | None -> Error(9)
   | Some() -> match socket.watch with
@@ -127,7 +127,7 @@ let pollSend(socket: Stdlib.__Datagram.Socket, peer: Stdlib.__Datagram.Endpoint,
 let close(socket: Stdlib.__Datagram.Socket): Unit =
   Stdlib.Stream.close(socket.lifecycle)
 
-let send(socket: Stdlib.__Datagram.Socket, peer: Stdlib.__Datagram.Endpoint, payload: Blob, timeoutMs: Int64): Stdlib.Result.Result<Unit, Int64> =
+let send(socket: Stdlib.__Datagram.Socket, peer: Stdlib.__Datagram.Endpoint, payload: Bytes, timeoutMs: Int64): Stdlib.Result.Result<Unit, Int64> =
   if timeoutMs <= 0 then Error(22) else socket.send(peer, payload, timeoutMs)
 
 let receive(socket: Stdlib.__Datagram.Socket, timeoutMs: Int64): Stdlib.Result.Result<Stdlib.__Datagram.Message, Int64> =

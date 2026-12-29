@@ -1,13 +1,13 @@
 // One-call clock buffers and scalar-to-timespec ABI marshalling.
 module Builtin
 
-let dateTimeToMicroseconds(date: DateTime): Int64 = Stdlib.DateTime.toMicroseconds(date)
+let dateTimeToMicroseconds(date: DateTime): Int64 = Stdlib.DateTime.__toMicroseconds(date)
 
-let dateTimeFromMicroseconds(micros: Int64): DateTime = Stdlib.DateTime.fromMicroseconds(micros)
+let dateTimeFromMicroseconds(micros: Int64): DateTime = Stdlib.DateTime.__fromMicroseconds(micros)
 
-let dateTimeAdd(date: DateTime, count: Int64, unit: Int64): DateTime = Stdlib.DateTime.add(date, count, unit)
+let dateTimeAdd(date: DateTime, count: Int64, unit: Int64): DateTime = Stdlib.DateTime.__add(date, count, unit)
 
-let __clockRecord(count: Int64, action: RawPtr -> Int64): Stdlib.Result.Result<Blob, Int64> =
+let __clockRecord(count: Int64, action: RawPtr -> Int64): Stdlib.Result.Result<Bytes, Int64> =
     let buffer = __mapped_alloc(count) in
     let rc = action(buffer) in
     let result = if rc < 0 then Error(0 - rc)
@@ -15,13 +15,13 @@ let __clockRecord(count: Int64, action: RawPtr -> Int64): Stdlib.Result.Result<B
     let _ = __mapped_free(buffer) in
     result
 
-let syscallClockGettime(clock: Int64): Stdlib.Result.Result<Blob, Int64> =
+let syscallClockGettime(clock: Int64): Stdlib.Result.Result<Bytes, Int64> =
     if Stdlib.Cli.__Posix.__mac() then Builtin.__macClockGettime(clock)
     else
         let clock = Builtin.__posixWidth32(clock) in
         Builtin.__clockRecord(16, fun ptr -> Stdlib.Cli.__Posix.__clockGettime(clock, ptr))
 
-let __timespecBytes(seconds: Int64, nanos: Int64): Blob =
+let __timespecBytes(seconds: Int64, nanos: Int64): Bytes =
     let buffer = __mapped_alloc(16) in
     let _ = __raw_write_word(buffer, 0, seconds) in
     let _ = __raw_write_word(buffer, 8, nanos) in
@@ -31,14 +31,14 @@ let __timespecBytes(seconds: Int64, nanos: Int64): Blob =
 
 // macOS has no clock_gettime syscall, so its two clocks are read the way libSystem reads
 // them: realtime (0) from gettimeofday, CLOCK_UPTIME_RAW (8) from Mach absolute time.
-let __macClockGettime(clock: Int64): Stdlib.Result.Result<Blob, Int64> =
+let __macClockGettime(clock: Int64): Stdlib.Result.Result<Bytes, Int64> =
     let buffer = __mapped_alloc(16) in
     let result =
         if clock == 0 then
             let rc = Stdlib.Cli.__Posix.__gettimeofday(buffer, __word_to_rawptr(0), __word_to_rawptr(0)) in
             if rc < 0 then Error(0 - rc)
             else
-                let micros = Stdlib.Int64.bitwiseAnd(__raw_get(buffer, 8), 4294967295) in
+                let micros = Stdlib.Int64.__bitwiseAnd(__raw_get(buffer, 8), 4294967295) in
                 Ok(Builtin.__timespecBytes(__raw_get(buffer, 0), micros * 1000))
         else if clock == 8 then
             let rc = Stdlib.Cli.__Posix.__gettimeofday(__word_to_rawptr(0), __word_to_rawptr(0), buffer) in
@@ -47,8 +47,8 @@ let __macClockGettime(clock: Int64): Stdlib.Result.Result<Blob, Int64> =
             else if Stdlib.Cli.__Posix.__machTimebaseInfo(buffer) != 0 then Error(5)
             else
                 let timebase = __raw_get(buffer, 0) in
-                let numerator = Stdlib.Int64.bitwiseAnd(timebase, 4294967295) in
-                let denominator = Stdlib.Int64.shiftRight(timebase, 32) in
+                let numerator = Stdlib.Int64.__bitwiseAnd(timebase, 4294967295) in
+                let denominator = Stdlib.Int64.__shiftRight(timebase, 32) in
                 if denominator == 0 then Error(5)
                 else
                     // divide first: ticks * numerator can overflow
@@ -58,7 +58,7 @@ let __macClockGettime(clock: Int64): Stdlib.Result.Result<Blob, Int64> =
     let _ = __mapped_free(buffer) in
     result
 
-let __darwinSleepRemaining(seconds: Int64, nanos: Int64, startSeconds: Int64, startNanos: Int64, remaining: RawPtr): Blob =
+let __darwinSleepRemaining(seconds: Int64, nanos: Int64, startSeconds: Int64, startNanos: Int64, remaining: RawPtr): Bytes =
     let clockResult = Stdlib.__Network.__monotonic(remaining) in
     if clockResult != 0 then Builtin.__timespecBytes(seconds, nanos)
     else
@@ -68,7 +68,7 @@ let __darwinSleepRemaining(seconds: Int64, nanos: Int64, startSeconds: Int64, st
         if secondsLeft < 0 then Builtin.__timespecBytes(0, 0)
         else Builtin.__timespecBytes(secondsLeft, nanosLeft - carry * 1000000000)
 
-let syscallNanosleep(seconds: Int64, nanos: Int64): (Int64 * Blob) =
+let syscallNanosleep(seconds: Int64, nanos: Int64): (Int64 * Bytes) =
     let request = __mapped_alloc(16) in
     let remaining = __mapped_alloc(16) in
     let _ = __raw_write_word(request, 0, seconds) in

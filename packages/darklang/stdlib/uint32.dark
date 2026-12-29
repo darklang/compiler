@@ -7,19 +7,19 @@ module Darklang.Stdlib.UInt32
 
 // Stdlib.UInt32 - Integer operations
 
-let add(a: UInt32, b: UInt32): UInt32 = a + b
+let __add(a: UInt32, b: UInt32): UInt32 = a + b
 
-let subtract(a: UInt32, b: UInt32): UInt32 = a - b
+let __subtract(a: UInt32, b: UInt32): UInt32 = a - b
 
-let multiply(a: UInt32, b: UInt32): UInt32 = a * b
+let __multiply(a: UInt32, b: UInt32): UInt32 = a * b
 
-let divide(a: UInt32, b: UInt32): UInt32 = if b == 0u32 then Builtin.crash("Cannot divide by 0") else a / b
+let __divide(a: UInt32, b: UInt32): UInt32 = if b == 0u32 then Builtin.crash("Cannot divide by 0") else a / b
 
-let max(a: UInt32, b: UInt32): UInt32 = if a > b then a else b
+let __max(a: UInt32, b: UInt32): UInt32 = if a > b then a else b
 
-let min(a: UInt32, b: UInt32): UInt32 = if a < b then a else b
+let __min(a: UInt32, b: UInt32): UInt32 = if a < b then a else b
 
-let modulo(a: UInt32, b: UInt32): UInt32 = a % b
+let __modulo(a: UInt32, b: UInt32): UInt32 = a % b
 
 
 let __powerLoop(base: UInt32, exponent: UInt32, result: UInt32): UInt32 =
@@ -27,20 +27,20 @@ let __powerLoop(base: UInt32, exponent: UInt32, result: UInt32): UInt32 =
     else
         let next = if (exponent % 2u32) == 1u32 then result * base else result in
         Stdlib.UInt32.__powerLoop(base * base, exponent / 2u32, next)
-let power(base: UInt32, exponent: UInt32): UInt32 = Stdlib.UInt32.__powerLoop(base, exponent, 1u32)
+let __power(base: UInt32, exponent: UInt32): UInt32 = Stdlib.UInt32.__powerLoop(base, exponent, 1u32)
 
-let clamp(value: UInt32, limitA: UInt32, limitB: UInt32): UInt32 =
-    let lower = Stdlib.UInt32.min(limitA, limitB) in
-    let upper = Stdlib.UInt32.max(limitA, limitB) in
-    Stdlib.UInt32.max(lower, Stdlib.UInt32.min(upper, value))
+let __clamp(value: UInt32, limitA: UInt32, limitB: UInt32): UInt32 =
+    let lower = Stdlib.UInt32.__min(limitA, limitB) in
+    let upper = Stdlib.UInt32.__max(limitA, limitB) in
+    Stdlib.UInt32.__max(lower, Stdlib.UInt32.__min(upper, value))
 
-let greaterThan(a: UInt32, b: UInt32): Bool = a > b
+let __greaterThan(a: UInt32, b: UInt32): Bool = a > b
 
-let greaterThanOrEqualTo(a: UInt32, b: UInt32): Bool = a >= b
+let __greaterThanOrEqualTo(a: UInt32, b: UInt32): Bool = a >= b
 
-let lessThan(a: UInt32, b: UInt32): Bool = a < b
+let __lessThan(a: UInt32, b: UInt32): Bool = a < b
 
-let lessThanOrEqualTo(a: UInt32, b: UInt32): Bool = a <= b
+let __lessThanOrEqualTo(a: UInt32, b: UInt32): Bool = a <= b
 
 // Count number of set bits (population count)
 // Uses parallel bit counting algorithm (SWAR)
@@ -49,12 +49,12 @@ let __popcount(x: UInt32): UInt32 =
     let mask2 = 858993459u32 in
     let mask3 = 252645135u32 in
     let mask4 = 63u32 in
-    let x = x - Stdlib.UInt32.bitwiseAnd(Stdlib.UInt32.shiftRight(x, 1u32), mask1) in
-    let x = Stdlib.UInt32.bitwiseAnd(x, mask2) + Stdlib.UInt32.bitwiseAnd(Stdlib.UInt32.shiftRight(x, 2u32), mask2) in
-    let x = Stdlib.UInt32.bitwiseAnd(x + Stdlib.UInt32.shiftRight(x, 4u32), mask3) in
-    let x = x + Stdlib.UInt32.shiftRight(x, 8u32) in
-    let x = x + Stdlib.UInt32.shiftRight(x, 16u32) in
-    Stdlib.UInt32.bitwiseAnd(x, mask4)
+    let x = x - Stdlib.UInt32.__bitwiseAnd(Stdlib.UInt32.__shiftRight(x, 1u32), mask1) in
+    let x = Stdlib.UInt32.__bitwiseAnd(x, mask2) + Stdlib.UInt32.__bitwiseAnd(Stdlib.UInt32.__shiftRight(x, 2u32), mask2) in
+    let x = Stdlib.UInt32.__bitwiseAnd(x + Stdlib.UInt32.__shiftRight(x, 4u32), mask3) in
+    let x = x + Stdlib.UInt32.__shiftRight(x, 8u32) in
+    let x = x + Stdlib.UInt32.__shiftRight(x, 16u32) in
+    Stdlib.UInt32.__bitwiseAnd(x, mask4)
 
 // Convert a single digit (0ul-9ul) to its string representation
 let __digitToString(n: UInt32): String =
@@ -72,12 +72,12 @@ let __digitToString(n: UInt32): String =
     | _ -> "?"
 
 // Convert an integer to its string representation
-let toString(n: UInt32): String =
+let __toString(n: UInt32): String =
     if n < 10u32 then Stdlib.UInt32.__digitToString(n)
-    else Stdlib.UInt32.toString(n / 10u32) + Stdlib.UInt32.__digitToString(n % 10u32)
+    else Stdlib.UInt32.__toString(n / 10u32) + Stdlib.UInt32.__digitToString(n % 10u32)
 
 // Sum all integers in a list
-let sum(list: List<UInt32>): UInt32 =
+let __sum(list: List<UInt32>): UInt32 =
     Stdlib.List.fold(list, 0u32, fun(acc, x) -> acc + x)
 
 let __fromIntUnchecked(value: BigInt): UInt32 =
@@ -114,3 +114,11 @@ let fromUInt128(value: UInt128): Stdlib.Option.Option<UInt32> =
     match Stdlib.UInt64.fromUInt128(value) with
     | Some(word) -> Stdlib.UInt32.fromUInt64(word)
     | None -> None
+
+// The pinned traits use the native word operations directly.
+let __bitwiseAnd(a: UInt32, b: UInt32): UInt32 = a & b
+let __bitwiseOr(a: UInt32, b: UInt32): UInt32 = a | b
+let __bitwiseXor(a: UInt32, b: UInt32): UInt32 = a ^ b
+let __shiftLeft(a: UInt32, b: UInt32): UInt32 = a << b
+let __shiftRight(a: UInt32, b: UInt32): UInt32 = a >> b
+let __bitwiseNot(a: UInt32): UInt32 = ~a

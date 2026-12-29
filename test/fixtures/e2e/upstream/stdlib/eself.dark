@@ -2,54 +2,54 @@
 
 module ESelfTests =
   let factorial (n: BigInt): BigInt =
-    if Stdlib.BigInt.lessThanOrEqualTo(n, 1) then
+    if Stdlib.BigInt.__lessThanOrEqualTo(n, 1) then
       1
     else
-      Stdlib.BigInt.multiply(n, (factorial (Stdlib.BigInt.subtract(n, 1))))
+      Stdlib.Multiply.multiply(n, (factorial (Stdlib.Subtract.subtract(n, 1))))
 
 
   let fibonacci (n: BigInt): BigInt =
-    if Stdlib.BigInt.lessThanOrEqualTo(n, 1) then
+    if Stdlib.BigInt.__lessThanOrEqualTo(n, 1) then
       n
     else
-      Stdlib.BigInt.add(
-        (ESelfTests.fibonacci (Stdlib.BigInt.subtract(n, 1))),
-        (ESelfTests.fibonacci (Stdlib.BigInt.subtract(n, 2))))
+      Stdlib.Add.add(
+        (ESelfTests.fibonacci (Stdlib.Subtract.subtract(n, 1))),
+        (ESelfTests.fibonacci (Stdlib.Subtract.subtract(n, 2))))
 
 
   let sumUpTo (n: BigInt): BigInt =
-    if Stdlib.BigInt.lessThanOrEqualTo(n, 0) then
+    if Stdlib.BigInt.__lessThanOrEqualTo(n, 0) then
       0
     else
-      Stdlib.BigInt.add(n, (ESelfTests.sumUpTo (Stdlib.BigInt.subtract(n, 1))))
+      Stdlib.Add.add(n, (ESelfTests.sumUpTo (Stdlib.Subtract.subtract(n, 1))))
 
 
 module ShadowingTest =
   let factorialWithShadowing (n: BigInt): (String * BigInt) =
-    if Stdlib.BigInt.lessThanOrEqualTo(n, 1) then
+    if Stdlib.BigInt.__lessThanOrEqualTo(n, 1) then
       ("base_case", 1)
     else
       let factorialWithShadowing = "shadowed"
-      let result = Stdlib.BigInt.multiply(n, ((ShadowingTest.factorialWithShadowing (Stdlib.BigInt.subtract(n, 1))) |> Stdlib.Tuple2.second))
+      let result = Stdlib.Multiply.multiply(n, ((ShadowingTest.factorialWithShadowing (Stdlib.Subtract.subtract(n, 1))) |> Stdlib.Tuple2.second))
       (factorialWithShadowing , result)
 
   let factorialWithShadowingError (n: BigInt): (String * BigInt) =
-    if Stdlib.BigInt.lessThanOrEqualTo(n, 1) then
+    if Stdlib.BigInt.__lessThanOrEqualTo(n, 1) then
       ("base_case", 1)
     else
       let factorialWithShadowingError = "shadowed"
-      let result = Stdlib.BigInt.multiply(n, ((factorialWithShadowingError (Stdlib.BigInt.subtract(n, 1))) |> Stdlib.Tuple2.second))
+      let result = Stdlib.Multiply.multiply(n, ((factorialWithShadowingError (Stdlib.Subtract.subtract(n, 1))) |> Stdlib.Tuple2.second))
       (factorialWithShadowingError , result)
 
 
   let incrementWithShadowing (y: BigInt) (z: BigInt): BigInt =
-    if Stdlib.BigInt.lessThanOrEqualTo(z, 0) then
+    if Stdlib.BigInt.__lessThanOrEqualTo(z, 0) then
       y
     else
-      let result = incrementWithShadowing(y, (Stdlib.BigInt.subtract(z, 1)))
-      let incrementWithShadowing = (fun x -> Stdlib.BigInt.add(x, 2))
+      let result = incrementWithShadowing(y, (Stdlib.Subtract.subtract(z, 1)))
+      let incrementWithShadowing = (fun x -> Stdlib.Add.add(x, 2))
       let lambdaResult = incrementWithShadowing(z)
-      Stdlib.BigInt.add(result, lambdaResult)
+      Stdlib.Add.add(result, lambdaResult)
 
 
   let matchWithShadowing (x: BigInt) : BigInt =
@@ -99,7 +99,7 @@ module ShadowingTest =
     | 2 ->
       let pipeWithShadowing = (fun v -> v * 6)
       x |> pipeWithShadowing
-    | pipeWithShadowing -> x |> Stdlib.BigInt.add(pipeWithShadowing)
+    | pipeWithShadowing -> x |> Stdlib.Add.add(pipeWithShadowing)
 
 
   // A location holds ONE item, whatever its kind: `val valueShadowing` and `fn valueShadowing` would be

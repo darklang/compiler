@@ -11,7 +11,7 @@ let replaceLoop (xs: List<Int64>) (n: Int64) : List<Int64> =
 
 let prependLoop (n: Int64) (xs: List<Int64>) : List<Int64> =
   if n <= 0s64 then xs
-  else prependLoop((n - 1s64), (Stdlib.List.push(xs, n)))
+  else prependLoop((n - 1s64), (Stdlib.List.prepend(xs, n)))
 
 replaceLoop([10s64, 20s64, 30s64], 5s64) = [10s64, 1s64, 30s64] disable_opt_inline=true
 replaceAt([10s64, 20s64], 2s64, 99s64) = [] disable_opt_inline=true

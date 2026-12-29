@@ -17,7 +17,7 @@ let value = 42s64 in groupingKeep((value), ()) = 42s64
 let value = 20s64 in groupingAdd(value, (groupingInc(21s64))) = 42s64
 let value = 20s64 in groupingAdd(value, ((fun n -> n + 1s64)(21s64))) = 42s64
 groupingInvoke(groupingAnswer, ()) = 42s64
-groupingKeep((Stdlib.Int64.add(20s64, 22s64)), ()) = 42s64
+groupingKeep((Stdlib.Add.add(20s64, 22s64)), ()) = 42s64
 groupingAnswer () = 42s64
 groupingIdentity<Unit> () = ()
 groupingKeepString(Stdlib.String.newline, ()) = "\n"
