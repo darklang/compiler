@@ -141,7 +141,7 @@ let prepareChecked ~progress kind recorder darkInternals
   in
   let options = CompilerOptions.defaultOptions in
   progress "optimize";
-  let* functions, ssa, typeMap, ssaGraph =
+  let* functions, ssa, typeMap, ssaGraph, workers =
     SSAPipeline.buildSSA ~summarizeInitial:SSACallGraph.build 0 options elapsed
       registries SSAPipeline.stdlibInliningConfig FunctionIdMap.empty M.empty
       F.empty conversion.P.functions FunctionIdMap.empty false recorder
@@ -172,7 +172,7 @@ let prepareChecked ~progress kind recorder darkInternals
     let context =
       X.buildContext target symbols env values generic K.empty registries names
         returns
-      |> X.includeCompiledFunctions functions
+      |> X.includeCompiledFunctions (functions @ workers)
     in
     let context = { context with X.writtenEnvironment } in
     progress "lower";
@@ -445,7 +445,7 @@ let buildStdlibSpecializations (stdlib : X.stdlibResult) specs externalTypes
       let elapsed () =
         (Int64.to_float (Mtime_clock.elapsed_ns ()) /. 1e6) -. start
       in
-      let* optimized, ssa, typeMap, ssaGraph =
+      let* optimized, ssa, typeMap, ssaGraph, workers =
         SSAPipeline.buildSSA ~summarizeInitial:SSACallGraph.build 0 options
           elapsed registries SSAPipeline.stdlibInliningConfig
           FunctionIdMap.empty M.empty F.empty preparedSSA FunctionIdMap.empty false
@@ -513,7 +513,7 @@ let buildStdlibSpecializations (stdlib : X.stdlibResult) specs externalTypes
           lambdaLiftVariantLookup = lambdaVariants;
           returnTypes = returns;
         }
-        |> X.includeCompiledFunctions optimized
+        |> X.includeCompiledFunctions (optimized @ workers)
       in
       Ok
         {

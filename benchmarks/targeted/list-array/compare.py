@@ -20,6 +20,9 @@ CASES = {
     "runtime-small": "45000\n", "cross-function": "8205000\n",
     "map-fold": "1613234176\n",
     "branch-unique": "960000\n", "branch-shared": "1414500\n",
+    "update-bulk": "524799\n", "update-prepend": "524799\n", "update-shared": "1049599\n",
+    "update-borrowed": "529850\n", "update-descendant": "1573652\n", "update-slice": "32767\n",
+    "update-managed": "98306\n", "update-record": "1124\n", "update-tree": "3272\n",
     "runtime-effects": "count\nvalue\nmap\nmap\nmap\nfold\nfold\nfold\nvalue\nvalue\n39\n",
 }
 
@@ -39,13 +42,55 @@ def checked(command, cwd):
     return result
 
 
-def measure(repository, source, expected, target, output, native_runs):
+def allocation_samples(repository, command, source, expected, output):
+    # The input and final fold are identical across samples. Separate the
+    # first update (possibly shared) from steady-state changes to that path.
+    text = source.read_text()
+    invocation = "checkUpdates(1024s64, 100s64)"
+    if text.count(invocation) != 1:
+        raise RuntimeError(f"{source.name}: missing update count control")
+    samples = {}
+    calls = {}
+    for iterations in (0, 1, 100):
+        sample = output.with_suffix(f".{iterations}.dark")
+        sample.write_text(text.replace(invocation, f"checkUpdates(1024s64, {iterations}s64)"))
+        profiles = output.parent / f"{output.name}-{iterations}-profiles"
+        profiles.mkdir()
+        args = [str(sample) if arg == str(source) else arg for arg in command]
+        checked(args + ["--profile", str(profiles)], repository)
+        run = checked([str(output)], repository)
+        if source.stem == "update-borrowed":
+            # The original sum plus the replacement read from each result.
+            answer = 524800 + iterations * (iterations + 1) // 2
+        else:
+            # With no updates slot 1 contains 2. Every nonempty run ends at 1.
+            answer = int(expected) + (iterations == 0)
+        if run.stdout != f"{answer}\n":
+            raise RuntimeError(f"{sample.name}: unexpected result {run.stdout!r}")
+        profile, = profiles.glob("*.jsonl")
+        records = [json.loads(line) for line in profile.read_text().splitlines()]
+        summary, = [record for record in records if record["kind"] == "slice"]
+        samples[iterations] = summary["allocBytes"]
+        calls[iterations] = {fn["fn"]: fn["calls"] for fn in summary["fns"]}
+    return {
+        "profile_calls": calls,
+        "allocated_bytes": samples,
+        "first_update_bytes": samples[1] - samples[0],
+        "subsequent_bytes_per_update": (samples[100] - samples[1]) / 99,
+    }
+
+
+def measure(repository, source, expected, target, output, native_runs, prepared, profile_updates):
     compiler = repository / "dark"
     # The CLI supports an explicit x86_64 target; ARM64 uses the host target.
     if target == "arm64" and (platform.system() != "Linux" or platform.machine() not in ("aarch64", "arm64")):
         raise RuntimeError("ARM64 measurements require a Linux ARM64 host")
     target_args = ["--target=linux-x86_64"] if target == "x86_64" else []
     command = [str(compiler), "--emit-result", *target_args, str(source), "-q", "-o", str(output)]
+    if prepared:
+        command[1:1] = ["--prepared-stdlib", str(prepared)]
+    if source.stem.startswith("update-"):
+        command.insert(1, "--disable-opt-inline")
     start = time.monotonic()
     checked(command, repository)
     compile_ms = (time.monotonic() - start) * 1000
@@ -66,10 +111,14 @@ def measure(repository, source, expected, target, output, native_runs):
             native_ms.append((time.monotonic() - start) * 1000)
             if native.stdout != expected:
                 raise RuntimeError(f"{source.name}: native output mismatch: {native.stdout!r}")
+    samples = {}
+    if profile_updates and source.stem in ("update-bulk", "update-prepend", "update-shared", "update-borrowed"):
+        samples = allocation_samples(repository, command, source, expected, output)
     checked(command + ["--leak-check"], repository)
     leak = subprocess.run([str(counter), target, str(output)], cwd=repository, text=True, capture_output=True, timeout=30)
     leak_passed = leak.returncode == 0 and leak.stdout == expected and "leaks:" not in leak.stderr
     return {
+        **samples,
         "instructions": int(counts[0]), "compile_ms": compile_ms, "binary_bytes": binary_bytes,
         "native_wall_ms": native_ms,
         "native_median_ms": statistics.median(native_ms) if native_ms else None,
@@ -86,12 +135,19 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--cases", choices=list(CASES), nargs="+", default=list(CASES))
     parser.add_argument("--native-runs", type=int, default=5)
+    parser.add_argument("--prepared-stdlib", type=Path, nargs=2, metavar=("BASELINE", "CANDIDATE"),
+                        help="Use prepared libraries from the respective compiler builds")
+    parser.add_argument("--profile-updates", action="store_true",
+                        help="Measure incremental allocation at 0, 1 and 100 updates on native ARM64 Linux")
     args = parser.parse_args()
+    if args.profile_updates and args.target != "arm64":
+        parser.error("--profile-updates requires native ARM64 Linux")
     if args.native_runs < 1:
         parser.error("--native-runs must be positive")
     roots = {"baseline": args.baseline.resolve(), "candidate": args.candidate.resolve()}
     sources = Path(__file__).resolve().parent
-    report = {"target": args.target, "requested_cases": args.cases, "complete": False, "compilers": {}, "workloads": {}}
+    prepared = dict(zip(roots, (path.resolve() for path in args.prepared_stdlib or [])))
+    report = {"prepared": bool(prepared), "target": args.target, "requested_cases": args.cases, "complete": False, "compilers": {}, "workloads": {}}
     for label, repository in roots.items():
         report["compilers"][label] = {
             "commit": checked(["git", "rev-parse", "HEAD"], repository).stdout.strip(),
@@ -105,7 +161,8 @@ def main():
             expected = CASES[name]
             source = sources / f"{name}.dark"
             measurements = {
-                label: measure(repository, source, expected, args.target, Path(temporary) / f"{label}-{name}", args.native_runs)
+                label: measure(repository, source, expected, args.target, Path(temporary) / f"{label}-{name}",
+                               args.native_runs, prepared.get(label), args.profile_updates)
                 for label, repository in roots.items()
             }
             for label, repository in roots.items():

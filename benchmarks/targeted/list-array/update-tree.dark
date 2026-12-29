@@ -1,0 +1,27 @@
+// update-tree.dark - Rebuild one path, retaining the original tree and its siblings.
+type Tree = Leaf of Int64 | Node of (Tree * Tree)
+
+let build (depth: Int64) : Tree =
+  if depth <= 0s64 then Leaf(1s64)
+  else Node ((build(depth - 1s64), build(depth - 1s64)))
+
+let step (tree: Tree) : Tree =
+  match tree with
+  | Leaf(x) -> Leaf(x + 1s64)
+  | Node ((left, right)) -> Node ((step(left), right))
+
+let total (tree: Tree) : Int64 =
+  match tree with
+  | Leaf(x) -> x
+  | Node ((left, right)) -> total(left) + total(right)
+
+let loop (tree: Tree) (n: Int64) : Tree =
+  if n <= 0s64 then tree
+  else loop((step(tree)), (n - 1s64))
+
+let check (depth: Int64) : Int64 =
+  let tree = build(depth) in
+  let result = loop(tree, 100s64) in
+  total(tree) + 2s64 * total(result)
+
+check(10s64)

@@ -1,0 +1,24 @@
+// Transfers through a checked update, a helper and a recursive backedge.
+// The helpers in the preamble are compiled separately from the callers.
+let replaceAt (xs: List<Int64>) (index: Int64) (value: Int64) : List<Int64> =
+  match Stdlib.List.setAt(xs, index, value) with
+  | Ok(ys) -> ys
+  | Error(_) -> []
+
+let replaceLoop (xs: List<Int64>) (n: Int64) : List<Int64> =
+  if n <= 0s64 then xs
+  else replaceLoop((replaceAt(xs, 1s64, n)), (n - 1s64))
+
+let prependLoop (n: Int64) (xs: List<Int64>) : List<Int64> =
+  if n <= 0s64 then xs
+  else prependLoop((n - 1s64), (Stdlib.List.push(xs, n)))
+
+replaceLoop([10s64, 20s64, 30s64], 5s64) = [10s64, 1s64, 30s64] disable_opt_inline=true
+replaceAt([10s64, 20s64], 2s64, 99s64) = [] disable_opt_inline=true
+replaceAt([10s64, 20s64], -1s64, 99s64) = []
+let xs = prependLoop(1024s64, []) in let ys = replaceLoop(xs, 50s64) in (Stdlib.List.getAt(xs, 1s64), Stdlib.List.getAt(ys, 1s64)) = (Stdlib.Option.Option.Some(2s64), Stdlib.Option.Option.Some(1s64)) disable_opt_inline=true
+let xs = Stdlib.List.range(1s64, 1024s64) in let ys = replaceLoop(xs, 50s64) in (Stdlib.List.getAt(xs, 1s64), Stdlib.List.getAt(ys, 1s64)) = (Stdlib.Option.Option.Some(2s64), Stdlib.Option.Option.Some(1s64))
+let xs = Stdlib.List.range(1s64, 1024s64) in let ys = replaceLoop((Stdlib.List.drop(xs, 32s64)), 3s64) in (Stdlib.List.getAt(xs, 33s64), Stdlib.List.getAt(ys, 1s64)) = (Stdlib.Option.Option.Some(34s64), Stdlib.Option.Option.Some(1s64)) disable_opt_inline=true
+let xs = Stdlib.List.range(1s64, 50s64) in let old = fun i -> Stdlib.List.getAt(xs, i) in let ys = replaceLoop(xs, 4s64) in (old(1s64), Stdlib.List.getAt(ys, 1s64)) = (Stdlib.Option.Option.Some(2s64), Stdlib.Option.Option.Some(1s64))
+replaceLoop([10s64, 20s64, 30s64], 0s64) = [10s64, 20s64, 30s64] disable_opt_inline=true
+let xs = Stdlib.List.range(1s64, 1024s64) in let ys = replaceLoop((replaceAt(xs, 512s64, 42s64)), 3s64) in (Stdlib.List.getAt(xs, 1s64), Stdlib.List.getAt(ys, 1s64), Stdlib.List.getAt(ys, 512s64)) = (Stdlib.Option.Option.Some(2s64), Stdlib.Option.Option.Some(1s64), Stdlib.Option.Option.Some(42s64)) disable_opt_inline=true

@@ -7,6 +7,9 @@ type selfTail =
   | OwningEntry of AST.functionId
       (** the owning entry of this borrowing function: it is only jumped to, so
           it retains nothing on entry *)
+  | ConsumingEntry of AST.functionId
+      (** The consuming entry for this borrowing function. Its self calls
+          use the direct call contract, including at a loop backedge. *)
 
 val loopStateParams :
   RcTypeFacts.typeContext ->
@@ -23,6 +26,7 @@ val ownedParams :
 
 val insertBlockLocal :
   ?ownListWalks:bool ->
+  ?targets:AST.functionId FunctionIdMap.t ->
   RcTypeFacts.typeContext ->
   RcValueFacts.TempSet.t ->
   selfTail ->

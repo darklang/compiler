@@ -277,7 +277,7 @@ let ssaPipeline printResult recorder programType
       CompilerOptions.disableInlining = true;
     }
   in
-  let* _, functions, typeMap, () =
+  let* _, functions, typeMap, (), _ =
     SSAPipeline.buildSSA ?resultOutput
       ~summarizeInitial:(fun _ -> ())
       0 options elapsed registries

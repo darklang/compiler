@@ -101,6 +101,31 @@ paths. `branch-shared` retains the original list after a scalar join, requiring
 a copy only on the mutating path. Both alternate branches over 1,000 iterations
 with 128-element runtime buffers and require candidate leak checks on both
 native backends.
+
+`update-bulk` and `update-prepend` update slot 1 of a 1,024-element range
+or repeatedly prepended list 100 times. The harness disables inlining so
+the accumulator crosses a helper call on each iteration. `update-shared`
+also sums the original range after the loop. Its sum must remain 524,800
+while the updated list sums to 524,799. `update-borrowed` starts each
+update from the original range and adds the value read back from every
+result. Its total includes the original sum and 1 through 100.
+
+On ARM64 Linux, use `--profile-updates` to compile those four cases
+separately with allocation accounting at 0, 1, and 100 updates. Subtracting
+the zero-update run isolates the first update. The difference between the
+other two runs covers the next 99 updates. These counts include the checked
+result wrapper and, for `update-borrowed`, the indexed read. The JSON
+includes call counts for each run. To avoid rebuilding the standard library
+for each sample, pass `--prepared-stdlib BASELINE CANDIDATE` with the files
+produced by each checkout's `./dark prepare -o FILE`. Compile times then
+exclude preparation.
+
+`update-descendant` changes slots 512 and 1 on different leaves while the
+original root survives. `update-slice` returns the last two elements of
+a 16,384-element range. `update-managed` replaces a nested list that other
+slots still reference. `update-record` and `update-tree` keep a snapshot
+while updating a scalar field or a path to the leftmost leaf.
+
 `mapped-buffer.dark` is a candidate-only internal probe: compile with
 `--allow-internal --emit-result --leak-check` and expect `5376` with no leaks.
 

@@ -1,0 +1,5 @@
+// update-slice.dark - Only the last two elements escape the creating function.
+let suffix (size: Int64) : List<Int64> =
+  Stdlib.List.drop((Stdlib.List.range(1s64, size)), (size - 2s64))
+
+Stdlib.List.fold((suffix(16384s64)), 0s64, (fun acc x -> acc + x))
