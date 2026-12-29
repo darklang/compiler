@@ -127,6 +127,11 @@ sum allocations whose fields are immediate scalar values, including Float64,
 and whose complete SSA use set consists only of projections, local aliases,
 and representation-only constructor sources. Escaping constructors retain
 their own allocation even when an eligible source allocation is removed.
+When every incoming edge supplies a known scalar tuple or record to a
+projection-only join, SSA passes its fields as separate block arguments.
+A self-tail-recursive function can similarly pass a projection-only scalar
+tuple as separate worker parameters. The original entry projects the incoming
+tuple and preserves the function signature.
 
 After scalar replacement, a remaining uniquely owned record may transfer its
 fixed block to a sole compatible clone. Eligible layouts contain immediate
@@ -167,15 +172,22 @@ branch shapes plus the conservative call and observable-field boundaries.
   edges when a condition remains unknown;
 - dominator-scoped scalar and effect-free-call common-subexpression reuse;
 - partial-redundancy elimination for non-trapping scalar arithmetic and unary
-  expressions, inserting only on unconditional incoming edges and merging the
-  path-specific values with SSA phis;
+  expressions, translating operands through join phis and placing missing
+  computations on the incoming paths that need them. Conditional edges are
+  split when necessary, and path-specific results are merged with SSA phis;
 - barrier-aware exact scalar heap-load reuse through `FloatSqrt`, `FloatAbs`, `FloatNeg`,
   `Int64ToFloat`, `FloatToInt64`, and `FloatToBits` locally, without exporting
   availability into dominated blocks;
+- scalar store-to-load forwarding and overwritten-store elimination for
+  word-aligned slots of fresh, unescaped heap allocations within a block;
 - bounded recursive-loop unrolling, tail recursion modulo wrapping native
   integer operations or immutable constructors, effect-free call hoisting,
-  affine induction reduction, and narrow counted-loop unrolling;
-- same-target and redundant-successor branch elimination; and
+  affine induction reduction, and narrow counted-loop unrolling. An integer
+  loop guard can also prove repeated strict upper-bound checks, and a
+  guarded increment-by-one recurrence can prove nonnegativity;
+- threading incoming edges through a Boolean phi branch when that edge
+  determines the result. Dead branch elimination also bypasses empty
+  regions with a common destination and merges equivalent scalar returns; and
 - linear basic-block merging with typed phi repair.
 
 Memory, allocation, ownership, unknown-call, managed-result, and aliasing
