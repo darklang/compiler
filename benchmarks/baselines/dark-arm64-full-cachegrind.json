@@ -10,127 +10,127 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "4635e1340878d76e8625ddea643585651f10892e3c57fcb7c05ce159852ac545",
-  "generated_at": "2026-12-29T17:20:58+00:00",
+  "generated_at": "2026-12-29T21:48:29+00:00",
   "compiler": {
-    "commit": "ea4d2b368f3b3e54b04013c8d5d2a57c22080700",
-    "subject": "Keep potentially trapping or diverging work behind loop guards"
+    "commit": "a2026ded7409a444ec31d57c86095170ef6f93bb",
+    "subject": "Record the reviewed integer Dict benchmark migration"
   },
   "benchmarks": [
     {
       "name": "ackermann",
-      "instructions": 122786175
+      "instructions": 122786162
     },
     {
       "name": "binary_trees",
-      "instructions": 10324519
+      "instructions": 10324506
     },
     {
       "name": "collatz",
-      "instructions": 70189849
+      "instructions": 70189836
     },
     {
       "name": "edigits",
-      "instructions": 23274262
+      "instructions": 23274249
     },
     {
       "name": "factorial",
-      "instructions": 3422
+      "instructions": 3409
     },
     {
       "name": "fannkuch",
-      "instructions": 117375150
+      "instructions": 117375137
     },
     {
       "name": "fasta",
-      "instructions": 4927497
+      "instructions": 4927484
     },
     {
       "name": "fft",
-      "instructions": 1577760
+      "instructions": 1577747
     },
     {
       "name": "fib",
-      "instructions": 7629091
+      "instructions": 7629078
     },
     {
       "name": "huffman",
-      "instructions": 76512809
+      "instructions": 60516664
     },
     {
       "name": "leibniz",
-      "instructions": 17002057
+      "instructions": 17002044
     },
     {
       "name": "mandelbrot",
-      "instructions": 15140422
+      "instructions": 15140409
     },
     {
       "name": "matmul",
-      "instructions": 27577397
+      "instructions": 11389888
     },
     {
       "name": "merkletrees",
-      "instructions": 3869369
+      "instructions": 3869356
     },
     {
       "name": "myers_diff",
-      "instructions": 2190056
+      "instructions": 1209225
     },
     {
       "name": "nbody",
-      "instructions": 10742927
+      "instructions": 10742914
     },
     {
       "name": "nqueen",
-      "instructions": 6924029
+      "instructions": 6924016
     },
     {
       "name": "nsieve",
-      "instructions": 31713965
+      "instructions": 27196343
     },
     {
       "name": "pisum",
-      "instructions": 803515
+      "instructions": 803502
     },
     {
       "name": "primes",
-      "instructions": 1224319
+      "instructions": 1224306
     },
     {
       "name": "quicksort",
-      "instructions": 45767211
+      "instructions": 45767198
     },
     {
       "name": "raytracer",
-      "instructions": 29538450
+      "instructions": 29538437
     },
     {
       "name": "regex_lite",
-      "instructions": 440026
+      "instructions": 440013
     },
     {
       "name": "spectral_norm",
-      "instructions": 136354338
+      "instructions": 136354325
     },
     {
       "name": "string_equality",
-      "instructions": 1168065
+      "instructions": 1168052
     },
     {
       "name": "sum_to_n",
-      "instructions": 53053
+      "instructions": 53040
     },
     {
       "name": "tak",
-      "instructions": 48001693
+      "instructions": 48001680
     },
     {
       "name": "tinytemplate",
-      "instructions": 37894898
+      "instructions": 37894885
     },
     {
       "name": "warden",
-      "instructions": 370092
+      "instructions": 314895
     }
   ]
 }
