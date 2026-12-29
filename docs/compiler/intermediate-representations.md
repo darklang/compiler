@@ -5,17 +5,17 @@ used in the Dark compiler pipeline.
 
 ## Overview
 
-The compiler uses high-level SSA and two lower IRs between ANF and machine code:
+The compiler lowers checked AST through three IRs before emitting machine code.
 
 ```
-ANF → high-level SSA → SSA MIR → LIR → target ISA → Binary
+Checked AST → high-level SSA → SSA MIR → LIR → target ISA → Binary
 ```
 
 - **MIR**: Platform-independent three-address code with CFG
 - **LIR**: Shared low-level instructions with virtual registers and abstract
   physical register names that each backend maps to its target ISA
 
-Before ANF, the interpreter parser produces source-only `WrittenTypes`.
+The interpreter parser produces source-only `WrittenTypes`.
 Validation and `WrittenChecking` resolve names and source type annotations
 directly into `CheckedAST.program`; semantic-only `TNever` and the privileged
 `TInternalRawPtr` signature type cannot occur in public written source.
@@ -26,18 +26,19 @@ Checked function and lambda signatures, value definition types, dictionary
 literal key/value types, explicit call type arguments, record-reference type
 arguments, and recursive member types use a private `CheckedType` constructor.
 It replaces call-local inference identities with stable generic variables at the
-checked boundary and after specialization. Preparation, HIR, and ANF recover
-the full semantic type where they need nominal arguments or privileged raw
-pointer signatures. Checked recursive members retain their resolved group and
-binding identities while certifying the monomorphic type; ANF converts these
-members back to semantic types for its recursion registry. Checked type
-definitions also certify their field, variant, and alias types; consumers
-recover semantic declarations for layout and alias registries. Checker
-constructor lookup metadata and ANF/MIR still carry `SemanticType`;
-representation and ABI classification remain separate work.
+checked boundary and after specialization. Preparation, HIR, and SSA lowering
+recover the full semantic type where they need nominal arguments or privileged
+raw pointer signatures. Checked recursive members retain their resolved group
+and binding identities while certifying the monomorphic type. Checked lowering
+recovers semantic types for its recursion registry. Checked type definitions
+also certify their field, variant, and alias types. Consumers recover semantic
+declarations for layout and alias registries. Checker constructor lookup
+metadata, high-level SSA, and MIR still carry `SemanticType`. Representation
+and ABI classification remain separate work.
 
-Before ANF, `src/ir/hir/HIR.ml` supplies typed value identities and structured
-control flow shared by semantic leaf dialects. Primitive contracts expose
+For ownership and list-region analysis, `src/ir/hir/HIR.ml` supplies typed
+value identities and structured control flow shared by semantic leaf dialects.
+Primitive contracts expose
 ordered inputs and operands, execution effects, and result alias provenance.
 Block parameters retain both declaration order and source names, so function
 signatures and lexical operand environments do not depend on map iteration.
@@ -64,7 +65,7 @@ destruction proofs live in `analysis/`. The list dialect uses these interfaces
 for closed collection regions, storage selection, and branch-aware ownership.
 Opaque operands still contain checked AST evaluation payloads, but their local
 inputs are normalized identities rather than lexical-name lookups. The
-whole-function constructor now runs before ordinary ANF lowering. It normalizes
+whole-function ownership analysis runs during checked AST lowering. It normalizes
 compatible internal calls, while calls without explicit contracts plus
 unsupported or managed source primitives remain opaque. If auxiliary lowering
 type inference cannot describe an already-checked compiler-generated function,
@@ -251,30 +252,25 @@ type terminator =
 type cfg = {entry : label; blocks : basicBlock LabelMap.t}
 ```
 
-### ANF to MIR Transformation
+### High-level SSA to MIR
 
 Key transformations in `src/passes/anf/ANF_to_MIR.ml`:
 
-1. **Let bindings** → MIR instructions
-2. **If expressions** → Branch + multiple blocks
+1. **SSA bindings** → MIR instructions
+2. **Branch terminators** → Conditional CFG edges
 3. **Function calls** → Call instruction
 4. **Heap operations** → HeapAlloc/HeapStore/HeapLoad
 
-Expression lowering distinguishes a returned value and its exit block from a
-terminal control transfer. Enclosing conditionals redirect only value exits;
-if both alternatives transfer elsewhere, they have no value continuation.
-Function and branch bodies use the same lowering path. Merge registers carry
-the enclosing function's declared return type, rather than a type inferred
-from a non-returning alternative. ANF joins first become high-level SSA blocks
-with typed parameters. Jumps supply values on CFG edges, which MIR lowering
-translates to phis at the destination. The production path does not reconstruct
-SSA in MIR.
+Checked lowering gives continuation blocks typed parameters. Each incoming
+edge supplies one value per parameter. MIR lowering translates those
+parameters to phis at the destination.
 
 Example:
 ```
-ANF: Let (t1, Add(Var t0, IntLiteral 5), Return (Var t1))
-MIR: v1 <- v0 + 5
-     ret v1
+High-level SSA    t1 = Add(t0, 5)
+                  return t1
+MIR               v1 <- v0 + 5
+                  ret v1
 ```
 
 For a concrete, nongeneric sum with exactly one `Int64`, `UInt64`, `Bool`, `String`, or `Char` payload
@@ -394,13 +390,14 @@ type floatPool = {floats : float array; floatBitsToId : int FloatBitsMap.t}
 
 ## CFG Optimizations
 
-### SSA Construction (Pass 3)
-`src/ir/anf/SSAANF.ml` converts final optimized ANF into explicit blocks. Repeated ANF
-temporaries receive fresh value IDs, and joins carry typed block arguments.
-`src/passes/anf/ANF_to_MIR.ml` lowers those arguments directly to MIR phis. Frozen program-wide
-`ANF.typeMap` metadata uses a dense array with an ID offset and absent slots for
-gaps. MIR lowering shares this table directly. Branch-local type recovery keeps
-persistent environments so independently traversed branches retain their types.
+### SSA Construction (Pass 2)
+
+`src/ir/anf/SSAANF.ml` emits explicit blocks from checked lowering. It assigns
+fresh value IDs to definitions and passes typed block arguments at joins.
+Branch-local type recovery keeps persistent environments so independently
+traversed branches retain their types. MIR lowering shares the frozen
+program-wide type table, a dense array with an ID offset and absent slots
+for gaps.
 
 ### Phi Resolution (Pass 5)
 Register allocation resolves phi nodes by inserting parallel moves at
@@ -431,7 +428,7 @@ according to the backend's calling convention and reserved-register rules.
 |------|---------|
 | `src/ir/mir/MIR.ml` | MIR types |
 | `src/ir/lir/LIR.ml` | LIR types |
-| `src/passes/anf/ANF_to_MIR.ml` | ANF → MIR |
+| `src/passes/anf/ANF_to_MIR.ml` | High-level SSA → MIR |
 | `src/passes/mir/MIR_to_LIR.ml` | MIR → LIR |
 | `src/passes/mir/MIRGraphAnalysis.ml` | Control-flow and dominance analyses |
 | `src/passes/mir/MIR_Optimize.ml` | MIR optimizations |

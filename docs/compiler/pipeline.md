@@ -1,13 +1,13 @@
 # Compiler Passes
 
 See the [recursion compatibility ledger](../compatibility/language/recursion.md) for the recursive identity and
-group invariants carried through parsing, typing, ANF lowering, and tail-call
+group invariants carried through parsing, typing, SSA lowering, and tail-call
 detection.
 
 Before expression typing, name resolution builds a canonical immutable symbol
 inventory and resolves value, callable, constructor, pattern, and type names.
-The checked AST contains canonical identity spellings; ANF lowering performs exact
-identity lookup and never inserts namespaces or retries suffixes. The complete
+The checked AST contains canonical identity spellings. SSA lowering looks up
+those identities verbatim. The complete
 rule table is in [Name resolution parity](../compatibility/language/name-resolution.md).
 
 The Dark compiler transforms source code through a series of passes, each with a specific responsibility. This document explains each pass in detail.
