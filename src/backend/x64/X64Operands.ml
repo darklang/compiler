@@ -451,11 +451,17 @@ let lowerSyscalls os =
 let largeAllocLabel = "__dark_large_alloc"
 let largeFreeLabel = "__dark_large_free"
 
-(* Free blocks of at least this size return their interior pages. *)
+(* Free blocks of at least this size are eligible for page discard. *)
 let largeReleaseBytes = 65536l
 
 let genLargeBlockRoutines os =
   let module X = X86_64 in
+  (* QEMU linux-user can pass MADV_DONTNEED through to a host with pages up
+     to 64 KiB. Align the whole range so the host cannot discard live data. *)
+  let discardAlignment =
+    match os with Platform.Linux -> 65536l | Platform.MacOS -> 4096l
+  in
+  let discardMask = Int32.neg discardAlignment in
   let allocSaved = [ X.RAX; X.RCX; X.RDX; X.RSI; X.RDI; X.R8 ] in
   let freeSaved = allocSaved @ [ X.R9; X.R11 ] in
   let save saved = List.map (fun r -> X.PUSH r) saved in
@@ -469,6 +475,7 @@ let genLargeBlockRoutines os =
   let allocSmallRest = largeAllocLabel ^ "_small_rest" in
   let allocBump = largeAllocLabel ^ "_bump" in
   let allocOut = largeAllocLabel ^ "_out" in
+  let freeRestore = largeFreeLabel ^ "_restore" in
   let freeKeep = largeFreeLabel ^ "_keep" in
   let freeWalk = largeFreeLabel ^ "_walk" in
   let freePlace = largeFreeLabel ^ "_place" in
@@ -534,19 +541,23 @@ let genLargeBlockRoutines os =
       (* madvise(DONTNEED) the whole pages after the header *)
       X.MOV_reg (X.R8, X.RDI);
       X.MOV_reg (X.R9, X.RSI);
-      X.ADD_imm (X.RDI, 4111l);
-      X.AND_imm (X.RDI, -4096l);
+      X.ADD_imm (X.RDI, Int32.add discardAlignment 15l);
+      X.AND_imm (X.RDI, discardMask);
       X.MOV_reg (X.RSI, X.R8);
       X.ADD_reg (X.RSI, X.R9);
-      X.AND_imm (X.RSI, -4096l);
+      X.AND_imm (X.RSI, discardMask);
       X.SUB_reg (X.RSI, X.RDI);
-      X.MOV_imm32 (X.RDX, 4l);
     ]
+  @ (match os with
+    | Platform.Linux -> [ X.Jcc (X.BE, freeRestore) ]
+    | Platform.MacOS -> [])
+  @ [ X.MOV_imm32 (X.RDX, 4l) ]
   @ genSyscall os
       (match os with
       | Platform.Linux -> syscalls.Platform.madvise
       | Platform.MacOS -> 75)
   @ [
+      X.Label freeRestore;
       X.MOV_reg (X.RDI, X.R8);
       X.MOV_reg (X.RSI, X.R9);
       X.Label freeKeep;

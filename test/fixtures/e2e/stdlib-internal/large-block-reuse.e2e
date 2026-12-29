@@ -10,6 +10,25 @@ let churn (rounds: Int64) : Int64 =
     let b = filler("c", (9000s64 + (i * 53s64) % 70000s64)) in
     total + Stdlib.String.byteLength (a + b)))
 
+// Position the freed block's 16-byte header just before a 64 KiB boundary.
+// Its end and the live word then share a host page under x64 QEMU on ARM64.
+let liveWordAfterLargeFree () : Int64 =
+  let anchor = __raw_alloc(8s64) in
+  let paddingLength = 65536s64 - (__rawptr_to_word(anchor) + 24s64) % 65536s64 in
+  let padding = __raw_alloc(paddingLength) in
+  let length = 73744s64 in
+  let released = __raw_alloc(length) in
+  let live = __raw_alloc(8s64) in
+  let _ = __raw_write_word(live, 0s64, 42s64) in
+  let _ = __raw_free_sized(released, length) in
+  let word = __raw_get<Int64>(live, 0s64) in
+  let _ = __raw_free_sized(live, 8s64) in
+  let _ = __raw_free_sized(padding, paddingLength) in
+  let _ = __raw_free_sized(anchor, 8s64) in
+  word
+
+liveWordAfterLargeFree () = stdout="42\n" stderr="" isolated=true
+
 let kept = Stdlib.List.map((Stdlib.List.range(1s64, 5s64)), block) in let _ = churn(5s64) in kept == Stdlib.List.map((Stdlib.List.range(1s64, 5s64)), block) = stdout="true\n" stderr="" isolated=true
 
 let kept = [filler("k", 20000s64), filler("m", 9000s64), filler("n", 70000s64)] in let total = churn(800s64) in (total, kept == [filler("k", 20000s64), filler("m", 9000s64), filler("n", 70000s64)]) = stdout="(37494800, true)\n" stderr="" isolated=true
