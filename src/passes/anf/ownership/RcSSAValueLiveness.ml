@@ -16,7 +16,7 @@ let atomUses = function
   | A.FloatLiteral _ | A.FuncRef _ ->
       Set.empty
 
-let liveAcrossEdge (target : S.block) args live =
+let liveAcrossEdge owned (target : S.block) args live =
   if List.length target.S.parameters <> List.length args then
     Crash.crash
       "SSA liveness: edge argument count does not match block parameters";
@@ -27,18 +27,21 @@ let liveAcrossEdge (target : S.block) args live =
   let values =
     List.fold_left2
       (fun values (param : A.typedParam) arg ->
-        if Set.mem param.A.id live then Set.union values (atomUses arg)
+        (* Even an unused owned parameter must receive its unit before
+           releasing it at the destination. *)
+        if Set.mem param.A.id live || Set.mem param.A.id owned then
+          Set.union values (atomUses arg)
         else values)
       Set.empty target.S.parameters args
   in
   Set.union (Set.diff live parameters) values
 
-let liveAtTerminator blocks known (block : S.block) =
+let liveAtTerminator owned blocks known (block : S.block) =
   let incoming label args =
     match S.LabelMap.find_opt label blocks with
     | None -> Crash.crash "SSA liveness: missing successor block"
     | Some target ->
-        liveAcrossEdge target args
+        liveAcrossEdge owned target args
           (Option.value ~default:Set.empty (S.LabelMap.find_opt label known))
   in
   match block.S.terminator with
@@ -51,7 +54,7 @@ let liveAtTerminator blocks known (block : S.block) =
 let beforeDefinition live (id, operation) =
   Set.union (Set.remove id live) (ANFEffects.cexprTempUses operation)
 
-let analyze (func : S.functionDef) =
+let analyze ?(owned = Set.empty) (func : S.functionDef) =
   let rec settle known =
     let next =
       S.LabelMap.map
@@ -59,14 +62,14 @@ let analyze (func : S.functionDef) =
           List.fold_right
             (fun definition live -> beforeDefinition live definition)
             block.S.operations
-            (liveAtTerminator func.S.blocks known block))
+            (liveAtTerminator owned func.S.blocks known block))
         func.S.blocks
     in
     if S.LabelMap.equal Set.equal next known then known else settle next
   in
   let atEntry = settle S.LabelMap.empty in
   let atTerminator =
-    S.LabelMap.map (liveAtTerminator func.S.blocks atEntry) func.S.blocks
+    S.LabelMap.map (liveAtTerminator owned func.S.blocks atEntry) func.S.blocks
   in
   let afterDefinition =
     S.LabelMap.fold

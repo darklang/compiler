@@ -5,4 +5,4 @@ type facts = {
   afterDefinition : RcValueFacts.TempSet.t RcTypeFacts.TempMap.t;
 }
 
-val analyze : SSAANF.functionDef -> facts
+val analyze : ?owned:RcValueFacts.TempSet.t -> SSAANF.functionDef -> facts

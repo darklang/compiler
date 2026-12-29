@@ -12,6 +12,7 @@ module L = RcSSAValueLiveness
 module Ret = RcSSAReturnAnalysis
 module M = F.TempMap
 module Set = R.TempSet
+module Calls = RcSSAConsumingCalls
 
 type selfTail =
   | Plain
@@ -114,6 +115,13 @@ let uniqueSetCall reg target args =
         (fun helper -> A.Call (helper, args))
         (uniqueHelperFor reg set name)
   | _ -> None
+
+let isListUpdate name =
+  List.exists
+    (fun set ->
+      starts "Darklang.Stdlib.List." set.helper
+      && (name = set.helper || starts (set.helper ^ "_") name))
+    uniqueSets
 
 let contains text part =
   let rec at index =
@@ -255,13 +263,7 @@ let definitions ?(alsoSelf = fun _ -> false) ~ownListWalks ctx frontier
       (fun _ operation ->
         match operation with
         | A.Call (target, A.Var list :: _) ->
-            root list = param.A.id
-            && named ctx.F.funcReg target (fun name ->
-                   List.exists
-                     (fun set ->
-                       starts "Darklang.Stdlib.List." set.helper
-                       && (name = set.helper || starts (set.helper ^ "_") name))
-                     uniqueSets)
+            root list = param.A.id && named ctx.F.funcReg target isListUpdate
         | _ -> false)
       operations
   in
@@ -788,6 +790,85 @@ let ownedParams ?(ownListWalks = false) ctx frontier (func : S.functionDef) =
      frontier func)
     .ownedParams
 
+(* Compute every argument against the same pre-call state. One occurrence
+   can move a dying unit. Repeated, still-live and borrowed arguments each
+   need a separate retain. An empty list literal has no unit to transfer.
+   It can start a consuming loop without a borrowing iteration first. *)
+let transferCall definitions transferable movable needed transferred args
+    (callee : Calls.target) =
+  let take state mode arg =
+    Option.bind state (fun (moved, copies) ->
+        match (mode, arg) with
+        | OwnedIR.UnmanagedCallParameter, _
+        | OwnedIR.ConsumedCallParameter, A.IntLiteral (A.Int64 0L) ->
+            Some (moved, copies)
+        | OwnedIR.ConsumedCallParameter, A.Var source
+          when Set.mem source transferable
+               && not (isNonRcSentinel definitions source) -> (
+            match ownerOf definitions source with
+            | Some owner
+              when Set.mem owner movable
+                   && not
+                        (Set.mem owner needed || Set.mem owner transferred
+                       || Set.mem owner moved) ->
+                Some (Set.add owner moved, copies)
+            | _ -> Some (moved, source :: copies))
+        | _ -> None)
+  in
+  match
+    List.fold_left2 take
+      (Some (Set.empty, []))
+      callee.Calls.signature.OwnedIR.parameters args
+  with
+  | None -> None
+  | Some (moved, copies) ->
+      (* Inlining can expose a list borrowed from the checked result instead
+         of a helper's owned return. Promote all such arguments before
+         releasing a dying wrapper. An outstanding borrow keeps the wrapper
+         live, and a shared wrapper still owns its field at runtime. *)
+      let early =
+        List.fold_left
+          (fun early source ->
+            match projectionOwner definitions source with
+            | Some owner
+              when (not (Set.mem owner needed || Set.mem owner transferred))
+                   && exists Calls.checkedListResult
+                        (M.find_opt owner definitions.types) ->
+                Set.add owner early
+            | _ -> early)
+          Set.empty copies
+      in
+      if copies <> [] && Set.is_empty moved && Set.is_empty early then None
+      else
+        Some (A.Call (callee.Calls.worker, args), List.rev copies, moved, early)
+
+(* In a terminal output block keep drops together after the final list
+   computation. Inserting a release between the scalar result and its
+   formatting call forces a register save. Never defer across a branch or
+   another collection producer. *)
+let outputCleanup definitions (block : S.block) =
+  let rec terminal = function
+    | (_, (A.Atom _ | A.TypedAtom _)) :: rest -> terminal rest
+    | (_, A.StdoutWrite _) :: _ -> true
+    | _ -> false
+  in
+  let rec suffix ids = function
+    | [] -> ids
+    | (id, op) :: rest ->
+        let ids = Set.add id ids in
+        if
+          Set.mem id definitions.owned
+          && Option.is_none (sourceOfAlias op)
+          && M.find_opt id definitions.types <> Some AST.TString
+        then ids
+        else suffix ids rest
+  in
+  match block.S.terminator with
+  | S.Return _ ->
+      let reversed = List.rev block.S.operations in
+      if terminal reversed then suffix Set.empty reversed else Set.empty
+  | _ -> Set.empty
+
 let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
     (func : S.functionDef) =
   let alsoSelf target =
@@ -800,6 +881,7 @@ let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
       (F.withTempTypes ctx func.S.freshValueTypes)
       frontier func
   in
+  let transferable = Calls.transferable func in
   let movable =
     if FunctionIdMap.isEmpty targets then Set.empty
     else
@@ -811,9 +893,9 @@ let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
         | ConsumingEntry _ -> definitions.owned
         | _ -> Set.diff definitions.owned definitions.ownedParams
       in
-      Set.inter available (RcSSAConsumingCalls.directUses func)
+      Set.inter available transferable
   in
-  let liveness = L.analyze func in
+  let liveness = L.analyze ~owned:definitions.owned func in
   let returned = Ret.analyze func in
   let direct =
     M.fold
@@ -862,6 +944,7 @@ let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
     S.LabelMap.fold
       (fun label block (blocks, next, types) ->
         let tailCall = returnedCall block in
+        let output = outputCleanup definitions block in
         let operations, next, types, deferred =
           List.fold_left
             (fun (operations, next, types, deferred)
@@ -954,24 +1037,21 @@ let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
                       (ownerOf definitions source)
                 | _ -> Set.empty
               in
-              (* A dying owned argument pays for the consuming entry. A live
-                 snapshot or a borrowed parameter keeps the ordinary ABI.
-                 On a backedge this redirects the original callee to the
-                 same consuming entry as on the initial call. *)
-              let operation, transferred =
+              (* A produced collection may escape through a callback or raw slot.
+                 Keep that call on the ordinary ABI when the result falls
+                 outside the verified transfer domain. *)
+              let directTransfer =
                 match operation with
-                | A.Call (target, args) when not (Set.is_empty movable) -> (
-                    match FunctionIdMap.tryFind target targets with
-                    | Some { RcSSAConsumingCalls.worker; consumedIndex } -> (
-                        match List.nth_opt args consumedIndex with
-                        | Some (A.Var source)
-                          when Set.mem source movable
-                               && not (Set.mem source needed)
-                               && not (Set.mem source transferred) ->
-                            (A.Call (worker, args), Set.add source transferred)
-                        | _ -> (operation, transferred))
-                    | None -> (operation, transferred))
-                | _ -> (operation, transferred)
+                | A.Call (target, args)
+                  when Set.mem id transferable
+                       || not
+                            (exists Calls.eligibleCollection
+                               (M.find_opt id definitions.types)) ->
+                    Option.bind
+                      (FunctionIdMap.tryFind target targets)
+                      (transferCall definitions transferable movable needed
+                         transferred args)
+                | _ -> None
               in
               let used =
                 liveOwners definitions (ANFEffects.cexprTempUses operation)
@@ -1070,7 +1150,11 @@ let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
                     else None)
               in
               let operation, stateBindings, next, types, jumpTransfer =
-                match ownedJump with
+                match
+                  match ownedJump with
+                  | Some _ -> ownedJump
+                  | None -> directTransfer
+                with
                 | None -> (operation, [], next, types, Set.empty)
                 | Some (operation, borrowed, moved, early) ->
                     let bindings, next, types =
@@ -1158,24 +1242,27 @@ let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
                 then Set.add id dead
                 else dead
               in
+              let deferredHere =
+                if selfRecursive then Set.empty
+                else if Set.mem id output then dead
+                else Set.diff dead transferable
+              in
               let operation, deferredHere =
-                if selfRecursive then (operation, Set.empty)
-                else
-                  match operation with
-                  | A.Call (target, (A.Var source :: _ as args)) -> (
-                      match ownerOf definitions source with
-                      | Some owner
-                        when Set.mem owner dead
-                             && exists RcSSAConsumingCalls.eligibleCollection
-                                  (M.find_opt owner definitions.types) -> (
-                          match uniqueSetCall ctx.F.funcReg target args with
-                          | Some update ->
-                              (* Release the dying owner just after the update
-                                 so the next call sees the actual count. *)
-                              (update, Set.remove owner dead)
-                          | None -> (operation, dead))
-                      | _ -> (operation, dead))
-                  | _ -> (operation, dead)
+                match operation with
+                | A.Call (target, (A.Var source :: _ as args)) when not selfRecursive -> (
+                    match ownerOf definitions source with
+                    | Some owner
+                      when Set.mem owner dead
+                           && exists Calls.eligibleCollection
+                                (M.find_opt owner definitions.types) -> (
+                        match uniqueSetCall ctx.F.funcReg target args with
+                        | Some update ->
+                            (* Release a dying accumulator before the next update,
+                               including roots otherwise deferred to output. *)
+                            (update, Set.remove owner deferredHere)
+                        | None -> (operation, deferredHere))
+                    | _ -> (operation, deferredHere))
+                | _ -> (operation, deferredHere)
               in
               let dead = Set.diff dead deferredHere in
               let resultRetain, next, types =
@@ -1225,7 +1312,7 @@ let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
             let owners =
               Set.inter
                 (Set.of_list (List.map fst original.S.operations))
-                definitions.owned
+                (Set.diff definitions.owned transferable)
             in
             let move =
               Set.inter
@@ -1271,6 +1358,7 @@ let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
       (fun owner state -> appendRelease state owner)
       owners (operations, next, types)
   in
+  let predecessors = SSAOptimization.predecessorCounts func in
   let blocks, next, types =
     S.LabelMap.fold
       (fun label _ (blocks, next, types) ->
@@ -1279,6 +1367,18 @@ let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
           | Some block -> block
           | None -> Crash.crash "SSA RC: block disappeared during cleanup"
         in
+        let unused =
+          List.fold_left
+            (fun unused (p : A.typedParam) ->
+              if
+                Set.mem p.A.id definitions.owned
+                && not (Set.mem p.A.id (getBlockLive label liveness.L.atEntry))
+              then Set.add p.A.id unused
+              else unused)
+            Set.empty block.S.parameters
+        in
+        let drops, next, types = appendBindings [] unused next types in
+        let block = { block with S.operations = drops @ block.S.operations } in
         match block.S.terminator with
         | S.Return (A.Var id) ->
             let owner = ownerOf definitions id in
@@ -1321,8 +1421,14 @@ let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
               Crash.crash
                 "SSA RC: jump argument count does not match parameters";
             let pairs = List.combine target.S.parameters args in
+            (* A backedge redefines every target parameter simultaneously.
+               Only free variables must survive under their old names. *)
             let required =
-              liveOwners definitions (getBlockLive successor liveness.L.atEntry)
+              List.fold_left
+                (fun live (p : A.typedParam) -> Set.remove p.A.id live)
+                (getBlockLive successor liveness.L.atEntry)
+                target.S.parameters
+              |> liveOwners definitions
             in
             (* An owner still live in the successor keeps its reference, so
                the parameter needs its own. *)
@@ -1392,35 +1498,51 @@ let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
             ( S.LabelMap.add label { block with S.operations } blocks,
               next,
               types )
-        | S.Branch (_, yes, no) ->
+        | S.Branch (condition, yes, no) ->
             let before =
               liveOwners definitions
                 (getBlockLive label liveness.L.atTerminator)
             in
-            let owners successor =
-              Set.diff before
-                (liveOwners definitions
-                   (getBlockLive successor liveness.L.atEntry))
+            let add (blocks, next, types) successor =
+              let owners =
+                Set.diff before
+                  (liveOwners definitions
+                     (getBlockLive successor liveness.L.atEntry))
+              in
+              let bindings, next, types = appendBindings [] owners next types in
+              if bindings = [] then (successor, (blocks, next, types))
+              else if S.LabelMap.find_opt successor predecessors = Some 1 then
+                let prepend (b : S.block) =
+                  { b with S.operations = bindings @ b.S.operations }
+                in
+                let blocks =
+                  S.LabelMap.update successor (Option.map prepend) blocks
+                in
+                (successor, (blocks, next, types))
+              else
+                (* A shared successor may also be reached without the owner.
+                   Split just the edge that owes a release. *)
+                let fresh =
+                  match S.LabelMap.max_binding_opt blocks with
+                  | Some (S.Label n, _) -> S.Label (n + 1)
+                  | None -> Crash.crash "SSA RC: no branch source"
+                in
+                let edge =
+                  {
+                    S.label = fresh;
+                    parameters = [];
+                    operations = bindings;
+                    terminator = S.Jump (successor, []);
+                  }
+                in
+                (fresh, (S.LabelMap.add fresh edge blocks, next, types))
             in
-            let blocks = S.LabelMap.add label block blocks in
-            let add (blocks, next, types) successor owners =
-              match S.LabelMap.find_opt successor blocks with
-              | None -> Crash.crash "SSA RC: missing branch successor"
-              | Some block ->
-                  let bindings, next, types =
-                    appendBindings [] owners next types
-                  in
-                  ( S.LabelMap.add successor
-                      {
-                        block with
-                        S.operations = bindings @ block.S.operations;
-                      }
-                      blocks,
-                    next,
-                    types )
+            let yes, state = add (blocks, next, types) yes in
+            let no, (blocks, next, types) = add state no in
+            let block =
+              { block with S.terminator = S.Branch (condition, yes, no) }
             in
-            let state = add (blocks, next, types) yes (owners yes) in
-            add state no (owners no))
+            (S.LabelMap.add label block blocks, next, types))
       blocks (blocks, next, types)
   in
   let entry =
@@ -1430,9 +1552,17 @@ let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
   in
   let retained =
     match selfTail with
-    | OwningEntry _ | ConsumingEntry _ -> Set.empty
+    | OwningEntry _ -> Set.empty
+    | ConsumingEntry _ -> Set.diff definitions.ownedParams frontier
     | _ -> definitions.ownedParams
   in
+  let unused =
+    match selfTail with
+    | ConsumingEntry _ ->
+        Set.diff frontier (getBlockLive func.S.entry liveness.L.atEntry)
+    | _ -> Set.empty
+  in
+  let drops, next, types = appendBindings [] unused next types in
   let retains, _, types =
     Set.fold
       (fun parameter (bindings, next, types) ->
@@ -1442,7 +1572,10 @@ let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
   in
   let blocks =
     S.LabelMap.add func.S.entry
-      { entry with S.operations = List.rev retains @ entry.S.operations }
+      {
+        entry with
+        S.operations = List.rev retains @ drops @ entry.S.operations;
+      }
       blocks
   in
   {

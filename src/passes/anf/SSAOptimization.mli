@@ -6,3 +6,5 @@ val optimizeFunctions :
   ANFConstants.optimizeOptions ->
   SSAANF.functionDef list ->
   SSAANF.functionDef list
+
+val predecessorCounts : SSAANF.functionDef -> int SSAANF.LabelMap.t

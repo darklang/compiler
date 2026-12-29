@@ -354,7 +354,10 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
       (FunctionIdMap.empty, specializedRegistry)
       loopStates
   in
-  let transfers = RcSSAConsumingCalls.plan funcReg ssaAfterEscape in
+  let transfers =
+    RcSSAConsumingCalls.plan ~isListUpdate:RcSSARefCountInsertion.isListUpdate funcReg
+      ssaAfterEscape
+  in
   let workers =
     List.map (fun (_, _, worker) -> worker) transfers.RcSSAConsumingCalls.workers
   in
@@ -396,23 +399,13 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
             else [ borrowing ])
       loopStates
     @ List.map
-        (fun (original, input, worker) ->
-          insert
-            (RcValueFacts.TempSet.singleton input)
-            (RcSSARefCountInsertion.ConsumingEntry original) worker)
+        (fun (original, inputs, worker) ->
+          insert inputs (RcSSARefCountInsertion.ConsumingEntry original) worker)
         transfers.RcSSAConsumingCalls.workers
   in
   let contracts = transfers.RcSSAConsumingCalls.contracts in
   let* () = RcSSAContractVerification.verify ctx contracts ssaAfterRC in
-  let* () =
-    if FunctionIdMap.isEmpty contracts then Ok ()
-    else
-      List.fold_left
-        (fun result func ->
-          let* () = result in
-          RcSSAContractVerification.verifyTransfers contracts func)
-        (Ok ()) ssaAfterRC
-  in
+  let* () = RcSSAContractVerification.verifyAllTransfers contracts ssaAfterRC in
   let typeMap =
     List.concat_map
       (fun (func : SSAANF.functionDef) ->
@@ -423,4 +416,4 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
   let rcElapsed = elapsed () -. rcStart in
   recordPassTiming passTimingRecorder "Reference Count Insertion" rcElapsed;
   elapsedDetail true rcElapsed;
-  Ok (initialSSA, ssaAfterRC, typeMap, initialSummary, workers)
+  Ok (initialSSA, ssaAfterRC, typeMap, initialSummary, (workers, contracts))

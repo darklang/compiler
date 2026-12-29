@@ -27,6 +27,7 @@ val convertFunction :
   (MIR.functionDef, string) result
 
 val lowerFunctionsWithTrace :
+  ?contracts:OwnedIR.callSignature FunctionIdMap.t ->
   ?afterTailCalls:(SSAANF.functionDef list -> SSAANF.functionDef list) ->
   (string -> float -> unit) option ->
   (MIR.variantRegistry * MIR.recordRegistry) option ->

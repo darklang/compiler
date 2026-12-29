@@ -81,148 +81,277 @@ let verify ctx (contracts : OwnedIR.callSignature FunctionIdMap.t) functions =
       (Ok ()) functions
 
 module Set = RcValueFacts.TempSet
+module M = RcTypeFacts.TempMap
+module O = OwnedIR
 
-(* Check just the units crossing the consuming ABI. Discover them from
-   emitted calls, then interpret each path forward. Before TCO, a recursive
-   transfer is still a call and has exactly the same rules as any other. *)
-let verifyTransfers (contracts : OwnedIR.callSignature FunctionIdMap.t)
+(* Interpret the emitted program independently of demand and liveness. A
+   value can hold several units after a retain. The borrowing ABI supplies
+   no transferable unit, but keeps its parameters readable. *)
+let verifyTransfers (contracts : O.callSignature FunctionIdMap.t)
     (func : S.functionDef) =
   let error reason =
     Error ("Ownership transfer in " ^ func.S.name ^ ": " ^ reason)
   in
-  let consumingIndex target =
+  let values target args =
     match FunctionIdMap.tryFind target contracts with
-    | Some { OwnedIR.parameters; result = OwnedIR.ProducedCallResult } ->
-        List.find_index (( = ) OwnedIR.ConsumedCallParameter) parameters
-    | _ -> None
+    | None -> Ok []
+    | Some signature when List.length args <> List.length signature.O.parameters
+      ->
+        error "call arity changed"
+    | Some signature ->
+        List.fold_left2
+          (fun state mode arg ->
+            let* ids = state in
+            match (mode, arg) with
+            | O.ConsumedCallParameter, A.Var source -> (
+                match M.find_opt source func.S.freshValueTypes with
+                | Some typ when RcSSAConsumingCalls.eligibleCollection typ ->
+                    Ok (source :: ids)
+                | _ -> error "wrong consumed argument type")
+            | O.ConsumedCallParameter, A.IntLiteral (A.Int64 0L) -> Ok ids
+            | O.ConsumedCallParameter, _ -> error "missing owned argument"
+            | _ -> Ok ids)
+          (Ok []) signature.O.parameters args
   in
-  let consumedArgument target args =
-    Option.bind (consumingIndex target) (List.nth_opt args)
+  let parameters =
+    List.map (fun (p : A.typedParam) -> p.A.id) func.S.typedParams
   in
-  let* incoming =
-    match consumingIndex func.S.id with
-    | None -> Ok Set.empty
-    | Some index -> (
-        match List.nth_opt func.S.typedParams index with
-        | Some param -> Ok (Set.singleton param.A.id)
-        | None -> error "missing consumed parameter")
+  let* incoming = values func.S.id (List.map (fun id -> A.Var id) parameters) in
+  let inputs op =
+    match op with
+    | A.Call (target, args) | A.TailCall (target, args) -> values target args
+    | A.BorrowedCall (target, _) when FunctionIdMap.containsKey target contracts
+      ->
+        error "borrowed invocation of a consuming entry"
+    | _ -> Ok []
   in
-  let* tracked =
+  let* initial =
     S.LabelMap.fold
-      (fun _ block result ->
+      (fun _ b state ->
         List.fold_left
-          (fun result (_, operation) ->
-            let* roots = result in
-            match operation with
-            | A.Call (target, args) -> (
-                match consumingIndex target with
-                | None -> Ok roots
-                | Some index -> (
-                    match List.nth_opt args index with
-                    | Some (A.Var source) ->
-                        if
-                          List.mem (A.Var source)
-                            (List.filteri (fun i _ -> i <> index) args)
-                        then error "repeated consumed argument"
-                        else if
-                          not
-                            (Option.fold ~none:false
-                               ~some:RcSSAConsumingCalls.eligibleCollection
-                               (RcTypeFacts.TempMap.find_opt source
-                                  func.S.freshValueTypes))
-                        then error "wrong consumed argument type"
-                        else Ok (Set.add source roots)
-                    | _ -> error "missing owned argument"))
-            | (A.BorrowedCall (target, _) | A.TailCall (target, _))
-              when Option.is_some (consumingIndex target) ->
-                error "missing owned argument"
-            | _ -> Ok roots)
-          result block.S.operations)
-      func.S.blocks (Ok incoming)
+          (fun state (result, op) ->
+            let* ids = state in
+            let* moved = inputs op in
+            let ids = List.fold_left (fun ids id -> Set.add id ids) ids moved in
+            (* A produced collection owes a return or release even if it never
+               appears as the input of another consuming call. *)
+            match op with
+            | (A.Call (target, _) | A.TailCall (target, _))
+              when FunctionIdMap.containsKey target contracts
+                   && Option.fold ~none:false
+                        ~some:RcSSAConsumingCalls.eligibleCollection
+                        (M.find_opt result func.S.freshValueTypes) ->
+                Ok (Set.add result ids)
+            | _ -> Ok ids)
+          state b.S.operations)
+      func.S.blocks
+      (Ok (Set.of_list incoming))
   in
-  if Set.is_empty tracked then Ok ()
+  if Set.is_empty initial then Ok ()
   else
-    let parameters =
-      Set.of_list
-        (List.map (fun (p : A.typedParam) -> p.A.id) func.S.typedParams)
+    let defs =
+      S.LabelMap.fold
+        (fun _ b defs ->
+          List.fold_left
+            (fun defs (id, op) -> M.add id op defs)
+            defs b.S.operations)
+        func.S.blocks M.empty
     in
-    let check balance uses =
-      if Set.subset (Set.inter tracked uses) balance then Ok ()
-      else error "use without a live owner"
+    let rec root id =
+      match M.find_opt id defs with
+      | Some (A.Atom (A.Var source) | A.TypedAtom (A.Var source, _)) ->
+          root source
+      | _ -> id
     in
-    let execute state (id, operation) =
-      let* balance = state in
-      match operation with
-      | A.RefCountInc (A.Var source, _, _, _) when Set.mem source tracked ->
-          if
-            Set.mem source parameters
-            && (not (Set.mem source incoming))
-            && not (Set.mem source balance)
-          then Ok (Set.add source balance)
-          else error "unexpected duplicate of transferred unit"
-      | _ -> (
-          let uses = ANFEffects.cexprTempUses operation in
-          let* () = check balance uses in
-          let* () =
-            match operation with
-            | A.Call _ | A.RefCountDec _ -> Ok ()
-            | _ when Set.disjoint uses tracked -> Ok ()
-            | _ -> error "unsupported alias or escape of a transferred unit"
-          in
-          let balance =
-            match operation with
-            | A.RefCountDec (A.Var source, _, _, _) -> Set.remove source balance
-            | A.Call (target, args) -> (
-                match consumedArgument target args with
-                | Some (A.Var source) -> Set.remove source balance
-                | _ -> balance)
-            | _ -> balance
-          in
-          if not (Set.mem id tracked) then Ok balance
-          else
-            match operation with
-            | A.Call _ -> Ok (Set.add id balance)
-            | _ -> error "transfer requires an owned definition")
+    let projection id =
+      match M.find_opt id defs with
+      | Some (A.RecordGet (_, A.Var parent, _) | A.TupleGet (A.Var parent, _))
+        ->
+          Some (root parent)
+      | _ -> None
+    in
+    let pairs label args =
+      match S.LabelMap.find_opt label func.S.blocks with
+      | Some b when List.length b.S.parameters = List.length args ->
+          Ok (List.combine b.S.parameters args)
+      | _ -> error "missing successor or incorrect block arity"
+    in
+    (* Close the verification domain over all predecessors, even for an
+     incoming reference that never appears at a consuming call itself. *)
+    let* edges =
+      S.LabelMap.fold
+        (fun _ b state ->
+          let* all = state in
+          match b.S.terminator with
+          | S.Jump (label, args) ->
+              let* edge = pairs label args in
+              Ok (List.rev_append edge all)
+          | _ -> Ok all)
+        func.S.blocks (Ok [])
+    in
+    let rec expand known =
+      let next =
+        List.fold_left
+          (fun set ((p : A.typedParam), arg) ->
+            match arg with
+            | A.Var id when Set.mem p.A.id set || Set.mem (root id) set ->
+                Set.add p.A.id (Set.add (root id) set)
+            | _ -> set)
+          known edges
+      in
+      if Set.equal known next then next else expand next
+    in
+    let tracked = expand (Set.map root initial) in
+    let borrowed = Set.diff (Set.of_list parameters) (Set.of_list incoming) in
+    let rec parents id set =
+      match projection id with
+      | None -> set
+      | Some p -> parents p (Set.add p set)
+    in
+    let lenders = Set.fold parents tracked Set.empty in
+    let credit id balance =
+      M.update id (fun n -> Some (1 + Option.value ~default:0 n)) balance
+    in
+    let debit balance id =
+      match M.find_opt id balance with
+      | Some 1 -> Ok (M.remove id balance)
+      | Some n -> Ok (M.add id (n - 1) balance)
+      | None -> error "transfer without a live owner"
+    in
+    let spend balance ids =
+      List.fold_left
+        (fun state id ->
+          let* balance = state in
+          let id = root id in
+          if Set.mem id tracked then debit balance id else Ok balance)
+        (Ok balance) ids
+    in
+    let check (balance, dead) uses =
+      let readable id =
+        let id = root id in
+        (not (Set.mem id tracked))
+        || M.mem id balance || Set.mem id borrowed
+        || Option.is_some (projection id)
+           && Set.disjoint (parents id Set.empty) dead
+      in
+      if Set.for_all readable uses then Ok ()
+      else error "use without a live owner through a value or alias"
+    in
+    let execute state (id, op) =
+      let* ((balance, dead) as state) = state in
+      let uses = ANFEffects.cexprTempUses op in
+      let* () = check state uses in
+      let* balance, dead =
+        match op with
+        | A.RefCountInc (A.Var src, _, _, _) when Set.mem (root src) tracked ->
+            Ok (credit (root src) balance, dead)
+        | A.RefCountDec (A.Var src, _, _, _) ->
+            let* balance = spend balance [ src ] in
+            let parent = root src in
+            Ok
+              ( balance,
+                if Set.mem parent lenders then Set.add parent dead else dead )
+        | A.Call _ | A.TailCall _ ->
+            let* ids = inputs op in
+            let* balance = spend balance ids in
+            Ok (balance, dead)
+        | A.TupleAlloc fields
+        | A.ClosureAlloc (_, fields)
+        | A.RecordAlloc (_, fields)
+        | A.RecordClone (_, _, fields)
+        | A.RecordReuse (_, _, _, fields) ->
+            let* balance =
+              spend balance
+                (List.filter_map
+                   (function A.Var v -> Some v | _ -> None)
+                   fields)
+            in
+            Ok (balance, dead)
+        | A.Atom _ | A.TypedAtom _ | A.RecordGet _ | A.TupleGet _ | A.Print _ ->
+            Ok state
+        | _ when Set.disjoint (Set.map root uses) tracked -> Ok state
+        | _ -> error "unsupported escape of a transferred unit"
+      in
+      let dead = Set.remove id dead in
+      if Set.mem id tracked then
+        match op with
+        | A.Call _ | A.TailCall _ -> Ok (credit id balance, dead)
+        | A.RecordGet _ | A.TupleGet _ -> Ok (balance, dead)
+        | _ -> error "transfer requires an owned definition"
+      else Ok (balance, dead)
     in
     let rec walk visited = function
       | [] -> Ok ()
-      | (label, balance) :: rest -> (
-          match S.LabelMap.find_opt label visited with
-          | Some previous ->
-              if Set.equal balance previous then walk visited rest
-              else error "predecessors disagree on ownership"
-          | None -> (
-              let visited = S.LabelMap.add label balance visited in
+      | (label, (balance, dead)) :: rest -> (
+          let* state =
+            match S.LabelMap.find_opt label visited with
+            | Some (previous, _) when not (M.equal Int.equal previous balance)
+              ->
+                error "predecessors disagree on ownership"
+            | Some (_, seen) when Set.subset dead seen -> Ok None
+            | Some (_, seen) -> Ok (Some (balance, Set.union dead seen))
+            | None -> Ok (Some (balance, dead))
+          in
+          match state with
+          | None -> walk visited rest
+          | Some entry -> (
+              let visited = S.LabelMap.add label entry visited in
               let* block =
                 match S.LabelMap.find_opt label func.S.blocks with
-                | Some block -> Ok block
                 | None -> error "missing successor"
+                | Some block -> Ok block
               in
-              let* balance =
-                List.fold_left execute (Ok balance) block.S.operations
-              in
-              let checkAtom atom =
-                check balance (ANFEffects.addAtomUse atom Set.empty)
+              let* ((balance, dead) as state) =
+                List.fold_left execute (Ok entry) block.S.operations
               in
               match block.S.terminator with
               | S.Return value ->
-                  let* () = checkAtom value in
-                  let remaining =
+                  let* () =
+                    check state (ANFEffects.addAtomUse value Set.empty)
+                  in
+                  let* remaining =
                     match value with
-                    | A.Var source -> Set.remove source balance
-                    | _ -> balance
+                    | A.Var source -> spend balance [ source ]
+                    | _ -> Ok balance
                   in
-                  if Set.is_empty remaining then walk visited rest
+                  if M.is_empty remaining then walk visited rest
                   else error "undischarged unit at return"
-              | S.Jump (target, args) ->
-                  let uses =
-                    List.fold_right ANFEffects.addAtomUse args Set.empty
-                  in
-                  if Set.disjoint uses tracked then
-                    walk visited ((target, balance) :: rest)
-                  else error "unsupported block argument transfer"
               | S.Branch (condition, yes, no) ->
-                  let* () = checkAtom condition in
-                  walk visited ((yes, balance) :: (no, balance) :: rest)))
+                  let* () =
+                    check state (ANFEffects.addAtomUse condition Set.empty)
+                  in
+                  walk visited ((yes, state) :: (no, state) :: rest)
+              | S.Jump (target, args) ->
+                  let* edge = pairs target args in
+                  let* () =
+                    check state
+                      (List.fold_right ANFEffects.addAtomUse args Set.empty)
+                  in
+                  (* Parallel assignment: debit all old names before crediting
+                 any new name. A swap cannot satisfy its own second input. *)
+                  let* balance =
+                    spend balance
+                      (List.filter_map
+                         (function A.Var src -> Some src | _ -> None)
+                         args)
+                  in
+                  let balance =
+                    List.fold_left
+                      (fun balance ((p : A.typedParam), _) ->
+                        if Set.mem p.A.id tracked then credit p.A.id balance
+                        else balance)
+                      balance edge
+                  in
+                  walk visited ((target, (balance, dead)) :: rest)))
     in
-    walk S.LabelMap.empty [ (func.S.entry, incoming) ]
+    walk S.LabelMap.empty
+      [ (func.S.entry, (List.fold_right credit incoming M.empty, Set.empty)) ]
+
+let verifyAllTransfers contracts functions =
+  if FunctionIdMap.isEmpty contracts then Ok ()
+  else
+    List.fold_left
+      (fun result func ->
+        let* () = result in
+        verifyTransfers contracts func)
+      (Ok ()) functions

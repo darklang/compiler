@@ -1,0 +1,10 @@
+// update-early-drop.dark - Discard the first range before building the second.
+let checkLifetime (size: Int64) (short: Bool) : Int64 =
+  let xs = Stdlib.List.range(1s64, size) in
+  let n = Stdlib.List.length(xs) in
+  if short then n
+  else
+    let ys = Stdlib.List.range(2s64, (n + 1s64)) in
+    Stdlib.List.fold(ys, n, (fun acc x -> acc + x))
+
+checkLifetime(1024s64, false)

@@ -163,6 +163,7 @@ let testConsumingCalls () =
   let* () = check [ block 0 [ borrow; consume 2 ] result ] in
   let* () = check [ block 0 [] (S.Return (A.Var input)) ] in
   let* () = reject "undischarged" [ block 0 [] empty ] in
+  let* () = reject "undischarged" [ block 0 [ consume 2 ] empty ] in
   let* () = reject "live owner" [ block 0 [ consume 2; consume 3 ] result ] in
   let* () = reject "live owner" [ block 0 [ consume 2; borrow ] result ] in
   let alias = (A.TempId 6, A.Atom (A.Var input)) in
@@ -177,3 +178,134 @@ let testConsumingCalls () =
       block 2 [] join;
       block 3 [] empty;
     ]
+
+let testParallelTransfers () =
+  let module S = SSAANF in
+  let worker = TestIds.functionIdForName "parallel" in
+  let signature : OwnedIR.callSignature =
+    {
+      OwnedIR.parameters =
+        [
+          OwnedIR.UnmanagedCallParameter;
+          OwnedIR.ConsumedCallParameter;
+          OwnedIR.ConsumedCallParameter;
+        ];
+      result = OwnedIR.ProducedCallResult;
+    }
+  in
+  let contracts = FunctionIdMap.ofList [ (worker, signature) ] in
+  let typ = AST.TList AST.TInt64 in
+  let param i : A.typedParam = { A.id = A.TempId i; typ } in
+  let var i = A.Var (A.TempId i) in
+  let empty = A.IntLiteral (A.Int64 0L) in
+  let block label parameters operations terminator =
+    let label = S.Label label in
+    (label, { S.label; parameters; operations; terminator })
+  in
+  let check ?(emit = false) blocks =
+    let func : S.functionDef =
+      {
+        S.id = worker;
+        name = "parallel";
+        typedParams =
+          [ { A.id = A.TempId 0; typ = AST.TInt64 }; param 1; param 2 ];
+        returnType = typ;
+        returnOwnership = A.OwnedReturn;
+        entry = S.Label 0;
+        blocks = S.LabelMap.of_list blocks;
+        freshValueTypes =
+          F.TempMap.of_list (List.init 5 (fun n -> (A.TempId (n + 1), typ)));
+        entryRetained = [];
+      }
+    in
+    let func =
+      if emit then
+        RcSSARefCountInsertion.insertBlockLocal
+          (context FunctionIdMap.empty)
+          (RcValueFacts.TempSet.of_list [ A.TempId 1; A.TempId 2 ])
+          (RcSSARefCountInsertion.ConsumingEntry
+             (TestIds.functionIdForName "base"))
+          func
+      else func
+    in
+    RcSSAContractVerification.verifyTransfers contracts func
+  in
+  let drop n =
+    (A.TempId 6, A.RefCountDec (var n, 24, MemoryModel.TaggedList, None))
+  in
+  let retain n =
+    (A.TempId 7, A.RefCountInc (var n, 24, MemoryModel.TaggedList, None))
+  in
+  let edge a b = S.Jump (S.Label 1, [ var a; var b ]) in
+  let loop args =
+    [
+      block 0 [] [] (edge 1 2);
+      block 1
+        [ param 3; param 4 ]
+        []
+        (S.Branch (A.BoolLiteral true, S.Label 2, S.Label 3));
+      block 2 [] [] args;
+      block 3 [] [ drop 4 ] (S.Return (var 3));
+    ]
+  in
+  let reject blocks =
+    match check blocks with
+    | Error message when Text.contains message "live owner" -> Ok ()
+    | Error message -> Error message
+    | Ok () -> Error "A single unit funded two transfers"
+  in
+  (* Both arms can enter block 3. Only the direct edge from block 0
+     owes a drop of argument 2, which the other predecessor already used. *)
+  let* () =
+    check ~emit:true
+      [
+        block 0 [] [] (S.Branch (A.BoolLiteral true, S.Label 1, S.Label 3));
+        block 1 []
+          [
+            (A.TempId 5, A.Call (TestIds.functionIdForName "observe", [ var 2 ]));
+          ]
+          (S.Jump (S.Label 3, []));
+        block 3 [] [] (S.Return (var 1));
+      ]
+  in
+  let* () =
+    check ~emit:true
+      [
+        block 0 [] [] (edge 1 2);
+        block 1 [ param 3; param 4 ] [] (S.Return (var 3));
+      ]
+  in
+  let* () = check (loop (edge 4 3)) in
+  let* () = reject (loop (edge 3 3)) in
+  let repeated operations =
+    [
+      block 0 []
+        (operations
+        @ [ drop 2; (A.TempId 5, A.TailCall (worker, [ empty; var 1; var 1 ])) ]
+        )
+        (S.Return (var 5));
+    ]
+  in
+  let* () =
+    check ~emit:true
+      [
+        block 0 [] [] (edge 1 2);
+        block 1
+          [ param 3; param 4 ]
+          []
+          (S.Branch (A.BoolLiteral true, S.Label 2, S.Label 3));
+        block 2 [] [] (edge 4 3);
+        block 3 [] [] (S.Return (var 3));
+      ]
+  in
+  let* () = reject (repeated []) in
+  let* () = check (repeated [ retain 1 ]) in
+  let* () =
+    check
+      [
+        block 0 [] [ drop 2; retain 1 ] (edge 1 1);
+        block 1 [ param 3; param 4 ] [ drop 3 ] (S.Return (var 4));
+      ]
+  in
+  let alias = (A.TempId 3, A.Atom (var 1)) in
+  check [ block 0 [] [ alias; drop 2 ] (S.Return (var 3)) ]

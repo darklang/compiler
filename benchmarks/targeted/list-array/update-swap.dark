@@ -1,0 +1,17 @@
+// update-swap.dark - Exchange the two list arguments on every backedge.
+let updateSlot (i: Int64) (xs: List<Int64>) : List<Int64> =
+  match Stdlib.List.setAt(xs, 1s64, i) with
+  | Ok(ys) -> ys
+  | Error(_) -> []
+
+let updateLoop (n: Int64) (xs: List<Int64>) (other: List<Int64>) : List<Int64> =
+  if n <= 0s64 then xs
+  else updateLoop((n - 1s64), other, (updateSlot((n + 1s64), xs)))
+
+let checkUpdates (size: Int64) (n: Int64) : Int64 =
+  let xs = Stdlib.List.range(1s64, size) in
+  let second = Stdlib.List.range(2s64, (size + 1s64)) in
+  let ys = updateLoop(n, xs, second) in
+  Stdlib.List.fold(ys, 0s64, (fun acc x -> acc + x))
+
+checkUpdates(1024s64, 100s64)
