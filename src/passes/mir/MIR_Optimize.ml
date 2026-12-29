@@ -65,6 +65,22 @@ let optimizeCFGOnceWithCallFacts functions purity (options : F.optimizeOptions)
           (cfg2, changed2, cfg3, changed3, topology)
     else (cfg1, false, cfg1, false, None)
   in
+  let cfg3, boundsChanged =
+    match loopTopology with
+    | Some topology ->
+        measure "MIR Loop Bounds" (fun () ->
+            let dominators =
+              lazy
+                (match cseTopology with
+                | Some dom when dom.T.predecessors == topology.T.predecessors ->
+                    dom.T.immediateDominators
+                | _ ->
+                    MIRGraphAnalysis.computeDominators cfg3
+                      topology.T.predecessors)
+            in
+            MIRLoopBounds.apply topology dominators cfg3)
+    | None -> (cfg3, false)
+  in
   let cfg4, changed4 =
     match loopTopology with
     | Some topology ->
@@ -98,7 +114,7 @@ let optimizeCFGOnceWithCallFacts functions purity (options : F.optimizeOptions)
   in
   let changed =
     changed0 || changed1 || changed2 || changed3 || changed4 || changed5
-    || changed6 || changed7 || changed8
+    || boundsChanged || changed6 || changed7 || changed8
   in
   let topologyChanged =
     changed0 || changed3 || changed4 || changed6 || changed7 || changed8
