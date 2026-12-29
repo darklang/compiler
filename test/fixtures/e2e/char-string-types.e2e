@@ -3,7 +3,7 @@
 Stdlib.String.fromList(["a"]) = compileerror="Expected TChar, got TString"
 Stdlib.String.fromList(["ab"]) = compileerror="Expected TChar, got TString"
 Stdlib.String.length('a') = compileerror="Expected TString, got TChar"
-Stdlib.display("a") = compileerror="Expected TChar, got TString"
+Stdlib.String.fromChar("a") = compileerror="Expected TChar, got TString"
 let takesChar (value: Char) : Char = value; takesChar("a") = compileerror="Expected TChar, got TString"
 let takesString (value: String) : String = value; takesString('a') = compileerror="Expected TString, got TChar"
 let wrongReturn (value: String) : Char = value; wrongReturn("a") = compileerror="Expected TChar, got TString"
@@ -19,7 +19,7 @@ __char_to_string('a') = compileerror="Internal identifier not allowed in user co
 __string_to_char_unchecked("ab") = compileerror="Internal identifier not allowed in user code"
 
 Stdlib.String.fromList(['a', '👩‍👩‍👧‍👦']) = "a👩‍👩‍👧‍👦"
-Stdlib.display('👩‍👩‍👧‍👦') = "👩‍👩‍👧‍👦"
+Stdlib.String.fromChar('👩‍👩‍👧‍👦') = "👩‍👩‍👧‍👦"
 Stdlib.String.toList("a👩‍👩‍👧‍👦") = ['a', '👩‍👩‍👧‍👦']
 Stdlib.display (Stdlib.Char.toUppercase('é')) = "É"
 let value = "a" + "b" in Stdlib.String.fromList (Stdlib.String.toList(value)) = "ab"
