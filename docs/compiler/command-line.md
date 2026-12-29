@@ -152,9 +152,10 @@ darkc --prepared-stdlib library.bin prog.dark -o prog
 
 By default each invocation compiles the embedded library in memory.
 `prepare` always builds and writes the named output. Pass that file to
-single, batch, check or builtin listing commands with `--prepared-stdlib FILE`. Use the same
-`--target` for both commands. Missing, damaged or incompatible inputs fail
-the command. Use only trusted files produced by this exact executable.
+single, batch, check or builtin listing commands with
+`--prepared-stdlib FILE`. Use the same `--target` for both commands. Missing,
+damaged or incompatible inputs fail the command. Use only trusted files
+produced by this exact executable.
 The file contains OCaml Marshal data and the checksum detects accidental
 damage only.
 

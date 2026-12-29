@@ -137,8 +137,11 @@ native syscall/ABI boundary only in the selected backend. See
 
 The driver selects upstream declarations and local supplements together.
 The test runner includes upstream test helpers in that selection and builds
-one library for unit tests, local E2E tests and imported tests. The CLI
-excludes test sources. Each test file prepares its own specializations and
+one library for unit tests, local E2E tests and imported tests. The final
+full type check supplies the program for lowering. For example, a test can
+call `Darklang.Stdlib.Float64.Tests.nan()`. The CLI checks its application
+scope separately with test sources excluded, so that name is unavailable
+to a user program. Each test file prepares its own specializations and
 preambles before the corresponding batches.
 Lowering produces direct-call facts for later callers. Each program runs
 code generation on its reachable functions.

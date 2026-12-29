@@ -54,8 +54,8 @@ Run the shared native syscall fixture with
 `--target=linux-x86_64` or `--target=linux-arm64` to run it with pinned QEMU
 when the target differs from the host. The macOS CI job runs Mach-O executables
 exported from the same fixture and uses its declared process expectations.
-The exporter takes `TARGET CACHE_DIR FIXTURE OUTPUT` and reuses the E2E
-prepared stdlib cache for that target.
+The exporter takes `FIXTURE OUTPUT_DIRECTORY`. It reads the fixture once
+and lowers the same optimized library SSA for both macOS architectures.
 Linux E2E runs check for leaks. macOS exports use the production Mach-O
 layout because dyld requires a read-execute text segment.
 
