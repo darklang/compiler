@@ -16,6 +16,7 @@ DARK_EQUIVALENT_SOURCE_HASHES = (
     "dark_parenthesized_calls_sha256",
     "dark_explicit_integer_widths_sha256",
     "dark_constructor_patterns_sha256",
+    "dark_integer_dict_keys_sha256",
 )
 
 
@@ -76,7 +77,7 @@ def validate_entry(
             continue
         expected_hash = entry.get(f"{language}_sha256")
         actual_hash = source_hash(path)
-        # Reviewed syntax migrations keep the audited workload and invocation.
+        # Reviewed source migrations keep the audited workload and invocation.
         migrated_hashes = (
             tuple(entry.get(key) for key in DARK_EQUIVALENT_SOURCE_HASHES)
             if language == "dark" else ()

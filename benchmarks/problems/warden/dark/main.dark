@@ -25,12 +25,10 @@ let slice (value: String) (start_: Int64) (end_: Int64) : String =
 
 // Tokens use compact integer tags so the token arena can provide average O(1)
 // indexed access. Number tokens are encoded as 1000 + value.
-type Lexed = { tokens: Dict<String, Int64>, count: Int64 }
+type Lexed = { tokens: Dict<Int64, Int64>, count: Int64 }
 
-let tokenKey (index: Int64) : String = Stdlib.Int64.toString(index)
-
-let tokenAt (tokens: Dict<String, Int64>) (index: Int64) : Int64 =
-    match Stdlib.Dict.get(tokens, (tokenKey(index))) with
+let tokenAt (tokens: Dict<Int64, Int64>) (index: Int64) : Int64 =
+    match Stdlib.Dict.get(tokens, index) with
     | Some(token) -> token
     | None -> Builtin.crash("missing token in Warden token arena")
 
@@ -54,19 +52,19 @@ let wordToken (word: String) : Int64 =
     | "y" -> 11s64
     | _ -> Builtin.crash("unknown identifier in Warden program")
 
-let lex (source: String) (index: Int64) (length: Int64) (tokenIndex: Int64) (tokens: Dict<String, Int64>) : Lexed =
+let lex (source: String) (index: Int64) (length: Int64) (tokenIndex: Int64) (tokens: Dict<Int64, Int64>) : Lexed =
     if index >= length then Lexed { tokens = tokens, count = tokenIndex }
     else
         let byte = byteAt(source, index) in
         if byte == 32s64 || byte == 10s64 || byte == 13s64 || byte == 9s64 then lex(source, (index + 1s64), length, tokenIndex, tokens)
         else if byte >= 48s64 && byte <= 57s64 then
             let (number, nextIndex) = scanNumber(source, index, length, 0s64) in
-            let next = Stdlib.Dict.setOverridingDuplicates(tokens, (tokenKey(tokenIndex)), (1000s64 + number)) in
+            let next = Stdlib.Dict.setOverridingDuplicates(tokens, tokenIndex, (1000s64 + number)) in
             lex(source, nextIndex, length, (tokenIndex + 1s64), next)
         else if (byte >= 97s64 && byte <= 122s64) || (byte >= 65s64 && byte <= 90s64) then
             let afterWord = scanWord(source, index, length) in
             let token = wordToken (slice(source, index, afterWord)) in
-            let next = Stdlib.Dict.setOverridingDuplicates(tokens, (tokenKey(tokenIndex)), token) in
+            let next = Stdlib.Dict.setOverridingDuplicates(tokens, tokenIndex, token) in
             lex(source, afterWord, length, (tokenIndex + 1s64), next)
         else
             let token =
@@ -80,7 +78,7 @@ let lex (source: String) (index: Int64) (length: Int64) (tokenIndex: Int64) (tok
                 | 41s64 -> 8s64
                 | 59s64 -> 9s64
                 | _ -> Builtin.crash("unknown character in Warden program") in
-            let next = Stdlib.Dict.setOverridingDuplicates(tokens, (tokenKey(tokenIndex)), token) in
+            let next = Stdlib.Dict.setOverridingDuplicates(tokens, tokenIndex, token) in
             lex(source, (index + 1s64), length, (tokenIndex + 1s64), next)
 
 let infix (token: Int64) : Stdlib.Option.Option<(Int64 * Int64)> =
@@ -92,7 +90,7 @@ let infix (token: Int64) : Stdlib.Option.Option<(Int64 * Int64)> =
     | 5s64 -> Some ((3s64, 3s64))
     | _ -> None
 
-let parsePrimary (tokens: Dict<String, Int64>) (count: Int64) (index: Int64) (x: Int64) (y: Int64) : (Int64 * Int64) =
+let parsePrimary (tokens: Dict<Int64, Int64>) (count: Int64) (index: Int64) (x: Int64) (y: Int64) : (Int64 * Int64) =
     if index >= count then Builtin.crash("expected expression in Warden program")
     else
         let token = tokenAt(tokens, index) in
@@ -105,7 +103,7 @@ let parsePrimary (tokens: Dict<String, Int64>) (count: Int64) (index: Int64) (x:
             else Builtin.crash("expected ')' in Warden program")
         else Builtin.crash("expected expression in Warden program")
 
-let parseInfix (tokens: Dict<String, Int64>) (count: Int64) (left: Int64) (index: Int64) (minimumPrecedence: Int64) (x: Int64) (y: Int64) : (Int64 * Int64) =
+let parseInfix (tokens: Dict<Int64, Int64>) (count: Int64) (left: Int64) (index: Int64) (minimumPrecedence: Int64) (x: Int64) (y: Int64) : (Int64 * Int64) =
     if index >= count then (left, index)
     else
         match infix (tokenAt(tokens, index)) with
@@ -114,7 +112,7 @@ let parseInfix (tokens: Dict<String, Int64>) (count: Int64) (left: Int64) (index
             parseInfix(tokens, count, (applyOperator(operator, left, right)), nextIndex, minimumPrecedence, x, y)
         | _ -> (left, index)
 
-let parseExpression (tokens: Dict<String, Int64>) (count: Int64) (index: Int64) (minimumPrecedence: Int64) (x: Int64) (y: Int64) : (Int64 * Int64) =
+let parseExpression (tokens: Dict<Int64, Int64>) (count: Int64) (index: Int64) (minimumPrecedence: Int64) (x: Int64) (y: Int64) : (Int64 * Int64) =
     let (primary, nextIndex) = parsePrimary(tokens, count, index, x, y) in
     parseInfix(tokens, count, primary, nextIndex, minimumPrecedence, x, y)
 
@@ -127,7 +125,7 @@ let applyOperator (operator: Int64) (leftValue: Int64) (rightValue: Int64) : Int
     | 4s64 -> if leftValue < rightValue then 1s64 else 0s64
     | _ -> Builtin.crash("unknown Warden operator")
 
-let parseAndEvaluate (tokens: Dict<String, Int64>) (count: Int64) (index: Int64) (iteration: Int64) (expressionIndex: Int64) (result: Int64) : Int64 =
+let parseAndEvaluate (tokens: Dict<Int64, Int64>) (count: Int64) (index: Int64) (iteration: Int64) (expressionIndex: Int64) (result: Int64) : Int64 =
     if index >= count then result
     else
         let x = (iteration * 17s64 + expressionIndex * 13s64) % 97s64 + 3s64 in
@@ -136,7 +134,7 @@ let parseAndEvaluate (tokens: Dict<String, Int64>) (count: Int64) (index: Int64)
         if nextIndex >= count || tokenAt(tokens, nextIndex) != 9s64 then Builtin.crash("expected ';' after Warden expression")
         else parseAndEvaluate(tokens, count, (nextIndex + 1s64), iteration, (expressionIndex + 1s64), ((result + value * (expressionIndex + 1s64)) % 1000000007s64))
 
-let run (remaining: Int64) (iteration: Int64) (tokens: Dict<String, Int64>) (count: Int64) (result: Int64) : Int64 =
+let run (remaining: Int64) (iteration: Int64) (tokens: Dict<Int64, Int64>) (count: Int64) (result: Int64) : Int64 =
     if remaining <= 0s64 then result
     else run((remaining - 1s64), (iteration + 1s64), tokens, count, ((result + parseAndEvaluate(tokens, count, 0s64, iteration, 0s64, 0s64)) % 1000000007s64))
 

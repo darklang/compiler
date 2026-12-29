@@ -16,19 +16,17 @@ let stringLength (value: String) : Int64 = stringLengthFrom(value, 0s64)
 
 type DiffResult = { distance: Int64, work: Int64 }
 
-let diagonalKey (value: Int64) : String = Stdlib.Int64.toString(value)
-
-let frontierGet (frontier: Dict<String, Int64>) (diagonal: Int64) : Int64 =
-    match Stdlib.Dict.get(frontier, (diagonalKey(diagonal))) with
+let frontierGet (frontier: Dict<Int64, Int64>) (diagonal: Int64) : Int64 =
+    match Stdlib.Dict.get(frontier, diagonal) with
     | Some(value) -> value
-    | None -> Builtin.crash ("missing Myers frontier diagonal " + diagonalKey(diagonal))
+    | None -> Builtin.crash ("missing Myers frontier diagonal " + Stdlib.Int64.toString(diagonal))
 
 let snake (left: String) (right: String) (leftLength: Int64) (rightLength: Int64) (x: Int64) (y: Int64) : (Int64 * Int64) =
     if x >= leftLength || y >= rightLength then (x, y)
     else if byteAt(left, x) == byteAt(right, y) then snake(left, right, leftLength, rightLength, (x + 1s64), (y + 1s64))
     else (x, y)
 
-let search (leftText: String) (rightText: String) (d: Int64) (k: Int64) (previous: Dict<String, Int64>) (current: Dict<String, Int64>) (outcome: (Bool * Int64)) : DiffResult =
+let search (leftText: String) (rightText: String) (d: Int64) (k: Int64) (previous: Dict<Int64, Int64>) (current: Dict<Int64, Int64>) (outcome: (Bool * Int64)) : DiffResult =
     let (found, work) = outcome in
     if k > d then
         if found then DiffResult { distance = d, work = work }
@@ -46,7 +44,7 @@ let search (leftText: String) (rightText: String) (d: Int64) (k: Int64) (previou
                 let previousRight = frontierGet(previous, (k + 1s64)) in
                 if previousLeft < previousRight then previousRight else previousLeft + 1s64 in
         let (endX, endY) = snake(leftText, rightText, leftLength, rightLength, choice, (choice - k)) in
-        let next = Stdlib.Dict.setOverridingDuplicates(current, (diagonalKey(k)), endX) in
+        let next = Stdlib.Dict.setOverridingDuplicates(current, k, endX) in
         let nextWork = (work + (endX + 1s64) * (endY + 3s64) + (k + d + 1s64) * 17s64) % 1000000007s64 in
         search(leftText, rightText, d, (k + 2s64), previous, next, ((found || (endX >= leftLength && endY >= rightLength), nextWork)))
 
@@ -57,7 +55,7 @@ let myers (leftText: String) (rightText: String) : DiffResult =
     let initialWork = (startX + 1s64) * (startY + 3s64) in
     if startX >= leftLength && startY >= rightLength then DiffResult { distance = 0s64, work = initialWork }
     else
-        let frontier = Stdlib.Dict.setOverridingDuplicates(Stdlib.Dict.empty, (diagonalKey(0s64)), startX) in
+        let frontier = Stdlib.Dict.setOverridingDuplicates(Stdlib.Dict.empty, 0s64, startX) in
         search(leftText, rightText, 1s64, (-1s64), frontier, Stdlib.Dict.empty, ((false, initialWork)))
 
 let run (remaining: Int64) (leftText: String) (rightText: String) (result: Int64) : Int64 =
