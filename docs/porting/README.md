@@ -13,13 +13,15 @@ cache in `~/.cache/darkc/dark`. After `./build`, `scripts/repin-upstream REVISIO
 re-pins it: it moves the pin, syncs the files, moves and drops annotation rows,
 and lists the items that ran before and don't now.
 
-darkc works out which imported declarations it compiles
-([`UpstreamSelection`](../../src/driver/UpstreamSelection.ml)): a function, type
-or `val` that darkc's own `packages/` also declares is replaced by darkc's (when
-their contracts differ, the import is left out); of one impl imported from several
-files the first is kept; everything else is kept unless checking it fails, and then it is left out, along with
-whatever then fails for lack of it. darkc does this once per build and keeps the
-result beside its prepared stdlib. `tools/ledger/check_sources` writes each
+During standard library preparation,
+[`UpstreamSelection`](../../src/driver/UpstreamSelection.ml) determines which
+imported declarations compile. For a function, type or `val` declared by both
+packages, darkc uses its own implementation and checks the public contract.
+A mismatch leaves the import out. When several files supply the same trait
+implementation, darkc keeps the first that compiles. It removes failing imports
+and checks the remaining declarations again, since callers may have lost a
+dependency. The prepared library contains the resulting checked program.
+`tools/ledger/check_sources` writes each
 declaration's status to `TestResults/porting/declarations.tsv`, and CI fails when
 a declaration that compiled on main doesn't (`scripts/porting-regressions`). A re-pin may lose declarations
 that now need what compiled code lacks: `scripts/repin-upstream` names each in

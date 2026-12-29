@@ -217,10 +217,9 @@ let bodies (node : S.node) =
 let mayName written name =
   name = written || String.ends_with ~suffix:("." ^ written) name
 
-let check ?only units =
-  WrittenChecking.checkSourceUnitsWithBase ?only None true false
-    (List.map snd units)
-  |> Result.map (fun (_, program, environment) -> { program; environment })
+let check selected =
+  S.check selected
+  |> Result.map (fun (program, environment) -> { program; environment })
 
 let isTestFile path = Text.contains path "/tests/"
 
@@ -435,36 +434,37 @@ let compute ~roots ~supplements sources =
   let rec loop ?only settled blocked =
     let decisions = decide blocked in
     let annotated = List.map (annotateWith rootSet decisions) sources in
-    let select contracts =
-      S.choose ~checkContracts:contracts ~context:SourceContracts.emptyContext
-        ~roots ~supplements ~sources:annotated
-    in
-    (* Contracts are settled first, before any import is blamed for a
-       replacement it was checked against; they are checked again at the end. *)
+    let selection = S.choose ~roots ~supplements ~sources:annotated in
+    (* Settle signatures before blaming callers. Value initializers need the
+       completed environment, so their contracts are checked with the bodies. *)
     let contracts =
-      if settled then []
-      else
-        match select true with
-        | Ok _ -> []
-        | Error error ->
-            List.filter (fun m -> Option.is_some (contract m)) (messages error)
+      match selection with
+      | Ok selected when not settled -> (
+          match S.checkSignatures selected with
+          | Ok () -> []
+          | Error error ->
+              List.filter (fun m -> Option.is_some (contract m)) (messages error))
+      | Ok _ | Error _ -> []
     in
     let attempt =
       if contracts <> [] then Error (String.concat "\n" contracts, M.empty)
       else
-        match select false with
+        match selection with
         | Error error -> Error (error, M.empty)
-        | Ok selected -> (
+        | Ok selected ->
             let impls = implementations rootSet selected.S.chosen in
-            match check ?only selected.S.units with
-            | Error error -> Error (error, impls)
-            | Ok _ when Option.is_some only -> Ok `RetryFull
-            | Ok checked -> (
-                (* Enabling contract checks only validates the same units.
-                   Only a complete check can supply a program for lowering. *)
-                match select true with
-                | Ok _ -> Ok (`Complete (checked, testHelpers selected.S.chosen impls))
-                | Error error -> Error (error, impls)))
+            let result =
+              match only with
+              | Some only ->
+                  WrittenChecking.checkSourceUnitsWithBase ~only None true false
+                    (List.map snd selected.S.units)
+                  |> Result.map (fun _ -> `RetryFull)
+              | None ->
+                  check selected
+                  |> Result.map (fun checked ->
+                      `Complete (checked, testHelpers selected.S.chosen impls))
+            in
+            Result.map_error (fun error -> (error, impls)) result
     in
     match attempt with
     | Ok (`Complete (checked, testHelpers)) ->
@@ -518,8 +518,7 @@ let application ~roots ~supplements selection =
   let sources = List.filter (fun (path, _) -> ordinary path) selection.sources in
   let ( let* ) = Result.bind in
   let* selected =
-    S.select ~context:SourceContracts.emptyContext
-      ~roots:(List.filter ordinary roots) ~supplements ~sources
+    S.choose ~roots:(List.filter ordinary roots) ~supplements ~sources
   in
-  let* checked = check selected.S.units in
+  let* checked = check selected in
   Ok { sources; checked; testHelpers = StringOrder.Set.empty }

@@ -3,13 +3,9 @@ module W = WrittenTypes
 module M = StringOrder.Map
 module S = StringOrder.Set
 
-type context = {
-  types : WrittenTypeSupport.typeInventory;
-  traits : S.t;
-  environment : WrittenChecking.environment option;
-}
+type contract = string list * W.declaration * W.declaration
+type phase = Signatures | Complete of WrittenChecking.environment
 
-let emptyContext = { types = M.empty; traits = S.empty; environment = None }
 let ( let* ) = Result.bind
 
 let parameters declared references =
@@ -172,7 +168,7 @@ let typeContract types traits path (declaration : W.typeDecl) =
   let* bounds = bounds types traits path names declaration.W.bounds in
   Ok (List.length names, shape, bounds)
 
-let initializerType context sources path body =
+let initializerType environment path body =
   let expression = W.DExpr body in
   let declarations =
     if path = [] then [ expression ]
@@ -193,19 +189,17 @@ let initializerType context sources path body =
     |> Result.map_error (fun _ -> "Invalid value contract expression")
   in
   let* typ, _, _ =
-    WrittenChecking.checkSourceUnitsWithBase context.environment true false
-      (sources @ [ unit_ ])
+    WrittenChecking.checkSourceUnitsWithBase (Some environment) true false [ unit_ ]
   in
   Ok typ
 
-let check ~context ~sources contracts =
+let check phase ~sources contracts =
   if contracts = [] then Ok ()
   else
     let* items =
       ResultList.traverse WrittenSource.items sources |> Result.map List.concat
     in
-    let* selectedTypes = WrittenDeclarations.predeclareTypes items in
-    let types = M.fold M.add selectedTypes context.types in
+    let* types = WrittenDeclarations.predeclareTypes items in
     let traits =
       List.fold_left
         (fun found -> function
@@ -217,7 +211,7 @@ let check ~context ~sources contracts =
           | WrittenSource.Type _ | WrittenSource.Impl _
           | WrittenSource.Expression _ ->
               found)
-        context.traits items
+        S.empty items
     in
     let isValue (_, original, _) =
       match original with
@@ -227,16 +221,6 @@ let check ~context ~sources contracts =
           false
     in
     let values, declarations = List.partition isValue contracts in
-    let valueContext =
-      if values = [] then Ok context else match sources with
-        | [] -> Ok context
-        | _ ->
-            let* _, _, environment =
-              WrittenChecking.checkSourceUnitsWithBase context.environment true
-                false sources
-            in
-            Ok { context with environment = Some environment }
-    in
     let check (path, original, replacement) =
       let mismatch ?(detail = "") name =
         Error
@@ -262,17 +246,19 @@ let check ~context ~sources contracts =
           let* expected = typeContract types traits path original in
           let* actual = typeContract types traits path replacement in
           if expected = actual then Ok () else mismatch original.W.name.W.name
-      | W.DValue original, W.DValue replacement ->
-          let* context = valueContext in
-          let* expected =
-            initializerType context [] path original.W.body
-            |> Result.map_error (fun message ->
-                "Cannot establish upstream val contract for "
-                ^ original.W.name.W.name ^ ": " ^ message)
-          in
-          let* actual = initializerType context [] path replacement.W.body in
-          if canonicalUnknowns expected = canonicalUnknowns actual then Ok ()
-          else mismatch original.W.name.W.name
+      | W.DValue original, W.DValue replacement -> (
+          match phase with
+          | Signatures -> Ok ()
+          | Complete environment ->
+              let* expected =
+                initializerType environment path original.W.body
+                |> Result.map_error (fun message ->
+                    "Cannot establish upstream val contract for "
+                    ^ original.W.name.W.name ^ ": " ^ message)
+              in
+              let* actual = initializerType environment path replacement.W.body in
+              if canonicalUnknowns expected = canonicalUnknowns actual then Ok ()
+              else mismatch original.W.name.W.name)
       | ( ( W.DFunction _ | W.DType _ | W.DValue _ | W.DTrait _ | W.DImpl _
           | W.DModule _ | W.DExpr _ | W.DAssertion _ | W.DTest _ ),
           ( W.DFunction _ | W.DType _ | W.DValue _ | W.DTrait _ | W.DImpl _

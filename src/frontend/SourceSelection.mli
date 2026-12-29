@@ -14,25 +14,22 @@ type selected = {
   units : (string * Validation.validatedSourceFile) list;
   chosen : node list;
   unavailable : unavailable list;
+  contracts : SourceContracts.contract list;
 }
 
 val nodes : string -> SourceInventory.source -> node list
 val kind : WrittenTypes.declaration -> string
 
-val select :
-  context:SourceContracts.context ->
+val choose :
   roots:string list ->
   supplements:string list ->
   sources:(string * SourceInventory.source) list ->
   (selected, string) result
 
-(* As [select], without checking replacement contracts when [checkContracts] is false. *)
-val choose :
-  checkContracts:bool ->
-  context:SourceContracts.context ->
-  roots:string list ->
-  supplements:string list ->
-  sources:(string * SourceInventory.source) list ->
-  (selected, string) result
+val checkSignatures : selected -> (unit, string) result
+
+(* Check all selected declarations and all replacement contracts together. *)
+val check :
+  selected -> (CheckedAST.program * WrittenChecking.environment, string) result
 
 val require : selected -> string -> (unit, string) result

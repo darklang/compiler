@@ -12,9 +12,12 @@ let reasons = [ "interpreter-intrinsic"; "runtime-reflection" ]
 let select ?(supplements = []) original replacement =
   let* upstream = SourceInventory.parse ~reasons original in
   let* compiler = SourceInventory.parse ~reasons replacement in
-  Selection.select ~context:SourceContracts.emptyContext
-    ~roots:[ "upstream.dark" ] ~supplements
-    ~sources:[ ("upstream.dark", upstream); ("compiler.dark", compiler) ]
+  let* selected =
+    Selection.choose ~roots:[ "upstream.dark" ] ~supplements
+      ~sources:[ ("upstream.dark", upstream); ("compiler.dark", compiler) ]
+  in
+  let* _ = Selection.check selected in
+  Ok selected
 
 let expectError text = function
   | Error message when Text.contains message text -> Ok ()
@@ -92,14 +95,17 @@ let testContracts () =
           type Box = { value: Int64 }"
          "module Example\ntype Box = { renamed: Int64 }")
   in
-  let* () =
-    expectError "contract mismatch"
-      (select
-         "module Example\n\
-          // @compiler replace: compiler.dark#seed reason=interpreter-intrinsic\n\
-          val seed = 1s64"
-         "module Example\nval seed = true")
+  (* Both initializers resolve the selected declarations in their own module. *)
+  let valueReplacement value =
+    select
+      {|module Example
+let initial () : Int64 = 1s64
+// @compiler replace: compiler.dark#seed reason=interpreter-intrinsic
+val seed = initial ()|}
+      ("module Example\nval seed = " ^ value)
   in
+  let* _ = valueReplacement "initial () + 1s64" in
+  let* () = expectError "contract mismatch" (valueReplacement "true") in
   expectError "Cannot establish upstream val contract"
     (select
        "module Example\n\

@@ -1,14 +1,11 @@
 (* SourceContracts.mli - Check public replacement contracts without checking discarded bodies. *)
-type context = {
-  types : WrittenTypeSupport.typeInventory;
-  traits : StringOrder.Set.t;
-  environment : WrittenChecking.environment option;
-}
+type contract = string list * WrittenTypes.declaration * WrittenTypes.declaration
 
-val emptyContext : context
+(* Value initializers need the environment of the complete selected program. *)
+type phase = Signatures | Complete of WrittenChecking.environment
 
 val check :
-  context:context ->
+  phase ->
   sources:Validation.validatedSourceFile list ->
-  (string list * WrittenTypes.declaration * WrittenTypes.declaration) list ->
+  contract list ->
   (unit, string) result

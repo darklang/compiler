@@ -66,9 +66,10 @@ and its reason available in the native inventory.
 
 ## Selecting declarations
 
-`SourceSelection.select` receives parsed source files, root paths and a contract
-context, with the dispositions `UpstreamSelection` worked out. It discards
-blocked bodies and resolves replacement targets before body checking. Targets must preserve the original public identity and
+`SourceSelection.choose` applies the decisions from `UpstreamSelection` to
+the parsed roots and compiler supplements. It discards blocked bodies and
+records the selected implementations and their replacement contracts.
+Targets must preserve the original public identity and
 provide a concrete implementation of the same declaration kind. Missing,
 ambiguous and duplicate definitions are errors. Compiler-only `__` helpers in
 replacement files are included without implicitly importing public siblings.
@@ -76,9 +77,12 @@ replacement files are included without implicitly importing public siblings.
 Function contracts compare resolved argument and return types, generic arity,
 and bounds. Generic binder names can differ. Type
 replacements preserve public record fields, enum cases and payloads, aliases
-and bounds. `val`s have no declared type: their original initializer must have
-a type the checker can establish in the supplied context. An unsupported
-intrinsic initializer cannot be accepted by assuming its replacement's type.
+and bounds. The selector checks these signatures before diagnosing callers.
+`SourceSelection.check` checks the selected bodies and uses the resulting
+environment to compare the original and replacement `val` initializers. For
+example, if both call a module-local function, both resolve that function
+against the same selected declarations. An unsupported original initializer
+still fails validation. Only a complete check supplies the program for lowering.
 
 Unavailable declarations retain their names and reason tags in the selection.
 An unavailable trait/implementation member makes its container unavailable;
@@ -113,8 +117,7 @@ declaration mapping and no central exclusion table. Its readiness check rejects
 pending test classifications. Compilation and execution receipts remain separate
 from the source dispositions.
 
-Application compilation selects upstream library packages. The runner builds a
-separate imported-test library that also includes the selected original test
-helpers, types and values. Each imported test uses that library context. This
-keeps unrelated test constructors and helper functions out of application scope;
-all imported tests remain discovered and controlled by their own annotations.
+Applications exclude upstream test sources. The test runner builds one
+library that includes the selected test helpers, types and values. Local and
+imported tests share the compiled functions and layouts. Only imported tests
+can resolve upstream test helpers and trait implementations.
