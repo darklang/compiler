@@ -121,21 +121,3 @@ let __bitwiseXor(a: UInt16, b: UInt16): UInt16 = a ^ b
 let __shiftLeft(a: UInt16, b: UInt16): UInt16 = a << b
 let __shiftRight(a: UInt16, b: UInt16): UInt16 = a >> b
 let __bitwiseNot(a: UInt16): UInt16 = ~a
-
-impl Stdlib.BitwiseAnd for UInt16 =
-  let bitwiseAnd = Stdlib.UInt16.__bitwiseAnd
-
-impl Stdlib.BitwiseOr for UInt16 =
-  let bitwiseOr = Stdlib.UInt16.__bitwiseOr
-
-impl Stdlib.BitwiseXor for UInt16 =
-  let bitwiseXor = Stdlib.UInt16.__bitwiseXor
-
-impl Stdlib.BitwiseNot for UInt16 =
-  let bitwiseNot = Stdlib.UInt16.__bitwiseNot
-
-impl Stdlib.ShiftLeft for UInt16 =
-  let shiftLeft = Stdlib.UInt16.__shiftLeft
-
-impl Stdlib.ShiftRight for UInt16 =
-  let shiftRight = Stdlib.UInt16.__shiftRight

@@ -2,4 +2,3 @@
 let singletonViaEmpty (key: 'k) (value: 'v) : Dict<'k, 'v> = Stdlib.Dict.set((Dict { }), key, value)
 Stdlib.Dict.get((singletonViaEmpty("key", "value")), "key") = Stdlib.Option.Option.Some("value") // leak_check
 Stdlib.List.unique(["a", "b", "a"]) = ["a", "b"] // leak_check
-Stdlib.List.groupBy(["a", "bb", "c"], Stdlib.String.length) = [(1s64, ["a", "c"]), (2s64, ["bb"])] // leak_check

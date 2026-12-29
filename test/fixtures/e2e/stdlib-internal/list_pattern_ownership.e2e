@@ -1,0 +1,6 @@
+// List patterns must retain dynamically allocated string keys through parent cleanup.
+
+Stdlib.List.__groupByWithKey((["apple"]), (fun value -> Stdlib.String.first(value, 1s64))) = [("a", ["apple"])]
+Stdlib.List.__groupByWithKey((["apple", "ant"]), (fun value -> Stdlib.String.first(value, 1s64))) = [("a", ["apple", "ant"])]
+Stdlib.List.__groupByWithKey((["apple", "bee"]), (fun value -> Stdlib.String.first(value, 1s64))) = [("a", ["apple"]), ("b", ["bee"])]
+Stdlib.List.__groupByWithKey(["a", "bb", "c"], Stdlib.String.length) = [(1s64, ["a", "c"]), (2s64, ["bb"])] // leak_check

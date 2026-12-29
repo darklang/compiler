@@ -264,6 +264,70 @@ let resolveBounds (globals : globals) path params bounds =
                 else Ok (name, args)))
     bounds
 
+(* A pinned integer method that forwards its parameters unchanged to a native
+   builtin can share the native function identity. Keep the original trait
+   declaration selected and checked, including when a method is used as a value. *)
+let nativeMethodAlias (globals : globals) path (fn : WT.fnDecl)
+    (signature : functionSignature) =
+  match (path, fn.WT.body) with
+  | ( [ "Darklang"; "Stdlib"; owner ],
+      WT.EApply (_, WT.EFnName (_, callee), [], args) )
+    when List.mem owner
+           [
+             "Int8";
+             "Int16";
+             "Int32";
+             "Int64";
+             "UInt8";
+             "UInt16";
+             "UInt32";
+             "UInt64";
+           ]
+         && signature.typeParams = []
+         && List.length fn.WT.parameters = List.length args
+         && List.for_all2
+              (fun parameter argument ->
+                match (parameter, argument) with
+                | ( WT.FPNormal (_, parameter, _, _, _, _, _),
+                    WT.EVariable (_, name) ) ->
+                    parameter.WT.name = name
+                | _ -> false)
+              fn.WT.parameters args -> (
+      let methodName = fn.WT.name.WT.name in
+      let target =
+        match qualifiedFnName callee with
+        | [ "Builtin"; builtin ]
+          when builtin = methodName
+               && List.mem builtin
+                    [
+                      "bitwiseAnd";
+                      "bitwiseOr";
+                      "bitwiseXor";
+                      "bitwiseNot";
+                      "shiftLeft";
+                      "shiftRight";
+                    ] ->
+            Some ("__" ^ methodName)
+        | [ "Builtin"; "int64ToString" ]
+          when owner = "Int64" && methodName = "display" ->
+            Some "__toString"
+        | _ -> None
+      in
+      let target =
+        Option.bind target (fun methodName ->
+            M.find_opt
+              (String.concat "." (path @ [ methodName ]))
+              globals.functions)
+      in
+      match target with
+      | Some native
+        when native.parameters = signature.parameters
+             && native.return = signature.return
+             && native.typeParams = [] && native.bounds = [] ->
+          { signature with id = native.id }
+      | _ -> signature)
+  | _ -> signature
+
 let validate (globals : globals) implementations =
   foldNamed
     (fun (_, methodPath, _) -> Some (String.concat "." methodPath))
@@ -327,7 +391,8 @@ let validate (globals : globals) implementations =
                                                M.find_opt
                                                  (String.concat "."
                                                     (methodPath @ [ name ]))
-                                                 globals.functions )
+                                                 globals.functions
+                                               |> Option.map (nativeMethodAlias globals path fn) )
                                          | WT.IAlias value ->
                                              let source =
                                                match value.WT.body with

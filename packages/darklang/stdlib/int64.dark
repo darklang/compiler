@@ -177,24 +177,3 @@ let __bitwiseXor(a: Int64, b: Int64): Int64 = a ^ b
 let __shiftLeft(a: Int64, b: Int64): Int64 = a << b
 let __shiftRight(a: Int64, b: Int64): Int64 = a >> b
 let __bitwiseNot(a: Int64): Int64 = ~a
-
-impl Stdlib.BitwiseAnd for Int64 =
-  let bitwiseAnd = Stdlib.Int64.__bitwiseAnd
-
-impl Stdlib.BitwiseOr for Int64 =
-  let bitwiseOr = Stdlib.Int64.__bitwiseOr
-
-impl Stdlib.BitwiseXor for Int64 =
-  let bitwiseXor = Stdlib.Int64.__bitwiseXor
-
-impl Stdlib.BitwiseNot for Int64 =
-  let bitwiseNot = Stdlib.Int64.__bitwiseNot
-
-impl Stdlib.ShiftLeft for Int64 =
-  let shiftLeft = Stdlib.Int64.__shiftLeft
-
-impl Stdlib.ShiftRight for Int64 =
-  let shiftRight = Stdlib.Int64.__shiftRight
-
-impl Stdlib.Display for Int64 =
-  let display = Stdlib.Int64.__toString

@@ -119,21 +119,3 @@ let __bitwiseXor(a: UInt8, b: UInt8): UInt8 = a ^ b
 let __shiftLeft(a: UInt8, b: UInt8): UInt8 = a << b
 let __shiftRight(a: UInt8, b: UInt8): UInt8 = a >> b
 let __bitwiseNot(a: UInt8): UInt8 = ~a
-
-impl Stdlib.BitwiseAnd for UInt8 =
-  let bitwiseAnd = Stdlib.UInt8.__bitwiseAnd
-
-impl Stdlib.BitwiseOr for UInt8 =
-  let bitwiseOr = Stdlib.UInt8.__bitwiseOr
-
-impl Stdlib.BitwiseXor for UInt8 =
-  let bitwiseXor = Stdlib.UInt8.__bitwiseXor
-
-impl Stdlib.BitwiseNot for UInt8 =
-  let bitwiseNot = Stdlib.UInt8.__bitwiseNot
-
-impl Stdlib.ShiftLeft for UInt8 =
-  let shiftLeft = Stdlib.UInt8.__shiftLeft
-
-impl Stdlib.ShiftRight for UInt8 =
-  let shiftRight = Stdlib.UInt8.__shiftRight
