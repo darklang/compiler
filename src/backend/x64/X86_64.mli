@@ -62,6 +62,7 @@ type instr =
   | SUB_load of reg * reg * int32
   | ADD_mem_imm of reg * int32 * int32
   | SUB_mem_imm of reg * int32 * int32
+  | CMP_mem_imm of reg * int32 * int32
   | IMUL_reg of reg * reg
   | IMUL_imm of reg * reg * int32
   | IDIV of reg
@@ -82,6 +83,8 @@ type instr =
   | SHL_imm of reg * int
   | SHR_imm of reg * int
   | BTC_imm of reg * int
+  | CPUID
+  | POPCNT of reg * reg
   | SAR_imm of reg * int
   | SHL_cl of reg
   | SHR_cl of reg
