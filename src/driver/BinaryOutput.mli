@@ -1,7 +1,7 @@
 (* BinaryOutput.mli - Select a validated target backend and assemble executable output. *)
 val generateBinary :
   libraries:Backend_Arm64_CodeGen.library list ->
-  ?work:CompilationWork.t * string ->
+  ?work:CompilationWork.producer ->
   Platform.target ->
   int ->
   CompilerOptions.compilerOptions ->

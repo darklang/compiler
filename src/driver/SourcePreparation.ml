@@ -1067,7 +1067,7 @@ let convertTypedDeclarationsWithTrace recorder baseContext mode env typedProgram
 let convertTypedDeclarations baseContext mode env program =
   convertTypedDeclarationsWithTrace None baseContext mode env program
 
-let convertTypedProgramToUserOnlyWithMode (baseContext : X.pipelineContext) mode
+let convertTypedProgramToUserOnlyWithMode ?work (baseContext : X.pipelineContext) mode
     (typeCheckEnv : Types.typeCheckEnv) recorder typedProgram =
   let sourceSymbols = C.programSymbols typedProgram in
   let symbols, topLevels =
@@ -1134,6 +1134,9 @@ let convertTypedProgramToUserOnlyWithMode (baseContext : X.pipelineContext) mode
           let requested =
             collectLocalSpecs baseContext.X.genericFuncDefs typedProgram
           in
+          Option.iter
+            (fun producer -> CompilationWork.requests producer baseRegistry requested)
+            work;
           let initialSymbols, items = C.viewProgram typedProgram in
           let localNames =
             List.filter_map

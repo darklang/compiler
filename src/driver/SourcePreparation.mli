@@ -94,6 +94,7 @@ val convertTypedDeclarations :
   (declarationConversion, string) result
 
 val convertTypedProgramToUserOnlyWithMode :
+  ?work:CompilationWork.producer ->
   CompilationContexts.pipelineContext ->
   monomorphizationMode ->
   Types.typeCheckEnv ->

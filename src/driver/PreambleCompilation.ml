@@ -85,8 +85,9 @@ let buildCheckedContext (stdlib : X.stdlibResult)
   in
   Option.iter
     (fun work ->
-      CompilationWork.ssa work "preamble" conversion.P.functions;
-      CompilationWork.allocated work "preamble" allocated)
+      let producer = CompilationWork.start work CompilationWork.Package in
+      CompilationWork.ssa producer conversion.P.functions;
+      CompilationWork.allocated producer allocated)
     stdlib.X.work;
   let stdlibNames = stdlib.X.allocatedNames in
   let symbolic =
@@ -116,7 +117,7 @@ let buildPackageContext stdlib sources =
   buildCheckedContext stdlib analysis None
 
 (* Build preamble context from a typed preamble analysis and precomputed specializations. *)
-let buildPreambleContextFromAnalysis (stdlib : X.stdlibResult)
+let buildPreambleContextFromAnalysis ~sourceFile (stdlib : X.stdlibResult)
     (analysis : X.preambleAnalysis)
     (specialization : SpecializationIdentity.specializationResult) recorder =
   let specs =
@@ -219,8 +220,11 @@ let buildPreambleContextFromAnalysis (stdlib : X.stdlibResult)
   in
   Option.iter
     (fun work ->
-      CompilationWork.ssa work "preamble" conversion.P.functions;
-      CompilationWork.allocated work "preamble" allocated)
+      let producer =
+        CompilationWork.start work (CompilationWork.Preamble sourceFile)
+      in
+      CompilationWork.ssa producer conversion.P.functions;
+      CompilationWork.allocated producer allocated)
     stdlib.X.work;
   let stdlibNames = stdlib.X.allocatedNames in
   let symbolic =

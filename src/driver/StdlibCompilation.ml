@@ -275,9 +275,21 @@ let forLocalTests (library : X.stdlibResult) =
       Ok { library with X.context }
 
 (* Build stdlib specializations for a spec set and merge them into the stdlib result. *)
-let buildStdlibSpecializations (stdlib : X.stdlibResult) specs externalTypes
-    externalVariants externalSymbols recorder =
+let buildStdlibSpecializations ~sourceFile (stdlib : X.stdlibResult) specs
+    externalTypes externalVariants externalSymbols recorder =
   let available = stdlib.X.context.X.specRegistry in
+  let work =
+    if Specs.is_empty specs then None
+    else
+      Option.map
+        (fun report ->
+          let producer =
+            CompilationWork.start report (CompilationWork.Specialization sourceFile)
+          in
+          CompilationWork.requests producer available specs;
+          producer)
+        stdlib.X.work
+  in
   let specs =
     Specs.filter
       (fun key -> not (SpecializationIdentity.SpecMap.mem key available))
@@ -432,9 +444,9 @@ let buildStdlibSpecializations (stdlib : X.stdlibResult) specs externalTypes
       in
       Option.iter
         (fun work ->
-          CompilationWork.ssa work "specialization" preparedSSA;
-          CompilationWork.allocated work "specialization" allocated)
-        stdlib.X.work;
+          CompilationWork.ssa work preparedSSA;
+          CompilationWork.allocated work allocated)
+        work;
       let allLir = stdlib.X.allocatedFunctions @ allocated in
       let typeMap = ANF.TypeMap.merge stdlib.X.stdlibTypeMap typeMap in
       let ssaMap = M.fold M.add newMap stdlib.X.stdlibSsaFunctions in

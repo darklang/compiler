@@ -987,13 +987,15 @@ let runTestsWithProgressReporter completedTestReporter args =
       let module X = CompilationContexts in
       Option.iter
         (fun (report, _) ->
-          let origin =
-            if Option.is_none input then "library" else "prepared input"
+          let producer =
+            CompilationWork.start report
+              (if Option.is_none input then CompilationWork.Library
+               else CompilationWork.PreparedInput)
           in
-          CompilationWork.ssa report origin
+          CompilationWork.ssa producer
             (StringOrder.Map.bindings importedStdlib.X.stdlibSsaFunctions
             |> List.map snd);
-          CompilationWork.allocated report origin
+          CompilationWork.allocated producer
             importedStdlib.X.allocatedFunctions)
         work;
       { importedStdlib with X.work = Option.map fst work }

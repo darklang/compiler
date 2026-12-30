@@ -218,9 +218,16 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
       in
       record "AST -> SSA Package Catalog"
         ((Int64.to_float (Mtime_clock.elapsed_ns ()) /. 1e6) -. catalogStart);
+      let work =
+        Option.map
+          (fun report ->
+            CompilationWork.start report
+              (CompilationWork.Program plan.P.sources.NonEmptyList.head.X.name))
+          plan.P.stdlib.X.work
+      in
       let converted =
         Result.bind materialized
-          (SourcePreparation.convertTypedProgramToUserOnlyWithMode
+          (SourcePreparation.convertTypedProgramToUserOnlyWithMode ?work
              plan.P.baseContext plan.P.monomorphization env
              plan.P.passTimingRecorder)
       in
@@ -230,10 +237,8 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
       let* user =
         Result.map_error (fun error -> "SSA lowering error: " ^ error) converted
       in
-      let origin = plan.P.sources.NonEmptyList.head.X.name in
-      let work = plan.P.stdlib.X.work in
       Option.iter
-        (fun report -> CompilationWork.ssa report origin user.R.userFunctions)
+        (fun report -> CompilationWork.ssa report user.R.userFunctions)
         work;
       let functions =
         List.filter
@@ -541,7 +546,7 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
       in
       let allocatedUser = starts @ programs @ allocatedDependencies in
       Option.iter
-        (fun report -> CompilationWork.allocated report origin allocatedUser)
+        (fun report -> CompilationWork.allocated report allocatedUser)
         work;
       let allUser = plan.P.prebuiltSymbolicFunctions @ allocatedUser in
       let before = elapsed () in
@@ -741,9 +746,9 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
       then
         PipelineDiagnostics.printLIRProgram plan.P.options
           "=== LIR (After Register Allocation) ===" allocatedProgram;
-      Option.iter (fun report -> CompilationWork.linked report origin all) work;
+      Option.iter (fun report -> CompilationWork.linked report all) work;
       BinaryOutput.generateBinary ~libraries:plan.P.stdlib.X.nativeLibraries
-        ?work:(Option.map (fun report -> (report, origin)) work)
+        ?work
         plan.P.baseContext.X.target plan.P.verbosity plan.P.options elapsed
         plan.P.passTimingRecorder "  [backend.codegen] Code Generation..."
         "  [backend.emit] ARM64 Emit ({format})..." false false

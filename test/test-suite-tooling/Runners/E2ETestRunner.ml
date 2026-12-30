@@ -797,7 +797,7 @@ let buildSuiteContexts stdlib tests passTimingRecorder =
             let* acc = result in
             Result.map
               (fun specialized -> (key, plan, specialized) :: acc)
-              (StdlibCompilation.buildStdlibSpecializations stdlib
+              (StdlibCompilation.buildStdlibSpecializations ~sourceFile:(fst key) stdlib
                  plan.stdlibSpecs plan.externalTypeReg
                  plan.externalVariantLookup plan.specialization.SI.symbols
                  recorder))
@@ -833,7 +833,7 @@ let buildSuiteContexts stdlib tests passTimingRecorder =
                            CheckedAST.registerGeneratedFunction name id symbols)
                          plan.specialization.SI.symbols
                   in
-                  PreambleCompilation.buildPreambleContextFromAnalysis
+                  PreambleCompilation.buildPreambleContextFromAnalysis ~sourceFile:(fst key)
                     specialized analysis { plan.specialization with SI.symbols }
                     recorder
                   |> Result.map snd

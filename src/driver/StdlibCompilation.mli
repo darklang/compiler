@@ -26,6 +26,7 @@ val forLocalTests :
   (CompilationContexts.stdlibResult, string) result
 
 val buildStdlibSpecializations :
+  sourceFile:string ->
   CompilationContexts.stdlibResult ->
   SpecializationIdentity.SpecSet.t ->
   TypeRegistries.typeRegistry ->

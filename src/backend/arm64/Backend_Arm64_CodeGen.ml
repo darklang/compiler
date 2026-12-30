@@ -203,6 +203,9 @@ let functionContext target options sumShapeRegistry recordRegistry
    these bodies already contain their layout-dependent retain targets. Closure
    and recursive release helpers are generated for each executable below. *)
 let prepareLibrary target options sums records graph writes functions work =
+  let work =
+    Option.map (fun t -> CompilationWork.start t CompilationWork.NativeLibrary) work
+  in
   let ctx =
     functionContext target options sums records StringOrder.Map.empty None
       functions
@@ -234,7 +237,8 @@ let prepareLibrary target options sums records graph writes functions work =
               let template = ARM64_Encoding.prepareSymbolicChunk instructions in
               Option.iter
                 (fun report ->
-                  CompilationWork.native report "suite library" options source)
+                  CompilationWork.native CompilationWork.LibraryBody report
+                    options source)
                 work;
               FunctionIdMap.add source.LIR.id
                 { source; symbols; instructions; template }
@@ -604,11 +608,10 @@ let generatePrepared libraries work target options preparedSumShapeRegistry
           library.architecture = target && library.flags = options)
         libraries
   in
-  let translate (func : LIR.functionDef) =
+  let translate reason (func : LIR.functionDef) =
     let run () =
       Option.iter
-        (fun (report, origin) ->
-          CompilationWork.native report origin options func)
+        (fun report -> CompilationWork.native reason report options func)
         work;
       convertFunction heapOverflowTrapBody ctx func
       |> Result.map peepholeOptimize
@@ -625,23 +628,25 @@ let generatePrepared libraries work target options preparedSumShapeRegistry
   in
   let convert (func : LIR.functionDef) =
     Option.iter
-      (fun (report, origin) ->
-        CompilationWork.nativeLink report origin options func)
+      (fun report -> CompilationWork.nativeLink report options func)
       work;
     (* Two versions with one ID can coexist in one program. Check the
        actual occurrence after refinement, including its symbol bindings. *)
-    match
-      Option.bind shared (fun library ->
-          FunctionIdMap.tryFind func.LIR.id library.objects)
-    with
-    | Some body
-      when body.source == func
-           && List.for_all
-                (fun (id, name) ->
-                  FunctionIdMap.tryFind id functionNames = Some name)
-                body.symbols ->
-        Ok (Library body)
-    | _ -> Result.map (fun code -> Local code) (translate func)
+    let local why = Result.map (fun code -> Local code) (translate why func) in
+    match shared with
+    | None -> local CompilationWork.NoMatchingLibrary
+    | Some library -> (
+        match FunctionIdMap.tryFind func.LIR.id library.objects with
+        | None -> local CompilationWork.MissingBody
+        | Some body when body.source != func ->
+            local CompilationWork.DifferentBody
+        | Some body ->
+            if List.for_all
+                 (fun (id, name) ->
+                   FunctionIdMap.tryFind id functionNames = Some name)
+                 body.symbols
+            then Ok (Library body)
+            else local CompilationWork.DifferentSymbols)
   in
   let functionTimer = startPhase () in
   let convertedFunctionChunks = ResultList.mapResults convert sortedFunctions in

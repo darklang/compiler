@@ -105,7 +105,24 @@ function ID, name and a fingerprint of their representation. ARM64 fingerprints
 include code generation flags. Each row gives the production count and first
 producer. Allocated and ARM64 rows also count requests for executable output
 and name the first consumer. An allocated body with zero links may have
-contributed to inlining or analysis. The fingerprints are diagnostic and
+contributed to inlining or analysis.
+
+Each entry in `products[].producerIds` indexes a row in `units`. Separate
+invocations have separate IDs, even for retries of the same file. The unit
+identifies the source, compilation phase and applicable native flags. For
+preamble specialization and checked program requests, `missing` lists concrete
+instances absent from the incoming registry and `available` lists those already
+supplied. These are direct requests, including those exposed by local generics.
+They exclude further dependencies discovered while expanding the requested
+library bodies. A `prepared input` unit counts loaded bodies, so exclude its
+IDs when counting work performed in this run.
+
+ARM64 rows break down translations by reason. `libraryBody` counts preparation,
+`noMatchingLibrary` includes profiling and unsupported modes, `missingBody`
+means the library lacks the function ID, `differentBody` means the same ID has
+a different LIR object, and `differentSymbols` means symbol bindings differ.
+For example, 20 links, one library translation and two local translations
+mean 18 links used prepared code. The fingerprints are diagnostic and
 never drive compilation. Collect wall times separately because fingerprinting
 every body adds work.
 
