@@ -22,6 +22,7 @@ DARK_EQUIVALENT_SOURCE_HASHES = (
     "dark_shared_negate_trait_sha256",
     "dark_rebased_stdlib_traits_sha256",
     "dark_public_list_set_at_sha256",
+    "dark_list_swaps_and_folds_sha256",
 )
 
 

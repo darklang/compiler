@@ -29,6 +29,8 @@ REVIEWED_SHARED_STDLIB_TRAITS_DIFF = "c9740c6446b3dbda6f09199af927820f47ec1b114e
 REVIEWED_REBASED_STDLIB_TRAITS_DIFF = "0ce178df3873864fbc8603a924f5d32aa52650f40c80857371382d165c8c6bb8"
 # The reviewed use of public List.setAt in Fannkuch and Spectral Norm.
 REVIEWED_LIST_SET_AT_DIFF = "c92e8601138ca3f71e992b1fa7be65d6a28fc1be42c96d8321e80378ad9472f2"
+# The reviewed Fannkuch prefix swaps and Spectral Norm row folds.
+REVIEWED_LIST_SWAPS_AND_FOLDS_DIFF = "bcce2296f341db0a0a01132d6aae338646282a7d785db42a946e6cf221bb123c"
 DARK_WORKLOAD_PATHSPEC = ":(glob)benchmarks/problems/*/dark/**"
 
 
@@ -96,7 +98,7 @@ def changed_benchmark_sources(repo: Path, base: str) -> tuple[str, ...]:
         REVIEWED_COLLECTION_NAMES_DIFF,
         REVIEWED_SHARED_STDLIB_NAMES_DIFF,
         REVIEWED_SHARED_STDLIB_TRAITS_DIFF, REVIEWED_REBASED_STDLIB_TRAITS_DIFF,
-        REVIEWED_LIST_SET_AT_DIFF,
+        REVIEWED_LIST_SET_AT_DIFF, REVIEWED_LIST_SWAPS_AND_FOLDS_DIFF,
     ):
         return ()
     # With rename detection disabled, raw diff records alternate metadata and path.

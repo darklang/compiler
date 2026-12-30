@@ -13,16 +13,16 @@ let prependReversed (source: List<Int64>) (suffix: List<Int64>) : List<Int64> =
     | [] -> suffix
     | h :: t -> prependReversed(t, (Stdlib.List.prepend(suffix, h)))
 
-// Reverse the first k+1 values in one source traversal.
-let reversePrefixCollect (source: List<Int64>) (remaining: Int64) (reversed: List<Int64>) : List<Int64> =
-    if remaining < 0s64 then Stdlib.List.concat(reversed, source)
+let swapPrefix (values: List<Int64>) (low: Int64) (high: Int64) : List<Int64> =
+    if low >= high then values
     else
-        match source with
-        | [] -> reversed
-        | h :: t -> reversePrefixCollect(t, (remaining - 1s64), (Stdlib.List.prepend(reversed, h)))
+        let left = getAt(values, low) in
+        let right = getAt(values, high) in
+        let changed = setAt(values, low, right) in
+        swapPrefix(setAt(changed, high, left), (low + 1s64), (high - 1s64))
 
-let reversePrefix (list: List<Int64>) (k: Int64) : List<Int64> =
-    reversePrefixCollect(list, k, [])
+let reversePrefix (values: List<Int64>) (index: Int64) : List<Int64> =
+    swapPrefix(values, 0s64, index)
 
 // Count flips until first element is 0
 let countFlips (perm: List<Int64>) (flips: Int64) : Int64 =

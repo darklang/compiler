@@ -86,7 +86,8 @@
       "dark_shared_collection_names_sha256": "1edd22aef7f854608f67ef936d68b6e0049caa9c9d98f3f5bdad6f2b18bb2683",
       "dark_shared_numeric_text_names_sha256": "c7c118a2e0a7f428b81b14b632adc6c21fa2d33cfa76a29e601ed06dfab6df31",
       "dark_rebased_stdlib_traits_sha256": "2d046b646689733b43081b16f92f919b51e460f59b88e895c5e214a6f26c8eb8",
-      "dark_public_list_set_at_sha256": "3efc924061cef35a0360a5b4c981fbc7bf63957254bedd65c51a16f0c9e4071b"
+      "dark_public_list_set_at_sha256": "3efc924061cef35a0360a5b4c981fbc7bf63957254bedd65c51a16f0c9e4071b",
+      "dark_list_swaps_and_folds_sha256": "a22d1efe18b6ea8d7f50125cedf1f6426e59cefb52d2bd008fe6894ae95bad52"
     },
     "fasta": {
       "status": "comparable",
@@ -353,7 +354,8 @@
       "dark_shared_collection_names_sha256": "66c71110fc5f477ad66ca51191ee17fc632c794568820962c112b1b301a756f0",
       "dark_shared_numeric_text_names_sha256": "036da994d76514feb1f4703fa03d2d901a3d408f7a981efc4b9c40ff7ed99df0",
       "dark_rebased_stdlib_traits_sha256": "15df9d6ef56e7a7b9168b44f5afa9f95f69997967a9f05d2b057548a782c7f71",
-      "dark_public_list_set_at_sha256": "56509dc4dd3f60e5b25e8fee064d30d87be7e95dba1c58f3693dcb6d75dd6a2c"
+      "dark_public_list_set_at_sha256": "56509dc4dd3f60e5b25e8fee064d30d87be7e95dba1c58f3693dcb6d75dd6a2c",
+      "dark_list_swaps_and_folds_sha256": "b319feb22315addebae93398c27bd073bba505d0c0f39aa6d53c1e0ec7e61ca9"
     },
     "string_equality": {
       "status": "comparable",
