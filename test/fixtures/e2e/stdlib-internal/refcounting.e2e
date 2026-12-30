@@ -86,7 +86,8 @@ type ListPhantomEnum<'a> = ListPhantomA | ListPhantomB let a = ListPhantomA in l
 let xs = ["a" + "b"] in 0s64 = stdout="0\n" stderr="" // list releases dynamic string payload
 let value = Stdlib.List.__headUnsafe ([dynamicString("a")]) in __stringRefcount(value) = stdout="2\n" stderr="" // fresh list payload transfers its owned edge into the raw slot
 let s = "a" + "b" in let xs = [s] in 0s64 = stdout="0\n" stderr="" // list retains dynamic string variable payload
-let s = dynamicString("a") in let xs = Stdlib.List.append([], s) in __stringRefcount(s) = stdout="2\n" stderr="" // Skew tree node retains its direct dynamic string payload edge
+// Keep the list live across the count read. An unused list can release its slot immediately.
+let s = dynamicString("a") in let xs = Stdlib.List.append([], s) in let count = __stringRefcount(s) in if Stdlib.List.__headUnsafe(xs) == s then count else -1s64 = stdout="2\n" stderr="" // Skew tree node retains its direct dynamic string payload edge
 let listBytes (): List<Bytes> = [Stdlib.__Bytes.__createZeroed(4s64)] let xs = listBytes () in 0s64 = stdout="0\n" stderr="" // returned list releases dynamic bytes payloads
 let xs = [Stdlib.__Bytes.__createZeroed(4s64), Stdlib.__Bytes.__createZeroed(8s64)] in 0s64 = stdout="0\n" stderr="" // list releases multiple dynamic bytes payloads
 let b = Stdlib.__Bytes.__createZeroed(4s64) in let xs = [b] in 0s64 = stdout="0\n" stderr="" // list retains dynamic bytes variable payload
