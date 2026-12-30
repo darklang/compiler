@@ -895,12 +895,8 @@ Darklang.Language.Tests.Enums.MixedCases.zMissingFieldRaises
 Darklang.Language.Tests.Enums.TuplesVsNonTuples.tupleForTwoFieldsRaises
 Darklang.Language.Tests.Enums.TuplesVsNonTuples.twoFieldsForTupleRaises
 Darklang.Language.Tests.Enums.laterFieldFillsInPartialTypeArg
-Darklang.Language.Tests.Equality.floatEqualsInt64Raises
-Darklang.Language.Tests.Equality.floatEqualsSameValueInt64Raises
 Darklang.Language.Tests.Equality.listsOfDifferentTypesRaise
-Darklang.Language.Tests.Equality.optionsOfDifferentTypesRaise
 Darklang.Language.Tests.Equality.tuplesOfDifferentTypesRaise
-Darklang.Language.Tests.Equality.unitEqualsOptionRaises
 Darklang.Language.Tests.ErrorPropagation.ErrorPropagation.fieldAccessTarget
 Darklang.Language.Tests.ErrorPropagation.ErrorPropagation.listElementCall
 Darklang.Language.Tests.ErrorPropagation.ErrorPropagation.recordFirstFieldErrorFirst
