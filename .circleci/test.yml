@@ -108,10 +108,10 @@ jobs:
       - run:
           name: Build (debug)
           command: docker exec dark-ci ./build --ai && touch /tmp/ci-build-passed
-      # Keep the host measurement cold. The two cross checks share one
-      # library compiled for the other architecture.
+      # Overlap the leak check with the cross-target checks, which share one
+      # library. Wait for both before timing the host suite in isolation.
       - run:
-          name: Run the porting check, native regression checks and the test suite
+          name: Run the porting check, native regressions, test suite and leak check
           command: |
             docker exec -i dark-ci bash -s \<<'EOF'
             dir=TestResults/ci
@@ -137,10 +137,13 @@ jobs:
             run check-porting bash scripts/check-porting
             run runtest dune runtest -j 1
             library=$(mktemp)
-            trap 'rm -f "$library"' EXIT
+            trap 'wait; rm -f "$library"' EXIT
+            run leaks python3 scripts/check_compiled_leaks.py &
+            leaks_pid=$!
             run prepare-cross ./run-tests --target="$cross_target" --prepare-test-library="$library"
             run cross-division ./run-tests --ai --test-library="$library" --target="$cross_target" --filter=division-operands
             run cross-syscalls ./run-tests --ai --test-library="$library" --target="$cross_target" --filter=syscall-smoke
+            wait "$leaks_pid"
             run host ./run-tests --ai --timings-json="$dir/host-timings.json"
             EOF
           no_output_timeout: 50m
@@ -215,10 +218,6 @@ jobs:
       - run:
           name: Fail on imported upstream tests that passed on main
           command: test ! -f TestResults/upstream-tests.regressed
-      - run:
-          name: Check compiled programs for leaks
-          command: docker exec dark-ci python3 scripts/check_compiled_leaks.py
-          no_output_timeout: 30m
       - run:
           name: Compare full benchmark instruction counts with the parent
           when: always

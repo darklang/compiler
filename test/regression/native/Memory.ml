@@ -48,12 +48,10 @@ Stdlib.List.fold(Stdlib.List.range(1s64, rounds), 0s64, fun total _ -> total + s
 |}
   in
   let blobs =
-    {|let filler (piece: String) (n: Int64) : String =
-  Stdlib.String.join(Stdlib.List.map(Stdlib.List.range(1s64, n), fun _ -> piece), "")
-let size (i: Int64) : Int64 = 5000s64 + (i * 7919s64) % 60000s64
+    {|let size (i: Int64) : Int64 = 5000s64 + (i * 7919s64) % 60000s64
 let rounds = match Stdlib.Cli.__Args.int64(0s64) with | Ok(n) -> n | Error(message) -> Builtin.crash(message) in
 Stdlib.List.fold(Stdlib.List.range(1s64, rounds * 100s64), 0s64, fun total i ->
-  let text = filler("xy", size(i)) in
+  let text = Stdlib.String.repeat("xy", size(i)) in
   total + Stdlib.Bytes.length(Stdlib.Utf8.encode(text + "z")))
 |}
   in
