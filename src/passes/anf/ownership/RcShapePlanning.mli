@@ -14,11 +14,7 @@ val rcMetadataForTypeAndShape :
 val shapeNeedsManagedAliasRootPreservation :
   RcTypeFacts.typeContext -> AST.semanticType -> bool
 
-val bindingNeedsShapeAutomaticDec :
-  RcTypeFacts.typeContext ->
-  ANF.cExpr ->
-  AST.semanticType ->
-  MemoryModel.rcShape ->
-  bool
+val bindingNeedsAutomaticDec :
+  RcTypeFacts.typeContext -> ANF.cExpr -> AST.semanticType -> bool
 
 val cexprProducesNonRcSentinel : ANF.cExpr -> bool

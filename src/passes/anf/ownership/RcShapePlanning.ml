@@ -52,15 +52,15 @@ let rcMetadataForTypeAndShape ctx typ shape =
 
 let shapeNeedsManagedAliasRootPreservation ctx typ =
   MemoryPlanning.rcShapeNeedsManagedAliasRootPreservation
-    (rcShapeForType ctx typ)
+    (outerShapeForType ctx typ)
 
 (*
    Calls return owned function values. Standard-library wrappers preserve that
    obligation just like user functions, and a RawTake moves the slot's owned
    function value out; only projections and aliases borrow it.
 *)
-let bindingNeedsShapeAutomaticDec _ctx expr typ shape =
-  MemoryPlanning.rcShapeNeedsAutomaticBindingDec shape
+let bindingNeedsAutomaticDec ctx expr typ =
+  MemoryPlanning.rcShapeNeedsAutomaticBindingDec (outerShapeForType ctx typ)
   ||
   match (typ, expr) with
   | ( AST.TFunction _,

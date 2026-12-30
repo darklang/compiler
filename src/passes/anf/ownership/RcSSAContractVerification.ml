@@ -9,7 +9,7 @@ let ( let* ) = Result.bind
 let verify ctx (contracts : OwnedIR.callSignature FunctionIdMap.t) functions =
   let managed typ =
     MemoryPlanning.rcShapeNeedsOwnedScopeRelease
-      (RcShapePlanning.rcShapeForType ctx typ)
+      (RcShapePlanning.outerShapeForType ctx typ)
   in
   let parameterMatches typ = function
     | OwnedIR.UnmanagedCallParameter -> not (managed typ)
