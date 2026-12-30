@@ -1,0 +1,16 @@
+// read-projection.dark - Borrow a selected list while its input records live.
+type Frame = { data: List<Int64>, step: Int64 }
+
+let choose (left: Bool) (x: Frame) (y: Frame) : List<Int64> =
+  if left then x.data else y.data
+
+let readSize (left: Bool) (x: Frame) (y: Frame) : Int64 =
+  Stdlib.List.length((choose(left, x, y)))
+
+let loop (n: Int64) (x: Frame) (y: Frame) (total: Int64) : Int64 =
+  if n <= 0s64 then total
+  else loop((n - 1s64), x, y, (total + readSize((n % 2s64 == 0s64), x, y)))
+
+let x = Frame { data = Stdlib.List.range(1s64, 10s64), step = 10s64 } in
+let y = Frame { data = Stdlib.List.range(1s64, 20s64), step = 20s64 } in
+loop(10000s64, x, y, 0s64)

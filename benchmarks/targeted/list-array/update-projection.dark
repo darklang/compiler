@@ -1,0 +1,26 @@
+// update-projection.dark - Read a counter and update a list through a record.
+type State = { data: List<Int64>, step: Int64 }
+
+let pack (xs: List<Int64>) (n: Int64) : State =
+  State { data = xs, step = n }
+
+let selectData (state: State) : List<Int64> =
+  state.data
+
+let next (state: State) : List<Int64> =
+  let n = state.step in
+  let xs = selectData(state) in
+  match Stdlib.List.setAt(xs, 1s64, n) with
+  | Ok(ys) -> ys
+  | Error(_) -> []
+
+let updateLoop (xs: List<Int64>) (n: Int64) : List<Int64> =
+  if n <= 0s64 then xs
+  else updateLoop((next((pack(xs, n)))), (n - 1s64))
+
+let checkUpdates (size: Int64) (n: Int64) : Int64 =
+  let xs = Stdlib.List.range(1s64, size) in
+  let ys = updateLoop(xs, n) in
+  Stdlib.List.fold(ys, 0s64, (fun acc x -> acc + x))
+
+checkUpdates(1024s64, 100s64)

@@ -80,6 +80,25 @@ let inferAtomType ctx = function
   | A.Var id -> tryGetType ctx id
   | A.FuncRef id -> Option.map snd (FunctionIdMap.tryFind id ctx.funcReg)
 
+(* Only a typed fixed block has an independent scalar copy or a managed
+   field loan. TupleGet also encodes list and erased sum accesses. *)
+let fixedField types = function
+  | A.RecordGet (descriptor, A.Var source, index)
+    when index >= 0
+         && TempMap.find_opt source types = Some descriptor.A.valueType -> (
+      match descriptor.A.valueType with
+      | AST.TRecord _ ->
+          Option.map
+            (fun (_, typ) -> (source, typ))
+            (List.nth_opt descriptor.A.fields index)
+      | _ -> None)
+  | A.TupleGet (A.Var source, index) when index >= 0 -> (
+      match TempMap.find_opt source types with
+      | Some (AST.TTuple components) ->
+          Option.map (fun typ -> (source, typ)) (List.nth_opt components index)
+      | _ -> None)
+  | _ -> None
+
 let isIntegerType = function
   | AST.TInt8 | AST.TInt16 | AST.TInt32 | AST.TInt64 | AST.TUInt8 | AST.TUInt16
   | AST.TUInt32 | AST.TUInt64 ->

@@ -22,6 +22,7 @@ type selfTail =
 
 type definitions = {
   operations : A.cExpr M.t;
+  scalarFields : Set.t;
   owned : Set.t;
   ownedParams : Set.t;
   types : AST.semanticType M.t;
@@ -390,8 +391,26 @@ let definitions ?(alsoSelf = fun _ -> false) ~ownListWalks ctx frontier
               else None)
             func.S.typedParams))
   in
+  (* A typed scalar field is a copy. Do not extend the parent's lifetime
+     through later uses of that copy. Erased sum payloads and raw loads can
+     carry pointers even when their temporary looks like an integer. *)
+  let scalarFields =
+    M.fold
+      (fun id operation fields ->
+        match F.fixedField types operation with
+        | Some (source, typ)
+          when EscapeAnalysisFacts.isScalarType typ
+               && M.find_opt id types = Some typ
+               && exists
+                    (Calls.projectionOwnerType ctx)
+                    (M.find_opt source types) ->
+            Set.add id fields
+        | _ -> fields)
+      operations Set.empty
+  in
   {
     operations;
+    scalarFields;
     owned = Set.union ownedBlocks ownedParams;
     ownedParams;
     types;
@@ -682,7 +701,7 @@ let loopStateParams ctx (func : S.functionDef) =
 (* Live values often share a source, so each source is walked once. *)
 let liveOwners definitions live =
   let rec roots ((visited, owners) as state) id =
-    if Set.mem id visited then state
+    if Set.mem id visited || Set.mem id definitions.scalarFields then state
     else
       let visited = Set.add id visited in
       let owners =
@@ -856,7 +875,12 @@ let transferCall ctx definitions transferable movable needed transferred args
             match projectionOwner definitions source with
             | Some owner
               when (not (Set.mem owner needed || Set.mem owner transferred))
-                   && exists (Calls.checkedListResult ctx)
+                   && (not (Set.mem owner moved))
+                   && exists
+                        (fun typ ->
+                          Calls.checkedListResult ctx typ
+                          || Set.mem owner transferable
+                             && Calls.projectionOwnerType ctx typ)
                         (M.find_opt owner definitions.types) ->
                 Set.add owner early
             | _ -> early)
@@ -906,6 +930,12 @@ let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
       frontier func
   in
   let transferable = Calls.transferable ctx func in
+  let collections =
+    Set.filter
+      (fun id ->
+        exists (Calls.eligibleCollection ctx) (M.find_opt id definitions.types))
+      transferable
+  in
   let movable =
     if FunctionIdMap.isEmpty targets then Set.empty
     else
@@ -939,12 +969,15 @@ let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
     (not canMoveIntoHelper)
     && List.for_all2
          (fun (param : A.typedParam) arg ->
-           not (Calls.listType ctx param.A.typ)
+           (not
+              (Calls.listType ctx param.A.typ
+              || Calls.projectionOwnerType ctx param.A.typ))
            || arg = A.Var param.A.id
            || Set.mem param.A.id definitions.ownedParams
-              && match arg with
-                 | A.Var src -> Option.is_some (ownerOf definitions src)
-                 | _ -> false)
+              &&
+              match arg with
+              | A.Var src -> Option.is_some (ownerOf definitions src)
+              | _ -> false)
          func.S.typedParams args
   in
   let liveness = L.analyze ~owned:definitions.owned func in
@@ -987,7 +1020,7 @@ let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
   (* A managed list can have a deep drop. Keep unrelated block cleanup
      grouped, but end borrows promptly when another update can reuse storage. *)
   let releaseEarly =
-    if selfRecursive || Set.is_empty transferable
+    if selfRecursive || Set.is_empty collections
        || M.exists
          (fun _ -> function
            | A.Call (target, _) ->
@@ -995,14 +1028,14 @@ let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
                || named ctx.F.funcReg target isListUpdate
            | _ -> false)
          definitions.operations
-    then transferable
+    then collections
     else
       Set.filter
         (fun id ->
           match M.find_opt id definitions.types with
           | Some (AST.TList elem) -> EscapeAnalysisFacts.isScalarType elem
           | _ -> true)
-        transferable
+        collections
   in
   let initial =
     A.VarGen
@@ -1116,13 +1149,15 @@ let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
                 match operation with
                 | A.Call (target, args)
                   when target = func.S.id
-                       && exists (fun (returned, _, _) -> returned = id) tailCall
+                       && exists
+                            (fun (returned, _, _) -> returned = id)
+                            tailCall
                        && localLoop args ->
                     None
                 | A.Call (target, args)
                   when Set.mem id transferable
                        || not
-                            (exists (Calls.eligibleCollection ctx)
+                            (exists (Calls.eligibleTransfer ctx)
                                (M.find_opt id definitions.types)) ->
                     Option.bind
                       (FunctionIdMap.tryFind target targets)
@@ -1389,7 +1424,7 @@ let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
             let owners =
               Set.inter
                 (Set.of_list (List.map fst original.S.operations))
-                (Set.diff definitions.owned transferable)
+                (Set.diff definitions.owned collections)
             in
             let move =
               Set.inter

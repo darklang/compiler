@@ -117,8 +117,8 @@ let testJoinCleanupPaths () =
 
 let verifyTransfers =
   RcSSAContractVerification.verifyTransfers
-    ~eligibleCollection:
-      (RcSSAConsumingCalls.eligibleCollection (context FunctionIdMap.empty))
+    ~eligibleTransfer:
+      (RcSSAConsumingCalls.eligibleTransfer (context FunctionIdMap.empty))
 
 let testConsumingCalls () =
   let module S = SSAANF in
@@ -185,6 +185,12 @@ let testConsumingCalls () =
   let* () = check [ block 0 [ borrow; consume 2 ] result ] in
   let* () =
     reject ~typ:(AST.TList (AST.TStream AST.TString))
+      "wrong consumed argument type"
+      [ block 0 [ consume 2 ] result ]
+  in
+  let* () =
+    reject
+      ~typ:(AST.TTuple [ typ; AST.TStream AST.TString ])
       "wrong consumed argument type"
       [ block 0 [ consume 2 ] result ]
   in
@@ -370,3 +376,73 @@ let testParallelTransfers () =
   in
   let alias = (A.TempId 3, A.Atom (var 1)) in
   check [ block 0 [] [ alias; drop 2 ] (S.Return (var 3)) ]
+
+(* A loan may cross forwarding calls. Its final reader cannot retain the
+   result, release a possible owner first, or spend it at a consuming call. *)
+let testProjectedLoans () =
+  let module S = SSAANF in
+  let xs = AST.TList AST.TInt64 in
+  let pair = AST.TTuple [ xs; AST.TInt64 ] in
+  let entry = S.Label 0 in
+  let var n = A.Var (A.TempId n) in
+  let make name returnOwnership returnType operations result : S.functionDef =
+    let block =
+      {
+        S.label = entry;
+        parameters = [];
+        operations;
+        terminator = S.Return (var result);
+      }
+    in
+    {
+      S.id = TestIds.functionIdForName name;
+      name;
+      returnOwnership;
+      returnType;
+      typedParams = [ { A.id = A.TempId 1; typ = pair } ];
+      blocks = S.LabelMap.singleton entry block;
+      entry;
+      entryRetained = [];
+      freshValueTypes =
+        F.TempMap.of_list
+          [ (A.TempId 1, pair); (A.TempId 2, xs); (A.TempId 3, AST.TInt64) ];
+    }
+  in
+  let loan target = (A.TempId 2, A.BorrowedCall (target.S.id, [ var 1 ])) in
+  let getter =
+    make "get" A.BorrowedReturn xs [ (A.TempId 2, A.TupleGet (var 1, 0)) ] 2
+  in
+  let forward = make "forward" A.BorrowedReturn xs [ loan getter ] 2 in
+  let observer = TestIds.functionIdForName "length" in
+  let read = (A.TempId 3, A.Call (observer, [ var 2 ])) in
+  let drop =
+    (A.TempId 4, A.RefCountDec (var 1, 16, MemoryModel.GenericHeap, None))
+  in
+  let caller ops = make "read" A.OwnedReturn AST.TInt64 ops 3 in
+  let check ?(contracts = FunctionIdMap.empty) caller =
+    RcSSABorrowedCalls.verify contracts [ getter; forward; caller ]
+  in
+  let reject = function
+    | Error _ -> Ok ()
+    | Ok () -> Error "Accepted an invalid projected loan"
+  in
+  let* () = check (caller [ loan forward; read ]) in
+  let* () = reject (check (caller [ loan forward; drop; read ])) in
+  let* () =
+    reject (check (make "escape" A.OwnedReturn xs [ loan forward; read ] 2))
+  in
+  let* () =
+    reject
+      (check
+         (make "invalid" A.BorrowedReturn xs
+            [ (A.TempId 2, A.Call (observer, [])) ]
+            2))
+  in
+  let signature : OwnedIR.callSignature =
+    {
+      OwnedIR.parameters = [ OwnedIR.ConsumedCallParameter ];
+      result = OwnedIR.UnmanagedCallResult;
+    }
+  in
+  let contracts = FunctionIdMap.ofList [ (observer, signature) ] in
+  reject (check ~contracts (caller [ loan forward; read ]))

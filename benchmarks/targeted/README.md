@@ -124,7 +124,13 @@ strings and writes a freshly formatted string on each iteration. Both
 checksums fall from 2,048 to 2,047 after the first update. The string
 measurements include formatting the replacement.
 
-On ARM64 Linux, use `--profile-updates` to compile those nine cases
+`update-projection` reads a scalar counter and a list from the same record.
+`update-select` forwards a choice between two nested tuples, passing the
+same parent twice. Both must produce 524,799. The read-only control
+`read-projection` alternates between two distinct live records and sums
+10,000 list lengths to 150,000. It also honors `--inline-updates`.
+
+On ARM64 Linux, use `--profile-updates` to compile the eleven update cases
 separately with allocation accounting at 0, 1, and 100 iterations. Subtracting
 the zero-iteration run isolates the first update. The difference between the
 other two runs covers the next 99 updates (149 for `update-join`). These

@@ -5,6 +5,7 @@ open RcJoinTests
 
 let tests =
   [
+    ("A projected loan ends at a borrowing scalar read", testProjectedLoans);
     ("A block edge or tail call spends every unit once", testParallelTransfers);
     ( "Consuming calls require balanced transfers on every path",
       testConsumingCalls );

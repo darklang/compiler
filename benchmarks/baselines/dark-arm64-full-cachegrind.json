@@ -10,10 +10,10 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "4635e1340878d76e8625ddea643585651f10892e3c57fcb7c05ce159852ac545",
-  "generated_at": "2026-12-30T18:59:54+00:00",
+  "generated_at": "2026-12-30T20:17:23+00:00",
   "compiler": {
-    "commit": "0b00fe70b05948d565d76f4c1ed3eb6ac2b91b11",
-    "subject": "Use prefix swaps and row folds in two benchmarks"
+    "commit": "2b653609b3242f31b3a3bffbcbbb745e5687a880",
+    "subject": "Measure field counts while the tuple or record is live across a call"
   },
   "benchmarks": [
     {
@@ -30,7 +30,7 @@
     },
     {
       "name": "edigits",
-      "instructions": 23243033
+      "instructions": 20909133
     },
     {
       "name": "factorial",
@@ -46,7 +46,7 @@
     },
     {
       "name": "fft",
-      "instructions": 1572401
+      "instructions": 1542539
     },
     {
       "name": "fib",
@@ -54,7 +54,7 @@
     },
     {
       "name": "huffman",
-      "instructions": 59976537
+      "instructions": 59606247
     },
     {
       "name": "leibniz",
@@ -66,7 +66,7 @@
     },
     {
       "name": "matmul",
-      "instructions": 10106571
+      "instructions": 9729545
     },
     {
       "name": "merkletrees",
@@ -74,7 +74,7 @@
     },
     {
       "name": "myers_diff",
-      "instructions": 1129163
+      "instructions": 1096057
     },
     {
       "name": "nbody",
@@ -86,7 +86,7 @@
     },
     {
       "name": "nsieve",
-      "instructions": 9912780
+      "instructions": 9154322
     },
     {
       "name": "pisum",
@@ -126,11 +126,11 @@
     },
     {
       "name": "tinytemplate",
-      "instructions": 37858468
+      "instructions": 37845839
     },
     {
       "name": "warden",
-      "instructions": 309144
+      "instructions": 305579
     }
   ]
 }

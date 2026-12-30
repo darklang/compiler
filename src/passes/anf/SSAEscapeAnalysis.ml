@@ -27,7 +27,7 @@ let scalarAtom types = function
       Option.fold ~none:false ~some:E.isScalarType (M.find_opt id types)
   | A.StringLiteral _ | A.FuncRef _ -> false
 
-(* A sum's managed payload may be read straight from its source instead:
+(* An unescaped aggregate's managed payload may be read from its source:
    dropping the box only moves that value's release, which nothing can
    observe. *)
 let replaceableAtom typeReg sumReg types atom =
@@ -41,7 +41,8 @@ let replaceableAtom typeReg sumReg types atom =
   | _ -> false
 
 let scalarAggregate typeReg sumReg types = function
-  | A.TupleAlloc fields when List.for_all (scalarAtom types) fields ->
+  | A.TupleAlloc fields
+    when List.for_all (replaceableAtom typeReg sumReg types) fields ->
       Some { fields }
   | A.RecordAlloc (({ A.valueType = AST.TSum _; _ } as descriptor), fields)
     when List.length descriptor.A.fields = List.length fields
@@ -50,9 +51,11 @@ let scalarAggregate typeReg sumReg types = function
   | (A.RecordAlloc (descriptor, fields) | A.RecordClone (descriptor, _, fields))
     when List.length descriptor.A.fields = List.length fields
          && List.for_all
-              (fun (_, typ) -> E.isScalarType typ)
+              (fun (_, typ) ->
+                E.isScalarType typ
+                || E.hasNonObservableDestruction typeReg sumReg true typ)
               descriptor.A.fields
-         && List.for_all (scalarAtom types) fields ->
+         && List.for_all (replaceableAtom typeReg sumReg types) fields ->
       Some { fields }
   | _ -> None
 
@@ -142,7 +145,7 @@ let tryField index aggregate =
         ("SSA escape analysis: projection index " ^ string_of_int index
        ^ " is out of bounds")
 
-let replaceScalars typeReg sumReg (func : S.functionDef) =
+let rec replaceScalars typeReg sumReg remaining (func : S.functionDef) =
   let operations = allOperations func in
   let index = indexUses func operations in
   let aggregates =
@@ -156,42 +159,50 @@ let replaceScalars typeReg sumReg (func : S.functionDef) =
       operations
     |> M.of_list
   in
-  let aliases =
-    M.fold
-      (fun source aggregate known ->
-        Set.fold
-          (fun id current -> M.add id aggregate current)
-          (aliasesOf index source) known)
-      aggregates M.empty
-  in
-  let rewrite (id, operation) =
-    if M.mem id aliases then None
-    else
-      let replacement =
-        match operation with
-        | A.TupleGet (A.Var source, index) | A.RecordGet (_, A.Var source, index)
-          ->
-            Option.map
-              (fun aggregate -> A.Atom (tryField index aggregate))
-              (M.find_opt source aliases)
-        | A.RecordClone (descriptor, A.Var source, fields)
-          when M.mem source aliases ->
-            Some (A.RecordAlloc (descriptor, fields))
-        | _ -> None
-      in
-      Some (id, Option.value ~default:operation replacement)
-  in
-  {
-    func with
-    S.blocks =
-      S.LabelMap.map
-        (fun block ->
-          {
-            block with
-            S.operations = List.filter_map rewrite block.S.operations;
-          })
-        func.S.blocks;
-  }
+  if M.is_empty aggregates then func
+  else
+    let aliases =
+      M.fold
+        (fun source aggregate known ->
+          Set.fold
+            (fun id current -> M.add id aggregate current)
+            (aliasesOf index source) known)
+        aggregates M.empty
+    in
+    let rewrite (id, operation) =
+      if M.mem id aliases then None
+      else
+        let replacement =
+          match operation with
+          | A.TupleGet (A.Var source, index)
+          | A.RecordGet (_, A.Var source, index) ->
+              Option.map
+                (fun aggregate -> A.Atom (tryField index aggregate))
+                (M.find_opt source aliases)
+          | A.RecordClone (descriptor, A.Var source, fields)
+            when M.mem source aliases ->
+              Some (A.RecordAlloc (descriptor, fields))
+          | _ -> None
+        in
+        Some (id, Option.value ~default:operation replacement)
+    in
+    let replaced =
+      {
+        func with
+        S.blocks =
+          S.LabelMap.map
+            (fun block ->
+              {
+                block with
+                S.operations = List.filter_map rewrite block.S.operations;
+              })
+            func.S.blocks;
+      }
+    in
+    (* Removing a record can expose its nested tuple as projection-only.
+     Bound rescans for pathological chains of nested constructors. *)
+    if remaining = 0 then replaced
+    else replaceScalars typeReg sumReg (remaining - 1) replaced
 
 type tupleBackedge = ForwardFields | ConstructFields of A.atom list
 
@@ -775,7 +786,9 @@ let reusesInBlock typeReg sumReg (func : S.functionDef) (block : S.block) =
   { block with S.operations = visit [] block.S.operations }
 
 let optimizeFunction typeReg sumReg func =
-  let replaced = replaceScalars typeReg sumReg (scalarizeAggregateJoins func) in
+  let replaced =
+    replaceScalars typeReg sumReg 3 (scalarizeAggregateJoins func)
+  in
   {
     replaced with
     S.blocks =

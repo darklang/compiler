@@ -6,7 +6,7 @@ val verify :
   (unit, string) result
 
 val verifyTransfers :
-  eligibleCollection:(AST.semanticType -> bool) ->
+  eligibleTransfer:(AST.semanticType -> bool) ->
   OwnedIR.callSignature FunctionIdMap.t ->
   SSAANF.functionDef ->
   (unit, string) result
@@ -14,7 +14,7 @@ val verifyTransfers :
     insertion, independently of the emitter's liveness and transfer sets. *)
 
 val verifyAllTransfers :
-  eligibleCollection:(AST.semanticType -> bool) ->
+  eligibleTransfer:(AST.semanticType -> bool) ->
   OwnedIR.callSignature FunctionIdMap.t ->
   SSAANF.functionDef list ->
   (unit, string) result

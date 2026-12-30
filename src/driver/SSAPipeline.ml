@@ -404,10 +404,15 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
         transfers.RcSSAConsumingCalls.workers
   in
   let contracts = transfers.RcSSAConsumingCalls.contracts in
+  let ssaAfterRC =
+    if specializeInternalSignatures && not options.disableSSAOpt then
+      RcSSABorrowedCalls.specialize ctx contracts ssaAfterEscape ssaAfterRC
+    else ssaAfterRC
+  in
   let* () = RcSSAContractVerification.verify ctx contracts ssaAfterRC in
   let* () =
     RcSSAContractVerification.verifyAllTransfers
-      ~eligibleCollection:(RcSSAConsumingCalls.eligibleCollection ctx)
+      ~eligibleTransfer:(RcSSAConsumingCalls.eligibleTransfer ctx)
       contracts ssaAfterRC
   in
   let typeMap =

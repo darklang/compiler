@@ -13,10 +13,12 @@ val plan :
   SSAANF.functionDef list ->
   plan
 
-val collectionRepresentation : AST.semanticType -> bool
+val transferRepresentation : AST.semanticType -> bool
 (** Representation check for the final balance pass, after the typed pass has
     proved destruction safety. *)
 
+val projectionOwnerType : RcTypeFacts.typeContext -> AST.semanticType -> bool
+val eligibleTransfer : RcTypeFacts.typeContext -> AST.semanticType -> bool
 val eligibleCollection : RcTypeFacts.typeContext -> AST.semanticType -> bool
 val listType : RcTypeFacts.typeContext -> AST.semanticType -> bool
 val checkedListResult : RcTypeFacts.typeContext -> AST.semanticType -> bool
