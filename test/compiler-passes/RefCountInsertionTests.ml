@@ -5,7 +5,9 @@ open RcJoinTests
 
 let tests =
   [
-    ("Consuming calls require balanced transfers on every path", testConsumingCalls);
+    ("A block edge or tail call spends every unit once", testParallelTransfers);
+    ( "Consuming calls require balanced transfers on every path",
+      testConsumingCalls );
     ( "Join cleanup releases locals at transfer and enclosing owners after \
        continuation",
       testJoinCleanupPaths );

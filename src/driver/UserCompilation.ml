@@ -325,13 +325,13 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
         (* The entry and its calls are compiled separately. Their absence here
            must not make a recursive dependency's arguments appear uniform:
            shrinking its signature would change the ABI used by those callers. *)
-        let* _, ssa, typeMap, (), workers =
+        let* _, ssa, typeMap, (), (workers, contracts) =
           build registry plan.P.externalInlineCandidates
             plan.P.stdlib.X.stdlibFunctionIds user.R.nonInlineableFunctionNames
             dependencies user.R.ownershipContracts false
         in
         let* allocated, summaries =
-          NativePipeline.lowerToAllocatedLirWithKnown known
+          NativePipeline.lowerToAllocatedLirWithKnown ~contracts known
             plan.P.baseContext.X.target plan.P.verbosity plan.P.options elapsed
             plan.P.passTimingRecorder plan.P.labels.P.stageSuffix ssa typeMap
             registry (Some projected) returns
@@ -389,12 +389,11 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
             | O.TestExpression -> Some entryId
           in
           let functions = entry :: programFunctions in
-          build ?resultOutput registry
-            plan.P.externalInlineCandidates plan.P.stdlib.X.stdlibFunctionIds
-            user.R.nonInlineableFunctionNames (prune functions)
-            user.R.ownershipContracts true
+          build ?resultOutput registry plan.P.externalInlineCandidates
+            plan.P.stdlib.X.stdlibFunctionIds user.R.nonInlineableFunctionNames
+            (prune functions) user.R.ownershipContracts true
       in
-      let* _, ssa, programTypeMap, (), _ = programResult in
+      let* _, ssa, programTypeMap, (), (_, contracts) = programResult in
       let through =
         merge
           (merge plan.P.stdlib.X.callGraphSummaries
@@ -503,9 +502,10 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
         |> ANF.TypeMap.ofSeq
       in
       let* allocated, summaries =
-        NativePipeline.lowerToAllocatedLirWithKnownGroups ~afterTailCalls through
-          plan.P.baseContext.X.target plan.P.verbosity plan.P.options elapsed
-          plan.P.passTimingRecorder plan.P.labels.P.stageSuffix
+        NativePipeline.lowerToAllocatedLirWithKnownGroups ~contracts
+          ~afterTailCalls through plan.P.baseContext.X.target plan.P.verbosity
+          plan.P.options elapsed plan.P.passTimingRecorder
+          plan.P.labels.P.stageSuffix
           [ (ssa, programTypeMap); ([ startSsa ], startTypeMap) ]
           startRegistry (Some projected)
           (FunctionIdMap.add entryId (entryName, boundary) returns)

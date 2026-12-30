@@ -22,6 +22,8 @@ CASES = {
     "branch-unique": "960000\n", "branch-shared": "1414500\n",
     "update-bulk": "524799\n", "update-prepend": "524799\n", "update-shared": "1049599\n",
     "update-borrowed": "529850\n", "update-descendant": "1573652\n", "update-slice": "32767\n",
+    "update-early-drop": "526848\n",
+    "update-join": "524799\n", "update-swap": "524801\n", "update-mutual": "524799\n",
     "update-managed": "98306\n", "update-record": "1124\n", "update-tree": "3272\n",
     "runtime-effects": "count\nvalue\nmap\nmap\nmap\nfold\nfold\nfold\nvalue\nvalue\n39\n",
 }
@@ -62,6 +64,10 @@ def allocation_samples(repository, command, source, expected, output):
         if source.stem == "update-borrowed":
             # The original sum plus the replacement read from each result.
             answer = 524800 + iterations * (iterations + 1) // 2
+        elif source.stem == "update-swap":
+            # One iteration returns the untouched second input, 2..1025.
+            # Keep all sums six digits so output allocation cancels.
+            answer = {0: 524800, 1: 525824, 100: int(expected)}[iterations]
         else:
             # With no updates slot 1 contains 2. Every nonempty run ends at 1.
             answer = int(expected) + (iterations == 0)
@@ -72,15 +78,18 @@ def allocation_samples(repository, command, source, expected, output):
         summary, = [record for record in records if record["kind"] == "slice"]
         samples[iterations] = summary["allocBytes"]
         calls[iterations] = {fn["fn"]: fn["calls"] for fn in summary["fns"]}
+    # Even iterations of the branch workload perform a second update.
+    updates = 150 if source.stem == "update-join" else 100
     return {
+        "updates": updates,
         "profile_calls": calls,
         "allocated_bytes": samples,
         "first_update_bytes": samples[1] - samples[0],
-        "subsequent_bytes_per_update": (samples[100] - samples[1]) / 99,
+        "subsequent_bytes_per_update": (samples[100] - samples[1]) / (updates - 1),
     }
 
 
-def measure(repository, source, expected, target, output, native_runs, prepared, profile_updates):
+def measure(repository, source, expected, target, output, native_runs, prepared, profile_updates, inline_updates):
     compiler = repository / "dark"
     # The CLI supports an explicit x86_64 target; ARM64 uses the host target.
     if target == "arm64" and (platform.system() != "Linux" or platform.machine() not in ("aarch64", "arm64")):
@@ -89,7 +98,7 @@ def measure(repository, source, expected, target, output, native_runs, prepared,
     command = [str(compiler), "--emit-result", *target_args, str(source), "-q", "-o", str(output)]
     if prepared:
         command[1:1] = ["--prepared-stdlib", str(prepared)]
-    if source.stem.startswith("update-"):
+    if source.stem.startswith("update-") and not inline_updates:
         command.insert(1, "--disable-opt-inline")
     start = time.monotonic()
     checked(command, repository)
@@ -112,7 +121,10 @@ def measure(repository, source, expected, target, output, native_runs, prepared,
             if native.stdout != expected:
                 raise RuntimeError(f"{source.name}: native output mismatch: {native.stdout!r}")
     samples = {}
-    if profile_updates and source.stem in ("update-bulk", "update-prepend", "update-shared", "update-borrowed"):
+    if profile_updates and source.stem in (
+        "update-bulk", "update-prepend", "update-shared", "update-borrowed",
+        "update-join", "update-swap", "update-mutual",
+    ):
         samples = allocation_samples(repository, command, source, expected, output)
     checked(command + ["--leak-check"], repository)
     leak = subprocess.run([str(counter), target, str(output)], cwd=repository, text=True, capture_output=True, timeout=30)
@@ -137,8 +149,10 @@ def main():
     parser.add_argument("--native-runs", type=int, default=5)
     parser.add_argument("--prepared-stdlib", type=Path, nargs=2, metavar=("BASELINE", "CANDIDATE"),
                         help="Use prepared libraries from the respective compiler builds")
+    parser.add_argument("--inline-updates", action="store_true",
+                        help="Use the normal inliner on the update workloads")
     parser.add_argument("--profile-updates", action="store_true",
-                        help="Measure incremental allocation at 0, 1 and 100 updates on native ARM64 Linux")
+                        help="Measure incremental allocation at 0, 1 and 100 iterations on native ARM64 Linux")
     args = parser.parse_args()
     if args.profile_updates and args.target != "arm64":
         parser.error("--profile-updates requires native ARM64 Linux")
@@ -147,7 +161,7 @@ def main():
     roots = {"baseline": args.baseline.resolve(), "candidate": args.candidate.resolve()}
     sources = Path(__file__).resolve().parent
     prepared = dict(zip(roots, (path.resolve() for path in args.prepared_stdlib or [])))
-    report = {"prepared": bool(prepared), "target": args.target, "requested_cases": args.cases, "complete": False, "compilers": {}, "workloads": {}}
+    report = {"prepared": bool(prepared), "inline_updates": args.inline_updates, "target": args.target, "requested_cases": args.cases, "complete": False, "compilers": {}, "workloads": {}}
     for label, repository in roots.items():
         report["compilers"][label] = {
             "commit": checked(["git", "rev-parse", "HEAD"], repository).stdout.strip(),
@@ -162,7 +176,7 @@ def main():
             source = sources / f"{name}.dark"
             measurements = {
                 label: measure(repository, source, expected, args.target, Path(temporary) / f"{label}-{name}",
-                               args.native_runs, prepared.get(label), args.profile_updates)
+                               args.native_runs, prepared.get(label), args.profile_updates, args.inline_updates)
                 for label, repository in roots.items()
             }
             for label, repository in roots.items():

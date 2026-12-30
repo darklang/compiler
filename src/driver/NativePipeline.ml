@@ -273,10 +273,10 @@ let countIds key values =
 let functionIdString id = "FunctionId " ^ AST.functionIdString id
 
 (* Run MIR+LIR passes (including register allocation) from SSA ANF functions. *)
-let lowerToAllocatedLirWithKnownGroups ?afterTailCalls externalSummaries target
-    verbosity (options : compilerOptions) elapsed passTimingRecorder stageSuffix
-    functionGroups (registries : R.registries) projectedMirRegistries
-    externalReturnTypes =
+let lowerToAllocatedLirWithKnownGroups ?contracts ?afterTailCalls
+    externalSummaries target verbosity (options : compilerOptions) elapsed
+    passTimingRecorder stageSuffix functionGroups (registries : R.registries)
+    projectedMirRegistries externalReturnTypes =
   let suffix = if stageSuffix = "" then "" else " (" ^ stageSuffix ^ ")" in
   let functions = List.concat_map fst functionGroups in
   (* Function-affinity batches still call helpers compiled in sibling batches. Keep the complete AOT return-type plan available while lowering each one. *)
@@ -314,7 +314,7 @@ let lowerToAllocatedLirWithKnownGroups ?afterTailCalls externalSummaries target
               Result.map
                 (fun (mir, variants, records) ->
                   (prior @ mir, variants, records))
-                (SSA_to_MIR.lowerFunctionsWithTrace ?afterTailCalls
+                (SSA_to_MIR.lowerFunctionsWithTrace ?contracts ?afterTailCalls
                    (timingRecorder passTimingRecorder)
                    projectedMirRegistries registries.R.recursiveMembers
                    (not options.disableTCO) groupFunctions typeMap
@@ -873,9 +873,10 @@ let lowerToAllocatedLirWithKnownGroups ?afterTailCalls externalSummaries target
   in
   Ok (List.map body functions, summaries)
 
-let lowerToAllocatedLirWithKnown externalSummaries target verbosity options
-    elapsed recorder suffix functions typeMap registries projected returnTypes =
-  lowerToAllocatedLirWithKnownGroups externalSummaries target verbosity options
-    elapsed recorder suffix
+let lowerToAllocatedLirWithKnown ?contracts externalSummaries target verbosity
+    options elapsed recorder suffix functions typeMap registries projected
+    returnTypes =
+  lowerToAllocatedLirWithKnownGroups ?contracts externalSummaries target
+    verbosity options elapsed recorder suffix
     [ (functions, typeMap) ]
     registries projected returnTypes

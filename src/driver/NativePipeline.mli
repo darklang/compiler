@@ -23,6 +23,7 @@ val allocateRegistersForFunction :
   LIR.functionDef
 
 val lowerToAllocatedLirWithKnownGroups :
+  ?contracts:OwnedIR.callSignature FunctionIdMap.t ->
   ?afterTailCalls:(SSAANF.functionDef list -> SSAANF.functionDef list) ->
   FunctionSummary.functionSummary FunctionIdMap.t ->
   Platform.target ->
@@ -40,6 +41,7 @@ val lowerToAllocatedLirWithKnownGroups :
   result
 
 val lowerToAllocatedLirWithKnown :
+  ?contracts:OwnedIR.callSignature FunctionIdMap.t ->
   FunctionSummary.functionSummary FunctionIdMap.t ->
   Platform.target ->
   int ->

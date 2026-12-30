@@ -1612,21 +1612,24 @@ let convertWithLookup (ssaFunc : SSAANF.functionDef) typeById typeReg
    }
     : MIR.functionDef)
 
-let lowerFunctionsWithTrace ?(afterTailCalls = Fun.id) phaseRecorder
-    projectedRegistries recursiveMembers enableTCO functions typeMap typeReg
-    variantLookup typeRegForRecords returnTypeReg functionNames =
+let lowerFunctionsWithTrace ?(contracts = FunctionIdMap.empty)
+    ?(afterTailCalls = Fun.id) phaseRecorder projectedRegistries
+    recursiveMembers enableTCO functions typeMap typeReg variantLookup
+    typeRegForRecords returnTypeReg functionNames =
   let withTailCalls =
     if enableTCO then
       List.map (SSATailCallDetection.detect recursiveMembers) functions
     else functions
   in
+  let final = afterTailCalls withTailCalls in
+  let* () = RcSSAContractVerification.verifyAllTransfers contracts final in
   let+ mirFuncs =
     ResultList.mapResults
       (fun func ->
         convertWithLookup func typeMap typeReg
           (fun id -> Option.map snd (FunctionIdMap.tryFind id returnTypeReg))
           functionNames)
-      (afterTailCalls withTailCalls)
+      final
   in
   Option.iter
     (fun record -> record "SSA -> MIR Function Conversion" 0.0)

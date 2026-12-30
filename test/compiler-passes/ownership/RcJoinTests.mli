@@ -2,3 +2,4 @@
 val testJumpToMissingContinuation : unit -> (unit, string) result
 val testJoinCleanupPaths : unit -> (unit, string) result
 val testConsumingCalls : unit -> (unit, string) result
+val testParallelTransfers : unit -> (unit, string) result

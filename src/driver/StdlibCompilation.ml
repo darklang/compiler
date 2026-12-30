@@ -141,7 +141,7 @@ let prepareChecked ~progress kind recorder darkInternals
   in
   let options = CompilerOptions.defaultOptions in
   progress "optimize";
-  let* functions, ssa, typeMap, ssaGraph, workers =
+  let* functions, ssa, typeMap, ssaGraph, (workers, contracts) =
     SSAPipeline.buildSSA ~summarizeInitial:SSACallGraph.build 0 options elapsed
       registries SSAPipeline.stdlibInliningConfig FunctionIdMap.empty M.empty
       F.empty conversion.P.functions FunctionIdMap.empty false recorder
@@ -177,8 +177,9 @@ let prepareChecked ~progress kind recorder darkInternals
     let context = { context with X.writtenEnvironment } in
     progress "lower";
     let* allocated, summaries =
-      NativePipeline.lowerToAllocatedLirWithKnown FunctionIdMap.empty target 0
-        options elapsed recorder "stdlib" ssa typeMap registries None returns
+      NativePipeline.lowerToAllocatedLirWithKnown ~contracts FunctionIdMap.empty
+        target 0 options elapsed recorder "stdlib" ssa typeMap registries None
+        returns
     in
     let callGraph =
       DeadCodeElimination.buildCallGraph
@@ -438,7 +439,7 @@ let buildStdlibSpecializations (stdlib : X.stdlibResult) specs externalTypes
       let elapsed () =
         (Int64.to_float (Mtime_clock.elapsed_ns ()) /. 1e6) -. start
       in
-      let* optimized, ssa, typeMap, ssaGraph, workers =
+      let* optimized, ssa, typeMap, ssaGraph, (workers, contracts) =
         SSAPipeline.buildSSA ~summarizeInitial:SSACallGraph.build 0 options
           elapsed registries SSAPipeline.stdlibInliningConfig
           FunctionIdMap.empty M.empty F.empty preparedSSA FunctionIdMap.empty false
@@ -452,9 +453,9 @@ let buildStdlibSpecializations (stdlib : X.stdlibResult) specs externalTypes
       in
       let returns = X.mergeReturnTypes base.X.returnTypes localReturns in
       let* allocated, summaries =
-        NativePipeline.lowerToAllocatedLirWithKnown stdlib.X.callGraphSummaries
-          base.X.target 0 options elapsed recorder "stdlib_specializations" ssa
-          typeMap registries None returns
+        NativePipeline.lowerToAllocatedLirWithKnown ~contracts
+          stdlib.X.callGraphSummaries base.X.target 0 options elapsed recorder
+          "stdlib_specializations" ssa typeMap registries None returns
       in
       Option.iter
         (fun work ->

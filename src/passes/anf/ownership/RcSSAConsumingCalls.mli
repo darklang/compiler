@@ -1,15 +1,22 @@
-(* RcSSAConsumingCalls.mli - Plan consuming entries for collection updates. *)
-type target = { worker : AST.functionId; consumedIndex : int }
+(* RcSSAConsumingCalls.mli - Infer demand for collection ownership over typed SSA edges. *)
+type target = { worker : AST.functionId; signature : OwnedIR.callSignature }
 
 type plan = {
   targets : target FunctionIdMap.t;
   contracts : OwnedIR.callSignature FunctionIdMap.t;
-  workers : (AST.functionId * ANF.tempId * SSAANF.functionDef) list;
+  workers : (AST.functionId * RcValueFacts.TempSet.t * SSAANF.functionDef) list;
 }
 
-val plan : TypeRegistries.functionRegistry -> SSAANF.functionDef list -> plan
-val eligibleCollection : AST.semanticType -> bool
+val plan :
+  isListUpdate:(string -> bool) ->
+  TypeRegistries.functionRegistry ->
+  SSAANF.functionDef list ->
+  plan
 
-val directUses : SSAANF.functionDef -> RcValueFacts.TempSet.t
-(** Limit this convention to direct uses. A value passed through a join,
-    captured, projected or stored stays on the borrowing convention. *)
+val eligibleCollection : AST.semanticType -> bool
+val listType : AST.semanticType -> bool
+val checkedListResult : AST.semanticType -> bool
+
+val transferable : SSAANF.functionDef -> RcValueFacts.TempSet.t
+(** Values that can be transferred without crossing a raw storage or unknown
+    primitive boundary. This includes aliases and block parameters. *)
