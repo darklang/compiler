@@ -184,10 +184,6 @@ let prepareChecked ~progress kind recorder darkInternals
   in
   let ssaMap = if testParts then ssaMap else M.empty in
   let definitionNames = definitionNames typed in
-  let typed =
-    if testParts then typed
-    else CheckedAST.programFromCheckedParts (CheckedAST.emptySymbols (), [])
-  in
   let inline =
     SSAInlining.externalCandidates InliningCommon.defaultConfig functions
   in
@@ -214,8 +210,7 @@ let prepareChecked ~progress kind recorder darkInternals
     in
     Ok
       {
-        X.typedAST = typed;
-        context;
+        X.context;
         allocatedFunctions = allocated;
         work = None;
         nativeLibraries = [];
@@ -367,38 +362,24 @@ let buildStdlibSpecializations ~sourceFile (stdlib : X.stdlibResult) scope specs
     if newFunctions = [] then
       Ok { stdlib with X.context = { base with X.specRegistry = initialSpecs } }
     else
-      let* typeDefs, _ = AST_to_SSA.splitDeclarations stdlib.X.typedAST in
       let symbols, functions =
         SpecializationIdentity.importSpecializedFunctions
           specialization.SpecializationIdentity.symbols newFunctions
       in
-      let symbols, checkedDefs =
-        List.fold_left
-          (fun (symbols, defs) typeDef ->
-            let name =
-              match typeDef with
-              | AST.RecordDef (name, _, _)
-              | AST.SumTypeDef (name, _, _)
-              | AST.TypeAlias (name, _, _) ->
-                  name
-            in
-            let id, symbols = CheckedAST.internType name symbols in
-            ( symbols,
-              CheckedAST.TypeDef (id, CheckedAST.checkedTypeDef typeDef) :: defs
-            ))
-          (symbols, []) typeDefs
-      in
+      (* The base already owns its layouts, constructor tags and aliases.
+         A concrete extension introduces functions only. Replaying all the
+         type declarations here also forces lambda lifting to rebuild them. *)
       let program =
         CheckedAST.programFromCheckedParts
-          ( symbols,
-            List.rev checkedDefs
-            @ List.map (fun func -> CheckedAST.FunctionDef func) functions )
+          (symbols, List.map (fun func -> CheckedAST.FunctionDef func) functions)
       in
       let renderingEnv =
         {
           env with
           Types.indexedTypeReg = types;
-          indexedSumTypeReg = Types.indexSumTypeRegistry variants;
+          indexedSumTypeReg =
+            (if M.is_empty externalVariants then env.Types.indexedSumTypeReg
+             else Types.indexSumTypeRegistry variants);
           variantLookup = variants;
         }
       in
@@ -414,6 +395,9 @@ let buildStdlibSpecializations ~sourceFile (stdlib : X.stdlibResult) scope specs
           recorder program
       in
       let* typeDefs, functions = AST_to_SSA.splitDeclarations prepared in
+      let functions =
+        AST_to_SSA.resolveAliasesInFunctions env.Types.aliasReg functions
+      in
       let symbols = CheckedAST.programSymbols prepared in
       let registries, local, functions =
         P.buildRegistriesForProgram recorder (Some base.X.symbols) symbols true
@@ -507,8 +491,11 @@ let buildStdlibSpecializations ~sourceFile (stdlib : X.stdlibResult) scope specs
           base.X.baseFuncNames optimized
       in
       let lambdaTypes, lambdaVariants =
-        LiftFunctions.prepareLambdaLiftBaseTypes registries.AST_to_SSA.typeReg
-          registries.AST_to_SSA.variantLookup
+        if M.is_empty externalTypes && M.is_empty externalVariants then
+          (base.X.lambdaLiftTypeReg, base.X.lambdaLiftVariantLookup)
+        else
+          LiftFunctions.prepareLambdaLiftBaseTypes registries.AST_to_SSA.typeReg
+            registries.AST_to_SSA.variantLookup
       in
       let context =
         {

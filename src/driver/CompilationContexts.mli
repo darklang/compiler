@@ -95,7 +95,6 @@ type launchInitializer = {
 }
 
 type stdlibResult = {
-  typedAST : CheckedAST.program;
   context : pipelineContext;
   allocatedFunctions : LIR.functionDef list;
   allocatedNames : StringOrder.Set.t;

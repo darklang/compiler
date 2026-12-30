@@ -10,7 +10,7 @@ val buildCheckedStdlib :
 
 (* Select and optimize once. Each call to the returned function lowers the
    same SSA for one target. Tests include upstream helpers and retain the
-   typed AST, optimized bodies and type map used by the runner. *)
+   SSA bodies and type map used by the runner. *)
 val prepareStdlib :
   ?progress:(string -> unit) ->
   kind ->

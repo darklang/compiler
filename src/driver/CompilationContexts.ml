@@ -317,7 +317,6 @@ type launchInitializer = {
 
 (* Result of compiling stdlib - can be reused across compilations *)
 (*
-   Type-checked stdlib with inferred types
    Shared compilation context (typecheck env + registries)
    Pre-allocated stdlib functions (physical registers assigned, ready for merge)
    Call graph for dead code elimination (which stdlib funcs call which other funcs)
@@ -329,7 +328,6 @@ type launchInitializer = {
    TypeMap from RC insertion (needed for getReachableStdlibFunctions)
 *)
 type stdlibResult = {
-  typedAST : CheckedAST.program;
   context : pipelineContext;
   allocatedFunctions : LIR.functionDef list;
   allocatedNames : StringOrder.Set.t;
