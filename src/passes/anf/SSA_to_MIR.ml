@@ -1622,7 +1622,13 @@ let lowerFunctionsWithTrace ?(contracts = FunctionIdMap.empty)
     else functions
   in
   let final = afterTailCalls withTailCalls in
-  let* () = RcSSAContractVerification.verifyAllTransfers contracts final in
+  (* Destruction safety was proved with the type and sum registries at RC
+     insertion. Late rewrites preserve layouts but may change unit flow. *)
+  let* () =
+    RcSSAContractVerification.verifyAllTransfers
+      ~eligibleCollection:RcSSAConsumingCalls.collectionRepresentation
+      contracts final
+  in
   let+ mirFuncs =
     ResultList.mapResults
       (fun func ->

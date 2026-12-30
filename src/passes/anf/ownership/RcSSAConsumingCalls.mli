@@ -9,14 +9,19 @@ type plan = {
 
 val plan :
   isListUpdate:(string -> bool) ->
-  TypeRegistries.functionRegistry ->
+  RcTypeFacts.typeContext ->
   SSAANF.functionDef list ->
   plan
 
-val eligibleCollection : AST.semanticType -> bool
-val listType : AST.semanticType -> bool
-val checkedListResult : AST.semanticType -> bool
+val collectionRepresentation : AST.semanticType -> bool
+(** Representation check for the final balance pass, after the typed pass has
+    proved destruction safety. *)
 
-val transferable : SSAANF.functionDef -> RcValueFacts.TempSet.t
+val eligibleCollection : RcTypeFacts.typeContext -> AST.semanticType -> bool
+val listType : RcTypeFacts.typeContext -> AST.semanticType -> bool
+val checkedListResult : RcTypeFacts.typeContext -> AST.semanticType -> bool
+
+val transferable :
+  RcTypeFacts.typeContext -> SSAANF.functionDef -> RcValueFacts.TempSet.t
 (** Values that can be transferred without crossing a raw storage or unknown
     primitive boundary. This includes aliases and block parameters. *)

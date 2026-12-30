@@ -93,7 +93,7 @@ let uniqueHelperFor reg set name =
   | Some (actual, _) when actual = helper -> Some id
   | Some (actual, _) -> Crash.crash ("Unique helper " ^ helper ^ " conflicts with " ^ actual)
 
-let uniqueSetCall reg target args =
+let uniqueHelperCall reg target args =
   match setHelper reg target with
   | Some (set, _, params)
     when List.length params = set.flagIndex + 1
@@ -700,6 +700,20 @@ let liveOwners definitions live =
   in
   snd (Set.fold (fun id state -> roots state id) live (Set.empty, Set.empty))
 
+(* The update helper may drop the displaced slot before it stores the
+   replacement. A last use of the container cannot authorize that write
+   while another argument is still borrowing from the container. *)
+let uniqueSetCall definitions target args =
+  match (uniqueHelperCall definitions.funcReg target args, args) with
+  | (Some _ as update), A.Var source :: rest -> (
+      match ownerOf definitions source with
+      | Some owner ->
+          let otherUses = List.fold_right ANFEffects.addAtomUse rest Set.empty in
+          if Set.mem owner (liveOwners definitions otherUses) then None
+          else update
+      | None -> None)
+  | _ -> None
+
 let valueType definitions kind id =
   match M.find_opt id definitions.types with
   | Some typ -> typ
@@ -794,12 +808,26 @@ let ownedParams ?(ownListWalks = false) ctx frontier (func : S.functionDef) =
    can move a dying unit. Repeated, still-live and borrowed arguments each
    need a separate retain. An empty list literal has no unit to transfer.
    It can start a consuming loop without a borrowing iteration first. *)
-let transferCall definitions transferable movable needed transferred args
+let transferCall ctx definitions transferable movable needed transferred args
     (callee : Calls.target) =
+  (* A borrowed replacement may point into the very list being updated, or
+     into the checked wrapper we would otherwise release before this call.
+     Resolve all lenders before deciding whether any argument can move. *)
+  let modes = callee.Calls.signature.OwnedIR.parameters in
+  let borrowed =
+    List.fold_left2
+      (fun ids mode arg ->
+        match mode with
+        | OwnedIR.BorrowedCallParameter -> ANFEffects.addAtomUse arg ids
+        | _ -> ids)
+      Set.empty modes args
+  in
+  let needed = Set.union needed (liveOwners definitions borrowed) in
   let take state mode arg =
     Option.bind state (fun (moved, copies) ->
         match (mode, arg) with
         | OwnedIR.UnmanagedCallParameter, _
+        | OwnedIR.BorrowedCallParameter, _
         | OwnedIR.ConsumedCallParameter, A.IntLiteral (A.Int64 0L) ->
             Some (moved, copies)
         | OwnedIR.ConsumedCallParameter, A.Var source
@@ -815,11 +843,7 @@ let transferCall definitions transferable movable needed transferred args
             | _ -> Some (moved, source :: copies))
         | _ -> None)
   in
-  match
-    List.fold_left2 take
-      (Some (Set.empty, []))
-      callee.Calls.signature.OwnedIR.parameters args
-  with
+  match List.fold_left2 take (Some (Set.empty, [])) modes args with
   | None -> None
   | Some (moved, copies) ->
       (* Inlining can expose a list borrowed from the checked result instead
@@ -832,7 +856,7 @@ let transferCall definitions transferable movable needed transferred args
             match projectionOwner definitions source with
             | Some owner
               when (not (Set.mem owner needed || Set.mem owner transferred))
-                   && exists Calls.checkedListResult
+                   && exists (Calls.checkedListResult ctx)
                         (M.find_opt owner definitions.types) ->
                 Set.add owner early
             | _ -> early)
@@ -881,7 +905,7 @@ let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
       (F.withTempTypes ctx func.S.freshValueTypes)
       frontier func
   in
-  let transferable = Calls.transferable func in
+  let transferable = Calls.transferable ctx func in
   let movable =
     if FunctionIdMap.isEmpty targets then Set.empty
     else
@@ -915,7 +939,7 @@ let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
     (not canMoveIntoHelper)
     && List.for_all2
          (fun (param : A.typedParam) arg ->
-           not (Calls.listType param.A.typ)
+           not (Calls.listType ctx param.A.typ)
            || arg = A.Var param.A.id
            || Set.mem param.A.id definitions.ownedParams
               && match arg with
@@ -959,6 +983,26 @@ let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
             | _ -> false)
           block.S.operations)
       func.S.blocks
+  in
+  (* A managed list can have a deep drop. Keep unrelated block cleanup
+     grouped, but end borrows promptly when another update can reuse storage. *)
+  let releaseEarly =
+    if selfRecursive || Set.is_empty transferable
+       || M.exists
+         (fun _ -> function
+           | A.Call (target, _) ->
+               FunctionIdMap.containsKey target targets
+               || named ctx.F.funcReg target isListUpdate
+           | _ -> false)
+         definitions.operations
+    then transferable
+    else
+      Set.filter
+        (fun id ->
+          match M.find_opt id definitions.types with
+          | Some (AST.TList elem) -> EscapeAnalysisFacts.isScalarType elem
+          | _ -> true)
+        transferable
   in
   let initial =
     A.VarGen
@@ -1078,11 +1122,11 @@ let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
                 | A.Call (target, args)
                   when Set.mem id transferable
                        || not
-                            (exists Calls.eligibleCollection
+                            (exists (Calls.eligibleCollection ctx)
                                (M.find_opt id definitions.types)) ->
                     Option.bind
                       (FunctionIdMap.tryFind target targets)
-                      (transferCall definitions transferable movable needed
+                      (transferCall ctx definitions transferable movable needed
                          transferred args)
                 | _ -> None
               in
@@ -1278,7 +1322,7 @@ let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
               let deferredHere =
                 if selfRecursive then Set.empty
                 else if Set.mem id output then dead
-                else Set.diff dead transferable
+                else Set.diff dead releaseEarly
               in
               let operation, deferredHere =
                 match operation with
@@ -1286,9 +1330,9 @@ let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
                     match ownerOf definitions source with
                     | Some owner
                       when Set.mem owner dead
-                           && exists Calls.eligibleCollection
+                           && exists (Calls.eligibleCollection ctx)
                                 (M.find_opt owner definitions.types) -> (
-                        match uniqueSetCall ctx.F.funcReg target args with
+                        match uniqueSetCall definitions target args with
                         | Some update ->
                             (* Release a dying accumulator before the next update,
                                including roots otherwise deferred to output. *)
@@ -1611,12 +1655,13 @@ let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
       }
       blocks
   in
-  {
-    func with
-    S.blocks;
-    freshValueTypes = types;
-    entryRetained = Set.elements retained;
-  }
+  ( definitions,
+    {
+      func with
+      S.blocks;
+      freshValueTypes = types;
+      entryRetained = Set.elements retained;
+    } )
 
 (*
    A Dict or List set whose input this function releases right after the
@@ -1626,7 +1671,7 @@ let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
    flag, or the flag was specialized away as false and the call moves to the
    matching unique helper.
 *)
-let markUniqueSets reg (func : S.functionDef) =
+let markUniqueSets definitions (func : S.functionDef) =
   let rec releasedNext value fresh = function
     | (_, A.RefCountDec (A.Var released, _, _, _)) :: _ when released = value -> true
     (* Releasing another value cannot observe the collection. *)
@@ -1640,7 +1685,7 @@ let markUniqueSets reg (func : S.functionDef) =
   in
   let rec mark = function
     | (id, (A.Call (target, (A.Var value :: _ as args)) as call)) :: rest -> (
-        match uniqueSetCall reg target args with
+        match uniqueSetCall definitions target args with
         | Some updated when releasedNext value (Set.singleton id) rest ->
             (id, updated) :: mark rest
         | _ -> (id, call) :: mark rest)
@@ -1657,6 +1702,7 @@ let markUniqueSets reg (func : S.functionDef) =
 
 let insertBlockLocal ?(ownListWalks = false) ?(targets = FunctionIdMap.empty)
     ctx frontier selfTail func =
-  markUniqueSets ctx.F.funcReg
-    (insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
-       func)
+  let definitions, inserted =
+    insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail func
+  in
+  markUniqueSets definitions inserted

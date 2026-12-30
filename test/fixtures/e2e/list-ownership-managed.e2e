@@ -1,0 +1,48 @@
+// Managed replacements can outlive a checked update or borrow from its input.
+let replaceRow (xs: List<List<Int64>>) (i: Int64) (row: List<Int64>) : List<List<Int64>> =
+  match Stdlib.List.setAt(xs, i, row) with
+  | Ok(ys) -> ys
+  | Error(_) -> []
+
+let fillRows (xs: List<List<Int64>>) (row: List<Int64>) (n: Int64) : List<List<Int64>> =
+  if n <= 0s64 then xs
+  else fillRows((replaceRow(xs, 1s64, row)), row, (n - 1s64))
+
+let copyFirst (xs: List<List<Int64>>) : List<List<Int64>> =
+  match Stdlib.List.getAt(xs, 0s64) with
+  | Some(row) -> replaceRow(xs, 1s64, row)
+  | None -> []
+
+let row = Stdlib.List.range(1s64, 2s64) in let xs = Stdlib.List.repeat(2s64, row) in let ys = fillRows(xs, (Stdlib.List.range(7s64, 7s64)), 10000s64) in (xs, ys) = ([[1s64, 2s64], [1s64, 2s64]], [[1s64, 2s64], [7s64]]) disable_opt_inline=true
+let row = Stdlib.List.range(1s64, 2s64) in let xs = Stdlib.List.repeat(2s64, row) in let ys = replaceRow(xs, 2s64, row) in (row, ys) = ([1s64, 2s64], []) disable_opt_inline=true
+copyFirst([(Stdlib.List.range(1s64, 2s64)), (Stdlib.List.range(3s64, 4s64))]) = [[1s64, 2s64], [1s64, 2s64]] disable_opt_inline=true
+copyFirst([(Stdlib.List.range(1s64, 2s64)), []]) = [[1s64, 2s64], [1s64, 2s64]]
+
+let writeWord (word: String) (xs: List<String>) : List<String> =
+  match Stdlib.List.setAt(xs, 0s64, word) with
+  | Ok(ys) -> ys
+  | Error(_) -> []
+
+let countdown (n: Int64) (xs: List<String>) : List<String> =
+  if n <= 0s64 then xs
+  else countdown((n - 1s64), (writeWord((Stdlib.display(n)), xs)))
+
+countdown(10000s64, (Stdlib.List.repeat(2s64, (Stdlib.display(42s64))))) = ["1", "42"] disable_opt_inline=true
+let xs = Stdlib.List.repeat(2s64, (Stdlib.display(42s64))) in let ys = countdown(40s64, xs) in (xs, ys) = (["42", "42"], ["1", "42"])
+
+let reinsertHead (xs: List<String>) : List<String> =
+  match xs with
+  | head :: _ -> writeWord(head, xs)
+  | [] -> []
+
+reinsertHead([(Stdlib.display(123456s64)), (Stdlib.display(789s64))]) = ["123456", "789"] disable_opt_inline=true
+let words = Stdlib.List.map((Stdlib.List.range(1s64, 65s64)), (fun i -> Stdlib.display(i))) in Stdlib.List.take((reinsertHead((Stdlib.List.drop(words, 32s64)))), 2s64) = ["33", "34"]
+
+type NamedRow = { title: String, data: List<Int64> }
+
+let renameRow (xs: List<NamedRow>) (item: NamedRow) : List<NamedRow> =
+  match Stdlib.List.setAt(xs, 0s64, item) with
+  | Ok(ys) -> ys
+  | Error(_) -> []
+
+let row = NamedRow { title = Stdlib.display(42s64), data = Stdlib.List.range(1s64, 2s64) } in let xs = Stdlib.List.repeat(2s64, row) in let ys = renameRow(xs, (NamedRow { title = Stdlib.display(7s64), data = row.data })) in Stdlib.List.map(ys, (fun r -> (r.title, r.data))) = [("7", [1s64, 2s64]), ("42", [1s64, 2s64])] disable_opt_inline=true
