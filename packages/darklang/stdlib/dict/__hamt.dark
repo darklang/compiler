@@ -443,19 +443,19 @@ let __setHelperUnique<'k, 'v>(node: Dict<k, v>, key: k, keyHash: Int64, value: v
                 // keeps null slots, so the caller's release frees only it.
                 let idx = Stdlib.Dict.__childIndex(bitmap, chunk) in
                 let newNode = Stdlib.Dict.__allocInternal(Stdlib.Dict.__setBit(bitmap, chunk), count + 1) in
-                let _ = Stdlib.Dict.__moveChildren(ptr, newNode, idx, 0, count) in
-                let _ = __raw_slot_init<Dict<k, v>>(newNode, 8 + (idx * 8), Stdlib.Dict.__allocLeaf<k, v>(key, value)) in
+                let split = 8 + (idx * 8) in
+                let _ = Stdlib.Dict.__moveChildren(ptr, newNode, 8, split, 0) in
+                let _ = Stdlib.Dict.__moveChildren(ptr, newNode, split, 8 + (count * 8), 8) in
+                let _ = __raw_slot_init<Dict<k, v>>(newNode, split, Stdlib.Dict.__allocLeaf<k, v>(key, value)) in
                 Stdlib.Dict.__setTag<k, v>(newNode, 1)
         else Stdlib.Dict.__setHelper<k, v>(node, key, keyHash, value, level, false)
 
-let __moveChildren(oldPtr: RawPtr, newPtr: RawPtr, insertIdx: Int64, i: Int64, count: Int64): Unit =
-    if i < count then
-        let oldOffset = 8 + (i * 8) in
-        let newOffset = if i < insertIdx then oldOffset else oldOffset + 8 in
-        let _ = __raw_write_word(newPtr, newOffset, __raw_get<Int64>(oldPtr, oldOffset)) in
-        let _ = __raw_write_word(oldPtr, oldOffset, 0) in
-        Stdlib.Dict.__moveChildren(oldPtr, newPtr, insertIdx, i + 1, count)
-    else ()
+let __moveChildren(oldPtr: RawPtr, newPtr: RawPtr, offset: Int64, endOffset: Int64, delta: Int64): Unit =
+    if offset >= endOffset then ()
+    else
+        let _ = __raw_write_word(newPtr, offset + delta, __raw_get<Int64>(oldPtr, offset)) in
+        let _ = __raw_write_word(oldPtr, offset, 0) in
+        Stdlib.Dict.__moveChildren(oldPtr, newPtr, offset + 8, endOffset, delta)
 
 // Expand a leaf to an internal node when two keys collide
 let __expandLeaf<'k, 'v>(key1: k, key1Hash: Int64, val1: v, key2: k, key2Hash: Int64, val2: v, level: Int64): Dict<k, v> =
@@ -487,76 +487,42 @@ let __expandLeaf<'k, 'v>(key1: k, key1Hash: Int64, val1: v, key2: k, key2Hash: I
             let _ = __raw_slot_init<Dict<k, v>>(newNode, 16, Stdlib.Dict.__allocLeaf<k, v>(key1, val1)) in
             Stdlib.Dict.__setTag<k, v>(newNode, 1)
 
-// Copy internal node with one child updated
+// Copy a contiguous run of children, retaining each child for the new node.
+let __copyChildRange<'k, 'v>(oldPtr: RawPtr, newPtr: RawPtr, offset: Int64, endOffset: Int64, delta: Int64): Unit =
+    if offset >= endOffset then ()
+    else
+        let child = __raw_get<Dict<k, v>>(oldPtr, offset) in
+        let _ = __raw_slot_init<Dict<k, v>>(newPtr, offset + delta, child) in
+        Stdlib.Dict.__copyChildRange<k, v>(oldPtr, newPtr, offset + 8, endOffset, delta)
+
 let __copyInternalWithUpdate<'k, 'v>(oldPtr: RawPtr, bitmap: Int64, updateIdx: Int64, newChild: Dict<k, v>): Dict<k, v> =
-    let numChildren = Stdlib.Int64.__popcount(bitmap) in
-    let newNode = Stdlib.Dict.__allocInternal(bitmap, numChildren) in
-    // Copy all children, replacing the one at updateIdx
-    Stdlib.Dict.__copyChildren<k, v>(oldPtr, newNode, numChildren, updateIdx, newChild, 0)
+    let count = Stdlib.Int64.__popcount(bitmap) in
+    let newNode = Stdlib.Dict.__allocInternal(bitmap, count) in
+    let split = 8 + (updateIdx * 8) in
+    let _ = Stdlib.Dict.__copyChildRange<k, v>(oldPtr, newNode, 8, split, 0) in
+    let _ = __raw_slot_init<Dict<k, v>>(newNode, split, newChild) in
+    let _ = Stdlib.Dict.__copyChildRange<k, v>(oldPtr, newNode, split + 8, 8 + (count * 8), 0) in
+    Stdlib.Dict.__setTag<k, v>(newNode, 1)
 
-// Copy children from old node to new node, updating one
-let __copyChildren<'k, 'v>(oldPtr: RawPtr, newPtr: RawPtr, numChildren: Int64, updateIdx: Int64, newChild: Dict<k, v>, i: Int64): Dict<k, v> =
-    if i >= numChildren then
-        Stdlib.Dict.__setTag<k, v>(newPtr, 1)
-    else
-        let offset = 8 + (i * 8) in
-        if i == updateIdx then
-            let _ = __raw_slot_init<Dict<k, v>>(newPtr, offset, newChild) in
-            Stdlib.Dict.__copyChildren<k, v>(oldPtr, newPtr, numChildren, updateIdx, newChild, i + 1)
-        else
-            let child = __raw_get<Dict<k, v>>(oldPtr, offset) in
-            let _ = __raw_slot_init<Dict<k, v>>(newPtr, offset, child) in
-            Stdlib.Dict.__copyChildren<k, v>(oldPtr, newPtr, numChildren, updateIdx, newChild, i + 1)
-
-// Copy internal node with a new child inserted at position
 let __copyInternalWithInsert<'k, 'v>(oldPtr: RawPtr, oldBitmap: Int64, newBitmap: Int64, insertIdx: Int64, newChild: Dict<k, v>): Dict<k, v> =
-    let oldNumChildren = Stdlib.Int64.__popcount(oldBitmap) in
-    let newNumChildren = oldNumChildren + 1 in
-    let newNode = Stdlib.Dict.__allocInternal(newBitmap, newNumChildren) in
-    // Copy children, inserting new one at insertIdx
-    Stdlib.Dict.__copyChildrenWithInsert<k, v>(oldPtr, newNode, oldNumChildren, insertIdx, newChild, 0, 0)
+    let count = Stdlib.Int64.__popcount(oldBitmap) in
+    let newNode = Stdlib.Dict.__allocInternal(newBitmap, count + 1) in
+    let split = 8 + (insertIdx * 8) in
+    let _ = Stdlib.Dict.__copyChildRange<k, v>(oldPtr, newNode, 8, split, 0) in
+    let _ = __raw_slot_init<Dict<k, v>>(newNode, split, newChild) in
+    let _ = Stdlib.Dict.__copyChildRange<k, v>(oldPtr, newNode, split, 8 + (count * 8), 8) in
+    Stdlib.Dict.__setTag<k, v>(newNode, 1)
 
-// Copy children from old node to new node, inserting one
-let __copyChildrenWithInsert<'k, 'v>(oldPtr: RawPtr, newPtr: RawPtr, oldNumChildren: Int64, insertIdx: Int64, newChild: Dict<k, v>, oldI: Int64, newI: Int64): Dict<k, v> =
-    if newI == insertIdx then
-        // Insert the new child here
-        let offset = 8 + (newI * 8) in
-        let _ = __raw_slot_init<Dict<k, v>>(newPtr, offset, newChild) in
-        Stdlib.Dict.__copyChildrenWithInsert<k, v>(oldPtr, newPtr, oldNumChildren, insertIdx, newChild, oldI, newI + 1)
-    else if oldI >= oldNumChildren then
-        Stdlib.Dict.__setTag<k, v>(newPtr, 1)
-    else
-        // Copy from old node
-        let oldOffset = 8 + (oldI * 8) in
-        let newOffset = 8 + (newI * 8) in
-        let child = __raw_get<Dict<k, v>>(oldPtr, oldOffset) in
-        let _ = __raw_slot_init<Dict<k, v>>(newPtr, newOffset, child) in
-        Stdlib.Dict.__copyChildrenWithInsert<k, v>(oldPtr, newPtr, oldNumChildren, insertIdx, newChild, oldI + 1, newI + 1)
-
-let __copyChildrenExcluding<'k, 'v>(oldPtr: RawPtr, newPtr: RawPtr, oldNumChildren: Int64, excludeIdx: Int64, oldI: Int64, newI: Int64): Dict<k, v> =
-    if oldI >= oldNumChildren then
-        Stdlib.Dict.__setTag<k, v>(newPtr, 1)
-    else if oldI == excludeIdx then
-        // Skip this child
-        Stdlib.Dict.__copyChildrenExcluding<k, v>(oldPtr, newPtr, oldNumChildren, excludeIdx, oldI + 1, newI)
-    else
-        // Copy this child
-        let oldOffset = 8 + (oldI * 8) in
-        let newOffset = 8 + (newI * 8) in
-        let child = __raw_get<Dict<k, v>>(oldPtr, oldOffset) in
-        let _ = __raw_slot_init<Dict<k, v>>(newPtr, newOffset, child) in
-        Stdlib.Dict.__copyChildrenExcluding<k, v>(oldPtr, newPtr, oldNumChildren, excludeIdx, oldI + 1, newI + 1)
-
-// Copy internal node with one child removed
 let __copyInternalWithRemove<'k, 'v>(oldPtr: RawPtr, oldBitmap: Int64, newBitmap: Int64, removeIdx: Int64): Dict<k, v> =
-    let oldNumChildren = Stdlib.Int64.__popcount(oldBitmap) in
-    let newNumChildren = oldNumChildren - 1 in
-    if newNumChildren == 0 then
-        // No children left - return empty
+    let count = Stdlib.Int64.__popcount(oldBitmap) in
+    if count == 1 then
         __empty_dict<k, v>()
     else
-        let newNode = Stdlib.Dict.__allocInternal(newBitmap, newNumChildren) in
-        Stdlib.Dict.__copyChildrenExcluding<k, v>(oldPtr, newNode, oldNumChildren, removeIdx, 0, 0)
+        let newNode = Stdlib.Dict.__allocInternal(newBitmap, count - 1) in
+        let split = 8 + (removeIdx * 8) in
+        let _ = Stdlib.Dict.__copyChildRange<k, v>(oldPtr, newNode, 8, split, 0) in
+        let _ = Stdlib.Dict.__copyChildRange<k, v>(oldPtr, newNode, split + 8, 8 + (count * 8), -8) in
+        Stdlib.Dict.__setTag<k, v>(newNode, 1)
 
 // Remove helper - recursive removal
 let __removeHelper<'k, 'v>(node: Dict<k, v>, key: k, keyHash: Int64, level: Int64): Dict<k, v> =

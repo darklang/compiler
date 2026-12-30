@@ -46,6 +46,11 @@ let __fma(a: Float, b: Float, c: Float): Float =
         r + step
     else r
 
+// The trig kernels use fused arithmetic on reduced arguments. The native
+// backend can lower this operation while the generic helper keeps its contract.
+let __trigFma(a: Float, b: Float, c: Float): Float =
+    Stdlib.Math.__fma(a, b, c)
+
 let __copySign(magnitude: Float, sign: Float): Float =
     let m = Stdlib.Float64.__absoluteValue(magnitude) in
     if sign < 0.0 then Stdlib.Float64.__negate(m) else m
@@ -1378,11 +1383,11 @@ let __tableIndex(u: Float): Int64 =
 
 // glibc's TAYLOR_SIN.
 let __taylorSin(xx: Float, x: Float, dx: Float): Float =
-    let p = Stdlib.Math.__fma(-2.5022014848318398e-08, xx, 2.755729806860771e-06) in
-    let p = Stdlib.Math.__fma(p, xx, -0.00019841269834414642) in
-    let p = Stdlib.Math.__fma(p, xx, 0.008333333333332329) in
-    let p = Stdlib.Math.__fma(p, xx, -0.16666666666666666) in
-    x + Stdlib.Math.__fma(Stdlib.Math.__fma(p, x, -0.5 * dx), xx, dx)
+    let p = Stdlib.Math.__trigFma(-2.5022014848318398e-08, xx, 2.755729806860771e-06) in
+    let p = Stdlib.Math.__trigFma(p, xx, -0.00019841269834414642) in
+    let p = Stdlib.Math.__trigFma(p, xx, 0.008333333333332329) in
+    let p = Stdlib.Math.__trigFma(p, xx, -0.16666666666666666) in
+    x + Stdlib.Math.__trigFma(Stdlib.Math.__trigFma(p, x, -0.5 * dx), xx, dx)
 
 // glibc's do_cos.
 let __doCos(x0: Float, dx0: Float): Float =
@@ -1390,14 +1395,14 @@ let __doCos(x0: Float, dx0: Float): Float =
     let u = 52776558133248.0 + Stdlib.Float64.__absoluteValue(x0) in
     let x = Stdlib.Float64.__absoluteValue(x0) - (u - 52776558133248.0) + dx in
     let xx = x * x in
-    let s = Stdlib.Math.__fma(x * xx, Stdlib.Math.__fma(xx, 0.008333332142857223, -0.16666666666666488), x) in
-    let c = xx * Stdlib.Math.__fma(xx, Stdlib.Math.__fma(xx, 0.001388888740079376, -0.04166666666666644), 0.5) in
+    let s = Stdlib.Math.__trigFma(x * xx, Stdlib.Math.__trigFma(xx, 0.008333332142857223, -0.16666666666666488), x) in
+    let c = xx * Stdlib.Math.__trigFma(xx, Stdlib.Math.__trigFma(xx, 0.001388888740079376, -0.04166666666666644), 0.5) in
     let k = Stdlib.Math.__tableIndex(u) in
     let sn = Stdlib.Math.__sinCosTable(k) in
     let ssn = Stdlib.Math.__sinCosTable(k + 1) in
     let cs = Stdlib.Math.__sinCosTable(k + 2) in
     let ccs = Stdlib.Math.__sinCosTable(k + 3) in
-    let cor = Stdlib.Math.__fma(Stdlib.Float64.__negate(sn), s, Stdlib.Math.__fma(Stdlib.Float64.__negate(cs), c, Stdlib.Math.__fma(Stdlib.Float64.__negate(s), ssn, ccs))) in
+    let cor = Stdlib.Math.__trigFma(Stdlib.Float64.__negate(sn), s, Stdlib.Math.__trigFma(Stdlib.Float64.__negate(cs), c, Stdlib.Math.__trigFma(Stdlib.Float64.__negate(s), ssn, ccs))) in
     cs + cor
 
 // glibc's do_sin.
@@ -1408,14 +1413,14 @@ let __doSin(x0: Float, dx0: Float): Float =
         let u = 52776558133248.0 + Stdlib.Float64.__absoluteValue(x0) in
         let x = Stdlib.Float64.__absoluteValue(x0) - (u - 52776558133248.0) in
         let xx = x * x in
-        let s = x + Stdlib.Math.__fma(x * xx, Stdlib.Math.__fma(xx, 0.008333332142857223, -0.16666666666666488), dx) in
-        let c = Stdlib.Math.__fma(x, dx, xx * Stdlib.Math.__fma(xx, Stdlib.Math.__fma(xx, 0.001388888740079376, -0.04166666666666644), 0.5)) in
+        let s = x + Stdlib.Math.__trigFma(x * xx, Stdlib.Math.__trigFma(xx, 0.008333332142857223, -0.16666666666666488), dx) in
+        let c = Stdlib.Math.__trigFma(x, dx, xx * Stdlib.Math.__trigFma(xx, Stdlib.Math.__trigFma(xx, 0.001388888740079376, -0.04166666666666644), 0.5)) in
         let k = Stdlib.Math.__tableIndex(u) in
         let sn = Stdlib.Math.__sinCosTable(k) in
         let ssn = Stdlib.Math.__sinCosTable(k + 1) in
         let cs = Stdlib.Math.__sinCosTable(k + 2) in
         let ccs = Stdlib.Math.__sinCosTable(k + 3) in
-        let cor = Stdlib.Math.__fma(cs, s, Stdlib.Math.__fma(Stdlib.Float64.__negate(sn), c, Stdlib.Math.__fma(s, ccs, ssn))) in
+        let cor = Stdlib.Math.__trigFma(cs, s, Stdlib.Math.__trigFma(Stdlib.Float64.__negate(sn), c, Stdlib.Math.__trigFma(s, ccs, ssn))) in
         Stdlib.Math.__copySign(sn + cor, x0)
 
 // glibc's do_sincos: quadrant n of the reduced argument a + da.
@@ -1426,9 +1431,9 @@ let __doSinCos(a: Float, da: Float, n: Int64): Float =
 // glibc's reduce_sincos, then do_sincos with the quadrant moved by offset (1 for
 // cos).
 let __reduceAndEvaluate(x: Float, offset: Int64): Float =
-    let t = Stdlib.Math.__fma(x, 0.6366197723675814, 6755399441055744.0) in
+    let t = Stdlib.Math.__trigFma(x, 0.6366197723675814, 6755399441055744.0) in
     let xn = t - 6755399441055744.0 in
-    let y = Stdlib.Math.__fma(Stdlib.Float64.__negate(xn), -1.3909067564377153e-08, Stdlib.Math.__fma(Stdlib.Float64.__negate(xn), 1.5707963407039642, x)) in
+    let y = Stdlib.Math.__trigFma(Stdlib.Float64.__negate(xn), -1.3909067564377153e-08, Stdlib.Math.__trigFma(Stdlib.Float64.__negate(xn), 1.5707963407039642, x)) in
     let n = Stdlib.Float64.__toInt64Unchecked(xn) + offset in
     let t1 = xn * -4.97899623147991e-17 in
     let t2 = y - t1 in

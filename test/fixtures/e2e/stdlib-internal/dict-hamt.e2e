@@ -319,3 +319,17 @@ let d = Stdlib.Dict.__fromListOverwriting ([(1s64, [10s64]), (2s64, [20s64, 30s6
 // Regression: Stdlib.Dict.__contains on an internal HAMT node with a missing chunk must not crash.
 // This exercises the "tag == 1 && hasBit == false" path in __containsHelper.
 let d = Stdlib.Dict.__setOverwriting((Stdlib.Dict.__setOverwriting((Stdlib.Dict.__empty<Int64, Bool> ()), 1s64, true)), 2s64, true) in Stdlib.Dict.__contains(d, 4s64) = false
+
+// Insert, replace and remove children at the ends and in the middle while
+// older versions still own their children.
+let splitChildRanges (first: Int64) (middle: Int64) (last: Int64) : Bool =
+    let original = Dict { 2s64: "two", 4s64: "four", 6s64: "six" } in
+    let withFirst = Stdlib.Dict.set(original, first, "first") in
+    let withMiddle = Stdlib.Dict.set(withFirst, middle, "middle") in
+    let withLast = Stdlib.Dict.set(withMiddle, last, "last") in
+    let updated = Stdlib.Dict.set(withLast, middle, "changed") in
+    let removed = Stdlib.Dict.remove(Stdlib.Dict.remove(Stdlib.Dict.remove(updated, first), last), middle) in
+    removed == original
+        && Stdlib.Dict.get(withLast, middle) == Some("middle")
+        && Stdlib.Dict.get(updated, middle) == Some("changed")
+splitChildRanges(1s64, 3s64, 7s64) = true

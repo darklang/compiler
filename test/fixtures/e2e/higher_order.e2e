@@ -141,3 +141,45 @@ let addTen = fun y -> addPartial(10s64, y) in let aliasedAddTen = addTen in appl
 // A captured callable reaches the helper through a join; both incoming paths
 // must agree on its target and captures before the call can be specialized.
 let joinAdd = fun y -> addPartial(7s64, y) in let joinedAdd = if true then joinAdd else joinAdd in applyPartial(joinedAdd, 35s64) = 42s64
+
+// A known callback crosses two recursive helpers, changes parameter position,
+// and reaches a worker that uses the same callback at two call sites.
+let twiceForwarded (first: Int64 -> Int64) (value: Int64) (second: Int64 -> Int64): Int64 =
+    first(value) + second(value)
+let forwardOdd (remaining: Int64) (value: Int64) (transform: Int64 -> Int64): Int64 =
+    if remaining <= 0s64 then twiceForwarded(transform, value, transform)
+    else forwardEven(transform, (remaining - 1s64), (value + 1s64))
+let forwardEven (transform: Int64 -> Int64) (remaining: Int64) (value: Int64): Int64 =
+    forwardOdd(remaining, value, transform)
+let useForwarded (scale: Int64) (remaining: Int64): Int64 =
+    forwardEven((fun value -> value * scale), remaining, 9s64)
+useForwarded(3s64, 4s64) = 78s64
+
+// A callback returned from a helper still carries the original capture.
+let keepForwarded (callback: Int64 -> Int64) : (Int64 -> Int64) = callback
+let returnForwarded (callback: Int64 -> Int64) : (Int64 -> Int64) = keepForwarded(callback)
+let escaped = returnForwarded(fun value -> value + 7s64) in escaped(35s64) = 42s64
+
+// A scalar tuple is threaded through the skew-tree and vector fold workers.
+let foldTupleStep (state: (Int64 * Float)) (element: Int64): (Int64 * Float) =
+    let (index, sum) = state in
+    if element == 0s64 then state
+    else (index + 1s64, sum + Stdlib.Int64.toFloat64(index * element))
+let foldTuple (items: List<Int64>) (initial: (Int64 * Float)) : (Int64 * Float) =
+    Stdlib.List.fold(items, initial, foldTupleStep)
+let appendFoldValues (remaining: Int64) (items: List<Int64>) : List<Int64> =
+    if remaining <= 0s64 then items
+    else appendFoldValues(remaining - 1s64, Stdlib.List.append(items, 1s64))
+foldTuple([2s64, 0s64, 3s64, 4s64], (1s64, 0.0)) = (4s64, 20.0)
+foldTuple(appendFoldValues(64s64, []), (1s64, 0.0)) = (65s64, 2080.0)
+let seed = (1s64, 1.0) in (foldTuple([2s64, 3s64], seed), seed) = ((3s64, 9.0), (1s64, 1.0))
+
+// A scalar accumulator can also carry Bool alongside an integer while
+// traversing managed elements.
+let foldStrings (items: List<String>) (offset: Int64): (Bool * Int64) =
+    let step = fun state item ->
+        let (seen, score) = state in
+        if item == "skip" then state
+        else (true, score + (if seen then 2s64 else offset)) in
+    Stdlib.List.fold(items, (false, 0s64), step)
+foldStrings(["skip", "a", "skip", "b"], 7s64) = (true, 9s64)

@@ -800,6 +800,14 @@ let selectArm64BitCount dest operation state =
           ],
         next )
 
+let trigFmaId = AST.namedFunctionId "Darklang.Stdlib.Math.__trigFma"
+
+let selectTrigFma dest left right addend state =
+  let* leftLoads, left, state = ensureInFRegister left state in
+  let* rightLoads, right, state = ensureInFRegister right state in
+  let+ addendLoads, addend, state = ensureInFRegister addend state in
+  (leftLoads @ rightLoads @ addendLoads @ [ L.FMadd (dest, left, right, addend) ], state)
+
 let selectDirectCall dest name args argTypes returnType state =
   let lirDest = vregToLIRReg dest in
   let save = [ L.SaveRegs ([], []) ] in
@@ -1320,6 +1328,9 @@ let selectInstr arch instr variantRegistry recordRegistry printRcContext
   | M.BinOp (dest, op, left, right, typ) ->
       selectBinOp arch dest op left right typ state
   | M.UnaryOp (dest, op, src) -> selectUnaryOp dest op src state
+  | M.Call (dest, name, [ left; right; addend ], [ AST.TFloat64; AST.TFloat64; AST.TFloat64 ], AST.TFloat64)
+    when arch = Platform.ARM64 && name = trigFmaId ->
+      selectTrigFma (vregToLIRFReg dest) left right addend state
   | M.Call (dest, name, args, argTypes, ret) -> (
       match arm64BitCount arch name args argTypes ret with
       | Some operation -> selectArm64BitCount (vregToLIRReg dest) operation state
@@ -1937,6 +1948,13 @@ let selectBlocksWithModuloChecks arch (_functionName : string)
     match instrs with
     | [] ->
         Ok (blocksRev, currentLabel, currentInstrsRev, currentState, false)
+    | [ M.TailCall (name, [ left; right; addend ], [ AST.TFloat64; AST.TFloat64; AST.TFloat64 ], AST.TFloat64) ]
+      when arch = Platform.ARM64 && name = trigFmaId
+           && (match block.M.terminator with M.Ret _ -> true | _ -> false) ->
+        let+ instrs, next =
+          selectTrigFma (L.FPhysical L.D0) left right addend currentState
+        in
+        (blocksRev, currentLabel, List.rev_append instrs currentInstrsRev, next, true)
     | [ M.TailCall (name, args, argTypes, ret) ]
       when (match block.M.terminator with M.Ret _ -> true | _ -> false) ->
         let* instrs, next, returnsResult =
@@ -2369,6 +2387,18 @@ let convertFunctionsForWithTrace phaseRecorder arch functions variants records
             {
               L.label = entry;
               instrs = [ L.PopCount64 (L.Physical L.X0, vregToLIRReg reg) ];
+              terminator = L.Ret;
+            }
+          in
+          Ok { L.entry; blocks = L.LabelMap.singleton entry block }
+      | ( Platform.ARM64, "Darklang.Stdlib.Math.__trigFma",
+          [ { M.reg = left; typ = AST.TFloat64 }; { M.reg = right; typ = AST.TFloat64 }; { M.reg = addend; typ = AST.TFloat64 } ],
+          AST.TFloat64 ) ->
+          let entry = convertLabel func.M.cfg.M.entry in
+          let block : L.basicBlock =
+            {
+              L.label = entry;
+              instrs = [ L.FMadd (L.FPhysical L.D0, vregToLIRFReg left, vregToLIRFReg right, vregToLIRFReg addend) ];
               terminator = L.Ret;
             }
           in

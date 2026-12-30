@@ -150,6 +150,15 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
     |> Result.map_error (fun error ->
         "Reference count insertion error: " ^ error)
   in
+  let ssaBeforeSpecialization, listBoundsWorkers =
+    if options.disableSSAOpt then (ssaBeforeSpecialization, [])
+    else
+      SSAListBounds.split registries.AST_to_SSA.functionIds
+        registries.AST_to_SSA.functionNames preSpecializationContext.RcTypeFacts.funcReg
+        ssaBeforeSpecialization
+  in
+  let initialSSA = initialSSA @ listBoundsWorkers in
+  let ssaBeforeSpecialization = ssaBeforeSpecialization @ listBoundsWorkers in
   let initialSummary = summarizeInitial ssaBeforeSpecialization in
   if verbosity >= 1 then
     Output.println ("  [ssa.optimize] " ^ ssaPassLabel ^ "...");
@@ -229,6 +238,16 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
         registries.AST_to_SSA.functionIds
         (List.map snd (FunctionIdMap.toList externals))
         ssaInlined
+  in
+  let higherOrder =
+    if options.disableSSAOpt || FunctionIdMap.isEmpty higherOrder.SSAHigherOrderSpecialization.cloneOrigins then higherOrder
+    else
+      let functions, cloneOrigins =
+        SSAScalarFold.lower registries.AST_to_SSA.functionNames
+          higherOrder.SSAHigherOrderSpecialization.cloneOrigins
+          higherOrder.SSAHigherOrderSpecialization.functions
+      in
+      { SSAHigherOrderSpecialization.functions; cloneOrigins }
   in
   (* A clone made for a known lambda calls the lambda's body directly; inline
      it there as any small direct call would have been. *)

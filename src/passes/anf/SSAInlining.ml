@@ -1087,10 +1087,13 @@ let candidate ~isExternal ~isRecursive source (body : S.functionDef) =
   in
   { source; body; isExternal; isRecursive; size; hasClosures; hasTailCalls }
 
+(* Keep this target-dependent operation visible to instruction selection. *)
+let trigFma = AST.namedFunctionId "Darklang.Stdlib.Math.__trigFma"
+
 let externalCandidates config functions =
   List.fold_left
     (fun templates (func : S.functionDef) ->
-      if S.LabelMap.cardinal func.S.blocks <> 1 then templates
+      if func.S.id = trigFma || S.LabelMap.cardinal func.S.blocks <> 1 then templates
       else
         match S.LabelMap.find_opt func.S.entry func.S.blocks with
         | Some { S.terminator = S.Return _; operations; _ }
@@ -1134,7 +1137,7 @@ let inlineWith onlyGenerated selected config externals excluded
   let candidates =
     List.fold_left
       (fun candidates (body : S.functionDef) ->
-        if FS.mem body.S.id excluded then candidates
+        if body.S.id = trigFma || FS.mem body.S.id excluded then candidates
         else
           match FunctionIdMap.tryFind body.S.id source with
           | Some original when not onlyGenerated ->

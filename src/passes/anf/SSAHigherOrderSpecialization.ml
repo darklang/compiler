@@ -291,45 +291,90 @@ let targetUsesOnlyCaptures closure count (target : S.functionDef) =
       && not (terminatorUses closure block.S.terminator))
     target.S.blocks
 
-let helperUsesOnlyCalls (helper : S.functionDef) index parameter =
-  let allowed = function
-    | (A.ClosureCall (A.Var id, args) | A.ClosureTailCall (A.Var id, args))
-      when id = parameter && not (List.exists (atomUses parameter) args) ->
-        true
-    | A.Call (name, args)
-    | A.BorrowedCall (name, args)
-    | A.TailCall (name, args)
-      when name = helper.S.id -> (
-        match tryItem index args with
-        | Some (A.Var id) when id = parameter ->
-            not
-              (List.exists (atomUses parameter)
-                 (removeIndexes (IntSet.singleton index) args))
-        | _ -> false)
-    | operation -> not (operationUses parameter operation)
-  in
-  S.LabelMap.for_all
-    (fun _ block ->
-      List.for_all (fun (_, operation) -> allowed operation) block.S.operations
-      && not (terminatorUses parameter block.S.terminator))
-    helper.S.blocks
+let directCall = function
+  | A.Call (name, args) | A.BorrowedCall (name, args) | A.TailCall (name, args)
+    ->
+      Some (name, args)
+  | _ -> None
 
-let closureCallArity parameter helper =
-  List.find_map
-    (fun (_, operation) ->
-      match operation with
-      | (A.ClosureCall (A.Var id, args) | A.ClosureTailCall (A.Var id, args))
-        when id = parameter ->
-          Some (List.length args)
-      | _ -> None)
-    (operations helper)
+let indexedArguments lookup args =
+  List.filter_map
+    (fun (index, atom) ->
+      Option.map (fun value -> (index, value)) (lookup atom))
+    (List.mapi (fun index atom -> (index, atom)) args)
+
+let helperFits (helper : S.functionDef) =
+  addInt (S.LabelMap.cardinal helper.S.blocks) (List.length (operations helper))
+  <= maxHelperNodes
+
+(* Follow uses of a particular callable parameter through direct call edges.
+   A cycle is safe once every reachable parameter has been inspected, provided
+   the callable is eventually invoked and never escapes. *)
+let helperUsesOnlyCalls definitions helper index arity =
+  let rec visit (seen, invoked, remaining) (helper, index) =
+    let positions =
+      Option.value ~default:IntSet.empty (FunctionIdMap.tryFind helper seen)
+    in
+    if IntSet.mem index positions then Some (seen, invoked, remaining)
+    else if remaining <= 0 then None
+    else
+      match FunctionIdMap.tryFind helper definitions with
+      | Some func when helperFits func -> (
+          match tryItem index func.S.typedParams with
+          | None -> None
+          | Some parameter ->
+              let id = parameter.A.id in
+              let scan state (_, operation) =
+                Option.bind state (fun (seen, invoked, remaining) ->
+                    match operation with
+                    | A.ClosureCall (A.Var callee, args)
+                    | A.ClosureTailCall (A.Var callee, args)
+                      when callee = id ->
+                        if
+                          List.length args = arity
+                          && not (List.exists (atomUses id) args)
+                        then Some (seen, true, remaining)
+                        else None
+                    | operation when not (operationUses id operation) ->
+                        Some (seen, invoked, remaining)
+                    | operation -> (
+                        match directCall operation with
+                        | None -> None
+                        | Some (callee, args) ->
+                            let forwarded =
+                              indexedArguments
+                                (function
+                                  | A.Var value when value = id -> Some ()
+                                  | _ -> None)
+                                args
+                            in
+                            if forwarded = [] then None
+                            else
+                              List.fold_left
+                                (fun state (position, ()) ->
+                                  Option.bind state (fun state ->
+                                      visit state (callee, position)))
+                                (Some (seen, invoked, remaining))
+                                forwarded))
+              in
+              S.LabelMap.fold
+                (fun _ block state ->
+                  if terminatorUses id block.S.terminator then None
+                  else List.fold_left scan state block.S.operations)
+                func.S.blocks
+                (Some
+                   ( FunctionIdMap.add helper (IntSet.add index positions) seen,
+                     invoked,
+                     remaining - 1 )))
+      | _ -> None
+  in
+  match visit (FunctionIdMap.empty, false, maxPairs) (helper, index) with
+  | Some (_, invoked, _) -> invoked
+  | None -> false
 
 let validArgument definitions (helper : S.functionDef) argument =
-  match
-    ( tryItem argument.index helper.S.typedParams,
-      FunctionIdMap.tryFind argument.callable.target definitions )
-  with
-  | Some parameter, Some target -> (
+  match FunctionIdMap.tryFind argument.callable.target definitions with
+  | Some target -> (
       match shape target argument.callable with
       | Some shape ->
           let targetOk =
@@ -345,12 +390,10 @@ let validArgument definitions (helper : S.functionDef) argument =
             (List.length (operations target))
           <= maxTargetNodes
           && targetOk
-          && helperUsesOnlyCalls helper argument.index parameter.A.id
-          && Option.fold ~none:false
-               ~some:(fun arity -> List.length shape.values = arity)
-               (closureCallArity parameter.A.id helper)
+          && helperUsesOnlyCalls definitions helper.S.id argument.index
+               (List.length shape.values)
       | None -> false)
-  | _ -> false
+  | None -> false
 
 let knownArguments definitions known helper args =
   match FunctionIdMap.tryFind helper definitions with
@@ -364,12 +407,6 @@ let knownArguments definitions known helper args =
                (fun callable -> { index; callable })
                (tryAtom known atom))
            (List.mapi (fun index atom -> (index, atom)) args))
-
-let directCall = function
-  | A.Call (name, args) | A.BorrowedCall (name, args) | A.TailCall (name, args)
-    ->
-      Some (name, args)
-  | _ -> None
 
 let key request =
   ( request.helper,
@@ -401,6 +438,38 @@ module Keys = Map.Make (struct
     let order = fid lf rf in
     if order <> 0 then order else items ls rs
 end)
+
+let required definitions id =
+  match FunctionIdMap.tryFind id definitions with
+  | Some func -> func
+  | None -> Crash.crash "Higher-order specialization lost a validated function"
+
+let forwardedArguments lookup args =
+  List.map
+    (fun (index, argument) -> { argument with index })
+    (indexedArguments (function A.Var value -> lookup value | _ -> None) args)
+
+let dependencies definitions request =
+  let helper = required definitions request.helper in
+  let parameters =
+    List.fold_left
+      (fun known argument ->
+        match tryItem argument.index helper.S.typedParams with
+        | Some param -> M.add param.A.id argument known
+        | None -> Crash.crash "Higher-order forwarding lost a parameter")
+      M.empty request.arguments
+  in
+  List.filter_map
+    (fun (_, operation) ->
+      match directCall operation with
+      | Some (helper, args) -> (
+          match
+            forwardedArguments (fun id -> M.find_opt id parameters) args
+          with
+          | [] -> None
+          | arguments -> Some { helper; arguments })
+      | None -> None)
+    (operations helper)
 
 let knownFor sites label id =
   Option.value ~default:M.empty
@@ -473,11 +542,6 @@ let mapOperations transform (func : S.functionDef) =
           { block with S.operations = List.map transform block.S.operations })
         func.S.blocks;
   }
-
-let required definitions id =
-  match FunctionIdMap.tryFind id definitions with
-  | Some func -> func
-  | None -> Crash.crash "Higher-order specialization lost a validated function"
 
 let generatedId names name =
   match StringOrder.Map.find_opt name names with
@@ -564,16 +628,13 @@ let cloneHelper definitions names request =
         let value : rewrittenCallable =
           { target; convention = arg.callable.convention; captures = own }
         in
-        (rest, M.add param.A.id value mapped))
+        (rest, M.add param.A.id (arg, value) mapped))
       (captures, M.empty) indexed
   in
   let cloneName = helperName definitions request in
   let cloneId = generatedId names cloneName in
   let indexes =
     IntSet.of_list (List.map (fun arg -> arg.index) request.arguments)
-  in
-  let appended =
-    List.map (fun (param : A.typedParam) -> A.Var param.A.id) captures
   in
   let rewrite (id, operation) =
     ( id,
@@ -582,7 +643,7 @@ let cloneHelper definitions names request =
         -> (
           match M.find_opt param rewritten with
           | None -> operation
-          | Some (callable : rewrittenCallable) -> (
+          | Some (_, (callable : rewrittenCallable)) -> (
               let captureArgs =
                 match callable.convention with
                 | ClosureValue ->
@@ -595,13 +656,45 @@ let cloneHelper definitions names request =
               | A.ClosureTailCall _ ->
                   A.TailCall (callable.target, captureArgs @ args)
               | _ -> A.Call (callable.target, captureArgs @ args)))
-      | A.Call (name, args) when name = original.S.id ->
-          A.Call (cloneId, removeIndexes indexes args @ appended)
-      | A.BorrowedCall (name, args) when name = original.S.id ->
-          A.BorrowedCall (cloneId, removeIndexes indexes args @ appended)
-      | A.TailCall (name, args) when name = original.S.id ->
-          A.TailCall (cloneId, removeIndexes indexes args @ appended)
-      | _ -> operation )
+      | operation -> (
+          match directCall operation with
+          | None -> operation
+          | Some (helper, args) -> (
+              let forwarded =
+                indexedArguments
+                  (function
+                    | A.Var value -> M.find_opt value rewritten | _ -> None)
+                  args
+              in
+              match forwarded with
+              | [] -> operation
+              | _ -> (
+                  let arguments =
+                    List.map
+                      (fun (index, (arg, _)) -> { arg with index })
+                      forwarded
+                  in
+                  let indexes = IntSet.of_list (List.map fst forwarded) in
+                  let captureArgs =
+                    List.concat_map
+                      (fun (_, (_, (callable : rewrittenCallable))) ->
+                        List.map
+                          (fun (param : A.typedParam) -> A.Var param.A.id)
+                          callable.captures)
+                      forwarded
+                  in
+                  let target =
+                    generatedId names
+                      (helperName definitions { helper; arguments })
+                  in
+                  let args = removeIndexes indexes args @ captureArgs in
+                  match operation with
+                  | A.Call _ -> A.Call (target, args)
+                  | A.BorrowedCall _ -> A.BorrowedCall (target, args)
+                  | A.TailCall _ -> A.TailCall (target, args)
+                  | _ ->
+                      Crash.crash "Higher-order forwarding lost a direct call"))
+          ) )
   in
   appendTypes captures
     {
@@ -618,6 +711,12 @@ let cloneHelper definitions names request =
 let rewriteKnownCalls definitions returns names requests (func : S.functionDef)
     =
   let sites = knownAtOperations definitions returns func in
+  let helpers =
+    List.fold_left
+      (fun helpers request ->
+        DirectCallFacts.FunctionSet.add request.helper helpers)
+      DirectCallFacts.FunctionSet.empty requests
+  in
   let specialized =
     Keys.of_list
       (List.map
@@ -640,7 +739,8 @@ let rewriteKnownCalls definitions returns names requests (func : S.functionDef)
                     let operation =
                       match directCall operation with
                       | None -> operation
-                      | Some (helper, args) -> (
+                      | Some (helper, args)
+                        when DirectCallFacts.FunctionSet.mem helper helpers -> (
                           let knownArgs =
                             knownArguments definitions known helper args
                           in
@@ -663,6 +763,7 @@ let rewriteKnownCalls definitions returns names requests (func : S.functionDef)
                               | A.BorrowedCall _ -> A.BorrowedCall (target, args)
                               | A.TailCall _ -> A.TailCall (target, args)
                               | _ -> operation))
+                      | Some _ -> operation
                     in
                     (id, operation))
                   block.S.operations;
@@ -687,32 +788,34 @@ let specializeProgramWithExternalFunctionsAndNames reservedIds externals
          (externals @ functions))
   in
   let returns = buildReturns definitions in
-  let all =
+  let seeds =
     List.concat_map (requestsInFunction definitions returns) functions
-    |> List.filter (fun request ->
-        let helper = required definitions request.helper in
-        addInt
-          (S.LabelMap.cardinal helper.S.blocks)
-          (List.length (operations helper))
-        <= maxHelperNodes)
+    |> List.fold_left
+         (fun unique request ->
+           let k = key request in
+           if Keys.mem k unique then unique else Keys.add k request unique)
+         Keys.empty
   in
-  let unique =
-    List.fold_left
-      (fun unique request ->
-        let key = key request in
-        if Keys.mem key unique then unique else Keys.add key request unique)
-      Keys.empty all
-    |> Keys.bindings |> List.map snd
+  (* Pay for an entire connected set before routing any calls into it. *)
+  let rec add remaining selected = function
+    | [] -> Some (remaining, selected)
+    | request :: rest ->
+        let k = key request in
+        let cost = List.length request.arguments in
+        if Keys.mem k selected then add remaining selected rest
+        else if cost > remaining then None
+        else
+          add (remaining - cost)
+            (Keys.add k request selected)
+            (dependencies definitions request @ rest)
   in
   let _, requests =
-    List.fold_left
-      (fun (remaining, retained) request ->
-        let cost = List.length request.arguments in
-        if cost <= remaining then (remaining - cost, request :: retained)
-        else (remaining, retained))
-      (maxPairs, []) unique
+    Keys.fold
+      (fun _ request ((remaining, retained) as state) ->
+        Option.value ~default:state (add remaining retained [ request ]))
+      seeds (maxPairs, Keys.empty)
   in
-  let requests = List.rev requests in
+  let requests = List.map snd (Keys.bindings requests) in
   let targetNames =
     StringOrder.Set.of_list
       (List.filter_map
@@ -750,6 +853,22 @@ let specializeProgramWithExternalFunctionsAndNames reservedIds externals
              targets)
       requests
   in
+  let rec close usable =
+    let keys =
+      Keys.of_list (List.map (fun request -> (key request, ())) usable)
+    in
+    let retained =
+      List.filter
+        (fun request ->
+          List.for_all
+            (fun dep -> Keys.mem (key dep) keys)
+            (dependencies definitions request))
+        usable
+    in
+    if List.length retained = List.length usable then retained
+    else close retained
+  in
+  let usable = close usable in
   let names =
     if requests = [] then StringOrder.Map.empty
     else
