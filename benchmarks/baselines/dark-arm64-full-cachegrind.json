@@ -10,10 +10,10 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "4635e1340878d76e8625ddea643585651f10892e3c57fcb7c05ce159852ac545",
-  "generated_at": "2026-12-30T08:10:33+00:00",
+  "generated_at": "2026-12-30T18:59:54+00:00",
   "compiler": {
-    "commit": "206d3559c97cbf7f2b201710adab6b4e99c6f34d",
-    "subject": "Allow loop state to move into a separate consuming update helper"
+    "commit": "0b00fe70b05948d565d76f4c1ed3eb6ac2b91b11",
+    "subject": "Use prefix swaps and row folds in two benchmarks"
   },
   "benchmarks": [
     {
@@ -38,7 +38,7 @@
     },
     {
       "name": "fannkuch",
-      "instructions": 110733940
+      "instructions": 65195522
     },
     {
       "name": "fasta",
@@ -110,7 +110,7 @@
     },
     {
       "name": "spectral_norm",
-      "instructions": 51128492
+      "instructions": 38412507
     },
     {
       "name": "string_equality",

@@ -19,21 +19,27 @@ let setAt (list: List<Float>) (index: Int64) (value: Float) : List<Float> =
 let repeat (value: Float) (count: Int64) : List<Float> =
     Stdlib.List.repeat(count, value)
 
-let avRow (i: Int64) (j: Int64) (n: Int64) (v: List<Float>) (acc: Float) : Float =
-    if j >= n then acc
-    else avRow(i, (j + 1s64), n, v, (acc + matA(i, j) * getAt(v, j)))
+let avRow (i: Int64) (n: Int64) (v: List<Float>) (initial: Float) : Float =
+    let (endIndex, result) = Stdlib.List.fold(v, (0s64, initial), fun state value ->
+        let (j, acc) = state in
+        if j >= n then state
+        else (j + 1s64, acc + matA(i, j) * value)) in
+    if endIndex < n then Builtin.crash("Spectral vector index is out of range") else result
 
-let atvRow (i: Int64) (j: Int64) (n: Int64) (v: List<Float>) (acc: Float) : Float =
-    if j >= n then acc
-    else atvRow(i, (j + 1s64), n, v, (acc + matA(j, i) * getAt(v, j)))
+let atvRow (i: Int64) (n: Int64) (v: List<Float>) (initial: Float) : Float =
+    let (endIndex, result) = Stdlib.List.fold(v, (0s64, initial), fun state value ->
+        let (j, acc) = state in
+        if j >= n then state
+        else (j + 1s64, acc + matA(j, i) * value)) in
+    if endIndex < n then Builtin.crash("Spectral vector index is out of range") else result
 
 let avRows (i: Int64) (n: Int64) (v: List<Float>) (out: List<Float>) : List<Float> =
     if i >= n then out
-    else avRows((i + 1s64), n, v, (setAt(out, i, (avRow(i, 0s64, n, v, 0.0)))))
+    else avRows((i + 1s64), n, v, (setAt(out, i, (avRow(i, n, v, 0.0)))))
 
 let atvRows (i: Int64) (n: Int64) (v: List<Float>) (out: List<Float>) : List<Float> =
     if i >= n then out
-    else atvRows((i + 1s64), n, v, (setAt(out, i, (atvRow(i, 0s64, n, v, 0.0)))))
+    else atvRows((i + 1s64), n, v, (setAt(out, i, (atvRow(i, n, v, 0.0)))))
 
 let atav (n: Int64) (v: List<Float>) : List<Float> =
     let zeroes = repeat(0.0, n) in
