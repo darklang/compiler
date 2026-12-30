@@ -161,7 +161,6 @@ let ownedOperation ctx types id operation =
   match M.find_opt id types with
   | None -> false
   | Some typ ->
-      let shape = Shape.rcShapeForType ctx typ in
       let adopts =
         match operation with
         | A.TypedAtom (A.Var source, resultType) -> (
@@ -176,7 +175,7 @@ let ownedOperation ctx types id operation =
         | A.IfValue _ -> true
         | _ -> false
       in
-      Shape.bindingNeedsShapeAutomaticDec ctx operation typ shape
+      Shape.bindingNeedsAutomaticDec ctx operation typ
       && ((not (R.isBorrowingExpr operation)) || adopts || materializes)
       && not (nonRcDefinition ctx.F.funcReg (Some typ) operation)
 
@@ -529,7 +528,7 @@ let loopStateParams ctx (func : S.functionDef) =
         | (AST.TDict _ | AST.TTuple _ | AST.TRecord _ | AST.TSum _ | AST.TList _)
           when param.A.typ <> func.S.returnType
                && P.rcShapeNeedsOwnedScopeRelease
-                    (Shape.rcShapeForType ctx param.A.typ) ->
+                    (Shape.outerShapeForType ctx param.A.typ) ->
             Some (index, param)
         | _ -> None)
       (List.mapi (fun index param -> (index, param)) func.S.typedParams)
