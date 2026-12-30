@@ -83,7 +83,7 @@
  Stdlib.List.map(triplets, transformer)) =
   [ "1:one:TRUE", "2:two:FALSE" ]
 
-#compileerror="Tuple pattern does not match the value type"
+#compileerror="The tuple pattern expects 2 elements, but got 3"
 (let triplets = [ (1s64, "one", true), (2s64, "two", false) ]
  let transformer = fun (num, str) -> $"{Stdlib.display(num)}:{str}"
  Stdlib.List.map(triplets, transformer)) = error="Could not deconstruct value (1, \"one\", true) into pattern ([variable], [variable])"

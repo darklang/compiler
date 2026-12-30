@@ -26,7 +26,7 @@
  (partial(999s64))) = error="Lambda expects 2 arguments, but got 1 argument; a tuple is one argument, taken apart with `fun((a, b)) -> ...`"
 
 // only lambda might be placed into the variable used in the middle of the pipe
-#compileerror="Expression is not callable"
+#compileerror="Cannot call an Int64 value as a function."
 (let x = 1s64 in (5s64 |> x |> (+) 3s64)) = error="Expected something we could apply to, such as a lambda or function, but got an Int64 (1)"
 
 // dict

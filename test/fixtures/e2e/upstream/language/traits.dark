@@ -283,7 +283,7 @@ module Equality =
         (Stdlib.Option.Option.Some(1z) == Stdlib.Option.Option.Some(1z))
         |> Stdlib.Test.equal(true) ])
 
-  #compileerror="Operator is unavailable for this type"
+  #compileerror="Cannot perform equality check on BigInt and String"
   test intVsStringEqualityRaises =
     (1z == "a")
     => raises "Cannot perform equality check on BigInt and String"
@@ -323,7 +323,7 @@ module Identities =
       [ Stdlib.Zero.zero<Int64> () |> Stdlib.Test.equal(0s64)
         Stdlib.One.one<Float> () |> Stdlib.Test.equal(1.0) ])
 
-  #compileerror="No implementation of trait"
+  #compileerror="Zero.zero has no argument to read a type from"
   test zeroWithoutTypeRaises =
     Stdlib.Zero.zero ()
     => raises

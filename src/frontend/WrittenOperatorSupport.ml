@@ -157,8 +157,14 @@ let[@warning "-4"] checkOperator ~builtin checkExpression checkedLiteral globals
                  `Stdlib.Int64.toFloat64(n)`."
             | _ -> ""
           in
-          "Cannot perform numeric operation on " ^ typeText wanted ^ " and "
-          ^ typeText actual ^ hint
+          let operation =
+            match infix with
+            | WT.InfixFnCall (WT.ComparisonEquals | WT.ComparisonNotEquals) ->
+                "equality check"
+            | _ -> "numeric operation"
+          in
+          "Cannot perform " ^ operation ^ " on " ^ typeText wanted
+          ^ " and " ^ typeText actual ^ hint
         in
         bind
           (explainMismatch check afterLeft rightExpected right

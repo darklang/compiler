@@ -123,8 +123,9 @@ let rec checkLetPattern pattern typ symbols =
             (Printf.sprintf "The tuple pattern expects %d elements, but got %d"
                (List.length patterns) (List.length types))
       | _ ->
-          Error
-            ("Cannot destructure " ^ withArticle typ ^ " with a tuple pattern"))
+          let symbols = WrittenCheckingState.defaultRelatedIntegers [ typ ] symbols in
+          let typ = WrittenCheckingState.resolve symbols typ in
+          Error ("Cannot destructure " ^ withArticle typ ^ " with a tuple pattern"))
 [@@warning "-4"]
 
 let mergePatternBindings left right =

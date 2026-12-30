@@ -129,7 +129,7 @@ Builtin.testNan_v0 >= 0.0 = false
 1s64 == 1.0 = compileerror="Cannot perform equality check on Int64 and Float64"
 type ComparisonNominalA = ComparisonOnlyA | ComparisonOtherA
 type ComparisonNominalB = ComparisonOnlyB | ComparisonOtherB
-ComparisonOnlyA == ComparisonOnlyB = compileerror="Unknown constructor 'ComparisonNominalA.ComparisonOnlyB'"
+ComparisonOnlyA == ComparisonOnlyB = compileerror="Cannot perform equality check on ComparisonNominalA and ComparisonNominalB"
 type ComparisonRecordA = { value: Int64 }
 type ComparisonRecordB = { value: Int64 }
 // Record comparison follows field shape across distinct declaration names.

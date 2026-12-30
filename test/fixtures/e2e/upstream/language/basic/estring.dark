@@ -1,4 +1,4 @@
-#compileerror="Unbound local variable 'one'"
+#compileerror="There is no variable named `one`"
 (let two = 2s64 in "test 1" == $"test {one}") = error="There is no variable named: one"
 (let one = 1s64 in $"test {Stdlib.display(one)}") = "test 1"
 

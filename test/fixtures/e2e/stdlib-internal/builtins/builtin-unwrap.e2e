@@ -6,4 +6,4 @@ None |> Builtin.unwrap = exit=1 stderr="Cannot unwrap None. Handle it with `matc
 Error(5s64) |> Builtin.unwrap = exit=1 stderr="Cannot unwrap Error: 5. Handle it with `match`, or give a default with `Stdlib.Result.withDefault`" stdout=""
 if true then 5s64 else None |> Builtin.unwrap = 5s64
 true |> Builtin.unwrap = error="Only an Option or a Result can be unwrapped, but got true"
-Builtin.unwrap(1s64, 2s64) = compileerror="Builtin.unwrap expects 1 argument, got 2"
+Builtin.unwrap(1s64, 2s64) = compileerror="Builtin.unwrap expects 1 argument, but got 2 arguments"

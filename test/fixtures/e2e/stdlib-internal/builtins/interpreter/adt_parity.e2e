@@ -52,6 +52,6 @@ SharedParityCase = compileerror="Constructor 'SharedParityCase' requires an expe
 // Qualification selects the declaring nominal type despite a case collision.
 type ParityQualifiedLeft = | QualifiedParityCase
 type ParityQualifiedRight = | QualifiedParityCase
-ParityQualifiedLeft.QualifiedParityCase == ParityQualifiedRight.QualifiedParityCase = compileerror="Expected ParityQualifiedLeft, got ParityQualifiedRight"
+ParityQualifiedLeft.QualifiedParityCase == ParityQualifiedRight.QualifiedParityCase = compileerror="Cannot perform equality check on ParityQualifiedLeft and ParityQualifiedRight"
 let parityLeft = ParityQualifiedLeft.QualifiedParityCase in let parityRight = ParityQualifiedRight.QualifiedParityCase in parityLeft == parityRight = compileerror="Cannot perform equality check on ParityQualifiedLeft and ParityQualifiedRight"
 ParityQualifiedLeft.QualifiedParityCase == ParityQualifiedLeft.QualifiedParityCase = stdout="true\n" stderr=""

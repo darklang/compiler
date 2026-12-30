@@ -4,7 +4,7 @@ type Id = String
 type Something = { ID: Id, Data: String }
 
 // CELANUP: would be better if this noted that `Id` is an alias for `String`
-#compileerror="Expected TString, got TInt64"
+#compileerror="Expected String for field `ID` of Something, but got Int64 (2)"
 Something { ID = 2s64, Data = "test" } = error="Failed to create record. Expected String for field `ID`, but got 2 (an Int64)"
 
 module NestedAlias =
@@ -13,7 +13,7 @@ module NestedAlias =
   let getUserID (credential: UserCredential) : Id =
     credential |> Stdlib.Tuple2.second
 
-  #compileerror="Expected TString, got TInt64"
+  #compileerror="NestedAlias.getUserID's 1st parameter `credential` expects (String * String), but got (String * Int64) ((\"Alice\", 123))"
   getUserID((("Alice", 123s64))) = error="NestedAlias.getUserID's 1st parameter `credential` expects (String * String), but got (String * Int64) ((\"Alice\", 123))"
 
 module RecordWithTypeArgs =
@@ -26,10 +26,10 @@ module RecordWithTypeArgs =
   // OK that's probably fine, but something to circle back to (CLEANUP) once we're over to the new parser.
   // Inner<String, Int64> { a = "test"; b = 5L } = Inner { a = "test"; b = 5L }
   // Inner<String, Int64> { a = "test"; b = "five" } = error="TODO: error message"
-  #compileerror="Expected TString, got TInt64"
+  #compileerror="Expected String for field `a` of RecordWithTypeArgs.Outer2, but got Int64 (5)"
   Outer2 { a = 5s64, b = 6s64 } = error="Failed to create record. Expected String for field `a`, but got 5 (an Int64)"
 
-  #compileerror="Expected TInt64, got TString"
+  #compileerror="Expected Int64 for field `b` of RecordWithTypeArgs.Outer1, but got String (\"b\")"
   Outer1 { a = "a", b = "b" } = error="Failed to create record. Expected Int64 for field `b`, but got \"b\" (a String)"
 
 module RecordWithTypeArgsDifferentName =
@@ -39,10 +39,10 @@ module RecordWithTypeArgsDifferentName =
   type Outest<'y> = Outer<'y> // { a: 'y; b: Int64 }
   type MostOutest = Outest<String> // { a: Int64; b: String }
 
-  #compileerror="Expected TInt64, got TString"
+  #compileerror="Expected Int64 for field `a` of RecordWithTypeArgs.Inner, but got String (\"not allowed\")"
   MostOutest { a = "not allowed", b = "string" } = error="Failed to create record. Expected Int64 for field `a`, but got \"not allow... (a String)"
 
-  #compileerror="Expected TString, got TInt64"
+  #compileerror="Expected String for field `b` of RecordWithTypeArgs.Inner, but got Int64 (6)"
   MostOutest { a = 5s64, b = 6s64 } = error="Failed to create record. Expected String for field `b`, but got 6 (an Int64)"
 
 module EnumWithTypeArgs =
@@ -53,10 +53,10 @@ module EnumWithTypeArgs =
   type Outer1<'a> = Inner<'a, Int64>
   type Outer2<'b> = Inner<String, 'b>
 
-  #compileerror="Expected TString, got TInt64"
+  #compileerror="Failed to create enum. Expected String for field 0 in `A`, but got Int64 (5)"
   Outer2.A(5s64) = error="Failed to create enum. Expected String for field 0 in `A`, but got Int64 (5)"
 
-  #compileerror="Expected TInt64, got TString"
+  #compileerror="Failed to create enum. Expected Int64 for field 0 in `B`, but got String (\"b\")"
   Outer1.B("b") = error="Failed to create enum. Expected Int64 for field 0 in `B`, but got String (\"b\")"
 
 module EnumWithTypeArgsDifferentName =
@@ -69,8 +69,8 @@ module EnumWithTypeArgsDifferentName =
   type Outest<'y> = Outer<'y>
   type MostOutest = Outest<String> // effectively: `| A of Int64 | B of String`
 
-  #compileerror="Expected TInt64, got TString"
+  #compileerror="Failed to create enum. Expected Int64 for field 0 in `A`, but got String (\"not allowed\")"
   MostOutest.A("not allowed") = error="Failed to create enum. Expected Int64 for field 0 in `A`, but got String (\"not allowed\")"
 
-  #compileerror="Expected TString, got TInt64"
+  #compileerror="Failed to create enum. Expected String for field 0 in `B`, but got Int64 (6)"
   MostOutest.B(6s64) = error="Failed to create enum. Expected String for field 0 in `B`, but got Int64 (6)"

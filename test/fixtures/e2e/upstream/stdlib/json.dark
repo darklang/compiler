@@ -44,11 +44,11 @@ module Float =
 module BadTypes =
   // @compiler error-message compile: "Cannot parse JSON into function type (Int64) -> Int64: JSON cannot represent executable functions" reason=diagnostic-difference
   Stdlib.Json.parse<Int64 -> Int64>("{}") = error="Unsupported type in JSON: (Int64) -> Int64. Some types are not supported in Json serialization, and cannot be used as arguments to Builtin.jsonParse or Builtin.jsonSerialize"
-  #compileerror="Unsupported type in JSON"
+  #compileerror="Cannot serialize (lambda) into JSON (function type Int64 -> Int64)"
   Stdlib.Json.serialize<Int64 -> Int64> (fun i -> 5z) = error="Cannot serialize (lambda) into JSON"
 module List =
   module Errors =
-    #compileerror="Expected TList TInt64, got TTuple [TInt64; TInt64; TString]"
+    #compileerror="Darklang.Stdlib.Json.serialize's 1st parameter `value` expects List<Int64>, but got (Int64 * Int64 * String) ((1, 2, \"three\"))"
     Stdlib.Json.serialize<List<Int64>>((1s64, 2s64, "three")) = error="Darklang.Stdlib.Json.serialize's 1st parameter `value` expects List<Int64>, but got (Int64 * Int64 * String) ((1, 2, \"three\"))"
 
 module Tuples =

@@ -33,11 +33,11 @@ Stdlib.display(9223372036854775808z) = "9223372036854775808"
 Stdlib.BigInt.toUInt8 (Stdlib.Negate.negate(1z)) = Stdlib.Option.Option.None
 
 Stdlib.BigInt.fromFloat64 (0.0 / 0.0) =
-  error="Encountered an out-of-range integer value"
+  error="Float64 has no integer value: NaN"
 Stdlib.BigInt.fromFloat64 (1.0 / 0.0) =
-  error="Encountered an out-of-range integer value"
+  error="Float64 has no integer value: Infinity"
 Stdlib.BigInt.fromFloat64 (-1.0 / 0.0) =
-  error="Encountered an out-of-range integer value"
+  error="Float64 has no integer value: -Infinity"
 
 // --- remainder: Result<BigInt>; sign follows the dividend; Error only if divisor is 0 ---
 Stdlib.BigInt.__remainder(15z, 6z) = Stdlib.Result.Result.Ok(3z)
@@ -65,6 +65,6 @@ Stdlib.ShiftLeft.shiftLeft(1z, 4z) = 16z
 Stdlib.ShiftLeft.shiftLeft(1z, 64z) = 18446744073709551616z
 Stdlib.ShiftRight.shiftRight(256z, 4z) = 16z
 Stdlib.ShiftLeft.shiftLeft(1z, (2z ** 40z)) =
-  error="Encountered an out-of-range integer value"
+  error="Shift count out of range (0 to 2147483647): 1099511627776z"
 Stdlib.ShiftRight.shiftRight(1z, (2z ** 40z)) =
-  error="Encountered an out-of-range integer value"
+  error="Shift count out of range (0 to 2147483647): 1099511627776z"

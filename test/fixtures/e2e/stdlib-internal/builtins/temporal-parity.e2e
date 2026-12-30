@@ -11,7 +11,7 @@ Stdlib.DateTime.fromMilliseconds(0s64) == 0s64 = compileerror="Cannot perform eq
 let temporalNeedsInt64 (value: Int64): Int64 = value; temporalNeedsInt64 (Stdlib.DateTime.fromMilliseconds(0s64)) = compileerror="expects Int64, but got DateTime"
 let temporalNeedsInt (value: BigInt): BigInt = value; temporalNeedsInt (Stdlib.DateTime.fromMilliseconds(0s64)) = compileerror="expects BigInt, but got DateTime"
 let temporalNeedsDateTime (value: DateTime): DateTime = value; temporalNeedsDateTime(0s64) = compileerror="expects DateTime, but got Int64"
-let temporalNeedsDateTimeInt (value: DateTime): DateTime = value; temporalNeedsDateTimeInt(0) = compileerror="expects DateTime, but got BigInt"
+let temporalNeedsDateTimeInt (value: DateTime): DateTime = value; temporalNeedsDateTimeInt(0) = compileerror="expects DateTime, but got Int64"
 
 Stdlib.Duration.parse("+5m") = Ok (Stdlib.Duration.Duration { seconds = 300s64 })
 Stdlib.Duration.parse(" -5m") = Ok (Stdlib.Duration.Duration { seconds = -300s64 })

@@ -44,29 +44,29 @@ module Equals =
   // ((fun x -> let y = 1uy in y) != (fun x -> let y = 2uy in x)) = false
 
   module TypeErrors =
-#compileerror="Operator is unavailable for this type"
+#compileerror="Cannot perform equality check on Float64 and Int64"
     (5.7 != 6s64) = error="Cannot perform equality check on Float and Int64"
-#compileerror="Operator is unavailable for this type"
+#compileerror="Cannot perform equality check on Float64 and Int64"
     (5.7 != 5s64) = error="Cannot perform equality check on Float and Int64"
-#compileerror="Operator is unavailable for this type"
+#compileerror="Cannot perform equality check on UInt16 and Int16"
     (5u16 == 5s16) = error="Cannot perform equality check on UInt16 and Int16"
-#compileerror="Operator is unavailable for this type"
+#compileerror="Cannot perform equality check on Int8 and Int32"
     (5s8 == 5s32) = error="Cannot perform equality check on Int8 and Int32"
-#compileerror="Operator is unavailable for this type"
+#compileerror="Cannot perform equality check on Int64 and Int32"
     (5s64 == 5s32) = error="Cannot perform equality check on Int64 and Int32"
-#compileerror="Operator is unavailable for this type"
+#compileerror="Cannot perform equality check on UInt16 and Int16"
     (5u16 != 6s16) = error="Cannot perform equality check on UInt16 and Int16"
     // @compiler blocked: compiler-gap
     (Builtin.testRuntimeError("test") != Builtin.testRuntimeError("different msg")) = error="Uncaught exception: test"
 
-#compileerror="Expected TUnit, got TSum\n(\"Darklang.Stdlib.Option.Option\","
+#compileerror="Cannot perform equality check on Unit and Darklang.Stdlib.Option.Option<_>"
     (() != Stdlib.Option.Option.None) = error="Cannot perform equality check on Unit and Darklang.Stdlib.Option.Option<_>"
 
-#compileerror="Operator is unavailable for this type"
+#compileerror="Cannot perform equality check on Unit and Bool"
     (() != false) = error="Cannot perform equality check on Unit and Bool"
-#compileerror="Operator is unavailable for this type"
+#compileerror="Cannot perform equality check on Unit and Int32"
     (() != 0s32) = error="Cannot perform equality check on Unit and Int32"
-#compileerror="Operator is unavailable for this type"
+#compileerror="Cannot perform equality check on Unit and Float64"
     (() != 0.0) = error="Cannot perform equality check on Unit and Float"
     // CLEANUP follow up here when DB references are fully resolved at parse-time
   // Other ways to call it
@@ -116,7 +116,7 @@ module NotEquals =
 module Unwrap =
   ((Stdlib.Option.Option.None) |> Builtin.unwrap) = error="Cannot unwrap None"
   ((Stdlib.Result.Result.Error(5s64)) |> Builtin.unwrap) = error="Cannot unwrap Error: 5"
-#compileerror="Can only unwrap Options and Results, yet got TBool"
+#compileerror="Only an Option or a Result can be unwrapped, but got true"
   (true |> Builtin.unwrap) = error="Can only unwrap Options and Results, yet got true"
-#compileerror="Builtin.unwrap expects 1 argument, got 2"
+#compileerror="Builtin.unwrap expects 1 argument, but got 2 arguments"
   (Builtin.unwrap(1z, 2z)) = error="Builtin.unwrap expects 1 argument, but got 2 arguments"
