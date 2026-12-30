@@ -131,10 +131,11 @@ let testConsumingCalls () =
     let label = S.Label label in
     (label, { S.label; parameters = []; operations; terminator })
   in
-  let check blocks =
+  let loop = TestIds.functionIdForName "loop" in
+  let check ?(owner = worker) ?(entryRetained = []) blocks =
     let func : S.functionDef =
       {
-        S.id = worker;
+        S.id = owner;
         name = "consume";
         typedParams = [ { A.id = input; typ } ];
         returnType = typ;
@@ -144,13 +145,13 @@ let testConsumingCalls () =
         freshValueTypes =
           F.TempMap.of_list
             [ (input, typ); (A.TempId 2, typ); (A.TempId 3, typ) ];
-        entryRetained = [];
+        entryRetained;
       }
     in
     RcSSAContractVerification.verifyTransfers contracts func
   in
-  let reject reason blocks =
-    match check blocks with
+  let reject ?owner ?entryRetained reason blocks =
+    match check ?owner ?entryRetained blocks with
     | Error message when Text.contains message reason -> Ok ()
     | Error message -> Error ("Unexpected transfer error: " ^ message)
     | Ok () -> Error ("Accepted invalid transfer: " ^ reason)
@@ -166,6 +167,24 @@ let testConsumingCalls () =
   let* () = reject "undischarged" [ block 0 [ consume 2 ] empty ] in
   let* () = reject "live owner" [ block 0 [ consume 2; consume 3 ] result ] in
   let* () = reject "live owner" [ block 0 [ consume 2; borrow ] result ] in
+  (* The ordinary ABI borrows the parameter. Only a backedge to a
+     retained slot takes the result of the worker without a release. *)
+  let backedge call =
+    let inc = A.RefCountInc (A.Var input, 24, MemoryModel.TaggedList, None) in
+    [
+      block 0
+        [ (A.TempId 4, inc); consume 2; (A.TempId 3, call) ]
+        (S.Return (A.Var (A.TempId 3)));
+    ]
+  in
+  let args = [ A.Var (A.TempId 2) ] in
+  let tail = backedge (A.TailCall (loop, args)) in
+  let* () = check ~owner:loop ~entryRetained:[ input ] tail in
+  let* () = reject ~owner:loop "undischarged" tail in
+  let* () =
+    reject ~owner:loop ~entryRetained:[ input ] "undischarged"
+      (backedge (A.Call (loop, args)))
+  in
   let alias = (A.TempId 6, A.Atom (A.Var input)) in
   let useAlias = (A.TempId 7, A.Call (observe, [ A.Var (A.TempId 6) ])) in
   let* () = reject "alias" [ block 0 [ alias; consume 2; useAlias ] result ] in

@@ -58,3 +58,12 @@ let keptResult (xs: List<Int64>) : (List<Int64> * List<Int64>) =
 keptResult((Stdlib.List.range(10s64, 12s64))) = ([10s64, 42s64, 12s64], [10s64, 99s64, 12s64])
 keptResult((Stdlib.List.range(10s64, 10s64))) = ([], [])
 stepEven(50000s64, (Stdlib.List.range(10s64, 12s64))) = [10s64, 1s64, 12s64]
+
+let iteratePair (n: Int64) (xs: List<Int64>) (ys: List<Int64>) : (List<Int64> * List<Int64>) =
+  if n <= 0s64 then (xs, ys)
+  else
+    let nextY = change(n, (Stdlib.List.range(10s64, 11s64))) in
+    let nextX = change((n + 1s64), nextY) in
+    iteratePair((n - 1s64), nextX, nextY)
+
+iteratePair(4s64, [], []) = ([10s64, 2s64], [10s64, 1s64]) disable_opt_inline=true

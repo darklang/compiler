@@ -226,6 +226,27 @@ let verifyTransfers (contracts : O.callSignature FunctionIdMap.t)
           if Set.mem id tracked then debit balance id else Ok balance)
         (Ok balance) ids
     in
+    (* A self tail call jumps past the one-time retains in the entry
+       block. Each such loop parameter adopts its next argument, even
+       when the ordinary call convention borrows that parameter. Only
+       charge units already in the transfer domain. *)
+    let retained = Set.of_list func.S.entryRetained in
+    let spendLoopState balance = function
+      | A.TailCall (target, args) when target = func.S.id ->
+          if List.length args <> List.length parameters then
+            error "self tail call arity changed"
+          else
+            let moved =
+              List.fold_left2
+                (fun ids param arg ->
+                  match arg with
+                  | A.Var src when Set.mem param retained -> src :: ids
+                  | _ -> ids)
+                [] parameters args
+            in
+            spend balance moved
+      | _ -> Ok balance
+    in
     let check (balance, dead) uses =
       let readable id =
         let id = root id in
@@ -254,6 +275,7 @@ let verifyTransfers (contracts : O.callSignature FunctionIdMap.t)
         | A.Call _ | A.TailCall _ ->
             let* ids = inputs op in
             let* balance = spend balance ids in
+            let* balance = spendLoopState balance op in
             Ok (balance, dead)
         | A.TupleAlloc fields
         | A.ClosureAlloc (_, fields)
