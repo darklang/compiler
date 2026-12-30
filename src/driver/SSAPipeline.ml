@@ -230,6 +230,16 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
         (List.map snd (FunctionIdMap.toList externals))
         ssaInlined
   in
+  let higherOrder =
+    if options.disableSSAOpt || FunctionIdMap.isEmpty higherOrder.SSAHigherOrderSpecialization.cloneOrigins then higherOrder
+    else
+      let functions, cloneOrigins =
+        SSAScalarFold.lower registries.AST_to_SSA.functionNames
+          higherOrder.SSAHigherOrderSpecialization.cloneOrigins
+          higherOrder.SSAHigherOrderSpecialization.functions
+      in
+      { SSAHigherOrderSpecialization.functions; cloneOrigins }
+  in
   (* A clone made for a known lambda calls the lambda's body directly; inline
      it there as any small direct call would have been. *)
   let higherOrder =
