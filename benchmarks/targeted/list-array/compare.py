@@ -24,6 +24,8 @@ CASES = {
     "update-borrowed": "529850\n", "update-descendant": "1573652\n", "update-slice": "32767\n",
     "update-early-drop": "526848\n",
     "update-join": "524799\n", "update-swap": "524801\n", "update-mutual": "524799\n",
+    "update-fallback": "524799\n", "update-fallback-alias": "524799\n",
+    "update-fallback-invalid": "524800\n", "update-fallback-rows": "2047\n",
     "update-rows": "2047\n", "update-strings": "2047\n",
     "read-projection": "150000\n", "update-projection": "524799\n", "update-select": "524799\n",
     "update-managed": "98306\n", "update-record": "1124\n", "update-tree": "3272\n",
@@ -66,6 +68,8 @@ def allocation_samples(repository, command, source, expected, output):
         if source.stem == "update-borrowed":
             # The original sum plus the replacement read from each result.
             answer = 524800 + iterations * (iterations + 1) // 2
+        elif source.stem == "update-fallback-invalid":
+            answer = int(expected)
         elif source.stem == "update-swap":
             # One iteration returns the untouched second input, 2..1025.
             # Keep all sums six digits so output allocation cancels.
@@ -128,6 +132,7 @@ def measure(repository, source, expected, target, output, native_runs, prepared,
         "update-join", "update-swap", "update-mutual",
         "update-rows", "update-strings",
         "update-projection", "update-select",
+        "update-fallback", "update-fallback-alias", "update-fallback-invalid", "update-fallback-rows",
     ):
         samples = allocation_samples(repository, command, source, expected, output)
     checked(command + ["--leak-check"], repository)

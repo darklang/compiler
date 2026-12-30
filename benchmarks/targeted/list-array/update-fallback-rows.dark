@@ -1,0 +1,16 @@
+// update-fallback-rows.dark - Borrow a row and return the input on failure.
+let updateSlot (xs: List<List<Int64>>) (row: List<Int64>) : List<List<Int64>> =
+  match Stdlib.List.setAt(xs, 1s64, row) with
+  | Ok(ys) -> ys
+  | Error(_) -> xs
+
+let updateLoop (xs: List<List<Int64>>) (row: List<Int64>) (n: Int64) : List<List<Int64>> =
+  if n <= 0s64 then xs
+  else updateLoop((updateSlot(xs, row)), row, (n - 1s64))
+
+let checkUpdates (size: Int64) (n: Int64) : Int64 =
+  let xs = Stdlib.List.repeat(size, (Stdlib.List.range(1s64, 2s64))) in
+  let ys = updateLoop(xs, (Stdlib.List.range(7s64, 7s64)), n) in
+  Stdlib.List.fold(ys, 0s64, (fun acc row -> acc + Stdlib.List.length(row)))
+
+checkUpdates(1024s64, 100s64)

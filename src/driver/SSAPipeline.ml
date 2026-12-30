@@ -176,6 +176,13 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
         ssaBeforeSpecialization
     else ssaBeforeSpecialization
   in
+  let ssaBeforeSpecialization, fallbackWorkers =
+    if options.disableSSAOpt then (ssaBeforeSpecialization, [])
+    else
+      SSAListFallback.specialize preSpecializationContext
+        ssaBeforeSpecialization
+  in
+  let ssaBeforeSpecialization = ssaBeforeSpecialization @ fallbackWorkers in
   recordPassTiming passTimingRecorder "SSA Optimizations"
     (elapsed () -. ssaOptStart);
   let ssaBeforeSpecialization, mapFoldWorkers =
@@ -444,4 +451,7 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
   let rcElapsed = elapsed () -. rcStart in
   recordPassTiming passTimingRecorder "Reference Count Insertion" rcElapsed;
   elapsedDetail true rcElapsed;
-  Ok (initialSSA, ssaAfterRC, typeMap, initialSummary, (workers, contracts))
+  (* Separately compiled callers need both the list-returning entry and
+     any consuming version selected by ownership inference. *)
+  let published = fallbackWorkers @ workers in
+  Ok (initialSSA, ssaAfterRC, typeMap, initialSummary, (published, contracts))

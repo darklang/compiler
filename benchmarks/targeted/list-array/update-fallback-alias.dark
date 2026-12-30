@@ -1,0 +1,18 @@
+// update-fallback-alias.dark - Reverse the arms and use the original through an alias.
+let updateSlot (xs: List<Int64>) (i: Int64) : List<Int64> =
+  let before = xs in
+  let checked = Stdlib.List.setAt(xs, 1s64, i) in
+  match checked with
+  | Error(_) -> before
+  | Ok(ys) -> ys
+
+let updateLoop (xs: List<Int64>) (n: Int64) : List<Int64> =
+  if n <= 0s64 then xs
+  else updateLoop((updateSlot(xs, n)), (n - 1s64))
+
+let checkUpdates (size: Int64) (n: Int64) : Int64 =
+  let xs = Stdlib.List.range(1s64, size) in
+  let ys = updateLoop(xs, n) in
+  Stdlib.List.fold(ys, 0s64, (fun acc x -> acc + x))
+
+checkUpdates(1024s64, 100s64)

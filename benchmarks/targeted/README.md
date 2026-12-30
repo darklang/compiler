@@ -130,13 +130,20 @@ same parent twice. Both must produce 524,799. The read-only control
 `read-projection` alternates between two distinct live records and sums
 10,000 list lengths to 150,000. It also honors `--inline-updates`.
 
-On ARM64 Linux, use `--profile-updates` to compile the eleven update cases
+`update-fallback` returns the input on a failed checked update and the
+replacement list on success. `update-fallback-alias` reverses the arms
+and refers to the input through an alias. Both must produce 524,799.
+`update-fallback-invalid` always fails and preserves the original sum of
+524,800. `update-fallback-rows` keeps a borrowed replacement row live across
+all updates and checks the total row length of 2,047.
+
+On ARM64 Linux, use `--profile-updates` to compile the fifteen update cases
 separately with allocation accounting at 0, 1, and 100 iterations. Subtracting
 the zero-iteration run isolates the first update. The difference between the
 other two runs covers the next 99 updates (149 for `update-join`). These
-counts include the checked result wrapper and, for `update-borrowed`, the
-indexed read. The JSON
-includes call counts for each run. To avoid rebuilding the standard library
+counts include any surviving checked result wrapper and the indexed read in
+`update-borrowed`. The JSON includes call counts for each run. To avoid
+rebuilding the standard library
 for each sample, pass `--prepared-stdlib BASELINE CANDIDATE` with the files
 produced by each checkout's `./dark prepare -o FILE`. Compile times then
 exclude preparation.
