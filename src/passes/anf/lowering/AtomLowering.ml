@@ -457,6 +457,7 @@ let lowerAtom (lowerExpressionCore : LoweringCallbacks.expressionLowerer)
               ^ string_of_int (List.length args))
       else
         let argExprs = S.exprArgsToList args in
+        let* () = I.validateCallbackArguments infer functions id argExprs in
         let name =
           match functionName id with
           | Some name -> name

@@ -11,7 +11,7 @@ files:
     consoleWrite_v0: present
     printErrorLine_v0: missing
     printError_v0: missing
-    printLine_v0: unassessed
+    printLine_v0: present
     print_v0: unassessed
     stdoutCaptureStart_v0: missing
     stdoutCaptureStop_v0: missing
@@ -81,7 +81,7 @@ files:
     execSelect_v0: missing
     execSpawn_v0: missing
     execStop_v0: unassessed
-    execWorkerCount_v0: missing
+    execWorkerCount_v0: present
   Builtins.Language/Libs/Formatter.fs:
     formatterComments_v0: unassessed
     formatterParse_v0: unassessed
@@ -123,7 +123,7 @@ files:
     pmTestWorkerExecute_v0: missing
     pmTestsAreCacheSafe_v0: unassessed
     testCounter_v0: unassessed
-    testOnRealClock_v0: unassessed
+    testOnRealClock_v0: present
   Builtins.Matter/Libs/PM/Packages.fs:
     applicableByHash_v0: missing
     applicableTryApply_v0: missing

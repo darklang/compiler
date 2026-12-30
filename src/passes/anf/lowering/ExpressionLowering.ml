@@ -814,6 +814,7 @@ let lowerExpression (lowerExpressionCore : LoweringCallbacks.expressionLowerer)
             ^ string_of_int (List.length values)))
   | C.Call (callee, args) -> (
       let sourceArgs = NonEmptyList.toList args in
+      let* () = I.validateCallbackArguments infer functions callee sourceArgs in
       let name =
         match functionName callee with
         | Some name -> name

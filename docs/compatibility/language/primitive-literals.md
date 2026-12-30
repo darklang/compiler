@@ -24,6 +24,9 @@ A bare fraction can take a contextual `Float32` type. The `f64` suffix fixes
 the type to `Float64`, so `1.5f64` fails where a `Float32` is required.
 An unsuffixed fractional literal in a list takes the precision of a typed
 sibling. For example, `[-0.0, Stdlib.Float32.fromBits(1)]` is `List<Float32>`.
+In a generic call, a typed argument can also give an unsuffixed arithmetic
+expression its precision. For example, if `limit` is `Float32`, then
+`Stdlib.Test.equal(3.4028235e38 * 2.0, limit)` multiplies in `Float32`.
 
 The fixed-width builtins also use the pinned interpreter names. For example,
 `Builtin.int8ToInt64(-128s8)` sign-extends to `-128s64`, and

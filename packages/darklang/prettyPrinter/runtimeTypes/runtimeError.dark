@@ -1,34 +1,6 @@
-// PrettyPrinterRuntimeError.dark - interpreter error-message segment values and rendering.
+// runtimeError.dark - Native rendering for pinned interpreter error segments.
 
 module Darklang.PrettyPrinter.RuntimeTypes.RuntimeError
-
-type ErrorSegment =
-  | String of String
-  | Int64 of Int64
-  | Ordinal of Int64
-  | IndefiniteArticle
-  | Count(Int64, singular: ErrorSegment, plural: ErrorSegment)
-  | FunctionName of Darklang.LanguageTools.RuntimeTypes.FQFnName.FQFnName
-  | Description of String
-  | ParamName of String
-  | InlineParamName of String
-  | TypeName of Darklang.LanguageTools.RuntimeTypes.FQTypeName.FQTypeName
-  | ShortTypeName of Darklang.LanguageTools.RuntimeTypes.FQTypeName.FQTypeName
-  | TraitName of Darklang.LanguageTools.RuntimeTypes.FQTraitName.FQTraitName
-  | ShortTraitName of Darklang.LanguageTools.RuntimeTypes.FQTraitName.FQTraitName
-  | InspectHint of Darklang.LanguageTools.RuntimeTypes.FQTraitName.FQTraitName
-  | TypeReference of Darklang.LanguageTools.RuntimeTypes.TypeReference
-  | TypeOfValue of Darklang.LanguageTools.RuntimeTypes.Dval
-  | ValueType of Darklang.LanguageTools.RuntimeTypes.ValueType
-  | DeclaredValueType of Stdlib.Option.Option<Darklang.LanguageTools.RuntimeTypes.TypeReference> * Darklang.LanguageTools.RuntimeTypes.ValueType
-  | FieldName of String
-  | InlineFieldName of String
-  | ValueName of Darklang.LanguageTools.RuntimeTypes.FQValueName.FQValueName
-  | VarName of String
-  | InlineVarName of String
-  | InlineValue of Darklang.LanguageTools.RuntimeTypes.Dval
-  | FullValue of Darklang.LanguageTools.RuntimeTypes.Dval
-  | LetPattern of Darklang.LanguageTools.RuntimeTypes.LetPattern
 
 let segmentsToString(branchId: Uuid, segments: ErrorSegments): String =
   let reversed = Stdlib.List.reverse(segments) in

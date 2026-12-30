@@ -8,10 +8,8 @@ packages/darklang/tests/cli/searchRanking.dark	Darklang.Cli.Tests.SearchRanking.
 packages/darklang/tests/cli/signaturesSeveral.dark	Darklang.Cli.Tests.SignaturesSeveral.aLongerModuleNamePointsAtTheShortOne	blocked: upstream-dependency diagnostic="aLongerModuleNamePointsAtTheShortOne: Unknown type 'Model.Environment'"
 packages/darklang/tests/compiler/compile.dark	Darklang.Cli.Compile.Tests.aDevBuildCarriesNoCompiler	excluded: compiler-resource
 packages/darklang/tests/language/apply.dark	Darklang.Language.Tests.Apply.bytesValueIsNotCallable	error-message compile: "Expression is not callable" reason=diagnostic-difference
-packages/darklang/tests/language/lambdas.dark	Darklang.Language.Tests.Lambdas.innerHelpersStricterTypeIsChecked	blocked: compiler-gap diagnostic="Expected compilation error but compilation succeeded"
-packages/darklang/tests/language/signatureAliases.dark	Darklang.Language.Tests.SignatureAliases.aliasResultWrongTypeRaises	blocked: compiler-crash diagnostic="Expected a compiler or language error, but the generated program terminated by signal (exit 139)"
-packages/darklang/tests/language/tailCalls.dark	Darklang.Language.Tests.TailCalls.selfTailCalls	blocked: compiler-crash diagnostic="runtime exit code 139 (SIGSEGV)"
-packages/darklang/tests/stdlib/cli/stdin.dark	Darklang.Stdlib.Cli.Stdin.Tests.Input.notAReport	blocked: compiler-crash diagnostic="Value mismatch"
+packages/darklang/tests/language/lambdas.dark	Darklang.Language.Tests.Lambdas.innerHelpersStricterTypeIsChecked	error-message compile: "in call to 'Darklang.Language.Tests.Lambdas.requireIntOption'" reason=diagnostic-difference
+packages/darklang/tests/language/signatureAliases.dark	Darklang.Language.Tests.SignatureAliases.aliasResultWrongTypeRaises	error-message compile: "got TInt64 in function 'Darklang.Language.Tests.SignatureAliases.asPerson_" reason=diagnostic-difference
 packages/darklang/tests/stdlib/decimal.dark	Darklang.Stdlib.Decimal.Tests.moduloByZeroRaises	error-message runtime: "Cannot take the remainder of a division by 0" reason=diagnostic-difference
 packages/darklang/tests/stdlib/ints/bigInt.dark	Darklang.Stdlib.BigInt.Tests.moduloRejectsZero	error-message runtime: "Cannot take the remainder of a division by 0" reason=diagnostic-difference
 packages/darklang/tests/stdlib/ints/int128.dark	Darklang.Stdlib.Int128.Tests.moduloRejectsZero	error-message runtime: "Cannot take the remainder of a division by 0" reason=diagnostic-difference
@@ -26,9 +24,7 @@ packages/darklang/tests/stdlib/ints/uint64.dark	Darklang.Stdlib.UInt64.Tests.mod
 packages/darklang/tests/stdlib/ints/uint8.dark	Darklang.Stdlib.UInt8.Tests.moduloRejectsZero	error-message runtime: "Cannot take the remainder of a division by 0" reason=diagnostic-difference
 packages/darklang/tests/stdlib/json/collections.dark	Darklang.Stdlib.Json.Tests.Dict.rejects1	error-message runtime: "Cannot serialize dictionary into JSON: keys must be String, but this dictionary has Int64 keys" reason=diagnostic-difference
 packages/darklang/tests/stdlib/json/collections.dark	Darklang.Stdlib.Json.Tests.Dict.rejectsNested	error-message runtime: "Cannot serialize dictionary into JSON: keys must be String, but this dictionary has Int64 keys" reason=diagnostic-difference
-packages/darklang/tests/stdlib/list.dark	Darklang.Stdlib.List.Tests.groupBy	blocked: compiler-leak diagnostic="Native execution passes its assertions but reports leaks: 10; the runner rejects leaked allocations."
 packages/darklang/tests/stdlib/test.dark	Darklang.Stdlib.Test.Tests.sleepTakesNoRealTime	blocked: compiler-timeout diagnostic="compiled code has no virtual clock, so the hour's sleep is real"
 packages/darklang/tests/stdlib/test.dark	Darklang.Stdlib.Test.Tests.failureLines	blocked: upstream-dependency diagnostic="failureLines: Unknown type 'PrettyPrinter.ProgramTypes.Context'"
 packages/darklang/tests/stdlib/test.dark	Darklang.Stdlib.Test.Tests.groupedFailureLines	blocked: upstream-dependency diagnostic="groupedFailureLines: Unknown type 'PrettyPrinter.ProgramTypes.Context'"
 packages/darklang/tests/stdlib/test.dark	Darklang.Stdlib.Test.Tests.rowFailureLines	blocked: upstream-dependency diagnostic="rowFailureLines: Unknown type 'PrettyPrinter.ProgramTypes.Context'"
-packages/darklang/tests/stdlib/url.dark	Darklang.Stdlib.Url.Tests.resolveAgainstEmptyPath	blocked: compiler-crash diagnostic="runtime exit code 139 (SIGSEGV)"
