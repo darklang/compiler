@@ -1626,7 +1626,7 @@ let lowerFunctionsWithTrace ?(contracts = FunctionIdMap.empty)
      insertion. Late rewrites preserve layouts but may change unit flow. *)
   let* () =
     RcSSAContractVerification.verifyAllTransfers
-      ~eligibleCollection:RcSSAConsumingCalls.collectionRepresentation
+      ~eligibleTransfer:RcSSAConsumingCalls.transferRepresentation
       contracts final
   in
   let+ mirFuncs =

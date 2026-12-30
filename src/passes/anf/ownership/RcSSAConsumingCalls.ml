@@ -33,11 +33,29 @@ let dictionaryType = function
   | AST.TDict (AST.TInt64, (AST.TInt64 | AST.TBool)) -> true
   | _ -> false
 
-let collectionRepresentation = function
-  | AST.TList _ -> true
+let transferRepresentation = function
+  | AST.TList _ | AST.TRecord _ | AST.TTuple _ -> true
   | typ -> dictionaryType typ
 
 let eligibleCollection ctx typ = listType ctx typ || dictionaryType typ
+
+(* An aggregate may lend a list through several nested fields. Only move
+   ordinary fixed blocks whose entire release is unobservable. In particular
+   a stream in a sibling field excludes the whole owner. *)
+let projectionOwnerType ctx = function
+  | (AST.TRecord _ | AST.TTuple _) as typ ->
+      let rec containsList = function
+        | MemoryModel.TaggedListShape _ -> true
+        | MemoryModel.FixedBlock (_, fields) -> List.exists containsList fields
+        | _ -> false
+      in
+      EscapeAnalysisFacts.hasNonObservableDestruction ctx.RcTypeFacts.typeReg
+        ctx.RcTypeFacts.sumShapeReg true typ
+      && containsList (RcShapePlanning.rcShapeForType ctx typ)
+  | _ -> false
+
+let eligibleTransfer ctx typ =
+  eligibleCollection ctx typ || projectionOwnerType ctx typ
 
 let checkedElement ctx = function
   | AST.TSum
@@ -75,35 +93,41 @@ let signature ctx typ =
         | AST.TList _ -> listElement ctx result
         | _ -> checkedElement ctx result
       in
-      Option.bind element (fun element ->
-          let rec modes acc = function
-            | [] ->
-                if List.mem O.ConsumedCallParameter acc then
-                  produced (List.rev acc)
-                else None
-            | typ :: rest when EscapeAnalysisFacts.isScalarType typ ->
-                modes (O.UnmanagedCallParameter :: acc) rest
-            | typ :: rest when typ = element ->
-                let mode =
-                  if
-                    MemoryPlanning.rcShapeNeedsOwnedScopeRelease
-                      (RcShapePlanning.outerShapeForType ctx typ)
-                  then O.BorrowedCallParameter
-                  else O.UnmanagedCallParameter
-                in
-                modes (mode :: acc) rest
-            | typ :: rest when listType ctx typ ->
-                modes (O.ConsumedCallParameter :: acc) rest
-            | _ -> None
-          in
-          modes [] params)
+      if Option.is_none element && not (projectionOwnerType ctx result) then
+        None
+      else
+        let rec modes acc = function
+          | [] ->
+              if List.mem O.ConsumedCallParameter acc then
+                produced (List.rev acc)
+              else None
+          | typ :: rest when EscapeAnalysisFacts.isScalarType typ ->
+              modes (O.UnmanagedCallParameter :: acc) rest
+          | typ :: rest when Some typ = element ->
+              let mode =
+                if
+                  MemoryPlanning.rcShapeNeedsOwnedScopeRelease
+                    (RcShapePlanning.outerShapeForType ctx typ)
+                then O.BorrowedCallParameter
+                else O.UnmanagedCallParameter
+              in
+              modes (mode :: acc) rest
+          | typ :: rest when listType ctx typ || projectionOwnerType ctx typ ->
+              modes (O.ConsumedCallParameter :: acc) rest
+          | _ -> None
+        in
+        modes [] params
   | _ -> None
 
-let collectionValue ctx (func : S.functionDef) id =
-  Option.fold ~none:false ~some:(eligibleCollection ctx)
+let transferValue ctx (func : S.functionDef) id =
+  Option.fold ~none:false ~some:(eligibleTransfer ctx)
     (M.find_opt id func.S.freshValueTypes)
 
-let edges ctx (func : S.functionDef) add state =
+let edges ctx (func : S.functionDef) ~fields add state =
+  let connectField owner state = function
+    | A.Var field when transferValue ctx func field -> add owner field state
+    | _ -> state
+  in
   S.LabelMap.fold
     (fun _ block state ->
       let state =
@@ -111,9 +135,17 @@ let edges ctx (func : S.functionDef) add state =
           (fun state (id, op) ->
             match op with
             | (A.Atom (A.Var source) | A.TypedAtom (A.Var source, _))
-              when collectionValue ctx func id
-                   && collectionValue ctx func source ->
+              when transferValue ctx func id && transferValue ctx func source ->
                 add id source state
+            | (A.TupleGet (A.Var source, _) | A.RecordGet (_, A.Var source, _))
+              when fields && transferValue ctx func id
+                   && transferValue ctx func source ->
+                add id source state
+            | A.TupleAlloc values
+            | A.RecordAlloc (_, values)
+            | A.RecordClone (_, _, values)
+              when fields && transferValue ctx func id ->
+                List.fold_left (connectField id) state values
             | _ -> state)
           state block.S.operations
       in
@@ -127,7 +159,7 @@ let edges ctx (func : S.functionDef) add state =
           List.fold_left2
             (fun state (p : A.typedParam) arg ->
               match arg with
-              | A.Var source when eligibleCollection ctx p.A.typ ->
+              | A.Var source when eligibleTransfer ctx p.A.typ ->
                   add p.A.id source state
               | _ -> state)
             state target.S.parameters args
@@ -138,7 +170,7 @@ let transferable ctx (func : S.functionDef) =
   let values =
     M.fold
       (fun id typ set ->
-        if eligibleCollection ctx typ then Set.add id set else set)
+        if eligibleTransfer ctx typ then Set.add id set else set)
       func.S.freshValueTypes Set.empty
   in
   if Set.is_empty values then values
@@ -151,7 +183,7 @@ let transferable ctx (func : S.functionDef) =
               match op with
               | A.Call _ | A.Print _ | A.RecordGet _ | A.TupleGet _
               | A.TupleAlloc _ | A.ClosureAlloc _ | A.RecordAlloc _
-              | A.RecordClone _ | A.RecordReuse _ ->
+              | A.RecordClone _ ->
                   excluded
               | (A.Atom (A.Var source) | A.TypedAtom (A.Var source, _))
                 when Set.mem id values
@@ -166,7 +198,7 @@ let transferable ctx (func : S.functionDef) =
      unknown primitive, or an unsupported source on a different path. *)
     let rec close excluded =
       let next =
-        edges ctx func
+        edges ctx func ~fields:false
           (fun a b set ->
             if Set.mem a set || Set.mem b set then Set.add a (Set.add b set)
             else set)
@@ -292,8 +324,7 @@ let plan ~isListUpdate ctx functions =
                     S.LabelMap.fold
                       (fun _ b ids ->
                         match b.S.terminator with
-                        | S.Return (A.Var id) when collectionValue ctx func id
-                          ->
+                        | S.Return (A.Var id) when transferValue ctx func id ->
                             id :: ids
                         | _ -> ids)
                       func.S.blocks []
@@ -311,7 +342,7 @@ let plan ~isListUpdate ctx functions =
            an update, even though it has no worker of its own. *)
         let caller = func.S.id in
         let graph =
-          edges ctx func
+          edges ctx func ~fields:true
             (fun dst src -> connect (caller, dst) (caller, src))
             graph
         in

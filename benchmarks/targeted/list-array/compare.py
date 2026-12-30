@@ -25,6 +25,7 @@ CASES = {
     "update-early-drop": "526848\n",
     "update-join": "524799\n", "update-swap": "524801\n", "update-mutual": "524799\n",
     "update-rows": "2047\n", "update-strings": "2047\n",
+    "read-projection": "150000\n", "update-projection": "524799\n", "update-select": "524799\n",
     "update-managed": "98306\n", "update-record": "1124\n", "update-tree": "3272\n",
     "runtime-effects": "count\nvalue\nmap\nmap\nmap\nfold\nfold\nfold\nvalue\nvalue\n39\n",
 }
@@ -99,7 +100,7 @@ def measure(repository, source, expected, target, output, native_runs, prepared,
     command = [str(compiler), "--emit-result", *target_args, str(source), "-q", "-o", str(output)]
     if prepared:
         command[1:1] = ["--prepared-stdlib", str(prepared)]
-    if source.stem.startswith("update-") and not inline_updates:
+    if (source.stem.startswith("update-") or source.stem == "read-projection") and not inline_updates:
         command.insert(1, "--disable-opt-inline")
     start = time.monotonic()
     checked(command, repository)
@@ -126,6 +127,7 @@ def measure(repository, source, expected, target, output, native_runs, prepared,
         "update-bulk", "update-prepend", "update-shared", "update-borrowed",
         "update-join", "update-swap", "update-mutual",
         "update-rows", "update-strings",
+        "update-projection", "update-select",
     ):
         samples = allocation_samples(repository, command, source, expected, output)
     checked(command + ["--leak-check"], repository)
@@ -152,7 +154,7 @@ def main():
     parser.add_argument("--prepared-stdlib", type=Path, nargs=2, metavar=("BASELINE", "CANDIDATE"),
                         help="Use prepared libraries from the respective compiler builds")
     parser.add_argument("--inline-updates", action="store_true",
-                        help="Use the normal inliner on the update workloads")
+                        help="Use the normal inliner on the updates and read-projection")
     parser.add_argument("--profile-updates", action="store_true",
                         help="Measure incremental allocation at 0, 1 and 100 iterations on native ARM64 Linux")
     args = parser.parse_args()

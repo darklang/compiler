@@ -87,7 +87,7 @@ module O = OwnedIR
 (* Interpret the emitted program independently of demand and liveness. A
    value can hold several units after a retain. The borrowing ABI supplies
    no transferable unit, but keeps its parameters readable. *)
-let verifyTransfers ~eligibleCollection
+let verifyTransfers ~eligibleTransfer
     (contracts : O.callSignature FunctionIdMap.t) (func : S.functionDef) =
   let error reason =
     Error ("Ownership transfer in " ^ func.S.name ^ ": " ^ reason)
@@ -105,8 +105,7 @@ let verifyTransfers ~eligibleCollection
             match (mode, arg) with
             | O.ConsumedCallParameter, A.Var source -> (
                 match M.find_opt source func.S.freshValueTypes with
-                | Some typ when eligibleCollection typ ->
-                    Ok (source :: ids, loans)
+                | Some typ when eligibleTransfer typ -> Ok (source :: ids, loans)
                 | _ -> error "wrong consumed argument type")
             | O.ConsumedCallParameter, A.IntLiteral (A.Int64 0L) -> Ok inputs
             | O.ConsumedCallParameter, _ -> error "missing owned argument"
@@ -144,7 +143,7 @@ let verifyTransfers ~eligibleCollection
             match op with
             | (A.Call (target, _) | A.TailCall (target, _))
               when FunctionIdMap.containsKey target contracts
-                   && Option.fold ~none:false ~some:eligibleCollection
+                   && Option.fold ~none:false ~some:eligibleTransfer
                         (M.find_opt result func.S.freshValueTypes) ->
                 Ok (Set.add result ids, loans)
             | _ -> Ok (ids, loans))
@@ -281,7 +280,7 @@ let verifyTransfers ~eligibleCollection
             Ok
               ( balance,
                 if Set.mem parent lenders then Set.add parent dead else dead )
-        | A.Call _ | A.TailCall _ ->
+        | A.Call _ | A.TailCall _ | A.BorrowedCall _ ->
             let* ids, borrowedArgs = inputs op in
             let* balance = spend balance ids in
             (* The callee can release its inputs before it reads the borrowed
@@ -318,7 +317,9 @@ let verifyTransfers ~eligibleCollection
       let dead = Set.remove id dead in
       if Set.mem id tracked then
         match op with
-        | A.Call _ | A.TailCall _ -> Ok (credit id balance, dead)
+        | A.Call _ | A.TailCall _ | A.TupleAlloc _ | A.RecordAlloc _
+        | A.RecordClone _ ->
+            Ok (credit id balance, dead)
         | A.RecordGet _ | A.TupleGet _ -> Ok (balance, dead)
         | _ -> error "transfer requires an owned definition"
       else Ok (balance, dead)
@@ -390,11 +391,12 @@ let verifyTransfers ~eligibleCollection
     walk S.LabelMap.empty
       [ (func.S.entry, (List.fold_right credit incoming M.empty, Set.empty)) ]
 
-let verifyAllTransfers ~eligibleCollection contracts functions =
+let verifyAllTransfers ~eligibleTransfer contracts functions =
+  let* () = RcSSABorrowedCalls.verify contracts functions in
   if FunctionIdMap.isEmpty contracts then Ok ()
   else
     List.fold_left
       (fun result func ->
         let* () = result in
-        verifyTransfers ~eligibleCollection contracts func)
+        verifyTransfers ~eligibleTransfer contracts func)
       (Ok ()) functions

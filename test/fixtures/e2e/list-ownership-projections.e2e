@@ -1,0 +1,63 @@
+// A projected list is writable only after all loans and snapshots are safe.
+type Frame = { pair: (List<Int64> * Int64), tag: Int64 }
+
+let frame (start: Int64) : Frame =
+  Frame { pair = ((Stdlib.List.range(start, (start + 2s64))), start), tag = start }
+
+let contents (f: Frame) : List<Int64> =
+  let (xs, _) = f.pair in xs
+
+let chooseData (left: Bool) (x: Frame) (y: Frame) : List<Int64> =
+  let pair = if left then x.pair else y.pair in
+  let (xs, _) = pair in xs
+
+let forwardData (x: Frame) (y: Frame) (left: Bool) : List<Int64> =
+  chooseData(left, x, y)
+
+let changeData (n: Int64) (xs: List<Int64>) : List<Int64> =
+  match Stdlib.List.setAt(xs, 1s64, n) with
+  | Ok(ys) -> ys
+  | Error(_) -> []
+
+let selectAndChange (x: Frame) (y: Frame) (left: Bool) : List<Int64> =
+  let alias = forwardData(x, y, left) in
+  changeData(42s64, alias)
+
+selectAndChange((frame(1s64)), (frame(9s64)), true) = [1s64, 42s64, 3s64] disable_opt_inline=true
+selectAndChange((frame(1s64)), (frame(9s64)), false) = [9s64, 42s64, 11s64] disable_opt_inline=true
+let x = frame(3s64) in let ys = selectAndChange(x, x, true) in (contents(x), ys) = ([3s64, 4s64, 5s64], [3s64, 42s64, 5s64]) disable_opt_inline=true
+let x = frame(3s64) in let read = fun () -> contents(x) in let ys = selectAndChange(x, x, false) in (ys, read()) = ([3s64, 42s64, 5s64], [3s64, 4s64, 5s64])
+let x = frame(5s64) in let before = x.pair in let ys = selectAndChange(x, (frame(2s64)), true) in (before, ys) = (([5s64, 6s64, 7s64], 5s64), [5s64, 42s64, 7s64]) disable_opt_inline=true
+let x = frame(3s64) in let old = contents(x) in let ys = changeData(42s64, (contents(x))) in (ys, old) = ([3s64, 42s64, 5s64], [3s64, 4s64, 5s64]) disable_opt_inline=true
+
+let borrowedChoice (left: Bool) (x: Frame) (y: Frame) : List<Int64> =
+  if left then contents(x) else contents(y)
+
+let readOnly (left: Bool) (x: Frame) (y: Frame) : Int64 =
+  Stdlib.List.length((borrowedChoice(left, x, y)))
+
+readOnly(true, (frame(1s64)), (frame(9s64))) = 3s64 disable_opt_inline=true
+let x = frame(3s64) in let y = Frame { pair = ([], 1s64), tag = 0s64 } in (readOnly(false, x, y), readOnly(true, x, y), contents(x)) = (0s64, 3s64, [3s64, 4s64, 5s64]) disable_opt_inline=true
+
+let localUpdate (xs: List<Int64>) (n: Int64) : List<Int64> =
+  let state = Frame { pair = (xs, n), tag = n } in
+  let alias = state in
+  let (items, step) = alias.pair in
+  changeData(step, items)
+
+let xs = Stdlib.List.range(1s64, 3s64) in let ys = localUpdate(xs, 77s64) in (xs, ys) = ([1s64, 2s64, 3s64], [1s64, 77s64, 3s64]) disable_opt_inline=true
+localUpdate([], 77s64) = []
+
+let sometimesFresh (x: Frame) (fresh: Bool) : List<Int64> =
+  if fresh then Stdlib.List.range(1s64, 8s64) else contents(x)
+
+let mixedRead (x: Frame) (fresh: Bool) : Int64 =
+  Stdlib.List.length((sometimesFresh(x, fresh)))
+
+let x = frame(3s64) in (mixedRead(x, true), mixedRead(x, false)) = (8s64, 3s64) disable_opt_inline=true
+
+let readThenChange (x: Frame) : List<Int64> =
+  let n = Stdlib.List.length((contents(x))) in
+  changeData(n, (contents(x)))
+
+let x = frame(9s64) in (readThenChange(x), contents(x)) = ([9s64, 3s64, 11s64], [9s64, 10s64, 11s64]) disable_opt_inline=true
