@@ -158,13 +158,17 @@ type ConcreteListSumNestedRecordClosurePayload = { concreteListSumNestedRecordCl
 // Fixed-block tuple root allocation is reclaimed on the active backend.
 let (first, _) = (1s64, 2s64) in first = stdout="1\n" stderr="" // tuple root reclaimed
 let s = "a" + "b" in let t = (s, 1s64) in 0s64 = stdout="0\n" stderr="" // tuple releases dynamic string field
-let b = Stdlib.__Bytes.__createZeroed(4s64) in let (first, _) = (b, 1s64) in __blobRefcount (first) = stdout="2\n" stderr="" // tuple retains dynamic Bytes field
+// Read through a live aggregate. A local projection alone can be scalarized.
+let countTupleField (pair: (Bytes * Int64)): Int64 = let (first, _) = pair in __blobRefcount(first)
+let b = Stdlib.__Bytes.__createZeroed(4s64) in let count = countTupleField((b, 1s64)) in if Stdlib.__Bytes.__byteLength(b) == 4s64 then count else -1s64 = stdout="2\n" stderr="" disable_opt_inline=true // tuple retains dynamic Bytes field
 let t = (1s64, 2s64, 3s64, 4s64, 5s64, 6s64, 7s64, 8s64, 9s64, 10s64, 11s64, 12s64, 13s64, 14s64, 15s64, 16s64, 17s64, 18s64, 19s64, 20s64, 21s64, 22s64, 23s64, 24s64, 25s64, 26s64, 27s64, 28s64, 29s64, 30s64, 31s64, 32s64) in let (first, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _) = t in first = stdout="1\n" stderr="" // large tuple root reclaimed without free-list overflow
 
 // Fixed-block records and sums release heap payload fields.
 type RcRecord = { name: String, xs: List<Int64> } let r = RcRecord { name = "a" + "b", xs = [1s64, 2s64] } in 0s64 = stdout="0\n" stderr="" // record releases string and list fields
 type RcClosureRecord = { rcClosureName: String, rcClosureFn: Int64 -> Int64, rcClosureXs: List<Int64> } let base = 1s64 in let r = RcClosureRecord { rcClosureName = "a" + "b", rcClosureFn = fun x -> x + base, rcClosureXs = [1s64, 2s64] } in 0s64 = stdout="0\n" stderr="" // record releases closure field alongside other heap fields
-type RcBlobRecord = { blobField: Bytes } let b = Stdlib.__Bytes.__createZeroed(4s64) in let r = RcBlobRecord { blobField = b } in __blobRefcount(r.blobField) = stdout="2\n" stderr="" // record retains dynamic Bytes field
+type RcBlobRecord = { blobField: Bytes }
+let countRecordField (r: RcBlobRecord): Int64 = __blobRefcount(r.blobField)
+let b = Stdlib.__Bytes.__createZeroed(4s64) in let count = countRecordField((RcBlobRecord { blobField = b })) in if Stdlib.__Bytes.__byteLength(b) == 4s64 then count else -1s64 = stdout="2\n" stderr="" disable_opt_inline=true // record retains dynamic Bytes field
 type ReturnedRecordString = { returnedName: String } let returnedRecordString (): ReturnedRecordString = let s = "a" + "b" in ReturnedRecordString { returnedName = s } let r = returnedRecordString () in 0s64 = stdout="0\n" stderr="" // returned record releases dynamic string field
 type ReturnedRecordStringUse = { returnedNameUse: String } let returnedRecordStringUse (): ReturnedRecordStringUse = let s = "a" + "b" in ReturnedRecordStringUse { returnedNameUse = s } let r = returnedRecordStringUse () in Stdlib.String.length(r.returnedNameUse) = stdout="2\n" stderr="" // returned record keeps dynamic string field alive
 type LiteralRecordString = { literalName: String } let r = LiteralRecordString { literalName = "literal" } in 0s64 = stdout="0\n" stderr="" // record skips static literal string field
