@@ -27,3 +27,15 @@ let readClearedFlags (key: Int64) : (Stdlib.Option.Option<Bool> * Stdlib.Option.
     (Stdlib.Dict.get(items, key), Stdlib.Dict.get(items, (key + 1s64)))
 
 readClearedFlags(64s64) = (Some(false), Some(true)) disable_opt_inline=true
+
+let writeAdjacent (key: Int64) (items: Dict<Int64, Int64>) (value: Int64) : Dict<Int64, Int64> =
+    let items = Stdlib.Dict.set(items, key, value) in
+    let items = Stdlib.Dict.set(items, (key + 1s64), (value + 1s64)) in
+    Stdlib.Dict.set(items, (key + 2s64), (value + 2s64))
+
+let retainSnapshotAcrossWrites (key: Int64) : (Stdlib.Option.Option<Int64> * Stdlib.Option.Option<Int64> * Stdlib.Option.Option<Int64> * Stdlib.Option.Option<Int64>) =
+    let snapshot = writeAdjacent(key, Stdlib.Dict.empty, 100s64) in
+    let updated = writeAdjacent(key, snapshot, 1s64) in
+    (Stdlib.Dict.get(snapshot, key), Stdlib.Dict.get(snapshot, (key + 1s64)), Stdlib.Dict.get(updated, key), Stdlib.Dict.get(updated, (key + 2s64)))
+
+retainSnapshotAcrossWrites(64s64) = (Some(100s64), Some(101s64), Some(1s64), Some(3s64))
