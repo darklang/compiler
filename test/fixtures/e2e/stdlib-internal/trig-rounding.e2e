@@ -1,0 +1,13 @@
+// Trig reductions preserve their Float64 results when the backend lowers explicit fused steps.
+
+(Stdlib.Float64.toBits(Stdlib.Math.sin(Stdlib.Float64.__fromBits(9223372036854775808u64))), Stdlib.Float64.toBits(Stdlib.Math.cos(Stdlib.Float64.__fromBits(9223372036854775808u64)))) = (9223372036854775808u64, 4607182418800017408u64)
+(Stdlib.Float64.toBits(Stdlib.Math.sin(Stdlib.Float64.__fromBits(1u64))), Stdlib.Float64.toBits(Stdlib.Math.cos(Stdlib.Float64.__fromBits(1u64)))) = (1u64, 4607182418800017408u64)
+(Stdlib.Float64.toBits(Stdlib.Math.sin(Stdlib.Float64.__fromBits(9218868437227405311u64))), Stdlib.Float64.toBits(Stdlib.Math.cos(Stdlib.Float64.__fromBits(9218868437227405311u64)))) = (4572370766535020183u64, 13830554344771005301u64)
+(Stdlib.Float64.toBits(Stdlib.Math.sin(Stdlib.Float64.__fromBits(4593707648714924882u64))), Stdlib.Float64.toBits(Stdlib.Math.cos(Stdlib.Float64.__fromBits(4593707648714924882u64)))) = (4593695646389522444u64, 4607111014195661037u64)
+(Stdlib.Float64.toBits(Stdlib.Math.sin(Stdlib.Float64.__fromBits(4605880597032730621u64))), Stdlib.Float64.toBits(Stdlib.Math.cos(Stdlib.Float64.__fromBits(4605880597032730621u64)))) = (4604974560028284278u64, 4604082723875426086u64)
+(Stdlib.Float64.toBits(Stdlib.Math.sin(Stdlib.Float64.__fromBits(4609753056924675353u64))), Stdlib.Float64.toBits(Stdlib.Math.cos(Stdlib.Float64.__fromBits(4609753056924675353u64)))) = (4607182418800017408u64, 13593883396231516668u64)
+(Stdlib.Float64.toBits(Stdlib.Math.sin(Stdlib.Float64.__fromBits(4614256656552045844u64))), Stdlib.Float64.toBits(Stdlib.Math.cos(Stdlib.Float64.__fromBits(4614256656552045844u64)))) = (4386816521908864448u64, 13830554455654793216u64)
+(Stdlib.Float64.toBits(Stdlib.Math.sin(Stdlib.Float64.__fromBits(13950218682677329921u64))), Stdlib.Float64.toBits(Stdlib.Math.cos(Stdlib.Float64.__fromBits(13950218682677329921u64)))) = (4605366225979399925u64, 13826971190846466651u64)
+
+// The generic software helper still rounds exact negative zero to positive zero.
+Stdlib.Float64.toBits(Builtin.mathFusedMultiplyAdd(Stdlib.Float64.__fromBits(9223372036854775808u64), 2.0, Stdlib.Float64.__fromBits(9223372036854775808u64))) = 0u64
