@@ -3,7 +3,7 @@
 
 Usage: scripts/upstream-test-gate [--base FILE]... [--base-label TEXT] [--merged OUT] [--report OUT] RESULTS...
 
-RESULTS are the TestResults/upstream-tests*.json files run-tests writes (one per shard).
+RESULTS are upstream result files, normally TestResults/upstream-tests.json.
 --base files are main's results in the same format, or run-tests --results-json files
 from a compiler that predates upstream-tests.json. Without --base it only counts.
 """

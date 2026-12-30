@@ -5,6 +5,8 @@ type liftStateWithFuncs = {
   generatedWrappers : (AST.functionId * AST.functionId) FunctionIdMap.t;
 }
 
+type variantCatalog
+
 type functionCatalog = {
   params : AST.semanticType list FunctionIdMap.t;
   returnTypes : AST.semanticType FunctionIdMap.t;
@@ -26,11 +28,11 @@ val generateFuncWrapper :
 val prepareLambdaLiftBaseTypes :
   TypeRegistries.typeRegistry ->
   LoweringPrimitives.variantLookup ->
-  TypeRegistries.typeRegistry * LoweringPrimitives.variantLookup
+  TypeRegistries.typeRegistry * variantCatalog
 
 val liftLambdasInProgram :
   TypeRegistries.typeRegistry ->
-  LoweringPrimitives.variantLookup ->
+  variantCatalog ->
   functionCatalog ->
   CheckedAST.program ->
   (CheckedAST.program, string) result

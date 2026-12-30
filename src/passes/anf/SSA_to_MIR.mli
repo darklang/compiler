@@ -37,7 +37,7 @@ val lowerFunctionsWithTrace :
   (string * AST.semanticType) list StringOrder.Map.t ->
   LoweringPrimitives.variantLookup ->
   (string * AST.semanticType) list StringOrder.Map.t ->
-  AST.semanticType FunctionIdMap.t ->
+  (string * AST.semanticType) FunctionIdMap.t ->
   string FunctionIdMap.t ->
   ( MIR.functionDef list * MIR.variantRegistry * MIR.recordRegistry,
     string )

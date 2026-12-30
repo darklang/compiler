@@ -128,7 +128,7 @@ type pipelineContext = {
   baseFuncNames : S.t;
   lambdaLiftFunctions : LiftFunctions.functionCatalog;
   lambdaLiftTypeReg : TypeRegistries.typeRegistry;
-  lambdaLiftVariantLookup : LoweringPrimitives.variantLookup;
+  lambdaLiftVariantLookup : LiftFunctions.variantCatalog;
   projectedMirRegistries : MIR.variantRegistry * MIR.recordRegistry;
   returnTypes : (string * AST.semanticType) FunctionIdMap.t;
   packageCatalogGenericCallers : S.t;
@@ -211,7 +211,43 @@ let includeCompiledFunctions (functions : SSAANF.functionDef list)
     returnTypes;
   }
 
-let buildContext target symbols (typeCheckEnv : Types.typeCheckEnv)
+(* Module signatures are fixed by the library. Preambles and concrete
+   specializations only contribute their local declarations and generated
+   functions. Preserve module precedence when a declaration shares a name. *)
+let extendLiftFunctions base (registries : AST_to_SSA.registries) localReturns
+    functions =
+  let add id name result (catalog : LiftFunctions.functionCatalog) =
+    let params, result =
+      match M.find_opt name registries.AST_to_SSA.moduleRegistry with
+      | Some definition -> (definition.AST.paramTypes, definition.AST.returnType)
+      | None ->
+          let args =
+            match M.find_opt name registries.AST_to_SSA.funcParams with
+            | Some parameters -> List.map snd parameters
+            | None -> []
+          in
+          (args, result)
+    in
+    {
+      catalog with
+      LiftFunctions.params =
+        FunctionIdMap.add id params catalog.LiftFunctions.params;
+      returnTypes =
+        FunctionIdMap.add id result catalog.LiftFunctions.returnTypes;
+    }
+  in
+  let declared =
+    FunctionIdMap.fold
+      (fun catalog id (name, result) -> add id name result catalog)
+      base.lambdaLiftFunctions localReturns
+  in
+  List.fold_left
+    (fun catalog (f : SSAANF.functionDef) ->
+      if FunctionIdMap.containsKey f.SSAANF.id localReturns then catalog
+      else add f.SSAANF.id f.SSAANF.name f.SSAANF.returnType catalog)
+    declared functions
+
+let buildContext ?parent target symbols (typeCheckEnv : Types.typeCheckEnv)
     checkedValues genericFuncDefs specRegistry
     (registries : AST_to_SSA.registries) baseFuncNames returnTypes =
   let lambdaLiftTypeReg, lambdaLiftVariantLookup =
@@ -234,7 +270,11 @@ let buildContext target symbols (typeCheckEnv : Types.typeCheckEnv)
     registries;
     baseFuncNames;
     lambdaLiftFunctions =
-      buildLambdaLiftFunctionCatalog registries baseFuncNames returnTypes;
+      (match parent with
+      | None ->
+          buildLambdaLiftFunctionCatalog registries baseFuncNames returnTypes
+      | Some (base, local, functions) ->
+          extendLiftFunctions base registries local functions);
     lambdaLiftTypeReg;
     lambdaLiftVariantLookup;
     projectedMirRegistries =
@@ -257,6 +297,7 @@ type preambleContext = {
   context : pipelineContext;
   typeMap : ANF.typeMap;
   symbolicFunctions : LIR.functionDef list;
+  symbolicNames : StringOrder.Set.t;
   callGraphSummaries : FunctionSummary.functionSummary FunctionIdMap.t;
   symbolicCallGraph : F.t FunctionIdMap.t;
 }
@@ -292,6 +333,10 @@ type stdlibResult = {
   typedAST : CheckedAST.program;
   context : pipelineContext;
   allocatedFunctions : LIR.functionDef list;
+  allocatedNames : StringOrder.Set.t;
+  work : CompilationWork.t option;
+  nativeLibraries : Backend_Arm64_CodeGen.library list;
+  arm64Writes : ARM64CalleeClobbers.writes FunctionIdMap.t;
   callGraphSummaries : FunctionSummary.functionSummary FunctionIdMap.t;
   stdlibCallGraph : F.t FunctionIdMap.t;
   stdlibSsaFunctions : SSAANF.functionDef M.t;
@@ -380,3 +425,20 @@ type compileRequest = {
   passTimingRecorder : CompilerOptions.passTimingRecorder option;
   codegenProfile : CodegenProfile.t option;
 }
+
+let addFunctionNames =
+  List.fold_left (fun names (func : LIR.functionDef) ->
+      S.add func.LIR.name names)
+
+(* A collision can invalidate an earlier write set. Read the merged summary
+   for every changed identity, including those now ambiguous. *)
+let overlayWrites base merged changes =
+  FunctionIdMap.fold
+    (fun writes id _ ->
+      match FunctionIdMap.tryFind id merged with
+      | None -> Crash.crash "Missing merged callee summary"
+      | Some summary ->
+          FunctionIdMap.change id
+            (fun _ -> summary.FunctionSummary.arm64Writes)
+            writes)
+    base changes

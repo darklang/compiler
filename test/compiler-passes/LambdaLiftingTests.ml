@@ -12,6 +12,10 @@ let convertProgramToSSA typedAst =
   let moduleRegistry = DarkStdlib.buildModuleRegistry () in
   let* monomorphized = PrepareFunctions.monomorphize typedAst in
   let inlined = InlineLambdas.inlineLambdasInProgram monomorphized in
+  let records, variants =
+    LiftFunctions.prepareLambdaLiftBaseTypes StringOrder.Map.empty
+      StringOrder.Map.empty
+  in
   let catalog : LiftFunctions.functionCatalog =
     {
       LiftFunctions.params = FunctionIdMap.empty;
@@ -20,8 +24,7 @@ let convertProgramToSSA typedAst =
     }
   in
   let* lifted =
-    LiftFunctions.liftLambdasInProgram StringOrder.Map.empty
-      StringOrder.Map.empty catalog inlined
+    LiftFunctions.liftLambdasInProgram records variants catalog inlined
   in
   let* typeDefs, functions, _ = AST_to_SSA.splitTopLevels lifted in
   let aliasReg = AST_to_SSA.buildAliasRegistry typeDefs in

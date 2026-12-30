@@ -1,4 +1,16 @@
 (* CompilerExecution.mli - Run generated binaries through the host process boundary. *)
+val withCapturedProgram :
+  Platform.target ->
+  int ->
+  bytes ->
+  (int64 ->
+  (string list ->
+  (string * string) list ->
+  CompilerOptions.executionInput ->
+  CompilerOptions.executionOutput) ->
+  'a) ->
+  'a
+
 val executeCapturedWithArgumentsAndEnvironment :
   Platform.target ->
   int ->

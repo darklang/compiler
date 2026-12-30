@@ -11,10 +11,27 @@ module B = C.BindingIdMap
 let ( let* ) = Result.bind
 
 let inferChecked expr state =
-  LoweringTypeInference.inferTypeCore state.A.sumMetadata
+  (* Most lifts need only a handful of signatures. Keep the two existing
+     indexes and construct the function type only at an actual reference. *)
+  let signature id =
+    match FunctionIdMap.tryFind id state.A.liftedSignatures with
+    | Some _ as lifted -> lifted
+    | None ->
+        FunctionIdMap.tryFind id state.A.funcReturnTypes
+        |> Option.map (fun result ->
+            let params =
+              Option.value
+                (FunctionIdMap.tryFind id state.A.funcParams)
+                ~default:[]
+            in
+            let name =
+              Option.value (C.functionName id state.A.symbols) ~default:""
+            in
+            (name, AST.TFunction (params, result)))
+  in
+  LoweringTypeInference.inferWithLookup state.A.sumMetadata
     (R.typeNamesFromSymbols state.A.symbols)
-    expr state.A.typeEnv state.A.typeReg state.A.variantLookup
-    state.A.inferenceFunctions
+    expr state.A.typeEnv state.A.typeReg state.A.variantLookup signature
     (C.functionNames state.A.symbols)
     StringOrder.Map.empty
 
@@ -363,14 +380,14 @@ and liftLambda argument parameters annotation body state =
       typeEnv = state.A.typeEnv;
       funcParams = state1.A.funcParams;
       funcReturnTypes = state1.A.funcReturnTypes;
-      inferenceFunctions =
+      liftedSignatures =
         FunctionIdMap.add func.C.id
           ( func.C.name,
             AST.TFunction
               ( List.map snd
                   (NonEmptyList.toList (C.functionParameterTypes func)),
                 C.functionReturnType func ) )
-          state1.A.inferenceFunctions;
+          state1.A.liftedSignatures;
       genericFuncDefs = state1.A.genericFuncDefs;
       typeReg = state1.A.typeReg;
       variantLookup = state1.A.variantLookup;

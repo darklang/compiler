@@ -33,9 +33,6 @@ val testParsesMultilineDictExpectationWithoutPreambleLeakage :
 val testParsesSqlErrorExpectationShorthand : unit -> testResult
 val testParsesEscapedBackslashBeforeNAsLiteralText : unit -> testResult
 val testParsesRepeatedProcessArgumentsInOrder : unit -> testResult
-val testBuildsParseableUniversalBatchSource : unit -> testResult
-val testBuildsParseableMultiChunkBatchSource : unit -> testResult
-val testBuildsParseableLargeBatchSource : unit -> testResult
 val testParsesBatchBitmaskResults : unit -> testResult
 val testParsesMultiChunkBatchBitmaskResults : unit -> testResult
 val testRejectsInvalidBatchBitmaskResults : unit -> testResult

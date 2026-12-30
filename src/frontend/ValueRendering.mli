@@ -3,7 +3,10 @@
 
 (* A type as the interpreter's valueType prints it: `_` where it is not known. *)
 val evalTypeArgText : AST.semanticType -> string
+val runtimeFunctionNames : string list
+
 val rewriteProgram :
+  ?probe:bool ->
   Types.indexedTypeRegistry ->
   Types.indexedSumTypeRegistry ->
   AST.semanticType ->

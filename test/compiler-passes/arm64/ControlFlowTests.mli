@@ -20,3 +20,4 @@ val testPrimitiveListPayloadPreservationCost : unit -> (unit, string) result
 val testGeneratedEntryUsesAllocatorTransfersOnly : unit -> (unit, string) result
 val testReportsMissingEntryBlock : unit -> (unit, string) result
 val makeEmptyFunction : string -> LIR.typedLIRParam list -> LIR.functionDef
+val testSharedBodyVersions : unit -> (unit, string) result

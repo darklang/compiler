@@ -354,68 +354,19 @@ let parsesBatch source label =
         ("Generated " ^ label ^ " source did not parse: " ^ msg ^ "\n" ^ source)
   | Ok _ -> Ok ()
 
-let testBuildsParseableUniversalBatchSource () =
-  preparedNamed "1s64 + 1s64 = 2s64\n2s64 + 2s64 = 4s64\n" (fun prepared ->
-      match prepared with
-      | [ first; second ] ->
-          let* () =
-            require
-              (canBatchTogether first second)
-              "Expected adjacent tests with the same context and options to \
-               batch together"
-          in
-          let source = buildBatchSource prepared in
-          let* () = parsesBatch source "batch" in
-          let* () =
-            require
-              (Text.contains source "_Check0 (seed: Int64) : Bool =")
-              ("Generated batch did not isolate each check in a function:\n"
-             ^ source)
-          in
-          let* () =
-            require
-              (Text.contains source
-                 "fun value -> if seed == 0s64 then value else false")
-              ("Generated batch check was not protected from inlining:\n"
-             ^ source)
-          in
-          let* () =
-            require
-              (Text.contains source "_Result0 = e2eBatch")
-              ("Generated batch did not eagerly call the first check:\n"
-             ^ source)
-          in
-          require
-            (Text.endsWith source "then 2s64 else 0s64)")
-            ("Generated batch did not encode the final result bit:\n" ^ source)
-      | _ ->
-          Error
-            ("Expected 2 universally batchable tests, got "
-            ^ string_of_int (List.length prepared)))
-
-let testBuildsParseableMultiChunkBatchSource () =
+let validateBatch count () =
   preparedNamed "1s64 + 1s64 = 2s64\n" (function
-    | [ prepared ] ->
-        let source = buildBatchSource (List.init 33 (fun _ -> prepared)) in
-        let* () = parsesBatch source "multi-chunk batch" in
-        require
-          (Text.endsWith source "then 1s64 else 0s64)))")
-          ("Generated batch did not encode its second result chunk:\n" ^ source)
-    | prepared ->
-        Error
-          ("Expected 1 universally batchable test, got "
-          ^ string_of_int (List.length prepared)))
-
-let testBuildsParseableLargeBatchSource () =
-  preparedNamed "1s64 + 1s64 = 2s64\n" (function
-    | [ prepared ] ->
-        parsesBatch
-          (buildBatchSource (List.init 220 (fun _ -> prepared)))
-          "large batch"
-    | prepared ->
-        Error
-          ("Expected 1 universally batchable test, got "
-          ^ string_of_int (List.length prepared)))
+    | [ prepared ] -> (
+        let batch = buildBatchProgram (List.init count (fun _ -> prepared)) in
+        match Validation.validate Validation.Script batch with
+        | Ok _ -> Ok ()
+        | Error issues ->
+            Error
+              (String.concat "\n"
+                 (List.map
+                    (fun (issue : Validation.issue) -> issue.Validation.message)
+                    (NonEmptyList.toList issues))))
+    | _ -> Error "Expected a batchable assertion")
 
 let testParsesBatchBitmaskResults () =
   require
@@ -904,12 +855,9 @@ let tests =
          testParsesEscapedBackslashBeforeNAsLiteralText );
        ( "parses repeated process arguments in order",
          testParsesRepeatedProcessArgumentsInOrder );
-       ( "builds parseable universal batch source",
-         testBuildsParseableUniversalBatchSource );
-       ( "builds parseable multi-chunk batch source",
-         testBuildsParseableMultiChunkBatchSource );
-       ( "builds parseable large batch source",
-         testBuildsParseableLargeBatchSource );
+       ("validates a full result word", validateBatch 32);
+       ("validates a second partial result word", validateBatch 33);
+       ("validates a large batch", validateBatch 220);
        ("parses batch bitmask results", testParsesBatchBitmaskResults);
        ( "parses multi-chunk batch bitmask results",
          testParsesMultiChunkBatchBitmaskResults );

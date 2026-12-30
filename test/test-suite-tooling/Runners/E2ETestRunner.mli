@@ -119,7 +119,5 @@ val runPreparedE2ETestWithPreambleContext :
   e2eTestResult
 
 val evaluateExpectations : e2eTest -> e2eRun -> e2eTestResult
-
-(* Diagnostic scaffolding only; executable assertions are inserted as trees. *)
-val buildBatchSource : preparedE2EBatchTest list -> string
+val buildBatchProgram : preparedE2EBatchTest list -> WrittenTypes.sourceFile
 val tryParseBatchBoolResults : int -> string -> bool list option

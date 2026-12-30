@@ -291,94 +291,64 @@ let rewriteByteOptionMatches (context : C.optimizeContext)
       fst (S.LabelMap.fold rewrite func.S.blocks (func, nextValue func))
   | _ -> func
 
-let eliminateDominatedDuplicatesWithCandidates candidates (func : S.functionDef)
-    =
-  let labels =
-    Labels.of_list (List.map fst (S.LabelMap.bindings func.S.blocks))
-  in
+module Dominators = ControlFlowDominators.Make (S.LabelMap)
+
+(* Number each dominator subtree with a half-open interval. A batch can
+   produce thousands of joins. Intersecting sets of all dominating blocks
+   at every join repeatedly traversed the entire preceding computation. *)
+let dominanceIntervals (func : S.functionDef) =
+  let edges block = successors block.S.terminator in
   let predecessors =
     S.LabelMap.fold
       (fun source block preds ->
         List.fold_left
           (fun preds target ->
-            S.LabelMap.add target
-              (Labels.add source
-                 (Option.value ~default:Labels.empty
-                    (S.LabelMap.find_opt target preds)))
+            S.LabelMap.update target
+              (fun prior -> Some (source :: Option.value ~default:[] prior))
               preds)
-          preds
-          (successors block.S.terminator))
+          preds (edges block))
       func.S.blocks S.LabelMap.empty
   in
-  let incoming =
-    Labels.fold
-      (fun label incoming ->
-        S.LabelMap.add label
-          (Labels.elements
-             (Option.value ~default:Labels.empty
-                (S.LabelMap.find_opt label predecessors)))
-          incoming)
-      labels S.LabelMap.empty
+  let children =
+    Dominators.compute ~entry:func.S.entry ~successors:edges func.S.blocks
+      predecessors
+    |> Dominators.tree
   in
-  let successorIndex =
-    S.LabelMap.map (fun block -> successors block.S.terminator) func.S.blocks
-  in
-  let initial =
-    Labels.fold
-      (fun label dom ->
-        S.LabelMap.add label
-          (if label = func.S.entry then Labels.singleton label else labels)
-          dom)
-      labels S.LabelMap.empty
-  in
-  let rec settle known pending =
-    match Labels.min_elt_opt pending with
-    | None -> known
-    | Some label -> (
-        let pending = Labels.remove label pending in
-        let next =
-          if label = func.S.entry then Labels.singleton label
-          else
-            let sources =
-              match S.LabelMap.find_opt label incoming with
-              | Some sources ->
-                  List.filter_map
-                    (fun source -> S.LabelMap.find_opt source known)
-                    sources
-              | None ->
-                  Crash.crash "SSA dominator predecessor index lost a block"
-            in
-            let common =
-              match sources with
-              | [] -> Labels.empty
-              | first :: rest -> List.fold_left Labels.inter first rest
-            in
-            Labels.add label common
+  let rec number next intervals = function
+    | [] -> intervals
+    | (label, Some start) :: rest ->
+        number next (S.LabelMap.add label (start, next) intervals) rest
+    | (label, None) :: rest ->
+        let subtree =
+          Option.value ~default:[] (S.LabelMap.find_opt label children)
         in
-        match S.LabelMap.find_opt label known with
-        | Some previous when Labels.equal previous next -> settle known pending
-        | Some _ ->
-            let successors =
-              match S.LabelMap.find_opt label successorIndex with
-              | Some successors -> successors
-              | None -> Crash.crash "SSA dominator successor index lost a block"
-            in
-            settle
-              (S.LabelMap.add label next known)
-              (List.fold_left
-                 (fun pending target -> Labels.add target pending)
-                 pending successors)
-        | None -> Crash.crash "SSA dominator state lost a block")
+        let pending =
+          List.fold_left
+            (fun pending child -> (child, None) :: pending)
+            ((label, Some next) :: rest)
+            subtree
+        in
+        number (next + 1) intervals pending
   in
-  let dominators = settle initial labels in
+  number 0 S.LabelMap.empty [ (func.S.entry, None) ]
+
+let eliminateDominatedDuplicatesWithCandidates candidates (func : S.functionDef)
+    =
+  let intervals = dominanceIntervals func in
+  let interval label =
+    match S.LabelMap.find_opt label intervals with
+    | Some bounds -> bounds
+    | None -> Crash.crash "Missing dominance interval for a reachable SSA block"
+  in
   {
     func with
     S.blocks =
       S.LabelMap.mapi
         (fun label block ->
-          let dominates =
-            Option.value ~default:Labels.empty
-              (S.LabelMap.find_opt label dominators)
+          let position, _ = interval label in
+          let dominates source =
+            let start, stop = interval source in
+            start <= position && position < stop
           in
           {
             block with
@@ -392,8 +362,7 @@ let eliminateDominatedDuplicatesWithCandidates candidates (func : S.functionDef)
                         List.find_map
                           (fun (sourceLabel, sourceIndex, source) ->
                             if
-                              source <> id
-                              && Labels.mem sourceLabel dominates
+                              source <> id && dominates sourceLabel
                               && (sourceLabel <> label || sourceIndex < index)
                             then Some source
                             else None)
@@ -418,8 +387,9 @@ let eliminateDominatedDuplicates (func : S.functionDef) =
             | None -> candidates
             | Some key ->
                 X.CSEnv.add key
-                  (Option.value ~default:[] (X.CSEnv.find_opt key candidates)
-                  @ [ (label, index, id) ])
+                  ((label, index, id)
+                  :: Option.value ~default:[] (X.CSEnv.find_opt key candidates)
+                  )
                   candidates)
           candidates
           (List.mapi (fun index value -> (index, value)) block.S.operations))
@@ -427,7 +397,10 @@ let eliminateDominatedDuplicates (func : S.functionDef) =
   in
   if X.CSEnv.for_all (fun _ values -> List.length values < 2) candidates then
     func
-  else eliminateDominatedDuplicatesWithCandidates candidates func
+  else
+    eliminateDominatedDuplicatesWithCandidates
+      (X.CSEnv.map List.rev candidates)
+      func
 
 let mergeSinglePredecessorJumps (func : S.functionDef) =
   let counts = predecessorCounts func in

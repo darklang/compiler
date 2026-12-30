@@ -461,7 +461,7 @@ type cfgBuilder = {
   sourceTempIdMax : int;
   extraTypeMap : AST.semanticType TempMap.t;
   typeReg : (string * AST.semanticType) list SM.t;
-  returnTypeReg : AST.semanticType FunctionIdMap.t;
+  returnTypeReg : AST.functionId -> AST.semanticType option;
   functionNames : string FunctionIdMap.t;
   funcId : AST.functionId;
   funcName : string;
@@ -562,14 +562,14 @@ let closureCallReturnType builder tempId closure =
   | ANF.Var id -> (
       match TempMap.find_opt id builder.closureFuncs with
       | Some name -> (
-          match FunctionIdMap.tryFind name builder.returnTypeReg with
+          match builder.returnTypeReg name with
           | Some typ -> typ
           | None -> resultType ())
       | None -> resultType ())
   | _ -> resultType ()
 
 let directCallReturnType builder funcName =
-  match FunctionIdMap.tryFind funcName builder.returnTypeReg with
+  match builder.returnTypeReg funcName with
   | Some typ -> typ
   | None -> (
       let name =
@@ -1293,7 +1293,7 @@ let materializeFloatPhiSources regGen floatRegs blocks =
    Lower high-level SSA block parameters to typed MIR phis.
    LIR reserves virtual IDs below 4000 for ABI and spill scratch values.
 *)
-let convertFunction (ssaFunc : SSAANF.functionDef) typeById typeReg
+let convertWithLookup (ssaFunc : SSAANF.functionDef) typeById typeReg
     returnTypeReg functionNames =
   let mirLabel (SSAANF.Label id) =
     MIR.Label
@@ -1623,7 +1623,9 @@ let lowerFunctionsWithTrace ?(afterTailCalls = Fun.id) phaseRecorder
   let+ mirFuncs =
     ResultList.mapResults
       (fun func ->
-        convertFunction func typeMap typeReg returnTypeReg functionNames)
+        convertWithLookup func typeMap typeReg
+          (fun id -> Option.map snd (FunctionIdMap.tryFind id returnTypeReg))
+          functionNames)
       (afterTailCalls withTailCalls)
   in
   Option.iter
@@ -1638,3 +1640,8 @@ let lowerFunctionsWithTrace ?(afterTailCalls = Fun.id) phaseRecorder
         (variants, records)
   in
   (mirFuncs, variantRegistry, recordRegistry)
+
+let convertFunction func typeMap typeReg returns names =
+  convertWithLookup func typeMap typeReg
+    (fun id -> FunctionIdMap.tryFind id returns)
+    names

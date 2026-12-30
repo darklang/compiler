@@ -41,7 +41,7 @@ type pipelineContext = {
   baseFuncNames : StringOrder.Set.t;
   lambdaLiftFunctions : LiftFunctions.functionCatalog;
   lambdaLiftTypeReg : TypeRegistries.typeRegistry;
-  lambdaLiftVariantLookup : LoweringPrimitives.variantLookup;
+  lambdaLiftVariantLookup : LiftFunctions.variantCatalog;
   projectedMirRegistries : MIR.variantRegistry * MIR.recordRegistry;
   returnTypes : (string * AST.semanticType) FunctionIdMap.t;
   packageCatalogGenericCallers : StringOrder.Set.t;
@@ -50,7 +50,18 @@ type pipelineContext = {
 val includeCompiledFunctions :
   SSAANF.functionDef list -> pipelineContext -> pipelineContext
 
+val extendLiftFunctions :
+  pipelineContext ->
+  AST_to_SSA.registries ->
+  (string * AST.semanticType) FunctionIdMap.t ->
+  SSAANF.functionDef list ->
+  LiftFunctions.functionCatalog
+
 val buildContext :
+  ?parent:
+    pipelineContext
+    * (string * AST.semanticType) FunctionIdMap.t
+    * SSAANF.functionDef list ->
   Platform.target ->
   CheckedAST.symbols ->
   Types.typeCheckEnv ->
@@ -66,6 +77,7 @@ type preambleContext = {
   context : pipelineContext;
   typeMap : ANF.typeMap;
   symbolicFunctions : LIR.functionDef list;
+  symbolicNames : StringOrder.Set.t;
   callGraphSummaries : FunctionSummary.functionSummary FunctionIdMap.t;
   symbolicCallGraph : SpecializationIdentity.FunctionSet.t FunctionIdMap.t;
 }
@@ -87,6 +99,10 @@ type stdlibResult = {
   typedAST : CheckedAST.program;
   context : pipelineContext;
   allocatedFunctions : LIR.functionDef list;
+  allocatedNames : StringOrder.Set.t;
+  work : CompilationWork.t option;
+  nativeLibraries : Backend_Arm64_CodeGen.library list;
+  arm64Writes : ARM64CalleeClobbers.writes FunctionIdMap.t;
   callGraphSummaries : FunctionSummary.functionSummary FunctionIdMap.t;
   stdlibCallGraph : SpecializationIdentity.FunctionSet.t FunctionIdMap.t;
   stdlibSsaFunctions : SSAANF.functionDef StringOrder.Map.t;
@@ -156,3 +172,12 @@ type compileRequest = {
   passTimingRecorder : CompilerOptions.passTimingRecorder option;
   codegenProfile : CodegenProfile.t option;
 }
+
+val addFunctionNames :
+  StringOrder.Set.t -> LIR.functionDef list -> StringOrder.Set.t
+
+val overlayWrites :
+  ARM64CalleeClobbers.writes FunctionIdMap.t ->
+  FunctionSummary.functionSummary FunctionIdMap.t ->
+  FunctionSummary.functionSummary FunctionIdMap.t ->
+  ARM64CalleeClobbers.writes FunctionIdMap.t

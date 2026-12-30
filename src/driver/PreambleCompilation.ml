@@ -53,8 +53,11 @@ let buildCheckedContext (stdlib : X.stdlibResult)
       stdlib.X.context.X.checkedValues
   in
   let context =
-    X.buildContext stdlib.X.context.X.target conversion.P.symbols env values
-      merged K.empty registries names returns
+    X.buildContext
+      ~parent:
+        (stdlib.X.context, conversion.P.localReturnTypes, conversion.P.functions)
+      stdlib.X.context.X.target conversion.P.symbols env values merged K.empty
+      registries names returns
   in
   let context =
     {
@@ -81,12 +84,12 @@ let buildCheckedContext (stdlib : X.stdlibResult)
       typeMap registries None returns
     |> Result.map_error (fun error -> "Preamble " ^ error)
   in
-  let stdlibNames =
-    List.map
-      (fun (func : LIR.functionDef) -> func.LIR.name)
-      stdlib.X.allocatedFunctions
-    |> S.of_list
-  in
+  Option.iter
+    (fun work ->
+      CompilationWork.ssa work "preamble" conversion.P.functions;
+      CompilationWork.allocated work "preamble" allocated)
+    stdlib.X.work;
+  let stdlibNames = stdlib.X.allocatedNames in
   let symbolic =
     List.filter
       (fun (func : LIR.functionDef) -> not (S.mem func.LIR.name stdlibNames))
@@ -100,6 +103,7 @@ let buildCheckedContext (stdlib : X.stdlibResult)
         X.context;
         typeMap;
         symbolicFunctions = symbolic;
+        symbolicNames = X.addFunctionNames S.empty symbolic;
         callGraphSummaries = summaries;
         symbolicCallGraph =
           DeadCodeElimination.buildCallGraph
@@ -171,8 +175,11 @@ let buildPreambleContextFromAnalysis (stdlib : X.stdlibResult)
       stdlib.X.context.X.checkedValues
   in
   let context =
-    X.buildContext stdlib.X.context.X.target conversion.P.symbols
-      analysis.X.typeCheckEnv values generic specs registries names returns
+    X.buildContext
+      ~parent:
+        (stdlib.X.context, conversion.P.localReturnTypes, conversion.P.functions)
+      stdlib.X.context.X.target conversion.P.symbols analysis.X.typeCheckEnv
+      values generic specs registries names returns
   in
   let context =
     {
@@ -211,12 +218,12 @@ let buildPreambleContextFromAnalysis (stdlib : X.stdlibResult)
       typeMap registries None returns
     |> Result.map_error (fun error -> "Preamble " ^ error)
   in
-  let stdlibNames =
-    List.map
-      (fun (func : LIR.functionDef) -> func.LIR.name)
-      stdlib.X.allocatedFunctions
-    |> S.of_list
-  in
+  Option.iter
+    (fun work ->
+      CompilationWork.ssa work "preamble" conversion.P.functions;
+      CompilationWork.allocated work "preamble" allocated)
+    stdlib.X.work;
+  let stdlibNames = stdlib.X.allocatedNames in
   let symbolic =
     List.filter
       (fun (func : LIR.functionDef) -> not (S.mem func.LIR.name stdlibNames))
@@ -229,6 +236,7 @@ let buildPreambleContextFromAnalysis (stdlib : X.stdlibResult)
         X.context;
         typeMap;
         symbolicFunctions = symbolic;
+        symbolicNames = X.addFunctionNames S.empty symbolic;
         callGraphSummaries = summaries;
         symbolicCallGraph =
           DeadCodeElimination.buildCallGraph

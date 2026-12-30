@@ -182,8 +182,11 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
         if plan.P.mode = O.FullProgram then (planned, plannedType)
         else if plannedType = AST.TUnit then (planned, AST.TUnit)
         else
-          ( ValueRendering.rewriteProgram env.Types.indexedTypeReg
-              env.Types.indexedSumTypeReg plannedType planned,
+          ( ValueRendering.rewriteProgram
+              ~probe:
+                (plan.P.options.O.nativeLayoutProbe <> O.NoNativeLayoutProbe)
+              env.Types.indexedTypeReg env.Types.indexedSumTypeReg plannedType
+              planned,
             AST.TString )
       in
       record "Value Rendering"
@@ -211,10 +214,13 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
       record "AST -> SSA" anfTime;
       detail plan.P.verbosity anfTime;
       let* user =
-        Result.map_error
-          (fun error -> "SSA lowering error: " ^ error)
-          converted
+        Result.map_error (fun error -> "SSA lowering error: " ^ error) converted
       in
+      let origin = plan.P.sources.NonEmptyList.head.X.name in
+      let work = plan.P.stdlib.X.work in
+      Option.iter
+        (fun report -> CompilationWork.ssa report origin user.R.userFunctions)
+        work;
       let functions =
         List.filter
           (fun (func : SSAANF.functionDef) ->
@@ -510,6 +516,9 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
           allocated
       in
       let allocatedUser = starts @ programs @ allocatedDependencies in
+      Option.iter
+        (fun report -> CompilationWork.allocated report origin allocatedUser)
+        work;
       let allUser = plan.P.prebuiltSymbolicFunctions @ allocatedUser in
       let before = elapsed () in
       let callGraph =
@@ -614,11 +623,8 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
       in
       let stdlib = byName stdlib in
       let finalUser = byName finalUser in
-      let prebuilt =
-        List.map (fun (func : LIR.functionDef) -> func.LIR.name) stdlib
-        |> S.of_list
-      in
       let deduplicate functions =
+        let prebuilt = X.addFunctionNames S.empty stdlib in
         let _, retained =
           List.fold_left
             (fun (names, all) (func : LIR.functionDef) ->
@@ -673,10 +679,18 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
         LIR.Program (all, variants, registry.R.recordFieldsReg)
       in
       let writes =
-        merge through summaries |> FunctionIdMap.toList
-        |> List.filter_map (fun (id, (summary : C.functionSummary)) ->
-            Option.map (fun writes -> (id, writes)) summary.C.arm64Writes)
-        |> FunctionIdMap.ofList
+        match plan.P.baseContext.X.target with
+        | Platform.LinuxX86_64 | Platform.MacOSX86_64 -> FunctionIdMap.empty
+        | Platform.ARM64Backend _ ->
+            let merged = merge through summaries in
+            List.fold_left
+              (fun writes changes -> X.overlayWrites writes merged changes)
+              plan.P.stdlib.X.arm64Writes
+              [
+                plan.P.prebuiltCallGraphSummaries;
+                dependencySummaries;
+                summaries;
+              ]
       in
       if
         PipelineDiagnostics.shouldDumpIR plan.P.verbosity
@@ -684,9 +698,11 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
       then
         PipelineDiagnostics.printLIRProgram plan.P.options
           "=== LIR (After Register Allocation) ===" allocatedProgram;
-      BinaryOutput.generateBinary plan.P.baseContext.X.target plan.P.verbosity
-        plan.P.options elapsed plan.P.passTimingRecorder
-        "  [backend.codegen] Code Generation..."
+      Option.iter (fun report -> CompilationWork.linked report origin all) work;
+      BinaryOutput.generateBinary ~libraries:plan.P.stdlib.X.nativeLibraries
+        ?work:(Option.map (fun report -> (report, origin)) work)
+        plan.P.baseContext.X.target plan.P.verbosity plan.P.options elapsed
+        plan.P.passTimingRecorder "  [backend.codegen] Code Generation..."
         "  [backend.emit] ARM64 Emit ({format})..." false false
         plan.P.codegenProfile registry.R.rcSumShapeReg writes allocatedProgram
     with

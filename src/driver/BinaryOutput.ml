@@ -54,9 +54,10 @@ let helperSymbols instructions labelPositions functionSymbols =
         (StringOrder.Map.find_opt name labelPositions))
 
 (* Run codegen, encoding, and binary generation. *)
-let generateBinary target verbosity (options : CompilerOptions.compilerOptions)
-    elapsed recorder codegenLabel emitLabel dumpAsm dumpMachineCode
-    codegenProfile sumShapes knownWrites allocatedProgram =
+let generateBinary ~libraries ?work target verbosity
+    (options : CompilerOptions.compilerOptions) elapsed recorder codegenLabel
+    emitLabel dumpAsm dumpMachineCode codegenProfile sumShapes knownWrites
+    allocatedProgram =
   let record name duration =
     PipelineDiagnostics.recordPassTiming recorder name duration
   in
@@ -179,8 +180,9 @@ let generateBinary target verbosity (options : CompilerOptions.compilerOptions)
           recorder
       in
       let* program =
-        G.generateWithPlan arm64Target codegenOptions (Some sumShapes)
-          (Some knownWrites) codegenProfile phaseRecorder allocatedProgram
+        G.generateWithPlan ~libraries ?work arm64Target codegenOptions
+          (Some sumShapes) (Some knownWrites) codegenProfile phaseRecorder
+          allocatedProgram
         |> Result.map_error (fun error -> "Code generation error: " ^ error)
       in
       let duration = elapsed () -. start in

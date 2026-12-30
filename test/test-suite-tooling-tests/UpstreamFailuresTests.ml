@@ -1,5 +1,5 @@
 (* Verify that partial test runs can safely prune the same list. *)
-let testShardUpdates () =
+let testPartialUpdates () =
   let path = Filename.temp_file "upstream-failures-" ".list" in
   Fun.protect
     ~finally:(fun () -> Sys.remove path)
@@ -15,5 +15,6 @@ let testShardUpdates () =
 
 let tests =
   [
-    ("shards remove only their observed passes from the list", testShardUpdates);
+    ( "partial runs remove only their observed passes from the list",
+      testPartialUpdates );
   ]

@@ -42,8 +42,8 @@ with `python3 scripts/check_compiled_leaks.py --compiler /path/to/build/default/
 The default uses the checkout's `dark` wrapper.
 
 The CircleCI `test` job checks temporary-path hygiene and generated benchmark
-reports, builds the compiler, runs all host test shards, and checks compiled
-programs for leaks. It also runs `dune runtest` for native regression and
+reports, builds the compiler, runs the host suite once in a single process,
+and checks compiled programs for leaks. It also runs `dune runtest` for native regression and
 tooling checks, including the differential testing workflow. Full-suite timing
 remains diagnostic because other work on the host can affect elapsed time.
 
@@ -91,12 +91,23 @@ agents must not report its ratio as the task branch's performance result.
 
 The E2E runner compiles up to 8192 compatible value-equality checks together by
 default, enough for every compatible contiguous group in the current corpus.
-Each check remains a separately compiled function while the caller and
-executable are shared. Use `--e2e-batch-size=1` for a singular diagnostic
+The runner combines the original comparison trees into 32-bit result words.
+Named upstream cases share one executable and each run in a fresh process. Use `--e2e-batch-size=1` for a singular diagnostic
 baseline, or another value through 8192 for batch-size experiments. Timing JSON
 records the configured size, logical/eligible test counts, physical executions,
-batch count, batched logical tests, and largest observed batch so batch-size
-comparisons do not confuse logical coverage with compiler invocations.
+batch count, splits, batched logical tests, and largest observed batch. A
+split means the runner retried a batch after a compilation or execution
+failure. A false bit alone never triggers a retry.
+
+Use `--compilation-report=FILE` for function-level diagnostics. The report
+groups SSA bodies, allocated functions and ARM64 translations by target,
+function ID, name and a fingerprint of their representation. ARM64 fingerprints
+include code generation flags. Each row gives the production count and first
+producer. Allocated and ARM64 rows also count requests for executable output
+and name the first consumer. An allocated body with zero links may have
+contributed to inlining or analysis. The fingerprints are diagnostic and
+never drive compilation. Collect wall times separately because fingerprinting
+every body adds work.
 
 Agents may run narrower checks while developing a change, but a change is not verified until the full verification policy has passed or the agent explicitly reports why full verification could not be completed.
 

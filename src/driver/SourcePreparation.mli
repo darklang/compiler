@@ -6,7 +6,7 @@ val emptyRegistries : AST.moduleRegistry -> AST_to_SSA.registries
 
 val liftLambdasWithBase :
   TypeRegistries.typeRegistry ->
-  LoweringPrimitives.variantLookup ->
+  LiftFunctions.variantCatalog ->
   LiftFunctions.functionCatalog ->
   CompilerOptions.passTimingRecorder option ->
   CheckedAST.program ->
@@ -39,7 +39,7 @@ val prepareProgramForSSA :
   ?prepare:(CheckedAST.program -> CheckedAST.program) ->
   monomorphizationMode ->
   TypeRegistries.typeRegistry ->
-  LoweringPrimitives.variantLookup ->
+  LiftFunctions.variantCatalog ->
   StringOrder.Set.t ->
   LiftFunctions.functionCatalog ->
   CompilationContexts.checkedValueArtifact StringOrder.Map.t ->
@@ -61,7 +61,7 @@ val buildRegistriesForProgram :
 val prepareDiagnosticRenderers :
   Types.typeCheckEnv ->
   SpecializationIdentity.genericFuncDefs ->
-  StringOrder.Set.t ->
+  (string -> bool) ->
   SpecializationIdentity.specRegistry ->
   CheckedAST.program ->
   (CheckedAST.program, string) result

@@ -353,3 +353,69 @@ let testReportsMissingEntryBlock () =
   | Error e -> Error ("Expected missing entry block error, got '" ^ e ^ "'")
   | Ok _ ->
       Error "Expected ARM64 codegen to reject a CFG whose entry block is absent"
+
+(* Two compilation units can materialize different bodies for a generated
+   renderer with one identity. Linking a library version must preserve both
+   occurrences, their order, and all offsets in the resulting executable. *)
+let testSharedBodyVersions () =
+  let module G = Backend_Arm64_CodeGen in
+  let name = "renderer" in
+  let id = TestIds.functionIdForName name in
+  let functionBody label value =
+    let entry = L.Label label in
+    let block : L.basicBlock =
+      {
+        L.label = entry;
+        instrs = [ L.Mov (L.Physical L.X0, L.Imm value) ];
+        terminator = L.Ret;
+      }
+    in
+    {
+      L.id;
+      L.name;
+      typedParams = [];
+      cfg = { L.entry; blocks = L.LabelMap.singleton entry block };
+      stackSize = 0;
+      usedCalleeSaved = [];
+      codegenFacts = None;
+    }
+  in
+  let (L.Program (entries, _, _)) =
+    Fixtures.makeSimpleProgramWithRecords [] M.empty
+  in
+  let program =
+    L.Program
+      ( entries
+        @ [ functionBody "first_entry" 17L; functionBody "second_entry" 42L ],
+        M.empty,
+        M.empty )
+  in
+  let (L.Program (functions, _, _)) =
+    ARM64PrepareFunctions.prepareARM64Program program
+  in
+  match functions with
+  | [ entry; first; second ] ->
+      let options = ARM64CodeGenTypes.defaultOptions in
+      let graph =
+        DeadCodeElimination.buildCallGraph (M.singleton name id) [ first ]
+      in
+      let library =
+        G.prepareLibrary target options M.empty M.empty graph
+          FunctionIdMap.empty [ first ] None
+      in
+      let binary libraries bodies =
+        let* generated =
+          G.generateWithPlan ~libraries target options None None None None
+            (L.Program (entry :: bodies, M.empty, M.empty))
+        in
+        Ok (Emit.emitBinary generated Platform.Linux false None).Emit.binary
+      in
+      let compareVersions bodies =
+        let* expected = binary [] bodies in
+        let* actual = binary [ library ] bodies in
+        if Bytes.equal expected actual then Ok ()
+        else Error "Shared assembly changed a same-ID function version"
+      in
+      let* () = compareVersions [ first; second ] in
+      compareVersions [ second; first ]
+  | _ -> Error "Expected an entry and two renderer bodies"

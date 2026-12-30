@@ -40,6 +40,10 @@ let closureIds source =
   let get = function Ok x -> x | Error message -> failwith message in
   let ast = get (WrittenParsing.parse Validation.Script source) in
   let _, program = get (WrittenChecking.checkSourceUnits false true [ ast ]) in
+  let records, variants =
+    LiftFunctions.prepareLambdaLiftBaseTypes StringOrder.Map.empty
+      StringOrder.Map.empty
+  in
   let catalog : LiftFunctions.functionCatalog =
     {
       LiftFunctions.params = FunctionIdMap.empty;
@@ -48,9 +52,7 @@ let closureIds source =
     }
   in
   let lifted =
-    get
-      (LiftFunctions.liftLambdasInProgram StringOrder.Map.empty
-         StringOrder.Map.empty catalog program)
+    get (LiftFunctions.liftLambdasInProgram records variants catalog program)
   in
   List.filter_map
     (function
