@@ -19,6 +19,15 @@ type canonicalBufferKind =
 *)
 type rcKind = GenericHeap | StreamHeap | TaggedList | DictHeap | ClosureHeap
 
+(* The free-list class is the total allocation size minus one word. A
+   private payload occupies that last word itself. *)
+type fixedAllocation = Counted of int * int | Uncounted of int
+
+let singleOwner bytes = Counted (bytes, 1)
+let allocationClass = function
+  | Counted (bytes, _) -> bytes
+  | Uncounted bytes -> bytes - 8
+
 (*
    Runtime representation shape used to decide ownership behavior.
    This is deliberately more specific than source-level heap-ness: values with

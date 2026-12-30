@@ -1,7 +1,7 @@
 val emitHeapAlloc :
   ARM64CodeGenTypes.codeGenContext ->
   LIR.reg ->
-  int ->
+  MemoryModel.fixedAllocation ->
   (Symbolic.instr list, string) result
 
 val emitHeapStore :

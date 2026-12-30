@@ -304,7 +304,7 @@ type instr =
   | GpToFp of fReg * reg
   | FloatHeapLoad of fReg * reg * int
   | FpToGp of reg * fReg
-  | HeapAlloc of reg * int
+  | HeapAlloc of reg * MemoryModel.fixedAllocation
   | HeapStore of reg * int * operand * AST.semanticType option
   | HeapLoad of reg * reg * int
   | RefCountInc of reg * int * rcKind * MemoryModel.rcMetadata option

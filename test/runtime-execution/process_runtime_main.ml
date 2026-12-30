@@ -260,7 +260,8 @@ let memoryChecks () =
         (fun size ->
           check disabled "421" (fun ctx ->
               instructions
-                (ARM64EmitMemory.emitHeapAlloc ctx (LIR.Physical LIR.X19) size)
+                (ARM64EmitMemory.emitHeapAlloc ctx (LIR.Physical LIR.X19)
+                   (MemoryModel.singleOwner size))
               @ instructions
                   (ARM64EmitMemory.emitHeapStore ctx (LIR.Physical LIR.X19) 0
                      (LIR.Imm 42L) None)
@@ -331,7 +332,9 @@ let memoryChecks () =
               (ARM64EmitMemory.emitMappedFree ctx (LIR.Physical LIR.X19))))
     [ 8; 4096; 65536 ];
   check false "2" (fun ctx ->
-      instructions (ARM64EmitMemory.emitHeapAlloc ctx (LIR.Physical LIR.X19) 8)
+      instructions
+        (ARM64EmitMemory.emitHeapAlloc ctx (LIR.Physical LIR.X19)
+           (MemoryModel.singleOwner 8))
       @ instructions
           (ARM64EmitBuffers.emitStringConcat ctx (LIR.Physical LIR.X21)
              (LIR.StringSymbol "a") (LIR.StringSymbol "b") [])
@@ -342,9 +345,12 @@ let memoryChecks () =
       @ [ S.LDR (S.X0, S.X21, 0) ]
       @ print);
   check false "2" (fun ctx ->
-      instructions (ARM64EmitMemory.emitHeapAlloc ctx (LIR.Physical LIR.X19) 8)
+      instructions
+        (ARM64EmitMemory.emitHeapAlloc ctx (LIR.Physical LIR.X19)
+           (MemoryModel.singleOwner 8))
       @ instructions
-          (ARM64EmitMemory.emitHeapAlloc ctx (LIR.Physical LIR.X21) 8)
+          (ARM64EmitMemory.emitHeapAlloc ctx (LIR.Physical LIR.X21)
+             (MemoryModel.singleOwner 8))
       @ ARM64Operands.loadImmediate S.X20 0L
       @ instructions
           (ARM64EmitMemory.emitRawSlotInit ctx (LIR.Physical LIR.X19)
@@ -353,7 +359,9 @@ let memoryChecks () =
       @ [ S.LDR (S.X0, S.X21, 8) ]
       @ print);
   check false "9223372036854775807" (fun ctx ->
-      instructions (ARM64EmitMemory.emitHeapAlloc ctx (LIR.Physical LIR.X19) 8)
+      instructions
+        (ARM64EmitMemory.emitHeapAlloc ctx (LIR.Physical LIR.X19)
+           (MemoryModel.singleOwner 8))
       @ HeapAllocation.loadStringLiteralPointer S.X21 "static"
       @ ARM64Operands.loadImmediate S.X20 0L
       @ instructions
@@ -365,7 +373,8 @@ let memoryChecks () =
     (fun typ ->
       check false "1" (fun ctx ->
           instructions
-            (ARM64EmitMemory.emitHeapAlloc ctx (LIR.Physical LIR.X19) 8)
+            (ARM64EmitMemory.emitHeapAlloc ctx (LIR.Physical LIR.X19)
+               (MemoryModel.singleOwner 8))
           @ ARM64Operands.loadImmediate S.X21 1L
           @ ARM64Operands.loadImmediate S.X20 0L
           @ instructions
@@ -382,7 +391,9 @@ let memoryChecks () =
             Some (LIR.SemanticTypeMap.singleton AST.TString None);
         }
       in
-      instructions (ARM64EmitMemory.emitHeapAlloc ctx (LIR.Physical LIR.X19) 8)
+      instructions
+        (ARM64EmitMemory.emitHeapAlloc ctx (LIR.Physical LIR.X19)
+           (MemoryModel.singleOwner 8))
       @ instructions
           (ARM64EmitBuffers.emitStringConcat ctx (LIR.Physical LIR.X21)
              (LIR.StringSymbol "a") (LIR.StringSymbol "b") [])
@@ -497,7 +508,9 @@ let printingChecks () =
            [ ("Other", 0, None); ("Nullary", 7, None) ]
            false));
   check "Point { x = 42, name = hé😀 }\n"
-    (instructions (ARM64EmitMemory.emitHeapAlloc ctx (LIR.Physical LIR.X19) 16)
+    (instructions
+       (ARM64EmitMemory.emitHeapAlloc ctx (LIR.Physical LIR.X19)
+          (MemoryModel.singleOwner 16))
     @ instructions
         (ARM64EmitMemory.emitHeapStore ctx (LIR.Physical LIR.X19) 0
            (LIR.Imm 42L) None)
@@ -619,7 +632,9 @@ let listReferenceChecks () =
   in
   let total = ref 0 in
   let allocate reg size =
-    instructions (ARM64EmitMemory.emitHeapAlloc ctx (LIR.Physical reg) size)
+    instructions
+      (ARM64EmitMemory.emitHeapAlloc ctx (LIR.Physical reg)
+         (MemoryModel.singleOwner size))
   in
   let literal reg value = ARM64Operands.loadImmediate reg value in
   let print = S.ofARM64List (PrintValues.generatePrintInt64NoNewline target) in
@@ -761,7 +776,9 @@ let closureReferenceChecks () =
   in
   let total = ref 0 in
   let allocate reg size =
-    instructions (ARM64EmitMemory.emitHeapAlloc baseCtx (LIR.Physical reg) size)
+    instructions
+      (ARM64EmitMemory.emitHeapAlloc baseCtx (LIR.Physical reg)
+         (MemoryModel.singleOwner size))
   in
   let literal reg value = ARM64Operands.loadImmediate reg value in
   let fn reg name =
@@ -991,7 +1008,9 @@ let dictReferenceChecks () =
   in
   let total = ref 0 in
   let allocate reg size =
-    instructions (ARM64EmitMemory.emitHeapAlloc ctx (LIR.Physical reg) size)
+    instructions
+      (ARM64EmitMemory.emitHeapAlloc ctx (LIR.Physical reg)
+         (MemoryModel.singleOwner size))
   in
   let literal = ARM64Operands.loadImmediate in
   let dec = "dict-release-case" in
@@ -1335,7 +1354,9 @@ let rcEmissionChecks () =
   in
   let total = ref 0 in
   let allocate reg size =
-    instructions (ARM64EmitMemory.emitHeapAlloc baseCtx (LIR.Physical reg) size)
+    instructions
+      (ARM64EmitMemory.emitHeapAlloc baseCtx (LIR.Physical reg)
+         (MemoryModel.singleOwner size))
   in
   let literal = ARM64Operands.loadImmediate in
   let metadata plan =
@@ -1809,7 +1830,7 @@ let functionLoweringChecks () =
     [
       root
         [
-          LIR.HeapAlloc (reg, 8);
+          LIR.HeapAlloc (reg, MemoryModel.singleOwner 8);
           LIR.HeapStore (reg, 0, LIR.Imm 42L, Some AST.TInt64);
           LIR.HeapLoad (LIR.Physical LIR.X20, reg, 0);
           LIR.PrintInt64NoNewline (LIR.Physical LIR.X20);
@@ -1897,7 +1918,7 @@ let programPipelineChecks () =
         ] );
       ( "42",
         [
-          LIR.HeapAlloc (reg 0, 8);
+          LIR.HeapAlloc (reg 0, MemoryModel.singleOwner 8);
           LIR.HeapStore (reg 0, 0, LIR.Imm 42L, Some AST.TInt64);
           LIR.HeapLoad (reg 1, reg 0, 0);
           LIR.PrintInt64NoNewline (reg 1);
@@ -1909,7 +1930,7 @@ let programPipelineChecks () =
           LIR.PrintHeapStringNoNewline (reg 0);
         ] );
       ( "0",
-        [ LIR.HeapAlloc (reg 0, 200) ]
+        [ LIR.HeapAlloc (reg 0, MemoryModel.singleOwner 200) ]
         @ List.init 25 (fun index ->
             LIR.HeapStore (reg 0, index * 8, LIR.Imm 0L, Some AST.TString))
         @ [
@@ -3435,7 +3456,9 @@ let x64MemoryChecks () =
               let expected = if reuse && size < 256 then 2000 else 4096 in
               let body =
                 setup @ recycled
-                @ checked (E.emitHeapAlloc ctx (LIR.Physical physical) size)
+                @ checked
+                    (E.emitHeapAlloc ctx (LIR.Physical physical)
+                       (MemoryModel.singleOwner size))
                 @ [
                     X.MOV_reg (X.RBX, reg);
                     X.MOV_reg (X.RAX, reg);
@@ -4826,7 +4849,7 @@ let x64ProgramChecks () =
         ] );
       ( "42",
         [
-          LIR.HeapAlloc (reg 0, 8);
+          LIR.HeapAlloc (reg 0, MemoryModel.singleOwner 8);
           LIR.HeapStore (reg 0, 0, LIR.Imm 42L, Some AST.TInt64);
           LIR.HeapLoad (reg 1, reg 0, 0);
           LIR.PrintInt64NoNewline (reg 1);
@@ -4838,7 +4861,7 @@ let x64ProgramChecks () =
           LIR.PrintHeapStringNoNewline (reg 0);
         ] );
       ( "0",
-        [ LIR.HeapAlloc (reg 0, 200) ]
+        [ LIR.HeapAlloc (reg 0, MemoryModel.singleOwner 200) ]
         @ List.init 25 (fun index ->
             LIR.HeapStore (reg 0, index * 8, LIR.Imm 0L, Some AST.TString))
         @ [
@@ -4893,7 +4916,7 @@ let x64ProgramChecks () =
         ] );
       ( "42",
         [
-          LIR.HeapAlloc (reg 0, 8);
+          LIR.HeapAlloc (reg 0, MemoryModel.singleOwner 8);
           LIR.HeapStore (reg 0, 0, LIR.FuncAddr (AST.functionId 1L), None);
           LIR.RefCountInc (reg 0, 8, LIR.ClosureHeap, None);
           LIR.SaveRegs ([], []);

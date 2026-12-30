@@ -228,8 +228,16 @@ let prettyPrintMIRInstr functionNames instr =
   | MIR.ClosureTailCall (closure, args, _) ->
       let argStr = args |> commaSeparated prettyPrintMIROperand in
       "ClosureTailCall(" ^ prettyPrintMIROperand closure ^ ", [" ^ argStr ^ "])"
-  | MIR.HeapAlloc (dest, sizeBytes) ->
-      prettyPrintMIRVReg dest ^ " <- HeapAlloc(" ^ string_of_int sizeBytes ^ ")"
+  | MIR.HeapAlloc (dest, allocation) -> (
+      prettyPrintMIRVReg dest ^ " <- "
+      ^
+      match allocation with
+      | MemoryModel.Counted (size, 1) -> Printf.sprintf "HeapAlloc(%d)" size
+      | MemoryModel.Counted (size, count) ->
+          Printf.sprintf "HeapAlloc(%d, %d)" size count
+      | MemoryModel.Uncounted size -> Printf.sprintf "UncountedAlloc(%d)" size)
+  | MIR.RecycleFixedBlock (addr, size) ->
+      Printf.sprintf "RecycleFixedBlock(%s, %d)" (prettyPrintMIRVReg addr) size
   | MIR.HeapStore (addr, offset, src, valueType) ->
       let baseText =
         "HeapStore(" ^ prettyPrintMIRVReg addr ^ ", " ^ string_of_int offset

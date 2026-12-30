@@ -21,7 +21,7 @@ let testCompactRecordFieldsStartAtOffsetZero () =
   let program =
     makeSimpleProgramWithRecords
       [
-        L.HeapAlloc (L.Physical L.X1, 16);
+        L.HeapAlloc (L.Physical L.X1, MemoryModel.singleOwner 16);
         L.HeapStore (L.Physical L.X1, 0, L.Imm 10L, None);
         L.HeapStore (L.Physical L.X1, 8, L.Imm 20L, None);
       ]

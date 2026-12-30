@@ -1,5 +1,6 @@
 (* NativePipeline.mli - Compile direct-call components callee-first. *)
 val compileMirToLir :
+  MIRKnownCounts.summaries ->
   Platform.arch ->
   SpecializationIdentity.FunctionSet.t ->
   MIROptimizationFacts.puritySummary FunctionIdMap.t ->
@@ -12,7 +13,9 @@ val compileMirToLir :
   AST_to_SSA.registries ->
   string ->
   MIR.program ->
-  ( LIR.functionDef list * (AST.semanticType * MIR.operand) FunctionIdMap.t,
+  ( LIR.functionDef list
+    * (AST.semanticType * MIR.operand) FunctionIdMap.t
+    * MIRKnownCounts.summaries,
     string )
   result
 

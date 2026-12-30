@@ -57,7 +57,7 @@ let hasSideEffects (instruction : instr) =
   | StringConcat _ -> true
   | CanonicalBufferEq _ -> false
   | RefCountInc _ -> true
-  | RefCountDec _ -> true
+  | RecycleFixedBlock _ | RefCountDec _ -> true
   | Print _ -> true
   | StdoutWrite _ -> true
   | RawAlloc _ -> true
@@ -445,7 +445,7 @@ let getInstrDest (instruction : instr) =
   | FloatToBits (dest, _) -> Some dest
   | HeapStore _ -> None
   | RefCountInc _ -> None
-  | RefCountDec _ -> None
+  | RecycleFixedBlock _ | RefCountDec _ -> None
   | Print _ -> None
   | StdoutWrite _ -> None
   | RawFree _ -> None
@@ -494,6 +494,7 @@ let foldInstrUses folder state (instruction : instr) =
   | HeapStore (addr, _, source, _) -> operand (folder state addr) source
   | HeapLoad (_, addr, _, _)
   | RefCountInc (addr, _, _, _)
+  | RecycleFixedBlock (addr, _)
   | RefCountDec (addr, _, _, _) ->
       folder state addr
   | StringConcat (_, first, second, remaining) ->

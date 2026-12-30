@@ -1,0 +1,39 @@
+// Count physical bytes between two live raw cells. The three fields own the
+// same point. Both blocks stay private even through a recursive reader.
+type CountPoint = { x: Int64, y: Int64 }
+type CountTriple = { a: CountPoint, b: CountPoint, c: CountPoint }
+let readTriple (t: CountTriple) (n: Int64) : Int64 = if n == 0s64 then t.a.x + t.b.y + t.c.x else readTriple(t, n - 1s64)
+let measureTriple (x: Int64) : Int64 = let before = __raw_alloc(8s64) in let p = CountPoint { x = x, y = 7s64 } in let t = CountTriple { a = p, b = p, c = p } in let v = readTriple(t, 2s64) in let after = __raw_alloc(8s64) in let bytes = __rawptr_to_word(after) - __rawptr_to_word(before) in let _ = __raw_free(after) in let _ = __raw_free(before) in bytes + v
+
+// 8-byte raw cell, 16-byte point and 24-byte triple, plus 3 + 7 + 3.
+measureTriple(3s64) = stdout="61\n" stderr="" isolated=true disable_opt_inline=true
+
+// Publishing a dynamic buffer through several fields exposes the count.
+// The surviving reference must become unique again after the owner dies.
+type CountTexts = { a: String, b: String, c: String }
+let freshText (s: String) : String = s + "!"
+let makeTexts (s: String) (same: Bool) : CountTexts = let x = freshText(s) in if same then CountTexts { a = x, b = x, c = x } else CountTexts { a = x, b = x, c = s + "?" }
+let textCount (s: String) : Int64 = __raw_get<Int64>((__string_to_rawptr(s)), 0s64)
+let inspectTexts (t: CountTexts) : Int64 = textCount(t.a)
+let firstText (s: String) (same: Bool) : String = let t = makeTexts(s, same) in t.a
+inspectTexts(makeTexts("a", true)) = stdout="3\n" stderr="" disable_opt_inline=true
+inspectTexts(makeTexts("a", false)) = stdout="2\n" stderr="" disable_opt_inline=true
+textCount(firstText("a", true)) = stdout="1\n" stderr="" disable_opt_inline=true
+textCount(firstText("a", false)) = stdout="1\n" stderr="" disable_opt_inline=true
+
+// A borrowed input can have external owners, including an immortal literal.
+let shareText (s: String) : CountTexts = CountTexts { a = s, b = s, c = s }
+let s = freshText("a") in let t = shareText(s) in let n = inspectTexts(t) in if s == t.c then n else -1s64 = stdout="4\n" stderr="" disable_opt_inline=true
+let t = shareText("literal") in t.a + t.b + t.c = stdout="literalliteralliteral\n" stderr="" disable_opt_inline=true
+
+// Returning a record publishes its children. The surviving point must stay
+// valid when the triple dies and another triple is allocated.
+let publishTriple (x: Int64) : CountTriple = let p = CountPoint { x = x, y = 7s64 } in CountTriple { a = p, b = p, c = p }
+let firstPoint (x: Int64) : CountPoint = let t = publishTriple(x) in t.a
+let p = firstPoint(4s64) in let t = publishTriple(9s64) in readTriple(t, 1s64) + p.x + p.y = stdout="36\n" stderr="" disable_opt_inline=true
+
+// A branch returning either a fresh buffer or an input cannot promise uniqueness.
+let conditionalText (s: String) (copy: Bool) : String = if copy then freshText(s) else s
+let conditionalTexts (s: String) (copy: Bool) : CountTexts = let x = conditionalText(s, copy) in CountTexts { a = x, b = x, c = x }
+let s = freshText("a") in let t = conditionalTexts(s, false) in let n = inspectTexts(t) in if s == t.c then n else -1s64 = stdout="4\n" stderr="" disable_opt_inline=true
+let s = freshText("a") in let t = conditionalTexts(s, true) in let n = inspectTexts(t) in if s == t.c then -1s64 else n = stdout="3\n" stderr="" disable_opt_inline=true

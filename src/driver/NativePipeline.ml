@@ -42,7 +42,7 @@ let elapsedDetail verbosity duration =
    functions through allocation and tree shaking, so each executable
    only unions metadata for its reachable compilation unit.
 *)
-let compileMirToLir arch knownEffectFree purity knownRemovable
+let compileMirToLir countSummaries arch knownEffectFree purity knownRemovable
     knownTypedConstants verbosity (options : compilerOptions) elapsed
     passTimingRecorder (registries : R.registries) stageSuffix
     (MIR.Program (functions, variants, records)) =
@@ -161,6 +161,15 @@ let compileMirToLir arch knownEffectFree purity knownRemovable
       MIR.Program (functions, variants, records)
     else optimizedProgram
   in
+  let optimizedProgram, countSummaries =
+    if options.disableMIROpt then (optimizedProgram, countSummaries)
+    else
+      let (MIR.Program (functions, variants, records)) = optimizedProgram in
+      let functions, counts =
+        MIRKnownCounts.optimizeBatch countSummaries functions
+      in
+      (MIR.Program (functions, variants, records), counts)
+  in
   let (MIR.Program (functions, mirVariants, mirRecords)) = optimizedProgram in
   let typedConstants =
     List.filter_map
@@ -237,7 +246,10 @@ let compileMirToLir arch knownEffectFree purity knownRemovable
   recordPassTiming passTimingRecorder "LIR Peephole" duration;
   elapsedDetail verbosity duration;
   (* Summarize finalized symbolic LIR once. The facts remain attached to functions through allocation and tree shaking. *)
-  Ok (List.map LIR.attachFunctionCodegenFacts optimized, typedConstants)
+  Ok
+    ( List.map LIR.attachFunctionCodegenFacts optimized,
+      typedConstants,
+      countSummaries )
 
 (* Allocate registers for one symbolic LIR function. *)
 let allocateRegistersForFunction arch recorder func =
@@ -338,6 +350,7 @@ let lowerToAllocatedLirWithKnownGroups ?contracts ?afterTailCalls
       in
       let scheduleStart = elapsed () in
       let components = CallGraphSchedule.calleeFirst mirFuncs in
+      let countSummaries = MIRKnownCounts.readers components in
       let expectedNodes = I.of_list (List.init (List.length mirFuncs) Fun.id) in
       let scheduledNodes =
         List.concat_map
@@ -441,13 +454,13 @@ let lowerToAllocatedLirWithKnownGroups ?contracts ?afterTailCalls
               (List.length directCalls) known unresolved));
       recordPassTiming passTimingRecorder "Call Graph Setup"
         (elapsed () -. graphSetupStart);
-      let compileComponent knownEffectFree purity knownRemovable
+      let compileComponent countSummaries knownEffectFree purity knownRemovable
           knownTypedConstants knownWrites catalog
           (group : CallGraphSchedule.component) =
-        let* lirFuncs, typedConstants =
-          compileMirToLir arch knownEffectFree purity knownRemovable
-            knownTypedConstants verbosity options elapsed passTimingRecorder
-            registries stageSuffix
+        let* lirFuncs, typedConstants, countSummaries =
+          compileMirToLir countSummaries arch knownEffectFree purity
+            knownRemovable knownTypedConstants verbosity options elapsed
+            passTimingRecorder registries stageSuffix
             (MIR.Program
                ( group.CallGraphSchedule.functions,
                  variantRegistry,
@@ -621,9 +634,9 @@ let lowerToAllocatedLirWithKnownGroups ?contracts ?afterTailCalls
         let duration = elapsed () -. allocStart in
         recordPassTiming passTimingRecorder "Register Allocation" duration;
         elapsedDetail verbosity duration;
-        Ok (allocated, typedConstants, callees)
+        Ok (allocated, typedConstants, callees, countSummaries)
       in
-      let rec compile knownPurity knownEffectFree knownRemovable
+      let rec compile countSummaries knownPurity knownEffectFree knownRemovable
           knownTypedConstants knownWrites published catalog visits remaining =
         match remaining with
         | [] ->
@@ -736,9 +749,9 @@ let lowerToAllocatedLirWithKnownGroups ?contracts ?afterTailCalls
               |> F.of_list
             in
             let knownPurity = FunctionIdMap.merge knownPurity purity in
-            let* allocated, typedConstants, callWrites =
-              compileComponent batchEffectFree knownPurity knownRemovable
-                knownTypedConstants knownWrites catalog group
+            let* allocated, typedConstants, callWrites, countSummaries =
+              compileComponent countSummaries batchEffectFree knownPurity
+                knownRemovable knownTypedConstants knownWrites catalog group
             in
             let visits =
               recordStages
@@ -825,7 +838,7 @@ let lowerToAllocatedLirWithKnownGroups ?contracts ?afterTailCalls
             let catalog = FunctionIdMap.merge catalog batchSummaries in
             let knownEffectFree = batchEffectFree in
             let knownRemovable = F.union newlyRemovable knownRemovable in
-            compile knownPurity knownEffectFree knownRemovable
+            compile countSummaries knownPurity knownEffectFree knownRemovable
               knownTypedConstants knownWrites published catalog visits rest
       in
       let initialFactsStart = elapsed () in
@@ -854,7 +867,7 @@ let lowerToAllocatedLirWithKnownGroups ?contracts ?afterTailCalls
       in
       recordPassTiming passTimingRecorder "Call Graph Initial Facts"
         (elapsed () -. initialFactsStart);
-      compile initialPurity initialRemovable initialRemovable
+      compile countSummaries initialPurity initialRemovable initialRemovable
         initialTypedConstants initialWrites FunctionIdMap.empty
         externalSummaries initialVisits components)
   in

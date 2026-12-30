@@ -362,7 +362,7 @@ let testStringLiteralHeapStorePreservesX3 () =
     makeSimpleProgram
       [
         Mov (Physical X3, Imm 123L);
-        HeapAlloc (Physical X4, 8);
+        HeapAlloc (Physical X4, MemoryModel.singleOwner 8);
         HeapStore (Physical X4, 0, StringSymbol "field", Some AST.TString);
         Mov (Physical X0, Reg (Physical X3));
         PrintInt64 (Physical X0);
@@ -383,7 +383,7 @@ let testRawSlotInitRetainsX12Value () =
   let program =
     makeSimpleProgram
       [
-        HeapAlloc (Physical X3, 8);
+        HeapAlloc (Physical X3, MemoryModel.singleOwner 8);
         HeapStore (Physical X3, 0, StringSymbol "owned", Some AST.TString);
         Mov (Physical X19, Imm 8L);
         RawAlloc (Physical X20, Physical X19);
@@ -965,7 +965,7 @@ let testDictRefCountDecStringCollisionKeysAndValues () =
         StringConcat (Physical X3, StringSymbol "value", StringSymbol "1", []);
         StringConcat (Physical X4, StringSymbol "key", StringSymbol "2", []);
         StringConcat (Physical X5, StringSymbol "value", StringSymbol "2", []);
-        HeapAlloc (Physical X6, 40);
+        HeapAlloc (Physical X6, MemoryModel.singleOwner 40);
         HeapStore (Physical X6, 0, Imm 2L, None);
         HeapStore (Physical X6, 8, Reg (Physical X2), Some AST.TString);
         HeapStore (Physical X6, 16, Reg (Physical X3), Some AST.TString);
@@ -994,25 +994,25 @@ let testDictRefCountDecStringCollisionKeysAndTupleListValues () =
       [
         StringConcat (Physical X2, StringSymbol "key", StringSymbol "1", []);
         StringConcat (Physical X3, StringSymbol "value", StringSymbol "1", []);
-        HeapAlloc (Physical X4, 8);
+        HeapAlloc (Physical X4, MemoryModel.singleOwner 8);
         HeapStore (Physical X4, 0, Imm 42L, None);
         Mov (Physical X5, Imm 2L);
         Orr (Physical X5, Physical X4, Physical X5);
-        HeapAlloc (Physical X6, 16);
+        HeapAlloc (Physical X6, MemoryModel.singleOwner 16);
         HeapStore (Physical X6, 0, Reg (Physical X3), Some AST.TString);
         HeapStore (Physical X6, 8, Reg (Physical X5), Some listType);
         Mov (Physical X19, Reg (Physical X6));
         Mov (Physical X20, Reg (Physical X2));
         StringConcat (Physical X2, StringSymbol "key", StringSymbol "2", []);
         StringConcat (Physical X3, StringSymbol "value", StringSymbol "2", []);
-        HeapAlloc (Physical X4, 8);
+        HeapAlloc (Physical X4, MemoryModel.singleOwner 8);
         HeapStore (Physical X4, 0, Imm 99L, None);
         Mov (Physical X5, Imm 2L);
         Orr (Physical X5, Physical X4, Physical X5);
-        HeapAlloc (Physical X6, 16);
+        HeapAlloc (Physical X6, MemoryModel.singleOwner 16);
         HeapStore (Physical X6, 0, Reg (Physical X3), Some AST.TString);
         HeapStore (Physical X6, 8, Reg (Physical X5), Some listType);
-        HeapAlloc (Physical X7, 40);
+        HeapAlloc (Physical X7, MemoryModel.singleOwner 40);
         HeapStore (Physical X7, 0, Imm 2L, None);
         HeapStore (Physical X7, 8, Reg (Physical X20), Some AST.TString);
         HeapStore (Physical X7, 16, Reg (Physical X19), Some tupleType);
@@ -1037,7 +1037,7 @@ let testTaggedListRefCountDecClosurePayloadInStdlibFunction () =
   let program =
     runInNamedFunction "Darklang.Stdlib.List.__mapHelper_i64_fn_i64_acc_fn_i64"
       [
-        HeapAlloc (Physical X2, 8);
+        HeapAlloc (Physical X2, MemoryModel.singleOwner 8);
         HeapStore
           ( Physical X2,
             0,
@@ -1045,7 +1045,7 @@ let testTaggedListRefCountDecClosurePayloadInStdlibFunction () =
               (TestIds.functionIdForName
                  "Darklang.Stdlib.List.__mapHelper_i64_fn_i64_acc_fn_i64"),
             None );
-        HeapAlloc (Physical X3, 8);
+        HeapAlloc (Physical X3, MemoryModel.singleOwner 8);
         HeapStore (Physical X3, 0, Reg (Physical X2), Some closureType);
         Mov (Physical X4, Imm 2L);
         Orr (Physical X4, Physical X3, Physical X4);
@@ -1080,10 +1080,10 @@ let testClosureRefCountDecPreservesLiveArgumentClosures () =
   let main =
     makeSimpleProgram
       [
-        HeapAlloc (Physical X5, 16);
+        HeapAlloc (Physical X5, MemoryModel.singleOwner 16);
         HeapStore (Physical X5, 0, FuncAddr first.LIR.id, None);
         HeapStore (Physical X5, 8, Imm 11L, None);
-        HeapAlloc (Physical X7, 16);
+        HeapAlloc (Physical X7, MemoryModel.singleOwner 16);
         HeapStore (Physical X7, 0, FuncAddr second.LIR.id, None);
         HeapStore (Physical X7, 8, Imm 22L, None);
         RefCountDec (Physical X7, 16, ClosureHeap, Some (rcMetadata closureType));
@@ -1125,7 +1125,7 @@ let testClosureRefCountDecMixedSumCaptureUsesVariantDispatch () =
   let main =
     makeSimpleProgram
       [
-        HeapAlloc (Physical X4, 16);
+        HeapAlloc (Physical X4, MemoryModel.singleOwner 16);
         HeapStore
           ( Physical X4,
             0,
@@ -1271,10 +1271,10 @@ let runThreeFieldCase fixture (name, fields) =
   let suffix =
     if isSum then
       [
-        HeapAlloc (Physical X6, 16);
+        HeapAlloc (Physical X6, MemoryModel.singleOwner 16);
         HeapStore (Physical X6, 0, Imm 0L, None);
         HeapStore (Physical X6, 8, Reg (Physical X5), Some payloadType);
-        HeapAlloc (Physical X7, 8);
+        HeapAlloc (Physical X7, MemoryModel.singleOwner 8);
         HeapStore (Physical X7, 0, Reg (Physical X6), Some valueType);
         Mov (Physical X8, Imm 2L);
         Orr (Physical X8, Physical X7, Physical X8);
@@ -1283,7 +1283,7 @@ let runThreeFieldCase fixture (name, fields) =
       ]
     else
       [
-        HeapAlloc (Physical X6, 8);
+        HeapAlloc (Physical X6, MemoryModel.singleOwner 8);
         HeapStore (Physical X6, 0, Reg (Physical X5), Some payloadType);
         Mov (Physical X7, Imm 2L);
         Orr (Physical X7, Physical X6, Physical X7);
@@ -1293,7 +1293,9 @@ let runThreeFieldCase fixture (name, fields) =
   in
   let program =
     makeSimpleProgramWithRecords
-      (allocs @ [ HeapAlloc (Physical X5, 24) ] @ stores @ suffix)
+      (allocs
+      @ [ HeapAlloc (Physical X5, MemoryModel.singleOwner 24) ]
+      @ stores @ suffix)
       Ret records
   in
   let* _, _, stderr = runLIRProgramFullWithOptions program true in
@@ -1313,10 +1315,10 @@ let runTuple2Case sum (name, nestedType, setup, stores) =
   let first = HeapStore (Physical X5, 0, Imm (if sum then 0L else 42L), None) in
   let suffix =
     [
-      HeapAlloc (Physical X5, 16);
+      HeapAlloc (Physical X5, MemoryModel.singleOwner 16);
       first;
       HeapStore (Physical X5, 8, Reg (Physical X4), Some nestedType);
-      HeapAlloc (Physical X6, 8);
+      HeapAlloc (Physical X6, MemoryModel.singleOwner 8);
       HeapStore (Physical X6, 0, Reg (Physical X5), Some valueType);
       Mov (Physical X7, Imm 2L);
       Orr (Physical X7, Physical X6, Physical X7);
@@ -1326,7 +1328,9 @@ let runTuple2Case sum (name, nestedType, setup, stores) =
   in
   let program =
     makeSimpleProgram
-      (setup @ [ HeapAlloc (Physical X4, 16) ] @ stores @ suffix)
+      (setup
+      @ [ HeapAlloc (Physical X4, MemoryModel.singleOwner 16) ]
+      @ stores @ suffix)
       Ret
   in
   let* _, _, stderr = runLIRProgramFullWithOptions program true in

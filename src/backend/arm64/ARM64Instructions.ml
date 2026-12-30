@@ -119,8 +119,8 @@ let rec convertInstr (ctx : codeGenContext) (instr : LIR.instr) :
       ARM64EmitFloatingPoint.emitFloatToInt64 ctx dest src
   | LIR.GpToFp (dest, src) -> ARM64EmitInteger.emitGpToFp ctx dest src
   | LIR.FpToGp (dest, src) -> ARM64EmitFloatingPoint.emitFpToGp ctx dest src
-  | LIR.HeapAlloc (dest, sizeBytes) ->
-      ARM64EmitMemory.emitHeapAlloc ctx dest sizeBytes
+  | LIR.HeapAlloc (dest, layout) ->
+      ARM64EmitMemory.emitHeapAlloc ctx dest layout
   | LIR.HeapStore (addr, offset, src, valueType) ->
       ARM64EmitMemory.emitHeapStore ctx addr offset src valueType
   | LIR.FloatHeapLoad (dest, addr, offset) ->

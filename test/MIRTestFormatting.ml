@@ -246,8 +246,14 @@ and instr (value : MIR.instr) =
           list (fun value -> operand value) field1;
           list (fun value -> StructuralFormat.semanticValue value) field2;
         ]
-  | MIR.HeapAlloc (field0, field1) ->
-      union "Instr" "HeapAlloc" [ vReg field0; int32 field1 ]
+  | MIR.HeapAlloc (dest, MemoryModel.Counted (size, 1)) ->
+      union "Instr" "HeapAlloc" [ vReg dest; int32 size ]
+  | MIR.HeapAlloc (dest, MemoryModel.Counted (size, count)) ->
+      union "Instr" "HeapAlloc" [ vReg dest; int32 size; int32 count ]
+  | MIR.HeapAlloc (dest, MemoryModel.Uncounted size) ->
+      union "Instr" "UncountedAlloc" [ vReg dest; int32 size ]
+  | MIR.RecycleFixedBlock (addr, size) ->
+      union "Instr" "RecycleFixedBlock" [ vReg addr; int32 size ]
   | MIR.HeapStore (field0, field1, field2, field3) ->
       union "Instr" "HeapStore"
         [

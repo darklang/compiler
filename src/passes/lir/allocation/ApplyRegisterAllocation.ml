@@ -664,9 +664,9 @@ let applyOne arch mapping instr =
         | _ -> []
       in
       [ instr ] @ storeInstrs
-  | LIR.HeapAlloc (dest, size) ->
+  | LIR.HeapAlloc (dest, layout) ->
       let destReg, destAlloc = applyToReg mapping dest in
-      let allocInstr = LIR.HeapAlloc (destReg, size) in
+      let allocInstr = LIR.HeapAlloc (destReg, layout) in
       let storeInstrs =
         match destAlloc with
         | Some (StackSlot offset) ->

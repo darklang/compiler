@@ -885,7 +885,7 @@ let simpleCExprInstrs builder tempId destReg destType cexpr =
       [ MIR.IndirectCall (destReg, funcOp, ops, types, typ) ]
   | ANF.ClosureAlloc (name, captures) ->
       let size = mulInt (addInt 1 (List.length captures)) 8 in
-      let alloc = MIR.HeapAlloc (destReg, size) in
+      let alloc = MIR.HeapAlloc (destReg, MemoryModel.singleOwner size) in
       let storeFunc = MIR.HeapStore (destReg, 0, MIR.FuncAddr name, None) in
       let+ stores =
         ResultList.sequenceResults
@@ -931,7 +931,10 @@ let simpleCExprInstrs builder tempId destReg destType cexpr =
       let+ ops = arguments args in
       [ MIR.ClosureTailCall (closureOp, ops, types) ]
   | ANF.TupleAlloc elems ->
-      let alloc = MIR.HeapAlloc (destReg, mulInt (List.length elems) 8) in
+      let alloc =
+        MIR.HeapAlloc
+          (destReg, MemoryModel.singleOwner (mulInt (List.length elems) 8))
+      in
       let+ stores = storeFields elems in
       alloc :: stores
   | ANF.TupleGet (tuple, index) -> (
@@ -953,7 +956,10 @@ let simpleCExprInstrs builder tempId destReg destType cexpr =
             | ANF.IntLiteral n -> ANF.sizedIntToString n
             | _ -> "literal"))
   | ANF.RecordAlloc (_, fields) | ANF.RecordClone (_, _, fields) ->
-      let alloc = MIR.HeapAlloc (destReg, mulInt (List.length fields) 8) in
+      let alloc =
+        MIR.HeapAlloc
+          (destReg, MemoryModel.singleOwner (mulInt (List.length fields) 8))
+      in
       let+ stores = storeFields fields in
       alloc :: stores
   | ANF.RecordReuse (_, desc, record, fields) -> (
