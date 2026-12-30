@@ -598,7 +598,7 @@ let fRegWriteDest instr =
   | FSqrt (dest, _)
   | Int64ToFloat (dest, _)
   | GpToFp (dest, _)
-  | X64FloatHeapLoad (dest, _, _) -> Some dest
+  | FloatHeapLoad (dest, _, _) -> Some dest
   | _ -> None
 
 let clobbersFRegs instr =
@@ -833,7 +833,7 @@ let foldRegUses folder state instr =
   | Uxtw (_, src)
   | PrintHeapString src
   | HeapLoad (_, src, _)
-  | X64FloatHeapLoad (_, src, _)
+  | FloatHeapLoad (_, src, _)
   | RefCountInc (src, _, _, _)
   | RefCountDec (src, _, _, _) ->
       folder state src

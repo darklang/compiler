@@ -10,10 +10,10 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "4635e1340878d76e8625ddea643585651f10892e3c57fcb7c05ce159852ac545",
-  "generated_at": "2026-12-29T23:32:28+00:00",
+  "generated_at": "2026-12-30T06:31:22+00:00",
   "compiler": {
-    "commit": "ae2604cf7d684f477a55b23d55b77483ec378e49",
-    "subject": "Use public indexed list updates in two benchmarks"
+    "commit": "909b27b5e9411993c21c83aa4680ed3b24a04a68",
+    "subject": "Use the internal float bit constructor in layout checks"
   },
   "benchmarks": [
     {
@@ -26,7 +26,7 @@
     },
     {
       "name": "collatz",
-      "instructions": 70189828
+      "instructions": 55830260
     },
     {
       "name": "edigits",
@@ -42,11 +42,11 @@
     },
     {
       "name": "fasta",
-      "instructions": 4927476
+      "instructions": 4876814
     },
     {
       "name": "fft",
-      "instructions": 1573681
+      "instructions": 1572401
     },
     {
       "name": "fib",
@@ -54,7 +54,7 @@
     },
     {
       "name": "huffman",
-      "instructions": 60516640
+      "instructions": 59976537
     },
     {
       "name": "leibniz",
@@ -66,7 +66,7 @@
     },
     {
       "name": "matmul",
-      "instructions": 11378736
+      "instructions": 10106573
     },
     {
       "name": "merkletrees",
@@ -74,11 +74,11 @@
     },
     {
       "name": "myers_diff",
-      "instructions": 1185098
+      "instructions": 1129163
     },
     {
       "name": "nbody",
-      "instructions": 10742906
+      "instructions": 10392772
     },
     {
       "name": "nqueen",
@@ -86,7 +86,7 @@
     },
     {
       "name": "nsieve",
-      "instructions": 27093799
+      "instructions": 26322558
     },
     {
       "name": "pisum",
@@ -102,7 +102,7 @@
     },
     {
       "name": "raytracer",
-      "instructions": 29489677
+      "instructions": 28207559
     },
     {
       "name": "regex_lite",
@@ -110,7 +110,7 @@
     },
     {
       "name": "spectral_norm",
-      "instructions": 52774625
+      "instructions": 51129825
     },
     {
       "name": "string_equality",
@@ -126,11 +126,11 @@
     },
     {
       "name": "tinytemplate",
-      "instructions": 37858589
+      "instructions": 37858468
     },
     {
       "name": "warden",
-      "instructions": 314404
+      "instructions": 309144
     }
   ]
 }

@@ -79,7 +79,7 @@ let translateInstr os comparisonContext (ctx : X64CodeGenTypes.funcCtx) instr =
       X64EmitMemory.emitHeapAlloc ctx dest sizeBytes
   | LIR.HeapStore (addr, offset, src, _) ->
       X64EmitMemory.emitHeapStore ctx addr offset src
-  | LIR.X64FloatHeapLoad (dest, addr, offset) ->
+  | LIR.FloatHeapLoad (dest, addr, offset) ->
       X64EmitMemory.emitFloatHeapLoad dest addr offset
   | LIR.HeapLoad (dest, addr, offset) ->
       X64EmitMemory.emitHeapLoad ctx dest addr offset

@@ -145,7 +145,7 @@ let instructionWrites calleeWrites instr =
   | LIR.FSqrt (dest, _)
   | LIR.Int64ToFloat (dest, _)
   | LIR.GpToFp (dest, _)
-  | LIR.X64FloatHeapLoad (dest, _, _) ->
+  | LIR.FloatHeapLoad (dest, _, _) ->
       writeFloat dest
   | LIR.FloatToInt64 (dest, _) | LIR.FpToGp (dest, _) | LIR.HeapLoad (dest, _, _)
     ->

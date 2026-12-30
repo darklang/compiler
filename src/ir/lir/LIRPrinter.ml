@@ -500,8 +500,8 @@ let prettyPrintLIRInstr functionNames instr =
   | LIR.FloatToInt64 (dest, src) ->
       prettyPrintLIRReg dest ^ " <- FloatToInt64(" ^ prettyPrintLIRFReg src
       ^ ")"
-  | LIR.X64FloatHeapLoad (dest, addr, offset) ->
-      prettyPrintLIRFReg dest ^ " <- X64FloatHeapLoad(" ^ prettyPrintLIRReg addr
+  | LIR.FloatHeapLoad (dest, addr, offset) ->
+      prettyPrintLIRFReg dest ^ " <- FloatHeapLoad(" ^ prettyPrintLIRReg addr
       ^ ", " ^ string_of_int offset ^ ")"
   | LIR.GpToFp (dest, src) ->
       prettyPrintLIRFReg dest ^ " <- GpToFp(" ^ prettyPrintLIRReg src ^ ")"

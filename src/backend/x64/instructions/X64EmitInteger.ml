@@ -132,16 +132,17 @@ let emitAdd (ctx : X64CodeGenTypes.funcCtx)
                 in
                 Ok (setup @ [ X.ADD_imm (destReg, Int64.to_int32 value) ])
           | LIR.Imm value ->
+              let setup =
+                if destReg <> leftReg then [ X.MOV_reg (destReg, leftReg) ]
+                else []
+              in
               if destReg = scratch then
-                (*  dest is R11: can't use scratch for imm. Use PUSH/POP RCX. *)
+                (* Copy the left operand before borrowing RCX for the
+                   immediate, since the left operand can be in RCX. *)
                 Ok
-                  ([ X.PUSH X.RCX ] @ loadImm64 X.RCX value
+                  ([ X.PUSH X.RCX ] @ setup @ loadImm64 X.RCX value
                   @ [ X.ADD_reg (destReg, X.RCX); X.POP X.RCX ])
               else
-                let setup =
-                  if destReg <> leftReg then [ X.MOV_reg (destReg, leftReg) ]
-                  else []
-                in
                 Ok
                   (setup @ loadImm64 scratch value
                   @ [ X.ADD_reg (destReg, scratch) ])
@@ -199,15 +200,15 @@ let emitSub (ctx : X64CodeGenTypes.funcCtx) (dest : LIR.reg) (left : LIR.reg)
               in
               Ok (setup @ [ X.SUB_imm (destReg, Int64.to_int32 value) ])
           | LIR.Imm value ->
+              let setup =
+                if destReg <> leftReg then [ X.MOV_reg (destReg, leftReg) ]
+                else []
+              in
               if destReg = scratch then
                 Ok
-                  ([ X.PUSH X.RCX ] @ loadImm64 X.RCX value
+                  ([ X.PUSH X.RCX ] @ setup @ loadImm64 X.RCX value
                   @ [ X.SUB_reg (destReg, X.RCX); X.POP X.RCX ])
               else
-                let setup =
-                  if destReg <> leftReg then [ X.MOV_reg (destReg, leftReg) ]
-                  else []
-                in
                 Ok
                   (setup @ loadImm64 scratch value
                   @ [ X.SUB_reg (destReg, scratch) ])

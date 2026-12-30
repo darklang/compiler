@@ -638,9 +638,9 @@ let applyOne arch mapping instr =
   | LIR.Int64ToFloat (dest, src) ->
       let srcReg, srcLoads = loadSpilled mapping src LIR.X12 in
       srcLoads @ [ LIR.Int64ToFloat (dest, srcReg) ]
-  | LIR.X64FloatHeapLoad (dest, addr, offset) ->
+  | LIR.FloatHeapLoad (dest, addr, offset) ->
       let addrReg, loads = loadSpilled mapping addr LIR.X12 in
-      loads @ [ LIR.X64FloatHeapLoad (dest, addrReg, offset) ]
+      loads @ [ LIR.FloatHeapLoad (dest, addrReg, offset) ]
   | LIR.GpToFp (dest, src) ->
       let srcReg, srcLoads = loadSpilled mapping src LIR.X12 in
       srcLoads @ [ LIR.GpToFp (dest, srcReg) ]

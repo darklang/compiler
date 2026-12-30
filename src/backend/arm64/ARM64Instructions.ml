@@ -123,8 +123,8 @@ let rec convertInstr (ctx : codeGenContext) (instr : LIR.instr) :
       ARM64EmitMemory.emitHeapAlloc ctx dest sizeBytes
   | LIR.HeapStore (addr, offset, src, valueType) ->
       ARM64EmitMemory.emitHeapStore ctx addr offset src valueType
-  | LIR.X64FloatHeapLoad _ ->
-      Crash.crash "x64 float heap load reached ARM64 instruction emission"
+  | LIR.FloatHeapLoad (dest, addr, offset) ->
+      ARM64EmitMemory.emitFloatHeapLoad dest addr offset
   | LIR.HeapLoad (dest, addr, offset) ->
       ARM64EmitMemory.emitHeapLoad ctx dest addr offset
   | LIR.RefCountInc (addr, payloadSize, kind, _) ->

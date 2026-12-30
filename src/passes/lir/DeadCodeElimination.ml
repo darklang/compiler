@@ -31,7 +31,7 @@ let addCallsFromInstr functionIds instr calls =
   | LIR.Store _ -> calls
   | LIR.Add (_, _, right) | LIR.Sub (_, _, right) | LIR.Cmp (_, right) ->
       addCallFromOperand right calls
-  | LIR.X64Rem _ | LIR.X64FloatHeapLoad _ -> calls
+  | LIR.X64Rem _ | LIR.FloatHeapLoad _ -> calls
   | LIR.Mul _ | LIR.Sdiv _ | LIR.Udiv _ | LIR.Msub _ | LIR.Madd _ | LIR.Cset _
   | LIR.Select _ | LIR.And _ | LIR.And_imm _ | LIR.Orr _ | LIR.Eor _ | LIR.Lsl _
   | LIR.Lsr _ | LIR.Asr _ | LIR.Lsl_imm _ | LIR.Lsr_imm _ | LIR.Asr_imm _

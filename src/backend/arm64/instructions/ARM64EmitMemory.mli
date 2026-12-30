@@ -19,6 +19,9 @@ val emitHeapLoad :
   int ->
   (Symbolic.instr list, string) result
 
+val emitFloatHeapLoad :
+  LIR.fReg -> LIR.reg -> int -> (Symbolic.instr list, string) result
+
 val emitMappedAlloc :
   ARM64CodeGenTypes.codeGenContext ->
   LIR.reg ->

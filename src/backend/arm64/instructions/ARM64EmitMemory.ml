@@ -183,6 +183,12 @@ let emitHeapLoad (_ctx : codeGenContext) (dest : LIR.reg) (addr : LIR.reg)
       |> Result.map (fun addrReg ->
           [ Symbolic.LDR (destReg, addrReg, int16 offset) ]))
 
+let emitFloatHeapLoad dest addr offset =
+  lirFRegToARM64FReg dest
+  |> bind (fun destReg ->
+      lirRegToARM64Reg addr
+      |> Result.map (fun addrReg -> [ Symbolic.LDR_fp (destReg, addrReg, offset) ]))
+
 (*
    The mapping length lives before the returned, word-aligned
    payload. Preserve it across the syscall, not in a volatile reg.
