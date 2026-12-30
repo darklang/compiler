@@ -405,7 +405,11 @@ let resolveSpecializedTraits symbols body =
             ))
     body
 
-let specializeFromSpecs symbols definitions initial =
+(* A completed instance already has a checked, lowered body in the enclosing
+   unit. Stop at it when following both roots and transitive requests. *)
+let specializeFromSpecs ?(available = SM.empty) symbols definitions initial =
+  let missing = SS.filter (fun key -> not (SM.mem key available)) in
+  let initial = missing initial in
   let* () =
     SpecializationGrowth.check definitions
       (fun (artifact : S.genericFunctionArtifact) ->
@@ -475,10 +479,10 @@ let specializeFromSpecs symbols definitions initial =
                        symbols ))
              (Ok ([], SS.empty, registry, externalSpecs, symbols))
       in
-      iterate pending (SS.union processed fresh) (newFunctions @ functions)
-        registry externalSpecs symbols
+      iterate (missing pending) (SS.union processed fresh)
+        (newFunctions @ functions) registry externalSpecs symbols
   in
-  iterate initial SS.empty [] SM.empty SS.empty symbols
+  iterate initial SS.empty [] available SS.empty symbols
 
 let isIntrinsicTypeAppName = function
   | "__raw_get" | "__raw_take" | "__raw_slot_init" | "__stream_to_rawptr"
@@ -1074,7 +1078,8 @@ let replaceTypeAppsInProgramWithRegistry registry program =
       tops
     |> List.fold_left SS.union SS.empty
   in
-  let names = SM.bindings registry |> List.map snd |> Names.of_list in
+  (* The registry includes every inherited specialization. Only this program's
+     type applications and generic references need names in its symbols. *)
   let names =
     SS.fold
       (fun ((name, types) as spec) names ->
@@ -1095,7 +1100,7 @@ let replaceTypeAppsInProgramWithRegistry registry program =
               isIntrinsicTypeAppName name || S.isGenericKeyIntrinsicName name
             then Names.add (S.specName name types) names
             else names)
-      specs names
+      specs Names.empty
   in
   let symbols =
     Names.fold
@@ -1130,17 +1135,18 @@ let collectInitialMonomorphizationSpecs program =
     | _ -> SS.empty)
   |> List.fold_left SS.union SS.empty
 
-let registryWithExternalSpecs (specialization : S.specializationResult) =
+(* External names can resolve calls but do not claim a compiled body. *)
+let registryWithExternalSpecs registry externalSpecs =
   SS.fold
     (fun (name, types) registry ->
       SM.add (name, types) (S.specName name types) registry)
-    specialization.S.externalSpecs specialization.S.specRegistry
+    externalSpecs registry
 
-let monomorphizeWithGenericFuncDefs ?prepare definitions program =
+let monomorphizeWithGenericFuncDefs ?prepare ~available definitions program =
   let program = StaticCallReduction.reduce definitions program in
   let specs = collectInitialMonomorphizationSpecs program in
   let* specialization =
-    specializeFromSpecs (C.programSymbols program) definitions specs
+    specializeFromSpecs ~available (C.programSymbols program) definitions specs
   in
   let symbols, functions =
     S.importSpecializedFunctions specialization.S.symbols
@@ -1151,24 +1157,25 @@ let monomorphizeWithGenericFuncDefs ?prepare definitions program =
     @ C.programTopLevels program
   in
   let program = C.programFromCheckedParts (symbols, tops) in
-  let registry = registryWithExternalSpecs specialization in
-  let rec close registry program =
+  let rec close registry externalSpecs program =
     let program =
       match prepare with None -> program | Some prepare -> prepare program
     in
     let missing =
       SS.filter
-        (fun spec -> not (SM.mem spec registry))
+        (fun spec -> not (SM.mem spec registry || SS.mem spec externalSpecs))
         (collectInitialMonomorphizationSpecs program)
     in
     if Option.is_none prepare || SS.is_empty missing then
-      replaceTypeAppsInProgramWithRegistry registry program
+      let replacements = registryWithExternalSpecs registry externalSpecs in
+      let* program =
+        replaceTypeAppsInProgramWithRegistry replacements program
+      in
+      Ok (program, registry)
     else
       let* specialization =
-        specializeFromSpecs (C.programSymbols program) definitions missing
-      in
-      let registry =
-        SM.fold SM.add (registryWithExternalSpecs specialization) registry
+        specializeFromSpecs ~available:registry (C.programSymbols program)
+          definitions missing
       in
       let symbols, functions =
         S.importSpecializedFunctions specialization.S.symbols
@@ -1188,11 +1195,12 @@ let monomorphizeWithGenericFuncDefs ?prepare definitions program =
             else Some (C.FunctionDef func))
           functions
       in
-      close registry
+      close specialization.S.specRegistry
+        (SS.union externalSpecs specialization.S.externalSpecs)
         (C.programFromCheckedParts
            (symbols, added @ C.programTopLevels program))
   in
-  close registry program
+  close specialization.S.specRegistry specialization.S.externalSpecs program
 
 (*
    Check if a program needs lambda lowering (lambda inlining + lifting)

@@ -25,7 +25,6 @@ val collectLocalSpecs :
 type monomorphizationMode =
   | Monomorphize of SpecializationIdentity.genericFuncDefs option
   | ReplaceTypeApps of SpecializationIdentity.specRegistry
-  | SpecializeLocalAndReplace of SpecializationIdentity.specRegistry
 
 val importInheritedValues :
   CompilerOptions.passTimingRecorder option ->
@@ -37,6 +36,7 @@ val materializeProgramValues : CheckedAST.program -> CheckedAST.program
 
 val prepareProgramForSSA :
   ?prepare:(CheckedAST.program -> CheckedAST.program) ->
+  available:SpecializationIdentity.specRegistry ->
   monomorphizationMode ->
   TypeRegistries.typeRegistry ->
   LiftFunctions.variantCatalog ->
@@ -64,9 +64,10 @@ val prepareDiagnosticRenderers :
   (string -> bool) ->
   SpecializationIdentity.specRegistry ->
   CheckedAST.program ->
-  (CheckedAST.program, string) result
+  (CheckedAST.program * SpecializationIdentity.specRegistry, string) result
 
 type declarationConversion = {
+  specRegistry : SpecializationIdentity.specRegistry;
   symbols : CheckedAST.symbols;
   functions : SSAANF.functionDef list;
   registries : AST_to_SSA.registries;

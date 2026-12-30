@@ -265,8 +265,8 @@ let checkedGeneratedFunction variants typeReg symbols func =
   | Ok result -> result
   | Error error -> Crash.crash error
 
-let materializeEqHelpersInTopLevelsWithIndexedSums symbols aliases typeReg
-    variants indexedSums topLevels =
+let materializeEqHelpersInTopLevelsWithIndexedSums ?(isCompiled = fun _ -> false)
+    symbols aliases typeReg variants indexedSums topLevels =
   let concrete =
     List.filter_map
       (function
@@ -337,7 +337,8 @@ let materializeEqHelpersInTopLevelsWithIndexedSums symbols aliases typeReg
             validation)
     |> M.bindings |> List.map snd
     |> List.filter (fun (func : AST.functionDef) ->
-        not (Names.mem func.AST.name existing))
+        not
+          (Names.mem func.AST.name existing || isCompiled func.AST.name))
   in
   let helpers, symbols =
     List.fold_left

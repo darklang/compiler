@@ -6,7 +6,6 @@ module X = CompilationContexts
 module P = SourcePreparation
 module M = StringOrder.Map
 module S = StringOrder.Set
-module K = SpecializationIdentity.SpecMap
 module F = SpecializationIdentity.FunctionSet
 module Specs = SpecializationIdentity.SpecSet
 
@@ -159,6 +158,31 @@ let prepareChecked ~progress kind recorder darkInternals
     |> M.of_list
   in
   let launch, launchInit = launchFacts ssa in
+  (* Publish only concrete instances supplied by this library. Full programs
+     need their SSA before the library's conservative inlining pass. *)
+  let specializations =
+    SpecializationIdentity.SpecMap.filter
+      (fun _ name -> M.mem name ids)
+      conversion.P.specRegistry
+  in
+  let specializationBodies =
+    SpecializationIdentity.SpecMap.fold
+      (fun _ name bodies ->
+        match M.find_opt name ssaMap with
+        | None -> bodies
+        | Some func -> FunctionIdMap.add func.SSAANF.id func bodies)
+      specializations FunctionIdMap.empty
+  in
+  (* Keep the optimizer's dependency boundary even when the equality
+     helper itself is supplied by the library instead of the local unit. *)
+  let equalityDependencies =
+    M.fold
+      (fun name (func : SSAANF.functionDef) ids ->
+        if String.starts_with ~prefix:"__dark_eq_" name then
+          SSACallGraph.addReferences func ids
+        else ids)
+      ssaMap F.empty
+  in
   let ssaMap = if testParts then ssaMap else M.empty in
   let definitionNames = definitionNames typed in
   let typed =
@@ -170,8 +194,8 @@ let prepareChecked ~progress kind recorder darkInternals
   in
   let lower target =
     let context =
-      X.buildContext target symbols env values generic K.empty registries names
-        returns
+      X.buildContext target symbols env values generic specializations
+        registries names returns
       |> X.includeCompiledFunctions (functions @ workers)
     in
     let context = { context with X.writtenEnvironment } in
@@ -200,6 +224,8 @@ let prepareChecked ~progress kind recorder darkInternals
         arm64Writes = X.overlayWrites FunctionIdMap.empty summaries summaries;
         callGraphSummaries = summaries;
         stdlibCallGraph = callGraph;
+        specializationBodies;
+        equalityDependencies;
         stdlibSsaFunctions = ssaMap;
         stdlibFunctionIds = ids;
         stdlibDefinitionNames = definitionNames;
@@ -251,6 +277,12 @@ let forLocalTests (library : X.stdlibResult) =
 (* Build stdlib specializations for a spec set and merge them into the stdlib result. *)
 let buildStdlibSpecializations (stdlib : X.stdlibResult) specs externalTypes
     externalVariants externalSymbols recorder =
+  let available = stdlib.X.context.X.specRegistry in
+  let specs =
+    Specs.filter
+      (fun key -> not (SpecializationIdentity.SpecMap.mem key available))
+      specs
+  in
   if Specs.is_empty specs then Ok stdlib
   else
     let base = stdlib.X.context in
@@ -278,12 +310,10 @@ let buildStdlibSpecializations (stdlib : X.stdlibResult) specs externalTypes
         symbols
     in
     let* specialization =
-      Monomorphization.specializeFromSpecs symbols base.X.genericFuncDefs specs
+      Monomorphization.specializeFromSpecs ~available symbols
+        base.X.genericFuncDefs specs
     in
-    let initialSpecs =
-      P.mergeSpecRegistries base.X.specRegistry
-        specialization.SpecializationIdentity.specRegistry
-    in
+    let initialSpecs = specialization.SpecializationIdentity.specRegistry in
     let existing name = M.mem name stdlib.X.stdlibFunctionIds in
     let newFunctions =
       List.filter
@@ -299,64 +329,6 @@ let buildStdlibSpecializations (stdlib : X.stdlibResult) specs externalTypes
         SpecializationIdentity.importSpecializedFunctions
           specialization.SpecializationIdentity.symbols newFunctions
       in
-      let symbols, initialTops =
-        List.fold_left
-          (fun (symbols, all) func ->
-            let symbols, tops =
-              CheckedMaterializeHelpers.materializeEqHelpersInTopLevels symbols
-                env.Types.aliasReg types variants
-                [ CheckedAST.FunctionDef func ]
-            in
-            (symbols, tops :: all))
-          (symbols, []) functions
-      in
-      let initialFunctions =
-        List.rev initialTops |> List.concat
-        |> List.filter_map (function
-          | CheckedAST.FunctionDef func -> Some func
-          | _ -> None)
-      in
-      let helperSpecs =
-        List.map
-          (Monomorphization.collectTypeAppsFromFunc symbols)
-          initialFunctions
-        |> List.fold_left Specs.union Specs.empty
-        |> Specs.filter (fun (name, _) -> M.mem name base.X.genericFuncDefs)
-      in
-      let* helper =
-        Monomorphization.specializeFromSpecs symbols base.X.genericFuncDefs
-          helperSpecs
-      in
-      let combined =
-        P.mergeSpecRegistries initialSpecs
-          helper.SpecializationIdentity.specRegistry
-      in
-      let symbols, helpers =
-        SpecializationIdentity.importSpecializedFunctions
-          helper.SpecializationIdentity.symbols
-          helper.SpecializationIdentity.specializedFuncs
-      in
-      let tops =
-        helpers @ initialFunctions
-        |> List.filter (fun (func : CheckedAST.functionDef) ->
-            not (existing func.CheckedAST.name))
-        |> List.map (fun func -> CheckedAST.FunctionDef func)
-      in
-      let symbols, tops =
-        CheckedMaterializeHelpers.materializeEqHelpersInTopLevels symbols
-          env.Types.aliasReg types variants tops
-      in
-      let _, materialized =
-        List.fold_left
-          (fun (seen, all) top ->
-            match top with
-            | CheckedAST.FunctionDef func
-              when not (S.mem func.CheckedAST.name seen) ->
-                (S.add func.CheckedAST.name seen, func :: all)
-            | _ -> (seen, all))
-          (S.empty, []) tops
-      in
-      let materialized = List.rev materialized in
       let symbols, checkedDefs =
         List.fold_left
           (fun (symbols, defs) typeDef ->
@@ -377,7 +349,7 @@ let buildStdlibSpecializations (stdlib : X.stdlibResult) specs externalTypes
         CheckedAST.programFromCheckedParts
           ( symbols,
             List.rev checkedDefs
-            @ List.map (fun func -> CheckedAST.FunctionDef func) materialized )
+            @ List.map (fun func -> CheckedAST.FunctionDef func) functions )
       in
       let renderingEnv =
         {
@@ -387,12 +359,13 @@ let buildStdlibSpecializations (stdlib : X.stdlibResult) specs externalTypes
           variantLookup = variants;
         }
       in
-      let* program =
+      (* Close helpers and their generic calls once for the whole unit. *)
+      let* program, combined =
         P.prepareDiagnosticRenderers renderingEnv base.X.genericFuncDefs
-          existing combined program
+          existing initialSpecs program
       in
       let* prepared =
-        P.prepareProgramForSSA (P.ReplaceTypeApps combined)
+        P.prepareProgramForSSA ~available (P.ReplaceTypeApps combined)
           base.X.lambdaLiftTypeReg base.X.lambdaLiftVariantLookup
           base.X.baseFuncNames base.X.lambdaLiftFunctions base.X.checkedValues
           recorder program

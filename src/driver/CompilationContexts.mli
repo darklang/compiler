@@ -105,6 +105,8 @@ type stdlibResult = {
   arm64Writes : ARM64CalleeClobbers.writes FunctionIdMap.t;
   callGraphSummaries : FunctionSummary.functionSummary FunctionIdMap.t;
   stdlibCallGraph : SpecializationIdentity.FunctionSet.t FunctionIdMap.t;
+  equalityDependencies : SpecializationIdentity.FunctionSet.t;
+  specializationBodies : SSAANF.functionDef FunctionIdMap.t;
   stdlibSsaFunctions : SSAANF.functionDef StringOrder.Map.t;
   stdlibFunctionIds : AST.functionId StringOrder.Map.t;
   stdlibDefinitionNames : string list;

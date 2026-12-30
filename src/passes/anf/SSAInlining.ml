@@ -930,11 +930,23 @@ let mandatoryExternal candidate =
                   A.StringLiteral _ | A.UnitLiteral); _ } -> true
   | _ -> false
 
+(* A specialized wrapper can put a library identity function at the depth
+   limit. Substituting its argument adds no calls, even at that depth. *)
+let isExternalIdentity candidate =
+  candidate.isExternal && candidate.size = 0
+  &&
+  match candidate.body.S.typedParams,
+        S.LabelMap.find_opt candidate.body.S.entry candidate.body.S.blocks with
+  | [ param ], Some { S.terminator = S.Return (A.Var id); _ } ->
+      param.A.id = id
+  | _ -> false
+
 let shouldInline candidate (config : I.inliningConfig) depth =
   candidate.size <= config.I.maxFunctionSize
   && not (String.starts_with ~prefix:"Darklang.Stdlib.Json.__" candidate.body.S.name)
   && not (candidate.isRecursive || candidate.hasClosures || candidate.hasTailCalls)
-  && depth < config.I.maxInlineDepth
+  && (depth < config.I.maxInlineDepth
+     || (config.I.maxInlineDepth > 0 && isExternalIdentity candidate))
 
 let inlineFunction (config : I.inliningConfig) candidates externals
     (func : S.functionDef) =
