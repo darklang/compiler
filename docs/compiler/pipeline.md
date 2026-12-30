@@ -201,6 +201,15 @@ rewrites preserve the corresponding checked-access behavior without temporary
 converted indices or Option values. Block labels are compacted before
 inlining so earlier eliminated branches do not change later block layout.
 
+For `match List.setAt(xs, i, v) with | Ok(ys) -> ys | Error(_) -> xs`,
+`SSAListFallback` moves the choice into a private entry that returns a
+list. It checks every return of the producer, preserves its bounds checks,
+and returns `xs` on failure. A caller can use this entry only when both
+arms return directly or join at the same continuation and no other use
+needs the checked result. Separately compiled callers need the matching
+entry in the function registry. Ownership inference can then transfer a
+dying `xs` into the update. A live alias still protects the old contents.
+
 After copy propagation, a fold that is the only consumer of a mapped
 `List<Int64>` can traverse the original input with a composed callback. Both
 callbacks must have capture-free, total scalar bodies, and the calls must be in

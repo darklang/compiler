@@ -1,0 +1,69 @@
+// A checked list update can return its input only along the failed path.
+let changeOrKeep (xs: List<Int64>) (i: Int64) (n: Int64) : List<Int64> =
+  match Stdlib.List.setAt(xs, i, n) with
+  | Ok(ys) -> ys
+  | Error(_) -> xs
+
+let changeViaAlias (xs: List<Int64>) (i: Int64) (n: Int64) : List<Int64> =
+  let before = xs in
+  let checked = Stdlib.List.setAt(xs, i, n) in
+  match checked with
+  | Error(_) -> before
+  | Ok(ys) -> ys
+
+let changeLoop (xs: List<Int64>) (n: Int64) : List<Int64> =
+  if n <= 0s64 then xs
+  else changeLoop((changeOrKeep(xs, (n % 4s64), n)), (n - 1s64))
+
+changeOrKeep([10s64, 20s64], 1s64, 99s64) = [10s64, 99s64] disable_opt_inline=true
+changeOrKeep([], 0s64, 99s64) = []
+changeOrKeep([10s64, 20s64], -1s64, 99s64) = [10s64, 20s64] disable_opt_inline=true
+changeOrKeep([10s64, 20s64], 2s64, 99s64) = [10s64, 20s64]
+changeViaAlias([10s64, 20s64], 0s64, 99s64) = [99s64, 20s64] disable_opt_inline=true
+changeViaAlias([10s64, 20s64], 2s64, 99s64) = [10s64, 20s64]
+changeLoop((Stdlib.List.range(1s64, 2s64)), 100s64) = [4s64, 1s64] disable_opt_inline=true
+let xs = Stdlib.List.range(1s64, 2s64) in let ys = changeLoop(xs, 100s64) in (xs, ys) = ([1s64, 2s64], [4s64, 1s64])
+let xs = Stdlib.List.range(1s64, 2s64) in let old = fun () -> xs in let ys = changeOrKeep(xs, 1s64, 77s64) in (ys, old()) = ([1s64, 77s64], [1s64, 2s64]) disable_opt_inline=true
+
+let keepRow (xs: List<List<Int64>>) (i: Int64) (replacement: List<Int64>) : List<List<Int64>> =
+  match Stdlib.List.setAt(xs, i, replacement) with
+  | Ok(ys) -> ys
+  | Error(_) -> xs
+
+let row = Stdlib.List.range(1s64, 2s64) in let xs = [row, []] in (keepRow(xs, 1s64, row), xs, row) = ([[1s64, 2s64], [1s64, 2s64]], [[1s64, 2s64], []], [1s64, 2s64]) disable_opt_inline=true
+keepRow([[1s64]], -1s64, (Stdlib.List.range(1s64, 4s64))) = [[1s64]]
+
+let differentFallback (xs: List<Int64>) (other: List<Int64>) (i: Int64) : List<Int64> =
+  match Stdlib.List.setAt(xs, i, 77s64) with
+  | Ok(ys) -> ys
+  | Error(_) -> other
+
+let keepSnapshot (xs: List<Int64>) : List<Int64> =
+  match Stdlib.List.setAt(xs, 1s64, 77s64) with
+  | Ok(ys) -> Stdlib.List.concat(xs, ys)
+  | Error(_) -> xs
+
+differentFallback([10s64], [20s64], 1s64) = [20s64] disable_opt_inline=true
+keepSnapshot((Stdlib.List.range(1s64, 2s64))) = [1s64, 2s64, 1s64, 77s64] disable_opt_inline=true
+
+let afterChoice (xs: List<Int64>) (i: Int64) : List<Int64> =
+  let chosen = (match Stdlib.List.setAt(xs, i, 9s64) with | Ok(ys) -> ys | Error(_) -> xs) in
+  Stdlib.List.prepend(chosen, 0s64)
+
+let checkAgain (xs: List<Int64>) (i: Int64) : List<Int64> =
+  let result = Stdlib.List.setAt(xs, i, 9s64) in
+  let chosen = (match result with | Ok(ys) -> ys | Error(_) -> xs) in
+  match result with
+  | Ok(updated) -> Stdlib.List.concat(chosen, updated)
+  | Error(_) -> Stdlib.List.prepend(chosen, 0s64)
+
+let traceFailure (xs: List<Int64>) (i: Int64) : List<Int64> =
+  match Stdlib.List.setAt(xs, i, 9s64) with
+  | Ok(ys) -> ys
+  | Error(_) -> let _ = Stdlib.print("kept") in xs
+
+afterChoice([1s64], 0s64) = [0s64, 9s64] disable_opt_inline=true
+afterChoice([1s64], 1s64) = [0s64, 1s64]
+checkAgain([1s64], 0s64) = [9s64, 9s64] disable_opt_inline=true
+checkAgain([1s64], 1s64) = [0s64, 1s64]
+Stdlib.List.length((traceFailure([1s64], 1s64))) = stdout="kept1\n" stderr="" exact_bytes=true disable_opt_inline=true

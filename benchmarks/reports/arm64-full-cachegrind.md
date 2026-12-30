@@ -14,7 +14,7 @@ Snapshots are independent. Stale values are retained for provenance and excluded
 
 | Language             | Version / compiler commit                                                          | Measured                         | Current rows | Audited current rows | Build flags                                              | Runtime flags       |
 | -------------------- | ---------------------------------------------------------------------------------- | -------------------------------- | ------------ | -------------------- | -------------------------------------------------------- | ------------------- |
-| Darklang             | e0b923b9e2ca886f1587d37e1a0e2e3a60aac53c                                           | 2026-12-30T21:08:00+00:00        | 29/29        | 29/29                | not recorded                                             | not recorded        |
+| Darklang             | a4175a322d437eebc31d681223c5a75bafe0b3c8                                           | 2026-12-30T21:56:00+00:00        | 29/29        | 29/29                | not recorded                                             | not recorded        |
 | Rust                 | rustc 1.98.0 (88d9e12ae 2026-08-18)                                                | 2026-09-30T22:49:24.673286+00:00 | 29/29        | 29/29                | rustc -C opt-level=3; Cargo --release --locked --offline | not recorded        |
 | Haskell              | The Glorious Glasgow Haskell Compilation System, version 9.10.3                    | 2026-09-30T23:16:41.656847+00:00 | 29/29        | 0/29                 | -O2, -j1, -fno-full-laziness                             | not recorded        |
 | Python               | Python 3.14.4                                                                      | 2026-09-30T22:51:43.939609+00:00 | 29/29        | 0/29                 | not recorded                                             | not recorded        |
@@ -44,7 +44,7 @@ Output validation alone does not establish algorithm parity.
 | collatz         |  55,830,260 |  76,740,243 | 128,727,727 |  8,205,848,631 |   833,796,066 | 102,247,557 | 259,426,181 | 335,589,458 | 425,260,861,507 (stale source) |
 | edigits         |  20,909,133 |     690,554 | 265,141,921 |     59,378,989 |   562,343,833 |   2,700,297 |   1,713,357 |   7,796,510 |   1,522,774,854 (stale source) |
 | factorial       |       3,393 |     974,735 | 125,292,326 |    175,304,082 |   730,737,936 |   4,801,889 |  11,868,178 |  19,634,045 |   5,357,225,486 (stale source) |
-| fannkuch        |  60,432,436 |   1,718,504 |   1,718,122 |    121,496,519 |   591,338,572 |  21,343,464 |   3,335,411 |  33,097,145 |   6,033,536,974 (stale source) |
+| fannkuch        |  60,051,561 |   1,718,504 |   1,718,122 |    121,496,519 |   591,338,572 |  21,343,464 |   3,335,411 |  33,097,145 |   6,033,536,974 (stale source) |
 | fasta           |   4,876,814 |     702,823 |  57,213,413 |    101,857,934 |   609,808,280 |   3,609,682 |  34,650,553 |  21,762,398 |   6,014,617,633 (stale source) |
 | fft             |     831,523 |     450,077 |     973,158 |     38,591,395 |   536,253,760 |     428,098 |     722,584 |   1,137,083 |     278,252,826 (stale source) |
 | fib             |   7,629,070 |   5,862,444 |  11,719,410 |    329,222,938 |   748,863,281 |   7,209,452 |  10,714,525 |  13,857,117 |  14,454,720,917 (stale source) |
@@ -62,7 +62,7 @@ Output validation alone does not establish algorithm parity.
 | quicksort       |  44,533,931 |   6,083,846 |  12,134,973 |    105,361,021 |   640,449,577 |  17,954,163 |  41,908,136 |  15,403,032 |   3,248,091,566 (stale source) |
 | raytracer       |  28,207,559 |   4,071,804 |  12,276,041 |  1,813,642,936 | 1,405,135,093 |  11,651,665 |  25,835,658 | 310,136,778 |  32,144,683,021 (stale source) |
 | regex_lite      |     439,918 |     417,286 |     867,990 |     56,322,827 |   531,166,575 |     475,699 |     687,752 |     893,174 |     382,682,381 (stale source) |
-| spectral_norm   |  29,260,492 |   4,910,505 |   9,857,137 |    749,241,105 |   924,402,353 |  37,999,116 |  22,764,705 | 111,068,677 |  49,626,407,032 (stale source) |
+| spectral_norm   |  29,253,783 |   4,910,505 |   9,857,137 |    749,241,105 |   924,402,353 |  37,999,116 |  22,764,705 | 111,068,677 |  49,626,407,032 (stale source) |
 | string_equality |   1,168,036 |   1,481,761 | 194,765,556 |     66,991,847 |   543,387,761 |   6,803,761 |   2,981,067 |   5,951,367 |     769,239,043 (stale source) |
 | sum_to_n        |      53,024 |     264,794 |  10,940,691 |    942,413,274 |   901,837,453 |   4,250,461 |   9,547,733 |   9,589,288 |  26,390,505,010 (stale source) |
 | tak             |  48,001,648 | 391,113,710 | 431,125,109 | 10,869,237,783 | 2,843,356,975 | 359,863,181 | 499,215,239 | 692,436,379 | 474,568,017,657 (stale source) |
@@ -80,7 +80,7 @@ Ratios for unaudited implementations are informational comparisons of validated 
 | collatz         |   0.728x | 1.000x |   1.677x |  106.930x |   10.865x |  1.332x |  3.381x |  4.373x |          unavailable |
 | edigits         |  30.279x | 1.000x | 383.955x |   85.987x |  814.337x |  3.910x |  2.481x | 11.290x |          unavailable |
 | factorial       |   0.003x | 1.000x | 128.540x |  179.848x |  749.679x |  4.926x | 12.176x | 20.143x |          unavailable |
-| fannkuch        |  35.166x | 1.000x |   1.000x |   70.699x |  344.101x | 12.420x |  1.941x | 19.259x |          unavailable |
+| fannkuch        |  34.944x | 1.000x |   1.000x |   70.699x |  344.101x | 12.420x |  1.941x | 19.259x |          unavailable |
 | fasta           |   6.939x | 1.000x |  81.405x |  144.927x |  867.656x |  5.136x | 49.302x | 30.964x |          unavailable |
 | fft             |   1.848x | 1.000x |   2.162x |   85.744x | 1191.471x |  0.951x |  1.605x |  2.526x |          unavailable |
 | fib             |   1.301x | 1.000x |   1.999x |   56.158x |  127.739x |  1.230x |  1.828x |  2.364x |          unavailable |
@@ -98,7 +98,7 @@ Ratios for unaudited implementations are informational comparisons of validated 
 | quicksort       |   7.320x | 1.000x |   1.995x |   17.318x |  105.271x |  2.951x |  6.888x |  2.532x |          unavailable |
 | raytracer       |   6.928x | 1.000x |   3.015x |  445.415x |  345.089x |  2.862x |  6.345x | 76.167x |          unavailable |
 | regex_lite      |   1.054x | 1.000x |   2.080x |  134.974x | 1272.908x |  1.140x |  1.648x |  2.140x |          unavailable |
-| spectral_norm   |   5.959x | 1.000x |   2.007x |  152.579x |  188.250x |  7.738x |  4.636x | 22.619x |          unavailable |
+| spectral_norm   |   5.957x | 1.000x |   2.007x |  152.579x |  188.250x |  7.738x |  4.636x | 22.619x |          unavailable |
 | string_equality |   0.788x | 1.000x | 131.442x |   45.211x |  366.718x |  4.592x |  2.012x |  4.016x |          unavailable |
 | sum_to_n        |   0.200x | 1.000x |  41.318x | 3559.043x | 3405.808x | 16.052x | 36.057x | 36.214x |          unavailable |
 | tak             |   0.123x | 1.000x |   1.102x |   27.790x |    7.270x |  0.920x |  1.276x |  1.770x |          unavailable |
@@ -116,7 +116,7 @@ Geometric means are informational unless every included row is audited.
 
 | Language             | Instructions / Rust | Total instructions | Current rows | Parity     |
 | -------------------- | ------------------: | -----------------: | -----------: | ---------- |
-| Darklang             |              1.534x |        478,186,153 |        21/21 | audited    |
+| Darklang             |              1.534x |        477,798,569 |        21/21 | audited    |
 | Rust                 |              1.000x |        685,608,709 |        21/21 | audited    |
 | Haskell              |              4.454x |      1,533,730,856 |        21/21 | unaudited  |
 | Python               |            101.944x |     36,679,612,660 |        21/21 | unaudited  |
@@ -132,7 +132,7 @@ Geometric means are informational unless every included row is audited.
 
 | Language             | Instructions / Rust | Total instructions | Current rows | Parity     |
 | -------------------- | ------------------: | -----------------: | -----------: | ---------- |
-| Darklang             |              1.953x |        605,645,789 |        29/29 | audited    |
+| Darklang             |              1.953x |        605,258,205 |        29/29 | audited    |
 | Rust                 |              1.000x |        696,060,478 |        29/29 | audited    |
 | Haskell              |              4.808x |      1,799,447,198 |        29/29 | unaudited  |
 | Python               |            107.159x |     39,090,682,729 |        29/29 | unaudited  |
