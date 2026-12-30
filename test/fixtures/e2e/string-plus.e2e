@@ -9,8 +9,8 @@ let appendAccent (value: String) : String = value + "́" in "e" |> appendAccent 
 "a" + ("b" + "c") = "abc"
 let append (left: String) (right: String) : String = left + right in append("", "é") = "é"
 let add<'a> (left: a) (right: a) : a = left + right; add("e", "́") = "é"
-"a" + 1s64 = compileerror="Expected"
-1s64 + "a" = compileerror="Expected"
+"a" + 1s64 = compileerror="Cannot perform numeric operation on String and Int64"
+1s64 + "a" = compileerror="Cannot perform numeric operation on Int64 and String"
 true + false = compileerror="No implementation of trait 'Darklang.Stdlib.Add' for Bool"
 let add<'a> (left: a) (right: a) : a = left + right; add(2s64, 3s64) = 5s64
 let add<'a> (left: a) (right: a) : a = left + right; add(true, false) = compileerror="Arithmetic operator requires numeric operands"
