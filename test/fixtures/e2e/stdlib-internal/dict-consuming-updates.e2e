@@ -1,0 +1,41 @@
+let updateCounter (items: Dict<Int64, Int64>) (key: Int64) (value: Int64) : Dict<Int64, Int64> =
+    Stdlib.Dict.set(items, key, value)
+
+let rewriteCounter (key: Int64) (remaining: Int64) (items: Dict<Int64, Int64>) : Dict<Int64, Int64> =
+    if remaining <= 0s64 then items
+    else rewriteCounter(key, (remaining - 1s64), updateCounter(items, key, remaining))
+
+let retainSnapshot (key: Int64) : (Stdlib.Option.Option<Int64> * Stdlib.Option.Option<Int64> * Stdlib.Option.Option<Int64>) =
+    let first = updateCounter(Stdlib.Dict.empty, key, 100s64) in
+    let snapshot = updateCounter(first, (key + 1s64), 200s64) in
+    let updated = rewriteCounter(key, 100s64, snapshot) in
+    (Stdlib.Dict.get(snapshot, key), Stdlib.Dict.get(updated, key), Stdlib.Dict.get(updated, (key + 1s64)))
+
+retainSnapshot(64s64) = (Some(100s64), Some(1s64), Some(200s64)) disable_opt_inline=true
+
+let writeFlag (key: Int64) (items: Dict<Int64, Bool>) (flag: Bool) : Dict<Int64, Bool> =
+    Stdlib.Dict.set(items, key, flag)
+
+let clearFlags (key: Int64) (remaining: Int64) (items: Dict<Int64, Bool>) : Dict<Int64, Bool> =
+    if remaining <= 0s64 then items
+    else clearFlags(key, (remaining - 1s64), writeFlag(key, items, false))
+
+let readClearedFlags (key: Int64) : (Stdlib.Option.Option<Bool> * Stdlib.Option.Option<Bool>) =
+    let items = writeFlag(key, Stdlib.Dict.empty, true) in
+    let items = writeFlag((key + 1s64), items, true) in
+    let items = clearFlags(key, 100s64, items) in
+    (Stdlib.Dict.get(items, key), Stdlib.Dict.get(items, (key + 1s64)))
+
+readClearedFlags(64s64) = (Some(false), Some(true)) disable_opt_inline=true
+
+let writeAdjacent (key: Int64) (items: Dict<Int64, Int64>) (value: Int64) : Dict<Int64, Int64> =
+    let items = Stdlib.Dict.set(items, key, value) in
+    let items = Stdlib.Dict.set(items, (key + 1s64), (value + 1s64)) in
+    Stdlib.Dict.set(items, (key + 2s64), (value + 2s64))
+
+let retainSnapshotAcrossWrites (key: Int64) : (Stdlib.Option.Option<Int64> * Stdlib.Option.Option<Int64> * Stdlib.Option.Option<Int64> * Stdlib.Option.Option<Int64>) =
+    let snapshot = writeAdjacent(key, Stdlib.Dict.empty, 100s64) in
+    let updated = writeAdjacent(key, snapshot, 1s64) in
+    (Stdlib.Dict.get(snapshot, key), Stdlib.Dict.get(snapshot, (key + 1s64)), Stdlib.Dict.get(updated, key), Stdlib.Dict.get(updated, (key + 2s64)))
+
+retainSnapshotAcrossWrites(64s64) = (Some(100s64), Some(101s64), Some(1s64), Some(3s64))

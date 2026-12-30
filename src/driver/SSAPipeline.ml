@@ -354,9 +354,9 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
       (FunctionIdMap.empty, specializedRegistry)
       loopStates
   in
-  let transfers = RcSSAListCalls.plan funcReg ssaAfterEscape in
+  let transfers = RcSSAConsumingCalls.plan funcReg ssaAfterEscape in
   let workers =
-    List.map (fun (_, _, worker) -> worker) transfers.RcSSAListCalls.workers
+    List.map (fun (_, _, worker) -> worker) transfers.RcSSAConsumingCalls.workers
   in
   let funcReg = SSAANF.extendRegistry workers funcReg in
   let ctx = { ctx with RcTypeFacts.funcReg } in
@@ -367,7 +367,7 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
   in
   let insert =
     RcSSARefCountInsertion.insertBlockLocal ~ownListWalks
-      ~targets:transfers.RcSSAListCalls.targets ctx
+      ~targets:transfers.RcSSAConsumingCalls.targets ctx
   in
   let ssaAfterRC =
     List.concat_map
@@ -400,9 +400,9 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
           insert
             (RcValueFacts.TempSet.singleton input)
             (RcSSARefCountInsertion.ConsumingEntry original) worker)
-        transfers.RcSSAListCalls.workers
+        transfers.RcSSAConsumingCalls.workers
   in
-  let contracts = transfers.RcSSAListCalls.contracts in
+  let contracts = transfers.RcSSAConsumingCalls.contracts in
   let* () = RcSSAContractVerification.verify ctx contracts ssaAfterRC in
   let* () =
     if FunctionIdMap.isEmpty contracts then Ok ()

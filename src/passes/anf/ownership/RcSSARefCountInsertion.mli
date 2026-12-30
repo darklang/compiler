@@ -26,7 +26,7 @@ val ownedParams :
 
 val insertBlockLocal :
   ?ownListWalks:bool ->
-  ?targets:AST.functionId FunctionIdMap.t ->
+  ?targets:RcSSAConsumingCalls.target FunctionIdMap.t ->
   RcTypeFacts.typeContext ->
   RcValueFacts.TempSet.t ->
   selfTail ->

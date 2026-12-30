@@ -71,6 +71,49 @@ let uniqueSets =
     };
   ]
 
+let setHelper reg target =
+  match FunctionIdMap.tryFind target reg with
+  | Some (name, AST.TFunction (params, _)) ->
+      List.find_map
+        (fun set ->
+          if name = set.helper || starts (set.helper ^ "_") name then
+            Some (set, name, params)
+          else None)
+        uniqueSets
+  | _ -> None
+
+let uniqueHelperFor reg set name =
+  let helper = set.unique ^
+    String.sub name (String.length set.helper)
+      (String.length name - String.length set.helper) in
+  let id = AST.namedFunctionId helper in
+  match FunctionIdMap.tryFind id reg with
+  | None -> None
+  | Some (actual, _) when actual = helper -> Some id
+  | Some (actual, _) -> Crash.crash ("Unique helper " ^ helper ^ " conflicts with " ^ actual)
+
+let uniqueSetCall reg target args =
+  match setHelper reg target with
+  | Some (set, _, params)
+    when List.length params = set.flagIndex + 1
+         && List.length args = set.flagIndex + 1
+         && List.nth params set.flagIndex = AST.TBool
+         && List.nth args set.flagIndex = A.BoolLiteral false ->
+      Some
+        (A.Call
+           ( target,
+             List.mapi
+               (fun index arg ->
+                 if index = set.flagIndex then A.BoolLiteral true else arg)
+               args ))
+  (* The flag specialized away, but the registry may still list it. *)
+  | Some (set, name, params)
+    when List.length params >= set.flagIndex
+         && List.length args = set.flagIndex ->
+      Option.map
+        (fun helper -> A.Call (helper, args))
+        (uniqueHelperFor reg set name)
+  | _ -> None
 
 let contains text part =
   let rec at index =
@@ -768,7 +811,7 @@ let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
         | ConsumingEntry _ -> definitions.owned
         | _ -> Set.diff definitions.owned definitions.ownedParams
       in
-      Set.inter available (RcSSAListCalls.directUses func)
+      Set.inter available (RcSSAConsumingCalls.directUses func)
   in
   let liveness = L.analyze func in
   let returned = Ret.analyze func in
@@ -917,13 +960,16 @@ let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
                  same consuming entry as on the initial call. *)
               let operation, transferred =
                 match operation with
-                | A.Call (target, (A.Var source :: _ as args))
-                  when Set.mem source movable
-                       && (not (Set.mem source needed))
-                       && not (Set.mem source transferred) -> (
+                | A.Call (target, args) when not (Set.is_empty movable) -> (
                     match FunctionIdMap.tryFind target targets with
-                    | Some worker ->
-                        (A.Call (worker, args), Set.add source transferred)
+                    | Some { RcSSAConsumingCalls.worker; consumedIndex } -> (
+                        match List.nth_opt args consumedIndex with
+                        | Some (A.Var source)
+                          when Set.mem source movable
+                               && not (Set.mem source needed)
+                               && not (Set.mem source transferred) ->
+                            (A.Call (worker, args), Set.add source transferred)
+                        | _ -> (operation, transferred))
                     | None -> (operation, transferred))
                 | _ -> (operation, transferred)
               in
@@ -1112,7 +1158,25 @@ let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
                 then Set.add id dead
                 else dead
               in
-              let deferredHere = if selfRecursive then Set.empty else dead in
+              let operation, deferredHere =
+                if selfRecursive then (operation, Set.empty)
+                else
+                  match operation with
+                  | A.Call (target, (A.Var source :: _ as args)) -> (
+                      match ownerOf definitions source with
+                      | Some owner
+                        when Set.mem owner dead
+                             && exists RcSSAConsumingCalls.eligibleCollection
+                                  (M.find_opt owner definitions.types) -> (
+                          match uniqueSetCall ctx.F.funcReg target args with
+                          | Some update ->
+                              (* Release the dying owner just after the update
+                                 so the next call sees the actual count. *)
+                              (update, Set.remove owner dead)
+                          | None -> (operation, dead))
+                      | _ -> (operation, dead))
+                  | _ -> (operation, dead)
+              in
               let dead = Set.diff dead deferredHere in
               let resultRetain, next, types =
                 match operation with
@@ -1396,28 +1460,7 @@ let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
    flag, or the flag was specialized away as false and the call moves to the
    matching unique helper.
 *)
-let uniqueHelperFor reg set name =
-  let helper = set.unique ^
-    String.sub name (String.length set.helper)
-      (String.length name - String.length set.helper) in
-  let id = AST.namedFunctionId helper in
-  match FunctionIdMap.tryFind id reg with
-  | None -> None
-  | Some (actual, _) when actual = helper -> Some id
-  | Some (actual, _) -> Crash.crash ("Unique helper " ^ helper ^ " conflicts with " ^ actual)
-
 let markUniqueSets reg (func : S.functionDef) =
-  let setHelper target =
-    match FunctionIdMap.tryFind target reg with
-    | Some (name, AST.TFunction (params, _)) ->
-        List.find_map
-          (fun set ->
-            if name = set.helper || starts (set.helper ^ "_") name then
-              Some (set, name, params)
-            else None)
-          uniqueSets
-    | _ -> None
-  in
   let rec releasedNext value fresh = function
     | (_, A.RefCountDec (A.Var released, _, _, _)) :: _ when released = value -> true
     (* Releasing another value cannot observe the collection. *)
@@ -1429,32 +1472,9 @@ let markUniqueSets reg (func : S.functionDef) =
         && releasedNext value (Set.add id fresh) rest
     | [] -> false
   in
-  let unique target args =
-    match setHelper target with
-    | Some (set, _, params)
-      when List.length params = set.flagIndex + 1
-           && List.length args = set.flagIndex + 1
-           && List.nth params set.flagIndex = AST.TBool
-           && List.nth args set.flagIndex = A.BoolLiteral false ->
-        Some
-          (A.Call
-             ( target,
-               List.mapi
-                 (fun index arg ->
-                   if index = set.flagIndex then A.BoolLiteral true else arg)
-                 args ))
-    (* the flag specialized away; the registry may still list it *)
-    | Some (set, name, params)
-      when List.length params >= set.flagIndex
-           && List.length args = set.flagIndex ->
-        Option.map
-          (fun helper -> A.Call (helper, args))
-          (uniqueHelperFor reg set name)
-    | _ -> None
-  in
   let rec mark = function
     | (id, (A.Call (target, (A.Var value :: _ as args)) as call)) :: rest -> (
-        match unique target args with
+        match uniqueSetCall reg target args with
         | Some updated when releasedNext value (Set.singleton id) rest ->
             (id, updated) :: mark rest
         | _ -> (id, call) :: mark rest)
