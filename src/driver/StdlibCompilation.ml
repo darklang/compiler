@@ -28,19 +28,17 @@ let parseEmbedded files =
 
 type kind = Compiler | Tests
 
-let upstreamSources = function
-  | Tests -> EmbeddedStdlib.upstreamSources
-  | Compiler ->
-      List.filter
-        (fun (path, _) -> not (U.isTestFile path))
-        EmbeddedStdlib.upstreamSources
+let sourcesFor kind sources =
+  match kind with
+  | Tests -> sources
+  | Compiler -> List.filter (fun (path, _) -> not (U.isTestFile path)) sources
 
-let parse upstream () = parseEmbedded (upstream @ EmbeddedStdlib.sources)
+let parse upstream supplements () = parseEmbedded (upstream @ supplements)
 
-let select upstream sources =
+let select upstream supplements sources =
   let* graph = UpstreamGraph.decode EmbeddedStdlib.upstreamGraph in
   U.check ~graph ~roots:(List.map fst upstream)
-    ~supplements:(List.map fst EmbeddedStdlib.sources) sources |> Result.map fst
+    ~supplements:(List.map fst supplements) sources |> Result.map fst
 
 (* Only double-underscore names declared upstream are public in user code. *)
 let darkInternals sources =
@@ -63,9 +61,10 @@ let definitionNames program =
     | CheckedAST.TypeDef _ | CheckedAST.Expression _ -> None)
 
 let selectedNames () =
-  let upstream = upstreamSources Compiler in
-  let* sources = parse upstream () in
-  let* selected = select upstream sources in
+  let upstream = sourcesFor Compiler EmbeddedStdlib.upstreamSources in
+  let supplements = sourcesFor Compiler EmbeddedStdlib.sources in
+  let* sources = parse upstream supplements () in
+  let* selected = select upstream supplements sources in
   Ok (definitionNames selected.U.program)
 
 let launchFacts functions =
@@ -246,15 +245,16 @@ let buildCheckedStdlib ~recorder target checked =
   lower target
 
 let prepareStdlib ?(progress = ignore) kind recorder =
-  let upstream = upstreamSources kind in
+  let upstream = sourcesFor kind EmbeddedStdlib.upstreamSources in
+  let supplements = sourcesFor kind EmbeddedStdlib.sources in
   let* sources =
     measure progress recorder "parse"
-      "Stdlib detail: Source loading and parsing" (parse upstream)
+      "Stdlib detail: Source loading and parsing" (parse upstream supplements)
   in
   let* selection =
     measure progress recorder "type-check"
       "Stdlib detail: Selection and type checking" (fun () ->
-        select upstream sources)
+        select upstream supplements sources)
   in
   prepareChecked ~progress kind recorder (darkInternals sources) selection
 

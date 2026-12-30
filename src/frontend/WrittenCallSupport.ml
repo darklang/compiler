@@ -68,6 +68,20 @@ let[@warning "-4"] instantiateSignature (signature : functionSignature) symbols
       },
       symbols )
 
+(* A bare fraction defaults to Float64 only after contextual inference. *)
+let[@warning "-4"] rec isUnsuffixedFraction = function
+  | WT.EFloat _ -> true
+  | WT.EInfix
+      ( _,
+        ( _,
+          WT.InfixFnCall
+            ( WT.ArithmeticPlus | WT.ArithmeticMinus | WT.ArithmeticMultiply
+            | WT.ArithmeticDivide | WT.ArithmeticPower ) ),
+        left,
+        right ) ->
+      isUnsuffixedFraction left && isUnsuffixedFraction right
+  | _ -> false
+
 let makeCall id types args =
   if types = [] then C.Call (id, args)
   else C.TypeApp (id, C.checkedTypeArgs types, args)
@@ -265,19 +279,34 @@ let[@warning "-4"] checkNamed ?(receiverValue = false) checkExpression
                   | _ -> (
                       match check symbols None arg with
                       | Ok (actual, _, symbols) ->
-                          ((typ, actual) :: pairs, symbols)
+                          ((arg, typ, actual) :: pairs, symbols)
                       | Error _ -> (pairs, symbols)))
                 ([], symbols)
                 (List.combine normalizedArgs suppliedParameters)
             in
             let inferred =
-              match List.rev pairs with
+              let infer pairs =
+                Unification.inferTypeArgs signature.typeParams
+                  (List.map (fun (_, typ, _) -> typ) pairs)
+                  (List.map (fun (_, _, actual) -> actual) pairs)
+                  (Some applicationReturn) expected
+              in
+              let pairs = List.rev pairs in
+              match pairs with
               | [] -> None
-              | pairs ->
-                  Result.to_option
-                    (Unification.inferTypeArgs signature.typeParams
-                       (List.map fst pairs) (List.map snd pairs)
-                       (Some applicationReturn) expected)
+              | _ -> (
+                  match infer pairs with
+                  | Ok _ as result -> Result.to_option result
+                  | Error _ ->
+                      let fixed =
+                        List.filter
+                          (fun (arg, _, actual) ->
+                            actual <> AST.TFloat64
+                            || not (isUnsuffixedFraction arg))
+                          pairs
+                      in
+                      if List.length fixed = List.length pairs then None
+                      else Result.to_option (infer fixed))
             in
             (inferred, symbols)
         in

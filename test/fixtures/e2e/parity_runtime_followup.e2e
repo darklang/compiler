@@ -1,0 +1,29 @@
+// Compiler parity for contextual fractions, ranged JSON errors, and native calls.
+
+let float32Infinity(): Float32 = 1.0 / 0.0
+Stdlib.Float32.sqrt(2.0) |> Stdlib.Test.equal(1.4142135) = Stdlib.Test.Result.Pass
+3.4028235e38 * 2.0 |> Stdlib.Test.equal(float32Infinity()) = Stdlib.Test.Result.Pass
+2.0f64 |> Stdlib.Test.equal(float32Infinity()) = compileerror="Expected"
+
+let jsonErrorText(result: Stdlib.Result.Result<'a, Stdlib.Json.ParseError.ParseError>): String =
+  match result with
+  | Ok(_) -> "unexpected success"
+  | Error(error) -> Stdlib.display(error)
+type PortRecord = { port: Stdlib.Net.Port }
+jsonErrorText(Stdlib.Json.parse<PortRecord>("{\"port\":70000}")) = "Can't parse JSON: 70000 is not a valid port (0 to 65535) at path: `root.port`"
+jsonErrorText(Stdlib.Json.parse<Stdlib.Net.Port>("80.5")) = "Can't parse JSON `80.5` as type `Darklang.Stdlib.Net.Port` at path: `root`"
+
+type Person = { name: String }
+type PersonAlias = Person
+let asPerson(value: 'a): PersonAlias = value
+asPerson(Person { name = "Ada" }).name = "Ada"
+asPerson(5) = compileerror="got TInt64 in function 'asPerson_"
+
+let requireIntOption(f: Int64 -> Option.Option<Int64>): Int64 =
+  match f(0) with
+  | Some(value) -> value
+  | None -> 0
+let passAlong(f: 'a -> Option.Option<'b>, x: 'a): Int64 =
+  requireIntOption(f)
+passAlong(fun n -> Some(n + 1), 1) = 1
+passAlong(fun _ -> Some("wrong"), 1) = compileerror="in call to 'requireIntOption'"

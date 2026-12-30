@@ -547,6 +547,29 @@ let rec inferWithLookup sums names expr environment registry variants functions
       | Some (_, typ) -> Ok typ
       | None -> Error "Cannot infer type: undefined closure function identity")
 
+(* A generic caller can forward a callback to a helper with a narrower
+   signature. Check its specialized type before emitting the call. *)
+let validateCallbackArguments infer functions target arguments =
+  match FunctionIdMap.tryFind target functions with
+  | Some (name, AST.TFunction (parameters, _))
+    when List.length parameters = List.length arguments ->
+      List.fold_left2
+        (fun result parameter argument ->
+          let* () = result in
+          match parameter with
+          | AST.TFunction _ -> (
+              match infer argument with
+              | Ok (AST.TFunction _ as actual)
+                when Option.is_none (Unification.reconcileTypes None parameter actual) ->
+                  Error
+                    ("Expected " ^ StructuralFormat.semanticType parameter
+                   ^ ", got " ^ StructuralFormat.semanticType actual
+                   ^ " in call to '" ^ name ^ "'")
+              | _ -> Ok ())
+          | _ -> Ok ())
+        (Ok ()) parameters arguments
+  | _ -> Ok ()
+
 let inferTypeCore sums names expr environment registry variants functions =
   inferWithLookup sums names expr environment registry variants (fun id ->
       FunctionIdMap.tryFind id functions)

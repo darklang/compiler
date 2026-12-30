@@ -255,7 +255,14 @@ let checkedLiteral expected symbols typ expression =
         (fun symbols ->
           let typ = WrittenCheckingState.resolve symbols typ in
           let resolved =
-            if typ = AST.TNever then AST.TNever
+            (* A declared type parameter keeps its identity until specialization,
+               even when the expected type supplies a concrete hint. *)
+            if typ = AST.TNever
+               || List.exists
+                    (fun name ->
+                      not (WrittenCheckingState.isFlexible symbols (AST.TVar name)))
+                    (Types.collectTypeVarsInType typ [])
+            then typ
             else
               Option.value
                 (Option.bind expected (fun wanted ->

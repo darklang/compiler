@@ -1,0 +1,5 @@
+// __nativeClock.dark - Native adapter for package tests that request the real clock.
+module Builtin
+
+// Native package tests already use the OS clock.
+let testOnRealClock(f: Unit -> 'a): 'a = f()

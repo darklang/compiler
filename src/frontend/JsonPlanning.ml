@@ -1823,11 +1823,10 @@ and decodeBody (env : env) typ source view path (state : state) =
   in
   match rangedInt env typ with
   | Some name ->
-      let* number, state = decodeCall env AST.TInt64 source view [] state in
+      let number = call env "Darklang.Stdlib.Json.__viewInt64" [ source; view ] in
       let numberId, state = freshBinding "__number" state in
       let rangedId, state = freshBinding "__ranged" state in
       let rangeId, state = freshBinding "__range" state in
-      let errorId, state = freshBinding "__error" state in
       let checked =
         matchExpr
           ( call env (name ^ ".fromInt64") [ Local numberId ],
@@ -1842,7 +1841,15 @@ and decodeBody (env : env) typ source view path (state : state) =
                 (parseError "OutOfRange" (Local rangeId));
             ] )
       in
-      Ok (matchExpr (number, resultCases env numberId checked errorId), state)
+      Ok
+        ( matchExpr
+            ( number,
+              [
+                makeCase (somePattern env numberId) checked;
+                makeCase (nonePattern env)
+                  (cantMatch env typ (rawSource env source view) path);
+              ] ),
+          state )
   | None -> (
       let jsonId, state = freshBinding "__json" state in
       match

@@ -199,9 +199,8 @@ read or construct their two fixed-width limbs.
 | `packages/darklang/stdlib/__sqlite.dark` | `Darklang.Stdlib.__Sqlite` | Private SQLite cell type and pure accessors |
 | `packages/darklang/stdlib/dict/__hamt.dark` | `Darklang.Stdlib.Dict`  | Compiler dictionary representation; package defined in `packages/darklang/stdlib/dict.dark` |
 | `packages/darklang/stdlib/uuid.dark` | `Darklang.Stdlib.Uuid`  | `packages/darklang/stdlib/uuid.dark` |
-| `packages/darklang/languageTools/runtimeTypes/dval.dark` | `Darklang.LanguageTools.RuntimeTypes` | Native-compatible `LetPattern` and `ApplicableLambda` declarations. `Dval` comes from the pinned interpreter source. |
 | `packages/darklang/prettyPrinter/runtimeTypes.dark` | `Darklang.PrettyPrinter.RuntimeTypes`, `Dval`  | `packages/darklang/prettyPrinter/runtimeError.dark`, `packages/darklang/prettyPrinter/runtimeTypes.dark` |
-| `packages/darklang/prettyPrinter/runtimeTypes/runtimeError.dark` | `Darklang.PrettyPrinter.RuntimeTypes.RuntimeError`  | `packages/darklang/prettyPrinter/runtimeError.dark` |
+| `packages/darklang/prettyPrinter/runtimeTypes/runtimeError.dark` | `Darklang.PrettyPrinter.RuntimeTypes.RuntimeError` | Native renderer for the pinned `ErrorSegment` type |
 | `packages/darklang/languageTools/__packageManager.dark` | `Darklang.LanguageTools.PackageManager`  | Compiler helpers for package location selection. Upstream package in `packages/darklang/languageTools/packageManager.dark` |
 | `packages/darklang/languageTools/packageManager/pickContext.dark` | `Darklang.LanguageTools.PackageManager.PickContext`  | `packages/darklang/languageTools/packageManager.dark` |
 | `packages/darklang/stdlib/__valueSearch.dark` | `Darklang.Stdlib.__ValueSearch` | Private compiler package-value lookup |
@@ -329,4 +328,5 @@ read or construct their two fixed-width limbs.
 | `packages/darklang/stdlib/json/__parseError.dark` | `Darklang.Stdlib.Json.ParseError` | Path helpers for compiler-generated decoders. The interpreter supplies the error types and formatters in `packages/darklang/stdlib/json.dark`. |
 | `packages/darklang/stdlib/json.dark` | `Darklang.Stdlib.Json`  | `packages/darklang/stdlib/json.dark` |
 | `packages/darklang/stdlib/test.dark` | `Darklang.Stdlib.Test` | Native runtime-error and equality assertions with statically generated value diagnostics; original Result, pass, fail, expect and all come from the imported source |
+| `packages/darklang/tests/__nativeClock.dark` | `Builtin` | Real-clock adapter included in the package-test library |
 | `packages/darklang/stdlib/__builtin/__stdlib.dark` | `Builtin` | Interpreter builtin declarations backed by compiler implementations. `Builtin.listSetAt` returns the original list when the index is out of bounds. |

@@ -92,9 +92,12 @@ merged with each program's small fresh summary.
 | `AltJson.Json` | the JSON it holds; parsing takes any JSON |
 
 Integer parsing accepts decimal and exponent spellings only when their value is
-integral and in range. Every integer width and `BigInt` read the exact lexeme,
-never through a double, as the pinned interpreter does. Character parsing requires one
-extended grapheme cluster. UUID and DateTime strings use their public parsers.
+integral and in range. Every integer width and `BigInt` read the exact lexeme
+as the pinned interpreter does. Ranged types retain their declared type in
+shape errors. For example, a numeric port of `70000` produces `OutOfRange` and
+`80.5` produces `CantMatchWithType` for `Stdlib.Net.Port`.
+Character parsing requires one extended grapheme cluster. UUID and DateTime
+strings use their public parsers.
 Tuple arity is exact. Lists, Dict values, record fields, and enum arguments add
 their index/field to the error path. Records require every declared field
 except `Option` ones, reject duplicate declared fields, and ignore extra fields.

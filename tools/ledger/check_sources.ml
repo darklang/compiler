@@ -92,7 +92,7 @@ let check mode root =
     let ordinary file = not (U.isTestFile file) in
     U.check ~graph
       ~roots:(List.filter ordinary roots)
-      ~supplements
+      ~supplements:(List.filter ordinary supplements)
       (List.filter (fun (file, _) -> ordinary file) sources)
   in
   let rows =

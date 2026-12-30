@@ -22,3 +22,11 @@ val inferWithLookup :
   TypeRegistries.functionNameRegistry ->
   AST.moduleRegistry ->
   (AST.semanticType, string) result
+
+
+val validateCallbackArguments :
+  (CheckedAST.expr -> (AST.semanticType, string) result) ->
+  (string * AST.semanticType) FunctionIdMap.t ->
+  AST.functionId ->
+  CheckedAST.expr list ->
+  (unit, string) result
