@@ -1,0 +1,55 @@
+// Recursive indexed walks preserve the checked failure results at both ends.
+let readOr (list: List<Int64>) (index: Int64): Int64 =
+    match Stdlib.List.getAt(list, index) with
+    | Some(value) -> value
+    | None -> -9s64
+
+let writeOr (list: List<Int64>) (index: Int64) (value: Int64): List<Int64> =
+    match Stdlib.List.setAt(list, index, value) with
+    | Error(_) -> list
+    | Ok(updated) -> updated
+
+let swapRange (list: List<Int64>) (low: Int64) (high: Int64): List<Int64> =
+    if low >= high then list
+    else
+        let first = readOr(list, low) in
+        let last = readOr(list, high) in
+        let changed = writeOr(list, low, last) in
+        swapRange(writeOr(changed, high, first), low + 1s64, high - 1s64)
+
+swapRange([10s64, 20s64, 30s64, 40s64], 0s64, 3s64) = [40s64, 30s64, 20s64, 10s64]
+swapRange([10s64, 20s64, 30s64], -1s64, 2s64) = [20s64, 10s64, -9s64]
+swapRange([10s64, 20s64, 30s64], 0s64, 3s64) = [-9s64, 30s64, 20s64]
+swapRange([], 0s64, 2s64) = []
+
+let incrementRange (values: List<Int64>) (first: Int64) (end_: Int64): List<Int64> =
+    if first < end_ then
+        let updated = writeOr(values, first, readOr(values, first) + 1s64) in
+        incrementRange(updated, first + 1s64, end_)
+    else values
+
+incrementRange([10s64, 20s64, 30s64], 0s64, 3s64) = [11s64, 21s64, 31s64]
+incrementRange([10s64, 20s64, 30s64], -1s64, 4s64) = [11s64, 21s64, 31s64]
+
+// Shrinking the collection makes earlier length facts insufficient.
+let shrinkRange (items: List<Int64>) (low: Int64) (high: Int64): List<Int64> =
+    if low >= high then items
+    else
+        let first = readOr(items, low) in
+        let last = readOr(items, high) in
+        let changed = writeOr(items, low, last + first) in
+        shrinkRange(Stdlib.List.drop(changed, 1s64), low + 1s64, high - 1s64)
+
+shrinkRange([1s64, 2s64, 3s64, 4s64, 5s64], 0s64, 4s64) = [8s64, 4s64, 5s64]
+
+// Both sides of the join preserve length, and increments can be skipped.
+let optionalUpdates (items: List<Int64>) (low: Int64) (high: Int64) (change: Bool): List<Int64> =
+    if high > low then
+        let first = readOr(items, low) in
+        let last = readOr(items, high) in
+        let changed = if change then writeOr(items, low, last + first) else items in
+        optionalUpdates(changed, low + 1s64, high - 1s64, change)
+    else items
+
+optionalUpdates([1s64, 2s64, 3s64, 4s64], 0s64, 3s64, true) = [5s64, 5s64, 3s64, 4s64]
+optionalUpdates([1s64, 2s64, 3s64, 4s64], 0s64, 3s64, false) = [1s64, 2s64, 3s64, 4s64]

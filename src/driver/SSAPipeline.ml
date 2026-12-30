@@ -150,6 +150,15 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
     |> Result.map_error (fun error ->
         "Reference count insertion error: " ^ error)
   in
+  let ssaBeforeSpecialization, listBoundsWorkers =
+    if options.disableSSAOpt then (ssaBeforeSpecialization, [])
+    else
+      SSAListBounds.split registries.AST_to_SSA.functionIds
+        registries.AST_to_SSA.functionNames preSpecializationContext.RcTypeFacts.funcReg
+        ssaBeforeSpecialization
+  in
+  let initialSSA = initialSSA @ listBoundsWorkers in
+  let ssaBeforeSpecialization = ssaBeforeSpecialization @ listBoundsWorkers in
   let initialSummary = summarizeInitial ssaBeforeSpecialization in
   if verbosity >= 1 then
     Output.println ("  [ssa.optimize] " ^ ssaPassLabel ^ "...");
