@@ -32,6 +32,20 @@ Ret
 42
 
 ---NAME---
+ADD large immediate preserves the left operand in RCX
+---INPUT-LIR---
+X3 <- Mov(Imm 42)
+X8 <- Mov(Imm 9)
+X8 <- Add(X3, Imm 2147483648)
+X1 <- Add(X8, Reg X3)
+PrintInt64(X1)
+Ret
+---EXPECT-EXIT---
+0
+---EXPECT-STDOUT---
+2147483732
+
+---NAME---
 SUB immediate
 ---INPUT-LIR---
 X1 <- Mov(Imm 50)
@@ -42,6 +56,20 @@ Ret
 0
 ---EXPECT-STDOUT---
 42
+
+---NAME---
+SUB large immediate preserves the left operand in RCX
+---INPUT-LIR---
+X3 <- Mov(Imm 2147483690)
+X8 <- Mov(Imm 9)
+X8 <- Sub(X3, Imm 2147483648)
+X1 <- Add(X8, Reg X3)
+PrintInt64(X1)
+Ret
+---EXPECT-EXIT---
+0
+---EXPECT-STDOUT---
+2147483732
 
 ---NAME---
 MUL registers
