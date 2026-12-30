@@ -118,6 +118,17 @@ If the execution environment is unclear, ask before changing the repository.
   `origin/main`, publish the task branch when authorized, and use the
   [GitHub review workflow](docs/contributing/workflow.md#submit-a-pull-request)
   for integration.
+- Resolve merge and rebase conflicts without waiting for confirmation. Compare
+  both changes with their common ancestor and preserve the intent of each.
+  For example, if one branch renames a function and the other fixes a bug in
+  it, apply the fix to the renamed function. Stage the resolved paths and run
+  `git merge --continue` or `git rebase --continue` as appropriate. Repeat
+  until the operation finishes, then verify the combined result. If the user
+  requested a PR merge, complete it once review and CI requirements are met.
+- Ask the user about a conflict only when the intended outcomes are mutually
+  exclusive and the task, commit history and tests cannot establish which
+  takes precedence. Explain the incompatible requirements and recommend a
+  resolution.
 - Distinguish investigation output from a lasting repository change. For an
   investigation, profiling run, or exploratory experiment, report findings to
   the user and keep raw measurements and temporary patches in ignored artifacts.

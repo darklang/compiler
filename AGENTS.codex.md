@@ -40,9 +40,10 @@ expected=$(git rev-parse FETCH_HEAD) &&
 git merge-base --is-ancestor "$expected" HEAD
 ```
 
-Preserve uncommitted changes. If they block the update or the rebase conflicts,
-abort any rebase started for the update and ask for direction. Do not create
-a merge commit as an automatic fallback. Before starting work, confirm that
+Preserve uncommitted changes. If they block the update, set them aside safely
+and restore them afterwards. Follow the [shared Git workflow](AGENTS.md#git-workflow)
+to resolve conflicts and finish the rebase. Do not create a merge commit as
+an automatic fallback. Before starting work, confirm that
 `git merge-base --is-ancestor origin/main HEAD` succeeds.
 
 Reuse the same worktree across turns on the task. Keep review updates on the
