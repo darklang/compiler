@@ -1,10 +1,11 @@
+(* AllocationModel.mli - Register domains, liveness sets and interference graphs. *)
 type liveInterval = { vRegId : int; start : int; end_ : int }
 type bitSet = Bitset.bitset
+type registerIndex
 
-type vRegDomain = {
+type vRegDomain = private {
   ids : int array;
-  indexOf : int array;
-  indexOffset : int;
+  index : registerIndex;
   wordCount : int;
 }
 

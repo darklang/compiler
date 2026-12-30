@@ -8,15 +8,9 @@ type liveInterval = { vRegId : int; start : int; end_ : int }
 *)
 type bitSet = Bitset.bitset
 
-(*
-   Dense domain for VReg IDs used by bitsets
-*)
-type vRegDomain = {
-  ids : int array;
-  indexOf : int array;
-  indexOffset : int;
-  wordCount : int;
-}
+(* The bitsets always use compact positions in the sorted ID array. *)
+type registerIndex = Dense of { first : int; positions : int array } | Sparse
+type vRegDomain = { ids : int array; index : registerIndex; wordCount : int }
 
 (*
    Dense domain for basic block labels
@@ -84,39 +78,42 @@ let sub a b = Int32.to_int (Int32.sub (Int32.of_int a) (Int32.of_int b))
    Bitset Utilities (used to speed up register allocation)
 *)
 let buildVRegDomain ids =
-  let sorted = List.sort Int.compare ids in
-  let rec unique last remaining acc =
-    match remaining with
-    | [] -> List.rev acc
-    | head :: tail -> (
-        match last with
-        | Some value when value = head -> unique last tail acc
-        | _ -> unique (Some head) tail (head :: acc))
+  let ids = Array.of_list (List.sort_uniq Int.compare ids) in
+  let count = Array.length ids in
+  let index =
+    if count = 0 then Sparse
+    else
+      let first = ids.(0) in
+      let span = ids.(count - 1) - first + 1 in
+      (* IDs can span hundreds of thousands of slots in a small function.
+         Bound the direct lookup table to eight slots per register. *)
+      if span <= 0 || span > 8 * count then Sparse
+      else
+        let positions = Array.make span (-1) in
+        Array.iteri (fun i id -> positions.(id - first) <- i) ids;
+        Dense { first; positions }
   in
-  let ordered = unique None sorted [] in
-  let idsArray = Array.of_list ordered in
-  let wordCount = Bitset.wordCount (Array.length idsArray) in
-  match ordered with
-  | [] -> { ids = idsArray; indexOf = [||]; indexOffset = 0; wordCount = 0 }
-  | minId :: _ ->
-      let rec lastId current = function
-        | [] -> current
-        | head :: tail -> lastId head tail
-      in
-      let maxId = lastId minId ordered in
-      let size = add (sub maxId minId) 1 in
-      let indexOf = Array.make size (-1) in
-      List.iteri (fun index id -> indexOf.(sub id minId) <- index) ordered;
-      { ids = idsArray; indexOf; indexOffset = minId; wordCount }
+  { ids; index; wordCount = Bitset.wordCount count }
 
 let tryIndexOf (domain : vRegDomain) value =
-  if Array.length domain.indexOf = 0 then None
-  else
-    let index = sub value domain.indexOffset in
-    if index < 0 || index >= Array.length domain.indexOf then None
-    else
-      let mapped = domain.indexOf.(index) in
-      if mapped >= 0 then Some mapped else None
+  match domain.index with
+  | Dense { first; positions } ->
+      let offset = value - first in
+      if offset < 0 || offset >= Array.length positions then None
+      else
+        let index = positions.(offset) in
+        if index < 0 then None else Some index
+  | Sparse ->
+      let rec search low high =
+        if low >= high then None
+        else
+          let mid = low + ((high - low) / 2) in
+          let id = domain.ids.(mid) in
+          if value < id then search low mid
+          else if value > id then search (mid + 1) high
+          else Some mid
+      in
+      search 0 (Array.length domain.ids)
 
 let vregBitsContains domain bits value =
   match tryIndexOf domain value with

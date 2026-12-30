@@ -7,15 +7,9 @@ open FloatAllocation
 
 (* Look up a virtual register in the graph allocator's compact domain. *)
 let tryAllocation (allocation : allocationResult) vregId =
-  let domain = allocation.AllocationModel.domain in
-  let offset =
-    Int32.to_int
-      (Int32.sub (Int32.of_int vregId) (Int32.of_int domain.indexOffset))
-  in
-  if offset < 0 || offset >= Array.length domain.indexOf then None
-  else
-    let idx = domain.indexOf.(offset) in
-    if idx >= 0 then allocation.AllocationModel.allocations.(idx) else None
+  match tryIndexOf allocation.domain vregId with
+  | None -> None
+  | Some idx -> allocation.allocations.(idx)
 
 (*
    Get the caller-saved physical registers that contain live values

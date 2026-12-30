@@ -110,13 +110,7 @@ let countFloatMoves (block : basicBlock) =
 *)
 let emptyFloatAllocation : FloatAllocation.fAllocationResult =
   {
-    FloatAllocation.domain =
-      {
-        AllocationModel.ids = [||];
-        indexOf = [||];
-        indexOffset = 0;
-        wordCount = 0;
-      };
+    FloatAllocation.domain = AllocationModel.buildVRegDomain [];
     allocations = [||];
     stackSize = 0;
     usedCalleeSavedF = [];
@@ -620,8 +614,31 @@ let testCallerSaveExcludesDeadArguments () =
   | Some _ -> Error "Expected only continuation register X3 to be saved"
   | None -> Error "Expected populated SaveRegs instruction"
 
+let testSparseSpillLookup () =
+  let domain = AllocationModel.buildVRegDomain [ 682_804; 9; 0; 9 ] in
+  let allocation =
+    buildAllocationResult domain
+      [
+        (0, AllocationModel.PhysReg X1);
+        (9, AllocationModel.StackSlot 3);
+        (682_804, AllocationModel.PhysReg X2);
+      ]
+  in
+  match
+    List.map (SpillOperands.tryAllocation allocation) [ 0; 9; 10; 682_804 ]
+  with
+  | [
+   Some (AllocationModel.PhysReg X1);
+   Some (AllocationModel.StackSlot 3);
+   None;
+   Some (AllocationModel.PhysReg X2);
+  ] ->
+      Ok ()
+  | _ -> Error "Sparse register IDs must preserve register and spill locations"
+
 let tests =
   [
+    ("sparse spill lookup", testSparseSpillLookup);
     ("simple phi resolution", testSimplePhiResolution);
     ("multiple phis parallel", testMultiplePhisParallel);
     ("phi swap", testPhiSwap);
