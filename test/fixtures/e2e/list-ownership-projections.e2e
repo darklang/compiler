@@ -61,3 +61,10 @@ let readThenChange (x: Frame) : List<Int64> =
   changeData(n, (contents(x)))
 
 let x = frame(9s64) in (readThenChange(x), contents(x)) = ([9s64, 3s64, 11s64], [9s64, 10s64, 11s64]) disable_opt_inline=true
+
+// Removing a local pair still gives the caller an owned byte buffer.
+let projectBytes (bytes: Bytes) : Bytes =
+  let (first, _) = (bytes, 1s64) in first
+
+let bytes = Stdlib.Utf8.encode("ok") in let copy = projectBytes(bytes) in (Stdlib.Base16.encode(copy), Stdlib.Base16.encode(bytes)) = ("6F6B", "6F6B") disable_opt_inline=true
+Stdlib.Base16.encode((projectBytes((Stdlib.Utf8.encode("Hi"))))) = "4869" disable_opt_inline=true

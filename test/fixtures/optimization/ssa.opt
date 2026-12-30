@@ -2407,13 +2407,10 @@ let f (value: Bytes) : Bytes =
 ---EXPECTED---
 Function f(t0: TBlob): TBlob [entry block0]
 block0():
-let TempId 4000 = RefCountIncBlob(t0)
-let TempId 1 = (t0, 1)
-let TempId 3 = t1.0
+let TempId 3 = t0
 let TempId 4 = t3 : TBlob
 let TempId 5 = t4 : TBlob
-let TempId 4001 = RefCountIncBlob(t5)
-let TempId 4002 = rc_dec(t1, size=16, kind=generic)
+let TempId 4000 = RefCountIncBlob(t5)
 return t5
 
 ---NAME---
