@@ -408,15 +408,18 @@ let splitTupleLoop (func : S.functionDef) plan workerId workerName =
   [ wrapper; worker ]
 
 let scalarizeTupleLoops reservedIds functions =
+  (* The registry can contain the entire library even for a single function.
+     Track local names here and consult the registry only when naming a worker. *)
   let usedNames =
-    StringOrder.Set.of_seq
-      (Seq.append
-         (StringOrder.Map.to_seq reservedIds |> Seq.map fst)
-         (List.to_seq functions
-         |> Seq.map (fun (func : S.functionDef) -> func.S.name)))
+    List.fold_left
+      (fun names (func : S.functionDef) ->
+        StringOrder.Set.add func.S.name names)
+      StringOrder.Set.empty functions
   in
   let rec freshName used name =
-    if StringOrder.Set.mem name used then freshName used (name ^ "_") else name
+    if StringOrder.Set.mem name used || StringOrder.Map.mem name reservedIds
+    then freshName used (name ^ "_")
+    else name
   in
   let plans, _ =
     List.fold_left
