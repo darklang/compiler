@@ -8,7 +8,7 @@ match [1s64] with | [head, ...tail] -> head | _ -> 0s64 = 1s64
 
 // Append is right-associative and retains homogeneous list typing.
 [1s64] @ [2s64] @ [3s64] = [1s64, 2s64, 3s64]
-[1s64, "two"] = compileerror="Expected TInt64, got TString"
+[1s64, "two"] = compileerror="to a list of Int64. Failed at index 1."
 
 // Canonical cons patterns preserve binding order and support nesting.
 match [1s64, 2s64, 3s64] with | head :: second :: tail -> (head, second, tail) | [] -> (0s64, 0s64, []) | _ -> (0s64, 0s64, []) = (1s64, 2s64, [3s64])

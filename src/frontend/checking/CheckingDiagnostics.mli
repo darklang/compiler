@@ -22,6 +22,10 @@ val normalizeNullaryCallArgs : int -> AST.expr list -> AST.expr list
 val toLambdaParams :
   (string * AST.semanticType) list -> AST.lambdaParameter NonEmptyList.t
 
+val evalTypeArgText : AST.semanticType -> string
+val diagnosticTypeText : AST.semanticType -> string
+val cannotSortFunction : string
+val missingTraitMessage : string -> AST.semanticType list -> string
 val typeToString : AST.semanticType -> string
 val typeToHelperIdentityString : AST.semanticType -> string
 val typeErrorToString : typeError -> string

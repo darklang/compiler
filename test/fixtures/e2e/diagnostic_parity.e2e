@@ -1,0 +1,54 @@
+// Exercise user-facing diagnostics at the operation that detects the error.
+
+Stdlib.Dict.fromEntriesUnique([((fun x -> x), "value")]) = compileerror="Cannot use (lambda) as a dict key"
+Stdlib.Result.isOk(Stdlib.Dict.fromEntriesUnique([(1s64, (fun x -> x + 1s64))])) = true
+Stdlib.Result.isOk(Stdlib.Dict.fromEntriesUnique<(Int64 -> Int64), String>([])) = true
+Stdlib.List.sort([(fun x -> x), (fun y -> y)]) = compileerror="Cannot sort (lambda)"
+Stdlib.List.length(Stdlib.List.sort<Int64 -> Int64>([fun x -> x])) = 1s64
+Stdlib.List.length(Stdlib.List.sort<Int64 -> Int64>([])) = 0s64
+let construct = Stdlib.Dict.fromEntriesUnique<(Int64 -> Int64), String> in construct([]) = compileerror="Functions cannot be used as dictionary keys"
+
+Stdlib.Float64.round(1.0 / 0.0) = error="Float64 has no integer value: Infinity"
+Stdlib.Float64.truncate(0.0 / 0.0) = error="Float64 has no integer value: NaN"
+Stdlib.Float32.round(3.4028235e38f32) = error="Float64 out of Int64 range (-9223372036854775808 to 9223372036854775807)"
+Stdlib.Float64.truncate(-9223372036854775808.0) = -9223372036854775808s64
+Stdlib.Float64.truncate(9223372036854775808.0) = error="Float64 out of Int64 range"
+1z << -1z = error="Shift count out of range (0 to 2147483647): -1z"
+1z >> 9223372036854775808z = error="Shift count out of range (0 to 2147483647): 9223372036854775808z"
+
+let takesStrings(values: List<String>): Int64 = Stdlib.List.length(values)
+takesStrings([1s64]) = compileerror="parameter `values` expects List<String>"
+takesStrings([], []) = compileerror="expects 1 argument, but got 2 arguments"
+Stdlib.List.length<Int64, String>([1s64]) = compileerror="expects 1 type argument, but got 2 type arguments"
+Stdlib.List.filter([1s64], fun _ -> None) = error="parameter `f` returned Darklang.Stdlib.Option.Option<_> (None), but should return Bool"
+Stdlib.List.sortWith([6.0, 2.0], fun x -> x) = compileerror="Lambda expects 1 argument, but got 2 arguments; give it a parameter for each"
+"total: " + 1s64 = compileerror="Stdlib.display"
+1s64 == true = compileerror="Cannot perform equality check on Int64 and Bool"
+Stdlib.Zero.zero() = compileerror="Zero.zero has no argument to read a type from"
+Stdlib.Zero.zero<Int64>() = 0s64
+
+type Row = { count: Int64, flag: Bool }
+Row { count = "wrong", flag = false } = compileerror="field `count`"
+Row { count = 1s64 } = compileerror="Missing field `flag`"
+type Choice = A | B(String)
+Choice.B(1s64) = compileerror="field 0 in `B`"
+match Choice.A with | A(_) -> 1s64 | B(_) -> 2s64 = compileerror="expects 0 fields, but got 1"
+
+[1s64, true] = compileerror="index 1"
+Dict { 1s64: "one", 2s64: false } = compileerror="value at index 1"
+(1s64, true).0 = compileerror="tuple elements are numbered from .1"
+let (x, _) = (1s64, 2s64, 3s64) in x = compileerror="tuple pattern expects 2 elements, but got 3"
+if () then "msg" = compileerror="A condition must be a Bool"
+if true then "msg" = compileerror="An if without else requires a Unit result"
+if true then () = ()
+if true then 1s64 else "wrong" = compileerror="Conditional branches have incompatible types: Int64 and String"
+(1s64; ()) = compileerror="A statement before the last must return Unit"
+
+let f(v: Int64): Stdlib.Option.Option<Int64> = Some(v?); f(4s64) = compileerror="Postfix ? requires an Option or Result operand"
+let f(v: Stdlib.Result.Result<Int64, String>): Stdlib.Option.Option<Int64> = Some(v?); f(Ok(1s64)) = compileerror="Stdlib.Result.toOption"
+missingDiagnosticTarget(1s64) = compileerror="There is no variable named `missingDiagnosticTarget`"
+1s64 % 2.0 = compileerror="Cannot perform numeric operation on Int64 and Float64"
+5 + true = compileerror="Cannot perform numeric operation on Int64 and Bool"
+let target = 2s64 in 3s64 |> target = compileerror="Cannot call an Int64 value as a function"
+let target = 2 in 3 |> target = compileerror="Cannot call an Int64 value as a function"
+Stdlib.Json.serialize<Int64 -> Int64>(fun x -> x) = compileerror="Cannot serialize (lambda) into JSON (function type Int64 -> Int64)"

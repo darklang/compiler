@@ -98,15 +98,28 @@ let validateOperator operation = function
             AST.TUInt128;
           ]
       in
-      let valid =
+      let valid, trait =
+        let numeric = integer || typ = AST.TFloat64 in
         match operation with
-        | AST.Add -> integer || typ = AST.TFloat64 || typ = AST.TString
-        | AST.Mod -> integer
-        | AST.Shl | AST.Shr | AST.BitAnd | AST.BitOr | AST.BitXor -> integer
-        | AST.Pow -> integer || typ = AST.TFloat64 || typ = AST.TSum ("Float32", [])
-        | _ -> integer || typ = AST.TFloat64
+        | AST.Add -> (numeric || typ = AST.TString, "Add")
+        | AST.Sub -> (numeric, "Subtract")
+        | AST.Mul -> (numeric, "Multiply")
+        | AST.Div -> (numeric, "Divide")
+        | AST.Mod -> (integer, "Modulo")
+        | AST.Shl -> (integer, "ShiftLeft")
+        | AST.Shr -> (integer, "ShiftRight")
+        | AST.BitAnd -> (integer, "BitwiseAnd")
+        | AST.BitOr -> (integer, "BitwiseOr")
+        | AST.BitXor -> (integer, "BitwiseXor")
+        | AST.Pow -> (numeric || typ = AST.TSum ("Float32", []), "Power")
+        | _ -> (numeric, "Compare")
       in
-      if valid then Ok () else Error "Operator is unavailable for this type"
+      if valid then Ok ()
+      else
+        Error
+          (CheckingDiagnostics.missingTraitMessage
+             ("Darklang.Stdlib." ^ trait)
+             [ typ ])
 
 let requireOperator operation typ state =
   let typ = resolve state typ in
@@ -137,8 +150,8 @@ let validateOperators state =
           | typ when WrittenIntegerLiteral.isSigned typ -> Ok ()
           | typ ->
               Error
-                ("Unary negation is unavailable for "
-                ^ StructuralFormat.semanticType typ)))
+                (CheckingDiagnostics.missingTraitMessage
+                   "Darklang.Stdlib.Negate" [ typ ])))
     binary state.negations
 
 let validateIntegerDomains state =
@@ -157,9 +170,9 @@ let constrain first second state =
   | None ->
       Error
         ("Expected "
-        ^ StructuralFormat.semanticType first
+        ^ CheckingDiagnostics.diagnosticTypeText first
         ^ ", got "
-        ^ StructuralFormat.semanticType second)
+        ^ CheckingDiagnostics.diagnosticTypeText second)
   | Some unified ->
       Result.bind (Unification.matchTypes first unified) (fun firstBindings ->
           Result.bind (Unification.matchTypes second unified)

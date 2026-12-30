@@ -15,7 +15,7 @@ impl Stdlib.Power for ExponentOperand =
     ExponentOperand { value = a.value + b.value }
 
 (ExponentOperand { value = 2s64 }) ** (ExponentOperand { value = 3s64 }) = ExponentOperand { value = 5s64 }
-Builtin.power(ExponentOperand { value = 2s64 }, ExponentOperand { value = 3s64 }) = compileerror="Operator is unavailable for this type"
+Builtin.power(ExponentOperand { value = 2s64 }, ExponentOperand { value = 3s64 }) = compileerror="Builtin.power does not support operands of type ExponentOperand"
 Builtin.power(2.0f32, 3.0f32) = 8.0f32
 Builtin.power(2s128, 3s128) = 8s128
 Builtin.power(2u128, 3u128) = 8u128

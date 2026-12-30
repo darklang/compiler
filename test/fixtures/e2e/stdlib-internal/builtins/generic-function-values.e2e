@@ -34,4 +34,4 @@ GenericValueQualified.alias(1s64) = 1s64
 // Explicit arguments may specialize a function value without calling it.
 (let f = valueIdentity<Int64> in f(1s64)) = 1s64
 (let a = valueIdentity<Int64> in let b = valueIdentity<Int64> in a == b) = true
-(let f = valueIdentity<Int64> in f("wrong")) = compileerror="Expected TInt64, got TString"
+(let f = valueIdentity<Int64> in f("wrong")) = compileerror="Expected Int64, got String"

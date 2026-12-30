@@ -8,12 +8,12 @@ let first (left: 'a) (right: 'a) : 'a = left
 let empty () : List<'a> = []
 let countInts (values: List<Int64>) : Int64 = match values with | [] -> 0s64 | _ -> 1s64
 
-requireIntBox (wrap("one")) = compileerror="Expected TInt64, got TString"
+requireIntBox (wrap("one")) = compileerror="parameter `value` expects Box<Int64>, but got Box<String>"
 requireIntBox (wrap(1s64)) = 0s64
 unbox (wrap("one")) = "one"
-requireIntBox (explicitWrap("one")) = compileerror="Expected TInt64, got TString"
-first(1s64, "one") = compileerror="Expected TInt64, got TString"
+requireIntBox (explicitWrap("one")) = compileerror="parameter `value` expects Box<Int64>, but got Box<String>"
+first(1s64, "one") = compileerror="parameter `right` expects Int64, but got String"
 first("one", "two") = "one"
-first([1s64], ["one"]) = compileerror="Expected TInt64, got TString"
+first([1s64], ["one"]) = compileerror="parameter `right` expects List<Int64>, but got List<String>"
 countInts (empty ()) = 0s64
 (unbox (wrap(1s64)), unbox (wrap("one"))) = (1s64, "one")

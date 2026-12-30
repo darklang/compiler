@@ -45,7 +45,18 @@ let check checkExpression literal globals locals symbols expected
             | head :: tail -> (Some head, tail)
             | [] -> (None, [])
           in
-          bind (check symbols expected field) (fun (typ, value, symbols) ->
+          let fieldError wanted actual value =
+            Printf.sprintf
+              "Failed to create enum. Expected %s for field %d in `%s`, but \
+               got %s%s"
+              (typeText wanted) (List.length reversed) caseName
+              (typeText actual) value
+          in
+          bind
+            (explainMismatch check symbols expected field
+               (check symbols expected field)
+               fieldError)
+            (fun (typ, value, symbols) ->
               loop symbols ((typ, value) :: reversed) tail rest)
     in
     loop symbols [] fields types
@@ -71,6 +82,12 @@ let check checkExpression literal globals locals symbols expected
       (List.map (CheckingDiagnostics.applyTypeVarRenaming renaming) types)
       (List.map fst checked) None None
   in
+  let arityError name expected =
+    Error
+      (Printf.sprintf "Constructor '%s' expects %d %s, but got %d" name
+         expected (if expected = 1 then "field" else "fields")
+         (List.length fields))
+  in
   let rec fieldsForInference canonical (entry : typeEntry) =
     match entry.definition with
     | WT.TDEnum cases -> (
@@ -79,10 +96,7 @@ let check checkExpression literal globals locals symbols expected
             Error ("Unknown constructor '" ^ canonical ^ "." ^ caseName ^ "'")
         | Some (_, variant)
           when List.length variant.fields <> List.length fields ->
-            Error
-              ("Constructor '" ^ canonical ^ "." ^ caseName ^ "' expects "
-              ^ string_of_int (List.length variant.fields)
-              ^ " fields")
+            arityError (canonical ^ "." ^ caseName) (List.length variant.fields)
         | Some (_, variant) -> map Option.some (variantTypes entry variant))
     | WT.TDAlias target ->
         bind
@@ -148,10 +162,7 @@ let check checkExpression literal globals locals symbols expected
                   | None -> Error ("Unknown constructor '" ^ caseName ^ "'")
                   | Some (_, variant)
                     when List.length variant.fields <> List.length fields ->
-                      Error
-                        ("Constructor '" ^ caseName ^ "' expects "
-                        ^ string_of_int (List.length variant.fields)
-                        ^ " fields")
+                      arityError caseName (List.length variant.fields)
                   | Some (_, variant) ->
                       bind (variantTypes entry variant) (fun types ->
                           let context, symbols =
@@ -201,10 +212,7 @@ let check checkExpression literal globals locals symbols expected
               Error ("Unknown constructor '" ^ canonical ^ "." ^ caseName ^ "'")
           | Some (_, (_, variant))
             when List.length fields <> List.length variant.fields ->
-              Error
-                ("Constructor '" ^ canonical ^ "." ^ caseName ^ "' expects "
-                ^ string_of_int (List.length variant.fields)
-                ^ " fields")
+              arityError (canonical ^ "." ^ caseName) (List.length variant.fields)
           | Some (ordinal, (_, variant)) ->
               let subst = M.of_list (List.combine entry.params args) in
               bind

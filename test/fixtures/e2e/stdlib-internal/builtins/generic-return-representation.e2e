@@ -2,11 +2,11 @@
 let constantReturn<'a> () : 'a = 5s64
 
 constantReturn<Int64> () = 5s64
-constantReturn<String> () = compileerror="Expected TString, got TInt64"
+constantReturn<String> () = compileerror="Expected String, got Int64"
 
 let constantTupleReturn<'a> () : 'a = (5s64, true)
 constantTupleReturn<(Int64 * Bool)> () = (5s64, true)
-constantTupleReturn<String> () = compileerror="Expected TString, got TTuple"
+constantTupleReturn<String> () = compileerror="Expected String, got (Int64 * Bool)"
 
 let neverReturns<'a> () : 'a = Builtin.crash("generic return failure")
 neverReturns<String> () = error="generic return failure"

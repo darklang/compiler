@@ -2,8 +2,8 @@
 
 Some(42s64) |> Builtin.unwrap = 42s64
 Ok(true) |> Builtin.unwrap = true
-None |> Builtin.unwrap = exit=1 stderr="Cannot unwrap None" stdout=""
-Error(5s64) |> Builtin.unwrap = exit=1 stderr="Cannot unwrap Error: 5" stdout=""
+None |> Builtin.unwrap = exit=1 stderr="Cannot unwrap None. Handle it with `match`, or give a default with `Stdlib.Option.withDefault`" stdout=""
+Error(5s64) |> Builtin.unwrap = exit=1 stderr="Cannot unwrap Error: 5. Handle it with `match`, or give a default with `Stdlib.Result.withDefault`" stdout=""
 if true then 5s64 else None |> Builtin.unwrap = 5s64
-true |> Builtin.unwrap = error="Can only unwrap Options and Results"
+true |> Builtin.unwrap = error="Only an Option or a Result can be unwrapped, but got true"
 Builtin.unwrap(1s64, 2s64) = compileerror="Builtin.unwrap expects 1 argument, got 2"

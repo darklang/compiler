@@ -12,7 +12,7 @@ Stdlib.Dict.singleton(1s64, "one") = Dict { 1s64: "one" }
 Dict { "answer": 42s64 } = Dict { "answer": 42s64 }
 Dict { "Content-Length": "0", "": "empty" } = Dict { "Content-Length": "0", "": "empty" }
 Dict { "duplicate": 1s64, "duplicate": 2s64 } = Dict { "duplicate": 2s64 }
-Dict { "first": 1s64, "second": "two" } = compileerror="Expected TInt64, got TString"
+Dict { "first": 1s64, "second": "two" } = compileerror="Dictionary value at index 1 expects Int64, but got String"
 
 // Construction, lookup, update, removal, and merge match the interpreter.
 Stdlib.Dict.isEmpty(Stdlib.Dict.empty) = true

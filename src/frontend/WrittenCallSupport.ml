@@ -178,13 +178,19 @@ let[@warning "-4"] checkNamed ?(receiverValue = false) checkExpression
   let check symbols expected expr =
     checkExpression globals locals symbols expected expr
   in
+  let qualified = qualifiedFnName name in
+  let spelling = String.concat "." qualified in
+  let calledName = Option.value (functionName globals qualified) ~default:spelling in
+  let typeArity expected =
+    Error (Types.formatTypeArgumentArityError calledName expected (List.length typeArgs))
+  in
   match resolveFunction globals (qualifiedFnName name) with
   | None ->
       Error
         ("Unknown function '" ^ String.concat "." (qualifiedFnName name) ^ "'")
   | Some signature
     when typeArgs <> [] && not signature.allowsExplicitTypeArgs ->
-      Error ("Function '" ^ name.WT.fn.WT.name ^ "' expects 0 type arguments")
+      typeArity 0
   | Some signature
     when args = [] && typeArgs <> [] && signature.parameters <> [] ->
       bind
@@ -194,7 +200,7 @@ let[@warning "-4"] checkNamed ?(receiverValue = false) checkExpression
            typeArgs)
         (fun types ->
           if List.length types <> List.length signature.typeParams then
-            Error "Function value type argument count mismatch"
+            typeArity (List.length signature.typeParams)
           else
             let subst = M.of_list (List.combine signature.typeParams types) in
             let typ =
@@ -218,6 +224,22 @@ let[@warning "-4"] checkNamed ?(receiverValue = false) checkExpression
             { signature with bounds }
       in
       let signature, symbols = instantiateSignature signature symbols in
+      let parameterLabel index =
+        calledName ^ "'s "
+        ^ ordinal (index + 1)
+        ^ " parameter"
+        ^ Option.fold ~none:""
+            ~some:(fun name -> " `" ^ name ^ "`")
+            (List.nth_opt signature.parameterNames index)
+      in
+      let argumentMismatch index wanted actual value =
+        parameterLabel index ^ " expects " ^ typeText wanted ^ ", but got "
+        ^ typeText actual ^ value
+        ^
+        if wanted = AST.TString && actual <> AST.TString then
+          ". Try wrapping it with `Stdlib.display`."
+        else ""
+      in
       let normalizedArgs =
         match (signature.parameters, args) with
         | [], [ WT.EUnit _ ] -> []
@@ -240,15 +262,11 @@ let[@warning "-4"] checkNamed ?(receiverValue = false) checkExpression
         typeArgs <> []
         && List.length typeArgs <> List.length signature.typeParams
       then
-        Error
-          ("Function '" ^ name.WT.fn.WT.name ^ "' expects "
-          ^ string_of_int (List.length signature.typeParams)
-          ^ " type arguments")
+        typeArity (List.length signature.typeParams)
       else if List.length normalizedArgs > List.length signature.parameters then
         Error
-          ("Function '" ^ name.WT.fn.WT.name ^ "' expects "
-          ^ string_of_int (List.length signature.parameters)
-          ^ " arguments")
+          (Types.formatValueArgumentArityError calledName
+             (List.length signature.parameters) (List.length normalizedArgs))
       else
         let suppliedParameters =
           take (List.length normalizedArgs) signature.parameters
@@ -360,21 +378,23 @@ let[@warning "-4"] checkNamed ?(receiverValue = false) checkExpression
               in
               let index = List.length reversed in
               let argumentGlobals =
-                match
-                  ( arg,
-                    functionName globals (qualifiedFnName name),
-                    List.nth_opt signature.parameterNames index )
-                with
-                | WT.ELambda _, Some fnName, Some parameter ->
+                match (arg, List.nth_opt signature.parameterNames index) with
+                | WT.ELambda _, Some parameter ->
                     {
                       globals with
-                      lambdaParameter = Some (fnName, index, parameter);
+                      lambdaParameter = Some (calledName, index, parameter);
                     }
                 | _ -> globals
               in
               bind
-                (checkExpression argumentGlobals locals symbols
-                   argumentExpected arg) (fun (typ, arg, symbols) ->
+                (let check = checkExpression argumentGlobals locals in
+                 let checked = check symbols argumentExpected arg in
+                 match (arg, argumentExpected) with
+                 | WT.ELambda _, Some (AST.TFunction _) -> checked
+                 | _ ->
+                     explainMismatch check symbols argumentExpected arg checked
+                       (argumentMismatch index))
+                (fun (typ, arg, symbols) ->
                   checkArgs givenTypeArgs symbols ((typ, arg) :: reversed) tail)
         in
         bind explicitArgs (fun givenTypeArgs ->
@@ -382,10 +402,7 @@ let[@warning "-4"] checkNamed ?(receiverValue = false) checkExpression
               givenTypeArgs <> []
               && List.length givenTypeArgs <> List.length signature.typeParams
             then
-              Error
-                ("Function '" ^ name.WT.fn.WT.name ^ "' expects "
-                ^ string_of_int (List.length signature.typeParams)
-                ^ " type arguments")
+              typeArity (List.length signature.typeParams)
             else
               bind
                 (checkArgs givenTypeArgs symbols []
@@ -448,10 +465,11 @@ let[@warning "-4"] checkNamed ?(receiverValue = false) checkExpression
                                 ( functionName globals (qualifiedFnName name),
                                   types )
                               with
-                              | Some "Darklang.Stdlib.List.__deduplicate", [ key ] ->
+                              | ( Some "Darklang.Stdlib.List.__deduplicate",
+                                  [ key ] ) ->
                                   Some key
-                              | ( Some "Darklang.Stdlib.List.uniqueBy",
-                                  [ _; key ] ) ->
+                              | Some "Darklang.Stdlib.List.uniqueBy", [ _; key ]
+                                ->
                                   Some key
                               | _ -> None
                             in
@@ -464,24 +482,43 @@ let[@warning "-4"] checkNamed ?(receiverValue = false) checkExpression
                                 then Ok types
                                 else
                                   Error
-                                    ("Type "
-                                    ^ StructuralFormat.semanticType key
-                                    ^ " cannot be used as a Dict key"))
+                                    ("Type " ^ typeText key
+                                   ^ " cannot be used as a Dict key"))
                       in
                       bind inferred (fun inferredTypeArgs ->
                           let inferredTypeArgs =
                             WrittenTraitSupport.inferFromBounds globals
                               signature inferredTypeArgs
                           in
-                          bind
-                            (if remainingParameters <> [] then
-                               Result.map
-                                 (fun () -> symbols)
-                                 (checkPartialBounds globals symbols signature
-                                    inferredTypeArgs)
-                             else
-                               WrittenTraitSupport.checkSignatureBounds globals
-                                 symbols signature inferredTypeArgs)
+                          let bounds =
+                            if remainingParameters <> [] then
+                              Result.map
+                                (fun () -> symbols)
+                                (checkPartialBounds globals symbols signature
+                                   inferredTypeArgs)
+                            else
+                              WrittenTraitSupport.checkSignatureBounds globals
+                                symbols signature inferredTypeArgs
+                          in
+                          let explainTraitInference error =
+                            match signature.traitMethod with
+                            | Some (trait, methodName)
+                              when givenTypeArgs = []
+                                   && List.for_all (( = ) AST.TUnit) signature.parameters
+                                   && List.exists Unification.containsTVar inferredTypeArgs
+                                   && String.starts_with ~prefix:"No implementation of trait " error ->
+                                let trait =
+                                  match List.rev (String.split_on_char '.' trait) with
+                                  | name :: _ -> name
+                                  | [] -> trait
+                                in
+                                let methodName = trait ^ "." ^ methodName in
+                                methodName ^ " has no argument to read a type from. "
+                                ^ "Supply an explicit type, for example `"
+                                ^ methodName ^ "<Int64>()`."
+                            | _ -> error
+                          in
+                          bind (Result.map_error explainTraitInference bounds)
                             (fun symbols ->
                               let substitution =
                                 M.of_list
@@ -514,13 +551,10 @@ let[@warning "-4"] checkNamed ?(receiverValue = false) checkExpression
                                   pairs
                               in
                               match mismatch with
-                              | Some (_, ((actual, _), wanted)) ->
+                              | Some (index, ((actual, value), wanted)) ->
                                   Error
-                                    ("Function argument type mismatch: \
-                                      expected "
-                                    ^ StructuralFormat.semanticType wanted
-                                    ^ ", got "
-                                    ^ StructuralFormat.semanticType actual)
+                                    (argumentMismatch index wanted actual
+                                       (diagnosticValue symbols value))
                               | None ->
                                   let converted =
                                     List.fold_left
@@ -595,19 +629,26 @@ let[@warning "-4"] checkNamed ?(receiverValue = false) checkExpression
                                                     Unification.containsTVar
                                                     traitArgs
                                                 then
-                                                  if HostedTraitCalls.isMarker
-                                                       (String.concat "." (qualifiedFnName name))
-                                                  then Ok (signature.id, inferredTypeArgs, symbols)
-                                                  else map
-                                                    (fun symbols ->
+                                                  if
+                                                    HostedTraitCalls.isMarker
+                                                      (String.concat "."
+                                                         (qualifiedFnName name))
+                                                  then
+                                                    Ok
                                                       ( signature.id,
                                                         inferredTypeArgs,
-                                                        symbols ))
-                                                    (WrittenCheckingState
-                                                     .requireTrait
-                                                       globals.bounds
-                                                       (traitName, traitArgs)
-                                                       symbols)
+                                                        symbols )
+                                                  else
+                                                    map
+                                                      (fun symbols ->
+                                                        ( signature.id,
+                                                          inferredTypeArgs,
+                                                          symbols ))
+                                                      (WrittenCheckingState
+                                                       .requireTrait
+                                                         globals.bounds
+                                                         (traitName, traitArgs)
+                                                         symbols)
                                                 else
                                                   map
                                                     (fun (id, args) ->
@@ -621,7 +662,7 @@ let[@warning "-4"] checkNamed ?(receiverValue = false) checkExpression
                                                      WrittenTraitSupport.selectNamedCall
                                                        symbols dispatch inferredTypeArgs))
                                       in
-                                      bind target
+                                      bind (Result.map_error explainTraitInference target)
                                         (fun (id, typeArgs, symbols) ->
                                           let call, symbols =
                                             match remainingParameters with

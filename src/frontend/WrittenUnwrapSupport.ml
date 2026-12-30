@@ -28,8 +28,15 @@ let check checkExpression globals locals state expected operand =
             Some (AST.TSum (name, [ inner; error ]))
         | _ -> None
       in
-      let* operandType, operand, state =
-        checkExpression globals locals state operandExpected operand
+      let check = checkExpression globals locals state in
+      let* (operandType, operand, state), contextualError =
+        match check operandExpected operand with
+        | Error message when Option.is_some operandExpected -> (
+            match check None operand with
+            | Ok inferred -> Ok (inferred, Some message)
+            | Error _ -> Error message)
+        | Error message -> Error message
+        | Ok checked -> Ok (checked, None)
       in
       let* owner, payload, error =
         match State.resolve state operandType with
@@ -37,7 +44,10 @@ let check checkExpression globals locals state expected operand =
             Ok (name, value, None)
         | AST.TSum (name, [ value; error ]) when name = resultName ->
             Ok (name, value, Some error)
-        | _ -> Error "Postfix ? requires an Option or Result operand"
+        | actual ->
+            Error
+              ("Postfix ? requires an Option or Result operand, but got "
+             ^ typeText actual)
       in
       let successType, state =
         State.freshenType S.empty
@@ -51,11 +61,31 @@ let check checkExpression globals locals state expected operand =
       in
       let* state =
         match State.constrain returned (AST.TSum (owner, returnArgs)) state with
-        | Ok state -> Ok state
-        | Error _ ->
-            Error
-              "Postfix ? requires a matching Option or Result return type and \
-               Result error type"
+        | Ok state -> (
+            match contextualError with
+            | None -> Ok state
+            | Some error -> Error error)
+        | Error _ -> (
+            match returnedType with
+            | AST.TSum (name, _) when name = optionName && owner = resultName ->
+                Error
+                  "`?` got a Result, but the enclosing function or lambda \
+                   returns an Option. Convert it with Stdlib.Result.toOption."
+            | AST.TSum (name, _) when name = resultName && owner = optionName ->
+                Error
+                  "`?` got an Option, but the enclosing function or lambda \
+                   returns a Result. Convert it with Stdlib.Option.toResult."
+            | AST.TSum (name, [ _; expectedError ]) when name = resultName ->
+                let actual = Option.fold ~none:"_" ~some:typeText error in
+                Error
+                  ("`?` propagates a Result error of type " ^ actual
+                 ^ ", but the enclosing function or lambda returns a Result \
+                    with error type " ^ typeText expectedError)
+            | _ ->
+                Error
+                  ("Postfix ? requires a matching Option or Result return \
+                    type, but the enclosing function or lambda returns "
+                 ^ typeText returnedType))
       in
       let returnedArgs =
         match State.resolve state returned with

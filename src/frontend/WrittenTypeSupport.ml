@@ -227,15 +227,108 @@ let resolveValue globals segments =
   Option.bind (valueName globals segments) (fun name ->
       M.find_opt name globals.values)
 
+let typeText = CheckingDiagnostics.diagnosticTypeText
+
+let mismatchText wanted actual =
+  "Expected " ^ typeText wanted ^ ", got " ^ typeText actual
+
 let requireType expected actual =
   match expected with
   | Some typ when Option.is_none (Unification.reconcileTypes None typ actual) ->
-      Error
-        ("Expected "
-        ^ StructuralFormat.semanticType typ
-        ^ ", got "
-        ^ StructuralFormat.semanticType actual)
+      Error (mismatchText typ actual)
   | _ -> Ok ()
+
+let quoteDiagnosticLiteral quote value =
+  let rendered = Buffer.create (String.length value + 2) in
+  Buffer.add_char rendered quote;
+  String.iter
+    (function
+      | '\\' -> Buffer.add_string rendered "\\\\"
+      | '\n' -> Buffer.add_string rendered "\\n"
+      | '\r' -> Buffer.add_string rendered "\\r"
+      | '\t' -> Buffer.add_string rendered "\\t"
+      | c ->
+          if c = quote then Buffer.add_char rendered '\\';
+          Buffer.add_char rendered c)
+    value;
+  Buffer.add_char rendered quote;
+  Buffer.contents rendered
+
+(* Values used in diagnostics come from checked literals. Expressions that
+   need evaluation may supply a value only on an existing runtime error path. *)
+let[@warning "-4"] rec diagnosticLiteral symbols =
+  let module C = CheckedAST in
+  let collection left right values =
+    let rec gather reversed = function
+      | [] -> Some (left ^ String.concat ", " (List.rev reversed) ^ right)
+      | value :: rest ->
+          Option.bind (diagnosticLiteral symbols value) (fun text ->
+              gather (text :: reversed) rest)
+    in
+    gather [] values
+  in
+  function
+  | C.UnitLiteral -> Some "()"
+  | C.PendingIntegerLiteral (value, _) | C.Int64Literal value ->
+      Some (Int64.to_string value)
+  | C.Int32Literal value -> Some (Int32.to_string value ^ "s32")
+  | C.BigIntLiteral value -> Some (Z.to_string value ^ "z")
+  | C.BoolLiteral value -> Some (string_of_bool value)
+  | C.StringLiteral value -> Some (quoteDiagnosticLiteral '"' value)
+  | C.CharLiteral value -> Some (quoteDiagnosticLiteral '\'' value)
+  | C.FloatLiteral value ->
+      Some
+        (if Float.is_finite value then FloatFormat.structural value
+         else FloatFormat.roundTrip value)
+  | C.ListLiteral values -> collection "[" "]" values
+  | C.TupleLiteral values -> collection "(" ")" (C.tupleElementsToList values)
+  | C.Lambda _ -> Some "(lambda)"
+  | C.Constructor (reference, values) ->
+      let symbols = WrittenCheckingState.symbols symbols in
+      let find owner names =
+        List.find_opt
+          (fun name ->
+            C.tryFindConstructorId owner name symbols
+            = Some reference.C.constructorId)
+          names
+      in
+      let name =
+        match C.typeName reference.C.typeId symbols with
+        | Some ("Darklang.Stdlib.Option.Option" as owner) ->
+            find owner [ "Some"; "None" ]
+        | Some ("Darklang.Stdlib.Result.Result" as owner) ->
+            find owner [ "Ok"; "Error" ]
+        | _ -> None
+      in
+      Option.bind name (fun name ->
+          match values with
+          | [] -> Some name
+          | _ -> collection (name ^ "(") ")" values)
+  | _ -> None
+
+let diagnosticValue symbols value =
+  Option.fold ~none:""
+    ~some:(fun text -> " (" ^ text ^ ")")
+    (diagnosticLiteral symbols value)
+
+(* Only replace a contextual error when the same expression checks on its own
+   and its inferred type really is incompatible with the expected type. *)
+let explainMismatch check symbols expected expression result describe =
+  match (result, expected) with
+  | (Error _ as original), Some wanted -> (
+      match check symbols None expression with
+      | Ok (actual, value, symbols) ->
+          let symbols =
+            WrittenCheckingState.defaultRelatedIntegers [ wanted; actual ]
+              symbols
+          in
+          let actual = WrittenCheckingState.resolve symbols actual in
+          let wanted = WrittenCheckingState.resolve symbols wanted in
+          if Option.is_none (Unification.reconcileTypes None wanted actual) then
+            Error (describe wanted actual (diagnosticValue symbols value))
+          else original
+      | Error _ -> original)
+  | Ok _, _ | Error _, None -> result
 
 let bareIntegerType = WrittenIntegerLiteral.contextualType
 
@@ -661,23 +754,17 @@ let[@warning "-4"] convertStructuralRecord globals targetType actualType
           | _ -> Error "Unknown structural record type")
       | _ ->
           Error
-            ("Cannot structurally convert "
-            ^ StructuralFormat.semanticType actual
-            ^ " to "
-            ^ StructuralFormat.semanticType target)
+            ("Cannot structurally convert " ^ typeText actual ^ " to "
+           ^ typeText target)
   in
   convert targetType actualType expression symbols
 
-let argumentCount count =
-  string_of_int count ^ if count = 1 then " argument" else " arguments"
-
 let tooFewArgumentsForFn name expected actual =
-  name ^ " expects " ^ argumentCount expected ^ ", but got "
-  ^ argumentCount actual ^ "; to supply the rest later, write a lambda"
+  Types.formatValueArgumentArityError name expected actual
+  ^ "; to supply the rest later, write a lambda"
 
 let tooFewArgumentsForLambda expected actual =
-  "Lambda expects " ^ argumentCount expected ^ ", but got "
-  ^ argumentCount actual
+  Types.formatValueArgumentArityError "Lambda" expected actual
   ^
   if actual = 1 then
     "; a tuple is one argument, taken apart with `fun((a, b)) -> ...`"
@@ -722,10 +809,6 @@ let rec articleFor word =
       else "an"
     else "a"
 
-let[@warning "-4"] typeText = function
-  | AST.TFloat64 -> "Float64"
-  | typ -> ValueRendering.evalTypeArgText typ
-
 let withArticle typ =
   let text = typeText typ in
   articleFor text ^ " " ^ text
@@ -748,28 +831,34 @@ let unboundVariable name =
 type failure =
   AST.semanticType ->
   CheckedAST.expr ->
+  string option ->
   WrittenCheckingState.t ->
   CheckedAST.expr * WrittenCheckingState.t
 
 let raising message : failure =
- fun _ _ symbols -> (CheckedAST.StringLiteral message, symbols)
+ fun _ _ _ symbols -> (CheckedAST.StringLiteral message, symbols)
 
-let showing before typ value after symbols =
-  let render, symbols =
-    WrittenCheckingState.internFunction "Darklang.Stdlib.Test.__renderValue"
-      symbols
-  in
-  let shown =
-    CheckedAST.TypeApp
-      (render, CheckedAST.checkedTypeArgs [ typ ], NonEmptyList.singleton value)
-  in
-  ( CheckedAST.InterpolatedString
-      [
-        CheckedAST.StringText before;
-        CheckedAST.StringExpr shown;
-        CheckedAST.StringText after;
-      ],
-    symbols )
+let showing before typ value rendered after symbols =
+  match rendered with
+  | Some text -> (CheckedAST.StringLiteral (before ^ text ^ after), symbols)
+  | None ->
+      let render, symbols =
+        WrittenCheckingState.internFunction "Darklang.Stdlib.Test.__renderValue"
+          symbols
+      in
+      let shown =
+        CheckedAST.TypeApp
+          ( render,
+            CheckedAST.checkedTypeArgs [ typ ],
+            NonEmptyList.singleton value )
+      in
+      ( CheckedAST.InterpolatedString
+          [
+            CheckedAST.StringText before;
+            CheckedAST.StringExpr shown;
+            CheckedAST.StringText after;
+          ],
+        symbols )
 
 (* a raise at [typ], so lowering sees the type the code around it expects *)
 let raiseAt typ message symbols =
@@ -802,7 +891,9 @@ let defer check symbols wanted expression first (failure : failure) =
               WrittenCheckingState.allocateBinding "deferred" symbols
             in
             let message, symbols =
-              failure actual (CheckedAST.Local binding) symbols
+              failure actual (CheckedAST.Local binding)
+                (diagnosticLiteral symbols value)
+                symbols
             in
             let raise, symbols = raiseAt wanted message symbols in
             Ok

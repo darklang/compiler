@@ -3,5 +3,5 @@ Stdlib.List.indexedMap([3s64, 2s64, 1s64], (fun i v -> v - i)) = [3s64, 1s64, -1
 Stdlib.List.map([Some(3s64), Some(7s64)], (fun value -> Builtin.unwrap(value))) = [3s64, 7s64]
 Stdlib.List.map([Ok(3s64), Error("bad")], (fun value -> if value == Error("bad") then 0s64 else Builtin.unwrap(value))) = [3s64, 0s64]
 Stdlib.List.map([3s64, 7s64], (fun value -> Builtin.unwrap (Ok (value + 1s64)))) = [4s64, 8s64]
-Stdlib.List.map([Some(3s64), None], (fun value -> Builtin.unwrap(value))) = exit=1 stderr="Cannot unwrap None" stdout=""
-Stdlib.List.map([Ok(3s64), Error("bad")], (fun value -> Builtin.unwrap(value))) = exit=1 stderr="Cannot unwrap Error" stdout=""
+Stdlib.List.map([Some(3s64), None], (fun value -> Builtin.unwrap(value))) = exit=1 stderr="Cannot unwrap None. Handle it with `match`, or give a default with `Stdlib.Option.withDefault`" stdout=""
+Stdlib.List.map([Ok(3s64), Error("bad")], (fun value -> Builtin.unwrap(value))) = exit=1 stderr="Cannot unwrap Error. Handle it with `match`, or give a default with `Stdlib.Result.withDefault`" stdout=""

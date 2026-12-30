@@ -2,8 +2,8 @@
 let a = 40 in Stdlib.Int64.fromUInt16(a) = 40
 let a = 65535 in Stdlib.Int64.fromUInt16(a) = 65535
 let a = 65536 in Stdlib.Int64.fromUInt16(a) = compileerror="does not fit"
-let a = 40s64 in Stdlib.Int64.fromUInt16(a) = compileerror="Expected TUInt16, got TInt64"
-let a = 40 in (Stdlib.Int64.fromUInt16(a), Stdlib.Int64.fromInt8(a)) = compileerror="Expected TInt8, got TUInt16"
+let a = 40s64 in Stdlib.Int64.fromUInt16(a) = compileerror="expects UInt16, but got Int64"
+let a = 40 in (Stdlib.Int64.fromUInt16(a), Stdlib.Int64.fromInt8(a)) = compileerror="expects Int8, but got UInt16"
 
 // A generic callback can constrain individual fields of its input.
 Stdlib.List.fold([(4, 4), (2, 2)], (64s8, 0), fun((x, n), (shift, width)) -> (x >> shift, n + width)) = (1s8, 6)
@@ -15,7 +15,7 @@ let value = match true with | true -> Some(0) | false -> Some(1z) in value = Som
 // Constraints also reach the operands of an unannotated binding.
 let unit = 2 ** 52 in 9007199254740992z / unit = 2z
 let a = 41 in a + 1 = 42s64
-Stdlib.Int64.fromUInt16(40s64) = compileerror="Expected TUInt16, got TInt64"
+Stdlib.Int64.fromUInt16(40s64) = compileerror="expects UInt16, but got Int64"
 let a = 40 in a == 40u16 = true
 let a = 40 in 40u16 == a = true
 

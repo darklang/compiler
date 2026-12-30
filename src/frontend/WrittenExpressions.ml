@@ -89,9 +89,12 @@ let rec checkExpression (globals : globals) locals symbols expected expression =
       Error (internalNameError [ name ])
   | (WT.EFnName (_, name) | WT.EApply (_, WT.EFnName (_, name), _, _))
     when hiddenBuiltin globals.internalAccess name
-         || (name.origin = WT.Explicit && HostedTraitCalls.isInternalName (qualifiedFnName name))
-         || (not (name.origin = WT.Generated
-                  && HostedTraitCalls.isMarker (String.concat "." (qualifiedFnName name))))
+         || name.origin = WT.Explicit
+            && HostedTraitCalls.isInternalName (qualifiedFnName name)
+         || (not
+               (name.origin = WT.Generated
+               && HostedTraitCalls.isMarker
+                    (String.concat "." (qualifiedFnName name))))
             && (not (M.mem (String.concat "." (qualifiedFnName name)) locals))
             && hiddenInternal globals.internalAccess (qualifiedFnName name)
                  (match functionName globals (qualifiedFnName name) with
@@ -165,7 +168,9 @@ let rec checkExpression (globals : globals) locals symbols expected expression =
                         in
                         if
                           (not isTypeParameter)
-                          && not (WrittenCheckingState.hasPendingInteger symbols typ)
+                          && (not
+                                (WrittenCheckingState.hasPendingInteger symbols
+                                   typ))
                           && Option.is_some
                                (Unification.reconcileTypes None AST.TString typ)
                         then Ok (C.StringExpr expr :: reversed, symbols)
@@ -207,7 +212,7 @@ let rec checkExpression (globals : globals) locals symbols expected expression =
           match resolveFunction globals [ name ] with
           | Some signature -> functionValue signature symbols
           | None when not (S.mem name globals.freeNames) ->
-              Error ("Unbound local variable '" ^ name ^ "'")
+              Error (unboundVariable name)
           | None -> (
               let message = C.StringLiteral (unboundVariable name) in
               match expected with
@@ -233,6 +238,7 @@ let rec checkExpression (globals : globals) locals symbols expected expression =
               | None -> (
                   match globalValue (qualifiedFnName name) with
                   | Some result -> result
+                  | None when name.modules = [] -> Error (unboundVariable spelling)
                   | None ->
                       Error ("Unknown function or value '" ^ spelling ^ "'")))))
   | WT.EApply (range, WT.EFnName (nameRange, name), typeArgs, args)
@@ -344,7 +350,7 @@ let rec checkExpression (globals : globals) locals symbols expected expression =
          && Option.is_none (resolveValue globals [ name ])
          && Option.is_none (resolveFunction globals [ name ]) ->
       (* a call of a name darkc can't find may be a fn it lacks *)
-      Error ("Unknown function '" ^ name ^ "'")
+      Error (unboundVariable name)
   | WT.EApply (range, target, typeArgs, args) ->
       WrittenApplicationSupport.indirect checkExpression checkedLiteral globals
         locals symbols expected range target typeArgs args
@@ -398,15 +404,21 @@ let rec checkExpression (globals : globals) locals symbols expected expression =
   | WT.EPipe (range, first, segments) ->
       check symbols expected (WrittenPipeSupport.lower range first segments)
   | WT.EIf (_, condition, yes, no, _, _, _) ->
-      let conditionFailure actual value =
+      let conditionFailure actual value rendered =
         showing
           ("A condition must be a Bool, but got " ^ withArticle actual ^ " (")
-          actual value ")"
+          actual value rendered ")"
       in
-      bind
-        (defer check symbols AST.TBool condition
-           (check symbols (Some AST.TBool) condition)
-           conditionFailure) (fun (_, condition, symbols) ->
+      let guard = check symbols (Some AST.TBool) condition in
+      let guardDiagnostic =
+        lazy
+          (explainMismatch check symbols (Some AST.TBool) condition guard
+             (fun _ actual value ->
+               "A condition must be a Bool, but got " ^ withArticle actual
+               ^ value))
+      in
+      bind (defer check symbols AST.TBool condition guard conditionFailure)
+        (fun (conditionType, condition, symbols) ->
           (* The else branch's type names inference variables made while
              checking it, so the then branch goes on from that state: from
              the earlier one its fresh variables would reuse those names. *)
@@ -436,24 +448,40 @@ let rec checkExpression (globals : globals) locals symbols expected expression =
                             locals
                       | _ -> locals
                     in
-                    checkExpression globals branchLocals symbols
-                      (if thenType = AST.TNever then expected else Some thenType)
-                      no
+                    let check = checkExpression globals branchLocals in
+                    let wanted =
+                      if thenType = AST.TNever then expected else Some thenType
+                    in
+                    explainMismatch check symbols wanted no
+                      (check symbols wanted no) (fun wanted actual _ ->
+                        "Conditional branches have incompatible types: "
+                        ^ typeText wanted ^ " and " ^ typeText actual)
                 | None ->
-                    checkedLiteral (Some thenType) symbols AST.TUnit
-                      C.UnitLiteral
+                    Result.map_error
+                      (fun _ ->
+                        match Lazy.force guardDiagnostic with
+                        | Error error -> error
+                        | Ok _ ->
+                            "An if without else requires a Unit result, but \
+                             got " ^ typeText thenType)
+                      (checkedLiteral (Some thenType) symbols AST.TUnit
+                         C.UnitLiteral)
               in
-              bind elseResult (fun (elseType, no, symbols) ->
-                  match Unification.reconcileTypes None thenType elseType with
-                  | Some typ ->
-                      checkedLiteral expected symbols typ
-                        (C.If (condition, yes, no))
-                  | None ->
-                      Error
-                        ("Conditional branches have incompatible types: "
-                        ^ StructuralFormat.semanticType thenType
-                        ^ " and "
-                        ^ StructuralFormat.semanticType elseType))))
+              match elseResult with
+              | Error _ when no = None && conditionType = AST.TNever ->
+                  checkedLiteral expected symbols AST.TNever condition
+              | _ ->
+                  bind elseResult (fun (elseType, no, symbols) ->
+                      match
+                        Unification.reconcileTypes None thenType elseType
+                      with
+                      | Some typ ->
+                          checkedLiteral expected symbols typ
+                            (C.If (condition, yes, no))
+                      | None ->
+                          Error
+                            ("Conditional branches have incompatible types: "
+                           ^ typeText thenType ^ " and " ^ typeText elseType))))
   | WT.ELet (range, pattern, annotation, value, body, _, _) ->
       let annotation =
         match annotation with
@@ -467,7 +495,14 @@ let rec checkExpression (globals : globals) locals symbols expected expression =
           WrittenLetSupport.check checkExpression globals locals symbols
             expected range pattern annotation value body)
   | WT.EStatement (_, first, next) ->
-      bind (check symbols (Some AST.TUnit) first) (fun (_, first, symbols) ->
+      let wanted = Some AST.TUnit in
+      bind
+        (explainMismatch check symbols wanted first (check symbols wanted first)
+           (fun _ actual value ->
+             "A statement before the last must return Unit, but this one \
+              returned " ^ typeText actual ^ value
+             ^ ". Discard a value with `let _ = ...`"))
+        (fun (_, first, symbols) ->
           map
             (fun (typ, next, symbols) ->
               (typ, C.Sequence (first, next), symbols))

@@ -73,21 +73,36 @@ let list checkExpression literal globals locals symbols expected contents =
         | Some _ as typ -> typ
         | None -> List.find_map infer bare)
   in
-  let rec elements symbols inferred reversed = function
+  let rec elements index symbols inferred reversed = function
     | [] -> Ok (List.rev reversed, inferred, symbols)
     | (item, _) :: tail ->
-        bind (check symbols (siblingExpected inferred item) item)
+        let expected = siblingExpected inferred item in
+        let mismatch wanted actual value =
+          Printf.sprintf "Cannot add %s%s to a list of %s. Failed at index %d."
+            (WrittenTypeSupport.withArticle actual)
+            value
+            (WrittenTypeSupport.typeText wanted)
+            index
+        in
+        bind
+          (WrittenTypeSupport.explainMismatch check symbols expected item
+             (check symbols expected item)
+             mismatch)
           (fun (typ, expr, symbols) ->
-            let next =
-              match inferred with
-              | Some current -> Unification.reconcileTypes None current typ
-              | None -> Some typ
-            in
-            match next with
-            | None -> Error "List elements must have the same type"
-            | Some typ -> elements symbols (Some typ) (expr :: reversed) tail)
+            match inferred with
+            | None ->
+                elements (index + 1) symbols (Some typ) (expr :: reversed) tail
+            | Some current -> (
+                match Unification.reconcileTypes None current typ with
+                | None ->
+                    Error
+                      (mismatch current typ
+                         (WrittenTypeSupport.diagnosticValue symbols expr))
+                | Some typ ->
+                    elements (index + 1) symbols (Some typ) (expr :: reversed)
+                      tail))
   in
-  bind (elements symbols initial [] contents)
+  bind (elements 0 symbols initial [] contents)
     (fun (elements, inferred, symbols) ->
       match orElse inferred elementExpected with
       | None ->
@@ -108,40 +123,56 @@ let dict checkExpression literal globals locals symbols expected entries =
     | Some (AST.TDict (key, value)) -> Some (key, value)
     | _ -> None
   in
-  let rec entriesLoop symbols types reversed = function
+  let rec entriesLoop index symbols types reversed = function
     | [] -> Ok (types, List.rev reversed, symbols)
     | (_, key, _, value) :: tail ->
+        let keyExpected = Option.map fst types in
+        let valueExpected = siblingExpected (Option.map snd types) value in
+        let mismatch part wanted actual value =
+          Printf.sprintf "Dictionary %s at index %d expects %s, but got %s%s"
+            part index
+            (WrittenTypeSupport.typeText wanted)
+            (WrittenTypeSupport.typeText actual)
+            value
+        in
         bind
-          (check symbols (Option.map fst types) key)
+          (WrittenTypeSupport.explainMismatch check symbols keyExpected key
+             (check symbols keyExpected key)
+             (mismatch "key"))
           (fun (keyType, checkedKey, symbols) ->
             bind
-              (check symbols
-                 (siblingExpected (Option.map snd types) value)
-                 value)
+              (WrittenTypeSupport.explainMismatch check symbols valueExpected
+                 value
+                 (check symbols valueExpected value)
+                 (mismatch "value"))
               (fun (valueType, checkedValue, symbols) ->
+                let add types =
+                  entriesLoop (index + 1) symbols (Some types)
+                    ((checkedKey, checkedValue) :: reversed)
+                    tail
+                in
                 match types with
-                | None ->
-                    entriesLoop symbols
-                      (Some (keyType, valueType))
-                      ((checkedKey, checkedValue) :: reversed)
-                      tail
+                | None -> add (keyType, valueType)
                 | Some (wantedKey, wantedValue) -> (
                     match
                       ( Unification.reconcileTypes None wantedKey keyType,
                         Unification.reconcileTypes None wantedValue
                           valueType )
                     with
-                    | Some key, Some value ->
-                        entriesLoop symbols
-                          (Some (key, value))
-                          ((checkedKey, checkedValue) :: reversed)
-                          tail
-                    | _ ->
+                    | Some key, Some value -> add (key, value)
+                    | None, _ ->
                         Error
-                          "Dictionary entries must have the same key and \
-                           value types")))
+                          (mismatch "key" wantedKey keyType
+                             (WrittenTypeSupport.diagnosticValue symbols
+                                checkedKey))
+                    | _, None ->
+                        Error
+                          (mismatch "value" wantedValue valueType
+                             (WrittenTypeSupport.diagnosticValue symbols
+                                checkedValue)))))
   in
-  bind (entriesLoop symbols types [] entries) (fun (types, entries, symbols) ->
+  bind (entriesLoop 0 symbols types [] entries)
+    (fun (types, entries, symbols) ->
       let typ, symbols =
         match types with
         | Some (key, value) -> (AST.TDict (key, value), symbols)
@@ -294,9 +325,7 @@ let rec writtenAlternatives pattern =
         (product (List.map snd fields))
   | other -> [ other ]
 
-type test =
-  | Matches of WT.expr * WT.matchPattern
-  | Equals of WT.expr * WT.expr
+type test = Matches of WT.expr * WT.matchPattern | Equals of WT.expr * WT.expr
 
 let rec irrefutable = function
   | WT.MPVariable _ | WT.MPUnit _ -> true
@@ -388,7 +417,10 @@ let withoutStructuralTests (arms : WT.matchCase list) =
           WT.EString
             ( range,
               None,
-              [ WT.StringText (range, "a match arm was taken without its pattern") ],
+              [
+                WT.StringText
+                  (range, "a match arm was taken without its pattern");
+              ],
               range,
               range );
         ] )
@@ -429,7 +461,13 @@ let withoutStructuralTests (arms : WT.matchCase list) =
                 range )
         | pattern ->
             let arm pat rhs =
-              { WT.barRange = range; pat; arrowRange = range; whenCondition = None; rhs }
+              {
+                WT.barRange = range;
+                pat;
+                arrowRange = range;
+                whenCondition = None;
+                rhs;
+              }
             in
             let fallback =
               if irrefutable pattern then []
@@ -470,14 +508,22 @@ let withoutStructuralTests (arms : WT.matchCase list) =
           Some (range, within ~guard:true tests (WT.EBool (range, true)))
       | None -> None
     in
-    { original with WT.pat = pattern; whenCondition; rhs = within ~guard:false tests original.WT.rhs }
+    {
+      original with
+      WT.pat = pattern;
+      whenCondition;
+      rhs = within ~guard:false tests original.WT.rhs;
+    }
   in
   List.concat_map
     (fun (original : WT.matchCase) ->
       let pattern = original.WT.pat in
       if not (structural pattern) then [ original ]
       else
-        let rec peeled = function WT.MPAs (_, inner, _) -> peeled inner | other -> other in
+        let rec peeled = function
+          | WT.MPAs (_, inner, _) -> peeled inner
+          | other -> other
+        in
         if structural (peeled pattern) && containsOr pattern then
           List.map (arm original) (writtenAlternatives pattern)
         else [ arm original pattern ])
@@ -674,10 +720,16 @@ let matchExpression checkExpression literal globals locals symbols expected
                   match arm.WT.whenCondition with
                   | None -> Ok (None, symbols)
                   | Some (_, guard) ->
+                      let check = checkExpression globals locals in
+                      let expected = Some AST.TBool in
                       map
                         (fun (_, expr, symbols) -> (Some expr, symbols))
-                        (checkExpression globals locals symbols (Some AST.TBool)
-                           guard)
+                        (WrittenTypeSupport.explainMismatch check symbols
+                           expected guard (check symbols expected guard)
+                           (fun _ actual value ->
+                             "A match guard must be Bool, but got "
+                             ^ WrittenTypeSupport.typeText actual
+                             ^ value))
                 in
                 bind guardResult (fun (guard, symbols) ->
                     let bodyExpected =
@@ -687,8 +739,15 @@ let matchExpression checkExpression literal globals locals symbols expected
                         resultHint
                     in
                     bind
-                      (checkExpression globals locals symbols bodyExpected
-                         arm.WT.rhs) (fun (bodyType, body, symbols) ->
+                      (let check = checkExpression globals locals in
+                       WrittenTypeSupport.explainMismatch check symbols
+                         bodyExpected arm.WT.rhs
+                         (check symbols bodyExpected arm.WT.rhs)
+                         (fun wanted actual value ->
+                           "Match arm result types do not agree. "
+                           ^ WrittenTypeSupport.mismatchText wanted actual
+                           ^ value))
+                      (fun (bodyType, body, symbols) ->
                         let joined =
                           match (resultType, bodyType) with
                           | Some AST.TNever, typ -> Ok typ

@@ -26,7 +26,7 @@ parityAdd(1s64) == parityAdd(1s64) = error="parityAdd expects 2 arguments, but g
 parityAdd(1s64) == parityAdd(2s64) = error="parityAdd expects 2 arguments, but got 1 argument; to supply the rest later, write a lambda"
 
 // Shared numeric operators report both actual operand types.
-5s64 + true = compileerror="Expected TInt64, got TBool"
+5s64 + true = compileerror="Cannot perform numeric operation on Int64 and Bool"
 
 // Interpolation shows a value through its type's Display impl.
 (let parityFloat = 1.0 in $"test {parityFloat}") = "test 1.0"

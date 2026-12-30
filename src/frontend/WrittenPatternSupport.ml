@@ -118,7 +118,13 @@ let rec checkLetPattern pattern typ symbols =
               | first :: second :: rest ->
                   Ok (C.LPTuple (first, second, rest), locals, symbols)
               | _ -> Error "Tuple pattern requires at least two elements")
-      | _ -> Error "Tuple pattern does not match the value type")
+      | AST.TTuple types ->
+          Error
+            (Printf.sprintf "The tuple pattern expects %d elements, but got %d"
+               (List.length patterns) (List.length types))
+      | _ ->
+          Error
+            ("Cannot destructure " ^ withArticle typ ^ " with a tuple pattern"))
 [@@warning "-4"]
 
 let mergePatternBindings left right =
@@ -398,7 +404,11 @@ let[@warning "-4"] rec checkMatchPattern ?(coverage = false) globals symbols
                     when List.length fields <> List.length item.WT.fields ->
                       Error
                         ("Constructor pattern '" ^ canonical ^ "." ^ caseName
-                       ^ "' has wrong field count")
+                       ^ "' expects "
+                        ^ string_of_int (List.length item.WT.fields)
+                        ^ (if List.length item.WT.fields = 1 then " field" else " fields")
+                       ^ ", but got "
+                        ^ string_of_int (List.length fields))
                   | Some (ordinal, (_, item)) ->
                       let substitution =
                         M.of_list (List.combine entry.params args)
@@ -691,7 +701,7 @@ let[@warning "-4"] matchIsExhaustive globals symbols scrutineeType scrutinee
       | _, C.PWildcard -> irrefutable pattern
       | C.PBool left, C.PBool right -> left = right
       | C.PUnit, C.PUnit -> true
-      | ( (C.PList _ | C.PListCons _), (C.PList _ | C.PListCons _) ) -> (
+      | (C.PList _ | C.PListCons _), (C.PList _ | C.PListCons _) -> (
           (* One head at a time, so `x :: y :: rest` (one cons of two heads)
              is compared with the witness `x :: (y :: _)`. *)
           match (uncons pattern, uncons witness) with
