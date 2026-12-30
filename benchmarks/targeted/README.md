@@ -118,7 +118,13 @@ the selected list to the next update. `update-swap` exchanges two lists
 on each iteration and writes to only one. `update-mutual` passes the list
 between two mutually recursive helpers in different argument positions.
 
-On ARM64 Linux, use `--profile-updates` to compile those seven cases
+`update-rows` replaces a row of a skew list with a borrowed list that stays
+live across iterations. `update-strings` starts with a vector of shared
+strings and writes a freshly formatted string on each iteration. Both
+checksums fall from 2,048 to 2,047 after the first update. The string
+measurements include formatting the replacement.
+
+On ARM64 Linux, use `--profile-updates` to compile those nine cases
 separately with allocation accounting at 0, 1, and 100 iterations. Subtracting
 the zero-iteration run isolates the first update. The difference between the
 other two runs covers the next 99 updates (149 for `update-join`). These

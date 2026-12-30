@@ -355,8 +355,8 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
       loopStates
   in
   let transfers =
-    RcSSAConsumingCalls.plan ~isListUpdate:RcSSARefCountInsertion.isListUpdate funcReg
-      ssaAfterEscape
+    RcSSAConsumingCalls.plan ~isListUpdate:RcSSARefCountInsertion.isListUpdate
+      { ctx with RcTypeFacts.funcReg } ssaAfterEscape
   in
   let workers =
     List.map (fun (_, _, worker) -> worker) transfers.RcSSAConsumingCalls.workers
@@ -405,7 +405,11 @@ let buildSSA ?compiledApart ?resultOutput ~summarizeInitial verbosity
   in
   let contracts = transfers.RcSSAConsumingCalls.contracts in
   let* () = RcSSAContractVerification.verify ctx contracts ssaAfterRC in
-  let* () = RcSSAContractVerification.verifyAllTransfers contracts ssaAfterRC in
+  let* () =
+    RcSSAContractVerification.verifyAllTransfers
+      ~eligibleCollection:(RcSSAConsumingCalls.eligibleCollection ctx)
+      contracts ssaAfterRC
+  in
   let typeMap =
     List.concat_map
       (fun (func : SSAANF.functionDef) ->

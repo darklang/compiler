@@ -16,62 +16,94 @@ type plan = {
   workers : (AST.functionId * Set.t * S.functionDef) list;
 }
 
-(* Releasing these list elements cannot invoke an observable destructor. *)
-let listType = function
-  | AST.TList elem -> EscapeAnalysisFacts.isScalarType elem
-  | _ -> false
+(* Moving a list can advance destruction of any element, including children
+   of a record or sum. Incomplete layouts and observable finalizers stay on
+   the borrowing path. *)
+let listElement ctx = function
+  | AST.TList elem
+    when EscapeAnalysisFacts.isScalarType elem
+         || EscapeAnalysisFacts.hasNonObservableDestruction
+              ctx.RcTypeFacts.typeReg ctx.RcTypeFacts.sumShapeReg true elem ->
+      Some elem
+  | _ -> None
+
+let listType ctx typ = Option.is_some (listElement ctx typ)
 
 let dictionaryType = function
   | AST.TDict (AST.TInt64, (AST.TInt64 | AST.TBool)) -> true
   | _ -> false
 
-let eligibleCollection typ = listType typ || dictionaryType typ
+let collectionRepresentation = function
+  | AST.TList _ -> true
+  | typ -> dictionaryType typ
 
-let checkedListResult = function
+let eligibleCollection ctx typ = listType ctx typ || dictionaryType typ
+
+let checkedElement ctx = function
   | AST.TSum
       ( "Darklang.Stdlib.Result.Result",
         [ xs; AST.TSum ("Darklang.Stdlib.List.IndexError", []) ] ) ->
-      listType xs
-  | _ -> false
-
-(* Preserve the single matching dictionary accumulator convention at any
-   position. A worker cannot consume a dictionary and a list together. *)
-let eligibleSignature params result =
-  if dictionaryType result then
-    match List.partition (fun typ -> typ = result) params with
-    | [ _ ], rest ->
-        List.for_all
-          (function AST.TInt64 | AST.TBool -> true | _ -> false)
-          rest
-    | _ -> false
-  else
-    (listType result || checkedListResult result)
-    && List.exists listType params
-    && List.for_all
-         (fun typ -> listType typ || EscapeAnalysisFacts.isScalarType typ)
-         params
-
-(* A single published variant per final type avoids a power set of versions
-   for functions with several interchangeable list arguments. *)
-let signature : AST.semanticType -> O.callSignature option = function
-  | AST.TFunction (params, result) when eligibleSignature params result ->
-      Some
-        {
-          O.parameters =
-            List.map
-              (fun typ ->
-                if eligibleCollection typ then O.ConsumedCallParameter
-                else O.UnmanagedCallParameter)
-              params;
-          result = O.ProducedCallResult;
-        }
+      listElement ctx xs
   | _ -> None
 
-let collectionValue (func : S.functionDef) id =
-  Option.fold ~none:false ~some:eligibleCollection
+let checkedListResult ctx typ = Option.is_some (checkedElement ctx typ)
+
+(* A single published variant per final type avoids a power set of versions
+   for functions with several interchangeable list arguments. A parameter
+   matching the element is borrowed, even when it is itself a list. *)
+let signature ctx typ =
+  let produced parameters : O.callSignature option =
+    Some { O.parameters; result = O.ProducedCallResult }
+  in
+  match typ with
+  | AST.TFunction (params, result) when dictionaryType result -> (
+      match List.partition (fun typ -> typ = result) params with
+      | [ _ ], rest
+        when List.for_all
+               (function AST.TInt64 | AST.TBool -> true | _ -> false)
+               rest ->
+          produced
+            (List.map
+               (fun typ ->
+                 if typ = result then O.ConsumedCallParameter
+                 else O.UnmanagedCallParameter)
+               params)
+      | _ -> None)
+  | AST.TFunction (params, result) ->
+      let element =
+        match result with
+        | AST.TList _ -> listElement ctx result
+        | _ -> checkedElement ctx result
+      in
+      Option.bind element (fun element ->
+          let rec modes acc = function
+            | [] ->
+                if List.mem O.ConsumedCallParameter acc then
+                  produced (List.rev acc)
+                else None
+            | typ :: rest when EscapeAnalysisFacts.isScalarType typ ->
+                modes (O.UnmanagedCallParameter :: acc) rest
+            | typ :: rest when typ = element ->
+                let mode =
+                  if
+                    MemoryPlanning.rcShapeNeedsOwnedScopeRelease
+                      (RcShapePlanning.outerShapeForType ctx typ)
+                  then O.BorrowedCallParameter
+                  else O.UnmanagedCallParameter
+                in
+                modes (mode :: acc) rest
+            | typ :: rest when listType ctx typ ->
+                modes (O.ConsumedCallParameter :: acc) rest
+            | _ -> None
+          in
+          modes [] params)
+  | _ -> None
+
+let collectionValue ctx (func : S.functionDef) id =
+  Option.fold ~none:false ~some:(eligibleCollection ctx)
     (M.find_opt id func.S.freshValueTypes)
 
-let edges (func : S.functionDef) add state =
+let edges ctx (func : S.functionDef) add state =
   S.LabelMap.fold
     (fun _ block state ->
       let state =
@@ -79,7 +111,8 @@ let edges (func : S.functionDef) add state =
           (fun state (id, op) ->
             match op with
             | (A.Atom (A.Var source) | A.TypedAtom (A.Var source, _))
-              when collectionValue func id && collectionValue func source ->
+              when collectionValue ctx func id
+                   && collectionValue ctx func source ->
                 add id source state
             | _ -> state)
           state block.S.operations
@@ -94,17 +127,18 @@ let edges (func : S.functionDef) add state =
           List.fold_left2
             (fun state (p : A.typedParam) arg ->
               match arg with
-              | A.Var source when eligibleCollection p.A.typ ->
+              | A.Var source when eligibleCollection ctx p.A.typ ->
                   add p.A.id source state
               | _ -> state)
             state target.S.parameters args
       | _ -> state)
     func.S.blocks state
 
-let transferable (func : S.functionDef) =
+let transferable ctx (func : S.functionDef) =
   let values =
     M.fold
-      (fun id typ set -> if eligibleCollection typ then Set.add id set else set)
+      (fun id typ set ->
+        if eligibleCollection ctx typ then Set.add id set else set)
       func.S.freshValueTypes Set.empty
   in
   if Set.is_empty values then values
@@ -132,7 +166,7 @@ let transferable (func : S.functionDef) =
      unknown primitive, or an unsupported source on a different path. *)
     let rec close excluded =
       let next =
-        edges func
+        edges ctx func
           (fun a b set ->
             if Set.mem a set || Set.mem b set then Set.add a (Set.add b set)
             else set)
@@ -186,7 +220,8 @@ let addTarget original target plan =
     contracts = F.add target.worker target.signature plan.contracts;
   }
 
-let plan ~isListUpdate registry functions =
+let plan ~isListUpdate ctx functions =
+  let registry = ctx.RcTypeFacts.funcReg in
   let isUpdate name typ =
     isListUpdate name
     ||
@@ -200,7 +235,7 @@ let plan ~isListUpdate registry functions =
   let published id plan =
     match F.tryFind id registry with
     | Some (name, typ) -> (
-        match signature typ with
+        match signature ctx typ with
         | None -> plan
         | Some signature ->
             let name, t = target name signature in
@@ -233,29 +268,32 @@ let plan ~isListUpdate registry functions =
           when (not (isUpdate name typ))
                && func.S.returnOwnership = A.OwnedReturn
                && not (F.containsKey func.S.id initial.targets) -> (
-            match signature typ with
+            match signature ctx typ with
             | None -> candidates
             | Some signature ->
                 let inputs =
-                  List.filter_map
-                    (fun (p : A.typedParam) ->
-                      if eligibleCollection p.A.typ then Some p.A.id else None)
-                    func.S.typedParams
-                  |> Set.of_list
+                  List.fold_left2
+                    (fun inputs (p : A.typedParam) mode ->
+                      if mode = O.ConsumedCallParameter then
+                        Set.add p.A.id inputs
+                      else inputs)
+                    Set.empty func.S.typedParams signature.O.parameters
                 in
                 let size =
                   S.LabelMap.fold
                     (fun _ b n -> n + 1 + List.length b.S.operations)
                     func.S.blocks 0
                 in
-                if size > 1024 || not (Set.subset inputs (transferable func))
+                if
+                  size > 1024 || not (Set.subset inputs (transferable ctx func))
                 then candidates
                 else
                   let returns =
                     S.LabelMap.fold
                       (fun _ b ids ->
                         match b.S.terminator with
-                        | S.Return (A.Var id) when collectionValue func id ->
+                        | S.Return (A.Var id) when collectionValue ctx func id
+                          ->
                             id :: ids
                         | _ -> ids)
                       func.S.blocks []
@@ -273,17 +311,19 @@ let plan ~isListUpdate registry functions =
            an update, even though it has no worker of its own. *)
         let caller = func.S.id in
         let graph =
-          edges func (fun dst src -> connect (caller, dst) (caller, src)) graph
+          edges ctx func
+            (fun dst src -> connect (caller, dst) (caller, src))
+            graph
         in
         calls func
           (fun result callee args (graph, seeds) ->
             match F.tryFind callee candidates with
-            | Some (called, _, _, returns, _) ->
+            | Some (called, _, inputs, returns, _) ->
                 let graph =
                   List.fold_left2
                     (fun graph (param : A.typedParam) arg ->
                       match arg with
-                      | A.Var value when eligibleCollection param.A.typ ->
+                      | A.Var value when Set.mem param.A.id inputs ->
                           connect (callee, param.A.id) (caller, value) graph
                       | _ -> graph)
                     graph called.S.typedParams args

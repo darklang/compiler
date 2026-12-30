@@ -87,67 +87,72 @@ module O = OwnedIR
 (* Interpret the emitted program independently of demand and liveness. A
    value can hold several units after a retain. The borrowing ABI supplies
    no transferable unit, but keeps its parameters readable. *)
-let verifyTransfers (contracts : O.callSignature FunctionIdMap.t)
-    (func : S.functionDef) =
+let verifyTransfers ~eligibleCollection
+    (contracts : O.callSignature FunctionIdMap.t) (func : S.functionDef) =
   let error reason =
     Error ("Ownership transfer in " ^ func.S.name ^ ": " ^ reason)
   in
   let values target args =
     match FunctionIdMap.tryFind target contracts with
-    | None -> Ok []
+    | None -> Ok ([], Set.empty)
     | Some signature when List.length args <> List.length signature.O.parameters
       ->
         error "call arity changed"
     | Some signature ->
         List.fold_left2
           (fun state mode arg ->
-            let* ids = state in
+            let* ((ids, loans) as inputs) = state in
             match (mode, arg) with
             | O.ConsumedCallParameter, A.Var source -> (
                 match M.find_opt source func.S.freshValueTypes with
-                | Some typ when RcSSAConsumingCalls.eligibleCollection typ ->
-                    Ok (source :: ids)
+                | Some typ when eligibleCollection typ ->
+                    Ok (source :: ids, loans)
                 | _ -> error "wrong consumed argument type")
-            | O.ConsumedCallParameter, A.IntLiteral (A.Int64 0L) -> Ok ids
+            | O.ConsumedCallParameter, A.IntLiteral (A.Int64 0L) -> Ok inputs
             | O.ConsumedCallParameter, _ -> error "missing owned argument"
-            | _ -> Ok ids)
-          (Ok []) signature.O.parameters args
+            | O.BorrowedCallParameter, A.Var source ->
+                Ok (ids, Set.add source loans)
+            | _ -> Ok inputs)
+          (Ok ([], Set.empty))
+          signature.O.parameters args
   in
   let parameters =
     List.map (fun (p : A.typedParam) -> p.A.id) func.S.typedParams
   in
-  let* incoming = values func.S.id (List.map (fun id -> A.Var id) parameters) in
+  let* incoming, _ =
+    values func.S.id (List.map (fun id -> A.Var id) parameters)
+  in
   let inputs op =
     match op with
     | A.Call (target, args) | A.TailCall (target, args) -> values target args
     | A.BorrowedCall (target, _) when FunctionIdMap.containsKey target contracts
       ->
         error "borrowed invocation of a consuming entry"
-    | _ -> Ok []
+    | _ -> Ok ([], Set.empty)
   in
-  let* initial =
+  let* initial, loans =
     S.LabelMap.fold
       (fun _ b state ->
         List.fold_left
           (fun state (result, op) ->
-            let* ids = state in
-            let* moved = inputs op in
+            let* ids, loans = state in
+            let* moved, borrowed = inputs op in
             let ids = List.fold_left (fun ids id -> Set.add id ids) ids moved in
+            let loans = Set.union loans borrowed in
             (* A produced collection owes a return or release even if it never
                appears as the input of another consuming call. *)
             match op with
             | (A.Call (target, _) | A.TailCall (target, _))
               when FunctionIdMap.containsKey target contracts
-                   && Option.fold ~none:false
-                        ~some:RcSSAConsumingCalls.eligibleCollection
+                   && Option.fold ~none:false ~some:eligibleCollection
                         (M.find_opt result func.S.freshValueTypes) ->
-                Ok (Set.add result ids)
-            | _ -> Ok ids)
+                Ok (Set.add result ids, loans)
+            | _ -> Ok (ids, loans))
           state b.S.operations)
       func.S.blocks
-      (Ok (Set.of_list incoming))
+      (Ok (Set.of_list incoming, Set.empty))
   in
-  if Set.is_empty initial then Ok ()
+  if Set.is_empty initial && Set.is_empty loans then Ok ()
   else
     let defs =
       S.LabelMap.fold
@@ -208,7 +213,8 @@ let verifyTransfers (contracts : O.callSignature FunctionIdMap.t)
       | None -> set
       | Some p -> parents p (Set.add p set)
     in
-    let lenders = Set.fold parents tracked Set.empty in
+    let loans = Set.map root loans in
+    let lenders = Set.fold parents (Set.union tracked loans) loans in
     let credit id balance =
       M.update id (fun n -> Some (1 + Option.value ~default:0 n)) balance
     in
@@ -266,17 +272,32 @@ let verifyTransfers (contracts : O.callSignature FunctionIdMap.t)
         match op with
         | A.RefCountInc (A.Var src, _, _, _) when Set.mem (root src) tracked ->
             Ok (credit (root src) balance, dead)
-        | A.RefCountDec (A.Var src, _, _, _) ->
+        | A.RefCountDec (A.Var src, _, _, _)
+        | A.RefCountDecString (A.Var src)
+        | A.RefCountDecInt (A.Var src)
+        | A.RefCountDecBlob (A.Var src) ->
             let* balance = spend balance [ src ] in
             let parent = root src in
             Ok
               ( balance,
                 if Set.mem parent lenders then Set.add parent dead else dead )
         | A.Call _ | A.TailCall _ ->
-            let* ids = inputs op in
+            let* ids, borrowedArgs = inputs op in
             let* balance = spend balance ids in
-            let* balance = spendLoopState balance op in
-            Ok (balance, dead)
+            (* The callee can release its inputs before it reads the borrowed
+               replacement. Check the loan after debiting every consumed unit. *)
+            let rec live id =
+              M.mem id balance || Set.mem id borrowed
+              || (not (Set.mem id dead))
+                 &&
+                 match projection id with
+                 | Some parent -> live parent
+                 | None -> not (Set.mem id tracked)
+            in
+            if Set.for_all (fun id -> live (root id)) borrowedArgs then
+              let* balance = spendLoopState balance op in
+              Ok (balance, dead)
+            else error "borrowed argument without a live owner"
         | A.TupleAlloc fields
         | A.ClosureAlloc (_, fields)
         | A.RecordAlloc (_, fields)
@@ -369,11 +390,11 @@ let verifyTransfers (contracts : O.callSignature FunctionIdMap.t)
     walk S.LabelMap.empty
       [ (func.S.entry, (List.fold_right credit incoming M.empty, Set.empty)) ]
 
-let verifyAllTransfers contracts functions =
+let verifyAllTransfers ~eligibleCollection contracts functions =
   if FunctionIdMap.isEmpty contracts then Ok ()
   else
     List.fold_left
       (fun result func ->
         let* () = result in
-        verifyTransfers contracts func)
+        verifyTransfers ~eligibleCollection contracts func)
       (Ok ()) functions

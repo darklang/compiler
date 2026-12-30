@@ -24,6 +24,7 @@ CASES = {
     "update-borrowed": "529850\n", "update-descendant": "1573652\n", "update-slice": "32767\n",
     "update-early-drop": "526848\n",
     "update-join": "524799\n", "update-swap": "524801\n", "update-mutual": "524799\n",
+    "update-rows": "2047\n", "update-strings": "2047\n",
     "update-managed": "98306\n", "update-record": "1124\n", "update-tree": "3272\n",
     "runtime-effects": "count\nvalue\nmap\nmap\nmap\nfold\nfold\nfold\nvalue\nvalue\n39\n",
 }
@@ -124,6 +125,7 @@ def measure(repository, source, expected, target, output, native_runs, prepared,
     if profile_updates and source.stem in (
         "update-bulk", "update-prepend", "update-shared", "update-borrowed",
         "update-join", "update-swap", "update-mutual",
+        "update-rows", "update-strings",
     ):
         samples = allocation_samples(repository, command, source, expected, output)
     checked(command + ["--leak-check"], repository)

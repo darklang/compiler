@@ -115,6 +115,11 @@ let testJoinCleanupPaths () =
                     ])
                 actual)))
 
+let verifyTransfers =
+  RcSSAContractVerification.verifyTransfers
+    ~eligibleCollection:
+      (RcSSAConsumingCalls.eligibleCollection (context FunctionIdMap.empty))
+
 let testConsumingCalls () =
   let module S = SSAANF in
   let worker = TestIds.functionIdForName "consume" in
@@ -124,15 +129,25 @@ let testConsumingCalls () =
       result = OwnedIR.ProducedCallResult;
     }
   in
-  let contracts = FunctionIdMap.ofList [ (worker, signature) ] in
+  let replace = TestIds.functionIdForName "replace" in
+  let mixed =
+    {
+      signature with
+      OwnedIR.parameters =
+        [ OwnedIR.ConsumedCallParameter; OwnedIR.BorrowedCallParameter ];
+    }
+  in
+  let contracts =
+    FunctionIdMap.ofList [ (worker, signature); (replace, mixed) ]
+  in
   let input = A.TempId 1 in
-  let typ = AST.TList AST.TInt64 in
+  let typ = AST.TList AST.TString in
   let block label operations terminator =
     let label = S.Label label in
     (label, { S.label; parameters = []; operations; terminator })
   in
   let loop = TestIds.functionIdForName "loop" in
-  let check ?(owner = worker) ?(entryRetained = []) blocks =
+  let check ?(owner = worker) ?(entryRetained = []) ?(typ = typ) blocks =
     let func : S.functionDef =
       {
         S.id = owner;
@@ -144,14 +159,20 @@ let testConsumingCalls () =
         blocks = S.LabelMap.of_list blocks;
         freshValueTypes =
           F.TempMap.of_list
-            [ (input, typ); (A.TempId 2, typ); (A.TempId 3, typ) ];
+            [
+              (input, typ);
+              (A.TempId 2, typ);
+              (A.TempId 3, typ);
+              (A.TempId 8, AST.TTuple [ AST.TString; AST.TInt64 ]);
+              (A.TempId 9, AST.TString);
+            ];
         entryRetained;
       }
     in
-    RcSSAContractVerification.verifyTransfers contracts func
+    verifyTransfers contracts func
   in
-  let reject ?owner ?entryRetained reason blocks =
-    match check ?owner ?entryRetained blocks with
+  let reject ?owner ?entryRetained ?typ reason blocks =
+    match check ?owner ?entryRetained ?typ blocks with
     | Error message when Text.contains message reason -> Ok ()
     | Error message -> Error ("Unexpected transfer error: " ^ message)
     | Ok () -> Error ("Accepted invalid transfer: " ^ reason)
@@ -162,6 +183,27 @@ let testConsumingCalls () =
   let result = S.Return (A.Var (A.TempId 2)) in
   let empty = S.Return (A.IntLiteral (A.Int64 0L)) in
   let* () = check [ block 0 [ borrow; consume 2 ] result ] in
+  let* () =
+    reject ~typ:(AST.TList (AST.TStream AST.TString))
+      "wrong consumed argument type"
+      [ block 0 [ consume 2 ] result ]
+  in
+  (* The checked update borrows a string from a tuple. Dropping that tuple
+     before the call leaves the list transfer balanced but the string dead. *)
+  let tuple = A.Var (A.TempId 8) in
+  let make = (A.TempId 8, A.Call (TestIds.functionIdForName "make", [])) in
+  let word = (A.TempId 9, A.TupleGet (tuple, 0)) in
+  let dropTuple =
+    (A.TempId 10, A.RefCountDec (tuple, 16, MemoryModel.GenericHeap, None))
+  in
+  let update =
+    (A.TempId 2, A.Call (replace, [ A.Var input; A.Var (A.TempId 9) ]))
+  in
+  let* () = check [ block 0 [ make; word; update; dropTuple ] result ] in
+  let* () =
+    reject "borrowed argument"
+      [ block 0 [ make; word; dropTuple; update ] result ]
+  in
   let* () = check [ block 0 [] (S.Return (A.Var input)) ] in
   let* () = reject "undischarged" [ block 0 [] empty ] in
   let* () = reject "undischarged" [ block 0 [ consume 2 ] empty ] in
@@ -247,7 +289,7 @@ let testParallelTransfers () =
           func
       else func
     in
-    RcSSAContractVerification.verifyTransfers contracts func
+    verifyTransfers contracts func
   in
   let drop n =
     (A.TempId 6, A.RefCountDec (var n, 24, MemoryModel.TaggedList, None))
