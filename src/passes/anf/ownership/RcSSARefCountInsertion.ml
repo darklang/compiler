@@ -895,20 +895,33 @@ let insertBlockLocalOperations ~ownListWalks ~targets ctx frontier selfTail
       in
       Set.inter available transferable
   in
-  (* Keep a self backedge when the existing loop already owns every
-     changing list. Switching entries here would retain unchanged inputs
+  (* A consuming entry can move a loop parameter into a separate
+     update helper. The ordinary entry must keep that parameter for its
+     own cleanup, even after the initial shared iteration. *)
+  let canMoveIntoHelper =
+    FunctionIdMap.containsKey func.S.id targets
+    && M.exists
+         (fun _ -> function
+           | A.Call (target, _) ->
+               target <> func.S.id && FunctionIdMap.containsKey target targets
+           | _ -> false)
+         definitions.operations
+  in
+  (* Otherwise keep a self backedge when this loop already owns every
+     changing list. Switching entries would retain unchanged inputs
      and run another prologue. A borrowed replacement (for example a field
      of a dying result) can still benefit from the consuming entry. *)
   let localLoop args =
-    List.for_all2
-      (fun (param : A.typedParam) arg ->
-        not (Calls.listType param.A.typ)
-        || arg = A.Var param.A.id
-        || Set.mem param.A.id definitions.ownedParams
-           && match arg with
-              | A.Var src -> Option.is_some (ownerOf definitions src)
-              | _ -> false)
-      func.S.typedParams args
+    (not canMoveIntoHelper)
+    && List.for_all2
+         (fun (param : A.typedParam) arg ->
+           not (Calls.listType param.A.typ)
+           || arg = A.Var param.A.id
+           || Set.mem param.A.id definitions.ownedParams
+              && match arg with
+                 | A.Var src -> Option.is_some (ownerOf definitions src)
+                 | _ -> false)
+         func.S.typedParams args
   in
   let liveness = L.analyze ~owned:definitions.owned func in
   let returned = Ret.analyze func in
