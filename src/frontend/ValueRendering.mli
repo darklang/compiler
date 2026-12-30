@@ -6,6 +6,7 @@ val evalTypeArgText : AST.semanticType -> string
 val runtimeFunctionNames : string list
 
 val rewriteProgram :
+  ?isCompiled:(string -> bool) ->
   ?probe:bool ->
   Types.indexedTypeRegistry ->
   Types.indexedSumTypeRegistry ->
@@ -14,6 +15,7 @@ val rewriteProgram :
   CheckedAST.program
 
 val rewriteDiagnosticRenderers :
+  ?isCompiled:(string -> bool) ->
   Types.indexedTypeRegistry ->
   Types.indexedSumTypeRegistry ->
   CheckedAST.program ->

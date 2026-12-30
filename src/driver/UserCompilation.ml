@@ -197,6 +197,8 @@ let compileUserWithPlan ?writtenSources (plan : P.userCompilePlan) =
         else if plannedType = AST.TUnit then (planned, AST.TUnit)
         else
           ( ValueRendering.rewriteProgram
+              ~isCompiled:(fun name ->
+                S.mem name plan.P.baseContext.X.baseFuncNames)
               ~probe:
                 (plan.P.options.O.nativeLayoutProbe <> O.NoNativeLayoutProbe)
               env.Types.indexedTypeReg env.Types.indexedSumTypeReg plannedType

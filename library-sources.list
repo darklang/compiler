@@ -265,4 +265,5 @@ packages/darklang/stdlib/json/__parseError.dark
 packages/darklang/stdlib/json.dark
 packages/darklang/stdlib/test.dark
 packages/darklang/tests/__nativeClock.dark
+packages/darklang/tests/__reportResult.dark
 packages/darklang/stdlib/__builtin/__stdlib.dark

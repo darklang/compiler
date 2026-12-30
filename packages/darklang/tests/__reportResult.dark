@@ -1,0 +1,15 @@
+// __reportResult.dark - Print failed package checks and return the batch result.
+module Darklang.Stdlib.Test
+
+let __reportResult(heading: String, result: Result): Bool =
+  match result with
+  | Pass -> true
+  | Fail(messages) ->
+    let _ = Stdlib.printLine(heading)
+    let _ = Stdlib.List.iter(messages, Stdlib.printLine)
+    false
+  | other ->
+    if Stdlib.Test.passed(other) then true
+    else
+      let _ = Stdlib.printLine(heading)
+      false

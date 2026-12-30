@@ -1068,6 +1068,12 @@ type userPlan = {
   dependencies : dependencies;
 }
 
+(* Test programs link against their preamble and library. Full programs
+   specialize locally to preserve their optimization boundary. *)
+let providedHelper baseContext = function
+  | Monomorphize _ -> fun _ -> false
+  | ReplaceTypeApps _ -> fun name -> S.mem name baseContext.X.baseFuncNames
+
 (* Discover after JSON planning, rendering and inherited value import. Those
    steps can all introduce uses absent from a file's preamble. *)
 let planUserProgram (baseContext : X.pipelineContext) mode
@@ -1085,6 +1091,7 @@ let planUserProgram (baseContext : X.pipelineContext) mode
   in
   let symbols, topLevels =
     CheckedMaterializeHelpers.materializeEqHelpersInTopLevelsWithIndexedSums
+      ~isCompiled:(providedHelper baseContext mode)
       symbols typeCheckEnv.Types.aliasReg typeCheckEnv.Types.indexedTypeReg
       typeCheckEnv.Types.variantLookup typeCheckEnv.Types.indexedSumTypeReg
       topLevels
@@ -1168,15 +1175,15 @@ let materializeDependencies plan
       let symbols, specializedTopLevels =
         C.programFromCheckedParts (symbols, specializedTopLevels)
         |> ValueRendering.rewriteDiagnosticRenderers
-             typeCheckEnv.Types.indexedTypeReg
+             ~isCompiled:(isKnown localNames) typeCheckEnv.Types.indexedTypeReg
              typeCheckEnv.Types.indexedSumTypeReg
         |> C.viewProgram
       in
       let symbols, materializedTopLevels =
         CheckedMaterializeHelpers.materializeEqHelpersInTopLevelsWithIndexedSums
-          symbols typeCheckEnv.Types.aliasReg typeCheckEnv.Types.indexedTypeReg
-          typeCheckEnv.Types.variantLookup typeCheckEnv.Types.indexedSumTypeReg
-          specializedTopLevels
+          ~isCompiled:(isKnown localNames) symbols typeCheckEnv.Types.aliasReg
+          typeCheckEnv.Types.indexedTypeReg typeCheckEnv.Types.variantLookup
+          typeCheckEnv.Types.indexedSumTypeReg specializedTopLevels
       in
       let newFunctions =
         List.filter_map
@@ -1233,8 +1240,10 @@ let lowerUserProgram ?work recorder plan =
             else materializeDependencies plan local missing)
   in
   let typedProgram =
-    ValueRendering.rewriteDiagnosticRenderers typeCheckEnv.Types.indexedTypeReg
-      typeCheckEnv.Types.indexedSumTypeReg typedProgram
+    ValueRendering.rewriteDiagnosticRenderers
+      ~isCompiled:(providedHelper baseContext mode)
+      typeCheckEnv.Types.indexedTypeReg typeCheckEnv.Types.indexedSumTypeReg
+      typedProgram
   in
   (* Specializing can reach inspect and interpolation renderers that the
      rewrite above has not seen; render them as the program closes. A
@@ -1264,12 +1273,14 @@ let lowerUserProgram ?work recorder plan =
       if not (pending program) then program
       else
         ValueRendering.rewriteDiagnosticRenderers
+          ~isCompiled:(providedHelper baseContext mode)
           typeCheckEnv.Types.indexedTypeReg typeCheckEnv.Types.indexedSumTypeReg
           program
     in
     let symbols, tops = C.viewProgram program in
     let symbols, tops =
       CheckedMaterializeHelpers.materializeEqHelpersInTopLevelsWithIndexedSums
+        ~isCompiled:(providedHelper baseContext mode)
         symbols typeCheckEnv.Types.aliasReg typeCheckEnv.Types.indexedTypeReg
         typeCheckEnv.Types.variantLookup typeCheckEnv.Types.indexedSumTypeReg
         tops

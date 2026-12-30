@@ -15,7 +15,11 @@ type renderEnv = {
   sharedShapes : StringOrder.Set.t;
 }
 
-type renderState = { functions : C.functionDef M.t; symbols : C.symbols }
+type renderState = {
+  functions : C.functionDef M.t;
+  symbols : C.symbols;
+  isCompiled : string -> bool;
+}
 
 let freshBinding name state =
   let id, symbols = C.allocateBinding name state.symbols in
@@ -358,11 +362,25 @@ let traitCall state methodName valueType value =
             (if parameters = [] then C.Call (target, args)
              else C.TypeApp (target, C.checkedTypeArgs parameters, args)))
 
+(* Inspect implementations and nominal layouts belong to the checking
+   scope. Share only renderers whose entire shape is independent of it. *)
+let rec structural = function
+  | TList t -> structural t
+  | TTuple items -> List.for_all structural items
+  | TDict (key, value) -> structural key && structural value
+  | TInt64 | TBool | TString | TChar | TFloat64 | TUnit -> true
+  | _ -> false
+
+let alreadyRendered (state : renderState) typ name =
+  structural typ && state.isCompiled name
+  && Option.is_some (C.tryFindFunctionId name state.symbols)
+
 let rec ensureRenderer env typ (state : renderState) =
   let typ = canonicalRenderType env typ in
   let name = rendererName typ in
   match M.find_opt name state.functions with
   | Some _ -> (name, state)
+  | None when alreadyRendered state typ name -> (name, state)
   | None ->
       let functionId, symbols = C.internFunction name state.symbols in
       let state = { state with symbols } in
@@ -419,6 +437,7 @@ and ensureListItemsRenderer env elemType (state : renderState) =
   let name = listItemsRendererName listType in
   match M.find_opt name state.functions with
   | Some _ -> (name, state)
+  | None when alreadyRendered state listType name -> (name, state)
   | None ->
       let functionId, symbols = C.internFunction name state.symbols in
       let state = { state with symbols } in
@@ -471,6 +490,7 @@ and ensureDictItemsRenderer env keyType valueType (state : renderState) =
   let name = dictItemsRendererName (TDict (keyType, valueType)) in
   match M.find_opt name state.functions with
   | Some _ -> (name, state)
+  | None when alreadyRendered state listType name -> (name, state)
   | None ->
       let functionId, symbols = C.internFunction name state.symbols in
       let state = { state with symbols } in
@@ -546,7 +566,8 @@ and renderBody env typ value state =
   | TInt64 ->
       (call state.symbols "Darklang.Stdlib.Int64.__toString" [ value ], state)
   | TInt -> (suffixed state "Darklang.Stdlib.BigInt.__toString" "z" value, state)
-  | TUInt8 -> (suffixed state "Darklang.Stdlib.UInt8.__toString" "u8" value, state)
+  | TUInt8 ->
+      (suffixed state "Darklang.Stdlib.UInt8.__toString" "u8" value, state)
   | TUInt16 ->
       (suffixed state "Darklang.Stdlib.UInt16.__toString" "u16" value, state)
   | TUInt32 ->
@@ -725,7 +746,9 @@ and renderBody env typ value state =
                     long ) ),
             next ))
   | TSum ("Uuid", []) ->
-      let text = call state.symbols "Darklang.Stdlib.Uuid.__toString" [ value ] in
+      let text =
+        call state.symbols "Darklang.Stdlib.Uuid.__toString" [ value ]
+      in
       ( concat state.symbols
           [ C.StringLiteral "<Uuid: "; text; C.StringLiteral ">" ],
         state )
@@ -824,7 +847,8 @@ and renderBody env typ value state =
   | TBlob ->
       (* As the current interpreter prints unsaved Bytes: the length and the
      first 16 bytes in hex. *)
-      (call state.symbols "Darklang.Stdlib.__Bytes.__evalDisplay" [ value ], state)
+      ( call state.symbols "Darklang.Stdlib.__Bytes.__evalDisplay" [ value ],
+        state )
   | TInternalRawPtr ->
       (call state.symbols "Darklang.Stdlib.Int64.__toString" [ value ], state)
   | TNever -> (C.StringLiteral "()", state)
@@ -874,6 +898,7 @@ let docPush symbols list value =
 let generated name parameterType returnType (state : renderState) build =
   match M.find_opt name state.functions with
   | Some _ -> (name, state)
+  | None when alreadyRendered state parameterType name -> (name, state)
   | None ->
       let functionId, symbols = C.internFunction name state.symbols in
       let state = { state with symbols } in
@@ -1194,12 +1219,12 @@ let existingRenderers topLevels =
     topLevels
   |> M.of_list
 
-let rewriteDocument recordMetadata sumMetadata programType program =
+let rewriteDocument isCompiled recordMetadata sumMetadata programType program =
   let symbols, topLevels = C.viewProgram program in
   let symbols = includeRuntimeFunctions symbols in
   let existing = existingRenderers topLevels in
   let renderName, state =
-    let initial = { functions = existing; symbols } in
+    let initial = { functions = existing; symbols; isCompiled } in
     match programType with
     | TString | TUnit -> (None, initial)
     | _ ->
@@ -1320,8 +1345,8 @@ let rewriteDocument recordMetadata sumMetadata programType program =
    Keep the same conversion functions without constructing a pretty-print
    document or scanning its text for SGR sequences. Layout probes still
    observe the full generated renderer. *)
-let rewriteProgram ?(probe = false) recordMetadata sumMetadata programType
-    program =
+let rewriteProgram ?(isCompiled = fun _ -> false) ?(probe = false)
+    recordMetadata sumMetadata programType program =
   let scalar name =
     let symbols, tops = C.viewProgram program in
     let renderer, symbols = C.internFunction name symbols in
@@ -1334,7 +1359,8 @@ let rewriteProgram ?(probe = false) recordMetadata sumMetadata programType
   match programType with
   | TBool when not probe -> scalar "Darklang.Stdlib.Bool.__toString"
   | TInt64 when not probe -> scalar "Darklang.Stdlib.Int64.__toString"
-  | _ -> rewriteDocument recordMetadata sumMetadata programType program
+  | _ ->
+      rewriteDocument isCompiled recordMetadata sumMetadata programType program
 
 (* Stdlib.inspect: the type's Inspect impl when it has one, otherwise the
    value renderer. *)
@@ -1366,11 +1392,11 @@ let diagnosticRenderer name =
       "Darklang.Stdlib.__interpolate_";
     ]
 
-let renderDiagnostics recordMetadata sumMetadata (symbols, topLevels) =
+let renderDiagnostics isCompiled recordMetadata sumMetadata (symbols, topLevels) =
   let symbols = includeRuntimeFunctions symbols in
   let env = renderEnv symbols recordMetadata sumMetadata in
   let existing = existingRenderers topLevels in
-  let initial = { functions = existing; symbols } in
+  let initial = { functions = existing; symbols; isCompiled } in
   let reversed, final =
     List.fold_left
       (fun (tops, state) top ->
@@ -1405,12 +1431,13 @@ let renderDiagnostics recordMetadata sumMetadata (symbols, topLevels) =
   in
   C.programFromCheckedParts (final.symbols, generated @ List.rev reversed)
 
-let rewriteDiagnosticRenderers recordMetadata sumMetadata program =
+let rewriteDiagnosticRenderers ?(isCompiled = fun _ -> false) recordMetadata
+    sumMetadata program =
   let ((_, tops) as parts) = C.viewProgram program in
   let needsRenderer = function
     | C.FunctionDef definition -> diagnosticRenderer definition.C.name
     | _ -> false
   in
   if List.exists needsRenderer tops then
-    renderDiagnostics recordMetadata sumMetadata parts
+    renderDiagnostics isCompiled recordMetadata sumMetadata parts
   else program

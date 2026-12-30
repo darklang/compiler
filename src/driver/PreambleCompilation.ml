@@ -151,6 +151,7 @@ let buildPreambleContextFromAnalysis ~sourceFile (stdlib : X.stdlibResult)
   in
   let symbols, tops =
     CheckedMaterializeHelpers.materializeEqHelpersInTopLevelsWithIndexedSums
+      ~isCompiled:(fun name -> S.mem name stdlib.X.context.X.baseFuncNames)
       symbols env.Types.aliasReg
       env.Types.indexedTypeReg
       env.Types.variantLookup
