@@ -22,7 +22,7 @@ impl Stdlib.Add for AddOperand =
   let add(a: AddOperand, b: AddOperand): AddOperand = AddOperand { value = a.value + b.value }
 
 (AddOperand { value = 2s64 }) + (AddOperand { value = 3s64 }) = AddOperand { value = 5s64 }
-Builtin.add(AddOperand { value = 2s64 }, AddOperand { value = 3s64 }) = compileerror="Operator is unavailable for this type"
+Builtin.add(AddOperand { value = 2s64 }, AddOperand { value = 3s64 }) = compileerror="Builtin.add does not support operands of type AddOperand"
 
 Builtin.add(16777216.0f32, 1.0f32) = 16777216.0f32
 Builtin.subtract(2.5f32, 1.0f32) = 1.5f32

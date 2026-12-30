@@ -86,6 +86,50 @@ let rec typeToString = function
   | TDict (key, value) ->
       "Dict<" ^ typeToString key ^ ", " ^ typeToString value ^ ">"
 
+(* A type argument as the interpreter's valueType prints it: `_` where the
+   type is not known, `(A * B)` for a tuple, and custom types by full name. *)
+let rec renderTypeArg ~floatName typ =
+  let render = renderTypeArg ~floatName in
+  match typ with
+  | TVar _ | TInferenceVar _ -> "_"
+  | TFloat64 -> floatName
+  | TInt -> "BigInt"
+  | TBlob -> "Bytes"
+  | TTuple elems -> "(" ^ String.concat " * " (List.map render elems) ^ ")"
+  | TList elem -> "List<" ^ render elem ^ ">"
+  | TStream elem -> "Stream<" ^ render elem ^ ">"
+  | TDict (key, value) -> "Dict<" ^ render key ^ ", " ^ render value ^ ">"
+  | TFunction (params, result) ->
+      let grouped text =
+        if Text.contains text " -> " then "(" ^ text ^ ")" else text
+      in
+      let result = grouped (render result) in
+      (match params with
+        | [ only ] -> grouped (render only)
+        | params -> "(" ^ String.concat ", " (List.map render params) ^ ")")
+      ^ " -> " ^ result
+  | TRecord (name, []) | TSum (name, []) -> name
+  | TRecord (name, args) | TSum (name, args) ->
+      name ^ "<" ^ String.concat ", " (List.map render args) ^ ">"
+  | _ -> typeToString typ
+
+let evalTypeArgText = renderTypeArg ~floatName:"Float"
+let diagnosticTypeText = renderTypeArg ~floatName:"Float64"
+
+let cannotSortFunction =
+  "Cannot sort (lambda). Bytes, functions and streams have no order; use \
+   List.sortBy with a key that has one."
+
+let missingTraitMessage trait args =
+  let shortName =
+    match List.rev (String.split_on_char '.' trait) with
+    | name :: _ -> name
+    | [] -> trait
+  in
+  let types = String.concat ", " (List.map diagnosticTypeText args) in
+  "No implementation of trait '" ^ trait ^ "' for " ^ types
+  ^ ". Run `dark impls " ^ shortName ^ "` to see which types implement it."
+
 (*
    Generated helpers and diagnostics both identify the complete semantic type.
 *)

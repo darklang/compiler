@@ -15,11 +15,11 @@ type ColourAlias = Colour
 val valDict = Dict { 1s64: "a", 2s64: "b" }
 
 module ValDict =
-  Stdlib.Dict.set(valDict, "notAnInt", "c") = compileerror="Expected TInt64, got TString"
+  Stdlib.Dict.set(valDict, "notAnInt", "c") = compileerror="Darklang.Stdlib.Dict.set's 2nd parameter `key` expects Int64, but got String (\"notAnInt\")"
 
 module ConstructionErrors =
   Dict { "a": 1z, "a": 2z } = Dict { "a": 2z }
-#compileerror="Expected TInt32, got TString"
+#compileerror="Dictionary value at index 1 expects Int32, but got String (\"two\")"
   Dict { "a": 1s32, "b": "two" } = error="Cannot add a String (\"two\") to a dict of Int32. Failed at key \"b\"."
 
   // CLEANUP figure out why this isn't failing on the `false` not being an option
@@ -46,7 +46,7 @@ module FromListOverwritingDuplicates =
   Stdlib.Dict.fromEntries([ Builtin.testRuntimeError("err") ]) = error="Uncaught exception: err"
   Stdlib.Dict.fromEntries([ (1s64, 2s64) ]) = Dict { 1s64: 2s64 }
 
-#compileerror="Expected TList"
+#compileerror="Darklang.Stdlib.Dict.fromEntries's 1st parameter `entries` expects List<(_ * _)>, but got List<Int64> ([1])"
   Stdlib.Dict.fromEntries([ 1s64 ]) = error="Darklang.Stdlib.Dict.fromEntries's 1st parameter `entries` expects List<(_ * _)>, but got List<Int64> ([1])"
 module FromList =
   Stdlib.Dict.fromList([]) = (Dict { })
@@ -80,16 +80,16 @@ module Member =
   Stdlib.Dict.containsKey((Dict { "otherKey": 5s64 }), "someKey") = false
 
 module Set =
-#compileerror="Expected TString, got TInt64"
+#compileerror="Dictionary value at index 1 expects String, but got Int64 (2)"
   Dict { "key1": "val1", "key2": 2s64 } = error="Cannot add an Int64 (2) to a dict of String. Failed at key \"key2\"."
-#compileerror="Expected TString, got TInt64"
+#compileerror="Darklang.Stdlib.Dict.set's 3rd parameter `value` expects String, but got Int64 (2). Try wrapping it with `Stdlib.display`."
   Stdlib.Dict.set((Dict { "key1": "val1" }), "key2", 2s64) = error="Darklang.Stdlib.Dict.set's 3rd parameter `val` expects String, but got Int64 (2)"
 
 module SetOverridingDuplicates =
   Stdlib.Dict.set((Dict { "key1": "val1" }), "key2", "val2") =
     (Dict { "key1": "val1", "key2": "val2" })
 
-#compileerror="Expected TString, got TInt64"
+#compileerror="Darklang.Stdlib.Dict.set's 3rd parameter `value` expects String, but got Int64 (2). Try wrapping it with `Stdlib.display`."
   Stdlib.Dict.set((Dict { "key1": "val1" }), "key2", 2s64) = error="Darklang.Stdlib.Dict.set's 3rd parameter `val` expects String, but got Int64 (2)"
   // (where this differs from .set)
   Stdlib.Dict.set((Dict { "key1": "val1before" }), "key1", "val1after") =
@@ -137,22 +137,22 @@ module NonStringKeys =
       [ -9223372036854775809z, 0z ]
 
   module FromListInfersTypes =
-#compileerror="Expected TInt64, got TString"
+#compileerror="Darklang.Stdlib.Dict.set's 2nd parameter `key` expects Int64, but got String (\"b\")"
     Stdlib.Dict.set(
       (Stdlib.Dict.fromList([ (1s64, "a") ])),
       "b",
       "c") = error="Darklang.Stdlib.Dict.set's 2nd parameter `key` expects Int64, but got String (\"b\")"
 
-#compileerror="Expected TInt64, got TString"
+#compileerror="Darklang.Stdlib.Dict.set's 2nd parameter `key` expects Int64, but got String (\"b\")"
     Stdlib.Dict.set(
       (Stdlib.Dict.fromEntries([ (1s64, "a") ])),
       "b",
       "c") = error="Darklang.Stdlib.Dict.set's 2nd parameter `key` expects Int64, but got String (\"b\")"
 
-#compileerror="Expected TString, got TInt64"
+#compileerror="Darklang.Stdlib.Dict.set's 3rd parameter `value` expects String, but got Int64 (3). Try wrapping it with `Stdlib.display`."
     Stdlib.Dict.set((Stdlib.Dict.fromList([ (1s64, "a") ])), 2s64, 3s64) = error="Darklang.Stdlib.Dict.set's 3rd parameter `val` expects String, but got Int64 (3)"
 
-#compileerror="Lambda requires an expected function type"
+#compileerror="Cannot add a (_ -> _ * String) (((lambda), \"b\")) to a list of (Int64 * String). Failed at index 1."
     Stdlib.Dict.fromList([ (1s64, "a"), ((fun x -> x), "b") ]) = error="Cannot use (lambda) as a dict key. Functions, streams, database references, blobs, and values containing them cannot be keys."
 
     Stdlib.Dict.fromList([ (1s64, "a"), (1s64, "b") ]) = (Dict { 1s64: "b" })
@@ -175,7 +175,7 @@ module NonStringKeys =
       (Dict { Point { x = 1s64, y = 2s64 }: "p" }),
       (SameShape { x = 1s64, y = 2s64 })) = true
 
-#compileerror="Operator is unavailable for this type"
+#compileerror="Cannot perform equality check on Point and DifferentShape"
     (Point { x = 1s64, y = 2s64 }) == (DifferentShape { a = 1s64, b = 2s64 }) = error="Cannot perform equality check on SameShape and DifferentShape"
 
   module RecordFieldOrder =
@@ -213,26 +213,26 @@ module NonStringKeys =
     Dict { (Stdlib.Option.Option.Some (fun x -> x)): 1s64 } = error="Cannot use Some((lambda)) as a dict key. Functions, streams, database references, blobs, and values containing them cannot be keys."
 
   module Errors =
-#compileerror="Expected TInt64, got TString"
+#compileerror="Dictionary key at index 1 expects Int64, but got String (\"b\")"
     Dict { 1s64: "a", "b": "c" } = error="This dict uses keys of type Int64, but \"b\" has type String."
 
 #compileerror="Functions cannot be used as dictionary keys"
     (Dict { (fun x -> x): 1s64 }) = error="Cannot use (lambda) as a dict key. Functions, streams, database references, blobs, and values containing them cannot be keys."
 
-#compileerror="Lambda requires an expected function type"
+#compileerror="Darklang.Stdlib.Dict.get's 2nd parameter `key` expects Int64, but got _ -> _ ((lambda))"
     Stdlib.Dict.get((Dict { 1s64: "a" }), (fun x -> x)) = error="Cannot use (lambda) as a dict key. Functions, streams, database references, blobs, and values containing them cannot be keys."
 
 #compileerror="Functions cannot be used as dictionary keys"
     Stdlib.Dict.set((Dict { }), (fun x -> x), 1s64) = error="Cannot use (lambda) as a dict key. Functions, streams, database references, blobs, and values containing them cannot be keys."
 
-#compileerror="Lambda requires an expected function type"
+#compileerror="Darklang.Stdlib.Dict.set's 2nd parameter `key` expects Int64, but got _ -> _ ((lambda))"
     Stdlib.Dict.set((Dict { 1s64: "a" }), (fun x -> x), "b") = error="Cannot use (lambda) as a dict key. Functions, streams, database references, blobs, and values containing them cannot be keys."
 
-#compileerror="Lambda requires an expected function type"
+#compileerror="Darklang.Stdlib.Dict.set's 2nd parameter `key` expects Int64, but got _ -> _ ((lambda))"
     Stdlib.Dict.set((Dict { 1s64: "a" }), (fun x -> x), "b") = error="Cannot use (lambda) as a dict key. Functions, streams, database references, blobs, and values containing them cannot be keys."
 
-#compileerror="Lambda requires an expected function type"
+#compileerror="Darklang.Stdlib.Dict.containsKey's 2nd parameter `key` expects Int64, but got _ -> _ ((lambda))"
     Stdlib.Dict.containsKey((Dict { 1s64: "a" }), (fun x -> x)) = error="Cannot use (lambda) as a dict key. Functions, streams, database references, blobs, and values containing them cannot be keys."
 
-#compileerror="Lambda requires an expected function type"
+#compileerror="Darklang.Stdlib.Dict.remove's 2nd parameter `key` expects Int64, but got _ -> _ ((lambda))"
     Stdlib.Dict.remove((Dict { 1s64: "a" }), (fun x -> x)) = error="Cannot use (lambda) as a dict key. Functions, streams, database references, blobs, and values containing them cannot be keys."

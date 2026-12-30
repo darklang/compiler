@@ -26,7 +26,7 @@ test overrideAndAnnotation =
   RuntimeReflection.lookup("anything")
   => raises "the original interpreter diagnostic"
 
-// @compiler xfail compile: "Expected TInt64, got TBool" class=aot-rejection reason=aot-type-error
+// @compiler xfail compile: "Cannot perform numeric operation on Int64 and Bool" class=aot-rejection reason=aot-type-error
 test staticallyInvalidAddition =
   (5s64 + true) |> Stdlib.Test.equal(6s64)
 
@@ -39,7 +39,7 @@ test runtimeDiagnosticDifference =
   Builtin.crash("named compiler diagnostic")
   => raises "named upstream diagnostic"
 
-// @compiler error-message compile: "Expected TInt64, got TBool" reason=annotation-probe
+// @compiler error-message compile: "Cannot perform numeric operation on Int64 and Bool" reason=annotation-probe
 test compileDiagnosticDifference =
   5s64 + true
   => raises "named upstream type diagnostic"

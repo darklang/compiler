@@ -6,5 +6,5 @@ Stdlib.List.map([3s64, 7s64], (fun v -> v - (1s64 + 1s64))) = [1s64, 5s64]
 Stdlib.List.map([], (fun v -> v < (1s64 + 1s64))) = []
 Stdlib.List.map([3s64, 7s64], (fun v -> v < (1s64 + 1s64))) = [false, false]
 Stdlib.List.map([], (fun v -> let offset = 1s64 + 1s64 in v - offset)) = []
-Stdlib.List.map([], (fun v -> (v - (1s64 + 1s64), v - (1s32 + 1s32)))) = compileerror="Expected TInt64, got TInt32"
-Stdlib.List.map([true], (fun v -> v - (1s64 + 1s64))) = compileerror="Expected TBool, got TInt64"
+Stdlib.List.map([], (fun v -> (v - (1s64 + 1s64), v - (1s32 + 1s32)))) = compileerror="Cannot perform numeric operation on Int64 and Int32"
+Stdlib.List.map([true], (fun v -> v - (1s64 + 1s64))) = compileerror="Cannot perform numeric operation on Bool and Int64"

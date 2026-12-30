@@ -145,7 +145,31 @@ let[@warning "-4"] checkOperator ~builtin checkExpression checkedLiteral globals
         | _ -> Some leftType
       in
       let operands =
-        bind (check afterLeft rightExpected right)
+        let mismatch wanted actual _ =
+          let hint =
+            match (wanted, actual) with
+            | AST.TString, _ when infix = WT.InfixFnCall WT.ArithmeticPlus ->
+                ". To join them, make the " ^ typeText actual
+                ^ {| a String with `Stdlib.display`, or interpolate it: `$"total: {n}"`.|}
+            | AST.TInt64, AST.TFloat64 | AST.TFloat64, AST.TInt64 ->
+                ". Both sides must be the same type. Write the number with a \
+                 decimal point, as `5.0`, or convert with \
+                 `Stdlib.Int64.toFloat64(n)`."
+            | _ -> ""
+          in
+          let operation =
+            match infix with
+            | WT.InfixFnCall (WT.ComparisonEquals | WT.ComparisonNotEquals) ->
+                "equality check"
+            | _ -> "numeric operation"
+          in
+          "Cannot perform " ^ operation ^ " on " ^ typeText wanted
+          ^ " and " ^ typeText actual ^ hint
+        in
+        bind
+          (explainMismatch check afterLeft rightExpected right
+             (check afterLeft rightExpected right)
+             mismatch)
           (fun (rightType, checkedRight, finalSymbols) ->
             let constrained =
               match infix with
@@ -376,7 +400,26 @@ let[@warning "-4"] checkOperator ~builtin checkExpression checkedLiteral globals
                         (C.BinOp (op, checkedLeft, checkedRight)))
               | ((AST.Eq | AST.Neq), false, _), None when mixed ->
                   Error "Cannot compare Char and String"
-              | _ -> Error "Operator is unavailable for this type")))
+              | ((AST.Eq | AST.Neq), false, _), None ->
+                  Error
+                    ("Cannot perform equality check on " ^ typeText leftType
+                   ^ " and " ^ typeText rightType)
+              | _ when builtin ->
+                  let name =
+                    match List.find_opt (fun (_, op) -> infix = WT.InfixFnCall op) builtinOperators with
+                    | Some (name, _) -> name
+                    | None -> Crash.crash "A numeric builtin has no registered source name"
+                  in
+                  Error ("Builtin." ^ name ^ " does not support operands of type " ^ typeText leftType)
+              | _ -> (
+                  match traitMethod infix with
+                  | Some (trait, _) ->
+                      Error
+                        (CheckingDiagnostics.missingTraitMessage trait
+                           [ leftType ])
+                  | None ->
+                      Error ("Operator is unavailable for " ^ typeText leftType)
+                  ))))
 
 (* `&&` and `||` evaluate their right side only when it decides the result, so
    a non-Bool side raises the interpreter's error only once it runs. *)

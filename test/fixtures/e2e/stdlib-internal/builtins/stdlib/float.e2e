@@ -76,7 +76,7 @@ Stdlib.Float64.round(3.5) = 4s64
 Stdlib.Float64.roundTowardsZero (-1.75) = -1s64
 Stdlib.Float64.truncate (-1.75) = -1s64
 Stdlib.BigInt.fromFloat64(100000000000000000000.0) = 100000000000000000000z
-Stdlib.Float64.ceiling (1.0 / 0.0) = error="Encountered an out-of-range integer value"
+Stdlib.Float64.ceiling (1.0 / 0.0) = error="Float64 has no integer value: Infinity"
 
 // IEEE classification and clamp deliberately reject only NaN limits
 Stdlib.Float64.isNaN(Builtin.testNan) = true

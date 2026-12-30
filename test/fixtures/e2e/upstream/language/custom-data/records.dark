@@ -13,7 +13,7 @@ module InvalidCols =
   #compileerror="Unknown field '' on Cols2"
   Cols2 { col1 = 2s64, ___ = 3s64 } = error="Empty key in record creation"
 
-  #compileerror="record literal does not contain exactly the declared field slots"
+  #compileerror="Missing field `col2` in record Cols2"
   Cols2 { col1 = 2s64 } = error="Missing field `col2`"
 
   #compileerror="Unknown field 'other' on Cols2"
@@ -22,7 +22,7 @@ module InvalidCols =
   #compileerror="Unknown field 'col3' on Cols2"
   Cols2 { col1 = 2s64, col2 = 3s64, col3 = 4s64 } = error="No field named `col3`"
 
-  #compileerror="Expected TInt64, got TString"
+  #compileerror="Expected Int64 for field `col1` of Cols1, but got String (\"\")"
   Cols1 { col1 = "" } = error="Failed to create record. Expected Int64 for field `col1`, but got \"\" (a String)"
 
 module InvalidType =
@@ -50,6 +50,6 @@ module Update =
     (let myRec = RecordForUpdate { x = 4s64, y = 1s64 }
      { myRec with other = 2s64 }) = error="No field named `other`"
 
-    #compileerror="Expected TInt64, got TString"
+    #compileerror="Expected Int64 for field `y` of Update.RecordForUpdate, but got String (\"2\")"
     (let myRec = RecordForUpdate { x = 4s64, y = 1s64 }
      { myRec with y = "2" }) = error="Failed to create updated record. Expected Int64 for field `y`, but got \"2\" (a String)"

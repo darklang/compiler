@@ -111,6 +111,8 @@ let ordinal = AST.functionIdString
    equality and dictionary-key comparison retain the structural comparator. *)
 let sortPrecedes symbols types arguments =
   match types with
+  | [ (AST.TFunction _ as typ) ] when S.containsTypeVar typ ->
+      Error CheckingDiagnostics.cannotSortFunction
   | [ typ ] when not (S.containsTypeVar typ) -> (
       let catalog = C.traitCatalog symbols in
       let dispatchName = "Darklang.Stdlib.Compare.lessThan" in

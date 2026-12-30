@@ -17,35 +17,26 @@
 //    Builtin.darkInternalInfraSchedulingRuleList ()) =
 //      (error="Unknown error")
 
-let stringFn (key: String) : String = key + " appended string"
-
-let fnWithTypeArgAndOneParam<'a> (arg: 'a) : 'a = arg
-
-let shouldReturnStringButDoesNot () : String = 5s64
-
-let throwsException () : 'a =
-  Builtin.testRaiseException("throwsException message")
-
-let derrorFn (msg: String) : String = msg + Builtin.testRuntimeError(msg)
-
-let fnWithTypedReturn<'a> () : 'a = 5s64 // errors unless Int64 passed for 'a
-
 module InvalidFnCalls =
-  #compileerror="Unknown function or value 'functionWhichDoesntExist'"
+  let stringFn (key: String) : String = key + " appended string"
+
+  let fnWithTypeArgAndOneParam<'a> (arg: 'a) : 'a = arg
+
+  #compileerror="There is no variable named `functionWhichDoesntExist`"
   (functionWhichDoesntExist(6s64)) = error="There is no variable named: functionWhichDoesntExist"
 
-  #compileerror="Function 'fnWithTypeArgAndOneParam' expects 1 type arguments"
+  #compileerror="fnWithTypeArgAndOneParam expects 1 type argument, but got 2 type arguments"
   fnWithTypeArgAndOneParam<Int64, String>(1s64) = error="fnWithTypeArgAndOneParam expects 1 type argument, but got 2 type arguments"
   // errors around args
-  #compileerror="Function 'stringFn' expects 1 arguments"
+  #compileerror="stringFn expects 1 argument, but got 2 arguments"
   stringFn("str1", "str2") = error="stringFn expects 1 argument, but got 2 arguments"
-  #compileerror="Expected TString, got TInt64"
+  #compileerror="parameter `key` expects String, but got Int64"
   stringFn(5s64) = error="stringFn's 1st parameter `key` expects String, but got Int64 (5)"
 
-  #compileerror="Expected TInt64, got TString"
+  #compileerror="parameter `arg` expects Int64, but got String"
   fnWithTypeArgAndOneParam<Int64>("str2") = error="fnWithTypeArgAndOneParam's 1st parameter `arg` expects Int64, but got String (\"str2\")"
   // errors around return value
-  #compileerror="Expected TString, got TInt64"
+  #compileerror="Expected String, got Int64"
   let shouldReturnStringButDoesNot () : String = 5s64; (shouldReturnStringButDoesNot ()) = error="shouldReturnStringButDoesNot's return value expects String, but got Int64 (5)"
 
   // TODO fix this weird edge case (interpreter work)
@@ -53,7 +44,7 @@ module InvalidFnCalls =
   // = error="fnWithTypedReturn's return value should be a String. However, an Int64 (5) was returned instead."
 
   // errors around type args take priority over ones about args
-  #compileerror="Function 'fnWithTypeArgAndOneParam' expects 1 type arguments"
+  #compileerror="fnWithTypeArgAndOneParam expects 1 type argument, but got 2 type arguments"
   fnWithTypeArgAndOneParam<Int64, String>(1s64, "str") = error="fnWithTypeArgAndOneParam expects 1 type argument, but got 2 type arguments"
   // misc errors
   // @compiler blocked: compiler-gap

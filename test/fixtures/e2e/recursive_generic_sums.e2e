@@ -27,8 +27,8 @@ Stdlib.List.fold([1s64, 2s64], Stdlib.Option.Option.None, (fun _ value -> Stdlib
 // Inference must retain nominal identity and concrete type arguments.
 let requireOption (value: Stdlib.Option.Option<Int64>) : Int64 = 0s64
 let requireIntTree (value: Tree<Int64>) : Int64 = 0s64
-requireOption(Tree.Empty) = compileerror="Expected TSum (\"Darklang.Stdlib.Option.Option\", [TInt64]), got TSum"
-requireIntTree (Tree.Node(Tree.Empty, "one", Tree.Empty)) = compileerror="Expected TInt64, got TString"
+requireOption(Tree.Empty) = compileerror="expects Darklang.Stdlib.Option.Option<Int64>, but got Tree<_>"
+requireIntTree (Tree.Node(Tree.Empty, "one", Tree.Empty)) = compileerror="expects Tree<Int64>, but got Tree<String>"
 
 // A generic call must satisfy its input and contextual result constraints together.
-requireIntTree (ofList(["one"])) = compileerror="Expected TInt64, got TString"
+requireIntTree (ofList(["one"])) = compileerror="expects Tree<Int64>, but got Tree<String>"

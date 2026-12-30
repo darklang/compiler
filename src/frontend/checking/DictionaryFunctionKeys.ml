@@ -184,7 +184,8 @@ let check knownFunctions symbols aliases records sums tops =
                   | "Darklang.Stdlib.Dict.remove"
                   | "Darklang.Stdlib.Dict.containsKey"
                   | "Darklang.Stdlib.Dict.fromList"
-                  | "Darklang.Stdlib.Dict.fromEntries" ),
+                  | "Darklang.Stdlib.Dict.fromEntries"
+                  | "Darklang.Stdlib.Dict.fromEntriesUnique" ),
                 key :: _ )
               when hasFunction key ->
                 Error functionKeyError
@@ -207,10 +208,21 @@ let check knownFunctions symbols aliases records sums tops =
               _ :: value :: _ ) ->
               require env key value
           | ( ( "Darklang.Stdlib.Dict.fromList"
-              | "Darklang.Stdlib.Dict.fromEntries" ),
+              | "Darklang.Stdlib.Dict.fromEntries"
+              | "Darklang.Stdlib.Dict.fromEntriesUnique" ),
               key :: _,
-              [ entries ] ) ->
-              require env (AST.TList (AST.TTuple [ key; AST.TUnit ])) entries
+              [ entries ] ) -> (
+              let checked =
+                require env (AST.TList (AST.TTuple [ key; AST.TUnit ])) entries
+              in
+              match Types.resolveType aliases key with
+              | AST.TFunction _ ->
+                  Result.map_error
+                    (fun _ ->
+                      "Cannot use (lambda) as a dict key. Functions, streams, \
+                       and values containing them cannot be keys.")
+                    checked
+              | _ -> checked)
           | _ -> Ok ()
         in
         let* () = many args in

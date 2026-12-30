@@ -2,18 +2,18 @@ Stdlib.Add.add(1.2, 1.3) = 2.5
 
 // NaN / Infinity have no BigInt representation -> Dark error, not a host crash
 Stdlib.Float64.ceiling(Builtin.testNan) =
-  error="Encountered an out-of-range integer value"
+  error="Float64 has no integer value: NaN"
 Stdlib.Float64.roundUp(Builtin.testInfinity) =
-  error="Encountered an out-of-range integer value"
+  error="Float64 has no integer value: Infinity"
 // @compiler blocked: compiler-gap
 Stdlib.Float64.floor(Builtin.testNegativeInfinity) =
   error="Encountered an out-of-range integer value"
 Stdlib.Float64.roundDown(Builtin.testNan) =
-  error="Encountered an out-of-range integer value"
+  error="Float64 has no integer value: NaN"
 Stdlib.Float64.round(Builtin.testInfinity) =
-  error="Encountered an out-of-range integer value"
+  error="Float64 has no integer value: Infinity"
 Stdlib.Float64.truncate(Builtin.testNan) =
-  error="Encountered an out-of-range integer value"
+  error="Float64 has no integer value: NaN"
 // @compiler blocked: compiler-gap
 Stdlib.Float64.roundTowardsZero(Builtin.testNegativeInfinity) =
   error="Encountered an out-of-range integer value"
@@ -165,9 +165,9 @@ Stdlib.BigInt.fromFloat64(2.5) = Stdlib.BigInt.fromInt64 (Stdlib.Float64.roundTo
 Stdlib.BigInt.fromFloat64(-2.5) = Stdlib.BigInt.fromInt64 (Stdlib.Float64.roundTowardsZero(-2.5))
 // NaN and infinities cannot become Ints.
 Stdlib.BigInt.fromFloat64(Builtin.testNan) =
-  error="Encountered an out-of-range integer value"
+  error="Float64 has no integer value: NaN"
 Stdlib.BigInt.fromFloat64(Builtin.testInfinity) =
-  error="Encountered an out-of-range integer value"
+  error="Float64 has no integer value: Infinity"
 // @compiler blocked: compiler-gap
 Stdlib.BigInt.fromFloat64(Builtin.testNegativeInfinity) =
   error="Encountered an out-of-range integer value"

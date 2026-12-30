@@ -179,6 +179,21 @@ val raiseAsFunction : string -> AST.semanticType -> CheckedAST.expr
 (* The interpreter checks types as it runs, and darkc defers to run time the
    type errors the interpreter finds there. These name types, values and
    parameters as its messages do. *)
+val mismatchText : AST.semanticType -> AST.semanticType -> string
+val diagnosticValue : WrittenCheckingState.t -> CheckedAST.expr -> string
+
+val explainMismatch :
+  (WrittenCheckingState.t ->
+  AST.semanticType option ->
+  'expr ->
+  (checkedExpression, string) result) ->
+  WrittenCheckingState.t ->
+  AST.semanticType option ->
+  'expr ->
+  (checkedExpression, string) result ->
+  (AST.semanticType -> AST.semanticType -> string -> string) ->
+  (checkedExpression, string) result
+
 val typeText : AST.semanticType -> string
 val withArticle : AST.semanticType -> string
 val ordinal : int -> string
@@ -189,6 +204,7 @@ val unboundVariable : string -> string
 type failure =
   AST.semanticType ->
   CheckedAST.expr ->
+  string option ->
   WrittenCheckingState.t ->
   CheckedAST.expr * WrittenCheckingState.t
 
@@ -198,6 +214,7 @@ val showing :
   string ->
   AST.semanticType ->
   CheckedAST.expr ->
+  string option ->
   string ->
   WrittenCheckingState.t ->
   CheckedAST.expr * WrittenCheckingState.t

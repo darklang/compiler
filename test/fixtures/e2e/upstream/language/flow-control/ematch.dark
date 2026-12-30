@@ -241,11 +241,11 @@ module TypeErrors =
     | TwoArgs of Int64 * Int64
 
   // enum with more pattern params than actual args
-  #compileerror="Constructor pattern 'TypeErrors.TestType.NoArgs' has wrong field count"
+  #compileerror="Constructor pattern 'TypeErrors.TestType.NoArgs' expects 0 fields, but got 1"
   (match TestType.NoArgs with
    | NoArgs(_) -> "wrong number") = error="No matching case found for value TypeErrors.TestType.NoArgs in match expression"
   // enum with fewer pattern params than actual args
-  #compileerror="Constructor pattern 'TypeErrors.TestType.OneArg' has wrong field count"
+  #compileerror="Constructor pattern 'TypeErrors.TestType.OneArg' expects 1 field, but got 0"
   (match TestType.OneArg(1s64) with
    | OneArg -> "wrong number") = error="No matching case found for value TypeErrors.TestType.OneArg(1) in match expression"
   // TODO implement MPIgnored
@@ -268,7 +268,7 @@ module GuardClause =
    | 6s64 -> "pass"
    | var -> "fail") = "pass"
 
-  #compileerror="Expected TString, got TBool"
+  #compileerror="Match arm result types do not agree. Expected String, got Bool (false)"
   (match 5s64 with
    | x when x > 0s64 -> "positive"
    | x when x < 0s64 -> "negative"
@@ -370,7 +370,7 @@ module PatternGrouping =
    | [x,y] | x::y -> "fail"
    | _ -> "pass") = "fail"
 
-  #compileerror="Expected TString, got TInt64"
+  #compileerror="Expected String, got Int64"
   (match (1s64, "test") with
    | (x, "test") | ("test", x) -> x
    | _ -> "fail") = 1s64

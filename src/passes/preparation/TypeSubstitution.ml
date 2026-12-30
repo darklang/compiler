@@ -414,7 +414,7 @@ let validateFunctionReturn (func : C.functionDef) =
   | None ->
       Error
         ("Expected "
-        ^ StructuralFormat.semanticType expected
+        ^ CheckingDiagnostics.diagnosticTypeText expected
         ^ ", got "
-        ^ StructuralFormat.semanticType actual
+        ^ CheckingDiagnostics.diagnosticTypeText actual
         ^ " in function '" ^ func.C.name ^ "'")

@@ -42,7 +42,7 @@ type QualifiedSecond = QualifiedShared | QualifiedSecondOnly
 QualifiedFirst.QualifiedShared == QualifiedFirst.QualifiedShared = true
 
 // Missing names retain their reference category in the diagnostic.
-doesNotExist(1s64) = compileerror="Unknown function or value 'doesNotExist'"
+doesNotExist(1s64) = compileerror="There is no variable named `doesNotExist`"
 
 // A function identity in value position is never coerced into a call.
-let nullaryIdentity (): Int64 = 1s64 let needsInt64 (): Int64 = nullaryIdentity; needsInt64 () = compileerror="Expected TInt64, got TFunction ([TUnit], TInt64)"
+let nullaryIdentity (): Int64 = 1s64 let needsInt64 (): Int64 = nullaryIdentity; needsInt64 () = compileerror="Expected Int64, got Unit -> Int64"

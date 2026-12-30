@@ -1315,6 +1315,11 @@ and serializeStructure (env : env) typ value writer (state : state) =
               state )
       | Some target, AST.TFunction _ ->
           Ok (reject target (diagnosticFunction env), state)
+      | None, AST.TFunction _ ->
+          Error
+            ("Cannot serialize (lambda) into JSON (function type "
+            ^ CheckingDiagnostics.diagnosticTypeText typ
+            ^ ")")
       | Some target, AST.TStream elem ->
           let stream =
             constructor env dvalName "DStreamStub"

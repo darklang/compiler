@@ -81,10 +81,7 @@ let rec candidates catalog available stack ((traitName, args) as obligation) =
               when String.starts_with ~prefix:"Cyclic trait obligation" error ->
                 Error error
             | _ ->
-                Error
-                  ("No implementation of trait '" ^ traitName ^ "' for "
-                  ^ String.concat ", "
-                      (List.map CheckingDiagnostics.typeToString args)))
+                Error (CheckingDiagnostics.missingTraitMessage traitName args))
         | [ candidate ] -> Ok candidate
         | _ ->
             Error
@@ -113,9 +110,12 @@ let savedTypeArguments (saved : T.savedMethod) types =
   let open T in
   let call = saved.call in
   let context =
-    call.HostedTraitCalls.caller ^ ": " ^ call.HostedTraitCalls.methodName ^ " (" ^ call.HostedTraitCalls.target.HostedTraitCalls.hash ^ ")"
+    call.HostedTraitCalls.caller ^ ": " ^ call.HostedTraitCalls.methodName
+    ^ " (" ^ call.HostedTraitCalls.target.HostedTraitCalls.hash ^ ")"
   in
-  let fail message = Error ("Trait method signature mismatch: " ^ context ^ ": " ^ message) in
+  let fail message =
+    Error ("Trait method signature mismatch: " ^ context ^ ": " ^ message)
+  in
   let expected = saved.expected and target = saved.target in
   if List.length expected.typeParams <> List.length types then
     fail "type argument count mismatch"

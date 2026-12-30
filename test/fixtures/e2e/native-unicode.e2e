@@ -13,5 +13,5 @@ Stdlib.String.length("क्ष😀") = 2s64
 '👩‍💻' = '👩‍💻'
 // Dictionary key mismatches still fail at compilation.
 let dictIdentity (value: Dict<String, Int64>): Dict<String, Int64> = value
-dictIdentity (Dict { 1s64: 2s64 }) = compileerror="Expected TString, got TInt64"
+dictIdentity (Dict { 1s64: 2s64 }) = compileerror="parameter `value` expects Dict<String, Int64>, but got Dict<Int64, Int64>"
 "\uFFFE" = "\uFFFE"

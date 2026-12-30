@@ -175,12 +175,13 @@ let[@warning "-4"] check checkExpression (globals : globals) locals symbols
                           defer
                             (checkExpression bodyGlobals bodyLocals)
                             symbols returnType body checkedBody
-                            (fun actual value symbols ->
+                            (fun actual value rendered symbols ->
                               showing
-                                (fnName ^ "'s " ^ ordinal (index + 1)
-                               ^ " parameter `" ^ parameter ^ "` returned "
-                               ^ typeText actual ^ " (")
-                                actual value
+                                (fnName ^ "'s "
+                                ^ ordinal (index + 1)
+                                ^ " parameter `" ^ parameter ^ "` returned "
+                                ^ typeText actual ^ " (")
+                                actual value rendered
                                 ("), but should return "
                                 ^ typeText
                                     (WrittenCheckingState.resolve symbols
@@ -231,5 +232,14 @@ let[@warning "-4"] check checkExpression (globals : globals) locals symbols
                               body ),
                           symbols ))
                       checkedBody)
-        | Some (AST.TFunction _) -> Error "Lambda parameter count mismatch"
+        | Some (AST.TFunction (arguments, _)) ->
+            let actual = List.length patterns
+            and supplied = List.length arguments in
+            let hint =
+              if actual = 1 && supplied = 2 then
+                "; give it a parameter for each: `fun(a, b) -> ...`"
+              else ""
+            in
+            Error
+              (Types.formatValueArgumentArityError "Lambda" actual supplied ^ hint)
         | _ -> Error "Lambda requires an expected function type")

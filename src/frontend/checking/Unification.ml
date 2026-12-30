@@ -15,7 +15,7 @@ let unificationVar = function
   | TRecord _ | TSum _ | TList _ | TStream _ | TDict _ ->
       None
 
-let typeToString = CheckingDiagnostics.typeToString
+let typeToString = CheckingDiagnostics.diagnosticTypeText
 
 (*
    Type Inference for Generic Function Calls

@@ -300,6 +300,8 @@ let buildCompareHelperExpr ?(sort = false) aliases registry _lookup sums mode
                           ( BinOp (Eq, Var leftRank, Var rightRank),
                             equalRank,
                             native (Var leftRank) (Var rightRank) ) ) ) ) )
+  | EqualityHelpers.ExpandCurrent, TFunction _ when sort ->
+      RuntimeError CheckingDiagnostics.cannotSortFunction
   | EqualityHelpers.ExpandCurrent, _ ->
       RuntimeError
         ("Canonical sorting is not supported for type "

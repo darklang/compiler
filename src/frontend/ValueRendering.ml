@@ -56,33 +56,7 @@ let evalTypeName name =
   | ("Tests" | "CliScript" | "") :: (_ :: _ as rest) -> String.concat "." rest
   | _ -> name
 
-(* A type argument as the interpreter's valueType prints it: `_` where the
-   type is not known, `(A * B)` for a tuple, and custom types by full name. *)
-let rec evalTypeArgText typ =
-  match typ with
-  | TVar _ | TInferenceVar _ -> "_"
-  | TInt -> "BigInt"
-  | TBlob -> "Bytes"
-  | TTuple elems ->
-      "(" ^ String.concat " * " (List.map evalTypeArgText elems) ^ ")"
-  | TList elem -> "List<" ^ evalTypeArgText elem ^ ">"
-  | TStream elem -> "Stream<" ^ evalTypeArgText elem ^ ">"
-  | TDict (key, value) ->
-      "Dict<" ^ evalTypeArgText key ^ ", " ^ evalTypeArgText value ^ ">"
-  | TFunction (params, result) ->
-      let grouped text =
-        if Text.contains text " -> " then "(" ^ text ^ ")" else text
-      in
-      let result = grouped (evalTypeArgText result) in
-      (match params with
-        | [ only ] -> grouped (evalTypeArgText only)
-        | params ->
-            "(" ^ String.concat ", " (List.map evalTypeArgText params) ^ ")")
-      ^ " -> " ^ result
-  | TRecord (name, []) | TSum (name, []) -> name
-  | TRecord (name, args) | TSum (name, args) ->
-      name ^ "<" ^ String.concat ", " (List.map evalTypeArgText args) ^ ">"
-  | _ -> CheckingDiagnostics.typeToString typ
+let evalTypeArgText = CheckingDiagnostics.evalTypeArgText
 
 let rec typeVariables = function
   | TVar name | TInferenceVar (_, name) -> [ name ]

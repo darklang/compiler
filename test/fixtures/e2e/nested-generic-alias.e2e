@@ -14,5 +14,5 @@ Stdlib.Json.serialize<SwappedAliasResult<String, SwappedAliasResult<String, Int6
 let wrapAliased (value: NestedAliasResult<'ok, 'err>) : NestedAliasResult<NestedAliasResult<'ok, 'err>, String> = NestedAliasResult.Ok(value)
 Stdlib.Json.serialize<NestedAliasResult<NestedAliasResult<Int64, String>, String>> (wrapAliased (NestedAliasResult.Error("err"))) = "{\"Ok\":[{\"Error\":[\"err\"]}]}"
 
-NestedAliasResult<Int64, String>.Ok("wrong") = compileerror="Expected TInt64, got TString"
+NestedAliasResult<Int64, String>.Ok("wrong") = compileerror="Expected Int64 for field 0 in `Ok`, but got String"
 NestedAliasResult<Int64>.Ok(42s64) = compileerror="expects 2 arguments, got 1"

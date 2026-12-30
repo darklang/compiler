@@ -42,7 +42,7 @@ jsonParityError<JsonParityChoice> (Stdlib.Json.parse<JsonParityChoice>("{\"Wrong
 jsonParityError<JsonParityChoice> (Stdlib.Json.parse<JsonParityChoice>("{\"JsonParityNo\":[],\"JsonParityYes\":[]}")) = "Can't parse JSON with multiple fields (`JsonParityNo`, `JsonParityYes`) as type `JsonParityChoice` at path: `root`"
 jsonParityError<List<JsonParityPerson>> (Stdlib.Json.parse<List<JsonParityPerson>>("[{\"Name\":\"Ada\",\"Age\":\"old\"}]")) = "Can't parse JSON `\"old\"` as type `Int64` at path: `root[0].Age`"
 Stdlib.Json.parse<Int64>("not-json") = Error (Stdlib.Json.ParseError.ParseError.NotJson (1s64, 2s64))
-Stdlib.Json.serialize<Int64 -> Int64> (fun value -> value) = error="Unsupported type in JSON"
+Stdlib.Json.serialize<Int64 -> Int64> (fun value -> value) = compileerror="Cannot serialize (lambda) into JSON (function type Int64 -> Int64)"
 Stdlib.Json.serialize (Stdlib.Stream.fromList([])) = error="Unsupported type in JSON"
 Stdlib.Json.parse<Stream<Int64>>("[]") = error="Unsupported type in JSON"
 Stdlib.Json.checkedSerialize<List<Int64>>([1s64, 2s64]) = Ok("[1,2]")

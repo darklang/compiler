@@ -1,13 +1,13 @@
 Stdlib.Add.add(5s64, 3s64) = 8s64
 
 // Float has no Modulo implementation in the current upstream operator contract.
-7.5 % 2.0 = compileerror="Operator is unavailable for this type"
--1.5 % 2.0 = compileerror="Operator is unavailable for this type"
+7.5 % 2.0 = compileerror="No implementation of trait 'Darklang.Stdlib.Modulo' for Float64. Run `dark impls Modulo` to see which types implement it."
+-1.5 % 2.0 = compileerror="No implementation of trait 'Darklang.Stdlib.Modulo' for Float64. Run `dark impls Modulo` to see which types implement it."
 
 // Mixed numeric types are a type error (no implicit coercion)
-#compileerror="Expected TInt64, got TBool"
+#compileerror="Cannot perform numeric operation on Int64 and Bool"
 5s64 + true = error="Cannot perform numeric operation on Int64 and Bool"
-#compileerror="Expected TInt64, got TFloat64"
+#compileerror="Cannot perform numeric operation on Int64 and Float64. Both sides must be the same type. Write the number with a decimal point, as `5.0`, or convert with `Stdlib.Int64.toFloat64(n)`."
 1s64 + 2.0 = error="Cannot perform numeric operation on Int64 and Float"
 
 170141183460469231731687303715884105727s128 + 1s128 = -170141183460469231731687303715884105728s128
@@ -38,25 +38,25 @@ Stdlib.Add.add(5s64, 3s64) = 8s64
 1z << 100z = 1267650600228229401496703205376z
 
 // `BigInt` has no width to mask a count against, so an unusable one raises
-1z << -1z = error="Encountered an out-of-range integer value"
-1z >> -1z = error="Encountered an out-of-range integer value"
+1z << -1z = error="Shift count out of range (0 to 2147483647): -1z"
+1z >> -1z = error="Shift count out of range (0 to 2147483647): -1z"
 
 ~0z = -1z
 ~(-1z) = 0z
 ~(Stdlib.Add.add(2s64, 3s64)) = -6s64
 
 // bitwise operators reject Float
-#compileerror="Operator is unavailable for this type"
+#compileerror="No implementation of trait 'Darklang.Stdlib.BitwiseAnd' for Float64. Run `dark impls BitwiseAnd` to see which types implement it."
 1.0 & 2.0 = error="Cannot perform numeric operation on Float and Float"
-#compileerror="Operator is unavailable for this type"
+#compileerror="No implementation of trait 'Darklang.Stdlib.ShiftLeft' for Float64. Run `dark impls ShiftLeft` to see which types implement it."
 1.0 << 2.0 = error="Cannot perform numeric operation on Float and Float"
-#compileerror="Unary operator is unavailable for TFloat64"
+#compileerror="No implementation of trait 'Darklang.Stdlib.BitwiseNot' for Float64. Run `dark impls BitwiseNot` to see which types implement it."
 ~1.0 = error="Cannot perform numeric operation on Float and Float"
 
 // mixed widths are a type error, exactly as for the arithmetic operators
-#compileerror="Expected TInt64, got TInt8"
+#compileerror="Cannot perform numeric operation on Int64 and Int8"
 1s64 & 2s8 = error="Cannot perform numeric operation on Int64 and Int8"
-#compileerror="Expected TInt64, got TInt"
+#compileerror="Cannot perform numeric operation on Int64 and BigInt"
 1s64 << 2z = error="Cannot perform numeric operation on Int64 and BigInt"
 
 // left-associative, unlike `**`

@@ -217,7 +217,7 @@ module FromList =
   Stdlib.String.fromList([ '👩‍👩‍👧‍👦', '🏳️‍⚧️‍️', '👱🏾', 'Z̤͔ͧ̑̓' ]) =
     "👩‍👩‍👧‍👦🏳️‍⚧️‍️👱🏾Z̤͔ͧ̑̓"
 
-  #compileerror="Expected TChar, got TString"
+  #compileerror="Darklang.Stdlib.String.fromList's 1st parameter `lst` expects List<Char>, but got List<String> ([\"a\"])"
   Stdlib.String.fromList([ "a" ]) = error="Darklang.Stdlib.String.fromList's 1st parameter `lst` expects List<Char>, but got List<String> ([\"a\"])"
 module ToList =
   Stdlib.String.toList("👨‍👩‍👧‍👦") = [ '👨‍👩‍👧‍👦' ]

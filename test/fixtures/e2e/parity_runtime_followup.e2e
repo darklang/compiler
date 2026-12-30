@@ -3,7 +3,7 @@
 let float32Infinity(): Float32 = 1.0 / 0.0
 Stdlib.Float32.sqrt(2.0) |> Stdlib.Test.equal(1.4142135) = Stdlib.Test.Result.Pass
 3.4028235e38 * 2.0 |> Stdlib.Test.equal(float32Infinity()) = Stdlib.Test.Result.Pass
-2.0f64 |> Stdlib.Test.equal(float32Infinity()) = compileerror="Expected"
+2.0f64 |> Stdlib.Test.equal(float32Infinity()) = compileerror="parameter `expected` expects Float64, but got Float32"
 
 let jsonErrorText(result: Stdlib.Result.Result<'a, Stdlib.Json.ParseError.ParseError>): String =
   match result with
@@ -17,7 +17,7 @@ type Person = { name: String }
 type PersonAlias = Person
 let asPerson(value: 'a): PersonAlias = value
 asPerson(Person { name = "Ada" }).name = "Ada"
-asPerson(5) = compileerror="got TInt64 in function 'asPerson_"
+asPerson(5) = compileerror="Expected Person, got Int64 in function 'asPerson_"
 
 let requireIntOption(f: Int64 -> Option.Option<Int64>): Int64 =
   match f(0) with

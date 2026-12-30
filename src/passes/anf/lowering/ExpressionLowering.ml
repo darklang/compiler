@@ -741,13 +741,20 @@ let lowerExpression (lowerExpressionCore : LoweringCallbacks.expressionLowerer)
           in
           let optionName = "Darklang.Stdlib.Option.Option" in
           let resultName = "Darklang.Stdlib.Result.Result" in
+          let noneMessage =
+            "Cannot unwrap None. Handle it with `match`, or give a default \
+             with `Stdlib.Option.withDefault`"
+          in
           let errorMessage () =
-            match payload resultName "Error" argument with
-            | Some expression -> (
-                match P.unwrapErrorPayloadToString expression with
-                | Some text -> "Cannot unwrap Error: " ^ text
-                | None -> "Cannot unwrap Error")
-            | None -> "Cannot unwrap Error"
+            let detail =
+              Option.bind
+                (payload resultName "Error" argument)
+                P.unwrapErrorPayloadToString
+            in
+            "Cannot unwrap Error"
+            ^ Option.fold ~none:"" ~some:(fun text -> ": " ^ text) detail
+            ^ ". Handle it with `match`, or give a default with \
+               `Stdlib.Result.withDefault`"
           in
           let inferredPayload expected variant fields =
             match payload expected variant argument with
@@ -768,11 +775,11 @@ let lowerExpression (lowerExpressionCore : LoweringCallbacks.expressionLowerer)
               build tag value
                 (nullable || Option.is_some spare)
                 (Option.value spare ~default:0L)
-                "Cannot unwrap None"
+                noneMessage
           | AST.TSum (name, []) when name = optionName ->
               let* tag, fields = lookup optionName "Some" in
               let* typ = inferredPayload optionName "Some" fields in
-              build tag typ false 0L "Cannot unwrap None"
+              build tag typ false 0L noneMessage
           | AST.TSum (name, [ ok; _ ]) when name = resultName ->
               let* tag, _ = lookup resultName "Ok" in
               let message = errorMessage () in

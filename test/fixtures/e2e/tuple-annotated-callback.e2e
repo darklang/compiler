@@ -17,4 +17,4 @@ let callSplitWithShadow(f: (Int64 * Int64) -> Int64): Int64 =
 twice(Stdlib.List.map<Int64, Int64>) = [20, 30]
 callTuple(tupleSum) = 42
 callSplitWithShadow(fun(a, b) -> a + b) = 42
-callSplitWithShadow(tupleSum) = compileerror="TTuple"
+callSplitWithShadow(tupleSum) = compileerror="parameter `f` expects (Int64, Int64) -> Int64, but got (Int64 * Int64) -> Int64"

@@ -375,7 +375,7 @@ let __bitwiseXor(a: BigInt, b: BigInt): BigInt =
 let __validateShiftCount(count: BigInt): Int64 =
     match Stdlib.BigInt.__toInt64(count) with
     | Some(value) when value >= 0 && value <= 2147483647 -> value
-    | _ -> Builtin.crash("Encountered an out-of-range integer value")
+    | _ -> Builtin.crash($"Shift count out of range (0 to 2147483647): {Stdlib.BigInt.__toString(count)}z")
 
 let __shiftLeft(value: BigInt, count: BigInt): BigInt = Stdlib.BigInt.__shiftLeftByInt64(value, Stdlib.BigInt.__validateShiftCount(count))
 let __shiftRight(value: BigInt, count: BigInt): BigInt = Stdlib.BigInt.__shiftRightByInt64(value, Stdlib.BigInt.__validateShiftCount(count))
@@ -570,7 +570,7 @@ let __toFloat(value: BigInt): Float =
 let __fromFloat(value: Float): BigInt =
     let bits = Stdlib.Float64.__toBits(value) in
     let rawExponent = Stdlib.UInt64.__bitwiseAnd(Stdlib.UInt64.__shiftRight(bits, 52u64), 2047u64) in
-    if rawExponent == 2047u64 then Builtin.crash("Encountered an out-of-range integer value")
+    if rawExponent == 2047u64 then Builtin.crash($"Float64 has no integer value: {Stdlib.Float64.__toString(value)}")
     else if rawExponent == 0u64 then Stdlib.BigInt.__zero()
     else if value >= -4611686018427387904.0 && value < 4611686018427387904.0 then
         Stdlib.BigInt.__small(Stdlib.Float64.__toInt64Unchecked(value))

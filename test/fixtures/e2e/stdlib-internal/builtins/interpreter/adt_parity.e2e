@@ -42,7 +42,7 @@ ParityArityMany.ParityArityMany(1s64, "one", true) = compileerror="Constructor '
 
 // Constructor patterns preserve field arity instead of treating all fields as one tuple payload.
 type ParityPatternArity = | ParityPatternArity of Int64 * String
-match ParityPatternArity.ParityPatternArity(1s64, "one") with | ParityPatternArity(payload) -> payload = compileerror="Constructor pattern 'ParityPatternArity.ParityPatternArity' has wrong field count"
+match ParityPatternArity.ParityPatternArity(1s64, "one") with | ParityPatternArity(payload) -> payload = compileerror="Constructor pattern 'ParityPatternArity.ParityPatternArity' expects 2 fields, but got 1"
 
 // A case name is ambiguous when more than one visible type declares it.
 type ParityAmbiguousLeft = | SharedParityCase
@@ -52,6 +52,6 @@ SharedParityCase = compileerror="Constructor 'SharedParityCase' requires an expe
 // Qualification selects the declaring nominal type despite a case collision.
 type ParityQualifiedLeft = | QualifiedParityCase
 type ParityQualifiedRight = | QualifiedParityCase
-ParityQualifiedLeft.QualifiedParityCase == ParityQualifiedRight.QualifiedParityCase = compileerror="Expected TSum (\"ParityQualifiedLeft\", []), got TSum (\"ParityQualifiedRight\", [])"
-let parityLeft = ParityQualifiedLeft.QualifiedParityCase in let parityRight = ParityQualifiedRight.QualifiedParityCase in parityLeft == parityRight = compileerror="Operator is unavailable for this type"
+ParityQualifiedLeft.QualifiedParityCase == ParityQualifiedRight.QualifiedParityCase = compileerror="Cannot perform equality check on ParityQualifiedLeft and ParityQualifiedRight"
+let parityLeft = ParityQualifiedLeft.QualifiedParityCase in let parityRight = ParityQualifiedRight.QualifiedParityCase in parityLeft == parityRight = compileerror="Cannot perform equality check on ParityQualifiedLeft and ParityQualifiedRight"
 ParityQualifiedLeft.QualifiedParityCase == ParityQualifiedLeft.QualifiedParityCase = stdout="true\n" stderr=""

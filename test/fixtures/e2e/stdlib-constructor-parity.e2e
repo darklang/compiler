@@ -21,7 +21,7 @@ type Color = Red | Blue Red = Red
 type Detail = Invalid of String let make (): Result<Int64, Detail> = Error (Invalid("x")) match make () with | Ok(_) -> false | Error (Invalid(_)) -> true = true
 
 // An expected keyboard-like enum cannot capture the standard bare None.
-type Key = Other | None let key (): Key = None let value = key () in value = compileerror="Expected TSum"
+type Key = Other | None let key (): Key = None let value = key () in value = compileerror="Expected Key, got Darklang.Stdlib.Option.Option<_>"
 
 // Valid assertions retained from the mixed-type upstream mapWithDefault test.
 Stdlib.Option.mapWithDefault((Some(5s64)), 6s64, (fun x -> x + 1s64)) = 6s64

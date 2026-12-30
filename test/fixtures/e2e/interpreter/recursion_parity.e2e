@@ -46,7 +46,7 @@ parityFirst(3s64) = 1s64
    if n == 0s64 then true else forwardOdd (n - 1s64) in
  let forwardOdd (n: Int64) : Bool =
    if n == 0s64 then false else forwardEven (n - 1s64) in
- forwardEven(4s64))) = compileerror="Unknown function or value 'forwardOdd'"
+ forwardEven(4s64))) = compileerror="There is no variable named `forwardOdd`"
 
 // A source package function with the same visible name makes nested self
 // selection ambiguous instead of choosing by spelling.

@@ -6,7 +6,7 @@ module C = CheckedAST
 
 let bind = Result.bind
 let map = Result.map
-let format = StructuralFormat.semanticType
+let format = WrittenTypeSupport.typeText
 
 let integers =
   [
@@ -47,7 +47,10 @@ let builtin checkExpression literal globals locals symbols expected name
                 AST.TFloat64;
               ]
           then literal expected symbols typ (C.UnaryOp (AST.Neg, argument))
-          else Error ("Unary negation is unavailable for " ^ format typ))
+          else
+            Error
+              (CheckingDiagnostics.missingTraitMessage "Darklang.Stdlib.Negate"
+                 [ typ ]))
   | "negate", _, _ -> Error "Builtin.negate expects one argument"
   | ("boolNot" | "bitwiseNot"), [], [ argument ] ->
       bind (check symbols None argument) (fun (typ, argument, symbols) ->
@@ -58,9 +61,12 @@ let builtin checkExpression literal globals locals symbols expected name
             name = "bitwiseNot"
             && (List.mem typ integers
                || WrittenCheckingState.hasPendingInteger symbols typ)
-          then
-            literal expected symbols typ (C.UnaryOp (AST.BitNot, argument))
-          else Error ("Unary operator is unavailable for " ^ format typ))
+          then literal expected symbols typ (C.UnaryOp (AST.BitNot, argument))
+          else if name = "bitwiseNot" then
+            Error
+              (CheckingDiagnostics.missingTraitMessage
+                 "Darklang.Stdlib.BitwiseNot" [ typ ])
+          else Error ("Boolean negation requires Bool, but got " ^ format typ))
   | ("boolNot" | "bitwiseNot"), _, _ ->
       Error "Unary operator expects one argument"
   | "unwrap", [], [ argument ] ->
@@ -100,8 +106,14 @@ let builtin checkExpression literal globals locals symbols expected name
                     Ok value
                 | _ ->
                     Error
-                      ("Can only unwrap Options and Results, yet got "
-                     ^ format typ)
+                      ("Only an Option or a Result can be unwrapped, but got "
+                      ^
+                      match argument with
+                      | C.BoolLiteral value -> string_of_bool value
+                      | _ ->
+                          format typ
+                          ^ WrittenTypeSupport.diagnosticValue symbols argument
+                      )
               in
               bind output (fun typ ->
                   let id, symbols =
@@ -111,8 +123,7 @@ let builtin checkExpression literal globals locals symbols expected name
                     (C.Call (id, NonEmptyList.singleton argument)))))
   | "unwrap", [], _ ->
       Error
-        ("Builtin.unwrap expects 1 argument, got "
-        ^ string_of_int (List.length args))
+        (Types.formatValueArgumentArityError "Builtin.unwrap" 1 (List.length args))
   | "unwrap", _, _ -> Error "Builtin.unwrap does not accept type arguments"
   | _ -> Crash.crash "Unknown direct-checking builtin application"
 
@@ -185,6 +196,8 @@ let indirect checkExpression literal (globals : WrittenTypeSupport.globals)
               | AST.TFunction (_, result), Some args ->
                   literal expected symbols result (C.Apply (target, args))
               | _ -> Error "An indirect call requires at least one argument"))
+  | WT.EApply (_, _, _ :: _, _), _ :: _ ->
+      Error "Cannot apply type arguments more than once"
   | _ when typeArgs <> [] -> Error "Type arguments require a named function"
   | _ ->
       let apply symbols target parameters returnType =
@@ -236,7 +249,21 @@ let indirect checkExpression literal (globals : WrittenTypeSupport.globals)
           | AST.TFunction (parameters, returnType)
             when List.length parameters = List.length args ->
               apply symbols target parameters returnType
-          | AST.TFunction _ -> Error "Indirect call argument count mismatch"
+          | AST.TFunction (parameters, _) ->
+              Error
+                (Types.formatValueArgumentArityError "Function"
+                   (List.length parameters) (List.length args))
+          | AST.TInferenceVar _
+            when WrittenCheckingState.hasPendingInteger symbols targetType ->
+              let symbols =
+                WrittenCheckingState.defaultRelatedIntegers [ targetType ]
+                  symbols
+              in
+              let typ = WrittenCheckingState.resolve symbols targetType in
+              Error
+                ("Cannot call "
+                ^ WrittenTypeSupport.withArticle typ
+                ^ " value as a function.")
           | AST.TInferenceVar _ when args <> [] ->
               (* a package fn's local `let f(g: A -> B) = g(a)` arrives without
                  its annotations, so calling `g` is what makes it a function *)
@@ -258,5 +285,13 @@ let indirect checkExpression literal (globals : WrittenTypeSupport.globals)
                   match WrittenCheckingState.resolve symbols targetType with
                   | AST.TFunction (parameters, returnType) ->
                       apply symbols target parameters returnType
-                  | _ -> Error "Expression is not callable")
-          | _ -> Error "Expression is not callable")
+                  | _ ->
+                      Error
+                        ("Cannot call "
+                        ^ WrittenTypeSupport.withArticle targetType
+                        ^ " value as a function."))
+          | _ ->
+              Error
+                ("Cannot call "
+                ^ WrittenTypeSupport.withArticle targetType
+                ^ " value as a function."))

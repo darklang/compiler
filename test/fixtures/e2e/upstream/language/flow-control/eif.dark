@@ -1,4 +1,4 @@
-(if true then "correct" else 0s64) = compileerror="Expected TString, got TInt64"
+(if true then "correct" else 0s64) = compileerror="Conditional branches have incompatible types: String and Int64"
 
 // @compiler blocked: compiler-gap
 (if true then Builtin.testRuntimeError("a") else 0s64) = error="Uncaught exception: a"
@@ -16,13 +16,13 @@
 // @compiler error-message runtime: "A condition must be a Bool, but got an Int64 (5)" reason=diagnostic-difference
 (if 5s64 then "" else "") = error="Encountered a condition that must be a Bool, but got an Int64 (5)"
 (if true then ()) = ()
-(if 1s64 > 3s64 then 4s64) = compileerror="Expected TInt64, got TUnit"
-#compileerror="Expected TInt64, got TUnit"
+(if 1s64 > 3s64 then 4s64) = compileerror="An if without else requires a Unit result, but got Int64"
+#compileerror="An if without else requires a Unit result, but got Int64"
 (if 1s64 < 3s64 then 4s64) = 4s64
-#compileerror="Expected TString, got TUnit"
+#compileerror="An if without else requires a Unit result, but got String"
 (if 1s64 < 3s64 then "msg") = "msg"
 
-#compileerror="Expected TString, got TUnit"
+#compileerror="A condition must be a Bool, but got a Unit (())"
 (if () then "msg") = error="Encountered a condition that must be a Bool, but got an Unit (())"
 
 // @compiler blocked: compiler-gap

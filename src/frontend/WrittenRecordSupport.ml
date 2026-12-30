@@ -39,6 +39,13 @@ let rec declarationFieldsForInference globals (entry : typeEntry) =
           | _ -> Error "Expected a record type")
   | _ -> Error "Expected a record type"
 
+let checkField check symbols canonical fieldName typ value =
+  let expected = Some typ in
+  explainMismatch check symbols expected value (check symbols expected value)
+    (fun wanted actual value ->
+      "Expected " ^ typeText wanted ^ " for field `" ^ fieldName ^ "` of "
+      ^ canonical ^ ", but got " ^ typeText actual ^ value)
+
 let checkFields check globals locals symbols canonical declared fields =
   List.fold_left
     (fun result (fieldName, value) ->
@@ -56,7 +63,8 @@ let checkFields check globals locals symbols canonical declared fields =
                         symbols
                     in
                     ((id, value) :: reversed, S.add fieldName seen, symbols))
-                  (check globals locals symbols (Some typ) value)))
+                  (checkField (check globals locals) symbols canonical fieldName
+                     typ value)))
     (Ok ([], S.empty, symbols))
     fields
 
@@ -94,7 +102,8 @@ let record check literal globals locals symbols expected
                             map
                               (fun (actual, _, symbols) ->
                                 (pattern :: patterns, actual :: actuals, symbols))
-                              (check globals locals symbols (Some context) value)))
+                              (checkField (check globals locals) symbols
+                                 canonical fieldName context value)))
                   (Ok ([], [], symbols))
                   fields
               in
@@ -133,11 +142,26 @@ let record check literal globals locals symbols expected
                    (List.map
                       (fun (_, (_, name), value) -> (name, value))
                       fields))
-                (fun (reversed, _, symbols) ->
-                  bind
-                    (C.completeRecordFields typeId (List.length declarations)
-                       (List.rev reversed))
-                    (fun complete ->
+                (fun (reversed, seen, symbols) ->
+                  let fields =
+                    C.completeRecordFields typeId (List.length declarations)
+                      (List.rev reversed)
+                  in
+                  let fields =
+                    Result.map_error
+                      (fun error ->
+                        match
+                          List.find_opt
+                            (fun (name, _) -> not (S.mem name seen))
+                            declarations
+                        with
+                        | Some (name, _) ->
+                            "Missing field `" ^ name ^ "` in record "
+                            ^ canonical
+                        | None -> error)
+                      fields
+                  in
+                  bind fields (fun complete ->
                       let reference : C.recordReference =
                         { typeId; typeArgs = List.map C.checkedType args }
                       in
@@ -191,7 +215,11 @@ let access check literal globals locals symbols expected record fieldName =
                   literal expected symbols fieldType
                     (C.TupleAccess (record, index - 1))
               | None -> Crash.crash "Validated tuple index has no field")
-          | _ -> Error ("Tuple index '" ^ fieldName ^ "' is out of bounds"))
+          | _ ->
+              Error
+                ("Tuple index '" ^ fieldName
+               ^ "' is out of bounds; tuple elements are numbered from .1 to ."
+                ^ string_of_int (List.length fields)))
       | AST.TRecord (canonical, args) -> (
           match M.find_opt canonical globals.types with
           | None -> Error ("Unknown record type '" ^ canonical ^ "'")
@@ -212,7 +240,11 @@ let access check literal globals locals symbols expected record fieldName =
                       in
                       literal expected symbols typ (C.RecordAccess (record, id)))
           )
-      | _ -> Error unresolvedReceiver)
+      | AST.TInferenceVar _ | AST.TVar _ -> Error unresolvedReceiver
+      | _ ->
+          Error
+            ("Cannot read a field of " ^ withArticle typ
+           ^ "; only records and tuples have fields"))
 
 let update check literal globals locals symbols expected record updates =
   bind (check globals locals symbols None record) (fun (typ, record, symbols) ->
@@ -237,4 +269,7 @@ let update check literal globals locals symbols expected record updates =
                     (fun (reversed, _, symbols) ->
                       literal expected symbols typ
                         (C.RecordUpdate (record, List.rev reversed)))))
-      | _ -> Error "Record update requires a record value")
+      | _ ->
+          Error
+            ("Cannot update " ^ withArticle typ
+           ^ "; record update requires a record"))

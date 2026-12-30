@@ -8,14 +8,14 @@ choose(Choice.Left(4)) = 4
 choose(Choice.Right(4)) = 5
 match Some(1) with | Some n -> n | None -> 0 = compileerror="constructor pattern's fields go in parentheses"
 match Choice.Left(1) with | Other.Left(n) -> n | _ -> 0 = compileerror="Expected"
-match Choice.Left(1) with | Choice.Left(n, m) -> n + m | _ -> 0 = compileerror="wrong field count"
+match Choice.Left(1) with | Choice.Left(n, m) -> n + m | _ -> 0 = compileerror="expects 1 field, but got 2"
 match Box { field = 1 } with | {} -> 1 = compileerror="a record pattern names at least one field"
 match Box { field = 1 } with | { field } -> field = 1
 
 // A binding annotation constrains its RHS and the names introduced by its pattern.
 let x: Int64 = 3 in x = 3
 let (x, y): (Int16 * String) = (7, "x") in (x, y) = (7s16, "x")
-let x: String = 3 in x = compileerror="Expected TString"
+let x: String = 3 in x = compileerror="Expected String"
 let x: Float32 = 1.0 / 3.0 in Stdlib.Float32.toBits(x) = 1051372203u32
 let values = [-0.0, Stdlib.Float32.fromBits(1)] in Stdlib.List.map(values, Stdlib.Float32.toBits) = [2147483648u32, 1u32]
 

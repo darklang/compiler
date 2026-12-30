@@ -126,17 +126,17 @@ Builtin.testNan_v0 >= 0.0 = false
 // The compiler rejects these during AOT type checking. The interpreter reaches
 // the corresponding public runtime errors after evaluating both operands.
 'a' == "a" = compileerror="Cannot compare Char and String"
-1s64 == 1.0 = compileerror="Operator is unavailable for this type"
+1s64 == 1.0 = compileerror="Cannot perform equality check on Int64 and Float64"
 type ComparisonNominalA = ComparisonOnlyA | ComparisonOtherA
 type ComparisonNominalB = ComparisonOnlyB | ComparisonOtherB
-ComparisonOnlyA == ComparisonOnlyB = compileerror="Unknown constructor 'ComparisonNominalA.ComparisonOnlyB'"
+ComparisonOnlyA == ComparisonOnlyB = compileerror="Cannot perform equality check on ComparisonNominalA and ComparisonNominalB"
 type ComparisonRecordA = { value: Int64 }
 type ComparisonRecordB = { value: Int64 }
 // Record comparison follows field shape across distinct declaration names.
 (ComparisonRecordA { value = 1s64 } == ComparisonRecordB { value = 1s64 }) = true
-true < false = compileerror="Operator is unavailable for this type"
+true < false = compileerror="No implementation of trait 'Darklang.Stdlib.Compare' for Bool"
 "a" >= "b" = false
-1s64 < 1.0 = compileerror="Expected TInt64, got TFloat64"
+1s64 < 1.0 = compileerror="Cannot perform numeric operation on Int64 and Float64"
 Stdlib.Bytes.fromList ([]) == Stdlib.Bytes.fromList ([]) = true
 let blob = Stdlib.Bytes.fromList ([]) in blob == blob = true
 Stdlib.equals((Stdlib.Bytes.fromList ([])), (Stdlib.Bytes.fromList ([]))) = true

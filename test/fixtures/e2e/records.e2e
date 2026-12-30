@@ -170,7 +170,7 @@ type DuplicateConstruction = { value: Int64 }
 DuplicateConstruction { value = 1s64, value = 2s64 } = compileerror="Duplicate record field 'value'"
 
 type MissingConstruction = { first: Int64, second: Int64 }
-MissingConstruction { first = 1s64 } = compileerror="record literal does not contain exactly the declared field slots"
+MissingConstruction { first = 1s64 } = compileerror="Missing field `second` in record MissingConstruction"
 
 type UnknownConstruction = { value: Int64 }
 UnknownConstruction { value = 1s64, other = 2s64 } = compileerror="Unknown field 'other' on UnknownConstruction"
@@ -196,7 +196,7 @@ let record = EmptyAccessDiagnostic { value = 1s64 } in record.___ = compileerror
 type MissingAccessDiagnostic = { value: Int64 }
 let record = MissingAccessDiagnostic { value = 1s64 } in record.other = compileerror="Unknown field 'other' on MissingAccessDiagnostic"
 
-let nonRecord = 1s64 in nonRecord.value = compileerror="Field access requires a record value"
+let nonRecord = 1s64 in nonRecord.value = compileerror="Cannot read a field of an Int64"
 
 // Projection-only scalar update chains remain correct when their intermediate
 // record allocations are removed before reference-count insertion.
