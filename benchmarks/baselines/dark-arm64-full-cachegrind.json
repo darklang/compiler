@@ -10,10 +10,10 @@
     "measurement_policy": "cachegrind-ir-v1:cache-sim=no,branch-sim=no,extract=summary-I-refs"
   },
   "contract_sha256": "4635e1340878d76e8625ddea643585651f10892e3c57fcb7c05ce159852ac545",
-  "generated_at": "2026-12-30T06:31:22+00:00",
+  "generated_at": "2026-12-30T08:10:33+00:00",
   "compiler": {
-    "commit": "909b27b5e9411993c21c83aa4680ed3b24a04a68",
-    "subject": "Use the internal float bit constructor in layout checks"
+    "commit": "206d3559c97cbf7f2b201710adab6b4e99c6f34d",
+    "subject": "Allow loop state to move into a separate consuming update helper"
   },
   "benchmarks": [
     {
@@ -66,7 +66,7 @@
     },
     {
       "name": "matmul",
-      "instructions": 10106573
+      "instructions": 10106571
     },
     {
       "name": "merkletrees",
@@ -86,7 +86,7 @@
     },
     {
       "name": "nsieve",
-      "instructions": 26322558
+      "instructions": 9912780
     },
     {
       "name": "pisum",
@@ -110,7 +110,7 @@
     },
     {
       "name": "spectral_norm",
-      "instructions": 51129825
+      "instructions": 51128492
     },
     {
       "name": "string_equality",
