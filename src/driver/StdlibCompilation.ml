@@ -274,11 +274,14 @@ let forLocalTests (library : X.stdlibResult) =
       in
       Ok { library with X.context }
 
-(* Only construct external layouts for preambles that need a new concrete
-   library body. Planning itself needs just the checked declarations. *)
-let buildStdlibSpecializations ~sourceFile (stdlib : X.stdlibResult) program
-    dependencies recorder =
-  let specs = dependencies.Monomorphization.inherited in
+(* A specialization compiled against the library alone can serve later
+   files. Never publish a caller's type metadata or trait implementations. *)
+type specializationScope =
+  | Library
+  | Preamble of CheckedAST.program * CheckedAST.symbols
+
+let buildStdlibSpecializations ~sourceFile (stdlib : X.stdlibResult) scope specs
+    recorder =
   let available = stdlib.X.context.X.specRegistry in
   let work =
     if Specs.is_empty specs then None
@@ -301,24 +304,24 @@ let buildStdlibSpecializations ~sourceFile (stdlib : X.stdlibResult) program
   if Specs.is_empty specs then Ok stdlib
   else
     let externalTypes, externalVariants =
-      match AST_to_SSA.splitDeclarations program with
-      | Error _ ->
-          (* Preserve the declaration-only diagnostic in preamble lowering. *)
-          (M.empty, M.empty)
-      | Ok (declarations, functions) ->
-          let aliases = AST_to_SSA.buildAliasRegistry declarations in
-          let functions =
-            AST_to_SSA.resolveAliasesInFunctions aliases functions
-          in
-          let layouts =
-            AST_to_SSA.buildRegistries
-              (CheckedAST.programSymbols program)
-              M.empty declarations aliases functions
-          in
-          (layouts.AST_to_SSA.typeReg, layouts.AST_to_SSA.variantLookup)
-    in
-    let externalSymbols =
-      dependencies.Monomorphization.local.SpecializationIdentity.symbols
+      match scope with
+      | Library -> (M.empty, M.empty)
+      | Preamble (program, _) -> (
+          match AST_to_SSA.splitDeclarations program with
+          | Error _ ->
+              (* Preserve the declaration-only diagnostic in preamble lowering. *)
+              (M.empty, M.empty)
+          | Ok (declarations, functions) ->
+              let aliases = AST_to_SSA.buildAliasRegistry declarations in
+              let functions =
+                AST_to_SSA.resolveAliasesInFunctions aliases functions
+              in
+              let layouts =
+                AST_to_SSA.buildRegistries
+                  (CheckedAST.programSymbols program)
+                  M.empty declarations aliases functions
+              in
+              (layouts.AST_to_SSA.typeReg, layouts.AST_to_SSA.variantLookup))
     in
     let base = stdlib.X.context in
     let env = base.X.typeCheckEnv in
@@ -330,19 +333,24 @@ let buildStdlibSpecializations ~sourceFile (stdlib : X.stdlibResult) program
     in
     let types = M.fold M.add indexed env.Types.indexedTypeReg in
     let symbols =
-      CheckedAST.includeTypeMetadata externalSymbols base.X.symbols
+      match scope with
+      | Library -> base.X.symbols
+      | Preamble (_, symbols) ->
+          CheckedAST.includeTypeMetadata symbols base.X.symbols
     in
     let symbols =
-      M.fold
-        (fun name (info : Types.sumTypeInfo) symbols ->
-          List.fold_left
-            (fun symbols (variant : Types.sumVariantInfo) ->
-              snd
-                (CheckedAST.internConstructor name variant.Types.name
-                   variant.Types.tag symbols))
-            symbols info.Types.variants)
-        (Types.indexSumTypeRegistry variants)
-        symbols
+      if M.is_empty externalVariants then symbols
+      else
+        M.fold
+          (fun name (info : Types.sumTypeInfo) symbols ->
+            List.fold_left
+              (fun symbols (variant : Types.sumVariantInfo) ->
+                snd
+                  (CheckedAST.internConstructor name variant.Types.name
+                     variant.Types.tag symbols))
+              symbols info.Types.variants)
+          (Types.indexSumTypeRegistry variants)
+          symbols
     in
     let* specialization =
       Monomorphization.specializeFromSpecs ~available symbols

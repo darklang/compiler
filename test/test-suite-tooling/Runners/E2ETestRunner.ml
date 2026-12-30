@@ -348,6 +348,7 @@ module PreambleContextMap = Map.Make (struct
 end)
 
 type suiteContext = {
+  sharedLibrary : CompilationContexts.stdlibResult;
   preambleContexts : (CC.stdlibResult * CC.preambleContext) PreambleContextMap.t;
 }
 
@@ -726,21 +727,45 @@ let compileFile { stdlib; preambles } passTimingRecorder =
     if overhead > 0L then recordTiming passTimingRecorder name overhead;
     result
   in
-  let* specializedPlans =
+  let* sharedLibrary, specializedPlans =
     measure "Suite Context Stdlib Specialization Overhead" (fun recorder ->
         List.fold_left
           (fun result (key, plan) ->
-            let* acc = result in
-            let* specialized =
+            let* shared, acc = result in
+            let* shared, specialized =
               match plan with
-              | Empty -> Ok stdlib
-              | Checked (analysis, dependencies) ->
-                  StdlibCompilation.buildStdlibSpecializations
-                    ~sourceFile:(fst key) stdlib analysis.CC.typedAST
-                    dependencies recorder
+              | Empty -> Ok (shared, shared)
+              | Checked (analysis, deps) ->
+                  let specs = deps.Monomorphization.inherited in
+                  let localTypes =
+                    List.exists
+                      (function CheckedAST.TypeDef _ -> true | _ -> false)
+                      (CheckedAST.programTopLevels analysis.CC.typedAST)
+                  in
+                  let build scope =
+                    StdlibCompilation.buildStdlibSpecializations
+                      ~sourceFile:(fst key) shared scope specs recorder
+                  in
+                  if
+                    localTypes
+                    || SI.SpecSet.exists
+                         (fun (_, args) -> List.exists SI.containsTypeVar args)
+                         specs
+                  then
+                    let* privateLibrary =
+                      build
+                        (StdlibCompilation.Preamble
+                           ( analysis.CC.typedAST,
+                             deps.Monomorphization.local.SI.symbols ))
+                    in
+                    Ok (shared, privateLibrary)
+                  else
+                    let* extended = build StdlibCompilation.Library in
+                    Ok (extended, extended)
             in
-            Ok ((key, plan, specialized) :: acc))
-          (Ok []) preambles)
+            Ok (shared, (key, plan, specialized) :: acc))
+          (Ok (stdlib, []))
+          preambles)
   in
   measure "Suite Context Preamble Build Overhead" (fun recorder ->
       let result =
@@ -787,7 +812,9 @@ let compileFile { stdlib; preambles } passTimingRecorder =
               contextResult)
           (Ok PreambleContextMap.empty) specializedPlans
       in
-      Result.map (fun preambleContexts -> { preambleContexts }) result)
+      Result.map
+        (fun preambleContexts -> { sharedLibrary; preambleContexts })
+        result)
 
 let exitCodeFromRun = function
   | CompileFailed (code, _, _) | Ran (code, _, _, _, _) -> code

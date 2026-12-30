@@ -25,10 +25,14 @@ val forLocalTests :
   CompilationContexts.stdlibResult ->
   (CompilationContexts.stdlibResult, string) result
 
+type specializationScope =
+  | Library
+  | Preamble of CheckedAST.program * CheckedAST.symbols
+
 val buildStdlibSpecializations :
   sourceFile:string ->
   CompilationContexts.stdlibResult ->
-  CheckedAST.program ->
-  Monomorphization.dependencyPlan ->
+  specializationScope ->
+  SpecializationIdentity.SpecSet.t ->
   CompilerOptions.passTimingRecorder option ->
   (CompilationContexts.stdlibResult, string) result

@@ -72,6 +72,7 @@ val orderImportedFile : batchSize:int -> e2eTest array -> e2eTest array
 module PreambleContextMap : Map.S with type key = preambleContextKey
 
 type suiteContext = {
+  sharedLibrary : CompilationContexts.stdlibResult;
   preambleContexts :
     (CompilationContexts.stdlibResult * CompilationContexts.preambleContext)
     PreambleContextMap.t;
