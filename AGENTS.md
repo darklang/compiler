@@ -144,6 +144,20 @@ If the execution environment is unclear, ask before changing the repository.
   findings for the user is complete after the findings are reported; it does
   not need a commit or handoff.
 
+## Open PRs from this session
+
+- Keep the URLs of pull requests you open throughout the session, including
+  across tasks and worktrees. Carry them through handoffs and recover them
+  from earlier turns when resuming. Exclude unrelated PRs by the same author.
+- Before each final reply, refresh those PRs on GitHub. Drop merged and closed
+  PRs. If a lookup fails, keep the link and flag the status as unverified.
+- If any remain, end the reply with **Open PRs from this session**. Use one
+  line per PR with its linked number, title and next action. Name blockers
+  such as draft status, conflicts, pending review or failing checks. For
+  example, a conflict-free PR still shows “waiting for CI” until required
+  checks pass. Highlight PRs ready for a merge decision. Only merge when the
+  user asks. Omit the section when empty.
+
 ## Explaining technical work
 
 - Pair abstract claims with a small, concrete example from the task when

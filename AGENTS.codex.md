@@ -72,3 +72,11 @@ In the completion report, give the outcome, commit, pull request URL, exact
 validation commands, and any failing or pending checks. If publication is
 blocked, give the reason and the local worktree path. Report benchmark results
 against the task parent when applicable.
+
+Use the [session PR reminder](AGENTS.md#open-prs-from-this-session) for open
+PR links in the report. Check each saved URL directly so switching branches
+doesn't hide earlier PRs.
+
+```bash
+gh pr view "$url" --json number,title,url,state,isDraft,mergeable,mergeStateStatus,reviewDecision,statusCheckRollup
+```
